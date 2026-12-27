@@ -34,13 +34,13 @@ async function shoot({url, file, width = 1280, height = 800, phone = false, wait
     })
     for (let i = 0; i < 9; i++) {
       broken = null
+      logs.length = 0
       await page.goto(url, {waitUntil: 'load', timeout: 40_000})
       await page.waitForTimeout(250)
       if (!broken) break
       await page.waitForTimeout(5000)
     }
     if (broken) return {ok: false, error: `strona się nie wczytuje, bo ktoś jest w trakcie zmian: ${broken}`, logs: []}
-    logs.length = 0
     if (wait)
       await page
         .waitForFunction(wait, null, {timeout: 14_000})

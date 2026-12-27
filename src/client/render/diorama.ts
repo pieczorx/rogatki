@@ -32,6 +32,18 @@ export interface Frame {
   stage: Stage
 }
 
+const broken = new Set<string>()
+
+/** Błąd jednej części (np. chmur) nie może zatrzymać całej gry: zgłaszamy go raz i rysujemy resztę */
+function safely(name: string, run: () => void): void {
+  try {
+    run()
+  } catch (error) {
+    if (!broken.has(name)) console.error(`[świat] ${name}`, error)
+    broken.add(name)
+  }
+}
+
 /** Świat złożony z części. Gra i studio używają tego samego, więc na zdjęciach z makiety jest dokładnie to, co w grze. */
 export class Diorama {
   readonly stage: Stage
@@ -76,20 +88,21 @@ export class Diorama {
   /** `budget` to milisekundy na budowanie okolicy; zwraca, czy jeszcze coś zostało do zbudowania */
   update(f: Frame, budget: number): boolean {
     const {dt, now, x, y, grow, stage} = f
-    const busy = this.ground.work(x, y, budget)
-    this.clouds.update(x, y, now)
-    this.far.update(f)
-    this.grass.update(f)
-    this.trains.update(dt, x, y, grow, f.riding)
-    this.crossings.update(dt, x, y, this.people.self, grow)
-    this.traffic.update(f)
-    this.people.update(dt, stage.turned, x, y, grow)
-    this.wildlife.update(f)
-    this.finds.update(f)
-    this.signs.update(x, y, grow)
-    this.floats.update(dt, grow)
-    this.puffs.update(dt)
-    this.skyfall.update(f)
+    let busy = false
+    safely('teren', () => (busy = this.ground.work(x, y, budget)))
+    safely('chmury', () => this.clouds.update(x, y, now))
+    safely('horyzont', () => this.far.update(f))
+    safely('trawa', () => this.grass.update(f))
+    safely('pociągi', () => this.trains.update(dt, x, y, grow, f.riding))
+    safely('przejazdy', () => this.crossings.update(dt, x, y, this.people.self, grow))
+    safely('auta', () => this.traffic.update(f))
+    safely('ludzie', () => this.people.update(dt, stage.turned, x, y, grow))
+    safely('zwierzęta', () => this.wildlife.update(f))
+    safely('znaleziska', () => this.finds.update(f))
+    safely('napisy', () => this.signs.update(x, y, grow))
+    safely('dymki', () => this.floats.update(dt, grow))
+    safely('dym', () => this.puffs.update(dt))
+    safely('pogoda', () => this.skyfall.update(f))
     return busy
   }
 }

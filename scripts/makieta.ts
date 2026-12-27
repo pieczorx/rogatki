@@ -1,4 +1,5 @@
 // Buduje pokazowe miasto prawdziwym serwerem gry i zapisuje je dla studia: node scripts/makieta.ts
+// Z adresem pliku w BAZA to samo miasto trafia do bazy świata, w którym da się grać: BAZA=dane/pokaz.db node scripts/makieta.ts
 // Potem studio/makieta.html pokazuje je bez serwera. Uruchom ponownie, gdy dojdą budynki albo zmieni się protokół.
 import {mkdirSync, writeFileSync} from 'node:fs'
 import {Game} from '../src/server/game.ts'
@@ -15,9 +16,11 @@ import {isBuildable, isWater, Terrain} from '../src/shared/worldgen.ts'
 
 const SEED = 7
 const CENTER = {x: 207, y: 370}
-let now = 1_800_000_000_000
+const BAZA = process.env.BAZA
+let now = BAZA ? Date.now() : 1_800_000_000_000
 const random = sequence(4)
-const world = new World(new Store(':memory:'), SEED)
+const store = new Store(BAZA ?? ':memory:')
+const world = new World(store, SEED)
 const quiet = (): void => undefined
 const game = new Game(world, {chunk: quiet, player: quiet, all: quiet}, () => now, sequence(9))
 
@@ -252,6 +255,11 @@ stuck.forEach((c, i) =>
 )
 
 // --- Zapis ---
+
+if (BAZA) {
+  world.setSpawn(town)
+  world.save()
+}
 
 const plain = (_key: string, value: unknown): unknown =>
   value instanceof Uint8Array ? {b64: Buffer.from(value.buffer, value.byteOffset, value.byteLength).toString('base64')} : value

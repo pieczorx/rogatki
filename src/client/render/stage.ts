@@ -100,9 +100,20 @@ export class Stage {
     this.setQuality(high)
   }
 
+  /** Ile gęstości obrazu oddaliśmy za płynność: 0 = nic */
+  #thrift = 0
+
+  /** Najpierw rzadsze piksele, bo to widać najmniej. Zwraca false, gdy nie ma już z czego oddawać. */
+  relax(): boolean {
+    if (!this.high || this.#thrift > 2) return false
+    this.#thrift++
+    this.setQuality(true)
+    return true
+  }
+
   setQuality(high: boolean): void {
     this.high = high
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, high ? 2 : 1.25))
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, high ? [2, 1.5, 1.15, 0.85][this.#thrift]! : 1.25))
     this.sun.shadow.mapSize.setScalar(high ? 3072 : 1024)
     this.sun.shadow.radius = high ? 2.2 : 1.4
     this.sun.shadow.map?.dispose()

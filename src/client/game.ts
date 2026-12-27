@@ -733,13 +733,13 @@ export class Play {
     pad.spusty(ui.drive ? 'obrot' : 'brak')
   }
 
-  /** Gdy karta graficzna nie wyrabia, gra sama schodzi z jakości; wybór gracza ma pierwszeństwo */
+  /** Gdy karta graficzna nie wyrabia, gra sama schodzi z jakości, po trochu; wybór gracza ma pierwszeństwo */
   #tune(dt: number): void {
     if (profile.quality !== null || !this.#stage.high || ui.phase !== 'gra' || this.#view.ground.busy) return
     this.#frames++
-    if (dt > 0.03) this.#slowFrames++
-    if (this.#frames < 240) return
-    if (this.#slowFrames > 130) this.#stage.setQuality(false)
+    if (dt > 0.027) this.#slowFrames++
+    if (this.#frames < 150) return
+    if (this.#slowFrames > 80 && !this.#stage.relax()) this.#stage.setQuality(false)
     this.#frames = this.#slowFrames = 0
   }
 
