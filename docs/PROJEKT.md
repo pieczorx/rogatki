@@ -91,13 +91,31 @@ Socket.IO (WebSocket od razu, pakowanie msgpack). Typy w `src/shared/protocol.ts
 - Klient chodzi od razu, a serwer sprawdza prędkość i teren, w razie oszustwa cofa.
 - Każda czynność za pieniądze to pytanie z potwierdzeniem, a rozstrzyga serwer.
 
+## Rok, pogoda i wydarzenia
+
+- Doba trwa 16 minut, rok osiem dób, czyli trochę ponad dwie godziny. W jeden wieczór widać co najmniej dwie pory roku.
+- Wszystko wynika z zegara serwera i ziarna (`src/shared/climate.ts`, `seasons.ts`, `events.ts`), więc każdy widzi to samo i nic z tego nie zajmuje łącza.
+- Pory roku zmieniają zasady, nie tylko kolory: śnieg spowalnia pociągi bez pługa, na mokrych liściach hamuje się dłużej, w upał jedzie się wolniej, a zimą chodzi się po zamarzniętych jeziorach.
+- Co jakiś czas dzieje się coś dla wszystkich naraz: festyn, pociąg widmo, zlot parowozów, strajk gołębi, kometa, zamieć stulecia, Dzień Bez Opóźnień.
+
+## Zabawy poza koleją
+
+Gra ma dawać powód, żeby wysiąść z pociągu. Każda z tych rzeczy trwa najwyżej kilka minut i zostawia widoczny ślad: monety, stempel albo tytuł pod imieniem.
+
+- **Zlecenia** z tablicy na stacji, najwyżej trzy naraz, ze strzałką do celu.
+- **Wędka**: jeden przycisk do wszystkiego, 20 gatunków, zimą przerębel.
+- **Aparat i album**: zdjęcie to prawdziwa klatka z gry, 47 stempli na 6 stronach.
+- **Znaleziska** inne w każdej porze roku.
+- **Psikusy**: śnieżki, pomidory, gesty, prezenty, wyścigi. Trafienie spowalnia na chwilę, a limity chronią przed nękaniem.
+- **Własne pojazdy**: hulajnoga, składak, sanki, traktorek.
+
 ## Wygląd
 
-- Świat 3D z kamerą pod kątem, którą można obracać. Postacie to papierowe wycinanki (rysunki z Szopociągu), zawsze przodem do kamery.
-- Polski krajobraz: rzepak, wierzby, bociany, bloki w pastelach, kapliczki, stogi.
-- Interfejs jak kolejowe druki: żółty plakat „Odjazdy”, granatowe tablice stacyjne, kartonowe bilety. Font Sofia Sans, zrobiony dla komunikacji miejskiej w Sofii.
+- **Kanciasta makieta low poly oświetlona jak film.** Płaskie ścianki bez tekstur, miękkie cienie, noc ze świecącymi oknami i latarniami. Zasady i skala są w [STYL.md](STYL.md).
+- Trzy widoki pod jednym klawiszem: z góry, zza pleców i z oczu. W pociągu ten ostatni to kabina maszynisty albo miejsce przy oknie.
+- Polski krajobraz: rzepak, wierzby, bociany, kamienice, bloki w pastelach, kapliczki, stogi.
+- Interfejs jak kolejowe druki z tego samego pudełka co makieta: żółty plakat „Odjazdy”, granatowe tablice stacyjne, kartonowe bilety. Font Sofia Sans, zrobiony dla komunikacji miejskiej w Sofii.
 - Sterowanie: klawiatura z myszą, dotyk i pad DualSense, wszystko od pierwszego etapu.
-
 ## Etapy
 
 1. **Cienki kawałek**: wejście, chodzenie, tor między wsiami, przejazd z pasażerami, zarobek, zapis, druga osoba na żywo.

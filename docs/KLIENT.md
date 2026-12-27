@@ -20,37 +20,17 @@ Panele czytają `world.towns`, `world.stations`, `world.trains`, `world.crossing
 ## Układ współrzędnych 3D
 
 - Pole (x, y) to kwadrat od (x, y) do (x+1, y+1). W Three.js: X = x, Z = y, Y w górę. Środek pola to (x+0.5, y+0.5).
-- 1 pole = 1 jednostka. Ludek ma 0.9 wysokości, wagon 0.5 szerokości i 0.62 wysokości, dom 0.8–1.3, blok 2.5, drzewo 0.7–1.5.
 - Kierunki 0–7 co 45°: 0 = północ = -Z, 2 = wschód = +X.
+- Skala, bryły, materiały i budżety: [STYL.md](STYL.md).
 
-## Bryły
+## Jedna klatka
 
-Wszystko powstaje z `Shape` w `render/kit.ts`: płaskie trójkąty z kolorem w wierzchołkach i jeden wspólny materiał `WORLD`. **Bez tekstur, bez własnych materiałów i świateł**, chyba że umowa modułu mówi inaczej. `glow: 1` to okno albo lampa świecąca nocą.
+`game.ts` składa wejście, sieć i obraz. `Diorama` trzyma wszystkie części świata i woła ich `update(f: Frame)`. Błąd jednej części trafia raz do konsoli i gasi tylko ją.
 
-Funkcja budująca model zwraca `Shape` i jest czysta: te same argumenty dają ten sam kształt. Wynik trzymaj w pamięci podręcznej po stronie modułu.
-
-Budżet: drzewo do 60 trójkątów, dom do 160, duży budynek do 500, człon pojazdu do 700.
-
-## Wygląd świata
-
-**Makieta z malowanego drewna i kartonu w pełnym słońcu.** Bryły proste, sylwetka czytelna z góry pod kątem 50°, jeden żart na obiekt. Kolory nasycone, ale ciepłe; cienie robi światło, więc nie maluj ich na bryłach.
-
-| Rzecz | Kolory |
-|---|---|
-| trawa, łąka | `#8fbf4d` `#7fb045` |
-| rzepak, zboże | `#f2cf2e` `#e0b04a` |
-| las | `#3f7d3a` `#5a9a45`, brzoza `#a9c94f`, świerk `#2f6248` |
-| ziemia, nasyp | `#a98a5c` `#8a7a68` |
-| skała, śnieg | `#8d8690` `#f4f5fa` |
-| woda | `#3f9fc7`, głęboka `#1f6a9c` |
-| tynki | `#f3e6c8` `#e9b872` `#e08a6a` `#9cc5b0` `#b9c7e0` `#f0a9a0` |
-| dachy | `#b8452f` `#7a3b35` `#4d5566` |
-| granat | `#14284b` |
-| żółty | `#f6c915` |
-| czerwień | `#d8322a` |
-| zieleń | `#1f8f5f` |
-| biel | `#f7f5ee` |
-
+- Mapa rysuje się kawałkami 32×32 (`ground.ts`), każda warstwa osobno: `tracks`, `streets`, `nature`, `town`, `border`. Zmiana jednego pola przelicza tylko dotknięte warstwy.
+- `batch.ts` układa trójkąty od największych. Dzięki temu z daleka i w cieniu jednym zakresem pomija się drobiazgi mniejsze niż piksel.
+- Pora dnia, roku i pogoda wynikają z zegara serwera (`shared/climate.ts`), więc nic nie trzeba przesyłać. Shadery czytają je z `render/env.ts`.
+- Widok z oczu i zza pleców liczy `eyes.ts`, a zabawy poza koleją `fun.ts` i `party.ts`.
 ## Interfejs
 
 **Polskie kolejowe druki i tablice z tego samego pudełka co makieta.** Granatowa emaliowana tablica stacyjna z białą ramką w środku, żółty plakat „Odjazdy”, tekturowy bilet, pieczątka z datą. Narożniki są ścięte jak bryły w świecie, a przyciski mają grubość i wciskają się. Nie kopiujemy prawdziwych logo.

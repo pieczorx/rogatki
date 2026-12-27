@@ -60,6 +60,9 @@ export class Stage {
   distance = 22
   #distance = 60
   tilt = 0.8
+  /** Wysokość terenu, żeby kamera wspięła się nad górę, zamiast wjechać w skałę */
+  relief: ((x: number, y: number) => number) | null = null
+  #climb = 0
   #shake = 0
   /** Przesunięcie środka obrazu, gdy część ekranu zasłania panel; -1..1 */
   shift = {x: 0, y: 0}
@@ -199,10 +202,27 @@ export class Stage {
     return hour
   }
 
+  /** O ile trzeba unieść kamerę, żeby zbocze jej nie połknęło i nie zasłoniło postaci */
+  #over(tilt: number): number {
+    if (!this.relief || this.#inside > 0.98) return 0
+    const sin = Math.sin(this.#yaw)
+    const cos = Math.cos(this.#yaw)
+    const reach = Math.cos(tilt) * this.#distance
+    let need = tilt
+    for (let i = 1; i <= 10; i++) {
+      const out = 1 + (reach * i) / 10
+      const rise = this.relief(this.focus.x + sin * out, this.focus.z + cos * out) + 0.7 - this.focus.y
+      need = Math.max(need, Math.atan2(rise, out))
+    }
+    return Math.min(need, 1.4) - tilt
+  }
+
   #aim(dt: number): void {
     const {camera} = this
     // Z daleka patrzymy bardziej z góry, bo wtedy liczy się mapa, a z bliska niżej, żeby widać było twarze
-    const tilt = this.tilt + smooth(34, 74, this.#distance) * 0.25 - (1 - smooth(6, 18, this.#distance)) * 0.36
+    const calm = this.tilt + smooth(34, 74, this.#distance) * 0.25 - (1 - smooth(6, 18, this.#distance)) * 0.36
+    this.#climb += (this.#over(calm) - this.#climb) * (1 - Math.exp(-dt * 4))
+    const tilt = calm + this.#climb
     const flat = Math.cos(tilt) * this.#distance
     const jolt = (): number => (Math.random() - 0.5) * this.#shake
     camera.position.set(

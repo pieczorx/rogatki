@@ -1,0 +1,105 @@
+import {beforeEach, describe, expect, it} from 'vitest'
+import {guestsArrived, ordersAt} from '../src/server/do/orders.ts'
+import {bump} from '../src/server/sim/crossings.ts'
+import type {Player} from '../src/server/types.ts'
+import {DAY_MS} from '../src/shared/climate.ts'
+import {type Order, ORDER_SLOT_MS, type OrderKind} from '../src/shared/orders.ts'
+import {buyFirst, firstLine, type Line, TestGame} from './pomoc.ts'
+
+let g: TestGame
+let p: Player
+let line: Line
+
+beforeEach(() => {
+  g = new TestGame()
+  p = g.join('ala')
+  p.money = 50_000
+  line = firstLine(g, p)
+  g.put(p, line.a.x, line.a.y)
+})
+
+/** Czeka, aż na tablicy zawiśnie zlecenie danego rodzaju */
+function waitFor(kind: OrderKind): Order {
+  for (let i = 0; i < 80; i++) {
+    const found = ordersAt(g.game, p, line.a).find(o => o.kind === kind)
+    if (found) return found
+    g.now += ORDER_SLOT_MS
+    g.run(1.1)
+  }
+  throw new Error(`Nie ma zlecenia ${kind}`)
+}
+const take = (kind: OrderKind): Order => {
+  const {id} = waitFor(kind)
+  g.do(p, {t: 'wez-zlecenie', station: line.a.id, id})
+  return p.orders.find(o => o.id === id)!
+}
+
+describe('zlecenia', () => {
+  it('tablica ma trzy kartki, ta sama dla każdego, a naraz bierze się najwyżej trzy', () => {
+    const first = g.do(p, {t: 'zlecenia', station: line.a.id}).orders!
+    expect(first.length).toBeGreaterThanOrEqual(3)
+    expect(ordersAt(g.game, p, line.a).map(o => o.id)).toEqual(first.map(o => o.id))
+    for (const o of first.slice(0, 3)) g.do(p, {t: 'wez-zlecenie', station: line.a.id, id: o.id})
+    expect(g.refusal(p, {t: 'wez-zlecenie', station: line.a.id, id: first[0]!.id})).toMatch(/Trzy/)
+    g.do(p, {t: 'porzuc-zlecenie', id: first[0]!.id})
+    expect(p.orders).toHaveLength(2)
+    expect(g.refusal(p, {t: 'wez-zlecenie', station: line.a.id, id: first[0]!.id})).toMatch(/już/)
+  })
+
+  it('goście weselni czekają na peronie i dojeżdżają na miejsce', () => {
+    const order = take('goscie')
+    expect(line.a.waiting[order.town!]).toBeGreaterThanOrEqual(order.need)
+    order.until = g.now + 60 * 60_000
+    const t = buyFirst(g, p, line)
+    p.level = 3
+    g.do(p, {t: 'zatrudnij', train: t.id, stops: [line.a.id, line.b.id]})
+    const done = g.run(900, () => p.stats.zlecenia === 1)
+    expect(done).toBe(true)
+    expect(p.orders).toHaveLength(0)
+  })
+
+  it('zbieranie, ryby i kierowcy liczą się do właściwych zleceń, a spóźnione przepadają', () => {
+    const order = take('zbior')
+    expect(order.group).toBeDefined()
+    order.until = g.now + 1000
+    g.run(3)
+    expect(p.orders).toHaveLength(0)
+    expect(p.stats.zlecenia).toBeUndefined()
+    expect(g.events('dymek').some(e => e[1].text.startsWith('Po czasie'))).toBe(true)
+  })
+
+  it('list polecony wystarczy zanieść na miejsce', () => {
+    const order = take('kurier')
+    const money = p.money
+    g.put(p, order.place!.x, order.place!.y)
+    g.run(1.1)
+    expect(p.stats.zlecenia).toBe(1)
+    expect(p.money).toBeGreaterThan(money)
+  })
+
+  it('teściowa wsiada na swojej stacji, a po stłuczce wysiada', () => {
+    const order = take('tesciowa')
+    const t = buyFirst(g, p, line)
+    g.do(p, {t: 'wsiadz', train: t.id})
+    g.run(1)
+    expect(order.aboard).toBe(true)
+    const tile = line.path[0]!
+    t.motion.v = 1
+    bump(g.game, t, {x: tile.x, y: tile.y, kind: 'auto', variant: 1, nerve: 2, until: 0, by: null})
+    expect(p.orders).toHaveLength(0)
+  })
+
+  it('koncert robi się razem, a nagroda zależy od wkładu', () => {
+    const order = take('wspolne')
+    const ola = g.join('ola')
+    ola.orders.push({...order})
+    order.until = ola.orders[0]!.until = g.now + DAY_MS
+    guestsArrived(g.game, p, order.town!, 90)
+    expect(ola.orders[0]!.done).toBe(90)
+    const [a, b] = [p.money, ola.money]
+    guestsArrived(g.game, ola, order.town!, 40)
+    expect(p.stats.zlecenia).toBe(1)
+    expect(ola.stats.zlecenia).toBe(1)
+    expect(p.money - a).toBeGreaterThan(ola.money - b)
+  })
+})

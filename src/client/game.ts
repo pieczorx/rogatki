@@ -112,6 +112,7 @@ export class Play {
     const {scene} = this.#stage
     this.#sounds = new Sounds()
     this.#view = new Diorama(this.#stage, this.#sounds.cue)
+    this.#stage.relief = (x, y) => world.ground(x, y)
     this.#puffs = this.#view.puffs
     this.#floats = this.#view.floats
     this.#trains = this.#view.trains

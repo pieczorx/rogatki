@@ -33,14 +33,19 @@ W konsoli pojawi się adres, zwykle http://localhost:4700. Druga osoba to drugie
 | Narzędzia | 1-9 | Buduj | △, L1, R1 |
 | Wszystkie przyciski ekranu | mysz | stuknięcie | Options |
 | Kamera | Q, R, przeciąganie, kółko | jeden i dwa palce | prawa gałka |
+| Widok zza pleców i z oczu | V albo przybliżanie do końca | przycisk z okiem | Create |
+| Gesty, rzut, zdjęcie | G, F, P | menu obok mapki | ↑ |
+| Pojazdy, zlecenia, kalendarz, album | H, J, K, L | menu obok mapki | Options |
 
 ## Co działa
 
-- **Świat**: z ziarna, 8 tysięcy pól w każdą stronę. Góry, rzeki, jeziora, morza, ocean, lasy, wsie z drogami, złoża, dzień i noc. Nieodkryty teren kryją chmury.
+- **Świat**: z ziarna, 8 tysięcy pól w każdą stronę. Góry, rzeki, jeziora, morza, ocean, lasy, wsie z drogami, złoża i dzikie zwierzęta. Nieodkryty teren kryją chmury.
+- **Obraz**: kanciaste low poly, miękkie cienie, przezroczysta woda, dzień i noc z latarniami, cztery pory roku i pogoda. Widok z góry, zza pleców i z oczu, w pociągu także z kabiny.
 - **Tory**: siatka z ukosami i rozjazdami, mosty na wodzie, tunele w górach, trakcja, drogi, wyburzanie.
-- **Tabor**: 176 pojazdów, w tym 23 z działu POLREGIO i 73 tramwaje (najpierw Łódź, potem Polska, sąsiedzi i świat). Kupowanie wagonów, warsztat, lakiernia, maszyniści na etacie.
+- **Tabor**: 183 pojazdy, w tym 23 z działu POLREGIO i 74 tramwaje (najpierw Łódź, potem Polska, sąsiedzi i świat). Kupowanie wagonów, warsztat, lakiernia, maszyniści na etacie.
 - **Przejazdy**: kategorie od D do wiaduktu. Kierowca utyka pod szlabanem, a ratuje go trąbienie albo krzyk. Tabliczka „WYŁAM MNIE”. Zderzenie to postój i rachunek, bez ofiar.
 - **Miasta**: kupno wsi albo założenie własnego z nazwą i granicami, usługi, fabryki z pracownikami, towary, kurorty nad wodą, wykupywanie miast innym.
+- **Poza koleją**: zlecenia, wędka, aparat z albumem, znaleziska, śnieżki i pomidory, gesty, prezenty, wyścigi, hulajnoga i sanki, wydarzenia dla całego świata.
 - **Wszyscy razem**: jeden świat bez pokoi, czat, ranking, jazda cudzym pociągiem, krowa na torach. Nowi zaczynają przy ostatnio założonym mieście.
 - **Zapis**: co 2 sekundy. Sprawdzone twardym ubiciem serwera: wróciły pieniądze co do złotówki, tory, miasta i pociągi w ruchu. Postać przenosi się na inne urządzenie kodem z ustawień.
 
@@ -59,7 +64,7 @@ Limit taktu to 100 ms. Serwer zajął 39% jednego rdzenia i 424 MB pamięci, nik
 
 - Kont i haseł: postacią jest kod w przeglądarce. Kto go zgubi, traci postać.
 - Rozkładów jazdy, sygnalizacji i zderzeń pociągów. Składy mijają się „na wdechu”, żeby nikt nie zablokował innym torów.
-- Statków, samolotów, pogody i pór roku.
+- Statków i samolotów.
 - Moderacji czatu i narzędzi administratora. Są potrzebne, zanim gra trafi do obcych ludzi.
 - Wielu procesów serwera. Świat mieści się w jednym, a powyżej tysiąca osób trzeba by go podzielić.
 
