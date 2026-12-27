@@ -125,21 +125,17 @@ const naStacji = computed((): TrainInfo[] => {
 
     <ul ref="rolka" class="lista">
       <template v-for="(v, i) in lista" :key="v.id">
-        <li v-if="naglowek(i)" class="grupa">{{ naglowek(i) }}</li>
+        <li v-if="naglowek(i)" class="grupa caly">{{ naglowek(i) }}</li>
         <li>
-          <button
-            type="button"
-            class="wiersz"
-            :class="{zamkniety: v.level > poziom}"
-            :aria-pressed="wybrany?.id === v.id"
-            @click="wskaz(v)"
-          >
-            <Model :pojazd="v" :szer="104" :wys="42" przytnij />
-            <span class="nazwa">{{ v.name }} <small>{{ v.model ?? 'wynalazek' }}</small></span>
+          <button type="button" class="karta" :class="{zamkniety: v.level > poziom}" :aria-pressed="wybrany?.id === v.id" @click="wskaz(v)">
+            <Model :pojazd="v" :szer="172" :wys="66" przytnij />
+            <span class="nazwa">{{ v.name }}</span>
             <span v-if="v.level > poziom" class="poziom"><Ikona znak="klodka" /> poz. {{ v.level }}</span>
             <b v-else class="liczba" :class="{drogi: v.price > (ui.me?.money ?? 0)}">{{ v.price ? kwota(v.price) : 'gratis' }}</b>
           </button>
-          <Okaz v-if="uklad.ciasno && wybrany?.id === v.id" class="wliscie" :v="v" :station="station" :moje="moje" :na-stacji="naStacji" />
+        </li>
+        <li v-if="uklad.ciasno && wybrany?.id === v.id" class="caly">
+          <Okaz class="wliscie" :v="v" :station="station" :moje="moje" :na-stacji="naStacji" />
         </li>
       </template>
     </ul>
@@ -155,10 +151,10 @@ const naStacji = computed((): TrainInfo[] => {
 .grupy {
   display: flex;
   flex: none;
-  gap: 4px 16px;
+  gap: 2px 16px;
   overflow-x: auto;
   padding: 0 16px;
-  border-bottom: 1px solid var(--linia);
+  box-shadow: inset 0 -2px 0 var(--papier-c);
   scrollbar-width: none;
 }
 
@@ -171,7 +167,7 @@ const naStacji = computed((): TrainInfo[] => {
   border-bottom: 4px solid transparent;
   background: transparent;
   color: var(--szary);
-  font: 680 19px/1 var(--napis);
+  font: 700 19px/1 var(--napis);
 }
 
 .grupy button:hover {
@@ -187,72 +183,112 @@ const naStacji = computed((): TrainInfo[] => {
   color: var(--druk);
 }
 
+/* Półka z modelami: dwa w rzędzie, a rozwinięty okaz zajmuje cały rząd */
+.lista {
+  display: grid;
+  grid-auto-flow: dense;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 10px;
+  padding-bottom: 14px;
+}
+
+.caly {
+  grid-column: 1 / -1;
+}
+
 .grupa {
-  padding: 14px 0 5px;
-  border-bottom: 2px solid var(--druk);
-  font: 780 21px/1 var(--napis);
+  padding-top: 10px;
+  font: 790 22px/1 var(--napis);
 }
 
-.wiersz {
-  gap: 12px;
-  margin: 0 -8px;
-  width: calc(100% + 16px);
-  padding: 5px 8px;
+.karta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 6px 8px;
+  width: 100%;
+  height: 100%;
+  padding: 7px 11px 9px;
+  border: 0;
+  border-radius: 11px;
+  corner-shape: bevel;
+  background: #fff;
+  box-shadow: 0 4px 0 var(--linia);
+  text-align: left;
+  transition:
+    translate 0.35s var(--sprezyna),
+    box-shadow 0.12s;
 }
 
-.wiersz[aria-pressed='true'],
-.wiersz[aria-pressed='true']:hover {
-  background: var(--papier-c);
-  box-shadow: inset 5px 0 0 var(--czerwien);
+.karta .model {
+  grid-column: 1 / -1;
+  justify-self: center;
+  transition: translate 0.4s var(--sprezyna);
 }
 
-.wiersz:focus-visible {
+.karta:hover {
+  translate: 0 -2px;
+  box-shadow: 0 6px 0 var(--linia);
+}
+
+/* Wjeżdża kawałek dalej, jakby ktoś zwolnił hamulec */
+.karta:hover .model {
+  translate: 7px 0;
+}
+
+.karta:active {
+  translate: 0 3px;
+  box-shadow: 0 1px 0 var(--linia);
+  transition-duration: 0.05s;
+}
+
+.karta[aria-pressed='true'] {
+  background: var(--zolty);
+  box-shadow: 0 4px 0 var(--zolty-c);
+}
+
+.karta:focus-visible {
   outline-offset: -4px;
 }
 
 .nazwa {
-  flex: 1;
-  min-width: 0;
-  font: 700 21px/1 var(--napis);
+  font: 730 20px/0.98 var(--napis);
 }
 
-.nazwa small {
-  display: block;
-  overflow: hidden;
-  margin-top: 2px;
-  color: var(--szary);
-  font: 500 17px/1.1 var(--napis);
-  text-overflow: ellipsis;
+.karta b {
+  font: 790 20px/1 var(--napis);
   white-space: nowrap;
 }
 
-.wiersz b {
-  font: 760 21px/1 var(--napis);
-  white-space: nowrap;
+.karta .drogi {
+  color: var(--szary);
 }
 
-.wiersz .drogi {
-  color: var(--szary);
-  font-weight: 600;
+.karta[aria-pressed='true'] .drogi {
+  color: inherit;
 }
 
 .poziom {
-  --ikona: 14px;
+  --ikona: 13px;
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   color: var(--szary);
-  font: 650 19px/1 var(--napis);
+  font: 680 18px/1 var(--napis);
   white-space: nowrap;
 }
 
+.karta[aria-pressed='true'] .poziom {
+  color: var(--druk);
+}
+
 .zamkniety .model {
-  opacity: 0.45;
-  filter: grayscale(0.7);
+  opacity: 0.55;
+  filter: grayscale(0.75);
 }
 
 .wliscie {
   margin: 0 -16px;
-  border-bottom: 2px solid var(--druk);
+  background: var(--papier-c);
 }
 </style>

@@ -7,7 +7,9 @@ const ZNAK = {info: 'cel', dobrze: 'gotowe', zle: 'zamknij'} as const
 
 <template>
   <TransitionGroup tag="ul" name="dymek" class="dymki" role="status" aria-live="polite">
-    <li v-for="t in ui.toasts" :key="t.id" :class="t.tone"><Ikona :znak="ZNAK[t.tone]" /> {{ t.text }}</li>
+    <li v-for="t in ui.toasts" :key="t.id" class="sciete" :class="t.tone">
+      <span class="znak"><Ikona :znak="ZNAK[t.tone]" /></span> {{ t.text }}
+    </li>
   </TransitionGroup>
 </template>
 
@@ -15,62 +17,81 @@ const ZNAK = {info: 'cel', dobrze: 'gotowe', zle: 'zamknij'} as const
 .dymki {
   display: grid;
   justify-items: center;
-  gap: 6px;
+  gap: 7px;
 }
 
 li {
-  --ikona: 18px;
+  --faza: 9px;
+  --lico: var(--biel);
+  --bok: var(--linia);
+  --znak: var(--granat);
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   max-width: 100%;
-  padding: 9px 16px 9px 12px;
-  border-left: 8px solid var(--granat);
-  background: var(--biel);
-  box-shadow: var(--cien);
-  font: 680 21px/1.08 var(--napis);
+  padding: 7px 18px 7px 8px;
+  background: var(--lico);
+  box-shadow:
+    0 4px 0 var(--bok),
+    var(--cien);
+  font: 700 21px/1.06 var(--napis);
   text-wrap: balance;
 }
 
-.info {
-  color: var(--granat);
+.znak {
+  --ikona: 16px;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  corner-shape: bevel;
+  background: var(--znak);
+  color: #fff;
 }
 
 .dobrze {
-  border-color: var(--zielen-c);
-}
-
-.dobrze .ikona {
-  color: var(--zielen-c);
+  --znak: #2f9460;
 }
 
 .zle {
-  border-color: #fff;
-  background: var(--czerwien-c);
+  --lico: #c43f2d;
+  --bok: #7f2116;
+  --znak: #fff;
   color: #fff;
+}
+
+.zle .znak {
+  color: #c43f2d;
 }
 
 .dymek-enter-active {
   transition:
-    translate 0.24s cubic-bezier(0.2, 1.3, 0.4, 1),
-    opacity 0.16s;
+    translate 0.5s var(--sprezyna),
+    scale 0.5s var(--sprezyna),
+    opacity 0.12s;
 }
 
 .dymek-leave-active {
   position: absolute;
-  transition: opacity 0.25s;
+  transition:
+    opacity 0.25s,
+    translate 0.25s;
 }
 
 .dymek-move {
-  transition: transform 0.2s;
+  transition: transform 0.25s;
 }
 
 .dymek-enter-from {
-  translate: 0 -18px;
+  translate: 0 -24px;
+  scale: 0.8;
   opacity: 0;
 }
 
 .dymek-leave-to {
+  translate: 0 -10px;
   opacity: 0;
 }
 

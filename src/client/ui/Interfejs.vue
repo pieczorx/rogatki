@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import {type Component, computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {act, openPanel, type Panel, ui} from '../state.ts'
+import Bryla from './Bryla.vue'
 import Cel from './Cel.vue'
+import Celownik from './Celownik.vue'
 import Czat from './Czat.vue'
 import Dymki from './Dymki.vue'
 import Ikona from './Ikona.vue'
 import Mapka from './Mapka.vue'
+import Nagrody from './Nagrody.vue'
 import Narzedzia from './Narzedzia.vue'
 import PanelBudynki from './panele/Budynki.vue'
 import PanelCele from './panele/Cele.vue'
@@ -23,8 +26,10 @@ import PanelZaloz from './panele/Zaloz.vue'
 import Plan from './Plan.vue'
 import Podpowiedzi from './Podpowiedzi.vue'
 import Pulpit from './Pulpit.vue'
+import Skroty from './Skroty.vue'
 import Stan from './Stan.vue'
 import {uklad} from './uklad.ts'
+import Zegar from './Zegar.vue'
 
 /** Wszystko, co leży na obrazie 3D. Myszkę łapią tylko prawdziwe przyciski, reszta przepuszcza ją do gry. */
 const PANELE: Record<Panel['kind'], Component> = {
@@ -55,6 +60,9 @@ const doPanelu = computed(() => {
   return reszta
 })
 
+/** Zegar otwiera kalendarz, gdy ktoś go zarejestruje w PANELE */
+const kalendarz = computed(() => 'kalendarz' in PANELE)
+
 const siatka = ref(false)
 watch([() => ui.tool, () => ui.panel, () => ui.drive], () => (siatka.value = false))
 
@@ -81,8 +89,18 @@ const odswiez = (): void => location.reload()
   <div
     class="interfejs"
     :data-nawigacja="ui.hud || undefined"
-    :class="{ciasno: uklad.ciasno, lezy: uklad.lezy, panel: ui.panel, mapa: ui.panel?.kind === 'mapa', jazda: ui.drive}"
+    :class="{
+      ciasno: uklad.ciasno,
+      lezy: uklad.lezy,
+      panel: ui.panel,
+      mapa: ui.panel?.kind === 'mapa',
+      jazda: ui.drive,
+      oczy: ui.eyes && !ui.tool,
+      wybiera: siatka
+    }"
   >
+    <Celownik v-if="ui.eyes && !ui.tool && !ui.panel" />
+
     <div class="ja">
       <Stan />
       <Cel />
@@ -91,23 +109,17 @@ const odswiez = (): void => location.reload()
     </div>
 
     <div class="okolica" :inert="!!ui.panel && !uklad.ciasno">
-      <Mapka />
-      <div class="skroty">
-        <template v-if="!uklad.ciasno">
-          <button type="button" title="Ranking" aria-label="Ranking" @click="openPanel({kind: 'ranking'})"><Ikona znak="ranking" /></button>
-          <button type="button" title="Postać" aria-label="Zmień postać" @click="openPanel({kind: 'postac'})">
-            <Ikona znak="osoba" />
-          </button>
-        </template>
-        <button type="button" title="Czat" aria-label="Czat" @click="ui.chatOpen = !ui.chatOpen"><Ikona znak="czat" /></button>
-        <button type="button" title="Ustawienia" aria-label="Ustawienia" @click="openPanel({kind: 'ustawienia'})">
-          <Ikona znak="ustawienia" />
-        </button>
+      <div class="wieza">
+        <Mapka />
+        <Zegar :klikalny="kalendarz" @otworz="openPanel({kind: 'kalendarz'} as unknown as Panel)" />
       </div>
+      <!-- Przyciski nowych paneli dopisuje się w skroty.ts -->
+      <Skroty />
     </div>
 
     <Dymki v-if="!uklad.ciasno || uklad.lezy" />
     <Czat />
+    <Nagrody />
 
     <Pulpit v-if="ui.drive" />
     <div v-else class="rece">
@@ -121,12 +133,12 @@ const odswiez = (): void => location.reload()
         <button
           v-if="!ui.tool"
           type="button"
-          class="buduj tablica"
+          class="buduj sciete"
           :class="{wola: !siatka && (ui.me?.goal ?? 9) < 2}"
           :aria-expanded="siatka"
           @click="siatka = !siatka"
         >
-          <Ikona :znak="siatka ? 'zamknij' : 'narzedzia'" /> {{ siatka ? 'Schowaj' : 'Buduj' }}
+          <Ikona v-if="siatka" znak="zamknij" /><Bryla v-else znak="burz" :wys="46" /> {{ siatka ? 'Schowaj' : 'Buduj' }}
         </button>
       </template>
       <Narzedzia v-else />
@@ -156,7 +168,7 @@ const odswiez = (): void => location.reload()
 
 /* Panel zabiera prawą stronę, więc wszystko na dole przesuwa się na środek tego, co zostało */
 .interfejs.panel:not(.ciasno) {
-  --wolne: calc(100vw - 432px);
+  --wolne: calc(100vw - 440px);
 }
 
 .interfejs :deep(:is(button, input, select, a)) {
@@ -169,89 +181,96 @@ const odswiez = (): void => location.reload()
 
 .ja {
   position: absolute;
+  z-index: 1;
   top: var(--gora);
   left: var(--lewo);
-  width: 356px;
+  width: 316px;
 }
 
 .okolica {
   position: absolute;
+  z-index: 1;
   top: var(--gora);
   right: var(--prawo);
   display: grid;
-  justify-items: end;
-  gap: 6px;
+  gap: 9px;
+  width: 172px;
 }
 
-.skroty {
-  display: flex;
-  gap: 4px;
-}
-
-.skroty button {
-  --ikona: 23px;
+.wieza {
   display: grid;
-  place-items: center;
-  width: 43px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: var(--granat);
-  color: #fff;
-  box-shadow: 0 2px 0 rgb(12 26 51 / 0.35);
-}
-
-.skroty button:hover {
-  background: var(--granat-j);
+  gap: 12px;
 }
 
 .dymki {
   position: absolute;
   top: var(--gora);
-  left: 50%;
+  left: calc(var(--wolne) / 2);
   width: max-content;
-  max-width: min(480px, var(--wolne) - 2 * 384px);
+  max-width: min(480px, var(--wolne) - 2 * 344px);
   min-width: 200px;
   translate: -50%;
 }
 
 .czat {
   position: absolute;
-  bottom: calc(var(--dol) + 96px);
+  bottom: calc(var(--dol) + 104px);
   left: var(--lewo);
 }
 
 .rece {
   position: absolute;
-  bottom: var(--dol);
+  bottom: calc(var(--dol) + 2px);
   left: calc(var(--wolne) / 2);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   width: max-content;
   max-width: calc(var(--wolne) - 24px);
   justify-items: center;
-  gap: 14px;
+  gap: 12px;
   translate: -50%;
+}
+
+/* Bez kontenera półka nie wie, ile miejsca zostawił jej panel */
+.interfejs.panel:not(.ciasno) .rece {
+  z-index: 1;
+  container: rece / inline-size;
+  width: calc(var(--wolne) - 24px);
 }
 
 .pulpit {
   position: absolute;
-  bottom: var(--dol);
+  bottom: calc(var(--dol) + 4px);
   left: calc(var(--wolne) / 2);
-  width: min(980px, var(--wolne) - 24px);
   translate: -50%;
 }
 
 .buduj {
+  --faza: 13px;
   --ikona: 26px;
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   min-height: 60px;
-  padding: 8px 20px;
+  padding: 7px 20px 7px 12px;
   border: 0;
-  font: 750 24px/1 var(--napis);
+  background:
+    var(--scianki) center / 100% 100%,
+    var(--granat);
+  color: #fff;
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.25),
+    0 5px 0 var(--granat-c),
+    var(--cien);
+  font: 780 24px/1 var(--napis);
+}
+
+.buduj:active {
+  translate: 0 3px;
+}
+
+.buduj .bryla {
+  margin: -10px 0 -4px;
 }
 
 /* Pierwsze dwa cele każą budować, a narzędzia są na telefonie schowane pod tym przyciskiem */
@@ -261,9 +280,8 @@ const odswiez = (): void => location.reload()
 
 @keyframes wola {
   50% {
-    background: var(--zolty);
-    color: var(--druk);
-    scale: 1.05;
+    filter: brightness(1.35);
+    scale: 1.07;
   }
 }
 
@@ -283,8 +301,7 @@ const odswiez = (): void => location.reload()
   justify-items: start;
   gap: 12px;
   max-width: 460px;
-  padding: 24px 28px;
-  border-top: 10px solid var(--druk);
+  padding: 26px 32px 30px;
 }
 
 .przerwa h2 {
@@ -295,16 +312,13 @@ const odswiez = (): void => location.reload()
   font-size: 18px;
 }
 
-.dymki {
-  left: calc(var(--wolne) / 2);
-}
-
 .jazda .czat {
-  bottom: calc(var(--dol) + 128px);
+  bottom: calc(var(--dol) + 150px);
 }
 
-.interfejs.panel:not(.ciasno) .rece {
-  z-index: 1;
+/* Karta planu bywa szeroka i na 1280 px dosięga czatu */
+.interfejs:not(.ciasno):has(.rece .plan) .czat {
+  bottom: calc(var(--dol) + 190px);
 }
 
 /* Mapkę i skróty zasłania panel, a duża mapa także pasek narzędzi */
@@ -313,31 +327,79 @@ const odswiez = (): void => location.reload()
   visibility: hidden;
 }
 
-@media (max-width: 1240px) {
+@media (max-width: 1140px) {
   .interfejs.panel:not(.ciasno) .rece {
     visibility: hidden;
   }
 }
 
+/* --- Widok ze świata: zostaje to, bez czego nie da się grać, a reszta odsuwa się za krawędź --- */
+
+.ja :deep(.cel),
+.okolica,
+.rece :deep(.narzedzia) {
+  transition:
+    opacity 0.3s,
+    translate 0.4s cubic-bezier(0.3, 0, 0.2, 1),
+    visibility 0.3s;
+}
+
+.oczy .ja :deep(.cel:not(.zaliczony)) {
+  visibility: hidden;
+  opacity: 0;
+  translate: -40px 0;
+}
+
+.oczy .wieza :deep(.mapka) {
+  display: none;
+}
+
+/* Mysz trzyma wtedy kamera, więc przycisków i tak nie ma czym kliknąć. Klawisz V wraca do góry. */
+.oczy:not(.ciasno) .okolica :deep(.skroty) {
+  visibility: hidden;
+}
+
+.oczy:not(.ciasno) .rece :deep(.narzedzia) {
+  visibility: hidden;
+  position: absolute;
+  bottom: 0;
+  opacity: 0;
+  translate: 0 60px;
+}
+
+.oczy .buduj {
+  display: none;
+}
+
 /* --- Telefon --- */
 
 .ciasno .ja {
-  width: calc(100% - var(--lewo) - var(--prawo) - 112px);
-  max-width: 340px;
+  width: calc(100% - var(--lewo) - var(--prawo) - 104px);
+}
+
+.ciasno .okolica {
+  width: 96px;
+  justify-items: end;
+}
+
+.ciasno .wieza {
+  width: 100%;
+  gap: 9px;
 }
 
 .ciasno .ja .dymki {
   position: static;
-  width: calc(100vw - var(--lewo) - var(--prawo));
+  width: 100%;
   max-width: none;
   margin-top: 8px;
+  justify-items: start;
   translate: none;
 }
 
 .ciasno .czat {
-  right: var(--prawo);
+  right: calc(var(--prawo) + 60px);
   bottom: auto;
-  top: calc(var(--gora) + 364px);
+  top: calc(var(--gora) + 214px);
   width: auto;
 }
 
@@ -347,14 +409,14 @@ const odswiez = (): void => location.reload()
   right: 0;
   bottom: 0;
   left: 0;
-  padding-bottom: calc(env(safe-area-inset-bottom) + 10px);
+  padding-bottom: calc(env(safe-area-inset-bottom) + 12px);
 }
 
 .ciasno .rece {
   right: var(--prawo);
   left: auto;
   justify-items: end;
-  gap: 10px;
+  gap: 11px;
   translate: none;
 }
 
@@ -366,7 +428,8 @@ const odswiez = (): void => location.reload()
 
 .ciasno.panel .rece,
 .ciasno.panel .pulpit,
-.ciasno.panel .czat {
+.ciasno.panel .czat,
+.ciasno:has(.czat.otwarty) .rece {
   visibility: hidden;
 }
 
@@ -374,17 +437,21 @@ const odswiez = (): void => location.reload()
   width: 300px;
 }
 
-.lezy.panel .okolica {
+.lezy.panel .okolica,
+.lezy.wybiera .okolica {
   visibility: hidden;
 }
 
-.lezy .skroty {
-  flex-direction: column;
+.lezy .okolica {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: start;
+  gap: 6px;
+  width: auto;
 }
 
-.lezy .okolica {
-  grid-auto-flow: column;
-  direction: rtl;
+.lezy .wieza {
+  width: 92px;
 }
 
 .lezy .dymki {
@@ -393,11 +460,6 @@ const odswiez = (): void => location.reload()
   width: calc(100vw - var(--lewo) - var(--prawo) - 312px - 160px);
   max-width: none;
   translate: none;
-}
-
-/* Górę zajmuje wtedy pasek z pasażerami */
-.lezy.jazda .dymki {
-  top: calc(var(--gora) + 68px);
 }
 
 .lezy .czat {

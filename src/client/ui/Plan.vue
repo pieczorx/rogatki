@@ -2,10 +2,13 @@
 import {computed} from 'vue'
 import {TRACK_ERRORS, type TrackError} from '../../shared/rail.ts'
 import {ui, useTool} from '../state.ts'
+import type {NazwaBryly} from './bryly.ts'
+import Bryla from './Bryla.vue'
 import Ikona from './Ikona.vue'
 import Klawisz from './Klawisz.vue'
 import {opisNarzedzia} from './narzedzia.ts'
 import {kwota, liczba, odmien} from './slowa.ts'
+import {uklad} from './uklad.ts'
 
 /** Narzędzie w ręku: co to jest, co teraz wskazać, ile to będzie kosztować i dlaczego się nie da */
 const opis = computed(() => (ui.tool ? opisNarzedzia(ui.tool) : null))
@@ -27,11 +30,13 @@ const sklad = computed(() => {
   ].filter(s => s.n > 0)
 })
 const tramwaj = computed(() => (ui.tool?.kind === 'tor' || ui.tool?.kind === 'stacja') && ui.tool.layer === 'tram')
+/** Granice miasta nie mają swojej figurki, więc pożyczają ją od miasta */
+const figurka = computed((): NazwaBryly => (opis.value?.ikona === 'granica' ? 'miasto' : (opis.value?.ikona as NazwaBryly)))
 </script>
 
 <template>
-  <section v-if="opis" class="plan plakat" aria-label="Narzędzie w ręku">
-    <div class="co"><Ikona :znak="opis.ikona" /></div>
+  <section v-if="opis" class="plan szklo" :class="{zle: blad}" aria-label="Narzędzie w ręku">
+    <Bryla class="co" :znak="figurka" :wys="uklad.ciasno ? 50 : 72" />
     <div class="tekst">
       <h3>{{ opis.nazwa }}</h3>
       <p v-if="blad" class="blad" role="status"><Ikona znak="zamknij" /> {{ blad }}</p>
@@ -46,45 +51,48 @@ const tramwaj = computed(() => (ui.tool?.kind === 'tor' || ui.tool?.kind === 'st
         </button>
       </div>
     </div>
-    <div v-if="cena" class="cena liczba" :class="{brak: brakuje}">
+    <div v-if="cena" class="cena liczba sciete" :class="{brak: brakuje}">
       {{ kwota(cena) }}
       <small v-if="brakuje">brakuje {{ liczba(brakuje) }}</small>
     </div>
-    <button type="button" class="odloz" @click="useTool(null)">
+    <button type="button" class="odloz" aria-label="Odłóż narzędzie" title="Odłóż" @click="useTool(null)">
+      <Ikona znak="zamknij" />
       <Klawisz k="Esc" pad="kolko" />
-      <span>Odłóż</span>
     </button>
   </section>
 </template>
 
 <style scoped>
 .plan {
+  --faza: 14px;
   display: flex;
-  align-items: stretch;
-  min-width: 470px;
-  max-width: min(720px, 100vw - 24px);
-  min-height: 72px;
+  align-items: center;
+  gap: 12px;
+  max-width: min(680px, 100vw - 24px);
+  min-height: 68px;
+  padding: 7px 8px 7px 14px;
   pointer-events: none;
+  animation: wejdz 0.45s var(--sprezyna);
 }
 
+@keyframes wejdz {
+  from {
+    opacity: 0;
+    translate: 0 20px;
+  }
+}
+
+/* Figurka jest większa niż płytka i wychyla się do góry */
 .co {
-  --ikona: 38px;
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 70px;
-  background: var(--druk);
-  color: var(--zolty);
+  margin: -22px 0 -2px;
+  filter: drop-shadow(0 4px 3px rgb(9 18 38 / 0.45));
 }
 
 .tekst {
-  display: flex;
+  display: grid;
   flex: 1;
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-  min-width: 0;
-  padding: 9px 14px;
+  gap: 3px;
+  min-width: 170px;
 }
 
 h3 {
@@ -94,7 +102,7 @@ h3 {
 
 p {
   font-size: 16px;
-  font-weight: 500;
+  font-weight: 480;
   line-height: 1.25;
 }
 
@@ -102,105 +110,113 @@ p {
   --ikona: 13px;
   display: flex;
   align-items: center;
-  align-self: start;
-  gap: 7px;
-  padding: 3px 9px;
-  background: var(--czerwien-c);
-  color: #fff;
-  font-weight: 600;
+  gap: 8px;
+  color: #ffb3a4;
+  font-weight: 620;
+}
+
+.zle .co {
+  filter: grayscale(0.7) drop-shadow(0 4px 3px rgb(9 18 38 / 0.45));
 }
 
 ul {
-  --ikona: 18px;
+  --ikona: 17px;
   display: flex;
   flex-wrap: wrap;
   gap: 2px 14px;
-  font: 700 19px/1.1 var(--napis);
+  color: var(--zolty-j);
+  font: 720 19px/1.1 var(--napis);
 }
 
 li {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 }
 
 .cena {
+  --faza: 7px;
   display: grid;
   flex: none;
-  align-content: center;
   justify-items: center;
-  align-self: center;
-  min-width: 88px;
-  padding: 9px 12px 7px;
-  border-radius: 3px;
-  background: #fff6d8;
-  font: 780 27px/1 var(--napis);
-  box-shadow: 0 2px 0 rgb(26 26 31 / 0.4);
+  min-width: 84px;
+  padding: 9px 13px 7px;
+  background: var(--karton);
+  color: var(--druk);
+  box-shadow: 0 3px 0 var(--karton-c);
+  font: 800 27px/1 var(--napis);
   white-space: nowrap;
+}
+
+.cena.brak {
+  background: #f6d2c8;
+  box-shadow: 0 3px 0 #b8705f;
 }
 
 .cena small {
   margin-top: 3px;
   color: var(--czerwien-c);
-  font: 700 17px/1 var(--napis);
+  font: 720 17px/1 var(--napis);
 }
 
 .odloz {
+  --ikona: 18px;
   display: flex;
   flex: none;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 5px;
-  min-width: 74px;
-  margin-left: 12px;
+  min-width: 46px;
+  min-height: 52px;
+  padding: 0 6px;
   border: 0;
-  border-left: 2px dashed rgb(26 26 31 / 0.5);
-  background: transparent;
-  font: 700 19px/1 var(--napis);
+  border-radius: 8px;
+  corner-shape: bevel;
+  background: none;
+  color: #fff;
 }
 
 .odloz:hover {
-  background: rgb(26 26 31 / 0.1);
+  background: rgb(255 255 255 / 0.15);
 }
 
 .rodzaj {
   display: flex;
-  margin-top: 2px;
+  gap: 5px;
+  margin-top: 3px;
 }
 
 .rodzaj button {
   min-height: 44px;
   padding: 4px 14px;
-  border: 2px solid var(--druk);
-  background: transparent;
-  font: 700 19px/1 var(--napis);
-}
-
-.rodzaj button + button {
-  border-left: 0;
+  border: 0;
+  border-radius: 7px;
+  corner-shape: bevel;
+  background: rgb(255 255 255 / 0.16);
+  color: #fff;
+  font: 720 19px/1 var(--napis);
 }
 
 .rodzaj [aria-pressed='true'] {
-  background: var(--druk);
-  color: var(--zolty);
+  background: var(--zolty);
+  color: var(--druk);
 }
 
 .ciasno .plan {
   flex-wrap: wrap;
-  justify-content: flex-end;
-  width: 262px;
-  min-width: 0;
+  gap: 4px 8px;
+  width: 284px;
+  padding: 7px 6px 7px 10px;
 }
 
 .ciasno .co {
-  --ikona: 26px;
-  width: 46px;
+  margin: -14px 0 0;
 }
 
 .ciasno .tekst {
-  flex-basis: calc(100% - 46px);
-  padding: 8px 10px;
+  flex: 1 1 100px;
+  min-width: 0;
 }
 
 .ciasno h3 {
@@ -212,22 +228,24 @@ li {
 }
 
 .ciasno .cena {
-  flex: 1;
-  align-self: stretch;
+  order: 1;
+  flex: 1 0 100%;
+  grid-auto-flow: column;
+  justify-content: center;
+  gap: 8px;
   min-width: 0;
-  margin: 2px 0 8px 8px;
-  padding: 5px;
+  min-height: 42px;
+  align-items: center;
   font-size: 23px;
 }
 
-.ciasno .odloz {
-  flex: 1;
-  min-height: 48px;
+.ciasno .cena small {
   margin: 0;
-  border: 0;
-  font-size: 21px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+}
+
+.ciasno .odloz {
+  align-self: flex-start;
+  min-height: 46px;
 }
 
 .lezy .plan {

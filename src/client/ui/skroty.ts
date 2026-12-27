@@ -1,0 +1,38 @@
+import {actions, openPanel, type Panel, ui} from '../state.ts'
+import type {NazwaBryly} from './bryly.ts'
+
+/**
+ * Przyciski obok mapki. Nowy panel dostaje tu jeden wiersz i ma od razu przycisk na komputerze,
+ * a na telefonie kafelek w menu.
+ */
+export interface Skrot {
+  id: string
+  nazwa: string
+  bryla: NazwaBryly
+  /** Co otwiera; bez tego działa `run` */
+  panel?: Panel['kind']
+  run?: () => void
+  wcisniety?: () => boolean
+  /** Na telefonie stoi na wierzchu, a nie w menu */
+  zawsze?: boolean
+  /** Na komputerze jest już gdzie indziej, więc widać go tylko w menu telefonu */
+  tylkoTelefon?: boolean
+}
+
+const WIDOKI = {gora: 'Widok zza pleców', plecy: 'Widok z oczu', oczy: 'Widok z góry'} as const
+
+export const skroty = (): Skrot[] => [
+  {id: 'widok', nazwa: WIDOKI[ui.view], bryla: 'oko', run: () => actions.eyes(), wcisniety: () => ui.eyes, zawsze: true},
+  {id: 'postac', nazwa: 'Postać', bryla: 'osoba', panel: 'postac'},
+  {id: 'ranking', nazwa: 'Ranking', bryla: 'ranking', panel: 'ranking'},
+  {id: 'cele', nazwa: 'Cele', bryla: 'cel', panel: 'cele', tylkoTelefon: true},
+  {id: 'pociagi', nazwa: 'Pociągi', bryla: 'pociagi', panel: 'pociagi', tylkoTelefon: true},
+  {id: 'mapa', nazwa: 'Mapa', bryla: 'mapa', panel: 'mapa', tylkoTelefon: true},
+  {id: 'czat', nazwa: 'Czat', bryla: 'czat', run: () => (ui.chatOpen = !ui.chatOpen), wcisniety: () => ui.chatOpen},
+  {id: 'ustawienia', nazwa: 'Ustawienia', bryla: 'ustawienia', panel: 'ustawienia'}
+]
+
+export function uzyj(s: Skrot): void {
+  if (s.panel) openPanel({kind: s.panel} as Panel)
+  else s.run?.()
+}

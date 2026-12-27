@@ -13,6 +13,9 @@ import {sklepik} from '../sklepik.ts'
 import {ile, naKmh} from '../slowa.ts'
 import {uklad} from '../uklad.ts'
 
+/** Na niskim ekranie zdjęcie ustępuje liście, bo inaczej widać z niej jeden rząd */
+const niski = matchMedia('(max-height: 860px)').matches
+
 /** Oglądany pojazd: duże zdjęcie na szynach, żart, porównanie z moimi i bilet z ceną */
 const props = defineProps<{v: Vehicle; station: number; /** Moje pojazdy, do kreski na paskach */ moje: Vehicle[]; naStacji: TrainInfo[]}>()
 
@@ -73,7 +76,9 @@ async function kup(): Promise<void> {
 
 <template>
   <section class="okaz">
-    <div class="obraz"><Model :pojazd="v" :szer="uklad.ciasno ? 340 : 400" :wys="uklad.ciasno ? 96 : 138" :opis="v.name" /></div>
+    <div class="wystawa niebo">
+      <Model :pojazd="v" :szer="uklad.ciasno ? 330 : 396" :wys="uklad.ciasno ? 100 : niski ? 112 : 150" :opis="v.name" />
+    </div>
     <!-- Na telefonie okaz rozwija się pod wierszem, który już ma nazwę i model -->
     <h3 v-if="!uklad.ciasno">{{ v.name }}</h3>
     <p v-if="!uklad.ciasno || skad !== v.model" class="skad">{{ skad }}</p>
@@ -137,29 +142,43 @@ async function kup(): Promise<void> {
   display: grid;
   flex: none;
   grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
-  padding: 10px 16px 14px;
+  gap: 3px;
+  padding: 0 16px 15px;
 }
 
 /* Okaz stoi na torze, a tor idzie przez całą szerokość arkusza */
-.obraz {
+.wystawa {
+  position: relative;
   display: grid;
   justify-items: center;
-  margin: 0 -16px 8px;
-  padding-bottom: 8px;
+  margin: 0 -16px 10px;
+  padding: 14px 0 20px;
+}
+
+.wystawa::before {
+  position: absolute;
+  inset: auto 0 0;
+  height: 24px;
   background:
-    linear-gradient(var(--druk), var(--druk)) 0 calc(100% - 5px) / 100% 3px no-repeat,
-    repeating-linear-gradient(90deg, #0000 0 8px, #8a7a68 8px 20px) bottom / 100% 5px no-repeat;
+    linear-gradient(#cfd6e0, #cfd6e0) 0 1px / 100% 4px no-repeat,
+    repeating-linear-gradient(90deg, #7c5838 0 13px, transparent 13px 26px) 0 5px / 100% 6px no-repeat,
+    linear-gradient(#b7ab9b 0 12px, #8fb552 12px 20px, #7a9c46 20px);
+  content: '';
+}
+
+.wystawa .model {
+  position: relative;
 }
 
 h3 {
-  font-size: 32px;
+  font-size: 33px;
+  font-weight: 820;
   line-height: 0.95;
 }
 
 .skad {
   color: var(--szary);
-  font: 620 19px/1.1 var(--napis);
+  font: 640 19px/1.1 var(--napis);
 }
 
 .zart {
@@ -169,7 +188,7 @@ h3 {
 }
 
 .paski {
-  margin: 6px 0;
+  margin: 5px 0 6px;
 }
 
 .uwaga {

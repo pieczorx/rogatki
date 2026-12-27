@@ -1,33 +1,53 @@
 /*
- * Cały interfejs to pięć rodzajów druku i każdy znaczy co innego:
+ * Interfejs to części tej samej makiety co świat: grube płytki ze ściętymi rogami, z boczną ścianką i miękkim cieniem.
+ * Każdy materiał znaczy co innego:
  *   granatowa emalia  = nazwa: gdzie jestem, co otwieram
- *   żółty plakat      = co teraz: cel, narzędzie w ręku, najbliższa czynność
+ *   żółta płytka      = co teraz: najbliższa czynność, narzędzie w ręku
  *   kartonowy bilet   = cena, zawsze i tylko cena
  *   pieczątka         = zrobione
- *   biały rozkład     = treść panelu
+ *   kremowy papier    = treść panelu
+ *   szkło             = to, co leży na świecie i nie może go zasłaniać
  */
+
+/* Ścięcie nie może przechodzić na dzieci: przycisk w tablicy ma własne, mniejsze */
+@property --faza {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 9px;
+}
+
 :root {
-  --granat: #14284b;
-  --granat-j: #24406f;
-  --granat-c: #0c1a33;
-  --zolty: #f6c915;
-  --zolty-c: #d6a800;
-  --biel: #f7f5ee;
-  --papier-c: #e3dfd2;
-  --linia: #b9b4a5;
-  --karton: #ecd9a8;
-  --karton-c: #cdb273;
-  --czerwien: #d8322a;
-  --czerwien-c: #b3241d;
-  --zielen: #1f8f5f;
-  --zielen-c: #146b46;
-  --druk: #1a1a1f;
-  --szary: #5b5a60;
+  --granat: #1d3560;
+  --granat-j: #2f5190;
+  --granat-c: #101f3c;
+  --zolty: #ffc83d;
+  --zolty-j: #ffd668;
+  --zolty-c: #cf8d14;
+  --biel: #fbf6ea;
+  --papier-c: #ebe3d0;
+  --linia: #d3c8b0;
+  --karton: #f0d49c;
+  --karton-c: #c1965a;
+  --czerwien: #e2543c;
+  --czerwien-c: #b13425;
+  --zielen: #45a772;
+  --zielen-c: #226b45;
+  --druk: #1b2338;
+  --szary: #5c6275;
+
+  /* Szkło ma zostać czytelne w południe na śniegu i o północy w lesie, dlatego jest dość ciemne */
+  --szklo: rgb(17 32 62 / 0.66);
+  --szklo-j: rgb(40 66 114 / 0.8);
+  --rozmyj: blur(12px) saturate(1.35);
 
   --napis: 'Sofia Sans Extra Condensed Variable', 'Arial Narrow', sans-serif;
   --tekst: 'Sofia Sans Variable', 'Segoe UI', sans-serif;
 
-  --cien: 0 2px 0 rgb(12 26 51 / 0.35), 0 8px 22px rgb(12 26 51 / 0.28);
+  --cien: 0 10px 24px -8px rgb(9 18 38 / 0.5);
+  --sprezyna: linear(0, 0.38 7%, 0.92 16%, 1.16 25%, 1.13 31%, 0.98 45%, 0.96 51%, 1.005 68%, 1);
+  /* Duże, ledwo widoczne ścianki: na nich widać, że płytka jest z tego samego świata co góry */
+  --scianki: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 200' preserveAspectRatio='none'%3E%3Cg fill='%23fff'%3E%3Cpath opacity='.07' d='M0 0h150L90 90z'/%3E%3Cpath opacity='.035' d='M150 0h140l-60 110L90 90z'/%3E%3Cpath opacity='.06' d='M290 0h110v60l-170 50z'/%3E%3C/g%3E%3Cg fill='%23000'%3E%3Cpath opacity='.05' d='M0 0l90 90L40 200H0z'/%3E%3Cpath opacity='.09' d='M90 90l140 20-60 90H40z'/%3E%3Cpath opacity='.05' d='M400 60v140H170l60-90z'/%3E%3C/g%3E%3C/svg%3E");
+
   --gora: max(12px, env(safe-area-inset-top));
   --dol: max(12px, env(safe-area-inset-bottom));
   --lewo: max(12px, env(safe-area-inset-left));
@@ -49,7 +69,7 @@ body,
 }
 
 body {
-  background: #8fbf4d;
+  background: #7f9f47;
   color: var(--druk);
   font: 450 16px/1.4 var(--tekst);
   overflow: hidden;
@@ -78,7 +98,7 @@ ol {
 h1,
 h2,
 h3 {
-  font: 750 24px/1.05 var(--napis);
+  font: 760 24px/1.05 var(--napis);
   text-wrap: balance;
 }
 
@@ -105,17 +125,15 @@ svg {
   display: block;
 }
 
-/* Podwójna obwódka widać i na granacie, i na bieli, i na trawie */
+/* Podwójną obwódkę widać i na granacie, i na papierze, i na trawie */
 :focus {
   outline: none;
 }
 
 :focus-visible {
-  outline: 3px solid var(--druk);
+  outline: 3px solid var(--zolty);
   outline-offset: 2px;
-  box-shadow:
-    0 0 0 2px #fff,
-    0 0 0 7px var(--zolty);
+  box-shadow: 0 0 0 2px var(--druk);
 }
 
 .liczba {
@@ -131,81 +149,172 @@ svg {
   white-space: nowrap;
 }
 
+/* --- Ścięte rogi --- */
+
+/*
+ * `corner-shape` ścina naprawdę: cień, obwódka i fokus idą po fazie.
+ * Przeglądarka, która go nie zna, dostaje ten sam kształt przez wycięcie, tylko bez cienia na zewnątrz.
+ */
+.sciete,
+.szklo,
+.tablica,
+.plakat,
+.guzik,
+.pole,
+.zakladki button,
+.wiersz {
+  border-radius: var(--faza);
+  corner-shape: bevel;
+}
+
+@supports not (corner-shape: bevel) {
+  .sciete,
+  .szklo,
+  .tablica,
+  .plakat,
+  .guzik,
+  .pole,
+  .zakladki button,
+  .wiersz {
+    border-radius: 0;
+    clip-path: polygon(
+      var(--faza) 0,
+      calc(100% - var(--faza)) 0,
+      100% var(--faza),
+      100% calc(100% - var(--faza)),
+      calc(100% - var(--faza)) 100%,
+      var(--faza) 100%,
+      0 calc(100% - var(--faza)),
+      0 var(--faza)
+    );
+  }
+
+  :focus-visible {
+    outline-offset: -5px;
+  }
+}
+
 /* --- Materiały --- */
 
-/* Emalia: biała ramka idzie w głąb blachy, dlatego jest cieniem, a nie obramowaniem */
-.tablica {
-  border-radius: 8px;
-  background: linear-gradient(#1b3360, var(--granat) 40%);
+.szklo {
+  background: var(--szklo);
   color: #fff;
   box-shadow:
-    inset 0 0 0 3px var(--granat),
-    inset 0 0 0 5px rgb(255 255 255 / 0.92),
+    inset 0 1.5px 0 rgb(255 255 255 / 0.22),
+    inset 0 -2px 0 rgb(8 16 34 / 0.4),
+    var(--cien);
+  backdrop-filter: var(--rozmyj);
+}
+
+/* Na telefonie rozmycie całego świata co klatkę kosztuje więcej, niż daje */
+@media (pointer: coarse) {
+  .szklo {
+    background: rgb(17 32 62 / 0.78);
+    backdrop-filter: none;
+  }
+}
+
+/* Emalia: gruba płyta z jasną kreską biegnącą tuż przy krawędzi */
+.tablica {
+  --faza: 14px;
+  background:
+    var(--scianki) center / 100% 100%,
+    var(--granat);
+  color: #fff;
+  box-shadow:
+    inset 0 0 0 4px var(--granat),
+    inset 0 0 0 5.5px rgb(255 250 235 / 0.72),
+    0 5px 0 var(--granat-c),
     var(--cien);
 }
 
 .plakat {
-  background: var(--zolty);
+  --faza: 12px;
+  background:
+    var(--scianki) center / 100% 100%,
+    var(--zolty);
   color: var(--druk);
-  box-shadow: var(--cien);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.5),
+    0 5px 0 var(--zolty-c),
+    var(--cien);
 }
 
-/* --- Przyciski --- */
+/* Niebo z kilku wielkich ścianek: tło każdej makietki i każdego pojazdu */
+.niebo {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 180' preserveAspectRatio='none'%3E%3Cg fill='%23fff'%3E%3Cpath opacity='.16' d='M0 70l130-30 40 90L0 150z'/%3E%3Cpath opacity='.1' d='M130 40L250 0h60l-140 130z'/%3E%3Cpath opacity='.2' d='M170 130l140-70 90 50v70H60z'/%3E%3Cpath opacity='.28' d='M0 150l170-20 230 30v20H0z'/%3E%3C/g%3E%3Cpath opacity='.07' fill='%230a3a6a' d='M0 0h130v40L0 70zM310 0h90v110l-90-50z'/%3E%3C/svg%3E")
+      center / 100% 100%,
+    linear-gradient(#7fc0e4, #cfe9f1);
+}
+
+/* --- Przyciski: klawisz, który naprawdę się wciska --- */
 
 .guzik {
+  --lico: #fff;
+  --bok: #c8bca2;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   min-height: 44px;
-  padding: 6px 14px;
-  border: 2px solid var(--granat);
-  border-radius: 6px;
-  background: #fff;
+  margin-bottom: 4px;
+  padding: 6px 15px;
+  border: 0;
+  background: var(--lico);
   color: var(--granat);
-  font: 700 20px/1.05 var(--napis);
+  box-shadow:
+    inset 0 0 0 1.5px rgb(29 53 96 / 0.14),
+    0 4px 0 var(--bok);
+  font: 720 20px/1.05 var(--napis);
   text-align: center;
   transition:
-    background 0.12s,
-    translate 0.08s;
+    translate 0.35s var(--sprezyna),
+    box-shadow 0.12s,
+    background 0.12s;
 }
 
 .guzik:hover:not(:disabled) {
-  background: #e6ebf5;
+  background: color-mix(in oklab, var(--lico), #fff 14%);
+  translate: 0 -1px;
 }
 
 .guzik:active:not(:disabled) {
-  translate: 0 1px;
+  box-shadow:
+    inset 0 0 0 1.5px rgb(29 53 96 / 0.14),
+    0 1px 0 var(--bok);
+  translate: 0 3px;
+  transition-duration: 0.05s;
 }
 
 .guzik.pelny {
-  background: var(--granat);
+  --lico: var(--granat);
+  --bok: var(--granat-c);
   color: #fff;
 }
 
-.guzik.pelny:hover:not(:disabled) {
-  background: var(--granat-j);
-}
-
 .guzik.grozny {
-  border-color: var(--czerwien-c);
   color: var(--czerwien-c);
 }
 
-.guzik.grozny:hover:not(:disabled) {
-  background: #fbe5e2;
-}
-
 .guzik.grozny.pelny {
-  background: var(--czerwien-c);
+  --lico: #c43f2d;
+  --bok: #7f2116;
   color: #fff;
 }
 
 /* Na końcu, bo ma wygrać z każdym kolorem przycisku */
 .guzik:is(.pelny, .grozny, *):disabled {
-  border-color: var(--linia);
-  background: transparent;
+  background: var(--papier-c);
   color: var(--szary);
+  box-shadow: 0 2px 0 var(--linia);
+  translate: 0 2px;
+}
+
+.guzik:focus-visible {
+  box-shadow:
+    0 4px 0 var(--bok),
+    0 0 0 2px var(--druk);
 }
 
 /* --- Pola --- */
@@ -213,11 +322,13 @@ svg {
 .pole {
   width: 100%;
   min-height: 46px;
-  padding: 6px 12px;
-  border: 2px solid var(--granat);
-  border-radius: 4px;
+  padding: 6px 13px;
+  border: 0;
   background: #fff;
-  font: 650 21px/1.1 var(--napis);
+  box-shadow:
+    inset 0 3px 0 rgb(29 53 96 / 0.16),
+    inset 0 0 0 1.5px rgb(29 53 96 / 0.34);
+  font: 680 21px/1.1 var(--napis);
 }
 
 .pole::placeholder {
@@ -234,83 +345,135 @@ input[type='range'] {
   cursor: pointer;
 }
 
-/* Suwak to wagonik na szynie */
+/* Suwak to wagonik na torze */
 input[type='range']::-webkit-slider-runnable-track {
-  height: 10px;
-  border-block: 2px solid var(--druk);
-  background: repeating-linear-gradient(90deg, var(--linia) 0 4px, transparent 4px 12px);
+  height: 14px;
+  background:
+    linear-gradient(#8f9bad, #8f9bad) 0 2px / 100% 3px no-repeat,
+    linear-gradient(#8f9bad, #8f9bad) 0 9px / 100% 3px no-repeat,
+    repeating-linear-gradient(90deg, #a97a50 0 6px, transparent 6px 14px);
 }
 
 input[type='range']::-moz-range-track {
-  height: 10px;
-  border-block: 2px solid var(--druk);
-  background: repeating-linear-gradient(90deg, var(--linia) 0 4px, transparent 4px 12px);
+  height: 14px;
+  background:
+    linear-gradient(#8f9bad, #8f9bad) 0 2px / 100% 3px no-repeat,
+    linear-gradient(#8f9bad, #8f9bad) 0 9px / 100% 3px no-repeat,
+    repeating-linear-gradient(90deg, #a97a50 0 6px, transparent 6px 14px);
 }
 
 input[type='range']::-webkit-slider-thumb {
-  width: 38px;
-  height: 26px;
-  margin-top: -10px;
-  border: 3px solid #fff;
-  border-radius: 6px;
-  background: var(--czerwien);
-  box-shadow: 0 0 0 2px var(--druk);
+  width: 42px;
+  height: 28px;
+  margin-top: -9px;
+  border: 0;
+  border-radius: 7px;
+  corner-shape: bevel;
+  background:
+    linear-gradient(#cfe8f1, #cfe8f1) 8px 7px / 10px 7px no-repeat,
+    linear-gradient(#cfe8f1, #cfe8f1) 24px 7px / 10px 7px no-repeat,
+    linear-gradient(transparent 70%, #a8301f 0),
+    var(--czerwien);
+  box-shadow: 0 3px 0 #7f2116;
   appearance: none;
+  transition: scale 0.3s var(--sprezyna);
 }
 
 input[type='range']::-moz-range-thumb {
-  width: 32px;
-  height: 20px;
-  border: 3px solid #fff;
-  border-radius: 6px;
-  background: var(--czerwien);
-  box-shadow: 0 0 0 2px var(--druk);
+  width: 42px;
+  height: 28px;
+  border: 0;
+  border-radius: 7px;
+  background:
+    linear-gradient(#cfe8f1, #cfe8f1) 8px 7px / 10px 7px no-repeat,
+    linear-gradient(#cfe8f1, #cfe8f1) 24px 7px / 10px 7px no-repeat,
+    linear-gradient(transparent 70%, #a8301f 0),
+    var(--czerwien);
+  box-shadow: 0 3px 0 #7f2116;
 }
 
-/* --- Zakładki: grzbiety kart w segregatorze rozkładu --- */
+input[type='range']:active::-webkit-slider-thumb {
+  scale: 1.12;
+}
+
+/* --- Zakładki: wybrana wystaje z rzędu jak wciśnięty segment --- */
 
 .zakladki {
   display: flex;
-  gap: 2px;
+  gap: 4px;
   overflow-x: auto;
   scrollbar-width: none;
-  border-bottom: 3px solid var(--druk);
+  background: var(--papier-c);
+}
+
+/* Kilka opcji, z których działa dokładnie jedna */
+.wybor {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 11px;
+  corner-shape: bevel;
+  background: var(--papier-c);
+}
+
+.wybor button {
+  flex: 1;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  corner-shape: bevel;
+  background: transparent;
+  color: var(--szary);
+  font: 720 20px/1 var(--napis);
+}
+
+.wybor button:hover {
+  color: var(--druk);
+}
+
+.wybor [aria-pressed='true'] {
+  background: #fff;
+  color: var(--druk);
+  box-shadow: 0 3px 0 var(--linia);
 }
 
 .zakladki button {
   flex: 1 0 auto;
   min-height: 44px;
+  margin-block: 6px 8px;
   padding: 6px 12px;
   border: 0;
   background: transparent;
   color: var(--szary);
-  font: 700 19px/1 var(--napis);
+  font: 720 19px/1 var(--napis);
   white-space: nowrap;
+  transition:
+    background 0.12s,
+    color 0.12s;
 }
 
 .zakladki button:hover {
+  background: rgb(255 255 255 / 0.6);
   color: var(--druk);
 }
 
-.zakladki [aria-selected='true'] {
-  background: var(--druk);
-  color: #fff;
-}
-
+.zakladki [aria-selected='true'],
 .zakladki [aria-selected='true']:hover {
+  background: var(--granat);
   color: #fff;
+  box-shadow: 0 3px 0 var(--granat-c);
 }
 
 .zakladki button:focus-visible {
-  outline-offset: -5px;
-  box-shadow: inset 0 0 0 2px #fff;
+  outline-offset: -4px;
 }
 
-/* --- Rozkład: sekcja panelu oddzielona kreską, bez pudełek --- */
+/* --- Treść panelu --- */
 
 .sekcja {
   padding: 14px 0 16px;
-  border-top: 2px solid var(--druk);
+  border-top: 2px solid var(--papier-c);
 }
 
 .sekcja > h3 {
@@ -318,8 +481,8 @@ input[type='range']::-moz-range-thumb {
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 8px;
-  font-size: 21px;
+  margin-bottom: 9px;
+  font-size: 23px;
 }
 
 .wiersz {
@@ -327,20 +490,36 @@ input[type='range']::-moz-range-thumb {
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 52px;
-  padding: 6px 0;
+  min-height: 54px;
+  padding: 7px 12px;
   border: 0;
-  border-bottom: 1px solid var(--linia);
-  background: transparent;
+  background: #fff;
+  color: var(--druk);
+  box-shadow: 0 3px 0 var(--linia);
   text-align: left;
+  transition:
+    translate 0.3s var(--sprezyna),
+    box-shadow 0.12s;
+}
+
+.wiersz + .wiersz,
+li + li > .wiersz {
+  margin-top: 8px;
 }
 
 button.wiersz:hover:not(:disabled) {
-  background: #ece8da;
+  translate: 0 -1px;
+  box-shadow: 0 4px 0 var(--linia);
 }
 
-.wiersz:last-child {
-  border-bottom: 0;
+button.wiersz:active:not(:disabled) {
+  translate: 0 2px;
+  box-shadow: 0 1px 0 var(--linia);
+  transition-duration: 0.05s;
+}
+
+button.wiersz:focus-visible {
+  outline-offset: -3px;
 }
 
 .cicho {
@@ -351,7 +530,7 @@ button.wiersz:hover:not(:disabled) {
 .uwaga {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   color: var(--czerwien-c);
   font-weight: 600;
   font-size: 15px;

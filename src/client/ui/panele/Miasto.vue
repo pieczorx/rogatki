@@ -7,7 +7,12 @@ import {act, actions, openPanel, serverNow, ui, useTool} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
+import Bryla from '../Bryla.vue'
+import type {NazwaBryly} from '../bryly.ts'
 import Ikona from '../Ikona.vue'
+import Obraz from '../Obraz.vue'
+import Scena from '../Scena.vue'
+import {panorama, skrzynia} from '../sceny.ts'
 import {DO_RANGI, ile, kwota, liczba, nastepnaRanga, odmien, rangaMiasta} from '../slowa.ts'
 import Tor from '../Tor.vue'
 
@@ -34,7 +39,7 @@ const ranga = computed(() => nastepnaRanga(ludnosc.value))
 const cena = computed(() => (d.value ?? info.value)?.price ?? null)
 
 /** Jedno zdanie o tym, co teraz trzyma miasto za kostki */
-const hamulec = computed(() => {
+const hamulec = computed((): {ikona: NazwaBryly; tekst: string} | null => {
   const m = d.value
   if (!m) return null
   if (m.population >= m.housing * 0.97) return {ikona: 'dom', tekst: 'Brakuje mieszkań. Poszerz granice przy drodze albo postaw blok.'}
@@ -67,6 +72,40 @@ const czemuNie = computed(() =>
       : 'To jedyne miasto tej osoby, a ostatniego nikomu się nie zabiera.'
 )
 const czesc = (a: number, b: number): number => (b > 0 ? Math.min(1, a / b) : 0)
+
+/** Trzy rzeczy, od których miasto rośnie: figurka, jedno słowo i słupek */
+const wskazniki = computed((): {id: NazwaBryly; nazwa: string; ile: string; slowo: string; czesc: number; zle: boolean}[] => {
+  const m = d.value
+  if (!m) return []
+  const wolne = Math.max(0, m.housing - ludnosc.value)
+  const wakaty = Math.max(0, Math.round(m.jobs - m.staff))
+  return [
+    {
+      id: 'dom',
+      nazwa: 'Mieszkania',
+      ile: wolne ? liczba(wolne) : 'pełno',
+      slowo: wolne ? odmien(wolne, 'wolne', 'wolne', 'wolnych') : 'mieszkań brak',
+      czesc: czesc(ludnosc.value, m.housing),
+      zle: czesc(ludnosc.value, m.housing) >= 0.97
+    },
+    {
+      id: 'praca',
+      nazwa: 'Praca',
+      ile: m.jobs ? (wakaty ? liczba(wakaty) : 'obsada') : 'brak',
+      slowo: m.jobs ? (wakaty ? odmien(wakaty, 'wakat', 'wakaty', 'wakatów') : 'w komplecie') : 'zakładów',
+      czesc: czesc(m.staff, m.jobs),
+      zle: m.jobs > 0 && m.staff < m.jobs * 0.6
+    },
+    {
+      id: 'nastroj',
+      nazwa: 'Nastrój',
+      ile: `+${Math.round(m.mood * 100)}%`,
+      slowo: 'szybciej rośnie',
+      czesc: Math.min(1, m.mood),
+      zle: m.mood < 0.1
+    }
+  ]
+})
 </script>
 
 <template>
@@ -78,8 +117,15 @@ const czesc = (a: number, b: number): number => (b > 0 ? Math.min(1, a / b) : 0)
     :zmiana="moje ? 24 : undefined"
     @nazwij="name => act({t: 'nazwij-miasto', town: id, name})"
   >
+    <template #gora>
+      <Scena :klucz="`miasto:${id}:${rangaMiasta(ludnosc)}`" :ksztalt="kadr => panorama(ludnosc, id, kadr)" :wys="186">
+        <p class="ludnosc szklo">
+          <b class="liczba">{{ liczba(ludnosc) }}</b> {{ odmien(ludnosc, 'mieszkaniec', 'mieszkańców', 'mieszkańców') }}
+        </p>
+      </Scena>
+    </template>
+
     <section class="sekcja">
-      <p class="ludnosc"><b class="liczba">{{ liczba(ludnosc) }}</b> {{ odmien(ludnosc, 'mieszkaniec', 'mieszkańców', 'mieszkańców') }}</p>
       <template v-if="ranga">
         <Tor :ile="ludnosc - ranga.od" :z="ranga.prog - ranga.od" :opis="`Droga do rangi ${ranga.nazwa}`" />
         <p class="cicho">Do {{ DO_RANGI[ranga.nazwa] }} brakuje {{ ile(ranga.prog - ludnosc, 'osoby', 'osób', 'osób') }}</p>
@@ -88,38 +134,20 @@ const czesc = (a: number, b: number): number => (b > 0 ? Math.min(1, a / b) : 0)
     </section>
 
     <section v-if="d" class="sekcja">
-      <dl>
-        <div>
-          <dt><Ikona znak="dom" /> Mieszkania</dt>
-          <dd class="miara" :class="{pelna: czesc(ludnosc, d.housing) >= 0.97}" :style="{'--czesc': czesc(ludnosc, d.housing)}" />
-          <dd class="liczba">
-            {{
-              d.housing - ludnosc > 0
-                ? `${liczba(d.housing - ludnosc)} ${odmien(d.housing - ludnosc, 'wolne', 'wolne', 'wolnych')}`
-                : 'pełno'
-            }}
-          </dd>
-        </div>
-        <div v-if="d.jobs">
-          <dt><Ikona znak="praca" /> Praca</dt>
-          <dd class="miara" :style="{'--czesc': czesc(d.staff, d.jobs)}" />
-          <dd class="liczba">
-            {{
-              d.jobs - d.staff >= 1
-                ? `${liczba(d.jobs - d.staff)} ${odmien(Math.round(d.jobs - d.staff), 'wakat', 'wakaty', 'wakatów')}`
-                : 'obsada'
-            }}
-          </dd>
-        </div>
-        <div>
-          <dt><Ikona znak="nastroj" /> Nastrój</dt>
-          <dd class="miara" :style="{'--czesc': Math.min(1, d.mood)}" />
-          <dd class="liczba">rośnie +{{ Math.round(d.mood * 100) }}%</dd>
-        </div>
-      </dl>
-      <p v-if="hamulec" class="rada"><Ikona :znak="hamulec.ikona" /> {{ hamulec.tekst }}</p>
+      <ul class="wskazniki">
+        <li v-for="w in wskazniki" :key="w.id" :class="{zle: w.zle}" :title="w.nazwa">
+          <Bryla :znak="w.id" :wys="56" :opis="w.nazwa" />
+          <b class="liczba">{{ w.ile }}</b>
+          <span>{{ w.slowo }}</span>
+          <i :style="{'--czesc': w.czesc}" />
+        </li>
+      </ul>
+      <p v-if="hamulec" class="rada plakat"><Bryla :znak="hamulec.ikona" :wys="46" /> {{ hamulec.tekst }}</p>
       <ul v-if="towary.length" class="towary">
-        <li v-for="t in towary" :key="t.g"><i :style="{background: t.color}" /> {{ t.name }} <b class="liczba">{{ liczba(t.n) }}</b></li>
+        <li v-for="t in towary" :key="t.g">
+          <Obraz :klucz="`towar:${t.color}`" :ksztalt="() => skrzynia(t.color)" :szer="38" :wys="36" /> {{ t.name }}
+          <b class="liczba">{{ liczba(t.n) }}</b>
+        </li>
       </ul>
     </section>
 
@@ -165,84 +193,103 @@ const czesc = (a: number, b: number): number => (b > 0 ? Math.min(1, a / b) : 0)
 
 <style scoped>
 .ludnosc {
-  margin-bottom: 8px;
-  font: 650 24px/1 var(--napis);
+  --faza: 10px;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 5px 14px 4px 12px;
+  font: 680 21px/1 var(--napis);
 }
 
 .ludnosc b {
-  font-size: 46px;
-  font-weight: 800;
+  font-size: 36px;
+  font-weight: 840;
 }
 
 .cicho {
   margin-top: 6px;
 }
 
-dl,
-dt,
-dd {
-  margin: 0;
-}
-
-dl > div {
+.wskazniki {
   display: grid;
-  grid-template-columns: 116px 1fr 92px;
-  align-items: center;
-  gap: 10px;
-  min-height: 36px;
-  font: 680 20px/1 var(--napis);
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+  padding-top: 14px;
 }
 
-dt {
-  --ikona: 20px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.wskazniki li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 0 6px 16px;
+  border-radius: 11px;
+  corner-shape: bevel;
+  background: #fff;
+  box-shadow: 0 4px 0 var(--linia);
+  font: 680 18px/1 var(--napis);
+  color: var(--szary);
+  text-align: center;
 }
 
-dd:last-child {
-  text-align: right;
+/* Figurka stoi na kafelku, a nie w nim */
+.wskazniki .bryla {
+  margin: -18px 0 0;
 }
 
-.miara {
-  height: 14px;
-  background: linear-gradient(90deg, var(--zielen-c) calc(var(--czesc) * 100%), var(--papier-c) 0);
+.wskazniki b {
+  color: var(--druk);
+  font-size: 28px;
+  font-weight: 820;
 }
 
-.miara.pelna {
-  background: var(--czerwien-c);
+.wskazniki i {
+  position: absolute;
+  right: 12px;
+  bottom: 6px;
+  left: 12px;
+  height: 5px;
+  background: linear-gradient(90deg, var(--zielen) calc(var(--czesc) * 100%), var(--papier-c) 0);
+}
+
+.wskazniki .zle b {
+  color: var(--czerwien-c);
+}
+
+.wskazniki .zle i {
+  background: linear-gradient(90deg, var(--czerwien) calc(var(--czesc) * 100%), var(--papier-c) 0);
 }
 
 .rada {
-  --ikona: 22px;
+  --faza: 10px;
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 10px -16px 0;
-  padding: 10px 16px;
-  background: var(--zolty);
-  font-weight: 550;
+  margin-top: 16px;
+  padding: 4px 16px 4px 8px;
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.5),
+    0 4px 0 var(--zolty-c);
+  font-weight: 560;
   line-height: 1.3;
 }
 
 .towary {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 20px;
-  margin-top: 12px;
-  font: 680 20px/1 var(--napis);
+  gap: 6px 20px;
+  margin-top: 16px;
+  font: 700 20px/1 var(--napis);
 }
 
 .towary li {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
 }
 
-.towary i {
-  width: 16px;
-  height: 16px;
-  border: 2px solid var(--druk);
+.towary b {
+  font-size: 25px;
 }
 
 .guzik {
@@ -250,8 +297,8 @@ dd:last-child {
 }
 
 .wycena {
-  font-size: 27px;
-  font-weight: 800;
+  font-size: 28px;
+  font-weight: 820;
 }
 
 .skala {

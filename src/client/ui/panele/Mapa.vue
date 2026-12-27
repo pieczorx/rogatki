@@ -10,7 +10,7 @@ import {atlas, type Kadr, naSwiat, rysujZnaki} from '../mapa.ts'
 import {mojeMiejsce, mojePociagi} from '../pamiec.ts'
 import {ile} from '../slowa.ts'
 
-const MIN = 0.12
+const MIN = 0.25
 const MAKS = 9
 
 const plotno = ref<HTMLCanvasElement>()
@@ -149,7 +149,7 @@ const miasta = computed(() => {
 <template>
   <Arkusz
     tytul="Mapa"
-    :podtytul="`Zadrukowane to odkryte. ${ile(world.explored.size, 'arkusz', 'arkusze', 'arkuszy')}`"
+    :podtytul="`${ile(world.explored.size, 'ułożona płytka', 'ułożone płytki', 'ułożonych płytek')}, reszta czeka na odkrycie`"
     szeroki
     class="mapa"
   >
@@ -190,7 +190,7 @@ canvas {
   inset: 0;
   width: 100%;
   height: 100%;
-  background: #efece2;
+  background: #17294d;
   cursor: grab;
   touch-action: none;
 }
@@ -201,57 +201,77 @@ canvas:active {
 
 .lupa {
   position: absolute;
-  right: 10px;
-  bottom: 10px;
+  right: 12px;
+  bottom: 14px;
   display: grid;
-  gap: 4px;
+  gap: 8px;
 }
 
 .lupa button {
-  --ikona: 20px;
+  --ikona: 21px;
   display: grid;
   place-items: center;
-  width: 46px;
+  width: 48px;
   height: 46px;
   border: 0;
-  border-radius: 6px;
-  background: var(--granat);
-  color: #fff;
+  border-radius: 10px;
+  corner-shape: bevel;
+  background: #fff;
+  color: var(--granat);
+  box-shadow:
+    0 4px 0 #b3bfd4,
+    var(--cien);
+  transition:
+    translate 0.35s var(--sprezyna),
+    box-shadow 0.1s;
 }
 
 .lupa button:hover {
-  background: var(--granat-j);
+  translate: 0 -1px;
 }
 
+.lupa button:active {
+  translate: 0 3px;
+  box-shadow: 0 1px 0 #b3bfd4;
+}
+
+/* Zielone tablice jak przy drodze: ta sama miejscowość wygląda tak samo na mapie i w spisie */
 .miasta {
   display: flex;
   flex: none;
-  gap: 4px 18px;
+  gap: 8px;
   overflow-x: auto;
-  padding: 0 16px;
-  border-top: 2px solid var(--druk);
+  padding: 10px 16px 14px;
+  background: var(--papier-c);
   scrollbar-width: none;
 }
 
 .miasta button {
   flex: none;
-  min-height: 48px;
-  padding: 0;
+  min-height: 44px;
+  padding: 4px 13px;
   border: 0;
-  background: none;
-  color: var(--granat);
-  font: 720 21px/1 var(--napis);
+  border-radius: 8px;
+  corner-shape: bevel;
+  background: #2b8056;
+  color: #fff;
+  box-shadow: 0 4px 0 #134a30;
+  font: 740 21px/1 var(--napis);
+  transition: translate 0.35s var(--sprezyna);
 }
 
 .miasta button:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  translate: 0 -2px;
+}
+
+.miasta button:active {
+  translate: 0 3px;
 }
 
 .miasta small {
-  color: var(--szary);
-  font-weight: 550;
-  font-size: 17px;
+  margin-left: 3px;
+  color: #cdeedb;
+  font: 620 18px/1 var(--napis);
 }
 
 .mapa :deep(.tresc) {

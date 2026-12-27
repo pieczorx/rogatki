@@ -76,34 +76,41 @@ function wyslij(): void {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  width: 340px;
+  width: 320px;
 }
 
 ul {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 3px;
+  gap: 4px;
 }
 
 li {
   max-width: 100%;
-  padding: 4px 10px;
-  background: rgb(247 245 238 / 0.94);
+  padding: 5px 11px;
+  border-radius: 7px;
+  corner-shape: bevel;
+  background: var(--szklo);
+  color: #fff;
   font-size: 15px;
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
 
 li b {
-  color: var(--granat);
-  font: 750 18px/1 var(--napis);
+  color: var(--zolty-j);
+  font: 760 18px/1 var(--napis);
 }
 
 .otwarty {
-  padding: 10px;
+  padding: 11px;
+  border-radius: 13px;
+  corner-shape: bevel;
   background: var(--biel);
-  box-shadow: var(--cien);
+  box-shadow:
+    0 5px 0 var(--linia),
+    var(--cien);
   pointer-events: auto;
 }
 
@@ -114,6 +121,11 @@ li b {
 .otwarty li {
   padding: 3px 0;
   background: none;
+  color: inherit;
+}
+
+.otwarty li b {
+  color: var(--granat-j);
 }
 
 .pusto {
@@ -133,7 +145,7 @@ form {
 
 .guzik {
   --ikona: 18px;
-  padding: 6px 12px;
+  padding: 6px 13px;
 }
 
 .ciasno .czat {

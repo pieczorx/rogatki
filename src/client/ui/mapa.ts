@@ -1,36 +1,75 @@
-import {CHUNK, chunkKey, chunkOf, type Dir, DX, DY, hasDir, tileIndex, toChunk} from '../../shared/geo.ts'
+import {darkAt, type Year, yearAt} from '../../shared/climate.ts'
+import {CHUNK, chunkKey, chunkOf, clamp, type Dir, DX, DY, hasDir, tileIndex, toChunk} from '../../shared/geo.ts'
+import {poseAt} from '../../shared/motion.ts'
 import type {TownInfo} from '../../shared/protocol.ts'
-import {Terrain, type WorldGen} from '../../shared/worldgen.ts'
+import {hash} from '../../shared/random.ts'
+import {isWater, Terrain, type WorldGen} from '../../shared/worldgen.ts'
 import {askMap} from '../net.ts'
-import {ui} from '../state.ts'
+import {serverNow, ui} from '../state.ts'
 import {type ClientChunk, world} from '../world.ts'
-import {miejscePociagu, mojeMiejsce} from './pamiec.ts'
+import {mojeMiejsce, znaneStacje} from './pamiec.ts'
 
 /**
- * Mapa jak drukowany arkusz sztabowy: nieodkryte to pusty papier z siatką, a odkryte kawałki są zadrukowane.
+ * Mapa to ta sama makieta widziana z bardzo wysoka: kanciaste łąki, góry z cieniem i pora roku jak za oknem.
+ * Nieodkryte jest granatową pustką, a odkryte kawałki leżą na niej jak grube płytki, więc widać, ile zostało do ułożenia.
  * Teren leży w dużych płótnach po 8×8 kawałków, bo tysiąc małych obrazków rysuje się dłużej niż szesnaście dużych.
  */
 const BOK = 8
-const BOK_PX = BOK * CHUNK
-/** Tyle nowych kawałków liczy się na klatkę; jeden to 1024 próbki terenu */
-const NA_KLATKE = 3
+/** Punktów na pole z bliska i z daleka. Z bliska płótno waży 4 MB, z daleka 64 kB, więc cały świat mieści się w pamięci. */
+const D = 4
+const D_MALE = 0.5
+const KAWALEK = CHUNK * D
+/** Poniżej tylu punktów ekranu na pole szczegółów i tak nie widać */
+const Z_DALEKA = 1.1
+/** Tyle czasu w klatce wolno liczyć nowe kawałki */
+const BUDZET_MS = 5
 const PACZKA = 48
+/** Płócien w pamięci; dalsze od środka wypadają i narysują się od nowa, gdy gracz tam wróci */
+const PLOCIEN = matchMedia('(pointer: coarse)').matches ? 12 : 24
 
-const PAPIER = '#efece2'
-const SIATKA = '#d8d3c3'
-const FARBY: Record<Terrain, readonly [number, number, number]> = {
-  [Terrain.OCEAN]: [141, 188, 210],
-  [Terrain.SEA]: [166, 207, 224],
-  [Terrain.LAKE]: [166, 207, 224],
-  [Terrain.RIVER]: [150, 198, 220],
-  [Terrain.BEACH]: [243, 226, 172],
-  [Terrain.GRASS]: [212, 227, 168],
-  [Terrain.FIELD]: [240, 222, 130],
-  [Terrain.FOREST]: [158, 197, 126],
-  [Terrain.HILL]: [217, 201, 154],
-  [Terrain.MOUNTAIN]: [186, 173, 154],
-  [Terrain.PEAK]: [246, 246, 248]
+type Barwa = readonly [number, number, number]
+const mieszaj = (a: Barwa, b: Barwa, t: number): Barwa => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+
+/** Lato, a obok to, czym kolor staje się wiosną, jesienią i bez liści */
+const LAD: Partial<Record<Terrain, {lato: Barwa; wiosna: Barwa; jesien: Barwa; gola: Barwa}>> = {
+  [Terrain.BEACH]: {lato: [236, 214, 158], wiosna: [236, 214, 158], jesien: [226, 202, 150], gola: [214, 196, 156]},
+  [Terrain.GRASS]: {lato: [142, 174, 84], wiosna: [152, 196, 92], jesien: [178, 166, 86], gola: [160, 150, 104]},
+  [Terrain.FIELD]: {lato: [228, 192, 88], wiosna: [168, 190, 88], jesien: [186, 150, 96], gola: [150, 124, 92]},
+  [Terrain.FOREST]: {lato: [92, 132, 66], wiosna: [108, 152, 74], jesien: [150, 122, 62], gola: [122, 108, 82]},
+  [Terrain.HILL]: {lato: [166, 172, 96], wiosna: [168, 186, 100], jesien: [184, 160, 94], gola: [158, 146, 110]},
+  [Terrain.MOUNTAIN]: {lato: [158, 148, 138], wiosna: [158, 148, 138], jesien: [160, 146, 132], gola: [150, 144, 140]},
+  [Terrain.PEAK]: {lato: [206, 204, 206], wiosna: [206, 204, 206], jesien: [196, 192, 192], gola: [206, 206, 212]}
 }
+const SNIEG: Barwa = [236, 241, 247]
+const LOD: Barwa = [196, 220, 234]
+const WODA: Record<number, readonly [Barwa, Barwa]> = {
+  [Terrain.OCEAN]: [
+    [72, 148, 184],
+    [30, 86, 130]
+  ],
+  [Terrain.SEA]: [
+    [112, 186, 204],
+    [48, 118, 160]
+  ],
+  [Terrain.LAKE]: [
+    [116, 184, 200],
+    [52, 122, 158]
+  ],
+  [Terrain.RIVER]: [
+    [120, 190, 208],
+    [82, 158, 188]
+  ]
+}
+/** Korony drzew: każde drzewo jesienią wybiera inną */
+const JESIEN: readonly Barwa[] = [
+  [214, 126, 48],
+  [226, 172, 58],
+  [186, 78, 46],
+  [168, 132, 60]
+]
+
+const PUSTKA = '#17294d'
+const KLIF = ['#8a6a48', '#6e5238'] as const
 
 type Warstwa = 'rail' | 'tram' | 'road'
 const WARSTWY: readonly Warstwa[] = ['road', 'tram', 'rail']
@@ -44,14 +83,57 @@ interface Szlaki {
   linie: Partial<Record<Warstwa, Path2D>> | null
 }
 
+/** Zestaw płócien w jednej skali */
+interface Zestaw {
+  d: number
+  limit: number
+  plotna: Map<number, CanvasRenderingContext2D>
+  narysowane: Set<number>
+}
+const zestaw = (d: number, limit: number): Zestaw => ({d, limit, plotna: new Map(), narysowane: new Set()})
+
+/** Kafelek pustki: ciemne ścianki, które przesuwają się razem z mapą */
+function kafelek(): HTMLCanvasElement {
+  const bok = 192
+  const oczko = 48
+  const c = document.createElement('canvas')
+  c.width = c.height = bok
+  const ctx = c.getContext('2d')!
+  ctx.fillStyle = PUSTKA
+  ctx.fillRect(0, 0, bok, bok)
+  const n = bok / oczko
+  const punkt = (x: number, y: number): [number, number] => {
+    const h = hash(((x % n) + n) % n, ((y % n) + n) % n, 5)
+    return [(x + ((h & 255) / 255 - 0.5) * 0.7) * oczko, (y + (((h >> 8) & 255) / 255 - 0.5) * 0.7) * oczko]
+  }
+  for (let y = -1; y <= n; y++) {
+    for (let x = -1; x <= n; x++) {
+      const rog = [punkt(x, y), punkt(x + 1, y), punkt(x + 1, y + 1), punkt(x, y + 1)] as const
+      for (const [i, trojkat] of [[rog[0], rog[1], rog[3]] as const, [rog[1], rog[2], rog[3]] as const].entries()) {
+        const jasno = (hash(((x % n) + n) % n, ((y % n) + n) % n, 9 + i) & 255) / 255
+        ctx.fillStyle = jasno > 0.5 ? `rgb(255 255 255 / ${(jasno - 0.5) * 0.11})` : `rgb(0 0 0 / ${(0.5 - jasno) * 0.26})`
+        ctx.beginPath()
+        for (const [px, py] of trojkat) ctx.lineTo(px, py)
+        ctx.fill()
+      }
+    }
+  }
+  return c
+}
+
 class Atlas {
   #gen: WorldGen | null = null
-  readonly #plotna = new Map<number, CanvasRenderingContext2D>()
-  readonly #narysowane = new Set<number>()
+  readonly #duze = zestaw(D, PLOCIEN)
+  readonly #male = zestaw(D_MALE, 600)
   readonly #szlaki = new Map<number, Szlaki>()
   readonly #zapytane = new Map<number, number>()
+  readonly #wysokosci = new Float32Array((CHUNK + 1) * (CHUNK + 1))
   #klatka = 0
-  #zostalo = 0
+  #koniec = 0
+  /** Skrót pory roku: gdy się zmieni, wszystko maluje się od nowa, po kawałku */
+  #pora = ''
+  #rok: Year = yearAt(serverNow())
+  #tlo: CanvasPattern | null = null
 
   constructor() {
     world.on('chunk', c => this.#zapamietaj(c))
@@ -84,42 +166,154 @@ class Atlas {
   }
 
   #sprawdzSwiat(): void {
+    const rok = yearAt(serverNow())
+    const pora = [rok.bloom * 3, rok.autumn * 4, rok.bare * 2, rok.snow * 4, rok.ice * 2].map(Math.round).join()
+    if (pora !== this.#pora) {
+      this.#pora = pora
+      this.#rok = rok
+      this.#duze.narysowane.clear()
+      this.#male.narysowane.clear()
+    }
     if (this.#gen === world.gen) return
     this.#gen = world.gen
-    this.#plotna.clear()
-    this.#narysowane.clear()
+    for (const z of [this.#duze, this.#male]) {
+      z.plotna.clear()
+      z.narysowane.clear()
+    }
     this.#szlaki.clear()
     this.#zapytane.clear()
     for (const c of world.chunks.values()) this.#zapamietaj(c)
   }
 
-  #plotno(cx: number, cy: number): CanvasRenderingContext2D {
-    const key = chunkKey(Math.floor(cx / BOK), Math.floor(cy / BOK))
-    let ctx = this.#plotna.get(key)
-    if (!ctx) {
-      const c = document.createElement('canvas')
-      c.width = c.height = BOK_PX
-      ctx = c.getContext('2d')!
-      this.#plotna.set(key, ctx)
+  #plotno(z: Zestaw, cx: number, cy: number): CanvasRenderingContext2D {
+    const rx = Math.floor(cx / BOK)
+    const ry = Math.floor(cy / BOK)
+    const key = chunkKey(rx, ry)
+    let ctx = z.plotna.get(key)
+    if (ctx) return ctx
+    if (z.plotna.size >= z.limit) {
+      const daleko = (k: number): number => Math.hypot(chunkOf(k).x - rx, chunkOf(k).y - ry)
+      const stare = [...z.plotna.keys()].reduce((a, b) => (daleko(a) > daleko(b) ? a : b))
+      z.plotna.delete(stare)
+      const {x, y} = chunkOf(stare)
+      for (let i = 0; i < BOK * BOK; i++) z.narysowane.delete(chunkKey(x * BOK + (i % BOK), y * BOK + Math.floor(i / BOK)))
     }
+    const c = document.createElement('canvas')
+    c.width = c.height = BOK * CHUNK * z.d
+    ctx = c.getContext('2d')!
+    z.plotna.set(key, ctx)
     return ctx
   }
 
+  /** Kolor pola bez światła: gatunek, pora roku i głębokość wody */
+  #farba(kind: Terrain, h: number, glebia: number): Barwa {
+    const {bloom, autumn, bare, snow, ice} = this.#rok
+    if (isWater(kind)) {
+      const [plytko, gleboko] = WODA[kind]!
+      return mieszaj(
+        mieszaj(plytko, gleboko, clamp(glebia / 1.9, 0, 1)),
+        LOD,
+        kind === Terrain.RIVER || kind === Terrain.LAKE ? ice * 0.85 : ice * 0.15
+      )
+    }
+    const f = LAD[kind]!
+    // Wiosna, jesień i zima nie przychodzą na wszystkie pola tego samego dnia
+    const inaczej = ((h >> 9) & 7) / 7
+    let c = mieszaj(f.lato, f.wiosna, bloom)
+    c = mieszaj(c, f.jesien, clamp(autumn * 1.25 - inaczej * 0.25, 0, 1))
+    c = mieszaj(c, f.gola, bare * 0.8)
+    return mieszaj(c, SNIEG, clamp(snow * 1.15 - inaczej * 0.15, 0, 1) * (kind === Terrain.FOREST ? 0.62 : 0.93))
+  }
+
   #teren(key: number, cx: number, cy: number): void {
-    const obraz = new ImageData(CHUNK, CHUNK)
-    const gotowe = world.chunks.get(key)?.kind
+    const gotowe = world.chunks.get(key)
+    const {kind: rodzaj, height: wys} = gotowe ?? world.gen.chunk(cx, cy)
+    const obraz = new ImageData(KAWALEK, KAWALEK)
+    const {data} = obraz
+    const {autumn, bare, snow} = this.#rok
+    const W = CHUNK + 1
+    const x0 = cx * CHUNK
+    const y0 = cy * CHUNK
+    const H = this.#wysokosci
+    // Pod wodą cień robiłoby dno, a z góry widać taflę
+    for (let i = 0; i < H.length; i++) H[i] = Math.max(-0.22, wys[i]!)
+
     for (let y = 0; y < CHUNK; y++) {
       for (let x = 0; x < CHUNK; x++) {
-        const i = y * CHUNK + x
-        const kind = (gotowe ? gotowe[i]! : world.gen.kind(cx * CHUNK + x, cy * CHUNK + y)) as Terrain
-        const [r, g, b] = FARBY[kind]
-        // Kreskowanie jak w druku: las i skały mają fakturę, więc odróżnia je nie tylko kolor
-        const kropka = (kind === Terrain.FOREST && (x + y * 2) % 5 === 0) || (kind >= Terrain.HILL && (x + y) % 4 === 0) ? -20 : 0
-        obraz.data.set([r + kropka, g + kropka, b + kropka, 255], i * 4)
+        const kind = rodzaj[y * CHUNK + x] as Terrain
+        const h = hash(x0 + x, y0 + y, 77)
+        const woda = isWater(kind)
+        const [a, b, d, e] = [H[y * W + x]!, H[y * W + x + 1]!, H[(y + 1) * W + x]!, H[(y + 1) * W + x + 1]!]
+        const glebia = woda ? -(wys[y * W + x]! + wys[(y + 1) * W + x + 1]!) / 2 : 0
+        const baza = this.#farba(kind, h, glebia)
+        const ukos = (h & 1) === 1
+        // Światło pada z lewej od góry, tak jak na wszystkich mapach z cieniowaniem
+        const swiatlo = (gx: number, gy: number, i: number): number =>
+          1 + clamp((gx + gy) * (woda ? 0 : 0.17), -0.36, 0.3) + (((h >> (3 + i * 4)) & 15) / 15 - 0.5) * (woda ? 0.05 : 0.075)
+        const s1 = ukos ? swiatlo(b - a, e - b, 0) : swiatlo(b - a, d - a, 0)
+        const s2 = ukos ? swiatlo(e - d, d - a, 1) : swiatlo(e - d, e - b, 1)
+        const rzad = kind === Terrain.FIELD && hash((x0 + x) >> 2, (y0 + y) >> 2, 3) & 1
+
+        const drzewo = kind === Terrain.FOREST && (h >> 12) % 4 !== 0
+        let korona: Barwa = [74, 118, 58]
+        if (drzewo) {
+          const iglak = (h >> 16) % 3 === 0
+          if (iglak) korona = mieszaj([54, 96, 74], SNIEG, snow * 0.55)
+          else {
+            korona = mieszaj(korona, JESIEN[(h >> 18) & 3]!, autumn)
+            korona = mieszaj(korona, [128, 108, 84], bare * 0.8)
+            korona = mieszaj(korona, SNIEG, snow * 0.6)
+          }
+        }
+
+        for (let py = 0; py < D; py++) {
+          for (let px = 0; px < D; px++) {
+            const gora = ukos ? px >= py : px + py < D
+            let k = gora ? s1 : s2
+            let c = baza
+            if (rzad ? px === 1 || px === 3 : kind === Terrain.FIELD && py % 2 === 1) k *= 0.93
+            if (drzewo) {
+              if (px >= 1 && py < 3) {
+                c = korona
+                k = px === 3 || py === 2 ? 0.8 : 1.14
+              } else if (py === 3) k *= 0.86
+            }
+            const at = ((y * D + py) * KAWALEK + x * D + px) * 4
+            data[at] = c[0] * k
+            data[at + 1] = c[1] * k
+            data[at + 2] = c[2] * k
+            data[at + 3] = 255
+          }
+        }
       }
     }
-    this.#plotno(cx, cy).putImageData(obraz, (((cx % BOK) + BOK) % BOK) * CHUNK, (((cy % BOK) + BOK) % BOK) * CHUNK)
-    this.#narysowane.add(key)
+    this.#wstaw(this.#duze, key, cx, cy, obraz)
+  }
+
+  #wstaw(z: Zestaw, key: number, cx: number, cy: number, obraz: ImageData): void {
+    const krok = CHUNK * z.d
+    this.#plotno(z, cx, cy).putImageData(obraz, (((cx % BOK) + BOK) % BOK) * krok, (((cy % BOK) + BOK) % BOK) * krok)
+    z.narysowane.add(key)
+  }
+
+  /** To samo z bardzo daleka: jeden punkt na cztery pola, bez drzew i ukosów */
+  #zDaleka(key: number, cx: number, cy: number): void {
+    const {kind: rodzaj, height: wys} = world.chunks.get(key) ?? world.gen.chunk(cx, cy)
+    const bok = CHUNK * D_MALE
+    const obraz = new ImageData(bok, bok)
+    const W = CHUNK + 1
+    for (let i = 0; i < bok * bok; i++) {
+      const x = (i % bok) * 2
+      const y = Math.floor(i / bok) * 2
+      const kind = rodzaj[y * CHUNK + x] as Terrain
+      const h = wys[y * W + x]!
+      const woda = isWater(kind)
+      const c = this.#farba(kind, hash(cx * CHUNK + x, cy * CHUNK + y, 77), -h)
+      const stok = woda ? 0 : (Math.max(0, wys[y * W + x + 2]!) + Math.max(0, wys[(y + 2) * W + x]!) - 2 * Math.max(0, h)) * 0.1
+      const k = (kind === Terrain.FOREST ? 0.86 : 1) * (1 + clamp(stok, -0.36, 0.3))
+      obraz.data.set([c[0] * k, c[1] * k, c[2] * k, 255], i * 4)
+    }
+    this.#wstaw(this.#male, key, cx, cy, obraz)
   }
 
   /** Czy na polu leży ta warstwa */
@@ -180,7 +374,9 @@ class Atlas {
     const x0 = sx - w / 2 / skala
     const y0 = sy - h / 2 / skala
     ctx.setTransform(px, 0, 0, px, 0, 0)
-    ctx.fillStyle = PAPIER
+    this.#tlo ??= ctx.createPattern(kafelek(), 'repeat')
+    this.#tlo!.setTransform(new DOMMatrix().translate(-x0 * skala, -y0 * skala))
+    ctx.fillStyle = this.#tlo!
     ctx.fillRect(0, 0, w, h)
     const cx0 = toChunk(x0)
     const cy0 = toChunk(y0)
@@ -188,14 +384,16 @@ class Atlas {
     const cy1 = toChunk(y0 + h / skala)
 
     // Jeden licznik na klatkę dla obu map, żeby razem nie policzyły dwa razy więcej
-    const teraz = Math.floor(performance.now() / 16)
-    if (teraz !== this.#klatka) {
-      this.#klatka = teraz
-      this.#zostalo = NA_KLATKE
+    const teraz = performance.now()
+    const nr = Math.floor(teraz / 16)
+    if (nr !== this.#klatka) {
+      this.#klatka = nr
+      this.#koniec = teraz + BUDZET_MS
     }
     let czeka = false
+    const z = skala * px < Z_DALEKA ? this.#male : this.#duze
     const widoczne: {key: number; cx: number; cy: number}[] = []
-    for (let cy = cy0; cy <= cy1; cy++) {
+    for (let cy = cy0 - 1; cy <= cy1; cy++) {
       for (let cx = cx0; cx <= cx1; cx++) {
         const key = chunkKey(cx, cy)
         if (!world.explored.has(key)) continue
@@ -205,64 +403,50 @@ class Atlas {
     // Najpierw to, co najbliżej środka
     const srodekX = toChunk(sx)
     const srodekY = toChunk(sy)
-    const nowe = widoczne.filter(v => !this.#narysowane.has(v.key))
+    const nowe = widoczne.filter(v => !z.narysowane.has(v.key))
     if (nowe.length) {
       nowe.sort((a, b) => Math.hypot(a.cx - srodekX, a.cy - srodekY) - Math.hypot(b.cx - srodekX, b.cy - srodekY))
       for (const n of nowe) {
-        if (this.#zostalo-- <= 0) {
+        if (performance.now() > this.#koniec) {
           czeka = true
           break
         }
-        this.#teren(n.key, n.cx, n.cy)
+        if (z === this.#male) this.#zDaleka(n.key, n.cx, n.cy)
+        else this.#teren(n.key, n.cx, n.cy)
       }
     }
 
-    const swiat = (): void => ctx.setTransform(px * skala, 0, 0, px * skala, -x0 * skala * px, -y0 * skala * px)
-    const bok = CHUNK * skala
-    if (bok > 12) {
-      ctx.strokeStyle = SIATKA
-      ctx.lineWidth = 1
-      ctx.beginPath()
-      for (let cx = cx0; cx <= cx1 + 1; cx++) {
-        const x = Math.round((cx * CHUNK - x0) * skala) + 0.5
-        ctx.moveTo(x, 0)
-        ctx.lineTo(x, h)
-      }
-      for (let cy = cy0; cy <= cy1 + 1; cy++) {
-        const y = Math.round((cy * CHUNK - y0) * skala) + 0.5
-        ctx.moveTo(0, y)
-        ctx.lineTo(w, y)
-      }
-      ctx.stroke()
+    // Płytki mają grubość: cień na pustce i ścianka ziemi od południa
+    const pusty = (cx: number, cy: number): boolean => !world.explored.has(chunkKey(cx, cy))
+    const klif = clamp(CHUNK * skala * 0.13, 3, 13) / skala
+    ctx.setTransform(px * skala, 0, 0, px * skala, -x0 * skala * px, -y0 * skala * px)
+    ctx.fillStyle = 'rgb(6 14 32 / 0.34)'
+    for (const {cx, cy} of widoczne) {
+      if (pusty(cx, cy + 1) || pusty(cx + 1, cy + 1)) ctx.fillRect(cx * CHUNK + klif, cy * CHUNK + CHUNK - klif, CHUNK, klif * 2.7)
+    }
+    for (const {cx, cy} of widoczne) {
+      if (!pusty(cx, cy + 1)) continue
+      const l = cx * CHUNK
+      const t = cy * CHUNK + CHUNK
+      ctx.fillStyle = KLIF[0]
+      ctx.fillRect(l, t - 0.2, CHUNK + 0.05, klif)
+      ctx.fillStyle = KLIF[1]
+      ctx.fillRect(l, t + klif * 0.5, CHUNK + 0.05, klif * 0.5)
     }
 
-    swiat()
-    ctx.imageSmoothingEnabled = skala < 1.2
+    ctx.imageSmoothingEnabled = skala * px < z.d
+    ctx.imageSmoothingQuality = 'high'
+    // Włos zakładki, żeby między płótnami nie prześwitywała pustka
+    const bok = BOK * CHUNK + 0.6 / skala
     for (let ry = Math.floor(cy0 / BOK); ry <= Math.floor(cy1 / BOK); ry++) {
       for (let rx = Math.floor(cx0 / BOK); rx <= Math.floor(cx1 / BOK); rx++) {
-        const p = this.#plotna.get(chunkKey(rx, ry))
-        if (p) ctx.drawImage(p.canvas, rx * BOK_PX, ry * BOK_PX)
+        const p = z.plotna.get(chunkKey(rx, ry))
+        if (p) ctx.drawImage(p.canvas, rx * BOK * CHUNK, ry * BOK * CHUNK, bok, bok)
       }
     }
-
-    // Brzeg zadrukowanego arkusza
-    ctx.beginPath()
-    for (const {cx, cy} of widoczne) {
-      const l = cx * CHUNK
-      const t = cy * CHUNK
-      const pusty = (dx: number, dy: number): boolean => !world.explored.has(chunkKey(cx + dx, cy + dy))
-      const kreska = (x1: number, y1: number, x2: number, y2: number): void => {
-        ctx.moveTo(x1, y1)
-        ctx.lineTo(x2, y2)
-      }
-      if (pusty(0, -1)) kreska(l, t, l + CHUNK, t)
-      if (pusty(0, 1)) kreska(l, t + CHUNK, l + CHUNK, t + CHUNK)
-      if (pusty(-1, 0)) kreska(l, t, l, t + CHUNK)
-      if (pusty(1, 0)) kreska(l + CHUNK, t, l + CHUNK, t + CHUNK)
-    }
-    ctx.strokeStyle = '#8d8878'
-    ctx.lineWidth = 1.2 / skala
-    ctx.stroke()
+    // Jasna krawędź od północy, na której płytka łapie światło
+    ctx.fillStyle = 'rgb(255 255 255 / 0.4)'
+    for (const {cx, cy} of widoczne) if (pusty(cx, cy - 1)) ctx.fillRect(cx * CHUNK, cy * CHUNK, CHUNK, 1.4 / skala)
 
     this.#dopytaj(widoczne.map(v => v.key))
     ctx.lineCap = 'round'
@@ -278,16 +462,34 @@ class Atlas {
       }
       ctx.setLineDash([])
     }
-    if (skala > 0.7) kreska('road', '#a8814c', Math.min(4, 0.9 + skala * 0.35))
-    kreska('tram', '#c02a22', Math.min(4, 1.2 + skala * 0.3))
-    kreska('rail', '#16161b', Math.min(5, 1.8 + skala * 0.4))
+    if (skala > 0.7) {
+      const g = Math.min(6, 0.8 + skala * 0.5)
+      if (skala > 1.2) kreska('road', 'rgb(70 74 92 / 0.55)', g + 1.4)
+      kreska('road', '#e8dcc4', g)
+    }
+    kreska('tram', '#fff3dc', Math.min(6, 2.4 + skala * 0.35))
+    kreska('tram', '#cf3f2b', Math.min(4, 1.1 + skala * 0.28))
+    const tor = Math.min(6, 1.9 + skala * 0.45)
+    kreska('rail', 'rgb(255 247 226 / 0.85)', tor + 1.8)
+    kreska('rail', '#28304a', tor)
     // Kolej na polskich mapach to czarna kreska z białymi okienkami
     if (skala > 1.4) {
       ctx.lineCap = 'butt'
-      kreska('rail', '#ffffff', Math.min(2.6, 0.6 + skala * 0.25), [4, 5])
+      kreska('rail', '#fff7e2', Math.min(3, 0.6 + skala * 0.24), [4, 5])
     }
     ctx.setTransform(px, 0, 0, px, 0, 0)
+    this.#noc(ctx, k)
     return czeka
+  }
+
+  /** Po zmroku mapa granatowieje tak jak świat, ale dużo słabiej, bo ma zostać czytelna */
+  #noc(ctx: CanvasRenderingContext2D, {w, h}: Kadr): void {
+    const ciemno = darkAt(ui.hour)
+    if (ciemno < 0.02) return
+    ctx.globalCompositeOperation = 'multiply'
+    ctx.fillStyle = `rgb(${255 - ciemno * 120} ${255 - ciemno * 96} ${255 - ciemno * 30})`
+    ctx.fillRect(0, 0, w, h)
+    ctx.globalCompositeOperation = 'source-over'
   }
 }
 
@@ -313,38 +515,115 @@ export const naSwiat = (k: Kadr, px: number, py: number): [number, number] => [
 
 const odkryte = (x: number, y: number): boolean => world.explored.has(chunkKey(toChunk(x), toChunk(y)))
 
-/** Miasta, pociągi i ludzie: to, co się rusza albo ma nazwę */
+/** Punkty po kolei: x, y, x, y… */
+const wielokat = (ctx: CanvasRenderingContext2D, farba: string, ...punkty: number[]): void => {
+  ctx.beginPath()
+  for (let i = 0; i < punkty.length; i += 2) ctx.lineTo(punkty[i]!, punkty[i + 1]!)
+  ctx.closePath()
+  ctx.fillStyle = farba
+  ctx.fill()
+}
+
+/** Domek w trzech ściankach, stoi na (x, y) */
+function domek(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, dach: readonly [string, string], okno: string | null): void {
+  const sc = s * 0.62
+  wielokat(ctx, '#fff4d9', x - s, y - sc, x, y, x, y - s, x - s, y - s * 1.55)
+  wielokat(ctx, '#d9c49c', x, y, x + s, y - sc, x + s, y - s * 1.55, x, y - s)
+  wielokat(ctx, dach[0], x - s * 1.2, y - s * 1.45, x, y - s * 0.85, x, y - s * 2, x - s * 0.6, y - s * 2.3)
+  wielokat(ctx, dach[1], x, y - s * 0.85, x + s * 1.2, y - s * 1.45, x, y - s * 2)
+  if (okno) wielokat(ctx, okno, x + s * 0.3, y - s * 0.5, x + s * 0.7, y - s * 0.75, x + s * 0.7, y - s * 1.15, x + s * 0.3, y - s * 0.9)
+}
+
+/** Wieżowiec z płaskim dachem */
+function blok(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, h: number, okno: string): void {
+  const sc = s * 0.55
+  wielokat(ctx, '#a9c6d6', x - s, y - sc, x, y, x, y - h, x - s, y - h - sc)
+  wielokat(ctx, '#6f94ab', x, y, x + s, y - sc, x + s, y - h - sc, x, y - h)
+  wielokat(ctx, '#dfeaf0', x - s, y - h - sc, x, y - h, x + s, y - h - sc, x, y - h - sc * 2)
+  ctx.fillStyle = okno
+  for (let i = 1; i * s * 0.8 < h - s * 0.4; i++) ctx.fillRect(x - s * 0.72, y - i * s * 0.8 - s * 0.5, s * 0.42, s * 0.34)
+}
+
+const DACHY = {
+  moje: ['#ffd668', '#e2a11f'],
+  cudze: ['#6fa3d6', '#3d6fa6'],
+  niczyje: ['#ea6a50', '#b8412c']
+} as const
+
+/** Im większe miejscowość, tym więcej domków na znaczku */
+function osada(ctx: CanvasRenderingContext2D, t: TownInfo, x: number, y: number, s: number, noc: number): void {
+  const dach = t.owner === null ? DACHY.niczyje : t.owner === ui.me?.id ? DACHY.moje : DACHY.cudze
+  const okno = noc > 0.4 ? '#ffd76a' : '#5b7f9b'
+  if (noc > 0.05) {
+    const lsni = ctx.createRadialGradient(x, y - s, 0, x, y - s, s * 5)
+    lsni.addColorStop(0, `rgb(255 190 90 / ${0.55 * noc})`)
+    lsni.addColorStop(1, 'rgb(255 190 90 / 0)')
+    ctx.fillStyle = lsni
+    ctx.fillRect(x - s * 5, y - s * 6, s * 10, s * 10)
+  }
+  ctx.save()
+  ctx.shadowColor = 'rgb(10 20 44 / 0.55)'
+  ctx.shadowBlur = 3
+  ctx.shadowOffsetY = 1.5
+  const p = t.population
+  if (p >= 500) {
+    blok(ctx, x - s * 0.7, y - s * 0.4, s * 0.85, s * (p >= 2000 ? 3.7 : 2.6), okno)
+    if (p >= 2000) blok(ctx, x + s * 1.25, y - s * 0.6, s * 0.8, s * 2.7, okno)
+  }
+  if (p >= 40 && p < 2000) domek(ctx, x + s * 1.35, y - s * 0.3, s * 0.8, dach, okno)
+  if (p >= 150) domek(ctx, x - s * 1.5, y + s * 0.15, s * 0.78, dach, okno)
+  domek(ctx, x, y + s * 0.7, s, dach, okno)
+  ctx.restore()
+}
+
+/** Tabliczka ze ściętymi rogami */
+function tabliczka(ctx: CanvasRenderingContext2D, l: number, t: number, w: number, h: number, f: number): void {
+  ctx.beginPath()
+  ctx.moveTo(l + f, t)
+  ctx.lineTo(l + w - f, t)
+  ctx.lineTo(l + w, t + f)
+  ctx.lineTo(l + w, t + h - f)
+  ctx.lineTo(l + w - f, t + h)
+  ctx.lineTo(l + f, t + h)
+  ctx.lineTo(l, t + h - f)
+  ctx.lineTo(l, t + f)
+  ctx.closePath()
+}
+
+/** Miasta, stacje, pociągi i ludzie: to, co się rusza albo ma nazwę */
 export function rysujZnaki(
   ctx: CanvasRenderingContext2D,
   k: Kadr,
   o: {nazwy: boolean; pociagi?: readonly {id: number; x: number; y: number}[]; wskazane?: {x: number; y: number} | null}
 ): void {
-  const {w, h} = k
+  const {w, h, skala} = k
   const blisko = (x: number, y: number, luz: number): boolean => x > -luz && y > -luz && x < w + luz && y < h + luz
-  const kolo = (x: number, y: number, r: number, farba: string, obwodka: string, gruba = 2): void => {
-    ctx.beginPath()
-    ctx.arc(x, y, r, 0, Math.PI * 2)
-    ctx.fillStyle = farba
-    ctx.fill()
-    ctx.strokeStyle = obwodka
-    ctx.lineWidth = gruba
-    ctx.stroke()
+  const noc = darkAt(ui.hour)
+  const ja = ui.me?.id
+
+  if (skala > 1.1) {
+    const bok = clamp(skala * 1.7, 3.6, 9)
+    for (const s of znaneStacje().values()) {
+      const [x, y] = naEkran(k, s.x + 0.5, s.y + 0.5)
+      if (!blisko(x, y, 10)) continue
+      tabliczka(ctx, x - bok, y - bok * 0.7, bok * 2, bok * 1.4, bok * 0.45)
+      ctx.fillStyle = s.layer === 'tram' ? '#cf3f2b' : '#1d3560'
+      ctx.fill()
+      ctx.strokeStyle = '#fff7e2'
+      ctx.lineWidth = 1.6
+      ctx.stroke()
+    }
   }
 
-  const napisy: {t: TownInfo; x: number; y: number; r: number; znane: boolean}[] = []
-  for (const t of world.towns.values()) {
+  const napisy: {t: TownInfo; x: number; y: number; gora: number; znane: boolean}[] = []
+  for (const t of [...world.towns.values()].sort((a, b) => a.y - b.y)) {
     const [x, y] = naEkran(k, t.x + 0.5, t.y + 0.5)
     if (!blisko(x, y, 60)) continue
     const znane = odkryte(t.x, t.y)
-    const r = Math.min(9, 3.4 + Math.sqrt(t.population) / 9)
-    const moje = t.owner !== null && t.owner === ui.me?.id
-    if (znane) kolo(x, y, r, moje ? '#1f8f5f' : '#ffffff', '#1a1a1f', 2)
-    else {
-      ctx.setLineDash([2, 2])
-      kolo(x, y, r, PAPIER, '#8d8878', 1.5)
-      ctx.setLineDash([])
-    }
-    napisy.push({t, x, y, r, znane})
+    const s = clamp(3.2 + skala * 0.75 + Math.log2(1 + t.population / 40) * 0.5, 3.6, 10)
+    if (znane) osada(ctx, t, x, y, s, noc)
+    else wielokat(ctx, 'rgb(150 178 218 / 0.6)', x, y - 5, x + 5, y, x, y + 5, x - 5, y)
+    napisy.push({t, x, y, gora: znane ? s * 2.7 : 6, znane})
   }
 
   if (o.nazwy) {
@@ -355,62 +634,80 @@ export function rysujZnaki(
     ctx.textBaseline = 'alphabetic'
     ctx.lineJoin = 'round'
     for (const n of napisy) {
-      const size = n.znane ? Math.min(25, 16 + Math.sqrt(n.t.population) / 5) : 16
-      ctx.font = `${n.znane ? 750 : 600} ${size}px 'Sofia Sans Extra Condensed Variable', sans-serif`
+      const size = n.znane ? Math.min(25, 17 + Math.sqrt(n.t.population) / 5) : 16
+      ctx.font = `${n.znane ? 780 : 620} ${size}px 'Sofia Sans Extra Condensed Variable', sans-serif`
       const szer = ctx.measureText(n.t.name).width
-      const y = n.y - n.r - 5
-      const pole: [number, number, number, number] = [n.x - szer / 2 - 3, y - size, n.x + szer / 2 + 3, y + 4]
+      const y = n.y - n.gora - 5
+      const pole: [number, number, number, number] = [n.x - szer / 2 - 8, y - size, n.x + szer / 2 + 8, y + 7]
       if (zajete.some(z => pole[0] < z[2] && pole[2] > z[0] && pole[1] < z[3] && pole[3] > z[1])) continue
       zajete.push(pole)
-      ctx.strokeStyle = n.znane ? 'rgb(255 255 255 / 0.92)' : PAPIER
-      ctx.lineWidth = 4
-      ctx.strokeText(n.t.name, n.x, y)
-      ctx.fillStyle = n.znane ? '#14284b' : '#6b675b'
+      if (n.znane) {
+        // Zielona tablica miejscowości, ta sama co przy drodze
+        const wys = size * 1.12
+        tabliczka(ctx, pole[0], y - size * 0.86, pole[2] - pole[0], wys + 3, 5)
+        ctx.fillStyle = '#134a30'
+        ctx.fill()
+        tabliczka(ctx, pole[0], y - size * 0.86, pole[2] - pole[0], wys, 5)
+        ctx.fillStyle = '#2b8056'
+        ctx.fill()
+        ctx.fillStyle = '#fff'
+      } else {
+        ctx.strokeStyle = 'rgb(16 31 60 / 0.8)'
+        ctx.lineWidth = 4
+        ctx.strokeText(n.t.name, n.x, y)
+        ctx.fillStyle = '#b9cbe6'
+      }
       ctx.fillText(n.t.name, n.x, y)
     }
   }
 
-  const ja = ui.me?.id
-  const pociag = (x: number, y: number, moj: boolean): void => {
+  /** Lokomotywka z góry: dziób pokazuje, dokąd jedzie */
+  const pociag = (x: number, y: number, kat: number, moj: boolean): void => {
     const [px, py] = naEkran(k, x, y)
-    if (!blisko(px, py, 10)) return
-    ctx.fillStyle = moj ? '#d8322a' : '#7b7a80'
-    ctx.strokeStyle = '#fff'
-    ctx.lineWidth = 2
-    ctx.beginPath()
-    ctx.roundRect(px - 6, py - 4.5, 12, 9, 2.5)
-    ctx.fill()
+    if (!blisko(px, py, 12)) return
+    const s = clamp(1.7 + skala * 0.75, 2.8, 7)
+    ctx.save()
+    ctx.translate(px, py)
+    ctx.rotate(kat)
+    ctx.lineJoin = 'round'
+    ctx.strokeStyle = '#fff7e2'
+    ctx.lineWidth = clamp(skala * 1.4, 2, 3)
+    wielokat(ctx, moj ? '#e2543c' : '#7a89a6', -s * 1.7, -s * 0.8, s, -s * 0.8, s * 1.8, 0, s, s * 0.8, -s * 1.7, s * 0.8)
     ctx.stroke()
+    ctx.fill()
+    wielokat(ctx, moj ? '#b13425' : '#55627d', -s * 1.7, 0, s * 1.8, 0, s, s * 0.8, -s * 1.7, s * 0.8)
+    ctx.restore()
   }
   const blizej = new Set<number>()
-  for (const id of world.moving.keys()) {
-    const m = miejscePociagu(id)
-    if (!m) continue
-    blizej.add(id)
-    pociag(m.x, m.y, world.trains.get(id)?.owner === ja)
+  for (const t of world.moving.values()) {
+    const {x, y, angle} = poseAt(t.motion, t.lag)
+    blizej.add(t.id)
+    pociag(x, y, angle, world.trains.get(t.id)?.owner === ja)
   }
-  // Dalekie pociągi zna tylko lista z serwera
-  for (const p of o.pociagi ?? []) if (!blizej.has(p.id)) pociag(p.x, p.y, true)
+  // Dalekie pociągi zna tylko lista z serwera, bez kierunku
+  for (const p of o.pociagi ?? []) if (!blizej.has(p.id)) pociag(p.x, p.y, 0, true)
 
   // W tłumie duże kropki zakryłyby całą mapkę
   const tlum = world.players.size > 25
   for (const p of world.players.values()) {
     if (p.info.id === ja || p.info.riding !== null) continue
     const [px, py] = naEkran(k, p.x, p.y)
-    if (blisko(px, py, 8)) kolo(px, py, tlum ? 1.6 : 4, '#14284b', '#fff', tlum ? 0.6 : 1.8)
+    if (!blisko(px, py, 8)) continue
+    const r = tlum ? 2.2 : 4.6
+    wielokat(ctx, '#fff7e2', px, py - r - 1.6, px + r + 1.6, py, px, py + r + 1.6, px - r - 1.6, py)
+    wielokat(ctx, '#2f5190', px, py - r, px + r, py, px, py + r, px - r, py)
   }
 
   if (o.wskazane) {
+    // Pinezka wbita ostrzem w miejsce
     const [x, y] = naEkran(k, o.wskazane.x, o.wskazane.y)
+    ctx.fillStyle = 'rgb(10 20 44 / 0.35)'
     ctx.beginPath()
-    ctx.arc(x, y, 13, 0, Math.PI * 2)
-    ctx.moveTo(x - 19, y)
-    ctx.lineTo(x + 19, y)
-    ctx.moveTo(x, y - 19)
-    ctx.lineTo(x, y + 19)
-    ctx.strokeStyle = '#d8322a'
-    ctx.lineWidth = 2.5
-    ctx.stroke()
+    ctx.ellipse(x + 3, y + 1, 9, 4, 0, 0, Math.PI * 2)
+    ctx.fill()
+    wielokat(ctx, '#ee6a52', x, y, x - 6, y - 14, x - 11, y - 24, x - 6, y - 34, x, y - 37)
+    wielokat(ctx, '#b13425', x, y, x + 6, y - 14, x + 11, y - 24, x + 6, y - 34, x, y - 37)
+    wielokat(ctx, '#fff7e2', x, y - 30, x + 5, y - 25, x, y - 20, x - 5, y - 25)
   }
 
   if (!ui.me) return
@@ -421,26 +718,27 @@ export function rysujZnaki(
   ctx.translate(mx, my)
   // Kamera przy 0 patrzy na północ, a kąt rośnie w lewo
   ctx.rotate(-ui.heading)
-  const promien = Math.min(52, w * 0.3)
+  const promien = Math.min(56, w * 0.32)
   const snop = ctx.createRadialGradient(0, 0, 4, 0, 0, promien)
-  snop.addColorStop(0, 'rgb(20 40 75 / 0.5)')
-  snop.addColorStop(1, 'rgb(20 40 75 / 0)')
+  snop.addColorStop(0, 'rgb(255 236 170 / 0.75)')
+  snop.addColorStop(1, 'rgb(255 236 170 / 0)')
   ctx.fillStyle = snop
   ctx.beginPath()
   ctx.moveTo(0, 0)
   ctx.arc(0, 0, promien, -Math.PI / 2 - 0.5, -Math.PI / 2 + 0.5)
   ctx.fill()
-  ctx.beginPath()
-  ctx.moveTo(0, -9.5)
-  ctx.lineTo(7.5, 8)
-  ctx.lineTo(0, 4.5)
-  ctx.lineTo(-7.5, 8)
-  ctx.closePath()
-  ctx.fillStyle = '#f6c915'
-  ctx.strokeStyle = '#14284b'
-  ctx.lineWidth = 2.6
   ctx.lineJoin = 'round'
+  ctx.strokeStyle = '#1b2338'
+  ctx.lineWidth = 4
+  ctx.beginPath()
+  ctx.moveTo(0, -11)
+  ctx.lineTo(8.5, 9)
+  ctx.lineTo(0, 5)
+  ctx.lineTo(-8.5, 9)
+  ctx.closePath()
   ctx.stroke()
-  ctx.fill()
+  // Dwie ścianki strzałki, jak dach
+  wielokat(ctx, '#ffe08a', 0, -11, -8.5, 9, 0, 5)
+  wielokat(ctx, '#f0a820', 0, -11, 8.5, 9, 0, 5)
   ctx.restore()
 }

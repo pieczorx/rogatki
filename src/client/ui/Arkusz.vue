@@ -79,7 +79,7 @@ function zapisz(): void {
   flex-direction: column;
   width: 432px;
   pointer-events: none;
-  animation: wsun 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: wsun 0.42s var(--sprezyna);
 }
 
 .arkusz.szeroki {
@@ -88,7 +88,7 @@ function zapisz(): void {
 
 @keyframes wsun {
   from {
-    translate: 40px 0;
+    translate: 60px 0;
     opacity: 0;
   }
 }
@@ -106,10 +106,13 @@ header {
 }
 
 header.miasto {
-  background: linear-gradient(#1a7d57, var(--zielen-c) 40%);
+  background:
+    var(--scianki) center / 100% 100%,
+    #2b8056;
   box-shadow:
-    inset 0 0 0 3px var(--zielen-c),
-    inset 0 0 0 5px rgb(255 255 255 / 0.92),
+    inset 0 0 0 4px #2b8056,
+    inset 0 0 0 5.5px rgb(255 250 235 / 0.8),
+    0 5px 0 #134a30,
     var(--cien);
 }
 
@@ -154,10 +157,16 @@ header p {
   width: 44px;
   height: 44px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
+  corner-shape: bevel;
   background: transparent;
   color: inherit;
   pointer-events: auto;
+  transition: scale 0.35s var(--sprezyna);
+}
+
+.znak:active {
+  scale: 0.85;
 }
 
 .znak:hover {
@@ -169,10 +178,15 @@ header p {
   flex: 0 1 auto;
   flex-direction: column;
   min-height: 0;
-  margin: -6px 8px 0;
-  padding-top: 6px;
+  overflow: clip;
+  margin: -5px 9px 0;
+  padding-top: 5px;
+  border-radius: 0 0 16px 16px;
+  corner-shape: bevel;
   background: var(--biel);
-  box-shadow: var(--cien);
+  box-shadow:
+    0 5px 0 var(--linia),
+    var(--cien);
   pointer-events: auto;
 }
 
@@ -194,7 +208,7 @@ header p {
 footer {
   flex: none;
   padding: 12px 16px 14px;
-  border-top: 2px solid var(--druk);
+  background: var(--papier-c);
 }
 
 .ciasno .arkusz,
@@ -225,7 +239,8 @@ footer {
 
 .ciasno .papier {
   flex: 1 1 auto;
-  margin: -6px 0 0;
+  margin: -5px 0 0;
+  border-radius: 0;
   padding-bottom: env(safe-area-inset-bottom);
 }
 
@@ -250,5 +265,9 @@ footer {
 
 .lezy header {
   min-height: 50px;
+}
+
+.lezy footer {
+  padding-block: 8px 10px;
 }
 </style>

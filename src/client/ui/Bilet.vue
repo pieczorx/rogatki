@@ -40,6 +40,7 @@ function kasuj(): void {
     :style="{'--czesc': zamkniete || powod ? 0 : czesc}"
     @click="kasuj"
   >
+    <span v-if="$slots.default" class="obrazek"><slot /></span>
     <span class="opis">
       {{ opis }}
       <small v-if="zamkniete"><Ikona znak="klodka" /> od poziomu {{ poziom }}</small>
@@ -59,24 +60,42 @@ function kasuj(): void {
   min-height: 56px;
   padding: 0;
   border: 0;
-  border-radius: 3px;
-  background: linear-gradient(90deg, var(--karton) calc(var(--czesc) * 100%), #e9e4d6 0);
+  border-radius: 9px;
+  corner-shape: bevel;
+  background: linear-gradient(90deg, var(--karton) calc(var(--czesc) * 100%), #e6dfcd 0);
   color: var(--druk);
-  box-shadow: 0 2px 0 var(--karton-c);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.5),
+    0 4px 0 var(--karton-c);
   font: 700 23px/1 var(--napis);
   text-align: left;
   transition:
-    translate 0.08s,
+    translate 0.35s var(--sprezyna),
+    box-shadow 0.1s,
     filter 0.12s;
+}
+
+/* Rzecz z biletu wystaje ponad kartonik */
+.obrazek {
+  display: grid;
+  flex: none;
+  align-items: end;
+  margin: -14px 0 4px 10px;
+}
+
+.slaby .obrazek {
+  opacity: 0.75;
 }
 
 .bilet:hover:not(:disabled) {
   filter: brightness(1.05);
+  translate: 0 -1px;
 }
 
 .bilet:active:not(:disabled) {
-  translate: 0 2px;
-  box-shadow: none;
+  translate: 0 4px;
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.5);
+  transition-duration: 0.05s;
 }
 
 .opis {
@@ -110,7 +129,7 @@ small {
 }
 
 .slaby {
-  box-shadow: 0 2px 0 #c9c3b2;
+  box-shadow: 0 4px 0 #c6bca3;
 }
 
 .slaby .cena {

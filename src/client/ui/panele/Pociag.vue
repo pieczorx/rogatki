@@ -174,7 +174,7 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
     @nazwij="name => act({t: 'nazwij-pociag', train: id, name})"
   >
     <template v-if="t" #gora>
-      <div class="szyny przewijane-bok" role="group" aria-label="Skład pociągu">
+      <div class="szyny niebo" role="group" aria-label="Skład pociągu">
         <button
           v-for="w in wagony"
           :key="w.i"
@@ -183,7 +183,7 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
           :aria-label="`${w.i + 1}. ${w.v.name}`"
           @click="wybrany = w.i"
         >
-          <Model :pojazd="w.v" :malowanie="w.c.paint" widok="bok" :skala="62" :wys="62" />
+          <Model :pojazd="w.v" :malowanie="w.c.paint" widok="bok" :skala="72" :wys="74" />
         </button>
         <button v-if="moj && doczepione < uciag" type="button" class="nowy" :disabled="!stacja" aria-label="Dodaj wagon" @click="poWagon">
           <Ikona znak="plus" />
@@ -214,7 +214,7 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
         </p>
         <ul v-if="ludzie.length" class="dokad">
           <li v-for="[miasto, n] in ludzie.slice(0, 5)" :key="miasto">
-            <Ikona znak="dalej" /> {{ world.towns.get(miasto)?.name ?? 'Nieznane miejsce' }} <b class="liczba">{{ n }}</b>
+            {{ world.towns.get(miasto)?.name ?? 'Nieznane miejsce' }} <b class="liczba">{{ n }}</b>
           </li>
         </ul>
       </section>
@@ -354,17 +354,32 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
 <style scoped>
 /* Cały skład stoi na jednym torze i daje się przewinąć jak przejeżdżający pociąg */
 .szyny {
+  position: relative;
   display: flex;
   flex: none;
   align-items: flex-end;
-  gap: 2px;
+  gap: 1px;
   overflow-x: auto;
-  min-height: 94px;
-  padding: 12px 16px 9px;
-  background:
-    linear-gradient(var(--druk), var(--druk)) 0 calc(100% - 6px) / 100% 3px no-repeat,
-    repeating-linear-gradient(90deg, #0000 0 8px, #8a7a68 8px 20px) bottom / 100% 6px no-repeat;
+  min-height: 132px;
+  padding: 24px 16px 21px;
   scrollbar-width: none;
+}
+
+/* Tor przykleja się do okna, a pociąg przewija się nad nim */
+.szyny::before {
+  position: sticky;
+  z-index: 0;
+  left: -16px;
+  flex: none;
+  align-self: flex-end;
+  width: 440px;
+  height: 25px;
+  margin: 0 -424px -21px -16px;
+  background:
+    linear-gradient(#cfd6e0, #cfd6e0) 0 2px / 100% 4px no-repeat,
+    repeating-linear-gradient(90deg, #7c5838 0 13px, transparent 13px 26px) 0 6px / 100% 6px no-repeat,
+    linear-gradient(#b7ab9b 0 13px, #8fb552 13px 21px, #7a9c46 21px);
+  content: '';
 }
 
 .szyny button {
@@ -374,6 +389,14 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
   padding: 6px 0 0;
   border: 0;
   background: none;
+}
+
+.szyny button {
+  transition: translate 0.4s var(--sprezyna);
+}
+
+.szyny [aria-pressed='true'] {
+  translate: 0 -2px;
 }
 
 .szyny button:first-child {
@@ -386,10 +409,12 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
 
 .szyny [aria-pressed='true']::before {
   position: absolute;
-  top: -4px;
+  top: -13px;
   left: 50%;
-  border: 8px solid transparent;
-  border-top: 10px solid var(--czerwien);
+  width: 20px;
+  height: 15px;
+  background: var(--czerwien);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
   content: '';
   translate: -50%;
 }
@@ -403,10 +428,13 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
   display: grid;
   place-items: center;
   width: 64px;
-  height: 46px;
-  margin: 0 0 4px 6px;
+  height: 50px;
+  margin: 0 0 7px 6px;
   padding: 0 !important;
-  border: 2px dashed var(--szary) !important;
+  border: 0;
+  border-radius: 9px;
+  corner-shape: bevel;
+  background: rgb(255 255 255 / 0.72) !important;
   color: var(--granat);
 }
 
@@ -431,14 +459,20 @@ h3 {
   --ikona: 13px;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 18px;
-  font: 680 20px/1.2 var(--napis);
+  gap: 7px;
+  margin-top: 8px;
+  font: 700 20px/1.2 var(--napis);
 }
 
 .dokad li {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 7px;
+  padding: 5px 18px 4px 11px;
+  border-radius: 6px 16px 16px 6px;
+  corner-shape: bevel;
+  background: #cfdcf0;
+  color: var(--granat);
 }
 
 .odstep {
@@ -489,7 +523,8 @@ h3 {
   width: 20px;
   height: 20px;
   border: 4px solid var(--czerwien);
-  border-radius: 50%;
+  border-radius: 7px;
+  corner-shape: bevel;
   background: #fff;
   content: '';
   translate: 0 -50%;
@@ -539,16 +574,15 @@ h3 {
   grid-template-columns: 32px 1fr auto;
   align-items: center;
   gap: 8px 14px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--linia);
+  padding: 12px 14px 15px;
+  border-radius: 11px;
+  corner-shape: bevel;
+  background: #fff;
+  box-shadow: 0 4px 0 var(--linia);
 }
 
-.ulepszenie:first-child {
-  padding-top: 0;
-}
-
-.ulepszenie:last-child {
-  border: 0;
+.ulepszenie + .ulepszenie {
+  margin-top: 11px;
 }
 
 .ulepszenie > .ikona {
@@ -583,14 +617,23 @@ h4 {
 .kolory button {
   width: 46px;
   height: 46px;
-  border: 2px solid var(--druk);
-  border-radius: 50%;
+  border: 0;
+  border-radius: 13px;
+  corner-shape: bevel;
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.4),
+    inset 0 -5px 0 rgb(0 0 0 / 0.22),
+    0 0 0 1.5px rgb(29 53 96 / 0.3);
+  transition: scale 0.35s var(--sprezyna);
+}
+
+.kolory button:hover {
+  scale: 1.1;
 }
 
 .kolory [aria-pressed='true'] {
-  box-shadow:
-    0 0 0 3px var(--biel),
-    0 0 0 7px var(--druk);
+  outline: 4px solid var(--druk);
+  outline-offset: 2px;
 }
 
 .fabryka {

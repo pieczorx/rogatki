@@ -5,25 +5,43 @@ import Ikona from './Ikona.vue'
 import Klawisz from './Klawisz.vue'
 
 /** Co można zrobić tu, gdzie stoję. Pierwsze jest duże i ma klawisz, reszta to boczne tory. */
-const props = defineProps<{/** Te mają już własny przycisk obok, więc tu wystarczą tylko jako pierwsze */ bez?: readonly string[]}>()
+const props = defineProps<{
+  /** Te mają już własny przycisk obok, więc tu wystarczą tylko jako pierwsze */
+  bez?: readonly string[]
+  /** Tych nie pokazuje wcale: na telefonie nie ma klawisza, dla którego warto by je powtarzać */
+  nigdy?: readonly string[]
+}>()
 
 const lista = computed(() =>
   ui.prompts
     .map((p, i) => ({p, w: i === ui.pick}))
-    .filter(({p, w}, i) => i === 0 || w || !props.bez?.includes(p.id))
+    .filter(({p, w}, i) => !props.nigdy?.includes(p.id) && (i === 0 || w || !props.bez?.includes(p.id)) && (!ui.eyes || w))
     .slice(0, 4)
 )
+/** Z oczu widać tylko jedną podpowiedź, więc musi powiedzieć, że są następne */
+const wiecej = computed(() => (ui.eyes ? ui.prompts.length - 1 : 0))
 </script>
 
 <template>
-  <div v-if="lista.length" class="podpowiedzi" role="group" aria-label="Co można tu zrobić">
-    <button v-for="({p, w}, i) in lista" :key="p.id" type="button" :class="{glowna: w}" :title="p.text" @click="p.run()">
+  <TransitionGroup v-if="lista.length" tag="div" name="kafel" class="podpowiedzi" role="group" aria-label="Co można tu zrobić">
+    <button
+      v-for="({p, w}, i) in lista"
+      :key="p.id"
+      type="button"
+      class="sciete"
+      :class="{glowna: w, szklo: !w}"
+      :title="p.text"
+      @click="p.run()"
+    >
       <Ikona :znak="p.icon" />
-      <span>{{ p.text }}</span>
+      <span class="napis">{{ p.text }}</span>
       <Klawisz v-if="w" k="E" pad="krzyzyk" />
       <Klawisz v-else-if="lista[i - 1]?.w" k="Tab" pad="↓" />
     </button>
-  </div>
+    <button v-if="wiecej > 0" key="wiecej" type="button" class="szklo nastepna" @click="ui.pick = (ui.pick + 1) % ui.prompts.length">
+      +{{ wiecej }} <Klawisz k="Tab" pad="↓" />
+    </button>
+  </TransitionGroup>
 </template>
 
 <style scoped>
@@ -37,7 +55,7 @@ const lista = computed(() =>
 }
 
 /* Zawsze jeden wiersz: łamane nazwy zasłaniały świat, a pełną nazwę i tak widać na tablicy stacji */
-.podpowiedzi button > span:not(.klawisz) {
+.napis {
   overflow: hidden;
   padding: 3px 0;
   text-overflow: ellipsis;
@@ -45,7 +63,8 @@ const lista = computed(() =>
 }
 
 button {
-  --ikona: 22px;
+  --faza: 9px;
+  --ikona: 21px;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -55,52 +74,88 @@ button {
   min-height: 46px;
   padding: 6px 15px;
   border: 0;
-  border-radius: 6px;
-  background: var(--biel);
-  color: var(--granat);
-  box-shadow: var(--cien);
-  font: 700 20px/1 var(--napis);
+  font: 720 20px/1 var(--napis);
   text-align: left;
+  transition:
+    translate 0.35s var(--sprezyna),
+    box-shadow 0.12s,
+    background 0.12s;
+}
+
+.szklo:hover {
+  background: var(--szklo-j);
 }
 
 button:hover {
-  background: #fff;
-}
-
-.glowna {
-  --ikona: 30px;
-  flex-shrink: 0.3;
-  max-width: 460px;
-  min-height: 60px;
-  padding: 8px 20px;
-  border-radius: 0;
-  background: var(--zolty);
-  color: var(--druk);
-  font-size: 27px;
-  font-weight: 780;
-}
-
-.glowna:hover {
-  background: #ffd83a;
+  translate: 0 -2px;
 }
 
 button:active {
-  translate: 0 2px;
+  translate: 0 3px;
+  transition-duration: 0.05s;
+}
+
+/* Najbliższa czynność to jedyna żółta rzecz na ekranie */
+.glowna {
+  --faza: 13px;
+  --ikona: 28px;
+  flex-shrink: 0.3;
+  max-width: 460px;
+  min-height: 58px;
+  padding: 8px 20px;
+  background:
+    var(--scianki) center / 100% 100%,
+    var(--zolty);
+  color: var(--druk);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.55),
+    0 6px 0 var(--zolty-c),
+    0 16px 26px -10px rgb(9 18 38 / 0.6);
+  font-size: 27px;
+  font-weight: 790;
+}
+
+.glowna:active {
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.55),
+    0 2px 0 var(--zolty-c);
+}
+
+.nastepna {
+  flex: none;
+}
+
+.kafel-enter-active {
+  transition:
+    translate 0.45s var(--sprezyna),
+    scale 0.45s var(--sprezyna),
+    opacity 0.15s;
+}
+
+.kafel-enter-from {
+  translate: 0 22px;
+  scale: 0.8;
+  opacity: 0;
+}
+
+.kafel-leave-active {
+  display: none;
 }
 
 .ciasno .podpowiedzi {
   flex-direction: column-reverse;
   align-items: flex-end;
-  gap: 7px;
+  gap: 8px;
 }
 
 .ciasno button {
-  max-width: 70vw;
+  max-width: 66vw;
   font-size: 19px;
 }
 
 .ciasno .glowna {
-  min-height: 64px;
+  min-height: 62px;
+  max-width: 74vw;
   font-size: 24px;
 }
 

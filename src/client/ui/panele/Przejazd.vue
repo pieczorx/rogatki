@@ -7,7 +7,9 @@ import {act} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
-import Rogatka from '../Rogatka.vue'
+import Obraz from '../Obraz.vue'
+import Scena from '../Scena.vue'
+import {przejazd} from '../sceny.ts'
 import {odmien} from '../slowa.ts'
 import Stempel from '../Stempel.vue'
 
@@ -25,33 +27,61 @@ const OPISY: Record<CrossingCategory, {nazwa: string; opis: string; ryzyko: numb
 const c = computed(() => world.crossings.get(tileKey(props.x, props.y)))
 const teraz = computed(() => (c.value ? CATEGORIES.indexOf(c.value.category) : 0))
 const dalej = computed(() => (c.value ? upgradeCost(c.value.category) : null))
+const nastepna = computed(() => (dalej.value ? CATEGORIES[teraz.value + 1] : undefined))
 </script>
 
 <template>
   <Arkusz tytul="Przejazd" :podtytul="c ? (c.accidents ? `Wypadki: ${c.accidents}` : 'Bez wypadku, na razie') : 'Już go nie ma'">
+    <template v-if="c" #gora>
+      <Scena
+        :klucz="`przejazd:${c.category}${c.sign}`"
+        :ksztalt="() => przejazd(c!.category, c!.sign)"
+        widok="dom"
+        :wys="196"
+        :opis="OPISY[c.category].nazwa"
+        cala
+      />
+    </template>
     <template v-if="c">
-      <ol class="sekcja drabina">
-        <li v-for="(k, i) in CATEGORIES" :key="k" :class="{minione: i < teraz, teraz: i === teraz, nastepne: i === teraz + 1}">
-          <span class="kat" aria-hidden="true">{{ k }}</span>
-          <Rogatka :kategoria="k" :tabliczka="c.sign && i === teraz" />
-          <div class="opis">
-            <h3>{{ OPISY[k].nazwa }}</h3>
-            <p v-if="i === teraz || i === teraz + 1">{{ OPISY[k].opis }}</p>
-            <span class="ryzyko" :aria-label="`Ryzyko ${Math.round(OPISY[k].ryzyko * 100)} na 100`" role="img"
-              ><i :style="{width: `${OPISY[k].ryzyko * 100}%`}"
-            /></span>
-          </div>
-          <Bilet
-            v-if="dalej && i === teraz + 1"
-            data-start
-            class="bilet"
-            :opis="k === 'W' ? 'Zbuduj wiadukt' : `Przebuduj na ${k}`"
-            :cena="dalej.cost"
-            :poziom="TOOL_LEVEL.przejazd"
-            @kup="act({t: 'ulepsz-przejazd', x, y})"
-          />
-        </li>
-      </ol>
+      <section class="sekcja">
+        <h2>{{ OPISY[c.category].nazwa }}</h2>
+        <p>{{ OPISY[c.category].opis }}</p>
+        <!-- Pięć kategorii od krzyża do wiaduktu, jak przystanki na jednej linii -->
+        <ol class="szczeble" aria-label="Kategorie przejazdów">
+          <li v-for="(k, i) in CATEGORIES" :key="k" :class="{minione: i < teraz, teraz: i === teraz}" :title="OPISY[k].nazwa">
+            <Obraz :klucz="`przejazd:${k}false`" :ksztalt="() => przejazd(k, false)" :szer="70" :wys="62" :opis="OPISY[k].nazwa" />
+            <b>{{ k }}</b>
+          </li>
+        </ol>
+      </section>
+
+      <section v-if="nastepna && dalej" class="sekcja">
+        <h3>{{ OPISY[nastepna].nazwa }}</h3>
+        <p>{{ OPISY[nastepna].opis }}</p>
+        <div
+          class="ryzyko"
+          role="img"
+          :aria-label="`Ryzyko spadnie z ${Math.round(OPISY[c.category].ryzyko * 100)} do ${Math.round(OPISY[nastepna].ryzyko * 100)} na 100`"
+        >
+          <span>Ryzyko</span>
+          <span class="skala">
+            <i :style="{width: `${OPISY[c.category].ryzyko * 100}%`}" /><i
+              class="potem"
+              :style="{width: `${OPISY[nastepna].ryzyko * 100}%`}"
+            />
+          </span>
+        </div>
+        <Bilet
+          data-start
+          :opis="nastepna === 'W' ? 'Zbuduj wiadukt' : `Przebuduj na ${nastepna}`"
+          :cena="dalej.cost"
+          :poziom="TOOL_LEVEL.przejazd"
+          @kup="act({t: 'ulepsz-przejazd', x, y})"
+        >
+          <Obraz :klucz="`przejazd:${nastepna}${c.sign}`" :ksztalt="() => przejazd(nastepna!, c!.sign)" :szer="96" :wys="84" />
+        </Bilet>
+      </section>
+
       <section v-if="c.category !== 'W'" class="sekcja">
         <div class="tabliczka">
           <span class="wylam" aria-hidden="true">WYŁAM<br />MNIE</span>
@@ -64,14 +94,7 @@ const dalej = computed(() => (c.value ? upgradeCost(c.value.category) : null))
           </p>
           <Stempel v-if="c.sign" napis="Wisi" maly />
         </div>
-        <Bilet
-          v-if="!c.sign"
-          class="bilet"
-          opis="Powieś tabliczkę"
-          :cena="SIGN_COST"
-          :poziom="TOOL_LEVEL.przejazd"
-          @kup="act({t: 'tabliczka', x, y})"
-        />
+        <Bilet v-if="!c.sign" opis="Powieś tabliczkę" :cena="SIGN_COST" :poziom="TOOL_LEVEL.przejazd" @kup="act({t: 'tabliczka', x, y})" />
         <p v-if="c.accidents" class="cicho licznik">
           {{ c.accidents }} {{ odmien(c.accidents, 'auto wylądowało', 'auta wylądowały', 'aut wylądowało') }} tu w stogu siana.
         </p>
@@ -82,107 +105,99 @@ const dalej = computed(() => (c.value ? upgradeCost(c.value.category) : null))
 </template>
 
 <style scoped>
-.drabina {
-  padding: 8px 0 14px;
+h2 {
+  margin-bottom: 2px;
+  font-size: 32px;
+  font-weight: 820;
 }
 
-/* Szczeble drabiny: kreska łączy kategorie, a przebyte są zamalowane */
+.szczeble {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  margin-top: 12px;
+}
+
 li {
   position: relative;
   display: grid;
-  grid-template-columns: 38px 74px 1fr;
-  align-items: center;
-  gap: 4px 12px;
-  padding: 7px 0;
+  justify-items: center;
+  gap: 3px;
 }
 
-li::before {
+/* Tor łączy kategorie, a dalej jeszcze go nie położono */
+li + li::before {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 16px;
-  width: 6px;
-  background: var(--papier-c);
+  right: 50%;
+  bottom: 13px;
+  width: 100%;
+  height: 8px;
+  border-block: 2px solid #c9bfa8;
+  background: repeating-linear-gradient(90deg, #ddd2ba 0 5px, transparent 5px 11px);
   content: '';
 }
 
-li.minione::before {
-  background: var(--druk);
-}
-
+li.minione::before,
 li.teraz::before {
-  background: linear-gradient(var(--druk) 50%, var(--papier-c) 50%);
+  border-color: #7d8899 !important;
+  background: repeating-linear-gradient(90deg, #a97a50 0 5px, transparent 5px 11px) !important;
 }
 
-li:first-child::before {
-  top: 50%;
+li:not(.minione, .teraz) .obraz {
+  opacity: 0.5;
+  filter: grayscale(0.8);
 }
 
-li:last-child::before {
-  bottom: 50%;
-}
-
-.kat {
+li b {
   position: relative;
+  z-index: 1;
   display: grid;
   place-items: center;
-  height: 38px;
-  border: 3px solid var(--druk);
-  background: var(--biel);
-  font: 800 26px/1 var(--napis);
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  corner-shape: bevel;
+  background: #ddd2ba;
+  color: var(--szary);
+  font: 820 23px/1 var(--napis);
 }
 
-.minione .kat {
-  background: var(--druk);
+.minione b {
+  background: var(--granat);
   color: #fff;
 }
 
-.teraz .kat {
+.teraz b {
   background: var(--zolty);
-  box-shadow: 0 0 0 4px var(--zolty);
-}
-
-li:not(.teraz, .nastepne) {
-  color: var(--szary);
-}
-
-li:not(.teraz, .nastepne) :deep(svg) {
-  opacity: 0.5;
-}
-
-.opis {
-  display: grid;
-  gap: 4px;
-}
-
-h3 {
-  font-size: 22px;
-}
-
-.teraz h3 {
-  font-size: 26px;
-}
-
-.opis p {
-  font-size: 15px;
-  line-height: 1.25;
+  color: var(--druk);
+  box-shadow: 0 3px 0 var(--zolty-c);
 }
 
 .ryzyko {
-  display: block;
-  height: 8px;
-  background: var(--papier-c);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0 24px;
+  font: 700 19px/1 var(--napis);
 }
 
-.ryzyko i {
-  display: block;
-  height: 100%;
-  background: var(--czerwien);
+/* Blade klocki to ryzyko, które zniknie po przebudowie */
+.skala {
+  position: relative;
+  height: 14px;
+  background: repeating-linear-gradient(90deg, #ddd2ba 0 9px, transparent 9px 12px);
 }
 
-li .bilet {
-  grid-column: 2 / -1;
-  margin: 4px 0 6px;
+.skala i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: repeating-linear-gradient(90deg, #f0a99b 0 9px, transparent 9px 12px);
+}
+
+.skala .potem {
+  background: repeating-linear-gradient(90deg, var(--czerwien) 0 9px, transparent 9px 12px);
 }
 
 .tabliczka {
@@ -194,10 +209,14 @@ li .bilet {
 
 .wylam {
   flex: none;
-  padding: 7px 10px 5px;
-  border: 3px solid var(--druk);
+  padding: 8px 11px 6px;
+  border-radius: 6px;
+  corner-shape: bevel;
   background: var(--zolty);
-  font: 800 23px/0.9 var(--napis);
+  box-shadow:
+    inset 0 0 0 3px var(--druk),
+    0 3px 0 var(--zolty-c);
+  font: 830 23px/0.9 var(--napis);
   text-align: center;
   rotate: -3deg;
 }

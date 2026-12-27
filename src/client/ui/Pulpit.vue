@@ -1,35 +1,26 @@
 <script setup lang="ts">
-import {computed} from 'vue'
+import {computed, onBeforeUnmount, onMounted, shallowRef} from 'vue'
 import {consistOf} from '../../shared/consist.ts'
-import {act, actions, ui} from '../state.ts'
+import {lookAhead} from '../ahead.ts'
+import {act, actions, openPanel, ui} from '../state.ts'
 import {world} from '../world.ts'
 import Ikona from './Ikona.vue'
-import Klawisz from './Klawisz.vue'
+import {stacjaPociagu} from './pamiec.ts'
 import Podpowiedzi from './Podpowiedzi.vue'
-import {naKmh, odmien} from './slowa.ts'
+import {liczba, naKmh} from './slowa.ts'
 import {uklad} from './uklad.ts'
 
-/** Pulpit maszynisty, niski, bo tor przed pociągiem jest ważniejszy: lewa ręka wybiera kierunek na rozjeździe, prawa trzyma nastawnik */
+/**
+ * Pulpit maszynisty: lewa ręka wybiera kierunek na rozjeździe, prawa trzyma nastawnik, a nad nimi przesuwa się trasa.
+ * W kabinie 3D zegary wiszą w świecie, więc zostaje z niego tylko trasa i zwrotnica.
+ */
 const drive = computed(() => ui.drive!)
 const pociag = computed(() => world.trains.get(drive.value.train))
 const sklad = computed(() => (pociag.value ? consistOf(pociag.value.cars, pociag.value.layer) : null))
 const vmax = computed(() => naKmh(sklad.value?.speed ?? 7))
 const kmh = computed(() => Math.round(drive.value.speed * vmax.value))
 const stoi = computed(() => drive.value.speed < 0.02)
-
-const ludzie = computed(() => {
-  const t = pociag.value
-  const grupy = [...(t?.passengers ?? [])].sort((a, b) => b[1] - a[1])
-  return {
-    razem: grupy.reduce((s, g) => s + g[1], 0),
-    miejsc: t?.seats ?? 0,
-    grupy: grupy.map(([id, n]) => ({id, n, nazwa: world.towns.get(id)?.name ?? 'Nieznana stacja'}))
-  }
-})
-
-/** Ile celów zmieści się z pełną nazwą. Reszta to sama liczba, bo i tak nikt nie czyta sześciu wierszy w biegu. */
-const widac = computed(() => (uklad.lezy ? 2 : uklad.ciasno || ludzie.value.grupy.length > 2 ? 1 : 2))
-const ukryte = computed(() => (uklad.lezy ? 0 : ludzie.value.grupy.length - widac.value))
+const ludzi = computed(() => (pociag.value?.passengers ?? []).reduce((s, g) => s + g[1], 0))
 
 const KIERUNKI = [
   {v: -1, znak: 'lewo', nazwa: 'W lewo'},
@@ -46,44 +37,102 @@ async function zawroc(): Promise<void> {
 /** Nastawnik zostaje tam, gdzie się go ustawi, bo trzymanie palca przez całą trasę męczy */
 const nastaw = (v: -1 | 1): void => actions.throttle(drive.value.throttle === v ? 0 : v)
 
-// Tarcza: 240 stopni, od lewego dołu do prawego dołu
-const LUK = 240
-const wskazowka = computed(() => -LUK / 2 + Math.min(1, drive.value.speed) * LUK)
-const kreski = computed(() => {
-  const krok = vmax.value > 160 ? 50 : vmax.value > 80 ? 20 : 10
-  const wynik: {kat: number; v: number}[] = []
-  for (let v = 0; v <= vmax.value; v += krok) wynik.push({kat: -LUK / 2 + (v / vmax.value) * LUK, v})
-  return wynik
+// --- Trasa: co jest przed pociągiem i jak daleko ---
+
+/** Tyle pól mieści się na pasku */
+const ZASIEG = 60
+interface Trasa {
+  stacja: {nazwa: string; far: number; wysiada: number} | null
+  rozjazd: number | null
+  koniec: number | null
+}
+const trasa = shallowRef<Trasa>({stacja: null, rozjazd: null, koniec: null})
+/** Stacja, z której pociąg rusza, nie jest następną */
+let skad: number | null = null
+function rozejrzyj(): void {
+  const t = pociag.value
+  const m = world.moving.get(drive.value.train)?.motion
+  if (!t || !m) return
+  if (m.v === 0) skad = stacjaPociagu(t)?.id ?? null
+  const {station, junction, end} = lookAhead(m, t.layer, drive.value.steer, 170, skad)
+  trasa.value = {
+    stacja: station && {
+      nazwa: station.info.name,
+      far: Math.max(0, station.far),
+      wysiada: (t.passengers ?? []).find(g => g[0] === station.info.town)?.[1] ?? 0
+    },
+    rozjazd: junction && junction.far > 0 && junction.far < ZASIEG ? junction.far : null,
+    koniec: end !== null && end > 0 && end < ZASIEG ? end : null
+  }
+}
+let zegar = 0
+onMounted(() => {
+  rozejrzyj()
+  zegar = window.setInterval(rozejrzyj, 160)
+})
+onBeforeUnmount(() => clearInterval(zegar))
+
+const gdzie = (far: number): string => `${Math.min(1, far / ZASIEG) * 100}%`
+/** Pole ma na oko dziesięć metrów */
+const daleko = (far: number): string => (far >= 100 ? `${liczba(Math.round(far / 10) / 10)} km` : `${liczba(Math.round(far) * 10)} m`)
+
+// --- Prędkościomierz z klocków: 240 stopni od lewego dołu do prawego ---
+
+const KLOCKOW = 25
+const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
+  const t = i / (KLOCKOW - 1)
+  return {t, kat: -120 + t * 240, barwa: t < 0.55 ? '#6fd394' : t < 0.82 ? '#ffc83d' : '#ff6f55'}
 })
 </script>
 
 <template>
-  <section class="pulpit" aria-label="Pulpit maszynisty">
-    <Podpowiedzi class="teraz-mozna" :bez="['zawroc', 'wysiadz', 'trab']" />
-    <div class="blat tablica">
-      <div class="podrozni">
-        <template v-if="sklad?.seats">
-          <span class="ile liczba"><Ikona znak="ludzie" /> <b>{{ ludzie.razem }}</b> z {{ ludzie.miejsc }}</span>
-          <i class="miejsca" :style="{'--czesc': ludzie.miejsc ? ludzie.razem / ludzie.miejsc : 0}" />
-          <ul v-if="ludzie.grupy.length">
-            <li v-for="g in ludzie.grupy.slice(0, widac)" :key="g.id"><span>{{ g.nazwa }}</span> <b class="liczba">{{ g.n }}</b></li>
-            <li v-if="ukryte > 0" class="wiecej">
-              {{ uklad.ciasno ? `+${ukryte}` : `i ${ukryte} ${odmien(ukryte, 'inne miejsce', 'inne miejsca', 'innych miejsc')}` }}
-            </li>
-          </ul>
-          <span v-else class="pusto">{{ uklad.ciasno && !uklad.lezy ? 'Czekaj na stacji' : 'Stań na stacji i poczekaj na ludzi' }}</span>
-        </template>
-        <span v-else class="pusto">Skład towarowy</span>
+  <section class="pulpit" :class="{stoi, kabina: ui.view === 'oczy'}" aria-label="Pulpit maszynisty">
+    <Podpowiedzi
+      class="teraz-mozna"
+      :bez="['zawroc', 'wysiadz', 'trab']"
+      :nigdy="uklad.ciasno && !ui.eyes ? ['jedz', 'zawroc', 'wysiadz', 'oczy'] : []"
+    />
+    <div class="blat">
+      <div
+        class="trasa"
+        :class="{blisko: trasa.stacja && trasa.stacja.far < 14, pusta: !trasa.stacja && trasa.rozjazd === null && trasa.koniec === null}"
+      >
+        <span class="nastepna">
+          <template v-if="trasa.stacja">
+            <span class="nazwa">{{ trasa.stacja.nazwa }}</span>
+            <b class="liczba">{{ daleko(trasa.stacja.far) }}</b>
+          </template>
+          <span v-else-if="trasa.koniec !== null" class="nazwa alarm">Koniec toru za {{ daleko(trasa.koniec) }}</span>
+          <span v-else class="nazwa pusto">Szlak wolny, stacji nie widać</span>
+        </span>
+        <span class="linia" aria-hidden="true">
+          <i v-if="trasa.rozjazd !== null" class="zwrotnica" :style="{left: gdzie(trasa.rozjazd)}" />
+          <i v-if="trasa.koniec !== null" class="koziol" :style="{left: gdzie(trasa.koniec)}" />
+          <i v-if="trasa.stacja" class="peron" :style="{left: gdzie(trasa.stacja.far)}">
+            <Ikona znak="stacja" /><u v-if="trasa.stacja.wysiada" class="liczba">−{{ trasa.stacja.wysiada }}</u>
+          </i>
+          <svg class="loko" viewBox="0 0 30 18">
+            <path fill="#ff6f55" d="M1 2h17l9 7v5H1z" />
+            <path fill="#b13425" d="M1 10h26v5H1z" />
+            <path fill="#d8eef7" d="M4 4.500h5v4H4zM11 4.500h6l4.500 4H11z" />
+            <path fill="#1b2338" d="M4 14h5v3H4zM18 14h5v3h-5z" />
+          </svg>
+        </span>
       </div>
 
-      <div class="rozjazd" :class="{teraz: drive.junction}" role="group" aria-label="Kierunek na rozjeździe">
-        <span class="napis">{{ drive.junction ? 'Rozjazd! Dokąd?' : 'Na rozjeździe' }}</span>
+      <div
+        class="rozjazd"
+        :class="{teraz: drive.junction}"
+        role="group"
+        :aria-label="drive.junction ? 'Rozjazd! Dokąd?' : 'Kierunek na rozjeździe'"
+      >
         <button
           v-for="k in KIERUNKI"
           :key="k.v"
           type="button"
           :aria-pressed="drive.steer === k.v"
           :aria-label="k.nazwa"
+          :title="k.nazwa"
           @click="actions.steer(k.v)"
         >
           <Ikona :znak="k.znak" />
@@ -91,22 +140,22 @@ const kreski = computed(() => {
       </div>
 
       <div class="predkosc" role="img" :aria-label="`Prędkość ${kmh} kilometrów na godzinę`">
-        <svg viewBox="-60 -60 120 104" aria-hidden="true">
-          <circle r="57" fill="#f7f5ee" />
-          <g v-for="k in kreski" :key="k.v" :transform="`rotate(${k.kat})`">
-            <path d="M0-54v9" stroke="#1a1a1f" stroke-width="2.6" />
-            <text :transform="`translate(0 -36) rotate(${-k.kat})`" text-anchor="middle" dominant-baseline="central">{{ k.v }}</text>
-          </g>
-          <g class="wskazowka" :style="{rotate: `${wskazowka}deg`}">
-            <path d="M-3 9-1-27H1L3 9z" fill="#d8322a" />
-          </g>
-          <circle r="5.500" fill="#1a1a1f" />
+        <svg viewBox="-60 -60 120 112" aria-hidden="true">
+          <path class="tarcza" d="M-24-58h48L58-24v48L36 46h-72L-58 24v-48z" />
+          <path fill="#fff" fill-opacity=".1" d="M-24-58h48L-58 24v-48z" />
+          <path
+            v-for="k in KLOCKI"
+            :key="k.kat"
+            :transform="`rotate(${k.kat})`"
+            d="M-3.700-51h7.400l-.9 12h-5.600z"
+            :fill="k.barwa"
+            :opacity="drive.speed > 0.02 && drive.speed >= k.t - 0.015 ? 1 : 0.2"
+          />
         </svg>
         <span class="liczba"><b>{{ kmh }}</b> km/h</span>
       </div>
 
       <div class="nastawnik" role="group" aria-label="Nastawnik">
-        <span class="napis">{{ drive.throttle > 0 ? 'Jedzie' : stoi ? 'Stoi' : drive.throttle < 0 ? 'Hamuje' : 'Toczy się' }}</span>
         <button type="button" class="hamulec" :aria-pressed="drive.throttle === -1" @click="nastaw(-1)">
           <Ikona znak="hamulec" /> Hamuj
         </button>
@@ -114,15 +163,29 @@ const kreski = computed(() => {
       </div>
 
       <div class="reszta">
-        <button type="button" class="trab" @click="actions.honk()">
-          <span class="znaki"><Ikona znak="trabka" /> <Klawisz k="Spacja" pad="□" /></span> Trąb
+        <button
+          v-if="sklad?.seats"
+          type="button"
+          class="podrozni"
+          :title="`Pasażerowie: ${ludzi} z ${pociag?.seats ?? 0}`"
+          :aria-label="`Pasażerowie: ${ludzi} z ${pociag?.seats ?? 0}`"
+          @click="openPanel({kind: 'pociag', id: drive.train})"
+        >
+          <Ikona znak="ludzie" /> <b class="liczba">{{ ludzi }}</b>
         </button>
-        <button type="button" :disabled="!stoi" :title="stoi ? undefined : 'Najpierw zatrzymaj pociąg'" @click="zawroc">
-          <span class="znaki"><Ikona znak="zawroc" /> <Klawisz k="T" pad="R3" /></span> Zawróć
+        <button type="button" class="trab" title="Trąb (Spacja)" aria-label="Trąb" @click="actions.honk()">
+          <Ikona znak="trabka" />
         </button>
-        <button type="button" @click="act({t: 'wysiadz'})">
-          <span class="znaki"><Ikona znak="wysiadz" /></span> Wysiądź
+        <button
+          type="button"
+          aria-label="Zawróć"
+          :disabled="!stoi"
+          :title="stoi ? 'Zawróć (T)' : 'Zawrócisz, gdy pociąg stanie'"
+          @click="zawroc"
+        >
+          <Ikona znak="zawroc" />
         </button>
+        <button type="button" title="Wysiądź" aria-label="Wysiądź" @click="act({t: 'wysiadz'})"><Ikona znak="wysiadz" /></button>
       </div>
     </div>
   </section>
@@ -133,8 +196,9 @@ const kreski = computed(() => {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
-  gap: 8px;
-  container-type: inline-size;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(var(--wolne) - 24px);
   pointer-events: none;
 }
 
@@ -142,453 +206,480 @@ const kreski = computed(() => {
   max-width: 100%;
 }
 
-.teraz-mozna :deep(.glowna) {
-  min-height: 48px;
-  padding: 5px 16px;
-  font-size: 24px;
-}
-
+/* Trasa i klawisze leżą na jednym blacie, a zegar wystaje z niego jak prawdziwy */
 .blat {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 108px auto auto;
+  grid-template-areas:
+    'predkosc trasa trasa trasa'
+    'predkosc rozjazd nastawnik reszta';
   align-items: center;
-  gap: 14px;
-  box-sizing: border-box;
-  width: 100%;
-  padding: 9px 14px;
+  gap: 7px 13px;
+  padding: 7px 16px 13px 12px;
 }
 
-/* --- Pasażerowie: papierowa kartka wetknięta w pulpit --- */
+.blat::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 16px;
+  corner-shape: bevel;
+  background:
+    var(--scianki) center / 100% 100%,
+    linear-gradient(rgb(29 53 96 / 0.94), rgb(20 38 72 / 0.96));
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.28),
+    0 5px 0 var(--granat-c),
+    var(--cien);
+  content: '';
+}
 
-.podrozni {
+/* --- Trasa --- */
+
+.trasa {
   display: grid;
-  align-content: center;
-  align-self: stretch;
-  gap: 5px;
+  grid-area: trasa;
+  grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
   min-width: 0;
-  padding: 6px 10px;
-  border-radius: 3px;
-  background: var(--biel);
-  color: var(--druk);
-  font: 650 18px/1 var(--napis);
+  color: #fff;
 }
 
-.ile {
-  --ikona: 20px;
+.nastepna {
   display: flex;
   align-items: baseline;
-  gap: 5px;
-  white-space: nowrap;
-}
-
-.ile .ikona {
-  align-self: center;
-  margin-right: 2px;
-}
-
-.ile b {
-  font-size: 25px;
-  font-weight: 800;
-}
-
-.miejsca {
-  height: 6px;
-  background: linear-gradient(90deg, var(--granat) calc(var(--czesc) * 100%), var(--papier-c) 0);
-}
-
-ul {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 2px;
-}
-
-li {
-  display: flex;
-  justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
+  font: 720 19px/1.1 var(--napis);
   white-space: nowrap;
 }
 
-li span {
+.nazwa {
   overflow: hidden;
-  padding: 1px 0;
   text-overflow: ellipsis;
 }
 
 .pusto {
-  line-height: 1.05;
+  color: #b9c6de;
 }
 
-.pusto,
-.wiecej {
-  color: var(--szary);
+.alarm {
+  color: #ffb3a4;
 }
 
-/* --- Rozjazd i nastawnik --- */
-
-.napis {
-  display: block;
-  grid-column: 1 / -1;
-  font: 700 17px/1 var(--napis);
-  text-align: center;
+.nastepna b {
+  color: var(--zolty);
+  font-size: 21px;
+  font-weight: 800;
 }
+
+.linia {
+  position: relative;
+  height: 28px;
+  margin: 0 20px 0 6px;
+}
+
+/* Tor z podkładami */
+.linia::before {
+  position: absolute;
+  inset: 11px -14px 9px 0;
+  border-block: 2px solid #a9b6cc;
+  background: repeating-linear-gradient(90deg, #8a6a48 0 4px, transparent 4px 11px);
+  content: '';
+}
+
+.linia i {
+  position: absolute;
+  top: 50%;
+  translate: -50% -50%;
+  transition: left 0.18s linear;
+}
+
+.loko {
+  position: absolute;
+  top: 3px;
+  left: -8px;
+  width: 34px;
+}
+
+.zwrotnica {
+  width: 15px;
+  height: 15px;
+  border: 2px solid var(--druk);
+  background: var(--zolty);
+  rotate: 45deg;
+}
+
+.koziol {
+  width: 9px;
+  height: 24px;
+  background: repeating-linear-gradient(#ff6f55 0 6px, #fff 6px 12px);
+}
+
+.peron {
+  --ikona: 17px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 27px;
+  padding: 0 6px;
+  border-radius: 6px;
+  corner-shape: bevel;
+  background: #fff;
+  color: var(--granat);
+  box-shadow: 0 2px 0 #aab6cc;
+}
+
+.peron u {
+  color: var(--zielen-c);
+  font: 800 18px/1 var(--napis);
+  text-decoration: none;
+}
+
+.blisko .peron {
+  background: var(--zolty);
+  box-shadow: 0 2px 0 var(--zolty-c);
+}
+
+/* --- Klawisze --- */
 
 .rozjazd,
-.nastawnik {
-  display: grid;
+.nastawnik,
+.reszta {
+  display: flex;
   gap: 6px;
 }
 
 .rozjazd {
-  grid-template-columns: repeat(3, 50px);
+  grid-area: rozjazd;
 }
 
 .nastawnik {
-  grid-template-columns: repeat(2, 88px);
+  grid-area: nastawnik;
 }
 
-.rozjazd button,
-.nastawnik button {
+.reszta {
+  grid-area: reszta;
+}
+
+.blat button {
+  --lico: #35588f;
+  --bok: #162a50;
   --ikona: 26px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  min-height: 50px;
-  padding: 2px;
-  border: 2px solid rgb(255 255 255 / 0.75);
-  border-radius: 6px;
-  background: transparent;
+  gap: 6px;
+  min-width: 48px;
+  height: 50px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 9px;
+  corner-shape: bevel;
+  background: var(--lico);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.3),
+    0 5px 0 var(--bok);
   color: #fff;
-  font: 750 21px/1 var(--napis);
+  font: 790 23px/1 var(--napis);
+  transition:
+    translate 0.3s var(--sprezyna),
+    box-shadow 0.1s,
+    background 0.12s;
 }
 
-.nastawnik button {
-  --ikona: 22px;
+.blat button:hover:not(:disabled) {
+  filter: brightness(1.1);
 }
 
-.rozjazd button:hover,
-.nastawnik button:hover {
-  background: var(--granat-j);
+/* Wciśnięty klawisz zostaje na dole, dopóki trzyma */
+.blat button:active:not(:disabled),
+.blat button[aria-pressed='true'] {
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.3),
+    0 1px 0 var(--bok);
+  translate: 0 4px;
 }
 
-.rozjazd button[aria-pressed='true'] {
-  border-color: #fff;
-  background: #fff;
-  color: var(--granat);
-}
-
-.nastawnik .hamulec[aria-pressed='true'] {
-  border-color: #fff;
-  background: var(--czerwien-c);
-}
-
-.nastawnik .gaz[aria-pressed='true'] {
-  border-color: #fff;
-  background: var(--zielen-c);
-}
-
-.rozjazd.teraz .napis {
-  color: var(--zolty);
+.rozjazd [aria-pressed='true'] {
+  --lico: #fff4d9;
+  color: var(--druk);
 }
 
 .rozjazd.teraz button {
-  border-color: var(--zolty);
-  animation: mrugaj 0.7s steps(2, jump-none) infinite alternate;
+  animation: mrugaj 0.55s steps(2, jump-none) infinite alternate;
 }
 
-.rozjazd.teraz button[aria-pressed='true'] {
-  background: var(--zolty);
-  color: var(--druk);
+.rozjazd.teraz [aria-pressed='true'] {
+  --lico: var(--zolty);
+  animation: none;
 }
 
 @keyframes mrugaj {
   to {
-    box-shadow: 0 0 0 2px var(--zolty);
+    background: #6b87b5;
+    color: var(--zolty-j);
   }
 }
 
+.nastawnik button {
+  --ikona: 24px;
+  min-width: 100px;
+  height: 58px;
+}
+
+.nastawnik .hamulec {
+  --lico: #b93a29;
+  --bok: #6d1c11;
+}
+
+.nastawnik .gaz {
+  --lico: #2f8a58;
+  --bok: #174a2e;
+}
+
+.nastawnik .hamulec[aria-pressed='true'] {
+  --lico: #ef5b43;
+}
+
+.nastawnik .gaz[aria-pressed='true'] {
+  --lico: #3fb274;
+}
+
+.reszta button {
+  --ikona: 21px;
+  height: 44px;
+  background: rgb(255 255 255 / 0.13);
+  box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.22);
+}
+
+.reszta button:active:not(:disabled) {
+  box-shadow: none;
+}
+
+.reszta button:disabled {
+  opacity: 0.45;
+}
+
+.podrozni b {
+  font-size: 22px;
+}
+
+/* --- Zegar --- */
+
 .predkosc {
   position: relative;
-  text-align: center;
+  grid-area: predkosc;
+  width: 138px;
+  height: 108px;
+  margin: -34px 0 0 -4px;
 }
 
 .predkosc svg {
-  display: block;
-  width: 100%;
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  width: 138px;
+  filter: drop-shadow(0 4px 0 #0b1730) drop-shadow(0 6px 8px rgb(9 18 38 / 0.45));
 }
 
-.predkosc text {
-  fill: #1a1a1f;
-  font: 700 14px var(--napis);
-}
-
-.wskazowka {
-  transition: rotate 0.15s linear;
+.tarcza {
+  fill: #14233f;
+  stroke: #fff4d9;
+  stroke-width: 3;
 }
 
 .predkosc > span {
   position: absolute;
   right: 0;
-  bottom: 2px;
+  bottom: 13px;
   left: 0;
-  color: var(--druk);
-  font: 650 15px/1 var(--napis);
+  display: grid;
+  justify-items: center;
+  color: #b9c6de;
+  font: 680 16px/1 var(--napis);
 }
 
-.predkosc > span b {
-  font-size: 23px;
-  font-weight: 800;
+.predkosc b {
+  color: #fff;
+  font-size: 48px;
+  font-weight: 840;
+  line-height: 0.88;
 }
 
-/* --- Trąbienie, zawracanie, wysiadanie --- */
+/* --- Kabina: zegary i manetki są w świecie --- */
 
-.reszta {
-  display: flex;
-  align-self: stretch;
-  gap: 6px;
+.kabina .blat {
+  grid-template-areas: 'trasa rozjazd';
+  padding: 6px 20px;
 }
 
-.reszta button {
-  --ikona: 22px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-width: 58px;
-  min-height: 50px;
-  padding: 4px 7px;
-  border: 0;
-  border-radius: 6px;
-  background: var(--biel);
-  color: var(--granat);
-  font: 700 18px/1 var(--napis);
+.interfejs:not(.ciasno) .kabina .blat:has(.pusta) {
+  visibility: hidden;
 }
 
-.znaki {
-  display: flex;
-  align-items: center;
-  gap: 5px;
+.kabina .blat::before {
+  background: var(--szklo);
+  box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.22);
+  backdrop-filter: var(--rozmyj);
 }
 
-.reszta button:hover:not(:disabled) {
-  background: #fff;
+.kabina .trasa {
+  width: 430px;
 }
 
-.reszta button:disabled {
-  background: #c9cbd0;
-  color: #50525c;
-}
-
-.reszta .trab {
-  background: var(--zolty);
-  color: var(--druk);
-}
-
-/* Otwarty panel zabiera miejsce, więc najpierw znikają klawisze, a potem to, co widać też w świecie */
-@container (max-width: 900px) {
-  .blat {
-    grid-template-columns: minmax(0, 1fr) auto 92px auto auto;
-    gap: 10px;
-    padding: 9px 11px;
-  }
-
-  .nastawnik {
-    grid-template-columns: repeat(2, 80px);
-  }
-
-  .reszta .klawisz {
-    display: none;
-  }
-
-  .predkosc > span b {
-    font-size: 19px;
-  }
-}
-
-@container (max-width: 760px) {
-  .blat {
-    grid-template-columns: auto auto auto;
-    justify-content: center;
-  }
-
-  .podrozni,
-  .predkosc {
-    display: none;
-  }
+.kabina .predkosc,
+.kabina .nastawnik,
+.kabina .reszta,
+.kabina .rozjazd:not(.teraz) {
+  display: none;
 }
 
 /* --- Telefon: kierunek pod lewym kciukiem, nastawnik pod prawym --- */
 
 .ciasno .pulpit {
   position: absolute;
-  inset: auto var(--prawo) var(--dol) var(--lewo);
-  grid-template-areas:
-    'mozna mozna mozna'
-    'podrozni predkosc reszta'
-    'rozjazd rozjazd nastawnik';
-  grid-template-columns: minmax(0, 1fr) 72px 150px;
-  gap: 7px 6px;
-  align-items: stretch;
-  justify-items: stretch;
+  inset: auto var(--prawo) calc(var(--dol) + 4px) var(--lewo);
   width: auto;
-  container-type: normal;
+  max-width: none;
+  gap: 10px;
+  justify-items: stretch;
 }
 
 .ciasno .blat {
-  display: contents;
+  grid-template-areas:
+    'predkosc reszta'
+    'trasa trasa'
+    'rozjazd nastawnik';
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 6px;
+  padding: 0;
+}
+
+.ciasno .blat::before {
+  display: none;
 }
 
 .ciasno .teraz-mozna {
-  grid-area: mozna;
   justify-self: end;
 }
 
-.ciasno .podrozni {
-  grid-area: podrozni;
-  gap: 3px;
-  padding: 4px 9px;
-  box-shadow: var(--cien);
+.ciasno .trasa {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  padding: 7px 12px 4px;
+  border-radius: 10px;
+  corner-shape: bevel;
+  background: var(--szklo);
 }
 
-.ciasno .miejsca {
-  display: none;
+.ciasno .nastepna {
+  justify-content: space-between;
 }
 
-.ciasno .ile b {
-  font-size: 22px;
-}
-
-.ciasno ul {
-  display: flex;
-  gap: 5px;
-  font-size: 17px;
-}
-
-.ciasno .wiecej {
-  flex: none;
+.ciasno .linia {
+  height: 26px;
 }
 
 .ciasno .predkosc {
-  display: grid;
-  grid-area: predkosc;
-  place-items: center;
-  border-radius: 4px;
-  background: var(--granat);
+  width: 104px;
+  height: 92px;
+  margin: 0;
 }
 
 .ciasno .predkosc svg {
-  display: none;
+  bottom: -4px;
+  width: 104px;
 }
 
 .ciasno .predkosc > span {
-  position: static;
-  display: grid;
-  gap: 1px;
-  color: #fff;
+  bottom: 10px;
+  font-size: 15px;
 }
 
-.ciasno .predkosc > span b {
-  font-size: 28px;
+.ciasno .predkosc b {
+  font-size: 36px;
 }
 
-.ciasno .reszta {
-  grid-area: reszta;
+.ciasno .reszta,
+.ciasno .nastawnik {
+  align-self: end;
+  justify-self: end;
 }
 
 .ciasno .reszta button {
-  flex: 1;
-  gap: 3px;
-  min-width: 0;
-  min-height: 52px;
-  padding: 2px 0;
-  box-shadow: var(--cien);
-  font-size: 16px;
+  width: 48px;
+  height: 46px;
+  background: var(--szklo);
 }
 
-.ciasno .reszta .klawisz {
-  display: none;
+.ciasno .podrozni {
+  width: auto;
 }
 
-.ciasno .rozjazd,
-.ciasno .nastawnik {
-  padding: 8px;
-  border-radius: 8px;
-  background: var(--granat);
-  color: #fff;
-}
-
-.ciasno .rozjazd {
-  grid-area: rozjazd;
-  grid-template-columns: repeat(3, 1fr);
-}
-
-.ciasno .nastawnik {
-  grid-area: nastawnik;
-  grid-template-columns: 1fr 1fr;
-}
-
-.ciasno .rozjazd button,
-.ciasno .nastawnik button {
-  min-height: 66px;
+.ciasno .rozjazd button {
+  --ikona: 28px;
+  width: 54px;
+  height: 64px;
 }
 
 .ciasno .nastawnik button {
   --ikona: 26px;
   flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  width: 86px;
+  height: 64px;
+  font-size: 20px;
 }
 
 .lezy .pulpit {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.lezy .blat {
   grid-template-areas:
-    'rozjazd mozna nastawnik'
-    'rozjazd reszta nastawnik';
-  grid-template-columns: 204px minmax(0, 1fr) 160px;
+    'predkosc . reszta'
+    'rozjazd trasa nastawnik';
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: end;
+  gap: 8px 14px;
 }
 
-.lezy .teraz-mozna,
 .lezy .reszta {
+  justify-content: flex-end;
+}
+
+.lezy .teraz-mozna {
+  position: absolute;
+  right: 200px;
+  bottom: 74px;
+  left: 190px;
   justify-self: center;
+  justify-content: center;
 }
 
-.lezy .reszta button {
-  flex: none;
-  width: 60px;
+/* Na dotyku nie ma klawiszy, więc manetki zostają także w kabinie, ale prześwitują */
+.ciasno .kabina .blat {
+  grid-template-areas:
+    'trasa trasa'
+    'rozjazd nastawnik';
 }
 
-/* Między celem a mapką jest akurat miejsce na jeden pasek: kto jedzie i jak szybko */
-.lezy .podrozni {
-  position: fixed;
-  top: var(--gora);
-  right: calc(var(--prawo) + 156px);
-  left: calc(var(--lewo) + 312px);
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 56px;
-  padding-right: 84px;
+.ciasno .kabina .trasa {
+  width: auto;
 }
 
-.lezy ul {
-  flex-direction: column;
-  gap: 1px;
+@media (pointer: coarse) {
+  .ciasno .kabina .nastawnik,
+  .ciasno .kabina .rozjazd {
+    display: flex;
+    opacity: 0.8;
+  }
 }
 
-.lezy li {
-  justify-content: flex-start;
-}
-
-.lezy .predkosc {
-  position: fixed;
-  top: calc(var(--gora) + 4px);
-  right: calc(var(--prawo) + 160px);
-  width: 72px;
-  height: 48px;
-}
-
-.lezy .predkosc > span b {
-  font-size: 25px;
+.lezy .kabina .blat {
+  grid-template-areas: 'rozjazd trasa nastawnik';
 }
 </style>

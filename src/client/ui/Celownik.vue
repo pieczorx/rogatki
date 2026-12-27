@@ -53,14 +53,21 @@ i::after {
   top: 26px;
   width: max-content;
   padding: 5px 12px;
-  border-radius: 6px;
-  background: rgb(12 26 51 / 0.72);
+  border-radius: 7px;
+  corner-shape: bevel;
+  background: var(--szklo);
   color: #fff;
-  font: 650 18px/1.1 var(--napis);
+  font: 680 18px/1.1 var(--napis);
   translate: -50%;
 }
 
 :global(html:not([data-wejscie='mysz']):not([data-wejscie='klawiatura']) .celownik .tylko-mysz) {
   display: none;
+}
+
+@media (pointer: coarse) {
+  .tylko-mysz {
+    display: none;
+  }
 }
 </style>

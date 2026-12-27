@@ -2,12 +2,20 @@
 import {computed, ref} from 'vue'
 import {MAX_STATION_LEVEL, REFUND, STATION_TOWN_REACH, stationCost, stationRoom} from '../../../shared/balance.ts'
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
+import {vehicle} from '../../../shared/catalog/vehicles.ts'
+import {hash} from '../../../shared/random.ts'
+import {Shape} from '../../render/kit.ts'
+import {stationShape} from '../../render/models/index.ts'
 import {act, actions, openPanel, ui} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
 import Ikona from '../Ikona.vue'
+import Model from '../Model.vue'
+import Obraz from '../Obraz.vue'
 import Pewne from '../Pewne.vue'
+import Scena from '../Scena.vue'
+import {dworzec, skrzynia} from '../sceny.ts'
 import {stacjaPociagu} from '../pamiec.ts'
 import {ile, kat, kwota, liczba, STATUS} from '../slowa.ts'
 
@@ -38,6 +46,10 @@ const czekaja = computed(() => {
     .sort((a, b) => b.n - a.n)
 })
 const razem = computed(() => czekaja.value.reduce((sum, w) => sum + w.n, 0))
+/** Na obrazku stoi tylu, ilu się zmieści. Co parę osób, bo każdy nowy pasażer to nowe zdjęcie. */
+const naPeronie = computed(() => (razem.value < 6 ? razem.value : Math.min(26, Math.round(razem.value / 5) * 5)))
+/** Ten sam wariant budynku, który stoi w świecie */
+const ziarno = computed(() => hash(s.value?.x ?? 0, s.value?.y ?? 0, 3))
 const wszystkie = ref(false)
 const widoczne = computed(() => (wszystkie.value ? czekaja.value : czekaja.value.slice(0, 6)))
 
@@ -68,18 +80,32 @@ const czekaNaDrezyne = computed(() => moja.value && s.value?.layer === 'rail' &&
     :zmiana="moja ? 28 : undefined"
     @nazwij="name => act({t: 'nazwij-stacje', id, name})"
   >
+    <template #gora>
+      <Scena
+        :klucz="`stacja:${s.layer}${s.level}:${ziarno}:${s.name}:${naPeronie}`"
+        :ksztalt="kadr => dworzec(s!.level, s!.layer, ziarno, s!.name, naPeronie, kadr)"
+      >
+        <p class="ilu szklo liczba" :title="`Czeka ${razem}, zmieści się ${miejsce}`" :aria-label="`Czeka ${razem} z ${miejsce} miejsc`">
+          <Ikona znak="ludzie" /> <b>{{ liczba(razem) }}</b>/{{ liczba(miejsce) }}
+        </p>
+      </Scena>
+    </template>
+
     <section class="sekcja">
-      <h3>
-        Czekają na pociąg
-        <span class="liczba"><b>{{ liczba(razem) }}</b> z {{ liczba(miejsce) }} miejsc</span>
-      </h3>
       <ul v-if="czekaja.length">
         <li v-for="w in widoczne" :key="w.id">
-          <button type="button" class="wiersz" :disabled="!w.t" :title="`Pokaż ${w.nazwa}`" @click="w.t && actions.lookAt(w.t.x, w.t.y)">
+          <button
+            type="button"
+            class="drogowskaz"
+            :disabled="!w.t"
+            :title="`Pokaż ${w.nazwa}`"
+            :style="{'--czesc': w.n / czekaja[0]!.n}"
+            @click="w.t && actions.lookAt(w.t.x, w.t.y)"
+          >
             <Ikona znak="strzalka" :style="{rotate: `${w.kat}deg`}" />
             <span class="dokad">{{ w.nazwa }}</span>
-            <i :style="{'--czesc': w.n / czekaja[0]!.n}" />
             <b class="liczba">{{ liczba(w.n) }}</b>
+            <Ikona znak="osoba" class="maly" />
           </button>
         </li>
       </ul>
@@ -95,14 +121,17 @@ const czekaNaDrezyne = computed(() => moja.value && s.value?.layer === 'rail' &&
     <section v-if="towary.length" class="sekcja">
       <h3>Na rampie</h3>
       <ul class="towary">
-        <li v-for="t in towary" :key="t.g"><i :style="{background: t.color}" /> {{ t.name }} <b class="liczba">{{ liczba(t.n) }}</b></li>
+        <li v-for="t in towary" :key="t.g">
+          <Obraz :klucz="`towar:${t.color}`" :ksztalt="() => skrzynia(t.color)" :szer="38" :wys="36" /> {{ t.name }}
+          <b class="liczba">{{ liczba(t.n) }}</b>
+        </li>
       </ul>
     </section>
 
     <section v-if="pociagi.length" class="sekcja">
       <h3>Przy peronie</h3>
       <button v-for="t in pociagi" :key="t.id" type="button" class="wiersz" @click="openPanel({kind: 'pociag', id: t.id})">
-        <Ikona :znak="t.layer === 'tram' ? 'tramwaj' : 'pociagi'" />
+        <Model :pojazd="vehicle(t.cars[0]!.type)" :malowanie="t.cars[0]!.paint" :szer="84" :wys="38" przytnij />
         <span class="dokad">{{ t.name }}</span>
         <span class="cicho">{{ t.owner === ui.me?.id ? STATUS[t.status].tekst : t.ownerName }}</span>
         <Ikona znak="dalej" class="maly" />
@@ -112,11 +141,16 @@ const czekaNaDrezyne = computed(() => moja.value && s.value?.layer === 'rail' &&
     <section v-if="moja" class="sekcja">
       <h3>Rozbudowa</h3>
       <template v-if="s.level < MAX_STATION_LEVEL">
-        <p class="zysk">
-          Zmieści {{ ile(stationRoom(s.level + 1), 'osobę', 'osoby', 'osób') }} zamiast {{ liczba(miejsce) }}, a pociąg może stanąć dalej od
-          peronu.
-        </p>
-        <Bilet :opis="`Poziom ${s.level + 1}`" :cena="stationCost(s.level + 1)" @kup="act({t: 'ulepsz-stacje', id})" />
+        <Bilet class="wyzej" :opis="`Poziom ${s.level + 1}`" :cena="stationCost(s.level + 1)" @kup="act({t: 'ulepsz-stacje', id})">
+          <Obraz
+            :klucz="`dworzec:${s.layer}${s.level + 1}:${ziarno}`"
+            :ksztalt="() => new Shape().add(stationShape(s!.level + 1, s!.layer, ziarno), 0, 0, 0, Math.PI)"
+            widok="skos"
+            :szer="112"
+            :wys="78"
+          />
+        </Bilet>
+        <p class="cicho">Zmieści {{ ile(stationRoom(s.level + 1), 'osobę', 'osoby', 'osób') }}, a pociąg może stanąć dalej od peronu.</p>
       </template>
       <p v-else>Większej stacji w tym świecie nie ma.</p>
       <Pewne class="zburz" opis="Zburz stację" :pytanie="`Zburz, wróci ${kwota(zwrot)}`" ikona="burz" @tak="zburz" />
@@ -138,23 +172,58 @@ const czekaNaDrezyne = computed(() => moja.value && s.value?.layer === 'rail' &&
 </template>
 
 <style scoped>
-h3 span {
-  font-size: 19px;
-  font-weight: 600;
+.ilu {
+  --faza: 10px;
+  --ikona: 20px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 14px 5px 11px;
+  font: 660 21px/1 var(--napis);
 }
 
-h3 b {
-  font-size: 26px;
-  font-weight: 800;
+.ilu .ikona {
+  margin-right: 3px;
 }
 
-.wiersz {
-  --ikona: 18px;
-  font: 700 23px/1 var(--napis);
+.ilu b {
+  font-size: 30px;
+  font-weight: 830;
 }
 
-.wiersz .ikona {
+/* Kierunkowskaz z ostrzem po prawej. Wypełnienie mówi, dokąd chce najwięcej osób. */
+.drogowskaz {
+  --ikona: 19px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 50px;
+  padding: 6px 28px 6px 13px;
+  border: 0;
+  border-radius: 8px 25px 25px 8px;
+  corner-shape: bevel;
+  background: linear-gradient(90deg, #cfdcf0 calc(var(--czesc) * 100%), #fff 0);
+  box-shadow: 0 4px 0 #b3bfd4;
   color: var(--granat);
+  font: 760 24px/1 var(--napis);
+  text-align: left;
+  transition:
+    translate 0.35s var(--sprezyna),
+    box-shadow 0.12s;
+}
+
+li + li > .drogowskaz {
+  margin-top: 9px;
+}
+
+.drogowskaz:hover:not(:disabled) {
+  translate: 5px 0;
+}
+
+.drogowskaz:active:not(:disabled) {
+  translate: 5px 3px;
+  box-shadow: 0 1px 0 #b3bfd4;
 }
 
 .dokad {
@@ -162,53 +231,60 @@ h3 b {
   min-width: 0;
 }
 
-.wiersz i {
-  flex: none;
-  width: 84px;
-  height: 12px;
-  background: linear-gradient(90deg, var(--granat) calc(var(--czesc) * 100%), var(--papier-c) 0);
-}
-
-.wiersz b {
-  min-width: 44px;
-  font-size: 26px;
-  font-weight: 800;
-  text-align: right;
+.drogowskaz b {
+  font-size: 28px;
+  font-weight: 830;
 }
 
 .maly {
   --ikona: 14px;
+  margin-left: -6px;
+}
+
+.wiersz {
+  --ikona: 20px;
+  font: 720 22px/1 var(--napis);
+}
+
+.wiersz .cicho {
+  font: 640 18px/1 var(--napis);
+}
+
+.wiersz .maly {
+  margin: 0;
+}
+
+.wiersz > .ikona {
+  color: var(--granat);
 }
 
 .wiecej {
-  margin-top: 10px;
+  margin-top: 12px;
 }
 
 .towary {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 20px;
-  font: 680 21px/1 var(--napis);
+  gap: 6px 20px;
+  font: 700 21px/1 var(--napis);
 }
 
 .towary li {
   display: flex;
   align-items: center;
-  gap: 8px;
-}
-
-.towary i {
-  width: 18px;
-  height: 18px;
-  border: 2px solid var(--druk);
+  gap: 7px;
 }
 
 .towary b {
-  font-size: 25px;
+  font-size: 26px;
 }
 
-.zysk {
-  margin-bottom: 10px;
+.wyzej {
+  margin-top: 16px;
+}
+
+.cicho {
+  margin-top: 10px;
 }
 
 .zburz {
@@ -216,9 +292,10 @@ h3 b {
 }
 
 .sklep {
+  --ikona: 24px;
   width: 100%;
-  min-height: 54px;
-  font-size: 24px;
+  min-height: 56px;
+  font-size: 25px;
 }
 
 .gratis {

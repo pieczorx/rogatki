@@ -1,132 +1,184 @@
 <script setup lang="ts">
 import {computed} from 'vue'
-import {MAX_LEVEL, type Tool, TOOL_LEVEL, xpForLevel} from '../../../shared/balance.ts'
-import {VEHICLE_LIST} from '../../../shared/catalog/vehicles.ts'
+import {xpForLevel} from '../../../shared/balance.ts'
 import {GOALS} from '../../../shared/goals.ts'
 import {ui} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
-import Ikona from '../Ikona.vue'
+import Bryla from '../Bryla.vue'
+import {brylaCelu, nowosci} from '../cele.ts'
+import Model from '../Model.vue'
 import {ile, liczba} from '../slowa.ts'
-import Stempel from '../Stempel.vue'
 import Tor from '../Tor.vue'
 
 const nr = computed(() => ui.me?.goal ?? 0)
 const teraz = computed(() => GOALS[nr.value])
 const mam = computed(() => (teraz.value ? Math.min(teraz.value.count, Math.floor(ui.me?.stats[teraz.value.stat] ?? 0)) : 0))
-const zrobione = computed(() => GOALS.slice(0, nr.value).toReversed())
-const potem = computed(() => GOALS.slice(nr.value + 1, nr.value + 3))
+const zrobione = computed(() => GOALS.slice(0, nr.value))
+const potem = computed(() => GOALS.slice(nr.value + 1, nr.value + 4))
 
-const NAZWY: Record<Tool, string> = {
-  most: 'mosty',
-  tunel: 'tunele',
-  trakcja: 'trakcja',
-  tramwaj: 'tramwaje',
-  maszynista: 'maszyniści',
-  miasto: 'miasta',
-  przejazd: 'lepsze przejazdy',
-  droga: 'drogi'
-}
 const awans = computed(() => {
   const poziom = (ui.me?.level ?? 1) + 1
-  if (poziom > MAX_LEVEL) return null
-  const nowe = (Object.keys(TOOL_LEVEL) as Tool[]).filter(t => TOOL_LEVEL[t] === poziom).map(t => NAZWY[t])
-  const pojazdy = VEHICLE_LIST.filter(v => v.level === poziom).length
-  if (pojazdy) nowe.push(ile(pojazdy, 'nowy pojazd', 'nowe pojazdy', 'nowych pojazdów'))
+  const nowe = nowosci(poziom)
+  if (!nowe) return null
   const od = xpForLevel(poziom - 1)
-  return {poziom, nowe: nowe.join(', '), jest: (ui.me?.xp ?? 0) - od, trzeba: xpForLevel(poziom) - od}
+  return {poziom, nowe, jest: (ui.me?.xp ?? 0) - od, trzeba: xpForLevel(poziom) - od}
 })
 </script>
 
 <template>
   <Arkusz tytul="Cele" :podtytul="`Zaliczone ${nr} z ${GOALS.length}`">
-    <section v-if="teraz" class="sekcja teraz plakat">
-      <h3>{{ teraz.text }}</h3>
-      <Tor :ile="mam" :z="teraz.count" :opis="teraz.text" />
-      <p class="licznik liczba">
-        <span><b>{{ liczba(mam) }}</b> z {{ liczba(teraz.count) }}</span>
-        <span>zostało {{ liczba(teraz.count - mam) }}</span>
-      </p>
-      <p>{{ teraz.hint }}</p>
-      <p class="nagroda">Nagroda <b class="liczba">{{ liczba(teraz.reward) }} zł</b></p>
+    <section v-if="teraz" class="teraz plakat">
+      <Bryla :znak="brylaCelu(teraz.stat)" :wys="118" wybrana />
+      <div>
+        <h3>{{ teraz.text }}</h3>
+        <p>{{ teraz.hint }}</p>
+      </div>
+      <div class="postep">
+        <Tor :ile="mam" :z="teraz.count" :opis="teraz.text" />
+        <span class="liczba"><b>{{ liczba(mam) }}</b>/{{ liczba(teraz.count) }}</span>
+        <span class="nagroda liczba">+{{ liczba(teraz.reward) }} zł</span>
+      </div>
     </section>
-    <section v-else class="sekcja teraz plakat">
-      <h3>Wszystkie cele zaliczone</h3>
-      <p>Rozkład się skończył. Dalej jedziesz po swojemu.</p>
-    </section>
-
-    <section v-if="potem.length" class="sekcja">
-      <h3>Potem</h3>
-      <ol>
-        <li v-for="g in potem" :key="g.text" class="wiersz potem">
-          <Ikona znak="dalej" /> <span>{{ g.text }}</span> <span class="liczba">{{ liczba(g.reward) }} zł</span>
-        </li>
-      </ol>
+    <section v-else class="teraz plakat">
+      <Bryla znak="ranking" :wys="118" />
+      <div>
+        <h3>Wszystkie cele zaliczone</h3>
+        <p>Rozkład się skończył. Dalej jedziesz po swojemu.</p>
+      </div>
     </section>
 
     <section v-if="awans" class="sekcja">
       <h3>Poziom {{ awans.poziom }} <span class="cicho liczba">jeszcze {{ liczba(awans.trzeba - awans.jest) }} pkt</span></h3>
       <Tor :ile="awans.jest" :z="awans.trzeba" :opis="`Droga do poziomu ${awans.poziom}`" />
-      <p v-if="awans.nowe" class="nowe">Odblokuje: {{ awans.nowe }}.</p>
+      <ul v-if="awans.nowe.narzedzia.length || awans.nowe.pojazdy.length" class="nowe" aria-label="Co odblokuje">
+        <li v-for="n in awans.nowe.narzedzia" :key="n.nazwa"><Bryla :znak="n.bryla" :wys="58" /> {{ n.nazwa }}</li>
+        <li v-if="awans.nowe.pojazdy[0]">
+          <Model :pojazd="awans.nowe.pojazdy[0]" :szer="112" :wys="54" przytnij />
+          {{ ile(awans.nowe.pojazdy.length, 'nowy pojazd', 'nowe pojazdy', 'nowych pojazdów') }}
+        </li>
+      </ul>
+    </section>
+
+    <section v-if="potem.length" class="sekcja">
+      <h3>Potem</h3>
+      <ol>
+        <li v-for="g in potem" :key="g.text" class="wiersz">
+          <Bryla :znak="brylaCelu(g.stat)" :wys="44" /> <span class="nazwa">{{ g.text }}</span>
+          <span class="nagroda liczba">+{{ liczba(g.reward) }} zł</span>
+        </li>
+      </ol>
     </section>
 
     <section class="sekcja">
       <h3>Zrobione</h3>
-      <ol v-if="zrobione.length">
-        <li v-for="g in zrobione" :key="g.text" class="wiersz">
-          <span class="nazwa">{{ g.text }}</span> <Stempel napis="Zaliczone" maly />
-        </li>
+      <ol v-if="zrobione.length" class="album">
+        <li v-for="g in zrobione" :key="g.text" :title="g.text"><Bryla :znak="brylaCelu(g.stat)" :wys="54" :opis="g.text" /></li>
       </ol>
-      <p v-else class="cicho">Tu będą pieczątki. Pierwsza za tory do sąsiedniej wsi.</p>
+      <p v-else class="cicho">Tu będą naklejki. Pierwsza za tory do sąsiedniej wsi.</p>
     </section>
   </Arkusz>
 </template>
 
 <style scoped>
 .teraz {
+  --faza: 0px;
   display: grid;
-  gap: 9px;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 2px 14px;
   margin: 0 -16px;
-  padding: 18px 16px 16px;
-  box-shadow: none;
+  padding: 16px 18px 15px 12px;
+  box-shadow: inset 0 -4px 0 var(--zolty-c);
+}
+
+.teraz .bryla {
+  margin: -6px 0;
+  filter: drop-shadow(0 5px 4px rgb(120 70 0 / 0.35));
 }
 
 .teraz h3 {
-  margin: 0;
-  font-size: 32px;
+  margin-bottom: 6px;
+  font-size: 31px;
+  font-weight: 820;
   line-height: 0.95;
 }
 
-.licznik {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  font: 650 21px/1 var(--napis);
+.teraz p {
+  line-height: 1.3;
 }
 
-.licznik b {
-  font-size: 34px;
-  font-weight: 800;
+.postep {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 14px;
+  padding-left: 6px;
+  font: 680 21px/1 var(--napis);
 }
 
-.nagroda b {
-  font: 780 24px/1 var(--napis);
+.postep b {
+  font-size: 32px;
+  font-weight: 840;
+}
+
+.nagroda {
+  flex: none;
+  padding: 6px 10px 5px;
+  border-radius: 6px;
+  corner-shape: bevel;
+  background: var(--karton);
+  box-shadow: 0 3px 0 var(--karton-c);
+  font: 790 20px/1 var(--napis);
 }
 
 .wiersz {
-  font: 680 21px/1.05 var(--napis);
+  padding: 4px 12px 4px 7px;
+  font: 700 21px/1.05 var(--napis);
 }
 
-.nazwa,
-.potem span:nth-of-type(1) {
+.nazwa {
   flex: 1;
 }
 
-.potem {
-  --ikona: 14px;
-  color: var(--szary);
+.nowe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin-top: 10px;
+  font: 720 19px/1 var(--napis);
 }
 
-.nowe {
-  margin-top: 8px;
+.nowe li {
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  gap: 3px;
+}
+
+/* Naklejki w albumie: każda przyklejona trochę krzywo */
+.album {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+  gap: 10px;
+}
+
+.album li {
+  display: grid;
+  place-items: center;
+  height: 66px;
+  border-radius: 10px;
+  corner-shape: bevel;
+  background: #fff;
+  box-shadow: 0 3px 0 var(--linia);
+  rotate: -1.6deg;
+}
+
+.album li:nth-child(3n) {
+  rotate: 2.2deg;
+}
+
+.album li:nth-child(4n + 1) {
+  rotate: 1deg;
 }
 </style>

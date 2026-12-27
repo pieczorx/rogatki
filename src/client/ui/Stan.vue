@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import {computed, ref, watch} from 'vue'
+import {computed, onBeforeUnmount, ref, watch} from 'vue'
 import {MAX_LEVEL, xpForLevel} from '../../shared/balance.ts'
 import {openPanel, ui} from '../state.ts'
+import Bryla from './Bryla.vue'
 import {kwota, liczba} from './slowa.ts'
+import {uklad} from './uklad.ts'
 
 /** Pieniądze i poziom. Każda zmiana pieniędzy wisi chwilę obok, żeby było widać, co ją zrobiło. */
 const poziom = computed(() => {
@@ -16,180 +18,209 @@ const poziom = computed(() => {
     brakuje: level >= MAX_LEVEL ? 0 : Math.max(0, Math.ceil(doo - xp))
   }
 })
+const opis = computed(() =>
+  poziom.value.brakuje
+    ? `Poziom ${poziom.value.level}. Do następnego brakuje ${liczba(poziom.value.brakuje)} pkt`
+    : `Poziom ${poziom.value.level}, najwyższy`
+)
 
 const zmiana = ref(0)
+/** Kwota na liczniku dobiega do prawdziwej, jak w taksometrze */
+const licznik = ref(ui.me?.money ?? 0)
+const podskok = ref(false)
+const spokoj = matchMedia('(prefers-reduced-motion: reduce)')
 let budzik = 0
+let bieg = 0
+
+function dobiegnij(cel: number): void {
+  cancelAnimationFrame(bieg)
+  const od = licznik.value
+  const start = performance.now()
+  if (spokoj.matches || Math.abs(cel - od) < 2) {
+    licznik.value = cel
+    return
+  }
+  const krok = (teraz: number): void => {
+    const t = Math.min(1, (teraz - start) / 700)
+    licznik.value = od + (cel - od) * (1 - (1 - t) ** 3)
+    if (t < 1) bieg = requestAnimationFrame(krok)
+  }
+  bieg = requestAnimationFrame(krok)
+}
+
 watch(
   () => ui.me?.money,
   (teraz, przedtem) => {
-    if (teraz === undefined || przedtem === undefined) return
+    if (teraz === undefined) return
+    dobiegnij(teraz)
+    if (przedtem === undefined) return
     // Kilka wpływów pod rząd sumuje się w jedną kwotę zamiast migać
     zmiana.value += teraz - przedtem
+    podskok.value = teraz > przedtem
     clearTimeout(budzik)
-    budzik = window.setTimeout(() => (zmiana.value = 0), 2200)
+    budzik = window.setTimeout(() => {
+      zmiana.value = 0
+      podskok.value = false
+    }, 2200)
   }
 )
+onBeforeUnmount(() => {
+  cancelAnimationFrame(bieg)
+  clearTimeout(budzik)
+})
 </script>
 
 <template>
-  <div class="stan tablica">
-    <button
-      type="button"
-      class="poziom"
-      :aria-label="`Poziom ${poziom.level}. Do następnego brakuje ${poziom.brakuje} punktów`"
-      @click="openPanel({kind: 'cele'})"
-    >
+  <div class="stan szklo">
+    <button type="button" class="poziom" :title="opis" :aria-label="opis" @click="openPanel({kind: 'cele'})">
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <path class="tlo" d="M16 3h16l13 13v16L32 45H16L3 32V16z" />
+        <path class="xp" d="M24 3h8l13 13v16L32 45H16L3 32V16L16 3h8" pathLength="100" :stroke-dasharray="`${poziom.czesc * 100} 100`" />
+        <path class="lico" d="M17.500 8h13L40 17.500v13L30.500 40h-13L8 30.500v-13z" />
+        <path fill="#fff" fill-opacity=".45" d="M17.500 8h13L8 30.500v-13z" />
+      </svg>
       <b class="liczba">{{ poziom.level }}</b>
-      <span>
-        <span>poziom</span>
-        <i :style="{'--czesc': poziom.czesc}" />
-        <small v-if="poziom.brakuje" class="liczba">jeszcze {{ liczba(poziom.brakuje) }} pkt</small>
-        <small v-else>najwyższy</small>
-      </span>
     </button>
-    <div class="kasa liczba" aria-live="off">
-      {{ kwota(ui.me?.money ?? 0) }}
-      <Transition name="zmiana">
-        <span v-if="Math.round(zmiana)" class="zmiana" :class="{minus: zmiana < 0}"
-          >{{ zmiana > 0 ? '+' : '−' }}{{ liczba(Math.abs(zmiana)) }}</span
-        >
-      </Transition>
+    <div class="kasa liczba" :class="{podskok}" aria-live="off">
+      <Bryla class="moneta" znak="moneta" :wys="uklad.ciasno ? 24 : 30" :wybrana="podskok" />
+      {{ kwota(licznik) }}
     </div>
+    <Transition name="zmiana">
+      <span v-if="Math.round(zmiana)" class="zmiana liczba sciete" :class="{minus: zmiana < 0}"
+        >{{ zmiana > 0 ? '+' : '−' }}{{ liczba(Math.abs(zmiana)) }}</span
+      >
+    </Transition>
   </div>
 </template>
 
 <style scoped>
 .stan {
+  --faza: 14px;
   position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: stretch;
-  justify-content: space-between;
-  min-height: 64px;
-  padding: 5px;
-}
-
-.poziom {
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0 10px 0 12px;
+  width: max-content;
+  padding: 4px 18px 4px 5px;
+}
+
+.poziom {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  padding: 0;
   border: 0;
-  border-radius: 4px 0 0 4px;
-  background: transparent;
-  color: #fff;
-  text-align: left;
+  background: none;
+  transition: rotate 0.5s var(--sprezyna);
 }
 
 .poziom:hover {
-  background: var(--granat-j);
+  rotate: -8deg;
 }
 
-/* Numer peronu: biały kwadrat na granacie */
+.poziom svg {
+  position: absolute;
+  inset: 0;
+}
+
+.tlo {
+  fill: rgb(8 16 34 / 0.55);
+}
+
+.xp {
+  fill: none;
+  stroke: #7be08f;
+  stroke-width: 5;
+  transition: stroke-dasharray 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.lico {
+  fill: var(--zolty);
+}
+
 b {
-  display: grid;
-  place-items: center;
-  min-width: 38px;
-  height: 40px;
-  padding: 0 5px;
-  border-radius: 3px;
-  background: #fff;
-  color: var(--granat);
-  font: 800 32px/1 var(--napis);
-}
-
-.poziom > span {
-  display: grid;
-  gap: 4px;
-  width: 92px;
-  font: 650 17px/0.9 var(--napis);
-}
-
-i {
-  display: block;
-  height: 6px;
-  background: linear-gradient(90deg, var(--zolty) calc(var(--czesc) * 100%), rgb(255 255 255 / 0.3) 0);
-}
-
-small {
-  font-size: 16px;
-  line-height: 0.9;
-  opacity: 0.88;
+  position: relative;
+  color: var(--druk);
+  font: 830 27px/1 var(--napis);
 }
 
 .kasa {
-  display: grid;
-  place-items: center end;
-  flex: 1;
-  padding: 0 16px 0 10px;
-  font: 800 34px/1 var(--napis);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: 800 33px/1 var(--napis);
   white-space: nowrap;
 }
 
+.podskok .moneta {
+  animation: hop 0.6s var(--sprezyna);
+}
+
+@keyframes hop {
+  30% {
+    translate: 0 -10px;
+  }
+}
+
 .zmiana {
+  --faza: 6px;
   position: absolute;
-  top: calc(100% - 13px);
-  right: 14px;
-  z-index: 2;
-  padding: 4px 9px 3px;
-  border-radius: 3px;
-  background: var(--zielen-c);
+  top: 50%;
+  left: calc(100% + 8px);
+  margin-top: -16px;
+  padding: 6px 11px 4px;
+  background: #2f9460;
   color: #fff;
-  font-size: 24px;
-  box-shadow: 0 0 0 2px #fff;
+  box-shadow: 0 3px 0 #1b5b39;
+  font: 800 23px/1 var(--napis);
 }
 
 .zmiana.minus {
-  background: var(--czerwien-c);
+  background: #c43f2d;
+  box-shadow: 0 3px 0 #7f2116;
 }
 
 .zmiana-enter-active {
   transition:
-    translate 0.25s cubic-bezier(0.2, 1.4, 0.4, 1),
+    translate 0.5s var(--sprezyna),
     opacity 0.15s;
 }
 
 .zmiana-leave-active {
-  transition: opacity 0.3s;
+  transition:
+    translate 0.3s,
+    opacity 0.3s;
 }
 
 .zmiana-enter-from {
-  translate: 0 -10px;
+  translate: -26px 0;
   opacity: 0;
 }
 
 .zmiana-leave-to {
+  translate: 0 -14px;
   opacity: 0;
 }
 
 .ciasno .stan {
-  min-height: 52px;
+  gap: 7px;
+  padding: 3px 13px 3px 4px;
 }
 
 .ciasno .poziom {
-  min-height: 44px;
-  gap: 8px;
-  padding: 0 6px 0 8px;
+  width: 44px;
+  height: 44px;
 }
 
 .ciasno b {
-  min-width: 30px;
-  height: 32px;
-  font-size: 26px;
-}
-
-.ciasno .poziom > span {
-  width: 74px;
-  gap: 3px;
-  font-size: 15px;
-}
-
-.ciasno small {
-  font-size: 15px;
+  font-size: 24px;
 }
 
 .ciasno .kasa {
-  padding: 0 12px 0 4px;
+  gap: 5px;
   font-size: 27px;
 }
 </style>

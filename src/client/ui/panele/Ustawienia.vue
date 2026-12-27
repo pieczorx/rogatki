@@ -2,7 +2,7 @@
 import {onBeforeUnmount, onMounted, ref} from 'vue'
 import {pad, type WynikHid} from '../../input/pad.ts'
 import {profile, secretKey, useKey} from '../../profile.ts'
-import {openPanel, toast, ui} from '../../state.ts'
+import {toast, ui} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
 import {STEROWANIE} from '../sterowanie.ts'
@@ -75,14 +75,6 @@ const jak = ref<keyof typeof STEROWANIE>(document.documentElement.dataset.wejsci
 
 <template>
   <Arkusz tytul="Ustawienia" :podtytul="`Osoby w grze: ${ui.online}`">
-    <section v-if="uklad.ciasno" class="sekcja">
-      <div class="rzad">
-        <button type="button" class="guzik" @click="openPanel({kind: 'postac'})"><Ikona znak="osoba" /> Postać</button>
-        <button type="button" class="guzik" @click="openPanel({kind: 'ranking'})"><Ikona znak="ranking" /> Ranking</button>
-        <button type="button" class="guzik" @click="openPanel({kind: 'cele'})"><Ikona znak="cel" /> Cele</button>
-      </div>
-    </section>
-
     <section class="sekcja">
       <label v-for="[pole, nazwa, znak] in GLOSNOSC" :key="pole" class="suwak">
         <span><Ikona :znak="znak" /> {{ nazwa }}</span>
@@ -176,34 +168,6 @@ const jak = ref<keyof typeof STEROWANIE>(document.documentElement.dataset.wejsci
   gap: 9px;
 }
 
-.wybor {
-  display: flex;
-}
-
-.wybor button {
-  flex: 1;
-  min-height: 46px;
-  padding: 4px 8px;
-  border: 2px solid var(--druk);
-  border-left-width: 0;
-  background: #fff;
-  font: 680 20px/1 var(--napis);
-}
-
-.wybor button:first-child {
-  border-left-width: 2px;
-}
-
-.wybor button:focus-visible {
-  position: relative;
-  z-index: 1;
-}
-
-.wybor [aria-pressed='true'] {
-  background: var(--druk);
-  color: #fff;
-}
-
 .klawisze {
   margin: 10px 0;
 }
@@ -213,12 +177,7 @@ const jak = ref<keyof typeof STEROWANIE>(document.documentElement.dataset.wejsci
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 36px;
-  border-bottom: 1px solid var(--linia);
-}
-
-.klawisze li:last-child {
-  border: 0;
+  min-height: 38px;
 }
 
 .kaps {
@@ -230,10 +189,13 @@ const jak = ref<keyof typeof STEROWANIE>(document.documentElement.dataset.wejsci
 kbd {
   min-width: 28px;
   padding: 4px 7px 3px;
-  border: 2px solid var(--druk);
-  border-radius: 5px;
+  border-radius: 6px;
+  corner-shape: bevel;
   background: #fff;
-  font: 700 18px/1 var(--napis);
+  box-shadow:
+    inset 0 0 0 1.5px rgb(29 53 96 / 0.2),
+    0 3px 0 var(--linia);
+  font: 720 18px/1 var(--napis);
   text-align: center;
 }
 

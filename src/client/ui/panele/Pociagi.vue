@@ -48,7 +48,7 @@ const klopoty = computed(() => rzedy.value.filter(t => STATUS[t.status].ton === 
             :title="`Pokaż: ${t.name}`"
             @click="actions.lookAt(t.x, t.y)"
           >
-            <Model :pojazd="vehicle(t.type)" :szer="92" :wys="44" przytnij />
+            <Model :pojazd="vehicle(t.type)" :szer="122" :wys="54" przytnij />
             <span class="nazwa">
               {{ t.name }}
               <small :class="STATUS[t.status].ton">{{ STATUS[t.status].tekst }}{{ t.driver ? `, prowadzi ${t.driver}` : '' }}</small>
@@ -81,18 +81,18 @@ const klopoty = computed(() => rzedy.value.filter(t => STATUS[t.status].ton === 
 li {
   display: flex;
   align-items: stretch;
-  border-bottom: 1px solid var(--linia);
 }
 
-li:last-child {
-  border: 0;
+li + li {
+  margin-top: 10px;
 }
 
 .wiersz {
   flex: 1;
   min-width: 0;
-  min-height: 64px;
-  border: 0;
+  min-height: 72px;
+  margin: 0;
+  padding: 6px 12px 7px 9px;
 }
 
 .nazwa {
@@ -135,6 +135,6 @@ b {
 }
 
 .wejdz:hover {
-  background: #ece8da;
+  translate: 3px 0;
 }
 </style>

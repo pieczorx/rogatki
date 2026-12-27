@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import {computed} from 'vue'
+import type {NazwaBryly} from './bryly.ts'
+import Bryla from './Bryla.vue'
 import Ikona from './Ikona.vue'
 import {NARZEDZIA, wez, wybrane, zamkniete} from './narzedzia.ts'
 
-/** Pasek narzędzi. Na telefonie ten sam zestaw jest siatką, która otwiera się przyciskiem. */
+/** Półka z figurkami. Na telefonie ten sam zestaw jest siatką, która otwiera się przyciskiem. */
 const emit = defineEmits<{wybrano: []}>()
 
 const lista = computed(() => NARZEDZIA.map(n => ({n, poziom: zamkniete(n), w: wybrane() === n.id})))
 </script>
 
 <template>
-  <nav class="narzedzia tablica" aria-label="Narzędzia">
+  <nav class="narzedzia" aria-label="Narzędzia">
     <button
       v-for="{n, poziom, w} in lista"
       :key="n.id"
@@ -21,76 +23,146 @@ const lista = computed(() => NARZEDZIA.map(n => ({n, poziom: zamkniete(n), w: wy
       :title="poziom ? `${n.nazwa}: od poziomu ${poziom}` : n.nazwa"
       @click="(wez(n), emit('wybrano'))"
     >
+      <Bryla class="figurka" :znak="n.ikona as NazwaBryly" :wys="62" :wybrana="w" />
       <kbd v-if="n.klawisz && !poziom" aria-hidden="true">{{ n.klawisz }}</kbd>
-      <Ikona :znak="n.ikona" />
       <span v-if="poziom" class="poziom"><Ikona znak="klodka" /> poz. {{ poziom }}</span>
-      <span v-else>{{ n.nazwa }}</span>
+      <span v-else class="nazwa">{{ n.nazwa }}</span>
     </button>
   </nav>
 </template>
 
 <style scoped>
+/* Figurki wystają ponad półkę, więc tło leży osobno, niżej niż one */
 .narzedzia {
+  position: relative;
   display: flex;
-  gap: 2px;
-  padding: 9px 10px;
+  gap: 1px;
+  padding: 0 12px;
+}
+
+.narzedzia::before {
+  position: absolute;
+  inset: 26px 0 0;
+  border-radius: 14px;
+  corner-shape: bevel;
+  background: var(--szklo);
+  box-shadow:
+    inset 0 1.5px 0 rgb(255 255 255 / 0.28),
+    inset 0 -3px 0 rgb(8 16 34 / 0.45),
+    var(--cien);
+  backdrop-filter: var(--rozmyj);
+  content: '';
 }
 
 button {
-  --ikona: 30px;
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   width: 66px;
-  height: 62px;
-  padding: 5px 2px 6px;
+  height: 84px;
+  padding: 0 0 8px;
   border: 0;
-  border-radius: 4px;
-  background: transparent;
+  background: none;
   color: #fff;
-  font: 650 18px/1 var(--napis);
-  transition: background 0.12s;
+  font: 700 18px/1 var(--napis);
 }
 
-button:hover:not(:disabled) {
-  background: var(--granat-j);
+/* Płytka pod wybraną figurką */
+button::before {
+  position: absolute;
+  inset: 34px 3px 5px;
+  border-radius: 8px;
+  corner-shape: bevel;
+  background: transparent;
+  content: '';
+  transition:
+    background 0.15s,
+    inset 0.4s var(--sprezyna);
 }
 
-/* To, co w ręku, wystaje z paska: widać je kątem oka */
-button.w,
-button.w:hover:not(:disabled) {
-  background: var(--zolty);
+.figurka {
+  position: absolute;
+  top: 0;
+  filter: drop-shadow(0 3px 2px rgb(9 18 38 / 0.42));
+  transition:
+    translate 0.45s var(--sprezyna),
+    scale 0.45s var(--sprezyna);
+}
+
+button > span,
+kbd {
+  position: relative;
+}
+
+button:hover:not(:disabled) .figurka,
+button:focus-visible .figurka {
+  scale: 1.14;
+  translate: 0 -7px;
+}
+
+button:hover:not(:disabled)::before {
+  background: rgb(255 255 255 / 0.13);
+}
+
+button:active:not(:disabled) .figurka {
+  scale: 0.94;
+  translate: 0 3px;
+  transition-duration: 0.06s;
+}
+
+/* To, co w ręku, stoi wyżej na żółtej płytce: widać je kątem oka */
+button.w {
   color: var(--druk);
+}
+
+button.w .figurka,
+button.w:hover:not(:disabled) .figurka {
+  scale: 1.22;
+  translate: 0 -13px;
+}
+
+button.w::before,
+button.w:hover:not(:disabled)::before {
+  inset: 26px 1px 3px;
+  background: var(--zolty);
   box-shadow:
-    0 0 0 3px var(--granat),
-    0 -8px 0 3px var(--zolty);
+    inset 0 2px 0 rgb(255 255 255 / 0.55),
+    0 4px 0 var(--zolty-c);
 }
 
 button.zamkniete {
-  color: #a9b6d0;
+  color: #b9c6de;
 }
 
-button.zamkniete > .ikona {
-  opacity: 0.6;
+.zamkniete .figurka {
+  opacity: 0.62;
+  filter: grayscale(1) brightness(0.85) contrast(0.75);
+  scale: 0.86;
+  translate: 0 4px;
 }
 
 .poziom {
-  --ikona: 13px;
+  --ikona: 12px;
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   font-size: 16px;
 }
 
 kbd {
   position: absolute;
-  top: 3px;
-  right: 5px;
+  top: 34px;
+  right: 6px;
   display: none;
-  font: 650 15px/1 var(--napis);
-  opacity: 0.75;
+  min-width: 17px;
+  padding: 1px 4px 0;
+  border-radius: 4px;
+  corner-shape: bevel;
+  background: #fff;
+  color: var(--druk);
+  font: 760 15px/1.05 var(--napis);
 }
 
 :root[data-wejscie='klawiatura'] kbd {
@@ -98,45 +170,66 @@ kbd {
 }
 
 .przerwa {
-  margin-left: 15px;
+  margin-left: 17px;
 }
 
-.przerwa::before {
+.przerwa::after {
   position: absolute;
-  top: 8px;
-  bottom: 8px;
+  top: 40px;
+  bottom: 12px;
   left: -10px;
   width: 2px;
-  background: rgb(255 255 255 / 0.4);
+  background: rgb(255 255 255 / 0.28);
   content: '';
+}
+
+/* Otwarty panel zabiera miejsce, więc półka się ściska */
+@container rece (max-width: 780px) {
+  .narzedzia {
+    padding: 0 8px;
+  }
+
+  button {
+    width: 58px;
+    font-size: 17px;
+  }
 }
 
 .ciasno .narzedzia {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
-  padding: 10px;
+  grid-template-columns: repeat(4, 74px);
+  gap: 2px;
+  padding: 12px 8px 8px;
+  animation: otworz 0.4s var(--sprezyna);
+  transform-origin: 90% 100%;
+}
+
+.ciasno .narzedzia::before {
+  inset: 0;
+  background: rgb(17 32 62 / 0.9);
 }
 
 .ciasno button {
   width: auto;
-  min-width: 68px;
-  height: 64px;
-}
-
-.ciasno button.w {
-  box-shadow: none;
+  height: 82px;
 }
 
 .ciasno .przerwa {
   margin-left: 0;
 }
 
-.ciasno .przerwa::before {
+.ciasno .przerwa::after {
   display: none;
 }
 
+@keyframes otworz {
+  from {
+    opacity: 0;
+    scale: 0.75;
+  }
+}
+
 .lezy .narzedzia {
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(6, 72px);
 }
 </style>

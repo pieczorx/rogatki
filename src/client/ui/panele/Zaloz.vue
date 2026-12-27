@@ -6,6 +6,8 @@ import {act, openPanel} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
 import Ikona from '../Ikona.vue'
+import Scena from '../Scena.vue'
+import {panorama} from '../sceny.ts'
 
 const props = defineProps<{x: number; y: number}>()
 
@@ -23,6 +25,11 @@ async function zaloz(): Promise<void> {
 
 <template>
   <Arkusz rodzaj="miasto" tytul="Nowe miasto" podtytul="Rynek stanie tam, gdzie wskazuje znacznik">
+    <template #gora>
+      <Scena klucz="nowe-miasto" :ksztalt="kadr => panorama(45, 11, kadr)" :wys="190">
+        <p class="nazwa">{{ nazwa.trim() || '?' }}</p>
+      </Scena>
+    </template>
     <form class="sekcja" @submit.prevent="nazwa.trim() && zaloz()">
       <label for="nazwa-miasta">Jak się nazywa?</label>
       <div class="para">
@@ -57,6 +64,25 @@ async function zaloz(): Promise<void> {
 .sekcja {
   display: grid;
   gap: 12px;
+}
+
+/* Tablica przy wjeździe zmienia się razem z wpisywaną nazwą */
+.nazwa {
+  max-width: 100%;
+  margin: 0 auto;
+  overflow: hidden;
+  padding: 8px 18px 6px;
+  border-radius: 10px;
+  corner-shape: bevel;
+  background: #2b8056;
+  color: #fff;
+  box-shadow:
+    inset 0 0 0 3px #2b8056,
+    inset 0 0 0 4.5px #fff,
+    0 4px 0 #134a30;
+  font: 800 30px/1 var(--napis);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 label {

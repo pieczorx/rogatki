@@ -1,0 +1,905 @@
+import {Shape, shade, type Vec} from '../render/kit.ts'
+import {carShape} from '../render/models/index.ts'
+import {findShape} from '../render/models/skarby.ts'
+import {beam, stick, turned} from '../render/models/tools.ts'
+
+/**
+ * Trójwymiarowe ikony interfejsu: figurki z tych samych klocków co świat, na ściętej podstawce jak pionek z planszówki.
+ * Każda ma być czytelna w 44 pikselach, więc jest uproszczona i ma przesadzone proporcje.
+ */
+
+const B = {
+  trawa: '#7fae4a',
+  ziemia: '#a9835a',
+  asfalt: '#565c6e',
+  beton: '#c4bcae',
+  bruk: '#a8a2a4',
+  drewno: '#8a5f3c',
+  drewnoJ: '#c99a5f',
+  stal: '#c9d2de',
+  stalC: '#7f8b9c',
+  grafit: '#3a4152',
+  granat: '#24447c',
+  zolty: '#ffc83d',
+  zoltyC: '#e09a1c',
+  czerwony: '#e2543c',
+  bordo: '#a8382a',
+  krem: '#fbf3df',
+  tynk: '#f2dcae',
+  zielen: '#45a772',
+  niebo: '#6db7dc',
+  okno: '#5f8fb5',
+  pomarancz: '#ef8a3a',
+  skora: '#f0c39a',
+  roz: '#ef9aa2',
+  fiolet: '#8c6bb8'
+} as const
+
+const nowy = (): Shape => new Shape().look({season: 'czysty'})
+
+/** Ośmiokąt w planie: kwadrat ze ściętymi rogami */
+const osmiokat = (w: number, d: number, f: number): [number, number][] => [
+  [-w, -d + f],
+  [-w, d - f],
+  [-w + f, d],
+  [w - f, d],
+  [w, d - f],
+  [w, -d + f],
+  [w - f, -d],
+  [-w + f, -d]
+]
+
+/** Podstawka: ziemia z boku, a na niej trawa, bruk albo asfalt. Wierzch jest na y = 0. */
+function podstawka(s: Shape, gora: string, w = 0.56, d = 0.56): Shape {
+  s.prism(osmiokat(w, d, 0.16), -0.15, 0.1, shade(B.ziemia, 0.86), {bottom: true})
+  return s.prism(osmiokat(w, d, 0.16), -0.05, 0.05, shade(gora, 0.86), {top: gora})
+}
+
+/** Stojąca płytka o dowolnym obrysie [x, w górę], punkty przeciwnie do ruchu wskazówek, przodem do +Z */
+function plytka(punkty: readonly (readonly [number, number])[], grub: number, bok: string, lico: string): Shape {
+  const lezy = new Shape().look({season: 'czysty', gloss: 0.25}).prism(
+    punkty.map(([x, y]) => [x, -y]),
+    -grub / 2,
+    grub,
+    bok,
+    {top: lico, bottom: true}
+  )
+  return turned(lezy, Math.PI / 2)
+}
+
+const gwiazda = (r: number, r2: number, n = 5): [number, number][] =>
+  Array.from({length: n * 2}, (_, i) => {
+    const a = (i / (n * 2)) * Math.PI * 2 + Math.PI / 2
+    const k = i % 2 ? r2 : r
+    return [Math.cos(a) * k, Math.sin(a) * k]
+  })
+
+/** Obrót figurek stojących przodem, żeby kamera widziała też grubość */
+const SKOS = 0.36
+
+// --- Narzędzia ---
+
+function tory(): Shape {
+  const s = podstawka(nowy(), B.trawa, 0.62, 0.5)
+  const bieg = nowy()
+  bieg.box(0, 0, 0, 1.24, 0.07, 0.72, '#b7ab9b', {taperZ: 0.84})
+  for (const x of [-0.45, -0.15, 0.15, 0.45]) bieg.bevel(x, 0.06, 0, 0.15, 0.08, 0.66, B.drewno, {r: 0.02, top: '#a87549'})
+  bieg.look({gloss: 0.7})
+  for (const z of [-0.2, 0.2]) {
+    bieg.box(0, 0.14, z, 1.24, 0.045, 0.13, B.stalC)
+    bieg.box(0, 0.18, z, 1.24, 0.075, 0.075, B.stal, {top: '#eef3f8'})
+  }
+  return s.add(bieg)
+}
+
+function stacja(): Shape {
+  const s = podstawka(nowy(), B.trawa, 0.6, 0.5)
+  s.bevel(0, 0, 0.02, 1, 0.12, 0.66, B.beton, {r: 0.03, top: '#ddd5c6'})
+  s.box(0, 0.12, 0.3, 0.96, 0.012, 0.05, B.zolty)
+  s.box(0, 0.12, -0.1, 0.62, 0.38, 0.3, B.tynk)
+  s.box(-0.17, 0.12, 0.06, 0.15, 0.27, 0.02, B.granat)
+  s.box(0.13, 0.24, 0.06, 0.24, 0.17, 0.02, B.krem)
+  s.as({gloss: 0.8, glow: 1}, o => o.box(0.13, 0.255, 0.068, 0.2, 0.14, 0.02, B.okno))
+  s.gable(0, 0.5, -0.02, 0.86, 0.27, 0.62, B.czerwony, {wall: shade(B.tynk, 0.92)})
+  s.gable(0, 0.485, -0.02, 0.9, 0.03, 0.66, B.bordo)
+  // Zegar stoi osobno, bo to on mówi „dworzec”
+  stick(s, [0.42, 0.12, 0.18], [0.42, 0.7, 0.18], 0.028, B.grafit)
+  s.barrel(0.42, 0.78, 0.18, 0.14, 0.09, B.granat, {along: 'z', sides: 8, cap: B.krem})
+  s.box(0.42, 0.78, 0.23, 0.022, 0.09, 0.012, B.grafit)
+  return s.box(0.45, 0.77, 0.23, 0.08, 0.022, 0.012, B.czerwony)
+}
+
+function budynki(): Shape {
+  const s = podstawka(nowy(), B.trawa, 0.58, 0.54)
+  s.bevel(-0.04, 0, -0.02, 0.72, 0.07, 0.6, B.beton, {r: 0.02})
+  s.box(-0.04, 0.07, -0.02, 0.64, 0.42, 0.52, B.tynk)
+  s.gable(-0.04, 0.49, -0.02, 0.82, 0.34, 0.72, B.czerwony, {wall: B.tynk})
+  s.box(-0.24, 0.62, -0.08, 0.11, 0.3, 0.11, B.bordo, {top: B.grafit})
+  s.box(0.08, 0.07, 0.245, 0.17, 0.3, 0.03, B.granat)
+  s.box(0.08, 0.37, 0.27, 0.25, 0.03, 0.1, B.krem)
+  const okno = (x: number, y: number, z: number, wz: boolean): void => {
+    s.box(x, y - 0.02, z, wz ? 0.03 : 0.2, 0.22, wz ? 0.2 : 0.03, B.krem)
+    s.as({gloss: 0.8, glow: 1}, o => o.box(x + (wz ? 0.01 : 0), y, z + (wz ? 0 : 0.01), wz ? 0.03 : 0.15, 0.17, wz ? 0.15 : 0.03, B.okno))
+  }
+  okno(-0.2, 0.22, 0.245, false)
+  okno(0.285, 0.22, 0.08, true)
+  okno(0.285, 0.22, -0.18, true)
+  s.ico(0.44, 0.2, 0.36, 0.15, [B.zielen, '#5dbb83', '#3a9162'], {jag: 0.1})
+  return s.cylinder(0.44, 0, 0.36, 0.035, 0.12, B.drewno, {sides: 5})
+}
+
+function droga(): Shape {
+  const s = podstawka(nowy(), B.trawa, 0.62, 0.54)
+  s.box(0, 0, 0, 1.24, 0.05, 0.86, '#cfc6b8')
+  s.box(0, 0.01, 0, 1.24, 0.045, 0.62, B.asfalt)
+  for (const x of [-0.46, -0.1, 0.26, 0.56]) s.box(x, 0.055, 0, 0.2 * (x > 0.5 ? 0.5 : 1), 0.008, 0.06, B.krem)
+  return s.add(turned(carShape(0), 0), 0.04, 0.05, 0.03, 0, 1.45)
+}
+
+function wieza(s: Shape, x: number, z: number, w: number, h: number, kolor: string, dach: string): void {
+  s.box(x, 0, z, w, h, w, kolor, {top: dach})
+  s.box(x, h, z, w * 1.12, 0.045, w * 1.12, dach, {bottom: true})
+  s.as({glow: 1, gloss: 0.6}, o => {
+    for (let y = 0.1; y < h - 0.1; y += 0.17)
+      for (const k of [-0.24, 0.24]) {
+        o.box(x + k * w, y, z + w / 2, w * 0.27, 0.095, 0.02, B.okno)
+        o.box(x + w / 2, y, z + k * w, 0.02, 0.095, w * 0.27, B.okno)
+      }
+  })
+}
+
+function miasto(): Shape {
+  const s = podstawka(nowy(), B.bruk, 0.6, 0.56)
+  wieza(s, -0.26, -0.2, 0.36, 1.02, '#7fb0c9', '#4f7f9d')
+  wieza(s, 0.24, -0.14, 0.38, 0.68, '#eb9a72', '#b8583c')
+  wieza(s, -0.2, 0.28, 0.32, 0.42, '#f4e2b6', '#cda85e')
+  s.box(-0.26, 1.06, -0.2, 0.05, 0.2, 0.05, B.grafit, {taper: 0.3})
+  s.as({neon: 0.8}, o => o.ico(-0.26, 1.28, -0.2, 0.05, B.czerwony))
+  s.cylinder(0.24, 0, 0.32, 0.035, 0.12, B.drewno, {sides: 5})
+  return s.ico(0.24, 0.24, 0.32, 0.17, [B.zielen, '#5dbb83', '#3a9162'], {jag: 0.1})
+}
+
+/** Pojazd szynowy z przesadnie dużą buzią: ten sam klocek robi tramwaj i pociąg */
+function wagonik(s: Shape, o: {dl: number; h: number; pudlo: string; pas: string; dach: string; dol: string}): void {
+  const {dl, h, pudlo, pas, dach, dol} = o
+  const y = 0.2
+  for (const x of [-dl * 0.28, dl * 0.28])
+    for (const z of [-0.19, 0.19]) s.barrel(x, 0.15, z, 0.1, 0.07, B.grafit, {along: 'z', sides: 8, cap: B.stalC})
+  s.look({season: 'czysty', gloss: 0.5})
+  s.bevel(0, y - 0.05, 0, dl, 0.12, 0.5, dol, {r: 0.03})
+  s.bevel(0, y, 0, dl, h, 0.54, pudlo, {r: 0.09, top: dach, edge: shade(pudlo, 1.05)})
+  s.box(0, y + 0.09, 0, dl + 0.012, 0.08, 0.552, pas)
+  s.bevel(0, y + h - 0.02, 0, dl * 0.82, 0.07, 0.36, dach, {r: 0.03})
+  s.look({season: 'czysty', gloss: 0.9, glow: 1})
+  const n = Math.max(2, Math.round(dl / 0.3))
+  for (let i = 0; i < n; i++) {
+    const x = (i - (n - 1) / 2) * ((dl - 0.16) / n)
+    for (const z of [-1, 1]) s.box(x, y + 0.23, z * 0.262, (dl / n) * 0.66, h * 0.36, 0.03, B.okno)
+  }
+  // Przód: szyba jak czoło, dwa światła jak oczy
+  s.box(dl / 2 - 0.005, y + 0.22, 0, 0.03, h * 0.4, 0.36, '#3f6485')
+  s.look({season: 'czysty', neon: 0.75})
+  for (const z of [-0.15, 0.15]) s.box(dl / 2 + 0.004, y + 0.05, z, 0.03, 0.085, 0.1, '#fff2b8')
+  s.look({season: 'czysty'})
+}
+
+function tramwaj(): Shape {
+  const s = podstawka(nowy(), B.bruk, 0.6, 0.48)
+  for (const z of [-0.19, 0.19]) s.box(0, 0, z, 1.18, 0.02, 0.06, B.stalC)
+  wagonik(s, {dl: 0.96, h: 0.62, pudlo: B.czerwony, pas: B.krem, dach: B.krem, dol: B.grafit})
+  // Pantograf w kształcie trójkąta poznaje się nawet z daleka
+  beam(s, [-0.16, 0.86, 0], [0.04, 1.06, 0], 0.045, 0.045, B.grafit)
+  beam(s, [0.24, 0.86, 0], [0.04, 1.06, 0], 0.045, 0.045, B.grafit)
+  return s.box(0.04, 1.05, 0, 0.06, 0.035, 0.34, B.grafit)
+}
+
+function pociagi(): Shape {
+  const s = podstawka(nowy(), '#b7ab9b', 0.62, 0.48)
+  for (const x of [-0.45, -0.15, 0.15, 0.45]) s.box(x, 0, 0, 0.12, 0.03, 0.62, B.drewno)
+  for (const z of [-0.19, 0.19]) s.box(0, 0.02, z, 1.24, 0.045, 0.06, B.stal)
+  wagonik(s, {dl: 1.02, h: 0.66, pudlo: B.zolty, pas: B.granat, dach: B.granat, dol: B.grafit})
+  return s.box(0.53, 0.16, 0, 0.09, 0.09, 0.44, B.czerwony, {bottom: true})
+}
+
+function trakcja(): Shape {
+  const s = podstawka(nowy(), B.trawa, 0.5, 0.46)
+  s.bevel(-0.24, 0, -0.06, 0.2, 0.09, 0.2, B.beton, {r: 0.02})
+  s.box(-0.24, 0.08, -0.06, 0.075, 1.06, 0.075, B.stalC, {taper: 0.8})
+  beam(s, [-0.24, 1.0, -0.06], [0.42, 1.08, -0.06], 0.05, 0.05, B.stalC)
+  beam(s, [-0.24, 0.76, -0.06], [0.2, 1.03, -0.06], 0.035, 0.035, B.stalC)
+  s.cylinder(0.36, 0.94, -0.06, 0.05, 0.1, B.krem, {sides: 6, r2: 0.035})
+  s.box(0.36, 0.91, -0.06, 0.03, 0.03, 0.8, B.grafit, {bottom: true})
+  const blysk: [number, number][] = [
+    [0.1, 0.86],
+    [-0.2, 0.4],
+    [-0.02, 0.42],
+    [-0.12, 0.02],
+    [0.24, 0.52],
+    [0.05, 0.51],
+    [0.28, 0.86]
+  ]
+  const p = plytka(blysk, 0.12, B.zoltyC, B.zolty)
+  return s.add(p, 0.12, 0.02, 0.24, SKOS)
+}
+
+function burz(): Shape {
+  const s = nowy()
+  const m = nowy()
+  // Trzonek w pionie, potem całość się przechyla
+  m.cylinder(0, 0, 0, 0.065, 1.02, B.drewnoJ, {sides: 6, r2: 0.055})
+  m.cylinder(0, 0, 0, 0.075, 0.26, B.czerwony, {sides: 6})
+  m.look({season: 'czysty', gloss: 0.6})
+  m.bevel(0, 0.86, 0, 0.56, 0.28, 0.26, B.stalC, {r: 0.04, top: B.stal, bottom: true})
+  m.bevel(0.33, 0.84, 0, 0.14, 0.32, 0.3, B.stal, {r: 0.05, bottom: true})
+  m.bevel(-0.33, 0.84, 0, 0.14, 0.32, 0.3, B.stal, {r: 0.05, bottom: true})
+  s.add(turned(m, 0, 0, -0.62), -0.2, 0.05, 0, 0.3)
+  // Rozbita cegła pod młotem
+  s.look({season: 'czysty'})
+  s.add(turned(nowy().bevel(0, 0, 0, 0.3, 0.14, 0.18, B.pomarancz, {r: 0.02}), 0, 0.5, 0.1), 0.5, 0, 0.22)
+  s.add(turned(nowy().bevel(0, 0, 0, 0.17, 0.12, 0.15, B.czerwony, {r: 0.02}), 0, -0.7, -0.1), 0.72, 0.02, -0.12)
+  return s.add(nowy().bevel(0, 0, 0, 0.12, 0.09, 0.1, B.pomarancz, {r: 0.02}), 0.3, 0, 0.42, 1)
+}
+
+function krowa(): Shape {
+  const s = podstawka(nowy(), B.trawa, 0.62, 0.5)
+  const k = nowy()
+  for (const [x, z] of [
+    [-0.24, -0.12],
+    [-0.24, 0.12],
+    [0.18, -0.12],
+    [0.18, 0.12]
+  ] as const) {
+    k.box(x, 0, z, 0.1, 0.24, 0.1, B.krem)
+    k.box(x, 0, z, 0.11, 0.07, 0.11, B.grafit)
+  }
+  k.bevel(-0.03, 0.2, 0, 0.66, 0.4, 0.4, B.krem, {r: 0.08, bottom: true})
+  // Łaty leżą na bokach i grzbiecie, żeby było je widać z każdej strony
+  k.box(-0.2, 0.36, 0, 0.2, 0.25, 0.412, B.grafit)
+  k.box(0.13, 0.28, 0, 0.13, 0.18, 0.41, B.grafit)
+  k.box(-0.1, 0.17, 0, 0.16, 0.06, 0.16, B.roz)
+  k.bevel(0.42, 0.44, 0, 0.3, 0.32, 0.32, B.krem, {r: 0.06, bottom: true})
+  k.bevel(0.56, 0.44, 0, 0.14, 0.16, 0.3, B.roz, {r: 0.04, bottom: true})
+  k.box(0.42, 0.6, 0, 0.18, 0.17, 0.33, B.grafit)
+  for (const z of [-1, 1]) {
+    k.box(0.38, 0.66, z * 0.23, 0.07, 0.07, 0.15, B.krem)
+    k.box(0.4, 0.75, z * 0.11, 0.05, 0.13, 0.05, B.drewnoJ, {taper: 0.4})
+    k.box(0.575, 0.62, z * 0.1, 0.02, 0.07, 0.06, '#ffffff')
+    k.box(0.585, 0.625, z * 0.095, 0.02, 0.045, 0.035, B.grafit)
+    k.box(0.632, 0.51, z * 0.07, 0.01, 0.04, 0.04, shade(B.roz, 0.6))
+  }
+  beam(k, [-0.36, 0.55, 0], [-0.48, 0.26, 0], 0.04, 0.04, B.krem, {tip: 0.7})
+  k.ico(-0.49, 0.22, 0, 0.055, B.grafit)
+  s.cylinder(-0.42, 0, 0.34, 0.012, 0.07, B.zielen, {sides: 4})
+  s.as({neon: 0.1}, o => o.ico(-0.42, 0.1, 0.34, 0.05, B.zolty))
+  return s.add(k, -0.06, 0, 0, -0.34, 1.02)
+}
+
+function mapa(): Shape {
+  const s = nowy()
+  const zgiecia = [-0.66, -0.22, 0.22, 0.66]
+  const y = (i: number): number => (i % 2 ? 0.16 : 0.02)
+  const pas = (i: number, z0: number, z1: number, kolor: string, nad: number): void => {
+    const [x0, x1] = [zgiecia[i]!, zgiecia[i + 1]!]
+    s.quad([x0, y(i) + nad, z1], [x1, y(i + 1) + nad, z1], [x1, y(i + 1) + nad, z0], [x0, y(i) + nad, z0], kolor)
+  }
+  for (let i = 0; i < 3; i++) {
+    const [x0, x1] = [zgiecia[i]!, zgiecia[i + 1]!]
+    const g = 0.05
+    s.quad([x0, y(i) - g, 0.5], [x1, y(i + 1) - g, 0.5], [x1, y(i + 1), 0.5], [x0, y(i), 0.5], shade(B.krem, 0.82))
+    s.quad([x1, y(i + 1) - g, -0.5], [x0, y(i) - g, -0.5], [x0, y(i), -0.5], [x1, y(i + 1), -0.5], shade(B.krem, 0.8))
+    pas(i, -0.5, 0.5, B.krem, 0)
+    pas(i, -0.43, 0.43, i % 2 ? '#8fbf5c' : '#7fb04f', 0.004)
+    pas(i, 0.06, 0.24, B.niebo, 0.008)
+  }
+  s.quad([0.66, y(3) - 0.05, 0.5], [0.66, y(3) - 0.05, -0.5], [0.66, y(3), -0.5], [0.66, y(3), 0.5], shade(B.krem, 0.75))
+  // Trasa z kropek i pinezka tam, gdzie się kończy
+  for (const [x, z, h] of [
+    [-0.5, -0.24, 0.07],
+    [-0.33, -0.3, 0.13],
+    [-0.13, -0.26, 0.15]
+  ] as const)
+    s.box(x, h, z, 0.09, 0.02, 0.09, B.czerwony)
+  s.look({season: 'czysty', gloss: 0.5})
+  s.cylinder(0.16, 0.08, -0.12, 0.0, 0.3, B.bordo, {sides: 7, r2: 0.13})
+  s.ico(0.16, 0.56, -0.12, 0.23, B.czerwony, {detail: 1})
+  return s.ico(0.23, 0.6, 0.06, 0.09, B.krem)
+}
+
+// --- Skróty i panele ---
+
+function ranking(): Shape {
+  const s = nowy()
+  s.prism(osmiokat(0.34, 0.34, 0.12), 0, 0.14, B.granat, {top: '#335a9c'})
+  s.prism(osmiokat(0.26, 0.26, 0.09), 0.14, 0.09, shade(B.granat, 0.85), {top: B.granat})
+  s.look({season: 'czysty', gloss: 0.75})
+  s.lathe(
+    0,
+    0.22,
+    0,
+    [
+      [0.17, 0],
+      [0.07, 0.09],
+      [0.07, 0.19],
+      [0.23, 0.33],
+      [0.33, 0.55],
+      [0.36, 0.78]
+    ],
+    [B.zoltyC, B.zoltyC, B.zolty, '#ffd466', B.zolty],
+    8,
+    Math.PI / 8
+  )
+  s.cylinder(0, 0.95, 0, 0.36, 0.05, '#ffdf86', {sides: 8, turn: Math.PI / 8, top: B.zoltyC})
+  for (const k of [-1, 1])
+    for (const [a, b] of [
+      [
+        [0.34, 0.9],
+        [0.54, 0.86]
+      ],
+      [
+        [0.54, 0.86],
+        [0.5, 0.64]
+      ],
+      [
+        [0.5, 0.64],
+        [0.28, 0.56]
+      ]
+    ] as const)
+      beam(s, [k * a[0], a[1], 0], [k * b[0], b[1], 0], 0.07, 0.07, B.zolty)
+  const g = plytka(gwiazda(0.15, 0.07), 0.05, B.bordo, B.czerwony)
+  return s.add(g, 0, 0.74, 0.35).add(g, 0.36, 0.74, 0, Math.PI / 2)
+}
+
+/** Czapka zawiadowcy: tak wygląda „Postać” */
+function osoba(): Shape {
+  const s = nowy()
+  s.cylinder(0, 0, 0, 0.42, 0.2, B.granat, {sides: 10})
+  s.cylinder(0, 0.07, 0, 0.432, 0.075, B.zolty, {sides: 10})
+  s.lathe(
+    0,
+    0.2,
+    0,
+    [
+      [0.42, 0],
+      [0.62, 0.16],
+      [0.6, 0.27],
+      [0, 0.34]
+    ],
+    [B.czerwony, shade(B.czerwony, 0.92), '#ee6a52'],
+    10
+  )
+  s.look({season: 'czysty', gloss: 0.8})
+  const daszek: [number, number][] = [
+    [-0.36, 0.28],
+    [-0.24, 0.62],
+    [0.24, 0.62],
+    [0.36, 0.28]
+  ]
+  s.prism(daszek, -0.02, 0.07, B.grafit, {bottom: true})
+  s.add(plytka(gwiazda(0.12, 0.055), 0.05, B.zoltyC, '#ffe08a'), 0, 0.13, 0.45)
+  // Odchylona do tyłu, bo z góry byłoby widać sam czerwony wierzch
+  return new Shape().add(turned(s, -0.42), 0, 0.2, 0, SKOS)
+}
+
+function oko(): Shape {
+  const s = nowy()
+  s.look({season: 'czysty', gloss: 0.7})
+  s.ico(0, 0.5, 0, 0.5, '#fffaf0', {detail: 1})
+  const przod = nowy().look({season: 'czysty', gloss: 0.9})
+  // Tęczówka i źrenica to spłaszczone stożki wtopione w gałkę
+  przod.barrel(0, 0, 0.42, 0.27, 0.14, '#2f78b7', {along: 'z', sides: 10, cap: '#4f9fd8'})
+  przod.barrel(0, 0, 0.45, 0.145, 0.12, '#1b2338', {along: 'z', sides: 8})
+  przod.barrel(0.09, 0.1, 0.48, 0.05, 0.1, '#ffffff', {along: 'z', sides: 5})
+  s.add(turned(przod, -0.16), 0, 0.5, 0, 0.52)
+  // Powieka: połówka większej kuli, trochę opuszczona
+  const powieka = nowy()
+  powieka.lathe(
+    0,
+    0,
+    0,
+    [
+      [0.56, 0],
+      [0.53, 0.18],
+      [0.4, 0.38],
+      [0.2, 0.5],
+      [0, 0.545]
+    ],
+    [B.pomarancz, '#f39a50', '#f6a964', '#f9b87a'],
+    12
+  )
+  return s.add(turned(powieka, -0.3), 0, 0.58, 0, 0.52)
+}
+
+function czat(): Shape {
+  const dymek: [number, number][] = [
+    [-0.56, 0.3],
+    [-0.42, 0.18],
+    [-0.32, 0.18],
+    [-0.38, -0.08],
+    [-0.06, 0.18],
+    [0.42, 0.18],
+    [0.56, 0.3],
+    [0.56, 0.78],
+    [0.42, 0.9],
+    [-0.42, 0.9],
+    [-0.56, 0.78]
+  ]
+  const s = nowy().add(plytka(dymek, 0.2, shade(B.krem, 0.8), B.krem))
+  for (const x of [-0.27, 0, 0.27]) s.barrel(x, 0.54, 0.12, 0.08, 0.05, B.granat, {along: 'z', sides: 6})
+  return new Shape().add(s, 0, 0, 0, SKOS)
+}
+
+function ustawienia(): Shape {
+  const zeby = 8
+  const obrys: [number, number][] = []
+  for (let i = 0; i < zeby; i++) {
+    const a = (i / zeby) * Math.PI * 2
+    for (const [k, r] of [
+      [-0.24, 0.4],
+      [-0.15, 0.56],
+      [0.15, 0.56],
+      [0.24, 0.4]
+    ] as const)
+      obrys.push([Math.cos(a + k) * r, Math.sin(a + k) * r])
+  }
+  const s = nowy().add(plytka(obrys, 0.22, '#8fa0b5', B.stal))
+  s.look({season: 'czysty', gloss: 0.6})
+  s.barrel(0, 0, 0, 0.29, 0.28, B.zoltyC, {along: 'z', sides: 8, cap: B.zolty})
+  s.barrel(0, 0, 0, 0.13, 0.31, B.grafit, {along: 'z', sides: 6})
+  return new Shape().add(s, 0, 0.56, 0, SKOS)
+}
+
+function cel(): Shape {
+  const s = podstawka(nowy(), B.trawa, 0.42, 0.42)
+  s.cylinder(-0.18, 0, 0, 0.045, 1.15, B.krem, {sides: 6})
+  s.as({gloss: 0.7}, o => o.ico(-0.18, 1.18, 0, 0.08, B.zolty))
+  // Chorągiewka z dwóch łamanych płatów, więc widać, że wieje
+  const plat = (x0: number, x1: number, z0: number, z1: number, h0: number, h1: number, c: string): void => {
+    const [a, b, d, e]: Vec[] = [
+      [x0, 0.86 - h0, z0],
+      [x1, 0.86 - h1, z1],
+      [x1, 0.86 + h1, z1],
+      [x0, 0.86 + h0, z0]
+    ]
+    s.quad(a!, b!, d!, e!, c).quad(b!, a!, e!, d!, shade(c, 0.85))
+  }
+  plat(-0.15, 0.17, 0, 0.12, 0.25, 0.22, B.czerwony)
+  plat(0.17, 0.5, 0.12, -0.02, 0.22, 0.19, '#ee6a52')
+  return s
+}
+
+function sklep(): Shape {
+  const metka: [number, number][] = [
+    [-0.5, 0.02],
+    [0.2, 0.02],
+    [0.55, 0.36],
+    [0.2, 0.7],
+    [-0.5, 0.7]
+  ]
+  const s = nowy().add(plytka(metka, 0.16, B.zoltyC, B.zolty))
+  s.barrel(0.27, 0.36, 0, 0.08, 0.2, B.grafit, {along: 'z', sides: 7})
+  for (const [y, w] of [
+    [0.45, 0.42],
+    [0.24, 0.28]
+  ] as const)
+    s.box(-0.2, y, 0.085, w, 0.09, 0.02, B.grafit)
+  beam(s, [0.27, 0.36, 0.05], [0.62, 0.72, 0.1], 0.03, 0.03, B.czerwony)
+  return new Shape().add(turned(s, 0, 0, 0.35), 0, 0.2, 0, SKOS)
+}
+
+function moneta(): Shape {
+  const s = nowy().look({season: 'czysty', gloss: 0.8})
+  s.barrel(0, 0, 0, 0.5, 0.16, B.zoltyC, {along: 'z', sides: 12, cap: B.zolty})
+  s.barrel(0, 0, 0, 0.38, 0.19, '#e8a92a', {along: 'z', sides: 12, cap: '#ffd86e'})
+  s.add(plytka(gwiazda(0.25, 0.11), 0.24, B.zoltyC, '#fff0b8'))
+  return new Shape().add(s, 0, 0.5, 0, SKOS + 0.12)
+}
+
+function poziom(): Shape {
+  const s = nowy().add(plytka(gwiazda(0.6, 0.3), 0.2, B.zoltyC, B.zolty))
+  s.add(plytka(gwiazda(0.36, 0.18), 0.28, B.zolty, '#ffe08a'))
+  return new Shape().add(s, 0, 0.5, 0, SKOS)
+}
+
+function ludzie(): Shape {
+  const s = podstawka(nowy(), B.beton, 0.56, 0.4)
+  const pionek = (x: number, z: number, k: number, c: string): void => {
+    s.lathe(
+      x,
+      0,
+      z,
+      [
+        [0.17 * k, 0],
+        [0.19 * k, 0.3 * k],
+        [0.09 * k, 0.5 * k]
+      ],
+      [c, shade(c, 1.1)],
+      7
+    )
+    s.ico(x, 0.66 * k, z, 0.18 * k, B.skora, {detail: 0})
+    s.cylinder(x, 0.72 * k, z, 0.17 * k, 0.09 * k, shade(c, 0.7), {sides: 7, r2: 0.12 * k})
+  }
+  pionek(-0.26, -0.08, 1, B.czerwony)
+  pionek(0.08, 0.1, 1.18, B.granat)
+  pionek(0.38, -0.08, 0.86, B.zielen)
+  return s
+}
+
+function dom(): Shape {
+  return budynki()
+}
+
+function praca(): Shape {
+  const s = podstawka(nowy(), B.bruk, 0.6, 0.5)
+  s.box(0.04, 0, 0, 0.96, 0.4, 0.66, '#d98a5a')
+  s.box(0.04, 0, 0, 1, 0.07, 0.7, B.beton)
+  for (const x of [-0.28, 0.04, 0.36]) {
+    s.tri([x - 0.16, 0.4, 0.33], [x + 0.16, 0.4, 0.33], [x - 0.16, 0.64, 0.33], '#c9764a')
+    s.quad([x + 0.16, 0.4, 0.33], [x + 0.16, 0.4, -0.33], [x - 0.16, 0.64, -0.33], [x - 0.16, 0.64, 0.33], B.bordo)
+    s.tri([x + 0.16, 0.4, -0.33], [x - 0.16, 0.4, -0.33], [x - 0.16, 0.64, -0.33], '#c9764a')
+    s.as({glow: 1, gloss: 0.8}, o => {
+      o.quad([x - 0.162, 0.42, -0.28], [x - 0.162, 0.42, 0.28], [x - 0.162, 0.6, 0.28], [x - 0.162, 0.6, -0.28], B.okno)
+      o.box(x, 0.13, 0.33, 0.2, 0.16, 0.02, B.okno)
+    })
+  }
+  s.cylinder(-0.42, 0, -0.2, 0.1, 1.05, B.krem, {sides: 8, r2: 0.075})
+  s.cylinder(-0.42, 0.76, -0.2, 0.088, 0.12, B.czerwony, {sides: 8, r2: 0.084})
+  s.as({sway: 0}, o => o.ico(-0.36, 1.2, -0.2, 0.13, '#eef0f2', {jag: 0.12}).ico(-0.18, 1.32, -0.24, 0.17, '#ffffff', {jag: 0.12, seed: 3}))
+  return s
+}
+
+function nastroj(): Shape {
+  const s = nowy().look({season: 'czysty', neon: 0.35})
+  s.ico(0, 0.56, 0, 0.36, [B.zolty, '#ffd466', '#ffbe2e'], {detail: 1})
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2
+    const [x, y] = [Math.cos(a), Math.sin(a)]
+    beam(s, [x * 0.43, 0.56 + y * 0.43, 0], [x * 0.62, 0.56 + y * 0.62, 0], 0.13, 0.13, B.pomarancz, {tip: 0.25})
+  }
+  s.look({season: 'czysty'})
+  for (const x of [-0.12, 0.12]) s.box(x, 0.58, 0.33, 0.06, 0.1, 0.04, B.grafit)
+  beam(s, [-0.13, 0.46, 0.33], [0, 0.41, 0.36], 0.04, 0.04, B.grafit)
+  beam(s, [0, 0.41, 0.36], [0.13, 0.46, 0.33], 0.04, 0.04, B.grafit)
+  return new Shape().add(s, 0, 0, 0, SKOS)
+}
+
+function maszynista(): Shape {
+  const s = nowy()
+  s.lathe(
+    0,
+    0,
+    0,
+    [
+      [0.34, 0],
+      [0.36, 0.2],
+      [0.18, 0.42]
+    ],
+    [B.granat, '#335a9c'],
+    8
+  )
+  s.box(0, 0.1, 0.3, 0.07, 0.24, 0.05, B.czerwony, {taper: 0.6})
+  s.ico(0, 0.68, 0, 0.3, B.skora, {detail: 1})
+  s.box(0, 0.58, 0.27, 0.26, 0.07, 0.07, B.drewno, {bottom: true})
+  for (const x of [-0.1, 0.1]) s.box(x, 0.7, 0.27, 0.05, 0.075, 0.03, B.grafit)
+  s.cylinder(0, 0.8, 0, 0.31, 0.12, B.granat, {sides: 9})
+  s.cylinder(0, 0.9, 0, 0.33, 0.13, '#335a9c', {sides: 9, r2: 0.38, top: B.granat})
+  s.box(0, 0.8, 0.31, 0.36, 0.035, 0.2, B.grafit, {bottom: true})
+  s.as({gloss: 0.7}, o => o.box(0, 0.88, 0.32, 0.1, 0.09, 0.03, B.zolty))
+  return new Shape().add(s, 0, 0, 0, SKOS)
+}
+
+function przejazd(): Shape {
+  const s = podstawka(nowy(), B.asfalt, 0.62, 0.46)
+  for (const x of [-0.3, 0.1, 0.5]) s.box(x, 0, 0.12, 0.2, 0.01, 0.06, B.krem)
+  s.bevel(-0.42, 0, -0.12, 0.24, 0.44, 0.24, B.zolty, {r: 0.04, top: B.grafit})
+  const ramie = nowy()
+  for (let i = 0; i < 6; i++) ramie.box(0.09 + i * 0.18, -0.06, 0, 0.18, 0.12, 0.09, i % 2 ? B.krem : B.czerwony, {bottom: true})
+  ramie.box(-0.12, -0.08, 0, 0.18, 0.16, 0.13, B.grafit, {bottom: true})
+  s.add(turned(ramie, 0, 0, 0.42), -0.36, 0.42, 0.05)
+  stick(s, [-0.42, 0.44, -0.12], [-0.42, 0.98, -0.12], 0.035, B.krem)
+  for (const k of [-1, 1])
+    s.add(turned(nowy().box(0, -0.045, 0, 0.56, 0.09, 0.05, B.krem, {bottom: true}), 0, 0, k * 0.55), -0.42, 0.98, -0.12 + k * 0.012)
+  s.as({neon: 0.9}, o => o.barrel(-0.42, 0.74, -0.06, 0.075, 0.08, B.czerwony, {along: 'z', sides: 7}))
+  return s
+}
+
+function most(): Shape {
+  const s = nowy()
+  s.prism(osmiokat(0.7, 0.42, 0.14), -0.15, 0.12, '#3f86ad', {top: B.niebo, bottom: true})
+  for (const x of [-0.44, 0.44]) s.bevel(x, -0.05, 0, 0.17, 0.33, 0.52, B.bruk, {r: 0.03, top: '#c9c2cc'})
+  s.box(0, 0.26, 0, 1.4, 0.08, 0.5, B.grafit, {bottom: true})
+  for (const z of [-0.12, 0.12]) s.box(0, 0.34, z, 1.4, 0.04, 0.05, B.stal)
+  for (const z of [-0.24, 0.24]) {
+    beam(s, [-0.68, 0.34, z], [-0.34, 0.82, z], 0.07, 0.07, B.czerwony)
+    beam(s, [-0.36, 0.82, z], [0.36, 0.82, z], 0.07, 0.07, B.czerwony)
+    beam(s, [0.34, 0.82, z], [0.68, 0.34, z], 0.07, 0.07, B.czerwony)
+    beam(s, [-0.34, 0.8, z], [0, 0.34, z], 0.045, 0.045, B.bordo)
+    beam(s, [0, 0.34, z], [0.34, 0.8, z], 0.045, 0.045, B.bordo)
+  }
+  return s
+}
+
+function tunel(): Shape {
+  const s = podstawka(nowy(), B.trawa, 0.7, 0.6)
+  s.lathe(
+    -0.06,
+    0,
+    -0.12,
+    [
+      [0.72, 0],
+      [0.6, 0.6],
+      [0.34, 1.02],
+      [0, 1.26]
+    ],
+    ['#8d8690', '#9d96a2', '#f4f5fa'],
+    7,
+    0.2
+  )
+  const luk = (r: number, h: number): [number, number][] => [
+    [-r, 0],
+    [r, 0],
+    [r, h],
+    [r * 0.7, h + r * 0.7],
+    [0, h + r],
+    [-r * 0.7, h + r * 0.7],
+    [-r, h]
+  ]
+  s.add(plytka(luk(0.42, 0.36), 0.3, B.bruk, '#d9d1c6'), 0, 0, 0.42)
+  s.add(plytka(luk(0.29, 0.34), 0.3, '#17151d', '#17151d'), 0, 0, 0.44)
+  for (const x of [-0.12, 0.12]) s.box(x, 0, 0.56, 0.05, 0.05, 0.2, B.stal)
+  return s
+}
+
+function kurort(): Shape {
+  const s = nowy()
+  s.prism(osmiokat(0.62, 0.52, 0.16), -0.15, 0.12, '#cfae6a', {top: '#f0d89a', bottom: true})
+  s.prism(
+    [
+      [-0.62, 0.1],
+      [-0.62, 0.36],
+      [-0.46, 0.52],
+      [0.46, 0.52],
+      [0.62, 0.36],
+      [0.62, 0.26],
+      [0.1, 0.22]
+    ],
+    -0.05,
+    0.045,
+    B.niebo,
+    {top: '#8fd0ea'}
+  )
+  stick(s, [0.12, 0, -0.1], [0.2, 0.86, -0.1], 0.03, B.krem)
+  const szczyt: Vec = [0.2, 0.98, -0.1]
+  for (let i = 0; i < 8; i++) {
+    const at = (k: number): Vec => [0.2 + Math.cos((k / 8) * Math.PI * 2) * 0.52, 0.72, -0.1 - Math.sin((k / 8) * Math.PI * 2) * 0.52]
+    s.tri(at(i), at(i + 1), szczyt, i % 2 ? B.krem : B.czerwony)
+    s.tri(at(i + 1), at(i), [0.2, 0.84, -0.1], shade(B.czerwony, 0.7))
+  }
+  s.add(turned(nowy().bevel(0, 0, 0, 0.52, 0.05, 0.24, B.granat, {r: 0.02, top: B.zolty}), 0, 0.3, 0), -0.24, -0.02, -0.16)
+  return s.ico(-0.36, 0.1, 0.2, 0.12, [B.czerwony, B.krem, B.niebo], {detail: 0})
+}
+
+function towary(): Shape {
+  const s = podstawka(nowy(), '#b7ab9b', 0.6, 0.46)
+  const skrzynia = (x: number, y: number, z: number, k: number, turn: number): void => {
+    const c = nowy().bevel(0, 0, 0, 0.4, 0.36, 0.4, B.drewnoJ, {r: 0.03, bottom: true})
+    for (const h of [0.03, 0.27]) c.box(0, h, 0, 0.424, 0.06, 0.424, B.drewno)
+    s.add(c, x, y, z, turn, k)
+  }
+  skrzynia(-0.24, 0, -0.06, 1.05, 0.1)
+  skrzynia(0.26, 0, 0.04, 1, -0.12)
+  skrzynia(0, 0.38, -0.02, 0.9, 0.35)
+  return s
+}
+
+// --- Dla kalendarza, albumu i zleceń ---
+
+function kalendarz(): Shape {
+  const s = nowy()
+  s.bevel(0, 0, 0, 0.92, 0.9, 0.16, B.krem, {r: 0.05, bottom: true})
+  s.bevel(0, 0.66, 0, 0.96, 0.28, 0.2, B.czerwony, {r: 0.05, bottom: true})
+  for (const x of [-0.24, 0.24]) s.barrel(x, 0.92, 0, 0.07, 0.26, B.stalC, {along: 'z', sides: 6})
+  for (let r = 0; r < 3; r++)
+    for (let k = 0; k < 4; k++) s.box(-0.3 + k * 0.2, 0.46 - r * 0.17, 0.08, 0.12, 0.1, 0.02, r === 1 && k === 2 ? B.zolty : '#cfc6b1')
+  return new Shape().add(s, 0, 0, 0, SKOS)
+}
+
+function album(): Shape {
+  const s = nowy()
+  s.bevel(0, 0, 0, 0.98, 0.62, 0.34, B.granat, {r: 0.06, top: '#335a9c', bottom: true})
+  s.box(0, 0.18, 0, 0.99, 0.2, 0.35, B.czerwony)
+  s.bevel(-0.05, 0.6, 0, 0.36, 0.12, 0.24, B.grafit, {r: 0.03})
+  s.bevel(0.34, 0.6, 0, 0.16, 0.08, 0.16, B.zolty, {r: 0.02})
+  s.look({season: 'czysty', gloss: 0.9})
+  s.barrel(-0.05, 0.3, 0.22, 0.25, 0.18, B.grafit, {along: 'z', sides: 10, cap: '#1b2338'})
+  s.barrel(-0.05, 0.3, 0.27, 0.17, 0.12, B.stalC, {along: 'z', sides: 10, cap: '#4f9fd8'})
+  s.barrel(0.01, 0.37, 0.31, 0.05, 0.06, '#ffffff', {along: 'z', sides: 5})
+  s.as({neon: 0.6}, o => o.box(0.34, 0.44, 0.17, 0.15, 0.1, 0.03, '#fff2b8'))
+  return new Shape().add(s, 0, 0, 0, SKOS)
+}
+
+function zlecenie(): Shape {
+  const s = nowy()
+  s.bevel(0, 0, 0, 0.8, 1.02, 0.1, B.drewnoJ, {r: 0.04, bottom: true})
+  s.box(0, 0.06, 0.055, 0.66, 0.84, 0.02, B.krem, {bottom: true})
+  s.bevel(0, 0.9, 0.05, 0.34, 0.16, 0.12, B.stalC, {r: 0.03, bottom: true})
+  for (const [i, y] of [0.68, 0.48, 0.28].entries()) {
+    s.box(0.08, y, 0.07, 0.38, 0.06, 0.02, '#a9b3c4')
+    s.box(-0.22, y - 0.02, 0.07, 0.11, 0.1, 0.02, i < 2 ? B.zielen : '#d8ceb8')
+  }
+  return new Shape().add(s, 0, 0, 0, SKOS)
+}
+
+function prezent(): Shape {
+  const s = nowy()
+  s.bevel(0, 0, 0, 0.8, 0.6, 0.8, B.czerwony, {r: 0.04})
+  s.bevel(0, 0.54, 0, 0.92, 0.2, 0.92, '#ee6a52', {r: 0.04, bottom: true})
+  s.box(0, 0, 0, 0.18, 0.745, 0.925, B.zolty)
+  s.box(0, 0, 0, 0.925, 0.745, 0.18, B.zolty)
+  for (const k of [-1, 1])
+    s.add(turned(nowy().bevel(0, 0, 0, 0.34, 0.16, 0.16, B.zolty, {r: 0.05, bottom: true}), 0, 0, k * 0.5), k * 0.17, 0.77, 0)
+  return s
+}
+
+function wedka(): Shape {
+  const s = nowy()
+  s.look({season: 'czysty', gloss: 0.6})
+  s.lathe(
+    0,
+    0,
+    0,
+    [
+      [0, 0],
+      [0.23, 0.2],
+      [0.27, 0.45],
+      [0.12, 0.76],
+      [0.05, 0.84]
+    ],
+    [B.krem, B.niebo, '#4f9fc7', '#3f86ad'],
+    6
+  )
+  const ryba = turned(s, 0, 0, Math.PI / 2)
+  const c = nowy().add(ryba, 0.42, 0.4, 0)
+  const ogon: [number, number][] = [
+    [0, 0],
+    [-0.3, 0.26],
+    [-0.2, 0],
+    [-0.3, -0.26]
+  ]
+  c.add(plytka(ogon.toReversed(), 0.07, '#3f86ad', B.pomarancz), -0.36, 0.4, 0)
+  c.add(
+    plytka(
+      [
+        [-0.12, 0],
+        [0.16, 0],
+        [0, 0.2]
+      ],
+      0.06,
+      '#3f86ad',
+      B.pomarancz
+    ),
+    0,
+    0.62,
+    0
+  )
+  for (const k of [-1, 1]) {
+    c.box(0.22, 0.42, k * 0.2, 0.09, 0.09, 0.04, '#ffffff', {bottom: true})
+    c.box(0.235, 0.435, k * 0.22, 0.05, 0.055, 0.03, B.grafit, {bottom: true})
+  }
+  return new Shape().add(c, 0, 0, 0, SKOS)
+}
+
+function grzyb(): Shape {
+  const s = podstawka(nowy(), B.trawa, 0.5, 0.5)
+  s.add(findShape('muchomor'), -0.08, 0, 0, 0.4, 2.1)
+  s.add(findShape('borowik'), 0.27, 0, 0.22, 1.2, 1.15)
+  return s
+}
+
+function hulajnoga(): Shape {
+  const s = podstawka(nowy(), '#8b909e', 0.58, 0.34)
+  s.bevel(-0.02, 0.1, 0, 0.72, 0.07, 0.2, B.zielen, {r: 0.03, top: '#5dbb83'})
+  for (const x of [-0.4, 0.42]) s.barrel(x, 0.11, 0, 0.11, 0.09, B.grafit, {along: 'z', sides: 8, cap: B.stal})
+  stick(s, [0.42, 0.13, 0], [0.3, 0.86, 0], 0.034, B.stal)
+  stick(s, [0.3, 0.86, -0.2], [0.3, 0.86, 0.2], 0.03, B.grafit)
+  for (const z of [-0.2, 0.2]) s.box(0.3, 0.825, z, 0.075, 0.075, 0.11, B.czerwony)
+  return new Shape().add(s, 0, 0, 0, 0.2)
+}
+
+function dlon(): Shape {
+  const s = nowy()
+  s.bevel(0, 0, 0, 0.36, 0.2, 0.22, B.granat, {r: 0.04, top: '#3a5f9f'})
+  s.bevel(0, 0.18, 0, 0.42, 0.36, 0.17, B.skora, {r: 0.07})
+  for (const [i, h] of [0.29, 0.35, 0.33, 0.25].entries())
+    s.bevel(-0.158 + i * 0.105, 0.48, 0, 0.09, h, 0.13, B.skora, {r: 0.03, top: '#f8d6b4'})
+  const kciuk = nowy().bevel(0, 0, 0, 0.11, 0.3, 0.13, B.skora, {r: 0.035, top: '#f8d6b4'})
+  s.add(turned(kciuk, 0, 0, 0.75), -0.17, 0.27, 0)
+  return new Shape().add(turned(s, 0, 0, -0.16), 0, 0, 0, SKOS)
+}
+
+function megafon(): Shape {
+  const s = nowy()
+  const tuba = nowy().cylinder(0, 0, 0, 0.12, 0.62, B.czerwony, {r2: 0.36, sides: 8, top: B.bordo})
+  tuba.cylinder(0, 0.62, 0, 0.38, 0.07, B.krem, {sides: 8, top: B.bordo})
+  tuba.cylinder(0, -0.2, 0, 0.14, 0.2, B.krem, {sides: 8})
+  s.add(turned(tuba, 0, 0, -1.25), -0.2, 0.42, 0)
+  s.bevel(-0.1, 0.02, 0, 0.11, 0.34, 0.12, B.grafit, {r: 0.03})
+  return new Shape().add(s, 0, 0, 0, 0.5)
+}
+
+export const BRYLY = {
+  tory,
+  stacja,
+  budynki,
+  droga,
+  miasto,
+  tramwaj,
+  trakcja,
+  burz,
+  krowa,
+  pociagi,
+  mapa,
+  ranking,
+  osoba,
+  oko,
+  czat,
+  ustawienia,
+  cel,
+  sklep,
+  moneta,
+  poziom,
+  ludzie,
+  dom,
+  praca,
+  nastroj,
+  maszynista,
+  przejazd,
+  most,
+  tunel,
+  kurort,
+  towary,
+  kalendarz,
+  album,
+  zlecenie,
+  prezent,
+  wedka,
+  grzyb,
+  hulajnoga,
+  dlon,
+  megafon
+} as const satisfies Record<string, () => Shape>
+
+export type NazwaBryly = keyof typeof BRYLY
+
+/** Jeden wspólny egzemplarz każdej figurki */
+const gotowe = new Map<string, Shape>()
+export function bryla(znak: string): Shape | null {
+  let s = gotowe.get(znak)
+  if (!s && znak in BRYLY) gotowe.set(znak, (s = BRYLY[znak as NazwaBryly]()))
+  return s ?? null
+}
+
+/**
+ * Figurka obrócona o część koła. Punkty bez powierzchni trzymają stały obrys,
+ * bo inaczej aparat przy każdej klatce kadrowałby ją trochę inaczej i figurka by skakała.
+ */
+export function obrocona(znak: string, czesc: number): Shape | null {
+  const s = bryla(znak)
+  if (!s) return null
+  let r = 0
+  let dol = Infinity
+  let gora = -Infinity
+  for (let i = 0; i < s.position.length; i += 3) {
+    r = Math.max(r, Math.hypot(s.position[i]!, s.position[i + 2]!))
+    dol = Math.min(dol, s.position[i + 1]!)
+    gora = Math.max(gora, s.position[i + 1]!)
+  }
+  const out = new Shape().add(s, 0, 0, 0, czesc * Math.PI * 2)
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2
+    for (const y of [dol, gora]) {
+      const p: Vec = [Math.cos(a) * r * 0.86, y, Math.sin(a) * r * 0.86]
+      out.tri(p, p, p, '#000000')
+    }
+  }
+  return out
+}

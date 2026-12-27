@@ -53,7 +53,7 @@ Budżet: drzewo do 60 trójkątów, dom do 160, duży budynek do 500, człon poj
 
 ## Interfejs
 
-**Polskie kolejowe druki i tablice.** Granatowa emaliowana tablica stacyjna z białą ramką w środku, żółty plakat „Odjazdy”, tekturowy bilet, pieczątka z datą. Nie kopiujemy prawdziwych logo.
+**Polskie kolejowe druki i tablice z tego samego pudełka co makieta.** Granatowa emaliowana tablica stacyjna z białą ramką w środku, żółty plakat „Odjazdy”, tekturowy bilet, pieczątka z datą. Narożniki są ścięte jak bryły w świecie, a przyciski mają grubość i wciskają się. Nie kopiujemy prawdziwych logo.
 
 - Fonty: `Sofia Sans Extra Condensed` (nazwy, liczby, przyciski; grubość 700–800) i `Sofia Sans` (reszta, 400–600). Oba zmienne, z `@fontsource-variable`.
 - Tekst najmniej 15 px, cele dotyku najmniej 44 px, kontrast 4.5:1. Panel na komputerze z prawej strony, na telefonie arkusz od dołu, najwyżej 60% wysokości. Środek ekranu zostaje pusty, bo tam jest gra.
@@ -61,6 +61,34 @@ Budżet: drzewo do 60 trójkątów, dom do 160, duży budynek do 500, człon poj
 - Zawsze widać bieżący cel z postępem (`GOALS[ui.me.goal]`, licznik w `ui.me.stats`).
 - Po polsku, bez form zdradzających płeć gracza („Kupione”, nie „Kupiłeś”). Bez emoji.
 - Każdy przycisk działa myszą, dotykiem, klawiaturą i padem (nawigacja po DOM jest w `input/menu.ts`: atrybuty `data-nawigacja`, `data-start`, `data-zakladki`).
+
+### Materiały (`style.css`)
+
+| Klasa | Do czego |
+|---|---|
+| `szklo` | wszystko, co leży wprost na świecie: przepuszcza obraz, tekst biały |
+| `tablica`, `plakat`, `niebo` | nagłówek panelu, ważna wiadomość, tło pod makietkę |
+| `sciete` | sam ścięty narożnik; wielkość ustawia `--faza`, która się nie dziedziczy |
+| `guzik` (`pelny`, `grozny`) | przycisk; barwy z `--lico` i `--bok` |
+| `zakladki`, `wybor` | karty panelu (`aria-selected`) i wybór jednej z kilku opcji (`aria-pressed`) |
+
+Żółty przycisk na ekranie jest jeden: najbliższa czynność. Ruch ma sprężynkę `--sprezyna`, a przy `prefers-reduced-motion` znika.
+
+### Obrazki
+
+Ikony i ilustracje to zdjęcia modeli z gry, a nie rysunki.
+
+- `<Bryla znak="tory" :wys="46" />`: figurka z `bryly.ts`. Nową dopisuje się tam jako funkcję zwracającą `Shape`. Płaska `Ikona` zostaje dla małych znaków na przyciskach.
+- `<Obraz>` i `<Scena>`: dowolny `Shape` jako obrazek albo nagłówek panelu na tle nieba. `klucz` musi opisywać wszystko, od czego kształt zależy. `ksztalt` dostaje proporcje kadru, a gotowe makietki są w `sceny.ts`.
+- `sypnijZ(element)` z `konfetti.ts`: trójkąty na nagrodę. Awans pokazuje `Nagrody.vue`, zaliczony cel `Cel.vue`.
+
+### Układ ekranu
+
+- Lewa góra: konto i cel. Prawa góra: mapka, zegar świata i skróty. Dół: podpowiedź i półka z narzędziami, a w jeździe pulpit.
+- Przycisk nowego panelu to jeden wiersz w `skroty.ts`. Na telefonie sam trafia do menu.
+- `uklad.ts` decyduje, czy ekran jest ciasny. `Interfejs.vue` nadaje klasy `ciasno`, `lezy`, `panel`, `mapa`, `jazda`, `oczy`, `wybiera` i tylko tam elementy się przesuwają.
+- W widoku ze świata (`ui.eyes`) zostaje konto, zegar, celownik i jedna podpowiedź. W kabinie zegary są w modelu, więc z pulpitu zostaje trasa, a na telefonie także manetki.
+- W stylach `scoped` pisz `.oczy .blat`, a nie `:global(.oczy) .blat`: Vue gubi wtedy resztę selektora i styl trafia w cały interfejs.
 
 ## Kod
 

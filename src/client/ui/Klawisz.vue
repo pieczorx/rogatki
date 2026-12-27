@@ -21,22 +21,28 @@ defineProps<{k: string; pad?: string}>()
   flex: none;
 }
 
+/* Klawisz z boczną ścianką, jak prawdziwy */
 kbd,
 .przycisk {
   display: grid;
   place-items: center;
   min-width: 26px;
-  height: 26px;
-  padding: 0 6px;
-  border: 2px solid currentColor;
+  height: 25px;
+  padding: 1px 7px 0;
   border-radius: 5px;
-  font: 700 17px/1 var(--napis);
+  corner-shape: bevel;
+  background: #fff;
+  color: var(--druk);
+  box-shadow: 0 2.5px 0 rgb(27 35 56 / 0.4);
+  font: 760 17px/1 var(--napis);
 }
 
 .przycisk {
+  --ikona: 15px;
   display: none;
+  padding: 0 6px;
   border-radius: 13px;
-  --ikona: 16px;
+  corner-shape: round;
 }
 
 :root[data-wejscie='pad'] kbd {
@@ -49,5 +55,12 @@ kbd,
 
 :root[data-wejscie='dotyk'] .klawisz {
   display: none;
+}
+
+/* Zanim ktoś dotknie ekranu, gra zakłada mysz, a telefon jej nie ma */
+@media (pointer: coarse) {
+  :root[data-wejscie='mysz'] .klawisz {
+    display: none;
+  }
 }
 </style>
