@@ -79,7 +79,8 @@ class Lamps {
             float a = abs(atan(vAt.y, vAt.x));
             k *= smoothstep(vCone, vCone * 0.45, a) * smoothstep(0.0, 0.12, d) * 1.6;
           }
-          gl_FragColor = vec4(vTone.rgb * k, 0.0);
+          // Nocne niebo dokłada błękit, więc bez tego przesunięcia ciepła lampa wychodziłaby różowa
+          gl_FragColor = vec4(vTone.rgb * vec3(1.05, 0.88, 0.42) * k, 0.0);
         }`,
       blending: AdditiveBlending,
       transparent: true,

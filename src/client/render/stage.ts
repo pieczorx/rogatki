@@ -302,14 +302,14 @@ export class Stage {
     const strike = weather.storm > 0.5 && hash(slot, 5, 9) % 11 === 0
     this.flash = strike ? Math.max(0, 1 - (time - slot * 700) / 260) * (0.6 + 0.4 * Math.sin(time / 18)) : 0
 
-    this.sun.color = mix('#fff0d9', '#ffb37a', golden).lerp(new Color('#93aeff'), dark)
-    this.sun.intensity = (3 - golden * 0.3) * (1 - dark) * (1 - grey * 0.78) + dark * 1.9 * (1 - grey * 0.5) + this.flash * 5
+    this.sun.color = mix('#fff0d9', '#ffc08c', golden).lerp(new Color('#86a8ff'), dark)
+    this.sun.intensity = (3.7 - golden * 0.6) * (1 - dark) * (1 - grey * 0.66) + dark * 1.9 * (1 - grey * 0.5) + this.flash * 5
     this.sun.shadow.intensity = 1 - grey * 0.45
-    this.sky.color = mix('#d6e8ff', '#ffd9cc', golden * 0.6)
+    this.sky.color = mix('#d6e8ff', '#e8d3e6', golden * 0.7)
       .lerp(new Color('#c3cdd8'), grey * 0.8)
-      .lerp(new Color('#7f9fe2'), dark)
-    this.sky.groundColor = mix('#b0ab90', '#b596a4', golden).lerp(new Color('#c8d4e4'), winter * 0.6).lerp(new Color('#5a6aa0'), dark)
-    this.sky.intensity = ((2.05 + grey * 0.25 + golden * 0.35) * (1 - dark) + dark * 2.5) * (1 - this.#cave * 0.82)
+      .lerp(new Color('#5b8df2'), dark)
+    this.sky.groundColor = mix('#b0ab90', '#b596a4', golden).lerp(new Color('#c8d4e4'), winter * 0.6).lerp(new Color('#3f62b4'), dark)
+    this.sky.intensity = ((2.05 + grey * 0.7 + golden * 0.35) * (1 - dark) + dark * 2.6) * (1 - this.#cave * 0.82)
 
     const top = mix('#4a9fe0', '#6d8fd0', golden).lerp(new Color('#8fa0b0'), grey * 0.85).lerp(new Color('#12225c'), dark)
     const low = mix('#cbe8f5', '#ffc48a', golden).lerp(new Color('#bcc7cf'), grey * 0.8).lerp(new Color('#2a4694'), dark)
@@ -320,14 +320,14 @@ export class Stage {
     this.dome.clouds.value = weather.clouds
     this.dome.disc.value = mix('#fff0c4', '#ffb46a', golden).lerp(new Color('#dfe8ff'), dark)
 
-    grade.exposure = 1 + dark * 0.25 + this.#cave * 0.25
-    grade.saturation = 0.88 - grey * 0.1 - dark * 0.02
-    grade.contrast = 0.05 + dark * 0.05
+    grade.exposure = 1.06 + dark * 0.16 + this.#cave * 0.25
+    grade.saturation = 1.03 - grey * 0.09 + dark * 0.05
+    grade.contrast = 0.08 + dark * 0.06
     grade.vignette = 0.2 + dark * 0.12
-    grade.bloom = 0.22 + dark * 0.42 + weather.fog * 0.15
+    grade.bloom = 0.22 + dark * 0.56 + weather.fog * 0.15
     grade.flash = this.flash * 0.5
     grade.shadowTint.set('#eef0ff').lerp(new Color('#dfe4ff'), golden)
-    grade.lightTint.copy(WHITE).lerp(new Color('#fff3e0'), golden * 0.6)
+    grade.lightTint.copy(WHITE).lerp(new Color('#fff3e0'), golden * 0.35)
   }
 
   render(): void {

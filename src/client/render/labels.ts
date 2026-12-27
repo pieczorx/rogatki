@@ -1,4 +1,4 @@
-import {type Camera, CanvasTexture, LinearFilter, type PerspectiveCamera, Sprite, SpriteMaterial, SRGBColorSpace} from 'three'
+import {type Camera, CanvasTexture, LinearFilter, type PerspectiveCamera, Sprite, SpriteMaterial, SRGBColorSpace, Vector3, type WebGLRenderer} from 'three'
 import {isRock} from '../../shared/worldgen.ts'
 import {world} from '../world.ts'
 
@@ -185,12 +185,57 @@ function underground(x: number, y: number, z: number): boolean {
   return (inCave = isRock(world.kind(Math.floor(x), Math.floor(z))) && y < world.gen.height(x, z) - 0.4)
 }
 
+// --- Tłok: z nakładających się nazw zostaje najważniejsza, a reszta zwija się do zera ---
+
+interface Spot {
+  sprite: Sprite
+  x: number
+  y: number
+  w: number
+  h: number
+  weight: number
+}
+const WEIGHT: Partial<Record<LabelStyle, number>> = {miasto: 2000, tablica: 1000, gracz: 500}
+const crowd = new WeakMap<Sprite, {shown: number; hidden: boolean}>()
+let spots: Spot[] = []
+let frame = -1
+const at = new Vector3()
+
+function settle(): void {
+  const taken: Spot[] = []
+  for (const s of spots.sort((a, b) => b.weight - a.weight)) {
+    const clash = taken.some(t => Math.abs(t.x - s.x) < (t.w + s.w) * 0.9 && Math.abs(t.y - s.y) < (t.h + s.h) * 0.8)
+    crowd.get(s.sprite)!.hidden = clash
+    if (!clash) taken.push(s)
+  }
+  spots = []
+}
+
+/** Ile z napisu widać, 0-1. O tym, kto ustępuje, decyduje poprzednia klatka, bo w trakcie rysowania nie znamy jeszcze reszty. */
+function room(sprite: Sprite, style: LabelStyle, camera: PerspectiveCamera, now: number, far: number, wide: number, tall: number): number {
+  const weight = WEIGHT[style]
+  if (!weight) return 1
+  if (now !== frame) {
+    settle()
+    frame = now
+  }
+  let state = crowd.get(sprite)
+  if (!state) crowd.set(sprite, (state = {shown: 1, hidden: false}))
+  at.setFromMatrixPosition(sprite.matrixWorld).project(camera)
+  const unit = far * Math.tan((camera.fov * Math.PI) / 360)
+  // Nazwa, która już jest na ekranie, ma pierwszeństwo, inaczej dwie równe migałyby na zmianę
+  spots.push({sprite, x: at.x, y: at.y, w: wide / 2 / unit / camera.aspect, h: tall / 2 / unit, weight: weight - far + (state.hidden ? 0 : 3)})
+  state.shown += ((state.hidden ? 0 : 1) - state.shown) * 0.2
+  return state.shown < 0.02 ? 0 : state.shown
+}
+
 /**
  * Ostateczny rozmiar ustala się przy samym rysowaniu, bo dopiero wtedy wiadomo, jak daleko jest kamera.
  * Dzięki temu tabliczka przed nosem nie zasłania świata, a z oczu nie widać napisów z drugiego końca miasta.
  */
-function fit(this: Sprite, _r: unknown, _s: unknown, camera: Camera): void {
-  const look = LOOKS[(this.userData as {style: LabelStyle}).style]
+function fit(this: Sprite, renderer: WebGLRenderer, _s: unknown, camera: Camera): void {
+  const {style} = this.userData as {style: LabelStyle}
+  const look = LOOKS[style]
   const m = this.matrixWorld.elements
   const c = camera.matrixWorld.elements
   const far = Math.hypot(m[12]! - c[12]!, m[13]! - c[13]!, m[14]! - c[14]!)
@@ -204,6 +249,7 @@ function fit(this: Sprite, _r: unknown, _s: unknown, camera: Camera): void {
     const seen = underground(c[12]!, c[13]!, c[14]!) ? 5 : look.far
     k *= Math.min(1, Math.max(0, (seen * 1.25 - far) / (seen * 0.25)))
   }
+  k *= room(this, style, camera as PerspectiveCamera, renderer.info.render.frame, far, Math.hypot(m[0]!, m[1]!, m[2]!) * k, tall * k)
   for (let i = 0; i < 8; i++) m[i]! *= k
 }
 
