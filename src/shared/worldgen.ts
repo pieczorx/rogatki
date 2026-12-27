@@ -72,12 +72,24 @@ const OCEAN_LEVEL = -0.3
 const HILL = 0.4
 const ROCK = 0.53
 const PEAK = 0.9
+/** Ile pól od brzegu dno schodzi poniżej tafli */
+const SHORE = 0.3
+/** Jeden szczyt na tyle pól */
+const SUMMIT_CELL = 11
 
 interface Sample {
   /** Ile pól w głąb wody; ujemne na lądzie */
   wet: number
   water: Terrain
   mount: number
+}
+
+interface Summit extends Point {
+  top: number
+  /** Ile grani od niego odchodzi i pod jakim kątem */
+  arms: number
+  turn: number
+  steep: number
 }
 
 export class WorldGen {
@@ -93,6 +105,8 @@ export class WorldGen {
   readonly #range: Noise
   readonly #forest: Noise
   readonly #field: Noise
+  readonly #peaks: Noise
+  readonly #summits = new Map<number, Summit | null>()
   readonly #villages = new Map<number, Village | null>()
   readonly #deposits = new Map<number, Deposit | null>()
   readonly #roads = new Map<string, Point[] | null>()
@@ -111,6 +125,7 @@ export class WorldGen {
     this.#range = layer(8)
     this.#forest = fbm(layer(9), 2)
     this.#field = layer(10)
+    this.#peaks = layer(12)
   }
 
   // --- Teren ---
@@ -174,18 +189,89 @@ export class WorldGen {
     return this.#field(x / 38, y / 38) > 0.24 ? Terrain.FIELD : Terrain.GRASS
   }
 
-  /** Wysokość w narożniku pola. Płaski ląd ma 0, tafla wody -0.25. */
+  /**
+   * Wysokość gruntu w dowolnym punkcie. Płaski ląd ma 0, tafla wody -0.22, a dno schodzi w głąb jeziora do około -2.5.
+   * Pola, po których się chodzi, nigdy nie wchodzą na ścianę: skała zaczyna się dopiero za ich krawędzią.
+   */
   height(x: number, y: number): number {
     const s = this.#sample(x, y)
-    if (s.wet > 0) return -0.15 - Math.min(2.2, s.wet * 0.3)
+    if (s.wet > 0) return -this.#depth(s.wet, s.water)
     const m = s.mount
     if (m <= HILL - 0.1) return 0
-    // Wzgórza wznoszą się łagodnie, a skała zaczyna się od urwiska, żeby było gdzie wbić tunel
     const hill = smooth(HILL - 0.1, ROCK, m) * 0.7
-    if (m <= ROCK) return hill
-    return hill + smooth(ROCK, ROCK + 0.035, m) * 1.3 + smooth(ROCK, 1, m) * 3.6
+    if (m < ROCK - 0.08 || (m < ROCK + 0.1 && !this.#insideRock(x, y))) return hill
+    return this.#crag(x, y, clamp((m - ROCK) / (1 - ROCK), 0, 1))
   }
 
+  /** Łagodny brzeg, potem coraz głębiej; rzeka jest płytka, żeby było widać kamienie na dnie */
+  #depth(wet: number, water: Terrain): number {
+    if (wet < SHORE) return 0.22 * (wet / SHORE) ** 1.35
+    const reach = water === Terrain.RIVER ? 0.62 : 2.3
+    return 0.22 + reach * (1 - Math.exp((-(wet - SHORE) * 0.84) / reach))
+  }
+
+  /** Czy wszystkie pola, których dotyka ten punkt, są ze skały */
+  #insideRock(x: number, y: number): boolean {
+    const e = 0.02
+    for (const px of new Set([Math.floor(x - e), Math.floor(x + e)])) {
+      for (const py of new Set([Math.floor(y - e), Math.floor(y + e)])) if (!isRock(this.kind(px, py))) return false
+    }
+    return true
+  }
+
+  /** Szczyt w komórce siatki gór albo null, gdy wypada poza masywem */
+  #summit(cellX: number, cellY: number): Summit | null {
+    const key = tileKey(cellX, cellY)
+    const known = this.#summits.get(key)
+    if (known !== undefined) return known
+    const h = hash(cellX, cellY, this.seed ^ 0x3a7d)
+    const x = (cellX + 0.18 + chance(h, 1) * 0.64) * SUMMIT_CELL
+    const y = (cellY + 0.18 + chance(h, 2) * 0.64) * SUMMIT_CELL
+    const deep = (this.#sample(x, y).mount - ROCK) / (1 - ROCK)
+    const made =
+      deep < 0.12
+        ? null
+        : {
+            x,
+            y,
+            top: 4.4 + Math.min(1, deep) * 5 + chance(h, 3) * 2,
+            arms: 4 + (h % 3),
+            turn: chance(h, 4) * 6.3,
+            steep: 0.86 + chance(h, 5) * 0.4
+          }
+    if (this.#summits.size > 4000) this.#summits.clear()
+    this.#summits.set(key, made)
+    return made
+  }
+
+  /**
+   * Góra: urwisko u stóp, a nad nim ostrosłupy szczytów z graniami rozchodzącymi się jak ramiona gwiazdy.
+   * `deep` 0-1 mówi, jak głęboko w masywie jest punkt, więc im bliżej miasta, tym niżej.
+   */
+  #crag(x: number, y: number, deep: number): number {
+    const cx = Math.floor(x / SUMMIT_CELL)
+    const cy = Math.floor(y / SUMMIT_CELL)
+    let high = 0
+    for (let i = cx - 1; i <= cx + 1; i++) {
+      for (let j = cy - 1; j <= cy + 1; j++) {
+        const s = this.#summit(i, j)
+        if (!s) continue
+        const far = Math.hypot(x - s.x, y - s.y)
+        const a = ((Math.atan2(y - s.y, x - s.x) + s.turn) * s.arms) / (Math.PI * 2)
+        // 0 na grani, 1 w żlebie między graniami
+        const gully = Math.abs((((a % 1) + 1) % 1) - 0.5) * 2
+        high = Math.max(high, s.top - far * s.steep * (0.72 + gully * 0.42))
+      }
+    }
+    const rough = this.#peaks(x / 6.3, y / 6.3) * 0.55 + this.#peaks(x / 2.4 + 9, y / 2.4) * 0.2
+    const inside = smooth(0, 0.22, deep)
+    const raw = 2.05 + Math.max(0, high - 2.05) * inside + (0.45 + rough) * inside
+    // Półki: część wysokości skacze stopniami, dzięki temu widać warstwy skały i jest gdzie posadzić świerk
+    const step = 1.5
+    const k = raw / step
+    const shelf = (Math.floor(k) + smooth(0.4, 1, k - Math.floor(k))) * step
+    return clamp(raw + (shelf - raw) * 0.45 * inside, 1.9, 11.5)
+  }
   chunk(cx: number, cy: number): ChunkTerrain {
     const kind = new Uint8Array(CHUNK_TILES)
     const height = new Float32Array((CHUNK + 1) * (CHUNK + 1))

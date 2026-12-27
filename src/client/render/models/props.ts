@@ -1,7 +1,7 @@
-import type {Random} from '../../../shared/random.ts'
+import {hash, type Random} from '../../../shared/random.ts'
 import {Shape, shade, type Vec} from '../kit.ts'
 import {ball, bench, parasol, peg} from './bits.ts'
-import {windbreak} from './resorts.ts'
+import {hull, leg} from './fauna.ts'
 import {beam, C, carved, decal, flat, roof, stick, variants, walls, wheel} from './tools.ts'
 
 export type PropKind =
@@ -17,6 +17,7 @@ export type PropKind =
   | 'parawan'
   | 'koza'
   | 'krowa'
+  | 'owca'
   | 'traktor'
   | 'znak'
   | 'ule'
@@ -225,6 +226,22 @@ const kiosk = (v: number): Shape => {
   return s
 }
 
+/** Parawan: płótno w pionowe pasy na palikach, z obu stron takie samo */
+function windbreak(s: Shape, points: readonly (readonly [number, number])[], colors: readonly string[], h: number): void {
+  let k = 0
+  for (let i = 1; i < points.length; i++) {
+    const [ax, az] = points[i - 1]!
+    const [bx, bz] = points[i]!
+    for (let j = 0; j < 3; j++) {
+      const at = (t: number, y: number): Vec => [ax + (bx - ax) * t, y, az + (bz - az) * t]
+      const [t, u] = [j / 3, (j + 1) / 3]
+      const c = colors[k++ % colors.length]!
+      s.quad(at(t, 0.03), at(u, 0.03), at(u, h), at(t, h), c).quad(at(u, 0.03), at(t, 0.03), at(t, h), at(u, h), c)
+    }
+  }
+  for (const [x, z] of points) stick(s, [x, 0, z], [x, h + 0.05, z], 0.012, C.woodLight)
+}
+
 const parawan = (v: number, random: Random): Shape => {
   const s = new Shape()
   const sets = [
@@ -252,47 +269,96 @@ const parawan = (v: number, random: Random): Shape => {
   return s
 }
 
-const LEG = 0.17
-/** Czworonóg z klocków: tułów, nogi, szyja i głowa patrząca w +X */
-function beast(s: Shape, l: number, h: number, w: number, leg: number, color: string, hoof: string): void {
-  s.box(0, leg, 0, l, h, w, color, {taper: 0.94, bottom: true})
-  for (const x of [-l / 2 + 0.04, l / 2 - 0.04]) for (const z of [-w / 2 + 0.03, w / 2 - 0.03]) walls(s, x, 0, z, 0.045, leg, 0.045, hoof)
-}
-
 /** Krowa w łaty. Stoi na torach z tą samą miną, z jaką stoi na łące. */
 const krowa = (v: number): Shape => {
-  const s = new Shape()
+  const s = new Shape().look({season: 'czysty'})
   const [skin, patch] = (
     [
-      ['#fbf8f0', '#2f2a2e'],
-      ['#b5653a', '#fbf8f0'],
-      ['#fbf8f0', '#a8542f']
+      ['#f6f1e6', '#2f2a2e'],
+      ['#a9582f', '#f6f1e6'],
+      ['#f6f1e6', '#a8542f']
     ] as const
   )[v]!
-  beast(s, 0.4, 0.21, 0.2, LEG, skin, shade(skin, 0.86))
-  for (const [x, y, side, w, h] of [
-    [-0.08, 0.3, 0, 0.14, 0.12],
-    [0.11, 0.26, 0, 0.09, 0.1],
-    [0.04, 0.3, 2, 0.16, 0.12]
-  ] as const)
-    decal(s, side, x, y, side ? -0.098 : 0.098, w, h, patch)
-  flat(s, -0.05, LEG + 0.217, 0.02, 0.15, 0.13, patch)
+  const dark = shade(skin, 0.86)
+  const spots = (k: number, i: number): string | null => (hash(k * 7 + v * 31, i * 3, 5) % 100 < 42 ? patch : null)
+  const barrel: [number, number, number, number][] = [
+    [-0.23, 0.3, 0.05, 0.055],
+    [-0.19, 0.295, 0.1, 0.1],
+    [-0.07, 0.275, 0.112, 0.112],
+    [0.06, 0.275, 0.108, 0.11],
+    [0.15, 0.295, 0.082, 0.098],
+    [0.2, 0.32, 0.046, 0.066]
+  ]
+  hull(s, barrel, skin, skin, dark, 8, spots)
   // Głowa nisko, bo trawa jest nisko; albo wysoko, gdy patrzy na pociąg
-  const up = v !== 1
-  const y = up ? 0.38 : 0.12
-  beam(s, [0.17, 0.32, 0], [0.27, y + 0.06, 0], 0.11, 0.12, skin)
-  s.box(0.3, y, 0, 0.13, 0.12, 0.11, v === 1 ? skin : patch, {bottom: true})
-  s.box(0.38, y - 0.005, 0, 0.06, 0.075, 0.095, '#eeb0a6', {bottom: true})
+  const y = v === 1 ? 0.06 : 0.33
+  hull(
+    s,
+    [
+      [0.15, 0.315, 0.05, 0.07],
+      [0.25, y + 0.1, 0.044, 0.052]
+    ],
+    skin,
+    skin,
+    dark,
+    6,
+    spots
+  )
+  hull(
+    s,
+    [
+      [0.22, y + 0.105, 0.036, 0.04],
+      [0.265, y + 0.1, 0.052, 0.05],
+      [0.345, y + 0.055, 0.034, 0.036]
+    ],
+    v === 1 ? patch : skin,
+    v === 1 ? skin : patch,
+    skin
+  )
+  hull(
+    s,
+    [
+      [0.34, y + 0.055, 0.036, 0.034],
+      [0.385, y + 0.038, 0.04, 0.032]
+    ],
+    '#e9a69c'
+  )
   for (const k of [-1, 1]) {
-    beam(s, [0.28, y + 0.11, k * 0.045], [0.3, y + 0.19, k * 0.085], 0.025, 0.025, '#e9dcc0', {tip: 0})
-    s.tri([0.27, y + 0.09, k * 0.055], [0.24, y + 0.06, k * 0.13], [0.29, y + 0.05, k * 0.1], shade(skin, 0.8))
-    s.tri([0.27, y + 0.09, k * 0.055], [0.29, y + 0.05, k * 0.1], [0.24, y + 0.06, k * 0.13], shade(skin, 0.8))
+    s.box(0.29, y + 0.1, k * 0.046, 0.016, 0.016, 0.01, '#1d1a1c')
+    s.tube(
+      [
+        [0.25, y + 0.14, k * 0.03],
+        [0.245, y + 0.175, k * 0.07],
+        [0.265, y + 0.205, k * 0.075]
+      ],
+      0.011,
+      '#e9dcc0',
+      {sides: 4, r2: 0.002}
+    )
+    s.tri([0.25, y + 0.13, k * 0.045], [0.23, y + 0.1, k * 0.115], [0.265, y + 0.105, k * 0.06], patch).tri(
+      [0.25, y + 0.13, k * 0.045],
+      [0.265, y + 0.105, k * 0.06],
+      [0.23, y + 0.1, k * 0.115],
+      patch
+    )
+    for (const x of [-0.17, 0.12]) s.add(leg(0.23, 0.023, skin, '#3a302c'), x, 0.23, k * 0.06)
   }
-  s.box(-0.08, LEG - 0.05, 0, 0.1, 0.06, 0.09, '#eeb0a6', {bottom: true})
-  stick(s, [-0.2, 0.36, 0], [-0.25, 0.16, 0.02], 0.012, patch)
+  s.ico(-0.09, 0.175, 0, 0.055, '#e9a69c', {squash: 0.7})
+  s.tube(
+    [
+      [-0.23, 0.34, 0],
+      [-0.262, 0.26, 0.012],
+      [-0.255, 0.16, 0.01]
+    ],
+    0.01,
+    skin,
+    {sides: 3, r2: 0.006}
+  )
+  s.ico(-0.255, 0.145, 0.01, 0.024, patch, {squash: 1.3})
+  // Dzwonek, bo po czymś trzeba ją znaleźć we mgle
+  if (v !== 1) s.cylinder(0.2, y - 0.045, 0, 0.022, 0.034, '#d9a93a', {sides: 5, r2: 0.012})
   return s
 }
-
 /** Koza stoi na czymś, na czym stać nie powinna */
 const koza = (v: number): Shape => {
   const s = new Shape()
@@ -300,38 +366,117 @@ const koza = (v: number): Shape => {
   const top = v === 1 ? 0.2 : 0.16
   if (v === 1) s.box(0, 0, 0, 0.34, top, 0.24, C.wood, {top: C.woodLight})
   else s.add(carved(new Shape().cylinder(0, 0, 0, 0.23, top, C.stone, {sides: 6, r2: 0.18, top: '#b5afba'}), 0.02, v))
-  const g = new Shape()
-  beast(g, 0.24, 0.12, 0.12, 0.12, skin, shade(skin, 0.8))
-  beam(g, [0.1, 0.2, 0], [0.16, 0.31, 0], 0.07, 0.07, skin)
-  g.box(0.19, 0.29, 0, 0.11, 0.075, 0.07, skin, {bottom: true})
-  g.tri([0.2, 0.29, 0.02], [0.23, 0.2, 0], [0.24, 0.29, 0], '#e9e0cc').tri([0.2, 0.29, -0.02], [0.24, 0.29, 0], [0.23, 0.2, 0], '#e9e0cc')
+  const g = new Shape().look({season: 'czysty'})
+  const dark = shade(skin, 0.82)
+  hull(
+    g,
+    [
+      [-0.13, 0.19, 0.03, 0.035],
+      [-0.1, 0.19, 0.055, 0.06],
+      [0.04, 0.185, 0.058, 0.064],
+      [0.1, 0.2, 0.04, 0.055]
+    ],
+    skin,
+    skin,
+    dark
+  )
+  hull(
+    g,
+    [
+      [0.075, 0.21, 0.03, 0.045],
+      [0.14, 0.32, 0.024, 0.03]
+    ],
+    skin,
+    skin,
+    dark,
+    5
+  )
+  hull(
+    g,
+    [
+      [0.115, 0.335, 0.028, 0.03],
+      [0.16, 0.335, 0.033, 0.034],
+      [0.215, 0.305, 0.018, 0.02]
+    ],
+    skin,
+    skin,
+    dark
+  )
+  g.cylinder(0.195, 0.225, 0, 0.002, 0.07, '#e9e0cc', {sides: 4, r2: 0.016})
   for (const k of [-1, 1]) {
-    beam(g, [0.17, 0.36, k * 0.022], [0.12, 0.45, k * 0.045], 0.024, 0.024, '#4a4038', {tip: 0.6})
-    beam(g, [0.12, 0.45, k * 0.045], [0.06, 0.45, k * 0.055], 0.018, 0.018, '#4a4038', {tip: 0})
+    g.box(0.17, 0.34, k * 0.029, 0.012, 0.012, 0.008, '#1d1a1c')
+    g.tube(
+      [
+        [0.14, 0.36, k * 0.016],
+        [0.1, 0.42, k * 0.032],
+        [0.045, 0.43, k * 0.045]
+      ],
+      0.012,
+      '#4a4038',
+      {sides: 4, r2: 0.003}
+    )
+    g.tri([0.13, 0.35, k * 0.026], [0.11, 0.32, k * 0.075], [0.145, 0.335, k * 0.03], skin).tri(
+      [0.13, 0.35, k * 0.026],
+      [0.145, 0.335, k * 0.03],
+      [0.11, 0.32, k * 0.075],
+      skin
+    )
+    for (const x of [-0.085, 0.07]) g.add(leg(0.15, 0.014, skin, '#3a302c'), x, 0.15, k * 0.034)
   }
-  beam(g, [-0.11, 0.23, 0], [-0.16, 0.3, 0], 0.03, 0.03, skin, {tip: 0})
+  g.tube(
+    [
+      [-0.125, 0.215, 0],
+      [-0.165, 0.27, 0]
+    ],
+    0.014,
+    skin,
+    {sides: 3, r2: 0.003}
+  )
   return s.add(g, 0, top, 0)
 }
 
-const traktor = (v: number): Shape => {
+/** Owca: kłębek wełny na czterech patykach */
+const owca = (v: number): Shape => {
   const s = new Shape()
-  const color = [C.red, '#3f7fb5', '#d9a62e'][v]!
-  s.box(0.16, 0.17, 0, 0.3, 0.15, 0.15, color, {top: shade(color, 1.12)})
-  decal(s, 1, 0.31, 0.245, 0, 0.12, 0.11, '#e9e4d8')
-  walls(s, -0.08, 0.14, 0, 0.2, 0.09, 0.2, C.steelDark)
-  flat(s, -0.08, 0.23, 0, 0.2, 0.2, C.black)
-  s.quad([-0.17, 0.23, 0.06], [-0.17, 0.23, -0.06], [-0.19, 0.35, -0.06], [-0.19, 0.35, 0.06], C.black)
-  stick(s, [0.2, 0.32, 0.03], [0.2, 0.52, 0.03], 0.02, C.black)
-  s.quad([-0.01, 0.35, 0.05], [0.03, 0.33, 0.05], [0.03, 0.33, -0.05], [-0.01, 0.35, -0.05], C.black)
-  for (const k of [-1, 1] as const) {
-    wheel(s, -0.12, 0.17, k * 0.16, 0.17, 0.08, k, '#2b2b33', C.yellow, 8)
-    wheel(s, 0.24, 0.085, k * 0.11, 0.085, 0.05, k, '#2b2b33', C.yellow, 5)
-    flat(s, -0.12, 0.35, k * 0.15, 0.26, 0.11, color)
-  }
+  const face = ['#3a332f', '#e9d9c0', '#3a332f'][v]!
+  for (const x of [-0.08, 0.08]) for (const z of [-0.05, 0.05]) walls(s, x, 0, z, 0.028, 0.11, 0.028, face)
+  s.ico(0, 0.19, 0, 0.135, ['#efe9db', '#e2dac9', '#f7f2e6'], {squash: 0.8, jag: 0.13, seed: v + 3})
+  s.ico(-0.06, 0.2, 0.01, 0.1, ['#efe9db', '#e2dac9'], {squash: 0.8, jag: 0.12, seed: v + 9})
+  const up = v === 1 ? 0.12 : 0.23
+  s.box(0.17, up - 0.03, 0, 0.09, 0.07, 0.06, face, {bottom: true, taper: 0.85})
+  s.ico(0.135, up + 0.045, 0, 0.045, '#f7f2e6', {squash: 0.8})
+  for (const k of [-1, 1])
+    s.tri([0.14, up + 0.03, k * 0.03], [0.12, up, k * 0.085], [0.165, up + 0.005, k * 0.045], face).tri(
+      [0.14, up + 0.03, k * 0.03],
+      [0.165, up + 0.005, k * 0.045],
+      [0.12, up, k * 0.085],
+      face
+    )
   return s
 }
 
-/** Znaki: polskie ostrzegawcze są żółte z czerwoną obwódką, więc nie da się ich pomylić z niczym */
+/** Ciągnik z kabiną: duże koła z tyłu, małe z przodu i komin, z którego kiedyś leciało */
+const traktor = (v: number): Shape => {
+  const s = new Shape()
+  const paint = ['#c8442f', '#3f7fb8', '#4f9a4a'][v % 3]!
+  const deep = shade(paint, 0.72)
+  const tyre = '#26262b'
+  s.box(0.02, 0.13, 0, 0.5, 0.07, 0.1, '#3b3a3f')
+  s.bevel(0.19, 0.18, 0, 0.27, 0.13, 0.15, paint, {r: 0.025, top: shade(paint, 1.1)})
+  s.box(0.33, 0.19, 0, 0.012, 0.09, 0.11, '#2c2c31')
+  for (const k of [-1, 1] as const) {
+    s.as({glow: 90}, g => g.box(0.338, 0.245, k * 0.045, 0.014, 0.026, 0.028, '#fff1c4'))
+    wheel(s, -0.12, 0.17, k * 0.165, 0.17, 0.085, k, tyre, '#e0b23a', 10)
+    wheel(s, 0.24, 0.095, k * 0.125, 0.095, 0.06, k, tyre, '#e0b23a', 8)
+    s.box(-0.12, 0.335, k * 0.16, 0.2, 0.014, 0.1, deep)
+    for (const x of [-0.19, 0.03]) s.box(x, 0.3, k * 0.085, 0.018, 0.2, 0.018, deep)
+  }
+  s.as({gloss: 0.7}, g => g.box(-0.08, 0.32, 0, 0.2, 0.17, 0.155, '#8fb6c4'))
+  s.box(-0.08, 0.2, 0, 0.23, 0.12, 0.17, paint)
+  s.box(-0.08, 0.49, 0, 0.27, 0.025, 0.22, paint, {bottom: true})
+  s.cylinder(0.2, 0.3, 0.045, 0.012, 0.15, '#6b6a70', {sides: 5, top: '#1d1d20'})
+  return s
+}
 const znak = (v: number): Shape => {
   const s = new Shape()
   stick(s, [0, 0, 0], [0, 0.72, 0], 0.016, C.steel)
@@ -436,6 +581,7 @@ const PROPS: Record<PropKind, (seed: number) => Shape> = {
   krowa: variants(3, krowa),
   latarnia: variants(3, latarnia),
   lawka: variants(3, lawka),
+  owca: variants(3, owca),
   parawan: variants(3, parawan),
   plot: variants(3, plot),
   slup: variants(3, slup),

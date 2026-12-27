@@ -1,86 +1,485 @@
-import {CHUNK} from '../../shared/geo.ts'
-import {hash} from '../../shared/random.ts'
-import {isWater, Terrain} from '../../shared/worldgen.ts'
+import {BufferAttribute, BufferGeometry, Mesh, MeshDepthMaterial, MeshStandardMaterial, RGBADepthPacking} from 'three'
+import {CHUNK, DX, DY, SIDES} from '../../shared/geo.ts'
+import {hash, noise2} from '../../shared/random.ts'
+import {isRock, isWater, Terrain} from '../../shared/worldgen.ts'
 import {type ClientChunk, world} from '../world.ts'
 import {Batch} from './batch.ts'
+import {env} from './env.ts'
 import type {Built} from './ground.ts'
-import type {Shape} from './kit.ts'
-import {depositShape, fieldShape, propShape, rockShape, treeShape} from './models/index.ts'
+import {dress, type Shape} from './kit.ts'
+import {
+  boatShape,
+  cragShape,
+  cropShape,
+  depositShape,
+  lilyShape,
+  midstreamShape,
+  pierShape,
+  Plant,
+  reedShape,
+  rockShape,
+  screeShape,
+  seabedShape,
+  type TreeKind,
+  treeShape
+} from './models/nature.ts'
+import {type PropKind, propShape} from './models/props.ts'
+import {parcel} from './parcels.ts'
+import {GROUND_MATERIAL, refreshGround} from './terrain.ts'
+import {depthAt, WATER_LEVEL} from './water.ts'
+import type {Animal} from './wildlife.ts'
+
+// --- Liście, które opadają, i zboże, które rośnie ---
+
+/** `pull` to droga wierzchołka do środka jego kępy. Zimą liście kurczą się do gałęzi, a łan po żniwach do ścierniska. */
+const SHRINK_HEAD = /* glsl */ `
+attribute vec4 pull;
+`
+const SHRINK = /* glsl */ `
+{
+  float turn = fract(pull.w * 7.31 + 0.17);
+  float drop = pull.w < -0.5 ? smoothstep(0.3, 0.9, uBare) : pull.w > 0.5
+    ? 1.0 - mix(mix(mix(1.0, 0.4, uBloom), 0.3, uAutumn), 0.16, uBare)
+    : smoothstep(turn * 0.35, turn * 0.35 + 0.65, uBare) * 0.8;
+  transformed += pull.xyz * 1.6 * drop;
+}
+`
+
+const PLANTS = dress(new MeshStandardMaterial({vertexColors: true, roughness: 0.92}))
+const dressed = PLANTS.onBeforeCompile
+PLANTS.onBeforeCompile = (shader, renderer) => {
+  dressed.call(PLANTS, shader, renderer)
+  shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${SHRINK_HEAD}`).replace(
+    '#include <begin_vertex>',
+    // Kwitnący rzepak po żniwach jest zielony, a potem zostaje sama łodyga
+    `#include <begin_vertex>
+      ${SHRINK}
+      if (pull.w > 0.5) vColor.rgb = mix(vColor.rgb, vec3(0.2, 0.3, 0.06) * (0.6 + dot(vColor.rgb, vec3(0.6))), max(uAutumn, uBare) * 0.8 * step(vColor.b * 2.0, vColor.g));`
+  )
+  // Śnieg kładzie się tylko na wierzchu łap świerka, żeby bór został zielony
+  shader.vertexShader = shader.vertexShader.replace(
+    /kind == 3\.0 \? smoothstep\([^)]*\) \* [\d.]+/,
+    'kind == 3.0 ? smoothstep(0.24, 0.72, upNormal.y) * 0.8'
+  )
+  // Liść przepuszcza światło: spód korony świeci zielenią zamiast czernieć, co widać zwłaszcza z oczu
+  shader.uniforms.uSunColor = env.sunColor
+  shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSunColor;').replace(
+    '#include <emissivemap_fragment>',
+    `#include <emissivemap_fragment>
+      totalEmissiveRadiance += diffuseColor.rgb * uSunColor * vec3(1.05, 1.1, 0.5) * (0.1 + 0.34 * max(0.0, -vUp)) * (1.0 - uNight);`
+  )
+}
+PLANTS.customProgramCacheKey = () => 'rosliny3d'
+
+/** Ten sam ruch w cieniu, inaczej gołe drzewo rzucałoby cień pełnej korony */
+const PLANTS_SHADOW = new MeshDepthMaterial({depthPacking: RGBADepthPacking})
+PLANTS_SHADOW.onBeforeCompile = shader => {
+  Object.assign(shader.uniforms, {uBloom: env.bloom, uAutumn: env.autumn, uBare: env.bare})
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', `#include <common>\nuniform float uBloom, uAutumn, uBare;\n${SHRINK_HEAD}`)
+    .replace('#include <begin_vertex>', `#include <begin_vertex>\n${SHRINK}`)
+}
+
+interface Baked {
+  position: Float32Array
+  normal: Float32Array
+  color: Float32Array
+  fx: Uint8Array
+  core: Float32Array
+  /** 1 = gałązka, która wyrasta zimą */
+  twig: Uint8Array
+}
+const baked = new WeakMap<Plant, Baked>()
+const bake = (s: Plant): Baked => {
+  let b = baked.get(s)
+  if (!b) {
+    b = {
+      position: new Float32Array(s.position),
+      normal: new Float32Array(s.normal),
+      color: new Float32Array(s.color),
+      fx: new Uint8Array(s.fx),
+      core: new Float32Array(s.core),
+      twig: new Uint8Array(s.vertices)
+    }
+    for (const [from, to] of s.twigs) b.twig.fill(1, from, to)
+    baked.set(s, b)
+  }
+  return b
+}
+
+interface Growth {
+  plant: Plant
+  x: number
+  y: number
+  z: number
+  turn: number
+  scale: number
+  tint: number
+}
+
+/** Jak `Batch`, ale z drogą do środka kępy przy każdym wierzchołku */
+class Grove {
+  readonly #items: Growth[] = []
+  #vertices = 0
+  #crops = 0
+  #twigs = 0
+
+  add(plant: Plant, x: number, y: number, z: number, turn: number, scale: number, tint: number): void {
+    this.#items.push({plant, x, y, z, turn, scale, tint})
+    this.#vertices += plant.vertices
+    if (plant.crop) this.#crops += plant.vertices
+    for (const [from, to] of plant.twigs) this.#twigs += to - from
+  }
+
+  build(): Mesh | null {
+    const n = this.#vertices
+    if (!n) return null
+    const position = new Float32Array(n * 3)
+    const normal = new Int8Array(n * 3)
+    const color = new Uint8Array(n * 3)
+    const fx = new Uint8Array(n * 4)
+    const pull = new Int16Array(n * 4)
+    // Kolejność: uprawy, drzewa, gałązki. Dzięki niej jednym zakresem pomija się to, czego akurat nie widać.
+    let crop = 0
+    let tree = this.#crops
+    let twig = n - this.#twigs
+    for (const {plant, x, y, z, turn, scale, tint} of this.#items) {
+      const b = bake(plant)
+      const cos = Math.cos(turn)
+      const sin = Math.sin(turn)
+      const vary = hash(Math.round(x * 8), Math.round(z * 8), 41) & 31
+      for (let i = 0; i < b.position.length; i += 3) {
+        const v = plant.crop ? crop++ : b.twig[i / 3] ? twig++ : tree++
+        const o = v * 3
+        const q = v * 4
+        const [px, py, pz] = [b.position[i]!, b.position[i + 1]!, b.position[i + 2]!]
+        position[o] = x + (px * cos + pz * sin) * scale
+        position[o + 1] = y + py * scale
+        position[o + 2] = z + (pz * cos - px * sin) * scale
+        const [nx, ny, nz] = [b.normal[i]!, b.normal[i + 1]!, b.normal[i + 2]!]
+        normal[o] = (nx * cos + nz * sin) * 127
+        normal[o + 1] = ny * 127
+        normal[o + 2] = (nz * cos - nx * sin) * 127
+        for (let c = 0; c < 3; c++) color[o + c] = Math.min(255, b.color[i + c]! * tint * 255)
+        const f = (i / 3) * 4
+        fx[q] = b.fx[f]!
+        fx[q + 1] = b.fx[f + 1]!
+        fx[q + 2] = b.fx[f + 2]!
+        const code = b.fx[f + 3]!
+        const kind = code >> 5
+        fx[q + 3] = kind === 1 || kind === 5 ? (code & 0xe0) | ((code + vary) & 31) : code
+        const k = (scale / 1.6) * 32767
+        const [cx, cy, cz] = [b.core[i]! - px, b.core[i + 1]! - py, b.core[i + 2]! - pz]
+        pull[q] = Math.max(-32767, Math.min(32767, (cx * cos + cz * sin) * k))
+        pull[q + 1] = Math.max(-32767, Math.min(32767, cy * k))
+        pull[q + 2] = Math.max(-32767, Math.min(32767, (cz * cos - cx * sin) * k))
+        // Uprawa ma ponad pół, drzewo poniżej; reszta liczby to własna pora opadania liści
+        pull[q + 3] = plant.crop ? 32767 : b.twig[i / 3] ? -32767 : (vary / 31) * 16000
+      }
+    }
+    const g = new BufferGeometry()
+    g.setAttribute('position', new BufferAttribute(position, 3))
+    g.setAttribute('normal', new BufferAttribute(normal, 3, true))
+    g.setAttribute('color', new BufferAttribute(color, 3, true))
+    g.setAttribute('fx', new BufferAttribute(fx, 4, true))
+    g.setAttribute('pull', new BufferAttribute(pull, 4, true))
+    g.computeBoundingSphere()
+    const mesh = new Mesh(g, PLANTS)
+    mesh.customDepthMaterial = PLANTS_SHADOW
+    mesh.castShadow = mesh.receiveShadow = true
+    mesh.matrixAutoUpdate = false
+    const [crops, leafy] = [this.#crops, n - this.#twigs]
+    // Łan rzuca cień tylko na siebie, a gałązki latem są zwinięte do punktu: szkoda na nie karty
+    const range = (from: number): void => g.setDrawRange(from, (env.bare.value > 0.28 ? n : leafy) - from)
+    mesh.onBeforeRender = () => range(0)
+    mesh.onBeforeShadow = () => range(crops)
+    range(0)
+    return mesh
+  }
+}
+
+// --- Co gdzie rośnie ---
 
 const free = (x: number, y: number): boolean => !world.rail(x, y) && !world.tram(x, y) && !world.road(x, y) && !world.blocked(x, y)
+const around = (x: number, y: number, test: (x: number, y: number) => boolean): boolean => {
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && test(x + dx, y + dy)) return true
+  return false
+}
+const railed = (x: number, y: number): boolean => (world.rail(x, y) | world.tram(x, y)) !== 0
 
-/** Drzewa, pola, skały i drobiazgi kawałka. Liczone od nowa, gdy ktoś coś tu zbuduje. */
+const groves = noise2(5231)
+const kinds = noise2(733)
+
+/** Gatunek w lesie zależy od miejsca, więc są bory, dąbrowy i brzeziny, a nie sałatka */
+function forestTree(x: number, y: number, h: number): TreeKind {
+  const k = kinds(x / 23, y / 23) + ((h & 255) / 255 - 0.5) * 0.5
+  if (k > 0.32) return 'sosna'
+  if (k > 0.04) return 'swierk'
+  if (k > -0.1) return 'brzoza'
+  return h % 6 === 0 ? 'brzoza' : h % 3 ? 'dab' : 'lipa'
+}
+
+/** Krowy, owce i kozy stoją w geometrii kawałka, ale do albumu też się liczą */
+export const livestock = new Map<number, Animal[]>()
+
+/** Drzewa, pola, skały, trzciny i drobiazgi kawałka. Liczone od nowa, gdy ktoś coś tu zbuduje. */
 export function natureLayer(c: ClientChunk): Built {
+  refreshGround(c)
+  const tame: Animal[] = []
+  livestock.set(c.key, tame)
   const batch = new Batch()
+  const grove = new Grove()
+  const sunken = new Batch()
   const x0 = c.cx * CHUNK
   const y0 = c.cy * CHUNK
+
+  const plant = (shape: Shape, x: number, y: number, z: number, turn: number, scale: number, tint: number): void => {
+    if (shape instanceof Plant) grove.add(shape, x, y, z, turn, scale, tint)
+    else batch.add(shape, x, y, z, turn, scale, tint)
+  }
+
   for (let i = 0; i < CHUNK * CHUNK; i++) {
     const kind = c.kind[i] as Terrain
-    if (isWater(kind)) continue
     const x = x0 + (i % CHUNK)
-    const y = y0 + Math.floor(i / CHUNK)
+    const y = y0 + (i >> 5)
     if (!free(x, y)) continue
     const h = hash(x, y, 77)
     const roll = (h >>> 16) / 65536
-    const px = x + 0.5 + ((h & 255) / 255 - 0.5) * 0.56
-    const pz = y + 0.5 + (((h >> 8) & 255) / 255 - 0.5) * 0.56
-    const turn = ((h >> 4) & 255) / 40
-    const size = 0.86 + ((h >> 12) & 63) / 180
+    const px = x + 0.5 + ((h & 255) / 255 - 0.5) * 0.6
+    const pz = y + 0.5 + (((h >>> 8) & 255) / 255 - 0.5) * 0.6
+    const turn = ((h >>> 4) & 255) / 40
+    const size = 0.86 + ((h >>> 12) & 63) / 200
+    const tint = 0.93 + ((h >>> 6) & 31) / 230
+
+    if (isWater(kind)) {
+      waterside(x, y, px, pz, h, roll, turn, kind)
+      continue
+    }
     const ground = world.ground(px, pz)
-    const put = (shape: Shape, scale = size, spin = turn): void =>
-      batch.add(shape, px, ground, pz, spin, scale, 0.94 + ((h >> 6) & 31) / 260)
+    const put = (shape: Shape, scale = size, spin = turn, sink = 0): void => plant(shape, px, ground - sink, pz, spin, scale, tint)
+    /** Drugi, mniejszy lokator tego samego pola */
+    const second = (shape: Shape, scale = size): void => {
+      const q = hash(x, y, 191)
+      const [ox, oz] = [x + 0.5 + ((q & 255) / 255 - 0.5) * 0.9, y + 0.5 + (((q >>> 8) & 255) / 255 - 0.5) * 0.9]
+      if (Math.hypot(ox - px, oz - pz) > 0.3) plant(shape, ox, world.ground(ox, oz), oz, (q >>> 16) / 9000, scale, tint)
+    }
+    const prop = (what: PropKind, spin = turn): void => batch.add(propShape(what, h), px, ground, pz, spin)
     const inTown = world.townAt(x, y) !== undefined
+    const track = around(x, y, railed)
+
     switch (kind) {
-      case Terrain.FOREST:
-        if (roll < 0.86) put(treeShape(roll < 0.3 ? 'swierk' : roll < 0.42 ? 'brzoza' : 'lisciaste', h))
-        else if (roll < 0.94) put(treeShape('krzak', h))
-        break
-      case Terrain.FIELD:
-        if (inTown) {
-          if (roll < 0.1) put(treeShape('owocowe', h))
+      case Terrain.FOREST: {
+        if (track) {
+          if (roll < 0.35) put(treeShape('krzak', h))
           break
         }
-        batch.add(
-          fieldShape(hash(x >> 3, y >> 3, 5)),
-          x + 0.5,
-          ground,
-          y + 0.5,
-          hash(x >> 3, y >> 3, 6) % 2 ? 0 : Math.PI / 2,
-          1,
-          0.97 + roll * 0.06
-        )
-        if (roll < 0.006) put(propShape('strach', h), 1)
+        const edge = around(x, y, (tx, ty) => world.kind(tx, ty) !== Terrain.FOREST)
+        if (roll < (edge ? 0.62 : 0.9)) put(treeShape(forestTree(x, y, h), h), size * (edge ? 0.86 : 1.02))
+        else if (roll < 0.93) put(treeShape(h % 3 ? 'pien' : 'kloda', h), 1)
+        else if (roll < 0.945) put(treeShape('suche', h), 1)
+        const more = hash(x, y, 57) % 100
+        if (more < 26) second(treeShape(kinds(x / 23, y / 23) > 0 ? 'choinka' : 'krzak', h >>> 3), size)
+        else if (more < 36) second(treeShape(forestTree(x, y, h >>> 5), h >>> 5), size * 0.68)
+        else if (more < 39) second(rockShape(h), 0.6)
+        else if (edge && more < 62) second(treeShape('krzak', h >>> 2))
         break
-      case Terrain.GRASS:
+      }
+      case Terrain.FIELD: {
         if (inTown) {
-          if (roll < 0.05) put(treeShape('owocowe', h))
-          else if (roll < 0.075) put(propShape(roll < 0.062 ? 'lawka' : 'ule', h), 1)
+          garden(roll, h, put, prop)
           break
         }
-        if (roll < 0.035) put(treeShape(roll < 0.012 ? 'wierzba' : roll < 0.022 ? 'brzoza' : 'lisciaste', h))
-        else if (roll < 0.075) put(treeShape('krzak', h))
-        else if (roll < 0.083) put(propShape('stog', h), 1)
-        else if (roll < 0.089) put(propShape('balot', h), 1)
-        else if (roll < 0.0905) put(propShape('bocian', h), 1)
-        else if (roll < 0.092) put(propShape('kapliczka', h), 1, 0)
-        else if (roll < 0.095) put(propShape('krowa', h), 1)
+        const p = parcel(x, y)
+        if (p.balk) {
+          if (roadside(x, y, h, roll, put, prop)) break
+          if (roll < 0.05) put(treeShape(h % 3 ? 'wierzba' : 'topola', h))
+          else if (roll < 0.16) put(treeShape(h % 4 ? 'krzak' : 'kwitnacy', h))
+          else if (roll < 0.18) put(rockShape(h), 0.7)
+          break
+        }
+        if (p.crop === 'sad') {
+          if ((p.u + p.v) % 2 === 0) plant(treeShape(p.seed & 1 ? 'jablon' : 'wisnia', h), x + 0.5, 0, y + 0.5, turn, size, tint)
+          break
+        }
+        if (p.crop === 'laka') {
+          if (p.u % 3 === 1 && p.v % 3 === 1 && roll < 0.8) prop(p.seed & 2 ? 'stog' : 'balot')
+          break
+        }
+        plant(cropShape(p.crop, h), x + 0.5, ground, y + 0.5, p.along ? 0 : Math.PI / 2, 1, 0.97 + roll * 0.06)
+        if (roll < 0.004) prop('strach')
+        else if (roll < 0.008 && p.crop !== 'kukurydza') prop('traktor', p.along ? 0 : Math.PI / 2)
         break
-      case Terrain.HILL:
-        if (roll < 0.16) put(treeShape('swierk', h))
-        else if (roll < 0.2) put(rockShape(h))
-        else if (roll < 0.21) put(propShape('koza', h), 1)
+      }
+      case Terrain.GRASS: {
+        if (inTown) {
+          garden(roll, h, put, prop)
+          break
+        }
+        if (track) {
+          if (roll < 0.05) put(treeShape(h % 5 ? 'krzak' : 'kwitnacy', h))
+          break
+        }
+        if (roadside(x, y, h, roll, put, prop)) break
+        const wet = around(x, y, (tx, ty) => isWater(world.kind(tx, ty)))
+        if (wet) {
+          if (roll < 0.1) put(treeShape(h % 3 ? 'wierzba' : 'brzoza', h))
+          else if (roll < 0.22) put(treeShape('krzak', h))
+          else if (roll < 0.27) put(rockShape(h), 0.62)
+          else if (roll < 0.5) batch.add(screeShape(h), px, ground, pz, turn, 0.75)
+          break
+        }
+        const thick = groves(x / 8.5, y / 8.5)
+        if (thick > 0.34) {
+          // Zagajnik na środku łąki
+          if (roll < 0.62) put(treeShape(kinds(x / 14, y / 14) > 0.12 ? 'brzoza' : h % 4 ? 'dab' : 'lipa', h), size * 0.96)
+          else if (roll < 0.85) put(treeShape('krzak', h))
+          break
+        }
+        if (thick > 0.24 && roll < 0.3) put(treeShape(h % 6 ? 'krzak' : 'kwitnacy', h))
+        else if (roll < 0.012) put(treeShape((['dab', 'lipa', 'topola', 'brzoza'] as const)[h % 4]!, h))
+        else if (roll < 0.03) put(treeShape('krzak', h))
+        else if (roll < 0.036) put(rockShape(h), 0.72)
+        else if (roll < 0.0385) prop('stog')
+        else if (roll < 0.0405) prop('balot')
+        else if (roll < 0.0455) herd(px, pz, h, 'krowa')
+        else if (roll < 0.0475) put(treeShape('suche', h))
         break
+      }
+      case Terrain.HILL: {
+        const cliff = around(x, y, (tx, ty) => isRock(world.kind(tx, ty)))
+        if (track) {
+          if (roll < 0.06) put(rockShape(h), 0.7)
+        } else if (cliff && roll < 0.2) put(rockShape(h), size * 1.05, turn, 0.04)
+        else if (cliff && roll < 0.42) batch.add(screeShape(h), px, ground, pz, turn, 1.2)
+        else if (roll < 0.15 + Math.max(0, groves(x / 11, y / 11)) * 0.9) put(treeShape(h % 5 ? 'swierk' : 'sosna', h))
+        else if (roll < 0.3 && h % 3 === 0) second(treeShape('choinka', h))
+        else if (roll > 0.985) prop('koza')
+        else if (roll > 0.978) put(treeShape('suche', h))
+        else if (roll > 0.955) put(rockShape(h), 0.8)
+        else if (roll > 0.95) herd(px, pz, h, 'owca')
+        break
+      }
       case Terrain.MOUNTAIN:
       case Terrain.PEAK:
-        if (roll < 0.05) put(rockShape(h), size * 1.5)
+        alpine(x, y, px, pz, h, roll, turn, size)
         break
       case Terrain.BEACH:
-        if (roll < 0.045) put(propShape('parawan', h), 1)
-        else if (roll < 0.075) put(rockShape(h), 0.5)
+        if (around(x, y, (tx, ty) => isWater(world.kind(tx, ty)))) {
+          if (roll < 0.05) put(rockShape(h), 0.5)
+          else if (roll < 0.075) put(treeShape('kloda', h), 0.8)
+        } else if (roll < 0.05 && !track) prop('parawan')
+        else if (roll < 0.07) put(rockShape(h), 0.5)
+        else if (roll < 0.1) put(treeShape('krzak', h), 0.75)
         break
     }
   }
+
+  /** Kilka sztuk obok siebie, bo krowa nigdy nie jest sama */
+  function herd(x: number, z: number, h: number, what: PropKind): void {
+    const n = 2 + (h % 3)
+    for (let k = 0; k < n; k++) {
+      const a = k * 2.4 + (h % 7)
+      const [ox, oz] = [x + Math.cos(a) * 0.62 * Math.sqrt(k), z + Math.sin(a) * 0.62 * Math.sqrt(k)]
+      if (!free(Math.floor(ox), Math.floor(oz)) || isWater(world.kind(Math.floor(ox), Math.floor(oz)))) continue
+      tame.push({kind: what, x: ox, y: oz})
+      batch.add(propShape(what, h + k * 31), ox, world.ground(ox, oz), oz, a * 1.7)
+    }
+  }
+
+  /** Woda: trzciny i lilie przy brzegu, głazy w nurcie, a na dnie kamienie i wodorosty */
+  function waterside(x: number, y: number, px: number, pz: number, h: number, roll: number, turn: number, kind: Terrain): void {
+    const depth = depthAt(px, pz)
+    if (depth < 0.02) return
+    const bridge = around(x, y, (tx, ty) => railed(tx, ty) || world.road(tx, ty) !== 0)
+    const floor = WATER_LEVEL - depth
+    const calm = kind === Terrain.LAKE || kind === Terrain.RIVER
+    if (depth < 1.5 && kind !== Terrain.OCEAN && roll < 0.62)
+      sunken.add(seabedShape(h), px, floor, pz, turn, Math.min(0.8 + (h % 40) / 60, 0.28 + depth * 1.3))
+    if (!calm || bridge) return
+    if (depth < 0.42 && groves(x / 4.3 + 80, y / 4.3) > -0.05) {
+      for (let k = 0; k < 2; k++) {
+        const q = hash(x, y, 300 + k)
+        const [ox, oz] = [x + (q & 255) / 255, y + ((q >>> 8) & 255) / 255]
+        const d = depthAt(ox, oz)
+        if (d > -0.06 && d < 0.4) batch.add(reedShape(q), ox, WATER_LEVEL, oz, (q >>> 16) / 9000, 0.72 + (q % 50) / 130)
+      }
+    } else if (kind === Terrain.LAKE && depth < 1.2 && groves(x / 4 + 30, y / 4) > 0.05)
+      batch.add(lilyShape(h), px, WATER_LEVEL + 0.012, pz, turn, 1.15)
+    else if (kind === Terrain.RIVER && depth > 0.25 && roll > 0.93)
+      batch.add(midstreamShape(h), px, WATER_LEVEL, pz, turn, 0.8 + (h % 30) / 60)
+    else if (kind === Terrain.RIVER && depth < 0.35 && roll > 0.86) batch.add(lilyShape(h), px, WATER_LEVEL + 0.012, pz, turn, 0.9)
+    // Pomost stoi na brzegu jeziora i patrzy na wodę
+    if (kind === Terrain.LAKE && h % 23 === 0) {
+      const d = SIDES.find(
+        s => !isWater(world.kind(x - DX[s], y - DY[s])) && [1, 2, 3].every(k => isWater(world.kind(x + DX[s] * k, y + DY[s] * k)))
+      )
+      if (d === undefined || !free(x - DX[d], y - DY[d])) return
+      const spin = Math.atan2(-DY[d], DX[d])
+      const [mx, mz] = [x + 0.5 - DX[d] * 0.45, y + 0.5 - DY[d] * 0.45]
+      batch.add(pierShape(h), mx, 0.02, mz, spin)
+      const [sx, sz] = [-DY[d], DX[d]]
+      batch.add(boatShape(h), mx + DX[d] * 1.1 + sx * 0.52, WATER_LEVEL + 0.03, mz + DY[d] * 1.1 + sz * 0.52, spin + 0.12)
+    }
+  }
+
+  /** Góry: świerki na niskich półkach, piargi w żlebach, iglice na graniach */
+  function alpine(x: number, y: number, px: number, pz: number, h: number, roll: number, turn: number, size: number): void {
+    const corners = [world.corner(x, y), world.corner(x + 1, y), world.corner(x, y + 1), world.corner(x + 1, y + 1)]
+    const low = Math.min(...corners)
+    const high = Math.max(...corners)
+    if (low < 1.8) return
+    const slope = high - low
+    const at = world.ground(px, pz) - 0.05 - slope * 0.12
+    if (slope < 1.25 && at < 5.2) {
+      const wood = 0.16 + Math.max(0, groves(x / 7, y / 7) + 0.1) * 1.1
+      if (roll < wood * (at < 3.4 ? 1 : 0.55)) {
+        plant(treeShape(h % 7 ? 'swierk' : 'sosna', h), px, at, pz, turn, size * (at < 3.4 ? 0.95 : 0.72), 0.95)
+        return
+      }
+      if (roll < wood + 0.05) plant(treeShape(at > 3.6 ? 'krzak' : 'choinka', h), px, at, pz, turn, size, 0.92)
+      else if (roll > 0.94) plant(rockShape(h), px, at, pz, turn, size * 0.95, 1)
+      else if (roll > 0.9) batch.add(screeShape(h), px, at + 0.04, pz, turn, 1.1)
+      return
+    }
+    if (slope < 2 && roll > 0.9 && at < 6.5) batch.add(screeShape(h), px, at + 0.06, pz, turn, 1.4)
+    else if (at > 5.4 && slope > 1.1 && roll < 0.05) batch.add(cragShape(h), px, at - 0.2, pz, turn, 0.85 + size * 0.3)
+  }
+
   for (const d of c.deposits)
     if (!world.occupied(d.x, d.y)) batch.add(depositShape(d.resource), d.x + 1, world.ground(d.x + 1, d.y + 1), d.y + 1)
-  return {geometry: batch.build()}
+
+  const extra: Mesh[] = []
+  const plants = grove.build()
+  if (plants) extra.push(plants)
+  const bed = sunken.build()
+  if (bed) {
+    const mesh = new Mesh(bed, GROUND_MATERIAL)
+    mesh.receiveShadow = true
+    mesh.matrixAutoUpdate = false
+    extra.push(mesh)
+  }
+  return {geometry: batch.build(), extra}
+}
+
+type Put = (shape: Shape, scale?: number, spin?: number) => void
+type Prop = (what: PropKind, spin?: number) => void
+
+/** Aleja przy szosie: wierzby, topole i kapliczka na rozstaju */
+function roadside(x: number, y: number, h: number, roll: number, put: Put, prop: Prop): boolean {
+  const side = SIDES.find(d => world.road(x + DX[d], y + DY[d]))
+  if (side === undefined) return false
+  if (roll < 0.2) put(treeShape(groves(x / 30, y / 30) > 0 ? 'wierzba' : 'topola', h), 0.95)
+  else if (roll < 0.26) put(treeShape('krzak', h))
+  else if (roll < 0.268) prop('kapliczka', Math.atan2(DX[side], DY[side]))
+  return true
+}
+
+/** Ogródek w mieście: owoce, bzy i ławka z gołębiami */
+function garden(roll: number, h: number, put: Put, prop: Prop): void {
+  if (roll < 0.09) put(treeShape(h % 2 ? 'jablon' : 'wisnia', h))
+  else if (roll < 0.14) put(treeShape((['lipa', 'dab', 'brzoza'] as const)[h % 3]!, h), 0.86)
+  else if (roll < 0.2) put(treeShape('kwitnacy', h))
+  else if (roll < 0.26) put(treeShape('krzak', h))
+  else if (roll < 0.275) prop('lawka')
+  else if (roll < 0.283) prop('ule')
 }
