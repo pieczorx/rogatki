@@ -1,7 +1,14 @@
+import type {PageId, StampId} from './album.ts'
 import type {Goods} from './catalog/types.ts'
 import type {Activity, GearId, GestureId, Look} from './characters.ts'
+import type {WorldEvent} from './events.ts'
+import type {FindId} from './finds.ts'
+import type {FishId} from './fish.ts'
 import type {Dir} from './geo.ts'
+import type {Order} from './orders.ts'
+import type {Race} from './races.ts'
 import type {Layer, Steer} from './rail.ts'
+import type {TitleId} from './titles.ts'
 
 /** Tyle kawałków w każdą stronę widzi klient */
 export const VIEW = 2
@@ -22,6 +29,8 @@ export interface PlayerInfo {
   gear?: GearId | null
   /** Czynność, która trwa, np. łowienie */
   activity?: Activity | null
+  /** Tytuł pod imieniem */
+  title?: TitleId | null
 }
 
 export interface CarInfo {
@@ -33,7 +42,7 @@ export interface CarInfo {
   load?: {goods: Goods; amount: number}
 }
 
-export type Upgrade = 'silnik' | 'fotele' | 'klima' | 'zderzak' | 'trabka'
+export type Upgrade = 'silnik' | 'fotele' | 'klima' | 'zderzak' | 'trabka' | 'plug'
 
 export interface TrainInfo {
   id: number
@@ -163,6 +172,20 @@ export interface Me {
   /** Numer bieżącego celu i liczniki, z których widać postęp */
   goal: number
   stats: Record<string, number>
+  gear: GearId | null
+  gears: GearId[]
+  /** Znaleziska w kieszeni */
+  pocket: Partial<Record<FindId, number>>
+  /** Zebrane w tym rozdaniu: klucze pól */
+  taken: {epoch: number; keys: number[]}
+  album: StampId[]
+  /** Nagrodzone strony albumu */
+  pages: PageId[]
+  /** Największe okazy w centymetrach */
+  fish: Partial<Record<FishId, number>>
+  orders: Order[]
+  title: TitleId | null
+  titles: TitleId[]
 }
 
 export interface TrainSummary {
@@ -216,10 +239,53 @@ export type Action =
   | {t: 'miasto'; town: number}
   | {t: 'pociagi'}
   | {t: 'ranking'}
+  | {t: 'zbierz'; x: number; y: number}
+  | {t: 'gest'; gesture: GestureId}
+  | {t: 'rzuc'; x: number; y: number}
+  | {t: 'daj'; player: number; money?: number; find?: FindId}
+  | {t: 'kup-pojazd'; gear: GearId}
+  | {t: 'pojazd'; gear: GearId | null}
+  | {t: 'wyscig'; to: number}
+  | {t: 'dolacz'; race: number}
+  | {t: 'poddaj'}
+  | {t: 'zlecenia'; station: number}
+  | {t: 'wez-zlecenie'; station: number; id: string}
+  | {t: 'porzuc-zlecenie'; id: string}
+  | {t: 'zarzuc'}
+  | {t: 'zatnij'}
+  /** Chwile stuknięć w ms od zacięcia */
+  | {t: 'holuj'; taps: number[]}
+  | {t: 'zwin'}
+  | {t: 'zdjecie'; stamp: StampId}
+  | {t: 'tytul'; title: TitleId | null}
 
 export type ActionResult =
-  | {ok: true; id?: number; town?: TownDetails; trains?: TrainSummary[]; ranking?: RankingRow[]}
+  | {
+      ok: true
+      id?: number
+      town?: TownDetails
+      trains?: TrainSummary[]
+      ranking?: RankingRow[]
+      orders?: Order[]
+      find?: FindId
+      /** Gdzie wpadł spławik */
+      float?: {x: number; y: number}
+      pull?: {seed: number; fight: number}
+      catch?: Catch | null
+      page?: PageId
+    }
   | {ok: false; error: string}
+
+/** Co wyszło z wody */
+export interface Catch {
+  fish: FishId
+  size: number
+  price: number
+  /** Największa sztuka tego gatunku w życiu */
+  best: boolean
+  /** Największa na serwerze */
+  record: boolean
+}
 
 export interface RankingRow {
   id: number
@@ -248,6 +314,9 @@ export type Effect =
   | {t: 'gest'; player: number; gesture: GestureId}
   /** Śnieżka albo pomidor: skąd leci, dokąd i kogo trafia */
   | {t: 'rzut'; player: number; what: 'sniezka' | 'pomidor'; x: number; y: number; tx: number; ty: number; hit: number | null}
+  | {t: 'prezent'; player: number; to: number; what: FindId | 'pieniadze'}
+  /** Ktoś skończył zlecenie, stronę albumu albo wygrał wyścig */
+  | {t: 'brawo'; player: number; text: string}
 
 export interface Toast {
   text: string
@@ -263,6 +332,7 @@ export interface Welcome {
   explored: number[]
   towns: TownInfo[]
   online: number
+  event: WorldEvent | null
 }
 
 /** Wszystko, co klient może usłyszeć. Poza powitaniem podróżuje w paczkach `takt`. */
@@ -291,6 +361,15 @@ export interface ServerEvents {
   dymek: (toast: Toast) => void
   czat: (from: number, name: string, text: string) => void
   online: (count: number) => void
+  /** Zapowiedź z megafonu */
+  megafon: (text: string) => void
+  wydarzenie: (event: WorldEvent | null) => void
+  wyscig: (race: Race) => void
+  'koniec-wyscigu': (race: number) => void
+  /** Ryba bierze: teraz albo nigdy */
+  branie: () => void
+  /** Wędka zwinięta przez serwer, razem z powodem */
+  'bez-wedki': (why: string) => void
 }
 
 /** To, co naprawdę idzie przez Socket.IO: jedna paczka na takt, bo tysiąc graczy to inaczej dziesiątki tysięcy wysyłek na sekundę */

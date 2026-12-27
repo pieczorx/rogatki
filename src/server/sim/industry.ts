@@ -4,6 +4,7 @@ import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {distance} from '../../shared/geo.ts'
 import type {Game} from '../game.ts'
+import {advanceOrders} from '../do/orders.ts'
 import type {Building, Station, Train} from '../types.ts'
 import {payOut} from './passengers.ts'
 import {boost} from './towns.ts'
@@ -118,6 +119,7 @@ export function exchangeCargo(g: Game, t: Train, s: Station, dt: number): {earne
   if (delivered && owner) {
     g.bump(owner, 'towary', delivered)
     g.experience(owner, delivered)
+    advanceOrders(g, owner, o => o.kind === 'towar', delivered)
   }
   return {earned, moved}
 }

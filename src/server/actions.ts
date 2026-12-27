@@ -1,8 +1,14 @@
+import type {StampId} from '../shared/album.ts'
 import {distance, inWorld, type Point} from '../shared/geo.ts'
 import {BUILD_RANGE, canUse, REACH, type Tool, TOOL_LEVEL} from '../shared/balance.ts'
 import type {Action, ActionResult} from '../shared/protocol.ts'
 import {MAX_TILES} from '../shared/rail.ts'
+import {photograph} from './do/album.ts'
 import * as build from './do/build.ts'
+import * as fishing from './do/fishing.ts'
+import * as fun from './do/fun.ts'
+import * as orders from './do/orders.ts'
+import * as race from './do/race.ts'
 import * as rail from './do/rail.ts'
 import * as town from './do/town.ts'
 import {type Game, refuse} from './game.ts'
@@ -127,6 +133,64 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
       return {ok: true, town: town.details(g, int(a.town))}
     case 'ranking':
       return {ok: true, ranking: town.ranking(g)}
+
+    case 'zbierz': {
+      const at = tile(a.x, a.y)
+      return {ok: true, find: fun.collect(g, p, at.x, at.y)}
+    }
+    case 'gest':
+      fun.gesture(g, p, a.gesture)
+      return done()
+    case 'rzuc':
+      fun.throwAt(g, p, Number(a.x), Number(a.y))
+      return done()
+    case 'daj':
+      fun.give(g, p, int(a.player), a.money, a.find)
+      return done()
+    case 'kup-pojazd':
+      fun.buyGear(g, p, a.gear)
+      return done()
+    case 'pojazd':
+      fun.mount(g, p, a.gear)
+      return done()
+    case 'tytul':
+      fun.wearTitle(g, p, a.title)
+      return done()
+
+    case 'wyscig':
+      return done(race.startRace(g, p, int(a.to)))
+    case 'dolacz':
+      race.joinRace(g, p, int(a.race))
+      return done()
+    case 'poddaj':
+      race.quitRace(g, p)
+      return done()
+
+    case 'zlecenia': {
+      const s = g.world.stations.get(int(a.station)) ?? refuse('Nie ma takiej stacji')
+      return {ok: true, orders: orders.ordersAt(g, p, s)}
+    }
+    case 'wez-zlecenie':
+      orders.takeOrder(g, p, int(a.station), text(a.id))
+      return done()
+    case 'porzuc-zlecenie':
+      orders.dropOrder(g, p, text(a.id))
+      return done()
+
+    case 'zarzuc':
+      return {ok: true, float: fishing.cast(g, p)}
+    case 'zatnij':
+      return {ok: true, pull: fishing.strike(g, p)}
+    case 'holuj':
+      return {ok: true, catch: fishing.land(g, p, a.taps)}
+    case 'zwin':
+      fishing.reel(g, p)
+      return done()
+
+    case 'zdjecie': {
+      const page = photograph(g, p, text(a.stamp) as StampId)
+      return {ok: true, ...(page && {page})}
+    }
     default:
       return refuse('Tego jeszcze nie ma w grze')
   }

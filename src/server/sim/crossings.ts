@@ -4,6 +4,8 @@ import {headTile} from '../../shared/motion.ts'
 import type {CrossingCategory} from '../../shared/protocol.ts'
 import type {Game} from '../game.ts'
 import type {Obstacle, Player, Train} from '../types.ts'
+import {advanceOrders, trainCrashed} from '../do/orders.ts'
+import {calm, delayed} from './events.ts'
 
 /** Szansa, że ktoś wjedzie pod zamykający się szlaban, na jeden przejazd pociągu */
 const RISK: Record<CrossingCategory, number> = {D: 0.2, C: 0.13, B: 0.1, A: 0.035, W: 0}
@@ -75,7 +77,13 @@ function frighten(g: Game, o: Obstacle, by: number, who: Player | null): void {
   if (who && o.kind === 'auto') {
     g.bump(who, 'uratowani')
     g.experience(who, 6)
+    advanceOrders(g, who, order => order.kind === 'kierowcy')
   }
+}
+
+/** Śnieżka albo pomidor w okno samochodu też daje do myślenia */
+export function startle(g: Game, p: Player, x: number, y: number): void {
+  for (const o of g.world.obstacles.values()) if (distance(o.x + 0.5, o.y + 0.5, x, y) < 1.2) frighten(g, o, 1, p)
 }
 
 export function honk(g: Game, t: Train, who: Player | null): void {
@@ -86,6 +94,7 @@ export function honk(g: Game, t: Train, who: Player | null): void {
   for (const o of g.world.obstacles.values()) {
     if (distance(o.x + 0.5, o.y + 0.5, spot.x, spot.y) <= range) frighten(g, o, loud, who)
   }
+  if (who) calm(g, who, spot.x, spot.y, 4, 2)
 }
 
 /** Krzyk z pobocza działa mocniej niż trąbienie, bo ktoś wreszcie mówi, co zrobić */
@@ -96,12 +105,13 @@ export function shout(g: Game, p: Player): boolean {
     heard = o.kind
     frighten(g, o, 2, p)
   }
+  const birds = heard === null && calm(g, p, p.x, p.y, 2, 1)
   g.out.chunk(chunkAt(p.x, p.y), 'efekt', {
     t: 'krzyk',
     player: p.id,
-    text: heard === 'krowa' ? 'SIO Z TORÓW!' : heard ? 'WYŁAM SZLABAN!' : 'Halo?!'
+    text: heard === 'krowa' ? 'SIO Z TORÓW!' : heard ? 'WYŁAM SZLABAN!' : birds ? 'A KYSZ!' : 'Halo?!'
   })
-  return heard !== null
+  return heard !== null || birds
 }
 
 /** Pociąg wjechał w przeszkodę: nikomu nic się nie stało, ale robi się postój i rachunek */
@@ -121,6 +131,10 @@ export function bump(g: Game, t: Train, o: Obstacle): void {
     g.out.chunk(chunkAt(c.x, c.y), 'przejazd', g.crossingInfo(c))
   }
   const owner = g.world.players.get(t.owner)
+  if (o.kind === 'auto') {
+    trainCrashed(g, t)
+    if (owner) delayed(g, owner)
+  }
   const bill = o.kind === 'krowa' ? 0 : Math.round(REPAIR * (shield ? 0.3 : 1) * (1 + 0.15 * (owner?.level ?? 1)))
   if (owner && bill) {
     const paid = Math.min(bill, Math.max(0, owner.money))

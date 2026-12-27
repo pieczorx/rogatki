@@ -1,8 +1,10 @@
 import {beforeEach, describe, expect, it} from 'vitest'
 import {facesDeadEnd, lookAhead} from '../src/client/ahead.ts'
+import {ui} from '../src/client/state.ts'
 import {findPath, stepBy} from '../src/client/walk.ts'
 import {world} from '../src/client/world.ts'
 import {specOf} from '../src/server/sim/trains.ts'
+import {SEASON_MS} from '../src/shared/climate.ts'
 import {chunkAt, distance, type Point} from '../src/shared/geo.ts'
 import {reverse} from '../src/shared/motion.ts'
 import {isWater} from '../src/shared/worldgen.ts'
@@ -22,6 +24,8 @@ let line: Line
 
 beforeEach(() => {
   g = new TestGame()
+  // Środek lata: zimą po jeziorze da się chodzić, więc bez tego wynik zależałby od godziny uruchomienia testu
+  ui.clockShift = g.now + SEASON_MS * 1.5 - Date.now()
   const p = g.join('ala')
   line = firstLine(g, p)
   show(

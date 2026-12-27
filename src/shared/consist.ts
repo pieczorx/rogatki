@@ -19,6 +19,8 @@ export interface Consist {
   electric: boolean
   /** Ile wagonów z drzwiami: od tego zależy tempo wsiadania */
   doors: number
+  /** Pług na czole: śnieg nie robi różnicy */
+  plow: boolean
 }
 
 /** Co potrafi skład. Liczą to tak samo serwer i klient. */
@@ -43,6 +45,7 @@ export function consistOf(cars: readonly CarInfo[], layer: Layer): Consist {
     seats,
     comfort: seats ? comfort / seats : 1,
     electric: lead.traction === 'elektryczny' && layer === 'rail',
-    doors: all.reduce((sum, v) => sum + (v.seats ? v.look.sections : 0), 0)
+    doors: all.reduce((sum, v) => sum + (v.seats ? v.look.sections : 0), 0),
+    plow: has(cars[0]!, 'plug')
   }
 }

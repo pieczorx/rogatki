@@ -1,0 +1,342 @@
+import {fare} from '../../shared/balance.ts'
+import {DAY_MS, yearAt} from '../../shared/climate.ts'
+import type {FindGroup} from '../../shared/finds.ts'
+import {waterOf} from '../../shared/fish.ts'
+import {chunkAt, clamp, distance} from '../../shared/geo.ts'
+import {fill, FLAVORS, FORAGE, GROUPS, MAX_ORDERS, type Order, ORDER_SLOT_MS} from '../../shared/orders.ts'
+import {hash, pick, type Random, sequence} from '../../shared/random.ts'
+import {type Game, refuse} from '../game.ts'
+import type {Player, Station, Town, Train} from '../types.ts'
+
+const MINUTE = 60_000
+
+/** Miasta, do których da się dojechać z tej stacji, i ich stacje */
+function connections(g: Game, s: Station): Map<Town, Station> {
+  const out = new Map<Town, Station>()
+  const home = g.network.component(s.layer, s.x, s.y)
+  for (const other of g.world.stations.values()) {
+    if (other.town === null || other.town === s.town || other.layer !== s.layer) continue
+    const town = g.world.towns.get(other.town)
+    if (town && !out.has(town) && g.network.component(other.layer, other.x, other.y) === home) out.set(town, other)
+  }
+  return out
+}
+
+/** Kartki na tablicy tej stacji. Losuje je zegar, więc każdy widzi te same, a odświeżanie nic nie daje. */
+export function ordersAt(g: Game, p: Player, s: Station): Order[] {
+  const slot = Math.floor(g.time / ORDER_SLOT_MS)
+  const random = sequence(hash(s.id, slot, g.world.gen.seed))
+  const {level} = p
+  const more = 1 + level * 0.14
+  const linked = [...connections(g, s)]
+  const out: Order[] = []
+  const add = (order: Omit<Order, 'id' | 'done' | 'until'>): void => {
+    out.push({...order, id: `${s.id}-${slot}-${order.kind}`, done: 0, until: 0, reward: Math.round(order.reward / 10) * 10})
+  }
+
+  const makers: (() => void)[] = []
+  if (linked.length) {
+    makers.push(
+      () => {
+        const [town, stop] = pick(linked, random)
+        const group = pick(GROUPS, random)
+        const need = Math.round(clamp((9 + level * 5) * group.size, 8, 140))
+        const far = distance(s.x, s.y, stop.x, stop.y)
+        add({
+          kind: 'goscie',
+          title: fill(group.title, need, town.name),
+          task: fill(group.task, need),
+          joke: group.joke,
+          need,
+          reward: 120 + need * fare(far, 1) * 0.7,
+          time: 16 * MINUTE,
+          town: town.id,
+          place: {x: stop.x, y: stop.y, name: town.name}
+        })
+      },
+      () => {
+        const [town, stop] = pick(linked, random)
+        const f = FLAVORS.tesciowa
+        add({
+          kind: 'tesciowa',
+          title: fill(f.title, 1, town.name),
+          task: f.task,
+          joke: f.joke,
+          need: 1,
+          reward: (160 + distance(s.x, s.y, stop.x, stop.y) * 2) * more,
+          time: 10 * MINUTE,
+          town: town.id,
+          from: s.id,
+          place: {x: stop.x, y: stop.y, name: town.name}
+        })
+      }
+    )
+    if (linked.length >= 2)
+      makers.push(() => {
+        const need = Math.min(4, linked.length)
+        const f = FLAVORS.objazd
+        add({
+          kind: 'objazd',
+          title: f.title,
+          task: fill(f.task, need),
+          joke: f.joke,
+          need,
+          reward: 130 * need * more,
+          time: 16 * MINUTE,
+          seen: []
+        })
+      })
+    if ([...g.world.stations.values()].some(o => o.owner === p.id && Object.values(o.cargo).some(n => (n ?? 0) >= 5)))
+      makers.push(() => {
+        const need = Math.round(clamp(12 + level * 4, 15, 120))
+        const f = FLAVORS.towar
+        add({kind: 'towar', title: f.title, task: fill(f.task, need), joke: f.joke, need, reward: 150 + need * 9, time: 16 * MINUTE})
+      })
+  }
+  makers.push(
+    () => {
+      const {season} = yearAt(g.time)
+      const groups: Record<typeof season, FindGroup> = {wiosna: 'kwiaty', lato: 'owoce', jesien: 'grzyby', zima: 'las'}
+      const group: FindGroup = random() < 0.3 ? 'zguby' : groups[season]
+      const need = group === 'zguby' ? 2 : 3 + Math.floor(random() * 2)
+      const f = FORAGE[group]
+      add({kind: 'zbior', title: f.title, task: fill(f.task, need), joke: f.joke, need, reward: 70 * need * more, time: 12 * MINUTE, group})
+    },
+    () => {
+      const need = 6 + Math.floor(random() * 5)
+      const f = FLAVORS.wyprawa
+      add({kind: 'wyprawa', title: f.title, task: fill(f.task, need), joke: f.joke, need, reward: 32 * need * more, time: 12 * MINUTE})
+    },
+    () => {
+      const f = FLAVORS.kierowcy
+      add({kind: 'kierowcy', title: f.title, task: fill(f.task, 3), joke: f.joke, need: 3, reward: 260 * more, time: 16 * MINUTE})
+    },
+    () => {
+      const f = FLAVORS.zdjecia
+      add({kind: 'zdjecia', title: f.title, task: fill(f.task, 2), joke: f.joke, need: 2, reward: 180 * more, time: 12 * MINUTE})
+    },
+    () => {
+      const towns = [...g.world.towns.values()]
+        .map(town => ({town, far: distance(town.x, town.y, s.x, s.y)}))
+        .filter(o => o.far > 25 && o.far < 130 && o.town.id !== s.town)
+      if (!towns.length) return
+      const {town, far} = pick(towns, random)
+      const f = FLAVORS.kurier
+      add({
+        kind: 'kurier',
+        title: fill(f.title, 1, town.name),
+        task: f.task,
+        joke: f.joke,
+        need: 1,
+        reward: (60 + far * 2.2) * more,
+        // Pieszo zdąży tylko ten, kto biegnie
+        time: Math.max(1.5, far / 5 / 60) * 1.6 * MINUTE,
+        place: {x: town.x, y: town.y, name: town.name}
+      })
+    }
+  )
+  if (hasWater(g, s))
+    makers.push(() => {
+      const need = 2 + Math.floor(random() * 3)
+      const f = FLAVORS.ryby
+      add({kind: 'ryby', title: f.title, task: fill(f.task, need), joke: f.joke, need, reward: 80 * need * more, time: 12 * MINUTE})
+    })
+  shuffle(makers, random)
+  // Na stacji, z której coś jeździ, zawsze wisi też coś dla kolei
+  for (const make of makers) if (out.length < 3) make()
+  const concert = concertFor(g, s, linked)
+  if (concert) out.unshift(concert)
+  return out
+}
+
+function shuffle<T>(list: T[], random: Random): void {
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1))
+    ;[list[i], list[j]] = [list[j]!, list[i]!]
+  }
+}
+
+const watery = new WeakMap<Station, boolean>()
+function hasWater(g: Game, s: Station): boolean {
+  let known = watery.get(s)
+  if (known === undefined) {
+    known = false
+    for (let i = 0; i < 90 && !known; i++) {
+      const r = Math.sqrt(i / 90) * 45
+      known = waterOf(g.world.gen.kind(Math.floor(s.x + Math.cos(i * 2.4) * r), Math.floor(s.y + Math.sin(i * 2.4) * r))) !== null
+    }
+    watery.set(s, known)
+  }
+  return known
+}
+
+// --- Wspólne zlecenie: koncert ---
+
+interface Concert {
+  done: number
+  need: number
+}
+
+/** Ile razem dowieziono; po restarcie serwera odtwarza się z kartek uczestników */
+const concerts = new WeakMap<Game, Map<string, Concert>>()
+function concertOf(g: Game, o: Order): Concert {
+  let all = concerts.get(g)
+  if (!all) concerts.set(g, (all = new Map()))
+  let c = all.get(o.id)
+  if (!c) all.set(o.id, (c = {done: o.done, need: o.need}))
+  return c
+}
+
+const CONCERT_SHARE = 3
+function concertFor(g: Game, s: Station, linked: [Town, Station][]): Order | null {
+  const day = Math.floor(g.time / DAY_MS)
+  const found = linked.find(([town]) => hash(town.id, day, g.world.gen.seed) % CONCERT_SHARE === 0)
+  const until = (day + 1) * DAY_MS
+  if (!found || s.town === null || until - g.time < 4 * MINUTE) return null
+  const [town, stop] = found
+  const need = 120
+  const f = FLAVORS.wspolne
+  const order: Order = {
+    id: `koncert-${town.id}-${day}`,
+    kind: 'wspolne',
+    title: fill(f.title, need, town.name),
+    task: fill(f.task, need),
+    joke: f.joke,
+    need,
+    done: 0,
+    reward: 900,
+    time: until - g.time,
+    until: 0,
+    town: town.id,
+    place: {x: stop.x, y: stop.y, name: town.name},
+    mine: 0
+  }
+  order.done = concertOf(g, order).done
+  return order.done >= need ? null : order
+}
+
+// --- Branie i oddawanie ---
+
+export function takeOrder(g: Game, p: Player, stationId: number, id: string): void {
+  const s = g.world.stations.get(stationId) ?? refuse('Nie ma takiej stacji')
+  if (distance(p.x, p.y, s.x + 0.5, s.y + 0.5) > 14) refuse('Trzeba podejść do tablicy')
+  if (p.orders.length >= MAX_ORDERS) refuse('Trzy zlecenia naraz wystarczą')
+  if (p.orderLog.includes(id) || p.orders.some(o => o.id === id)) refuse('To zlecenie już było twoje')
+  const order = ordersAt(g, p, s).find(o => o.id === id) ?? refuse('Ktoś zerwał tę kartkę')
+  order.until = g.time + order.time
+  p.orders.push(order)
+  p.orderLog = [...p.orderLog, id].slice(-12)
+  if (order.kind === 'goscie') {
+    // Goście już stoją na peronie, bo inaczej trzeba by na nich czekać godzinę
+    s.waiting[order.town!] = (s.waiting[order.town!] ?? 0) + order.need
+    g.stationsChanged.add(s)
+    g.world.touch('stacja', s)
+  }
+  if (order.kind === 'tesciowa') {
+    const t = p.riding === null ? undefined : g.world.trains.get(p.riding)
+    if (t && t.motion.v === 0) boardLady(g, p, order, t, s)
+  }
+  save(g, p)
+}
+
+export function dropOrder(g: Game, p: Player, id: string): void {
+  const at = p.orders.findIndex(o => o.id === id)
+  if (at < 0) refuse('Nie masz takiego zlecenia')
+  p.orders.splice(at, 1)
+  save(g, p)
+}
+
+const save = (g: Game, p: Player): void => {
+  g.tell(p, {orders: p.orders})
+  g.world.touch('gracz', p)
+}
+
+function lose(g: Game, p: Player, o: Order, why: string): void {
+  p.orders = p.orders.filter(one => one !== o)
+  g.toast(p, why, 'zle')
+  save(g, p)
+}
+
+function finish(g: Game, p: Player, o: Order): void {
+  p.orders = p.orders.filter(one => one !== o)
+  const share = o.kind === 'wspolne' ? clamp((o.mine ?? 0) / o.need, 0.15, 1) : 1
+  const reward = Math.round(o.reward * share)
+  g.earn(p, reward)
+  g.experience(p, 12 + Math.round(reward / 60))
+  g.toast(p, `${o.title}. Zrobione! +${reward} zł`, 'dobrze')
+  g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'brawo', player: p.id, text: 'Zlecenie zrobione!'})
+  save(g, p)
+  g.bump(p, 'zlecenia')
+}
+
+/** Postęp wszystkich pasujących zleceń */
+export function advanceOrders(g: Game, p: Player, match: (o: Order) => boolean, n = 1): void {
+  if (!p.orders.length) return
+  for (const o of p.orders) {
+    if (o.until < g.time || !match(o)) continue
+    o.done = Math.min(o.need, o.done + n)
+    if (o.done >= o.need) finish(g, p, o)
+    else save(g, p)
+  }
+}
+
+// --- To, co dzieje się na torach ---
+
+/** Pasażerowie wysiedli w mieście */
+export function guestsArrived(g: Game, owner: Player, town: number, n: number): void {
+  if (!owner.orders.length || !g.isOnline(owner.id)) return
+  advanceOrders(g, owner, o => o.kind === 'goscie' && o.town === town, n)
+  const mine = owner.orders.find(o => o.kind === 'wspolne' && o.town === town && o.until >= g.time)
+  if (!mine) return
+  const concert = concertOf(g, mine)
+  concert.done = Math.min(concert.need, concert.done + n)
+  mine.mine = (mine.mine ?? 0) + n
+  for (const {player} of g.sessions.values()) {
+    const o = player.orders.find(one => one.id === mine.id)
+    if (!o) continue
+    o.done = concert.done
+    if (o.done < o.need) save(g, player)
+    else if (o.mine) finish(g, player, o)
+    else lose(g, player, o, 'Koncert już pełny. Bez twojej pomocy.')
+  }
+}
+
+const boardLady = (g: Game, p: Player, o: Order, t: Train, s: Station): void => {
+  if (o.aboard || o.from !== s.id || t.driver?.kind !== 'gracz' || t.driver.id !== p.id) return
+  o.aboard = true
+  g.toast(p, 'Teściowa siedzi. Mówi, że wolniej.')
+  save(g, p)
+}
+
+/** Pociąg stanął na stacji z kimś za sterami */
+export function trainStopped(g: Game, t: Train, s: Station): void {
+  const owner = g.world.players.get(t.owner)
+  if (!owner?.orders.length || !g.isOnline(owner.id)) return
+  for (const o of owner.orders) {
+    if (o.kind === 'tesciowa') {
+      if (o.aboard && o.town === s.town && owner.riding === t.id) advanceOrders(g, owner, one => one === o)
+      else boardLady(g, owner, o, t, s)
+    } else if (o.kind === 'objazd' && !o.seen!.includes(s.id)) {
+      o.seen!.push(s.id)
+      advanceOrders(g, owner, one => one === o)
+    }
+  }
+}
+
+export function trainCrashed(g: Game, t: Train): void {
+  const owner = g.world.players.get(t.owner)
+  const o = owner?.orders.find(one => one.kind === 'tesciowa' && one.aboard)
+  if (owner && o && owner.riding === t.id) lose(g, owner, o, 'Teściowa wysiadła w polu. Walizki też.')
+}
+
+/** Co sekundę: spóźnione zlecenia i listy doniesione na miejsce */
+export function stepOrders(g: Game): void {
+  for (const {player: p} of g.sessions.values()) {
+    if (!p.orders.length) continue
+    for (const o of p.orders) {
+      if (o.until < g.time) lose(g, p, o, `Po czasie: ${o.title}`)
+      else if (o.kind === 'kurier' && p.riding === null && distance(p.x, p.y, o.place!.x + 0.5, o.place!.y + 0.5) < 4)
+        advanceOrders(g, p, one => one === o)
+    }
+  }
+}

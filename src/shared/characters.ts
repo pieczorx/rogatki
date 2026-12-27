@@ -1,4 +1,4 @@
-export type AnimalId = 'szop' | 'kret' | 'bobr' | 'chomik' | 'lis' | 'dzik'
+export type AnimalId = 'szop' | 'kret' | 'bobr' | 'chomik' | 'lis' | 'dzik' | 'bocian' | 'zubr' | 'borsuk' | 'jez' | 'zaba' | 'rys'
 
 export const ANIMALS: Record<AnimalId, {id: AnimalId; name: string}> = {
   szop: {id: 'szop', name: 'Szop'},
@@ -6,7 +6,13 @@ export const ANIMALS: Record<AnimalId, {id: AnimalId; name: string}> = {
   bobr: {id: 'bobr', name: 'Bóbr'},
   chomik: {id: 'chomik', name: 'Chomik'},
   lis: {id: 'lis', name: 'Lis'},
-  dzik: {id: 'dzik', name: 'Dzik'}
+  dzik: {id: 'dzik', name: 'Dzik'},
+  bocian: {id: 'bocian', name: 'Bocian'},
+  zubr: {id: 'zubr', name: 'Żubr'},
+  borsuk: {id: 'borsuk', name: 'Borsuk'},
+  jez: {id: 'jez', name: 'Jeż'},
+  zaba: {id: 'zaba', name: 'Żaba'},
+  rys: {id: 'rys', name: 'Ryś'}
 }
 
 export const ANIMAL_IDS = Object.keys(ANIMALS) as AnimalId[]
@@ -31,7 +37,12 @@ export const HATS = {
   bejsbolowka: 'Bejsbolówka tyłem',
   mikolaj: 'Czapka Mikołaja',
   pierog: 'Wielki pieróg',
-  semafor: 'Semafor na głowie'
+  semafor: 'Semafor na głowie',
+  slomkowy: 'Kapelusz słomkowy',
+  gniazdo: 'Gniazdo z lokatorem',
+  rondo: 'Rondo z wysepką',
+  kogut: 'Kogut z radiowozu',
+  sloik: 'Słoik ogórków'
 } as const
 
 export const GLASSES = {
@@ -43,7 +54,9 @@ export const GLASSES = {
   babcia: 'Okulary babci',
   opaska: 'Opaska pirata',
   kino: 'Okulary 3D',
-  gwiazdy: 'Gwiazdy disco'
+  gwiazdy: 'Gwiazdy disco',
+  nurek: 'Maska z fajką',
+  drzemka: 'Opaska do spania'
 } as const
 
 export const OUTFITS = {
@@ -59,7 +72,11 @@ export const OUTFITS = {
   peleryna: 'Peleryna bohatera',
   ponczo: 'Ponczo z koca',
   lancuch: 'Złoty łańcuch',
-  mundur: 'Mundur zawiadowcy'
+  mundur: 'Mundur zawiadowcy',
+  plecak: 'Plecak turysty',
+  pizama: 'Piżama w paski',
+  kapok: 'Kapok ratunkowy',
+  pszczola: 'Strój pszczoły'
 } as const
 
 export type HatId = keyof typeof HATS

@@ -1,3 +1,4 @@
+import type {GearId} from './characters.ts'
 import type {CrossingCategory} from './protocol.ts'
 import type {TrackLimits} from './rail.ts'
 
@@ -125,6 +126,26 @@ export const EXPLORE_REWARD = 6
 export const BUILD_RANGE = 70
 /** Wsiadać i rozmawiać można z tej odległości */
 export const REACH = 3.2
+
+// --- Zabawa ---
+
+export const GEAR_PRICE: Record<GearId, number> = {hulajnoga: 350, rower: 900, sanki: 1400, traktorek: 1800}
+/** Traktorek zbiera szerzej, za to jedzie najwolniej */
+export const TRACTOR_REACH = 1.8
+
+/** Rzut śnieżką albo pomidorem */
+export const THROW_RANGE = 9
+export const THROW_MS = 1200
+export const HIT_RADIUS = 0.95
+/** Trafienie zwalnia na chwilę, a potem przez jakiś czas nikt już nie trafi tej samej osoby */
+export const SLOW_MS = 3000
+export const SLOW = 0.55
+export const IMMUNE_MS = 9000
+
+export const GIFTS: readonly number[] = [10, 50, 100]
+/** Tyle pieniędzy na dobę gry wolno rozdać, żeby drugie konto nie było bankomatem */
+export const GIFTS_A_DAY = 300
+export const GIFT_REACH = 4
 
 /** Zwrot za wyburzenie */
 export const REFUND = 0.5

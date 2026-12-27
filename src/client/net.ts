@@ -4,6 +4,7 @@ import {tileKey} from '../shared/geo.ts'
 import {distanceToTile, type Motion, poseAt, roomAhead} from '../shared/motion.ts'
 import type {ClientEvents, Drive, ServerEvents, SocketEvents} from '../shared/protocol.ts'
 import {bytes, readWire} from '../shared/wire.ts'
+import {announce, bite, endRace, lostRod, party, setRace} from './party.ts'
 import {actions, addChat, toast, ui} from './state.ts'
 import {profile, secretKey} from './profile.ts'
 import {type RailTrain, world} from './world.ts'
@@ -75,6 +76,12 @@ on('efekt', effect => world.emit('effect', effect))
 on('dymek', t => toast(t.text, t.tone))
 on('czat', addChat)
 on('online', n => (ui.online = n))
+on('megafon', announce)
+on('wydarzenie', event => (party.event = event))
+on('wyscig', setRace)
+on('koniec-wyscigu', endRace)
+on('branie', bite)
+on('bez-wedki', lostRod)
 
 function move(data: Uint8Array): void {
   const steps = readWire(data)
@@ -114,6 +121,8 @@ export function connect(): void {
     ui.clockShift = welcome.time - Date.now()
     ui.me = welcome.me
     ui.online = welcome.online
+    party.event = welcome.event
+    party.race = party.rod = null
     ui.phase = 'gra'
     world.emit('moved', welcome.me.x, welcome.me.y)
   })

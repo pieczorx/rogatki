@@ -1,0 +1,146 @@
+import {
+  BITE_GRACE,
+  BITE_MS,
+  type FishId,
+  fishOf,
+  fishPrice,
+  MAX_TAPS,
+  pickFish,
+  pullSeed,
+  replayPull,
+  type WaterKind,
+  waterNear
+} from '../../shared/fish.ts'
+import type {Catch} from '../../shared/protocol.ts'
+import {type Game, refuse} from '../game.ts'
+import type {Player} from '../types.ts'
+import {addGear} from './fun.ts'
+import {advanceOrders} from './orders.ts'
+
+/** Zarzucona wędka. Co weźmie i kiedy, wie tylko serwer. */
+export interface Cast {
+  /** Skąd łowi: krok w bok zwija wędkę */
+  x: number
+  y: number
+  water: WaterKind
+  biteAt: number
+  /** Ile razy ryba już odpłynęła */
+  missed: number
+  bitten: boolean
+  fish: FishId
+  size: number
+  hooked: {at: number; seed: number} | null
+}
+
+const PATIENCE = 4
+
+function bait(g: Game, c: Cast): void {
+  const {fish, size} = pickFish(c.water, g.time, g.random(), g.random())
+  c.fish = fish
+  c.size = size
+  c.bitten = false
+  c.biteAt = g.time + 2500 + g.random() * 5500
+}
+
+export function cast(g: Game, p: Player): {x: number; y: number} {
+  if (p.riding !== null) refuse('Z pociągu ryby nie biorą')
+  const spot = waterNear((x, y) => g.world.kind(x, y), p.x, p.y) ?? refuse('Tu nie ma wody')
+  if (g.casts.has(p.id)) reel(g, p)
+  const c: Cast = {x: p.x, y: p.y, water: spot.water, biteAt: 0, missed: 0, bitten: false, fish: 'plotka', size: 0, hooked: null}
+  bait(g, c)
+  g.casts.set(p.id, c)
+  g.showPlayer(p)
+  return {x: spot.x + 0.5, y: spot.y + 0.5}
+}
+
+export function reel(g: Game, p: Player): void {
+  if (g.casts.delete(p.id)) g.showPlayer(p)
+}
+
+/** Zwija wędkę z powodem, o którym klient jeszcze nie wie */
+export function cutLine(g: Game, p: Player, why: string): void {
+  reel(g, p)
+  g.out.player(p.id, 'bez-wedki', why)
+}
+
+/** Co takt, bo branie liczy się w ułamkach sekundy */
+export function stepFishing(g: Game): void {
+  for (const [id, c] of g.casts) {
+    const p = g.sessions.get(id)?.player
+    if (!p) {
+      g.casts.delete(id)
+      continue
+    }
+    if (c.hooked) {
+      // Zapas na cały hol i kiepskie łącze; potem ryba uznaje sprawę za zakończoną
+      if (g.time - c.hooked.at > 32_000) cutLine(g, p, 'Ryba się znudziła')
+    } else if (!c.bitten) {
+      if (g.time < c.biteAt) continue
+      c.bitten = true
+      c.biteAt = g.time
+      g.out.player(id, 'branie')
+    } else if (g.time > c.biteAt + BITE_MS + BITE_GRACE) {
+      if (++c.missed >= PATIENCE) cutLine(g, p, 'Przynęta zjedzona. Ryby dziękują.')
+      else bait(g, c)
+    }
+  }
+}
+
+export function strike(g: Game, p: Player): {seed: number; fight: number} {
+  const c = g.casts.get(p.id) ?? refuse('Najpierw zarzuć wędkę')
+  if (c.hooked) return refuse('Już ciągniesz')
+  if (!c.bitten || g.time > c.biteAt + BITE_MS + BITE_GRACE) {
+    bait(g, c)
+    refuse('Za wcześnie! Spłoszona.')
+  }
+  c.hooked = {at: g.time, seed: pullSeed(p.id, g.tick)}
+  return {seed: c.hooked.seed, fight: fishOf(c.fish).fight}
+}
+
+type Records = Partial<Record<FishId, {name: string; size: number}>>
+
+export function land(g: Game, p: Player, taps: unknown): Catch | null {
+  const c = g.casts.get(p.id)
+  if (!c?.hooked) return refuse('Nic nie masz na haczyku')
+  if (!Array.isArray(taps) || taps.length > MAX_TAPS) return refuse('Żyłka się zaplątała')
+  let last = 0
+  for (const t of taps as unknown[]) {
+    if (typeof t !== 'number' || !Number.isFinite(t) || t < last) return refuse('Żyłka się zaplątała')
+    last = t
+  }
+  const {fight} = fishOf(c.fish)
+  const pull = replayPull(c.hooked.seed, fight, taps as number[])
+  // Kto przysłał wynik, zanim zdążył go rozegrać, ten go nie rozegrał
+  const honest = g.time - c.hooked.at >= pull.time - 700
+  reel(g, p)
+  if (pull.end !== 'zlowiona' || !honest) return null
+
+  const {fish, size} = c
+  const {junk, name} = fishOf(fish)
+  const price = fishPrice(fish, size)
+  const best = size > (p.fish[fish] ?? 0)
+  if (best) {
+    p.fish[fish] = size
+    g.tell(p, {fish: p.fish})
+  }
+  const records = g.world.noted<Records>('ryby', {})
+  const old = records[fish]
+  const record = !junk && size > (old?.size ?? 0)
+  if (record) {
+    records[fish] = {name: p.name, size}
+    g.world.note('ryby', records)
+    // Pierwsza płotka na serwerze to jeszcze nie sensacja
+    const [small, big] = fishOf(fish).size
+    if (old && size > small + (big - small) * 0.45) g.out.all('megafon', `${p.name}: ${name}, ${size} cm. Nowy rekord!`)
+  }
+  g.earn(p, price)
+  g.experience(p, junk ? 2 : 4 + Math.round(fight * 10))
+  g.bump(p, junk ? 'smieci' : 'ryby')
+  if (!junk) advanceOrders(g, p, o => o.kind === 'ryby')
+  if (fish === 'skladak' && !p.gears.includes('rower')) {
+    addGear(g, p, 'rower')
+    g.toast(p, 'Składak już twój. Mokre siodełko gratis.', 'dobrze')
+  }
+  g.world.touch('gracz', p)
+  return {fish, size, price, best, record}
+}

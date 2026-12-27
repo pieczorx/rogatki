@@ -16,7 +16,9 @@ import type {
 } from '../shared/protocol.ts'
 import {VIEW} from '../shared/protocol.ts'
 import type {TileView} from '../shared/rail.ts'
+import {frozenAt, standable} from '../shared/seasons.ts'
 import {type Deposit, isRock, isWater, Terrain, WorldGen} from '../shared/worldgen.ts'
+import {serverNow} from './state.ts'
 
 export interface ClientChunk {
   key: number
@@ -98,7 +100,14 @@ export class ClientWorld implements TileView {
   }
 
   emit<K extends keyof WorldEvents>(name: K, ...args: Parameters<WorldEvents[K]>): void {
-    for (const run of this.#listeners[name] ?? []) (run as (...a: Parameters<WorldEvents[K]>) => void)(...args)
+    for (const run of this.#listeners[name] ?? []) {
+      try {
+        ;(run as (...a: Parameters<WorldEvents[K]>) => void)(...args)
+      } catch (error) {
+        // Jeden zepsuty słuchacz nie może zabrać zdarzenia pozostałym
+        console.error(`[świat] ${name}`, error)
+      }
+    }
   }
 
   /** Nowe połączenie zaczyna od czystej kartki: serwer przyśle okolicę od nowa */
@@ -285,10 +294,12 @@ export class ClientWorld implements TileView {
     const x = Math.floor(px)
     const y = Math.floor(py)
     if (!inWorld(x, y) || !this.#tile(x, y)) return false
+    const track = this.rail(x, y) | this.tram(x, y)
+    const road = this.road(x, y)
     const kind = this.kind(x, y)
-    if (isWater(kind)) return (this.rail(x, y) | this.tram(x, y) | this.road(x, y)) !== 0
-    if (isRock(kind)) return (this.rail(x, y) | this.tram(x, y)) !== 0
-    return !this.#occupied.has(tileKey(x, y))
+    // Dom omija się bokiem, ale tor i droga są wolne nawet pod przystankiem
+    if (this.#occupied.has(tileKey(x, y)) && !isWater(kind) && !isRock(kind)) return false
+    return standable(kind, track, road, frozenAt(serverNow()))
   }
 
   townAt(x: number, y: number): TownInfo | undefined {

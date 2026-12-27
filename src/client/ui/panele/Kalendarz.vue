@@ -1,0 +1,270 @@
+<script setup lang="ts">
+import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
+import {DAY_MS, hourAt, SEASON_MS, SEASON_NAMES, type Season, WEATHER_NAMES, yearAt} from '../../../shared/climate.ts'
+import {EVENTS, planFor, weatherNow} from '../../../shared/events.ts'
+import {growsNow} from '../../../shared/finds.ts'
+import {railState, troubleAt} from '../../../shared/seasons.ts'
+import {party} from '../../party.ts'
+import {actions, serverNow, ui} from '../../state.ts'
+import Arkusz from '../Arkusz.vue'
+import Ikona from '../Ikona.vue'
+import Skarb from '../Skarb.vue'
+import {godzina} from '../slowa.ts'
+
+/** Kalendarz: cały rok na jednym pasku, dzisiejsze wydarzenie, pogoda na kilka godzin i to, co teraz rośnie */
+const teraz = ref(serverNow())
+let zegar = 0
+onMounted(() => (zegar = window.setInterval(() => (teraz.value = serverNow()), 1000)))
+onBeforeUnmount(() => clearInterval(zegar))
+
+const doba = computed(() => Math.floor(teraz.value / DAY_MS))
+const rok = computed(() => yearAt(teraz.value))
+const pierwszy = computed(() => doba.value - (doba.value % 8))
+const dni = computed(() =>
+  Array.from({length: 8}, (_, i) => {
+    const nr = pierwszy.value + i
+    const plan = planFor(nr)
+    return {nr, pora: yearAt((nr + 0.5) * DAY_MS).season, plan, dzis: nr === doba.value, minal: plan.until <= teraz.value}
+  })
+)
+const czesc = computed(() => (teraz.value % DAY_MS) / DAY_MS)
+
+const plan = computed(() => {
+  const dzis = planFor(doba.value)
+  return dzis.until > teraz.value ? dzis : planFor(doba.value + 1)
+})
+const trwa = computed(() => teraz.value >= plan.value.from)
+const minut = (ms: number): string => (ms < 60_000 ? `${Math.max(1, Math.ceil(ms / 1000))} s` : `${Math.ceil(ms / 60_000)} min`)
+const kiedy = computed(() =>
+  trwa.value ? `jeszcze ${minut(plan.value.until - teraz.value)}` : `za ${minut(plan.value.from - teraz.value)}`
+)
+const gdzie = computed(() => (party.event?.id === plan.value.id ? party.event : null))
+/** Kometa i zamieć są wszędzie, więc nie ma dokąd patrzeć */
+const maMiejsce = computed(() => gdzie.value && !['kometa', 'stulecia', 'punktualnie'].includes(plan.value.kind))
+
+const HOUR = DAY_MS / 24
+const prognoza = computed(() => {
+  const start = Math.floor(teraz.value / (HOUR * 3)) * HOUR * 3
+  return Array.from({length: 6}, (_, i) => {
+    const t = i ? start + i * 3 * HOUR : teraz.value
+    return {t, h: i ? godzina(Math.round(hourAt(t))) : 'teraz', znak: weatherNow(t).kind, noc: hourAt(t) > 20.5 || hourAt(t) < 5}
+  })
+})
+
+const TORY: Record<ReturnType<typeof troubleAt>, string> = {
+  brak: 'Tory wolne',
+  snieg: 'Śnieg na torach',
+  zamiec: 'Zamieć na torach',
+  stulecia: 'Tory pod zaspą',
+  liscie: 'Liście na torach',
+  'mokre-liscie': 'Mokre liście na torach',
+  upal: 'Szyny się rozszerzają'
+}
+const tory = computed(() => {
+  const klopot = troubleAt(teraz.value)
+  const {speed, brake} = railState(klopot, false)
+  const skutki = [
+    speed < 0.99 && `wolniej o ${Math.round((1 - speed) * 100)}%`,
+    brake < 0.95 && `hamowanie dłuższe o ${Math.round((1 / brake - 1) * 100)}%`
+  ]
+  return {klopot, opis: TORY[klopot], skutek: skutki.filter(Boolean).join(', ')}
+})
+const rosnie = computed(() => growsNow(teraz.value))
+const zostalo = computed(() => minut(SEASON_MS - (teraz.value % SEASON_MS)))
+const KOLOR: Record<Season, string> = {wiosna: '#a9dc74', lato: '#ffd24a', jesien: '#f0954a', zima: '#cfe4f6'}
+</script>
+
+<template>
+  <Arkusz :tytul="SEASON_NAMES[rok.season]" :podtytul="`Jeszcze ${zostalo}`">
+    <section class="sekcja">
+      <ol class="rok" :style="{'--teraz': (doba - pierwszy + czesc) / 8}">
+        <li
+          v-for="d in dni"
+          :key="d.nr"
+          :class="{dzis: d.dzis, minal: d.minal && !d.dzis}"
+          :style="{background: KOLOR[d.pora]}"
+          :title="EVENTS[d.plan.kind].name"
+        >
+          <Ikona :znak="d.plan.kind" :opis="EVENTS[d.plan.kind].name" />
+        </li>
+      </ol>
+    </section>
+
+    <section class="sekcja wydarzenie" :class="{trwa}">
+      <span class="znak sciete"><Ikona :znak="plan.kind" /></span>
+      <div>
+        <h3>{{ EVENTS[plan.kind].name }} <span class="kiedy liczba">{{ kiedy }}</span></h3>
+        <p v-if="maMiejsce">{{ gdzie!.place }}. {{ EVENTS[plan.kind].what }}.</p>
+        <p v-else>{{ EVENTS[plan.kind].what }}.</p>
+        <button v-if="maMiejsce && ui.me" type="button" class="guzik" data-start @click="actions.lookAt(gdzie!.x, gdzie!.y)">
+          <Ikona znak="oko" /> Pokaż
+        </button>
+      </div>
+    </section>
+
+    <section class="sekcja">
+      <ol class="prognoza">
+        <li v-for="p in prognoza" :key="p.t" :class="{noc: p.noc}">
+          <span class="liczba">{{ p.h }}</span>
+          <Ikona :znak="p.znak === 'slonce' && p.noc ? 'ksiezyc' : p.znak" :opis="WEATHER_NAMES[p.znak]" />
+        </li>
+      </ol>
+      <p class="tory" :class="{klopot: tory.klopot !== 'brak'}">
+        <Ikona znak="tory" /> <b>{{ tory.opis }}</b> <span v-if="tory.skutek">{{ tory.skutek }}</span>
+      </p>
+    </section>
+
+    <section v-if="rosnie.length" class="sekcja">
+      <h3>Do znalezienia</h3>
+      <div class="rosnie"><Skarb v-for="id in rosnie" :key="id" :find="id" :wys="54" /></div>
+    </section>
+  </Arkusz>
+</template>
+
+<style scoped>
+.rok {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 3px;
+  padding-bottom: 14px;
+}
+
+.rok li {
+  --ikona: 24px;
+  display: grid;
+  place-items: center;
+  height: 50px;
+  color: #3a3220;
+}
+
+.rok li:first-child {
+  border-radius: 10px 0 0 10px;
+  corner-shape: bevel;
+}
+
+.rok li:last-child {
+  border-radius: 0 10px 10px 0;
+  corner-shape: bevel;
+}
+
+.minal {
+  opacity: 0.45;
+}
+
+.dzis {
+  box-shadow: inset 0 0 0 3px var(--granat);
+}
+
+/* Wskazówka przesuwa się po roku co sekundę */
+.rok::after {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--teraz) * 100% - 8px);
+  width: 16px;
+  height: 12px;
+  background: var(--czerwien);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  content: '';
+}
+
+.wydarzenie {
+  display: grid;
+  grid-template-columns: 66px 1fr;
+  gap: 14px;
+}
+
+.znak {
+  --faza: 14px;
+  --ikona: 38px;
+  display: grid;
+  place-items: center;
+  height: 66px;
+  background: var(--papier-c);
+  color: var(--granat);
+}
+
+.trwa .znak {
+  background: var(--zolty);
+  box-shadow: 0 4px 0 var(--zolty-c);
+  animation: dysz 1.6s ease-in-out infinite;
+}
+
+@keyframes dysz {
+  50% {
+    scale: 1.07;
+    rotate: -3deg;
+  }
+}
+
+.wydarzenie h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 10px;
+  font-size: 27px;
+}
+
+.kiedy {
+  color: var(--szary);
+  font: 680 19px/1 var(--napis);
+}
+
+.trwa .kiedy {
+  color: var(--czerwien-c);
+}
+
+.wydarzenie .guzik {
+  --ikona: 20px;
+  margin-top: 8px;
+}
+
+.prognoza {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+}
+
+.prognoza li {
+  --ikona: 32px;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 8px 2px 9px;
+  border-radius: 7px;
+  corner-shape: bevel;
+  background: #d8eef7;
+  color: #2f6c93;
+  font: 680 17px/1 var(--napis);
+}
+
+.prognoza .noc {
+  background: #24386b;
+  color: #d9e4ff;
+}
+
+.tory {
+  --ikona: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 9px;
+  margin-top: 12px;
+  font-size: 15px;
+}
+
+.tory b {
+  font: 720 20px/1.1 var(--napis);
+}
+
+.klopot b {
+  color: var(--czerwien-c);
+}
+
+.rosnie {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+</style>

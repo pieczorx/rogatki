@@ -1,5 +1,6 @@
-import {EXPLORE_REWARD, levelFor, OFFLINE_MS, RUN_SPEED, SIGHT, START_MONEY, PRICE_MAX, PRICE_MIN, townValue} from '../shared/balance.ts'
-import {cleanLook, cleanName, DEFAULT_LOOK, type Look} from '../shared/characters.ts'
+import {EXPLORE_REWARD, levelFor, OFFLINE_MS, PRICE_MAX, PRICE_MIN, RUN_SPEED, SIGHT, START_MONEY, townValue} from '../shared/balance.ts'
+import {cleanLook, cleanName, DEFAULT_LOOK, GEARS, type Look} from '../shared/characters.ts'
+import type {WorldEvent} from '../shared/events.ts'
 import {CHUNK, chunkAt, chunkKey, chunkOf, clamp, DX, DY, hasDir, inChunks, inWorld, SIDES, tileKey, toChunk} from '../shared/geo.ts'
 import {GOALS, type Stat} from '../shared/goals.ts'
 import {cutAhead, headTile, poseAt, tileAt} from '../shared/motion.ts'
@@ -20,29 +21,36 @@ import {
   VIEW,
   type Welcome
 } from '../shared/protocol.ts'
+import type {Race} from '../shared/races.ts'
+import {frozenAt, standable} from '../shared/seasons.ts'
 import {WireWriter} from '../shared/wire.ts'
-import {isRock, isWater} from '../shared/worldgen.ts'
 import {act} from './actions.ts'
+import {type Cast, cutLine, stepFishing} from './do/fishing.ts'
+import {awardTitles, stepGears} from './do/fun.ts'
+import {advanceOrders, stepOrders} from './do/orders.ts'
+import {checkFinish, stepRaces} from './do/race.ts'
 import {raw} from './raw.ts'
 import {honk, stepCrossings} from './sim/crossings.ts'
+import {eventNow, stepEvents} from './sim/events.ts'
 import {stepIndustry} from './sim/industry.ts'
 import {Network} from './sim/network.ts'
 import {exchange, spawnPassengers} from './sim/passengers.ts'
+import {type Climate, climateAt, shore, stepSeasons} from './sim/seasons.ts'
 import {stepTowns} from './sim/towns.ts'
 import {specOf, stepTrain} from './sim/trains.ts'
-import type {Building, Crossing, Outbox, Player, Station, Town, Train} from './types.ts'
+import {type Building, type Crossing, freshHobby, type Outbox, type Player, type Station, type Town, type Train} from './types.ts'
 import type {World} from './world.ts'
 
-/** Odmowa z powodem, który gracz zobaczy na ekranie */
 /** Tylu kroków z jednego kawałka mapy leci w jednym takcie. W tłumie każdy odświeża się rzadziej, zamiast zatkać wszystkim łącza. */
 const CROWD = 40
 
+/** Odmowa z powodem, który gracz zobaczy na ekranie */
 export class Refusal extends Error {}
 export const refuse = (reason: string): never => {
   throw new Refusal(reason)
 }
 
-interface Session {
+export interface Session {
   player: Player
   /** Kawałki, które klient ma u siebie */
   chunks: Set<number>
@@ -53,6 +61,11 @@ interface Session {
   strideAt: number
   run: boolean
   honkedAt: number
+  /** Kiedy znowu wolno zrobić daną rzecz */
+  readonly ready: Map<string, number>
+  /** Oberwanie pomidorem zwalnia do tej chwili, a do drugiej nikt już nie trafi */
+  slowUntil: number
+  immuneUntil: number
 }
 
 const HORN_MS = 400
@@ -73,6 +86,13 @@ export class Game {
   readonly random: () => number
   time: number
   tick = 0
+  /** Zarzucone wędki */
+  readonly casts = new Map<number, Cast>()
+  readonly races = new Map<number, Race>()
+  /** Zapowiedziane albo trwające wydarzenie świata */
+  event: WorldEvent | null = null
+  eventOn = false
+  climate: Climate
 
   readonly #walked = new Set<Player>()
   readonly #me = new Map<number, Partial<Me>>()
@@ -84,6 +104,7 @@ export class Game {
     this.clock = clock
     this.random = random
     this.time = clock()
+    this.climate = climateAt(this.time)
     this.network = new Network(world)
     this.#ensureSpawn()
   }
@@ -118,11 +139,13 @@ export class Game {
         stats: {},
         explored: [],
         riding: null,
-        seen: this.time
+        seen: this.time,
+        ...freshHobby()
       }
       this.world.addPlayer(player)
     }
-    if (!this.canStand(player.x, player.y)) Object.assign(player, this.spawnSpot())
+    // Lód mógł stopnieć pod kimś, kto wyszedł z gry na środku jeziora
+    if (!this.canStand(player.x, player.y)) Object.assign(player, shore(this, player.x, player.y) ?? this.spawnSpot())
     player.seen = this.time
     const session: Session = {
       player,
@@ -132,7 +155,10 @@ export class Game {
       stride: 3,
       strideAt: this.time,
       run: false,
-      honkedAt: 0
+      honkedAt: 0,
+      ready: new Map(),
+      slowUntil: 0,
+      immuneUntil: 0
     }
     this.sessions.set(player.id, session)
     this.world.touch('gracz', player)
@@ -149,7 +175,8 @@ export class Game {
       profile: {name: player.name, look: player.look},
       explored: player.explored,
       towns: towns.map(t => this.townInfo(t)),
-      online: this.sessions.size
+      online: this.sessions.size,
+      event: this.event
     }
   }
 
@@ -165,6 +192,7 @@ export class Game {
     if (!session) return
     const {player} = session
     if (player.riding !== null) this.stepOff(player)
+    this.casts.delete(id)
     player.seen = this.time
     this.world.touch('gracz', player)
     for (const key of session.chunks) this.#unwatch(key)
@@ -198,10 +226,34 @@ export class Game {
     const x = Math.floor(px)
     const y = Math.floor(py)
     if (!inWorld(x, y)) return false
-    const kind = this.world.kind(x, y)
-    if (isWater(kind)) return (this.world.rail(x, y) | this.world.tram(x, y) | this.world.road(x, y)) !== 0
-    // W górę wchodzi się tylko tunelem
-    return !isRock(kind) || (this.world.rail(x, y) | this.world.tram(x, y)) !== 0
+    return standable(this.world.kind(x, y), this.world.rail(x, y) | this.world.tram(x, y), this.world.road(x, y), frozenAt(this.time))
+  }
+
+  /** Czy minęło dość czasu od poprzedniego razu; jeśli tak, zaczyna odliczać od nowa */
+  ready(p: Player, what: string, ms: number): boolean {
+    const s = this.sessions.get(p.id)
+    if (!s || (s.ready.get(what) ?? 0) > this.time) return false
+    s.ready.set(what, this.time + ms)
+    return true
+  }
+
+  /** Stawia gracza w innym miejscu i mówi o tym jemu i sąsiadom */
+  teleport(p: Player, x: number, y: number): void {
+    p.x = x
+    p.y = y
+    const s = this.sessions.get(p.id)
+    if (s) {
+      s.stride = 3
+      if (s.center !== chunkAt(x, y)) this.#look(s)
+    }
+    this.tell(p, {x, y})
+    this.showPlayer(p)
+    this.world.touch('gracz', p)
+  }
+
+  /** Coś się w postaci zmieniło: pojazd, tytuł, wędka */
+  showPlayer(p: Player): void {
+    if (this.sessions.has(p.id)) this.out.chunk(chunkAt(p.x, p.y), 'gracze', [this.playerInfo(p)])
   }
 
   // --- Chodzenie i widok ---
@@ -210,7 +262,9 @@ export class Game {
     const s = this.sessions.get(id)
     if (!s || s.player.riding !== null || !Number.isFinite(x) || !Number.isFinite(y)) return
     const p = s.player
-    s.stride = Math.min(RUN_SPEED * 1.5, s.stride + ((this.time - s.strideAt) / 1000) * RUN_SPEED * 1.15)
+    // Trafienie pomidorem klient liczy dokładnie, a serwer z zapasem, bo wieść o nim idzie przez sieć
+    const pace = RUN_SPEED * (p.gear ? GEARS[p.gear].speed : 1) * (s.slowUntil > this.time ? 0.8 : 1)
+    s.stride = Math.min(pace * 1.5, s.stride + ((this.time - s.strideAt) / 1000) * pace * 1.15)
     s.strideAt = this.time
     const move = Math.hypot(x - p.x, y - p.y)
     if (move > s.stride || !this.canStand(x, y)) {
@@ -222,6 +276,9 @@ export class Game {
     p.x = x
     p.y = y
     this.#walked.add(p)
+    const cast = this.casts.get(id)
+    if (cast && Math.hypot(x - cast.x, y - cast.y) > 0.7) cutLine(this, p, 'Wędka zwinięta')
+    checkFinish(this, p)
   }
 
   /** Przenosi gracza razem z pociągiem */
@@ -289,6 +346,7 @@ export class Game {
       this.earn(p, reward * EXPLORE_REWARD)
       this.experience(p, reward)
       this.bump(p, 'odkryte', reward)
+      advanceOrders(this, p, o => o.kind === 'wyprawa', reward)
     }
     this.world.touch('gracz', p)
   }
@@ -401,7 +459,7 @@ export class Game {
   }
 
   experience(p: Player, amount: number): void {
-    p.xp += amount
+    p.xp += eventNow(this, 'kometa') ? amount * 2 : amount
     const level = levelFor(p.xp)
     this.tell(p, {xp: p.xp})
     if (level > p.level) {
@@ -422,6 +480,7 @@ export class Game {
       this.earn(p, goal.reward)
       this.experience(p, 15 + p.goal * 5)
     }
+    awardTitles(this, p, stat)
     this.world.touch('gracz', p)
   }
 
@@ -434,7 +493,13 @@ export class Game {
     for (const t of this.world.trains.values()) stepTrain(this, t, dt)
     if (this.tick % 3 === 0) for (const t of this.world.trains.values()) exchange(this, t, dt * 3)
     if (this.tick % 5 === 0) this.#explorers()
+    if (this.casts.size) stepFishing(this)
     if (this.tick % 10 === 0) {
+      stepSeasons(this)
+      stepEvents(this)
+      stepGears(this)
+      stepOrders(this)
+      if (this.races.size) stepRaces(this)
       stepCrossings(this)
       spawnPassengers(this, 1)
       stepIndustry(this, 1)
@@ -545,12 +610,26 @@ export class Game {
   // --- Opisy dla klienta ---
 
   meOf(p: Player): Me {
-    const {id, money, xp, level, x, y, riding, goal} = p
-    return {id, money, xp, level, x, y, riding, goal, stats: p.stats as Record<string, number>}
+    const {id, money, xp, level, x, y, riding, goal, gear, gears, pocket, taken, album, pages, fish, orders, title, titles} = p
+    const stats = p.stats as Record<string, number>
+    return {id, money, xp, level, x, y, riding, goal, stats, gear, gears, pocket, taken, album, pages, fish, orders, title, titles}
   }
 
   playerInfo(p: Player): PlayerInfo {
-    return {id: p.id, name: p.name, look: p.look, level: p.level, x: p.x, y: p.y, riding: p.riding}
+    const {id, name, look, level, x, y, riding, title} = p
+    const activity = this.casts.has(id) ? 'lowi' : null
+    return {
+      id,
+      name,
+      look,
+      level,
+      x,
+      y,
+      riding,
+      ...(title && {title}),
+      ...(p.gear && riding === null && {gear: p.gear}),
+      ...(activity && {activity})
+    }
   }
 
   nameOf(owner: number | null): string {

@@ -17,6 +17,11 @@ export type Panel =
   | {kind: 'ranking'}
   | {kind: 'cele'}
   | {kind: 'ustawienia'}
+  | {kind: 'zlecenia'; station?: number}
+  | {kind: 'album'}
+  | {kind: 'garaz'}
+  | {kind: 'kalendarz'}
+  | {kind: 'prezent'; player: number}
 
 /** Narzędzie w ręku. Null = zwykłe chodzenie. */
 export type BuildTool =
@@ -85,7 +90,12 @@ export const ui = reactive({
   /** Obrót kamery w radianach, do kompasu i minimapy */
   heading: 0,
   /** Godzina w świecie gry, 0-24 */
-  hour: 10
+  hour: 10,
+  /** Kamera jest w świecie (z oczu albo zza pleców), a nie nad nim */
+  eyes: false,
+  view: 'gora' as 'gora' | 'plecy' | 'oczy',
+  /** Mysz obraca głowę i jest schowana */
+  grabbed: false
 })
 
 /** Wypełnia je net.ts i game.ts. Panele i wejście wołają tylko to, więc nie zależą od sieci ani od obrazu 3D. */
@@ -98,6 +108,8 @@ export const actions = {
   steer: (_value: -1 | 0 | 1): void => undefined,
   rotate: (_by: number): void => undefined,
   zoom: (_by: number): void => undefined,
+  /** Widok z oczu i z powrotem */
+  eyes: (): void => undefined,
   /** Kamera leci na chwilę w inne miejsce świata */
   lookAt: (_x: number, _y: number): void => undefined,
   effect: (_effect: Effect): void => undefined

@@ -1,5 +1,6 @@
 import {TRACK_FEE} from '../../shared/balance.ts'
 import {BRAKE, COAST, type Consist, consistOf} from '../../shared/consist.ts'
+import {PIGEON_SPEED} from '../../shared/events.ts'
 import {type Dir, DX, DY, opposite, type Point, stepLength, tileKey} from '../../shared/geo.ts'
 import {
   advance,
@@ -15,9 +16,11 @@ import {
   trimTail
 } from '../../shared/motion.ts'
 import {chooseExit, exits} from '../../shared/rail.ts'
+import {railState, troubleAt} from '../../shared/seasons.ts'
 import type {Game} from '../game.ts'
 import type {Station, Train} from '../types.ts'
 import {bump, forget, lookAhead} from './crossings.ts'
+import {flock} from './events.ts'
 import {stationOf} from './passengers.ts'
 
 /** Pociąg stojący i jadący bez zmian też przypomina o sobie, żeby klient nie rozjechał się z serwerem */
@@ -147,22 +150,27 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
 
   const spec = specOf(t)
   const wants = t.driver !== null && t.throttle > 0
+  // Śnieg, liście i upał zmieniają liczby w Motion, więc klient jedzie z nimi tak samo jak serwer
+  const state = railState(troubleAt(g.time), spec.plow)
+  const brake = BRAKE * state.brake
   if (wants) {
-    m.acc = spec.acc
+    m.acc = spec.acc * state.acc
+    const head = headTile(m)
+    const speed = g.eventOn && flock(g, head.x, head.y) ? Math.min(PIGEON_SPEED, spec.speed) : spec.speed * state.speed
     // Zapas, żeby zdążyć wyhamować i żeby klient znał drogę na kilka sekund naprzód
-    const need = brakingDistance(spec.speed, BRAKE) + 5
+    const need = brakingDistance(spec.speed, brake) + 5
     let open = true
     while (open && roomAhead(m) < need) open = extend(g, t)
     const room = roomAhead(m)
-    if (!open && room <= brakingDistance(m.v, BRAKE) + m.v * dt + 0.05) {
+    if (!open && room <= brakingDistance(m.v, brake) + m.v * dt + 0.05) {
       // Hamulec dobrany tak, żeby stanąć równo na końcu znanego toru, a nie pół pola przed nim
-      if (m.v === 0 && room < 0.05) setTarget(g, t, 0, BRAKE)
+      if (m.v === 0 && room < 0.05) setTarget(g, t, 0, brake)
       else if (m.target > 0) setTarget(g, t, 0, Math.max(0.5, (m.v * m.v) / (2 * Math.max(0.05, room))))
     } else {
-      setTarget(g, t, spec.speed, BRAKE)
+      setTarget(g, t, speed, brake)
     }
   } else {
-    setTarget(g, t, 0, t.throttle < 0 || t.driver === null ? BRAKE : COAST)
+    setTarget(g, t, 0, t.throttle < 0 || t.driver === null ? brake : COAST)
   }
 
   if (m.v === 0 && m.target === 0) {

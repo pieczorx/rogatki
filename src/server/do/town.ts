@@ -16,7 +16,7 @@ import type {RankingRow, TownDetails} from '../../shared/protocol.ts'
 import {isBuildable, isWater, Terrain} from '../../shared/worldgen.ts'
 import {needNear, needTool} from '../actions.ts'
 import {type Game, refuse} from '../game.ts'
-import {growHouse, townDetails} from '../sim/towns.ts'
+import {adoptStations, growHouse, townDetails} from '../sim/towns.ts'
 import type {Building, Player, Town} from '../types.ts'
 import {plotOrigin, World} from '../world.ts'
 
@@ -92,17 +92,6 @@ const sendPlots = (g: Game, plots: number[], town: number): void => {
   for (const plot of plots) {
     const o = plotOrigin(plot)
     g.out.chunk(chunkAt(o.x, o.y), 'dzialki', [[plot, town]])
-  }
-}
-
-/** Po zmianie granic stacje z okolicy mogą zacząć obsługiwać inne miasto */
-function adoptStations(g: Game): void {
-  for (const s of g.world.stations.values()) {
-    const town = g.world.townNear(s.x, s.y)?.id ?? null
-    if (town === s.town) continue
-    s.town = town
-    g.world.touch('stacja', s)
-    g.stationsChanged.add(s)
   }
 }
 
@@ -238,7 +227,8 @@ export function demolish(g: Game, p: Player, id: number): undefined {
   const town = b.town === null ? null : theTown(g, b.town)
   if (b.owner !== p.id && town?.owner !== p.id) refuse('To nie twój budynek')
   needNear(p, b.x, b.y)
-  const price = BUILDINGS.get(b.type)!.price ?? 0
+  // Blok, który wyrósł sam, nikogo nic nie kosztował, więc nie ma czego zwracać
+  const price = b.owner === null ? 0 : (BUILDINGS.get(b.type)!.price ?? 0)
   g.world.removeBuilding(b)
   if (town) {
     town.invested = Math.max(0, town.invested - price)

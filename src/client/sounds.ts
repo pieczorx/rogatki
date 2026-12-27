@@ -1,19 +1,23 @@
 import {watch} from 'vue'
 import {vehicle} from '../shared/catalog/vehicles.ts'
+import {yearAt} from '../shared/climate.ts'
+import {weatherNow} from '../shared/events.ts'
 import type {Action, CarInfo, Effect} from '../shared/protocol.ts'
 import {isRock, isWater, Terrain} from '../shared/worldgen.ts'
 import {audio, type LoopHandle, type LoopName, type SoundName} from './audio/audio.ts'
+import {party} from './party.ts'
 import {profile} from './profile.ts'
 import type {Cue} from './render/crossings.ts'
 import type {Stage} from './render/stage.ts'
 import type {Trains} from './render/trains.ts'
-import {acted, ui} from './state.ts'
+import {acted, serverNow, ui} from './state.ts'
 import {world} from './world.ts'
 
 interface Engine {
   motor: LoopHandle
   rails: LoopHandle
   brake: LoopHandle | null
+  wipers: LoopHandle | null
   speed: number
 }
 
@@ -61,6 +65,12 @@ const ACTION_SOUNDS: Partial<Record<Action['t'], SoundName>> = {
   tabliczka: 'zakup',
   dzialka: 'pieczatka',
   krowa: 'krowa',
+  zbierz: 'zbierz',
+  'kup-pojazd': 'zakup',
+  'wez-zlecenie': 'pieczatka',
+  tytul: 'pieczatka',
+  wyscig: 'gwizdek',
+  dolacz: 'gwizdek',
   wsiadz: 'drzwi-zamknij',
   wysiadz: 'drzwi-otworz'
 }
@@ -74,6 +84,8 @@ export class Sounds {
   readonly #bells = new Map<string, LoopHandle>()
   #slow = 0
   #stride = 0
+  #flash = 0
+  #hour = -1
 
   constructor() {
     watch(
@@ -89,6 +101,12 @@ export class Sounds {
       () => ui.toasts.at(-1),
       t => {
         if (t?.tone === 'zle') audio.play(/Brakuje|pieni/.test(t.text) ? 'brak-pieniedzy' : 'ui-blad', {volume: 0.7})
+      }
+    )
+    watch(
+      () => party.megafon?.id,
+      id => {
+        if (id !== undefined) audio.play('zapowiedz', {volume: 0.7})
       }
     )
     watch(
@@ -155,6 +173,16 @@ export class Sounds {
       const w = world.players.get(e.player)
       if (w) audio.at('mamrot', w.x, w.y, {rate: 1.25})
     } else if (e.t === 'awans' && e.player === ui.me?.id) audio.play('awans')
+    else if (e.t === 'gest' || e.t === 'prezent' || e.t === 'brawo') {
+      const mine = e.player === ui.me?.id
+      const at = mine ? ui.me : world.players.get(e.player)
+      if (!at) return
+      if (e.t === 'prezent') audio.at('prezent', at.x, at.y, {delay: 500})
+      else if (e.t === 'brawo') audio.at('oklaski', at.x, at.y, {volume: mine ? 0.8 : 0.4})
+      else if (e.gesture === 'smieje') audio.at('smiech', at.x, at.y)
+      else if (e.gesture === 'kibicuje') audio.at('oklaski', at.x, at.y, {volume: 0.4})
+      else if (e.gesture === 'placze') audio.at('mamrot', at.x, at.y, {rate: 0.75, volume: 0.7})
+    } else if (e.t === 'rzut') audio.at('rzut', e.x, e.y, {delay: 300})
   }
 
   /** Krok co stały kawałek drogi, z dźwiękiem podłoża */
@@ -165,20 +193,41 @@ export class Sounds {
     const x = Math.floor(at.x)
     const y = Math.floor(at.y)
     const kind = world.kind(x, y)
-    const hard = world.road(x, y) || world.rail(x, y) || world.tram(x, y)
-    audio.play(isWater(kind) ? 'krok-deski' : hard || kind >= Terrain.HILL ? 'krok-zwir' : 'krok-trawa', {volume: 0.35})
+    const year = yearAt(serverNow())
+    const street = world.road(x, y) !== 0
+    const track = world.rail(x, y) !== 0 || world.tram(x, y) !== 0
+    let name: SoundName = 'krok-trawa'
+    if (isWater(kind)) name = !street && !track && year.ice > 0.5 ? 'krok-snieg' : 'krok-deski'
+    // Ulice są odśnieżone, a wszędzie indziej zimą skrzypi
+    else if (street) name = world.townAt(x, y) ? 'krok-chodnik' : 'krok-zwir'
+    else if (year.snow > 0.45) name = 'krok-snieg'
+    else if (track || kind >= Terrain.HILL) name = 'krok-zwir'
+    audio.play(name, {volume: 0.35})
   }
 
   update(dt: number, s: Scene): void {
     const {focus} = s.stage
-    audio.listener(focus.x, focus.z, s.stage.turned, s.stage.distance / 34)
+    audio.listener(focus.x, focus.z, s.stage.turned, s.stage.inside > 0.5 ? 0.15 : s.stage.distance / 34)
     this.#trains(s)
     this.#ring(s.ringing, focus.x, focus.z)
+    this.#thunder(s.stage)
     this.#slow -= dt
     if (this.#slow > 0) return
     this.#slow = 0.6
     this.#surroundings(focus.x, focus.z)
     audio.music(ui.phase === 'start' ? 'start' : ui.drive ? 'jazda' : ui.tool ? 'budowa' : ui.hour > 21 || ui.hour < 5.5 ? 'noc' : 'spacer')
+  }
+
+  /** Najpierw błysk, potem grzmot: im mniejsza burza, tym dalej */
+  #thunder(stage: Stage): void {
+    if (stage.flash > 0.5 && this.#flash <= 0.5) {
+      const near = Math.random() < stage.weather.storm * 0.6
+      audio.play(near ? 'grzmot' : 'grzmot-daleko', {
+        delay: near ? 350 + Math.random() * 700 : 1500 + Math.random() * 2500,
+        volume: near ? 0.8 : 0.6
+      })
+    }
+    this.#flash = stage.flash
   }
 
   #trains({stage, trains}: Scene): void {
@@ -199,7 +248,7 @@ export class Sounds {
       let e = this.#engines.get(t.id)
       if (!e) {
         const motor: LoopName = v.class === 'tramwaj' ? 'tramwaj' : MOTORS[v.traction ?? 'reczny']!
-        e = {motor: audio.loop(motor, {volume: 0, x, y}), rails: audio.loop('tory', {volume: 0, x, y}), brake: null, speed: 0}
+        e = {motor: audio.loop(motor, {volume: 0, x, y}), rails: audio.loop('tory', {volume: 0, x, y}), brake: null, wipers: null, speed: 0}
         this.#engines.set(t.id, e)
       }
       // Drezyna i para grają tylko w ruchu, a silnik mruczy też na postoju
@@ -219,11 +268,18 @@ export class Sounds {
         e.brake.stop(150)
         e.brake = null
       }
+      // Wycieraczki słychać tylko z własnej kabiny
+      const wet = t.id === ui.me?.riding && stage.weather.rain > 0.3
+      if (wet) (e.wipers ??= audio.loop('wycieraczki', {volume: 0, x, y})).set({volume: stage.weather.rain * 0.4, x, y})
+      else if (e.wipers) {
+        e.wipers.stop(400)
+        e.wipers = null
+      }
       e.speed = t.motion.v
     }
     for (const [id, e] of this.#engines) {
       if (heard.has(id)) continue
-      for (const loop of [e.motor, e.rails, e.brake]) loop?.stop(500)
+      for (const loop of [e.motor, e.rails, e.brake, e.wipers]) loop?.stop(500)
       this.#engines.delete(id)
     }
   }
@@ -266,12 +322,29 @@ export class Sounds {
     }
     const dark = ui.hour > 20.5 || ui.hour < 5 ? 1 : 0
     const part = (v: number, full: number): number => Math.min(1, v / n / full)
+    const time = serverNow()
+    const year = yearAt(time)
+    const weather = weatherNow(time)
+    // Zimą i w deszczu ptaki milczą
+    const birds = (1 - dark * 0.85) * (1 - year.snow * 0.75) * (1 - weather.rain * 0.7)
+    const hour = Math.floor(ui.hour)
+    if (hour !== this.#hour) {
+      // W mieście słychać pełne godziny, ale tylko te, o których się nie śpi
+      if (this.#hour >= 0 && town > 9 && hour % 3 === 0 && hour >= 6 && hour <= 21) audio.play('dzwon', {volume: 0.35})
+      this.#hour = hour
+    }
+    // Jesienią i zimą nad polami kraczą wrony
+    if (!dark && town < 6 && year.bloom < 0.2 && Math.max(year.autumn, year.snow) > 0.4 && Math.random() < 0.02)
+      audio.at('wrona', fx + (Math.random() - 0.5) * 16, fy + (Math.random() - 0.5) * 16, {volume: 0.5})
     audio.ambience({
-      forest: Math.max(0.12, part(forest, 0.5)) * (1 - dark * 0.85),
+      rain: weather.rain * 0.9,
+      blizzard: Math.max(0, weather.wind - 0.6) * 1.4 * (weather.snowfall > 0.4 ? 1 : 0.4),
+      summer: dark * Math.max(0, 1 - year.bloom - year.autumn - year.snow) * (1 - weather.rain) * 0.8,
+      forest: Math.max(0.12, part(forest, 0.5)) * birds,
       water: part(water, 0.45),
       town: part(town, 0.3),
       wind: 0.1 + part(high, 0.5) * 0.7,
-      night: dark
+      night: dark * (1 - year.snow * 0.7)
     })
   }
 }

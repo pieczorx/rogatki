@@ -1,0 +1,35 @@
+import type {Stat} from './goals.ts'
+
+/** Tytuł pod imieniem: dostaje się go na zawsze, gdy licznik dojdzie do progu */
+interface Title {
+  name: string
+  stat: Stat
+  count: number
+  /** Za co, w kilku słowach */
+  what: string
+}
+
+export const TITLES = {
+  szlabany: {name: 'Postrach Szlabanów', stat: 'uratowani', count: 20, what: 'uratowani kierowcy'},
+  grzyby: {name: 'Grzybiarz Roku', stat: 'grzyby', count: 25, what: 'grzyby w koszu'},
+  chomik: {name: 'Chomik Zawodowy', stat: 'znaleziska', count: 120, what: 'znalezione rzeczy'},
+  zguby: {name: 'Biuro Rzeczy Znalezionych', stat: 'zguby', count: 15, what: 'zguby spod torów'},
+  ryby: {name: 'Utrapienie Ryb', stat: 'ryby', count: 25, what: 'złowione ryby'},
+  smieci: {name: 'Sanepid Wodny', stat: 'smieci', count: 8, what: 'śmieci z wody'},
+  zdjecia: {name: 'Paparazzi z Peronu', stat: 'zdjecia', count: 25, what: 'stemple w albumie'},
+  sniezki: {name: 'Pewna Ręka', stat: 'trafienia', count: 25, what: 'celne rzuty'},
+  tarcza: {name: 'Ruchomy Cel', stat: 'trafiony', count: 15, what: 'przyjęte pomidory i śnieżki'},
+  prezenty: {name: 'Mikołaj po Sezonie', stat: 'prezenty', count: 10, what: 'rozdane prezenty'},
+  dusza: {name: 'Dusza Peronu', stat: 'gesty', count: 60, what: 'gesty do ludzi'},
+  wyscigi: {name: 'Szybciej niż Pociąg', stat: 'wygrane', count: 5, what: 'wygrane wyścigi'},
+  zlecenia: {name: 'Od Wszystkiego', stat: 'zlecenia', count: 20, what: 'wykonane zlecenia'},
+  golebie: {name: 'Mediator Gołębi', stat: 'golebie', count: 30, what: 'przekonane gołębie'},
+  sensacje: {name: 'Naoczny Świadek', stat: 'sensacje', count: 5, what: 'zdjęcia sensacji'},
+  perony: {name: 'Legenda Peronu', stat: 'pasazerowie', count: 3000, what: 'przewiezieni ludzie'},
+  mapa: {name: 'Człowiek bez Mapy', stat: 'odkryte', count: 400, what: 'odkryte kawałki'},
+  krety: {name: 'Kret Honorowy', stat: 'tunele', count: 5, what: 'przebite góry'}
+} as const satisfies Record<string, Title>
+
+export type TitleId = keyof typeof TITLES
+export const TITLE_IDS = Object.keys(TITLES) as TitleId[]
+export const titleOf = (id: TitleId): Title => TITLES[id]

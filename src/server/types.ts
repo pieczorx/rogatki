@@ -1,14 +1,54 @@
+import type {PageId, StampId} from '../shared/album.ts'
 import type {Goods} from '../shared/catalog/types.ts'
-import type {Look} from '../shared/characters.ts'
+import type {GearId, Look} from '../shared/characters.ts'
+import type {FindId} from '../shared/finds.ts'
+import type {FishId} from '../shared/fish.ts'
 import type {Dir} from '../shared/geo.ts'
 import type {Stat} from '../shared/goals.ts'
 import type {Motion} from '../shared/motion.ts'
+import type {Order} from '../shared/orders.ts'
 import type {CarInfo, CrossingCategory, ObstacleKind, ServerEvents, TrainStatus} from '../shared/protocol.ts'
 import type {Layer, Steer} from '../shared/rail.ts'
+import type {TitleId} from '../shared/titles.ts'
 
 // Rzeczy zapisywane do bazy to zwykłe obiekty bez Map i Set, żeby JSON oddał je bez strat.
 
-export interface Player {
+/** Wszystko, co gracz ma poza koleją */
+export interface Hobby {
+  gear: GearId | null
+  gears: GearId[]
+  pocket: Partial<Record<FindId, number>>
+  taken: {epoch: number; keys: number[]}
+  album: StampId[]
+  pages: PageId[]
+  /** Rekordy w centymetrach */
+  fish: Partial<Record<FishId, number>>
+  orders: Order[]
+  /** Ostatnie zlecenia, żeby nie brać w kółko tego samego */
+  orderLog: string[]
+  title: TitleId | null
+  titles: TitleId[]
+  /** Ile pieniędzy rozdano w tej dobie */
+  gave: {day: number; sum: number}
+}
+
+/** Zapisy sprzed nowości nie mają tych pól */
+export const freshHobby = (): Hobby => ({
+  gear: null,
+  gears: [],
+  pocket: {},
+  taken: {epoch: 0, keys: []},
+  album: [],
+  pages: [],
+  fish: {},
+  orders: [],
+  orderLog: [],
+  title: null,
+  titles: [],
+  gave: {day: 0, sum: 0}
+})
+
+export interface Player extends Hobby {
   id: number
   /** Skrót SHA-256 klucza z przeglądarki */
   key: string

@@ -10,9 +10,13 @@ import {
   XP_PER_PASSENGER
 } from '../../shared/balance.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
+import {yearAt} from '../../shared/climate.ts'
 import {chunkAt, distance} from '../../shared/geo.ts'
+import {RESORT_PULL, WANDERLUST} from '../../shared/seasons.ts'
+import {guestsArrived, trainStopped} from '../do/orders.ts'
 import type {Game} from '../game.ts'
 import type {Station, Town, Train} from '../types.ts'
+import {bonus, eventNow} from './events.ts'
 import {exchangeCargo} from './industry.ts'
 import {welcomeArrivals} from './towns.ts'
 import {specOf, tilesUnder} from './trains.ts'
@@ -37,10 +41,14 @@ export function stationOf(g: Game, t: Train): Station | null {
   return best
 }
 
-/** Ilu gości na minutę przyciąga miasto: kurorty, targi, pomniki */
+/** Ilu gości na minutę przyciąga miasto: kurorty, targi, pomniki. Kurorty żyją latem. */
 export function attraction(g: Game, town: Town): number {
+  const resorts = RESORT_PULL[yearAt(g.time).season]
   let sum = 0
-  for (const id of g.world.townBuildings.get(town.id) ?? []) sum += buildingType(g.world.buildings.get(id)!.type).visitors ?? 0
+  for (const id of g.world.townBuildings.get(town.id) ?? []) {
+    const type = buildingType(g.world.buildings.get(id)!.type)
+    sum += (type.visitors ?? 0) * (type.group === 'kurort' ? resorts : 1)
+  }
   return sum
 }
 
@@ -62,11 +70,15 @@ export function spawnPassengers(g: Game, dt: number): void {
     perTown.set(s.town, (perTown.get(s.town) ?? 0) + s.level)
   }
   const pull = new Map<number, number>()
+  const festival = eventNow(g, 'festyn')?.town ?? null
+  const mood = WANDERLUST[yearAt(g.time).season]
   const pullOf = (id: number): number => {
     let p = pull.get(id)
     if (p === undefined) {
       const town = w.towns.get(id)!
       pull.set(id, (p = Math.max(5, town.population) ** 0.6 + attraction(g, town) * 2.5))
+      // Na festyn chce każdy, choćby miał tam trzy przesiadki
+      if (id === festival) pull.set(id, (p = p * 4 + 60))
     }
     return p
   }
@@ -84,7 +96,7 @@ export function spawnPassengers(g: Game, dt: number): void {
     // Kurort na końcu linii sam wyciąga ludzi z domów
     const lure = Math.min(3, 1 + total / 120)
     const share = s.level / perTown.get(s.town!)!
-    const amount = ((home.population * TRAVEL_RATE * lure) / 60) * share * dt
+    const amount = ((home.population * TRAVEL_RATE * lure * mood) / 60) * share * dt
     let n = Math.min(free, Math.floor(amount + g.random()))
     if (!n) continue
     for (let i = 0; i < 3 && n > 0; i++) {
@@ -111,7 +123,7 @@ const stopping = new WeakMap<Train, Stop>()
 export function payOut(g: Game, t: Train, s: Station, gross: number): number {
   const owner = g.world.players.get(t.owner)
   if (!owner) return 0
-  let net = gross
+  let net = gross * bonus(g, owner.id, s.town, specOf(t).lead.traction === 'para')
   if (t.driver?.kind === 'maszynista') net *= 1 - DRIVER_SHARE
   // Bez nadzoru większość jedzie na gapę
   if (!g.isOnline(t.owner)) net *= OFFLINE_SHARE
@@ -140,6 +152,7 @@ export function exchange(g: Game, t: Train, dt: number): void {
     if (!station) return
     stop = {station, earned: 0, people: 0}
     stopping.set(t, stop)
+    trainStopped(g, t, station)
   }
   const s = stop.station
   if (!g.world.stations.has(s.id)) {
@@ -164,6 +177,7 @@ export function exchange(g: Game, t: Train, dt: number): void {
     if (owner) {
       g.experience(owner, n * XP_PER_PASSENGER)
       g.bump(owner, 'pasazerowie', n)
+      guestsArrived(g, owner, s.town!, n)
     }
     welcomeArrivals(g, g.world.towns.get(s.town)!, n)
   }

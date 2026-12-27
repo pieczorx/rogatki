@@ -19,7 +19,7 @@ import {
 import type {Layer, TileView} from '../shared/rail.ts'
 import {type Deposit, type Terrain, type Village, VILLAGE_REACH, WorldGen} from '../shared/worldgen.ts'
 import type {Changes, Kind, Store} from './store.ts'
-import type {Building, Crossing, Obstacle, Player, Station, Town, Train} from './types.ts'
+import {type Building, type Crossing, freshHobby, type Obstacle, type Player, type Station, type Town, type Train} from './types.ts'
 
 type LayerName = 'rail' | 'tram' | 'road' | 'wire'
 const LAYERS: readonly LayerName[] = ['rail', 'tram', 'road', 'wire']
@@ -145,7 +145,8 @@ export class World implements TileView {
     const spawn = store.meta('start')
     this.spawnTown = spawn ? Number(spawn) : null
 
-    for (const p of store.all<Player>('gracz')) {
+    for (const saved of store.all<Player>('gracz')) {
+      const p = {...saved, ...freshHobby(), ...saved}
       // Kto był w pociągu, gdy serwer padł, wraca na nogi obok niego
       p.riding = null
       this.players.set(p.id, p)
@@ -165,6 +166,16 @@ export class World implements TileView {
     const id = this.#nextId++
     this.#meta.id = String(this.#nextId)
     return id
+  }
+
+  /** Drobna notatka świata, na przykład tablica rekordów */
+  noted<T>(name: string, fallback: T): T {
+    const text = this.#meta[name] ?? this.store.meta(name)
+    return text === null || text === undefined ? fallback : (JSON.parse(text) as T)
+  }
+
+  note(name: string, value: unknown): void {
+    this.#meta[name] = JSON.stringify(value)
   }
 
   setSpawn(town: Town): void {
