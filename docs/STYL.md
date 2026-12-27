@@ -54,7 +54,7 @@ Funkcja modelu jest czysta (te same argumenty, ten sam kształt) i trzyma wynik 
 
 **Jeden materiał `WORLD`** na wszystko. Własny materiał tylko tam, gdzie się bez niego nie da (woda, trawa w tysiącach kopii). Własny shader czyta wspólne zmienne z `render/env.ts` i musi obsłużyć mgłę. Świateł Three.js nie dodajemy: światło na ziemi robi `render/lamps.ts` (`lamps` w wyniku warstwy albo `lamps.flash` co klatkę).
 
-Budżet trójkątów (jakość wysoka): drzewo 60–160, krzak 40, dom 250–700, duży budynek 600–2500, człon pojazdu 900–2500, auto 200, postać 900–1500. Cały widok miasta do 4 mln, liczba rysowań do 700. Na `stage.high === false` (telefon) ma być kilka razy lżej: trawa i drobnica znikają pierwsze.
+Budżet trójkątów (jakość wysoka): drzewo 60–160, krzak 40, dom i kamienica do 1800, budynek 2×2 do 4700, człon pojazdu 900–2500, auto do 620, postać w ubraniu do 3600. Budynków pilnuje `tests/modele-swiata.test.ts`. Drobnica znika z daleka (`render/batch.ts`), więc gęste miasto to 4–5 mln trójkątów i około 700 rysowań. Na `stage.high === false` (telefon) wychodzi średnio 1,6–1,8 mln, bo cienie liczą się co drugą klatkę.
 
 ## Podział plików i podpięcie
 

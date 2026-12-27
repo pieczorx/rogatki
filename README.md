@@ -2,6 +2,13 @@
 
 Wspólny sandbox kolejowy w przeglądarce: jeden świat dla wszystkich, tory, pociągi, miasta i kierowcy, którzy utknęli między rogatkami i nie wiedzą, że szlaban wolno wyłamać.
 
+![Miasto w dzień](docs/zrzuty/miasto.jpg)
+
+| | |
+|---|---|
+| ![Miasto nocą](docs/zrzuty/noc.jpg) | ![Tunel z przekrojem góry](docs/zrzuty/tunel.jpg) |
+| ![Parowóz na moście](docs/zrzuty/parowoz.jpg) | ![Kabina maszynisty](docs/zrzuty/kabina.jpg) |
+
 ## Uruchomienie
 
 Potrzebny jest Node 24. Za pierwszym razem `npm install`, a potem zawsze jedno polecenie:
@@ -44,7 +51,7 @@ W konsoli pojawi się adres, zwykle http://localhost:4700. Druga osoba to drugie
 - **Tory**: siatka z ukosami i rozjazdami, mosty na wodzie, tunele w górach, trakcja, drogi, wyburzanie.
 - **Tabor**: 183 pojazdy, w tym 23 z działu POLREGIO i 74 tramwaje (najpierw Łódź, potem Polska, sąsiedzi i świat). Kupowanie wagonów, warsztat, lakiernia, maszyniści na etacie.
 - **Przejazdy**: kategorie od D do wiaduktu. Kierowca utyka pod szlabanem, a ratuje go trąbienie albo krzyk. Tabliczka „WYŁAM MNIE”. Zderzenie to postój i rachunek, bez ofiar.
-- **Miasta**: kupno wsi albo założenie własnego z nazwą i granicami, usługi, fabryki z pracownikami, towary, kurorty nad wodą, wykupywanie miast innym.
+- **Miasta**: kupno wsi albo założenie własnego z nazwą i granicami. Rosną same: domy, kamienice, bloki, wieżowce i ulice z ruchem. Do tego usługi, fabryki z pracownikami, towary, kurorty nad wodą, wykupywanie miast innym.
 - **Poza koleją**: zlecenia, wędka, aparat z albumem, znaleziska, śnieżki i pomidory, gesty, prezenty, wyścigi, hulajnoga i sanki, wydarzenia dla całego świata.
 - **Wszyscy razem**: jeden świat bez pokoi, czat, ranking, jazda cudzym pociągiem, krowa na torach. Nowi zaczynają przy ostatnio założonym mieście.
 - **Zapis**: co 2 sekundy. Sprawdzone twardym ubiciem serwera: wróciły pieniądze co do złotówki, tory, miasta i pociągi w ruchu. Postać przenosi się na inne urządzenie kodem z ustawień.
@@ -55,15 +62,15 @@ Serwer i sztuczni gracze na jednym komputerze (Core Ultra 7 265K), prawdziwe po�
 
 | Graczy | Pociągów | Takt średnio | 99% taktów | Odpowiedź, mediana | Odpowiedź, 99% | Dane na gracza |
 |---|---|---|---|---|---|---|
-| 300 | 1000 | 5,2 ms | 11,3 ms | 0,5 ms | 14 ms | 59 KB/s |
-| 1000 | 1000 | 14,0 ms | 39,6 ms | 2,8 ms | 41 ms | 69 KB/s |
+| 300 | 1000 | 4,8 ms | 10,8 ms | 0,4 ms | 8,7 ms | 51 KB/s |
+| 1000 | 1000 | 15,2 ms | 42,8 ms | 4,2 ms | 43 ms | 61 KB/s |
 
-Limit taktu to 100 ms. Serwer zajął 39% jednego rdzenia i 424 MB pamięci, nikogo nie rozłączyło. Tysiąc osób w jednej okolicy to razem około 550 Mb/s wysyłania, więc na prawdziwym serwerze pierwszym ograniczeniem będzie łącze, a nie procesor. Przez internet tego nie mierzono.
+Limit taktu to 100 ms. Serwer zajął 37% jednego rdzenia i 350 MB pamięci, nikogo nie rozłączyło, choć procesor komputera był w tym czasie zajęty w całości także czymś innym. Tysiąc osób w jednej okolicy to razem około 490 Mb/s wysyłania, więc na prawdziwym serwerze pierwszym ograniczeniem będzie łącze, a nie procesor. Przez internet tego nie mierzono.
 
 ## Czego nie ma
 
 - Kont i haseł: postacią jest kod w przeglądarce. Kto go zgubi, traci postać.
-- Rozkładów jazdy, sygnalizacji i zderzeń pociągów. Składy mijają się „na wdechu”, żeby nikt nie zablokował innym torów.
+- Rozkładów jazdy i zderzeń pociągów, a semafory są tylko ozdobą. Składy mijają się „na wdechu”, żeby nikt nie zablokował innym torów.
 - Statków i samolotów.
 - Moderacji czatu i narzędzi administratora. Są potrzebne, zanim gra trafi do obcych ludzi.
 - Wielu procesów serwera. Świat mieści się w jednym, a powyżej tysiąca osób trzeba by go podzielić.
@@ -71,7 +78,7 @@ Limit taktu to 100 ms. Serwer zajął 39% jednego rdzenia i 424 MB pamięci, nik
 ## Czego nie sprawdzono
 
 - **Prawdziwego DualSense**: przyciski, gałki i menu przeszły test na udawanym padzie. Wibracji, adaptacyjnych spustów, głośnika i światła nikt nie czuł.
-- **Dźwięku uchem**: 87 nagrań ocenił program, a muzyka gra na żywo w przeglądarce. Człowiek jeszcze tego nie słyszał.
+- **Dźwięku uchem**: 146 nagrań ocenił program, a muzyka gra na żywo w przeglądarce. Człowiek jeszcze tego nie słyszał.
 - **Prawdziwego telefonu**: dotyk i układ sprawdzono w Chrome udającym telefon, bez płynności i zużycia baterii.
 - Safari i Firefoksa oraz trybu `--lan`.
 - Ekonomii w długiej grze: początek jest przegrany, a ceny na wyższych poziomach są policzone na sucho.
