@@ -14,6 +14,10 @@ export const STEROWANIE: Record<'klawiatura' | 'dotyk' | 'pad', readonly (readon
     [['Spacja'], 'Trąbienie albo krzyk'],
     [['T'], 'Zawracanie'],
     [['1', '…', '9'], 'Narzędzia z paska'],
+    [['G'], 'Gesty'],
+    [['F'], 'Rzut śnieżką albo pomidorem'],
+    [['P'], 'Zdjęcie do albumu'],
+    [['H', 'J', 'K', 'L'], 'Pojazdy, zlecenia, kalendarz, album'],
     [['M'], 'Mapa'],
     [['Enter'], 'Czat'],
     [['Esc'], 'Cofnij, odłóż, zamknij']
@@ -33,6 +37,7 @@ export const STEROWANIE: Record<'klawiatura' | 'dotyk' | 'pad', readonly (readon
     [['×'], 'To, co podpowiada żółty przycisk'],
     [['↓'], 'Następna podpowiedź'],
     [['□'], 'Trąbienie albo krzyk'],
+    [['↑'], 'Gesty'],
     [['Options'], 'Wszystkie przyciski ekranu'],
     [['touchpad'], 'Mapa'],
     [['△', 'L1', 'R1'], 'Narzędzia'],

@@ -1,6 +1,7 @@
 import {type BufferGeometry, type InstancedMesh, Mesh, type Object3D, type Scene} from 'three'
 import {CHUNK, chunkAt, chunkKey, chunkOf} from '../../shared/geo.ts'
 import {type ClientChunk, world} from '../world.ts'
+import {settle} from './batch.ts'
 import {WORLD} from './kit.ts'
 import {type Lamp, lamps} from './lamps.ts'
 import {natureLayer} from './nature.ts'
@@ -11,8 +12,8 @@ import {tracksLayer} from './tracks.ts'
 
 /** Co warstwa kawałka dokłada do sceny */
 export interface Built {
-  /** Jedna siatka z materiałem `WORLD`, we współrzędnych świata */
-  geometry: BufferGeometry | null
+  /** Siatki z materiałem `WORLD`, we współrzędnych świata */
+  geometry: BufferGeometry | readonly BufferGeometry[] | null
   /** Latarnie, okna wystaw, reflektory: światło na ziemi */
   lamps?: Lamp[]
   /**
@@ -144,6 +145,7 @@ export class Ground {
     if (layer === 'all') {
       this.#drop(key)
       const terrain = terrainMeshes(chunk)
+      for (const part of terrain) part.name ||= 'teren'
       this.#scene.add(...terrain)
       this.#tiles.set(key, {chunk, terrain, layers: {}})
       for (const l of LAYER_NAMES) this.#ask(key, l)
@@ -155,13 +157,13 @@ export class Ground {
     const {geometry, lamps: lit = [], extra = []} = LAYERS[layer](chunk)
     lamps.put(`${key}${layer}`, lit)
     const things = [...extra]
-    if (geometry) {
-      const mesh = new Mesh(geometry, WORLD)
+    for (const g of Array.isArray(geometry) ? geometry : geometry ? [geometry] : []) {
+      const mesh = settle(new Mesh(g, WORLD))
       mesh.castShadow = layer !== 'border'
       mesh.receiveShadow = true
-      mesh.matrixAutoUpdate = false
       things.push(mesh)
     }
+    for (const thing of things) thing.name = layer
     tile.layers[layer] = things
     if (things.length) this.#scene.add(...things)
   }

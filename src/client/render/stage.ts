@@ -16,6 +16,7 @@ import {SunLight} from 'three/addons/lights/SunLight.js'
 import {darkAt, hourAt, type Weather, weatherAt, type Year, yearAt} from '../../shared/climate.ts'
 import {clamp, smooth} from '../../shared/geo.ts'
 import {hash} from '../../shared/random.ts'
+import {grain} from './batch.ts'
 import {env} from './env.ts'
 import {lamps} from './lamps.ts'
 import {grade, Post} from './post.ts'
@@ -90,10 +91,15 @@ export class Stage {
     this.renderer.shadowMap.type = PCFShadowMap
     this.renderer.info.autoReset = false
     this.scene.fog = this.#fog
+    // Siatki mapy żyją tylko w karcie graficznej, więc po jej resecie najprościej wejść od nowa
+    canvas.addEventListener('webglcontextrestored', () => location.reload())
     this.dome = new Sky(this.scene)
     this.sun.castShadow = true
     this.sun.shadow.bias = -0.0004
     this.sun.shadow.normalBias = 0.025
+    const {shadow} = this.sun
+    const fit = shadow.updateMatrices.bind(shadow)
+    shadow.updateMatrices = (light, camera) => fit(light, camera && this.#shaded())
     this.scene.add(this.sun, this.sky)
     this.#post = new Post(this.renderer)
     this.high = high
@@ -109,6 +115,28 @@ export class Stage {
     this.#thrift++
     this.setQuality(true)
     return true
+  }
+
+  readonly #shade = new PerspectiveCamera()
+
+  /**
+   * Cień dzieli mapę na dwie części według odległości od kamery. Z góry połowa tej odległości to samo powietrze,
+   * więc bez przycięcia jedna część rysowałaby miasto na darmo, a druga miałaby grubsze piksele.
+   */
+  #shaded(): PerspectiveCamera {
+    const {camera} = this
+    if (this.#inside > 0.02) return camera
+    const s = this.#shade
+    s.copy(camera, false)
+    const half = (camera.fov * Math.PI) / 360
+    const tilt = Math.asin(clamp(-camera.getWorldDirection(new Vector3()).y, 0.05, 1))
+    // Głębokość gruntu na dolnym i na górnym brzegu ekranu, z zapasem na wieżowce
+    const depth = (y: number, a: number): number => (Math.max(1, camera.position.y - y) / Math.sin(Math.max(0.12, a))) * Math.cos(half)
+    s.near = Math.max(camera.near, depth(6, Math.min(Math.PI / 2, tilt + half)))
+    s.far = Math.min(this.#distance + 40, Math.max(s.near + 4, depth(-0.6, tilt - half)))
+    s.updateProjectionMatrix()
+    s.matrixWorld.copy(camera.matrixWorld)
+    return s
   }
 
   setQuality(high: boolean): void {
@@ -285,6 +313,9 @@ export class Stage {
   render(): void {
     const {renderer, scene, camera} = this
     renderer.info.reset()
+    const pixel = (2 * Math.tan((camera.fov * Math.PI) / 360)) / renderer.domElement.height
+    grain.view = pixel * (this.high ? 1.6 : 5)
+    grain.shadow = 6 / this.sun.shadow.mapSize.x
     lamps.render(renderer, this.focus.x, this.focus.z)
     camera.layers.set(0)
     if (this.high) this.#post.render(scene, camera)
@@ -311,16 +342,22 @@ export class Stage {
     this.#ray.setFromCamera(at, this.camera)
     const {origin, direction} = this.#ray.ray
     if (direction.y > -0.05) return null
-    let level = 0
-    let x = 0
-    let y = 0
-    // Teren jest prawie płaski, więc kilka poprawek wysokości trafia dokładniej niż test wszystkich trójkątów
-    for (let i = 0; i < 5; i++) {
-      const t = (level - origin.y) / direction.y
-      x = origin.x + direction.x * t
-      y = origin.z + direction.z * t
-      level = ground(x, y)
+    // Marsz po promieniu, bo zbocze zasłania to, co za nim: liczy się pierwsze trafienie, a nie wysokość u celu
+    const above = (t: number): number => origin.y + direction.y * t - ground(origin.x + direction.x * t, origin.z + direction.z * t)
+    let near = Math.max(0, (origin.y - 12) / -direction.y)
+    const end = (origin.y + 1.5) / -direction.y
+    let far = near
+    while (far < end && above(far) > 0) {
+      near = far
+      far += 0.45
     }
+    for (let i = 0; i < 9; i++) {
+      const middle = (near + far) / 2
+      if (above(middle) > 0) near = middle
+      else far = middle
+    }
+    const x = origin.x + direction.x * far
+    const y = origin.z + direction.z * far
     return {x, y}
   }
 

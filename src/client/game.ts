@@ -1,19 +1,21 @@
 import {watch} from 'vue'
 import {canUse, hornRange, REACH, RUN_SPEED, SHOUT_RANGE, type Tool, TOOL_LEVEL, WALK_SPEED, zl} from '../shared/balance.ts'
-import {BRAKE} from '../shared/consist.ts'
 import {chunkAt, DX, DY, type Point, tileKey} from '../shared/geo.ts'
 import {brakingDistance, headTile, type Motion} from '../shared/motion.ts'
 import type {Action, Effect, StationInfo, TrainInfo} from '../shared/protocol.ts'
 import type {Steer} from '../shared/rail.ts'
+import {brakeOf} from '../shared/seasons.ts'
 import {type Ahead, facesDeadEnd, lookAhead} from './ahead.ts'
 import {Build, stationAt} from './build.ts'
 import {FirstPerson, PACE, type Seat, shortest, underRock, type View} from './eyes.ts'
+import {Fun} from './fun.ts'
 import {Controls} from './input/controls.ts'
 import {pad} from './input/pad.ts'
 import {sendDrive, sendWalk} from './net.ts'
+import {party} from './party.ts'
 import {profile} from './profile.ts'
 import type {Crossings} from './render/crossings.ts'
-import {Diorama} from './render/diorama.ts'
+import {Diorama, type Frame} from './render/diorama.ts'
 import type {Floats} from './render/floats.ts'
 import {lamps} from './render/lamps.ts'
 import {Overlay} from './render/overlay.ts'
@@ -44,6 +46,26 @@ const BELT: readonly {tool: BuildTool | null; panel?: 'budynki'; needs?: Tool}[]
   {tool: {kind: 'burz'}}
 ]
 
+/** Podpowiedzi z kolei i z zabaw mieszają się, a na ekran wchodzi tylko kilka. Mniejsza liczba jest pilniejsza. */
+const URGENT: Record<string, number> = {
+  krzyk: 0,
+  wyscig: 1,
+  golebie: 1,
+  zbierz: 2,
+  wsiadz: 3,
+  jedz: 3,
+  zdjecie: 4,
+  lowisko: 5,
+  stacja: 6,
+  zlecenia: 7,
+  sklep: 8,
+  pociag: 9,
+  prezent: 10,
+  przejazd: 11,
+  miasto: 12
+}
+const urgency = (p: Prompt): number => URGENT[/^[a-z]+/.exec(p.id)?.[0] ?? ''] ?? 9
+
 /** Spina wejście, sieć i obraz: jedna klatka gry to jedno `#frame` */
 export class Play {
   readonly #stage: Stage
@@ -58,6 +80,7 @@ export class Play {
   readonly #sounds: Sounds
   readonly #stroll = new Stroll()
   readonly #eyes = new FirstPerson()
+  readonly #fun: Fun
   /** Czego chce gracz; narzędzie w ręku i tak na chwilę podnosi kamerę */
   #want: View = 'gora'
   /** Dalsze przybliżanie na końcu skali wchodzi w widok z oczu, a oddalanie z niego wychodzi */
@@ -95,6 +118,7 @@ export class Play {
     this.#crossings = this.#view.crossings
     this.#self = this.#view.people.self
     this.#overlay = new Overlay(scene)
+    this.#fun = new Fun(this.#view, this.#self)
     this.#build = new Build(this.#self, action => this.#built(action))
     this.#controls = new Controls(canvas, {
       tap: (x, y) => this.#tap(x, y),
@@ -122,6 +146,7 @@ export class Play {
         if (ui.prompts.length) ui.pick = (ui.pick + by + ui.prompts.length) % ui.prompts.length
       },
       hud: () => (ui.hud = true),
+      gestures: () => (party.wheel = true),
       throttle: v => this.#setThrottle(v),
       steer: v => this.#setSteer(v)
     })
@@ -148,9 +173,15 @@ export class Play {
     )
     watch(
       () => profile.quality,
-      q => this.#stage.setQuality(q !== 'niska')
+      q => this.#quality(q !== 'niska')
     )
+    this.#quality(this.#stage.high)
     this.#stage.renderer.setAnimationLoop(this.#frame)
+  }
+
+  #quality(high: boolean): void {
+    if (this.#stage.high !== high) this.#stage.setQuality(high)
+    this.#trains.fleet.far = high ? 40 : 15
   }
 
   // --- Widok ---
@@ -208,7 +239,7 @@ export class Play {
   /** Fotel maszynisty albo miejsce przy oknie */
   #seat(id: number): Seat | null {
     const mine = ui.drive?.train === id
-    const seat = mine ? this.#trains.cab?.(id) : this.#trains.seat?.(id, ui.me?.id ?? 0)
+    const seat = mine ? this.#trains.cab(id) : this.#trains.seat(id, ui.me?.id ?? 0)
     if (seat) return seat
     const spot = this.#trains.spot(id)
     return spot && {x: spot.x, y: spot.y, z: spot.z + 0.5, angle: spot.angle, pitch: 0, roll: 0}
@@ -229,6 +260,7 @@ export class Play {
 
   #walk(dt: number): void {
     const {move} = this.#controls
+    dt *= this.#fun.pace
     const len = Math.hypot(move.x, move.y)
     const {x, y} = this.#self
     if (len > 0.05) {
@@ -342,7 +374,7 @@ export class Play {
     if (this.#stopAt !== null) {
       if (station?.info.id !== this.#stopAt) this.#stopAt = null
       // Zapas na drogę polecenia do serwera
-      else if (station.far <= brakingDistance(m.v, BRAKE) + m.v * 0.16 && this.#throttle !== -1) this.#setThrottle(-1)
+      else if (station.far <= brakingDistance(m.v, brakeOf(info.cars, serverNow())) + m.v * 0.16 && this.#throttle !== -1) this.#setThrottle(-1)
     }
   }
 
@@ -363,6 +395,10 @@ export class Play {
   }
 
   #tap(px: number, py: number): void {
+    if (this.#fun.busy) {
+      this.#fun.tap(this.#self)
+      return
+    }
     const at = this.#stage.pick(px, py, this.#level)
     // Z oczu stuk w horyzont wskazałby miejsce pół mapy dalej
     if (!at || (this.#eyes.on && Math.hypot(at.x - this.#self.x, at.y - this.#self.y) > 24)) return
@@ -376,7 +412,7 @@ export class Play {
       else if (ui.plan?.error && !this.#build.ready) this.#sounds.ui('ui-blad')
       return
     }
-    this.#select(at)
+    if (!this.#fun.tap(at)) this.#select(at)
   }
 
   /** Kliknięcie w świat: rzecz pod wskaźnikiem albo spacer w to miejsce */
@@ -480,6 +516,8 @@ export class Play {
   #offers(): Prompt[] {
     const me = ui.me
     if (!me || ui.phase !== 'gra') return []
+    const fun = this.#fun.offers()
+    if (this.#fun.busy) return fun
     const {x, y} = this.#self
     const out: Prompt[] = []
     const add = (id: string, icon: string, text: string, run: () => void): void => void out.push({id, icon, text, run})
@@ -504,7 +542,7 @@ export class Play {
       }
       if (!drive || drive.speed < 0.04) add('wysiadz', 'wysiadz', 'Wysiądź', () => void act({t: 'wysiadz'}))
       if (this.#want !== 'oczy') add('oczy', 'oko', drive ? 'Widok z kabiny' : 'Widok z okna', () => this.#setView('oczy'))
-      return out
+      return [...out, ...fun]
     }
     const scared = this.#crossings.stuckNear(x, y, SHOUT_RANGE)
     if (scared) add('krzyk', 'krzyk', scared.kind === 'krowa' ? 'Przegoń krowę' : 'Krzyknij: wyłam szlaban!', () => this.#honk())
@@ -531,13 +569,14 @@ export class Play {
     if (crossing) add('przejazd', 'przejazd', 'Przejazd', () => openPanel({kind: 'przejazd', x: crossing.x, y: crossing.y}))
     const town = world.townAt(Math.floor(x), Math.floor(y))
     if (town) add('miasto', 'miasto', town.name, () => openPanel({kind: 'miasto', id: town.id}))
-    return out.slice(0, 4)
+    return [...out, ...fun].toSorted((a, b) => urgency(a) - urgency(b)).slice(0, 4)
   }
 
   // --- Zdarzenia ze świata ---
 
   #effect(e: Effect): void {
     this.#sounds.effect(e)
+    this.#fun.effect(e)
     const me = ui.me?.id
     if (e.t === 'zarobek') {
       const x = e.x + 0.5
@@ -631,10 +670,9 @@ export class Play {
       (window.innerWidth < 500 ? 1.3 : 1)
     this.#build.update()
     this.#overlay.show(this.#draft(), grow, now)
-    this.#view.update(
-      {dt, now, time: serverNow(), x: focus.x, y: focus.z, grow, riding: me?.riding ?? null, stage: this.#stage},
-      this.#jump ? 30 : 5
-    )
+    const frame: Frame = {dt, now, time: serverNow(), x: focus.x, y: focus.z, grow, riding: me?.riding ?? null, stage: this.#stage}
+    this.#view.update(frame, this.#jump ? 30 : 5)
+    if (playing && me) this.#fun.update(frame)
     if (now > this.#slowAt) {
       this.#slowAt = now + 160
       this.#slowly()
@@ -693,7 +731,7 @@ export class Play {
     const {on} = this.#eyes
     const riding = ui.me?.riding ?? null
     const {behind} = this.#eyes
-    this.#trains.showCab?.(on && !behind && ui.drive ? ui.drive.train : null, this.#throttle)
+    this.#trains.showCab(on && !behind && ui.drive ? ui.drive.train : null, this.#throttle)
     this.#view.people.inside = behind ? 0 : this.#stage.inside
     if (!on) {
       this.#stage.eyes = null
@@ -739,7 +777,7 @@ export class Play {
     this.#frames++
     if (dt > 0.027) this.#slowFrames++
     if (this.#frames < 150) return
-    if (this.#slowFrames > 80 && !this.#stage.relax()) this.#stage.setQuality(false)
+    if (this.#slowFrames > 80 && !this.#stage.relax()) this.#quality(false)
     this.#frames = this.#slowFrames = 0
   }
 

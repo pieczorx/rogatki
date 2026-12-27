@@ -22,6 +22,7 @@ import PanelSklep from './panele/Sklep.vue'
 import PanelStacja from './panele/Stacja.vue'
 import PanelUstawienia from './panele/Ustawienia.vue'
 import PanelWyglad from './panele/Wyglad.vue'
+import {PANELE_ZABAW} from './panele/zabawy.ts'
 import PanelZaloz from './panele/Zaloz.vue'
 import Plan from './Plan.vue'
 import Podpowiedzi from './Podpowiedzi.vue'
@@ -29,6 +30,8 @@ import Pulpit from './Pulpit.vue'
 import Skroty from './Skroty.vue'
 import Stan from './Stan.vue'
 import {uklad} from './uklad.ts'
+import Zabawa from './Zabawa.vue'
+import Zadania from './Zadania.vue'
 import Zegar from './Zegar.vue'
 
 /** Wszystko, co leży na obrazie 3D. Myszkę łapią tylko prawdziwe przyciski, reszta przepuszcza ją do gry. */
@@ -45,7 +48,8 @@ const PANELE: Record<Panel['kind'], Component> = {
   postac: PanelWyglad,
   ranking: PanelRanking,
   cele: PanelCele,
-  ustawienia: PanelUstawienia
+  ustawienia: PanelUstawienia,
+  ...PANELE_ZABAW
 }
 
 /** Inna stacja to nowy panel, a nie ten sam z podmienioną treścią: przewinięcie i wpisane nazwy zaczynają od zera */
@@ -59,9 +63,6 @@ const doPanelu = computed(() => {
   const {kind: _, ...reszta} = ui.panel ?? {kind: null}
   return reszta
 })
-
-/** Zegar otwiera kalendarz, gdy ktoś go zarejestruje w PANELE */
-const kalendarz = computed(() => 'kalendarz' in PANELE)
 
 const siatka = ref(false)
 watch([() => ui.tool, () => ui.panel, () => ui.drive], () => (siatka.value = false))
@@ -104,6 +105,7 @@ const odswiez = (): void => location.reload()
     <div class="ja">
       <Stan />
       <Cel />
+      <Zadania />
       <!-- Cel ma na telefonie różną wysokość, więc komunikaty idą zaraz pod nim -->
       <Dymki v-if="uklad.ciasno && !uklad.lezy" />
     </div>
@@ -111,7 +113,7 @@ const odswiez = (): void => location.reload()
     <div class="okolica" :inert="!!ui.panel && !uklad.ciasno">
       <div class="wieza">
         <Mapka />
-        <Zegar :klikalny="kalendarz" @otworz="openPanel({kind: 'kalendarz'} as unknown as Panel)" />
+        <Zegar klikalny @otworz="openPanel({kind: 'kalendarz'})" />
       </div>
       <!-- Przyciski nowych paneli dopisuje się w skroty.ts -->
       <Skroty />
@@ -120,6 +122,7 @@ const odswiez = (): void => location.reload()
     <Dymki v-if="!uklad.ciasno || uklad.lezy" />
     <Czat />
     <Nagrody />
+    <Zabawa />
 
     <Pulpit v-if="ui.drive" />
     <div v-else class="rece">

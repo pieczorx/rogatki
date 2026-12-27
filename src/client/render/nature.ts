@@ -228,14 +228,19 @@ export function natureLayer(c: ClientChunk): Built {
   const tame: Animal[] = []
   livestock.set(c.key, tame)
   const batch = new Batch()
-  const grove = new Grove()
+  const quarters = new Map<number, Grove>()
   const sunken = new Batch()
   const x0 = c.cx * CHUNK
   const y0 = c.cy * CHUNK
 
   const plant = (shape: Shape, x: number, y: number, z: number, turn: number, scale: number, tint: number): void => {
-    if (shape instanceof Plant) grove.add(shape, x, y, z, turn, scale, tint)
-    else batch.add(shape, x, y, z, turn, scale, tint)
+    if (shape instanceof Plant) {
+      // Osobno na każdą ćwiartkę, żeby karta pomijała las spoza kadru
+      const quarter = (x - x0 < CHUNK / 2 ? 0 : 1) + (z - y0 < CHUNK / 2 ? 0 : 2)
+      let grove = quarters.get(quarter)
+      if (!grove) quarters.set(quarter, (grove = new Grove()))
+      grove.add(shape, x, y, z, turn, scale, tint)
+    } else batch.add(shape, x, y, z, turn, scale, tint)
   }
 
   for (let i = 0; i < CHUNK * CHUNK; i++) {
@@ -449,8 +454,10 @@ export function natureLayer(c: ClientChunk): Built {
     if (!world.occupied(d.x, d.y)) batch.add(depositShape(d.resource), d.x + 1, world.ground(d.x + 1, d.y + 1), d.y + 1)
 
   const extra: Mesh[] = []
-  const plants = grove.build()
-  if (plants) extra.push(plants)
+  for (const grove of quarters.values()) {
+    const plants = grove.build()
+    if (plants) extra.push(plants)
+  }
   const bed = sunken.build()
   if (bed) {
     const mesh = new Mesh(bed, GROUND_MATERIAL)
@@ -458,7 +465,7 @@ export function natureLayer(c: ClientChunk): Built {
     mesh.matrixAutoUpdate = false
     extra.push(mesh)
   }
-  return {geometry: batch.build(), extra}
+  return {geometry: batch.pieces(), extra}
 }
 
 type Put = (shape: Shape, scale?: number, spin?: number) => void

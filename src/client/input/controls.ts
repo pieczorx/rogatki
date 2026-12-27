@@ -29,6 +29,8 @@ export interface Handlers {
   next: (by: number) => void
   /** Chodzenie po przyciskach całego ekranu */
   hud: () => void
+  /** Koło gestów */
+  gestures: () => void
   throttle: (value: -1 | 0 | 1) => void
   steer: (value: -1 | 0 | 1) => void
 }
@@ -124,7 +126,7 @@ export class Controls {
     if (open) {
       this.#keys.clear()
       this.#letGo()
-    }
+    } else if (this.#inside) this.#grab()
   }
 
   inside(on: boolean): void {
@@ -338,7 +340,8 @@ export class Controls {
       else if (b === 'prawo') h.steer(ui.drive.steer === 1 ? 0 : 1)
       else if (b === 'gora') h.steer(0)
     } else if (b === 'prawo') h.next(1)
-    else if (b === 'lewo' || b === 'gora') h.next(-1)
+    else if (b === 'lewo') h.next(-1)
+    else if (b === 'gora') h.gestures()
   }
 
   // --- Klatka ---

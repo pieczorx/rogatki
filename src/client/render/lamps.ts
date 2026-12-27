@@ -83,6 +83,8 @@ class Lamps {
         }`,
       blending: AdditiveBlending,
       transparent: true,
+      // Alfa trzyma wysokość światła, więc nie może przygaszać koloru
+      premultipliedAlpha: true,
       depthTest: false,
       depthWrite: false,
       toneMapped: false
