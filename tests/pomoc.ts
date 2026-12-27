@@ -129,6 +129,8 @@ export function firstLine(g: TestGame, p: Player): Line {
 
 export function buyFirst(g: TestGame, p: Player, line: Line, vehicle = 'drezyna'): Train {
   g.put(p, line.a.x, line.a.y)
-  const id = g.do(p, {t: 'kup-pociag', vehicle, station: line.a.id}).id!
-  return g.world.trains.get(id)!
+  // Drezyna przyjechała w prezencie na drugą stację, a testy zaczynają z pierwszej
+  const gift = [...g.world.trains.values()].find(t => t.owner === p.id && t.cars[0]!.type === vehicle)
+  if (gift) g.do(p, {t: 'przywolaj', train: gift.id, station: line.a.id})
+  return gift ?? g.world.trains.get(g.do(p, {t: 'kup-pociag', vehicle, station: line.a.id}).id!)!
 }

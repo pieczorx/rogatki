@@ -1,0 +1,466 @@
+# Źródła dźwięków
+
+Ten plik robi `scripts/dzwieki/zrodla.py`. Nagrania są w domenie publicznej (CC0 1.0), a podpis nie jest wymagany.
+W grze nie ma ani jednego z tych nagrań: earshot (licencja MIT) policzył z nich modele, a z modeli nowe wersje.
+
+Policzone w całości w kodzie albo złożone przez earshot z innych nagrań CC0: `bell/bike`, `bell/desk`, `bell/shop`, `break/crate`, `break/rock`, `coin/drop`, `coins/handful`, `drop/sack`, `forest/morning`, `impact/car`, `jump/spring`, `knock/wood`, `note/glockenspiel`, `note/tubular_bell`, `note/vibraphone`, `paper/card`, `rumble/quake`, `slide/paper`, `snare/brush`, `stamp/press`, `step/gravel`, `step/wood`, `stream/trickle`, `tick/key`, `wind/mountain`, `wind/open`.
+
+### `anvil/strike`
+
+Słychać w: most
+
+- "Anvil_Hit3_v2_rr1_Mid.wav" by Versilian Community Sample Library, https://github.com/sgossner/VCSL, CC0 1.0
+- "Anvil_Hit2_v3_rr1_Mid.wav" by Versilian Community Sample Library, https://github.com/sgossner/VCSL, CC0 1.0
+
+### `boom/heavy`
+
+Słychać w: tunel
+
+- "[Boom SFX] air effect 1 (by waveplaySFX)" by waveplaySFX, https://freesound.org/people/waveplaySFX/sounds/264211, CC0 1.0
+- "BOOM IMPACT 2 (by XHALE303)" by XHALE303, https://freesound.org/people/XHALE303/sounds/535592, CC0 1.0
+- "Boom 1 (by greenvwbeetle)" by greenvwbeetle, https://freesound.org/people/greenvwbeetle/sounds/343451, CC0 1.0
+
+### `brake_drum/hit`
+
+Słychać w: dzwonek-tramwaju, przejazd
+
+- "BrakeDrum1_YarnM_v3_rr1_Mid.wav" by Versilian Community Sample Library, https://github.com/sgossner/VCSL, CC0 1.0
+- "BrakeDrum1_Hammer_v2_rr1_Mid.wav" by Versilian Community Sample Library, https://github.com/sgossner/VCSL, CC0 1.0
+- "BrakeDrum2_Hammer3_v3_rr1_Mid.wav" by Versilian Community Sample Library, https://github.com/sgossner/VCSL, CC0 1.0
+
+### `brass/low`
+
+Słychać w: awans
+
+- "Tuba3_sus_D#1_v3_rr1_Mid.wav" by vsco, https://github.com/sgossner/VSCO-2-CE, CC0 1.0
+- "Tuba3_sus_F1_v3_rr1_Mid.wav" by vsco, https://github.com/sgossner/VSCO-2-CE, CC0 1.0
+- "Tuba3_sus_A#1_v3_rr1_Mid.wav" by vsco, https://github.com/sgossner/VSCO-2-CE, CC0 1.0
+- "MOHorn_sus_C1_v3_1.wav" by vsco, https://github.com/sgossner/VSCO-2-CE, CC0 1.0
+- "tenortbn_sus_D#1_v3_1.wav" by vsco, https://github.com/sgossner/VSCO-2-CE, CC0 1.0
+- "MOHorn_sus_G1_v3_1.wav" by vsco, https://github.com/sgossner/VSCO-2-CE, CC0 1.0
+
+### `buzzer/deny`
+
+Słychać w: ui-blad
+
+- "DenyMachine.wav" by deoking, https://freesound.org/people/deoking/sounds/411695, CC0 1.0
+
+### `cafe/busy`
+
+Słychać w: miasto
+
+- "Restaurant" by Joseph Sardin (BigSoundBank.com), https://bigsoundbank.com/restaurant-s0624.html, CC0 1.0
+
+### `can/drop`
+
+Słychać w: bum
+
+- "Tin can #4" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/tin-can-4-s0249.html, CC0 1.0
+
+### `car_door/slam`
+
+Słychać w: bum, drzwi-zamknij
+
+- "Car door #1" by Joseph Sardin, https://bigsoundbank.com/car-door-1-s0971.html, CC0 1.0
+- "Car door #3" by Joseph Sardin, https://bigsoundbank.com/car-door-3-s1524.html, CC0 1.0
+- "Car Door #4" by Joseph Sardin, https://bigsoundbank.com/car-door-4-s1526.html, CC0 1.0
+
+### `car_horn/honk`
+
+Słychać w: bum, klakson, trabka-elektryk, trabka-tir
+
+- "Recent Car Horn #2" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/recent-car-horn-2-s0258.html, CC0 1.0
+- "Horn #12" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/horn-12-s3505.html, CC0 1.0
+- "Horn #3" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/horn-3-s3506.html, CC0 1.0
+- "Car horn #4" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/car-horn-4-s0260.html, CC0 1.0
+- "Recent car horn #1" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/recent-car-horn-1-s0257.html, CC0 1.0
+
+### `cash_register/open`
+
+Słychać w: kasa
+
+- "Cash Register Purchase" by Zott820, https://freesound.org/people/Zott820/sounds/209578/, CC0 1.0
+- "old cash register open and close with a bing" by clubmydia+, https://freesound.org/people/clubmydia+/sounds/584168/, CC0 1.0
+
+### `chirp/robin`
+
+Słychać w: las
+
+- "Robin #5" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/robin-5-s1671.html, CC0 1.0
+- "Robin #7" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/robin-7-s1673.html, CC0 1.0
+- "Robin #1" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/robin-1-s1667.html, CC0 1.0
+
+### `city/distant`
+
+Słychać w: miasto
+
+- "London Street" by Joseph Sardin (BigSoundBank.com), https://bigsoundbank.com/london-street-s0641.html, CC0 1.0
+
+### `coin/cup`
+
+Słychać w: kasa
+
+- "Coin in cup #3" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/coin-in-cup-3-s0341.html, CC0 1.0
+- "Coin in cup #1" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/coin-in-cup-1-s0339.html, CC0 1.0
+
+### `coins/floor`
+
+Słychać w: kasa
+
+- "Coins #1" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/coins-1-s0193.html, CC0 1.0
+
+### `cow/moo`
+
+Słychać w: krowa
+
+- "Cow moos #5" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/cow-moos-5-s2385.html, CC0 1.0
+- "Cow moos #4" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/cow-moos-4-s2384.html, CC0 1.0
+- "Cow moos #2" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/cow-moos-2-s2382.html, CC0 1.0
+
+### `crash/bright`
+
+Słychać w: awans
+
+- "cymbal_crash1_mf1.wav" by Versilian Studios (VCSL, github.com/sgossner/VCSL), https://github.com/sgossner/VCSL, CC0 1.0
+- "susCymb1_hit_fff1.wav" by Versilian Studios (VCSL, github.com/sgossner/VCSL), https://github.com/sgossner/VCSL, CC0 1.0
+- "cymbal_crash1_ff2.wav" by Versilian Studios (VCSL, github.com/sgossner/VCSL), https://github.com/sgossner/VCSL, CC0 1.0
+
+### `dice/throw`
+
+Słychać w: zburz
+
+- "Two dice on wooden table" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/two-dice-on-wooden-table-s0581.html, CC0 1.0
+
+### `dog/bark`
+
+Słychać w: miasto
+
+- "Barking Dog #2" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/barking-dog-2-s2954.html, CC0 1.0
+- "Old dog barking #2" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/old-dog-barking-2-s2353.html, CC0 1.0
+- "Single Dog Bark" by kwahmah_02, https://freesound.org/people/kwahmah_02/sounds/277058/, CC0 1.0
+
+### `door/creak`
+
+Słychać w: drezyna
+
+- "Creaking Door #2" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/creaking-door-2-s3205.html, CC0 1.0
+- "Creaking Door #8" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/creaking-door-8-s3211.html, CC0 1.0
+- "rpg-audio/creak2" by Kenney (kenney.nl), https://kenney.nl/assets/rpg-audio, CC0 1.0
+
+### `door/shut`
+
+Słychać w: drzwi-otworz
+
+- "Apartment door, closing #3" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/apartment-door-closing-3-s2423.html, CC0 1.0
+- "Apartment door, closing #4" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/apartment-door-closing-4-s2424.html, CC0 1.0
+
+### `drawer/wood`
+
+Słychać w: drzwi-otworz
+
+- "Wooden drawer #2" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/wooden-drawer-2-s1268.html, CC0 1.0
+- "Wooden drawer #1" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/wooden-drawer-1-s1267.html, CC0 1.0
+- "Wooden drawer, closing" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/wooden-drawer-closing-s1500.html, CC0 1.0
+
+### `duck/quack`
+
+Słychać w: woda
+
+- "Sound of a Duck" by florianreichelt, https://freesound.org/people/florianreichelt/sounds/448208/, CC0 1.0
+
+### `dumbbell/place`
+
+Słychać w: hamulec, tory
+
+- "Dumbbell, placed #3" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/dumbbell-placed-3-s3295.html, CC0 1.0
+- "Dumbbell, placed #3" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/dumbbell-placed-3-s3297.html, CC0 1.0
+
+### `explosion/near`
+
+Słychać w: tunel
+
+- "Small Explosion (by lorenzgillner)" by lorenzgillner, https://freesound.org/people/lorenzgillner/sounds/271979, CC0 1.0
+
+### `fridge/hum`
+
+Słychać w: elektryk
+
+- "Fridge" by Joseph Sardin (BigSoundBank.com), https://bigsoundbank.com/fridge-s1157.html, CC0 1.0
+
+### `frog/croak`
+
+Słychać w: noc
+
+- "One frog" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/one-frog-s0819.html, CC0 1.0
+
+### `hammer/drop`
+
+Słychać w: most, tor
+
+- "Hammer fall on concrete" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/hammer-fall-on-concrete-s1108.html, CC0 1.0
+
+### `hammer/nail`
+
+Słychać w: stacja
+
+- "Nail and Hammer #1" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/nail-and-hammer-1-s0005.html, CC0 1.0
+
+### `kettle/whistle`
+
+Słychać w: awans, gwizd-parowy
+
+- "kettle.whistle.wav" by crharvey12, https://freesound.org/people/crharvey12/sounds/322953/, CC0 1.0
+
+### `knock/hollow`
+
+Słychać w: drezyna, krok-deski, stacja
+
+- "Wood Knock" by Mrguff, https://freesound.org/people/Mrguff/sounds/369710, CC0 1.0
+
+### `knock/table`
+
+Słychać w: pieczatka, tory
+
+- "Knock on Wood.wav" by thatkellytrna, https://freesound.org/people/thatkellytrna/sounds/425780/, CC0 1.0
+
+### `land/dirt`
+
+Słychać w: krok-zwir
+
+- "Jumping on dirt road #1" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/jumping-on-dirt-road-1-s1837.html, CC0 1.0
+
+### `land/grass`
+
+Słychać w: krok-trawa
+
+- "Jumping on Grass #1" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/jumping-on-grass-1-s1839.html, CC0 1.0
+- "Jumping on grass #2" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/jumping-on-grass-2-s1840.html, CC0 1.0
+
+### `land/wood`
+
+Słychać w: szlaban-trzask, zburz
+
+- "Jumping on wooden pontoon #1" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/jumping-on-wooden-pontoon-1-s1841.html, CC0 1.0
+- "Jumping on wooden pontoon #2" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/jumping-on-wooden-pontoon-2-s1842.html, CC0 1.0
+
+### `lock/latch`
+
+Słychać w: drezyna
+
+- "rpg-audio/metalLatch" by Kenney (kenney.nl), https://kenney.nl/assets/rpg-audio, CC0 1.0
+
+### `metal/drop`
+
+Słychać w: tor, zburz
+
+- "Falling sheet steel bar #1" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/falling-sheet-steel-bar-1-s1771.html, CC0 1.0
+
+### `motorboat/run`
+
+Słychać w: diesel
+
+- "210314_0042_outboard.mp3" by titi2, https://freesound.org/people/titi2/sounds/564422/, CC0 1.0
+
+### `night/crickets`
+
+Słychać w: noc
+
+- "Campaign at Night #4" by Joseph Sardin (BigSoundBank.com), https://bigsoundbank.com/campaign-at-night-4-s1880.html, CC0 1.0
+
+### `owl/hoot`
+
+Słychać w: noc
+
+- "Tawny Owl #1" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/tawny-owl-1-s1763.html, CC0 1.0
+
+### `pass/car`
+
+Słychać w: miasto
+
+- "Car passing 50km/h #2" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/car-passage-at-50km-h-s0388.html, CC0 1.0
+- "Scooter Passage" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/scooter-passage-s0533.html, CC0 1.0
+
+### `pot_lid/set`
+
+Słychać w: bum
+
+- "Aluminum lid 20 cm" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/couvercle-en-aluminium-20cm-sample-s0379.html, CC0 1.0
+
+### `ratchet/wrench`
+
+Słychać w: trakcja
+
+- "Small ratchet" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/small-ratchet-s0794.html, CC0 1.0
+- "Large ratchet" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/large-ratchet-s0795.html, CC0 1.0
+
+### `saw/wood`
+
+Słychać w: stacja
+
+- "Saw Wood" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/saw-wood-s0559.html, CC0 1.0
+
+### `sigh/person`
+
+Słychać w: brak-pieniedzy, mamrot
+
+- "Sigh by the Mouth" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/sigh-by-the-mouth-s1405.html, CC0 1.0
+
+### `skateboard/roll`
+
+Słychać w: drezyna
+
+- "Skateboard ride ollie then stop lift board.wav" by visionear, https://freesound.org/people/visionear/sounds/540777/, CC0 1.0
+- "Skateboard rolling down concrete ramp.wav" by Bruno_Garcez, https://freesound.org/people/Bruno_Garcez/sounds/243765/, CC0 1.0
+
+### `snore/person`
+
+Słychać w: mamrot
+
+- "Man Snoring" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/man-snoring-s0170.html, CC0 1.0
+
+### `spray_can/spray`
+
+Słychać w: drzwi-otworz, drzwi-zamknij, gwizd-parowy, hamulec, trabka-tir
+
+- "Deodorant bomb" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/deodorant-bomb-s0162.html, CC0 1.0
+- "Short spray" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/short-spray-s0044.html, CC0 1.0
+
+### `stapler/desk`
+
+Słychać w: ui-otworz, zakup
+
+- "Office stapler" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/stapler-s0009.html, CC0 1.0
+
+### `steam_engine/chuff`
+
+Słychać w: para
+
+- "Steam locomotive #1" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/steam-locomotive-1-s3016.html, CC0 1.0
+- "Steam locomotive, stop" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/steam-locomotive-stop-s3015.html, CC0 1.0
+
+### `step/concrete`
+
+Słychać w: miasto
+
+- "Footsteps, Shoe on Concrete" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/footsteps-shoe-on-concrete-s0514.html, CC0 1.0
+- "Step, Shoe on Stone Staircase" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/step-shoe-on-stone-staircase-s0606.html, CC0 1.0
+
+### `step/floorboard`
+
+Słychać w: krok-deski
+
+- "Man Footsteps on the Wooden Floor" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/man-footsteps-on-the-wooden-floor-s0165.html, CC0 1.0
+- "feet (slipper on floor)" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/feet-slipper-on-floor-s0373.html, CC0 1.0
+
+### `step/lawn`
+
+Słychać w: krok-trawa
+
+- "impact-sounds/footstep_grass_001" by Kenney (kenney.nl), https://kenney.nl/assets/impact-sounds, CC0 1.0
+
+### `step/leaves`
+
+Słychać w: krok-trawa
+
+- "Feet in leaves #2" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/feet-in-leaves-2-s2889.html, CC0 1.0
+
+### `step/twigs`
+
+Słychać w: krok-zwir
+
+- "Steps on the Twigs" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/steps-on-the-twigs-s1301.html, CC0 1.0
+
+### `subway/arrive`
+
+Słychać w: hamowanie, hamulec, tory, tramwaj
+
+- "Metro: Stopping and Leaving" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/metro-stopping-and-leaving-s3043.html, CC0 1.0
+- "Metro: Stopping and starting #1" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/metro-stopping-and-starting-1-s3039.html, CC0 1.0
+
+### `swing/creak`
+
+Słychać w: drezyna
+
+- "Swing, very loaded" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/swing-very-loaded-s1093.html, CC0 1.0
+
+### `timpani/hit`
+
+Słychać w: awans
+
+- "Timpani1D_hit_v5_rr1_main.wav" by Versilian Community Sample Library, https://github.com/sgossner/VCSL, CC0 1.0
+- "Timpani2_Hit_v4_rr1_Sum.wav" by Versilian Community Sample Library, https://github.com/sgossner/VCSL, CC0 1.0
+- "Timpani5_Hit_v4_rr1_Sum.wav" by Versilian Community Sample Library, https://github.com/sgossner/VCSL, CC0 1.0
+
+### `tractor/idle`
+
+Słychać w: diesel
+
+- "Tractor #1" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/tractor-1-s0132.html, CC0 1.0
+- "Small Tractor" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/small-tractor-s0499.html, CC0 1.0
+
+### `train/horn`
+
+Słychać w: trabka-diesel, trabka-elektryk, trabka-tir
+
+- "Train Horn #3" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/train-horn-3-s2847.html, CC0 1.0
+- "Train Horn #2" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/train-horn-2-s2846.html, CC0 1.0
+- "Train horn #1" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/train-horn-s0277.html, CC0 1.0
+
+### `truck/reverse`
+
+Słychać w: drzwi-zamknij
+
+- "200505 Reversing truck beeps, alley, 6am.wav" by TRP, https://freesound.org/people/TRP/sounds/567294/, CC0 1.0
+- "Cosntruction site truck reversing" by idomusics, https://freesound.org/people/idomusics/sounds/804483/, CC0 1.0
+
+### `twigs/snap`
+
+Słychać w: szlaban-trzask
+
+- "Broken twigs #1" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/broken-twigs-1-s1299.html, CC0 1.0
+- "Broken twigs #2" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/broken-twigs-2-s1300.html, CC0 1.0
+
+### `tyres/screech`
+
+Słychać w: hamulec, poslizg
+
+- "Screeching tires #2" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/screeching-tires-2-s2369.html, CC0 1.0
+
+### `water/plop`
+
+Słychać w: woda
+
+- "Water Blop #1" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/water-blop-1-s3427.html, CC0 1.0
+- "Water Blop #2" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/water-blop-2-s3428.html, CC0 1.0
+- "Water Blop #3" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/water-blop-3-s3429.html, CC0 1.0
+
+### `water/sizzle`
+
+Słychać w: trakcja
+
+- "Quenching, cooling #1" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/quenching-cooling-1-s1694.html, CC0 1.0
+
+### `waves/sand`
+
+Słychać w: woda
+
+- "Small Waves, Froth and Beach" by Joseph Sardin (BigSoundBank.com), https://bigsoundbank.com/small-waves-froth-and-beach-s1447.html, CC0 1.0
+
+### `whistle/referee`
+
+Słychać w: gwizdek
+
+- "Referee whistle sound.wav" by Rosa-Orenes256, https://freesound.org/people/Rosa-Orenes256/sounds/538422/, CC0 1.0
+
+### `wind/trees`
+
+Słychać w: las, noc, wiatr
+
+- "Wind in a cornfield" by Joseph Sardin (BigSoundBank.com), https://bigsoundbank.com/wind-in-a-cornfield-s1097.html, CC0 1.0
+
+### `window/open`
+
+Słychać w: drzwi-otworz, drzwi-zamknij
+
+- "opening window.wav" by hsmith1986, https://freesound.org/people/hsmith1986/sounds/458100/, CC0 1.0
+- "Opening bathroom window OWI.wav" by DavidFrbr, https://freesound.org/people/DavidFrbr/sounds/327504/, CC0 1.0

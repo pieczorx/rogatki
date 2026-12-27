@@ -31,15 +31,14 @@ d('awans', [blacha(t, at, dl) for t, at, dl in TUSZ] + [blacha('C3', .36, .2, -4
   + gwizd_parowy(1.35, 0.12, -7) + gwizd_parowy(1.6, 0.4, -6), lufs=-18, dl=2.6)
 
 # ---------------------------------------------------------------------------------------------- budowanie
-d('tor', [w('dumbbell/place', 0, pitch=1), w('metal/drop', -9, 0.01, pitch=2, cut=[0, 0.4]), w('step/gravel', -4, 0.03, pitch=-3),
-          w('hammer/nail', -2, 0.2, stale=[0, 1, 2, 3], cut=[0, 0.25], pitch=-2), w('anvil/strike', -14, 0.2, pitch=3, cut=[0, 0.3])], n=4, lufs=-20, dl=0.62)
+d('tor', [w('metal/drop', 0, pitch=(-4, -5, -3, -6), cut=[0, 0.6]), w('step/gravel', -5, 0.03, pitch=-3),
+          w('hammer/drop', -2, (0.25, 0.23, 0.27, 0.24), cut=[0, 0.3], pitch=(2, 1, 3, 0))], n=4, lufs=-20, dl=0.62)
 d('stacja', [w('saw/wood', -3, 0, stale=0, cut=[0.2, 1.0]), w('knock/hollow', 0, 0.85, pitch=-2, events=seria(3, 0.2, loose=0.1)),
              w('hammer/nail', -2, 0.85, stale=1, cut=[0, 0.7]), w('bell/shop', -14, 1.4)], lufs=-19, dl=1.95)
 d('zburz', [w('break/crate', 0, pitch=-3), w('land/wood', -4, 0.12, pitch=-4), w('metal/drop', -10, 0.22, pitch=-3),
             w('dice/throw', -9, 0.3, pitch=-6), szum(0.9, 'pink', -20, 0.1, lowpass=[3000, 500], decay=0.8)], n=2, lufs=-18, dl=1.2)
-d('most', [w('brake_drum/hit', -3, stale=0, pitch=-5, cut=[0, 0.35], events=seria(4, 0.27, loose=0.06)),
-           w('hammer/drop', 0, 0, cut=[0, 0.25], events=seria(4, 0.27, loose=0.06)), w('gate/metal', -8, 1.1, cut=[0, 0.6], pitch=-2)],
-  n=2, lufs=-19, dl=1.7, sala='room')
+d('most', [w('anvil/strike', 0, stale=1, cut=[0, 0.45], pitch=(0, -1), events=seria(4, 0.32, loose=0.05)),
+           w('hammer/drop', -5, cut=[0, 0.2], events=seria(4, 0.32, loose=0.05))], n=2, lufs=-19, dl=1.7, sala='room')
 d('tunel', [w('explosion/near', 0, pitch=-5, lowpass=2600), w('boom/heavy', -4, 0.01, pitch=-3), w('rumble/quake', -9, 0.1, lowpass=300),
             w('break/rock', -8, 0.35, pitch=-3, scatter=rozsyp(8, 1.3, 2, pitch=4, gain=10)), w('step/gravel', -13, 0.5, scatter=rozsyp(22, 1.3, 3, pitch=4, gain=12))],
   n=2, lufs=-16, dl=2.3, sala='hall')
@@ -104,9 +103,9 @@ d('hamulec', [w('subway/arrive', 0, stale=0, cut=[4.6, 6.6], highpass=700, fade_
 # ---------------------------------------------------------------------------------------------- przejazd
 d('przejazd', [w('bell/desk', 0, stale=0, pitch=-9, cut=[0, 0.9], events=seria(32, 0.3)), w('brake_drum/hit', -7, stale=0, pitch=3, cut=[0, 0.4], events=seria(32, 0.3))],
   lufs=-26, petla=(0.7, 2.0, 5.2), rowno=False)
-# drewniana żerdź pęka, drzazgi lecą, a resztka jeszcze się buja
-d('szlaban-trzask', [w('twigs/snap', 0, pitch=-5), w('twigs/snap', -4, 0.07, pitch=-9), w('land/wood', -7, 0.35, pitch=2), w('jump/spring', -17, 0.16, pitch=-7)],
-  n=2, lufs=-18, dl=1.2)
+# drewniana żerdź pęka na dwa razy, a kawałek spada na drogę
+d('szlaban-trzask', [w('twigs/snap', 0, stale=0, pitch=(-4, -5)), w('twigs/snap', -4, 0.07, stale=[1, 3], pitch=-9),
+                     w('land/wood', -7, 0.35, stale=0, pitch=2)], n=2, lufs=-18, dl=1.2)
 # krótko i długo, nerwowo dwa razy, i jedno obrażone „tuuut”
 d('klakson', [w('car_horn/honk', (0, 0, -40), 0, stale=(0, 1, 0), cut=[0, 0.14], pitch=(0, 2, 0)),
               w('car_horn/honk', 0, (0.24, 0.2, 0), stale=(0, 1, 0), pitch=(0, 2, -4), cut=[0, 0.48], stretch=(1.4, 0.5, 1.8))], n=3, lufs=-21, dl=1.1)
@@ -114,8 +113,8 @@ d('poslizg', [w('tyres/screech', 0, cut=[0, 1.1]), szum(1.0, 'pink', -20, highpa
 d('bum', [w('car_door/slam', 0, pitch=-6), w('impact/car', -2, 0.01), w('jump/spring', -3, 0.12, pitch=-3), w('jump/spring', -8, 0.42, pitch=2),
           w('can/drop', -9, 0.4, pitch=-4), w('car_horn/honk', -15, 0.3, cut=[0, 0.2], pitch=5)] + kolpak(0.72, -3), n=3, lufs=-16, dl=2.7)
 # mówi pod nosem, sapie i na koniec wzdycha
-d('mamrot', [kod('mamrot', 0, 0, sylaby=6, ton=105, tempo=0.15, rozmiar=0.98), w('snore/person', -14, 0, cut=[0.3, 1.2], pitch=2),
-             w('sigh/person', -8, 1.05, cut=[0, 0.6], pitch=-2)], n=4, lufs=-22, dl=1.8)
+d('mamrot', [kod('mamrot', 0, 0, wersje=[7, 8, 1, 9], sylaby=6, ton=105, tempo=0.15, rozmiar=0.98), w('snore/person', -14, 0, stale=0, cut=[0.3, 1.2], pitch=2),
+             w('sigh/person', -8, 1.05, stale=[1, 0, 1, 1], cut=[0, 0.6], pitch=-2)], n=4, lufs=-22, dl=1.8)
 d('krowa', [w('cow/moo', 0, stale=[0, 1, 2])], n=3, lufs=-22, dl=2.6)
 
 # ---------------------------------------------------------------------------------------------- pieniądze

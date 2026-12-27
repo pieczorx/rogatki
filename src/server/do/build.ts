@@ -18,6 +18,7 @@ import {type Game, refuse} from '../game.ts'
 import {placeCow} from '../sim/crossings.ts'
 import {tilesUnder} from '../sim/trains.ts'
 import type {Crossing, Player, Station} from '../types.ts'
+import {giveFirst} from './rail.ts'
 
 const MAX_STATIONS = 80
 
@@ -53,8 +54,8 @@ export function layTrack(g: Game, p: Player, layer: Layer, path: Point[]): undef
   g.network.joined(layer, path)
   g.sendTiles(path)
   g.bump(p, 'tory', check.added)
-  if (check.bridges) g.bump(p, 'mosty', check.bridges)
-  if (check.tunnels) g.bump(p, 'tunele', check.tunnels)
+  if (check.bridges) g.bump(p, 'mosty')
+  if (check.tunnels) g.bump(p, 'tunele')
   g.experience(p, check.added * 0.3)
 }
 
@@ -207,6 +208,7 @@ export function buildStation(g: Game, p: Player, layer: Layer, x: number, y: num
   g.out.chunk(chunkAt(x, y), 'stacja', g.stationInfo(s))
   g.bump(p, 'stacje')
   g.experience(p, 5)
+  if ((p.stats.stacje ?? 0) >= 2) giveFirst(g, p, s)
   return s.id
 }
 

@@ -154,6 +154,7 @@ small {
 }
 
 .ciasno .poziom {
+  min-height: 44px;
   gap: 8px;
   padding: 0 6px 0 8px;
 }

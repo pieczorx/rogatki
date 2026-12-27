@@ -66,7 +66,10 @@ function klawisz(e: KeyboardEvent): void {
   siatka.value = false
   const el = document.activeElement
   // W polu tekstowym Esc najpierw oddaje klawiaturę grze, a dopiero drugi zamyka panel
-  if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) el.blur()
+  // Suwak głośności to też pole, ale nic się w nim nie pisze, więc nie zatrzymuje Esc
+  if (!(el instanceof HTMLInputElement)) return
+  if (el.type === 'range') openPanel(null)
+  else el.blur()
 }
 onMounted(() => addEventListener('keydown', klawisz))
 onBeforeUnmount(() => removeEventListener('keydown', klawisz))
@@ -131,6 +134,12 @@ const odswiez = (): void => location.reload()
   inset: 0;
   overflow: hidden;
   pointer-events: none;
+  --wolne: 100vw;
+}
+
+/* Panel zabiera prawą stronę, więc wszystko na dole przesuwa się na środek tego, co zostało */
+.interfejs.panel:not(.ciasno) {
+  --wolne: calc(100vw - 432px);
 }
 
 .interfejs :deep(:is(button, input, select, a)) {
@@ -185,7 +194,8 @@ const odswiez = (): void => location.reload()
   top: var(--gora);
   left: 50%;
   width: max-content;
-  max-width: min(480px, 100vw - 620px);
+  max-width: min(480px, var(--wolne) - 2 * 384px);
+  min-width: 200px;
   translate: -50%;
 }
 
@@ -198,8 +208,11 @@ const odswiez = (): void => location.reload()
 .rece {
   position: absolute;
   bottom: var(--dol);
-  left: 50%;
+  left: calc(var(--wolne) / 2);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: max-content;
+  max-width: calc(var(--wolne) - 24px);
   justify-items: center;
   gap: 14px;
   translate: -50%;
@@ -208,7 +221,8 @@ const odswiez = (): void => location.reload()
 .pulpit {
   position: absolute;
   bottom: var(--dol);
-  left: 50%;
+  left: calc(var(--wolne) / 2);
+  width: min(980px, var(--wolne) - 24px);
   translate: -50%;
 }
 
@@ -251,9 +265,12 @@ const odswiez = (): void => location.reload()
   font-size: 18px;
 }
 
-/* Panel zabiera prawą stronę, więc pasek narzędzi przesuwa się na środek tego, co zostało */
-.interfejs.panel:not(.ciasno) :is(.rece, .dymki) {
-  left: calc((100vw - 432px) / 2);
+.dymki {
+  left: calc(var(--wolne) / 2);
+}
+
+.jazda .czat {
+  bottom: calc(var(--dol) + 128px);
 }
 
 .interfejs.panel:not(.ciasno) .rece {
@@ -313,6 +330,7 @@ const odswiez = (): void => location.reload()
 
 .ciasno .pulpit {
   left: var(--lewo);
+  width: auto;
   translate: none;
 }
 

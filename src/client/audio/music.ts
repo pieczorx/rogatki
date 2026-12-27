@@ -228,8 +228,7 @@ export class Player {
     const length = 60 / this.#tune.tempo / this.#tune.stepsPerQuarter
     while (this.#time < until) {
       if (this.#step === 0) this.#cues = this.#composer.nextBar()
-      for (const c of this.#cues)
-        if (Math.floor(c.step) === this.#step) this.#play(c, this.#time + this.#offset(c.step) * length, length)
+      for (const c of this.#cues) if (Math.floor(c.step) === this.#step) this.#play(c, this.#time + this.#offset(c.step) * length, length)
       this.#time += length
       this.#step = (this.#step + 1) % this.#tune.stepsPerBar
     }

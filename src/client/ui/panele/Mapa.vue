@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
-import {clamp, LIMIT} from '../../../shared/geo.ts'
+import {CHUNK, chunkOf, clamp, LIMIT} from '../../../shared/geo.ts'
 import type {TrainSummary} from '../../../shared/protocol.ts'
 import {actions} from '../../state.ts'
 import {world} from '../../world.ts'
@@ -15,12 +15,23 @@ const MAKS = 9
 
 const plotno = ref<HTMLCanvasElement>()
 const kadr: Kadr = {...mojeMiejsce(), skala: 1.6, w: 0, h: 0, px: 1}
+/** Na początek widać wszystko, co odkryte w okolicy, ale nie z tak wysoka, żeby zginęły nazwy */
+function dopasuj(): void {
+  let zasieg = CHUNK * 1.5
+  for (const {x: cx, y: cy} of [...world.explored].map(chunkOf)) {
+    const d = Math.max(Math.abs((cx + 0.5) * CHUNK - kadr.x), Math.abs((cy + 0.5) * CHUNK - kadr.y)) + CHUNK / 2
+    if (d < CHUNK * 9) zasieg = Math.max(zasieg, d)
+  }
+  kadr.skala = clamp(Math.min(kadr.w, kadr.h) / 2 / (zasieg * 1.08), 1.2, 5)
+}
+
 const wskazane = ref<{x: number; y: number} | null>(null)
 let pociagi: TrainSummary[] = []
 let petla = 0
 let zegar = 0
 let ostatnio = 0
 let brudne = true
+let dopasowane = false
 
 function klatka(teraz: number): void {
   petla = requestAnimationFrame(klatka)
@@ -32,6 +43,10 @@ function klatka(teraz: number): void {
   kadr.w = c.clientWidth
   kadr.h = c.clientHeight
   if (!kadr.w || !kadr.h) return
+  if (!dopasowane) {
+    dopasowane = true
+    dopasuj()
+  }
   const w = Math.round(kadr.w * kadr.px)
   const h = Math.round(kadr.h * kadr.px)
   if (c.width !== w || c.height !== h) {

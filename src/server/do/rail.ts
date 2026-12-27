@@ -1,4 +1,4 @@
-import {HIRE_COST, REACH, REFUND, SHOP_RANGE} from '../../shared/balance.ts'
+import {HIRE_COST, REACH, REFUND, SHOP_RANGE, START_VEHICLE} from '../../shared/balance.ts'
 import {UPGRADES, upgradePrice} from '../../shared/catalog/upgrades.ts'
 import {type Vehicle, vehicleLength} from '../../shared/catalog/types.ts'
 import {VEHICLES, vehicle} from '../../shared/catalog/vehicles.ts'
@@ -76,12 +76,27 @@ export function buyTrain(g: Game, p: Player, type: string, stationId: number): n
   if (v.price === 0 && [...g.world.trains.values()].some(t => t.owner === p.id && t.cars[0]!.type === type))
     refuse('Darmowy egzemplarz jest jeden na osobę')
   g.charge(p, v.price)
+  const t = deliver(g, p, v, s)
+  if (v.price) g.bump(p, 'pojazdy')
+  if (layer === 'tram') g.bump(p, 'tramwaje')
+  g.experience(p, v.price ? 10 : 2)
+  return t.id
+}
+
+/** Pierwsza drezyna przyjeżdża sama, gdy ma już dokąd jeździć: samouczek każe do niej wsiąść */
+export function giveFirst(g: Game, p: Player, s: Station): void {
+  if (s.layer !== 'rail' || [...g.world.trains.values()].some(t => t.owner === p.id)) return
+  deliver(g, p, vehicle(START_VEHICLE), s)
+  g.toast(p, 'Są dwie stacje, jest i drezyna. Czeka na torze!', 'dobrze')
+}
+
+function deliver(g: Game, p: Player, v: Vehicle, s: Station): Train {
   const t: Train = {
     id: g.world.newId(),
     name: v.name,
     owner: p.id,
-    layer,
-    cars: [{type}],
+    layer: s.layer,
+    cars: [{type: v.id}],
     motion: placeAt(g, s, vehicleLength(v)),
     groups: [],
     driver: null,
@@ -96,10 +111,7 @@ export function buyTrain(g: Game, p: Player, type: string, stationId: number): n
   }
   g.world.addTrain(t)
   announce(g, t)
-  if (v.price) g.bump(p, 'pojazdy')
-  if (layer === 'tram') g.bump(p, 'tramwaje')
-  g.experience(p, v.price ? 10 : 2)
-  return t.id
+  return t
 }
 
 /** Nowy pociąg albo pociąg w nowym miejscu: opis i ruch od razu, bez czekania na najbliższą paczkę */

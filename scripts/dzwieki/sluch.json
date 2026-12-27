@@ -646,60 +646,61 @@
 "prawdziwe": 0.9
 },
 "mamrot-1.mp3": {
-"z": 2.68,
+"z": 3.38,
 "opis": "a man grumbling angrily",
 "brzmi": [
 "a vocal chop 3.1",
-"a person breathing 2.6",
-"singing vocals 2.5"
+"singing vocals 3.0",
+"a sub bass drop 2.7"
 ],
 "klasy": [
-"Speech 0.44",
-"Sound effect 0.10"
+"Speech 0.49",
+"Sigh 0.06"
 ],
-"prawdziwe": 0.63
+"prawdziwe": 0.77
 },
 "mamrot-2.mp3": {
-"z": 2.75,
+"z": 3.06,
 "opis": "a man grumbling angrily",
 "brzmi": [
-"a vocal chop 3.0",
-"a sub bass drop 2.8",
-"singing vocals 2.5"
+"singing vocals 3.0",
+"a sub bass drop 3.0",
+"a vocal chop 2.9"
 ],
 "klasy": [
-"Speech 0.41",
-"Sigh 0.17",
-"Gasp 0.06"
+"Speech 0.52"
 ],
-"prawdziwe": 0.57
+"prawdziwe": 0.54
 },
 "mamrot-3.mp3": {
-"z": 1.75,
+"z": 2.69,
 "opis": "a man grumbling angrily",
 "brzmi": [
-"a stutter glitch transition 2.4",
-"a sub bass drop 2.4",
-"a vocal chop 2.4"
+"a vocal chop 2.9",
+"a sub bass drop 2.5",
+"a snare roll 2.4"
 ],
 "klasy": [
-"Speech 0.42"
+"Speech 0.45",
+"Sigh 0.12",
+"Sound effect 0.09"
 ],
-"prawdziwe": 0.74
+"prawdziwe": 0.71
 },
 "mamrot-4.mp3": {
-"z": 1.76,
+"z": 2.95,
 "opis": "a man grumbling angrily",
 "brzmi": [
-"a vocal chop 2.5",
-"a snare roll 2.3",
-"a stutter glitch transition 2.2"
+"a vocal chop 3.2",
+"a sub bass drop 2.5",
+"singing vocals 2.4"
 ],
 "klasy": [
-"Speech 0.40",
+"Speech 0.49",
+"Sigh 0.09",
 "Sound effect 0.06"
 ],
-"prawdziwe": 0.6
+"prawdziwe": 0.82
 },
 "miasto.mp3": {
 "z": 2.78,
@@ -717,34 +718,34 @@
 "prawdziwe": 0.79
 },
 "most-1.mp3": {
-"z": 2.54,
+"z": 3.22,
 "opis": "a blacksmith hammering an anvil",
 "brzmi": [
-"a doorbell 2.5",
-"lego bricks clicking 2.4",
-"a bicycle bell 2.4"
+"a glass ting 3.6",
+"a triangle hit 3.5",
+"ice cubes in a glass 3.0"
 ],
 "klasy": [
-"Sound effect 0.23",
-"Coin (dropping) 0.11",
-"Ding 0.09"
+"Chink, clink 0.31",
+"Ding 0.11",
+"Sound effect 0.08"
 ],
-"prawdziwe": 0.95
+"prawdziwe": 0.94
 },
 "most-2.mp3": {
-"z": 2.44,
+"z": 3.17,
 "opis": "a blacksmith hammering an anvil",
 "brzmi": [
-"a glass ting 2.5",
-"lego bricks clicking 2.4",
-"ice cubes in a glass 2.4"
+"a glass ting 3.5",
+"a triangle hit 3.4",
+"ice cubes in a glass 3.0"
 ],
 "klasy": [
-"Ding 0.29",
-"Sound effect 0.16",
-"Clang 0.11"
+"Chink, clink 0.29",
+"Ding 0.18",
+"Sound effect 0.07"
 ],
-"prawdziwe": 0.93
+"prawdziwe": 0.95
 },
 "noc.mp3": {
 "z": 4.27,
@@ -865,89 +866,90 @@
 "prawdziwe": 0.98
 },
 "szlaban-trzask-1.mp3": {
-"z": 0.78,
-"opis": "a wooden pole breaking",
+"z": 3.05,
+"opis": "wood snapping and breaking",
 "brzmi": [
-"a mouth pop 2.9",
-"a bubble pop 2.9",
-"a liquid bloop 2.7"
+"a squishy wet squelch 2.4",
+"footsteps on wood 2.3",
+"a punchy impact hit 2.2"
 ],
 "klasy": [
-"Music 0.22",
-"Crack 0.21",
-"Chop 0.07"
+"Crack 0.53"
+],
+"prawdziwe": 1.0
+},
+"szlaban-trzask-2.mp3": {
+"z": 2.67,
+"opis": "wood snapping and breaking",
+"brzmi": [
+"a punchy impact hit 2.3",
+"footsteps on wood 2.3",
+"a squishy wet squelch 2.1"
+],
+"klasy": [
+"Crack 0.33"
 ],
 "prawdziwe": 0.99
 },
-"szlaban-trzask-2.mp3": {
-"z": 1.23,
-"opis": "a wooden pole breaking",
+"tor-1.mp3": {
+"z": 3.14,
+"opis": "a heavy metal bar put down",
 "brzmi": [
-"a rubber stretch 2.5",
-"a box lid closing 2.5",
-"a squishy wet squelch 2.5"
+"digging in soil 2.7",
+"a can opening 2.6",
+"ice cubes in a glass 2.5"
 ],
 "klasy": [
-"Crack 0.47",
-"Music 0.18",
-"Breaking 0.07"
+"Sound effect 0.23",
+"Coin (dropping) 0.20",
+"Crack 0.08"
 ],
 "prawdziwe": 0.98
 },
-"tor-1.mp3": {
-"z": 2.35,
-"opis": "a heavy metal bar put down",
-"brzmi": [
-"a snare roll 3.1",
-"crisp hi-hats 3.0",
-"a box lid closing 2.3"
-],
-"klasy": [
-"Bang 0.17",
-"Sound effect 0.14"
-],
-"prawdziwe": 0.92
-},
 "tor-2.mp3": {
-"z": 2.6,
+"z": 2.19,
 "opis": "a heavy metal bar put down",
 "brzmi": [
-"crisp hi-hats 2.9",
-"a snare roll 2.7",
-"a triangle hit 2.6"
+"ice cubes in a glass 2.4",
+"a quick swipe 2.4",
+"a squishy wet squelch 2.3"
 ],
 "klasy": [
-"Sound effect 0.07"
-],
-"prawdziwe": 0.91
-},
-"tor-3.mp3": {
-"z": 2.69,
-"opis": "a heavy metal bar put down",
-"brzmi": [
-"crisp hi-hats 3.0",
-"a snare roll 2.9",
-"a triangle hit 2.8"
-],
-"klasy": [
-"Sound effect 0.13",
-"Bang 0.12"
+"Sound effect 0.38",
+"Coin (dropping) 0.17",
+"Bang 0.06"
 ],
 "prawdziwe": 0.97
 },
-"tor-4.mp3": {
-"z": 2.12,
+"tor-3.mp3": {
+"z": 3.85,
 "opis": "a heavy metal bar put down",
 "brzmi": [
-"ice cubes in a glass 2.8",
-"a snare roll 2.5",
-"crisp hi-hats 2.5"
+"ice cubes in a glass 3.4",
+"digging in soil 3.1",
+"a metallic clang 2.8"
 ],
 "klasy": [
-"Single-lens reflex camera 0.06",
-"Sound effect 0.05"
+"Coin (dropping) 0.50",
+"Sound effect 0.34",
+"Breaking 0.09"
 ],
-"prawdziwe": 0.96
+"prawdziwe": 0.98
+},
+"tor-4.mp3": {
+"z": 2.71,
+"opis": "a heavy metal bar put down",
+"brzmi": [
+"a squishy wet squelch 2.4",
+"ice cubes in a glass 2.3",
+"digging in soil 2.2"
+],
+"klasy": [
+"Sound effect 0.33",
+"Coin (dropping) 0.16",
+"Crack 0.11"
+],
+"prawdziwe": 0.92
 },
 "tory.mp3": {
 "z": 3.71,

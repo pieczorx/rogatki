@@ -156,6 +156,7 @@ const naStacji = computed((): TrainInfo[] => {
 
 .grupy button {
   flex: none;
+  min-width: 44px;
   min-height: 44px;
   padding: 0;
   border: 0;

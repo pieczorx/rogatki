@@ -2,7 +2,8 @@ import {shallowReactive} from 'vue'
 import {chunkAt} from '../../shared/geo.ts'
 import {poseAt} from '../../shared/motion.ts'
 import type {StationInfo, TrainInfo, TrainSummary} from '../../shared/protocol.ts'
-import {stationReach} from '../../shared/balance.ts'
+import {REACH, stationReach} from '../../shared/balance.ts'
+import {consistOf} from '../../shared/consist.ts'
 import {actions, ui} from '../state.ts'
 import {world} from '../world.ts'
 
@@ -72,6 +73,18 @@ export function mojeMiejsce(): {x: number; y: number} {
   const me = ui.me
   if (!me) return {x: 0, y: 0}
   return (me.riding === null ? null : miejscePociagu(me.riding)) ?? {x: me.x, y: me.y}
+}
+
+/** Czy stoję dość blisko, żeby wsiąść: liczy się cały skład, tak samo jak na serwerze */
+export function przyPociagu(t: TrainInfo): boolean {
+  const m = world.moving.get(t.id)
+  const {x, y} = mojeMiejsce()
+  if (!m) return false
+  for (let z = 0; z <= consistOf(t.cars, t.layer).length; z++) {
+    const at = poseAt(m.motion, z)
+    if (Math.hypot(at.x - x, at.y - y) <= REACH) return true
+  }
+  return false
 }
 
 /** Stacja, przy której stoi pociąg. Tylko tam działa warsztat. Serwer sprawdza to dokładniej, tu chodzi o podpowiedź. */

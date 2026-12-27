@@ -149,14 +149,12 @@ export const TUNES: Record<Mood, Tune> = {
     sections: {
       A: {
         chords: 'G | D/F# | Em | C | G/B | A7 | D7 | D7',
-        melody:
-          'G4/2 D5/3 C#5 | A4/3 B4 A4/2 | G4/2 B4/3 A4 | E4/4 -/2 | G4/2 D5/3 E5 | C#5/3 D5 E5/2 | D5/2 A4/2 C5/2 | B4 A4 F#4/2 -/2',
+        melody: 'G4/2 D5/3 C#5 | A4/3 B4 A4/2 | G4/2 B4/3 A4 | E4/4 -/2 | G4/2 D5/3 E5 | C#5/3 D5 E5/2 | D5/2 A4/2 C5/2 | B4 A4 F#4/2 -/2',
         leads: ['akordeon', 'klarnet']
       },
       A2: {
         chords: 'G | D/F# | Em | C | C | G/D | D7 | G',
-        melody:
-          'G4/2 D5/3 C#5 | A4/3 B4 A4/2 | G4/2 B4/3 D5 | C5/2 E5/2 -/2 | E5/2 G5/3 F#5 | E5/2 D5/2 B4/2 | A4/2 C5/2 F#4/2 | G4/4 -/2',
+        melody: 'G4/2 D5/3 C#5 | A4/3 B4 A4/2 | G4/2 B4/3 D5 | C5/2 E5/2 -/2 | E5/2 G5/3 F#5 | E5/2 D5/2 B4/2 | A4/2 C5/2 F#4/2 | G4/4 -/2',
         leads: ['akordeon', 'akordeon'],
         second: {
           melody: '-/6 | -/4 F#4 G4 | -/6 | -/3 G4 E4/2 | G4/6 | -/2 G4/4 | F#4/4 E4/2 | D4/4 -/2',
@@ -254,7 +252,7 @@ export const TUNES: Record<Mood, Tune> = {
     stepsPerBar: 8,
     stepsPerQuarter: 2,
     swing: 0.08,
-    volume: 0.78,
+    volume: 0.94,
     room: 0.16,
     lead: 0.54,
     form: ['A', 'A2', 'B', 'A2', 'C', 'Z', 'B', 'A2', 'Z'],
@@ -317,7 +315,7 @@ export const TUNES: Record<Mood, Tune> = {
     stepsPerBar: 8,
     stepsPerQuarter: 4,
     swing: 0.06,
-    volume: 0.62,
+    volume: 0.75,
     room: 0.12,
     lead: 0.56,
     form: ['A', 'A2', 'B', 'A2', 'Z', 'T', 'T2', 'Z', 'B', 'A2', 'Z'],
@@ -377,7 +375,8 @@ export const TUNES: Record<Mood, Tune> = {
       for (let step = 0; step < 8; step++)
         if (step % 2 === 0 || bar.random() < 0.6) bar.hit('miotelka', step, step % 4 === 2 ? 0.28 : step % 2 ? 0.08 : 0.13)
       if (bar.last && !bar.rest) for (const step of [5, 6, 6.5, 7]) bar.hit('miotelka', step, 0.1 + 0.02 * step)
-      if (bar.rest && bar.inSection % 4 === 3) for (const [i, n] of voicing(bar.chords[0]!, 69).entries()) bar.note('dzwonki', n, 2 * i, 2, 0.12)
+      if (bar.rest && bar.inSection % 4 === 3)
+        for (const [i, n] of voicing(bar.chords[0]!, 69).entries()) bar.note('dzwonki', n, 2 * i, 2, 0.12)
     }
   },
 
@@ -394,21 +393,18 @@ export const TUNES: Record<Mood, Tune> = {
     sections: {
       A: {
         chords: 'Em | Am6 | D7 | G | C | Am6 | B7 | Em',
-        melody:
-          'E4/2 B4/3 A#4 | F#4/2 A4/4 | F#4/2 C5/3 B4 | G4/2 B4/4 | E5/3 D5 C5/2 | B4 A4 F#4/4 | B4/2 D#5/3 C#5 | B4/2 E5/3 -',
+        melody: 'E4/2 B4/3 A#4 | F#4/2 A4/4 | F#4/2 C5/3 B4 | G4/2 B4/4 | E5/3 D5 C5/2 | B4 A4 F#4/4 | B4/2 D#5/3 C#5 | B4/2 E5/3 -',
         leads: ['klarnet', 'akordeon']
       },
       A2: {
         chords: 'Em | Am6 | D7 | G | C | Am6 | B7 | Em',
-        melody:
-          'E4/2 B4/3 A#4 | F#4/2 A4/3 C5 | B4/2 A4/3 F#4 | G4/4 -/2 | E5/3 D5 C5 B4 | A4/2 F#4/4 | A4/2 G4 F#4 D#4/2 | E4/4 -/2',
+        melody: 'E4/2 B4/3 A#4 | F#4/2 A4/3 C5 | B4/2 A4/3 F#4 | G4/4 -/2 | E5/3 D5 C5 B4 | A4/2 F#4/4 | A4/2 G4 F#4 D#4/2 | E4/4 -/2',
         leads: ['klarnet', 'klarnet'],
         second: {melody: '-/6 | -/6 | -/6 | -/2 D5/2 B4/2 | -/6 | -/6 | -/6 | -/2 G5/2 B4/2', by: 'dzwonki', force: 0.2}
       },
       B: {
         chords: 'G | D/F# | Em | Bm | C | G/B | Am7 | B7',
-        melody:
-          'D5/2 G5/3 F#5 | E5/2 D5/4 | B4/2 E5/3 D5 | C#5/2 B4/4 | C5/2 E5/3 G5 | F#5/2 D5/4 | E5/2 C5/3 A4 | B4/4 -/2',
+        melody: 'D5/2 G5/3 F#5 | E5/2 D5/4 | B4/2 E5/3 D5 | C#5/2 B4/4 | C5/2 E5/3 G5 | F#5/2 D5/4 | E5/2 C5/3 A4 | B4/4 -/2',
         leads: ['akordeon', 'klarnet']
       },
       C: {

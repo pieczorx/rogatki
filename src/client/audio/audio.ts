@@ -302,11 +302,12 @@ export class Sound {
     limiter.release.value = 0.14
     limiter.connect(ctx.destination)
     // Pliki mają zapas głośności, tu dochodzimy do poziomu innych gier
-    const master = bus(1.4, limiter)
+    const master = bus(1.8, limiter)
     this.#soundBus = bus(toGain(this.#soundLevel), master)
     this.#musicBus = bus(toGain(this.#musicLevel), master)
     this.#duck = bus(1, this.#musicBus)
-    this.#music = new Music(ctx, this.#duck)
+    // Przy domyślnych suwakach muzyka ma być tuż pod szumem okolicy, a nie znikać
+    this.#music = new Music(ctx, bus(1.5, this.#duck))
     ctx.addEventListener('statechange', () => {
       if (this.#awake) this.#onAwake()
     })

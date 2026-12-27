@@ -12,7 +12,7 @@ const lista = computed(() => ui.prompts.filter((p, i) => i === 0 || !props.bez?.
 
 <template>
   <div v-if="lista.length" class="podpowiedzi" role="group" aria-label="Co można tu zrobić">
-    <button v-for="(p, i) in lista" :key="p.id" type="button" :class="{glowna: i === 0}" @click="p.run()">
+    <button v-for="(p, i) in lista" :key="p.id" type="button" :class="{glowna: i === 0}" :title="p.text" @click="p.run()">
       <Ikona :znak="p.icon" />
       <span>{{ p.text }}</span>
       <Klawisz v-if="i === 0" k="E" pad="krzyzyk" />
@@ -26,6 +26,16 @@ const lista = computed(() => ui.prompts.filter((p, i) => i === 0 || !props.bez?.
   align-items: flex-end;
   justify-content: center;
   gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Zawsze jeden wiersz: łamane nazwy zasłaniały świat, a pełną nazwę i tak widać na tablicy stacji */
+.podpowiedzi button > span:not(.klawisz) {
+  overflow: hidden;
+  padding: 3px 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 button {
@@ -33,6 +43,8 @@ button {
   display: flex;
   align-items: center;
   gap: 9px;
+  flex: 0 1 auto;
+  min-width: 0;
   max-width: 300px;
   min-height: 46px;
   padding: 6px 15px;
@@ -51,7 +63,8 @@ button:hover {
 
 .glowna {
   --ikona: 30px;
-  order: 0;
+  flex-shrink: 0.3;
+  max-width: 460px;
   min-height: 60px;
   padding: 8px 20px;
   border-radius: 0;
@@ -76,7 +89,7 @@ button:active {
 }
 
 .ciasno button {
-  max-width: 56vw;
+  max-width: 70vw;
   font-size: 19px;
 }
 
@@ -93,6 +106,6 @@ button:active {
 }
 
 .lezy button {
-  max-width: 300px;
+  max-width: 340px;
 }
 </style>

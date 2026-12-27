@@ -202,7 +202,7 @@ ui.me = {
   y: A.y + 3,
   riding: q.has('jazda') ? 301 : null,
   goal: Number(q.get('cel') ?? (zero ? 0 : duzo ? 8 : 2)),
-  stats: zero ? {} : {tory: 12, stacje: 1, pasazerowie: duzo ? 312 : 5, odkryte: 41}
+  stats: zero ? {} : {tory: 12, stacje: duzo ? 40 : 2, pasazerowie: duzo ? 312 : 5, odkryte: 41}
 }
 ui.online = zero ? 1 : 24
 ui.heading = 0.6

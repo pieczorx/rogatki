@@ -6,26 +6,9 @@ import {sequence} from '../../shared/random.ts'
  */
 export const SR = 44100
 
-export type Instrument =
-  | 'kontrabas'
-  | 'tuba'
-  | 'pizzicato'
-  | 'gitara'
-  | 'marimba'
-  | 'dzwonki'
-  | 'akordeon'
-  | 'klarnet'
+export type Instrument = 'kontrabas' | 'tuba' | 'pizzicato' | 'gitara' | 'marimba' | 'dzwonki' | 'akordeon' | 'klarnet'
 
-export type Drum =
-  | 'miotelka'
-  | 'zamiatanie'
-  | 'hihat'
-  | 'stopa'
-  | 'klocek'
-  | 'klocekNiski'
-  | 'talerz'
-  | 'tory'
-  | 'trojkat'
+export type Drum = 'miotelka' | 'zamiatanie' | 'hihat' | 'stopa' | 'klocek' | 'klocekNiski' | 'talerz' | 'tory' | 'trojkat'
 
 export const toHz = (midi: number): number => 440 * 2 ** ((midi - 69) / 12)
 
@@ -369,7 +352,7 @@ const TUNED: Record<Instrument, (midi: number, random: () => number) => Float32A
         attack: 0.018
       },
       random
-    ),
+    )
 }
 
 function strike(

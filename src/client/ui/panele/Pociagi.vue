@@ -2,7 +2,7 @@
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 import {vehicle} from '../../../shared/catalog/vehicles.ts'
 import type {TrainSummary} from '../../../shared/protocol.ts'
-import {actions, openPanel} from '../../state.ts'
+import {actions, openPanel, ui} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
@@ -49,7 +49,7 @@ const klopoty = computed(() => rzedy.value.filter(t => STATUS[t.status].ton === 
         </li>
       </ul>
       <p v-else-if="blad">Lista nie przyszła. Spróbujemy znowu za chwilę.</p>
-      <p v-else-if="lista">Nie masz jeszcze pociągu. Podejdź do stacji i zajrzyj do kasy z taborem.</p>
+      <p v-else-if="lista">{{ (ui.me?.stats.stacje ?? 0) < 2 ? 'Postaw dwie stacje, a pierwsza drezyna przyjedzie sama i za darmo.' : 'Żaden pociąg teraz nie jeździ. Następny czeka w kasie na stacji.' }}</p>
       <p v-else class="cicho">Szukamy pociągów…</p>
     </section>
   </Arkusz>

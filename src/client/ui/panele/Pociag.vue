@@ -10,7 +10,7 @@ import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
 import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
-import {miejscePociagu, mojeMiejsce, mojePociagi, stacjaPociagu, znaneStacje} from '../pamiec.ts'
+import {miejscePociagu, mojeMiejsce, mojePociagi, przyPociagu, stacjaPociagu, znaneStacje} from '../pamiec.ts'
 import Pewne from '../Pewne.vue'
 import {sklepik} from '../sklepik.ts'
 import {ile, kwota, liczba, odmien, STATUS} from '../slowa.ts'
@@ -143,6 +143,10 @@ function pokaz(): void {
   const at = miejscePociagu(props.id) ?? spis.value
   if (at) actions.lookAt(at.x, at.y)
 }
+const blisko = computed(() => {
+  void tyk.value
+  return !!t.value && przyPociagu(t.value)
+})
 const wSrodku = computed(() => ui.me?.riding === props.id)
 </script>
 
@@ -184,7 +188,7 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
           <li v-for="[miasto, n] in ludzie.slice(0, 5)" :key="miasto"><Ikona znak="dalej" /> {{ world.towns.get(miasto)?.name ?? 'Nieznane miejsce' }} <b class="liczba">{{ n }}</b></li>
         </ul>
       </section>
-      <section v-if="moj" class="sekcja">
+      <section v-if="moj && (uciag || wagon?.i || !stacja)" class="sekcja">
         <p v-if="!stacja" class="uwaga odstep"><Ikona znak="stacja" /> Wagony i warsztat działają tylko na stacji, na postoju.</p>
         <div class="rzad">
           <button v-if="uciag" type="button" class="guzik pelny" data-start :disabled="!stacja || doczepione >= uciag" @click="poWagon"><Ikona znak="plus" /> Dodaj wagon</button>
@@ -202,7 +206,9 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
       <section v-if="moj" class="sekcja">
         <div class="rzad">
           <button type="button" class="guzik" @click="pokaz"><Ikona znak="oko" /> Pokaż</button>
-          <button v-if="!wSrodku && !maszynista" type="button" class="guzik" @click="act({t: 'wsiadz', train: id})"><Ikona znak="wsiadz" /> Wsiądź</button>
+          <button v-if="!wSrodku && !maszynista" type="button" class="guzik" :disabled="!blisko" @click="act({t: 'wsiadz', train: id})">
+            <Ikona znak="wsiadz" /> {{ blisko ? 'Wsiądź' : 'Podejdź, żeby wsiąść' }}
+          </button>
           <Pewne opis="Sprzedaj" :pytanie="`Sprzedaj za ${kwota(zaCalosc)}`" ikona="sklep" :disabled="!stacja" @tak="sprzedaj" />
         </div>
       </section>

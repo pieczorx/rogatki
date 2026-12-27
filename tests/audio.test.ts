@@ -4,7 +4,7 @@ import {audio, MAX_LOOPS, MAX_VOICES, Sound} from '../src/client/audio/audio.ts'
 import {drumSamples, noteSamples, type Drum, type Instrument} from '../src/client/audio/instruments.ts'
 import {Composer, roundLength} from '../src/client/audio/music.ts'
 import {LOOPS, SOUNDS, type SoundName} from '../src/client/audio/names.ts'
-import {HEARING, makeRoom, pickLoops, place} from '../src/client/audio/space.ts'
+import {HEARING, makeRoom, pickLoops, place, type Playing} from '../src/client/audio/space.ts'
 import {readBar, readChord, TUNES, type Mood} from '../src/client/audio/tunes.ts'
 import {sequence} from '../src/shared/random.ts'
 
@@ -69,9 +69,9 @@ describe('miejsce dźwięku', () => {
   })
 })
 
-describe('limity', () => {
-  const voice = (name: string, volume: number, at: number): {name: string; volume: number; at: number} => ({name, volume, at})
+const voice = (name: string, volume: number, at: number): Playing => ({name, volume, at})
 
+describe('limity', () => {
   it('jedna nazwa oddaje miejsce najstarszego głosu', () => {
     const playing = [voice('krok', 0.5, 2), voice('krok', 0.5, 1), voice('bum', 0.1, 0)]
     expect(makeRoom(playing, voice('krok', 0.5, 3), 2, 10)).toEqual([1])
@@ -156,7 +156,7 @@ class FakeNode extends EventTarget {
 
 let sources: FakeNode[] = []
 let contexts: FakeContext[] = []
-let missing = (_: string): boolean => false
+let missing: (url: string) => boolean = () => false
 let allowed = true
 const requested: string[] = []
 
@@ -199,6 +199,12 @@ const win = new EventTarget()
 const settle = async (ms = 200): Promise<void> => {
   await vi.advanceTimersByTimeAsync(ms)
 }
+const wake = async (): Promise<FakeContext> => {
+  win.dispatchEvent(new Event('pointerdown'))
+  await settle()
+  return contexts[0]!
+}
+const liveLoops = (): FakeNode[] => sources.filter(s => s.loop && s.started !== null && s.stopped === null)
 const oneShots = (): FakeNode[] => sources.filter(s => !s.loop && s.started !== null)
 const live = (): FakeNode[] => oneShots().filter(s => s.stopped === null)
 
@@ -233,12 +239,6 @@ describe('silnik w przeglądarce', () => {
     vi.useRealTimers()
     vi.unstubAllGlobals()
   })
-
-  const wake = async (): Promise<FakeContext> => {
-    win.dispatchEvent(new Event('pointerdown'))
-    await settle()
-    return contexts[0]!
-  }
 
   it('przed pierwszym gestem milczy, a potem pętle i tło ruszają same', async () => {
     sound.play('ui-klik')
@@ -291,11 +291,10 @@ describe('silnik w przeglądarce', () => {
     const names = Object.keys(LOOPS) as (keyof typeof LOOPS)[]
     for (let i = 0; i < 60; i++) sound.loop(names[i % names.length]!, {x: i / 2, y: 0})
     await settle(400)
-    const loops = (): FakeNode[] => sources.filter(s => s.loop && s.started !== null && s.stopped === null)
-    expect(loops()).toHaveLength(MAX_LOOPS)
+    expect(liveLoops()).toHaveLength(MAX_LOOPS)
     sound.listener(500, 500, 0, 20)
     await settle(400)
-    expect(loops()).toHaveLength(0)
+    expect(liveLoops()).toHaveLength(0)
   })
 
   it('nie gra z daleka', async () => {

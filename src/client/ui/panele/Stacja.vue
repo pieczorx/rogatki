@@ -48,6 +48,9 @@ const zwrot = computed(() => {
 async function zburz(): Promise<void> {
   if (await act({t: 'zburz-stacje', id: props.id})) openPanel(null)
 }
+
+/** Pierwszy pojazd daje serwer, więc przed drugą stacją nikogo nie wysyłamy do kasy */
+const czekaNaDrezyne = computed(() => moja.value && s.value?.layer === 'rail' && (ui.me?.stats.stacje ?? 0) < 2)
 </script>
 
 <template>
@@ -108,7 +111,8 @@ async function zburz(): Promise<void> {
     </section>
 
     <template #dol>
-      <button type="button" class="guzik pelny sklep" data-start @click="openPanel({kind: 'sklep', station: id})">
+      <p v-if="czekaNaDrezyne" class="gratis">Postaw drugą stację, a pierwsza drezyna przyjedzie sama i za darmo.</p>
+      <button type="button" class="guzik sklep" :class="{pelny: !czekaNaDrezyne}" data-start @click="openPanel({kind: 'sklep', station: id})">
         <Ikona znak="sklep" /> {{ s.layer === 'tram' ? 'Kup tramwaj' : 'Kup pociąg albo wagony' }}
       </button>
     </template>
@@ -197,5 +201,10 @@ h3 b {
   width: 100%;
   min-height: 54px;
   font-size: 24px;
+}
+
+.gratis {
+  margin-bottom: 10px;
+  font-weight: 550;
 }
 </style>

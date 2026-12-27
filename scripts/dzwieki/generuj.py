@@ -117,7 +117,9 @@ def _blacha(warstwa, ziarno):
 def _kod(warstwa, ziarno):
     """dźwięk policzony od zera w synteza.py"""
     import synteza
-    return _stereo(getattr(synteza, warstwa['kod'])(ziarno, **warstwa['dane']))
+    dane = dict(warstwa['dane'])
+    wersje = dane.pop('wersje', None)  # ziarna wybrane po odsłuchu, po jednym na wariant
+    return _stereo(getattr(synteza, warstwa['kod'])(wersje[ziarno % 101 % len(wersje)] if wersje else ziarno, **dane))
 
 
 def _surowe(warstwy, ziarno):

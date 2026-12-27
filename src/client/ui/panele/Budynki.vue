@@ -46,13 +46,13 @@ const kasa = computed(() => ui.me?.money ?? 0)
       <p class="cicho">{{ opis }}</p>
       <p v-if="!maMiasto && grupa !== 'wydobycie'" class="uwaga"><Ikona znak="miasto" /> Najpierw kup wieś albo załóż miasto</p>
       <ul>
-        <li v-for="(b, i) in lista" :key="b.id">
+        <li v-for="b in lista" :key="b.id">
           <button
             type="button"
             class="wiersz"
             :class="{zamkniety: b.level > poziom}"
             :disabled="b.level > poziom || (b.price ?? 0) > kasa || (!maMiasto && !b.deposit)"
-            :data-start="i === 0 || undefined"
+            data-start
             @click="useTool({kind: 'budynek', type: b.id})"
           >
             <Model :budynek="b.id" :szer="92" :wys="76" />

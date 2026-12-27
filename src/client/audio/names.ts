@@ -60,4 +60,4 @@ export type SoundName = keyof typeof SOUNDS
 export type LoopName = keyof typeof LOOPS
 
 /** Skrót zawartości plików: po zmianie dźwięków przeglądarka nie weźmie starych z pamięci */
-export const VERSION = 'dccea7c2'
+export const VERSION = '1e4b3cb9'
