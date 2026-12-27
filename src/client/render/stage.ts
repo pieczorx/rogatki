@@ -6,6 +6,7 @@ import {
   HemisphereLight,
   PCFShadowMap,
   PerspectiveCamera,
+  PointLight,
   Raycaster,
   Scene,
   Vector2,
@@ -33,6 +34,8 @@ export class Stage {
   readonly renderer: WebGLRenderer
   readonly sun = new DirectionalLight('#fff', 2.6)
   readonly sky = new HemisphereLight('#fff', '#fff', 1.2)
+  /** Nocą: latarka postaci albo reflektor prowadzonego pociągu */
+  readonly lamp = new PointLight('#ffd08a', 0, 11, 1.5)
   readonly #fog = new Fog('#bfe3f2', 60, 110)
   /** Punkt, na który patrzy kamera */
   readonly focus = new Vector3()
@@ -59,7 +62,7 @@ export class Stage {
     this.sun.castShadow = true
     this.sun.shadow.bias = -0.0006
     this.sun.shadow.normalBias = 0.03
-    this.scene.add(this.sun, this.sun.target, this.sky)
+    this.scene.add(this.sun, this.sun.target, this.sky, this.lamp)
     this.high = high
     this.setQuality(high)
   }
@@ -154,10 +157,11 @@ export class Stage {
       cam.updateProjectionMatrix()
     }
     this.sun.color = mix('#fff3dc', '#ffb070', golden).lerp(new Color('#8fa8e8'), dark)
-    this.sun.intensity = 2.7 - golden * 0.4 - dark * 1.75
-    this.sky.color = mix('#dff0ff', '#ffd9c0', golden * 0.7).lerp(new Color('#4a5c9c'), dark)
-    this.sky.groundColor = mix('#a8a37c', '#a08070', golden).lerp(new Color('#2a2f52'), dark)
-    this.sky.intensity = 1.55 - dark * 0.5
+    this.sun.intensity = 2.7 - golden * 0.4 - dark * 1.3
+    this.lamp.intensity = dark * 15
+    this.sky.color = mix('#dff0ff', '#ffd9c0', golden * 0.7).lerp(new Color('#7f93dc'), dark)
+    this.sky.groundColor = mix('#a8a37c', '#a08070', golden).lerp(new Color('#4b5590'), dark)
+    this.sky.intensity = 1.55 + dark * 0.05
     this.#fog.color.copy(mix('#c4e6f3', '#f6cfae', golden).lerp(new Color('#232c55'), dark))
     return hour
   }

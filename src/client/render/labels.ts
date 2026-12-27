@@ -90,7 +90,7 @@ function forget(): void {
 /** Napis zawsze przodem do kamery */
 export function label(text: string, style: LabelStyle): Sprite {
   const sprite = new Sprite(new SpriteMaterial({transparent: true, depthTest: style !== 'zarobek' && style !== 'strata' && style !== 'krzyk', depthWrite: false, fog: false}))
-  sprite.renderOrder = 5
+  sprite.renderOrder = style === 'krzyk' || style === 'zarobek' || style === 'strata' ? 7 : 5
   setLabel(sprite, text, style)
   return sprite
 }

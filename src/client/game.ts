@@ -514,7 +514,8 @@ export class Play {
       this.#stage.rotate(dt * 0.05)
     }
     const {focus} = this.#stage
-    const grow = Math.max(0.8, Math.min(2.3, this.#stage.distance / 30))
+    // Na niskim ekranie telefonu ten sam napis miałby połowę pikseli
+    const grow = Math.max(0.8, Math.min(2.3, this.#stage.distance / 30)) * Math.max(1, Math.min(1.9, 800 / window.innerHeight)) * (window.innerWidth < 500 ? 1.3 : 1)
     this.#build.update()
     this.#overlay.show(this.#draft(), grow, now)
     this.#ground.work(focus.x, focus.z, this.#jump ? 30 : 5)
@@ -568,6 +569,9 @@ export class Play {
       }
       if (ui.tool && this.#pointer.inside && this.#controls.mode === 'mysz') this.#hover(this.#pointer.x, this.#pointer.y)
     }
+    const front = ui.drive ? this.#trains.spot(ui.drive.train) : null
+    const lit = front ? {x: front.x + Math.cos(front.angle) * 2.6, y: front.y + Math.sin(front.angle) * 2.6} : {x: this.#self.x + Math.sin(this.#stage.turned) * 1.5, y: this.#self.y + Math.cos(this.#stage.turned) * 1.5}
+    this.#stage.lamp.position.set(lit.x, world.ground(lit.x, lit.y) + 1.7, lit.y)
     this.#stage.follow(x, world.ground(x, y) + 0.4, y, this.#jump)
     this.#jump = false
   }
