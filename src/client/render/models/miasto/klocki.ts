@@ -1257,7 +1257,9 @@ export function pool(s: Shape, x: number, pz: number, w: number, d: number): Sha
   )
 }
 
-/** Ludzik z drewna: tułów, głowa i nic więcej, bo z góry wystarczy */
+const FUTRA = new Set(['#5a3f2c', '#c98a3f', '#33343c', '#cfd0cc'])
+
+/** Mieszkaniec przy sklepie: zwierzak z pyskiem w stronę +z, a z podaną głową posąg */
 export function figure(
   s: Shape,
   x: number,
@@ -1270,8 +1272,18 @@ export function figure(
   return s.as({season: 'czysty'}, q => {
     q.box(x, y, pz, h * 0.24, h * 0.34, h * 0.16, '#3f4757', {taper: 0.95})
     q.box(x, y + h * 0.34, pz, h * 0.32, h * 0.36, h * 0.2, color, {taper: 0.82})
-    q.box(x, y + h * 0.7, pz, h * 0.25, h * 0.24, h * 0.23, o.head ?? '#e8bd94')
-    q.box(x, y + h * 0.9, pz - h * 0.02, h * 0.27, h * 0.1, h * 0.25, o.hair ?? '#5a3f2c', {taper: 0.85})
+    const hair = o.hair ?? '#5a3f2c'
+    const fur = FUTRA.has(hair) ? hair : '#8a6242'
+    q.box(x, y + h * 0.7, pz, h * 0.25, h * 0.24, h * 0.23, o.head ?? fur)
+    if (o.head || fur !== hair) q.box(x, y + h * 0.9, pz - h * 0.02, h * 0.27, h * 0.1, h * 0.25, hair, {taper: 0.85})
+    if (o.head) return
+    q.box(x, y + h * 0.72, pz + h * 0.14, h * 0.13, h * 0.1, h * 0.08, '#eadfc6', {taper: 0.8})
+    for (const m of [-1, 1]) {
+      q.box(x + m * h * 0.1, y + h * 0.93, pz - h * 0.01, h * 0.08, h * 0.12, h * 0.05, shade(fur, 0.8), {taper: 0.5})
+      const [a, b, front] = [x + m * h * 0.07, y + h * 0.84, pz + h * 0.118]
+      const r = h * 0.02
+      q.quad([a - r, b - r, front], [a + r, b - r, front], [a + r, b + r, front], [a - r, b + r, front], '#1d1d22')
+    }
   })
 }
 
