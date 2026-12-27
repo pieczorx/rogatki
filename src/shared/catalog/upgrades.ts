@@ -36,7 +36,8 @@ export const UPGRADES: readonly UpgradeType[] = [
     joke: 'Słychać go w sąsiednim powiecie.',
     share: 0.08,
     min: 200
-  }
+  },
+  {id: 'plug', name: 'Pług śnieżny', what: 'Zimą jedzie jak latem', joke: 'Latem odgarnia grzybiarzy.', share: 0.12, min: 350}
 ]
 
 export const upgradePrice = (u: UpgradeType, vehiclePrice: number): number =>

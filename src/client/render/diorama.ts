@@ -75,6 +75,8 @@ export class Diorama {
     this.trains = new Trains(scene, this.puffs)
     this.crossings = new Crossings(scene, this.floats, this.puffs, cue)
     this.traffic = new Traffic(scene)
+    this.traffic.closed = (x, y) => this.crossings.closed(x, y)
+    this.traffic.rise = (x, z) => this.crossings.rise(x, z)
     this.wildlife = new Wildlife(scene)
     this.finds = new Finds(scene)
     this.signs = new Signs(scene)

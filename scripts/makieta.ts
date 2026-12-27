@@ -31,7 +31,20 @@ const look = (i: number): Look => ({
   glasses: random() < 0.5 ? 'brak' : (pick(Object.keys(GLASSES), random) as Look['glasses']),
   outfit: pick(Object.keys(OUTFITS), random) as Look['outfit']
 })
-const NAMES = ['Zosia', 'Kierownik', 'Mietek', 'Baba Jaga', 'Dyżurny', 'Pani Halinka', 'Szwagier', 'Gapowicz', 'Kasownik', 'Sołtys', 'Turysta', 'Ciocia']
+const NAMES = [
+  'Zosia',
+  'Kierownik',
+  'Mietek',
+  'Baba Jaga',
+  'Dyżurny',
+  'Pani Halinka',
+  'Szwagier',
+  'Gapowicz',
+  'Kasownik',
+  'Sołtys',
+  'Turysta',
+  'Ciocia'
+]
 const people = NAMES.map((name, i): Player => {
   const p = game.join(`makieta-${i}`, {name, look: look(i)})
   p.money = 1e9
@@ -58,7 +71,8 @@ for (let cx = 3; cx <= 9; cx++) for (let cy = 8; cy <= 14; cy++) world.chunk(cx,
 const town = world.townNear(197, 363, 8)!
 town.name = 'Rogatkowo'
 town.owner = boss.id
-town.population = 9200
+// W trakcie ustawiania pociągów miasto nie może samo rosnąć, bo dołożyłoby ulic
+town.population = 5000
 for (let x = 190; x < 244; x += PLOT) {
   for (let y = 342; y < 392; y += PLOT) {
     const key = tileKey(Math.floor(x / PLOT), Math.floor(y / PLOT))
@@ -66,7 +80,7 @@ for (let x = 190; x < 244; x += PLOT) {
     if (dry && !world.plots.has(key)) world.addPlot(town, key)
   }
 }
-for (const id of [...(world.townBuildings.get(town.id) ?? [])]) world.removeBuilding(world.buildings.get(id)!)
+for (const id of world.townBuildings.get(town.id) ?? []) world.removeBuilding(world.buildings.get(id)!)
 
 const roadLine = (x0: number, y0: number, x1: number, y1: number): void => {
   const d = (x1 > x0 ? 2 : x1 < x0 ? 6 : y1 > y0 ? 4 : 0) as Dir
@@ -177,28 +191,147 @@ const nearWater = (x: number, y: number, reach: number): boolean => {
   return false
 }
 const build = (type: BuildingType, x: number, y: number): void =>
-  world.addBuilding({id: world.newId(), type: type.id, x, y, town: town.id, owner: type.price === null ? null : boss.id, stock: {}, staff: 0.8})
+  world.addBuilding({
+    id: world.newId(),
+    type: type.id,
+    x,
+    y,
+    town: town.id,
+    owner: type.price === null ? null : boss.id,
+    stock: {},
+    staff: 0.8
+  })
 
 const spots: {x: number; y: number; far: number}[] = []
-for (let x = 190; x < 244; x++) for (let y = 342; y < 392; y++) spots.push({x, y, far: Math.hypot(x - CENTER.x, y - CENTER.y) + random() * 3})
+for (let x = 190; x < 244; x++)
+  for (let y = 342; y < 392; y++) spots.push({x, y, far: Math.hypot(x - CENTER.x, y - CENTER.y) + random() * 3})
 spots.sort((a, b) => a.far - b.far)
-const place = (type: BuildingType, from = 0): boolean => {
+/** Duże budynki trzymają się krawędzi kwartału 6 na 6, żeby między nimi nie zostawały dziury na jedno pole */
+const fits = (type: BuildingType, x: number, y: number, street: boolean): boolean => {
+  if (type.size === 1 || x < COLUMNS[0]! || x > COLUMNS.at(-1)! || y < ROWS[0]! || y > ROWS.at(-1)!) return true
+  const [u, v] = [(x - COLUMNS[0]! - 1) % 7, (y - ROWS[0]! - 1) % 7]
+  // W środku kwartału zostaje kwadrat 4 na 4, więc tam siatka zaczyna się o pole dalej
+  const from = street ? 0 : 1
+  return u + type.size <= 6 && v + type.size <= 6 && u % type.size === from % type.size && v % type.size === from % type.size
+}
+const inGrid = (s: {x: number; y: number}): boolean => s.x > COLUMNS[0]! && s.x < COLUMNS.at(-1)! && s.y > ROWS[0]! && s.y < ROWS.at(-1)!
+/** Skąd dokąd patrzy kamera w kadrach przejazdu i dworca ze studia: nic wysokiego nie może ich zasłonić */
+const SIGHTS = [
+  [206.9, 364.6, 201, 357.5],
+  [211.7, 368, 207, 358]
+] as const
+const LOW = new Set(['skwer', 'placzabaw', 'park', 'boisko', 'skatepark', 'dzialki', 'pomnik'])
+const hides = (type: BuildingType, x: number, y: number): boolean =>
+  !LOW.has(type.id) &&
+  SIGHTS.some(([ax, ay, bx, by]) => {
+    const [dx, dy, px, py] = [bx - ax, by - ay, x + type.size / 2 - ax, y + type.size / 2 - ay]
+    const t = (px * dx + py * dy) / (dx * dx + dy * dy)
+    const off = Math.abs(px * dy - py * dx) / Math.hypot(dx, dy) - type.size / 2
+    return t > (type.id === 'dom' || type.id === 'sklepik' ? 0.6 : 0.1) && t < 1.1 && off < 2
+  })
+const place = (type: BuildingType, from = 0, street = true): boolean => {
   const spot = spots.find(
-    s => s.far >= from && free(s.x, s.y, type.size) && byStreet(s.x, s.y, type.size) && (!type.nearWater || nearWater(s.x, s.y, type.nearWater))
+    s =>
+      s.far >= from &&
+      free(s.x, s.y, type.size) &&
+      fits(type, s.x, s.y, street) &&
+      !hides(type, s.x, s.y) &&
+      byStreet(s.x, s.y, type.size) === street &&
+      (street || inGrid(s)) &&
+      (!type.nearWater || nearWater(s.x, s.y, type.nearWater))
   )
   if (spot) build(type, spot.x, spot.y)
   return !!spot
 }
 const kind = (id: string): BuildingType => BUILDING_LIST.find(b => b.id === id)!
-// Śródmieście: wieżowce i usługi, dalej bloki i fabryki, na obrzeżach domki
-for (let i = 0; i < 3; i++) place(kind('wiezowiec'))
-for (const b of BUILDING_LIST) if (b.price !== null && !b.deposit && !b.nearWater && b.group !== 'fabryka' && b.id !== 'wiezowiec') place(b, 3)
-for (const b of BUILDING_LIST) if (b.nearWater) for (let i = 0; i < 2; i++) place(b)
+const each = (from: number, ...ids: string[]): void => {
+  for (const id of ids) if (!place(kind(id), from)) console.log('  bez miejsca:', id)
+}
+// Śródmieście: wieżowce, urzędy i rozrywka, dalej bloki, za nimi szkoły i boiska, a na obrzeżach fabryki, prąd i domki
+each(0, 'wiezowiec', 'ratusz', 'wiezowiec', 'galeria', 'wiezowiec', 'targ', 'kino', 'park', 'wiezowiec')
+each(3, 'teatr', 'biurowiec', 'burgerownia', 'kosciol', 'pizzeria', 'lodziarnia', 'zapiekanki', 'fryzjer', 'barmleczny', 'pomnik', 'poczta')
+each(
+  6,
+  'wiezowiec',
+  'blok',
+  'biblioteka',
+  'uniwersytet',
+  'parking',
+  'supermarket',
+  'blok',
+  'domkultury',
+  'straz',
+  'posterunek',
+  'blok',
+  'szpital',
+  'wiezowiec'
+)
+each(
+  9,
+  'stadion',
+  'boisko',
+  'przychodnia',
+  'szkola',
+  'blok',
+  'akademik',
+  'muzeum',
+  'stacjapaliw',
+  'blok',
+  'myjnia',
+  'skatepark',
+  'placzabaw',
+  'basen',
+  'blok'
+)
+each(
+  12,
+  'wesole',
+  'dyskont',
+  'blok',
+  'cyrk',
+  'zamek',
+  'blok',
+  'wiezacisnien',
+  'blok',
+  'burgerownia',
+  'zoo',
+  'dzialki',
+  'blok',
+  'boisko',
+  'blok'
+)
+// Kurorty: po jednym przy ulicy, a drugi na samej plaży, z odstępem na parawany
+for (const b of BUILDING_LIST) if (b.nearWater) place(b)
+const beach = spots.filter(s => nearWater(s.x, s.y, 4) && s.x >= 212)
+const onBeach: {x: number; y: number}[] = []
+for (const id of ['latarnia', 'hotel', 'kajaki', 'smazalnia', 'sauna', 'osrodek', 'kemping', 'aquapark']) {
+  const {size} = kind(id)
+  const close = id === 'hotel' || id === 'aquapark' ? 4 : 2
+  const spot = beach.find(
+    s =>
+      free(s.x, s.y, size) &&
+      !byStreet(s.x, s.y, size) &&
+      nearWater(s.x, s.y, close) &&
+      onBeach.every(o => Math.max(Math.abs(o.x - s.x), Math.abs(o.y - s.y)) > 3) &&
+      (id !== 'latarnia' || Math.hypot(s.x - 224, s.y - 352) < 9)
+  )
+  if (!spot) continue
+  build(kind(id), spot.x, spot.y)
+  onBeach.push(spot)
+}
 for (const b of BUILDING_LIST) if (b.group === 'fabryka' && !b.nearWater) place(b, 19)
-for (let i = 0; i < 9; i++) place(kind('blok'), 9)
-for (let i = 0; i < 46; i++) place(kind('kamienica'))
-for (let i = 0; i < 170 && place(kind('dom')); i++);
-
+each(17, 'kwas', 'szklarnia', 'oczyszczalnia', 'farmasloneczna', 'wiatrak', 'turbina', 'turbina', 'turbina')
+// Czego nie wymieniono wyżej, to i tak ma stać
+for (const b of BUILDING_LIST)
+  if (b.price !== null && !b.deposit && ![...world.buildings.values()].some(o => o.type === b.id) && !place(b, 3))
+    console.log('  bez miejsca:', b.id)
+// Środki kwartałów, do których nie dochodzi żadna ulica
+for (let i = 0; i < 56; i++) place(kind(['park', 'dzialki', 'boisko', 'park', 'dzialki', 'placzabaw', 'park'][i % 7]!), 0, false)
+for (let i = 0; i < 16; i++) place(kind('sklepik'), i * 1.4)
+for (let i = 0; i < 110; i++) place(kind('kamienica'))
+for (let i = 0; i < 420 && place(kind('dom')); i++);
+for (let i = 0; i < 60; i++) place(kind(i % 4 ? 'skwer' : 'placzabaw'), 0, false)
+for (let i = 0; i < 24; i++) place(kind('skwer'))
 // --- Pociągi ---
 
 const train = (vehicle: string, at: number | undefined, wagons: string[], stops: (number | undefined)[]): Train | undefined => {
@@ -231,6 +364,8 @@ for (const t of world.trains.values()) for (const c of t.cars) if (c.type.starts
 train('lodz-122n', t3, [], [t3, t1])
 wait(8)
 wait(6)
+
+town.population = 9200
 
 // --- Ludzie i kłopot na przejeździe ---
 
@@ -265,7 +400,8 @@ const plain = (_key: string, value: unknown): unknown =>
   value instanceof Uint8Array ? {b64: Buffer.from(value.buffer, value.byteOffset, value.byteLength).toString('base64')} : value
 const chunks = []
 for (let cx = 4; cx <= 8; cx++) for (let cy = 9; cy <= 13; cy++) chunks.push(game.chunkInfo(chunkKey(cx, cy)))
-for (const c of chunks) for (const layer of ['rail', 'tram', 'road', 'wire'] as const) if (c[layer]) c[layer] = new Uint8Array(c[layer] as Uint8Array)
+for (const c of chunks)
+  for (const layer of ['rail', 'tram', 'road', 'wire'] as const) if (c[layer]) c[layer] = new Uint8Array(c[layer] as Uint8Array)
 const data = {
   seed: SEED,
   center: CENTER,

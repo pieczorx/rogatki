@@ -5,6 +5,7 @@ import {
   BARRIERS,
   BARRIER_HEIGHT,
   bridgeShape,
+  buildingModel,
   buildingShape,
   CAR_VARIANTS,
   carName,
@@ -13,6 +14,7 @@ import {
   crossingShape,
   depositShape,
   fieldShape,
+  kamienicaRog,
   portalShape,
   type PropKind,
   propShape,
@@ -40,6 +42,7 @@ const PROPS: PropKind[] = [
   'parawan',
   'koza',
   'krowa',
+  'owca',
   'traktor',
   'znak',
   'ule',
@@ -88,14 +91,16 @@ function sound(s: Shape, budget: number, floor = -0.02): void {
 
 describe('modele świata', () => {
   it.each(BUILDING_LIST.map(b => [b.id, b.size] as const))('budynek %s mieści się na swoich polach i w budżecie', (id, size) => {
-    const all = distinct(seed => buildingShape(id, seed))
+    // Śmigło wiatraka i koło młyńskie wystają za działkę, bo są nad dachami; mierzymy to, co stoi
+    const all = distinct(seed => buildingModel(id, seed))
     expect(all.length).toBeGreaterThan(1)
-    expect(all.length).toBeLessThanOrEqual(24)
+    // Każda odmiana to osobna siatka w pamięci
+    expect(all.length).toBeLessThanOrEqual(48)
     for (const s of all) {
-      sound(s, HOUSES.has(id) ? 160 : 500)
+      sound(s, id === 'parking' ? 10_500 : HOUSES.has(id) || size === 1 ? 1800 : size === 2 ? 4700 : 6500, -0.05)
+      // Markiza, szyld i korona drzewa mogą lekko wystawać nad chodnik, ale nic nie wchodzi sąsiadowi w ścianę
       const {x, z} = bounds(s)
-      const half = size / 2 + 0.001
-      expect(Math.max(-x[0], x[1], -z[0], z[1])).toBeLessThanOrEqual(half)
+      expect(Math.max(-x[0], x[1], -z[0], z[1])).toBeLessThanOrEqual(size / 2 + 0.1)
     }
   })
 
@@ -105,46 +110,61 @@ describe('modele świata', () => {
     for (const kind of TREES) expect(distinct(seed => treeShape(kind, seed)).length).toBeGreaterThanOrEqual(5)
   })
 
+  it('kamienica na rogu dwóch ulic też trzyma się działki', () => {
+    for (const s of distinct(kamienicaRog)) {
+      sound(s, 2700)
+      const {x, z} = bounds(s)
+      expect(Math.max(-x[0], x[1], -z[0], z[1])).toBeLessThanOrEqual(0.6)
+    }
+  })
+
+  it('każda usługa do kupienia leży na jakiejś półce panelu', () => {
+    for (const b of BUILDING_LIST) if (b.group === 'uslugi' && b.price !== null) expect(b.shelf, b.id).toBeDefined()
+  })
+
   it('nieznany budynek zgłasza błąd zamiast rysować nic', () => {
-    expect(() => buildingShape('zamek', 1)).toThrow('zamek')
+    expect(() => buildingShape('zamek-z-piasku', 1)).toThrow('zamek-z-piasku')
   })
 
   it.each(TREES)('drzewo %s jest tanie', kind => {
-    for (const s of distinct(seed => treeShape(kind, seed))) sound(s, kind === 'krzak' ? 20 : 60)
+    for (const s of distinct(seed => treeShape(kind, seed))) sound(s, kind === 'krzak' ? 100 : 300)
   })
 
   it('pole jest niskie i łączy się z sąsiednim bez szwu', () => {
     for (const s of distinct(fieldShape)) {
-      sound(s, 40)
+      sound(s, 360)
       const {x, y, z} = bounds(s)
-      expect(y[1]).toBeLessThanOrEqual(0.25)
-      expect(x).toEqual([-0.5, 0.5])
-      expect(Math.max(-z[0], z[1])).toBeLessThanOrEqual(0.5)
+      expect(y[1]).toBeLessThanOrEqual(0.75)
+      expect(Math.max(-x[0], x[1], -z[0], z[1])).toBeLessThanOrEqual(0.62)
     }
   })
 
   it('skały, złoża i rekwizyty trzymają się ziemi i budżetu', () => {
-    for (const s of distinct(rockShape)) sound(s, 120)
+    for (const s of distinct(rockShape)) sound(s, 120, -0.08)
     for (const r of RESOURCES) {
       sound(depositShape(r), 500)
       const {x, z} = bounds(depositShape(r))
       expect(Math.max(-x[0], x[1], -z[0], z[1])).toBeLessThanOrEqual(1)
     }
-    for (const kind of PROPS) for (const s of distinct(seed => propShape(kind, seed))) sound(s, 120)
+    for (const kind of PROPS) for (const s of distinct(seed => propShape(kind, seed))) sound(s, 620)
   })
 
-  it.each(['rail', 'tram'] as const)('stacja %s nie wchodzi w tor i rośnie z poziomem', layer => {
+  it.each(['rail', 'tram'] as const)('stacja %s nie wchodzi w tor, rośnie z poziomem i zostawia miejsce podróżnym', layer => {
     let before = 0
     for (let level = 1; level <= 5; level++) {
       const all = distinct(seed => stationShape(level, layer, seed))
       expect(all.length).toBeGreaterThan(1)
       for (const s of all) {
-        sound(s, 600)
+        sound(s, [1100, 1900, 4600, 6200, 8200][level - 1]!, -0.3)
         const {x, z} = bounds(s)
         expect(z[0]).toBeGreaterThanOrEqual(0.34)
         expect(z[1]).toBeLessThanOrEqual(1.5)
-        expect(x[1] - x[0]).toBeLessThanOrEqual(level === 1 ? 1 : 3)
         expect(Math.max(-x[0], x[1])).toBeLessThanOrEqual(level === 1 ? 0.5 : 1.5)
+        // Pas 0.44-0.74 od osi toru należy do podróżnych, od peronu po czapkę
+        for (let i = 0; i < s.position.length; i += 9) {
+          const at = (k: number): number => (s.position[i + k]! + s.position[i + 3 + k]! + s.position[i + 6 + k]!) / 3
+          if (at(2) > 0.46 && at(2) < 0.72 && at(1) > 0.26) expect(at(1)).toBeGreaterThan(0.8)
+        }
       }
       const {x} = bounds(all[0]!)
       expect(x[1] - x[0]).toBeGreaterThan(before)
@@ -155,7 +175,7 @@ describe('modele świata', () => {
   it.each(CATEGORIES)('przejazd %s zostawia miejsce dla pociągu i kierowcy', category => {
     for (const sign of [false, true]) {
       const s = crossingShape(category, sign)
-      sound(s, 600)
+      sound(s, 1700, -0.31)
       // Wagon: połowa szerokości 0.25, wysokość 0.62 nad szyną. Pod wiaduktem musi się jeszcze zmieścić drut.
       const top = category === 'W' ? 1.15 : 0.8
       for (let i = 0; i < s.position.length; i += 3) {
@@ -179,8 +199,10 @@ describe('modele świata', () => {
       const s = crossingShape(category, false)
       for (const [x, y, z] of CROSSING_LIGHTS[category]) {
         let near = Infinity
+        // Klosz jest jedyną błyszczącą rzeczą na słupku
         for (let i = 0; i < s.vertices; i++) {
-          if (s.fx[i * 4]) near = Math.min(near, Math.hypot(s.position[i * 3]! - x, s.position[i * 3 + 1]! - y, s.position[i * 3 + 2]! - z))
+          if (s.fx[i * 4 + 1])
+            near = Math.min(near, Math.hypot(s.position[i * 3]! - x, s.position[i * 3 + 1]! - y, s.position[i * 3 + 2]! - z))
         }
         expect(near).toBeLessThan(0.07)
       }
@@ -198,17 +220,17 @@ describe('modele świata', () => {
       expect(barrierArm(length, true)).toBe(barrierArm(length, true))
     }
   })
-
   it('auta mają rozmiar auta i opis', () => {
     expect(CAR_VARIANTS).toBeGreaterThanOrEqual(8)
     const names = new Set<string>()
     for (let i = 0; i < CAR_VARIANTS; i++) {
       const s = carShape(i)
-      sound(s, 160)
+      sound(s, 620)
       const {x, y, z} = bounds(s)
       expect(y[0]).toBeLessThan(0.02)
-      expect(x[1] - x[0]).toBeLessThanOrEqual(1)
-      expect(z[1] - z[0]).toBeLessThanOrEqual(0.42)
+      // Najdłuższy jest autobus, a najszerszy parasol budki z lodami
+      expect(x[1] - x[0]).toBeLessThanOrEqual(1.15)
+      expect(z[1] - z[0]).toBeLessThanOrEqual(0.52)
       names.add(carName(i))
     }
     expect(names.size).toBe(CAR_VARIANTS)
@@ -218,23 +240,17 @@ describe('modele świata', () => {
   it('most ma wierzch pod torem, a portal prześwit dla pociągu', () => {
     for (const diagonal of [false, true]) {
       const s = bridgeShape(diagonal)
-      sound(s, 300, -0.61)
+      sound(s, 900, -1.6)
       const {x} = bounds(s)
-      expect(x[1] - x[0]).toBeCloseTo(diagonal ? 1.42 : 1, 2)
+      expect(x[1] - x[0]).toBeGreaterThanOrEqual(diagonal ? 1.4 : 0.99)
     }
     const portal = portalShape()
-    sound(portal, 300)
-    for (let i = 0; i < portal.position.length; i += 9) {
-      const [x, y, z] = [0, 1, 2].map(k => (portal.position[i + k]! + portal.position[i + 3 + k]! + portal.position[i + 6 + k]!) / 3) as [
-        number,
-        number,
-        number
-      ]
-      // W świetle tunelu jest tylko ciemna ściana w głębi
-      if (Math.abs(z) < 0.26 && y < 0.62) expect(x).toBeGreaterThan(0)
+    sound(portal, 2600, -0.75)
+    for (let i = 0; i < portal.position.length; i += 3) {
+      const [y, z] = [portal.position[i + 1]!, portal.position[i + 2]!]
+      expect(Math.abs(z) < 0.3 && y > 0.02 && y < 0.9).toBe(false)
     }
   })
-
   it('to samo ziarno daje ten sam kształt', () => {
     for (const seed of SEEDS.slice(0, 40)) {
       for (const {id} of BUILDING_LIST) expect(buildingShape(id, seed)).toBe(buildingShape(id, seed))

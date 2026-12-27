@@ -1,5 +1,5 @@
 import {type BufferGeometry, type InstancedMesh, Mesh, type Object3D, type Scene} from 'three'
-import {CHUNK, chunkAt, chunkKey, chunkOf} from '../../shared/geo.ts'
+import {CHUNK, chunkAt, chunkKey, chunkOf, tileKey} from '../../shared/geo.ts'
 import {type ClientChunk, world} from '../world.ts'
 import {settle} from './batch.ts'
 import {WORLD} from './kit.ts'
@@ -101,6 +101,18 @@ export class Ground {
       known.delete(s.id)
       place(s)
     })
+    // Przejazd odzywa się przy każdym opuszczeniu szlabanu, a jezdnię podnosi tylko wiadukt
+    const raised = new Set<number>()
+    const lift = (x: number, y: number, up: boolean): void => {
+      const key = tileKey(x, y)
+      if (raised.has(key) === up) return
+      if (up) raised.add(key)
+      else raised.delete(key)
+      this.#ask(chunkAt(x, y), 'streets')
+      this.#ask(chunkAt(x, y), 'tracks')
+    }
+    world.on('crossing', c => lift(c.x, c.y, c.category === 'W'))
+    world.on('crossing-gone', (x, y) => lift(x, y, false))
     world.on('plots', () => {
       for (const key of this.#tiles.keys()) for (const layer of ['border', 'streets', 'nature'] as const) this.#ask(key, layer)
     })
@@ -170,6 +182,6 @@ export class Ground {
 
   /** Buduje wszystko od nowa, np. po zmianie jakości obrazu */
   rebuild(): void {
-    for (const key of [...this.#tiles.keys()]) this.#ask(key, 'all')
+    for (const key of this.#tiles.keys()) this.#ask(key, 'all')
   }
 }

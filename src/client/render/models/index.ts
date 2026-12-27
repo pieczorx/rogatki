@@ -1,43 +1,70 @@
-import type {Shape} from '../kit.ts'
-import {blok, dom, kamienica, wiezowiec} from './homes.ts'
-import {aquapark, hotel, osrodek, smazalnia} from './resorts.ts'
-import {park, pomnik, stadion, szkola, targ} from './services.ts'
-import {huta, jubiler, kombajn, kopalnia, odkrywka, pierogarnia, polawiacz, stolarnia, wyrab} from './works.ts'
+import {buildingType} from '../../../shared/catalog/buildings.ts'
+import {Shape} from '../kit.ts'
+import * as domy from './homes.ts'
+import * as handel from './miasto/handel.ts'
+import {partsOf} from './miasto/klocki.ts'
+import * as rozrywka from './miasto/rozrywka.ts'
+import * as technika from './miasto/technika.ts'
+import * as urzedy from './miasto/urzedy.ts'
+import * as kurorty from './resorts.ts'
+import * as zaklady from './works.ts'
 
 export {CAR_VARIANTS, carName, carShape} from './cars.ts'
+export {kamienicaRog} from './homes.ts'
+export {type Part, partsOf, type Spot, spotsOf} from './miasto/klocki.ts'
 export {depositShape, fieldShape, rockShape, type TreeKind, treeShape} from './nature.ts'
 export {type PropKind, propShape} from './props.ts'
 export {stationShape} from './stations.ts'
 export {barrierArm, BARRIER_HEIGHT, BARRIERS, bridgeShape, CROSSING_LIGHTS, crossingShape, portalShape} from './track.ts'
 
-const BUILT: Record<string, (seed: number) => Shape> = {
-  aquapark,
-  blok,
-  dom,
-  hotel,
-  huta,
-  jubiler,
-  kamienica,
-  kombajn,
-  kopalnia,
-  odkrywka,
-  osrodek,
-  park,
-  pierogarnia,
-  polawiacz,
-  pomnik,
-  smazalnia,
-  stadion,
-  stolarnia,
-  szkola,
-  targ,
-  wiezowiec,
-  wyrab
+/** Nazwa funkcji z modelem jest identyfikatorem budynku z katalogu */
+const {kamienicaRog: _corner, ...houses} = domy
+const {windbreak: _windbreak, ...resorts} = kurorty
+const BUILT: Record<string, (seed: number) => Shape> = {...houses, ...handel, ...urzedy, ...rozrywka, ...technika, ...resorts, ...zaklady}
+
+const tidied = new WeakSet<Shape>()
+
+/** Przycina zieleń do płotu, żeby świerk nie wchodził sąsiadom w ścianę, i wyrzuca trójkąty bez pola */
+function tidy(s: Shape, half: number): Shape {
+  if (tidied.has(s)) return s
+  tidied.add(s)
+  const {position: p, normal: n, color: c, fx} = s
+  let to = 0
+  for (let t = 0; t < p.length; t += 9) {
+    if (Math.hypot(n[t]!, n[t + 1]!, n[t + 2]!) < 0.5) continue
+    for (let i = t; i < t + 9; i++) {
+      const green = c[i - (i % 3) + 1]! > c[i - (i % 3)]! && c[i - (i % 3) + 1]! > c[i - (i % 3) + 2]!
+      p[to + i - t] = green && i % 3 !== 1 ? Math.max(-half, Math.min(half, p[i]!)) : p[i]!
+      n[to + i - t] = n[i]!
+      c[to + i - t] = c[i]!
+    }
+    for (let i = 0; i < 12; i++) fx[(to / 9) * 12 + i] = fx[(t / 9) * 12 + i]!
+    to += 9
+  }
+  p.length = n.length = c.length = to
+  fx.length = (to / 9) * 12
+  return s
 }
 
-/** Budynek na środku swojego kwadratu, frontem do +Z */
-export function buildingShape(type: string, seed: number): Shape {
+/** Budynek bez ruchomych części: te są osobno w `partsOf`, a plamy światła w `spotsOf` */
+export function buildingModel(type: string, seed: number): Shape {
   const made = BUILT[type]
   if (!made) throw new Error(`Budynek bez modelu: ${type}`)
-  return made(seed)
+  return tidy(made(seed), buildingType(type).size / 2 + 0.04)
+}
+
+const whole = new WeakMap<Shape, Shape>()
+
+/** Budynek na środku swojego kwadratu, frontem do +Z, z częściami ruchomymi w spoczynku */
+export function buildingShape(type: string, seed: number): Shape {
+  const still = buildingModel(type, seed)
+  const parts = partsOf(still)
+  if (!parts.length) return still
+  let all = whole.get(still)
+  if (!all) {
+    all = new Shape().add(still)
+    for (const p of parts) all.add(p.shape, p.x, p.y, p.z, p.turn)
+    whole.set(still, all)
+  }
+  return all
 }

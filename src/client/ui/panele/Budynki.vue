@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed, ref} from 'vue'
-import {BUILDING_LIST, type BuildingGroup, type BuildingType} from '../../../shared/catalog/buildings.ts'
+import {BUILDING_LIST, type BuildingGroup, type BuildingType, type Shelf} from '../../../shared/catalog/buildings.ts'
 import {GOODS} from '../../../shared/catalog/types.ts'
 import {ui, useTool} from '../../state.ts'
 import {world} from '../../world.ts'
@@ -16,10 +16,19 @@ const GRUPY: readonly (readonly [BuildingGroup, string, string])[] = [
   ['kurort', 'Kurorty', 'Stoją tylko nad jeziorem albo morzem. Goście jadą pociągiem.'],
   ['wydobycie', 'Złoża', 'Stawia się je na złożu, także poza miastem.']
 ]
+const POLKI: readonly (readonly [Shelf, string])[] = [
+  ['handel', 'Sklepy i jedzenie'],
+  ['urzedy', 'Urzędy i nauka'],
+  ['rozrywka', 'Rozrywka'],
+  ['technika', 'Prąd i woda']
+]
 const grupa = ref<BuildingGroup>('uslugi')
+const polka = ref<Shelf>('handel')
 const opis = computed(() => GRUPY.find(g => g[0] === grupa.value)![2])
 const lista = computed(() =>
-  BUILDING_LIST.filter(b => b.group === grupa.value && b.price !== null).toSorted((a, b) => a.level - b.level || a.price! - b.price!)
+  BUILDING_LIST.filter(b => b.group === grupa.value && b.price !== null && (b.group !== 'uslugi' || b.shelf === polka.value)).toSorted(
+    (a, b) => a.level - b.level || a.price! - b.price!
+  )
 )
 const maMiasto = computed(() => [...world.towns.values()].some(t => t.owner === ui.me?.id))
 
@@ -49,6 +58,9 @@ const kasa = computed(() => ui.me?.money ?? 0)
     </template>
     <section class="sekcja">
       <p class="cicho">{{ opis }}</p>
+      <div v-if="grupa === 'uslugi'" class="polki" role="group" aria-label="Rodzaj usług">
+        <button v-for="[id, nazwa] in POLKI" :key="id" type="button" :aria-pressed="polka === id" @click="polka = id">{{ nazwa }}</button>
+      </div>
       <p v-if="!maMiasto && grupa !== 'wydobycie'" class="uwaga"><Ikona znak="miasto" /> Najpierw kup wieś albo załóż miasto</p>
       <ul>
         <li v-for="b in lista" :key="b.id">
@@ -85,6 +97,29 @@ const kasa = computed(() => ui.me?.money ?? 0)
 .zakladki {
   flex: none;
   padding: 0 8px;
+}
+
+.polki {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 10px 0;
+}
+
+.polki button {
+  min-height: 40px;
+  padding: 6px 12px 4px;
+  border: 2px solid var(--druk);
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: 680 18px/1 var(--napis);
+}
+
+.polki [aria-pressed='true'] {
+  background: var(--granat);
+  border-color: var(--granat);
+  color: var(--biel);
 }
 
 .uwaga {
