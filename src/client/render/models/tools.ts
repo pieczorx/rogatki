@@ -259,7 +259,7 @@ export function wheel(
 /** Nowy kształt z wierzchołkami przesuniętymi przez `move`, z policzonymi od nowa normalnymi */
 export function warp(src: Shape, move: (p: Vec) => Vec): Shape {
   const s = new Shape()
-  const {position: p, color, glow} = src
+  const {position: p, color, fx} = src
   for (let i = 0; i < p.length; i += 9) {
     const a = move([p[i]!, p[i + 1]!, p[i + 2]!])
     const b = move([p[i + 3]!, p[i + 4]!, p[i + 5]!])
@@ -269,7 +269,7 @@ export function warp(src: Shape, move: (p: Vec) => Vec): Shape {
     s.normal.push(...n, ...n, ...n)
   }
   for (const v of color) s.color.push(v)
-  for (const v of glow) s.glow.push(v)
+  for (const v of fx) s.fx.push(v)
   return s
 }
 

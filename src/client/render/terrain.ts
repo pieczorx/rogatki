@@ -1,9 +1,10 @@
-import {BufferAttribute, BufferGeometry, Mesh, MeshLambertMaterial} from 'three'
+import {BufferAttribute, BufferGeometry, Mesh, MeshLambertMaterial, MeshStandardMaterial} from 'three'
 import {CHUNK} from '../../shared/geo.ts'
 import {hash} from '../../shared/random.ts'
 import {isWater, Terrain} from '../../shared/worldgen.ts'
 import type {ClientChunk} from '../world.ts'
-import {rgb} from './kit.ts'
+import {env} from './env.ts'
+import {dress, rgb} from './kit.ts'
 
 export const WATER_LEVEL = -0.22
 
@@ -29,6 +30,7 @@ export function groundGeometry(c: ClientChunk): BufferGeometry {
   const position = new Float32Array(n * 3)
   const normal = new Int8Array(n * 3)
   const color = new Uint8Array(n * 3)
+  const fx = new Uint8Array(n * 4)
   const at = (x: number, y: number): number => c.height[y * (CHUNK + 1) + x]!
   let k = 0
   const x0 = c.cx * CHUNK
@@ -63,6 +65,7 @@ export function groundGeometry(c: ClientChunk): BufferGeometry {
     const [r, g, b] = rgb(ny / l < 0.62 ? CLIFF : dry ? BANK : paint)
     const p = [ax, ah, az, bx, bh, bz, cx, ch, cz]
     for (let i = 0; i < 9; i += 3, k += 3) {
+      fx[(k / 3) * 4 + 3] = ny / l < 0.62 || wet ? 0 : 64
       position[k] = p[i]!
       position[k + 1] = p[i + 1]!
       position[k + 2] = p[i + 2]!
@@ -100,11 +103,12 @@ export function groundGeometry(c: ClientChunk): BufferGeometry {
   g.setAttribute('position', new BufferAttribute(position, 3))
   g.setAttribute('normal', new BufferAttribute(normal, 3, true))
   g.setAttribute('color', new BufferAttribute(color, 3, true))
+  g.setAttribute('fx', new BufferAttribute(fx, 4, true))
   g.computeBoundingSphere()
   return g
 }
 
-export const GROUND_MATERIAL = new MeshLambertMaterial({vertexColors: true})
+export const GROUND_MATERIAL = dress(new MeshStandardMaterial({vertexColors: true, roughness: 0.95}))
 
 const WATER: Partial<Record<Terrain, string>> = {
   [Terrain.OCEAN]: '#1f6a9c',
@@ -113,12 +117,10 @@ const WATER: Partial<Record<Terrain, string>> = {
   [Terrain.RIVER]: '#55aed0'
 }
 
-export const waterTime = {value: 0}
-
 /** Tafla wody: kolor zależy od głębokości, a fale i piana to wzór liczony w shaderze */
 export const WATER_MATERIAL = new MeshLambertMaterial({vertexColors: true, transparent: true, opacity: 0.9})
 WATER_MATERIAL.onBeforeCompile = shader => {
-  shader.uniforms.waterTime = waterTime
+  shader.uniforms.waterTime = env.time
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nattribute float shore;\nvarying float vShore;\nvarying vec2 vWave;')
     .replace('#include <begin_vertex>', '#include <begin_vertex>\nvShore = shore;\nvWave = (modelMatrix * vec4(position, 1.0)).xz;')
@@ -203,7 +205,7 @@ export function terrainMeshes(c: ClientChunk): Mesh[] {
   const ground = new Mesh(groundGeometry(c), GROUND_MATERIAL)
   ground.receiveShadow = true
   ground.castShadow = c.height.some(h => h > 0.4)
-  const out = [ground]
+  const out: Mesh[] = [ground]
   const water = waterGeometry(c)
   if (water) {
     const mesh = new Mesh(water, WATER_MATERIAL)

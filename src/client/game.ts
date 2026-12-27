@@ -11,15 +11,15 @@ import {Controls} from './input/controls.ts'
 import {pad} from './input/pad.ts'
 import {sendDrive, sendWalk} from './net.ts'
 import {profile} from './profile.ts'
-import {Crossings} from './render/crossings.ts'
-import {Floats} from './render/floats.ts'
-import {Clouds, Ground} from './render/ground.ts'
+import type {Crossings} from './render/crossings.ts'
+import {Diorama} from './render/diorama.ts'
+import type {Floats} from './render/floats.ts'
+import {lamps} from './render/lamps.ts'
 import {Overlay} from './render/overlay.ts'
-import {People} from './render/people.ts'
-import {Puffs} from './render/puffs.ts'
-import {Signs} from './render/signs.ts'
+import type {People} from './render/people.ts'
+import type {Puffs} from './render/puffs.ts'
 import {hourAt, Stage} from './render/stage.ts'
-import {Trains} from './render/trains.ts'
+import type {Trains} from './render/trains.ts'
 import {Sounds} from './sounds.ts'
 import {act, actions, type BuildTool, openPanel, type Prompt, serverNow, toast, ui, useTool} from './state.ts'
 import {stepBy, Stroll} from './walk.ts'
@@ -43,14 +43,11 @@ const BELT: readonly {tool: BuildTool | null; panel?: 'budynki'; needs?: Tool}[]
 /** Spina wejście, sieć i obraz: jedna klatka gry to jedno `#frame` */
 export class Play {
   readonly #stage: Stage
-  readonly #ground: Ground
-  readonly #clouds: Clouds
+  readonly #view: Diorama
   readonly #puffs: Puffs
   readonly #floats: Floats
   readonly #trains: Trains
   readonly #crossings: Crossings
-  readonly #signs: Signs
-  readonly #people: People
   readonly #overlay: Overlay
   readonly #build: Build
   readonly #controls: Controls
@@ -81,22 +78,15 @@ export class Play {
   constructor(canvas: HTMLCanvasElement) {
     this.#stage = new Stage(canvas, profile.quality !== 'niska')
     const {scene} = this.#stage
-    this.#ground = new Ground(scene)
-    this.#clouds = new Clouds(scene)
-    this.#puffs = new Puffs(scene)
-    this.#floats = new Floats(scene)
-    this.#people = new People(scene)
-    this.#self = this.#people.self
     this.#sounds = new Sounds()
-    this.#trains = new Trains(scene, this.#puffs)
-    this.#crossings = new Crossings(scene, this.#floats, this.#puffs, this.#sounds.cue)
-    this.#signs = new Signs(scene)
+    this.#view = new Diorama(this.#stage, this.#sounds.cue)
+    this.#puffs = this.#view.puffs
+    this.#floats = this.#view.floats
+    this.#trains = this.#view.trains
+    this.#crossings = this.#view.crossings
+    this.#self = this.#view.people.self
     this.#overlay = new Overlay(scene)
     this.#build = new Build(this.#self, action => this.#built(action))
-    this.#people.ride = (id, behind) => {
-      const spot = this.#trains.spot(id, behind)
-      return spot ? {...spot, roof: this.#trains.roof(id)} : null
-    }
     this.#controls = new Controls(canvas, {
       tap: (x, y) => this.#tap(x, y),
       hover: (x, y) => this.#hover(x, y),
@@ -563,14 +553,10 @@ export class Play {
       (window.innerWidth < 500 ? 1.3 : 1)
     this.#build.update()
     this.#overlay.show(this.#draft(), grow, now)
-    this.#ground.work(focus.x, focus.z, this.#jump ? 30 : 5)
-    this.#clouds.update(focus.x, focus.z, now)
-    this.#trains.update(dt, focus.x, focus.z, grow, me?.riding ?? null)
-    this.#crossings.update(dt, focus.x, focus.z, this.#self, grow)
-    this.#people.update(dt, this.#stage.turned, focus.x, focus.z, grow)
-    this.#signs.update(focus.x, focus.z, grow)
-    this.#floats.update(dt, grow)
-    this.#puffs.update(dt)
+    this.#view.update(
+      {dt, now, time: serverNow(), x: focus.x, y: focus.z, grow, riding: me?.riding ?? null, stage: this.#stage},
+      this.#jump ? 30 : 5
+    )
     if (now > this.#slowAt) {
       this.#slowAt = now + 160
       this.#slowly()
@@ -618,7 +604,7 @@ export class Play {
     const lit = front
       ? {x: front.x + Math.cos(front.angle) * 2.6, y: front.y + Math.sin(front.angle) * 2.6}
       : {x: this.#self.x + Math.sin(this.#stage.turned) * 1.5, y: this.#self.y + Math.cos(this.#stage.turned) * 1.5}
-    this.#stage.lamp.position.set(lit.x, world.ground(lit.x, lit.y) + 1.7, lit.y)
+    lamps.flash({x: lit.x, z: lit.y, r: front ? 7 : 4, color: '#ffd9a0', power: front ? 1.4 : 0.8})
     this.#stage.follow(x, world.ground(x, y) + 0.4, y, this.#jump)
     this.#jump = false
   }
@@ -654,7 +640,7 @@ export class Play {
 
   /** Gdy karta graficzna nie wyrabia, gra sama schodzi z jakości; wybór gracza ma pierwszeństwo */
   #tune(dt: number): void {
-    if (profile.quality !== null || !this.#stage.high || ui.phase !== 'gra' || this.#ground.busy) return
+    if (profile.quality !== null || !this.#stage.high || ui.phase !== 'gra' || this.#view.ground.busy) return
     this.#frames++
     if (dt > 0.03) this.#slowFrames++
     if (this.#frames < 240) return
@@ -672,7 +658,8 @@ export class Play {
       act,
       build: this.#build,
       trains: this.#trains,
-      ground: this.#ground,
+      ground: this.#view.ground,
+      view: this.#view,
       chunkAt,
       DX,
       DY,

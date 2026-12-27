@@ -97,6 +97,8 @@ export function label(text: string, style: LabelStyle): Sprite {
       fog: false
     })
   )
+  // Warstwa napisów rysuje się po obróbce obrazu, więc litery są zawsze ostre
+  sprite.layers.set(1)
   sprite.renderOrder = style === 'krzyk' || style === 'zarobek' || style === 'strata' ? 7 : 5
   setLabel(sprite, text, style)
   return sprite

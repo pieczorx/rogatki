@@ -78,8 +78,7 @@ function sound(s: Shape, budget: number, floor = -0.02): void {
     expect(list.length).toBe(s.vertices * 3)
     expect(list.every(Number.isFinite)).toBe(true)
   }
-  expect(s.glow.length).toBe(s.vertices)
-  expect(s.glow.every(g => g === 0 || g === 1)).toBe(true)
+  expect(s.fx.length).toBe(s.vertices * 4)
   let flat = 0
   for (let i = 0; i < s.normal.length; i += 9) if (Math.hypot(s.normal[i]!, s.normal[i + 1]!, s.normal[i + 2]!) < 0.5) flat++
   expect(flat).toBe(0)
@@ -181,7 +180,7 @@ describe('modele świata', () => {
       for (const [x, y, z] of CROSSING_LIGHTS[category]) {
         let near = Infinity
         for (let i = 0; i < s.vertices; i++) {
-          if (s.glow[i]) near = Math.min(near, Math.hypot(s.position[i * 3]! - x, s.position[i * 3 + 1]! - y, s.position[i * 3 + 2]! - z))
+          if (s.fx[i * 4]) near = Math.min(near, Math.hypot(s.position[i * 3]! - x, s.position[i * 3 + 1]! - y, s.position[i * 3 + 2]! - z))
         }
         expect(near).toBeLessThan(0.07)
       }

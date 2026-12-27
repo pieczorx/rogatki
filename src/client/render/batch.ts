@@ -1,11 +1,12 @@
 import {BufferAttribute, BufferGeometry} from 'three'
+import {hash} from '../../shared/random.ts'
 import type {Shape} from './kit.ts'
 
 interface Baked {
   position: Float32Array
   normal: Float32Array
   color: Float32Array
-  glow: Uint8Array
+  fx: Uint8Array
 }
 
 const baked = new WeakMap<Shape, Baked>()
@@ -17,7 +18,7 @@ const bake = (s: Shape): Baked => {
       position: new Float32Array(s.position),
       normal: new Float32Array(s.normal),
       color: new Float32Array(s.color),
-      glow: new Uint8Array(s.glow)
+      fx: new Uint8Array(s.fx)
     }
     baked.set(s, b)
   }
@@ -33,6 +34,7 @@ interface Item {
   sin: number
   scale: number
   tint: number
+  vary: number
 }
 
 /**
@@ -43,11 +45,13 @@ export class Batch {
   readonly #items: Item[] = []
   #vertices = 0
 
+  /** Każda kopia sama dostaje własną odmianę: drzewa żółkną o różnym czasie, a okna gasną w innej kolejności */
   add(shape: Shape, x: number, y: number, z: number, turn = 0, scale = 1, tint = 1): void {
     const b = bake(shape)
-    if (!b.glow.length) return
-    this.#items.push({shape: b, x, y, z, cos: Math.cos(turn), sin: Math.sin(turn), scale, tint})
-    this.#vertices += b.glow.length
+    if (!b.fx.length) return
+    const vary = hash(Math.round(x * 8), Math.round(z * 8), 41) & 31
+    this.#items.push({shape: b, x, y, z, cos: Math.cos(turn), sin: Math.sin(turn), scale, tint, vary})
+    this.#vertices += b.fx.length / 4
   }
 
   build(): BufferGeometry | null {
@@ -56,11 +60,18 @@ export class Batch {
     const position = new Float32Array(n * 3)
     const normal = new Int8Array(n * 3)
     const color = new Uint8Array(n * 3)
-    const glow = new Uint8Array(n)
+    const fx = new Uint8Array(n * 4)
     let at = 0
-    for (const {shape, x, y, z, cos, sin, scale, tint} of this.#items) {
-      const {position: p, normal: m, color: c} = shape
-      glow.set(shape.glow, at / 3)
+    for (const {shape, x, y, z, cos, sin, scale, tint, vary} of this.#items) {
+      const {position: p, normal: m, color: c, fx: f} = shape
+      const start = (at / 3) * 4
+      fx.set(f, start)
+      for (let i = start; i < start + f.length; i += 4) {
+        const code = fx[i + 3]!
+        const kind = code >> 5
+        const window = fx[i]! > 0 && fx[i]! < 128
+        if (window || kind === 1 || kind === 5) fx[i + 3] = (code & 0xe0) | ((code + vary) & 31)
+      }
       for (let i = 0; i < p.length; i += 3, at += 3) {
         const px = p[i]! * scale
         const pz = p[i + 2]! * scale
@@ -79,7 +90,7 @@ export class Batch {
     g.setAttribute('position', new BufferAttribute(position, 3))
     g.setAttribute('normal', new BufferAttribute(normal, 3, true))
     g.setAttribute('color', new BufferAttribute(color, 3, true))
-    g.setAttribute('glow', new BufferAttribute(glow, 1))
+    g.setAttribute('fx', new BufferAttribute(fx, 4, true))
     g.computeBoundingSphere()
     return g
   }

@@ -144,7 +144,7 @@ function lifted(arm: Shape, a: number): Shape {
   spin(arm.position, s.position)
   spin(arm.normal, s.normal)
   for (const v of arm.color) s.color.push(v)
-  for (const v of arm.glow) s.glow.push(v)
+  for (const v of arm.fx) s.fx.push(v)
   return s
 }
 

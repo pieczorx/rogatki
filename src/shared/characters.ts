@@ -91,6 +91,31 @@ export function cleanLook(value: unknown): Look {
   }
 }
 
+/** Gesty postaci. Widzą je wszyscy w okolicy. */
+export const GESTURES = {
+  macha: 'Machaj',
+  tanczy: 'Tańcz',
+  smieje: 'Śmiej się',
+  placze: 'Płacz',
+  siada: 'Usiądź',
+  spi: 'Drzemka',
+  salutuje: 'Salutuj',
+  kibicuje: 'Kibicuj'
+} as const
+export type GestureId = keyof typeof GESTURES
+
+/** Osobiste pojazdy: szybsze chodzenie po tym samym terenie */
+export const GEARS = {
+  hulajnoga: {name: 'Hulajnoga elektryczna', speed: 1.35},
+  rower: {name: 'Składak', speed: 1.6},
+  sanki: {name: 'Sanki z silnikiem', speed: 1.7},
+  traktorek: {name: 'Traktorek ogrodowy', speed: 1.25}
+} as const
+export type GearId = keyof typeof GEARS
+
+/** Co postać trzyma w łapie, gdy coś robi */
+export type Activity = 'lowi' | 'zdjecie' | 'zbiera' | 'rzuca'
+
 export const NAME_LENGTH = 18
 
 /** Imię bez znaków sterujących i podwójnych odstępów, najwyżej `limit` znaków */

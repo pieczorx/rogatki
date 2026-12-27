@@ -56,10 +56,10 @@ describe('modele pojazdów', () => {
   it('nie zostawia dziur w liczbach ani pustych normalnych', () => {
     for (const {v, sections} of built) {
       for (const s of sections) {
-        for (const list of [s.position, s.normal, s.color, s.glow]) expect(list.every(Number.isFinite), v.id).toBe(true)
+        for (const list of [s.position, s.normal, s.color, s.fx]) expect(list.every(Number.isFinite), v.id).toBe(true)
         expect(s.normal.length, v.id).toBe(s.position.length)
         expect(s.color.length, v.id).toBe(s.position.length)
-        expect(s.glow.length, v.id).toBe(s.vertices)
+        expect(s.fx.length, v.id).toBe(s.vertices * 4)
         let empty = 0
         for (let i = 0; i < s.normal.length; i += 9) if (Math.hypot(s.normal[i]!, s.normal[i + 1]!, s.normal[i + 2]!) < 0.5) empty++
         expect(empty, `${v.id}: trójkąty bez pola`).toBe(0)
@@ -91,7 +91,7 @@ describe('modele pojazdów', () => {
   it('zapala okna albo lampy w każdym pojeździe, który wozi ludzi', () => {
     for (const {v, sections} of built) {
       if (v.class === 'towarowy' || v.id === 'drezyna') continue
-      for (const [i, s] of sections.entries()) expect(s.glow.includes(1), `${v.id}, człon ${i}`).toBe(true)
+      for (const [i, s] of sections.entries()) expect(s.fx.some((v, k) => k % 4 === 0 && v > 0), `${v.id}, człon ${i}`).toBe(true)
     }
   })
 

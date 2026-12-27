@@ -292,7 +292,7 @@ export const jubiler = variants(2, (v, random) => {
     color,
     7
   )
-  for (let i = 0; i < gem.glow.length; i++) gem.glow[i] = 1
+  for (let i = 0; i < gem.fx.length; i += 4) gem.fx[i] = 127
   s.add(carved(gem, 0.03, v + 3), 0, 0.64, z)
   // Komar od frontu, wielki, bo i cena jest wielka
   const m = z + 0.29

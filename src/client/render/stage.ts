@@ -1,68 +1,95 @@
 import {
   ACESFilmicToneMapping,
   Color,
-  DirectionalLight,
   Fog,
   HemisphereLight,
   PCFShadowMap,
   PerspectiveCamera,
-  PointLight,
+  Quaternion,
   Raycaster,
   Scene,
   Vector2,
   Vector3,
   WebGLRenderer
 } from 'three'
+import {SunLight} from 'three/addons/lights/SunLight.js'
+import {darkAt, hourAt, type Weather, weatherAt, type Year, yearAt} from '../../shared/climate.ts'
 import {clamp, smooth} from '../../shared/geo.ts'
-import {night} from './kit.ts'
-import {waterTime} from './terrain.ts'
+import {hash} from '../../shared/random.ts'
+import {env} from './env.ts'
+import {lamps} from './lamps.ts'
+import {grade, Post} from './post.ts'
+import {Sky} from './sky.ts'
 
-/** Doba trwa 16 minut, a noc mija dwa razy szybciej niż dzień */
-const DAY_MS = 16 * 60 * 1000
+export {hourAt}
 
-export const hourAt = (time: number): number => {
-  const t = (time % DAY_MS) / DAY_MS
-  // 5:00-21:00 zajmuje trzy czwarte doby
-  return t < 0.75 ? 5 + (t / 0.75) * 16 : (21 + ((t - 0.75) / 0.25) * 8) % 24
+const WHITE = new Color('#fff')
+const mix = (a: string, b: string, t: number): Color => new Color(a).lerp(new Color(b), t)
+
+/** Oczy postaci albo maszynisty: miejsce i kierunek patrzenia. yaw jak w kamerze z góry, pitch w górę dodatni. */
+export interface Eyes {
+  x: number
+  y: number
+  z: number
+  yaw: number
+  pitch: number
+  /** Przechył głowy, np. na łuku */
+  roll?: number
 }
 
-const mix = (a: string, b: string, t: number): Color => new Color(a).lerp(new Color(b), t)
+/** Warstwa Three.js dla napisów i dymków: rysują się po obróbce obrazu, więc są ostre i czytelne także nocą i we mgle */
+export const LABELS = 1
 
 export class Stage {
   readonly scene = new Scene()
-  readonly camera = new PerspectiveCamera(30, 1, 0.5, 400)
+  readonly camera = new PerspectiveCamera(30, 1, 0.5, 600)
   readonly renderer: WebGLRenderer
-  readonly sun = new DirectionalLight('#fff', 2.6)
+  readonly sun = new SunLight('#fff', 3)
   readonly sky = new HemisphereLight('#fff', '#fff', 1.2)
-  /** Nocą: latarka postaci albo reflektor prowadzonego pociągu */
-  readonly lamp = new PointLight('#ffd08a', 0, 11, 1.5)
+  readonly dome: Sky
   readonly #fog = new Fog('#bfe3f2', 60, 110)
+  readonly #post: Post
   /** Punkt, na który patrzy kamera */
   readonly focus = new Vector3()
   readonly #goal = new Vector3()
   yaw = Math.PI * 0.25
   #yaw = this.yaw
-  distance = 25
+  distance = 22
   #distance = 60
-  tilt = 0.86
+  tilt = 0.8
   #shake = 0
   /** Przesunięcie środka obrazu, gdy część ekranu zasłania panel; -1..1 */
   shift = {x: 0, y: 0}
   high: boolean
+  /** Widok z oczu; null = kamera z góry. Przejście między nimi jest płynne. */
+  eyes: Eyes | null = null
+  #inside = 0
+  readonly #lastEyes = {x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0}
+  /** Rozmycie tła i pierwszego planu jak na zdjęciu makiety, 0-1 */
+  blur = 0.75
+  /** Do makiety i trybu zdjęć: podmienia porę dnia, roku albo pogodę */
+  readonly force: {hour?: number; year?: Year; weather?: Weather} = {}
+  year: Year = yearAt(0)
+  weather: Weather = weatherAt(0)
+  /** Błyskawica w tej klatce, 0-1 */
+  flash = 0
+  /** Napisy nad światem; tryb zdjęć je chowa */
+  labels = true
   readonly #ray = new Raycaster()
 
   constructor(canvas: HTMLCanvasElement, high: boolean) {
-    this.renderer = new WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'})
+    this.renderer = new WebGLRenderer({canvas, antialias: !high, powerPreference: 'high-performance'})
     this.renderer.toneMapping = ACESFilmicToneMapping
-    this.renderer.toneMappingExposure = 1.08
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = PCFShadowMap
+    this.renderer.info.autoReset = false
     this.scene.fog = this.#fog
-    this.scene.background = this.#fog.color
+    this.dome = new Sky(this.scene)
     this.sun.castShadow = true
-    this.sun.shadow.bias = -0.0006
-    this.sun.shadow.normalBias = 0.03
-    this.scene.add(this.sun, this.sun.target, this.sky, this.lamp)
+    this.sun.shadow.bias = -0.0004
+    this.sun.shadow.normalBias = 0.025
+    this.scene.add(this.sun, this.sky)
+    this.#post = new Post(this.renderer)
     this.high = high
     this.setQuality(high)
   }
@@ -70,7 +97,8 @@ export class Stage {
   setQuality(high: boolean): void {
     this.high = high
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, high ? 2 : 1.25))
-    this.sun.shadow.mapSize.setScalar(high ? 2048 : 1024)
+    this.sun.shadow.mapSize.setScalar(high ? 3072 : 1024)
+    this.sun.shadow.radius = high ? 2.2 : 1.4
     this.sun.shadow.map?.dispose()
     this.sun.shadow.map = null
     this.resize()
@@ -80,14 +108,17 @@ export class Stage {
     const {innerWidth: w, innerHeight: h} = window
     this.renderer.setSize(w, h, false)
     this.camera.aspect = w / h
-    // Na wąskim telefonie szerszy kąt, żeby po bokach też było coś widać
-    this.camera.fov = clamp(30 * Math.sqrt(Math.max(1, 1.15 / this.camera.aspect)), 30, 44)
-    this.camera.updateProjectionMatrix()
+    this.#post.resize()
   }
 
   /** Obrót, który widać w tej klatce: dogania zadany */
   get turned(): number {
-    return this.#yaw
+    return this.eyes ? this.eyes.yaw : this.#yaw
+  }
+
+  /** 0 = widok z góry, 1 = widok z oczu, pomiędzy trwa przelot kamery */
+  get inside(): number {
+    return this.#inside
   }
 
   follow(x: number, y: number, z: number, jump = false): void {
@@ -100,7 +131,7 @@ export class Stage {
   }
 
   zoom(by: number): void {
-    this.distance = clamp(this.distance * by, 11, 74)
+    this.distance = clamp(this.distance * by, 5, 74)
   }
 
   shake(force: number): void {
@@ -113,61 +144,146 @@ export class Stage {
     this.#yaw += (this.yaw - this.#yaw) * ease
     this.#distance += (this.distance - this.#distance) * ease
     this.#shake *= Math.exp(-dt * 6)
+    this.#aim(dt)
+    env.time.value = (time / 1000) % 1000
+    this.year = this.force.year ?? yearAt(time)
+    this.weather = this.force.weather ?? weatherAt(time)
+    const hour = this.force.hour ?? hourAt(time)
+    this.#light(hour, dt, time)
+    this.dome.update(this.camera)
+    return hour
+  }
 
-    // Z daleka patrzymy bardziej z góry, bo wtedy liczy się mapa, a nie widok
-    const tilt = this.tilt + smooth(34, 74, this.#distance) * 0.2
+  #aim(dt: number): void {
+    const {camera} = this
+    // Z daleka patrzymy bardziej z góry, bo wtedy liczy się mapa, a z bliska niżej, żeby widać było twarze
+    const tilt = this.tilt + smooth(34, 74, this.#distance) * 0.25 - (1 - smooth(6, 18, this.#distance)) * 0.36
     const flat = Math.cos(tilt) * this.#distance
     const jolt = (): number => (Math.random() - 0.5) * this.#shake
-    this.camera.position.set(
+    camera.position.set(
       this.focus.x + Math.sin(this.#yaw) * flat + jolt(),
       this.focus.y + Math.sin(tilt) * this.#distance + jolt(),
       this.focus.z + Math.cos(this.#yaw) * flat + jolt()
     )
-    this.camera.lookAt(this.focus)
-    const {innerWidth: w, innerHeight: h} = window
-    if (this.shift.x || this.shift.y) this.camera.setViewOffset(w, h, (this.shift.x * w) / 2, (this.shift.y * h) / 2, w, h)
-    else this.camera.clearViewOffset()
+    camera.lookAt(this.focus)
 
-    this.#fog.near = this.#distance + 26
-    this.#fog.far = this.#distance + 62
-    waterTime.value = (time / 1000) % 1000
-    return this.#light(hourAt(time))
+    this.#inside = clamp(this.#inside + (this.eyes ? dt : -dt) * 1.9, 0, 1)
+    if (this.eyes) Object.assign(this.#lastEyes, {roll: 0}, this.eyes)
+    const t = smooth(0, 1, this.#inside)
+    if (t > 0) {
+      const e = this.#lastEyes
+      const from = camera.quaternion.clone()
+      camera.position.lerp(new Vector3(e.x + jolt() * 0.1, e.y + jolt() * 0.1, e.z + jolt() * 0.1), t)
+      camera.rotation.set(e.pitch, e.yaw, e.roll, 'YXZ')
+      const to = new Quaternion().setFromEuler(camera.rotation)
+      camera.quaternion.slerpQuaternions(from, to, t)
+    }
+
+    // Na wąskim telefonie szerszy kąt, żeby po bokach też było coś widać
+    const narrow = Math.sqrt(Math.max(1, 1.15 / camera.aspect))
+    const out = clamp(30 * narrow, 30, 44)
+    camera.fov = out + (clamp(68 * narrow, 68, 86) - out) * t
+    camera.near = t > 0 ? 0.04 : Math.max(0.3, this.#distance * 0.3)
+    const {innerWidth: w, innerHeight: h} = window
+    if ((this.shift.x || this.shift.y) && t < 1) {
+      camera.setViewOffset(w, h, (this.shift.x * w * (1 - t)) / 2, (this.shift.y * h * (1 - t)) / 2, w, h)
+    } else {
+      camera.clearViewOffset()
+    }
+    camera.updateProjectionMatrix()
+    this.sun.shadow.camera.far = this.#distance * (1 - t) + 40
+
+    const {fog} = this.weather
+    this.#fog.near = (this.#distance + 26) * (1 - t) * (1 - fog * 0.4) + t * (22 - fog * 20)
+    this.#fog.far = (this.#distance + 62) * (1 - t) * (1 - fog * 0.25) + t * (240 - fog * 205)
+    grade.focus = this.#distance * (1 - t) + 6 * t
+    grade.near = this.#distance * 0.62
+    grade.far = this.#distance * 0.95 + 4
+    grade.blur = this.blur * (1 - t) * (1 - smooth(26, 50, this.#distance) * 0.6)
   }
 
-  #light(hour: number): number {
-    const dark = Math.max(smooth(19, 21.5, hour), 1 - smooth(4.5, 6.8, hour))
-    const golden = Math.max(smooth(16.5, 19, hour) * (1 - smooth(20, 21.5, hour)), smooth(4.5, 6, hour) * (1 - smooth(7, 9, hour)))
-    night.value = dark
-    // Słońce wędruje, ale nigdy nie świeci zza kamery prosto w plecy świata, więc bryły zawsze mają cień
-    const a = ((hour - 13) / 16) * 2.1 + 0.7
-    const height = dark > 0.5 ? 0.95 : 0.55 + 0.6 * (1 - golden)
-    const span = this.high ? Math.min(46, 18 + this.#distance * 0.62) : 26
-    const step = (span * 2) / this.sun.shadow.mapSize.x
-    // Cień skacze o cały piksel mapy cieni, inaczej krawędzie migotałyby przy każdym kroku
-    const tx = Math.round(this.focus.x / step) * step
-    const tz = Math.round(this.focus.z / step) * step
-    this.sun.target.position.set(tx, 0, tz)
-    this.sun.position.set(tx + Math.sin(a) * 50, height * 60, tz + Math.cos(a) * 50)
-    const cam = this.sun.shadow.camera
-    if (cam.right !== span) {
-      cam.left = cam.bottom = -span
-      cam.right = cam.top = span
-      cam.near = 1
-      cam.far = 170
-      cam.updateProjectionMatrix()
-    }
-    this.sun.color = mix('#fff3dc', '#ffb070', golden).lerp(new Color('#8fa8e8'), dark)
-    this.sun.intensity = 2.7 - golden * 0.4 - dark * 1.3
-    this.lamp.intensity = dark * 15
-    this.sky.color = mix('#dff0ff', '#ffd9c0', golden * 0.7).lerp(new Color('#7f93dc'), dark)
-    this.sky.groundColor = mix('#a8a37c', '#a08070', golden).lerp(new Color('#4b5590'), dark)
-    this.sky.intensity = 1.55 + dark * 0.05
-    this.#fog.color.copy(mix('#c4e6f3', '#f6cfae', golden).lerp(new Color('#232c55'), dark))
-    return hour
+  #light(hour: number, dt: number, time: number): void {
+    const dark = darkAt(hour)
+    const golden = Math.max(smooth(16, 19, hour) * (1 - smooth(20, 21.5, hour)), smooth(4.5, 6, hour) * (1 - smooth(7, 9.5, hour)))
+    const {weather, year} = this
+    const grey = smooth(0.35, 1, weather.clouds)
+    env.night.value = Math.max(dark, weather.storm * 0.45, weather.fog * 0.15)
+    env.late.value = smooth(22, 27.5, hour < 12 ? hour + 24 : hour)
+    env.bloom.value = year.bloom
+    env.autumn.value = year.autumn
+    env.bare.value = year.bare
+    env.snow.value = Math.max(year.snow, 0)
+    env.ice.value = year.ice
+    env.wet.value += (weather.rain - env.wet.value) * Math.min(1, dt * (weather.rain > env.wet.value ? 0.25 : 0.04))
+    if (this.force.weather) env.wet.value = weather.rain
+    const drift = time / 90_000
+    env.wind.value.set(Math.cos(drift), weather.wind, Math.sin(drift))
+
+    // Słońce idzie łukiem ze wschodu na zachód, a w nocy tą samą drogą idzie księżyc
+    const day = clamp((hour - 5) / 16, 0, 1)
+    const moon = dark > 0.5
+    const nightHour = ((hour + 24 - 21) % 24) / 8
+    const way = moon ? nightHour : day
+    const winter = year.snow
+    const height = moon ? 0.8 : 0.24 + Math.sin(day * Math.PI) * (0.78 - winter * 0.26)
+    const a = -1.9 + way * 3.4
+    env.sun.value.set(Math.sin(a) * Math.cos(height), Math.sin(height), Math.cos(a) * Math.cos(height)).normalize()
+    this.sun.position.copy(env.sun.value)
+
+    // Błyskawice wynikają z zegara, więc wszyscy widzą tę samą
+    const slot = Math.floor(time / 700)
+    const strike = weather.storm > 0.5 && hash(slot, 5, 9) % 11 === 0
+    this.flash = strike ? Math.max(0, 1 - (time - slot * 700) / 260) * (0.6 + 0.4 * Math.sin(time / 18)) : 0
+
+    this.sun.color = mix('#fff1d8', '#ffa45c', golden).lerp(new Color('#86a6ff'), dark)
+    this.sun.intensity = (3.3 - golden * 0.5) * (1 - dark) * (1 - grey * 0.78) + dark * 1.7 * (1 - grey * 0.5) + this.flash * 5
+    this.sun.shadow.intensity = 1 - grey * 0.45
+    this.sky.color = mix('#cfe6ff', '#ffc9a8', golden * 0.65)
+      .lerp(new Color('#c3cdd8'), grey * 0.8)
+      .lerp(new Color('#3f74e8'), dark)
+    this.sky.groundColor = mix('#9c9a78', '#a07868', golden).lerp(new Color('#c8d4e4'), winter * 0.6).lerp(new Color('#2c3f8f'), dark)
+    this.sky.intensity = (1.75 + grey * 0.3) * (1 - dark) + dark * 2.3
+
+    const top = mix('#4a9fe0', '#6d8fd0', golden).lerp(new Color('#8fa0b0'), grey * 0.85).lerp(new Color('#12225c'), dark)
+    const low = mix('#cbe8f5', '#ffc48a', golden).lerp(new Color('#bcc7cf'), grey * 0.8).lerp(new Color('#2a4694'), dark)
+    env.skyTop.value.copy(top)
+    env.skyLow.value.copy(low)
+    env.sunColor.value.copy(this.sun.color)
+    this.#fog.color.copy(low)
+    this.dome.clouds.value = weather.clouds
+    this.dome.disc.value = mix('#fff0c4', '#ffb46a', golden).lerp(new Color('#dfe8ff'), dark)
+
+    grade.exposure = 1 + dark * 0.25
+    grade.saturation = 0.94 - grey * 0.12 + golden * 0.06 + dark * 0.04
+    grade.contrast = 0.1 + dark * 0.06
+    grade.vignette = 0.2 + dark * 0.12
+    grade.bloom = 0.22 + dark * 0.42 + weather.fog * 0.15
+    grade.flash = this.flash * 0.5
+    grade.shadowTint.set('#eef0ff').lerp(new Color('#dfe4ff'), golden)
+    grade.lightTint.copy(WHITE).lerp(new Color('#fff3e0'), golden * 0.6)
   }
 
   render(): void {
-    this.renderer.render(this.scene, this.camera)
+    const {renderer, scene, camera} = this
+    renderer.info.reset()
+    lamps.render(renderer, this.focus.x, this.focus.z)
+    camera.layers.set(0)
+    if (this.high) this.#post.render(scene, camera)
+    else renderer.render(scene, camera)
+    if (!this.labels) return
+    // Napisy na wierzch, bez czyszczenia i bez drugiego liczenia cieni
+    renderer.autoClear = false
+    renderer.shadowMap.autoUpdate = false
+    renderer.setRenderTarget(null)
+    renderer.clearDepth()
+    camera.layers.set(LABELS)
+    const tone = renderer.toneMapping
+    renderer.toneMapping = 0
+    renderer.render(scene, camera)
+    renderer.toneMapping = tone
+    camera.layers.set(0)
+    renderer.shadowMap.autoUpdate = true
+    renderer.autoClear = true
   }
 
   /** Punkt gruntu pod wskaźnikiem; `ground` podaje wysokość terenu */

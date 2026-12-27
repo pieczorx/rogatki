@@ -1,5 +1,5 @@
 import type {Goods} from './catalog/types.ts'
-import type {Look} from './characters.ts'
+import type {Activity, GearId, GestureId, Look} from './characters.ts'
 import type {Dir} from './geo.ts'
 import type {Layer, Steer} from './rail.ts'
 
@@ -18,6 +18,10 @@ export interface PlayerInfo {
   y: number
   /** Pociąg, w którym siedzi */
   riding: number | null
+  /** Osobisty pojazd, na którym właśnie jedzie */
+  gear?: GearId | null
+  /** Czynność, która trwa, np. łowienie */
+  activity?: Activity | null
 }
 
 export interface CarInfo {
@@ -241,6 +245,9 @@ export type Effect =
   | {t: 'wylamany'; x: number; y: number; how: 'wylamal' | 'uciekl' | 'zeszla'}
   | {t: 'krzyk'; player: number; text: string}
   | {t: 'awans'; player: number; level: number}
+  | {t: 'gest'; player: number; gesture: GestureId}
+  /** Śnieżka albo pomidor: skąd leci, dokąd i kogo trafia */
+  | {t: 'rzut'; player: number; what: 'sniezka' | 'pomidor'; x: number; y: number; tx: number; ty: number; hit: number | null}
 
 export interface Toast {
   text: string
