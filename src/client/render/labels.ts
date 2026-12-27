@@ -1,9 +1,14 @@
-import {CanvasTexture, LinearFilter, Sprite, SpriteMaterial, SRGBColorSpace} from 'three'
+import {type Camera, CanvasTexture, LinearFilter, type PerspectiveCamera, Sprite, SpriteMaterial, SRGBColorSpace} from 'three'
+import {isRock} from '../../shared/worldgen.ts'
+import {world} from '../world.ts'
 
 export type LabelStyle = 'tablica' | 'gracz' | 'miasto' | 'zarobek' | 'krzyk' | 'strata'
 
 const FONT = '"Sofia Sans Extra Condensed Variable", "Arial Narrow", sans-serif'
 const SCALE = 3
+/** Miejsce na miękki cień dookoła tabliczki */
+const HALO = 5 * SCALE
+const TAIL = 8 * SCALE
 
 interface Look {
   size: number
@@ -14,63 +19,146 @@ interface Look {
   outline?: string
   /** Wysokość napisu w polach */
   tall: number
+  /** Największa część wysokości ekranu, jaką wolno zająć */
+  most: number
+  /** Z oczu: od ilu pól napis maleje i znika. Z góry widać wszystkie. */
+  far: number
 }
 
 const LOOKS: Record<LabelStyle, Look> = {
-  tablica: {size: 26, weight: 700, color: '#f7f5ee', back: '#14284b', frame: '#f7f5ee', tall: 0.52},
-  miasto: {size: 34, weight: 800, color: '#f7f5ee', back: '#1f8f5f', frame: '#f7f5ee', tall: 0.8},
-  gracz: {size: 24, weight: 700, color: '#f7f5ee', back: null, outline: '#14284b', tall: 0.36},
-  zarobek: {size: 34, weight: 800, color: '#f6c915', back: null, outline: '#14284b', tall: 0.7},
-  strata: {size: 34, weight: 800, color: '#ff6a5e', back: null, outline: '#3a0f14', tall: 0.7},
-  krzyk: {size: 30, weight: 800, color: '#14284b', back: '#ffffff', frame: '#14284b', tall: 0.66}
+  tablica: {size: 25, weight: 700, color: '#fbf8ee', back: '#1d3a66', frame: '#fbf8ee', tall: 0.5, most: 0.038, far: 22},
+  miasto: {size: 32, weight: 800, color: '#fbf8ee', back: '#1c7f55', frame: '#fbf8ee', tall: 0.8, most: 0.056, far: 80},
+  gracz: {size: 24, weight: 700, color: '#fbf8ee', back: null, outline: '#1a2c4d', tall: 0.34, most: 0.03, far: 15},
+  zarobek: {size: 34, weight: 800, color: '#ffd23f', back: null, outline: '#1a2c4d', tall: 0.66, most: 0.052, far: 40},
+  strata: {size: 34, weight: 800, color: '#ff7a6b', back: null, outline: '#3a0f14', tall: 0.66, most: 0.052, far: 60},
+  krzyk: {size: 28, weight: 800, color: '#23304a', back: '#fffdf6', tall: 0.72, most: 0.07, far: 30}
 }
 
-const textures = new Map<string, {texture: CanvasTexture; ratio: number; used: number}>()
+interface Drawn {
+  texture: CanvasTexture
+  ratio: number
+  used: number
+}
+const textures = new Map<string, Drawn>()
 
-function draw(text: string, style: LabelStyle): {texture: CanvasTexture; ratio: number; used: number} {
-  const key = `${style}|${text}`
-  let made = textures.get(key)
-  if (made) {
-    made.used = performance.now()
-    return made
+/** Tarcza herbowa w kolorze właściciela, wysoka na `h` */
+function crest(ctx: CanvasRenderingContext2D, x: number, y: number, h: number, color: string): void {
+  const w = h * 0.8
+  const path = (k: number): void => {
+    const [a, b] = [w * k, h * k]
+    ctx.beginPath()
+    ctx.moveTo(x - a / 2, y - b / 2)
+    ctx.lineTo(x + a / 2, y - b / 2)
+    ctx.lineTo(x + a / 2, y + b * 0.08)
+    ctx.lineTo(x, y + b / 2)
+    ctx.lineTo(x - a / 2, y + b * 0.08)
+    ctx.closePath()
+  }
+  path(1)
+  ctx.fillStyle = '#fbf8ee'
+  ctx.fill()
+  path(0.8)
+  ctx.fillStyle = color
+  ctx.fill()
+  // Druga połowa tarczy ciemniejsza, jak ścianka
+  ctx.save()
+  ctx.clip()
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.2)'
+  ctx.fillRect(x, y - h / 2, w, h)
+  ctx.restore()
+}
+
+function draw(text: string, style: LabelStyle, accent: string): Drawn {
+  const key = `${style}|${accent}|${text}`
+  const known = textures.get(key)
+  if (known) {
+    known.used = performance.now()
+    return known
   }
   const look = LOOKS[style]
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')!
+  // To, co po dwóch spacjach, jest dopiskiem: liczba mieszkańców pod nazwą miasta
+  const [main = '', note = ''] = text.split('  ')
   const font = `${look.weight} ${look.size * SCALE}px ${FONT}`
+  const small = `700 ${look.size * 0.62 * SCALE}px ${FONT}`
   ctx.font = font
-  const pad = (look.back ? 9 : 5) * SCALE
-  const w = Math.ceil(ctx.measureText(text).width) + pad * 2
-  const h = Math.ceil(look.size * 1.02 * SCALE) + pad * (look.back ? 1 : 1.4)
-  canvas.width = w
-  canvas.height = h
-  ctx.font = font
+  const wide = ctx.measureText(main).width
+  ctx.font = small
+  const extra = note ? ctx.measureText(note).width + 8 * SCALE : 0
+  const mark = style === 'miasto' ? look.size * 0.95 * SCALE : 0
+  const pad = (look.back ? 10 : 5) * SCALE
+  const w = Math.ceil(wide + extra + (mark ? mark + 3 * SCALE : 0)) + pad * 2
+  const h = Math.ceil(look.size * 1.02 * SCALE) + pad * (look.back ? 0.9 : 1.4)
+  const around = look.back ? HALO : 0
+  const tail = style === 'krzyk' ? TAIL : 0
+  canvas.width = w + around * 2
+  canvas.height = h + around * 2 + tail
+  ctx.translate(around, around)
   ctx.textBaseline = 'middle'
-  ctx.textAlign = 'center'
+  ctx.textAlign = 'left'
   if (look.back) {
+    const round = (style === 'krzyk' ? 9 : 4) * SCALE
+    const plate = (): void => {
+      ctx.beginPath()
+      ctx.roundRect(0, 0, w, h, round)
+      if (tail) {
+        ctx.moveTo(w / 2 - TAIL * 0.8, h - 1)
+        ctx.lineTo(w / 2 + TAIL * 0.15, h + TAIL)
+        ctx.lineTo(w / 2 + TAIL * 0.8, h - 1)
+      }
+    }
+    ctx.save()
+    ctx.shadowColor = 'rgba(15, 22, 40, 0.5)'
+    ctx.shadowBlur = 4 * SCALE
+    ctx.shadowOffsetY = 1.4 * SCALE
     ctx.fillStyle = look.back
-    ctx.beginPath()
-    ctx.roundRect(0, 0, w, h, 4 * SCALE)
+    plate()
     ctx.fill()
-    ctx.strokeStyle = look.frame!
-    ctx.lineWidth = 1.4 * SCALE
-    ctx.beginPath()
-    ctx.roundRect(2.6 * SCALE, 2.6 * SCALE, w - 5.2 * SCALE, h - 5.2 * SCALE, 2.4 * SCALE)
-    ctx.stroke()
+    ctx.restore()
+    if (style !== 'krzyk') {
+      // Górna połowa odrobinę jaśniejsza: tabliczka wygląda na wytłoczoną, a nie wyciętą z papieru
+      ctx.save()
+      plate()
+      ctx.clip()
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.09)'
+      ctx.fillRect(0, 0, w, h / 2)
+      if (style === 'miasto') {
+        ctx.fillStyle = accent
+        ctx.fillRect(0, h - 4.4 * SCALE, w, 4.4 * SCALE)
+      }
+      ctx.restore()
+      ctx.strokeStyle = look.frame!
+      ctx.lineWidth = 1.3 * SCALE
+      ctx.beginPath()
+      ctx.roundRect(2.4 * SCALE, 2.4 * SCALE, w - 4.8 * SCALE, h - 4.8 * SCALE, 2.2 * SCALE)
+      ctx.stroke()
+    }
   }
-  if (look.outline) {
-    ctx.strokeStyle = look.outline
-    ctx.lineWidth = 6 * SCALE
-    ctx.lineJoin = 'round'
-    ctx.strokeText(text, w / 2, h / 2 + SCALE)
+  let x = pad
+  const y = h / 2 + SCALE
+  if (mark) {
+    crest(ctx, x + mark * 0.4, h / 2, mark, accent)
+    x += mark + 3 * SCALE
   }
-  ctx.fillStyle = look.color
-  ctx.fillText(text, w / 2, h / 2 + SCALE)
+  const print = (what: string, size: string, at: number, color: string): void => {
+    ctx.font = size
+    if (look.outline) {
+      ctx.strokeStyle = look.outline
+      ctx.lineWidth = 6 * SCALE
+      ctx.lineJoin = 'round'
+      ctx.strokeText(what, at, y)
+    }
+    ctx.fillStyle = color
+    ctx.fillText(what, at, y)
+  }
+  print(main, font, x, look.color)
+  if (note) print(note, small, x + wide + 8 * SCALE, look.outline ? look.color : '#cfe9d8')
   const texture = new CanvasTexture(canvas)
   texture.colorSpace = SRGBColorSpace
   texture.minFilter = LinearFilter
   texture.generateMipmaps = false
-  made = {texture, ratio: w / h, used: performance.now()}
+  const made = {texture, ratio: canvas.width / canvas.height, used: performance.now()}
   textures.set(key, made)
   if (textures.size > 260) forget()
   return made
@@ -87,32 +175,59 @@ function forget(): void {
   }
 }
 
+let [caveX, caveY, caveZ, inCave] = [NaN, NaN, NaN, false]
+/** Czy kamera jest pod ziemią; napisy rysują się na wierzchu, więc bez tego nazwy miast prześwitywałyby przez skałę */
+function underground(x: number, y: number, z: number): boolean {
+  if (x === caveX && y === caveY && z === caveZ) return inCave
+  caveX = x
+  caveY = y
+  caveZ = z
+  return (inCave = isRock(world.kind(Math.floor(x), Math.floor(z))) && y < world.gen.height(x, z) - 0.4)
+}
+
+/**
+ * Ostateczny rozmiar ustala się przy samym rysowaniu, bo dopiero wtedy wiadomo, jak daleko jest kamera.
+ * Dzięki temu tabliczka przed nosem nie zasłania świata, a z oczu nie widać napisów z drugiego końca miasta.
+ */
+function fit(this: Sprite, _r: unknown, _s: unknown, camera: Camera): void {
+  const look = LOOKS[(this.userData as {style: LabelStyle}).style]
+  const m = this.matrixWorld.elements
+  const c = camera.matrixWorld.elements
+  const far = Math.hypot(m[12]! - c[12]!, m[13]! - c[13]!, m[14]! - c[14]!)
+  const {fov} = camera as PerspectiveCamera
+  const tall = Math.hypot(m[4]!, m[5]!, m[6]!)
+  if (!tall || !fov) return
+  const screen = 2 * far * Math.tan((fov * Math.PI) / 360)
+  let k = Math.min(1, (look.most * screen) / tall)
+  // Szeroki kąt ma tylko widok z oczu
+  if (fov > 52) {
+    const seen = underground(c[12]!, c[13]!, c[14]!) ? 5 : look.far
+    k *= Math.min(1, Math.max(0, (seen * 1.25 - far) / (seen * 0.25)))
+  }
+  for (let i = 0; i < 8; i++) m[i]! *= k
+}
+
 /** Napis zawsze przodem do kamery */
-export function label(text: string, style: LabelStyle): Sprite {
-  const sprite = new Sprite(
-    new SpriteMaterial({
-      transparent: true,
-      depthTest: style !== 'zarobek' && style !== 'strata' && style !== 'krzyk',
-      depthWrite: false,
-      fog: false
-    })
-  )
+export function label(text: string, style: LabelStyle, accent = '#8a8a86'): Sprite {
+  const over = style === 'krzyk' || style === 'zarobek' || style === 'strata'
+  const sprite = new Sprite(new SpriteMaterial({transparent: true, depthTest: !over, depthWrite: false, fog: false}))
   // Warstwa napisów rysuje się po obróbce obrazu, więc litery są zawsze ostre
   sprite.layers.set(1)
-  sprite.renderOrder = style === 'krzyk' || style === 'zarobek' || style === 'strata' ? 7 : 5
-  setLabel(sprite, text, style)
+  sprite.renderOrder = over ? 7 : 5
+  sprite.onBeforeRender = fit as Sprite['onBeforeRender']
+  setLabel(sprite, text, style, accent)
   return sprite
 }
 
-export function setLabel(sprite: Sprite, text: string, style: LabelStyle): void {
-  if (sprite.userData.text === text && sprite.userData.style === style) {
-    draw(text, style)
+export function setLabel(sprite: Sprite, text: string, style: LabelStyle, accent = '#8a8a86'): void {
+  if (sprite.userData.text === text && sprite.userData.style === style && sprite.userData.accent === accent) {
+    draw(text, style, accent)
     return
   }
-  const {texture, ratio} = draw(text, style)
+  const {texture, ratio} = draw(text, style, accent)
   sprite.material.map = texture
   sprite.material.needsUpdate = true
-  sprite.userData = {text, style, ratio}
+  sprite.userData = {text, style, accent, ratio}
   const {tall} = LOOKS[style]
   sprite.scale.set(tall * ratio, tall, 1)
 }

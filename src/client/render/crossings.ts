@@ -1,23 +1,28 @@
-import {BoxGeometry, type BufferGeometry, Group, Mesh, MeshBasicMaterial, type Scene, type Sprite} from 'three'
-import {CHUNK, type Dir, dirsOf, DX, DY, hasDir, isDiagonal, tileKey} from '../../shared/geo.ts'
+import {type BufferGeometry, Group, Mesh, type Scene, type Sprite} from 'three'
+import {countDirs, type Dir, dirsOf, DX, DY, hasDir, isDiagonal, opposite, tileKey} from '../../shared/geo.ts'
 import {advance, type Motion, poseAt, segmentLength, tileAt, trimTail} from '../../shared/motion.ts'
-import type {CrossingInfo, Effect, ObstacleInfo} from '../../shared/protocol.ts'
+import type {CrossingCategory, CrossingInfo, Effect, ObstacleInfo} from '../../shared/protocol.ts'
 import {exits} from '../../shared/rail.ts'
+import {hash} from '../../shared/random.ts'
+import {isBuildable} from '../../shared/worldgen.ts'
 import {trainNear} from '../net.ts'
 import {world} from '../world.ts'
+import {Cutaway} from './cutaway.ts'
 import type {Floats} from './floats.ts'
-import {type Shape, WORLD} from './kit.ts'
+import {Shape, WORLD} from './kit.ts'
 import {label} from './labels.ts'
-import {barrierArm, BARRIER_HEIGHT, BARRIERS, CAR_VARIANTS, carShape, CROSSING_LIGHTS, crossingShape, propShape} from './models/index.ts'
+import {barrierArm, BARRIER_HEIGHT, BARRIERS, carShape, CROSSING_LIGHTS, crossingShape, propShape} from './models/index.ts'
+import {approachSign, bell, BELLS, crossingHut, debris, type Debris, driver, paw, rampHeight, SKEW} from './models/track.ts'
 import type {Puffs} from './puffs.ts'
+import {Signals} from './signals.ts'
 import {levelOf} from './tracks.ts'
 
 /** Rogatki zamykają się, gdy pociąg jest tyle pól przed przejazdem */
 const CLOSE_AT = 9
 const RAISED = 1.42
 const LANE = 0.17
-const CAR_SPEED = 2.3
-const MAX_CARS = 18
+/** O tyle płyty przejazdu leżą wyżej niż podtorze */
+const SLAB = 0.1
 
 const STUCK = [
   'Szlabanu nie wyłamię!',
@@ -48,9 +53,39 @@ const solid = (s: Shape): Mesh => {
   return mesh
 }
 
-const LAMP = new BoxGeometry(0.075, 0.075, 0.075)
-const LAMP_ON = new MeshBasicMaterial({color: '#ff3b2e'})
-const LAMP_OFF = new MeshBasicMaterial({color: '#5a1c1c'})
+const glows = new Map<string, Shape>()
+/** Zapalone lampy: co druga należy do jednej fazy migania */
+function litLamps(category: CrossingCategory, phase: number, away: number): Shape {
+  const key = `${category}${phase}${away}`
+  let s = glows.get(key)
+  if (s) return s
+  s = new Shape().look({neon: 1, season: 'czysty'})
+  CROSSING_LIGHTS[category].forEach(([x, y, z], i) => {
+    if (i % 2 !== phase) return
+    const side = Math.sign(z)
+    s!.barrel(x, y, z + side * (away + 0.004), 0.05, 0.026, '#ff4030', {along: 'z', sides: 9, cap: '#ff5a48'})
+  })
+  glows.set(key, s)
+  return s
+}
+
+const hazards = new Map<Shape, {lights: Shape; roof: number; back: number}>()
+/** Światła awaryjne i miejsce na kierowcę, wymierzone na modelu auta */
+function measure(car: Shape): {lights: Shape; roof: number; back: number} {
+  let m = hazards.get(car)
+  if (m) return m
+  const g = built(car)
+  g.computeBoundingBox()
+  const {min, max} = g.boundingBox!
+  let roof = 0.2
+  for (let i = 0; i < car.position.length; i += 3)
+    if (Math.abs(car.position[i]!) < 0.13 && Math.abs(car.position[i + 2]!) < 0.12) roof = Math.max(roof, car.position[i + 1]!)
+  const lights = new Shape().look({neon: 1, season: 'czysty'})
+  for (const x of [min.x + 0.012, max.x - 0.012])
+    for (const z of [min.z * 0.78, max.z * 0.78]) lights.box(x, 0.13, z, 0.035, 0.035, 0.04, '#ffa22e', {bottom: true})
+  hazards.set(car, (m = {lights, roof, back: min.x}))
+  return m
+}
 
 interface Arm {
   pivot: Group
@@ -63,30 +98,39 @@ interface Post {
   info: CrossingInfo
   root: Group
   arms: Arm[]
-  lamps: Mesh[]
+  bells: Mesh[]
+  glow: Mesh[]
+  hut: {mesh: Mesh; x: number; y: number} | null
+  /** Tor biegnie na ukos i przez to rogatki stoją dalej */
+  skew: boolean
   /** 0 = podniesione, 1 = opuszczone */
   down: number
   closed: boolean
+  /** Od kiedy leżą: przez chwilę po uderzeniu jeszcze drżą */
+  landed: number
+  brokenAt: number
   brokenUntil: number
   key: string
 }
 
 interface Stuck {
   info: ObstacleInfo
-  mesh: Mesh
+  root: Group
   bubble: Sprite
+  lights: Mesh | null
+  driver: {root: Group; paws: Mesh[]; roof: number} | null
+  back: number
   level: number
   turn: number
   since: number
+  smoke: number
 }
 
 interface Car {
   motion: Motion
   mesh: Mesh
-  variant: number
-  /** Ucieka z przejazdu, więc na nic nie patrzy */
-  fleeing: number
-  waiting: number
+  age: number
+  dust: number
 }
 
 interface Flyer {
@@ -96,8 +140,11 @@ interface Flyer {
   vz: number
   spin: number
   age: number
+  life: number
   landed: boolean
   floor: number
+  /** Duże rzeczy lądują z hukiem, małe odbijają się, a parasol opada powoli */
+  kind: 'duze' | 'male' | 'parasol'
 }
 
 export type Cue = (name: 'szlaban' | 'klakson' | 'krowa' | 'pisk', x: number, y: number) => void
@@ -108,6 +155,8 @@ export class Crossings {
   readonly #floats: Floats
   readonly #puffs: Puffs
   readonly #cue: Cue
+  readonly #signals: Signals
+  readonly #cutaway: Cutaway
   readonly #posts = new Map<number, Post>()
   readonly #stuck = new Map<number, Stuck>()
   readonly #cars: Car[] = []
@@ -123,11 +172,50 @@ export class Crossings {
     this.#floats = floats
     this.#puffs = puffs
     this.#cue = cue
+    this.#signals = new Signals(scene)
+    this.#cutaway = new Cutaway(scene, puffs)
     world.on('crossing', c => this.#put(c))
     world.on('crossing-gone', (x, y) => this.#remove(tileKey(x, y)))
     world.on('obstacle', o => this.#block(o))
     world.on('obstacle-gone', (x, y) => this.#unblock(x, y))
     world.on('effect', e => this.#effect(e))
+    // Nowa droga albo tor obok przejazdu zmienia jego wysokość i to, gdzie jest miejsce na budkę
+    world.on('tiles', tiles => {
+      for (const p of this.#posts.values()) {
+        const {x, y} = p.info
+        if (tiles.some(t => Math.abs(t.x - x) < 3 && Math.abs(t.y - y) < 3)) this.#put(p.info)
+      }
+    })
+  }
+
+  // --- Dla innych części świata ---
+
+  /** Czy auto musi się zatrzymać przed tym polem: jedzie pociąg albo ktoś już tam utknął */
+  closed(x: number, y: number): boolean {
+    const id = tileKey(x, y)
+    const post = this.#posts.get(id)
+    return (post !== undefined && post.closed && post.info.category !== 'W') || this.#stuck.has(id)
+  }
+
+  /** O ile jezdnia jest w tym punkcie wyżej niż grunt: na wiadukcie i na płytach między szynami */
+  rise(x: number, z: number): number {
+    const tx = Math.floor(x)
+    const tz = Math.floor(z)
+    for (let dy = -2; dy <= 2; dy++)
+      for (let dx = -2; dx <= 2; dx++) {
+        const p = this.#posts.get(tileKey(tx + dx, tz + dy))
+        if (!p) continue
+        const a = p.root.rotation.y
+        const [ox, oz] = [x - p.root.position.x, z - p.root.position.z]
+        const along = ox * Math.sin(a) + oz * Math.cos(a)
+        const across = ox * Math.cos(a) - oz * Math.sin(a)
+        if (Math.abs(across) > 0.5) continue
+        if (p.info.category === 'W') {
+          const up = rampHeight(along, p.skew)
+          if (up) return up
+        } else if (Math.abs(along) < 0.5) return SLAB * Math.min(1, (0.5 - Math.abs(along)) * 6)
+      }
+    return 0
   }
 
   // --- Budka, światła i rogatki ---
@@ -136,6 +224,7 @@ export class Crossings {
     const p = this.#posts.get(key)
     if (!p) return
     this.#scene.remove(p.root)
+    if (p.hut) this.#scene.remove(p.hut.mesh)
     this.#posts.delete(key)
   }
 
@@ -147,39 +236,130 @@ export class Crossings {
     return -Math.atan2(DY[r], DX[r])
   }
 
+  /** Czy tor przecina drogę tak, że wchodzi w miejsce rogatek po prawej stronie kierowcy */
+  #skew(x: number, y: number, turn: number): boolean {
+    const r = dirsOf(world.rail(x, y))[0]
+    if (r === undefined) return false
+    const across = DX[r] * Math.cos(turn) - DY[r] * Math.sin(turn)
+    const along = DX[r] * Math.sin(turn) + DY[r] * Math.cos(turn)
+    return across * along > 0.1
+  }
+
   #put(info: CrossingInfo): void {
     const id = tileKey(info.x, info.y)
     const old = this.#posts.get(id)
-    const key = `${info.category}${info.sign}`
+    const turn = this.#turn(info.x, info.y)
+    const skew = this.#skew(info.x, info.y, turn)
+    const level = levelOf(info.x, info.y)
+    const near = dirsOf(world.road(info.x, info.y)).map(d => this.#straightRoad(info.x + DX[d], info.y + DY[d], d))
+    const corner = info.category === 'A' ? this.#corner(info.x, info.y) : null
+    const key = [info.category, info.sign, turn.toFixed(2), skew, level.toFixed(2), near, corner?.x, corner?.y].join()
     if (old?.key === key) {
       old.info = info
       return
     }
     this.#remove(id)
     const root = new Group()
-    root.position.set(info.x + 0.5, levelOf(info.x, info.y), info.y + 0.5)
-    root.rotation.y = this.#turn(info.x, info.y)
-    root.add(solid(crossingShape(info.category, info.sign)))
+    root.position.set(info.x + 0.5, level, info.y + 0.5)
+    root.rotation.y = turn
+    root.add(solid(crossingShape(info.category, info.sign, skew)))
+    const away = skew ? SKEW.gates : 0
     const arms = BARRIERS[info.category].map((b): Arm => {
       const pivot = new Group()
-      pivot.position.set(b.x, BARRIER_HEIGHT, b.z)
+      pivot.position.set(b.x, BARRIER_HEIGHT, b.z + Math.sign(b.z) * away)
       pivot.rotation.set(0, b.turn, RAISED, 'YZX')
       const whole = solid(barrierArm(b.length))
       pivot.add(whole)
       root.add(pivot)
       return {pivot, whole, broken: null, length: b.length}
     })
-    const lamps = CROSSING_LIGHTS[info.category].map(([x, y, z]) => {
-      const lamp = new Mesh(LAMP, LAMP_OFF)
-      lamp.position.set(x, y, z)
-      root.add(lamp)
-      return lamp
+    const bells = BELLS[info.category].map(([x, y, z]) => {
+      const mesh = solid(bell())
+      mesh.position.set(x, y, z + Math.sign(z) * away)
+      root.add(mesh)
+      return mesh
     })
+    const glow = CROSSING_LIGHTS[info.category].length
+      ? [0, 1].map(phase => {
+          const mesh = new Mesh(built(litLamps(info.category, phase, away)), WORLD)
+          mesh.visible = false
+          root.add(mesh)
+          return mesh
+        })
+      : []
+    // Znaki ostrzegawcze stoją pole wcześniej, o ile droga biegnie tam prosto
+    if (info.category !== 'W')
+      dirsOf(world.road(info.x, info.y)).forEach((d, i) => {
+        if (!near[i]) return
+        const side = DX[d] * Math.sin(turn) + DY[d] * Math.cos(turn) > 0 ? 1 : -1
+        const sign = solid(approachSign(BARRIERS[info.category].length > 0))
+        sign.position.set(side * 0.47, 0, side * (1.36 + away * 0.4) * Math.hypot(DX[d], DY[d]))
+        sign.position.y = world.ground(info.x + 0.5 + DX[d], info.y + 0.5 + DY[d]) - level
+        sign.rotation.y = side > 0 ? 0 : Math.PI
+        // Pełnowymiarowy zasłaniał z góry sygnalizator, przed którym ostrzega
+        sign.scale.setScalar(0.85)
+        root.add(sign)
+      })
+    let hut: Post['hut'] = null
+    if (corner) {
+      const mesh = solid(crossingHut(hash(info.x, info.y, 6)))
+      mesh.position.set(corner.x + 0.5, world.ground(corner.x + 0.5, corner.y + 0.5), corner.y + 0.5)
+      mesh.rotation.y = corner.turn
+      this.#scene.add(mesh)
+      hut = {mesh, x: corner.x, y: corner.y}
+    }
     this.#scene.add(root)
-    this.#posts.set(id, {info, root, arms, lamps, down: old?.down ?? 0, closed: old?.closed ?? false, brokenUntil: 0, key})
+    this.#posts.set(id, {
+      info,
+      root,
+      arms,
+      bells,
+      glow,
+      hut,
+      skew,
+      down: old?.down ?? 0,
+      closed: old?.closed ?? false,
+      landed: 0,
+      brokenAt: -9,
+      brokenUntil: 0,
+      key
+    })
+  }
+
+  #straightRoad(x: number, y: number, d: Dir): boolean {
+    const mask = world.road(x, y)
+    return countDirs(mask) === 2 && hasDir(mask, d) && hasDir(mask, opposite(d)) && !world.rail(x, y) && !world.tram(x, y)
+  }
+
+  /** Wolny narożnik przy przejeździe, na którym dróżnik ma budkę i pelargonie */
+  #corner(x: number, y: number): {x: number; y: number; turn: number} | null {
+    const r = dirsOf(world.rail(x, y))[0]
+    const spots = [
+      [1, 1],
+      [-1, 1],
+      [-1, -1],
+      [1, -1]
+    ] as const
+    const first = hash(x, y, 12) & 3
+    for (let i = 0; i < 4; i++) {
+      const [dx, dy] = spots[(first + i) & 3]!
+      const [cx, cy] = [x + dx, y + dy]
+      if (!isBuildable(world.kind(cx, cy)) || world.blocked(cx, cy)) continue
+      if (world.road(cx, cy) || world.rail(cx, cy) || world.tram(cx, cy)) continue
+      if ([...world.stations.values()].some(s => s.x + DX[s.side] === cx && s.y + DY[s.side] === cy)) continue
+      // Okno ma być zwrócone do toru
+      if (r === undefined) return {x: cx, y: cy, turn: 0}
+      const l = Math.hypot(DX[r], DY[r])
+      const side = (dx * -DY[r] + dy * DX[r]) / l
+      if (Math.abs(side) < 0.5) continue
+      const k = Math.sign(side)
+      return {x: cx, y: cy, turn: Math.atan2((-DY[r] / l) * k, (DX[r] / l) * k)}
+    }
+    return null
   }
 
   #breakArms(p: Post): void {
+    p.brokenAt = this.#clock
     p.brokenUntil = this.#clock + 7
     for (const a of p.arms) {
       if (!a.broken) a.pivot.add((a.broken = solid(barrierArm(a.length, true))))
@@ -199,15 +379,37 @@ export class Crossings {
       return
     }
     const cow = info.kind === 'krowa'
-    const mesh = solid(cow ? propShape('krowa', info.variant) : carShape(info.variant))
+    const shape = cow ? propShape('krowa', info.variant) : carShape(info.variant)
+    const root = new Group()
+    root.rotation.order = 'YXZ'
+    root.add(solid(shape))
     const turn = this.#turn(info.x, info.y) - Math.PI / 2 + (cow ? 0 : info.variant % 2 ? Math.PI : 0)
-    const level = levelOf(info.x, info.y) + 0.05
-    mesh.position.set(info.x + 0.5, level, info.y + 0.5)
-    mesh.rotation.y = turn
+    const level = levelOf(info.x, info.y) + SLAB
+    root.position.set(info.x + 0.5, level, info.y + 0.5)
+    root.rotation.y = turn
+    let lights: Mesh | null = null
+    let sitting: Stuck['driver'] = null
+    let back = 0
+    if (!cow) {
+      const m = measure(shape)
+      back = m.back
+      lights = new Mesh(built(m.lights), WORLD)
+      const who = new Group()
+      who.add(solid(driver(info.variant)))
+      const paws = [-1, 1].map(k => {
+        const mesh = solid(paw())
+        mesh.position.set(0.01, 0.03, k * 0.062)
+        who.add(mesh)
+        return mesh
+      })
+      who.position.set(-0.02, m.roof - 0.02, 0)
+      root.add(lights, who)
+      sitting = {root: who, paws, roof: m.roof}
+    }
     const bubble = label(cow ? 'Mu?' : from(STUCK, info.variant), 'krzyk')
     bubble.position.set(info.x + 0.5, level + 1, info.y + 0.5)
-    this.#scene.add(mesh, bubble)
-    this.#stuck.set(id, {info, mesh, bubble, level, turn, since: this.#clock})
+    this.#scene.add(root, bubble)
+    this.#stuck.set(id, {info, root, bubble, lights, driver: sitting, back, level, turn, since: this.#clock, smoke: 0})
     this.#cue(cow ? 'krowa' : 'klakson', info.x + 0.5, info.y + 0.5)
   }
 
@@ -215,10 +417,35 @@ export class Crossings {
     const id = tileKey(x, y)
     const s = this.#stuck.get(id)
     if (!s) return
-    this.#scene.remove(s.mesh, s.bubble)
+    this.#scene.remove(s.root, s.bubble)
     this.#stuck.delete(id)
     // Co się z nim stało, mówi efekt, który przychodzi zaraz po tej wiadomości
     this.#lost.set(id, s.info)
+  }
+
+  #throw(shape: Shape, x: number, y: number, z: number, o: Pick<Flyer, 'vx' | 'vy' | 'vz' | 'spin' | 'kind' | 'floor' | 'life'>): Mesh {
+    const mesh = solid(shape)
+    mesh.position.set(x, y, z)
+    this.#scene.add(mesh)
+    this.#flyers.push({mesh, ...o, age: 0, landed: false})
+    return mesh
+  }
+
+  /** Części, które odpadły, każda leci w swoją stronę */
+  #scatter(kinds: readonly Debris[], x: number, y: number, z: number, floor: number, force: number): void {
+    for (const kind of kinds) {
+      const a = Math.random() * Math.PI * 2
+      const v = force * (0.5 + Math.random() * 0.7)
+      this.#throw(debris(kind), x, y + 0.2, z, {
+        vx: Math.cos(a) * v,
+        vy: kind === 'parasol' ? 5.2 : 2.6 + Math.random() * 3,
+        vz: Math.sin(a) * v,
+        spin: kind === 'parasol' ? 0 : (Math.random() - 0.5) * 26,
+        kind: kind === 'parasol' ? 'parasol' : 'male',
+        floor,
+        life: kind === 'parasol' ? 8 : 5 + Math.random() * 2
+      })
+    }
   }
 
   #effect(e: Effect): void {
@@ -231,14 +458,23 @@ export class Crossings {
     const level = levelOf(e.x, e.y)
     if (e.t === 'bum') {
       const cow = e.kind === 'krowa'
-      const mesh = solid(cow ? propShape('krowa', e.variant) : carShape(e.variant))
-      mesh.position.set(x, level + 0.2, y)
       const push = world.moving.get(e.train)
       const a = push ? poseAt(push.motion).angle + (e.variant % 2 ? 0.7 : -0.7) : 0
-      this.#scene.add(mesh)
-      this.#flyers.push({mesh, vx: Math.cos(a) * 2.6, vy: 6.4, vz: Math.sin(a) * 2.6, spin: 7, age: 0, landed: false, floor: level})
-      this.#puffs.burst(x, level + 0.3, y, 14, 2.2, ['#ffffff', '#f6c915', '#ff8a3c'], {size: 0.3, vy: 2, life: 0.7})
-      if (!cow) this.#puffs.burst(x, level + 0.3, y, 8, 2.6, ['#aab0bd', '#6f7480'], {size: 0.12, grow: 1, vy: 4, fall: 9, life: 1.3})
+      this.#throw(cow ? propShape('krowa', e.variant) : carShape(e.variant), x, level + 0.2, y, {
+        vx: Math.cos(a) * 2.6,
+        vy: 6.4,
+        vz: Math.sin(a) * 2.6,
+        spin: 7,
+        kind: 'duze',
+        floor: level,
+        life: 6
+      })
+      this.#puffs.burst(x, level + 0.3, y, 16, 2.4, ['#ffffff', '#f6c915', '#ff8a3c'], {size: 0.3, vy: 2, life: 0.7})
+      if (cow) this.#puffs.burst(x, level + 0.4, y, 10, 1.8, ['#e8d27a', '#f3e6b0'], {size: 0.09, grow: 1, vy: 3, fall: 5, life: 1.5})
+      else {
+        this.#puffs.burst(x, level + 0.3, y, 10, 2.6, ['#aab0bd', '#6f7480'], {size: 0.1, grow: 1, vy: 4, fall: 9, life: 1.3})
+        this.#scatter(['kolo', 'kolo', 'zderzak', 'kolpak', 'lusterko', 'kapelusz', 'parasol'], x, level, y, level, 2)
+      }
       this.#floats.say(x, level + 1.5, y, cow ? 'MUUUUUU!' : from(CRASHED, e.variant), 2.8)
       return
     }
@@ -249,198 +485,232 @@ export class Crossings {
     }
     if (e.how === 'wylamal') {
       const post = this.#posts.get(id)
-      if (post) this.#breakArms(post)
-      this.#puffs.burst(x, level + 0.5, y, 14, 2.4, ['#d8322a', '#ffffff'], {size: 0.14, grow: 1, vy: 3.4, fall: 9, life: 1.2})
+      if (post) {
+        this.#breakArms(post)
+        this.#scatter(
+          post.arms.map(() => 'rogatka'),
+          x,
+          level + 0.2,
+          y,
+          level,
+          1.8
+        )
+      }
+      this.#puffs.burst(x, level + 0.5, y, 14, 2.4, ['#d8322a', '#ffffff', '#d5a765'], {size: 0.12, grow: 1, vy: 3.4, fall: 9, life: 1.2})
       this.#cue('szlaban', x, y)
     }
     this.#floats.say(x, level + 1.2, y, e.how === 'wylamal' ? 'TRZASK!' : from(FREED, info?.variant ?? 0), 2)
     this.#flee(e.x, e.y, info?.variant ?? 0)
   }
 
-  /** Uratowany kierowca odjeżdża z piskiem i dalej jest zwykłym autem na drodze */
+  /** Uratowany kierowca odjeżdża z piskiem i znika w obłoku kurzu */
   #flee(x: number, y: number, variant: number): void {
     const dirs = dirsOf(world.road(x, y)).filter(d => !isDiagonal(d))
     const out = dirs[variant % 2 ? 0 : dirs.length - 1]
     if (out === undefined) return
-    const car = this.#car(x, y, out, variant)
-    car.fleeing = 2.6
-    car.motion.v = 3.4
+    const mesh = solid(carShape(variant))
+    this.#scene.add(mesh)
+    this.#cars.push({motion: {x, y, dirs: [out], seg: 0, d: 0, v: 3.4, target: 4.2, acc: 3, brake: 6}, mesh, age: 0, dust: 0})
     this.#cue('pisk', x + 0.5, y + 0.5)
   }
 
-  // --- Ruch na drogach ---
-
-  #car(x: number, y: number, out: Dir, variant: number): Car {
-    const mesh = solid(carShape(variant))
-    this.#scene.add(mesh)
-    const car: Car = {
-      motion: {x, y, dirs: [out], seg: 0, d: 0, v: 0, target: CAR_SPEED, acc: 3, brake: 6},
-      mesh,
-      variant,
-      fleeing: 0,
-      waiting: 0
-    }
-    this.#cars.push(car)
-    return car
-  }
-
-  #spawn(fx: number, fy: number): void {
-    for (let i = 0; i < 10; i++) {
-      const a = Math.random() * Math.PI * 2
-      const r = 9 + Math.random() * 20
-      const x = Math.floor(fx + Math.cos(a) * r)
-      const y = Math.floor(fy + Math.sin(a) * r)
-      const mask = world.road(x, y)
-      if (!mask || world.rail(x, y)) continue
-      const dirs = dirsOf(mask)
-      if (this.#cars.some(c => Math.hypot(c.mesh.position.x - x - 0.5, c.mesh.position.z - y - 0.5) < 1.6)) continue
-      this.#car(x, y, dirs[Math.floor(Math.random() * dirs.length)]!, Math.floor(Math.random() * CAR_VARIANTS))
-      return
-    }
-  }
-
-  #drive(car: Car, dt: number, self: {x: number; y: number}): boolean {
+  #drive(car: Car, dt: number): boolean {
     const m = car.motion
+    const here = tileAt(m, m.seg)
+    const next = m.dirs[m.seg]
+    const road = world.road(here.x, here.y)
+    if (!road || (next !== undefined && !hasDir(road, next))) return false
     while (m.dirs.length - m.seg < 3) {
       const end = tileAt(m, m.dirs.length)
-      const heading = m.dirs.at(-1)!
-      const options = exits(world.road(end.x, end.y), heading)
+      const options = exits(world.road(end.x, end.y), m.dirs.at(-1)!)
       if (!options.length) break
       m.dirs.push(options[Math.random() < 0.6 ? 0 : Math.floor(Math.random() * options.length)]!)
     }
-    car.fleeing = Math.max(0, car.fleeing - dt)
-    m.target = car.fleeing ? 3.8 : this.#blocked(car, self) ? 0 : CAR_SPEED
-    car.waiting = m.v < 0.05 ? car.waiting + dt : 0
-    if (car.waiting > 6 && Math.random() < dt * 0.12) this.#cue('klakson', car.mesh.position.x, car.mesh.position.z)
     advance(m, dt)
     if (m.seg > 3) trimTail(m, 1)
     const p = poseAt(m)
     const x = p.x - Math.sin(p.angle) * LANE
     const z = p.y + Math.cos(p.angle) * LANE
-    const tx = Math.floor(p.x)
-    const ty = Math.floor(p.y)
-    car.mesh.position.set(x, Math.max(world.ground(x, z), levelOf(tx, ty)) + 0.04, z)
-    car.mesh.rotation.y = -p.angle
-    // Koniec drogi: auto znika za zakrętem, którego nie widać
-    return m.seg < m.dirs.length || m.d < segmentLength(m, m.seg) - 0.02
-  }
-
-  #blocked(car: Car, self: {x: number; y: number}): boolean {
-    const m = car.motion
-    for (let i = m.seg + 1; i <= Math.min(m.seg + 2, m.dirs.length); i++) {
-      const t = tileAt(m, i)
-      const id = tileKey(t.x, t.y)
-      const post = this.#posts.get(id)
-      if ((post?.closed && post.info.category !== 'W') || this.#stuck.has(id)) {
-        if (i === m.seg + 1 && m.d > 0.28) return true
-      }
+    const level = world.rail(Math.floor(p.x), Math.floor(p.y)) ? levelOf(Math.floor(p.x), Math.floor(p.y)) : 0
+    const y = Math.max(world.ground(x, z), level) + 0.045 + this.rise(x, z)
+    car.age += dt
+    car.mesh.position.set(x, y, z)
+    // Na zakrętach auto przechyla się tak, że prawie jedzie na dwóch kołach
+    car.mesh.rotation.set(Math.sin(car.age * 9) * 0.05, -p.angle, Math.exp(-car.age * 1.6) * 0.22)
+    car.dust -= dt
+    if (car.dust <= 0) {
+      car.dust = 0.07
+      this.#puffs.add(x - Math.cos(p.angle) * 0.3, y + 0.05, z - Math.sin(p.angle) * 0.3, {
+        color: car.age < 1 ? '#e9e4da' : '#cbbfa8',
+        size: 0.13,
+        grow: 2.6,
+        life: 0.8,
+        vy: 0.35
+      })
     }
-    const p = car.mesh.position
-    const a = -car.mesh.rotation.y
-    const cos = Math.cos(a)
-    const sin = Math.sin(a)
-    const inWay = (x: number, z: number, reach: number): boolean => {
-      const along = (x - p.x) * cos + (z - p.z) * sin
-      return along > 0.1 && along < reach && Math.abs((z - p.z) * cos - (x - p.x) * sin) < 0.26
-    }
-    if (inWay(self.x, self.y, 0.95)) return true
-    return this.#cars.some(o => o !== car && inWay(o.mesh.position.x, o.mesh.position.z, 1.1))
+    return car.age < 6 && (m.seg < m.dirs.length || m.d < segmentLength(m, m.seg) - 0.02)
   }
 
   // --- Klatka ---
 
-  update(dt: number, focusX: number, focusY: number, self: {x: number; y: number}, grow: number): void {
+  update(dt: number, focusX: number, focusY: number, _self: {x: number; y: number}, grow: number): void {
     this.#clock += dt
+    this.#signals.update(dt, focusX, focusY)
+    this.#cutaway.update(dt, focusX, focusY)
     const check = this.#clock >= this.#checkAt
     if (check) {
       this.#checkAt = this.#clock + 0.15
       this.ringing = []
     }
     const blink = Math.floor(this.#clock * 2.6) % 2
-    for (const p of this.#posts.values()) {
-      const {x, y, category} = p.info
-      if (check) {
-        p.closed = this.#stuck.get(tileKey(x, y))?.info.kind === 'auto' || trainNear(x, y) < CLOSE_AT
-        if (p.closed && category !== 'D' && category !== 'W') this.ringing.push({x: x + 0.5, y: y + 0.5})
-      }
-      p.down += Math.max(-dt * 0.8, Math.min(dt * 0.9, (p.closed ? 1 : 0) - p.down))
-      const smooth = p.down * p.down * (3 - 2 * p.down)
-      const bounce = p.closed && p.down === 1 ? 0 : Math.sin(this.#clock * 30) * 0.006
-      const mended = p.brokenUntil < this.#clock
-      for (const a of p.arms) {
-        a.pivot.rotation.z = RAISED * (1 - smooth) + bounce
-        if (mended && a.broken?.visible) {
-          a.broken.visible = false
-          a.whole.visible = true
-        }
-      }
-      p.lamps.forEach((lamp, i) => (lamp.material = p.closed && i % 2 === blink ? LAMP_ON : LAMP_OFF))
-    }
-    for (const s of this.#stuck.values()) this.#panic(s, grow)
-    this.#traffic(dt, focusX, focusY, self)
-    this.#fly(dt)
-    for (const id of this.#lost.keys()) if (this.#lost.size > 20) this.#lost.delete(id)
-  }
-
-  /** Auto miota się między rogatkami: metr w przód, metr w tył */
-  #panic(s: Stuck, grow: number): void {
-    const t = this.#clock
-    const {x, y, kind} = s.info
-    const wide = kind === 'krowa' ? 0.02 : 0.11
-    const go = Math.sin(t * 5.2 + s.info.variant) * wide
-    s.mesh.position.set(x + 0.5 + Math.cos(s.turn) * go, s.level + Math.abs(Math.sin(t * 17)) * 0.018, y + 0.5 - Math.sin(s.turn) * go)
-    const scared = Math.max(0, 1 - (t - s.since) * 2.2)
-    s.mesh.rotation.z = Math.cos(t * 5.2 + s.info.variant) * 0.05
-    s.mesh.scale.set(1, 1 + scared * 0.35, 1)
-    const {ratio} = s.bubble.userData as {ratio: number}
-    const tall = 0.62 * grow * (1 + scared * 0.4) * (1 + Math.sin(t * 8) * 0.03)
-    s.bubble.scale.set(tall * ratio, tall, 1)
-    s.bubble.position.y = s.level + 0.75 + tall / 2
-  }
-
-  #traffic(dt: number, fx: number, fy: number, self: {x: number; y: number}): void {
-    if (this.#cars.length < MAX_CARS && Math.random() < dt * 3) this.#spawn(fx, fy)
+    for (const p of this.#posts.values()) this.#animate(p, dt, check, blink)
+    for (const s of this.#stuck.values()) this.#panic(s, dt, grow)
     for (let i = this.#cars.length - 1; i >= 0; i--) {
       const car = this.#cars[i]!
-      const tile = tileAt(car.motion, car.motion.seg)
-      const next = car.motion.dirs[car.motion.seg]
-      const gone = !world.road(tile.x, tile.y) || (next !== undefined && !hasDir(world.road(tile.x, tile.y), next))
-      const far = Math.hypot(tile.x - fx, tile.y - fy) > CHUNK * 1.25
-      if (!gone && !far && this.#drive(car, dt, self)) continue
+      if (this.#drive(car, dt)) continue
+      const {x, y, z} = car.mesh.position
+      this.#puffs.burst(x, y + 0.15, z, 12, 0.9, ['#e9e4da', '#cbbfa8'], {size: 0.32, vy: 0.6, life: 0.9})
       this.#scene.remove(car.mesh)
       this.#cars.splice(i, 1)
     }
+    for (let i = this.#flyers.length - 1; i >= 0; i--) if (!this.#fly(this.#flyers[i]!, dt)) this.#flyers.splice(i, 1)
+    if (this.#lost.size > 20) for (const id of this.#lost.keys()) if (this.#lost.size > 20) this.#lost.delete(id)
   }
 
-  #fly(dt: number): void {
-    for (let i = this.#flyers.length - 1; i >= 0; i--) {
-      const f = this.#flyers[i]!
-      f.age += dt
-      const {mesh} = f
-      if (!f.landed) {
-        f.vy -= 13 * dt
-        mesh.position.x += f.vx * dt
-        mesh.position.y += f.vy * dt
-        mesh.position.z += f.vz * dt
-        mesh.rotation.z += f.spin * dt
-        mesh.rotation.y += f.spin * 0.4 * dt
-        const floor = Math.max(f.floor, world.ground(mesh.position.x, mesh.position.z))
-        if (mesh.position.y <= floor && f.vy < 0) {
-          mesh.position.y = floor + 0.03
-          f.landed = true
-          mesh.rotation.z = 0
-          this.#puffs.burst(mesh.position.x, floor + 0.1, mesh.position.z, 9, 1.4, ['#d9c9a8', '#efe5cf'], {size: 0.24, vy: 0.7})
-        }
-      } else {
-        // Zgnieciony jak puszka, po czym powoli wraca do siebie
-        const k = Math.exp(-(f.age % 100) * 1.1)
-        mesh.scale.set(1 + k * 0.5, 1 - k * 0.8, 1 + k * 0.4)
-      }
-      if (f.age < 5.5) continue
-      this.#puffs.burst(mesh.position.x, mesh.position.y + 0.2, mesh.position.z, 6, 0.7, ['#ffffff'], {size: 0.26, vy: 0.8})
-      this.#scene.remove(mesh)
-      this.#flyers.splice(i, 1)
+  #animate(p: Post, dt: number, check: boolean, blink: number): void {
+    const {x, y, category} = p.info
+    if (check) {
+      p.closed = this.#stuck.get(tileKey(x, y))?.info.kind === 'auto' || trainNear(x, y) < CLOSE_AT
+      if (p.closed && category !== 'D' && category !== 'W') this.ringing.push({x: x + 0.5, y: y + 0.5})
     }
+    const before = p.down
+    p.down += Math.max(-dt * 0.8, Math.min(dt * 0.9, (p.closed ? 1 : 0) - p.down))
+    if (p.down === 1 && before < 1) p.landed = this.#clock
+    // Opada coraz szybciej, a na dole jeszcze chwilę sprężynuje
+    const smooth = p.down * p.down * (3 - 2 * p.down)
+    const moving = p.down > 0 && p.down < 1
+    const still = p.down === 1 ? Math.exp(-(this.#clock - p.landed) * 3.4) * Math.cos((this.#clock - p.landed) * 17) * 0.07 : 0
+    const hit = Math.exp(-(this.#clock - p.brokenAt) * 1.8)
+    const mended = p.brokenUntil < this.#clock
+    for (const [i, a] of p.arms.entries()) {
+      const shake = moving ? Math.sin(this.#clock * 31 + i) * 0.007 : 0
+      a.pivot.rotation.z = RAISED * (1 - smooth) + Math.abs(still) + shake + hit * Math.sin(this.#clock * 38 + i * 2) * 0.12
+      if (mended && a.broken?.visible) {
+        a.broken.visible = false
+        a.whole.visible = true
+        a.whole.scale.setScalar(1)
+        const {x: px, z: pz} = p.root.position
+        this.#puffs.burst(px, p.root.position.y + BARRIER_HEIGHT, pz, 6, 0.8, ['#ffffff'], {size: 0.16, vy: 0.8, life: 0.6})
+      }
+    }
+    const alarm = p.closed && category !== 'D' && category !== 'W'
+    for (const [i, bellMesh] of p.bells.entries())
+      bellMesh.rotation.z = alarm ? Math.sin(this.#clock * 21 + i) * 0.5 : bellMesh.rotation.z * (1 - Math.min(1, dt * 4))
+    p.glow.forEach((mesh, i) => (mesh.visible = alarm && i === blink))
+  }
+
+  /** Auto miota się między rogatkami: metr w przód, metr w tył */
+  #panic(s: Stuck, dt: number, grow: number): void {
+    const t = this.#clock
+    const {x, y, kind, variant} = s.info
+    const cow = kind === 'krowa'
+    const go = Math.sin(t * 5.2 + variant) * (cow ? 0.02 : 0.1)
+    const scared = Math.max(0, 1 - (t - s.since) * 2.2)
+    const jump = scared * Math.abs(Math.sin(scared * Math.PI)) * 0.22
+    s.root.position.set(
+      x + 0.5 + Math.cos(s.turn) * go,
+      s.level + jump + (cow ? 0 : Math.abs(Math.sin(t * 17)) * 0.012),
+      y + 0.5 - Math.sin(s.turn) * go
+    )
+    // Krowa żuje i kołysze się, auto nurkuje na resorach
+    s.root.rotation.z = cow ? Math.sin(t * 1.7) * 0.03 : Math.cos(t * 5.2 + variant) * 0.05
+    s.root.rotation.x = cow ? Math.sin(t * 2.3) * 0.03 : 0
+    s.root.scale.set(1, 1 + scared * 0.3, 1)
+    if (s.lights) s.lights.visible = Math.floor(t * 3.2) % 2 === 0
+    if (s.driver) {
+      const {root, paws, roof} = s.driver
+      root.position.y = roof - 0.02 + scared * 0.16 + Math.abs(Math.sin(t * 7)) * 0.015
+      // Rozgląda się w obie strony, bo skądś ten pociąg przyjedzie
+      root.rotation.y = Math.sin(t * 2.1) * 1.3
+      for (const [i, p] of paws.entries()) p.rotation.x = (i ? 1 : -1) * (0.5 + Math.sin(t * 13 + i * 1.6) * 0.45)
+      s.smoke -= dt
+      if (s.smoke <= 0) {
+        s.smoke = 0.16
+        const [cos, sin] = [Math.cos(s.turn), Math.sin(s.turn)]
+        this.#puffs.add(s.root.position.x + cos * s.back, s.level + 0.07, s.root.position.z - sin * s.back, {
+          color: '#8d929d',
+          size: 0.05,
+          grow: 2.6,
+          life: 1.1,
+          vx: -cos * 0.4,
+          vz: sin * 0.4,
+          vy: 0.35
+        })
+      }
+    }
+    const {ratio} = s.bubble.userData as {ratio: number}
+    const tall = 0.5 * grow * (1 + scared * 0.4) * (1 + Math.sin(t * 8) * 0.03)
+    s.bubble.scale.set(tall * ratio, tall, 1)
+    s.bubble.position.y = s.level + (cow ? 0.7 : 0.85) + tall / 2
+  }
+
+  /** Zwraca false, gdy rzecz już zniknęła */
+  #fly(f: Flyer, dt: number): boolean {
+    f.age += dt
+    const {mesh} = f
+    const at = mesh.position
+    if (!f.landed) {
+      f.vy -= 13 * dt
+      if (f.kind === 'parasol' && f.vy < -0.75) {
+        f.vy = -0.75
+        f.vx *= 1 - dt
+        f.vz *= 1 - dt
+        mesh.rotation.z = Math.sin(f.age * 2.4) * 0.22
+        mesh.rotation.y += dt * 0.7
+      }
+      at.x += f.vx * dt
+      at.y += f.vy * dt
+      at.z += f.vz * dt
+      mesh.rotation.z += f.spin * dt
+      mesh.rotation.y += f.spin * 0.4 * dt
+      const ground = world.ground(at.x, at.z)
+      const floor = Math.hypot(f.vx, f.vz) < 0.01 ? Math.max(f.floor, ground) : ground
+      if (at.y <= floor && f.vy < 0) {
+        at.y = floor
+        if (f.kind === 'male' && f.vy < -1.6) {
+          f.vy *= -0.42
+          f.vx *= 0.6
+          f.vz *= 0.6
+          f.spin *= 0.6
+        } else {
+          f.landed = true
+          mesh.rotation.x = mesh.rotation.z = 0
+          at.y = floor + (f.kind === 'male' ? 0.02 : 0.03)
+          if (f.kind === 'duze') {
+            this.#puffs.burst(at.x, floor + 0.1, at.z, 12, 1.5, ['#d9c9a8', '#efe5cf'], {size: 0.26, vy: 0.7})
+            f.age = 100
+            f.life += 98
+          }
+        }
+      }
+    } else if (f.kind === 'duze') {
+      // Zgnieciony jak puszka, po czym powoli wraca do siebie, a nad nim krążą gwiazdki
+      const t = f.age - 100
+      const k = Math.exp(-t * 1.1) * Math.cos(t * 7) ** 2
+      mesh.scale.set(1 + k * 0.5, 1 - k * 0.8, 1 + k * 0.4)
+      if (Math.floor(t * 9) !== Math.floor((t - dt) * 9))
+        this.#puffs.add(at.x + Math.cos(t * 5) * 0.24, at.y + 0.62, at.z + Math.sin(t * 5) * 0.24, {
+          color: '#f6d84a',
+          size: 0.07,
+          grow: 0.6,
+          life: 0.5,
+          vy: 0.05
+        })
+    }
+    if (f.age < f.life) return true
+    this.#puffs.burst(at.x, at.y + 0.12, at.z, f.kind === 'male' ? 3 : 7, 0.7, ['#ffffff'], {size: f.kind === 'male' ? 0.1 : 0.26, vy: 0.8})
+    this.#scene.remove(mesh)
+    return false
   }
 
   /** Najbliższe auto albo krowa na torach w zasięgu głosu */

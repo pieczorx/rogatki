@@ -1,10 +1,14 @@
-import {DoubleSide, Mesh, MeshBasicMaterial, type Scene, type Sprite} from 'three'
+import {BufferAttribute, BufferGeometry, DoubleSide, Mesh, type MeshStandardMaterial, type Scene, ShaderMaterial, type Sprite} from 'three'
 import {PLOT} from '../../shared/balance.ts'
 import {type Dir, DX, DY, type Point} from '../../shared/geo.ts'
 import {isRock, isWater} from '../../shared/worldgen.ts'
+import {type BuildTool, ui} from '../state.ts'
 import {world} from '../world.ts'
-import {Shape, type Vec, worldMaterial} from './kit.ts'
+import {rgb, type Shape, type Vec, worldMaterial} from './kit.ts'
 import {label, setLabel, sizeLabel} from './labels.ts'
+import {beside, centreLine, cut, evenly, type Knot, knotAt, lengthOf} from './line.ts'
+import {TUBE, VAULT} from './models/portals.ts'
+import {CARRIER, GAUGE} from './models/rails.ts'
 import {levelOf} from './tracks.ts'
 
 /** Co narysować nad światem, gdy ktoś trzyma narzędzie albo zbliża się do zwrotnicy */
@@ -19,22 +23,145 @@ export interface Draft {
   ways?: {x: number; y: number; options: readonly Dir[]; chosen: Dir | null}[]
 }
 
-const OK = '#ffe14a'
-const BAD = '#ff4b3e'
-const BRIDGE = '#5ad1ff'
-const TUNNEL = '#c79bff'
-const CROSSING = '#ff9a3c'
+const OK = '#ffd92e'
+const BAD = '#ff4433'
+const BRIDGE = '#3fc6ff'
+const TUNNEL = '#b88cff'
+const CROSSING = '#ff9328'
+const PALE = '#fffbe8'
 
-const FLAT = new MeshBasicMaterial({vertexColors: true, transparent: true, opacity: 0.82, depthTest: false, fog: false, side: DoubleSide})
-const GHOST_OK = worldMaterial({transparent: true, opacity: 0.72})
-const GHOST_BAD = worldMaterial({transparent: true, opacity: 0.72})
-GHOST_BAD.color.set('#ff8a80')
+/** Jak miga dana ścianka: nic, płynące strzałki, mrówki na ramce, rozchodzące się kręgi, podskok */
+const STILL = 0
+const ARROWS = 1
+const ANTS = 2
+const RINGS = 3
+const HOP = 4
+
+/** Rysunek technika na świecie: świeci, płynie i nie chowa się za górą, bo tunel też trzeba umieć zaplanować */
+const INK = new ShaderMaterial({
+  transparent: true,
+  depthTest: false,
+  depthWrite: false,
+  side: DoubleSide,
+  uniforms: {uTime: {value: 0}},
+  vertexShader: /* glsl */ `
+    attribute vec4 paint;
+    attribute vec3 flow;
+    uniform float uTime;
+    varying vec4 vPaint;
+    varying vec3 vFlow;
+    void main() {
+      vPaint = paint;
+      vFlow = flow;
+      vec3 p = position;
+      if (flow.z > ${HOP - 0.5}) p.y += abs(sin(uTime * 3.4)) * 0.16;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+    }`,
+  fragmentShader: /* glsl */ `
+    uniform float uTime;
+    varying vec4 vPaint;
+    varying vec3 vFlow;
+    void main() {
+      vec4 c = vPaint;
+      if (vFlow.z > 0.5 && vFlow.z < 1.5) {
+        // Szewrony płyną od początku do końca trasy
+        float at = fract((vFlow.x + abs(vFlow.y) * 0.24) * 1.25 - uTime * 1.5);
+        float mark = smoothstep(0.0, 0.05, at) * smoothstep(0.42, 0.37, at) * smoothstep(1.0, 0.9, abs(vFlow.y));
+        c = mix(c, vec4(mix(c.rgb, vec3(1.0), 0.55), 0.85), mark);
+      } else if (vFlow.z > 1.5 && vFlow.z < 2.5) {
+        float at = fract(vFlow.x * 2.2 - uTime * 0.9);
+        c.a *= mix(0.25, 1.0, smoothstep(0.0, 0.06, at) * smoothstep(0.66, 0.6, at));
+      } else if (vFlow.z > 2.5 && vFlow.z < 3.5) {
+        float at = fract(vFlow.x * 1.5 - uTime * 0.8);
+        c.a *= smoothstep(0.0, 0.1, at) * smoothstep(0.5, 0.35, at) * (1.0 - vFlow.x);
+      }
+      gl_FragColor = vec4(c.rgb * 1.25, c.a);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`
+})
+
+/** Zbiera trójkąty; kolejność dopisywania to kolejność malowania, bo głębi tu nie ma */
+class Ink {
+  readonly position: number[] = []
+  readonly paint: number[] = []
+  readonly flow: number[] = []
+
+  #put(p: Vec, c: readonly [number, number, number], alpha: number, f: Vec): void {
+    this.position.push(p[0], p[1], p[2])
+    this.paint.push(c[0], c[1], c[2], alpha)
+    this.flow.push(f[0], f[1], f[2])
+  }
+
+  tri(a: Vec, b: Vec, c: Vec, color: string, alpha = 1, mode = STILL, fa: Vec = [0, 0, mode], fb = fa, fc = fa): void {
+    const paint = rgb(color)
+    this.#put(a, paint, alpha, fa)
+    this.#put(b, paint, alpha, fb)
+    this.#put(c, paint, alpha, fc)
+  }
+
+  quad(a: Vec, b: Vec, c: Vec, d: Vec, color: string, alpha = 1, mode = STILL, f?: readonly [Vec, Vec, Vec, Vec]): void {
+    this.tri(a, b, c, color, alpha, mode, f?.[0], f?.[1], f?.[2])
+    this.tri(a, c, d, color, alpha, mode, f?.[0], f?.[2], f?.[3])
+  }
+
+  /** Pręt o przekroju krzyża: z każdej strony wygląda na belkę, a to tylko dwa paski */
+  rod(a: Vec, b: Vec, r: number, color: string, alpha = 1): void {
+    for (const [dx, dz] of [
+      [r, 0],
+      [0, r]
+    ] as const)
+      this.quad(
+        [a[0] - dx, a[1], a[2] - dz],
+        [a[0] + dx, a[1], a[2] + dz],
+        [b[0] + dx, b[1], b[2] + dz],
+        [b[0] - dx, b[1], b[2] - dz],
+        color,
+        alpha
+      )
+    if (Math.hypot(a[0] - b[0], a[2] - b[2]) > 0.02)
+      this.quad([a[0], a[1] - r, a[2]], [a[0], a[1] + r, a[2]], [b[0], b[1] + r, b[2]], [b[0], b[1] - r, b[2]], color, alpha)
+  }
+
+  build(): BufferGeometry {
+    return new BufferGeometry()
+      .setAttribute('position', new BufferAttribute(new Float32Array(this.position), 3))
+      .setAttribute('paint', new BufferAttribute(new Float32Array(this.paint), 4))
+      .setAttribute('flow', new BufferAttribute(new Float32Array(this.flow), 3))
+  }
+}
+
+const sweepTime = {value: 0}
+/** Duch budynku: przez model przesuwa się jasna linia, jak światło kserokopiarki */
+function ghostly(tint: string): MeshStandardMaterial {
+  const material = worldMaterial({transparent: true, opacity: 0.84})
+  material.color.set(tint)
+  const before = material.onBeforeCompile
+  material.onBeforeCompile = (shader, renderer) => {
+    before.call(material, shader, renderer)
+    shader.uniforms.uSweep = sweepTime
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSweep;').replace(
+      '#include <opaque_fragment>',
+      `float scan = fract(vSpot.y * 0.55 - uSweep * 0.45);
+        outgoingLight += diffuseColor.rgb * 0.12 + vec3(0.9, 0.95, 1.0) * smoothstep(0.93, 1.0, scan) * 0.7;
+        #include <opaque_fragment>`
+    )
+  }
+  material.customProgramCacheKey = () => 'swiat3d-duch'
+  return material
+}
+const GHOST_OK = ghostly('#ffffff')
+const GHOST_BAD = ghostly('#ff8577')
 
 const height = (x: number, y: number): number => Math.max(levelOf(x, y), -0.05) + 0.16
+const directionTo = (a: Point, b: Point): Dir | null => {
+  for (let d = 0; d < 8; d++) if (b.x === a.x + DX[d]! && b.y === a.y + DY[d]!) return d as Dir
+  return null
+}
 
 export class Overlay {
   readonly #scene: Scene
-  readonly #mesh = new Mesh(undefined, FLAT)
+  readonly #mesh = new Mesh(new BufferGeometry(), INK)
   #ghost: Mesh | null = null
   #ghostKey = ''
   #key = ''
@@ -49,16 +176,20 @@ export class Overlay {
   }
 
   show(d: Draft | null, grow: number, time: number): void {
+    INK.uniforms.uTime!.value = sweepTime.value = (time / 1000) % 1000
     this.#text(d?.text, grow)
     this.#put(d?.ghost, time)
-    const key = d ? JSON.stringify([d.path, d.tiles, d.cursor, d.plots, d.ways]) : ''
+    const tool = ui.tool?.kind ?? 'tor'
+    const key = d
+      ? JSON.stringify([d.path, d.tiles, d.cursor, d.plots, d.ways, d.path && tool, d.ghost && [d.ghost.x, d.ghost.y, d.ghost.bad]])
+      : ''
     if (key === this.#key) return
     this.#key = key
-    const s = new Shape()
-    if (d) this.#draw(s, d)
+    const ink = new Ink()
+    if (d) this.#draw(ink, d, tool)
     this.#mesh.geometry.dispose()
-    this.#mesh.visible = s.vertices > 0
-    if (s.vertices) this.#mesh.geometry = s.build()
+    this.#mesh.visible = ink.position.length > 0
+    this.#mesh.geometry = ink.build()
   }
 
   #text(t: Draft['text'], grow: number): void {
@@ -75,7 +206,7 @@ export class Overlay {
     this.#label.visible = true
     setLabel(this.#label, t.text, t.bad ? 'strata' : 'krzyk')
     sizeLabel(this.#label, grow)
-    this.#label.position.set(t.x + 0.5, height(t.x, t.y) + 0.9 + grow * 0.5, t.y + 0.5)
+    this.#label.position.set(t.x + 0.5, height(t.x, t.y) + 1.1 + grow * 0.5, t.y + 0.5)
   }
 
   #put(g: Draft['ghost'], time: number): void {
@@ -90,98 +221,296 @@ export class Overlay {
       }
       this.#ghost = new Mesh(g.shape().build(), GHOST_OK)
       this.#ghost.renderOrder = 4
+      this.#ghost.userData.since = time
       this.#ghostKey = g.key
       this.#scene.add(this.#ghost)
     }
-    this.#ghost.visible = true
-    this.#ghost.material = g.bad ? GHOST_BAD : GHOST_OK
-    this.#ghost.position.set(g.x, (g.z ?? world.ground(g.x, g.y)) + 0.05 + Math.abs(Math.sin(time / 260)) * 0.07, g.y)
-    this.#ghost.rotation.y = g.turn
+    const mesh = this.#ghost
+    mesh.visible = true
+    mesh.material = g.bad ? GHOST_BAD : GHOST_OK
+    mesh.position.set(g.x, (g.z ?? world.ground(g.x, g.y)) + 0.05 + Math.abs(Math.sin(time / 300)) * 0.06, g.y)
+    // Nowy model wyskakuje z ziemi, a ten, którego nie wolno postawić, kręci głową
+    const t = Math.min(1, Math.max(0, (time - (mesh.userData.since as number)) / 320))
+    const pop = t < 1 ? 1 + Math.sin(t * Math.PI * 1.5) * (1 - t) * 0.6 - (1 - t) ** 2 : 1
+    mesh.scale.set(pop, Math.max(0.01, pop), pop)
+    mesh.rotation.y = g.turn + (g.bad ? Math.sin(time / 70) * 0.025 : 0)
   }
 
-  #draw(s: Shape, d: Draft): void {
+  #draw(s: Ink, d: Draft, tool: BuildTool['kind']): void {
     if (d.plots) {
-      const plot = (p: Point, color: string, inset: number): void => this.#frame(s, p.x * PLOT, p.y * PLOT, PLOT, color, inset)
-      for (const p of d.plots.free) plot(p, '#ffffff', 0.35)
-      for (const p of d.plots.own) plot(p, '#6ee08a', 0.12)
-      if (d.plots.hover) plot(d.plots.hover, d.plots.bad ? BAD : OK, 0.05)
+      for (const p of d.plots.free) this.#frame(s, p.x * PLOT, p.y * PLOT, PLOT, '#ffffff', 0.3, 0.05)
+      for (const p of d.plots.own) this.#frame(s, p.x * PLOT, p.y * PLOT, PLOT, '#4fe07a', 0.1, 0.16)
+      if (d.plots.hover) this.#frame(s, d.plots.hover.x * PLOT, d.plots.hover.y * PLOT, PLOT, d.plots.bad ? BAD : OK, 0.03, 0.3, ANTS)
     }
-    if (d.cursor) this.#frame(s, d.cursor.x, d.cursor.y, d.cursor.size, d.cursor.color, 0.03)
-    if (d.tiles) for (const p of d.tiles.at) this.#frame(s, p.x, p.y, 1, d.tiles.color, 0.1)
-    if (d.path) this.#path(s, d.path)
+    if (d.cursor) this.#frame(s, d.cursor.x, d.cursor.y, d.cursor.size, d.cursor.color, 0.03, 0.18, ANTS)
+    if (d.tiles) for (const p of d.tiles.at) this.#frame(s, p.x, p.y, 1, d.tiles.color, 0.08, 0.28, ANTS)
+    if (d.ghost) this.#rings(s, d.ghost.x, world.ground(d.ghost.x, d.ghost.y) + 0.1, d.ghost.y, 1.5, d.ghost.bad ? BAD : OK)
+    if (d.path) this.#path(s, d.path, tool)
     for (const w of d.ways ?? []) {
-      for (const o of w.options) if (o !== w.chosen) this.#arrow(s, w.x, w.y, o, '#ffffff', 0.62)
+      for (const o of w.options) if (o !== w.chosen) this.#arrow(s, w.x, w.y, o, '#ffffff', 0.72)
       if (w.chosen !== null) this.#arrow(s, w.x, w.y, w.chosen, OK, 1)
     }
   }
 
-  /** Ramka z czterech listew, bo pełny kwadrat zasłaniałby to, co pod spodem */
-  #frame(s: Shape, x: number, y: number, size: number, color: string, inset: number): void {
-    const a = inset
-    const b = size - inset
-    const w = size > 2 ? 0.13 : 0.08
-    const at = (px: number, py: number): Vec => [x + px, Math.max(-0.1, world.ground(x + px, y + py)) + 0.12, y + py]
-    const bar = (x0: number, y0: number, x1: number, y1: number): void => void s.quad(at(x0, y0), at(x0, y1), at(x1, y1), at(x1, y0), color)
-    bar(a, a, b, a + w)
-    bar(a, b - w, b, b)
-    bar(a, a + w, a + w, b - w)
-    bar(b - w, a + w, b, b - w)
+  /** Ramka po ziemi, która układa się na wybojach, i lekko zabarwiony środek */
+  #frame(s: Ink, x: number, y: number, size: number, color: string, inset: number, fill: number, mode = STILL): void {
+    const w = size > 2 ? 0.14 : 0.085
+    const [a, b] = [inset, size - inset]
+    const at = (px: number, py: number): Vec => [x + px, Math.max(-0.12, world.ground(x + px, y + py)) + 0.1, y + py]
+    const cells = Math.max(1, Math.round(size))
+    const step = (b - a) / cells
+    for (let i = 0; i < cells; i++)
+      for (let k = 0; k < cells; k++) {
+        const [x0, y0] = [a + i * step, a + k * step]
+        s.quad(at(x0, y0), at(x0 + step, y0), at(x0 + step, y0 + step), at(x0, y0 + step), color, fill)
+      }
+    const corners: readonly (readonly [number, number])[] = [
+      [a, a],
+      [b, a],
+      [b, b],
+      [a, b]
+    ]
+    let run = 0
+    for (let i = 0; i < 4; i++) {
+      const [p, q] = [corners[i]!, corners[(i + 1) % 4]!]
+      const [ux, uy] = [Math.sign(q[0] - p[0]), Math.sign(q[1] - p[1])]
+      for (let k = 0; k < cells; k++) {
+        const [px, py] = [p[0] + ux * step * k, p[1] + uy * step * k]
+        const [qx, qy] = [px + ux * step, py + uy * step]
+        // Do środka kwadratu jest zawsze w prawo od kierunku obchodzenia
+        const [nx, ny] = [-uy * w, ux * w]
+        const [f0, f1]: Vec[] = [
+          [run, 0, mode],
+          [run + step, 0, mode]
+        ]
+        s.quad(at(px, py), at(qx, qy), at(qx + nx, qy + ny), at(px + nx, py + ny), color, 0.95, mode, [f0!, f1!, f1!, f0!])
+        run += step
+      }
+    }
   }
 
-  #path(s: Shape, {tiles, bad, badAt}: NonNullable<Draft['path']>): void {
-    const wide = 0.17
-    tiles.forEach((p, i) => {
+  /** Kręgi rozchodzące się po ziemi */
+  #rings(s: Ink, x: number, h: number, y: number, r: number, color: string): void {
+    const n = 20
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [(i / n) * Math.PI * 2, ((i + 1) / n) * Math.PI * 2]
+      s.tri(
+        [x, h, y],
+        [x + Math.cos(a) * r, h, y + Math.sin(a) * r],
+        [x + Math.cos(b) * r, h, y + Math.sin(b) * r],
+        color,
+        0.95,
+        RINGS,
+        [0, 0, RINGS],
+        [1, 0, RINGS],
+        [1, 0, RINGS]
+      )
+    }
+  }
+
+  /** Podskakująca pinezka na końcu trasy */
+  #pin(s: Ink, x: number, h: number, y: number, color: string): void {
+    const n = 6
+    const at = (i: number, r: number, up: number): Vec => [
+      x + Math.cos((i / n) * Math.PI * 2) * r,
+      h + up,
+      y + Math.sin((i / n) * Math.PI * 2) * r
+    ]
+    for (let i = 0; i < n; i++) {
+      const dark = i % 2 ? color : PALE
+      s.tri(at(i, 0.17, 0.62), at(i + 1, 0.17, 0.62), [x, h + 0.22, y], color, 0.95, HOP)
+      s.tri(at(i, 0.17, 0.62), at(i + 1, 0.17, 0.62), [x, h + 0.72, y], dark, 0.95, HOP)
+    }
+  }
+
+  #path(s: Ink, {tiles, bad, badAt}: NonNullable<Draft['path']>, tool: BuildTool['kind']): void {
+    const road = tool === 'droga'
+    const wire = tool === 'trakcja'
+    const half = road ? 0.44 : 0.29
+    let run = 0
+    // Najpierw podpory i pasy, potem szczegóły: szyny mają leżeć na wierzchu
+    const lines = tiles.map((p, i) => {
+      const [before, after] = [tiles[i - 1], tiles[i + 1]]
+      const from = before ? directionTo(p, before) : null
+      const to = after ? directionTo(p, after) : null
+      if (from === null && to === null) return null
+      const line =
+        to === null ? centreLine(p.x, p.y, null, from!, levelOf).reverse().map(turnBack) : centreLine(p.x, p.y, from, to, levelOf)
       const kind = world.kind(p.x, p.y)
       const color =
         bad && (badAt === undefined || i >= badAt)
           ? BAD
-          : world.road(p.x, p.y)
+          : (road ? world.rail(p.x, p.y) : world.road(p.x, p.y))
             ? CROSSING
             : isWater(kind)
               ? BRIDGE
               : isRock(kind)
                 ? TUNNEL
                 : OK
-      const h = height(p.x, p.y)
-      const cx = p.x + 0.5
-      const cy = p.y + 0.5
-      const next = tiles[i + 1]
-      if (next) {
-        const dx = next.x - p.x
-        const dy = next.y - p.y
-        const l = Math.hypot(dx, dy)
-        const nx = (-dy / l) * wide
-        const ny = (dx / l) * wide
-        const h2 = height(next.x, next.y)
-        const ax = cx + (dx / l) * 0.1
-        const ay = cy + (dy / l) * 0.1
-        const bx = cx + dx * 0.93
-        const by = cy + dy * 0.93
-        s.quad([ax - nx, h, ay - ny], [ax + nx, h, ay + ny], [bx + nx, h2, by + ny], [bx - nx, h2, by - ny], color)
-      }
-      if (i && next) return
-      // Krążki na obu końcach mówią, skąd i dokąd
-      for (let k = 0; k < 10; k++) {
-        const a0 = (k / 10) * Math.PI * 2
-        const a1 = ((k + 1) / 10) * Math.PI * 2
-        s.tri(
-          [cx, h + 0.01, cy],
-          [cx + Math.sin(a0) * 0.36, h + 0.01, cy + Math.cos(a0) * 0.36],
-          [cx + Math.sin(a1) * 0.36, h + 0.01, cy + Math.cos(a1) * 0.36],
-          color
-        )
-      }
+      return {p, line: line.length < 3 ? cut(line, 2) : line, color, water: isWater(kind), rock: isRock(kind)}
     })
+    for (const l of lines) if (l?.water) piers(s, l.line, l.color)
+    for (const l of lines) {
+      if (!l) continue
+      for (let i = 1; i < l.line.length; i++) {
+        const [a, b] = [l.line[i - 1]!, l.line[i]!]
+        const next = run + Math.hypot(b.x - a.x, b.z - a.z)
+        const f = (at: number, side: number): Vec => [at, side, ARROWS]
+        s.quad(beside(a, -half, 0.13), beside(a, half, 0.13), beside(b, half, 0.13), beside(b, -half, 0.13), l.color, 0.42, ARROWS, [
+          f(run, -1),
+          f(run, 1),
+          f(next, 1),
+          f(next, -1)
+        ])
+        run = next
+      }
+    }
+    for (const l of lines) {
+      if (!l) continue
+      if (road) edges(s, l.line, half - 0.03, 0.05, l.color)
+      else {
+        if (!wire)
+          for (const k of evenly(l.line, 0.25))
+            s.quad(
+              beside(k, -0.25, 0.15, -0.035),
+              beside(k, 0.25, 0.15, -0.035),
+              beside(k, 0.25, 0.15, 0.035),
+              beside(k, -0.25, 0.15, 0.035),
+              PALE,
+              0.6
+            )
+        edges(s, l.line, GAUGE, 0.034, l.color)
+      }
+      if (l.rock) hoops(s, l.line, l.color)
+      if (wire) {
+        const k = knotAt(l.line, lengthOf(l.line) / 2)
+        s.rod(beside(k, 0.43, 0), beside(k, 0.43, CARRIER.high), 0.022, l.color, 0.9)
+        s.rod(beside(k, 0.43, CARRIER.high - 0.08), beside(k, 0, CARRIER.high - 0.08), 0.014, l.color, 0.9)
+        for (let i = 1; i < l.line.length; i++)
+          s.rod(beside(l.line[i - 1]!, 0, CARRIER.high - 0.1), beside(l.line[i]!, 0, CARRIER.high - 0.1), 0.016, PALE, 0.95)
+      }
+      if (l.color === CROSSING) warning(s, l.p)
+    }
+    const [first, last] = [tiles[0], tiles.at(-1)]
+    if (!first || !last) return
+    const color = bad ? BAD : OK
+    this.#rings(s, first.x + 0.5, height(first.x, first.y), first.y + 0.5, 0.75, color)
+    if (last !== first) this.#rings(s, last.x + 0.5, height(last.x, last.y), last.y + 0.5, 0.75, color)
+    this.#pin(s, last.x + 0.5, height(last.x, last.y), last.y + 0.5, color)
   }
 
-  #arrow(s: Shape, x: number, y: number, d: Dir, color: string, size: number): void {
+  /** Strzałka na rozjeździe: wygięta do góry, żeby było ją widać też zza pociągu */
+  #arrow(s: Ink, x: number, y: number, d: Dir, color: string, size: number): void {
     const l = Math.hypot(DX[d], DY[d])
-    const ux = DX[d] / l
-    const uy = DY[d] / l
-    const h = height(x, y) + 0.22
-    const at = (f: number, r: number): Vec => [x + 0.5 + ux * f - uy * r, h, y + 0.5 + uy * f + ux * r]
-    const w = 0.13 * size
-    s.quad(at(0.3, -w), at(0.3, w), at(1, w), at(1, -w), color)
-    s.tri(at(1, -w * 2.6), at(1, w * 2.6), at(1.55, 0), color)
+    const [ux, uy] = [DX[d] / l, DY[d] / l]
+    const h = height(x, y) + 0.16
+    const lift = (f: number): number => h + Math.sin(Math.min(1, f / 1.6) * Math.PI) * 0.16
+    const at = (f: number, r: number, down = 0): Vec => [x + 0.5 + ux * f - uy * r, lift(f) - down, y + 0.5 + uy * f + ux * r]
+    const w = 0.14 * size
+    const cells = 5
+    for (const [grow, down, c, alpha] of [
+      [0.05, 0.02, '#1a2c4d', 0.75],
+      [0, 0, color, 0.95]
+    ] as const) {
+      for (let i = 0; i < cells; i++) {
+        const [a, b] = [0.28 + (i / cells) * 0.76, 0.28 + ((i + 1) / cells) * 0.76]
+        const mode = grow || size < 1 ? STILL : ARROWS
+        s.quad(
+          at(a - (i ? 0 : grow), -w - grow, down),
+          at(a - (i ? 0 : grow), w + grow, down),
+          at(b, w + grow, down),
+          at(b, -w - grow, down),
+          c,
+          alpha,
+          mode,
+          [
+            [a, -1, mode],
+            [a, 1, mode],
+            [b, 1, mode],
+            [b, -1, mode]
+          ]
+        )
+      }
+      s.tri(
+        at(1.04 - grow * 0.6, -w * 2.5 - grow * 1.6, down),
+        at(1.04 - grow * 0.6, w * 2.5 + grow * 1.6, down),
+        at(1.6 + grow * 1.8, 0, down),
+        c,
+        alpha
+      )
+    }
   }
+}
+
+const turnBack = (k: Knot): Knot => ({...k, nx: -k.nx, nz: -k.nz})
+
+/** Dwie równoległe kreski: szyny albo krawężniki, z ciemną obwódką dla czytelności na śniegu */
+function edges(s: Ink, line: readonly Knot[], side: number, wide: number, color: string): void {
+  for (const [grow, up, c, alpha] of [
+    [0.018, 0.165, '#1a2c4d', 0.55],
+    [0, 0.175, color, 1]
+  ] as const)
+    for (const k of [-side, side])
+      for (let i = 1; i < line.length; i++) {
+        const [a, b] = [line[i - 1]!, line[i]!]
+        const w = wide / 2 + grow
+        s.quad(beside(a, k - w, up), beside(a, k + w, up), beside(b, k + w, up), beside(b, k - w, up), c, alpha)
+      }
+}
+
+/** Filary i łuk pod przyszłym mostem */
+function piers(s: Ink, line: readonly Knot[], color: string): void {
+  const l = lengthOf(line)
+  for (const at of [0, l]) {
+    const k = knotAt(line, at)
+    for (const side of [-0.3, 0.3]) s.rod(beside(k, side, 0.1), beside(k, side, -0.75), 0.05, color, 0.5)
+    s.quad(beside(k, -0.3, 0.1), beside(k, 0.3, 0.1), beside(k, 0.3, -0.75), beside(k, -0.3, -0.75), color, 0.22)
+  }
+  for (const side of [-0.34, 0.34])
+    for (let i = 0; i < 8; i++) {
+      const arc = (n: number): Vec => beside(knotAt(line, (n / 8) * l), side, -0.42 + Math.sin((n / 8) * Math.PI) * 0.4)
+      const deck = (n: number): Vec => beside(knotAt(line, (n / 8) * l), side, 0.12)
+      s.quad(arc(i), arc(i + 1), deck(i + 1), deck(i), color, 0.34)
+    }
+}
+
+/** Obręcze przyszłego tunelu */
+function hoops(s: Ink, line: readonly Knot[], color: string): void {
+  const ring: readonly (readonly [number, number])[] = [[TUBE.half, 0.05], ...VAULT, [-TUBE.half, 0.05]]
+  for (const k of evenly(line, 0.5))
+    for (let i = 1; i < ring.length; i++) {
+      const [a, b] = [ring[i - 1]!, ring[i]!]
+      s.quad(
+        beside(k, a[0], a[1], -0.035),
+        beside(k, b[0], b[1], -0.035),
+        beside(k, b[0], b[1], 0.035),
+        beside(k, a[0], a[1], 0.035),
+        color,
+        0.85
+      )
+      s.quad(
+        beside(k, a[0], a[1]),
+        beside(k, b[0], b[1]),
+        beside(k, b[0] * 1.12, b[1] + (b[1] > 0.5 ? 0.05 : 0)),
+        beside(k, a[0] * 1.12, a[1] + (a[1] > 0.5 ? 0.05 : 0)),
+        PALE,
+        0.55
+      )
+    }
+}
+
+/** Krzyż św. Andrzeja nad miejscem, w którym powstanie przejazd */
+function warning(s: Ink, p: Point): void {
+  const [x, h, y] = [p.x + 0.5, height(p.x, p.y) + 0.75, p.y + 0.5]
+  // Ustawiony ukosem do siatki, więc widać go z każdej strony świata
+  const at = (a: number, b: number): Vec => [x + a * Math.SQRT1_2, h + b, y - a * Math.SQRT1_2]
+  for (const m of [-1, 1])
+    for (const [from, to, c] of [
+      [-1, 1, '#ffffff'],
+      [-1, -0.45, BAD],
+      [0.45, 1, BAD]
+    ] as const) {
+      const point = (t: number, w: number): Vec => at(t * 0.24 + w * 0.5 * m, t * 0.17 * m - w * 0.85)
+      s.quad(point(from, -0.04), point(to, -0.04), point(to, 0.04), point(from, 0.04), c, 1, HOP)
+    }
 }

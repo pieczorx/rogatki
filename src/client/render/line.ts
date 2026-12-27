@@ -130,3 +130,80 @@ export function ways(mask: number): [Dir | null, Dir][] {
   for (const d of dirs) if (!used.has(d)) out.push([null, d])
   return out
 }
+
+// --- Dopiski dla torów ---
+
+/** Kąt, pod którym model z osią X wzdłuż toru i osią Z w stronę normalnej staje na linii */
+export const turnOf = (k: Knot): number => Math.atan2(k.nx, k.nz)
+
+export const lengthOf = (line: readonly Knot[]): number => {
+  let sum = 0
+  for (let i = 1; i < line.length; i++) sum += Math.hypot(line[i]!.x - line[i - 1]!.x, line[i]!.z - line[i - 1]!.z)
+  return sum
+}
+
+/** Punkt linii w odległości `s` od początku; poza końcem przedłuża ją prosto */
+export function knotAt(line: readonly Knot[], s: number): Knot {
+  let left = s
+  for (let i = 1; ; i++) {
+    const a = line[i - 1]!
+    const b = line[i]!
+    const l = Math.hypot(b.x - a.x, b.z - a.z)
+    if (left > l && i < line.length - 1) {
+      left -= l
+      continue
+    }
+    const t = left / l
+    const k = Math.max(0, Math.min(1, t))
+    const nx = a.nx + (b.nx - a.nx) * k
+    const nz = a.nz + (b.nz - a.nz) * k
+    const n = Math.hypot(nx, nz) || 1
+    return {x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * t, nx: nx / n, nz: nz / n}
+  }
+}
+
+/** Ta sama linia pocięta na `n` równych kawałków, od `from` do `to` */
+export function cut(line: readonly Knot[], n: number, from = 0, to = lengthOf(line)): Knot[] {
+  return Array.from({length: n + 1}, (_, i) => knotAt(line, from + ((to - from) * i) / n))
+}
+
+/** Równe odstępy, które na krawędzi pola schodzą się z sąsiadem: podkłady, żebra, słupki */
+export function* evenly(line: readonly Knot[], gap: number): Generator<Knot> {
+  const l = lengthOf(line)
+  const n = Math.max(1, Math.round(l / gap))
+  for (let i = 0; i < n; i++) yield knotAt(line, ((i + 0.5) / n) * l)
+}
+
+/** Punkt w układzie linii: `side` w bok, `up` nad podtorzem, `ahead` wzdłuż */
+export const beside = (k: Knot, side: number, up: number, ahead = 0): Vec => [
+  k.x + k.nx * side + k.nz * ahead,
+  k.y + up,
+  k.z + k.nz * side - k.nx * ahead
+]
+
+/**
+ * Przeciąga przekrój przez linię: kolejne punkty przekroju to [w bok, w górę], od lewej do prawej, licem do góry.
+ * `paint` dostaje numer odcinka i numer ścianki.
+ */
+export function sweep(
+  s: Shape,
+  line: readonly Knot[],
+  profile: readonly (readonly [number, number])[],
+  paint: string | ((segment: number, face: number) => string)
+): void {
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1]!
+    const b = line[i]!
+    for (let f = 1; f < profile.length; f++) {
+      const [l, lu] = profile[f - 1]!
+      const [r, ru] = profile[f]!
+      s.quad(
+        beside(a, l, lu),
+        beside(a, r, ru),
+        beside(b, r, ru),
+        beside(b, l, lu),
+        typeof paint === 'string' ? paint : paint(i - 1, f - 1)
+      )
+    }
+  }
+}

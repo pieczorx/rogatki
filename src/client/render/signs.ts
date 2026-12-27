@@ -1,102 +1,280 @@
-import {Group, Mesh, type Scene, type Sprite} from 'three'
-import {DX, DY, tileKey} from '../../shared/geo.ts'
+import {BoxGeometry, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, Quaternion, type Scene, type Sprite, Vector3} from 'three'
+import {countDirs, dirsOf, DX, DY, hasDir, isDiagonal, opposite, tileKey} from '../../shared/geo.ts'
 import {hash} from '../../shared/random.ts'
-import type {StationInfo} from '../../shared/protocol.ts'
+import type {StationInfo, TownInfo} from '../../shared/protocol.ts'
+import {isBuildable} from '../../shared/worldgen.ts'
 import {world} from '../world.ts'
-import {WORLD} from './kit.ts'
+import {env} from './env.ts'
+import {Shape, WORLD} from './kit.ts'
 import {label, setLabel, sizeLabel} from './labels.ts'
-import {stationShape} from './models/index.ts'
+import {lamps} from './lamps.ts'
+import {write} from './models/napisy.ts'
+import {type Dial, nameBoards, stationModel} from './models/stations.ts'
+import {C, stick} from './models/tools.ts'
+import {ownerColor} from './town.ts'
 import {levelOf} from './tracks.ts'
 
 interface Station {
-  root: Group
+  body: Mesh
   name: Sprite
   queue: Sprite
   info: StationInfo
   key: string
+  level: number
+  /** Gdzie na świecie są tarcze zegarów i w którą stronę patrzą */
+  dials: {x: number; y: number; z: number; r: number; turn: number}[]
+}
+
+interface Town {
+  sprite: Sprite
+  gate: Mesh | null
+  key: string
+  checked: number
+}
+
+const MOST_HANDS = 128
+/** Zegary dalej niż tyle pól i tak są kropką */
+const DIALS_SEEN = 46
+const FACING: Record<Dial['side'], number> = {0: 0, 1: Math.PI / 2, 2: Math.PI, 3: -Math.PI / 2}
+
+/** Godzina odczytana ze słońca, więc zegar na peronie zgadza się z cieniem, który rzuca */
+function hourNow(): number {
+  const {sun, night} = env
+  const way = Math.min(1, Math.max(0, (Math.atan2(sun.value.x, sun.value.z) + 1.9) / 3.4))
+  return night.value > 0.5 ? (21 + way * 8) % 24 : 5 + way * 16
+}
+
+/** Zielona tablica przy wjeździe do miasta, jak przy prawdziwej drodze */
+function gateShape(name: string, color: string): Shape {
+  const s = new Shape().look({season: 'odsniezany'})
+  for (const x of [-0.2, 0.2]) stick(s, [x, 0, 0], [x, 0.6, 0], 0.013, C.steel)
+  s.bevel(0, 0.34, 0, 0.62, 0.25, 0.024, '#fbf8ee', {r: 0.01, bottom: true})
+  for (const side of [0, 2] as const) {
+    const z = side ? -0.012 : 0.012
+    const k = side ? -1 : 1
+    s.quad([-0.295 * k, 0.4, z * 1.2], [0.295 * k, 0.4, z * 1.2], [0.295 * k, 0.578, z * 1.2], [-0.295 * k, 0.578, z * 1.2], '#1c7f55')
+    s.quad([-0.295 * k, 0.352, z * 1.2], [0.295 * k, 0.352, z * 1.2], [0.295 * k, 0.392, z * 1.2], [-0.295 * k, 0.392, z * 1.2], color)
+    s.as({neon: 0.25}, q => write(q, side, 0, 0.489, z * 1.2, name.toUpperCase(), 0.095, '#fbf8ee', {fit: 0.52, bold: 1.2}))
+  }
+  // Klomb z kamieni, który co roku obiecują pomalować
+  for (let i = 0; i < 7; i++) s.ico(-0.27 + i * 0.09, 0.015, 0.1, 0.035, i % 2 ? '#f7f5ee' : '#d8d2c4', {seed: i, squash: 0.8})
+  for (let i = 0; i < 6; i++) {
+    const x = -0.225 + i * 0.09
+    s.look({season: 'trawa', sway: 0.15}).ico(x, 0.04, 0.045, 0.045, '#5f8f42', {seed: i, squash: 0.9})
+    s.look({season: 'czysty', sway: 0.15}).ico(x, 0.085, 0.05, 0.022, ['#e8508a', '#f6c915', '#fbf8ee'][i % 3]!, {seed: i})
+    s.look({season: 'odsniezany', sway: 0})
+  }
+  return s.look()
 }
 
 /** Perony i nazwy: stacji oraz miast */
 export class Signs {
   readonly #scene: Scene
   readonly #stations = new Map<number, Station>()
-  readonly #towns = new Map<number, Sprite>()
+  readonly #towns = new Map<number, Town>()
+  readonly #hands: InstancedMesh
+  #handsAt = -1
+  #frame = 0
 
   constructor(scene: Scene) {
     this.#scene = scene
+    const hand = new BoxGeometry(1, 1, 0.006).translate(0, 0.42, 0)
+    this.#hands = new InstancedMesh(hand, new MeshLambertMaterial({color: '#2a2d36'}), MOST_HANDS)
+    this.#hands.frustumCulled = false
+    this.#hands.count = 0
+    scene.add(this.#hands)
     world.on('station', s => this.#put(s))
     world.on('station-gone', s => this.#remove(s.id))
     // Tor pod peronem mógł dojść później niż sama stacja, a z nim zmienia się wysokość
     world.on('tiles', tiles => {
       const keys = new Set(tiles.map(t => tileKey(t.x, t.y)))
-      for (const s of this.#stations.values()) if (keys.has(tileKey(s.info.x, s.info.y))) s.root.position.y = levelOf(s.info.x, s.info.y)
+      for (const s of this.#stations.values()) if (keys.has(tileKey(s.info.x, s.info.y))) this.#put(s.info)
+      for (const t of this.#towns.values()) t.checked = 0
     })
   }
 
   #remove(id: number): void {
     const s = this.#stations.get(id)
     if (!s) return
-    this.#scene.remove(s.root)
+    this.#scene.remove(s.body, s.name, s.queue)
+    s.body.geometry.dispose()
+    s.name.material.dispose()
+    s.queue.material.dispose()
+    lamps.drop(`stacja${id}`)
     this.#stations.delete(id)
+    this.#handsAt = -1
   }
 
   #put(info: StationInfo): void {
-    const key = `${info.level}${info.side}${info.layer}`
+    const level = levelOf(info.x, info.y)
+    const key = `${info.level}${info.side}${info.layer}${info.name}${level.toFixed(2)}`
     const old = this.#stations.get(info.id)
     if (old?.key === key) {
       old.info = info
       return
     }
     this.#remove(info.id)
-    const root = new Group()
-    root.position.set(info.x + 0.5, levelOf(info.x, info.y), info.y + 0.5)
-    const body = new Mesh(stationShape(info.level, info.layer, hash(info.x, info.y, 3)).build(), WORLD)
+    const seed = hash(info.x, info.y, 3)
+    const model = stationModel(info.level, info.layer, seed)
+    const turn = Math.atan2(DX[info.side], DY[info.side])
+    const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
+    const [ox, oz] = [info.x + 0.5, info.y + 0.5]
+    const at = (x: number, z: number): {x: number; z: number} => ({x: ox + x * cos + z * sin, z: oz - x * sin + z * cos})
+    const all = new Shape().add(model.shape).add(nameBoards(info.level, info.layer, seed, info.name))
+    const body = new Mesh(all.build(), WORLD)
     body.castShadow = body.receiveShadow = true
-    body.rotation.y = Math.atan2(DX[info.side], DY[info.side])
+    body.position.set(ox, level, oz)
+    body.rotation.y = turn
     const name = label(info.name, 'tablica')
     const queue = label('0', 'gracz')
-    root.add(body, name, queue)
-    this.#scene.add(root)
-    this.#stations.set(info.id, {root, name, queue, info, key})
+    this.#scene.add(body, name, queue)
+    lamps.put(
+      `stacja${info.id}`,
+      model.lamps.map(l => ({...at(l.x, l.z), r: l.r, color: l.color, power: l.power}))
+    )
+    const dials = model.dials.map(d => ({...at(d.x, d.z), y: level + d.y, r: d.r, turn: turn + FACING[d.side]}))
+    this.#stations.set(info.id, {body, name, queue, info, key, level, dials})
+    this.#handsAt = -1
+  }
+
+  /** Wskazówki wszystkich zegarów w okolicy to jedna siatka */
+  #tick(focusX: number, focusY: number): void {
+    const hour = hourNow()
+    // Minutowa rusza się co minutę gry, jak w prawdziwym zegarze dworcowym
+    const minute = Math.floor(hour * 60)
+    if (minute === this.#handsAt && this.#frame % 40) return
+    this.#handsAt = minute
+    const matrix = new Matrix4()
+    const spin = new Quaternion()
+    const lean = new Quaternion()
+    const [up, out] = [new Vector3(0, 1, 0), new Vector3(0, 0, 1)]
+    const at = new Vector3()
+    const size = new Vector3()
+    let n = 0
+    for (const s of this.#stations.values()) {
+      if (!s.dials.length || Math.hypot(s.info.x - focusX, s.info.y - focusY) > DIALS_SEEN) continue
+      for (const d of s.dials) {
+        if (n + 2 > MOST_HANDS) break
+        for (const [a, long, wide] of [
+          [((minute % 720) / 720) * Math.PI * 2, 0.62, 0.13],
+          [((minute % 60) / 60) * Math.PI * 2, 0.9, 0.085]
+        ] as const) {
+          // Tarcza patrzy na widza, więc zgodnie z ruchem wskazówek to obrót ujemny
+          spin.setFromAxisAngle(up, d.turn).multiply(lean.setFromAxisAngle(out, -a))
+          this.#hands.setMatrixAt(n++, matrix.compose(at.set(d.x, d.y, d.z), spin, size.set(d.r * wide, d.r * long, 1)))
+        }
+      }
+    }
+    this.#hands.count = n
+    this.#hands.instanceMatrix.needsUpdate = true
   }
 
   update(focusX: number, focusY: number, grow: number): void {
+    this.#frame++
+    this.#tick(focusX, focusY)
     for (const s of this.#stations.values()) {
       const {info} = s
+      const near = Math.hypot(info.x - focusX, info.y - focusY) < 90
+      s.name.visible = near
+      s.queue.visible = false
+      if (!near) continue
       setLabel(s.name, info.name, 'tablica')
       sizeLabel(s.name, grow)
-      const y = 1.2 + info.level * 0.22
-      const dx = DX[info.side] * 0.6
-      const dz = DY[info.side] * 0.6
-      s.name.position.set(dx, y + 0.3 * grow, dz)
+      const y = s.level + ROOFS[info.layer][Math.min(5, info.level) - 1]!
+      const x = info.x + 0.5 + DX[info.side] * 0.75
+      const z = info.y + 0.5 + DY[info.side] * 0.75
+      s.name.position.set(x, y + 0.34 * grow, z)
       let count = 0
       for (const [, n] of info.waiting) count += n
-      s.queue.visible = count > 0
       if (!count) continue
+      s.queue.visible = true
       setLabel(s.queue, `czeka ${count}`, 'gracz')
-      sizeLabel(s.queue, grow * 1.05)
-      s.queue.position.set(dx, y + 0.78 * grow, dz)
+      sizeLabel(s.queue, grow)
+      s.queue.position.set(x, y + 0.8 * grow, z)
     }
-    const seen = new Set<number>()
     for (const t of world.towns.values()) {
-      const far = Math.hypot(t.x - focusX, t.y - focusY)
-      if (far > 95) continue
-      seen.add(t.id)
-      let sprite = this.#towns.get(t.id)
+      if (Math.hypot(t.x - focusX, t.y - focusY) > 95) continue
+      const color = ownerColor(t.owner)
       const text = `${t.name}  ${t.population}`
-      if (!sprite) {
-        sprite = label(text, 'miasto')
-        this.#scene.add(sprite)
-        this.#towns.set(t.id, sprite)
+      let made = this.#towns.get(t.id)
+      if (!made) {
+        made = {sprite: label(text, 'miasto', color), gate: null, key: '', checked: 0}
+        this.#scene.add(made.sprite)
+        this.#towns.set(t.id, made)
       }
-      setLabel(sprite, text, 'miasto')
-      sizeLabel(sprite, grow * 1.1)
-      sprite.position.set(t.x + 0.5, world.ground(t.x + 0.5, t.y + 0.5) + 3 + grow * 1.6, t.y + 0.5)
+      setLabel(made.sprite, text, 'miasto', color)
+      sizeLabel(made.sprite, grow * 1.05)
+      made.sprite.position.set(t.x + 0.5, world.ground(t.x + 0.5, t.y + 0.5) + 3.4 + grow * 1.6, t.y + 0.5)
+      if (this.#frame >= made.checked) {
+        made.checked = this.#frame + 240
+        this.#gate(made, t, color)
+      }
     }
-    for (const [id, sprite] of this.#towns) {
-      if (seen.has(id)) continue
-      this.#scene.remove(sprite)
+    if (this.#frame % 60) return
+    for (const [id, t] of this.#towns) {
+      const info = world.towns.get(id)
+      if (info && Math.hypot(info.x - focusX, info.y - focusY) <= 95) continue
+      this.#scene.remove(t.sprite)
+      t.sprite.material.dispose()
+      this.#dropGate(t)
       this.#towns.delete(id)
     }
   }
+
+  #dropGate(t: Town): void {
+    if (!t.gate) return
+    this.#scene.remove(t.gate)
+    t.gate.geometry.dispose()
+    t.gate = null
+    t.key = ''
+  }
+
+  /** Stawia tablicę z nazwą przy drodze, tam gdzie kończy się zabudowa */
+  #gate(made: Town, t: TownInfo, color: string): void {
+    const spot = entry(t)
+    const key = spot ? `${spot.x},${spot.y},${spot.d},${t.name},${color}` : ''
+    if (made.key === key) return
+    this.#dropGate(made)
+    if (!spot) return
+    const mesh = new Mesh(gateShape(t.name, color).build(), WORLD)
+    mesh.castShadow = mesh.receiveShadow = true
+    // Na prawym poboczu dla wjeżdżających, licem do nich
+    const [ux, uy] = [DX[spot.d], DY[spot.d]]
+    const [x, z] = [spot.x + 0.5 + uy * 0.86, spot.y + 0.5 - ux * 0.86]
+    mesh.position.set(x, world.ground(x, z) - 0.01, z)
+    mesh.rotation.y = Math.atan2(ux, uy)
+    this.#scene.add(mesh)
+    made.gate = mesh
+    made.key = key
+  }
+}
+
+/** Jak wysoko nad torem zaczyna się nazwa: nad dachem, ale nie w chmurach */
+const ROOFS = {rail: [0.95, 1.15, 1.45, 1.75, 2.1], tram: [0.95, 1.05, 1.15, 1.35, 1.75]} as const
+
+/** Czy w pobliżu stoi coś, co zasłoniłoby tablicę */
+function built(x: number, y: number): boolean {
+  for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) if (world.blocked(x + i, y + j)) return true
+  return false
+}
+
+/** Najbliższe centrum miejsce, w którym droga wychodzi z miasta w pole; `d` prowadzi na zewnątrz */
+function entry(t: TownInfo): {x: number; y: number; d: number} | null {
+  let best: {x: number; y: number; d: number} | null = null
+  let near = 34
+  for (let y = t.y - 26; y <= t.y + 26; y++)
+    for (let x = t.x - 26; x <= t.x + 26; x++) {
+      const mask = world.road(x, y)
+      if (countDirs(mask) !== 2) continue
+      const far = Math.hypot(x - t.x, y - t.y)
+      if (far >= near || far < 4) continue
+      const d = dirsOf(mask).find(o => (DX[o] * (x - t.x) + DY[o] * (y - t.y)) / far > 0.6)
+      if (d === undefined || isDiagonal(d) || !hasDir(mask, opposite(d))) continue
+      if (world.rail(x, y) || world.tram(x, y) || built(x, y) || built(x + DX[d] * 3, y + DY[d] * 3)) continue
+      const [sx, sy] = [x + DY[d], y - DX[d]]
+      if (!isBuildable(world.kind(sx, sy)) || world.road(sx, sy) || world.rail(sx, sy)) continue
+      near = far
+      best = {x, y, d}
+    }
+  return best
 }
