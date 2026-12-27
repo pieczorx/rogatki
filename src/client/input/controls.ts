@@ -11,8 +11,11 @@ export interface Handlers {
   dragStart: (x: number, y: number) => boolean
   dragMove: (x: number, y: number) => void
   dragEnd: (x: number, y: number) => void
-  rotate: (by: number) => void
+  /** `up` działa tylko w widoku z oczu */
+  rotate: (by: number, up?: number) => void
   zoom: (by: number) => void
+  /** Widok z oczu i z powrotem */
+  eyes: () => void
   main: () => void
   back: () => void
   honk: () => void
@@ -34,6 +37,9 @@ type Mode = 'mysz' | 'klawiatura' | 'dotyk' | 'pad'
 
 const TAP_PX = 9
 const STICK = 58
+/** Radianów na piksel w widoku z oczu */
+const MOUSE = 0.0023
+const TOUCH = 0.0052
 
 const typing = (e: Event): boolean =>
   e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]') !== null
@@ -64,6 +70,8 @@ export class Controls {
   #pinch: {far: number; angle: number} | null = null
   #padThrottle: -1 | 0 | 1 = 0
   #mode: Mode = 'mysz'
+  /** Widok z oczu: mysz i gałka kręcą głową, a strzałki w bok obracają */
+  #inside = false
   readonly #menu: Nawigacja
 
   constructor(canvas: HTMLCanvasElement, handlers: Handlers) {
@@ -90,6 +98,8 @@ export class Controls {
       this.#hideStick()
     })
 
+    document.addEventListener('pointerlockchange', () => (ui.grabbed = document.pointerLockElement === canvas))
+
     pad.ostatnieWejscie.subscribe(mode => {
       this.#mode = mode
       document.documentElement.dataset.wejscie = mode
@@ -111,7 +121,28 @@ export class Controls {
   /** Klawiatura i pad chodzą po panelach, gdy jakiś jest otwarty, a w pozostałym czasie po świecie */
   menu(open: boolean): void {
     this.#menu.wlaczona = open
-    if (open) this.#keys.clear()
+    if (open) {
+      this.#keys.clear()
+      this.#letGo()
+    }
+  }
+
+  inside(on: boolean): void {
+    if (this.#inside === on) return
+    this.#inside = on
+    if (on) this.#grab()
+    else this.#letGo()
+  }
+
+  /** Mysz znika i kręci głową. Przeglądarka pozwala na to tylko tuż po kliknięciu albo klawiszu. */
+  #grab(): void {
+    if (this.#mode === 'dotyk' || this.#mode === 'pad' || ui.grabbed || !this.#canvas.requestPointerLock) return
+    // Odmowa nie szkodzi: głowę da się obracać przeciąganiem
+    Promise.resolve(this.#canvas.requestPointerLock()).catch(() => undefined)
+  }
+
+  #letGo(): void {
+    if (document.pointerLockElement === this.#canvas) document.exitPointerLock()
   }
 
   // --- Klawiatura ---
@@ -140,6 +171,7 @@ export class Controls {
     if (code === 'KeyE') h.main()
     else if (code === 'Space') h.honk()
     else if (code === 'KeyT') h.turnRound()
+    else if (code === 'KeyV') h.eyes()
     else if (code === 'KeyM') h.map()
     else if (code === 'Enter') h.chat()
     else if (code === 'KeyB') h.tools()
@@ -158,6 +190,12 @@ export class Controls {
     if (ui.phase !== 'gra') return
     // Kliknięcie w świat zabiera fokus polu tekstowemu
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+    if (ui.grabbed) {
+      if (e.button === 0) this.#handlers.main()
+      else if (e.button === 2) this.#handlers.honk()
+      return
+    }
+    if (this.#inside && e.pointerType === 'mouse') this.#grab()
     this.#canvas.setPointerCapture(e.pointerId)
     const f: Finger = {x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, at: performance.now(), role: 'nic'}
     this.#fingers.set(e.pointerId, f)
@@ -180,12 +218,19 @@ export class Controls {
   }
 
   readonly #move = (e: PointerEvent): void => {
+    if (ui.grabbed) {
+      // Chrome potrafi raz na jakiś czas zgłosić ruch o pół ekranu
+      const cut = (v: number): number => Math.max(-160, Math.min(160, v))
+      this.#handlers.rotate(-cut(e.movementX) * MOUSE, -cut(e.movementY) * MOUSE)
+      return
+    }
     const f = this.#fingers.get(e.pointerId)
     if (!f) {
       if (e.pointerType === 'mouse' && e.target === this.#canvas) this.#handlers.hover(e.clientX, e.clientY)
       return
     }
     const dx = e.clientX - f.x
+    const dy = e.clientY - f.y
     f.x = e.clientX
     f.y = e.clientY
     const far = Math.hypot(f.x - f.startX, f.y - f.startY)
@@ -199,7 +244,10 @@ export class Controls {
     }
     if (f.role === 'nic' && far > TAP_PX) f.role = ui.tool && this.#handlers.dragStart(f.startX, f.startY) ? 'ciagnie' : 'kamera'
     if (f.role === 'ciagnie') this.#handlers.dragMove(f.x, f.y)
-    else if (f.role === 'kamera') this.#handlers.rotate(-dx * 0.0062)
+    else if (f.role === 'kamera') {
+      if (this.#inside) this.#handlers.rotate(-dx * TOUCH, -dy * TOUCH)
+      else this.#handlers.rotate(-dx * 0.0062)
+    }
   }
 
   readonly #up = (e: PointerEvent): void => {
@@ -281,7 +329,8 @@ export class Controls {
     else if (b === 'l1') h.cycle(-1)
     else if (b === 'r1') h.cycle(1)
     else if (b === 'r3') h.turnRound()
-    else if (b === 'touchpad' || b === 'create') h.map()
+    else if (b === 'create') h.eyes()
+    else if (b === 'touchpad') h.map()
     else if (b === 'options') h.hud()
     else if (b === 'dol') h.next(1)
     else if (ui.drive) {
@@ -297,12 +346,15 @@ export class Controls {
   update(dt: number): void {
     const h = this.#handlers
     const held = (...codes: string[]): number => (codes.some(c => this.#keys.has(c)) ? 1 : 0)
-    if (held('KeyQ')) h.rotate(-dt * 1.9)
-    if (held('KeyR')) h.rotate(dt * 1.9)
+    // Z góry obraca się świat, a z oczu głowa, więc w drugą stronę
+    const side = this.#inside ? -1 : 1
+    const arrows = this.#inside && !ui.drive
+    const spin = held('KeyR', arrows ? 'ArrowRight' : '') - held('KeyQ', arrows ? 'ArrowLeft' : '')
+    if (spin) h.rotate(spin * side * dt * 1.9)
     if (held('Equal', 'NumpadAdd')) h.zoom(Math.exp(-dt * 1.4))
     if (held('Minus', 'NumpadSubtract')) h.zoom(Math.exp(dt * 1.4))
 
-    let x = held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')
+    let x = held('KeyD', arrows ? '' : 'ArrowRight') - held('KeyA', arrows ? '' : 'ArrowLeft')
     let y = held('KeyS', 'ArrowDown') - held('KeyW', 'ArrowUp')
     let run = held('ShiftLeft', 'ShiftRight') === 1
     if (this.#stickMove.x || this.#stickMove.y) {
@@ -326,8 +378,12 @@ export class Controls {
         run = r2 > 0.3 || this.#keys.has('pad-bieg')
         if (Math.hypot(x, y) < 0.05) this.#keys.delete('pad-bieg')
       }
-      if (prawy.x) h.rotate(prawy.x * dt * 2.4)
-      if (prawy.y) h.zoom(Math.exp(prawy.y * dt * 1.5))
+      if (this.#inside) {
+        if (prawy.x || prawy.y) h.rotate(-prawy.x * dt * 2.7, -prawy.y * dt * 1.9)
+      } else {
+        if (prawy.x) h.rotate(prawy.x * dt * 2.4)
+        if (prawy.y) h.zoom(Math.exp(prawy.y * dt * 1.5))
+      }
     }
     const l = Math.hypot(x, y)
     this.move.x = l > 1 ? x / l : x

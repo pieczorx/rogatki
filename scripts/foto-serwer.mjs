@@ -25,7 +25,22 @@ async function shoot({url, file, width = 1280, height = 800, phone = false, wait
     const page = await context.newPage()
     page.on('console', m => (m.type() === 'error' || m.type() === 'warning') && logs.push(`[${m.type()}] ${m.text()}`.slice(0, 900)))
     page.on('pageerror', e => logs.push(`[błąd strony] ${e.stack ?? e.message}`.slice(0, 900)))
-    await page.goto(url, {waitUntil: 'load', timeout: 40_000})
+    // Plik w połowie zapisu daje błąd 500: czekamy, aż ktoś skończy, zamiast robić zdjęcie pustej strony
+    let broken = null
+    page.on('response', async r => {
+      if (r.status() < 500) return
+      const text = await r.text().catch(() => '')
+      broken = /Failed to resolve import[^<\\]*|SyntaxError[^<\\]*|\[plugin[^<]*/.exec(text)?.[0]?.slice(0, 300) ?? r.url()
+    })
+    for (let i = 0; i < 9; i++) {
+      broken = null
+      await page.goto(url, {waitUntil: 'load', timeout: 40_000})
+      await page.waitForTimeout(250)
+      if (!broken) break
+      await page.waitForTimeout(5000)
+    }
+    if (broken) return {ok: false, error: `strona się nie wczytuje, bo ktoś jest w trakcie zmian: ${broken}`, logs: []}
+    logs.length = 0
     if (wait)
       await page
         .waitForFunction(wait, null, {timeout: 14_000})

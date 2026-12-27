@@ -35,6 +35,8 @@ export interface Eyes {
   pitch: number
   /** Przechył głowy, np. na łuku */
   roll?: number
+  /** O ile stopni szerzej niż zwykle, np. w biegu */
+  wide?: number
 }
 
 /** Warstwa Three.js dla napisów i dymków: rysują się po obróbce obrazu, więc są ostre i czytelne także nocą i we mgle */
@@ -64,7 +66,11 @@ export class Stage {
   /** Widok z oczu; null = kamera z góry. Przejście między nimi jest płynne. */
   eyes: Eyes | null = null
   #inside = 0
-  readonly #lastEyes = {x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0}
+  readonly #lastEyes = {x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, wide: 0}
+  #wide = 0
+  /** Jak bardzo jesteśmy pod ziemią, 0-1: w tunelu gaśnie niebo, a wylot zostaje jasny */
+  cave = 0
+  #cave = 0
   /** Rozmycie tła i pierwszego planu jak na zdjęciu makiety, 0-1 */
   blur = 0.75
   /** Do makiety i trybu zdjęć: podmienia porę dnia, roku albo pogodę */
@@ -168,7 +174,9 @@ export class Stage {
     camera.lookAt(this.focus)
 
     this.#inside = clamp(this.#inside + (this.eyes ? dt : -dt) * 1.9, 0, 1)
-    if (this.eyes) Object.assign(this.#lastEyes, {roll: 0}, this.eyes)
+    if (this.eyes) Object.assign(this.#lastEyes, {roll: 0, wide: 0}, this.eyes)
+    this.#wide += (this.#lastEyes.wide - this.#wide) * Math.min(1, dt * 5)
+    this.#cave += ((this.eyes ? this.cave : 0) - this.#cave) * Math.min(1, dt * 2.5)
     const t = smooth(0, 1, this.#inside)
     if (t > 0) {
       const e = this.#lastEyes
@@ -182,7 +190,7 @@ export class Stage {
     // Na wąskim telefonie szerszy kąt, żeby po bokach też było coś widać
     const narrow = Math.sqrt(Math.max(1, 1.15 / camera.aspect))
     const out = clamp(30 * narrow, 30, 44)
-    camera.fov = out + (clamp(68 * narrow, 68, 86) - out) * t
+    camera.fov = out + (clamp(66 * narrow, 66, 84) + this.#wide - out) * t
     camera.near = t > 0 ? 0.04 : Math.max(0.3, this.#distance * 0.3)
     const {innerWidth: w, innerHeight: h} = window
     if ((this.shift.x || this.shift.y) && t < 1) {
@@ -235,14 +243,14 @@ export class Stage {
     const strike = weather.storm > 0.5 && hash(slot, 5, 9) % 11 === 0
     this.flash = strike ? Math.max(0, 1 - (time - slot * 700) / 260) * (0.6 + 0.4 * Math.sin(time / 18)) : 0
 
-    this.sun.color = mix('#fff1d8', '#ffa45c', golden).lerp(new Color('#86a6ff'), dark)
-    this.sun.intensity = (3.3 - golden * 0.5) * (1 - dark) * (1 - grey * 0.78) + dark * 1.7 * (1 - grey * 0.5) + this.flash * 5
+    this.sun.color = mix('#fff0d9', '#ffb37a', golden).lerp(new Color('#93aeff'), dark)
+    this.sun.intensity = (3 - golden * 0.3) * (1 - dark) * (1 - grey * 0.78) + dark * 1.9 * (1 - grey * 0.5) + this.flash * 5
     this.sun.shadow.intensity = 1 - grey * 0.45
-    this.sky.color = mix('#cfe6ff', '#ffc9a8', golden * 0.65)
+    this.sky.color = mix('#d6e8ff', '#ffd9cc', golden * 0.6)
       .lerp(new Color('#c3cdd8'), grey * 0.8)
-      .lerp(new Color('#3f74e8'), dark)
-    this.sky.groundColor = mix('#9c9a78', '#a07868', golden).lerp(new Color('#c8d4e4'), winter * 0.6).lerp(new Color('#2c3f8f'), dark)
-    this.sky.intensity = (1.75 + grey * 0.3) * (1 - dark) + dark * 2.3
+      .lerp(new Color('#7f9fe2'), dark)
+    this.sky.groundColor = mix('#b0ab90', '#b596a4', golden).lerp(new Color('#c8d4e4'), winter * 0.6).lerp(new Color('#5a6aa0'), dark)
+    this.sky.intensity = ((2.05 + grey * 0.25 + golden * 0.35) * (1 - dark) + dark * 2.5) * (1 - this.#cave * 0.82)
 
     const top = mix('#4a9fe0', '#6d8fd0', golden).lerp(new Color('#8fa0b0'), grey * 0.85).lerp(new Color('#12225c'), dark)
     const low = mix('#cbe8f5', '#ffc48a', golden).lerp(new Color('#bcc7cf'), grey * 0.8).lerp(new Color('#2a4694'), dark)
@@ -253,9 +261,9 @@ export class Stage {
     this.dome.clouds.value = weather.clouds
     this.dome.disc.value = mix('#fff0c4', '#ffb46a', golden).lerp(new Color('#dfe8ff'), dark)
 
-    grade.exposure = 1 + dark * 0.25
-    grade.saturation = 0.94 - grey * 0.12 + golden * 0.06 + dark * 0.04
-    grade.contrast = 0.1 + dark * 0.06
+    grade.exposure = 1 + dark * 0.25 + this.#cave * 0.25
+    grade.saturation = 0.88 - grey * 0.1 - dark * 0.02
+    grade.contrast = 0.05 + dark * 0.05
     grade.vignette = 0.2 + dark * 0.12
     grade.bloom = 0.22 + dark * 0.42 + weather.fog * 0.15
     grade.flash = this.flash * 0.5

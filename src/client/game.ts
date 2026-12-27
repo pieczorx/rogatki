@@ -7,6 +7,7 @@ import type {Action, Effect, StationInfo, TrainInfo} from '../shared/protocol.ts
 import type {Steer} from '../shared/rail.ts'
 import {type Ahead, facesDeadEnd, lookAhead} from './ahead.ts'
 import {Build, stationAt} from './build.ts'
+import {FirstPerson, PACE, type Seat, shortest, underRock, type View} from './eyes.ts'
 import {Controls} from './input/controls.ts'
 import {pad} from './input/pad.ts'
 import {sendDrive, sendWalk} from './net.ts'
@@ -26,6 +27,9 @@ import {stepBy, Stroll} from './walk.ts'
 import {world} from './world.ts'
 
 const HORNS = ['TUUU!', 'TUT TUT!', 'TRĄBIĘ!', 'ZJEŻDŻAJ!', 'TU-TUUU!']
+
+/** Kto prosi system o mniej ruchu, temu głowa nie kołysze się w marszu */
+const CALM = matchMedia('(prefers-reduced-motion: reduce)')
 
 /** Kolejność na pasku narzędzi; klawisze 1-9 i L1/R1 na padzie */
 const BELT: readonly {tool: BuildTool | null; panel?: 'budynki'; needs?: Tool}[] = [
@@ -53,6 +57,11 @@ export class Play {
   readonly #controls: Controls
   readonly #sounds: Sounds
   readonly #stroll = new Stroll()
+  readonly #eyes = new FirstPerson()
+  /** Czego chce gracz; narzędzie w ręku i tak na chwilę podnosi kamerę */
+  #want: View = 'gora'
+  /** Dalsze przybliżanie na końcu skali wchodzi w widok z oczu, a oddalanie z niego wychodzi */
+  #edge = 0
   /** Miejsce gracza; wspólne z `people.self`, więc postać rysuje się dokładnie tu */
   readonly #self: People['self']
 
@@ -96,8 +105,9 @@ export class Play {
         this.#hover(x, y)
         void this.#build.confirm()
       },
-      rotate: by => this.#stage.rotate(by),
-      zoom: by => this.#stage.zoom(by),
+      rotate: (by, up) => this.#rotate(by, up),
+      zoom: by => this.#zoom(by),
+      eyes: () => this.#nextView(),
       main: () => this.#main(),
       back: () => this.#back(),
       honk: () => this.#honk(),
@@ -117,8 +127,9 @@ export class Play {
     })
     actions.throttle = v => this.#setThrottle(v)
     actions.steer = v => this.#setSteer(v)
-    actions.rotate = by => this.#stage.rotate(by)
-    actions.zoom = by => this.#stage.zoom(by)
+    actions.rotate = by => this.#rotate(by)
+    actions.zoom = by => this.#zoom(by)
+    actions.eyes = () => this.#nextView()
     actions.lookAt = (x, y) => {
       this.#look = {x, y, until: performance.now() + 6000}
     }
@@ -142,6 +153,67 @@ export class Play {
     this.#stage.renderer.setAnimationLoop(this.#frame)
   }
 
+  // --- Widok ---
+
+  #rotate(by: number, up = 0): void {
+    if (this.#eyes.on) this.#eyes.turn(by, up)
+    else this.#stage.rotate(by)
+  }
+
+  #zoom(by: number): void {
+    const inside = this.#eyes.on
+    if (inside ? by > 1 : by < 1 && this.#stage.distance < 5.02) this.#edge += Math.abs(Math.log(by))
+    else this.#edge = 0
+    if (this.#edge > (inside ? 0.3 : 0.55)) this.#setView(inside ? (this.#want === 'oczy' ? 'plecy' : 'gora') : 'plecy')
+    // Zza pleców dalsze przybliżanie wchodzi w głowę
+    else if (inside && by < 1 && this.#want === 'plecy') this.#setView('oczy')
+    else if (!inside) this.#stage.zoom(by)
+  }
+
+  #setView(view: View): void {
+    if (ui.phase !== 'gra') return
+    this.#edge = 0
+    this.#want = ui.view = view
+    ui.eyes = view !== 'gora'
+    this.#look = null
+    if (ui.eyes) {
+      if (ui.tool) useTool(null)
+      if (this.#stage.distance < 9) this.#stage.distance = 9
+    }
+    // Od razu, bo przeglądarka chowa mysz tylko w odpowiedzi na klawisz albo kliknięcie
+    this.#switchEyes()
+  }
+
+  #nextView(): void {
+    this.#setView(this.#want === 'gora' ? 'plecy' : this.#want === 'plecy' ? 'oczy' : 'gora')
+  }
+
+  /** Przełącza kamerę, gdy zmieniło się to, czego chce gracz, albo to, co trzyma w ręku */
+  #switchEyes(): void {
+    const inside = this.#want !== 'gora' && !ui.tool && !this.#look
+    const behind = this.#want === 'plecy'
+    if (inside === this.#eyes.on) {
+      this.#eyes.behind = behind
+      return
+    }
+    if (inside) this.#eyes.enter(this.#stage.turned, ui.me?.riding != null, behind)
+    else {
+      // Kamera z góry staje za plecami, więc kierunki się nie zmieniają
+      this.#stage.yaw += shortest(this.#stage.yaw, this.#stage.turned)
+      this.#eyes.leave()
+    }
+    this.#controls.inside(inside)
+  }
+
+  /** Fotel maszynisty albo miejsce przy oknie */
+  #seat(id: number): Seat | null {
+    const mine = ui.drive?.train === id
+    const seat = mine ? this.#trains.cab?.(id) : this.#trains.seat?.(id, ui.me?.id ?? 0)
+    if (seat) return seat
+    const spot = this.#trains.spot(id)
+    return spot && {x: spot.x, y: spot.y, z: spot.z + 0.5, angle: spot.angle, pitch: 0, roll: 0}
+  }
+
   // --- Położenie ---
 
   #moved(x: number, y: number): void {
@@ -163,15 +235,17 @@ export class Play {
       this.#stroll.stop()
       const cos = Math.cos(this.#stage.turned)
       const sin = Math.sin(this.#stage.turned)
-      const speed = (move.run ? RUN_SPEED : WALK_SPEED * Math.max(0.5, len)) * dt
+      const inside = this.#eyes.on
+      const speed = (move.run ? (inside ? PACE.run : RUN_SPEED) : (inside ? PACE.walk : WALK_SPEED) * Math.max(0.5, len)) * dt
       stepBy(this.#self, ((move.x * cos + move.y * sin) / len) * speed, ((move.y * cos - move.x * sin) / len) * speed)
       this.#self.run = move.run
       this.#look = null
     } else if (this.#stroll.active) {
-      this.#self.run = this.#stroll.step(this.#self, dt)
+      this.#self.run = this.#stroll.step(this.#self, this.#eyes.on ? dt * 0.7 : dt)
+      if (this.#eyes.on) this.#eyes.face(Math.atan2(this.#self.y - y, this.#self.x - x), dt)
     }
     this.#self.moving = Math.hypot(this.#self.x - x, this.#self.y - y) > dt * 0.4
-    if (this.#self.moving) this.#sounds.step(dt, this.#self)
+    if (this.#self.moving) this.#sounds.step(this.#eyes.on ? dt * 0.75 : dt, this.#self)
     const now = performance.now()
     if (now - this.#sentAt < 100 || (this.#sent.x === this.#self.x && this.#sent.y === this.#self.y)) return
     this.#sentAt = now
@@ -290,7 +364,8 @@ export class Play {
 
   #tap(px: number, py: number): void {
     const at = this.#stage.pick(px, py, this.#level)
-    if (!at) return
+    // Z oczu stuk w horyzont wskazałby miejsce pół mapy dalej
+    if (!at || (this.#eyes.on && Math.hypot(at.x - this.#self.x, at.y - this.#self.y) > 24)) return
     if (ui.tool) {
       const again = this.#build.isHover(at.x, at.y)
       this.#hover(px, py)
@@ -355,7 +430,9 @@ export class Play {
     if (ui.chatOpen) ui.chatOpen = false
     else if (ui.panel) openPanel(null)
     else if (ui.hud) ui.hud = false
-    else if (!this.#build.cancel()) this.#look = null
+    else if (this.#build.cancel()) return
+    else if (this.#eyes.on) this.#setView('gora')
+    else this.#look = null
   }
 
   #honk(): void {
@@ -426,6 +503,7 @@ export class Play {
         add('zawroc', 'zawroc', 'Zmień kierunek', () => void this.#turnRound())
       }
       if (!drive || drive.speed < 0.04) add('wysiadz', 'wysiadz', 'Wysiądź', () => void act({t: 'wysiadz'}))
+      if (this.#want !== 'oczy') add('oczy', 'oko', drive ? 'Widok z kabiny' : 'Widok z okna', () => this.#setView('oczy'))
       return out
     }
     const scared = this.#crossings.stuckNear(x, y, SHOUT_RANGE)
@@ -607,6 +685,23 @@ export class Play {
     lamps.flash({x: lit.x, z: lit.y, r: front ? 7 : 4, color: '#ffd9a0', power: front ? 1.4 : 0.8})
     this.#stage.follow(x, world.ground(x, y) + 0.4, y, this.#jump)
     this.#jump = false
+    this.#inside(dt)
+  }
+
+  #inside(dt: number): void {
+    this.#switchEyes()
+    const {on} = this.#eyes
+    const riding = ui.me?.riding ?? null
+    const {behind} = this.#eyes
+    this.#trains.showCab?.(on && !behind && ui.drive ? ui.drive.train : null, this.#throttle)
+    this.#view.people.inside = behind ? 0 : this.#stage.inside
+    if (!on) {
+      this.#stage.eyes = null
+      return
+    }
+    const eyes = this.#eyes.look(dt, this.#self, riding === null ? null : this.#seat(riding), CALM.matches)
+    this.#stage.eyes = eyes
+    this.#stage.cave = underRock(eyes.x, eyes.z) ? 1 : 0
   }
 
   /** Rzeczy, które nie muszą liczyć się co klatkę */

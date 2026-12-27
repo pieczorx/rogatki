@@ -49,6 +49,12 @@ export interface Ambience {
   town: number
   wind: number
   night: number
+  /** Deszcz na liściach i chodniku */
+  rain?: number
+  /** Zamieć: wiatr, który wyje w szparach */
+  blizzard?: number
+  /** Świerszcze w ciepłą noc */
+  summer?: number
 }
 
 interface Voice {
@@ -88,15 +94,17 @@ const RETRY_MS = 30_000
 export const MAX_VOICES = 24
 export const MAX_LOOPS = 12
 /** Ile naraz może grać jeden dźwięk; reszta: 3 */
-const PER_NAME: Partial<Record<SoundName, number>> = {kasa: 6, tor: 5, zapowiedz: 1, awans: 1, 'gwizd-parowy': 2, mamrot: 2}
+const PER_NAME: Partial<Record<SoundName, number>> = {dzwon: 1, grzmot: 2, 'grzmot-daleko': 1, fajerwerk: 5, kasa: 6, tor: 5, zapowiedz: 1, awans: 1, 'gwizd-parowy': 2, mamrot: 2}
 const LOOPS_PER_NAME = 3
 
 /** Dźwięki z melodią: losowa zmiana wysokości brzmiałaby jak fałsz */
-const TUNED = new Set<SoundName>(['awans', 'zapowiedz', 'trabka-diesel', 'trabka-elektryk', 'trabka-tir', 'gwizd-parowy'])
+const TUNED = new Set<SoundName>(['awans', 'prezent', 'zbierz', 'dzwon', 'zapowiedz', 'trabka-diesel', 'trabka-elektryk', 'trabka-tir', 'gwizd-parowy'])
 
 /** O ile decybeli i na ile sekund muzyka ustępuje */
 const DUCK: Partial<Record<SoundName, [decibels: number, seconds: number]>> = {
   awans: [12, 2.2],
+  grzmot: [5, 2.5],
+  prezent: [5, 1.4],
   bum: [8, 1.4],
   pieczatka: [5, 0.8],
   tunel: [5, 1],
@@ -112,7 +120,10 @@ const BEDS: [keyof Ambience, LoopName][] = [
   ['water', 'woda'],
   ['town', 'miasto'],
   ['wind', 'wiatr'],
-  ['night', 'noc']
+  ['night', 'noc'],
+  ['rain', 'deszcz'],
+  ['blizzard', 'zamiec'],
+  ['summer', 'lato']
 ]
 
 const GESTURES = ['pointerdown', 'pointerup', 'keydown', 'touchend'] as const
@@ -207,7 +218,7 @@ export class Sound {
   /** Tło okolicy: ile czego słychać. Zmiany są płynne, więc można wołać tak często, jak się chce */
   ambience(mix: Ambience): void {
     for (const [key, name] of BEDS) {
-      const volume = clamp(mix[key], 0, 1)
+      const volume = clamp(mix[key] ?? 0, 0, 1)
       const bed = this.#beds.get(name)
       if (bed) bed.options.volume = volume
       else if (volume > 0) this.#beds.set(name, this.#addLoop(name, {volume}, 1.1, true))

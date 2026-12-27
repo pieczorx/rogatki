@@ -131,3 +131,52 @@ d('miasto', [w('city/distant', 0, dur=27, lowpass=5000), w('cafe/busy', -14, dur
 d('wiatr', [w('wind/open', 0, dur=27, lowpass=4500), w('wind/mountain', -7, dur=27, lowpass=2500), w('wind/trees', -10, dur=27, pitch=-2)], **TLO)
 d('noc', [w('night/crickets', 0, dur=27, lowpass=8000), w('owl/hoot', -15, 7, stale=0, lowpass=2500), w('frog/croak', -21, 13, lowpass=2500, events=seria(3, 0.8, loose=0.3)),
           w('wind/trees', -14, dur=27, lowpass=1800)], **TLO)
+
+# ---------------------------------------------------------------------------------------------- pogoda i pory roku
+d('deszcz', [w('rain/leaves', 0, dur=13), w('rain/street', -4, dur=27, lowpass=7000), w('rain/umbrella', -16, dur=27, lowpass=3000),
+             w('drip/drop', -20, 4, events=seria(6, 3.3, loose=0.6))], lufs=-31, petla=(1.0, 8, 10.5), szew=1.2, rowno=False)
+d('grzmot', [w('thunder/crack', 0, stale=(0, 1, 0), pitch=(0, -2, -5)), w('thunder/roll', (-6, -4, -2), 0.3, stale=(0, 1, 1), pitch=(0, -2, -3)),
+             w('rumble/quake', -14, 0.4, lowpass=220)], n=3, lufs=-17, dl=5.5)
+d('grzmot-daleko', [w('thunder/distant', 0, stale=[0, 1], pitch=(0, -3)), w('thunder/roll', -12, 0.8, lowpass=500)], n=2, lufs=-24, dl=6)
+d('zamiec', [w('wind/mountain', 0, dur=27, pitch=2), w('wind/window', -5, dur=27, pitch=3, lowpass=5000), w('wind/open', -6, dur=27)],
+  lufs=-30, petla=(1.5, 12, 16), szew=1.5, rowno=False)
+# noc w środku lata: świerszcze bliżej niż w tle nocy
+d('lato', [w('night/crickets', 0, dur=27, pitch=3, highpass=2500, lowpass=9000), w('wind/trees', -10, dur=27, lowpass=2500)],
+  lufs=-35, petla=(1.5, 9, 13), szew=1.2, rowno=False)
+d('krok-snieg', [w('step/snow', 0, stale=[0, 1, 2, 3, 4]), w('step/snow', -4, 0.05, pitch=-4), w('land/dirt', -14, pitch=2, cut=[0, 0.15])], n=5, lufs=-28, dl=0.34)
+d('krok-chodnik', [w('step/concrete', 0, stale=[0, 1, 2, 3, 4], cut=[0, 0.25]), w('step/stone', -8, cut=[0, 0.2], pitch=1)], n=5, lufs=-30, dl=0.26)
+d('lod', [w('ice/crack', 0, stale=[0, 1], pitch=(-3, -5)), w('note/glass_pluck', -18, 0.05, pitch=(-7, -10), lowpass=2500)], n=2, lufs=-24, dl=1.3, sala='room')
+
+# ---------------------------------------------------------------------------------------------- zabawy
+# zamach, świst żyłki, a dopiero potem spławik wpada do wody
+d('wedka-rzut', [w('swish/cane', 0, stale=0), w('ratchet/wrench', -12, 0.12, stale=0, cut=[0, 0.5], pitch=9, fade_out=0.2), w('splash/chip', -4, 0.72, pitch=3)],
+  lufs=-22, dl=1.35)
+d('branie', [w('drip/bloop', 0, 0, pitch=(-3, 0)), w('splash/chip', -5, 0.1, pitch=2), w('bell/bike', -13, 0.12, stale=0, pitch=5, cut=[0, 0.35])], n=2, lufs=-20, dl=0.7)
+d('kolowrotek', [w('ratchet/wrench', 0, stale=0, cut=[0, 0.9], pitch=2, lowpass=7000, fade_in=0.05, fade_out=0.05, events=seria(9, 0.82)),
+                 w('ratchet/wrench', -8, 0.41, stale=1, cut=[0, 0.8], pitch=4, lowpass=7000, fade_in=0.05, fade_out=0.05, events=seria(9, 0.82))],
+  lufs=-29, petla=(0.4, 1.6, 4.2))
+d('ryba', [w('splash/small', 0, stale=[0, 1]), w('splash/chip', -4, 0.22, events=seria(4, 0.11, loose=0.4, softer=-1.5)), w('clap/hands', -14, 0.3, pitch=-5, events=seria(3, 0.12))],
+  n=2, lufs=-20, dl=1.2)
+d('plusk', [w('splash/plunge', 0, stale=[0, 1], pitch=(2, 0))], n=2, lufs=-22, dl=0.9)
+d('aparat', [w('shutter/mirror', 0), w('camera/shutter', -3, 0.02, stale=0), w('ratchet/wrench', -16, 0.3, stale=0, cut=[0, 0.3], pitch=8)], n=2, lufs=-20, dl=0.7)
+d('rzut', [w('swish/flick', 0), w('swish/cane', -5, pitch=3, cut=[0, 0.3])], n=3, lufs=-24, dl=0.35)
+d('sniezka', [w('step/snow', 0, pitch=(-3, -5, -1)), w('land/dirt', -3, 0.0, pitch=1, cut=[0, 0.2]), w('step/snow', -7, 0.06, pitch=4)], n=3, lufs=-19, dl=0.45)
+d('pomidor', [w('step/mud', 0, pitch=(1, -1, 3), cut=[0, 0.4]), w('splash/chip', -4, 0.01, pitch=-5), w('land/dirt', -6, cut=[0, 0.15])], n=3, lufs=-19, dl=0.5)
+d('zbierz', [w('pop/pluck', 0, pitch=(0, 2, 4)), w('step/leaves', -9, cut=[0, 0.2], pitch=4), nuta('note/glockenspiel', 'G6', 0.05, -9, 0.6),
+             nuta('note/glockenspiel', 'C7', 0.13, -9, 0.8)], n=3, lufs=-23, dl=0.8)
+d('prezent', [w('paper/crumple', 0, cut=[0, 0.5], pitch=2), w('paper/rip', -2, 0.35, cut=[0, 0.5]), nuta('note/glockenspiel', 'E6', 0.75, -5, 0.8),
+              nuta('note/glockenspiel', 'G6', 0.85, -5, 0.8), nuta('note/glockenspiel', 'C7', 0.95, -4, 1.2)], lufs=-21, dl=2.0)
+d('fajerwerk', [w('kettle/whistle', -9, 0, stale=0, cut=[4.3, 4.9], pitch=(-3, 0, 2), glide=(5, 7, 6), fade_out=0.1), w('explosion/far', 0, 0.62, pitch=(3, 5, 1)),
+                w('explosion/small', -4, 0.62, pitch=2), w('fire/camp', -9, 0.8, dur=1.6, pitch=5, decay=1.0)], n=3, lufs=-19, dl=2.6)
+d('oklaski', [w('applause/audience', 0, stale=0), w('laugh/crowd', -12, 0.3, stale=0)], lufs=-22, dl=2.9)
+d('smiech', [w('laugh/person', 0, stale=[0, 1], pitch=(4, 6), cut=[0, 1.6])], n=2, lufs=-22, dl=1.7)
+d('kichniecie', [w('sneeze/person', 0, stale=0, pitch=4)], lufs=-22, dl=1.2)
+
+# ---------------------------------------------------------------------------------------------- żywy świat
+d('kaczka', [w('duck/quack', 0, stale=[0, 1])], n=2, lufs=-24, dl=1.2)
+d('dzik', [w('pig/oink', 0, stale=[0, 1], pitch=-5), w('pig/oink', -3, 0.4, stale=[1, 0], pitch=-7)], n=2, lufs=-23, dl=1.1)
+# bocian nie śpiewa, tylko klekocze dziobem
+d('bocian', [w('knock/hollow', 0, 0, pitch=9, cut=[0, 0.08], events=seria(17, 0.095, faster=0.965, loose=0.1))], lufs=-24, dl=1.5)
+d('wrona', [w('crow/caw', 0, stale=[0, 1], events=seria(3, 0.55, loose=0.2))], n=2, lufs=-26, dl=1.9)
+d('dzwon', [w('note/church_bell', 0, pitch=-3)], lufs=-23, dl=5)
+d('wycieraczki', [w('wipers/sweep', 0)], lufs=-31, petla=(0.3, 1.6, 4.6), rowno=False)

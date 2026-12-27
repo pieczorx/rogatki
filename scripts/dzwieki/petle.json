@@ -1,9 +1,12 @@
 {
+  "deszcz": 9.791,
   "diesel": 3.075,
   "drezyna": 4.8045,
   "elektryk": 3.5638,
   "hamowanie": 2.6,
+  "kolowrotek": 1.64,
   "las": 18.3524,
+  "lato": 11.6965,
   "miasto": 19.1079,
   "noc": 19.7323,
   "para": 4.0125,
@@ -11,5 +14,7 @@
   "tory": 2.3,
   "tramwaj": 3.0,
   "wiatr": 17.947,
-  "woda": 17.1649
+  "woda": 17.1649,
+  "wycieraczki": 1.6793,
+  "zamiec": 12.9464
 }
