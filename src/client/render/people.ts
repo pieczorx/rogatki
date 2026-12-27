@@ -196,7 +196,7 @@ export class People {
       f.card.rotation.set(0, yaw, 0)
       f.card.rotateZ(Math.sin(f.phase) * (run ? 0.17 : 0.11))
       const breath = 1 + Math.sin(performance.now() / 620 + w.info.id) * 0.012
-      f.card.scale.set((f.card.scale.x + (f.flip - f.card.scale.x) * Math.min(1, dt * 14)) || 0.01, breath - hop * 0.03, 1)
+      f.card.scale.set(f.card.scale.x + (f.flip - f.card.scale.x) * Math.min(1, dt * 14) || 0.01, breath - hop * 0.03, 1)
       f.name.visible = i < 40
       f.name.scale.setScalar(1)
       const {ratio} = f.name.userData as {ratio: number}
@@ -207,7 +207,14 @@ export class People {
   }
 
   /** Jak ludzik w kolejce z klocków: jedzie w dziurze w dachu i widać go do pasa */
-  #sit(f: Figure, spot: {x: number; y: number; z: number; angle: number; roof: number}, yaw: number, dt: number, grow: number, named: boolean): void {
+  #sit(
+    f: Figure,
+    spot: {x: number; y: number; z: number; angle: number; roof: number},
+    yaw: number,
+    dt: number,
+    grow: number,
+    named: boolean
+  ): void {
     f.phase += dt * 6
     const open = spot.roof < 0.55
     f.root.position.set(spot.x, spot.z + (open ? 0.16 : spot.roof - 0.42), spot.y)
@@ -216,7 +223,7 @@ export class People {
     f.card.rotateZ(Math.sin(f.phase * 0.7) * 0.05)
     const side = Math.cos(spot.angle) * Math.cos(yaw) - Math.sin(spot.angle) * Math.sin(yaw)
     if (Math.abs(side) > 0.1) f.flip = Math.sign(side)
-    f.card.scale.set((f.card.scale.x + (f.flip * 0.8 - f.card.scale.x) * Math.min(1, dt * 14)) || 0.01, 0.8, 1)
+    f.card.scale.set(f.card.scale.x + (f.flip * 0.8 - f.card.scale.x) * Math.min(1, dt * 14) || 0.01, 0.8, 1)
     f.name.visible = named
     const {ratio} = f.name.userData as {ratio: number}
     f.name.scale.set(0.34 * grow * ratio, 0.34 * grow, 1)
@@ -241,7 +248,12 @@ export class People {
         glasses: random() < 0.6 ? 'brak' : (pick(Object.keys(GLASSES), random) as Look['glasses']),
         outfit: pick(Object.keys(OUTFITS), random) as Look['outfit']
       }
-      const image = await svgImage(composeAnimal(look, i % 4 === 0 ? 'sad' : 'idle'), w * 0.92, h * 0.92, `${BOX.x} ${BOX.y} ${BOX.w} ${BOX.h}`)
+      const image = await svgImage(
+        composeAnimal(look, i % 4 === 0 ? 'sad' : 'idle'),
+        w * 0.92,
+        h * 0.92,
+        `${BOX.x} ${BOX.y} ${BOX.w} ${BOX.h}`
+      )
       cutout(ctx, image, w * i + w * 0.04, h * 0.04, w * 0.92, h * 0.92)
     }
     const texture = new CanvasTexture(canvas)

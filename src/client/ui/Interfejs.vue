@@ -78,7 +78,11 @@ const odswiez = (): void => location.reload()
 </script>
 
 <template>
-  <div class="interfejs" :data-nawigacja="ui.hud || undefined" :class="{ciasno: uklad.ciasno, lezy: uklad.lezy, panel: ui.panel, mapa: ui.panel?.kind === 'mapa', jazda: ui.drive}">
+  <div
+    class="interfejs"
+    :data-nawigacja="ui.hud || undefined"
+    :class="{ciasno: uklad.ciasno, lezy: uklad.lezy, panel: ui.panel, mapa: ui.panel?.kind === 'mapa', jazda: ui.drive}"
+  >
     <div class="ja">
       <Stan />
       <Cel />
@@ -91,10 +95,14 @@ const odswiez = (): void => location.reload()
       <div class="skroty">
         <template v-if="!uklad.ciasno">
           <button type="button" title="Ranking" aria-label="Ranking" @click="openPanel({kind: 'ranking'})"><Ikona znak="ranking" /></button>
-          <button type="button" title="Postać" aria-label="Zmień postać" @click="openPanel({kind: 'postac'})"><Ikona znak="osoba" /></button>
+          <button type="button" title="Postać" aria-label="Zmień postać" @click="openPanel({kind: 'postac'})">
+            <Ikona znak="osoba" />
+          </button>
         </template>
         <button type="button" title="Czat" aria-label="Czat" @click="ui.chatOpen = !ui.chatOpen"><Ikona znak="czat" /></button>
-        <button type="button" title="Ustawienia" aria-label="Ustawienia" @click="openPanel({kind: 'ustawienia'})"><Ikona znak="ustawienia" /></button>
+        <button type="button" title="Ustawienia" aria-label="Ustawienia" @click="openPanel({kind: 'ustawienia'})">
+          <Ikona znak="ustawienia" />
+        </button>
       </div>
     </div>
 
@@ -104,11 +112,20 @@ const odswiez = (): void => location.reload()
     <Pulpit v-if="ui.drive" />
     <div v-else class="rece">
       <Podpowiedzi v-if="!siatka" />
-      <button v-if="pasazer" type="button" class="guzik" @click="act({t: 'wysiadz'})"><Ikona znak="wysiadz" /> Jedziesz jako pasażer. Wysiądź</button>
+      <button v-if="pasazer" type="button" class="guzik" @click="act({t: 'wysiadz'})">
+        <Ikona znak="wysiadz" /> Jedziesz jako pasażer. Wysiądź
+      </button>
       <Plan v-if="ui.tool" />
       <template v-if="uklad.ciasno">
         <Narzedzia v-if="siatka" data-nawigacja @wybrano="siatka = false" />
-        <button v-if="!ui.tool" type="button" class="buduj tablica" :class="{wola: !siatka && (ui.me?.goal ?? 9) < 2}" :aria-expanded="siatka" @click="siatka = !siatka">
+        <button
+          v-if="!ui.tool"
+          type="button"
+          class="buduj tablica"
+          :class="{wola: !siatka && (ui.me?.goal ?? 9) < 2}"
+          :aria-expanded="siatka"
+          @click="siatka = !siatka"
+        >
           <Ikona :znak="siatka ? 'zamknij' : 'narzedzia'" /> {{ siatka ? 'Schowaj' : 'Buduj' }}
         </button>
       </template>

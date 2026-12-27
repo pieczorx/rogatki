@@ -26,7 +26,9 @@ onBeforeUnmount(() => clearInterval(zegar))
 
 /** Kłopoty na górze: to jedyne wiersze, które czegoś chcą od gracza */
 const WAGA = {zle: 0, stoi: 1, dobrze: 2} as const
-const rzedy = computed(() => (lista.value ?? []).toSorted((a, b) => WAGA[STATUS[a.status].ton] - WAGA[STATUS[b.status].ton] || b.earned - a.earned))
+const rzedy = computed(() =>
+  (lista.value ?? []).toSorted((a, b) => WAGA[STATUS[a.status].ton] - WAGA[STATUS[b.status].ton] || b.earned - a.earned)
+)
 const razem = computed(() => rzedy.value.reduce((s, t) => s + t.earned, 0))
 const klopoty = computed(() => rzedy.value.filter(t => STATUS[t.status].ton === 'zle').length)
 </script>
@@ -34,10 +36,18 @@ const klopoty = computed(() => rzedy.value.filter(t => STATUS[t.status].ton === 
 <template>
   <Arkusz tytul="Moje pociągi" :podtytul="lista?.length ? `Razem zarobiły ${kwota(razem)}` : undefined">
     <section class="sekcja">
-      <p v-if="klopoty" class="uwaga odstep"><Ikona znak="narzedzia" /> {{ ile(klopoty, 'pociąg potrzebuje', 'pociągi potrzebują', 'pociągów potrzebuje') }} pomocy</p>
+      <p v-if="klopoty" class="uwaga odstep">
+        <Ikona znak="narzedzia" /> {{ ile(klopoty, 'pociąg potrzebuje', 'pociągi potrzebują', 'pociągów potrzebuje') }} pomocy
+      </p>
       <ul v-if="rzedy.length">
         <li v-for="(t, i) in rzedy" :key="t.id">
-          <button type="button" class="wiersz" :data-start="i === 0 || undefined" :title="`Pokaż: ${t.name}`" @click="actions.lookAt(t.x, t.y)">
+          <button
+            type="button"
+            class="wiersz"
+            :data-start="i === 0 || undefined"
+            :title="`Pokaż: ${t.name}`"
+            @click="actions.lookAt(t.x, t.y)"
+          >
             <Model :pojazd="vehicle(t.type)" :szer="92" :wys="44" przytnij />
             <span class="nazwa">
               {{ t.name }}
@@ -45,11 +55,19 @@ const klopoty = computed(() => rzedy.value.filter(t => STATUS[t.status].ton === 
             </span>
             <b class="liczba">{{ kwota(t.earned) }}</b>
           </button>
-          <button type="button" class="wejdz" :aria-label="`Otwórz ${t.name}`" @click="openPanel({kind: 'pociag', id: t.id})"><Ikona znak="dalej" /></button>
+          <button type="button" class="wejdz" :aria-label="`Otwórz ${t.name}`" @click="openPanel({kind: 'pociag', id: t.id})">
+            <Ikona znak="dalej" />
+          </button>
         </li>
       </ul>
       <p v-else-if="blad">Lista nie przyszła. Spróbujemy znowu za chwilę.</p>
-      <p v-else-if="lista">{{ (ui.me?.stats.stacje ?? 0) < 2 ? 'Postaw dwie stacje, a pierwsza drezyna przyjedzie sama i za darmo.' : 'Żaden pociąg teraz nie jeździ. Następny czeka w kasie na stacji.' }}</p>
+      <p v-else-if="lista">
+        {{
+          (ui.me?.stats.stacje ?? 0) < 2
+            ? 'Postaw dwie stacje, a pierwsza drezyna przyjedzie sama i za darmo.'
+            : 'Żaden pociąg teraz nie jeździ. Następny czeka w kasie na stacji.'
+        }}
+      </p>
       <p v-else class="cicho">Szukamy pociągów…</p>
     </section>
   </Arkusz>

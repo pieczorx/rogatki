@@ -30,7 +30,8 @@ export const NARZEDZIA: readonly Narzedzie[] = [
 ]
 
 /** Poziom, który odblokuje narzędzie, albo null, gdy już wolno */
-export const zamkniete = (n: Narzedzie): number | null => (n.blokada && !canUse(n.blokada, ui.me?.level ?? 1) ? TOOL_LEVEL[n.blokada] : null)
+export const zamkniete = (n: Narzedzie): number | null =>
+  n.blokada && !canUse(n.blokada, ui.me?.level ?? 1) ? TOOL_LEVEL[n.blokada] : null
 
 /** Który przycisk paska świeci się dla tego, co jest w ręku albo na ekranie */
 export function wybrane(): string | null {
@@ -90,7 +91,11 @@ export function opisNarzedzia(t: BuildTool): Opis {
       return {nazwa: 'Granice miasta', ikona: 'granica', krok: 'Wskaż działkę tuż za granicą'}
     case 'budynek': {
       const b = buildingType(t.type)
-      const krok = b.deposit ? `Wskaż złoże: ${GOODS[b.deposit].name.toLowerCase()}` : b.nearWater ? 'Wskaż miejsce w swoim mieście, nad wodą' : 'Wskaż miejsce w swoim mieście'
+      const krok = b.deposit
+        ? `Wskaż złoże: ${GOODS[b.deposit].name.toLowerCase()}`
+        : b.nearWater
+          ? 'Wskaż miejsce w swoim mieście, nad wodą'
+          : 'Wskaż miejsce w swoim mieście'
       return {nazwa: b.name, ikona: 'budynki', krok, cena: b.price ?? 0}
     }
   }

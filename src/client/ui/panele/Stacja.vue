@@ -25,7 +25,14 @@ const czekaja = computed(() => {
   return st.waiting
     .map(([id, n]) => {
       const t = world.towns.get(id)
-      return {id, n, t, nazwa: t?.name ?? 'Nieznane miejsce', kat: t ? kat(t.x - st.x, t.y - st.y) : 0, daleko: t ? Math.round(Math.hypot(t.x - st.x, t.y - st.y)) : 0}
+      return {
+        id,
+        n,
+        t,
+        nazwa: t?.name ?? 'Nieznane miejsce',
+        kat: t ? kat(t.x - st.x, t.y - st.y) : 0,
+        daleko: t ? Math.round(Math.hypot(t.x - st.x, t.y - st.y)) : 0
+      }
     })
     .filter(w => w.n > 0)
     .sort((a, b) => b.n - a.n)
@@ -77,7 +84,9 @@ const czekaNaDrezyne = computed(() => moja.value && s.value?.layer === 'rail' &&
         </li>
       </ul>
       <p v-else-if="miasto">Peron jest pusty. Ludzie z miejscowości {{ miasto.name }} przyjdą, gdy tory połączą ją z inną.</p>
-      <p v-else class="uwaga"><Ikona znak="dom" /> Za daleko od domów. Stacja działa najdalej {{ STATION_TOWN_REACH }} pól od miejscowości.</p>
+      <p v-else class="uwaga">
+        <Ikona znak="dom" /> Za daleko od domów. Stacja działa najdalej {{ STATION_TOWN_REACH }} pól od miejscowości.
+      </p>
       <button v-if="czekaja.length > 6" type="button" class="guzik wiecej" @click="wszystkie = !wszystkie">
         {{ wszystkie ? 'Pokaż mniej' : `Pokaż jeszcze ${czekaja.length - 6}` }}
       </button>
@@ -103,7 +112,10 @@ const czekaNaDrezyne = computed(() => moja.value && s.value?.layer === 'rail' &&
     <section v-if="moja" class="sekcja">
       <h3>Rozbudowa</h3>
       <template v-if="s.level < MAX_STATION_LEVEL">
-        <p class="zysk">Zmieści {{ ile(stationRoom(s.level + 1), 'osobę', 'osoby', 'osób') }} zamiast {{ liczba(miejsce) }}, a pociąg może stanąć dalej od peronu.</p>
+        <p class="zysk">
+          Zmieści {{ ile(stationRoom(s.level + 1), 'osobę', 'osoby', 'osób') }} zamiast {{ liczba(miejsce) }}, a pociąg może stanąć dalej od
+          peronu.
+        </p>
         <Bilet :opis="`Poziom ${s.level + 1}`" :cena="stationCost(s.level + 1)" @kup="act({t: 'ulepsz-stacje', id})" />
       </template>
       <p v-else>Większej stacji w tym świecie nie ma.</p>
@@ -112,7 +124,13 @@ const czekaNaDrezyne = computed(() => moja.value && s.value?.layer === 'rail' &&
 
     <template #dol>
       <p v-if="czekaNaDrezyne" class="gratis">Postaw drugą stację, a pierwsza drezyna przyjedzie sama i za darmo.</p>
-      <button type="button" class="guzik sklep" :class="{pelny: !czekaNaDrezyne}" data-start @click="openPanel({kind: 'sklep', station: id})">
+      <button
+        type="button"
+        class="guzik sklep"
+        :class="{pelny: !czekaNaDrezyne}"
+        data-start
+        @click="openPanel({kind: 'sklep', station: id})"
+      >
         <Ikona znak="sklep" /> {{ s.layer === 'tram' ? 'Kup tramwaj' : 'Kup pociąg albo wagony' }}
       </button>
     </template>

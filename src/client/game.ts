@@ -224,7 +224,12 @@ export class Play {
   #wrongWay(m: Motion, info: TrainInfo): boolean {
     if (m.v > 0) return false
     const head = headTile(m)
-    const here = nearest([...world.stations.values()].filter(s => s.layer === info.layer), head.x + 0.5, head.y + 0.5, 6)
+    const here = nearest(
+      [...world.stations.values()].filter(s => s.layer === info.layer),
+      head.x + 0.5,
+      head.y + 0.5,
+      6
+    )
     return facesDeadEnd(m, info.layer, this.#trains.consist(info.id)?.length ?? 1, here?.id ?? null)
   }
 
@@ -341,7 +346,8 @@ export class Play {
     if (ui.panel) openPanel(null)
     if (ui.me?.riding != null) return
     this.#look = null
-    if (this.#stroll.start(this.#self, at)) this.#puffs.add(at.x, world.ground(at.x, at.y) + 0.12, at.y, {color: '#ffffff', size: 0.34, grow: 0.3, life: 0.45, vy: 0.2})
+    if (this.#stroll.start(this.#self, at))
+      this.#puffs.add(at.x, world.ground(at.x, at.y) + 0.12, at.y, {color: '#ffffff', size: 0.34, grow: 0.3, life: 0.45, vy: 0.2})
   }
 
   // --- Polecenia ---
@@ -391,7 +397,11 @@ export class Play {
   #built(action: Action): void {
     pad.wzor('stukot')
     const dust = (x: number, y: number, n: number): void =>
-      this.#puffs.burst(x + 0.5, world.ground(x + 0.5, y + 0.5) + 0.12, y + 0.5, n, 0.8, ['#d9c9a8', '#efe5cf'], {size: 0.18, vy: 0.7, life: 0.6})
+      this.#puffs.burst(x + 0.5, world.ground(x + 0.5, y + 0.5) + 0.12, y + 0.5, n, 0.8, ['#d9c9a8', '#efe5cf'], {
+        size: 0.18,
+        vy: 0.7,
+        life: 0.6
+      })
     if (action.t === 'tor' || action.t === 'droga') for (const [x, y] of action.path.slice(0, 60)) dust(x, y, 2)
     else if (action.t === 'zburz-tor') for (const [x, y] of action.tiles.slice(0, 40)) dust(x, y, 3)
     else if (action.t === 'stacja' || action.t === 'budynek') dust(action.x, action.y, 12)
@@ -435,7 +445,13 @@ export class Play {
       if (!t) continue
       const mine = t.owner === me.id
       if (mine && !t.driver) add(`wsiadz${id}`, 'wsiadz', `Wsiądź: ${t.name}`, () => void act({t: 'wsiadz', train: id}))
-      else if (t.driver) add(`jedz${id}`, 'wsiadz', mine ? `Przejedź się: ${t.name}` : `Zabierz się: ${t.ownerName}`, () => void act({t: 'wsiadz', train: id}))
+      else if (t.driver)
+        add(
+          `jedz${id}`,
+          'wsiadz',
+          mine ? `Przejedź się: ${t.name}` : `Zabierz się: ${t.ownerName}`,
+          () => void act({t: 'wsiadz', train: id})
+        )
       if (mine) add(`pociag${id}`, 'pociag', t.name, () => openPanel({kind: 'pociag', id}))
     }
     const station = nearest(world.stations.values(), x, y, REACH + 0.6)
@@ -468,10 +484,22 @@ export class Play {
     } else if (e.t === 'trabi') {
       const spot = this.#trains.spot(e.train)
       if (!spot) return
-      this.#floats.add(spot.x, spot.z + 1.2, spot.y, HORNS[Math.floor(Math.random() * HORNS.length)]!, 'krzyk', {life: 0.9, rise: 0.5, size: 0.9})
+      this.#floats.add(spot.x, spot.z + 1.2, spot.y, HORNS[Math.floor(Math.random() * HORNS.length)]!, 'krzyk', {
+        life: 0.9,
+        rise: 0.5,
+        size: 0.9
+      })
       for (const side of [-0.5, 0, 0.5]) {
         const a = spot.angle + side
-        this.#puffs.add(spot.x + Math.cos(a) * 0.5, spot.z + 0.45, spot.y + Math.sin(a) * 0.5, {color: '#ffffff', size: 0.1, grow: 3, life: 0.4, vx: Math.cos(a) * 3.4, vz: Math.sin(a) * 3.4, vy: 0.2})
+        this.#puffs.add(spot.x + Math.cos(a) * 0.5, spot.z + 0.45, spot.y + Math.sin(a) * 0.5, {
+          color: '#ffffff',
+          size: 0.1,
+          grow: 3,
+          life: 0.4,
+          vx: Math.cos(a) * 3.4,
+          vz: Math.sin(a) * 3.4,
+          vy: 0.2
+        })
       }
     } else if (e.t === 'bum') {
       const near = Math.hypot(e.x - this.#self.x, e.y - this.#self.y)
@@ -483,13 +511,24 @@ export class Play {
       }
     } else if (e.t === 'krzyk') {
       const w = world.players.get(e.player)
-      if (w) this.#floats.add(w.x, 0, w.y, e.text, 'krzyk', {life: 1.7, rise: 0.15, follow: () => ({x: w.x, y: world.ground(w.x, w.y) + 1.55, z: w.y})})
+      if (w)
+        this.#floats.add(w.x, 0, w.y, e.text, 'krzyk', {
+          life: 1.7,
+          rise: 0.15,
+          follow: () => ({x: w.x, y: world.ground(w.x, w.y) + 1.55, z: w.y})
+        })
     } else if (e.t === 'awans') {
       const w = world.players.get(e.player)
       if (!w) return
       const h = world.ground(w.x, w.y)
       this.#floats.add(w.x, h + 1.6, w.y, `POZIOM ${e.level}!`, 'zarobek', {size: 1.5, life: 3, rise: 1.3})
-      this.#puffs.burst(w.x, h + 1.2, w.y, 34, 2.2, ['#d8322a', '#f7f5ee', '#f6c915', '#1f8f5f', '#3f9fc7'], {size: 0.12, grow: 1, vy: 4.6, fall: 6, life: 1.8})
+      this.#puffs.burst(w.x, h + 1.2, w.y, 34, 2.2, ['#d8322a', '#f7f5ee', '#f6c915', '#1f8f5f', '#3f9fc7'], {
+        size: 0.12,
+        grow: 1,
+        vy: 4.6,
+        fall: 6,
+        life: 1.8
+      })
       if (e.player === me) pad.wzor('wygrana')
     }
   }
@@ -518,7 +557,10 @@ export class Play {
     }
     const {focus} = this.#stage
     // Na niskim ekranie telefonu ten sam napis miałby połowę pikseli
-    const grow = Math.max(0.8, Math.min(2.3, this.#stage.distance / 30)) * Math.max(1, Math.min(1.9, 800 / window.innerHeight)) * (window.innerWidth < 500 ? 1.3 : 1)
+    const grow =
+      Math.max(0.8, Math.min(2.3, this.#stage.distance / 30)) *
+      Math.max(1, Math.min(1.9, 800 / window.innerHeight)) *
+      (window.innerWidth < 500 ? 1.3 : 1)
     this.#build.update()
     this.#overlay.show(this.#draft(), grow, now)
     this.#ground.work(focus.x, focus.z, this.#jump ? 30 : 5)
@@ -573,7 +615,9 @@ export class Play {
       if (ui.tool && this.#pointer.inside && this.#controls.mode === 'mysz') this.#hover(this.#pointer.x, this.#pointer.y)
     }
     const front = ui.drive ? this.#trains.spot(ui.drive.train) : null
-    const lit = front ? {x: front.x + Math.cos(front.angle) * 2.6, y: front.y + Math.sin(front.angle) * 2.6} : {x: this.#self.x + Math.sin(this.#stage.turned) * 1.5, y: this.#self.y + Math.cos(this.#stage.turned) * 1.5}
+    const lit = front
+      ? {x: front.x + Math.cos(front.angle) * 2.6, y: front.y + Math.sin(front.angle) * 2.6}
+      : {x: this.#self.x + Math.sin(this.#stage.turned) * 1.5, y: this.#self.y + Math.cos(this.#stage.turned) * 1.5}
     this.#stage.lamp.position.set(lit.x, world.ground(lit.x, lit.y) + 1.7, lit.y)
     this.#stage.follow(x, world.ground(x, y) + 0.4, y, this.#jump)
     this.#jump = false
@@ -597,7 +641,12 @@ export class Play {
       // Pilniejsza podpowiedź na początku listy zawsze zabiera przycisk
       const same = prompts[0]?.id === ui.prompts[0]?.id
       const chosen = ui.prompts[ui.pick]?.id
-      ui.pick = same ? Math.max(0, prompts.findIndex(p => p.id === chosen)) : 0
+      ui.pick = same
+        ? Math.max(
+            0,
+            prompts.findIndex(p => p.id === chosen)
+          )
+        : 0
       ui.prompts = prompts
     }
     pad.spusty(ui.drive ? 'obrot' : 'brak')

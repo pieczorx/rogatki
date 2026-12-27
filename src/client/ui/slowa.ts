@@ -12,7 +12,8 @@ export const ile = (n: number, jeden: string, kilka: string, wiele: string): str
 const FORMAT = new Intl.NumberFormat('pl-PL', {maximumFractionDigits: 0, useGrouping: 'always'})
 export const liczba = (n: number): string => FORMAT.format(Math.round(n))
 /** Kwota do przycisku. Milion skracamy, bo w bilecie nie ma na niego miejsca. */
-export const kwota = (n: number): string => (n >= 10_000_000 ? `${(n / 1_000_000).toLocaleString('pl-PL', {maximumFractionDigits: 1})} mln zł` : `${liczba(n)} zł`)
+export const kwota = (n: number): string =>
+  n >= 10_000_000 ? `${(n / 1_000_000).toLocaleString('pl-PL', {maximumFractionDigits: 1})} mln zł` : `${liczba(n)} zł`
 
 /** 7 pól na sekundę to w tej grze 110 km/h */
 export const naKmh = (speed: number): number => Math.round((speed * 110) / 7 / 5) * 5

@@ -65,7 +65,9 @@ function kasuj(): void {
   box-shadow: 0 2px 0 var(--karton-c);
   font: 700 23px/1 var(--napis);
   text-align: left;
-  transition: translate 0.08s, filter 0.12s;
+  transition:
+    translate 0.08s,
+    filter 0.12s;
 }
 
 .bilet:hover:not(:disabled) {

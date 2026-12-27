@@ -33,7 +33,20 @@ export function groundGeometry(c: ClientChunk): BufferGeometry {
   let k = 0
   const x0 = c.cx * CHUNK
   const z0 = c.cy * CHUNK
-  const tri = (ax: number, ah: number, az: number, bx: number, bh: number, bz: number, cx: number, ch: number, cz: number, paint: string, tint: number, wet: boolean): void => {
+  const tri = (
+    ax: number,
+    ah: number,
+    az: number,
+    bx: number,
+    bh: number,
+    bz: number,
+    cx: number,
+    ch: number,
+    cz: number,
+    paint: string,
+    tint: number,
+    wet: boolean
+  ): void => {
     const ux = bx - ax
     const uy = bh - ah
     const uz = bz - az
@@ -150,7 +163,12 @@ export function waterGeometry(c: ClientChunk): BufferGeometry | null {
           [-1, 1],
           [1, -1]
         ].find(([dx, dy]) => wet(x + dx!, y + dy!))
-        const low = Math.min(c.height[y * (CHUNK + 1) + x]!, c.height[y * (CHUNK + 1) + x + 1]!, c.height[(y + 1) * (CHUNK + 1) + x]!, c.height[(y + 1) * (CHUNK + 1) + x + 1]!)
+        const low = Math.min(
+          c.height[y * (CHUNK + 1) + x]!,
+          c.height[y * (CHUNK + 1) + x + 1]!,
+          c.height[(y + 1) * (CHUNK + 1) + x]!,
+          c.height[(y + 1) * (CHUNK + 1) + x + 1]!
+        )
         if (!near && low >= WATER_LEVEL) continue
         tint = near ? WATER[c.kind[(y + near[1]!) * CHUNK + x + near[0]!] as Terrain]! : WATER[Terrain.LAKE]!
       }

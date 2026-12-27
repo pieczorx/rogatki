@@ -259,7 +259,8 @@ export class Hub {
     this.#sendChunks()
     const {game} = this
     game.pace = game.sessions.size > BUSY ? 2 : 1
-    if (game.tick % ONLINE_TICKS === 0 && game.sessions.size !== this.#online) this.#everyone.push(['online', (this.#online = game.sessions.size)])
+    if (game.tick % ONLINE_TICKS === 0 && game.sessions.size !== this.#online)
+      this.#everyone.push(['online', (this.#online = game.sessions.size)])
 
     const motion = game.takeMotion()
     const packs = new Map<number, Buffer>()

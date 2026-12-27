@@ -23,11 +23,28 @@ export class Floats {
     this.#scene = scene
   }
 
-  add(x: number, y: number, z: number, text: string, style: LabelStyle, o: {life?: number; rise?: number; size?: number; follow?: Float['follow']} = {}): void {
+  add(
+    x: number,
+    y: number,
+    z: number,
+    text: string,
+    style: LabelStyle,
+    o: {life?: number; rise?: number; size?: number; follow?: Float['follow']} = {}
+  ): void {
     if (this.#list.length > 40) this.#drop(0)
     const sprite = label(text, style)
     this.#scene.add(sprite)
-    this.#list.push({sprite, x, y, z, age: 0, life: o.life ?? 1.8, rise: o.rise ?? 1.1, size: o.size ?? 1, ...(o.follow ? {follow: o.follow} : {})})
+    this.#list.push({
+      sprite,
+      x,
+      y,
+      z,
+      age: 0,
+      life: o.life ?? 1.8,
+      rise: o.rise ?? 1.1,
+      size: o.size ?? 1,
+      ...(o.follow ? {follow: o.follow} : {})
+    })
   }
 
   say(x: number, y: number, z: number, text: string, life = 2.4): void {

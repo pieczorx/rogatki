@@ -150,7 +150,9 @@ strong {
 
 .zmiana-enter-active,
 .zmiana-leave-active {
-  transition: opacity 0.2s, translate 0.2s;
+  transition:
+    opacity 0.2s,
+    translate 0.2s;
 }
 
 .zmiana-enter-from {

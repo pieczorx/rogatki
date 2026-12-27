@@ -122,7 +122,14 @@ export class Build {
   /** Podpis głównego przycisku */
   get offer(): string {
     const cost = this.#idea?.plan.cost
-    const verb = this.#tool?.kind === 'burz' ? 'Zburz' : this.#tool?.kind === 'krowa' ? 'Postaw krowę' : this.#tool?.kind === 'miasto' ? 'Tutaj' : 'Buduj'
+    const verb =
+      this.#tool?.kind === 'burz'
+        ? 'Zburz'
+        : this.#tool?.kind === 'krowa'
+          ? 'Postaw krowę'
+          : this.#tool?.kind === 'miasto'
+            ? 'Tutaj'
+            : 'Buduj'
     return cost ? `${verb} · ${zl(cost)}` : verb
   }
 
@@ -301,7 +308,8 @@ export class Build {
     }
     const draft: Draft = {path: {tiles: path, bad: check.error !== null, badAt: check.at}}
     if (check.error) return {draft, plan, actions: null}
-    if (!this.#near(to) || !this.#near(from)) return this.#fail({path: {tiles: path, bad: true}}, 'Za daleko, trzeba podejść bliżej', {length: check.added})
+    if (!this.#near(to) || !this.#near(from))
+      return this.#fail({path: {tiles: path, bad: true}}, 'Za daleko, trzeba podejść bliżej', {length: check.added})
     if (path.length > MAX_TILES) return this.#fail({path: {tiles: path, bad: true}}, 'Za długi odcinek naraz')
     const text = check.added ? `${count(check.added, 'pole', 'pola', 'pól')} · ${zl(check.cost)}` : 'Połącz'
     return {
@@ -314,10 +322,18 @@ export class Build {
 
   #road(to: Point): Idea {
     const from = this.#start
-    if (!from || same(from, to)) return {draft: {cursor: {x: to.x, y: to.y, size: 1, color: '#ffe14a'}}, plan: {...EMPTY, started: from !== null}, actions: null}
+    if (!from || same(from, to))
+      return {draft: {cursor: {x: to.x, y: to.y, size: 1, color: '#ffe14a'}}, plan: {...EMPTY, started: from !== null}, actions: null}
     const options = [corner(from, to, true), corner(from, to, false)].map(path => ({path, ...this.#roadCost(path)}))
     const best = options.sort((a, b) => Number(a.error !== null) - Number(b.error !== null) || a.cost - b.cost)[0]!
-    const plan: BuildPlan = {...EMPTY, cost: best.cost, length: best.path.length, crossings: best.crossings, started: true, error: best.error}
+    const plan: BuildPlan = {
+      ...EMPTY,
+      cost: best.cost,
+      length: best.path.length,
+      crossings: best.crossings,
+      started: true,
+      error: best.error
+    }
     const draft: Draft = {path: {tiles: best.path, bad: best.error !== null, badAt: best.at}}
     if (best.error) return {draft, plan, actions: null}
     return {draft, plan, actions: [{t: 'droga', path: best.path.map(p => [p.x, p.y])}], next: to}
@@ -385,7 +401,12 @@ export class Build {
         actions: [{t: 'zburz-stacje', id: station.id}]
       }
     }
-    if (layer) return {draft: {tiles: {at: [hover], color: red}}, plan: {...EMPTY, length: 1}, actions: [{t: 'zburz-tor', layer, tiles: [[hover.x, hover.y]]}]}
+    if (layer)
+      return {
+        draft: {tiles: {at: [hover], color: red}},
+        plan: {...EMPTY, length: 1},
+        actions: [{t: 'zburz-tor', layer, tiles: [[hover.x, hover.y]]}]
+      }
     return {draft: {cursor: {x: hover.x, y: hover.y, size: 1, color: '#ffffff'}}, plan: EMPTY, actions: null}
   }
 
@@ -450,7 +471,8 @@ export class Build {
     const cursor = {x, y, size, color: '#ffe14a'}
     const bad = (error: string): Idea => this.#fail({ghost: {...ghost, bad: true}, cursor: {...cursor, color: '#ff4b3e'}}, error)
     const deposit = world.deposit(x, y)
-    if (type.deposit && (deposit?.resource !== type.deposit || deposit.x !== x || deposit.y !== y)) return bad('To stawia się dokładnie na złożu')
+    if (type.deposit && (deposit?.resource !== type.deposit || deposit.x !== x || deposit.y !== y))
+      return bad('To stawia się dokładnie na złożu')
     for (let dx = 0; dx < size; dx++) {
       for (let dy = 0; dy < size; dy++) {
         const tx = x + dx

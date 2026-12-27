@@ -79,7 +79,17 @@ function centreLine(x: number, y: number, from: Dir | null, to: Dir, level: (x: 
 }
 
 /** Listwa wzdłuż linii: przekrój to trapez od `low` do `high`, przesunięty w bok o `shift` */
-function ribbon(s: Shape, line: readonly Knot[], shift: number, wide: number, top: number, low: number, high: number, color: string, side = color): void {
+function ribbon(
+  s: Shape,
+  line: readonly Knot[],
+  shift: number,
+  wide: number,
+  top: number,
+  low: number,
+  high: number,
+  color: string,
+  side = color
+): void {
   const at = (k: Knot, off: number, h: number): Vec => [k.x + k.nx * (shift + off), k.y + h, k.z + k.nz * (shift + off)]
   for (let i = 1; i < line.length; i++) {
     const a = line[i - 1]!
@@ -100,7 +110,13 @@ function* along(line: readonly Knot[], gap: number): Generator<Knot> {
     const l = Math.hypot(b.x - a.x, b.z - a.z)
     while (next <= done + l) {
       const t = (next - done) / l
-      yield {x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t, nx: a.nx + (b.nx - a.nx) * t, nz: a.nz + (b.nz - a.nz) * t}
+      yield {
+        x: a.x + (b.x - a.x) * t,
+        y: a.y + (b.y - a.y) * t,
+        z: a.z + (b.z - a.z) * t,
+        nx: a.nx + (b.nx - a.nx) * t,
+        nz: a.nz + (b.nz - a.nz) * t
+      }
       next += gap
     }
     done += l
@@ -200,11 +216,18 @@ function drawRoad(s: Shape, x: number, y: number, mask: number, paved: boolean):
   if (square) {
     const h = levelOf(x, y) + high
     const r = ROAD + 0.02
-    s.quad([x + 0.5 - r, h, y + 0.5 - r], [x + 0.5 - r, h, y + 0.5 + r], [x + 0.5 + r, h, y + 0.5 + r], [x + 0.5 + r, h, y + 0.5 - r], color)
+    s.quad(
+      [x + 0.5 - r, h, y + 0.5 - r],
+      [x + 0.5 - r, h, y + 0.5 + r],
+      [x + 0.5 + r, h, y + 0.5 + r],
+      [x + 0.5 + r, h, y + 0.5 - r],
+      color
+    )
   }
   for (const [a, b] of square ? dirsOf(sides).map((d): [null, Dir] => [null, d]) : ways(sides)) {
     const line = centreLine(x, y, a, b, levelOf)
-    if (square) line[0] = {...line[0]!, x: line[0]!.x + (line.at(-1)!.x - line[0]!.x) * 0.72, z: line[0]!.z + (line.at(-1)!.z - line[0]!.z) * 0.72}
+    if (square)
+      line[0] = {...line[0]!, x: line[0]!.x + (line.at(-1)!.x - line[0]!.x) * 0.72, z: line[0]!.z + (line.at(-1)!.z - line[0]!.z) * 0.72}
     ribbon(s, line, 0, ROAD + 0.05, ROAD, low, high, color, deck ? '#b7b0a6' : '#8f8272')
     if (paved) for (const side of [-1, 1]) ribbon(s, line, side * (ROAD + 0.055), 0.05, 0.05, low, high + 0.02, '#c9c3b8')
     if (countDirs(mask) === 2 && !world.rail(x, y)) {

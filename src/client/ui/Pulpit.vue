@@ -78,7 +78,14 @@ const kreski = computed(() => {
 
       <div class="rozjazd" :class="{teraz: drive.junction}" role="group" aria-label="Kierunek na rozjeździe">
         <span class="napis">{{ drive.junction ? 'Rozjazd! Dokąd?' : 'Na rozjeździe' }}</span>
-        <button v-for="k in KIERUNKI" :key="k.v" type="button" :aria-pressed="drive.steer === k.v" :aria-label="k.nazwa" @click="actions.steer(k.v)">
+        <button
+          v-for="k in KIERUNKI"
+          :key="k.v"
+          type="button"
+          :aria-pressed="drive.steer === k.v"
+          :aria-label="k.nazwa"
+          @click="actions.steer(k.v)"
+        >
           <Ikona :znak="k.znak" />
         </button>
       </div>
@@ -100,7 +107,9 @@ const kreski = computed(() => {
 
       <div class="nastawnik" role="group" aria-label="Nastawnik">
         <span class="napis">{{ drive.throttle > 0 ? 'Jedzie' : stoi ? 'Stoi' : drive.throttle < 0 ? 'Hamuje' : 'Toczy się' }}</span>
-        <button type="button" class="hamulec" :aria-pressed="drive.throttle === -1" @click="nastaw(-1)"><Ikona znak="hamulec" /> Hamuj</button>
+        <button type="button" class="hamulec" :aria-pressed="drive.throttle === -1" @click="nastaw(-1)">
+          <Ikona znak="hamulec" /> Hamuj
+        </button>
         <button type="button" class="gaz" :aria-pressed="drive.throttle === 1" @click="nastaw(1)"><Ikona znak="gaz" /> Jedź</button>
       </div>
 

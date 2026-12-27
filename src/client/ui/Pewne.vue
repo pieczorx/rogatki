@@ -26,7 +26,9 @@ onBeforeUnmount(() => clearTimeout(budzik))
 
 <template>
   <div class="rzad">
-    <button v-if="!pyta" type="button" class="guzik grozny" :disabled="disabled" @click="zapytaj"><Ikona :znak="ikona" /> {{ opis }}</button>
+    <button v-if="!pyta" type="button" class="guzik grozny" :disabled="disabled" @click="zapytaj">
+      <Ikona :znak="ikona" /> {{ opis }}
+    </button>
     <template v-else>
       <button ref="tak" type="button" class="guzik grozny pelny" @click="koniec(true)">{{ pytanie }}</button>
       <button type="button" class="guzik" @click="koniec(false)">Zostaw</button>

@@ -26,11 +26,29 @@ async function zaloz(): Promise<void> {
     <form class="sekcja" @submit.prevent="nazwa.trim() && zaloz()">
       <label for="nazwa-miasta">Jak się nazywa?</label>
       <div class="para">
-        <input id="nazwa-miasta" v-model="nazwa" class="pole" maxlength="24" autocomplete="off" spellcheck="false" enterkeyhint="done" data-start />
-        <button type="button" class="guzik" aria-label="Wylosuj nazwę" @click="nazwa = villageName(Math.random)"><Ikona znak="kostka" /></button>
+        <input
+          id="nazwa-miasta"
+          v-model="nazwa"
+          class="pole"
+          maxlength="24"
+          autocomplete="off"
+          spellcheck="false"
+          enterkeyhint="done"
+          data-start
+        />
+        <button type="button" class="guzik" aria-label="Wylosuj nazwę" @click="nazwa = villageName(Math.random)">
+          <Ikona znak="kostka" />
+        </button>
       </div>
       <p>Na start dostaje rynek, kawałek drogi i pierwsze domy. Przez godzinę nikt go nie odkupi.</p>
-      <Bilet opis="Załóż miasto" :cena="FOUND_COST" :poziom="TOOL_LEVEL.miasto" :powod="nazwa.trim() ? undefined : 'wpisz nazwę'" :czeka="czeka" @kup="zaloz" />
+      <Bilet
+        opis="Załóż miasto"
+        :cena="FOUND_COST"
+        :poziom="TOOL_LEVEL.miasto"
+        :powod="nazwa.trim() ? undefined : 'wpisz nazwę'"
+        :czeka="czeka"
+        @kup="zaloz"
+      />
     </form>
   </Arkusz>
 </template>

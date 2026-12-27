@@ -96,7 +96,11 @@ export function shout(g: Game, p: Player): boolean {
     heard = o.kind
     frighten(g, o, 2, p)
   }
-  g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'krzyk', player: p.id, text: heard === 'krowa' ? 'SIO Z TORÓW!' : heard ? 'WYŁAM SZLABAN!' : 'Halo?!'})
+  g.out.chunk(chunkAt(p.x, p.y), 'efekt', {
+    t: 'krzyk',
+    player: p.id,
+    text: heard === 'krowa' ? 'SIO Z TORÓW!' : heard ? 'WYŁAM SZLABAN!' : 'Halo?!'
+  })
   return heard !== null
 }
 

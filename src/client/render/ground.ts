@@ -139,9 +139,48 @@ export class Ground {
 }
 
 const PUFF = new Shape()
-  .lathe(0, 0, 0, [[0, -0.5], [0.8, -0.32], [1, 0.05], [0.62, 0.5], [0, 0.66]], '#ffffff', 7)
-  .lathe(0.95, -0.1, 0.25, [[0, -0.36], [0.6, -0.2], [0.7, 0.1], [0.36, 0.4], [0, 0.48]], '#f4f8ff', 6)
-  .lathe(-0.85, -0.12, -0.2, [[0, -0.34], [0.56, -0.18], [0.64, 0.1], [0.3, 0.36], [0, 0.42]], '#eef4fd', 6)
+  .lathe(
+    0,
+    0,
+    0,
+    [
+      [0, -0.5],
+      [0.8, -0.32],
+      [1, 0.05],
+      [0.62, 0.5],
+      [0, 0.66]
+    ],
+    '#ffffff',
+    7
+  )
+  .lathe(
+    0.95,
+    -0.1,
+    0.25,
+    [
+      [0, -0.36],
+      [0.6, -0.2],
+      [0.7, 0.1],
+      [0.36, 0.4],
+      [0, 0.48]
+    ],
+    '#f4f8ff',
+    6
+  )
+  .lathe(
+    -0.85,
+    -0.12,
+    -0.2,
+    [
+      [0, -0.34],
+      [0.56, -0.18],
+      [0.64, 0.1],
+      [0.3, 0.36],
+      [0, 0.42]
+    ],
+    '#eef4fd',
+    6
+  )
 
 const PUFFS = 13
 /** Kawałki w tej odległości od środka obrazu dostają chmury, jeśli nikt ich nie odkrył */
@@ -192,7 +231,11 @@ export class Clouds {
         }
         for (let i = 0; i < PUFFS; i++) {
           const h = hash(cx, cy, i)
-          spot.set((cx + ((i % 4) + 0.2 + chance(h, 1) * 0.6) / 4) * CHUNK, 3.4 + chance(h, 2) * 1.6 + (1 - left) * 3, (cy + (Math.floor(i / 4) + 0.2 + chance(h, 3) * 0.6) / 3.4) * CHUNK)
+          spot.set(
+            (cx + ((i % 4) + 0.2 + chance(h, 1) * 0.6) / 4) * CHUNK,
+            3.4 + chance(h, 2) * 1.6 + (1 - left) * 3,
+            (cy + (Math.floor(i / 4) + 0.2 + chance(h, 3) * 0.6) / 3.4) * CHUNK
+          )
           turn.setFromAxisAngle(up, chance(h, 4) * 6.28)
           const s = (4.6 + chance(h, 5) * 3) * Math.sqrt(left)
           size.set(s * 1.15, s * 0.55, s)

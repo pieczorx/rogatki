@@ -86,14 +86,23 @@ const jak = ref<keyof typeof STEROWANIE>(document.documentElement.dataset.wejsci
     <section class="sekcja">
       <label v-for="[pole, nazwa, znak] in GLOSNOSC" :key="pole" class="suwak">
         <span><Ikona :znak="znak" /> {{ nazwa }}</span>
-        <input v-model.number="profile[pole]" type="range" min="0" max="1" step="0.05" :aria-valuetext="`${Math.round(profile[pole] * 100)} procent`" />
+        <input
+          v-model.number="profile[pole]"
+          type="range"
+          min="0"
+          max="1"
+          step="0.05"
+          :aria-valuetext="`${Math.round(profile[pole] * 100)} procent`"
+        />
       </label>
     </section>
 
     <section class="sekcja">
       <h3>Jakość obrazu</h3>
       <div class="wybor" role="group" aria-label="Jakość obrazu">
-        <button v-for="[q, nazwa] in JAKOSC" :key="nazwa" type="button" :aria-pressed="profile.quality === q" @click="profile.quality = q">{{ nazwa }}</button>
+        <button v-for="[q, nazwa] in JAKOSC" :key="nazwa" type="button" :aria-pressed="profile.quality === q" @click="profile.quality = q">
+          {{ nazwa }}
+        </button>
       </div>
     </section>
 
@@ -105,11 +114,15 @@ const jak = ref<keyof typeof STEROWANIE>(document.documentElement.dataset.wejsci
         <button type="button" :aria-pressed="jak === 'pad'" @click="jak = 'pad'">Pad</button>
       </div>
       <ul class="klawisze">
-        <li v-for="[klawisze, co] in STEROWANIE[jak]" :key="co"><span>{{ co }}</span> <span class="kaps"><kbd v-for="k in klawisze" :key="k">{{ k }}</kbd></span></li>
+        <li v-for="[klawisze, co] in STEROWANIE[jak]" :key="co">
+          <span>{{ co }}</span> <span class="kaps"><kbd v-for="k in klawisze" :key="k">{{ k }}</kbd></span>
+        </li>
       </ul>
       <template v-if="jak === 'pad'">
         <p v-if="info?.zrodlo === 'hid'" class="odstep">DualSense działa w pełni: wibracje, spusty i światło.</p>
-        <p v-else class="odstep">{{ info ? 'Przyciski już działają. Wibracje i spusty wymagają jednej zgody.' : 'Podłącz pada i naciśnij dowolny przycisk.' }}</p>
+        <p v-else class="odstep">
+          {{ info ? 'Przyciski już działają. Wibracje i spusty wymagają jednej zgody.' : 'Podłącz pada i naciśnij dowolny przycisk.' }}
+        </p>
         <button v-if="info?.zrodlo !== 'hid'" type="button" class="guzik" @click="polacz"><Ikona znak="pad" /> Połącz DualSense</button>
       </template>
     </section>
@@ -119,11 +132,28 @@ const jak = ref<keyof typeof STEROWANIE>(document.documentElement.dataset.wejsci
       <p class="odstep">Skopiuj kod i wklej go na drugim urządzeniu. Kto ma kod, ten ma twoją postać, więc nikomu go nie wysyłaj.</p>
       <div class="rzad">
         <button type="button" class="guzik" @click="kopiuj"><Ikona znak="kopiuj" /> Skopiuj kod</button>
-        <input v-if="pokazany" class="pole" readonly :value="secretKey()" aria-label="Twój kod" @focus="($event.target as HTMLInputElement).select()" />
+        <input
+          v-if="pokazany"
+          class="pole"
+          readonly
+          :value="secretKey()"
+          aria-label="Twój kod"
+          @focus="($event.target as HTMLInputElement).select()"
+        />
       </div>
       <form class="przejmij" @submit.prevent="przejmij">
-        <input v-model="kod" class="pole" type="password" placeholder="Kod z innego urządzenia" aria-label="Kod z innego urządzenia" autocomplete="off" @input="pyta = false" />
-        <button type="submit" class="guzik" :class="{'grozny pelny': pyta}" :disabled="!kod.trim()">{{ pyta ? 'Zamień' : 'Wczytaj' }}</button>
+        <input
+          v-model="kod"
+          class="pole"
+          type="password"
+          placeholder="Kod z innego urządzenia"
+          aria-label="Kod z innego urządzenia"
+          autocomplete="off"
+          @input="pyta = false"
+        />
+        <button type="submit" class="guzik" :class="{'grozny pelny': pyta}" :disabled="!kod.trim()">
+          {{ pyta ? 'Zamień' : 'Wczytaj' }}
+        </button>
       </form>
       <p v-if="pyta" class="uwaga" role="status">Postać z tego urządzenia zniknie. Jeśli ma zostać, najpierw skopiuj jej kod.</p>
     </section>

@@ -48,7 +48,9 @@ onMounted(() => {
   display: grid;
   place-items: center;
   padding: 2rem;
-  font: 600 1.25rem/1.5 'Sofia Sans Variable', sans-serif;
+  font:
+    600 1.25rem/1.5 'Sofia Sans Variable',
+    sans-serif;
   text-align: center;
   color: #f7f5ee;
   background: #14284b;

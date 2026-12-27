@@ -121,7 +121,16 @@ export class Trains {
     root.add(name)
     root.visible = false
     this.#scene.add(root)
-    this.#drawn.set(info.id, {root, info, consist: consistOf(info.cars, info.layer), sections, name, smoke: 0, speed: 0, tall: Math.min(tall, 1.1)})
+    this.#drawn.set(info.id, {
+      root,
+      info,
+      consist: consistOf(info.cars, info.layer),
+      sections,
+      name,
+      smoke: 0,
+      speed: 0,
+      tall: Math.min(tall, 1.1)
+    })
   }
 
   consist(id: number): Consist | undefined {
@@ -264,7 +273,8 @@ export class Trains {
     const z = head.z + Math.sin(head.angle) * ahead
     const y = head.mesh.position.y + (steam ? 0.86 : 0.72)
     const drift = (Math.random() - 0.5) * 0.3
-    if (steam) this.#puffs.add(x, y, z, {color: pulling ? '#8f8b96' : '#f3f1f4', size: 0.17, grow: 3.4, life: 2.1, vx: drift, vz: drift, vy: 0.95})
+    if (steam)
+      this.#puffs.add(x, y, z, {color: pulling ? '#8f8b96' : '#f3f1f4', size: 0.17, grow: 3.4, life: 2.1, vx: drift, vz: drift, vy: 0.95})
     else this.#puffs.add(x, y, z, {color: '#6d6872', size: 0.09, grow: 2.6, life: 0.9, vx: drift, vz: drift, vy: 0.7})
   }
 }

@@ -7,7 +7,12 @@ import Klawisz from './Klawisz.vue'
 /** Co można zrobić tu, gdzie stoję. Pierwsze jest duże i ma klawisz, reszta to boczne tory. */
 const props = defineProps<{/** Te mają już własny przycisk obok, więc tu wystarczą tylko jako pierwsze */ bez?: readonly string[]}>()
 
-const lista = computed(() => ui.prompts.map((p, i) => ({p, w: i === ui.pick})).filter(({p, w}, i) => i === 0 || w || !props.bez?.includes(p.id)).slice(0, 4))
+const lista = computed(() =>
+  ui.prompts
+    .map((p, i) => ({p, w: i === ui.pick}))
+    .filter(({p, w}, i) => i === 0 || w || !props.bez?.includes(p.id))
+    .slice(0, 4)
+)
 </script>
 
 <template>

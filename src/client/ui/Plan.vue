@@ -41,7 +41,9 @@ const tramwaj = computed(() => (ui.tool?.kind === 'tor' || ui.tool?.kind === 'st
       </ul>
       <div v-if="tramwaj" class="rodzaj" role="group" aria-label="Co stawiasz">
         <button type="button" :aria-pressed="ui.tool?.kind === 'tor'" @click="useTool({kind: 'tor', layer: 'tram'})">Tory</button>
-        <button type="button" :aria-pressed="ui.tool?.kind === 'stacja'" @click="useTool({kind: 'stacja', layer: 'tram'})">Przystanek</button>
+        <button type="button" :aria-pressed="ui.tool?.kind === 'stacja'" @click="useTool({kind: 'stacja', layer: 'tram'})">
+          Przystanek
+        </button>
       </div>
     </div>
     <div v-if="cena" class="cena liczba" :class="{brak: brakuje}">

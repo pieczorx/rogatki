@@ -1,0 +1,90 @@
+import {beforeEach, describe, expect, it} from 'vitest'
+import {facesDeadEnd, lookAhead} from '../src/client/ahead.ts'
+import {findPath, stepBy} from '../src/client/walk.ts'
+import {world} from '../src/client/world.ts'
+import {specOf} from '../src/server/sim/trains.ts'
+import {chunkAt, distance, type Point} from '../src/shared/geo.ts'
+import {reverse} from '../src/shared/motion.ts'
+import {isWater} from '../src/shared/worldgen.ts'
+import {buyFirst, firstLine, type Line, TestGame} from './pomoc.ts'
+
+/** Klient dostaje to samo, co wysłałby mu serwer */
+function show(g: TestGame, around: Point[]): void {
+  world.reset(g.world.gen.seed)
+  const keys = new Set<number>()
+  for (const p of around)
+    for (let dx = -32; dx <= 32; dx += 32) for (let dy = -32; dy <= 32; dy += 32) keys.add(chunkAt(p.x + dx, p.y + dy))
+  for (const key of keys) world.addChunk(g.game.chunkInfo(key))
+}
+
+let g: TestGame
+let line: Line
+
+beforeEach(() => {
+  g = new TestGame()
+  const p = g.join('ala')
+  line = firstLine(g, p)
+  show(
+    g,
+    line.path.filter((_, i) => i % 20 === 0)
+  )
+})
+
+describe('świat u klienta', () => {
+  it('zgadza się z serwerem: tory, drogi, stacje i teren', () => {
+    for (const p of line.path) {
+      expect(world.rail(p.x, p.y)).toBe(g.world.rail(p.x, p.y))
+      expect(world.kind(p.x, p.y)).toBe(g.world.kind(p.x, p.y))
+      expect(world.road(p.x, p.y)).toBe(g.world.road(p.x, p.y))
+    }
+    expect(world.stations.get(line.a.id)?.name).toBe(line.a.name)
+    expect(world.stations.get(line.b.id)?.name).toBe(line.b.name)
+  })
+})
+
+describe('podpowiedzi w kabinie', () => {
+  it('widać następną stację, a za ślepym końcem trzeba zawrócić', () => {
+    const t = buyFirst(g, [...g.world.players.values()][0]!, line)
+    const {length} = specOf(t)
+    // Kabina po dobrej stronie, bez względu na to, jak pociąg postawiono
+    if (facesDeadEnd(t.motion, 'rail', length, line.a.id)) reverse(t.motion, length)
+    expect(facesDeadEnd(t.motion, 'rail', length, line.a.id)).toBe(false)
+    const ahead = lookAhead(t.motion, 'rail', 0, 200, line.a.id)
+    expect(ahead.station?.info.id).toBe(line.b.id)
+    expect(ahead.station!.far).toBeGreaterThan(distance(line.a.x, line.a.y, line.b.x, line.b.y) - 2)
+    reverse(t.motion, length)
+    expect(facesDeadEnd(t.motion, 'rail', length, line.a.id)).toBe(true)
+  })
+})
+
+describe('chodzenie', () => {
+  it('kliknięcie za domem daje drogę, którą da się przejść krok po kroku', () => {
+    const {from} = line
+    const goals = [
+      {x: from.x - 9.5, y: from.y - 6.5},
+      {x: from.x + 11.5, y: from.y + 7.5},
+      {x: from.x - 4.5, y: from.y + 10.5}
+    ].filter(p => world.walkable(p.x, p.y))
+    expect(goals.length).toBeGreaterThan(0)
+    for (const goal of goals) {
+      const start = g.game.spawnSpot()
+      const path = findPath(start, goal)
+      expect(path).not.toBeNull()
+      expect(path!.at(-1)).toEqual(goal)
+      for (const p of path!) expect(world.walkable(p.x, p.y)).toBe(true)
+    }
+  })
+
+  it('w wodę się nie wchodzi, choćby iść w nią bez końca', () => {
+    let shore: Point | null = null
+    for (let x = -90; x < 90 && !shore; x++)
+      for (let y = -90; y < 90 && !shore; y++)
+        if (world.walkable(x + 0.5, y + 0.5) && isWater(world.kind(x + 1, y))) shore = {x: x + 0.5, y: y + 0.5}
+    expect(shore).not.toBeNull()
+    const at = {...shore!}
+    for (let i = 0; i < 300; i++) {
+      stepBy(at, 0.07, Math.sin(i / 9) * 0.05)
+      expect(isWater(world.kind(Math.floor(at.x), Math.floor(at.y))) && !world.road(Math.floor(at.x), Math.floor(at.y))).toBe(false)
+    }
+  })
+})

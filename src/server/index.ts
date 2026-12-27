@@ -52,7 +52,7 @@ const http = createServer(async (req, res) => {
 const hub = new Hub(http, world)
 hub.start()
 // Kolejka na tysiąc osób naraz, bo po restarcie serwera wszyscy wracają w tej samej sekundzie
-http.listen({port: PORT, backlog: 2048}, () =>
+http.listen({port: PORT, host: process.env.HOST, backlog: 2048}, () =>
   console.log(
     `Rogatki: serwer na porcie ${PORT}, świat ${DATA}, ziarno ${world.gen.seed}, miast ${world.towns.size}, pociągów ${world.trains.size}`
   )

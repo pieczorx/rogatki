@@ -42,7 +42,8 @@ export function decorGeometry(c: ClientChunk): BufferGeometry | null {
     const turn = ((h >> 4) & 255) / 40
     const size = 0.86 + ((h >> 12) & 63) / 180
     const ground = world.ground(px, pz)
-    const put = (shape: Shape, scale = size, spin = turn): void => batch.add(shape, px, ground, pz, spin, scale, 0.94 + ((h >> 6) & 31) / 260)
+    const put = (shape: Shape, scale = size, spin = turn): void =>
+      batch.add(shape, px, ground, pz, spin, scale, 0.94 + ((h >> 6) & 31) / 260)
     const inTown = world.townAt(x, y) !== undefined
     switch (kind) {
       case Terrain.FOREST:
@@ -54,7 +55,15 @@ export function decorGeometry(c: ClientChunk): BufferGeometry | null {
           if (roll < 0.1) put(treeShape('owocowe', h))
           break
         }
-        batch.add(fieldShape(hash(x >> 3, y >> 3, 5)), x + 0.5, ground, y + 0.5, hash(x >> 3, y >> 3, 6) % 2 ? 0 : Math.PI / 2, 1, 0.97 + roll * 0.06)
+        batch.add(
+          fieldShape(hash(x >> 3, y >> 3, 5)),
+          x + 0.5,
+          ground,
+          y + 0.5,
+          hash(x >> 3, y >> 3, 6) % 2 ? 0 : Math.PI / 2,
+          1,
+          0.97 + roll * 0.06
+        )
         if (roll < 0.006) put(propShape('strach', h), 1)
         break
       case Terrain.GRASS:
@@ -86,7 +95,8 @@ export function decorGeometry(c: ClientChunk): BufferGeometry | null {
         break
     }
   }
-  for (const d of c.deposits) if (!world.occupied(d.x, d.y)) batch.add(depositShape(d.resource), d.x + 1, world.ground(d.x + 1, d.y + 1), d.y + 1)
+  for (const d of c.deposits)
+    if (!world.occupied(d.x, d.y)) batch.add(depositShape(d.resource), d.x + 1, world.ground(d.x + 1, d.y + 1), d.y + 1)
   for (const b of world.buildings.values()) {
     if (b.x < x0 || b.y < y0 || b.x >= x0 + CHUNK || b.y >= y0 + CHUNK) continue
     const {size} = buildingType(b.type)
@@ -131,8 +141,20 @@ export function borderGeometry(c: ClientChunk, colorOf: (town: number) => string
           }
           const nx = (by - ay) * 0.012
           const nz = (bx - ax) * 0.012
-          s.quad([px - nx, h1 + 0.2, pz + nz], [qx - nx, h2 + 0.2, qz + nz], [qx + nx, h2 + 0.2, qz - nz], [px + nx, h1 + 0.2, pz - nz], color)
-          s.quad([px + nx, h1 + 0.2, pz - nz], [qx + nx, h2 + 0.2, qz - nz], [qx - nx, h2 + 0.2, qz + nz], [px - nx, h1 + 0.2, pz + nz], color)
+          s.quad(
+            [px - nx, h1 + 0.2, pz + nz],
+            [qx - nx, h2 + 0.2, qz + nz],
+            [qx + nx, h2 + 0.2, qz - nz],
+            [px + nx, h1 + 0.2, pz - nz],
+            color
+          )
+          s.quad(
+            [px + nx, h1 + 0.2, pz - nz],
+            [qx + nx, h2 + 0.2, qz - nz],
+            [qx - nx, h2 + 0.2, qz + nz],
+            [px - nx, h1 + 0.2, pz + nz],
+            color
+          )
         }
       }
     }

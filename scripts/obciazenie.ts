@@ -195,11 +195,21 @@ async function main(): Promise<void> {
     const delays = reports.flatMap(r => r.delays).sort((a, b) => a - b)
     const joined = sum(r => r.joined)
     console.log(`Weszło ${joined} z ${count}, zerwanych połączeń ${sum(r => r.lost)}, ponowionych prób ${sum(r => r.refused)}`)
-    console.log(`Takt serwera (limit 100 ms): średnio ${end.step.toFixed(1)} ms, 99% poniżej ${end.p99.toFixed(1)} ms, najgorszy ${end.worst.toFixed(1)} ms`)
-    console.log(`Zapis do bazy: ostatnio ${end.save.toFixed(1)} ms. Zacięcia pętli serwera: 99% poniżej ${end.lag.toFixed(1)} ms. Procesor serwera: ${Math.round(end.cpu * 100)}% jednego rdzenia, pamięć ${Math.round(end.memory)} MB`)
-    console.log(`Odpowiedź na pytanie gracza: mediana ${percentile(delays, 0.5).toFixed(1)} ms, 95% ${percentile(delays, 0.95).toFixed(1)} ms, 99% ${percentile(delays, 0.99).toFixed(1)} ms`)
-    console.log(`Dane do jednego gracza: ${(sum(r => r.bytes) / joined / seconds / 1024).toFixed(1)} KB/s, kroków innych ludzi na sekundę: ${Math.round(sum(r => r.motion) / joined / seconds)}`)
-    console.log(`Komputer: ${cpus()[0]!.model.trim()}, serwer i ${groups.length} procesów z graczami na tej samej maszynie; zacięcia graczy do ${Math.max(...reports.map(r => r.lag)).toFixed(0)} ms`)
+    console.log(
+      `Takt serwera (limit 100 ms): średnio ${end.step.toFixed(1)} ms, 99% poniżej ${end.p99.toFixed(1)} ms, najgorszy ${end.worst.toFixed(1)} ms`
+    )
+    console.log(
+      `Zapis do bazy: ostatnio ${end.save.toFixed(1)} ms. Zacięcia pętli serwera: 99% poniżej ${end.lag.toFixed(1)} ms. Procesor serwera: ${Math.round(end.cpu * 100)}% jednego rdzenia, pamięć ${Math.round(end.memory)} MB`
+    )
+    console.log(
+      `Odpowiedź na pytanie gracza: mediana ${percentile(delays, 0.5).toFixed(1)} ms, 95% ${percentile(delays, 0.95).toFixed(1)} ms, 99% ${percentile(delays, 0.99).toFixed(1)} ms`
+    )
+    console.log(
+      `Dane do jednego gracza: ${(sum(r => r.bytes) / joined / seconds / 1024).toFixed(1)} KB/s, kroków innych ludzi na sekundę: ${Math.round(sum(r => r.motion) / joined / seconds)}`
+    )
+    console.log(
+      `Komputer: ${cpus()[0]!.model.trim()}, serwer i ${groups.length} procesów z graczami na tej samej maszynie; zacięcia graczy do ${Math.max(...reports.map(r => r.lag)).toFixed(0)} ms`
+    )
   } finally {
     await Promise.all(
       children.map(c => {

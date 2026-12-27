@@ -147,7 +147,12 @@ const miasta = computed(() => {
 </script>
 
 <template>
-  <Arkusz tytul="Mapa" :podtytul="`Zadrukowane to odkryte. ${ile(world.explored.size, 'arkusz', 'arkusze', 'arkuszy')}`" szeroki class="mapa">
+  <Arkusz
+    tytul="Mapa"
+    :podtytul="`Zadrukowane to odkryte. ${ile(world.explored.size, 'arkusz', 'arkusze', 'arkuszy')}`"
+    szeroki
+    class="mapa"
+  >
     <template #gora>
       <div class="arkusz-mapy">
         <canvas
@@ -165,7 +170,9 @@ const miasta = computed(() => {
         </div>
       </div>
       <nav v-if="miasta.length" class="miasta" aria-label="Najbliższe miejscowości">
-        <button v-for="{t, d} in miasta" :key="t.id" type="button" @click="idz(t.x, t.y)">{{ t.name }} <small class="liczba">{{ Math.round(d) }}</small></button>
+        <button v-for="{t, d} in miasta" :key="t.id" type="button" @click="idz(t.x, t.y)">
+          {{ t.name }} <small class="liczba">{{ Math.round(d) }}</small>
+        </button>
       </nav>
     </template>
   </Arkusz>

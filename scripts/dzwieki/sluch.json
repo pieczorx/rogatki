@@ -1,1256 +1,611 @@
 {
-"awans.mp3": {
-"z": 3.28,
-"opis": "a level up fanfare",
-"brzmi": [
-"a snare roll 2.5",
-"playful and quirky music 2.4",
-"a success chime 2.4"
-],
-"klasy": [
-"Music 0.54",
-"Ding 0.32",
-"Sound effect 0.07"
-],
-"prawdziwe": 0.56
-},
-"brak-pieniedzy.mp3": {
-"z": 2.64,
-"opis": "a coin dropped on a table",
-"brzmi": [
-"coins dropping 3.7",
-"a snare roll 3.5",
-"crisp hi-hats 3.1"
-],
-"klasy": [
-"Sound effect 0.11",
-"Speech 0.07",
-"Sigh 0.07"
-],
-"prawdziwe": 0.48
-},
-"bum-1.mp3": {
-"z": 4.63,
-"opis": "a cartoon car crash with a spring boing",
-"brzmi": [
-"a snare roll 3.1",
-"a rubber stretch 2.4",
-"ice cubes in a glass 2.2"
-],
-"klasy": [
-"Music 0.44",
-"Ringtone 0.08"
-],
-"prawdziwe": 0.97
-},
-"bum-2.mp3": {
-"z": 4.83,
-"opis": "a cartoon car crash with a spring boing",
-"brzmi": [
-"a snare roll 2.8",
-"a rubber stretch 2.3",
-"a glockenspiel run 2.2"
-],
-"klasy": [
-"Music 0.50",
-"Ringtone 0.09",
-"Thunk 0.06"
-],
-"prawdziwe": 0.96
-},
-"bum-3.mp3": {
-"z": 4.58,
-"opis": "a cartoon car crash with a spring boing",
-"brzmi": [
-"a snare roll 2.9",
-"a rubber stretch 2.6",
-"a balloon squeak 2.5"
-],
-"klasy": [
-"Music 0.50",
-"Ringtone 0.06"
-],
-"prawdziwe": 0.98
-},
-"diesel.mp3": {
-"z": 3.69,
-"opis": "a diesel engine idling",
-"brzmi": [
-"a printer printing 3.0",
-"bubbles underwater 3.0",
-"a waterfall 2.8"
-],
-"klasy": [
-"Air conditioning 0.23",
-"Vehicle 0.10",
-"White noise 0.09"
-],
-"prawdziwe": 0.9
-},
-"drezyna.mp3": {
-"z": 2.91,
-"opis": "rhythmic squeaking of a rusty hinge",
-"brzmi": [
-"lo-fi hip hop beat 4.1",
-"glitch hop music 3.3",
-"trap beat 2.7"
-],
-"klasy": [
-"Music 0.39",
-"Sound effect 0.06"
-],
-"prawdziwe": 0.81
-},
-"drzwi-otworz.mp3": {
-"z": 3.68,
-"opis": "pneumatic bus doors opening",
-"brzmi": [
-"a snare roll 3.4",
-"a snare hit 3.3",
-"a drawer closing 2.9"
-],
-"klasy": [
-"Music 0.27",
-"Bang 0.08",
-"Sound effect 0.07"
-],
-"prawdziwe": 0.8
-},
-"drzwi-zamknij.mp3": {
-"z": 3.94,
-"opis": "train doors closing with warning beeps",
-"brzmi": [
-"a microwave beep 3.4",
-"a drawer closing 2.8",
-"a cash register 2.6"
-],
-"klasy": [
-"Beep, bleep 0.15",
-"Sound effect 0.09",
-"Sliding door 0.05"
-],
-"prawdziwe": 0.74
-},
-"dzwonek-drezyny-1.mp3": {
-"z": 3.15,
-"opis": "a bicycle bell ringing",
-"brzmi": [
-"a triangle hit 3.6",
-"a glass ting 2.9",
-"a bicycle bell 2.9"
-],
-"klasy": [
-"Bicycle bell 0.53",
-"Ding 0.16",
-"Bell 0.12"
-],
-"prawdziwe": 0.39
-},
-"dzwonek-drezyny-2.mp3": {
-"z": 3.13,
-"opis": "a bicycle bell ringing",
-"brzmi": [
-"a triangle hit 3.8",
-"ice cubes in a glass 3.6",
-"a glass ting 3.1"
-],
-"klasy": [
-"Bicycle bell 0.73",
-"Ding 0.23",
-"Bell 0.13"
-],
-"prawdziwe": 0.81
-},
-"dzwonek-tramwaju-1.mp3": {
-"z": 3.46,
-"opis": "a metal bell struck",
-"brzmi": [
-"a triangle hit 3.9",
-"a glass ting 3.6",
-"a success chime 3.5"
-],
-"klasy": [
-"Ding 0.11",
-"Bicycle bell 0.09"
-],
-"prawdziwe": 0.88
-},
-"dzwonek-tramwaju-2.mp3": {
-"z": 3.22,
-"opis": "a metal bell struck",
-"brzmi": [
-"a triangle hit 3.8",
-"a glass ting 3.5",
-"a success chime 3.4"
-],
-"klasy": [
-"Bicycle bell 0.23",
-"Bell 0.08",
-"Ding 0.05"
-],
-"prawdziwe": 0.84
-},
-"elektryk.mp3": {
-"z": 4.28,
-"opis": "electrical hum",
-"brzmi": [
-"a phone vibration buzz 3.3",
-"a computer fan hum 3.2",
-"an electrical hum 3.1"
-],
-"klasy": [
-"Hum 0.30",
-"Mains hum 0.21",
-"Buzz 0.07"
-],
-"prawdziwe": 0.9
-},
-"gwizd-parowy.mp3": {
-"z": 3.62,
-"opis": "a steam locomotive whistle blowing",
-"brzmi": [
-"a snare roll 4.0",
-"a synthesizer lead 3.1",
-"a snare hit 2.6"
-],
-"klasy": [
-"Whistle 0.33",
-"Steam whistle 0.22",
-"Hiss 0.05"
-],
-"prawdziwe": 0.38
-},
-"gwizdek-1.mp3": {
-"z": 3.84,
-"opis": "a whistle blown",
-"brzmi": [
-"a balloon squeak 4.1",
-"a finger squeaking on glass 4.0",
-"a kettle whistling 3.0"
-],
-"klasy": [
-"Whistle 0.38",
-"Mouse 0.06"
-],
-"prawdziwe": 0.88
-},
-"gwizdek-2.mp3": {
-"z": 3.21,
-"opis": "a whistle blown",
-"brzmi": [
-"a finger squeaking on glass 3.7",
-"a balloon squeak 3.2",
-"a bird chirping 2.8"
-],
-"klasy": [
-"Squawk 0.12",
-"Sound effect 0.10",
-"Whistle 0.08"
-],
-"prawdziwe": 0.95
-},
-"hamowanie.mp3": {
-"z": 3.5,
-"opis": "train brakes squealing",
-"brzmi": [
-"a printer printing 3.3",
-"a kettle whistling 3.1",
-"an office ambience 2.4"
-],
-"klasy": [
-"Vehicle 0.12",
-"Air conditioning 0.11",
-"White noise 0.06"
-],
-"prawdziwe": 0.97
-},
-"hamulec.mp3": {
-"z": 2.66,
-"opis": "squealing brakes",
-"brzmi": [
-"a snare roll 3.6",
-"a printer printing 3.2",
-"a spray can hissing 2.9"
-],
-"klasy": [
-"Slap, smack 0.05"
-],
-"prawdziwe": 0.85
-},
-"kasa-1.mp3": {
-"z": 3.63,
-"opis": "a cash register opening and coins",
-"brzmi": [
-"coins dropping 4.2",
-"a bicycle bell 3.3",
-"an old typewriter 3.1"
-],
-"klasy": [
-"Coin (dropping) 0.29",
-"Cash register 0.05"
-],
-"prawdziwe": 0.98
-},
-"kasa-2.mp3": {
-"z": 3.96,
-"opis": "a cash register opening and coins",
-"brzmi": [
-"coins dropping 4.3",
-"a bicycle bell 3.6",
-"a cash register 3.1"
-],
-"klasy": [
-"Coin (dropping) 0.42"
-],
-"prawdziwe": 0.98
-},
-"kasa-3.mp3": {
-"z": 3.3,
-"opis": "a cash register opening and coins",
-"brzmi": [
-"coins dropping 3.7",
-"a bicycle bell 3.5",
-"an old typewriter 3.2"
-],
-"klasy": [
-"Coin (dropping) 0.23"
-],
-"prawdziwe": 0.98
-},
-"kasa-4.mp3": {
-"z": 3.85,
-"opis": "a cash register opening and coins",
-"brzmi": [
-"coins dropping 4.1",
-"a bicycle bell 3.6",
-"an old typewriter 3.1"
-],
-"klasy": [
-"Coin (dropping) 0.40",
-"Typewriter 0.05"
-],
-"prawdziwe": 0.97
-},
-"klakson-1.mp3": {
-"z": 5.2,
-"opis": "a car horn honking",
-"brzmi": [
-"a car horn honking 5.2",
-"celebratory and joyful music 2.8",
-"brass section 2.4"
-],
-"klasy": [
-"Vehicle horn, car horn, honking 0.63",
-"Sound effect 0.09",
-"Vehicle 0.07"
-],
-"prawdziwe": 0.77
-},
-"klakson-2.mp3": {
-"z": 3.78,
-"opis": "a short car horn beep",
-"brzmi": [
-"a car horn honking 3.8",
-"an error buzz 2.8",
-"a snare hit 2.4"
-],
-"klasy": [
-"Vehicle horn, car horn, honking 0.39",
-"Sound effect 0.11"
-],
-"prawdziwe": 0.64
-},
-"klakson-3.mp3": {
-"z": 4.56,
-"opis": "a car horn honking",
-"brzmi": [
-"a car horn honking 4.6",
-"an error buzz 3.6",
-"a phone vibration buzz 2.5"
-],
-"klasy": [
-"Buzzer 0.55",
-"Beep, bleep 0.17",
-"Vehicle horn, car horn, honking 0.11"
-],
-"prawdziwe": 0.74
-},
-"krok-deski-1.mp3": {
-"z": 2.97,
-"opis": "a footstep on a wooden floor",
-"brzmi": [
-"a snare hit 3.9",
-"a kick drum 3.7",
-"a punchy impact hit 3.1"
-],
-"klasy": [
-"Door 0.06"
-],
-"prawdziwe": 0.88
-},
-"krok-deski-2.mp3": {
-"z": 3.45,
-"opis": "a footstep on a wooden floor",
-"brzmi": [
-"a snare hit 3.7",
-"a kick drum 3.5",
-"a punchy impact hit 3.2"
-],
-"klasy": [
-"Knock 0.29",
-"Door 0.07"
-],
-"prawdziwe": 0.83
-},
-"krok-deski-3.mp3": {
-"z": 3.86,
-"opis": "a footstep on a wooden floor",
-"brzmi": [
-"a snare hit 3.3",
-"a kick drum 3.1",
-"footsteps on wood 3.0"
-],
-"klasy": [
-"Door 0.07"
-],
-"prawdziwe": 0.85
-},
-"krok-deski-4.mp3": {
-"z": 3.03,
-"opis": "a footstep on a wooden floor",
-"brzmi": [
-"a snare hit 4.0",
-"a kick drum 3.4",
-"a snare roll 3.2"
-],
-"klasy": [
-"Door 0.04"
-],
-"prawdziwe": 0.77
-},
-"krok-deski-5.mp3": {
-"z": 4.14,
-"opis": "a footstep on a wooden deck",
-"brzmi": [
-"a snare hit 3.6",
-"a kick drum 3.3",
-"footsteps on wood 3.0"
-],
-"klasy": [
-"Chopping (food) 0.19",
-"Knock 0.10",
-"Door 0.06"
-],
-"prawdziwe": 0.82
-},
-"krok-trawa-1.mp3": {
-"z": 3.15,
-"opis": "a footstep in dry grass",
-"brzmi": [
-"a snare hit 4.3",
-"crisp hi-hats 3.8",
-"a snare roll 3.2"
-],
-"klasy": [
-"Static 0.11",
-"Bang 0.06"
-],
-"prawdziwe": 0.42
-},
-"krok-trawa-2.mp3": {
-"z": 2.59,
-"opis": "a footstep in dry grass",
-"brzmi": [
-"crisp hi-hats 4.7",
-"a snare hit 4.6",
-"a snare roll 3.4"
-],
-"klasy": [
-"Static 0.07",
-"Bang 0.06"
-],
-"prawdziwe": 0.34
-},
-"krok-trawa-3.mp3": {
-"z": 2.59,
-"opis": "a footstep in dry grass",
-"brzmi": [
-"a snare hit 4.4",
-"crisp hi-hats 4.0",
-"a snare roll 3.5"
-],
-"klasy": [
-"Static 0.15"
-],
-"prawdziwe": 0.27
-},
-"krok-trawa-4.mp3": {
-"z": 3.24,
-"opis": "a footstep in dry grass",
-"brzmi": [
-"crisp hi-hats 4.2",
-"a snare hit 4.0",
-"a snare roll 3.5"
-],
-"klasy": [
-"Bang 0.06"
-],
-"prawdziwe": 0.23
-},
-"krok-trawa-5.mp3": {
-"z": 2.9,
-"opis": "a footstep in dry grass",
-"brzmi": [
-"a snare hit 4.6",
-"crisp hi-hats 4.0",
-"a kick drum 3.3"
-],
-"klasy": [
-"Static 0.14",
-"Bang 0.05"
-],
-"prawdziwe": 0.47
-},
-"krok-zwir-1.mp3": {
-"z": 3.57,
-"opis": "a footstep on gravel",
-"brzmi": [
-"a snare hit 3.5",
-"a punchy impact hit 3.3",
-"footsteps on gravel 3.2"
-],
-"klasy": [
-"Crack 0.13",
-"Breaking 0.12",
-"Crackle 0.06"
-],
-"prawdziwe": 0.55
-},
-"krok-zwir-2.mp3": {
-"z": 2.03,
-"opis": "a footstep on gravel",
-"brzmi": [
-"crisp hi-hats 3.4",
-"a punchy impact hit 2.9",
-"a snare hit 2.9"
-],
-"klasy": [
-"Crack 0.37",
-"Scrape 0.10",
-"Crackle 0.06"
-],
-"prawdziwe": 0.86
-},
-"krok-zwir-3.mp3": {
-"z": 2.53,
-"opis": "a footstep on gravel",
-"brzmi": [
-"a punchy impact hit 3.6",
-"a snare hit 3.4",
-"a kick drum 2.8"
-],
-"klasy": [
-"Crack 0.58",
-"Breaking 0.07"
-],
-"prawdziwe": 0.68
-},
-"krok-zwir-4.mp3": {
-"z": 2.91,
-"opis": "a crunchy footstep",
-"brzmi": [
-"a snare hit 3.5",
-"crisp hi-hats 3.3",
-"a squishy wet squelch 3.1"
-],
-"klasy": [
-"Crack 0.63",
-"Breaking 0.15",
-"Crackle 0.07"
-],
-"prawdziwe": 0.64
-},
-"krok-zwir-5.mp3": {
-"z": 2.5,
-"opis": "a crunchy footstep",
-"brzmi": [
-"a snare hit 4.4",
-"a punchy impact hit 3.2",
-"crisp hi-hats 2.9"
-],
-"klasy": [
-"Crack 0.54",
-"Breaking 0.09",
-"Crackle 0.05"
-],
-"prawdziwe": 0.71
-},
-"krowa-1.mp3": {
-"z": 5.18,
-"opis": "a cow mooing",
-"brzmi": [
-"a cow mooing 5.2",
-"a horse neighing 2.7",
-"a rooster crowing 2.3"
-],
-"klasy": [
-"Cattle, bovinae 0.85",
-"Livestock, farm animals, working animals 0.80",
-"Moo 0.79"
-],
-"prawdziwe": 0.96
-},
-"krowa-2.mp3": {
-"z": 5.42,
-"opis": "a cow mooing",
-"brzmi": [
-"a cow mooing 5.4",
-"a horse neighing 2.8",
-"a rooster crowing 2.4"
-],
-"klasy": [
-"Cattle, bovinae 0.57",
-"Livestock, farm animals, working animals 0.41",
-"Moo 0.40"
-],
-"prawdziwe": 0.97
-},
-"krowa-3.mp3": {
-"z": 5.63,
-"opis": "a cow mooing",
-"brzmi": [
-"a cow mooing 5.6",
-"a horse neighing 2.9",
-"a rooster crowing 2.4"
-],
-"klasy": [
-"Cattle, bovinae 0.85",
-"Moo 0.79",
-"Livestock, farm animals, working animals 0.78"
-],
-"prawdziwe": 0.99
-},
-"las.mp3": {
-"z": 3.16,
-"opis": "morning birdsong",
-"brzmi": [
-"skylarks over a meadow 3.2",
-"rain on a window 2.8",
-"lo-fi hip hop beat 2.8"
-],
-"klasy": [
-"Bird vocalization, bird call, bird song 0.43",
-"Environmental noise 0.35",
-"Bird 0.32"
-],
-"prawdziwe": 0.9
-},
-"mamrot-1.mp3": {
-"z": 3.38,
-"opis": "a man grumbling angrily",
-"brzmi": [
-"a vocal chop 3.1",
-"singing vocals 3.0",
-"a sub bass drop 2.7"
-],
-"klasy": [
-"Speech 0.49",
-"Sigh 0.06"
-],
-"prawdziwe": 0.77
-},
-"mamrot-2.mp3": {
-"z": 3.06,
-"opis": "a man grumbling angrily",
-"brzmi": [
-"singing vocals 3.0",
-"a sub bass drop 3.0",
-"a vocal chop 2.9"
-],
-"klasy": [
-"Speech 0.52"
-],
-"prawdziwe": 0.54
-},
-"mamrot-3.mp3": {
-"z": 2.69,
-"opis": "a man grumbling angrily",
-"brzmi": [
-"a vocal chop 2.9",
-"a sub bass drop 2.5",
-"a snare roll 2.4"
-],
-"klasy": [
-"Speech 0.45",
-"Sigh 0.12",
-"Sound effect 0.09"
-],
-"prawdziwe": 0.71
-},
-"mamrot-4.mp3": {
-"z": 2.95,
-"opis": "a man grumbling angrily",
-"brzmi": [
-"a vocal chop 3.2",
-"a sub bass drop 2.5",
-"singing vocals 2.4"
-],
-"klasy": [
-"Speech 0.49",
-"Sigh 0.09",
-"Sound effect 0.06"
-],
-"prawdziwe": 0.82
-},
-"miasto.mp3": {
-"z": 2.78,
-"opis": "a city street with people",
-"brzmi": [
-"a busy cafe 3.1",
-"a man shouting 3.0",
-"a crowd talking 2.8"
-],
-"klasy": [
-"Speech 0.48",
-"Vehicle 0.19",
-"Bus 0.12"
-],
-"prawdziwe": 0.79
-},
-"most-1.mp3": {
-"z": 3.22,
-"opis": "a blacksmith hammering an anvil",
-"brzmi": [
-"a glass ting 3.6",
-"a triangle hit 3.5",
-"ice cubes in a glass 3.0"
-],
-"klasy": [
-"Chink, clink 0.31",
-"Ding 0.11",
-"Sound effect 0.08"
-],
-"prawdziwe": 0.94
-},
-"most-2.mp3": {
-"z": 3.17,
-"opis": "a blacksmith hammering an anvil",
-"brzmi": [
-"a glass ting 3.5",
-"a triangle hit 3.4",
-"ice cubes in a glass 3.0"
-],
-"klasy": [
-"Chink, clink 0.29",
-"Ding 0.18",
-"Sound effect 0.07"
-],
-"prawdziwe": 0.95
-},
-"noc.mp3": {
-"z": 4.27,
-"opis": "crickets chirping at night in the countryside",
-"brzmi": [
-"crickets at night 4.0",
-"a summer meadow with insects 3.2",
-"skylarks over a meadow 2.3"
-],
-"klasy": [
-"Cricket 0.79",
-"Insect 0.66",
-"Hoot 0.10"
-],
-"prawdziwe": 0.82
-},
-"para.mp3": {
-"z": 5.22,
-"opis": "a steam locomotive chuffing",
-"brzmi": [
-"cloth whipping through the air 3.4",
-"a printer printing 2.9",
-"a kettle whistling 2.9"
-],
-"klasy": [
-"Train 0.34",
-"Rail transport 0.24",
-"Clickety-clack 0.24"
-],
-"prawdziwe": 0.98
-},
-"pieczatka-1.mp3": {
-"z": 2.36,
-"opis": "a heavy thud on a wooden desk",
-"brzmi": [
-"a kick drum 3.3",
-"a snare hit 2.8",
-"a punchy impact hit 2.8"
-],
-"klasy": [
-"Sound effect 0.11",
-"Thunk 0.09",
-"Knock 0.05"
-],
-"prawdziwe": 0.93
-},
-"pieczatka-2.mp3": {
-"z": 3.06,
-"opis": "a heavy thud on a wooden desk",
-"brzmi": [
-"a punchy impact hit 3.0",
-"a kick drum 2.9",
-"a snare hit 2.8"
-],
-"klasy": [
-"Thunk 0.14",
-"Door 0.10",
-"Sound effect 0.08"
-],
-"prawdziwe": 0.98
-},
-"poslizg-1.mp3": {
-"z": 6.19,
-"opis": "a car skidding",
-"brzmi": [
-"a balloon squeak 2.8",
-"a snare roll 2.8",
-"a record scratch 2.7"
-],
-"klasy": [
-"Sound effect 0.13",
-"Skidding 0.06",
-"Music 0.05"
-],
-"prawdziwe": 0.92
-},
-"poslizg-2.mp3": {
-"z": 6.26,
-"opis": "a car skidding",
-"brzmi": [
-"a balloon squeak 3.0",
-"a snare roll 2.8",
-"a man shouting 2.6"
-],
-"klasy": [
-"Sound effect 0.15",
-"Music 0.07"
-],
-"prawdziwe": 0.93
-},
-"przejazd.mp3": {
-"z": 3.4,
-"opis": "a level crossing warning bell ringing",
-"brzmi": [
-"a triangle hit 3.3",
-"a glass ting 3.3",
-"a small bell 3.1"
-],
-"klasy": [
-"Ding 0.24",
-"Cowbell 0.13",
-"Bell 0.12"
-],
-"prawdziwe": 0.72
-},
-"stacja.mp3": {
-"z": 3.05,
-"opis": "hammering wood on a building site",
-"brzmi": [
-"a knife chopping on a board 3.0",
-"digging in soil 2.9",
-"scissors cutting 2.5"
-],
-"klasy": [
-"Knock 0.25",
-"Ding 0.09"
-],
-"prawdziwe": 0.98
-},
-"szlaban-trzask-1.mp3": {
-"z": 3.05,
-"opis": "wood snapping and breaking",
-"brzmi": [
-"a squishy wet squelch 2.4",
-"footsteps on wood 2.3",
-"a punchy impact hit 2.2"
-],
-"klasy": [
-"Crack 0.53"
-],
-"prawdziwe": 1.0
-},
-"szlaban-trzask-2.mp3": {
-"z": 2.67,
-"opis": "wood snapping and breaking",
-"brzmi": [
-"a punchy impact hit 2.3",
-"footsteps on wood 2.3",
-"a squishy wet squelch 2.1"
-],
-"klasy": [
-"Crack 0.33"
-],
-"prawdziwe": 0.99
-},
-"tor-1.mp3": {
-"z": 3.14,
-"opis": "a heavy metal bar put down",
-"brzmi": [
-"digging in soil 2.7",
-"a can opening 2.6",
-"ice cubes in a glass 2.5"
-],
-"klasy": [
-"Sound effect 0.23",
-"Coin (dropping) 0.20",
-"Crack 0.08"
-],
-"prawdziwe": 0.98
-},
-"tor-2.mp3": {
-"z": 2.19,
-"opis": "a heavy metal bar put down",
-"brzmi": [
-"ice cubes in a glass 2.4",
-"a quick swipe 2.4",
-"a squishy wet squelch 2.3"
-],
-"klasy": [
-"Sound effect 0.38",
-"Coin (dropping) 0.17",
-"Bang 0.06"
-],
-"prawdziwe": 0.97
-},
-"tor-3.mp3": {
-"z": 3.85,
-"opis": "a heavy metal bar put down",
-"brzmi": [
-"ice cubes in a glass 3.4",
-"digging in soil 3.1",
-"a metallic clang 2.8"
-],
-"klasy": [
-"Coin (dropping) 0.50",
-"Sound effect 0.34",
-"Breaking 0.09"
-],
-"prawdziwe": 0.98
-},
-"tor-4.mp3": {
-"z": 2.71,
-"opis": "a heavy metal bar put down",
-"brzmi": [
-"a squishy wet squelch 2.4",
-"ice cubes in a glass 2.3",
-"digging in soil 2.2"
-],
-"klasy": [
-"Sound effect 0.33",
-"Coin (dropping) 0.16",
-"Crack 0.11"
-],
-"prawdziwe": 0.92
-},
-"tory.mp3": {
-"z": 3.71,
-"opis": "rhythmic clacking of train wheels",
-"brzmi": [
-"hip hop beat with heavy bass 2.7",
-"a printer printing 2.6",
-"glitch hop music 2.3"
-],
-"klasy": [
-"Music 0.08",
-"Sliding door 0.08"
-],
-"prawdziwe": 0.92
-},
-"trabka-diesel.mp3": {
-"z": 3.09,
-"opis": "a diesel locomotive horn blowing",
-"brzmi": [
-"brass section 3.6",
-"cheerful ukulele music 2.6",
-"triumphant and heroic music 2.5"
-],
-"klasy": [
-"Music 0.36",
-"Television 0.22",
-"Vehicle horn, car horn, honking 0.17"
-],
-"prawdziwe": 0.79
-},
-"trabka-elektryk.mp3": {
-"z": 3.52,
-"opis": "a two tone electric train horn",
-"brzmi": [
-"a snare roll 3.5",
-"brass section 3.5",
-"cheerful ukulele music 3.0"
-],
-"klasy": [
-"Vehicle horn, car horn, honking 0.33",
-"Music 0.20",
-"Vehicle 0.12"
-],
-"prawdziwe": 0.51
-},
-"trabka-tir.mp3": {
-"z": 2.66,
-"opis": "a loud air horn of a truck",
-"brzmi": [
-"brass section 3.4",
-"an error buzz 3.3",
-"a snare roll 2.8"
-],
-"klasy": [
-"Vehicle horn, car horn, honking 0.42",
-"Sound effect 0.14",
-"Air horn, truck horn 0.07"
-],
-"prawdziwe": 0.45
-},
-"trakcja-1.mp3": {
-"z": 4.08,
-"opis": "a ratchet wrench tightening",
-"brzmi": [
-"a ratchet clicking 3.3",
-"a spray can hissing 3.1",
-"a can opening 2.8"
-],
-"klasy": [
-"Spray 0.06",
-"Speech 0.05",
-"Mechanisms 0.05"
-],
-"prawdziwe": 0.93
-},
-"trakcja-2.mp3": {
-"z": 3.91,
-"opis": "a ratchet wrench tightening",
-"brzmi": [
-"a ratchet clicking 3.2",
-"a spray can hissing 3.1",
-"a can opening 2.9"
-],
-"klasy": [
-"Spray 0.08"
-],
-"prawdziwe": 0.89
-},
-"tramwaj.mp3": {
-"z": 2.83,
-"opis": "inside a train, rumble of wheels",
-"brzmi": [
-"a printer printing 3.2",
-"a power drill 3.2",
-"a vacuum cleaner 2.8"
-],
-"klasy": [
-"Microwave oven 0.07",
-"Music 0.06",
-"Printer 0.06"
-],
-"prawdziwe": 0.94
-},
-"tunel-1.mp3": {
-"z": 4.52,
-"opis": "a deep explosion",
-"brzmi": [
-"an explosion 4.6",
-"a big drum hit 3.2",
-"a deep cinematic boom 3.1"
-],
-"klasy": [
-"Explosion 0.47",
-"Burst, pop 0.26",
-"Sound effect 0.12"
-],
-"prawdziwe": 0.92
-},
-"tunel-2.mp3": {
-"z": 3.8,
-"opis": "a deep explosion",
-"brzmi": [
-"an explosion 3.8",
-"a big drum hit 3.3",
-"a snare roll 3.2"
-],
-"klasy": [
-"Explosion 0.16",
-"Sound effect 0.12",
-"Gunshot, gunfire 0.07"
-],
-"prawdziwe": 0.91
-},
-"ui-blad.mp3": {
-"z": 2.88,
-"opis": "an error buzzer",
-"brzmi": [
-"a digital glitch 3.1",
-"an error buzz 2.9",
-"a record scratch 2.8"
-],
-"klasy": [
-"Scratch 0.07",
-"Sound effect 0.07"
-],
-"prawdziwe": 0.63
-},
-"ui-klik-1.mp3": {
-"z": 2.6,
-"opis": "a small button click",
-"brzmi": [
-"a single mechanical keyboard key press 4.0",
-"a soft key release click 3.4",
-"a snare hit 2.7"
-],
-"klasy": [
-"Sound effect 0.08"
-],
-"prawdziwe": 0.59
-},
-"ui-klik-2.mp3": {
-"z": 2.33,
-"opis": "a short soft click",
-"brzmi": [
-"a single mechanical keyboard key press 3.7",
-"a snare hit 3.4",
-"a soft key release click 2.9"
-],
-"klasy": [
-"Sound effect 0.06"
-],
-"prawdziwe": 0.64
-},
-"ui-klik-3.mp3": {
-"z": 2.57,
-"opis": "a small button click",
-"brzmi": [
-"a single mechanical keyboard key press 4.0",
-"a soft key release click 3.2",
-"a snare hit 3.1"
-],
-"klasy": [
-"Sound effect 0.06"
-],
-"prawdziwe": 0.61
-},
-"ui-otworz.mp3": {
-"z": 3.21,
-"opis": "paper pulled out and a small click",
-"brzmi": [
-"a snare hit 3.1",
-"a page turning 2.7",
-"a quick swipe 2.7"
-],
-"klasy": [
-"Scrape 0.22",
-"Crackle 0.11",
-"Crack 0.09"
-],
-"prawdziwe": 0.88
-},
-"ui-zamknij.mp3": {
-"z": 3.03,
-"opis": "a card slid on a table",
-"brzmi": [
-"a snare hit 4.1",
-"a ukulele 2.9",
-"a quick swipe 2.7"
-],
-"klasy": [
-"Scrape 0.07"
-],
-"prawdziwe": 0.8
-},
-"wiatr.mp3": {
-"z": 2.82,
-"opis": "wind blowing over open land",
-"brzmi": [
-"cloth whipping through the air 3.2",
-"a gust of wind rushing past 3.0",
-"a bird flapping its wings 2.6"
-],
-"klasy": [
-"Animal 0.20",
-"Eruption 0.18",
-"Outside, rural or natural 0.09"
-],
-"prawdziwe": 0.87
-},
-"woda.mp3": {
-"z": 5.39,
-"opis": "waves on a lake shore",
-"brzmi": [
-"ocean waves 5.3",
-"being underwater 3.4",
-"water splashing 3.2"
-],
-"klasy": [
-"Ocean 0.81",
-"Waves, surf 0.73",
-"Wind 0.40"
-],
-"prawdziwe": 0.71
-},
-"zakup.mp3": {
-"z": 2.59,
-"opis": "coins and a small desk bell",
-"brzmi": [
-"a triangle hit 2.5",
-"coins dropping 2.3",
-"ice cubes in a glass 2.1"
-],
-"klasy": [
-"Sound effect 0.08",
-"Coin (dropping) 0.06",
-"Ding 0.05"
-],
-"prawdziwe": 0.93
-},
-"zapowiedz.mp3": {
-"z": 2.74,
-"opis": "a short vibraphone melody",
-"brzmi": [
-"a success chime 3.6",
-"a marimba 3.0",
-"a music box melody 2.7"
-],
-"klasy": [
-"Music 0.39",
-"Ringtone 0.12",
-"Doorbell 0.07"
-],
-"prawdziwe": 0.12
-},
-"zburz-1.mp3": {
-"z": 4.97,
-"opis": "a wooden crate smashed",
-"brzmi": [
-"a snare hit 3.9",
-"a snare roll 2.8",
-"a punchy impact hit 2.5"
-],
-"klasy": [
-"Breaking 0.17",
-"Crack 0.16"
-],
-"prawdziwe": 0.97
-},
-"zburz-2.mp3": {
-"z": 4.37,
-"opis": "a wooden crate smashed",
-"brzmi": [
-"a snare hit 3.8",
-"a snare roll 3.2",
-"a body falling on the ground 2.3"
-],
-"klasy": [
-"Breaking 0.25",
-"Crack 0.18",
-"Smash, crash 0.14"
-],
-"prawdziwe": 0.96
-}
+  "awans.mp3": {
+    "z": 3.28,
+    "opis": "a level up fanfare",
+    "brzmi": ["a snare roll 2.5", "playful and quirky music 2.4", "a success chime 2.4"],
+    "klasy": ["Music 0.54", "Ding 0.32", "Sound effect 0.07"],
+    "prawdziwe": 0.56
+  },
+  "brak-pieniedzy.mp3": {
+    "z": 2.64,
+    "opis": "a coin dropped on a table",
+    "brzmi": ["coins dropping 3.7", "a snare roll 3.5", "crisp hi-hats 3.1"],
+    "klasy": ["Sound effect 0.11", "Speech 0.07", "Sigh 0.07"],
+    "prawdziwe": 0.48
+  },
+  "bum-1.mp3": {
+    "z": 4.63,
+    "opis": "a cartoon car crash with a spring boing",
+    "brzmi": ["a snare roll 3.1", "a rubber stretch 2.4", "ice cubes in a glass 2.2"],
+    "klasy": ["Music 0.44", "Ringtone 0.08"],
+    "prawdziwe": 0.97
+  },
+  "bum-2.mp3": {
+    "z": 4.83,
+    "opis": "a cartoon car crash with a spring boing",
+    "brzmi": ["a snare roll 2.8", "a rubber stretch 2.3", "a glockenspiel run 2.2"],
+    "klasy": ["Music 0.50", "Ringtone 0.09", "Thunk 0.06"],
+    "prawdziwe": 0.96
+  },
+  "bum-3.mp3": {
+    "z": 4.58,
+    "opis": "a cartoon car crash with a spring boing",
+    "brzmi": ["a snare roll 2.9", "a rubber stretch 2.6", "a balloon squeak 2.5"],
+    "klasy": ["Music 0.50", "Ringtone 0.06"],
+    "prawdziwe": 0.98
+  },
+  "diesel.mp3": {
+    "z": 3.69,
+    "opis": "a diesel engine idling",
+    "brzmi": ["a printer printing 3.0", "bubbles underwater 3.0", "a waterfall 2.8"],
+    "klasy": ["Air conditioning 0.23", "Vehicle 0.10", "White noise 0.09"],
+    "prawdziwe": 0.9
+  },
+  "drezyna.mp3": {
+    "z": 2.91,
+    "opis": "rhythmic squeaking of a rusty hinge",
+    "brzmi": ["lo-fi hip hop beat 4.1", "glitch hop music 3.3", "trap beat 2.7"],
+    "klasy": ["Music 0.39", "Sound effect 0.06"],
+    "prawdziwe": 0.81
+  },
+  "drzwi-otworz.mp3": {
+    "z": 3.68,
+    "opis": "pneumatic bus doors opening",
+    "brzmi": ["a snare roll 3.4", "a snare hit 3.3", "a drawer closing 2.9"],
+    "klasy": ["Music 0.27", "Bang 0.08", "Sound effect 0.07"],
+    "prawdziwe": 0.8
+  },
+  "drzwi-zamknij.mp3": {
+    "z": 3.94,
+    "opis": "train doors closing with warning beeps",
+    "brzmi": ["a microwave beep 3.4", "a drawer closing 2.8", "a cash register 2.6"],
+    "klasy": ["Beep, bleep 0.15", "Sound effect 0.09", "Sliding door 0.05"],
+    "prawdziwe": 0.74
+  },
+  "dzwonek-drezyny-1.mp3": {
+    "z": 3.15,
+    "opis": "a bicycle bell ringing",
+    "brzmi": ["a triangle hit 3.6", "a glass ting 2.9", "a bicycle bell 2.9"],
+    "klasy": ["Bicycle bell 0.53", "Ding 0.16", "Bell 0.12"],
+    "prawdziwe": 0.39
+  },
+  "dzwonek-drezyny-2.mp3": {
+    "z": 3.13,
+    "opis": "a bicycle bell ringing",
+    "brzmi": ["a triangle hit 3.8", "ice cubes in a glass 3.6", "a glass ting 3.1"],
+    "klasy": ["Bicycle bell 0.73", "Ding 0.23", "Bell 0.13"],
+    "prawdziwe": 0.81
+  },
+  "dzwonek-tramwaju-1.mp3": {
+    "z": 3.46,
+    "opis": "a metal bell struck",
+    "brzmi": ["a triangle hit 3.9", "a glass ting 3.6", "a success chime 3.5"],
+    "klasy": ["Ding 0.11", "Bicycle bell 0.09"],
+    "prawdziwe": 0.88
+  },
+  "dzwonek-tramwaju-2.mp3": {
+    "z": 3.22,
+    "opis": "a metal bell struck",
+    "brzmi": ["a triangle hit 3.8", "a glass ting 3.5", "a success chime 3.4"],
+    "klasy": ["Bicycle bell 0.23", "Bell 0.08", "Ding 0.05"],
+    "prawdziwe": 0.84
+  },
+  "elektryk.mp3": {
+    "z": 4.28,
+    "opis": "electrical hum",
+    "brzmi": ["a phone vibration buzz 3.3", "a computer fan hum 3.2", "an electrical hum 3.1"],
+    "klasy": ["Hum 0.30", "Mains hum 0.21", "Buzz 0.07"],
+    "prawdziwe": 0.9
+  },
+  "gwizd-parowy.mp3": {
+    "z": 3.62,
+    "opis": "a steam locomotive whistle blowing",
+    "brzmi": ["a snare roll 4.0", "a synthesizer lead 3.1", "a snare hit 2.6"],
+    "klasy": ["Whistle 0.33", "Steam whistle 0.22", "Hiss 0.05"],
+    "prawdziwe": 0.38
+  },
+  "gwizdek-1.mp3": {
+    "z": 3.84,
+    "opis": "a whistle blown",
+    "brzmi": ["a balloon squeak 4.1", "a finger squeaking on glass 4.0", "a kettle whistling 3.0"],
+    "klasy": ["Whistle 0.38", "Mouse 0.06"],
+    "prawdziwe": 0.88
+  },
+  "gwizdek-2.mp3": {
+    "z": 3.21,
+    "opis": "a whistle blown",
+    "brzmi": ["a finger squeaking on glass 3.7", "a balloon squeak 3.2", "a bird chirping 2.8"],
+    "klasy": ["Squawk 0.12", "Sound effect 0.10", "Whistle 0.08"],
+    "prawdziwe": 0.95
+  },
+  "hamowanie.mp3": {
+    "z": 3.5,
+    "opis": "train brakes squealing",
+    "brzmi": ["a printer printing 3.3", "a kettle whistling 3.1", "an office ambience 2.4"],
+    "klasy": ["Vehicle 0.12", "Air conditioning 0.11", "White noise 0.06"],
+    "prawdziwe": 0.97
+  },
+  "hamulec.mp3": {
+    "z": 2.66,
+    "opis": "squealing brakes",
+    "brzmi": ["a snare roll 3.6", "a printer printing 3.2", "a spray can hissing 2.9"],
+    "klasy": ["Slap, smack 0.05"],
+    "prawdziwe": 0.85
+  },
+  "kasa-1.mp3": {
+    "z": 3.63,
+    "opis": "a cash register opening and coins",
+    "brzmi": ["coins dropping 4.2", "a bicycle bell 3.3", "an old typewriter 3.1"],
+    "klasy": ["Coin (dropping) 0.29", "Cash register 0.05"],
+    "prawdziwe": 0.98
+  },
+  "kasa-2.mp3": {
+    "z": 3.96,
+    "opis": "a cash register opening and coins",
+    "brzmi": ["coins dropping 4.3", "a bicycle bell 3.6", "a cash register 3.1"],
+    "klasy": ["Coin (dropping) 0.42"],
+    "prawdziwe": 0.98
+  },
+  "kasa-3.mp3": {
+    "z": 3.3,
+    "opis": "a cash register opening and coins",
+    "brzmi": ["coins dropping 3.7", "a bicycle bell 3.5", "an old typewriter 3.2"],
+    "klasy": ["Coin (dropping) 0.23"],
+    "prawdziwe": 0.98
+  },
+  "kasa-4.mp3": {
+    "z": 3.85,
+    "opis": "a cash register opening and coins",
+    "brzmi": ["coins dropping 4.1", "a bicycle bell 3.6", "an old typewriter 3.1"],
+    "klasy": ["Coin (dropping) 0.40", "Typewriter 0.05"],
+    "prawdziwe": 0.97
+  },
+  "klakson-1.mp3": {
+    "z": 5.2,
+    "opis": "a car horn honking",
+    "brzmi": ["a car horn honking 5.2", "celebratory and joyful music 2.8", "brass section 2.4"],
+    "klasy": ["Vehicle horn, car horn, honking 0.63", "Sound effect 0.09", "Vehicle 0.07"],
+    "prawdziwe": 0.77
+  },
+  "klakson-2.mp3": {
+    "z": 3.78,
+    "opis": "a short car horn beep",
+    "brzmi": ["a car horn honking 3.8", "an error buzz 2.8", "a snare hit 2.4"],
+    "klasy": ["Vehicle horn, car horn, honking 0.39", "Sound effect 0.11"],
+    "prawdziwe": 0.64
+  },
+  "klakson-3.mp3": {
+    "z": 4.56,
+    "opis": "a car horn honking",
+    "brzmi": ["a car horn honking 4.6", "an error buzz 3.6", "a phone vibration buzz 2.5"],
+    "klasy": ["Buzzer 0.55", "Beep, bleep 0.17", "Vehicle horn, car horn, honking 0.11"],
+    "prawdziwe": 0.74
+  },
+  "krok-deski-1.mp3": {
+    "z": 2.97,
+    "opis": "a footstep on a wooden floor",
+    "brzmi": ["a snare hit 3.9", "a kick drum 3.7", "a punchy impact hit 3.1"],
+    "klasy": ["Door 0.06"],
+    "prawdziwe": 0.88
+  },
+  "krok-deski-2.mp3": {
+    "z": 3.45,
+    "opis": "a footstep on a wooden floor",
+    "brzmi": ["a snare hit 3.7", "a kick drum 3.5", "a punchy impact hit 3.2"],
+    "klasy": ["Knock 0.29", "Door 0.07"],
+    "prawdziwe": 0.83
+  },
+  "krok-deski-3.mp3": {
+    "z": 3.86,
+    "opis": "a footstep on a wooden floor",
+    "brzmi": ["a snare hit 3.3", "a kick drum 3.1", "footsteps on wood 3.0"],
+    "klasy": ["Door 0.07"],
+    "prawdziwe": 0.85
+  },
+  "krok-deski-4.mp3": {
+    "z": 3.03,
+    "opis": "a footstep on a wooden floor",
+    "brzmi": ["a snare hit 4.0", "a kick drum 3.4", "a snare roll 3.2"],
+    "klasy": ["Door 0.04"],
+    "prawdziwe": 0.77
+  },
+  "krok-deski-5.mp3": {
+    "z": 4.14,
+    "opis": "a footstep on a wooden deck",
+    "brzmi": ["a snare hit 3.6", "a kick drum 3.3", "footsteps on wood 3.0"],
+    "klasy": ["Chopping (food) 0.19", "Knock 0.10", "Door 0.06"],
+    "prawdziwe": 0.82
+  },
+  "krok-trawa-1.mp3": {
+    "z": 3.15,
+    "opis": "a footstep in dry grass",
+    "brzmi": ["a snare hit 4.3", "crisp hi-hats 3.8", "a snare roll 3.2"],
+    "klasy": ["Static 0.11", "Bang 0.06"],
+    "prawdziwe": 0.42
+  },
+  "krok-trawa-2.mp3": {
+    "z": 2.59,
+    "opis": "a footstep in dry grass",
+    "brzmi": ["crisp hi-hats 4.7", "a snare hit 4.6", "a snare roll 3.4"],
+    "klasy": ["Static 0.07", "Bang 0.06"],
+    "prawdziwe": 0.34
+  },
+  "krok-trawa-3.mp3": {
+    "z": 2.59,
+    "opis": "a footstep in dry grass",
+    "brzmi": ["a snare hit 4.4", "crisp hi-hats 4.0", "a snare roll 3.5"],
+    "klasy": ["Static 0.15"],
+    "prawdziwe": 0.27
+  },
+  "krok-trawa-4.mp3": {
+    "z": 3.24,
+    "opis": "a footstep in dry grass",
+    "brzmi": ["crisp hi-hats 4.2", "a snare hit 4.0", "a snare roll 3.5"],
+    "klasy": ["Bang 0.06"],
+    "prawdziwe": 0.23
+  },
+  "krok-trawa-5.mp3": {
+    "z": 2.9,
+    "opis": "a footstep in dry grass",
+    "brzmi": ["a snare hit 4.6", "crisp hi-hats 4.0", "a kick drum 3.3"],
+    "klasy": ["Static 0.14", "Bang 0.05"],
+    "prawdziwe": 0.47
+  },
+  "krok-zwir-1.mp3": {
+    "z": 3.57,
+    "opis": "a footstep on gravel",
+    "brzmi": ["a snare hit 3.5", "a punchy impact hit 3.3", "footsteps on gravel 3.2"],
+    "klasy": ["Crack 0.13", "Breaking 0.12", "Crackle 0.06"],
+    "prawdziwe": 0.55
+  },
+  "krok-zwir-2.mp3": {
+    "z": 2.03,
+    "opis": "a footstep on gravel",
+    "brzmi": ["crisp hi-hats 3.4", "a punchy impact hit 2.9", "a snare hit 2.9"],
+    "klasy": ["Crack 0.37", "Scrape 0.10", "Crackle 0.06"],
+    "prawdziwe": 0.86
+  },
+  "krok-zwir-3.mp3": {
+    "z": 2.53,
+    "opis": "a footstep on gravel",
+    "brzmi": ["a punchy impact hit 3.6", "a snare hit 3.4", "a kick drum 2.8"],
+    "klasy": ["Crack 0.58", "Breaking 0.07"],
+    "prawdziwe": 0.68
+  },
+  "krok-zwir-4.mp3": {
+    "z": 2.91,
+    "opis": "a crunchy footstep",
+    "brzmi": ["a snare hit 3.5", "crisp hi-hats 3.3", "a squishy wet squelch 3.1"],
+    "klasy": ["Crack 0.63", "Breaking 0.15", "Crackle 0.07"],
+    "prawdziwe": 0.64
+  },
+  "krok-zwir-5.mp3": {
+    "z": 2.5,
+    "opis": "a crunchy footstep",
+    "brzmi": ["a snare hit 4.4", "a punchy impact hit 3.2", "crisp hi-hats 2.9"],
+    "klasy": ["Crack 0.54", "Breaking 0.09", "Crackle 0.05"],
+    "prawdziwe": 0.71
+  },
+  "krowa-1.mp3": {
+    "z": 5.18,
+    "opis": "a cow mooing",
+    "brzmi": ["a cow mooing 5.2", "a horse neighing 2.7", "a rooster crowing 2.3"],
+    "klasy": ["Cattle, bovinae 0.85", "Livestock, farm animals, working animals 0.80", "Moo 0.79"],
+    "prawdziwe": 0.96
+  },
+  "krowa-2.mp3": {
+    "z": 5.42,
+    "opis": "a cow mooing",
+    "brzmi": ["a cow mooing 5.4", "a horse neighing 2.8", "a rooster crowing 2.4"],
+    "klasy": ["Cattle, bovinae 0.57", "Livestock, farm animals, working animals 0.41", "Moo 0.40"],
+    "prawdziwe": 0.97
+  },
+  "krowa-3.mp3": {
+    "z": 5.63,
+    "opis": "a cow mooing",
+    "brzmi": ["a cow mooing 5.6", "a horse neighing 2.9", "a rooster crowing 2.4"],
+    "klasy": ["Cattle, bovinae 0.85", "Moo 0.79", "Livestock, farm animals, working animals 0.78"],
+    "prawdziwe": 0.99
+  },
+  "las.mp3": {
+    "z": 3.16,
+    "opis": "morning birdsong",
+    "brzmi": ["skylarks over a meadow 3.2", "rain on a window 2.8", "lo-fi hip hop beat 2.8"],
+    "klasy": ["Bird vocalization, bird call, bird song 0.43", "Environmental noise 0.35", "Bird 0.32"],
+    "prawdziwe": 0.9
+  },
+  "mamrot-1.mp3": {
+    "z": 3.38,
+    "opis": "a man grumbling angrily",
+    "brzmi": ["a vocal chop 3.1", "singing vocals 3.0", "a sub bass drop 2.7"],
+    "klasy": ["Speech 0.49", "Sigh 0.06"],
+    "prawdziwe": 0.77
+  },
+  "mamrot-2.mp3": {
+    "z": 3.06,
+    "opis": "a man grumbling angrily",
+    "brzmi": ["singing vocals 3.0", "a sub bass drop 3.0", "a vocal chop 2.9"],
+    "klasy": ["Speech 0.52"],
+    "prawdziwe": 0.54
+  },
+  "mamrot-3.mp3": {
+    "z": 2.69,
+    "opis": "a man grumbling angrily",
+    "brzmi": ["a vocal chop 2.9", "a sub bass drop 2.5", "a snare roll 2.4"],
+    "klasy": ["Speech 0.45", "Sigh 0.12", "Sound effect 0.09"],
+    "prawdziwe": 0.71
+  },
+  "mamrot-4.mp3": {
+    "z": 2.95,
+    "opis": "a man grumbling angrily",
+    "brzmi": ["a vocal chop 3.2", "a sub bass drop 2.5", "singing vocals 2.4"],
+    "klasy": ["Speech 0.49", "Sigh 0.09", "Sound effect 0.06"],
+    "prawdziwe": 0.82
+  },
+  "miasto.mp3": {
+    "z": 2.78,
+    "opis": "a city street with people",
+    "brzmi": ["a busy cafe 3.1", "a man shouting 3.0", "a crowd talking 2.8"],
+    "klasy": ["Speech 0.48", "Vehicle 0.19", "Bus 0.12"],
+    "prawdziwe": 0.79
+  },
+  "most-1.mp3": {
+    "z": 3.22,
+    "opis": "a blacksmith hammering an anvil",
+    "brzmi": ["a glass ting 3.6", "a triangle hit 3.5", "ice cubes in a glass 3.0"],
+    "klasy": ["Chink, clink 0.31", "Ding 0.11", "Sound effect 0.08"],
+    "prawdziwe": 0.94
+  },
+  "most-2.mp3": {
+    "z": 3.17,
+    "opis": "a blacksmith hammering an anvil",
+    "brzmi": ["a glass ting 3.5", "a triangle hit 3.4", "ice cubes in a glass 3.0"],
+    "klasy": ["Chink, clink 0.29", "Ding 0.18", "Sound effect 0.07"],
+    "prawdziwe": 0.95
+  },
+  "noc.mp3": {
+    "z": 4.27,
+    "opis": "crickets chirping at night in the countryside",
+    "brzmi": ["crickets at night 4.0", "a summer meadow with insects 3.2", "skylarks over a meadow 2.3"],
+    "klasy": ["Cricket 0.79", "Insect 0.66", "Hoot 0.10"],
+    "prawdziwe": 0.82
+  },
+  "para.mp3": {
+    "z": 5.22,
+    "opis": "a steam locomotive chuffing",
+    "brzmi": ["cloth whipping through the air 3.4", "a printer printing 2.9", "a kettle whistling 2.9"],
+    "klasy": ["Train 0.34", "Rail transport 0.24", "Clickety-clack 0.24"],
+    "prawdziwe": 0.98
+  },
+  "pieczatka-1.mp3": {
+    "z": 2.36,
+    "opis": "a heavy thud on a wooden desk",
+    "brzmi": ["a kick drum 3.3", "a snare hit 2.8", "a punchy impact hit 2.8"],
+    "klasy": ["Sound effect 0.11", "Thunk 0.09", "Knock 0.05"],
+    "prawdziwe": 0.93
+  },
+  "pieczatka-2.mp3": {
+    "z": 3.06,
+    "opis": "a heavy thud on a wooden desk",
+    "brzmi": ["a punchy impact hit 3.0", "a kick drum 2.9", "a snare hit 2.8"],
+    "klasy": ["Thunk 0.14", "Door 0.10", "Sound effect 0.08"],
+    "prawdziwe": 0.98
+  },
+  "poslizg-1.mp3": {
+    "z": 6.19,
+    "opis": "a car skidding",
+    "brzmi": ["a balloon squeak 2.8", "a snare roll 2.8", "a record scratch 2.7"],
+    "klasy": ["Sound effect 0.13", "Skidding 0.06", "Music 0.05"],
+    "prawdziwe": 0.92
+  },
+  "poslizg-2.mp3": {
+    "z": 6.26,
+    "opis": "a car skidding",
+    "brzmi": ["a balloon squeak 3.0", "a snare roll 2.8", "a man shouting 2.6"],
+    "klasy": ["Sound effect 0.15", "Music 0.07"],
+    "prawdziwe": 0.93
+  },
+  "przejazd.mp3": {
+    "z": 3.4,
+    "opis": "a level crossing warning bell ringing",
+    "brzmi": ["a triangle hit 3.3", "a glass ting 3.3", "a small bell 3.1"],
+    "klasy": ["Ding 0.24", "Cowbell 0.13", "Bell 0.12"],
+    "prawdziwe": 0.72
+  },
+  "stacja.mp3": {
+    "z": 3.05,
+    "opis": "hammering wood on a building site",
+    "brzmi": ["a knife chopping on a board 3.0", "digging in soil 2.9", "scissors cutting 2.5"],
+    "klasy": ["Knock 0.25", "Ding 0.09"],
+    "prawdziwe": 0.98
+  },
+  "szlaban-trzask-1.mp3": {
+    "z": 3.05,
+    "opis": "wood snapping and breaking",
+    "brzmi": ["a squishy wet squelch 2.4", "footsteps on wood 2.3", "a punchy impact hit 2.2"],
+    "klasy": ["Crack 0.53"],
+    "prawdziwe": 1.0
+  },
+  "szlaban-trzask-2.mp3": {
+    "z": 2.67,
+    "opis": "wood snapping and breaking",
+    "brzmi": ["a punchy impact hit 2.3", "footsteps on wood 2.3", "a squishy wet squelch 2.1"],
+    "klasy": ["Crack 0.33"],
+    "prawdziwe": 0.99
+  },
+  "tor-1.mp3": {
+    "z": 3.14,
+    "opis": "a heavy metal bar put down",
+    "brzmi": ["digging in soil 2.7", "a can opening 2.6", "ice cubes in a glass 2.5"],
+    "klasy": ["Sound effect 0.23", "Coin (dropping) 0.20", "Crack 0.08"],
+    "prawdziwe": 0.98
+  },
+  "tor-2.mp3": {
+    "z": 2.19,
+    "opis": "a heavy metal bar put down",
+    "brzmi": ["ice cubes in a glass 2.4", "a quick swipe 2.4", "a squishy wet squelch 2.3"],
+    "klasy": ["Sound effect 0.38", "Coin (dropping) 0.17", "Bang 0.06"],
+    "prawdziwe": 0.97
+  },
+  "tor-3.mp3": {
+    "z": 3.85,
+    "opis": "a heavy metal bar put down",
+    "brzmi": ["ice cubes in a glass 3.4", "digging in soil 3.1", "a metallic clang 2.8"],
+    "klasy": ["Coin (dropping) 0.50", "Sound effect 0.34", "Breaking 0.09"],
+    "prawdziwe": 0.98
+  },
+  "tor-4.mp3": {
+    "z": 2.71,
+    "opis": "a heavy metal bar put down",
+    "brzmi": ["a squishy wet squelch 2.4", "ice cubes in a glass 2.3", "digging in soil 2.2"],
+    "klasy": ["Sound effect 0.33", "Coin (dropping) 0.16", "Crack 0.11"],
+    "prawdziwe": 0.92
+  },
+  "tory.mp3": {
+    "z": 3.71,
+    "opis": "rhythmic clacking of train wheels",
+    "brzmi": ["hip hop beat with heavy bass 2.7", "a printer printing 2.6", "glitch hop music 2.3"],
+    "klasy": ["Music 0.08", "Sliding door 0.08"],
+    "prawdziwe": 0.92
+  },
+  "trabka-diesel.mp3": {
+    "z": 3.09,
+    "opis": "a diesel locomotive horn blowing",
+    "brzmi": ["brass section 3.6", "cheerful ukulele music 2.6", "triumphant and heroic music 2.5"],
+    "klasy": ["Music 0.36", "Television 0.22", "Vehicle horn, car horn, honking 0.17"],
+    "prawdziwe": 0.79
+  },
+  "trabka-elektryk.mp3": {
+    "z": 3.52,
+    "opis": "a two tone electric train horn",
+    "brzmi": ["a snare roll 3.5", "brass section 3.5", "cheerful ukulele music 3.0"],
+    "klasy": ["Vehicle horn, car horn, honking 0.33", "Music 0.20", "Vehicle 0.12"],
+    "prawdziwe": 0.51
+  },
+  "trabka-tir.mp3": {
+    "z": 2.66,
+    "opis": "a loud air horn of a truck",
+    "brzmi": ["brass section 3.4", "an error buzz 3.3", "a snare roll 2.8"],
+    "klasy": ["Vehicle horn, car horn, honking 0.42", "Sound effect 0.14", "Air horn, truck horn 0.07"],
+    "prawdziwe": 0.45
+  },
+  "trakcja-1.mp3": {
+    "z": 4.08,
+    "opis": "a ratchet wrench tightening",
+    "brzmi": ["a ratchet clicking 3.3", "a spray can hissing 3.1", "a can opening 2.8"],
+    "klasy": ["Spray 0.06", "Speech 0.05", "Mechanisms 0.05"],
+    "prawdziwe": 0.93
+  },
+  "trakcja-2.mp3": {
+    "z": 3.91,
+    "opis": "a ratchet wrench tightening",
+    "brzmi": ["a ratchet clicking 3.2", "a spray can hissing 3.1", "a can opening 2.9"],
+    "klasy": ["Spray 0.08"],
+    "prawdziwe": 0.89
+  },
+  "tramwaj.mp3": {
+    "z": 2.83,
+    "opis": "inside a train, rumble of wheels",
+    "brzmi": ["a printer printing 3.2", "a power drill 3.2", "a vacuum cleaner 2.8"],
+    "klasy": ["Microwave oven 0.07", "Music 0.06", "Printer 0.06"],
+    "prawdziwe": 0.94
+  },
+  "tunel-1.mp3": {
+    "z": 4.52,
+    "opis": "a deep explosion",
+    "brzmi": ["an explosion 4.6", "a big drum hit 3.2", "a deep cinematic boom 3.1"],
+    "klasy": ["Explosion 0.47", "Burst, pop 0.26", "Sound effect 0.12"],
+    "prawdziwe": 0.92
+  },
+  "tunel-2.mp3": {
+    "z": 3.8,
+    "opis": "a deep explosion",
+    "brzmi": ["an explosion 3.8", "a big drum hit 3.3", "a snare roll 3.2"],
+    "klasy": ["Explosion 0.16", "Sound effect 0.12", "Gunshot, gunfire 0.07"],
+    "prawdziwe": 0.91
+  },
+  "ui-blad.mp3": {
+    "z": 2.88,
+    "opis": "an error buzzer",
+    "brzmi": ["a digital glitch 3.1", "an error buzz 2.9", "a record scratch 2.8"],
+    "klasy": ["Scratch 0.07", "Sound effect 0.07"],
+    "prawdziwe": 0.63
+  },
+  "ui-klik-1.mp3": {
+    "z": 2.6,
+    "opis": "a small button click",
+    "brzmi": ["a single mechanical keyboard key press 4.0", "a soft key release click 3.4", "a snare hit 2.7"],
+    "klasy": ["Sound effect 0.08"],
+    "prawdziwe": 0.59
+  },
+  "ui-klik-2.mp3": {
+    "z": 2.33,
+    "opis": "a short soft click",
+    "brzmi": ["a single mechanical keyboard key press 3.7", "a snare hit 3.4", "a soft key release click 2.9"],
+    "klasy": ["Sound effect 0.06"],
+    "prawdziwe": 0.64
+  },
+  "ui-klik-3.mp3": {
+    "z": 2.57,
+    "opis": "a small button click",
+    "brzmi": ["a single mechanical keyboard key press 4.0", "a soft key release click 3.2", "a snare hit 3.1"],
+    "klasy": ["Sound effect 0.06"],
+    "prawdziwe": 0.61
+  },
+  "ui-otworz.mp3": {
+    "z": 3.21,
+    "opis": "paper pulled out and a small click",
+    "brzmi": ["a snare hit 3.1", "a page turning 2.7", "a quick swipe 2.7"],
+    "klasy": ["Scrape 0.22", "Crackle 0.11", "Crack 0.09"],
+    "prawdziwe": 0.88
+  },
+  "ui-zamknij.mp3": {
+    "z": 3.03,
+    "opis": "a card slid on a table",
+    "brzmi": ["a snare hit 4.1", "a ukulele 2.9", "a quick swipe 2.7"],
+    "klasy": ["Scrape 0.07"],
+    "prawdziwe": 0.8
+  },
+  "wiatr.mp3": {
+    "z": 2.82,
+    "opis": "wind blowing over open land",
+    "brzmi": ["cloth whipping through the air 3.2", "a gust of wind rushing past 3.0", "a bird flapping its wings 2.6"],
+    "klasy": ["Animal 0.20", "Eruption 0.18", "Outside, rural or natural 0.09"],
+    "prawdziwe": 0.87
+  },
+  "woda.mp3": {
+    "z": 5.39,
+    "opis": "waves on a lake shore",
+    "brzmi": ["ocean waves 5.3", "being underwater 3.4", "water splashing 3.2"],
+    "klasy": ["Ocean 0.81", "Waves, surf 0.73", "Wind 0.40"],
+    "prawdziwe": 0.71
+  },
+  "zakup.mp3": {
+    "z": 2.59,
+    "opis": "coins and a small desk bell",
+    "brzmi": ["a triangle hit 2.5", "coins dropping 2.3", "ice cubes in a glass 2.1"],
+    "klasy": ["Sound effect 0.08", "Coin (dropping) 0.06", "Ding 0.05"],
+    "prawdziwe": 0.93
+  },
+  "zapowiedz.mp3": {
+    "z": 2.74,
+    "opis": "a short vibraphone melody",
+    "brzmi": ["a success chime 3.6", "a marimba 3.0", "a music box melody 2.7"],
+    "klasy": ["Music 0.39", "Ringtone 0.12", "Doorbell 0.07"],
+    "prawdziwe": 0.12
+  },
+  "zburz-1.mp3": {
+    "z": 4.97,
+    "opis": "a wooden crate smashed",
+    "brzmi": ["a snare hit 3.9", "a snare roll 2.8", "a punchy impact hit 2.5"],
+    "klasy": ["Breaking 0.17", "Crack 0.16"],
+    "prawdziwe": 0.97
+  },
+  "zburz-2.mp3": {
+    "z": 4.37,
+    "opis": "a wooden crate smashed",
+    "brzmi": ["a snare hit 3.8", "a snare roll 3.2", "a body falling on the ground 2.3"],
+    "klasy": ["Breaking 0.25", "Crack 0.18", "Smash, crash 0.14"],
+    "prawdziwe": 0.96
+  }
 }

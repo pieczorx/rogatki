@@ -306,7 +306,10 @@ export interface Kadr {
 export const atlas = new Atlas()
 
 export const naEkran = (k: Kadr, x: number, y: number): [number, number] => [(x - k.x) * k.skala + k.w / 2, (y - k.y) * k.skala + k.h / 2]
-export const naSwiat = (k: Kadr, px: number, py: number): [number, number] => [k.x + (px - k.w / 2) / k.skala, k.y + (py - k.h / 2) / k.skala]
+export const naSwiat = (k: Kadr, px: number, py: number): [number, number] => [
+  k.x + (px - k.w / 2) / k.skala,
+  k.y + (py - k.h / 2) / k.skala
+]
 
 const odkryte = (x: number, y: number): boolean => world.explored.has(chunkKey(toChunk(x), toChunk(y)))
 
@@ -389,10 +392,12 @@ export function rysujZnaki(
   // Dalekie pociągi zna tylko lista z serwera
   for (const p of o.pociagi ?? []) if (!blizej.has(p.id)) pociag(p.x, p.y, true)
 
+  // W tłumie duże kropki zakryłyby całą mapkę
+  const tlum = world.players.size > 25
   for (const p of world.players.values()) {
     if (p.info.id === ja || p.info.riding !== null) continue
     const [px, py] = naEkran(k, p.x, p.y)
-    if (blisko(px, py, 8)) kolo(px, py, 4, '#14284b', '#fff', 1.8)
+    if (blisko(px, py, 8)) kolo(px, py, tlum ? 1.6 : 4, '#14284b', '#fff', tlum ? 0.6 : 1.8)
   }
 
   if (o.wskazane) {

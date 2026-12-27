@@ -57,7 +57,9 @@ const awans = computed(() => {
     <section v-if="potem.length" class="sekcja">
       <h3>Potem</h3>
       <ol>
-        <li v-for="g in potem" :key="g.text" class="wiersz potem"><Ikona znak="dalej" /> <span>{{ g.text }}</span> <span class="liczba">{{ liczba(g.reward) }} zł</span></li>
+        <li v-for="g in potem" :key="g.text" class="wiersz potem">
+          <Ikona znak="dalej" /> <span>{{ g.text }}</span> <span class="liczba">{{ liczba(g.reward) }} zł</span>
+        </li>
       </ol>
     </section>
 
@@ -70,7 +72,9 @@ const awans = computed(() => {
     <section class="sekcja">
       <h3>Zrobione</h3>
       <ol v-if="zrobione.length">
-        <li v-for="g in zrobione" :key="g.text" class="wiersz"><span class="nazwa">{{ g.text }}</span> <Stempel napis="Zaliczone" maly /></li>
+        <li v-for="g in zrobione" :key="g.text" class="wiersz">
+          <span class="nazwa">{{ g.text }}</span> <Stempel napis="Zaliczone" maly />
+        </li>
       </ol>
       <p v-else class="cicho">Tu będą pieczątki. Pierwsza za tory do sąsiedniej wsi.</p>
     </section>

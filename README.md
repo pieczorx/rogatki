@@ -1,0 +1,74 @@
+# Rogatki
+
+Wspólny sandbox kolejowy w przeglądarce: jeden świat dla wszystkich, tory, pociągi, miasta i kierowcy, którzy utknęli między rogatkami i nie wiedzą, że szlaban wolno wyłamać.
+
+## Uruchomienie
+
+Potrzebny jest Node 24. Za pierwszym razem `npm install`, a potem zawsze jedno polecenie:
+
+```powershell
+npm run dev
+```
+
+W konsoli pojawi się adres, zwykle http://localhost:4700. Druga osoba to drugie okno prywatne albo inna przeglądarka (zwykła druga karta to ta sama postać).
+
+| Polecenie | Co robi |
+|---|---|
+| `npm run dev -- --lan` | gra także dla telefonu w tej samej sieci |
+| `npm test` | testy |
+| `npm run obciazenie -- 1000 1000 20` | 1000 graczy i 1000 pociągów przez 20 sekund, prawdziwe połączenia |
+| `npm run build`, potem `npm start` | wersja produkcyjna w `dist/`, bez `node_modules`, port 4701 |
+
+Świat zapisuje się w `dane/swiat.db`. Usunięcie tego pliku zaczyna świat od nowa. Zmienne: `DANE` (inny plik), `SERVER_PORT`, `HOST`, `ZIARNO` (tylko dla nowego świata).
+
+## Sterowanie
+
+| | Klawiatura i mysz | Dotyk | DualSense |
+|---|---|---|---|
+| Chodzenie | WASD albo klik, Shift biegnie | gałka w lewym dolnym rogu | lewa gałka |
+| Jazda | W gaz, S hamulec, A i D zwrotnica | przyciski | R2, L2, krzyżak |
+| Główna czynność | E | żółty przycisk | × |
+| Następna podpowiedź | Tab | stuknięcie | ↓ |
+| Trąbienie, krzyk | spacja | przycisk | □ |
+| Narzędzia | 1-9 | Buduj | △, L1, R1 |
+| Wszystkie przyciski ekranu | mysz | stuknięcie | Options |
+| Kamera | Q, R, przeciąganie, kółko | jeden i dwa palce | prawa gałka |
+
+## Co działa
+
+- **Świat**: z ziarna, 8 tysięcy pól w każdą stronę. Góry, rzeki, jeziora, morza, ocean, lasy, wsie z drogami, złoża, dzień i noc. Nieodkryty teren kryją chmury.
+- **Tory**: siatka z ukosami i rozjazdami, mosty na wodzie, tunele w górach, trakcja, drogi, wyburzanie.
+- **Tabor**: 176 pojazdów, w tym 23 z działu POLREGIO i 73 tramwaje (najpierw Łódź, potem Polska, sąsiedzi i świat). Kupowanie wagonów, warsztat, lakiernia, maszyniści na etacie.
+- **Przejazdy**: kategorie od D do wiaduktu. Kierowca utyka pod szlabanem, a ratuje go trąbienie albo krzyk. Tabliczka „WYŁAM MNIE”. Zderzenie to postój i rachunek, bez ofiar.
+- **Miasta**: kupno wsi albo założenie własnego z nazwą i granicami, usługi, fabryki z pracownikami, towary, kurorty nad wodą, wykupywanie miast innym.
+- **Wszyscy razem**: jeden świat bez pokoi, czat, ranking, jazda cudzym pociągiem, krowa na torach. Nowi zaczynają przy ostatnio założonym mieście.
+- **Zapis**: co 2 sekundy. Sprawdzone twardym ubiciem serwera: wróciły pieniądze co do złotówki, tory, miasta i pociągi w ruchu. Postać przenosi się na inne urządzenie kodem z ustawień.
+
+## Zmierzone obciążenie
+
+Serwer i sztuczni gracze na jednym komputerze (Core Ultra 7 265K), prawdziwe połączenia Socket.IO, wszyscy startują w tej samej okolicy:
+
+| Graczy | Pociągów | Takt średnio | 99% taktów | Odpowiedź, mediana | Odpowiedź, 99% | Dane na gracza |
+|---|---|---|---|---|---|---|
+| 300 | 1000 | 5,2 ms | 11,3 ms | 0,5 ms | 14 ms | 59 KB/s |
+| 1000 | 1000 | 14,0 ms | 39,6 ms | 2,8 ms | 41 ms | 69 KB/s |
+
+Limit taktu to 100 ms. Serwer zajął 39% jednego rdzenia i 424 MB pamięci, nikogo nie rozłączyło. Tysiąc osób w jednej okolicy to razem około 550 Mb/s wysyłania, więc na prawdziwym serwerze pierwszym ograniczeniem będzie łącze, a nie procesor. Przez internet tego nie mierzono.
+
+## Czego nie ma
+
+- Kont i haseł: postacią jest kod w przeglądarce. Kto go zgubi, traci postać.
+- Rozkładów jazdy, sygnalizacji i zderzeń pociągów. Składy mijają się „na wdechu”, żeby nikt nie zablokował innym torów.
+- Statków, samolotów, pogody i pór roku.
+- Moderacji czatu i narzędzi administratora. Są potrzebne, zanim gra trafi do obcych ludzi.
+- Wielu procesów serwera. Świat mieści się w jednym, a powyżej tysiąca osób trzeba by go podzielić.
+
+## Czego nie sprawdzono
+
+- **Prawdziwego DualSense**: przyciski, gałki i menu przeszły test na udawanym padzie. Wibracji, adaptacyjnych spustów, głośnika i światła nikt nie czuł.
+- **Dźwięku uchem**: 87 nagrań ocenił program, a muzyka gra na żywo w przeglądarce. Człowiek jeszcze tego nie słyszał.
+- **Prawdziwego telefonu**: dotyk i układ sprawdzono w Chrome udającym telefon, bez płynności i zużycia baterii.
+- Safari i Firefoksa oraz trybu `--lan`.
+- Ekonomii w długiej grze: początek jest przegrany, a ceny na wyższych poziomach są policzone na sucho.
+
+Projekt gry: [docs/PROJEKT.md](docs/PROJEKT.md). Dźwięki i ich źródła: [docs/DZWIEKI.md](docs/DZWIEKI.md), [scripts/dzwieki/ZRODLA.md](scripts/dzwieki/ZRODLA.md).

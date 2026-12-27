@@ -51,7 +51,9 @@ li {
 }
 
 .dymek-enter-active {
-  transition: translate 0.24s cubic-bezier(0.2, 1.3, 0.4, 1), opacity 0.16s;
+  transition:
+    translate 0.24s cubic-bezier(0.2, 1.3, 0.4, 1),
+    opacity 0.16s;
 }
 
 .dymek-leave-active {

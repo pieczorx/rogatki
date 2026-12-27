@@ -80,14 +80,43 @@ async function kup(): Promise<void> {
     <p class="zart">{{ v.joke }}</p>
     <div class="paski">
       <Pasek nazwa="Prędkość" :ile="v.speed" :maks="14" :moj="najlepszy(m => m.speed)" :napis="`${naKmh(v.speed)} km/h`" />
-      <Pasek v-if="v.seats" nazwa="Miejsca" :ile="v.seats" :maks="60" :moj="najlepszy(m => m.seats)" :napis="ile(v.seats, 'osoba', 'osoby', 'osób')" />
+      <Pasek
+        v-if="v.seats"
+        nazwa="Miejsca"
+        :ile="v.seats"
+        :maks="60"
+        :moj="najlepszy(m => m.seats)"
+        :napis="ile(v.seats, 'osoba', 'osoby', 'osób')"
+      />
       <Pasek v-if="v.cargo" nazwa="Ładunek" :ile="v.cargo" :maks="60" :napis="ile(v.cargo, 'sztuka', 'sztuki', 'sztuk')" />
-      <Pasek v-if="v.seats" nazwa="Wygoda" :ile="v.comfort" :maks="2" :moj="najlepszy(m => m.comfort)" :napis="`bilet ×${v.comfort.toLocaleString('pl-PL')}`" />
-      <Pasek v-if="v.class === 'lokomotywa'" nazwa="Uciąg" :ile="v.pull" :maks="12" :moj="najlepszy(m => m.pull)" :napis="ile(v.pull, 'wagon', 'wagony', 'wagonów')" />
+      <Pasek
+        v-if="v.seats"
+        nazwa="Wygoda"
+        :ile="v.comfort"
+        :maks="2"
+        :moj="najlepszy(m => m.comfort)"
+        :napis="`bilet ×${v.comfort.toLocaleString('pl-PL')}`"
+      />
+      <Pasek
+        v-if="v.class === 'lokomotywa'"
+        nazwa="Uciąg"
+        :ile="v.pull"
+        :maks="12"
+        :moj="najlepszy(m => m.pull)"
+        :napis="ile(v.pull, 'wagon', 'wagony', 'wagonów')"
+      />
     </div>
     <p v-if="bezDrutu" class="uwaga"><Ikona znak="trakcja" /> Jeździ pod drutem, a na tej stacji go nie ma</p>
     <div v-if="wagon && naStacji.length > 1" class="rzad cele" role="group" aria-label="Do którego pociągu">
-      <button v-for="t in naStacji" :key="t.id" type="button" class="guzik" :class="{pelny: t.id === cel?.id}" :aria-pressed="t.id === cel?.id" @click="celId = t.id">
+      <button
+        v-for="t in naStacji"
+        :key="t.id"
+        type="button"
+        class="guzik"
+        :class="{pelny: t.id === cel?.id}"
+        :aria-pressed="t.id === cel?.id"
+        @click="celId = t.id"
+      >
         {{ t.name }} {{ uciag(t).jest }}/{{ uciag(t).maks }}
       </button>
     </div>

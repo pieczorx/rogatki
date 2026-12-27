@@ -19,7 +19,7 @@ const lista = computed(() => NARZEDZIA.map(n => ({n, poziom: zamkniete(n), w: wy
       :disabled="poziom !== null"
       :aria-pressed="w"
       :title="poziom ? `${n.nazwa}: od poziomu ${poziom}` : n.nazwa"
-      @click="wez(n), emit('wybrano')"
+      @click="(wez(n), emit('wybrano'))"
     >
       <kbd v-if="n.klawisz && !poziom" aria-hidden="true">{{ n.klawisz }}</kbd>
       <Ikona :znak="n.ikona" />
@@ -63,7 +63,9 @@ button.w,
 button.w:hover:not(:disabled) {
   background: var(--zolty);
   color: var(--druk);
-  box-shadow: 0 0 0 3px var(--granat), 0 -8px 0 3px var(--zolty);
+  box-shadow:
+    0 0 0 3px var(--granat),
+    0 -8px 0 3px var(--zolty);
 }
 
 button.zamkniete {

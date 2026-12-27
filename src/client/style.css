@@ -113,7 +113,9 @@ svg {
 :focus-visible {
   outline: 3px solid var(--druk);
   outline-offset: 2px;
-  box-shadow: 0 0 0 2px #fff, 0 0 0 7px var(--zolty);
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 7px var(--zolty);
 }
 
 .liczba {
@@ -163,7 +165,9 @@ svg {
   color: var(--granat);
   font: 700 20px/1.05 var(--napis);
   text-align: center;
-  transition: background 0.12s, translate 0.08s;
+  transition:
+    background 0.12s,
+    translate 0.08s;
 }
 
 .guzik:hover:not(:disabled) {

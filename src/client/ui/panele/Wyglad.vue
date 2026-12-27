@@ -26,7 +26,9 @@ onBeforeUnmount(() => {
     <template #gora>
       <div class="lustro">
         <Postac v-if="!uklad.lezy" :look="profile.look" :mina="mina" :portret="uklad.ciasno" />
-        <label>Imię <input v-model="imie" class="pole" :maxlength="NAME_LENGTH" autocomplete="nickname" spellcheck="false" enterkeyhint="done" /></label>
+        <label
+          >Imię <input v-model="imie" class="pole" :maxlength="NAME_LENGTH" autocomplete="nickname" spellcheck="false" enterkeyhint="done"
+        /></label>
       </div>
     </template>
     <Szafa @zmiana="mina = 'happy'" />

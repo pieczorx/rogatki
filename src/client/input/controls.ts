@@ -35,7 +35,8 @@ type Mode = 'mysz' | 'klawiatura' | 'dotyk' | 'pad'
 const TAP_PX = 9
 const STICK = 58
 
-const typing = (e: Event): boolean => e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]') !== null
+const typing = (e: Event): boolean =>
+  e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]') !== null
 
 interface Finger {
   x: number

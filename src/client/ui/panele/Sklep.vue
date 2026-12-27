@@ -113,7 +113,9 @@ const naStacji = computed((): TrainInfo[] => {
     <template #gora>
       <Okaz v-if="wybrany && !uklad.ciasno" :key="wybrany.id" :v="wybrany" :station="station" :moje="moje" :na-stacji="naStacji" />
       <nav v-if="!tramwaje" class="zakladki dzialy" data-zakladki role="tablist" aria-label="Rodzaj taboru">
-        <button v-for="[id, nazwa] in DZIALY" :key="id" type="button" role="tab" :aria-selected="dzial === id" @click="dzial = id">{{ nazwa }}</button>
+        <button v-for="[id, nazwa] in DZIALY" :key="id" type="button" role="tab" :aria-selected="dzial === id" @click="dzial = id">
+          {{ nazwa }}
+        </button>
       </nav>
       <div v-if="grupy.length > 1" class="grupy" role="group" :aria-label="tramwaje ? 'Miasto' : 'Przewoźnik'">
         <button type="button" :aria-pressed="grupa === null" @click="grupa = null">Wszystko</button>
@@ -125,7 +127,13 @@ const naStacji = computed((): TrainInfo[] => {
       <template v-for="(v, i) in lista" :key="v.id">
         <li v-if="naglowek(i)" class="grupa">{{ naglowek(i) }}</li>
         <li>
-          <button type="button" class="wiersz" :class="{zamkniety: v.level > poziom}" :aria-pressed="wybrany?.id === v.id" @click="wskaz(v)">
+          <button
+            type="button"
+            class="wiersz"
+            :class="{zamkniety: v.level > poziom}"
+            :aria-pressed="wybrany?.id === v.id"
+            @click="wskaz(v)"
+          >
             <Model :pojazd="v" :szer="104" :wys="42" przytnij />
             <span class="nazwa">{{ v.name }} <small>{{ v.model ?? 'wynalazek' }}</small></span>
             <span v-if="v.level > poziom" class="poziom"><Ikona znak="klodka" /> poz. {{ v.level }}</span>

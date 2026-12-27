@@ -28,10 +28,7 @@ const dalej = computed(() => (c.value ? upgradeCost(c.value.category) : null))
 </script>
 
 <template>
-  <Arkusz
-    tytul="Przejazd"
-    :podtytul="c ? (c.accidents ? `Wypadki: ${c.accidents}` : 'Bez wypadku, na razie') : 'Już go nie ma'"
-  >
+  <Arkusz tytul="Przejazd" :podtytul="c ? (c.accidents ? `Wypadki: ${c.accidents}` : 'Bez wypadku, na razie') : 'Już go nie ma'">
     <template v-if="c">
       <ol class="sekcja drabina">
         <li v-for="(k, i) in CATEGORIES" :key="k" :class="{minione: i < teraz, teraz: i === teraz, nastepne: i === teraz + 1}">
@@ -40,7 +37,9 @@ const dalej = computed(() => (c.value ? upgradeCost(c.value.category) : null))
           <div class="opis">
             <h3>{{ OPISY[k].nazwa }}</h3>
             <p v-if="i === teraz || i === teraz + 1">{{ OPISY[k].opis }}</p>
-            <span class="ryzyko" :aria-label="`Ryzyko ${Math.round(OPISY[k].ryzyko * 100)} na 100`" role="img"><i :style="{width: `${OPISY[k].ryzyko * 100}%`}" /></span>
+            <span class="ryzyko" :aria-label="`Ryzyko ${Math.round(OPISY[k].ryzyko * 100)} na 100`" role="img"
+              ><i :style="{width: `${OPISY[k].ryzyko * 100}%`}"
+            /></span>
           </div>
           <Bilet
             v-if="dalej && i === teraz + 1"
@@ -57,12 +56,25 @@ const dalej = computed(() => (c.value ? upgradeCost(c.value.category) : null))
         <div class="tabliczka">
           <span class="wylam" aria-hidden="true">WYŁAM<br />MNIE</span>
           <p>
-            {{ c.sign ? 'Tabliczka wisi. Kierowcy rzadziej stoją pod szlabanem i myślą.' : 'Kierowca zamknięty na torach zwykle nie wie, że szlaban wolno wyłamać. Tabliczka mu powie.' }}
+            {{
+              c.sign
+                ? 'Tabliczka wisi. Kierowcy rzadziej stoją pod szlabanem i myślą.'
+                : 'Kierowca zamknięty na torach zwykle nie wie, że szlaban wolno wyłamać. Tabliczka mu powie.'
+            }}
           </p>
           <Stempel v-if="c.sign" napis="Wisi" maly />
         </div>
-        <Bilet v-if="!c.sign" class="bilet" opis="Powieś tabliczkę" :cena="SIGN_COST" :poziom="TOOL_LEVEL.przejazd" @kup="act({t: 'tabliczka', x, y})" />
-        <p v-if="c.accidents" class="cicho licznik">{{ c.accidents }} {{ odmien(c.accidents, 'auto wylądowało', 'auta wylądowały', 'aut wylądowało') }} tu w stogu siana.</p>
+        <Bilet
+          v-if="!c.sign"
+          class="bilet"
+          opis="Powieś tabliczkę"
+          :cena="SIGN_COST"
+          :poziom="TOOL_LEVEL.przejazd"
+          @kup="act({t: 'tabliczka', x, y})"
+        />
+        <p v-if="c.accidents" class="cicho licznik">
+          {{ c.accidents }} {{ odmien(c.accidents, 'auto wylądowało', 'auta wylądowały', 'aut wylądowało') }} tu w stogu siana.
+        </p>
       </section>
     </template>
     <p v-else class="sekcja">Tor albo droga zniknęły, a przejazd razem z nimi.</p>

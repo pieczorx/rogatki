@@ -10,7 +10,11 @@ const poziom = computed(() => {
   const xp = ui.me?.xp ?? 0
   const od = xpForLevel(level)
   const doo = xpForLevel(level + 1)
-  return {level, czesc: level >= MAX_LEVEL ? 1 : Math.min(1, Math.max(0, (xp - od) / (doo - od))), brakuje: level >= MAX_LEVEL ? 0 : Math.max(0, Math.ceil(doo - xp))}
+  return {
+    level,
+    czesc: level >= MAX_LEVEL ? 1 : Math.min(1, Math.max(0, (xp - od) / (doo - od))),
+    brakuje: level >= MAX_LEVEL ? 0 : Math.max(0, Math.ceil(doo - xp))
+  }
 })
 
 const zmiana = ref(0)
@@ -29,7 +33,12 @@ watch(
 
 <template>
   <div class="stan tablica">
-    <button type="button" class="poziom" :aria-label="`Poziom ${poziom.level}. Do następnego brakuje ${poziom.brakuje} punktów`" @click="openPanel({kind: 'cele'})">
+    <button
+      type="button"
+      class="poziom"
+      :aria-label="`Poziom ${poziom.level}. Do następnego brakuje ${poziom.brakuje} punktów`"
+      @click="openPanel({kind: 'cele'})"
+    >
       <b class="liczba">{{ poziom.level }}</b>
       <span>
         <span>poziom</span>
@@ -41,7 +50,9 @@ watch(
     <div class="kasa liczba" aria-live="off">
       {{ kwota(ui.me?.money ?? 0) }}
       <Transition name="zmiana">
-        <span v-if="Math.round(zmiana)" class="zmiana" :class="{minus: zmiana < 0}">{{ zmiana > 0 ? '+' : '−' }}{{ liczba(Math.abs(zmiana)) }}</span>
+        <span v-if="Math.round(zmiana)" class="zmiana" :class="{minus: zmiana < 0}"
+          >{{ zmiana > 0 ? '+' : '−' }}{{ liczba(Math.abs(zmiana)) }}</span
+        >
       </Transition>
     </div>
   </div>
@@ -133,7 +144,9 @@ small {
 }
 
 .zmiana-enter-active {
-  transition: translate 0.25s cubic-bezier(0.2, 1.4, 0.4, 1), opacity 0.15s;
+  transition:
+    translate 0.25s cubic-bezier(0.2, 1.4, 0.4, 1),
+    opacity 0.15s;
 }
 
 .zmiana-leave-active {

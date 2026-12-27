@@ -45,7 +45,9 @@ function ubierz(look: Look): void {
 <template>
   <div class="szafa">
     <nav class="zakladki" data-zakladki role="tablist" aria-label="Co zmieniasz">
-      <button v-for="[id, nazwa] in TABS" :key="id" type="button" role="tab" :aria-selected="tab === id" @click="tab = id">{{ nazwa }}</button>
+      <button v-for="[id, nazwa] in TABS" :key="id" type="button" role="tab" :aria-selected="tab === id" @click="tab = id">
+        {{ nazwa }}
+      </button>
     </nav>
     <ul class="przewijane" :class="{malo: wybory.length <= 6}">
       <li v-for="w in wybory" :key="`${tab}-${w.id}`">

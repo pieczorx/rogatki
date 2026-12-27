@@ -145,7 +145,8 @@ export class Sounds {
   effect(e: Effect): void {
     if (e.t === 'zarobek') {
       const mine = e.player === ui.me?.id
-      for (let i = 0; i < (mine ? Math.min(4, 1 + e.people / 8) : 1); i++) audio.at('kasa', e.x, e.y, {delay: i * 110, volume: mine ? 1 : 0.4})
+      for (let i = 0; i < (mine ? Math.min(4, 1 + e.people / 8) : 1); i++)
+        audio.at('kasa', e.x, e.y, {delay: i * 110, volume: mine ? 1 : 0.4})
     } else if (e.t === 'trabi') {
       const lead = world.trains.get(e.train)?.cars[0]
       if (lead) audio.at(hornOf(lead), e.x, e.y)

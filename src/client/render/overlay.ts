@@ -133,7 +133,15 @@ export class Overlay {
     tiles.forEach((p, i) => {
       const kind = world.kind(p.x, p.y)
       const color =
-        bad && (badAt === undefined || i >= badAt) ? BAD : world.road(p.x, p.y) ? CROSSING : isWater(kind) ? BRIDGE : isRock(kind) ? TUNNEL : OK
+        bad && (badAt === undefined || i >= badAt)
+          ? BAD
+          : world.road(p.x, p.y)
+            ? CROSSING
+            : isWater(kind)
+              ? BRIDGE
+              : isRock(kind)
+                ? TUNNEL
+                : OK
       const h = height(p.x, p.y)
       const cx = p.x + 0.5
       const cy = p.y + 0.5
@@ -156,7 +164,12 @@ export class Overlay {
       for (let k = 0; k < 10; k++) {
         const a0 = (k / 10) * Math.PI * 2
         const a1 = ((k + 1) / 10) * Math.PI * 2
-        s.tri([cx, h + 0.01, cy], [cx + Math.sin(a0) * 0.36, h + 0.01, cy + Math.cos(a0) * 0.36], [cx + Math.sin(a1) * 0.36, h + 0.01, cy + Math.cos(a1) * 0.36], color)
+        s.tri(
+          [cx, h + 0.01, cy],
+          [cx + Math.sin(a0) * 0.36, h + 0.01, cy + Math.cos(a0) * 0.36],
+          [cx + Math.sin(a1) * 0.36, h + 0.01, cy + Math.cos(a1) * 0.36],
+          color
+        )
       }
     })
   }

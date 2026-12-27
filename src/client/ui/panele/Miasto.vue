@@ -42,7 +42,9 @@ const hamulec = computed(() => {
   if (m.mood < 0.1) return {ikona: 'nastroj', tekst: 'Park albo targowisko przyspieszy przeprowadzki.'}
   return null
 })
-const towary = computed(() => (Object.entries(d.value?.stock ?? {}) as [Goods, number][]).filter(([, n]) => n >= 1).map(([g, n]) => ({g, n, ...GOODS[g]})))
+const towary = computed(() =>
+  (Object.entries(d.value?.stock ?? {}) as [Goods, number][]).filter(([, n]) => n >= 1).map(([g, n]) => ({g, n, ...GOODS[g]}))
+)
 
 const mnoznik = ref<number | null>(null)
 const pokazany = computed(() => mnoznik.value ?? d.value?.priceFactor ?? 2)
@@ -90,12 +92,24 @@ const czesc = (a: number, b: number): number => (b > 0 ? Math.min(1, a / b) : 0)
         <div>
           <dt><Ikona znak="dom" /> Mieszkania</dt>
           <dd class="miara" :class="{pelna: czesc(ludnosc, d.housing) >= 0.97}" :style="{'--czesc': czesc(ludnosc, d.housing)}" />
-          <dd class="liczba">{{ d.housing - ludnosc > 0 ? `${liczba(d.housing - ludnosc)} ${odmien(d.housing - ludnosc, 'wolne', 'wolne', 'wolnych')}` : 'pełno' }}</dd>
+          <dd class="liczba">
+            {{
+              d.housing - ludnosc > 0
+                ? `${liczba(d.housing - ludnosc)} ${odmien(d.housing - ludnosc, 'wolne', 'wolne', 'wolnych')}`
+                : 'pełno'
+            }}
+          </dd>
         </div>
         <div v-if="d.jobs">
           <dt><Ikona znak="praca" /> Praca</dt>
           <dd class="miara" :style="{'--czesc': czesc(d.staff, d.jobs)}" />
-          <dd class="liczba">{{ d.jobs - d.staff >= 1 ? `${liczba(d.jobs - d.staff)} ${odmien(Math.round(d.jobs - d.staff), 'wakat', 'wakaty', 'wakatów')}` : 'obsada' }}</dd>
+          <dd class="liczba">
+            {{
+              d.jobs - d.staff >= 1
+                ? `${liczba(d.jobs - d.staff)} ${odmien(Math.round(d.jobs - d.staff), 'wakat', 'wakaty', 'wakatów')}`
+                : 'obsada'
+            }}
+          </dd>
         </div>
         <div>
           <dt><Ikona znak="nastroj" /> Nastrój</dt>
@@ -113,8 +127,14 @@ const czesc = (a: number, b: number): number => (b > 0 ? Math.min(1, a / b) : 0)
       <section class="sekcja">
         <h3>Rozbudowa</h3>
         <div class="rzad">
-          <button type="button" class="guzik pelny" data-start @click="openPanel({kind: 'budynki'})"><Ikona znak="budynki" /> Postaw budynek</button>
-          <button type="button" class="guzik" @click="useTool({kind: 'dzialki', town: id})"><Ikona znak="granica" /> <span>Poszerz granice<template v-if="d">: <b class="liczba">{{ kwota(d.nextPlot) }}</b></template></span></button>
+          <button type="button" class="guzik pelny" data-start @click="openPanel({kind: 'budynki'})">
+            <Ikona znak="budynki" /> Postaw budynek
+          </button>
+          <button type="button" class="guzik" @click="useTool({kind: 'dzialki', town: id})">
+            <Ikona znak="granica" /> <span
+              >Poszerz granice<template v-if="d">: <b class="liczba">{{ kwota(d.nextPlot) }}</b></template></span
+            >
+          </button>
         </div>
       </section>
       <section v-if="d" class="sekcja">

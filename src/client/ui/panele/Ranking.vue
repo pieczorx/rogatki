@@ -25,13 +25,18 @@ const mojeMiejsce = computed(() => lista.value.findIndex(r => r.id === ui.me?.id
   <Arkusz tytul="Ranking" :podtytul="mojeMiejsce >= 0 ? `Twoje miejsce: ${mojeMiejsce + 1}` : undefined">
     <template #gora>
       <nav class="zakladki" data-zakladki role="tablist" aria-label="Według czego">
-        <button v-for="[id, nazwa] in CO" :key="id" type="button" role="tab" :aria-selected="co === id" @click="co = id">{{ nazwa }}</button>
+        <button v-for="[id, nazwa] in CO" :key="id" type="button" role="tab" :aria-selected="co === id" @click="co = id">
+          {{ nazwa }}
+        </button>
       </nav>
     </template>
     <ol v-if="lista.length" class="sekcja">
       <li v-for="(r, i) in lista" :key="r.id" :class="{ja: r.id === ui.me?.id, podium: i < 3}">
         <b class="nr liczba">{{ i + 1 }}</b>
-        <span class="kto">{{ r.name }} <small>poziom {{ r.level }}{{ r.towns && co !== 'towns' ? `, ${ile(r.towns, 'miasto', 'miasta', 'miast')}` : '' }}</small></span>
+        <span class="kto"
+          >{{ r.name }}
+          <small>poziom {{ r.level }}{{ r.towns && co !== 'towns' ? `, ${ile(r.towns, 'miasto', 'miasta', 'miast')}` : '' }}</small></span
+        >
         <b class="liczba">{{ napis(r) }}</b>
         <i :style="{width: `${(r[co] / maks) * 100}%`}" />
       </li>

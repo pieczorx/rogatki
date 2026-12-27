@@ -5,12 +5,17 @@ import {networkInterfaces} from 'node:os'
 
 const lan = process.argv.includes('--lan')
 
-const works = port =>
+const free = (port, host) =>
   new Promise(resolve => {
     const probe = createServer()
-    probe.once('error', () => resolve(false))
-    probe.listen(port, lan ? '0.0.0.0' : undefined, () => probe.close(() => resolve(true)))
+    probe.once('error', error => resolve(error.code === 'EADDRNOTAVAIL'))
+    probe.listen(port, host, () => probe.close(() => resolve(true)))
   })
+/** Windows pozwala zająć ten sam port osobno dla IPv4, IPv6 i wszystkich adresów, więc trzeba zapytać o każdy */
+async function works(port) {
+  for (const host of ['::', '0.0.0.0', '127.0.0.1', '::1']) if (!(await free(port, host))) return false
+  return true
+}
 
 /** Windows co restart rezerwuje inne zakresy portów, więc stały numer kiedyś by nie zadziałał */
 async function freePort(wanted, taken) {
@@ -20,7 +25,8 @@ async function freePort(wanted, taken) {
 
 const game = process.env.VITE_PORT ? Number(process.env.VITE_PORT) : await freePort(4700)
 const server = process.env.SERVER_PORT ? Number(process.env.SERVER_PORT) : await freePort(4701, game)
-const env = {...process.env, SERVER_PORT: String(server), VITE_PORT: String(game), FORCE_COLOR: '1'}
+// Z telefonu też wchodzi się przez Vite, więc sam serwer nie musi być widoczny w sieci
+const env = {HOST: '127.0.0.1', ...process.env, SERVER_PORT: String(server), VITE_PORT: String(game), FORCE_COLOR: '1'}
 
 const children = []
 let closing = false

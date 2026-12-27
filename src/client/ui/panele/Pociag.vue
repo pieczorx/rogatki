@@ -67,7 +67,19 @@ const doczepione = computed(() => Math.max(0, wagony.value.length - 1))
 
 const wartosc = (c: CarInfo): number => {
   const cena = vehicle(c.type).price
-  return (cena + (c.upgrades ?? []).reduce((s, u) => s + upgradePrice(UPGRADES.find(x => x.id === u)!, cena), 0)) * REFUND
+  return (
+    (cena +
+      (c.upgrades ?? []).reduce(
+        (s, u) =>
+          s +
+          upgradePrice(
+            UPGRADES.find(x => x.id === u)!,
+            cena
+          ),
+        0
+      )) *
+    REFUND
+  )
 }
 const zaCalosc = computed(() => wagony.value.reduce((s, w) => s + wartosc(w.c), 0))
 
@@ -115,7 +127,10 @@ const najblizsze = computed(() => dostepne.value.filter(s => s.id !== stacja.val
 const ma = (u: UpgradeType): boolean => wagony.value[0]?.c.upgrades?.includes(u.id) ?? false
 const cenaUlepszenia = (u: UpgradeType): number => {
   const caly = u.id === 'fotele' || u.id === 'klima'
-  return upgradePrice(u, wagony.value.reduce((s, w, i) => (i === 0 || caly ? s + w.v.price : s), 0))
+  return upgradePrice(
+    u,
+    wagony.value.reduce((s, w, i) => (i === 0 || caly ? s + w.v.price : s), 0)
+  )
 }
 
 const KOLORY: readonly (readonly [string, string])[] = [
@@ -160,20 +175,33 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
   >
     <template v-if="t" #gora>
       <div class="szyny przewijane-bok" role="group" aria-label="Skład pociągu">
-        <button v-for="w in wagony" :key="w.i" type="button" :aria-pressed="wagon?.i === w.i" :aria-label="`${w.i + 1}. ${w.v.name}`" @click="wybrany = w.i">
+        <button
+          v-for="w in wagony"
+          :key="w.i"
+          type="button"
+          :aria-pressed="wagon?.i === w.i"
+          :aria-label="`${w.i + 1}. ${w.v.name}`"
+          @click="wybrany = w.i"
+        >
           <Model :pojazd="w.v" :malowanie="w.c.paint" widok="bok" :skala="62" :wys="62" />
         </button>
-        <button v-if="moj && doczepione < uciag" type="button" class="nowy" :disabled="!stacja" aria-label="Dodaj wagon" @click="poWagon"><Ikona znak="plus" /></button>
+        <button v-if="moj && doczepione < uciag" type="button" class="nowy" :disabled="!stacja" aria-label="Dodaj wagon" @click="poWagon">
+          <Ikona znak="plus" />
+        </button>
       </div>
       <nav v-if="moj" class="zakladki" data-zakladki role="tablist" aria-label="Pociąg">
-        <button v-for="[k, nazwa] in TABS" :key="k" type="button" role="tab" :aria-selected="tab === k" @click="tab = k">{{ nazwa }}</button>
+        <button v-for="[k, nazwa] in TABS" :key="k" type="button" role="tab" :aria-selected="tab === k" @click="tab = k">
+          {{ nazwa }}
+        </button>
       </nav>
     </template>
 
     <!-- Obcy albo daleki pociąg: tylko to, co wiadomo -->
     <section v-if="!t" class="sekcja">
       <p>Jest za daleko, żeby zajrzeć do środka. Zarobił {{ kwota(spis!.earned) }}.</p>
-      <div class="rzad"><button type="button" class="guzik" data-start @click="pokaz"><Ikona znak="oko" /> Pokaż, gdzie jest</button></div>
+      <div class="rzad">
+        <button type="button" class="guzik" data-start @click="pokaz"><Ikona znak="oko" /> Pokaż, gdzie jest</button>
+      </div>
     </section>
 
     <template v-else-if="tab === 'sklad' || !moj">
@@ -185,14 +213,26 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
           <template v-if="uciag"> Doczepione {{ doczepione }} z {{ uciag }} {{ odmien(uciag, 'wagonu', 'wagonów', 'wagonów') }}.</template>
         </p>
         <ul v-if="ludzie.length" class="dokad">
-          <li v-for="[miasto, n] in ludzie.slice(0, 5)" :key="miasto"><Ikona znak="dalej" /> {{ world.towns.get(miasto)?.name ?? 'Nieznane miejsce' }} <b class="liczba">{{ n }}</b></li>
+          <li v-for="[miasto, n] in ludzie.slice(0, 5)" :key="miasto">
+            <Ikona znak="dalej" /> {{ world.towns.get(miasto)?.name ?? 'Nieznane miejsce' }} <b class="liczba">{{ n }}</b>
+          </li>
         </ul>
       </section>
       <section v-if="moj && (uciag || wagon?.i || !stacja)" class="sekcja">
         <p v-if="!stacja" class="uwaga odstep"><Ikona znak="stacja" /> Wagony i warsztat działają tylko na stacji, na postoju.</p>
         <div class="rzad">
-          <button v-if="uciag" type="button" class="guzik pelny" data-start :disabled="!stacja || doczepione >= uciag" @click="poWagon"><Ikona znak="plus" /> Dodaj wagon</button>
-          <Pewne v-if="wagon?.i" :key="wagon.i" opis="Odczep ten wagon" :pytanie="`Sprzedaj za ${kwota(wartosc(wagon.c))}`" ikona="minus" :disabled="!stacja" @tak="odczep" />
+          <button v-if="uciag" type="button" class="guzik pelny" data-start :disabled="!stacja || doczepione >= uciag" @click="poWagon">
+            <Ikona znak="plus" /> Dodaj wagon
+          </button>
+          <Pewne
+            v-if="wagon?.i"
+            :key="wagon.i"
+            opis="Odczep ten wagon"
+            :pytanie="`Sprzedaj za ${kwota(wartosc(wagon.c))}`"
+            ikona="minus"
+            :disabled="!stacja"
+            @tak="odczep"
+          />
         </div>
       </section>
       <section v-if="moj && (!stacja || STATUS[status].ton === 'zle')" class="sekcja">
@@ -200,7 +240,9 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
         <p v-if="najblizsze.length" class="cicho odstep">Laweta zawiezie go na stację. Pasażerowie wysiądą.</p>
         <p v-else class="cicho">Laweta potrzebuje innej stacji, a żadnej nie znasz.</p>
         <div class="rzad">
-          <button v-for="s in najblizsze" :key="s.id" type="button" class="guzik" @click="act({t: 'przywolaj', train: id, station: s.id})"><Ikona znak="laweta" /> {{ s.name }}</button>
+          <button v-for="s in najblizsze" :key="s.id" type="button" class="guzik" @click="act({t: 'przywolaj', train: id, station: s.id})">
+            <Ikona znak="laweta" /> {{ s.name }}
+          </button>
         </div>
       </section>
       <section v-if="moj" class="sekcja">
@@ -235,17 +277,30 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
           @kup="zatrudnij"
         />
         <div v-else class="rzad bilet">
-          <button v-if="zmieniony" type="button" class="guzik pelny" :disabled="kurs.length < 2" @click="zatrudnij"><Ikona znak="gotowe" /> Zapisz kurs</button>
+          <button v-if="zmieniony" type="button" class="guzik pelny" :disabled="kurs.length < 2" @click="zatrudnij">
+            <Ikona znak="gotowe" /> Zapisz kurs
+          </button>
           <button v-if="zmieniony" type="button" class="guzik" @click="przystanki = null">Cofnij zmiany</button>
           <Pewne v-else opis="Zwolnij" :pytanie="`Zwolnij: ${maszynista}`" ikona="wysiadz" @tak="act({t: 'zwolnij', train: id})" />
         </div>
       </section>
       <section v-if="mozeZatrudnic" class="sekcja">
         <h3>Dodaj przystanek</h3>
-        <button v-for="s in dostepne.slice(0, 40)" :key="s.id" type="button" class="wiersz" :disabled="kurs.at(-1) === s.id || kurs.length >= 12" @click="dodaj(s.id)">
-          <Ikona znak="plus" /> <span class="rosnie">{{ s.name }}</span> <span class="cicho liczba">{{ ile(Math.round(s.d), 'pole', 'pola', 'pól') }}</span>
+        <button
+          v-for="s in dostepne.slice(0, 40)"
+          :key="s.id"
+          type="button"
+          class="wiersz"
+          :disabled="kurs.at(-1) === s.id || kurs.length >= 12"
+          @click="dodaj(s.id)"
+        >
+          <Ikona znak="plus" /> <span class="rosnie">{{ s.name }}</span> <span class="cicho liczba">{{
+            ile(Math.round(s.d), 'pole', 'pola', 'pól')
+          }}</span>
         </button>
-        <p v-if="dostepne.length < 2" class="cicho">Potrzebne są dwie stacje na tym samym torze. Postaw drugą albo podejdź do niej, żeby ją poznać.</p>
+        <p v-if="dostepne.length < 2" class="cicho">
+          Potrzebne są dwie stacje na tym samym torze. Postaw drugą albo podejdź do niej, żeby ją poznać.
+        </p>
       </section>
     </template>
 
@@ -259,14 +314,21 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
             <p>{{ u.what }}. <span class="cicho">{{ u.joke }}</span></p>
           </div>
           <Stempel v-if="ma(u)" napis="Jest" maly />
-          <Bilet v-else class="maly" opis="Zamontuj" :cena="cenaUlepszenia(u)" :powod="stacja ? undefined : 'nie na stacji'" @kup="act({t: 'ulepsz-pociag', train: id, upgrade: u.id})" />
+          <Bilet
+            v-else
+            class="maly"
+            opis="Zamontuj"
+            :cena="cenaUlepszenia(u)"
+            :powod="stacja ? undefined : 'nie na stacji'"
+            @kup="act({t: 'ulepsz-pociag', train: id, upgrade: u.id})"
+          />
         </li>
       </ul>
     </section>
 
     <section v-else class="sekcja">
       <h3>{{ wagon?.v.name }} <span class="cicho">za darmo</span></h3>
-      <template v-for="czesc in (['body', 'accent'] as const)" :key="czesc">
+      <template v-for="czesc in ['body', 'accent'] as const" :key="czesc">
         <p class="ktory">{{ czesc === 'body' ? 'Pudło' : 'Pas' }}</p>
         <div class="kolory" role="group" :aria-label="czesc === 'body' ? 'Kolor pudła' : 'Kolor pasa'">
           <button
@@ -281,7 +343,9 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
           />
         </div>
       </template>
-      <div class="rzad fabryka"><button type="button" class="guzik" :disabled="!wagon?.c.paint" @click="maluj(null)">Wróć do fabrycznego</button></div>
+      <div class="rzad fabryka">
+        <button type="button" class="guzik" :disabled="!wagon?.c.paint" @click="maluj(null)">Wróć do fabrycznego</button>
+      </div>
       <p v-if="wagony.length > 1" class="cicho">Stuknij wagon u góry, żeby malować właśnie jego.</p>
     </section>
   </Arkusz>
@@ -524,7 +588,9 @@ h4 {
 }
 
 .kolory [aria-pressed='true'] {
-  box-shadow: 0 0 0 3px var(--biel), 0 0 0 7px var(--druk);
+  box-shadow:
+    0 0 0 3px var(--biel),
+    0 0 0 7px var(--druk);
 }
 
 .fabryka {

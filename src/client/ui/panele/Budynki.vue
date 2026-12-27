@@ -18,14 +18,17 @@ const GRUPY: readonly (readonly [BuildingGroup, string, string])[] = [
 ]
 const grupa = ref<BuildingGroup>('uslugi')
 const opis = computed(() => GRUPY.find(g => g[0] === grupa.value)![2])
-const lista = computed(() => BUILDING_LIST.filter(b => b.group === grupa.value && b.price !== null).toSorted((a, b) => a.level - b.level || a.price! - b.price!))
+const lista = computed(() =>
+  BUILDING_LIST.filter(b => b.group === grupa.value && b.price !== null).toSorted((a, b) => a.level - b.level || a.price! - b.price!)
+)
 const maMiasto = computed(() => [...world.towns.values()].some(t => t.owner === ui.me?.id))
 
 /** Najważniejszy skutek jednym zdaniem, bez spisu wszystkich liczb */
 function daje(b: BuildingType): string {
   const czesci: string[] = []
   if (b.housing) czesci.push(`mieszka ${liczba(b.housing)} osób`)
-  if (b.makes) czesci.push(`${b.needs ? `${b.needs.map(g => GOODS[g].name.toLowerCase()).join(' i ')} → ` : ''}${GOODS[b.makes].name.toLowerCase()}`)
+  if (b.makes)
+    czesci.push(`${b.needs ? `${b.needs.map(g => GOODS[g].name.toLowerCase()).join(' i ')} → ` : ''}${GOODS[b.makes].name.toLowerCase()}`)
   if (b.mood && b.group === 'uslugi') czesci.push(`miasto rośnie +${Math.round(b.mood * 100)}%`)
   if (b.visitors && b.group === 'kurort') czesci.push(`${b.visitors} gości na minutę`)
   if (b.jobs && !b.makes && b.group !== 'kurort') czesci.push(`${b.jobs} miejsc pracy`)
@@ -39,7 +42,9 @@ const kasa = computed(() => ui.me?.money ?? 0)
   <Arkusz tytul="Budynki" podtytul="Wybierz, a potem wskaż miejsce">
     <template #gora>
       <nav class="zakladki" data-zakladki role="tablist" aria-label="Rodzaj budynku">
-        <button v-for="[id, nazwa] in GRUPY" :key="id" type="button" role="tab" :aria-selected="grupa === id" @click="grupa = id">{{ nazwa }}</button>
+        <button v-for="[id, nazwa] in GRUPY" :key="id" type="button" role="tab" :aria-selected="grupa === id" @click="grupa = id">
+          {{ nazwa }}
+        </button>
       </nav>
     </template>
     <section class="sekcja">
@@ -60,11 +65,15 @@ const kasa = computed(() => ui.me?.money ?? 0)
               <strong>{{ b.name }}</strong>
               <span>{{ daje(b) }}</span>
               <small v-if="b.nearWater"><Ikona znak="woda" /> nad wodą</small>
-              <small v-else-if="b.deposit"><i :style="{background: GOODS[b.deposit].color}" /> na złożu: {{ GOODS[b.deposit].name.toLowerCase() }}</small>
+              <small v-else-if="b.deposit"
+                ><i :style="{background: GOODS[b.deposit].color}" /> na złożu: {{ GOODS[b.deposit].name.toLowerCase() }}</small
+              >
               <em>{{ b.joke }}</em>
             </span>
             <span v-if="b.level > poziom" class="poziom"><Ikona znak="klodka" /> poz. {{ b.level }}</span>
-            <span v-else class="cena liczba" :class="{drogi: b.price! > kasa}">{{ kwota(b.price!) }}<small v-if="b.price! > kasa">brakuje {{ liczba(b.price! - kasa) }}</small></span>
+            <span v-else class="cena liczba" :class="{drogi: b.price! > kasa}"
+              >{{ kwota(b.price!) }}<small v-if="b.price! > kasa">brakuje {{ liczba(b.price! - kasa) }}</small></span
+            >
           </button>
         </li>
       </ul>

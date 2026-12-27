@@ -1,6 +1,6 @@
 # Rogatki: projekt gry
 
-Trwały, wspólny sandbox kolejowy w przeglądarce. **Rogatki** to szlabany na przejeździe i dawne granice miasta, a w tej grze buduje się jedno i drugie. (Nazwa robocza, do potwierdzenia przez użytkownika.)
+Trwały, wspólny sandbox kolejowy w przeglądarce. **Rogatki** to szlabany na przejeździe i dawne granice miasta, a w tej grze buduje się jedno i drugie.
 
 ## Pętla gry
 
@@ -84,8 +84,9 @@ Gracz nie zakłada konta. Przeglądarka trzyma losowy klucz, serwer jego skrót 
 
 Socket.IO (WebSocket od razu, pakowanie msgpack). Typy w `src/shared/protocol.ts`.
 
-- Klient widzi 5×5 kawałków wokół siebie. Zmiany w kawałku idą do pokoju tego kawałka.
-- Ruch: co 100 ms serwer składa dla każdego kawałka jeden bufor i skleja klientowi te, które on widzi. Koszt rośnie z liczbą kawałków, a nie z liczbą par graczy.
+- Klient widzi 5×5 kawałków wokół siebie. Kto stoi w tym samym kawałku, widzi to samo, więc należy do jednego pokoju.
+- **Jedna paczka na takt.** Ruch i zdarzenia z tych 25 kawałków lecą razem. Przy osobnych wiadomościach tysiąc graczy zajmował cały rdzeń samym pisaniem do gniazd.
+- Z jednego kawałka leci najwyżej 40 kroków na takt, a powyżej 400 osób ruch idzie co drugi takt. W tłumie każdy odświeża się rzadziej, a klient to wygładza.
 - Nieznany gracz albo pociąg w buforze: klient sam dopytuje o opis.
 - Klient chodzi od razu, a serwer sprawdza prędkość i teren, w razie oszustwa cofa.
 - Każda czynność za pieniądze to pytanie z potwierdzeniem, a rozstrzyga serwer.
