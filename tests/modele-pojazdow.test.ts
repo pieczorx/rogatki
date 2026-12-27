@@ -1,11 +1,16 @@
 import {describe, expect, it} from 'vitest'
 import type {Shape} from '../src/client/render/kit.ts'
+import {bake, RUCH} from '../src/client/render/vehicles/bryla.ts'
+import {cabinFor, cabOf} from '../src/client/render/vehicles/cabs.ts'
 import {cargoLoad, vehicleSections, vehicleWhole} from '../src/client/render/vehicles/index.ts'
-import type {Body} from '../src/shared/catalog/types.ts'
+import {GOODS, type Goods} from '../src/shared/catalog/types.ts'
 import {VEHICLE_LIST, vehicle} from '../src/shared/catalog/vehicles.ts'
 
-const WAGONS: ReadonlySet<Body> = new Set(['wagon', 'wagon-pietrowy', 'weglarka', 'kryty', 'platforma', 'cysterna'])
 const EPS = 0.006
+/** Harmonia i lusterka sięgają poza obrys, a wspólny wózek członów wchodzi pod sąsiada */
+const JOINT = 0.175
+const MIRROR = 0.29
+const BUDGET = {full: 6500, lite: 4500, middle: 2800}
 
 function range(s: Shape, axis: 0 | 1 | 2): [number, number] {
   let low = Infinity
@@ -17,13 +22,19 @@ function range(s: Shape, axis: 0 | 1 | 2): [number, number] {
   return [low, high]
 }
 const built = VEHICLE_LIST.map(v => ({v, sections: vehicleSections(v)}))
+/** Porównanie liczba po liczbie: 	oEqual na tablicach po kilkadziesiąt tysięcy trwa sekundy */
+const same = (a: readonly number[], b: readonly number[]): boolean => a.length === b.length && a.every((n, i) => n === b[i])
 const triangles = (s: Shape): number => s.vertices / 3
+const kinds = (id: string): Set<number> => new Set(vehicleSections(vehicle(id)).flatMap(s => s.moves.map(m => m.kind)))
 
-describe('modele pojazdów', () => {
+// Ponad sto pojazdów budowanych od nowa: na zajętym komputerze domyślne pięć sekund to za mało
+const SLOW = {timeout: 40_000}
+
+describe('modele pojazdów', SLOW, () => {
   it('buduje każdy pojazd z tylu członów, ile ma w katalogu', () => {
     for (const {v, sections} of built) {
       expect(sections.length, v.id).toBe(v.look.sections)
-      for (const s of sections) expect(triangles(s), v.id).toBeGreaterThan(60)
+      for (const s of sections) expect(triangles(s), v.id).toBeGreaterThan(600)
     }
   })
 
@@ -35,10 +46,11 @@ describe('modele pojazdów', () => {
         const [x0, x1] = range(s, 0)
         const [z0, z1] = range(s, 2)
         const [y0, y1] = range(s, 1)
-        expect(x0, `${where}: tył`).toBeGreaterThanOrEqual(-half - EPS)
-        expect(x1, `${where}: przód`).toBeLessThanOrEqual(half + EPS)
+        // Za czołem i za końcem składu nie może nic wystawać, bo tam stoi następny wagon
+        expect(x0, `${where}: tył`).toBeGreaterThanOrEqual(-half - (i === sections.length - 1 ? 0.01 : JOINT))
+        expect(x1, `${where}: przód`).toBeLessThanOrEqual(half + (i === 0 ? 0.013 : JOINT))
         expect(x1 - x0, `${where}: długość`).toBeGreaterThan(v.look.length - 0.06)
-        expect(Math.max(-z0, z1), `${where}: szerokość`).toBeLessThanOrEqual(0.26 + EPS)
+        expect(Math.max(-z0, z1), `${where}: szerokość`).toBeLessThanOrEqual(MIRROR)
         expect(y0, `${where}: pod szynami`).toBeGreaterThanOrEqual(-0.01)
         expect(y1, `${where}: wysokość`).toBeGreaterThan(0.2)
         expect(y1, `${where}: wysokość`).toBeLessThan(1)
@@ -46,11 +58,23 @@ describe('modele pojazdów', () => {
     }
   })
 
-  it('trzyma budżet trójkątów', () => {
-    const over = built.flatMap(({v, sections}) =>
-      sections.map((s, i) => ({id: `${v.id}/${i}`, n: triangles(s)})).filter(s => s.n > (WAGONS.has(v.look.body) ? 600 : 700))
-    )
+  it('trzyma budżet trójkątów, a z daleka rysuje najwyżej dwie trzecie', () => {
+    let full = 0
+    let lite = 0
+    const over: string[] = []
+    for (const {v, sections} of built)
+      for (const [i, s] of sections.entries()) {
+        const b = bake(s)
+        const n = triangles(s)
+        const far = b.lite.drawRange.count / 3
+        full += n
+        lite += far
+        if (n > BUDGET.full || far > BUDGET.lite) over.push(`${v.id}/${i}: ${n}/${far}`)
+      }
     expect(over).toEqual([])
+    // Średnia liczy się bardziej niż rekord: parowóz jest jeden w składzie, a wagonów dziesięć
+    expect(full / built.reduce((n, b) => n + b.sections.length, 0)).toBeLessThan(BUDGET.middle)
+    expect(lite / full).toBeLessThan(0.67)
   })
 
   it('nie zostawia dziur w liczbach ani pustych normalnych', () => {
@@ -71,8 +95,8 @@ describe('modele pojazdów', () => {
     for (const {v, sections} of built) {
       const again = vehicleSections(v)
       for (const [i, s] of sections.entries()) {
-        expect(again[i]!.position, v.id).toEqual(s.position)
-        expect(again[i]!.color, v.id).toEqual(s.color)
+        expect(same(again[i]!.position, s.position), v.id).toBe(true)
+        expect(same(again[i]!.color, s.color), v.id).toBe(true)
       }
     }
   })
@@ -90,59 +114,132 @@ describe('modele pojazdów', () => {
 
   it('zapala okna albo lampy w każdym pojeździe, który wozi ludzi', () => {
     for (const {v, sections} of built) {
-      if (v.class === 'towarowy' || v.id === 'drezyna') continue
-      for (const [i, s] of sections.entries()) expect(s.fx.some((v, k) => k % 4 === 0 && v > 0), `${v.id}, człon ${i}`).toBe(true)
+      if (v.class === 'towarowy' || v.traction === 'reczny') continue
+      for (const [i, s] of sections.entries())
+        expect(s.fx.some((n, k) => k % 4 === 0 && n > 0) || s.moves.some(m => m.kind === RUCH.biala), `${v.id}, człon ${i}`).toBe(true)
     }
   })
 
-  it('składa cały pojazd w linii, środkiem w zerze', () => {
-    for (const {v, sections} of built) {
-      const whole = vehicleWhole(v)
-      expect(whole.vertices, v.id).toBe(sections.reduce((sum, s) => sum + s.vertices, 0))
-      const [x0, x1] = range(whole, 0)
-      expect(Math.abs(x0 + x1), v.id).toBeLessThan(0.05)
-      expect(x1 - x0, v.id).toBeLessThanOrEqual(v.look.length * v.look.sections + 2 * EPS)
-    }
-  })
-
-  it('stawia odbierak najwyżej na dwóch członach', () => {
+  it('stawia odbierak najwyżej na dwóch członach, dokładnie na wysokości drutu', () => {
     for (const {v, sections} of built) {
       if (!v.look.extras?.includes('pantograf')) continue
-      const raised = sections.filter(s => range(s, 1)[1] > 0.88).length
-      expect(raised, v.id).toBeGreaterThanOrEqual(1)
-      expect(raised, v.id).toBeLessThanOrEqual(2)
+      const raised = sections.filter(s => s.marks.some(m => m.kind === 'drut'))
+      expect(raised.length, v.id).toBeGreaterThanOrEqual(1)
+      expect(raised.length, v.id).toBeLessThanOrEqual(2)
+      for (const m of raised.flatMap(s => s.marks.filter(o => o.kind === 'drut'))) expect(m.at[1], v.id).toBeCloseTo(0.9, 1)
+    }
+  })
+})
+
+describe('ruch', () => {
+  it('toczy koła każdego pojazdu poza tramwajem na linie', () => {
+    for (const {v, sections} of built) {
+      if (v.look.body === 'tramwaj-linowy') continue
+      const wheels = sections.flatMap(s => s.moves.filter(m => m.kind === RUCH.kolo))
+      expect(wheels.length, v.id).toBeGreaterThan(0)
+      // Promień koła to dzielnik w shaderze, więc zero zrobiłoby z pociągu nieskończoność
+      for (const w of wheels) expect(w.b, v.id).toBeGreaterThan(0.01)
+    }
+  })
+
+  it('porusza wiązarami i korbowodami parowozów', () => {
+    for (const {v} of built) if (v.look.body === 'parowoz') expect(kinds(v.id).has(RUCH.drag), v.id).toBe(true)
+  })
+
+  it('sadza za sterami maszynistę, a w oknach pasażerów, tłumniej przy większym zapełnieniu', () => {
+    for (const {v, sections} of built) {
+      const seats = sections.flatMap(s => s.moves.filter(m => m.kind === RUCH.pasazer).map(m => m.c as number))
+      if (v.class === 'wagon' || v.look.body === 'kibel') expect(seats.filter(c => c < 1).length, v.id).toBeGreaterThan(3)
+      if (v.class === 'lokomotywa')
+        expect(
+          seats.some(c => c > 1.5),
+          v.id
+        ).toBe(true)
+      for (const c of seats) expect(c >= 0 && c <= 2, v.id).toBe(true)
+    }
+  })
+
+  it('prowadzi po łuku wózki, a nie pudło', () => {
+    for (const id of ['en57', 'wagon-154a', 'eu07', 'lodz-805na']) expect(kinds(id).has(RUCH.wozek), id).toBe(true)
+  })
+
+  it('zapala lampki na świątecznym, a widmo świeci całe', () => {
+    expect(kinds('swiateczny').has(RUCH.lampka)).toBe(true)
+    expect(kinds('widmo').has(RUCH.duch)).toBe(true)
+    const [ghost] = vehicleSections(vehicle('widmo'))
+    expect(ghost!.fx.every((n, k) => k % 4 !== 0 || n > 0)).toBe(true)
+  })
+})
+
+describe('zdjęcie do sklepu', SLOW, () => {
+  it('składa cały pojazd w linii, środkiem w zerze', () => {
+    for (const {v} of built) {
+      const whole = vehicleWhole(v)
+      const [x0, x1] = range(whole, 0)
+      expect(Math.abs(x0 + x1), v.id).toBeLessThan(0.06)
+      expect(x1 - x0, v.id).toBeLessThanOrEqual(v.look.length * v.look.sections + 0.03)
+    }
+  })
+
+  it('pokazuje otwarte oczy, a nie powieki na nich', () => {
+    const [s] = vehicleSections(vehicle('en57'))
+    const count = (kind: number): number => s!.moves.filter(m => m.kind === kind).reduce((n, m) => n + m.to - m.from, 0)
+    expect(count(RUCH.oko)).toBeGreaterThan(0)
+    expect(count(RUCH.powieka)).toBeGreaterThan(0)
+    const all = vehicleSections(vehicle('en57')).reduce((n, o) => n + o.vertices, 0)
+    expect(vehicleWhole(vehicle('en57')).vertices).toBeLessThan(all)
+  })
+})
+
+describe('kabiny', SLOW, () => {
+  it('sadza oczy maszynisty w każdym pojeździe, który jedzie sam, wewnątrz pierwszego członu', () => {
+    for (const {v} of built) {
+      if (!v.traction) continue
+      const {eye, kind} = cabOf(v)
+      expect(Math.abs(eye[0]), v.id).toBeLessThan(v.look.length / 2)
+      expect(eye[1], v.id).toBeGreaterThan(0.3)
+      expect(eye[1], v.id).toBeLessThan(0.75)
+      const room = cabinFor(v, eye, kind)
+      if (kind === 'otwarty') expect(room, v.id).toBeNull()
+      else
+        expect(
+          room!.moves.map(m => m.kind),
+          v.id
+        ).toEqual(expect.arrayContaining(['predkosc', 'nastawnik', 'hamulec', 'choinka']))
     }
   })
 })
 
 describe('ładunek', () => {
   const freight = VEHICLE_LIST.filter(v => v.class === 'towarowy')
+  const goods = Object.keys(GOODS) as Goods[]
 
   it('pustego wagonu nie widać, a pełny mieści się w obrysie', () => {
     for (const v of freight) {
-      expect(cargoLoad(v, '#33303b', 0).vertices, v.id).toBe(0)
-      for (const color of ['#33303b', '#a8703d', '#8d9bb0', '#e0b23a']) {
-        const load = cargoLoad(v, color, 1)
-        expect(load.vertices, v.id).toBeGreaterThan(0)
-        expect(load.position.every(Number.isFinite), v.id).toBe(true)
-        expect(range(load, 0)[1], v.id).toBeLessThanOrEqual(v.look.length / 2 + EPS)
-        expect(range(load, 0)[0], v.id).toBeGreaterThanOrEqual(-v.look.length / 2 - EPS)
-        expect(range(load, 2)[1], v.id).toBeLessThanOrEqual(0.26 + EPS)
-        expect(range(load, 1)[0], v.id).toBeGreaterThan(0.05)
-        expect(triangles(load), v.id).toBeLessThanOrEqual(300)
+      expect(cargoLoad(v, 'wegiel', 0).vertices, v.id).toBe(0)
+      for (const g of goods) {
+        const load = cargoLoad(v, g, 1)
+        const where = `${v.id}: ${g}`
+        expect(load.vertices, where).toBeGreaterThan(0)
+        expect(load.position.every(Number.isFinite), where).toBe(true)
+        expect(range(load, 0)[1], where).toBeLessThanOrEqual(v.look.length / 2 + EPS)
+        expect(range(load, 0)[0], where).toBeGreaterThanOrEqual(-v.look.length / 2 - EPS)
+        expect(range(load, 2)[1], where).toBeLessThanOrEqual(MIRROR)
+        expect(range(load, 1)[0], where).toBeGreaterThan(0.05)
+        expect(triangles(load), where).toBeLessThanOrEqual(1200)
       }
     }
   })
 
   it('rośnie razem z zapełnieniem', () => {
     for (const id of ['towarowy-eaos', 'towarowy-falns', 'towarowy-es']) {
-      const top = (fill: number): number => range(cargoLoad(vehicle(id), '#33303b', fill), 1)[1]
-      expect(top(0.3), id).toBeLessThan(top(0.7))
-      expect(top(0.7), id).toBeLessThan(top(1))
+      const top = (fill: number): number => range(cargoLoad(vehicle(id), 'wegiel', fill), 1)[1]
+      expect(top(0.25), id).toBeLessThan(top(0.75))
+      expect(top(0.75), id).toBeLessThan(top(1))
     }
   })
 
   it('osobowym nic nie dokłada', () => {
-    expect(cargoLoad(vehicle('en57'), '#33303b', 1).vertices).toBe(0)
+    expect(cargoLoad(vehicle('en57'), 'wegiel', 1).vertices).toBe(0)
   })
 })

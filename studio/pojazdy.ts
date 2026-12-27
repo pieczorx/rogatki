@@ -1,32 +1,31 @@
-// Stykówka modeli, poza grą: studio/pojazdy.html?klasa=zespol&operator=polregio
+// Stykówka modeli, poza grą, w tym samym świetle co gra: studio/pojazdy.html?klasa=zespol&operator=polregio
 //   klasa, operator, pudlo, miasto, id=en57,sm42   filtry
 //   blisko=1   jeden pojazd na cały kadr      kat=35   obrót kamery w stopniach      pochyl=50   kąt w dół
-//   kolumny=3  szerokość rzędu w polach: rzad=14        od=0&ile=20   wycinek listy
-//   noc=1      świecące okna    luk=1   człony na łuku   ladunek=0.7   zapełnienie wagonów   kolor=%23ff0000,%23ffffff
-//   podpis=0   bez nazw          czlony=1   tylko pierwsze człony, do oglądania twarzy
-import {
-  ACESFilmicToneMapping,
-  Color,
-  DirectionalLight,
-  HemisphereLight,
-  Mesh,
-  PCFShadowMap,
-  PerspectiveCamera,
-  Scene,
-  Vector3,
-  WebGLRenderer
-} from 'three'
-import {night, Shape, WORLD} from '../src/client/render/kit.ts'
+//   rzad=14    szerokość rzędu w polach        od=0&ile=20   wycinek listy
+//   godzina=22 pora=zima pogoda=deszcz         jak w makiecie
+//   luk=3      człony na łuku o tym promieniu  ladunek=0.7   zapełnienie wagonów  towar=wegiel   kolor=%23ff0000,%23ffffff
+//   podpis=0   bez nazw     czlony=1   tylko pierwsze człony      tyl=1   światła końca pociągu z przodu
+//   ludzie=0.7 zapełnienie pasażerami   drzwi=1   otwarte drzwi   wdech=1   mijanka   droga=0.3   obrót kół   zgrubnie=1   bez drobiazgów
+//   kabina=en57  wnętrze kabiny z oczu maszynisty: gaz=-1..1, predkosc=0..1, glowa=obrót głowy, broda=pochylenie w stopniach
+import {Mesh, Matrix4, type PerspectiveCamera, Vector3} from 'three'
+import {Shape, WORLD} from '../src/client/render/kit.ts'
+import {grade} from '../src/client/render/post.ts'
+import {Stage} from '../src/client/render/stage.ts'
+import {type Baked, bake} from '../src/client/render/vehicles/bryla.ts'
+import {Cabin, cabOf} from '../src/client/render/vehicles/cabs.ts'
+import {Fleet, STATE} from '../src/client/render/vehicles/fleet.ts'
 import {cargoLoad, vehicleSections} from '../src/client/render/vehicles/index.ts'
-import type {Vehicle} from '../src/shared/catalog/types.ts'
+import type {Goods, Vehicle} from '../src/shared/catalog/types.ts'
 import {GOODS} from '../src/shared/catalog/types.ts'
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
+import {type WeatherKind, weatherOf, yearFrom} from '../src/shared/climate.ts'
 
 const q = new URLSearchParams(location.search)
 const num = (name: string, fallback: number): number => Number(q.get(name) ?? fallback)
 const among = (name: string, value: string | undefined): boolean => !q.has(name) || (q.get(name) ?? '').split(',').includes(value ?? '')
 
-const ids = q.get('id')?.split(',')
+const cab = q.get('kabina')
+const ids = (cab ?? q.get('id'))?.split(',')
 let list = VEHICLE_LIST.filter(
   v =>
     among('klasa', v.class) &&
@@ -48,17 +47,21 @@ const paint = paints ? {body: paints[0]!, accent: paints[1] ?? paints[0]!} : und
 const fill = num('ladunek', 0)
 const close = q.has('blisko')
 
-const scene = new Scene()
-night.value = num('noc', 0)
-const dark = night.value > 0
-scene.background = new Color(dark ? '#1c2a44' : '#8fbf4d')
-const sun = new DirectionalLight(dark ? '#8ea6d8' : '#fff3dc', dark ? 0.5 : 2.6)
-scene.add(new HemisphereLight(dark ? '#5a6da0' : '#dff0ff', dark ? '#2a3040' : '#a9b56b', dark ? 0.6 : 1.2), sun, sun.target)
+const canvas = document.createElement('canvas')
+document.body.append(canvas)
+const stage = new Stage(canvas, true)
+stage.force.hour = num('godzina', 11)
+stage.force.year = yearFrom({wiosna: 0.5, lato: 1.5, jesien: 2.5, zima: 3.5}[q.get('pora') ?? 'lato'] ?? 1.5)
+stage.force.weather = weatherOf((q.get('pogoda') ?? 'slonce') as WeatherKind)
+const {scene} = stage
+const camera: PerspectiveCamera = stage.camera
+const fleet = new Fleet(scene)
+fleet.far = q.has('zgrubnie') ? 0 : 1e6
 
 /** Rozkład w rzędach: długie pojazdy zajmują cały rząd */
 const longest = Math.max(...list.map(lengthOf))
 const rowWide = Math.max(num('rzad', close ? 1 : 13), longest)
-const rowHigh = num('odstep', 1.25)
+const rowHigh = num('odstep', 1.35)
 const places: {v: Vehicle; x: number; z: number}[] = []
 {
   let x = 0
@@ -76,39 +79,54 @@ const places: {v: Vehicle; x: number; z: number}[] = []
 const deep = Math.max(...places.map(p => p.z))
 const wide = Math.max(...places.map(p => p.x + lengthOf(p.v) / 2))
 
-const report: Record<string, number[]> = {}
+const report: Record<string, string[]> = {}
 const mesh = (s: Shape): Mesh => {
   const m = new Mesh(s.build(), WORLD)
   m.castShadow = true
   m.receiveShadow = true
   return m
 }
+interface Put {
+  model: Baked
+  matrix: Matrix4
+  state: Float32Array
+}
+const puts: Put[] = []
 for (const {v, x, z} of places) {
-  const sections = vehicleSections(v, paint).slice(0, shown)
-  report[v.id] = sections.map(s => s.vertices / 3)
+  const all = vehicleSections(v, paint)
+  const sections = all.slice(0, shown)
   const l = v.look.length
   const n = sections.length
   const ground = new Shape()
+  report[v.id] = []
+  const r = q.has('luk') ? Math.max(1.5, num('luk', 3)) : 0
   for (const [i, s] of sections.entries()) {
-    const m = mesh(s)
+    const model = bake(s)
+    report[v.id]!.push(`${s.vertices / 3}/${model.lite.drawRange.count / 3}`)
     const along = ((n - 1) / 2 - i) * l
-    if (q.has('luk')) {
-      // Ten sam łuk, po którym pojedzie pociąg: promień zakrętu to około 2 pól
-      const r = num('luk', 1) > 1 ? num('luk', 1) : 3
+    const matrix = new Matrix4()
+    const state = new Float32Array(STATE)
+    const tail = q.has('tyl')
+    const front = i === 0 ? (tail ? 2 : 1) : 0
+    const rear = i === all.length - 1 ? (tail ? 1 : 2) : 0
+    state.set([num('droga', 0), front + rear * 4 + 16 * (v.id.length + 2), 0, num('ludzie', 0.65) + (i === 0 ? 2 : 0)], 0)
+    state.set([num('wdech', 0), num('drzwi', 0), 1, 0], 4)
+    if (r) {
       const a = along / r
-      m.position.set(x + Math.sin(a) * r, 0, z + r - Math.cos(a) * r)
-      m.rotation.y = -a
-    } else m.position.set(x + along, 0, z)
-    scene.add(m)
+      matrix.makeRotationY(-a).setPosition(x + Math.sin(a) * r, 0, z + r - Math.cos(a) * r)
+      state[8] = 1 / r
+      state[9] = (0.31 * l) ** 2
+    } else matrix.setPosition(x + along, 0, z)
+    if (num('wdech', 0)) matrix.multiply(new Matrix4().makeScale(1, 1 + 0.12 * num('wdech', 0), 1 - 0.7 * num('wdech', 0)))
+    puts.push({model, matrix, state})
     if (fill > 0 && v.class === 'towarowy') {
-      const goods = Object.values(GOODS)[(v.id.length + i) % 9]!
-      const load = mesh(cargoLoad(v, q.has('towar') ? GOODS[q.get('towar') as keyof typeof GOODS].color : goods.color, fill))
-      load.position.copy(m.position)
-      load.rotation.copy(m.rotation)
-      scene.add(load)
+      const goods = (q.get('towar') ?? Object.keys(GOODS)[(v.id.length + i) % 9]!) as Goods
+      const load = cargoLoad(v, goods, fill)
+      report[v.id]!.push(`+${load.vertices / 3}`)
+      puts.push({model: bake(load), matrix, state})
     }
   }
-  if (!q.has('luk')) {
+  if (!r) {
     const half = (l * n) / 2 + 0.12
     for (let t = -half + 0.05; t < half; t += 0.19) ground.box(x + t, -0.105, z, 0.07, 0.02, 0.47, '#6b4a33')
     for (const side of [-0.155, 0.155]) ground.box(x, -0.09, z + side, half * 2, 0.09, 0.034, '#6f6a70', {top: '#c3c9d2'})
@@ -116,23 +134,18 @@ for (const {v, x, z} of places) {
   }
   scene.add(mesh(ground))
 }
-const floor = new Shape().quad([-30, -0.13, 60], [60, -0.13, 60], [60, -0.13, -40], [-30, -0.13, -40], '#8fbf4d')
-scene.add(mesh(floor))
+{
+  const ground = new Shape()
+  ground.box(wide / 2, -0.33, deep / 2, 400, 0.2, 400, '#7fae4c')
+  scene.add(mesh(ground))
+}
 
-const renderer = new WebGLRenderer({antialias: true, preserveDrawingBuffer: true})
-renderer.setPixelRatio(devicePixelRatio)
-renderer.setSize(innerWidth, innerHeight)
-renderer.toneMapping = ACESFilmicToneMapping
-renderer.toneMappingExposure = 1.08
-renderer.shadowMap.enabled = true
-renderer.shadowMap.type = PCFShadowMap
-document.body.append(renderer.domElement)
-
-const camera = new PerspectiveCamera(num('szer', 30), innerWidth / innerHeight, 0.5, 400)
 const target = new Vector3(wide / 2, 0.25, deep / 2)
 const yaw = (num('kat', 55) * Math.PI) / 180
-const pitch = (num('pochyl', 50) * Math.PI) / 180
+const pitch = (num('pochyl', 40) * Math.PI) / 180
 const away = new Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
+camera.fov = num('szer', 30)
+camera.aspect = innerWidth / innerHeight
 
 /** Najmniejsza odległość, z której widać wszystkie narożniki */
 const corners: Vector3[] = []
@@ -152,6 +165,7 @@ const fits = (distance: number): boolean => {
   })
 }
 let distance = num('dal', 0)
+if (distance) target.x += num('dx', 0)
 if (!distance) {
   // Środek siatki po rzucie perspektywicznym nie wypada w środku kadru, więc cel trzeba dociągnąć
   for (let round = 0; round < 6; round++) {
@@ -172,33 +186,60 @@ if (!distance) {
     target.copy(hit)
   }
 }
-fits(distance)
 
-sun.position.copy(target).add(new Vector3(-6, 11, 7).normalize().multiplyScalar(40))
-sun.target.position.copy(target)
-sun.castShadow = true
-sun.shadow.mapSize.setScalar(4096)
-sun.shadow.bias = -0.0006
-sun.shadow.normalBias = 0.02
-{
-  const span = Math.max(wide, deep) / 2 + 3
-  const cam = sun.shadow.camera
-  cam.left = cam.bottom = -span
-  cam.right = cam.top = span
-  cam.near = 1
-  cam.far = 100
+const cabin = cab ? new Cabin(places[0]!.v) : null
+const seated = (): void => {
+  const {v, x, z} = places[0]!
+  const plan = cabOf(v)
+  const front = x + (v.look.length * (count(v) - 1)) / 2
+  cabin!.root.position.set(front + plan.eye[0], plan.eye[1], z + plan.eye[2])
+  if (!cabin!.root.parent) scene.add(cabin!.root)
+  cabin!.update(0.05, num('predkosc', 0.5), num('gaz', 0.6), 0)
+  puts[0]!.state[2] = 1
+  puts[0]!.state[3]! %= 2
+  camera.fov = num('szer', 66)
+  camera.near = 0.04
+  camera.position.copy(cabin!.root.position)
+  camera.rotation.set((num('broda', -7) * Math.PI) / 180, -Math.PI / 2 - (num('glowa', 0) * Math.PI) / 180, 0, 'YXZ')
+  camera.updateMatrixWorld()
+  camera.updateProjectionMatrix()
 }
 
-renderer.render(scene, camera)
-if (q.get('podpis') !== '0') {
-  for (const {v, x, z} of places) {
-    const at = new Vector3(x, 0, z + 0.42).project(camera)
-    const label = document.createElement('div')
-    label.className = 'nazwa'
-    label.textContent = `${v.id}: ${v.name}`
-    label.style.left = `${((at.x + 1) / 2) * innerWidth}px`
-    label.style.top = `${((1 - at.y) / 2) * innerHeight}px`
-    document.body.append(label)
+let frame = 0
+const draw = (now: number): void => {
+  stage.follow(target.x, 0, target.z, true)
+  stage.update(0.016, now)
+  // Scena ustawia światło i pory roku, a kamera jest nasza
+  camera.fov = num('szer', 30)
+  camera.near = 0.2
+  camera.far = 600
+  camera.clearViewOffset()
+  fits(distance)
+  if (cabin) seated()
+  stage.sun.shadow.camera.far = distance + 30
+  Object.assign(scene.fog!, {near: 500, far: 900})
+  grade.blur = 0
+  fleet.begin()
+  const hidden = cabin && !cabOf(places[0]!.v).self ? puts[0] : null
+  for (const p of puts) if (p !== hidden) fleet.put(p.model, p.matrix, p.state, 1)
+  fleet.end()
+  stage.render()
+  if (++frame < (cabin ? 24 : 4)) requestAnimationFrame(draw)
+  else done()
+}
+
+function done(): void {
+  if (q.get('podpis') !== '0' && !cabin) {
+    for (const {v, x, z} of places) {
+      const at = new Vector3(x, 0, z + 0.45).project(camera)
+      const label = document.createElement('div')
+      label.className = 'nazwa'
+      label.textContent = v.id
+      label.style.left = `${((at.x + 1) / 2) * innerWidth}px`
+      label.style.top = `${((1 - at.y) / 2) * innerHeight}px`
+      document.body.append(label)
+    }
   }
+  Object.assign(window, {gotowe: true, trojkaty: report})
 }
-Object.assign(window, {gotowe: true, trojkaty: report})
+requestAnimationFrame(draw)

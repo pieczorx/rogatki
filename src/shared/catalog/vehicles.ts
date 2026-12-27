@@ -526,7 +526,7 @@ const TABOR_INTERCITY: readonly Vehicle[] = [
     pull: 0,
     comfort: 2,
     joke: 'Tak szybki, że kawa z wózka dogania dopiero w Zawierciu.',
-    look: look('szybki', 'szpic', 1.8, 7, kolory('#cfd4d9', '#1a4fa0', '#14171c', '#8b9198'), 'okna', {
+    look: look('szybki', 'szpic', 1.8, 7, kolory('#cfd4d9', '#1a4fa0', '#22304a', '#8b9198'), 'okna', {
       extras: ['pantograf', 'klimatyzator'],
       sign: 'Gdynia'
     })
@@ -2706,9 +2706,101 @@ const ZMYSLONE: readonly Vehicle[] = [
       extras: ['pantograf', 'harmonia', 'klimatyzator', 'flaga'],
       sign: 'KRAŃCÓWKA'
     })
+  }),
+  zespol({
+    id: 'drezyna-rowerowa',
+    name: 'Tandem na Szynach',
+    traction: 'reczny',
+    level: 1,
+    price: 90,
+    speed: 4,
+    seats: 2,
+    pull: 0,
+    comfort: 0.75,
+    joke: 'Ten z tyłu przysięga, że też pedałuje.',
+    look: look('drezyna', 'plaski', 0.9, 1, kolory('#3f8fc4', '#f2c230', '#3f8fc4', '#5b3a1f'), 'gladki', {extras: ['dzwonek', 'flaga']})
+  }),
+  lokomotywa({
+    id: 'plug-sniezny',
+    name: 'Pług Zaspany',
+    operator: 'towarowe',
+    traction: 'spalinowy',
+    level: 6,
+    price: 7000,
+    speed: 6,
+    pull: 6,
+    joke: 'Odśnieża tor, a zaspy oddaje kierowcom z drogi obok.',
+    look: look('maska', 'plaski', 1.6, 1, kolory('#f08a1c', '#2b2d33', '#f2c230', '#3a3a3c'), 'pas', {extras: ['komin', 'zderzaki']})
+  }),
+  zespol({
+    id: 'swiateczny',
+    name: 'Świąteczny Ekspres',
+    traction: 'elektryczny',
+    level: 9,
+    price: 30_000,
+    speed: 9,
+    seats: 34,
+    pull: 1,
+    comfort: 1.6,
+    joke: 'Staje przy każdym kominie, a rozkład zna tylko renifer.',
+    look: look('zespol-nowy', 'oply', 1.6, 3, kolory('#c2262c', '#f4efe2', '#a81e26', '#f2f6fa'), 'fala', {
+      extras: ['pantograf'],
+      sign: 'HO HO HO'
+    })
+  }),
+  lokomotywa({
+    id: 'widmo',
+    name: 'Pociąg Widmo',
+    traction: 'para',
+    level: 11,
+    price: 44_000,
+    speed: 9,
+    pull: 9,
+    joke: 'Kursuje codziennie, ale o czasie nie widział go jeszcze nikt.',
+    look: look('parowoz', 'plaski', 1.7, 1, kolory('#8fcdb8', '#d8fff0', '#8fcdb8', '#5f9c8c'), 'gladki', {
+      extras: ['komin', 'latarnia', 'zderzaki'],
+      sign: 'WIDMO'
+    })
+  }),
+  wagon({
+    id: 'wagon-koza',
+    name: 'Wagon z Kozą',
+    level: 3,
+    price: 900,
+    speed: 6,
+    seats: 14,
+    comfort: 1.1,
+    joke: 'Piecyk grzeje trzy miejsca, a czwarte zajmuje kot.',
+    look: look('wagon', 'plaski', 1.5, 1, kolory('#8a3f2a', '#e3c98a', '#8a3f2a', '#4a3a30'), 'gladki', {extras: ['balkon', 'latarnia']})
+  }),
+  wagon({
+    id: 'wagon-widokowy',
+    name: 'Wagon pod Chmurką',
+    level: 11,
+    price: 8200,
+    speed: 11,
+    seats: 13,
+    comfort: 1.9,
+    joke: 'Szyba na suficie, więc deszcz ogląda się na siedząco.',
+    look: look('wagon', 'plaski', 1.8, 1, kolory('#1f5f6b', '#f0c46a', '#1f5f6b', '#dfe6e4'), 'okna', {sign: 'PANORAMA'})
+  }),
+  tramwaj({
+    id: 'tramwaj-szlifierka',
+    name: 'Szlifierka Nocna',
+    city: 'Rogatki',
+    level: 7,
+    price: 6900,
+    speed: 6.5,
+    seats: 8,
+    comfort: 0.8,
+    pull: 1,
+    joke: 'Szlifuje szyny i nerwy, jedno i drugie na błysk.',
+    look: look('tramwaj-kanciasty', 'plaski', 1.3, 1, kolory('#f2b51c', '#23252b', '#f2b51c', '#5a5d61'), 'dol', {
+      extras: ['pantograf'],
+      sign: 'SERWIS'
+    })
   })
 ]
-
 export const VEHICLE_LIST: readonly Vehicle[] = [
   ...POCZATEK,
   ...TABOR_POLREGIO,

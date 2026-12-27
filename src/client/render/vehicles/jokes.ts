@@ -1,4 +1,5 @@
 import {type Shape, shade, type Vec} from '../kit.ts'
+import type {Bryla} from './bryla.ts'
 import {write} from './letters.ts'
 import {has, type Part} from './livery.ts'
 import {beam, circle, donut, fan, flag, frame, GOLD, RED, STEEL, WHITE} from './parts.ts'
@@ -349,7 +350,7 @@ const JOKES: Readonly<Record<string, Joke>> = {
     }
   },
   'wagon-ciszy'(s, _x, y) {
-    const f = (x: number, z: number): ReturnType<typeof frame> => frame([x, y + 0.006, z], [0, 1, 0], [0, 0, -1])
+    const f = (x: number, z: number): ReturnType<typeof frame> => frame([x, y + 0.03, z], [0, 1, 0], [0, 0, -1])
     write(s, f(0.02, 0.02), 'Z', 0.2, '#7b6fb0', {bold: 1.5})
     write(s, f(0.19, -0.02), 'Z', 0.15, '#7b6fb0', {bold: 1.5})
     write(s, f(0.32, -0.05), 'Z', 0.11, '#7b6fb0', {bold: 1.5})
@@ -450,7 +451,7 @@ function tiger(s: Shape, y: number): void {
 /** Parawan na drugim członie, bo na pierwszym siedzi flaming */
 function windbreak(s: Shape, y: number): void {
   const colors = ['#1f8fd0', '#ffffff', '#f6c915', '#ffffff', '#e8553a', '#ffffff']
-  const at = (i: number, up: number): Vec => [-0.3 + i * 0.1, y - 0.01 + up, (i >> 1) % 2 ? 0.07 : -0.03]
+  const at = (i: number, up: number): Vec => [-0.3 + i * 0.1, y - 0.01 + up, (i >>> 1) % 2 ? 0.07 : -0.03]
   for (let i = 0; i < 6; i++) {
     const q = [at(i, 0), at(i + 1, 0), at(i + 1, 0.14), at(i, 0.14)] as const
     s.quad(q[0], q[1], q[2], q[3], colors[i]!).quad(q[3], q[2], q[1], q[0], shade(colors[i]!, 0.9))
@@ -471,7 +472,7 @@ const HEIGHT: Partial<Record<Part['look']['body'], number>> = {
 }
 
 /** Jeden żart na pojazd: rzecz na dachu, którą widać z kamery */
-export function joke(s: Shape, p: Part): void {
+export function joke(s: Bryla, p: Part): void {
   const y = HEIGHT[p.look.body] ?? 0.615
   if (p.i === 0) JOKES[p.v.id]?.(s, p.n === 1 ? p.h - 0.45 : p.h - 0.5, y, p)
   if (p.v.id === 'sa138' && p.i === 1) windbreak(s, y)

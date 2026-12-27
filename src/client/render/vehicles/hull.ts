@@ -1,4 +1,6 @@
-import type {Shape, Vec} from '../kit.ts'
+import type {Vec} from '../kit.ts'
+import type {Bryla} from './bryla.ts'
+import {type Frame, frame} from './parts.ts'
 
 export type Point = readonly [number, number]
 /** Przekrój prawej połowy pudła od dołu do osi dachu: [z, y] */
@@ -39,6 +41,8 @@ export type End = 1 | -1
 export type Skin = (part: 'bok' | 'czolo' | 'tyl', ring: number, band: number) => string
 
 const LAP = 0.012
+const PAINT = {gloss: 0.55, season: 'czysty'} as const
+const ROOF = {gloss: 0.12, season: 'odsniezany'} as const
 
 const wide = (ring: Ring, p: number): number => (typeof ring.w === 'number' ? ring.w : (ring.w[p] ?? 1))
 
@@ -118,11 +122,11 @@ export class Hull {
   /** Początek i koniec prostej części burty */
   readonly rear: number
   readonly front: number
-  readonly shape: Shape
+  readonly shape: Bryla
   readonly profile: Profile
   readonly lv: Levels
 
-  constructor(shape: Shape, profile: Profile, lv: Levels, x0: number, x1: number, rearNose: Nose, frontNose: Nose) {
+  constructor(shape: Bryla, profile: Profile, lv: Levels, x0: number, x1: number, rearNose: Nose, frontNose: Nose) {
     this.shape = shape
     this.profile = profile
     this.lv = lv
@@ -159,10 +163,33 @@ export class Hull {
       for (let p = 0; p < this.bands; p++) {
         const paint = color(part, ring, p)
         const quad = [a[p]!, b[p]!, b[p + 1]!, a[p + 1]!]
-        this.#emit(quad, paint, 0, 0, 1)
-        this.#emit(quad, paint, 0, 0, -1)
+        // Dach jest matowy i łapie odrobinę śniegu, a burta to lakier, z którego śnieg spada
+        this.shape.as(p >= this.lv.edge ? ROOF : PAINT, () => {
+          this.#emit(quad, paint, 0, 0, 1)
+          this.#emit(quad, paint, 0, 0, -1)
+        })
       }
     }
+  }
+
+  /** Układ na burcie w punkcie (x, poziom): do wszystkiego, co na niej wisi */
+  onSide(x: number, s: number, side: End): Frame {
+    const a = this.sideAt(x, Math.floor(s) + 0.02, 1)
+    const b = this.sideAt(x, Math.floor(s) + 0.98, 1)
+    const o = this.sideAt(x, s, side)
+    return frame(o, [0, a[2] - b[2], (b[1] - a[1]) * side])
+  }
+
+  /** Układ na czole; `up` podnosi normalną ku niebu */
+  onNose(end: End, z: number, s: number): Frame {
+    const d = 0.02
+    const at = (dz: number, ds: number): Vec => this.noseAt(end, z + dz, Math.max(0.01, Math.min(this.bands - 0.01, s + ds)))
+    const [l, r, b, t] = [at(-d, 0), at(d, 0), at(0, -0.1), at(0, 0.1)]
+    const u: Vec = [r[0] - l[0], r[1] - l[1], r[2] - l[2]]
+    const v: Vec = [t[0] - b[0], t[1] - b[1], t[2] - b[2]]
+    let n: Vec = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
+    if (n[0] * end < 0) n = [-n[0], -n[1], -n[2]]
+    return frame(at(0, 0), n)
   }
 
   /** Wielokąt wypukły na burcie: punkty [x, poziom] */

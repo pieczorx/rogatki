@@ -1,4 +1,17 @@
-import {type BufferGeometry, DirectionalLight, HemisphereLight, Mesh, OrthographicCamera, Scene, Vector3, WebGLRenderer} from 'three'
+import {
+  type BufferGeometry,
+  Color,
+  DataTexture,
+  DirectionalLight,
+  HemisphereLight,
+  Mesh,
+  OrthographicCamera,
+  Scene,
+  Vector3,
+  Vector4,
+  WebGLRenderer
+} from 'three'
+import {env} from '../render/env.ts'
 import {type Shape, WORLD} from '../render/kit.ts'
 
 /**
@@ -71,6 +84,40 @@ function obrys(g: BufferGeometry, prawo: Vector3, gora: Vector3): [number, numbe
   return [l, r, d, t]
 }
 
+const ciemno = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1)
+ciemno.needsUpdate = true
+/** Słoneczne lipcowe południe bez wiatru. Tekstura świateł gry należy do innego renderera, więc też ją podmieniamy. */
+const LATO: {[K in keyof typeof env]: (typeof env)[K]['value']} = {
+  night: 0,
+  late: 0,
+  time: 0,
+  wind: new Vector3(0, 0, 0),
+  bloom: 0,
+  autumn: 0,
+  bare: 0,
+  snow: 0,
+  ice: 0,
+  wet: 0,
+  skyTop: new Color('#8cc4ee'),
+  skyLow: new Color('#dceaf0'),
+  sun: new Vector3(-0.25, 0.8, 0.55),
+  sunColor: new Color('#fff4dc'),
+  glowMap: ciemno,
+  glowRect: new Vector4(0, 0, 1, 0)
+}
+
+/** W sklepie zawsze świeci słońce, nawet gdy w grze jest noc i zamieć. Zmienne wracają na miejsce przed klatką gry. */
+function wSloncu(rysuj: () => void): void {
+  const teraz = env as Record<string, {value: unknown}>
+  const bylo = Object.entries(teraz).map(([k, v]) => [k, v.value] as const)
+  for (const [k, v] of Object.entries(LATO)) teraz[k]!.value = v
+  try {
+    rysuj()
+  } finally {
+    for (const [k, v] of bylo) teraz[k]!.value = v
+  }
+}
+
 function zrob(z: Zdjecie): HTMLCanvasElement | null {
   const s = otworz()
   if (!s) return null
@@ -111,7 +158,7 @@ function zrob(z: Zdjecie): HTMLCanvasElement | null {
   // three samo mnoży przez pixelRatio, a ten zostaje na 1, bo gęstość jest już w `w` i `h`
   renderer.setViewport(0, 0, w, h)
   renderer.setScissor(0, 0, w, h)
-  renderer.render(scene, camera)
+  wSloncu(() => renderer.render(scene, camera))
   scene.remove(mesh)
   geometry.dispose()
   const obraz = document.createElement('canvas')

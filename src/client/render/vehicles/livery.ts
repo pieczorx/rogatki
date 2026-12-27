@@ -1,7 +1,9 @@
 import type {Pattern, Vehicle, VehicleLook} from '../../../shared/catalog/types.ts'
+import {hash} from '../../../shared/random.ts'
 import {shade} from '../kit.ts'
+import type {Bryla} from './bryla.ts'
 import type {End, Hull, Skin} from './hull.ts'
-import {GLASS, GLASS_LIGHT, luminance} from './parts.ts'
+import {against, both, GLASS, GLASS_LIGHT, grab, luminance, pane, passenger, rim, RUBBER, slat, step} from './parts.ts'
 
 export type Colors = VehicleLook['colors']
 export interface Paint {
@@ -173,48 +175,147 @@ export function decorate(p: Part, hull: Hull): void {
   }
 }
 
-/** Okna w równych odstępach między drzwiami */
-export function windows(
-  hull: Hull,
-  x0: number,
-  x1: number,
-  doors: readonly number[],
-  doorWide: number,
-  o: {pane: number; gap?: number; s0?: number; s1?: number; color: string; lift?: number}
-): void {
+export interface WindowStyle {
+  /** Szerokość szyby, od której zależy ich liczba */
+  pane: number
+  gap?: number
+  s0?: number
+  s1?: number
+  color: string
+  /** Kolor ramki; bez niej szyba leży równo ze ścianą jak w nowych pociągach */
+  frame?: string
+  /** Firanka albo roleta u góry */
+  blind?: string
+  seed?: number
+  /** Bez pasażerów: maszynownia, WARS nocą */
+  empty?: boolean
+}
+
+/** Jedno okno na obu burtach: szyba, błysk, ramka i ktoś w środku */
+export function sideWindow(hull: Hull, x0: number, x1: number, o: WindowStyle, seat = 0): void {
+  const s = hull.shape
   const {belt, top} = hull.lv
+  const s0 = o.s0 ?? belt + 0.1
+  const s1 = o.s1 ?? top - 0.1
+  const mid = (x0 + x1) / 2
+  const w = x1 - x0
+  both(side => {
+    const f = hull.onSide(mid, (s0 + s1) / 2, side)
+    const low = hull.sideAt(mid, s0, 1)
+    const high = hull.sideAt(mid, s1, 1)
+    const h = Math.hypot(high[1] - low[1], high[2] - low[2])
+    const lift = o.frame ? 0.001 : 0.006
+    s.as({gloss: 0.92}, () => pane(s, f, 0, 0, w, h, o.color, lift, 1))
+    s.drobne(() => {
+      const inner = {...f, o: [f.o[0] + f.n[0] * lift, f.o[1] + f.n[1] * lift, f.o[2] + f.n[2] * lift] as const}
+      const key = hash(Math.round(mid * 50) + (o.seed ?? 0) * 13, side, seat)
+      if (o.blind && key % 3 === 0) pane(s, inner, 0, h * 0.32, w, h * 0.36, o.blind, 0.001, 0.25)
+      if (!o.empty) {
+        const many = w > 0.17 ? 2 : 1
+        for (let i = 0; i < many; i++) {
+          const a = many > 1 ? (i - 0.5) * w * 0.5 : ((key % 5) - 2) * w * 0.05
+          const k = Math.min(1.35, h / 0.085, (w / many) * 13)
+          passenger(s, inner, a, -h / 2, k, key + i * 7, ((key >>> 3) % 100) / 104)
+        }
+      }
+      if (o.frame) {
+        rim(s, f, 0, 0, w, h, 0.011, 0.0085, o.frame)
+        if (h > 0.1 && w > 0.09) pane(s, f, 0, h * 0.2, w, 0.006, o.frame, 0.003)
+      }
+    })
+  })
+}
+
+/** Okna w równych odstępach między drzwiami */
+export function windows(hull: Hull, x0: number, x1: number, doors: readonly number[], doorWide: number, o: WindowStyle): void {
   const gap = o.gap ?? 0.035
   const cuts = [x0 - doorWide / 2, ...[...doors].sort((a, b) => a - b), x1 + doorWide / 2]
+  let seat = 0
   for (let i = 1; i < cuts.length; i++) {
     const a = cuts[i - 1]! + doorWide / 2 + gap
     const b = cuts[i]! - doorWide / 2 - gap
     if (b - a < 0.06) continue
     const count = Math.max(1, Math.round((b - a + gap) / (o.pane + gap)))
-    const pane = (b - a - gap * (count - 1)) / count
+    const wide = (b - a - gap * (count - 1)) / count
     for (let k = 0; k < count; k++) {
-      const x = a + k * (pane + gap)
-      hull.rect(x, x + pane, o.s0 ?? belt + 0.08, o.s1 ?? top - 0.08, o.color, {glow: 1, lift: o.lift ?? 0.006})
+      const x = a + k * (wide + gap)
+      sideWindow(hull, x, x + wide, o, seat++)
     }
   }
 }
 
-/** Drzwi dwuskrzydłowe od progu po okap */
+/** Drzwi od progu po okap: uszczelka, ciepłe wnętrze za skrzydłami i skrzydła, które odjeżdżają na stacji */
 export function door(
   hull: Hull,
   x: number,
   wide: number,
   color: string,
-  o: {s0?: number; s1?: number; glass?: string; leaves?: 1 | 2; short?: boolean} = {}
+  o: {s0?: number; s1?: number; glass?: string; leaves?: 1 | 2; short?: boolean; low?: number; high?: number; bare?: boolean} = {}
 ): void {
+  const s = hull.shape
   const {belt, top} = hull.lv
+  const s0 = o.s0 ?? 0.35
   const s1 = o.s1 ?? top + 0.35
-  hull.rect(x - wide / 2, x + wide / 2, o.s0 ?? 0.35, s1, color, {lift: 0.005})
   const glass = o.glass ?? GLASS
-  const low = o.short ? belt + 0.05 : belt - 0.45
-  if (o.leaves === 1) {
-    hull.rect(x - wide * 0.3, x + wide * 0.3, belt + 0.1, top, glass, {lift: 0.008, glow: 1})
-    return
+  const low = o.low ?? (o.short ? belt + 0.05 : belt - 0.45)
+  const high = o.high ?? top
+  hull.rect(x - wide / 2 - 0.012, x + wide / 2 + 0.012, s0 - 0.05, s1 + 0.05, RUBBER, {lift: 0.0025})
+  hull.rect(x - wide / 2, x + wide / 2, s0 + 0.1, s1, '#6b5238', {lift: 0.004, glow: 0.55})
+  const leaves = o.leaves === 1 ? [0] : [-1, 1]
+  const w = wide / leaves.length
+  for (const e of leaves) {
+    const cx = x + (e * w) / 2
+    s.ruch('drzwi', e === 0 ? w * 0.95 : e * w * 0.92, 0, 0, () => {
+      hull.rect(cx - w / 2 + 0.002, cx + w / 2 - 0.002, s0, s1, color, {lift: 0.0075})
+      s.as({gloss: 0.92}, () => hull.rect(cx - w * 0.3, cx + w * 0.3, low + 0.1, high, glass, {lift: 0.0095, glow: 1}))
+      s.drobne(() => {
+        both(side => {
+          const f = hull.onSide(cx - (e || 1) * w * 0.38, belt - 0.2, side)
+          pane(s, f, 0, 0, 0.008, 0.034, '#f0c23a', 0.011)
+        })
+      })
+    })
   }
-  hull.rect(x - wide * 0.42, x - wide * 0.05, low, top, glass, {lift: 0.008, glow: 1})
-  hull.rect(x + wide * 0.05, x + wide * 0.42, low, top, glass, {lift: 0.008, glow: 1})
+  if (o.bare) return
+  s.drobne(() => {
+    both(side => {
+      const f = hull.onSide(x, s1 + 0.12, side)
+      slat(s, f, 0, 0, wide + 0.05, 0.008, 0.012, shade(color, 0.7))
+    })
+  })
+  const p = hull.sideAt(x, s0, 1)
+  step(s, x, p[1] - 0.016, p[2], wide * 0.94)
+  for (const e of [-1, 1])
+    grab(s, x + e * (wide / 2 + 0.022), hull.sideAt(x, 1.3, 1)[1], hull.sideAt(x, belt + 0.7, 1)[1], hull.sideAt(x, belt, 1)[2])
 }
+
+/** Rynna wzdłuż dachu i listwa u dołu pudła: dwie kreski, które robią z klocka wagon */
+export function trims(hull: Hull, roof: string, low: string, o: {gutter?: boolean} = {}): void {
+  const s = hull.shape
+  const mid = (hull.front + hull.rear) / 2
+  const l = hull.front - hull.rear
+  both(side => {
+    if (o.gutter !== false) slat(s, hull.onSide(mid, hull.lv.edge - 0.04, side), 0, 0, l, 0.012, 0.011, shade(roof, 0.85), shade(roof, 1.2))
+    slat(s, hull.onSide(mid, 0.6, side), 0, 0, l, 0.014, 0.006, low)
+  })
+}
+
+/** Przetłoczenia blachy wzdłuż burty */
+export function ribs(hull: Hull, levels: readonly number[], color: string, h = 0.008, out = 0.006): void {
+  const mid = (hull.front + hull.rear) / 2
+  both(side => {
+    for (const k of levels) slat(hull.shape, hull.onSide(mid, k, side), 0, 0, hull.front - hull.rear, h, out, color)
+  })
+}
+
+/** Numer boczny drobnym drukiem */
+export function numberOf(p: Part): string {
+  const inside = /\(([^)]+)\)/.exec(p.v.model ?? '')?.[1] ?? /^[A-Z]{2}\d+/.exec(p.v.model ?? '')?.[0]
+  if (!inside) return ''
+  return `${inside.replace(/\s/g, '')}-${100 + (hash(p.v.id.length, p.v.price, 5) % 880)}`
+}
+
+export const tone = (p: Part): string => against(p.look.pattern === 'dol' ? p.c.accent : p.c.body, '#23252b', '#f7f2e2')
+
+/** Od tego każdy człon zaczyna: lakier bez śniegu */
+export const paintLook = (s: Bryla): void => void s.look({gloss: 0.55, season: 'czysty'})

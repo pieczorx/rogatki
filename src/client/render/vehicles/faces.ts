@@ -1,8 +1,30 @@
-import {type Shape, type Vec} from '../kit.ts'
+import {hash} from '../../../shared/random.ts'
+import {type Shape, shade, type Vec} from '../kit.ts'
+import type {Bryla} from './bryla.ts'
 import type {End, Hull, Point} from './hull.ts'
-import {circle, DARK, drum, flat, frame, LAMP, place, RED, WHITE} from './parts.ts'
-
+import {textWidth, write} from './letters.ts'
+import {
+  CHROME,
+  circle,
+  DARK,
+  flat,
+  type Frame,
+  frame,
+  GLASS,
+  headlight,
+  pane,
+  passenger,
+  place,
+  rim,
+  RUBBER,
+  slat,
+  turned,
+  WHITE,
+  wiper
+} from './parts.ts'
 /** Mina: reflektory to oczy, a zderzak to usta. Szyby kabin nocą nie świecą, żeby było widać właśnie oczy. */
+const arc = (v: number): number => Math.asin(Math.max(-0.95, Math.min(0.95, v)))
+
 export interface Mood {
   /** Ile oka zasłania powieka: 0 = szeroko otwarte, 1 = śpi */
   lid: number
@@ -43,56 +65,235 @@ const MOODS: Readonly<Record<string, Mood>> = {
 
 export const moodOf = (id: string): Mood => MOODS[id] ?? {lid: 0.25, mouth: 'usmiech'}
 
-/** Oko: krążek w ciemnej oprawie, pochylony do góry, bo gracz patrzy z góry */
-export function eye(s: Shape, at: Vec, normal: Vec, r: number, mood: Mood, side: End, lid: string): void {
+/**
+ * Oko: reflektor, który patrzy. Z przodu pociągu jest otwarte, świeci i czasem mruga, a na końcu składu śpi.
+ */
+export function eye(s: Bryla, at: Vec, normal: Vec, r: number, mood: Mood, side: End, lid: string, end: End): void {
   const f = frame(at, normal)
-  const face = r * 0.5
-  drum(s, f, r * 1.02, face, 7, DARK, null, 0, r * 0.88)
-  flat(s, f, circle(r * 0.88, 7), WHITE, face, 1)
-  const [lx, ly] = mood.look ?? [0, 0]
-  flat(s, f, circle(r * 0.46, 6, lx * r, (ly - mood.lid * 0.35) * r, 0.5), DARK, face + 0.006)
-  flat(s, f, circle(r * 0.15, 4, (lx + 0.16) * r, (ly - mood.lid * 0.35 + 0.2) * r), WHITE, face + 0.009, 1)
+  const n = 9
+  s.look({gloss: 0.7})
+  turned(
+    s,
+    f,
+    [
+      [r * 1.2, 0],
+      [r * 1.16, r * 0.42],
+      [r * 0.98, r * 0.4]
+    ],
+    n,
+    [shade(CHROME, 0.7), CHROME]
+  )
+  const dome = (color: string, k: number): void =>
+    turned(
+      s,
+      f,
+      [
+        [r * k, r * 0.26],
+        [r * 0.76 * k, r * 0.62 * k],
+        [0, r * 0.76 * k]
+      ],
+      n,
+      [color, color]
+    )
+  s.ruch('oko', end, 0, 0, () => {
+    s.as({neon: 0.34}, () => dome('#fffaf0', 1))
+    const [lx, ly] = mood.look ?? [0, 0]
+    const py = (ly - mood.lid * 0.3) * r * 0.7
+    flat(s, f, circle(r * 0.45, 7, lx * r * 0.7, py, 0.45), '#17181d', r * 0.79)
+    s.as({neon: 0.6}, () => flat(s, f, circle(r * 0.15, 4, (lx * 0.7 + 0.17) * r, py + r * 0.18), WHITE, r * 0.81))
+  })
+  // Zamknięta powieka z kreską rzęs
+  s.ruch('powieka', end, 0, 0, () => {
+    dome(lid, 1.03)
+    flat(
+      s,
+      f,
+      [
+        [-r * 0.74, -r * 0.16],
+        [0, -r * 0.44],
+        [r * 0.74, -r * 0.16]
+      ],
+      DARK,
+      r * 0.76
+    )
+  })
   if (mood.lid > 0) {
-    // Powieka to górny odcinek koła, ścięty cięciwą
+    // Górna powieka: czasza ucięta skośnie, od strony osi niżej, gdy mina jest zadziorna
     const cut = 1 - mood.lid * 1.5
-    // Od strony osi pojazdu powieka schodzi niżej, gdy mina jest zadziorna
     const slant = (mood.tilt ?? 0) * 0.5 * side
-    const a = Math.asin(Math.max(-0.95, Math.min(0.95, cut - slant)))
-    const b = Math.PI - Math.asin(Math.max(-0.95, Math.min(0.95, cut + slant)))
-    const arc = Array.from({length: 6}, (_, i): Point => {
+    const a = arc(cut - slant)
+    const b = Math.PI - arc(cut + slant)
+    const at2 = (i: number, k: number): Vec => {
       const t = a + ((b - a) * i) / 5
-      return [Math.cos(t) * r * 0.94, Math.sin(t) * r * 0.94]
-    })
-    flat(s, f, arc, lid, face + 0.012)
+      const q = k ? 0.8 : 1.07
+      return place(f, Math.cos(t) * r * q, Math.sin(t) * r * q, k ? r * 0.72 : r * 0.24)
+    }
+    for (let i = 0; i < 5; i++) s.quad(at2(i, 0), at2(i + 1, 0), at2(i + 1, 1), at2(i, 1), lid)
+    for (let i = 1; i < 5; i++) s.tri(at2(0, 1), at2(i, 1), at2(i + 1, 1), shade(lid, 1.12))
   }
+  s.look({gloss: 0})
 }
 
 export function eyes(hull: Hull, end: End, mood: Mood, o: {z: number; s: number; r: number; lid: string; up?: number; out?: number}): void {
   for (const side of [1, -1] as const) {
     const p = hull.noseAt(end, o.z * side, o.s)
     // Lewo i prawo patrzącego zamieniają się na tylnym czole
-    eye(hull.shape, [p[0] + end * (o.out ?? -0.004), p[1], p[2]], [end, o.up ?? 0.42, side * 0.16], o.r, mood, (side * end) as End, o.lid)
+    eye(
+      hull.shape,
+      [p[0] + end * (o.out ?? -0.012), p[1], p[2]],
+      [end, o.up ?? 0.16, side * 0.08],
+      o.r,
+      mood,
+      (side * end) as End,
+      o.lid,
+      end
+    )
   }
 }
 
-/** Zwykły reflektor: krążek światła w oprawie */
+/** Reflektory z czerwonymi lampkami końca pociągu obok */
 export function lamps(
   hull: Hull,
   end: End,
-  o: {z: number; s: number; r: number; up?: number; rim?: string; red?: boolean; glow?: string}
+  o: {z: number; s: number; r: number; up?: number; rim?: string; red?: boolean; dz?: number}
 ): void {
   for (const side of [1, -1]) {
     const p = hull.noseAt(end, o.z * side, o.s)
-    const f = frame([p[0] - end * 0.006, p[1], p[2]], [end, o.up ?? 0.3, side * 0.12])
-    drum(hull.shape, f, o.r, 0.02, 6, o.rim ?? DARK, null, 0, o.r * 0.82)
-    flat(hull.shape, f, circle(o.r * 0.82, 6), o.glow ?? LAMP, 0.02, 1)
-    if (o.red) {
-      const q = hull.noseAt(end, (o.z - o.r * 1.9) * side, o.s)
-      flat(hull.shape, frame([q[0], q[1], q[2]], [end, o.up ?? 0.3, 0]), circle(o.r * 0.5, 5), RED, 0.012, 1)
-    }
+    headlight(hull.shape, [p[0] - end * 0.004, p[1], p[2]], [end, o.up ?? 0.1, side * 0.1], o.r, end, {rim: o.rim ?? CHROME})
+    if (o.red === false) continue
+    const q = hull.noseAt(end, (o.z + (o.dz ?? -o.r * 2.1)) * side, o.s)
+    headlight(hull.shape, [q[0] - end * 0.004, q[1], q[2]], [end, o.up ?? 0.1, side * 0.06], o.r * 0.62, end, {rim: DARK, red: true, n: 6})
   }
 }
 
+/** Same czerwone lampki, gdy reflektorami są oczy */
+export function tailLamps(hull: Hull, end: End, z: number, level: number, r = 0.016): void {
+  for (const side of [1, -1]) {
+    const p = hull.noseAt(end, z * side, level)
+    headlight(hull.shape, [p[0] - end * 0.004, p[1], p[2]], [end, 0.05, side * 0.1], r, end, {rim: DARK, red: true, n: 6})
+  }
+}
+
+/** Świetlna listwa na czole nowego pociągu: wielokąt [pierścień, poziom] w ciemnej masce */
+export function strip(hull: Hull, end: End, poly: readonly Point[], red = false): void {
+  const s = hull.shape
+  s.ruch(red ? 'czerwona' : 'biala', end, 0, 0, () =>
+    s.as({gloss: 0.8}, () => hull.nose(end, poly, red ? '#d0342a' : '#fff6d0', {lift: 0.009}))
+  )
+}
+
+/** Szyba czołowa na płaskim czole: ramka, wycieraczka i maszynista, gdy ktoś prowadzi */
+export function cabWindow(
+  hull: Hull,
+  end: End,
+  z: number,
+  s0: number,
+  s1: number,
+  w: number,
+  o: {frame?: string; driver?: boolean; wiper?: 1 | -1 | 0} = {}
+): void {
+  const s = hull.shape
+  const f = hull.onNose(end, z, (s0 + s1) / 2)
+  const a = hull.noseAt(end, z, s0)
+  const b = hull.noseAt(end, z, s1)
+  const h = Math.hypot(b[0] - a[0], b[1] - a[1])
+  s.as({gloss: 0.92}, () => pane(s, f, 0, 0, w, h, GLASS, 0.0015, 0.3))
+  s.drobne(() => {
+    rim(s, f, 0, 0, w, h, 0.012, 0.01, o.frame ?? RUBBER)
+    if (o.driver) passenger(s, f, 0, -h / 2, Math.min(1.4, h / 0.085), hull.profile.length + end, 2)
+    // Ukośny błysk na szybie
+    flat(
+      s,
+      f,
+      [
+        [w * 0.1, -h / 2],
+        [w * 0.26, -h / 2],
+        [w * 0.44, h / 2],
+        [w * 0.28, h / 2]
+      ],
+      '#6d95ad',
+      0.0022,
+      0.3
+    )
+  })
+  if (o.wiper !== 0) {
+    const way = o.wiper ?? 1
+    wiper(s, place(f, -way * w * 0.36, -h / 2 - 0.008), place(f, way * w * 0.1, h * 0.12), f.n)
+  }
+}
+
+/** Wyświetlacz z kierunkiem: pomarańczowe diody w czarnej ramce */
+export function display(s: Bryla, f: Frame, text: string, w: number, h: number, color = '#ffb52e'): void {
+  s.as({gloss: 0.6}, () => pane(s, f, 0, 0, w, h, '#101216', 0.004))
+  s.drobne(() => {
+    rim(s, f, 0, 0, w, h, 0.008, 0.009, '#2b2e35')
+    const letters = text.slice(0, 11)
+    if (!letters) return
+    const size = Math.min(h * 0.68, (w * 0.9) / Math.max(0.4, textWidth(letters)))
+    s.as({neon: 0.55, gloss: 0}, () => write(s, f, letters, size, color, {lift: 0.0055, bold: 1.1}))
+  })
+}
+
+/** Szyba, która zawija się na skosy: maska, szkło, maszynista i wycieraczki */
+export function windscreen(
+  hull: Hull,
+  end: End,
+  q: number,
+  s0: number,
+  s1: number,
+  o: {mask?: string; driver?: boolean; inset?: number; wipers?: boolean} = {}
+): void {
+  const s = hull.shape
+  const inset = o.inset ?? 0.1
+  if (o.mask) s.as({gloss: 0.75}, () => hull.noseRect(end, 0, q, s0, s1, o.mask!, {lift: 0.003}))
+  s.as({gloss: 0.95}, () => hull.noseRect(end, 0, q - inset, s0 + inset * 0.9, s1 - inset * 0.9, GLASS, {lift: 0.006, glow: 0.11}))
+  s.drobne(() => {
+    const mid = (s0 + s1) / 2
+    if (o.driver !== false) {
+      const f = hull.onNose(end, 0.075, s0 + 0.35)
+      passenger(s, f, 0, 0, 1.25, hash(end, 3), 2)
+    }
+    // Błysk przez całą szybę
+    hull.nose(
+      end,
+      [
+        [0.15, s0 + inset],
+        [0.42, s0 + inset],
+        [0.8, s1 - inset],
+        [0.52, s1 - inset]
+      ],
+      '#6d95ad',
+      {lift: 0.0075, glow: 0.11}
+    )
+    if (o.wipers === false) return
+    for (const side of [1, -1]) {
+      const a = hull.noseAt(end, side * 0.035, s0 + 0.02)
+      const b = hull.noseAt(end, side * 0.085, mid + 0.1)
+      wiper(s, a, b, hull.onNose(end, side * 0.06, mid).n)
+    }
+  })
+}
+
+/** Poręcze i stopnie dla manewrowego na narożach czoła */
+export function shunterGrips(hull: Hull, end: End, z: number, s0: number, s1: number, color = '#e4e8ec'): void {
+  hull.shape.drobne(() => {
+    for (const side of [1, -1]) {
+      const a = hull.onNose(end, z * side, s0)
+      const b = hull.onNose(end, z * side, s1)
+      slat(hull.shape, frame(a.o, a.n), 0, 0, 0.01, 0.006, 0.018, color)
+      slat(hull.shape, frame(b.o, b.n), 0, 0, 0.01, 0.006, 0.018, color)
+      const p = place(a, 0, 0, 0.016)
+      const q = place(b, 0, 0, 0.016)
+      hull.shape.quad(
+        [p[0], p[1], p[2] - 0.004 * end],
+        [p[0], p[1], p[2] + 0.004 * end],
+        [q[0], q[1], q[2] + 0.004 * end],
+        [q[0], q[1], q[2] - 0.004 * end],
+        color
+      )
+    }
+  })
+}
 /** Usta na zderzaku. Kąciki idą po krągłości czoła, a z góry widać wywiniętą wargę. */
 export function mouth(hull: Hull, end: End, mood: Mood, at0: {s: number; z: number; tall: number}): void {
   // Podkówka i język potrzebują miejsca pod sobą
