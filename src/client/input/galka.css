@@ -1,0 +1,26 @@
+.galka {
+  position: fixed;
+  left: -60px;
+  top: -60px;
+  z-index: 2;
+  width: 120px;
+  height: 120px;
+  border: 3px solid rgb(247 245 238 / 0.85);
+  border-radius: 50%;
+  background: rgb(20 40 75 / 0.28);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+
+.galka.widoczna {
+  opacity: 1;
+}
+
+.galka > div {
+  position: absolute;
+  inset: 30px;
+  border-radius: 50%;
+  background: #f6c915;
+  border: 3px solid #14284b;
+}

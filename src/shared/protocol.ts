@@ -258,11 +258,10 @@ export interface Welcome {
   online: number
 }
 
+/** Wszystko, co klient może usłyszeć. Poza powitaniem podróżuje w paczkach `takt`. */
 export interface ServerEvents {
   witaj: (welcome: Welcome) => void
   kawalek: (chunk: ChunkInfo) => void
-  /** Ruch w okolicy, format w wire.ts */
-  ruch: (data: Uint8Array) => void
   /** Zmienione pola po sześć liczb: x, y, kolej, tramwaj, droga, trakcja */
   pola: (tiles: number[]) => void
   dzialki: (plots: [number, number][]) => void
@@ -285,6 +284,14 @@ export interface ServerEvents {
   dymek: (toast: Toast) => void
   czat: (from: number, name: string, text: string) => void
   online: (count: number) => void
+}
+
+/** To, co naprawdę idzie przez Socket.IO: jedna paczka na takt, bo tysiąc graczy to inaczej dziesiątki tysięcy wysyłek na sekundę */
+export interface SocketEvents {
+  witaj: ServerEvents['witaj']
+  kawalki: (chunks: ChunkInfo[]) => void
+  /** Ruch w okolicy (format w wire.ts) i zdarzenia: listy [nazwa, ...argumenty] zapisane jako JSON w bajtach */
+  takt: (motion: Uint8Array | null, events: Uint8Array[]) => void
 }
 
 export interface ClientEvents {

@@ -102,7 +102,11 @@ export function joinWire(time: number, parts: readonly Uint8Array[]): Uint8Array
   return out
 }
 
-export function readWire(data: Uint8Array): Steps {
+/** Bajty z sieci: Node dostaje je jako Buffer, a przeglądarka jako goły ArrayBuffer */
+export const bytes = (data: Uint8Array | ArrayBuffer): Uint8Array => (data instanceof ArrayBuffer ? new Uint8Array(data) : data)
+
+export function readWire(raw: Uint8Array | ArrayBuffer): Steps {
+  const data = bytes(raw)
   const v = new DataView(data.buffer, data.byteOffset, data.byteLength)
   const out: Steps = {time: v.getFloat64(0), players: [], trains: []}
   let at = 8

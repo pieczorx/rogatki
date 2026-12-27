@@ -2,13 +2,13 @@ import {io, type Socket} from 'socket.io-client'
 import * as parser from 'socket.io-msgpack-parser'
 import {tileKey} from '../shared/geo.ts'
 import {distanceToTile, type Motion, poseAt, roomAhead} from '../shared/motion.ts'
-import type {ClientEvents, Drive, ServerEvents} from '../shared/protocol.ts'
-import {readWire} from '../shared/wire.ts'
+import type {ClientEvents, Drive, ServerEvents, SocketEvents} from '../shared/protocol.ts'
+import {bytes, readWire} from '../shared/wire.ts'
 import {actions, addChat, toast, ui} from './state.ts'
 import {profile, secretKey} from './profile.ts'
 import {type RailTrain, world} from './world.ts'
 
-let socket: Socket<ServerEvents, ClientEvents> | null = null
+let socket: Socket<SocketEvents, ClientEvents> | null = null
 
 const unknownPlayers = new Set<number>()
 const unknownTrains = new Set<number>()
@@ -44,10 +44,60 @@ function updateTrain(id: number, motion: Motion): void {
   known.lag = apart > 3 || !sameWay ? 0 : apart * Math.sign(dx * Math.cos(now.angle) + dy * Math.sin(now.angle))
 }
 
+const TEXT = new TextDecoder()
+const handlers = new Map<string, (...args: never[]) => void>()
+const on = <K extends keyof ServerEvents>(name: K, run: ServerEvents[K]): void => void handlers.set(name, run)
+
+on('pola', tiles => world.setTiles(tiles))
+on('dzialki', plots => world.setPlots(plots))
+on('budynek', b => world.putBuilding(b))
+on('bez-budynku', id => world.removeBuilding(id))
+on('stacja', station => world.putStation(station))
+on('bez-stacji', id => world.removeStation(id))
+on('przejazd', c => world.putCrossing(c))
+on('bez-przejazdu', (x, y) => world.removeCrossing(x, y))
+on('przeszkoda', o => world.putObstacle(o))
+on('bez-przeszkody', (x, y) => world.removeObstacle(x, y))
+on('pociagi', trains => world.putTrains(trains))
+on('bez-pociagu', id => world.removeTrain(id))
+on('gracze', players => world.putPlayers(players))
+on('bez-gracza', id => world.removePlayer(id))
+on('miasta', towns => world.putTowns(towns))
+on('odkryte', chunks => {
+  for (const key of chunks) world.explored.add(key)
+  world.emit('plots')
+})
+on('ja', patch => {
+  if (ui.me) Object.assign(ui.me, patch)
+  if (patch.x !== undefined && patch.y !== undefined) world.emit('moved', patch.x, patch.y)
+})
+on('efekt', effect => world.emit('effect', effect))
+on('dymek', t => toast(t.text, t.tone))
+on('czat', addChat)
+on('online', n => (ui.online = n))
+
+function move(data: Uint8Array): void {
+  const steps = readWire(data)
+  for (const p of steps.players) {
+    if (p.id === ui.me?.id) continue
+    const w = world.players.get(p.id)
+    if (!w) {
+      unknownPlayers.add(p.id)
+      continue
+    }
+    w.tx = p.x
+    w.ty = p.y
+    w.run = p.run
+    w.moving = true
+  }
+  for (const t of steps.trains) updateTrain(t.id, t.motion)
+  askWho()
+}
+
 export function connect(): void {
   if (socket) return
   ui.phase = 'laczenie'
-  const s: Socket<ServerEvents, ClientEvents> = io({transports: ['websocket'], parser, reconnectionDelay: 400, reconnectionDelayMax: 4000})
+  const s: Socket<SocketEvents, ClientEvents> = io({transports: ['websocket'], parser, reconnectionDelay: 400, reconnectionDelayMax: 4000})
   socket = s
 
   s.on('connect', () => s.emit('wejdz', secretKey(), {name: profile.name, look: {...profile.look}}))
@@ -64,50 +114,16 @@ export function connect(): void {
     ui.me = welcome.me
     ui.online = welcome.online
     ui.phase = 'gra'
+    world.emit('moved', welcome.me.x, welcome.me.y)
   })
-  s.on('kawalek', chunk => world.addChunk(chunk))
-  s.on('pola', tiles => world.setTiles(tiles))
-  s.on('dzialki', plots => world.setPlots(plots))
-  s.on('budynek', b => world.putBuilding(b))
-  s.on('bez-budynku', id => world.removeBuilding(id))
-  s.on('stacja', station => world.putStation(station))
-  s.on('bez-stacji', id => world.removeStation(id))
-  s.on('przejazd', c => world.putCrossing(c))
-  s.on('bez-przejazdu', (x, y) => world.removeCrossing(x, y))
-  s.on('przeszkoda', o => world.putObstacle(o))
-  s.on('bez-przeszkody', (x, y) => world.removeObstacle(x, y))
-  s.on('pociagi', trains => world.putTrains(trains))
-  s.on('bez-pociagu', id => world.removeTrain(id))
-  s.on('gracze', players => world.putPlayers(players))
-  s.on('bez-gracza', id => world.removePlayer(id))
-  s.on('miasta', towns => world.putTowns(towns))
-  s.on('odkryte', chunks => {
-    for (const key of chunks) world.explored.add(key)
-    world.emit('plots')
+  s.on('kawalki', chunks => {
+    for (const chunk of chunks) world.addChunk(chunk)
   })
-  s.on('ja', patch => {
-    if (ui.me) Object.assign(ui.me, patch)
-  })
-  s.on('efekt', effect => world.emit('effect', effect))
-  s.on('dymek', t => toast(t.text, t.tone))
-  s.on('czat', addChat)
-  s.on('online', n => (ui.online = n))
-  s.on('ruch', data => {
-    const steps = readWire(data)
-    for (const p of steps.players) {
-      if (p.id === ui.me?.id) continue
-      const w = world.players.get(p.id)
-      if (!w) {
-        unknownPlayers.add(p.id)
-        continue
-      }
-      w.tx = p.x
-      w.ty = p.y
-      w.run = p.run
-      w.moving = true
+  s.on('takt', (motion, packs) => {
+    for (const pack of packs) {
+      for (const [name, ...args] of JSON.parse(TEXT.decode(bytes(pack))) as [string, ...never[]][]) handlers.get(name)?.(...args)
     }
-    for (const t of steps.trains) updateTrain(t.id, t.motion)
-    askWho()
+    if (motion) move(motion)
   })
 }
 
@@ -129,7 +145,7 @@ export const sendProfile = (): void => void socket?.emit('profil', {name: profil
 /** Tory i drogi w kawałkach poza okolicą, na mapę */
 export const askMap = (chunks: number[]): Promise<[number, Uint8Array][]> =>
   new Promise(resolve => {
-    if (socket?.connected) socket.emit('mapa', chunks, resolve)
+    if (socket?.connected) socket.emit('mapa', chunks, list => resolve(list.map(([key, flags]) => [key, bytes(flags)])))
     else resolve([])
   })
 

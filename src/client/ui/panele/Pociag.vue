@@ -1,0 +1,527 @@
+<script setup lang="ts">
+import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
+import {canUse, HIRE_COST, REFUND, TOOL_LEVEL} from '../../../shared/balance.ts'
+import {UPGRADES, upgradePrice, type UpgradeType} from '../../../shared/catalog/upgrades.ts'
+import {vehicle} from '../../../shared/catalog/vehicles.ts'
+import type {CarInfo, TrainSummary} from '../../../shared/protocol.ts'
+import {act, actions, openPanel, ui} from '../../state.ts'
+import {world} from '../../world.ts'
+import Arkusz from '../Arkusz.vue'
+import Bilet from '../Bilet.vue'
+import Ikona from '../Ikona.vue'
+import Model from '../Model.vue'
+import {miejscePociagu, mojeMiejsce, mojePociagi, stacjaPociagu, znaneStacje} from '../pamiec.ts'
+import Pewne from '../Pewne.vue'
+import {sklepik} from '../sklepik.ts'
+import {ile, kwota, liczba, odmien, STATUS} from '../slowa.ts'
+import Stempel from '../Stempel.vue'
+
+const props = defineProps<{id: number}>()
+
+type Tab = 'sklad' | 'kurs' | 'warsztat' | 'lakier'
+const tab = ref<Tab>('sklad')
+const TABS: readonly (readonly [Tab, string])[] = [
+  ['sklad', 'Skład'],
+  ['kurs', 'Kurs'],
+  ['warsztat', 'Warsztat'],
+  ['lakier', 'Lakier']
+]
+
+const t = computed(() => world.trains.get(props.id))
+/** Pociąg z daleka znamy tylko z listy: bez składu, za to z położeniem i zarobkiem */
+const spis = ref<TrainSummary>()
+const tyk = ref(0)
+let zegar = 0
+async function odswiez(): Promise<void> {
+  spis.value = (await mojePociagi())?.find(s => s.id === props.id) ?? spis.value
+}
+onMounted(() => {
+  void odswiez()
+  zegar = window.setInterval(() => ++tyk.value % 5 === 0 && void odswiez(), 1000)
+})
+onBeforeUnmount(() => clearInterval(zegar))
+
+const moj = computed(() => (t.value ? t.value.owner === ui.me?.id : !!spis.value))
+const stacja = computed(() => {
+  void tyk.value
+  return t.value ? stacjaPociagu(t.value) : null
+})
+const status = computed(() => t.value?.status ?? spis.value?.status ?? 'postoj')
+const opisStanu = computed(() => {
+  const s = STATUS[status.value]
+  const cel = t.value?.driver?.kind === 'maszynista' ? znaneStacje().get(t.value.stops[t.value.next] ?? -1)?.name : undefined
+  if (status.value === 'jazda' && cel) return `Jedzie do: ${cel}`
+  if (stacja.value && s.ton === 'stoi') return `Stoi: ${stacja.value.name}`
+  return s.tekst
+})
+const ludzie = computed(() => (t.value?.passengers ?? []).toSorted((a, b) => b[1] - a[1]))
+const ludzi = computed(() => ludzie.value.reduce((s, p) => s + p[1], 0))
+
+// --- Skład ---
+
+const wybrany = ref(0)
+const wagony = computed(() => (t.value?.cars ?? []).map((c, i) => ({c, i, v: vehicle(c.type)})))
+const wagon = computed(() => wagony.value[Math.min(wybrany.value, wagony.value.length - 1)])
+const uciag = computed(() => wagony.value[0]?.v.pull ?? 0)
+const doczepione = computed(() => Math.max(0, wagony.value.length - 1))
+
+const wartosc = (c: CarInfo): number => {
+  const cena = vehicle(c.type).price
+  return (cena + (c.upgrades ?? []).reduce((s, u) => s + upgradePrice(UPGRADES.find(x => x.id === u)!, cena), 0)) * REFUND
+}
+const zaCalosc = computed(() => wagony.value.reduce((s, w) => s + wartosc(w.c), 0))
+
+function poWagon(): void {
+  if (!stacja.value) return
+  sklepik.pociag = props.id
+  openPanel({kind: 'sklep', station: stacja.value.id})
+}
+async function odczep(): Promise<void> {
+  const i = wagon.value?.i
+  if (i && (await act({t: 'odczep-wagon', train: props.id, index: i}))) wybrany.value = i - 1
+}
+async function sprzedaj(): Promise<void> {
+  if (await act({t: 'sprzedaj-pociag', train: props.id})) openPanel(null)
+}
+
+// --- Kurs ---
+
+const maszynista = computed(() => (t.value?.driver?.kind === 'maszynista' ? t.value.driver.name : null))
+const przystanki = ref<number[] | null>(null)
+const kurs = computed(() => przystanki.value ?? t.value?.stops ?? [])
+const dostepne = computed(() => {
+  const warstwa = t.value?.layer ?? spis.value?.layer
+  const tu = mojeMiejsce()
+  return [...znaneStacje().values()]
+    .filter(s => s.layer === warstwa)
+    .map(s => ({...s, d: Math.hypot(s.x - tu.x, s.y - tu.y)}))
+    .sort((a, b) => a.d - b.d)
+})
+const nazwaStacji = (id: number): string => znaneStacje().get(id)?.name ?? 'Daleka stacja'
+function dodaj(id: number): void {
+  if (kurs.value.at(-1) !== id && kurs.value.length < 12) przystanki.value = [...kurs.value, id]
+}
+const usun = (i: number): number[] => (przystanki.value = kurs.value.filter((_, k) => k !== i))
+const zmieniony = computed(() => przystanki.value !== null && przystanki.value.join() !== (t.value?.stops ?? []).join())
+async function zatrudnij(): Promise<void> {
+  if (await act({t: 'zatrudnij', train: props.id, stops: [...kurs.value]})) przystanki.value = null
+}
+const mozeZatrudnic = computed(() => canUse('maszynista', ui.me?.level ?? 1))
+
+const najblizsze = computed(() => dostepne.value.filter(s => s.id !== stacja.value?.id).slice(0, 4))
+
+// --- Warsztat i lakier ---
+
+const ma = (u: UpgradeType): boolean => wagony.value[0]?.c.upgrades?.includes(u.id) ?? false
+const cenaUlepszenia = (u: UpgradeType): number => {
+  const caly = u.id === 'fotele' || u.id === 'klima'
+  return upgradePrice(u, wagony.value.reduce((s, w, i) => (i === 0 || caly ? s + w.v.price : s), 0))
+}
+
+const KOLORY: readonly (readonly [string, string])[] = [
+  ['#f3f1ec', 'kość słoniowa'],
+  ['#c9ccce', 'szary'],
+  ['#1d1d20', 'czarny'],
+  ['#c8202d', 'czerwony'],
+  ['#f08019', 'pomarańczowy'],
+  ['#f6c915', 'żółty'],
+  ['#2e8b3d', 'zielony'],
+  ['#3c6b3f', 'oliwkowy'],
+  ['#1c5fa8', 'niebieski'],
+  ['#14284b', 'granatowy'],
+  ['#7a3b6b', 'śliwkowy'],
+  ['#f0a9a0', 'łososiowy']
+]
+const barwy = computed(() => {
+  const w = wagon.value
+  return w ? (w.c.paint ?? {body: w.v.look.colors.body, accent: w.v.look.colors.accent}) : {body: '', accent: ''}
+})
+const maluj = (paint: {body: string; accent: string} | null): unknown =>
+  wagon.value && act({t: 'maluj', train: props.id, index: wagon.value.i, paint})
+
+function pokaz(): void {
+  const at = miejscePociagu(props.id) ?? spis.value
+  if (at) actions.lookAt(at.x, at.y)
+}
+const wSrodku = computed(() => ui.me?.riding === props.id)
+</script>
+
+<template>
+  <Arkusz
+    v-if="t || spis"
+    :tytul="t?.name ?? spis!.name"
+    :podtytul="opisStanu"
+    :zmiana="moj ? 24 : undefined"
+    @nazwij="name => act({t: 'nazwij-pociag', train: id, name})"
+  >
+    <template v-if="t" #gora>
+      <div class="szyny przewijane-bok" role="group" aria-label="Skład pociągu">
+        <button v-for="w in wagony" :key="w.i" type="button" :aria-pressed="wagon?.i === w.i" :aria-label="`${w.i + 1}. ${w.v.name}`" @click="wybrany = w.i">
+          <Model :pojazd="w.v" :malowanie="w.c.paint" widok="bok" :skala="62" :wys="62" />
+        </button>
+        <button v-if="moj && doczepione < uciag" type="button" class="nowy" :disabled="!stacja" aria-label="Dodaj wagon" @click="poWagon"><Ikona znak="plus" /></button>
+      </div>
+      <nav v-if="moj" class="zakladki" data-zakladki role="tablist" aria-label="Pociąg">
+        <button v-for="[k, nazwa] in TABS" :key="k" type="button" role="tab" :aria-selected="tab === k" @click="tab = k">{{ nazwa }}</button>
+      </nav>
+    </template>
+
+    <!-- Obcy albo daleki pociąg: tylko to, co wiadomo -->
+    <section v-if="!t" class="sekcja">
+      <p>Jest za daleko, żeby zajrzeć do środka. Zarobił {{ kwota(spis!.earned) }}.</p>
+      <div class="rzad"><button type="button" class="guzik" data-start @click="pokaz"><Ikona znak="oko" /> Pokaż, gdzie jest</button></div>
+    </section>
+
+    <template v-else-if="tab === 'sklad' || !moj">
+      <section class="sekcja">
+        <h3>{{ wagon?.v.name }} <span class="cicho">{{ wagon?.v.model }}</span></h3>
+        <p class="stan">
+          <template v-if="t.seats">Jedzie {{ ile(ludzi, 'osoba', 'osoby', 'osób') }}, miejsc jest {{ liczba(t.seats) }}.</template>
+          <template v-else>Bez miejsc dla ludzi.</template>
+          <template v-if="uciag"> Doczepione {{ doczepione }} z {{ uciag }} {{ odmien(uciag, 'wagonu', 'wagonów', 'wagonów') }}.</template>
+        </p>
+        <ul v-if="ludzie.length" class="dokad">
+          <li v-for="[miasto, n] in ludzie.slice(0, 5)" :key="miasto"><Ikona znak="dalej" /> {{ world.towns.get(miasto)?.name ?? 'Nieznane miejsce' }} <b class="liczba">{{ n }}</b></li>
+        </ul>
+      </section>
+      <section v-if="moj" class="sekcja">
+        <p v-if="!stacja" class="uwaga odstep"><Ikona znak="stacja" /> Wagony i warsztat działają tylko na stacji, na postoju.</p>
+        <div class="rzad">
+          <button v-if="uciag" type="button" class="guzik pelny" data-start :disabled="!stacja || doczepione >= uciag" @click="poWagon"><Ikona znak="plus" /> Dodaj wagon</button>
+          <Pewne v-if="wagon?.i" :key="wagon.i" opis="Odczep ten wagon" :pytanie="`Sprzedaj za ${kwota(wartosc(wagon.c))}`" ikona="minus" :disabled="!stacja" @tak="odczep" />
+        </div>
+      </section>
+      <section v-if="moj && (!stacja || STATUS[status].ton === 'zle')" class="sekcja">
+        <h3>Pociąg utknął?</h3>
+        <p v-if="najblizsze.length" class="cicho odstep">Laweta zawiezie go na stację. Pasażerowie wysiądą.</p>
+        <p v-else class="cicho">Laweta potrzebuje innej stacji, a żadnej nie znasz.</p>
+        <div class="rzad">
+          <button v-for="s in najblizsze" :key="s.id" type="button" class="guzik" @click="act({t: 'przywolaj', train: id, station: s.id})"><Ikona znak="laweta" /> {{ s.name }}</button>
+        </div>
+      </section>
+      <section v-if="moj" class="sekcja">
+        <div class="rzad">
+          <button type="button" class="guzik" @click="pokaz"><Ikona znak="oko" /> Pokaż</button>
+          <button v-if="!wSrodku && !maszynista" type="button" class="guzik" @click="act({t: 'wsiadz', train: id})"><Ikona znak="wsiadz" /> Wsiądź</button>
+          <Pewne opis="Sprzedaj" :pytanie="`Sprzedaj za ${kwota(zaCalosc)}`" ikona="sklep" :disabled="!stacja" @tak="sprzedaj" />
+        </div>
+      </section>
+    </template>
+
+    <template v-else-if="tab === 'kurs'">
+      <section class="sekcja">
+        <h3 v-if="maszynista">Prowadzi {{ maszynista }}</h3>
+        <h3 v-else>Kto ma prowadzić?</h3>
+        <ol v-if="kurs.length" class="linia">
+          <li v-for="(s, i) in kurs" :key="`${i}-${s}`" :class="{teraz: !przystanki && i === t.next}">
+            <span>{{ nazwaStacji(s) }}</span>
+            <button type="button" :aria-label="`Usuń przystanek ${nazwaStacji(s)}`" @click="usun(i)"><Ikona znak="zamknij" /></button>
+          </li>
+        </ol>
+        <p v-else>Wskaż po kolei stacje, a maszynista będzie jeździł między nimi w kółko.</p>
+        <Bilet
+          v-if="!maszynista"
+          class="bilet"
+          opis="Zatrudnij"
+          :cena="HIRE_COST"
+          :poziom="TOOL_LEVEL.maszynista"
+          :powod="kurs.length < 2 ? `wybierz jeszcze ${2 - kurs.length}` : wSrodku ? 'najpierw wysiądź' : undefined"
+          @kup="zatrudnij"
+        />
+        <div v-else class="rzad bilet">
+          <button v-if="zmieniony" type="button" class="guzik pelny" :disabled="kurs.length < 2" @click="zatrudnij"><Ikona znak="gotowe" /> Zapisz kurs</button>
+          <button v-if="zmieniony" type="button" class="guzik" @click="przystanki = null">Cofnij zmiany</button>
+          <Pewne v-else opis="Zwolnij" :pytanie="`Zwolnij: ${maszynista}`" ikona="wysiadz" @tak="act({t: 'zwolnij', train: id})" />
+        </div>
+      </section>
+      <section v-if="mozeZatrudnic" class="sekcja">
+        <h3>Dodaj przystanek</h3>
+        <button v-for="s in dostepne.slice(0, 40)" :key="s.id" type="button" class="wiersz" :disabled="kurs.at(-1) === s.id || kurs.length >= 12" @click="dodaj(s.id)">
+          <Ikona znak="plus" /> <span class="rosnie">{{ s.name }}</span> <span class="cicho liczba">{{ ile(Math.round(s.d), 'pole', 'pola', 'pól') }}</span>
+        </button>
+        <p v-if="dostepne.length < 2" class="cicho">Potrzebne są dwie stacje na tym samym torze. Postaw drugą albo podejdź do niej, żeby ją poznać.</p>
+      </section>
+    </template>
+
+    <section v-else-if="tab === 'warsztat'" class="sekcja">
+      <p v-if="!stacja" class="uwaga odstep"><Ikona znak="stacja" /> Warsztat działa tylko na stacji, na postoju.</p>
+      <ul>
+        <li v-for="u in UPGRADES" :key="u.id" class="ulepszenie">
+          <Ikona :znak="u.id" />
+          <div>
+            <h4>{{ u.name }}</h4>
+            <p>{{ u.what }}. <span class="cicho">{{ u.joke }}</span></p>
+          </div>
+          <Stempel v-if="ma(u)" napis="Jest" maly />
+          <Bilet v-else class="maly" opis="Zamontuj" :cena="cenaUlepszenia(u)" :powod="stacja ? undefined : 'nie na stacji'" @kup="act({t: 'ulepsz-pociag', train: id, upgrade: u.id})" />
+        </li>
+      </ul>
+    </section>
+
+    <section v-else class="sekcja">
+      <h3>{{ wagon?.v.name }} <span class="cicho">za darmo</span></h3>
+      <template v-for="czesc in (['body', 'accent'] as const)" :key="czesc">
+        <p class="ktory">{{ czesc === 'body' ? 'Pudło' : 'Pas' }}</p>
+        <div class="kolory" role="group" :aria-label="czesc === 'body' ? 'Kolor pudła' : 'Kolor pasa'">
+          <button
+            v-for="[k, nazwa] in KOLORY"
+            :key="k"
+            type="button"
+            :style="{background: k}"
+            :aria-label="nazwa"
+            :title="nazwa"
+            :aria-pressed="barwy[czesc].toLowerCase() === k"
+            @click="maluj({...barwy, [czesc]: k})"
+          />
+        </div>
+      </template>
+      <div class="rzad fabryka"><button type="button" class="guzik" :disabled="!wagon?.c.paint" @click="maluj(null)">Wróć do fabrycznego</button></div>
+      <p v-if="wagony.length > 1" class="cicho">Stuknij wagon u góry, żeby malować właśnie jego.</p>
+    </section>
+  </Arkusz>
+</template>
+
+<style scoped>
+/* Cały skład stoi na jednym torze i daje się przewinąć jak przejeżdżający pociąg */
+.szyny {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 2px;
+  overflow-x: auto;
+  min-height: 94px;
+  padding: 12px 16px 9px;
+  background:
+    linear-gradient(var(--druk), var(--druk)) 0 calc(100% - 6px) / 100% 3px no-repeat,
+    repeating-linear-gradient(90deg, #0000 0 8px, #8a7a68 8px 20px) bottom / 100% 6px no-repeat;
+  scrollbar-width: none;
+}
+
+.szyny button {
+  position: relative;
+  flex: none;
+  min-width: 44px;
+  padding: 6px 0 0;
+  border: 0;
+  background: none;
+}
+
+.szyny button:first-child {
+  margin-left: auto;
+}
+
+.szyny button:last-child {
+  margin-right: auto;
+}
+
+.szyny [aria-pressed='true']::before {
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  border: 8px solid transparent;
+  border-top: 10px solid var(--czerwien);
+  content: '';
+  translate: -50%;
+}
+
+.szyny :deep(.model) {
+  max-width: none;
+}
+
+.nowy {
+  --ikona: 20px;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 46px;
+  margin: 0 0 4px 6px;
+  padding: 0 !important;
+  border: 2px dashed var(--szary) !important;
+  color: var(--granat);
+}
+
+.nowy:disabled {
+  opacity: 0.45;
+}
+
+.zakladki {
+  flex: none;
+  padding: 0 8px;
+}
+
+h3 {
+  flex-wrap: wrap;
+}
+
+.stan {
+  margin-bottom: 4px;
+}
+
+.dokad {
+  --ikona: 13px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  font: 680 20px/1.2 var(--napis);
+}
+
+.dokad li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.odstep {
+  margin-bottom: 10px;
+}
+
+.guzik {
+  --ikona: 20px;
+}
+
+/* Kurs jak schemat linii: kreska i przystanki */
+.linia {
+  margin: 4px 0 12px;
+}
+
+.linia li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 46px;
+  padding-left: 32px;
+  font: 700 23px/1 var(--napis);
+}
+
+.linia li::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 9px;
+  width: 6px;
+  background: var(--czerwien);
+  content: '';
+}
+
+.linia li:first-child::before {
+  top: 50%;
+}
+
+.linia li:last-child::before {
+  bottom: 50%;
+}
+
+.linia li::after {
+  position: absolute;
+  top: 50%;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border: 4px solid var(--czerwien);
+  border-radius: 50%;
+  background: #fff;
+  content: '';
+  translate: 0 -50%;
+}
+
+.linia li.teraz::after {
+  background: var(--zolty);
+  border-color: var(--druk);
+}
+
+.linia button {
+  --ikona: 14px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--szary);
+}
+
+.linia button:hover {
+  color: var(--czerwien-c);
+}
+
+.bilet {
+  margin-top: 10px;
+}
+
+.wiersz {
+  --ikona: 16px;
+  min-height: 48px;
+  font: 680 21px/1 var(--napis);
+}
+
+.wiersz:disabled {
+  color: var(--szary);
+}
+
+.rosnie {
+  flex: 1;
+}
+
+.ulepszenie {
+  --ikona: 32px;
+  display: grid;
+  grid-template-columns: 32px 1fr auto;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--linia);
+}
+
+.ulepszenie:first-child {
+  padding-top: 0;
+}
+
+.ulepszenie:last-child {
+  border: 0;
+}
+
+.ulepszenie > .ikona {
+  color: var(--granat);
+}
+
+.ulepszenie p {
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+h4 {
+  margin: 0;
+  font: 730 22px/1.05 var(--napis);
+}
+
+.maly {
+  grid-column: 2 / -1;
+}
+
+.ktory {
+  margin: 8px 0 6px;
+  font: 700 20px/1 var(--napis);
+}
+
+.kolory {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 46px);
+  gap: 8px;
+}
+
+.kolory button {
+  width: 46px;
+  height: 46px;
+  border: 2px solid var(--druk);
+  border-radius: 50%;
+}
+
+.kolory [aria-pressed='true'] {
+  box-shadow: 0 0 0 3px var(--biel), 0 0 0 7px var(--druk);
+}
+
+.fabryka {
+  margin: 16px 0 10px;
+}
+</style>

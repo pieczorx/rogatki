@@ -1,6 +1,5 @@
 import {TRACK_FEE} from '../../shared/balance.ts'
-import {type Vehicle, vehicleLength} from '../../shared/catalog/types.ts'
-import {vehicle} from '../../shared/catalog/vehicles.ts'
+import {BRAKE, COAST, type Consist, consistOf} from '../../shared/consist.ts'
 import {type Dir, DX, DY, opposite, type Point, tileKey} from '../../shared/geo.ts'
 import {
   advance,
@@ -17,57 +16,18 @@ import {
 } from '../../shared/motion.ts'
 import {chooseExit, exits} from '../../shared/rail.ts'
 import type {Game} from '../game.ts'
-import type {Car, Station, Train} from '../types.ts'
+import type {Station, Train} from '../types.ts'
 import {bump, lookAhead} from './crossings.ts'
 import {stationOf} from './passengers.ts'
 
-const BRAKE = 3
-const COAST = 0.4
 /** Pociąg stojący i jadący bez zmian też przypomina o sobie, żeby klient nie rozjechał się z serwerem */
 const RESYNC_TICKS = 30
-const GAP = 0.12
 
-export interface Spec {
-  lead: Vehicle
-  length: number
-  speed: number
-  acc: number
-  seats: number
-  comfort: number
-  electric: boolean
-  /** Ile wagonów z drzwiami: od tego zależy tempo wsiadania */
-  doors: number
-}
+const specs = new WeakMap<Train, Consist>()
 
-const specs = new WeakMap<Train, Spec>()
-
-export function specOf(t: Train): Spec {
-  const known = specs.get(t)
-  if (known) return known
-  const all = t.cars.map(c => vehicle(c.type))
-  const lead = all[0]!
-  const has = (c: Car, name: string): boolean => c.upgrades?.some(u => u === name) ?? false
-  let seats = 0
-  let comfort = 0
-  t.cars.forEach((c, i) => {
-    const v = all[i]!
-    const own = v.seats
-    seats += own
-    comfort += own * v.comfort * (has(c, 'fotele') ? 1.15 : 1) * (has(c, 'klima') ? 1.1 : 1)
-  })
-  const wagons = all.length - 1
-  const spec: Spec = {
-    lead,
-    length: all.reduce((sum, v) => sum + vehicleLength(v), 0) + GAP * wagons,
-    speed: lead.speed * (has(t.cars[0]!, 'silnik') ? 1.15 : 1),
-    // Im bliżej granicy uciągu, tym ospalej rusza
-    acc: 1.9 / (1 + wagons / Math.max(1, lead.pull)),
-    seats,
-    comfort: seats ? comfort / seats : 1,
-    electric: lead.traction === 'elektryczny' && t.layer === 'rail',
-    doors: all.reduce((sum, v) => sum + (v.seats ? v.look.sections : 0), 0)
-  }
-  specs.set(t, spec)
+export function specOf(t: Train): Consist {
+  let spec = specs.get(t)
+  if (!spec) specs.set(t, (spec = consistOf(t.cars, t.layer)))
   return spec
 }
 

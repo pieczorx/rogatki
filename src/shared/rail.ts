@@ -81,6 +81,14 @@ export interface TrackLimits {
 
 const maskOf = (view: TileView, layer: Layer, x: number, y: number): number => (layer === 'rail' ? view.rail(x, y) : view.tram(x, y))
 
+/** Czy z pola da się wyjechać prosto w obie strony: tylko tam mieści się peron */
+export const straightAxis = (mask: number): Dir | null => {
+  const dirs = dirsOf(mask)
+  if (!dirs.length || dirs.length > 2) return null
+  if (dirs.length === 2 && opposite(dirs[0]!) !== dirs[1]) return null
+  return dirs[0]!
+}
+
 const isStraight = (mask: number): boolean => countDirs(mask) === 2 && hasDir(mask, opposite(dirsOf(mask)[0]!))
 
 /** Dwie drogi przecinają się czysto: obie biegną prosto i żadna nie idzie wzdłuż drugiej */
@@ -168,6 +176,9 @@ export function checkTrack(view: TileView, layer: Layer, path: readonly Point[],
   }
   return out
 }
+
+/** Najdłuższy odcinek, jaki da się położyć za jednym razem */
+export const MAX_TILES = 400
 
 const MAX_STATES = 60_000
 

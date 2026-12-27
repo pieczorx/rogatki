@@ -1,0 +1,625 @@
+import {watch} from 'vue'
+import {canUse, HORN_RANGE, REACH, RUN_SPEED, SHOUT_RANGE, type Tool, TOOL_LEVEL, WALK_SPEED, zl} from '../shared/balance.ts'
+import {BRAKE} from '../shared/consist.ts'
+import {chunkAt, DX, DY, type Point, tileKey} from '../shared/geo.ts'
+import {brakingDistance, headTile, type Motion} from '../shared/motion.ts'
+import type {Action, Effect, StationInfo, TrainInfo} from '../shared/protocol.ts'
+import type {Steer} from '../shared/rail.ts'
+import {type Ahead, facesDeadEnd, lookAhead} from './ahead.ts'
+import {Build, stationAt} from './build.ts'
+import {Controls} from './input/controls.ts'
+import {pad} from './input/pad.ts'
+import {sendDrive, sendWalk} from './net.ts'
+import {profile} from './profile.ts'
+import {Crossings} from './render/crossings.ts'
+import {Floats} from './render/floats.ts'
+import {Clouds, Ground} from './render/ground.ts'
+import {Overlay} from './render/overlay.ts'
+import {People} from './render/people.ts'
+import {Puffs} from './render/puffs.ts'
+import {Signs} from './render/signs.ts'
+import {hourAt, Stage} from './render/stage.ts'
+import {Trains} from './render/trains.ts'
+import {Sounds} from './sounds.ts'
+import {act, actions, type BuildTool, openPanel, type Prompt, toast, ui, useTool} from './state.ts'
+import {stepBy, Stroll} from './walk.ts'
+import {world} from './world.ts'
+
+const HORNS = ['TUUU!', 'TUT TUT!', 'TRĄBIĘ!', 'ZJEŻDŻAJ!', 'TU-TUUU!']
+
+/** Kolejność na pasku narzędzi; klawisze 1-9 i L1/R1 na padzie */
+const BELT: readonly {tool: BuildTool | null; panel?: 'budynki'; needs?: Tool}[] = [
+  {tool: {kind: 'tor', layer: 'rail'}},
+  {tool: {kind: 'stacja', layer: 'rail'}},
+  {tool: null, panel: 'budynki'},
+  {tool: {kind: 'droga'}, needs: 'droga'},
+  {tool: {kind: 'miasto'}, needs: 'miasto'},
+  {tool: {kind: 'tor', layer: 'tram'}, needs: 'tramwaj'},
+  {tool: {kind: 'stacja', layer: 'tram'}, needs: 'tramwaj'},
+  {tool: {kind: 'trakcja'}, needs: 'trakcja'},
+  {tool: {kind: 'burz'}}
+]
+
+/** Spina wejście, sieć i obraz: jedna klatka gry to jedno `#frame` */
+export class Play {
+  readonly #stage: Stage
+  readonly #ground: Ground
+  readonly #clouds: Clouds
+  readonly #puffs: Puffs
+  readonly #floats: Floats
+  readonly #trains: Trains
+  readonly #crossings: Crossings
+  readonly #signs: Signs
+  readonly #people: People
+  readonly #overlay: Overlay
+  readonly #build: Build
+  readonly #controls: Controls
+  readonly #sounds: Sounds
+  readonly #stroll = new Stroll()
+  /** Miejsce gracza; wspólne z `people.self`, więc postać rysuje się dokładnie tu */
+  readonly #self: People['self']
+
+  #last = performance.now()
+  #sentAt = 0
+  #sent = {x: 0, y: 0}
+  #slowAt = 0
+  #throttle: -1 | 0 | 1 = 0
+  #steer: Steer = 0
+  #ahead: Ahead | null = null
+  #junction = -1
+  #stopAt: number | null = null
+  /** Stacja, z której właśnie ruszamy: nie proponujemy na niej postoju */
+  #from: StationInfo | null = null
+  #look: {x: number; y: number; until: number} | null = null
+  #aim: Point | null = null
+  #pointer = {x: 0, y: 0, inside: false}
+  /** Wskaźnik stoi, a kamera jedzie: podgląd budowy musi iść za światem */
+  #jump = true
+  #slowFrames = 0
+  #frames = 0
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.#stage = new Stage(canvas, profile.quality !== 'niska')
+    const {scene} = this.#stage
+    this.#ground = new Ground(scene)
+    this.#clouds = new Clouds(scene)
+    this.#puffs = new Puffs(scene)
+    this.#floats = new Floats(scene)
+    this.#people = new People(scene)
+    this.#self = this.#people.self
+    this.#sounds = new Sounds()
+    this.#trains = new Trains(scene, this.#puffs)
+    this.#crossings = new Crossings(scene, this.#floats, this.#puffs, this.#sounds.cue)
+    this.#signs = new Signs(scene)
+    this.#overlay = new Overlay(scene)
+    this.#build = new Build(this.#self, action => this.#built(action))
+    this.#people.ride = (id, behind) => {
+      const spot = this.#trains.spot(id, behind)
+      return spot ? {...spot, roof: this.#trains.roof(id)} : null
+    }
+    this.#controls = new Controls(canvas, {
+      tap: (x, y) => this.#tap(x, y),
+      hover: (x, y) => this.#hover(x, y),
+      dragStart: (x, y) => this.#dragStart(x, y),
+      dragMove: (x, y) => this.#hover(x, y),
+      dragEnd: (x, y) => {
+        this.#hover(x, y)
+        void this.#build.confirm()
+      },
+      rotate: by => this.#stage.rotate(by),
+      zoom: by => this.#stage.zoom(by),
+      main: () => this.#main(),
+      back: () => this.#back(),
+      honk: () => this.#honk(),
+      turnRound: () => {
+        if (ui.drive) void this.#turnRound()
+      },
+      map: () => openPanel(ui.panel?.kind === 'mapa' ? null : {kind: 'mapa'}),
+      chat: () => (ui.chatOpen = true),
+      tools: () => (ui.tool ? this.#back() : this.#cycle(1)),
+      cycle: by => this.#cycle(by),
+      throttle: v => this.#setThrottle(v),
+      steer: v => this.#setSteer(v)
+    })
+    actions.throttle = v => this.#setThrottle(v)
+    actions.steer = v => this.#setSteer(v)
+    actions.rotate = by => this.#stage.rotate(by)
+    actions.zoom = by => this.#stage.zoom(by)
+    actions.lookAt = (x, y) => {
+      this.#look = {x, y, until: performance.now() + 6000}
+    }
+
+    window.addEventListener('resize', () => this.#stage.resize())
+    world.on('moved', (x, y) => this.#moved(x, y))
+    world.on('effect', e => this.#effect(e))
+    watch(
+      () => [ui.panel !== null || ui.chatOpen, ui.phase] as const,
+      ([open, phase]) => this.#controls.menu(open || phase === 'start')
+    )
+    watch(
+      () => ui.me?.money,
+      () => this.#build.refresh()
+    )
+    watch(
+      () => profile.quality,
+      q => this.#stage.setQuality(q !== 'niska')
+    )
+    this.#stage.renderer.setAnimationLoop(this.#frame)
+  }
+
+  // --- Położenie ---
+
+  #moved(x: number, y: number): void {
+    const far = Math.hypot(x - this.#self.x, y - this.#self.y)
+    // Drobna poprawka z serwera oznacza tylko, że wysłaliśmy krok za wcześnie
+    if (far < 0.05) return
+    this.#self.x = x
+    this.#self.y = y
+    this.#sent = {x, y}
+    this.#stroll.stop()
+    if (far > 40) this.#jump = true
+  }
+
+  #walk(dt: number): void {
+    const {move} = this.#controls
+    const len = Math.hypot(move.x, move.y)
+    const {x, y} = this.#self
+    if (len > 0.05) {
+      this.#stroll.stop()
+      const cos = Math.cos(this.#stage.turned)
+      const sin = Math.sin(this.#stage.turned)
+      const speed = (move.run ? RUN_SPEED : WALK_SPEED * Math.max(0.5, len)) * dt
+      stepBy(this.#self, ((move.x * cos + move.y * sin) / len) * speed, ((move.y * cos - move.x * sin) / len) * speed)
+      this.#self.run = move.run
+      this.#look = null
+    } else if (this.#stroll.active) {
+      this.#self.run = this.#stroll.step(this.#self, dt)
+    }
+    this.#self.moving = Math.hypot(this.#self.x - x, this.#self.y - y) > dt * 0.4
+    if (this.#self.moving) this.#sounds.step(dt, this.#self)
+    const now = performance.now()
+    if (now - this.#sentAt < 100 || (this.#sent.x === this.#self.x && this.#sent.y === this.#self.y)) return
+    this.#sentAt = now
+    this.#sent = {x: this.#self.x, y: this.#self.y}
+    sendWalk(this.#self.x, this.#self.y, this.#self.run)
+  }
+
+  // --- Prowadzenie ---
+
+  #setThrottle(v: -1 | 0 | 1): void {
+    if (!ui.drive) return
+    if (v > 0) this.#stopAt = null
+    if (v > 0 && ui.drive.speed < 0.02) this.#from = nearest(world.stations.values(), this.#self.x, this.#self.y, 5)
+    if (v > 0 && this.#throttle <= 0 && ui.drive.speed < 0.02) pad.wzor('odjazd')
+    this.#throttle = ui.drive.throttle = v
+    sendDrive({throttle: v, steer: this.#steer})
+  }
+
+  #setSteer(v: -1 | 0 | 1): void {
+    if (!ui.drive || v === this.#steer) return
+    this.#steer = ui.drive.steer = v
+    sendDrive({throttle: this.#throttle, steer: v})
+  }
+
+  #turnRound = async (): Promise<void> => {
+    if (await act({t: 'zawroc'})) {
+      this.#throttle = 0
+      this.#steer = 0
+      if (ui.drive) ui.drive.throttle = ui.drive.steer = 0
+    }
+  }
+
+  /** Pociąg, który właśnie prowadzimy */
+  #mine(): TrainInfo | null {
+    const me = ui.me
+    const t = me?.riding == null ? undefined : world.trains.get(me.riding)
+    return t?.driver?.kind === 'gracz' && t.driver.id === me!.id ? t : null
+  }
+
+  #wrongWay(m: Motion, info: TrainInfo): boolean {
+    if (m.v > 0) return false
+    const head = headTile(m)
+    const here = nearest([...world.stations.values()].filter(s => s.layer === info.layer), head.x + 0.5, head.y + 0.5, 6)
+    return facesDeadEnd(m, info.layer, this.#trains.consist(info.id)?.length ?? 1, here?.id ?? null)
+  }
+
+  #ride(id: number): void {
+    const spot = this.#trains.spot(id)
+    if (spot) {
+      this.#self.x = spot.x
+      this.#self.y = spot.y
+    }
+    this.#self.moving = false
+    this.#stroll.stop()
+    const info = this.#mine()
+    const train = world.moving.get(id)
+    if (!info || !train) {
+      ui.drive = null
+      return
+    }
+    if (!ui.drive || ui.drive.train !== id) {
+      this.#throttle = 0
+      this.#steer = 0
+      this.#stopAt = null
+      this.#junction = -1
+      ui.drive = {train: id, speed: 0, throttle: 0, steer: 0, junction: false}
+      // Kto wsiada, chce pojechać do następnej stacji, a nie w ślepy tor
+      if (this.#wrongWay(train.motion, info)) void this.#turnRound()
+    }
+    const {motion: m} = train
+    const speed = Math.round((m.v / (this.#trains.consist(id)?.speed ?? 5)) * 50) / 50
+    if (speed !== ui.drive.speed) ui.drive.speed = speed
+
+    const from = this.#from
+    if (from && Math.hypot(from.x + 0.5 - this.#self.x, from.y + 0.5 - this.#self.y) > 5) this.#from = null
+    this.#ahead = lookAhead(m, info.layer, this.#steer, undefined, this.#from?.id)
+    const {junction, station} = this.#ahead
+    const head = headTile(m)
+    // Zwrotnica minięta: dźwignia wraca na środek, żeby następna nie zaskoczyła
+    if (this.#junction === tileKey(head.x, head.y)) {
+      this.#junction = -1
+      this.#setSteer(0)
+    } else if (junction) {
+      this.#junction = tileKey(junction.x, junction.y)
+    }
+    const near = junction !== null && junction.far < 18
+    if (ui.drive.junction !== near) ui.drive.junction = near
+
+    if (this.#stopAt !== null) {
+      if (station?.info.id !== this.#stopAt) this.#stopAt = null
+      // Zapas na drogę polecenia do serwera
+      else if (station.far <= brakingDistance(m.v, BRAKE) + m.v * 0.16 && this.#throttle !== -1) this.#setThrottle(-1)
+    }
+  }
+
+  // --- Wskaźnik ---
+
+  readonly #level = (x: number, y: number): number => world.ground(x, y)
+
+  #hover(px: number, py: number): void {
+    this.#pointer = {x: px, y: py, inside: true}
+    if (!ui.tool) return
+    const at = this.#stage.pick(px, py, this.#level)
+    if (at) this.#build.hover(at.x, at.y)
+  }
+
+  #dragStart(px: number, py: number): boolean {
+    this.#hover(px, py)
+    return this.#build.begin()
+  }
+
+  #tap(px: number, py: number): void {
+    const at = this.#stage.pick(px, py, this.#level)
+    if (!at) return
+    if (ui.tool) {
+      const again = this.#build.isHover(at.x, at.y)
+      this.#hover(px, py)
+      this.#build.update()
+      if (this.#build.begin()) return
+      // Palec zasłania pole, w które celuje, więc na telefonie budowę potwierdza drugi stuk albo przycisk
+      if (this.#controls.mode !== 'dotyk' || again) void this.#build.confirm()
+      else if (ui.plan?.error && !this.#build.ready) this.#sounds.ui('ui-blad')
+      return
+    }
+    this.#select(at)
+  }
+
+  /** Kliknięcie w świat: rzecz pod wskaźnikiem albo spacer w to miejsce */
+  #select(at: Point): void {
+    const tile = {x: Math.floor(at.x), y: Math.floor(at.y)}
+    const train = this.#trains.at(at.x, at.y, 0.45)
+    if (train !== null && world.trains.get(train)?.owner === ui.me?.id) {
+      openPanel({kind: 'pociag', id: train})
+      return
+    }
+    const stuck = this.#crossings.stuckNear(at.x, at.y, 0.8)
+    if (stuck && Math.hypot(stuck.x + 0.5 - this.#self.x, stuck.y + 0.5 - this.#self.y) < SHOUT_RANGE) {
+      this.#honk()
+      return
+    }
+    const station = stationAt(tile)
+    if (station) {
+      openPanel({kind: 'stacja', id: station.id})
+      return
+    }
+    if (world.crossings.has(tileKey(tile.x, tile.y))) {
+      openPanel({kind: 'przejazd', x: tile.x, y: tile.y})
+      return
+    }
+    if (world.occupied(tile.x, tile.y)) {
+      const town = world.townAt(tile.x, tile.y)
+      if (town) openPanel({kind: 'miasto', id: town.id})
+      return
+    }
+    if (ui.panel) openPanel(null)
+    if (ui.me?.riding != null) return
+    this.#look = null
+    if (this.#stroll.start(this.#self, at)) this.#puffs.add(at.x, world.ground(at.x, at.y) + 0.12, at.y, {color: '#ffffff', size: 0.34, grow: 0.3, life: 0.45, vy: 0.2})
+  }
+
+  // --- Polecenia ---
+
+  #main(): void {
+    if (ui.tool) {
+      if (!this.#build.begin()) void this.#build.confirm()
+      return
+    }
+    ui.prompts[0]?.run()
+  }
+
+  #back(): void {
+    if (ui.chatOpen) ui.chatOpen = false
+    else if (ui.panel) openPanel(null)
+    else if (!this.#build.cancel()) this.#look = null
+  }
+
+  #honk(): void {
+    if (ui.drive) actions.honk()
+    else if (ui.me?.riding == null) void act({t: 'krzyknij'})
+  }
+
+  #cycle(by: number): void {
+    const level = ui.me?.level ?? 1
+    let i = BELT.findIndex(b => JSON.stringify(b.tool) === JSON.stringify(ui.tool))
+    if (by >= 100) i = by / 100 - 1
+    else {
+      if (!ui.tool) i = by > 0 ? -1 : 0
+      do i = (i + by + BELT.length) % BELT.length
+      while (BELT[i]!.panel || (BELT[i]!.needs && !canUse(BELT[i]!.needs!, level)))
+    }
+    const slot = BELT[i]
+    if (!slot) return
+    if (slot.needs && !canUse(slot.needs, level)) {
+      toast(`Od poziomu ${TOOL_LEVEL[slot.needs]}`)
+      return
+    }
+    if (slot.panel) openPanel({kind: slot.panel})
+    else useTool(by >= 100 && JSON.stringify(slot.tool) === JSON.stringify(ui.tool) ? null : slot.tool)
+    this.#aim = null
+    if (this.#pointer.inside && ui.tool) this.#hover(this.#pointer.x, this.#pointer.y)
+  }
+
+  #built(action: Action): void {
+    pad.wzor('stukot')
+    const dust = (x: number, y: number, n: number): void =>
+      this.#puffs.burst(x + 0.5, world.ground(x + 0.5, y + 0.5) + 0.12, y + 0.5, n, 0.8, ['#d9c9a8', '#efe5cf'], {size: 0.18, vy: 0.7, life: 0.6})
+    if (action.t === 'tor' || action.t === 'droga') for (const [x, y] of action.path.slice(0, 60)) dust(x, y, 2)
+    else if (action.t === 'zburz-tor') for (const [x, y] of action.tiles.slice(0, 40)) dust(x, y, 3)
+    else if (action.t === 'stacja' || action.t === 'budynek') dust(action.x, action.y, 12)
+  }
+
+  // --- Podpowiedzi ---
+
+  /** Co da się zrobić tu, gdzie się stoi. Kolejność mówi, co jest najpilniejsze. */
+  #offers(): Prompt[] {
+    const me = ui.me
+    if (!me || ui.phase !== 'gra') return []
+    const {x, y} = this.#self
+    const out: Prompt[] = []
+    const add = (id: string, icon: string, text: string, run: () => void): void => void out.push({id, icon, text, run})
+    if (ui.tool) {
+      const {mode} = this.#controls
+      if (this.#build.ready && mode !== 'mysz') add('buduj', 'buduj', this.#build.offer, () => void this.#build.confirm())
+      return out
+    }
+    if (me.riding !== null) {
+      const drive = ui.drive
+      const stuck = this.#crossings.stuckNear(x, y, HORN_RANGE)
+      if (drive && stuck) add('trab', 'krzyk', 'Zatrąb!', () => actions.honk())
+      const station = this.#ahead?.station
+      if (drive && drive.speed > 0.04 && station && this.#stopAt === null)
+        add('stan', 'stacja', `Stań: ${station.info.name}`, () => (this.#stopAt = station.info.id))
+      const info = this.#mine()
+      const motion = world.moving.get(me.riding)?.motion
+      if (drive && drive.speed < 0.04 && info && motion) {
+        const wrong = this.#wrongWay(motion, info)
+        if (!wrong && this.#throttle <= 0) add('jedz', 'jedz', 'Jedź!', () => this.#setThrottle(1))
+        add('zawroc', 'zawroc', 'Zmień kierunek', () => void this.#turnRound())
+      }
+      if (!drive || drive.speed < 0.04) add('wysiadz', 'wysiadz', 'Wysiądź', () => void act({t: 'wysiadz'}))
+      return out
+    }
+    if (this.#crossings.stuckNear(x, y, SHOUT_RANGE)) add('krzyk', 'krzyk', 'Krzyknij: wyłam szlaban!', () => this.#honk())
+    for (const id of this.#trains.near(x, y, REACH - 0.3).slice(0, 2)) {
+      const t = world.trains.get(id)
+      if (!t) continue
+      const mine = t.owner === me.id
+      if (mine && !t.driver) add(`wsiadz${id}`, 'wsiadz', `Wsiądź: ${t.name}`, () => void act({t: 'wsiadz', train: id}))
+      else if (t.driver) add(`jedz${id}`, 'wsiadz', mine ? `Przejedź się: ${t.name}` : `Zabierz się: ${t.ownerName}`, () => void act({t: 'wsiadz', train: id}))
+      if (mine) add(`pociag${id}`, 'pociag', t.name, () => openPanel({kind: 'pociag', id}))
+    }
+    const station = nearest(world.stations.values(), x, y, REACH + 0.6)
+    if (station) {
+      add('stacja', 'stacja', station.name, () => openPanel({kind: 'stacja', id: station.id}))
+      add('sklep', 'sklep', 'Kup pociąg', () => openPanel({kind: 'sklep', station: station.id}))
+    }
+    const crossing = nearest(world.crossings.values(), x, y, 2.6)
+    if (crossing) add('przejazd', 'przejazd', 'Przejazd', () => openPanel({kind: 'przejazd', x: crossing.x, y: crossing.y}))
+    const town = world.townAt(Math.floor(x), Math.floor(y))
+    if (town) add('miasto', 'miasto', town.name, () => openPanel({kind: 'miasto', id: town.id}))
+    return out.slice(0, 4)
+  }
+
+  // --- Zdarzenia ze świata ---
+
+  #effect(e: Effect): void {
+    this.#sounds.effect(e)
+    const me = ui.me?.id
+    if (e.t === 'zarobek') {
+      const x = e.x + 0.5
+      const y = e.y + 0.5
+      const h = world.ground(x, y) + 1.1
+      const mine = e.player === me
+      this.#floats.add(x, h, y, `+${zl(e.amount)}`, 'zarobek', {size: mine ? 1.25 : 0.8, life: mine ? 2.6 : 1.6, rise: 1.6})
+      if (mine) {
+        this.#puffs.burst(x, h - 0.4, y, 10, 1, ['#f6c915', '#ffe27a'], {size: 0.13, grow: 0.8, vy: 3.2, fall: 8, life: 1})
+        pad.wzor('moneta')
+      }
+    } else if (e.t === 'trabi') {
+      const spot = this.#trains.spot(e.train)
+      if (!spot) return
+      this.#floats.add(spot.x, spot.z + 1.2, spot.y, HORNS[Math.floor(Math.random() * HORNS.length)]!, 'krzyk', {life: 0.9, rise: 0.5, size: 0.9})
+      for (const side of [-0.5, 0, 0.5]) {
+        const a = spot.angle + side
+        this.#puffs.add(spot.x + Math.cos(a) * 0.5, spot.z + 0.45, spot.y + Math.sin(a) * 0.5, {color: '#ffffff', size: 0.1, grow: 3, life: 0.4, vx: Math.cos(a) * 3.4, vz: Math.sin(a) * 3.4, vy: 0.2})
+      }
+    } else if (e.t === 'bum') {
+      const near = Math.hypot(e.x - this.#self.x, e.y - this.#self.y)
+      if (near < 22) this.#stage.shake(near < 6 ? 1.1 : 0.4)
+      if (ui.me?.riding === e.train) {
+        pad.wzor('eksplozja')
+        this.#throttle = 0
+        if (ui.drive) ui.drive.throttle = 0
+      }
+    } else if (e.t === 'krzyk') {
+      const w = world.players.get(e.player)
+      if (w) this.#floats.add(w.x, 0, w.y, e.text, 'krzyk', {life: 1.7, rise: 0.15, follow: () => ({x: w.x, y: world.ground(w.x, w.y) + 1.55, z: w.y})})
+    } else if (e.t === 'awans') {
+      const w = world.players.get(e.player)
+      if (!w) return
+      const h = world.ground(w.x, w.y)
+      this.#floats.add(w.x, h + 1.6, w.y, `POZIOM ${e.level}!`, 'zarobek', {size: 1.5, life: 3, rise: 1.3})
+      this.#puffs.burst(w.x, h + 1.2, w.y, 34, 2.2, ['#d8322a', '#f7f5ee', '#f6c915', '#1f8f5f', '#3f9fc7'], {size: 0.12, grow: 1, vy: 4.6, fall: 6, life: 1.8})
+      if (e.player === me) pad.wzor('wygrana')
+    }
+  }
+
+  // --- Klatka ---
+
+  readonly #frame = (): void => {
+    const now = performance.now()
+    const dt = Math.min(0.1, (now - this.#last) / 1000)
+    this.#last = now
+    this.#controls.update(dt)
+    const playing = ui.phase === 'gra' || ui.phase === 'rozlaczono'
+    const me = ui.me
+    if (playing && me) {
+      world.step(dt)
+      if (me.riding !== null) this.#ride(me.riding)
+      else {
+        if (ui.drive) ui.drive = null
+        this.#ahead = null
+        this.#walk(dt)
+      }
+      this.#camera(dt)
+    } else if (ui.phase !== 'gra') {
+      // Przed wejściem kamera krąży nad makietą
+      this.#stage.rotate(dt * 0.05)
+    }
+    const {focus} = this.#stage
+    const grow = Math.max(0.8, Math.min(2.3, this.#stage.distance / 30))
+    this.#build.update()
+    this.#overlay.show(this.#draft(), grow, now)
+    this.#ground.work(focus.x, focus.z, this.#jump ? 30 : 5)
+    this.#clouds.update(focus.x, focus.z, now)
+    this.#trains.update(dt, focus.x, focus.z, grow, me?.riding ?? null)
+    this.#crossings.update(dt, focus.x, focus.z, this.#self, grow)
+    this.#people.update(dt, this.#stage.turned, focus.x, focus.z, grow)
+    this.#signs.update(focus.x, focus.z, grow)
+    this.#floats.update(dt, grow)
+    this.#puffs.update(dt)
+    if (now > this.#slowAt) {
+      this.#slowAt = now + 160
+      this.#slowly()
+    }
+    this.#sounds.update(dt, {stage: this.#stage, trains: this.#trains, ringing: this.#crossings.ringing, self: this.#self})
+    this.#stage.update(dt, Date.now())
+    this.#stage.render()
+    this.#tune(dt)
+  }
+
+  #draft(): Parameters<Overlay['show']>[0] {
+    if (ui.tool) return this.#build.draft
+    const j = ui.drive?.junction ? this.#ahead?.junction : null
+    return j ? {ways: [j]} : null
+  }
+
+  #camera(dt: number): void {
+    let {x, y} = this.#self
+    const {aim} = this.#controls
+    if (ui.tool && (aim.x || aim.y || (this.#aim && this.#controls.mode === 'pad'))) {
+      // Celownik pada: kamera jedzie za nim, a postać czeka
+      const cos = Math.cos(this.#stage.turned)
+      const sin = Math.sin(this.#stage.turned)
+      const speed = dt * this.#stage.distance * 0.42
+      this.#aim ??= {x, y}
+      this.#aim = {x: this.#aim.x + (aim.x * cos + aim.y * sin) * speed, y: this.#aim.y + (aim.y * cos - aim.x * sin) * speed}
+      this.#build.hover(this.#aim.x, this.#aim.y)
+      ;({x, y} = this.#aim)
+    } else {
+      if (!ui.tool || this.#controls.mode !== 'pad') this.#aim = null
+      if (this.#look && this.#look.until > performance.now()) ({x, y} = this.#look)
+      else this.#look = null
+      const train = ui.drive && !this.#look ? world.moving.get(ui.drive.train) : undefined
+      if (train && train.motion.v > 0.2) {
+        // Szybki pociąg musi widzieć dalej przed siebie
+        const spot = this.#trains.spot(train.id)
+        if (spot) {
+          x += Math.cos(spot.angle) * train.motion.v * 0.55
+          y += Math.sin(spot.angle) * train.motion.v * 0.55
+        }
+      }
+      if (ui.tool && this.#pointer.inside && this.#controls.mode === 'mysz') this.#hover(this.#pointer.x, this.#pointer.y)
+    }
+    this.#stage.follow(x, world.ground(x, y) + 0.4, y, this.#jump)
+    this.#jump = false
+  }
+
+  /** Rzeczy, które nie muszą liczyć się co klatkę */
+  #slowly(): void {
+    const {me} = ui
+    ui.heading = this.#stage.yaw
+    ui.hour = hourAt(Date.now())
+    if (!me) return
+    const {x, y} = this.#self
+    if (Math.hypot(me.x - x, me.y - y) > 0.2) {
+      me.x = x
+      me.y = y
+    }
+    world.forgetFar(x, y)
+    const prompts = this.#offers()
+    const key = (list: Prompt[]): string => list.map(p => p.id + p.text).join('|')
+    if (key(prompts) !== key(ui.prompts)) ui.prompts = prompts
+    pad.spusty(ui.drive ? 'obrot' : 'brak')
+  }
+
+  /** Gdy karta graficzna nie wyrabia, gra sama schodzi z jakości; wybór gracza ma pierwszeństwo */
+  #tune(dt: number): void {
+    if (profile.quality !== null || !this.#stage.high || ui.phase !== 'gra' || this.#ground.busy) return
+    this.#frames++
+    if (dt > 0.03) this.#slowFrames++
+    if (this.#frames < 240) return
+    if (this.#slowFrames > 130) this.#stage.setQuality(false)
+    this.#frames = this.#slowFrames = 0
+  }
+
+  /** Do zdjęć i testów w przeglądarce */
+  get debug(): Record<string, unknown> {
+    return {
+      stage: this.#stage,
+      self: this.#self,
+      world,
+      ui,
+      act,
+      build: this.#build,
+      trains: this.#trains,
+      ground: this.#ground,
+      chunkAt,
+      DX,
+      DY,
+      info: () => this.#stage.renderer.info.render
+    }
+  }
+}
+
+function nearest<T extends Point>(list: Iterable<T>, x: number, y: number, reach: number): T | null {
+  let best: T | null = null
+  let near = reach
+  for (const item of list) {
+    const far = Math.hypot(item.x + 0.5 - x, item.y + 0.5 - y)
+    if (far >= near) continue
+    near = far
+    best = item
+  }
+  return best
+}

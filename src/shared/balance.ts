@@ -1,3 +1,4 @@
+import type {CrossingCategory} from './protocol.ts'
 import type {TrackLimits} from './rail.ts'
 
 /** Wszystkie liczby, którymi stroi się grę. Koszty torów są w rail.ts, ceny pojazdów i budynków w katalogach. */
@@ -48,6 +49,29 @@ export const stationReach = (level: number): number => 1 + level
 export const stationRoom = (level: number): number => [0, 24, 70, 180, 450, 1200][level] ?? 0
 /** Stacja obsługuje miejscowość, jeśli stoi najdalej tyle pól od jej granicy */
 export const STATION_TOWN_REACH = 5
+
+/** Dwie stacje nie mogą stać bliżej niż tyle pól od siebie */
+export const STATION_SPACING = 4
+/** Z tylu pól od stacji działa jej kasa i warsztat */
+export const SHOP_RANGE = 14
+/** Na wodzie sześć razy drożej */
+export const ROAD_COST = 6
+
+// --- Przejazdy ---
+
+export const CATEGORIES: readonly CrossingCategory[] = ['D', 'C', 'B', 'A', 'W']
+/** Cena wejścia na kolejną kategorię */
+export const CROSSING_COST: Record<CrossingCategory, number> = {D: 0, C: 300, B: 900, A: 2500, W: 9000}
+export const SIGN_COST = 150
+export const COW_COST = 80
+/** Z tylu pól kierowca słyszy trąbienie i krzyk */
+export const HORN_RANGE = 16
+export const SHOUT_RANGE = 7
+
+export function upgradeCost(from: CrossingCategory): {next: CrossingCategory; cost: number} | null {
+  const next = CATEGORIES[CATEGORIES.indexOf(from) + 1]
+  return next ? {next, cost: CROSSING_COST[next]} : null
+}
 
 // --- Miasta ---
 

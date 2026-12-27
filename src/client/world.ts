@@ -67,6 +67,8 @@ interface WorldEvents {
   player: (player: Walker) => void
   'player-gone': (id: number) => void
   effect: (effect: Effect) => void
+  /** Serwer postawił gracza gdzie indziej, niż pokazuje klient */
+  moved: (x: number, y: number) => void
 }
 
 /** To, co klient wie o świecie. Teren liczy sam z ziarna, a resztę dostaje z serwera dla okolicy 5×5 kawałków. */
@@ -102,9 +104,9 @@ export class ClientWorld implements TileView {
   /** Nowe połączenie zaczyna od czystej kartki: serwer przyśle okolicę od nowa */
   reset(seed: number): void {
     if (this.gen.seed !== seed) this.gen = new WorldGen(seed)
-    for (const key of [...this.chunks.keys()]) this.#drop(key)
-    for (const id of [...this.players.keys()]) this.removePlayer(id)
-    for (const id of [...this.trains.keys()]) this.removeTrain(id)
+    for (const key of this.chunks.keys()) this.#drop(key)
+    for (const id of this.players.keys()) this.removePlayer(id)
+    for (const id of this.trains.keys()) this.removeTrain(id)
     this.towns.clear()
     this.plots.clear()
     this.explored.clear()

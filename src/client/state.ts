@@ -112,10 +112,17 @@ export function addChat(from: number, name: string, text: string): void {
   if (ui.chat.length > 60) ui.chat.shift()
 }
 
+const listeners = new Set<(action: Action) => void>()
+/** Dowiaduje się o każdej udanej czynności, na przykład żeby zagrać dźwięk */
+export const acted = (run: (action: Action) => void): void => void listeners.add(run)
+
 /** Czynność z komunikatem o odmowie. Zwraca wynik, gdy się udała, albo null. */
 export async function act(action: Action): Promise<Extract<ActionResult, {ok: true}> | null> {
   const result = await actions.act(action)
-  if (result.ok) return result
+  if (result.ok) {
+    for (const run of listeners) run(action)
+    return result
+  }
   toast(result.error, 'zle')
   return null
 }

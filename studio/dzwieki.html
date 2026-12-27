@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dźwięki</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 20px 24px 60px;
+        background: #f7f5ee;
+        color: #14284b;
+        font:
+          500 16px 'Segoe UI',
+          sans-serif;
+      }
+      h2 {
+        margin: 26px 0 10px;
+        font-size: 19px;
+      }
+      .rzad {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      button {
+        min-height: 44px;
+        padding: 0 14px;
+        border: 2px solid #14284b;
+        border-radius: 6px;
+        background: #fff;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      button.gra {
+        background: #f6c915;
+      }
+      label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+      }
+      #okolica {
+        position: relative;
+        width: min(100%, 460px);
+        aspect-ratio: 1;
+        border-radius: 6px;
+        background: #8fbf4d;
+        cursor: crosshair;
+      }
+      #okolica::after {
+        content: '';
+        position: absolute;
+        inset: calc(50% - 5px);
+        border-radius: 50%;
+        background: #d8322a;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="rzad" id="glosnosc"></div>
+    <h2>Muzyka</h2>
+    <div class="rzad" id="muzyka"></div>
+    <h2>Okolica</h2>
+    <div class="rzad" id="tlo"></div>
+    <h2>Pętle</h2>
+    <div class="rzad" id="petle"></div>
+    <div class="rzad" id="predkosc"></div>
+    <h2>Krótkie dźwięki</h2>
+    <div class="rzad" id="krotkie"></div>
+    <h2>Z miejsca w świecie: kliknij pole, zagra ostatni dźwięk</h2>
+    <div id="okolica"></div>
+    <script type="module" src="./dzwieki.ts"></script>
+  </body>
+</html>

@@ -24,9 +24,7 @@ export class TestGame {
     const out: Outbox = {
       chunk: (key, ...event) => void this.sent.push({to: `kawalek:${key}`, event}),
       player: (id, ...event) => void this.sent.push({to: `gracz:${id}`, event}),
-      all: (...event) => void this.sent.push({to: 'wszyscy', event}),
-      watch: () => undefined,
-      unwatch: () => undefined
+      all: (...event) => void this.sent.push({to: 'wszyscy', event})
     }
     this.game = new Game(this.world, out, () => this.now, sequence(seed + 99))
   }

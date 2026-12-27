@@ -1,0 +1,122 @@
+<script setup lang="ts">
+import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
+import {vehicle} from '../../../shared/catalog/vehicles.ts'
+import type {TrainSummary} from '../../../shared/protocol.ts'
+import {actions, openPanel} from '../../state.ts'
+import Arkusz from '../Arkusz.vue'
+import Ikona from '../Ikona.vue'
+import Model from '../Model.vue'
+import {mojePociagi} from '../pamiec.ts'
+import {ile, kwota, STATUS} from '../slowa.ts'
+
+const lista = ref<TrainSummary[] | null>(null)
+const blad = ref(false)
+let zegar = 0
+
+async function odswiez(): Promise<void> {
+  const nowa = await mojePociagi()
+  blad.value = nowa === null
+  if (nowa) lista.value = nowa
+}
+onMounted(() => {
+  void odswiez()
+  zegar = window.setInterval(odswiez, 4000)
+})
+onBeforeUnmount(() => clearInterval(zegar))
+
+/** Kłopoty na górze: to jedyne wiersze, które czegoś chcą od gracza */
+const WAGA = {zle: 0, stoi: 1, dobrze: 2} as const
+const rzedy = computed(() => (lista.value ?? []).toSorted((a, b) => WAGA[STATUS[a.status].ton] - WAGA[STATUS[b.status].ton] || b.earned - a.earned))
+const razem = computed(() => rzedy.value.reduce((s, t) => s + t.earned, 0))
+const klopoty = computed(() => rzedy.value.filter(t => STATUS[t.status].ton === 'zle').length)
+</script>
+
+<template>
+  <Arkusz tytul="Moje pociągi" :podtytul="lista?.length ? `Razem zarobiły ${kwota(razem)}` : undefined">
+    <section class="sekcja">
+      <p v-if="klopoty" class="uwaga odstep"><Ikona znak="narzedzia" /> {{ ile(klopoty, 'pociąg potrzebuje', 'pociągi potrzebują', 'pociągów potrzebuje') }} pomocy</p>
+      <ul v-if="rzedy.length">
+        <li v-for="(t, i) in rzedy" :key="t.id">
+          <button type="button" class="wiersz" :data-start="i === 0 || undefined" :title="`Pokaż: ${t.name}`" @click="actions.lookAt(t.x, t.y)">
+            <Model :pojazd="vehicle(t.type)" :szer="92" :wys="44" przytnij />
+            <span class="nazwa">
+              {{ t.name }}
+              <small :class="STATUS[t.status].ton">{{ STATUS[t.status].tekst }}{{ t.driver ? `, prowadzi ${t.driver}` : '' }}</small>
+            </span>
+            <b class="liczba">{{ kwota(t.earned) }}</b>
+          </button>
+          <button type="button" class="wejdz" :aria-label="`Otwórz ${t.name}`" @click="openPanel({kind: 'pociag', id: t.id})"><Ikona znak="dalej" /></button>
+        </li>
+      </ul>
+      <p v-else-if="blad">Lista nie przyszła. Spróbujemy znowu za chwilę.</p>
+      <p v-else-if="lista">Nie masz jeszcze pociągu. Podejdź do stacji i zajrzyj do kasy z taborem.</p>
+      <p v-else class="cicho">Szukamy pociągów…</p>
+    </section>
+  </Arkusz>
+</template>
+
+<style scoped>
+.odstep {
+  margin-bottom: 6px;
+}
+
+li {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--linia);
+}
+
+li:last-child {
+  border: 0;
+}
+
+.wiersz {
+  flex: 1;
+  min-width: 0;
+  min-height: 64px;
+  border: 0;
+}
+
+.nazwa {
+  flex: 1;
+  min-width: 0;
+  font: 720 22px/1 var(--napis);
+}
+
+small {
+  display: block;
+  margin-top: 4px;
+  color: var(--szary);
+  font: 600 18px/1.05 var(--napis);
+}
+
+small.dobrze {
+  color: var(--zielen-c);
+}
+
+small.zle {
+  color: var(--czerwien-c);
+  font-weight: 750;
+}
+
+b {
+  font: 760 21px/1 var(--napis);
+  white-space: nowrap;
+}
+
+.wejdz {
+  --ikona: 18px;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  margin-right: -10px;
+  border: 0;
+  background: none;
+  color: var(--granat);
+}
+
+.wejdz:hover {
+  background: #ece8da;
+}
+</style>

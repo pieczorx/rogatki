@@ -1,0 +1,56 @@
+<script setup lang="ts">
+import {onMounted, shallowRef, useTemplateRef} from 'vue'
+import {Play} from './game.ts'
+import {connect} from './net.ts'
+import {ui} from './state.ts'
+import Interfejs from './ui/Interfejs.vue'
+import Start from './ui/Start.vue'
+
+const canvas = useTemplateRef('canvas')
+const problem = shallowRef('')
+
+onMounted(() => {
+  try {
+    const play = new Play(canvas.value!)
+    if (import.meta.env.DEV) Object.assign(window, {rogatki: play.debug})
+  } catch (error) {
+    console.error(error)
+    problem.value = 'Ta przeglądarka nie umie narysować świata 3D. Spróbuj w Chrome, Edge albo Firefoksie.'
+    return
+  }
+  // Skrót dla testów i zdjęć: ?graj wchodzi od razu, bez ekranu startowego
+  if (new URLSearchParams(location.search).has('graj')) connect()
+})
+</script>
+
+<template>
+  <canvas ref="canvas" class="swiat" tabindex="-1"></canvas>
+  <p v-if="problem" class="awaria" role="alert">{{ problem }}</p>
+  <Start v-else-if="ui.phase === 'start' || ui.phase === 'laczenie'" @graj="connect" />
+  <Interfejs v-else />
+</template>
+
+<style scoped>
+.swiat {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.awaria {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+  font: 600 1.25rem/1.5 'Sofia Sans Variable', sans-serif;
+  text-align: center;
+  color: #f7f5ee;
+  background: #14284b;
+}
+</style>

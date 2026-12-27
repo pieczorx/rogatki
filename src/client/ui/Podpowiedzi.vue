@@ -1,0 +1,98 @@
+<script setup lang="ts">
+import {computed} from 'vue'
+import {ui} from '../state.ts'
+import Ikona from './Ikona.vue'
+import Klawisz from './Klawisz.vue'
+
+/** Co można zrobić tu, gdzie stoję. Pierwsze jest duże i ma klawisz, reszta to boczne tory. */
+const props = defineProps<{/** Te mają już własny przycisk obok, więc tu wystarczą tylko jako pierwsze */ bez?: readonly string[]}>()
+
+const lista = computed(() => ui.prompts.filter((p, i) => i === 0 || !props.bez?.includes(p.id)).slice(0, 4))
+</script>
+
+<template>
+  <div v-if="lista.length" class="podpowiedzi" role="group" aria-label="Co można tu zrobić">
+    <button v-for="(p, i) in lista" :key="p.id" type="button" :class="{glowna: i === 0}" @click="p.run()">
+      <Ikona :znak="p.icon" />
+      <span>{{ p.text }}</span>
+      <Klawisz v-if="i === 0" k="E" pad="krzyzyk" />
+    </button>
+  </div>
+</template>
+
+<style scoped>
+.podpowiedzi {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+}
+
+button {
+  --ikona: 22px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  max-width: 300px;
+  min-height: 46px;
+  padding: 6px 15px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--biel);
+  color: var(--granat);
+  box-shadow: var(--cien);
+  font: 700 20px/1 var(--napis);
+  text-align: left;
+}
+
+button:hover {
+  background: #fff;
+}
+
+.glowna {
+  --ikona: 30px;
+  order: 0;
+  min-height: 60px;
+  padding: 8px 20px;
+  border-radius: 0;
+  background: var(--zolty);
+  color: var(--druk);
+  font-size: 27px;
+  font-weight: 780;
+}
+
+.glowna:hover {
+  background: #ffd83a;
+}
+
+button:active {
+  translate: 0 2px;
+}
+
+.ciasno .podpowiedzi {
+  flex-direction: column-reverse;
+  align-items: flex-end;
+  gap: 7px;
+}
+
+.ciasno button {
+  max-width: 56vw;
+  font-size: 19px;
+}
+
+.ciasno .glowna {
+  min-height: 64px;
+  font-size: 24px;
+}
+
+.lezy .podpowiedzi {
+  flex-flow: row-reverse wrap-reverse;
+  justify-content: flex-start;
+  align-items: flex-end;
+  max-width: 440px;
+}
+
+.lezy button {
+  max-width: 300px;
+}
+</style>

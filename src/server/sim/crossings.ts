@@ -1,19 +1,12 @@
+import {HORN_RANGE, SHOUT_RANGE} from '../../shared/balance.ts'
 import {chunkAt, clamp, distance, type Point, tileKey} from '../../shared/geo.ts'
 import {headTile} from '../../shared/motion.ts'
 import type {CrossingCategory} from '../../shared/protocol.ts'
 import type {Game} from '../game.ts'
-import type {Crossing, Obstacle, Player, Train} from '../types.ts'
+import type {Obstacle, Player, Train} from '../types.ts'
 
 /** Szansa, że ktoś wjedzie pod zamykający się szlaban, na jeden przejazd pociągu */
 const RISK: Record<CrossingCategory, number> = {D: 0.2, C: 0.13, B: 0.1, A: 0.035, W: 0}
-export const CATEGORIES: readonly CrossingCategory[] = ['D', 'C', 'B', 'A', 'W']
-/** Cena wejścia na kolejną kategorię */
-export const CROSSING_COST: Record<CrossingCategory, number> = {D: 0, C: 300, B: 900, A: 2500, W: 9000}
-export const SIGN_COST = 150
-export const COW_COST = 80
-
-const HORN_RANGE = 16
-const SHOUT_RANGE = 7
 const REPAIR = 60
 const STUN_MS = 6000
 /** Po tylu sekundach kierowca sam wpada na to, co zrobić */
@@ -136,11 +129,6 @@ export function stepCrossings(g: Game): void {
     }
   }
   for (const o of g.world.obstacles.values()) if (o.until <= g.time) frighten(g, o, o.nerve, null)
-}
-
-export function upgradeCost(c: Crossing): {next: CrossingCategory; cost: number} | null {
-  const next = CATEGORIES[CATEGORIES.indexOf(c.category) + 1]
-  return next ? {next, cost: CROSSING_COST[next]} : null
 }
 
 export const placeCow = (g: Game, p: Player, x: number, y: number): void =>

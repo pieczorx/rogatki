@@ -1,14 +1,13 @@
 import {distance, inWorld, type Point} from '../shared/geo.ts'
 import {BUILD_RANGE, canUse, REACH, type Tool, TOOL_LEVEL} from '../shared/balance.ts'
 import type {Action, ActionResult} from '../shared/protocol.ts'
+import {MAX_TILES} from '../shared/rail.ts'
 import * as build from './do/build.ts'
 import * as rail from './do/rail.ts'
 import * as town from './do/town.ts'
 import {type Game, refuse} from './game.ts'
 import {shout} from './sim/crossings.ts'
 import type {Player} from './types.ts'
-
-const MAX_TILES = 400
 
 const TOOL_NAMES: Record<Tool, string> = {
   most: 'Mosty',

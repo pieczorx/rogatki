@@ -1,18 +1,24 @@
-import {MAX_STATION_LEVEL, REFUND, stationCost, trackLimits} from '../../shared/balance.ts'
+import {
+  COW_COST,
+  MAX_STATION_LEVEL,
+  REFUND,
+  ROAD_COST,
+  SIGN_COST,
+  STATION_SPACING,
+  stationCost,
+  trackLimits,
+  upgradeCost
+} from '../../shared/balance.ts'
 import {cleanName} from '../../shared/characters.ts'
 import {bit, chunkAt, dirsOf, dirTo, DX, DY, hasDir, opposite, type Point, SIDES, tileKey, turn} from '../../shared/geo.ts'
-import {checkTrack, crossesCleanly, type Layer, tileCost, TRACK_ERRORS, WIRE_COST} from '../../shared/rail.ts'
+import {checkTrack, crossesCleanly, type Layer, straightAxis, tileCost, TRACK_ERRORS, WIRE_COST} from '../../shared/rail.ts'
 import {isBuildable, isWater, Terrain} from '../../shared/worldgen.ts'
 import {needNear, needReach, needTool} from '../actions.ts'
 import {type Game, refuse} from '../game.ts'
-import {COW_COST, placeCow, SIGN_COST, upgradeCost} from '../sim/crossings.ts'
-import {straightAxis} from '../sim/network.ts'
+import {placeCow} from '../sim/crossings.ts'
 import {tilesUnder} from '../sim/trains.ts'
 import type {Crossing, Player, Station} from '../types.ts'
 
-/** Dwie stacje nie mogą stać bliżej niż tyle pól od siebie */
-const STATION_SPACING = 4
-const ROAD_COST = 6
 const MAX_STATIONS = 80
 
 export function layTrack(g: Game, p: Player, layer: Layer, path: Point[]): undefined {
@@ -250,7 +256,7 @@ export function upgradeCrossing(g: Game, p: Player, at: Point): undefined {
   needTool(p, 'przejazd')
   needNear(p, at.x, at.y)
   const c = crossingAt(g, at)
-  const up = upgradeCost(c) ?? refuse('Lepszego przejazdu już się nie da')
+  const up = upgradeCost(c.category) ?? refuse('Lepszego przejazdu już się nie da')
   g.charge(p, up.cost)
   c.category = up.next
   updateCrossing(g, c)

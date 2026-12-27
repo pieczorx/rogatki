@@ -1,0 +1,426 @@
+/**
+ * Podgląd interfejsu na zmyślonych danych, bez serwera i bez obrazu 3D. Nie wchodzi do gry.
+ *   ?panel=sklep            otwarty panel (także: sklep-tramwaje, sklep-wagony, miasto-moje, pociag-daleki…)
+ *   ?tool=tor|stacja|budynek…  narzędzie w ręku, z &plan=ok|start|blad|drogo
+ *   ?jazda=1|rozjazd        pulpit maszynisty
+ *   ?faza=start|laczenie|rozlaczono
+ *   ?dane=zero|duzo         puste albo przepełnione dane; bez tego zwykły środek gry
+ *   ?cel=5 ?zaliczone=1 ?dymki=1 ?czat=1 ?wejscie=pad|dotyk|klawiatura|mysz
+ */
+import {createApp, h} from 'vue'
+import {CHUNK, CHUNK_TILES, chunkKey, type Dir} from '../src/shared/geo.ts'
+import type {ActionResult, RankingRow, StationInfo, TownDetails, TownInfo, TrainInfo, TrainSummary} from '../src/shared/protocol.ts'
+import {Terrain} from '../src/shared/worldgen.ts'
+import {actions, addChat, type BuildPlan, type BuildTool, type Panel, toast, ui} from '../src/client/state.ts'
+import {world} from '../src/client/world.ts'
+import Interfejs from '../src/client/ui/Interfejs.vue'
+import Start from '../src/client/ui/Start.vue'
+import '@fontsource-variable/sofia-sans'
+import '@fontsource-variable/sofia-sans-extra-condensed'
+import '../src/client/style.css'
+
+const q = new URLSearchParams(location.search)
+const dane = q.get('dane') ?? 'srodek'
+const zero = dane === 'zero'
+const duzo = dane === 'duzo'
+document.documentElement.dataset.wejscie = q.get('wejscie') ?? (matchMedia('(pointer: coarse)').matches ? 'dotyk' : 'mysz')
+
+// --- Świat ---
+
+world.reset(Number(q.get('ziarno') ?? 1))
+const promien = zero ? 2 : duzo ? 26 : 6
+for (let cx = -promien; cx <= promien; cx++) {
+  for (let cy = -promien; cy <= promien; cy++) {
+    if (Math.hypot(cx * 1.1, cy * 1.4) + Math.sin(cx * 1.7 + cy) * 1.4 < promien * 0.95) world.explored.add(chunkKey(cx, cy))
+  }
+}
+
+const JA = 1
+const DLUGIE = [
+  'Pędzichrosty Zaspane Osiedle',
+  'Zakręcie Przystanek na Żądanie',
+  'Kozia Wólka za Lasem Drugim',
+  'Bylejaków Centralna Towarowa'
+]
+const wsie = world.gen.villagesIn(-520, -520, 520, 520)
+const LUDNOSC = [420, 96, 58, 214, 33, 41, 1240, 77]
+const towns: TownInfo[] = wsie.map((v, i) => ({
+  id: 100 + i,
+  name: duzo && i < 4 ? DLUGIE[i]!.slice(0, 24) : v.name,
+  x: v.x,
+  y: v.y,
+  population: duzo ? (LUDNOSC[i % 8]! * 7.3) | 0 : LUDNOSC[i % 8]!,
+  owner: zero ? null : i === 0 || i === 3 ? JA : i % 5 === 2 ? 7 : null,
+  ownerName: zero ? null : i === 0 || i === 3 ? 'Zwrotniczy' : i % 5 === 2 ? 'Pani Halina z Kasy' : null,
+  price: i === 5 ? null : 1840 + i * 730,
+  protectedUntil: 0
+}))
+world.putTowns(towns)
+const tu = towns.toSorted((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))
+const [A, B, C] = [tu[0]!, tu[1]!, tu[2]!]
+
+const stacja = (id: number, name: string, t: TownInfo, layer: 'rail' | 'tram', dy: number, waiting: [number, number][]): StationInfo => ({
+  id,
+  name,
+  layer,
+  x: t.x + (layer === 'tram' ? 2 : -3),
+  y: t.y + dy,
+  axis: 2,
+  side: 0,
+  level: duzo ? 4 : id === 201 ? 2 : 1,
+  owner: id === 203 ? 7 : JA,
+  town: id === 206 ? null : t.id,
+  waiting: zero ? [] : waiting,
+  cargo: zero ? {} : id === 201 ? {drewno: 14, wegiel: 3, pierogi: 8} : {}
+})
+const czeka: [number, number][] = duzo
+  ? tu.slice(1, 13).map((t, i) => [t.id, 148 - i * 11])
+  : [
+      [B.id, 11],
+      [C.id, 6],
+      [tu[4]!.id, 2]
+    ]
+const stations = [
+  stacja(201, duzo ? 'Pędzichrosty Zaspane Główna' : A.name, A, 'rail', 5, czeka),
+  stacja(202, B.name, B, 'rail', 5, [[A.id, 7]]),
+  stacja(203, `${C.name} Rogatki`, C, 'rail', 5, []),
+  stacja(204, `${A.name} Pętla`, A, 'tram', -4, [[A.id, 5]]),
+  stacja(206, 'Przystanek 6', A, 'rail', 12, [])
+]
+
+/** Prosty tor z zachodu na wschód przez stację i droga przez niego, żeby mapa miała co pokazać */
+const warstwa = (f: (x: number, y: number) => number, cx: number, cy: number): Uint8Array => {
+  const out = new Uint8Array(CHUNK_TILES)
+  for (let i = 0; i < CHUNK_TILES; i++) out[i] = f(cx * CHUNK + (i % CHUNK), cy * CHUNK + Math.floor(i / CHUNK))
+  return out
+}
+const wzdluz = (1 << 2) | (1 << 6)
+const wPoprzek = 1 | (1 << 4)
+for (let cx = -2; cx <= 2; cx++) {
+  for (let cy = -2; cy <= 2; cy++) {
+    world.addChunk({
+      cx,
+      cy,
+      rail: zero
+        ? null
+        : warstwa(
+            (x, y) => (y === A.y + 5 || (y === A.y + 12 && x < A.x + 30) ? wzdluz : x === A.x + 20 && y > A.y + 5 ? wPoprzek : 0),
+            cx,
+            cy
+          ),
+      tram: zero ? null : warstwa((x, y) => (y === A.y - 4 && Math.abs(x - A.x) < 14 ? wzdluz : 0), cx, cy),
+      road: world.gen.roads(cx, cy),
+      wire: null,
+      plots: [],
+      buildings: [],
+      stations: stations.filter(s => Math.floor(s.x / CHUNK) === cx && Math.floor(s.y / CHUNK) === cy),
+      crossings: [],
+      obstacles: [],
+      trains: [],
+      players: []
+    })
+  }
+}
+for (const s of stations) if (!world.stations.has(s.id)) world.putStation(s)
+world.putCrossing({x: 10, y: 10, category: zero ? 'D' : duzo ? 'W' : 'C', sign: duzo, owner: JA, accidents: zero ? 0 : 3})
+
+const pociag = (id: number, name: string, cars: TrainInfo['cars'], reszta: Partial<TrainInfo> = {}): TrainInfo => ({
+  id,
+  name,
+  layer: 'rail',
+  owner: JA,
+  ownerName: 'Zwrotniczy',
+  cars,
+  driver: null,
+  passengers: [],
+  seats: 12,
+  stops: [],
+  next: 0,
+  status: 'stacja',
+  ...reszta
+})
+const sklad = duzo
+  ? [
+      {type: 'eu07', paint: {body: '#1c5fa8', accent: '#f6c915'}},
+      {type: 'wagon-111a'},
+      {type: 'wagon-wars'},
+      {type: 'wagon-112a'},
+      {type: 'wagon-kuszetka'},
+      {type: 'wagon-sypialny'}
+    ]
+  : [{type: 'px48'}, {type: 'wagon-ci28'}]
+const trains: TrainInfo[] = [
+  pociag(301, duzo ? 'Ekspres Zaspany do Morza' : 'Ciuchcia', sklad, {
+    seats: duzo ? 180 : 12,
+    passengers: zero
+      ? []
+      : duzo
+        ? czeka.slice(0, 6).map(([t], i) => [t, 40 - i * 5])
+        : [
+            [B.id, 7],
+            [C.id, 2]
+          ]
+  }),
+  pociag(302, 'Kibelek', [{type: 'en57', upgrades: ['fotele', 'trabka']}], {
+    driver: {kind: 'maszynista', name: 'Zdzisław'},
+    stops: [201, 202, 203],
+    next: 1,
+    status: 'jazda',
+    seats: 36,
+    passengers: [[A.id, 21]]
+  }),
+  pociag(303, 'Obcy Szynobus', [{type: 'sa134'}], {owner: 7, ownerName: 'Pani Halina z Kasy', seats: 26})
+]
+for (const [i, t] of trains.entries()) {
+  const s = stations[i === 1 ? 1 : 0]!
+  world.moving.set(t.id, {
+    id: t.id,
+    lag: 0,
+    motion: {
+      x: s.x - 6,
+      y: s.y,
+      dirs: Array<Dir>(12).fill(2),
+      seg: 6 + (i === 2 ? 2 : 0),
+      d: 0.5,
+      v: i === 1 ? 5 : 0,
+      target: 0,
+      acc: 1,
+      brake: 3
+    }
+  })
+}
+if (!zero) world.putTrains(trains)
+
+// --- Gracz ---
+
+ui.me = {
+  id: JA,
+  money: zero ? 0 : duzo ? 1_284_350 : 1240,
+  xp: zero ? 0 : duzo ? 9_300 : 255,
+  level: Number(q.get('poziom') ?? (zero ? 1 : duzo ? 18 : 3)),
+  x: A.x + 0.5,
+  y: A.y + 3,
+  riding: q.has('jazda') ? 301 : null,
+  goal: Number(q.get('cel') ?? (zero ? 0 : duzo ? 8 : 2)),
+  stats: zero ? {} : {tory: 12, stacje: 1, pasazerowie: duzo ? 312 : 5, odkryte: 41}
+}
+ui.online = zero ? 1 : 24
+ui.heading = 0.6
+ui.hour = 14.55
+ui.phase = (q.get('faza') as typeof ui.phase) ?? 'gra'
+
+const details = (t: TownInfo): TownDetails => ({
+  ...t,
+  value: 600 + t.population * 22 + 3500,
+  priceFactor: 2,
+  housing: zero ? t.population : Math.round(t.population * 1.2),
+  jobs: zero ? 0 : 64,
+  staff: zero ? 0 : 21,
+  mood: zero ? 0 : 0.32,
+  plots: 14,
+  nextPlot: 208,
+  stock: zero ? {} : {meble: 12, drewno: 40}
+})
+const spis: TrainSummary[] = zero
+  ? []
+  : [
+      ...trains
+        .filter(t => t.owner === JA)
+        .map((t, i) => ({
+          id: t.id,
+          name: t.name,
+          type: t.cars[0]!.type,
+          layer: t.layer,
+          cars: t.cars.length,
+          status: t.status,
+          driver: t.driver?.kind === 'maszynista' ? t.driver.name : null,
+          earned: 2310 + i * 5400,
+          x: A.x + i * 90,
+          y: A.y + 5
+        })),
+      {
+        id: 310,
+        name: 'Stonka',
+        type: 'sm42',
+        layer: 'rail',
+        cars: 3,
+        status: 'zderzenie',
+        driver: 'Bożena',
+        earned: 860,
+        x: B.x + 40,
+        y: B.y
+      },
+      ...(duzo
+        ? Array.from({length: 22}, (_, i): TrainSummary => ({
+            id: 400 + i,
+            name: ['Tygrys Bengalski z Koluszek', 'Elf', 'Pięć Enek', 'Dart'][i % 4]!,
+            type: ['en57al', 'en96', 'lodz-5n', 'ed161'][i % 4]!,
+            layer: i % 4 === 2 ? 'tram' : 'rail',
+            cars: 1 + (i % 3),
+            status: (['jazda', 'stacja', 'brak-pradu', 'bocznica', 'brak-trasy', 'postoj'] as const)[i % 6]!,
+            driver: i % 2 ? 'Halina' : null,
+            earned: 184_200 - i * 7300,
+            x: i * 55 - 500,
+            y: i * 30 - 300
+          }))
+        : [])
+    ]
+const ranking: RankingRow[] = zero
+  ? []
+  : [
+      {id: 7, name: 'Pani Halina z Kasy', level: 14, money: 88_400, passengers: 18_240, towns: 4},
+      {id: 8, name: 'Semafor', level: 11, money: 121_000, passengers: 9_120, towns: 2},
+      {id: JA, name: 'Zwrotniczy', level: 3, money: 1240, passengers: 312, towns: 1},
+      ...Array.from({length: duzo ? 17 : 3}, (_, i) => ({
+        id: 20 + i,
+        name: `Gapowicz ${i + 1}`,
+        level: 2,
+        money: 900 - i * 40,
+        passengers: 260 - i * 14,
+        towns: 0
+      }))
+    ]
+
+actions.act = async (a): Promise<ActionResult> => {
+  if (a.t !== 'pociagi' && a.t !== 'miasto') console.info('[czynność]', JSON.stringify(a))
+  if (a.t === 'pociagi') return {ok: true, trains: spis}
+  if (a.t === 'ranking') return {ok: true, ranking}
+  if (a.t === 'miasto') return {ok: true, town: details(world.towns.get(a.town)!)}
+  if (a.t === 'ulepsz-przejazd') return {ok: false, error: 'Za daleko, trzeba podejść bliżej'}
+  return {ok: true}
+}
+actions.lookAt = (x, y) => console.info('[widok]', Math.round(x), Math.round(y))
+
+// --- Co pokazać ---
+
+const PANELE: Record<string, Panel> = {
+  stacja: {kind: 'stacja', id: 201},
+  'stacja-obca': {kind: 'stacja', id: 203},
+  'stacja-pole': {kind: 'stacja', id: 206},
+  sklep: {kind: 'sklep', station: 201},
+  'sklep-tramwaje': {kind: 'sklep', station: 204},
+  pociag: {kind: 'pociag', id: 301},
+  'pociag-kurs': {kind: 'pociag', id: 302},
+  'pociag-obcy': {kind: 'pociag', id: 303},
+  'pociag-daleki': {kind: 'pociag', id: 310},
+  pociagi: {kind: 'pociagi'},
+  miasto: {kind: 'miasto', id: C.id},
+  'miasto-moje': {kind: 'miasto', id: (towns.find(t => t.owner === JA) ?? A).id},
+  przejazd: {kind: 'przejazd', x: 10, y: 10},
+  budynki: {kind: 'budynki'},
+  zaloz: {kind: 'zaloz', x: 5, y: 5},
+  mapa: {kind: 'mapa'},
+  postac: {kind: 'postac'},
+  ranking: {kind: 'ranking'},
+  cele: {kind: 'cele'},
+  ustawienia: {kind: 'ustawienia'}
+}
+ui.panel = PANELE[q.get('panel') ?? ''] ?? null
+
+const NARZEDZIA: Record<string, BuildTool> = {
+  tor: {kind: 'tor', layer: 'rail'},
+  tramwaj: {kind: 'tor', layer: 'tram'},
+  stacja: {kind: 'stacja', layer: 'rail'},
+  trakcja: {kind: 'trakcja'},
+  droga: {kind: 'droga'},
+  burz: {kind: 'burz'},
+  budynek: {kind: 'budynek', type: 'hotel'},
+  dzialki: {kind: 'dzialki', town: A.id},
+  miasto: {kind: 'miasto'},
+  krowa: {kind: 'krowa'}
+}
+ui.tool = NARZEDZIA[q.get('tool') ?? ''] ?? null
+const PLANY: Record<string, BuildPlan> = {
+  start: {cost: null, length: 0, bridges: 0, tunnels: 0, crossings: 0, error: null, started: true},
+  ok: {cost: 640, length: 27, bridges: 4, tunnels: 0, crossings: 2, error: null, started: true},
+  drogo: {cost: 4280, length: 61, bridges: 12, tunnels: 9, crossings: 1, error: null, started: true},
+  blad: {cost: null, length: 14, bridges: 0, tunnels: 0, crossings: 0, error: 'wzdluz-drogi', started: true}
+}
+ui.plan = PLANY[q.get('plan') ?? ''] ?? null
+
+if (q.has('jazda'))
+  ui.drive = {
+    train: 301,
+    speed: q.get('jazda') === 'stoi' ? 0 : 0.72,
+    throttle: q.get('jazda') === 'stoi' ? 0 : 1,
+    steer: 0,
+    junction: q.get('jazda') === 'rozjazd'
+  }
+
+const nic = (): void => console.info('[podpowiedź]')
+if (ui.drive)
+  ui.prompts =
+    q.get('jazda') === 'stoi'
+      ? [
+          {id: 'jedz', text: 'Jedź!', icon: 'jedz', run: nic},
+          {id: 'zawroc', text: 'Zmień kierunek', icon: 'zawroc', run: nic},
+          {id: 'wysiadz', text: 'Wysiądź', icon: 'wysiadz', run: nic}
+        ]
+      : [{id: 'stan', text: duzo ? 'Stań: Pędzichrosty Zaspane Główna' : `Stań: ${B.name}`, icon: 'stacja', run: nic}]
+else if (ui.tool) {
+  if (q.get('plan') === 'ok' && document.documentElement.dataset.wejscie !== 'mysz') ui.prompts = [{id: 'buduj', text: 'Buduj', icon: 'buduj', run: nic}]
+} else if (!q.has('bez')) {
+  ui.prompts = zero
+    ? [{id: 'a', text: 'Wsiądź: Drezyna Ręczna', icon: 'wsiadz', run: nic}]
+    : [
+        {id: 'a', text: duzo ? 'Wsiądź: Ekspres Zaspany do Morza' : 'Wsiądź: Ciuchcia', icon: 'wsiadz', run: nic},
+        {id: 'b', text: duzo ? 'Stacja Pędzichrosty Zaspane Główna' : `Stacja ${A.name}`, icon: 'stacja', run: nic},
+        {id: 'c', text: 'Krzyknij: wyłam szlaban!', icon: 'krzyk', run: nic}
+      ]
+}
+
+const app = createApp({
+  render: () => (ui.phase === 'start' || ui.phase === 'laczenie' ? h(Start, {onGraj: () => (ui.phase = 'laczenie')}) : h(Interfejs))
+})
+app.mount('#app')
+Object.assign(window, {ui, world, toast})
+
+if (q.has('dymki')) {
+  toast('Stacja gotowa', 'dobrze')
+  toast('Tor może drogę tylko przeciąć, i to na wprost', 'zle')
+  toast('Pani Halina z Kasy kupuje Bylejaków Drugi za 12 400 zł', 'info')
+}
+if (q.has('czat')) {
+  addChat(7, 'Pani Halina z Kasy', 'Kto postawił krowę na moim torze pod Kozią Wólką?')
+  addChat(8, 'Semafor', 'jaką krowę')
+  addChat(1, 'Zwrotniczy', 'Ona tam stała od początku, to jest jej tor.')
+  ui.chatOpen = q.get('czat') === 'otwarty'
+}
+if (q.has('zaliczone')) setTimeout(() => ui.me && (ui.me.goal++, (ui.me.money += 300)), 400)
+
+// --- Nieruchome tło udające grę: teren z ziarna, obrócony jak kamera ---
+
+const FARBY: Record<number, string> = {
+  [Terrain.OCEAN]: '#1f6a9c',
+  [Terrain.SEA]: '#3f9fc7',
+  [Terrain.LAKE]: '#3f9fc7',
+  [Terrain.RIVER]: '#3f9fc7',
+  [Terrain.BEACH]: '#ecd9a8',
+  [Terrain.GRASS]: '#8fbf4d',
+  [Terrain.FIELD]: '#f2cf2e',
+  [Terrain.FOREST]: '#5a9a45',
+  [Terrain.HILL]: '#a9b45c',
+  [Terrain.MOUNTAIN]: '#8d8690',
+  [Terrain.PEAK]: '#f4f5fa'
+}
+const tlo = document.querySelector<HTMLCanvasElement>('#tlo')!
+tlo.width = innerWidth
+tlo.height = innerHeight
+const ctx = tlo.getContext('2d')!
+ctx.translate(innerWidth / 2, innerHeight / 2)
+ctx.scale(1, 0.62)
+ctx.rotate(-0.6)
+const pole = 34
+for (let y = -40; y < 40; y++) {
+  for (let x = -40; x < 40; x++) {
+    const wx = A.x + x
+    const wy = A.y + y
+    const pasek = (kolor: string, dy: number, wys: number): void => {
+      ctx.fillStyle = kolor
+      ctx.fillRect(x * pole, y * pole + dy, pole + 1, wys)
+    }
+    pasek(FARBY[world.kind(wx, wy)]!, 0, pole + 1)
+    if (world.road(wx, wy)) pasek('#5d6674', 0, pole + 1)
+    if (world.rail(wx, wy)) pasek('#4a3a2c', pole * 0.3, pole * 0.4)
+  }
+}

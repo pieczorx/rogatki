@@ -1,0 +1,254 @@
+<script setup lang="ts">
+import {nextTick, ref} from 'vue'
+import {openPanel} from '../state.ts'
+import Ikona from './Ikona.vue'
+
+/**
+ * Oprawa każdego panelu: emaliowana tablica z nazwą, a pod nią przyklejony arkusz rozkładu.
+ * Tablica jest szersza od papieru, bo wisi na nim, a nie jest jego nagłówkiem.
+ */
+const props = defineProps<{
+  tytul: string
+  podtytul?: string
+  /** miasto = zielona tablica miejscowości, jak przy drodze */
+  rodzaj?: 'stacja' | 'miasto'
+  szeroki?: boolean
+  /** Najwyżej tyle znaków; bez tego nazwy nie da się zmienić */
+  zmiana?: number
+}>()
+const emit = defineEmits<{nazwij: [string]}>()
+
+const nowa = ref<string | null>(null)
+const pole = ref<HTMLInputElement>()
+
+async function pisz(): Promise<void> {
+  nowa.value = props.tytul
+  await nextTick()
+  pole.value?.select()
+}
+
+function zapisz(): void {
+  const tekst = nowa.value?.trim()
+  nowa.value = null
+  if (tekst && tekst !== props.tytul) emit('nazwij', tekst)
+}
+</script>
+
+<template>
+  <section class="arkusz" :class="{szeroki}" role="dialog" :aria-label="tytul" data-nawigacja>
+    <header class="tablica" :class="rodzaj">
+      <form v-if="nowa !== null" class="nazwa" @submit.prevent="zapisz">
+        <input
+          ref="pole"
+          v-model="nowa"
+          class="pole"
+          aria-label="Nowa nazwa"
+          :maxlength="zmiana"
+          enterkeyhint="done"
+          @keydown.esc.stop.prevent="nowa = null"
+        />
+        <button type="submit" class="znak" aria-label="Zapisz nazwę"><Ikona znak="gotowe" /></button>
+      </form>
+      <template v-else>
+        <div class="nazwa">
+          <h2 :class="{dluga: tytul.length > 18}">{{ tytul }}</h2>
+          <p v-if="podtytul">{{ podtytul }}</p>
+        </div>
+        <button v-if="zmiana" type="button" class="znak" aria-label="Zmień nazwę" @click="pisz"><Ikona znak="olowek" /></button>
+      </template>
+      <button type="button" class="znak" aria-label="Zamknij" @click="openPanel(null)"><Ikona znak="zamknij" /></button>
+    </header>
+    <div class="papier">
+      <slot name="gora" />
+      <div class="tresc przewijane">
+        <slot />
+      </div>
+      <footer v-if="$slots.dol"><slot name="dol" /></footer>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.arkusz {
+  position: absolute;
+  z-index: 5;
+  top: var(--gora);
+  right: var(--prawo);
+  bottom: var(--dol);
+  display: flex;
+  flex-direction: column;
+  width: 432px;
+  pointer-events: none;
+  animation: wsun 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.arkusz.szeroki {
+  width: min(860px, 100vw - 400px);
+}
+
+@keyframes wsun {
+  from {
+    translate: 40px 0;
+    opacity: 0;
+  }
+}
+
+header {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 68px;
+  padding: 10px 10px 10px 20px;
+  pointer-events: auto;
+}
+
+header.miasto {
+  background: linear-gradient(#1a7d57, var(--zielen-c) 40%);
+  box-shadow:
+    inset 0 0 0 3px var(--zielen-c),
+    inset 0 0 0 5px rgb(255 255 255 / 0.92),
+    var(--cien);
+}
+
+.nazwa {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+
+form.nazwa {
+  flex-direction: row;
+  gap: 6px;
+}
+
+form .pole {
+  border-color: #fff;
+  color: var(--druk);
+}
+
+h2 {
+  font-size: 34px;
+  line-height: 0.95;
+  overflow-wrap: anywhere;
+}
+
+h2.dluga {
+  font-size: 27px;
+}
+
+header p {
+  margin-top: 3px;
+  font: 600 18px/1.1 var(--napis);
+  opacity: 0.88;
+}
+
+.znak {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  pointer-events: auto;
+}
+
+.znak:hover {
+  background: rgb(255 255 255 / 0.18);
+}
+
+.papier {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  margin: -6px 8px 0;
+  padding-top: 6px;
+  background: var(--biel);
+  box-shadow: var(--cien);
+  pointer-events: auto;
+}
+
+.szeroki .papier {
+  flex: 1;
+}
+
+.tresc {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0 16px 6px;
+}
+
+/* Pierwsza sekcja przylega do tablicy, więc nie potrzebuje kreski */
+.tresc :deep(> .sekcja:first-child) {
+  border-top: 0;
+}
+
+footer {
+  flex: none;
+  padding: 12px 16px 14px;
+  border-top: 2px solid var(--druk);
+}
+
+.ciasno .arkusz,
+.ciasno .arkusz.szeroki {
+  inset: auto 0 0;
+  width: auto;
+  max-height: 60dvh;
+  animation-name: wjedz;
+}
+
+.ciasno .arkusz.szeroki {
+  height: 60dvh;
+}
+
+.ciasno header {
+  min-height: 58px;
+  margin: 0 4px;
+  padding: 6px 6px 6px 16px;
+}
+
+.ciasno h2 {
+  font-size: 28px;
+}
+
+.ciasno h2.dluga {
+  font-size: 23px;
+}
+
+.ciasno .papier {
+  flex: 1 1 auto;
+  margin: -6px 0 0;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@keyframes wjedz {
+  from {
+    translate: 0 60px;
+    opacity: 0;
+  }
+}
+
+.lezy .arkusz,
+.lezy .arkusz.szeroki {
+  inset: 6px max(6px, env(safe-area-inset-right)) 0 auto;
+  width: min(420px, 52vw);
+  height: auto;
+  max-height: none;
+}
+
+.lezy .arkusz.szeroki {
+  width: 58vw;
+}
+
+.lezy header {
+  min-height: 50px;
+}
+</style>

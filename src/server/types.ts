@@ -132,7 +132,4 @@ export interface Outbox {
   chunk(key: number, ...event: Emit): void
   player(id: number, ...event: Emit): void
   all(...event: Emit): void
-  /** Gracz zaczyna i przestaje oglądać kawałek */
-  watch(id: number, chunk: number): void
-  unwatch(id: number, chunk: number): void
 }

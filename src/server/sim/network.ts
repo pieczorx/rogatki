@@ -1,4 +1,4 @@
-import {type Dir, dirsOf, DX, DY, opposite, tileKey, tileOf, turnBetween} from '../../shared/geo.ts'
+import {type Dir, dirsOf, DX, DY, tileKey, tileOf, turnBetween} from '../../shared/geo.ts'
 import {MinHeap} from '../../shared/heap.ts'
 import {exits, type Layer} from '../../shared/rail.ts'
 import type {World} from '../world.ts'
@@ -155,12 +155,4 @@ export class Network {
     }
     return null
   }
-}
-
-/** Czy z pola da się wyjechać prosto w obie strony: tylko tam mieści się peron */
-export const straightAxis = (mask: number): Dir | null => {
-  const dirs = dirsOf(mask)
-  if (!dirs.length || dirs.length > 2) return null
-  if (dirs.length === 2 && opposite(dirs[0]!) !== dirs[1]) return null
-  return dirs[0]!
 }

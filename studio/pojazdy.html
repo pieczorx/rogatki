@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Studio pojazdów</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #8fbf4d;
+        font: 600 13px/1.2 sans-serif;
+      }
+      canvas {
+        display: block;
+      }
+      .nazwa {
+        position: absolute;
+        transform: translate(-50%, 0);
+        color: #14284b;
+        white-space: nowrap;
+        text-shadow:
+          0 0 3px #cfe39d,
+          0 0 3px #cfe39d;
+      }
+    </style>
+  </head>
+  <body>
+    <script type="module" src="./pojazdy.ts"></script>
+  </body>
+</html>

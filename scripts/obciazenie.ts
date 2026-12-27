@@ -1,0 +1,217 @@
+/**
+ * Test obciążenia prawdziwymi klientami Socket.IO: node scripts/obciazenie.ts [ilu graczy] [pociągów] [sekund]
+ * Sam stawia świat w katalogu tymczasowym, uruchamia serwer w osobnym procesie i rozkłada graczy na kilka procesów,
+ * żeby mierzyć serwer, a nie klientów. Każdy gracz chodzi, dostaje swoją okolicę i co sekundę o coś pyta.
+ */
+import {type ChildProcess, fork, spawn} from 'node:child_process'
+import {mkdtempSync, rmSync} from 'node:fs'
+import {createServer} from 'node:net'
+import {cpus, tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {monitorEventLoopDelay} from 'node:perf_hooks'
+import {fileURLToPath} from 'node:url'
+import {io} from 'socket.io-client'
+import * as parser from 'socket.io-msgpack-parser'
+import type {Load} from '../src/server/hub.ts'
+import {readWire} from '../src/shared/wire.ts'
+
+const SELF = fileURLToPath(import.meta.url)
+const PER_PROCESS = 100
+
+interface Report {
+  joined: number
+  lost: number
+  refused: number
+  /** Najdłuższe zacięcie samego procesu z graczami: gdy jest duże, wynik mówi o teście, a nie o serwerze */
+  lag: number
+  bytes: number
+  motion: number
+  delays: number[]
+}
+
+const sleep = (ms: number): Promise<void> => new Promise(done => setTimeout(done, ms))
+
+// --- Proces z graczami ---
+
+async function players(address: string, first: number, count: number, seconds: number): Promise<void> {
+  const report: Report = {joined: 0, lost: 0, refused: 0, lag: 0, bytes: 0, motion: 0, delays: []}
+  let measuring = false
+  const stops: (() => void)[] = []
+  for (let i = 0; i < count; i++) {
+    const n = first + i
+    const socket = io(address, {transports: ['websocket'], parser, reconnectionDelay: 500, forceNew: true})
+    const me = {x: 0, y: 0, a: n * 1.7, town: 0}
+    socket.on('connect', () => {
+      socket.io.engine.on('data', (data: string | ArrayBuffer | Buffer) => {
+        if (measuring) report.bytes += typeof data === 'string' ? data.length : data.byteLength
+      })
+      socket.emit('wejdz', `obciazenie-klucz-gracza-${n}`, {name: `Bot ${n}`, look: {}})
+    })
+    socket.on('witaj', (w: {me: {x: number; y: number}}) => {
+      report.joined++
+      me.x = w.me.x
+      me.y = w.me.y
+      const walk = setInterval(() => {
+        if (Math.random() < 0.05) me.a += (Math.random() - 0.5) * 3
+        me.x += Math.cos(me.a) * 0.42
+        me.y += Math.sin(me.a) * 0.42
+        socket.volatile.emit('idz', me.x, me.y, false)
+      }, 100)
+      const ask = setInterval(() => {
+        if (!measuring || !me.town) return
+        const from = performance.now()
+        socket.emit('zrob', {t: 'miasto', town: me.town}, () => report.delays.push(performance.now() - from))
+      }, 1000)
+      stops.push(() => (clearInterval(walk), clearInterval(ask)))
+    })
+    const ja = (patch: {x?: number; y?: number}): void => {
+      if (patch.x === undefined || patch.y === undefined) return
+      // Serwer nie wpuścił w wodę albo w skałę: zawracamy
+      me.x = patch.x
+      me.y = patch.y
+      me.a += 2.2
+    }
+    socket.on('takt', (motion: Uint8Array | null, packs: Buffer[]) => {
+      if (motion && measuring) report.motion += readWire(motion).players.length
+      for (const pack of packs) {
+        for (const [name, first] of JSON.parse(pack.toString()) as [string, never][]) {
+          if (name === 'ja') ja(first)
+          else if (name === 'miasta') me.town ||= (first as {id: number}[])[0]?.id ?? 0
+        }
+      }
+    })
+    socket.on('disconnect', () => report.lost++)
+    stops.push(() => void socket.close())
+    socket.on('connect_error', () => report.refused++)
+    await sleep(30)
+  }
+  process.send!('gotowe')
+  process.on('message', async () => {
+    measuring = true
+    const loop = monitorEventLoopDelay({resolution: 10})
+    loop.enable()
+    await sleep(seconds * 1000)
+    measuring = false
+    report.lag = loop.percentile(99) / 1e6
+    process.send!(structuredClone(report))
+    for (const stop of stops) stop()
+    process.disconnect()
+  })
+}
+
+// --- Świat z ruchem na torach ---
+
+async function prepare(file: string, trains: number): Promise<void> {
+  const {TestGame, firstLine, buyFirst} = await import('../tests/pomoc.ts')
+  const {Store} = await import('../src/server/store.ts')
+  const {VEHICLE_LIST} = await import('../src/shared/catalog/vehicles.ts')
+  const store = new Store(file)
+  const g = new TestGame(store, 2026)
+  const {world} = g
+  g.now = Date.now()
+  const fast = VEHICLE_LIST.filter(v => v.class === 'zespol' && v.traction !== 'elektryczny')
+  const p = g.join('kolejarz')
+  const line = firstLine(g, p)
+  const t = buyFirst(g, p, line)
+  p.level = 30
+  p.money = 1e9
+  g.do(p, {t: 'zatrudnij', train: t.id, stops: [line.a.id, line.b.id]})
+  for (let i = 1; i < trains; i++) {
+    const copy = structuredClone(t)
+    copy.id = world.newId()
+    copy.cars = [{type: fast[i % fast.length]!.id}]
+    // Rozjeżdżają się po linii, zamiast jechać jednym stosem
+    copy.waitUntil = g.now + (i % 60) * 1000
+    world.addTrain(copy)
+  }
+  world.save()
+  store.close()
+}
+
+const percentile = (sorted: number[], p: number): number => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))] ?? 0
+
+const freePort = (): Promise<number> =>
+  new Promise((done, fail) => {
+    const s = createServer()
+    s.once('error', fail)
+    s.listen(0, () => {
+      const {port} = s.address() as {port: number}
+      s.close(() => done(port))
+    })
+  })
+
+async function main(): Promise<void> {
+  const [count = 300, trains = 300, seconds = 20] = process.argv.slice(2).map(Number)
+  const dir = mkdtempSync(join(tmpdir(), 'rogatki-obciazenie-'))
+  const file = join(dir, 'swiat.db')
+  const port = await freePort()
+  const address = `http://localhost:${port}`
+  const children: ChildProcess[] = []
+  try {
+    console.log(`Świat: ${trains} pociągów. Gracze: ${count}. Pomiar: ${seconds} s.`)
+    await prepare(file, trains)
+    const server = spawn(process.execPath, [fileURLToPath(new URL('../src/server/index.ts', import.meta.url))], {
+      env: {...process.env, SERVER_PORT: String(port), DANE: file},
+      stdio: ['ignore', 'pipe', 'inherit']
+    })
+    children.push(server)
+    await new Promise<void>((done, fail) => {
+      server.stdout!.once('data', text => (console.log(String(text).trim()), done()))
+      server.once('exit', code => fail(new Error(`Serwer padł: ${code}`)))
+    })
+    server.once('exit', (code, signal) => console.log(`Serwer skończył pracę: ${code} ${signal}`))
+    if (process.env.PODGLAD)
+      setInterval(
+        () =>
+          fetch(`${address}/api/stan`)
+            .then(r => r.text())
+            .then(console.log, e => console.log(String(e.cause ?? e).slice(0, 80))),
+        2000
+      ).unref()
+    const groups: ChildProcess[] = []
+    for (let first = 0; first < count; first += PER_PROCESS)
+      groups.push(fork(SELF, ['gracze', address, String(first), String(Math.min(PER_PROCESS, count - first)), String(seconds)]))
+    children.push(...groups)
+    const answers = <T>(want: (message: unknown) => message is T): Promise<T[]> =>
+      Promise.all(
+        groups.map(
+          c =>
+            new Promise<T>((done, fail) => {
+              c.on('message', m => want(m) && done(m))
+              c.once('exit', code => code && fail(new Error(`Gracze padli: ${code}`)))
+            })
+        )
+      )
+    await answers((m): m is string => m === 'gotowe')
+    // Chwila, żeby tłum się ustabilizował po wejściu
+    await sleep(4000)
+    const load = async (): Promise<Load> => (await (await fetch(`${address}/api/stan?od-nowa`)).json()) as Load
+    await load()
+    const results = answers((m): m is Report => typeof m === 'object' && m !== null && 'delays' in m)
+    for (const c of groups) c.send('start')
+    const reports = await results
+    const end = await load()
+    const sum = (pick: (r: Report) => number): number => reports.reduce((a, r) => a + pick(r), 0)
+    const delays = reports.flatMap(r => r.delays).sort((a, b) => a - b)
+    const joined = sum(r => r.joined)
+    console.log(`Weszło ${joined} z ${count}, zerwanych połączeń ${sum(r => r.lost)}, ponowionych prób ${sum(r => r.refused)}`)
+    console.log(`Takt serwera (limit 100 ms): średnio ${end.step.toFixed(1)} ms, 99% poniżej ${end.p99.toFixed(1)} ms, najgorszy ${end.worst.toFixed(1)} ms`)
+    console.log(`Zapis do bazy: ostatnio ${end.save.toFixed(1)} ms. Zacięcia pętli serwera: 99% poniżej ${end.lag.toFixed(1)} ms. Procesor serwera: ${Math.round(end.cpu * 100)}% jednego rdzenia, pamięć ${Math.round(end.memory)} MB`)
+    console.log(`Odpowiedź na pytanie gracza: mediana ${percentile(delays, 0.5).toFixed(1)} ms, 95% ${percentile(delays, 0.95).toFixed(1)} ms, 99% ${percentile(delays, 0.99).toFixed(1)} ms`)
+    console.log(`Dane do jednego gracza: ${(sum(r => r.bytes) / joined / seconds / 1024).toFixed(1)} KB/s, kroków innych ludzi na sekundę: ${Math.round(sum(r => r.motion) / joined / seconds)}`)
+    console.log(`Komputer: ${cpus()[0]!.model.trim()}, serwer i ${groups.length} procesów z graczami na tej samej maszynie; zacięcia graczy do ${Math.max(...reports.map(r => r.lag)).toFixed(0)} ms`)
+  } finally {
+    await Promise.all(
+      children.map(c => {
+        if (c.exitCode !== null) return undefined
+        const gone = new Promise(done => c.once('exit', done))
+        c.kill()
+        return gone
+      })
+    )
+    rmSync(dir, {recursive: true, force: true, maxRetries: 5, retryDelay: 200})
+  }
+}
+
+if (process.argv[2] === 'gracze') await players(process.argv[3]!, Number(process.argv[4]), Number(process.argv[5]), Number(process.argv[6]))
+else await main()

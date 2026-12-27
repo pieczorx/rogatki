@@ -1,4 +1,4 @@
-import {HIRE_COST, REACH, REFUND} from '../../shared/balance.ts'
+import {HIRE_COST, REACH, REFUND, SHOP_RANGE} from '../../shared/balance.ts'
 import {UPGRADES, upgradePrice} from '../../shared/catalog/upgrades.ts'
 import {type Vehicle, vehicleLength} from '../../shared/catalog/types.ts'
 import {VEHICLES, vehicle} from '../../shared/catalog/vehicles.ts'
@@ -14,8 +14,6 @@ import {stationOf} from '../sim/passengers.ts'
 import type {Player, Station, Train} from '../types.ts'
 
 const MAX_TRAINS = 40
-/** Z tylu pól od stacji działa jej kasa i warsztat */
-const SHOP_RANGE = 14
 const COLOR = /^#[0-9a-f]{6}$/i
 
 const DRIVERS = [

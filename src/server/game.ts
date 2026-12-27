@@ -23,6 +23,7 @@ import {
 import {WireWriter} from '../shared/wire.ts'
 import {isRock, isWater} from '../shared/worldgen.ts'
 import {act} from './actions.ts'
+import {raw} from './raw.ts'
 import {honk, stepCrossings} from './sim/crossings.ts'
 import {stepIndustry} from './sim/industry.ts'
 import {Network} from './sim/network.ts'
@@ -33,6 +34,9 @@ import type {Building, Crossing, Outbox, Player, Station, Town, Train} from './t
 import type {World} from './world.ts'
 
 /** Odmowa z powodem, który gracz zobaczy na ekranie */
+/** Tylu kroków z jednego kawałka mapy leci w jednym takcie. W tłumie każdy odświeża się rzadziej, zamiast zatkać wszystkim łącza. */
+const CROWD = 40
+
 export class Refusal extends Error {}
 export const refuse = (reason: string): never => {
   throw new Refusal(reason)
@@ -154,7 +158,6 @@ export class Game {
     this.#look(this.sessions.get(player.id)!)
     this.explore(player)
     this.out.chunk(chunkAt(player.x, player.y), 'gracze', [this.playerInfo(player)])
-    this.out.all('online', this.sessions.size)
   }
 
   leave(id: number): void {
@@ -168,7 +171,6 @@ export class Game {
     this.sessions.delete(id)
     this.#me.delete(id)
     this.out.chunk(chunkAt(player.x, player.y), 'bez-gracza', id)
-    this.out.all('online', this.sessions.size)
   }
 
   isOnline(id: number): boolean {
@@ -240,13 +242,11 @@ export class Game {
       if (wanted.has(key)) continue
       s.chunks.delete(key)
       this.#unwatch(key)
-      this.out.unwatch(s.player.id, key)
     }
     for (const key of wanted) {
       if (s.chunks.has(key)) continue
       s.chunks.add(key)
       this.watched.set(key, (this.watched.get(key) ?? 0) + 1)
-      this.out.watch(s.player.id, key)
       this.out.player(s.player.id, 'kawalek', this.chunkInfo(key))
     }
   }
@@ -443,6 +443,8 @@ export class Game {
     this.#flush()
   }
 
+  /** Co który takt rozsyłany jest ruch; w tłoku rzadziej, a klienci i tak wygładzają go sami */
+  pace = 1
   readonly #wandered = new Set<Player>()
 
   #explorers(): void {
@@ -451,25 +453,7 @@ export class Game {
   }
 
   #flush(): void {
-    for (const p of this.#walked) {
-      const s = this.sessions.get(p.id)
-      if (!s) continue
-      this.#wandered.add(p)
-      this.world.touch('gracz', p)
-      this.#writer(chunkAt(p.x, p.y)).player({id: p.id, x: p.x, y: p.y, run: s.run})
-      if (s.center !== chunkAt(p.x, p.y)) {
-        // Sąsiedzi z obu kawałków muszą zobaczyć krok, inaczej ludek zostałby u nich na granicy
-        this.#writer(s.center).player({id: p.id, x: p.x, y: p.y, run: s.run})
-        this.#look(s)
-      }
-    }
-    this.#walked.clear()
-
-    for (const t of this.motionChanged) {
-      const {x, y} = headTile(t.motion)
-      this.#writer(chunkAt(x, y)).train(t.id, t.motion)
-    }
-    this.motionChanged.clear()
+    if (this.tick % this.pace === 0) this.#moves()
 
     if (this.tick % 4 === 0) {
       for (const t of this.trainsChanged) {
@@ -488,6 +472,37 @@ export class Game {
     }
     for (const [id, patch] of this.#me) this.out.player(id, 'ja', patch)
     this.#me.clear()
+  }
+
+  #moves(): void {
+    const sent = new Map<number, number>()
+    for (const p of this.#walked) {
+      const s = this.sessions.get(p.id)
+      if (!s) {
+        this.#walked.delete(p)
+        continue
+      }
+      // Kto się nie zmieścił, zostaje na początku kolejki i poleci w następnym takcie
+      const key = chunkAt(p.x, p.y)
+      const n = sent.get(key) ?? 0
+      if (n >= CROWD && s.center === key) continue
+      sent.set(key, n + 1)
+      this.#walked.delete(p)
+      this.#wandered.add(p)
+      this.world.touch('gracz', p)
+      this.#writer(chunkAt(p.x, p.y)).player({id: p.id, x: p.x, y: p.y, run: s.run})
+      if (s.center !== chunkAt(p.x, p.y)) {
+        // Sąsiedzi z obu kawałków muszą zobaczyć krok, inaczej ludek zostałby u nich na granicy
+        this.#writer(s.center).player({id: p.id, x: p.x, y: p.y, run: s.run})
+        this.#look(s)
+      }
+    }
+
+    for (const t of this.motionChanged) {
+      const {x, y} = headTile(t.motion)
+      this.#writer(chunkAt(x, y)).train(t.id, t.motion)
+    }
+    this.motionChanged.clear()
   }
 
   #writer(key: number): WireWriter {
@@ -617,10 +632,10 @@ export class Game {
     return {
       cx,
       cy,
-      rail: c.rail,
-      tram: c.tram,
-      road: c.road,
-      wire: c.wire,
+      rail: raw(c.rail),
+      tram: raw(c.tram),
+      road: raw(c.road),
+      wire: raw(c.wire),
       plots: w.plotsIn(key),
       buildings: [...w.buildingGrid.in(key)].map(id => this.buildingInfo(w.buildings.get(id)!)),
       stations: [...w.stationGrid.in(key)].map(id => this.stationInfo(w.stations.get(id)!)),
@@ -680,7 +695,7 @@ export class Game {
       if (!rail && !tram && !road) continue
       const flags = new Uint8Array(CHUNK * CHUNK)
       for (let i = 0; i < flags.length; i++) flags[i] = (rail?.[i] ? 1 : 0) | (tram?.[i] ? 2 : 0) | (road?.[i] ? 4 : 0)
-      out.push([key, flags])
+      out.push([key, raw(flags)])
     }
     return out
   }
