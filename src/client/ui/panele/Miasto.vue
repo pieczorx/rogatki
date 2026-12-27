@@ -3,7 +3,7 @@ import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 import {PRICE_MAX, PRICE_MIN} from '../../../shared/balance.ts'
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import type {TownDetails} from '../../../shared/protocol.ts'
-import {act, actions, openPanel, ui, useTool} from '../../state.ts'
+import {act, actions, openPanel, serverNow, ui, useTool} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
@@ -56,7 +56,7 @@ async function wycen(): Promise<void> {
 async function kup(): Promise<void> {
   if (cena.value !== null && (await act({t: 'kup-miasto', town: props.id, price: cena.value}))) await odswiez()
 }
-const ochrona = computed(() => Math.ceil(((d.value?.protectedUntil ?? 0) - Date.now()) / 60_000))
+const ochrona = computed(() => Math.ceil(((d.value?.protectedUntil ?? 0) - serverNow()) / 60_000))
 const czemuNie = computed(() =>
   ochrona.value > 0
     ? `Świeżo po zakupie. Pod ochroną jeszcze ${ile(Math.min(60, ochrona.value), 'minutę', 'minuty', 'minut')}.`

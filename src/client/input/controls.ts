@@ -22,6 +22,10 @@ export interface Handlers {
   tools: () => void
   /** Pasek narzędzi po kolei */
   cycle: (by: number) => void
+  /** Następna albo poprzednia podpowiedź */
+  next: (by: number) => void
+  /** Chodzenie po przyciskach całego ekranu */
+  hud: () => void
   throttle: (value: -1 | 0 | 1) => void
   steer: (value: -1 | 0 | 1) => void
 }
@@ -91,6 +95,7 @@ export class Controls {
     })
     pad.on('przycisk', (button, {repeat, galka}) => {
       if (!this.#menu.wlaczona && !galka) this.#button(button, repeat)
+      else if (button === 'options' && ui.phase === 'gra' && !repeat) handlers.back()
     })
     pad.on('puszczenie', button => {
       if (button === 'l3') this.#keys.delete('pad-bieg')
@@ -137,6 +142,7 @@ export class Controls {
     else if (code === 'KeyM') h.map()
     else if (code === 'Enter') h.chat()
     else if (code === 'KeyB') h.tools()
+    else if (code === 'Tab') h.next(e.shiftKey ? -1 : 1)
     else if (/^Digit[1-9]$/.test(code)) h.cycle(Number(code.slice(5)) * 100)
   }
 
@@ -275,11 +281,14 @@ export class Controls {
     else if (b === 'r1') h.cycle(1)
     else if (b === 'r3') h.turnRound()
     else if (b === 'touchpad' || b === 'create') h.map()
+    else if (b === 'options') h.hud()
+    else if (b === 'dol') h.next(1)
     else if (ui.drive) {
       if (b === 'lewo') h.steer(ui.drive.steer === -1 ? 0 : -1)
       else if (b === 'prawo') h.steer(ui.drive.steer === 1 ? 0 : 1)
       else if (b === 'gora') h.steer(0)
-    }
+    } else if (b === 'prawo') h.next(1)
+    else if (b === 'lewo' || b === 'gora') h.next(-1)
   }
 
   // --- Klatka ---

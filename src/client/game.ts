@@ -21,7 +21,7 @@ import {Signs} from './render/signs.ts'
 import {hourAt, Stage} from './render/stage.ts'
 import {Trains} from './render/trains.ts'
 import {Sounds} from './sounds.ts'
-import {act, actions, type BuildTool, openPanel, type Prompt, toast, ui, useTool} from './state.ts'
+import {act, actions, type BuildTool, openPanel, type Prompt, serverNow, toast, ui, useTool} from './state.ts'
 import {stepBy, Stroll} from './walk.ts'
 import {world} from './world.ts'
 
@@ -118,6 +118,10 @@ export class Play {
       chat: () => (ui.chatOpen = true),
       tools: () => (ui.tool ? this.#back() : this.#cycle(1)),
       cycle: by => this.#cycle(by),
+      next: by => {
+        if (ui.prompts.length) ui.pick = (ui.pick + by + ui.prompts.length) % ui.prompts.length
+      },
+      hud: () => (ui.hud = true),
       throttle: v => this.#setThrottle(v),
       steer: v => this.#setSteer(v)
     })
@@ -133,8 +137,9 @@ export class Play {
     world.on('moved', (x, y) => this.#moved(x, y))
     world.on('effect', e => this.#effect(e))
     watch(
-      () => [ui.panel !== null || ui.chatOpen, ui.phase] as const,
-      ([open, phase]) => this.#controls.menu(open || phase === 'start')
+      () => [ui.panel !== null || ui.chatOpen || ui.hud, ui.phase] as const,
+      ([open, phase]) => this.#controls.menu(open || phase === 'start'),
+      {immediate: true}
     )
     watch(
       () => ui.me?.money,
@@ -344,12 +349,14 @@ export class Play {
       if (!this.#build.begin()) void this.#build.confirm()
       return
     }
-    ui.prompts[0]?.run()
+    const chosen = ui.prompts[ui.pick] ?? ui.prompts[0]
+    chosen?.run()
   }
 
   #back(): void {
     if (ui.chatOpen) ui.chatOpen = false
     else if (ui.panel) openPanel(null)
+    else if (ui.hud) ui.hud = false
     else if (!this.#build.cancel()) this.#look = null
   }
 
@@ -523,7 +530,7 @@ export class Play {
       this.#slowly()
     }
     this.#sounds.update(dt, {stage: this.#stage, trains: this.#trains, ringing: this.#crossings.ringing, self: this.#self})
-    this.#stage.update(dt, Date.now())
+    this.#stage.update(dt, serverNow())
     this.#stage.render()
     this.#tune(dt)
   }
@@ -569,7 +576,7 @@ export class Play {
   #slowly(): void {
     const {me} = ui
     ui.heading = this.#stage.yaw
-    ui.hour = hourAt(Date.now())
+    ui.hour = hourAt(serverNow())
     if (!me) return
     const {x, y} = this.#self
     if (Math.hypot(me.x - x, me.y - y) > 0.2) {
@@ -579,7 +586,13 @@ export class Play {
     world.forgetFar(x, y)
     const prompts = this.#offers()
     const key = (list: Prompt[]): string => list.map(p => p.id + p.text).join('|')
-    if (key(prompts) !== key(ui.prompts)) ui.prompts = prompts
+    if (key(prompts) !== key(ui.prompts)) {
+      // Pilniejsza podpowiedź na początku listy zawsze zabiera przycisk
+      const same = prompts[0]?.id === ui.prompts[0]?.id
+      const chosen = ui.prompts[ui.pick]?.id
+      ui.pick = same ? Math.max(0, prompts.findIndex(p => p.id === chosen)) : 0
+      ui.prompts = prompts
+    }
     pad.spusty(ui.drive ? 'obrot' : 'brak')
   }
 

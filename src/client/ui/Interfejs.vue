@@ -78,7 +78,7 @@ const odswiez = (): void => location.reload()
 </script>
 
 <template>
-  <div class="interfejs" :class="{ciasno: uklad.ciasno, lezy: uklad.lezy, panel: ui.panel, mapa: ui.panel?.kind === 'mapa', jazda: ui.drive}">
+  <div class="interfejs" :data-nawigacja="ui.hud || undefined" :class="{ciasno: uklad.ciasno, lezy: uklad.lezy, panel: ui.panel, mapa: ui.panel?.kind === 'mapa', jazda: ui.drive}">
     <div class="ja">
       <Stan />
       <Cel />
@@ -108,7 +108,7 @@ const odswiez = (): void => location.reload()
       <Plan v-if="ui.tool" />
       <template v-if="uklad.ciasno">
         <Narzedzia v-if="siatka" data-nawigacja @wybrano="siatka = false" />
-        <button v-if="!ui.tool" type="button" class="buduj tablica" :aria-expanded="siatka" @click="siatka = !siatka">
+        <button v-if="!ui.tool" type="button" class="buduj tablica" :class="{wola: !siatka && (ui.me?.goal ?? 9) < 2}" :aria-expanded="siatka" @click="siatka = !siatka">
           <Ikona :znak="siatka ? 'zamknij' : 'narzedzia'" /> {{ siatka ? 'Schowaj' : 'Buduj' }}
         </button>
       </template>
@@ -235,6 +235,19 @@ const odswiez = (): void => location.reload()
   padding: 8px 20px;
   border: 0;
   font: 750 24px/1 var(--napis);
+}
+
+/* Pierwsze dwa cele każą budować, a narzędzia są na telefonie schowane pod tym przyciskiem */
+.buduj.wola {
+  animation: wola 1.6s ease-in-out infinite;
+}
+
+@keyframes wola {
+  50% {
+    background: var(--zolty);
+    color: var(--druk);
+    scale: 1.05;
+  }
 }
 
 .przerwa {

@@ -7,15 +7,16 @@ import Klawisz from './Klawisz.vue'
 /** Co można zrobić tu, gdzie stoję. Pierwsze jest duże i ma klawisz, reszta to boczne tory. */
 const props = defineProps<{/** Te mają już własny przycisk obok, więc tu wystarczą tylko jako pierwsze */ bez?: readonly string[]}>()
 
-const lista = computed(() => ui.prompts.filter((p, i) => i === 0 || !props.bez?.includes(p.id)).slice(0, 4))
+const lista = computed(() => ui.prompts.map((p, i) => ({p, w: i === ui.pick})).filter(({p, w}, i) => i === 0 || w || !props.bez?.includes(p.id)).slice(0, 4))
 </script>
 
 <template>
   <div v-if="lista.length" class="podpowiedzi" role="group" aria-label="Co można tu zrobić">
-    <button v-for="(p, i) in lista" :key="p.id" type="button" :class="{glowna: i === 0}" :title="p.text" @click="p.run()">
+    <button v-for="({p, w}, i) in lista" :key="p.id" type="button" :class="{glowna: w}" :title="p.text" @click="p.run()">
       <Ikona :znak="p.icon" />
       <span>{{ p.text }}</span>
-      <Klawisz v-if="i === 0" k="E" pad="krzyzyk" />
+      <Klawisz v-if="w" k="E" pad="krzyzyk" />
+      <Klawisz v-else-if="lista[i - 1]?.w" k="Tab" pad="↓" />
     </button>
   </div>
 </template>

@@ -111,6 +111,7 @@ export function connect(): void {
     world.reset(welcome.seed)
     for (const key of welcome.explored) world.explored.add(key)
     world.putTowns(welcome.towns)
+    ui.clockShift = welcome.time - Date.now()
     ui.me = welcome.me
     ui.online = welcome.online
     ui.phase = 'gra'

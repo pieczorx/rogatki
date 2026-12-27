@@ -78,7 +78,7 @@ function graj(): void {
     <section class="przebieralnia">
       <Szafa v-if="!otwarte" @zmiana="ucieszSie" />
       <p v-else class="laczenie" role="status">Szlaban idzie w górę, łączymy ze światem…</p>
-      <button type="button" class="graj" :disabled="otwarte" @click="graj">
+      <button type="button" class="graj" :disabled="otwarte" data-start @click="graj">
         {{ otwarte ? 'Chwila' : 'Graj' }} <Ikona v-if="!otwarte" znak="dalej" />
       </button>
     </section>

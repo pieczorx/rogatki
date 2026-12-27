@@ -71,7 +71,13 @@ export const ui = reactive({
   tool: null as BuildTool | null,
   plan: null as BuildPlan | null,
   prompts: [] as Prompt[],
+  /** Która podpowiedź czeka na przycisk; bez myszy to jedyna droga do pozostałych */
+  pick: 0,
+  /** Pad i klawiatura chodzą po przyciskach całego ekranu */
+  hud: false,
   toasts: [] as ToastItem[],
+  /** O ile zegar serwera wyprzedza nasz */
+  clockShift: 0,
   chat: [] as ChatLine[],
   chatOpen: false,
   /** Prowadzony pociąg: prędkość 0-1, wybrany kierunek na najbliższym rozjeździe */
@@ -130,10 +136,15 @@ export async function act(action: Action): Promise<Extract<ActionResult, {ok: tr
 export function openPanel(panel: Panel | null): void {
   ui.panel = panel
   if (panel) ui.tool = null
+  ui.hud = false
 }
+
+/** Zegar serwera: dzień i noc oraz ochrona miast mają być wszędzie takie same, także przy źle ustawionym zegarku */
+export const serverNow = (): number => Date.now() + ui.clockShift
 
 export function useTool(tool: BuildTool | null): void {
   ui.tool = tool
   ui.plan = null
+  ui.hud = false
   if (tool) ui.panel = null
 }
