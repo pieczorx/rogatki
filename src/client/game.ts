@@ -327,8 +327,10 @@ export class Play {
       openPanel({kind: 'stacja', id: station.id})
       return
     }
-    if (world.crossings.has(tileKey(tile.x, tile.y))) {
-      openPanel({kind: 'przejazd', x: tile.x, y: tile.y})
+    // Przejazd to jedno pole, a palec zasłania dwa
+    const crossing = nearest(world.crossings.values(), at.x, at.y, 1.1)
+    if (crossing) {
+      openPanel({kind: 'przejazd', x: crossing.x, y: crossing.y})
       return
     }
     if (world.occupied(tile.x, tile.y)) {
@@ -426,7 +428,8 @@ export class Play {
       if (!drive || drive.speed < 0.04) add('wysiadz', 'wysiadz', 'Wysiądź', () => void act({t: 'wysiadz'}))
       return out
     }
-    if (this.#crossings.stuckNear(x, y, SHOUT_RANGE)) add('krzyk', 'krzyk', 'Krzyknij: wyłam szlaban!', () => this.#honk())
+    const scared = this.#crossings.stuckNear(x, y, SHOUT_RANGE)
+    if (scared) add('krzyk', 'krzyk', scared.kind === 'krowa' ? 'Przegoń krowę' : 'Krzyknij: wyłam szlaban!', () => this.#honk())
     for (const id of this.#trains.near(x, y, REACH - 0.3).slice(0, 2)) {
       const t = world.trains.get(id)
       if (!t) continue
@@ -438,7 +441,7 @@ export class Play {
     const station = nearest(world.stations.values(), x, y, REACH + 0.6)
     if (station) {
       add('stacja', 'stacja', station.name, () => openPanel({kind: 'stacja', id: station.id}))
-      add('sklep', 'sklep', 'Kup pociąg', () => openPanel({kind: 'sklep', station: station.id}))
+      add('sklep', 'sklep', station.layer === 'tram' ? 'Kup tramwaj' : 'Kup pociąg', () => openPanel({kind: 'sklep', station: station.id}))
     }
     const crossing = nearest(world.crossings.values(), x, y, 2.6)
     if (crossing) add('przejazd', 'przejazd', 'Przejazd', () => openPanel({kind: 'przejazd', x: crossing.x, y: crossing.y}))

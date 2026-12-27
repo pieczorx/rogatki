@@ -122,15 +122,19 @@ export function rename(g: Game, p: Player, id: number, name: string): undefined 
   proclaim(g, t)
 }
 
-/** `price` to kwota, którą kupujący widział. Gdy w międzyczasie wzrosła, nie bierzemy więcej bez pytania. */
+/** Miasto rośnie z każdą sekundą, więc cena z ekranu jest zawsze trochę stara. Do tej różnicy obowiązuje ta z ekranu. */
+const PRICE_DRIFT = 1.05
+
+/** `price` to kwota, którą kupujący widział: nigdy nie bierzemy więcej bez pytania */
 export function buy(g: Game, p: Player, id: number, price: number): undefined {
   const t = theTown(g, id)
   if (t.owner === p.id) refuse('To już twoje miasto')
   needNear(p, t.x, t.y)
-  const now =
+  const current =
     g.townPrice(t) ??
     refuse(t.protectedUntil > g.time ? 'Miasto jest jeszcze pod ochroną' : 'To jedyne miasto tej osoby, nie można go zabrać')
-  if (now > price) refuse(`Cena wzrosła do ${now.toLocaleString('pl-PL')} zł`)
+  if (!(current <= price * PRICE_DRIFT)) refuse(`Cena wzrosła do ${current.toLocaleString('pl-PL')} zł`)
+  const now = Math.min(current, Math.round(price))
   g.charge(p, now)
   const seller = t.owner === null ? undefined : g.world.players.get(t.owner)
   if (seller) {

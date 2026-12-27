@@ -90,14 +90,14 @@ export function honk(g: Game, t: Train, who: Player | null): void {
 
 /** Krzyk z pobocza działa mocniej niż trąbienie, bo ktoś wreszcie mówi, co zrobić */
 export function shout(g: Game, p: Player): boolean {
-  let heard = false
+  let heard: Obstacle['kind'] | null = null
   for (const o of g.world.obstacles.values()) {
     if (distance(o.x + 0.5, o.y + 0.5, p.x, p.y) > SHOUT_RANGE) continue
-    heard = true
+    heard = o.kind
     frighten(g, o, 2, p)
   }
-  g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'krzyk', player: p.id, text: heard ? 'WYŁAM SZLABAN!' : 'Halo?!'})
-  return heard
+  g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'krzyk', player: p.id, text: heard === 'krowa' ? 'SIO Z TORÓW!' : heard ? 'WYŁAM SZLABAN!' : 'Halo?!'})
+  return heard !== null
 }
 
 /** Pociąg wjechał w przeszkodę: nikomu nic się nie stało, ale robi się postój i rachunek */

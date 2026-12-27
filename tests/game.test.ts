@@ -248,9 +248,12 @@ describe('pieniądze', () => {
     g.now += PROTECTION_MS + 1000
     g.run(0.1)
     const price = g.game.townPrice(first!)!
-    expect(g.refusal(buyer, {t: 'kup-miasto', town: first!.id, price: price - 1})).toMatch(/wzrosła/)
+    expect(g.refusal(buyer, {t: 'kup-miasto', town: first!.id, price: Math.floor(price * 0.9)})).toMatch(/wzrosła/)
     const total = wealth(g)
-    g.do(buyer, {t: 'kup-miasto', town: first!.id, price})
+    // Panel pokazuje cenę sprzed paru sekund, a miasto rośnie cały czas
+    const money = buyer.money
+    g.do(buyer, {t: 'kup-miasto', town: first!.id, price: price - 5})
+    expect(money - buyer.money).toBe(price - 5)
     expect(first!.owner).toBe(buyer.id)
     expect(wealth(g)).toBe(total)
     g.now += PROTECTION_MS + 1000
