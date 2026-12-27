@@ -33,6 +33,9 @@ const HORNS = ['TUUU!', 'TUT TUT!', 'TRĄBIĘ!', 'ZJEŻDŻAJ!', 'TU-TUUU!']
 /** Kto prosi system o mniej ruchu, temu głowa nie kołysze się w marszu */
 const CALM = matchMedia('(prefers-reduced-motion: reduce)')
 
+/** Bez wyboru gracza telefon zaczyna od lżejszego obrazu: płynność od pierwszej chwili jest ważniejsza niż trawa */
+const fine = (quality: typeof profile.quality): boolean => (quality ? quality !== 'niska' : !matchMedia('(pointer: coarse)').matches)
+
 /** Kolejność na pasku narzędzi; klawisze 1-9 i L1/R1 na padzie */
 const BELT: readonly {tool: BuildTool | null; panel?: 'budynki'; needs?: Tool}[] = [
   {tool: {kind: 'tor', layer: 'rail'}},
@@ -108,7 +111,7 @@ export class Play {
   #frames = 0
 
   constructor(canvas: HTMLCanvasElement) {
-    this.#stage = new Stage(canvas, profile.quality !== 'niska')
+    this.#stage = new Stage(canvas, fine(profile.quality))
     const {scene} = this.#stage
     this.#sounds = new Sounds()
     this.#view = new Diorama(this.#stage, this.#sounds.cue)
@@ -174,7 +177,7 @@ export class Play {
     )
     watch(
       () => profile.quality,
-      q => this.#quality(q !== 'niska')
+      q => this.#quality(fine(q))
     )
     this.#quality(this.#stage.high)
     this.#stage.renderer.setAnimationLoop(this.#frame)
@@ -680,7 +683,8 @@ export class Play {
     }
     this.#sounds.update(dt, {stage: this.#stage, trains: this.#trains, ringing: this.#crossings.ringing, self: this.#self})
     this.#stage.update(dt, serverNow())
-    this.#stage.render()
+    // Ekran startowy ma własną scenę na cały ekran, więc świat pod nim rysowałby się na darmo
+    if (playing) this.#stage.render()
     this.#tune(dt)
   }
 

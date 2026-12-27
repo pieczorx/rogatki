@@ -63,6 +63,7 @@ export class Stage {
   /** Wysokość terenu, żeby kamera wspięła się nad górę, zamiast wjechać w skałę */
   relief: ((x: number, y: number) => number) | null = null
   #climb = 0
+  #odd = false
   #shake = 0
   /** Przesunięcie środka obrazu, gdy część ekranu zasłania panel; -1..1 */
   shift = {x: 0, y: 0}
@@ -339,7 +340,12 @@ export class Stage {
     lamps.render(renderer, this.focus.x, this.focus.z)
     camera.layers.set(0)
     if (this.high) this.#post.render(scene, camera)
-    else renderer.render(scene, camera)
+    else {
+      // Cienie to na telefonie ponad połowa pracy, a opóźnionych o jedną klatkę nie da się zauważyć
+      renderer.shadowMap.autoUpdate = this.#odd = !this.#odd
+      renderer.render(scene, camera)
+      renderer.shadowMap.autoUpdate = true
+    }
     if (!this.labels) return
     // Napisy na wierzch, bez czyszczenia i bez drugiego liczenia cieni
     renderer.autoClear = false
