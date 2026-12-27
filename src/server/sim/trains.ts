@@ -1,6 +1,6 @@
 import {TRACK_FEE} from '../../shared/balance.ts'
 import {BRAKE, COAST, type Consist, consistOf} from '../../shared/consist.ts'
-import {type Dir, DX, DY, opposite, type Point, tileKey} from '../../shared/geo.ts'
+import {type Dir, DX, DY, opposite, type Point, stepLength, tileKey} from '../../shared/geo.ts'
 import {
   advance,
   brakingDistance,
@@ -17,7 +17,7 @@ import {
 import {chooseExit, exits} from '../../shared/rail.ts'
 import type {Game} from '../game.ts'
 import type {Station, Train} from '../types.ts'
-import {bump, lookAhead} from './crossings.ts'
+import {bump, forget, lookAhead} from './crossings.ts'
 import {stationOf} from './passengers.ts'
 
 /** Pociąg stojący i jadący bez zmian też przypomina o sobie, żeby klient nie rozjechał się z serwerem */
@@ -113,8 +113,29 @@ function extend(g: Game, t: Train): boolean {
   if (t.driver?.kind === 'maszynista') t.route.shift()
   m.dirs.push(next)
   g.motionChanged.add(t)
-  lookAhead(g, t, to)
   return true
+}
+
+/** Tyle sekund przed pociągiem kierowca wjeżdża pod szlaban */
+const WARNING = 4.5
+
+/** Szuka przejazdów dalej, niż sięga ustalona trasa: zwrotnice zostają otwarte, a na trąbienie jest czas */
+function scout(g: Game, t: Train, speed: number): void {
+  const m = t.motion
+  const reach = Math.max(8, speed * WARNING)
+  let at = tileAt(m, m.seg)
+  let heading = headingAt(m, m.seg)
+  let planned = 0
+  for (let i = m.seg, far = 0; far < reach; i++) {
+    let next: Dir | null | undefined = m.dirs[i]
+    if (next === undefined && t.driver?.kind === 'maszynista') next = t.route[planned++]
+    else if (next === undefined && heading !== null) next = chooseExit(exits(g.world.mask(t.layer, at.x, at.y), heading), heading, t.steer)
+    if (next === undefined || next === null) return
+    at = {x: at.x + DX[next], y: at.y + DY[next]}
+    far += stepLength(next)
+    heading = next
+    lookAhead(g, t, at, far)
+  }
 }
 
 export function stepTrain(g: Game, t: Train, dt: number): void {
@@ -164,8 +185,11 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
       bump(g, t, obstacle)
       return
     }
+    forget(t, tileKey(tile.x, tile.y))
     payForTrack(g, t, tile)
   }
+  // Kilka razy na sekundę wystarczy, bo zapas jest dużo dłuższy
+  if (wants && (g.tick + t.id) % 3 === 0) scout(g, t, spec.speed)
   if (passed) trimTail(m, spec.length)
   if ((g.tick + t.id) % RESYNC_TICKS === 0) {
     g.motionChanged.add(t)
@@ -184,6 +208,7 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
 }
 
 function arrive(g: Game, t: Train): void {
+  forget(t)
   const s = stationOf(g, t)
   t.status = s ? 'stacja' : 'postoj'
   if (t.driver?.kind === 'maszynista') {

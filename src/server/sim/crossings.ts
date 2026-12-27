@@ -1,4 +1,4 @@
-import {HORN_RANGE, SHOUT_RANGE} from '../../shared/balance.ts'
+import {hornRange, SHOUT_RANGE} from '../../shared/balance.ts'
 import {chunkAt, clamp, distance, type Point, tileKey} from '../../shared/geo.ts'
 import {headTile} from '../../shared/motion.ts'
 import type {CrossingCategory} from '../../shared/protocol.ts'
@@ -24,11 +24,19 @@ function clear(g: Game, o: Obstacle): void {
   g.out.chunk(chunkAt(o.x, o.y), 'bez-przeszkody', o.x, o.y)
 }
 
-/** Pociąg właśnie dostał to pole na swoją trasę. Każdy przejazd losuje więc dokładnie raz na kurs. */
-export function lookAhead(g: Game, t: Train, tile: Point): void {
+/** Przejazdy, które pociąg ma już wylosowane na tym kursie */
+const drawn = new WeakMap<Train, Set<number>>()
+
+/** Pociąg dojeżdża do tego pola. Każdy przejazd losuje dokładnie raz na kurs, z daleka, żeby był czas zatrąbić. */
+export function lookAhead(g: Game, t: Train, tile: Point, far: number): void {
   const key = tileKey(tile.x, tile.y)
   const c = g.world.crossings.get(key)
-  if (!c || g.world.obstacles.has(key)) return
+  if (!c) return
+  const seen = drawn.get(t) ?? new Set()
+  if (seen.has(key)) return
+  drawn.set(t, seen.add(key))
+  // Tuż przed pociągiem ruszającym ze stacji nikt nie wjeżdża: tu nie byłoby jak zareagować
+  if (far < 4 || g.world.obstacles.has(key)) return
   const owner = g.world.players.get(t.owner)
   if (owner) g.bump(owner, 'przejazdy')
   const crowd = clamp((g.world.townNear(c.x, c.y, 12)?.population ?? 20) / 200, 0.6, 1.8)
@@ -46,6 +54,8 @@ export function lookAhead(g: Game, t: Train, tile: Point): void {
     by: null
   })
 }
+
+export const forget = (t: Train, key?: number): void => void (key === undefined ? drawn.delete(t) : drawn.get(t)?.delete(key))
 
 function frighten(g: Game, o: Obstacle, by: number, who: Player | null): void {
   o.nerve -= by
@@ -72,8 +82,9 @@ export function honk(g: Game, t: Train, who: Player | null): void {
   const spot = g.trainSpot(t)
   g.out.chunk(chunkAt(spot.x, spot.y), 'efekt', {t: 'trabi', train: t.id, x: spot.x, y: spot.y})
   const loud = t.cars[0]?.upgrades?.includes('trabka') ? 2 : 1
+  const range = hornRange(t.motion.v, loud > 1)
   for (const o of g.world.obstacles.values()) {
-    if (distance(o.x + 0.5, o.y + 0.5, spot.x, spot.y) <= HORN_RANGE * (loud > 1 ? 1.5 : 1)) frighten(g, o, loud, who)
+    if (distance(o.x + 0.5, o.y + 0.5, spot.x, spot.y) <= range) frighten(g, o, loud, who)
   }
 }
 
@@ -122,7 +133,7 @@ export function stepCrossings(g: Game): void {
     if (t.driver?.kind !== 'maszynista' || t.motion.v === 0) continue
     const head = headTile(t.motion)
     for (const o of g.world.obstacles.values()) {
-      if (distance(o.x, o.y, head.x, head.y) <= HORN_RANGE && g.random() < 0.75) {
+      if (distance(o.x, o.y, head.x, head.y) <= hornRange(t.motion.v) && g.random() < 0.75) {
         honk(g, t, null)
         break
       }

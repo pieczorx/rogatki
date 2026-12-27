@@ -65,7 +65,8 @@ export const CROSSING_COST: Record<CrossingCategory, number> = {D: 0, C: 300, B:
 export const SIGN_COST = 150
 export const COW_COST = 80
 /** Z tylu pól kierowca słyszy trąbienie i krzyk */
-export const HORN_RANGE = 16
+/** Trąbka szybkiego pociągu niesie się dalej, żeby zawsze zostawały cztery sekundy na ratunek */
+export const hornRange = (speed: number, loud = false): number => Math.max(16, speed * 4) * (loud ? 1.5 : 1)
 export const SHOUT_RANGE = 7
 
 export function upgradeCost(from: CrossingCategory): {next: CrossingCategory; cost: number} | null {

@@ -1,5 +1,5 @@
 import {watch} from 'vue'
-import {canUse, HORN_RANGE, REACH, RUN_SPEED, SHOUT_RANGE, type Tool, TOOL_LEVEL, WALK_SPEED, zl} from '../shared/balance.ts'
+import {canUse, hornRange, REACH, RUN_SPEED, SHOUT_RANGE, type Tool, TOOL_LEVEL, WALK_SPEED, zl} from '../shared/balance.ts'
 import {BRAKE} from '../shared/consist.ts'
 import {chunkAt, DX, DY, type Point, tileKey} from '../shared/geo.ts'
 import {brakingDistance, headTile, type Motion} from '../shared/motion.ts'
@@ -404,7 +404,7 @@ export class Play {
     }
     if (me.riding !== null) {
       const drive = ui.drive
-      const stuck = this.#crossings.stuckNear(x, y, HORN_RANGE)
+      const stuck = this.#crossings.stuckNear(x, y, hornRange(world.moving.get(me.riding)?.motion.v ?? 0))
       if (drive && stuck) add('trab', 'krzyk', 'Zatrąb!', () => actions.honk())
       const station = this.#ahead?.station
       if (drive && drive.speed > 0.04 && station && this.#stopAt === null)

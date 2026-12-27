@@ -2,9 +2,10 @@ import {mkdtempSync, rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {afterEach, describe, expect, it} from 'vitest'
-import {specOf} from '../src/server/sim/trains.ts'
+import {refit, specOf} from '../src/server/sim/trains.ts'
 import {Store} from '../src/server/store.ts'
 import {PRICE_MAX, PROTECTION_MS, START_MONEY, xpForLevel} from '../src/shared/balance.ts'
+import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {distance, tileKey} from '../src/shared/geo.ts'
 import {headTile} from '../src/shared/motion.ts'
 import {buyFirst, firstLine, TestGame} from './pomoc.ts'
@@ -154,6 +155,30 @@ describe('przejazd kolejowy', () => {
     }
     honkUntilClear()
     expect(p.stats.uratowani ?? 0).toBeGreaterThanOrEqual(1)
+  })
+
+  it.each([0, 1])('od wjazdu pod szlaban do pociągu mijają co najmniej cztery sekundy, pociąg %i', i => {
+    const g = new TestGame()
+    const p = g.join('ala')
+    const line = firstLine(g, p)
+    const t = buyFirst(g, p, line)
+    const fastest = VEHICLE_LIST.filter(v => v.class === 'zespol' && v.traction === 'spalinowy').toSorted((a, b) => b.speed - a.speed)[0]!
+    if (i) t.cars = [{type: fastest.id}]
+    refit(t)
+    const spot = line.path[Math.floor(line.path.length * 0.7)]!
+    g.world.addCrossing({x: spot.x, y: spot.y, category: 'D', sign: false, owner: p.id, accidents: 0})
+    g.do(p, {t: 'wsiadz', train: t.id})
+    g.game.drive(p.id, {throttle: 1, steer: 0})
+    if (!g.run(20, () => distance(headTile(t.motion).x, headTile(t.motion).y, line.a.x, line.a.y) > 4)) {
+      g.do(p, {t: 'zawroc'})
+      g.game.drive(p.id, {throttle: 1, steer: 0})
+    }
+    expect(g.run(60, () => g.world.obstacles.size > 0)).toBe(true)
+    const seen = g.now
+    // Sam z siebie nie ucieknie przed końcem próby
+    for (const o of g.world.obstacles.values()) o.until = Infinity
+    expect(g.run(60, () => t.status === 'zderzenie')).toBe(true)
+    expect(g.now - seen).toBeGreaterThan(4000)
   })
 
   it('zderzenie to postój i rachunek, ale pociąg jedzie dalej', () => {
