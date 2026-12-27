@@ -333,7 +333,13 @@ export class Shape {
   }
 
   /** Wielokąt z planu (x, z) wyciągnięty w górę, punkty przeciwnie do ruchu wskazówek patrząc z góry. Może być wklęsły. */
-  prism(points: readonly (readonly [number, number])[], y: number, h: number, color: string, o: {top?: string; bottom?: boolean} = {}): this {
+  prism(
+    points: readonly (readonly [number, number])[],
+    y: number,
+    h: number,
+    color: string,
+    o: {top?: string; bottom?: boolean} = {}
+  ): this {
     const n = points.length
     for (let i = 0; i < n; i++) {
       const [ax, az] = points[i]!

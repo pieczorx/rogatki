@@ -5,7 +5,13 @@ import {world} from '../src/client/world.ts'
 const DT = 1 / 60
 /** Kierunek patrzenia na mapie: x na wschód, y na południe */
 const ahead = (yaw: number): [number, number] => [-Math.sin(yaw), -Math.cos(yaw)]
-const walker = (o: Partial<{x: number; y: number; moving: boolean; run: boolean}> = {}) => ({x: 10.5, y: 10.5, moving: false, run: false, ...o})
+const walker = (o: Partial<{x: number; y: number; moving: boolean; run: boolean}> = {}) => ({
+  x: 10.5,
+  y: 10.5,
+  moving: false,
+  run: false,
+  ...o
+})
 const seat = (o: Partial<Seat> = {}): Seat => ({x: 3, y: 4, z: 0.7, angle: 0, pitch: 0, roll: 0, ...o})
 
 beforeEach(() => world.reset(7))

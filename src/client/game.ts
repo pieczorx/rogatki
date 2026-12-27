@@ -378,7 +378,8 @@ export class Play {
     if (this.#stopAt !== null) {
       if (station?.info.id !== this.#stopAt) this.#stopAt = null
       // Zapas na drogę polecenia do serwera
-      else if (station.far <= brakingDistance(m.v, brakeOf(info.cars, serverNow())) + m.v * 0.16 && this.#throttle !== -1) this.#setThrottle(-1)
+      else if (station.far <= brakingDistance(m.v, brakeOf(info.cars, serverNow())) + m.v * 0.16 && this.#throttle !== -1)
+        this.#setThrottle(-1)
     }
   }
 

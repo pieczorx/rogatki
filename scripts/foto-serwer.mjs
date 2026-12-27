@@ -9,12 +9,17 @@ const PORT = Number(process.env.FOTO_PORT ?? 4790)
 let browser = null
 const open = async () => {
   if (!browser?.isConnected())
-    browser = await chromium.launch({channel: 'chrome', args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio']})
+    browser = await chromium.launch({
+      channel: 'chrome',
+      args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio']
+    })
   return browser
 }
 
 async function shoot({url, file, width = 1280, height = 800, phone = false, wait = 'window.makieta?.ready', js, delay = 0, keys = []}) {
-  const context = await (await open()).newContext({
+  const context = await (
+    await open()
+  ).newContext({
     viewport: {width, height},
     deviceScaleFactor: phone ? 2 : 1,
     isMobile: phone,

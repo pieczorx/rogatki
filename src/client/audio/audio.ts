@@ -94,11 +94,32 @@ const RETRY_MS = 30_000
 export const MAX_VOICES = 24
 export const MAX_LOOPS = 12
 /** Ile naraz może grać jeden dźwięk; reszta: 3 */
-const PER_NAME: Partial<Record<SoundName, number>> = {dzwon: 1, grzmot: 2, 'grzmot-daleko': 1, fajerwerk: 5, kasa: 6, tor: 5, zapowiedz: 1, awans: 1, 'gwizd-parowy': 2, mamrot: 2}
+const PER_NAME: Partial<Record<SoundName, number>> = {
+  dzwon: 1,
+  grzmot: 2,
+  'grzmot-daleko': 1,
+  fajerwerk: 5,
+  kasa: 6,
+  tor: 5,
+  zapowiedz: 1,
+  awans: 1,
+  'gwizd-parowy': 2,
+  mamrot: 2
+}
 const LOOPS_PER_NAME = 3
 
 /** Dźwięki z melodią: losowa zmiana wysokości brzmiałaby jak fałsz */
-const TUNED = new Set<SoundName>(['awans', 'prezent', 'zbierz', 'dzwon', 'zapowiedz', 'trabka-diesel', 'trabka-elektryk', 'trabka-tir', 'gwizd-parowy'])
+const TUNED = new Set<SoundName>([
+  'awans',
+  'prezent',
+  'zbierz',
+  'dzwon',
+  'zapowiedz',
+  'trabka-diesel',
+  'trabka-elektryk',
+  'trabka-tir',
+  'gwizd-parowy'
+])
 
 /** O ile decybeli i na ile sekund muzyka ustępuje */
 const DUCK: Partial<Record<SoundName, [decibels: number, seconds: number]>> = {

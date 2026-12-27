@@ -254,7 +254,8 @@ export class Post {
     for (let i = 1; i <= LEVELS; i++) this.#down.push(target(w >> i, h >> i))
     for (let i = 1; i < LEVELS; i++) this.#up.push(target(w >> i, h >> i))
     this.#soft = [target(w >> 1, h >> 1), target(w >> 2, h >> 2), target(w >> 1, h >> 1)]
-    for (const t of [this.#ao, this.#ao2, ...this.#down, ...this.#up, ...this.#soft]) t.texture.minFilter = t.texture.magFilter = LinearFilter
+    for (const t of [this.#ao, this.#ao2, ...this.#down, ...this.#up, ...this.#soft])
+      t.texture.minFilter = t.texture.magFilter = LinearFilter
   }
 
   dispose(): void {

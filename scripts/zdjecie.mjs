@@ -38,4 +38,9 @@ for (const line of result.logs ?? []) console.log(line)
 if (!result.ok) {
   console.log('NIE WYSZŁO:', result.error)
   process.exitCode = 1
-} else console.log(result.file, result.stats ? JSON.stringify(result.stats) : '', result.result === undefined ? '' : JSON.stringify(result.result))
+} else
+  console.log(
+    result.file,
+    result.stats ? JSON.stringify(result.stats) : '',
+    result.result === undefined ? '' : JSON.stringify(result.result)
+  )

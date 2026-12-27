@@ -1,4 +1,14 @@
-import {type Camera, CanvasTexture, LinearFilter, type PerspectiveCamera, Sprite, SpriteMaterial, SRGBColorSpace, Vector3, type WebGLRenderer} from 'three'
+import {
+  type Camera,
+  CanvasTexture,
+  LinearFilter,
+  type PerspectiveCamera,
+  Sprite,
+  SpriteMaterial,
+  SRGBColorSpace,
+  Vector3,
+  type WebGLRenderer
+} from 'three'
 import {isRock} from '../../shared/worldgen.ts'
 import {world} from '../world.ts'
 
@@ -224,7 +234,14 @@ function room(sprite: Sprite, style: LabelStyle, camera: PerspectiveCamera, now:
   at.setFromMatrixPosition(sprite.matrixWorld).project(camera)
   const unit = far * Math.tan((camera.fov * Math.PI) / 360)
   // Nazwa, która już jest na ekranie, ma pierwszeństwo, inaczej dwie równe migałyby na zmianę
-  spots.push({sprite, x: at.x, y: at.y, w: wide / 2 / unit / camera.aspect, h: tall / 2 / unit, weight: weight - far + (state.hidden ? 0 : 3)})
+  spots.push({
+    sprite,
+    x: at.x,
+    y: at.y,
+    w: wide / 2 / unit / camera.aspect,
+    h: tall / 2 / unit,
+    weight: weight - far + (state.hidden ? 0 : 3)
+  })
   state.shown += ((state.hidden ? 0 : 1) - state.shown) * 0.2
   return state.shown < 0.02 ? 0 : state.shown
 }
