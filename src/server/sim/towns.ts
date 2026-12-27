@@ -1,4 +1,4 @@
-import {PLOT, townValue, plotCost} from '../../shared/balance.ts'
+import {GROWTH, PLOT, plotCost, TOWN_RANKS, townRank, townValue, TRAVEL_RATE} from '../../shared/balance.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {chunkAt, type Dir, distance, DX, DY, hasDir, inWorld, SIDES, tileKey, tileOf} from '../../shared/geo.ts'
@@ -13,8 +13,10 @@ import {plotOrigin} from '../world.ts'
 const WORKERS = 0.45
 /** Po tylu sekundach zostaje jedna trzecia dowiezionych do pracy */
 const COMMUTE_SECONDS = 300
-/** Część przyjezdnych, która zostaje na stałe, gdy są wolne domy */
-const SETTLE = 0.12
+/** Tylu przyjezdnych na mieszkańca jest w miejscowości, do której kolej dowozi wszystkich chętnych */
+const WELL_SERVED = (TRAVEL_RATE * COMMUTE_SECONDS) / 60
+/** Od tylu mieszkańców ta sama dostawa towaru cieszy coraz mniej */
+const SMALL_TOWN = 60
 
 /** Do tylu zbliża się premia za usługi, choćby stały wszystkie */
 const MOOD_TOP = 1.5
@@ -44,11 +46,26 @@ export function sumsOf(g: Game, t: Town): TownSums {
 
 export const staffOf = (t: Town, jobs: number): number => (jobs ? Math.min(1, (t.population * WORKERS + t.commuters) / jobs) : 0)
 
-/** Ktoś przyjechał: część szuka pracy, a część zostaje */
+const hasRoom = (g: Game, t: Town): boolean => t.population < sumsOf(g, t).housing * 1.05
+
+/** Mieszkańcy na minutę. Bez przyjezdnych nie przybywa nikt, a ponad komplet więcej się nie da. */
+export const paceOf = (g: Game, t: Town): number =>
+  hasRoom(g, t) ? GROWTH * (1 + sumsOf(g, t).mood) * Math.min(1, t.commuters / (t.population * WELL_SERVED)) : 0
+
+/** Nowi mieszkańcy. Wyższą rangę widać na miejscu, więc słyszą o niej ci, którzy są w pobliżu, i burmistrz. */
+function settle(g: Game, t: Town, n: number): void {
+  const rank = townRank(t.population)
+  t.population += n
+  if (townRank(t.population) === rank) return
+  const here = chunkAt(t.x, t.y)
+  for (const s of g.sessions.values())
+    if (s.player.id === t.owner || s.chunks.has(here))
+      g.toast(s.player, `${t.name}: to już ${TOWN_RANKS[townRank(t.population)]![1]}`, 'dobrze')
+}
+
+/** Ktoś przyjechał: szuka pracy, a im więcej takich, tym szybciej miasto rośnie */
 export function welcomeArrivals(g: Game, t: Town, n: number): void {
-  const {housing, mood} = sumsOf(g, t)
   t.commuters += n
-  if (t.population < housing * 1.05) t.population += n * SETTLE * (1 + mood)
   g.townsChanged.add(t)
   g.world.touch('miasto', t)
 }
@@ -56,8 +73,7 @@ export function welcomeArrivals(g: Game, t: Town, n: number): void {
 /** Towar w sklepach też przyciąga ludzi */
 export function boost(g: Game, t: Town, goods: Goods, n: number): void {
   t.stock[goods] = (t.stock[goods] ?? 0) + n
-  const {housing} = sumsOf(g, t)
-  if (t.population < housing * 1.05) t.population += (n * GOODS[goods].price) / 400
+  if (hasRoom(g, t)) settle(g, t, ((n * GOODS[goods].price) / 400) * Math.min(1, SMALL_TOWN / t.population))
   g.townsChanged.add(t)
   g.world.touch('miasto', t)
 }
@@ -73,11 +89,10 @@ export function stepTowns(g: Game, dt: number): void {
       if (sumsOf(g, t).jobs) staffBuildings(g, t)
       continue
     }
-    const {housing, mood} = sumsOf(g, t)
+    settle(g, t, (paceOf(g, t) / 60) * dt)
     t.commuters *= 1 - dt / COMMUTE_SECONDS
-    if (t.population < housing) t.population += t.population * 0.0005 * (1 + mood) * dt
     staffBuildings(g, t)
-    if (t.population > housing * 0.92 && g.random() < 0.2 * dt && (full.get(t) ?? 0) <= g.tick && !growHouse(g, t))
+    if (t.population > sumsOf(g, t).housing * 0.92 && g.random() < 0.2 * dt && (full.get(t) ?? 0) <= g.tick && !growHouse(g, t))
       full.set(t, g.tick + REST)
     g.townsChanged.add(t)
     g.world.touch('miasto', t)
@@ -105,7 +120,7 @@ const MOST_PLOTS = 400
 
 /** Ile pól od rynku sięga dana zabudowa */
 const reach = {
-  tenement: (people: number): number => (people < 100 ? 0 : 2.5 + Math.sqrt(people) / 6),
+  tenement: (people: number): number => (people < 150 ? 0 : 2.5 + Math.sqrt(people) / 6),
   block: (people: number): number => (people < 500 ? 0 : 3 + Math.sqrt(people) / 9),
   tower: (people: number): number => (people < 2000 ? 0 : 2 + Math.sqrt(people) / 22)
 }
@@ -251,7 +266,7 @@ function densify(g: Game, t: Town): boolean {
   const roll = g.random()
   if (people >= 2000 && roll < 0.35 && merge(g, t, 'wiezowiec', reach.tower(people))) return true
   if (people >= 500 && roll < 0.8 && merge(g, t, 'blok', reach.block(people))) return true
-  return people >= 100 && rebuild(g, t, reach.tenement(people))
+  return people >= 150 && rebuild(g, t, reach.tenement(people))
 }
 
 interface Street {
@@ -391,8 +406,9 @@ export function townDetails(g: Game, t: Town): TownDetails {
     priceFactor: t.priceFactor,
     housing,
     jobs,
-    staff: staffOf(t, jobs),
+    staff: Math.round(staffOf(t, jobs) * jobs),
     mood,
+    pace: paceOf(g, t),
     plots: t.plots.length,
     nextPlot: plotCost(t.plots.length),
     stock: t.stock

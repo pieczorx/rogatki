@@ -99,8 +99,11 @@ export interface TownDetails extends TownInfo {
   priceFactor: number
   housing: number
   jobs: number
+  /** Ile z tych miejsc pracy jest obsadzonych */
   staff: number
   mood: number
+  /** Ilu mieszkańców przybywa teraz na minutę */
+  pace: number
   plots: number
   nextPlot: number
   stock: Partial<Record<Goods, number>>

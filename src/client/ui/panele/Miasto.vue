@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
-import {PRICE_MAX, PRICE_MIN} from '../../../shared/balance.ts'
+import {GROWTH, PRICE_MAX, PRICE_MIN} from '../../../shared/balance.ts'
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import type {TownDetails} from '../../../shared/protocol.ts'
 import {act, actions, openPanel, serverNow, ui, useTool} from '../../state.ts'
@@ -36,6 +36,7 @@ onBeforeUnmount(() => clearInterval(zegar))
 const moje = computed(() => info.value != null && info.value.owner === ui.me?.id)
 const ludnosc = computed(() => Math.floor(d.value?.population ?? info.value?.population ?? 0))
 const ranga = computed(() => nastepnaRanga(ludnosc.value))
+const naGodzine = computed(() => Math.round((d.value?.pace ?? 0) * 60))
 const cena = computed(() => (d.value ?? info.value)?.price ?? null)
 
 /** Jedno zdanie o tym, co teraz trzyma miasto za kostki */
@@ -43,6 +44,11 @@ const hamulec = computed((): {ikona: NazwaBryly; tekst: string} | null => {
   const m = d.value
   if (!m) return null
   if (m.population >= m.housing * 0.97) return {ikona: 'dom', tekst: 'Brakuje mieszkań. Poszerz granice przy drodze albo postaw blok.'}
+  if (m.pace < GROWTH * (1 + m.mood) * 0.3)
+    return {
+      ikona: 'ludzie',
+      tekst: m.pace * 60 < 1 ? 'Przybywa ludzi tylko tam, dokąd jeżdżą pociągi.' : 'Pociągi dowożą za mało ludzi. Dołącz następne wsie.'
+    }
   if (m.jobs > 0 && m.staff < m.jobs * 0.6) return {ikona: 'praca', tekst: 'Fabryki czekają na ludzi. Dowieź pasażerów.'}
   if (m.mood < 0.1) return {ikona: 'nastroj', tekst: 'Park albo targowisko przyspieszy przeprowadzki.'}
   return null
@@ -128,7 +134,10 @@ const wskazniki = computed((): {id: NazwaBryly; nazwa: string; ile: string; slow
     <section class="sekcja">
       <template v-if="ranga">
         <Tor :ile="ludnosc - ranga.od" :z="ranga.prog - ranga.od" :opis="`Droga do rangi ${ranga.nazwa}`" />
-        <p class="cicho">Do {{ DO_RANGI[ranga.nazwa] }} brakuje {{ ile(ranga.prog - ludnosc, 'osoby', 'osób', 'osób') }}</p>
+        <p class="cicho">
+          Do {{ DO_RANGI[ranga.nazwa] }} brakuje {{ ile(ranga.prog - ludnosc, 'osoby', 'osób', 'osób')
+          }}<template v-if="naGodzine">, a przybywa {{ ile(naGodzine, 'osoba', 'osoby', 'osób') }} na godzinę</template>
+        </p>
       </template>
       <p v-else class="cicho">Większej rangi już nie ma.</p>
     </section>
@@ -185,7 +194,7 @@ const wskazniki = computed((): {id: NazwaBryly; nazwa: string; ile: string; slow
 
     <section v-else class="sekcja">
       <h3>Zostań burmistrzem</h3>
-      <Bilet v-if="cena !== null" data-start opis="Kup miasto" :cena="cena" @kup="kup" />
+      <Bilet v-if="cena !== null" data-start :opis="`Kup ${ludnosc < 150 ? rangaMiasta(ludnosc) : 'miasto'}`" :cena="cena" @kup="kup" />
       <p v-else>{{ czemuNie }}</p>
     </section>
   </Arkusz>

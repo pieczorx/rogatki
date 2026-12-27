@@ -1,5 +1,5 @@
 import {shallowReactive} from 'vue'
-import {PLOT} from '../shared/balance.ts'
+import {PLOT, townRank} from '../shared/balance.ts'
 import {buildingType} from '../shared/catalog/buildings.ts'
 import {CHUNK, CHUNK_TILES, chunkAt, chunkKey, chunkOf, DX, DY, inWorld, tileIndex, tileKey, toChunk} from '../shared/geo.ts'
 import {advance, type Motion} from '../shared/motion.ts'
@@ -383,7 +383,14 @@ export class ClientWorld implements TileView {
   }
 
   putTowns(towns: TownInfo[]): void {
-    for (const t of towns) this.towns.set(t.id, t)
+    let promoted = false
+    for (const t of towns) {
+      const before = this.towns.get(t.id)
+      if (before && townRank(before.population) !== townRank(t.population)) promoted = true
+      this.towns.set(t.id, t)
+    }
+    // Z rangą zmienia się wygląd ulic
+    if (promoted) this.emit('plots')
   }
 
   // --- Pociągi i ludzie ---

@@ -50,7 +50,8 @@ Zderzenie to slapstick bez krwi: auto robi fikołka i ląduje w stogu siana, kie
 ### Miasta
 
 - Wieś bez właściciela można kupić. Miasto można założyć samemu, nazwać i wytyczyć mu granice, malując działki 4×4 pola.
-- Mieszkańcy przybywają, gdy przyjeżdżają pasażerowie i towary, a są wolne domy. Domy rosną same przy drogach w granicach miasta.
+- **Każda miejscowość zaczyna jako wieś albo przysiółek.** Przybywa w niej ludzi tylko wtedy, gdy przyjeżdżają pasażerowie i towary, a są wolne domy. Domy rosną same przy drogach w granicach miasta.
+- Tempo jest równe, a nie lawinowe: dwie osoby na minutę, gdy kolej dowozi wszystkich chętnych, do tego premia za usługi. Większe miasto potrzebuje więcej pociągów, żeby utrzymać to samo tempo. Przy pełnej obsłudze miasteczko powstaje po około godzinie, miasto po trzech, czterech, duże miasto po kilkunastu, a metropolia po paru dobach.
 - Właściciel stawia budynki: fabryki, kurorty (tylko nad jeziorem albo morzem), bloki, parki, pomniki.
 - **Wykup**: właściciel ustawia cenę od 1× do 3× wyceny, a kupić może każdy. Pieniądze dostaje poprzedni właściciel. Ostatniego miasta nie da się nikomu zabrać, a po zakupie jest godzina ochrony.
 - Fabryka ma miejsca pracy. Obsadzają je dowiezieni ludzie, a surowce dowożą wagony towarowe.

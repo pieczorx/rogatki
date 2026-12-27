@@ -92,6 +92,12 @@ export const PROTECTION_MS = 60 * 60 * 1000
 /** Wycena miasta: ludzie i wszystko, co w nie włożono */
 export const townValue = (population: number, invested: number): number => Math.round(600 + population * 22 + invested * 0.7)
 
+/**
+ * Tylu mieszkańców na minutę przybywa tam, gdzie kolej dowozi wszystkich chętnych. Nie zależy od wielkości miejscowości,
+ * więc wieś rośnie na miasto równym krokiem, a nie lawiną. Większa potrzebuje za to coraz więcej pociągów.
+ */
+export const GROWTH = 2
+
 export const TOWN_RANKS: readonly (readonly [number, string])[] = [
   [0, 'przysiółek'],
   [40, 'wieś'],

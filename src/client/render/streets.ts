@@ -1,4 +1,5 @@
 import {Mesh, type Object3D} from 'three'
+import {townRank} from '../../shared/balance.ts'
 import {CHUNK, countDirs, type Dir, dirsOf, DX, DY, hasDir, opposite, SIDES, tileKey, turn} from '../../shared/geo.ts'
 import {hash} from '../../shared/random.ts'
 import {isWater} from '../../shared/worldgen.ts'
@@ -18,6 +19,8 @@ export const HALF = 0.29
 export const ASPHALT = 0.03
 const WALK = 0.055
 const CURB = 0.026
+/** Wysokość żwirowego pobocza */
+const GRAVEL = 0.018
 
 const ROAD = '#696d7a'
 const SLABS = '#d0c9bc'
@@ -32,6 +35,13 @@ export const festive = new Set<Object3D>()
 const roads = (x: number, y: number): number => world.road(x, y) & 0b01010101
 const people = (x: number, y: number): number => world.townAt(x, y)?.population ?? 0
 const plain = (x: number, y: number): boolean => !world.rail(x, y) && !world.tram(x, y)
+/** Wieś nie ma chodników, pasów ani rzędu latarni: na to trzeba urosnąć do miasteczka */
+const inVillage = (x: number, y: number): boolean => {
+  const town = world.townAt(x, y)
+  return town !== undefined && townRank(town.population) < 2
+}
+/** Na czym stoi przechodzień: na chodniku albo na wiejskim poboczu */
+export const footing = (x: number, y: number): number => (inVillage(x, y) ? GRAVEL : WALK)
 
 /** Skrzyżowanie ze światłami: cztery ramiona w mieście, w którym jest komu na nich stać */
 export const signalled = (x: number, y: number): boolean =>
@@ -182,10 +192,13 @@ function arrow(t: Tile, d: Dir, options: readonly Dir[]): void {
   }
 }
 
-function markings(t: Tile, town: boolean): void {
+function markings(t: Tile, kind: 'miasto' | 'szosa' | 'wies'): void {
   const {x, y, mask} = t
   const h = hash(x, y, 31)
-  if (straight(mask)) {
+  const town = kind === 'miasto'
+  if (kind === 'wies') {
+    // Linii nikt tu nie malował, a łaty są tak samo
+  } else if (straight(mask)) {
     for (const d of dirsOf(mask)) {
       const [nx, ny] = [x + DX[d], y + DY[d]]
       const cross = town && junction(nx, ny) && plain(nx, ny)
@@ -317,9 +330,9 @@ const furniture = (t: Tile, d: Dir, shape: Shape, a: number, o = 0.42, scale = 1
   put(t, shape, u, v, -DX[d], -DY[d], WALK, scale)
 }
 
-function lamp(t: Tile, u: number, v: number, fu: number, fv: number, grand: boolean): void {
+function lamp(t: Tile, u: number, v: number, fu: number, fv: number, grand: boolean, up = WALK): void {
   const l = Math.hypot(fu, fv)
-  put(t, U.streetLamp(grand ? 1 : 0), u, v, fu, fv)
+  put(t, U.streetLamp(grand ? 1 : 0), u, v, fu, fv, up)
   const reach = grand ? 0.05 : U.LAMP_REACH
   t.lamps.push({x: t.x + 0.5 + u + (fu / l) * reach, z: t.y + 0.5 + v + (fv / l) * reach, r: 1.95, color: '#ffb260', power: 1.5})
   const h = hash(t.x, t.y, 19)
@@ -432,7 +445,7 @@ function townRoad(t: Tile): void {
     if (a1 > a0) curb(t, [sideAt(d, a0, HALF), sideAt(d, a1, HALF)], [sideAt(d, a0, HALF + CURB), sideAt(d, a1, HALF + CURB)])
     if (straight(mask) && !near) dress(t, d, side, pop, central)
   }
-  if (!world.tram(x, y)) markings(t, true)
+  if (!world.tram(x, y)) markings(t, 'miasto')
   if (near) return
   const n = countDirs(mask)
   if (signalled(x, y)) {
@@ -464,6 +477,26 @@ function townRoad(t: Tile): void {
 
 // --- Szosa i most ---
 
+/** Co stoi przy drodze przez wieś: latarnia na skrzyżowaniu, na końcu drogi i co osiem pól, czasem ławka albo skrzynka */
+function villageSide(t: Tile, h: number): void {
+  const {x, y, mask} = t
+  const free = SIDES.filter(d => !hasDir(mask, d))
+  if (countDirs(mask) > 2) {
+    const [u, v] = [h & 2 ? 0.42 : -0.42, h & 4 ? 0.42 : -0.42]
+    lamp(t, u, v, -u, -v, false, GRAVEL)
+    return
+  }
+  const d = free[h % free.length]
+  if (d === undefined || (countDirs(mask) === 2 && !straight(mask))) return
+  if (countDirs(mask) === 1 || (x + y) % 8 === 0) {
+    const [u, v] = sideAt(d, 0, 0.42)
+    lamp(t, u, v, -DX[d], -DY[d], false, GRAVEL)
+  } else if (detail.high && h % 11 < 2) {
+    const [u, v] = sideAt(d, h & 1 ? 0.3 : -0.3, 0.42)
+    put(t, h % 11 ? U.mailbox(h >>> 9) : U.benchAndBin(h >>> 9), u, v, -DX[d], -DY[d], GRAVEL)
+  }
+}
+
 /** Pas wzdłuż linii, od `m` do `n` w bok od osi */
 function strip(s: Shape, knots: readonly Knot[], m: number, n: number, a: number, b: number, color: string): void {
   const at = (k: Knot, off: number, up: number): Vec => [k.x + k.nx * off, k.y + up, k.z + k.nz * off]
@@ -471,7 +504,8 @@ function strip(s: Shape, knots: readonly Knot[], m: number, n: number, a: number
     s.quad(at(knots[i - 1]!, m, a), at(knots[i - 1]!, n, b), at(knots[i]!, n, b), at(knots[i]!, m, a), color)
 }
 
-function openRoad(t: Tile): void {
+/** Szosa za miastem, most albo droga przez wieś: ta ma szersze pobocze do chodzenia i pojedyncze latarnie */
+function openRoad(t: Tile, village = false): void {
   const {s, x, y, mask} = t
   const deck = isWater(world.kind(x, y))
   const h = hash(x, y, 23)
@@ -479,6 +513,7 @@ function openRoad(t: Tile): void {
   const [half, n] = [deck ? HALF : 0.27, countDirs(mask)]
   const near = SIDES.some(d => world.crossings.get(tileKey(x + DX[d], y + DY[d]))?.category === 'W')
   s.look({season: 'odsniezany'})
+  if (village && !near) villageSide(t, h)
   if (n > 2 || !n) {
     // Rozjazd: plac z zaokrąglonymi rogami i poboczem na zewnątrz
     flat(
@@ -573,10 +608,12 @@ function openRoad(t: Tile): void {
       }
     } else {
       const depth = -0.3
-      strip(s, knots, -0.36, 0.36, 0.018, 0.018, '#a3957c')
-      strip(s, knots, 0.36, 0.5, 0.018, depth, '#8f8a62')
-      strip(s, knots, -0.5, -0.36, depth, 0.018, '#8f8a62')
+      const verge = village ? 0.47 : 0.36
+      strip(s, knots, -verge, verge, GRAVEL, GRAVEL, '#a3957c')
+      strip(s, knots, verge, 0.5, GRAVEL, depth, '#8f8a62')
+      strip(s, knots, -0.5, -verge, depth, GRAVEL, '#8f8a62')
       strip(s, knots, -half, half, ASPHALT, ASPHALT, tone)
+      if (village) continue
       for (const m of [-0.245, 0.245]) strip(s, knots, m - 0.007, m + 0.007, PAINT_UP, PAINT_UP, PAINT)
       if (n === 2 && !straight(mask) && !near) {
         // Tablice na zewnątrz zakrętu, bo ktoś już kiedyś pojechał prosto
@@ -590,8 +627,8 @@ function openRoad(t: Tile): void {
         }
     }
   }
-  markings(t, false)
-  if (deck || near) return
+  markings(t, village ? 'wies' : 'szosa')
+  if (deck || near || village) return
   // Tablica miejscowości tam, gdzie zaczyna się miasto
   for (const d of dirsOf(mask)) {
     const town = world.townAt(x + DX[d], y + DY[d])
@@ -627,7 +664,9 @@ export function streetsLayer(c: ClientChunk): Built {
     for (const d of dirsOf(mask)) rise[d] = (levelOf(x + DX[d], y + DY[d]) - level) / 2
     const t: Tile = {s, batch, lamps, party, x, y, mask, level, rise}
     if (world.rail(x, y)) railRoad(t)
-    else if (world.townAt(x, y) && !isWater(world.kind(x, y))) townRoad(t)
+    else if (isWater(world.kind(x, y))) openRoad(t)
+    else if (inVillage(x, y)) openRoad(t, true)
+    else if (world.townAt(x, y)) townRoad(t)
     else openRoad(t)
   }
   s.look()

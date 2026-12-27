@@ -51,7 +51,7 @@ W konsoli pojawi się adres, zwykle http://localhost:4700. Druga osoba to drugie
 - **Tory**: siatka z ukosami i rozjazdami, mosty na wodzie, tunele w górach, trakcja, drogi, wyburzanie.
 - **Tabor**: 183 pojazdy, w tym 23 z działu POLREGIO i 74 tramwaje (najpierw Łódź, potem Polska, sąsiedzi i świat). Kupowanie wagonów, warsztat, lakiernia, maszyniści na etacie.
 - **Przejazdy**: kategorie od D do wiaduktu. Kierowca utyka pod szlabanem, a ratuje go trąbienie albo krzyk. Tabliczka „WYŁAM MNIE”. Zderzenie to postój i rachunek, bez ofiar.
-- **Miasta**: kupno wsi albo założenie własnego z nazwą i granicami. Rosną same: domy, kamienice, bloki, wieżowce i ulice z ruchem. Do tego usługi, fabryki z pracownikami, towary, kurorty nad wodą, wykupywanie miast innym.
+- **Miasta**: kupno wsi albo założenie własnego z nazwą i granicami. Zaczynają jako wsie i rosną równym tempem, ale tylko wtedy, gdy pociągi dowożą ludzi: domy, kamienice, bloki, wieżowce i ulice z ruchem. Do tego usługi, fabryki z pracownikami, towary, kurorty nad wodą, wykupywanie miast innym.
 - **Poza koleją**: zlecenia, wędka, aparat z albumem, znaleziska, śnieżki i pomidory, gesty, prezenty, wyścigi, hulajnoga i sanki, wydarzenia dla całego świata.
 - **Wszyscy razem**: jeden świat bez pokoi, czat, ranking, jazda cudzym pociągiem, krowa na torach. Nowi zaczynają przy ostatnio założonym mieście.
 - **Zapis**: co 2 sekundy. Sprawdzone twardym ubiciem serwera: wróciły pieniądze co do złotówki, tory, miasta i pociągi w ruchu. Postać przenosi się na inne urządzenie kodem z ustawień.

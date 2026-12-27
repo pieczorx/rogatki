@@ -2,9 +2,10 @@ import {describe, expect, it} from 'vitest'
 import {buildingType} from '../src/shared/catalog/buildings.ts'
 import {DX, DY, hasDir, opposite, SIDES, tileKey} from '../src/shared/geo.ts'
 import {details} from '../src/server/do/town.ts'
-import {growHouse, sumsOf} from '../src/server/sim/towns.ts'
+import {growHouse, paceOf, stepTowns, sumsOf, welcomeArrivals} from '../src/server/sim/towns.ts'
 import type {Building, Town} from '../src/server/types.ts'
 import {World} from '../src/server/world.ts'
+import {GROWTH, townRank} from '../src/shared/balance.ts'
 import {TestGame} from './pomoc.ts'
 
 /** Miasto, do którego ludzie walą drzwiami i oknami, aż dojdzie do podanej liczby mieszkańców */
@@ -26,11 +27,73 @@ function start(): {g: TestGame; t: Town} {
   return {g, t: [...g.world.towns.values()][0]!}
 }
 
+/** Tyle minut miasto żyje samo, a co sekundę dojeżdża do niego podany ułamek mieszkańców */
+function live(g: TestGame, t: Town, minutes: number, arrivals: number): number {
+  const before = t.population
+  for (let i = 0; i < minutes * 60; i++) {
+    if (arrivals) welcomeArrivals(g.game, t, t.population * arrivals)
+    stepTowns(g.game, 1)
+  }
+  return t.population - before
+}
+
+describe('tempo wzrostu', () => {
+  it('nowy świat to same wsie i przysiółki, bez jednego bloku', () => {
+    const {g} = start()
+    expect(g.world.towns.size).toBeGreaterThan(1)
+    for (const t of g.world.towns.values()) expect(townRank(t.population)).toBeLessThanOrEqual(1)
+    for (const b of g.world.buildings.values()) expect(b.type).toBe('dom')
+  })
+
+  it('bez przyjezdnych nie przybywa nikt, choćby stały puste domy', () => {
+    const {g, t} = start()
+    for (const people of [t.population, 3000]) {
+      fill(g, t, people)
+      expect(live(g, t, 30, 0)).toBe(0)
+    }
+  })
+
+  it('miasto rośnie równo, a nie lawiną: tempo nie zależy od wielkości', () => {
+    const {g, t} = start()
+    const gains = [100, 1000, 4000].map(people => {
+      fill(g, t, people)
+      t.commuters = people * 2
+      return live(g, t, 10, 0.02)
+    })
+    for (const gain of gains) {
+      expect(gain).toBeGreaterThan(GROWTH * 10 * 0.95)
+      expect(gain).toBeLessThan(GROWTH * 10 * 2.5)
+    }
+    expect(Math.max(...gains) / Math.min(...gains)).toBeLessThan(1.8)
+  })
+
+  it('ten sam pociąg znaczy dla wsi dużo, a dla miasta mało', () => {
+    const {g, t} = start()
+    t.commuters = 20
+    const village = paceOf(g.game, t)
+    fill(g, t, 2000)
+    t.commuters = 20
+    expect(paceOf(g.game, t)).toBeLessThan(village / 10)
+  })
+
+  it('o nowej randze słychać na miejscu tylko raz', () => {
+    const {g, t} = start()
+    fill(g, t, 149.5)
+    t.commuters = 1000
+    live(g, t, 3, 0)
+    expect(townRank(t.population)).toBe(2)
+    expect(g.events('dymek').filter(([, toast]) => toast.text === `${t.name}: to już miasteczko`)).toHaveLength(1)
+  })
+})
+
 describe('rozrost miasta', () => {
   it('od wsi do metropolii: najpierw domy, potem kamienice, bloki i wieżowce', () => {
     const {g, t} = start()
     fill(g, t, 60)
     expect(count(g, t, 'blok') + count(g, t, 'wiezowiec')).toBe(0)
+    fill(g, t, 145)
+    expect(t.population).toBe(145)
+    expect(count(g, t, 'kamienica')).toBe(0)
     fill(g, t, 400)
     expect(count(g, t, 'kamienica')).toBeGreaterThan(2)
     expect(count(g, t, 'wiezowiec')).toBe(0)
@@ -121,6 +184,17 @@ describe('rozrost miasta', () => {
     const {mood} = details(g.game, t.id)
     expect(mood).toBeGreaterThan(1)
     expect(mood).toBeLessThanOrEqual(1.5)
+  })
+
+  it('panel miasta liczy obsadzone miejsca pracy, a nie ułamek', () => {
+    const {g, t} = start()
+    g.world.addBuilding({id: g.world.newId(), type: 'huta', x: 5000, y: 5000, town: t.id, owner: 1, stock: {}, staff: 0})
+    const {jobs} = sumsOf(g.game, t)
+    t.commuters = jobs * 2
+    expect(details(g.game, t.id).staff).toBe(jobs)
+    t.commuters = 0
+    t.population = 10
+    expect(details(g.game, t.id).staff).toBe(5)
   })
 
   it('jedna zmiana jest tania nawet w dużym mieście', () => {

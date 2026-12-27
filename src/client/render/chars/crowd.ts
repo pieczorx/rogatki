@@ -10,13 +10,13 @@ import {Actor, type Doing} from './actor.ts'
 import type {Block, Cast} from './cast.ts'
 import {known} from './figure.ts'
 import type {Wait} from './moves.ts'
+import {footing} from '../streets.ts'
 import {type Corner, exits, pointOf, same} from './pavement.ts'
 import {cases, put} from './things.ts'
 
 const {hypot, max, min, atan2, PI, exp, floor, abs} = Math
 
-/** Wysokość chodnika nad jezdnią i peronu nad torem */
-const PAVEMENT = 0.055
+/** Wysokość peronu nad torem */
 const PLATFORM = 0.17
 
 /** Zwykli podróżni: bez semaforów na głowach, za to z teczką i kapeluszem */
@@ -528,7 +528,7 @@ export class Crowd {
     const u = d.x - tx - 0.5
     const v = d.z - ty - 0.5
     const slope = (v < 0 ? h[1]! : h[3]!) * abs(v) + (u > 0 ? h[2]! : h[4]!) * abs(u)
-    const y = h[0]! + slope + PAVEMENT
+    const y = h[0]! + slope + footing(tx, ty)
     d.y = d.y ? d.y + (y - d.y) * (1 - exp(-dt * 14)) : y
   }
 }
