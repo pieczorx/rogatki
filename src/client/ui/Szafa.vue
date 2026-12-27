@@ -1,22 +1,26 @@
 <script setup lang="ts">
-import {computed, ref} from 'vue'
+import {computed, onBeforeUnmount, ref, watch} from 'vue'
 import {ANIMAL_IDS, ANIMALS, FUR_COUNT, GLASSES, HATS, type Look, OUTFITS} from '../../shared/characters.ts'
 import {profile, randomLook} from '../profile.ts'
+import type {Trick} from '../render/chars/moves.ts'
 import Ikona from './Ikona.vue'
-import Postac from './Postac.vue'
+import Miniatura from './Miniatura.vue'
+import {zapomnij} from './portrety.ts'
 
-/** Szafa z przebraniami: ta sama na starcie i w grze */
-const emit = defineEmits<{zmiana: []}>()
+/** Szafa z przebraniami: ta sama na starcie i w grze. Zdarzenie mówi, jak postać ma zareagować. */
+const emit = defineEmits<{zmiana: [Trick]}>()
 
 type Tab = 'animal' | 'fur' | 'hat' | 'glasses' | 'outfit'
-const TABS: readonly (readonly [Tab, string])[] = [
-  ['animal', 'Zwierzę'],
-  ['fur', 'Futro'],
-  ['hat', 'Czapka'],
-  ['glasses', 'Okulary'],
-  ['outfit', 'Ubranie']
+const TABS: readonly (readonly [Tab, string, Trick])[] = [
+  ['animal', 'Zwierzę', 'podskok'],
+  ['fur', 'Futro', 'podskok'],
+  ['hat', 'Czapka', 'czapka'],
+  ['glasses', 'Okulary', 'okulary'],
+  ['outfit', 'Ubranie', 'obrot']
 ]
 const tab = ref<Tab>('animal')
+/** Zwierzę i ubranie to cała sylwetka, reszta mieści się na głowie */
+const glowa = computed(() => tab.value !== 'animal' && tab.value !== 'outfit')
 
 const wybory = computed((): {id: string | number; nazwa: string; look: Look}[] => {
   const {look} = profile
@@ -36,9 +40,12 @@ const wybory = computed((): {id: string | number; nazwa: string; look: Look}[] =
   }
 })
 
-function ubierz(look: Look): void {
+watch(tab, zapomnij, {flush: 'pre'})
+onBeforeUnmount(zapomnij)
+
+function ubierz(look: Look, jak: Trick): void {
   profile.look = {...look}
-  emit('zmiana')
+  emit('zmiana', jak)
 }
 </script>
 
@@ -49,21 +56,23 @@ function ubierz(look: Look): void {
         {{ nazwa }}
       </button>
     </nav>
-    <ul class="przewijane" :class="{malo: wybory.length <= 6}">
-      <li v-for="w in wybory" :key="`${tab}-${w.id}`">
+    <ul :key="tab" class="przewijane" :class="{glowy: glowa, duze: tab === 'fur'}">
+      <li v-for="w in wybory" :key="w.id">
         <button
           type="button"
           :aria-pressed="profile.look[tab] === w.id"
           :data-start="profile.look[tab] === w.id || undefined"
           :aria-label="w.nazwa"
-          @click="ubierz(w.look)"
+          @click="ubierz(w.look, TABS.find(t => t[0] === tab)![2])"
         >
-          <span class="kadr" :class="{caly: tab === 'outfit'}"><Postac :look="w.look" :portret="tab !== 'outfit'" /></span>
+          <span class="kadr"><Miniatura :look="w.look" :glowa="glowa" /></span>
           <span v-if="tab !== 'fur'" class="nazwa">{{ w.nazwa }}</span>
         </button>
       </li>
     </ul>
-    <button type="button" class="guzik losuj" @click="ubierz(randomLook())"><Ikona znak="kostka" /> Losuj całość</button>
+    <button type="button" class="guzik losuj" @click="ubierz(randomLook(), 'taniec')">
+      <Ikona znak="kostka" /> <span>Losuj całość</span>
+    </button>
   </div>
 </template>
 
@@ -76,78 +85,94 @@ function ubierz(look: Look): void {
 
 .zakladki {
   flex: none;
+  padding-inline: 6px;
+  border-radius: 12px;
+  corner-shape: bevel;
 }
 
 ul {
   display: grid;
   flex: 1;
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
   align-content: start;
-  gap: 4px;
+  gap: 10px 8px;
   min-height: 0;
-  padding: 10px 0;
+  padding: 12px 2px;
+}
+
+ul.duze {
+  grid-template-columns: repeat(3, 1fr);
 }
 
 li button {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 4px;
   width: 100%;
   height: 100%;
-  padding: 8px 6px;
+  padding: 0;
+  overflow: clip;
   border: 0;
-  border-bottom: 4px solid transparent;
-  background: transparent;
-  font: 650 17px/1.05 var(--napis);
+  border-radius: 10px;
+  corner-shape: bevel;
+  background: #fff;
+  box-shadow: 0 4px 0 var(--linia);
+  font: 680 17px/1 var(--napis);
   text-align: center;
   text-wrap: balance;
+  transition:
+    translate 0.35s var(--sprezyna),
+    box-shadow 0.12s;
 }
 
 li button:hover {
-  background: #ece8da;
+  translate: 0 -2px;
+}
+
+li button:active {
+  translate: 0 2px;
+  box-shadow: 0 1px 0 var(--linia);
+  transition-duration: 0.05s;
 }
 
 li button[aria-pressed='true'] {
-  border-bottom-color: var(--druk);
   background: var(--zolty);
+  box-shadow:
+    inset 0 0 0 4px var(--zolty),
+    0 4px 0 var(--zolty-c);
 }
 
+/* Żółty kafelek jest już wybrany, więc fokus musi mieć inny kolor */
 li button:focus-visible {
+  outline: 4px solid var(--granat);
   outline-offset: -4px;
 }
 
 .kadr {
   display: block;
   width: 100%;
-  height: 86px;
+  aspect-ratio: 4 / 5;
+  background: #cfe4ea;
 }
 
-.kadr.caly {
-  height: 112px;
+[aria-pressed='true'] .kadr {
+  scale: 0.9;
+  border-radius: 6px;
 }
 
-/* Sześć zwierząt ma wypełnić szafę na dużym ekranie, a nie stać w rogu */
-:global(.start:not(.ciasno) .szafa .malo) {
-  grid-template-columns: repeat(2, 1fr);
-  grid-auto-rows: minmax(120px, 210px);
+.glowy .kadr {
+  aspect-ratio: 1;
 }
 
-:global(.start:not(.ciasno) .szafa .malo .kadr) {
+.nazwa {
+  display: grid;
   flex: 1;
-  min-height: 0;
+  place-items: center;
+  min-height: 34px;
+  padding: 3px 5px 5px;
 }
 
-:global(.start:not(.ciasno) .szafa .malo button) {
-  font-size: 22px;
-}
-
-:global(.start.lezy .szafa ul) {
-  padding: 6px 0;
-}
-
-:global(.start.lezy .szafa .kadr:not(.caly)) {
-  height: 74px;
+.ciasno ul:not(.duze) {
+  grid-template-columns: repeat(auto-fill, minmax(82px, 1fr));
 }
 
 .losuj {

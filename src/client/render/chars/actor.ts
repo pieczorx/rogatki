@@ -1,0 +1,507 @@
+import type {Activity, GearId, GestureId, Look} from '../../../shared/characters.ts'
+import {hash} from '../../../shared/random.ts'
+import {B} from './bones.ts'
+import type {Cast} from './cast.ts'
+import {type Figure, figureOf} from './figure.ts'
+import {
+  activity,
+  carry,
+  FLASH_EVERY,
+  gesture,
+  hitBy,
+  idle,
+  ride,
+  pump,
+  run,
+  shout,
+  sit,
+  THROW_AT,
+  toss,
+  tugging,
+  type Trick,
+  trick,
+  TRICK_TIME,
+  type Wait,
+  wait,
+  walk
+} from './moves.ts'
+import {CHANNELS, type Place, pointOn, Pose, rig} from './pose.ts'
+import {bobber, camera, coffee, fish, gearOf, gearTurns, paper, phone, put, rod, umbrellas} from './things.ts'
+
+const {sin, cos, abs, max, min, PI, exp} = Math
+const TAU = PI * 2
+
+/** Ile trwa gest, zanim postać wróci do swoich spraw; siedzenie i drzemka trwają do pierwszego kroku */
+const GESTURE_TIME: Record<GestureId, number> = {
+  macha: 2.4,
+  tanczy: 8,
+  smieje: 2.8,
+  placze: 4.2,
+  siada: Infinity,
+  spi: Infinity,
+  salutuje: 2.4,
+  kibicuje: 4
+}
+
+type Once = {
+  name: string
+  time: number
+  /** Ruch ma pierwszeństwo: kto idzie, ten przestaje tańczyć */
+  breaks: boolean
+  draw: (p: Pose, t: number, a: Actor) => void
+}
+
+/** Co postać robi w tej klatce */
+export interface Doing {
+  x: number
+  /** Wysokość gruntu */
+  y: number
+  z: number
+  /** Dokąd ma się odwrócić; bez tego zostaje, jak stała */
+  yaw?: number
+  /** Pola na sekundę */
+  speed: number
+  run?: boolean
+  gear?: GearId | null
+  activity?: Activity | null
+  /** W pociągu, na ławce, przy wahaczu drezyny */
+  seat?: 'siedzi' | 'pompuje' | 'pedaluje' | null
+  /** Droga pociągu w polach na sekundę: pompuje się szybciej, gdy szybciej jedzie */
+  haul?: number
+  /** Stoi po drugiej stronie wahacza */
+  half?: boolean
+  wait?: Wait
+  /** Skąd nadjedzie pociąg, względem kierunku ciała */
+  track?: number
+  carry?: 'parasol' | 'telefon' | 'walizka' | null
+  /** Drobiazgi pomijamy, gdy postać ma na ekranie kilkanaście pikseli */
+  far?: boolean
+  /** Gdzie pływa spławik i czy ryba bierze; null = nie wiadomo */
+  water?: {x: number; y: number; z: number; tug: boolean | null} | null
+  /** Bryła bez drobiazgów */
+  lite?: boolean
+  /** Niewidoczna, ale rzuca cień */
+  ghost?: boolean
+  scale?: number
+  /** Żółta sylwetka tam, gdzie postać zasłania dom */
+  trace?: boolean
+}
+
+const scratch = new Pose()
+/** Końcówki, które mają własną bezwładność; nie wolno ich mieszać dwa razy */
+/** Uchwyty kierownicy w widoku z oczu, licząc od stóp */
+const BAR = {up: 0.21, ahead: 0.42} as const
+/** Z bliska widać, że łapa wisi nad uchwytem, więc pojazd podjeżdża jeszcze o tyle w górę */
+const MEET: Record<GearId, number> = {hulajnoga: 0.015, rower: 0.055, sanki: 0.045, traktorek: 0.075}
+const LOOSE = [B.TAIL1, B.TAIL2, B.TAIL3, B.EAR_L, B.EAR_R, B.CAPE1, B.CAPE2, B.SPIN, B.SPIN2]
+
+/** Jedna postać: pamięta, co robiła przed chwilą, więc przechodzi z ruchu w ruch bez szarpnięć */
+export class Actor {
+  figure: Figure
+  readonly seed: number
+  yaw = 0
+  readonly #pose = new Pose()
+  readonly #before = new Pose()
+  #name = ''
+  #blend = 1
+  /** Sekundy od początku bieżącego ruchu i od narodzin */
+  #t = 0
+  #age: number
+  #phase = 0
+  #wheels = 0
+  #once: Once | null = null
+  #onceAt = 0
+  #steer = 0
+  #turning = 0
+  #height = 0
+  #rise = 0
+  #tail = [0, 0, 0, 0, 0, 0]
+  #flop = 0
+  #cape = [0, 0]
+  #hat = 0
+  #spin = 0
+  /** Położenie z ostatniego rysowania: do doczepiania i do cząsteczek */
+  readonly place: Place = {x: 0, y: 0, z: 0, yaw: 0}
+  /** Dźwięk i cząsteczki chcą wiedzieć, kiedy stopa dotyka ziemi */
+  step = false
+  /** Prawa łapa w świecie, z ostatniego rysowania */
+  readonly hand: [number, number, number] = [0, 0, 0]
+  #tug = 0
+
+  constructor(look: Look, seed = 1) {
+    this.figure = figureOf(look)
+    this.seed = seed
+    this.#age = (seed % 97) * 0.83
+  }
+
+  dress(look: Look): void {
+    this.figure = figureOf(look)
+  }
+
+  get doing(): string {
+    return this.#name
+  }
+
+  // --- Jednorazowe ruchy ---
+
+  #play(once: Once): void {
+    this.#once = once
+    this.#onceAt = 0
+    this.#name = ''
+  }
+
+  gesture(kind: GestureId): void {
+    this.#play({name: `gest-${kind}`, time: GESTURE_TIME[kind], breaks: true, draw: (p, t, a) => gesture(p, kind, t, a.figure, a.seed)})
+  }
+
+  shout(): void {
+    this.#play({name: 'krzyk', time: 1.1, breaks: false, draw: (p, t) => shout(p, t)})
+  }
+
+  toss(): void {
+    this.#play({name: 'rzut', time: 0.85, breaks: false, draw: (p, t) => toss(p, t / 0.85)})
+  }
+
+  hit(): void {
+    this.#play({name: 'trafienie', time: 1.3, breaks: false, draw: (p, t) => hitBy(p, t)})
+  }
+
+  trick(kind: Trick): void {
+    this.#play({name: `sztuczka-${kind}`, time: TRICK_TIME[kind], breaks: false, draw: (p, t, a) => trick(p, kind, t, a.figure)})
+  }
+
+  calm(): void {
+    this.#once = null
+  }
+
+  // --- Klatka ---
+
+  /** Ustawia czas animacji, żeby zdjęcia arkusza wychodziły zawsze tak samo */
+  jump(age: number, phase = 0): void {
+    this.#age = age
+    this.#phase = phase
+  }
+
+  update(dt: number, d: Doing): void {
+    const moving = d.speed > 0.08
+    this.#age += dt
+    this.#t += dt
+    const {figure} = this
+    const g = figure.gait
+
+    // Obrót najkrótszą drogą, szybszy przy dużym odchyleniu
+    if (d.yaw !== undefined) {
+      const gap = ((((d.yaw - this.yaw) % TAU) + TAU * 1.5) % TAU) - PI
+      const by = gap * (1 - exp(-dt * (d.speed < 1 ? 7 : 13)))
+      this.yaw += by
+      this.#turning += (by / max(dt, 0.001) - this.#turning) * min(1, dt * 10)
+    } else this.#turning *= exp(-dt * 8)
+    this.#steer += (max(-1, min(1, this.#turning * 0.35)) - this.#steer) * min(1, dt * 9)
+
+    const before = this.#phase
+    if (moving) {
+      const pace = d.run ? 3.05 : min(2.35, 0.75 + d.speed * 1.15)
+      this.#phase += dt * TAU * pace * (g.hop > 2 ? g.pace : g.pace)
+    }
+    this.step = moving && Math.floor(this.#phase / PI) !== Math.floor(before / PI)
+    this.#wheels += dt * (d.seat ? min(9, d.haul ?? 0) : d.speed)
+
+    // Wybór ruchu
+    if (this.#once) {
+      this.#onceAt += dt
+      if (this.#onceAt >= this.#once.time || (this.#once.breaks && (moving || d.gear || d.seat))) this.#once = null
+    }
+    const once = this.#once
+    const name = once
+      ? once.name
+      : d.gear
+        ? `jazda-${d.gear}`
+        : d.seat
+          ? d.seat
+          : moving
+            ? d.run
+              ? 'biegnie'
+              : 'idzie'
+            : d.activity
+              ? `robi-${d.activity}`
+              : d.wait
+                ? `czeka-${d.wait}`
+                : 'stoi'
+    const pose = this.#pose
+    if (name !== this.#name) {
+      this.#before.copy(pose)
+      for (const b of LOOSE) this.#before.turn(b, 0).size(b, 1)
+      this.#name = name
+      this.#blend = 0
+      this.#t = 0
+    }
+
+    pose.reset(figure.rest)
+    if (once) once.draw(pose, this.#onceAt, this)
+    else if (d.gear) ride(pose, d.gear, this.#age, this.#wheels / gearOf(d.gear).radius / 2.4, min(1, d.speed / 8), this.#steer, figure)
+    else if (d.seat === 'pompuje') pump(pose, this.#wheels * 1.1 + (d.half ? PI : 0))
+    else if (d.seat) sit(pose, this.#age, this.seed)
+    else if (moving) {
+      if (d.run) run(pose, this.#phase, figure, 1)
+      else walk(pose, this.#phase, g, min(1, 0.45 + d.speed * 0.2))
+    } else if (d.activity) {
+      this.#tug = d.activity === 'lowi' ? tugging(this.#t, d.water?.tug) : 0
+      activity(pose, d.activity, this.#t, figure, this.seed, this.#tug)
+    } else if (d.wait) wait(pose, d.wait, this.#age, this.seed, figure, d.track ?? 0)
+    else idle(pose, this.#age, this.seed)
+    if (d.carry) carry(pose, d.carry)
+
+    if (this.#blend < 1) {
+      this.#blend = min(1, this.#blend + dt / (moving ? 0.12 : 0.2))
+      const k = this.#blend
+      pose.from(this.#before, k * k * (3 - 2 * k))
+    }
+    this.#loose(dt, d)
+  }
+
+  /** Ogon, uszy, czapka i peleryna reagują z opóźnieniem na to, co zrobiło ciało */
+  #loose(dt: number, d: Doing): void {
+    const {figure, seed} = this
+    const pose = this.#pose
+    const {v} = pose
+    const t = this.#age
+    const g = figure.gait
+    const height = v[B.ROOT * CHANNELS + 4]! + d.y * 100
+    const rise = dt > 0 ? (height - this.#height) / dt : 0
+    // Skok wysokości przy wsiadaniu nie może wystrzelić czapki w kosmos
+    this.#rise += (max(-90, min(90, rise)) - this.#rise) * min(1, dt * 22)
+    this.#height = height
+    const moving = d.speed > 0.08
+    const happy = this.#once !== null && !this.#name.includes('placze') && !this.#name.includes('spi')
+
+    // Ogon: każdy człon goni poprzedni, więc fala idzie do końca
+    const beat = moving
+      ? sin(this.#phase) * 0.3
+      : happy
+        ? sin(t * 12) * 0.5
+        : sin(t * 1.7 + seed) * 0.24 + max(0, sin(t * 0.37 + seed) - 0.7) * sin(t * 9) * 0.9
+    const wag = (beat - this.#turning * 0.05) * g.tail
+    const lift = (d.run && moving ? 0.5 : moving ? 0.16 : 0) - this.#rise * 0.006 * g.tail
+    const s = this.#tail
+    for (let i = 0; i < 3; i++) {
+      const k = 1 - exp(-dt * (15 - i * 4))
+      s[i]! += ((i ? s[i - 1]! : wag) - s[i]!) * k
+      s[i + 3]! += ((i ? s[i + 2]! : lift) - s[i + 3]!) * k
+      pose.add(B.TAIL1 + i, s[i + 3]! * (i ? 0.6 : 1), s[i]! * (i ? 1.25 : 1))
+    }
+
+    // Uszy kładą się w biegu i strzygą, gdy nic się nie dzieje
+    this.#flop += (-(d.run && moving ? 0.5 : 0) - this.#rise * 0.008 - this.#flop) * (1 - exp(-dt * 16))
+    const twitch = (side: number): number => {
+      const slot = Math.floor(t * 0.7 + side)
+      const u = t * 0.7 + side - slot
+      return hash(slot, seed, side) % 3 === 0 && u < 0.22 ? sin((u / 0.22) * PI * 2) * 0.32 : 0
+    }
+    pose.add(B.EAR_L, this.#flop, 0, twitch(1)).add(B.EAR_R, this.#flop, 0, -twitch(2))
+
+    // Mruganie, czasem podwójne
+    const slot = Math.floor(t / 3.1)
+    const u = t - slot * 3.1 - (hash(slot, seed) % 140) / 100
+    const shut = (x: number): number => (x > 0 && x < 0.15 ? sin((x / 0.15) * PI) : 0)
+    const lid = max(shut(u), hash(slot, seed, 2) % 4 === 0 ? shut(u - 0.24) : 0)
+    if (lid > 0) v[B.EYES * CHANNELS + 7]! *= 1 - lid * 0.94
+
+    // Peleryna i końce szalika
+    if (figure.flaps === 'skrzydla') {
+      const buzz = moving || happy ? 1 : max(0, sin(t * 0.8 + seed)) ** 3
+      pose.size(B.CAPE1, 0.72 + sin(t * 70) * 0.3 * buzz, 1, 1).add(B.CAPE1, 0, 0, sin(t * 70) * 0.1 * buzz)
+    } else if (figure.flaps) {
+      const air = min(0.42, d.speed * 0.075) + max(0, -this.#rise * 0.004)
+      const c = this.#cape
+      c[0]! += (0.07 + air - c[0]!) * (1 - exp(-dt * 9))
+      c[1]! += (c[0]! - c[1]!) * (1 - exp(-dt * 6))
+      const wave = 0.04 + min(0.2, d.speed * 0.035)
+      pose.add(B.CAPE1, c[0]! + sin(t * 6.5 + seed) * wave, -this.#turning * 0.03, sin(t * 4.1) * wave * 0.5)
+      pose.add(B.CAPE2, c[1]! * 0.5 + sin(t * 6.5 + seed - 1.3) * wave * 2.4, 0, sin(t * 5.3) * wave)
+    }
+
+    // Czapka zostaje na ułamek chwili w powietrzu, gdy głowa już spada
+    this.#hat += (max(0, min(1.6, -this.#rise * 0.018)) - this.#hat) * (1 - exp(-dt * 24))
+    pose.shift(B.HAT, 0, this.#hat)
+    const sway = -this.#turning * 0.05
+    switch (figure.hatMove) {
+      case 'smiglo':
+        this.#spin += dt * (3 + d.speed * 6 + (happy ? 14 : 0))
+        pose.turn(B.SPIN, 0, this.#spin, 0)
+        break
+      case 'rondo':
+        this.#spin += dt * (1.5 + d.speed * 0.5)
+        pose.turn(B.SPIN, 0, this.#spin, 0)
+        break
+      case 'kogut':
+        this.#spin += dt * (moving || happy ? 9 : 4)
+        pose.turn(B.SPIN, 0, this.#spin, 0)
+        break
+      case 'semafor': {
+        // Ramię w górę i zielone, gdy idzie; poziomo i czerwone, gdy stoi
+        const go = moving || happy
+        this.#spin += ((go ? 1 : 0) - this.#spin) * (1 - exp(-dt * 9))
+        pose.turn(B.SPIN, 0, 0, -this.#spin * 0.78).shift(B.SPIN2, 0, this.#spin > 0.5 ? 3.6 : 0)
+        break
+      }
+      case 'piskle':
+        pose
+          .turn(B.SPIN, 0, sin(t * 0.9 + seed) * 0.9, sin(t * 7) * 0.05)
+          .shift(B.SPIN, 0, (moving ? abs(sin(this.#phase)) : max(0, sin(t * 1.3 + seed))) * 1.6 - 0.6)
+        break
+      case 'majta':
+        this.#spin += (this.#rise * -0.006 + sway - this.#spin) * (1 - exp(-dt * 13))
+        pose.turn(B.SPIN, -this.#spin * 1.2 - (d.run && moving ? 0.3 : 0), 0, this.#spin + sin(t * 2.3 + seed) * 0.05)
+    }
+  }
+
+  /** Rysuje postać razem z tym, na czym jedzie i co trzyma */
+  draw(cast: Cast, d: Doing): void {
+    const {figure, place} = this
+    place.x = d.x
+    place.y = d.y
+    place.z = d.z
+    place.yaw = this.yaw
+    place.scale = d.scale ?? 1
+    place.pitch = 0
+    // Na zakręcie pojazd i jadący kładą się razem
+    place.roll = d.gear ? -this.#steer * (d.gear === 'traktorek' ? 0.06 : 0.3) : 0
+    const model = d.lite ? figure.lite : figure.model
+    const at = cast.put(model, d.ghost ?? false)
+    if (d.trace) cast.trace(model, at)
+    rig(cast.data, at, figure.pivot, this.#pose, place, d.far ?? false)
+    if (d.gear && !d.ghost) {
+      const gear = gearOf(d.gear)
+      put(cast, gear, place, gearTurns(d.gear, this.#wheels / gear.radius, this.#age, this.#steer, min(1, d.speed / 8)))
+    }
+    ;[this.hand[0], this.hand[1], this.hand[2]] = this.palm()
+    if (d.ghost) return
+    this.#hands(cast, d)
+  }
+
+  /** Miejsce w prawej łapie, w świecie */
+  palm(): [number, number, number] {
+    const {hold, pivot} = this.figure
+    const h = B.HAND_R * 3
+    return pointOn(B.HAND_R, -hold[0] - pivot[h]!, hold[1] - pivot[h + 1]!, hold[2] - pivot[h + 2]!)
+  }
+
+  #hands(cast: Cast, d: Doing): void {
+    const {yaw, place, figure} = this
+    const scale = place.scale ?? 1
+    const palm = (): Place => {
+      const [x, y, z] = this.palm()
+      return {x, y, z, yaw, scale}
+    }
+    if (d.carry === 'parasol')
+      put(cast, umbrellas[this.seed % umbrellas.length]!(), {...palm(), pitch: 0.12, roll: -0.2 + sin(this.#age * 2) * 0.04})
+    else if (d.carry === 'telefon') put(cast, phone(), {...palm(), pitch: 0.7})
+    if (d.speed < 0.08 && !this.#once && !d.carry) {
+      if (d.wait === 'telefon') put(cast, phone(), {...palm(), pitch: 0.7})
+      else if (d.wait === 'kawa') put(cast, coffee(), {...palm(), pitch: -((this.#name && max(0, sin(this.#age))) ?? 0) * 0.1})
+      else if (d.wait === 'gazeta') {
+        const [x, y, z] = pointOn(B.CHEST, 0, 0.055, figure.pivot[B.HAND_R * 3 + 2]! + 0.16)
+        put(cast, paper(), {x, y, z, yaw: yaw + PI, pitch: 0.35, scale})
+      }
+      if (d.activity === 'lowi') this.#fishing(cast, palm(), d.water ?? null)
+      else if (d.activity === 'zdjecie') {
+        const {eye} = figure
+        const [x, y, z] = pointOn(B.HEAD, 0, eye - figure.pivot[B.HEAD * 3 + 1]! - 0.006, 0.175)
+        const u = (this.#t % FLASH_EVERY) / FLASH_EVERY
+        put(cast, camera(), {x, y, z, yaw, pitch: 0.08, scale}, [{size: u < 0.045 ? 1 : 0}])
+      }
+    }
+  }
+
+  /** Czy właśnie błysnęła lampa aparatu */
+  get flashing(): boolean {
+    return this.#name === 'robi-zdjecie' && this.#t % FLASH_EVERY < FLASH_EVERY * 0.045
+  }
+
+  #fishing(cast: Cast, at: Place, water: Doing['water'] | null): void {
+    const tug = this.#tug
+    const pitch = -0.62 - tug * 0.35
+    const tip: Place = {
+      x: at.x + sin(at.yaw) * cos(pitch) * 0.46,
+      y: at.y - sin(pitch) * 0.46,
+      z: at.z + cos(at.yaw) * cos(pitch) * 0.46,
+      yaw: at.yaw
+    }
+    // Spławik leży na wodzie przed postacią, a gdy bierze, z wody wyskakuje ryba
+    const reach = 0.95
+    const x = water ? water.x : at.x + sin(at.yaw) * reach
+    const z = water ? water.z : at.z + cos(at.yaw) * reach
+    const y = (water ? water.y : this.place.y - 0.17) + sin(this.#age * 2.2) * 0.008 - (tug > 0 ? 0.03 : 0)
+    const far = Math.hypot(x - tip.x, y + 0.03 - tip.y, z - tip.z)
+    // Żyłka to część wędki, więc jej kierunek liczymy względem wędziska
+    const down = Math.atan2(Math.hypot(x - tip.x, z - tip.z), tip.y - y)
+    put(cast, rod(), {...at, pitch}, [{x: -down - pitch, tall: far / 0.1}])
+    put(cast, bobber(), {x, y, z, yaw: 0, roll: sin(this.#age * 1.7) * 0.2, pitch: tug * 0.6})
+    if (tug > 0.1) put(cast, fish(), {x, y: y + tug * 0.16, z, yaw: this.#age * 8, roll: sin(this.#age * 30) * 0.4})
+  }
+
+  /** Same łapy przed kamerą w widoku z oczu, razem z tym, co trzymają */
+  paws(cast: Cast, d: Doing): void {
+    const {figure, place} = this
+    const {x, y, z} = place
+    const at = cast.put(figure.paws())
+    if (d.gear) this.#steering(cast, at, d.gear, d.speed)
+    else {
+      // Prawdziwe łapy wiszą poza kadrem, więc unosimy je bliżej oczu
+      place.y += 0.1
+      rig(cast.data, at, figure.pivot, this.#pose, place)
+    }
+    ;[this.hand[0], this.hand[1], this.hand[2]] = this.palm()
+    // Aparat zasłoniłby cały świat
+    if (d.activity !== 'zdjecie') this.#hands(cast, d)
+    Object.assign(place, {x, y, z})
+  }
+
+  /**
+   * Kierownica u dołu kadru. Prawdziwe barki są na wysokości oczu i zasłoniłyby drogę, więc pojazd wysuwa się w przód,
+   * a łapy sięgają do uchwytów od spodu obrazu.
+   */
+  #steering(cast: Cast, at: number, gear: GearId, speed: number): void {
+    const {figure, place, yaw} = this
+    const {pivot, hold} = figure
+    const [s, c] = [sin(yaw), cos(yaw)]
+    /** Chwyt obu łap w układzie postaci: w lewo, w górę, w przód */
+    const grips = (): [number, number, number][] =>
+      [B.HAND_L, B.HAND_R].map((hand, i) => {
+        const h = hand * 3
+        const [px, py, pz] = pointOn(hand, (i ? -hold[0] : hold[0]) - pivot[h]!, hold[1] - pivot[h + 1]!, hold[2] - pivot[h + 2]!)
+        return [(px - place.x) * c - (pz - place.z) * s, py - place.y, (px - place.x) * s + (pz - place.z) * c]
+      })
+    rig(cast.data, at, pivot, this.#pose, place)
+    const bars = grips()
+    const up = BAR.up - (bars[0]![1] + bars[1]![1]) / 2
+    const ahead = BAR.ahead - (bars[0]![2] + bars[1]![2]) / 2
+
+    scratch.reset(0).arm(1, 1.9, 0, 0, 0, 0.3).arm(-1, 1.9, 0, 0, 0, 0.3)
+    rig(cast.data, at, pivot, scratch, place)
+    grips().forEach((now, i) => {
+      const want = bars[i]!
+      scratch.shift(i ? B.ARM_R : B.ARM_L, (want[0] - now[0]) * 100, (want[1] - now[1]) * 100, (want[2] - now[2]) * 100)
+    })
+    place.y += up
+    place.x += s * ahead
+    place.z += c * ahead
+    rig(cast.data, at, pivot, scratch, place)
+    const model = gearOf(gear)
+    put(
+      cast,
+      model,
+      {...place, y: place.y + MEET[gear]},
+      gearTurns(gear, this.#wheels / model.radius, this.#age, this.#steer, min(1, speed / 8))
+    )
+  }
+  /** Kiedy śnieżka opuszcza łapę, w sekundach od początku zamachu */
+  static readonly RELEASE = THROW_AT * 0.85
+
+  /** Podgląd w arkuszu: dowolna poza bez zegara */
+  freeze(draw: (p: Pose, f: Figure) => void): void {
+    scratch.reset(this.figure.rest)
+    draw(scratch, this.figure)
+    this.#pose.copy(scratch)
+  }
+}

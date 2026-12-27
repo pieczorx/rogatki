@@ -1,37 +1,71 @@
 <script setup lang="ts">
-import {onBeforeUnmount, ref} from 'vue'
+import {onBeforeUnmount, onMounted, ref} from 'vue'
 import {cleanName, NAME_LENGTH} from '../../../shared/characters.ts'
-import type {Face} from '../../art/types.ts'
 import {sendProfile} from '../../net.ts'
 import {profile} from '../../profile.ts'
+import type {Trick} from '../../render/chars/moves.ts'
 import {openPanel} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
-import Postac from '../Postac.vue'
+import {Lustro} from '../lustro.ts'
 import Szafa from '../Szafa.vue'
-import {uklad} from '../uklad.ts'
 
-const mina = ref<Face>('idle')
 const przed = JSON.stringify([profile.name, profile.look])
 const imie = ref(profile.name)
+const plotno = ref<HTMLCanvasElement>()
+let lustro: Lustro | null = null
+let ostatni: number | null = null
+
+onMounted(() => {
+  try {
+    lustro = new Lustro(plotno.value!, profile.look)
+  } catch (blad) {
+    // Bez kolejnego kontekstu WebGL zostają same nazwy, a zmiany i tak widać na własnej postaci w świecie
+    console.error('[lustro]', blad)
+  }
+})
 
 // Zmiany widać od razu, więc zamknięcie panelu też jest zapisem
 onBeforeUnmount(() => {
+  lustro?.dispose()
+  lustro = null
   profile.name = cleanName(imie.value, profile.name)
   if (JSON.stringify([profile.name, profile.look]) !== przed) sendProfile()
 })
+
+const przebierz = (jak: Trick): void => lustro?.dress(profile.look, jak)
+
+function zlap(e: PointerEvent): void {
+  ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+  ostatni = e.clientX
+  lustro?.grab(true)
+}
+
+function kreci(e: PointerEvent): void {
+  if (ostatni === null) return
+  lustro?.turn((e.clientX - ostatni) * 0.014)
+  ostatni = e.clientX
+}
+
+function pusc(): void {
+  ostatni = null
+  lustro?.grab(false)
+}
 </script>
 
 <template>
   <Arkusz tytul="Postać" class="wyglad">
     <template #gora>
-      <div class="lustro">
-        <Postac v-if="!uklad.lezy" :look="profile.look" :mina="mina" :portret="uklad.ciasno" />
-        <label
-          >Imię <input v-model="imie" class="pole" :maxlength="NAME_LENGTH" autocomplete="nickname" spellcheck="false" enterkeyhint="done"
-        /></label>
+      <div class="lustro niebo">
+        <div class="podglad" @pointerdown="zlap" @pointermove="kreci" @pointerup="pusc" @pointercancel="pusc" @lostpointercapture="pusc">
+          <canvas ref="plotno" aria-hidden="true" />
+        </div>
+        <label>
+          Imię
+          <input v-model="imie" class="pole" :maxlength="NAME_LENGTH" autocomplete="nickname" spellcheck="false" enterkeyhint="done" />
+        </label>
       </div>
     </template>
-    <Szafa @zmiana="mina = 'happy'" />
+    <Szafa @zmiana="przebierz" />
     <template #dol>
       <button type="button" class="guzik pelny" @click="openPanel(null)">Gotowe</button>
     </template>
@@ -43,14 +77,28 @@ onBeforeUnmount(() => {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 16px;
-  padding: 14px 16px 10px;
-  background: var(--zolty);
+  gap: 8px;
+  padding: 0 16px 0 4px;
 }
 
-.lustro .postac {
-  width: 126px;
-  height: 190px;
+.podglad {
+  position: relative;
+  flex: none;
+  width: 190px;
+  height: 226px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.podglad:active {
+  cursor: grabbing;
+}
+
+canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 label {
@@ -58,7 +106,8 @@ label {
   flex: 1;
   gap: 6px;
   min-width: 0;
-  font: 700 20px/1 var(--napis);
+  color: var(--granat);
+  font: 740 20px/1 var(--napis);
 }
 
 .pole {
@@ -71,12 +120,23 @@ label {
   font-size: 23px;
 }
 
-.ciasno .lustro {
-  padding: 8px 16px;
+.ciasno .podglad {
+  width: 136px;
+  height: 164px;
 }
 
-.ciasno .lustro .postac {
-  width: 70px;
-  height: 70px;
+.lezy .podglad {
+  width: 0;
+  height: 0;
+}
+
+.lezy .lustro {
+  padding: 10px 14px 8px;
+}
+
+.lezy label {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 12px;
 }
 </style>

@@ -1,0 +1,55 @@
+import type {Look} from '../../../shared/characters.ts'
+import type {Shape} from '../kit.ts'
+import {B} from './bones.ts'
+import {STRIDE} from './cast.ts'
+import {Clay, type P3} from './clay.ts'
+import {jointsOf, sculpt} from './figure.ts'
+import {hatOf} from './hats.ts'
+import {mood} from './moves.ts'
+import {Pose, rig} from './pose.ts'
+
+const HEAD = new Set<number>([
+  B.HEAD,
+  B.EAR_L,
+  B.EAR_R,
+  B.HAT,
+  B.SPIN,
+  B.SPIN2,
+  B.EYES,
+  B.PUPILS,
+  B.LIDS,
+  B.BROW_L,
+  B.BROW_R,
+  B.MOUTH,
+  B.GAPE
+])
+const bones = new Float32Array(STRIDE)
+
+/** Zastygła postać jako zwykły kształt, do miniatur w szafie. `head` zostawia samą głowę z czapką. */
+export function portrait(look: Look, head: boolean, yaw = 0.42): Shape {
+  const body = sculpt(look)
+  const joints = jointsOf(body)
+  const pose = new Pose().reset(joints.rest)
+  pose.turn(B.HEAD, 0.02, 0, -0.05).arm(1, 0.12, 0.05, 0.3).arm(-1, -0.05, 0.12, 0.25)
+  mood(pose, 'radosc')
+  // Semafor pokazuje „wolna droga”, bo na baczność wystawałby z kadru
+  if (hatOf(look.hat)?.move === 'semafor') pose.turn(B.SPIN, 0, 0, -0.7)
+  rig(bones, 0, joints.pivot, pose, {x: 0, y: 0, z: 0, yaw, scale: 100})
+  const out = new Clay()
+  for (const f of body.c.facets) {
+    const skins = f.p.map(p => f.skin(p))
+    if (head && !HEAD.has(skins[0]![0])) continue
+    const p = f.p.map((v, i): P3 => {
+      const [a, b, w] = skins[i]!
+      const at = (bone: number, row: number): number => {
+        const o = bone * 12 + row * 4
+        return (bones[o]! * v[0] + bones[o + 1]! * v[1] + bones[o + 2]! * v[2]) / 100 + bones[o + 3]!
+      }
+      return [0, 1, 2].map(r => at(a, r) * (1 - w) + at(b, r) * w) as unknown as P3
+    }) as [P3, P3, P3]
+    // Schowane usta i powieki zwijają się w punkt
+    if (Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1], p[0][2] - p[1][2]) < 0.001) continue
+    out.facets.push({...f, p})
+  }
+  return out.shape()
+}

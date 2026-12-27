@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Arkusz postaci</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #9fc3dc;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .podpis {
+        position: absolute;
+        transform: translate(-50%, 0);
+        font:
+          600 13px 'Segoe UI',
+          sans-serif;
+        color: #14284b;
+        text-align: center;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <script type="module" src="./postacie.ts"></script>
+  </body>
+</html>

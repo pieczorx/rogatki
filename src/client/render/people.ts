@@ -1,313 +1,430 @@
-import {
-  CanvasTexture,
-  CircleGeometry,
-  Group,
-  InstancedMesh,
-  Matrix4,
-  Mesh,
-  MeshBasicMaterial,
-  MeshLambertMaterial,
-  PlaneGeometry,
-  Quaternion,
-  type Scene,
-  type Sprite,
-  SRGBColorSpace,
-  type Texture,
-  Vector3
-} from 'three'
+import {BufferAttribute, BufferGeometry, type Camera, DirectionalLight, Mesh, MeshBasicMaterial, type Scene, type Sprite} from 'three'
+import type {Look} from '../../shared/characters.ts'
 import {DX, DY} from '../../shared/geo.ts'
-import {ANIMAL_IDS, FUR_COUNT, GLASSES, HATS, type Look, OUTFITS} from '../../shared/characters.ts'
-import {pick, sequence} from '../../shared/random.ts'
-import {composeAnimal} from '../art/compose.ts'
-import type {Face} from '../art/types.ts'
+import type {Effect} from '../../shared/protocol.ts'
+import {titleOf} from '../../shared/titles.ts'
+import {isRock, isWater} from '../../shared/worldgen.ts'
+import {party} from '../party.ts'
 import {ui} from '../state.ts'
 import {type Walker, world} from '../world.ts'
+import {Actor, type Doing} from './chars/actor.ts'
+import {Bits} from './chars/bits.ts'
+import {Cast} from './chars/cast.ts'
+import {Crowd} from './chars/crowd.ts'
+import {known, lookKey} from './chars/figure.ts'
+import {type Seating, seatOf} from './chars/seating.ts'
+import {hatch, put} from './chars/things.ts'
 import {label, setLabel} from './labels.ts'
-import {levelOf} from './tracks.ts'
+import {lamps} from './lamps.ts'
 
-const PERSON = 1.02
-/** Rysunek postaci razem z miejscem na czapkę */
-const BOX = {x: 0, y: -130, w: 400, h: 610}
-const TEXTURE_H = 288
+const {hypot, atan2, sin, cos, min, max, exp, PI} = Math
 
-async function svgImage(svg: string, w: number, h: number, viewBox: string): Promise<HTMLImageElement> {
-  const image = new Image()
-  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${viewBox}">${svg}</svg>`)}`
-  await image.decode()
-  return image
+/** Miejsce w pociągu: punkt na torze, kierunek jazdy i wysokość dachu */
+export interface Seat {
+  x: number
+  y: number
+  z: number
+  angle: number
+  roof: number
 }
 
-/** Wycinanka: rysunek z grubą białą krawędzią, jakby ktoś wyciął go nożyczkami z kartonu */
-function cutout(ctx: CanvasRenderingContext2D, image: HTMLImageElement, x: number, y: number, w: number, h: number): void {
-  const r = h / 58
-  const white = document.createElement('canvas')
-  white.width = Math.ceil(w)
-  white.height = Math.ceil(h)
-  const c = white.getContext('2d')!
-  c.drawImage(image, 0, 0, w, h)
-  c.globalCompositeOperation = 'source-in'
-  c.fillStyle = '#fffdf6'
-  c.fillRect(0, 0, w, h)
-  for (let i = 0; i < 12; i++) ctx.drawImage(white, x + Math.cos((i / 12) * Math.PI * 2) * r, y + Math.sin((i / 12) * Math.PI * 2) * r)
-  ctx.drawImage(image, x, y, w, h)
-}
-
-const looks = new Map<string, Promise<Texture>>()
-
-function portrait(look: Look, face: Face = 'idle'): Promise<Texture> {
-  const key = `${look.animal}${look.fur}${look.hat}${look.glasses}${look.outfit}${face}`
-  let made = looks.get(key)
-  if (!made) {
-    made = (async () => {
-      const h = TEXTURE_H
-      const w = Math.round((h * BOX.w) / BOX.h)
-      const canvas = document.createElement('canvas')
-      canvas.width = w
-      canvas.height = h
-      const image = await svgImage(composeAnimal(look, face), w * 0.94, h * 0.94, `${BOX.x} ${BOX.y} ${BOX.w} ${BOX.h}`)
-      cutout(canvas.getContext('2d')!, image, w * 0.03, h * 0.03, w * 0.94, h * 0.94)
-      const texture = new CanvasTexture(canvas)
-      texture.colorSpace = SRGBColorSpace
-      texture.anisotropy = 4
-      return texture
-    })()
-    looks.set(key, made)
-  }
-  return made
-}
-
-const CARD = new PlaneGeometry((PERSON * BOX.w) / BOX.h, PERSON).translate(0, PERSON / 2 - 0.02, 0)
-const BLOB = new CircleGeometry(0.24, 14).rotateX(-Math.PI / 2)
-const BLOB_MATERIAL = new MeshBasicMaterial({color: '#1c2440', transparent: true, opacity: 0.22, depthWrite: false})
-
-interface Figure {
-  root: Group
-  card: Mesh<PlaneGeometry, MeshLambertMaterial>
-  name: Sprite
+interface Puppet {
+  actor: Actor
+  doing: Doing
   look: string
-  /** Faza kroku i strona, w którą patrzy */
-  phase: number
-  flip: number
-  still: number
+  name: Sprite
+  title: Sprite | null
+  /** Wygładzona prędkość: z sieci położenie przychodzi skokami */
+  speed: number
+  /** Kiedy ostatnio poleciała łza, nutka albo kurz */
+  puff: number
+  lastX: number
+  lastY: number
 }
 
 const MAX_FIGURES = 140
-const MAX_CROWD = 480
 
-/** Gracze i ludzie na peronach */
+/** W tunelu sylwetka przebijałaby całą górę */
+const buried = (x: number, z: number): boolean => {
+  const [tx, tz] = [Math.floor(x), Math.floor(z)]
+  return isRock(world.kind(tx, tz)) && (world.rail(tx, tz) !== 0 || world.tram(tx, tz) !== 0)
+}
+const NAMED = 40
+/** Od tego momentu wchodzenia w głowę własnej postaci już nie widać */
+const HEAD = 0.55
+
+/** Gracze, ich pojazdy i rekwizyty, tłum na peronach i przechodnie */
 export class People {
   readonly #scene: Scene
-  readonly #figures = new Map<number, Figure>()
-  #crowd: InstancedMesh | null = null
-  #crowdAt = 0
+  readonly #cast: Cast
+  readonly #bits = new Bits()
+  readonly #crowd: Crowd
+  readonly #puppets = new Map<number, Puppet>()
+  readonly #probe: Mesh
   /** Własna postać rusza się od razu, więc nie czeka na sieć */
   readonly self = {x: 0, y: 0, moving: false, run: false}
+  /** 0 = widać całą postać, 1 = kamera siedzi w jej głowie */
+  inside = 0
+  #eyes = 0
   /** Miejsce w pociągu dla pasażera, licząc od czoła; podaje je ten, kto rysuje pociągi */
-  ride: (train: number, behind: number) => {x: number; y: number; z: number; angle: number; roof: number} | null = () => null
+  ride: (train: number, behind: number) => Seat | null = () => null
 
   constructor(scene: Scene) {
     this.#scene = scene
+    this.#cast = new Cast(scene)
+    this.#crowd = new Crowd(this.#cast)
+    // Pusty trójkąt, który zawsze się rysuje: podgląda kamerę, żeby nie liczyć ludzi poza kadrem
+    const geometry = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(9), 3))
+    this.#probe = new Mesh(geometry, new MeshBasicMaterial({colorWrite: false, depthWrite: false}))
+    this.#probe.frustumCulled = false
+    this.#probe.onBeforeRender = (_r, _s, camera: Camera) => {
+      // Jakość zna tylko scena: na niskiej mapa cieni jest mała
+      const sun = scene.children.find(o => o instanceof DirectionalLight) as DirectionalLight | undefined
+      this.#crowd.watch(camera, !sun || sun.shadow.mapSize.x > 1500)
+    }
+    scene.add(this.#probe)
     world.on('player-gone', id => this.#remove(id))
-    void this.#makeCrowd()
+    world.on('effect', e => this.#effect(e))
+  }
+
+  get crowd(): Crowd {
+    return this.#crowd
+  }
+
+  /** Ilu ludzi jest teraz na scenie; do zdjęć i testów */
+  get count(): Record<string, number> {
+    return {gracze: this.#puppets.size, ...this.#crowd.count, rzeczy: this.#cast.size}
   }
 
   #remove(id: number): void {
-    const f = this.#figures.get(id)
-    if (!f) return
-    this.#scene.remove(f.root)
-    f.card.material.dispose()
-    this.#figures.delete(id)
+    const p = this.#puppets.get(id)
+    if (!p) return
+    for (const s of [p.name, p.title]) {
+      if (!s) continue
+      this.#scene.remove(s)
+      s.material.dispose()
+    }
+    this.#puppets.delete(id)
   }
 
-  #figure(w: Walker): Figure {
-    let f = this.#figures.get(w.info.id)
-    const look = JSON.stringify(w.info.look)
-    if (!f) {
-      const card = new Mesh(CARD, new MeshLambertMaterial({transparent: true, alphaTest: 0.35, visible: false}))
-      card.castShadow = true
-      const root = new Group()
-      const blob = new Mesh(BLOB, BLOB_MATERIAL)
-      blob.position.y = 0.03
+  #puppet(w: Walker, look: Look): Puppet {
+    let p = this.#puppets.get(w.info.id)
+    const key = lookKey(look)
+    if (!p) {
       const name = label(w.info.name, 'gracz')
-      name.position.y = PERSON + 0.26
-      root.add(blob, card, name)
-      this.#scene.add(root)
-      f = {root, card, name, look: '', phase: 0, flip: 1, still: 0}
-      this.#figures.set(w.info.id, f)
+      this.#scene.add(name)
+      p = {
+        actor: new Actor(look, w.info.id),
+        doing: {x: w.x, y: 0, z: w.y, speed: 0},
+        look: key,
+        name,
+        title: null,
+        speed: 0,
+        puff: 0,
+        lastX: w.x,
+        lastY: w.y
+      }
+      this.#puppets.set(w.info.id, p)
     }
-    if (f.look !== look) {
-      f.look = look
-      const {material} = f.card
-      void portrait(w.info.look).then(texture => {
-        material.map = texture
-        material.visible = true
-        material.needsUpdate = true
-      })
+    if (p.look !== key) {
+      p.look = key
+      p.actor.dress(look)
+      p.actor.trick('podskok')
     }
-    setLabel(f.name, w.info.name, 'gracz')
-    return f
+    setLabel(p.name, w.info.name, 'gracz')
+    const title = w.info.title ? titleOf(w.info.title).name : null
+    if (title && !p.title) this.#scene.add((p.title = label(title, 'gracz')))
+    else if (title) setLabel(p.title!, title, 'gracz')
+    else if (p.title) {
+      this.#scene.remove(p.title)
+      p.title.material.dispose()
+      p.title = null
+    }
+    return p
   }
 
   update(dt: number, yaw: number, focusX: number, focusY: number, grow: number): void {
+    const cast = this.#cast
+    // Kamera nisko nad ziemią to widok z oczu albo zza pleców
+    this.#eyes += ((this.#crowd.low ? 1 : 0) - this.#eyes) * min(1, dt * 6)
+    this.#tick(dt)
+    cast.begin()
+    this.#crowd.prepare()
     const me = ui.me?.id
     const near = [...world.players.values()]
-      .map(w => ({w, far: Math.hypot(w.x - focusX, w.y - focusY)}))
+      .map(w => ({w, far: w.info.id === me ? -1 : hypot(w.x - focusX, w.y - focusY)}))
       .sort((a, b) => a.far - b.far)
       .slice(0, MAX_FIGURES)
     const shown = new Set<number>()
     const seats = new Map<number, number>()
+    const seated = new Map<number, number>()
+    let builds = 1
     near.forEach(({w}, i) => {
-      if (w.info.riding !== null) {
-        const seat = seats.get(w.info.riding) ?? 0
-        seats.set(w.info.riding, seat + 1)
-        const spot = seat < 6 ? this.ride(w.info.riding, 0.42 + seat * 0.38) : null
-        if (!spot) return
-        shown.add(w.info.id)
-        this.#sit(this.#figure(w), spot, yaw, dt, grow, i < 40)
-        w.x = w.tx = spot.x
-        w.y = w.ty = spot.y
-        return
-      }
-      shown.add(w.info.id)
+      // Nowy wygląd to kilka milisekund pracy, więc tłum graczy wchodzi po dwie osoby na klatkę
+      if (!known(w.info.look) && builds-- <= 0) return
       const mine = w.info.id === me
-      let moving = mine ? this.self.moving : false
-      const px = w.x
-      const py = w.y
-      if (mine) {
-        w.x = this.self.x
-        w.y = this.self.y
-      } else {
-        const ease = 1 - Math.exp(-dt * 11)
-        w.x += (w.tx - w.x) * ease
-        w.y += (w.ty - w.y) * ease
-        moving = Math.hypot(w.tx - w.x, w.ty - w.y) > 0.03
+      const p = this.#puppet(w, w.info.look)
+      const {doing: d, actor} = p
+      let seat: Seat | null = null
+      let roof: number | null = null
+      if (w.info.riding !== null) {
+        const n = seats.get(w.info.riding) ?? 0
+        seats.set(w.info.riding, n + 1)
+        // Kto prowadzi, ten siedzi z przodu, choćby wsiadł ostatni
+        const train = world.trains.get(w.info.riding)
+        const drives = train?.driver?.kind === 'gracz' ? train.driver.id : null
+        const at = w.info.id === drives ? 0 : drives === null ? n : n - (seated.get(w.info.riding) ?? 0) + 1
+        if (w.info.id === drives) seated.set(w.info.riding, 1)
+        const place = train && at < 6 ? seatOf(train.cars, at) : null
+        seat = place && this.ride(w.info.riding, place.behind)
+        if (!seat || !place) return
+        roof = place.how === 'dach' ? place.floor : null
+        this.#sit(p, w, seat, place)
+      } else this.#go(p, w, mine, dt)
+      shown.add(w.info.id)
+
+      const inside = mine ? this.inside : 0
+      const hidden = inside > HEAD
+      if (hidden) d.yaw = yaw + PI
+      if (hidden) actor.yaw = d.yaw!
+      const visible = this.#crowd.sees(d.x, d.y, d.z)
+      const far = this.#crowd.far(d.x, d.y, d.z)
+      d.far = far > 40
+      d.lite = far > this.#crowd.detail * 1.7
+      actor.update(dt, d)
+      d.ghost = hidden
+      d.trace = mine && inside < 0.05 && this.#eyes < 0.4 && !buried(d.x, d.z)
+      cast.dim = far > this.#crowd.shade
+      if (visible || hidden) {
+        if (!hidden || !seat) actor.draw(cast, d)
+        if (hidden && !seat) actor.paws(cast, d)
+        if (seat && !hidden && roof !== null) put(cast, hatch(), {x: seat.x, y: seat.z + roof, z: seat.y, yaw: actor.yaw})
       }
-      const f = this.#figure(w)
-      // Krok w bok ekranu obraca wycinankę
-      const side = (w.x - px) * Math.cos(yaw) - (w.y - py) * Math.sin(yaw)
-      if (Math.abs(side) > dt * 0.6) f.flip = Math.sign(side)
-      const run = mine ? this.self.run : w.run
-      f.still = moving ? 0 : f.still + dt
-      if (moving) f.phase += dt * (run ? 15 : 10.5)
-      else f.phase += (Math.round(f.phase / Math.PI) * Math.PI - f.phase) * Math.min(1, dt * 12)
-      const hop = Math.abs(Math.sin(f.phase))
-      f.root.position.set(w.x, world.ground(w.x, w.y), w.y)
-      f.card.position.y = hop * (run ? 0.15 : 0.1)
-      f.card.rotation.set(0, yaw, 0)
-      f.card.rotateZ(Math.sin(f.phase) * (run ? 0.17 : 0.11))
-      const breath = 1 + Math.sin(performance.now() / 620 + w.info.id) * 0.012
-      f.card.scale.set(f.card.scale.x + (f.flip - f.card.scale.x) * Math.min(1, dt * 14) || 0.01, breath - hop * 0.03, 1)
-      f.name.visible = i < 40
-      f.name.scale.setScalar(1)
-      const {ratio} = f.name.userData as {ratio: number}
-      f.name.scale.set(0.34 * grow * ratio, 0.34 * grow, 1)
+      this.#extras(p, dt, far)
+
+      // Z oczu nazwy zza domów robiłyby z ekranu książkę telefoniczną
+      const open = this.#eyes < 0.5 || (far < 16 && this.#crowd.clear(d.x, d.z))
+      const named = i < NAMED && !hidden && visible && open
+      p.name.visible = named
+      if (p.title) p.title.visible = named && far < 40
+      if (!named) return
+      // Z góry napis rośnie z odległością kamery, a z bliska trzyma stały rozmiar na ekranie
+      const eyes = this.#eyes
+      const tall = 0.29 * grow * (1 - eyes) + max(0.05, min(0.5, far * 0.034)) * eyes
+      const top = d.y + actor.figure.top + (d.gear ? 0.12 : 0) + (seat ? 0.05 : 0) + tall * 0.55
+      this.#write(p.name, d.x, top + (p.title ? tall * 0.55 : 0), d.z, tall)
+      if (p.title) this.#write(p.title, d.x, top - tall * 0.05, d.z, tall * 0.62)
     })
-    for (const id of this.#figures.keys()) if (!shown.has(id)) this.#remove(id)
-    this.#placeCrowd(dt, yaw, focusX, focusY)
+    for (const id of this.#puppets.keys()) if (!shown.has(id)) this.#remove(id)
+    this.#crowd.update(dt, focusX, focusY)
+    this.#bits.update(dt)
+    this.#bits.draw(cast, yaw)
+    cast.end(dt)
   }
 
-  /** Jak ludzik w kolejce z klocków: jedzie w dziurze w dachu i widać go do pasa */
-  #sit(
-    f: Figure,
-    spot: {x: number; y: number; z: number; angle: number; roof: number},
-    yaw: number,
-    dt: number,
-    grow: number,
-    named: boolean
-  ): void {
-    f.phase += dt * 6
-    const open = spot.roof < 0.55
-    f.root.position.set(spot.x, spot.z + (open ? 0.16 : spot.roof - 0.42), spot.y)
-    f.card.position.y = Math.abs(Math.sin(f.phase)) * 0.03
-    f.card.rotation.set(0, yaw, 0)
-    f.card.rotateZ(Math.sin(f.phase * 0.7) * 0.05)
-    const side = Math.cos(spot.angle) * Math.cos(yaw) - Math.sin(spot.angle) * Math.sin(yaw)
-    if (Math.abs(side) > 0.1) f.flip = Math.sign(side)
-    f.card.scale.set(f.card.scale.x + (f.flip * 0.8 - f.card.scale.x) * Math.min(1, dt * 14) || 0.01, 0.8, 1)
-    f.name.visible = named
-    const {ratio} = f.name.userData as {ratio: number}
-    f.name.scale.set(0.34 * grow * ratio, 0.34 * grow, 1)
+  #write(sprite: Sprite, x: number, y: number, z: number, tall: number): void {
+    const {ratio} = sprite.userData as {ratio: number}
+    sprite.position.set(x, y, z)
+    sprite.scale.set(tall * ratio, tall, 1)
   }
 
-  // --- Tłum na peronach ---
+  #go(p: Puppet, w: Walker, mine: boolean, dt: number): void {
+    const {doing: d} = p
+    let moving = mine ? this.self.moving : false
+    if (mine) {
+      w.x = this.self.x
+      w.y = this.self.y
+    } else {
+      const ease = 1 - exp(-dt * 11)
+      w.x += (w.tx - w.x) * ease
+      w.y += (w.ty - w.y) * ease
+      moving = hypot(w.tx - w.x, w.ty - w.y) > 0.03
+    }
+    const dx = w.x - p.lastX
+    const dy = w.y - p.lastY
+    p.lastX = w.x
+    p.lastY = w.y
+    // Przeskok po wysiadaniu albo poprawce z serwera to nie bieg
+    const speed = dt > 0 && hypot(dx, dy) < 1.5 ? hypot(dx, dy) / dt : 0
+    p.speed += ((moving ? min(9, speed) : 0) - p.speed) * (1 - exp(-dt * (moving ? 10 : 22)))
+    const {gear, activity} = w.info
+    d.x = w.x
+    d.y = world.ground(w.x, w.y)
+    d.z = w.y
+    d.seat = null
+    d.speed = moving ? max(0.4, p.speed) : p.speed > 0.25 ? p.speed : 0
+    d.run = !gear && ((mine ? this.self.run : w.run) || p.speed > 5.4) && p.speed > 2
+    d.gear = gear ?? null
+    d.activity = moving ? null : (activity ?? null)
+    if (moving && hypot(dx, dy) > dt * 0.3) d.yaw = atan2(dx, dy)
+    d.water = d.activity === 'lowi' ? this.#water(p, w, mine) : null
+    if (d.water) d.yaw = atan2(d.water.x - d.x, d.water.z - d.z)
+  }
 
-  async #makeCrowd(): Promise<void> {
-    const random = sequence(77)
-    const kinds = 10
-    const h = 192
-    const w = Math.round((h * BOX.w) / BOX.h)
-    const canvas = document.createElement('canvas')
-    canvas.width = w * kinds
-    canvas.height = h
-    const ctx = canvas.getContext('2d')!
-    for (let i = 0; i < kinds; i++) {
-      const look: Look = {
-        animal: ANIMAL_IDS[i % ANIMAL_IDS.length]!,
-        fur: Math.floor(random() * FUR_COUNT),
-        hat: pick(Object.keys(HATS), random) as Look['hat'],
-        glasses: random() < 0.6 ? 'brak' : (pick(Object.keys(GLASSES), random) as Look['glasses']),
-        outfit: pick(Object.keys(OUTFITS), random) as Look['outfit']
+  /** Gdzie pływa spławik: własny zna wędka, a cudzy to najbliższa woda przed postacią */
+  #water(p: Puppet, w: Walker, mine: boolean): Doing['water'] {
+    const rod = mine ? party.rod : null
+    if (rod) return {x: rod.x, z: rod.y, y: rod.ice ? -0.1 : -0.17, tug: rod.state === 'bierze' || rod.state === 'hol'}
+    if (p.doing.water) return p.doing.water
+    let best: Doing['water'] = null
+    let score = Infinity
+    for (let d = 0; d < 8; d++) {
+      const x = Math.floor(w.x) + DX[d]!
+      const y = Math.floor(w.y) + DY[d]!
+      if (!isWater(world.kind(x, y))) continue
+      const far = hypot(x + 0.5 - w.x, y + 0.5 - w.y)
+      if (far < score) [best, score] = [{x: x + 0.5, z: y + 0.5, y: -0.17, tug: null}, far]
+    }
+    return best
+  }
+
+  /** Jedzie w okrągłym włazie w dachu i widać go do pasa, a na drezynie jedzie na wierzchu */
+  #sit(p: Puppet, w: Walker, s: Seat, place: Seating): void {
+    const {doing: d, actor} = p
+    d.x = w.x = w.tx = p.lastX = s.x
+    d.z = w.y = w.ty = p.lastY = s.y
+    d.y = s.z + place.floor - (place.how === 'pompuje' ? 0 : actor.figure.seat) - (place.how === 'dach' ? 0.13 : 0)
+    d.yaw = PI / 2 - s.angle + (place.back ? PI : 0)
+    d.speed = p.speed = 0
+    d.seat = place.how === 'dach' ? 'siedzi' : place.how
+    d.half = place.back
+    d.haul = world.moving.get(w.info.riding!)?.motion.v ?? 0
+    d.gear = d.activity = null
+    d.run = false
+    d.water = null
+  }
+
+  // --- Drobiazgi wokół postaci ---
+
+  #extras(p: Puppet, dt: number, far: number): void {
+    const {actor, doing: d} = p
+    if (actor.flashing) lamps.flash({x: d.x + sin(actor.yaw) * 0.8, z: d.z + cos(actor.yaw) * 0.8, r: 3.4, color: '#e8f2ff', power: 2.6})
+    if (d.gear && d.gear !== 'sanki') {
+      lamps.flash({
+        x: d.x + sin(actor.yaw) * 0.2,
+        z: d.z + cos(actor.yaw) * 0.2,
+        r: 3.6,
+        color: '#ffe2ae',
+        power: 1.1,
+        angle: PI / 2 - actor.yaw,
+        cone: 0.5
+      })
+    }
+    if (far > 45) return
+    p.puff += dt
+    const at = (kind: Parameters<Bits['add']>[0], up: number, side: number, o: Parameters<Bits['add']>[4]): void =>
+      this.#bits.add(kind, d.x + cos(actor.yaw) * side, d.y + up, d.z - sin(actor.yaw) * side, o)
+    const {top, eye} = actor.figure
+    switch (actor.doing) {
+      case 'gest-spi':
+        if (p.puff > 1.5) {
+          p.puff = 0
+          at('zet', top * 0.8, -0.12, {vy: 0.22, vx: 0.05, life: 2.4, size: 0.9})
+        }
+        break
+      case 'gest-placze':
+        if (p.puff > 0.13) {
+          p.puff = 0
+          const side = Math.random() < 0.5 ? 1 : -1
+          at('lza', eye, side * 0.1, {
+            vx: cos(actor.yaw) * side * 0.5 + sin(actor.yaw) * 0.3,
+            vz: -sin(actor.yaw) * side * 0.5 + cos(actor.yaw) * 0.3,
+            vy: 0.9,
+            fall: 5,
+            life: 0.55
+          })
+        }
+        break
+      case 'gest-tanczy':
+        if (p.puff > 0.55) {
+          p.puff = 0
+          at('nuta', top * 0.9, Math.random() < 0.5 ? 0.2 : -0.2, {vy: 0.4, life: 1.3, size: 0.9})
+        }
+        break
+      case 'trafienie':
+        if (p.puff > 0.28) {
+          p.puff = 0
+          const a = Math.random() * 6
+          this.#bits.add('gwiazda', d.x + cos(a) * 0.17, d.y + top + 0.03, d.z + sin(a) * 0.17, {life: 0.6, vy: 0.1, size: 0.9})
+        }
+        break
+      case 'biegnie':
+        if (actor.step && far < 26) at('kurz', 0.03, (Math.random() - 0.5) * 0.12, {vy: 0.25, life: 0.4, size: 0.7 + Math.random() * 0.5})
+    }
+  }
+
+  // --- Zdarzenia ---
+
+  #effect(e: Effect): void {
+    if (e.t === 'gest') {
+      const p = this.#puppets.get(e.player)
+      if (!p) return
+      p.actor.gesture(e.gesture)
+      this.#crowd.react(e.gesture, p.doing.x, p.doing.z)
+    } else if (e.t === 'krzyk') {
+      const p = this.#puppets.get(e.player)
+      if (!p) return
+      p.actor.shout()
+      this.#crowd.react('krzyk', p.doing.x, p.doing.z)
+    } else if (e.t === 'rzut') this.#throw(e)
+    else if (e.t === 'awans' || e.t === 'brawo') {
+      const p = this.#puppets.get(e.player)
+      if (!p) return
+      p.actor.gesture('kibicuje')
+      this.#burst('gwiazda', p, 9)
+    } else if (e.t === 'prezent') {
+      for (const id of [e.player, e.to]) {
+        const p = this.#puppets.get(id)
+        if (p) this.#burst('serce', p, 5)
       }
-      const image = await svgImage(
-        composeAnimal(look, i % 4 === 0 ? 'sad' : 'idle'),
-        w * 0.92,
-        h * 0.92,
-        `${BOX.x} ${BOX.y} ${BOX.w} ${BOX.h}`
-      )
-      cutout(ctx, image, w * i + w * 0.04, h * 0.04, w * 0.92, h * 0.92)
+      this.#puppets.get(e.to)?.actor.trick('podskok')
     }
-    const texture = new CanvasTexture(canvas)
-    texture.colorSpace = SRGBColorSpace
-    const material = new MeshLambertMaterial({map: texture, transparent: true, alphaTest: 0.35})
-    material.onBeforeCompile = shader => {
-      // Każda kopia bierze inny rysunek z paska, wybrany numerem egzemplarza
-      shader.vertexShader = shader.vertexShader.replace(
-        '#include <uv_vertex>',
-        `#include <uv_vertex>\nvMapUv = vec2((vMapUv.x + mod(float(gl_InstanceID) * 7.0 + floor(instanceMatrix[3].x) * 3.0, ${kinds}.0)) / ${kinds}.0, vMapUv.y);`
-      )
-    }
-    const s = 0.62
-    const mesh = new InstancedMesh(new PlaneGeometry((s * BOX.w) / BOX.h, s).translate(0, s / 2, 0), material, MAX_CROWD)
-    mesh.frustumCulled = false
-    mesh.castShadow = true
-    mesh.count = 0
-    this.#crowd = mesh
-    this.#scene.add(mesh)
   }
 
-  /** Na peronie stoi tylu ludzi, ilu czeka, ale najwyżej tylu, ilu się zmieści */
-  #placeCrowd(dt: number, yaw: number, focusX: number, focusY: number): void {
-    const mesh = this.#crowd
-    if (!mesh) return
-    this.#crowdAt += dt
-    const matrix = new Matrix4()
-    const spot = new Vector3()
-    const turn = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), yaw)
-    const size = new Vector3(1, 1, 1)
-    let n = 0
-    for (const s of world.stations.values()) {
-      if (Math.hypot(s.x - focusX, s.y - focusY) > 60) continue
-      let count = 0
-      for (const [, many] of s.waiting) count += many
-      const shown = Math.min(count, 6 + s.level * 8, MAX_CROWD - n)
-      const reach = s.level === 1 ? 0.4 : 0.4 + Math.min(1, s.level * 0.25)
-      const level = levelOf(s.x, s.y) + 0.17
-      const ax = DX[s.axis]
-      const ay = DY[s.axis]
-      const al = Math.hypot(ax, ay)
-      const bx = DX[s.side]
-      const by = DY[s.side]
-      const bl = Math.hypot(bx, by)
-      for (let i = 0; i < shown; i++) {
-        const u = (((i * 0.618) % 1) * 2 - 1) * reach
-        const v = 0.44 + ((i * 0.381) % 1) * 0.3
-        // Co jakiś czas ktoś podskakuje, żeby zobaczyć, czy już jedzie
-        const hop = Math.max(0, Math.sin(this.#crowdAt * 2.4 + i * 2.1 + s.id) - 0.86) * 0.7
-        spot.set(s.x + 0.5 + (ax / al) * u + (bx / bl) * v, level + hop, s.y + 0.5 + (ay / al) * u + (by / bl) * v)
-        mesh.setMatrixAt(n++, matrix.compose(spot, turn, size))
-      }
+  #burst(kind: 'gwiazda' | 'serce', p: Puppet, many: number): void {
+    const {doing: d, actor} = p
+    for (let i = 0; i < many; i++) {
+      const a = (i / many) * PI * 2
+      this.#bits.add(kind, d.x, d.y + actor.figure.top * 0.8, d.z, {
+        vx: cos(a) * 0.7,
+        vz: sin(a) * 0.7,
+        vy: 1.6 + Math.random() * 0.5,
+        fall: 3.2,
+        life: 1.1,
+        size: 1.1
+      })
     }
-    mesh.count = n
-    mesh.instanceMatrix.needsUpdate = true
+  }
+
+  #throw(e: Extract<Effect, {t: 'rzut'}>): void {
+    const p = this.#puppets.get(e.player)
+    if (p) {
+      p.doing.yaw = p.actor.yaw = atan2(e.tx - e.x, e.ty - e.y)
+      p.actor.toss()
+    }
+    const fly = (): void => {
+      const target = e.hit === null ? undefined : this.#puppets.get(e.hit)
+      const ground = world.ground(e.tx, e.ty)
+      const to: [number, number, number] = target ? [target.doing.x, target.doing.y + 0.34, target.doing.z] : [e.tx, ground + 0.03, e.ty]
+      const from: [number, number, number] = p ? p.actor.hand : [e.x, world.ground(e.x, e.y) + 0.45, e.y]
+      this.#bits.throwIt(e.what, from, to, () => {
+        this.#bits.splash(e.what, to[0], to[1], to[2], ground)
+        target?.actor.hit()
+      })
+    }
+    // Kulka opuszcza łapę dopiero w połowie zamachu
+    this.#later.push({at: Actor.RELEASE, run: fly})
+  }
+
+  readonly #later: {at: number; run: () => void}[] = []
+
+  /** Odliczanie do rzeczy, które mają się stać za chwilę */
+  #tick(dt: number): void {
+    for (let i = this.#later.length - 1; i >= 0; i--) {
+      const l = this.#later[i]!
+      if ((l.at -= dt) > 0) continue
+      this.#later.splice(i, 1)
+      l.run()
+    }
   }
 }
