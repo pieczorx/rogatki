@@ -1,0 +1,208 @@
+import {type Dir, DIRS, DX, DY, opposite, type Point, stepLength} from './geo.ts'
+
+/**
+ * Ruch pociągu po torach. Ścieżka to pole startowe i kolejne kierunki. Odcinek nr i przebiega przez pole nr i:
+ * od środka krawędzi, którą pociąg wjeżdża, do środka krawędzi, którą wyjeżdża, po krzywej z punktem kontrolnym w środku pola.
+ * Pierwszy odcinek zaczyna się w środku pola, a ostatni w nim kończy.
+ */
+export interface Motion {
+  x: number
+  y: number
+  dirs: Dir[]
+  /** Numer pola, na którym jest czoło pociągu */
+  seg: number
+  /** Ile czoło przejechało w tym polu */
+  d: number
+  v: number
+  /** Prędkość, do której pociąg dąży */
+  target: number
+  acc: number
+  brake: number
+}
+
+export interface Pose {
+  x: number
+  y: number
+  /** Kierunek jazdy w radianach: 0 to wschód, rośnie w stronę południa */
+  angle: number
+}
+
+const STEPS = 24
+
+const curve = (from: Dir, to: Dir, t: number): Pose => {
+  // Punkty względem środka pola
+  const ax = -DX[from] / 2
+  const ay = -DY[from] / 2
+  const bx = DX[to] / 2
+  const by = DY[to] / 2
+  const u = 1 - t
+  return {x: u * u * ax + t * t * bx, y: u * u * ay + t * t * by, angle: Math.atan2(-u * ay + t * by, -u * ax + t * bx)}
+}
+
+interface Arc {
+  length: number
+  /** Długość łuku w kolejnych krokach parametru, do jazdy ze stałą prędkością */
+  table: Float64Array
+}
+
+const ARCS: Arc[] = DIRS.flatMap(from =>
+  DIRS.map(to => {
+    const table = new Float64Array(STEPS + 1)
+    let last = curve(from, to, 0)
+    for (let i = 1; i <= STEPS; i++) {
+      const next = curve(from, to, i / STEPS)
+      table[i] = table[i - 1]! + Math.hypot(next.x - last.x, next.y - last.y)
+      last = next
+    }
+    return {length: table[STEPS]!, table}
+  })
+)
+
+const arcOf = (from: Dir, to: Dir): Arc => ARCS[from * 8 + to]!
+
+export const arcLength = (from: Dir, to: Dir): number => arcOf(from, to).length
+
+/** Liczba pól ścieżki */
+export const tilesIn = (m: Motion): number => m.dirs.length + 1
+
+export function segmentLength(m: Motion, i: number): number {
+  const into = m.dirs[i - 1]
+  const out = m.dirs[i]
+  if (into === undefined) return out === undefined ? 0 : stepLength(out) / 2
+  if (out === undefined) return stepLength(into) / 2
+  return arcLength(into, out)
+}
+
+export function tileAt(m: Motion, i: number): Point {
+  let {x, y} = m
+  for (let k = 0; k < i; k++) {
+    x += DX[m.dirs[k]!]
+    y += DY[m.dirs[k]!]
+  }
+  return {x, y}
+}
+
+export const headTile = (m: Motion): Point => tileAt(m, m.seg)
+
+/** Kierunek, w którym pociąg wjechał na pole nr i */
+export const headingAt = (m: Motion, i: number): Dir | null => m.dirs[i - 1] ?? m.dirs[i] ?? null
+
+function poseIn(m: Motion, i: number, d: number, tile: Point): Pose {
+  const into = m.dirs[i - 1]
+  const out = m.dirs[i]
+  const cx = tile.x + 0.5
+  const cy = tile.y + 0.5
+  if (into === undefined || out === undefined) {
+    const dir = into ?? out
+    if (dir === undefined) return {x: cx, y: cy, angle: 0}
+    const angle = Math.atan2(DY[dir], DX[dir])
+    const along = into === undefined ? d : d - stepLength(dir) / 2
+    return {x: cx + Math.cos(angle) * along, y: cy + Math.sin(angle) * along, angle}
+  }
+  const {table, length} = arcOf(into, out)
+  const at = Math.max(0, Math.min(length, d))
+  let k = 0
+  while (k < STEPS - 1 && table[k + 1]! < at) k++
+  const span = table[k + 1]! - table[k]!
+  const p = curve(into, out, (k + (span ? (at - table[k]!) / span : 0)) / STEPS)
+  return {x: cx + p.x, y: cy + p.y, angle: p.angle}
+}
+
+/** Punkt pociągu oddalony od czoła o `behind`; ujemne wybiega przed czoło. Poza ścieżką zostaje na jej końcu. */
+export function poseAt(m: Motion, behind = 0): Pose {
+  let i = m.seg
+  let d = m.d - behind
+  while (i < tilesIn(m) - 1 && d > segmentLength(m, i)) d -= segmentLength(m, i++)
+  while (d < 0 && i > 0) {
+    i--
+    d += segmentLength(m, i)
+  }
+  return poseIn(m, i, Math.max(0, d), tileAt(m, i))
+}
+
+/** Droga od czoła do końca znanej ścieżki */
+export function roomAhead(m: Motion): number {
+  let sum = segmentLength(m, m.seg) - m.d
+  for (let i = m.seg + 1; i < tilesIn(m); i++) sum += segmentLength(m, i)
+  return sum
+}
+
+/** Droga od czoła do środka pola nr i */
+export function distanceToTile(m: Motion, i: number): number {
+  if (i < m.seg) return -1
+  let sum = -m.d
+  for (let k = m.seg; k < i; k++) sum += segmentLength(m, k)
+  return sum + (i === 0 ? 0 : i === tilesIn(m) - 1 ? segmentLength(m, i) : segmentLength(m, i) / 2)
+}
+
+export const brakingDistance = (v: number, brake: number): number => (v * v) / (2 * brake)
+
+/** Najszybciej, jak wolno jechać, żeby stanąć w podanej odległości */
+export const speedToStop = (room: number, brake: number): number => Math.sqrt(Math.max(0, 2 * brake * room))
+
+/**
+ * Przesuwa pociąg o czas dt. Nie wyjeżdża poza znaną ścieżkę: na jej końcu staje.
+ * Zwraca, ile pól czoło minęło. Tego samego kodu używa serwer i klient.
+ */
+export function advance(m: Motion, dt: number): number {
+  const from = m.v
+  m.v = m.v < m.target ? Math.min(m.target, m.v + m.acc * dt) : Math.max(m.target, m.v - m.brake * dt)
+  let move = ((from + m.v) / 2) * dt
+  let passed = 0
+  while (move > 0) {
+    const left = segmentLength(m, m.seg) - m.d
+    if (move < left) {
+      m.d += move
+      break
+    }
+    if (m.seg >= tilesIn(m) - 1) {
+      m.d += Math.max(0, left)
+      m.v = 0
+      break
+    }
+    move -= left
+    m.seg++
+    m.d = 0
+    passed++
+  }
+  return passed
+}
+
+/** Skraca ścieżkę za pociągiem, zostawiając tyle, ile zajmują wagony */
+export function trimTail(m: Motion, length: number): void {
+  let i = m.seg
+  let covered = m.d
+  while (covered < length && i > 0) covered += segmentLength(m, --i)
+  // Jedno pole zapasu, bo pierwszy odcinek ścieżki jest o połowę krótszy
+  const cut = i - 1
+  if (cut <= 0) return
+  const start = tileAt(m, cut)
+  m.x = start.x
+  m.y = start.y
+  m.dirs.splice(0, cut)
+  m.seg -= cut
+}
+
+/** Obcina to, co przed pociągiem, za polem nr i */
+export function cutAhead(m: Motion, i: number): void {
+  m.dirs.length = Math.min(m.dirs.length, Math.max(i, m.seg))
+  m.d = Math.min(m.d, segmentLength(m, m.seg))
+}
+
+/** Pociąg o podanej długości zmienia kierunek: ostatni wagon staje się czołem */
+export function reverse(m: Motion, length: number): void {
+  let i = m.seg
+  let d = m.d - length
+  while (d < 0 && i > 0) d += segmentLength(m, --i)
+  const rest = segmentLength(m, i) - Math.max(0, d)
+  // Po jednym polu zapasu z obu stron, żeby odcinki z czołem i ogonem nie zmieniły długości
+  const from = Math.max(0, i - 1)
+  const to = Math.min(m.dirs.length, m.seg + 1)
+  const start = tileAt(m, to)
+  m.x = start.x
+  m.y = start.y
+  m.dirs = m.dirs.slice(from, to).reverse().map(opposite)
+  m.seg = to - i
+  m.d = rest
+  m.v = 0
+}

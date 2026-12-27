@@ -1,0 +1,699 @@
+import {EXPLORE_REWARD, levelFor, OFFLINE_MS, RUN_SPEED, SIGHT, START_MONEY, PRICE_MAX, PRICE_MIN, townValue} from '../shared/balance.ts'
+import {cleanLook, cleanName, DEFAULT_LOOK, type Look} from '../shared/characters.ts'
+import {CHUNK, chunkAt, chunkKey, chunkOf, clamp, DX, DY, hasDir, inChunks, inWorld, SIDES, tileKey, toChunk} from '../shared/geo.ts'
+import {GOALS, type Stat} from '../shared/goals.ts'
+import {cutAhead, headTile, poseAt, tileAt} from '../shared/motion.ts'
+import {
+  type Action,
+  type ActionResult,
+  type BuildingInfo,
+  type ChunkInfo,
+  type CrossingInfo,
+  type Drive,
+  type Me,
+  type PlayerInfo,
+  type StationInfo,
+  TICK_MS,
+  type Toast,
+  type TownInfo,
+  type TrainInfo,
+  VIEW,
+  type Welcome
+} from '../shared/protocol.ts'
+import {WireWriter} from '../shared/wire.ts'
+import {isRock, isWater} from '../shared/worldgen.ts'
+import {act} from './actions.ts'
+import {honk, stepCrossings} from './sim/crossings.ts'
+import {stepIndustry} from './sim/industry.ts'
+import {Network} from './sim/network.ts'
+import {exchange, spawnPassengers} from './sim/passengers.ts'
+import {stepTowns} from './sim/towns.ts'
+import {specOf, stepTrain} from './sim/trains.ts'
+import type {Building, Crossing, Outbox, Player, Station, Town, Train} from './types.ts'
+import type {World} from './world.ts'
+
+/** Odmowa z powodem, który gracz zobaczy na ekranie */
+export class Refusal extends Error {}
+export const refuse = (reason: string): never => {
+  throw new Refusal(reason)
+}
+
+interface Session {
+  player: Player
+  /** Kawałki, które klient ma u siebie */
+  chunks: Set<number>
+  center: number
+  explored: Set<number>
+  /** Zapas drogi na chodzenie: rośnie z czasem, więc opóźnione paczki nie wyglądają jak oszustwo */
+  stride: number
+  strideAt: number
+  run: boolean
+  honkedAt: number
+}
+
+const HORN_MS = 400
+
+export class Game {
+  readonly world: World
+  readonly network: Network
+  readonly out: Outbox
+  readonly sessions = new Map<number, Session>()
+  /** Kawałek -> ilu graczy go ogląda */
+  readonly watched = new Map<number, number>()
+  /** Pociągi, których ruch zmienił się w tym takcie */
+  readonly motionChanged = new Set<Train>()
+  readonly trainsChanged = new Set<Train>()
+  readonly stationsChanged = new Set<Station>()
+  readonly townsChanged = new Set<Town>()
+  readonly clock: () => number
+  readonly random: () => number
+  time: number
+  tick = 0
+
+  readonly #walked = new Set<Player>()
+  readonly #me = new Map<number, Partial<Me>>()
+  readonly #writers = new Map<number, WireWriter>()
+
+  constructor(world: World, out: Outbox, clock: () => number = Date.now, random: () => number = Math.random) {
+    this.world = world
+    this.out = out
+    this.clock = clock
+    this.random = random
+    this.time = clock()
+    this.network = new Network(world)
+    this.#ensureSpawn()
+  }
+
+  #ensureSpawn(): void {
+    if (this.world.spawnTown !== null && this.world.towns.has(this.world.spawnTown)) return
+    const v = this.world.gen.nearestVillage(0, 0)
+    if (!v) throw new Error('Generator nie dał ani jednej wsi koło środka świata')
+    this.world.chunk(toChunk(v.x), toChunk(v.y))
+    this.world.setSpawn([...this.world.towns.values()].find(t => t.site === v.site)!)
+  }
+
+  // --- Wejście i wyjście ---
+
+  /** `key` to skrót klucza z przeglądarki. Ten sam klucz oddaje tę samą postać. */
+  join(key: string, profile: {name: unknown; look: unknown}): Player {
+    const known = this.world.playersByKey.get(key)
+    let player = known === undefined ? undefined : this.world.players.get(known)
+    if (!player) {
+      const spot = this.spawnSpot()
+      player = {
+        id: this.world.newId(),
+        key,
+        name: cleanName(profile.name, 'Gapowicz'),
+        look: cleanLook(profile.look ?? DEFAULT_LOOK),
+        x: spot.x,
+        y: spot.y,
+        money: START_MONEY,
+        xp: 0,
+        level: 1,
+        goal: 0,
+        stats: {},
+        explored: [],
+        riding: null,
+        seen: this.time
+      }
+      this.world.addPlayer(player)
+    }
+    if (!this.canStand(player.x, player.y)) Object.assign(player, this.spawnSpot())
+    player.seen = this.time
+    const session: Session = {
+      player,
+      chunks: new Set(),
+      center: -1,
+      explored: new Set(player.explored),
+      stride: 3,
+      strideAt: this.time,
+      run: false,
+      honkedAt: 0
+    }
+    this.sessions.set(player.id, session)
+    this.world.touch('gracz', player)
+    return player
+  }
+
+  welcome(player: Player): Welcome {
+    const session = this.sessions.get(player.id)!
+    const towns = [...this.world.towns.values()].filter(t => session.explored.has(chunkAt(t.x, t.y)))
+    return {
+      seed: this.world.gen.seed,
+      time: this.time,
+      me: this.meOf(player),
+      profile: {name: player.name, look: player.look},
+      explored: player.explored,
+      towns: towns.map(t => this.townInfo(t)),
+      online: this.sessions.size
+    }
+  }
+
+  /** Po powitaniu: okolica i to, co z niej widać */
+  enter(player: Player): void {
+    this.#look(this.sessions.get(player.id)!)
+    this.explore(player)
+    this.out.chunk(chunkAt(player.x, player.y), 'gracze', [this.playerInfo(player)])
+    this.out.all('online', this.sessions.size)
+  }
+
+  leave(id: number): void {
+    const session = this.sessions.get(id)
+    if (!session) return
+    const {player} = session
+    if (player.riding !== null) this.stepOff(player)
+    player.seen = this.time
+    this.world.touch('gracz', player)
+    for (const key of session.chunks) this.#unwatch(key)
+    this.sessions.delete(id)
+    this.#me.delete(id)
+    this.out.chunk(chunkAt(player.x, player.y), 'bez-gracza', id)
+    this.out.all('online', this.sessions.size)
+  }
+
+  isOnline(id: number): boolean {
+    return this.sessions.has(id)
+  }
+
+  /** Maszyniści nieobecnego właściciela jeżdżą jeszcze jakiś czas */
+  isActive(owner: number): boolean {
+    if (this.sessions.has(owner)) return true
+    const p = this.world.players.get(owner)
+    return !!p && this.time - p.seen < OFFLINE_MS
+  }
+
+  spawnSpot(): {x: number; y: number} {
+    const town = this.world.towns.get(this.world.spawnTown ?? -1)!
+    for (let i = 0; i < 60; i++) {
+      const x = town.x + 0.5 + (this.random() - 0.5) * (4 + i * 0.3)
+      const y = town.y + 0.5 + (this.random() - 0.5) * (4 + i * 0.3)
+      if (this.canStand(x, y) && !this.world.blocked(Math.floor(x), Math.floor(y))) return {x, y}
+    }
+    return {x: town.x + 0.5, y: town.y + 0.5}
+  }
+
+  canStand(px: number, py: number): boolean {
+    const x = Math.floor(px)
+    const y = Math.floor(py)
+    if (!inWorld(x, y)) return false
+    const kind = this.world.kind(x, y)
+    if (isWater(kind)) return (this.world.rail(x, y) | this.world.tram(x, y) | this.world.road(x, y)) !== 0
+    // W górę wchodzi się tylko tunelem
+    return !isRock(kind) || (this.world.rail(x, y) | this.world.tram(x, y)) !== 0
+  }
+
+  // --- Chodzenie i widok ---
+
+  walk(id: number, x: number, y: number, run: boolean): void {
+    const s = this.sessions.get(id)
+    if (!s || s.player.riding !== null || !Number.isFinite(x) || !Number.isFinite(y)) return
+    const p = s.player
+    s.stride = Math.min(RUN_SPEED * 1.5, s.stride + ((this.time - s.strideAt) / 1000) * RUN_SPEED * 1.15)
+    s.strideAt = this.time
+    const move = Math.hypot(x - p.x, y - p.y)
+    if (move > s.stride || !this.canStand(x, y)) {
+      this.tell(p, {x: p.x, y: p.y})
+      return
+    }
+    s.stride -= move
+    s.run = run
+    p.x = x
+    p.y = y
+    this.#walked.add(p)
+  }
+
+  /** Przenosi gracza razem z pociągiem */
+  carry(p: Player, x: number, y: number): void {
+    p.x = x
+    p.y = y
+    const s = this.sessions.get(p.id)
+    if (s && s.center !== chunkAt(x, y)) this.#look(s)
+  }
+
+  #look(s: Session): void {
+    const cx = toChunk(s.player.x)
+    const cy = toChunk(s.player.y)
+    s.center = chunkKey(cx, cy)
+    const wanted = new Set<number>()
+    for (let x = cx - VIEW; x <= cx + VIEW; x++) for (let y = cy - VIEW; y <= cy + VIEW; y++) if (inChunks(x, y)) wanted.add(chunkKey(x, y))
+    for (const key of s.chunks) {
+      if (wanted.has(key)) continue
+      s.chunks.delete(key)
+      this.#unwatch(key)
+      this.out.unwatch(s.player.id, key)
+    }
+    for (const key of wanted) {
+      if (s.chunks.has(key)) continue
+      s.chunks.add(key)
+      this.watched.set(key, (this.watched.get(key) ?? 0) + 1)
+      this.out.watch(s.player.id, key)
+      this.out.player(s.player.id, 'kawalek', this.chunkInfo(key))
+    }
+  }
+
+  #unwatch(key: number): void {
+    const n = (this.watched.get(key) ?? 0) - 1
+    if (n > 0) this.watched.set(key, n)
+    else this.watched.delete(key)
+  }
+
+  explore(p: Player): void {
+    const s = this.sessions.get(p.id)
+    if (!s) return
+    const fresh: number[] = []
+    for (let cx = toChunk(p.x - SIGHT); cx <= toChunk(p.x + SIGHT); cx++) {
+      for (let cy = toChunk(p.y - SIGHT); cy <= toChunk(p.y + SIGHT); cy++) {
+        const key = chunkKey(cx, cy)
+        if (s.explored.has(key) || !inChunks(cx, cy)) continue
+        const dx = clamp(p.x, cx * CHUNK, (cx + 1) * CHUNK) - p.x
+        const dy = clamp(p.y, cy * CHUNK, (cy + 1) * CHUNK) - p.y
+        if (dx * dx + dy * dy > SIGHT * SIGHT) continue
+        this.world.chunk(cx, cy)
+        s.explored.add(key)
+        p.explored.push(key)
+        fresh.push(key)
+      }
+    }
+    if (!fresh.length) return
+    // Pierwsze rozejrzenie się po okolicy to nie wyprawa
+    const reward = p.explored.length === fresh.length ? 0 : fresh.length
+    this.out.player(p.id, 'odkryte', fresh)
+    const towns = [...this.world.towns.values()].filter(t => fresh.includes(chunkAt(t.x, t.y)))
+    if (towns.length)
+      this.out.player(
+        p.id,
+        'miasta',
+        towns.map(t => this.townInfo(t))
+      )
+    if (reward) {
+      this.earn(p, reward * EXPLORE_REWARD)
+      this.experience(p, reward)
+      this.bump(p, 'odkryte', reward)
+    }
+    this.world.touch('gracz', p)
+  }
+
+  // --- Pociąg pod ręką ---
+
+  drive(id: number, drive: Drive): void {
+    const p = this.sessions.get(id)?.player
+    const t = p?.riding == null ? undefined : this.world.trains.get(p.riding)
+    if (!t || t.driver?.kind !== 'gracz' || t.driver.id !== id) return
+    const throttle = drive.throttle > 0 ? 1 : drive.throttle < 0 ? -1 : 0
+    const steer = drive.steer > 0 ? 1 : drive.steer < 0 ? -1 : 0
+    if (t.steer !== steer) {
+      t.steer = steer
+      // Zwrotnica przed pociągiem ma posłuchać od razu, a nie dopiero za kilkanaście pól
+      t.motion.dirs.length = Math.min(t.motion.dirs.length, t.motion.seg + 1)
+      this.motionChanged.add(t)
+    }
+    t.throttle = throttle
+  }
+
+  honk(id: number): void {
+    const s = this.sessions.get(id)
+    const t = s?.player.riding == null ? undefined : this.world.trains.get(s.player.riding)
+    if (!s || !t || t.driver?.kind !== 'gracz' || t.driver.id !== id || this.time - s.honkedAt < HORN_MS) return
+    s.honkedAt = this.time
+    honk(this, t, s.player)
+  }
+
+  /** Skraca plan jazdy do pól, na których tor nadal leży */
+  trimPlan(t: Train): void {
+    const m = t.motion
+    let {x, y} = tileAt(m, m.seg)
+    for (let i = m.seg; i < m.dirs.length; i++) {
+      const d = m.dirs[i]!
+      if (!hasDir(this.world.mask(t.layer, x, y), d)) {
+        cutAhead(m, i)
+        this.motionChanged.add(t)
+        break
+      }
+      x += DX[d]
+      y += DY[d]
+    }
+    t.route = []
+  }
+
+  stepOff(p: Player): void {
+    const t = this.#getOut(p)
+    if (t) {
+      if (t.driver?.kind === 'gracz' && t.driver.id === p.id) {
+        t.driver = null
+        t.throttle = -1
+        this.trainsChanged.add(t)
+      }
+      const head = headTile(t.motion)
+      const near = [...SIDES.map(d => ({x: head.x + DX[d], y: head.y + DY[d]})), head]
+      const spot = near.find(q => this.canStand(q.x, q.y) && !this.world.blocked(q.x, q.y)) ?? head
+      p.x = spot.x + 0.5
+      p.y = spot.y + 0.5
+    }
+    const s = this.sessions.get(p.id)
+    if (s) {
+      s.stride = 3
+      this.#look(s)
+    }
+    this.tell(p, {riding: null, x: p.x, y: p.y})
+    this.out.chunk(chunkAt(p.x, p.y), 'gracze', [this.playerInfo(p)])
+    this.world.touch('gracz', p)
+  }
+
+  act(id: number, action: Action): ActionResult {
+    const p = this.sessions.get(id)?.player
+    if (!p) return {ok: false, error: 'Najpierw trzeba wejść do gry'}
+    try {
+      return act(this, p, action)
+    } catch (error) {
+      if (error instanceof Refusal) return {ok: false, error: error.message}
+      // Popsuta wiadomość z sieci nie może zatrzymać świata innym
+      console.error('[czynność]', action?.t, error)
+      return {ok: false, error: 'Coś się zacięło, spróbuj jeszcze raz'}
+    }
+  }
+
+  // --- Pieniądze i rozwój ---
+
+  tell(p: Player, patch: Partial<Me>): void {
+    if (!this.sessions.has(p.id)) return
+    const waiting = this.#me.get(p.id)
+    if (waiting) Object.assign(waiting, patch)
+    else this.#me.set(p.id, {...patch})
+  }
+
+  toast(p: Player, text: string, tone: Toast['tone'] = 'info'): void {
+    this.out.player(p.id, 'dymek', {text, tone})
+  }
+
+  earn(p: Player, amount: number): void {
+    p.money += Math.round(amount)
+    this.tell(p, {money: p.money})
+    this.world.touch('gracz', p)
+  }
+
+  /** Pobiera zapłatę albo odmawia. Wołać dopiero, gdy reszta warunków jest sprawdzona. */
+  charge(p: Player, amount: number): void {
+    const cost = Math.round(amount)
+    if (p.money < cost) refuse(`Brakuje ${(cost - p.money).toLocaleString('pl-PL')} zł`)
+    p.money -= cost
+    this.tell(p, {money: p.money})
+    this.world.touch('gracz', p)
+  }
+
+  experience(p: Player, amount: number): void {
+    p.xp += amount
+    const level = levelFor(p.xp)
+    this.tell(p, {xp: p.xp})
+    if (level > p.level) {
+      p.level = level
+      this.tell(p, {level})
+      this.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'awans', player: p.id, level})
+    }
+    this.world.touch('gracz', p)
+  }
+
+  bump(p: Player, stat: Stat, amount = 1): void {
+    p.stats[stat] = (p.stats[stat] ?? 0) + amount
+    this.tell(p, {stats: p.stats as Record<string, number>})
+    for (let goal = GOALS[p.goal]; goal && (p.stats[goal.stat] ?? 0) >= goal.count; goal = GOALS[p.goal]) {
+      p.goal++
+      this.tell(p, {goal: p.goal})
+      this.toast(p, `Zrobione: ${goal.text}. Nagroda ${goal.reward} zł.`, 'dobrze')
+      this.earn(p, goal.reward)
+      this.experience(p, 15 + p.goal * 5)
+    }
+    this.world.touch('gracz', p)
+  }
+
+  // --- Zegar ---
+
+  step(): void {
+    this.time = this.clock()
+    this.tick++
+    const dt = TICK_MS / 1000
+    for (const t of this.world.trains.values()) stepTrain(this, t, dt)
+    if (this.tick % 3 === 0) for (const t of this.world.trains.values()) exchange(this, t, dt * 3)
+    if (this.tick % 5 === 0) this.#explorers()
+    if (this.tick % 10 === 0) {
+      stepCrossings(this)
+      spawnPassengers(this, 1)
+      stepIndustry(this, 1)
+      stepTowns(this, 1)
+    }
+    this.#flush()
+  }
+
+  readonly #wandered = new Set<Player>()
+
+  #explorers(): void {
+    for (const p of this.#wandered) this.explore(p)
+    this.#wandered.clear()
+  }
+
+  #flush(): void {
+    for (const p of this.#walked) {
+      const s = this.sessions.get(p.id)
+      if (!s) continue
+      this.#wandered.add(p)
+      this.world.touch('gracz', p)
+      this.#writer(chunkAt(p.x, p.y)).player({id: p.id, x: p.x, y: p.y, run: s.run})
+      if (s.center !== chunkAt(p.x, p.y)) {
+        // Sąsiedzi z obu kawałków muszą zobaczyć krok, inaczej ludek zostałby u nich na granicy
+        this.#writer(s.center).player({id: p.id, x: p.x, y: p.y, run: s.run})
+        this.#look(s)
+      }
+    }
+    this.#walked.clear()
+
+    for (const t of this.motionChanged) {
+      const {x, y} = headTile(t.motion)
+      this.#writer(chunkAt(x, y)).train(t.id, t.motion)
+    }
+    this.motionChanged.clear()
+
+    if (this.tick % 4 === 0) {
+      for (const t of this.trainsChanged) {
+        const {x, y} = headTile(t.motion)
+        this.out.chunk(chunkAt(x, y), 'pociagi', [this.trainInfo(t)])
+      }
+      this.trainsChanged.clear()
+    }
+    if (this.tick % 10 === 0) {
+      for (const s of this.stationsChanged) this.out.chunk(chunkAt(s.x, s.y), 'stacja', this.stationInfo(s))
+      this.stationsChanged.clear()
+    }
+    if (this.tick % 30 === 0) {
+      for (const t of this.townsChanged) this.out.chunk(chunkAt(t.x, t.y), 'miasta', [this.townInfo(t)])
+      this.townsChanged.clear()
+    }
+    for (const [id, patch] of this.#me) this.out.player(id, 'ja', patch)
+    this.#me.clear()
+  }
+
+  #writer(key: number): WireWriter {
+    let w = this.#writers.get(key)
+    if (!w) this.#writers.set(key, (w = new WireWriter()))
+    return w
+  }
+
+  /** Ruch z tego taktu w podziale na kawałki; bez kawałków, na które nikt nie patrzy */
+  takeMotion(): Map<number, Uint8Array> {
+    const out = new Map<number, Uint8Array>()
+    for (const [key, w] of this.#writers) if (this.watched.has(key) && w.size) out.set(key, w.take())
+    this.#writers.clear()
+    return out
+  }
+
+  readonly #riders = new Map<number, Set<Player>>()
+
+  riders(t: Train): Player[] {
+    return [...(this.#riders.get(t.id) ?? [])]
+  }
+
+  getIn(p: Player, t: Train): void {
+    p.riding = t.id
+    const set = this.#riders.get(t.id)
+    if (set) set.add(p)
+    else this.#riders.set(t.id, new Set([p]))
+  }
+
+  #getOut(p: Player): Train | undefined {
+    if (p.riding === null) return undefined
+    const set = this.#riders.get(p.riding)
+    set?.delete(p)
+    if (!set?.size) this.#riders.delete(p.riding)
+    const t = this.world.trains.get(p.riding)
+    p.riding = null
+    return t
+  }
+
+  // --- Opisy dla klienta ---
+
+  meOf(p: Player): Me {
+    const {id, money, xp, level, x, y, riding, goal} = p
+    return {id, money, xp, level, x, y, riding, goal, stats: p.stats as Record<string, number>}
+  }
+
+  playerInfo(p: Player): PlayerInfo {
+    return {id: p.id, name: p.name, look: p.look, level: p.level, x: p.x, y: p.y, riding: p.riding}
+  }
+
+  nameOf(owner: number | null): string {
+    return (owner === null ? undefined : this.world.players.get(owner)?.name) ?? 'Nikt'
+  }
+
+  trainInfo(t: Train): TrainInfo {
+    const passengers = new Map<number, number>()
+    for (const g of t.groups) passengers.set(g.to, (passengers.get(g.to) ?? 0) + g.count)
+    return {
+      id: t.id,
+      name: t.name,
+      layer: t.layer,
+      owner: t.owner,
+      ownerName: this.nameOf(t.owner),
+      cars: t.cars,
+      driver: t.driver,
+      passengers: [...passengers],
+      seats: specOf(t).seats,
+      stops: t.stops,
+      next: t.next,
+      status: t.status
+    }
+  }
+
+  stationInfo(s: Station): StationInfo {
+    return {...s, waiting: Object.entries(s.waiting).map(([town, n]) => [Number(town), n])}
+  }
+
+  townInfo(t: Town): TownInfo {
+    const {id, name, x, y, owner, protectedUntil} = t
+    return {
+      id,
+      name,
+      x,
+      y,
+      owner,
+      protectedUntil,
+      population: Math.floor(t.population),
+      ownerName: owner === null ? null : this.nameOf(owner),
+      price: this.townPrice(t)
+    }
+  }
+
+  townPrice(t: Town): number | null {
+    const value = townValue(t.population, t.invested)
+    if (t.owner === null) return value
+    if (t.protectedUntil > this.time) return null
+    // Ostatniego miasta nie da się nikomu zabrać
+    let owned = 0
+    for (const other of this.world.towns.values()) if (other.owner === t.owner && ++owned > 1) break
+    return owned > 1 ? Math.round(value * clamp(t.priceFactor, PRICE_MIN, PRICE_MAX)) : null
+  }
+
+  buildingInfo(b: Building): BuildingInfo {
+    const {id, type, x, y, town, owner} = b
+    return {id, type, x, y, town, owner, ...(b.staff ? {staff: b.staff} : {}), ...(Object.keys(b.stock).length ? {stock: b.stock} : {})}
+  }
+
+  crossingInfo(c: Crossing): CrossingInfo {
+    return {...c}
+  }
+
+  chunkInfo(key: number): ChunkInfo {
+    const {x: cx, y: cy} = chunkOf(key)
+    const w = this.world
+    const c = w.chunk(cx, cy)
+    const here = (x: number, y: number): boolean => chunkAt(x, y) === key
+    const trains: TrainInfo[] = []
+    for (const t of w.trains.values()) {
+      const head = headTile(t.motion)
+      if (!here(head.x, head.y)) continue
+      trains.push(this.trainInfo(t))
+      // Opis mówi, co to za pociąg, a gdzie jest, powie najbliższa paczka ruchu
+      this.motionChanged.add(t)
+    }
+    const players: PlayerInfo[] = []
+    for (const s of this.sessions.values()) if (here(s.player.x, s.player.y)) players.push(this.playerInfo(s.player))
+    return {
+      cx,
+      cy,
+      rail: c.rail,
+      tram: c.tram,
+      road: c.road,
+      wire: c.wire,
+      plots: w.plotsIn(key),
+      buildings: [...w.buildingGrid.in(key)].map(id => this.buildingInfo(w.buildings.get(id)!)),
+      stations: [...w.stationGrid.in(key)].map(id => this.stationInfo(w.stations.get(id)!)),
+      crossings: [...w.crossingGrid.in(key)].map(id => this.crossingInfo(w.crossings.get(id)!)),
+      obstacles: [...w.obstacles.values()]
+        .filter(o => here(o.x, o.y))
+        .map(({x, y, kind, variant, nerve}) => ({x, y, kind, variant, nerve})),
+      trains,
+      players
+    }
+  }
+
+  /** Rozsyła zmienione pola do kawałków, w których leżą */
+  sendTiles(tiles: Iterable<{x: number; y: number}>): void {
+    const byChunk = new Map<number, number[]>()
+    const seen = new Set<number>()
+    for (const {x, y} of tiles) {
+      if (seen.has(tileKey(x, y))) continue
+      seen.add(tileKey(x, y))
+      const key = chunkAt(x, y)
+      const list = byChunk.get(key)
+      if (list) list.push(...this.world.tileRecord(x, y))
+      else byChunk.set(key, this.world.tileRecord(x, y))
+    }
+    for (const [key, list] of byChunk) this.out.chunk(key, 'pola', list)
+  }
+
+  setProfile(id: number, profile: {name: unknown; look: unknown}): void {
+    const p = this.sessions.get(id)?.player
+    if (!p) return
+    p.name = cleanName(profile.name, p.name)
+    p.look = cleanLook(profile.look) as Look
+    this.world.touch('gracz', p)
+    this.out.chunk(chunkAt(p.x, p.y), 'gracze', [this.playerInfo(p)])
+  }
+
+  who(id: number, players: number[], trains: number[]): void {
+    const p = players.slice(0, 200).flatMap(n => (this.sessions.has(n) ? [this.playerInfo(this.world.players.get(n)!)] : []))
+    const t = trains.slice(0, 200).flatMap(n => (this.world.trains.has(n) ? [this.world.trains.get(n)!] : []))
+    if (p.length) this.out.player(id, 'gracze', p)
+    if (t.length)
+      this.out.player(
+        id,
+        'pociagi',
+        t.map(train => this.trainInfo(train))
+      )
+    for (const train of t) this.motionChanged.add(train)
+  }
+
+  mapOf(id: number, chunks: number[]): [number, Uint8Array][] {
+    const explored = this.sessions.get(id)?.explored
+    const out: [number, Uint8Array][] = []
+    for (const key of chunks) {
+      if (!explored?.has(key)) continue
+      const {x, y} = chunkOf(key)
+      const {rail, tram, road} = this.world.chunk(x, y)
+      if (!rail && !tram && !road) continue
+      const flags = new Uint8Array(CHUNK * CHUNK)
+      for (let i = 0; i < flags.length; i++) flags[i] = (rail?.[i] ? 1 : 0) | (tram?.[i] ? 2 : 0) | (road?.[i] ? 4 : 0)
+      out.push([key, flags])
+    }
+    return out
+  }
+
+  say(id: number, text: unknown): void {
+    const p = this.sessions.get(id)?.player
+    const clean = cleanName(text, '', 140)
+    if (p && clean) this.out.all('czat', p.id, p.name, clean)
+  }
+
+  /** Środek czoła pociągu w świecie */
+  trainSpot(t: Train): {x: number; y: number} {
+    const {x, y} = poseAt(t.motion)
+    return {x, y}
+  }
+}

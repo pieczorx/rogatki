@@ -1,0 +1,76 @@
+import {reactive, watch} from 'vue'
+import {ANIMAL_IDS, cleanLook, cleanName, DEFAULT_LOOK, FUR_COUNT, GLASSES, HATS, type Look, OUTFITS} from '../shared/characters.ts'
+
+const PROFILE = 'rogatki-profil'
+const KEY = 'rogatki-klucz'
+
+const pick = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)]!
+
+const NAMES = ['Gapowicz', 'Zwrotniczy', 'Kasa nr 3', 'Semafor', 'Podkład', 'Dróżnik', 'Bagaż', 'Pan z Kanapką', 'Rozkład', 'Peron 4a']
+
+export const randomLook = (): Look => ({
+  animal: pick(ANIMAL_IDS),
+  fur: Math.floor(Math.random() * FUR_COUNT),
+  hat: pick(Object.keys(HATS)) as Look['hat'],
+  glasses: Math.random() < 0.45 ? 'brak' : (pick(Object.keys(GLASSES)) as Look['glasses']),
+  outfit: pick(Object.keys(OUTFITS)) as Look['outfit']
+})
+
+function readStore(name: string): string | null {
+  try {
+    return localStorage.getItem(name)
+  } catch {
+    return null
+  }
+}
+
+function writeStore(name: string, value: string): void {
+  try {
+    localStorage.setItem(name, value)
+  } catch {
+    // Tryb prywatny: postać działa do zamknięcia karty
+  }
+}
+
+interface Profile {
+  name: string
+  look: Look
+  sound: number
+  music: number
+  /** Cienie i woda w wyższej jakości; null = gra dobiera sama */
+  quality: 'niska' | 'wysoka' | null
+}
+
+function read(): Profile {
+  let saved: Partial<Record<keyof Profile, unknown>> = {}
+  try {
+    saved = (JSON.parse(readStore(PROFILE) ?? '{}') ?? {}) as typeof saved
+  } catch {
+    // Uszkodzony zapis: zaczynamy od nowa
+  }
+  const volume = (v: unknown, fallback: number): number => (typeof v === 'number' && v >= 0 && v <= 1 ? v : fallback)
+  return {
+    name: cleanName(saved.name, pick(NAMES)),
+    look: saved.look ? cleanLook(saved.look) : {...DEFAULT_LOOK, ...randomLook()},
+    sound: volume(saved.sound, 0.7),
+    music: volume(saved.music, 0.35),
+    quality: saved.quality === 'niska' || saved.quality === 'wysoka' ? saved.quality : null
+  }
+}
+
+export const profile = reactive(read())
+watch(profile, value => writeStore(PROFILE, JSON.stringify(value)), {deep: true, immediate: true})
+
+let key = readStore(KEY)
+
+/** Jedyny dowód, że to ta sama osoba. Kto go ma, ten ma postać, więc nie pokazujemy go poza ustawieniami. */
+export function secretKey(): string {
+  if (!key || key.length < 16) useKey([...crypto.getRandomValues(new Uint8Array(20))].map(b => b.toString(16).padStart(2, '0')).join(''))
+  return key!
+}
+
+/** Klucz z innego urządzenia: po odświeżeniu wraca tamta postać */
+export function useKey(value: string): void {
+  key = value.trim()
+  writeStore(KEY, key)
+}

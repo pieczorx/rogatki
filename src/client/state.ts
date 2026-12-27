@@ -1,0 +1,132 @@
+import {reactive} from 'vue'
+import type {Action, ActionResult, Effect, Me, Toast} from '../shared/protocol.ts'
+import type {Layer, TrackError} from '../shared/rail.ts'
+
+/** Otwarty panel. Naraz jest najwyżej jeden, bo na telefonie drugi by się nie zmieścił. */
+export type Panel =
+  | {kind: 'stacja'; id: number}
+  | {kind: 'sklep'; station: number}
+  | {kind: 'pociag'; id: number}
+  | {kind: 'pociagi'}
+  | {kind: 'miasto'; id: number}
+  | {kind: 'przejazd'; x: number; y: number}
+  | {kind: 'budynki'}
+  | {kind: 'zaloz'; x: number; y: number}
+  | {kind: 'mapa'}
+  | {kind: 'postac'}
+  | {kind: 'ranking'}
+  | {kind: 'cele'}
+  | {kind: 'ustawienia'}
+
+/** Narzędzie w ręku. Null = zwykłe chodzenie. */
+export type BuildTool =
+  | {kind: 'tor'; layer: Layer}
+  | {kind: 'stacja'; layer: Layer}
+  | {kind: 'trakcja'}
+  | {kind: 'droga'}
+  | {kind: 'burz'}
+  | {kind: 'budynek'; type: string}
+  | {kind: 'dzialki'; town: number}
+  | {kind: 'miasto'}
+  | {kind: 'krowa'}
+
+/** Podgląd tego, co stanie się po kliknięciu */
+export interface BuildPlan {
+  /** Null, gdy jeszcze nie wybrano początku */
+  cost: number | null
+  length: number
+  bridges: number
+  tunnels: number
+  crossings: number
+  error: TrackError | string | null
+  /** Początek toru już wybrany, czekamy na koniec */
+  started: boolean
+}
+
+/** To, co można zrobić tu, gdzie się stoi. Pierwsze na liście jest pod głównym przyciskiem. */
+export interface Prompt {
+  id: string
+  text: string
+  /** Nazwa ikony, na przykład wsiadz, stacja, sklep, miasto, przejazd, krzyk */
+  icon: string
+  run: () => void
+}
+
+export interface ToastItem extends Toast {
+  id: number
+}
+
+export interface ChatLine {
+  id: number
+  from: number
+  name: string
+  text: string
+}
+
+export const ui = reactive({
+  phase: 'start' as 'start' | 'laczenie' | 'gra' | 'rozlaczono',
+  me: null as Me | null,
+  online: 0,
+  panel: null as Panel | null,
+  tool: null as BuildTool | null,
+  plan: null as BuildPlan | null,
+  prompts: [] as Prompt[],
+  toasts: [] as ToastItem[],
+  chat: [] as ChatLine[],
+  chatOpen: false,
+  /** Prowadzony pociąg: prędkość 0-1, wybrany kierunek na najbliższym rozjeździe */
+  drive: null as {train: number; speed: number; throttle: -1 | 0 | 1; steer: -1 | 0 | 1; junction: boolean} | null,
+  /** Obrót kamery w radianach, do kompasu i minimapy */
+  heading: 0,
+  /** Godzina w świecie gry, 0-24 */
+  hour: 10
+})
+
+/** Wypełnia je net.ts i game.ts. Panele i wejście wołają tylko to, więc nie zależą od sieci ani od obrazu 3D. */
+export const actions = {
+  act: (_action: Action): Promise<ActionResult> => Promise.resolve({ok: false, error: 'Brak połączenia'}),
+  honk: (): void => undefined,
+  chat: (_text: string): void => undefined,
+  /** Gaz i hamulec z dotyku; klawiatura i pad ustawiają je same */
+  throttle: (_value: -1 | 0 | 1): void => undefined,
+  steer: (_value: -1 | 0 | 1): void => undefined,
+  rotate: (_by: number): void => undefined,
+  zoom: (_by: number): void => undefined,
+  /** Kamera leci na chwilę w inne miejsce świata */
+  lookAt: (_x: number, _y: number): void => undefined,
+  effect: (_effect: Effect): void => undefined
+}
+
+let counter = 0
+
+export function toast(text: string, tone: Toast['tone'] = 'info'): void {
+  const id = ++counter
+  // Ten sam napis kilka razy pod rząd to szum, nie informacja
+  ui.toasts = ui.toasts.filter(t => t.text !== text).slice(-3)
+  ui.toasts.push({id, text, tone})
+  setTimeout(() => (ui.toasts = ui.toasts.filter(t => t.id !== id)), tone === 'zle' ? 5200 : 3800)
+}
+
+export function addChat(from: number, name: string, text: string): void {
+  ui.chat.push({id: ++counter, from, name, text})
+  if (ui.chat.length > 60) ui.chat.shift()
+}
+
+/** Czynność z komunikatem o odmowie. Zwraca wynik, gdy się udała, albo null. */
+export async function act(action: Action): Promise<Extract<ActionResult, {ok: true}> | null> {
+  const result = await actions.act(action)
+  if (result.ok) return result
+  toast(result.error, 'zle')
+  return null
+}
+
+export function openPanel(panel: Panel | null): void {
+  ui.panel = panel
+  if (panel) ui.tool = null
+}
+
+export function useTool(tool: BuildTool | null): void {
+  ui.tool = tool
+  ui.plan = null
+  if (tool) ui.panel = null
+}

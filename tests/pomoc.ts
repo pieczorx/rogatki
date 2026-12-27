@@ -1,0 +1,136 @@
+import {Game} from '../src/server/game.ts'
+import {Store} from '../src/server/store.ts'
+import type {Emit, Outbox, Player, Station, Town, Train} from '../src/server/types.ts'
+import {World} from '../src/server/world.ts'
+import {trackLimits} from '../src/shared/balance.ts'
+import {distance, type Point} from '../src/shared/geo.ts'
+import type {Action, ActionResult} from '../src/shared/protocol.ts'
+import {checkTrack, planTrack} from '../src/shared/rail.ts'
+import {sequence} from '../src/shared/random.ts'
+
+export interface Sent {
+  to: string
+  event: Emit
+}
+
+export class TestGame {
+  readonly game: Game
+  readonly world: World
+  readonly sent: Sent[] = []
+  now = 1_800_000_000_000
+
+  constructor(store = new Store(':memory:'), seed = 1) {
+    this.world = new World(store, seed)
+    const out: Outbox = {
+      chunk: (key, ...event) => void this.sent.push({to: `kawalek:${key}`, event}),
+      player: (id, ...event) => void this.sent.push({to: `gracz:${id}`, event}),
+      all: (...event) => void this.sent.push({to: 'wszyscy', event}),
+      watch: () => undefined,
+      unwatch: () => undefined
+    }
+    this.game = new Game(this.world, out, () => this.now, sequence(seed + 99))
+  }
+
+  join(key: string): Player {
+    const p = this.game.join(key, {name: key, look: null})
+    this.game.enter(p)
+    return p
+  }
+
+  /** Czynność, która ma się udać */
+  do(p: Player, action: Action): Extract<ActionResult, {ok: true}> {
+    const result = this.game.act(p.id, action)
+    if (!result.ok) throw new Error(`${action.t}: ${result.error}`)
+    return result
+  }
+
+  refusal(p: Player, action: Action): string {
+    const result = this.game.act(p.id, action)
+    if (result.ok) throw new Error(`${action.t}: miało się nie udać`)
+    return result.error
+  }
+
+  run(seconds: number, each?: () => boolean | void): boolean {
+    for (let i = 0; i < seconds * 10; i++) {
+      this.now += 100
+      this.game.step()
+      this.game.takeMotion()
+      if (each?.()) return true
+    }
+    return false
+  }
+
+  events<K extends Emit[0]>(name: K): Extract<Emit, [K, ...unknown[]]>[] {
+    return this.sent.filter(s => s.event[0] === name).map(s => s.event as Extract<Emit, [K, ...unknown[]]>)
+  }
+
+  put(p: Player, x: number, y: number): void {
+    p.x = x + 0.5
+    p.y = y + 0.5
+    this.game.carry(p, p.x, p.y)
+    this.game.explore(p)
+  }
+}
+
+export interface Line {
+  from: Town
+  to: Town
+  path: Point[]
+  a: Station
+  b: Station
+  cost: number
+}
+
+/** Pola przy rynku, od których można zacząć tor */
+const starts = (g: TestGame, t: Town, toward: Town): Point[] => {
+  const out: Point[] = []
+  for (let dx = -8; dx <= 8; dx++) {
+    for (let dy = -8; dy <= 8; dy++) {
+      const x = t.x + dx
+      const y = t.y + dy
+      if (Math.max(Math.abs(dx), Math.abs(dy)) >= 5 && !g.world.blocked(x, y) && !g.world.road(x, y)) out.push({x, y})
+    }
+  }
+  return out.sort((a, b) => distance(a.x, a.y, toward.x, toward.y) - distance(b.x, b.y, toward.x, toward.y)).filter((_, i) => i % 9 === 0)
+}
+
+/** Najtańszy tor, na jaki stać nowego gracza, razem z dwiema stacjami */
+export function firstLine(g: TestGame, p: Player): Line {
+  const home = g.world.towns.get(g.world.spawnTown!)!
+  g.put(p, home.x, home.y)
+  const near = [...g.world.towns.values()]
+    .filter(t => t !== home)
+    .sort((a, b) => distance(a.x, a.y, home.x, home.y) - distance(b.x, b.y, home.x, home.y))
+    .slice(0, 5)
+  let best: {to: Town; path: Point[]; cost: number} | null = null
+  for (const to of near) {
+    for (const from of starts(g, home, to).slice(0, 4)) {
+      for (const end of starts(g, to, home).slice(0, 4)) {
+        const path = planTrack(g.world, 'rail', from, end, trackLimits(p.level))
+        if (!path) continue
+        const check = checkTrack(g.world, 'rail', path, trackLimits(p.level))
+        if (!check.error && (!best || check.cost < best.cost)) best = {to, path, cost: check.cost}
+      }
+    }
+  }
+  if (!best) throw new Error('Nie ma dokąd położyć pierwszego toru')
+  const middle = best.path[Math.floor(best.path.length / 2)]!
+  g.put(p, middle.x, middle.y)
+  g.do(p, {t: 'tor', layer: 'rail', path: best.path.map(q => [q.x, q.y])})
+  const station = (points: Point[]): Station => {
+    for (const q of points) {
+      const result = g.game.act(p.id, {t: 'stacja', layer: 'rail', x: q.x, y: q.y})
+      if (result.ok) return g.world.stations.get(result.id!)!
+    }
+    throw new Error('Nie ma gdzie postawić stacji')
+  }
+  const a = station(best.path)
+  const b = station([...best.path].reverse())
+  return {from: home, to: best.to, path: best.path, a, b, cost: best.cost}
+}
+
+export function buyFirst(g: TestGame, p: Player, line: Line, vehicle = 'drezyna'): Train {
+  g.put(p, line.a.x, line.a.y)
+  const id = g.do(p, {t: 'kup-pociag', vehicle, station: line.a.id}).id!
+  return g.world.trains.get(id)!
+}

@@ -1,0 +1,138 @@
+import type {Dir} from './geo.ts'
+import type {Motion} from './motion.ts'
+
+/**
+ * Ruch w okolicy gracza, w bajtach. Serwer raz na takt pisze dla każdego kawałka jeden bufor, a potem skleja klientowi
+ * te, które on widzi, więc zapis musi dać się łączyć zwykłym dopisaniem: rekord za rekordem, bez liczników na początku.
+ */
+const PLAYER = 1
+const TRAIN = 2
+const POSITION = 64
+const DISTANCE = 1000
+const SPEED = 500
+
+export interface PlayerStep {
+  id: number
+  x: number
+  y: number
+  run: boolean
+}
+
+export interface TrainStep {
+  id: number
+  motion: Motion
+}
+
+export class WireWriter {
+  #bytes = new Uint8Array(256)
+  #view = new DataView(this.#bytes.buffer)
+  #at = 0
+
+  get size(): number {
+    return this.#at
+  }
+
+  #room(n: number): void {
+    if (this.#at + n <= this.#bytes.length) return
+    const next = new Uint8Array(Math.max(this.#bytes.length * 2, this.#at + n))
+    next.set(this.#bytes)
+    this.#bytes = next
+    this.#view = new DataView(next.buffer)
+  }
+
+  player(p: PlayerStep): void {
+    this.#room(14)
+    const v = this.#view
+    v.setUint8(this.#at, PLAYER)
+    v.setUint32(this.#at + 1, p.id)
+    v.setInt32(this.#at + 5, Math.round(p.x * POSITION))
+    v.setInt32(this.#at + 9, Math.round(p.y * POSITION))
+    v.setUint8(this.#at + 13, p.run ? 1 : 0)
+    this.#at += 14
+  }
+
+  train(id: number, m: Motion): void {
+    const n = m.dirs.length
+    const packed = Math.ceil(n / 2)
+    this.#room(23 + packed)
+    const v = this.#view
+    let at = this.#at
+    v.setUint8(at, TRAIN)
+    v.setUint32(at + 1, id)
+    v.setInt16(at + 5, m.x)
+    v.setInt16(at + 7, m.y)
+    v.setUint16(at + 9, m.seg)
+    v.setUint16(at + 11, Math.round(m.d * DISTANCE))
+    v.setUint16(at + 13, Math.round(m.v * SPEED))
+    v.setUint16(at + 15, Math.round(m.target * SPEED))
+    v.setUint16(at + 17, Math.min(65535, Math.round(m.acc * SPEED)))
+    v.setUint16(at + 19, Math.min(65535, Math.round(m.brake * SPEED)))
+    v.setUint16(at + 21, n)
+    at += 23
+    for (let i = 0; i < n; i += 2) v.setUint8(at++, m.dirs[i]! | ((m.dirs[i + 1] ?? 0) << 4))
+    this.#at = at
+  }
+
+  /** Kopia zapisanych bajtów; pisak zaczyna od nowa */
+  take(): Uint8Array {
+    const out = this.#bytes.slice(0, this.#at)
+    this.#at = 0
+    return out
+  }
+}
+
+export interface Steps {
+  /** Czas serwera, w którym zapisano ruch */
+  time: number
+  players: PlayerStep[]
+  trains: TrainStep[]
+}
+
+/** Skleja bufory kawałków w jedną wiadomość z czasem serwera na początku */
+export function joinWire(time: number, parts: readonly Uint8Array[]): Uint8Array {
+  let size = 8
+  for (const p of parts) size += p.length
+  const out = new Uint8Array(size)
+  new DataView(out.buffer).setFloat64(0, time)
+  let at = 8
+  for (const p of parts) {
+    out.set(p, at)
+    at += p.length
+  }
+  return out
+}
+
+export function readWire(data: Uint8Array): Steps {
+  const v = new DataView(data.buffer, data.byteOffset, data.byteLength)
+  const out: Steps = {time: v.getFloat64(0), players: [], trains: []}
+  let at = 8
+  while (at < data.length) {
+    const kind = v.getUint8(at)
+    const id = v.getUint32(at + 1)
+    if (kind === PLAYER) {
+      out.players.push({id, x: v.getInt32(at + 5) / POSITION, y: v.getInt32(at + 9) / POSITION, run: v.getUint8(at + 13) === 1})
+      at += 14
+      continue
+    }
+    if (kind !== TRAIN) throw new Error(`Nieznany rekord ruchu: ${kind}`)
+    const n = v.getUint16(at + 21)
+    const dirs: Dir[] = []
+    for (let i = 0; i < n; i++) dirs.push(((v.getUint8(at + 23 + (i >> 1)) >> (i & 1 ? 4 : 0)) & 7) as Dir)
+    out.trains.push({
+      id,
+      motion: {
+        x: v.getInt16(at + 5),
+        y: v.getInt16(at + 7),
+        dirs,
+        seg: v.getUint16(at + 9),
+        d: v.getUint16(at + 11) / DISTANCE,
+        v: v.getUint16(at + 13) / SPEED,
+        target: v.getUint16(at + 15) / SPEED,
+        acc: v.getUint16(at + 17) / SPEED,
+        brake: v.getUint16(at + 19) / SPEED
+      }
+    })
+    at += 23 + Math.ceil(n / 2)
+  }
+  return out
+}

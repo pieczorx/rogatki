@@ -1,0 +1,107 @@
+import type {TrackLimits} from './rail.ts'
+
+/** Wszystkie liczby, którymi stroi się grę. Koszty torów są w rail.ts, ceny pojazdów i budynków w katalogach. */
+
+export const START_MONEY = 1500
+/** Taki pociąg dostaje na start każda nowa osoba */
+export const START_VEHICLE = 'drezyna'
+
+// --- Poziomy ---
+
+/** Doświadczenie potrzebne do wejścia na poziom (poziom 1 = 0) */
+export const xpForLevel = (level: number): number => (level <= 1 ? 0 : Math.round(40 * (level - 1) ** 1.9))
+export const MAX_LEVEL = 30
+
+export function levelFor(xp: number): number {
+  let level = 1
+  while (level < MAX_LEVEL && xp >= xpForLevel(level + 1)) level++
+  return level
+}
+
+export type Tool = 'most' | 'tunel' | 'trakcja' | 'tramwaj' | 'maszynista' | 'miasto' | 'przejazd' | 'droga'
+
+/** Od którego poziomu wolno używać narzędzia. Czego tu nie ma, działa od początku. */
+export const TOOL_LEVEL: Record<Tool, number> = {przejazd: 2, most: 2, maszynista: 3, miasto: 3, droga: 3, tunel: 4, tramwaj: 5, trakcja: 5}
+
+export const canUse = (tool: Tool, level: number): boolean => level >= TOOL_LEVEL[tool]
+export const trackLimits = (level: number): TrackLimits => ({bridges: canUse('most', level), tunnels: canUse('tunel', level)})
+
+// --- Pasażerowie ---
+
+/** Ilu mieszkańców na minutę wychodzi na stację, jako część ludności */
+export const TRAVEL_RATE = 0.28
+export const fare = (distance: number, comfort: number): number => Math.round((4 + 0.36 * distance) * comfort)
+/** Część biletu, którą dostaje właściciel stacji, gdy zatrzymuje się na niej cudzy pociąg */
+export const STATION_SHARE = 0.1
+/** Opłata za każde pole cudzego toru */
+export const TRACK_FEE = 0.15
+export const XP_PER_PASSENGER = 1
+/** Ilu ludzi wsiada albo wysiada na sekundę przez jedne drzwi (jeden wagon) */
+export const BOARD_RATE = 8
+
+// --- Stacje ---
+
+export const MAX_STATION_LEVEL = 5
+export const stationCost = (level: number): number => [0, 90, 450, 1800, 7000, 24_000][level] ?? Infinity
+/** Ile pól od swojego toru stacja obsługuje pociąg */
+export const stationReach = (level: number): number => 1 + level
+export const stationRoom = (level: number): number => [0, 24, 70, 180, 450, 1200][level] ?? 0
+/** Stacja obsługuje miejscowość, jeśli stoi najdalej tyle pól od jej granicy */
+export const STATION_TOWN_REACH = 5
+
+// --- Miasta ---
+
+/** Bok działki, z których układa się granice miasta */
+export const PLOT = 4
+export const FOUND_COST = 5000
+export const FOUND_POPULATION = 12
+/** Tyle pól musi dzielić nowe miasto od sąsiednich środków */
+export const FOUND_SPACING = 24
+export const plotCost = (owned: number): number => 40 + owned * 12
+export const PRICE_MIN = 1
+export const PRICE_MAX = 3
+/** Po kupnie nikt nie może odkupić miasta przez godzinę */
+export const PROTECTION_MS = 60 * 60 * 1000
+
+/** Wycena miasta: ludzie i wszystko, co w nie włożono */
+export const townValue = (population: number, invested: number): number => Math.round(600 + population * 22 + invested * 0.7)
+
+export const TOWN_RANKS: readonly (readonly [number, string])[] = [
+  [0, 'przysiółek'],
+  [40, 'wieś'],
+  [150, 'miasteczko'],
+  [500, 'miasto'],
+  [2000, 'duże miasto'],
+  [8000, 'metropolia']
+]
+export function townRank(population: number): number {
+  let rank = 0
+  while (rank < TOWN_RANKS.length - 1 && population >= TOWN_RANKS[rank + 1]![0]) rank++
+  return rank
+}
+
+// --- Maszyniści i nieobecność ---
+
+export const HIRE_COST = 350
+/** Część zarobku kursu, którą bierze maszynista */
+export const DRIVER_SHARE = 0.18
+export const OFFLINE_SHARE = 0.25
+export const OFFLINE_MS = 8 * 60 * 60 * 1000
+
+// --- Chodzenie ---
+
+/** Pola na sekundę */
+export const WALK_SPEED = 4.2
+export const RUN_SPEED = 7.5
+/** Odkrywają się wszystkie kawałki w tej odległości */
+export const SIGHT = 30
+export const EXPLORE_REWARD = 6
+/** Jak daleko od siebie wolno budować */
+export const BUILD_RANGE = 70
+/** Wsiadać i rozmawiać można z tej odległości */
+export const REACH = 3.2
+
+/** Zwrot za wyburzenie */
+export const REFUND = 0.5
+
+export const zl = (value: number): string => `${Math.round(value).toLocaleString('pl-PL')} zł`

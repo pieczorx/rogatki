@@ -1,0 +1,5 @@
+{
+  "plugins": ["typescript", "unicorn", "vue", "oxc"],
+  "categories": {"correctness": "error", "suspicious": "warn", "perf": "warn"},
+  "rules": {"no-await-in-loop": "off", "no-shadow": "off", "unicorn/no-array-sort": "off", "unicorn/no-array-reverse": "off"}
+}

@@ -1,0 +1,325 @@
+import {HIRE_COST, REACH, REFUND} from '../../shared/balance.ts'
+import {UPGRADES, upgradePrice} from '../../shared/catalog/upgrades.ts'
+import {type Vehicle, vehicleLength} from '../../shared/catalog/types.ts'
+import {VEHICLES, vehicle} from '../../shared/catalog/vehicles.ts'
+import {cleanName} from '../../shared/characters.ts'
+import {chunkAt, distance, tileKey} from '../../shared/geo.ts'
+import {headTile, segmentLength} from '../../shared/motion.ts'
+import type {CarInfo, TrainSummary, Upgrade} from '../../shared/protocol.ts'
+import {pick} from '../../shared/random.ts'
+import {needTool} from '../actions.ts'
+import {type Game, refuse} from '../game.ts'
+import {placeAt, refit, tilesUnder, turnAround} from '../sim/trains.ts'
+import {stationOf} from '../sim/passengers.ts'
+import type {Player, Station, Train} from '../types.ts'
+
+const MAX_TRAINS = 40
+/** Z tylu pól od stacji działa jej kasa i warsztat */
+const SHOP_RANGE = 14
+const COLOR = /^#[0-9a-f]{6}$/i
+
+const DRIVERS = [
+  'Zdzisław',
+  'Halina',
+  'Bożena',
+  'Mietek',
+  'Grażyna',
+  'Heniek',
+  'Danuta',
+  'Rysiek',
+  'Jadwiga',
+  'Waldek',
+  'Krystyna',
+  'Leszek',
+  'Teresa',
+  'Czesiek',
+  'Wiesława',
+  'Kazik'
+]
+
+const known = (id: string): Vehicle => VEHICLES.get(id) ?? refuse('Nie ma takiego pojazdu')
+
+const ownTrain = (g: Game, p: Player, id: number): Train => {
+  const t = g.world.trains.get(id) ?? refuse('Nie ma takiego pociągu')
+  return t.owner === p.id ? t : refuse('To nie twój pociąg')
+}
+
+const stopped = (t: Train): void => {
+  if (t.motion.v > 0) refuse('Najpierw zatrzymaj pociąg')
+}
+
+/** Stacja, na której stoi pociąg: tylko tam można go przebudować */
+const inWorkshop = (g: Game, t: Train): Station => {
+  stopped(t)
+  return stationOf(g, t) ?? refuse('Pociąg musi stać na stacji')
+}
+
+const affordable = (p: Player, v: Vehicle): void => {
+  if (v.level > p.level) refuse(`${v.name}: od poziomu ${v.level}`)
+}
+
+const changed = (g: Game, t: Train): void => {
+  refit(t)
+  g.trainsChanged.add(t)
+  g.world.touch('pociag', t)
+}
+
+export function buyTrain(g: Game, p: Player, type: string, stationId: number): number {
+  const v = known(type)
+  const s = g.world.stations.get(stationId) ?? refuse('Nie ma takiej stacji')
+  if (!v.traction) refuse('Sam wagon nie pojedzie')
+  const layer = v.class === 'tramwaj' ? 'tram' : 'rail'
+  if (layer !== s.layer) refuse(layer === 'tram' ? 'Tramwaj potrzebuje przystanku tramwajowego' : 'Pociąg potrzebuje stacji kolejowej')
+  if (distance(p.x, p.y, s.x + 0.5, s.y + 0.5) > SHOP_RANGE) refuse('Trzeba podejść do stacji')
+  affordable(p, v)
+  let owned = 0
+  for (const t of g.world.trains.values()) if (t.owner === p.id) owned++
+  if (owned >= MAX_TRAINS) refuse(`Jedna osoba może mieć ${MAX_TRAINS} pociągów`)
+  if (v.price === 0 && [...g.world.trains.values()].some(t => t.owner === p.id && t.cars[0]!.type === type))
+    refuse('Darmowy egzemplarz jest jeden na osobę')
+  g.charge(p, v.price)
+  const t: Train = {
+    id: g.world.newId(),
+    name: v.name,
+    owner: p.id,
+    layer,
+    cars: [{type}],
+    motion: placeAt(g, s, vehicleLength(v)),
+    groups: [],
+    driver: null,
+    throttle: 0,
+    steer: 0,
+    stops: [],
+    next: 0,
+    route: [],
+    status: 'stacja',
+    waitUntil: 0,
+    earned: 0
+  }
+  g.world.addTrain(t)
+  announce(g, t)
+  if (v.price) g.bump(p, 'pojazdy')
+  if (layer === 'tram') g.bump(p, 'tramwaje')
+  g.experience(p, v.price ? 10 : 2)
+  return t.id
+}
+
+/** Nowy pociąg albo pociąg w nowym miejscu: opis i ruch od razu, bez czekania na najbliższą paczkę */
+function announce(g: Game, t: Train): void {
+  const {x, y} = headTile(t.motion)
+  g.out.chunk(chunkAt(x, y), 'pociagi', [g.trainInfo(t)])
+  g.motionChanged.add(t)
+}
+
+export function buyCar(g: Game, p: Player, id: number, type: string): undefined {
+  const t = ownTrain(g, p, id)
+  const v = known(type)
+  const s = inWorkshop(g, t)
+  const lead = vehicle(t.cars[0]!.type)
+  // Dwa takie same zespoły można spiąć, ale lokomotywa w środku składu niczego by nie dała
+  const coupled = v.id === lead.id && lead.class !== 'lokomotywa' && lead.pull > 0
+  if (v.traction && !coupled) refuse('Doczepiać można wagony')
+  if (t.layer === 'tram' && !coupled) refuse('Do tramwaju doczepia się tylko taki sam wóz')
+  if (t.cars.length - 1 >= lead.pull) refuse(`${lead.name} nie uciągnie więcej`)
+  affordable(p, v)
+  g.charge(p, v.price)
+  t.cars.push({type})
+  changed(g, t)
+  t.motion = placeAt(
+    g,
+    s,
+    t.cars.reduce((sum, c) => sum + vehicleLength(vehicle(c.type)), 0)
+  )
+  t.route = []
+  g.motionChanged.add(t)
+  g.bump(p, 'wagony')
+}
+
+const worth = (c: CarInfo): number => {
+  const v = vehicle(c.type)
+  const extras = (c.upgrades ?? []).reduce(
+    (sum, id) =>
+      sum +
+      upgradePrice(
+        UPGRADES.find(u => u.id === id)!,
+        v.price
+      ),
+    0
+  )
+  return (v.price + extras) * REFUND
+}
+
+export function sellCar(g: Game, p: Player, id: number, index: number): undefined {
+  const t = ownTrain(g, p, id)
+  inWorkshop(g, t)
+  const car = t.cars[index]
+  if (!car || index === 0) return refuse('Nie ma takiego wagonu')
+  t.cars.splice(index, 1)
+  // Kto siedział w odczepionym wagonie, przesiada się, a jak brak miejsc, zostaje na peronie
+  let seats = t.cars.reduce((sum, c) => sum + vehicle(c.type).seats, 0)
+  t.groups = t.groups.flatMap(group => {
+    const count = Math.min(group.count, seats)
+    seats -= count
+    return count ? [{...group, count}] : []
+  })
+  changed(g, t)
+  g.earn(p, worth(car))
+}
+
+export function sellTrain(g: Game, p: Player, id: number): undefined {
+  const t = ownTrain(g, p, id)
+  inWorkshop(g, t)
+  for (const rider of g.riders(t)) g.stepOff(rider)
+  g.world.removeTrain(t)
+  const {x, y} = headTile(t.motion)
+  g.motionChanged.delete(t)
+  g.trainsChanged.delete(t)
+  g.out.chunk(chunkAt(x, y), 'bez-pociagu', t.id)
+  g.earn(
+    p,
+    t.cars.reduce((sum, c) => sum + worth(c), 0)
+  )
+}
+
+export function upgradeTrain(g: Game, p: Player, id: number, upgrade: Upgrade): undefined {
+  const t = ownTrain(g, p, id)
+  inWorkshop(g, t)
+  const type = UPGRADES.find(u => u.id === upgrade) ?? refuse('Nie ma takiego ulepszenia')
+  const lead = t.cars[0]!
+  if (lead.upgrades?.includes(upgrade)) refuse('To już jest zamontowane')
+  const wholeTrain = upgrade === 'fotele' || upgrade === 'klima'
+  const price = t.cars.reduce((sum, c, i) => (i === 0 || wholeTrain ? sum + vehicle(c.type).price : sum), 0)
+  g.charge(p, upgradePrice(type, price))
+  for (const c of wholeTrain ? t.cars : [lead]) if (!c.upgrades?.includes(upgrade)) c.upgrades = [...(c.upgrades ?? []), upgrade]
+  changed(g, t)
+  g.experience(p, 8)
+}
+
+export function paint(g: Game, p: Player, id: number, index: number, colors: {body: string; accent: string} | null): undefined {
+  const t = ownTrain(g, p, id)
+  const car = t.cars[index] ?? refuse('Nie ma takiego wagonu')
+  if (colors === null) delete car.paint
+  else if (COLOR.test(colors?.body) && COLOR.test(colors.accent))
+    car.paint = {body: colors.body.toLowerCase(), accent: colors.accent.toLowerCase()}
+  else refuse('Zły kolor')
+  changed(g, t)
+}
+
+export function renameTrain(g: Game, p: Player, id: number, name: string): undefined {
+  const t = ownTrain(g, p, id)
+  t.name = cleanName(name, t.name, 24)
+  changed(g, t)
+}
+
+export function board(g: Game, p: Player, id: number): undefined {
+  const t = g.world.trains.get(id) ?? refuse('Nie ma takiego pociągu')
+  if (p.riding !== null) refuse('Już siedzisz w pociągu')
+  if (t.motion.v > 0.6) refuse('Nie wskakuj w biegu')
+  if (!tilesUnder(t).some(q => distance(q.x + 0.5, q.y + 0.5, p.x, p.y) <= REACH)) refuse('Trzeba podejść do pociągu')
+  g.getIn(p, t)
+  // Właściciel siada za sterem, a gość jedzie jako pasażer
+  if (t.driver === null && t.owner === p.id) {
+    t.driver = {kind: 'gracz', id: p.id}
+    t.throttle = 0
+    if (t.motion.v === 0) t.status = stationOf(g, t) ? 'stacja' : 'postoj'
+  }
+  const spot = g.trainSpot(t)
+  g.carry(p, spot.x, spot.y)
+  g.tell(p, {riding: t.id})
+  g.out.chunk(chunkAt(p.x, p.y), 'gracze', [g.playerInfo(p)])
+  g.trainsChanged.add(t)
+}
+
+export function turn(g: Game, p: Player): undefined {
+  const t = p.riding === null ? undefined : g.world.trains.get(p.riding)
+  if (!t || t.driver?.kind !== 'gracz' || t.driver.id !== p.id) return refuse('Nie prowadzisz pociągu')
+  stopped(t)
+  turnAround(g, t)
+}
+
+/** Laweta: pociąg, który gdzieś utknął, wraca na wybraną stację bez pasażerów */
+export function recall(g: Game, p: Player, id: number, stationId: number): undefined {
+  const t = ownTrain(g, p, id)
+  stopped(t)
+  const s = g.world.stations.get(stationId) ?? refuse('Nie ma takiej stacji')
+  if (s.layer !== t.layer) refuse('Ten pociąg tam nie dojedzie')
+  for (const rider of g.riders(t)) g.stepOff(rider)
+  const from = headTile(t.motion)
+  g.out.chunk(chunkAt(from.x, from.y), 'bez-pociagu', t.id)
+  t.groups = []
+  t.route = []
+  t.motion = placeAt(
+    g,
+    s,
+    t.cars.reduce((sum, c) => sum + vehicleLength(vehicle(c.type)), 0)
+  )
+  t.status = 'stacja'
+  t.waitUntil = 0
+  g.world.touch('pociag', t)
+  announce(g, t)
+}
+
+export function hire(g: Game, p: Player, id: number, stops: number[]): undefined {
+  needTool(p, 'maszynista')
+  const t = ownTrain(g, p, id)
+  if (t.driver?.kind === 'gracz') refuse('Najpierw wysiądź z tego pociągu')
+  const unique = stops.filter((s, i) => s !== stops[i - 1])
+  if (unique.length < 2 || unique.length > 12) refuse('Kurs potrzebuje od 2 do 12 stacji')
+  const stations = unique.map(s => g.world.stations.get(s) ?? refuse('Nie ma takiej stacji'))
+  if (stations.some(s => s.layer !== t.layer)) refuse('Ten pociąg tam nie dojedzie')
+  const {x, y} = headTile(t.motion)
+  const home = g.network.component(t.layer, x, y)
+  const apart = stations.find(s => g.network.component(s.layer, s.x, s.y) !== home)
+  if (apart) refuse(`Brak torów do stacji ${apart.name}`)
+  const fresh = t.driver === null
+  if (fresh) {
+    g.charge(p, HIRE_COST)
+    t.driver = {kind: 'maszynista', name: pick(DRIVERS, g.random)}
+    g.bump(p, 'maszynisci')
+  }
+  t.stops = unique
+  t.next = Math.max(
+    0,
+    stations.findIndex(s => tileKey(s.x, s.y) !== tileKey(x, y))
+  )
+  t.throttle = 1
+  t.waitUntil = 0
+  // Zapomina plan poprzedniego maszynisty; nową trasę wybierze przy odjeździe
+  t.route = []
+  if (t.motion.v === 0) {
+    t.motion.dirs.length = t.motion.seg
+    t.motion.d = Math.min(t.motion.d, segmentLength(t.motion, t.motion.seg))
+  }
+  changed(g, t)
+}
+
+export function fire(g: Game, p: Player, id: number): undefined {
+  const t = ownTrain(g, p, id)
+  if (t.driver?.kind !== 'maszynista') refuse('Tu nikt nie pracuje')
+  t.driver = null
+  t.stops = []
+  t.route = []
+  t.throttle = -1
+  changed(g, t)
+}
+
+export function listTrains(g: Game, p: Player): TrainSummary[] {
+  const out: TrainSummary[] = []
+  for (const t of g.world.trains.values()) {
+    if (t.owner !== p.id) continue
+    const spot = g.trainSpot(t)
+    out.push({
+      id: t.id,
+      name: t.name,
+      type: t.cars[0]!.type,
+      layer: t.layer,
+      cars: t.cars.length,
+      status: t.status,
+      driver: t.driver?.kind === 'maszynista' ? t.driver.name : null,
+      earned: t.earned,
+      x: spot.x,
+      y: spot.y
+    })
+  }
+  return out
+}

@@ -1,0 +1,6 @@
+node_modules
+dist
+dane
+.podglad
+.env
+*.log

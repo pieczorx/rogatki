@@ -1,0 +1,119 @@
+# Rogatki: projekt gry
+
+Trwały, wspólny sandbox kolejowy w przeglądarce. **Rogatki** to szlabany na przejeździe i dawne granice miasta, a w tej grze buduje się jedno i drugie. (Nazwa robocza, do potwierdzenia przez użytkownika.)
+
+## Pętla gry
+
+1. Chodzisz ludkiem po świecie, odkrywasz teren i wsie.
+2. Kładziesz tory między dwiema miejscowościami i stawiasz przystanki.
+3. Wsiadasz do pociągu, wozisz ludzi i towary, zarabiasz.
+4. Wydajesz: lepszy tabor, wagony, mosty, tunele, trakcja, przejazdy, miasto.
+5. Miasto rośnie, więc jeździ więcej ludzi. Zatrudniasz maszynistów, a sam budujesz dalej.
+
+Zasady wzięte z poprzedniej gry: bawi humor i robienie czegoś innym, nudzi gra, która gra sama. Mało tekstu, zero tabelek. Zawsze widać **jeden bieżący cel z postępem** (co zrobione, ile zostało).
+
+## Świat
+
+- Kwadratowa siatka, 1 pole = 1 jednostka 3D. Kawałek (chunk) = 32×32 pola. Granica ±8192 pola, za nią ocean.
+- Teren wynika tylko z ziarna (`src/shared/worldgen.ts`), więc klient liczy go sam, a serwer wysyła wyłącznie to, co ktoś zbudował.
+- Rodzaje pól: ocean, morze, jezioro, rzeka, plaża, łąka, pole, las, wzgórze, góra, szczyt.
+- Wsie i drogi między nimi też są z ziarna. Dzięki drogom przejazdy powstają same, gdy ktoś poprowadzi tory.
+- Złoża: drewno, węgiel, ruda, zboże, bursztyn.
+- Odkrywanie jest osobne dla każdego gracza. Nieodkryte kawałki przykrywają chmury, odkryte widać na minimapie.
+
+### Tory
+
+- Pole trzyma maskę 8 kierunków (N, NE, E, …). Tor jedzie po krzywej przez środki pól, skręt najwyżej 90°.
+- **Most i tunel nie są osobnymi obiektami**: tor na wodzie to most, tor w górze to tunel. Różnią się ceną i poziomem, od którego wolno je budować.
+- Osobne warstwy: kolej, tramwaj, droga, trakcja. Tor należy do tego, kto go położył. Jeździć może każdy, a właściciel dostaje opłatę za wjazd obcego pociągu.
+- Pociągi się nie zderzają. Mijanka na jednym torze odbywa się „na wdechu”: oba chudną i przesuwają się w bok. To ratuje wspólny świat przed zakleszczeniem i blokowaniem innych.
+
+### Przejazdy (obowiązkowy motyw)
+
+Kolej × droga = przejazd, na start kategorii D. Prawdziwe polskie kategorie są drabinką ulepszeń:
+
+| Kat. | Co stoi | Ryzyko |
+|---|---|---|
+| D | sam krzyż św. Andrzeja | największe |
+| C | światła | duże |
+| B | półrogatki | średnie, ale można utknąć między nimi |
+| A | pełne rogatki i dróżnik | małe |
+| W | wiadukt | zero |
+
+Gdy zbliża się pociąg, serwer losuje zdarzenie z kategorii, ruchu i ulepszeń. Kierowca wjeżdża pod szlaban, utyka i nie wpada na to, że rogatkę można wyłamać. Co można zrobić:
+- hamować,
+- trąbić, a po kilku razach kierowca rozumie i wyłamuje szlaban,
+- podejść ludkiem i krzyknąć „WYŁAM SZLABAN!”.
+
+Zderzenie to slapstick bez krwi: auto robi fikołka i ląduje w stogu siana, kierowca wysiada z pretensjami. Skutki: postój, koszt naprawy, spóźnienie. Ulepszenie „tabliczka WYŁAM MNIE” zmniejsza ryzyko utknięcia.
+
+### Miasta
+
+- Wieś bez właściciela można kupić. Miasto można założyć samemu, nazwać i wytyczyć mu granice, malując działki 4×4 pola.
+- Mieszkańcy przybywają, gdy przyjeżdżają pasażerowie i towary, a są wolne domy. Domy rosną same przy drogach w granicach miasta.
+- Właściciel stawia budynki: fabryki, kurorty (tylko nad jeziorem albo morzem), bloki, parki, pomniki.
+- **Wykup**: właściciel ustawia cenę od 1× do 3× wyceny, a kupić może każdy. Pieniądze dostaje poprzedni właściciel. Ostatniego miasta nie da się nikomu zabrać, a po zakupie jest godzina ochrony.
+- Fabryka ma miejsca pracy. Obsadzają je dowiezieni ludzie, a surowce dowożą wagony towarowe.
+
+### Pojazdy
+
+`src/shared/catalog/vehicles.ts`: prawdziwe modele i zmyślone, w tym cały dział POLREGIO. Start: drezyna ręczna. Tramwaje mają własne tory i kursują w mieście: najpierw Łódź, potem reszta Polski, sąsiedzi i świat.
+
+## Pociąg w ruchu
+
+Stan ruchu to ścieżka pól, numer pola z czołem, przesunięcie w polu i prędkość (`src/shared/motion.ts`). Serwer liczy 10 razy na sekundę, ale **wysyła tylko zmiany**: nowy odcinek przed pociągiem, inną prędkość docelową, zwrot. Klient tym samym kodem dolicza położenie między wiadomościami.
+
+Na zwrotnicy maszynista wybiera kierunek z wyprzedzeniem. Zatrudniony maszynista dostaje listę stacji i jedzie najkrótszą trasą.
+
+## Ekonomia
+
+Wszystkie liczby są w `src/shared/balance.ts`.
+
+- Bilet: stawka × odległość w linii prostej między stacjami × komfort. Wożenie w kółko nic nie daje.
+- Pasażer ma cel: miejscowość, do której da się dojechać z tej stacji.
+- Poziom gracza rośnie od doświadczenia i odblokowuje narzędzia oraz tabor.
+- Gdy właściciela nie ma, jego maszyniści jeżdżą jeszcze 8 godzin za ćwierć stawki, a potem zjeżdżają na bocznicę.
+
+## Zapis
+
+SQLite wbudowany w Node (`node:sqlite`, WAL), jeden plik `dane/swiat.db`. Świat żyje w pamięci, a zmienione rzeczy trafiają do bazy co 2 sekundy jedną transakcją i przy zamykaniu serwera. Zapisujemy tylko kawałki, które ktoś zmienił.
+
+Gracz nie zakłada konta. Przeglądarka trzyma losowy klucz, serwer jego skrót SHA-256. Ten sam klucz można przenieść na inne urządzenie.
+
+## Sieć
+
+Socket.IO (WebSocket od razu, pakowanie msgpack). Typy w `src/shared/protocol.ts`.
+
+- Klient widzi 5×5 kawałków wokół siebie. Zmiany w kawałku idą do pokoju tego kawałka.
+- Ruch: co 100 ms serwer składa dla każdego kawałka jeden bufor i skleja klientowi te, które on widzi. Koszt rośnie z liczbą kawałków, a nie z liczbą par graczy.
+- Nieznany gracz albo pociąg w buforze: klient sam dopytuje o opis.
+- Klient chodzi od razu, a serwer sprawdza prędkość i teren, w razie oszustwa cofa.
+- Każda czynność za pieniądze to pytanie z potwierdzeniem, a rozstrzyga serwer.
+
+## Wygląd
+
+- Świat 3D z kamerą pod kątem, którą można obracać. Postacie to papierowe wycinanki (rysunki z Szopociągu), zawsze przodem do kamery.
+- Polski krajobraz: rzepak, wierzby, bociany, bloki w pastelach, kapliczki, stogi.
+- Interfejs jak kolejowe druki: żółty plakat „Odjazdy”, granatowe tablice stacyjne, kartonowe bilety. Font Sofia Sans, zrobiony dla komunikacji miejskiej w Sofii.
+- Sterowanie: klawiatura z myszą, dotyk i pad DualSense, wszystko od pierwszego etapu.
+
+## Etapy
+
+1. **Cienki kawałek**: wejście, chodzenie, tor między wsiami, przejazd z pasażerami, zarobek, zapis, druga osoba na żywo.
+2. **Kolej**: mosty, tunele, trakcja, wagony, ulepszenia, maszyniści, tramwaje, katalog z POLREGIO.
+3. **Miasta**: zakładanie, granice, budynki, fabryki, towary, kurorty, wykup.
+4. **Przejazdy** i psikusy.
+5. **Szlif**: wygląd, minimapa, dźwięk, pad, telefon.
+6. **Pomiar** sztucznymi graczami i poprawki.
+
+## Podział plików
+
+| Obszar | Pliki |
+|---|---|
+| Wspólne reguły, bez Node i DOM | `src/shared/` |
+| Stan świata i zapis | `src/server/world.ts`, `store.ts` |
+| Symulacja | `src/server/sim/` |
+| Sieć | `src/server/hub.ts`, `src/client/net.ts` |
+| Obraz 3D | `src/client/render/` |
+| Panele Vue | `src/client/ui/` |
+| Pad, klawiatura, dotyk | `src/client/input/` |

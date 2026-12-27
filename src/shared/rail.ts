@@ -1,0 +1,255 @@
+import {
+  countDirs,
+  type Dir,
+  DIRS,
+  dirsOf,
+  dirTo,
+  DX,
+  DY,
+  hasDir,
+  inWorld,
+  isDiagonal,
+  opposite,
+  type Point,
+  turn,
+  turnBetween
+} from './geo.ts'
+import {MinHeap} from './heap.ts'
+import {isRock, isWater, Terrain} from './worldgen.ts'
+
+export type Layer = 'rail' | 'tram'
+
+/** Wszystko, co reguły torów muszą wiedzieć o świecie. Serwer i klient podają to ze swoich danych. */
+export interface TileView {
+  kind(x: number, y: number): Terrain
+  /** Maski kierunków */
+  rail(x: number, y: number): number
+  tram(x: number, y: number): number
+  road(x: number, y: number): number
+  /** Dom, fabryka, złoże albo inna rzecz, przez którą nie przejedzie pociąg */
+  blocked(x: number, y: number): boolean
+}
+
+export type Structure = 'ziemia' | 'most' | 'tunel'
+
+export const structureAt = (kind: Terrain): Structure => (isWater(kind) ? 'most' : isRock(kind) ? 'tunel' : 'ziemia')
+
+export const RAIL_COST: Record<Structure, number> = {ziemia: 10, most: 60, tunel: 110}
+export const TRAM_COST: Record<Structure, number> = {ziemia: 14, most: 70, tunel: 130}
+export const WIRE_COST = 12
+/** Ocean jest za głęboki na filary */
+export const isBridgeable = (kind: Terrain): boolean => isWater(kind) && kind !== Terrain.OCEAN
+
+export function tileCost(kind: Terrain, layer: Layer): number {
+  const costs = layer === 'rail' ? RAIL_COST : TRAM_COST
+  const base = costs[structureAt(kind)]
+  if (kind === Terrain.FOREST) return base + 4
+  if (kind === Terrain.HILL) return base + 12
+  if (kind === Terrain.PEAK) return base * 2
+  return base
+}
+
+export type TrackError =
+  | 'za-krotki'
+  | 'nie-sasiad'
+  | 'za-swiatem'
+  | 'zajete'
+  | 'za-gleboko'
+  | 'wzdluz-drogi'
+  | 'skos-na-skos'
+  | 'zla-stacja'
+  | 'brak-mostow'
+  | 'brak-tuneli'
+
+export const TRACK_ERRORS: Record<TrackError, string> = {
+  'za-krotki': 'Tor potrzebuje co najmniej dwóch pól',
+  'nie-sasiad': 'Tor nie może przeskakiwać pól',
+  'za-swiatem': 'Tam kończy się świat',
+  zajete: 'Coś tu stoi',
+  'za-gleboko': 'Za głęboko na filary mostu',
+  'wzdluz-drogi': 'Tor może drogę tylko przeciąć, i to na wprost',
+  'skos-na-skos': 'Dwa skosy nie mogą się tu przeciąć',
+  'zla-stacja': 'Przy peronie tor musi biec prosto',
+  'brak-mostow': 'Mosty odblokujesz na wyższym poziomie',
+  'brak-tuneli': 'Tunele odblokujesz na wyższym poziomie'
+}
+
+export interface TrackLimits {
+  bridges: boolean
+  tunnels: boolean
+}
+
+const maskOf = (view: TileView, layer: Layer, x: number, y: number): number => (layer === 'rail' ? view.rail(x, y) : view.tram(x, y))
+
+const isStraight = (mask: number): boolean => countDirs(mask) === 2 && hasDir(mask, opposite(dirsOf(mask)[0]!))
+
+/** Dwie drogi przecinają się czysto: obie biegną prosto i żadna nie idzie wzdłuż drugiej */
+export const crossesCleanly = (mask: number, other: number): boolean =>
+  !mask || !other || (isStraight(mask) && isStraight(other) && !(mask & other))
+
+/** Kolej może ulicę i tramwaj tylko przeciąć. Tramwaj jeździ ulicą, jak chce, ale kolej też tylko przecina. */
+const fits = (view: TileView, layer: Layer, x: number, y: number, mask: number): boolean =>
+  layer === 'rail' ? crossesCleanly(mask, view.road(x, y)) && crossesCleanly(mask, view.tram(x, y)) : crossesCleanly(mask, view.rail(x, y))
+
+/** Dlaczego nie da się połączyć pola z sąsiadem, albo null, gdy się da */
+export function linkError(view: TileView, layer: Layer, x: number, y: number, d: Dir, limits: TrackLimits): TrackError | null {
+  const nx = x + DX[d]
+  const ny = y + DY[d]
+  if (!inWorld(nx, ny)) return 'za-swiatem'
+  if (view.blocked(nx, ny)) return 'zajete'
+  const kind = view.kind(nx, ny)
+  if (isWater(kind)) {
+    if (!isBridgeable(kind)) return 'za-gleboko'
+    if (!limits.bridges) return 'brak-mostow'
+  }
+  if (isRock(kind) && !limits.tunnels) return 'brak-tuneli'
+  if (isDiagonal(d)) {
+    // Drugi skos łączyłby te same cztery pola na krzyż, a tam nie ma pola, na którym mogłaby stanąć zwrotnica
+    const side = turn(d, 2)
+    const ax = x + DX[turn(d, -1)]
+    const ay = y + DY[turn(d, -1)]
+    if (hasDir(view.rail(ax, ay), side) || hasDir(view.tram(ax, ay), side)) return 'skos-na-skos'
+  }
+  return null
+}
+
+export interface TrackCheck {
+  error: TrackError | null
+  /** Numer pola, na którym plan się wykłada */
+  at: number
+  cost: number
+  /** Ile nowych pól toru powstanie */
+  added: number
+  bridges: number
+  tunnels: number
+  crossings: Point[]
+}
+
+/** Sprawdza i wycenia tor biegnący przez kolejne pola. Pola, na których tor już leży, są za darmo. */
+export function checkTrack(view: TileView, layer: Layer, path: readonly Point[], limits: TrackLimits): TrackCheck {
+  const out: TrackCheck = {error: null, at: 0, cost: 0, added: 0, bridges: 0, tunnels: 0, crossings: []}
+  const fail = (error: TrackError, at: number): TrackCheck => ({...out, error, at})
+  if (path.length < 2) return fail('za-krotki', 0)
+  const first = path[0]!
+  if (!inWorld(first.x, first.y)) return fail('za-swiatem', 0)
+  if (view.blocked(first.x, first.y)) return fail('zajete', 0)
+  const firstKind = view.kind(first.x, first.y)
+  if (isWater(firstKind) && !isBridgeable(firstKind)) return fail('za-gleboko', 0)
+  if (isWater(firstKind) && !limits.bridges) return fail('brak-mostow', 0)
+  if (isRock(firstKind) && !limits.tunnels) return fail('brak-tuneli', 0)
+
+  const masks = new Map<string, number>()
+  const key = (p: Point): string => `${p.x},${p.y}`
+  const maskAt = (p: Point): number => masks.get(key(p)) ?? maskOf(view, layer, p.x, p.y)
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1]!
+    const b = path[i]!
+    const d = dirTo(a.x, a.y, b.x, b.y)
+    if (d === null) return fail('nie-sasiad', i)
+    const had = hasDir(maskAt(a), d)
+    const error = had ? null : linkError(view, layer, a.x, a.y, d, limits)
+    if (error) return fail(error, i)
+    masks.set(key(a), maskAt(a) | (1 << d))
+    masks.set(key(b), maskAt(b) | (1 << opposite(d)))
+  }
+  const seen = new Set<string>()
+  for (let i = 0; i < path.length; i++) {
+    const p = path[i]!
+    if (seen.has(key(p))) continue
+    seen.add(key(p))
+    if (!fits(view, layer, p.x, p.y, maskAt(p))) return fail('wzdluz-drogi', i)
+    if (maskOf(view, layer, p.x, p.y)) continue
+    const kind = view.kind(p.x, p.y)
+    out.cost += tileCost(kind, layer)
+    out.added++
+    if (isWater(kind)) out.bridges++
+    if (isRock(kind)) out.tunnels++
+    if (layer === 'rail' && view.road(p.x, p.y)) out.crossings.push(p)
+  }
+  return out
+}
+
+const MAX_STATES = 60_000
+
+/** Najtańszy tor między dwoma polami. Woli proste i łagodne łuki, chętnie korzysta z tego, co już leży. */
+export function planTrack(view: TileView, layer: Layer, from: Point, to: Point, limits: TrackLimits): Point[] | null {
+  if (from.x === to.x && from.y === to.y) return null
+  const pad = 10
+  const x0 = Math.min(from.x, to.x) - pad
+  const y0 = Math.min(from.y, to.y) - pad
+  const w = Math.max(from.x, to.x) + pad - x0 + 1
+  const h = Math.max(from.y, to.y) + pad - y0 + 1
+  if (w * h > 40_000) return null
+  const best = new Float32Array(w * h * 8).fill(Infinity)
+  const back = new Int32Array(w * h * 8).fill(-1)
+  const heap = new MinHeap()
+  const start = (from.y - y0) * w + from.x - x0
+  const goal = (to.y - y0) * w + to.x - x0
+  if (view.blocked(from.x, from.y) || view.blocked(to.x, to.y)) return null
+  const startMask = maskOf(view, layer, from.x, from.y)
+  const straight = RAIL_COST.ziemia
+
+  for (const d of DIRS) {
+    // Z istniejącego toru trzeba umieć wyjechać, a nie tylko go dotknąć
+    if (startMask && !hasDir(startMask, d) && !dirsOf(startMask).some(s => Math.abs(turnBetween(opposite(s), d)) <= 1)) continue
+    best[start * 8 + d] = 0
+    heap.push(start * 8 + d, 0)
+  }
+  let visited = 0
+  while (heap.size && visited++ < MAX_STATES) {
+    const state = heap.pop()
+    const tile = state >> 3
+    const heading = (state & 7) as Dir
+    const g = best[state]!
+    if (tile === goal) {
+      const out: Point[] = []
+      for (let s = state; s >= 0; s = back[s]!) out.push({x: x0 + ((s >> 3) % w), y: y0 + Math.floor((s >> 3) / w)})
+      return out.reverse()
+    }
+    const x = x0 + (tile % w)
+    const y = y0 + Math.floor(tile / w)
+    // Na przejeździe nie ma skrętu, bo tor musi przeciąć drogę prosto
+    const crossing = layer === 'rail' ? view.road(x, y) || view.tram(x, y) : view.rail(x, y)
+    for (let by = tile === start ? 0 : -1; by <= (tile === start ? 0 : 1); by++) {
+      if (crossing && by !== 0) continue
+      const d = turn(heading, by)
+      const nx = x + DX[d]
+      const ny = y + DY[d]
+      if (nx < x0 || ny < y0 || nx >= x0 + w || ny >= y0 + h) continue
+      const mask = maskOf(view, layer, x, y)
+      const exists = hasDir(mask, d)
+      if (!exists && linkError(view, layer, x, y, d, limits)) continue
+      const line = (1 << d) | (1 << opposite(d))
+      if (!fits(view, layer, nx, ny, maskOf(view, layer, nx, ny) | line)) continue
+      const road = layer === 'rail' && view.road(nx, ny)
+      const step = isDiagonal(d) ? Math.SQRT2 : 1
+      const price = exists ? 1 : maskOf(view, layer, nx, ny) ? straight * 0.6 : tileCost(view.kind(nx, ny), layer)
+      const next = g + price * step + Math.abs(by) * 7 + (road ? 8 : 0)
+      const n = ((ny - y0) * w + nx - x0) * 8 + d
+      if (next >= best[n]!) continue
+      best[n] = next
+      back[n] = state
+      const rx = Math.abs(nx - to.x)
+      const ry = Math.abs(ny - to.y)
+      heap.push(n, next + (Math.max(rx, ry) + 0.414 * Math.min(rx, ry)) * straight * 0.98)
+    }
+  }
+  return null
+}
+
+/** Dokąd można pojechać z pola, wjeżdżając w kierunku `heading`. Od najprostszego, skręt najwyżej 90°. */
+export function exits(mask: number, heading: Dir): Dir[] {
+  const out: Dir[] = []
+  for (const by of [0, 1, -1, 2, -2]) if (hasDir(mask, turn(heading, by))) out.push(turn(heading, by))
+  return out
+}
+
+/** Wybór na zwrotnicy: -1 w lewo, 0 prosto, 1 w prawo */
+export type Steer = -1 | 0 | 1
+
+export function chooseExit(options: readonly Dir[], heading: Dir, steer: Steer): Dir | null {
+  if (!options.length) return null
+  if (steer === 0) return options[0]!
+  // Najbardziej skrajny tor po wybranej stronie; gdy takiego nie ma, ten najbliższy
+  return options.reduce((best, d) => (turnBetween(heading, d) * steer > turnBetween(heading, best) * steer ? d : best))
+}

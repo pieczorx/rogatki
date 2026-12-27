@@ -1,0 +1,76 @@
+import {mkdirSync} from 'node:fs'
+import {dirname} from 'node:path'
+import {DatabaseSync, type StatementSync} from 'node:sqlite'
+
+export type Kind = 'gracz' | 'miasto' | 'budynek' | 'stacja' | 'pociag' | 'przejazd'
+
+export interface Changes {
+  meta: Record<string, string>
+  chunks: Map<number, Uint8Array>
+  put: Map<Kind, Map<number, object>>
+  remove: Map<Kind, Set<number>>
+}
+
+/** Cały świat w jednym pliku SQLite. Kawałki mapy to bajty, reszta to JSON, więc nowe pole w obiekcie nie wymaga migracji. */
+export class Store {
+  readonly #db: DatabaseSync
+  readonly #getChunk: StatementSync
+  readonly #putChunk: StatementSync
+  readonly #putThing: StatementSync
+  readonly #dropThing: StatementSync
+  readonly #putMeta: StatementSync
+
+  constructor(path: string) {
+    if (path !== ':memory:') mkdirSync(dirname(path), {recursive: true})
+    this.#db = new DatabaseSync(path)
+    // NORMAL przy WAL może po awarii prądu stracić ostatnie sekundy, ale nie uszkodzi pliku
+    this.#db.exec(`
+      PRAGMA journal_mode = WAL;
+      PRAGMA synchronous = NORMAL;
+      CREATE TABLE IF NOT EXISTS meta (name TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS chunks (id INTEGER PRIMARY KEY, data BLOB NOT NULL);
+      CREATE TABLE IF NOT EXISTS things (kind TEXT NOT NULL, id INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (kind, id)) WITHOUT ROWID;
+    `)
+    this.#getChunk = this.#db.prepare('SELECT data FROM chunks WHERE id = ?')
+    this.#putChunk = this.#db.prepare('INSERT INTO chunks (id, data) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data')
+    this.#putThing = this.#db.prepare(
+      'INSERT INTO things (kind, id, data) VALUES (?, ?, ?) ON CONFLICT (kind, id) DO UPDATE SET data = excluded.data'
+    )
+    this.#dropThing = this.#db.prepare('DELETE FROM things WHERE kind = ? AND id = ?')
+    this.#putMeta = this.#db.prepare('INSERT INTO meta (name, value) VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET value = excluded.value')
+  }
+
+  meta(name: string): string | null {
+    const row = this.#db.prepare('SELECT value FROM meta WHERE name = ?').get(name) as {value: string} | undefined
+    return row?.value ?? null
+  }
+
+  chunk(id: number): Uint8Array | null {
+    const row = this.#getChunk.get(id) as {data: Uint8Array} | undefined
+    return row?.data ?? null
+  }
+
+  all<T>(kind: Kind): T[] {
+    const rows = this.#db.prepare('SELECT data FROM things WHERE kind = ? ORDER BY id').all(kind) as {data: string}[]
+    return rows.map(row => JSON.parse(row.data) as T)
+  }
+
+  /** Wszystko albo nic: pieniądze i to, co za nie kupiono, nie mogą się rozjechać */
+  save(changes: Changes): void {
+    this.#db.exec('BEGIN IMMEDIATE')
+    try {
+      for (const [name, value] of Object.entries(changes.meta)) this.#putMeta.run(name, value)
+      for (const [id, data] of changes.chunks) this.#putChunk.run(id, data)
+      for (const [kind, things] of changes.put) for (const [id, thing] of things) this.#putThing.run(kind, id, JSON.stringify(thing))
+      for (const [kind, ids] of changes.remove) for (const id of ids) this.#dropThing.run(kind, id)
+      this.#db.exec('COMMIT')
+    } catch (error) {
+      this.#db.exec('ROLLBACK')
+      throw error
+    }
+  }
+
+  close(): void {
+    this.#db.close()
+  }
+}
