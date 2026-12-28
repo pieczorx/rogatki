@@ -1,6 +1,7 @@
 import {PLOT, STATION_TOWN_REACH} from '../shared/balance.ts'
 import {type BuildingType, buildingType} from '../shared/catalog/buildings.ts'
 import {type BridgeType, bridgeType} from '../shared/catalog/mosty.ts'
+import {wardrobeWith} from '../shared/catalog/rzeczy.ts'
 import {
   bit,
   chunkAt,
@@ -21,6 +22,7 @@ import {
 import {APPEAL_REACH, type Around} from '../shared/czynsz.ts'
 import {MinHeap} from '../shared/heap.ts'
 import {cellsOf} from '../shared/obrys.ts'
+import {TRADERS} from '../shared/handel.ts'
 import type {Layer, TileView} from '../shared/rail.ts'
 import {type Deposit, type Terrain, type Village, VILLAGE_REACH, WorldGen} from '../shared/worldgen.ts'
 import {type LandView, plotsUnder} from '../shared/ziemia.ts'
@@ -219,6 +221,7 @@ export class World implements TileView, LandView {
       const p = {...saved, ...freshHobby(), ...saved}
       // Kto był w pociągu, gdy serwer padł, wraca na nogi obok niego
       p.riding = p.auto = p.wanted = null
+      p.wardrobe = wardrobeWith(p.wardrobe, p.look)
       this.players.set(p.id, p)
       this.playersByKey.set(p.key, p.id)
     }
@@ -517,7 +520,7 @@ export class World implements TileView, LandView {
     const type = buildingType(b.type)
     for (const c of cellsOf(type, b.turn)) (c.solid ? this.occupied : this.roofed).set(tileKey(b.x + c.x, b.y + c.y), b.id)
     for (const plot of plotsUnder(b)) addTo(this.plotBuildings, plot, b.id)
-    if (type.makes) this.industry.add(b.id)
+    if (type.makes || Object.hasOwn(TRADERS, b.type)) this.industry.add(b.id)
     if (b.owner !== null) addTo(this.estates, b.owner, b.id)
     this.stir(b.x, b.y)
     if (b.town === null) return

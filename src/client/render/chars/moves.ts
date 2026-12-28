@@ -259,6 +259,70 @@ export function run(p: Pose, f: number, fig: Figure, k: number): void {
   mood(p, style === 'panika' ? 'szok' : style === 'szarza' ? 'zlosc' : 'wysilek', 0.7)
 }
 
+type Stroke = 'kraul' | 'piesek' | 'zabka' | 'bobr' | 'zagiel'
+/** Kto jak pływa; reszta pieskiem, bo nikt jej nie uczył */
+const STROKE: Partial<Record<Figure['species'], Stroke>> = {
+  szop: 'kraul',
+  lis: 'kraul',
+  borsuk: 'kraul',
+  rys: 'kraul',
+  zaba: 'zabka',
+  bobr: 'bobr',
+  bocian: 'zagiel'
+}
+/** Jak bardzo kładzie się na wodzie, w radianach */
+const LIE: Record<Stroke, number> = {kraul: 1.18, piesek: 0.92, zabka: 1.12, bobr: 1.2, zagiel: 0.5}
+
+/** Pływanie. Zero wysokości to tafla wody, a nie dno; `f` to faza ramion, `go` mówi, czy płynie, czy tylko się unosi. */
+export function swim(p: Pose, f: number, t: number, fig: Figure, go: boolean): void {
+  const hips = fig.pivot[1]! * 100
+  const neck = fig.pivot[B.HEAD * 3 + 1]! * 100
+  const stroke = STROKE[fig.species] ?? 'piesek'
+  const bob = sin(t * 2.3) * 0.7
+  if (!go) {
+    // Woda po szyję, a łapy mieszają pod spodem
+    p.shift(B.ROOT, sin(t * 0.9) * 0.6, -neck + 0.4 + bob).turn(B.ROOT, 0.14, sin(t * 0.7) * 0.12, sin(t * 1.1) * 0.07)
+    p.turn(B.HEAD, -0.12, sin(t * 0.6) * 0.4, sin(t * 1.3) * 0.05)
+    both(s => {
+      p.arm(s, 0.55 + sin(t * 4.4) * 0.35, 1.15 + cos(t * 4.4) * 0.25, 0.3)
+      p.leg(s, sin(t * 5 + s * 1.57) * 0.6, 0.12, 0.3)
+    })
+    mood(p, stroke === 'piesek' ? 'szok' : 'luz', 0.6)
+    return
+  }
+  const s = sin(f)
+  const c = cos(f)
+  const lie = LIE[stroke]
+  const push = stroke === 'zabka' ? max(0, s) : abs(c) * 0.4
+  p.shift(B.ROOT, 0, -hips - (stroke === 'zagiel' ? 7 : 4.4) + bob * 0.5 + push * 1.4)
+  p.turn(B.ROOT, lie - push * 0.08, 0, stroke === 'kraul' ? s * 0.3 : stroke === 'piesek' ? s * 0.12 : 0)
+  p.turn(B.HEAD, -lie * 0.86 + push * 0.06, stroke === 'kraul' ? s * 0.25 : 0, stroke === 'kraul' ? -s * 0.2 : 0)
+  both(side => {
+    const q = f + (side > 0 ? 0 : PI)
+    if (stroke === 'kraul') {
+      // Pełne koło: z przodu w wodę, pod brzuchem do tyłu, nad wodą z powrotem
+      const turn = ((q % TAU) + TAU) % TAU
+      p.arm(side, PI - turn, 0.12, turn > PI ? 0.7 * sin(turn - PI) : 0.15)
+      p.leg(side, sin(f * 2.5) * side * 0.38, 0.05, 0.5)
+    } else if (stroke === 'zabka') {
+      const wide = (1 - cos(f)) / 2
+      p.arm(side, 2.7 - wide * 1.2, wide * 1.1, wide * 0.5)
+      p.leg(side, -0.1 + max(0, -s) * 0.9, 0.15 + wide * 0.75, 0.6)
+    } else if (stroke === 'bobr') {
+      p.arm(side, 0.15, 0.05, 0.3)
+      p.leg(side, sin(f * 2) * side * 0.3 - 0.1, 0.12, 0.6)
+    } else if (stroke === 'zagiel') {
+      p.arm(side, -0.2 + s * 0.35, 1.2 + c * 0.4, 0, 0.2)
+      p.leg(side, sin(q) * 0.8, 0.05, 0.3)
+    } else {
+      p.arm(side, 1.55 + sin(q) * 0.6, 0.1, 0.55 + cos(q) * 0.5)
+      p.leg(side, sin(q * 1.0 + 1) * 0.55, 0.08, 0.4)
+    }
+  })
+  if (stroke === 'bobr') p.add(B.TAIL1, sin(f * 2) * 0.55)
+  mood(p, stroke === 'piesek' ? 'wysilek' : stroke === 'zabka' || stroke === 'bobr' ? 'radosc' : 'luz', 0.8)
+}
+
 /** Siedzenie: na ziemi, na walizce, na ławce, w dziurze w dachu */
 export function sit(p: Pose, t: number, seed: number, legs: 'proste' | 'zwisaja' = 'zwisaja'): void {
   const breath = sin(t * 2 + seed)

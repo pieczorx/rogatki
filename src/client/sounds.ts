@@ -9,6 +9,7 @@ import {audio, type LoopHandle, type LoopName, type SoundName} from './audio/aud
 import {landSounds} from './audio/kraina.ts'
 import {party} from './party.ts'
 import {profile} from './profile.ts'
+import {CADENCE} from './render/chars/actor.ts'
 import type {Cue} from './render/crossings.ts'
 import type {Stage} from './render/stage.ts'
 import type {Trains} from './render/trains.ts'
@@ -190,10 +191,11 @@ export class Sounds {
   }
 
   /** Krok co stały kawałek drogi, z dźwiękiem podłoża */
-  step(dt: number, at: {x: number; y: number}): void {
+  step(dt: number, at: {x: number; y: number; run: boolean}): void {
     this.#stride -= dt
     if (this.#stride > 0) return
-    this.#stride = 0.29
+    // Postać stawia dwie stopy na dwukrok, ale przy tym tempie każda osobno brzmiałaby jak werbel
+    this.#stride = 1 / (at.run ? CADENCE.run : CADENCE.walk)
     const x = Math.floor(at.x)
     const y = Math.floor(at.y)
     const kind = world.kind(x, y)

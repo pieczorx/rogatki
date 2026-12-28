@@ -1,5 +1,6 @@
 import {Shape, shade, type Vec} from '../render/kit.ts'
 import {carShape} from '../render/models/index.ts'
+import {itemShape} from '../render/models/rzeczy.ts'
 import {findShape} from '../render/models/skarby.ts'
 import {beam, stick, turned} from '../render/models/tools.ts'
 
@@ -882,7 +883,9 @@ export const BRYLY = {
   grzyb,
   hulajnoga,
   dlon,
-  megafon
+  megafon,
+  telefon: () => podstawka(nowy(), B.granat, 0.46, 0.46).add(itemShape('telefon'), 0, 0, 0, 0.35, 2),
+  plecak: () => podstawka(nowy(), B.trawa, 0.5, 0.5).add(itemShape('stelaz'), 0, 0, 0, 0.3, 1.5)
 } as const satisfies Record<string, () => Shape>
 
 export type NazwaBryly = keyof typeof BRYLY

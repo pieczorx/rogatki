@@ -23,12 +23,36 @@ describe('towary', () => {
     p.money = 50_000
     t.cars = [
       {type: 'drezyna'},
-      {type: VEHICLE_LIST.find(v => v.class === 'towarowy')!.id, load: {goods: 'marmur', amount: 12}, from: line.a.id}
+      {type: VEHICLE_LIST.find(v => v.class === 'towarowy')!.id, load: {goods: 'wegiel', amount: 12}, from: line.a.id}
     ]
     g.do(p, {t: 'zatrudnij', train: t.id, stops: [line.a.id, line.b.id]})
     g.run(150)
-    expect(p.depot.marmur).toBeUndefined()
+    expect(p.depot.wegiel).toBeUndefined()
     raise(g, p, 'papowka', line.to)
+    expect(g.run(300, () => p.depot.wegiel === 12)).toBe(true)
+  })
+
+  it('materiał z dalekiej krainy pociąg sprzedaje, a po przestawieniu zwozi do składu', () => {
+    const g = new TestGame()
+    const p = g.join('ala')
+    const line = firstLine(g, p)
+    const t = buyFirst(g, p, line)
+    p.level = 5
+    p.money = 50_000
+    raise(g, p, 'papowka', line.to)
+    const load = (): void => {
+      t.cars = [
+        {type: 'drezyna'},
+        {type: VEHICLE_LIST.find(v => v.class === 'towarowy')!.id, load: {goods: 'marmur', amount: 12}, from: line.a.id}
+      ]
+    }
+    load()
+    g.do(p, {t: 'zatrudnij', train: t.id, stops: [line.a.id, line.b.id]})
+    expect(g.run(300, () => !t.cars[1]!.load)).toBe(true)
+    expect(p.depot.marmur).toBeUndefined()
+    expect(p.stats.handel).toBe(12)
+    g.do(p, {t: 'sklad-z-kolei', on: true})
+    load()
     expect(g.run(300, () => p.depot.marmur === 12)).toBe(true)
   })
 

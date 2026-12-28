@@ -1,0 +1,106 @@
+import type {BiomeId} from '../../shared/biomy.ts'
+import {buildingType} from '../../shared/catalog/buildings.ts'
+import type {RegionGoods} from '../../shared/catalog/types.ts'
+import {distance, tileKey} from '../../shared/geo.ts'
+import {
+  appetite,
+  demand,
+  DEPOT_ROOM,
+  FAR_AWAY,
+  farFrom,
+  homeOf,
+  HUNGER_MS,
+  nearestLands,
+  POOR,
+  STORE,
+  tradePrice
+} from '../../shared/handel.ts'
+import type {Game} from '../game.ts'
+import type {Building, Player, Station} from '../types.ts'
+
+interface Market {
+  /** `miejsce|towar` -> ile sztuk jeszcze zalega i od kiedy ubywa */
+  sold: Map<string, {n: number; at: number}>
+  lands: Map<number, Partial<Record<BiomeId, number>>>
+}
+
+/** Popyt nie idzie do bazy: po restarcie wszyscy są po prostu znowu głodni */
+const markets = new WeakMap<Game, Market>()
+function marketOf(g: Game): Market {
+  let m = markets.get(g)
+  if (!m) markets.set(g, (m = {sold: new Map(), lands: new Map()}))
+  return m
+}
+
+/** Popyt ma miejscowość, a nie sklep: dziesięć targów obok siebie kupi razem tyle samo co jeden */
+const CELL = 64
+export interface Place {
+  town: number | null
+  x: number
+  y: number
+}
+const placeKey = (p: Place): string => (p.town === null ? `${Math.floor(p.x / CELL)},${Math.floor(p.y / CELL)}` : `m${p.town}`)
+
+export const biomeAt = (g: Game, x: number, y: number): BiomeId => g.world.gen.biome(x, y)
+
+/** Odległości do krain liczą się raz na kwadrat 16×16: to kilkaset pytań do generatora */
+function landsAt(g: Game, x: number, y: number): Partial<Record<BiomeId, number>> {
+  const {lands} = marketOf(g)
+  const key = tileKey(Math.floor(x / 16), Math.floor(y / 16))
+  let known = lands.get(key)
+  if (!known) {
+    if (lands.size > 4000) lands.clear()
+    lands.set(key, (known = nearestLands((ax, ay) => biomeAt(g, ax, ay), x, y)))
+  }
+  return known
+}
+
+export const farAt = (g: Game, x: number, y: number, goods: RegionGoods): number =>
+  biomeAt(g, x, y) === homeOf(goods) ? 0 : Math.min(FAR_AWAY, farFrom(landsAt(g, x, y), goods))
+
+const roomAt = (g: Game, p: Place): number => appetite(p.town === null ? 0 : (g.world.towns.get(p.town)?.population ?? 0))
+
+function soldAt(g: Game, p: Place, goods: RegionGoods): number {
+  const s = marketOf(g).sold.get(`${placeKey(p)}|${goods}`)
+  const left = s ? s.n * 0.5 ** ((g.time - s.at) / HUNGER_MS) : 0
+  return left < 1 ? 0 : left
+}
+
+/** Ile zapłacą tu za następną sztukę */
+export const offerAt = (g: Game, p: Place, goods: RegionGoods): number =>
+  tradePrice(goods, farAt(g, p.x, p.y, goods)) * demand(soldAt(g, p, goods), roomAt(g, p))
+
+/** Czy opłaca się tu cokolwiek wyładować; na dnie ceny pociąg woli poczekać */
+export const hungry = (g: Game, p: Place, goods: RegionGoods): boolean =>
+  biomeAt(g, p.x, p.y) !== homeOf(goods) && demand(soldAt(g, p, goods), roomAt(g, p)) > POOR + 0.02
+
+/** Sprzedaje `n` sztuk. Każda następna jest trochę tańsza, więc hurt nie omija nasycenia. */
+export function sellAt(g: Game, p: Place, goods: RegionGoods, n: number): number {
+  const base = tradePrice(goods, farAt(g, p.x, p.y, goods))
+  const room = roomAt(g, p)
+  const before = soldAt(g, p, goods)
+  let sum = 0
+  for (let i = 0; i < n; i++) sum += base * demand(before + i, room)
+  marketOf(g).sold.set(`${placeKey(p)}|${goods}`, {n: before + n, at: g.time})
+  return sum
+}
+
+/** Co minutę: zapomina miejsca, w których popyt już odrósł */
+export function stepMarket(g: Game): void {
+  const {sold} = marketOf(g)
+  for (const [key, s] of sold) if (s.n * 0.5 ** ((g.time - s.at) / HUNGER_MS) < 1) sold.delete(key)
+}
+
+const STORE_REACH = 7
+
+/** Skład gracza przy tej stacji, w którym jest jeszcze miejsce: wtedy pociąg zwozi materiały, zamiast je sprzedawać */
+export function storeAt(g: Game, s: Station, owner: Player | undefined, goods: RegionGoods): Building | null {
+  if (!owner || (owner.depot[goods] ?? 0) >= DEPOT_ROOM) return null
+  for (const id of g.world.buildingGrid.near(s.x, s.y, STORE_REACH + 2)) {
+    const b = g.world.buildings.get(id)!
+    if (b.type !== STORE || b.owner !== owner.id) continue
+    const half = buildingType(b.type).size / 2
+    if (distance(b.x + half, b.y + half, s.x + 0.5, s.y + 0.5) <= STORE_REACH + half) return b
+  }
+  return null
+}

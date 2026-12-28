@@ -1,5 +1,6 @@
 import type {Activity, GearId, GestureId, Look} from '../../../shared/characters.ts'
 import {hash} from '../../../shared/random.ts'
+import {PERSON_TALL} from '../../../shared/skala.ts'
 import {B} from './bones.ts'
 import type {Cast} from './cast.ts'
 import {type Figure, figureOf} from './figure.ts'
@@ -15,6 +16,7 @@ import {
   run,
   shout,
   sit,
+  swim,
   THROW_AT,
   toss,
   tugging,
@@ -30,6 +32,14 @@ import {bobber, camera, coffee, fish, gearOf, gearTurns, paper, phone, put, rod,
 
 const {sin, cos, abs, max, min, PI, exp} = Math
 const TAU = PI * 2
+
+/**
+ * Postacie są wyrzeźbione w układzie, w którym przeciętna ma 0.52 pola. Do świata zmniejsza je tylko ta liczba,
+ * razem z pojazdem, wędką i cieniem. Kto rysuje postać poza światem, podaje `scale: 1 / BODY`.
+ */
+export const BODY = PERSON_TALL / 0.52
+/** Ile dwukroków na sekundę; dźwięk stąpa w tym samym rytmie */
+export const CADENCE = {walk: 2.5, run: 3.3} as const
 
 /** Ile trwa gest, zanim postać wróci do swoich spraw; siedzenie i drzemka trwają do pierwszego kroku */
 const GESTURE_TIME: Record<GestureId, number> = {
@@ -74,6 +84,8 @@ export interface Doing {
   /** Skąd nadjedzie pociąg, względem kierunku ciała */
   track?: number
   carry?: 'parasol' | 'telefon' | 'walizka' | null
+  /** Płynie: `y` to wtedy tafla wody, a nie grunt */
+  swims?: boolean
   /** Drobiazgi pomijamy, gdy postać ma na ekranie kilkanaście pikseli */
   far?: boolean
   /** Gdzie pływa spławik i czy ryba bierze; null = nie wiadomo */
@@ -82,6 +94,7 @@ export interface Doing {
   lite?: boolean
   /** Niewidoczna, ale rzuca cień */
   ghost?: boolean
+  /** 1 = dorosły ze `skala.ts` */
   scale?: number
   /** Żółta sylwetka tam, gdzie postać zasłania dom */
   trace?: boolean
@@ -122,6 +135,8 @@ export class Actor {
   #spin = 0
   /** Położenie z ostatniego rysowania: do doczepiania i do cząsteczek */
   readonly place: Place = {x: 0, y: 0, z: 0, yaw: 0}
+  /** Ile razy postać na ekranie jest mniejsza od rzeźby */
+  #size = BODY
   /** Dźwięk i cząsteczki chcą wiedzieć, kiedy stopa dotyka ziemi */
   step = false
   /** Prawa łapa w świecie, z ostatniego rysowania */
@@ -140,6 +155,19 @@ export class Actor {
 
   get doing(): string {
     return this.#name
+  }
+
+  /** Czubek głowy, oczy i siedzenie w polach nad stopami */
+  get top(): number {
+    return this.figure.top * this.#size
+  }
+
+  get eye(): number {
+    return this.figure.eye * this.#size
+  }
+
+  get seat(): number {
+    return this.figure.seat * this.#size
   }
 
   // --- Jednorazowe ruchy ---
@@ -183,6 +211,7 @@ export class Actor {
   }
 
   update(dt: number, d: Doing): void {
+    this.#size = (d.scale ?? 1) * BODY
     const moving = d.speed > 0.08
     this.#age += dt
     this.#t += dt
@@ -200,11 +229,11 @@ export class Actor {
 
     const before = this.#phase
     if (moving) {
-      const pace = d.run ? 3.05 : min(2.35, 0.75 + d.speed * 1.15)
-      this.#phase += dt * TAU * pace * (g.hop > 2 ? g.pace : g.pace)
+      const pace = d.swims ? 1.05 : d.run ? CADENCE.run : min(CADENCE.walk, 0.85 + d.speed * 1.2)
+      this.#phase += dt * TAU * pace * g.pace
     }
     this.step = moving && Math.floor(this.#phase / PI) !== Math.floor(before / PI)
-    this.#wheels += dt * (d.seat ? min(9, d.haul ?? 0) : d.speed)
+    this.#wheels += dt * (d.seat ? min(9, d.haul ?? 0) : d.speed / BODY)
 
     // Wybór ruchu
     if (this.#once) {
@@ -218,15 +247,19 @@ export class Actor {
         ? `jazda-${d.gear}`
         : d.seat
           ? d.seat
-          : moving
-            ? d.run
-              ? 'biegnie'
-              : 'idzie'
-            : d.activity
-              ? `robi-${d.activity}`
-              : d.wait
-                ? `czeka-${d.wait}`
-                : 'stoi'
+          : d.swims
+            ? moving
+              ? 'plynie'
+              : 'unosi'
+            : moving
+              ? d.run
+                ? 'biegnie'
+                : 'idzie'
+              : d.activity
+                ? `robi-${d.activity}`
+                : d.wait
+                  ? `czeka-${d.wait}`
+                  : 'stoi'
     const pose = this.#pose
     if (name !== this.#name) {
       this.#before.copy(pose)
@@ -237,13 +270,16 @@ export class Actor {
     }
 
     pose.reset(figure.rest)
-    if (once) once.draw(pose, this.#onceAt, this)
-    else if (d.gear) ride(pose, d.gear, this.#age, this.#wheels / gearOf(d.gear).radius / 2.4, min(1, d.speed / 8), this.#steer, figure)
+    if (once) {
+      once.draw(pose, this.#onceAt, this)
+      if (d.swims) pose.shift(B.ROOT, 0, -figure.pivot[B.HEAD * 3 + 1]! * 100)
+    } else if (d.swims) swim(pose, this.#phase, this.#age, figure, moving)
+    else if (d.gear) ride(pose, d.gear, this.#age, this.#wheels / gearOf(d.gear).radius / 2.4, min(1, d.speed / 5), this.#steer, figure)
     else if (d.seat === 'pompuje') pump(pose, this.#wheels * 1.1 + (d.half ? PI : 0))
     else if (d.seat) sit(pose, this.#age, this.seed)
     else if (moving) {
       if (d.run) run(pose, this.#phase, figure, 1)
-      else walk(pose, this.#phase, g, min(1, 0.45 + d.speed * 0.2))
+      else walk(pose, this.#phase, g, min(1, 0.45 + d.speed * 0.25))
     } else if (d.activity) {
       this.#tug = d.activity === 'lowi' ? tugging(this.#t, d.water?.tug) : 0
       activity(pose, d.activity, this.#t, figure, this.seed, this.#tug)
@@ -268,7 +304,7 @@ export class Actor {
     const g = figure.gait
     const height = v[B.ROOT * CHANNELS + 4]! + d.y * 100
     const rise = dt > 0 ? (height - this.#height) / dt : 0
-    // Skok wysokości przy wsiadaniu nie może wystrzelić czapki w kosmos
+    // Skok wysokości przy wsiadaniu i na brzegu nie może wystrzelić czapki w kosmos
     this.#rise += (max(-90, min(90, rise)) - this.#rise) * min(1, dt * 22)
     this.#height = height
     const moving = d.speed > 0.08
@@ -362,7 +398,7 @@ export class Actor {
     place.y = d.y
     place.z = d.z
     place.yaw = this.yaw
-    place.scale = d.scale ?? 1
+    place.scale = this.#size
     place.pitch = 0
     // Na zakręcie pojazd i jadący kładą się razem
     place.roll = d.gear ? -this.#steer * (d.gear === 'traktorek' ? 0.06 : 0.3) : 0
@@ -372,7 +408,7 @@ export class Actor {
     rig(cast.data, at, figure.pivot, this.#pose, place, d.far ?? false)
     if (d.gear && !d.ghost) {
       const gear = gearOf(d.gear)
-      put(cast, gear, place, gearTurns(d.gear, this.#wheels / gear.radius, this.#age, this.#steer, min(1, d.speed / 8)))
+      put(cast, gear, place, gearTurns(d.gear, this.#wheels / gear.radius, this.#age, this.#steer, min(1, d.speed / 5)))
     }
     ;[this.hand[0], this.hand[1], this.hand[2]] = this.palm()
     if (d.ghost) return
@@ -387,8 +423,8 @@ export class Actor {
   }
 
   #hands(cast: Cast, d: Doing): void {
-    const {yaw, place, figure} = this
-    const scale = place.scale ?? 1
+    const {yaw, figure} = this
+    const scale = this.#size
     const palm = (): Place => {
       const [x, y, z] = this.palm()
       return {x, y, z, yaw, scale}
@@ -420,11 +456,13 @@ export class Actor {
 
   #fishing(cast: Cast, at: Place, water: Doing['water'] | null): void {
     const tug = this.#tug
+    const size = this.#size
     const pitch = -0.62 - tug * 0.35
+    const long = 0.46 * size
     const tip: Place = {
-      x: at.x + sin(at.yaw) * cos(pitch) * 0.46,
-      y: at.y - sin(pitch) * 0.46,
-      z: at.z + cos(at.yaw) * cos(pitch) * 0.46,
+      x: at.x + sin(at.yaw) * cos(pitch) * long,
+      y: at.y - sin(pitch) * long,
+      z: at.z + cos(at.yaw) * cos(pitch) * long,
       yaw: at.yaw
     }
     // Spławik leży na wodzie przed postacią, a gdy bierze, z wody wyskakuje ryba
@@ -435,9 +473,11 @@ export class Actor {
     const far = Math.hypot(x - tip.x, y + 0.03 - tip.y, z - tip.z)
     // Żyłka to część wędki, więc jej kierunek liczymy względem wędziska
     const down = Math.atan2(Math.hypot(x - tip.x, z - tip.z), tip.y - y)
-    put(cast, rod(), {...at, pitch}, [{x: -down - pitch, tall: far / 0.1}])
-    put(cast, bobber(), {x, y, z, yaw: 0, roll: sin(this.#age * 1.7) * 0.2, pitch: tug * 0.6})
-    if (tug > 0.1) put(cast, fish(), {x, y: y + tug * 0.16, z, yaw: this.#age * 8, roll: sin(this.#age * 30) * 0.4})
+    put(cast, rod(), {...at, pitch}, [{x: -down - pitch, tall: far / 0.1 / size}])
+    // Spławik i ryba są ciut większe, niż wypada, bo na nie się patrzy
+    const scale = min(1, size * 1.3)
+    put(cast, bobber(), {x, y, z, yaw: 0, roll: sin(this.#age * 1.7) * 0.2, pitch: tug * 0.6, scale})
+    if (tug > 0.1) put(cast, fish(), {x, y: y + tug * 0.16, z, yaw: this.#age * 8, roll: sin(this.#age * 30) * 0.4, scale})
   }
 
   /** Same łapy przed kamerą w widoku z oczu, razem z tym, co trzymają */
@@ -448,7 +488,7 @@ export class Actor {
     if (d.gear) this.#steering(cast, at, d.gear, d.speed)
     else {
       // Prawdziwe łapy wiszą poza kadrem, więc unosimy je bliżej oczu
-      place.y += 0.1
+      place.y += 0.1 * this.#size
       rig(cast.data, at, figure.pivot, this.#pose, place)
     }
     ;[this.hand[0], this.hand[1], this.hand[2]] = this.palm()
@@ -464,6 +504,7 @@ export class Actor {
   #steering(cast: Cast, at: number, gear: GearId, speed: number): void {
     const {figure, place, yaw} = this
     const {pivot, hold} = figure
+    const size = this.#size
     const [s, c] = [sin(yaw), cos(yaw)]
     /** Chwyt obu łap w układzie postaci: w lewo, w górę, w przód */
     const grips = (): [number, number, number][] =>
@@ -474,14 +515,15 @@ export class Actor {
       })
     rig(cast.data, at, pivot, this.#pose, place)
     const bars = grips()
-    const up = BAR.up - (bars[0]![1] + bars[1]![1]) / 2
-    const ahead = BAR.ahead - (bars[0]![2] + bars[1]![2]) / 2
+    const up = BAR.up * size - (bars[0]![1] + bars[1]![1]) / 2
+    const ahead = BAR.ahead * size - (bars[0]![2] + bars[1]![2]) / 2
 
     scratch.reset(0).arm(1, 1.9, 0, 0, 0, 0.3).arm(-1, 1.9, 0, 0, 0, 0.3)
     rig(cast.data, at, pivot, scratch, place)
     grips().forEach((now, i) => {
       const want = bars[i]!
-      scratch.shift(i ? B.ARM_R : B.ARM_L, (want[0] - now[0]) * 100, (want[1] - now[1]) * 100, (want[2] - now[2]) * 100)
+      const k = 100 / size
+      scratch.shift(i ? B.ARM_R : B.ARM_L, (want[0] - now[0]) * k, (want[1] - now[1]) * k, (want[2] - now[2]) * k)
     })
     place.y += up
     place.x += s * ahead
@@ -491,8 +533,8 @@ export class Actor {
     put(
       cast,
       model,
-      {...place, y: place.y + MEET[gear]},
-      gearTurns(gear, this.#wheels / model.radius, this.#age, this.#steer, min(1, speed / 8))
+      {...place, y: place.y + MEET[gear] * size},
+      gearTurns(gear, this.#wheels / model.radius, this.#age, this.#steer, min(1, speed / 5))
     )
   }
   /** Kiedy śnieżka opuszcza łapę, w sekundach od początku zamachu */

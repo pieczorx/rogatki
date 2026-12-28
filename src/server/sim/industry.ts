@@ -3,10 +3,12 @@ import {buildingType} from '../../shared/catalog/buildings.ts'
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {distance} from '../../shared/geo.ts'
+import {DEPOT_ROOM, isRegional, REGION_GOODS, TRADERS} from '../../shared/handel.ts'
 import type {Game} from '../game.ts'
 import {advanceOrders} from '../do/orders.ts'
 import type {Building, Player, Station, Train} from '../types.ts'
 import {payOut} from './passengers.ts'
+import {biomeAt, hungry, sellAt, storeAt} from './rynek.ts'
 import {boost} from './towns.ts'
 
 /** Z tylu pól stacja obsługuje fabryki, kopalnie i kurorty */
@@ -43,8 +45,9 @@ function consumerAt(g: Game, s: Station, goods: Goods): Building | null {
   return null
 }
 
-/** Czy na tej stacji ktoś kupi towar przywieziony ze stacji `from` */
-export function wants(g: Game, s: Station, goods: Goods, from: Station | undefined): boolean {
+/** Czy na tej stacji ktoś kupi towar przywieziony ze stacji `from`. Towar krain bierze miejscowość albo własny skład. */
+export function wants(g: Game, s: Station, goods: Goods, from: Station | undefined, owner?: number): boolean {
+  if (isRegional(goods)) return storeAt(g, s, g.world.players.get(owner ?? -1), goods) !== null || (s.town !== null && hungry(g, s, goods))
   if (FINISHED.has(goods)) return s.town !== null && s.town !== from?.town
   return consumerAt(g, s, goods) !== null
 }
@@ -54,29 +57,30 @@ export function stepIndustry(g: Game, dt: number): void {
   for (const id of g.world.industry) {
     const b = g.world.buildings.get(id)!
     const type = buildingType(b.type)
-    let made = ((type.rate ?? 0) / 60) * b.staff * dt
+    // Targ nie ma załogi: towar przynoszą okoliczni, a do pociągu idzie to, co nie mieści się na ladzie
+    const trader = TRADERS[b.type]
+    const makes = trader ? REGION_GOODS[biomeAt(g, b.x, b.y)] : type.makes
+    let made = (trader ? trader.rate / 60 : ((type.rate ?? 0) / 60) * b.staff) * dt
     for (const n of type.needs ?? []) made = Math.min(made, b.stock[n] ?? 0)
-    if (made <= 0 || !type.makes) continue
-    const s = nearestStation(g, b)
+    if (made <= 0 || !makes) continue
+    const s = trader && (b.stock[makes] ?? 0) < trader.shelf ? null : nearestStation(g, b)
+    if (trader && !s && (b.stock[makes] ?? 0) >= trader.shelf) continue
     // Fabryka przy tej samej stacji bierze towar prosto z peronu: pociąg nie ma tu nic do roboty
-    const neighbour = s && consumerAt(g, s, type.makes)
+    const neighbour = s && consumerAt(g, s, makes)
     const place = neighbour ? neighbour.stock : s ? s.cargo : b.stock
-    const room = (s ? Math.max(STORE, stationRoom(s.level)) : STORE) - (place[type.makes] ?? 0)
+    const room = (s ? Math.max(STORE, stationRoom(s.level)) : STORE) - (place[makes] ?? 0)
     made = Math.min(made, room)
     if (made <= 0) continue
     for (const n of type.needs ?? []) b.stock[n] = (b.stock[n] ?? 0) - made
-    const before = Math.floor(place[type.makes] ?? 0)
-    place[type.makes] = (place[type.makes] ?? 0) + made
+    const before = Math.floor(place[makes] ?? 0)
+    place[makes] = (place[makes] ?? 0) + made
     g.world.touch('budynek', b)
     if (neighbour) g.world.touch('budynek', neighbour)
     if (!s || neighbour) continue
     g.world.touch('stacja', s)
-    if (Math.floor(s.cargo[type.makes]!) !== before) g.stationsChanged.add(s)
+    if (Math.floor(s.cargo[makes]!) !== before) g.stationsChanged.add(s)
   }
 }
-
-/** Więcej jednego towaru skład nie pomieści */
-const DEPOT = 2000
 
 /** Czy właściciel pociągu ma w tej miejscowości cokolwiek, a więc i skład, do którego wyładuje towar */
 function hasDepot(g: Game, owner: number, s: Station): boolean {
@@ -85,9 +89,17 @@ function hasDepot(g: Game, owner: number, s: Station): boolean {
   return false
 }
 
+/**
+ * Własny Meblościan przy stacji to magazyn i zawsze zabiera towary krain. Gdzie indziej do składu jedzie to, czego nikt tu nie kupi,
+ * albo wszystko, gdy właściciel tak ustawił.
+ */
+const keeps = (g: Game, owner: Player, s: Station, goods: Goods, sale: boolean): boolean =>
+  (owner.depot[goods] ?? 0) < DEPOT_ROOM &&
+  ((isRegional(goods) && storeAt(g, s, owner, goods) !== null) || ((owner.hoard || !sale) && hasDepot(g, owner.id, s)))
+
 /** Towar z wagonu idzie do składu właściciela: z niego buduje się wszędzie */
 function store(g: Game, owner: Player, goods: Goods, n: number, last: boolean): void {
-  owner.depot[goods] = Math.min(DEPOT, (owner.depot[goods] ?? 0) + n)
+  owner.depot[goods] = Math.min(DEPOT_ROOM, (owner.depot[goods] ?? 0) + n)
   g.tell(owner, {depot: owner.depot})
   g.world.touch('gracz', owner)
   if (last && g.ready(owner, 'sklad', 4000)) g.toast(owner, `Do składu: ${GOODS[goods].name}, razem ${owner.depot[goods]}`, 'dobrze')
@@ -107,10 +119,12 @@ export function exchangeCargo(g: Game, t: Train, s: Station, dt: number): {earne
       const from = g.world.stations.get(car.from ?? -1)
       const n = Math.min(pace, car.load.amount)
       const sale = wants(g, s, goods, from)
-      // Czego nikt tu nie kupi albo na czym zależy właścicielowi, to jedzie do jego składu
-      if (owner && (owner.hoard || !sale) && hasDepot(g, owner.id, s)) store(g, owner, goods, n, n === car.load.amount)
+      if (owner && keeps(g, owner, s, goods, sale)) store(g, owner, goods, n, n === car.load.amount)
       else if (!sale) continue
-      else {
+      else if (isRegional(goods)) {
+        earned += payOut(g, t, s, sellAt(g, s, goods, n))
+        if (owner) g.bump(owner, 'handel', n)
+      } else {
         const far = from ? distance(from.x, from.y, s.x, s.y) : 10
         earned += payOut(g, t, s, GOODS[goods].price * n * (0.5 + far / 80))
         const buyer = FINISHED.has(goods) ? null : consumerAt(g, s, goods)
@@ -155,7 +169,8 @@ function bestCargo(g: Game, t: Train, s: Station): Goods | null {
     if (t.driver?.kind === 'maszynista') {
       const stops = t.stops.map(id => g.world.stations.get(id))
       const hoard = g.world.players.get(t.owner)?.hoard
-      if (!stops.some(stop => stop && stop.id !== s.id && (wants(g, stop, goods, s) || (hoard && hasDepot(g, t.owner, stop))))) continue
+      if (!stops.some(stop => stop && stop.id !== s.id && (wants(g, stop, goods, s, t.owner) || (hoard && hasDepot(g, t.owner, stop)))))
+        continue
     }
     best = goods
   }

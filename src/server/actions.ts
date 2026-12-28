@@ -21,6 +21,23 @@ import {type Game, refuse} from './game.ts'
 import {shout} from './sim/crossings.ts'
 import type {Player} from './types.ts'
 
+/** Tego nie zrobi się po szyję w wodzie */
+const DRY_HANDS: ReadonlySet<Action['t']> = new Set([
+  'tor',
+  'zburz-tor',
+  'trakcja',
+  'droga',
+  'zburz-droge',
+  'most',
+  'zburz-most',
+  'semafor',
+  'stacja',
+  'budynek',
+  'zburz-budynek',
+  'zaloz-miasto',
+  'krowa'
+] satisfies Action['t'][])
+
 /**
  * Moduły pytane po kolei; pierwszy, który zna czynność, ją wykonuje. Lista powstaje przy pierwszym użyciu,
  * bo moduły wołają się nawzajem i w chwili wczytywania nie wszystkie są gotowe.
@@ -28,6 +45,7 @@ import type {Player} from './types.ts'
 let doers: readonly Doer[] | null = null
 
 export function act(g: Game, p: Player, a: Action): ActionResult {
+  if (DRY_HANDS.has(a.t) && p.riding === null && g.canSwim(p.x, p.y)) refuse('Najpierw na brzeg. Plany już zamokły.')
   doers ??= [doLand, doBuildings, doRoads, doBridges, doSignals, doAutos, doShops, doPhone]
   for (const run of doers) {
     const result = run(g, p, a)

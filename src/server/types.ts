@@ -48,6 +48,10 @@ export interface Hobby {
   news: string[]
   /** Towar z własnych pociągów idzie do składu, a nie na sprzedaż */
   hoard: boolean
+  /** Rzecz, którą się chwali */
+  show: string | null
+  /** Kto ma zakaz proszenia o numer */
+  blocked: number[]
 }
 
 /** Zapisy sprzed nowości nie mają tych pól */
@@ -75,7 +79,9 @@ export const freshHobby = (): Hobby => ({
   shops: [],
   owed: 0,
   news: [],
-  hoard: false
+  hoard: false,
+  show: null,
+  blocked: []
 })
 
 export interface Player extends Hobby {
@@ -245,6 +251,14 @@ export interface Delivery {
   to: number
   arrives: number
   state: 'pakowanie' | 'w-drodze' | 'czeka'
+  /** Kiedy wyjeżdża ze sklepu */
+  leaves: number
+  /** Pole przed drzwiami, na którym leży paczka */
+  x: number
+  y: number
+  /** Cena bez prowizji i sama prowizja: ta trafia do sklepu dopiero, gdy ktoś odbierze */
+  paid: number
+  cut: number
 }
 
 /** Znika przy restarcie: kierowca przez ten czas zdąży się zorientować */

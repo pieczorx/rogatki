@@ -1,14 +1,17 @@
-import {RUN_SPEED, WALK_SPEED} from '../shared/balance.ts'
+import {RUN_SPEED, SWIM_SPEED, WALK_SPEED} from '../shared/balance.ts'
 import {DIRS, DX, DY, isDiagonal, type Point, tileKey, tileOf, turn} from '../shared/geo.ts'
 import {MinHeap} from '../shared/heap.ts'
 import {isWater} from '../shared/worldgen.ts'
 import {world} from './world.ts'
 
-const SIZE = 0.17
+const SIZE = 0.12
+/** Wpław jest wolniej, więc rzekę opłaca się przepłynąć dopiero, gdy most jest daleko */
+const WET = RUN_SPEED / SWIM_SPEED
+
+const open = (x: number, y: number): boolean => world.walkable(x, y) || world.swims(x, y)
 
 /** Czy postać o swojej grubości zmieści się w tym punkcie */
-const fits = (x: number, y: number): boolean =>
-  world.walkable(x - SIZE, y) && world.walkable(x + SIZE, y) && world.walkable(x, y - SIZE) && world.walkable(x, y + SIZE)
+const fits = (x: number, y: number): boolean => open(x - SIZE, y) && open(x + SIZE, y) && open(x, y - SIZE) && open(x, y + SIZE)
 
 /** Krok w dowolną stronę; o ścianę postać się ślizga, zamiast stanąć */
 export function stepBy(at: {x: number; y: number}, dx: number, dy: number): void {
@@ -22,12 +25,12 @@ export function stepBy(at: {x: number; y: number}, dx: number, dy: number): void
   else if (ok(at.x, at.y + dy)) at.y += dy
 }
 
-/** Droga piechotą, żeby kliknięcie za domem nie kończyło się na ścianie */
+/** Droga piechotą albo wpław, żeby kliknięcie za domem nie kończyło się na ścianie */
 export function findPath(from: Point, to: Point): Point[] | null {
   const start = {x: Math.floor(from.x), y: Math.floor(from.y)}
   const goal = {x: Math.floor(to.x), y: Math.floor(to.y)}
-  const open = (x: number, y: number): boolean => world.walkable(x + 0.5, y + 0.5)
-  if (!open(goal.x, goal.y)) return null
+  const free = (x: number, y: number): boolean => open(x + 0.5, y + 0.5)
+  if (!free(goal.x, goal.y)) return null
   const best = new Map<number, number>([[tileKey(start.x, start.y), 0]])
   const back = new Map<number, number>()
   const heap = new MinHeap()
@@ -48,10 +51,10 @@ export function findPath(from: Point, to: Point): Point[] | null {
     for (const d of DIRS) {
       const x = p.x + DX[d]
       const y = p.y + DY[d]
-      if (!open(x, y)) continue
+      if (!free(x, y)) continue
       // Na skos tylko wtedy, gdy oba rogi są wolne, inaczej postać zahaczy o ścianę
-      if (isDiagonal(d) && [turn(d, 1), turn(d, -1)].some(s => !open(p.x + DX[s], p.y + DY[s]))) continue
-      const next = g + (isDiagonal(d) ? Math.SQRT2 : 1)
+      if (isDiagonal(d) && [turn(d, 1), turn(d, -1)].some(s => !free(p.x + DX[s], p.y + DY[s]))) continue
+      const next = g + (isDiagonal(d) ? Math.SQRT2 : 1) * (world.swims(x + 0.5, y + 0.5) ? WET : 1)
       const n = tileKey(x, y)
       if (next >= (best.get(n) ?? Infinity)) continue
       best.set(n, next)
@@ -92,8 +95,9 @@ export class Stroll {
     const dx = goal.x - at.x
     const dy = goal.y - at.y
     const far = Math.hypot(dx, dy)
-    const run = this.#path.length > 5
-    const step = (run ? RUN_SPEED : WALK_SPEED) * dt
+    const wet = world.swims(at.x, at.y)
+    const run = !wet && this.#path.length > 5
+    const step = (wet ? SWIM_SPEED : run ? RUN_SPEED : WALK_SPEED) * dt
     if (far < Math.max(0.12, step)) {
       this.#path.shift()
       return run

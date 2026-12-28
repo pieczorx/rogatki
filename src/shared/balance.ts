@@ -118,8 +118,8 @@ export const OFFLINE_MS = 8 * 60 * 60 * 1000
 // --- Chodzenie ---
 
 /** Pola na sekundę */
-export const WALK_SPEED = 4.2
-export const RUN_SPEED = 7.5
+export const WALK_SPEED = 2.2
+export const RUN_SPEED = 3.6
 export const SWIM_SPEED = 1.3
 /** Odkrywają się wszystkie kawałki w tej odległości */
 export const SIGHT = 30

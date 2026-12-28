@@ -7,6 +7,7 @@ import {BUILDING_LIST, type BuildingType, buildingType, BUILDINGS} from '../src/
 import {fullIncome, paybackMinutes, tradeOf} from '../src/shared/czynsz.ts'
 import {DX, DY, type Point, tileKey, tileOf} from '../src/shared/geo.ts'
 import {GOALS} from '../src/shared/goals.ts'
+import {DEPOT_ROOM} from '../src/shared/handel.ts'
 import {isBuildable} from '../src/shared/worldgen.ts'
 import {DEED_MS, landPrice, plotAt, plotCorner, plotLimit, plotsUnder, priceOf, RENEW_MS, sellable} from '../src/shared/ziemia.ts'
 import {firstLine, raise, TestGame} from './pomoc.ts'
@@ -324,6 +325,11 @@ describe('budynki', () => {
     p.depot = {stal: 7}
     raise(g, p, 'proba-stal', t)
     expect(p.depot).toEqual({stal: 2})
+  })
+
+  it('materiały na każdy budynek mieszczą się w składzie', () => {
+    for (const b of BUILDING_LIST)
+      for (const [goods, n] of Object.entries(b.materials ?? {})) expect(n, `${b.id}: ${goods}`).toBeLessThanOrEqual(DEPOT_ROOM)
   })
 
   it('przebudowa kosztuje różnicę i zostawia lokatorów, a rozbiórka oddaje połowę', () => {

@@ -51,7 +51,7 @@ const PROPS: PropKind[] = [
 const RESOURCES: Resource[] = ['drewno', 'wegiel', 'ruda', 'zboze', 'bursztyn']
 const CATEGORIES: CrossingCategory[] = ['D', 'C', 'B', 'A', 'W']
 const HOUSES = new Set(['dom', 'kamienica'])
-/** Cudów stoi niewiele, a ogląda się je z bliska */
+/** Cudów stoi niewiele, a ogląda się je z bliska; bywają w jednej odmianie, bo prawdziwy też jest jeden */
 const WONDERS = new Set(BUILDING_LIST.filter(b => b.group === 'cud').map(b => b.id))
 
 const triangles = (s: Shape): number => s.vertices / 3
@@ -95,7 +95,7 @@ describe('modele świata', () => {
   it.each(BUILDING_LIST.map(b => [b.id, b.size] as const))('budynek %s mieści się na swoich polach i w budżecie', (id, size) => {
     // Śmigło wiatraka i koło młyńskie wystają za działkę, bo są nad dachami; mierzymy to, co stoi
     const all = distinct(seed => buildingModel(id, seed))
-    expect(all.length).toBeGreaterThan(1)
+    if (!WONDERS.has(id)) expect(all.length).toBeGreaterThan(1)
     // Każda odmiana to osobna siatka w pamięci
     expect(all.length).toBeLessThanOrEqual(48)
     for (const s of all) {
