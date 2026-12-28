@@ -2,6 +2,7 @@ import {beforeEach, describe, expect, it} from 'vitest'
 import {Store} from '../src/server/store.ts'
 import type {Auto, Building, Player} from '../src/server/types.ts'
 import {fleetOf, own, parkingNear} from '../src/server/sim/auta.ts'
+import {krokOf} from '../src/server/sim/pogoda.ts'
 import {nearestRoad} from '../src/server/sim/trasa.ts'
 import {GEAR_PRICE, RUN_SPEED} from '../src/shared/balance.ts'
 import {AUTO_LIST, autoType} from '../src/shared/catalog/auta.ts'
@@ -214,6 +215,63 @@ describe('jazda próbna', () => {
     expect([p.gear, p.gears]).toEqual(['rower', ['rower']])
   })
 
+  it('dwie osoby próbują naraz, każda swoim, a pasażer nie zostaje z kluczykami', () => {
+    const shop = build('salon-sport')
+    const [type] = carsAt('salon-sport')
+    const ola = g.join('ola')
+    const [x, y] = [p.x, p.y]
+    g.put(ola, Math.floor(x), Math.floor(y))
+    g.do(p, {t: 'probna', shop: shop.id, what: type!.id})
+    g.do(ola, {t: 'probna', shop: shop.id, what: type!.id})
+    const [mine, hers] = [g.world.autos.get(p.auto!)!, g.world.autos.get(ola.auto!)!]
+    expect(mine.id).not.toBe(hers.id)
+    expect(distance(mine.x, mine.y, hers.x, hers.y)).toBeGreaterThan(0.3)
+    // Koniec jednej próby nie rusza drugiej
+    g.do(p, {t: 'wysiadz-auto'})
+    g.run(1)
+    expect([g.world.autos.has(mine.id), g.world.autos.has(hers.id), ola.auto]).toEqual([false, true, hers.id])
+
+    p.friends = [ola.id]
+    ola.friends = [p.id]
+    g.game.carry(p, hers.x, hers.y)
+    g.do(p, {t: 'wsiadz-auto', auto: hers.id})
+    expect(p.auto).toBe(hers.id)
+    g.do(ola, {t: 'wysiadz-auto'})
+    g.run(1)
+    expect([p.auto, ola.auto, g.world.autos.has(hers.id)]).toEqual([null, null, false])
+    expect([p.stats.auta ?? 0, ola.stats.auta ?? 0]).toEqual([0, 0])
+  })
+
+  it('pociąg, zerwane łącze i restart serwera nie zostawiają pojazdu na stałe', () => {
+    const store = new Store(':memory:')
+    g = new TestGame(store)
+    p = g.join('ala')
+    p.money = 1e7
+    p.level = 30
+    const line = firstLine(g, p)
+    const train = g.world.trains.get(g.do(p, {t: 'kup-pociag', vehicle: 'drezyna', station: line.a.id}).id!)!
+    road = {x: line.a.x, y: line.a.y}
+    const shop = build('jednoslady')
+    g.do(p, {t: 'probna', shop: shop.id, what: 'gear:wespa'})
+    g.put(p, line.a.x, line.a.y)
+    g.do(p, {t: 'wsiadz', train: train.id})
+    g.run(1)
+    expect([p.gear, p.gears]).toEqual([null, []])
+    g.do(p, {t: 'wysiadz'})
+    expect(p.gear).toBeNull()
+
+    // Drugi raz: serwer pada w trakcie próby, więc nikt nie zdążył niczego oddać
+    g.put(p, shop.x - 1, shop.y)
+    g.run(5)
+    g.do(p, {t: 'probna', shop: shop.id, what: 'gear:wespa'})
+    expect(p.gear).toBe('wespa')
+    g.world.touch('gracz', p)
+    g.world.save()
+    const again = new TestGame(store).game.join('ala', {})
+    expect([again.gear, again.gears]).toEqual([null, []])
+    expect(again.auto).toBeNull()
+  })
+
   it('salon nie da niczego, czego nie ma, ani komuś, kogo goni policja', () => {
     const shop = build('szopa')
     for (const what of ['maluch', 'gear:motocykl', 'gear:', 'gear:__proto__', '', 'constructor'])
@@ -404,11 +462,13 @@ describe('prędkość', () => {
       g.put(p, from.x, from.y)
       g.run(3)
       Object.assign(g.game.sessions.get(p.id)!, {stride: 0, strideAt: g.now})
+      // Serwer liczy krok razem z pogodą, więc uczciwy klient też
+      const weather = krokOf(g.game, p) * 0.995
       for (let i = 1; i <= 15; i++) {
         g.run(0.1)
-        g.game.walk(p.id, from.x + 0.5 + (speed / 10) * i, p.y, true)
+        g.game.walk(p.id, from.x + 0.5 + ((speed * weather) / 10) * i, p.y, true)
       }
-      return p.x - from.x - 0.5
+      return (p.x - from.x - 0.5) / weather
     }
     const at = row(true)
     const fast = RUN_SPEED * gearPace('kolarka', paceAt(g.world, at.x + 0.5, at.y + 0.5))
