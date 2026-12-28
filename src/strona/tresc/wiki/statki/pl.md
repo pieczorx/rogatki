@@ -21,7 +21,7 @@ Statek kupuje się w stoczni: podejdź, naciśnij **E**, wybierz model, kolor i 
 
 Stocznia musi stać nad wodą, a statek potrzebuje takiej, w której się zmieści. Tratwa pływa wszędzie. Większe chcą jeziora, a kolosy wyłącznie morza, i szopa nad strumykiem powie to przy kasie, a nie po fakcie. Do dużych jednostek trzeba też mieć towary w składzie. Wszystkie statki z cenami są w [bazie](@baza/statki).
 
-Naraz można mieć {max-statkow} statków. Stocznia odkupi każdy za połowę ceny.
+Naraz można mieć {max-statkow} statków. Stocznia odkupi każdy za {odkup}% ceny.
 
 ## Jak się tym pływa
 
@@ -52,7 +52,7 @@ W zimnych krainach zimą rzeki i jeziora ścina lód, a statek stoi w nim do wio
 
 W panelu statku jest „Przewóz lądem”. Laweta wozi do stoczni, które już znasz, i do własnych pomostów. Kajak przewieziony o cztery kilometry kosztuje {laweta-kajak}, Titanik {laweta-titanik}. Jazda trwa najwyżej {laweta-najdluzej} minut.
 
-Własną koleją jest pięć razy taniej i dwa razy szybciej: kajak za {laweta-kajak-tor}. Wystarczą dwie twoje [stacje](@wiki/stacje), po jednej najdalej {laweta-stacja} pól od każdego z portów, i tor między nimi. Goście muszą wysiąść, bo na lawecie nie ma barierek.
+Własną koleją płacisz {tor-cena}% tej kwoty i czekasz {tor-czas}% tego czasu: kajak jedzie za {laweta-kajak-tor}. Wystarczą dwa twoje [przystanki](@wiki/stacje), po jednym najdalej {laweta-stacja} pól od każdego z portów, i tor między nimi. Goście muszą wysiąść, bo na lawecie nie ma barierek.
 
 ## Czy statek może zatonąć?
 

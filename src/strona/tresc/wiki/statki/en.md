@@ -21,7 +21,7 @@ You buy a boat at a shipyard: walk up, press **E**, pick a model, a colour and a
 
 A yard has to stand by the water, and a ship needs water it can fit in. A raft floats anywhere. Bigger boats want a lake, the giants want the sea and nothing else, and a shed on a stream will tell you so before you pay. Large ships also need materials from your depot. The [database](@baza/statki) lists every ship with its price.
 
-You can own {max-statkow} at a time. A yard buys any of them back for half the price.
+You can own {max-statkow} at a time. A yard buys any of them back for {odkup}% of the price.
 
 ## How to sail it
 
@@ -52,7 +52,7 @@ In cold regions the rivers and lakes freeze in winter, and a boat stays put unti
 
 The boat's panel has a haulage section. A lorry goes to any yard you have discovered and to your own jetties. Taking a kayak four kilometres costs {laweta-kajak}, a Titanick {laweta-titanik}. It never takes longer than {laweta-najdluzej} minutes.
 
-Your own railway does it for a fifth of the price and in half the time: the same kayak for {laweta-kajak-tor}. You need two [stops](@wiki/stacje) of your own, each within {laweta-stacja} tiles of one of the harbours, and track between them. Passengers have to get off first.
+Your own railway does it for {tor-cena}% of the price and in {tor-czas}% of the time: the same kayak goes for {laweta-kajak-tor}. You need two [stops](@wiki/stacje) of your own, each within {laweta-stacja} tiles of one of the harbours, and track between them. Passengers have to get off first.
 
 ## Can a ship sink?
 

@@ -27,7 +27,7 @@ This goes for [your own buildings](@wiki/czynsz) too. A lakeside full of tents h
 ## Driving in rain and snow
 
 - **Wet roads.** Brakes are weaker, and the puddles stay for a few minutes after the rain.
-- **Black ice.** Brakes lose 40% of their force. Start braking before you think of it. Races, on the other hand, pay {skutek:gololedz/wyscig}.
+- **Black ice.** Brakes lose {o-ile:gololedz/hamulec} of their force. Start braking before you think of it. Races, on the other hand, pay {skutek:gololedz/wyscig}.
 - **Mud.** Only off the tarmac. It is the best argument there is for building a [road](@wiki/drogi).
 - **Snowdrifts.** The council salts the main roads and forgets the rest. With a lorry or a pickup, just drive: the plough is included and the council pays {plug-pole} for every tile you clear. It stays clear for {plug-trzyma} minutes.
 - **Hard frost.** An electric car uses more power ({skutek:mroz/prad}). Read about [refuelling](@wiki/tankowanie) before you visit a glacier.
@@ -36,7 +36,7 @@ Trains have troubles of their own: snow, heat and leaves on the line. Those are 
 
 ## Do I have to dress for it?
 
-Up to level three the weather only nips at you. After that, anybody wearing nothing but a mammoth skin walks up to a fifth slower in hard frost. What helps:
+Below level {hart} the weather only nips at you. After that, anybody wearing nothing but a mammoth skin walks noticeably slower in hard frost. What helps:
 
 - clothes marked as warm for winter, and as rainproof for a downpour,
 - wellies and an umbrella, which give back part of what rain and mud took,
@@ -46,12 +46,12 @@ Buy ahead. A coat costs less before the winter than in the middle of it.
 
 ## On the water and in the sky
 
-In a storm [boats](@wiki/statki) go a third slower, and in winter rivers and lakes freeze over. After a storm, though, go to the beach: the sea leaves amber, pearls, coconuts or bottles with letters, depending on the region. After warm rain mushrooms come up and [the fish bite better](@wiki/wedkowanie).
+In a storm [boats](@wiki/statki) go {o-ile:burza/statek} slower, and in winter rivers and lakes freeze over. After a storm, though, go to the beach: the sea leaves amber, pearls, coconuts or bottles with letters, depending on the region. After warm rain mushrooms come up and [the fish bite better](@wiki/wedkowanie).
 
 A storm can also knock out the power in a whole village for a minute. The mains lamps go dark and the candles look smug. In fog and blizzards the police see very little. We are not suggesting anything.
 
 ## Sleigh rides, or winter in profit
 
-If there is snow and you have a sledge, gather {kulig-ludzi} guests and set off. Each pays {kulig-pole} zł a tile, and four minutes later you can go again.
+If there is snow and you have a sledge, gather {kulig-ludzi} guests and set off. Each pays {kulig-pole} zł a tile, and {kulig-przerwa} minutes later you can go again.
 
-> The weather changes every four minutes and the calendar sees eight ahead. Build the ice cream parlour before the heatwave, not halfway through it.
+> The weather changes every few minutes, but the calendar hears about it first. Build the ice cream parlour before the heatwave, not halfway through it.

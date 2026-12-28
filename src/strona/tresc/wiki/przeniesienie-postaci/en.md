@@ -2,62 +2,56 @@
 adres: move-your-character
 tytul: Move your Rogatki character to another device or phone
 nazwa: Move your character
-opis: How to play on a phone and a computer with one character, where to find the code, how to keep it safe and what happens if you lose it.
+opis: How to play on a phone and a computer with one character, by signing in or with a code, where to find the code, and what happens if you lose it.
 grupa: start
 kolejnosc: 10
 obrazek: /obrazy/wiki/przeniesienie-postaci.webp
 zmiana: 2026-12-28
 ---
 
-Rogatki has no accounts. No email, no password, no "please confirm you're not a robot". That's pleasant, until the day you want to play on your phone and it greets you as a complete stranger. This is how to introduce yourself.
+Sign in to the same [account](@wiki/konto) on both devices and you're done: the same character is waiting on each. It works without an account too. In that case you copy a code from Settings and paste it on the other device.
 
-## Where is my character kept?
+## How do I move with an account?
 
-The character itself, with its money, houses and trains, lives on the server. Your browser keeps only the key to it: a long random code made the first time you played. Whoever has the code has the character. There's no other proof and nobody to ring up.
+On the device you've been playing on, open Settings, then Account, and sign in with Google, Facebook or your email. On the new device say you already have an account on the start screen, and sign in the same way.
 
-So the game isn't really attached to your computer. It's attached to a line of letters and digits, and you can carry that.
+If the new device already has a second character on it, you'll be asked whether to [merge the two](@wiki/konto).
 
-## How to move it, step by step
+## How do I move with the code?
 
-On the device you've been playing on:
+The code is a long line of letters and digits made the first time you played. Whoever has the code has the character.
+
+On the old device:
 
 1. Open Settings.
 2. Find the section about playing on another device.
 3. Click the button that copies the code.
-4. Get the code to the other device in a private way: a note you share only with yourself, or a password manager.
+4. Get it across in a private way: a note you share only with yourself, or a password manager.
 
-On the new device:
+On the new one:
 
 1. Open the game and go to the same place in Settings.
 2. Paste the code and load it.
 3. Confirm that you want to swap characters.
 
-You're back in your own fur, exactly where you left off.
+You're back in your own pants, exactly where you left off.
 
-> The character that was on the new device disappears from it. If you've grown fond of it, copy its code first and keep it somewhere.
+> The code doesn't merge anything. The character that was on the new device disappears from it. If you've grown fond of it, copy its code first and keep it somewhere.
 
 ## Can I play on both at once?
 
-On both, yes. At once, no. Both devices can hold the same code, and then you simply play wherever you happen to be sitting. If the game opens in a second place, the first one says it's been opened in another window and stops. Nothing is lost, there's only one of you.
+On both, yes. At once, no. If the game opens in a second place, the first one says it's been opened in another window and stops. Nothing is lost, there's only one of you.
 
-Some things stay on the device and don't travel: picture quality, the [blood setting](@wiki/potracenia) and the photos pasted into the [album](@wiki/album). The stamps come along, the pictures themselves don't.
+Some things stay on the device: picture quality, the [blood setting](@wiki/potracenia) and the photos pasted into the [album](@wiki/album). The stamps come along, the pictures themselves don't.
 
 ## What if I lose the code?
 
-If you clear the browser's data without having saved the code, the character can't be recovered. The same goes for private windows, which forget everything as soon as they're closed. The server stores only a fingerprint of the code and can't turn it back into the code, so there's really nobody who could look it up for you.
+With an account, nothing happens. You sign in and carry on. Without one, once the browser's data has been cleared, the character can't be recovered. The same goes for private windows, which forget everything as soon as they're closed. The server stores only a fingerprint of the code and can't turn it back into the code, so there's really nobody to ask.
 
-What's left behind in the world:
-
-- your houses stand where they stood,
-- the [deeds](@wiki/dzialki) run for up to 30 days and then the plots go on sale,
-- somebody will buy them, and probably paint them a worse colour.
-
-It takes ten seconds to save the code and it only needs doing once, because it never changes.
+Your houses stay where they are, and the [deeds](@wiki/dzialki) run for up to 30 days. Then the plots go on sale and somebody will eventually paint your house a worse colour.
 
 ## Where should I keep it?
 
-Treat it like the key to a flat that has your whole railway inside. A password manager is best. A private note is fine. The chat, a forum or a screenshot in a group with friends isn't, because anyone who reads the code can walk off with your character, and there's no way to prove that it was yours.
+Treat it like the key to a flat that has your whole railway inside. A password manager is best, a private note is fine. The chat, a forum or a screenshot sent to friends isn't, because anyone who reads the code can walk off with your character.
 
 Nobody from the game will ever ask you for the code. If someone does, throw a [tomato](@wiki/psikusy) at them.
-
-New here and with nothing to move yet? Start with [first steps](@wiki/pierwsze-kroki), and save the code the moment you own something you'd miss.
