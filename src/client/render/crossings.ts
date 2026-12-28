@@ -1,5 +1,6 @@
 import {type BufferGeometry, Group, Mesh, type Scene, type Sprite} from 'three'
 import {countDirs, type Dir, dirsOf, DX, DY, hasDir, isDiagonal, opposite, tileKey} from '../../shared/geo.ts'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import {advance, type Motion, poseAt, segmentLength, tileAt, trimTail} from '../../shared/motion.ts'
 import type {CrossingCategory, CrossingInfo, Effect, ObstacleInfo} from '../../shared/protocol.ts'
 import {exits} from '../../shared/rail.ts'
@@ -25,18 +26,18 @@ const LANE = 0.17
 const SLAB = 0.1
 
 const STUCK = [
-  'Szlabanu nie wyłamię!',
-  'A kto za to zapłaci?',
-  'Dzwonię do szwagra!',
-  'Zaraz się podniesie…',
-  'Mam zielone!',
-  'Spokojnie, zdążę',
-  'To nowy lakier!',
-  'Nawigacja kazała!'
+  tr('Szlabanu nie wyłamię!'),
+  tr('A kto za to zapłaci?'),
+  tr('Dzwonię do szwagra!'),
+  tr('Zaraz się podniesie…'),
+  tr('Mam zielone!'),
+  tr('Spokojnie, zdążę'),
+  tr('To nowy lakier!'),
+  tr('Nawigacja kazała!')
 ]
-const FREED = ['Wyłamało się samo!', 'A jednak się dało', 'Szwagier miał rację', 'Ufff…']
-const CRASHED = ['Mój maluszek!', 'Tylko lusterko…', 'Sprzedam, stan idealny', 'Z ubezpieczenia!', 'Kierunek działał!']
-const COW_FREED = ['Muuu!', 'Mu.', 'No muuu już idę']
+const FREED = [tr('Wyłamało się samo!'), tr('A jednak się dało'), tr('Szwagier miał rację'), tr('Ufff…')]
+const CRASHED = [tr('Mój maluszek!'), tr('Tylko lusterko…'), tr('Sprzedam, stan idealny'), tr('Z ubezpieczenia!'), tr('Kierunek działał!')]
+const COW_FREED = [tr('Muuu!'), tr('Mu.'), tr('No muuu już idę')]
 
 const from = <T>(list: readonly T[], n: number): T => list[n % list.length]!
 
@@ -406,7 +407,7 @@ export class Crossings {
       root.add(lights, who)
       sitting = {root: who, paws, roof: m.roof}
     }
-    const bubble = label(cow ? 'Mu?' : from(STUCK, info.variant), 'krzyk')
+    const bubble = label(cow ? tr('Mu?') : from(STUCK, info.variant), 'krzyk')
     bubble.position.set(info.x + 0.5, level + 1, info.y + 0.5)
     this.#scene.add(root, bubble)
     this.#stuck.set(id, {info, root, bubble, lights, driver: sitting, back, level, turn, since: this.#clock, smoke: 0})
@@ -475,7 +476,7 @@ export class Crossings {
         this.#puffs.burst(x, level + 0.3, y, 10, 2.6, ['#aab0bd', '#6f7480'], {size: 0.1, grow: 1, vy: 4, fall: 9, life: 1.3})
         this.#scatter(['kolo', 'kolo', 'zderzak', 'kolpak', 'lusterko', 'kapelusz', 'parasol'], x, level, y, level, 2)
       }
-      this.#floats.say(x, level + 1.5, y, cow ? 'MUUUUUU!' : from(CRASHED, e.variant), 2.8)
+      this.#floats.say(x, level + 1.5, y, cow ? tr('MUUUUUU!') : from(CRASHED, e.variant), 2.8)
       return
     }
     if (e.how === 'zeszla') {
@@ -499,7 +500,7 @@ export class Crossings {
       this.#puffs.burst(x, level + 0.5, y, 14, 2.4, ['#d8322a', '#ffffff', '#d5a765'], {size: 0.12, grow: 1, vy: 3.4, fall: 9, life: 1.2})
       this.#cue('szlaban', x, y)
     }
-    this.#floats.say(x, level + 1.2, y, e.how === 'wylamal' ? 'TRZASK!' : from(FREED, info?.variant ?? 0), 2)
+    this.#floats.say(x, level + 1.2, y, e.how === 'wylamal' ? tr('TRZASK!') : from(FREED, info?.variant ?? 0), 2)
     this.#flee(e.x, e.y, info?.variant ?? 0)
   }
 

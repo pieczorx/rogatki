@@ -1,7 +1,8 @@
 import {Mesh, type Sprite} from 'three'
-import {REACH, zl} from '../../shared/balance.ts'
+import {REACH} from '../../shared/balance.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import type {Point} from '../../shared/geo.ts'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import {plotAt, priceOf, sellable} from '../../shared/ziemia.ts'
 import {Shape, WORLD} from '../render/kit.ts'
 import {label, type LabelStyle, setLabel, sizeLabel} from '../render/labels.ts'
@@ -45,7 +46,7 @@ export const ziemia: NowaCecha = ({scene, self}) => {
     while (boards.length > signs.length) drop(boards.pop()!)
     for (const [i, sign] of signs.entries()) {
       const mine = sign.owner === ui.me?.id
-      const text = sign.price === null ? (mine ? 'Moje' : sign.ownerName) : `NA SPRZEDAŻ ${zl(sign.price)}`
+      const text = sign.price === null ? (mine ? tr('Moje') : sign.ownerName) : tr('NA SPRZEDAŻ {cena:zl}', {cena: sign.price})
       const style: LabelStyle = sign.price === null ? 'dzialka' : 'oferta'
       const color = ownerColor(sign.owner)
       let b = boards[i]
@@ -77,16 +78,16 @@ export const ziemia: NowaCecha = ({scene, self}) => {
       out.push({
         id: `budynek${near.id}`,
         icon: 'budynki',
-        text: buildingType(near.type).name,
+        text: tr(buildingType(near.type).name),
         run: () => openPanel({kind: 'budynek', id: near.id})
       })
     else if (here?.owner === me.id && !standing.length)
-      out.push({id: 'budynek', icon: 'budynki', text: 'Postaw tu coś', run: () => openPanel({kind: 'budynki'})})
+      out.push({id: 'budynek', icon: 'budynki', text: tr('Postaw tu coś'), run: () => openPanel({kind: 'budynki'})})
     if (here?.owner === me.id || !sellable(world, plot)) return out
     const price = priceOf(world, plot)
     // Na pustkowiu wszystko jest na sprzedaż, więc przypominanie o tym co krok byłoby reklamą
     if (price === null || (!here && !world.townAt(Math.floor(x), Math.floor(y)))) return out
-    out.push({id: 'dzialka', icon: 'granica', text: `Działka: ${zl(price)}`, run: () => openPanel({kind: 'dzialka', plot})})
+    out.push({id: 'dzialka', icon: 'granica', text: tr('Działka: {cena:zl}', {cena: price}), run: () => openPanel({kind: 'dzialka', plot})})
     return out
   }
 

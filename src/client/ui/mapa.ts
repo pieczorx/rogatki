@@ -2,6 +2,7 @@ import {PLOT} from '../../shared/balance.ts'
 import {BIOME_IDS} from '../../shared/biomy.ts'
 import {darkAt, type Year, yearAt} from '../../shared/climate.ts'
 import {CHUNK, chunkKey, chunkOf, clamp, type Dir, DX, DY, hasDir, tileIndex, toChunk} from '../../shared/geo.ts'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import {poseAt} from '../../shared/motion.ts'
 import type {TownInfo} from '../../shared/protocol.ts'
 import type {Sight} from '../../shared/cudanatury.ts'
@@ -738,15 +739,16 @@ export function rysujZnaki(
       ctx.font = "italic 680 16px 'Sofia Sans Extra Condensed Variable', sans-serif"
       for (const c of cuda) {
         const [x, y] = naEkran(k, c.x + 0.5, c.y + 0.5)
-        const pol = ctx.measureText(c.name).width / 2 + 4
+        const nazwa = tr(c.name)
+        const pol = ctx.measureText(nazwa).width / 2 + 4
         const dol = y + clamp(4.5 + skala * 1.1, 5, 10) + 17
         if (zajete.some(z => x - pol < z[2] && x + pol > z[0] && dol - 15 < z[3] && dol + 4 > z[1])) continue
         zajete.push([x - pol, dol - 15, x + pol, dol + 4])
         ctx.strokeStyle = 'rgb(58 34 74 / 0.85)'
         ctx.lineWidth = 4
-        ctx.strokeText(c.name, x, dol)
+        ctx.strokeText(nazwa, x, dol)
         ctx.fillStyle = '#ffe9b0'
-        ctx.fillText(c.name, x, dol)
+        ctx.fillText(nazwa, x, dol)
       }
     }
   }

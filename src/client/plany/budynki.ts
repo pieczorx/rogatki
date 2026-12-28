@@ -1,7 +1,8 @@
-import {PLOT, TOWN_REACH, zl} from '../../shared/balance.ts'
+import {PLOT, TOWN_REACH} from '../../shared/balance.ts'
 import {type BuildingType, buildingType} from '../../shared/catalog/buildings.ts'
 import type {Goods} from '../../shared/catalog/types.ts'
 import {type Dir, DX, DY, type Point, tileKey, tileOf} from '../../shared/geo.ts'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import {angleOf, cellsOf, fitsUnder} from '../../shared/obrys.ts'
 import {hash} from '../../shared/random.ts'
 import {isBuildable, isRock, isWater, Terrain} from '../../shared/worldgen.ts'
@@ -10,6 +11,7 @@ import {buildingShape} from '../render/models/index.ts'
 import type {Draft} from '../render/overlay.ts'
 import {footing} from '../render/town.ts'
 import {facing, ui} from '../state.ts'
+import {zl} from '../ui/slowa.ts'
 import {world} from '../world.ts'
 import {EMPTY, type Idea, noRoom, notForSale, type Planner} from './plan.ts'
 
@@ -27,20 +29,20 @@ function crowded(type: BuildingType, x: number, y: number, turn: number): string
     for (const {b, solid} of here) {
       const other = buildingType(b.type)
       if (solid === c.solid || !(solid ? fitsUnder(other, type) : fitsUnder(type, other)))
-        return solid ? 'Coś tu już stoi' : 'To miejsce ma już dach'
+        return solid ? tr('Coś tu już stoi') : tr('To miejsce ma już dach')
     }
     // Zajęte bez budynku znaczy peron, a ten pod dachem może stać
-    if (c.solid && world.occupied(tx, ty)) return 'Coś tu już stoi'
+    if (c.solid && world.occupied(tx, ty)) return tr('Coś tu już stoi')
     if (type.deposit) continue
-    if (world.deposit(tx, ty)) return 'Tu jest złoże, szkoda zabudować'
+    if (world.deposit(tx, ty)) return tr('Tu jest złoże, szkoda zabudować')
     const kind = world.kind(tx, ty)
     if (!c.solid) {
-      if (isRock(kind)) return 'Za stromo'
+      if (isRock(kind)) return tr('Za stromo')
       continue
     }
     if (world.rail(tx, ty) || world.tram(tx, ty) || world.road(tx, ty))
-      return type.plan ? 'Tor i droga zmieszczą się tylko pod łukiem' : 'Tędy ktoś jeździ'
-    if (!isBuildable(kind)) return 'Za mokro albo za stromo'
+      return type.plan ? tr('Tor i droga zmieszczą się tylko pod łukiem') : tr('Tędy ktoś jeździ')
+    if (!isBuildable(kind)) return tr('Za mokro albo za stromo')
   }
   return null
 }
@@ -126,14 +128,16 @@ export const planBuilding: Planner<'budynek'> = (tool, c): Idea => {
   const seed = size > 2 ? 7 : hash(x, y, 13)
   const wrong =
     type.deposit && !deposit
-      ? 'To stawia się dokładnie na złożu'
+      ? tr('To stawia się dokładnie na złożu')
       : (crowded(type, x, y, turn) ??
-        (type.nearWater && !waterNear(x, y, size, type.nearWater) ? 'Musi stać nad jeziorem albo morzem' : null) ??
-        ((type.housing || type.group === 'fabryka') && !peopleNear(plots) ? 'Za daleko od ludzi. Bliżej wsi albo własna osada.' : null) ??
-        (c.near({x: x + size / 2 - 0.5, y: y + size / 2 - 0.5}) ? null : 'Za daleko, trzeba podejść bliżej') ??
+        (type.nearWater && !waterNear(x, y, size, type.nearWater) ? tr('Musi stać nad jeziorem albo morzem') : null) ??
+        ((type.housing || type.group === 'fabryka') && !peopleNear(plots)
+          ? tr('Za daleko od ludzi. Bliżej wsi albo własna osada.')
+          : null) ??
+        (c.near({x: x + size / 2 - 0.5, y: y + size / 2 - 0.5}) ? null : tr('Za daleko, trzeba podejść bliżej')) ??
         (land.blocked === null ? null : notForSale(land.blocked)) ??
         noRoom(land.buy.length) ??
-        (lack.length ? 'W składzie brakuje materiałów' : null))
+        (lack.length ? tr('W składzie brakuje materiałów') : null))
   const color = wrong ? BAD : GOOD
   const mine = plots.filter(p => world.parcel(p)?.owner === ui.me?.id)
   const draft: Draft = {

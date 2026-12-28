@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type {Look} from '../../shared/characters.ts'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import {lookKey} from '../render/chars/figure.ts'
 import {portrait} from '../render/chars/portrait.ts'
 import Obraz from './Obraz.vue'
@@ -17,7 +18,7 @@ withDefaults(defineProps<{look: Look; kolor: string; wys?: number; online?: bool
       :wys="wys - 6"
       :szer="wys - 6"
     />
-    <i v-if="online" title="w grze" />
+    <i v-if="online" :title="tr('w grze')" />
   </span>
 </template>
 

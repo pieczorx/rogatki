@@ -3,6 +3,7 @@ import {buildingType} from '../../shared/catalog/buildings.ts'
 import {bridgeType} from '../../shared/catalog/mosty.ts'
 import {GOODS} from '../../shared/catalog/types.ts'
 import {roadType} from '../../shared/drogi.ts'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import {type BuildTool, openPanel, type Panel, ui, useTool} from '../state.ts'
 
 /** Narzędzie z paska: albo trafia do ręki, albo otwiera panel */
@@ -18,21 +19,21 @@ export interface Narzedzie {
 
 /** Pierwsze dziewięć odpowiada klawiszom z game.ts (BELT) */
 export const NARZEDZIA: readonly Narzedzie[] = [
-  {id: 'tory', nazwa: 'Tory', ikona: 'tory', klawisz: '1', reka: {kind: 'tor', layer: 'rail'}},
-  {id: 'stacja', nazwa: 'Stacja', ikona: 'stacja', klawisz: '2', reka: {kind: 'stacja', layer: 'rail'}},
-  {id: 'budynki', nazwa: 'Budynki', ikona: 'budynki', klawisz: '3', panel: {kind: 'budynki'}},
-  {id: 'dzialka', nazwa: 'Ziemia', ikona: 'granica', klawisz: '0', reka: {kind: 'dzialka'}},
-  {id: 'droga', nazwa: 'Droga', ikona: 'droga', klawisz: '4', panel: {kind: 'drogi'}},
-  {id: 'most', nazwa: 'Most', ikona: 'most', panel: {kind: 'mosty'}},
-  {id: 'semafor', nazwa: 'Semafor', ikona: 'semafor', reka: {kind: 'semafor'}},
-  {id: 'mijanka', nazwa: 'Mijanka', ikona: 'mijanka', reka: {kind: 'mijanka'}},
-  {id: 'miasto', nazwa: 'Miasto', ikona: 'miasto', klawisz: '5', blokada: 'miasto', reka: {kind: 'miasto'}},
-  {id: 'tramwaj', nazwa: 'Tramwaj', ikona: 'tramwaj', klawisz: '6', blokada: 'tramwaj', reka: {kind: 'tor', layer: 'tram'}},
-  {id: 'trakcja', nazwa: 'Trakcja', ikona: 'trakcja', klawisz: '8', blokada: 'trakcja', reka: {kind: 'trakcja'}},
-  {id: 'burz', nazwa: 'Burzenie', ikona: 'burz', klawisz: '9', reka: {kind: 'burz'}},
-  {id: 'krowa', nazwa: 'Krowa', ikona: 'krowa', reka: {kind: 'krowa'}},
-  {id: 'pociagi', nazwa: 'Pociągi', ikona: 'pociagi', panel: {kind: 'pociagi'}},
-  {id: 'mapa', nazwa: 'Mapa', ikona: 'mapa', klawisz: 'M', panel: {kind: 'mapa'}}
+  {id: 'tory', nazwa: tr('Tory'), ikona: 'tory', klawisz: '1', reka: {kind: 'tor', layer: 'rail'}},
+  {id: 'stacja', nazwa: tr('Stacja'), ikona: 'stacja', klawisz: '2', reka: {kind: 'stacja', layer: 'rail'}},
+  {id: 'budynki', nazwa: tr('Budynki'), ikona: 'budynki', klawisz: '3', panel: {kind: 'budynki'}},
+  {id: 'dzialka', nazwa: tr('Ziemia'), ikona: 'granica', klawisz: '0', reka: {kind: 'dzialka'}},
+  {id: 'droga', nazwa: tr('Droga'), ikona: 'droga', klawisz: '4', panel: {kind: 'drogi'}},
+  {id: 'most', nazwa: tr('Most'), ikona: 'most', panel: {kind: 'mosty'}},
+  {id: 'semafor', nazwa: tr('Semafor'), ikona: 'semafor', reka: {kind: 'semafor'}},
+  {id: 'mijanka', nazwa: tr('Mijanka'), ikona: 'mijanka', reka: {kind: 'mijanka'}},
+  {id: 'miasto', nazwa: tr('Miasto'), ikona: 'miasto', klawisz: '5', blokada: 'miasto', reka: {kind: 'miasto'}},
+  {id: 'tramwaj', nazwa: tr('Tramwaj'), ikona: 'tramwaj', klawisz: '6', blokada: 'tramwaj', reka: {kind: 'tor', layer: 'tram'}},
+  {id: 'trakcja', nazwa: tr('Trakcja'), ikona: 'trakcja', klawisz: '8', blokada: 'trakcja', reka: {kind: 'trakcja'}},
+  {id: 'burz', nazwa: tr('Burzenie'), ikona: 'burz', klawisz: '9', reka: {kind: 'burz'}},
+  {id: 'krowa', nazwa: tr('Krowa'), ikona: 'krowa', reka: {kind: 'krowa'}},
+  {id: 'pociagi', nazwa: tr('Pociągi'), ikona: 'pociagi', panel: {kind: 'pociagi'}},
+  {id: 'mapa', nazwa: tr('Mapa'), ikona: 'mapa', klawisz: 'M', panel: {kind: 'mapa'}}
 ]
 
 /** Poziom, który odblokuje narzędzie, albo null, gdy już wolno */
@@ -70,46 +71,51 @@ export interface Opis {
   cena?: number
 }
 
-const linia = (co: string): string => (ui.plan?.started ? `Wskaż koniec ${co}` : `Wskaż początek ${co}`)
+/** Trasa ma początek i koniec, więc druga podpowiedź pojawia się po pierwszym kliknięciu */
+const linia = (poczatek: string, koniec: string): string => (ui.plan?.started ? koniec : poczatek)
 
 /** Co mam w ręku i co z tym zrobić */
 export function opisNarzedzia(t: BuildTool): Opis {
   switch (t.kind) {
     case 'tor':
       return t.layer === 'tram'
-        ? {nazwa: 'Tory tramwajowe', ikona: 'tramwaj', krok: linia('torów')}
-        : {nazwa: 'Tory', ikona: 'tory', krok: linia('torów')}
+        ? {nazwa: tr('Tory tramwajowe'), ikona: 'tramwaj', krok: linia(tr('Wskaż początek torów'), tr('Wskaż koniec torów'))}
+        : {nazwa: tr('Tory'), ikona: 'tory', krok: linia(tr('Wskaż początek torów'), tr('Wskaż koniec torów'))}
     case 'stacja':
       return t.layer === 'tram'
-        ? {nazwa: 'Przystanek tramwajowy', ikona: 'tramwaj', krok: 'Wskaż prosty tor blisko domów', cena: stationCost(1)}
-        : {nazwa: 'Stacja', ikona: 'stacja', krok: 'Wskaż prosty tor blisko domów', cena: stationCost(1)}
+        ? {nazwa: tr('Przystanek tramwajowy'), ikona: 'tramwaj', krok: tr('Wskaż prosty tor blisko domów'), cena: stationCost(1)}
+        : {nazwa: tr('Stacja'), ikona: 'stacja', krok: tr('Wskaż prosty tor blisko domów'), cena: stationCost(1)}
     case 'trakcja':
-      return {nazwa: 'Trakcja', ikona: 'trakcja', krok: linia('drutu nad torem')}
+      return {nazwa: tr('Trakcja'), ikona: 'trakcja', krok: linia(tr('Wskaż początek drutu nad torem'), tr('Wskaż koniec drutu nad torem'))}
     case 'droga':
-      return {nazwa: roadType(t.road).name, ikona: 'droga', krok: linia('drogi')}
+      return {nazwa: tr(roadType(t.road).name), ikona: 'droga', krok: linia(tr('Wskaż początek drogi'), tr('Wskaż koniec drogi'))}
     case 'most':
-      return {nazwa: bridgeType(t.type).name, ikona: 'most', krok: t.span ? 'Tutaj albo wskaż inną wodę' : 'Wskaż wodę między brzegami'}
+      return {
+        nazwa: tr(bridgeType(t.type).name),
+        ikona: 'most',
+        krok: t.span ? tr('Tutaj albo wskaż inną wodę') : tr('Wskaż wodę między brzegami')
+      }
     case 'dzialka':
-      return {nazwa: 'Kupno ziemi', ikona: 'granica', krok: 'Wskaż działkę. Przy rynku drożej, za to do ludzi bliżej.'}
+      return {nazwa: tr('Kupno ziemi'), ikona: 'granica', krok: tr('Wskaż działkę. Przy rynku drożej, za to do ludzi bliżej.')}
     case 'semafor':
-      return {nazwa: 'Semafor', ikona: 'semafor', krok: 'Wskaż tor. Patrzą na niego pociągi jadące zgodnie ze strzałką.'}
+      return {nazwa: tr('Semafor'), ikona: 'semafor', krok: tr('Wskaż tor. Patrzą na niego pociągi jadące zgodnie ze strzałką.')}
     case 'mijanka':
-      return {nazwa: 'Mijanka', ikona: 'mijanka', krok: 'Wskaż prosty kawałek toru. Pociągi miną się tu same.'}
+      return {nazwa: tr('Mijanka'), ikona: 'mijanka', krok: tr('Wskaż prosty kawałek toru. Pociągi miną się tu same.')}
     case 'burz':
-      return {nazwa: 'Burzenie', ikona: 'burz', krok: 'Wskaż, co ma zniknąć. Połowa ceny wraca.'}
+      return {nazwa: tr('Burzenie'), ikona: 'burz', krok: tr('Wskaż, co ma zniknąć. Połowa ceny wraca.')}
     case 'krowa':
-      return {nazwa: 'Krowa', ikona: 'krowa', krok: 'Wskaż tor, na którym stanie', cena: COW_COST}
+      return {nazwa: tr('Krowa'), ikona: 'krowa', krok: tr('Wskaż tor, na którym stanie'), cena: COW_COST}
     case 'miasto':
-      return {nazwa: 'Nowe miasto', ikona: 'miasto', krok: 'Wskaż miejsce na rynek, z dala od wsi', cena: FOUND_COST}
+      return {nazwa: tr('Nowe miasto'), ikona: 'miasto', krok: tr('Wskaż miejsce na rynek, z dala od wsi'), cena: FOUND_COST}
 
     case 'budynek': {
       const b = buildingType(t.type)
       const krok = b.deposit
-        ? `Wskaż złoże: ${GOODS[b.deposit].name.toLowerCase()}`
+        ? tr('Wskaż złoże: {co}', {co: tr(GOODS[b.deposit].name).toLowerCase()})
         : b.nearWater
-          ? 'Wskaż miejsce nad wodą. Ziemia dolicza się sama.'
-          : 'Wskaż miejsce. Ziemia dolicza się sama.'
-      return {nazwa: b.name, ikona: 'budynki', krok, cena: b.price ?? 0}
+          ? tr('Wskaż miejsce nad wodą. Ziemia dolicza się sama.')
+          : tr('Wskaż miejsce. Ziemia dolicza się sama.')
+      return {nazwa: tr(b.name), ikona: 'budynki', krok, cena: b.price ?? 0}
     }
   }
 }

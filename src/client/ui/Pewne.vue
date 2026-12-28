@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {nextTick, onBeforeUnmount, ref} from 'vue'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import Ikona from './Ikona.vue'
 
 /** Przycisk nieodwracalnej czynności: pierwsze kliknięcie pyta, drugie robi. Bez osobnego okna. */
@@ -31,7 +32,7 @@ onBeforeUnmount(() => clearTimeout(budzik))
     </button>
     <template v-else>
       <button ref="tak" type="button" class="guzik grozny pelny" @click="koniec(true)">{{ pytanie }}</button>
-      <button type="button" class="guzik" @click="koniec(false)">Zostaw</button>
+      <button type="button" class="guzik" @click="koniec(false)">{{ tr('Zostaw') }}</button>
     </template>
   </div>
 </template>

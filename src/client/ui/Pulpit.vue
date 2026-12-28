@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, shallowRef} from 'vue'
 import {consistOf} from '../../shared/consist.ts'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import {lookAhead} from '../ahead.ts'
 import {act, actions, openPanel, ui} from '../state.ts'
 import {world} from '../world.ts'
@@ -23,9 +24,9 @@ const stoi = computed(() => drive.value.speed < 0.02)
 const ludzi = computed(() => (pociag.value?.passengers ?? []).reduce((s, g) => s + g[1], 0))
 
 const KIERUNKI = [
-  {v: -1, znak: 'lewo', nazwa: 'W lewo'},
-  {v: 0, znak: 'prosto', nazwa: 'Prosto'},
-  {v: 1, znak: 'prawo', nazwa: 'W prawo'}
+  {v: -1, znak: 'lewo', nazwa: tr('W lewo')},
+  {v: 0, znak: 'prosto', nazwa: tr('Prosto')},
+  {v: 1, znak: 'prawo', nazwa: tr('W prawo')}
 ] as const
 
 async function zawroc(): Promise<void> {
@@ -86,7 +87,7 @@ const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
 </script>
 
 <template>
-  <section class="pulpit" :class="{stoi, kabina: ui.view === 'oczy'}" aria-label="Pulpit maszynisty">
+  <section class="pulpit" :class="{stoi, kabina: ui.view === 'oczy'}" :aria-label="tr('Pulpit maszynisty')">
     <Podpowiedzi
       class="teraz-mozna"
       :bez="['zawroc', 'wysiadz', 'trab']"
@@ -102,8 +103,8 @@ const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
             <span class="nazwa">{{ trasa.stacja.nazwa }}</span>
             <b class="liczba">{{ daleko(trasa.stacja.far) }}</b>
           </template>
-          <span v-else-if="trasa.koniec !== null" class="nazwa alarm">Koniec toru za {{ daleko(trasa.koniec) }}</span>
-          <span v-else class="nazwa pusto">Szlak wolny, stacji nie widać</span>
+          <span v-else-if="trasa.koniec !== null" class="nazwa alarm">{{ tr('Koniec toru za {ile}', {ile: daleko(trasa.koniec)}) }}</span>
+          <span v-else class="nazwa pusto">{{ tr('Szlak wolny, stacji nie widać') }}</span>
         </span>
         <span class="linia" aria-hidden="true">
           <i v-if="trasa.rozjazd !== null" class="zwrotnica" :style="{left: gdzie(trasa.rozjazd)}" />
@@ -124,7 +125,7 @@ const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
         class="rozjazd"
         :class="{teraz: drive.junction}"
         role="group"
-        :aria-label="drive.junction ? 'Rozjazd! Dokąd?' : 'Kierunek na rozjeździe'"
+        :aria-label="drive.junction ? tr('Rozjazd! Dokąd?') : tr('Kierunek na rozjeździe')"
       >
         <button
           v-for="k in KIERUNKI"
@@ -139,7 +140,7 @@ const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
         </button>
       </div>
 
-      <div class="predkosc" role="img" :aria-label="`Prędkość ${kmh} kilometrów na godzinę`">
+      <div class="predkosc" role="img" :aria-label="tr('Prędkość {n} kilometrów na godzinę', {n: kmh})">
         <svg viewBox="-60 -60 120 112" aria-hidden="true">
           <path class="tarcza" d="M-24-58h48L58-24v48L36 46h-72L-58 24v-48z" />
           <path fill="#fff" fill-opacity=".1" d="M-24-58h48L-58 24v-48z" />
@@ -155,11 +156,13 @@ const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
         <span class="liczba"><b>{{ kmh }}</b> km/h</span>
       </div>
 
-      <div class="nastawnik" role="group" aria-label="Nastawnik">
+      <div class="nastawnik" role="group" :aria-label="tr('Nastawnik')">
         <button type="button" class="hamulec" :aria-pressed="drive.throttle === -1" @click="nastaw(-1)">
-          <Ikona znak="hamulec" /> Hamuj
+          <Ikona znak="hamulec" /> {{ tr('Hamuj') }}
         </button>
-        <button type="button" class="gaz" :aria-pressed="drive.throttle === 1" @click="nastaw(1)"><Ikona znak="gaz" /> Jedź</button>
+        <button type="button" class="gaz" :aria-pressed="drive.throttle === 1" @click="nastaw(1)">
+          <Ikona znak="gaz" /> {{ tr('Jedź') }}
+        </button>
       </div>
 
       <div class="reszta">
@@ -167,25 +170,27 @@ const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
           v-if="sklad?.seats"
           type="button"
           class="podrozni"
-          :title="`Pasażerowie: ${ludzi} z ${pociag?.seats ?? 0}`"
-          :aria-label="`Pasażerowie: ${ludzi} z ${pociag?.seats ?? 0}`"
+          :title="tr('Pasażerowie: {n} z {miejsc}', {n: ludzi, miejsc: pociag?.seats ?? 0})"
+          :aria-label="tr('Pasażerowie: {n} z {miejsc}', {n: ludzi, miejsc: pociag?.seats ?? 0})"
           @click="openPanel({kind: 'pociag', id: drive.train})"
         >
           <Ikona znak="ludzie" /> <b class="liczba">{{ ludzi }}</b>
         </button>
-        <button type="button" class="trab" title="Trąb (Spacja)" aria-label="Trąb" @click="actions.honk()">
+        <button type="button" class="trab" :title="tr('Trąb (Spacja)')" :aria-label="tr('Trąb')" @click="actions.honk()">
           <Ikona znak="trabka" />
         </button>
         <button
           type="button"
-          aria-label="Zawróć"
+          :aria-label="tr('Zawróć')"
           :disabled="!stoi"
-          :title="stoi ? 'Zawróć (T)' : 'Zawrócisz, gdy pociąg stanie'"
+          :title="stoi ? tr('Zawróć (T)') : tr('Zawrócisz, gdy pociąg stanie')"
           @click="zawroc"
         >
           <Ikona znak="zawroc" />
         </button>
-        <button type="button" title="Wysiądź" aria-label="Wysiądź" @click="act({t: 'wysiadz'})"><Ikona znak="wysiadz" /></button>
+        <button type="button" :title="tr('Wysiądź')" :aria-label="tr('Wysiądź')" @click="act({t: 'wysiadz'})">
+          <Ikona znak="wysiadz" />
+        </button>
       </div>
     </div>
   </section>

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import {computed, ref} from 'vue'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import {ui} from '../state.ts'
 import Ikona from './Ikona.vue'
-import {kwota, liczba} from './slowa.ts'
+import {kwota} from './slowa.ts'
 
 /**
  * Kartonowy bilet: jedyny sposób, w jaki ta gra pokazuje cenę.
@@ -43,11 +44,11 @@ function kasuj(): void {
     <span v-if="$slots.default" class="obrazek"><slot /></span>
     <span class="opis">
       {{ opis }}
-      <small v-if="zamkniete"><Ikona znak="klodka" /> od poziomu {{ poziom }}</small>
+      <small v-if="zamkniete"><Ikona znak="klodka" /> {{ tr('od poziomu {n}', {n: poziom ?? 1}) }}</small>
       <small v-else-if="powod">{{ powod }}</small>
-      <small v-else-if="brakuje">brakuje {{ liczba(brakuje) }} zł</small>
+      <small v-else-if="brakuje">{{ tr('brakuje {ile:zl}', {ile: brakuje}) }}</small>
     </span>
-    <span class="cena liczba">{{ cena ? kwota(cena) : 'za darmo' }}</span>
+    <span class="cena liczba">{{ cena ? kwota(cena) : tr('za darmo') }}</span>
   </button>
 </template>
 

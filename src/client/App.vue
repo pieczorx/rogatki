@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {onMounted, shallowRef, useTemplateRef} from 'vue'
+import {tr} from '../shared/i18n/tlumacz.ts'
 import {Play} from './game.ts'
 import {connect} from './net.ts'
 import {ui} from './state.ts'
@@ -15,7 +16,7 @@ onMounted(() => {
     if (import.meta.env.DEV || new URLSearchParams(location.search).has('graj')) Object.assign(window, {rogatki: play.debug})
   } catch (error) {
     console.error(error)
-    problem.value = 'Ta przeglądarka nie umie narysować świata 3D. Spróbuj w Chrome, Edge albo Firefoksie.'
+    problem.value = tr('Ta przeglądarka nie umie narysować świata 3D. Spróbuj w Chrome, Edge albo Firefoksie.')
     return
   }
   // Skrót dla testów i zdjęć: ?graj wchodzi od razu, bez ekranu startowego

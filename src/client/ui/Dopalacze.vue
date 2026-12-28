@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, ref, watch} from 'vue'
 import {type Trait, traitName} from '../../shared/catalog/rzeczy.ts'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import {serverNow, ui} from '../state.ts'
 import Ikona from './Ikona.vue'
 import type {IKONY} from './ikony.ts'
@@ -38,7 +39,7 @@ const zostalo = (ms: number): string => {
 <template>
   <ul v-if="trwa.length" class="dopalacze">
     <li v-for="d in trwa" :key="d.trait" class="szklo">
-      <Ikona :znak="ZNAKI[d.trait] ?? 'zegar'" /> {{ traitName(d.trait) }} <b class="liczba">{{ zostalo(d.ms) }}</b>
+      <Ikona :znak="ZNAKI[d.trait] ?? 'zegar'" /> {{ tr(traitName(d.trait)) }} <b class="liczba">{{ zostalo(d.ms) }}</b>
     </li>
   </ul>
 </template>

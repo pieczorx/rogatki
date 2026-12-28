@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {computed} from 'vue'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import {ui} from '../state.ts'
 import Ikona from './Ikona.vue'
 import Klawisz from './Klawisz.vue'
@@ -23,7 +24,7 @@ const wiecej = computed(() => (ui.eyes ? ui.prompts.length - 1 : 0))
 </script>
 
 <template>
-  <TransitionGroup v-if="lista.length" tag="div" name="kafel" class="podpowiedzi" role="group" aria-label="Co można tu zrobić">
+  <TransitionGroup v-if="lista.length" tag="div" name="kafel" class="podpowiedzi" role="group" :aria-label="tr('Co można tu zrobić')">
     <button
       v-for="({p, w}, i) in lista"
       :key="p.id"

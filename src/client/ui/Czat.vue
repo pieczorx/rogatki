@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {computed, nextTick, ref, watch} from 'vue'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import {actions, ui} from '../state.ts'
 import Ikona from './Ikona.vue'
 
@@ -46,11 +47,11 @@ function wyslij(): void {
 </script>
 
 <template>
-  <section class="czat" :class="{otwarty: ui.chatOpen}" aria-label="Czat" :data-nawigacja="ui.chatOpen || undefined">
+  <section class="czat" :class="{otwarty: ui.chatOpen}" :aria-label="tr('Czat')" :data-nawigacja="ui.chatOpen || undefined">
     <ul v-if="linie.length" ref="lista" :class="{przewijane: ui.chatOpen}" aria-live="polite">
       <li v-for="l in linie" :key="l.id"><b>{{ l.name }}</b> {{ l.text }}</li>
     </ul>
-    <p v-else-if="ui.chatOpen" class="pusto">Nikt jeszcze nic nie mówi.</p>
+    <p v-else-if="ui.chatOpen" class="pusto">{{ tr('Nikt jeszcze nic nie mówi.') }}</p>
     <form v-if="ui.chatOpen" @submit.prevent="wyslij">
       <input
         ref="pole"
@@ -58,15 +59,15 @@ function wyslij(): void {
         v-model="tekst"
         class="pole"
         maxlength="160"
-        placeholder="Napisz do wszystkich"
-        aria-label="Wiadomość"
+        :placeholder="tr('Napisz do wszystkich')"
+        :aria-label="tr('Wiadomość')"
         autocomplete="off"
         enterkeyhint="send"
         @keydown.stop
         @keydown.esc="ui.chatOpen = false"
       />
-      <button type="submit" class="guzik pelny" aria-label="Wyślij"><Ikona znak="wyslij" /></button>
-      <button type="button" class="guzik" aria-label="Zamknij czat" @click="ui.chatOpen = false"><Ikona znak="zamknij" /></button>
+      <button type="submit" class="guzik pelny" :aria-label="tr('Wyślij')"><Ikona znak="wyslij" /></button>
+      <button type="button" class="guzik" :aria-label="tr('Zamknij czat')" @click="ui.chatOpen = false"><Ikona znak="zamknij" /></button>
     </form>
   </section>
 </template>

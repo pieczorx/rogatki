@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import {computed, nextTick, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch} from 'vue'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import {ui} from '../state.ts'
 import Bryla from './Bryla.vue'
 import {nowosci} from './cele.ts'
 import {sypnijZ} from './konfetti.ts'
 import Model from './Model.vue'
-import {ile, liczba} from './slowa.ts'
 import {uklad} from './uklad.ts'
 
 /** Awans: jedyna chwila, w której interfejs wychodzi na środek. Trwa parę sekund i nic nie blokuje. */
@@ -42,15 +42,15 @@ const nowe = computed(() => (awans.value ? nowosci(awans.value.poziom) : null))
         <Bryla znak="poziom" :wys="uklad.ciasno ? 112 : 148" wybrana />
         <b class="liczba">{{ awans.poziom }}</b>
       </div>
-      <h2 class="tablica">Poziom {{ awans.poziom }}</h2>
+      <h2 class="tablica">{{ tr('Poziom {n}', {n: awans.poziom}) }}</h2>
       <div v-if="nowe && (nowe.narzedzia.length || nowe.pojazdy.length)" class="nowe szklo">
         <span v-for="n in nowe.narzedzia" :key="n.nazwa" class="rzecz"><Bryla :znak="n.bryla" :wys="52" /> {{ n.nazwa }}</span>
         <span v-if="nowe.pojazdy[0]" class="rzecz">
           <Model :pojazd="nowe.pojazdy[0]" :szer="104" :wys="48" przytnij />
-          {{ ile(nowe.pojazdy.length, 'nowy pojazd', 'nowe pojazdy', 'nowych pojazdów') }}
+          {{ tr('{n} {n|nowy pojazd|nowe pojazdy|nowych pojazdów}', {n: nowe.pojazdy.length}) }}
         </span>
       </div>
-      <p v-else class="ukryte">Awans na poziom {{ liczba(awans.poziom) }}</p>
+      <p v-else class="ukryte">{{ tr('Awans na poziom {n}', {n: awans.poziom}) }}</p>
     </div>
   </Transition>
 </template>

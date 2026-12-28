@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {CALM, fishOf} from '../../shared/fish.ts'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import {party, pressRod, reelIn} from '../party.ts'
 import Ikona from './Ikona.vue'
 import Klawisz from './Klawisz.vue'
 import Skarb from './Skarb.vue'
-import {liczba} from './slowa.ts'
+import {zl} from './slowa.ts'
 import Stempel from './Stempel.vue'
 
 /** Łowienie jednym przyciskiem. Rybę widać na torze do brzegu, a żyłkę trzeba utrzymać w zielonym polu. */
@@ -23,7 +24,7 @@ const stuka = computed(() => w.value?.state === 'bierze' || w.value?.state === '
 <template>
   <div v-if="w" class="wedka">
     <!-- Cały ekran jest przyciskiem, bo branie trwa sekundę i nie ma czasu celować -->
-    <button v-if="stuka" type="button" class="lapacz" tabindex="-1" aria-label="Ciągnij" @pointerdown.prevent="pressRod" />
+    <button v-if="stuka" type="button" class="lapacz" tabindex="-1" :aria-label="tr('Ciągnij')" @pointerdown.prevent="pressRod" />
 
     <div v-if="w.state === 'czeka'" class="karta szklo czekaj" role="status">
       <svg viewBox="0 0 60 44" aria-hidden="true">
@@ -35,16 +36,16 @@ const stuka = computed(() => w.value?.state === 'bierze' || w.value?.state === '
         </g>
         <path fill="#4f9cc0" d="M0 33q7.500-6 15 0t15 0 15 0 15 0v11H0z" />
       </svg>
-      <strong>{{ w.ice ? 'Zimno. Czekaj.' : 'Czekaj, aż pociągnie' }}</strong>
-      <button type="button" class="zwin" @click="reelIn">Zwiń</button>
+      <strong>{{ w.ice ? tr('Zimno. Czekaj.') : tr('Czekaj, aż pociągnie') }}</strong>
+      <button type="button" class="zwin" @click="reelIn">{{ tr('Zwiń') }}</button>
     </div>
 
     <div v-else-if="w.state === 'bierze'" class="bierze" role="alert">
-      <b class="plakat">Zacinaj! <Klawisz k="Spacja" pad="krzyzyk" /></b>
+      <b class="plakat">{{ tr('Zacinaj!') }} <Klawisz :k="tr('Spacja')" pad="krzyzyk" /></b>
     </div>
 
     <div v-else-if="hol" class="karta szklo hol" :class="napiecie">
-      <div class="droga" role="progressbar" aria-label="Droga ryby do brzegu" :aria-valuenow="Math.round((1 - hol.far) * 100)">
+      <div class="droga" role="progressbar" :aria-label="tr('Droga ryby do brzegu')" :aria-valuenow="Math.round((1 - hol.far) * 100)">
         <i class="brzeg" />
         <span class="ryba" :style="{left: `${6 + hol.far * 84}%`}"><Ikona znak="ryba" /></span>
       </div>
@@ -52,33 +53,33 @@ const stuka = computed(() => w.value?.state === 'bierze' || w.value?.state === '
         class="zylka"
         :style="{'--od': CALM[0], '--do': CALM[1]}"
         role="meter"
-        aria-label="Napięcie żyłki"
+        :aria-label="tr('Napięcie żyłki')"
         :aria-valuenow="Math.round(hol.tension * 100)"
       >
         <i class="pole-dobre" />
         <i class="wskaznik" :style="{left: `${Math.min(1, hol.tension) * 100}%`}" />
       </div>
       <p>
-        <strong>{{ napiecie === 'luz' ? 'Ciągnij!' : napiecie === 'mocno' ? 'Puść, bo pęknie!' : 'Tak trzymaj' }}</strong>
-        <Klawisz k="Spacja" pad="krzyzyk" />
+        <strong>{{ napiecie === 'luz' ? tr('Ciągnij!') : napiecie === 'mocno' ? tr('Puść, bo pęknie!') : tr('Tak trzymaj') }}</strong>
+        <Klawisz :k="tr('Spacja')" pad="krzyzyk" />
       </p>
     </div>
 
     <div v-else class="karta wynik" :class="zlow ? 'plakat' : 'szklo'" role="status">
       <template v-if="zlow && ryba">
         <Skarb :ryba="zlow.fish" :szer="230" :wys="118" />
-        <h2>{{ ryba.name }}</h2>
-        <p class="liczby liczba"><span>{{ zlow.size }} cm</span> <span v-if="zlow.price">+{{ liczba(zlow.price) }} zł</span></p>
-        <p>{{ ryba.joke }}</p>
-        <Stempel v-if="zlow.record || zlow.best" class="rekord" :napis="zlow.record ? 'Rekord!' : 'Największa'" maly />
+        <h2>{{ tr(ryba.name) }}</h2>
+        <p class="liczby liczba"><span>{{ zlow.size }} cm</span> <span v-if="zlow.price">+{{ zl(zlow.price) }}</span></p>
+        <p>{{ tr(ryba.joke) }}</p>
+        <Stempel v-if="zlow.record || zlow.best" class="rekord" :napis="zlow.record ? tr('Rekord!') : tr('Największa')" maly />
       </template>
       <template v-else>
-        <h2>{{ w.lost === 'zerwana' ? 'Żyłka pękła' : 'Uciekła' }}</h2>
-        <p>{{ w.lost === 'zerwana' ? 'Ryba ma teraz kolczyk.' : 'Podobno była ogromna.' }}</p>
+        <h2>{{ w.lost === 'zerwana' ? tr('Żyłka pękła') : tr('Uciekła') }}</h2>
+        <p>{{ w.lost === 'zerwana' ? tr('Ryba ma teraz kolczyk.') : tr('Podobno była ogromna.') }}</p>
       </template>
       <div class="rzad">
-        <button type="button" class="guzik pelny" @click="pressRod">Jeszcze raz</button>
-        <button type="button" class="guzik" @click="reelIn">Wystarczy</button>
+        <button type="button" class="guzik pelny" @click="pressRod">{{ tr('Jeszcze raz') }}</button>
+        <button type="button" class="guzik" @click="reelIn">{{ tr('Wystarczy') }}</button>
       </div>
     </div>
   </div>

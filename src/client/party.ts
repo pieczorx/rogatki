@@ -108,7 +108,7 @@ export function reelIn(): void {
 export function lostRod(why: Msg): void {
   if (!party.rod || rodIs('wynik')) return
   party.rod = null
-  toast(say(why))
+  toast(why)
 }
 
 export function bite(): void {

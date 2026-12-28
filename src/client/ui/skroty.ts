@@ -1,3 +1,4 @@
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import {actions, openPanel, type Panel, ui} from '../state.ts'
 import type {NazwaBryly} from './bryly.ts'
 import {skrotyNowe} from './panele/nowe.ts'
@@ -25,19 +26,19 @@ export interface Skrot {
   gdy?: () => boolean
 }
 
-const WIDOKI = {gora: 'Widok zza pleców', plecy: 'Widok z oczu', oczy: 'Widok z góry'} as const
+const WIDOKI = {gora: tr('Widok zza pleców'), plecy: tr('Widok z oczu'), oczy: tr('Widok z góry')} as const
 
 const wszystkie = (): Skrot[] => [
   {id: 'widok', nazwa: WIDOKI[ui.view], bryla: 'oko', run: () => actions.eyes(), wcisniety: () => ui.eyes, zawsze: true},
-  {id: 'postac', nazwa: 'Postać', bryla: 'osoba', panel: 'postac'},
+  {id: 'postac', nazwa: tr('Postać'), bryla: 'osoba', panel: 'postac'},
   ...skrotyNowe(),
   ...skrotyZabaw(),
-  {id: 'ranking', nazwa: 'Ranking', bryla: 'ranking', panel: 'ranking'},
-  {id: 'cele', nazwa: 'Cele', bryla: 'cel', panel: 'cele', tylkoTelefon: true},
-  {id: 'pociagi', nazwa: 'Pociągi', bryla: 'pociagi', panel: 'pociagi', tylkoTelefon: true},
-  {id: 'mapa', nazwa: 'Mapa', bryla: 'mapa', panel: 'mapa', tylkoTelefon: true},
-  {id: 'czat', nazwa: 'Czat', bryla: 'czat', run: () => (ui.chatOpen = !ui.chatOpen), wcisniety: () => ui.chatOpen},
-  {id: 'ustawienia', nazwa: 'Ustawienia', bryla: 'ustawienia', panel: 'ustawienia'}
+  {id: 'ranking', nazwa: tr('Ranking'), bryla: 'ranking', panel: 'ranking'},
+  {id: 'cele', nazwa: tr('Cele'), bryla: 'cel', panel: 'cele', tylkoTelefon: true},
+  {id: 'pociagi', nazwa: tr('Pociągi'), bryla: 'pociagi', panel: 'pociagi', tylkoTelefon: true},
+  {id: 'mapa', nazwa: tr('Mapa'), bryla: 'mapa', panel: 'mapa', tylkoTelefon: true},
+  {id: 'czat', nazwa: tr('Czat'), bryla: 'czat', run: () => (ui.chatOpen = !ui.chatOpen), wcisniety: () => ui.chatOpen},
+  {id: 'ustawienia', nazwa: tr('Ustawienia'), bryla: 'ustawienia', panel: 'ustawienia'}
 ]
 
 export const skroty = (): Skrot[] => wszystkie().filter(s => s.gdy?.() ?? true)

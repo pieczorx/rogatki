@@ -1,5 +1,6 @@
-import {BUILD_RANGE, trackLimits, zl} from '../../shared/balance.ts'
+import {BUILD_RANGE, trackLimits} from '../../shared/balance.ts'
 import {type Dir, DIRS, dirsOf, opposite, type Point} from '../../shared/geo.ts'
+import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import type {Layer} from '../../shared/rail.ts'
 import type {SignalInfo} from '../../shared/protocol.ts'
 import {planLoop, SIGNAL_COST, signalKey} from '../../shared/semafory.ts'
@@ -9,6 +10,7 @@ import {ARM_AT, lightSignal, semaphoreArm, semaphoreMast} from '../render/models
 import type {Draft} from '../render/overlay.ts'
 import {signalSpot} from '../render/signals.ts'
 import {facing, ui} from '../state.ts'
+import {zl} from '../ui/slowa.ts'
 import {world} from '../world.ts'
 import {EMPTY, type Planner} from './plan.ts'
 
@@ -47,7 +49,7 @@ export function turnSignal(at: Point | null): void {
 
 export const planSignal: Planner<'semafor'> = (_tool, c) => {
   const at = trackNear(c.hover)
-  if (!at) return c.fail({cursor: {x: c.hover.x, y: c.hover.y, size: 1, color: RED}}, 'Semafor stoi przy torze')
+  if (!at) return c.fail({cursor: {x: c.hover.x, y: c.hover.y, size: 1, color: RED}}, tr('Semafor stoi przy torze'))
   const mask = maskAt(at)
   const dir = signalDir(mask, facing.dir)
   const spot = signalSpot(at.x, at.y, dir)
@@ -63,12 +65,12 @@ export const planSignal: Planner<'semafor'> = (_tool, c) => {
   }
   const ways = [{x: at.x, y: at.y, options: [dir], chosen: dir}]
   const bad = (error: string): ReturnType<typeof c.fail> => c.fail({ghost: {...ghost, bad: true}, ways}, error)
-  if (dirsOf(mask).length > 2) return bad('Na zwrotnicy nie stanie. Postaw go pole wcześniej.')
-  if (world.road(at.x, at.y)) return bad('Na przejeździe stoją już rogatki')
-  if (world.signals.has(signalKey(at.x, at.y, dir))) return bad('W tę stronę już tu stoi. Obróć go.')
-  if (!c.near(at, BUILD_RANGE)) return bad('Za daleko, trzeba podejść bliżej')
+  if (dirsOf(mask).length > 2) return bad(tr('Na zwrotnicy nie stanie. Postaw go pole wcześniej.'))
+  if (world.road(at.x, at.y)) return bad(tr('Na przejeździe stoją już rogatki'))
+  if (world.signals.has(signalKey(at.x, at.y, dir))) return bad(tr('W tę stronę już tu stoi. Obróć go.'))
+  if (!c.near(at, BUILD_RANGE)) return bad(tr('Za daleko, trzeba podejść bliżej'))
   return {
-    draft: {ghost, ways, text: {x: at.x, y: at.y, text: `Semafor · ${zl(SIGNAL_COST)}`, bad: false}},
+    draft: {ghost, ways, text: {x: at.x, y: at.y, text: `${tr('Semafor')} · ${zl(SIGNAL_COST)}`, bad: false}},
     plan: {...EMPTY, cost: SIGNAL_COST},
     actions: [{t: 'semafor', x: at.x, y: at.y, dir}]
   }
@@ -78,12 +80,12 @@ export const planPassing: Planner<'mijanka'> = (_tool, c) => {
   const at = trackNear(c.hover) ?? c.hover
   const layer: Layer = world.rail(at.x, at.y) || !world.tram(at.x, at.y) ? 'rail' : 'tram'
   const loop = planLoop(world, layer, at.x, at.y, trackLimits(ui.me?.level ?? 1))
-  if (typeof loop === 'string') return c.fail({cursor: {x: at.x, y: at.y, size: 1, color: RED}}, loop)
+  if (typeof loop === 'string' || !('path' in loop)) return c.fail({cursor: {x: at.x, y: at.y, size: 1, color: RED}}, say(loop))
   const {path, signals} = loop
   const land = quoteLand(world, ui.me?.id ?? 0, path)
   const bad = (error: string, badAt?: number): ReturnType<typeof c.fail> => c.fail({path: {tiles: path, bad: true, badAt}}, error)
-  if (land.blocked !== null) return bad(`Nie na sprzedaż: ${world.parcel(land.blocked)?.ownerName ?? ''}`, land.at)
-  if (!c.near(path[0]!) || !c.near(path.at(-1)!)) return bad('Za daleko, trzeba podejść bliżej')
+  if (land.blocked !== null) return bad(tr('Nie na sprzedaż: {kto}', {kto: world.parcel(land.blocked)?.ownerName ?? ''}), land.at)
+  if (!c.near(path[0]!) || !c.near(path.at(-1)!)) return bad(tr('Za daleko, trzeba podejść bliżej'))
   const fresh = signals.filter(s => !world.signals.has(signalKey(s.x, s.y, s.dir)))
   const cost = loop.cost - (signals.length - fresh.length) * SIGNAL_COST + land.cost
   const middle = path[Math.floor(path.length / 2)]!
@@ -110,7 +112,7 @@ export const planPassing: Planner<'mijanka'> = (_tool, c) => {
         turn: 0,
         bad: false
       },
-      text: {x: middle.x, y: middle.y, text: `Mijanka i ${signals.length} semafory · ${zl(cost)}`, bad: false}
+      text: {x: middle.x, y: middle.y, text: tr('Mijanka i {n} semafory · {cena:zl}', {n: signals.length, cena: cost}), bad: false}
     },
     plan: {...EMPTY, cost, length: path.length - 2, land: {cost: land.cost, plots: land.buy.length}},
     actions: [{t: 'tor', layer, path: path.map(p => [p.x, p.y])}, ...fresh.map(s => ({t: 'semafor' as const, x: s.x, y: s.y, dir: s.dir}))]

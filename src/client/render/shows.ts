@@ -1,6 +1,7 @@
 import {Color, Group, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, Quaternion, type Scene, Vector3} from 'three'
 import {VEHICLE_LIST} from '../../shared/catalog/vehicles.ts'
 import {type EventKind, ghostAt, type WorldEvent} from '../../shared/events.ts'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import {hash} from '../../shared/random.ts'
 import {Terrain} from '../../shared/worldgen.ts'
 import {myRace, party} from '../party.ts'
@@ -18,7 +19,7 @@ import {vehicleWhole} from './vehicles/index.ts'
 
 const UP = new Vector3(0, 1, 0)
 const FRONT = new Vector3(1, 0, 0)
-const GRUCHA = ['Gruu!', 'Okruszki!', 'Gru gru.', 'Strajk!', 'Gdzie wójt?']
+const GRUCHA = [tr('Gruu!'), tr('Okruszki!'), tr('Gru gru.'), tr('Strajk!'), tr('Gdzie wójt?')]
 const SPLASH = {sniezka: ['#ffffff', '#e4effa'], pomidor: ['#e23a2a', '#f0644a', '#ffd0a0']} as const
 
 /** Od uniesienia łapy do wypuszczenia śnieżki; tyle trwa zamach w animacji postaci */
@@ -230,7 +231,7 @@ export class Shows {
       fall: 7,
       life: 0.6
     })
-    if (f.hit) this.#floats.add(at.x, at.y + 0.7, at.z, f.what === 'sniezka' ? 'PAC!' : 'PLASK!', 'krzyk', {life: 0.9, rise: 0.6})
+    if (f.hit) this.#floats.add(at.x, at.y + 0.7, at.z, f.what === 'sniezka' ? tr('PAC!') : tr('PLASK!'), 'krzyk', {life: 0.9, rise: 0.6})
     else if (this.#splats.length < 40)
       this.#splats.push({x: at.x, y: at.y - 0.01, z: at.z, at: now, snow: f.what === 'sniezka', turn: at.x * 7})
   }

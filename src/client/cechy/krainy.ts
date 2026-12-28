@@ -2,6 +2,7 @@ import {BIOME, BIOMES, type BiomeId} from '../../shared/biomy.ts'
 import {yearAt} from '../../shared/climate.ts'
 import {type Sight, sightType} from '../../shared/cudanatury.ts'
 import {weatherNow} from '../../shared/events.ts'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import {hash} from '../../shared/random.ts'
 import {settle} from '../render/klimat.ts'
 import type {Puffs} from '../render/puffs.ts'
@@ -154,8 +155,9 @@ export const krainy: NowaCecha = ({view, self}) => {
       since = now
     }
     // Na samej granicy jeszcze nie wiadomo, gdzie się jest
-    if (a >= 0 && t < 0.38 && now - since > 1300 && seen.first(id)) toast(`${BIOMES[id]}. ${BIOME[id].motto}`, 'info')
+    if (a >= 0 && t < 0.38 && now - since > 1300 && seen.first(id)) toast(`${tr(BIOMES[id])}. ${tr(BIOME[id].motto)}`, 'info')
     const sight = near.find(s => Math.hypot(s.x - x, s.y - y) < s.size / 2 + 9)
-    if (sight && seen.first(sight.id)) toast(`${sightType(sight.kind).what}: „${sight.name}”. Warto było.`, 'dobrze')
+    if (sight && seen.first(sight.id))
+      toast(tr('{co}: „{nazwa}”. Warto było.', {co: tr(sightType(sight.kind).what), nazwa: tr(sight.name)}), 'dobrze')
   }
 }

@@ -2,6 +2,7 @@
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 import {BIOMES, biomeIndex, weatherIn, yearIn} from '../../shared/biomy.ts'
 import {darkAt, hourAt, SEASON_MS, SEASON_NAMES, SEASONS, type Season, WEATHER_NAMES, weatherAt, yearAt} from '../../shared/climate.ts'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import {PAINTS} from '../render/paleta.ts'
 import {serverNow, ui} from '../state.ts'
 import {godzina} from './slowa.ts'
@@ -25,15 +26,21 @@ const rok = computed(() => yearAt(teraz.value))
 /** Kalendarz jest jeden, ale w okienku widać to, co za oknem: na lodowcu zimę, a na pustyni piach */
 const tutaj = computed(() => yearIn(ui.land, rok.value))
 const pogoda = computed(() => weatherIn(ui.land, weatherAt(teraz.value)))
-const pora = computed(() => SEASON_NAMES[rok.value.season])
+const pora = computed(() => tr(SEASON_NAMES[rok.value.season]))
 
 const doZmiany = computed(() => Math.ceil((SEASON_MS - (teraz.value % SEASON_MS)) / 60_000))
-const nastepna = computed(() => SEASON_NAMES[SEASONS[(SEASONS.indexOf(rok.value.season) + 1) % 4]!].toLowerCase())
+const nastepna = computed(() => tr(SEASON_NAMES[SEASONS[(SEASONS.indexOf(rok.value.season) + 1) % 4]!]).toLowerCase())
 /** Zapowiedź pojawia się sama, gdy zmiana jest blisko. Wcześniej czeka pod kursorem. */
 const blisko = computed(() => doZmiany.value <= 4)
-const opis = computed(
-  () =>
-    `${BIOMES[ui.land]}, ${godzina(h.value)}, ${pora.value.toLowerCase()}, ${WEATHER_NAMES[pogoda.value.kind].toLowerCase()}. Za ${doZmiany.value} min ${nastepna.value}`
+const opis = computed(() =>
+  tr('{kraina}, {godzina}, {pora}, {pogoda}. Za {n} min {nastepna}', {
+    kraina: tr(BIOMES[ui.land]),
+    godzina: godzina(h.value),
+    pora: pora.value.toLowerCase(),
+    pogoda: tr(WEATHER_NAMES[pogoda.value.kind]).toLowerCase(),
+    n: doZmiany.value,
+    nastepna: nastepna.value
+  })
 )
 
 type Barwa = readonly [number, number, number]
@@ -157,8 +164,8 @@ const KOLORY: Record<Season, string> = {wiosna: '#8fce5a', lato: '#ffc83d', jesi
     <span class="wiersze">
       <b class="liczba">{{ godzina(h) }}</b>
       <span class="co">
-        <span class="pora">{{ blisko && !uklad.ciasno ? `za ${doZmiany} min ${nastepna}` : pora }}</span>
-        <span class="wiecej">{{ WEATHER_NAMES[pogoda.kind] }}</span>
+        <span class="pora">{{ blisko && !uklad.ciasno ? tr('za {n} min {pora}', {n: doZmiany, pora: nastepna}) : pora }}</span>
+        <span class="wiecej">{{ tr(WEATHER_NAMES[pogoda.kind]) }}</span>
       </span>
     </span>
     <span class="rok" aria-hidden="true">

@@ -2,6 +2,7 @@ import {MAX_LEVEL, type Tool, TOOL_LEVEL} from '../../shared/balance.ts'
 import type {Vehicle} from '../../shared/catalog/types.ts'
 import {VEHICLE_LIST} from '../../shared/catalog/vehicles.ts'
 import type {Stat} from '../../shared/goals.ts'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import type {NazwaBryly} from './bryly.ts'
 
 /** Figurka do celu: po niej poznaje się zadanie, zanim się je przeczyta */
@@ -49,13 +50,13 @@ const DO_LICZNIKA: Partial<Record<Stat, NazwaBryly>> = {
 export const brylaCelu = (stat: string): NazwaBryly => DO_LICZNIKA[stat as Stat] ?? 'cel'
 
 const NARZEDZIA: Record<Tool, {nazwa: string; bryla: NazwaBryly}> = {
-  tunel: {nazwa: 'tunele', bryla: 'tunel'},
-  trakcja: {nazwa: 'trakcja', bryla: 'trakcja'},
-  tramwaj: {nazwa: 'tramwaje', bryla: 'tramwaj'},
-  maszynista: {nazwa: 'maszyniści', bryla: 'maszynista'},
-  miasto: {nazwa: 'miasta', bryla: 'miasto'},
-  przejazd: {nazwa: 'rogatki', bryla: 'przejazd'},
-  droga: {nazwa: 'drogi', bryla: 'droga'}
+  tunel: {nazwa: tr('tunele'), bryla: 'tunel'},
+  trakcja: {nazwa: tr('trakcja'), bryla: 'trakcja'},
+  tramwaj: {nazwa: tr('tramwaje'), bryla: 'tramwaj'},
+  maszynista: {nazwa: tr('maszyniści'), bryla: 'maszynista'},
+  miasto: {nazwa: tr('miasta'), bryla: 'miasto'},
+  przejazd: {nazwa: tr('rogatki'), bryla: 'przejazd'},
+  droga: {nazwa: tr('drogi'), bryla: 'droga'}
 }
 
 /** Co odblokowuje wejście na poziom: narzędzia i pojazdy, najdroższe na początku */

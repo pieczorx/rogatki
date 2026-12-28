@@ -1,4 +1,5 @@
 import type {Point} from '../../shared/geo.ts'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import type {Action} from '../../shared/protocol.ts'
 import type {Draft} from '../render/overlay.ts'
 import {plotLimit} from '../../shared/ziemia.ts'
@@ -36,12 +37,14 @@ export interface PlanContext {
 export type Planner<K extends BuildTool['kind']> = (tool: Extract<BuildTool, {kind: K}>, c: PlanContext) => Idea
 export type Planners = {[K in BuildTool['kind']]?: Planner<K>}
 
-export const notForSale = (plot: number): string => `Nie na sprzedaż. Właściciel: ${world.parcel(plot)?.ownerName ?? 'ktoś'}`
+export const notForSale = (plot: number): string =>
+  tr('Nie na sprzedaż. Właściciel: {kto}', {kto: world.parcel(plot)?.ownerName ?? tr('ktoś')})
 
 /** Powód odmowy, gdy działek byłoby więcej, niż wolno mieć na tym poziomie */
 export function noRoom(more: number): string | null {
   const {plots = 0, level = 1} = ui.me ?? {}
-  return more > 0 && plots + more > plotLimit(level) ? `Masz ${plots} z ${plotLimit(level)} działek. Kolejne z wyższym poziomem.` : null
+  if (more <= 0 || plots + more <= plotLimit(level)) return null
+  return tr('Masz {ile} z {limit} działek. Kolejne z wyższym poziomem.', {ile: plots, limit: plotLimit(level)})
 }
 
 /** Łamana po polach z jednym zakrętem */

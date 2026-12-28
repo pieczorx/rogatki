@@ -1,6 +1,6 @@
-import {say} from '../shared/i18n/tlumacz.ts'
+import {say, tr} from '../shared/i18n/tlumacz.ts'
 import {watch} from 'vue'
-import {canUse, hornRange, REACH, RUN_SPEED, SHOUT_RANGE, SWIM_SPEED, type Tool, TOOL_LEVEL, WALK_SPEED, zl} from '../shared/balance.ts'
+import {canUse, hornRange, REACH, RUN_SPEED, SHOUT_RANGE, SWIM_SPEED, type Tool, TOOL_LEVEL, WALK_SPEED} from '../shared/balance.ts'
 import {buildingType} from '../shared/catalog/buildings.ts'
 import {chunkAt, DX, DY, type Point, tileKey} from '../shared/geo.ts'
 import {brakingDistance, headTile, type Motion} from '../shared/motion.ts'
@@ -29,11 +29,12 @@ import {hourAt, Stage} from './render/stage.ts'
 import type {Trains} from './render/trains.ts'
 import {Sounds} from './sounds.ts'
 import {act, actions, type BuildTool, openPanel, type Prompt, serverNow, toast, ui, useTool, wheel} from './state.ts'
+import {zl} from './ui/slowa.ts'
 import {stepBy, Stroll} from './walk.ts'
 import {world} from './world.ts'
 import {crash} from './wypadek.ts'
 
-const HORNS = ['TUUU!', 'TUT TUT!', 'TRĄBIĘ!', 'ZJEŻDŻAJ!', 'TU-TUUU!']
+const HORNS = [tr('TUUU!'), tr('TUT TUT!'), tr('TRĄBIĘ!'), tr('ZJEŻDŻAJ!'), tr('TU-TUUU!')]
 
 /** Kto prosi system o mniej ruchu, temu głowa nie kołysze się w marszu */
 const CALM = matchMedia('(prefers-reduced-motion: reduce)')
@@ -528,7 +529,7 @@ export class Play {
     const slot = BELT[i]
     if (!slot) return
     if (slot.needs && !canUse(slot.needs, level)) {
-      toast(`Od poziomu ${TOOL_LEVEL[slot.needs]}`)
+      toast(tr('Od poziomu {n}', {n: TOOL_LEVEL[slot.needs]}))
       return
     }
     if (slot.panel) openPanel({kind: slot.panel})
@@ -575,44 +576,46 @@ export class Play {
     if (me.riding !== null) {
       const drive = ui.drive
       const stuck = this.#crossings.stuckNear(x, y, hornRange(world.moving.get(me.riding)?.motion.v ?? 0))
-      if (drive && stuck) add('trab', 'krzyk', 'Zatrąb!', () => actions.honk())
+      if (drive && stuck) add('trab', 'krzyk', tr('Zatrąb!'), () => actions.honk())
       const station = this.#ahead?.station
       if (drive && drive.speed > 0.04 && station && this.#stopAt === null)
-        add('stan', 'stacja', `Stań: ${station.info.name}`, () => (this.#stopAt = station.info.id))
+        add('stan', 'stacja', tr('Stań: {gdzie}', {gdzie: station.info.name}), () => (this.#stopAt = station.info.id))
       const info = this.#mine()
       const motion = world.moving.get(me.riding)?.motion
       if (drive && drive.speed < 0.04 && info && motion) {
         const wrong = this.#wrongWay(motion, info)
-        if (!wrong && this.#throttle <= 0) add('jedz', 'jedz', 'Jedź!', () => this.#setThrottle(1))
-        add('zawroc', 'zawroc', 'Zmień kierunek', () => void this.#turnRound())
+        if (!wrong && this.#throttle <= 0) add('jedz', 'jedz', tr('Jedź!'), () => this.#setThrottle(1))
+        add('zawroc', 'zawroc', tr('Zmień kierunek'), () => void this.#turnRound())
       }
-      if (!drive || drive.speed < 0.04) add('wysiadz', 'wysiadz', 'Wysiądź', () => void act({t: 'wysiadz'}))
-      if (this.#want !== 'oczy') add('oczy', 'oko', drive ? 'Widok z kabiny' : 'Widok z okna', () => this.#setView('oczy'))
+      if (!drive || drive.speed < 0.04) add('wysiadz', 'wysiadz', tr('Wysiądź'), () => void act({t: 'wysiadz'}))
+      if (this.#want !== 'oczy') add('oczy', 'oko', drive ? tr('Widok z kabiny') : tr('Widok z okna'), () => this.#setView('oczy'))
       return [...fun.filter(p => p.id === 'czerwone'), ...out, ...fun.filter(p => p.id !== 'czerwone')]
     }
     const scared = this.#crossings.stuckNear(x, y, SHOUT_RANGE)
-    if (scared) add('krzyk', 'krzyk', scared.kind === 'krowa' ? 'Przegoń krowę' : 'Krzyknij: wyłam szlaban!', () => this.#honk())
+    if (scared) add('krzyk', 'krzyk', scared.kind === 'krowa' ? tr('Przegoń krowę') : tr('Krzyknij: wyłam szlaban!'), () => this.#honk())
     for (const id of this.#trains.near(x, y, REACH - 0.3).slice(0, 2)) {
       const t = world.trains.get(id)
       if (!t || t.status === 'wykolejony') continue
       const mine = t.owner === me.id
-      if (mine && !t.driver) add(`wsiadz${id}`, 'wsiadz', `Wsiądź: ${t.name}`, () => void act({t: 'wsiadz', train: id}))
+      if (mine && !t.driver) add(`wsiadz${id}`, 'wsiadz', tr('Wsiądź: {co}', {co: tr(t.name)}), () => void act({t: 'wsiadz', train: id}))
       else if (t.driver)
         add(
           `jedz${id}`,
           'wsiadz',
-          mine ? `Przejedź się: ${t.name}` : `Zabierz się: ${t.ownerName}`,
+          mine ? tr('Przejedź się: {co}', {co: tr(t.name)}) : tr('Zabierz się: {kto}', {kto: t.ownerName}),
           () => void act({t: 'wsiadz', train: id})
         )
-      if (mine) add(`pociag${id}`, 'pociag', t.name, () => openPanel({kind: 'pociag', id}))
+      if (mine) add(`pociag${id}`, 'pociag', tr(t.name), () => openPanel({kind: 'pociag', id}))
     }
     const station = nearest(world.stations.values(), x, y, REACH + 0.6)
     if (station) {
       add('stacja', 'stacja', station.name, () => openPanel({kind: 'stacja', id: station.id}))
-      add('sklep', 'sklep', station.layer === 'tram' ? 'Kup tramwaj' : 'Kup pociąg', () => openPanel({kind: 'sklep', station: station.id}))
+      add('sklep', 'sklep', station.layer === 'tram' ? tr('Kup tramwaj') : tr('Kup pociąg'), () =>
+        openPanel({kind: 'sklep', station: station.id})
+      )
     }
     const crossing = nearest(world.crossings.values(), x, y, 2.6)
-    if (crossing) add('przejazd', 'przejazd', 'Przejazd', () => openPanel({kind: 'przejazd', x: crossing.x, y: crossing.y}))
+    if (crossing) add('przejazd', 'przejazd', tr('Przejazd'), () => openPanel({kind: 'przejazd', x: crossing.x, y: crossing.y}))
     const town = world.townAt(Math.floor(x), Math.floor(y))
     if (town) add('miasto', 'miasto', town.name, () => openPanel({kind: 'miasto', id: town.id}))
     return [...out, ...fun].toSorted((a, b) => urgency(a) - urgency(b)).slice(0, 4)
@@ -675,7 +678,7 @@ export class Play {
       const w = world.players.get(e.player)
       if (!w) return
       const h = world.ground(w.x, w.y)
-      this.#floats.add(w.x, h + 1.2, w.y, `POZIOM ${e.level}!`, 'zarobek', {size: 1.5, life: 3, rise: 1.3})
+      this.#floats.add(w.x, h + 1.2, w.y, tr('POZIOM {n}!', {n: e.level}), 'zarobek', {size: 1.5, life: 3, rise: 1.3})
       this.#puffs.burst(w.x, h + 0.8, w.y, 34, 2.2, ['#d8322a', '#f7f5ee', '#f6c915', '#1f8f5f', '#3f9fc7'], {
         size: 0.12,
         grow: 1,

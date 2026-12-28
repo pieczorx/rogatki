@@ -1,9 +1,9 @@
 import {io, type Socket} from 'socket.io-client'
 import * as parser from 'socket.io-msgpack-parser'
 import {tileKey} from '../shared/geo.ts'
+import {msg} from '../shared/i18n/tlumacz.ts'
 import {distanceToTile, type Motion, poseAt, roomAhead} from '../shared/motion.ts'
 import type {ClientEvents, Drive, ServerEvents, SocketEvents} from '../shared/protocol.ts'
-import {say} from '../shared/i18n/tlumacz.ts'
 import {bytes, readWire} from '../shared/wire.ts'
 import {announce, bite, endRace, lostRod, party, setRace} from './party.ts'
 import {actions, addChat, phone, toast, ui} from './state.ts'
@@ -76,7 +76,7 @@ on('ja', patch => {
   if (patch.x !== undefined && patch.y !== undefined) world.emit('moved', patch.x, patch.y)
 })
 on('efekt', effect => world.emit('effect', effect))
-on('dymek', t => toast(say(t.text), t.tone))
+on('dymek', t => toast(t.text, t.tone))
 on('czat', addChat)
 on('online', n => (ui.online = n))
 on('megafon', announce)
@@ -131,7 +131,7 @@ export function connect(): void {
   s.on('disconnect', reason => {
     if (ui.phase === 'gra') ui.phase = 'rozlaczono'
     // Serwer rozłącza sam tylko wtedy, gdy ta sama osoba weszła z innej karty: ponowne łączenie wyrzuciłoby tamtą
-    if (reason === 'io server disconnect') toast('Gra działa w innym oknie. Odśwież, żeby wrócić tutaj.', 'zle')
+    if (reason === 'io server disconnect') toast(msg('Gra działa w innym oknie. Odśwież, żeby wrócić tutaj.'), 'zle')
   })
 
   s.on('witaj', welcome => {
@@ -163,10 +163,10 @@ export function connect(): void {
 actions.act = action =>
   new Promise(resolve => {
     if (!socket?.connected) {
-      resolve({ok: false, error: 'Brak połączenia z serwerem'})
+      resolve({ok: false, error: msg('Brak połączenia z serwerem')})
       return
     }
-    socket.timeout(6000).emit('zrob', action, (error, result) => resolve(error ? {ok: false, error: 'Serwer nie odpowiada'} : result))
+    socket.timeout(6000).emit('zrob', action, (error, result) => resolve(error ? {ok: false, error: msg('Serwer nie odpowiada')} : result))
   })
 actions.honk = () => void socket?.emit('trab')
 actions.chat = text => void socket?.emit('napisz', text)

@@ -1,14 +1,15 @@
 import {autoType} from '../../shared/catalog/auta.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {ITEMS} from '../../shared/catalog/rzeczy.ts'
-import {zl} from '../../shared/balance.ts'
 import type {Point} from '../../shared/geo.ts'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import {CAN_FILLS, carsAt, DOOR, farFrom, fillCost, FUELS, HOSE, marginFor} from '../../shared/jazda.ts'
 import type {Action, BuildingInfo, Effect} from '../../shared/protocol.ts'
 import {audio, type LoopHandle, type SoundName} from '../audio/audio.ts'
 import {pad} from '../input/pad.ts'
 import type {Frame} from '../render/diorama.ts'
 import {act, acted, openPanel, type Prompt, ui, wheel} from '../state.ts'
+import {zl} from '../ui/slowa.ts'
 import {type ParkedAuto, world} from '../world.ts'
 import {ukradnij} from '../ui/garaz.ts'
 import type {Cecha, Miejsce, NowaCecha} from './cecha.ts'
@@ -89,19 +90,20 @@ class Auta implements Cecha {
       const {fuel} = wheel.auto
       const fuels = FUELS[type.fuel]
       const stand = slow ? this.#near(HOSE, b => buildingType(b.type).fuel === type.fuel) : null
-      if (wheel.pump !== null) add('tankuj', 'gotowe', type.fuel === 'prad' ? 'Odłącz' : 'Wystarczy', () => void this.#fill(wheel.pump!))
+      if (wheel.pump !== null)
+        add('tankuj', 'gotowe', type.fuel === 'prad' ? tr('Odłącz') : tr('Wystarczy'), () => void this.#fill(wheel.pump!))
       else if (stand && fuel < 0.98)
         add(
           'tankuj',
           'dystrybutor',
-          `${fuels.verb}: ${zl(Math.ceil(fillCost(type, 1 - fuel, marginFor(stand, ui.me!.id))))}`,
+          `${tr(fuels.verb)}: ${zl(Math.ceil(fillCost(type, 1 - fuel, marginFor(stand, ui.me!.id))))}`,
           () => void this.#fill(stand.id)
         )
       else if (slow && fuel <= 1 - CAN_FILLS && fuel < 0.2 && ui.me!.items[fuels.can])
-        add('tankuj', 'plus', `Dolej: ${ITEMS.get(fuels.can)!.name}`, () => void act({t: 'uzyj', item: fuels.can}))
-      if (slow && fuel === 0) add('auto-laweta', 'laweta', 'Wezwij lawetę', () => void act({t: 'laweta', auto: a.info.id}))
+        add('tankuj', 'plus', tr('Dolej: {co}', {co: tr(ITEMS.get(fuels.can)!.name)}), () => void act({t: 'uzyj', item: fuels.can}))
+      if (slow && fuel === 0) add('auto-laweta', 'laweta', tr('Wezwij lawetę'), () => void act({t: 'laweta', auto: a.info.id}))
     }
-    if (slow && wheel.pump === null) add('auto-wysiadz', 'wysiadz', 'Wysiądź', () => void act({t: 'wysiadz-auto'}))
+    if (slow && wheel.pump === null) add('auto-wysiadz', 'wysiadz', tr('Wysiądź', undefined, 'z auta'), () => void act({t: 'wysiadz-auto'}))
     return out
   }
 
@@ -128,16 +130,18 @@ class Auta implements Cecha {
       const type = autoType(a.info.type)
       const get = (): void => void act({t: 'wsiadz-auto', auto: id})
       if (owner === me.id && !driver) {
-        add(`auto${id}`, 'auto', `Wsiądź: ${type.name}`, get)
+        add(`auto${id}`, 'auto', tr('Wsiądź: {co}', {co: tr(type.name)}, 'do auta'), get)
         const {can} = FUELS[type.fuel]
-        if (fuel < 0.2 && me.items[can]) add('tankuj', 'plus', `Dolej: ${ITEMS.get(can)!.name}`, () => void act({t: 'uzyj', item: can}))
-        add('autopanel', 'narzedzia', type.name, () => openPanel({kind: 'auto', id}))
+        if (fuel < 0.2 && me.items[can])
+          add('tankuj', 'plus', tr('Dolej: {co}', {co: tr(ITEMS.get(can)!.name)}), () => void act({t: 'uzyj', item: can}))
+        add('autopanel', 'narzedzia', tr(type.name), () => openPanel({kind: 'auto', id}))
       } else if (driver?.kind === 'gracz' && Math.abs(a.v) < 1)
-        add(`auto${id}`, 'wsiadz', `Zabierz się: ${world.players.get(driver.id)?.info.name ?? ownerName}`, get)
-      else if (!driver && wheel.pick === null) add(`kradziez${id}`, 'klodka', `Ukradnij auto: ${ownerName}`, () => void ukradnij(id))
+        add(`auto${id}`, 'wsiadz', tr('Zabierz się: {kto}', {kto: world.players.get(driver.id)?.info.name ?? ownerName}), get)
+      else if (!driver && wheel.pick === null)
+        add(`kradziez${id}`, 'klodka', tr('Ukradnij auto: {kto}', {kto: ownerName}), () => void ukradnij(id))
     }
     const shop = this.#near(2.2, b => carsAt(b.type).length > 0)
-    if (shop) add('kram-auta', 'auto', 'Kup auto', () => openPanel({kind: 'salon', id: shop.id}))
+    if (shop) add('kram-auta', 'auto', tr('Kup auto'), () => openPanel({kind: 'salon', id: shop.id}))
     return out
   }
 
@@ -268,7 +272,7 @@ class Auta implements Cecha {
     } else if (e.t === 'mandat') {
       const h = world.ground(e.x, e.y) + 0.9
       if (e.escaped) {
-        floats.add(e.x, h, e.y, 'I TYLE GO WIDZIELI', 'krzyk', {life: 3, rise: 0.6})
+        floats.add(e.x, h, e.y, tr('I TYLE GO WIDZIELI'), 'krzyk', {life: 3, rise: 0.6})
         // Radiowozy zostają z tyłu w kłębach pary spod maski
         for (const a of world.autos.values())
           if (a.info.driver?.kind === 'policja')

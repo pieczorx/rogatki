@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 import {EVENTS, NOTICE_MS} from '../../shared/events.ts'
+import {locale, say, tr} from '../../shared/i18n/tlumacz.ts'
 import {bag, myRace, party} from '../party.ts'
 import {act, actions, openPanel, serverNow, ui} from '../state.ts'
 import Ikona from './Ikona.vue'
@@ -12,9 +13,10 @@ let zegar = 0
 onMounted(() => (zegar = window.setInterval(() => (teraz.value = serverNow()), 200)))
 onBeforeUnmount(() => clearInterval(zegar))
 
+const DZIESIATE = new Intl.NumberFormat(locale(), {minimumFractionDigits: 1, maximumFractionDigits: 1})
 const sekundy = (ms: number): string => {
   const s = Math.max(0, ms) / 1000
-  return s < 60 ? s.toFixed(1).replace('.', ',') : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+  return s < 60 ? DZIESIATE.format(s) : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 }
 const minuty = (ms: number): string => {
   const s = Math.max(0, Math.round(ms / 1000))
@@ -63,8 +65,8 @@ const zlecenia = computed(() => bag().orders.slice(0, uklad.lezy ? 1 : 3))
         v-if="wyscig.moj"
         type="button"
         class="rezygnuj"
-        aria-label="Zrezygnuj z wyścigu"
-        title="Zrezygnuj"
+        :aria-label="tr('Zrezygnuj z wyścigu')"
+        :title="tr('Zrezygnuj')"
         @click="act({t: 'poddaj'})"
       >
         <Ikona znak="zamknij" />
@@ -72,10 +74,12 @@ const zlecenia = computed(() => bag().orders.slice(0, uklad.lezy ? 1 : 3))
       <ol v-if="wyscig.lista.length > 1 || wyscig.koniec">
         <li v-for="(b, i) in wyscig.lista.slice(0, 4)" :key="b.id" :class="{ja: b.id === ui.me?.id}">
           <i class="liczba">{{ b.time !== null && b.time >= 0 ? i + 1 : '' }}</i> {{ b.name }}
-          <span class="liczba">{{ b.time === null ? '…' : b.time < 0 ? 'odpada' : sekundy(b.time) }}</span>
+          <span class="liczba">{{ b.time === null ? '…' : b.time < 0 ? tr('odpada') : sekundy(b.time) }}</span>
         </li>
       </ol>
-      <small v-if="wyscig.r.record" class="liczba">rekord {{ sekundy(wyscig.r.record.time) }}, {{ wyscig.r.record.name }}</small>
+      <small v-if="wyscig.r.record" class="liczba">{{
+        tr('rekord {czas}, {kto}', {czas: sekundy(wyscig.r.record.time), kto: wyscig.r.record.name})
+      }}</small>
     </div>
 
     <button
@@ -88,10 +92,10 @@ const zlecenia = computed(() => bag().orders.slice(0, uklad.lezy ? 1 : 3))
       @click="openPanel({kind: 'kalendarz'})"
     >
       <Ikona :znak="wydarzenie.e.kind" />
-      <strong>{{ EVENTS[wydarzenie.e.kind].name }}</strong>
-      <span class="liczba"
-        >{{ wydarzenie.trwa ? '' : 'za ' }}{{ minuty((wydarzenie.trwa ? wydarzenie.e.until : wydarzenie.e.from) - teraz) }}</span
-      >
+      <strong>{{ tr(EVENTS[wydarzenie.e.kind].name) }}</strong>
+      <span class="liczba">{{
+        wydarzenie.trwa ? minuty(wydarzenie.e.until - teraz) : tr('za {czas}', {czas: minuty(wydarzenie.e.from - teraz)})
+      }}</span>
     </button>
 
     <button
@@ -100,11 +104,11 @@ const zlecenia = computed(() => bag().orders.slice(0, uklad.lezy ? 1 : 3))
       type="button"
       class="pasek szklo"
       :style="{'--czesc': o.done / o.need}"
-      :title="o.task"
+      :title="say(o.task)"
       @click="o.place && uklad.ciasno === false ? actions.lookAt(o.place.x, o.place.y) : openPanel({kind: 'zlecenia'})"
     >
       <Ikona :znak="ZLECENIE[o.kind] ?? 'ludzie'" />
-      <strong>{{ o.kind === 'kurier' ? o.title : o.task }}</strong>
+      <strong>{{ say(o.kind === 'kurier' ? o.title : o.task) }}</strong>
       <span v-if="o.need > 1" class="liczba">{{ o.done }}/{{ o.need }}</span>
       <span class="liczba czas" :class="{malo: o.until - teraz < 60_000}">{{ minuty(o.until - teraz) }}</span>
     </button>

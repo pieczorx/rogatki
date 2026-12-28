@@ -8,11 +8,11 @@ import {
   STATION_SPACING,
   STATION_TOWN_REACH,
   stationCost,
-  trackLimits,
-  zl
+  trackLimits
 } from '../shared/balance.ts'
 import {buildingType} from '../shared/catalog/buildings.ts'
 import {type Dir, dirsOf, dirTo, DX, DY, type Point, tileKey, tileOf, turn} from '../shared/geo.ts'
+import {say, tr} from '../shared/i18n/tlumacz.ts'
 import type {Action, StationInfo} from '../shared/protocol.ts'
 import {cellsOf} from '../shared/obrys.ts'
 import {checkTrack, type Layer, MAX_TILES, planTrack, straightAxis, TRACK_ERRORS, WIRE_COST} from '../shared/rail.ts'
@@ -27,12 +27,11 @@ import {signalOn, turnSignal} from './plany/kolej.ts'
 import {EMPTY, type Idea, noRoom, notForSale, type PlanContext, type Planner} from './plany/plan.ts'
 import {firstPlot} from './plany/ziemia.ts'
 import {act, type BuildPlan, type BuildTool, facing, openPanel, toast, ui, useTool} from './state.ts'
+import {ile, zl} from './ui/slowa.ts'
 import {world} from './world.ts'
 
 const same = (a: Point | null, b: Point | null): boolean => a === b || (!!a && !!b && a.x === b.x && a.y === b.y)
 const maskOf = (layer: Layer, p: Point): number => (layer === 'rail' ? world.rail(p.x, p.y) : world.tram(p.x, p.y))
-const count = (n: number, one: string, few: string, many: string): string =>
-  `${n} ${n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many}`
 
 /** Najkrótsza droga po torach, które już leżą */
 function alongTrack(layer: Layer, from: Point, to: Point): Point[] | null {
@@ -130,16 +129,16 @@ export class Build {
     const cost = this.#idea?.plan.cost
     const verb =
       this.#tool?.kind === 'burz'
-        ? 'Zburz'
+        ? tr('Zburz')
         : this.#tool?.kind === 'krowa'
-          ? 'Postaw krowę'
+          ? tr('Postaw krowę')
           : this.#tool?.kind === 'miasto'
-            ? 'Tutaj'
+            ? tr('Tutaj')
             : this.#tool?.kind === 'dzialka'
-              ? 'Kup'
+              ? tr('Kup')
               : this.#tool?.kind === 'semafor'
-                ? 'Postaw'
-                : 'Buduj'
+                ? tr('Postaw')
+                : tr('Buduj')
     return cost ? `${verb} · ${zl(cost)}` : verb
   }
 
@@ -163,7 +162,7 @@ export class Build {
       const before = lies()
       facing.turn++
       this.update()
-      if (this.#idea?.draft.ghost && lies() === before) toast('Ten most pasuje tu tylko w jedną stronę')
+      if (this.#idea?.draft.ghost && lies() === before) toast(tr('Ten most pasuje tu tylko w jedną stronę'))
     }
     this.#dirty = true
   }
@@ -246,7 +245,7 @@ export class Build {
     this.#dirty = false
     const idea = this.#tool && this.#hover && !this.#built ? this.#think(this.#tool, this.#hover) : null
     if (idea && !idea.plan.error && idea.actions && (idea.plan.cost ?? 0) > (ui.me?.money ?? 0)) {
-      idea.plan.error = `Brakuje ${zl(idea.plan.cost! - ui.me!.money)}`
+      idea.plan.error = tr('Brakuje {ile:zl}', {ile: idea.plan.cost! - ui.me!.money})
       idea.actions = null
       if (idea.draft.path) idea.draft.path.bad = true
       if (idea.draft.ghost) idea.draft.ghost.bad = true
@@ -266,7 +265,7 @@ export class Build {
   }
 
   #reason(error: string): string {
-    return error in TRACK_ERRORS ? TRACK_ERRORS[error as keyof typeof TRACK_ERRORS] : error
+    return error in TRACK_ERRORS ? say(TRACK_ERRORS[error as keyof typeof TRACK_ERRORS]) : error
   }
 
   #snap(p: Point): Point {
@@ -311,7 +310,7 @@ export class Build {
       case 'krowa':
         return this.#cow(hover)
       default:
-        return this.#fail({cursor: {x: hover.x, y: hover.y, size: 1, color: '#ff4b3e'}}, 'Tego narzędzia jeszcze nie ma')
+        return this.#fail({cursor: {x: hover.x, y: hover.y, size: 1, color: '#ff4b3e'}}, tr('Tego narzędzia jeszcze nie ma'))
     }
   }
 
@@ -328,7 +327,7 @@ export class Build {
     if (!from || same(from, to)) {
       const kind = world.kind(to.x, to.y)
       const blocked = world.blocked(to.x, to.y)
-      if (!this.#near(to)) return this.#fail(cursor('#ff4b3e'), 'Za daleko, trzeba podejść bliżej')
+      if (!this.#near(to)) return this.#fail(cursor('#ff4b3e'), tr('Za daleko, trzeba podejść bliżej'))
       if (!from && isWater(kind) && !world.bridge(to.x, to.y))
         return wantBridge((d, e, more) => this.#fail(d, e, more), to, null, 'pociag', cursor('#ff4b3e'))
       return {
@@ -348,7 +347,7 @@ export class Build {
         const draft: Draft = {path: {tiles: line, bad: true, badAt: wet}}
         return wantBridge((d, e, more) => this.#fail(d, e, more), line[wet]!, dirTo(p.x, p.y, q.x, q.y), 'pociag', draft)
       }
-      return this.#fail({path: {tiles: line, bad: true, badAt: check.at}}, check.error ?? 'Tędy tor nie przejdzie')
+      return this.#fail({path: {tiles: line, bad: true, badAt: check.at}}, check.error ?? tr('Tędy tor nie przejdzie'))
     }
     const check = checkTrack(world, layer, path, limits)
     const land = quoteLand(world, ui.me?.id ?? 0, path)
@@ -366,10 +365,10 @@ export class Build {
     const draft: Draft = {path: {tiles: path, bad: check.error !== null, badAt: check.at}}
     if (check.error) return {draft, plan, actions: null}
     if (!this.#near(to) || !this.#near(from))
-      return this.#fail({path: {tiles: path, bad: true}}, 'Za daleko, trzeba podejść bliżej', {length: check.added})
+      return this.#fail({path: {tiles: path, bad: true}}, tr('Za daleko, trzeba podejść bliżej'), {length: check.added})
     if (land.blocked !== null) return this.#fail({path: {tiles: path, bad: true, badAt: land.at}}, notForSale(land.blocked))
-    if (path.length > MAX_TILES) return this.#fail({path: {tiles: path, bad: true}}, 'Za długi odcinek naraz')
-    const text = check.added ? `${count(check.added, 'pole', 'pola', 'pól')} · ${zl(cost)}` : 'Połącz'
+    if (path.length > MAX_TILES) return this.#fail({path: {tiles: path, bad: true}}, tr('Za długi odcinek naraz'))
+    const text = check.added ? tr('{n} {n|pole|pola|pól} · {cena:zl}', {n: check.added, cena: cost}) : tr('Połącz')
     return {
       draft: {...draft, text: {x: to.x, y: to.y, text, bad: false}},
       plan,
@@ -381,12 +380,12 @@ export class Build {
   #wire(to: Point): Idea {
     const from = this.#start
     const cursor: Draft = {cursor: {x: to.x, y: to.y, size: 1, color: world.rail(to.x, to.y) ? '#ffe14a' : '#ff4b3e'}}
-    if (!world.rail(to.x, to.y)) return this.#fail(cursor, 'Drut wiesza się nad torem')
+    if (!world.rail(to.x, to.y)) return this.#fail(cursor, tr('Drut wiesza się nad torem'))
     if (!from) return {draft: cursor, plan: EMPTY, actions: null}
     const path = alongTrack('rail', from, to)
-    if (!path) return this.#fail(cursor, 'Te tory się nie łączą')
+    if (!path) return this.#fail(cursor, tr('Te tory się nie łączą'))
     const bare = path.filter(p => !world.wire(p.x, p.y)).slice(0, MAX_TILES)
-    if (!bare.length) return this.#fail({path: {tiles: path, bad: false}}, 'Tu drut już wisi')
+    if (!bare.length) return this.#fail({path: {tiles: path, bad: false}}, tr('Tu drut już wisi'))
     return {
       draft: {path: {tiles: path, bad: false}},
       plan: {...EMPTY, cost: bare.length * WIRE_COST, length: bare.length, started: true},
@@ -403,9 +402,9 @@ export class Build {
     if (from && !layer) return razeRoad(from, hover, fail)
     if (from && layer) {
       const path = same(from, hover) ? [from] : alongTrack(layer, from, hover)
-      if (!path) return this.#fail({tiles: {at: [from, hover], color: red}}, 'Przeciągnij po jednym torze')
+      if (!path) return this.#fail({tiles: {at: [from, hover], color: red}}, tr('Przeciągnij po jednym torze'))
       return {
-        draft: {tiles: {at: path, color: red}, text: {x: hover.x, y: hover.y, text: count(path.length, 'pole', 'pola', 'pól'), bad: false}},
+        draft: {tiles: {at: path, color: red}, text: {x: hover.x, y: hover.y, text: ile(path.length, 'pole', 'pola', 'pól'), bad: false}},
         plan: {...EMPTY, length: path.length, started: true},
         actions: [{t: 'zburz-tor', layer, tiles: path.slice(0, MAX_TILES).map(p => [p.x, p.y])}]
       }
@@ -413,7 +412,7 @@ export class Build {
     const signal = signalOn(hover)
     if (signal)
       return {
-        draft: {tiles: {at: [hover], color: red}, text: {x: hover.x, y: hover.y, text: 'Semafor', bad: false}},
+        draft: {tiles: {at: [hover], color: red}, text: {x: hover.x, y: hover.y, text: tr('Semafor'), bad: false}},
         plan: EMPTY,
         actions: [{t: 'zburz-semafor', x: signal.x, y: signal.y, dir: signal.dir}]
       }
@@ -421,8 +420,8 @@ export class Build {
     if (b) {
       const type = buildingType(b.type)
       const cells = cellsOf(type, b.turn).map(c => ({x: b.x + c.x, y: b.y + c.y, solid: c.solid}))
-      if (b.owner !== ui.me?.id) return this.#fail({area: {cells, color: '#ffffff'}}, `${type.name}: to nie twoje`)
-      const text = `${type.name} · +${zl((type.price ?? 0) * REFUND)}`
+      if (b.owner !== ui.me?.id) return this.#fail({area: {cells, color: '#ffffff'}}, tr('{co}: to nie twoje', {co: tr(type.name)}))
+      const text = `${tr(type.name)} · +${zl((type.price ?? 0) * REFUND)}`
       return {
         draft: {area: {cells, color: red}, text: {x: b.x, y: b.y, text, bad: false}},
         plan: EMPTY,
@@ -454,17 +453,18 @@ export class Build {
     const at = snapToTrack(layer, hover, 3, p => straightAxis(maskOf(layer, p)) !== null) ?? hover
     const mask = maskOf(layer, at)
     const cursor: Draft = {cursor: {x: at.x, y: at.y, size: 1, color: '#ff4b3e'}}
-    if (!mask) return this.#fail(cursor, layer === 'rail' ? 'Stację stawia się przy torze' : 'Przystanek stawia się przy torze tramwajowym')
+    if (!mask)
+      return this.#fail(cursor, layer === 'rail' ? tr('Stację stawia się przy torze') : tr('Przystanek stawia się przy torze tramwajowym'))
     const axis = straightAxis(mask)
     if (axis === null) return this.#fail(cursor, 'zla-stacja')
-    if (layer === 'rail' && world.road(at.x, at.y)) return this.#fail(cursor, 'Na przejeździe stacja się nie zmieści')
+    if (layer === 'rail' && world.road(at.x, at.y)) return this.#fail(cursor, tr('Na przejeździe stacja się nie zmieści'))
     const sides: Dir[] = [turn(axis, 2), turn(axis, -2)]
     const side = sides.find(d => {
       const x = at.x + DX[d]
       const y = at.y + DY[d]
       return isBuildable(world.kind(x, y)) && !world.blocked(x, y) && !world.rail(x, y) && !world.tram(x, y) && !world.road(x, y)
     })
-    if (side === undefined) return this.#fail(cursor, 'Obok toru nie ma miejsca na peron')
+    if (side === undefined) return this.#fail(cursor, tr('Obok toru nie ma miejsca na peron'))
     const ghost: Draft['ghost'] = {
       key: `stacja${layer}`,
       shape: () => stationShape(1, layer, 1),
@@ -476,15 +476,15 @@ export class Build {
     }
     for (const s of world.stations.values()) {
       if (s.layer === layer && Math.max(Math.abs(s.x - at.x), Math.abs(s.y - at.y)) < STATION_SPACING)
-        return this.#fail({ghost: {...ghost, bad: true}}, 'Za blisko innej stacji')
+        return this.#fail({ghost: {...ghost, bad: true}}, tr('Za blisko innej stacji'))
     }
-    if (!this.#near(at)) return this.#fail({ghost: {...ghost, bad: true}}, 'Za daleko, trzeba podejść bliżej')
+    if (!this.#near(at)) return this.#fail({ghost: {...ghost, bad: true}}, tr('Za daleko, trzeba podejść bliżej'))
     const land = quoteLand(world, ui.me?.id ?? 0, [{x: at.x + DX[side], y: at.y + DY[side]}])
     if (land.blocked !== null) return this.#fail({ghost: {...ghost, bad: true}}, notForSale(land.blocked))
     const cost = stationCost(1) + land.cost
     const town = townNear(at.x, at.y)
     return {
-      draft: {ghost, text: {x: at.x, y: at.y, text: town ? `${town} · ${zl(cost)}` : 'Nikt tu nie mieszka', bad: !town}},
+      draft: {ghost, text: {x: at.x, y: at.y, text: town ? `${town} · ${zl(cost)}` : tr('Nikt tu nie mieszka'), bad: !town}},
       plan: {...EMPTY, cost, land: {cost: land.cost, plots: land.buy.length}},
       actions: [{t: 'stacja', layer, x: at.x, y: at.y}]
     }
@@ -493,22 +493,23 @@ export class Build {
   #town(at: Point): Idea {
     const cursor = {x: at.x - 2, y: at.y - 2, size: 5, color: '#ffe14a'}
     const bad = (error: string): Idea => this.#fail({cursor: {...cursor, color: '#ff4b3e'}}, error)
-    for (const t of world.towns.values()) if (Math.hypot(t.x - at.x, t.y - at.y) < FOUND_SPACING) return bad(`Za blisko: ${t.name}`)
+    for (const t of world.towns.values())
+      if (Math.hypot(t.x - at.x, t.y - at.y) < FOUND_SPACING) return bad(tr('Za blisko: {miasto}', {miasto: t.name}))
     for (let dx = -2; dx <= 2; dx++) {
       for (let dy = -2; dy <= 2; dy++) {
         const kind = world.kind(at.x + dx, at.y + dy)
-        if (!isBuildable(kind) || kind === Terrain.HILL) return bad('Potrzebny jest płaski, suchy kawałek')
-        if (world.blocked(at.x + dx, at.y + dy) || world.rail(at.x + dx, at.y + dy)) return bad('Rynek potrzebuje pustego miejsca')
+        if (!isBuildable(kind) || kind === Terrain.HILL) return bad(tr('Potrzebny jest płaski, suchy kawałek'))
+        if (world.blocked(at.x + dx, at.y + dy) || world.rail(at.x + dx, at.y + dy)) return bad(tr('Rynek potrzebuje pustego miejsca'))
       }
     }
-    if (!this.#near(at, 20)) return bad('Za daleko, trzeba podejść bliżej')
+    if (!this.#near(at, 20)) return bad(tr('Za daleko, trzeba podejść bliżej'))
     const market = new Set(Array.from({length: 25}, (_, i) => plotAt(at.x - 2 + (i % 5), at.y - 2 + Math.floor(i / 5))))
     const land = quotePlots(world, ui.me?.id ?? 0, [...market])
     const refused = land.blocked === null ? noRoom(land.buy.length) : notForSale(land.blocked)
     if (refused) return bad(refused)
     const cost = FOUND_COST + land.cost
     const missing = cost - (ui.me?.money ?? 0)
-    if (missing > 0) return bad(`Brakuje ${zl(missing)}`)
+    if (missing > 0) return bad(tr('Brakuje {ile:zl}', {ile: missing}))
     return {
       draft: {cursor, ghost: {key: 'rynek', shape: () => buildingShape('dom', 3), x: at.x + 0.5, y: at.y + 0.5, turn: 0, bad: false}},
       plan: {...EMPTY, cost, land: {cost: land.cost, plots: land.buy.length}},
@@ -520,8 +521,8 @@ export class Build {
   #cow(hover: Point): Idea {
     const at = snapToTrack('rail', hover, 2) ?? hover
     const ghost: Draft['ghost'] = {key: 'krowa', shape: () => propShape('krowa', 0), x: at.x + 0.5, y: at.y + 0.5, turn: 0.6, bad: false}
-    if (!world.rail(at.x, at.y)) return this.#fail({ghost: {...ghost, bad: true}}, 'Krowa woli stać na torach')
-    if (!this.#near(at, REACH + 4)) return this.#fail({ghost: {...ghost, bad: true}}, 'Krowę trzeba przyprowadzić osobiście')
+    if (!world.rail(at.x, at.y)) return this.#fail({ghost: {...ghost, bad: true}}, tr('Krowa woli stać na torach'))
+    if (!this.#near(at, REACH + 4)) return this.#fail({ghost: {...ghost, bad: true}}, tr('Krowę trzeba przyprowadzić osobiście'))
     return {draft: {ghost}, plan: {...EMPTY, cost: COW_COST}, actions: [{t: 'krowa', x: at.x, y: at.y}]}
   }
 }

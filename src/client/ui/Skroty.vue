@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import {ui} from '../state.ts'
 import Bryla from './Bryla.vue'
 import Ikona from './Ikona.vue'
@@ -35,13 +36,13 @@ watch([() => ui.panel, () => ui.tool, () => ui.drive, () => ui.chatOpen], () => 
       <b v-if="s.licznik?.()" class="licznik liczba">{{ s.licznik() }}</b>
     </button>
     <template v-if="uklad.ciasno">
-      <button type="button" class="kafel szklo" aria-label="Menu" :aria-expanded="menu" @click="menu = !menu">
+      <button type="button" class="kafel szklo" :aria-label="tr('Menu')" :aria-expanded="menu" @click="menu = !menu">
         <Ikona :znak="menu ? 'zamknij' : 'menu'" />
         <b v-if="!menu && nowe" class="licznik liczba">{{ nowe }}</b>
       </button>
       <template v-if="menu">
-        <button type="button" class="obok" tabindex="-1" aria-label="Zamknij menu" @click="menu = false" />
-        <nav class="menu szklo" aria-label="Menu" data-nawigacja>
+        <button type="button" class="obok" tabindex="-1" :aria-label="tr('Zamknij menu')" @click="menu = false" />
+        <nav class="menu szklo" :aria-label="tr('Menu')" data-nawigacja>
           <button v-for="s in reszta" :key="s.id" type="button" @click="wybierz(s)">
             <Bryla :znak="s.bryla" :wys="46" /> {{ s.nazwa }}
             <b v-if="s.licznik?.()" class="licznik liczba">{{ s.licznik() }}</b>

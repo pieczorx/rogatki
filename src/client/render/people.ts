@@ -2,6 +2,7 @@ import {BufferAttribute, BufferGeometry, type Camera, DirectionalLight, Mesh, Me
 import {RUN_SPEED, WALK_SPEED} from '../../shared/balance.ts'
 import type {Look} from '../../shared/characters.ts'
 import {DX, DY} from '../../shared/geo.ts'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import type {Effect} from '../../shared/protocol.ts'
 import {PERSON_TALL} from '../../shared/skala.ts'
 import {titleOf} from '../../shared/titles.ts'
@@ -154,7 +155,7 @@ export class People {
       p.actor.trick('podskok')
     }
     setLabel(p.name, w.info.name, 'gracz')
-    const title = w.info.title ? titleOf(w.info.title).name : null
+    const title = w.info.title ? tr(titleOf(w.info.title).name) : null
     if (title && !p.title) this.#scene.add((p.title = label(title, 'gracz')))
     else if (title) setLabel(p.title!, title, 'gracz')
     else if (p.title) {

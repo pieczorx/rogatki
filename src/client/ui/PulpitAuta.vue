@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {autoType} from '../../shared/catalog/auta.ts'
+import {locale, tr} from '../../shared/i18n/tlumacz.ts'
 import {FUELS, overLimit} from '../../shared/jazda.ts'
 import {act, actions, ui, wheel} from '../state.ts'
 import {world} from '../world.ts'
@@ -33,10 +34,10 @@ const ikona = computed(() => (typ.value?.fuel === 'prad' ? 'trakcja' : typ.value
 const KRESEK = 12
 const zostalo = computed(() => {
   const km = (jazda.value.fuel * jazda.value.range) / 100
-  if (jazda.value.fuel <= 0) return 'pusto'
+  if (jazda.value.fuel <= 0) return tr('pusto')
   return km < 1
     ? `${liczba(Math.round(km * 10) * 100)} m`
-    : `${km < 10 ? km.toLocaleString('pl-PL', {maximumFractionDigits: 1}) : liczba(km)} km`
+    : `${km < 10 ? km.toLocaleString(locale(), {maximumFractionDigits: 1}) : liczba(km)} km`
 })
 const malo = computed(() => jazda.value.fuel < 0.15)
 
@@ -53,10 +54,10 @@ function pusc(co: 'brake' | 'hand'): void {
 </script>
 
 <template>
-  <section class="pulpit auto" :class="{pasazer: !jazda.driver}" aria-label="Deska rozdzielcza">
+  <section class="pulpit auto" :class="{pasazer: !jazda.driver}" :aria-label="tr('Deska rozdzielcza')">
     <Podpowiedzi class="teraz-mozna" :bez="['auto-wysiadz']" :nigdy="uklad.ciasno ? ['auto-wysiadz'] : []" />
     <div class="blat">
-      <div class="predkosc" role="img" :aria-label="`Prędkość ${predkosc} kilometrów na godzinę`">
+      <div class="predkosc" role="img" :aria-label="tr('Prędkość {n} kilometrów na godzinę', {n: predkosc})">
         <svg viewBox="-60 -60 120 112" aria-hidden="true">
           <path class="tarcza" d="M-24-58h48L58-24v48L36 46h-72L-58 24v-48z" />
           <path fill="#fff" fill-opacity=".1" d="M-24-58h48L-58 24v-48z" />
@@ -76,7 +77,7 @@ function pusc(co: 'brake' | 'hand'): void {
         class="znak"
         :class="{zaszybko: zaSzybko, brak: !jazda.limit}"
         role="img"
-        :aria-label="jazda.limit ? `Ograniczenie do ${znak}` : 'Tu nie ma znaków'"
+        :aria-label="jazda.limit ? tr('Ograniczenie do {n}', {n: znak}) : tr('Tu nie ma znaków')"
       >
         <b v-if="jazda.limit" class="liczba">{{ znak }}</b>
       </div>
@@ -85,8 +86,8 @@ function pusc(co: 'brake' | 'hand'): void {
         class="bak"
         :class="{malo}"
         role="img"
-        :aria-label="`${paliwo.name}: ${Math.round(jazda.fuel * 100)}%, starczy na ${zostalo}`"
-        :title="paliwo.name"
+        :aria-label="tr('{paliwo}: {n}%, starczy na {ile}', {paliwo: tr(paliwo.name), n: Math.round(jazda.fuel * 100), ile: zostalo})"
+        :title="tr(paliwo.name)"
       >
         <Ikona :znak="ikona" />
         <span class="kreski">
@@ -96,13 +97,20 @@ function pusc(co: 'brake' | 'hand'): void {
       </div>
 
       <div class="reszta">
-        <button type="button" :title="uklad.ciasno ? 'Klakson' : 'Klakson (T)'" aria-label="Klakson" @click="actions.honk()">
+        <button type="button" :title="uklad.ciasno ? tr('Klakson') : tr('Klakson (T)')" :aria-label="tr('Klakson')" @click="actions.honk()">
           <Ikona znak="trabka" />
         </button>
-        <button type="button" title="Wysiądź" aria-label="Wysiądź" @click="act({t: 'wysiadz-auto'})"><Ikona znak="wysiadz" /></button>
+        <button
+          type="button"
+          :title="tr('Wysiądź', undefined, 'z auta')"
+          :aria-label="tr('Wysiądź', undefined, 'z auta')"
+          @click="act({t: 'wysiadz-auto'})"
+        >
+          <Ikona znak="wysiadz" />
+        </button>
       </div>
 
-      <div v-if="uklad.ciasno && jazda.driver && !ui.panel" class="pedaly" role="group" aria-label="Pedały">
+      <div v-if="uklad.ciasno && jazda.driver && !ui.panel" class="pedaly" role="group" :aria-label="tr('Pedały')">
         <button
           type="button"
           class="reczny"
@@ -112,7 +120,7 @@ function pusc(co: 'brake' | 'hand'): void {
           @pointercancel="pusc('hand')"
           @contextmenu.prevent
         >
-          Ręczny
+          {{ tr('Ręczny') }}
         </button>
         <button
           type="button"
@@ -123,7 +131,7 @@ function pusc(co: 'brake' | 'hand'): void {
           @pointercancel="pusc('brake')"
           @contextmenu.prevent
         >
-          <Ikona znak="hamulec" /> Hamuj
+          <Ikona znak="hamulec" /> {{ tr('Hamuj') }}
         </button>
       </div>
     </div>

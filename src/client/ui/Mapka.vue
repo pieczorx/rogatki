@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {onBeforeUnmount, onMounted, ref} from 'vue'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import {openPanel, ui} from '../state.ts'
 import {atlas, rysujZnaki} from './mapa.ts'
 import {mojeMiejsce} from './pamiec.ts'
@@ -34,13 +35,15 @@ onBeforeUnmount(() => cancelAnimationFrame(petla))
 </script>
 
 <template>
-  <button type="button" class="mapka" title="Mapa" aria-label="Otwórz mapę" @click="openPanel({kind: 'mapa'})">
+  <button type="button" class="mapka" :title="tr('Mapa')" :aria-label="tr('Otwórz mapę')" @click="openPanel({kind: 'mapa'})">
     <canvas ref="plotno" class="sciete" />
     <svg class="polnoc" viewBox="0 0 14 14" aria-hidden="true">
       <path fill="#e2543c" d="M7 1l5 11-5-3z" />
       <path fill="#fff" d="M7 1L2 12l5-3z" />
     </svg>
-    <span class="ludzie liczba" :title="`Osoby w grze: ${ui.online}`"><i /> {{ ui.online }}<span class="ukryte"> osób w grze</span></span>
+    <span class="ludzie liczba" :title="tr('Osoby w grze: {n}', {n: ui.online})"
+      ><i /> <span aria-hidden="true">{{ ui.online }}</span><span class="ukryte">{{ tr('Osoby w grze: {n}', {n: ui.online}) }}</span></span
+    >
   </button>
 </template>
 

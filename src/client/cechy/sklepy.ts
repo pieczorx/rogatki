@@ -4,6 +4,7 @@ import {buildingType} from '../../shared/catalog/buildings.ts'
 import {ITEMS, perkOf, SHELVES} from '../../shared/catalog/rzeczy.ts'
 import {clamp} from '../../shared/geo.ts'
 import {loadOf, STORE, TRADERS} from '../../shared/handel.ts'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import type {Action, BuildingInfo, Delivery, Effect} from '../../shared/protocol.ts'
 import type {NowyDzwiek} from '../audio/nowe.ts'
 import {audio, type SoundName} from '../audio/audio.ts'
@@ -115,7 +116,7 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
       let p = parcels.get(d.id)
       if (!p) {
         // Napis widać przez ściany, bo drzwi bywają po drugiej stronie domu
-        parcels.set(d.id, (p = {mesh: added('paczka'), sign: label('Paczka', 'krzyk')}))
+        parcels.set(d.id, (p = {mesh: added('paczka'), sign: label(tr('Paczka'), 'krzyk')}))
         scene.add(p.sign)
       }
       // Z bliska podskakuje, jakby sama chciała się otworzyć
@@ -169,7 +170,7 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
       const {x, y} = self
       for (const d of waiting()) {
         if (Math.hypot(d.x - x, d.y - y) > PARCEL_REACH) continue
-        out.push({id: `paczka${d.id}`, icon: 'prezent', text: 'Odbierz paczkę', run: () => void act({t: 'odbierz', id: d.id})})
+        out.push({id: `paczka${d.id}`, icon: 'prezent', text: tr('Odbierz paczkę'), run: () => void act({t: 'odbierz', id: d.id})})
         break
       }
       let shop: BuildingInfo | null = null
@@ -187,12 +188,12 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
       }
       if (shop) {
         const {id, type} = shop
-        const text = Object.hasOwn(TRADERS, type) ? 'Wejdź na targ' : 'Wejdź do sklepu'
+        const text = Object.hasOwn(TRADERS, type) ? tr('Wejdź na targ') : tr('Wejdź do sklepu')
         out.push({id: `kram${id}`, icon: 'sklep', text, run: () => openPanel({kind: 'kram', id})})
       }
       if (store) {
         const {id} = store
-        out.push({id: 'kram-sklad', icon: 'zbierz', text: 'Odłóż towar do składu', run: () => void act({t: 'do-skladu', id})})
+        out.push({id: 'kram-sklad', icon: 'zbierz', text: tr('Odłóż towar do składu'), run: () => void act({t: 'do-skladu', id})})
       }
       return out
     },
@@ -209,7 +210,7 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
       if (e.t !== 'kurier') return
       const h = world.ground(e.x, e.y)
       audio.at('pukanie', e.x, e.y)
-      floats.add(e.x, h + 1.3, e.y, 'PUK, PUK!', 'krzyk', {life: 1.6, rise: 0.4})
+      floats.add(e.x, h + 1.3, e.y, tr('PUK, PUK!'), 'krzyk', {life: 1.6, rise: 0.4})
       puffs.burst(e.x, h + 0.2, e.y, 12, 0.9, ['#d9c9a8', '#efe5cf'], {size: 0.16, vy: 0.8, life: 0.7})
     },
 

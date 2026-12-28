@@ -1,56 +1,53 @@
 import {TOWN_RANKS, townRank} from '../../shared/balance.ts'
+import {lang, locale, money, number, tr} from '../../shared/i18n/tlumacz.ts'
 import type {TrainStatus} from '../../shared/protocol.ts'
 
-/** Polska odmiana przez liczby: 1 osoba, 2 osoby, 5 osób */
-export function odmien(n: number, jeden: string, kilka: string, wiele: string): string {
-  const reszta = Math.abs(n) % 100
-  if (n === 1) return jeden
-  return reszta % 10 >= 2 && reszta % 10 <= 4 && (reszta < 12 || reszta > 14) ? kilka : wiele
-}
-export const ile = (n: number, jeden: string, kilka: string, wiele: string): string => `${liczba(n)} ${odmien(n, jeden, kilka, wiele)}`
+/** Odmiana przez liczby: 1 osoba, 2 osoby, 5 osób. W słowniku kluczem są wszystkie formy naraz: `{n|osoba|osoby|osób}`. */
+export const odmien = (n: number, jeden: string, kilka: string, wiele: string): string => tr(`{n|${jeden}|${kilka}|${wiele}}`, {n})
+/** To samo z liczbą; klucz w słowniku to `{n} {n|osoba|osoby|osób}` */
+export const ile = (n: number, jeden: string, kilka: string, wiele: string): string =>
+  tr(`{n} {n|${jeden}|${kilka}|${wiele}}`, {n: Math.round(n)})
 
-const FORMAT = new Intl.NumberFormat('pl-PL', {maximumFractionDigits: 0, useGrouping: 'always'})
-export const liczba = (n: number): string => FORMAT.format(Math.round(n))
-/** Kwota do przycisku. Milion skracamy, bo w bilecie nie ma na niego miejsca. */
+export const liczba = (n: number): string => number(lang(), Math.round(n))
+export const zl = (n: number): string => money(lang(), n)
+/** Kwota do przycisku. Miliony i miliardy skracamy, bo w bilecie nie ma na nie miejsca. */
 export const kwota = (n: number): string =>
-  n >= 10_000_000 ? `${(n / 1_000_000).toLocaleString('pl-PL', {maximumFractionDigits: 1})} mln zł` : `${liczba(n)} zł`
+  n >= 999_950_000 ? tr('{n} mld zł', {n: n / 1_000_000_000}) : n >= 10_000_000 ? tr('{n} mln zł', {n: n / 1_000_000}) : zl(n)
 
 /** 14 pól na sekundę to w tej grze 140 km/h */
 export const naKmh = (speed: number): number => Math.round((speed * 10) / 5) * 5
 
 export const STATUS: Record<TrainStatus, {tekst: string; ton: 'dobrze' | 'stoi' | 'zle'}> = {
-  jazda: {tekst: 'W drodze', ton: 'dobrze'},
-  stacja: {tekst: 'Stoi na stacji', ton: 'stoi'},
-  postoj: {tekst: 'Stoi w polu', ton: 'stoi'},
-  bocznica: {tekst: 'Na bocznicy', ton: 'stoi'},
-  zderzenie: {tekst: 'Po zderzeniu', ton: 'zle'},
-  'brak-trasy': {tekst: 'Nie ma dokąd jechać', ton: 'zle'},
-  'brak-pradu': {tekst: 'Brakuje drutu', ton: 'zle'},
-  czerwone: {tekst: 'Czeka na zielone', ton: 'stoi'},
-  wykolejony: {tekst: 'Leży i czeka na dźwig', ton: 'zle'}
+  jazda: {tekst: tr('W drodze'), ton: 'dobrze'},
+  stacja: {tekst: tr('Stoi na stacji'), ton: 'stoi'},
+  postoj: {tekst: tr('Stoi w polu'), ton: 'stoi'},
+  bocznica: {tekst: tr('Na bocznicy'), ton: 'stoi'},
+  zderzenie: {tekst: tr('Po zderzeniu'), ton: 'zle'},
+  'brak-trasy': {tekst: tr('Nie ma dokąd jechać'), ton: 'zle'},
+  'brak-pradu': {tekst: tr('Brakuje drutu'), ton: 'zle'},
+  czerwone: {tekst: tr('Czeka na zielone'), ton: 'stoi'},
+  wykolejony: {tekst: tr('Leży i czeka na dźwig'), ton: 'zle'}
 }
 
-export const rangaMiasta = (ludnosc: number): string => TOWN_RANKS[townRank(ludnosc)]![1]
+export const rangaMiasta = (ludnosc: number): string => tr(TOWN_RANKS[townRank(ludnosc)]![1])
 /** Próg następnej rangi albo null, gdy większej nie ma */
 export function nastepnaRanga(ludnosc: number): {prog: number; nazwa: string; od: number} | null {
   const r = townRank(ludnosc)
   const next = TOWN_RANKS[r + 1]
-  return next ? {prog: next[0], nazwa: next[1], od: TOWN_RANKS[r]![0]} : null
+  return next ? {prog: next[0], nazwa: tr(next[1]), od: TOWN_RANKS[r]![0]} : null
 }
 
-/** W dopełniaczu, do zdań „do miasteczka brakuje 30 osób” */
+/** W dopełniaczu, do zdań „do miasteczka brakuje 30 osób”. Kluczem jest nazwa z `nastepnaRanga`, czyli już przetłumaczona. */
 export const DO_RANGI: Record<string, string> = {
-  wieś: 'wsi',
-  miasteczko: 'miasteczka',
-  miasto: 'miasta',
-  'duże miasto': 'dużego miasta',
-  metropolia: 'metropolii'
+  [tr('wieś')]: tr('wsi'),
+  [tr('miasteczko')]: tr('miasteczka'),
+  [tr('miasto')]: tr('miasta', undefined, 'dopełniacz'),
+  [tr('duże miasto')]: tr('dużego miasta'),
+  [tr('metropolia')]: tr('metropolii')
 }
 
 /** Kąt dla ikony `strzalka`, która na rysunku pokazuje północ */
 export const kat = (dx: number, dy: number): number => (Math.atan2(dx, -dy) * 180) / Math.PI
 
-export const godzina = (h: number): string => {
-  const minuty = Math.floor((h * 60) / 5) * 5
-  return `${Math.floor(minuty / 60) % 24}:${String(minuty % 60).padStart(2, '0')}`
-}
+const ZEGAR = new Intl.DateTimeFormat(locale(), {hour: 'numeric', minute: '2-digit', timeZone: 'UTC'})
+export const godzina = (h: number): string => ZEGAR.format(Math.floor((h * 60) / 5) * 5 * 60_000)
