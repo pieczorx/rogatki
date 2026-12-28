@@ -9,6 +9,7 @@ import Budynek from './Budynek.vue'
 import Butik from './Butik.vue'
 import Drogi from './Drogi.vue'
 import Dzialka from './Dzialka.vue'
+import Kasa from './Kasa.vue'
 import Konto from './Konto.vue'
 import Kram from './Kram.vue'
 import Misje from './Misje.vue'
@@ -44,6 +45,7 @@ export const PANELE_NOWE = {
   misje: Misje,
   butik: Butik,
   konto: Konto,
+  kasa: Kasa,
   reklamy: Reklamy
 } satisfies Record<string, Component>
 

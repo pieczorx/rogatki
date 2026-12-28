@@ -1,6 +1,6 @@
 import {watch} from 'vue'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import {przerwa, reklama, sprobuj} from '../reklamy.ts'
+import {bezKonta, przerwa, reklama, sprobuj} from '../reklamy.ts'
 import {acted, openPanel, ui, wheel} from '../state.ts'
 import {world} from '../world.ts'
 import {crash} from '../wypadek.ts'
@@ -44,10 +44,16 @@ export const reklamy: NowaCecha = ({view, self}) => {
   }
 
   return {
-    offers: () =>
-      reklama.propozycja > performance.now()
+    offers() {
+      const teraz = performance.now()
+      if (ui.me?.bezReklam)
+        return reklama.konto > teraz && bezKonta()
+          ? [{id: 'reklamy', icon: 'klodka', text: tr('Załóż konto, a zakup nie przepadnie'), run: () => openPanel({kind: 'konto'})}]
+          : []
+      return reklama.propozycja > teraz
         ? [{id: 'reklamy', icon: 'zamknij', text: tr('Wyłącz reklamy na zawsze'), run: () => openPanel({kind: 'reklamy'})}]
-        : [],
+        : []
+    },
 
     update({now}) {
       if (now < nastepne) return

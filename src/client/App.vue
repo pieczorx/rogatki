@@ -2,6 +2,7 @@
 import {onMounted, shallowRef, useTemplateRef} from 'vue'
 import {tr} from '../shared/i18n/tlumacz.ts'
 import {Play} from './game.ts'
+import {wracaZKasy} from './kasa.ts'
 import {connect} from './net.ts'
 import {reklama} from './reklamy.ts'
 import {ui} from './state.ts'
@@ -23,7 +24,8 @@ onMounted(() => {
     return
   }
   // Skrót dla testów i zdjęć: ?graj wchodzi od razu, bez ekranu startowego
-  if (new URLSearchParams(location.search).has('graj')) connect()
+  // Powrót z kasy też, bo przed zapłatą i tak się już grało.
+  if (new URLSearchParams(location.search).has('graj') || wracaZKasy()) connect()
 })
 </script>
 

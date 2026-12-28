@@ -22,8 +22,12 @@ export const reklama = reactive({
   gotowe: false,
   zgoda: zgodaZ(document.cookie),
   /** Do kiedy (performance.now) wisi propozycja, żeby je wyłączyć */
-  propozycja: 0
+  propozycja: 0,
+  /** Do kiedy (performance.now) wisi prośba o konto, w którym zakup nie przepadnie */
+  konto: 0
 })
+/** Po wejściu do gry tyle ms widać prośbę o konto */
+const PROSBA = 60_000
 
 const GRANE = 'rogatki-grane'
 const zapisane = (): number => {
@@ -45,6 +49,9 @@ setInterval(() => {
     // Tryb prywatny: po każdym wejściu znowu jest się nową osobą i nie ma przerw
   }
 }, KROK)
+
+/** Kto gra bez konta, traci zakup razem z pamięcią przeglądarki; pyta o to każdy, kto ma co stracić */
+export const bezKonta = (): boolean => !ui.me?.konto && (uslugi.google || uslugi.facebook || uslugi.mail)
 
 /** Nowej osoby o nic nie pytamy: najpierw niech zobaczy, w co gra */
 export const pytaOZgode = (): boolean => uslugi.adsense !== null && reklama.zgoda === null && licznik.grane >= REKLAMY.nowy
@@ -104,7 +111,9 @@ watch(
   () => ui.phase,
   phase => {
     // Zerwane połączenie to nie nowe wejście
-    if (phase === 'gra' && licznik.wejscie === Infinity) licznik.wejscie = performance.now()
+    if (phase !== 'gra' || licznik.wejscie !== Infinity) return
+    licznik.wejscie = performance.now()
+    reklama.konto = licznik.wejscie + PROSBA
   }
 )
 

@@ -10,6 +10,8 @@ const only = (value: string | null, shape: RegExp): string | null => (value && s
 export const KLUCZE = {
   stripe: env('STRIPE_SECRET_KEY'),
   stripeWebhook: env('STRIPE_WEBHOOK_SECRET'),
+  /** Inny adres niż prawdziwy tylko w testach, z udawanym Stripe */
+  stripeApi: env('STRIPE_API') ?? 'https://api.stripe.com',
   resend: env('RESEND_API_KEY'),
   /** Nadawca listów, na przykład „Rogatki <gra@rogatki.apkeo.pl>” */
   mail: env('MAIL_FROM'),

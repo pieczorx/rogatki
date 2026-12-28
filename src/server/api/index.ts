@@ -28,6 +28,8 @@ const uslugi: Trasa = ({res, url}) => {
     facebook: !!(KLUCZE.facebookId && KLUCZE.facebookSecret),
     mail: !!(KLUCZE.resend && KLUCZE.mail),
     kasa: !!(KLUCZE.stripe && KLUCZE.stripeWebhook),
+    kasaProbna: /^[rs]k_test_/.test(KLUCZE.stripe ?? ''),
+    banery: !!(KLUCZE.stripe && KLUCZE.stripeWebhook && KLUCZE.admin),
     adsense: KLUCZE.adsense,
     adsenseGra: KLUCZE.adsenseGra,
     adsensePrzerwy: KLUCZE.adsensePrzerwy,
