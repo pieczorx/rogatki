@@ -17,6 +17,7 @@ import {planksAt} from '../../shared/pomosty.ts'
 import type {Catch} from '../../shared/protocol.ts'
 import {skutek} from '../../shared/skutki.ts'
 import {type Game, refuse} from '../game.ts'
+import {ryba} from '../sim/misje.ts'
 import type {Player} from '../types.ts'
 import {addGear} from './fun.ts'
 import {advanceOrders} from './orders.ts'
@@ -151,7 +152,10 @@ export function land(g: Game, p: Player, taps: unknown): Catch | null {
   g.earn(p, price)
   g.experience(p, junk ? 2 : 4 + Math.round(fight * 10))
   g.bump(p, junk ? 'smieci' : 'ryby')
-  if (!junk) advanceOrders(g, p, o => o.kind === 'ryby')
+  if (!junk) {
+    advanceOrders(g, p, o => o.kind === 'ryby')
+    ryba(g, p, size)
+  }
   if (fish === 'skladak' && !p.gears.includes('rower')) {
     addGear(g, p, 'rower')
     g.toast(p, 'Składak już twój. Mokre siodełko gratis.', 'dobrze')

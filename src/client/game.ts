@@ -62,6 +62,7 @@ const BELT: readonly {tool: BuildTool | null; panel?: 'budynki' | 'drogi'; needs
 const URGENT: Record<string, number> = {
   krzyk: 0,
   czerwone: 0,
+  misja: 1,
   nazwij: 1,
   auto: 2,
   tankuj: 2,

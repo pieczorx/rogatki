@@ -55,7 +55,7 @@ import {honk, stepCrossings} from './sim/crossings.ts'
 import {eventNow, stepEvents} from './sim/events.ts'
 import {stepIndustry} from './sim/industry.ts'
 import {stepDeliveries} from './sim/kurier.ts'
-import {stepMisje} from './sim/misje.ts'
+import {licznik, niesie, stepMisje} from './sim/misje.ts'
 import {Network} from './sim/network.ts'
 import {exchange, spawnPassengers} from './sim/passengers.ts'
 import {stepSwim, swim} from './sim/plywanie.ts'
@@ -644,6 +644,7 @@ export class Game {
       this.experience(p, 15 + p.goal * 5)
     }
     awardTitles(this, p, stat)
+    licznik(this, p, stat, amount)
     this.world.touch('gracz', p)
   }
 
@@ -843,6 +844,7 @@ export class Game {
   playerInfo(p: Player): PlayerInfo {
     const {id, name, look, level, x, y, riding, title} = p
     const activity = this.casts.has(id) ? 'lowi' : null
+    const rzecz = niesie(p)
     return {
       id,
       name,
@@ -856,6 +858,7 @@ export class Game {
       ...(p.statek !== null && {statek: p.statek}),
       ...(title && {title}),
       ...(p.show && {show: p.show}),
+      ...(rzecz && {niesie: rzecz}),
       ...(p.gear && riding === null && {gear: p.gear}),
       ...(activity && {activity})
     }
