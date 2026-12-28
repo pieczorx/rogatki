@@ -19,6 +19,7 @@ export type Kind =
   | 'baner'
   | 'konto'
   | 'zakup'
+  | 'kopia'
 
 export interface Changes {
   meta: Record<string, string>
@@ -66,6 +67,12 @@ export class Store {
   chunk(id: number): Uint8Array | null {
     const row = this.#getChunk.get(id) as {data: Uint8Array} | undefined
     return row?.data ?? null
+  }
+
+  /** Które zapisane kawałki mają w sobie te bajty; liczy to SQLite, więc nie trzeba wczytywać całej mapy */
+  chunksWith(bytes: Uint8Array): number[] {
+    const rows = this.#db.prepare('SELECT id FROM chunks WHERE instr(data, ?) > 0').all(bytes) as {id: number}[]
+    return rows.map(row => row.id)
   }
 
   all<T>(kind: Kind): T[] {

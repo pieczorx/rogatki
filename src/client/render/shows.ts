@@ -13,7 +13,7 @@ import type {Frame} from './diorama.ts'
 import {env} from './env.ts'
 import type {Floats} from './floats.ts'
 import {Shape, WORLD} from './kit.ts'
-import {lamps} from './lamps.ts'
+import {type Lamp, lamps} from './lamps.ts'
 import {findShape} from './models/skarby.ts'
 import * as M from './models/zabawy.ts'
 import type {Puffs} from './puffs.ts'
@@ -356,7 +356,8 @@ export class Shows {
   }
 
   #fair(e: WorldEvent, all: Shape, group: Group, taken: Set<string>): void {
-    const lights: {x: number; z: number; r: number; color: string; power: number}[] = []
+    // Festyn ma agregat, więc burza mu niestraszna
+    const lights: Lamp[] = []
     const c = place(e.x, e.y, 2, 2, taken)
     if (c) {
       const x = c.x + 1
@@ -368,7 +369,7 @@ export class Shows {
       wheel.position.set(x, y, z)
       group.add(wheel)
       this.#wheel = wheel
-      lights.push({x, z, r: 4, color: '#ffcf7a', power: 1.3})
+      lights.push({x, z, r: 4, color: '#ffcf7a', power: 1.3, own: true})
     }
     const around = c ?? e
     const spots: {x: number; z: number}[] = []
@@ -381,7 +382,7 @@ export class Shows {
       const turn = Math.atan2(around.x + 1 - x, around.y + 1 - z)
       if (i < 4) all.add(M.stall(i), x, world.ground(x, z), z, turn)
       spots.push({x, z})
-      lights.push({x, z, r: 2.4, color: i % 2 ? '#ffb35a' : '#ffe08a', power: 1})
+      lights.push({x, z, r: 2.4, color: i % 2 ? '#ffb35a' : '#ffe08a', power: 1, own: true})
     }
     for (const [i, a] of spots.entries()) {
       const b = spots[(i + 1) % spots.length]!

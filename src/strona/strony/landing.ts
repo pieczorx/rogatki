@@ -4,7 +4,7 @@ import {TRESC} from '../tresc/landing.ts'
 import type {Page} from '../typy.ts'
 
 const opis = {
-  en: 'A free browser game and railway sandbox: lay track, drive trains, build a city and meet other players. Multiplayer, no download, no account.',
+  en: 'A free browser game and railway sandbox: lay track, drive trains, build a city and meet other players. Multiplayer, no download, no sign-up.',
   pl: 'Darmowa gra przeglądarkowa: sandbox kolejowy, budowanie miasta i multiplayer. Kładziesz tory, kupujesz pociągi i nie musisz nic pobierać.'
 }
 

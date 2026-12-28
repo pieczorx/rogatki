@@ -16,7 +16,8 @@ export function dueOf(g: Game, t: Train): [number, number][] {
   const sums = new Map<number, number>()
   for (const {from: start, to, count} of t.groups) {
     const from = g.world.stations.get(start)
-    const goal = to < 0 ? g.world.stations.get(-to) : g.world.towns.get(to)
+    // Cel to przystanek, przy minusie ten koło cudu, a w starych zapisach i zleceniach miejscowość
+    const goal = g.world.stations.get(Math.abs(to)) ?? g.world.towns.get(to)
     if (!goal) continue
     const far = from ? distance(from.x, from.y, goal.x, goal.y) : 10
     const holiday = to < 0 || (from !== undefined && wonders(g, from) > 0)

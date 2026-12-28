@@ -10,6 +10,8 @@
  * Wszystko wolno wołać od razu. Przed pierwszym gestem gracza jest cisza, a potem pętle, tło i muzyka ruszają same.
  * Bez WebAudio (testy, serwer) nic się nie dzieje.
  */
+import {disco} from './disco.ts'
+import {SR} from './instruments.ts'
 import {Music, type Mood} from './music.ts'
 import {LOOPS, SOUNDS, VERSION, type LoopName, type SoundName} from './names.ts'
 import {clamp, makeRoom, pickLoops, place, toGain, type Listener} from './space.ts'
@@ -251,6 +253,42 @@ export class Sound {
     const p = place(this.#ear, x, y)
     if (p.volume < 0.012) return
     this.play(name, {...o, volume: (o.volume ?? 1) * p.volume, pan: clamp(p.pan + (o.pan ?? 0), -1, 1)})
+  }
+
+  /** Głośnik na chodniku: jeden utwór w kółko, a dworcowa kapela na ten czas ustępuje. Pusty uchwyt, gdy dźwięk śpi. */
+  disco(x: number, y: number): LoopHandle {
+    const ctx = this.#ctx
+    if (!ctx || !this.#awake) return SILENT
+    let buffer = this.#buffers.get('disco')
+    if (!buffer) {
+      const notes = disco()
+      buffer = ctx.createBuffer(1, notes.length, SR)
+      buffer.getChannelData(0).set(notes)
+      this.#buffers.set('disco', buffer)
+    }
+    const source = ctx.createBufferSource()
+    source.buffer = buffer
+    source.loop = true
+    const gain = ctx.createGain()
+    const pan = ctx.createStereoPanner()
+    source.connect(gain).connect(pan).connect(this.#soundBus)
+    const aim = (o: LoopOptions, slow: number): void => {
+      const at = place(this.#ear, o.x ?? x, o.y ?? y)
+      gain.gain.setTargetAtTime(at.volume * (o.volume ?? 0.6), ctx.currentTime, slow)
+      pan.pan.setTargetAtTime(clamp(at.pan, -1, 1), ctx.currentTime, slow)
+      this.#duck.gain.setTargetAtTime(1 - at.volume * 0.9, ctx.currentTime, 0.2)
+    }
+    gain.gain.value = 0
+    aim({}, 0.03)
+    source.start()
+    return {
+      set: o => aim(o, 0.1),
+      stop: (fadeMs = 250) => {
+        this.#fade({source, gain}, fadeMs)
+        this.#duck.gain.setTargetAtTime(1, ctx.currentTime, 0.6)
+        source.addEventListener('ended', () => pan.disconnect())
+      }
+    }
   }
 
   /** Pętla, którą można zmieniać w trakcie. Cichych i nadmiarowych nie słychać, ale wracają, gdy się zbliżą */

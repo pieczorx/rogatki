@@ -1,12 +1,13 @@
 import {say, tr} from '../shared/i18n/tlumacz.ts'
 import {Vector3} from 'three'
 import {ANIMAL_STAMPS, couldLive, isAnimal, PHOTO_RANGE, type PhotoScene, type StampId, STAMPS, stampsHere} from '../shared/album.ts'
-import {traitOf} from '../shared/catalog/rzeczy.ts'
+import {perkOf, traitOf} from '../shared/catalog/rzeczy.ts'
 import {GIFT_REACH, REACH, SLOW, SLOW_MS, THROW_MS, THROW_RANGE} from '../shared/balance.ts'
 import {type GearId, gearPace, GEARS, type GestureId} from '../shared/characters.ts'
 import type {BiomeId} from '../shared/biomy.ts'
 import {yearAt} from '../shared/climate.ts'
 import {ghostAt, PIGEON_REACH} from '../shared/events.ts'
+import {landPace} from '../shared/dzialanie.ts'
 import {FIND_REACH, findOf, type FindSpot} from '../shared/finds.ts'
 import {waterNear} from '../shared/fish.ts'
 import {paceAt} from '../shared/jazda.ts'
@@ -22,7 +23,6 @@ import type {Diorama, Frame} from './render/diorama.ts'
 import type {People} from './render/people.ts'
 import {Shows} from './render/shows.ts'
 import {act, openPanel, type Prompt, serverNow, toast, ui, wheel} from './state.ts'
-import {zl} from './ui/slowa.ts'
 import {type Walker, world} from './world.ts'
 
 const CHEERS = ['#d8322a', '#f7f5ee', '#f6c915', '#1f8f5f', '#3f9fc7'] as const
@@ -103,15 +103,15 @@ export class Fun {
   get pace(): number {
     const {me} = ui
     const gear = me?.gear
-    const fit = me ? traitOf(me.items, me.buffs, 'bieg', serverNow()) : 1
+    const fit = me ? landPace(me.items, me.buffs, serverNow()) : 1
     const ride = gear ? gearPace(gear, paceAt(world, this.#self.x, this.#self.y)) : 1
-    return ride * (performance.now() < party.slowUntil ? SLOW : 1) * fit * this.#krok()
+    return ride * (performance.now() < party.slowUntil ? SLOW : 1) * fit * this.#krok(ride)
   }
 
   /** Śnieg, błoto i mróz; ta sama liczba co na serwerze */
-  #krok(): number {
+  #krok(ride: number): number {
     const look = ui.me && world.players.get(ui.me.id)?.info.look
-    return look ? krok(this.#biome(), serverNow(), ui.me!.gear, ochronaOf(look)) : 1
+    return look ? krok(this.#biome(), serverNow(), ui.me!.gear, ochronaOf(look), ui.me!.level, ride, perkOf(ui.me!.items, 'slota')) : 1
   }
 
   update(f: Frame): void {
@@ -399,7 +399,8 @@ export class Fun {
     const y = spot.y + 0.5
     const h = world.ground(x, y)
     puffs.burst(x, h + 0.4, y, 9, 0.9, ['#fff3b0', '#ffd24a'], {size: 0.09, grow: 0.8, vy: 2.4, fall: 6, life: 0.7})
-    floats.add(x, h + 1, y, `${tr(name)} +${zl(price)}`, 'zarobek', {size: 0.95, life: 1.8, rise: 1.1})
+    // Pieniądze da dopiero kram, więc tu widać wartość, a nie zarobek
+    floats.add(x, h + 1, y, tr('{co}, warte {cena:zl}', {co: tr(name), cena: price}), 'krzyk', {size: 0.8, life: 1.8, rise: 1.1})
     // Żart tylko przy pierwszej sztuce: za dziesiątym razem przestaje bawić
     if ((bag().pocket[spot.find] ?? 0) <= 1) toast(joke, 'dobrze')
   }

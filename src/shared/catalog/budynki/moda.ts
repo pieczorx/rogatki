@@ -1,3 +1,206 @@
 import type {BuildingType} from '../buildings.ts'
 
-export const MODA: readonly BuildingType[] = []
+/** Sklepy z ubraniami, od najtańszego. Co wisi na wieszakach, mówią wiersze w catalog/ubrania. */
+export const MODA: readonly BuildingType[] = [
+  {
+    id: 'ciucholand',
+    name: 'Ciucholand',
+    group: 'uslugi',
+    shelf: 'moda',
+    size: 1,
+    price: 600,
+    level: 1,
+    jobs: 2,
+    joke: 'Dostawa we wtorek, bitwa w środę.'
+  },
+  {
+    id: 'na-wage',
+    name: 'Odzież na wagę',
+    group: 'uslugi',
+    shelf: 'moda',
+    size: 1,
+    price: 1300,
+    level: 2,
+    jobs: 3,
+    joke: 'Kilo swetrów i dwadzieścia deko gaci. Zapakować?'
+  },
+  {
+    id: 'skarpeciarnia',
+    name: 'Skarpeciarnia Do Pary',
+    group: 'uslugi',
+    shelf: 'moda',
+    size: 1,
+    price: 1900,
+    level: 2,
+    jobs: 2,
+    joke: 'Sprzedaż na sztuki, bo i tak zostaje jedna.'
+  },
+  {
+    id: 'klapkownia',
+    name: 'Klapkownia',
+    group: 'uslugi',
+    shelf: 'moda',
+    size: 1,
+    price: 3100,
+    level: 3,
+    jobs: 3,
+    joke: 'Skarpety w zestawie. Wstyd osobno.'
+  },
+  {
+    id: 'bazar',
+    name: 'Bazar pod Chmurką',
+    group: 'uslugi',
+    shelf: 'moda',
+    size: 2,
+    price: 4200,
+    level: 3,
+    jobs: 14,
+    visitors: 3,
+    mood: 0.02,
+    joke: 'Przymierzalnia: karton, zasłona i słowo honoru.'
+  },
+  {
+    id: 'militaria',
+    name: 'Militaria Cel Pal Kup',
+    group: 'uslugi',
+    shelf: 'moda',
+    size: 1,
+    price: 4600,
+    level: 4,
+    jobs: 3,
+    joke: 'Moro na trawnik, na łąkę i na teściową.'
+  },
+  {
+    id: 'berety',
+    name: 'Berety Najwyższej Klasy',
+    group: 'uslugi',
+    shelf: 'moda',
+    size: 1,
+    price: 5000,
+    level: 4,
+    jobs: 3,
+    mood: 0.01,
+    joke: 'Z antenką łapie zasięg, bez antenki łapie spojrzenia.'
+  },
+  {
+    id: 'sieciowka',
+    name: 'Sieciówka',
+    group: 'uslugi',
+    shelf: 'moda',
+    size: 1,
+    price: 6400,
+    level: 5,
+    jobs: 6,
+    joke: 'Przecena trwa od otwarcia i nikt nie pamięta, z czego.'
+  },
+  {
+    id: 'przebieralnia',
+    name: 'Przebieralnia',
+    group: 'uslugi',
+    shelf: 'moda',
+    size: 1,
+    price: 6900,
+    level: 5,
+    jobs: 3,
+    mood: 0.03,
+    joke: 'Wchodzi księgowa, wychodzi dzik.'
+  },
+  {
+    id: 'sport-kanapa',
+    name: 'Sport z Kanapy',
+    group: 'uslugi',
+    shelf: 'moda',
+    size: 1,
+    price: 7600,
+    level: 6,
+    jobs: 5,
+    joke: 'Pełny strój do oglądania maratonu.'
+  },
+  {
+    id: 'bielizna',
+    name: 'Bielizna Pod Spodem',
+    group: 'uslugi',
+    shelf: 'moda',
+    size: 1,
+    price: 8200,
+    level: 6,
+    jobs: 3,
+    joke: 'Najważniejsze i tak zostaje między nami.'
+  },
+  {
+    id: 'garnitury',
+    name: 'Garnitury Miara',
+    group: 'uslugi',
+    shelf: 'moda',
+    size: 1,
+    price: 14_500,
+    level: 8,
+    jobs: 5,
+    mood: 0.02,
+    joke: 'Krawiec mierzy dwa razy, klient mdleje raz.'
+  },
+  {
+    id: 'suknie',
+    name: 'Suknie i Wzruszenia',
+    group: 'uslugi',
+    shelf: 'moda',
+    size: 1,
+    price: 18_000,
+    level: 9,
+    jobs: 5,
+    mood: 0.03,
+    joke: 'Chusteczki gratis, tren płatny od metra.'
+  },
+  {
+    id: 'atelier',
+    name: 'Atelier Igła',
+    group: 'uslugi',
+    shelf: 'moda',
+    size: 2,
+    price: 42_000,
+    level: 11,
+    jobs: 12,
+    visitors: 4,
+    mood: 0.05,
+    joke: 'Szyte ręcznie. Czyją ręką, tego projektant nie zdradza.'
+  },
+  {
+    id: 'outlet',
+    name: 'Outlet Ostatnia Szansa',
+    group: 'uslugi',
+    shelf: 'moda',
+    size: 3,
+    price: 96_000,
+    level: 13,
+    jobs: 60,
+    visitors: 14,
+    mood: 0.04,
+    joke: 'Ostatnia szansa. Jutro kolejna.'
+  },
+  {
+    id: 'luj-wita',
+    name: 'Butik Luj Witą',
+    group: 'uslugi',
+    shelf: 'moda',
+    size: 2,
+    price: 185_000,
+    level: 15,
+    jobs: 10,
+    visitors: 8,
+    mood: 0.09,
+    joke: 'Cenę podają na ucho, najlepiej na siedząco.'
+  },
+  {
+    id: 'centrum-handlowe',
+    name: 'Centrum Handlowe Galaktyka',
+    group: 'uslugi',
+    shelf: 'moda',
+    size: 4,
+    price: 390_000,
+    level: 18,
+    jobs: 180,
+    visitors: 32,
+    mood: 0.07,
+    joke: 'Wejście jest jedno, wyjścia szuka się do kolacji.'
+  }
+]

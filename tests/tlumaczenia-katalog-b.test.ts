@@ -13,6 +13,7 @@ import {GOALS} from '../src/shared/goals.ts'
 import wszystko from '../src/shared/i18n/en/index.ts'
 import rzeczy from '../src/shared/i18n/en/rzeczy.ts'
 import swiat from '../src/shared/i18n/en/swiat.ts'
+import uslugi from '../src/shared/i18n/en/uslugi.ts'
 import type {Msg} from '../src/shared/i18n/tlumacz.ts'
 import {FLAVORS, FORAGE, GROUPS} from '../src/shared/orders.ts'
 import {SEASON_NEWS, TROUBLE_NEWS} from '../src/shared/seasons.ts'
@@ -48,6 +49,8 @@ for (const o of [...GROUPS, ...Object.values(FORAGE), ...Object.values(FLAVORS)]
 for (const t of Object.values(TITLES)) add(t.name, t.what)
 
 const dict: Record<string, string> = {...rzeczy, ...swiat}
+/** Nowsze części gry trzymają swoje napisy we własnych plikach */
+const checked: Record<string, string> = {...dict, ...uslugi}
 
 it('każdy napis z katalogów ma angielski wpis i żaden wpis nie jest zbędny', () => {
   expect(texts.size).toBeGreaterThan(700)
@@ -58,14 +61,14 @@ it('każdy napis z katalogów ma angielski wpis i żaden wpis nie jest zbędny',
 })
 
 it('wstawki są te same co po polsku', () => {
-  const holes = (text: string): string[] => [...text.matchAll(/\{[^{}]*\}/g)].map(m => m[0]).sort()
-  for (const [key, text] of Object.entries(dict)) expect(holes(text), key).toEqual(holes(key.split('##')[0]!))
+  const holes = (text: string): string[] => [...text.matchAll(/\{[^{}|]*/g)].map(m => m[0]).sort()
+  for (const [key, text] of Object.entries(checked)) expect(holes(text), key).toEqual(holes(key.split('##')[0]!))
 })
 
 it('po angielsku nie zostają polskie litery ani puste miejsca', () => {
   /** Waluta zostaje polska */
-  const names = /\bzł/g
-  for (const [key, text] of Object.entries(dict)) {
+  const names = /\bzł|Toruń|Kraków|Gdańsk|Poznań|Wrocław/g
+  for (const [key, text] of Object.entries(checked)) {
     expect(text.replaceAll(names, ''), key).not.toMatch(/[ąćęłńóśźż„]/i)
     expect(text, key).toBe(text.trim())
     expect(text.length, key).toBeGreaterThan(0)

@@ -78,6 +78,8 @@ export class People {
   #eyes = 0
   /** Czyjejś postaci nie widać, bo właśnie zbiera się do kupy */
   gone: number | null = null
+  /** Kto unosi się nad ziemią, na przykład na latającym dywanie, i jak wysoko */
+  readonly lifted = new Map<number, number>()
   /** Ktoś wpadł do wody; siła 0-1 */
   splashed: (x: number, y: number, force: number) => void = () => {}
   /** Czyjaś ręka weszła w wodę */
@@ -318,7 +320,7 @@ export class People {
     }
     p.footing = footing
     p.drop *= exp(-dt * 8)
-    return level + p.drop
+    return level + p.drop + (d.swims ? 0 : (this.lifted.get(w.info.id) ?? 0))
   }
 
   /** Kropla po kropli i kręgi: skok do wody, a z większą siłą fala */

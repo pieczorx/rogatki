@@ -3,7 +3,7 @@ import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 import {autoType} from '../../shared/catalog/auta.ts'
 import {locale, tr} from '../../shared/i18n/tlumacz.ts'
 import {FUELS, overLimit, paceAt} from '../../shared/jazda.ts'
-import {maPlug, powody, ZA_POLE, zasypane, zjawisko} from '../../shared/skutki.ts'
+import {type Dziedzina, maPlug, powody, ZA_POLE, zasypane, zjawisko} from '../../shared/skutki.ts'
 import {actions, serverNow, ui, wheel} from '../state.ts'
 import {world} from '../world.ts'
 import {getOff} from '../wysiadka.ts'
@@ -56,21 +56,24 @@ const droga = computed((): {ikona: string; tekst: string; zysk?: boolean}[] => {
   const {sky} = paceAt(world, a.x, a.y)
   if (!sky) return []
   const land = world.biome(Math.floor(a.x), Math.floor(a.y))
-  const znakOf = (d: Parameters<typeof powody>[0], zapas: string): string => {
-    const id = powody(d, land, serverNow())[0]?.id
+  const znakOf = (d: Dziedzina, zapas: string): string => {
+    const id = powody([[d, 1]], land, serverNow())[0]?.id
     return id ? zjawisko(id).ikona : zapas
   }
   const out: {ikona: string; tekst: string; zysk?: boolean}[] = []
+  // Zaproszenie stoi w kolejce za innymi podpowiedziami, więc bez tego nikt by go nie znalazł
+  if (!a.info.kulig && ui.prompts.some(p => p.id === 'kulig')) out.push({ikona: 'sanki', tekst: tr('Goście czekają na kulig'), zysk: true})
   if (jazda.value.driver && maPlug(typ.value.body) && zasypane(land, serverNow()))
     out.push({ikona: 'plug', tekst: tr('Pług: gmina płaci {ile} za pole', {ile: zl(ZA_POLE)}), zysk: true})
+  if (a.info.kulig) out.push({ikona: 'sanki', tekst: tr('Kulig: gości {n}. W zakręcie powoli.', {n: a.info.kulig}), zysk: true})
   const dluzej = Math.round((1 / sky.hamulec - 1) * 100)
-  if (dluzej >= 10) out.push({ikona: znakOf(['hamulec'], 'poslizg'), tekst: tr('Ślisko: hamujesz {n}% dłużej', {n: dluzej})})
+  if (dluzej >= 10) out.push({ikona: znakOf('hamulec', 'poslizg'), tekst: tr('Ślisko: hamujesz {n}% dłużej', {n: dluzej})})
   const wolniej = Math.round((1 - sky.predkosc) * 100)
-  if (wolniej >= 8) out.push({ikona: znakOf(['predkosc'], 'plug'), tekst: tr('Wolniej o {n}%', {n: wolniej})})
+  if (wolniej >= 8) out.push({ikona: znakOf('predkosc', 'plug'), tekst: tr('Wolniej o {n}%', {n: wolniej})})
   const wiecej = Math.round((sky.spalanie[typ.value.fuel] - 1) * 100)
   if (wiecej >= 12)
     out.push({
-      ikona: znakOf([typ.value.fuel === 'prad' ? 'prad' : 'paliwo'], 'mroz'),
+      ikona: znakOf(typ.value.fuel === 'prad' ? 'prad' : 'paliwo', 'mroz'),
       tekst: typ.value.fuel === 'prad' ? tr('Bateria schodzi {n}% szybciej', {n: wiecej}) : tr('Bak schodzi {n}% szybciej', {n: wiecej})
     })
   return out.slice(0, uklad.ciasno ? 1 : 2)

@@ -82,7 +82,7 @@ async function zacznij(client: string): Promise<void> {
   if (!pozwala(reklama.zgoda)) return
   pilnujZgody(reklama.zgoda === 'ponow', () => wylacz('nie'))
   const {adsensePrzerwy, adsenseProba: proba = false} = uslugi
-  await wczytajGoogle({client, proba, ...(adsensePrzerwy && {przerwyCo: REKLAMY.odstep / 1000})})
+  await wczytajGoogle({client, ...(adsensePrzerwy && {przerwy: {co: REKLAMY.odstep / 1000, proba}})})
   if (!pozwala(reklama.zgoda)) return
   reklama.gotowe = true
   if (!adsensePrzerwy) return

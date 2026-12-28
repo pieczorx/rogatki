@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, ref, useTemplateRef, watch} from 'vue'
-import {GOALS} from '../../shared/goals.ts'
+import {goalAt, GOALS} from '../../shared/goals.ts'
 import {locale, tr} from '../../shared/i18n/tlumacz.ts'
 import {openPanel, ui} from '../state.ts'
 import Bryla from './Bryla.vue'
 import {brylaCelu} from './cele.ts'
+import {doCelu, leftToPay} from '../doCelu.ts'
+import {world} from '../world.ts'
+import Ikona from './Ikona.vue'
 import {sypnijZ} from './konfetti.ts'
-import {liczba, zl} from './slowa.ts'
+import {kat, liczba, zl} from './slowa.ts'
 import Stempel from './Stempel.vue'
 import Tor from './Tor.vue'
 import {uklad} from './uklad.ts'
@@ -15,6 +18,8 @@ import {uklad} from './uklad.ts'
 const pokazany = ref(ui.me?.goal ?? 0)
 const stempel = ref(false)
 const kiedy = ref('')
+/** Tyle celów prowadzi do pierwszego pociągu */
+const NAUKA = goalAt('gest')
 const swiezy = ref(true)
 const karta = useTemplateRef('karta')
 let budzik = 0
@@ -60,8 +65,37 @@ const ile = computed(() => {
   const c = cel.value
   return c ? (stempel.value ? c.count : Math.min(c.count, Math.floor(ui.me?.stats[c.stat] ?? 0))) : 0
 })
-/** Pierwsze trzy cele uczą gry, więc ich podpowiedź nie znika. W kabinie i na telefonie ważniejszy jest świat. */
-const jak = computed(() => !stempel.value && !ui.drive && (swiezy.value || (pokazany.value < 3 && !uklad.ciasno)))
+/** Kto na telefonie trzyma narzędzie, musi widzieć miejsce, w które celuje */
+const zaslania = computed(() => uklad.ciasno && ui.tool !== null)
+
+/** Pierwsze cele uczą gry, więc ich podpowiedź nie znika. W kabinie i na telefonie ważniejszy jest świat. */
+const jak = computed(() => !stempel.value && !ui.drive && !zaslania.value && (swiezy.value || (pokazany.value < NAUKA && !uklad.ciasno)))
+
+/** Dokąd iść i ile pól: ta sama strzałka, która leży w świecie przy nogach */
+const dokad = computed(() => {
+  const {at, far} = doCelu
+  if (stempel.value || !at || far < 3 || !ui.me) return null
+  const {x, y} = ui.me
+  // Strzałka na kartce patrzy tak jak kamera, a nie zawsze na północ
+  return {far, kat: kat(at.x - x, at.y - y) + (ui.heading * 180) / Math.PI}
+})
+
+/** Plan pierwszej linii: dwa miejsca, tor i dopłata, z ceną, zanim gracz cokolwiek wyda */
+const linia = ref<{miejsca: {nazwa: string; cena: number; stoi: boolean}[]; tor: number; doplata: number} | null>(null)
+function policz(): void {
+  const t = ui.me?.trasa
+  const {spot} = GOALS[pokazany.value] ?? {}
+  linia.value =
+    t && !stempel.value && (spot === 'przystanek' || spot === 'tor')
+      ? {
+          miejsca: [t.a, t.b].map(m => ({nazwa: m.town, cena: m.cost, stoi: m.stop !== undefined})),
+          tor: spot === 'tor' ? leftToPay(t) : t.track,
+          doplata: spot === 'przystanek' ? t.grant : 0
+        }
+      : null
+}
+watch([() => ui.me?.trasa, pokazany, stempel], policz, {immediate: true})
+onBeforeUnmount(world.on('tiles', policz))
 </script>
 
 <template>
@@ -75,6 +109,18 @@ const jak = computed(() => !stempel.value && !ui.drive && (swiezy.value || (poka
             <Tor :ile="ile" :z="cel.count" :opis="tr(cel.text)" />
             <span class="ile liczba"><b>{{ liczba(ile) }}</b>/{{ liczba(cel.count) }}</span>
           </span>
+          <span v-if="dokad" class="dokad liczba">
+            <Ikona znak="strzalka" :style="{rotate: `${dokad.kat}deg`}" /> {{ tr('{n} {n|pole|pola|pól} stąd', {n: dokad.far}) }}
+          </span>
+        </span>
+        <span v-if="linia && !zaslania" class="linia liczba">
+          <template v-for="(m, i) in linia.miejsca" :key="i">
+            <span v-if="i" class="szyna" :class="{gotowa: !linia.tor}">{{ linia.tor ? zl(linia.tor) : '' }}</span>
+            <span class="miejsce" :class="{stoi: m.stoi}">
+              <i>{{ i + 1 }}</i> <span>{{ m.nazwa }}</span> <small v-if="!m.stoi">{{ zl(m.cena) }}</small>
+            </span>
+          </template>
+          <small v-if="linia.doplata" class="doplata">{{ tr('Do toru gmina dołoży {cena:zl}', {cena: linia.doplata}) }}</small>
         </span>
         <span class="rozwijane">
           <span class="stopka">
@@ -149,6 +195,74 @@ strong {
   color: var(--zolty);
   font-size: 24px;
   font-weight: 820;
+}
+
+.dokad {
+  --ikona: 17px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--zolty-j);
+  font: 700 18px/1 var(--napis);
+}
+
+/* Dwa przystanki i tor między nimi: plan, który da się przeczytać jednym spojrzeniem */
+.linia {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr) minmax(56px, auto) minmax(0, 1fr);
+  align-items: start;
+  gap: 4px 6px;
+  margin: 8px 0 2px 6px;
+  font: 680 17px/1.05 var(--napis);
+}
+
+.miejsce {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.miejsce i {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 13px;
+  corner-shape: bevel;
+  background: var(--zolty);
+  color: var(--druk);
+  font: 820 18px/1 var(--napis);
+}
+
+.miejsce.stoi i {
+  background: #4fe07a;
+}
+
+.miejsce small,
+.doplata {
+  color: var(--zolty-j);
+  font: 700 16px/1 var(--napis);
+}
+
+.szyna {
+  min-height: 26px;
+  padding: 0 2px;
+  background: linear-gradient(90deg, var(--zolty) 60%, #0000 0) 0 100% / 11px 3px repeat-x;
+  font: 740 17px/20px var(--napis);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.szyna.gotowa {
+  background: linear-gradient(#4fe07a 0 0) 0 100% / 100% 3px no-repeat;
+}
+
+.doplata {
+  grid-column: 1 / -1;
+  text-align: center;
 }
 
 /* Wysokość od zera do pełnej bez liczenia pikseli */
@@ -266,5 +380,10 @@ strong {
 
 .ciasno .postep {
   gap: 8px;
+}
+
+.ciasno .linia {
+  margin-top: 5px;
+  font-size: 16px;
 }
 </style>

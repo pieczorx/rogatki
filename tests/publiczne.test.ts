@@ -5,22 +5,26 @@ import {stepIndustry} from '../src/server/sim/industry.ts'
 import {payOut} from '../src/server/sim/passengers.ts'
 import {effectOf, schooling} from '../src/server/sim/skutki.ts'
 import {runOver} from '../src/server/sim/wypadki.ts'
-import {incomeOf} from '../src/server/sim/ziemia.ts'
+import {incomeOf, usualIncome} from '../src/server/sim/ziemia.ts'
+import {Store} from '../src/server/store.ts'
 import type {Building, Player, Station, Train} from '../src/server/types.ts'
 import {DRIVER_SHARE} from '../src/shared/balance.ts'
 import {PUBLICZNE} from '../src/shared/catalog/budynki/publiczne.ts'
 import {BUILDING_LIST, buildingType, type EffectKind} from '../src/shared/catalog/buildings.ts'
-import {distance} from '../src/shared/geo.ts'
-import {deliveryMs} from '../src/shared/handel.ts'
+import {CHUNK, distance} from '../src/shared/geo.ts'
+import {courierMs, deliveryMs} from '../src/shared/handel.ts'
 import {say} from '../src/shared/i18n/tlumacz.ts'
 import {farFrom} from '../src/shared/jazda.ts'
+import {VIEW} from '../src/shared/protocol.ts'
 import {wreckMs} from '../src/shared/semafory.ts'
-import {effectAt, effectText, type Standing, strongest} from '../src/shared/skutki-budynkow.ts'
+import {effectAt, effectText, isOpen, type Standing, strongest, theftBan} from '../src/shared/skutki-budynkow.ts'
 import {layLine, LINE, raise, TestGame} from './pomoc.ts'
 import {steps} from './sklepy-pomoc.ts'
 import {skutek} from '../src/shared/skutki.ts'
 
-const {addShop: place, visit} = steps
+const {visit} = steps
+/** Budynek od razu z ludźmi w środku */
+const place = (...how: Parameters<typeof steps.addShop>): Building => Object.assign(steps.addShop(...how), {staff: 1})
 
 let g: TestGame
 let ala: Player
@@ -70,7 +74,7 @@ describe('katalog budynków publicznych', () => {
 })
 
 describe('zasięg skutku', () => {
-  const standing = (type: string, x: number, owner: number | null = null): Standing => ({type, x, y: 0, owner})
+  const standing = (type: string, x: number, owner: number | null = null, staff = 1): Standing => ({type, x, y: 0, owner, staff})
 
   it('liczy się od ściany i kończy tam, gdzie mówi panel', () => {
     const b = standing('szpitalik', 0)
@@ -91,6 +95,23 @@ describe('zasięg skutku', () => {
     const b = standing('liceum', 0, 7)
     expect(effectAt('nauka', 1, 1, [b], 7)).toBeGreaterThan(0)
     expect(effectAt('nauka', 1, 1, [b], 8)).toBe(0)
+  })
+
+  it('gdzie nikt nie pracuje, tam nic się nie dzieje, a panel pokazuje wtedy zero pracowników', () => {
+    for (const {id, jobs, effect} of BUILDING_LIST) {
+      if (!effect) continue
+      for (const staff of [0, 0.02, 0.05, 0.5, 1]) {
+        const open = !jobs || Math.round(jobs * staff) > 0
+        expect(isOpen({type: id, staff}), `${id} ${staff}`).toBe(open)
+        expect(effectAt(effect.kind, 0.5, 0.5, [standing(id, 0, null, staff)]) > 0, `${id} ${staff}`).toBe(open)
+      }
+      // Przeglądarka zera nie dostaje
+      expect(isOpen({type: id})).toBe(!jobs)
+    }
+    const b = place(g, 'liceum', ala.id)
+    b.staff = 0
+    expect(g.do(ala, {t: 'budynek-info', id: b.id}).building!.people).toBe(0)
+    expect(g.game.buildingInfo(b).staff).toBeUndefined()
   })
 
   it('w grze znika razem z budynkiem', () => {
@@ -144,9 +165,31 @@ describe('skutki w grze', () => {
       g.put(ala, Math.floor(x), Math.floor(y))
       return id
     }
-    expect(g.refusal(ala, {t: 'ukradnij', auto: car(b.x - 3.5, b.y + 0.5)})).toMatch(/komisariatu/)
-    const reach = buildingType('komisariat').effect!.reach
-    expect(g.game.act(ala.id, {t: 'ukradnij', auto: car(b.x - reach - 4.5, b.y + 0.5)}).ok).toBe(true)
+    // Przeglądarka zna tylko budynki z okolicy i na nich liczy to samo
+    const button = (id: number): string | null => {
+      const a = g.world.autos.get(id)!
+      return theftBan(
+        a.x,
+        a.y,
+        [...g.world.buildings.values()].map(o => g.game.buildingInfo(o))
+      )
+    }
+    const near = car(b.x - 3.5, b.y + 0.5)
+    expect(button(near)).toMatch(/komisariatu/)
+    expect(g.refusal(ala, {t: 'ukradnij', auto: near})).toBe(button(near))
+    const {reach} = buildingType('komisariat').effect!
+    // Podpowiedź musi widzieć komisariat, zanim auto znajdzie się w jego zasięgu
+    expect(reach + buildingType('komisariat').size).toBeLessThan(VIEW * CHUNK)
+    const far = car(b.x - reach - 4.5, b.y + 0.5)
+    expect(button(far)).toBeNull()
+    expect(g.game.act(ala.id, {t: 'ukradnij', auto: far}).ok).toBe(true)
+  })
+
+  it('pusty komisariat nikogo nie pilnuje', () => {
+    const b = place(g, 'komisariat', ola.id)
+    b.staff = 0
+    expect(theftBan(b.x - 3.5, b.y, [g.game.buildingInfo(b)])).toBeNull()
+    expect(effectOf(g.game, 'ochrona', b.x - 3.5, b.y)).toBe(0)
   })
 
   it('obserwatorium odkrywa kawałek mapy, a za cudze oczy nie ma nagrody za zwiedzanie', () => {
@@ -155,16 +198,55 @@ describe('skutki w grze', () => {
     raise(g, ala, 'kaplica', {x: town.x + 6, y: town.y})
     const before = ala.explored.length
     g.sent.length = 0
-    raise(g, ala, 'obserwatorium', {x: town.x + 6, y: town.y})
-    // Mapa rozwija się od środka, po kawałku na takt
-    g.run(1)
-    const soon = ala.explored.length
-    g.run(15)
-    expect(ala.explored.length).toBeGreaterThan(soon)
+    const b = raise(g, ala, 'obserwatorium', {x: town.x + 6, y: town.y})
+    // Dopóki nikt nie pracuje, nikt też nie patrzy przez lunetę
+    expect(b.staff).toBe(0)
+    g.game.step()
+    expect(ala.explored.length).toBe(before)
+    const [money, walked] = [ala.money, ala.stats.odkryte]
+    expect(g.run(60, () => b.surveyed)).toBe(true)
     const {reach} = buildingType('obserwatorium').effect!
     expect(ala.explored.length - before).toBeGreaterThan((Math.PI * reach ** 2) / 32 ** 2 / 2)
     expect(toasts(ala).some(t => t.startsWith('Nowe kawałki na mapie'))).toBe(true)
     expect(new Set(ala.explored).size).toBe(ala.explored.length)
+    expect(ala.stats.odkryte).toBe(walked)
+    expect(ala.money - money).toBeLessThan(1000)
+    // Kawałki przychodzą pojedynczo, a nie całym kołem naraz
+    expect(Math.max(...g.events('odkryte').map(([, keys]) => keys.length))).toBe(1)
+  })
+
+  it('odkrywanie mapy przeżywa restart serwera i niczego nie liczy dwa razy', () => {
+    const store = new Store(':memory:')
+    g = new TestGame(store)
+    ala = g.join('ala')
+    const b = place(g, 'obserwatorium', ala.id)
+    const before = ala.explored.length
+    g.run(60, () => ala.explored.length >= before + 5)
+    const half = ala.explored.length
+    expect(b.surveyed).toBeUndefined()
+    g.world.save()
+
+    const again = new TestGame(store)
+    const [saved, me] = [again.world.buildings.get(b.id)!, again.world.players.get(ala.id)!]
+    expect(me.explored.length).toBe(half)
+    // Właściciela nie ma w grze, a luneta kręci się dalej
+    expect(again.run(60, () => saved.surveyed)).toBe(true)
+    expect(me.explored.length).toBeGreaterThan(half + 30)
+    expect(new Set(me.explored).size).toBe(me.explored.length)
+    again.world.save()
+
+    // Skończona praca nie zaczyna się od nowa
+    expect(new TestGame(store).world.lookouts.size).toBe(0)
+  })
+
+  it('zburzone w połowie obserwatorium przestaje odkrywać', () => {
+    const b = place(g, 'obserwatorium', ala.id)
+    const before = ala.explored.length
+    g.run(60, () => ala.explored.length >= before + 5)
+    g.world.removeBuilding(b)
+    const half = ala.explored.length
+    g.run(3)
+    expect(ala.explored.length).toBe(half)
   })
 
   it('własna szkoła podnosi doświadczenie z czynszu tylko z domów w zasięgu', () => {
@@ -174,13 +256,38 @@ describe('skutki w grze', () => {
     // Szkoła też zarabia, ale sama siebie nie uczy
     const {power} = buildingType('liceum').effect!
     const taught = incomeOf(g.game, near) / (incomeOf(g.game, near) + incomeOf(g.game, school))
-    const alone = schooling(g.game, ala)
+    const premium = (p: Player): number => schooling(g.game, p, incomeOf)
+    const alone = premium(ala)
     expect(alone).toBeCloseTo(1 + power * taught)
     const far = place(g, 'dom', ala.id, {x: school.x - 70, y: school.y})
     far.people = near.people
-    expect(schooling(g.game, ala)).toBeGreaterThan(1)
-    expect(schooling(g.game, ala)).toBeLessThan(alone)
-    expect(schooling(g.game, ola)).toBe(1)
+    expect(premium(ala)).toBeGreaterThan(1)
+    expect(premium(ala)).toBeLessThan(alone)
+    expect(premium(ola)).toBe(1)
+    school.staff = 0
+    expect(premium(ala)).toBe(1)
+  })
+
+  it('szkoła uczy też przez noc: czynsz pod nieobecność daje samą jej premię', () => {
+    const home = place(g, 'dom', ala.id)
+    home.people = buildingType('dom').housing!
+    const night = (): {xp: number; paid: number} => {
+      const {xp, money} = ala
+      g.game.leave(ala.id)
+      g.now += 3 * 60 * 60_000
+      g.game.step()
+      g.join('ala')
+      return {xp: ala.xp - xp, paid: ala.money - money}
+    }
+    const plain = night()
+    expect(plain.paid).toBeGreaterThan(0)
+    expect(plain.xp).toBe(0)
+    const school = place(g, 'liceum', ala.id, {x: home.x + 6, y: home.y})
+    const taught = night()
+    expect(taught.xp).toBeCloseTo((taught.paid / 25) * (schooling(g.game, ala, usualIncome) - 1))
+    expect(taught.xp).toBeGreaterThan(0)
+    school.staff = 0
+    expect(night().xp).toBe(0)
   })
 
   it('poczta główna skraca drogę paczki', () => {
@@ -199,6 +306,59 @@ describe('skutki w grze', () => {
     expect(ms()).toBeCloseTo(full, -2)
     place(g, 'pocztaglowna', null, {x: home.x - 8, y: home.y})
     expect(ms()).toBeCloseTo(full * (1 - buildingType('pocztaglowna').effect!.power), -2)
+  })
+
+  it('telefon pokazuje dokładnie taki czas dostawy, jaki naprawdę wyjdzie: z pocztą i bez, w deszczu i bez deszczu', () => {
+    const shop = place(g, 'dyskont', ola.id)
+    const home = place(g, 'papowka', ala.id, {x: shop.x - 40, y: shop.y})
+    ala.items.telefon = 1
+    ala.money = 10_000
+    visit(g, ala, shop)
+    const land = g.world.biome(home.x, home.y)
+    const skyAt = (t: number): number => skutek('kurier', land, t)
+    const waitFor = (ok: (sky: number) => boolean): void => {
+      for (let i = 0; !ok(skyAt(g.now)); i++) {
+        if (i > 20_000) throw new Error('Pogoda się nie zmienia')
+        g.now += 10 * 60_000
+      }
+      g.game.step()
+    }
+    /** To samo, co liczy ekran sklepu w telefonie, z tego, co telefon dostał */
+    const shown = (): number => {
+      const phone = g.do(ala, {t: 'telefon'}).phone!
+      return courierMs(
+        phone.shops.find(s => s.id === shop.id)!,
+        phone.homes.find(h => h.id === home.id)!,
+        land,
+        g.game.time
+      )
+    }
+    const real = (): number => {
+      const {id} = g.do(ala, {t: 'zamow', shop: shop.id, item: 'kawa', count: 1, to: home.id})
+      const d = g.world.deliveries.get(id!)!
+      g.world.removeDelivery(d)
+      return d.arrives - g.game.time
+    }
+    const times: number[] = []
+    const both = (): void => {
+      times.push(shown())
+      expect(real()).toBe(times.at(-1))
+    }
+    waitFor(sky => sky === 1)
+    both()
+    waitFor(sky => sky < 0.95)
+    both()
+    const post = place(g, 'pocztaglowna', null, {x: home.x - 8, y: home.y})
+    both()
+    waitFor(sky => sky === 1)
+    both()
+    const [dry, wet, wetPost, dryPost] = times as [number, number, number, number]
+    expect(wet).toBeGreaterThan(dry)
+    expect(wetPost).toBeLessThan(wet)
+    expect(dryPost).toBeLessThan(dry)
+    post.staff = 0
+    both()
+    expect(times.at(-1)).toBe(dry)
   })
 
   it('palmiarnia i szkółka palą w piecu, a bez opału nic się nie psuje', () => {

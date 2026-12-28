@@ -25,7 +25,16 @@ const BLACK = '#2a2632'
 
 const round = (y: number, r: number, squash = 0.92, z = 0): Ring => ({y, x: r, f: r * squash, b: r * squash, z, pow: 2})
 /** Pierścień z grubą ścianką: rondo kapelusza, wianek, opaska */
-function band(c: Clay, y: number, h: number, r: number, wide: number, color: string | readonly string[], sides = 12, squash = 0.92): void {
+export function band(
+  c: Clay,
+  y: number,
+  h: number,
+  r: number,
+  wide: number,
+  color: string | readonly string[],
+  sides = 12,
+  squash = 0.92
+): void {
   c.stack(
     [round(y, r - 0.4, squash), round(y, r + wide, squash), round(y + h, r + wide, squash), round(y + h, r - 0.4, squash)],
     sides,
@@ -34,7 +43,7 @@ function band(c: Clay, y: number, h: number, r: number, wide: number, color: str
 }
 
 /** Daszek: łuk z przodu, lekko opadający */
-function visor(
+export function visor(
   c: Clay,
   y: number,
   r: number,
