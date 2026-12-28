@@ -39,8 +39,10 @@ const dotyk = matchMedia('(pointer: coarse)').matches
 
 const poziom = computed(() => ui.me?.level ?? 1)
 const kasa = computed(() => ui.me?.money ?? 0)
+const wolno = (b: BuildingType): boolean => b.level <= poziom.value && b.price! <= kasa.value
+/** Najpierw to, co da się postawić od ręki, a dopiero potem to, na co trzeba jeszcze zwieźć materiały */
 const najlepszy = (z: readonly BuildingType[]): BuildingType | undefined =>
-  z.findLast(b => b.level <= poziom.value && b.price! <= kasa.value) ?? z[0]
+  z.findLast(b => wolno(b) && !lackOf(b).length) ?? z.findLast(wolno) ?? z[0]
 
 const grupa = computed(() => naSprzedaz.filter(b => b.group === pamiec.grupa))
 const polki = computed((): readonly Polka[] => (pamiec.grupa === 'sklad' ? [] : (POLKI[pamiec.grupa] ?? [])))
@@ -53,8 +55,12 @@ const lista = computed(() => (polki.value.length ? grupa.value.filter(polki.valu
 const wybrany = computed(() => lista.value.find(b => b.id === pamiec.id) ?? najlepszy(lista.value))
 
 const katalog = useTemplateRef<HTMLElement>('katalog')
-/** Najlepsze leży daleko od góry, więc katalog sam się do niego przewija */
-const pokaz = (): void => katalog.value?.querySelector('.kafel.w')?.scrollIntoView({block: 'center'})
+const pasek = useTemplateRef<HTMLElement>('pasek')
+/** Najlepsze leży daleko od góry, a zakładka daleko z boku, więc katalog sam się do nich przewija */
+function pokaz(): void {
+  katalog.value?.querySelector('.kafel.w')?.scrollIntoView({block: 'center'})
+  pasek.value?.querySelector('[aria-selected="true"]')?.scrollIntoView({block: 'nearest', inline: 'center'})
+}
 onMounted(pokaz)
 watch([() => pamiec.grupa, polka], pokaz, {flush: 'post'})
 
@@ -65,14 +71,19 @@ const zwiezione = (b: BuildingType): number => {
   const m = materialy(b)
   return Math.floor((100 * m.reduce((sum, x) => sum + x.ma, 0)) / m.reduce((sum, x) => sum + x.trzeba, 0))
 }
-const powod = (b: BuildingType): string | undefined => (lackOf(b).length ? 'najpierw zwieź materiały' : undefined)
+const powod = (b: BuildingType): string | undefined => {
+  const [brak] = lackOf(b)
+  if (!brak) return undefined
+  // Na telefonie lista materiałów jest bez adresów, więc bilet mówi, po co jechać najpierw
+  return uklad.ciasno ? `${GOODS[brak.goods].name}: ${skad(brak.goods).replace('kraina: ', '')}` : 'najpierw zwieź materiały'
+}
 const warunek = (b: BuildingType): string | null =>
   b.nearWater ? 'Tylko nad jeziorem albo morzem.' : b.deposit ? `Tylko na złożu: ${GOODS[b.deposit].name.toLowerCase()}.` : null
 
 const wez = (b: BuildingType): void => useTool({kind: 'budynek', type: b.id})
 function kliknij(b: BuildingType): void {
   pamiec.id = b.id
-  if (!dotyk && b.level <= poziom.value && b.price! <= kasa.value && !lackOf(b).length) wez(b)
+  if (!dotyk && wolno(b) && !lackOf(b).length) wez(b)
 }
 
 const zapasy = computed(() =>
@@ -84,7 +95,7 @@ const dzialki = computed(() => `Działki: ${ui.me?.plots ?? 0} z ${plotLimit(poz
 <template>
   <Arkusz tytul="Budynki" :podtytul="dzialki" szeroki>
     <template #gora>
-      <nav class="zakladki" data-zakladki role="tablist" aria-label="Rodzaj budynku">
+      <nav ref="pasek" class="zakladki" data-zakladki role="tablist" aria-label="Rodzaj budynku">
         <button
           v-for="[id, nazwa] in grupy"
           :key="id"
@@ -156,25 +167,27 @@ const dzialki = computed(() => `Działki: ${ui.me?.plots ?? 0} z ${plotLimit(poz
     <template v-if="pamiec.grupa !== 'sklad' && wybrany" #dol>
       <div class="opis">
         <div class="slowa">
-          <h3>
-            {{ wybrany.name }} <small v-if="wybrany.size > 1">{{ ile(wybrany.size, 'pole', 'pola', 'pól') }} na {{ wybrany.size }}</small>
+          <h3 v-if="!uklad.ciasno">
+            {{ wybrany.name }}
+            <small v-if="wybrany.size > 1">{{ ile(wybrany.size, 'pole', 'pola', 'pól') }} na {{ wybrany.size }}</small>
           </h3>
           <p class="daje">
+            <span v-if="uklad.ciasno && wybrany.size > 1" class="bok">{{ wybrany.size }}×{{ wybrany.size }}</span>
             <span v-for="d in daje(wybrany)" :key="d">{{ d }}</span>
           </p>
           <ul v-if="wybrany.materials" class="materialy">
             <li v-for="m in materialy(wybrany)" :key="m.g" :class="{brak: m.ma < m.trzeba}">
               <i :style="{background: GOODS[m.g].color}" /> {{ GOODS[m.g].name }}
               <b class="liczba">{{ liczba(m.ma) }}/{{ liczba(m.trzeba) }}</b>
-              <small v-if="m.ma < m.trzeba">{{ skad(m.g) }}</small>
+              <small v-if="m.ma < m.trzeba && !uklad.ciasno">{{ skad(m.g) }}</small>
             </li>
           </ul>
           <p v-if="warunek(wybrany)" class="warunek">{{ warunek(wybrany) }}</p>
-          <p v-else-if="!uklad.ciasno" class="zart">{{ wybrany.joke }}<template v-if="wybrany.real"> {{ wybrany.real }}.</template></p>
+          <p v-else-if="!uklad.ciasno" class="zart">{{ wybrany.joke }} {{ wybrany.real }}</p>
         </div>
         <Bilet
           class="bierz"
-          opis="Wskaż miejsce"
+          :opis="uklad.ciasno ? wybrany.name : 'Wskaż miejsce'"
           :cena="wybrany.price!"
           :poziom="wybrany.level"
           :powod="powod(wybrany)"
@@ -303,7 +316,7 @@ strong {
   flex: 1;
   height: 11px;
   border: 2px solid var(--druk);
-  background: linear-gradient(90deg, var(--kolor) calc(var(--jest) * 100%), #fff 0);
+  background: linear-gradient(90deg, var(--kolor) calc(var(--jest) * 100%), var(--linia) 0);
 }
 
 .skrzynie b {
@@ -343,7 +356,8 @@ h3 small {
   font: 680 20px/1.1 var(--napis);
 }
 
-.daje span:first-child {
+.daje span:not(.bok):first-child,
+.bok + span {
   color: var(--zielen-c);
 }
 
@@ -434,7 +448,9 @@ h3 small {
 }
 
 .ciasno .polki {
-  margin: 6px 8px 2px;
+  margin: 0;
+  padding: 0 8px 4px;
+  border-radius: 0;
 }
 
 .ciasno .polki button {
@@ -445,8 +461,29 @@ h3 small {
   grid-template-columns: 1fr;
 }
 
-.ciasno .daje,
-.ciasno .materialy {
+.ciasno .daje {
+  gap: 2px 11px;
   font-size: 18px;
+}
+
+.ciasno .materialy {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  font-size: 18px;
+}
+
+/* W poziomie każdy wiersz pod spodem zabiera kaflom miejsce, więc przy materiałach zostają same materiały */
+.lezy .daje:has(+ .materialy) {
+  display: none;
+}
+
+.lezy .materialy {
+  display: flex;
+  gap: 3px 10px;
+  font-size: 17px;
+}
+
+.lezy .bierz {
+  min-height: 48px;
 }
 </style>

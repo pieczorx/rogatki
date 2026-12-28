@@ -1,4 +1,5 @@
 import {describe, expect, it} from 'vitest'
+import {POLKI} from '../src/client/ui/budynki.ts'
 import {incomeOf, totalIncome} from '../src/server/sim/ziemia.ts'
 import {Store} from '../src/server/store.ts'
 import type {Player, Town} from '../src/server/types.ts'
@@ -325,6 +326,13 @@ describe('budynki', () => {
     p.depot = {stal: 7}
     raise(g, p, 'proba-stal', t)
     expect(p.depot).toEqual({stal: 2})
+  })
+
+  it('każdy budynek na sprzedaż leży na dokładnie jednej półce katalogu', () => {
+    for (const b of BUILDING_LIST) {
+      const shelves = POLKI[b.group]
+      if (b.price !== null && shelves) expect(shelves.filter(s => s.ma(b)).length, b.id).toBe(1)
+    }
   })
 
   it('materiały na każdy budynek mieszczą się w składzie', () => {

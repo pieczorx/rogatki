@@ -70,7 +70,7 @@ export function daje(b: BuildingType): string[] {
     out.push(`${zCzego}${GOODS[b.makes].name.toLowerCase()}`)
   }
   if (b.housing) out.push(`${liczba(b.housing)} ${odmien(b.housing, 'lokator', 'lokatorów', 'lokatorów')}`)
-  if (b.visitors) out.push(`${b.visitors} gości na minutę`)
+  if (b.visitors) out.push(`${b.visitors} gości/min`)
   if (b.mood) out.push(`okolica +${Math.round(b.mood * 100)}%`)
   if (b.jobs && !b.housing && !b.visitors) out.push(`${b.jobs} ${odmien(b.jobs, 'etat', 'etaty', 'etatów')}`)
   return out.slice(0, 3)

@@ -186,8 +186,9 @@ export class Build {
     this.#dirty = true
     if (!ok) return
     this.#start = idea.next ?? null
-    const kind = this.#tool?.kind
-    if (kind === 'krowa' || kind === 'budynek') ui.tool = null
+    const t = this.#tool
+    // Domy stawia się seriami, a na drugi cud i tak zabraknie materiałów
+    if (t?.kind === 'krowa' || (t?.kind === 'budynek' && buildingType(t.type).materials)) ui.tool = null
     // Most powstaje w połowie układania drogi albo toru, więc potem wraca to, co było w ręku
     if (this.#tool?.kind === 'most') useTool(this.#tool.back ?? null)
   }

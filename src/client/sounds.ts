@@ -157,9 +157,9 @@ export class Sounds {
     if (action.t === 'budynek' || action.t === 'ulepsz-budynek') {
       const {size} = buildingType(action.t === 'budynek' ? action.type : action.to)
       // Im większa budowa, tym dłużej stukają; na koniec coś ciężkiego siada na miejscu
-      const hits = Math.min(9, 3 + size)
-      for (let i = 0; i < hits; i++) audio.play('mlotek', {delay: i * 150, volume: 0.7})
-      audio.play('stacja', {delay: hits * 150, volume: 0.8})
+      const hits = Math.min(5, 2 + size)
+      for (let i = 0; i < hits; i++) audio.play('mlotek', {delay: i * 190, volume: 0.7})
+      audio.play('stacja', {delay: hits * 190, volume: 0.8})
       return
     }
     const name = ACTION_SOUNDS[action.t]
