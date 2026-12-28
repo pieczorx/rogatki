@@ -510,11 +510,32 @@
     "klasy": ["Thunk 0.14", "Door 0.10", "Sound effect 0.08"],
     "prawdziwe": 0.98
   },
-  "plywanie.mp3": {
-    "z": 4.46,
+  "plywanie-1.mp3": {
+    "z": 3.46,
     "opis": "splashing in water",
-    "brzmi": ["a squishy wet squelch 4.3", "water splashing 4.0", "ocean waves 3.5"],
-    "klasy": ["Rain 0.08"],
+    "brzmi": ["bubbles underwater 3.9", "a squishy wet squelch 3.7", "a liquid bloop 3.7"],
+    "klasy": ["Sound effect 0.11", "Whack, thwack 0.09", "Bang 0.06"],
+    "prawdziwe": 0.99
+  },
+  "plywanie-2.mp3": {
+    "z": 3.49,
+    "opis": "splashing in water",
+    "brzmi": ["a water drop 4.0", "bubbles underwater 3.6", "a liquid bloop 3.6"],
+    "klasy": ["Sound effect 0.08", "Liquid 0.07", "Slosh 0.06"],
+    "prawdziwe": 0.94
+  },
+  "plywanie-3.mp3": {
+    "z": 3.53,
+    "opis": "splashing in water",
+    "brzmi": ["a liquid bloop 3.7", "a squishy wet squelch 3.6", "a water drop 3.5"],
+    "klasy": ["Whack, thwack 0.14", "Sound effect 0.12"],
+    "prawdziwe": 0.99
+  },
+  "plywanie-4.mp3": {
+    "z": 3.66,
+    "opis": "splashing in water",
+    "brzmi": ["a water drop 4.1", "pouring water 3.4", "a liquid bloop 3.4"],
+    "klasy": ["Boing 0.10", "Sound effect 0.07"],
     "prawdziwe": 0.96
   },
   "poslizg-1.mp3": {
