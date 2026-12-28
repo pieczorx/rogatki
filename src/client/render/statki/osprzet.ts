@@ -843,7 +843,10 @@ export function wioslo(
         const at = (t: number): Vec => [0, -drop * t, out * t * side]
         const hand: Vec = [0, up, -inside * side]
         if (o.up === undefined) stick(s, hand, at(0.8), 0.011, o.color ?? DREWNO_J)
-        else (stick(s, hand, at(0.02), 0.011, o.color ?? DREWNO_J), stick(s, at(-0.02), at(0.8), 0.011, o.color ?? DREWNO_J))
+        else {
+          stick(s, hand, at(0.02), 0.011, o.color ?? DREWNO_J)
+          stick(s, at(-0.02), at(0.8), 0.011, o.color ?? DREWNO_J)
+        }
         beam(s, at(0.72), at(1), 0.05, 0.012, o.blade ?? o.color ?? DREWNO_J, {caps: true})
         return s
       }),
