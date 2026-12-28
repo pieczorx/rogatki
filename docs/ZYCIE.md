@@ -22,6 +22,13 @@ Trzecia duża wersja gry. Tu jest napisane, **co ma być prawdą po scaleniu** i
 - Światło idzie przez `lamps.put(klucz, …)` z `render/lamps.ts`. Kolor (`color`) właściciel zmienia za darmo.
 - `text` ma rodzaj z polem `text`, `image` rodzaj z polem `image`. Napis i grafikę widać z daleka i na telefonie.
 
+## Miejscowości i przystanki
+
+- Miejscowość ma środek i granicę, którą widać na mapie i w terenie. Kto stawia dom przy wsi, ten ją powiększa, a na pustkowiu zakłada własną.
+- Przystanek obsługuje ludzi z najbliższej okolicy, a nie całe miasto. Zanim się go postawi, widać, kogo obsłuży i skąd weźmie pasażerów.
+- Dwie miejscowości, które się zetkną, zostają dwiema: dzieli je tablica. Połączyć je w jedno miasto może tylko burmistrz obu.
+- Cel „dwa przystanki” pokazuje dwa konkretne miejsca i drogę między nimi.
+
 ## Woda i statki
 
 - Na wodę patrzy `kind(x, y)`: rzeka, jezioro, morze i ocean są już w terenie. `StatekType.water` mówi, na czym statek pływa.
@@ -68,7 +75,7 @@ Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: prz
 |---|---|
 | `ruch` | znikająca postać, `shared/pomosty.ts`, `client/walk.ts`, `world.walkable`, `sim/plywanie.ts` |
 | `drobne` | współrzędne, nazwy wsi i stacji, `do/kompas.ts`, `cechy/kompas.ts` |
-| `ludzie` | `shared/ludzie.ts`, `render/chars/czlowiek*.ts`, `render/chars/ubrania.ts`, `ui/Start.vue`, `panele/Wyglad.vue`, `goals.ts` |
+| `ludzie` | `shared/ludzie.ts`, `render/chars/czlowiek*.ts`, `render/chars/ubrania.ts`, `ui/Start.vue`, `panele/Wyglad.vue` |
 | `ubrania` | `catalog/ubrania.ts`, `catalog/marki.ts`, `budynki/moda.ts`, `render/chars/nadruki.ts`, `panele/Butik.vue` |
 | `statki` | `do/statki.ts`, `sim/statki.ts`, `cechy/statki.ts`, `render/statki.ts`, panele `Stocznia`, `Statek`, `Statki` |
 | `flota` | `catalog/statki.ts`, `render/statki/`, `budynki/porty.ts` |
@@ -77,6 +84,7 @@ Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: prz
 | `publiczne` | `budynki/publiczne.ts` i modele |
 | `uslugi` | `budynki/uslugi.ts`, `budynki/nowe-domy.ts` i modele, nowe rzeczy w `catalog/rzeczy.ts` |
 | `misje` | `shared/misje.ts`, `do/misje.ts`, `sim/misje.ts`, `cechy/misje.ts`, `panele/Misje.vue` |
+| `miasta` | granice, łączenie miejscowości, zasięg przystanków, `goals.ts`, `ui/Cel.vue`, `sim/towns.ts`, `sim/passengers.ts`, `do/town.ts` |
 | `pogoda` | `shared/skutki.ts`, `sim/pogoda.ts`, `shared/wiatr.ts`, `panele/Kalendarz.vue`, `ui/Zegar.vue` |
 | `kasa` | `api/kasa.ts`, `api/banery.ts`, `zakupy.ts`, `shared/ceny.ts`, `catalog/tablice.ts`, `panele/Baner.vue`, strona `/admin` |
 | `konta` | `api/konta.ts`, `konta.ts`, `panele/Konto.vue`, zachęta do konta |
