@@ -96,6 +96,7 @@ export function stepRent(g: Game, _dt: number): void {
   for (const {player: p} of g.sessions.values()) {
     if ((second + p.id) % RENT_SECONDS) continue
     p.seen = g.time
+    p.grane = (p.grane ?? 0) + RENT_SECONDS
     if (!g.world.estates.get(p.id)?.size) continue
     const income = totalIncome(g, p.id)
     g.tell(p, {income: Math.round(income)})

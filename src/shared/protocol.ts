@@ -416,6 +416,8 @@ export interface Me {
   /** Znajomy, na którego pokazuje kompas */
   kompas: number | null
   konto: Konto | null
+  /** Ile sekund już gra, na chwilę wejścia */
+  grane: number
   /** Rzeczy ze sklepów: ile sztuk */
   items: Record<string, number>
   /** Towary niesione na plecach */

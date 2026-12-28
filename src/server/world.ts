@@ -27,6 +27,7 @@ import {TRADERS} from '../shared/handel.ts'
 import type {Layer, TileView} from '../shared/rail.ts'
 import {type Deposit, type Terrain, type Village, VILLAGE_REACH, WorldGen} from '../shared/worldgen.ts'
 import {type LandView, plotsUnder} from '../shared/ziemia.ts'
+import type {Account} from './konta.ts'
 import {moveToNewWorld, unfill, WORLD_VERSION} from './migracja.ts'
 import type {Changes, Kind, Store} from './store.ts'
 import {
@@ -46,6 +47,7 @@ import {
   type Town,
   type Train
 } from './types.ts'
+import type {Zakup} from './zakupy.ts'
 
 type LayerName = 'rail' | 'tram' | 'road' | 'wire' | 'surface'
 const LAYERS: readonly LayerName[] = ['rail', 'tram', 'road', 'wire', 'surface']
@@ -168,6 +170,8 @@ export class World implements TileView, LandView {
   readonly deliveries = new Map<number, Delivery>()
   readonly statki = new Map<number, Statek>()
   readonly ozdoby = new Map<number, Ozdoba>()
+  /** Zapłacone prawdziwymi pieniędzmi i to, co jeszcze czeka na wpłatę */
+  readonly zakupy = new Map<number, Zakup>()
 
   readonly buildingGrid = new Grid()
   readonly stationGrid = new Grid()
@@ -198,6 +202,7 @@ export class World implements TileView, LandView {
   /** Pole toru przy peronie -> stacja */
   readonly stationAt = new Map<number, number>()
   readonly playersByKey = new Map<string, number>()
+  readonly konta = new Map<number, Account>()
   /** Fabryki i kopalnie, żeby co sekundę nie przeglądać wszystkich domów */
   readonly industry = new Set<number>()
   /** Policzone sumy budynków miasta; kasowane po każdej zmianie zabudowy */
@@ -233,6 +238,10 @@ export class World implements TileView, LandView {
       this.players.set(p.id, p)
       this.playersByKey.set(p.key, p.id)
     }
+    for (const a of store.all<Account>('konto')) {
+      this.konta.set(a.id, a)
+      for (const d of a.devices) this.playersByKey.set(d.key, a.player)
+    }
     for (const t of store.all<Town>('miasto')) this.#indexTown(t)
     for (const b of store.all<Building>('budynek')) this.#indexBuilding(b)
     for (const s of store.all<Station>('stacja')) this.#indexStation(s)
@@ -253,6 +262,7 @@ export class World implements TileView, LandView {
       this.#indexStatek(s)
     }
     for (const o of store.all<Ozdoba>('ozdoba')) this.#indexOzdoba(o)
+    for (const z of store.all<Zakup>('zakup')) this.zakupy.set(z.id, z)
     for (const t of store.all<Train>('pociag')) {
       if (t.driver?.kind === 'gracz') t.driver = null
       this.trains.set(t.id, t)
@@ -286,7 +296,14 @@ export class World implements TileView, LandView {
     this.#touch(kind, thing.id, thing)
   }
 
+  /** Wykreśla z bazy rzecz, której nie ma w żadnym indeksie świata */
+  forget(kind: Kind, id: number): void {
+    this.#forget(kind, id)
+  }
+
   #touch(kind: Kind, id: number, thing: object): void {
+    // Postać wcielona w inną mogła zostać w czyjejś pamięci podręcznej, ale do bazy już nie wraca
+    if (kind === 'gracz' && this.players.get(id) !== thing) return
     // Przebudowany budynek zachowuje numer: skasowany przed chwilą wraca, więc zapis nie może go usunąć
     this.#removed.get(kind)?.delete(id)
     const map = this.#dirty.get(kind)
@@ -438,6 +455,21 @@ export class World implements TileView, LandView {
     c.owner ??= new Uint32Array(CHUNK_TILES)
     c.owner[tileIndex(x, y)] = owner
     this.#dirtyChunks.add(c)
+  }
+
+  /** Oddaje wszystkie tory jednego gracza drugiemu, także w kawałkach, których nikt jeszcze nie wczytał */
+  regrantTrack(from: number, to: number): Point[] {
+    for (const key of this.store.chunksWith(new Uint8Array(Uint32Array.of(from).buffer))) {
+      const c = chunkOf(key)
+      this.chunk(c.x, c.y)
+    }
+    const out: Point[] = []
+    for (const {owner, cx, cy} of this.#chunks.values()) {
+      for (let i = owner ? owner.indexOf(from) : -1; i >= 0; i = owner!.indexOf(from, i + 1))
+        out.push({x: cx * CHUNK + (i % CHUNK), y: cy * CHUNK + Math.floor(i / CHUNK)})
+    }
+    for (const q of out) this.setTrackOwner(q.x, q.y, to)
+    return out
   }
 
   /** Łączy pole z sąsiadem w obie strony */
@@ -806,6 +838,12 @@ export class World implements TileView, LandView {
     this.players.set(p.id, p)
     this.playersByKey.set(p.key, p.id)
     this.touch('gracz', p)
+  }
+
+  removePlayer(p: Player): void {
+    this.players.delete(p.id)
+    if (this.playersByKey.get(p.key) === p.id) this.playersByKey.delete(p.key)
+    this.#forget('gracz', p.id)
   }
 
   /** Kupione działki w kawałku */

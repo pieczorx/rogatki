@@ -7,7 +7,8 @@ import {pad, type WynikHid} from '../../input/pad.ts'
 import {gameIn, rememberLang} from '../../jezyk.ts'
 import {sendProfile} from '../../net.ts'
 import {profile, secretKey, useKey} from '../../profile.ts'
-import {toast, ui} from '../../state.ts'
+import {mozna} from '../../konto.ts'
+import {openPanel, toast, ui} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
 import Flaga from '../Flaga.vue'
 import Ikona from '../Ikona.vue'
@@ -91,6 +92,15 @@ const jak = ref<keyof typeof STEROWANIE>(document.documentElement.dataset.wejsci
 
 <template>
   <Arkusz :tytul="tr('Ustawienia')" :podtytul="tr('Osoby w grze: {n}', {n: ui.online})">
+    <section v-if="mozna() || ui.me?.konto" class="sekcja">
+      <h3>{{ tr('Konto') }}</h3>
+      <button type="button" class="wiersz kraj" @click="openPanel({kind: 'konto'})">
+        <Ikona :znak="ui.me?.konto ? 'gotowe' : 'klodka'" />
+        <span>{{ ui.me?.konto ? (ui.me.konto.mail ?? tr('Bezpieczna na koncie')) : tr('Zapisz postać na koncie') }}</span>
+        <Ikona znak="dalej" />
+      </button>
+    </section>
+
     <section class="sekcja">
       <h3>{{ tr('Kraj') }}</h3>
       <button type="button" class="wiersz kraj" @click="kraje?.otworz()">

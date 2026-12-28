@@ -13,6 +13,7 @@ import {ui} from '../state.ts'
 import Flaga from './Flaga.vue'
 import Ikona from './Ikona.vue'
 import Jezyk from './Jezyk.vue'
+import KontoNaStart from './konto/KontoNaStart.vue'
 import Kraje from './Kraje.vue'
 import Online from './Online.vue'
 import {Scena} from './scena.ts'
@@ -203,6 +204,7 @@ function pusc(): void {
           {{ tr('Graj') }} <Ikona znak="dalej" />
           <Online v-if="ui.online" />
         </button>
+        <KontoNaStart />
       </section>
     </Transition>
     <Kraje ref="kraje" :kraj="profile.country" @wybor="wybierzKraj" />

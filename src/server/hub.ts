@@ -12,6 +12,8 @@ import type {World} from './world.ts'
 
 interface SocketData {
   player?: number
+  /** Skrót klucza urządzenia, z którego gra */
+  key?: string
   /** Pokój, w którym jest: wszyscy z jednego kawałka widzą to samo, więc dostają tę samą paczkę */
   center?: number
 }
@@ -89,7 +91,13 @@ export class Hub {
         if (!this.#chunks.size) queueMicrotask(() => this.#sendChunks())
         add(this.#chunks, id, event[1])
       },
-      all: (...event) => void this.#everyone.push(event)
+      all: (...event) => void this.#everyone.push(event),
+      kick: (id, key) => {
+        const socket = this.#sockets.get(id)
+        if (!socket || (key !== undefined && socket.data.key !== key)) return
+        // Rozłączenie samo wyprowadza gracza z gry
+        socket.disconnect()
+      }
     }
     this.game = new Game(world, out)
     this.io.on('connection', socket => this.#connect(socket))
@@ -160,7 +168,8 @@ export class Hub {
       'wejdz',
       safe((key, profile) => {
         if (socket.data.player !== undefined || typeof key !== 'string' || key.length < 16 || key.length > 200) return
-        const player = this.game.join(createHash('sha256').update(key).digest('hex'), profile ?? {})
+        const hash = createHash('sha256').update(key).digest('hex')
+        const player = this.game.join(hash, profile ?? {})
         const old = this.#sockets.get(player.id)
         if (old) {
           // Ta sama osoba otworzyła grę drugi raz: gra przechodzi do nowej karty
@@ -169,6 +178,7 @@ export class Hub {
           old.disconnect()
         }
         socket.data.player = player.id
+        socket.data.key = hash
         this.#sockets.set(player.id, socket)
         socket.emit('witaj', this.game.welcome(player))
         this.game.enter(player)

@@ -19,6 +19,7 @@ export type Kind =
   | 'baner'
   | 'konto'
   | 'zakup'
+  | 'kopia'
 
 export interface Changes {
   meta: Record<string, string>
@@ -68,6 +69,12 @@ export class Store {
     return row?.data ?? null
   }
 
+  /** Które zapisane kawałki mają w sobie te bajty; liczy to SQLite, więc nie trzeba wczytywać całej mapy */
+  chunksWith(bytes: Uint8Array): number[] {
+    const rows = this.#db.prepare('SELECT id FROM chunks WHERE instr(data, ?) > 0').all(bytes) as {id: number}[]
+    return rows.map(row => row.id)
+  }
+
   all<T>(kind: Kind): T[] {
     const rows = this.#db.prepare('SELECT data FROM things WHERE kind = ? ORDER BY id').all(kind) as {data: string}[]
     return rows.map(row => JSON.parse(row.data) as T)
@@ -88,12 +95,14 @@ export class Store {
     }
   }
 
-  /** Odkłada cały świat do pliku obok i zostawia w bazie tylko graczy, ich numerację i ziarno */
+  /** Odkłada cały świat do pliku obok i zostawia w bazie tylko graczy, ich konta i zakupy, numerację i ziarno */
   startOver(players: readonly {id: number}[], version: number): void {
     if (this.#path !== ':memory:') this.#db.prepare('VACUUM INTO ?').run(`${this.#path}.swiat-${version - 1}`)
     this.#db.exec('BEGIN IMMEDIATE')
     try {
-      this.#db.exec("DELETE FROM chunks; DELETE FROM things; DELETE FROM meta WHERE name NOT IN ('id', 'ziarno')")
+      this.#db.exec(
+        "DELETE FROM chunks; DELETE FROM things WHERE kind NOT IN ('konto', 'zakup', 'baner'); DELETE FROM meta WHERE name NOT IN ('id', 'ziarno')"
+      )
       for (const p of players) this.#putThing.run('gracz', p.id, JSON.stringify(p))
       this.#putMeta.run('swiat', String(version))
       this.#db.exec('COMMIT')

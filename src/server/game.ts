@@ -34,7 +34,7 @@ import {frozenIn, standable, swimmable} from '../shared/seasons.ts'
 import {WireWriter} from '../shared/wire.ts'
 import {isWater} from '../shared/worldgen.ts'
 import {act} from './actions.ts'
-import {accountOf} from './konta.ts'
+import {accountOf, deviceSeen} from './konta.ts'
 import {leaveAuto, stepPicks} from './do/auta.ts'
 import {type Cast, cutLine, stepFishing} from './do/fishing.ts'
 import {bridgeInfo, strainBridge} from './do/mosty.ts'
@@ -191,6 +191,7 @@ export class Game {
     let player = known === undefined ? undefined : this.world.players.get(known)
     if (player) {
       comeBack(this, player)
+      deviceSeen(this, player, key)
       if (profile.edited === true) this.#dress(player, profile)
       // Kto grał, zanim zaczęliśmy pytać o kraj, dostaje ten z ekranu startowego
       else if (player.country === undefined && profile.country !== undefined) player.country = cleanCountry(profile.country)
@@ -216,6 +217,7 @@ export class Game {
         statek: null,
         wanted: null,
         seen: this.time,
+        grane: 0,
         ...freshHobby()
       }
       this.world.addPlayer(player)
@@ -787,6 +789,7 @@ export class Game {
       misje: p.misje,
       kompas: p.kompas,
       konto: accountOf(this, p),
+      grane: p.grane ?? 0,
       phone: (items.telefon ?? 0) > 0,
       income: Math.round(totalIncome(this, id)),
       ...landOf(this, p),

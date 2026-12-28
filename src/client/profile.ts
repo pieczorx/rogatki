@@ -103,6 +103,13 @@ export function secretKey(): string {
   return key!
 }
 
+/** To urządzenie przestaje być kimkolwiek. Głośność i jakość obrazu zostają, bo są jego, a nie postaci. */
+export function forgetMe(): void {
+  const {sound, music, quality, blood} = profile
+  useKey('')
+  writeStore(PROFILE, JSON.stringify({sound, music, quality, blood}))
+}
+
 /** Klucz z innego urządzenia: po odświeżeniu wraca tamta postać */
 export function useKey(value: string): void {
   key = value.trim()

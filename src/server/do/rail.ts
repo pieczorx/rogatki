@@ -188,6 +188,15 @@ export function sellCar(g: Game, p: Player, id: number, index: number): undefine
 export function sellTrain(g: Game, p: Player, id: number): undefined {
   const t = ownTrain(g, p, id)
   inWorkshop(g, t)
+  scrapTrain(g, t)
+  g.earn(
+    p,
+    t.cars.reduce((sum, c) => sum + worth(c), 0)
+  )
+}
+
+/** Pociąg znika z toru, choćby był w biegu */
+export function scrapTrain(g: Game, t: Train): void {
   for (const rider of g.riders(t)) g.stepOff(rider)
   g.world.removeTrain(t)
   releaseTrack(g, t)
@@ -195,10 +204,6 @@ export function sellTrain(g: Game, p: Player, id: number): undefined {
   g.motionChanged.delete(t)
   g.trainsChanged.delete(t)
   g.out.chunk(chunkAt(x, y), 'bez-pociagu', t.id)
-  g.earn(
-    p,
-    t.cars.reduce((sum, c) => sum + worth(c), 0)
-  )
 }
 
 export function upgradeTrain(g: Game, p: Player, id: number, upgrade: Upgrade): undefined {

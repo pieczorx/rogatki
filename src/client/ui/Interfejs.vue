@@ -9,6 +9,7 @@ import Czat from './Czat.vue'
 import Dopalacze from './Dopalacze.vue'
 import Dymki from './Dymki.vue'
 import Ikona from './Ikona.vue'
+import Zacheta from './konto/Zacheta.vue'
 import Mapka from './Mapka.vue'
 import Nagrody from './Nagrody.vue'
 import Narzedzia from './Narzedzia.vue'
@@ -116,6 +117,7 @@ const odswiez = (): void => location.reload()
       <Dopalacze />
       <Cel />
       <Zadania />
+      <Zacheta />
       <!-- Cel ma na telefonie różną wysokość, więc komunikaty idą zaraz pod nim -->
       <Dymki v-if="uklad.ciasno && !uklad.lezy" />
     </div>

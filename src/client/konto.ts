@@ -1,0 +1,185 @@
+import {reactive, watch} from 'vue'
+import type {Decyzja, Sposob, Urzadzenie, Wybor, Wynik} from '../shared/konto.ts'
+import {lang, tr} from '../shared/i18n/tlumacz.ts'
+import {connect, enterAgain, swap} from './net.ts'
+import {forgetMe} from './profile.ts'
+import {openPanel, toast, ui} from './state.ts'
+import {pytaj, uslugi} from './uslugi.ts'
+
+/** Zapamiętane w przeglądarce: jest zalogowana. Po tym poznaje, że ktoś ją wylogował. */
+const ZNAK = 'rogatki-konto'
+/** Numer ostatniej prośby o list, żeby odnośnik z listu wiedział, że trafił do siebie */
+const LIST = 'rogatki-list'
+
+/** Logowanie w toku: to samo na ekranie startowym i w panelu */
+export const konto = reactive({
+  krok: 'sposoby' as 'sposoby' | 'kod' | 'link' | 'cudzy' | 'nieznane' | 'wybor',
+  mail: '',
+  /** Kod z odnośnika w liście */
+  kod: '',
+  wybor: null as Wybor | null,
+  blad: '',
+  czeka: false,
+  /** Okno na ekranie startowym */
+  okno: false,
+  /** Ktoś wylogował to urządzenie z innego */
+  wylogowano: false
+})
+
+const store = {
+  get: (name: string): string | null => {
+    try {
+      return localStorage.getItem(name)
+    } catch {
+      return null
+    }
+  },
+  set: (name: string, value: string | null): void => {
+    try {
+      if (value === null) localStorage.removeItem(name)
+      else localStorage.setItem(name, value)
+    } catch {
+      // Tryb prywatny: najwyżej trzeba będzie przepisać kod ręcznie
+    }
+  }
+}
+
+export const zalogowane = (): boolean => store.get(ZNAK) !== null
+export const mozna = (): boolean => uslugi.google || uslugi.facebook || uslugi.mail
+
+const post = <T>(path: string, said: object = {}): Promise<T> => pytaj<T>(`/api/konto${path}`, {method: 'POST', body: JSON.stringify(said)})
+
+export function odNowa(): void {
+  Object.assign(konto, {krok: 'sposoby', kod: '', wybor: null, blad: ''})
+}
+
+/** Jedno pytanie naraz, a jego odmowa ląduje pod przyciskiem, a nie w dymku na drugim końcu ekranu */
+async function pytam<T>(run: () => Promise<T>): Promise<T | null> {
+  if (konto.czeka) return null
+  konto.czeka = true
+  konto.blad = ''
+  try {
+    return await run()
+  } catch (error) {
+    konto.blad = error instanceof TypeError ? tr('Serwer nie odpowiada') : tr(error instanceof Error ? error.message : String(error))
+    return null
+  } finally {
+    konto.czeka = false
+  }
+}
+
+/** Pytanie, po którym to urządzenie może prowadzić kogo innego: rozłączenie po drodze jest wtedy zamówione */
+async function loguje(run: () => Promise<Wynik>): Promise<void> {
+  swap.on = true
+  const wynik = await pytam(run)
+  if (!wynik) {
+    swap.on = false
+    enterAgain(false)
+    return
+  }
+  if (wynik.stan === 'gotowe') {
+    odNowa()
+    konto.okno = konto.wylogowano = false
+    store.set(LIST, null)
+    if (ui.phase === 'start') connect()
+    else enterAgain(wynik.zmiana)
+    toast('Zalogowano. Od teraz ta postać czeka na każdym twoim urządzeniu.', 'dobrze')
+  } else {
+    if (wynik.stan === 'wybor') konto.wybor = wynik
+    konto.krok = wynik.stan
+  }
+  swap.on = false
+}
+
+export async function wyslijKod(): Promise<void> {
+  const mail = konto.mail.trim()
+  const list = await pytam(() => post<{prosba: string}>('/mail', {mail, lang: lang()}))
+  if (!list) return
+  store.set(LIST, list.prosba)
+  konto.mail = mail
+  konto.krok = 'kod'
+}
+
+export const wpiszKod = (kod: string): Promise<void> => loguje(() => post('/kod', {kod}))
+
+export async function przezDostawce(who: Exclude<Sposob, 'mail'>): Promise<void> {
+  const out = await pytam(() => post<{url: string}>(`/${who}`, {lang: lang()}))
+  if (out) location.href = out.url
+}
+
+export const decyduj = (co: Decyzja, twarz: 'konto' | 'tu'): Promise<void> => loguje(() => post('/wybor', {co, twarz}))
+
+/** Konta z tym adresem nie ma, a postaci jeszcze też nie: najpierw gra, potem konto */
+export function zalozPoWejsciu(): void {
+  const stop = watch(
+    () => ui.phase,
+    phase => {
+      if (phase !== 'gra') return
+      stop()
+      void loguje(() => post('/dalej'))
+    }
+  )
+  konto.okno = false
+  odNowa()
+  connect()
+}
+
+export const urzadzenia = async (): Promise<Urzadzenie[]> => (await pytaj<{urzadzenia: Urzadzenie[]}>('/api/konto')).urzadzenia
+
+/** `id` jednego urządzenia albo „inne”; oddaje to, co zostało na liście */
+export async function wyloguj(co: string): Promise<Urzadzenie[] | null> {
+  return (await pytam(() => post<{urzadzenia: Urzadzenie[]}>('/wyloguj', {co})))?.urzadzenia ?? null
+}
+
+/** Odtąd ta przeglądarka jest nikim i zaczyna od ekranu startowego */
+async function zapomnij(run: () => Promise<unknown>): Promise<void> {
+  swap.on = true
+  if ((await pytam(run)) === null) {
+    swap.on = false
+    enterAgain(false)
+    return
+  }
+  store.set(ZNAK, null)
+  forgetMe()
+  location.assign(location.pathname)
+}
+export const wylogujTutaj = (): Promise<void> => zapomnij(() => post('/wyloguj', {co: 'tu'}))
+export const usunWszystko = (): Promise<void> => zapomnij(() => post('/usun', {tak: true}))
+
+// Serwer mówi przy każdym wejściu, czy ta postać ma konto
+watch(
+  () => ui.me && [ui.me.id, ui.me.konto !== null],
+  me => {
+    if (!me) return
+    if (me[1]) {
+      store.set(ZNAK, '1')
+      konto.wylogowano = false
+    } else if (zalogowane()) {
+      // Miała, a już nie ma: wylogowano ją z innego urządzenia i właśnie zaczyna od zera
+      store.set(ZNAK, null)
+      konto.wylogowano = true
+      openPanel({kind: 'konto'})
+    }
+  }
+)
+
+/** Powrót od dostawcy i odnośnik z listu. Oba siedzą za krzyżykiem, którego przeglądarka nikomu nie wysyła. */
+export function wracaZLogowania(): void {
+  const [, co, reszta = ''] = /^#(bilet|kod)=([\w-]+)$/.exec(location.hash) ?? []
+  if (!co) return
+  history.replaceState(null, '', location.pathname + location.search)
+  if (co === 'kod') {
+    const [, prosba, kod] = /^([\w-]+)-(\d{6})$/.exec(reszta) ?? []
+    if (!kod) return
+    konto.kod = kod
+    // Samo otwarcie nie loguje, bo odnośniki z listów otwierają też skanery poczty
+    konto.krok = prosba === store.get(LIST) ? 'link' : 'cudzy'
+    konto.okno = true
+    return
+  }
+  // Rozmyślił się na stronie dostawcy
+  if (reszta === 'nic') return
+  konto.okno = true
+  if (reszta === 'blad') konto.blad = tr('Logowanie się nie udało. Spróbuj jeszcze raz.')
+  else void loguje(() => post('/bilet', {bilet: reszta}))
+}

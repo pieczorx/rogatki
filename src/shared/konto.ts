@@ -1,0 +1,56 @@
+import type {Look} from './characters.ts'
+import type {Msg} from './i18n/tlumacz.ts'
+
+export type Sposob = 'mail' | 'google' | 'facebook'
+
+/** Tyle cyfr ma kod z listu */
+export const KOD_CYFR = 6
+
+/** Postać na karcie wyboru: to, po czym właściciel pozna, która jest która */
+export interface Karta {
+  name: string
+  look: Look
+  country: string
+  level: number
+  money: number
+  budynki: number
+  dzialki: number
+  stacje: number
+  pociagi: number
+  auta: number
+  statki: number
+  stemple: number
+}
+
+/** Co wyszło z logowania */
+export type Wynik =
+  /** `zmiana`: to urządzenie prowadzi teraz inną postać, więc trzeba wejść do gry od nowa */
+  | {stan: 'gotowe'; zmiana: boolean}
+  /** Takiego konta nie ma, a na tym urządzeniu nikt jeszcze nie grał */
+  | {stan: 'nieznane'}
+  | Wybor
+
+/** Dwie postacie i jedna decyzja */
+export interface Wybor {
+  stan: 'wybor'
+  tu: Karta
+  konto: Karta
+  /** Jak wyjdzie po połączeniu */
+  razem: Karta
+  /** Dlaczego nie da się połączyć; null, gdy się da */
+  czemu: Msg | null
+  /** Obie postacie mają już swoje konta */
+  dwaKonta: boolean
+}
+
+/** `polacz`: jedna z obu. `konto`: zostaje ta z konta. `tu`: zostaje ta z tego urządzenia. */
+export type Decyzja = 'polacz' | 'konto' | 'tu'
+
+export interface Urzadzenie {
+  id: string
+  /** Na przykład „Chrome, Windows” */
+  name: string
+  seen: number
+  /** To, z którego właśnie patrzysz */
+  tu: boolean
+}
