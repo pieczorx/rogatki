@@ -44,7 +44,7 @@ export const WIKI: Record<LangId, WikiTexts> = {
       start: {name: 'Getting started', about: 'From 0 zł and a mammoth skin to someone who owns a chimney.'},
       kolej: {name: 'Railway', about: 'Track, trains and the art of not having two of them in one place.'},
       ziemia: {name: 'Land and towns', about: 'Buy a square, put a shack on it, call yourself a developer.'},
-      auta: {name: 'Cars and roads', about: 'More convenient than a train. Thirstier, too.'},
+      auta: {name: 'Cars, roads and boats', about: 'More convenient than a train. Thirstier, too.'},
       handel: {name: 'Shops and trade', about: 'Buy it where it grows, sell it where nobody has seen one.'},
       ludzie: {name: 'People and pranks', about: 'The world is shared. So are the tomatoes.'},
       swiat: {name: 'The world', about: 'Twenty regions, four seasons and a pigeon strike.'}
@@ -83,7 +83,7 @@ export const WIKI: Record<LangId, WikiTexts> = {
       start: {name: 'Na początek', about: 'Od 0 zł i skóry mamuta do kogoś, kto ma własny komin.'},
       kolej: {name: 'Kolej', about: 'Tory, pociągi i sztuka, żeby dwa nie były naraz w jednym miejscu.'},
       ziemia: {name: 'Ziemia i miasta', about: 'Kup kwadrat, postaw chatę z papy, mów o sobie „deweloper”.'},
-      auta: {name: 'Auta i drogi', about: 'Wygodniejsze niż pociąg. Za to więcej piją.'},
+      auta: {name: 'Auta, drogi i statki', about: 'Wygodniejsze niż pociąg. Za to więcej piją.'},
       handel: {name: 'Sklepy i handel', about: 'Kup tam, gdzie rośnie, sprzedaj tam, gdzie nikt tego nie widział.'},
       ludzie: {name: 'Ludzie i psikusy', about: 'Świat jest wspólny. Pomidory też.'},
       swiat: {name: 'Świat', about: 'Dwadzieścia krain, cztery pory roku i strajk gołębi.'}
