@@ -1,13 +1,13 @@
 # Rogatki
 
-Wspólny sandbox kolejowy w przeglądarce: jeden świat dla wszystkich, tory, pociągi, miasta i kierowcy, którzy utknęli między rogatkami i nie wiedzą, że szlaban wolno wyłamać.
+Wspólny sandbox w przeglądarce: jeden świat dla wszystkich, tory, pociągi, auta, własna ziemia i kierowcy, którzy utknęli między rogatkami i nie wiedzą, że szlaban wolno wyłamać. Zaczyna się od chaty z papy, a kończy na przystanku pod Wieżą Ajfla.
 
-![Miasto w dzień](docs/zrzuty/miasto.jpg)
+![Przystanek pod Wieżą Ajfla](docs/zrzuty/ajfel.jpg)
 
 | | |
 |---|---|
-| ![Miasto nocą](docs/zrzuty/noc.jpg) | ![Tunel z przekrojem góry](docs/zrzuty/tunel.jpg) |
-| ![Parowóz na moście](docs/zrzuty/parowoz.jpg) | ![Kabina maszynisty](docs/zrzuty/kabina.jpg) |
+| ![Działki na sprzedaż](docs/zrzuty/dzialki.jpg) | ![Maluch na kocich łbach](docs/zrzuty/maluch.jpg) |
+| ![Wybór mostu](docs/zrzuty/wybor-mostu.jpg) | ![Telefon](docs/zrzuty/telefon-w-grze.jpg) |
 
 ## Uruchomienie
 
@@ -46,31 +46,36 @@ W konsoli pojawi się adres, zwykle http://localhost:4700. Druga osoba to drugie
 
 ## Co działa
 
-- **Świat**: z ziarna, 8 tysięcy pól w każdą stronę. Góry, rzeki, jeziora, morza, ocean, lasy, wsie z drogami, złoża i dzikie zwierzęta. Nieodkryty teren kryją chmury.
-- **Obraz**: kanciaste low poly, miękkie cienie, przezroczysta woda, dzień i noc z latarniami, cztery pory roku i pogoda. Widok z góry, zza pleców i z oczu, w pociągu także z kabiny.
-- **Tory**: siatka z ukosami i rozjazdami, mosty na wodzie, tunele w górach, trakcja, drogi, wyburzanie.
-- **Tabor**: 183 pojazdy, w tym 23 z działu POLREGIO i 74 tramwaje (najpierw Łódź, potem Polska, sąsiedzi i świat). Kupowanie wagonów, warsztat, lakiernia, maszyniści na etacie.
-- **Przejazdy**: kategorie od D do wiaduktu. Kierowca utyka pod szlabanem, a ratuje go trąbienie albo krzyk. Tabliczka „WYŁAM MNIE”. Zderzenie to postój i rachunek, bez ofiar.
-- **Miasta**: kupno wsi albo założenie własnego z nazwą i granicami. Zaczynają jako wsie i rosną równym tempem, ale tylko wtedy, gdy pociągi dowożą ludzi: domy, kamienice, bloki, wieżowce i ulice z ruchem. Do tego usługi, fabryki z pracownikami, towary, kurorty nad wodą, wykupywanie miast innym.
-- **Poza koleją**: zlecenia, wędka, aparat z albumem, znaleziska, śnieżki i pomidory, gesty, prezenty, wyścigi, hulajnoga i sanki, wydarzenia dla całego świata.
-- **Wszyscy razem**: jeden świat bez pokoi, czat, ranking, jazda cudzym pociągiem, krowa na torach. Nowi zaczynają przy ostatnio założonym mieście.
-- **Zapis**: co 2 sekundy. Sprawdzone twardym ubiciem serwera: wróciły pieniądze co do złotówki, tory, miasta i pociągi w ruchu. Postać przenosi się na inne urządzenie kodem z ustawień.
+- **Świat**: z ziarna, 8 tysięcy pól w każdą stronę i 20 krain, każda z własnymi roślinami, zwierzętami i towarem. Rzeki od 1 do 9 pól, jeziora, morza, 16 cudów natury, cztery pory roku i pogoda.
+- **Ziemia**: cały świat w działkach 4×4, wszystkie na sprzedaż. Cena z ziarna i położenia, akt na 30 dni, wystawianie za własną cenę, tabliczki właścicieli. Tor na cudzej ziemi dolicza jej cenę.
+- **Budynki**: stawia, burzy i przebudowuje je gracz. 81 domów i wieżowców, 82 budowle z całego świata pod śmiesznymi nazwami (pod 25 z nich przejedzie pociąg), 24 sklepy.
+- **Tory**: rozjazdy, tunele, trakcja, semafory i mijanka jednym kliknięciem. Dwa pociągi na jednym torze to kraksa, wrak i rachunek dla winnego.
+- **Mosty i drogi**: 29 mostów, od patyków po wielkie wiszące, dobieranych do szerokości rzeki, i 10 nawierzchni, od których zależy prędkość.
+- **Tabor**: 183 pojazdy, w tym 23 z działu POLREGIO i 74 tramwaje. Maszyniści na etacie, warsztat, lakiernia.
+- **Auta**: 59 modeli, zasięg, benzyna, prąd i wodór, własne stacje, laweta, właściciele i kradzieże. Policja łapie w 98% przypadków.
+- **Sklepy i telefon**: kupuje się przy drzwiach, właściciel sklepu bierze prowizję. Telefon daje znajomych, wiadomości i zakupy z kurierem pod własny budynek.
+- **Po co jeździć daleko**: każda kraina ma towar, za który gdzie indziej płacą do 9 razy więcej, a cuda świata wymagają materiałów z kilku krain i ściągają turystów.
+- **Potrącenia**: pociąg nie skręca. Krew można wyłączyć w ustawieniach, wtedy leci konfetti. Rachunek i pobudka na własnej działce.
+- **Przejazdy**: kategorie od D do wiaduktu. Kierowca utyka pod szlabanem, a ratuje go trąbienie albo krzyk.
+- **Poza koleją**: zlecenia, wędka, pływanie, aparat z albumem, znaleziska, śnieżki i pomidory, gesty, wyścigi, wydarzenia dla całego świata.
+- **Wszyscy razem**: jeden świat bez pokoi, czat, ranking, jazda cudzym pociągiem, krowa na torach.
+- **Zapis**: co 2 sekundy. Postać przenosi się na inne urządzenie kodem z ustawień. Świat z pierwszej wersji nie pasuje do nowej mapy: gracze zachowują postać, poziom, album i część pieniędzy.
 
 ## Zmierzone obciążenie
 
-Serwer i sztuczni gracze na jednym komputerze (Core Ultra 7 265K), prawdziwe połączenia Socket.IO, wszyscy startują w tej samej okolicy:
+Serwer i sztuczni gracze na jednym komputerze (Core Ultra 7 265K), prawdziwe połączenia Socket.IO, wszyscy startują w tej samej okolicy, a pociągi jeżdżą po liniach z mijankami i semaforami:
 
 | Graczy | Pociągów | Takt średnio | 99% taktów | Odpowiedź, mediana | Odpowiedź, 99% | Dane na gracza |
 |---|---|---|---|---|---|---|
-| 300 | 1000 | 4,8 ms | 10,8 ms | 0,4 ms | 8,7 ms | 51 KB/s |
-| 1000 | 1000 | 15,2 ms | 42,8 ms | 4,2 ms | 43 ms | 61 KB/s |
+| 300 | 1000 | 16 ms | 30 ms | 1 ms | 30 ms | 103 KB/s |
+| 1000 | 1000 | 56 ms | 154 ms | 49 ms | 209 ms | 128 KB/s |
 
-Limit taktu to 100 ms. Serwer zajął 37% jednego rdzenia i 350 MB pamięci, nikogo nie rozłączyło, choć procesor komputera był w tym czasie zajęty w całości także czymś innym. Tysiąc osób w jednej okolicy to razem około 490 Mb/s wysyłania, więc na prawdziwym serwerze pierwszym ograniczeniem będzie łącze, a nie procesor. Przez internet tego nie mierzono.
+Limit taktu to 100 ms. Przy tysiącu osób w jednym miejscu serwer dochodzi do granicy, a pojedyncze takty ją przekraczają. Na wolniejszym procesorze będzie to widać wcześniej. Przez internet tego nie mierzono.
 
 ## Czego nie ma
 
 - Kont i haseł: postacią jest kod w przeglądarce. Kto go zgubi, traci postać.
-- Rozkładów jazdy i zderzeń pociągów, a semafory są tylko ozdobą. Składy mijają się „na wdechu”, żeby nikt nie zablokował innym torów.
+- Rozkładów jazdy.
 - Statków i samolotów.
 - Moderacji czatu i narzędzi administratora. Są potrzebne, zanim gra trafi do obcych ludzi.
 - Wielu procesów serwera. Świat mieści się w jednym, a powyżej tysiąca osób trzeba by go podzielić.
@@ -78,9 +83,9 @@ Limit taktu to 100 ms. Serwer zajął 37% jednego rdzenia i 350 MB pamięci, nik
 ## Czego nie sprawdzono
 
 - **Prawdziwego DualSense**: przyciski, gałki i menu przeszły test na udawanym padzie. Wibracji, adaptacyjnych spustów, głośnika i światła nikt nie czuł.
-- **Dźwięku uchem**: 146 nagrań ocenił program, a muzyka gra na żywo w przeglądarce. Człowiek jeszcze tego nie słyszał.
+- **Dźwięku uchem**: nagrania ocenił program, a muzyka gra na żywo w przeglądarce. Człowiek jeszcze tego nie słyszał.
 - **Prawdziwego telefonu**: dotyk i układ sprawdzono w Chrome udającym telefon, bez płynności i zużycia baterii.
 - Safari i Firefoksa oraz trybu `--lan`.
-- Ekonomii w długiej grze: początek jest przegrany, a ceny na wyższych poziomach są policzone na sucho.
+- Ekonomii w długiej grze: pierwsze pół godziny jest przegrane, a ceny na wyższych poziomach są policzone na sucho.
 
 Projekt gry: [docs/PROJEKT.md](docs/PROJEKT.md). Dźwięki i ich źródła: [docs/DZWIEKI.md](docs/DZWIEKI.md), [scripts/dzwieki/ZRODLA.md](scripts/dzwieki/ZRODLA.md).

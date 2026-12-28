@@ -25,6 +25,7 @@ import {razeBridge, razeRoad, wantBridge} from './plany/drogi.ts'
 import {PLANNERS} from './plany/index.ts'
 import {signalOn, turnSignal} from './plany/kolej.ts'
 import {EMPTY, type Idea, noRoom, notForSale, type PlanContext, type Planner} from './plany/plan.ts'
+import {firstPlot} from './plany/ziemia.ts'
 import {act, type BuildPlan, type BuildTool, facing, openPanel, toast, ui, useTool} from './state.ts'
 import {world} from './world.ts'
 
@@ -233,6 +234,7 @@ export class Build {
     if (ui.tool !== this.#tool) {
       this.#tool = ui.tool
       this.#start = this.#built = null
+      if (this.#tool?.kind === 'dzialka' && !(this.#hover && this.#near(this.#hover))) this.#hover = firstPlot(this.self)
       facing.turn = 0
       this.#dirty = true
     }

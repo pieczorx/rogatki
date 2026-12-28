@@ -10,6 +10,25 @@ import {EMPTY, noRoom, notForSale, type Planner} from './plan.ts'
 /** Tyle działek w każdą stronę od wskaźnika pokazuje swoją cenę */
 const TAGS = 2
 
+/** Działka na początek: najbliższa, którą da się kupić, żeby ceny było widać od razu, zanim ktoś cokolwiek wskaże */
+export function firstPlot({x, y}: Point): Point {
+  const at = tileOf(plotAt(x, y))
+  let best = {x: Math.floor(x), y: Math.floor(y)}
+  let near = Infinity
+  for (let dx = -TAGS; dx <= TAGS; dx++) {
+    for (let dy = -TAGS; dy <= TAGS; dy++) {
+      const plot = tileKey(at.x + dx, at.y + dy)
+      if (!sellable(world, plot) || world.parcel(plot)?.owner === ui.me?.id || priceOf(world, plot) === null) continue
+      const middle = middleOf(plot)
+      const far = Math.hypot(middle.x - x, middle.y - y)
+      if (far >= near) continue
+      near = far
+      best = {x: Math.floor(middle.x), y: Math.floor(middle.y)}
+    }
+  }
+  return best
+}
+
 /** Kupowanie działek po jednej: okolica pokazuje ceny, żeby było z czego wybierać */
 export const planParcel: Planner<'dzialka'> = (_tool, c) => {
   const plot = plotAt(c.hover.x, c.hover.y)

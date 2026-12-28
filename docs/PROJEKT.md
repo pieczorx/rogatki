@@ -4,11 +4,11 @@ Trwały, wspólny sandbox kolejowy w przeglądarce. **Rogatki** to szlabany na p
 
 ## Pętla gry
 
-1. Chodzisz ludkiem po świecie, odkrywasz teren i wsie.
-2. Kładziesz tory między dwiema miejscowościami i stawiasz przystanki.
-3. Wsiadasz do pociągu, wozisz ludzi i towary, zarabiasz.
-4. Wydajesz: lepszy tabor, wagony, mosty, tunele, trakcja, przejazdy, miasto.
-5. Miasto rośnie, więc jeździ więcej ludzi. Zatrudniasz maszynistów, a sam budujesz dalej.
+1. Zaczynasz we wsi z chatami krytymi papą. Chodzisz, zbierasz, co leży, i odkrywasz teren.
+2. Kupujesz działkę, stawiasz chatę i dostajesz pierwszy czynsz.
+3. Kładziesz tory do sąsiedniej wsi, stawiasz przystanki i wozisz ludzi.
+4. Wydajesz: ziemia, budynki, lepszy tabor, mosty, auto, sklep.
+5. Wozisz towary między krainami, bo z nich stawia się wieżowce i cuda świata. Tam przyjeżdżają turyści.
 
 Zasady wzięte z poprzedniej gry: bawi humor i robienie czegoś innym, nudzi gra, która gra sama. Mało tekstu, zero tabelek. Zawsze widać **jeden bieżący cel z postępem** (co zrobione, ile zostało).
 
@@ -18,13 +18,13 @@ Zasady wzięte z poprzedniej gry: bawi humor i robienie czegoś innym, nudzi gra
 - Teren wynika tylko z ziarna (`src/shared/worldgen.ts`), więc klient liczy go sam, a serwer wysyła wyłącznie to, co ktoś zbudował.
 - Rodzaje pól: ocean, morze, jezioro, rzeka, plaża, łąka, pole, las, wzgórze, góra, szczyt.
 - Wsie i drogi między nimi też są z ziarna. Dzięki drogom przejazdy powstają same, gdy ktoś poprowadzi tory.
-- Złoża: drewno, węgiel, ruda, zboże, bursztyn.
+- 20 krain z własną pogodą, roślinami, zwierzętami i towarem. Złoża: drewno, węgiel, ruda, zboże, bursztyn i inne.
 - Odkrywanie jest osobne dla każdego gracza. Nieodkryte kawałki przykrywają chmury, odkryte widać na minimapie.
 
 ### Tory
 
 - Pole trzyma maskę 8 kierunków (N, NE, E, …). Tor jedzie po krzywej przez środki pól, skręt najwyżej 90°.
-- **Most i tunel nie są osobnymi obiektami**: tor na wodzie to most, tor w górze to tunel. Różnią się ceną i poziomem, od którego wolno je budować.
+- **Most kupuje się osobno** i dobiera do szerokości rzeki: jeden przenosi pieszych, inny auta, jeszcze inny pociągi. Tunel powstaje sam, gdy tor wchodzi w górę.
 - Osobne warstwy: kolej, tramwaj, droga, trakcja. Tor należy do tego, kto go położył. Jeździć może każdy, a właściciel dostaje opłatę za wjazd obcego pociągu.
 - **Pociągi się zderzają**: czołowo, w tył i w bok na zwrotnicy. Poniżej 1,5 pola/s to tylko stuknięcie zderzakami, szybciej to kraksa: skład leży obok toru, po 20–40 s sprząta go dźwig, a pociąg staje na najbliższej własnej stacji. Nikt nie traci pociągu na zawsze.
 - Za naprawę (część wartości składu, najwyżej 4000 zł) płaci winny: kto minął czerwone, wjechał w tył albo jechał pod prąd cudzego toru. Bez winnego każdy płaci swoje. Trzy kraksy z cudzymi pociągami w 10 minut zamykają cudze tory na kwadrans. Właściciel może też wpuszczać na swoje tory tylko własne pociągi.
@@ -56,14 +56,13 @@ Gdy zbliża się pociąg, serwer losuje zdarzenie z kategorii, ruchu i ulepszeń
 
 Zderzenie to slapstick bez krwi: auto robi fikołka i ląduje w stogu siana, kierowca wysiada z pretensjami. Skutki: postój, koszt naprawy, spóźnienie. Ulepszenie „tabliczka WYŁAM MNIE” zmniejsza ryzyko utknięcia.
 
-### Miasta
+### Ziemia i miasta
 
-- Wieś bez właściciela można kupić. Miasto można założyć samemu, nazwać i wytyczyć mu granice, malując działki 4×4 pola.
-- **Każda miejscowość zaczyna jako wieś albo przysiółek.** Przybywa w niej ludzi tylko wtedy, gdy przyjeżdżają pasażerowie i towary, a są wolne domy. Domy rosną same przy drogach w granicach miasta.
-- Tempo jest równe, a nie lawinowe: dwie osoby na minutę, gdy kolej dowozi wszystkich chętnych, do tego premia za usługi. Większe miasto potrzebuje więcej pociągów, żeby utrzymać to samo tempo. Przy pełnej obsłudze miasteczko powstaje po około godzinie, miasto po trzech, czterech, duże miasto po kilkunastu, a metropolia po paru dobach.
-- Właściciel stawia budynki: fabryki, kurorty (tylko nad jeziorem albo morzem), bloki, parki, pomniki.
-- **Wykup**: właściciel ustawia cenę od 1× do 3× wyceny, a kupić może każdy. Pieniądze dostaje poprzedni właściciel. Ostatniego miasta nie da się nikomu zabrać, a po zakupie jest godzina ochrony.
-- Fabryka ma miejsca pracy. Obsadzają je dowiezieni ludzie, a surowce dowożą wagony towarowe.
+- Cały świat jest podzielony na działki 4×4 pola. Każdą można kupić, wystawić na sprzedaż i zabudować. Akt jest ważny 30 dni.
+- **Nic nie buduje się samo.** Domy, sklepy, wieżowce i cuda stawiają gracze, płacą za nie lokatorzy i goście. Ludzi przybywa tylko do liczby miejsc i tylko wtedy, gdy ktoś przyjeżdża.
+- Burmistrzem zostaje ten, czyje domy i ziemia są w miejscowości najwięcej warte. Można też założyć własną osadę.
+- Najdroższe budynki wymagają materiałów z innych krain, więc bez dalekiej kolei się ich nie postawi.
+- Szczegóły umów między częściami są w [WIELKI-SWIAT.md](WIELKI-SWIAT.md).
 
 ### Pojazdy
 
