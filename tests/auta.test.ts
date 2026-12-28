@@ -150,6 +150,23 @@ describe('jazda', () => {
     expect(field).toBeGreaterThan(2.2)
   })
 
+  it('od tablicy z nazwą miejscowości jest pięćdziesiąt, choćby droga była szybka', () => {
+    const {g, road} = start()
+    const town = [...g.world.towns.values()][0]!
+    const kind = CAR_ROADS.toSorted((a, b) => a.limit - b.limit).at(-1)!
+    const droga = {kind: () => Terrain.GRASS, road: () => 0b01000100, blocked: () => false, surface: () => kind.id}
+    const view = (inside: boolean): DriveView => ({...droga, townAt: () => (inside ? town : null)}) as unknown as DriveView
+    const znak = (v: number): number => Math.round((v * 110) / 7 / 10) * 10
+    expect(znak(paceAt(view(true), 5.5, 5.5).limit)).toBe(50)
+    expect(paceAt(view(false), 5.5, 5.5).limit).toBe(kind.limit)
+    // Ta sama jazda poza miejscowością jest zwykłą jazdą, a w niej sprawą dla policji
+    expect(overLimit(5, paceAt(view(false), 5.5, 5.5).limit)).toBe(0)
+    expect(overLimit(5, paceAt(view(true), 5.5, 5.5).limit)).toBeGreaterThan(1)
+    // Serwer pyta prawdziwy świat, a nie tylko podgląd z testu
+    expect(g.world.townAt(road.x, road.y)).not.toBeNull()
+    expect(znak(paceAt(g.world, road.x + 0.5, road.y + 0.5).limit)).toBeLessThanOrEqual(50)
+  })
+
   it('lepsza nawierzchnia to większa prędkość', () => {
     const tops = [...ROADS].sort((a, b) => a.grip - b.grip).map(r => topAt(maluch, {road: true, ...r}))
     expect(tops).toEqual([...tops].sort((a, b) => a - b))
@@ -820,6 +837,31 @@ describe('auta bez gracza', () => {
     g.run(40)
     expect(done).toBe(1)
     expect(g.world.autos.has(a.id)).toBe(false)
+  })
+
+  it('kurier objeżdża auto, które ktoś zostawił na jego pasie', () => {
+    const {g, p, road} = start()
+    const {from, angle, long} = straight(g, road)
+    expect(long).toBeGreaterThan(9)
+    const [c, n] = [Math.cos(angle), Math.sin(angle)]
+    const at = (far: number): Point => ({x: from.x + Math.round(c * far), y: from.y + Math.round(n * far)})
+    let done = 0
+    const a = dispatchAuto(g.game, 'kurier', 'kurier', from, at(9), () => done++)!
+    const spot = at(5)
+    const stoi = put(g, p.id, spot)
+    // Dokładnie na środku pasa kuriera, a nie tam, gdzie postawiłby je ktoś wychowany
+    Object.assign(stoi, {x: spot.x + 0.5 - n * 0.138, y: spot.y + 0.5 + c * 0.138, angle})
+    fleetOf(g.game).street.set(stoi.id, g.game.time + 1e9)
+    let blisko = Infinity
+    expect(
+      g.run(60, () => {
+        blisko = Math.min(blisko, Math.hypot(a.x - stoi.x, a.y - stoi.y))
+        return done > 0
+      })
+    ).toBe(true)
+    // Dwa auta obok siebie to jakieś 0.26 pola między środkami
+    expect(blisko).toBeGreaterThan(0.26)
+    expect(blisko).toBeLessThan(0.6)
   })
 
   it('zamówiona paczka przyjeżdża furgonetką, a nie pojawia się sama', () => {

@@ -675,8 +675,10 @@ export function zgraj(own: readonly Przeciecie[], other: readonly Przeciecie[]):
 /** Kto się dopasowuje: szersza droga do węższej, a do skrzyżowania nikt, bo ono samo przyjmuje, co dojedzie */
 function dopasowane(v: PasyView, x: number, y: number, own: readonly Przeciecie[], id: number, d: Dir, list: Przeciecie[]): boolean {
   if (!list.length || toSkrzyzowanie(v, x + DX[d], y + DY[d])) return false
-  if (list.length !== own.length) return list.length < own.length
   const z = czytaj(v.pasy(x + DX[d], y + DY[d]))
+  // Widać tylko tę kolumnę alei, która tu dochodzi, a cała aleja sama schodzi się klinem
+  if (z?.rola === 'prosta' && z.przekroj.wide > 1) return false
+  if (list.length !== own.length) return list.length < own.length
   const his = z?.rola === 'prosta' || z?.rola === 'luk' ? z.przekroj.id : z ? 99 : 0
   return his < id
 }
@@ -772,17 +774,23 @@ function kres(v: PasyView, x: number, y: number, z: Prosta, d: Dir): {far: numbe
   const k = d === dir ? 1 : -1
   const his: Przeciecie[] = []
   let blok = false
+  let wezel = false
   for (let i = 0; i < p.wide; i++) {
     const [tx, ty] = [x + DX[d] * far + DX[r] * (i - kol), y + DY[d] * far + DY[r] * (i - kol)]
-    if (polaczone(v, tx, ty, d)) blok ||= toSkrzyzowanie(v, tx + DX[d], ty + DY[d])
+    if (polaczone(v, tx, ty, d)) {
+      blok ||= toSkrzyzowanie(v, tx + DX[d], ty + DY[d])
+      wezel ||= czytaj(v.pasy(tx + DX[d], ty + DY[d]))?.rola === 'wezel'
+    }
     for (const q of obce(v, tx, ty, d)) his.push({...q, o: q.o + k * (i + 0.5 - p.wide / 2)})
   }
   if (blok || !his.length) return {far, cel: null}
   const own = wUkladzie(p, k)
   const z2 = czytaj(v.pasy(x + DX[d] * (far + 1), y + DY[d] * (far + 1)))
-  const id = z2?.rola === 'prosta' || z2?.rola === 'luk' ? z2.przekroj.id : z2 ? 99 : 0
-  const mniej = his.length !== own.length ? his.length < own.length : id < p.id
-  return {far, cel: mniej ? zgraj(own, his) : null}
+  const id = z2?.rola === 'prosta' || z2?.rola === 'luk' ? z2.przekroj.id : 0
+  // Węzeł jest narysowany z góry, więc przy tej samej liczbie pasów przesuwa się droga
+  const mniej = his.length !== own.length ? his.length < own.length : wezel || id < p.id
+  const cel = mniej ? zgraj(own, his) : null
+  return {far, cel: cel?.some((q, i) => Math.abs(q.o - own[i]!.o) > 1e-3) ? cel : null}
 }
 
 /** Pasy przekroju na krawędzi plastra, `o` od osi drogi w prawo, patrząc na zewnątrz */

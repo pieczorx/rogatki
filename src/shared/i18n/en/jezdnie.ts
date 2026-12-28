@@ -125,8 +125,17 @@ export default {
   'Za krzywo: tu trzeba płaskiego gruntu': 'Too bumpy: this needs flat ground',
   'Tu leży tor. Nad torem przejdzie dopiero estakada.': 'There is a railway here. Only a flyover will get across it.',
   'Pociąg zahaczy dachem. Tor musi iść pod środkiem estakady.': 'The train would lose its roof. Tracks go under the middle of a flyover.',
-  'Szeroka droga wystaje poza ten węzeł. Przesuń go albo obróć.': 'A wide road sticks out of this junction. Move it or turn it.',
-  'Ta droga nie trafia w żaden wjazd. Przesuń albo obróć.': 'This road misses every entrance. Move it or turn it.',
+  'Szeroka droga wystaje poza ten węzeł.': 'A wide road sticks out of this junction.',
+  'Ta droga nie trafia w żaden wjazd.': 'This road misses every entrance.',
+  '{co} {rada}': '{co} {rada}',
+  'Tu zmieści się {co}, dostępne od {n}. poziomu.': '{co} fits here, from level {n}.',
+  'Przesuń go o {n} {n|pole|pola|pól} {strona}.': 'Move it {n} {n|tile|tiles} {strona}.',
+  'Obróć go o ćwierć obrotu w prawo.': 'Turn it a quarter to the right.',
+  'Obróć go o pół obrotu.': 'Turn it halfway round.',
+  'Obróć go o ćwierć obrotu w lewo.': 'Turn it a quarter to the left.',
+  'Najpierw zburz drogę zaznaczoną na czerwono.': 'Knock down the road marked in red first.',
+  'Ta droga mija wjazd. Poprowadź ją {n} {n|pole|pola|pól} dalej {strona}.':
+    'This road misses the entrance. Lay it {n} {n|tile|tiles} further {strona}.',
   'Nad głową wisi jezdnia': 'There is a road overhead',
   'Tor zahaczy tu o węzeł drogowy': 'The track would run into the road junction'
 } satisfies Dict

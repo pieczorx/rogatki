@@ -27,6 +27,8 @@ export interface DriveView extends Pick<TileView, 'kind' | 'road' | 'blocked'> {
   biome?(x: number, y: number): BiomeId
   readonly now?: number
   readonly plowed?: ReadonlyMap<number, number>
+  /** Miejscowość na tym polu, jeśli jakaś jest */
+  townAt?(x: number, y: number): object | null | undefined
 }
 
 function bridgeOn(view: DriveView, px: number, py: number): BridgeType | undefined {
@@ -59,10 +61,16 @@ function skyAt(view: DriveView, x: number, y: number, surface: number | null): J
   return jazdaPo(view.biome(x, y), view.now, surface === null ? 2 : GRUNTOWE.has(surface) ? 1 : 0, odsniezone(view, x, y))
 }
 
+/** Pięćdziesiąt na liczniku, na którym 7 pól na sekundę to 110 */
+export const W_MIEJSCOWOSCI = (50 * 7) / 110
+/** Ile tu wolno: od tablicy z nazwą miejscowości pięćdziesiąt, choćby droga była nowa i równa */
+export const ograniczenie = (view: Pick<DriveView, 'townAt'>, x: number, y: number, surface: number): number =>
+  view.townAt?.(x, y) ? Math.min(W_MIEJSCOWOSCI, roadType(surface).limit) : roadType(surface).limit
+
 export function paceAt(view: DriveView, px: number, py: number, z = 0): Pace {
   const [x, y] = [Math.floor(px), Math.floor(py)]
   const deck = z > 0.03 ? view.spis?.na(x, y)[0] : undefined
-  if (deck) return {road: true, limit: roadType(deck.kind).limit, grip: roadType(deck.kind).grip}
+  if (deck) return {road: true, limit: ograniczenie(view, x, y, deck.kind), grip: roadType(deck.kind).grip}
   const bridge = bridgeOn(view, px, py)
   const road = view.road(x, y) !== 0
   if (!road && !bridge) {
@@ -70,8 +78,13 @@ export function paceAt(view: DriveView, px: number, py: number, z = 0): Pace {
     return sky ? {...FIELD, sky} : FIELD
   }
   const surface = road ? view.surface(x, y) : FIELD_ROAD
-  const {limit, grip} = roadType(surface)
-  return {road: true, limit, grip, slow: bridge?.speed ?? 1, sky: skyAt(view, x, y, surface)}
+  return {
+    road: true,
+    limit: ograniczenie(view, x, y, surface),
+    grip: roadType(surface).grip,
+    slow: bridge?.speed ?? 1,
+    sky: skyAt(view, x, y, surface)
+  }
 }
 
 /** Bez tego dodatku maluch na polnej drodze przegrywałby z biegaczem, a wtedy po co komu auto */

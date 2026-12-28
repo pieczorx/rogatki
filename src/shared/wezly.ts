@@ -12,6 +12,7 @@ import {
   naLinii,
   type Odcinek,
   odcinek,
+  PAS,
   type PasyView,
   type Plyta,
   polacz,
@@ -1257,6 +1258,13 @@ function zaPortem(v: PasyView, p: Port): Przeciecie[] {
   )
 }
 
+/** Droga szersza od portu: sama schodzi się do jego pasów */
+const szerszaZa = (v: PasyView, p: Port): boolean =>
+  polaPortu(p).some(({x, y}) => {
+    const z = polaczone(v, x, y, p.d) ? czytaj(v.pasy(x + DX[p.d], y + DY[p.d])) : null
+    return z?.rola === 'prosta' && z.przekroj.wide > p.wide
+  })
+
 const naBrzegu = (s: Szkic, q: Styk): boolean => q.x < 0.01 || q.y < 0.01 || q.x > s.w - 0.01 || q.y > s.h - 0.01
 
 /** Styki węzła na jednym porcie, w układzie portu */
@@ -1314,9 +1322,9 @@ export function plytaWezla(v: PasyView, w: Wezel): PlytaWezla {
   const ruch = new Map<number, number>()
   const martwe = new Set(s.styki.flatMap((q, i) => (naBrzegu(s, q) ? [i] : [])))
   for (const [i, p] of s.porty.entries()) {
-    const his = zaPortem(v, porty[i]!)
-    if (!his.length) continue
     const own = stykiPortu(s, p)
+    const his = szerszaZa(v, porty[i]!) ? own : zaPortem(v, porty[i]!)
+    if (!his.length) continue
     for (const q of own) if (his.some(k => k.out === q.out)) martwe.delete(q.styk)
     if (his.length >= own.length) continue
     const fit = zgraj(own, his)
@@ -1366,11 +1374,33 @@ function naOdcinek(k: PasSzkicu, linia: Linia, klucze: readonly number[], skret?
   }
 }
 
+/** Pasy, do których klinem schodzi się droga szersza od wjazdu na rondo, od środka portu; null, gdy mieści się cała */
+function waskiPort(v: PasyView, p: Port): Przeciecie[] | null {
+  if (!szerszaZa(v, p)) return null
+  return (p.wide > 1 ? [BOK, BOK + PAS] : [BOK]).flatMap((o, nr) => [
+    {o, out: true, rodzaj: 'auto', nr},
+    {o: -o, out: false, rodzaj: 'auto', nr}
+  ])
+}
+
 /** Ramiona ronda biorą się z dróg, które do niego doprowadzono */
 function pasyRonda(v: PasyView, w: Wezel, type: TypWezla): [Ramie[], PlytaWezla['pasy']] {
   const [cx, cy] = [w.x + type.w / 2, w.y + type.h / 2]
   const arms = ramiona(v, w.x, w.y, type.w, type.h)
   for (const a of arms) a.znak = 'ustap'
+  for (const p of szkicNaMapie(w).porty.map(q => portNaMapie(w, q))) {
+    const pasy = waskiPort(v, p)
+    const ramie = pasy && arms.find(a => a.d === p.d && a.przekroj)
+    if (!ramie) continue
+    const [c, r] = [srodekPortu(p), turn(p.d, 2)]
+    const bramy = (out: boolean): Ramie['wloty'] =>
+      pasy
+        .filter(q => q.out === out)
+        .map(q => ({x: c.x + DX[r] * q.o, y: c.y + DY[r] * q.o, d: out ? p.d : opposite(p.d), rodzaj: q.rodzaj, nr: q.nr}))
+        // Od prawej strony jadącego
+        .reverse()
+    Object.assign(ramie, {przekroj: p.wide > 1 ? PO('2+2') : null, wloty: bramy(false), wyloty: bramy(true)})
+  }
   if (!type.rondo)
     return [
       arms,
@@ -1428,19 +1458,22 @@ export function pasyPortu(v: PasyView, w: Wezel, x: number, y: number, d: Dir): 
   const s = szkicNaMapie(w)
   const p = s.porty.map(q => portNaMapie(w, q)).find(q => q.d === d && polaPortu(q).some(t => t.x === x && t.y === y))
   if (!p || !hasDir(v.road(x, y), d)) return []
-  if (typWezla(w.type)!.grupa === 'rondo')
+  const r = turn(d, 2)
+  const c = srodekPortu(p)
+  const shift = (c.x - x - 0.5) * DX[r] + (c.y - y - 0.5) * DY[r]
+  const tutaj = (list: readonly Przeciecie[]): Przeciecie[] =>
+    list.map(q => ({o: q.o + shift, out: q.out, rodzaj: q.rodzaj, nr: q.nr})).filter(q => Math.abs(q.o) <= 0.5)
+  if (typWezla(w.type)!.grupa === 'rondo') {
+    const waskie = waskiPort(v, p)
+    if (waskie) return tutaj(waskie)
     return v.pasy(x + DX[d], y + DY[d])
       ? []
       : [
           {o: BOK, out: true, rodzaj: 'auto', nr: 0},
           {o: -BOK, out: false, rodzaj: 'auto', nr: 0}
         ]
-  const r = turn(d, 2)
-  const c = srodekPortu(p)
-  const shift = (c.x - x - 0.5) * DX[r] + (c.y - y - 0.5) * DY[r]
-  return stykiPortu(s, {...p, x: p.x - w.x, y: p.y - w.y})
-    .map(q => ({o: q.o + shift, out: q.out, rodzaj: q.rodzaj, nr: q.nr}))
-    .filter(q => Math.abs(q.o) <= 0.5)
+  }
+  return tutaj(stykiPortu(s, {...p, x: p.x - w.x, y: p.y - w.y}))
 }
 
 // --- Pola ---

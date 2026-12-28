@@ -1,8 +1,10 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {Scene} from 'three'
 import type {Frame} from '../src/client/render/diorama.ts'
+import {streetsLayer} from '../src/client/render/streets.ts'
 import {Traffic} from '../src/client/render/traffic.ts'
-import {world} from '../src/client/world.ts'
+import {sizeOf} from '../src/client/render/auta/flota.ts'
+import {type ParkedAuto, world} from '../src/client/world.ts'
 import {naPeronie} from '../src/server/sim/tramwaje.ts'
 import type {Player, Station, Train} from '../src/server/types.ts'
 import {consistOf} from '../src/shared/consist.ts'
@@ -194,10 +196,17 @@ function wezel(type: string): Traffic {
   return podglad()
 }
 
-it.each(WEZLY.filter(t => t.grupa === 'wezel' || t.id === 'rondo-turbo').map(t => t.id))(
-  '%s: ruch płynie i nikt w nikogo nie wjeżdża',
-  type => {
-    const random = sequence(5)
+it.each([
+  ...WEZLY.filter(t => t.grupa === 'wezel' || t.id === 'rondo-turbo').map(t => [t.id, 5] as const),
+  // W tych ziarnach auta się muskały: przy włączaniu się i tam, gdzie łącznica długo biegnie tuż obok jezdni
+  ['bez-wyjscia', 9],
+  ['bez-wyjscia', 3],
+  ['trabka', 12],
+  ['trabka', 13]
+] as const)(
+  '%s, ziarno %i: ruch płynie i nikt w nikogo nie wjeżdża',
+  (type, ziarno) => {
+    const random = sequence(ziarno)
     vi.spyOn(Math, 'random').mockImplementation(() => random())
     const ruch = wezel(type)
     const frame = {dt: 0.05, now: 0, time: 0, x: X + 22, y: TOR, grow: 1, riding: null, stage: {high: true}} as Frame
@@ -228,6 +237,189 @@ it.each(WEZLY.filter(t => t.grupa === 'wezel' || t.id === 'rondo-turbo').map(t =
   },
   60_000
 )
+
+it('w miejscowości auta jadą aleją do pięćdziesiątki, a poza nią szybciej', () => {
+  droga(0, 20, 44, 20, id('2+2'))
+  g.world.mapa.zapomnij()
+  g.put(p, X - 30, TOR - 30)
+  const town = [...g.world.towns.values()][0]!
+  town.population = 3000
+  const naLiczniku = (inside: boolean): number[] => {
+    g.world.townAt = () => (inside ? town : null)
+    const random = sequence(3)
+    vi.spyOn(Math, 'random').mockImplementation(() => random())
+    const ruch = podglad()
+    const frame = {dt: 0.05, now: 0, time: 0, x: X + 22, y: TOR, grow: 1, riding: null, stage: {high: true}} as Frame
+    const v: number[] = []
+    for (let i = 0; i < 20 * 90; i++) {
+      frame.now += 50
+      frame.time += 50
+      ruch.update(frame)
+      // Z dala od ślepych końców, na których się zawraca
+      if (i > 200 && i % 10 === 0) for (const c of ruch.cars) if (Math.abs(c.px - X - 22) < 14) v.push((c.v * 110) / 7)
+    }
+    return v.toSorted((a, b) => a - b)
+  }
+  const [wies, pole] = [naLiczniku(true), naLiczniku(false)]
+  expect(wies.length).toBeGreaterThan(100)
+  expect(wies.at(-1)).toBeLessThanOrEqual(50.01)
+  expect(wies[wies.length >> 1]).toBeGreaterThan(38)
+  expect(pole.at(-1)).toBeGreaterThan(51)
+})
+
+/** Obrys auta: środek, kąt, przód, tył i pół szerokości */
+type Obrys = readonly [x: number, y: number, angle: number, front: number, back: number, half: number]
+/** O ile obrysy zachodzą na siebie; ujemne, gdy jest między nimi luz */
+function zachodza(a: Obrys, b: Obrys): number {
+  const rogi = ([x, y, angle, front, back, half]: Obrys): [number, number][] =>
+    (
+      [
+        [front, half],
+        [front, -half],
+        [back, half],
+        [back, -half]
+      ] as const
+    ).map(([l, o]) => [x + Math.cos(angle) * l - Math.sin(angle) * o, y + Math.sin(angle) * l + Math.cos(angle) * o])
+  const [ra, rb] = [rogi(a), rogi(b)]
+  return Math.min(
+    ...[a[2], a[2] + Math.PI / 2, b[2], b[2] + Math.PI / 2].map(angle => {
+      const na = (list: [number, number][]): number[] => list.map(([x, y]) => x * Math.cos(angle) + y * Math.sin(angle))
+      const [p, q] = [na(ra), na(rb)]
+      return Math.min(Math.max(...p) - Math.min(...q), Math.max(...q) - Math.min(...p))
+    })
+  )
+}
+
+describe('auto gracza na drodze', () => {
+  /** [w bok od osi drogi, obrót, prędkość] każdego stojącego auta */
+  const przypadki: [string, string, [number, number, number][], boolean][] = [
+    ['na środku pasa zwykłej ulicy', '', [[0.138, 0, 0]], true],
+    ['przy krawężniku', '', [[0.21, 0.05, 0]], true],
+    ['krzywo, tyłem na jezdni', '', [[0.2, 0.7, 0]], true],
+    ['na prawym pasie alei', '2+2', [[0.45, 0, 0]], true],
+    ['na lewym pasie alei', '2+2', [[0.2, 0.1, 0]], true],
+    ['w poprzek całej ulicy', '', [[0, Math.PI / 2, 0]], false],
+    [
+      'po jednym na każdym pasie',
+      '',
+      [
+        [0.138, 0, 0],
+        [-0.138, Math.PI, 0]
+      ],
+      false
+    ],
+    ['na jednokierunkowej, której nie da się ominąć', 'jedno', [[0, 0, 0]], false],
+    ['toczy się powoli po pasie', '', [[0.138, 0, 0.6]], true]
+  ]
+  it.each(przypadki)(
+    '%s: nikt w nie nie wjeżdża',
+    (_, przekroj, stoja, przejedzie) => {
+      droga(0, 20, 44, 20, przekroj ? id(przekroj) : 0)
+      g.world.mapa.zapomnij()
+      g.put(p, X - 30, TOR - 30)
+      // W mieście jest ciaśniej
+      const town = [...g.world.towns.values()][0]!
+      town.population = 3000
+      g.world.townAt = () => town
+      for (const ziarno of [1, 2, 3]) {
+        const random = sequence(ziarno)
+        vi.spyOn(Math, 'random').mockImplementation(() => random())
+        const ruch = podglad()
+        const os = TOR + (przekroj === '2+2' ? 1 : 0.5)
+        const auta = stoja.map(([bok, angle, v], i) => {
+          const a = {
+            info: {id: i + 1, type: 'maluch', siren: false},
+            x: X + (v ? 6 : 22),
+            y: os + bok,
+            z: 0,
+            angle,
+            v
+          } as unknown as ParkedAuto
+          world.autos.set(i + 1, a)
+          return a
+        })
+        const frame = {dt: 0.05, now: 0, time: 0, x: X + 22, y: TOR, grow: 1, riding: null, stage: {high: true}} as Frame
+        const przed = new Set<object>()
+        const minely = new Set<object>()
+        let najgorzej = -1
+        let miedzySoba = -1
+        for (let i = 0; i < 20 * 120; i++) {
+          frame.now += 50
+          frame.time += 50
+          for (const a of auta) if ((a.x += a.v * 0.05) > X + 42) world.autos.clear()
+          ruch.update(frame)
+          for (const c of ruch.cars as unknown as (Obrazek & object)[]) {
+            if (c.px < X + 19) przed.add(c)
+            else if (c.px > X + 25 && przed.has(c)) minely.add(c)
+            if (c.show < 0.9 || i < 40) continue
+            for (const k of ruch.cars as unknown as (Obrazek & object)[]) {
+              // Na ślepym końcu alei oba pasy zawracają w tym samym miejscu
+              if (k === c || k.show < 0.9 || Math.abs(c.px - X - 22) > 20) continue
+              miedzySoba = Math.max(
+                miedzySoba,
+                zachodza(
+                  [c.px, c.pz, c.angle, c.size.front, c.size.back, c.size.half],
+                  [k.px, k.pz, k.angle, k.size.front, k.size.back, k.size.half]
+                )
+              )
+            }
+            for (const a of world.autos.values()) {
+              const s = sizeOf(a.info.type)
+              const by = zachodza(
+                [c.px, c.pz, c.angle, c.size.front, c.size.back, c.size.half],
+                [a.x, a.y, a.angle, s.front, s.back, s.half]
+              )
+              najgorzej = Math.max(najgorzej, by)
+            }
+          }
+        }
+        expect(najgorzej, `ziarno ${ziarno}`).toBeLessThan(0.012)
+        // Śmieciarka i autobus są szersze od pasa, więc na wąskiej ulicy zawsze ocierają się lusterkami
+        expect(miedzySoba, `ziarno ${ziarno}`).toBeLessThan(0.1)
+        if (przejedzie) expect(minely.size, `ziarno ${ziarno}`).toBeGreaterThan(1)
+        else expect(minely.size, `ziarno ${ziarno}`).toBe(0)
+        world.autos.clear()
+      }
+    },
+    60_000
+  )
+})
+interface Obrazek {
+  px: number
+  pz: number
+  angle: number
+  show: number
+  size: {front: number; back: number; half: number}
+}
+
+it.each(PRZEKROJE.map(k => [k.key, k] as const))('%s: ulica z zakrętami rysuje się samymi liczbami', (_, k) => {
+  const kind = k.roads.includes('asfalt') ? ASFALT : ROADS.find(r => k.roads.includes(r.key))!.id
+  const rogi: [number, number][] = [
+    [0, 0],
+    [16, 0],
+    [16, 16],
+    [32, 16]
+  ]
+  const path = rogi.slice(1).flatMap(([x, y], i): [number, number][] => {
+    const [px, py] = rogi[i]!
+    return Array.from({length: 16}, (__, n) => [X + px + Math.sign(x - px) * (n + 1), Y + py + Math.sign(y - py) * (n + 1)])
+  })
+  g.put(p, X + 16, Y + 8)
+  g.do(p, {t: 'droga', path: [[X, Y], ...path], kind, przekroj: k.id})
+  const town = [...g.world.towns.values()][0]!
+  // Chodniki są dopiero w porządnym mieście
+  town.population = 5000
+  g.world.townAt = () => town
+  podglad()
+  let punktow = 0
+  for (const c of world.chunks.values())
+    for (const kawalek of [streetsLayer(c).geometry].flat()) {
+      const zle = kawalek?.attributes.position!.array.findIndex(v => !Number.isFinite(v))
+      punktow += kawalek?.attributes.position!.count ?? 0
+      if (kawalek) expect(zle, `${c.cx},${c.cy}`).toBe(-1)
+    }
+  expect(punktow).toBeGreaterThan(1000)
+})
 
 describe('gdzie tor się nie zmieści', () => {
   const odmowa = (path: [number, number][]): string => {

@@ -14,6 +14,7 @@ import {
   szkicNaMapie,
   typWezla,
   type Wezel,
+  WEZLY,
   wyspaRonda
 } from './wezly.ts'
 import {odOsi} from './pierwszenstwo.ts'
@@ -168,6 +169,30 @@ export const wPorcie = (v: Pick<PasyView, 'wezly'>, x: number, y: number, d: Dir
     })
   )
 
+/** Szersza od wjazdu zwęża się przed nim sama, ale przesunięta w bok nie trafi pasami */
+const trafia = (k0: number, k1: number, from: number, to: number): boolean => (k0 >= from && k1 <= to) || (k0 <= from && k1 >= to)
+
+const STRONY: Readonly<Record<number, Msg>> = {0: 'na północ', 2: 'na wschód', 4: 'na południe', 6: 'na zachód'}
+/** O ile pól i dokąd przesunąć */
+const oTyle = (n: number, d: Dir): Record<string, number | Msg> => ({n, strona: STRONY[d]!})
+
+/** Koniec szerokiej drogi stoi przed rondem albo węzłem: czy trafia we wjazd, a jeśli nie, to o ile go mija */
+function przedPortem(v: Pick<PasyView, 'wezly'>, tiles: readonly Point[], d: Dir): {n: number; d: Dir} | 'trafia' | null {
+  const along = d === 0 || d === 4
+  const at = tiles.map(q => (along ? q.x : q.y))
+  const [k0, k1] = [Math.min(...at), Math.max(...at) + 1]
+  let best: number | null = null
+  for (const w of new Set(tiles.flatMap(q => v.wezly?.(q.x, q.y) ?? [])))
+    for (const p of w.porty ?? []) {
+      if (p.d !== opposite(d) || (along ? p.y !== tiles[0]!.y : p.x !== tiles[0]!.x)) continue
+      const from = along ? p.x : p.y
+      if (trafia(k0, k1, from, from + p.wide)) return 'trafia'
+      for (let by = -8; by <= 8; by++)
+        if (trafia(k0 + by, k1 + by, from, from + p.wide) && (best === null || Math.abs(by) < Math.abs(best))) best = by
+    }
+  return best === null ? null : {n: Math.abs(best), d: along ? (best > 0 ? 2 : 6) : best > 0 ? 4 : 0}
+}
+
 /** Łączniki z chodnikami: dla aut ich nie ma, ale przebudowa jezdni nie może ich pogubić */
 const zChodnika = (a: Arkusz, x: number, y: number): number => a.road(x, y) & 0b01010101 & ~carMask(a, x, y)
 
@@ -311,7 +336,14 @@ function waska(a: Arkusz, all: readonly Point[], p: Przekroj | null, me: number,
     // W przedłużeniu szeroka droga po prostu się zwęża, a z boku robi się skrzyżowanie
     if (wide.rola === 'skrzyzowanie' || (wide.dir & 3) !== (out & 3)) krzyze.push(kawalek(a, at.x, at.y))
   }
-  if (pieszo) return
+  if (pieszo || !dirs.length) return
+  // Kto doprowadził drogę pod sam wjazd na rondo albo węzeł, ten chce na niego wjechać
+  for (const [q, d] of [
+    [path[0]!, opposite(dirs[0]!)],
+    [path.at(-1)!, dirs.at(-1)!]
+  ] as const)
+    if (!naWezle(a, q.x, q.y) && !szeroki(czytaj(a.pasy(q.x, q.y))) && wPorcie(a, q.x + DX[d], q.y + DY[d], opposite(d)))
+      a.lacz(q.x, q.y, d)
   for (const [i, q] of path.entries()) {
     const old: Zapis | null = czytaj(a.pasy(q.x, q.y))
     if (old && (old.rola !== 'prosta' || old.przekroj.wide > 1)) continue
@@ -475,7 +507,13 @@ function szeroka(a: Arkusz, all: readonly Point[], p: Przekroj, me: number): voi
       const next = s.pola.map(q => ({x: q.x + DX[d], y: q.y + DY[d]}))
       const same = next.every((n, i) => !nowe.has(tileKey(n.x, n.y)) && a.pasy(n.x, n.y) === a.pasy(s.pola[i]!.x, s.pola[i]!.y))
       if (same) for (const q of s.pola) a.lacz(q.x, q.y, d)
-      else for (const [i, n] of next.entries()) if (wPorcie(a, n.x, n.y, opposite(d))) a.lacz(s.pola[i]!.x, s.pola[i]!.y, d)
+      else {
+        const port = przedPortem(a, next, d)
+        if (port === 'trafia') {
+          for (const [i, n] of next.entries()) if (wPorcie(a, n.x, n.y, opposite(d))) a.lacz(s.pola[i]!.x, s.pola[i]!.y, d)
+        } else if (port)
+          throw new Zgrzyt(msg('Ta droga mija wjazd. Poprowadź ją {n} {n|pole|pola|pól} dalej {strona}.', oTyle(port.n, port.d)), next)
+      }
     }
 
   for (const [i, list] of lukowe.entries()) {
@@ -698,8 +736,49 @@ const KRZYWO = 0.05
 const rowno = (v: UkladView, {x, y}: Point): boolean =>
   [v.gen.height(x, y), v.gen.height(x + 1, y), v.gen.height(x, y + 1), v.gen.height(x + 1, y + 1)].every(h => h < KRZYWO)
 
+const WYSTAJE = 'Szeroka droga wystaje poza ten węzeł.'
+const NIE_TRAFIA = 'Ta droga nie trafia w żaden wjazd.'
+const OBROTY: readonly Msg[] = ['Obróć go o ćwierć obrotu w prawo.', 'Obróć go o pół obrotu.', 'Obróć go o ćwierć obrotu w lewo.']
+
+/** Co konkretnie zrobić, żeby węzeł jednak stanął */
+function rada(v: UkladView, w: Wezel, me: number): Msg {
+  const type = typWezla(w.type)!
+  const pasuje = (q: Wezel): boolean => {
+    const plan = ulozWezel(v, q, me)
+    return !plan.error && plan.dojazdy > 0
+  }
+  const wieksze = (): Msg | null => {
+    if (type.grupa !== 'rondo') return null
+    for (const t of WEZLY) {
+      if (t.grupa !== 'rondo' || t.w <= type.w || !t.roads.includes(roadType(w.kind).key)) continue
+      const s = szkicNaMapie(w)
+      const {plan} = przymierz(v, {...w, type: t.id}, {x: w.x + Math.floor(s.w / 2), y: w.y + Math.floor(s.h / 2)}, me)
+      if (!plan.error && plan.dojazdy > 0) return msg('Tu zmieści się {co}, dostępne od {n}. poziomu.', {co: msg(t.name), n: t.level})
+    }
+    return null
+  }
+  // Talerza nie ma dokąd przesunąć, bo stoi na środku skrzyżowania
+  if (type.w === 1) {
+    const inne = wieksze()
+    if (inne) return inne
+  }
+  for (const [i, obrot] of OBROTY.entries()) if (type.grupa !== 'rondo' && pasuje({...w, turn: (w.turn + i + 1) & 3})) return obrot
+  for (let n = 1; n <= 8; n++)
+    for (const d of SIDES)
+      if (pasuje({...w, x: w.x + DX[d] * n, y: w.y + DY[d] * n})) return msg('Przesuń go o {n} {n|pole|pola|pól} {strona}.', oTyle(n, d))
+  return (type.w === 1 ? null : wieksze()) ?? 'Najpierw zburz drogę zaznaczoną na czerwono.'
+}
+
 /** Co się stanie, gdy w tym miejscu stanie rondo albo węzeł */
 export function planujWezel(v: UkladView, w: Wezel, me: number): PlanWezla {
+  return zRada(v, w, me, ulozWezel(v, w, me))
+}
+const zRada = (v: UkladView, w: Wezel, me: number, plan: PlanWezla): PlanWezla =>
+  plan.error === WYSTAJE || plan.error === NIE_TRAFIA
+    ? {...plan, error: msg('{co} {rada}', {co: msg(plan.error), rada: rada(v, w, me)})}
+    : plan
+
+function ulozWezel(v: UkladView, w: Wezel, me: number): PlanWezla {
   const zly = (error: Msg, zle: Point[] = []): PlanWezla => ({error, zle, zmiany: [], pola: [], cost: 0, dojazdy: 0})
   const type = typWezla(w.type)
   if (!type) return zly('Nie ma takiego węzła')
@@ -742,8 +821,8 @@ export function planujWezel(v: UkladView, w: Wezel, me: number): PlanWezla {
   for (const q of [...grunt, ...wyspa]) {
     const z = czytaj(v.pasy(q.x, q.y))
     if (v.road(q.x, q.y) && szeroki(z)) {
-      const wystaje = pola(kawalek(v, q.x, q.y)).some(t => v.road(t.x, t.y) !== 0 && !wSrodku.has(tileKey(t.x, t.y)))
-      if (wystaje) return zly(z.rola === 'luk' ? NA_LUKU : 'Szeroka droga wystaje poza ten węzeł. Przesuń go albo obróć.', [q])
+      const caly = pola(kawalek(v, q.x, q.y)).filter(t => v.road(t.x, t.y) !== 0)
+      if (caly.some(t => !wSrodku.has(tileKey(t.x, t.y)))) return zly(z.rola === 'luk' ? NA_LUKU : WYSTAJE, caly)
     }
     for (const d of SIDES)
       if (hasDir(carMask(v, q.x, q.y), d) && !wSrodku.has(tileKey(q.x + DX[d], q.y + DY[d]))) dawne.push({x: q.x, y: q.y, d})
@@ -776,8 +855,7 @@ export function planujWezel(v: UkladView, w: Wezel, me: number): PlanWezla {
       if (z?.rola === 'prosta' && (z.dir & 3) !== (p.d & 3)) continue
       const k = kawalek(a, nx, ny)
       const [k0, k1] = along ? [k.x, k.x + k.w] : [k.y, k.y + k.h]
-      // Szersza od portu zwęzi się przed nim sama, ale przesunięta w bok nie trafi pasami
-      if (!((k0 >= from && k1 <= to) || (k0 <= from && k1 >= to))) continue
+      if (!trafia(k0, k1, from, to)) continue
       a.lacz(x, y, p.d)
       wpiete.add(`${x} ${y} ${p.d}`)
       ramiona.add(`${p.d} ${k0}`)
@@ -787,7 +865,7 @@ export function planujWezel(v: UkladView, w: Wezel, me: number): PlanWezla {
   const urwane = dawne.filter(q => !wpiete.has(`${q.x} ${q.y} ${q.d}`) && wlasciciel(v, q.x + DX[q.d], q.y + DY[q.d]) !== me)
   if (urwane.length)
     return zly(
-      'Ta droga nie trafia w żaden wjazd. Przesuń albo obróć.',
+      NIE_TRAFIA,
       urwane.map(({x, y, d}) => ({x: x + DX[d], y: y + DY[d]}))
     )
   posprzataj(a)
@@ -801,26 +879,26 @@ export function planujWezel(v: UkladView, w: Wezel, me: number): PlanWezla {
   }
 }
 
+/** Przesunięcia od najbliższych */
+const DOSUN = Array.from({length: 25}, (_, i): [number, number] => [(i % 5) - 2, Math.floor(i / 5) - 2]).toSorted(
+  (a, b) => Math.hypot(...a) - Math.hypot(...b)
+)
+
 /** Miejsce węzła, który gracz trzyma nad polem: środkiem na nim, ale dosunięte tak, żeby trafić w drogi obok */
 export function przymierzWezel(v: UkladView, w: Wezel, at: Point, me: number): {wezel: Wezel; plan: PlanWezla} {
+  const {wezel, plan} = przymierz(v, w, at, me)
+  return {wezel, plan: zRada(v, wezel, me, plan)}
+}
+function przymierz(v: UkladView, w: Wezel, at: Point, me: number): {wezel: Wezel; plan: PlanWezla} {
   const s = szkicNaMapie(w)
   const [x0, y0] = [at.x - Math.floor(s.w / 2), at.y - Math.floor(s.h / 2)]
   let best: {wezel: Wezel; plan: PlanWezla; ile: number} | null = null
-  const reach = s.w * s.h > 1 ? 1 : 0
-  for (const [dx, dy] of [
-    [0, 0],
-    [1, 0],
-    [0, 1],
-    [-1, 0],
-    [0, -1],
-    [1, 1],
-    [-1, -1],
-    [1, -1],
-    [-1, 1]
-  ] as const) {
+  // Duże rondo ma szeroki wjazd, więc na środku szerokiej drogi trafia się w nie rzadziej
+  const reach = s.w === 1 ? 0 : typWezla(w.type)!.grupa === 'rondo' && s.w > 4 ? 2 : 1
+  for (const [dx, dy] of DOSUN) {
     if (Math.abs(dx) > reach || Math.abs(dy) > reach) continue
     const wezel = {...w, x: x0 + dx, y: y0 + dy}
-    const plan = planujWezel(v, wezel, me)
+    const plan = ulozWezel(v, wezel, me)
     const ile = plan.error ? -1 : plan.dojazdy
     if (!best || ile > best.ile) best = {wezel, plan, ile}
   }

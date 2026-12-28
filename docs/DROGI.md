@@ -66,3 +66,10 @@ Węzeł to obiekt `Wezel` (typ, róg, obrót, długość, przekrój, nawierzchni
 ## Pod prąd
 
 `podPrad(mapa, x, y, z, kąt)` z `pasy.ts` mówi, czy auto jedzie pod prąd. Liczy się tylko droga, na której przeciwne pasy są osobno: jednokierunkowa, aleja, rondo i łącznica. Na zwykłej ulicy wolno wyprzedzać. Po kilku sekundach takiej jazdy policja uznaje to za wykroczenie `podprad`.
+
+## Prędkość i ruch z tła
+
+- Ile wolno, mówi `ograniczenie(świat, x, y, nawierzchnia)` z `jazda.ts`. W granicach miejscowości jest to 50 km/h (`W_MIEJSCOWOSCI`) na każdej drodze, także na ekspresowej i na autostradzie. Z tej liczby korzystają znak na pulpicie, policja, kurierzy i auta z tła.
+- Na liczniku 7 pól na sekundę to 110 km/h. Auta z tła na drodze z przekrojem jadą blisko ograniczenia, a na zwykłej ulicy wolniej.
+- Auto gracza stojące na jezdni jest przeszkodą (`#przeszkoda` w `render/traffic.ts`). Omija się je w swoim pasie albo sąsiednim, gdy jest pusty, a gdy nie jest, czeka się za nim. Na skrzyżowaniu, zakręcie i torach nikt nie omija.
+- Pasy, które się schodzą albo rozchodzą pod ostrym kątem, długo leżą tuż obok siebie. `razem(a, b)` mówi, jak długo auta na nich by się otarły.

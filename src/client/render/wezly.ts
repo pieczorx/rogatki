@@ -456,7 +456,7 @@ class Malarz {
         this.#sciana(l, at, a, ASPHALT, ASPHALT + 0.02, shade(BETON, 0.85), -side as Strona)
         this.#bok(l, at, c, side)
       }
-      if ((this.#barierki && !krzyz) || k.stan === 2) this.#barierka(l, at, b, k.stan === 1 ? 0 : ASPHALT + 0.02)
+      if ((this.#barierki && !krzyz) || k.stan === 2) this.#barierka(l, at, b, k.stan === 1 ? 0.025 : ASPHALT + 0.02)
       if (k.stan === 2 && side > 0 && !w.os) this.#latarnie(w, k.a, k.b)
     }
   }

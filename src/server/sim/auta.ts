@@ -403,6 +403,19 @@ function keepOff(at: Point, q: Point, ahead: number): Point {
   return {x: q.x + Math.cos(way) * ROOM, y: q.y + Math.sin(way) * ROOM}
 }
 
+/** Puste auto, które stoi kurierowi na drodze. Ten, kto nim przyjechał, właśnie szuka drobnych na parkomat. */
+function zawalidroga(g: Game, a: Auto, way: number): Auto | null {
+  const [c, n] = [Math.cos(way), Math.sin(way)]
+  for (const id of fleetOf(g).street.keys()) {
+    const b = g.world.autos.get(id)
+    if (!b || b === a || b.v || Math.abs((b.z ?? 0) - (a.z ?? 0)) > 0.3) continue
+    const [dx, dy] = [b.x - a.x, b.y - a.y]
+    const ahead = dx * c + dy * n
+    if (ahead > -0.15 && ahead < 1.3 && Math.abs(dy * c - dx * n) < 0.27) return b
+  }
+  return null
+}
+
 function rollTrip(g: Game, a: Auto, t: Trip, dt: number): void {
   const q = t.quarry
   const near = q ? Math.hypot(q.x - a.x, q.y - a.y) : Infinity
@@ -425,6 +438,19 @@ function rollTrip(g: Game, a: Auto, t: Trip, dt: number): void {
   } else {
     while (t.i < t.path.length && Math.hypot(lane(g, t).x - a.x, lane(g, t).y - a.y) < Math.max(0.16, a.v * dt)) t.i++
     if (t.i < t.path.length) goal = lane(g, t)
+    const way = goal && !q ? Math.atan2(goal.y - a.y, goal.x - a.x) : 0
+    const stoi = goal && !q ? zawalidroga(g, a, way) : null
+    if (stoi) {
+      // Pas pod zaparkowanym autem się pomija, a mija się je lewą stroną, tam gdzie jest którędy
+      while (t.i < t.path.length - 1 && Math.hypot(lane(g, t).x - stoi.x, lane(g, t).y - stoi.y) < 0.8) t.i++
+      const [o, p] = [t.path[t.i - 1], t.path[t.i]!]
+      const wzdluz = o ? Math.atan2(p.y - o.y, p.x - o.x) : way
+      const [c, n] = [Math.cos(wzdluz), Math.sin(wzdluz)]
+      // Najpierw na wysokość jego zderzaka, potem dopiero za niego
+      const along = (a.x - stoi.x) * c + (a.y - stoi.y) * n < -0.5 ? -0.42 : 0.5
+      const obok = (side: number): Point => ({x: stoi.x + c * along - n * side, y: stoi.y + n * along + c * side})
+      goal = [obok(-0.33), obok(0.33)].find(s => footing(g.world, s.x, s.y, a.z) === 'jedzie') ?? goal
+    }
   }
   if (!goal) {
     // Radiowóz na swoim miejscu trzyma tempo ściganego, inaczej co chwilę ruszałby od zera

@@ -1,6 +1,7 @@
 import {ShapeUtils, Vector2} from 'three'
 import {type Dir, DX, DY, hasDir, opposite, type Point, tileKey, turn} from '../../shared/geo.ts'
 import {
+  BOK,
   type Brama,
   czytaj,
   kat,
@@ -13,6 +14,7 @@ import {
   type Plyta,
   polacz,
   type Przekroj,
+  PRZEKROJE,
   punktPlastra,
   type Ramie,
   ramiona,
@@ -24,7 +26,7 @@ import {
 } from '../../shared/pasy.ts'
 import {hash} from '../../shared/random.ts'
 import {footAt, type RoadType, roadType} from '../../shared/drogi.ts'
-import {typWezla} from '../../shared/wezly.ts'
+import {przekrojWezla, typWezla} from '../../shared/wezly.ts'
 import {world} from '../world.ts'
 import {type Shape, shade, type Vec} from './kit.ts'
 import type {Lamp} from './lamps.ts'
@@ -558,14 +560,16 @@ function chodnik(b: Pedzel, r: Rysunek, edge: Miara, side: 1 | -1, half: number)
   b.sciana(edge, 0, 1, ASPHALT - 0.01, WALK + 0.004, shade(STONE, 0.82), -side as 1 | -1)
   b.sciana(out, 0, 1, -0.3, WALK, '#8f887c', side)
   const wide = (t: number): number => Math.abs(out - w(inner, t))
-  const n = Math.max(1, Math.round(r.long(out) / 0.12))
+  // Zakręt jednopolowej ulicy obraca się wokół rogu pola, więc od środka chodnik nie ma tam żadnej długości
+  const dlugo = Math.max(0.12, r.long(out))
+  const n = Math.round(dlugo / 0.12)
   const m = Math.max(1, Math.round(wide(0.5) / 0.1))
   if (!k.high) b.pas(side > 0 ? inner : out, side > 0 ? out : inner, 0, 1, WALK, SLABS)
   else {
     b.pas(side > 0 ? inner : out, side > 0 ? out : inner, 0, 1, WALK - 0.005, shade(SLABS, 0.72))
     const g = 0.0035
     // Wzdłuż mierzy się częścią plastra, a łuk jest dłuższy od prostej
-    const gt = g / r.long(out)
+    const gt = g / dlugo
     for (let i = 0; i < n; i++)
       for (let j = 0; j < m; j++) {
         const h = hash(r.seed * 31 + i, j, side + 91)
@@ -700,6 +704,15 @@ function koniec(q: Plaster, d: Dir, street: boolean): Koniec {
 /** Pół jezdni zwykłej drogi, do której dochodzi szeroka */
 export const zwykla = (x: number, y: number, street: boolean): number => (street ? HALF : lookOf(world.surface(x, y)).half)
 
+/** Od skrajnego pasa do krawężnika na wjeździe, który rysuje rondo albo węzeł na polu (x, y) */
+function poboczeWjazdu(x: number, y: number, dwupasowy: boolean): number | null {
+  const w = world.spis.ziemia(x, y)
+  if (!w || !dwupasowy) return null
+  const p = w.type === 'estakada' ? przekrojWezla(w.przekroj)! : typWezla(w.type)!.grupa === 'rondo' ? ALEJA : SZYBKA
+  return p.half - Math.max(...p.pasy.map(q => Math.abs(q.at - p.wide / 2)))
+}
+const [ALEJA, SZYBKA] = ['2+2', '2+2-bariera'].map(key => PRZEKROJE.find(p => p.key === key)!) as [Przekroj, Przekroj]
+
 function brzeg(q: Plaster, z: Zwezenie, front: boolean, side: -1 | 1, street: boolean): number {
   const d = front ? q.dir : opposite(q.dir)
   const list: number[] = []
@@ -714,6 +727,11 @@ function brzeg(q: Plaster, z: Zwezenie, front: boolean, side: -1 | 1, street: bo
       const axis = same ? os - s.kol - 0.5 + s.przekroj.wide / 2 : os + s.kol + 0.5 - s.przekroj.wide / 2
       list.push(axis + side * s.przekroj.half)
     } else if (!s) list.push(os + side * zwykla(x, y, street))
+    else if (s.rola === 'wezel') {
+      // Tak samo szeroko rysuje swój wjazd rondo i węzeł
+      const [skrajny, dwa] = [side < 0 ? Math.min(...z.cel) : Math.max(...z.cel), new Set(z.cel.map(o => o.toFixed(2))).size > 2]
+      list.push(skrajny + side * (poboczeWjazdu(x, y, dwa) ?? zwykla(q.x, q.y, street) - BOK))
+    }
   }
   const own = side * q.przekroj.half
   return list.length ? (side < 0 ? Math.min(...list) : Math.max(...list)) : own
