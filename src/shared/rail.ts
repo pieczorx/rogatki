@@ -32,6 +32,10 @@ export interface TileView {
   blocked(x: number, y: number): boolean
   /** Most nad tym polem wody */
   bridge(x: number, y: number): {type: BridgeType; dir: Dir} | undefined
+  /** Dlaczego tor nie przejdzie tędy w stronę `d`: węzeł, za niska estakada albo pasy szerokiej drogi */
+  bezToru?(x: number, y: number, kolej: boolean, d: Dir | null): TrackError | null
+  /** Nad polem wisi jezdnia: nic wysokiego tu nie stanie */
+  podEstakada?(x: number, y: number): boolean
 }
 
 /** Czy most na tym polu wpuści kogoś jadącego w kierunku `d`. Po moście jeździ się tylko wzdłuż. */
@@ -61,7 +65,7 @@ export function tileCost(kind: Terrain, layer: Layer): number {
 }
 
 /** Dlaczego most tu nie stanie, albo null, gdy stanie */
-export function bridgeError(view: Pick<TileView, 'kind' | 'bridge' | 'blocked'>, type: BridgeType, b: Omit<Placed, 'type'>): Msg | null {
+export function bridgeError(view: Pick<TileView, 'kind' | 'bridge' | 'blocked' | 'podEstakada'>, type: BridgeType, b: Omit<Placed, 'type'>): Msg | null {
   if (b.n > type.max) return msg('Za szeroko: ten most sięga na {n} {n|pole|pola|pól}', {n: type.max})
   if (b.n < type.min) return msg('Za wąsko: ten most chce rzeki na {n} {n|pole|pola|pól}', {n: type.min})
   const at = (i: number, d: Dir = b.dir, k = 0): [number, number] => [b.x + DX[b.dir] * i + DX[d] * k, b.y + DY[b.dir] * i + DY[d] * k]
@@ -70,6 +74,7 @@ export function bridgeError(view: Pick<TileView, 'kind' | 'bridge' | 'blocked'>,
     if (!isWater(kind)) return 'Most stawia się nad wodą, od brzegu do brzegu'
     if (!isBridgeable(kind)) return TRACK_ERRORS['za-gleboko']
     if (view.bridge(...at(i))) return 'Tu już stoi most'
+    if (view.podEstakada?.(...at(i))) return 'Nad tą wodą wisi już estakada'
   }
   for (const end of [-1, b.n]) {
     if (structureAt(view.kind(...at(end))) !== 'ziemia') return 'Most musi dojść do brzegu'
@@ -96,6 +101,8 @@ export type TrackError =
   | 'zla-stacja'
   | 'potrzebny-most'
   | 'brak-tuneli'
+  | 'wezel'
+  | 'pasy'
 
 export const TRACK_ERRORS: Record<TrackError, string> = {
   'za-krotki': 'Tor potrzebuje co najmniej dwóch pól',
@@ -107,7 +114,9 @@ export const TRACK_ERRORS: Record<TrackError, string> = {
   'skos-na-skos': 'Dwa skosy nie mogą się tu przeciąć',
   'zla-stacja': 'Przy peronie tor musi biec prosto',
   'potrzebny-most': 'Najpierw most: ten musi utrzymać pociąg',
-  'brak-tuneli': 'Tunele odblokujesz na wyższym poziomie'
+  'brak-tuneli': 'Tunele odblokujesz na wyższym poziomie',
+  wezel: 'Tor zahaczy tu o węzeł drogowy',
+  pasy: 'Wzdłuż pasów szerokiej drogi tor się nie zmieści. Aleja z torowiskiem ma na niego miejsce.'
 }
 
 export interface TrackLimits {
@@ -160,6 +169,8 @@ export function linkError(view: TileView, layer: Layer, x: number, y: number, d:
   const ny = y + DY[d]
   if (!inWorld(nx, ny)) return 'za-swiatem'
   if (view.blocked(nx, ny)) return 'zajete'
+  const wall = view.bezToru?.(nx, ny, layer === 'rail', d) ?? view.bezToru?.(x, y, layer === 'rail', d)
+  if (wall) return wall
   const kind = view.kind(nx, ny)
   if (isWater(kind) && !bridgeTakes(view, nx, ny, d, 'pociag')) return isBridgeable(kind) ? 'potrzebny-most' : 'za-gleboko'
   if (isWater(view.kind(x, y)) && !bridgeTakes(view, x, y, d, 'pociag')) return 'potrzebny-most'
@@ -194,6 +205,8 @@ export function checkTrack(view: TileView, layer: Layer, path: readonly Point[],
   const first = path[0]!
   if (!inWorld(first.x, first.y)) return fail('za-swiatem', 0)
   if (view.blocked(first.x, first.y)) return fail('zajete', 0)
+  const wall = view.bezToru?.(first.x, first.y, layer === 'rail', null)
+  if (wall) return fail(wall, 0)
   const firstKind = view.kind(first.x, first.y)
   if (isWater(firstKind) && !view.bridge(first.x, first.y)) return fail(isBridgeable(firstKind) ? 'potrzebny-most' : 'za-gleboko', 0)
   if (isRock(firstKind) && !limits.tunnels) return fail('brak-tuneli', 0)
