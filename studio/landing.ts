@@ -314,10 +314,7 @@ const zasieg = (s: Shape): [number, number] => {
   return [a, b]
 }
 
-const bryly = (id: string): Shape => {
-  const auto = AUTO_LIST.find(a => a.id === id)
-  return auto && id !== 'traktor' ? autoModel(id, id === 'lambo' ? '#f0c21a' : auto.colors[0]!) : vehicleWhole(vehicle(id))
-}
+const bryly = (id: string): Shape => autoModel(id, id === 'lambo' ? '#f0c21a' : AUTO_LIST.find(a => a.id === id)!.colors[0]!)
 
 export function parada({nr, szer, wys}: {nr: number; szer: number; wys: number}): HTMLCanvasElement {
   const lista = (nr === 1 ? PARADA_1 : PARADA_2).map(id => {
@@ -337,18 +334,27 @@ export function parada({nr, szer, wys}: {nr: number; szer: number; wys: number})
 }
 
 export function ikona({id, szer, wys}: {id: string; szer: number; wys: number}): HTMLCanvasElement {
-  const s = id === 'lambo' || id === 'maluch' ? bryly(id) : vehicleWhole(vehicle(id))
+  const maly = AUTO_LIST.some(a => a.id === id)
+  const s = maly ? bryly(id) : vehicleWhole(vehicle(id))
   const [a, b] = zasieg(s)
   return wytnij(szer, wys, scene => {
     stoi(scene, s, -(a + b) / 2)
     // Długi skład z boku byłby kreską, więc pokazuje się go bardziej od czoła
     if (b - a > 3) return {szer: 3.3, dol: -0.75, kat: 1.08, pochyl: 0.3}
-    return {szer: Math.max((b - a) * 1.04, 0.95 * (szer / wys) * (b - a > 1.2 ? 0.95 : 0.34)), dol: -0.06, kat: 0.5, pochyl: 0.2}
+    return {szer: Math.max((b - a) * 1.04, 0.95 * (szer / wys) * (maly ? 0.34 : 0.95)), dol: -0.06, kat: 0.5, pochyl: 0.2}
   })
 }
 // --- Podgląd i pliki ---
 
 const rob = async (o: Record<string, unknown>): Promise<HTMLCanvasElement> => {
+  if (o.zrzut) {
+    const i = new Image()
+    i.src = `/docs/zrzuty/${o.zrzut as string}.jpg`
+    await i.decode()
+    const [obraz, c] = plotno(i.width, i.height)
+    c.drawImage(i, 0, 0)
+    return obraz
+  }
   if (o.karta) return karta({nazwa: o.karta as string, szer: 960, wys: 720, ...o})
   if (o.parada) return parada({nr: o.parada as number, szer: 3600, wys: 150, ...o})
   if (o.ikona) return ikona({id: o.ikona as string, szer: 320, wys: 192, ...o})

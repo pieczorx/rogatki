@@ -124,7 +124,7 @@
 }
 
 /* Lekka mgła pod zdaniem: obraz jest żywy i nigdy nie wiadomo, co za nim przejedzie */
-.krok .napis::before {
+:is(.krok, .ludzie, .final) .napis::before {
   position: absolute;
   z-index: -1;
   inset: -110px -160px -90px;
@@ -138,7 +138,7 @@
 }
 
 .jasny .napis::before {
-  background: radial-gradient(closest-side, rgb(16 24 66 / 0.55), transparent);
+  background: radial-gradient(closest-side, rgb(16 24 66 / 0.36), transparent);
 }
 
 /* --- Pierwszy ekran i ostatni --- */
@@ -196,11 +196,16 @@
 }
 
 .s-start main .final h2 {
-  font-size: clamp(72px, 11vw, 176px);
+  font-size: clamp(72px, 9.6vw, 156px);
 }
 
 .final .napis {
-  top: clamp(90px, 13vh, 150px);
+  top: clamp(84px, 11vh, 130px);
+}
+
+.final .napis::before {
+  inset: -60px 10% -40px;
+  opacity: 0.6;
 }
 
 /* --- Rozdziały przypięte: bez skryptu to obrazy z podpisami jeden pod drugim --- */
@@ -232,6 +237,10 @@
 .film .krok .plakat {
   opacity: 0;
   transition: opacity 0.6s;
+}
+
+.film .przypiety:not(.blisko) .krok:nth-child(n + 2) .plakat {
+  display: none;
 }
 
 .film .krok.jest .plakat {
@@ -279,11 +288,11 @@
   font: 600 15px/1.4 var(--tekst);
 }
 
-.licznik {
+.ekran .licznik {
   display: none;
 }
 
-.film .licznik {
+.film .ekran .licznik {
   position: absolute;
   z-index: 2;
   bottom: calc(var(--pasek) + 36px);
@@ -573,6 +582,8 @@
 /* --- Kraksa --- */
 
 .ekran .napis > .cofnij {
+  max-width: none;
+  margin-top: 22px;
   font-size: 17px;
   font-weight: 650;
   color: var(--zolty);

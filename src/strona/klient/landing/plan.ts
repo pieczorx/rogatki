@@ -225,7 +225,14 @@ export class Plan {
     env.skyLow.value.set(n.dol)
     env.sunColor.value.copy(s.color)
     this.#mgla.color.set(n.dol)
-    Object.assign(grade, {exposure: n.ekspozycja, saturation: n.nasycenie, contrast: n.kontrast, vignette: n.winieta, bloom: n.blask, flash: 0})
+    Object.assign(grade, {
+      exposure: n.ekspozycja,
+      saturation: n.nasycenie,
+      contrast: n.kontrast,
+      vignette: n.winieta,
+      bloom: n.blask,
+      flash: 0
+    })
   }
 
   rysuj(scene: Scene, u: Ujecie, n: Nastroj, swiatla: readonly Lamp[], czas: number): void {

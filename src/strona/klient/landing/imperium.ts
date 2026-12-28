@@ -4,7 +4,15 @@ import {Actor, type Doing} from '../../../client/render/chars/actor.ts'
 import {Cast} from '../../../client/render/chars/cast.ts'
 import {Shape, WORLD} from '../../../client/render/kit.ts'
 import type {Lamp} from '../../../client/render/lamps.ts'
-import {buildingShape, carShape, crossingShape, propShape, stationShape, type TreeKind, treeShape} from '../../../client/render/models/index.ts'
+import {
+  buildingShape,
+  carShape,
+  crossingShape,
+  propShape,
+  stationShape,
+  type TreeKind,
+  treeShape
+} from '../../../client/render/models/index.ts'
 import {cropShape} from '../../../client/render/models/nature.ts'
 import {write} from '../../../client/render/models/napisy.ts'
 import {weeds, WEEDS} from '../../../client/render/models/rails.ts'
@@ -52,7 +60,17 @@ const RYNEK = [
   'familok'
 ] as const
 const DUZE = ['blok', 'ratusz', 'kosciol', 'kino', 'park', 'blok', 'targ', 'teatr', 'domkultury', 'blok'] as const
-const WYSOKIE = ['drapacz', 'szklanka', 'neonowiec', 'olowek', 'kapsulowiec', 'talerzowiec', 'ksiazkowiec', 'punktowiec', 'loftowiec'] as const
+const WYSOKIE = [
+  'drapacz',
+  'szklanka',
+  'neonowiec',
+  'olowek',
+  'kapsulowiec',
+  'talerzowiec',
+  'ksiazkowiec',
+  'punktowiec',
+  'loftowiec'
+] as const
 const OLBRZYMY = [
   'schodkowy',
   'krzywypion',
@@ -86,7 +104,7 @@ const PIONOWO: readonly Klucz[] = [
   [0.29, 30, 7, 7, 2.5, 0.8, 2.4],
   [0.5, 40, 12, 17, 0.9, 0.9, 0.8],
   [0.7, 30, 11, 27, 0, 1.6, 0],
-  [0.95, 5, 3, 37, 0, 4.6, 0]
+  [0.95, 5, 0.5, 42, 0, 8.6, 0]
 ]
 
 function kamera(klucze: readonly Klucz[], p: number): Klucz {
@@ -232,7 +250,14 @@ export const imperium: Budowa = function* (pion) {
           else
             for (const [n, o] of [-0.5, 0.5].entries()) {
               const wBok = front === 0 || front === PI ? [o, 0.45 * cos(front)] : [0.45 * sin(front), o]
-              staw(buildingShape(z(RYNEK, los(i * 3 + k, j * 5, n + 9)), i * 3 + j + n * 2), x + wBok[0]!, zz + wBok[1]!, front, miastoOd + n * 0.01, koniec)
+              staw(
+                buildingShape(z(RYNEK, los(i * 3 + k, j * 5, n + 9)), i * 3 + j + n * 2),
+                x + wBok[0]!,
+                zz + wBok[1]!,
+                front,
+                miastoOd + n * 0.01,
+                koniec
+              )
             }
         }
         if (!ogrod && (wysoki || (srodek >= 19 && srodek < MIASTO))) {
@@ -313,7 +338,10 @@ export const imperium: Budowa = function* (pion) {
   yield
 
   // Drzewa ustępują miastu od środka
-  const sadzonki = new Map<string, {geometry: BufferGeometry; kopie: {x: number; z: number; turn: number; skala: number; dokad: number; od: number}[]}>()
+  const sadzonki = new Map<
+    string,
+    {geometry: BufferGeometry; kopie: {x: number; z: number; turn: number; skala: number; dokad: number; od: number}[]}
+  >()
   const posadz = (klucz: string, shape: () => Shape, x: number, zz: number, turn: number, skala: number, dokad: number, od = -1): void => {
     let s = sadzonki.get(klucz)
     if (!s) sadzonki.set(klucz, (s = {geometry: shape().build(), kopie: []}))
@@ -345,7 +373,16 @@ export const imperium: Budowa = function* (pion) {
       for (const rzad of [1.05, 2.9]) {
         const zz = 4.6 + i * 1.15
         if (abs((zz % 5) - 0) < 0.6 || abs((zz % 5) - 5) < 0.6) continue
-        posadz(`aleja${i % 2}`, () => treeShape(i % 2 ? 'lipa' : 'kwitnacy', i % 2), bok * rzad, zz, i, i % 2 ? 0.62 : 0.8, 2, 0.83 + i * 0.002)
+        posadz(
+          `aleja${i % 2}`,
+          () => treeShape(i % 2 ? 'lipa' : 'kwitnacy', i % 2),
+          bok * rzad,
+          zz,
+          i,
+          i % 2 ? 0.62 : 0.8,
+          2,
+          0.83 + i * 0.002
+        )
       }
   const las = [...sadzonki.values()].map(({geometry, kopie}) => {
     const m = new InstancedMesh(geometry, WORLD, kopie.length)
@@ -377,7 +414,9 @@ export const imperium: Budowa = function* (pion) {
   gospodarz.yaw = 0.45
   gospodarz.jump(2)
   gospodarz.gesture('macha')
-  const pompuja = [0, 1].map(i => new Actor({animal: i ? 'zaba' : 'dzik', fur: i, hat: i ? 'beret' : 'kask', glasses: 'brak', outfit: 'brak'}, 9 + i))
+  const pompuja = [0, 1].map(
+    i => new Actor({animal: i ? 'zaba' : 'dzik', fur: i, hat: i ? 'beret' : 'kask', glasses: 'brak', outfit: 'brak'}, 9 + i)
+  )
   yield
   const drezyna = new Pociag(['drezyna'], 1)
   const parowoz = new Pociag(['ty2', 'wagon-ci28', 'wagon-ryflak', 'wagon-ci28'], 2)
@@ -412,7 +451,15 @@ export const imperium: Budowa = function* (pion) {
         b.mesh.position.y = -17 * (1 - w)
         if (dt && w > 0 && w < 1 && Math.random() < 0.7) {
           const a = Math.random() * PI * 2
-          puffs.add(cos(a) * 3.4, 0.2, sin(a) * 3.4, {color: '#cfc4b2', size: 0.5, grow: 3, life: 1.3, vx: cos(a) * 1.6, vz: sin(a) * 1.6, vy: 0.9})
+          puffs.add(cos(a) * 3.4, 0.2, sin(a) * 3.4, {
+            color: '#cfc4b2',
+            size: 0.5,
+            grow: 3,
+            life: 1.3,
+            vx: cos(a) * 1.6,
+            vz: sin(a) * 1.6,
+            vy: 0.9
+          })
         }
         continue
       }
@@ -420,7 +467,13 @@ export const imperium: Budowa = function* (pion) {
       if (!b.stoi && dt && b.od > 0 && p - b.od < 0.05) {
         const {x, z: zz} = b.mesh.position
         for (let i = 0; i < 5; i++)
-          puffs.add(x + (Math.random() - 0.5), 0.1, zz + (Math.random() - 0.5), {color: '#d9cfbd', size: 0.22, grow: 2.6, life: 0.8, vy: 0.7})
+          puffs.add(x + (Math.random() - 0.5), 0.1, zz + (Math.random() - 0.5), {
+            color: '#d9cfbd',
+            size: 0.22,
+            grow: 2.6,
+            life: 0.8,
+            vy: 0.7
+          })
       }
       b.stoi = true
     }
@@ -445,7 +498,16 @@ export const imperium: Budowa = function* (pion) {
       const g = ((t * 2.3 + 12) % 34) - 16
       drezyna.rysuj(fleet, szlak, g, {czas: t})
       pompuja.forEach((a, i) => {
-        const d: Doing = {x: g - (i ? 0.12 : 0.78), y: 0.315, z: 0, speed: 0, yaw: i ? -PI / 2 : PI / 2, half: i === 1, seat: 'pompuje', haul: 3.4}
+        const d: Doing = {
+          x: g - (i ? 0.12 : 0.78),
+          y: 0.315,
+          z: 0,
+          speed: 0,
+          yaw: i ? -PI / 2 : PI / 2,
+          half: i === 1,
+          seat: 'pompuje',
+          haul: 3.4
+        }
         a.yaw = d.yaw!
         a.update(dt, d)
         a.draw(cast, d)
@@ -482,7 +544,15 @@ export const imperium: Budowa = function* (pion) {
       a.mesh.rotation.y = a.wzdluzX ? (a.tam > 0 ? 0 : PI) : a.tam > 0 ? -PI / 2 : PI / 2
       a.mesh.scale.setScalar(k)
       if (p > 0.8 && !pion)
-        lampy.push({x: a.mesh.position.x, z: a.mesh.position.z, r: 2.4, color: '#ffe9b8', power: 1.3, angle: a.wzdluzX ? (a.tam > 0 ? 0 : PI) : (a.tam * PI) / 2, cone: 0.5})
+        lampy.push({
+          x: a.mesh.position.x,
+          z: a.mesh.position.z,
+          r: 2.4,
+          color: '#ffe9b8',
+          power: 1.3,
+          angle: a.wzdluzX ? (a.tam > 0 ? 0 : PI) : (a.tam * PI) / 2,
+          cone: 0.5
+        })
     }
     chmury.forEach((m, i) => (m.position.x = ((((i * 21 + t * 0.35) % 170) + 170) % 170) - 85))
     puffs.update(dt)
@@ -490,7 +560,8 @@ export const imperium: Budowa = function* (pion) {
     const [, az, wys, dal, cx, cy, cz] = kamera(pion ? PIONOWO : POZIOMO, p)
     if (p > 0.78) {
       for (let i = -4; i <= 4; i++)
-        for (let j = -4; j <= 4; j++) if (hypot(i, j) < 4.6) lampy.push({x: i * 5 + 0.4, z: j * 5 + 0.4, r: 3.4, color: '#ffc877', power: 1.25})
+        for (let j = -4; j <= 4; j++)
+          if (hypot(i, j) < 4.6) lampy.push({x: i * 5 + 0.4, z: j * 5 + 0.4, r: 3.4, color: '#ffc877', power: 1.25})
       for (const a of [-1, 1]) for (const b of [-1, 1]) lampy.push({x: a * 2.6, z: b * 2.6, r: 4, color: '#ffb760', power: 2})
     }
     const a = ((az + s.mx * 4 + sin(t * 0.13) * 1.2) * PI) / 180

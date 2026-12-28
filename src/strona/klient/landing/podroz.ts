@@ -24,9 +24,26 @@ const ILE = 4
 const kraina = (x: number, z: number): number => max(0, min(ILE - 1, floor(x / DLUGOSC + 0.5 + szum(x * 0.12, z * 0.12) * 0.12)))
 
 const KOLORY: readonly Kolory[] = [
-  {trawa: ['#8fbf5a', '#9cc765', '#86b653', '#a5cc72'], skala: ['#8d93a8', '#9aa0b4', '#80869c'], szczyt: ['#f7f4fb', '#ffffff', '#eee9f6'], progi: [7, 11]},
-  {trawa: ['#d9b25a', '#e0bb66', '#cfa64f', '#e6c474'], skala: ['#c9713f', '#d58450', '#b96436'], szczyt: ['#d98f5c'], progi: [1.6, 9], season: 'czysty'},
-  {trawa: ['#f0d9a0', '#f5e2b2', '#ebd193'], skala: ['#5fa04a', '#6cae54', '#549142'], szczyt: ['#7aa860'], progi: [0.55, 12], season: 'czysty'},
+  {
+    trawa: ['#8fbf5a', '#9cc765', '#86b653', '#a5cc72'],
+    skala: ['#8d93a8', '#9aa0b4', '#80869c'],
+    szczyt: ['#f7f4fb', '#ffffff', '#eee9f6'],
+    progi: [7, 11]
+  },
+  {
+    trawa: ['#d9b25a', '#e0bb66', '#cfa64f', '#e6c474'],
+    skala: ['#c9713f', '#d58450', '#b96436'],
+    szczyt: ['#d98f5c'],
+    progi: [1.6, 9],
+    season: 'czysty'
+  },
+  {
+    trawa: ['#f0d9a0', '#f5e2b2', '#ebd193'],
+    skala: ['#5fa04a', '#6cae54', '#549142'],
+    szczyt: ['#7aa860'],
+    progi: [0.55, 12],
+    season: 'czysty'
+  },
   {trawa: ['#eef4fb', '#e2ecf7', '#f8fbff'], skala: ['#c3d6ec', '#d4e3f4', '#b3c9e4'], szczyt: ['#ffffff'], progi: [5, 9], season: 'czysty'}
 ]
 const MORZE: Kolory = {trawa: ['#2fa9b8', '#35b4c0', '#2b9eb0', '#44bfc6'], season: 'czysty'}
@@ -219,7 +236,9 @@ export const podroz: Budowa = function* (pion) {
     [-13, -25, 4.2],
     [18, -30, 5]
   ] as const) {
-    const wyspa = new Shape().look({season: 'czysty'}).ico(0, -0.5, 0, r, ['#5fa04a', '#6cae54', '#549142', '#87b86a'], {squash: 0.5, jag: 0.24, seed: x})
+    const wyspa = new Shape()
+      .look({season: 'czysty'})
+      .ico(0, -0.5, 0, r, ['#5fa04a', '#6cae54', '#549142', '#87b86a'], {squash: 0.5, jag: 0.24, seed: x})
     put(wyspa, T + x, z, 0, 1, 0)
     for (let i = 0; i < 4; i++) put(floraShape('palma', i), T + x + (los(i, x) - 0.5) * r, z + r * 0.4, i, 1.3, r * 0.36)
   }
@@ -256,7 +275,14 @@ export const podroz: Budowa = function* (pion) {
     scene.add(m)
     return m
   })
-  const ptaki = ([['mewa', T + 2], ['mewa', T - 3], ['ara', T + 6], ['sep', S + 1]] as const).map(([kto, x], i) => {
+  const ptaki = (
+    [
+      ['mewa', T + 2],
+      ['mewa', T - 3],
+      ['ara', T + 6],
+      ['sep', S + 1]
+    ] as const
+  ).map(([kto, x], i) => {
     const g = new Group()
     const lewe = bryla(ZOO[`${kto}Lewe`]())
     const prawe = bryla(ZOO[`${kto}Prawe`]())
@@ -335,16 +361,29 @@ export const podroz: Budowa = function* (pion) {
         fall: 0
       })
     if (dt && x > L - 20 && Math.random() < 0.8)
-      puffs.add(x + (Math.random() - 0.5) * 12, 3 + Math.random(), -3 + Math.random() * 6, {color: '#ffffff', size: 0.022, grow: 1, life: 4, vx: -0.3, vy: -0.7, vz: 0.1, fall: 0})
+      puffs.add(x + (Math.random() - 0.5) * 12, 3 + Math.random(), -3 + Math.random() * 6, {
+        color: '#ffffff',
+        size: 0.022,
+        grow: 1,
+        life: 4,
+        vx: -0.3,
+        vy: -0.7,
+        vz: 0.1,
+        fall: 0
+      })
 
     const poz = max(0, min(ILE - 1.001, p * ILE - 0.5))
     const nr = floor(poz)
     const nastroj = mieszaj(PORY[nr]!, PORY[nr + 1]!, gladko(0.3, 0.75, poz - nr))
     if (nastroj.noc > 0.3) {
-      lampy.push(pociag.reflektor(), {x: L - 0.4, z: 1.7, r: 2.2, color: '#ffd590', power: 1.5}, {x: L - 3.9, z: -1.6, r: 2.2, color: '#ffb760', power: 1.6})
+      lampy.push(
+        pociag.reflektor(),
+        {x: L - 0.4, z: 1.7, r: 2.2, color: '#ffd590', power: 1.5},
+        {x: L - 3.9, z: -1.6, r: 2.2, color: '#ffb760', power: 1.6}
+      )
       for (let i = 0; i < 4; i++) lampy.push({x: x + 1.6 - i * 1.7, z: 0.9, r: 1.6, color: '#ffce86', power: 1})
     }
-    const [odX, wys, dal, celX, celY] = pion ? [1.2, 1.5, 9.4, 0.4, 1.35] : [2.7, 1.32, 7.4, -0.55, 1.42]
+    const [odX, wys, dal, celX, celY] = pion ? [1.2, 1.6, 9.4, 0.4, 2.05] : [2.7, 1.32, 7.4, -0.55, 1.42]
     return {
       ujecie: {
         oko: [x + odX + s.mx * 0.4, wys - s.my * 0.15, dal],

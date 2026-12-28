@@ -27,7 +27,10 @@ export const garaz: Budowa = function* (pion) {
   farba.onBeforeCompile = WORLD.onBeforeCompile
   farba.customProgramCacheKey = WORLD.customProgramCacheKey
   farba.color = podlogaKolor
-  const podloga = new Mesh(new Shape().look({season: 'czysty', gloss: 0}).quad([-60, 0, 60], [60, 0, 60], [60, 0, -60], [-60, 0, -60], '#ffffff').build(), farba)
+  const podloga = new Mesh(
+    new Shape().look({season: 'czysty', gloss: 0}).quad([-60, 0, 60], [60, 0, 60], [60, 0, -60], [-60, 0, -60], '#ffffff').build(),
+    farba
+  )
   podloga.receiveShadow = true
   scene.add(podloga)
 
@@ -115,7 +118,15 @@ export const garaz: Budowa = function* (pion) {
       for (let i = 0; i < 18; i++) {
         const a = (i / 18) * PI * 2
         const r = 0.42 + e.daleko * 0.07
-        puffs.add(cos(a) * r, 0.05, sin(a) * r * 0.7, {color: '#fff7ea', size: 0.09, grow: 2.4, life: 0.7, vx: cos(a) * 1.1, vy: 0.35, vz: sin(a) * 1.1})
+        puffs.add(cos(a) * r, 0.05, sin(a) * r * 0.7, {
+          color: '#fff7ea',
+          size: 0.09,
+          grow: 2.4,
+          life: 0.7,
+          vx: cos(a) * 1.1,
+          vy: 0.35,
+          vz: sin(a) * 1.1
+        })
       }
     }
 
@@ -169,7 +180,7 @@ export const garaz: Budowa = function* (pion) {
     // Model stoi po prawej, bo po lewej jest o nim zdanie; na telefonie stoi pośrodku
     const bok = pion ? 0 : -d * 0.125
     const [px, pz] = [cos(a) * bok, -sin(a) * bok]
-        const nastroj: Nastroj = {
+    const nastroj: Nastroj = {
       ...DZIEN,
       azymut: obrot - 58,
       wysokosc: 46,

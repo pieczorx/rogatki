@@ -54,6 +54,8 @@ function przewin(): void {
     const {top, height} = r.el.getBoundingClientRect()
     if (top > wys * 2 || top + height < -wys) continue
     const droga = height - wys
+    // Plakaty kolejnych zdań leżą jeden na drugim, więc bez tego telefon pobrałby wszystkie razem z pierwszym ekranem
+    r.el.classList.toggle('blisko', top < wys * 1.4)
     // Rozdział przypięty liczy swoją drogę pod ekranem, a zwykły to, jak wjeżdża
     const p = droga > 40 ? -top / droga : (wys - top) / (wys + height)
     const dobre = Math.max(0, Math.min(1, p))
@@ -96,7 +98,8 @@ if (garaz && !spokojnie) {
   for (const b of przyciski)
     b.addEventListener('click', () => {
       for (const inny of przyciski) inny.setAttribute('aria-pressed', String(inny === b))
-      for (const e of garaz.el.querySelectorAll<HTMLElement>('[data-eksponat]')) e.classList.toggle('jest', e.dataset.eksponat === b.dataset.wybor)
+      for (const e of garaz.el.querySelectorAll<HTMLElement>('[data-eksponat]'))
+        e.classList.toggle('jest', e.dataset.eksponat === b.dataset.wybor)
       powiedz(garaz, {wybor: b.dataset.wybor!, obrot: 0})
     })
   ekran.addEventListener('pointerdown', start => {

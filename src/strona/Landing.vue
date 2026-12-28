@@ -15,6 +15,8 @@ const garaz = EKSPONATY.map(({id, auto}) => {
   const v = auto ? AUTO_LIST.find(a => a.id === id)! : vehicle(id)
   return {id, nazwa: game(v.name), zart: game(v.joke)}
 })
+// Adres sklejony w kodzie, bo wpisany wprost Vite zabrałby do swoich plików i zmienił mu nazwę
+const obraz = (nazwa: string): string => `/obrazy/landing/${nazwa}.webp`
 </script>
 
 <template>
@@ -22,10 +24,7 @@ const garaz = EKSPONATY.map(({id, auto}) => {
     <div class="ekran">
       <Plakat nazwa="hero" :opis="t.hero.obraz" pilny />
       <div class="napis">
-        <h1>
-          <span>{{ t.hero.tytul[0] }}</span
-          >{{ ' ' }}<span>{{ t.hero.tytul[1] }}</span>
-        </h1>
+        <h1><span>{{ t.hero.tytul[0] }}</span>{{ ' ' }}<span>{{ t.hero.tytul[1] }}</span></h1>
         <p class="zdanie">{{ t.hero.tekst }}</p>
         <a class="guzik wielki-guzik" :href="href('gra')">{{ t.hero.przycisk }}</a>
         <p class="dopisek">{{ t.hero.dopisek }}</p>
@@ -35,9 +34,7 @@ const garaz = EKSPONATY.map(({id, auto}) => {
 
   <Przypiety scena="imperium" :kroki="t.imperium.kroki" :obrazy="t.imperium.obrazy" :jasne="[4]">
     <template #krok="{nr}">
-      <p class="kwota" :data-stan="KONTO[nr]">
-        <small>{{ t.imperium.konto }}</small> {{ kwota.format(KONTO[nr]!) }} zł
-      </p>
+      <p class="kwota" :data-stan="KONTO[nr]"><small>{{ t.imperium.konto }}</small> {{ kwota.format(KONTO[nr]!) }} zł</p>
     </template>
     <p class="kwota licznik" aria-hidden="true">
       <small>{{ t.imperium.konto }}</small> <span data-kwota>{{ kwota.format(KONTO[0]) }} zł</span>
@@ -60,7 +57,7 @@ const garaz = EKSPONATY.map(({id, auto}) => {
       <p class="obroc">{{ t.garaz.obroc }}</p>
       <div class="przyciski" role="group" :aria-label="t.garaz.wybierz">
         <button v-for="(e, i) in garaz" :key="e.id" type="button" :data-wybor="e.id" :aria-pressed="i === 0">
-          <img :src="`/obrazy/landing/ikona-${e.id}.webp`" alt="" width="160" height="96" loading="lazy" />
+          <img :src="obraz(`ikona-${e.id}`)" alt="" width="160" height="96" loading="lazy" />
           <span>{{ e.nazwa }}</span>
         </button>
       </div>
@@ -71,17 +68,13 @@ const garaz = EKSPONATY.map(({id, auto}) => {
     <div class="srodek">
       <h2>{{ t.liczby.tytul }}</h2>
       <ul>
-        <li v-for="[ile, podpis] in t.liczby.lista" :key="podpis">
-          <b>{{ ile }}</b> <span>{{ podpis }}</span>
-        </li>
+        <li v-for="[ile, podpis] in t.liczby.lista" :key="podpis"><b>{{ ile }}</b> <span>{{ podpis }}</span></li>
       </ul>
-      <p>
-        {{ t.liczby.dopisek }} <a :href="href('baza')">{{ t.garaz.calosc }}</a>
-      </p>
+      <p>{{ t.liczby.dopisek }} <a :href="href('baza')">{{ t.garaz.calosc }}</a></p>
     </div>
     <div class="parada" aria-hidden="true">
-      <img src="/obrazy/landing/parada-1.webp" alt="" width="3600" height="150" loading="lazy" />
-      <img src="/obrazy/landing/parada-2.webp" alt="" width="3600" height="150" loading="lazy" />
+      <img :src="obraz('parada-1')" alt="" width="3600" height="150" loading="lazy" />
+      <img :src="obraz('parada-2')" alt="" width="3600" height="150" loading="lazy" />
     </div>
   </section>
 
@@ -104,7 +97,7 @@ const garaz = EKSPONATY.map(({id, auto}) => {
       </div>
       <ul class="karty">
         <li v-for="k in t.ludzie.karty" :key="k.id" :class="`karta-${k.id}`">
-          <img :src="`/obrazy/landing/karta-${k.id}.webp`" :alt="k.obraz" width="960" height="720" loading="lazy" decoding="async" />
+          <img :src="obraz(`karta-${k.id}`)" :alt="k.obraz" width="960" height="720" loading="lazy" decoding="async" />
           <div>
             <h3>{{ k.tytul }}</h3>
             <p>{{ k.tekst }}</p>
@@ -126,10 +119,10 @@ const garaz = EKSPONATY.map(({id, auto}) => {
       <p>{{ t.wszedzie.tekst }}</p>
       <div class="sprzet">
         <figure class="laptop">
-          <img src="/obrazy/landing/gra-komputer.webp" :alt="t.wszedzie.komputer" width="1440" height="900" loading="lazy" decoding="async" />
+          <img :src="obraz(`gra-komputer-${lang}`)" :alt="t.wszedzie.komputer" width="1280" height="800" loading="lazy" decoding="async" />
         </figure>
         <figure class="komorka">
-          <img src="/obrazy/landing/gra-telefon.webp" :alt="t.wszedzie.telefon" width="585" height="1266" loading="lazy" decoding="async" />
+          <img :src="obraz(`gra-telefon-${lang}`)" :alt="t.wszedzie.telefon" width="520" height="1125" loading="lazy" decoding="async" />
         </figure>
         <figure class="pad">
           <svg viewBox="0 0 240 160" role="img" :aria-label="t.wszedzie.pad">

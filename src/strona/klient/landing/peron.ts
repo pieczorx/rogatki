@@ -32,7 +32,13 @@ interface Podrozny {
   carry?: Doing['carry']
   gest?: 'macha' | 'smieje' | 'kibicuje' | 'tanczy' | 'salutuje'
 }
-const l = (animal: Look['animal'], fur: number, hat: Look['hat'], glasses: Look['glasses'], outfit: Look['outfit']): Look => ({animal, fur, hat, glasses, outfit})
+const l = (animal: Look['animal'], fur: number, hat: Look['hat'], glasses: Look['glasses'], outfit: Look['outfit']): Look => ({
+  animal,
+  fur,
+  hat,
+  glasses,
+  outfit
+})
 const TLUM: readonly Podrozny[] = [
   {look: l('zubr', 0, 'konduktor', 'brak', 'mundur'), x: -2.75, z: 0.66, yaw: 2.7, gest: 'salutuje'},
   {look: l('lis', 0, 'beret', 'brak', 'garnitur'), x: -2.2, z: 0.72, wait: 'gazeta'},
@@ -58,7 +64,19 @@ export const peron: Budowa = function* (pion) {
   const fleet = new Fleet(scene)
   const puffs = new Puffs(scene)
   const cast = new Cast(scene)
-  scene.add(bryla(grunt(wysokosc, [-46, 46], [-10, 48], [0, 0], () => ({...LAKA, skala: ['#8f8a86', '#9b958f'], szczyt: ['#f4f8fc'], progi: [6, 9]}), 0.8), false))
+  scene.add(
+    bryla(
+      grunt(
+        wysokosc,
+        [-46, 46],
+        [-10, 48],
+        [0, 0],
+        () => ({...LAKA, skala: ['#8f8a86', '#9b958f'], szczyt: ['#f4f8fc'], progi: [6, 9]}),
+        0.8
+      ),
+      false
+    )
+  )
   yield
 
   const things = new Batch()
@@ -77,7 +95,20 @@ export const peron: Budowa = function* (pion) {
   things.add(nameBoards(4, 'rail', 3, 'SPÓŹNIONA WLKP.'), 0, 0, 0)
   for (const x of [-2.6, 2.6]) things.add(stationShape(2, 'rail', x > 0 ? 1 : 2), x, 0, 0)
   yield
-  const domy = ['kamienica', 'kamzakopianska', 'kamwarszawska', 'ratusz', 'kamlodzka', 'cukiernia', 'dom', 'pizzeria', 'dom', 'lodziarnia', 'dom', 'chalupa'] as const
+  const domy = [
+    'kamienica',
+    'kamzakopianska',
+    'kamwarszawska',
+    'ratusz',
+    'kamlodzka',
+    'cukiernia',
+    'dom',
+    'pizzeria',
+    'dom',
+    'lodziarnia',
+    'dom',
+    'chalupa'
+  ] as const
   domy.forEach((id, i) => {
     const x = -9.6 + i * 1.75 + (id === 'ratusz' ? 0.2 : 0)
     things.add(buildingShape(id, i * 3 + 1), x, 0, 3.7 + (i % 3) * 0.35, PI)
@@ -167,7 +198,9 @@ export const peron: Budowa = function* (pion) {
     chmury.forEach((m, i) => (m.position.x = ((((i * 9.5 + t * 0.12) % 76) + 76) % 76) - 38))
 
     const k = gladko(0, 1, p) - 0.5
-    const oko: [number, number, number] = pion ? [0.1 - k * 0.8 + s.mx * 0.2, 1.5, -7] : [0.9 - k * 1.8 + s.mx * 0.3, 1.36 - s.my * 0.12, -5.5]
+    const oko: [number, number, number] = pion
+      ? [0.1 - k * 0.8 + s.mx * 0.2, 1.5, -7]
+      : [0.9 - k * 1.8 + s.mx * 0.3, 1.36 - s.my * 0.12, -5.5]
     const cel: [number, number, number] = pion ? [-0.1, 1.7, 0.4] : [0.55, 1.34, 0.4]
     return {
       ujecie: {

@@ -18,7 +18,9 @@ const kadry = {
   'imperium-3': {scena: 'imperium', p: 0.5, limit: miasto},
   'imperium-4': {scena: 'imperium', p: 0.7, limit: miasto},
   'imperium-5': {scena: 'imperium', p: 0.95, limit: miasto},
-  ...Object.fromEntries(['drezyna', 'pm36', 'en57', 'lodz-805na', 'maluch', 'lambo'].map(id => [`garaz-${id}`, {scena: 'garaz', p: 0.5, wybor: id}])),
+  ...Object.fromEntries(
+    ['drezyna', 'pm36', 'en57', 'lodz-805na', 'maluch', 'lambo'].map(id => [`garaz-${id}`, {scena: 'garaz', p: 0.5, wybor: id}])
+  ),
   'podroz-1': {scena: 'podroz', p: 0.125},
   'podroz-2': {scena: 'podroz', p: 0.375},
   'podroz-3': {scena: 'podroz', p: 0.625},
@@ -33,9 +35,17 @@ const zadania = Object.entries(kadry).flatMap(([nazwa, {limit, ...o}]) => [
   {nazwa: `${nazwa}-poziom`, o: {...o, szer: 1920, wys: 1200, gestosc: 1.5, limit: limit?.poziom ?? 150}},
   {nazwa: `${nazwa}-pion`, o: {...o, szer: 780, wys: 1688, gestosc: 1.5, limit: limit?.pion ?? 80}}
 ])
-for (const id of ['krowa', 'cudzy', 'handel', 'poscig', 'sniezki', 'telefon']) zadania.push({nazwa: `karta-${id}`, o: {karta: id, limit: 70}})
+for (const id of ['krowa', 'cudzy', 'handel', 'poscig', 'sniezki', 'telefon'])
+  zadania.push({nazwa: `karta-${id}`, o: {karta: id, limit: 70}})
 for (const id of ['drezyna', 'pm36', 'en57', 'lodz-805na', 'maluch', 'lambo']) zadania.push({nazwa: `ikona-${id}`, o: {ikona: id}})
 for (const nr of [1, 2]) zadania.push({nazwa: `parada-${nr}`, o: {parada: nr, limit: 110}})
+// Zrzuty z prawdziwej gry, osobne dla każdego języka: docs/zrzuty/<plik>.jpg, 1280×800 i 520×1125
+const zrzuty = {en: {komputer: 'gra', telefon: 'telefon'}, pl: {komputer: 'gra', telefon: 'telefon'}}
+for (const [jezyk, {komputer, telefon}] of Object.entries(zrzuty))
+  zadania.push(
+    {nazwa: `gra-komputer-${jezyk}`, o: {zrzut: komputer, limit: 160}},
+    {nazwa: `gra-telefon-${jezyk}`, o: {zrzut: telefon, limit: 70}}
+  )
 
 for (const {nazwa, o} of zadania) {
   if (tylko.length && !tylko.some(t => nazwa.startsWith(t))) continue

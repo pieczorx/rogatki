@@ -250,12 +250,7 @@ export class Pociag {
       const [a, b] = [trasa(s - c.za + polowa), trasa(s - c.za - polowa)]
       const kat = Math.atan2(b.z - a.z, a.x - b.x)
       const buja = sin(czas * 5.9 + c.za * 2.2) * 0.012
-      obrot.set(
-        sin(buja / 2) * cos(kat / 2),
-        sin(kat / 2) * cos(buja / 2),
-        -sin(kat / 2) * sin(buja / 2),
-        cos(kat / 2) * cos(buja / 2)
-      )
+      obrot.set(sin(buja / 2) * cos(kat / 2), sin(kat / 2) * cos(buja / 2), -sin(kat / 2) * sin(buja / 2), cos(kat / 2) * cos(buja / 2))
       miejsce.set((a.x + b.x) / 2, (a.y + b.y) / 2 + RAIL_LEVEL, (a.z + b.z) / 2)
       c.matrix.compose(miejsce, obrot, JEDEN)
       this.#stan(c, i, s, pelny, trzesie, swiatla)
@@ -312,7 +307,15 @@ export class Pociag {
           vz: naprzod.z * predkosc * 0.35
         })
       else if (Math.random() < 0.5)
-        puffs.add(p.x, p.y, p.z, {color: '#ffffff', size: 0.06, grow: 3.2, life: 0.7, vx: naprzod.x * 0.2, vy: 0.12, vz: (Math.random() - 0.5) * 1.2})
+        puffs.add(p.x, p.y, p.z, {
+          color: '#ffffff',
+          size: 0.06,
+          grow: 3.2,
+          life: 0.7,
+          vx: naprzod.x * 0.2,
+          vy: 0.12,
+          vz: (Math.random() - 0.5) * 1.2
+        })
     }
   }
 

@@ -22,9 +22,22 @@ const BUM = 0.4
 const KONIEC = 0.72
 
 const wysokosc = (x: number, z: number): number =>
-  max(-0.03, gladko(0.9, 6, abs(z)) * (0.3 + szum(x * 0.12, z * 0.12) * 1.1)) + max(0, -z - 20) * 0.26 * (0.6 + szum(x * 0.06, z * 0.07) * 1.2)
+  max(-0.03, gladko(0.9, 6, abs(z)) * (0.3 + szum(x * 0.12, z * 0.12) * 1.1)) +
+  max(0, -z - 20) * 0.26 * (0.6 + szum(x * 0.06, z * 0.07) * 1.2)
 
-const ZMIERZCH: Nastroj = {...mieszaj(ZLOTA, NOC, 0.52), azymut: -46, wysokosc: 22, slonce: '#ffb08a', moc: 2.1, gora: '#23379c', dol: '#fbb488', noc: 0.8, blask: 0.7, tlo: 1.8, ekspozycja: 1.18}
+const ZMIERZCH: Nastroj = {
+  ...mieszaj(ZLOTA, NOC, 0.52),
+  azymut: -46,
+  wysokosc: 22,
+  slonce: '#ffb08a',
+  moc: 2.1,
+  gora: '#23379c',
+  dol: '#fbb488',
+  noc: 0.8,
+  blask: 0.7,
+  tlo: 1.8,
+  ekspozycja: 1.18
+}
 
 /** Gdzie ląduje człon: przesunięcie w przód, w bok, obrót, przechył i jak wysoko podskoczy */
 type Lot = readonly [przod: number, bok: number, obrot: number, przechyl: number, zadarcie: number, skok: number]
@@ -43,14 +56,39 @@ const PRAWY: readonly Lot[] = [
   [0.45, 0.02, 0.03, 0, 0, 0.02]
 ]
 
-const RUPIECIE = ['kolo', 'zderzak', 'kolpak', 'lusterko', 'kapelusz', 'parasol', 'kolo', 'kapelusz', 'zderzak', 'parasol', 'kolpak', 'kolo'] as const
+const RUPIECIE = [
+  'kolo',
+  'zderzak',
+  'kolpak',
+  'lusterko',
+  'kapelusz',
+  'parasol',
+  'kolo',
+  'kapelusz',
+  'zderzak',
+  'parasol',
+  'kolpak',
+  'kolo'
+] as const
 
 export const kraksa: Budowa = function* (pion) {
   const scene = new Scene()
   new Sky(scene)
   const fleet = new Fleet(scene)
   const cast = new Cast(scene)
-  scene.add(bryla(grunt(wysokosc, [-50, 50], [-52, 9], [0, 0], () => ({...LAKA, skala: ['#8f8a86', '#9b958f'], szczyt: ['#f4f8fc'], progi: [5, 9]}), 0.8), false))
+  scene.add(
+    bryla(
+      grunt(
+        wysokosc,
+        [-50, 50],
+        [-52, 9],
+        [0, 0],
+        () => ({...LAKA, skala: ['#8f8a86', '#9b958f'], szczyt: ['#f4f8fc'], progi: [5, 9]}),
+        0.8
+      ),
+      false
+    )
+  )
   yield
   const things = new Batch()
   const line = linia([
@@ -123,7 +161,7 @@ export const kraksa: Budowa = function* (pion) {
 
     fleet.begin()
     const daleko = max(0, BUM - p) / BUM
-    const nos = -0.12 - daleko * 8.5
+    const nos = -0.12 - daleko * 6
     const ustaw = (skladu: Pociag, wPrzod: 1 | -1, loty: readonly Lot[]): void => {
       if (!po) {
         skladu.rysuj(fleet, wPrzod > 0 ? wPrawo : wLewo, nos, {czas: t})
@@ -170,7 +208,14 @@ export const kraksa: Budowa = function* (pion) {
     if (wchodza > 0)
       winni.forEach((kto, i) => {
         const strona = i ? 1 : -1
-        const d: Doing = {x: strona * mix(0.95, 0.27, wchodza), y: wysokosc(0, 1.75) + 0.02, z: 1.78, yaw: strona * -PI / 2 + strona * 0.55, speed: wchodza < 1 ? 0.7 : 0, scale: sprezyna(min(1, wchodza * 3))}
+        const d: Doing = {
+          x: strona * mix(0.95, 0.27, wchodza),
+          y: wysokosc(0, 1.75) + 0.02,
+          z: 1.78,
+          yaw: (strona * -PI) / 2 + strona * 0.55,
+          speed: wchodza < 1 ? 0.7 : 0,
+          scale: sprezyna(min(1, wchodza * 3))
+        }
         if (dt && wchodza >= 1 && Math.floor((t + i * 0.9) / 1.8) !== Math.floor((t - dt + i * 0.9) / 1.8)) kto.shout()
         kto.update(dt, d)
         kto.draw(cast, d)
@@ -191,7 +236,7 @@ export const kraksa: Budowa = function* (pion) {
       mix(0.95, 1.6, k) + cos(p * 700) * wstrzas,
       mix(6.6, 5.4, gladko(0.2, 0.75, p)) * daleki
     ]
-    const cel: [number, number, number] = [pion ? 0 : -0.55, pion ? 1.35 : 0.95, 0]
+    const cel: [number, number, number] = [pion ? 0 : -0.55, pion ? 2 : 0.95, 0]
     return {
       ujecie: {
         oko,

@@ -174,19 +174,20 @@ function* zbuduj(): Generator<void, Dekoracja> {
     'lodziarnia',
     'dom',
     'dom',
-    'kamienica',
+    'dom',
+    'sklepik',
     'dom',
     'dom',
-    'kamienica',
     'dom',
-    'dom'
+    'dom',
+    'lodziarnia'
   ] as const
   domy.forEach((id, i) => {
     const strona = i % 2 ? 1 : -1
     const z = -2.7 - floor(i / 2) * 1.32 - (i % 2) * 0.3
     put(buildingShape(id, i * 7 + 2), strona * (1.12 + los(i, 4) * 0.25), z, strona > 0 ? -PI / 2 : PI / 2)
   })
-  put(buildingShape('kosciol', 3), 3.5, -8.4, -0.5)
+  put(buildingShape('kosciol', 3), 2.7, -9.6, -0.5)
   put(buildingShape('wiatrak', 1), 13.4, -8.6, -0.7, 1.5)
   put(buildingShape('goralski', 2), 4.9, -12.6, -0.3)
   put(buildingShape('chalupa', 1), 2.35, -4.6, -0.3)
@@ -213,7 +214,13 @@ function* zbuduj(): Generator<void, Dekoracja> {
     const strona = i % 2 ? 1 : -1
     const x = strona * (1.9 + los(i, 71) ** 1.35 * 34)
     const z = 1 - los(i, 72) * 40
-    if (odToru(x, z) < 1.5 || (abs(x) < 2 && z > -12) || (z > -1.6 && x > -4 && x < 9) || (x > 1.5 && x - 1.5 > (4 - z) * 0.5 && x + 2 < (4.6 - z) * 0.8)) continue
+    if (
+      odToru(x, z) < 1.5 ||
+      (abs(x) < 2 && z > -12) ||
+      (z > -1.6 && x > -4 && x < 9) ||
+      (x > 1.5 && x - 1.5 > (4 - z) * 0.5 && x + 2 < (4.6 - z) * 0.8)
+    )
+      continue
     // Łąka przed lasem ma oddychać, więc bliżej drzewa rosną kępami
     if (z > -16 && szum(x * 0.21, z * 0.21) < 0.02) continue
     const rodzaje = z > -17 ? drzewa : lasy
@@ -331,7 +338,8 @@ function* zbuduj(): Generator<void, Dekoracja> {
     fleet.end()
 
     const mija = CZOLO + (pociag.dlugosc + 0.6) / (TEMPO * 1.25)
-    const otwarte = tryb === 'otwarty' ? gladko(0.4, 0.75, s.p) : f < 1.1 ? 1 : f < 2.2 ? 1 - gladko(1.1, 2.2, f) : gladko(mija + 0.3, mija + 1.7, f)
+    const otwarte =
+      tryb === 'otwarty' ? gladko(0.4, 0.75, s.p) : f < 1.1 ? 1 : f < 2.2 ? 1 - gladko(1.1, 2.2, f) : gladko(mija + 0.3, mija + 1.7, f)
     const zamkniete = otwarte < 0.55
     if (!dt || (f > mija + 1.9 && zlamany)) zlamany = zlamany && f < mija + 1.9
 
@@ -358,10 +366,24 @@ function* zbuduj(): Generator<void, Dekoracja> {
       lapy.forEach((l, n) => (l.rotation.x = (n ? 1 : -1) * (0.35 + abs(sin(t * 9 + n)) * 0.7 * panika)))
       if (z > 0.2 && f >= UCIECZKA && !zlamany && tryb === 'utkniety') {
         zlamany = true
-        puffs.burst(0, 0.32, 0.45, 10, 1.6, ['#d8322a', '#f7f5ee', '#d5a765'], {kind: 'lisc', size: 0.07, vy: 2, vz: 1.6, fall: 3.4, life: 0.9})
+        puffs.burst(0, 0.32, 0.45, 10, 1.6, ['#d8322a', '#f7f5ee', '#d5a765'], {
+          kind: 'lisc',
+          size: 0.07,
+          vy: 2,
+          vz: 1.6,
+          fall: 3.4,
+          life: 0.9
+        })
       }
       if (f >= UCIECZKA && f < UCIECZKA + 1.4 && dt && tryb === 'utkniety')
-        puffs.add(x + (los(floor(t * 60), 1) - 0.5) * 0.2, 0.08, z - 0.25, {color: '#d9d0c2', size: 0.09, grow: 3, life: 0.8, vy: 0.3, vz: -0.4})
+        puffs.add(x + (los(floor(t * 60), 1) - 0.5) * 0.2, 0.08, z - 0.25, {
+          color: '#d9d0c2',
+          size: 0.09,
+          grow: 3,
+          life: 0.8,
+          vy: 0.3,
+          vz: -0.4
+        })
     })
 
     // Kawałek szlabanu leci w stronę widza
@@ -416,7 +438,11 @@ function* zbuduj(): Generator<void, Dekoracja> {
   return gotowa
 }
 
-const mysz = (oko: Ujecie['oko'], s: Stan, sila: number): Ujecie['oko'] => [oko[0] + s.mx * sila, oko[1] - s.my * sila * 0.35, oko[2] - s.mx * sila * 0.6]
+const mysz = (oko: Ujecie['oko'], s: Stan, sila: number): Ujecie['oko'] => [
+  oko[0] + s.mx * sila,
+  oko[1] - s.my * sila * 0.35,
+  oko[2] - s.mx * sila * 0.6
+]
 
 const HERO: Nastroj = {...RANEK, azymut: -78, wysokosc: 26, gora: '#2a9aea', dol: '#fdf1de', nasycenie: 1.12, ekspozycja: 1.1}
 
@@ -470,8 +496,8 @@ export const final: Budowa = function* (pion) {
     const k = gladko(0.1, 0.8, s.p)
     return {
       ujecie: {
-        oko: mysz(mixV(pion ? [0, 1.5, 6.2] : [0, 1.35, 5.9], pion ? [0, 1.25, 5.2] : [0, 1.12, 5.1], k), s, 0.16),
-        cel: pion ? [0, 1.62, -2] : [0, 1.3, -2],
+        oko: mysz(mixV(pion ? [0, 1.5, 6.2] : [0, 1.6, 7.2], pion ? [0, 1.25, 5.2] : [0, 1.42, 6.4], k), s, 0.16),
+        cel: pion ? [0, 1.75, -2] : [0, 1.72, -2],
         kat: pion ? 44 : 34,
         ostrosc: 4.2,
         przed: 2,

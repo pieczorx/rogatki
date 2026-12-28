@@ -43,6 +43,10 @@ export function film(rozdzialy: ReadonlyMap<string, HTMLElement>, gotowe: (id: s
       {co: 'start', ekran: ekran(), plotna: gotowePlotna},
       gotowePlotna.map(([, c]) => c)
     )
-    ok({wiesci: lista => wyslij({co: 'wiesci', lista}), mysz: (x, y) => wyslij({co: 'mysz', x, y}), rozmiar: () => wyslij({co: 'ekran', ekran: ekran()})})
+    ok({
+      wiesci: lista => wyslij({co: 'wiesci', lista}),
+      mysz: (x, y) => wyslij({co: 'mysz', x, y}),
+      rozmiar: () => wyslij({co: 'ekran', ekran: ekran()})
+    })
   })
 }

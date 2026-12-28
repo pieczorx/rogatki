@@ -90,7 +90,10 @@ const PL: Tresc = {
   },
   podroz: {
     kroki: [
-      {tytul: 'Przewijaj. Ty prowadzisz.', tekst: `Za oknem ${ILE.krainy} ${odmien(ILE.krainy, 'kraina', 'krainy', 'krain')}. W tej płatki lecą cały rok i nikt nie zamiata.`},
+      {
+        tytul: 'Przewijaj. Ty prowadzisz.',
+        tekst: `Za oknem ${ILE.krainy} ${odmien(ILE.krainy, 'kraina', 'krainy', 'krain')}. W tej płatki lecą cały rok i nikt nie zamiata.`
+      },
       {tytul: 'Lew śpi. Nie trąb.', tekst: 'Ma zwolnienie do piątku. Żyrafa tylko zagląda do wagonu.'},
       {tytul: 'Nad morze bez przesiadki.', tekst: 'Flamingi, kokosy i krowa, która nie umie wyjaśnić, skąd się tu wzięła.'},
       {tytul: 'Pingwiny czekają od wtorku.', tekst: 'Zapada noc, świecą okna, a pociąg jest o czasie. To ostatnie to fikcja.'}
@@ -108,12 +111,37 @@ const PL: Tresc = {
     obraz: 'Peron pełen zwierząt w kapeluszach, a na torze przed pociągiem stoi krowa',
     naZywo: 'Teraz w grze',
     karty: [
-      {id: 'krowa', tytul: `Krowa na torze: ${COW_COST} zł`, tekst: 'Najtańszy sposób, żeby ktoś o tobie pomyślał.', obraz: 'Krowa stoi na torze przed lokomotywą'},
-      {id: 'cudzy', tytul: 'Wsiadasz do cudzego pociągu', tekst: 'Bilet kosztuje grosze, a za hamowanie wini się właściciela.', obraz: 'Zwierzęta czekają na peronie na pociąg'},
-      {id: 'handel', tytul: 'Handel dalekobieżny', tekst: 'Tu tanio, tam nawet dziewięć razy drożej. Różnica nazywa się przedsiębiorczość.', obraz: 'Dwa zwierzęta targują się przy straganie'},
+      {
+        id: 'krowa',
+        tytul: `Krowa na torze: ${COW_COST} zł`,
+        tekst: 'Najtańszy sposób, żeby ktoś o tobie pomyślał.',
+        obraz: 'Krowa stoi na torze przed lokomotywą'
+      },
+      {
+        id: 'cudzy',
+        tytul: 'Wsiadasz do cudzego pociągu',
+        tekst: 'Bilet kosztuje grosze, a za hamowanie wini się właściciela.',
+        obraz: 'Zwierzęta czekają na peronie na pociąg'
+      },
+      {
+        id: 'handel',
+        tytul: 'Handel dalekobieżny',
+        tekst: 'Tu tanio, tam nawet dziewięć razy drożej. Różnica nazywa się przedsiębiorczość.',
+        obraz: 'Dwa zwierzęta targują się przy straganie'
+      },
       {id: 'poscig', tytul: 'Policja łapie 98 na 100', tekst: 'Ktoś musi być tą dwójką.', obraz: 'Radiowóz goni żółte sportowe auto'},
-      {id: 'sniezki', tytul: 'Zimą śnieżki, latem pomidory', tekst: 'Dyplomacja ma swoje granice.', obraz: 'Dwa zwierzęta obrzucają się śnieżkami'},
-      {id: 'telefon', tytul: 'Telefon ze znajomymi', tekst: 'Piszesz „gdzie jesteś?”. Odpisuje, że na przejeździe. Od godziny.', obraz: 'Zwierzę z telefonem przy zamkniętych rogatkach'}
+      {
+        id: 'sniezki',
+        tytul: 'Zimą śnieżki, latem pomidory',
+        tekst: 'Dyplomacja ma swoje granice.',
+        obraz: 'Dwa zwierzęta obrzucają się śnieżkami'
+      },
+      {
+        id: 'telefon',
+        tytul: 'Telefon ze znajomymi',
+        tekst: 'Piszesz „gdzie jesteś?”. Odpisuje, że na przejeździe. Od godziny.',
+        obraz: 'Zwierzę z telefonem przy zamkniętych rogatkach'
+      }
     ]
   },
   kraksa: {
@@ -122,7 +150,11 @@ const PL: Tresc = {
       {tytul: 'Semafor był w planach.', tekst: 'Plany były w tym drugim pociągu.'},
       {tytul: 'Winny: ten drugi.', tekst: `Naprawa kosztuje najwyżej ${REPAIR_MOST} zł. Duma osobno.`}
     ],
-    obrazy: ['Dwa pociągi jadą na siebie po jednym torze', 'Pociągi zderzają się w chmurze dymu, latają parasole i kapelusze', 'Lokomotywy oparte o siebie, a przed nimi kłócą się dwaj maszyniści'],
+    obrazy: [
+      'Dwa pociągi jadą na siebie po jednym torze',
+      'Pociągi zderzają się w chmurze dymu, latają parasole i kapelusze',
+      'Lokomotywy oparte o siebie, a przed nimi kłócą się dwaj maszyniści'
+    ],
     cofnij: 'Przewiń w górę, żeby cofnąć. W grze się nie da.'
   },
   wszedzie: {
@@ -135,12 +167,30 @@ const PL: Tresc = {
   pytania: {
     tytul: 'Pytania z peronu',
     lista: [
-      ['Czy to naprawdę jest za darmo?', 'Tak. Rogatki to darmowa gra przeglądarkowa, a jej kod leży na GitHubie, więc można nawet sprawdzić, jak działa krowa.'],
-      ['Czy muszę coś pobrać albo założyć konto?', 'Nie. Klikasz „Graj” i jesteś w grze. Twoją postacią jest kod zapisany w przeglądarce, a przeniesiesz ją na drugie urządzenie w ustawieniach. Kodu lepiej nie gubić, bo nikt nie zrobił kopii.'],
-      ['O co w tym chodzi?', 'To sandbox kolejowy, budowanie miasta i trochę życia na wsi. Kładziesz tory, kupujesz pociągi, stawiasz domy i sklepy, a w przerwach łowisz ryby. Końca nie ma, jest za to Wieża Ajfla.'],
-      ['Mogę grać ze znajomymi?', 'Tak, wszyscy są na tej samej mapie. Można razem budować linię, jeździć cudzymi pociągami, handlować i robić wyścigi. Można też postawić znajomemu krowę na torze, ale o tym on dowie się pierwszy.'],
-      ['Czy pójdzie na telefonie?', 'Tak, steruje się palcem. Na komputerze działa klawiatura z myszą albo pad. Im nowsza przeglądarka, tym mniej marudzi.'],
-      ['Co robi ten żółty znak na szlabanie?', 'Mówi „wyłam mnie” i mówi to serio, bo szlaban wolno wyłamać. Kierowcy w grze o tym nie wiedzą, dlatego stoją i machają łapami.']
+      [
+        'Czy to naprawdę jest za darmo?',
+        'Tak. Rogatki to darmowa gra przeglądarkowa, a jej kod leży na GitHubie, więc można nawet sprawdzić, jak działa krowa.'
+      ],
+      [
+        'Czy muszę coś pobrać albo założyć konto?',
+        'Nie. Klikasz „Graj” i jesteś w grze. Twoją postacią jest kod zapisany w przeglądarce, a przeniesiesz ją na drugie urządzenie w ustawieniach. Kodu lepiej nie gubić, bo nikt nie zrobił kopii.'
+      ],
+      [
+        'O co w tym chodzi?',
+        'To sandbox kolejowy, budowanie miasta i trochę życia na wsi. Kładziesz tory, kupujesz pociągi, stawiasz domy i sklepy, a w przerwach łowisz ryby. Końca nie ma, jest za to Wieża Ajfla.'
+      ],
+      [
+        'Mogę grać ze znajomymi?',
+        'Tak, wszyscy są na tej samej mapie. Można razem budować linię, jeździć cudzymi pociągami, handlować i robić wyścigi. Można też postawić znajomemu krowę na torze, ale o tym on dowie się pierwszy.'
+      ],
+      [
+        'Czy pójdzie na telefonie?',
+        'Tak, steruje się palcem. Na komputerze działa klawiatura z myszą albo pad. Im nowsza przeglądarka, tym mniej marudzi.'
+      ],
+      [
+        'Co robi ten żółty znak na szlabanie?',
+        'Mówi „wyłam mnie” i mówi to serio, bo szlaban wolno wyłamać. Kierowcy w grze o tym nie wiedzą, dlatego stoją i machają łapami.'
+      ]
     ],
     wiecej: 'Reszta odpowiedzi jest w wiki'
   },
@@ -199,10 +249,16 @@ const EN: Tresc = {
   },
   podroz: {
     kroki: [
-      {tytul: 'Keep scrolling. You’re driving.', tekst: `There are ${ILE.krainy} regions out of the window. In this one it rains petals all year and nobody sweeps up.`},
+      {
+        tytul: 'Keep scrolling. You’re driving.',
+        tekst: `There are ${ILE.krainy} regions out of the window. In this one it rains petals all year and nobody sweeps up.`
+      },
       {tytul: 'The lion’s asleep. Don’t toot.', tekst: 'He’s signed off until Friday. The giraffe is just being nosy.'},
       {tytul: 'Straight to the seaside.', tekst: 'Flamingos, coconuts, and a cow who can’t explain how she got here.'},
-      {tytul: 'The penguins have been here since Tuesday.', tekst: 'Night falls, the windows glow, and the train is on time. That last bit is fiction.'}
+      {
+        tytul: 'The penguins have been here since Tuesday.',
+        tekst: 'Night falls, the windows glow, and the train is on time. That last bit is fiction.'
+      }
     ],
     obrazy: [
       'A steam train passes cherry blossom, a red gate and a pagoda',
@@ -217,12 +273,42 @@ const EN: Tresc = {
     obraz: 'A platform full of animals in hats, and a cow on the track in front of the train',
     naZywo: 'In the game right now',
     karty: [
-      {id: 'krowa', tytul: `Cow on the line: ${COW_COST} zł`, tekst: 'The cheapest way to be on someone’s mind.', obraz: 'A cow stands on the track in front of an engine'},
-      {id: 'cudzy', tytul: 'Ride other people’s trains', tekst: 'Tickets cost pennies, and the braking is somebody else’s fault.', obraz: 'Animals wait on a platform for a train'},
-      {id: 'handel', tytul: 'Buy here, sell there', tekst: 'Up to nine times the price, two regions over. It’s not greed, it’s freight.', obraz: 'Two animals haggle at a market stall'},
-      {id: 'poscig', tytul: 'The police catch 98 in 100', tekst: 'Someone has to be the other two.', obraz: 'A police car chases a yellow supercar'},
-      {id: 'sniezki', tytul: 'Snowballs in winter, tomatoes in summer', tekst: 'Diplomacy has its limits.', obraz: 'Two animals throw snowballs at each other'},
-      {id: 'telefon', tytul: 'A phone with your friends in it', tekst: 'You text “where are you?”. The crossing, they say. For an hour now.', obraz: 'An animal with a phone waits at closed barriers'}
+      {
+        id: 'krowa',
+        tytul: `Cow on the line: ${COW_COST} zł`,
+        tekst: 'The cheapest way to be on someone’s mind.',
+        obraz: 'A cow stands on the track in front of an engine'
+      },
+      {
+        id: 'cudzy',
+        tytul: 'Ride other people’s trains',
+        tekst: 'Tickets cost pennies, and the braking is somebody else’s fault.',
+        obraz: 'Animals wait on a platform for a train'
+      },
+      {
+        id: 'handel',
+        tytul: 'Buy here, sell there',
+        tekst: 'Up to nine times the price, two regions over. It’s not greed, it’s freight.',
+        obraz: 'Two animals haggle at a market stall'
+      },
+      {
+        id: 'poscig',
+        tytul: 'The police catch 98 in 100',
+        tekst: 'Someone has to be the other two.',
+        obraz: 'A police car chases a yellow supercar'
+      },
+      {
+        id: 'sniezki',
+        tytul: 'Snowballs in winter, tomatoes in summer',
+        tekst: 'Diplomacy has its limits.',
+        obraz: 'Two animals throw snowballs at each other'
+      },
+      {
+        id: 'telefon',
+        tytul: 'A phone with your friends in it',
+        tekst: 'You text “where are you?”. The crossing, they say. For an hour now.',
+        obraz: 'An animal with a phone waits at closed barriers'
+      }
     ]
   },
   kraksa: {
@@ -231,7 +317,11 @@ const EN: Tresc = {
       {tytul: 'There were plans for a signal.', tekst: 'The plans were on the other train.'},
       {tytul: 'It was the other one’s fault.', tekst: `Repairs never cost more than ${REPAIR_MOST} zł. Dignity is extra.`}
     ],
-    obrazy: ['Two trains head for each other on a single track', 'The trains collide in a cloud of smoke, with umbrellas and hats in the air', 'Two engines lean on each other while their drivers argue'],
+    obrazy: [
+      'Two trains head for each other on a single track',
+      'The trains collide in a cloud of smoke, with umbrellas and hats in the air',
+      'Two engines lean on each other while their drivers argue'
+    ],
     cofnij: 'Scroll up to undo it. The game won’t let you.'
   },
   wszedzie: {
@@ -245,11 +335,26 @@ const EN: Tresc = {
     tytul: 'Questions from the platform',
     lista: [
       ['Is it really free?', 'Yes. Rogatki is a free browser game and the code is on GitHub, so you can even look up how the cow works.'],
-      ['Do I need to download anything or sign up?', 'No. Click “Play” and you’re in. Your character is a code kept in your browser, and you can move it to another device in the settings. Do look after it, as nobody kept a copy.'],
-      ['What do you actually do?', 'It’s a railway sandbox, a city builder and a bit of country life. You lay track, buy trains, put up houses and shops, and go fishing in between. There’s no ending, but there is an Eyeful Tower.'],
-      ['Can I play with friends?', 'Yes, everyone is on the same map. You can build a line together, ride each other’s trains, trade and race. You can also put a cow on a friend’s track, though they’ll be the first to hear about it.'],
-      ['Will it run on my phone?', 'Yes, you play with your thumbs. On a computer you can use a keyboard and mouse or a gamepad. The newer the browser, the less it grumbles.'],
-      ['What does “rogatki” mean?', 'The barriers at a level crossing. In this game you’re allowed to drive straight through them. The other drivers don’t know that, so they stop on the track and wave.']
+      [
+        'Do I need to download anything or sign up?',
+        'No. Click “Play” and you’re in. Your character is a code kept in your browser, and you can move it to another device in the settings. Do look after it, as nobody kept a copy.'
+      ],
+      [
+        'What do you actually do?',
+        'It’s a railway sandbox, a city builder and a bit of country life. You lay track, buy trains, put up houses and shops, and go fishing in between. There’s no ending, but there is an Eyeful Tower.'
+      ],
+      [
+        'Can I play with friends?',
+        'Yes, everyone is on the same map. You can build a line together, ride each other’s trains, trade and race. You can also put a cow on a friend’s track, though they’ll be the first to hear about it.'
+      ],
+      [
+        'Will it run on my phone?',
+        'Yes, you play with your thumbs. On a computer you can use a keyboard and mouse or a gamepad. The newer the browser, the less it grumbles.'
+      ],
+      [
+        'What does “rogatki” mean?',
+        'The barriers at a level crossing. In this game you’re allowed to drive straight through them. The other drivers don’t know that, so they stop on the track and wave.'
+      ]
     ],
     wiecej: 'The rest of the answers are in the wiki'
   },
