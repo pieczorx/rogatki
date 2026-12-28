@@ -663,7 +663,8 @@ export class Plac {
         p.arm(s, 0.9 * (1 - macha) + 0.35 * macha, 0.35 + macha * (1.9 + sin(f) * 0.45), 0.5 * (1 - macha), macha * 0.4, 0.25 * (1 - macha))
       }
       if (telefon) p.arm(-1, 0.55, 1.05, 0, 2.05).add(B.HEAD, 0, 0, -0.14)
-      p.shift(B.PUPILS, oczy[0] * 0.85, oczy[1] * 0.8)
+      // Białko jest pochylone na bok głowy, więc źrenica, która jedzie w bok, musi się też wysunąć, bo inaczej w nim tonie
+      p.shift(B.PUPILS, oczy[0] * 0.62, oczy[1] * 0.8, abs(oczy[0]) * 0.45)
       mood(p, mina, sila)
       // Mina szoku zmniejsza źrenice razem z ich rozstawem i z bliska robi zeza
       if (mina === 'szok') p.size(B.PUPILS, 1 - 0.06 * sila, 1 - 0.3 * sila, 1)
