@@ -24,7 +24,7 @@ The distance is measured in a straight line between the stations. Bends, detours
 | 200      | 27 zł                | 38 zł             | 76 zł      |
 | 500      | 64 zł                | 92 zł             | 184 zł     |
 
-Two conclusions. First, under 30 tiles the ticket shrinks to pennies, and under 14 tiles nobody rides at all, because walking is quicker. The other side of the street is not a journey. Secondly, comfort multiplies everything, so [soft seats and air conditioning](@wiki/pociagi-i-wagony) pay back fastest on long lines.
+Two conclusions. First, under 30 tiles the ticket shrinks to pennies, and nobody waits for a train that goes less than 14 tiles, because walking is quicker. People take a tram from 10 tiles up. Secondly, comfort multiplies everything, so [soft seats and air conditioning](@wiki/pociagi-i-wagony) pay back fastest on long lines.
 
 ## Who takes a cut?
 

@@ -180,6 +180,8 @@ export interface Station {
   y: number
   axis: Dir
   side: Dir
+  /** Przystanek w polu toru: na chodniku, wysepce albo podniesionej jezdni, bez osobnego pola na peron */
+  waski?: true
   level: number
   owner: number
   town: number | null

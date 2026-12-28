@@ -91,6 +91,7 @@ import {hornStatek, leaveStatek, steerStatek, stepStatki} from './sim/statki.ts'
 import {Occupancy} from './sim/zajetosc.ts'
 import {stepTowns} from './sim/towns.ts'
 import {specOf, stepTrain} from './sim/trains.ts'
+import {stepTramwaje} from './sim/tramwaje.ts'
 import {stepAccidents} from './sim/wypadki.ts'
 import {comeBack, greet, stepLand, stepRent, totalIncome} from './sim/ziemia.ts'
 import {
@@ -739,6 +740,7 @@ export class Game {
       stepTrials(this)
     }
     stepAccidents(this)
+    stepTramwaje(this)
     if (this.tick % 3 === 0) for (const t of this.world.trains.values()) exchange(this, t, dt * 3)
     if (this.tick % 5 === 0) this.#explorers()
     this.#survey()
@@ -1075,6 +1077,7 @@ export class Game {
       road: raw(c.road),
       wire: raw(c.wire),
       surface: raw(c.surface),
+      pasy: c.pasy && raw(new Uint8Array(c.pasy.buffer, c.pasy.byteOffset, c.pasy.byteLength)),
       plots: w.plotsIn(key),
       parcels: w.parcelsIn(key).map(plot => parcelInfo(this, plot)),
       bridges: w.bridgesIn(key).map(bridgeInfo),

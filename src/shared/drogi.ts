@@ -193,6 +193,9 @@ type Paths = Pick<RoadView, 'road' | 'surface'>
 /** Czy to chodnik, deptak albo ścieżka, a nie jezdnia */
 export const footAt = (view: Paths, x: number, y: number): boolean => view.road(x, y) !== 0 && roadType(view.surface(x, y)).foot === true
 
+/** Czy tędy jeżdżą auta */
+export const carAt = (view: Paths, x: number, y: number): boolean => view.road(x, y) !== 0 && !footAt(view, x, y)
+
 /** Ramiona jezdni na tym polu. Chodnik, który dochodzi do ulicy, nie robi z niej skrzyżowania. */
 export function carMask(view: Paths, x: number, y: number): number {
   let mask = view.road(x, y) & 0b01010101

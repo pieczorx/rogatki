@@ -4,6 +4,7 @@ import {countDirs, type Dir, dirsOf, DX, DY, hasDir, isDiagonal, opposite, SIDES
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {hash} from '../../shared/random.ts'
 import type {StationInfo, TownInfo} from '../../shared/protocol.ts'
+import {blizniak} from '../../shared/tramwaj.ts'
 import {isBuildable} from '../../shared/worldgen.ts'
 import {ui} from '../state.ts'
 import {world} from '../world.ts'
@@ -12,8 +13,10 @@ import {Shape, SIEC, WORLD} from './kit.ts'
 import {label, setLabel, sizeLabel} from './labels.ts'
 import {lamps} from './lamps.ts'
 import {write} from './models/napisy.ts'
-import {type Dial, nameBoards, stationModel} from './models/stations.ts'
+import {DACHY} from './models/przystanki-tram.ts'
+import {type Dial, nameBoards, stationModel, stationShape} from './models/stations.ts'
 import {C, stick} from './models/tools.ts'
+import {perony, ulica, ZANURZENIE} from './torowisko.ts'
 import {ownerColor} from './town.ts'
 import {levelOf} from './tracks.ts'
 
@@ -102,7 +105,9 @@ export class Signs {
     // Tor pod peronem mógł dojść później niż sama stacja, a z nim zmienia się wysokość
     world.on('tiles', tiles => {
       const keys = new Set(tiles.map(t => tileKey(t.x, t.y)))
-      for (const s of this.#stations.values()) if (keys.has(tileKey(s.info.x, s.info.y))) this.#put(s.info)
+      for (const {info: s} of this.#stations.values())
+        if (keys.has(tileKey(s.x, s.y)) || (s.layer === 'tram' && SIDES.some(d => keys.has(tileKey(s.x + DX[d], s.y + DY[d])))))
+          this.#put(s)
       this.#recheck()
     })
     world.on('renamed', ({id}) => {
@@ -129,8 +134,12 @@ export class Signs {
   }
 
   #put(info: StationInfo): void {
-    const level = levelOf(info.x, info.y)
-    const key = `${info.level}${info.side}${info.layer}${info.name}${level.toFixed(2)}`
+    const {drugi} = perony(info)
+    // Wąskie modele stoją na jezdni, a własne torowisko leży od niej wyżej
+    const lift = info.layer === 'tram' && ulica(info.x, info.y) === 'wydzielone' ? ZANURZENIE : 0
+    const waski = info.waski && (drugi ? 'para' : 'jeden')
+    const level = levelOf(info.x, info.y) + (waski ? lift : 0)
+    const key = `${waski}${drugi}` + `${info.level}${info.side}${info.layer}${info.name}${level.toFixed(2)}`
     const old = this.#stations.get(info.id)
     if (old?.key === key) {
       old.info = info
@@ -138,12 +147,21 @@ export class Signs {
     }
     this.#remove(info.id)
     const seed = hash(info.x, info.y, 3)
-    const model = stationModel(info.level, info.layer, seed)
+    const model = stationModel(info.level, info.layer, seed, waski)
     const turn = Math.atan2(DX[info.side], DY[info.side])
     const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
     const [ox, oz] = [info.x + 0.5, info.y + 0.5]
     const at = (x: number, z: number): {x: number; z: number} => ({x: ox + x * cos + z * sin, z: oz - x * sin + z * cos})
-    const all = new Shape().add(model.shape).add(nameBoards(info.level, info.layer, seed, info.name))
+    const all = new Shape().add(model.shape).add(nameBoards(info.level, info.layer, seed, info.name, waski))
+    if (drugi) {
+      // Peron po drugiej stronie pary torów. Bliźniak leży zawsze po stronie bez chodnika.
+      const up = waski ? 0 : lift
+      const twin = blizniak(world, info)!
+      const away = (twin.x - info.x) * DX[info.side] + (twin.y - info.y) * DY[info.side]
+      if (away < 0)
+        for (const s of [stationShape(info.level, 'tram', seed, 'drugi'), nameBoards(info.level, 'tram', seed, info.name, 'drugi')])
+          all.add(s, 0, up, -1, Math.PI)
+    }
     const body = new Mesh(all.build(), SIEC)
     body.castShadow = body.receiveShadow = true
     body.position.set(ox, level, oz)
@@ -203,9 +221,10 @@ export class Signs {
       if (!near) continue
       setLabel(s.name, info.name, 'tablica')
       sizeLabel(s.name, grow)
-      const y = s.level + ROOFS[info.layer][Math.min(5, info.level) - 1]!
-      const x = info.x + 0.5 + DX[info.side] * 0.75
-      const z = info.y + 0.5 + DY[info.side] * 0.75
+      const y = s.level + (info.waski ? DACHY : ROOFS[info.layer])[Math.min(5, info.level) - 1]!
+      const off = info.waski ? 0.4 : 0.75
+      const x = info.x + 0.5 + DX[info.side] * off
+      const z = info.y + 0.5 + DY[info.side] * off
       s.name.position.set(x, y + 0.34 * grow, z)
       let count = 0
       for (const [, n] of info.waiting) count += n

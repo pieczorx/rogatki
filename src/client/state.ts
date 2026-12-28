@@ -225,7 +225,12 @@ export const phone = reactive({
 
 /** Co ma przód i tył, to da się obrócić */
 export const turnable = (tool: BuildTool | null): boolean =>
-  tool?.kind === 'semafor' || tool?.kind === 'most' || tool?.kind === 'budynek' || tool?.kind === 'ozdoba' || !!ui.plan?.turns
+  tool?.kind === 'semafor' ||
+  tool?.kind === 'most' ||
+  tool?.kind === 'budynek' ||
+  tool?.kind === 'ozdoba' ||
+  (tool?.kind === 'tor' && tool.layer === 'tram') ||
+  !!ui.plan?.turns
 
 /** Którędy patrzy semafor pod wskaźnikiem; zmienia go obrót */
 export const facing = reactive({
@@ -234,6 +239,9 @@ export const facing = reactive({
   /** Nazwa nowej osady; null, zanim się ją wylosuje */
   name: null as string | null
 })
+
+/** Jak kłaść następny tor tramwajowy. Zostaje na całą grę, bo nikt nie zmienia zdania co odcinek. */
+export const torowisko = reactive({para: true, podklad: 0, petla: false})
 
 /** Wypełnia je net.ts i game.ts. Panele i wejście wołają tylko to, więc nie zależą od sieci ani od obrazu 3D. */
 export const actions = {

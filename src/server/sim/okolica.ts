@@ -1,13 +1,16 @@
 import {MAX_STATION_LEVEL} from '../../shared/balance.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {yearAt} from '../../shared/climate.ts'
-import {serves, stopReach} from '../../shared/miasta.ts'
+import {serves, stopFor, stopReach} from '../../shared/miasta.ts'
 import type {Layer} from '../../shared/rail.ts'
 import {RESORT_PULL} from '../../shared/seasons.ts'
 import type {Game} from '../game.ts'
 import type {Station} from '../types.ts'
 
-/** Co jest w zasięgu przystanku: każdy dom i zakład idzie do najbliższego, więc dwa obok siebie dzielą się okolicą */
+/**
+ * Co jest w zasięgu przystanku: każdy dom i zakład idzie do najbliższego, więc dwa obok siebie dzielą się okolicą.
+ * Pociąg i tramwaj stoją czasem pod tym samym domem: wtedy ludzie wybierają, a `shared` pamięta, ilu ich jest.
+ */
 export interface Area {
   people: number
   /** Ludzie w pracy */
@@ -16,6 +19,8 @@ export interface Area {
   visitors: number
   /** Miejscowość -> ilu jej mieszkańców i pracowników */
   towns: Map<number, number>
+  /** Przystanek innej kolei -> ilu tych samych podróżnych może pójść na niego zamiast tutaj */
+  shared: Map<number, number>
 }
 
 export interface Spot {
@@ -32,12 +37,14 @@ export function areaAt(g: Game, s: Spot): Area {
   const reach = stopReach(s.level)
   const [x, y] = [s.x + 0.5, s.y + 0.5]
   const rivals: Station[] = []
+  const others: Station[] = []
   for (const id of w.stationGrid.near(x, y, reach + stopReach(MAX_STATION_LEVEL))) {
     const o = w.stations.get(id)!
-    if (o.layer === s.layer && id !== s.id) rivals.push(o)
+    if (o.layer !== s.layer) others.push(o)
+    else if (id !== s.id) rivals.push(o)
   }
   const resorts = RESORT_PULL[yearAt(g.time).season]
-  const out: Area = {people: 0, workers: 0, visitors: 0, towns: new Map()}
+  const out: Area = {people: 0, workers: 0, visitors: 0, towns: new Map(), shared: new Map()}
   for (const id of w.buildingGrid.near(x, y, reach + 4)) {
     const b = w.buildings.get(id)!
     const type = buildingType(b.type)
@@ -50,6 +57,8 @@ export function areaAt(g: Game, s: Spot): Area {
     out.workers += workers
     out.visitors += visitors
     if (b.town !== null) out.towns.set(b.town, (out.towns.get(b.town) ?? 0) + people + workers)
+    const other = stopFor(others, b.x + type.size / 2, b.y + type.size / 2, type.size)
+    if (other) out.shared.set(other.id, (out.shared.get(other.id) ?? 0) + sourceOf({people, workers}))
   }
   return out
 }
@@ -76,4 +85,4 @@ export function stirStops(g: Game, x: number, y: number): void {
 export const pullOf = (a: Area): number => (a.people + a.workers) ** 0.6 + a.visitors * 2.5
 
 /** Ilu ludzi w ogóle mogłoby stąd wyjechać; kto przyszedł do pracy, ten kiedyś z niej wraca */
-export const sourceOf = (a: Area): number => a.people + a.workers * 0.5
+export const sourceOf = (a: Pick<Area, 'people' | 'workers'>): number => a.people + a.workers * 0.5

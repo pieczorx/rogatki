@@ -2,7 +2,7 @@ import {BUILD_RANGE, REFUND} from '../../shared/balance.ts'
 import {OZDOBY, type OzdobaType, ozdobaType} from '../../shared/catalog/ozdoby.ts'
 import {chunkAt, distance, inWorld, type Point, tileKey} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
-import {clash, cleanText, onLane, placeError, PLOT_TRINKETS, SCENE_REACH, SNAP, trinketLimit, wallOn} from '../../shared/ozdoby.ts'
+import {clash, cleanText, onLane, onTram, placeError, PLOT_TRINKETS, SCENE_REACH, SNAP, trinketLimit, wallOn} from '../../shared/ozdoby.ts'
 import type {OzdobaInfo} from '../../shared/protocol.ts'
 import {vulgar} from '../../shared/slownictwo.ts'
 import {cleanColor, isEfekt, isScena, SCENY} from '../../shared/swiatlo.ts'
@@ -177,7 +177,9 @@ export function sweepOzdoby(g: Game, tiles: Iterable<Point>): void {
       const bad = ozdobaType(o.type).mount
         ? !wallOn(w, x, y)
         : w.rail(x, y) !== 0 ||
-          (w.road(x, y) ? onLane(w, o.x, o.y) : w.blocked(x, y) || w.tram(x, y) !== 0) ||
+          (w.road(x, y)
+            ? onLane(w, o.x, o.y) || onTram(w, o.x, o.y) || w.stationAt.has(tileKey(x, y))
+            : w.blocked(x, y) || w.tram(x, y) !== 0) ||
           (isWater(w.kind(x, y)) && !w.bridge(x, y))
       if (bad) dropOzdoba(g, o)
     }

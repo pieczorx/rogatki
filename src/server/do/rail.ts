@@ -294,7 +294,7 @@ export function hire(g: Game, p: Player, id: number, stops: number[]): undefined
   if (unique.length < 2 || unique.length > 12) refuse('Kurs potrzebuje od 2 do 12 stacji')
   const stations = unique.map(s => g.world.stations.get(s) ?? refuse('Nie ma takiej stacji'))
   if (stations.some(s => s.layer !== t.layer)) refuse('Ten pociąg tam nie dojedzie')
-  const next = firstStop(t, stations)
+  const next = firstStop(g, t, stations)
   const {fault} = rehearse(g, t, stations, next)
   if (fault) refuse(fault.text)
   const fresh = t.driver === null

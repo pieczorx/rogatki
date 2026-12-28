@@ -3,6 +3,7 @@ import {townRank} from '../../shared/balance.ts'
 import {CHUNK, countDirs, type Dir, dirsOf, DX, DY, hasDir, opposite, SIDES, tileKey, turn} from '../../shared/geo.ts'
 import {hash} from '../../shared/random.ts'
 import {carMask, footAt, footMask, plazaAt, type RoadType, roadType} from '../../shared/drogi.ts'
+import {zeSwiatlami} from '../../shared/pierwszenstwo.ts'
 import {isCrossing} from '../../shared/rail.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {type ClientChunk, world} from '../world.ts'
@@ -31,6 +32,8 @@ import {
   sideAt,
   sideRect
 } from './models/nawierzchnie.ts'
+
+import {chodnikiPrzystankow} from './torowisko.ts'
 
 export {ASPHALT, HALF} from './models/nawierzchnie.ts'
 
@@ -63,17 +66,9 @@ export const footing = (x: number, y: number): number => (typeAt(x, y).foot ? PA
 const pathOn = (x: number, y: number, d: Dir): boolean => hasDir(world.road(x, y), d) && footAt(world, x + DX[d], y + DY[d])
 
 /** Skrzyżowanie ze światłami: cztery ramiona w mieście, w którym jest komu na nich stać */
-export const signalled = (x: number, y: number): boolean =>
-  roads(x, y) === 0b01010101 && !world.rail(x, y) && people(x, y) >= 500 && isStreet(x, y) && !isWater(world.kind(x, y))
+export const signalled = (x: number, y: number): boolean => zeSwiatlami(world.mapa, x, y) !== null
 
-export type Light = 'czerwone' | 'zolte' | 'zielone'
-const CYCLE = 15_000
-
-/** Światło dla auta jadącego w stronę `d`; liczone z zegara serwera, więc u wszystkich jest takie samo */
-export function lightFor(x: number, y: number, d: Dir, time: number): Light {
-  const at = (((time + hash(x, y, 71)) % CYCLE) + CYCLE + (d === 0 || d === 4 ? 0 : CYCLE / 2)) % CYCLE
-  return at < 5400 ? 'zielone' : at < 6500 ? 'zolte' : 'czerwone'
-}
+export {type Swiatlo as Light, swiatloDla as lightFor} from '../../shared/pasy.ts'
 
 /** Gdzie stoją sygnalizatory: `d` to kierunek jazdy tych, którzy na nie patrzą */
 export const signalSpot = (d: Dir): {x: number; z: number} => {
@@ -140,6 +135,9 @@ function slabs(t: Tile, d: Dir, a0: number, a1: number, o0: number, o1: number, 
       flat(t, sideRect(d, p, q, m, n), h % 53 ? WALK : WALK - 0.004, shade(color, 0.93 + (h % 7) * 0.02))
     }
 }
+
+/** Chodniki zajęte przez przystanki tramwajowe */
+let perony: ReadonlySet<number> = new Set()
 
 /** Kształt na polu: (u, v) od środka, lokalne +Z w stronę (fu, fv) */
 function put(t: Tile, shape: Shape, u: number, v: number, fu: number, fv: number, up = WALK, scale = 1): void {
@@ -340,9 +338,11 @@ function dress(t: Tile, d: Dir, side: number, pop: number, central: boolean): vo
   const {x, y} = t
   const h = hash(x * 2 + side, y * 2, 67)
   if (((x + y) & 1) === 0 && (((x + y) >> 1) & 1) === side) {
-    const [u, v] = sideAt(d, 0.42, 0.335)
+    const [u, v] = sideAt(d, 0.42, world.tram(x, y) ? 0.47 : 0.335)
     lamp(t, u, v, -DX[d], -DY[d], central)
   }
+  // Przed tramwajem auta uciekają na chodnik, więc na ulicy z torami nic na nim nie rośnie
+  if (world.tram(x, y)) return
   const stop = busStopAt(x, y)
   if (stop !== null && turn(stop, 2) === d) {
     furniture(t, d, U.busStop(h), -0.06, 0.415)
@@ -431,9 +431,9 @@ function townRoad(t: Tile): void {
     slabs(t, d, -HALF, HALF, HALF + CURB, 0.5, color)
     const [a0, a1] = [-HALF + trim(-HALF), HALF - trim(HALF)]
     if (a1 > a0) curb(t, [sideAt(d, a0, HALF), sideAt(d, a1, HALF)], [sideAt(d, a0, HALF + CURB), sideAt(d, a1, HALF + CURB)])
-    if (straight(mask) && !near && !pathOn(x, y, d)) dress(t, d, side, pop, central)
+    if (straight(mask) && !near && !perony.has(tileKey(x, y)) && !pathOn(x, y, d)) dress(t, d, side, pop, central)
   }
-  if (!world.tram(x, y) && t.type.key === 'asfalt') markings(t, 'miasto')
+  if (t.type.key === 'asfalt') markings(t, 'miasto')
   crosswalk(t)
   if (near) return
   const n = countDirs(mask)
@@ -606,6 +606,7 @@ export function streetsLayer(c: ClientChunk): Built {
   const party = new Shape()
   const batch = new Batch()
   const lamps: Lamp[] = []
+  perony = chodnikiPrzystankow()
   const x0 = c.cx * CHUNK
   const y0 = c.cy * CHUNK
   for (let i = 0; i < CHUNK * CHUNK; i++) {

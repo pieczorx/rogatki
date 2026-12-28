@@ -44,6 +44,19 @@ export function onLane(view: Pick<OzdobaView, 'road' | 'surface'>, x: number, y:
   return dirsOf(mask).some(d => (DX[d] ? Math.abs(v) < LANE && u * DX[d] > 0 : Math.abs(u) < LANE && v * DY[d] > 0))
 }
 
+/** Pół tramwaju z odrobiną zapasu na wychylonych z okna */
+const SKRAJNIA = 0.27
+
+/** Czy punkt leży na szynach tramwaju. W deptaku nie ma pasów, a tramwaj jedzie tamtędy tak samo. */
+export function onTram(view: Pick<OzdobaView, 'tram'>, x: number, y: number): boolean {
+  const [tx, ty] = [Math.floor(x), Math.floor(y)]
+  const [u, v] = [x - tx - 0.5, y - ty - 0.5]
+  return dirsOf(view.tram(tx, ty)).some(d => {
+    const along = Math.max(0, (u * DX[d] + v * DY[d]) / (DX[d] * DX[d] + DY[d] * DY[d]))
+    return Math.hypot(u - DX[d] * along, v - DY[d] * along) < SKRAJNIA
+  })
+}
+
 /** Budynek, którego ściana stoi na tym polu */
 export function wallOn(view: Pick<OzdobaView, 'buildingsOn'>, tx: number, ty: number): Standing | null {
   for (const b of view.buildingsOn(plotAt(tx, ty)))
@@ -58,7 +71,7 @@ export function placeError(view: OzdobaView, me: number, type: OzdobaType, x: nu
   if (type.mount) return wallOn(view, tx, ty) && mine(tx, ty) ? null : 'To się wiesza na własnym budynku'
   const kind = view.kind(tx, ty)
   const road = view.road(tx, ty)
-  if (view.rail(tx, ty) || (view.tram(tx, ty) && !road)) return 'Tędy jeździ pociąg. Zabrałby to ze sobą.'
+  if (view.rail(tx, ty) || (road ? onTram(view, x, y) : view.tram(tx, ty))) return 'Tędy jeździ pociąg. Zabrałby to ze sobą.'
   if (isWater(kind))
     return view.bridge(tx, ty)?.owner === me ? (onLane(view, x, y) ? LANE_ERROR : null) : 'Utonie. Spróbuj na brzegu albo na swoim moście.'
   if (!isBuildable(kind)) return 'Za stromo, zaraz by się stoczyło'
