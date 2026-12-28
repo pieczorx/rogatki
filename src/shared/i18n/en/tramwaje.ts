@@ -37,6 +37,7 @@ export default {
   'Stoisz na torach. Tramwaj nie ma jak cię ominąć.': 'You are parked on the track. A tram cannot steer round you.',
   'Wymuszenie! Tramwaj hamował awaryjnie, a pasażerowie cię zapamiętają.':
     'You cut up a tram! It had to brake hard, and the passengers never forget a face.',
+  'Stłuczka z tramwajem. Tramwaj wygrał, jak zawsze.': 'You bumped into a tram. The tram won, as always.',
   'Motorniczy przestawił cię na chodnik. Bez słowa, ale z westchnieniem.':
     'The tram driver moved you onto the pavement. Not a word, just a sigh.',
   'Pasażerowie przenieśli twoje auto na chodnik. Za tarasowanie torów: {ile:zl}':

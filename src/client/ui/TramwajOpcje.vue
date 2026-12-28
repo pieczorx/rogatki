@@ -77,6 +77,12 @@ button {
   color: var(--druk);
 }
 
+/* Na telefonie dostaje cały wiersz pod opisem, bo obok krzyżyka robiły się z tego cztery */
+.ciasno .opcje {
+  flex: 1 0 100%;
+  gap: 5px;
+}
+
 .ciasno button {
   padding: 4px 9px;
   font-size: 17px;

@@ -1,10 +1,11 @@
 import {describe, expect, it} from 'vitest'
+import {chasesOf} from '../src/server/sim/policja.ts'
 import {relocate} from '../src/server/sim/trains.ts'
 import {naPeronie, peronyAt, wezwaniaOf} from '../src/server/sim/tramwaje.ts'
 import {reachOf} from '../src/server/sim/zasieg.ts'
 import {trackLimits} from '../src/shared/balance.ts'
 import {type Dir, DX, DY, type Point, tileKey} from '../src/shared/geo.ts'
-import {headTile} from '../src/shared/motion.ts'
+import {headTile, poseAt} from '../src/shared/motion.ts'
 import {
   gotowe,
   kreska,
@@ -358,6 +359,23 @@ describe('jazda w ulicy', () => {
     expect(m.driver.money).toBeLessThan(1000)
     expect(m.g.events('efekt').some(([, e]) => e.t === 'rozjechany')).toBe(false)
     expect(m.g.events('efekt').some(([, e]) => e.t === 'trabi')).toBe(true)
+  })
+
+  it('kto wjedzie tramwajowi przed czoło, wychodzi z tego cały, ale szuka go policja', () => {
+    const m = zator()
+    const a = m.g.world.autos.get(m.auto)!
+    m.g.world.removeAuto(a)
+    expect(m.g.run(60, () => m.t.motion.v > 2 && m.t.motion.dirs[m.t.motion.seg] === 2 && headTile(m.t.motion).x < m.x + 24)).toBe(true)
+    const head = headTile(m.t.motion)
+    // Tuż przed czołem: z daleka tramwaj spokojnie by wyhamował i nie byłoby o co się gniewać
+    Object.assign(a, {x: poseAt(m.t.motion).x + 0.8, driver: {kind: 'gracz', id: m.driver.id}})
+    m.driver.auto = a.id
+    m.g.world.addAuto(a)
+    m.g.run(3)
+    expect([...(chasesOf(m.g.game).get(m.driver.id)?.crimes ?? [])]).toContain('wymuszenie')
+    expect(m.g.events('efekt').some(([, e]) => e.t === 'rozjechany')).toBe(false)
+    // Tramwaj jedzie dalej, a nie stoi do wieczora
+    expect(m.g.run(40, () => headTile(m.t.motion).x > head.x + 3)).toBe(true)
   })
 
   it('na skrzyżowaniu ze światłami staje na kresce i sam sobie skraca czekanie', () => {

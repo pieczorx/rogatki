@@ -59,7 +59,7 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
       <ul v-if="sklad.length && !blad">
         <li v-for="s in sklad" :key="s.ikona" class="liczba"><Ikona v-if="s.ikona" :znak="s.ikona" /> {{ s.napis }}</li>
       </ul>
-      <TramwajOpcje v-if="tramwaj" />
+      <TramwajOpcje v-if="tramwaj && !uklad.ciasno" />
     </div>
     <div v-if="cena" class="cena liczba sciete" :class="{brak: brakuje}">
       {{ kwota(cena) }}
@@ -80,6 +80,7 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
       <Ikona znak="zamknij" />
       <Klawisz k="Esc" pad="kolko" />
     </button>
+    <TramwajOpcje v-if="tramwaj && uklad.ciasno" />
   </section>
 </template>
 

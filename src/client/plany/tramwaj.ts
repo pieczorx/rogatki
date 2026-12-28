@@ -48,6 +48,15 @@ export const chwyc = (p: Point): Point =>
 
 const plan = (more: Partial<BuildPlan>): BuildPlan => ({...EMPTY, ...more})
 
+/** Nad mapą mieści się jedno zdanie, a rada z drugiego jest w panelu */
+const krotko = (c: PlanContext): PlanContext => ({
+  ...c,
+  fail: (draft, error, more) => {
+    const text = error.split('. ')[0]!.replace(/\.$/, '')
+    return c.fail({text: {x: c.hover.x, y: c.hover.y, text, bad: true}, ...draft}, error, more)
+  }
+})
+
 function petla({hover, near, fail}: PlanContext): Idea {
   const at = najblizej(hover, 3, (x, y) => slepyKoniec(world.tram(x, y)) !== null)
   if (!at) return fail(square(hover, YELLOW), say(BRAK_KONCA))
@@ -66,7 +75,8 @@ function petla({hover, near, fail}: PlanContext): Idea {
   }
 }
 
-export function planTram(c: PlanContext): Idea {
+export function planTram(context: PlanContext): Idea {
+  const c = krotko(context)
   if (torowisko.petla) return petla(c)
   const {start, near, fail} = c
   const to = chwyc(c.hover)
@@ -117,7 +127,8 @@ export function planTram(c: PlanContext): Idea {
 const mozna = (x: number, y: number): boolean => typeof miejsceNaPrzystanek(world, x, y) !== 'string'
 
 /** `town` podaje nazwę miejscowości, której mieszkańcy będą tu czekać */
-export function planTramStop({hover, near, fail}: PlanContext, town: (x: number, y: number) => string | null): Idea {
+export function planTramStop(context: PlanContext, town: (x: number, y: number) => string | null): Idea {
+  const {hover, near, fail} = krotko(context)
   const at = najblizej(hover, 3, mozna) ?? hover
   const spot = miejsceNaPrzystanek(world, at.x, at.y)
   if (typeof spot === 'string') return fail(square(at, RED), say(spot))
