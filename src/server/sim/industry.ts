@@ -5,6 +5,7 @@ import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {distance} from '../../shared/geo.ts'
 import {DEPOT_ROOM, isRegional, REGION_GOODS, TRADERS} from '../../shared/handel.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
+import {budynekPogoda} from '../../shared/skutki.ts'
 import type {Game} from '../game.ts'
 import {advanceOrders} from '../do/orders.ts'
 import type {Building, Player, Station, Train} from '../types.ts'
@@ -61,7 +62,8 @@ export function stepIndustry(g: Game, dt: number): void {
     // Targ nie ma załogi: towar przynoszą okoliczni, a do pociągu idzie to, co nie mieści się na ladzie
     const trader = TRADERS[b.type]
     const makes = trader ? REGION_GOODS[biomeAt(g, b.x, b.y)] : type.makes
-    let made = (trader ? trader.rate / 60 : ((type.rate ?? 0) / 60) * b.staff) * dt
+    const sky = budynekPogoda(type, g.world.biome(b.x, b.y), g.time, false)
+    let made = (trader ? trader.rate / 60 : ((type.rate ?? 0) / 60) * b.staff) * dt * sky
     for (const n of type.needs ?? []) made = Math.min(made, b.stock[n] ?? 0)
     if (made <= 0 || !makes) continue
     const s = trader && (b.stock[makes] ?? 0) < trader.shelf ? null : nearestStation(g, b)

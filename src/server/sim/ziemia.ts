@@ -3,6 +3,8 @@ import {buildingType} from '../../shared/catalog/buildings.ts'
 import {APPEAL_REACH, appealOf, type Around, fullIncome, RENT_SECONDS, tradeOf} from '../../shared/czynsz.ts'
 import {distance} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
+import {budynekPogoda, nadWoda} from '../../shared/skutki.ts'
+import {isWater} from '../../shared/worldgen.ts'
 import {canRenew} from '../../shared/ziemia.ts'
 import {expire, tellLater} from '../do/ziemia.ts'
 import type {Game} from '../game.ts'
@@ -53,8 +55,22 @@ const LONELY = 0.3
 /** Tyle turystów trafia do cudu bez kolei */
 const STRAY = 0.15
 
+/** Czy z okien widać wodę: w upał to cały majątek */
+export function shoreOf(g: Game, b: Building): boolean {
+  const {shores} = g.world
+  let near = shores.get(b.id)
+  if (near === undefined) shores.set(b.id, (near = nadWoda((x, y) => isWater(g.world.kind(x, y)), b.x, b.y, buildingType(b.type).size)))
+  return near
+}
+
 /** Ile budynek zarabia teraz na minutę */
 export function incomeOf(g: Game, b: Building): number {
+  const usual = usualIncome(g, b)
+  return usual && usual * budynekPogoda(buildingType(b.type), g.world.biome(b.x, b.y), g.time, shoreOf(g, b))
+}
+
+/** Ile zarabia w zwykły dzień, bez pogody */
+export function usualIncome(g: Game, b: Building): number {
   const type = buildingType(b.type)
   const trade = tradeOf(type)
   if (!trade) return 0
@@ -68,9 +84,9 @@ export function incomeOf(g: Game, b: Building): number {
   return full * (STRAY + (1 - STRAY) * Math.min(1, town.commuters / expected))
 }
 
-export function totalIncome(g: Game, player: number): number {
+export function totalIncome(g: Game, player: number, income = incomeOf): number {
   let sum = 0
-  for (const id of g.world.estates.get(player) ?? []) sum += incomeOf(g, g.world.buildings.get(id)!)
+  for (const id of g.world.estates.get(player) ?? []) sum += income(g, g.world.buildings.get(id)!)
   return sum
 }
 
@@ -114,7 +130,8 @@ export function stepRent(g: Game, _dt: number): void {
 export function comeBack(g: Game, p: Player): void {
   const away = Math.min(OFFLINE_MS, g.time - p.seen)
   if (away < 60_000) return
-  const paid = Math.floor((totalIncome(g, p.id) * away * OFFLINE_SHARE) / 60_000)
+  // Przez te godziny pogoda zmieniła się dziesiątki razy, więc liczy się zwykły dzień, a nie zamieć z chwili powrotu
+  const paid = Math.floor((totalIncome(g, p.id, usualIncome) * away * OFFLINE_SHARE) / 60_000)
   if (paid > 0) {
     g.earn(p, paid)
     tellLater(g, p, msg('Czynsz pod nieobecność: {ile:zl}', {ile: paid}))

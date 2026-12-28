@@ -203,6 +203,13 @@ export class World implements TileView, LandView {
   /** Policzone sumy budynków miasta; kasowane po każdej zmianie zabudowy */
   readonly townSums = new Map<number, TownSums>()
 
+  /** Pole drogi -> do kiedy jest odśnieżone; nie trafia do bazy, bo śnieg i tak spadnie znowu */
+  readonly plowed = new Map<number, number>()
+  /** Dom -> czy stoi blisko wody; woda się nie zmienia, więc liczymy raz */
+  readonly shores = new Map<number, boolean>()
+  /** Zegar gry; bez niego auta jeżdżą jak w zwykły, suchy dzień */
+  now: number | undefined
+
   readonly #chunks = new Map<number, Chunk>()
   readonly #sites = new Set<number>()
   readonly #dirtyChunks = new Set<Chunk>()

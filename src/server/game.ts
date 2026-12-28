@@ -54,7 +54,7 @@ import {stepMisje} from './sim/misje.ts'
 import {Network} from './sim/network.ts'
 import {exchange, spawnPassengers} from './sim/passengers.ts'
 import {stepSwim, swim} from './sim/plywanie.ts'
-import {stepPogoda} from './sim/pogoda.ts'
+import {krokOf, stepPogoda} from './sim/pogoda.ts'
 import {stepPolice} from './sim/policja.ts'
 import {type Climate, climateAt, shore, stepSeasons} from './sim/seasons.ts'
 import {signalInfo, stepSignals} from './sim/semafory.ts'
@@ -169,7 +169,7 @@ export class Game {
     this.out = out
     this.clock = clock
     this.random = random
-    this.time = clock()
+    this.time = world.now = clock()
     this.climate = climateAt(this.time)
     this.network = new Network(world)
     this.#ensureSpawn()
@@ -374,7 +374,7 @@ export class Game {
     const wet = this.canSwim(x, y)
     const fit = traitOf(p.items, s.buffs, 'bieg', this.time)
     // Kawa i trampki pomagają nogom, a nie pływaniu
-    const legs = wet && this.canSwim(p.x, p.y) ? SWIM_SPEED : RUN_SPEED * (p.gear ? GEARS[p.gear].speed : 1) * fit
+    const legs = wet && this.canSwim(p.x, p.y) ? SWIM_SPEED : RUN_SPEED * (p.gear ? GEARS[p.gear].speed : 1) * fit * krokOf(this, p)
     const pace = legs * (s.slowUntil > this.time ? 0.8 : 1)
     s.stride = Math.min(pace * 1.5, s.stride + ((this.time - s.strideAt) / 1000) * pace * 1.15)
     s.strideAt = this.time
@@ -610,7 +610,7 @@ export class Game {
   // --- Zegar ---
 
   step(): void {
-    this.time = this.clock()
+    this.time = this.world.now = this.clock()
     this.tick++
     const dt = TICK_MS / 1000
     stepSignals(this)

@@ -12,6 +12,7 @@ import {waterNear} from '../shared/fish.ts'
 import {isWater} from '../shared/worldgen.ts'
 import type {Effect} from '../shared/protocol.ts'
 import {frozenIn, snowyIn} from '../shared/seasons.ts'
+import {krok, ochronaOf} from '../shared/skutki.ts'
 import {audio, type LoopHandle, type SoundName} from './audio/audio.ts'
 import {pad} from './input/pad.ts'
 import {bag, castRod, joinable, keepPicture, myRace, nextId, party, play, pressRod, reelIn, stepRod} from './party.ts'
@@ -101,7 +102,13 @@ export class Fun {
     const {me} = ui
     const gear = me?.gear
     const fit = me ? traitOf(me.items, me.buffs, 'bieg', serverNow()) : 1
-    return (gear ? GEARS[gear].speed : 1) * (performance.now() < party.slowUntil ? SLOW : 1) * fit
+    return (gear ? GEARS[gear].speed : 1) * (performance.now() < party.slowUntil ? SLOW : 1) * fit * this.#krok()
+  }
+
+  /** Śnieg, błoto i mróz; ta sama liczba co na serwerze */
+  #krok(): number {
+    const look = ui.me && world.players.get(ui.me.id)?.info.look
+    return look ? krok(this.#biome(), serverNow(), ui.me!.gear, ochronaOf(look)) : 1
   }
 
   update(f: Frame): void {

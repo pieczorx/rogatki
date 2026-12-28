@@ -3,6 +3,7 @@ import {PLOT} from '../../shared/balance.ts'
 import {type BuildingType, buildingType} from '../../shared/catalog/buildings.ts'
 import {CHUNK, type Dir, DX, DY, SIDES, turn as swing} from '../../shared/geo.ts'
 import {angleOf, cellsOf} from '../../shared/obrys.ts'
+import type {BuildingInfo} from '../../shared/protocol.ts'
 import {hash} from '../../shared/random.ts'
 import {isBuildable} from '../../shared/worldgen.ts'
 import {type ClientChunk, world} from '../world.ts'
@@ -12,6 +13,7 @@ import type {Built} from './ground.ts'
 import {Shape, WORLD} from './kit.ts'
 import type {Lamp} from './lamps.ts'
 import {buildingModel, kamienicaRog, type Part, partsOf, spotsOf} from './models/index.ts'
+import {chimneysOf} from './models/miasto/klocki.ts'
 
 const TOWN_COLORS = ['#d8322a', '#14284b', '#1f8f5f', '#e08a1c', '#7a4fa3', '#1f7fa8', '#b0386f']
 export const ownerColor = (owner: number | null): string => (owner === null ? '#8a8a86' : TOWN_COLORS[owner % TOWN_COLORS.length]!)
@@ -85,6 +87,25 @@ export function footing(type: BuildingType, x: number, y: number, turn = 0): {lo
   }
   return {low, high}
 }
+export interface Komin {
+  x: number
+  y: number
+  h: number
+}
+/** Skąd z tego budynku leci dym. Obrót liczy się tak samo jak w `townLayer` poniżej. */
+export function kominyOf(b: BuildingInfo): Komin[] {
+  const type = buildingType(b.type)
+  const seed = hash(b.x, b.y, 13)
+  const tips = chimneysOf(buildingModel(b.type, seed))
+  if (!tips.length || (b.type === 'kamienica' && b.turn === undefined)) return []
+  const d = facing(b.x, b.y, type.size, seed)
+  const turn = b.turn === undefined && !type.plan ? Math.atan2(DX[d], DY[d]) : angleOf(b.turn ?? 0)
+  const {high} = footing(type, b.x, b.y, b.turn)
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
+  const mid = type.size / 2
+  return tips.map(([x, h, z]) => ({x: b.x + mid + x * cos + z * sin, y: b.y + mid - x * sin + z * cos, h: high + h}))
+}
+
 /** Budynki kawałka razem ze światłem witryn i ruchomymi częściami */
 export function townLayer(c: ClientChunk): Built {
   const batch = new Batch()

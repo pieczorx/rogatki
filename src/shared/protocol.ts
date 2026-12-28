@@ -690,6 +690,8 @@ export interface ServerEvents {
   'bez-semafora': (x: number, y: number, dir: Dir) => void
   auta: (autos: AutoInfo[]) => void
   'bez-auta': (id: number) => void
+  /** Pola, po których przejechał pług: x, y, x, y… */
+  odsniezone: (tiles: number[]) => void
   statki: (statki: StatekInfo[]) => void
   'bez-statku': (id: number) => void
   ozdoby: (ozdoby: OzdobaInfo[]) => void

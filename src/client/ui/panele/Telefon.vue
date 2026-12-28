@@ -4,8 +4,10 @@ import {type ItemType, ITEMS} from '../../../shared/catalog/rzeczy.ts'
 import {deliveryFee, deliveryMs, SMS_LENGTH} from '../../../shared/handel.ts'
 import {locale, msg, say, tr} from '../../../shared/i18n/tlumacz.ts'
 import type {Delivery, Friend, ShopDetails, Sms} from '../../../shared/protocol.ts'
+import {skutek} from '../../../shared/skutki.ts'
 import {refreshPhone, talk} from '../../cechy/telefon.ts'
 import {act, actions, openPanel, phone, serverNow, toast, ui} from '../../state.ts'
+import {world} from '../../world.ts'
 import Bilet from '../Bilet.vue'
 import Bryla from '../Bryla.vue'
 import type {NazwaBryly} from '../bryly.ts'
@@ -158,7 +160,8 @@ const kurs = computed(() => {
   const s = stan.value?.shops.find(x => x.id === sklep.value?.id)
   if (!s || !adres.value) return null
   const far = Math.hypot(s.x - adres.value.x, s.y - adres.value.y)
-  return {cena: deliveryFee(far), ms: deliveryMs(far)}
+  const {x, y} = adres.value
+  return {cena: deliveryFee(far), ms: deliveryMs(far, skutek('kurier', world.biome(x, y), serverNow()))}
 })
 
 async function wejdz(id: number): Promise<void> {
