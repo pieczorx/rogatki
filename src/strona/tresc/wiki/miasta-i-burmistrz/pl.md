@@ -15,11 +15,14 @@ W Rogatkach nie ma wyborów. Żadnych plakatów na płotach, debat ani kiełbasy
 
 Trzeba mieć w jednej miejscowości ziemię i budynki warte razem co najmniej 1000 zł, a do tego więcej niż ktokolwiek inny. W większości wsi blisko startu wystarczy działka przy rynku, parę chałup i jeden porządny dom. Za pierwszy raz cel wypłaca 500 zł.
 
-Gdy ktoś zrówna się z tobą co do złotówki, łańcuch zostaje u ciebie. Gdy wyjdzie na prowadzenie choćby o złotówkę, zabiera łańcuch i pewnie napisze o tym na czacie.
+Wolny urząd bierze się od ręki. Zajętego nikt nie zabierze jednym zakupem:
+
+- **Osada, którą zakłada jej burmistrz,** jest nie do przejęcia, dopóki burmistrz gra. Wystarczy zajrzeć raz na tydzień. Urząd można też oddać samemu, w panelu miejscowości.
+- **Wszędzie indziej** trzeba mieć najwięcej przez całą dobę bez przerwy. Burmistrz od razu dostaje wiadomość, o ile jest z tyłu i ile ma czasu. Remis zostawia łańcuch tam, gdzie wisi.
 
 ## Co właściwie może burmistrz?
 
-Łączyć swoją miejscowość z sąsiednią (o tym niżej) i zmieniać nazwę. Miejscowość dostaje nową za pieniądze, tym większe, im więcej ma mieszkańców, a stacje nazwane po staremu przechrzczą się razem z nią. To cały urząd i naprawdę wystarczy: nic tak nie boli konkurencji, jak codzienny dojazd przez miasto nazwane imieniem twojego kota. Nazwa ma najwyżej 24 znaki i nie może się powtarzać.
+Łączyć swoją miejscowość z sąsiednią (o tym niżej) i zmieniać nazwę. Miejscowość dostaje nową za pieniądze, tym większe, im więcej ma mieszkańców, a stacje nazwane po staremu przechrzczą się razem z nią. To cały urząd i naprawdę wystarczy: nic tak nie boli konkurencji, jak codzienny dojazd przez miasto nazwane imieniem twojego kota. Nazwa ma najwyżej 24 znaki i nie może się powtarzać. Kto przejął urząd po kimś, czeka z nową trzy dni.
 
 Jest też pensja: 10% z każdego biletu do tej miejscowości. Dopłaca gmina, więc przewoźnik nic nie traci. Resztę przynosi [czynsz](@wiki/czynsz).
 

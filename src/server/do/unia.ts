@@ -1,14 +1,14 @@
 import type {Goods} from '../../shared/catalog/types.ts'
 import {distance, DX, DY, SIDES, tileKey, tileOf} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
-import {MERGE_SLACK, mergeCost, OFFER_MS} from '../../shared/miasta.ts'
+import {howLong, MERGE_SLACK, mergeCost, OFFER_MS} from '../../shared/miasta.ts'
 import {NAME_LIMIT} from '../../shared/nazwy.ts'
 import type {TownNeighbour} from '../../shared/protocol.ts'
 import {type Game, refuse} from '../game.ts'
 import {mergeMarkets} from '../sim/rynek.ts'
 import type {Player, Station, Town} from '../types.ts'
 import {properName, spreadTownName} from './nazwy.ts'
-import {electMayor, larger, mayorAfter, needFreeName, proclaim} from './town.ts'
+import {electMayor, joinOffices, keepsFounder, larger, mayorAfter, needFreeName, officeWait, proclaim} from './town.ts'
 import {type Doer, int, text} from './wejscie.ts'
 import {tellLater} from './ziemia.ts'
 
@@ -44,7 +44,8 @@ export function neighboursOf(g: Game, t: Town): TownNeighbour[] {
     if (!o) return []
     const ours = live(g, t)
     const theirs = live(g, o)
-    const mayor = t.owner !== null && o.owner !== null && t.owner !== o.owner ? mayorAfter(g, t, o) : null
+    const next = mayorAfter(g, t, o)
+    const mayor = t.owner !== null && o.owner !== null && t.owner !== o.owner ? next : null
     return [
       {
         id,
@@ -54,6 +55,7 @@ export function neighboursOf(g: Game, t: Town): TownNeighbour[] {
         ownerName: g.nameOf(o.owner),
         cost: priceOf(t, o),
         ...(mayor !== null && {mayor: {id: mayor, name: g.nameOf(mayor)}}),
+        ...((t.homegrown || o.homegrown) && !keepsFounder(t, o, next) && {exposed: true as const}),
         ...(ours?.with === id && {ours: {name: ours.name, cost: ours.cost}}),
         ...(theirs?.with === t.id && {theirs: {name: theirs.name, cost: theirs.cost}})
       }
@@ -61,11 +63,20 @@ export function neighboursOf(g: Game, t: Town): TownNeighbour[] {
   })
 }
 
+/** Połączenie daje nową nazwę, więc świeży burmistrz musi z nim poczekać tak samo jak ze zmianą */
+function needSettled(g: Game, ...towns: readonly Town[]): void {
+  for (const t of towns) {
+    const wait = officeWait(g, t)
+    if (wait) refuse(msg('{miasto} ma nowego burmistrza. Łączyć będzie można za {czas}.', {miasto: t.name, czas: howLong(wait)}))
+  }
+}
+
 function propose(g: Game, p: Player, id: number, withId: number, name: string, shown: number): void {
   const [t, o] = [theTown(g, id), theTown(g, withId)]
   if (t === o || t.owner !== p.id) refuse('Miejscowości łączy burmistrz')
   if (!touching(g, t).has(o.id)) refuse('Te miejscowości jeszcze się nie stykają')
   if (o.owner === null) refuse(msg('{miasto}: nie ma tu burmistrza, który mógłby się zgodzić. Możesz nim zostać.', {miasto: o.name}))
+  needSettled(g, t, o)
   const clean = properName(name, NAME_LIMIT.miasto)
   needFreeName(g, clean, [t, o])
   const price = priceOf(t, o)
@@ -106,6 +117,7 @@ function answer(g: Game, p: Player, id: number, ok: boolean): void {
     return
   }
   if (!touching(g, t).has(o.id)) refuse('Te miejscowości jeszcze się nie stykają')
+  needSettled(g, t, o)
   needFreeName(g, offer.name, [t, o])
   if (payer.money < offer.cost) refuse(msg('{imie} nie ma teraz {ile:zl} na połączenie', {imie: payer.name, ile: offer.cost}))
   g.charge(payer, offer.cost)
@@ -125,6 +137,7 @@ export function unite(g: Game, a: Town, b: Town, name: string, by: Player): Town
   const gone = t === a ? b : a
   const news = msg('{a} i {b} to od dziś jedno miasto: {nazwa}', {a: a.name, b: b.name, nazwa: name})
   const names = [a.name, b.name]
+  joinOffices(g, t, gone, mayorAfter(g, a, b))
   readdress(g, t, gone)
 
   const {plots} = gone

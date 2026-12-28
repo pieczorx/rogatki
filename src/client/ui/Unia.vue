@@ -22,10 +22,11 @@ const nowa = ref(props.ludnosc >= props.sasiad.population ? props.nazwa : props.
 /** Połączone miasto ma jednego burmistrza, więc ktoś właśnie oddaje urząd */
 const rzadzi = computed(() => {
   const m = s.value.mayor
-  if (!m) return ''
-  return m.id === ui.me?.id
-    ? tr('Burmistrzem będziesz ty, bo masz tu najwięcej.')
-    : tr('Burmistrzem będzie {kto}, bo ma tu najwięcej.', {kto: m.name})
+  const ryzyko = s.value.exposed ? tr('Urzędu nie będzie już chronić to, że osadę założył jej burmistrz.') : ''
+  if (!m) return ryzyko
+  const kto =
+    m.id === ui.me?.id ? tr('Burmistrzem będziesz ty, bo masz więcej.') : tr('Burmistrzem będzie {kto}, bo ma więcej.', {kto: m.name})
+  return ryzyko ? `${kto} ${ryzyko}` : kto
 })
 const ranga = computed(() => msg(rangaMiasta(props.ludnosc + s.value.population)))
 
@@ -111,8 +112,9 @@ const odpowiedz = (town: number, ok: boolean): Promise<void> => zrob({t: 'unia',
           :czeka="czeka"
           @kup="polacz"
         />
-        <p v-if="!swoj" class="cicho">
-          {{ tr('Zapłacisz dopiero, gdy {kto} się zgodzi.', {kto: s.ownerName}) }} <b v-if="rzadzi">{{ rzadzi }}</b>
+        <p v-if="!swoj || rzadzi" class="cicho">
+          <template v-if="!swoj">{{ tr('Zapłacisz dopiero, gdy {kto} się zgodzi.', {kto: s.ownerName}) }}{{ ' ' }}</template>
+          <b v-if="rzadzi">{{ rzadzi }}</b>
         </p>
       </form>
     </template>

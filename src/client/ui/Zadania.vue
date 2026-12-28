@@ -2,17 +2,19 @@
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 import {EVENTS, NOTICE_MS} from '../../shared/events.ts'
 import {locale, say, tr} from '../../shared/i18n/tlumacz.ts'
+import {howLong, LEAD_MS} from '../../shared/miasta.ts'
 import {krokTeraz, type Misja} from '../../shared/misje.ts'
 import type {Order} from '../../shared/orders.ts'
 import {celMisji, cieplo, kluczMisji, postepKroku, propozycje, sprawy, trescKroku, trwajace} from '../misje.ts'
 import {bag, myRace, party} from '../party.ts'
 import {kluczZlecenia, prowadz} from '../prowadzenie.ts'
 import {act, actions, openPanel, serverNow, ui} from '../state.ts'
+import {world} from '../world.ts'
 import Flaga from './Flaga.vue'
 import Ikona from './Ikona.vue'
 import {WYGLAD, ZLECENIE} from './misje.ts'
 import {mojeMiejsce} from './pamiec.ts'
-import {odleglosc} from './slowa.ts'
+import {kwota, odleglosc} from './slowa.ts'
 import {uklad} from './uklad.ts'
 
 /** Wąskie paski pod celem: wyścig, trwające wydarzenie i wzięte zlecenia. Każdy z postępem w tle. */
@@ -86,19 +88,34 @@ const zaprasza = computed(() => {
   return best
 })
 
+/** Moje miejscowości, w których ktoś właśnie przebił burmistrza i czeka na jego miejsce */
+const urzedy = computed(() =>
+  [...world.towns.values()].flatMap(t =>
+    t.owner === ui.me?.id && t.rival?.until != null
+      ? [{co: 'urzad' as const, klucz: `urzad:${t.id}`, id: t.id, nazwa: t.name, kto: t.rival.name, gap: t.rival.gap, until: t.rival.until}]
+      : []
+  )
+)
+
 /** Ta ze strzałką stoi pierwsza, bo o niej się teraz myśli. Na telefonie widać dwa paski, a reszta czeka pod liczbą. */
 const paski = computed(() => {
   const wToku = [...misje.value, ...bag().orders.map(o => ({co: 'zlecenie' as const, klucz: kluczZlecenia(o.id), o}))]
   const [pierwsza, ...dalsze] = wToku.toSorted((a, b) => Number(b.klucz === sprawy.cel) - Number(a.klucz === sprawy.cel))
   const przod = pierwsza ? [pierwsza] : []
   const w = wydarzenie.value ? [{co: 'wydarzenie' as const, klucz: 'wydarzenie', ...wydarzenie.value}] : []
-  return [...(uklad.ciasno ? [...przod, ...w] : [...w, ...przod]), ...dalsze, ...(zaprasza.value ? [zaprasza.value] : [])]
+  return [
+    ...(uklad.ciasno ? [...przod, ...urzedy.value, ...w] : [...w, ...przod, ...urzedy.value]),
+    ...dalsze,
+    ...(zaprasza.value ? [zaprasza.value] : [])
+  ]
 })
 const miejsca = computed(() => (uklad.ciasno ? (wyscig.value ? 1 : 2) : Infinity))
 const reszta = computed(() => paski.value.slice(miejsca.value).filter(p => p.co !== 'zaprasza'))
 
 function pokazReszte(): void {
-  const co = reszta.value[0]?.co
+  const [pierwsza] = reszta.value
+  if (pierwsza?.co === 'urzad') return openPanel({kind: 'miasto', id: pierwsza.id})
+  const co = pierwsza?.co
   openPanel({kind: co === 'misja' ? 'misje' : co === 'zlecenie' ? 'zlecenia' : 'kalendarz'})
 }
 
@@ -186,6 +203,24 @@ const wybierzZlecenie = (o: Order): void => wybierz(kluczZlecenia(o.id), 'zlecen
         <strong>{{ say(p.o.kind === 'kurier' ? p.o.title : p.o.task) }}</strong>
         <span v-if="p.o.need > 1" class="liczba">{{ p.o.done }}/{{ p.o.need }}</span>
         <span class="liczba czas" :class="{malo: p.o.until - teraz < 60_000}">{{ minuty(p.o.until - teraz) }}</span>
+      </button>
+      <button
+        v-else-if="p.co === 'urzad'"
+        type="button"
+        class="pasek szklo"
+        :style="{'--czesc': 1 - (p.until - teraz) / LEAD_MS}"
+        :title="
+          tr('{kto} ma tu więcej o {ile}. Nadrób to w {czas}, bo stracisz urząd.', {
+            kto: p.kto,
+            ile: kwota(p.gap),
+            czas: howLong(p.until - teraz)
+          })
+        "
+        @click="openPanel({kind: 'miasto', id: p.id})"
+      >
+        <Ikona znak="miasto" />
+        <strong>{{ tr('{miasto}: brakuje {ile}', {miasto: p.nazwa, ile: kwota(p.gap)}) }}</strong>
+        <span class="liczba czas" :class="{malo: p.until - teraz < 3_600_000}">{{ say(howLong(p.until - teraz)) }}</span>
       </button>
       <button v-else type="button" class="pasek szklo" :style="{'--czesc': 0}" @click="openPanel({kind: 'misje'})">
         <Ikona znak="misja" />

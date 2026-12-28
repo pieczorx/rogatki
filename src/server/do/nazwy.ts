@@ -1,5 +1,6 @@
 import {cleanName} from '../../shared/characters.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
+import {howLong} from '../../shared/miasta.ts'
 import {NAME_LIMIT, type Named, nameQuote} from '../../shared/nazwy.ts'
 import {vulgar} from '../../shared/slownictwo.ts'
 import {type Game, refuse} from '../game.ts'
@@ -29,13 +30,14 @@ export function rename(
   thing: Thing,
   what: Named,
   {name: raw, price}: {name: unknown; price: unknown},
-  {built, taken}: {built?: number | undefined; taken?: (name: string) => boolean} = {}
+  {built, took, taken}: {built?: number | undefined; took?: number | undefined; taken?: (name: string) => boolean} = {}
 ): string {
   const old = thing.name
   const name = properName(raw, NAME_LIMIT[what.co])
   if (name === old) refuse('Tak już się nazywa')
   if (taken?.(name)) refuse('Ta nazwa jest już zajęta')
-  const {cost, wait} = nameQuote(what, {built, renamed: thing.renamed}, g.time)
+  const {cost, wait, office} = nameQuote(what, {built, renamed: thing.renamed, took}, g.time)
+  if (office) refuse(msg('Nowy burmistrz najpierw uczy się starej nazwy. Zmienisz ją za {czas}.', {czas: howLong(office)}))
   if (wait) refuse(msg('Farba na tablicach jeszcze schnie. Spróbuj za {n} {n|minutę|minuty|minut}.', {n: Math.ceil(wait / 60_000)}))
   if (!(cost <= Number(price))) refuse(msg('Cena wzrosła do {cena:zl}', {cena: cost}))
   g.charge(p, cost)

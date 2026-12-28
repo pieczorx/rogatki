@@ -61,6 +61,7 @@ Zderzenie to slapstick bez krwi: auto robi fikołka i ląduje w stogu siana, kie
 - Cały świat jest podzielony na działki 4×4 pola. Każdą można kupić, wystawić na sprzedaż i zabudować. Akt jest ważny 30 dni.
 - **Nic nie buduje się samo.** Domy, sklepy, wieżowce i cuda stawiają gracze, płacą za nie lokatorzy i goście. Ludzi przybywa tylko do liczby miejsc i tylko wtedy, gdy ktoś przyjeżdża.
 - Burmistrzem zostaje ten, czyje domy i ziemia są w miejscowości najwięcej warte. Można też założyć własną osadę.
+- Zajęty urząd przejmuje się po dobie prowadzenia, a osady jej założycielowi nie zabierze nikt, dopóki ten gra (był w ostatnich 7 dniach) i coś w niej ma. Nowy burmistrz zmienia nazwę i łączy miejscowości po trzech dniach.
 - Najdroższe budynki wymagają materiałów z innych krain, więc bez dalekiej kolei się ich nie postawi.
 - Szczegóły umów między częściami są w [WIELKI-SWIAT.md](WIELKI-SWIAT.md).
 

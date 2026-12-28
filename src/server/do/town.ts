@@ -2,7 +2,7 @@ import {MAYOR_VALUE, PLOT} from '../../shared/balance.ts'
 import {BUILDINGS, buildingType} from '../../shared/catalog/buildings.ts'
 import {chunkAt, distance, DX, DY, type Point, SIDES, tileKey} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
-import {foundingPlots} from '../../shared/miasta.ts'
+import {FOUNDER_MS, foundingPlots, howLong, LEAD_MS, OFFICE_MS} from '../../shared/miasta.ts'
 import {villageName} from '../../shared/names.ts'
 import {NAME_LIMIT} from '../../shared/nazwy.ts'
 import type {Place, RankingRow, TownDetails} from '../../shared/protocol.ts'
@@ -16,6 +16,7 @@ import type {Building, Player, Town} from '../types.ts'
 import {annex} from './budynki.ts'
 import {properName, rename as giveName, spreadTownName} from './nazwy.ts'
 import {neighboursOf} from './unia.ts'
+import {tellLater} from './ziemia.ts'
 
 const theTown = (g: Game, id: number): Town => g.world.towns.get(id) ?? refuse('Nie ma takiej miejscowości')
 
@@ -27,11 +28,11 @@ export const proclaim = (g: Game, t: Town): void => {
 
 // --- Burmistrz ---
 
-/** Ile kto ma w tej miejscowości w ziemi i budynkach */
+/** Ile kto ma w tej miejscowości w ziemi i budynkach. Domy po usuniętej postaci stoją dalej, ale do urzędu już nie kandydują. */
 function sharesOf(g: Game, t: Town): Map<number, number> {
   const w = g.world
   const out = new Map<number, number>()
-  const add = (owner: number, value: number): void => void out.set(owner, (out.get(owner) ?? 0) + value)
+  const add = (owner: number, value: number): void => void (w.plays(owner) && out.set(owner, (out.get(owner) ?? 0) + value))
   for (const plot of t.plots) {
     const deed = w.parcel(plot)
     if (deed) add(deed.owner, landPrice(w.gen, plot))
@@ -43,7 +44,7 @@ function sharesOf(g: Game, t: Town): Map<number, number> {
   return out
 }
 
-/** Rządzi ten, kto ma najwięcej. Przy remisie zostaje dotychczasowy burmistrz. */
+/** Kto ma najwięcej, ale przynajmniej tyle, ile trzeba na urząd. Przy remisie zostaje dotychczasowy burmistrz. */
 function leader(shares: Map<number, number>, now: number | null): number | null {
   let best = now !== null && shares.has(now) ? now : null
   let most = best === null ? MAYOR_VALUE - 1 : Math.max(MAYOR_VALUE - 1, shares.get(best)!)
@@ -55,29 +56,162 @@ function leader(shares: Map<number, number>, now: number | null): number | null 
   return best
 }
 
+/** Założyciel trzyma urząd, dopóki gra i cokolwiek tu ma: cudze pieniądze to za mało, żeby zabrać komuś jego wieś */
+function safe(g: Game, t: Town, shares: Map<number, number>): boolean {
+  if (!t.homegrown || t.owner === null || !shares.has(t.owner)) return false
+  return g.time - g.world.players.get(t.owner)!.seen < FOUNDER_MS
+}
+
 /** Ta z dwóch, która zostaje po połączeniu. Przy remisie wynik nie może zależeć od tego, kto pyta. */
 export const larger = (a: Town, b: Town): Town => ((a.population === b.population ? a.id < b.id : a.population > b.population) ? a : b)
 
-/** Kto rządziłby po połączeniu: zgoda na nie bywa zgodą na oddanie urzędu, więc trzeba to wiedzieć wcześniej */
+/**
+ * Kto rządziłby po połączeniu: zgoda na nie bywa zgodą na oddanie urzędu, więc trzeba to wiedzieć wcześniej. Wybiera się tylko
+ * z tych dwojga, którzy się zgadzają, bo ktoś trzeci musi najpierw przez dobę mieć najwięcej, jak wszędzie.
+ */
 export function mayorAfter(g: Game, a: Town, b: Town): number | null {
   const shares = sharesOf(g, a)
   for (const [owner, value] of sharesOf(g, b)) shares.set(owner, (shares.get(owner) ?? 0) + value)
-  return leader(shares, larger(a, b).owner)
+  const worth = (id: number): number => shares.get(id) ?? 0
+  const one = larger(a, b)
+  const [first, second] = [one.owner, (one === a ? b : a).owner]
+  return first === null || (second !== null && worth(second) > worth(first)) ? second : first
 }
 
+/**
+ * Po każdej zmianie ziemi i zabudowy, a gdy ktoś depcze burmistrzowi po piętach, to także co kilka sekund. Wolny urząd bierze od razu
+ * ten, kto ma najwięcej. Zajęty dopiero po dobie prowadzenia bez przerwy, a założyciela osady nie rusza się wcale.
+ */
 export function electMayor(g: Game, t: Town): void {
-  const best = leader(sharesOf(g, t), t.owner)
-  if (best === t.owner) return
-  const old = t.owner === null ? undefined : g.world.players.get(t.owner)
-  t.owner = best
+  const shares = sharesOf(g, t)
+  const now = t.owner !== null && g.world.plays(t.owner) ? t.owner : null
+  const best = leader(shares, now)
+  if (best === now) {
+    if (now !== t.owner) install(g, t, now)
+    else if (t.rival) calm(g, t)
+    return
+  }
+  if (now === null || best === null) return install(g, t, best)
+  const old = t.rival?.id === best ? t.rival : undefined
+  const until = safe(g, t, shares) ? null : (old?.until ?? g.time + LEAD_MS)
+  if (until !== null && until <= g.time) return install(g, t, best)
+  const gap = Math.ceil(shares.get(best)! - (shares.get(now) ?? 0))
+  if (old?.gap === gap && old.until === until) return
+  t.rival = {id: best, gap, until}
+  g.world.contested.add(t)
   proclaim(g, t)
-  if (old) g.toast(old, msg('{miasto}: rządzi tu już ktoś inny', {miasto: t.name}), 'zle')
-  const mayor = best === null ? undefined : g.world.players.get(best)
-  if (!mayor) return
-  g.toast(mayor, msg('{miasto}: urząd burmistrza jest twój', {miasto: t.name}), 'dobrze')
-  if (!mayor.stats.miasta) g.out.player(mayor.id, 'nazwij', t.id)
+  if (until === null || old?.until != null) return
+  const {players} = g.world
+  const said = {miasto: t.name, ile: gap, czas: howLong(until - g.time)}
+  tellLater(
+    g,
+    players.get(now)!,
+    msg('{miasto}: {kto} ma tu więcej o {ile:zl}. Nadrób to w {czas}, bo stracisz urząd.', {...said, kto: g.nameOf(best)})
+  )
+  g.toast(players.get(best)!, msg('{miasto}: masz tu najwięcej. Utrzymaj to przez {czas}, a urząd będzie twój.', said), 'info')
+}
+
+/** Burmistrz nadrobił albo rywal się wycofał */
+function calm(g: Game, t: Town): void {
+  const {players} = g.world
+  const {id, until} = t.rival!
+  delete t.rival
+  g.world.contested.delete(t)
+  proclaim(g, t)
+  if (until === null || id === t.owner) return
+  tellLater(g, players.get(t.owner!)!, msg('{miasto}: znowu masz tu najwięcej, urząd zostaje przy tobie', {miasto: t.name}))
+  if (g.world.plays(id))
+    g.toast(players.get(id)!, msg('{miasto}: {kto} znowu ma tu więcej', {miasto: t.name, kto: g.nameOf(t.owner)}), 'info')
+}
+
+/** Oddaje urząd i liczy od nowa wszystko, co zależało od poprzednika */
+function install(g: Game, t: Town, best: number | null): void {
+  const {players} = g.world
+  const old = t.owner !== null && g.world.plays(t.owner) ? players.get(t.owner)! : null
+  t.owner = best
+  delete t.rival
+  delete t.homegrown
+  delete t.took
+  if (old && best !== null) t.took = g.time
+  g.world.contested.delete(t)
+  proclaim(g, t)
+  if (old)
+    tellLater(
+      g,
+      old,
+      best === null
+        ? msg('{miasto}: urząd burmistrza jest znowu do wzięcia', {miasto: t.name})
+        : msg('{miasto}: urząd przejmuje {kto}', {miasto: t.name, kto: g.nameOf(best)})
+    )
+  if (best === null) return
+  const mayor = players.get(best)!
+  tellLater(g, mayor, msg('{miasto}: urząd burmistrza jest twój', {miasto: t.name}))
+  if (!mayor.stats.miasta && !old) g.out.player(mayor.id, 'nazwij', t.id)
   countRuled(g, mayor)
 }
+
+/**
+ * Osadą założoną przez burmistrza zostaje tylko ta, która wchłonęła mniejszą, albo dwie założone przez graczy: inaczej jeden szałas
+ * przy mieście chroniłby całe miasto.
+ */
+export function keepsFounder(a: Town, b: Town, mayor: number | null): boolean {
+  const t = larger(a, b)
+  return t.homegrown === true && (t.owner === mayor || (t === a ? b : a).homegrown === true)
+}
+
+/**
+ * Dwie miejscowości stają się jedną, a rządzi nią ktoś z dwojga, którzy się na to zgodzili. Kto deptał burmistrzowi po piętach
+ * w którejkolwiek z nich, ten nie zaczyna odliczania od nowa.
+ */
+export function joinOffices(g: Game, t: Town, gone: Town, mayor: number | null): void {
+  const homegrown = keepsFounder(t, gone, mayor)
+  const changed = [t.owner, gone.owner].some(id => id !== null && id !== mayor)
+  const [rival] = [t.rival, gone.rival].filter(r => r?.until != null).sort((a, b) => a!.until! - b!.until!)
+  if (t.owner !== mayor) install(g, t, mayor)
+  delete t.took
+  delete t.homegrown
+  delete t.rival
+  if (changed) t.took = g.time
+  if (homegrown) t.homegrown = true
+  if (rival) t.rival = rival
+}
+
+/** Burmistrz sam oddaje urząd. Tylko temu, kto ma tu więcej: z każdym innym następny zakup i tak by go cofnął. */
+export function resign(g: Game, p: Player, id: number): undefined {
+  const t = theTown(g, id)
+  if (t.owner !== p.id) refuse('Urząd oddaje tylko burmistrz')
+  electMayor(g, t)
+  if (t.owner !== p.id) return
+  const {id: heir} = t.rival ?? refuse('Nikt nie ma tu więcej od ciebie, więc nie ma komu go oddać')
+  install(g, t, heir)
+}
+
+/** Czas mija także wtedy, gdy nikt niczego nie kupuje: rywalowi doba, a założycielowi tydzień bez gry */
+export function stepOffices(g: Game): void {
+  for (const t of [...g.world.contested]) electMayor(g, t)
+}
+
+/** Ile jeszcze nowy burmistrz ma tylko pilnować tego, co zastał */
+export const officeWait = (g: Game, t: Town): number => (t.took === undefined ? 0 : Math.max(0, t.took + OFFICE_MS - g.time))
+
+/**
+ * Przy starcie serwera. Osady sprzed tej zasady nie pamiętały, kto je założył, ale pierwszy dom dostał zawsze numer tuż po swojej
+ * miejscowości. Gdy należy do burmistrza, to jego osada. Urzędy po usuniętych postaciach się zwalniają.
+ */
+export function openOffices(g: Game): void {
+  const w = g.world
+  const known = w.noted(FOUNDERS, false)
+  for (const t of w.towns.values()) {
+    if (t.owner === null) continue
+    if (!known && t.site === null && w.buildings.get(t.id + 1)?.owner === t.owner) {
+      t.homegrown = true
+      w.touch('miasto', t)
+    }
+    if (!w.plays(t.owner)) electMayor(g, t)
+  }
+  if (!known) w.note(FOUNDERS, true)
+}
+const FOUNDERS = 'zalozyciele'
 
 /** Licznik pamięta najlepszy wynik, więc oddawanie i odbieranie jednej wsi niczego nie nabija */
 function countRuled(g: Game, mayor: Player): void {
@@ -126,6 +260,7 @@ export function foundTown(g: Game, p: Player, name: string, x: number, y: number
     population: 0,
     commuters: 0,
     owner: p.id,
+    homegrown: true,
     founded: g.time,
     plots: [],
     stock: {}
@@ -158,7 +293,7 @@ export function rename(g: Game, p: Player, id: number, form: {name: unknown; pri
   const taken = (name: string): boolean => [...g.world.towns.values()].some(other => other !== t && fold(other.name) === fold(name))
   // Cena rośnie z ludnością, więc ekran mógł pamiętać starą; po odmowie ma już nową
   g.out.player(p.id, 'miasta', [g.townInfo(t)])
-  const old = giveName(g, p, t, {co: 'miasto', population: Math.floor(t.population)}, form, {built: t.founded, taken})
+  const old = giveName(g, p, t, {co: 'miasto', population: Math.floor(t.population)}, form, {built: t.founded, took: t.took, taken})
   const places: Place[] = []
   for (const s of g.world.stations.values()) {
     if (s.town !== t.id || !s.name.startsWith(old)) continue
@@ -178,9 +313,11 @@ export function rename(g: Game, p: Player, id: number, form: {name: unknown; pri
 export function details(g: Game, id: number): TownDetails {
   const t = theTown(g, id)
   const {housing, jobs, mood} = sumsOf(g, t)
+  const shares = sharesOf(g, t)
   return {
     ...g.townInfo(t),
-    shares: [...sharesOf(g, t)]
+    safe: safe(g, t, shares),
+    shares: [...shares]
       .map(([owner, value]) => ({id: owner, name: g.nameOf(owner), country: g.countryOf(owner), value}))
       .sort((a, b) => b.value - a.value)
       .slice(0, 5),

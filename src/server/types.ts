@@ -209,6 +209,12 @@ export interface Town {
   commuters: number
   /** Burmistrz */
   owner: number | null
+  /** Burmistrz sam tę osadę założył, więc nikt mu jej nie przejmie, dopóki gra */
+  homegrown?: true
+  /** Kiedy burmistrz przejął urząd od poprzedniego; brak, gdy urząd był wolny */
+  took?: number
+  /** Kto ma tu więcej niż burmistrz, o ile i kiedy zajmie jego miejsce; null = urzędu nie da się teraz przejąć */
+  rival?: {id: number; gap: number; until: number | null}
   founded: number
   renamed?: number
   plots: number[]

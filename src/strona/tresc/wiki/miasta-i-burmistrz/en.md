@@ -15,11 +15,14 @@ There are no elections in Rogatki. No posters, no debates, no kissing of babies.
 
 Own land and buildings in one village or town worth at least 1,000 zł together, and more than anybody else has there. A plot by the market, a couple of cottages and an ordinary house will do it in most villages near the start. The first time it happens a goal pays you 500 zł.
 
-If somebody draws level with you, you keep the chain. If they get ahead by a single złoty, they take it, and they'll probably mention it in chat.
+If the office is empty, it's yours on the spot. If it isn't, one big purchase won't be enough:
+
+- **A settlement its mayor founded** can't be taken while that mayor still plays. Dropping in once a week will do. Founders can also hand the office over themselves, in the town panel.
+- **Anywhere else** you have to own the most for a full day without a break. The mayor is told right away how far behind they are and how long they've got. On a draw, the chain stays where it is.
 
 ## What does the mayor actually do?
 
-Merges the town with the one next door (more on that below) and renames things. A new name costs money, more in a bigger town, and stations named after it change along with it. That's the whole job, and honestly it's plenty: nothing hurts a rival like commuting through a town you've named after your cat. Names go up to 24 characters and can't repeat.
+Merges the town with the one next door (more on that below) and renames things. A new name costs money, more in a bigger town, and stations named after it change along with it. That's the whole job, and honestly it's plenty: nothing hurts a rival like commuting through a town you've named after your cat. Names go up to 24 characters and can't repeat. If you took the office from somebody, you wait three days before you rename anything.
 
 There is a salary, too: 10% of every ticket to the place. The council pays it, so the railway loses nothing. The rest comes from [rent](@wiki/czynsz).
 

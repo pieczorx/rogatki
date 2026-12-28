@@ -232,7 +232,7 @@ export const GOALS: readonly Goal[] = [
   {
     id: 'burmistrz',
     text: 'Zostań burmistrzem',
-    hint: 'Miej w miejscowości najwięcej albo postaw dom z dala od innych i załóż własną.',
+    hint: 'Postaw dom z dala od innych i załóż własną osadę albo miej najwięcej tam, gdzie urząd jest wolny.',
     stat: 'miasta',
     count: 1,
     reward: 400

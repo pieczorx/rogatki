@@ -629,6 +629,7 @@ describe('łączenie', () => {
     const second = [...w.towns.values()].find(t => t !== town)!
     second.owner = from.id
     second.offer = {with: town.id, by: from.id, name: 'Razem', cost: 1, at: 1}
+    second.rival = {id: from.id, gap: 1, until: null}
     w.touch('miasto', second)
     Object.assign(third, {
       friends: [from.id, to.id],
@@ -1027,7 +1028,7 @@ describe('łączenie', () => {
  * Jeśli to zwykła liczba, dopisz je do `LICZBY`.
  */
 const NUMERY = `
-Hobby.friends Hobby.asks Hobby.kompas Hobby.blocked Player.id Train.owner Train.driver.id Station.owner Town.owner Town.offer.by Building.owner
+Hobby.friends Hobby.asks Hobby.kompas Hobby.blocked Player.id Train.owner Train.driver.id Station.owner Town.owner Town.offer.by Town.rival.id Building.owner
 Crossing.owner Parcel.owner Bridge.owner Signal.owner Auto.owner Auto.stolen.by Statek.owner Statek.helm Ozdoba.owner Delivery.player
 Obstacle.by AutoDriver.id Sms.with Zakup.player Baner.player Zgloszenie.player Account.player`
 const LICZBY = `
@@ -1047,7 +1048,7 @@ Order.town Order.from Order.seen Order.mine Misja.lodka Misja.id Misja.giver.x M
 MisjaKrok.at.x MisjaKrok.at.y MisjaKrok.at.r MisjaKrok.have MisjaKrok.need Zakup.id Zakup.amount Zakup.at Zakup.until Account.id
 Account.created Account.melded Device.since Device.seen Grafika.bytes Zgloszenie.at Baner.id Baner.ozdoba Baner.at
 Baner.start Baner.ended Zakup.back
-Train.renamed Station.built Station.renamed Station.served Town.renamed
+Train.renamed Station.built Station.renamed Station.served Town.renamed Town.took Town.rival.gap Town.rival.until
 Town.districts.x Town.districts.y Town.sites Town.offer.with Town.offer.cost Town.offer.at Town.fees Player.watki Hobby.watki
 Player.deck Statek.left Statek.hauled.since Statek.hauled.at Statek.sunk Statek.guests.n Statek.guests.from Statek.guests.to Statek.guests.x Statek.guests.y
 Statek.cargo.n MisjaKrok.nazwa.id MisjaKrok.punkty.x MisjaKrok.punkty.y MisjaKrok.trwa MisjaKrok.od MisjaKrok.czas MisjaKrok.trasa
@@ -1058,6 +1059,7 @@ const W_SRODKU = `Player.sms:Sms Hobby.sms:Sms Baner.reports:Zgloszenie Baner.sp
 const NOTATKI: Record<string, string> = {
   BLOCKED: 'passBlock',
   EARLY: 'same numery płatności',
+  FOUNDERS: 'tylko tak albo nie',
   LEFT: 'skróty miejsc i logowań po usuniętych kontach',
   NOTE: 'same numery banerów',
   "'ryby'": 'by, w merge i forgetRecords',

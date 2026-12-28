@@ -142,12 +142,14 @@ export interface TownInfo {
   x: number
   y: number
   population: number
-  /** Burmistrz: ma tu najwięcej wartości w ziemi i budynkach */
   owner: number | null
   ownerName: string | null
+  /** Kto ma tu więcej niż burmistrz, o ile i kiedy zajmie jego miejsce; null = urzędu nie da się teraz przejąć */
+  rival?: {id: number; name: string; gap: number; until: number | null}
   /** Od czego zależy cena nowej nazwy (shared/nazwy.ts) */
   built?: number
   renamed?: number
+  took?: number
 }
 
 /** Dokąd ktoś jedzie: stacja albo miejscowość. Tyle wystarczy do napisu i strzałki. */
@@ -160,6 +162,8 @@ export interface Place {
 
 /** Pełny opis miasta do jego panelu */
 export interface TownDetails extends TownInfo {
+  /** Urzędu nie da się przejąć, dopóki burmistrz gra */
+  safe: boolean
   /** Do kogo należy miejscowość, od największej części */
   shares: {id: number; name: string; country: string; value: number}[]
   housing: number
@@ -189,6 +193,8 @@ export interface TownNeighbour {
   cost: number
   /** Kto rządziłby po połączeniu, gdy dziś burmistrzów jest dwóch */
   mayor?: {id: number; name: string}
+  /** Osada jest dziś nie do przejęcia, a po połączeniu będzie można zabrać jej urząd jak każdy inny */
+  exposed?: true
   /** Nasza propozycja, która czeka na zgodę, i ich propozycja, która czeka na nas */
   ours?: {name: string; cost: number}
   theirs?: {name: string; cost: number}
@@ -648,6 +654,8 @@ export type Action =
   /** Nazwy celów spoza okolicy, stacji i miejscowości. Klient pyta o każdą raz, bez minusa. */
   | {t: 'nazwy'; ids: number[]}
   | {t: 'nazwij-miasto'; town: number; name: string; price: number}
+  /** Burmistrz sam oddaje urząd temu, kto ma w miejscowości więcej */
+  | {t: 'oddaj-urzad'; town: number}
   /** Połączenie z sąsiadem; `cost` to kwota z ekranu, więcej nie bierzemy */
   | {t: 'polacz-miasta'; town: number; with: number; name: string; cost: number}
   /** Odpowiedź na propozycję, którą złożyła miejscowość `town` */
