@@ -11,6 +11,7 @@ import type {Motion} from '../shared/motion.ts'
 import type {Order} from '../shared/orders.ts'
 import type {AutoDriver, CarInfo, CrossingCategory, ObstacleKind, ServerEvents, Sms, TrainStatus, Wanted} from '../shared/protocol.ts'
 import type {Layer, Steer} from '../shared/rail.ts'
+import type {EfektId} from '../shared/swiatlo.ts'
 import type {TitleId} from '../shared/titles.ts'
 
 // Rzeczy zapisywane do bazy to zwykłe obiekty bez Map i Set, żeby JSON oddał je bez strat.
@@ -290,6 +291,7 @@ export interface Ozdoba {
   turn: number
   owner: number
   color?: string
+  effect?: EfektId
   off?: boolean
   text?: string
   image?: string

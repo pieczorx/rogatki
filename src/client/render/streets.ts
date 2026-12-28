@@ -60,14 +60,7 @@ export const footing = (x: number, y: number): number => (isStreet(x, y) ? WALK 
 export const signalled = (x: number, y: number): boolean =>
   roads(x, y) === 0b01010101 && !world.rail(x, y) && people(x, y) >= 500 && isStreet(x, y) && !isWater(world.kind(x, y))
 
-export type Light = 'czerwone' | 'zolte' | 'zielone'
-const CYCLE = 15_000
-
-/** Światło dla auta jadącego w stronę `d`; liczone z zegara serwera, więc u wszystkich jest takie samo */
-export function lightFor(x: number, y: number, d: Dir, time: number): Light {
-  const at = (((time + hash(x, y, 71)) % CYCLE) + CYCLE + (d === 0 || d === 4 ? 0 : CYCLE / 2)) % CYCLE
-  return at < 5400 ? 'zielone' : at < 6500 ? 'zolte' : 'czerwone'
-}
+export {type Swiatlo as Light, swiatloDla as lightFor} from '../../shared/pasy.ts'
 
 /** Gdzie stoją sygnalizatory: `d` to kierunek jazdy tych, którzy na nie patrzą */
 export const signalSpot = (d: Dir): {x: number; z: number} => {

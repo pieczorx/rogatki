@@ -424,7 +424,8 @@ const plain = (_key: string, value: unknown): unknown =>
 const chunks = []
 for (let cx = 4; cx <= 8; cx++) for (let cy = 9; cy <= 13; cy++) chunks.push(game.chunkInfo(chunkKey(cx, cy)))
 for (const c of chunks)
-  for (const layer of ['rail', 'tram', 'road', 'wire', 'surface'] as const) if (c[layer]) c[layer] = new Uint8Array(c[layer] as Uint8Array)
+  for (const layer of ['rail', 'tram', 'road', 'wire', 'surface', 'pasy'] as const)
+    if (c[layer]) c[layer] = new Uint8Array(c[layer] as Uint8Array)
 const data = {
   seed: SEED,
   center: CENTER,

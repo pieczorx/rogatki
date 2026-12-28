@@ -12,6 +12,7 @@ import type {Order} from './orders.ts'
 import type {Race} from './races.ts'
 import type {Around} from './czynsz.ts'
 import type {Layer, Steer} from './rail.ts'
+import type {EfektId, ScenaId} from './swiatlo.ts'
 import type {TitleId} from './titles.ts'
 import type {Konto} from './uslugi.ts'
 import type {ParcelInfo} from './ziemia.ts'
@@ -22,7 +23,7 @@ export type {ParcelInfo} from './ziemia.ts'
 export const VIEW = 2
 export const TICK_MS = 100
 /** Tyle liczb opisuje jedno pole w wiadomości `pola` */
-export const TILE_RECORD = 7
+export const TILE_RECORD = 8
 
 // --- Opisy rzeczy w świecie ---
 
@@ -239,6 +240,8 @@ export interface OzdobaInfo {
   turn: number
   owner: number
   color?: string
+  /** Efekt światła inny niż fabryczny; patrz swiatlo.ts */
+  effect?: EfektId
   /** Zgaszona ręcznie */
   off?: boolean
   text?: string
@@ -367,6 +370,8 @@ export interface ChunkInfo {
   wire: Uint8Array | null
   /** Numer nawierzchni z drogi.ts; liczy się tylko tam, gdzie jest droga */
   surface: Uint8Array | null
+  /** Przekrój drogi z pasy.ts: po dwa bajty na pole, młodszy pierwszy; brak = same zwykłe drogi */
+  pasy?: Uint8Array | null
   /** Do którego miasta należy działka: [klucz działki, id miasta] */
   plots: [number, number][]
   /** Działki, które ktoś kupił */
@@ -466,7 +471,8 @@ export type Action =
   | {t: 'tor'; layer: Layer; path: [number, number][]; bed?: number}
   | {t: 'zburz-tor'; layer: Layer; tiles: [number, number][]}
   | {t: 'trakcja'; tiles: [number, number][]}
-  | {t: 'droga'; path: [number, number][]; kind?: number}
+  /** `przekroj` to numer z pasy.ts; bez niego zwykła droga 1+1 */
+  | {t: 'droga'; path: [number, number][]; kind?: number; przekroj?: number}
   | {t: 'zburz-droge'; tiles: [number, number][]}
   | {t: 'most'; type: string; x: number; y: number; dir: Dir; n: number}
   | {t: 'zburz-most'; id: number}
@@ -522,8 +528,10 @@ export type Action =
   | {t: 'ukradnij'; auto: number}
   | {t: 'auta'}
   // Drobne rzeczy: lampy, ławki, tabliczki, banery
-  | {t: 'postaw'; type: string; x: number; y: number; turn: number; color?: string; text?: string}
-  | {t: 'zmien-ozdobe'; id: number; color?: string; text?: string; off?: boolean}
+  | {t: 'postaw'; type: string; x: number; y: number; turn: number; color?: string; text?: string; effect?: EfektId}
+  | {t: 'zmien-ozdobe'; id: number; color?: string; text?: string; effect?: EfektId; off?: boolean}
+  /** Wszystkie własne lampki wokół tej jednej: scena albo to samo ustawienie */
+  | {t: 'zmien-ozdoby'; id: number; scene?: ScenaId; color?: string; effect?: EfektId; off?: boolean}
   | {t: 'zabierz-ozdobe'; id: number}
   // Statki; `shop` to stocznia, a `to` pomost albo stocznia, pod którą ma przyjechać laweta
   | {t: 'kup-statek'; shop: number; type: string; color: string; name: string}
@@ -678,7 +686,7 @@ export interface Welcome {
 export interface ServerEvents {
   witaj: (welcome: Welcome) => void
   kawalek: (chunk: ChunkInfo) => void
-  /** Zmienione pola po siedem liczb (TILE_RECORD): x, y, kolej, tramwaj, droga, trakcja, nawierzchnia */
+  /** Zmienione pola po osiem liczb (TILE_RECORD): x, y, kolej, tramwaj, droga, trakcja, nawierzchnia, pasy */
   pola: (tiles: number[]) => void
   dzialki: (plots: [number, number][]) => void
   budynek: (building: BuildingInfo) => void

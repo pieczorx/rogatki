@@ -16,7 +16,7 @@ const files = (path: string): string[] => (statSync(path).isDirectory() ? readdi
 
 /** Baza, HTTP i strony nie mówią do gracza, a migracja składa klucze ze starych zdań */
 const SILENT = /(?:store|www|strona|raw|index|migracja)\.ts$/
-const RULES = ['rail', 'semafory', 'ziemia', 'obrys', 'balance', 'wypadek', 'czynsz', 'handel'].map(f => `shared/${f}.ts`)
+const RULES = ['rail', 'semafory', 'ziemia', 'obrys', 'balance', 'wypadek', 'czynsz', 'handel', 'ozdoby'].map(f => `shared/${f}.ts`)
 /** Funkcje, przez które zdanie wychodzi do gracza: żadna nie dostaje napisu sklejonego na miejscu */
 const SAYS = new Set(['refuse', 'toast', 'msg', 'tellLater', 'cutLine', 'lose', 'sendBack', 'bringBack', 'tell', 'onFoot'])
 /** Nazwy własne zostają polskie: maszyniści, dopiski w nazwach stacji, domyślne imię i tablice rejestracyjne */

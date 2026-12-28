@@ -4,6 +4,7 @@ import {type BuildingType, buildingType} from '../../shared/catalog/buildings.ts
 import {CHUNK, type Dir, DX, DY, SIDES, turn as swing} from '../../shared/geo.ts'
 import {angleOf, cellsOf} from '../../shared/obrys.ts'
 import {hash} from '../../shared/random.ts'
+import type {BuildingInfo} from '../../shared/protocol.ts'
 import {isBuildable} from '../../shared/worldgen.ts'
 import {type ClientChunk, world} from '../world.ts'
 import {Batch} from './batch.ts'
@@ -85,6 +86,21 @@ export function footing(type: BuildingType, x: number, y: number, turn = 0): {lo
   }
   return {low, high}
 }
+
+/** Model budynku i jego miejsce w świecie; `low` to najniższy grunt pod ścianami */
+export function poseOf(b: BuildingInfo): {shape: Shape; x: number; y: number; z: number; turn: number; low: number} {
+  const type = buildingType(b.type)
+  const {size} = type
+  const seed = hash(b.x, b.y, 13)
+  const corner = b.type === 'kamienica' && b.turn === undefined ? cornerOf(b.x, b.y) : null
+  const shape = corner === null ? buildingModel(b.type, seed) : kamienicaRog(seed)
+  // Do ulicy obracają się tylko chaty z generatora. Reszta stoi dokładnie tak, jak jej pola, bo pod łukiem jedzie pociąg.
+  const free = b.turn === undefined && !type.plan
+  const d = corner ?? facing(b.x, b.y, size, seed)
+  const {low, high} = footing(type, b.x, b.y, b.turn)
+  return {shape, x: b.x + size / 2, y: high, z: b.y + size / 2, turn: free ? Math.atan2(DX[d], DY[d]) : angleOf(b.turn ?? 0), low}
+}
+
 /** Budynki kawałka razem ze światłem witryn i ruchomymi częściami */
 export function townLayer(c: ClientChunk): Built {
   const batch = new Batch()
@@ -97,16 +113,8 @@ export function townLayer(c: ClientChunk): Built {
     if (b.x < x0 || b.y < y0 || b.x >= x0 + CHUNK || b.y >= y0 + CHUNK) continue
     const type = buildingType(b.type)
     const {size} = type
-    const seed = hash(b.x, b.y, 13)
-    const mid = size / 2
-    const corner = b.type === 'kamienica' && b.turn === undefined ? cornerOf(b.x, b.y) : null
-    const shape = corner === null ? buildingModel(b.type, seed) : kamienicaRog(seed)
-    // Do ulicy obracają się tylko chaty z generatora. Reszta stoi dokładnie tak, jak jej pola, bo pod łukiem jedzie pociąg.
-    const free = b.turn === undefined && !type.plan
-    const d = corner ?? facing(b.x, b.y, size, seed)
-    const turn = free ? Math.atan2(DX[d], DY[d]) : angleOf(b.turn ?? 0)
-    const {low, high} = footing(type, b.x, b.y, b.turn)
-    const [x, y, z] = [b.x + mid, high, b.y + mid]
+    const {shape, x, y, z, turn, low} = poseOf(b)
+    const high = y
     if (high - low > 0.03) {
       if (!type.plan) base.box(x, low - 0.08, z, size - 0.01, high - low + 0.082, size - 0.01, '#a39c90')
       else

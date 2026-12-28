@@ -925,6 +925,7 @@ export class Game {
       road: raw(c.road),
       wire: raw(c.wire),
       surface: raw(c.surface),
+      pasy: c.pasy && raw(new Uint8Array(c.pasy.buffer, c.pasy.byteOffset, c.pasy.byteLength)),
       plots: w.plotsIn(key),
       parcels: w.parcelsIn(key).map(plot => parcelInfo(this, plot)),
       bridges: w.bridgesIn(key).map(bridgeInfo),

@@ -24,6 +24,7 @@ import {APPEAL_REACH, type Around} from '../shared/czynsz.ts'
 import {MinHeap} from '../shared/heap.ts'
 import {cellsOf} from '../shared/obrys.ts'
 import {TRADERS} from '../shared/handel.ts'
+import {MapaPasow, type PasyView} from '../shared/pasy.ts'
 import type {Layer, TileView} from '../shared/rail.ts'
 import {type Deposit, type Terrain, type Village, VILLAGE_REACH, WorldGen} from '../shared/worldgen.ts'
 import {type LandView, plotsUnder} from '../shared/ziemia.ts'
@@ -49,6 +50,8 @@ import {
 
 type LayerName = 'rail' | 'tram' | 'road' | 'wire' | 'surface'
 const LAYERS: readonly LayerName[] = ['rail', 'tram', 'road', 'wire', 'surface']
+/** Znacznik warstwy `pasy`. Leży za właścicielem toru, więc kawałki zapisane, zanim powstała, czytają się bez zmian. */
+const PASY_FLAG = 1 << (LAYERS.length + 1)
 
 export interface Chunk {
   key: number
@@ -63,6 +66,8 @@ export interface Chunk {
   surface: Uint8Array | null
   /** Kto położył tor na polu; kolej i tramwaj na jednym polu mają wspólnego właściciela */
   owner: Uint32Array | null
+  /** Przekrój drogi i miejsce pola w nim, patrz pasy.ts; zero to zwykła droga */
+  pasy: Uint16Array | null
 }
 
 /** Co razem dają budynki miejscowości */
@@ -127,6 +132,10 @@ const packChunk = (c: Chunk): Uint8Array => {
     flags |= 1 << LAYERS.length
     parts.push(new Uint8Array(c.owner.buffer, c.owner.byteOffset, c.owner.byteLength))
   }
+  if (c.pasy) {
+    flags |= PASY_FLAG
+    parts.push(new Uint8Array(c.pasy.buffer, c.pasy.byteOffset, c.pasy.byteLength))
+  }
   const out = new Uint8Array(1 + parts.reduce((sum, p) => sum + p.length, 0))
   out[0] = flags
   let at = 1
@@ -143,14 +152,15 @@ const unpackChunk = (c: Chunk, data: Uint8Array): void => {
     c[name] = data[0]! & (1 << i) ? data.slice(at, (at += CHUNK_TILES)) : null
   })
   // slice, bo tablica 32-bitowa musi zaczynać się na granicy czterech bajtów
-  if (data[0]! & (1 << LAYERS.length)) c.owner = new Uint32Array(data.slice(at, at + CHUNK_TILES * 4).buffer)
+  if (data[0]! & (1 << LAYERS.length)) c.owner = new Uint32Array(data.slice(at, (at += CHUNK_TILES * 4)).buffer)
+  if (data[0]! & PASY_FLAG) c.pasy = new Uint16Array(data.slice(at, at + CHUNK_TILES * 2).buffer)
 }
 
 /** Tylu ludzi mieszka na start w każdej chacie wsi z generatora */
 const VILLAGERS = 5
 
 /** Cały stan gry w pamięci. Pilnuje spójności indeksów i tego, co trzeba dopisać do bazy, ale nie zna zasad gry. */
-export class World implements TileView, LandView {
+export class World implements TileView, LandView, PasyView {
   readonly gen: WorldGen
   readonly store: Store
   readonly players = new Map<number, Player>()
@@ -190,6 +200,8 @@ export class World implements TileView, LandView {
   /** Gracz -> jego budynki i jego działki */
   readonly estates = new Map<number, Set<number>>()
   readonly land = new Map<number, Set<number>>()
+  /** Gracz -> jego drobiazgi */
+  readonly trinkets = new Map<number, Set<number>>()
   /** Akty własności według terminu. Wpisy przedłużonych działek zostają i odpadają dopiero, gdy przyjdzie ich pora. */
   readonly deeds = new MinHeap()
   /** Policzona atrakcyjność okolicy budynku; kasowana, gdy obok coś się zmieni */
@@ -202,6 +214,9 @@ export class World implements TileView, LandView {
   readonly industry = new Set<number>()
   /** Policzone sumy budynków miasta; kasowane po każdej zmianie zabudowy */
   readonly townSums = new Map<number, TownSums>()
+
+  /** Pasy ruchu policzone z warstw drogi */
+  readonly mapa = new MapaPasow(this)
 
   readonly #chunks = new Map<number, Chunk>()
   readonly #sites = new Set<number>()
@@ -340,7 +355,8 @@ export class World implements TileView, LandView {
       road: null,
       wire: null,
       surface: null,
-      owner: null
+      owner: null,
+      pasy: null
     }
     this.#chunks.set(key, c)
     const saved = this.store.chunk(key)
@@ -402,6 +418,15 @@ export class World implements TileView, LandView {
     return this.#tile(x, y).surface?.[tileIndex(x, y)] ?? 0
   }
 
+  /** Zapis przekroju drogi, z pasy.ts */
+  pasy(x: number, y: number): number {
+    return this.#tile(x, y).pasy?.[tileIndex(x, y)] ?? 0
+  }
+
+  people(x: number, y: number): number {
+    return this.townAt(x, y)?.population ?? 0
+  }
+
   mask(layer: Layer, x: number, y: number): number {
     return layer === 'rail' ? this.rail(x, y) : this.tram(x, y)
   }
@@ -431,6 +456,16 @@ export class World implements TileView, LandView {
     const layer = (c[name] ??= new Uint8Array(CHUNK_TILES))
     layer[tileIndex(x, y)] = value
     this.#dirtyChunks.add(c)
+    if (name === 'road' || name === 'surface') this.mapa.zapomnij()
+  }
+
+  setPasy(x: number, y: number, value: number): void {
+    const c = this.#tile(x, y)
+    if (!c.pasy && !value) return
+    c.pasy ??= new Uint16Array(CHUNK_TILES)
+    c.pasy[tileIndex(x, y)] = value
+    this.#dirtyChunks.add(c)
+    this.mapa.zapomnij()
   }
 
   setTrackOwner(x: number, y: number, owner: number): void {
@@ -451,7 +486,7 @@ export class World implements TileView, LandView {
 
   /** TILE_RECORD liczb na pole, tak jak w wiadomości „pola” */
   tileRecord(x: number, y: number): number[] {
-    return [x, y, this.rail(x, y), this.tram(x, y), this.road(x, y), this.wire(x, y), this.surface(x, y)]
+    return [x, y, this.rail(x, y), this.tram(x, y), this.road(x, y), this.wire(x, y), this.surface(x, y), this.pasy(x, y)]
   }
 
   // --- Miasta ---
@@ -765,6 +800,7 @@ export class World implements TileView, LandView {
   #indexOzdoba(o: Ozdoba): void {
     this.ozdoby.set(o.id, o)
     this.ozdobaGrid.add(o.x, o.y, o.id)
+    addTo(this.trinkets, o.owner, o.id)
   }
 
   addOzdoba(o: Ozdoba): void {
@@ -775,7 +811,15 @@ export class World implements TileView, LandView {
   removeOzdoba(o: Ozdoba): void {
     this.ozdoby.delete(o.id)
     this.ozdobaGrid.remove(o.x, o.y, o.id)
+    this.trinkets.get(o.owner)?.delete(o.id)
     this.#forget('ozdoba', o.id)
+  }
+
+  giveOzdoba(o: Ozdoba, owner: number): void {
+    this.trinkets.get(o.owner)?.delete(o.id)
+    o.owner = owner
+    addTo(this.trinkets, owner, o.id)
+    this.touch('ozdoba', o)
   }
 
   // --- Przesyłki ---
@@ -806,6 +850,11 @@ export class World implements TileView, LandView {
     this.players.set(p.id, p)
     this.playersByKey.set(p.key, p.id)
     this.touch('gracz', p)
+  }
+
+  readonly chunkOfPlot = (plot: number): number => {
+    const o = plotOrigin(plot)
+    return chunkAt(o.x, o.y)
   }
 
   /** Kupione działki w kawałku */

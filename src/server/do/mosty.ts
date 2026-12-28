@@ -7,6 +7,7 @@ import {type Game, refuse} from '../game.ts'
 import {shore} from '../sim/seasons.ts'
 import type {Bridge, Player} from '../types.ts'
 import {bridgeTiles} from '../world.ts'
+import {sweepOzdoby} from './ozdoby.ts'
 import {dir, type Doer, int, needLevel, needNear, text, tile} from './wejscie.ts'
 
 export const bridgeInfo = ({id, type, owner, x, y, dir: d, n}: Bridge): BridgeInfo => ({id, type, owner, x, y, dir: d, n})
@@ -46,6 +47,7 @@ export function removeBridge(g: Game, p: Player, id: number): void {
 function drop(g: Game, b: Bridge): void {
   g.world.removeBridge(b)
   for (const key of chunksOf(b)) g.out.chunk(key, 'bez-mostu', b.id)
+  sweepOzdoby(g, bridgeTiles(b))
 }
 
 /** Mostek z patyków nie utrzyma nikogo: trzaska pod pierwszą osobą, która zejdzie z brzegu */
