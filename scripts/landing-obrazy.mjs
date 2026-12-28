@@ -40,7 +40,7 @@ for (const id of ['krowa', 'cudzy', 'handel', 'poscig', 'sniezki', 'telefon'])
 for (const id of ['drezyna', 'pm36', 'en57', 'lodz-805na', 'maluch', 'lambo']) zadania.push({nazwa: `ikona-${id}`, o: {ikona: id}})
 for (const nr of [1, 2]) zadania.push({nazwa: `parada-${nr}`, o: {parada: nr, limit: 110}})
 // Zrzuty z prawdziwej gry, osobne dla każdego języka: docs/zrzuty/<plik>.jpg, 1280×800 i 520×1125
-const zrzuty = {en: {komputer: 'gra', telefon: 'telefon'}, pl: {komputer: 'gra', telefon: 'telefon'}}
+const zrzuty = {en: {komputer: 'gra-en', telefon: 'telefon-en'}, pl: {komputer: 'gra-pl', telefon: 'telefon-pl'}}
 for (const [jezyk, {komputer, telefon}] of Object.entries(zrzuty))
   zadania.push(
     {nazwa: `gra-komputer-${jezyk}`, o: {zrzut: komputer, limit: 160}},
