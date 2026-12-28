@@ -19,8 +19,11 @@ export const KOLEJNOSC = {
   wlasne: ['stacja', 'budynek', 'ozdoba', 'sklep', 'zlecenia', 'pociag', 'autopanel', 'statekpanel'],
   okolica: ['lowisko', 'kradziez', 'przejazd'],
   /** Ludzie i ozdobniki: główne tylko wtedy, gdy nie ma nic innego */
-  przyOkazji: ['konto', 'telefon', 'prezent', 'zabawka', 'miasto', 'dzialka', 'billboard', 'reklamy', 'zdjecie']
+  przyOkazji: ['konto', 'telefon', 'prezent', 'zabawka', 'miasto', 'dzialka', 'billboard', 'reklamy', 'zdjecie', 'statekskok']
 } as const
+
+/** Tego nikt nie chce zrobić odruchowo, więc nawet samotne nie trafia pod główny przycisk */
+const NIGDY_GLOWNE: ReadonlySet<string> = new Set(['statekskok'])
 
 const MIEJSCA = new Map<string, number>(
   Object.values(KOLEJNOSC)
@@ -30,8 +33,11 @@ const MIEJSCA = new Map<string, number>(
 
 export const slowoZ = (id: string): string => /^[a-z]+(-[a-z]+)*/.exec(id)?.[0] ?? ''
 
-export const poKolei = <P extends {id: string}>(lista: readonly P[]): P[] =>
-  lista.toSorted((a, b) => (MIEJSCA.get(slowoZ(a.id)) ?? MIEJSCA.size) - (MIEJSCA.get(slowoZ(b.id)) ?? MIEJSCA.size))
+export function poKolei<P extends {id: string}>(lista: readonly P[]): P[] {
+  const ile = (p: P): number => MIEJSCA.get(slowoZ(p.id)) ?? MIEJSCA.size
+  const kolej = lista.toSorted((a, b) => ile(a) - ile(b))
+  return kolej[0] && NIGDY_GLOWNE.has(kolej[0].id) ? [] : kolej
+}
 
 export const sensacja = (stamp: StampId): boolean => stampOf(stamp).page === 'wydarzenia'
 

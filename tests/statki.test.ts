@@ -7,7 +7,9 @@ import type {Cast} from '../src/client/render/chars/cast.ts'
 import {pointOn} from '../src/client/render/chars/pose.ts'
 import type {Frame} from '../src/client/render/diorama.ts'
 import type {Puffs} from '../src/client/render/puffs.ts'
-import {statekModel, statekParts} from '../src/client/render/statki/index.ts'
+import type {Punkt} from '../src/client/render/chars/zaloga.ts'
+import {crewAt} from '../src/client/render/statki/chwyty.ts'
+import {statekModel, STATKI_3D, statekParts, statekSeats} from '../src/client/render/statki/index.ts'
 import {Statki as Flotylla} from '../src/client/render/statki.ts'
 import {ui} from '../src/client/state.ts'
 import {world} from '../src/client/world.ts'
@@ -35,6 +37,7 @@ import {
   DEAD,
   farFromHull,
   folds,
+  gangway,
   haulMs,
   haulPrice,
   hullGap,
@@ -43,6 +46,7 @@ import {
   MAX_STATKI,
   offWind,
   polar,
+  type Pose,
   reefAt,
   repairOf,
   resaleOf,
@@ -578,14 +582,27 @@ describe('ręce na pokładzie', () => {
   const BODY_IDS = Object.keys(BODIES) as BodyId[]
   const ROWED = ['tratwa', 'kloda', 'balia', 'flaming', 'dlubanka', 'kajak', 'lodka', 'gondola']
 
+  it('każdy sternik łodzi z wiosłami naprawdę wiosłuje', () => {
+    const real = STATEK_LIST.filter(t => STATKI_3D[t.id])
+    expect(real.filter(t => crewAt(t.id, t.colors[0]!, 0, 0, 1).how === 'wiosluje').map(t => t.id)).toEqual(expect.arrayContaining(ROWED))
+    for (const id of ROWED)
+      for (const n of [0, 0.3, 0.7]) {
+        // Skrzyżowane ręce: lewa dłoń zawsze jest po lewej stronie patrzącego
+        const {left, right} = crewAt(id, statekType(id).colors[0]!, 0, n, 1)
+        const {angle} = statekSeats(id)[0]!
+        const aside = (at: Punkt): number => at[0] * Math.sin(angle) - at[2] * Math.cos(angle)
+        expect(aside(left!), id).toBeGreaterThan(aside(right!))
+      }
+  })
+
   it.each(ROWED)('%s: każda sylwetka trzyma obie dłonie na wiosłach przez cały ruch', type => {
     for (const body of BODY_IDS)
-      for (let k = 0; k < 10; k++)
+      for (let k = 0; k < 20; k++)
         for (const pull of [0, 1]) {
-          const {far, how} = grip(type, body, k / 10, pull)
+          const {far, how} = grip(type, body, k / 20, pull)
           expect(how).toBe('wiosluje')
           expect(far).toHaveLength(2)
-          expect(Math.max(...far), `${body} faza ${k / 10} siła ${pull}`).toBeLessThan(0.012)
+          expect(Math.max(...far), `${body} faza ${k / 20} siła ${pull}`).toBeLessThan(0.008)
         }
   })
 
@@ -804,6 +821,18 @@ describe('rozłączenie na morzu', () => {
     s.g.do(friend, {t: 'wysiadz-statek'})
     expect(s.g.game.canStand(friend.x, friend.y)).toBe(true)
     expect(crewOn(s.g.game, boat)).toHaveLength(0)
+  })
+
+  it('trap sięga lądu przy brzegu, a na środku wody nie sięga niczego', () => {
+    const s = start()
+    const boat = buy(s, 'proba-prom')
+    const dry = (at: Pose): boolean => [...gangway(statekType(boat.type), at)].some(q => s.g.game.canStand(q.x, q.y))
+    board(s.g, s.p, boat)
+    // Klient liczy to samo, więc słowo na przycisku zgadza się z tym, gdzie serwer postawi gracza
+    const near = dry(boat)
+    s.g.do(s.p, {t: 'wysiadz-statek'})
+    expect(s.g.game.canStand(s.p.x, s.p.y)).toBe(near)
+    expect(dry({x: s.lake.x + 0.5, y: s.lake.y + 0.5, angle: 0})).toBe(false)
   })
 
   it('w biegu wyskakuje pasażer, ale nie sternik', () => {

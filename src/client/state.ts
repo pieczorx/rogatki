@@ -243,7 +243,14 @@ export const facing = reactive({
 })
 
 /** Jak kłaść następny tor tramwajowy. Zostaje na całą grę, bo nikt nie zmienia zdania co odcinek. */
-export const torowisko = reactive({para: true, podklad: 0, petla: false})
+export const torowisko = reactive({
+  para: true,
+  podklad: 0,
+  /** Osobne torowisko wzdłuż jezdni zamiast szyn w asfalcie */
+  obok: false,
+  /** Element, który staje od razu cały, za ślepym końcem toru */
+  gotowe: null as 'petla' | 'zajezdnia' | null
+})
 
 /** Wypełnia je net.ts i game.ts. Panele i wejście wołają tylko to, więc nie zależą od sieci ani od obrazu 3D. */
 export const actions = {

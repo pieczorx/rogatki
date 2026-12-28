@@ -133,7 +133,7 @@ export const DREWNIANE: Record<string, ProjektStatku> = {
         stick(q, [-0.32, 0.19, -0.2], [-0.1, 0.1, -0.24], 0.006, '#d8c8a0')
         beam(q, [-0.12, 0.1, 0.24], [0.14, 0.1, 0.25], 0.03, 0.012, '#8a5a33', {caps: true})
       })
-      wioslo(a, -0.17, 0.14, 0.27, 0.34, {inside: 0.2, swing: 0.26})
+      wioslo(a, -0.18, 0.14, 0.27, 0.34, {inside: 0.19, up: 0.06, swing: 0.32})
       a.miejsce(-0.24, 0.095, 0, {sit: true}).miejsce(0.14, 0.095, 0.05, {sit: true})
     }
   },
@@ -274,7 +274,7 @@ export const DREWNIANE: Record<string, ProjektStatku> = {
         ball(q, 0.185, 0.08, -0.08, 0.017, '#f6c915', 5)
         q.box(0.205, 0.092, -0.08, 0.018, 0.008, 0.012, '#f07a2a')
       })
-      wioslo(a, 0.025, 0.18, 0.27, 0.26, {inside: 0.2, up: 0, blade: '#d8c8a0', swing: 0.22})
+      wioslo(a, 0.01, 0.18, 0.27, 0.26, {inside: 0.19, up: 0.02, blade: '#d8c8a0', swing: 0.32})
       a.miejsce(-0.03, 0.09, 0, {sit: true})
     }
   },
@@ -373,7 +373,7 @@ export const DREWNIANE: Record<string, ProjektStatku> = {
         lina(q, [0.28, 0.13, 0.05], [-0.1, 0.13, 0.3], 0.006, BIEL)
         lina(q, [0.28, 0.13, -0.05], [-0.1, 0.13, -0.3], 0.006, BIEL)
       })
-      wioslo(a, -0.03, 0.15, 0.3, 0.24, {inside: 0.23, up: 0, color: BIEL, blade: '#2f78b7', swing: 0.17})
+      wioslo(a, -0.03, 0.15, 0.3, 0.24, {inside: 0.22, up: 0.01, swing: 0.3, color: BIEL, blade: '#2f78b7'})
       a.miejsce(-0.08, 0.05, 0, {sit: true}).miejsce(0.12, 0.05, 0.08, {sit: true})
     }
   },
@@ -544,10 +544,11 @@ export const DREWNIANE: Record<string, ProjektStatku> = {
         q.box(a.x(0.99), 0.24, 0, 0.026, 0.01, 0.018, '#f0bf2a')
         lina(q, [a.x(0.99), 0.2, 0], [a.x(0.99) + 0.05, 0.04, 0.03], 0.006)
       })
-      wioslo(a, a.x(0.4) - 0.07, 0.16, 0.225, 0.36, {inside: 0.155, swing: 0.32})
-      a.miejsce(a.x(0.4), 0.118, 0, {sit: true, angle: Math.PI})
+      wioslo(a, a.x(0.61), 0.16, 0.215, 0.36, {inside: 0.14, up: 0.05, swing: 0.4})
+      // Wioślarz siedzi tyłem do dziobu, z dulkami przed sobą
+      a.miejsce(a.x(0.66), 0.118, 0, {sit: true, angle: Math.PI})
         .miejsce(a.x(0.08), 0.118, 0.06, {sit: true})
-        .miejsce(a.x(0.66), 0.118, 0, {sit: true, angle: Math.PI})
+        .miejsce(a.x(0.4), 0.118, 0, {sit: true})
     }
   },
 
@@ -848,7 +849,7 @@ export const DREWNIANE: Record<string, ProjektStatku> = {
         q.box(a.x(0.64), 0.12, 0.06, 0.05, 0.08, 0.1, CZERWIEN).box(a.x(0.64), 0.12, 0.06, 0.052, 0.08, 0.05, BIEL)
         stick(q, [a.x(0.22), 0.14, 0.13], [a.x(0.21), 0.28, 0.15], 0.012, DREWNO)
       })
-      wioslo(a, a.x(0.2), 0.28, 0.13, 0.5, {inside: 0.16, color: '#e0b87c', swing: 0.27, burty: [1]})
+      wioslo(a, a.x(0.2), 0.28, 0.13, 0.5, {inside: 0.16, up: 0.04, color: '#e0b87c', swing: 0.27, burty: [1]})
       a.miejsce(a.x(0.16), 0.2, 0)
         .miejsce(a.x(0.4), 0.14, 0.07, {sit: true})
         .miejsce(a.x(0.4), 0.14, -0.07, {sit: true})

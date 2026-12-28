@@ -306,6 +306,16 @@ export function hullGap(a: StatekType, pa: Pose, b: StatekType, pb: Pose): {gap:
 
 /** Tak blisko burty trzeba stać albo płynąć, żeby wejść na pokład */
 export const gangwayOf = (type: StatekType): number => 1.6 + type.length * 0.1
+
+/** Dokąd sięga trap: punkty dookoła kadłuba, od burty coraz dalej. Serwer szuka tu miejsca do zejścia, a klient słowa na przycisk. */
+export function* gangway(type: StatekType, {x, y, angle}: Pose): Generator<{x: number; y: number; side: boolean}> {
+  const [c, s] = [Math.cos(angle), Math.sin(angle)]
+  for (let far = 0.35; far < gangwayOf(type) + 0.8; far += 0.5)
+    for (const [u, v] of hullOf(type)) {
+      const [a, b] = v ? [u, v + Math.sign(v) * far] : [u + Math.sign(u) * far, 0]
+      yield {x: x + c * a - s * b, y: y + s * a + c * b, side: v !== 0}
+    }
+}
 /** Tak blisko nabrzeża statek jest „w porcie”: goście schodzą, dźwig sięga, wąż też */
 export const HARBOUR = 2.6
 

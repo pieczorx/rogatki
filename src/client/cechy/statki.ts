@@ -8,6 +8,7 @@ import type {Action, BuildingInfo, Effect} from '../../shared/protocol.ts'
 import {
   armed,
   farFromHull,
+  gangway,
   gangwayOf,
   HARBOUR,
   hullOf,
@@ -141,6 +142,12 @@ class Statki implements Cecha {
     return best
   }
 
+  /** Czy trap sięga lądu, pomostu albo lodu; bez tego schodzi się prosto do wody */
+  #dry(b: Boat, type: StatekType): boolean {
+    for (const {x, y} of gangway(type, b)) if (!world.blocked(Math.floor(x), Math.floor(y)) && world.walkable(x, y)) return true
+    return false
+  }
+
   offers = (): Prompt[] => {
     const {me} = ui
     if (!me || me.riding !== null || me.auto !== null || ui.tool) return []
@@ -174,7 +181,9 @@ class Statki implements Cecha {
       if (quay) add('statekport', 'towary', tr('Nabrzeże: ludzie i towar'), () => openPanel({kind: 'statek', id: b.info.id}))
       if (armed(type)) add('statekogien', 'armata', tr('Ognia! Na niby.'), () => this.#fire(this.#target(b)))
     }
-    if (slow && ster.pump === null) add('statekwysiadz', 'wysiadz', tr('Zejdź z pokładu'), () => void getOff())
+    if (!slow || ster.pump !== null) return
+    if (this.#dry(b, type)) add('statekwysiadz', 'wysiadz', tr('Zejdź z pokładu'), () => void getOff())
+    else add('statekskok', 'wysiadz', tr('Skocz do wody'), () => void getOff())
   }
 
   #ashore(add: (id: string, icon: string, text: string, run: () => void) => void): void {

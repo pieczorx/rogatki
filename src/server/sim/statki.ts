@@ -16,7 +16,7 @@ import {
   burnOf,
   farFromHull,
   floatsOn,
-  gangwayOf,
+  gangway,
   HARBOUR,
   heavy,
   hullGap,
@@ -398,18 +398,12 @@ export function getOn(g: Game, p: Player, s: Statek): void {
 }
 
 /** Gdzie zejść: najpierw suchą nogą, a gdy nie ma jak, to do wody przy burcie */
-function gangway(g: Game, s: Statek, dry: boolean): Point | null {
-  const type = statekType(s.type)
-  const [c, n] = [Math.cos(s.angle), Math.sin(s.angle)]
+function exit(g: Game, s: Statek, dry: boolean): Point | null {
   let wet: Point | null = null
-  for (let far = 0.35; far < gangwayOf(type) + 0.8; far += 0.5) {
-    for (const [u, v] of hullOf(type)) {
-      const [a, b] = v ? [u, v + Math.sign(v) * far] : [u + Math.sign(u) * far, 0]
-      const q = {x: s.x + c * a - n * b, y: s.y + n * a + c * b}
-      if (g.world.blocked(Math.floor(q.x), Math.floor(q.y))) continue
-      if (g.canStand(q.x, q.y)) return q
-      if (!dry && !wet && v && g.canSwim(q.x, q.y)) wet = q
-    }
+  for (const {side, ...q} of gangway(statekType(s.type), s)) {
+    if (g.world.blocked(Math.floor(q.x), Math.floor(q.y))) continue
+    if (g.canStand(q.x, q.y)) return q
+    if (!dry && !wet && side && g.canSwim(q.x, q.y)) wet = q
   }
   return wet
 }
@@ -426,7 +420,7 @@ export function getOff(g: Game, p: Player, to: Point | null = null): void {
   // Kogo kapitan zostawił samego na środku morza, tego szalupa odwozi na brzeg
   const lost = s.helm === null && s.owner !== p.id
   if (s.helm === p.id) anchor(g, s)
-  const near = to ?? gangway(g, s, lost)
+  const near = to ?? exit(g, s, lost)
   const spot = near ?? shore(g, s.x, s.y) ?? homeOf(g, p)
   g.teleport(p, spot.x, spot.y)
   if (lost && !near) g.toast(p, 'Kapitan zniknął, więc szalupa odwiozła na brzeg.')

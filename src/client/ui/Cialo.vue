@@ -280,7 +280,9 @@ button:focus-visible {
 .karta {
   flex: 1;
   min-height: 0;
-  padding: 10px 2px 12px;
+  padding: 10px 2px 26px;
+  /* Lista jest dłuższa niż panel: przycięte w pół słowa nazwy wyglądałyby na błąd */
+  mask-image: linear-gradient(#0000, #000 8px calc(100% - 30px), #0000 calc(100% - 2px));
 }
 
 .kolor {

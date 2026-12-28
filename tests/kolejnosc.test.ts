@@ -59,6 +59,13 @@ describe('kolejność podpowiedzi', () => {
     expect(kolej('jedz', 'zawroc', 'wysiadz', 'czerwone', 'trab')).toEqual(['trab', 'czerwone', 'jedz', 'zawroc', 'wysiadz'])
   })
 
+  test('na otwartej wodzie główny przycisk nigdy nie zrzuca za burtę', () => {
+    expect(kolej('statekskok')).toEqual([])
+    expect(kolej('statekskok', idZdjecia('morze', false), 'statekogien')).toEqual(['statekogien', 'zdjecie:morze', 'statekskok'])
+    // Przy brzegu zejście jest tym, po co się przypłynęło
+    expect(kolej(idZdjecia('morze', false), 'statekwysiadz')[0]).toBe('statekwysiadz')
+  })
+
   test('nieznane słowo ląduje na końcu, a nie pod głównym przyciskiem', () => {
     expect(kolej('cosnowego1', 'miasto')).toEqual(['miasto', 'cosnowego1'])
   })

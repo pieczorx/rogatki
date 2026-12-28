@@ -28,6 +28,8 @@ onBeforeUnmount(() => clearInterval(zegar))
 const info = computed(() => (void rejs.value.fuel, void teraz.value, world.statki.get(rejs.value.id)?.info))
 const typ = computed(() => (info.value ? statekType(info.value.type) : null))
 
+/** Zejście ma obok własny przycisk */
+const ZEJSCIA = ['statekwysiadz', 'statekskok']
 const predkosc = computed(() => wezly(rejs.value.speed))
 const KLOCKOW = 21
 const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => ({t: i / (KLOCKOW - 1), kat: -120 + (i / (KLOCKOW - 1)) * 240}))
@@ -130,7 +132,7 @@ function wstecz(e: PointerEvent, trzyma: boolean): void {
 
 <template>
   <section v-if="typ && info" class="pulpit statek" :aria-label="tr('Mostek')">
-    <Podpowiedzi class="teraz-mozna" :bez="['statekwysiadz']" :nigdy="uklad.ciasno ? ['statekwysiadz'] : []" />
+    <Podpowiedzi class="teraz-mozna" :bez="ZEJSCIA" :nigdy="uklad.ciasno ? ZEJSCIA : []" />
     <div v-if="!ui.panel && (komunikat || info.guests || info.cargo)" class="nad">
       <p v-if="komunikat" class="komunikat szklo"><Ikona :znak="komunikat.ikona" /> {{ komunikat.tekst }}</p>
       <Zapelnienie v-if="info.guests" :ile="info.guests.n" :miejsc="guestRoom(typ)" slowo />

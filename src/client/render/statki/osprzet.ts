@@ -824,17 +824,16 @@ export function wanty(a: Lodz, x: number, top: number, f: number, spread = 0.12,
 
 // --- Wiosła, śruby, działa ---
 
-/** Wiosło: oś w dulce, pióro na zewnątrz burty i w wodzie. Rękojeść ma być o wyciągnięcie ręki przed ławką i na wysokości piersi. */
+/** Wiosło: oś w dulce, pióro na zewnątrz burty i w wodzie. `inside` i `up` to rękojeść: prosty trzonek z wysokiej burty celowałby w twarz. */
 export function wioslo(
   a: Lodz,
   x: number,
   y: number,
   z: number,
   out: number,
-  o: {inside?: number; up?: number; color?: string; blade?: string; swing?: number; burty?: readonly (1 | -1)[]} = {}
+  o: {inside: number; up: number; color?: string; blade?: string; swing?: number; burty?: readonly (1 | -1)[]}
 ): void {
-  const inside = o.inside ?? out * 0.35
-  const up = o.up ?? 0.04
+  const {inside, up} = o
   const drop = y + 0.07
   for (const side of o.burty ?? ([1, -1] as const)) {
     a.czesc(
@@ -842,15 +841,15 @@ export function wioslo(
       wspolna(`wioslo${out}|${inside}|${up}|${drop}|${side}${o.color}${o.blade}`, () => {
         const s = nowy()
         const at = (t: number): Vec => [0, -drop * t, out * t * side]
-        stick(s, [0, up, -inside * side], at(0), 0.011, o.color ?? DREWNO_J)
-        stick(s, at(0), at(0.8), 0.011, o.color ?? DREWNO_J)
+        stick(s, [0, up, -inside * side], at(0.02), 0.011, o.color ?? DREWNO_J)
+        stick(s, at(-0.02), at(0.8), 0.011, o.color ?? DREWNO_J)
         beam(s, at(0.72), at(1), 0.05, 0.012, o.blade ?? o.color ?? DREWNO_J, {caps: true})
         return s
       }),
       x,
       y,
       z * side,
-      {swing: o.swing ?? 0.5, side}
+      {swing: o.swing ?? 0.5, side, grip: [up, inside]}
     )
   }
 }

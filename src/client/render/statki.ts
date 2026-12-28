@@ -21,14 +21,15 @@ import {morze} from '../morze.ts'
 import {serverNow, ui} from '../state.ts'
 import {type Boat, world} from '../world.ts'
 import type {Frame} from './diorama.ts'
-import type {Zaloga} from './chars/zaloga.ts'
+import type {Punkt, Zaloga} from './chars/zaloga.ts'
 import {env} from './env.ts'
 import {Shape, WORLD} from './kit.ts'
 import {label, setLabel, sizeLabel} from './labels.ts'
 import {type Lamp, lamps} from './lamps.ts'
 import {peg} from './models/bits.ts'
 import type {Puffs} from './puffs.ts'
-import {statekModel, statekLights, statekModelFar, type StatekPart, statekParts, type StatekSeat, statekSeats} from './statki/index.ts'
+import {statekModel, statekLights, statekModelFar, type StatekPart, statekParts, statekSeats} from './statki/index.ts'
+import {crewAt, strokeOf} from './statki/chwyty.ts'
 import {WATER_LEVEL} from './water.ts'
 
 const {abs, atan2, cos, exp, hypot, max, min, PI, sin} = Math
@@ -47,9 +48,6 @@ const SCREW = 8
 const SHADELESS: ReadonlySet<string> = new Set(['radar', 'sruba', 'bandera'])
 const NAMES = 8
 const FOAM = 1400
-/** Część ruchu wiosła, w której pióro ciągnie wodę */
-export const PULL = 0.42
-
 const UP = new Vector3(0, 1, 0)
 const SIDE = new Vector3(0, 0, 1)
 const LONG = new Vector3(1, 0, 0)
@@ -160,98 +158,6 @@ function masztOf(type: string, color: string): Maszt | null {
   }
   maszty.set(key, m)
   return m
-}
-
-// --- Uchwyty ---
-
-type Punkt = readonly [number, number, number]
-
-/** Czego trzyma się człowiek na tym miejscu; punkty są w układzie części, a bez części w układzie statku */
-interface Chwyt {
-  how: Zaloga['how']
-  left: Punkt | null
-  right: Punkt | null
-  /** Część, za którą idzie lewa i prawa ręka */
-  parts: readonly [StatekPart | null, StatekPart | null]
-  /** O ile podejść bliżej koła sterowego */
-  ahead: number
-}
-
-/** Wiosła nie pytają o wiatr */
-const CALM: Wiatr = {angle: 0, force: 0}
-const FREE: Chwyt = {how: 'pasazer', left: null, right: null, parts: [null, null], ahead: 0}
-const chwyty = new Map<string, Chwyt>()
-
-/** Koniec rękojeści: najgłębiej w łodzi położony punkt wiosła */
-function handleOf(part: StatekPart): Punkt {
-  const {position: p} = part.shape!
-  let end = 0
-  for (let i = 0; i < p.length; i += 3) if (p[i + 2]! * part.side! < p[end + 2]! * part.side!) end = i
-  return [0, p[end + 1]!, p[end + 2]!]
-}
-
-function chwytOf(type: string, color: string, n: number): Chwyt {
-  const key = `${type}|${n}`
-  let c = chwyty.get(key)
-  if (!c) chwyty.set(key, (c = findChwyt(type, color, n)))
-  return c
-}
-
-function findChwyt(type: string, color: string, n: number): Chwyt {
-  const seat = statekSeats(type)[n]
-  if (!seat) return FREE
-  const [c, s] = [cos(seat.angle), sin(seat.angle)]
-  /** Punkt statku w układzie siedzącego: w lewo i w przód */
-  const seen = (x: number, z: number): [number, number] => [(x - seat.x) * s - (z - seat.z) * c, (x - seat.x) * c + (z - seat.z) * s]
-  const oars = statekParts(type, color).filter(p => {
-    const [aside, ahead] = seen(p.x, p.z)
-    return p.kind === 'wioslo' && ahead > 0.02 && ahead < 0.16 && abs(aside) < 0.5
-  })
-  const paddle = oars.find(p => !p.side)
-  if (paddle) {
-    const m = c > 0 ? -1 : 1
-    return {how: 'wiosluje', left: [0, 0, 0.075 * m], right: [0, 0, -0.075 * m], parts: [paddle, paddle], ahead: 0}
-  }
-  /** Miejsce na rękojeści, licząc od jej końca */
-  const on = (part: StatekPart, far: number): Punkt => {
-    const end = handleOf(part)
-    const k = 1 - far / abs(end[2])
-    return [0, end[1] * k, end[2] * k]
-  }
-  const own = abs(seat.z) > 0.1 || oars.length === 1 ? oars.find(p => oars.length === 1 || p.side! * seat.z > 0) : undefined
-  if (own) {
-    const pair = [on(own, 0.012), on(own, 0.055)].sort((a, b) => seen(own.x, own.z + b[2])[0] - seen(own.x, own.z + a[2])[0])
-    return {how: 'wiosluje', left: pair[0]!, right: pair[1]!, parts: [own, own], ahead: 0}
-  }
-  if (oars.length === 2) {
-    const [left, right] = oars.sort((a, b) => seen(b.x, b.z)[0] - seen(a.x, a.z)[0]) as [StatekPart, StatekPart]
-    return {how: 'wiosluje', left: on(left, 0.012), right: on(right, 0.012), parts: [left, right], ahead: 0}
-  }
-  return n ? FREE : wheelOf(statekModel(type, color), seat, seen)
-}
-
-/** Koło sterowe, rumpel albo pulpit: pierwsza rzecz przed sternikiem, której może się złapać obiema rękami */
-function wheelOf({position: p}: Shape, seat: StatekSeat, seen: (x: number, z: number) => [number, number]): Chwyt {
-  const [one, two] = seat.trzyma ?? []
-  if (one) {
-    const left = two !== undefined || seen(one[0], one[2])[0] > 0
-    return {...FREE, how: 'steruje', left: left ? one : null, right: two ?? (left ? null : one)}
-  }
-  const chest = seat.y + (seat.sit ? 0.05 : 0.115)
-  for (let ahead = 0; ahead < (seat.sit ? 0.05 : 0.13); ahead += 0.02) {
-    const hands = [1, -1].map(side => {
-      let best: Punkt | null = null
-      let near = 0.045
-      for (let i = 0; i < p.length; i += 3) {
-        const [aside, front] = seen(p[i]!, p[i + 2]!)
-        const d = hypot(aside - side * 0.045, front - ahead - 0.075, p[i + 1]! - chest)
-        if (d < near) [near, best] = [d, [p[i]!, p[i + 1]!, p[i + 2]!]]
-      }
-      return best
-    })
-    if (hands[0] && hands[1]) return {how: 'steruje', left: hands[0], right: hands[1], parts: [null, null], ahead}
-  }
-  return seat.sit ? FREE : {...FREE, how: 'kapitan'}
 }
 
 // --- Kopie ---
@@ -872,18 +778,9 @@ export class Statki {
       // Bom ucieka na zawietrzną, a reja ustawia się w poprzek wiatru, czyli odwrotnie
       this.#q.setFromAxisAngle(UP, part.turn + l.boom * swing * (part.belly ? 1 : -1))
       this.#size.set(0.35 + 0.65 * sail, 0.1 + 0.9 * sail, part.belly ? 0.35 + 0.65 * sail : 1)
-    } else if (part.kind === 'wioslo' && !part.side) {
-      // Pagaj: raz jedno pióro w wodzie, raz drugie, zawsze od dziobu do rufy
-      this.#q.setFromAxisAngle(UP, swing * cos(l.oar * PI * 2) * l.pull)
-      this.#q.multiply(this.#tilt.setFromAxisAngle(LONG, (part.rate ?? 0.5) * sin(l.oar * PI * 2) * l.pull))
     } else if (part.kind === 'wioslo') {
-      const t = l.oar
-      const pulls = t < PULL
-      const reach = pulls ? cos((t / PULL) * PI) : -cos(((t - PULL) / (1 - PULL)) * PI)
-      const lift = pulls ? -0.05 : sin(((t - PULL) / (1 - PULL)) * PI) * 0.26
-      const side = part.side ?? 1
-      this.#q.setFromAxisAngle(UP, part.turn + side * swing * (reach * l.pull - 0.3 * (1 - l.pull)))
-      this.#q.multiply(this.#tilt.setFromAxisAngle(LONG, -side * (lift * l.pull + 0.2 * (1 - l.pull))))
+      const [turn, tilt] = strokeOf(part, l.oar, l.pull)
+      this.#q.setFromAxisAngle(UP, turn).multiply(this.#tilt.setFromAxisAngle(LONG, tilt))
     } else if (part.kind === 'wieza') {
       this.#q.setFromAxisAngle(UP, part.turn - clamp(turnTo(-part.turn, l.turret), -swing, swing) * l.ready)
     } else if (part.kind === 'bandera') {
@@ -1071,23 +968,16 @@ export class Statki {
     const seats = statekSeats(b.info.type).length
     // Miejsce sternika czeka na kapitana, choćby pasażer siedział sam
     const n = max(0, this.#crews.get(id)?.indexOf(player) ?? 0) + (b.info.helm === null && seats > 1 ? 1 : 0)
-    const hold = chwytOf(b.info.type, b.info.color, n)
-    const spot = this.#spot(id, n, hold.ahead)
+    const {ahead, left, right, ...hold} = crewAt(b.info.type, b.info.color, n, l.oar, l.pull)
+    const spot = this.#spot(id, n, ahead)
     if (!spot) return null
-    const hand = (at: Punkt | null, part: StatekPart | null): Punkt | null => {
-      if (!at) return null
-      this.#part.copy(l.matrix)
-      if (part) {
-        this.#pose(part, l, CALM, b.angle)
-        this.#part.compose(this.#at.set(part.x, part.y, part.z), this.#q, this.#size).premultiply(l.matrix)
-      }
-      const {x, y, z} = this.#at.set(...at).applyMatrix4(this.#part)
-      return [x, y, z]
-    }
-    const [left, right] = [hand(hold.left, hold.parts[0]), hand(hold.right, hold.parts[1])]
-    const paddles = hold.parts[0] && !hold.parts[0].side
-    const twist = paddles ? (hold.parts[0]!.swing ?? 0) * cos(l.oar * PI * 2) * l.pull * 0.6 : 0
-    return {...spot, crew: {how: hold.how, left, right, twist, duck: l.duck}}
+    const hand = (at: Punkt | null): Punkt | null =>
+      at &&
+      this.#at
+        .set(...at)
+        .applyMatrix4(l.matrix)
+        .toArray()
+    return {...spot, crew: {...hold, left: hand(left), right: hand(right), duck: l.duck}}
   }
 
   /** Wieże obracają się do celu; oddaje wyloty luf w świecie */

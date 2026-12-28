@@ -19,6 +19,7 @@ export default {
   'Nabrzeże: ludzie i towar': 'Quay: people and cargo',
   'Ognia! Na niby.': 'Fire! Just pretending.',
   'Zejdź z pokładu': 'Go ashore',
+  'Skocz do wody': 'Jump overboard',
 
   // Pulpit
   'w.##węzły': 'kn',
