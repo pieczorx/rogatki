@@ -121,6 +121,7 @@ export class Stage {
     return true
   }
 
+  #size = {w: 1, h: 1}
   readonly #shade = new PerspectiveCamera()
 
   /**
@@ -154,7 +155,10 @@ export class Stage {
   }
 
   resize(): void {
-    const {innerWidth: w, innerHeight: h} = window
+    // Obok świata bywa pasek reklam i wtedy płótno jest węższe od okna
+    const w = window.innerWidth - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--reklama')) || 0)
+    const h = window.innerHeight
+    this.#size = {w, h}
     this.renderer.setSize(w, h, false)
     this.camera.aspect = w / h
     this.#post.resize()
@@ -252,7 +256,7 @@ export class Stage {
     const out = clamp(30 * narrow, 30, 44)
     camera.fov = out + (clamp(66 * narrow, 66, 84) + this.#wide - out) * t
     camera.near = t > 0 ? 0.04 : Math.max(0.3, this.#distance * 0.3)
-    const {innerWidth: w, innerHeight: h} = window
+    const {w, h} = this.#size
     if ((this.shift.x || this.shift.y) && t < 1) {
       camera.setViewOffset(w, h, (this.shift.x * w * (1 - t)) / 2, (this.shift.y * h * (1 - t)) / 2, w, h)
     } else {
@@ -304,15 +308,16 @@ export class Stage {
     this.flash = strike ? Math.max(0, 1 - (time - slot * 700) / 260) * (0.6 + 0.4 * Math.sin(time / 18)) : 0
 
     this.sun.color = mix('#fff0d9', '#ffc08c', golden).lerp(new Color('#86a8ff'), dark)
-    this.sun.intensity = (3.7 - golden * 0.6) * (1 - dark) * (1 - grey * 0.66) + dark * 1.9 * (1 - grey * 0.5) + this.flash * 5
-    this.sun.shadow.intensity = 1 - grey * 0.45
+    this.sun.intensity = (3.7 - golden * 0.6) * (1 - dark) * (1 - grey * 0.66) + dark * 1.35 * (1 - grey * 0.5) + this.flash * 5
+    this.sun.intensity *= 1 - weather.fog * 0.35
+    this.sun.shadow.intensity = 1 - Math.max(grey * 0.45, weather.fog * 0.6)
     this.sky.color = mix('#d6e8ff', '#e8d3e6', golden * 0.7)
       .lerp(new Color('#c3cdd8'), grey * 0.8)
       .lerp(new Color('#5b8df2'), dark)
     this.sky.groundColor = mix('#b0ab90', '#b596a4', golden)
       .lerp(new Color('#c8d4e4'), winter * 0.6)
       .lerp(new Color('#3f62b4'), dark)
-    this.sky.intensity = ((2.05 + grey * 0.7 + golden * 0.35) * (1 - dark) + dark * 2.6) * (1 - this.#cave * 0.82)
+    this.sky.intensity = ((2.05 + grey * 0.7 + golden * 0.35) * (1 - dark) + dark * 1.75) * (1 - this.#cave * 0.82)
 
     const top = mix('#4a9fe0', '#6d8fd0', golden)
       .lerp(new Color('#8fa0b0'), grey * 0.85)
@@ -320,6 +325,8 @@ export class Stage {
     const low = mix('#cbe8f5', '#ffc48a', golden)
       .lerp(new Color('#bcc7cf'), grey * 0.8)
       .lerp(new Color('#2a4694'), dark)
+    // We mgle nie widać nieba, tylko to samo mleko, co między domami
+    top.lerp(low, weather.fog * 0.9)
     env.skyTop.value.copy(top)
     env.skyLow.value.copy(low)
     env.sunColor.value.copy(this.sun.color)
@@ -370,7 +377,7 @@ export class Stage {
 
   /** Punkt gruntu pod wskaźnikiem; `ground` podaje wysokość terenu */
   pick(px: number, py: number, ground: (x: number, y: number) => number): {x: number; y: number} | null {
-    const at = new Vector2((px / window.innerWidth) * 2 - 1, 1 - (py / window.innerHeight) * 2)
+    const at = new Vector2((px / this.#size.w) * 2 - 1, 1 - (py / this.#size.h) * 2)
     this.#ray.setFromCamera(at, this.camera)
     const {origin, direction} = this.#ray.ray
     if (direction.y > -0.05) return null
@@ -379,9 +386,10 @@ export class Stage {
     let near = Math.max(0, (origin.y - 12) / -direction.y)
     const end = (origin.y + 1.5) / -direction.y
     let far = near
-    while (far < end && above(far) > 0) {
+    for (let up = above(far); far < end && up > 0; up = above(far)) {
       near = far
-      far += 0.45
+      // Tuż nad ziemią drobniej, bo pomost ma pół pola szerokości i długi krok by go przeskoczył
+      far += up < 0.7 ? 0.12 : 0.45
     }
     for (let i = 0; i < 9; i++) {
       const middle = (near + far) / 2
@@ -397,6 +405,6 @@ export class Stage {
   toScreen(x: number, y: number, z: number): {x: number; y: number} | null {
     const p = new Vector3(x, y, z).project(this.camera)
     if (p.z > 1) return null
-    return {x: ((p.x + 1) / 2) * window.innerWidth, y: ((1 - p.y) / 2) * window.innerHeight}
+    return {x: ((p.x + 1) / 2) * this.#size.w, y: ((1 - p.y) / 2) * this.#size.h}
   }
 }

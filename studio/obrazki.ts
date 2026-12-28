@@ -16,6 +16,7 @@ import {fishShape} from '../src/client/render/models/rybki.ts'
 import {goodsShape, itemShape} from '../src/client/render/models/rzeczy.ts'
 import {findShape} from '../src/client/render/models/skarby.ts'
 import {BODIES, type Body, type BodyKind, type ZooPart} from '../src/client/render/models/zwierzeta.ts'
+import {statekShape} from '../src/client/render/statki/index.ts'
 import {cargoLoad, vehicleWhole} from '../src/client/render/vehicles/index.ts'
 import {still} from '../src/client/render/vehicles/bryla.ts'
 import {LOCALS, partShape} from '../src/client/render/wildlife.ts'
@@ -25,7 +26,8 @@ import {BRIDGE_LIST} from '../src/shared/catalog/mosty.ts'
 import {isWear, ITEM_LIST, tryOn} from '../src/shared/catalog/rzeczy.ts'
 import {GOODS, type Goods, type RegionGoods, type Vehicle, vehicleLength} from '../src/shared/catalog/types.ts'
 import {VEHICLE_LIST, vehicle} from '../src/shared/catalog/vehicles.ts'
-import {ANIMAL_IDS, GLASSES, HATS, type Look, OUTFITS} from '../src/shared/characters.ts'
+import {STATEK_LIST} from '../src/shared/catalog/statki.ts'
+import {ANIMAL_IDS, type AnimalLook, GLASSES, HATS, OUTFITS} from '../src/shared/characters.ts'
 import {BIOME_IDS, type BiomeId} from '../src/shared/biomy.ts'
 import {SIGHT_KINDS, type SightKind, sightType} from '../src/shared/cudanatury.ts'
 import {ROADS} from '../src/shared/drogi.ts'
@@ -140,11 +142,11 @@ function dzikie(id: string): Shape {
 const LATA = new Set(['sep', 'papuga', 'ara', 'mewa', 'motyl', 'lawica'])
 const GATUNKI = [...new Set(Object.values(LOCALS).flatMap(l => l.map(([, s]) => s.kind)))]
 
-const GOLY: Look = {animal: 'szop', fur: 0, hat: 'brak', glasses: 'brak', outfit: 'brak'}
+const GOLY: AnimalLook = {animal: 'szop', fur: 0, hat: 'brak', glasses: 'brak', outfit: 'brak'}
 /** Na jednym manekinie ubrania byłoby nudno, a na przypadkowym nie dałoby się ich porównać: każdy rodzaj ma swojego */
 const MODEL = {hat: 'lis', glasses: 'szop', outfit: 'borsuk'} as const
 function stroj(co: 'hat' | 'glasses' | 'outfit', id: string): Rzecz {
-  const look = tryOn({...GOLY, animal: MODEL[co]}, `${co}:${id}`)
+  const look: AnimalLook = {...GOLY, animal: MODEL[co], [co === 'hat' ? 'hat' : co === 'glasses' ? 'glasses' : 'outfit']: id}
   return {id: `${co}-${id}`, ksztalt: () => portrait(look, co !== 'outfit', 0.35), kadr: {wisi: co !== 'outfit'}}
 }
 
@@ -160,6 +162,10 @@ const DZIALY: Record<string, Dzial> = {
   auta: {
     kadr: {kat: 38, pochyl: 17, fov: 24},
     rzeczy: () => AUTO_LIST.map(a => ({id: a.id, ksztalt: () => autoModel(a.id, a.colors[0]!)}))
+  },
+  statki: {
+    kadr: {kat: 40, pochyl: 22, fov: 26},
+    rzeczy: () => STATEK_LIST.map(s => ({id: s.id, ksztalt: () => statekShape(s.id, s.colors[0]!)}))
   },
   domy: {kadr: DOM, rzeczy: () => budynki(g => g === 'dom' || g === 'wiezowiec')},
   cuda: {kadr: DOM, rzeczy: () => budynki(g => g === 'cud')},

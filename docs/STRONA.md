@@ -18,6 +18,7 @@ Pod `/` stoi strona po angielsku, pod `/pl` po polsku, a gra pod `/play` i `/pl/
 | `src/strona/mapa.ts` | mapa strony, `robots.txt` i `llms.txt` |
 | `src/strona/tresc/prawne/kto.ts` | kto odpowiada za grę i gdzie pisać; zmiana tutaj zmienia wszystkie regulaminy |
 | `src/strona/pasek.ts` | pasek z propozycją języka przeglądarki; wstawia go serwer |
+| `src/strona/reklamy.ts` + `Ogloszenie.vue` | reklamy i pytanie o zgodę: znacznik wypełnia `www.ts` według cookie `reklamy`; bez zgody nie zostaje po nim ślad |
 | `src/strona/Wstawka.vue` + `PARTS` w `src/server/strona.ts` | HTML, który zna tylko działający serwer: `ranking`, `na-zywo` |
 | `src/strona/pliki.ts` | dodatkowe pliki obok stron, na przykład spis do wyszukiwarki |
 | `scripts/strona.ts` | składa dokumenty po `vite build`, robi mapę strony i `dist/strony.json` |
@@ -28,7 +29,7 @@ Style w plikach `.vue` nie działają, bo komponenty nie trafiają do przegląda
 
 ## Numery stron
 
-`start`, `gra`, `wiki`, `wiki/<poradnik>`, `baza`, `baza/<dział>`, `baza/<dział>/<rzecz>`, `ranking`, `prywatnosc`, `regulamin`, `cookies`, `kontakt`, `404`. Odnośnik to zawsze `href('wiki/pierwsze-kroki')`, nigdy adres wpisany ręcznie. Zły numer zatrzymuje budowanie.
+`start`, `gra`, `wiki`, `wiki/<poradnik>`, `baza`, `baza/<dział>`, `baza/<dział>/<rzecz>`, `ranking`, `prywatnosc`, `regulamin`, `cookies`, `usuwanie`, `kontakt`, `404`. Odnośnik to zawsze `href('wiki/pierwsze-kroki')`, nigdy adres wpisany ręcznie. Zły numer zatrzymuje budowanie.
 
 Działy bazy: `pociagi`, `tramwaje`, `auta`, `domy`, `cuda`, `sklepy`, `mosty`, `drogi`, `krainy`, `cuda-natury`, `przedmioty`, `towary`, `zwierzeta`, `ryby`, `znaleziska`, `stroje`. Obrazek rzeczy leży pod `/obrazy/<dział>/<id>.webp`, 640×480, na przezroczystym tle.
 

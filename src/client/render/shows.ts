@@ -4,14 +4,16 @@ import {type EventKind, ghostAt, type WorldEvent} from '../../shared/events.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {hash} from '../../shared/random.ts'
 import {Terrain} from '../../shared/worldgen.ts'
+import {sprawy} from '../misje.ts'
 import {myRace, party} from '../party.ts'
+import {kluczZlecenia, przyNogach} from '../prowadzenie.ts'
 import {ui} from '../state.ts'
 import {world} from '../world.ts'
 import type {Frame} from './diorama.ts'
 import {env} from './env.ts'
 import type {Floats} from './floats.ts'
 import {Shape, WORLD} from './kit.ts'
-import {lamps} from './lamps.ts'
+import {type Lamp, lamps} from './lamps.ts'
 import {findShape} from './models/skarby.ts'
 import * as M from './models/zabawy.ts'
 import type {Puffs} from './puffs.ts'
@@ -149,8 +151,8 @@ export class Shows {
     this.#rings = new Crowd(scene, M.ripple(), 12, false)
     this.#embers = new Crowd(scene, M.ember(), 340, false)
     this.#birds = new Crowd(scene, M.pigeon(), 32)
-    this.#pins = new Crowd(scene, M.pin(), 6)
-    this.#arrows = new Crowd(scene, M.arrow(), 6, false)
+    this.#pins = new Crowd(scene, M.pin(), 1)
+    this.#arrows = new Crowd(scene, M.arrow(), 1, false)
     this.#hole = this.#mesh(M.iceHole())
     this.#alarm = this.#mesh(M.alarm())
     this.#start = this.#mesh(M.gate(false))
@@ -294,38 +296,29 @@ export class Shows {
       mesh.rotation.y = -Math.atan2(other.y - at.y, other.x - at.x)
       mesh.scale.setScalar(1.15)
     }
-    const goals: {x: number; y: number}[] = []
-    const mine = myRace()
-    if (mine) goals.push(mine.to)
-    for (const o of ui.me?.orders ?? []) if (o.place && o.until > f.time) goals.push(o.place)
+    // Strzałka jest jedna: reszta zleceń zostaje kropkami na mapce
+    const g = myRace()?.to ?? ui.me?.orders?.find(o => kluczZlecenia(o.id) === sprawy.cel)?.place
+    if (!g) return
     const m = new Matrix4()
     const turn = new Quaternion()
     const at = new Vector3()
     const size = new Vector3()
     const t = f.now / 1000
-    const walking = ui.me && ui.me.riding === null
-    for (const [i, g] of goals.entries()) {
-      const x = g.x + 0.5
-      const y = g.y + 0.5
-      const grow = Math.max(1, f.grow)
-      if (Math.hypot(x - f.x, y - f.y) < 90)
-        this.#pins.put(
-          m.compose(
-            at.set(x, world.ground(x, y) + 1.7 + Math.abs(Math.sin(t * 2.6 + i)) * 0.35, y),
-            turn.setFromAxisAngle(UP, t * 1.4),
-            size.setScalar(0.85 * grow)
-          )
+    const x = g.x + 0.5
+    const y = g.y + 0.5
+    if (Math.hypot(x - f.x, y - f.y) < 90)
+      this.#pins.put(
+        m.compose(
+          at.set(x, world.ground(x, y) + 1.7 + Math.abs(Math.sin(t * 2.6)) * 0.35, y),
+          turn.setFromAxisAngle(UP, t * 1.4),
+          size.setScalar(0.85 * Math.max(1, f.grow))
         )
-      if (!walking) continue
-      const {x: px, y: py} = ui.me!
-      const far = Math.hypot(x - px, y - py)
-      if (far < 4) continue
-      const a = Math.atan2(y - py, x - px)
-      const r = 1.05 + Math.sin(t * 5) * 0.06 + i * 0.5
-      const ax = px + Math.cos(a) * r
-      const ay = py + Math.sin(a) * r
-      this.#arrows.put(m.compose(at.set(ax, world.ground(ax, ay) + 0.08, ay), turn.setFromAxisAngle(UP, -a), size.set(1, 1, 1)))
-    }
+      )
+    const {me} = ui
+    if (!me || me.riding !== null || Math.hypot(x - me.x, y - me.y) < 4) return
+    const kat = Math.atan2(y - me.y, x - me.x)
+    const p = przyNogach(me, kat, 1.05 + Math.sin(t * 5) * 0.06)
+    this.#arrows.put(m.compose(at.set(p.x, world.ground(p.x, p.y) + 0.08, p.y), turn.setFromAxisAngle(UP, -kat), size.set(1, 1, 1)))
   }
 
   // --- Wydarzenia ---
@@ -363,7 +356,8 @@ export class Shows {
   }
 
   #fair(e: WorldEvent, all: Shape, group: Group, taken: Set<string>): void {
-    const lights: {x: number; z: number; r: number; color: string; power: number}[] = []
+    // Festyn ma agregat, więc burza mu niestraszna
+    const lights: Lamp[] = []
     const c = place(e.x, e.y, 2, 2, taken)
     if (c) {
       const x = c.x + 1
@@ -375,7 +369,7 @@ export class Shows {
       wheel.position.set(x, y, z)
       group.add(wheel)
       this.#wheel = wheel
-      lights.push({x, z, r: 4, color: '#ffcf7a', power: 1.3})
+      lights.push({x, z, r: 4, color: '#ffcf7a', power: 1.3, own: true})
     }
     const around = c ?? e
     const spots: {x: number; z: number}[] = []
@@ -388,7 +382,7 @@ export class Shows {
       const turn = Math.atan2(around.x + 1 - x, around.y + 1 - z)
       if (i < 4) all.add(M.stall(i), x, world.ground(x, z), z, turn)
       spots.push({x, z})
-      lights.push({x, z, r: 2.4, color: i % 2 ? '#ffb35a' : '#ffe08a', power: 1})
+      lights.push({x, z, r: 2.4, color: i % 2 ? '#ffb35a' : '#ffe08a', power: 1, own: true})
     }
     for (const [i, a] of spots.entries()) {
       const b = spots[(i + 1) % spots.length]!

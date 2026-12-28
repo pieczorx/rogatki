@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 import {MAYOR_VALUE, WALK_TOWN} from '../../../shared/balance.ts'
+import {MAYOR_FEE} from '../../../shared/miasta.ts'
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {msg, tr} from '../../../shared/i18n/tlumacz.ts'
+import {NAME_LIMIT} from '../../../shared/nazwy.ts'
 import type {TownDetails} from '../../../shared/protocol.ts'
 import {ownerColor} from '../../render/town.ts'
 import {act, actions, openPanel, ui, useTool} from '../../state.ts'
@@ -17,9 +19,10 @@ import Scena from '../Scena.vue'
 import {panorama, skrzynia} from '../sceny.ts'
 import {DO_RANGI, kwota, liczba, nastepnaRanga, rangaMiasta} from '../slowa.ts'
 import Tor from '../Tor.vue'
+import Unia from '../Unia.vue'
 import Zdanie from '../Zdanie.ts'
 
-const props = defineProps<{id: number}>()
+const props = defineProps<{id: number; pisz?: boolean}>()
 
 const info = computed(() => world.towns.get(props.id))
 const d = ref<TownDetails>()
@@ -124,14 +127,17 @@ const wskazniki = computed((): {id: NazwaBryly; nazwa: string; ile: string; slow
     rodzaj="miasto"
     :tytul="info.name"
     :podtytul="podpis"
-    :zmiana="moje ? 24 : undefined"
-    @nazwij="name => act({t: 'nazwij-miasto', town: id, name})"
+    :zmiana="moje ? NAME_LIMIT.miasto : undefined"
+    :nazywane="{co: {co: 'miasto', population: ludnosc}, dzieje: info}"
+    :pisz="pisz"
+    @nazwij="(name, price, odmowa) => act({t: 'nazwij-miasto', town: id, name, price}, odmowa)"
   >
     <template #gora>
       <Scena :klucz="`miasto:${id}:${rangaMiasta(ludnosc)}`" :ksztalt="kadr => panorama(ludnosc, id, kadr)" :wys="186">
         <p class="ludnosc szklo">
           <Zdanie v-slot="{t}" :t="tr('[{n}] {n|mieszkaniec|mieszkańców|mieszkańców}', {n: ludnosc})"><b class="liczba">{{ t }}</b></Zdanie>
         </p>
+        <p v-if="d?.districts.length" class="dzielnice szklo">{{ tr('Dzielnice: {lista}', {lista: d.districts.join(', ')}) }}</p>
       </Scena>
     </template>
 
@@ -163,6 +169,22 @@ const wskazniki = computed((): {id: NazwaBryly; nazwa: string; ile: string; slow
       </ul>
     </section>
 
+    <section v-if="d?.neighbours.length" class="sekcja">
+      <h3>{{ tr('Za miedzą') }}</h3>
+      <ul class="sasiedzi">
+        <Unia
+          v-for="n in d.neighbours"
+          :key="n.id"
+          :town="id"
+          :nazwa="info.name"
+          :ludnosc="ludnosc"
+          :moje="moje"
+          :sasiad="n"
+          @zmiana="odswiez()"
+        />
+      </ul>
+    </section>
+
     <section v-if="d" class="sekcja">
       <h3>{{ tr('Kto tu rządzi') }}</h3>
       <ol v-if="udzialy.length" class="udzialy">
@@ -179,11 +201,12 @@ const wskazniki = computed((): {id: NazwaBryly; nazwa: string; ile: string; slow
       <p class="cicho">
         {{
           moje
-            ? tr('Rządzisz, dopóki nikt nie ma tu więcej ziemi i domów.')
+            ? tr('Z każdego biletu do tej miejscowości masz {n}%. Do tej pory {cena}.', {n: MAYOR_FEE * 100, cena: kwota(d.fees)})
             : tr('Burmistrzem zostaje ten, czyja ziemia i domy są najwięcej warte. Brakuje ci {cena}.', {
                 cena: kwota(Math.max(1, doWladzy))
               })
         }}
+        <template v-if="moje">{{ tr('Nazwa też zależy od ciebie: ołówek jest na tablicy.') }}</template>
       </p>
       <div class="rzad">
         <button type="button" class="guzik pelny" data-start @click="openPanel({kind: 'budynki'})">
@@ -212,6 +235,17 @@ const wskazniki = computed((): {id: NazwaBryly; nazwa: string; ile: string; slow
 
 .cicho {
   margin-top: 6px;
+}
+
+.dzielnice {
+  --faza: 8px;
+  padding: 5px 12px 4px;
+  font: 660 18px/1.1 var(--napis);
+}
+
+.sasiedzi {
+  display: grid;
+  gap: 11px;
 }
 
 .wskazniki {

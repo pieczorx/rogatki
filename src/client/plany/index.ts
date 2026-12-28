@@ -3,6 +3,7 @@ import {planBridge, planRoad} from './drogi.ts'
 import {planPassing, planSignal} from './kolej.ts'
 import {planOzdoba} from './ozdoby.ts'
 import type {Planners} from './plan.ts'
+import {planStop} from './przystanek.ts'
 import {planWezel} from './wezly.ts'
 import {planParcel} from './ziemia.ts'
 
@@ -13,6 +14,7 @@ export const PLANNERS: Planners = {
   most: planBridge,
   dzialka: planParcel,
   budynek: planBuilding,
+  stacja: planStop,
   semafor: planSignal,
   mijanka: planPassing,
   ozdoba: planOzdoba

@@ -15,7 +15,7 @@ import type {Cue} from './render/crossings.ts'
 import {weatherHere, yearHere} from './render/klimat.ts'
 import type {Stage} from './render/stage.ts'
 import type {Trains} from './render/trains.ts'
-import {acted, serverNow, ui} from './state.ts'
+import {acted, serverNow, ster, ui} from './state.ts'
 import {world} from './world.ts'
 
 interface Engine {
@@ -58,7 +58,7 @@ const ACTION_SOUNDS: Partial<Record<Action['t'], SoundName>> = {
   stacja: 'stacja',
   semafor: 'stacja',
   'zburz-semafor': 'zburz',
-  'zaloz-miasto': 'awans',
+  'polacz-miasta': 'awans',
   'zburz-tor': 'zburz',
   'zburz-droge': 'zburz',
   'zburz-most': 'zburz',
@@ -80,7 +80,6 @@ const ACTION_SOUNDS: Partial<Record<Action['t'], SoundName>> = {
   tabliczka: 'zakup',
   krowa: 'krowa',
   zbierz: 'zbierz',
-  'kup-pojazd': 'zakup',
   'wez-zlecenie': 'pieczatka',
   tytul: 'pieczatka',
   wyscig: 'gwizdek',
@@ -243,7 +242,17 @@ export class Sounds {
     if (this.#slow > 0) return
     this.#slow = 0.6
     this.#surroundings(focus.x, focus.z)
-    audio.music(ui.phase === 'start' ? 'start' : ui.drive ? 'jazda' : ui.tool ? 'budowa' : ui.hour > 21 || ui.hour < 5.5 ? 'noc' : 'spacer')
+    audio.music(
+      ui.phase === 'start' || ster.orkiestra
+        ? 'start'
+        : ui.drive
+          ? 'jazda'
+          : ui.tool
+            ? 'budowa'
+            : ui.hour > 21 || ui.hour < 5.5
+              ? 'noc'
+              : 'spacer'
+    )
   }
 
   /** Najpierw błysk, potem grzmot: im mniejsza burza, tym dalej */

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed, nextTick, ref} from 'vue'
-import {type RoadType, ROADS} from '../../../shared/drogi.ts'
+import {CAR_ROADS, type RoadType, ROADS, roadType, WALKWAYS} from '../../../shared/drogi.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {PRZEKROJE, type Przekroj as Profil} from '../../../shared/pasy.ts'
 import {cenaWezla, przekrojWezla, type TypWezla, WEZLY} from '../../../shared/wezly.ts'
@@ -13,8 +13,12 @@ import Obraz from '../Obraz.vue'
 import Przekroj from '../Przekroj.vue'
 import {kwota} from '../slowa.ts'
 
-type Rodzaj = 'ulica' | 'aleja' | 'ekspresowka' | 'autostrada' | 'rondo' | 'wezel'
+type Rodzaj = 'ulica' | 'aleja' | 'ekspresowka' | 'autostrada' | 'rondo' | 'wezel' | 'chodnik'
 
+const props = defineProps<{
+  /** Od razu na chodnikach */
+  pieszo?: boolean | undefined
+}>()
 const poziom = computed(() => ui.me?.level ?? 1)
 const kasa = computed(() => ui.me?.money ?? 0)
 const droga = (key: string): RoadType => ROADS.find(r => r.key === key)!
@@ -37,9 +41,20 @@ const SZEROKIE: Record<'aleja' | 'ekspresowka' | 'autostrada', {droga: RoadType;
 }
 /** Na ulicy wybiera się jedno i drugie: najpierw pasy, potem nawierzchnię */
 const ULICZNE = [ZWYKLA, ...zPrzekrojow(p => p.wide === 1)]
-const NAWIERZCHNIE = ROADS.filter(r => r.key !== 'ekspresowka' && r.key !== 'autostrada').toSorted(
+const NAWIERZCHNIE = CAR_ROADS.filter(r => r.key !== 'ekspresowka' && r.key !== 'autostrada').toSorted(
   (a, b) => a.level - b.level || a.limit - b.limit
 )
+const CHODNIKI = WALKWAYS.toSorted((a, b) => a.level - b.level || a.cost - b.cost)
+/** O ile procent raźniej, osobno dla butów i dla dwóch kółek */
+const razniej = (r: RoadType): {znak: string; ile: number; opis: string}[] => {
+  const {krok = 1, kolka} = r
+  const buty = Math.round((krok - 1) * 100)
+  const kola = Math.round(((kolka ?? krok) - 1) * 100)
+  return [
+    {znak: 'osoba', ile: buty, opis: tr('Pieszo o {n}% szybciej', {n: buty})},
+    ...(kolka ? [{znak: 'rower', ile: kola, opis: tr('Na kółkach o {n}% szybciej niż po asfalcie', {n: kola})}] : [])
+  ]
+}
 
 const zaPole = (r: RoadType, p: Profil): number => Math.round(r.cost * p.razy) * p.wide
 const odPoziomu = (r: RoadType, p: Profil): number => Math.max(r.level, p.id ? p.level : 1)
@@ -60,15 +75,17 @@ const KAFLE: readonly {id: Rodzaj; nazwa: string; klucz: string; obraz: () => Re
     }
   }),
   {id: 'rondo', nazwa: tr('Rondo'), klucz: 'wezel rondo', obraz: () => obrazWezla('rondo'), level: RONDA[0]!.level},
-  {id: 'wezel', nazwa: tr('Węzeł'), klucz: 'wezel koniczyna', obraz: () => obrazWezla('koniczyna'), level: WEZLOWE[0]!.level}
+  {id: 'wezel', nazwa: tr('Węzeł'), klucz: 'wezel koniczyna', obraz: () => obrazWezla('koniczyna'), level: WEZLOWE[0]!.level},
+  {id: 'chodnik', nazwa: tr('Chodnik'), klucz: 'nawierzchnia deptak', obraz: () => roadPicture(droga('deptak').id), level: 1}
 ]
 
-const wybrany = ref<Rodzaj | null>(null)
+const wybrany = ref<Rodzaj | null>((props.pieszo ?? (ui.tool?.kind === 'droga' && roadType(ui.tool.road).foot === true)) ? 'chodnik' : null)
 const profil = ref<Profil>(ZWYKLA)
 const naEstakade = ref<Profil>(ZWYKLA)
 const tytul = computed(() => KAFLE.find(k => k.id === wybrany.value)?.nazwa ?? tr('Drogi'))
 const podtytul = computed(() => {
   if (!wybrany.value) return tr('Co budujemy?')
+  if (wybrany.value === 'chodnik') return tr('Przez ulicę: same malują się pasy')
   if (wybrany.value === 'rondo') return tr('Na skrzyżowaniu albo w szczerym polu')
   return wybrany.value === 'wezel' ? tr('Drogi obok podłączają się same') : tr('Starą drogę można poszerzyć w miejscu')
 })
@@ -88,7 +105,7 @@ const szerokie = computed(() => {
   return w === 'aleja' || w === 'ekspresowka' || w === 'autostrada' ? SZEROKIE[w] : null
 })
 
-const NAJSZYBSZA = Math.max(...ROADS.map(r => r.limit))
+const NAJSZYBSZA = Math.max(...CAR_ROADS.map(r => r.limit))
 const TEMPO = [tr('Auto tu wlecze się'), tr('Auto tu telepie się'), tr('Auto tu jedzie'), tr('Auto tu śmiga'), tr('Auto tu pędzi')] as const
 const ile = (r: RoadType): number => (r.limit - 2) / (NAJSZYBSZA - 2)
 const slowo = (r: RoadType): string => TEMPO[Math.min(4, Math.floor(ile(r) * 5))]!
@@ -148,26 +165,31 @@ const wez = (w: TypWezla): void => useTool({kind: 'wezel', type: w.id, road: naw
         </button>
       </div>
 
-      <ul v-else-if="wybrany === 'ulica'">
-        <li v-for="r in uliczne" :key="r.id">
+      <ul v-else-if="wybrany === 'ulica' || wybrany === 'chodnik'">
+        <li v-for="r in wybrany === 'ulica' ? uliczne : CHODNIKI" :key="r.id">
           <button
             type="button"
             class="wiersz"
             :class="{zamkniety: r.level > poziom}"
             :disabled="r.level > poziom"
-            @click="useTool({kind: 'droga', road: r.id, przekroj: profil.id})"
+            @click="useTool({kind: 'droga', road: r.id, przekroj: r.foot ? 0 : profil.id})"
           >
             <Obraz :klucz="`nawierzchnia ${r.id}`" :ksztalt="() => roadPicture(r.id)" :szer="140" :wys="92" />
             <span class="nazwa">
               <strong>{{ tr(r.name) }}</strong>
-              <span class="tempo" role="img" :aria-label="slowo(r)">
+              <span v-if="r.foot" class="krok">
+                <span v-for="k in razniej(r)" :key="k.znak" role="img" :aria-label="k.opis" :title="k.opis">
+                  <Ikona :znak="k.znak" /> +{{ k.ile }}%
+                </span>
+              </span>
+              <span v-else class="tempo" role="img" :aria-label="slowo(r)">
                 <span class="tor"><i :style="{width: `${ile(r) * 100}%`}" /></span>
                 <Ikona znak="auto" :style="{left: `calc(${ile(r) * 100}% - ${ile(r) * 26}px)`}" />
               </span>
               <em>{{ tr(r.joke) }}</em>
             </span>
             <span v-if="r.level > poziom" class="poziom"><Ikona znak="klodka" /> {{ tr('poz. {n}', {n: r.level}) }}</span>
-            <span v-else class="cena liczba">{{ kwota(zaPole(r, profil)) }}<small>{{ tr('za pole') }}</small></span>
+            <span v-else class="cena liczba">{{ kwota(zaPole(r, r.foot ? ZWYKLA : profil)) }}<small>{{ tr('za pole') }}</small></span>
           </button>
         </li>
       </ul>
@@ -254,6 +276,10 @@ const wez = (w: TypWezla): void => useTool({kind: 'wezel', type: w.id, road: naw
   color: var(--granat);
   cursor: pointer;
   transition: translate 0.12s;
+}
+
+.kafel:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 
 .kafel:hover:not(:disabled) {
@@ -348,6 +374,20 @@ const wez = (w: TypWezla): void => useTool({kind: 'wezel', type: w.id, road: naw
 
 li > .profile {
   padding: 6px 0 14px;
+}
+
+.krok {
+  --ikona: 20px;
+  display: flex;
+  gap: 6px 14px;
+  color: var(--granat);
+  font: 720 19px/1 var(--napis);
+}
+
+.krok span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
 .wiersz {

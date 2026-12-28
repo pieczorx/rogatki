@@ -87,16 +87,29 @@ export const bridges = (): Section => ({
 const road = (r: RoadType): Item => ({
   id: r.key,
   name: r.name,
-  group: r.level < 3 ? 'proste' : 'szybkie',
+  group: r.foot ? 'piesze' : r.level < 3 ? 'proste' : 'szybkie',
   joke: r.joke,
   measures: {'cena-pola': r.cost, poziom: r.level, limit: kmh(r.limit), przyczepnosc: Math.round(r.grip * 100)},
   kind: say =>
-    say(r.level < 3 ? {en: 'simple road surface', pl: 'prosta nawierzchnia'} : {en: 'proper road surface', pl: 'porządna nawierzchnia'}),
-  marks: say => [
-    {text: say({en: 'Pavements and street lamps in town', pl: 'W mieście z chodnikiem i latarniami'}), ok: r.city === true},
-    {text: say({en: 'Your car can really go for it', pl: 'Auto pokaże, co umie'}), ok: r.grip > 0.8}
-  ],
+    say(
+      r.foot
+        ? {en: 'surface for feet', pl: 'nawierzchnia dla pieszych'}
+        : r.level < 3
+          ? {en: 'simple road surface', pl: 'prosta nawierzchnia'}
+          : {en: 'proper road surface', pl: 'porządna nawierzchnia'}
+    ),
+  marks: say =>
+    r.foot
+      ? [
+          {text: say({en: 'Paints a zebra where it meets a street', pl: 'Na ulicy maluje pasy'}), ok: true},
+          {text: say({en: 'Fast lane for bikes and scooters', pl: 'Szybki pas dla rowerów i hulajnóg'}), ok: r.kolka !== undefined}
+        ]
+      : [
+          {text: say({en: 'Pavements and street lamps in town', pl: 'W mieście z chodnikiem i latarniami'}), ok: r.city === true},
+          {text: say({en: 'Your car can really go for it', pl: 'Auto pokaże, co umie'}), ok: r.grip > 0.8}
+        ],
   facts: say => [
+    ...(r.krok ? [{name: say({en: 'Walking pace', pl: 'Krok'}), value: `+${Math.round((r.krok - 1) * 100)}%`}] : []),
     {name: say({en: '100 tiles of it', pl: 'Sto pól'}), value: say.zl(r.cost * 100)},
     {
       name: say({en: 'On an older road', pl: 'Na starej drodze'}),
@@ -120,7 +133,8 @@ export const roads = (): Section => ({
   slug: {en: 'roads', pl: 'drogi'},
   groups: [
     {id: 'proste', name: {en: 'Good enough', pl: 'Byle dojechać'}},
-    {id: 'szybkie', name: {en: 'Proper', pl: 'Porządne'}}
+    {id: 'szybkie', name: {en: 'Proper', pl: 'Porządne'}},
+    {id: 'piesze', name: {en: 'For feet', pl: 'Dla butów'}}
   ],
   measures: ['cena-pola', 'poziom', 'limit', 'przyczepnosc'],
   card: ['limit', 'przyczepnosc'],

@@ -1,15 +1,19 @@
 import {chunkAt, distance, DX, DY, tileKey} from '../../shared/geo.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
+import {msg} from '../../shared/i18n/tlumacz.ts'
 import {poseAt, tileAt} from '../../shared/motion.ts'
-import {hospitalBill, SAFE_MS, SCENE_MS} from '../../shared/wypadek.ts'
+import {SAFE_MS, SCENE_MS} from '../../shared/wypadek.ts'
 import {cutLine} from '../do/fishing.ts'
 import {mount} from '../do/fun.ts'
 import {quitRace} from '../do/race.ts'
+import {careFor} from '../do/rzeczy.ts'
 import type {Game} from '../game.ts'
 import type {Auto, Building, Player, Train} from '../types.ts'
 import {crewOf, placeAuto} from './auta.ts'
 import {honk} from './crossings.ts'
+import {helperAt} from './skutki.ts'
 import {specOf} from './trains.ts'
+import {stluczka, wRuchu} from './tramwaje.ts'
 
 /** Własny budynek najbliżej miejsca, w którym gracz jest teraz */
 function nearestOwn(g: Game, p: Player): Building | null {
@@ -80,7 +84,8 @@ export function runOver(g: Game, p: Player, angle: number, v: number): void {
   }
   if (p.auto !== null) g.tell(p, {auto: (p.auto = null)})
 
-  const bill = hospitalBill(p.money)
+  const help = helperAt(g, 'leczenie', p.x, p.y)
+  const bill = Math.round(careFor(g, p) * (1 - (help?.effect.power ?? 0)))
   if (bill) g.earn(p, -bill)
   const dropped = Object.values(p.bag).reduce((sum, n) => sum + n, 0)
   if (dropped) g.tell(p, {bag: (p.bag = {})})
@@ -89,7 +94,20 @@ export function runOver(g: Game, p: Player, angle: number, v: number): void {
   const effect = {t: 'rozjechany', x: p.x, y: p.y, angle, v, player: p.id, look: p.look, bill, dropped} as const
   g.out.chunk(key, 'efekt', effect)
   g.bump(p, 'rozjechany')
-  const home = homeOf(g, p)
+  // Karetka z bliska jest szybsza niż droga do domu, chyba że dom stoi tuż obok
+  const ward = help && doorstep(g, help.b)
+  let home = homeOf(g, p)
+  if (ward && distance(ward.x, ward.y, p.x, p.y) < distance(home.x, home.y, p.x, p.y)) {
+    home = ward
+    g.toast(
+      p,
+      msg('Karetka była szybsza: {co}. Rachunek niższy o {n}%.', {
+        co: msg(buildingType(help.b.type).name),
+        n: Math.round(help.effect.power * 100)
+      }),
+      'info'
+    )
+  }
   g.teleport(p, home.x, home.y)
   // Z domu nie widać już miejsca wypadku, a własny koniec chce się zobaczyć
   if (!s.chunks.has(key)) g.out.player(p.id, 'efekt', effect)
@@ -128,12 +146,14 @@ function sheltered(g: Game, x: number, y: number): boolean {
 }
 
 const walkers = new Map<number, Player>()
+/** Kto stoi na którym polu toru */
+export const naTorach: ReadonlyMap<number, Player> = walkers
 
 /** Co takt: kto stoi na torze przed jadącym pociągiem, ten właśnie przestaje */
 export function stepAccidents(g: Game): void {
   walkers.clear()
   for (const {player: p} of g.sessions.values()) {
-    if (p.riding !== null || p.auto !== null) continue
+    if (p.riding !== null || p.auto !== null || p.statek !== null) continue
     const was = last.get(p)
     if (!was) last.set(p, {x: p.x, y: p.y, safe: g.time + GRACE_MS})
     else {
@@ -166,6 +186,10 @@ function shove(g: Game, a: Auto): void {
   if (sheltered(g, x, y)) return
   const hit = hitBy(g, a.x, a.y, 0.6)
   if (!hit) return
+  if (wRuchu(g, hit.t, x, y)) {
+    if (hitBy(g, a.x, a.y, 0.34)) stluczka(g, hit.t, a)
+    return
+  }
   const inside = [...crewOf(g, a)]
   for (const side of [1, -1]) {
     const angle = hit.angle + (side * Math.PI) / 2

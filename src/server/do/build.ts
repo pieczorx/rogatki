@@ -8,25 +8,46 @@ import {
   trackLimits,
   upgradeCost
 } from '../../shared/balance.ts'
-import {cleanName} from '../../shared/characters.ts'
-import {bit, chunkAt, DIRS, dirsOf, dirTo, DX, DY, hasDir, opposite, type Point, tileKey, turn} from '../../shared/geo.ts'
+import {
+  bit,
+  chunkAt,
+  type Dir,
+  DIRS,
+  dirsOf,
+  dirTo,
+  distance,
+  DX,
+  DY,
+  hasDir,
+  opposite,
+  type Point,
+  tileKey,
+  turn
+} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
-import {checkTrack, isCrossing, type Layer, straightAxis, tileCost, TRACK_ERRORS, WIRE_COST} from '../../shared/rail.ts'
-import {isBuildable} from '../../shared/worldgen.ts'
+import {platformSide, priceUnder, stubFor} from '../../shared/miasta.ts'
+import {drugiTor} from '../../shared/pierwszenstwo.ts'
+import {checkTrack, isCrossing, type Layer, straightAxis, tileCost, type TrackCheck, TRACK_ERRORS, WIRE_COST} from '../../shared/rail.ts'
+import {miejsceNaPrzystanek, PODKLADY, zaczatek} from '../../shared/tramwaj.ts'
+import {fold} from '../../shared/slownictwo.ts'
 import {needNear, needReach, needTool} from './wejscie.ts'
 import {type Game, refuse} from '../game.ts'
 import {placeCow} from '../sim/crossings.ts'
+import {stirStops} from '../sim/okolica.ts'
 import {dropSignal, signalsChanged} from '../sim/semafory.ts'
 import {tilesUnder} from '../sim/trains.ts'
 import type {Crossing, Player, Station} from '../types.ts'
 import {signalId} from '../world.ts'
+import {rename} from './nazwy.ts'
 import {sweepOzdoby} from './ozdoby.ts'
-import {giveFirst} from './rail.ts'
+import {pairUp, showLine} from './pierwsza.ts'
 import {needLand, takeLand} from './ziemia.ts'
 
 const MAX_STATIONS = 80
+/** W tym promieniu dwa przystanki nie nazywają się tak samo */
+const SAME_NAME = 120
 
-export function layTrack(g: Game, p: Player, layer: Layer, path: Point[]): undefined {
+export function layTrack(g: Game, p: Player, layer: Layer, path: Point[], bed = 0): undefined {
   const w = g.world
   if (layer === 'tram') needTool(p, 'tramwaj')
   for (const end of [path[0]!, path.at(-1)!]) needNear(p, end.x, end.y)
@@ -45,7 +66,14 @@ export function layTrack(g: Game, p: Player, layer: Layer, path: Point[]): undef
   const land = needLand(g, p, path)
   g.charge(p, check.cost + land.cost)
   takeLand(g, p, land)
+  putTrack(g, p, layer, path, check, bed)
+  pairUp(g, p)
+  showLine(g, p)
+}
 
+/** Kładzie tor, za który już zapłacono */
+function putTrack(g: Game, p: Player, layer: Layer, path: readonly Point[], check: TrackCheck, bed = 0): void {
+  const w = g.world
   const fresh = path.filter(tile => !w.mask(layer, tile.x, tile.y))
   for (let i = 1; i < path.length; i++) {
     const a = path[i - 1]!
@@ -54,6 +82,7 @@ export function layTrack(g: Game, p: Player, layer: Layer, path: Point[]): undef
   }
   for (const tile of fresh) {
     if (!w.trackOwner(tile.x, tile.y)) w.setTrackOwner(tile.x, tile.y, p.id)
+    if (layer === 'tram' && PODKLADY[bed] && !w.road(tile.x, tile.y)) w.setTile('surface', tile.x, tile.y, bed)
     // Tramwaj bez drutu to autobus zastępczy
     if (layer === 'rail' && w.road(tile.x, tile.y)) openCrossing(g, p, tile)
   }
@@ -115,6 +144,7 @@ export function removeTrack(g: Game, p: Player, layer: Layer, tiles: Point[]): u
     }
     w.setTile(layer, tile.x, tile.y, 0)
     if (layer === 'rail') w.setTile('wire', tile.x, tile.y, 0)
+    else if (!w.road(tile.x, tile.y)) w.setTile('surface', tile.x, tile.y, 0)
     changed.push(tile)
   }
   // Pole, od którego odcięto wszystkich sąsiadów, nie jest już torem
@@ -155,34 +185,49 @@ function stationName(g: Game, x: number, y: number): string {
   const town = g.world.townNear(x, y)
   if (!town) return `Przystanek ${g.world.stations.size + 1}`
   const taken = new Set([...g.world.stations.values()].filter(s => s.town === town.id).map(s => s.name))
+  // W połączonym mieście przystanek nosi nazwę najbliższej dzielnicy, czyli dawnej wsi
+  const {name, ...middle} = [town, ...(town.districts ?? [])].reduce((a, b) =>
+    distance(b.x, b.y, x, y) < distance(a.x, a.y, x, y) ? b : a
+  )
   const side =
-    Math.abs(x - town.x) > Math.abs(y - town.y) ? (x > town.x ? 'Wschodnia' : 'Zachodnia') : y > town.y ? 'Południowa' : 'Północna'
-  const options = [town.name, `${town.name} Główna`, `${town.name} ${side}`, `${town.name} Osiedle`, `${town.name} Rogatki`]
-  return options.find(name => !taken.has(name)) ?? `${town.name} ${taken.size + 1}`
+    Math.abs(x - middle.x) > Math.abs(y - middle.y) ? (x > middle.x ? 'Wschodnia' : 'Zachodnia') : y > middle.y ? 'Południowa' : 'Północna'
+  const options = [name, `${name} Główna`, `${name} ${side}`, `${name} Osiedle`, `${name} Rogatki`]
+  return options.find(one => !taken.has(one)) ?? `${name} ${taken.size + 1}`
 }
 
-export function buildStation(g: Game, p: Player, layer: Layer, x: number, y: number): number {
+/** Bez toru przystanek przychodzi z własnymi trzema polami szyn; `want` mówi, w którą stronę mają biec */
+export function buildStation(g: Game, p: Player, layer: Layer, x: number, y: number, want?: Dir): number {
   const w = g.world
   needNear(p, x, y)
-  const axis = straightAxis(w.mask(layer, x, y))
-  if (axis === null) refuse(w.mask(layer, x, y) ? TRACK_ERRORS['zla-stacja'] : 'Stację stawia się przy torze')
+  const tram = layer === 'tram'
+  if (tram) needTool(p, 'tramwaj')
+  const limits = trackLimits(p.level)
+  const price = priceUnder(w, p.id)
+  const stub = w.mask(layer, x, y)
+    ? null
+    : ((tram ? zaczatek(w, x, y, want, limits) : stubFor(w, layer, x, y, want, limits)) ??
+      refuse('Przystanek nie ma tu miejsca na tor i peron'))
+  const found = tram ? miejsceNaPrzystanek(w, x, y, {stub, price}) : null
+  const spot = typeof found === 'string' ? refuse(found) : found
+  const axis = spot?.axis ?? (stub ? dirTo(stub[0]!.x, stub[0]!.y, x, y) : straightAxis(w.mask(layer, x, y)))
+  if (axis === null) refuse(TRACK_ERRORS['zla-stacja'])
   if (w.road(x, y) && layer === 'rail') refuse('Na przejeździe stacja się nie zmieści')
+  const other = spot && drugiTor(w, x, y, spot.axis)
+  if (other && w.stationAt.has(tileKey(x + DX[turn(spot.axis, 2 * other)], y + DY[turn(spot.axis, 2 * other)])))
+    refuse('Ten przystanek obsługuje już oba tory')
   for (const id of w.stationGrid.near(x, y, STATION_SPACING)) {
     const s = w.stations.get(id)!
     if (s.layer === layer && Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) < STATION_SPACING) refuse('Za blisko innej stacji')
   }
   if ([...w.stations.values()].filter(s => s.owner === p.id).length >= MAX_STATIONS)
     refuse(msg('Jedna osoba może mieć {n} {n|stację|stacje|stacji}', {n: MAX_STATIONS}))
-  const side = ([turn(axis!, 2), turn(axis!, -2)] as const).find(d => {
-    const at = {x: x + DX[d], y: y + DY[d]}
-    const kind = w.kind(at.x, at.y)
-    if (w.spis.nad(at.x, at.y) < Infinity) return false
-    return isBuildable(kind) && !w.blocked(at.x, at.y) && !w.rail(at.x, at.y) && !w.tram(at.x, at.y) && !w.road(at.x, at.y)
-  })
-  if (side === undefined) refuse('Obok toru nie ma miejsca na peron')
-  const land = needLand(g, p, [{x: x + DX[side!], y: y + DY[side!]}])
-  g.charge(p, stationCost(1) + land.cost)
+  const side = spot ? spot.side : platformSide(w, x, y, axis!, price)
+  if (side === null) refuse('Obok toru nie ma miejsca na peron')
+  const check = stub && checkTrack(w, layer, stub, limits)
+  const land = needLand(g, p, [...(stub ?? []), spot?.waski ? {x, y} : {x: x + DX[side!], y: y + DY[side!]}])
+  g.charge(p, stationCost(1) + (check?.cost ?? 0) + land.cost)
   takeLand(g, p, land)
+  if (stub && check) putTrack(g, p, layer, stub, check)
   const s: Station = {
     id: w.newId(),
     name: stationName(g, x, y),
@@ -191,18 +236,22 @@ export function buildStation(g: Game, p: Player, layer: Layer, x: number, y: num
     y,
     axis: axis!,
     side: side!,
+    ...(spot?.waski && {waski: true}),
     level: 1,
     owner: p.id,
     town: w.townNear(x, y)?.id ?? null,
     waiting: {},
-    cargo: {}
+    cargo: {},
+    built: g.time
   }
   w.addStation(s)
+  stirStops(g, x, y)
   g.out.chunk(chunkAt(x, y), 'stacja', g.stationInfo(s))
-  sweepOzdoby(g, [{x: x + DX[side!], y: y + DY[side!]}])
+  sweepOzdoby(g, [spot?.waski ? {x, y} : {x: x + DX[side!], y: y + DY[side!]}])
   g.bump(p, 'stacje')
   g.experience(p, 5)
-  if ((p.stats.stacje ?? 0) >= 2) giveFirst(g, p, s)
+  pairUp(g, p)
+  showLine(g, p)
   return s.id
 }
 
@@ -227,15 +276,51 @@ export function removeStation(g: Game, p: Player, id: number): undefined {
   let worth = 0
   for (let l = 1; l <= s.level; l++) worth += stationCost(l)
   g.world.removeStation(s)
+  stirStops(g, s.x, s.y)
+  redirect(g, s)
   g.out.chunk(chunkAt(s.x, s.y), 'bez-stacji', s.id)
   g.earn(p, worth * REFUND)
 }
 
-export function renameStation(g: Game, p: Player, id: number, name: string): undefined {
+/** Kto jechał na zburzony przystanek, wysiądzie na innym w tej samej miejscowości, a gdy go nie ma, gdzie popadnie */
+function redirect(g: Game, gone: Station): void {
+  const w = g.world
+  let to = -1
+  for (const s of w.stations.values()) if (s.layer === gone.layer && s.town !== null && s.town === gone.town) to = s.town
+  for (const s of w.stations.values()) {
+    const n = s.waiting[gone.id]
+    if (!n) continue
+    delete s.waiting[gone.id]
+    if (to > 0 && to !== s.town) s.waiting[to] = (s.waiting[to] ?? 0) + n
+    g.stationsChanged.add(s)
+    w.touch('stacja', s)
+  }
+  if (to < 0) return
+  for (const t of w.trains.values()) {
+    for (const group of t.groups) {
+      if (group.to !== gone.id) continue
+      group.to = to
+      g.trainsChanged.add(t)
+      w.touch('pociag', t)
+    }
+  }
+}
+
+export function renameStation(g: Game, p: Player, id: number, form: {name: unknown; price: unknown}): undefined {
   const s = ownStation(g, p, id)
-  s.name = cleanName(name, s.name, 28)
+  const at = chunkAt(s.x, s.y)
+  const taken = (name: string): boolean =>
+    [...g.world.stationGrid.near(s.x, s.y, SAME_NAME)].some(other => {
+      const o = g.world.stations.get(other)!
+      return o !== s && o.layer === s.layer && fold(o.name) === fold(name)
+    })
+  // Cena rośnie z ruchem, więc ekran mógł pamiętać starą; po odmowie ma już nową
+  g.out.player(p.id, 'stacja', g.stationInfo(s))
+  const old = rename(g, p, s, {co: 'stacja', level: s.level, served: s.served ?? 0}, form, {built: s.built, taken})
   g.world.touch('stacja', s)
-  g.out.chunk(chunkAt(s.x, s.y), 'stacja', g.stationInfo(s))
+  g.out.chunk(at, 'stacja', g.stationInfo(s))
+  g.out.all('nazwy', [g.placeOf(s.id)!])
+  g.out.chunk(at, 'megafon', msg('Stacja {nowa}. Dawniej {stara}, ale kto by to pamiętał.', {nowa: s.name, stara: old}))
 }
 
 // --- Przejazdy ---

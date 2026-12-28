@@ -4,8 +4,10 @@ import {FIND_IDS, FINDS} from '../../../shared/finds.ts'
 import {say, tr} from '../../../shared/i18n/tlumacz.ts'
 import {MAX_ORDERS, type Order, type OrderKind} from '../../../shared/orders.ts'
 import {RACE_MAX, RACE_MIN} from '../../../shared/races.ts'
+import {sprawy} from '../../misje.ts'
 import {bag, party} from '../../party.ts'
-import {act, openPanel, serverNow} from '../../state.ts'
+import {kluczZlecenia, prowadz} from '../../prowadzenie.ts'
+import {act, actions, openPanel, serverNow} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Bryla from '../Bryla.vue'
@@ -15,6 +17,7 @@ import Pewne from '../Pewne.vue'
 import Skarb from '../Skarb.vue'
 import {liczba} from '../slowa.ts'
 import Tor from '../Tor.vue'
+import {uklad} from '../uklad.ts'
 import Zdanie from '../Zdanie.ts'
 
 /** Tablica ogłoszeń: u góry to, co już wzięte, a pod spodem kartki przypięte pinezkami */
@@ -51,6 +54,12 @@ async function wez(o: Order): Promise<void> {
   if (props.station !== undefined && (await act({t: 'wez-zlecenie', station: props.station, id: o.id}))) void wczytaj()
 }
 
+function pokaz(o: Order): void {
+  prowadz(kluczZlecenia(o.id))
+  actions.lookAt(o.place!.x, o.place!.y)
+  if (uklad.ciasno) openPanel(null)
+}
+
 /** Mety w zasięgu nóg, od najbliższej */
 const mety = computed(() => {
   const s = stacja.value
@@ -85,7 +94,7 @@ const czas = (ms: number): string => {
     <section v-if="moje.length" class="sekcja">
       <h3>{{ tr('Robię') }} <span class="cicho liczba">{{ tr('{n} z {z}', {n: moje.length, z: MAX_ORDERS}) }}</span></h3>
       <ul>
-        <li v-for="o in moje" :key="o.id" class="moje sciete">
+        <li v-for="o in moje" :key="o.id" class="moje sciete" :class="{wybrana: kluczZlecenia(o.id) === sprawy.cel}">
           <Skarb v-if="skarb(o)" :find="skarb(o)" :wys="50" />
           <Bryla v-else :znak="ZNAKI[o.kind]" :wys="50" />
           <div class="co">
@@ -99,6 +108,7 @@ const czas = (ms: number): string => {
               <span class="czas" :class="{malo: o.until - teraz < 60_000}"><Ikona znak="zegar" /> {{ czas(o.until - teraz) }}</span>
               <span>{{ liczba(o.reward) }} zł</span>
             </span>
+            <button v-if="o.place" type="button" class="guzik prowadz" @click="pokaz(o)"><Ikona znak="strzalka" /> {{ tr('Prowadź') }}</button>
           </div>
           <Pewne class="oddaj" :opis="tr('Oddaj')" ikona="kosz" :pytanie="tr('Na pewno?')" @tak="act({t: 'porzuc-zlecenie', id: o.id})" />
         </li>
@@ -152,6 +162,18 @@ const czas = (ms: number): string => {
 
 .moje + .moje {
   margin-top: 9px;
+}
+
+.wybrana {
+  box-shadow:
+    inset 0 0 0 2.5px var(--zolty),
+    0 3px 0 var(--zolty-c);
+}
+
+.prowadz {
+  --ikona: 18px;
+  justify-self: start;
+  margin-top: 5px;
 }
 
 .co {

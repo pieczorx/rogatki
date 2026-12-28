@@ -5,6 +5,7 @@ import type {AutoInfo} from '../../shared/protocol.ts'
 import type {Seat} from '../eyes.ts'
 import {pad} from '../input/pad.ts'
 import {sendAuto} from '../net.ts'
+import {reklama} from '../reklamy.ts'
 import {type Flota, shortTurn, type Size, sizeOf} from '../render/auta/flota.ts'
 import {seatSpot} from '../render/auta/index.ts'
 import type {Traffic} from '../render/traffic.ts'
@@ -39,6 +40,8 @@ export class Kierowca {
   #space = false
   /** Kamera za autem nie szarpie się razem z kierownicą */
   #lens = 0
+  /** O tyle dalej staje kamera, żeby było widać sanki ciągnięte za autem */
+  #tail = 0
   /** Z góry auto ginie między domami, więc po wsiadaniu kamera sama staje za nim; kto to cofnie, tego gra już nie poprawia */
   #lower = true
   #lowered = false
@@ -160,6 +163,7 @@ export class Kierowca {
       break
     }
     this.#lens += shortTurn(this.#lens, rig.angle) * (1 - Math.exp(-dt * 6))
+    this.#tail += ((a.info.kulig ?? 0) * 0.75 - this.#tail) * (1 - Math.exp(-dt * 2))
     this.#flota.steer = rig.wheel
     Object.assign(a, {x: rig.x, y: rig.y, z: rig.z ?? 0, angle: rig.angle, tx: rig.x, ty: rig.y, tangle: rig.angle, v: rig.v})
     const now = performance.now()
@@ -174,7 +178,7 @@ export class Kierowca {
   #pedals(move: Ruch, turned: number): Pedals {
     const {rig} = this
     const out: Pedals = {gas: 0, brake: wheel.brake, wheel: 0, hand: wheel.hand || this.#space}
-    if (ui.panel || ui.chatOpen || ui.hud || ui.phase !== 'gra') return {gas: 0, brake: 0, wheel: 0, hand: true}
+    if (ui.panel || ui.chatOpen || ui.hud || reklama.trwa || ui.phase !== 'gra') return {gas: 0, brake: 0, wheel: 0, hand: true}
     const mode = pad.ostatnieWejscie.wartosc
     const {stan} = pad
     if (mode === 'pad' && stan.polaczony) {
@@ -282,8 +286,17 @@ export class Kierowca {
     const z = h + size.tall * 0.9
     // Kamera musi patrzeć ponad głowami przechodniów, a przy większej prędkości zostaje trochę z tyłu
     // i trochę w lewo, nad osią ulicy, bo korony drzew zwisają nad prawym pasem. Na leżącym telefonie z prawej jest pulpit.
-    const far = 1.9 + size.front + Math.abs(a.v) * 0.07
+    const far = 1.9 + size.front + Math.abs(a.v) * 0.07 + this.#tail
     const aside = uklad.lezy ? -0.22 : 0.17
-    return {x: a.x + Math.sin(angle) * aside, y: a.y - Math.cos(angle) * aside, z, angle, pitch: -0.18, roll: 0, back: [far, 0.36], v: a.v}
+    return {
+      x: a.x + Math.sin(angle) * aside,
+      y: a.y - Math.cos(angle) * aside,
+      z,
+      angle,
+      pitch: -0.18 - this.#tail * 0.013,
+      roll: 0,
+      back: [far, 0.36],
+      v: a.v
+    }
   }
 }

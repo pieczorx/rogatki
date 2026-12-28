@@ -1,13 +1,28 @@
 import {type Msg, msg} from '../i18n/tlumacz.ts'
 import {GEAR_PRICE} from '../balance.ts'
 import type {BiomeId} from '../biomy.ts'
-import {type GearId, GEARS, GLASSES, type GlassesId, type HatId, HATS, type Look, type OutfitId, OUTFITS} from '../characters.ts'
+import {
+  type AnimalLook,
+  type GearId,
+  GEARS,
+  GLASSES,
+  type GlassesId,
+  type HatId,
+  HATS,
+  isHuman,
+  type Look,
+  type OutfitId,
+  OUTFITS
+} from '../characters.ts'
+import {type HumanLook, putOn, SLOTS, type Wear} from '../ludzie.ts'
+import {garment, GARMENT_LIST, type Garment, WIESZAKI} from './ubrania.ts'
+import {DOSTAWA, NOWE_POLKI, NOWE_RZECZY} from './rzeczy-nowe.ts'
 
 /** Co leży w sklepach. Ubrania mają `id` postaci `hat:korona`, żeby szafa wiedziała, gdzie je powiesić. */
 export type ItemKind = 'ubranie' | 'jedzenie' | 'sprzet' | 'pamiatka' | 'luksus' | 'zabawka' | 'pojazd'
 
-/** Co da się w sobie poprawić: bieg, zasięg rąk, branie ryb, nauka, plecak, wzrok i światło latarki */
-export type Trait = 'bieg' | 'rece' | 'branie' | 'nauka' | 'worek' | 'wzrok' | 'swiatlo'
+/** Co da się w sobie poprawić: bieg, zasięg rąk, branie ryb, nauka, plecak, wzrok, światło latarki, głos, pływanie, bieg w słotę i to, jak długo trzyma jedzenie */
+export type Trait = 'bieg' | 'rece' | 'branie' | 'nauka' | 'worek' | 'wzrok' | 'swiatlo' | 'glos' | 'plywanie' | 'slota' | 'sytosc'
 
 export interface ItemType {
   id: string
@@ -19,6 +34,10 @@ export interface ItemType {
   biome?: BiomeId
   /** Znika po użyciu */
   once?: boolean
+  /** Używa się wiele razy, ale najwyżej raz na tyle sekund */
+  co?: number
+  /** Zużywa się samo, gdy przyjdzie pora: nie ma czego naciskać */
+  sama?: boolean
   /** Co z tego jest, w kilku słowach; bez tego zostaje sam żart */
   what?: string
   /** Działa przez chwilę po użyciu: `k` to mnożnik, `s` sekundy */
@@ -61,6 +80,7 @@ const gear = (id: GearId, what: string, joke: string): ItemType => ({
   name: GEARS[id].name,
   kind: 'pojazd',
   price: GEAR_PRICE[id],
+  ...(GEARS[id].level && {level: GEARS[id].level}),
   what,
   joke
 })
@@ -203,6 +223,14 @@ const LIST: readonly ItemType[] = [
     joke: 'Parowóz jeździ teraz po omacku.'
   },
   {
+    id: 'kompas',
+    name: 'Kompas',
+    kind: 'sprzet',
+    price: 340,
+    what: 'Pokazuje drogę do znajomych, do domu i do stacji',
+    joke: 'Północ też zna, ale kogo tam obchodzi północ.'
+  },
+  {
     id: 'lornetka',
     name: 'Lornetka',
     kind: 'sprzet',
@@ -277,10 +305,25 @@ const LIST: readonly ItemType[] = [
     joke: 'Legalizacja ważna do wczoraj.'
   },
 
-  gear('hulajnoga', 'O jedną trzecią szybciej', 'Zostaw na środku chodnika, jak wszyscy.'),
+  gear('rolki', 'Tylko po równym', 'Hamulec jest. Zwykle to czyjś płot.'),
+  gear('deskorolka', 'Tylko po równym', 'Trik nazywa się „karetka”.'),
+  gear('hulajnoga', 'Wolno nią startować w wyścigach', 'Zostaw na środku chodnika, jak wszyscy.'),
+  gear('kon', 'Nie boi się błota', 'Owsa nie je, za to skrzypi z głodu.'),
+  gear('monocykl', 'Szybki na drodze', 'Drugie koło kupisz, gdy dorośniesz.'),
   gear('rower', 'Dużo szybciej na drodze', 'Dzwonek działa lepiej od hamulców.'),
-  gear('sanki', 'Najszybsze, ale tylko na śniegu', 'Silnik z kosiarki, rozum z domu.'),
+  gear('miejski', 'Wszędzie da się dojechać', 'Pierwsze dwadzieścia minut gratis. Mija zawsze dwudzieste pierwsze.'),
+  gear('sanki', 'Szybkie, ale tylko na śniegu', 'Silnik z kosiarki, rozum z domu.'),
   gear('traktorek', 'Zbiera z dwa razy większej okolicy', 'Prawo jazdy: chęci.'),
+  gear('tandem', 'Szybki, bo ma cztery pedały', 'Ten z tyłu nigdy nie pedałuje.'),
+  gear('riksza', 'Szeroka i dostojna', 'Klient z tyłu zna skrót. Zawsze.'),
+  gear('hulajnoga-pro', 'Szybciej, niż wypada w kasku', 'Bije rekordy ciszy i ubezpieczalni.'),
+  gear('segway', 'Równy na drodze i na trawie', 'Po lewej ratusz, po prawej rozsądek.'),
+  gear('kolarka', 'Na drodze nie do dogonienia, na trawie do dopchania', 'Waży mniej niż paragon.'),
+  gear('komarek', 'Szybki, choć brzęczy', 'Dwa takty, z czego jeden na zachętę.'),
+  gear('wespa', 'Szybka i ładna', 'Rzymskie wakacje, radomski przegląd.'),
+  gear('quad', 'Na polu szybki tak samo jak na drodze', 'Sąsiad już dzwoni po leśniczego.'),
+  gear('skuter-sniezny', 'Najszybszy, ale tylko na śniegu', 'Bałwany schodzą z drogi same.'),
+  gear('motocykl', 'Najszybszy na dwóch kołach', 'Skóra w komplecie. Twoja.'),
 
   {id: 'konfetti', name: 'Tuba konfetti', kind: 'zabawka', price: 15, once: true, joke: 'Zamiata ten, kto stoi obok.'},
   {id: 'banki', name: 'Bańki mydlane', kind: 'zabawka', price: 12, once: true, joke: 'Jedna zawsze pęka na nosie.'},
@@ -323,21 +366,49 @@ const LIST: readonly ItemType[] = [
   luxury('zlota-rogatka', 'Złota rogatka', 75_000, 14, 'Nikt jej nie wyłamie. Szkoda.'),
   luxury('diament', 'Diament „Węgielek”', 90_000, 16, 'Kiedyś jechał w węglarce.'),
   luxury('jajo', 'Jajo Fabrykanta', 140_000, 18, 'W środku mniejsze jajo i faktura.'),
-  luxury('korona-prawdziwa', 'Korona, tym razem prawdziwa', 250_000, 20, 'Uwiera, ale tylko z zazdrości innych.')
+  luxury('korona-prawdziwa', 'Korona, tym razem prawdziwa', 250_000, 20, 'Uwiera, ale tylko z zazdrości innych.'),
+
+  ...NOWE_RZECZY
 ]
 
 export const ITEM_LIST = LIST
-export const ITEMS: ReadonlyMap<string, ItemType> = new Map(LIST.map(i => [i.id, i]))
+/** Ubranie z katalogu mody jako towar: kupuje się je i wysyła tak samo jak kawę */
+const wieszak = ({id, name, price, level, biome, joke}: Garment): ItemType => ({
+  id,
+  name,
+  kind: 'ubranie',
+  price,
+  ...(level && {level}),
+  ...(biome && {biome}),
+  joke
+})
+/** Wszystko, co da się kupić; darmowej skóry mamuta nikt nie sprzedaje */
+export const ITEMS: ReadonlyMap<string, ItemType> = new Map(
+  [...LIST, ...GARMENT_LIST.filter(g => g.price > 0).map(wieszak)].map(i => [i.id, i])
+)
 
 const ids = (...kinds: ItemKind[]): string[] => LIST.filter(i => kinds.includes(i.kind)).map(i => i.id)
 const SOUVENIRS = LIST.filter(i => i.biome).map(i => i.id)
+const gearsOf = (...list: GearId[]): string[] => list.map(id => `gear:${id}`)
 
 /** Co sprzedaje dany budynek. Klucz to id budynku z katalogu. Pamiątki krain widać tylko w ich krainie. */
-export const SHELVES: Readonly<Record<string, readonly string[]>> = {
+const POLKI: Readonly<Record<string, readonly string[]>> = {
   // Wieś: to, bez czego nie da się ruszyć dalej
-  kram: ['kawa', 'pierogi-talerz', 'kompot', 'latarka', 'stelaz', 'zaneta', 'konfetti', 'hat:garnek', 'hat:wianek', 'outfit:ponczo'],
-  'targ-krainy': ['kompot', 'pierogi-talerz', 'stelaz', 'wozek', 'hat:goralski', 'hat:sloik', 'outfit:goralski', ...SOUVENIRS],
-  'kiosk-stacja': ['kawa', 'paczek', 'zapiekanka', 'energetyk', 'kanister', 'powerbank', 'butla', 'latarka', 'magnes'],
+  kram: [
+    'kawa',
+    'pierogi-talerz',
+    'kompot',
+    'latarka',
+    'kompas',
+    'stelaz',
+    'zaneta',
+    'konfetti',
+    'hat:garnek',
+    'hat:wianek',
+    'outfit:ponczo'
+  ],
+  'targ-krainy': ['kompot', 'pierogi-talerz', 'kompas', 'stelaz', 'wozek', 'hat:goralski', 'hat:sloik', 'outfit:goralski', ...SOUVENIRS],
+  'kiosk-stacja': ['kawa', 'paczek', 'zapiekanka', 'energetyk', 'kanister', 'powerbank', 'butla', 'latarka', 'kompas', 'magnes'],
 
   // Miasto: każdy sklep ma coś, czego nie ma obok
   odziezowy: [
@@ -354,9 +425,9 @@ export const SHELVES: Readonly<Record<string, readonly string[]>> = {
   optyk: [...LIST.filter(i => i.id.startsWith('glasses:') && i.id !== 'glasses:monokl').map(i => i.id), 'lornetka', 'latarka'],
   elektronika: ['telefon', 'powerbank', 'latarka', 'reflektor', 'lornetka', 'energetyk'],
   cukiernia: ['paczek', 'kremowka', 'sernik', 'lody', 'kawa'],
-  sportowy: ['trampki', 'kolce', 'wedka', 'zaneta', 'stelaz', 'lornetka', 'glasses:nurek', 'outfit:kapok', ...ids('pojazd')],
+  sportowy: ['trampki', 'kolce', 'kompas', 'wedka', 'zaneta', 'stelaz', 'lornetka', 'glasses:nurek', 'outfit:kapok'],
   zabawki: [...ids('zabawka'), 'hat:smiglo', 'glasses:kino', 'outfit:pszczola'],
-  obuwniczy: ['trampki', 'kolce', 'gear:hulajnoga'],
+  obuwniczy: ['trampki', 'kolce'],
   ksiegarnia: ['glasses:drzemka', 'glasses:monokl', 'latarka', 'kawa', 'kula'],
   zoologiczny: ['pluszak', 'kaczka', 'zaneta', 'wedka', 'hat:gniazdo', 'outfit:pszczola'],
   muzyczny: ['konfetti', 'outfit:muszka', 'glasses:gwiazdy', 'hat:czako', 'zloty-gwizdek'],
@@ -370,6 +441,16 @@ export const SHELVES: Readonly<Record<string, readonly string[]>> = {
   'jubiler-lux': ['sygnet', 'zlota-rogatka', 'diament', 'jajo', 'korona-prawdziwa', 'outfit:lancuch', 'hat:korona'],
   'dom-mody': ['outfit:garnitur', 'outfit:peleryna', 'outfit:lancuch', 'hat:cylinder', 'glasses:monokl', 'glasses:gwiazdy', 'torebka'],
 
+  // Salony: tu stoi wszystko, na czym jeździ się samemu. Auta dobiera im `DEALERS` w jazda.ts.
+  komis: gearsOf('sanki', 'traktorek', 'komarek'),
+  szopa: gearsOf('rolki', 'deskorolka', 'hulajnoga', 'kon', 'rower', 'miejski'),
+  gielda: gearsOf('rower', 'riksza', 'komarek'),
+  'salon-zimowy': gearsOf('sanki', 'skuter-sniezny', 'quad'),
+  'salon-rolniczy': gearsOf('traktorek', 'quad'),
+  'salon-klasyk': gearsOf('komarek', 'wespa'),
+  'salon-teslunia': gearsOf('hulajnoga-pro', 'segway'),
+  jednoslady: LIST.filter(i => i.kind === 'pojazd').map(i => i.id),
+
   // Budynki z pierwszej wersji też dostają ladę
   sklepik: ['kawa', 'paczek', 'latarka', 'gasnica'],
   zapiekanki: ['zapiekanka', 'kompot'],
@@ -380,8 +461,14 @@ export const SHELVES: Readonly<Record<string, readonly string[]>> = {
   stacjapaliw: ['kanister', 'powerbank', 'butla', 'kawa', 'energetyk', 'gasnica'],
   dyskont: ['kawa', 'pierogi-talerz', 'energetyk', 'stelaz', 'trampki', 'konfetti', 'outfit:pizama'],
   supermarket: ['kawa', 'pizza', 'lody', 'latarka', 'gasnica', 'wozek', 'hat:kucharz', 'hat:mikolaj'],
-  galeria: ['telefon', 'trampki', 'lornetka', 'glasses:serca', 'glasses:gwiazdy', 'outfit:sweter', 'hat:rondo', 'hat:semafor']
+  galeria: ['telefon', 'trampki', 'kompas', 'lornetka', 'glasses:serca', 'glasses:gwiazdy', 'outfit:sweter', 'hat:rondo', 'hat:semafor']
 }
+
+/** Stare półki, sklepy otwarte później, dostawa do starych i to, co wisi na wieszakach */
+const TOWAR = [POLKI, NOWE_POLKI, DOSTAWA, WIESZAKI]
+export const SHELVES: Readonly<Record<string, readonly string[]>> = Object.fromEntries(
+  [...new Set(TOWAR.flatMap(t => Object.keys(t)))].map(id => [id, [...new Set(TOWAR.flatMap(t => t[id] ?? []))]])
+)
 
 /** Co leży na ladzie w tym miejscu świata */
 export const shelfOf = (building: string, biome: BiomeId): ItemType[] =>
@@ -389,42 +476,64 @@ export const shelfOf = (building: string, biome: BiomeId): ItemType[] =>
 
 // --- Szafa ---
 
-export const pieces = (look: Look): string[] => [`hat:${look.hat}`, `glasses:${look.glasses}`, `outfit:${look.outfit}`]
-/** Ubranie, którego nie ma w sprzedaży, należy do każdego */
-export const wearable = (piece: string, wardrobe: readonly string[]): boolean => !ITEMS.has(piece) || wardrobe.includes(piece)
+const pieces = (look: Look): string[] =>
+  isHuman(look) ? Object.values(look.wear) : [`hat:${look.hat}`, `glasses:${look.glasses}`, `outfit:${look.outfit}`]
+/** Nosi się to, co wisi w szafie, i to, co ma każdy: skórę mamuta */
+export const wearable = (piece: string, wardrobe: readonly string[]): boolean => wardrobe.includes(piece) || garment(piece)?.price === 0
 
 /** Szafa uzupełniona o to, co się ma na sobie: kto nosił koronę, zanim trafiła do sklepu, ma ją dalej */
 export const wardrobeWith = (wardrobe: readonly string[], look: Look): string[] => [
   ...new Set([...wardrobe, ...pieces(look).filter(p => ITEMS.has(p))])
 ]
 
+/** Szafa po zwierzęciu: kupione rzeczy, to, co było na grzbiecie, i cała reszta, którą zwierzęta nosiły za darmo */
+export const wardrobeOfAnimal = (wardrobe: readonly string[], look: AnimalLook): string[] => {
+  const free = [
+    ...Object.keys(HATS).map(id => `hat:${id}`),
+    ...Object.keys(GLASSES).map(id => `glasses:${id}`),
+    ...Object.keys(OUTFITS).map(id => `outfit:${id}`)
+  ].filter(id => !ITEMS.has(id))
+  return [...new Set([...wardrobe, ...pieces(look), ...free])].filter(id => garment(id))
+}
+
 /** Przebranie bez rzeczy, za które nikt nie zapłacił: zamiast nich zostaje to, co było */
-export const affordableLook = (look: Look, wardrobe: readonly string[], now: Look): Look => ({
-  ...look,
-  hat: wearable(`hat:${look.hat}`, wardrobe) ? look.hat : now.hat,
-  glasses: wearable(`glasses:${look.glasses}`, wardrobe) ? look.glasses : now.glasses,
-  outfit: wearable(`outfit:${look.outfit}`, wardrobe) ? look.outfit : now.outfit
-})
+export function affordableWear(wear: Wear, wardrobe: readonly string[], now: Wear): Wear {
+  let out: Wear = {}
+  for (const slot of SLOTS) {
+    const id = wear[slot]
+    // Komu odmówiono koszulki, ten zostaje w skórze, którą miał, a nie goły
+    const before = now[slot] ?? (slot === 'tors' || slot === 'nogi' ? now.calosc : undefined)
+    const g = garment(id !== undefined && !wearable(id, wardrobe) ? before : id)
+    if (g) out = putOn(out, g)
+  }
+  return out
+}
 
 /** Postać w tej jednej nowej rzeczy, do przymierzalni */
-export function tryOn(look: Look, item: string): Look {
-  const [slot, id] = item.split(':')
-  return slot === 'hat' || slot === 'glasses' || slot === 'outfit' ? ({...look, [slot]: id} as Look) : look
+export function tryOn(look: HumanLook, item: string): HumanLook {
+  const g = garment(item)
+  return g ? {...look, wear: putOn(look.wear, g)} : look
 }
-export const isWear = (item: string): boolean => /^(hat|glasses|outfit):/.test(item)
+export const isWear = (item: string): boolean => /^(u|hat|glasses|outfit):/.test(item)
+/** Sklep, w którym prawie wszystko się nosi: zamiast lady ma przymierzalnię */
+export const isBoutique = (building: string): boolean => {
+  const all = SHELVES[building] ?? []
+  return all.length > 0 && all.filter(isWear).length / all.length > 0.7
+}
 
 // --- Działanie ---
 
 export type Buffs = Partial<Record<Trait, {k: number; until: number}>>
 
+/** Rzeczy, które coś poprawiają, według tego co. Serwer pyta o to przy każdym kroku, a w plecaku bywa ich sto. */
+const HELPS = new Map<Trait, {id: string; k: number}[]>()
+for (const {id, perk} of LIST) if (perk) HELPS.set(perk.trait, [...(HELPS.get(perk.trait) ?? []), {id, k: perk.k}])
+
 /** Najlepsza z posiadanych rzeczy: dwie pary butów naraz nikomu nie pomogły */
 export function perkOf(items: Readonly<Record<string, number>>, trait: Trait): number {
   const start = trait === 'worek' || trait === 'swiatlo' ? 0 : 1
   let best = start
-  for (const [id, n] of Object.entries(items)) {
-    const perk = n > 0 ? ITEMS.get(id)?.perk : undefined
-    if (perk?.trait === trait) best = trait === 'branie' ? Math.min(best, perk.k) : Math.max(best, perk.k)
-  }
+  for (const {id, k} of HELPS.get(trait) ?? []) if (items[id]! > 0) best = trait === 'branie' ? Math.min(best, k) : Math.max(best, k)
   return best
 }
 
@@ -441,14 +550,18 @@ const WHAT: Record<Trait, string> = {
   nauka: 'Więcej doświadczenia',
   worek: 'Większy plecak',
   wzrok: 'Lepszy wzrok',
-  swiatlo: 'Światło'
+  swiatlo: 'Światło',
+  glos: 'Donośniejszy głos',
+  plywanie: 'Szybsze pływanie',
+  slota: 'Szybszy bieg w słotę',
+  sytosc: 'Dłuższe działanie jedzenia'
 }
 export const traitName = (trait: Trait): string => WHAT[trait]
 
 /** Paliwo na drogę: używa się go przy aucie, a nie z ręki */
 export const FUELS: ReadonlySet<string> = new Set(['kanister', 'powerbank', 'butla'])
 /** Czy da się tego użyć od razu, w dowolnym miejscu */
-export const usable = (i: ItemType): boolean => i.once === true && !FUELS.has(i.id)
+export const usable = (i: ItemType): boolean => (i.once === true || i.co !== undefined) && !i.sama && !FUELS.has(i.id)
 
 /** Co daje rzecz, jednym krótkim zdaniem; null, gdy służy tylko do noszenia */
 export function whatFor(i: ItemType): Msg | null {

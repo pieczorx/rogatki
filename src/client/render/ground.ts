@@ -1,11 +1,12 @@
 import {type BufferGeometry, type InstancedMesh, Mesh, type Object3D, type Scene} from 'three'
 import {PLOT} from '../../shared/balance.ts'
+import {buildingType} from '../../shared/catalog/buildings.ts'
 import {CHUNK, chunkAt, chunkKey, chunkOf, tileKey} from '../../shared/geo.ts'
 import type {BridgeInfo} from '../../shared/protocol.ts'
 import {plotCorner} from '../../shared/ziemia.ts'
 import {type ClientChunk, tilesOfBridge, world} from '../world.ts'
 import {settle} from './batch.ts'
-import {WORLD} from './kit.ts'
+import {SIEC, WORLD} from './kit.ts'
 import {type Lamp, lamps} from './lamps.ts'
 import {bridgesLayer} from './mosty.ts'
 import {natureLayer} from './nature.ts'
@@ -17,7 +18,7 @@ import {landLayer} from './ziemia.ts'
 
 /** Co warstwa kawałka dokłada do sceny */
 export interface Built {
-  /** Siatki z materiałem `WORLD`, we współrzędnych świata */
+  /** Siatki z materiałem `WORLD` albo `SIEC`, we współrzędnych świata */
   geometry: BufferGeometry | readonly BufferGeometry[] | null
   /** Latarnie, okna wystaw, reflektory: światło na ziemi */
   lamps?: Lamp[]
@@ -82,7 +83,7 @@ export class Ground {
     world.on('chunk-gone', key => this.#drop(key))
     world.on('tiles', tiles => {
       for (const {x, y} of tiles) {
-        this.#ask(chunkAt(x, y), 'nature')
+        this.#regrow(x, y)
         this.#ask(chunkAt(x, y), 'town')
         // Goły most ma własne deski, a pod torem i jezdnią już nie
         const bridge = world.bridgeInfo(x, y)
@@ -99,11 +100,12 @@ export class Ground {
         }
       }
     })
-    const place = (b: {x: number; y: number}): void => {
-      for (const layer of ['nature', 'town', 'streets'] as const) this.#ask(chunkAt(b.x, b.y), layer)
+    const place = (b: {x: number; y: number}, size = 1): void => {
+      this.#regrow(b.x, b.y, size)
+      for (const layer of ['town', 'streets'] as const) this.#ask(chunkAt(b.x, b.y), layer)
     }
-    world.on('building', place)
-    world.on('building-gone', place)
+    world.on('building', b => place(b, buildingType(b.type).size))
+    world.on('building-gone', b => place(b, buildingType(b.type).size))
     // Stacja odzywa się co sekundę, gdy przybywa czekających, a jej wygląd zmienia tylko poziom
     const known = new Map<number, string>()
     world.on('station', s => {
@@ -144,13 +146,21 @@ export class Ground {
       }
     })
     const span = (b: BridgeInfo): void => {
-      for (const q of tilesOfBridge(b)) for (const layer of ['bridges', 'tracks', 'streets'] as const) this.#ask(chunkAt(q.x, q.y), layer)
+      for (const q of tilesOfBridge(b)) {
+        this.#regrow(q.x, q.y)
+        for (const layer of ['bridges', 'tracks', 'streets'] as const) this.#ask(chunkAt(q.x, q.y), layer)
+      }
     }
     world.on('bridge', span)
     world.on('bridge-gone', span)
     world.on('plots', () => {
       for (const key of this.#tiles.keys()) for (const layer of ['border', 'streets', 'nature'] as const) this.#ask(key, layer)
     })
+  }
+
+  /** Rośliny i pomosty ustępują temu, co stoi na polu obok, a pole obok bywa już w innym kawałku */
+  #regrow(x: number, y: number, size = 1): void {
+    for (const cx of [x - 1, x + size]) for (const cy of [y - 1, y + size]) this.#ask(chunkAt(cx, cy), 'nature')
   }
 
   #ask(key: number, layer: Layer | 'all'): void {
@@ -205,7 +215,7 @@ export class Ground {
     lamps.put(`${key}${layer}`, lit)
     const things = [...extra]
     for (const g of Array.isArray(geometry) ? geometry : geometry ? [geometry] : []) {
-      const mesh = settle(new Mesh(g, WORLD))
+      const mesh = settle(new Mesh(g, layer === 'streets' || layer === 'town' ? SIEC : WORLD))
       mesh.castShadow = layer !== 'border'
       mesh.receiveShadow = true
       things.push(mesh)

@@ -7,6 +7,7 @@ import type {Player} from '../types.ts'
 import {banery} from './banery.ts'
 import {kasa} from './kasa.ts'
 import {konta} from './konta.ts'
+import {reklamy} from './reklamy.ts'
 
 export interface Prosba {
   req: IncomingMessage
@@ -15,6 +16,8 @@ export interface Prosba {
   game: Game
   /** Kto pyta: klient przesyła swój klucz w nagłówku `authorization: Bearer …` */
   player: Player | null
+  /** Skrót tego klucza, także wtedy, gdy nikt jeszcze nim nie grał */
+  key: string | null
 }
 
 /** Zwraca true, gdy adres jest jej i odpowiedź już poszła albo pójdzie */
@@ -27,14 +30,19 @@ const uslugi: Trasa = ({res, url}) => {
     facebook: !!(KLUCZE.facebookId && KLUCZE.facebookSecret),
     mail: !!(KLUCZE.resend && KLUCZE.mail),
     kasa: !!(KLUCZE.stripe && KLUCZE.stripeWebhook),
-    adsense: KLUCZE.adsense
+    kasaProbna: /^[rs]k_test_/.test(KLUCZE.stripe ?? ''),
+    banery: !!(KLUCZE.stripe && KLUCZE.stripeWebhook && KLUCZE.admin),
+    adsense: KLUCZE.adsense,
+    adsenseGra: KLUCZE.adsenseGra,
+    adsensePrzerwy: KLUCZE.adsensePrzerwy,
+    adsenseProba: KLUCZE.adsenseProba
   }
   json(res, 200, list)
   return true
 }
 
-const TRASY: readonly Trasa[] = [uslugi, konta, kasa, banery]
-const OURS = /^\/(?:api\/(?:uslugi|konto|kasa|banery|admin)|banery|admin)(?:\/|$)/
+const TRASY: readonly Trasa[] = [uslugi, konta, kasa, banery, reklamy]
+const OURS = /^\/(?:api\/(?:uslugi|konto|kasa|banery|reklamy|admin)|banery|admin)(?:\/|$)/
 
 export function json(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, {'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store'}).end(JSON.stringify(body))
@@ -54,11 +62,13 @@ export async function body(req: IncomingMessage, limit = 64 * 1024): Promise<Buf
 
 export const keyHash = (key: string): string => createHash('sha256').update(key).digest('hex')
 
-function playerOf(req: IncomingMessage, game: Game): Player | null {
+function keyOf(req: IncomingMessage): string | null {
   const key = /^Bearer (.{16,200})$/.exec(req.headers.authorization ?? '')?.[1]
-  const id = key === undefined ? undefined : game.world.playersByKey.get(keyHash(key))
-  return (id === undefined ? undefined : game.world.players.get(id)) ?? null
+  return key === undefined ? null : keyHash(key)
 }
+
+const playerOf = (key: string | null, game: Game): Player | null =>
+  game.world.players.get(game.world.playersByKey.get(key ?? '') ?? -1) ?? null
 
 /** Konta, kasa i banery. False znaczy, że to adres kogoś innego. */
 export function api(req: IncomingMessage, res: ServerResponse, game: () => Game): boolean {
@@ -71,7 +81,8 @@ export function api(req: IncomingMessage, res: ServerResponse, game: () => Game)
   if (!OURS.test(url.pathname)) return false
   void (async () => {
     try {
-      const ask: Prosba = {req, res, url, game: game(), player: playerOf(req, game())}
+      const key = keyOf(req)
+      const ask: Prosba = {req, res, url, game: game(), player: playerOf(key, game()), key}
       for (const run of TRASY) if (await run(ask)) return
       json(res, 404, {error: 'Nie ma takiego adresu'})
     } catch (error) {

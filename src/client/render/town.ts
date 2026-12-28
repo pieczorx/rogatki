@@ -3,16 +3,17 @@ import {PLOT} from '../../shared/balance.ts'
 import {type BuildingType, buildingType} from '../../shared/catalog/buildings.ts'
 import {CHUNK, type Dir, DX, DY, SIDES, turn as swing} from '../../shared/geo.ts'
 import {angleOf, cellsOf} from '../../shared/obrys.ts'
-import {hash} from '../../shared/random.ts'
 import type {BuildingInfo} from '../../shared/protocol.ts'
+import {hash} from '../../shared/random.ts'
 import {isBuildable} from '../../shared/worldgen.ts'
 import {type ClientChunk, world} from '../world.ts'
 import {Batch} from './batch.ts'
 import {env} from './env.ts'
 import type {Built} from './ground.ts'
-import {Shape, WORLD} from './kit.ts'
+import {Shape, SIEC} from './kit.ts'
 import type {Lamp} from './lamps.ts'
 import {buildingModel, kamienicaRog, type Part, partsOf, spotsOf} from './models/index.ts'
+import {chimneysOf, OGIEN} from './models/miasto/klocki.ts'
 
 const TOWN_COLORS = ['#d8322a', '#14284b', '#1f8f5f', '#e08a1c', '#7a4fa3', '#1f7fa8', '#b0386f']
 export const ownerColor = (owner: number | null): string => (owner === null ? '#8a8a86' : TOWN_COLORS[owner % TOWN_COLORS.length]!)
@@ -47,7 +48,7 @@ const geometryOf = (s: Shape): BufferGeometry => {
 
 /** Koło młyńskie, śmigła, karuzela: kręcą się same, bo kąt wynika z zegara świata */
 function moving(p: Part, x: number, y: number, z: number, turn: number): Mesh {
-  const mesh = new Mesh(geometryOf(p.shape), WORLD)
+  const mesh = new Mesh(geometryOf(p.shape), SIEC)
   mesh.userData.shared = true
   mesh.castShadow = mesh.receiveShadow = true
   mesh.position.set(x, y, z)
@@ -68,6 +69,8 @@ function moving(p: Part, x: number, y: number, z: number, turn: number): Mesh {
 
 /** Najniższy i najwyższy punkt gruntu pod ścianami: na stoku budynek stoi na podmurówce równej z najwyższym rogiem */
 export function footing(type: BuildingType, x: number, y: number, turn = 0): {low: number; high: number} {
+  // Pomost stoi na palach: deski są równo z brzegiem, a nie z dnem
+  if (type.onWater) return {low: 0, high: 0}
   const cells = cellsOf(type, turn)
   const walls = cells.filter(c => c.solid)
   let [low, high] = [Infinity, -Infinity]
@@ -101,6 +104,18 @@ export function poseOf(b: BuildingInfo): {shape: Shape; x: number; y: number; z:
   return {shape, x: b.x + size / 2, y: high, z: b.y + size / 2, turn: free ? Math.atan2(DX[d], DY[d]) : angleOf(b.turn ?? 0), low}
 }
 
+export interface Komin {
+  x: number
+  y: number
+  h: number
+}
+/** Skąd z tego budynku leci dym */
+export function kominyOf(b: BuildingInfo): Komin[] {
+  const {shape, x, y, z, turn} = poseOf(b)
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
+  return chimneysOf(shape).map(([cx, h, cz]) => ({x: x + cx * cos + cz * sin, y: z - cx * sin + cz * cos, h: y + h}))
+}
+
 /** Budynki kawałka razem ze światłem witryn i ruchomymi częściami */
 export function townLayer(c: ClientChunk): Built {
   const batch = new Batch()
@@ -124,7 +139,14 @@ export function townLayer(c: ClientChunk): Built {
     batch.add(shape, x, y, z, turn)
     const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
     for (const p of spotsOf(shape))
-      lamps.push({x: x + p.x * cos + p.z * sin, z: z - p.x * sin + p.z * cos, r: p.r, color: p.color, power: p.power})
+      lamps.push({
+        x: x + p.x * cos + p.z * sin,
+        z: z - p.x * sin + p.z * cos,
+        r: p.r,
+        color: p.color,
+        power: p.power,
+        own: p.color === OGIEN
+      })
     for (const p of partsOf(shape)) extra.push(moving(p, x + p.x * cos + p.z * sin, y + p.y, z - p.x * sin + p.z * cos, turn + p.turn))
   }
   batch.add(base, 0, 0, 0)

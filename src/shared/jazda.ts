@@ -1,14 +1,18 @@
+import type {BiomeId} from './biomy.ts'
 import {AUTO_LIST, type AutoType, type Fuel} from './catalog/auta.ts'
 import type {BuildingType} from './catalog/buildings.ts'
+import type {GearId} from './characters.ts'
+import {DAY_MS} from './climate.ts'
 import {type BridgeType, bridgeType, bridgeUnder, type Placed} from './catalog/mosty.ts'
 import {SHELVES} from './catalog/rzeczy.ts'
 import {FIELD_ROAD, OFF_ROAD, roadType} from './drogi.ts'
-import {clamp, countDirs, inWorld} from './geo.ts'
+import {clamp, countDirs, inWorld, tileKey} from './geo.ts'
 import {cellsOf} from './obrys.ts'
 import type {Crime} from './protocol.ts'
 import type {TileView} from './rail.ts'
 import type {SpisWezlow} from './wezly.ts'
 import {hash} from './random.ts'
+import {type Jazda, jazdaPo} from './skutki.ts'
 import {isRock, isWater, Terrain} from './worldgen.ts'
 
 /** Reguły jazdy autem. Liczy je klient, który prowadzi, i serwer, który mu nie wierzy. */
@@ -19,6 +23,10 @@ export interface DriveView extends Pick<TileView, 'kind' | 'road' | 'blocked'> {
   pasy?(x: number, y: number): number
   /** Estakady: bez nich świat jest płaski */
   readonly spis?: SpisWezlow
+  /** Kraina, zegar i odśnieżone pola: z nich wynika pogoda pod kołami. Bez zegara jest zwykły, suchy dzień. */
+  biome?(x: number, y: number): BiomeId
+  readonly now?: number
+  readonly plowed?: ReadonlyMap<number, number>
 }
 
 function bridgeOn(view: DriveView, px: number, py: number): BridgeType | undefined {
@@ -35,8 +43,21 @@ export interface Pace {
   grip: number
   /** Na wątłym moście każde auto jedzie na palcach */
   slow?: number
+  sky?: Jazda
 }
 const FIELD: Pace = {road: false, ...OFF_ROAD}
+/** Nawierzchnie bez nawierzchni: polna, szutrowa i dylówka z bali */
+const GRUNTOWE: ReadonlySet<number> = new Set([0, 2, 7])
+
+/** Czy ktoś niedawno przejechał tędy z pługiem */
+export const odsniezone = (view: DriveView, x: number, y: number): boolean =>
+  !!view.plowed?.size && (view.plowed.get(tileKey(x, y)) ?? 0) > (view.now ?? 0)
+
+/** Pogoda pod kołami na tym polu */
+function skyAt(view: DriveView, x: number, y: number, surface: number | null): Jazda | undefined {
+  if (view.now === undefined || !view.biome) return undefined
+  return jazdaPo(view.biome(x, y), view.now, surface === null ? 2 : GRUNTOWE.has(surface) ? 1 : 0, odsniezone(view, x, y))
+}
 
 export function paceAt(view: DriveView, px: number, py: number, z = 0): Pace {
   const [x, y] = [Math.floor(px), Math.floor(py)]
@@ -44,9 +65,13 @@ export function paceAt(view: DriveView, px: number, py: number, z = 0): Pace {
   if (deck) return {road: true, limit: roadType(deck.kind).limit, grip: roadType(deck.kind).grip}
   const bridge = bridgeOn(view, px, py)
   const road = view.road(x, y) !== 0
-  if (!road && !bridge) return FIELD
-  const {limit, grip} = roadType(road ? view.surface(x, y) : FIELD_ROAD)
-  return {road: true, limit, grip, slow: bridge?.speed ?? 1}
+  if (!road && !bridge) {
+    const sky = skyAt(view, x, y, null)
+    return sky ? {...FIELD, sky} : FIELD
+  }
+  const surface = road ? view.surface(x, y) : FIELD_ROAD
+  const {limit, grip} = roadType(surface)
+  return {road: true, limit, grip, slow: bridge?.speed ?? 1, sky: skyAt(view, x, y, surface)}
 }
 
 /** Bez tego dodatku maluch na polnej drodze przegrywałby z biegaczem, a wtedy po co komu auto */
@@ -54,7 +79,7 @@ const BOOST = {road: 2.4, field: 1.2}
 
 /** Najszybciej, jak to auto pojedzie po takiej nawierzchni */
 export const topAt = (type: AutoType, pace: Pace): number =>
-  (type.speed * pace.grip + (1 - pace.grip) * (pace.road ? BOOST.road : BOOST.field)) * (pace.slow ?? 1)
+  (type.speed * pace.grip + (1 - pace.grip) * (pace.road ? BOOST.road : BOOST.field)) * (pace.slow ?? 1) * (pace.sky?.predkosc ?? 1)
 
 /** Czy auto może tu wjechać. Woda go nie zatrzyma, ale i nie utrzyma, a przed kładką dla pieszych stoją słupki. */
 export function footing(view: DriveView, px: number, py: number, z = 0): 'jedzie' | 'woda' | 'stop' {
@@ -141,14 +166,16 @@ export function roll(r: Rig, p: Pedals, type: AutoType, view: DriveView, dt: num
   const z = view.spis?.poziom(r.x, r.y, r.z ?? 0) ?? 0
   const pace = paceAt(view, r.x, r.y, z)
   const top = topAt(type, pace)
+  const hold = pace.sky?.przyczepnosc ?? 1
+  const brake = BRAKE * (pace.sky?.hamulec ?? 1)
   r.wheel = towards(r.wheel, p.wheel, dt * (Math.abs(p.wheel) < Math.abs(r.wheel) ? 9 : 5.5))
 
   if (p.gas > 0 && !empty) {
-    if (r.v < 0) r.v = Math.min(0, r.v + BRAKE * p.gas * dt)
+    if (r.v < 0) r.v = Math.min(0, r.v + brake * p.gas * dt)
     else if (r.v < top) r.v = Math.min(top, r.v + type.acc * p.gas * (1.25 - (r.v / top) * 0.85) * dt)
   }
   if (p.brake > 0) {
-    if (r.v > 0.05) r.v = Math.max(0, r.v - BRAKE * p.brake * dt)
+    if (r.v > 0.05) r.v = Math.max(0, r.v - brake * p.brake * dt)
     else if (!empty) r.v = Math.max(-Math.min(REVERSE, top * 0.6), r.v - Math.max(2, type.acc * 0.7) * p.brake * dt)
   }
   if (!p.gas && !p.brake) r.v = towards(r.v, 0, (0.9 + Math.abs(r.v) * 0.12) * dt)
@@ -157,13 +184,14 @@ export function roll(r: Rig, p: Pedals, type: AutoType, view: DriveView, dt: num
   if (p.hand) r.v = towards(r.v, 0, 3.6 * dt)
 
   const speed = Math.abs(r.v)
-  const rate = Math.min(speed / TIGHT, CORNER / Math.max(speed, 0.1), SPIN) * (p.hand ? 1.4 : 1)
+  const rate = Math.min(speed / TIGHT, (CORNER * hold) / Math.max(speed, 0.1), SPIN) * (p.hand ? 1.4 : 1)
   const by = r.wheel * rate * Math.sign(r.v) * dt
   r.angle += by
   // Pęd zostaje tam, gdzie był, a dopiero opony ciągną go za maską
   const [c, s] = [Math.cos(by), Math.sin(by)]
   ;[r.v, r.side] = [r.v * c + r.side * s, r.side * c - r.v * s]
-  r.side *= Math.exp(-dt * (p.hand ? 2.2 : pace.road ? 13 : 7))
+  // Na lodzie bok ucieka dalej: opony łapią drogę dopiero po chwili
+  r.side *= Math.exp(-dt * (p.hand ? 2.2 : pace.road ? 13 : 7) * hold ** 1.6)
 
   const [fx, fy] = [Math.cos(r.angle), Math.sin(r.angle)]
   const dx = (fx * r.v - fy * r.side) * dt
@@ -232,7 +260,10 @@ export const CAN_FILLS = 0.15
 
 /** Jaka część baku poszła na przejechane pola. But w podłodze i orane pole piją więcej. */
 export const burn = (type: AutoType, moved: number, v: number, pace: Pace): number =>
-  (moved / type.range) * (0.85 + clamp(Math.abs(v) / type.speed, 0, 1) ** 2 * 0.95) * (pace.road ? 1 : 1.4)
+  (moved / type.range) *
+  (0.85 + clamp(Math.abs(v) / type.speed, 0, 1) ** 2 * 0.95) *
+  (pace.road ? 1 : 1.4) *
+  (pace.sky?.spalanie[type.fuel] ?? 1)
 
 export const fillCost = (type: AutoType, part: number, margin = 0): number => type.range * FUELS[type.fuel].per * part * (1 + margin)
 
@@ -245,30 +276,97 @@ export const MARGIN = 0.15
 export const marginFor = (b: {owner: number | null; margin?: number}, me: number): number =>
   b.owner === null || b.owner === me ? 0 : clamp(b.margin ?? MARGIN, 0, 0.6)
 
-const DEALERS: Readonly<Record<string, (a: AutoType & {price: number}) => boolean>> = {
-  komis: a => a.fuel === 'benzyna' && a.price <= 12_000,
-  salon: a => a.fuel === 'benzyna' && a.price > 8000 && a.price <= 80_000,
-  'salon-lux': a => a.price > 60_000,
-  'salon-prad': a => a.fuel !== 'benzyna'
+export type ForSale = AutoType & {price: number}
+interface Dealer {
+  cars: (a: ForSale) => boolean
+  /** Ile razy drożej niż w katalogu. Nigdy poniżej 0.7, bo wtedy opłacałoby się kupować i od razu oddawać. */
+  rate?: number
+  /** Tyle aut stoi na raz, a co dzień są to inne auta po innych cenach */
+  daily?: number
+  /** Ile jest w baku; zwykle trochę ponad połowę, bo handlarz też musi z czegoś żyć */
+  fuel?: number
 }
-/** Prowizja na start: przy autach i paliwie jakaś jest, zwykły sklep zaczyna bez niej */
-export const startMargin = (type: BuildingType): number => (type.fuel || type.id in DEALERS ? MARGIN : 0)
 
-/** Auta stojące na placu tego budynku, od najtańszego. Pusta lista = tu aut nie sprzedają. */
-export function carsAt(building: string): (AutoType & {price: number})[] {
-  const shelf = SHELVES[building] ?? []
-  const deals = DEALERS[building]
-  return AUTO_LIST.filter((a): a is AutoType & {price: number} => a.price !== null)
-    .filter(a => shelf.includes(a.id) || deals?.(a))
-    .sort((a, b) => a.price - b.price)
+/** Tego nie postawi u siebie nikt, kto ma dywan w salonie */
+const ODD = new Set('wanna bananowoz hotrod foodtruck lodziarka karawan karetka monster limuzyna buggy bolid'.split(' '))
+const heavy = (a: AutoType): boolean => a.body === 'ciezarowka' || a.body === 'maszyna'
+const plain = (a: AutoType): boolean => !heavy(a) && !ODD.has(a.id)
+
+/** Kto sprzedaje które auta. Każde musi stać na którymś placu. */
+const DEALERS: Readonly<Record<string, Dealer>> = {
+  komis: {cars: a => a.fuel === 'benzyna' && a.price <= 12_000},
+  'komis-mietka': {cars: a => a.fuel === 'benzyna' && a.price <= 30_000, rate: 0.9, fuel: 0.06},
+  gielda: {cars: a => a.price <= 70_000, daily: 9},
+  salon: {cars: a => a.fuel === 'benzyna' && a.price > 8000 && a.price <= 80_000 && plain(a)},
+  'salon-popularny': {
+    cars: a => ['maluch', 'kompakt', 'sedan', 'kombi'].includes(a.body) && a.price > 3000 && a.price <= 90_000 && plain(a),
+    rate: 0.96
+  },
+  'salon-rolniczy': {cars: a => (a.body === 'maszyna' && a.id !== 'monster') || a.id === 'kombajn' || a.id === 'tarpan'},
+  'salon-dostawczy': {cars: a => a.body === 'van' || a.body === 'pickup' || (a.body === 'ciezarowka' && a.id !== 'kombajn'), rate: 0.95},
+  'salon-teren': {cars: a => a.body === 'suv' || a.body === 'pickup' || a.id === 'buggy' || a.id === 'monster', rate: 0.97},
+  'salon-dziwny': {cars: a => ODD.has(a.id) || ['multipla', 'cyberklocek', 'delorean', 'wodnik', 'kaczka'].includes(a.id)},
+  'salon-klasyk': {
+    cars: a => a.body === 'klasyk' || 'maluch duzyfiat lada nyska polonez kamper ogorek mini'.split(' ').includes(a.id),
+    rate: 1.05,
+    fuel: 0.9
+  },
+  'salon-prad': {cars: a => a.fuel !== 'benzyna' && a.body !== 'maszyna'},
+  'salon-teslunia': {cars: a => a.id.startsWith('teslunia') || a.id === 'cyberklocek', rate: 0.94, fuel: 1},
+  'salon-sport': {cars: a => a.body === 'sportowe' || a.body === 'hiper', rate: 0.97},
+  'salon-lux': {cars: a => a.price > 60_000 && !heavy(a)},
+  'salon-premium': {cars: a => a.price >= 105_000 && plain(a) && a.body !== 'kanciak', rate: 0.95, fuel: 1}
 }
+
+const gears = new Map(
+  Object.entries(SHELVES).map(([id, list]) => [id, list.filter(i => i.startsWith('gear:')).map(i => i.slice(5) as GearId)])
+)
+/** Osobiste pojazdy sprzedawane w tym budynku */
+export const gearsAt = (building: string): readonly GearId[] => gears.get(building) ?? []
+/** Czy kupuje się tu coś, na czym albo w czym się jeździ */
+export const isDealer = (building: string): boolean => Object.hasOwn(DEALERS, building) || gearsAt(building).length > 0
+/** Salon z obrotnicą i jazdą próbną. Sklep sportowy też ma rowery, ale między piłkami a dresami. */
+export const isSalon = (type: BuildingType): boolean => type.shelf === 'motoryzacja' && isDealer(type.id)
+
+/** Prowizja na start: przy pojazdach i paliwie jakaś jest, zwykły sklep zaczyna bez niej */
+export const startMargin = (type: BuildingType): number => (type.fuel || type.shelf === 'motoryzacja' ? MARGIN : 0)
+
+/** Co dzień na giełdzie stoi co innego, a na każdej z nich jeszcze co innego */
+export const marketDay = (shop: number, time: number): number => hash(shop, Math.floor(time / DAY_MS))
+
+/**
+ * Auta stojące na placu tego budynku, od najtańszego, z ceną tego placu. Pusta lista = tu aut nie sprzedają.
+ * `day` to `marketDay`; bez niego giełda pokazuje wszystko, co się na niej trafia.
+ */
+export function carsAt(building: string, day?: number): ForSale[] {
+  const dealer = DEALERS[building]
+  if (!dealer) return []
+  let list = AUTO_LIST.filter((a): a is ForSale => a.price !== null).filter(dealer.cars)
+  let rate = (_i: number): number => dealer.rate ?? 1
+  if (dealer.daily && day !== undefined) {
+    const luck = new Map(list.map((a, i) => [a, hash(day, i)]))
+    list = list.sort((a, b) => luck.get(a)! - luck.get(b)!).slice(0, dealer.daily)
+    rate = i => 0.78 + (hash(day, i, 5) % 28) / 100
+  }
+  return list.map((a, i) => ({...a, price: Math.round((a.price * rate(i)) / 10) * 10})).sort((a, b) => a.price - b.price)
+}
+/** Ile paliwa zostawia w baku ten handlarz */
+export const fuelAt = (building: string): number => DEALERS[building]?.fuel ?? 0.6
 
 export const resale = (type: AutoType): number => Math.round((type.price ?? 0) * 0.5)
+/** Salon daje za stare auto więcej niż ogłoszenie, bo sprzedaje przy tym nowe */
+export const tradeIn = (type: AutoType): number => Math.round((type.price ?? 0) * 0.6)
+/** Tak blisko salonu musi stać auto oddawane w rozliczeniu */
+export const TRADE_REACH = 9
+
+/** Jazda próbna: ile trwa i jak daleko od salonu wolno odjechać */
+export const TRIAL_MS = 60_000
+export const TRIAL_REACH = 26
 /** Bez względu na odległość, żeby cenę dało się pokazać przed wezwaniem */
 export const towPrice = (type: AutoType): number => Math.round(Math.min(600, 50 + (type.price ?? 0) * 0.02))
 
 /** Ile miejsca przy krawężniku zajmuje auto razem z odstępem */
-export const placeFor = (type: AutoType): number => (type.body === 'ciezarowka' ? 1.4 : 0.72)
+export const placeFor = (type: AutoType): number => (type.body === 'ciezarowka' || type.body === 'limuzyna' ? 1.4 : 0.72)
 
 /** Od środka auta do ściany budynku; 0 = auto stoi pod jego dachem */
 export function farFrom(type: BuildingType, b: {x: number; y: number; turn?: number}, px: number, py: number): number {
@@ -343,7 +441,8 @@ const FINES: Readonly<Record<Crime, {base: number; part: number; most: number}>>
   predkosc: {base: 100, part: 0.015, most: 1500},
   kradziez: {base: 400, part: 0.05, most: 8000},
   potracenie: {base: 600, part: 0.06, most: 10_000},
-  ucieczka: {base: 200, part: 0.03, most: 4000}
+  ucieczka: {base: 200, part: 0.03, most: 4000},
+  wymuszenie: {base: 150, part: 0.02, most: 2500}
 }
 /** Mandat boli bogatego tak samo jak biednego, ale nigdy nie bierze więcej, niż jest w portfelu */
 export function fineFor(crimes: Iterable<Crime>, money: number): number {
@@ -354,4 +453,4 @@ export function fineFor(crimes: Iterable<Crime>, money: number): number {
 }
 
 /** Najcięższe przewinienie trafia na ekran */
-export const CRIMES: readonly Crime[] = ['potracenie', 'kradziez', 'ucieczka', 'predkosc']
+export const CRIMES: readonly Crime[] = ['potracenie', 'kradziez', 'ucieczka', 'wymuszenie', 'predkosc']

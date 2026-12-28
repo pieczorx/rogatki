@@ -13,8 +13,11 @@ import {
 } from '../../shared/fish.ts'
 import {traitOf} from '../../shared/catalog/rzeczy.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
+import {planksAt} from '../../shared/pomosty.ts'
 import type {Catch} from '../../shared/protocol.ts'
+import {skutek} from '../../shared/skutki.ts'
 import {type Game, refuse} from '../game.ts'
+import {ryba} from '../sim/misje.ts'
 import type {Player} from '../types.ts'
 import {addGear} from './fun.ts'
 import {advanceOrders} from './orders.ts'
@@ -43,13 +46,19 @@ function bait(g: Game, c: Cast): void {
   c.fish = fish
   c.size = size
   c.bitten = false
-  c.biteAt = g.time + (2500 + g.random() * 5500) * c.wait
+  c.biteAt = g.time + ((2500 + g.random() * 5500) * c.wait) / skutek('ryby', g.world.biome(Math.floor(c.x), Math.floor(c.y)), g.time)
 }
 
 export function cast(g: Game, p: Player): {x: number; y: number} {
   if (p.riding !== null) refuse('Z pociągu ryby nie biorą')
   if (g.canSwim(p.x, p.y)) refuse('Najpierw na brzeg. Ryby już się śmieją.')
-  const spot = waterNear((x, y) => g.world.kind(x, y), p.x, p.y) ?? refuse('Tu nie ma wody')
+  const spot =
+    waterNear(
+      (x, y) => g.world.kind(x, y),
+      p.x,
+      p.y,
+      (x, y) => planksAt(g.world, x + 0.5, y + 0.5)
+    ) ?? refuse('Tu nie ma wody')
   if (g.casts.has(p.id)) reel(g, p)
   const wait = traitOf(p.items, g.sessions.get(p.id)?.buffs ?? {}, 'branie', g.time)
   const c: Cast = {x: p.x, y: p.y, water: spot.water, biteAt: 0, missed: 0, bitten: false, fish: 'plotka', size: 0, hooked: null, wait}
@@ -103,7 +112,7 @@ export function strike(g: Game, p: Player): {seed: number; fight: number} {
   return {seed: c.hooked.seed, fight: fishOf(c.fish).fight}
 }
 
-type Records = Partial<Record<FishId, {name: string; size: number}>>
+type Records = Partial<Record<FishId, {name: string; size: number; by?: number}>>
 
 export function land(g: Game, p: Player, taps: unknown): Catch | null {
   const c = g.casts.get(p.id)
@@ -133,7 +142,7 @@ export function land(g: Game, p: Player, taps: unknown): Catch | null {
   const old = records[fish]
   const record = !junk && size > (old?.size ?? 0)
   if (record) {
-    records[fish] = {name: p.name, size}
+    records[fish] = {name: p.name, size, by: p.id}
     g.world.note('ryby', records)
     // Pierwsza płotka na serwerze to jeszcze nie sensacja
     const [small, big] = fishOf(fish).size
@@ -143,7 +152,10 @@ export function land(g: Game, p: Player, taps: unknown): Catch | null {
   g.earn(p, price)
   g.experience(p, junk ? 2 : 4 + Math.round(fight * 10))
   g.bump(p, junk ? 'smieci' : 'ryby')
-  if (!junk) advanceOrders(g, p, o => o.kind === 'ryby')
+  if (!junk) {
+    advanceOrders(g, p, o => o.kind === 'ryby')
+    ryba(g, p, size)
+  }
   if (fish === 'skladak' && !p.gears.includes('rower')) {
     addGear(g, p, 'rower')
     g.toast(p, 'Składak już twój. Mokre siodełko gratis.', 'dobrze')

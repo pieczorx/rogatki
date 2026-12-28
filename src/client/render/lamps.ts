@@ -33,10 +33,14 @@ export interface Lamp {
   angle?: number
   /** Pół kąta stożka w radianach, domyślnie 0.5 */
   cone?: number
+  /** Nie wisi na słupie energetycznym: świeca, ognisko, agregat. Świeci, gdy burza zabierze prąd. */
+  own?: boolean
   /** Wysokość żarówki nad poziomem zera; bez niej kawałek nad gruntem. Światło gaśnie, im dalej od niej w pionie. */
   y?: number
   /** Średnica poświaty wokół żarówki; bez niej widać tylko plamę na ziemi */
   halo?: number
+  /** Wysokość ziemi pod lampą, policzona raz, bo na niej leży odbicie w kałuży */
+  floor?: number
   /** Kolor tej chwili, gdy lampka się mieni; ma pierwszeństwo przed `color` */
   live?: Color
 }
@@ -98,7 +102,7 @@ class Lamps {
           }
           // Nocne niebo dokłada błękit, więc bez tego przesunięcia ciepła lampa wychodziłaby różowa. Kolorowym tylko by szkodziło.
           float warm = smoothstep(0.0, 0.45, (vTone.r - vTone.b) / max(0.001, vTone.r)) * step(vTone.b, vTone.g);
-          vec3 c = vTone.rgb * mix(vec3(1.0), vec3(1.05, 0.88, 0.5), warm) * k;
+          vec3 c = vTone.rgb * mix(vec3(1.0), vec3(1.0, 1.06, 0.3), warm) * k;
           // Alfa zbiera wysokość ważoną jasnością: podzielona przez sumę jasności daje średnią
           gl_FragColor = vec4(c, dot(c, vec3(0.3334)) * vHeight);
         }`,
@@ -155,14 +159,14 @@ class Lamps {
       if (n >= MOST || Math.abs(dx) > SPAN / 2 + l.r || Math.abs(dz) > SPAN / 2 + l.r) return
       const c = l.live ?? paint(l.color)
       const y = l.y ?? bulb(l)
-      if (l.halo) this.halos.put(l.x, y, l.z, l.halo, c, Math.min(1.4, l.power))
+      if (l.halo) this.halos.put(l.x, y, l.z, l.halo, c, Math.min(1.4, l.power), (l.floor ??= world.ground(l.x, l.z)))
       if (!l.r) return
       this.#place.setXYZW(n, dx, dz, l.r, l.angle === undefined ? 0 : (l.cone ?? 0.5))
       this.#height.setX(n, y)
       this.#tone.setXYZW(n++, c.r * l.power, c.g * l.power, c.b * l.power, l.angle ?? 0)
     }
     for (const l of this.#moving) add(l)
-    for (const list of this.#fixed.values()) for (const l of list) add(l)
+    for (const list of this.#fixed.values()) for (const l of list) if (l.own || !env.brak.value) add(l)
     this.#moving.length = 0
     this.#geometry.instanceCount = n
     this.#place.needsUpdate = this.#tone.needsUpdate = this.#height.needsUpdate = true

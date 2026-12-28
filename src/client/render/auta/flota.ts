@@ -209,7 +209,8 @@ export class Flota {
       const flip = w.z < 0
       this.#q.setFromAxisAngle(UP, (w.x > 0 ? -l.steer : 0) + (flip ? Math.PI : 0))
       this.#q.multiply(this.#tilt.setFromAxisAngle(SIDE, (flip ? l.spin : -l.spin) / w.r))
-      this.#part.compose(this.#at.set(w.x, w.y, w.z), this.#q, this.#size.set(1, 1, 1)).premultiply(this.#m)
+      const k = w.r / b.spots[0]!.r
+      this.#part.compose(this.#at.set(w.x, w.y, w.z), this.#q, this.#size.set(k, k, k)).premultiply(this.#m)
       b.mesh.setMatrixAt(b.count++, this.#part)
     }
   }
@@ -385,7 +386,7 @@ export class Flota {
       l.dust = 0
       const [tx, ty] = [Math.floor(a.x), Math.floor(a.y)]
       // Kurzy się tylko to, co nie jest porządną drogą
-      if (Math.abs(a.v) > 1.6 && (!world.road(tx, ty) || world.surface(tx, ty) === 0 || world.surface(tx, ty) === 2))
+      if (Math.abs(a.v) > 1.6 && env.wet.value < 0.3 && (!world.road(tx, ty) || world.surface(tx, ty) === 0 || world.surface(tx, ty) === 2))
         this.#puffs.add(a.x + c * size.back, l.y! + 0.05, a.y + s * size.back, {
           color: env.snow.value > 0.4 ? '#f2f5f8' : '#cdb994',
           size: 0.09,

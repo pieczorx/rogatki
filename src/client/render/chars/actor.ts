@@ -6,6 +6,7 @@ import type {Cast} from './cast.ts'
 import {type Figure, figureOf} from './figure.ts'
 import {
   activity,
+  BARS,
   carry,
   FLASH_EVERY,
   gesture,
@@ -14,6 +15,7 @@ import {
   ride,
   pump,
   run,
+  SEATS,
   shout,
   sit,
   swim,
@@ -27,8 +29,9 @@ import {
   wait,
   walk
 } from './moves.ts'
+import {CRANK, gearOf, gearTurns, SKATE} from './jednoslady.ts'
 import {CHANNELS, type Place, pointOn, Pose, rig} from './pose.ts'
-import {bobber, camera, coffee, fish, gearOf, gearTurns, paper, phone, put, rod, umbrellas} from './things.ts'
+import {bobber, camera, coffee, fish, paper, phone, put, rod, umbrellas} from './things.ts'
 
 const {sin, cos, abs, max, min, PI, exp} = Math
 const TAU = PI * 2
@@ -101,11 +104,9 @@ export interface Doing {
 }
 
 const scratch = new Pose()
-/** Końcówki, które mają własną bezwładność; nie wolno ich mieszać dwa razy */
 /** Uchwyty kierownicy w widoku z oczu, licząc od stóp */
 const BAR = {up: 0.21, ahead: 0.42} as const
-/** Z bliska widać, że łapa wisi nad uchwytem, więc pojazd podjeżdża jeszcze o tyle w górę */
-const MEET: Record<GearId, number> = {hulajnoga: 0.015, rower: 0.055, sanki: 0.045, traktorek: 0.075}
+/** Końcówki, które mają własną bezwładność; nie wolno ich mieszać dwa razy */
 const LOOSE = [B.TAIL1, B.TAIL2, B.TAIL3, B.EAR_L, B.EAR_R, B.CAPE1, B.CAPE2, B.SPIN, B.SPIN2]
 
 /** Jedna postać: pamięta, co robiła przed chwilą, więc przechodzi z ruchu w ruch bez szarpnięć */
@@ -274,7 +275,7 @@ export class Actor {
       once.draw(pose, this.#onceAt, this)
       if (d.swims) pose.shift(B.ROOT, 0, -figure.pivot[B.HEAD * 3 + 1]! * 100)
     } else if (d.swims) swim(pose, this.#phase, this.#age, figure, moving)
-    else if (d.gear) ride(pose, d.gear, this.#age, this.#wheels / gearOf(d.gear).radius / 2.4, min(1, d.speed / 5), this.#steer, figure)
+    else if (d.gear) ride(pose, d.gear, this.#age, this.#wheels / gearOf(d.gear).radius / CRANK, min(1, d.speed / 5), this.#steer, figure)
     else if (d.seat === 'pompuje') pump(pose, this.#wheels * 1.1 + (d.half ? PI : 0))
     else if (d.seat) sit(pose, this.#age, this.seed)
     else if (moving) {
@@ -302,6 +303,7 @@ export class Actor {
     const {v} = pose
     const t = this.#age
     const g = figure.gait
+    const human = figure.species === 'czlowiek'
     const height = v[B.ROOT * CHANNELS + 4]! + d.y * 100
     const rise = dt > 0 ? (height - this.#height) / dt : 0
     // Skok wysokości przy wsiadaniu i na brzegu nie może wystrzelić czapki w kosmos
@@ -323,7 +325,8 @@ export class Actor {
       const k = 1 - exp(-dt * (15 - i * 4))
       s[i]! += ((i ? s[i - 1]! : wag) - s[i]!) * k
       s[i + 3]! += ((i ? s[i + 2]! : lift) - s[i + 3]!) * k
-      pose.add(B.TAIL1 + i, s[i + 3]! * (i ? 0.6 : 1), s[i]! * (i ? 1.25 : 1))
+      if (human) pose.add(B.TAIL1 + i, s[i + 3]! * (i ? 0.7 : 0.9), 0, s[i]! * 0.4)
+      else pose.add(B.TAIL1 + i, s[i + 3]! * (i ? 0.6 : 1), s[i]! * (i ? 1.25 : 1))
     }
 
     // Uszy kładą się w biegu i strzygą, gdy nic się nie dzieje
@@ -333,7 +336,9 @@ export class Actor {
       const u = t * 0.7 + side - slot
       return hash(slot, seed, side) % 3 === 0 && u < 0.22 ? sin((u / 0.22) * PI * 2) * 0.32 : 0
     }
-    pose.add(B.EAR_L, this.#flop, 0, twitch(1)).add(B.EAR_R, this.#flop, 0, -twitch(2))
+    // U człowieka na tych kościach wiszą kitki, warkocze i klapy uszanki: w biegu lecą do tyłu
+    if (human) pose.add(B.EAR_L, -this.#flop * 0.8, 0, -this.#flop * 0.4).add(B.EAR_R, -this.#flop * 0.8, 0, this.#flop * 0.4)
+    else pose.add(B.EAR_L, this.#flop, 0, twitch(1)).add(B.EAR_R, this.#flop, 0, -twitch(2))
 
     // Mruganie, czasem podwójne
     const slot = Math.floor(t / 3.1)
@@ -401,18 +406,31 @@ export class Actor {
     place.scale = this.#size
     place.pitch = 0
     // Na zakręcie pojazd i jadący kładą się razem
-    place.roll = d.gear ? -this.#steer * (d.gear === 'traktorek' ? 0.06 : 0.3) : 0
+    place.roll = d.gear ? -this.#steer * (SEATS[d.gear].bank ?? 0.3) : 0
     const model = d.lite ? figure.lite : figure.model
     const at = cast.put(model, d.ghost ?? false)
     if (d.trace) cast.trace(model, at)
-    rig(cast.data, at, figure.pivot, this.#pose, place, d.far ?? false)
-    if (d.gear && !d.ghost) {
+    rig(cast.data, at, figure.pivot, this.#pose, place, d.far ?? false, figure.parents)
+    if (d.gear === 'rolki' && !d.ghost) this.#skates(cast, at)
+    else if (d.gear && !d.ghost) {
       const gear = gearOf(d.gear)
       put(cast, gear, place, gearTurns(d.gear, this.#wheels / gear.radius, this.#age, this.#steer, min(1, d.speed / 5)))
     }
     ;[this.hand[0], this.hand[1], this.hand[2]] = this.palm()
     if (d.ghost) return
     this.#hands(cast, d)
+  }
+
+  /** Rolki są przypięte do stóp, więc biorą ich macierze, przesunięte tylko o rozstaw nóg tej postaci */
+  #skates(cast: Cast, body: number): void {
+    const at = cast.put(gearOf('rolki').model)
+    const {data} = cast
+    for (const [i, bone] of [B.FOOT_L, B.FOOT_R].entries()) {
+      const [from, to] = [body + bone * 12, at + (i + 1) * 12]
+      const aside = this.figure.pivot[bone * 3]! - (i ? -SKATE : SKATE) / 100
+      data.copyWithin(to, from, from + 12)
+      for (let r = 0; r < 12; r += 4) data[to + r + 3]! += data[from + r]! * aside
+    }
   }
 
   /** Miejsce w prawej łapie, w świecie */
@@ -485,11 +503,11 @@ export class Actor {
     const {figure, place} = this
     const {x, y, z} = place
     const at = cast.put(figure.paws())
-    if (d.gear) this.#steering(cast, at, d.gear, d.speed)
+    if (d.gear && BARS[d.gear]) this.#steering(cast, at, d.gear, d.speed)
     else {
       // Prawdziwe łapy wiszą poza kadrem, więc unosimy je bliżej oczu
       place.y += 0.1 * this.#size
-      rig(cast.data, at, figure.pivot, this.#pose, place)
+      rig(cast.data, at, figure.pivot, this.#pose, place, false, figure.parents)
     }
     ;[this.hand[0], this.hand[1], this.hand[2]] = this.palm()
     // Aparat zasłoniłby cały świat
@@ -530,12 +548,7 @@ export class Actor {
     place.z += c * ahead
     rig(cast.data, at, pivot, scratch, place)
     const model = gearOf(gear)
-    put(
-      cast,
-      model,
-      {...place, y: place.y + MEET[gear] * size},
-      gearTurns(gear, this.#wheels / model.radius, this.#age, this.#steer, min(1, speed / 5))
-    )
+    put(cast, model, place, gearTurns(gear, this.#wheels / model.radius, this.#age, this.#steer, min(1, speed / 5)))
   }
   /** Kiedy śnieżka opuszcza łapę, w sekundach od początku zamachu */
   static readonly RELEASE = THROW_AT * 0.85

@@ -2,15 +2,21 @@ import {io, type Socket} from 'socket.io-client'
 import * as parser from 'socket.io-msgpack-parser'
 import {tileKey} from '../shared/geo.ts'
 import {msg} from '../shared/i18n/tlumacz.ts'
+import {bodyPrice} from '../shared/ludzie.ts'
 import {distanceToTile, type Motion, poseAt, roomAhead} from '../shared/motion.ts'
 import type {ClientEvents, Drive, Profile, ServerEvents, SocketEvents} from '../shared/protocol.ts'
 import {bytes, readWire} from '../shared/wire.ts'
+import {koniecMisji} from './misje.ts'
 import {announce, bite, endRace, lostRod, party, setRace} from './party.ts'
 import {actions, addChat, phone, toast, ui} from './state.ts'
+import {trop} from './trop.ts'
 import {profile, secretKey} from './profile.ts'
 import {type RailTrain, world} from './world.ts'
 
 let socket: Socket<SocketEvents, ClientEvents> | null = null
+
+/** Trwa logowanie: serwer może rozłączyć tę kartę, bo za chwilę wejdzie z niej inna postać */
+export const swap = {on: false}
 
 const unknownPlayers = new Set<number>()
 const unknownTrains = new Set<number>()
@@ -69,6 +75,8 @@ on('bez-pociagu', id => world.removeTrain(id))
 on('gracze', players => world.putPlayers(players))
 on('bez-gracza', id => world.removePlayer(id))
 on('miasta', towns => world.putTowns(towns))
+on('nazwy', places => world.emit('places', places))
+on('bez-miasta', (id, into) => world.removeTown(id, into))
 on('odkryte', chunks => {
   for (const key of chunks) world.explored.add(key)
   world.emit('plots')
@@ -78,13 +86,16 @@ on('ja', patch => {
   if (patch.x !== undefined && patch.y !== undefined) world.emit('moved', patch.x, patch.y)
 })
 on('efekt', effect => world.emit('effect', effect))
-on('dymek', t => toast(t.text, t.tone))
+on('dymek', t => toast(t.text, t.tone, t.baner))
 on('czat', addChat)
 on('online', n => (ui.online = n))
 on('megafon', announce)
+on('nazwij', town => (trop.nazwij = {town, until: null}))
+on('kompas', at => (trop.znajomy = at))
 on('wydarzenie', event => (party.event = event))
 on('wyscig', setRace)
 on('koniec-wyscigu', endRace)
+on('misja', koniecMisji)
 on('branie', bite)
 on('bez-wedki', lostRod)
 on('ziemia', parcels => world.putParcels(parcels))
@@ -96,6 +107,7 @@ on('semafor', s => world.putSignal(s))
 on('bez-semafora', (x, y, dir) => world.removeSignal(x, y, dir))
 on('auta', autos => world.putAutos(autos))
 on('bez-auta', id => world.removeAuto(id))
+on('odsniezone', tiles => world.plow(tiles))
 on('statki', statki => world.putStatki(statki))
 on('bez-statku', id => world.removeStatek(id))
 on('ozdoby', ozdoby => world.putOzdoby(ozdoby))
@@ -105,16 +117,18 @@ on('sms', (sms, from) => {
   phone.ring?.(sms, from)
 })
 on('telefon', state => (phone.state = state))
+on('wylogowano', () => swap.on || enterAgain())
 
 function move(data: Uint8Array): void {
   const steps = readWire(data)
   for (const p of steps.players) {
-    if (p.id === ui.me?.id) continue
     const w = world.players.get(p.id)
     if (!w) {
       unknownPlayers.add(p.id)
       continue
     }
+    // Własną postać prowadzi klawiatura
+    if (p.id === ui.me?.id) continue
     w.tx = p.x
     w.ty = p.y
     w.run = p.run
@@ -144,6 +158,7 @@ export function connect(): void {
 
   s.on('connect', () => s.emit('wejdz', secretKey(), {...said(), edited: profile.edited}))
   s.on('disconnect', reason => {
+    if (swap.on || reason === 'io client disconnect') return
     if (ui.phase === 'gra') ui.phase = 'rozlaczono'
     // Serwer rozłącza sam tylko wtedy, gdy ta sama osoba weszła z innej karty: ponowne łączenie wyrzuciłoby tamtą
     if (reason === 'io server disconnect') toast(msg('Gra działa w innym oknie. Odśwież, żeby wrócić tutaj.'), 'zle')
@@ -156,7 +171,7 @@ export function connect(): void {
     ui.clockShift = welcome.time - Date.now()
     ui.me = welcome.me
     // Serwer pamięta, co się naprawdę ma w szafie
-    Object.assign(profile, welcome.profile, {edited: false})
+    Object.assign(profile, welcome.profile, {edited: false, paid: bodyPrice(welcome.me.level) > 0})
     ui.online = welcome.online
     party.event = welcome.event
     party.race = party.rod = null
@@ -173,6 +188,17 @@ export function connect(): void {
     }
     if (motion) move(motion)
   })
+}
+
+/** Wchodzi do gry jeszcze raz tym samym kluczem. Bez `always` tylko wtedy, gdy po drodze zerwało połączenie. */
+export function enterAgain(always = true): void {
+  if (!socket || (!always && socket.connected)) return
+  if (always) {
+    // Ubranie z tej karty należało do poprzedniej postaci, a poziom i cel nowej to nie jest awans
+    profile.edited = false
+    ui.me = null
+  }
+  socket.disconnect().connect()
 }
 
 actions.act = action =>

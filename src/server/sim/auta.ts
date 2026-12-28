@@ -1,5 +1,6 @@
 import {autoType} from '../../shared/catalog/auta.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
+import {carMask} from '../../shared/drogi.ts'
 import {chunkAt, chunkKey, clamp, type Dir, DX, DY, hasDir, inWorld, type Point, toChunk, turn} from '../../shared/geo.ts'
 import {
   AUTO_RADIUS,
@@ -24,6 +25,7 @@ import {pasBlisko} from '../../shared/pasy.ts'
 import {plotAt} from '../../shared/ziemia.ts'
 import type {Game} from '../game.ts'
 import type {Auto, Building, Player} from '../types.ts'
+import {plow} from './pogoda.ts'
 import {accuse} from './policja.ts'
 import {clearWay, driveRoute, nearestRoad, nearestTile} from './trasa.ts'
 import {runOver} from './wypadki.ts'
@@ -180,7 +182,7 @@ export function parkingNear(
   const open = (tx: number, ty: number): boolean => !w.rail(tx, ty) && !w.tram(tx, ty) && footing(w, tx + 0.5, ty + 0.5) === 'jedzie'
   let spot: {x: number; y: number; angle: number} | null = null
   const curb = (tx: number, ty: number): boolean => {
-    if (!open(tx, ty) || !w.road(tx, ty) || onZebra(w, tx, ty)) return false
+    if (!open(tx, ty) || !carMask(w, tx, ty) || onZebra(w, tx, ty)) return false
     for (const d of SPOTS) {
       if (!hasDir(w.road(tx, ty), d)) continue
       const side = turn(d, 2)
@@ -262,7 +264,7 @@ function walkersNear(g: Game, x: number, y: number, reach: number): Player[] {
     walkers.tick = g.tick
     walkers.near.clear()
     for (const {player: p, since} of g.sessions.values()) {
-      if (p.riding !== null || p.auto !== null || g.time - since < NEWCOMER_MS) continue
+      if (p.riding !== null || p.auto !== null || p.statek !== null || g.time - since < NEWCOMER_MS) continue
       const key = chunkAt(p.x, p.y)
       const list = walkers.near.get(key)
       if (list) list.push(p)
@@ -364,6 +366,7 @@ export function steerAuto(g: Game, p: Player, x: number, y: number, angle: numbe
     g.autosChanged.add(a)
   }
   if (move > 0.03) f.pumps.delete(p.id)
+  if (move) plow(g, p, a)
   const excess = pace.road ? overLimit(w.pace, pace.limit) : 0
   w.over = excess ? w.over + dt : Math.max(0, w.over - dt * 2)
   w.excess = excess / pace.limit

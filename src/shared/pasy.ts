@@ -15,7 +15,7 @@ import {
   turn,
   turnBetween
 } from './geo.ts'
-import {roadType} from './drogi.ts'
+import {carAt, carMask, roadType} from './drogi.ts'
 import {hash} from './random.ts'
 
 // Jedno źródło prawdy o tym, gdzie na polu biegnie który pas, w którą stronę, dokąd z niego wolno i gdzie się staje.
@@ -351,12 +351,13 @@ export interface PasyView {
   porty?(x: number, y: number, d: Dir): readonly Przeciecie[]
 }
 
-export const jezdnia = (v: Pick<PasyView, 'road'>, x: number, y: number): number => v.road(x, y) & 0b01010101
-export const polaczone = (v: Pick<PasyView, 'road'>, x: number, y: number, d: Dir): boolean =>
-  hasDir(v.road(x, y), d) && hasDir(v.road(x + DX[d], y + DY[d]), opposite(d))
+/** Ramiona jezdni; chodnik, który do niej dochodzi, ramieniem nie jest */
+export const jezdnia = (v: Pick<PasyView, 'road' | 'surface'>, x: number, y: number): number => carMask(v, x, y)
+export const polaczone = (v: Pick<PasyView, 'road' | 'surface'>, x: number, y: number, d: Dir): boolean =>
+  hasDir(jezdnia(v, x, y), d) && hasDir(v.road(x + DX[d], y + DY[d]), opposite(d))
 
 /** Skrzyżowanie: zwykłe pole z trzema ramionami albo blok pól, na których przecięły się szersze drogi */
-export function toSkrzyzowanie(v: Pick<PasyView, 'road' | 'pasy'>, x: number, y: number): boolean {
+export function toSkrzyzowanie(v: Pick<PasyView, 'road' | 'surface' | 'pasy'>, x: number, y: number): boolean {
   const z = czytaj(v.pasy(x, y))
   return z ? z.rola === 'skrzyzowanie' : countDirs(jezdnia(v, x, y)) > 2
 }
@@ -611,7 +612,7 @@ export interface Plyta {
 export function przeciecia(v: PasyView, x: number, y: number, d: Dir): Przeciecie[] {
   const z = czytaj(v.pasy(x, y))
   if (!z || z.rola === 'skrzyzowanie')
-    return hasDir(v.road(x, y), d)
+    return hasDir(jezdnia(v, x, y), d)
       ? [
           {o: BOK, out: true, rodzaj: 'auto', nr: 0},
           {o: -BOK, out: false, rodzaj: 'auto', nr: 0}
@@ -629,7 +630,7 @@ export function przeciecia(v: PasyView, x: number, y: number, d: Dir): Przecieci
     })
   const {przekroj: p, dir, kol} = z
   if (p.wide === 1) {
-    if (!hasDir(v.road(x, y), d)) return []
+    if (!hasDir(jezdnia(v, x, y), d)) return []
     const k = d === dir ? 1 : -1
     return p.pasy.map((q, nr) => ({o: k * (q.at - 0.5), out: q.way === k, rodzaj: q.rodzaj, nr}))
   }
@@ -702,7 +703,7 @@ export function odcinek(a: Brama, b: Brama, rodzaj: RodzajPasa, nr: number, lini
 /** Linia zatrzymania na wyjeździe z pola w stronę `d` */
 function staje(v: PasyView, x: number, y: number, d: Dir): number | null {
   const [nx, ny] = [x + DX[d], y + DY[d]]
-  if (!hasDir(v.road(x, y), d)) return null
+  if (!hasDir(jezdnia(v, x, y), d)) return null
   if (toSkrzyzowanie(v, nx, ny)) return LINIA
   const rail = v.rail(nx, ny)
   if (!rail || v.rail(x, y) || !hasDir(v.road(nx, ny), d)) return null
@@ -1094,7 +1095,7 @@ function krzyz(v: PasyView, x: number, y: number, w: number, h: number): Plyta {
 
 /** Kawałek jezdni na ziemi, do którego należy pole. To, co wisi nad nim, podaje `wezly`. */
 export function plytaNa(v: PasyView, x: number, y: number): Plyta | null {
-  if (!v.road(x, y)) return null
+  if (!carAt(v, x, y)) return null
   const z = czytaj(v.pasy(x, y))
   if (z?.rola === 'wezel') return null
   if (z?.rola === 'skrzyzowanie') return krzyz(v, x - z.dx, y - z.dy, z.w, z.h)

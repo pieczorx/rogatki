@@ -8,7 +8,12 @@ import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
 import {atlas, type Kadr, naSwiat, rysujZnaki} from '../mapa.ts'
+import {rysujMisje} from '../misje.ts'
+import {mojeStatki, rysujStatki} from '../flotylla.ts'
+import {coords} from '../../../shared/wspolrzedne.ts'
+import {kopiuj, postawZnacznik, trop, zdejmijZnacznik} from '../../trop.ts'
 import {mojeMiejsce, mojePociagi} from '../pamiec.ts'
+import {rysujZnacznik} from '../znacznik.ts'
 import {rysujZnajomych} from '../znajomi.ts'
 
 const MIN = 0.25
@@ -27,6 +32,22 @@ function dopasuj(): void {
 }
 
 const wskazane = ref<{x: number; y: number} | null>(null)
+const {statki} = mojeStatki(5000)
+/** Pole pod wskaźnikiem albo palcem */
+const pod = ref<{x: number; y: number} | null>(null)
+/** Co pokazuje tabliczka: najpierw to, co pod palcem, potem wskazane pole, a na końcu miejsce, w którym stoję */
+const odczyt = computed(() => pod.value ?? wskazane.value ?? mojeMiejsce())
+/** Znacznik staje na wskazanym polu, więc bez myszy wystarczy wybrać miejscowość z listy pod mapą */
+function postaw(): void {
+  const {x, y} = wskazane.value ?? mojeMiejsce()
+  postawZnacznik(x, y)
+  wskazane.value = null
+  brudne = true
+}
+function zdejmij(): void {
+  zdejmijZnacznik()
+  brudne = true
+}
 let pociagi: TrainSummary[] = []
 let petla = 0
 let zegar = 0
@@ -57,7 +78,10 @@ function klatka(teraz: number): void {
   const ctx = c.getContext('2d')!
   brudne = atlas.rysuj(ctx, kadr)
   rysujZnaki(ctx, kadr, {nazwy: true, pociagi, wskazane: wskazane.value})
+  rysujMisje(ctx, kadr, 11)
+  if (statki.value) rysujStatki(ctx, kadr, statki.value)
   rysujZnajomych(ctx, kadr)
+  rysujZnacznik(ctx, kadr)
 }
 
 const spis = async (): Promise<void> => {
@@ -102,9 +126,11 @@ function dol(e: PointerEvent): void {
   rozstaw = 0
 }
 function ruch(e: PointerEvent): void {
+  const nowy = lokalnie(e)
+  const [wx, wy] = naSwiat(kadr, nowy.x, nowy.y)
+  pod.value = {x: wx, y: wy}
   const stary = palce.get(e.pointerId)
   if (!stary) return
-  const nowy = lokalnie(e)
   palce.set(e.pointerId, nowy)
   przejechane += Math.hypot(nowy.x - stary.x, nowy.y - stary.y)
   przesun(-(nowy.x - stary.x) / kadr.skala / palce.size, -(nowy.y - stary.y) / kadr.skala / palce.size)
@@ -118,6 +144,8 @@ function ruch(e: PointerEvent): void {
 function gora(e: PointerEvent): void {
   const byl = palce.delete(e.pointerId)
   rozstaw = 0
+  // Palec po oderwaniu niczego już nie wskazuje, a mysz wisi dalej nad mapą
+  if (e.pointerType !== 'mouse') pod.value = null
   if (!byl || palce.size || przejechane > 8 || e.type === 'pointercancel') return
   const {x, y} = lokalnie(e)
   const [wx, wy] = naSwiat(kadr, x, y)
@@ -163,8 +191,35 @@ const miasta = computed(() => {
           @pointermove="ruch"
           @pointerup="gora"
           @pointercancel="gora"
+          @pointerleave="pod = null"
           @wheel.prevent="e => zbliz(Math.exp(-e.deltaY * 0.0016), lokalnie(e).x, lokalnie(e).y)"
         />
+        <div class="odczyt szklo">
+          <b class="liczba">{{ coords(odczyt.x, odczyt.y) }}</b>
+          <small>{{ pod ? tr('pod wskaźnikiem') : wskazane ? tr('wskazane pole') : tr('tu stoisz') }}</small>
+          <span class="rzad">
+            <button type="button" class="guzik" @click="postaw"><Ikona znak="cel" /> {{ tr('Postaw znacznik') }}</button>
+            <button
+              v-if="trop.znacznik"
+              type="button"
+              class="guzik"
+              :aria-label="tr('Zdejmij znacznik')"
+              :title="tr('Zdejmij znacznik')"
+              @click="zdejmij"
+            >
+              <Ikona znak="kosz" />
+            </button>
+            <button
+              type="button"
+              class="guzik"
+              :aria-label="tr('Kopiuj współrzędne')"
+              :title="tr('Kopiuj współrzędne')"
+              @click="kopiuj((wskazane ?? odczyt).x, (wskazane ?? odczyt).y)"
+            >
+              <Ikona znak="kopiuj" />
+            </button>
+          </span>
+        </div>
         <div class="lupa">
           <button type="button" :aria-label="tr('Przybliż')" @click="zbliz(1.6)"><Ikona znak="plus" /></button>
           <button type="button" :aria-label="tr('Oddal')" @click="zbliz(1 / 1.6)"><Ikona znak="minus" /></button>
@@ -199,6 +254,42 @@ canvas {
 
 canvas:active {
   cursor: grabbing;
+}
+
+.odczyt {
+  --faza: 12px;
+  position: absolute;
+  bottom: 14px;
+  left: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 9px;
+  max-width: min(330px, 100% - 86px);
+  padding: 9px 12px 7px 14px;
+  pointer-events: none;
+}
+
+.odczyt b {
+  font: 800 27px/1 var(--napis);
+}
+
+.odczyt small {
+  font: 640 18px/1 var(--napis);
+  opacity: 0.85;
+}
+
+.odczyt .rzad {
+  flex-basis: 100%;
+  flex-wrap: nowrap;
+  gap: 7px;
+  margin-top: 5px;
+}
+
+.odczyt .guzik {
+  --ikona: 19px;
+  padding-inline: 12px;
+  white-space: nowrap;
 }
 
 .lupa {

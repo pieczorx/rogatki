@@ -18,7 +18,28 @@ import type {Goods} from './types.ts'
 export type BuildingGroup = 'dom' | 'wiezowiec' | 'cud' | 'sklep' | 'uslugi' | 'fabryka' | 'kurort' | 'wydobycie' | 'paliwo'
 
 /** Usług jest kilkadziesiąt, więc w panelu leżą na osobnych półkach */
-export type Shelf = 'handel' | 'urzedy' | 'nauka' | 'zdrowie' | 'rozrywka' | 'technika' | 'moda' | 'motoryzacja' | 'port'
+export type Shelf =
+  | 'handel'
+  | 'urzedy'
+  | 'nauka'
+  | 'zdrowie'
+  | 'kultura'
+  | 'sport'
+  | 'rozrywka'
+  | 'technika'
+  | 'moda'
+  | 'motoryzacja'
+  | 'port'
+
+export type EffectKind = 'leczenie' | 'nauka' | 'sprzatanie' | 'ochrona' | 'mapa' | 'maszynisci' | 'kurier'
+/** Co robi dla okolicy; liczy to `skutki-budynkow.ts` */
+export interface BuildingEffect {
+  kind: EffectKind
+  /** Część od 0 do 1 */
+  power: number
+  /** Ile pól od ściany */
+  reach: number
+}
 
 export interface BuildingType {
   id: string
@@ -58,8 +79,15 @@ export interface BuildingType {
   rate?: number
   /** Musi stać najwyżej tyle pól od jeziora albo morza */
   nearWater?: number
+  /** Do `nearWater` wystarczy rzeka */
+  river?: true
+  /** Pomost: pierwszy rząd od frontu dotyka brzegu, a reszta stoi w wodzie. Reguła w `shared/brzeg.ts`. */
+  onWater?: true
+  /** Pola `.` to deski, po których się chodzi */
+  deck?: true
   /** Stawia się tylko na złożu */
   deposit?: Resource
+  effect?: BuildingEffect
   joke: string
 }
 
@@ -226,7 +254,7 @@ const LIST: readonly BuildingType[] = [
     id: 'myjnia',
     name: 'Myjnia',
     group: 'uslugi',
-    shelf: 'handel',
+    shelf: 'motoryzacja',
     size: 1,
     price: 1100,
     level: 3,
@@ -238,7 +266,7 @@ const LIST: readonly BuildingType[] = [
     id: 'stacjapaliw',
     name: 'Stacja paliw',
     group: 'uslugi',
-    shelf: 'handel',
+    shelf: 'motoryzacja',
     size: 2,
     price: 2600,
     level: 3,
@@ -327,26 +355,28 @@ const LIST: readonly BuildingType[] = [
     id: 'przychodnia',
     name: 'Przychodnia',
     group: 'uslugi',
-    shelf: 'urzedy',
+    shelf: 'zdrowie',
     size: 1,
     price: 1700,
     level: 3,
     jobs: 8,
     mood: 0.09,
     visitors: 4,
+    effect: {kind: 'leczenie', power: 0.15, reach: 16},
     joke: 'Ja tylko po receptę.'
   },
   {
     id: 'biblioteka',
     name: 'Biblioteka',
     group: 'uslugi',
-    shelf: 'urzedy',
+    shelf: 'nauka',
     size: 1,
     price: 1800,
     level: 3,
     jobs: 4,
     mood: 0.08,
     visitors: 3,
+    effect: {kind: 'mapa', power: 1, reach: 50},
     joke: 'Termin zwrotu minął w 1997.'
   },
   {
@@ -359,13 +389,14 @@ const LIST: readonly BuildingType[] = [
     level: 4,
     jobs: 10,
     mood: 0.08,
+    effect: {kind: 'ochrona', power: 1, reach: 14},
     joke: 'Pączki to dowód rzeczowy.'
   },
   {
     id: 'kosciol',
     name: 'Kościół',
     group: 'uslugi',
-    shelf: 'urzedy',
+    shelf: 'kultura',
     size: 2,
     price: 3400,
     level: 3,
@@ -378,7 +409,7 @@ const LIST: readonly BuildingType[] = [
     id: 'domkultury',
     name: 'Dom kultury',
     group: 'uslugi',
-    shelf: 'urzedy',
+    shelf: 'kultura',
     size: 2,
     price: 3900,
     level: 4,
@@ -398,6 +429,7 @@ const LIST: readonly BuildingType[] = [
     jobs: 18,
     mood: 0.15,
     visitors: 2,
+    effect: {kind: 'sprzatanie', power: 0.4, reach: 45},
     joke: 'Dziś zdjęli z drzewa trzy koty i jednego wujka.'
   },
   {
@@ -417,39 +449,42 @@ const LIST: readonly BuildingType[] = [
     id: 'szpital',
     name: 'Szpital',
     group: 'uslugi',
-    shelf: 'urzedy',
+    shelf: 'zdrowie',
     size: 3,
     price: 32_000,
     level: 11,
     jobs: 80,
     mood: 0.3,
     visitors: 24,
+    effect: {kind: 'leczenie', power: 0.6, reach: 48},
     joke: 'Numerek 184, wywołują 12.'
   },
   {
     id: 'muzeum',
     name: 'Muzeum kolei',
     group: 'uslugi',
-    shelf: 'urzedy',
+    shelf: 'kultura',
     size: 3,
     price: 29_000,
     level: 11,
     jobs: 24,
     mood: 0.15,
     visitors: 55,
+    effect: {kind: 'maszynisci', power: 0.25, reach: 30},
     joke: 'Obrotnica działa. Resztę proszę nie dotykać.'
   },
   {
     id: 'uniwersytet',
     name: 'Uniwersytet',
     group: 'uslugi',
-    shelf: 'urzedy',
+    shelf: 'nauka',
     size: 3,
     price: 46_000,
     level: 13,
     jobs: 80,
     mood: 0.35,
     visitors: 45,
+    effect: {kind: 'nauka', power: 0.5, reach: 36},
     joke: 'Dziekanat czynny we wtorek od 11.05 do 11.20.'
   },
   {
@@ -468,7 +503,7 @@ const LIST: readonly BuildingType[] = [
     id: 'boisko',
     name: 'Boisko do kosza',
     group: 'uslugi',
-    shelf: 'rozrywka',
+    shelf: 'sport',
     size: 2,
     price: 1200,
     level: 2,
@@ -492,7 +527,7 @@ const LIST: readonly BuildingType[] = [
     id: 'skatepark',
     name: 'Skatepark',
     group: 'uslugi',
-    shelf: 'rozrywka',
+    shelf: 'sport',
     size: 2,
     price: 1900,
     level: 4,
@@ -504,7 +539,7 @@ const LIST: readonly BuildingType[] = [
     id: 'kino',
     name: 'Kino',
     group: 'uslugi',
-    shelf: 'rozrywka',
+    shelf: 'kultura',
     size: 2,
     price: 5200,
     level: 5,
@@ -517,7 +552,7 @@ const LIST: readonly BuildingType[] = [
     id: 'basen',
     name: 'Basen miejski',
     group: 'uslugi',
-    shelf: 'rozrywka',
+    shelf: 'sport',
     size: 2,
     price: 6400,
     level: 6,
@@ -530,7 +565,7 @@ const LIST: readonly BuildingType[] = [
     id: 'cyrk',
     name: 'Cyrk',
     group: 'uslugi',
-    shelf: 'rozrywka',
+    shelf: 'kultura',
     size: 2,
     price: 7200,
     level: 7,
@@ -543,7 +578,7 @@ const LIST: readonly BuildingType[] = [
     id: 'teatr',
     name: 'Teatr',
     group: 'uslugi',
-    shelf: 'rozrywka',
+    shelf: 'kultura',
     size: 2,
     price: 14_000,
     level: 9,
@@ -704,13 +739,14 @@ const LIST: readonly BuildingType[] = [
     id: 'szkola',
     name: 'Tysiąclatka',
     group: 'uslugi',
-    shelf: 'urzedy',
+    shelf: 'nauka',
     size: 2,
     price: 4200,
     level: 5,
     mood: 0.2,
     jobs: 16,
     visitors: 8,
+    effect: {kind: 'nauka', power: 0.2, reach: 18},
     joke: 'Na parapecie paprotka, w szatni zapach.'
   },
   {
@@ -729,7 +765,7 @@ const LIST: readonly BuildingType[] = [
     id: 'stadion',
     name: 'Orlik',
     group: 'uslugi',
-    shelf: 'rozrywka',
+    shelf: 'sport',
     size: 3,
     price: 16_000,
     level: 9,

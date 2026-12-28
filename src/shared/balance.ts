@@ -5,7 +5,8 @@ import type {TrackLimits} from './rail.ts'
 
 /** Wszystkie liczby, którymi stroi się grę. Koszty torów są w rail.ts, ceny pojazdów i budynków w katalogach. */
 
-export const START_MONEY = 800
+/** Jaskinia nie miała bankomatu: pierwsze grosze leżą w trawie */
+export const START_MONEY = 0
 /** Taki pociąg dostaje na start każda nowa osoba */
 export const START_VEHICLE = 'drezyna'
 
@@ -21,10 +22,10 @@ export function levelFor(xp: number): number {
   return level
 }
 
-export type Tool = 'tunel' | 'trakcja' | 'tramwaj' | 'maszynista' | 'miasto' | 'przejazd' | 'droga'
+export type Tool = 'tunel' | 'trakcja' | 'tramwaj' | 'maszynista' | 'przejazd' | 'droga'
 
 /** Od którego poziomu wolno używać narzędzia. Czego tu nie ma, działa od początku. */
-export const TOOL_LEVEL: Record<Tool, number> = {przejazd: 2, maszynista: 3, miasto: 3, droga: 1, tunel: 4, tramwaj: 5, trakcja: 5}
+export const TOOL_LEVEL: Record<Tool, number> = {przejazd: 2, maszynista: 3, droga: 1, tunel: 4, tramwaj: 2, trakcja: 5}
 
 export const canUse = (tool: Tool, level: number): boolean => level >= TOOL_LEVEL[tool]
 export const trackLimits = (level: number): TrackLimits => ({tunnels: canUse('tunel', level)})
@@ -33,8 +34,12 @@ export const trackLimits = (level: number): TrackLimits => ({tunnels: canUse('tu
 
 /** Ilu mieszkańców na minutę wychodzi na stację, jako część ludności */
 export const TRAVEL_RATE = 0.28
-/** Bilet. Przy dwa razy droższym tanie szynobusy zwracały się w minutę albo dwie, a dom potrzebuje pół godziny. */
-export const fare = (distance: number, comfort: number): number => Math.round((2 + 0.18 * distance) * comfort)
+/**
+ * Bilet. Przy dwa razy droższym tanie szynobusy zwracały się w minutę albo dwie, a dom potrzebuje pół godziny.
+ * Do sąsiedniej ulicy jeździ się za grosze: pełna stawka zaczyna się od odległości między wsiami.
+ */
+export const fare = (distance: number, comfort: number): number =>
+  Math.max(1, Math.round((2 + 0.18 * distance) * comfort * Math.min(1, distance / 44)))
 /** Część biletu, którą dostaje właściciel stacji, gdy zatrzymuje się na niej cudzy pociąg */
 export const STATION_SHARE = 0.1
 /** Opłata za każde pole cudzego toru */
@@ -50,7 +55,7 @@ export const stationCost = (level: number): number => [0, 90, 450, 1800, 7000, 2
 /** Ile pól od swojego toru stacja obsługuje pociąg */
 export const stationReach = (level: number): number => 1 + level
 export const stationRoom = (level: number): number => [0, 24, 70, 180, 450, 1200][level] ?? 0
-/** Stacja obsługuje miejscowość, jeśli stoi najdalej tyle pól od jej granicy */
+/** Stacja nosi nazwę miejscowości, od której granicy stoi najdalej tyle pól. Kogo obsługuje, mówi stopReach w miasta.ts. */
 export const STATION_TOWN_REACH = 5
 
 /** Dwie stacje nie mogą stać bliżej niż tyle pól od siebie */
@@ -79,11 +84,7 @@ export function upgradeCost(from: CrossingCategory): {next: CrossingCategory; co
 
 /** Bok działki: z takich kwadratów układa się własność i granice miast */
 export const PLOT = 4
-/** Rynek z ulicami i tablicą. Domy stawia już ten, kto tu zamieszka. */
-export const FOUND_COST = 1500
-/** Tyle pól musi dzielić nowe miasto od sąsiednich środków */
-export const FOUND_SPACING = 24
-/** Budynek do tylu działek od granic miejscowości sam do niej należy i poszerza jej granice */
+/** Budynek do tylu działek od granic miejscowości sam do niej należy i poszerza jej granice, a dalej zakłada nową */
 export const TOWN_REACH = 2
 /** Od takiej wartości ziemi i budynków w miejscowości można zostać burmistrzem */
 export const MAYOR_VALUE = 1000
@@ -133,7 +134,27 @@ export const REACH = 3.2
 
 // --- Zabawa ---
 
-export const GEAR_PRICE: Record<GearId, number> = {hulajnoga: 350, rower: 900, sanki: 1400, traktorek: 1800}
+export const GEAR_PRICE: Record<GearId, number> = {
+  rolki: 220,
+  deskorolka: 260,
+  hulajnoga: 350,
+  kon: 480,
+  monocykl: 620,
+  rower: 900,
+  miejski: 1250,
+  sanki: 1400,
+  traktorek: 1800,
+  tandem: 2100,
+  riksza: 2600,
+  'hulajnoga-pro': 3400,
+  segway: 4200,
+  kolarka: 4900,
+  komarek: 5600,
+  wespa: 8800,
+  quad: 14_500,
+  'skuter-sniezny': 17_000,
+  motocykl: 26_000
+}
 /** Traktorek zbiera szerzej, za to jedzie najwolniej */
 export const TRACTOR_REACH = 1.8
 

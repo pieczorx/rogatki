@@ -2,6 +2,7 @@ import {reactive} from 'vue'
 import type {BiomeId} from '../shared/biomy.ts'
 import type {Carry} from '../shared/catalog/mosty.ts'
 import type {Goods} from '../shared/catalog/types.ts'
+import type {Produkt} from '../shared/ceny.ts'
 import type {Dir} from '../shared/geo.ts'
 import {msg, type Msg, say} from '../shared/i18n/tlumacz.ts'
 import type {Action, ActionResult, Crime, Effect, Me, PhoneState, Sms, Toast} from '../shared/protocol.ts'
@@ -22,10 +23,10 @@ export type Panel =
   | {kind: 'sklep'; station: number}
   | {kind: 'pociag'; id: number}
   | {kind: 'pociagi'}
-  | {kind: 'miasto'; id: number}
+  /** `pisz`: od razu z polem na nową nazwę */
+  | {kind: 'miasto'; id: number; pisz?: boolean}
   | {kind: 'przejazd'; x: number; y: number}
   | {kind: 'budynki'}
-  | {kind: 'zaloz'; x: number; y: number}
   | {kind: 'mapa'}
   | {kind: 'postac'}
   | {kind: 'ranking'}
@@ -44,14 +45,17 @@ export type Panel =
   | {kind: 'auta'}
   /** Auta na sprzedaż: `id` to budynek salonu */
   | {kind: 'salon'; id: number}
+  /** Warsztat, lakiernia, przegląd albo myjnia */
+  | {kind: 'serwis'; id: number}
   /** `with` otwiera od razu rozmowę ze znajomym */
   | {kind: 'telefon'; with?: number}
   | {kind: 'plecak'}
+  | {kind: 'kompas'}
   /** Półka z lampami, ławkami i tabliczkami, a `ozdoba` to jedna postawiona */
   | {kind: 'ozdoby'}
   | {kind: 'ozdoba'; id: number}
   /** Baner z własną grafiką */
-  | {kind: 'baner'; id: number}
+  | {kind: 'baner'; id: number; type?: string}
   /** Statki na sprzedaż: `id` to budynek stoczni */
   | {kind: 'stocznia'; id: number}
   | {kind: 'statek'; id: number}
@@ -61,16 +65,19 @@ export type Panel =
   | {kind: 'konto'}
   /** Wyłączenie reklam za prawdziwe pieniądze */
   | {kind: 'reklamy'}
+  /** Kasa na prawdziwe pieniądze: `what` to numer kupowanej rzeczy, a `nr` to zakup, z którego się właśnie wraca */
+  | {kind: 'kasa'; product?: Produkt; what?: string; nr?: string}
   /** Sklep z ubraniami i przymierzalnia: `id` budynku */
   | {kind: 'butik'; id: number}
-  | {kind: 'drogi'}
+  | {kind: 'drogi'; pieszo?: boolean}
   /** `span`: rzeka, na której utknęła trasa, `back`: narzędzie, które po zbudowaniu mostu wraca do ręki */
   | {kind: 'mosty'; span?: Span; who?: Carry; back?: BuildTool}
 
 /** Narzędzie w ręku. Null = zwykłe chodzenie. */
 export type BuildTool =
   | {kind: 'tor'; layer: Layer}
-  | {kind: 'stacja'; layer: Layer}
+  /** `axis`: w którą stronę biegnie tor, gdy przystanek stawia się w polu */
+  | {kind: 'stacja'; layer: Layer; axis?: Dir}
   | {kind: 'trakcja'}
   | {kind: 'droga'; road: number; przekroj?: number}
   | {kind: 'wezel'; type: string; road: number; przekroj?: number}
@@ -81,8 +88,7 @@ export type BuildTool =
   | {kind: 'dzialka'}
   | {kind: 'burz'}
   | {kind: 'budynek'; type: string; turn?: number}
-  | {kind: 'ozdoba'; type: string; color?: string; text?: string; effect?: EfektId}
-  | {kind: 'miasto'}
+  | {kind: 'ozdoba'; type: string; color?: string; text?: string; effect?: EfektId; baner?: number}
   | {kind: 'krowa'}
 
 /** Podgląd tego, co stanie się po kliknięciu */
@@ -99,6 +105,12 @@ export interface BuildPlan {
   znika?: {drogi: number; ozdoby: number}
   /** Czego i ile brakuje w składzie */
   lack?: {goods: Goods; n: number}[]
+  /** Jedno zdanie o tym, co z tego będzie, i czy to dobry pomysł */
+  say?: {text: string; good: boolean} | null
+  /** Dom stanie z dala od innych i założy osadę, więc trzeba ją nazwać */
+  found?: boolean
+  /** Da się obrócić, choć samo narzędzie zwykle nie ma przodu */
+  turns?: boolean
   error: TrackError | string | null
   /** Początek toru już wybrany, czekamy na koniec */
   started: boolean
@@ -119,6 +131,8 @@ export interface ToastItem {
   /** Napis z kodu, sprzed tłumaczenia: po nim poznaje się, o czym jest dymek */
   key: string
   tone: Toast['tone']
+  /** Baner, który otwiera przycisk przy dymku */
+  baner?: number
 }
 
 export interface ChatLine {
@@ -178,6 +192,34 @@ export const wheel = reactive({
   verdict: null as {id: number; amount: number; crime: Crime; escaped: boolean; radar: boolean} | null
 })
 
+/** Statek, na którego pokładzie się stoi, i to, co widać z niego na pulpicie */
+export const ster = reactive({
+  /** Prędkości w polach na sekundę. `wind` to miejsce, z którego wieje, licząc od dziobu; `off` to samo bez strony. */
+  statek: null as {
+    id: number
+    helm: boolean
+    speed: number
+    top: number
+    fuel: number
+    sail: number
+    force: number
+    wind: number
+    off: number
+    ice: boolean
+  } | null,
+  /** Żagiel stawia automat */
+  auto: true,
+  /** Wstecz z ekranu dotykowego */
+  back: false,
+  /** Nabrzeże, przy którym statek właśnie tankuje */
+  pump: null as number | null,
+  /** Jak równo się wiosłuje, 0-1, i w której chwili ruchu jest wiosło */
+  rytm: 0,
+  faza: 0,
+  /** Na tonącym liniowcu gra orkiestra */
+  orkiestra: false
+})
+
 /** Telefon w kieszeni. `ring` ustawia ten, kto gra dzwonek. */
 export const phone = reactive({
   state: null as PhoneState | null,
@@ -190,13 +232,23 @@ export const turnable = (tool: BuildTool | null): boolean =>
   tool?.kind === 'most' ||
   tool?.kind === 'budynek' ||
   tool?.kind === 'ozdoba' ||
-  (tool?.kind === 'wezel' && tool.type !== 'estakada')
+  (tool?.kind === 'tor' && tool.layer === 'tram') ||
+  (tool?.kind === 'wezel' && tool.type !== 'estakada') ||
+  !!ui.plan?.turns
 
 /** Czy jest jeszcze świeża robota drogowa, którą da się cofnąć */
 export const roboty = reactive({cofnij: false})
 
 /** Którędy patrzy semafor pod wskaźnikiem; zmienia go obrót */
-export const facing = reactive({dir: 0 as Dir, turn: 0})
+export const facing = reactive({
+  dir: 0 as Dir,
+  turn: 0,
+  /** Nazwa nowej osady; null, zanim się ją wylosuje */
+  name: null as string | null
+})
+
+/** Jak kłaść następny tor tramwajowy. Zostaje na całą grę, bo nikt nie zmienia zdania co odcinek. */
+export const torowisko = reactive({para: true, podklad: 0, petla: false})
 
 /** Wypełnia je net.ts i game.ts. Panele i wejście wołają tylko to, więc nie zależą od sieci ani od obrazu 3D. */
 export const actions = {
@@ -221,13 +273,14 @@ export const actions = {
 
 let counter = 0
 
-export function toast(message: Msg, tone: Toast['tone'] = 'info'): void {
+export function toast(message: Msg, tone: Toast['tone'] = 'info', baner?: number): void {
   const id = ++counter
   const text = say(message)
   // Ten sam napis kilka razy pod rząd to szum, nie informacja
   ui.toasts = ui.toasts.filter(t => t.text !== text).slice(-3)
-  ui.toasts.push({id, text, key: typeof message === 'string' ? message : message.t, tone})
-  setTimeout(() => (ui.toasts = ui.toasts.filter(t => t.id !== id)), tone === 'zle' ? 5200 : 3800)
+  ui.toasts.push({id, text, key: typeof message === 'string' ? message : message.t, tone, ...(baner !== undefined && {baner})})
+  // Dymek z przyciskiem musi poczekać, aż ktoś do niego trafi
+  setTimeout(() => (ui.toasts = ui.toasts.filter(t => t.id !== id)), baner !== undefined ? 14_000 : tone === 'zle' ? 5200 : 3800)
 }
 
 export function addChat(from: number, name: string, text: string, country = ''): void {
@@ -239,14 +292,15 @@ const listeners = new Set<(action: Action) => void>()
 /** Dowiaduje się o każdej udanej czynności, na przykład żeby zagrać dźwięk */
 export const acted = (run: (action: Action) => void): void => void listeners.add(run)
 
-/** Czynność z komunikatem o odmowie. Zwraca wynik, gdy się udała, albo null. */
-export async function act(action: Action): Promise<Extract<ActionResult, {ok: true}> | null> {
+/** Czynność z komunikatem o odmowie: w dymku albo tam, gdzie pokaże go `odmowa`. Zwraca wynik, gdy się udała, albo null. */
+export async function act(action: Action, odmowa?: (powod: Msg) => void): Promise<Extract<ActionResult, {ok: true}> | null> {
   const result = await actions.act(action)
   if (result.ok) {
     for (const run of listeners) run(action)
     return result
   }
-  toast(result.error, 'zle')
+  if (odmowa) odmowa(result.error)
+  else toast(result.error, 'zle')
   return null
 }
 

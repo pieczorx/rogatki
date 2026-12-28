@@ -39,13 +39,13 @@ const flip = (v: -1 | 1): -1 | 1 => (v > 0 ? -1 : 1)
 /** Czy pole z taką maską ulicy ma zwykły chodnik po obu stronach */
 export const paved = (mask: number): boolean => mask !== 0 && (mask & ~STRAIGHT) === 0
 
-/** Dokąd można pójść z rogu. Przez jezdnię tylko na skrzyżowaniu, bo tam są pasy. */
-export function exits(c: Corner, streets: Streets, zapis: Zapisy = ZWYKLE): Corner[] {
+/** Dokąd można pójść z rogu. Przez jezdnię tylko na skrzyżowaniu, bo tam są pasy, a po polu `free` w każdą stronę. */
+export function exits(c: Corner, streets: Streets, free = false, zapis: Zapisy = ZWYKLE): Corner[] {
   const mask = streets(c.x, c.y)
   if (!paved(mask)) return []
   const z = zapis(c.x, c.y)
   if (z && (z.rola !== 'prosta' || z.przekroj.wide > 1)) return szeroko(c, z, mask, streets, zapis)
-  const zebra = countDirs(mask) > 2
+  const zebra = free || countDirs(mask) > 2
   const out: Corner[] = []
   const across = (d: Dir): boolean => !hasDir(mask, d) || zebra
   if (across(c.cy < 0 ? 0 : 4)) out.push({...c, cx: flip(c.cx)})
@@ -75,9 +75,13 @@ function szeroko(c: Corner, z: Zapis, mask: number, streets: Streets, zapis: Zap
     const front: Dir = DX[z.dir] ? (c.cx > 0 ? 2 : 6) : c.cy > 0 ? 4 : 0
     add(DX[z.dir] ? {...c, cx: flip(c.cx)} : {...c, cy: flip(c.cy)})
     dalej(front)
-    if (hasDir(mask, front) && zapis(c.x + DX[front], c.y + DY[front])?.rola === 'skrzyzowanie') {
-      const r = turn(z.dir, 2)
-      const by = z.kol === 0 ? z.przekroj.wide - 1 : 1 - z.przekroj.wide
+    const r = turn(z.dir, 2)
+    const by = z.kol === 0 ? z.przekroj.wide - 1 : 1 - z.przekroj.wide
+    const bok: Dir = z.kol === 0 ? opposite(r) : r
+    dalej(bok)
+    // Pasy są przed skrzyżowaniem i tam, gdzie z którejś strony dochodzi chodnik
+    const chodnik = hasDir(mask, bok) || hasDir(streets(c.x + DX[r] * by, c.y + DY[r] * by), opposite(bok))
+    if (chodnik || (hasDir(mask, front) && zapis(c.x + DX[front], c.y + DY[front])?.rola === 'skrzyzowanie')) {
       add({x: c.x + DX[r] * by, y: c.y + DY[r] * by, cx: DX[r] ? flip(c.cx) : c.cx, cy: DY[r] ? flip(c.cy) : c.cy})
     }
     return out

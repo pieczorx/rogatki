@@ -282,7 +282,7 @@ describe('zapis', () => {
     p.xp = xpForLevel(5)
     p.money = 50_000
     raise(g, p, 'kamienica', line.from)
-    g.do(p, {t: 'nazwij-miasto', town: line.from.id, name: 'Nowa Łódź'})
+    g.do(p, {t: 'nazwij-miasto', town: line.from.id, name: 'Nowa Łódź', price: 50_000})
     g.do(p, {t: 'zatrudnij', train: t.id, stops: [line.a.id, line.b.id]})
     g.run(33)
     g.world.touch('pociag', t)
@@ -336,7 +336,7 @@ describe('zapis', () => {
 describe('gracz', () => {
   it('ten sam klucz to ta sama postać, a nowa osoba pojawia się we wsi, w której jest co kupić', () => {
     const g = new TestGame()
-    const p = g.join('ala')
+    const p = g.game.join('ala', {name: 'ala', look: null})
     expect(p.money).toBe(START_MONEY)
     g.game.leave(p.id)
     expect(g.join('ala').id).toBe(p.id)

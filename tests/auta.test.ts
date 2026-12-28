@@ -10,7 +10,7 @@ import type {Auto, Building, Player} from '../src/server/types.ts'
 import {AUTO_LIST, autoType} from '../src/shared/catalog/auta.ts'
 import {BUILDINGS, type BuildingType} from '../src/shared/catalog/buildings.ts'
 import {BRIDGE_LIST} from '../src/shared/catalog/mosty.ts'
-import {OFF_ROAD, ROADS} from '../src/shared/drogi.ts'
+import {CAR_ROADS, OFF_ROAD, ROADS} from '../src/shared/drogi.ts'
 import {clamp, hasDir, type Point, SIDES} from '../src/shared/geo.ts'
 import {
   burn,
@@ -141,7 +141,7 @@ describe('jazda', () => {
 
   it('na każdej drodze jest szybciej niż biegiem, a w polu wyraźnie wolniej', () => {
     const field = topAt(maluch, {road: false, ...OFF_ROAD})
-    for (const r of ROADS) {
+    for (const r of CAR_ROADS) {
       const top = topAt(maluch, {road: true, ...r})
       expect(top).toBeGreaterThan(3.6)
       expect(top).toBeGreaterThan(field * 1.5)
@@ -364,7 +364,7 @@ describe('salon i garaż', () => {
     for (const a of AUTO_LIST) {
       if (a.price === null) continue
       expect(
-        ['komis', 'salon', 'salon-lux', 'salon-prad'].some(s => carsAt(s).some(c => c.id === a.id)),
+        [...BUILDINGS.keys()].some(s => carsAt(s).some(c => c.id === a.id)),
         a.name
       ).toBe(true)
     }

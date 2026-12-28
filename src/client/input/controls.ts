@@ -1,7 +1,8 @@
-import {actions, roboty, turnable, ui, wheel} from '../state.ts'
+import {actions, roboty, ster, turnable, ui, wheel} from '../state.ts'
 import './galka.css'
 import {Nawigacja} from './menu.ts'
 import {pad, type Przycisk} from './pad.ts'
+import {exitOf} from '../wysiadka.ts'
 
 /** Co gra robi z wejściem. Współrzędne wskaźnika są w pikselach okna. */
 export interface Handlers {
@@ -33,6 +34,8 @@ export interface Handlers {
   gestures: () => void
   throttle: (value: -1 | 0 | 1) => void
   steer: (value: -1 | 0 | 1) => void
+  /** Wysiadanie z pociągu, auta i statku */
+  leave: () => void
 }
 
 type Mode = 'mysz' | 'klawiatura' | 'dotyk' | 'pad'
@@ -156,7 +159,13 @@ export class Controls {
       this.#handlers.back()
       return
     }
-    if (ui.phase !== 'gra' || this.#menu.wlaczona) return
+    if (ui.phase !== 'gra') return
+    // Wysiąść da się zawsze, także z otwartym panelem i przy podpowiedzi czegoś innego
+    if (code === 'KeyX') {
+      if (!e.repeat) this.#handlers.leave()
+      return
+    }
+    if (this.#menu.wlaczona) return
     if (code === 'Space' || code.startsWith('Arrow') || code === 'Enter' || code === 'Tab') e.preventDefault()
     // Przycisk panelu, który został z fokusem, nie może kliknąć się drugi raz od spacji
     if (code === 'Space' && document.activeElement instanceof HTMLButtonElement) document.activeElement.blur()
@@ -172,6 +181,7 @@ export class Controls {
     }
     if (code === 'KeyE') h.main()
     // Za kierownicą spacja to hamulec ręczny, a obie ręce są zajęte, więc narzędzia czekają
+    else if (ster.statek && (code === 'KeyB' || code.startsWith('Digit'))) return
     else if (wheel.auto && (code === 'Space' || code === 'KeyB' || code.startsWith('Digit'))) return
     else if (code === 'Space') h.honk()
     else if (code === 'KeyT') (wheel.auto ? h.honk : h.turnRound)()
@@ -327,7 +337,12 @@ export class Controls {
     if (ui.phase !== 'gra') return
     const h = this.#handlers
     if (b === 'l3' && !repeat) this.#keys.add('pad-bieg')
-    if (repeat || (wheel.auto && (b === 'l1' || b === 'r1' || b === 'trojkat'))) return
+    // Pieszo trójkąt sięga po narzędzia, a w środku pojazdu i tak nie ma czego nimi robić
+    if (b === 'trojkat' && !repeat && !ui.tool && exitOf(ui.me)) {
+      h.leave()
+      return
+    }
+    if (repeat || ((wheel.auto || ster.statek) && (b === 'l1' || b === 'r1' || b === 'trojkat'))) return
     if (b === 'krzyzyk') h.main()
     else if (b === 'kolko') h.back()
     else if (b === 'kwadrat') h.honk()
@@ -355,7 +370,7 @@ export class Controls {
     const held = (...codes: string[]): number => (codes.some(c => this.#keys.has(c)) ? 1 : 0)
     // Z góry obraca się świat, a z oczu głowa, więc w drugą stronę
     const side = this.#inside ? -1 : 1
-    const arrows = this.#inside && !ui.drive && !wheel.auto
+    const arrows = this.#inside && !ui.drive && !wheel.auto && !ster.statek
     const spin = held(turnable(ui.tool) ? '' : 'KeyR', arrows ? 'ArrowRight' : '') - held('KeyQ', arrows ? 'ArrowLeft' : '')
     if (spin) h.rotate(spin * side * dt * 1.9)
     if (held('Equal', 'NumpadAdd')) h.zoom(Math.exp(-dt * 1.4))

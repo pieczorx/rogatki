@@ -12,11 +12,16 @@ const DIRECTORY = '/opt/rogatki'
 const tag = new Date().toISOString().replaceAll(/[-:T]/g, '').slice(0, 12)
 
 function run(command, args, options = {}) {
-  const {status, stdout} = spawnSync(command, args, {stdio: ['pipe', options.quiet ? 'pipe' : 'inherit', 'inherit'], encoding: 'utf8', ...options})
+  const {status, stdout} = spawnSync(command, args, {
+    stdio: ['pipe', options.quiet ? 'pipe' : 'inherit', 'inherit'],
+    encoding: 'utf8',
+    ...options
+  })
   if (status !== 0) throw new Error(`${command} ${args.slice(0, 3).join(' ')}… skończyło się błędem ${status}`)
   return stdout
 }
-const remote = (script, options) => run('ssh', ['-o', 'BatchMode=yes', HOST, 'bash -s'], {input: `set -euo pipefail\n${script}`, ...options})
+const remote = (script, options) =>
+  run('ssh', ['-o', 'BatchMode=yes', HOST, 'bash -s'], {input: `set -euo pipefail\n${script}`, ...options})
 
 /** Obraz idzie spakowaną rurą prosto do Dockera na serwerze, bez pliku po drodze i bez rejestru */
 const ship = image =>
@@ -36,7 +41,9 @@ if (process.argv.includes('--tylko-obraz')) {
 
 remote(`sudo mkdir -p ${DIRECTORY}/dane ${DIRECTORY}/kopie && sudo chown debian:debian ${DIRECTORY} ${DIRECTORY}/kopie && sudo chown 1000:1000 ${DIRECTORY}/dane
 cat > ${DIRECTORY}/compose.yml <<'PLIK'\n${readFileSync('deploy/compose.yml', 'utf8').replaceAll('\r\n', '\n').trimEnd()}\nPLIK
-[ -f ${DIRECTORY}/.env ] || echo TAG=brak > ${DIRECTORY}/.env`)
+# W .env mieszkają też klucze do logowania i kasy: dopisujemy najwyżej brakujący TAG, a treści nigdy nie wypisujemy
+touch ${DIRECTORY}/.env && chmod 600 ${DIRECTORY}/.env
+grep -q ^TAG= ${DIRECTORY}/.env || printf '\\nTAG=brak\\n' >> ${DIRECTORY}/.env`)
 await ship(`rogatki:${tag}`)
 const before = remote(`grep ^TAG= ${DIRECTORY}/.env | cut -d= -f2`, {quiet: true}).trim()
 
@@ -46,7 +53,8 @@ if (before !== 'brak')
 docker compose stop
 tar czf kopie/${tag}.tgz dane
 ls -1 kopie | sort -r | tail -n +8 | xargs -r -I{} rm "kopie/{}"`)
-const use = version => remote(`cd ${DIRECTORY}
+const use = version =>
+  remote(`cd ${DIRECTORY}
 sed -i 's/^TAG=.*/TAG=${version}/' .env
 docker compose up -d --wait --wait-timeout 60`)
 try {

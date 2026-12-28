@@ -2,9 +2,11 @@ import {BUILDING_LIST, type BuildingGroup, type BuildingType, type Shelf} from '
 import {CUDA} from '../../shared/catalog/budynki/cuda.ts'
 import {SHELVES} from '../../shared/catalog/rzeczy.ts'
 import {type Goods, GOODS} from '../../shared/catalog/types.ts'
+import {brandOf, type Garment, GARMENTS} from '../../shared/catalog/ubrania.ts'
 import {customersOf, fullIncome, paybackMinutes, tradeOf} from '../../shared/czynsz.ts'
 import {TRADERS} from '../../shared/handel.ts'
 import {carsAt, FUELS} from '../../shared/jazda.ts'
+import {effectText} from '../../shared/skutki-budynkow.ts'
 import type {Texts} from '../typy.ts'
 import {itemRef} from './drobne.ts'
 import type {MeasureId} from './miary.ts'
@@ -28,6 +30,8 @@ const EUROPE = new Set(CUDA.map(b => b.id))
 const SHELF: Record<Shelf, Group> = {
   handel: {id: 'handel', name: {en: 'Trade', pl: 'Handel'}},
   urzedy: {id: 'urzedy', name: {en: 'Offices', pl: 'Urzędy'}},
+  kultura: {id: 'kultura', name: {en: 'Culture and faith', pl: 'Kultura i wiara'}},
+  sport: {id: 'sport', name: {en: 'Sport', pl: 'Sport'}},
   rozrywka: {id: 'rozrywka', name: {en: 'Fun', pl: 'Rozrywka'}},
   technika: {id: 'technika', name: {en: 'Machinery', pl: 'Technika'}},
   nauka: {id: 'nauka', name: {en: 'Education', pl: 'Nauka'}},
@@ -62,6 +66,8 @@ const KINDS: Record<string, Texts> = {
   swiat: {en: 'landmark from far away', pl: 'cud ze świata'},
   handel: {en: 'local business', pl: 'punkt handlowy'},
   urzedy: {en: 'public service', pl: 'instytucja'},
+  kultura: {en: 'culture and faith', pl: 'kultura i wiara'},
+  sport: {en: 'sport', pl: 'sport'},
   rozrywka: {en: 'fun for the locals', pl: 'rozrywka dla mieszkańców'},
   technika: {en: 'machinery', pl: 'zaplecze techniczne'},
   nauka: {en: 'education', pl: 'nauka'},
@@ -100,11 +106,31 @@ function trade(b: BuildingType, say: Say): Fact[] {
 }
 
 const WATER = {en: 'Has to stand by a lake or the sea', pl: 'Musi stać nad jeziorem albo morzem'}
+const RIVER = {en: 'Has to stand by the water, and a river counts', pl: 'Musi stać nad wodą, rzeka też się liczy'}
+const AFLOAT = {en: 'Stands in the water and starts at the shore', pl: 'Stoi na wodzie i zaczyna się od brzegu'}
+
+function rack(clothes: readonly Garment[], say: Say): Fact {
+  const prices = clothes.map(g => g.price)
+  const brands = new Set(clothes.flatMap(g => brandOf(g)?.id ?? [])).size
+  return {
+    name: say({en: 'On the hangers', pl: 'Na wieszakach'}),
+    value: say(
+      {
+        en: '{n} {n|garment|garments} by {m} {m|brand|brands}, {od} to {do}',
+        pl: '{n} {n|ubranie|ubrania|ubrań}, {m} {m|marka|marki|marek}, od {od} do {do}'
+      },
+      {n: clothes.length, m: brands, od: say.zl(Math.min(...prices)), do: say.zl(Math.max(...prices))}
+    )
+  }
+}
 
 function building(b: BuildingType): Item {
   const income = fullIncome(b)
   const group = groupOf(b)
-  const sells: Ref[] = (SHELVES[b.id] ?? []).map(itemRef)
+  // Ubrania z metkami liczymy na sztuki, bo na stronie sklepu nikt nie przeczyta dwustu nazw
+  const shelf = SHELVES[b.id] ?? []
+  const clothes = shelf.flatMap(id => GARMENTS.get(id) ?? [])
+  const sells: Ref[] = shelf.filter(id => !GARMENTS.has(id)).map(itemRef)
   const cars = carsAt(b.id)
   return {
     id: b.id,
@@ -125,6 +151,7 @@ function building(b: BuildingType): Item {
     kind: say => say(KINDS[group]!),
     facts: say => [
       ...trade(b, say),
+      ...(b.effect ? [{name: say({en: 'For the neighbourhood', pl: 'Dla okolicy'}), value: say.game(effectText(b.effect))}] : []),
       ...(b.fuel ? [{name: say({en: 'Pumps', pl: 'Leje'}), value: say.low(FUELS[b.fuel].name)}] : []),
       ...(b.fast ? [{name: say({en: 'Fills up', pl: 'Leje szybciej'}), value: say({en: '{n}× faster', pl: '{n}×'}, {n: b.fast})}] : []),
       ...(b.needs ? [{name: say({en: 'Needs delivered', pl: 'Trzeba dowieźć'}), refs: b.needs.map(g => `towary/${g}` as const)}] : []),
@@ -145,6 +172,7 @@ function building(b: BuildingType): Item {
           ]
         : []),
       ...(cars.length ? [{name: say({en: 'Cars on the lot', pl: 'Auta na placu'}), refs: cars.map(a => `auta/${a.id}` as const)}] : []),
+      ...(clothes.length ? [rack(clothes, say)] : []),
       ...(sells.length ? [{name: say({en: 'On the shelves', pl: 'Na półkach'}), refs: sells}] : []),
       ...(b.into?.length
         ? [
@@ -157,7 +185,8 @@ function building(b: BuildingType): Item {
     ],
     marks: say => [
       ...(b.plan ? [{text: say({en: 'Track and road fit underneath', pl: 'Pod spodem przejdzie tor i droga'}), ok: true}] : []),
-      ...(b.nearWater ? [{text: say(WATER), ok: true}] : []),
+      ...(b.nearWater ? [{text: say(b.river ? RIVER : WATER), ok: true}] : []),
+      ...(b.onWater ? [{text: say(AFLOAT), ok: true}] : []),
       ...(b.deposit ? [{text: say({en: 'Stands on a deposit', pl: 'Stoi na złożu'}), ok: true}] : []),
       ...(b.mood ? [{text: say({en: 'Neighbours pay more rent', pl: 'Sąsiedzi płacą wyższy czynsz'}), ok: true}] : []),
       ...(b.materials ? [{text: say({en: 'Needs materials', pl: 'Wymaga materiałów'}), ok: true}] : [])
@@ -169,12 +198,19 @@ function building(b: BuildingType): Item {
         ...(b.nearWater
           ? [
               {
-                name: say({
-                  en: 'Find a spot by a lake or the sea. A river is not enough.',
-                  pl: 'Znajdź miejsce nad jeziorem albo morzem. Rzeka nie wystarczy.'
-                })
+                name: say(
+                  b.river
+                    ? {en: 'Find a spot by any water, a river will do.', pl: 'Znajdź miejsce nad wodą, może być rzeka.'}
+                    : {
+                        en: 'Find a spot by a lake or the sea. A river is not enough.',
+                        pl: 'Znajdź miejsce nad jeziorem albo morzem. Rzeka nie wystarczy.'
+                      }
+                )
               }
             ]
+          : []),
+        ...(b.onWater
+          ? [{name: say({en: 'Put it on the water with its front touching the shore.', pl: 'Postaw na wodzie, frontem do brzegu.'})}]
           : []),
         ...(b.deposit
           ? [

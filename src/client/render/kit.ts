@@ -637,6 +637,9 @@ vSpot = spot.xyz;
 
 const FRAGMENT_HEAD = /* glsl */ `
 uniform float uNight, uLate, uWet;
+#ifdef SIEC
+  uniform float uBrak, uTime;
+#endif
 uniform vec3 uSkyTop, uSkyLow;
 uniform sampler2D uGlowMap;
 uniform vec4 uGlowRect;
@@ -648,6 +651,14 @@ varying float vUp;
 
 const FRAGMENT_GLOW = /* glsl */ `
 float lamp = vFx.x * 255.0;
+#ifdef SIEC
+  if (uBrak > 0.5 && (lamp < 127.5 || vHue < 0.98)) {
+    // W co piątym oknie ktoś znalazł świeczkę; neon nie znalazł niczego
+    float candle = lamp < 127.5 ? step(0.8, fract(vHue * 5.7)) * lamp / 127.0 : 0.0;
+    totalEmissiveRadiance += vec3(1.0, 0.45, 0.04) * candle * uNight * (0.85 + 0.2 * sin(uTime * 9.0 + vHue * 60.0));
+    lamp = 0.0;
+  }
+#endif
 if (lamp > 127.5) {
   totalEmissiveRadiance += diffuseColor.rgb * ((lamp - 128.0) / 127.0) * mix(0.55, 3.2, uNight);
 } else if (lamp > 0.5) {
@@ -663,15 +674,9 @@ if (uGlowRect.w > 0.001 && pool.x > 0.0 && pool.y > 0.0 && pool.x < 1.0 && pool.
   vec4 lit = texture2D(uGlowMap, pool + out_.xz * 0.42 / uGlowRect.z);
   float bulb = lit.a / max(0.0001, dot(lit.rgb, vec3(0.3334)));
   float rise = exp(-max(0.0, vSpot.y - bulb - 0.25) * 1.15 - max(0.0, bulb - vSpot.y - 1.3) * 0.7);
-  totalEmissiveRadiance += diffuseColor.rgb * lit.rgb * uGlowRect.w * rise * (0.6 + 0.4 * max(0.0, vUp));
-  // Mokra ulica odbija lampy: smuga leży tam, gdzie promień odbity od kałuży trafia na wysokość żarówki
-  float slick = uWet * smoothstep(0.9, 0.98, vUp) * step(223.5, vFx.w * 255.0);
-  if (slick > 0.02) {
-    vec3 ray = reflect(-inverseTransformDirection(normalize(vViewPosition), viewMatrix), vec3(sin(vSpot.x * 41.0 + vSpot.z * 17.0) * 0.035, 1.0, 0.0));
-    vec2 there = pool + ray.xz / max(0.22, ray.y) * 0.85 / uGlowRect.z;
-    vec3 shine_ = texture2D(uGlowMap, there).rgb;
-    totalEmissiveRadiance += shine_ * shine_ * uGlowRect.w * slick * 0.3;
-  }
+  // Sto lampek na jednej działce ma dać jasny ogród, a nie białą plamę
+  vec3 pour = lit.rgb / (1.0 + 0.5 * max(lit.r, max(lit.g, lit.b)));
+  totalEmissiveRadiance += diffuseColor.rgb * pour * 1.25 * uGlowRect.w * rise * (0.6 + 0.4 * max(0.0, vUp));
 }
 float shine = vFx.y;
 float puddle = uWet * smoothstep(0.7, 0.95, vUp);
@@ -696,6 +701,7 @@ export function dress(material: MeshStandardMaterial): MeshStandardMaterial {
       uWind: env.wind,
       uNight: env.night,
       uLate: env.late,
+      uBrak: env.brak,
       uWet: env.wet,
       uSkyTop: env.skyTop,
       uSkyLow: env.skyLow,
@@ -736,3 +742,10 @@ export function worldMaterial(options: {doubleSide?: boolean; transparent?: bool
 }
 
 export const WORLD = worldMaterial()
+
+/**
+ * To samo dla rzeczy podłączonych do gniazdka: ulic, domów i stacji. Gdy burza zabierze prąd, ich okna i neony gasną.
+ * Świeci dalej to, co ma `hue: 31`, na przykład ognisko, oraz wszystko z `WORLD`: auta, sygnalizatory i ludzie.
+ */
+export const SIEC = worldMaterial()
+SIEC.defines = {...SIEC.defines, SIEC: ''}

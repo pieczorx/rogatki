@@ -7,7 +7,10 @@ import {pad, type WynikHid} from '../../input/pad.ts'
 import {gameIn, rememberLang} from '../../jezyk.ts'
 import {sendProfile} from '../../net.ts'
 import {profile, secretKey, useKey} from '../../profile.ts'
-import {toast, ui} from '../../state.ts'
+import {mozna} from '../../konto.ts'
+import {reklama, wydawca, zmienZgode} from '../../reklamy.ts'
+import {openPanel, toast, ui} from '../../state.ts'
+import {uslugi} from '../../uslugi.ts'
 import Arkusz from '../Arkusz.vue'
 import Flaga from '../Flaga.vue'
 import Ikona from '../Ikona.vue'
@@ -92,6 +95,17 @@ const jak = ref<keyof typeof STEROWANIE>(document.documentElement.dataset.wejsci
 <template>
   <Arkusz :tytul="tr('Ustawienia')" :podtytul="tr('Osoby w grze: {n}', {n: ui.online})">
     <section class="sekcja">
+      <h3>{{ tr('Konto') }}</h3>
+      <button type="button" class="wiersz kraj" @click="openPanel({kind: 'konto'})">
+        <Ikona :znak="ui.me?.konto ? 'gotowe' : 'klodka'" />
+        <span>{{
+          ui.me?.konto ? (ui.me.konto.mail ?? tr('Bezpieczna na koncie')) : mozna() ? tr('Zapisz postać na koncie') : tr('Usuń postać')
+        }}</span>
+        <Ikona znak="dalej" />
+      </button>
+    </section>
+
+    <section class="sekcja">
       <h3>{{ tr('Kraj') }}</h3>
       <button type="button" class="wiersz kraj" @click="kraje?.otworz()">
         <Flaga v-if="profile.country" :kraj="profile.country" :wys="30" opis="" />
@@ -146,6 +160,15 @@ const jak = ref<keyof typeof STEROWANIE>(document.documentElement.dataset.wejsci
       <div class="wybor" role="group" :aria-label="tr('Krew')">
         <button type="button" :aria-pressed="profile.blood" @click="profile.blood = true">{{ tr('Niech leci') }}</button>
         <button type="button" :aria-pressed="!profile.blood" @click="profile.blood = false">{{ tr('Konfetti i pierze') }}</button>
+      </div>
+    </section>
+
+    <section v-if="wydawca()" class="sekcja">
+      <h3>{{ tr('Reklamy') }}</h3>
+      <p v-if="reklama.zgoda === 'brak'">{{ tr('Wyłączone na zawsze. Dzięki!') }}</p>
+      <div v-else class="rzad">
+        <button v-if="uslugi.kasa" type="button" class="guzik" @click="openPanel({kind: 'reklamy'})">{{ tr('Wyłącz reklamy') }}</button>
+        <button type="button" class="guzik" @click="zmienZgode">{{ tr('Zmień zgodę') }}</button>
       </div>
     </section>
 

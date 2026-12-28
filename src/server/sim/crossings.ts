@@ -1,4 +1,5 @@
-import {hornRange, SHOUT_RANGE} from '../../shared/balance.ts'
+import {hornRange} from '../../shared/balance.ts'
+import {shoutRange} from '../../shared/dzialanie.ts'
 import {chunkAt, clamp, distance, type Point, tileKey} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {headTile} from '../../shared/motion.ts'
@@ -7,6 +8,7 @@ import type {Game} from '../game.ts'
 import type {Obstacle, Player, Train} from '../types.ts'
 import {advanceOrders, trainCrashed} from '../do/orders.ts'
 import {calm, delayed} from './events.ts'
+import {krzyk, pociagJedzie} from './misje.ts'
 
 /** Szansa, że ktoś wjedzie pod zamykający się szlaban, na jeden przejazd pociągu */
 const RISK: Record<CrossingCategory, number> = {D: 0.2, C: 0.13, B: 0.1, A: 0.035, W: 0}
@@ -40,6 +42,7 @@ export function lookAhead(g: Game, t: Train, tile: Point, far: number, seconds: 
   const seen = drawn.get(t) ?? new Set()
   if (seen.has(key)) return
   drawn.set(t, seen.add(key))
+  pociagJedzie(g, t, key, seconds)
   // Tuż przed pociągiem nikt nie wjeżdża: tu nie byłoby jak zareagować
   if (far < 4 || seconds < escape(top) || g.world.obstacles.has(key)) return
   const owner = g.world.players.get(t.owner)
@@ -103,11 +106,13 @@ export function honk(g: Game, t: Train, who: Player | null): void {
 /** Krzyk z pobocza działa mocniej niż trąbienie, bo ktoś wreszcie mówi, co zrobić */
 export function shout(g: Game, p: Player): boolean {
   let heard: Obstacle['kind'] | null = null
+  const reach = shoutRange(p.items)
   for (const o of g.world.obstacles.values()) {
-    if (distance(o.x + 0.5, o.y + 0.5, p.x, p.y) > SHOUT_RANGE) continue
+    if (distance(o.x + 0.5, o.y + 0.5, p.x, p.y) > reach) continue
     heard = o.kind
     frighten(g, o, 2, p)
   }
+  krzyk(g, p)
   const birds = heard === null && calm(g, p, p.x, p.y, 2, 1)
   g.out.chunk(chunkAt(p.x, p.y), 'efekt', {
     t: 'krzyk',

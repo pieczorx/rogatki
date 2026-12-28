@@ -1,7 +1,8 @@
 import type {BiomeId} from './biomy.ts'
 import {perkOf} from './catalog/rzeczy.ts'
 import {GOODS, type Goods, type RegionGoods} from './catalog/types.ts'
-import {clamp} from './geo.ts'
+import {clamp, distance, type Point} from './geo.ts'
+import {skutek} from './skutki.ts'
 
 /** Z czego słynie kraina. Tylko tutejszy targ to sprzedaje. */
 export const REGION_GOODS: Readonly<Record<BiomeId, RegionGoods>> = {
@@ -100,7 +101,15 @@ export const DEPOT_ROOM = 2500
 
 export const MAX_ORDERS = 3
 export const deliveryFee = (far: number): number => Math.round(clamp(18 + far * 0.22, 18, 450))
-export const deliveryMs = (far: number): number => Math.round(clamp(40 + far * 0.32, 40, 360)) * 1000
+export const deliveryMs = (far: number, sky = 1): number => Math.round(clamp(40 + far * 0.32, 40, 360) / sky) * 1000
+
+/** Dokąd jedzie kurier; `post` to skrót z poczty głównej w okolicy, 0.4 = o 40% krócej */
+export interface Address extends Point {
+  post: number
+}
+/** Czas dostawy, ten sam w telefonie i na serwerze: pogoda zatrzymuje kuriera w drodze, a poczta go pogania */
+export const courierMs = (shop: Point, home: Address, land: BiomeId, at: number): number =>
+  Math.round(deliveryMs(distance(shop.x, shop.y, home.x, home.y), skutek('kurier', land, at)) * (1 - home.post))
 /** Tak długo paczka czeka pod drzwiami, zanim wróci do sklepu */
 export const PARCEL_MS = 24 * 60 * 60_000
 

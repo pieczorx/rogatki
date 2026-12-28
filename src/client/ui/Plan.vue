@@ -3,13 +3,16 @@ import {computed} from 'vue'
 import {GOODS} from '../../shared/catalog/types.ts'
 import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import {TRACK_ERRORS, type TrackError} from '../../shared/rail.ts'
-import {actions, roboty, turnable, ui, useTool} from '../state.ts'
+import {NAME_LIMIT} from '../../shared/nazwy.ts'
+import {newName} from '../rozeznanie.ts'
+import {actions, facing, roboty, turnable, ui, useTool} from '../state.ts'
 import type {NazwaBryly} from './bryly.ts'
 import Bryla from './Bryla.vue'
 import Ikona from './Ikona.vue'
 import Klawisz from './Klawisz.vue'
 import {opisNarzedzia} from './narzedzia.ts'
 import {kwota, liczba} from './slowa.ts'
+import TramwajOpcje from './TramwajOpcje.vue'
 import {uklad} from './uklad.ts'
 
 /** Narzędzie w ręku: co to jest, co teraz wskazać, ile to będzie kosztować i dlaczego się nie da */
@@ -44,6 +47,10 @@ const ziemia = computed(() => {
     ? tr('w tym ziemia {cena}, jedna działka', {cena: kwota(l.cost)})
     : tr('w tym ziemia {cena}, {n} {n|działka|działki|działek}', {cena: kwota(l.cost), n: l.plots})
 })
+/** Co z tego będzie, jest ważniejsze niż instrukcja obsługi narzędzia */
+const wrozba = computed(() => plan.value?.say ?? null)
+/** Nazwa stoi obok ceny, więc nowa osada nie potrzebuje osobnego okna */
+const nazwa = computed({get: () => facing.name ?? '', set: (n: string) => (facing.name = n)})
 const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[l.goods]})))
 </script>
 
@@ -53,22 +60,38 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
     <div class="tekst">
       <h3>{{ opis.nazwa }}</h3>
       <p v-if="blad" class="blad" role="status"><Ikona znak="zamknij" /> {{ blad }}</p>
+      <p v-else-if="wrozba" class="wrozba" :class="{kiepska: !wrozba.good}" role="status">{{ wrozba.text }}</p>
       <p v-else-if="!(ziemia && uklad.ciasno)">{{ opis.krok }}</p>
-      <p v-if="ziemia && !blad" class="ziemia">{{ ziemia }}</p>
+      <div v-if="plan?.found && !blad" class="osada">
+        <input
+          v-model="nazwa"
+          class="pole"
+          :maxlength="NAME_LIMIT.miasto"
+          autocomplete="off"
+          spellcheck="false"
+          enterkeyhint="done"
+          :aria-label="tr('Nazwa nowej osady')"
+          :placeholder="tr('Nazwa osady')"
+          @keydown.enter="($event.target as HTMLElement).blur()"
+        />
+        <button
+          type="button"
+          class="kostka"
+          :aria-label="tr('Wylosuj nazwę')"
+          :title="tr('Wylosuj nazwę')"
+          @click="facing.name = newName()"
+        >
+          <Ikona znak="kostka" />
+        </button>
+      </div>
+      <p v-if="ziemia && !blad && !(wrozba && uklad.ciasno)" class="ziemia">{{ ziemia }}</p>
       <ul v-if="braki.length" class="braki">
         <li v-for="b in braki" :key="b.goods" class="liczba"><i :style="{background: b.color}" /> {{ tr(b.name) }} {{ liczba(b.n) }}</li>
       </ul>
       <ul v-if="sklad.length && !blad">
         <li v-for="s in sklad" :key="s.ikona" class="liczba"><Ikona v-if="s.ikona" :znak="s.ikona" /> {{ s.napis }}</li>
       </ul>
-      <div v-if="tramwaj" class="rodzaj" role="group" :aria-label="tr('Co stawiasz')">
-        <button type="button" :aria-pressed="ui.tool?.kind === 'tor'" @click="useTool({kind: 'tor', layer: 'tram'})">
-          {{ tr('Tory') }}
-        </button>
-        <button type="button" :aria-pressed="ui.tool?.kind === 'stacja'" @click="useTool({kind: 'stacja', layer: 'tram'})">
-          {{ tr('Przystanek') }}
-        </button>
-      </div>
+      <TramwajOpcje v-if="tramwaj && !uklad.ciasno" />
     </div>
     <div v-if="cena" class="cena liczba sciete" :class="{brak: brakuje}">
       {{ kwota(cena) }}
@@ -86,7 +109,7 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
       <Klawisz k="Z" />
     </button>
     <button
-      v-if="turnable(ui.tool)"
+      v-if="turnable(ui.tool) && !tramwaj"
       type="button"
       class="odloz"
       :aria-label="tr('Obróć to, co stawiasz')"
@@ -100,6 +123,7 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
       <Ikona znak="zamknij" />
       <Klawisz k="Esc" pad="kolko" />
     </button>
+    <TramwajOpcje v-if="tramwaj && uklad.ciasno" />
   </section>
 </template>
 
@@ -158,6 +182,57 @@ p {
 
 .zle .co {
   filter: grayscale(0.7) drop-shadow(0 4px 3px rgb(9 18 38 / 0.45));
+}
+
+.wrozba {
+  max-width: 430px;
+  color: #c9f5d6;
+  font-weight: 560;
+  text-wrap: balance;
+}
+
+.kiepska {
+  color: #ffd0a4;
+}
+
+/* Tablica przy wjeździe, na której od razu się pisze */
+.osada {
+  display: flex;
+  gap: 6px;
+  margin: 3px 0 2px;
+  pointer-events: auto;
+}
+
+.osada .pole {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  max-width: 270px;
+  min-height: 44px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 8px;
+  corner-shape: bevel;
+  background: #2b8056;
+  color: #fff;
+  box-shadow:
+    inset 0 0 0 2px #2b8056,
+    inset 0 0 0 3.5px #fff;
+  font: 780 23px/1 var(--napis);
+}
+
+.kostka {
+  --ikona: 20px;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  corner-shape: bevel;
+  background: rgb(255 255 255 / 0.16);
+  color: #fff;
 }
 
 ul {
@@ -236,28 +311,6 @@ li {
   background: rgb(255 255 255 / 0.15);
 }
 
-.rodzaj {
-  display: flex;
-  gap: 5px;
-  margin-top: 3px;
-}
-
-.rodzaj button {
-  min-height: 44px;
-  padding: 4px 14px;
-  border: 0;
-  border-radius: 7px;
-  corner-shape: bevel;
-  background: rgb(255 255 255 / 0.16);
-  color: #fff;
-  font: 720 19px/1 var(--napis);
-}
-
-.rodzaj [aria-pressed='true'] {
-  background: var(--zolty);
-  color: var(--druk);
-}
-
 .ciasno .plan {
   flex-wrap: wrap;
   gap: 4px 8px;
@@ -269,12 +322,21 @@ li {
   margin: -14px 0 0;
 }
 
+/* Nazwa stoi obok przycisków, a zdanie ma całą szerokość pod nimi */
 .ciasno .tekst {
-  flex: 1 1 100px;
-  min-width: 0;
+  display: contents;
 }
 
-.ciasno h3 {
+.ciasno .tekst > * {
+  flex: 1 0 100%;
+  order: 1;
+  max-width: none;
+}
+
+.ciasno .tekst > h3 {
+  flex: 1 1 80px;
+  order: 0;
+  min-width: 0;
   font-size: 22px;
 }
 
@@ -283,7 +345,7 @@ li {
 }
 
 .ciasno .cena {
-  order: 1;
+  order: 2;
   flex: 1 0 100%;
   grid-auto-flow: column;
   justify-content: center;

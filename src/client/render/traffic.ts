@@ -1,18 +1,8 @@
 import {type BufferGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, type Scene, Vector3} from 'three'
-import {CHUNK, countDirs, type Dir, DX, DY, opposite, SIDES, tileKey} from '../../shared/geo.ts'
+import {CHUNK, countDirs, DX, DY, opposite, SIDES, tileKey, tileOf} from '../../shared/geo.ts'
 import {isShared} from '../../shared/catalog/mosty.ts'
-import {OFF_ROAD, roadType} from '../../shared/drogi.ts'
-import {
-  type Miejsce,
-  naLinii,
-  type Odcinek,
-  type Plyta,
-  rzut,
-  type Swiatlo,
-  swiatloDla,
-  toSkrzyzowanie,
-  wchodzace
-} from '../../shared/pasy.ts'
+import {carMask, OFF_ROAD, roadType} from '../../shared/drogi.ts'
+import {type Miejsce, naLinii, type Odcinek, type Plyta, rzut, type Swiatlo, toSkrzyzowanie, wchodzace} from '../../shared/pasy.ts'
 import {bridgeTakes} from '../../shared/rail.ts'
 import {hash} from '../../shared/random.ts'
 import {isWater} from '../../shared/worldgen.ts'
@@ -27,7 +17,10 @@ import {levelAt, levelOf} from './line.ts'
 import {CAR_VARIANTS, carShape} from './models/cars.ts'
 import {LENS_OUT, LENSES} from './models/miasto/ulica.ts'
 import {ASPHALT, busStopAt, detail, festive, footing} from './streets.ts'
+import {rysujKreske, ustepowanie} from './ustepowanie.ts'
 
+/** O tyle dalej w prawo stoi auto, które wpuściło tramwaj: jednym bokiem na chodniku */
+const KERB = 0.262
 const NEAR = 36
 const FAR = 44
 const BRAKE = 2.6
@@ -97,6 +90,10 @@ interface Car {
   srodkowy: boolean
   /** Wjechał na rondo w dziewięćdziesiątym ósmym i do dziś nie znalazł zjazdu */
   krazy: boolean
+  /** Jak bardzo wjechało na krawężnik przed tramwajem, 0-1 */
+  kerb: number
+  /** Kto jeszcze zdąży przed tramwajem, 0-1 */
+  nerve: number
   beam: Lamp
 }
 
@@ -118,7 +115,7 @@ function sizeOf(variant: number): Size {
 
 const pose: Miejsce = {x: 0, y: 0, z: 0, angle: 0}
 
-const roads = (x: number, y: number): number => world.road(x, y) & 0b01010101
+const roads = (x: number, y: number): number => carMask(world, x, y)
 const skewed = (x: number, y: number): boolean => (world.rail(x, y) & 0b10101010) !== 0
 
 /** Pole, na którym odcinek się zaczyna, i to, na które z niego wyjeżdża */
@@ -132,9 +129,14 @@ const za = (o: Odcinek): [number, number] => {
   return [Math.floor(p.at(-4)! + DX[o.wyjazd] * 0.02), Math.floor(p.at(-3)! + DY[o.wyjazd] * 0.02)]
 }
 
-/** Czy auto z tła w ogóle tu wjedzie: nie na sam tor tramwajowy i nie na most, który go nie utrzyma */
+/** Ostatnie pole odcinka */
+const koniecPola = (o: Odcinek): [number, number] => {
+  const {p} = o.linia
+  return [Math.floor(p.at(-4)! - DX[o.wyjazd] * 0.02), Math.floor(p.at(-3)! - DY[o.wyjazd] * 0.02)]
+}
+
+/** Czy auto z tła w ogóle tu wjedzie: nie na torowisko i nie na most, który go nie utrzyma */
 const passable = (o: Odcinek, bus: boolean): boolean => {
-  if (o.szyny && o.skret === 0 && !o.krzyz) return false
   if (o.rodzaj === 'tramwaj' || (o.rodzaj === 'bus' && !bus)) return false
   const [x, y] = poczatek(o)
   return o.linia.p[2]! > 0.1 || !isWater(world.kind(x, y)) || bridgeTakes(world, x, y, o.wjazd, 'auto')
@@ -298,7 +300,6 @@ export class Traffic {
   #wersja = -1
   /** Proste kawałki ulic, na których można się pojawić, według kawałka mapy */
   readonly #spots = new Map<number, {x: number; y: number}[]>()
-  readonly #trams = new Set<number>()
   readonly #lit: Plyta[] = []
   #clock = 0
   #thinkAt = 0
@@ -318,15 +319,13 @@ export class Traffic {
     const crossing = world.crossings.get(key)
     return world.obstacles.has(key) || (crossing !== undefined && crossing.category !== 'W' && trainNear(x, y) < 9)
   }
-  /** Światło na skrzyżowaniu. Podmienia je ten, kto umie dać zielone tramwajowi. */
-  light: (x: number, y: number, d: Dir, time: number) => Swiatlo = swiatloDla
   /** O ile jezdnia jest w punkcie wyżej niż poziom drogi: wiadukt i płyty między szynami */
   rise: (x: number, z: number) => number = () => 0
 
   constructor(scene: Scene) {
     this.#scene = scene
     this.#dots = new Dots(scene, 700)
-    this.#signals = new Dots(scene, 480)
+    this.#signals = new Dots(scene, 900)
     this.#shade = new InstancedMesh(shade(), new MeshBasicMaterial({colorWrite: false, depthWrite: false}), 130)
     this.#shade.castShadow = true
     this.#shade.frustumCulled = false
@@ -354,9 +353,9 @@ export class Traffic {
     const jumped = Math.hypot(f.x - this.#fx, f.y - this.#fy) > 20
     this.#fx = f.x
     this.#fy = f.y
+    ustepowanie.update(f.time, this.#clock, f.x, f.y)
     if (this.#clock >= this.#thinkAt || jumped) {
       this.#thinkAt = this.#clock + 0.25
-      this.#watchTrams()
       this.#populate(jumped || !this.#cars.length)
       this.#findSignals()
     }
@@ -379,7 +378,7 @@ export class Traffic {
     if (list) return list
     list = []
     for (let i = 0; i < CHUNK * CHUNK; i++) {
-      if (!c.road[i] || c.rail[i] || c.tram[i]) continue
+      if (!c.road[i] || c.rail[i]) continue
       const [x, y] = [c.cx * CHUNK + (i % CHUNK), c.cy * CHUNK + Math.floor(i / CHUNK)]
       const p = world.mapa.ziemia(x, y)
       if (p && (p.rodzaj === 'prosta' || p.rodzaj === 'pole') && p.odcinki.some(o => o.skret === 0)) list.push({x, y})
@@ -417,7 +416,7 @@ export class Traffic {
     const plyta = world.mapa.ziemia(x, y)
     const list = plyta?.odcinki.filter(o => o.skret === 0) ?? []
     const odc = list[Math.floor(Math.random() * list.length)]
-    if (!plyta || !odc) return
+    if (!plyta || !odc || ustepowanie.zajete(x, y)) return
     const people = world.townAt(x, y)?.population ?? 0
     const kinds = town && people >= 400 ? CITY : VILLAGE
     const variant = odc.rodzaj === 'bus' ? V.bus : kinds[Math.floor(Math.random() * kinds.length)]! % CAR_VARIANTS
@@ -457,6 +456,8 @@ export class Traffic {
       mysli: this.#clock + Math.random() * 2,
       srodkowy: Math.random() < 0.3,
       krazy: false,
+      kerb: 0,
+      nerve: Math.random(),
       beam: {x: 0, z: 0, r: 2.7, color: '#ffe3b0', power: 0.75, angle: 0, cone: 0.42}
     }
     this.#extend(car)
@@ -506,20 +507,6 @@ export class Traffic {
       car.s = hit.s
       car.bok = car.skad = Math.abs(hit.bok) > 0.03 ? hit.bok : 0
       this.#extend(car)
-    }
-  }
-
-  #watchTrams(): void {
-    this.#trams.clear()
-    for (const {motion: m} of world.moving.values()) {
-      let {x, y} = m
-      for (let i = 0; i <= m.dirs.length && i <= m.seg + 2; i++) {
-        if (i >= m.seg - 4 && (i <= m.seg || m.v > 0 || m.target > 0) && world.tram(x, y)) this.#trams.add(tileKey(x, y))
-        const d = m.dirs[i]
-        if (d === undefined) break
-        x += DX[d]
-        y += DY[d]
-      }
     }
   }
 
@@ -661,17 +648,26 @@ export class Traffic {
     }
     if (!high && world.rail(nx, ny) && world.crossings.get(tileKey(nx, ny))?.category !== 'W')
       return left > (skewed(nx, ny) ? -0.3 : -0.12) && (this.closed(nx, ny) || !this.#room(car, after))
-    if (!high && this.#trams.size && left > -0.1 && polaPod(next).some(key => this.#trams.has(key))) return true
+    if (!high && left > -0.1 && this.#tram(car, o, next)) return true
     if (next.ustap && !car.held.includes(next)) return left > -0.25 && !this.#merge(car, next)
     if (!next.krzyz || car.held.includes(next) || left <= -0.25) return false
     const plyta = plytaPod(next)
     if (!plyta) return false
     const urgent = car.variant === V.siren
     const lit = plyta.ramiona?.some(a => a.znak === 'swiatla') && !urgent
-    const light = lit ? this.light(plyta.x, plyta.y, o.wyjazd, this.#time) : 'zielone'
+    const light = lit ? ustepowanie.swiatlo(plyta.x, plyta.y, o.wyjazd, this.#time) : 'zielone'
     const late = light === 'zolte' && left < (car.v * car.v) / (2 * BRAKE)
     const go = (light === 'zielone' || late) && left < 0.5 + (car.v * car.v) / BRAKE && this.#room(car, after)
     return !go || !this.#enter(car, plyta, next)
+  }
+
+  /** Czy zaraz przejedzie tędy tramwaj, któremu trzeba zostawić tory */
+  #tram(car: Car, o: Odcinek, next: Odcinek): boolean {
+    const [x, y] = koniecPola(o)
+    return polaPod(next).some(key => {
+      const q = tileOf(key)
+      return world.tram(q.x, q.y) !== 0 && ustepowanie.czeka(x, y, q.x, q.y, car.nerve)
+    })
   }
 
   /** Włączenie się do ruchu, który ma pierwszeństwo: na rondzie i na węźle */
@@ -782,7 +778,8 @@ export class Traffic {
       const [dx, dz] = [a.x - car.px, a.y - car.pz]
       const ahead = dx * c + dz * n
       // Zaparkowane przy krawężniku nikomu nie przeszkadza, dlatego pas jest wąski
-      if (ahead > 0 && ahead < 1.8 && Math.abs(dz * c - dx * n) < 0.17 && Math.abs(a.z - car.z) < 0.4) best = Math.min(best, ahead - car.size.front - 0.36)
+      if (ahead > 0 && ahead < 1.8 && Math.abs(dz * c - dx * n) < 0.17 && Math.abs(a.z - car.z) < 0.4)
+        best = Math.min(best, ahead - car.size.front - 0.36)
     }
     return best
   }
@@ -814,7 +811,20 @@ export class Traffic {
     const alarmed = this.#hears(car)
     car.aside += ((alarmed ? 1 : 0) - car.aside) * Math.min(1, dt * 3)
     if (alarmed) top *= 0.4
-    const gap = Math.min(this.#gap(car), this.#walker(car))
+    // Tramwaj nie ominie: przed nim się ucieka, a gdy jest tuż za zderzakiem, wjeżdża się na krawężnik
+    const tory = car.z < 0.3 && world.tram(x, y) !== 0
+    const advice = tory ? ustepowanie.rada(x, y) : 'jedz'
+    const off = advice === 'zjedz' && !bend && !car.odc.krzyz
+    car.kerb += ((off ? 1 : 0) - car.kerb) * Math.min(1, dt * (off ? 5 : 2))
+    if (off) top *= car.kerb > 0.85 ? 0 : 0.6
+    else if (advice !== 'jedz') top *= 1.5
+    let gap = Math.min(this.#gap(car), this.#walker(car))
+    if (car.kerb < 0.8 && tory) {
+      const left = ustepowanie.miejsce(car.px, car.pz, car.angle) - car.size.front
+      gap = Math.min(gap, left)
+      // Na zakręcie i skrzyżowaniu nie ma krawężnika, a tramwaj nie zaczeka na auto z tła
+      if (left < 0.1 && !off) car.leaving = true
+    }
     if (car.wait > 0) {
       car.wait -= dt
       top = 0
@@ -887,13 +897,13 @@ export class Traffic {
       side = car.skad * (1 - t * t * (3 - 2 * t))
       yaw = -Math.sign(car.skad) * 6 * t * (1 - t) * 0.16
     }
-    side += car.aside * 0.15
+    side += Math.max(car.aside * 0.15, car.kerb * KERB)
     car.px = x - Math.sin(angle) * side
     car.pz = y + Math.cos(angle) * side
     car.angle = angle + yaw
     car.z = z
     if (!car.uneven) {
-      car.py = levelOf(Math.floor(x), Math.floor(y)) + ASPHALT
+      car.py = levelOf(Math.floor(x), Math.floor(y)) + ASPHALT + car.kerb * 0.025
       car.pitch = 0
       return
     }
@@ -992,8 +1002,11 @@ export class Traffic {
     this.#dots.done()
     for (const p of this.#lit) {
       if (Math.abs(p.x - f.x) > 40 || Math.abs(p.y - f.y) > 40) continue
+      const kreski = ustepowanie.kreski(p)
       for (const {x, z, d} of sygnaly(p)) {
-        const [i, color] = LIGHTS[this.light(p.x, p.y, d, f.time)]
+        const kreska = kreski.find(k => k.d === d)
+        if (kreska) rysujKreske((...a) => this.#signals.add(...a), x, poziom(x, z) + footing(p.x, p.y), z, d, kreska.stan, blink)
+        const [i, color] = LIGHTS[ustepowanie.swiatlo(p.x, p.y, d, f.time)]
         this.#signals.add(
           x - DX[d] * LENS_OUT,
           poziom(x, z) + footing(p.x, p.y) + LENSES[i],

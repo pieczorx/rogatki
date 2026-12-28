@@ -1,5 +1,5 @@
 import {ShapeUtils, Vector2} from 'three'
-import {type Dir, DX, DY, opposite, type Point, tileKey, turn} from '../../shared/geo.ts'
+import {type Dir, DX, DY, hasDir, opposite, type Point, tileKey, turn} from '../../shared/geo.ts'
 import {
   type Brama,
   czytaj,
@@ -23,7 +23,7 @@ import {
   zwezenieW
 } from '../../shared/pasy.ts'
 import {hash} from '../../shared/random.ts'
-import {type RoadType, roadType} from '../../shared/drogi.ts'
+import {footAt, type RoadType, roadType} from '../../shared/drogi.ts'
 import {world} from '../world.ts'
 import {type Shape, shade, type Vec} from './kit.ts'
 import type {Lamp} from './lamps.ts'
@@ -249,6 +249,8 @@ interface Rysunek {
   prosta: boolean
   /** Brzegi rysuje kto inny: węzeł, od którego odchodzą łącznice */
   bezBrzegow?: boolean
+  /** Strony, z których w połowie plastra dochodzi chodnik */
+  chodniki?: readonly (1 | -1)[]
 }
 interface Koniec {
   /** Ile plastrów stąd jest skrzyżowanie; 9 = daleko */
@@ -269,6 +271,8 @@ export const fast = (type: RoadType): boolean => type.key === 'autostrada' || ty
 /** Zebra leży tyle przed krawędzią skrzyżowania, a za nią linia zatrzymania */
 const ZEBRA = [0.05, 0.21] as const
 const STOP = [LINIA - 0.045, LINIA - 0.015] as const
+/** Pasy, do których dochodzi chodnik, leżą na środku plastra */
+const PASY = [0.33, 0.67] as const
 
 export function przekrojNa(b: Pedzel, r: Rysunek): void {
   const {k} = b
@@ -280,6 +284,9 @@ export function przekrojNa(b: Pedzel, r: Rysunek): void {
   const [od, po] = [konce.tyl, konce.przod]
   /** Odcinki `t`, które nie leżą na przejściu dla pieszych */
   const [z0, z1] = [od.far === 0 && od.zebra ? ZEBRA[1] + 0.03 : 0, po.far === 0 && po.zebra ? 1 - ZEBRA[1] - 0.03 : 1]
+
+  // Skrzyżowanie tuż obok ma już swoje pasy, a przez ekspresówkę nie maluje się ich wcale
+  const przejscie = (r.chodniki?.length ?? 0) > 0 && !z0 && z1 === 1 && !szybka && p.srodek !== 'bariera'
 
   // --- Środek ---
   const lewe = p.pasy.findLastIndex(q => q.way < 0)
@@ -295,9 +302,13 @@ export function przekrojNa(b: Pedzel, r: Rysunek): void {
     pas(mR, prawa, 0, 1)
     const [t0, t1] = [od.far === 0 ? 0.24 : 0, po.far === 0 ? 0.76 : 1]
     if (t0) pas(mL, mR, 0, t0)
+    if (przejscie) pas(mL, mR, PASY[0] - 0.04, PASY[1] + 0.04)
     if (t1 < 1) pas(mL, mR, t1, 1)
   } else pas(lewa, prawa, 0, 1)
-  if (dwie) srodek(b, r, mL, mR, szer, z0, z1)
+  if (dwie && przejscie) {
+    srodek(b, r, mL, mR, szer, z0, PASY[0] - 0.04)
+    srodek(b, r, mL, mR, szer, PASY[1] + 0.04, z1)
+  } else if (dwie) srodek(b, r, mL, mR, szer, z0, z1)
 
   // --- Linie między pasami ---
   const [solidA, solidB] = [od.far === 0 ? LINIA + 0.42 : 0, po.far === 0 ? 1 - LINIA - 0.42 : 1]
@@ -314,7 +325,7 @@ export function przekrojNa(b: Pedzel, r: Rysunek): void {
     else if (stop && r.prosta) {
       const [t0, t1] = q.way > 0 ? [1 - 0.95, 1 - LINIA + 0.02] : [LINIA - 0.02, 0.95]
       b.pas(plus(mid, -0.008), plus(mid, 0.008), t0, t1, PAINT_UP, PAINT)
-    } else {
+    } else if (!przejscie) {
       const long = r.long(w(mid, 0.5))
       const n = Math.max(1, Math.round(long))
       const on = szybka ? 0.5 : 0.36
@@ -339,7 +350,7 @@ export function przekrojNa(b: Pedzel, r: Rysunek): void {
     const c = r.c(i)
     if (q.rodzaj === 'bus') {
       b.pas(plus(c, -PAS / 2 + 0.015), plus(c, PAS / 2 - 0.005), 0, 1, ASPHALT + 0.002, KOMUNA)
-      if (r.rytm % 4 === 1 && r.prosta) napis(b, w(c, 0.5), q.way > 0 ? 0.36 : 0.64, q.way, 'BUS')
+      if (r.rytm % 4 === 1 && r.prosta && !przejscie) napis(b, w(c, 0.5), q.way > 0 ? 0.36 : 0.64, q.way, 'BUS')
     }
     const end = q.way > 0 ? po : od
     const along = (back: number): number => (q.way > 0 ? 1 - back : back)
@@ -347,7 +358,8 @@ export function przekrojNa(b: Pedzel, r: Rysunek): void {
       b.pas(plus(c, -PAS / 2 + 0.012), plus(c, PAS / 2 - 0.012), ...rosnaco(along(STOP[1]), along(STOP[0])), PAINT_UP, PAINT)
       const skrety = end.skrety.get(i)
       if (skrety?.size && q.rodzaj !== 'bus') strzalka(b, w(c, along(0.8)), along(0.86), q.way, skrety)
-    } else if (r.prosta && end.far === 2 && p.pasy.filter(k => k.way === q.way).length > 1 && q.rodzaj !== 'bus') {
+    } else if (przejscie) return
+    else if (r.prosta && end.far === 2 && p.pasy.filter(k => k.way === q.way).length > 1 && q.rodzaj !== 'bus') {
       const skrety = end.skrety.get(i)
       if (skrety?.size) strzalka(b, w(c, 0.5), along(0.7), q.way, skrety)
     } else if (r.prosta && !dwie && r.rytm % 3 === 0 && end.far > 1) strzalka(b, w(c, 0.5), along(0.62), q.way, new Set([0]))
@@ -361,13 +373,8 @@ export function przekrojNa(b: Pedzel, r: Rysunek): void {
   })
 
   // --- Zebry z azylem ---
-  for (const [end, way] of [
-    [od, -1],
-    [po, 1]
-  ] as const) {
-    if (end.far !== 0 || !end.zebra || !r.prosta) continue
-    const t = (back: number): number => (way > 0 ? 1 - back : back)
-    const at = t(0.13)
+  const zebra = (a0: number, a1: number, wyspa: readonly [number, number]): void => {
+    const at = (a0 + a1) / 2
     const azyl = dwie && szer(at) > 0.2
     const parts: [number, number][] = azyl
       ? [
@@ -378,15 +385,18 @@ export function przekrojNa(b: Pedzel, r: Rysunek): void {
     for (const [a, c] of parts) {
       const n = Math.max(2, Math.round((c - a - 0.05) / 0.112))
       const step = (c - a - 0.05) / n
-      for (let i = 0; i < n; i++)
-        b.pas(a + 0.025 + step * (i + 0.24), a + 0.025 + step * (i + 0.76), ...rosnaco(t(ZEBRA[1]), t(ZEBRA[0])), PAINT_UP, PAINT)
+      for (let i = 0; i < n; i++) b.pas(a + 0.025 + step * (i + 0.24), a + 0.025 + step * (i + 0.76), a0, a1, PAINT_UP, PAINT)
     }
-    if (azyl) {
-      const [t0, t1] = rosnaco(t(ZEBRA[1] + 0.03), t(0))
+    if (azyl && p.srodek !== 'torowisko') {
+      const [t0, t1] = wyspa
       b.pas(mL, mR, t0, t1, ASPHALT + 0.009, SLABS)
       for (const m of [plus(mL, 0.03), plus(mR, -0.03)]) b.pas(plus(m, -0.018), plus(m, 0.018), t0, t1, ASPHALT + 0.012, '#d9b45a')
     }
   }
+
+  if (r.prosta && od.far === 0 && od.zebra) zebra(ZEBRA[0], ZEBRA[1], [0, ZEBRA[1] + 0.03])
+  if (r.prosta && po.far === 0 && po.zebra) zebra(1 - ZEBRA[1], 1 - ZEBRA[0], [1 - ZEBRA[1] - 0.03, 1])
+  if (przejscie) zebra(PASY[0], PASY[1], [PASY[0] - 0.04, PASY[1] + 0.04])
 
   // --- Pobocze albo chodnik ---
   for (const side of r.bezBrzegow ? [] : ([-1, 1] as const)) {
@@ -408,7 +418,8 @@ function srodek(b: Pedzel, r: Rysunek, mL: Miara, mR: Miara, szer: (t: number) =
   const {p, rytm, seed} = r
   const [t0, t1] = [z0 || (r.konce.tyl.far === 0 ? 0.24 : 0), z1 < 1 ? z1 : r.konce.przod.far === 0 ? 0.76 : 1]
   if (p.srodek === 'linia') {
-    for (const m of [-0.016, 0.016]) b.pas(plus(mL, m - 0.007), plus(mL, m + 0.007), 0, 1, PAINT_UP, PAINT)
+    const [a, c] = r.chodniki?.length ? [z0, z1] : [0, 1]
+    for (const m of [-0.016, 0.016]) b.pas(plus(mL, m - 0.007), plus(mL, m + 0.007), a, c, PAINT_UP, PAINT)
     return
   }
   // Tam, gdzie wysepka robi się za wąska, zostaje z niej sama farba
@@ -479,7 +490,7 @@ function srodek(b: Pedzel, r: Rysunek, mL: Miara, mR: Miara, szer: (t: number) =
   s.look({season: 'trawa'})
   b.pas(plus(mL, CURB), plus(mR, -CURB), a, c, up, GRASS)
   s.look({season: 'odsniezany'})
-  if (!k.high || !r.prosta || szer(0.5) < 0.2) return
+  if (!k.high || !r.prosta || r.chodniki?.length || szer(0.5) < 0.2) return
   const mid = (w(mL, 0.5) + w(mR, 0.5)) / 2
   if (rytm % 4 === 2 && r.konce.tyl.far && r.konce.przod.far) latarnia(b, mid, 0.5, 0, up, [-1, 1])
   else if (r.konce.tyl.far > 0 && r.konce.przod.far > 0) {
@@ -537,7 +548,7 @@ function chodnik(b: Pedzel, r: Rysunek, edge: Miara, side: 1 | -1, half: number)
         s.quad(b.punkt(w(a, t0), t0, up), b.punkt(w(d, t0), t0, up), b.punkt(w(d, t1), t1, up), b.punkt(w(a, t1), t1, up), c)
       }
   }
-  if (!r.prosta || r.konce.tyl.far === 0 || r.konce.przod.far === 0) return
+  if (!r.prosta || r.konce.tyl.far === 0 || r.konce.przod.far === 0 || r.chodniki?.includes(side)) return
   const {rytm} = r
   if ((rytm & 1) === (side > 0 ? 0 : 1)) latarnia(b, w(inner, 0.5) + side * 0.03, 0.5, 0, WALK, [-side])
   if (!k.high) return
@@ -561,7 +572,7 @@ function pobocze(b: Pedzel, r: Rysunek, edge: Miara, side: 1 | -1, half: number)
   b.pas(lo, hi, 0, 1, side > 0 ? 0.024 : 0.012, VERGE, side > 0 ? 0.012 : 0.024)
   b.sciana(out, 0, 1, -0.3, 0.012, '#8f8a62', side)
   if (!fast(r.type)) {
-    if (r.prosta && r.rytm % 2 === 0) b.postaw(U.roadPost(0), w(out, 0.5), 0.5, 0, 1, 0.01)
+    if (r.prosta && r.rytm % 2 === 0 && !r.chodniki?.includes(side)) b.postaw(U.roadPost(0), w(out, 0.5), 0.5, 0, 1, 0.01)
     return
   }
   // Bariera kończy się przed skrzyżowaniem, żeby nie zasłaniać tego, kto i tak nie patrzy
@@ -707,7 +718,12 @@ export function rysujPlaster(k: Kartka, x: number, y: number): void {
     seed: tileKey(q.x, q.y),
     konce: {tyl: koniec(q, opposite(dir), street), przod: koniec(q, dir, street)},
     rytm: dir === 0 || dir === 4 ? q.y & 0xffff : q.x & 0xffff,
-    prosta: true
+    prosta: true,
+    chodniki: ([-1, 1] as const).filter(side => {
+      const [n, d] = side < 0 ? [0, opposite(r2)] : [p.wide - 1, r2]
+      const [tx, ty] = [q.x + DX[r2] * n, q.y + DY[r2] * n]
+      return hasDir(world.road(tx, ty), d) && footAt(world, tx + DX[d], ty + DY[d])
+    })
   })
 }
 

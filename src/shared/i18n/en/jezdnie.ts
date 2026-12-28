@@ -95,6 +95,8 @@ export default {
   '{co}: nie na takiej nawierzchni': '{co}: not on this surface',
   'Z tego wyszłoby za wielkie skrzyżowanie. Zostaw więcej miejsca.': 'That crossroads would be far too big. Leave more room.',
   'Tu jest łuk szerokiej drogi. Najpierw trzeba go zburzyć.': 'There is a wide bend here. Knock it down first.',
+  Chodnik: 'Footpath',
+  'Przez węzeł nikt nie przejdzie na piechotę. Chodnik musi go obejść.': 'Nobody crosses a junction on foot. The path must go round it.',
   'Tu jest rondo albo węzeł. Droga podłącza się do niego z boku.': 'There is a junction here. Roads join it from the side.',
   'Te drogi leżą za blisko siebie. Połącz je tak samo szeroką.': 'These roads are too close together. Join them with one just as wide.',
   'Z cudzej ani gminnej drogi nie wolno zabrać pasa': 'You cannot take a lane off somebody else’s road, or the council’s',

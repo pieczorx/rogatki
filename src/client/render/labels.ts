@@ -11,9 +11,12 @@ import {
 } from 'three'
 import {flagOf} from '../../shared/kraje.ts'
 import {isRock} from '../../shared/worldgen.ts'
+import {fillOf} from '../../shared/zapelnienie.ts'
+import {OSOBA, SKRZYNIA, STOPNIE} from '../ui/zapelnienie.ts'
+import {odKrawedzi, odsun, STRONY, zaslony} from '../ui/zaslony.ts'
 import {world} from '../world.ts'
 
-export type LabelStyle = 'tablica' | 'gracz' | 'miasto' | 'zarobek' | 'krzyk' | 'strata' | 'dzialka' | 'oferta' | 'cena'
+export type LabelStyle = 'tablica' | 'gracz' | 'miasto' | 'zarobek' | 'krzyk' | 'strata' | 'dzialka' | 'oferta' | 'cena' | 'pociag'
 
 const FONT = '"Sofia Sans Extra Condensed Variable", "Arial Narrow", sans-serif'
 const SCALE = 3
@@ -46,6 +49,7 @@ const LOOKS: Record<LabelStyle, Look> = {
   oferta: {size: 23, weight: 800, color: '#2a2118', back: '#ffc83d', frame: '#8a5a10', tall: 0.56, most: 0.04, far: 26},
   cena: {size: 22, weight: 760, color: '#1b2338', back: '#f0d49c', frame: '#c1965a', tall: 0.66, most: 0.038, far: 24},
   strata: {size: 34, weight: 800, color: '#ff7a6b', back: null, outline: '#3a0f14', tall: 0.66, most: 0.052, far: 60},
+  pociag: {size: 25, weight: 700, color: '#fbf8ee', back: '#1d3a66', frame: '#fbf8ee', tall: 0.42, most: 0.036, far: 22},
   krzyk: {size: 28, weight: 800, color: '#23304a', back: '#fffdf6', tall: 0.72, most: 0.07, far: 30}
 }
 
@@ -224,6 +228,122 @@ function draw(text: string, style: LabelStyle, accent: string, flag = ''): Drawn
   return made
 }
 
+export interface TrainLoad {
+  n: number
+  room: number
+  cargo: boolean
+}
+
+/** Tabliczka nad pociągiem: nazwa, gdy ktoś stoi blisko, a obok trzy ludziki albo skrzynie i liczba */
+function drawTrain(name: string, load: TrainLoad | null, key: string): Drawn {
+  const known = textures.get(key)
+  if (known) {
+    known.used = performance.now()
+    return known
+  }
+  const look = LOOKS.pociag
+  const canvas = document.createElement('canvas')
+  const ctx = canvas.getContext('2d')!
+  const font = `${look.weight} ${look.size * SCALE}px ${FONT}`
+  const bold = `800 ${look.size * SCALE}px ${FONT}`
+  const small = `700 ${look.size * 0.72 * SCALE}px ${FONT}`
+  const pad = 9 * SCALE
+  ctx.font = font
+  const nameWide = name ? ctx.measureText(name).width + pad * 2 : 0
+  const [count, of] = load ? [String(load.n), `/${load.room}`] : ['', '']
+  ctx.font = bold
+  const countWide = ctx.measureText(count).width
+  ctx.font = small
+  const ofWide = ctx.measureText(of).width
+  const figure = 1.02 * SCALE
+  const figures = 3 * 16.5 * figure
+  const loadWide = load ? pad + figures + 4 * SCALE + countWide + ofWide + pad : 0
+  const w = Math.ceil(nameWide + loadWide)
+  const h = Math.ceil(look.size * 1.02 * SCALE + pad * 0.9)
+  canvas.width = w + HALO * 2
+  canvas.height = h + HALO * 2
+  ctx.translate(HALO, HALO)
+  const plate = (): void => {
+    ctx.beginPath()
+    ctx.roundRect(0, 0, w, h, 4 * SCALE)
+  }
+  ctx.save()
+  ctx.shadowColor = 'rgba(15, 22, 40, 0.5)'
+  ctx.shadowBlur = 4 * SCALE
+  ctx.shadowOffsetY = 1.4 * SCALE
+  ctx.fillStyle = look.back!
+  plate()
+  ctx.fill()
+  ctx.restore()
+  ctx.save()
+  plate()
+  ctx.clip()
+  ctx.textBaseline = 'middle'
+  const y = h / 2 + SCALE
+  if (load) {
+    const fill = fillOf(load.n, load.room)
+    const {ile, barwa} = STOPNIE[fill]
+    // Komplet odwraca kolory: widać go z daleka także bez rozróżniania barw
+    ctx.fillStyle = fill === 'pelno' ? '#c9402b' : '#132849'
+    ctx.fillRect(nameWide, 0, loadWide, h)
+    ctx.fillStyle = fill === 'pelno' ? '#7d1f12' : barwa
+    ctx.fillRect(nameWide, h - 4 * SCALE, loadWide, 4 * SCALE)
+    const shape = new Path2D(load.cargo ? SKRZYNIA : OSOBA)
+    for (let i = 0; i < 3; i++) {
+      ctx.save()
+      ctx.translate(nameWide + pad + i * 16.5 * figure, (h - 4 * SCALE - 18 * figure) / 2 + SCALE)
+      ctx.scale(figure, figure)
+      if (i < ile) {
+        ctx.fillStyle = fill === 'pelno' ? '#ffffff' : barwa
+        ctx.fill(shape)
+      } else {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)'
+        ctx.lineWidth = 1.5
+        ctx.stroke(shape)
+      }
+      ctx.restore()
+    }
+    const at = nameWide + pad + figures + 4 * SCALE
+    ctx.fillStyle = '#ffffff'
+    ctx.font = bold
+    ctx.fillText(count, at, y - SCALE)
+    ctx.font = small
+    ctx.globalAlpha = 0.8
+    ctx.fillText(of, at + countWide, y)
+    ctx.globalAlpha = 1
+  }
+  if (name) {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.09)'
+    ctx.fillRect(0, 0, nameWide, h / 2)
+    ctx.fillStyle = look.color
+    ctx.font = font
+    ctx.fillText(name, pad, y)
+  }
+  ctx.restore()
+  ctx.strokeStyle = look.frame!
+  ctx.lineWidth = 1.4 * SCALE
+  ctx.beginPath()
+  ctx.roundRect(0.7 * SCALE, 0.7 * SCALE, w - 1.4 * SCALE, h - 1.4 * SCALE, 3.4 * SCALE)
+  ctx.stroke()
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+  texture.minFilter = LinearFilter
+  texture.generateMipmaps = false
+  const made = {texture, ratio: canvas.width / canvas.height, used: performance.now()}
+  textures.set(key, made)
+  if (textures.size > 260) forget()
+  return made
+}
+
+export function setTrainLabel(sprite: Sprite, name: string, load: TrainLoad | null): void {
+  const text = `pociag|${name}|${load ? `${load.n}/${load.room}|${load.cargo}` : ''}`
+  const {texture, ratio} = drawTrain(name, load, text)
+  if (sprite.userData.text === text) return
+  sprite.material.map = texture
+  sprite.material.needsUpdate = true
+  sprite.userData = {text, style: 'pociag', ratio}
+}
+
 /** Najdawniej używane napisy znikają, bo kwoty zarobku nie powtarzają się w nieskończoność */
 function forget(): void {
   const old = [...textures].sort((a, b) => a[1].used - b[1].used).slice(0, 90)
@@ -255,11 +375,112 @@ interface Spot {
   h: number
   weight: number
 }
-const WEIGHT: Partial<Record<LabelStyle, number>> = {miasto: 2000, tablica: 1000, gracz: 500, oferta: 300, dzialka: 200}
-const crowd = new WeakMap<Sprite, {shown: number; hidden: boolean}>()
+const WEIGHT: Partial<Record<LabelStyle, number>> = {miasto: 2000, tablica: 1000, pociag: 700, gracz: 500, oferta: 300, dzialka: 200}
+interface Place {
+  shown: number
+  /** Ustąpił ważniejszej nazwie */
+  hidden: boolean
+  /** Leży pod przyciskami i nie ma dokąd się odsunąć */
+  covered: boolean
+  /** Kiedy ostatnio brakowało miejsca */
+  blocked: number
+  /** Przesunięcie w pikselach i strona, w którą uciekł */
+  dx: number
+  dy: number
+  side: number
+  seen: number
+}
+const crowd = new WeakMap<Sprite, Place>()
 let spots: Spot[] = []
 let frame = -1
+let clock = 0
+let step = 0
 const at = new Vector3()
+
+/** O ile własnych wysokości napis może odejść od swojego miejsca. Imię ma zostać przy głowie, a cena musi być widoczna. */
+const DRIFT: Partial<Record<LabelStyle, number>> = {
+  miasto: 5,
+  tablica: 3,
+  cena: 5,
+  pociag: 2.5,
+  oferta: 2,
+  dzialka: 2,
+  gracz: 1.6,
+  krzyk: 1.2
+}
+/** Najszybszy zwykły ruch napisu w pikselach na sekundę. Za krawędzią przycisku idzie dokładnie, a dalszą drogę płynie. */
+const GLIDE = 420
+
+/**
+ * Odsuwa napis spod stałych elementów ekranu, najkrótszą drogą. `tall` i `wide` to jego wielkość w świecie.
+ * Gdy za daleko, napis gaśnie. Zmienia tylko macierz do rysowania, prawdziwe miejsce zostaje.
+ */
+function dodge(place: Place, sprite: Sprite, style: LabelStyle, camera: PerspectiveCamera, wide: number, tall: number): void {
+  const drift = DRIFT[style]
+  const {szer, wys} = zaslony
+  if (!drift || !tall || !szer) {
+    place.covered = false
+    return
+  }
+  at.setFromMatrixPosition(sprite.matrixWorld).applyMatrix4(camera.matrixWorldInverse)
+  const deep = -at.z
+  if (deep <= camera.near) return
+  /** Ile świata mieści się w jednym pikselu na tej głębokości */
+  const pixel = (2 * deep * Math.tan((camera.fov * Math.PI) / 360)) / wys
+  at.applyMatrix4(camera.projectionMatrix)
+  let x = ((at.x + 1) / 2) * szer
+  let y = ((1 - at.y) / 2) * wys
+  const w = wide / 2 / pixel
+  const h = tall / 2 / pixel
+  // Szerokie tablice z nazwami zostają na ekranie w całości, dopóki widać miejsce, o którym mówią
+  const edge = style === 'miasto' || style === 'tablica'
+  const ex = edge ? odKrawedzi(x, w, szer) : 0
+  const ey = edge ? odKrawedzi(y, h, wys) : 0
+  x += ex
+  y += ey
+  let long = Infinity
+  let best = Infinity
+  let side = 0
+  for (let i = 0; i < STRONY.length; i++) {
+    const ile = odsun(x, y, w, h, STRONY[i]!)
+    // Raz wybrana strona zostaje, dopóki inna nie jest wyraźnie bliżej
+    const cost = ile * (i === place.side ? 0.7 : 1)
+    if (cost < best) {
+      long = ile
+      best = cost
+      side = i
+    }
+    if (!ile) break
+  }
+  const away = long > h * 2 * drift
+  if (away) place.blocked = clock
+  // Po zgaśnięciu wraca dopiero, gdy miejsce jest od chwili, żeby nie migał na granicy
+  place.covered = away || (place.covered && clock - place.blocked < 500)
+  // Nowy albo niewidoczny napis pojawia się od razu na swoim miejscu, a nie w drodze do niego
+  const fresh = clock - place.seen > 300 || place.shown < 0.05
+  if (!place.covered) {
+    const tx = STRONY[side]![0] * long
+    const ty = STRONY[side]![1] * long
+    const gx = tx - place.dx
+    const gy = ty - place.dy
+    const gap = Math.hypot(gx, gy)
+    const move = fresh ? gap : Math.min(gap, Math.max(GLIDE * step, gap * (1 - Math.exp(-9 * step))))
+    if (gap > 0.01) {
+      place.dx += (gx / gap) * move
+      place.dy += (gy / gap) * move
+    } else {
+      place.dx = tx
+      place.dy = ty
+    }
+    place.side = long ? side : -1
+  } else if (fresh) place.shown = 0
+  if (!place.dx && !place.dy && !ex && !ey) return
+  const m = sprite.matrixWorld.elements
+  const c = camera.matrixWorld.elements
+  const right = (place.dx + ex) * pixel
+  const up = -(place.dy + ey) * pixel
+  for (let i = 0; i < 3; i++) m[12 + i]! += c[i]! * right + c[4 + i]! * up
+}
 
 function settle(): void {
   const taken: Spot[] = []
@@ -274,13 +495,22 @@ function settle(): void {
 /** Ile z napisu widać, 0-1. O tym, kto ustępuje, decyduje poprzednia klatka, bo w trakcie rysowania nie znamy jeszcze reszty. */
 function room(sprite: Sprite, style: LabelStyle, camera: PerspectiveCamera, now: number, far: number, wide: number, tall: number): number {
   const weight = WEIGHT[style]
-  if (!weight) return 1
+  if (!weight && !DRIFT[style]) return 1
   if (now !== frame) {
     settle()
     frame = now
+    const time = performance.now()
+    step = Math.min(0.05, (time - clock) / 1000)
+    clock = time
   }
   let state = crowd.get(sprite)
-  if (!state) crowd.set(sprite, (state = {shown: 1, hidden: false}))
+  if (!state) crowd.set(sprite, (state = {shown: 1, hidden: false, covered: false, blocked: 0, dx: 0, dy: 0, side: -1, seen: 0}))
+  dodge(state, sprite, style, camera, wide, tall)
+  state.seen = clock
+  if (!weight || state.covered) {
+    state.shown += ((state.covered ? 0 : 1) - state.shown) * 0.2
+    return state.shown < 0.02 ? 0 : state.shown
+  }
   at.setFromMatrixPosition(sprite.matrixWorld).project(camera)
   const unit = far * Math.tan((camera.fov * Math.PI) / 360)
   // Nazwa, która już jest na ekranie, ma pierwszeństwo, inaczej dwie równe migałyby na zmianę

@@ -1,5 +1,6 @@
 import {BufferAttribute, BufferGeometry, Mesh, MeshDepthMaterial, MeshStandardMaterial, RGBADepthPacking} from 'three'
 import {CHUNK, DX, DY, SIDES} from '../../shared/geo.ts'
+import {type Pier, pierOn, pierStands} from '../../shared/pomosty.ts'
 import {hash, noise2} from '../../shared/random.ts'
 import {isRock, isWater, Terrain} from '../../shared/worldgen.ts'
 import {type ClientChunk, world} from '../world.ts'
@@ -223,6 +224,20 @@ function forestTree(x: number, y: number, h: number): TreeKind {
   return h % 6 === 0 ? 'brzoza' : h % 3 ? 'dab' : 'lipa'
 }
 
+/** Pola kawałka, na których stoi coś wyższego od człowieka. Kto stawia rzecz do oglądania, patrzy tu, czy jej nie zasłoni. */
+export const wysokie = new Map<number, Uint8Array>()
+const WYSOKO = 0.8
+const wzrost = new WeakMap<Shape, number>()
+function heightOf(s: Shape): number {
+  let top = wzrost.get(s)
+  if (top === undefined) {
+    top = 0
+    for (let i = 1; i < s.position.length; i += 3) top = Math.max(top, s.position[i]!)
+    wzrost.set(s, top)
+  }
+  return top
+}
+
 /** Krowy, owce i kozy stoją w geometrii kawałka, ale do albumu też się liczą */
 export const livestock = new Map<number, Animal[]>()
 
@@ -231,13 +246,20 @@ export function natureLayer(c: ClientChunk): Built {
   refreshGround(c)
   const tame: Animal[] = []
   livestock.set(c.key, tame)
+  const tall = new Uint8Array(CHUNK * CHUNK)
+  wysokie.set(c.key, tall)
   const batch = new Batch()
   const quarters = new Map<number, Grove>()
   const sunken = new Batch()
   const x0 = c.cx * CHUNK
   const y0 = c.cy * CHUNK
 
+  const mark = (shape: Shape, x: number, z: number, scale: number): void => {
+    const [i, j] = [Math.floor(x) - x0, Math.floor(z) - y0]
+    if (i >= 0 && j >= 0 && i < CHUNK && j < CHUNK && heightOf(shape) * scale > WYSOKO) tall[j * CHUNK + i] = 1
+  }
   const plant = (shape: Shape, x: number, y: number, z: number, turn: number, scale: number, tint: number): void => {
+    mark(shape, x, z, scale)
     if (shape instanceof Plant) {
       // Osobno na każdą ćwiartkę, żeby karta pomijała las spoza kadru
       const quarter = (x - x0 < CHUNK / 2 ? 0 : 1) + (z - y0 < CHUNK / 2 ? 0 : 2)
@@ -252,6 +274,12 @@ export function natureLayer(c: ClientChunk): Built {
     const x = x0 + (i % CHUNK)
     const y = y0 + (i >> 5)
     if (!free(x, y)) continue
+    const pier = pierOn(world.gen, x, y)
+    if (pier && pierStands(world, pier)) {
+      // Przez deski nic nie przerasta, a wejście z brzegu zostaje wolne
+      if (pier.x === x && pier.y === y) dock(pier)
+      continue
+    }
     const h = hash(x, y, 77)
     const roll = (h >>> 16) / 65536
     const px = x + 0.5 + ((h & 255) / 255 - 0.5) * 0.6
@@ -273,7 +301,11 @@ export function natureLayer(c: ClientChunk): Built {
       const [ox, oz] = [x + 0.5 + ((q & 255) / 255 - 0.5) * 0.9, y + 0.5 + (((q >>> 8) & 255) / 255 - 0.5) * 0.9]
       if (Math.hypot(ox - px, oz - pz) > 0.3) plant(shape, ox, world.ground(ox, oz), oz, (q >>> 16) / 9000, scale, tint)
     }
-    const prop = (what: PropKind, spin = turn): void => batch.add(propShape(what, h), px, ground, pz, spin)
+    const prop = (what: PropKind, spin = turn): void => {
+      const shape = propShape(what, h)
+      mark(shape, px, pz, 1)
+      batch.add(shape, px, ground, pz, spin)
+    }
     const inTown = world.townAt(x, y) !== undefined
     const track = around(x, y, railed)
     if (flora) {
@@ -529,18 +561,15 @@ export function natureLayer(c: ClientChunk): Built {
     else if (kind === Terrain.RIVER && depth > 0.25 && roll > 0.93)
       batch.add(midstreamShape(h), px, WATER_LEVEL, pz, turn, 0.8 + (h % 30) / 60)
     else if (kind === Terrain.RIVER && depth < 0.35 && roll > 0.86) batch.add(lilyShape(h), px, WATER_LEVEL + 0.012, pz, turn, 0.9)
-    // Pomost stoi na brzegu jeziora i patrzy na wodę
-    if (kind === Terrain.LAKE && h % 23 === 0) {
-      const d = SIDES.find(
-        s => !isWater(world.kind(x - DX[s], y - DY[s])) && [1, 2, 3].every(k => isWater(world.kind(x + DX[s] * k, y + DY[s] * k)))
-      )
-      if (d === undefined || !free(x - DX[d], y - DY[d])) return
-      const spin = Math.atan2(-DY[d], DX[d])
-      const [mx, mz] = [x + 0.5 - DX[d] * 0.45, y + 0.5 - DY[d] * 0.45]
-      batch.add(pierShape(h), mx, 0.02, mz, spin)
-      const [sx, sz] = [-DY[d], DX[d]]
-      batch.add(boatShape(h), mx + DX[d] * 1.1 + sx * 0.52, WATER_LEVEL + 0.03, mz + DY[d] * 1.1 + sz * 0.52, spin + 0.12)
-    }
+  }
+
+  /** Pomost stoi na brzegu jeziora i patrzy na wodę. Po jego deskach się chodzi, więc miejsce liczy `pomosty.ts`. */
+  function dock({x, y, dir: d, seed}: Pier): void {
+    const spin = Math.atan2(-DY[d], DX[d])
+    const [mx, mz] = [x + 0.5 - DX[d] * 0.45, y + 0.5 - DY[d] * 0.45]
+    batch.add(pierShape(seed), mx, 0.02, mz, spin)
+    const [sx, sz] = [-DY[d], DX[d]]
+    batch.add(boatShape(seed), mx + DX[d] * 1.1 + sx * 0.52, WATER_LEVEL + 0.03, mz + DY[d] * 1.1 + sz * 0.52, spin + 0.12)
   }
 
   /** Góry: świerki na niskich półkach, piargi w żlebach, iglice na graniach */

@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue'
 import {type ItemType, ITEMS} from '../../../shared/catalog/rzeczy.ts'
-import {deliveryFee, deliveryMs, SMS_LENGTH} from '../../../shared/handel.ts'
+import {courierMs, deliveryFee, SMS_LENGTH} from '../../../shared/handel.ts'
+import {distance} from '../../../shared/geo.ts'
 import {locale, msg, say, tr} from '../../../shared/i18n/tlumacz.ts'
 import type {Delivery, Friend, ShopDetails, Sms} from '../../../shared/protocol.ts'
 import {refreshPhone, talk} from '../../cechy/telefon.ts'
 import {act, actions, openPanel, phone, serverNow, toast, ui} from '../../state.ts'
+import {world} from '../../world.ts'
+import {celuj, maKompas} from '../../trop.ts'
 import Bilet from '../Bilet.vue'
 import Bryla from '../Bryla.vue'
 import type {NazwaBryly} from '../bryly.ts'
@@ -13,6 +16,7 @@ import Flaga from '../Flaga.vue'
 import Ikona from '../Ikona.vue'
 import Pewne from '../Pewne.vue'
 import Rzecz from '../Rzecz.vue'
+import Tekst from '../Tekst.vue'
 import {godzina, kwota} from '../slowa.ts'
 import Twarz from '../Twarz.vue'
 import Zdanie from '../Zdanie.ts'
@@ -136,6 +140,10 @@ function gdzie(z: Friend): void {
   openPanel({kind: 'mapa'})
   actions.lookAt(z.at.x, z.at.y)
 }
+async function naKompas(id: number): Promise<void> {
+  await celuj(id)
+  openPanel(null)
+}
 const usun = async (id: number, blokada = false): Promise<void> => {
   if (await act(blokada ? {t: 'zablokuj', player: id, on: true} : {t: 'usun-znajomego', player: id})) ekran.value = 'znajomi'
 }
@@ -157,8 +165,8 @@ const adres = computed(() => stan.value?.homes.find(h => h.id === dom.value) ?? 
 const kurs = computed(() => {
   const s = stan.value?.shops.find(x => x.id === sklep.value?.id)
   if (!s || !adres.value) return null
-  const far = Math.hypot(s.x - adres.value.x, s.y - adres.value.y)
-  return {cena: deliveryFee(far), ms: deliveryMs(far)}
+  const {x, y} = adres.value
+  return {cena: deliveryFee(distance(s.x, s.y, x, y)), ms: courierMs(s, adres.value, world.biome(x, y), serverNow())}
 })
 
 async function wejdz(id: number): Promise<void> {
@@ -296,12 +304,15 @@ const tytul = computed(() => {
             <button v-if="osoba.at" type="button" class="guzik" @click="gdzie(osoba)">
               <Ikona znak="mapa" /> {{ tr('Pokaż na mapie') }}
             </button>
+            <button v-if="maKompas()" type="button" class="guzik" @click="naKompas(osoba.id)">
+              <Ikona znak="cel" /> {{ tr('Prowadź kompasem') }}
+            </button>
             <Pewne :opis="tr('Usuń numer')" :pytanie="tr('Usunąć z rozmową?')" ikona="kosz" @tak="usun(osoba.id)" />
             <Pewne :opis="tr('Zablokuj')" :pytanie="tr('Na pewno zablokować?')" ikona="zamknij" @tak="usun(osoba.id, true)" />
           </div>
           <ul ref="lista" class="ekran dymki przewijane" aria-live="polite">
             <li v-for="(s, i) in dymki" :key="`${s.at}-${i}`" :class="{mój: s.mine, dalej: dymki[i - 1]?.mine === s.mine}">
-              <p>{{ s.text }}</p>
+              <p><Tekst :t="s.text" /></p>
               <small v-if="dymki[i + 1]?.mine !== s.mine" class="liczba">{{ kiedy(s.at) }}</small>
             </li>
             <li v-if="!dymki.length" class="pusto">{{ tr('Pierwsza wiadomość jest najtrudniejsza. „Hej” wystarczy.') }}</li>

@@ -2,6 +2,8 @@ import {Color, type Scene} from 'three'
 import {BIOME_IDS, type BiomeId, weatherIn, yearIn} from '../../shared/biomy.ts'
 import type {Weather, Year} from '../../shared/climate.ts'
 import {clamp} from '../../shared/geo.ts'
+import {windAt} from '../../shared/wiatr.ts'
+import {serverNow} from '../state.ts'
 import {env} from './env.ts'
 import {blendAt} from './paleta.ts'
 import type {Stage} from './stage.ts'
@@ -107,6 +109,8 @@ function tint(stage: Stage): void {
   const much = one[3] + (two[3] - one[3]) * t
   const {fog, clouds} = stage.weather
   env.wet.value = wet
+  const {angle} = windAt(serverNow())
+  env.wind.value.set(Math.cos(angle), stage.weather.wind, Math.sin(angle))
   // W nocy i pod chmurami rządzi granat i szarość, a nie kraina
   const day = (1 - env.night.value) * (1 - clamp(clouds - 0.4, 0, 1) * 0.5)
   low.copy(one[0]).lerp(two[0], t)

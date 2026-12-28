@@ -1,6 +1,6 @@
 There are few rules, because everyone only remembers one of them anyway: don't stand on the track.
 
-> - The game is free and there is nothing in it to buy.
+> - Playing is free. Only two things cost real money: a banner with your own picture, and turning the adverts off.
 > - You may derail a train. You may not be vile to a person.
 > - The złoty in the game is not money.
 > - Look after your character code. We don't issue replacements.
@@ -9,7 +9,7 @@ There are few rules, because everyone only remembers one of them anyway: don't s
 
 Rogatki is a browser game in which everyone builds in one shared world. It is provided by: {kto}.
 
-The agreement starts when you press Play and ends when you stop playing. It costs nothing, there is no notice period and no survey asking why you are leaving us. You can also [delete your character](@prywatnosc#usun).
+The agreement starts when you press Play and ends when you stop playing. Playing costs nothing, there is no notice period and no survey asking why you are leaving us. You can also [delete your character](@prywatnosc#usun).
 
 ## What you need {#sprzet}
 
@@ -46,17 +46,75 @@ Is somebody breaking the law or these rules? [Open an issue]({zgloszenia}) and s
 
 A person reads them, not a machine. Depending on how serious it is, we may change a name, delete a message, delete a character or block access to the game. If there is a way to reach you, we will tell you what we are doing and why. Disagree? Reply in the same place and we will look again.
 
+## Buying things for real money {#zakupy}
+
+Seller: {sprzedawca}.
+
+There are two things to buy, and neither gives you an advantage in the game. By paying, you help keep the server running.
+
+- **A banner with your own picture:** {cena-banera} per month. You can take it down, put it up somewhere else and change its picture at no extra charge.
+- **The game without adverts:** {cena-reklam}. You pay once and the adverts are gone for good, which means for as long as the game runs.
+
+Neither is a subscription. You pay once and nothing renews by itself.
+
+These are the final prices. You pay on Stripe's own page and we never see your card number. The confirmation goes to the email address you give when paying.
+
+You get what you bought as soon as Stripe confirms the payment. That usually takes a few seconds, although a bank transfer may take longer. A purchase belongs to your character, so if you lose the character, you lose the purchase too. If you are under 18, ask a parent or guardian first.
+
+### How long a banner's month lasts {#miesiac}
+
+- **It starts** when others can first see your banner, so once it is both approved and standing. Waiting for approval costs you nothing.
+- **It then runs** without a break, even if you take the banner down, move it or change the picture.
+- **It ends** at the end of the day with the same number in the next month: from 5 March to 5 April. From 31 January it lasts until the last day of February. Polish time counts.
+- **You can extend it** at the same price from the banner's panel, up to a year ahead. The new month begins where the last one ends.
+
+When the time is up, the banner disappears from the game and the picture waits another 60 days in case you extend it. After that we delete it.
+
+### Changing your mind {#odstapienie}
+
+You can cancel a contract made online within 14 days without giving a reason.
+
+- **A banner** is a service for a fixed period. At the till you ask for it to start before the 14 days are over. If you then cancel, you pay only for the time that has passed: we spread the price evenly over the month and return the rest. A month that hasn't started is refunded in full. A month used to the end can no longer be cancelled. Each payment has its own 14 days.
+- **The game without adverts** is digital content you get straight away. At the till you agree to that and confirm that it ends your right to cancel. Without that consent we can't sell you anything.
+
+To cancel, open your banner in the game, choose "Cancel the contract" and confirm. You can also send the seller a plain statement, such as "I am cancelling the contract for the banner I bought on 5 March". The money goes back the way it came, within 14 days at the latest.
+
+If you cancel twice in a month, we won't sell you another banner for a few weeks.
+
+### When something doesn't work {#zwroty}
+
+If something you bought doesn't work as described here, [tell us]({zgloszenia}). We will fix it, and if we can't, we will refund you and what you bought will disappear. The money goes back the same way it came, usually within 5 to 10 working days. If somebody disputes a payment with their bank, what they bought is hidden until that is settled. If we ever switch the game off, we will refund the unused time on banners.
+
+## Players' banners {#banery}
+
+Only upload what you have the right to use: your own drawing, your own photo, the sign of your own pie shop. The rules from [Chat, characters and place names](#czat) apply, with one difference: you may advertise something of your own. On top of that:
+
+- No nudity, violence or hatred.
+- No photos, logos or drawings belonging to other people unless they have agreed.
+- Nothing the law doesn't allow to be advertised.
+
+**A person looks at every picture before anyone else sees it.** There is only one of them, so it may take a while. The same goes for a changed picture, and until then the old one stays up.
+
+- If we reject the first picture, the banner disappears and you get all your money back.
+- If we only reject a change, the old picture stays or you upload another. There is no refund, because the banner is still yours.
+- If we take down a banner that breaks the rules, we refund the current month and all the following ones.
+- Your first banner has to be approved before you can buy a second. After two rejections the banner till closes until we decide you can try again.
+
+Something nasty on somebody's banner? Click it in the game and choose "Report". After several reports the banner is hidden until we have looked at it again. We show the reason for every refusal in the game. If you disagree, [write to us]({zgloszenia}) and we will check again.
+
+Your banner stands on your own plot. If the land changes hands, the new owner may take the banner down, and it then goes back to your storage.
+
 ## Money that isn't {#pieniadze}
 
 The złoty in the game only pretends to be the real one. You can't buy it, cash it in or swap it for anything outside the game. The same goes for plots, trains and wonders of the world. Your deed to the Eyeful Tower will not impress a solicitor.
 
-## Your character code {#kod}
+## Your character code and account {#kod}
 
-There are no accounts. Your character is opened by a key kept in your browser, which the game calls a code. Lose it and you lose the character. We can't recover it, because we don't know it either. Copy it from the game's settings, where it says how to play on another device, and don't give it to anyone.
+Your character is opened by a key kept in your browser, which the game calls a code. Lose it without having an account and you lose the character: we can't recover the code, because we don't know it either. The easiest way out is an account, because then you only need to sign in. If you would rather not have one, copy the code from the game's settings, where it says how to play on another device. Don't give your character code, or a code from an email, to anyone.
 
 ## What we are not responsible for {#odpowiedzialnosc}
 
-The game is free, unfinished and comes as it is. It may freeze, forget the last few seconds or, after a big change to the map, start the world again. One day we may switch it off, and if so we will say so on this page beforehand.
+The game is unfinished and comes as it is. It may freeze, forget the last few seconds or, after a big change to the map, start the world again. One day we may switch it off, and if so we will say so on this page beforehand.
 
 As far as the law allows, we are not responsible for losses in the game, for downtime or for what other players write. Nothing in these terms takes away your statutory rights as a consumer, or excludes liability for harm caused on purpose.
 
@@ -68,7 +126,7 @@ Something not working? [Report it]({zgloszenia}) and tell us what happened and w
 
 The code, models, drawings and texts belong to the author of the game, and the flags, fonts and recordings to the people credited in the [repository]({repo}). Take and publish as many screenshots, videos and streams as you like, adverts included. For anything else, ask first.
 
-Whatever you write in the game is yours. You only let us show it in the game and on this website, for example your character's name among the top players.
+Whatever you write in the game or upload to it is yours. You only let us store it and show it in the game, in screenshots of it and on this website, for example your character's name among the top players or your banner by the road.
 
 Rogatki has no connection with any railway operator or maker of trains and cars. Any resemblance to real vehicles is intentional. Any delays are a coincidence.
 

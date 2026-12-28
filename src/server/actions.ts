@@ -2,6 +2,7 @@ import type {StampId} from '../shared/album.ts'
 import type {Action, ActionResult} from '../shared/protocol.ts'
 import {photograph} from './do/album.ts'
 import {doAutos} from './do/auta.ts'
+import {doBody} from './do/cialo.ts'
 import {doBuildings} from './do/budynki.ts'
 import * as build from './do/build.ts'
 import * as fishing from './do/fishing.ts'
@@ -14,12 +15,16 @@ import {doKompas} from './do/kompas.ts'
 import {doMisje} from './do/misje.ts'
 import {doBridges} from './do/mosty.ts'
 import {doOzdoby} from './do/ozdoby.ts'
+import {doSalony} from './do/salony.ts'
 import {doSignals} from './do/semafory.ts'
+import {survey} from './do/rozeznanie.ts'
 import {doShops} from './do/sklepy.ts'
 import {doStatki} from './do/statki.ts'
 import {doPhone} from './do/telefon.ts'
+import {doReklamy} from './do/reklamy.ts'
 import * as town from './do/town.ts'
-import {type Doer, int, layer, text, tile, tiles} from './do/wejscie.ts'
+import {doUnions} from './do/unia.ts'
+import {type Doer, dir, int, layer, text, tile, tiles} from './do/wejscie.ts'
 import {doWezly} from './do/wezly.ts'
 import {doLand} from './do/ziemia.ts'
 import {type Game, refuse} from './game.ts'
@@ -41,7 +46,6 @@ const DRY_HANDS: ReadonlySet<Action['t']> = new Set([
   'stacja',
   'budynek',
   'zburz-budynek',
-  'zaloz-miasto',
   'krowa'
 ] satisfies Action['t'][])
 
@@ -53,7 +57,25 @@ let doers: readonly Doer[] | null = null
 
 export function act(g: Game, p: Player, a: Action): ActionResult {
   if (DRY_HANDS.has(a.t) && p.riding === null && g.canSwim(p.x, p.y)) refuse('Najpierw na brzeg. Plany już zamokły.')
-  doers ??= [doLand, doBuildings, doRoads, doWezly, doBridges, doSignals, doAutos, doShops, doPhone, doStatki, doOzdoby, doMisje, doKompas]
+  doers ??= [
+    doLand,
+    doBuildings,
+    doRoads,
+    doWezly,
+    doBridges,
+    doSignals,
+    doStatki,
+    doAutos,
+    doShops,
+    doPhone,
+    doOzdoby,
+    doMisje,
+    doKompas,
+    doReklamy,
+    doUnions,
+    doBody,
+    doSalony
+  ]
   for (const run of doers) {
     const result = run(g, p, a)
     if (result) return result
@@ -61,21 +83,25 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
   const done = (id?: number): ActionResult => (id === undefined ? {ok: true} : {ok: true, id})
   switch (a.t) {
     case 'tor':
-      return done(build.layTrack(g, p, layer(a.layer), tiles(a.path)))
+      return done(build.layTrack(g, p, layer(a.layer), tiles(a.path), int(a.bed ?? 0)))
     case 'zburz-tor':
       return done(build.removeTrack(g, p, layer(a.layer), tiles(a.tiles)))
     case 'trakcja':
       return done(build.wireTrack(g, p, tiles(a.tiles)))
     case 'stacja': {
       const at = tile(a.x, a.y)
-      return done(build.buildStation(g, p, layer(a.layer), at.x, at.y))
+      return done(build.buildStation(g, p, layer(a.layer), at.x, at.y, a.axis === undefined ? undefined : dir(a.axis)))
+    }
+    case 'rozeznanie': {
+      const at = tile(a.x, a.y)
+      return {ok: true, rozeznanie: survey(g, layer(a.layer), at.x, at.y)}
     }
     case 'ulepsz-stacje':
       return done(build.upgradeStation(g, p, int(a.id)))
     case 'zburz-stacje':
       return done(build.removeStation(g, p, int(a.id)))
     case 'nazwij-stacje':
-      return done(build.renameStation(g, p, int(a.id), text(a.name)))
+      return done(build.renameStation(g, p, int(a.id), a))
     case 'ulepsz-przejazd':
       return done(build.upgradeCrossing(g, p, tile(a.x, a.y)))
     case 'tabliczka':
@@ -99,7 +125,7 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     case 'maluj':
       return done(rail.paint(g, p, int(a.train), int(a.index), a.paint))
     case 'nazwij-pociag':
-      return done(rail.renameTrain(g, p, int(a.train), text(a.name)))
+      return done(rail.renameTrain(g, p, int(a.train), a))
     case 'wsiadz':
       return done(rail.board(g, p, int(a.train)))
     case 'wysiadz':
@@ -114,15 +140,15 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
       return done(rail.hire(g, p, int(a.train), Array.isArray(a.stops) ? a.stops.map(int) : refuse('Brak stacji')))
     case 'zwolnij':
       return done(rail.fire(g, p, int(a.train)))
+    case 'zasieg':
+      return {ok: true, reach: rail.reach(g, p, int(a.train), Array.isArray(a.stops) ? a.stops.slice(0, 12).map(int) : [], a.name)}
+    case 'nazwy':
+      return {ok: true, places: (Array.isArray(a.ids) ? a.ids.slice(0, 100).map(int) : []).flatMap(id => g.placeOf(id) ?? [])}
     case 'pociagi':
       return {ok: true, trains: rail.listTrains(g, p)}
 
-    case 'zaloz-miasto': {
-      const at = tile(a.x, a.y)
-      return done(town.found(g, p, at.x, at.y, text(a.name)))
-    }
     case 'nazwij-miasto':
-      return done(town.rename(g, p, int(a.town), text(a.name)))
+      return done(town.rename(g, p, int(a.town), a))
     case 'miasto':
       return {ok: true, town: town.details(g, int(a.town))}
     case 'ranking':
@@ -140,9 +166,6 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
       return done()
     case 'daj':
       fun.give(g, p, int(a.player), a.money, a.find)
-      return done()
-    case 'kup-pojazd':
-      fun.buyGear(g, p, a.gear)
       return done()
     case 'pojazd':
       fun.mount(g, p, a.gear)

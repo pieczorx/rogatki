@@ -3,6 +3,7 @@ import {RUN_SPEED, WALK_SPEED} from '../../shared/balance.ts'
 import type {Look} from '../../shared/characters.ts'
 import {DX, DY} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
+import {planksAt} from '../../shared/pomosty.ts'
 import type {Effect} from '../../shared/protocol.ts'
 import {PERSON_TALL} from '../../shared/skala.ts'
 import {titleOf} from '../../shared/titles.ts'
@@ -15,6 +16,7 @@ import {Bits} from './chars/bits.ts'
 import {Cast} from './chars/cast.ts'
 import {Crowd} from './chars/crowd.ts'
 import {known, lookKey} from './chars/figure.ts'
+import {UNLIT} from './chars/jednoslady.ts'
 import {type Seating, seatOf} from './chars/seating.ts'
 import {hatch, put} from './chars/things.ts'
 import {Rings} from './chars/rings.ts'
@@ -52,7 +54,7 @@ interface Puppet {
 
 const MAX_FIGURES = 140
 
-/** W tunelu sylwetka przebijałaby całą górę */
+/** Nad pociągiem w tunelu skała się rozchyla, więc sylwetka tylko by przeszkadzała; pieszemu nikt jej nie rozchyli */
 const buried = (x: number, z: number): boolean => {
   const [tx, tz] = [Math.floor(x), Math.floor(z)]
   return isRock(world.kind(tx, tz)) && (world.rail(tx, tz) !== 0 || world.tram(tx, tz) !== 0)
@@ -76,6 +78,8 @@ export class People {
   #eyes = 0
   /** Czyjejś postaci nie widać, bo właśnie zbiera się do kupy */
   gone: number | null = null
+  /** Kto unosi się nad ziemią, na przykład na latającym dywanie, i jak wysoko */
+  readonly lifted = new Map<number, number>()
   /** Ktoś wpadł do wody; siła 0-1 */
   splashed: (x: number, y: number, force: number) => void = () => {}
   /** Czyjaś ręka weszła w wodę */
@@ -83,6 +87,8 @@ export class People {
   readonly #rings: Rings
   /** Miejsce w pociągu dla pasażera, licząc od czoła; podaje je ten, kto rysuje pociągi */
   ride: (train: number, behind: number) => Seat | null = () => null
+  /** Miejsce na pokładzie; podaje je ten, kto rysuje statki */
+  deck: (statek: number, player: number) => {x: number; y: number; z: number; yaw: number; sits: boolean} | null = () => null
 
   constructor(scene: Scene) {
     this.#scene = scene
@@ -192,7 +198,7 @@ export class People {
       const mine = w.info.id === me
       const p = this.#puppet(w, w.info.look)
       const {doing: d, actor} = p
-      d.scale = w.info.riding === null ? big : 1
+      d.scale = w.info.riding === null && w.info.statek == null ? big : 1
       d.swims = false
       let seat: Seat | null = null
       let roof: number | null = null
@@ -209,6 +215,8 @@ export class People {
         if (!seat || !place) return
         roof = place.how === 'dach' ? place.floor : null
         this.#sit(p, w, seat, place)
+      } else if (w.info.statek != null) {
+        if (!this.#board(p, w)) return
       } else this.#go(p, w, mine, dt)
       shown.add(w.info.id)
 
@@ -216,13 +224,14 @@ export class People {
       const hidden = inside > HEAD
       if (hidden) d.yaw = yaw + PI
       if (hidden) actor.yaw = d.yaw!
-      const visible = w.info.id !== this.gone && this.#crowd.sees(d.x, d.y, d.z)
+      // Kadr znamy z poprzedniej klatki, a własna postać nie może mrugnąć przy każdym przeskoku kamery
+      const visible = w.info.id !== this.gone && (mine || this.#crowd.sees(d.x, d.y, d.z))
       const far = this.#crowd.far(d.x, d.y, d.z)
       d.far = far > 40
       d.lite = far > this.#crowd.detail * 1.7
       actor.update(dt, d)
       d.ghost = hidden
-      d.trace = mine && inside < 0.05 && this.#eyes < 0.4 && !buried(d.x, d.z)
+      d.trace = mine && inside < 0.05 && this.#eyes < 0.4 && (w.info.riding === null || !buried(d.x, d.z))
       cast.dim = far > this.#crowd.shade
       if (visible || hidden) {
         if (!hidden || !seat) actor.draw(cast, d)
@@ -314,7 +323,7 @@ export class People {
     }
     p.footing = footing
     p.drop *= exp(-dt * 8)
-    return level + p.drop
+    return level + p.drop + (d.swims ? 0 : (this.lifted.get(w.info.id) ?? 0))
   }
 
   /** Kropla po kropli i kręgi: skok do wody, a z większą siłą fala */
@@ -347,7 +356,7 @@ export class People {
     for (let d = 0; d < 8; d++) {
       const x = Math.floor(w.x) + DX[d]!
       const y = Math.floor(w.y) + DY[d]!
-      if (!isWater(world.kind(x, y))) continue
+      if (!isWater(world.kind(x, y)) || planksAt(world, x + 0.5, y + 0.5)) continue
       const far = hypot(x + 0.5 - w.x, y + 0.5 - w.y)
       if (far < score) [best, score] = [{x: x + 0.5, z: y + 0.5, y: -0.17, tug: null}, far]
     }
@@ -370,12 +379,30 @@ export class People {
     d.water = null
   }
 
+  /** Stoi na pokładzie i kołysze się razem z nim; false = pod pokładem */
+  #board(p: Puppet, w: Walker): boolean {
+    const at = this.deck(w.info.statek!, w.info.id)
+    if (!at) return false
+    const {doing: d, actor} = p
+    d.x = w.x = w.tx = p.lastX = at.x
+    d.z = w.y = w.ty = p.lastY = at.z
+    d.y = at.y - (at.sits ? actor.seat : 0)
+    d.yaw = at.yaw
+    d.speed = p.speed = 0
+    d.seat = at.sits ? 'siedzi' : null
+    d.gear = d.activity = null
+    d.run = false
+    d.water = null
+    p.footing = null
+    return true
+  }
+
   // --- Drobiazgi wokół postaci ---
 
   #extras(p: Puppet, dt: number, far: number, mine: boolean): void {
     const {actor, doing: d} = p
     if (actor.flashing) lamps.flash({x: d.x + sin(actor.yaw) * 0.8, z: d.z + cos(actor.yaw) * 0.8, r: 3.4, color: '#e8f2ff', power: 2.6})
-    if (d.gear && d.gear !== 'sanki') {
+    if (d.gear && !UNLIT.has(d.gear)) {
       lamps.flash({
         x: d.x + sin(actor.yaw) * 0.2,
         z: d.z + cos(actor.yaw) * 0.2,

@@ -1,3 +1,4 @@
+import {carMask} from '../../shared/drogi.ts'
 import {type Dir, DX, DY, hasDir, opposite, type Point, SIDES, tileKey, tileOf} from '../../shared/geo.ts'
 import {MinHeap} from '../../shared/heap.ts'
 import {type DriveView, footing} from '../../shared/jazda.ts'
@@ -16,7 +17,7 @@ export function wolno(w: DriveView, x: number, y: number, d: Dir): boolean {
 export const tedy = (w: DriveView, x: number, y: number, d: Dir): boolean => {
   const [nx, ny] = [x + DX[d], y + DY[d]]
   if (w.spis?.przejazd(x, y, d)) return true
-  return hasDir(w.road(x, y), d) && hasDir(w.road(nx, ny), opposite(d)) && wolno(w, x, y, d) && goes(w, nx, ny)
+  return hasDir(carMask(w, x, y), d) && hasDir(w.road(nx, ny), opposite(d)) && wolno(w, x, y, d) && goes(w, nx, ny)
 }
 
 const goes = (w: DriveView, x: number, y: number): boolean => footing(w, x + 0.5, y + 0.5) === 'jedzie'
@@ -41,7 +42,7 @@ export function nearestTile(from: Point, reach: number, ok: (x: number, y: numbe
 }
 
 export const nearestRoad = (w: DriveView, from: Point, reach: number): Point | null =>
-  nearestTile(from, reach, (x, y) => w.road(x, y) !== 0 && goes(w, x, y))
+  nearestTile(from, reach, (x, y) => carMask(w, x, y) !== 0 && goes(w, x, y))
 
 function search(from: Point, to: Point, most: number, step: (p: Point, d: Dir) => number): Point[] | null {
   const start = tileKey(from.x, from.y)
@@ -88,7 +89,7 @@ export function driveRoute(w: DriveView, from: Point, to: Point, most = 7000): P
   if (!c || !d) return null
   return search(c, d, most, (p, s) => {
     const [x, y] = [p.x + DX[s], p.y + DY[s]]
-    return goes(w, x, y) ? (w.road(x, y) ? 1 : 2.5) : Infinity
+    return goes(w, x, y) ? (carMask(w, x, y) ? 1 : 2.5) : Infinity
   })
 }
 

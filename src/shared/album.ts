@@ -2,6 +2,7 @@ import {type BiomeView, weatherIn, yearIn} from './biomy.ts'
 import {vehicle} from './catalog/vehicles.ts'
 import {hourAt, yearAt} from './climate.ts'
 import {ghostAt, planNow, weatherNow, type WorldEvent} from './events.ts'
+import type {Rodzina} from './misje.ts'
 import type {CarInfo} from './protocol.ts'
 import type {TileView} from './rail.ts'
 import {frozenIn} from './seasons.ts'
@@ -11,7 +12,7 @@ import {isRock, isWater, Terrain} from './worldgen.ts'
  * Klient pyta stampsHere, co podpowiedzieć, a serwer tą samą funkcją sprawdza, czy ta rzecz naprawdę jest obok.
  */
 
-export type PageId = 'zwierzeta' | 'pociagi' | 'miasto' | 'niebo' | 'miejsca' | 'wydarzenia'
+export type PageId = 'zwierzeta' | 'pociagi' | 'miasto' | 'niebo' | 'miejsca' | 'wydarzenia' | 'misje'
 
 export const PAGES: Record<PageId, {name: string; reward: number}> = {
   pociagi: {name: 'Pociągi', reward: 900},
@@ -19,7 +20,8 @@ export const PAGES: Record<PageId, {name: string; reward: number}> = {
   miasto: {name: 'Miasto', reward: 1200},
   niebo: {name: 'Niebo', reward: 1200},
   miejsca: {name: 'Miejsca', reward: 1200},
-  wydarzenia: {name: 'Sensacje', reward: 2000}
+  wydarzenia: {name: 'Sensacje', reward: 2000},
+  misje: {name: 'Misje', reward: 2500}
 }
 export const PAGE_IDS = Object.keys(PAGES) as PageId[]
 
@@ -82,13 +84,28 @@ export const STAMPS = {
   zlot: {name: 'Zlot parowozów', page: 'wydarzenia', hint: 'Dużo dymu, dużo wąsów'},
   golebie: {name: 'Strajk gołębi', page: 'wydarzenia', hint: 'Siedzą na torach i gruchają'},
   kometa: {name: 'Kometa', page: 'wydarzenia', hint: 'Pogodna noc raz na jakiś czas'},
-  stulecia: {name: 'Zamieć stulecia', page: 'wydarzenia', hint: 'Druga w tym roku'}
+  stulecia: {name: 'Zamieć stulecia', page: 'wydarzenia', hint: 'Druga w tym roku'},
+
+  // Tych nie robi się aparatem: dostaje się je za pierwszą misję z danej rodziny
+  'misja-poslaniec': {name: 'Pierwsza przesyłka', page: 'misje', hint: 'Zanieś coś komuś'},
+  'misja-zwierzaki': {name: 'Przyjaciel zagrody', page: 'misje', hint: 'Pomóż zwierzętom'},
+  'misja-tropiciel': {name: 'Rozwiązana zagadka', page: 'misje', hint: 'Coś zginęło albo ktoś coś knuje'},
+  'misja-kolej': {name: 'Pomoc dla kolei', page: 'misje', hint: 'Pytaj przy torach i na kursie szlabanów'},
+  'misja-kuchnia': {name: 'Dodatkowa para rąk', page: 'misje', hint: 'Ktoś coś gotuje'},
+  'misja-wyczyny': {name: 'Medal z ziemniaka', page: 'misje', hint: 'Wyścig, pływanie albo rzuty'},
+  'misja-towarzyskie': {name: 'Lwia część zabawy', page: 'misje', hint: 'Tańce, podpisy i kalambury'},
+  'misja-przyroda': {name: 'Bliżej natury', page: 'misje', hint: 'Las, noc, deszcz i cuda'},
+  'misja-kierowca': {name: 'Pierwszy kurs', page: 'misje', hint: 'Przyda się pojazd'},
+  'misja-rece': {name: 'Złota rączka', page: 'misje', hint: 'Coś trzeba naprawić'},
+  'misja-historie': {name: 'Początek historii', page: 'misje', hint: 'Zaczyna się od drobiazgu'}
 } as const satisfies Record<string, Stamp>
 
 export type StampId = keyof typeof STAMPS
 export const STAMP_IDS = Object.keys(STAMPS) as StampId[]
 export const stampOf = (id: StampId): Stamp => STAMPS[id]
 export const pageStamps = (page: PageId): StampId[] => STAMP_IDS.filter(id => STAMPS[id].page === page)
+
+export const stampOfFamily = (r: Rodzina): StampId => `misja-${r}`
 
 export const PHOTO_REWARD = 25
 /** Tak daleko sięga obiektyw */

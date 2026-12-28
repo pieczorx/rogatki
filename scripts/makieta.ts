@@ -1,6 +1,7 @@
 // Buduje pokazowe miasto prawdziwym serwerem gry i zapisuje je dla studia: node scripts/makieta.ts
 // Z adresem pliku w BAZA to samo miasto trafia do bazy świata, w którym da się grać: BAZA=dane/pokaz.db node scripts/makieta.ts
 // Potem studio/makieta.html pokazuje je bez serwera. Uruchom ponownie, gdy dojdą budynki albo zmieni się protokół.
+import {createHash} from 'node:crypto'
 import {mkdirSync, writeFileSync} from 'node:fs'
 import {Game} from '../src/server/game.ts'
 import {Store} from '../src/server/store.ts'
@@ -8,7 +9,7 @@ import type {Player, Train} from '../src/server/types.ts'
 import {World} from '../src/server/world.ts'
 import {PLOT} from '../src/shared/balance.ts'
 import {BUILDING_LIST, type BuildingType} from '../src/shared/catalog/buildings.ts'
-import {ANIMAL_IDS, FUR_COUNT, GLASSES, HATS, type Look, OUTFITS} from '../src/shared/characters.ts'
+import {ANIMAL_IDS, type AnimalLook, FUR_COUNT, GLASSES, HATS, OUTFITS} from '../src/shared/characters.ts'
 import {chunkKey, type Dir, dirTo, DX, DY, hasDir, SIDES, tileKey} from '../src/shared/geo.ts'
 import type {Action, CrossingCategory} from '../src/shared/protocol.ts'
 import {pick, sequence} from '../src/shared/random.ts'
@@ -24,12 +25,12 @@ const world = new World(store, SEED)
 const quiet = (): void => undefined
 const game = new Game(world, {chunk: quiet, player: quiet, all: quiet}, () => now, sequence(9))
 
-const look = (i: number): Look => ({
+const look = (i: number): AnimalLook => ({
   animal: ANIMAL_IDS[i % ANIMAL_IDS.length]!,
   fur: Math.floor(random() * FUR_COUNT),
-  hat: pick(Object.keys(HATS), random) as Look['hat'],
-  glasses: random() < 0.5 ? 'brak' : (pick(Object.keys(GLASSES), random) as Look['glasses']),
-  outfit: pick(Object.keys(OUTFITS), random) as Look['outfit']
+  hat: pick(Object.keys(HATS), random) as AnimalLook['hat'],
+  glasses: random() < 0.5 ? 'brak' : (pick(Object.keys(GLASSES), random) as AnimalLook['glasses']),
+  outfit: pick(Object.keys(OUTFITS), random) as AnimalLook['outfit']
 })
 const NAMES = [
   'Zosia',
@@ -46,7 +47,9 @@ const NAMES = [
   'Ciocia'
 ]
 const people = NAMES.map((name, i): Player => {
-  const p = game.join(`makieta-${i}`, {name, look: look(i), country: ['pl', 'cz', 'jp', ''][i % 4]})
+  // Klucz „makieta-postac-0” wpisany w ustawieniach wpuszcza do gry jako właściciel miasta
+  const key = createHash('sha256').update(`makieta-postac-${i}`).digest('hex')
+  const p = game.join(key, {name, look: look(i), country: ['pl', 'cz', 'jp', ''][i % 4]})
   p.money = 1e9
   p.level = 30
   return p
@@ -177,9 +180,9 @@ const main = station('rail', 206, 357, 5)
 const south = station('rail', 211, 389, 3)
 const east = station('rail', 247, 370, 2)
 const far = station('rail', 168, 389, 1)
-const t1 = station('tram', 203, 368, 3)
+const t1 = station('tram', 203, 368, 5)
 const t2 = station('tram', 226, 368, 2)
-const t3 = station('tram', 208, 378, 1)
+const t3 = station('tram', 208, 378, 3)
 
 // --- Zabudowa ---
 
@@ -384,7 +387,8 @@ wait(5)
 train('en57', south, [], [south, east])
 train('et22', far, ['towarowy-eaos', 'towarowy-eaos', 'towarowy-cysterna', 'towarowy-res', 'towarowy-pierogi'], [far, south])
 for (const t of world.trains.values()) for (const c of t.cars) if (c.type.startsWith('towarowy')) c.load = {goods: 'wegiel', amount: 20}
-train('lodz-122n', t3, [], [t3, t1])
+// Przy t1 stanąłby ogonem za zwrotnicą i już by nie wrócił
+train('lodz-122n', t3, [], [t3, t2])
 wait(8)
 wait(6)
 
