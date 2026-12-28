@@ -24,6 +24,7 @@ import type {
   TrainInfo
 } from '../shared/protocol.ts'
 import {TILE_RECORD, VIEW} from '../shared/protocol.ts'
+import {MapaPasow, type PasyView, SWIATLA_OD} from '../shared/pasy.ts'
 import type {TileView} from '../shared/rail.ts'
 import {frozenIn, standable, swimmable} from '../shared/seasons.ts'
 import {type Deposit, isRock, isWater, Terrain, trackHeight, WorldGen} from '../shared/worldgen.ts'
@@ -42,6 +43,7 @@ export interface ClientChunk {
   road: Uint8Array
   wire: Uint8Array
   surface: Uint8Array
+  pasy: Uint16Array
   deposits: Deposit[]
 }
 
@@ -115,8 +117,10 @@ interface WorldEvents {
 }
 
 /** To, co klient wie o świecie. Teren liczy sam z ziarna, a resztę dostaje z serwera dla okolicy 5×5 kawałków. */
-export class ClientWorld implements TileView, LandView {
+export class ClientWorld implements TileView, LandView, PasyView {
   gen = new WorldGen(1)
+  /** Pasy ruchu policzone z warstw drogi */
+  readonly mapa = new MapaPasow(this)
   readonly chunks = new Map<number, ClientChunk>()
   /** Środek okolicy, którą serwer trzyma dla gracza; null, zanim ją przyśle */
   center: number | null = null
@@ -203,9 +207,11 @@ export class ClientWorld implements TileView, LandView {
       road: layer(info.road),
       wire: layer(info.wire),
       surface: layer(info.surface),
+      pasy: info.pasy ? new Uint16Array(new Uint8Array(info.pasy).buffer) : new Uint16Array(CHUNK_TILES),
       deposits: this.gen.depositsIn(cx * CHUNK, cy * CHUNK, cx * CHUNK + CHUNK - 1, cy * CHUNK + CHUNK - 1)
     }
     this.chunks.set(key, chunk)
+    this.mapa.zapomnij()
     for (const d of this.gen.depositsIn(cx * CHUNK - 1, cy * CHUNK - 1, cx * CHUNK + CHUNK, cy * CHUNK + CHUNK)) {
       for (const [dx, dy] of [
         [0, 0],
@@ -303,8 +309,10 @@ export class ClientWorld implements TileView, LandView {
       c.road[at] = flat[i + 4]!
       c.wire[at] = flat[i + 5]!
       c.surface[at] = flat[i + 6]!
+      c.pasy[at] = flat[i + 7]!
       tiles.push({x, y})
     }
+    this.mapa.zapomnij()
     this.emit('tiles', tiles)
   }
 
@@ -347,6 +355,15 @@ export class ClientWorld implements TileView, LandView {
   /** Numer nawierzchni drogi, z drogi.ts */
   surface(x: number, y: number): number {
     return this.#tile(x, y)?.surface[tileIndex(x, y)] ?? 0
+  }
+
+  /** Zapis przekroju drogi, z pasy.ts */
+  pasy(x: number, y: number): number {
+    return this.#tile(x, y)?.pasy[tileIndex(x, y)] ?? 0
+  }
+
+  people(x: number, y: number): number {
+    return this.townAt(x, y)?.population ?? 0
   }
 
   biome(x: number, y: number): BiomeId {
@@ -571,11 +588,14 @@ export class ClientWorld implements TileView, LandView {
 
   putTowns(towns: TownInfo[]): void {
     let promoted = false
+    let lit = false
     for (const t of towns) {
       const before = this.towns.get(t.id)
       if (before && townRank(before.population) !== townRank(t.population)) promoted = true
+      if (before && before.population >= SWIATLA_OD !== t.population >= SWIATLA_OD) lit = true
       this.towns.set(t.id, t)
     }
+    if (lit) this.mapa.zapomnij()
     // Z rangą zmienia się wygląd ulic
     if (promoted) this.emit('plots')
   }

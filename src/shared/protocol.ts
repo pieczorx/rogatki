@@ -23,7 +23,7 @@ export type {ParcelInfo} from './ziemia.ts'
 export const VIEW = 2
 export const TICK_MS = 100
 /** Tyle liczb opisuje jedno pole w wiadomości `pola` */
-export const TILE_RECORD = 7
+export const TILE_RECORD = 8
 
 // --- Opisy rzeczy w świecie ---
 
@@ -368,6 +368,8 @@ export interface ChunkInfo {
   wire: Uint8Array | null
   /** Numer nawierzchni z drogi.ts; liczy się tylko tam, gdzie jest droga */
   surface: Uint8Array | null
+  /** Przekrój drogi z pasy.ts: po dwa bajty na pole, młodszy pierwszy; brak = same zwykłe drogi */
+  pasy?: Uint8Array | null
   /** Do którego miasta należy działka: [klucz działki, id miasta] */
   plots: [number, number][]
   /** Działki, które ktoś kupił */
@@ -466,7 +468,8 @@ export type Action =
   | {t: 'tor'; layer: Layer; path: [number, number][]}
   | {t: 'zburz-tor'; layer: Layer; tiles: [number, number][]}
   | {t: 'trakcja'; tiles: [number, number][]}
-  | {t: 'droga'; path: [number, number][]; kind?: number}
+  /** `przekroj` to numer z pasy.ts; bez niego zwykła droga 1+1 */
+  | {t: 'droga'; path: [number, number][]; kind?: number; przekroj?: number}
   | {t: 'zburz-droge'; tiles: [number, number][]}
   | {t: 'most'; type: string; x: number; y: number; dir: Dir; n: number}
   | {t: 'zburz-most'; id: number}
@@ -680,7 +683,7 @@ export interface Welcome {
 export interface ServerEvents {
   witaj: (welcome: Welcome) => void
   kawalek: (chunk: ChunkInfo) => void
-  /** Zmienione pola po siedem liczb (TILE_RECORD): x, y, kolej, tramwaj, droga, trakcja, nawierzchnia */
+  /** Zmienione pola po osiem liczb (TILE_RECORD): x, y, kolej, tramwaj, droga, trakcja, nawierzchnia, pasy */
   pola: (tiles: number[]) => void
   dzialki: (plots: [number, number][]) => void
   budynek: (building: BuildingInfo) => void
