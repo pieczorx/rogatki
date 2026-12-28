@@ -4,7 +4,7 @@ import {hash} from '../../../shared/random.ts'
 import {PERSON_TALL} from '../../../shared/skala.ts'
 import {B} from './bones.ts'
 import type {Cast} from './cast.ts'
-import {board, mow, pedalCar, pump} from './drezyna.ts'
+import {arms, board, mow, pedalCar, pump} from './drezyna.ts'
 import {type Figure, figureOf} from './figure.ts'
 import {
   activity,
@@ -540,9 +540,10 @@ export class Actor {
     const at = cast.put(figure.paws())
     if (d.gear && BARS[d.gear]) this.#steering(cast, at, d.gear, d.speed)
     else {
-      // Prawdziwe łapy wiszą poza kadrem, więc unosimy je bliżej oczu, chyba że trzymają się drezyny
-      if (!works(d)) place.y += 0.1 * this.#size
-      rig(cast.data, at, figure.pivot, this.#pose, place, false, figure.parents)
+      if (works(d)) arms(scratch.reset(figure.rest), figure, d, this.#size)
+      // Prawdziwe łapy wiszą poza kadrem, więc unosimy je bliżej oczu
+      else place.y += 0.1 * this.#size
+      rig(cast.data, at, figure.pivot, works(d) ? scratch : this.#pose, place, false, figure.parents)
     }
     ;[this.hand[0], this.hand[1], this.hand[2]] = this.palm()
     // Aparat zasłoniłby cały świat

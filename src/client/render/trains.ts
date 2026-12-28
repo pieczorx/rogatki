@@ -2,6 +2,7 @@ import {Matrix4, type Mesh, Quaternion, type Scene, type Sprite, Vector3} from '
 import type {Vehicle} from '../../shared/catalog/types.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {type Consist, consistOf, COUPLING, liftedOff} from '../../shared/consist.ts'
+import type {Seating} from './chars/seating.ts'
 import {DX, DY} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {type Pose, poseAt} from '../../shared/motion.ts'
@@ -130,6 +131,8 @@ export interface Spot extends Pose {
 export interface EyeSpot extends Spot {
   pitch: number
   roll: number
+  /** O ile głowa sama pochyla się nad tym, co trzymają ręce */
+  tilt?: number
 }
 
 /** Wysokość dachu pierwszego pojazdu; zanim powstanie jego model, starcza przybliżenie */
@@ -356,24 +359,27 @@ export class Trains {
   }
 
   /** Oczy maszynisty; `y` w górę nazywa się tu `z`, jak w `Spot` */
-  cab(id: number): EyeSpot | null {
+  cab(id: number, place: Seating | null = null): EyeSpot | null {
     const d = this.#drawn.get(id)
     const t = world.moving.get(id)
     if (!d || !t) return null
     const s = d.sections[0]!
     this.#place(d, t, s, performance.now())
-    const {eye, tilt = 0} = cabOf(s.type)
-    const spot = this.#eyes(s, eye[0], eye[1], eye[2])
-    return {...spot, pitch: spot.pitch + tilt}
+    const {eye, tilt} = cabOf(s.type)
+    const deck = place?.deck
+    if (!deck) return {...this.#eyes(s, ...eye), tilt}
+    // Kto na drezynie nie prowadzi, ten patrzy ze swojego miejsca, a nie zza czyjejś głowy
+    if (place.how === 'siedzi') return this.#eyes(s, deck.x, deck.y + 0.3, deck.z, deck.turn)
+    return {...this.#eyes(s, deck.turn ? -eye[0] : eye[0], eye[1], deck.z, deck.turn), tilt}
   }
 
   /** Miejsce pasażera przy oknie; `n` rozsadza ludzi po wagonach i po obu stronach */
-  seat(id: number, n: number): EyeSpot | null {
+  seat(id: number, n: number, own: Seating | null = null): EyeSpot | null {
     const d = this.#drawn.get(id)
     const t = world.moving.get(id)
     if (!d || !t) return null
     const place = this.#seatOf(d, n)
-    if (!place) return this.cab(id)
+    if (!place) return this.cab(id, own)
     this.#sitting = {id, n, frame: this.#frame}
     const {s, side} = place
     this.#place(d, t, s, performance.now())

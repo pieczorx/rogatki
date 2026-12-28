@@ -159,9 +159,13 @@ describe('drezyna ręczna', {timeout: 60_000}, () => {
           const at = points.map(p => placed(look, p))
           const low = min(...at.map(p => p[1]))
           expect(abs(low - WAHACZ.deck) / UNIT, `${name}, klatka ${i}`).toBeLessThan(0.75)
-          const sole = at.filter((_, k) => points[k]!.at[1] < 0.3)
+          const sole = at.filter((_, k) => points[k]!.at[1] < min(...points.map(p => p.at[1])) + 0.3)
           const first = (start[foot + (i % 2) * 2] ??= sole)
-          sole.forEach((p, k) => expect(hypot(p[0] - first[k]![0], p[2] - first[k]![2]) / UNIT, `${name}, klatka ${i}`).toBeLessThan(0.8))
+          const slip = (k: number): number => hypot(sole[k]![0] - first[k]![0], sole[k]![2] - first[k]![2]) / UNIT
+          const middle = [0, 2].map(axis => sole.reduce((sum, p, k) => sum + p[axis]! - first[k]![axis]!, 0) / sole.length / UNIT)
+          expect(hypot(...middle), `${name}, klatka ${i}`).toBeLessThan(0.3)
+          // Podeszwa pod mocno ugiętą nogą trochę się rozłazi, ale z miejsca nie rusza
+          expect(max(...sole.map((_, k) => slip(k))), `${name}, klatka ${i}`).toBeLessThan(0.6)
         })
       }
     }
@@ -268,21 +272,31 @@ describe('drezyna ręczna', {timeout: 60_000}, () => {
     }
   })
 
-  it('w widoku z oczu ma dłonie w kadrze, ale poniżej drogi', () => {
-    for (const type of ['drezyna', 'drezyna-rowerowa', 'kosiarka']) {
+  it('w widoku z oczu ma dłonie na drążku i w kadrze, a ramiona pod jego krawędzią', () => {
+    for (const type of ['drezyna', 'drezyna-rowerowa', 'kosiarka'] as const) {
       const {eye, tilt = 0} = cabOf(vehicle(type))
+      // Tyle stopni pod środkiem obrazu; na dole obrazu, 33 stopnie niżej, jest jeszcze pasek z prędkością
+      const under = (x: number, y: number): number => ((atan2(y - eye[1], x - eye[0]) - tilt + 0.06) * -180) / PI
       for (const [name, look] of EVERYONE) {
         const [actor, d] = [new Actor(look), fresh()]
         for (let i = 0; i < 12; i++) {
-          pose(actor, d, type, 0, i / 12 / TURNS)
-          for (const points of palmOf(look)) {
-            const at = points.map(p => placed(look, p))
-            const down = at.map(p => atan2(p[1] - eye[1], p[0] - eye[0]) - tilt + 0.06)
-            // Połowa pionowego kąta widzenia to 33 stopnie
-            expect(max(...down), `${type}, ${name}, klatka ${i}`).toBeGreaterThan((-33 * PI) / 180)
-            expect(max(...at.map(p => atan2(p[1] - eye[1], p[0] - eye[0]))), `${type}, ${name}, klatka ${i}`).toBeLessThan(-0.35)
-            expect(min(...at.map(p => p[0])) - eye[0], `${type}, ${name}`).toBeGreaterThan(0.1)
-          }
+          const road = i / 12 / TURNS
+          const where = `${type}, ${name}, klatka ${i}`
+          pose(actor, d, type, 0, road)
+          actor.paws(cast, d)
+          const bar: readonly [number, number] = type === 'drezyna' ? barAt(road, -1) : type === 'kosiarka' ? STER.bar : ROWER.bar
+          for (const {off, thick} of grip(look, bar)) expect(off, where).toBeLessThan(HAND + thick)
+          expect(under(...bar), where).toBeLessThan(27)
+          expect(under(...bar), where).toBeGreaterThan(8)
+          const [elbow, shoulder] = [B.HAND_L, B.ARM_L].map(b =>
+            seen
+              .set(joint[b * 12 + 3]!, joint[b * 12 + 7]!, joint[b * 12 + 11]!)
+              .applyMatrix4(HOME)
+              .toArray()
+          )
+          // Wysoki ekran telefonu pokazuje dużo więcej podłogi niż monitor
+          expect(under(shoulder![0], shoulder![1]), where).toBeGreaterThan(65)
+          if (type === 'drezyna') expect(min(elbow![1], shoulder![1]), where).toBeGreaterThan(WAHACZ.deck + 0.02)
         }
       }
     }

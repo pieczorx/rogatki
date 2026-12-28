@@ -11,6 +11,7 @@ import {
   back,
   columns,
   cross,
+  euler,
   grasp,
   jointOf,
   type Limbs,
@@ -48,7 +49,8 @@ function plant(p: Pose, fig: Figure, left: V3, right: V3): void {
   both(s => {
     const [thigh, foot] = s > 0 ? [B.LEG_L, B.FOOT_L] : [B.LEG_R, B.FOOT_R]
     const joint = sum(hips, apply(low, sum(jointOf(fig, thigh), l.hips, -1)))
-    let target = sum(s > 0 ? left : right, [0, ankle, 0])
+    const over = sum(s > 0 ? left : right, [0, ankle, 0])
+    let target = over
     // Kolejne podejścia poprawiają miejsce kostki o to, o ile pochylona noga przesunęła podeszwę
     for (let i = 0; i < 3; i++) {
       let way = apply(back(low), sum(target, joint, -1))
@@ -72,7 +74,7 @@ function plant(p: Pose, fig: Figure, left: V3, right: V3): void {
       p.v[thigh * CHANNELS + 4] = hide
       p.turn(thigh, ...angles(turn)).size(thigh, w, k, w)
       p.turn(foot, ...angles(columns(wide, up, nose))).size(foot, hypot(...side), 1 / slant[1], hypot(...ahead))
-      target = sum(target, [slant[0] / slant[1], 0, slant[2] / slant[1]], ankle)
+      target = sum(over, [slant[0] / slant[1], 0, slant[2] / slant[1]], ankle)
     }
   })
 }
@@ -88,8 +90,8 @@ function farAt(l: Limbs, hips: V3, a: number, y: number, z: number): number {
   return hypot(at[1] - y, at[2] - z)
 }
 
-/** Pochyla tułów tylko tyle, żeby bark znalazł się `want` od drążka, a twarz zostawia zwróconą przed siebie */
-function lean(p: Pose, fig: Figure, y: number, z: number, want: number): void {
+/** Pochyla tułów tylko tyle, żeby bark znalazł się `want` od drążka, a twarz zostawia zwróconą przed siebie. Oddaje, ile zabrakło. */
+function lean(p: Pose, fig: Figure, y: number, z: number, want: number): number {
   const l = limbsOf(fig)
   const {hips} = trunk(p, fig)
   const far = (a: number): number => farAt(l, hips, a, y, z)
@@ -109,6 +111,7 @@ function lean(p: Pose, fig: Figure, y: number, z: number, want: number): void {
   p.turn(B.ROOT, to * 0.45)
     .turn(B.CHEST, to * 0.55)
     .turn(B.HEAD, 0.03 - to * 0.82)
+  return max(0, far(to) - want)
 }
 
 /** O ile drążek na (y, z) wchodzi w przód kości `bone`, która stoi w `at` obrócona o `turn`; `line` to zarys przodu od `from` do `to` */
@@ -157,13 +160,17 @@ function crouchOf(fig: Figure, size: number): number {
   return deep
 }
 
+/** Gdzie jest drążek dla kogoś, kto stoi przy swoim końcu: [w górę od stóp, w przód od bioder] */
+function endOf(fig: Figure, road: number, half: boolean, size: number): [number, number] {
+  const [x, y] = barAt(road, half ? 1 : -1)
+  return [((y - WAHACZ.deck) / size) * 100, gapOf(fig) - ((abs(x) - WAHACZ.arm) / size) * 100]
+}
+
 /** Poza przy wahaczu. `size` to skala postaci w świecie, `calm` = 1, gdy wóz stoi. */
 export function pump(p: Pose, fig: Figure, road: number, half: boolean, size: number, calm: number, t: number, seed: number): void {
   const l = limbsOf(fig)
   const end = half ? 1 : -1
-  const [bx, by] = barAt(road, end)
-  const y = ((by - WAHACZ.deck) / size) * 100
-  const z = gapOf(fig) - ((abs(bx) - WAHACZ.arm) / size) * 100
+  const [y, z] = endOf(fig, road, half, size)
   // 1 = drążek na samej górze, 0 = na dole
   const high = (1 + end * sin(phaseAt(road))) / 2
   const low = 1 - high
@@ -174,10 +181,10 @@ export function pump(p: Pose, fig: Figure, road: number, half: boolean, size: nu
   // Ręce są prawie proste, gdy pchają i gdy ciągną, a w połowie drogi luźniejsze
   const arms = l.reach * (0.9 + 0.075 * (high - low) ** 2)
   lean(p, fig, y, z, arms)
-  // Cofnięty musi się bardziej pochylić, żeby sięgnąć, więc jedno i drugie dociera się po trochu
+  // Cofnięty musi się bardziej pochylić, żeby sięgnąć, więc jedno i drugie dociera się po trochu; dłoń na drążku jest ważniejsza
   for (let i = 0; i < 3; i++) {
     shy(p, fig, y, z)
-    lean(p, fig, y, z, arms)
+    p.shift(B.ROOT, 0, 0, lean(p, fig, y, z, arms))
   }
   const step = l.leg * 0.2
   const foot = jointOf(fig, B.LEG_L)[0] + 0.35
@@ -224,6 +231,32 @@ export function mow(p: Pose, fig: Figure, size: number, calm: number, t: number,
   hold(p, fig, y, z)
   rest(p, calm, t, seed)
   mood(p, 'luz', 0.8)
+}
+
+// --- Widok z oczu ---
+
+/** O ile setnych pola cofa się bark w widoku z oczu, żeby jego koniec nie wszedł w kadr nawet na wysokim ekranie telefonu */
+const FAR = 80
+/**
+ * Same ręce przed kamerą. Prawdziwe barki leżą na tej samej linii wzroku co dłonie i by je zasłoniły, więc tu ręce wychodzą
+ * spod dolnej krawędzi obrazu, a dłonie zostają na swoim drążku. Idą prawie poziomo, bo niżej przebiłyby deski.
+ */
+export function arms(p: Pose, fig: Figure, d: Doing, size: number): void {
+  const [y, z] =
+    d.seat === 'pompuje'
+      ? endOf(fig, d.road ?? 0, d.half ?? false, size)
+      : d.seat === 'pedaluje'
+        ? seen(fig, ROWER.bar, ROWER.saddle, size)
+        : seen(fig, STER.bar, STER.bench, size)
+  const {reach, shoulder} = limbsOf(fig)
+  p.shift(B.ROOT, 0, y - reach * 0.05 - shoulder[1], z - reach * 0.98 - shoulder[2])
+  hold(p, fig, y, z)
+  both(s => {
+    const [arm, hand] = s > 0 ? [B.ARM_L, B.HAND_L] : [B.ARM_R, B.HAND_R]
+    const at = arm * CHANNELS
+    // Rozciąga się tylko skóra w łokciu, a przedramię i dłoń zostają tam, gdzie były
+    p.shift(arm, 0, 0, -FAR).shift(hand, ...apply(back(euler(p.v[at]!, p.v[at + 1]!, p.v[at + 2]!)), [0, 0, FAR]))
+  })
 }
 
 // --- Miejsce na wozie ---

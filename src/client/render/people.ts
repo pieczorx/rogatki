@@ -92,6 +92,8 @@ export class People {
   ride: (train: number, behind: number) => Seat | null = () => null
   /** Pierwszy człon pociągu, żeby załoga drezyny trzymała się tego, co naprawdę widać */
   car: Trains['car'] = () => null
+  /** Własne miejsce na drezynie albo w pociągu, dla kamery w widoku z oczu */
+  place: Seating | null = null
   /** Miejsce na pokładzie; podaje je ten, kto rysuje statki */
   deck: (statek: number, player: number) => {x: number; y: number; z: number; yaw: number; sits: boolean} | null = () => null
 
@@ -217,6 +219,7 @@ export class People {
         const at = w.info.id === drives ? 0 : free ? n : n - (seated.get(w.info.riding) ?? 0) + 1
         if (w.info.id === drives) seated.set(w.info.riding, 1)
         const place = train && at < 6 ? seatOf(train.cars, at) : null
+        if (mine) this.place = place
         seat = place && this.ride(w.info.riding, place.behind)
         if (!seat || !place) return
         roof = place.how === 'dach' ? place.floor : null

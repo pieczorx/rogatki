@@ -49,8 +49,11 @@ export function cabOf(v: Vehicle): CabPlan {
       return {
         kind: 'otwarty',
         // Oczy trochę za własną głową, bo tułowia i tak nie widać, a dłonie na drążku mają być w kadrze
-        eye: v.traction === 'spalinowy' ? [-0.02, 0.6, 0] : v.id === 'drezyna-rowerowa' ? [-0.3, 0.56, ROWER.z] : [-0.62, 0.6, 0],
-        tilt: -0.15,
+        ...(v.traction === 'spalinowy'
+          ? {eye: [-0.02, 0.6, 0], tilt: -0.2}
+          : v.id === 'drezyna-rowerowa'
+            ? {eye: [-0.3, 0.56, ROWER.z], tilt: -0.13}
+            : {eye: [-0.7, 0.62, 0], tilt: -0.22}),
         self: true
       }
     case 'tramwaj-linowy':
