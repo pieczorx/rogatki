@@ -96,90 +96,120 @@ function krata(
   return s
 }
 
-/** Wieża ciśnień w kształcie czajnika: gwiżdże, gdy w mieście wszyscy robią herbatę */
+/** Herbaciarnia: cały lokal jest czajnikiem, a obok stoi filiżanka na sześć osób */
 export const czajnik = odmiany(3, (s, v, random) => {
   const c = nth(['#c9342e', '#2f7a9a', '#e0a22c'], v)
-  lawn(s, 0, 0, 0.99, 0.99, '#8fb04c')
-  s.as({season: 'odsniezany'}, q => q.cylinder(0, 0, 0, 0.42, 0.04, T.beton, {sides: 14}))
-  krata(s, 0, 0, 0.04, 1.1, 0.3, 0.21, 3, ['#8f9aa5'], 0.028)
-  s.cylinder(0, 0.04, 0, 0.1, 1.08, '#b9c0c8', {sides: 8})
-  door(s, okragla(0, 0, 0.1), 0, shade(c, 0.8), {wide: 0.13, h: 0.34, step: false, pane: false})
-  // Palnik pod dnem
-  neon(
-    s,
-    q => {
-      for (let i = 0; i < 10; i++) {
-        const t = (i / 10) * TAU
-        q.cylinder(cos(t) * 0.2, 1.1, sin(t) * 0.2, 0.025, 0.09, '#4f9dff', {sides: 4, r2: 0.004})
-      }
-    },
-    0.8
-  )
-  s.cylinder(0, 1.07, 0, 0.27, 0.035, '#3f434d', {sides: 12})
+  paving(s, 0, 0, 0.99, 0.99, 0.2, '#cfc3a8')
+  const [x, z] = [-0.04, -0.14]
   s.as({season: 'odsniezany', gloss: 0.7}, q => {
     q.lathe(
-      0,
-      1.19,
-      0,
+      x,
+      0.01,
+      z,
       [
-        [0.3, 0],
-        [0.4, 0.06],
-        [0.42, 0.2],
-        [0.36, 0.38],
-        [0.22, 0.5],
-        [0.2, 0.5],
-        [0.19, 0.53],
-        [0.08, 0.58],
-        [0, 0.59]
+        [0.27, 0],
+        [0.34, 0.08],
+        [0.35, 0.26],
+        [0.31, 0.45],
+        [0.2, 0.58],
+        [0.185, 0.58],
+        [0.175, 0.61],
+        [0.08, 0.68],
+        [0, 0.69]
       ],
       [shade(c, 0.75), c, c, shade(c, 1.06), '#23242b', c, shade(c, 1.1), c],
       16
     )
-    q.ico(0, 1.82, 0, 0.055, '#23242b', {detail: 1})
-    // Dziobek z gwizdkiem i pałąk
+    q.ico(x, 0.74, z, 0.055, '#23242b', {detail: 1})
+    // Dziobek i pałąk
     q.tube(
       [
-        [0.34, 1.32, 0],
-        [0.47, 1.42, 0],
-        [0.49, 1.56, 0],
-        [0.54, 1.63, 0]
+        [x + 0.28, 0.2, z],
+        [x + 0.4, 0.32, z],
+        [x + 0.42, 0.48, z],
+        [x + 0.47, 0.57, z]
       ],
-      0.075,
+      0.07,
       c,
-      {sides: 8, r2: 0.042}
+      {sides: 8, r2: 0.04}
     )
-    q.cylinder(0.545, 1.63, 0, 0.05, 0.05, '#23242b', {sides: 7})
-    obwarzanek(q, 0, 1.62, 0, 0.3, 0.032, () => '#23242b', 10, 6, PI)
+    obwarzanek(q, x, 0.5, z, 0.31, 0.03, () => '#23242b', 10, 6, PI)
     // Białe kropki jak na babcinej emalii
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < 16; i++) {
       const t = i * 2.4
-      const [r, y] = nth(
-        [
-          [0.418, 1.3],
-          [0.42, 1.4],
-          [0.385, 1.5]
-        ] as const,
-        i
-      )
-      if (Math.abs(sin(t)) < 0.24 && cos(t) > 0) continue
-      const w = wall(cos(t) * r, sin(t) * r, PI / 2 - t, y)
-      krag(q, w, 0, 0, 0.032, '#f7f5ee', 0.004, 0, 7)
+      const [r, y] = i % 2 ? [0.352, 0.24] : [0.33, 0.4]
+      const front = Math.sin(t) > 0.55
+      if ((Math.abs(sin(t)) < 0.24 && cos(t) > 0) || front) continue
+      krag(q, wall(x + cos(t) * r, z + sin(t) * r, PI / 2 - t, y), 0, 0, 0.03, '#f7f5ee', 0.004, 0, 7)
     }
   })
-  kleby(s, 0.56, 1.76, 0, 0.075, 4, undefined, v)
-  // Drabinka i ktoś z torebką herbaty
-  for (const x of [-0.03, 0.03]) stick(s, [x, 0.04, 0.33], [x, 1.1, 0.25], 0.009, T.stal)
-  for (let i = 0; i < 9; i++) s.box(0, 0.12 + i * 0.11, 0.325 - i * 0.0083, 0.06, 0.01, 0.01, T.stal)
-  figure(s, -0.3, 0.38, 0.33, '#6fa53c', {hair: '#cfd0cc'})
-  s.box(-0.2, 0.05, 0.42, 0.07, 0.08, 0.02, '#e8dcc0', {bottom: true})
-    .box(-0.2, 0.13, 0.42, 0.004, 0.09, 0.004, '#f7f5ee')
-    .box(-0.2, 0.2, 0.42, 0.03, 0.03, 0.006, c)
-  s.box(0.36, 0, 0.34, 0.14, 0.14, 0.12, '#b98a50')
-  pane(s, wall(0.36, 0.4, 0), 0, 0.03, 0.08, 0.07, random, {lit: 1})
-  bush(s, -0.4, -0.38, 0.08, v)
-  bush(s, 0.42, -0.4, 0.06, v + 1)
-  fenced(s, 0, 0, 0.94, 0.94, 'siatka', '#5a626f', [-0.14, 0.14], 0.12)
-  return void shine(s, 0, 0.3, 0.9, '#ffd8a0', 0.6)
+  kleby(s, x + 0.5, 0.68, z, 0.065, 4, undefined, v)
+  // Wejście i dwa okrągłe okna
+  s.box(x, 0, z + 0.32, 0.26, 0.38, 0.1, T.biel, {top: shade(c, 0.7)})
+  const f = wall(x, z + 0.37, 0)
+  door(s, f, 0, shade(c, 0.8), {wide: 0.16, h: 0.31, step: false})
+  sign(s, f, 'HERBATA', 0, 0.42, 0.06, shade(c, 0.6), '#fff1c9', {deep: 0.03, neon: 0.9})
+  for (const t of [-0.75, 0.75]) {
+    const w = okragla(x, z, 0.35, t)
+    krag(s, w, 0, 0.25, 0.08, T.biel, 0.006, 0, 10)
+    glass(s, q => krag(q, w, 0, 0.25, 0.06, T.szyba, 0.012, 1, 10))
+  }
+  // Sznurek od torebki przerzucony przez brzeg
+  s.tube(
+    [
+      [x - 0.12, 0.62, z + 0.06],
+      [x - 0.26, 0.5, z + 0.16],
+      [x - 0.33, 0.3, z + 0.2]
+    ],
+    0.006,
+    '#f7f5ee',
+    {sides: 3}
+  )
+  s.add(
+    turned(new Shape().look({season: 'czysty'}).box(0, 0, 0, 0.11, 0.13, 0.014, '#f3e3c0', {bottom: true}), 0, -0.9),
+    x - 0.35,
+    0.18,
+    z + 0.21
+  )
+  // Filiżanka, w której ktoś jednak siedzi
+  const [fx, fz] = [0.3, 0.3]
+  s.as({season: 'odsniezany', gloss: 0.6}, q => {
+    q.lathe(
+      fx,
+      0.012,
+      fz,
+      [
+        [0.09, 0],
+        [0.17, 0.025],
+        [0.16, 0.03],
+        [0.06, 0.02]
+      ],
+      [T.biel, '#ffffff', T.biel],
+      12
+    )
+    q.lathe(
+      fx,
+      0.03,
+      fz,
+      [
+        [0.06, 0],
+        [0.1, 0.06],
+        [0.115, 0.14],
+        [0.1, 0.14],
+        [0.095, 0.11],
+        [0, 0.11]
+      ],
+      [T.biel, c, T.biel, T.biel, '#a4622c'],
+      12
+    )
+  })
+  figure(s, fx, fz, 0.24, '#6fa53c', {y: 0.08, hair: '#cfd0cc'})
+  figure(s, -0.36, 0.34, 0.33, '#f2eee4', {hair: '#5a3f2c'})
+  bush(s, -0.42, -0.42, 0.08, v)
+  bush(s, 0.42, -0.42, 0.07, v + 1)
+  s.box(-0.38, 0, 0.08, 0.02, 0.2, 0.16, T.drewnoC)
+  if (random() < 0.5) s.box(-0.36, 0.05, 0.08, 0.004, 0.1, 0.11, '#f3e3c0')
+  return void shine(s, 0, 0.3, 1.1, '#ffd8a0', 0.9)
 })
 
 /** Mewa w locie albo na śmieciach */

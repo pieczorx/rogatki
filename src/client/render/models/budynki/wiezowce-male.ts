@@ -1,5 +1,5 @@
 import {FLOOR} from '../../../../shared/skala.ts'
-import {Shape, shade} from '../../kit.ts'
+import {Shape, shade, type Vec} from '../../kit.ts'
 import {
   awning,
   dish,
@@ -41,6 +41,9 @@ import {
   wieko
 } from './czesci.ts'
 import {SZKLO, HOL, plac, przechodzien, pietrami, technika} from './plac.ts'
+
+const {cos, PI, sin} = Math
+const TAU = PI * 2
 
 // Wieżowce bez pierwowzoru: każdy ma jeden pomysł na sylwetkę. Kondygnacja 0.42, więc dwadzieścia pięter to ponad 8 pól.
 // Tu te na jednym polu.
@@ -320,32 +323,64 @@ export const kapsulowiec = odmiany(3, (s, v, random) => {
   przechodzien(s, 0.3, 0.42, v)
 })
 
-/** Igła: tak cienka, że windą jeździ się po jednym i na wdechu */
+/** Igła: ma ucho i nitkę, a nawleczenie zajęło dwa lata i trzy dźwigi */
 export const igla = odmiany(3, (s, v, random) => {
-  plac(
-    s,
-    1,
-    '#c4c0b8',
-    [
-      [-0.39, 0.4],
-      [0.39, 0.4]
-    ],
-    v
-  )
-  const szklo = nth([SZKLO, ['#8fa9a0', '#9cb6ad', '#839c94'], ['#a98f8a', '#b89d97', '#9a817c']], v)
+  plac(s, 1, '#c4c0b8', [[-0.39, 0.4]], v)
+  const nitka = nth(['#d8342a', '#2f78c4', '#e8a01c'], v)
   const z = -0.06
-  const n = 34
-  const r = (t: number): number => 0.4 * (1 - t) ** 0.62 + 0.035
-  const rings = pietrami(0.56, n, t => obroc(kolo(8, r(t)), t * 0.8, 1, 0, z))
-  pietra(s, kolo(8, 0.36, 0, z), 0, 1, {...HOL, mur: '#5a5f68', co: 0.28}, random, 0.56)
-  plyta(s, kolo(8, 0.44, 0, z), 0.52, 0.05, '#e4e7e8')
-  skorupa(s, rings, {szklo, pas: '#dfe6ea', wys: 0.86, co: 0.2, lit: 0.55}, random)
+  const n = 27
+  const r = (t: number): number => 0.33 - 0.15 * t
+  pietra(s, kolo(8, 0.34, 0, z), 0, 1, {...HOL, mur: '#5a5f68', co: 0.28}, random, 0.56)
+  plyta(s, kolo(8, 0.42, 0, z), 0.52, 0.05, '#e4e7e8')
+  skorupa(
+    s,
+    pietrami(0.56, n, t => kolo(8, r(t), 0, z)),
+    {szklo: ['#aebcc6', '#bccad3', '#a2b1bc'], pas: '#e6edf1', wys: 0.7, co: 0.2, lit: 0.55},
+    random
+  )
   const y = 0.56 + n * FLOOR
-  for (const t of [0.35, 0.6, 0.8]) plyta(s, obroc(kolo(8, r(t) + 0.035), t * 0.8, 1, 0, z), 0.56 + t * n * FLOOR, 0.05, '#eef1f2')
-  s.cylinder(0, y, z, 0.045, 0.5, '#e4e7e8', {sides: 6, r2: 0.022})
-  maszt(s, 0, y + 0.45, z, 1.2, '#dfe6ea')
-  wejscie(s, wall(0, z + 0.335, 0), '#33363f', {wide: 0.28, h: 0.46, deep: 0.16, hol: false})
-  przechodzien(s, 0.2, 0.44, v)
+  plyta(s, kolo(8, 0.21, 0, z), y, 0.06, '#eef1f2')
+  // Ucho: dwie szyny spięte łukiem
+  const [ucho, stal] = [1.7, '#dfe6ea']
+  s.as({gloss: 0.8, season: 'odsniezany'}, q =>
+    q.tube(
+      [
+        [-0.08, y, z],
+        [-0.2, y + 0.35, z],
+        [-0.22, y + ucho * 0.6, z],
+        [-0.16, y + ucho - 0.18, z],
+        [0, y + ucho, z],
+        [0.16, y + ucho - 0.18, z],
+        [0.22, y + ucho * 0.6, z],
+        [0.2, y + 0.35, z],
+        [0.08, y, z]
+      ],
+      0.07,
+      stal,
+      {sides: 6}
+    )
+  )
+  neon(s, q => q.box(0, y + ucho + 0.05, z, 0.05, 0.05, 0.05, '#ff4a35'))
+  // Nitka przechodzi przez ucho, okręca wieżę i kończy na szpulce przy wejściu
+  const zwoje = 3.5
+  const nic: Vec[] = [
+    [-0.02, y + 0.55, z - 0.3],
+    [0, y + 0.72, z],
+    [0.04, y + 0.6, z + 0.24]
+  ]
+  for (let i = 0; i <= 34; i++) {
+    const t = 1 - i / 34
+    const a = PI / 2 - (1 - t) * zwoje * TAU
+    const k = r(t) + 0.06
+    nic.push([cos(a) * k, 0.72 + t * (y - 0.9), z + sin(a) * k])
+  }
+  nic.push([0.32, 0.3, 0.3])
+  s.as({season: 'odsniezany'}, q => q.tube(nic, 0.045, nitka, {sides: 4}))
+  for (const h of [0.012, 0.2]) s.cylinder(0.32, h, 0.36, 0.115, 0.035, T.drewnoJ, {sides: 10})
+  s.cylinder(0.32, 0.045, 0.36, 0.085, 0.16, nitka, {sides: 10})
+  for (const h of [0.08, 0.13, 0.18]) s.cylinder(0.32, h, 0.36, 0.09, 0.012, shade(nitka, 0.8), {sides: 10})
+  wejscie(s, wall(0, z + 0.32, 0), '#33363f', {wide: 0.28, h: 0.46, deep: 0.14, hol: false})
+  przechodzien(s, -0.18, 0.44, v)
 })
 
 /** Ceglany wieżowiec z epoki, gdy windziarz miał czapkę i zdanie */

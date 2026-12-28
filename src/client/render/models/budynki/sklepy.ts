@@ -78,7 +78,12 @@ export const cut = (
   )
 
 /** Poziome elipsy [y, x, z, rx, rz] jedna nad drugą: but, szynka, suknia */
-export function loft(s: Shape, rings: readonly (readonly [number, number, number, number, number])[], color: readonly string[], sides = 10): void {
+export function loft(
+  s: Shape,
+  rings: readonly (readonly [number, number, number, number, number])[],
+  color: readonly string[],
+  sides = 10
+): void {
   const at = (i: number, k: number): Vec => {
     const [y, x, z, rx, rz] = rings[k]!
     const a = (i / sides) * Math.PI * 2
@@ -485,7 +490,7 @@ export const odziezowy = variants(3, (v, random) => {
     ] as const,
     v
   )
-  const y = store(s, random, {text: 'CIUCHY', wall: '#e4dccb', trim: a, letters: '#ffe2a0', goods: [b, c, '#8b94a1', b], awning: [a, c]})
+  const y = store(s, random, {text: 'U KRYSI', wall: '#e4dccb', trim: a, letters: '#ffe2a0', goods: [b, c, '#8b94a1', b], awning: [a, c]})
   // Koszulka w rozmiarze XXXXL na wieszaku
   const z = -0.14
   const shirt = part()

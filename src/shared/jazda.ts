@@ -282,7 +282,8 @@ const DEALERS: Readonly<Record<string, Dealer>> = {
   komis: {cars: a => a.fuel === 'benzyna' && a.price <= 12_000},
   'komis-mietka': {cars: a => a.fuel === 'benzyna' && a.price <= 30_000, rate: 0.9, fuel: 0.06},
   gielda: {cars: a => a.price <= 70_000, daily: 9},
-  salon: {cars: a => a.fuel === 'benzyna' && a.price > 8000 && a.price <= 80_000 && plain(a)},
+  // Auta po firmach: większe i droższe niż w komisie, taniej niż nowe, a w baku zostało tyle, co na dojazd
+  salon: {cars: a => a.fuel === 'benzyna' && a.price > 12_000 && a.price <= 130_000 && plain(a), rate: 0.88, fuel: 0.25},
   'salon-popularny': {
     cars: a => ['maluch', 'kompakt', 'sedan', 'kombi'].includes(a.body) && a.price > 3000 && a.price <= 90_000 && plain(a),
     rate: 0.96

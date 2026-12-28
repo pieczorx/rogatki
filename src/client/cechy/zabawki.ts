@@ -14,6 +14,7 @@ import {lamps} from '../render/lamps.ts'
 import {nutka, serce} from '../render/models/budynki/uslugi/klocki.ts'
 import {itemShape} from '../render/models/rzeczy.ts'
 import {plaska} from '../render/models/rzeczy-nowe/klocki.ts'
+import {dron, dywan} from '../render/models/rzeczy-nowe/zabawki.ts'
 import type {Puffs} from '../render/puffs.ts'
 import {act, ui} from '../state.ts'
 import {type Walker, world} from '../world.ts'
@@ -396,7 +397,7 @@ export const POKAZY: Record<string, (s: Scena, e: Uzyto, przy: Przy) => Pokaz | 
         mesh.position.set(x, p.h + 1.25 * wzrost(wiek, 30) + sin(wiek * 2.6) * 0.07, y)
         mesh.rotation.set(0.12, -a, 0.08)
         mesh.scale.setScalar(0.9)
-        gra ??= audio.loop('silnik-elektryczny', {x, y, rate: 2.1, volume: 0.22})
+        gra ??= audio.loop('silnik-elektryczny', {x, y, rate: 2.1, volume: 0.5})
         gra.set({x, y})
         lamps.flash({x, z: y, r: 1.8, color: sin(wiek * 7) > 0 ? '#ff5a4a' : '#8affb0', power: 1.4})
       },
@@ -421,7 +422,7 @@ export const POKAZY: Record<string, (s: Scena, e: Uzyto, przy: Przy) => Pokaz | 
         const wys = leci ? 0.3 * wzrost(wiek, 25) + sin(wiek * 3) * 0.03 : 0
         lifted.set(e.player, wys)
         mesh.visible = leci
-        mesh.position.set(x, h + wys - 0.15, y)
+        mesh.position.set(x, h + wys - 0.19, y)
         mesh.rotation.y = -kat
         mesh.scale.setScalar(1.25 * wzrost(wiek, 25))
         if (leci) smuga(dt)
@@ -525,8 +526,14 @@ export const POKAZY: Record<string, (s: Scena, e: Uzyto, przy: Przy) => Pokaz | 
   }
 }
 
+/** W świecie lecą bez tego, co na półce stoi obok nich: bez dzbanka, chmurek i pilota */
+const BEZ_DODATKOW: Record<string, () => Shape> = {dron, dywan}
 /** Przy takiej ulewie albo śnieżycy parasol się otwiera */
 const PADA = 0.25
+/** Z oczu widać tylko to, co przed nosem, więc własny pokaz zaczyna się o tyle pól dalej */
+const PRZED_NOSEM = 2.2
+/** Te trzyma się w ręku albo pod stopami i one zostają przy właścicielu */
+const W_REKU: ReadonlySet<string> = new Set(['zimne-ognie', 'pistolet-wodny', 'aparat', 'dywan', 'wykrywacz'])
 /** Tyle ms po odpoczynku gra podpowiada, że tę samą rzecz można uruchomić znowu */
 const PAMIEC = 90_000
 
@@ -535,7 +542,7 @@ export const zabawki: NowaCecha = ({scene, view, self}) => {
   const ksztalty = new Map<string, BufferGeometry>()
   const postaw = (id: string): Mesh => {
     let g = ksztalty.get(id)
-    if (!g) ksztalty.set(id, (g = itemShape(id).build()))
+    if (!g) ksztalty.set(id, (g = (BEZ_DODATKOW[id]?.() ?? itemShape(id)).build()))
     const mesh = new Mesh(g, WORLD)
     mesh.castShadow = true
     mesh.scale.setScalar(0.001)
@@ -558,13 +565,17 @@ export const zabawki: NowaCecha = ({scene, view, self}) => {
   let sprawdz = 0
   let ostatnia: {id: string; od: number} | null = null
 
-  function idz(p: Przy): void {
+  function idz(p: Przy, co: string): void {
     const w = (p.w = world.players.get(p.id))
     if (!w) return
     p.x = w.x
     p.y = w.y
-    p.h = world.ground(w.x, w.y)
     p.kat = PI / 2 - view.people.yawOf(p.id)
+    if (p.id === ui.me?.id && view.people.inside > 0.5 && !W_REKU.has(co)) {
+      p.x += cos(p.kat) * PRZED_NOSEM
+      p.y += sin(p.kat) * PRZED_NOSEM
+    }
+    p.h = world.ground(p.x, p.y)
   }
 
   function parasol(dt: number, now: number, time: number): void {
@@ -618,8 +629,8 @@ export const zabawki: NowaCecha = ({scene, view, self}) => {
       const co = ITEMS.get(e.item)?.co
       if (co !== undefined && e.player === ui.me?.id) ostatnia = {id: e.item, od: performance.now() + co * 1000}
       const przy: Przy = {id: e.player, x: e.x, y: e.y, h: world.ground(e.x, e.y), kat: PI / 2, w: undefined}
-      idz(przy)
-      const pokaz = Object.hasOwn(POKAZY, e.item) ? POKAZY[e.item]!(scena, e, przy) : undefined
+      idz(przy, e.item)
+      const pokaz = Object.hasOwn(POKAZY, e.item) ? POKAZY[e.item]!(scena, {...e, x: przy.x, y: przy.y}, przy) : undefined
       if (!pokaz) return
       // Druga taka sama rzecz tej samej osoby zastępuje pierwszą
       const dawny = trwa.findIndex(t => t.przy.id === e.player && t.co === e.item)
@@ -630,13 +641,14 @@ export const zabawki: NowaCecha = ({scene, view, self}) => {
     update(f) {
       for (let i = trwa.length - 1; i >= 0; i--) {
         const t = trwa[i]!
-        idz(t.przy)
+        idz(t.przy, t.co)
         t.pokaz.step?.(f.dt, t.wiek, t.przy)
         t.wiek += f.dt
         if (t.wiek < t.pokaz.s) continue
         trwa.splice(i, 1)
         t.pokaz.end?.()
       }
+      view.puffs.eye.copy(f.stage.camera.position)
       scena.serca.update(f.dt, f.stage.turned)
       scena.nuty.update(f.dt, f.stage.turned)
       parasol(f.dt, f.now, f.time)
