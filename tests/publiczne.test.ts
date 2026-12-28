@@ -18,6 +18,7 @@ import {wreckMs} from '../src/shared/semafory.ts'
 import {effectAt, effectText, type Standing, strongest} from '../src/shared/skutki-budynkow.ts'
 import {layLine, LINE, raise, TestGame} from './pomoc.ts'
 import {steps} from './sklepy-pomoc.ts'
+import {skutek} from '../src/shared/skutki.ts'
 
 const {addShop: place, visit} = steps
 
@@ -188,7 +189,9 @@ describe('skutki w grze', () => {
     ala.items.telefon = 1
     ala.money = 1000
     visit(g, ala, shop)
-    const full = deliveryMs(distance(shop.x, shop.y, home.x, home.y))
+    // Kurier jedzie też przez pogodę, więc skrót liczy się od czasu na dziś, a nie od czasu przy bezchmurnym niebie
+    const sky = skutek('kurier', g.world.biome(home.x, home.y), g.game.time)
+    const full = deliveryMs(distance(shop.x, shop.y, home.x, home.y), sky)
     const ms = (): number => {
       const {id} = g.do(ala, {t: 'zamow', shop: shop.id, item: 'kawa', count: 1, to: home.id})
       return g.world.deliveries.get(id!)!.arrives - g.now
