@@ -76,6 +76,8 @@ export interface TrainInfo {
   driver: {kind: 'gracz'; id: number} | {kind: 'maszynista'; name: string} | null
   /** Ilu ludzi dokąd jedzie: [id miasta, liczba] */
   passengers: [number, number][]
+  /** Ile mniej więcej zapłacą, w tych samych grupach: [id miasta, złotówki] */
+  due?: [number, number][]
   seats: number
   /** Kolejne stacje kursu */
   stops: number[]

@@ -3,9 +3,11 @@ import {computed} from 'vue'
 import {autoType} from '../../shared/catalog/auta.ts'
 import {locale, tr} from '../../shared/i18n/tlumacz.ts'
 import {FUELS, overLimit} from '../../shared/jazda.ts'
-import {act, actions, ui, wheel} from '../state.ts'
+import {actions, ui, wheel} from '../state.ts'
 import {world} from '../world.ts'
+import {getOff} from '../wysiadka.ts'
 import Ikona from './Ikona.vue'
+import Klawisz from './Klawisz.vue'
 import Podpowiedzi from './Podpowiedzi.vue'
 import {liczba} from './slowa.ts'
 import {uklad} from './uklad.ts'
@@ -104,9 +106,9 @@ function pusc(co: 'brake' | 'hand'): void {
           type="button"
           :title="tr('Wysiądź', undefined, 'z auta')"
           :aria-label="tr('Wysiądź', undefined, 'z auta')"
-          @click="act({t: 'wysiadz-auto'})"
+          @click="getOff()"
         >
-          <Ikona znak="wysiadz" />
+          <Ikona znak="wysiadz" /> <Klawisz k="X" pad="△" />
         </button>
       </div>
 

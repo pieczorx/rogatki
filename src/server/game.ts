@@ -39,6 +39,7 @@ import {leaveAuto, stepPicks} from './do/auta.ts'
 import {type Cast, cutLine, stepFishing} from './do/fishing.ts'
 import {bridgeInfo, strainBridge} from './do/mosty.ts'
 import {leaveStatek, steerStatek} from './do/statki.ts'
+import {dueOf} from './sim/bilety.ts'
 import {spawnVillage} from './do/town.ts'
 import {landOf, parcelInfo} from './do/ziemia.ts'
 import {awardTitles, stepGears} from './do/fun.ts'
@@ -838,6 +839,7 @@ export class Game {
       cars: t.cars,
       driver: t.driver,
       passengers: [...passengers],
+      ...(t.groups.length > 0 && {due: dueOf(this, t)}),
       seats: specOf(t).seats,
       stops: t.stops,
       next: t.next,

@@ -6,11 +6,11 @@ import {DX, DY} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {type Pose, poseAt} from '../../shared/motion.ts'
 import type {CarInfo, TrainInfo} from '../../shared/protocol.ts'
-import {aboard, sectionSeats, spread} from '../../shared/zapelnienie.ts'
-import {serverNow} from '../state.ts'
+import {aboard, cargoOf, sectionSeats, spread} from '../../shared/zapelnienie.ts'
+import {serverNow, ui} from '../state.ts'
 import {type RailTrain, world} from '../world.ts'
 import {env} from './env.ts'
-import {label, setLabel, sizeLabel} from './labels.ts'
+import {label, setTrainLabel, sizeLabel, type TrainLoad} from './labels.ts'
 import {type Lamp, lamps} from './lamps.ts'
 import type {Puffs} from './puffs.ts'
 import {levelAt, RAIL_LEVEL} from './tracks.ts'
@@ -80,6 +80,7 @@ interface Drawn {
   verge: number
   /** Od 1 do 0: radość z kompletu */
   joy: number
+  cargo: {amount: number; room: number}
 }
 
 /** Model budowany dopiero wtedy, gdy ktoś go zobaczy. Człon to kilka milisekund, a pociągów bywa sześćdziesiąt naraz. */
@@ -160,6 +161,10 @@ export class Trains {
   /** Rysuje wszystkie pojazdy; `fleet.far` to odległość, od której znikają drobiazgi */
   readonly fleet: Fleet
   readonly folk: Podrozni
+  /** Pociągi, w których przed chwilą zajęto ostatnie miejsce; opróżnia ją cechy/pasazerowie.ts */
+  readonly filled: number[] = []
+  /** Pociąg pod wskaźnikiem myszy */
+  pointed: number | null = null
   readonly #lamps: Lamp[] = []
   #lit = 0
   #built = 0
@@ -269,7 +274,8 @@ export class Trains {
       heat: 0.3,
       aside: liftedOff(consist.lead, info.driver !== null, 0) ? 1 : 0,
       verge: 0,
-      joy: 0
+      joy: 0,
+      cargo: {amount: 0, room: 0}
     }
     sectionSeats(info.cars).forEach((n, i) => (sections[i]!.room = n))
     this.#drawn.set(info.id, fresh)
@@ -280,7 +286,8 @@ export class Trains {
 
   /** Rozsadza ludzi po członach tak samo, jak liczy to panel pociągu */
   #board(d: Drawn): void {
-    const {id, passengers, seats} = d.info
+    const {id, passengers, seats, cars} = d.info
+    d.cargo = cargoOf(cars)
     const before = d.sections.reduce((sum, s) => sum + s.people, 0)
     const now = aboard(passengers)
     spread(
@@ -288,7 +295,10 @@ export class Trains {
       d.sections.map(s => s.room),
       now
     ).forEach((n, i) => (d.sections[i]!.people = n))
-    if (seats > 1 && now >= seats && before < seats && before > 0) d.joy = 1
+    if (seats > 1 && now >= seats && before < seats && before > 0) {
+      d.joy = 1
+      if (this.filled.length < 9) this.filled.push(id)
+    }
   }
 
   /** Ile osób naprawdę widać teraz w pociągu; rośnie i maleje w tempie wsiadania */
@@ -296,9 +306,11 @@ export class Trains {
     return Math.round(this.#drawn.get(id)?.sections.reduce((sum, s) => sum + s.crowd, 0) ?? 0)
   }
 
-  /** Czy pociąg właśnie cieszy się z kompletu */
-  joyful(id: number): boolean {
-    return (this.#drawn.get(id)?.joy ?? 0) > 0.9
+  /** Co pokazać na tabliczce; pociąg mieszany bez ludzi pokazuje ładunek */
+  #carries(id: number, d: Drawn): TrainLoad | null {
+    const n = this.shownPeople(id)
+    if (d.cargo.room > 0 && !n) return {n: d.cargo.amount, room: d.cargo.room, cargo: true}
+    return d.info.seats > 0 ? {n, room: d.info.seats, cargo: false} : null
   }
 
   consist(id: number): Consist | undefined {
@@ -435,10 +447,14 @@ export class Trains {
         s.far = this.fleet.distance(s.x, s.y + 0.4, s.z)
         if (s.visible) this.#draw(d, s, i, inside)
       }
-      d.name.visible = far < 13 && id !== riding && head.size > 0.5
+      const named = far < 13 && id !== riding
+      const mine = id === riding || d.info.owner === ui.me?.id
+      // Swoje widać zawsze, cudze z bliska albo pod myszą, więc na ruchliwej stacji nie robi się gęsto
+      const load = named || (mine && far < 70) || id === this.pointed ? this.#carries(id, d) : null
+      d.name.visible = (named || load !== null) && head.size > 0.5 && !(id === riding && ui.eyes)
       if (d.name.visible) {
-        setLabel(d.name, tr(d.info.name), 'tablica')
-        sizeLabel(d.name, 0.72 * grow)
+        setTrainLabel(d.name, named ? tr(d.info.name) : '', load)
+        sizeLabel(d.name, grow)
         d.name.position.set(head.x, head.y + tall(d) + 0.45 * grow, head.z)
       }
       if (far < 45) {

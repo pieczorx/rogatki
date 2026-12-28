@@ -1,12 +1,27 @@
-import {describe, expect, it} from 'vitest'
+import {afterEach, describe, expect, it, type Mock, vi} from 'vitest'
+import {Controls, type Handlers} from '../src/client/input/controls.ts'
+import {pad} from '../src/client/input/pad.ts'
+import {ui} from '../src/client/state.ts'
+import {exitOf} from '../src/client/wysiadka.ts'
+import {dueOf} from '../src/server/sim/bilety.ts'
+import {payOut} from '../src/server/sim/passengers.ts'
 import type {Player, Station, Train} from '../src/server/types.ts'
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import type {Dir} from '../src/shared/geo.ts'
 import {say} from '../src/shared/i18n/tlumacz.ts'
-import type {Reach} from '../src/shared/protocol.ts'
+import type {Me, Reach} from '../src/shared/protocol.ts'
 import type {Layer} from '../src/shared/rail.ts'
 import {carFills, cargoOf, fillOf, sectionSeats, spread} from '../src/shared/zapelnienie.ts'
-import {TestGame} from './pomoc.ts'
+import {buyFirst, firstLine, TestGame} from './pomoc.ts'
+
+vi.mock('../src/client/input/galka.css', () => ({}))
+// Chodzenie po przyciskach panelu potrzebuje prawdziwej strony, a tu liczy się tylko, czy jest włączone
+vi.mock('../src/client/input/menu.ts', () => ({
+  Nawigacja: class {
+    wlaczona = false
+  }
+}))
+vi.spyOn(pad, 'on')
 
 describe('zapełnienie', () => {
   it('po wagonach siedzi dokładnie tylu ludzi, ilu wiezie pociąg, i nikt ponad miejsca', () => {
@@ -252,5 +267,153 @@ describe('dokąd dojedzie pociąg', () => {
     g.stop('Druga', 50)
     const t = g.train(DIESEL, 12)
     expect(g.refusal(g.join('olek'), {t: 'zasieg', train: t.id, stops: []})).toBe('To nie twój pociąg')
+  })
+})
+
+describe('wysiadanie', () => {
+  const me = (o: Partial<Record<'riding' | 'auto' | 'statek', number>>): Pick<Me, 'riding' | 'auto' | 'statek'> => ({
+    riding: null,
+    auto: null,
+    statek: null,
+    ...o
+  })
+
+  it('jeden klawisz zna czynność na wszystko, czym się jedzie', () => {
+    expect(exitOf(me({riding: 4}))).toEqual({t: 'wysiadz'})
+    expect(exitOf(me({auto: 4}))).toEqual({t: 'wysiadz-auto'})
+    expect(exitOf(me({statek: 4}))).toEqual({t: 'wysiadz-statek'})
+    expect(exitOf(me({}))).toBeNull()
+    expect(exitOf(null)).toBeNull()
+  })
+
+  it('serwer wypuszcza prowadzącego i pasażera, na postoju i w biegu', () => {
+    const g = new Yard()
+    g.line(0, 40)
+    g.stop('Zachód', 8)
+    const guest = g.join('ola')
+    for (const v of [0, 4]) {
+      const t = g.train('sa134', 8)
+      for (const p of [g.p, guest]) {
+        g.put(p, X + 8, Y)
+        g.do(p, {t: 'wsiadz', train: t.id})
+      }
+      expect(t.driver).toEqual({kind: 'gracz', id: g.p.id})
+      t.motion.v = v
+      for (const p of [guest, g.p]) {
+        g.do(p, {t: 'wysiadz'})
+        expect(p.riding).toBeNull()
+        expect(g.refusal(p, {t: 'wysiadz'})).not.toBe('')
+      }
+      g.world.removeTrain(t)
+    }
+  })
+
+  describe('wejście', () => {
+    class Box extends EventTarget {
+      style = {}
+      dataset = {}
+      classList = {add: () => undefined, remove: () => undefined}
+      append(): void {}
+      blur(): void {}
+      closest(what: string): this | null {
+        return this.tag && what.includes(this.tag) ? this : null
+      }
+      readonly tag: string
+      constructor(tag = '') {
+        super()
+        this.tag = tag
+      }
+    }
+    const setup = (): {leave: Mock; other: Mock; press: (code: string, target?: Box, more?: object) => void} => {
+      const win = Object.assign(new EventTarget(), {innerWidth: 1000, innerHeight: 700})
+      const page = Object.assign(new EventTarget(), {
+        createElement: () => new Box(),
+        body: new Box(),
+        documentElement: new Box(),
+        activeElement: null
+      })
+      vi.stubGlobal('window', win)
+      vi.stubGlobal('document', page)
+      vi.stubGlobal('HTMLElement', Box)
+      vi.stubGlobal('HTMLButtonElement', class {})
+      const leave = vi.fn()
+      const other = vi.fn()
+      const handlers = new Proxy({}, {get: (_, name) => (name === 'leave' ? leave : other)}) as Handlers
+      const controls = new Controls(new Box() as unknown as HTMLCanvasElement, handlers)
+      const press = (code: string, target = new Box(), more = {}): void => {
+        const e = Object.assign(new Event('keydown'), {code, repeat: false, ...more})
+        Object.defineProperty(e, 'target', {value: target})
+        win.dispatchEvent(e)
+      }
+      ui.phase = 'gra'
+      controls.menu(false)
+      panel = open => controls.menu(open)
+      return {leave, other, press}
+    }
+    let panel: (open: boolean) => void
+    afterEach(() => {
+      vi.unstubAllGlobals()
+      ui.phase = 'start'
+      ui.me = null
+      ui.tool = null
+    })
+
+    it('X wysiada, także gdy otwarty jest panel, ale nie w polu tekstowym i nie na ekranie startowym', () => {
+      const {leave, press} = setup()
+      press('KeyX')
+      expect(leave).toHaveBeenCalledTimes(1)
+      panel(true)
+      press('KeyX')
+      expect(leave).toHaveBeenCalledTimes(2)
+      press('KeyX', new Box('input'))
+      press('KeyX', undefined, {repeat: true})
+      press('KeyX', undefined, {ctrlKey: true})
+      ui.phase = 'start'
+      press('KeyX')
+      expect(leave).toHaveBeenCalledTimes(2)
+    })
+
+    it('trójkąt na padzie wysiada z pojazdu, a pieszo sięga po narzędzia', () => {
+      const {leave, other} = setup()
+      const tap = (): void => {
+        const on = vi
+          .mocked(pad.on)
+          .mock.calls.filter(([name]) => name === 'przycisk')
+          .at(-1)![1] as (b: string, o: object) => void
+        on('trojkat', {repeat: false, galka: false})
+      }
+      ui.me = me({}) as Me
+      tap()
+      expect(leave).not.toHaveBeenCalled()
+      expect(other).toHaveBeenCalledTimes(1)
+      for (const o of [{riding: 1}, {auto: 1}, {statek: 1}]) {
+        ui.me = me(o) as Me
+        tap()
+      }
+      expect(leave).toHaveBeenCalledTimes(3)
+      expect(other).toHaveBeenCalledTimes(1)
+    })
+  })
+})
+
+describe('ile zapłacą', () => {
+  it('kwota na pulpicie zgadza się z tym, co wpada do kasy na stacji', () => {
+    const g = new Yard()
+    const p = g.p
+    const line = firstLine(g, p)
+    const t = buyFirst(g, p, line)
+    t.groups = [{from: line.a.id, to: line.b.town!, count: 4}]
+    const [[to, sum]] = dueOf(g.game, t) as [[number, number]]
+    expect(to).toBe(line.b.town)
+    expect(sum).toBeGreaterThan(0)
+    expect(g.game.trainInfo(t).due).toEqual([[to, sum]])
+    // Zaokrąglenie przy każdej wypłacie i drobna premia nie mogą zrobić z obietnicy kłamstwa
+    const paid = payOut(g.game, t, line.b, sum)
+    expect(paid / sum).toBeGreaterThan(0.95)
+    expect(paid / sum).toBeLessThan(1.6)
+    t.driver = {kind: 'maszynista', name: 'Zdzisław'}
+    expect(dueOf(g.game, t)[0]![1]).toBeLessThan(sum)
+    t.groups = []
+    expect(g.game.trainInfo(t).due).toBeUndefined()
   })
 })

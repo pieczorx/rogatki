@@ -396,6 +396,40 @@ function bust(near: boolean): Doll {
   return s
 }
 
+/** Z daleka zostaje sylwetka: ramiona, głowa, oczy, uszy albo czapka. Sto pełnych pociągów to wtedy tyle, co jeden dom. */
+function dot(): Doll {
+  const s = new Doll()
+  s.look({season: 'czysty'})
+  s.part('palto', 0, () => s.quad([-1.32, 0, 0.6], [1.32, 0, 0.6], [0.74, 0.98, 0.45], [-0.74, 0.98, 0.45], PALE))
+  s.part('futro', 0, () => dome(s, HEAD, 1.02, 0.94, 0.94, 6, 2))
+  s.part('pyszczek', 0, () => s.tri([-0.46, HEAD - 0.12, 0.9], [0, HEAD - 0.66, 0.9], [0.46, HEAD - 0.12, 0.9], PALE))
+  s.part('stale', 0, () => {
+    for (const e of [-0.4, 0.4])
+      s.quad([e - 0.16, HEAD + 0.02, 0.98], [e + 0.16, HEAD + 0.02, 0.98], [e + 0.14, HEAD + 0.4, 0.9], [e - 0.14, HEAD + 0.4, 0.9], DARK)
+  })
+  for (const ears of [1, 2, 3, 4])
+    s.part('ciemne', ears, () => {
+      for (const e of [-1, 1]) {
+        const [a, b]: Vec[] = [
+          [e * 0.2, HEAD + 0.75, 0.3],
+          [e * 0.95, HEAD + 0.5, 0.3]
+        ] as [Vec, Vec]
+        const tip: Vec = [e * 0.85, HEAD + (ears === 1 ? 1.6 : 1.2), 0.2]
+        if (e > 0) s.tri(b!, tip, a!, PALE)
+        else s.tri(a!, tip, b!, PALE)
+      }
+    })
+  const top = HEAD + 0.36
+  for (const hat of [1, 2, 3, 4, 5])
+    s.part(hat === 3 || hat === 4 ? 'stale' : 'czapka', hatPart(hat), () => {
+      const color = hat === 3 ? '#e8c56a' : hat === 4 ? '#2b2a33' : PALE
+      const [wide, high] = hat === 3 ? [1.6, 0.6] : hat === 4 ? [0.85, 1.15] : [1.02, 0.66]
+      s.quad([-wide, top, 0.7], [wide, top, 0.7], [0.7, top + high, 0.35], [-0.7, top + high, 0.35], color)
+      s.quad([-0.7, top + high, 0.35], [0.7, top + high, 0.35], [0.6, top + high, -0.4], [-0.6, top + high, -0.4], color)
+    })
+  return s
+}
+
 /** Cała postać na otwartym pojeździe. Zero układu to siedzisko albo podłoga pod stopami, gdy stoi. */
 function whole(near: boolean): Doll {
   const s = new Doll()
@@ -435,7 +469,8 @@ interface Dolls {
   whole: Doll
 }
 let still: Dolls | null = null
-let baked: Record<'bust' | 'whole', readonly [BufferGeometry, BufferGeometry]> | null = null
+/** Popiersie z bliska, z daleka i sylwetka, potem cała postać z bliska i z daleka */
+let baked: BufferGeometry[] | null = null
 
 function bakeDoll(s: Doll): BufferGeometry {
   const g = s.build()
@@ -444,7 +479,7 @@ function bakeDoll(s: Doll): BufferGeometry {
 }
 
 /** Ile trójkątów ma popiersie z bliska i z daleka, do testów */
-export const dollSize = (): number[] => [bust(true), bust(false), whole(true), whole(false)].map(s => s.vertices / 3)
+export const dollSize = (): number[] => [bust(true), bust(false), dot(), whole(true), whole(false)].map(s => s.vertices / 3)
 
 const mix = (a: readonly number[], k: number): [number, number, number] => [a[0]! * k, a[1]! * k, a[2]! * k]
 
@@ -605,6 +640,8 @@ export interface Ride {
 
 /** Od tej odległości starcza prostsza bryła */
 const NEAR = 15
+/** A od tej sama sylwetka */
+const FAR = 27
 /** Dalej głowa ma mniej niż dwa piksele */
 const GONE = 78
 
@@ -621,8 +658,8 @@ export class Podrozni {
   grow = 1
 
   constructor(scene: Object3D) {
-    baked ??= {bust: [bakeDoll(bust(true)), bakeDoll(bust(false))], whole: [bakeDoll(whole(true)), bakeDoll(whole(false))]}
-    this.#benches = [...baked.bust, ...baked.whole].map(g => new Bench(g, this.#look))
+    baked ??= [bust(true), bust(false), dot(), whole(true), whole(false)].map(bakeDoll)
+    this.#benches = baked.map(g => new Bench(g, this.#look))
     for (const b of this.#benches) scene.add(b.mesh)
   }
 
@@ -648,7 +685,7 @@ export class Podrozni {
   put(r: Ride, side: 1 | -1): void {
     if (r.away > GONE || r.people <= 0) return
     const e = r.matrix.elements
-    const lod = r.away > NEAR ? 1 : 0
+    const lod = r.away > FAR ? 2 : r.away > NEAR ? 1 : 0
     const n = Math.min(r.seats.length, Math.ceil(r.people))
     const far = Math.min(1.34, Math.max(1, 0.86 + r.away * 0.011) * this.grow)
     const scale = Math.hypot(e[0]!, e[1]!, e[2]!)
@@ -661,7 +698,7 @@ export class Podrozni {
         turn = p.turn
         this.#turned.copy(this.#spin).multiply(this.#by.setFromAxisAngle(this.#up, turn))
       }
-      const bench = this.#benches[(seat.pose === undefined ? 0 : 2) + lod]!
+      const bench = this.#benches[seat.pose === undefined ? lod : 3 + Math.min(1, lod)]!
       const d = bench.next
       const seed = r.seed * 131 + i
       const face = this.#face(seed)
