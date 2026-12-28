@@ -273,6 +273,8 @@ const ZEBRA = [0.05, 0.21] as const
 const STOP = [LINIA - 0.045, LINIA - 0.015] as const
 /** Pasy, do których dochodzi chodnik, leżą na środku plastra */
 const PASY = [0.33, 0.67] as const
+/** Tyle plastra zajmują razem z brzegiem, na którym przerywa się wysepka i trawa na torowisku */
+export const PRZERWA = [PASY[0] - 0.04, PASY[1] + 0.04] as const
 
 export function przekrojNa(b: Pedzel, r: Rysunek): void {
   const {k} = b
@@ -286,7 +288,7 @@ export function przekrojNa(b: Pedzel, r: Rysunek): void {
   const [z0, z1] = [od.far === 0 && od.zebra ? ZEBRA[1] + 0.03 : 0, po.far === 0 && po.zebra ? 1 - ZEBRA[1] - 0.03 : 1]
 
   // Skrzyżowanie tuż obok ma już swoje pasy, a przez ekspresówkę nie maluje się ich wcale
-  const przejscie = (r.chodniki?.length ?? 0) > 0 && !z0 && z1 === 1 && !szybka && p.srodek !== 'bariera'
+  const przejscie = (r.chodniki?.length ?? 0) > 0 && od.far > 0 && po.far > 0 && !szybka && p.srodek !== 'bariera'
 
   // --- Środek ---
   const lewe = p.pasy.findLastIndex(q => q.way < 0)
@@ -302,12 +304,12 @@ export function przekrojNa(b: Pedzel, r: Rysunek): void {
     pas(mR, prawa, 0, 1)
     const [t0, t1] = [od.far === 0 ? 0.24 : 0, po.far === 0 ? 0.76 : 1]
     if (t0) pas(mL, mR, 0, t0)
-    if (przejscie) pas(mL, mR, PASY[0] - 0.04, PASY[1] + 0.04)
+    if (przejscie) pas(mL, mR, ...PRZERWA)
     if (t1 < 1) pas(mL, mR, t1, 1)
   } else pas(lewa, prawa, 0, 1)
   if (dwie && przejscie) {
-    srodek(b, r, mL, mR, szer, z0, PASY[0] - 0.04)
-    srodek(b, r, mL, mR, szer, PASY[1] + 0.04, z1)
+    srodek(b, r, mL, mR, szer, z0, PRZERWA[0])
+    srodek(b, r, mL, mR, szer, PRZERWA[1], z1)
   } else if (dwie) srodek(b, r, mL, mR, szer, z0, z1)
 
   // --- Linie między pasami ---
@@ -396,7 +398,7 @@ export function przekrojNa(b: Pedzel, r: Rysunek): void {
 
   if (r.prosta && od.far === 0 && od.zebra) zebra(ZEBRA[0], ZEBRA[1], [0, ZEBRA[1] + 0.03])
   if (r.prosta && po.far === 0 && po.zebra) zebra(1 - ZEBRA[1], 1 - ZEBRA[0], [1 - ZEBRA[1] - 0.03, 1])
-  if (przejscie) zebra(PASY[0], PASY[1], [PASY[0] - 0.04, PASY[1] + 0.04])
+  if (przejscie) zebra(PASY[0], PASY[1], PRZERWA)
 
   // --- Pobocze albo chodnik ---
   for (const side of r.bezBrzegow ? [] : ([-1, 1] as const)) {
@@ -685,6 +687,23 @@ function brzeg(q: Plaster, z: Zwezenie, front: boolean, side: -1 | 1, street: bo
   return list.length ? (side < 0 ? Math.min(...list) : Math.max(...list)) : own
 }
 
+/** Strony, z których do plastra dochodzi chodnik */
+function chodnikiPrzy({przekroj, dir, x, y}: Plaster): (1 | -1)[] {
+  const r = turn(dir, 2)
+  return ([-1, 1] as const).filter(side => {
+    const [n, d] = side < 0 ? [0, opposite(r)] : [przekroj.wide - 1, r]
+    const [tx, ty] = [x + DX[r] * n, y + DY[r] * n]
+    return hasDir(world.road(tx, ty), d) && footAt(world, tx + DX[d], ty + DY[d])
+  })
+}
+
+/** Czy na tym polu piesi przechodzą przez torowisko w środku alei */
+export function pasyPrzezTory(x: number, y: number): boolean {
+  const q = plaster(world, x, y)
+  if (q?.przekroj.srodek !== 'torowisko' || !chodnikiPrzy(q).length) return false
+  return koniec(q, q.dir, false).far > 0 && koniec(q, opposite(q.dir), false).far > 0
+}
+
 export function rysujPlaster(k: Kartka, x: number, y: number): void {
   const q = plaster(world, x, y)!
   const {przekroj: p, dir} = q
@@ -719,11 +738,7 @@ export function rysujPlaster(k: Kartka, x: number, y: number): void {
     konce: {tyl: koniec(q, opposite(dir), street), przod: koniec(q, dir, street)},
     rytm: dir === 0 || dir === 4 ? q.y & 0xffff : q.x & 0xffff,
     prosta: true,
-    chodniki: ([-1, 1] as const).filter(side => {
-      const [n, d] = side < 0 ? [0, opposite(r2)] : [p.wide - 1, r2]
-      const [tx, ty] = [q.x + DX[r2] * n, q.y + DY[r2] * n]
-      return hasDir(world.road(tx, ty), d) && footAt(world, tx + DX[d], ty + DY[d])
-    })
+    chodniki: chodnikiPrzy(q)
   })
 }
 

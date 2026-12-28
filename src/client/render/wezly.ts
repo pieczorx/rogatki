@@ -37,6 +37,7 @@ import {
 } from './jezdnie.ts'
 import {Shape, shade, type Vec} from './kit.ts'
 import type {Lamp} from './lamps.ts'
+import {cut, type Knot, lengthOf} from './line.ts'
 import * as U from './models/miasto/ulica.ts'
 import {ASPHALT} from './models/nawierzchnie.ts'
 
@@ -761,18 +762,16 @@ class Malarz {
     const prosto = dirs.every(d => (d & 3) === (dirs[0]! & 3))
     for (const d of tory) {
       const at = (far: number, o: number, up: number): Vec => [k.x + DX[d] * far - DY[d] * o, up, k.y + DY[d] * far + DX[d] * o]
-      const from = Math.sqrt(r * r - BRUK * BRUK)
-      // Granicę asfaltu i bruku wyznacza pole, bo tak samo dzieli się tor
-      const wyspa = this.#plyta.w / 2 - 1
+      const from = brzegBruku(r)
       this.#quad(
         at(r + 0.05, BRUK, ASPHALT - 0.001),
         at(r + 0.05, -BRUK, ASPHALT - 0.001),
-        at(wyspa, -BRUK, ASPHALT - 0.001),
-        at(wyspa, BRUK, ASPHALT - 0.001),
+        at(from, -BRUK, ASPHALT - 0.001),
+        at(from, BRUK, ASPHALT - 0.001),
         asphalt(this.#type, this.#ulica)
       )
       const to = prosto ? 0 : 0.5
-      this.#quad(at(wyspa, BRUK, ASPHALT), at(wyspa, -BRUK, ASPHALT), at(to, -BRUK, ASPHALT), at(to, BRUK, ASPHALT), KOSTKA)
+      this.#quad(at(from, BRUK, ASPHALT), at(from, -BRUK, ASPHALT), at(to, -BRUK, ASPHALT), at(to, BRUK, ASPHALT), KOSTKA)
       for (const side of [-1, 1]) {
         const [a, b] = side > 0 ? [BRUK, BRUK + CURB] : [-BRUK - CURB, -BRUK]
         this.#quad(at(from, b, top), at(from, a, top), at(to, a, top), at(to, b, top), STONE)
@@ -801,7 +800,7 @@ class Malarz {
 
   /** Wyspa na środku: krawężnik, najazd z kostki dla ciężarówek i trochę zieleni, jeśli nikt tam niczego nie postawił */
   #wyspa(k: {x: number; y: number; r: number}): void {
-    const r = k.r - SZEROKO + 0.03
+    const r = promienWyspy(k.r)
     const tory = this.#tory()
     // Krawężnik przerywa się tam, gdzie przechodzi tor, i to równo z brzegiem bruku na każdym promieniu
     const kat = (d: Dir): number => Math.atan2(DY[d], DX[d])
@@ -1167,6 +1166,27 @@ const stanPodloza = (w: Wezel): number => {
   for (const {x, y} of [...nadPolami(w), ...wyspaRonda(w), ...(typWezla(w.type)!.rondo ? polaWezla(w) : [])])
     sum = hash(sum, world.rail(x, y) | (world.tram(x, y) << 8) | (world.road(x, y) << 16), Number(world.occupied(x, y)))
   return sum
+}
+
+/** Od środka ronda do miejsca, w którym tor wjeżdża między krawężniki wyspy */
+const brzegBruku = (r: number): number => Math.sqrt(Math.max(0, r * r - BRUK * BRUK))
+const promienWyspy = (r: number): number => r - SZEROKO + 0.03
+
+/** Tor na rondzie leży raz w asfalcie, a raz w bruku wyspy, i zmienia się to dokładnie na jej brzegu */
+export function brukRonda(line: readonly Knot[], x: number, y: number): [readonly Knot[], boolean][] | null {
+  const w = world.spis.ziemia(x, y)
+  const t = w && typWezla(w.type)
+  if (!t?.rondo) return null
+  const r = brzegBruku(promienWyspy(t.rondo.r.at(-1)!))
+  const far = (k: Knot): number => Math.hypot(k.x - w!.x - t.w / 2, k.z - w!.y - t.h / 2)
+  const [a, b] = [far(line[0]!), far(line.at(-1)!)]
+  if ((a <= r && b <= r) || (a >= r && b >= r)) return [[line, a <= r && b <= r]]
+  const l = lengthOf(line)
+  const mid = l * Math.abs((a - r) / (a - b))
+  return [
+    [cut(line, 1, 0, mid), a < r],
+    [cut(line, 1, mid, l), b < r]
+  ]
 }
 
 /** Dokłada do warstwy ulic wszystko, co węzły mają w tym kawałku mapy */

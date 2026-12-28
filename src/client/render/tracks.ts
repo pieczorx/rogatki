@@ -36,8 +36,10 @@ import {
   WIRE_LEVEL
 } from './models/rails.ts'
 import {stick} from './models/tools.ts'
+import {pasyPrzezTory, PRZERWA} from './jezdnie.ts'
 import {obnizona, szynyWJezdni, ulica, wisiNadUlica, zawies, zwrotnicaWBruku} from './torowisko.ts'
 import {portalsAt, tunnelsOf} from './tunnel.ts'
+import {brukRonda} from './wezly.ts'
 
 export {levelAt, levelOf} from './line.ts'
 
@@ -689,7 +691,7 @@ function drawTram(pen: Pen, x: number, y: number, mask: number, platform: readon
     const ground = centreLine(x, y, a, b, levelOf)
     const line = obnizona(ground, x, y, a, b)
     const lift = -i * 0.0015
-    if (street) szynyWJezdni(s, ground, kostka, lift)
+    if (street) for (const [part, bruk] of brukRonda(ground, x, y) ?? [[ground, kostka] as const]) szynyWJezdni(s, part, bruk, lift)
     else if (bed && !deck) {
       const long = all.length === 1 && a === null ? stub(line) : line
       if (bed === 1) drawSlabs(s, long, 'tramwaj', lift, 0, lengthOf(long))
@@ -701,6 +703,11 @@ function drawTram(pen: Pen, x: number, y: number, mask: number, platform: readon
     } else if (deck) {
       drawSleepers(pen, line, true, hash(x, y, i))
       drawRails(s, line)
+    } else if (pasyPrzezTory(x, y)) {
+      const [l, [from, to]] = [lengthOf(line), PRZERWA]
+      drawLawn(pen, cut(line, 2, 0, from * l), depthAt(x, y), lift)
+      drawSlabs(s, line, 'przejazd', lift, from * l, to * l)
+      drawLawn(pen, cut(line, 2, to * l, l), depthAt(x, y), lift)
     } else drawLawn(pen, all.length === 1 && a === null ? stub(line) : line, depthAt(x, y), lift)
     if (all.length === 1 && a === null && !street) on(pen, buffer(true), knotAt(line, 0))
     const hang = i === 0 && street && wisiNadUlica(x, y, mask)
