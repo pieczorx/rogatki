@@ -1,4 +1,5 @@
 import type {BiomeId} from '../biomy.ts'
+import {GLASSES, HATS, type OutfitId, OUTFITS} from '../characters.ts'
 import type {Slot} from '../ludzie.ts'
 import {BRANDS} from './marki.ts'
 import {CALOSC} from './ubrania/calosc.ts'
@@ -193,7 +194,8 @@ export const GARMENT_LIST: readonly Garment[] = [
   ...WIERSZE.map(uszyj)
 ]
 export const GARMENTS: ReadonlyMap<string, Garment> = new Map(GARMENT_LIST.map(g => [g.id, g]))
-export const garment = (id: string | undefined): Garment | undefined => (id === undefined ? undefined : GARMENTS.get(id))
+export const garment = (id: string | undefined): Garment | undefined =>
+  id === undefined ? undefined : (GARMENTS.get(id) ?? (oldGarments ??= listOld()).get(id))
 
 /** Co wisi w którym sklepie z ubraniami: sklep -> id ubrań. Dokłada się do półek w rzeczy.ts. */
 export const WIESZAKI: Readonly<Record<string, readonly string[]>> = wieszaki()
@@ -221,3 +223,42 @@ export const zestawyW = (sklep: string): {id: string; name: string; joke: string
 
 export const brandOf = (g: Garment): (typeof BRANDS extends ReadonlyMap<string, infer B> ? B : never) | undefined =>
   g.brand ? BRANDS.get(g.brand) : undefined
+
+// --- Rzeczy z pierwszej wersji ---
+
+/** Na co zakłada się dawne stroje: niektóre to cały ubiór, a niektóre sam szalik */
+const OLD_SLOTS: Record<Exclude<OutfitId, 'brak'>, Slot> = {
+  maszynista: 'calosc',
+  kamizelka: 'wierzch',
+  szalik: 'szyja',
+  dres: 'calosc',
+  garnitur: 'calosc',
+  goralski: 'calosc',
+  muszka: 'szyja',
+  sweter: 'tors',
+  peleryna: 'plecy',
+  ponczo: 'wierzch',
+  lancuch: 'szyja',
+  mundur: 'calosc',
+  plecak: 'plecy',
+  pizama: 'calosc',
+  kapok: 'wierzch',
+  pszczola: 'calosc'
+}
+
+let oldGarments: ReadonlyMap<string, Garment> | null = null
+/**
+ * Czapki, okulary i stroje z pierwszej wersji leżą w szafach i w sklepach pod starym id, np. `hat:korona`,
+ * i pod nim się je nosi. Lista powstaje przy pierwszym pytaniu, bo ten plik i characters.ts wczytują się nawzajem.
+ */
+function listOld(): ReadonlyMap<string, Garment> {
+  const all = new Map<string, Garment>()
+  const add = (kind: string, id: string, name: string, slot: Slot): void => {
+    const old = `${kind}:${id}`
+    if (id !== 'brak') all.set(old, {id: old, name, slot, cut: 'dawne', colors: [], old, price: 90, joke: ''})
+  }
+  for (const [id, name] of Object.entries(HATS)) add('hat', id, name, 'glowa')
+  for (const [id, name] of Object.entries(GLASSES)) add('glasses', id, name, 'oczy')
+  for (const [id, name] of Object.entries(OUTFITS)) add('outfit', id, name, OLD_SLOTS[id as keyof typeof OLD_SLOTS])
+  return all
+}

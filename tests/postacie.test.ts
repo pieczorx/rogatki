@@ -11,6 +11,7 @@ import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {
   type Activity,
   ANIMAL_IDS,
+  type AnimalLook,
   ANIMALS,
   cleanLook,
   FUR_COUNT,
@@ -28,7 +29,7 @@ import {
 } from '../src/shared/characters.ts'
 
 const ids = <T extends string>(o: Record<T, unknown>): T[] => Object.keys(o) as T[]
-const bare = (animal: Look['animal']): Look => ({animal, fur: 0, hat: 'brak', glasses: 'brak', outfit: 'brak'})
+const bare = (animal: AnimalLook['animal']): AnimalLook => ({animal, fur: 0, hat: 'brak', glasses: 'brak', outfit: 'brak'})
 const finite = (list: ArrayLike<number>): boolean => {
   for (let i = 0; i < list.length; i++) if (!Number.isFinite(list[i]!)) return false
   return true

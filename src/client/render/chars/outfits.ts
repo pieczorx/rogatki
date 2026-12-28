@@ -18,7 +18,7 @@ const NAVY = '#1f3a68'
 const BLACK = '#2b2734'
 
 /** Punkt na tułowiu pod dowolnym kątem: 0 = przód, π/2 = lewy bok */
-function on(rig: Rig, y: number, a: number, grow: number): P3 {
+export function on(rig: Rig, y: number, a: number, grow: number): P3 {
   const r = ringAt(rig.torso, y)
   const k = 2 / (r.pow ?? 2.3)
   const pow = (v: number): number => Math.sign(v) * Math.abs(v) ** k
@@ -27,7 +27,7 @@ function on(rig: Rig, y: number, a: number, grow: number): P3 {
 }
 
 /** Ubranie dookoła tułowia. Przekroje bierze z ciała, więc leży tak samo dobrze na bocianie i na żubrze. */
-function shell(
+export function shell(
   rig: Rig,
   from: number,
   to: number,
@@ -46,7 +46,7 @@ function shell(
 }
 
 /** Kawałek ubrania między dwoma kątami, z grubością: przód ogrodniczek, klapa, plecak */
-function panel(rig: Rig, y0: number, y1: number, a0: number, a1: number, grow: number, color: string, thick = 0.7): void {
+export function panel(rig: Rig, y0: number, y1: number, a0: number, a1: number, grow: number, color: string, thick = 0.7): void {
   const {c} = rig
   c.bone(waistSkin(c))
   const [rows, cols] = [3, Math.max(2, Math.ceil((a1 - a0) / 0.4))]
@@ -63,7 +63,7 @@ function panel(rig: Rig, y0: number, y1: number, a0: number, a1: number, grow: n
 }
 
 /** Taśma po ciele przez kolejne [wysokość, kąt]: szelki, zamek, łańcuch */
-function strap(rig: Rig, way: readonly P2[], wide: number, color: string, grow = 0.7, thick = 0.35): void {
+export function strap(rig: Rig, way: readonly P2[], wide: number, color: string, grow = 0.7, thick = 0.35): void {
   const {c} = rig
   c.bone(waistSkin(c)).limb(
     way.map(([y, a]) => ({p: on(rig, y, a, grow), r: [wide, thick] as const})),
@@ -72,7 +72,7 @@ function strap(rig: Rig, way: readonly P2[], wide: number, color: string, grow =
   )
 }
 
-const button = (rig: Rig, y: number, a: number, r: number, color = GOLD, grow = 0.9): void => {
+export const button = (rig: Rig, y: number, a: number, r: number, color = GOLD, grow = 0.9): void => {
   const {c} = rig
   c.bone(waistSkin(c)).as({gloss: 0.7}, () => c.disc(on(rig, y, a, grow), [Math.sin(a), 0.05, Math.cos(a)], r, 0.35, color, {sides: 6}))
 }

@@ -14,7 +14,7 @@ import {
 } from 'three'
 import {AUTO_LIST} from '../src/shared/catalog/auta.ts'
 import {vehicle} from '../src/shared/catalog/vehicles.ts'
-import type {Look} from '../src/shared/characters.ts'
+import type {AnimalLook, Look} from '../src/shared/characters.ts'
 import {sequence} from '../src/shared/random.ts'
 import {autoModel} from '../src/client/render/auta/index.ts'
 import {Batch} from '../src/client/render/batch.ts'
@@ -86,7 +86,7 @@ interface Makieta {
   put: (shape: Shape, x: number, z: number, turn?: number, scale?: number, y?: number) => void
   kto: (look: Look, d: Omit<Doing, 'speed'>, co?: (a: Actor) => void, chwila?: number) => void
 }
-const l = (animal: Look['animal'], hat: Look['hat'], glasses: Look['glasses'], outfit: Look['outfit'], fur = 0): Look => ({animal, fur, hat, glasses, outfit})
+const l = (animal: AnimalLook['animal'], hat: AnimalLook['hat'], glasses: AnimalLook['glasses'], outfit: AnimalLook['outfit'], fur = 0): Look => ({animal, fur, hat, glasses, outfit})
 const plasko = (): number => 0
 const TOR = [
   [-30, 0],

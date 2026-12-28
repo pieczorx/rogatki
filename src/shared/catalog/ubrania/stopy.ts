@@ -1,6 +1,7 @@
 import type {Wiersz} from './wiersz.ts'
 
 export const STOPY: readonly Wiersz[] = [
+  ['trampki', 'Sneakersy', 'sneakersy', '', 'czerwien bialy bordo', 45, 'csBtV', 'Biegną szybciej od rat.'],
   // Skarpety i kapcie
   ['skar-biale', 'Białe skarpety, para niepewna', 'skarpety', '', 'bialy bialy szary', 2, 'cwrV', 'Trzecia do pary mieszka w pralce.'],
   [

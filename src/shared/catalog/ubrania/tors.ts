@@ -1,6 +1,7 @@
 import type {Wiersz} from './wiersz.ts'
 
 export const TORS: readonly Wiersz[] = [
+  ['tshirt', 'Koszulka', 'tshirt', '', 'bialy czerwien czerwien', 14, 'cwsOV', 'Biała do pierwszej zapiekanki.'],
   // Podkoszulki
   ['podk-bialy', 'Biały podkoszulek', 'podkoszulek', '', 'bialy bialy szary', 6, 'cwiV', 'Pan z trzeciego piętra oddał go z żalem.'],
   [

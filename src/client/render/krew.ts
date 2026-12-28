@@ -1,6 +1,6 @@
 import {Color, InstancedMesh, Matrix4, Quaternion, type Scene, Vector3} from 'three'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
-import type {Look} from '../../shared/characters.ts'
+import {isHuman, type Look} from '../../shared/characters.ts'
 import {dirsOf, DX, DY} from '../../shared/geo.ts'
 import {world} from '../world.ts'
 import {B, BONES} from './chars/bones.ts'
@@ -249,8 +249,9 @@ export class Krew {
 
   /** Postać rozpada się na kawałki; bez krwi lecą tylko czapka, okulary i buty */
   crash(look: Look, at: {x: number; y: number; h: number; yaw: number; size: number}, angle: number, v: number, gore: boolean): void {
-    const figure = figureOf({...look, glasses: 'brak'})
-    const glasses = look.glasses === 'brak' ? null : glassesOf(look)
+    const glasses = glassesOf(look)
+    const figure = figureOf(glasses?.bare ?? look)
+    const hat = isHuman(look) ? look.wear.glowa !== undefined : look.hat !== 'brak'
     const turn = new Quaternion().setFromAxisAngle(UP, at.yaw)
     const joint = (b: number): P3 => [figure.pivot[b * 3]!, figure.pivot[b * 3 + 1]!, figure.pivot[b * 3 + 2]!]
     const [dx, dz] = [cos(angle), sin(angle)]
@@ -288,10 +289,10 @@ export class Krew {
       })
     }
     for (const part of PARTS) {
-      if (part === HAT && look.hat === 'brak') continue
+      if (part === HAT && !hat) continue
       if (gore || part.clean) throwOff(part, figure.model)
     }
-    if (glasses) throwOff(GLASSES, glasses)
+    if (glasses) throwOff(GLASSES, glasses.model)
     if (gore) this.spray(at.x, at.h + 0.5 * figure.top * at.size, at.y, angle, v, 1)
   }
 

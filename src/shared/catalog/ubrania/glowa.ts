@@ -1,6 +1,7 @@
 import type {Wiersz} from './wiersz.ts'
 
 export const GLOWA: readonly Wiersz[] = [
+  ['czapka', 'Czapka z pomponem', 'czapka', '', 'niebieski bialy czerwien', 15, 'cskKV', 'Pompon widać z peronu.', {warm: 0.35}],
   // Czapki
   [
     'czap-bezdomek',

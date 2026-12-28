@@ -1,5 +1,5 @@
 import {DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial, OrthographicCamera, Scene, Vector4, type WebGLRenderer} from 'three'
-import type {Look} from '../../shared/characters.ts'
+import {headOnly, type Look} from '../../shared/characters.ts'
 import {lookKey} from '../render/chars/figure.ts'
 import {portrait} from '../render/chars/portrait.ts'
 
@@ -23,8 +23,7 @@ const pamiec = new Map<string, HTMLCanvasElement>()
 const kolejka: Zlecenie[] = []
 
 export function portret(look: Look, glowa: boolean): HTMLCanvasElement | Promise<HTMLCanvasElement> {
-  // Na samej głowie nie widać ubrania, więc zmiana kurtki nie każe rysować wszystkich czapek od nowa
-  const jaki = glowa ? {...look, outfit: 'brak' as const} : {...look}
+  const jaki = glowa ? headOnly(look) : {...look}
   const klucz = `${glowa ? 'g' : 'c'}|${lookKey(jaki)}`
   const jest = pamiec.get(klucz)
   if (jest) {

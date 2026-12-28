@@ -1,6 +1,7 @@
 import type {Wiersz} from './wiersz.ts'
 
 export const NOGI: readonly Wiersz[] = [
+  ['jeansy', 'Dżinsy', 'jeansy', '', 'jeans blekit zloto', 30, 'cwsOV', 'Dziury dopłacamy osobno.'],
   // Gacie: od tego zaczyna się cywilizacja
   ['gacie-biale', 'Gacie białe, prawie', 'gacie', '', 'bialy bialy szary', 3, 'cwiV', 'Pierwszy krok w stronę cywilizacji.'],
   [
