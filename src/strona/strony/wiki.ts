@@ -4,6 +4,7 @@ import Poradnik from '../Poradnik.vue'
 import {WIKI} from '../tresc/wiki.ts'
 import type {Page, Texts} from '../typy.ts'
 import {toArticle} from '../wiki/markdown.ts'
+import {cardOf} from '../wiki/odnosniki.ts'
 import {GUIDES, type Guide, pageId} from '../wiki/poradniki.ts'
 import Wiki from '../Wiki.vue'
 
@@ -42,6 +43,7 @@ export const wiki = (): Page[] => [
     title: texts(l => WIKI[l].title),
     name: texts(l => WIKI[l].name),
     description: texts(l => WIKI[l].description),
+    image: {en: '/og/wiki-en.jpg', pl: '/og/wiki-pl.jpg'},
     assets: ['wiki'],
     component: Wiki,
     priority: 0.9,
@@ -70,7 +72,7 @@ export const wiki = (): Page[] => [
         .sections.map(s => s.text)
         .join(' ')
     ),
-    image: guide.image,
+    image: cardOf(guide.image),
     kind: 'article',
     component: Poradnik,
     props: {guide},

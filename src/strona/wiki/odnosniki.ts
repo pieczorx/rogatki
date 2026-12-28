@@ -30,6 +30,13 @@ export function needImage(image: string, page: string): void {
   if (!existsSync(`public${image}`)) missing(`Nie ma obrazka ${image} (na stronie ${page})`)
 }
 
+/** Ten sam obrazek jako JPG na kartę w komunikatorze */
+export function cardOf(image: string): string {
+  const card = image.replace('/obrazy/wiki/', '/og/wiki/').replace('.webp', '.jpg')
+  needImage(card, 'karta w komunikatorze')
+  return card
+}
+
 /** Mały obrazek na kartę; robi go `scripts/obrazki-wiki.mjs`, a bez niego idzie duży */
 export function thumbOf(image: string): string {
   const small = image.replace('/obrazy/wiki/', '/obrazy/wiki/male/')
