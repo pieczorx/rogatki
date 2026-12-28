@@ -37,8 +37,22 @@ for (const mood of moods)
   })
 
 const mix: Ambience = {forest: 0, water: 0, town: 0, wind: 0, night: 0}
-const BEDS: Record<keyof Ambience, string> = {forest: 'las', water: 'woda', town: 'miasto', wind: 'wiatr', night: 'noc'}
-for (const key of Object.keys(mix) as (keyof Ambience)[])
+const BEDS: Record<keyof Ambience, string> = {
+  forest: 'las',
+  water: 'woda',
+  town: 'miasto',
+  wind: 'wiatr',
+  night: 'noc',
+  rain: 'deszcz',
+  blizzard: 'zamieć',
+  summer: 'lato',
+  jungle: 'dżungla',
+  desert: 'pustynia',
+  swamp: 'bagno',
+  volcano: 'wulkan',
+  coast: 'mewy'
+}
+for (const key of Object.keys(BEDS) as (keyof Ambience)[])
   slider('tlo', BEDS[key], [0, 1, 0], v => {
     mix[key] = v
     audio.ambience(mix)
