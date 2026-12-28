@@ -61,10 +61,10 @@ const LIST: readonly BuildingType[] = [
     name: 'Dom',
     group: 'dom',
     size: 1,
-    price: 480,
+    price: 420,
     level: 2,
-    housing: 8,
-    into: ['kamienica'],
+    housing: 10,
+    into: ['blizniak', 'szeregowiec', 'kamienica'],
     joke: 'Kostka z czasów, gdy wszyscy mieli ten sam projekt.'
   },
   {
@@ -75,6 +75,7 @@ const LIST: readonly BuildingType[] = [
     price: 1700,
     level: 4,
     housing: 22,
+    into: ['kamlodzka', 'plomba'],
     joke: 'Z frontu zabytek, od podwórka też.'
   },
   {
@@ -82,10 +83,10 @@ const LIST: readonly BuildingType[] = [
     name: 'Blok w pastelach',
     group: 'dom',
     size: 2,
-    price: 6200,
+    price: 7800,
     level: 6,
     housing: 120,
-    into: ['akademik', 'wiezowiec'],
+    into: ['plytak', 'ogrodowiec', 'akademik'],
     joke: 'Morela, seledyn i łosoś na jednej ścianie.'
   },
   {
@@ -93,11 +94,12 @@ const LIST: readonly BuildingType[] = [
     name: 'Akademik',
     group: 'dom',
     size: 2,
-    price: 11_000,
+    price: 16_500,
     level: 8,
     housing: 220,
     mood: 0.05,
     visitors: 6,
+    into: ['loftfabryka', 'ogrodowiec'],
     joke: 'Cisza nocna obowiązuje. Kogoś na pewno.'
   },
   {
@@ -105,9 +107,10 @@ const LIST: readonly BuildingType[] = [
     name: 'Wieżowiec',
     group: 'wiezowiec',
     size: 2,
-    price: 28_000,
-    level: 11,
+    price: 48_000,
+    level: 13,
     housing: 480,
+    into: ['klockowiec', 'korkociag', 'artdeco'],
     joke: 'Winda działa. W poniedziałki.'
   },
 

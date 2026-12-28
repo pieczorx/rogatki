@@ -65,8 +65,8 @@ describe('działki', () => {
 
     const hut = [...g.world.buildings.values()].find(b => b.town === t.id)!
     const lived = plotAt(hut.x, hut.y)
-    const huts = g.world.buildingsOn(lived).length
-    expect(priceOf(g.world, lived)).toBe(landPrice(g.world.gen, lived) + huts * buildingType('papowka').price!)
+    const huts = [...g.world.buildingsOn(lived)].reduce((sum, b) => sum + buildingType(b.type).price!, 0)
+    expect(priceOf(g.world, lived)).toBe(landPrice(g.world.gen, lived) + huts)
     p.money = 10_000
     buy(g, p, lived)
     expect(hut.owner).toBe(p.id)
@@ -336,15 +336,15 @@ describe('budynki', () => {
     p.money = 5000
     g.put(p, hut.x, hut.y - 1)
     const info = g.do(p, {t: 'budynek-info', id: hut.id}).building!
-    const gain = buildingType('dom').price! - buildingType('papowka').price!
-    expect(info.upgrades).toEqual([{to: 'dom', price: gain}])
-    g.do(p, {t: 'ulepsz-budynek', id: hut.id, to: 'dom'})
+    const gain = buildingType('chalupa').price! - buildingType('papowka').price!
+    expect(info.upgrades).toContainEqual({to: 'chalupa', price: gain})
+    g.do(p, {t: 'ulepsz-budynek', id: hut.id, to: 'chalupa'})
     expect(p.money).toBe(5000 - gain)
     const home = g.world.buildings.get(hut.id)!
-    expect(home).toMatchObject({type: 'dom', x: hut.x, y: hut.y, people})
+    expect(home).toMatchObject({type: 'chalupa', x: hut.x, y: hut.y, people})
     expect(g.refusal(p, {t: 'ulepsz-budynek', id: hut.id, to: 'blok'})).toMatch(/nie da się tak/)
     g.do(p, {t: 'zburz-budynek', id: hut.id})
-    expect(p.money).toBe(5000 - gain + buildingType('dom').price! * REFUND)
+    expect(p.money).toBe(5000 - gain + buildingType('chalupa').price! * REFUND)
     // Zapis nie może zgubić ani wskrzesić budynku, który zmienił rodzaj pod tym samym numerem
     g.world.save()
     expect([...g.world.store.all<{id: number}>('budynek')].some(b => b.id === hut.id)).toBe(false)
