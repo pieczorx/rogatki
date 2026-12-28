@@ -315,16 +315,7 @@ export const STOPY: readonly Wiersz[] = [
   ],
 
   // Trampki
-  [
-    'tram-podroba',
-    'Trampki z bazaru, prawie markowe',
-    'trampki',
-    '',
-    'czarny bialy bialy',
-    15,
-    'cwbtV',
-    'Na metce „Oryginał”, przez trzy el.'
-  ],
+  ['tram-podroba', 'Trampki prawie markowe', 'trampki', '', 'czarny bialy bialy', 15, 'cwbtV', 'Na metce „Oryginał”, przez trzy el.'],
   [
     'tram-konserwy',
     'Trampki puszkowane w sosie własnym',
@@ -847,7 +838,7 @@ export const STOPY: readonly Wiersz[] = [
   ],
   [
     'kalo-zolte',
-    'Kalosze kaczki porannej',
+    'Kalosze na obchód stawu',
     'kalosze',
     'supermokry',
     'zolty pomarancz bialy',

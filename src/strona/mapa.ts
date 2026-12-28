@@ -1,4 +1,4 @@
-import {DEFAULT, type LangId, language, LANGUAGES} from '../shared/i18n/jezyki.ts'
+import {type LangId, language, LANGUAGES, WORLD} from '../shared/i18n/jezyki.ts'
 import {NAME, ORIGIN} from './adres.ts'
 import {pathOf, shortTitle} from './strona.ts'
 import type {Page} from './typy.ts'
@@ -12,7 +12,7 @@ const open = (pages: Iterable<Page>): Page[] => [...pages].filter(p => !p.hidden
 export function sitemap(pages: Iterable<Page>): string {
   const url = (page: Page, lang: LangId): string => escape(encodeURI(ORIGIN + pathOf(page, lang)))
   const entries = open(pages).flatMap(page => {
-    const others = [...LANGUAGES.map(l => [l.id, url(page, l.id)]), ['x-default', url(page, DEFAULT)]]
+    const others = [...LANGUAGES.map(l => [l.id, url(page, l.id)]), ['x-default', url(page, WORLD)]]
       .map(([id, address]) => `    <xhtml:link rel="alternate" hreflang="${id}" href="${address}"/>\n`)
       .join('')
     const changed = page.updated ? `    <lastmod>${page.updated}</lastmod>\n` : ''
@@ -30,7 +30,7 @@ export const robots = (): string => `User-agent: *\nAllow: /\nDisallow: /api/\n\
 
 /** Spis dla modeli językowych (llmstxt.org): co to za gra i gdzie co leży. Setki pojedynczych przedmiotów znajdą w dziale bazy. */
 export function llms(pages: Iterable<Page>): string {
-  const lang = DEFAULT
+  const lang = WORLD
   const listed = open(pages).filter(p => p.id !== 'start' && p.id.split('/').length < 3)
   const group = (title: string, wanted: (id: string) => boolean): string => {
     const lines = listed

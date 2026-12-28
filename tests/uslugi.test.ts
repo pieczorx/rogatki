@@ -6,12 +6,13 @@ import {buildingShape} from '../src/client/render/models/index.ts'
 import {hasShape, itemShape} from '../src/client/render/models/rzeczy.ts'
 import {POKAZY} from '../src/client/cechy/zabawki.ts'
 import {SWIM_SPEED} from '../src/shared/balance.ts'
-import {BUILDING_LIST} from '../src/shared/catalog/buildings.ts'
+import {BUILDING_LIST, type BuildingType} from '../src/shared/catalog/buildings.ts'
 import {NOWE_DOMY} from '../src/shared/catalog/budynki/nowe-domy.ts'
 import {USLUGI} from '../src/shared/catalog/budynki/uslugi.ts'
 import {ITEM_LIST, ITEMS, perkOf, SHELVES, usable} from '../src/shared/catalog/rzeczy.ts'
 import {NOWE_RZECZY} from '../src/shared/catalog/rzeczy-nowe.ts'
 import {SEASON_MS} from '../src/shared/climate.ts'
+import {appealOf, fullIncome, paybackMinutes, tradeOf} from '../src/shared/czynsz.ts'
 import {landPace, shoutRange, swimPace} from '../src/shared/dzialanie.ts'
 import {distance, type Point, tileKey} from '../src/shared/geo.ts'
 import {auraAt, HART, krok, type Ochrona, silaOf} from '../src/shared/skutki.ts'
@@ -50,6 +51,34 @@ describe('katalog', () => {
       expect(costs.at(-1)).toBeGreaterThan(900_000)
       for (let i = 1; i < costs.length; i++) expect(costs[i]! / costs[i - 1]!, String(costs[i])).toBeLessThan(5)
     }
+  })
+
+  it('nic nie zwraca się od razu, a żaden budynek nie bije innego ceną, poziomem i wszystkim, co daje', () => {
+    const moje = new Set([...USLUGI, ...NOWE_DOMY].map(b => b.id))
+    const list = BUILDING_LIST.filter(b => b.price && tradeOf(b))
+    const najlepiej = appealOf({mood: 99, park: true, sklep: true, stacja: true, cud: true})
+    for (const b of list) expect(paybackMinutes(b) / (b.housing ? najlepiej : 1), b.id).toBeGreaterThan(12)
+    const koszt = (b: BuildingType): number[] => [
+      b.price!,
+      b.level,
+      b.size,
+      Object.values(b.materials ?? {}).reduce((sum, n) => sum + n, 0)
+    ]
+    const zysk = (b: BuildingType): number[] => [fullIncome(b), b.housing ?? 0, b.mood ?? 0, b.visitors ?? 0, b.jobs ?? 0]
+    const lepsze: string[] = []
+    for (const a of list)
+      for (const b of list) {
+        if (a === b || !(moje.has(a.id) || moje.has(b.id)) || tradeOf(a) !== tradeOf(b) || a.shelf !== b.shelf) continue
+        const [ka, kb, za, zb] = [koszt(a), koszt(b), zysk(a), zysk(b)]
+        // Trzy procent dochodu to żadna różnica: gracz i tak zobaczy dwie takie same liczby
+        if (ka.every((k, i) => k <= kb[i]!) && za.every((z, i) => z >= zb[i]! * 0.97)) lepsze.push(`${a.id} > ${b.id}`)
+      }
+    expect(lepsze).toEqual([])
+  })
+
+  it('dwie rzeczy ani dwa budynki nie nazywają się tak samo', () => {
+    const names = [...ITEM_LIST, ...BUILDING_LIST].map(i => i.name.toLowerCase())
+    expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([])
   })
 
   it('każdy nowy dom ma dokąd rosnąć albo sam jest celem', () => {

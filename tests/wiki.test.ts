@@ -125,11 +125,11 @@ describe('poradniki', () => {
 describe('wyszukiwarka', () => {
   const page = (title: string, url: string, text = '', words = ''): Entry => ({title, url, text, section: 'Wiki', words})
   const index = prepare([
-    page('Semafory', '/pl/wiki/semafory', 'Gdzie stawiać i czemu czerwone.'),
-    page('Mijanki', '/pl/wiki/mijanki', 'Dwa pociągi na jednym torze, cztery semafory.'),
-    page('Żółta Strzała', '/pl/baza/pociagi/zolta', 'Szybki pociąg.', 'EN57'),
-    page('Łódzki tramwaj', '/pl/baza/tramwaje/lodz', 'Tramwaj z Łodzi.'),
-    page('Mosty', '/pl/wiki/mosty', 'Który most utrzyma pociąg.')
+    page('Semafory', '/wiki/semafory', 'Gdzie stawiać i czemu czerwone.'),
+    page('Mijanki', '/wiki/mijanki', 'Dwa pociągi na jednym torze, cztery semafory.'),
+    page('Żółta Strzała', '/baza/pociagi/zolta', 'Szybki pociąg.', 'EN57'),
+    page('Łódzki tramwaj', '/baza/tramwaje/lodz', 'Tramwaj z Łodzi.'),
+    page('Mosty', '/wiki/mosty', 'Który most utrzyma pociąg.')
   ])
   const first = (query: string): string | undefined => search(index, query)[0]?.title
 
@@ -153,7 +153,7 @@ describe('wyszukiwarka', () => {
   })
 
   it('stawia poradnik przed pojedynczą rzeczą', () => {
-    const both = prepare([page('Tramwaj Bis', '/pl/baza/tramwaje/bis'), page('Tramwaje', '/pl/wiki/tramwaje')])
+    const both = prepare([page('Tramwaj Bis', '/baza/tramwaje/bis'), page('Tramwaje', '/wiki/tramwaje')])
     expect(search(both, 'tramwaj')[0]!.title).toBe('Tramwaje')
   })
 
@@ -166,9 +166,9 @@ describe('wyszukiwarka', () => {
 
   it('na prawdziwym spisie znajduje poradniki w obu językach', () => {
     const ask = (lang: 'en' | 'pl', query: string): string | undefined => search(prepare(searchIndex(allPages(), lang)), query)[0]?.url
-    expect(ask('pl', 'jak zarobić')).toBe('/pl/wiki/jak-zarobic')
-    expect(ask('pl', 'maszynista')).toBe('/pl/wiki/maszynisci')
-    expect(ask('en', 'how to make money')).toBe('/wiki/how-to-make-money')
-    expect(ask('en', 'passing loop')).toBe('/wiki/passing-loops')
+    expect(ask('pl', 'jak zarobić')).toBe('/wiki/jak-zarobic')
+    expect(ask('pl', 'maszynista')).toBe('/wiki/maszynisci')
+    expect(ask('en', 'how to make money')).toBe('/en/wiki/how-to-make-money')
+    expect(ask('en', 'passing loop')).toBe('/en/wiki/passing-loops')
   })
 })

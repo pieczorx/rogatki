@@ -98,6 +98,8 @@ export default {
     '{n} {n|resident|residents} together, so: {ranga}. Homes, trains and people all stay where they are.',
   Zaproponuj: 'Propose',
   'Zapłacisz dopiero, gdy {kto} się zgodzi.': 'You only pay once {kto} agrees.',
+  'Burmistrzem będziesz ty, bo masz tu najwięcej.': 'You will be the mayor, because you own the most here.',
+  'Burmistrzem będzie {kto}, bo ma tu najwięcej.': '{kto} will be the mayor, because they own the most here.',
   'Połączysz je, gdy zostaniesz burmistrzem i tam.': 'You can merge them once you are mayor over there too.',
   '{kto} proponuje jedno miasto: {nazwa}. Zapłaci {cena}, dawne nazwy zostaną dzielnicami.':
     '{kto} proposes one town: {nazwa}. They pay {cena}, and the old names live on as districts.',

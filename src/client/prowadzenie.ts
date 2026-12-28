@@ -1,10 +1,12 @@
+import {Matrix4, Quaternion, Vector3} from 'three'
+import type {Point} from '../shared/geo.ts'
 import {MAX_ORDERS} from '../shared/orders.ts'
 import {celMisji, kluczMisji, sprawy, trwajace} from './misje.ts'
 import {bag, myRace} from './party.ts'
-import type {Point} from '../shared/geo.ts'
 import {serverNow, ui} from './state.ts'
 import {igla, trop, zdejmijZnacznik} from './trop.ts'
 import {DROGOWSKAZ, drogowskaz} from './ui/drogowskaz.ts'
+import {world} from './world.ts'
 
 /**
  * Strzałka jest jedna. Prowadzi do mety trwającego wyścigu, potem do własnego znacznika gracza, potem tam, gdzie kazał
@@ -57,11 +59,30 @@ export function ustalCel(x: number, y: number): void {
   if (sprawy.cel !== cel) sprawy.cel = cel
 }
 
-/** Gdzie leży strzałka: przy nogach od strony celu, a z oczu zawsze przed nosem, bo za plecami nikt by jej nie zobaczył */
-export function przyNogach(p: Point, kat: number, r: number): Point {
-  if (ui.view !== 'oczy') return {x: p.x + Math.cos(kat) * r, y: p.y + Math.sin(kat) * r}
-  const przed = ui.me?.auto == null ? 2.2 : 3.4
-  return {x: p.x - Math.sin(igla.turned) * przed, y: p.y - Math.cos(igla.turned) * przed}
+const UP = new Vector3(0, 1, 0)
+const miejsce = new Vector3()
+const skala = new Vector3()
+const obrot = new Quaternion()
+const prawo = new Vector3()
+const sztorc = new Quaternion()
+const strzalka = new Matrix4()
+
+/**
+ * Strzałka leży przy nogach od strony celu. Z oczu stoi przed nosem, mała i uniesiona ostrzem, bo płaskiej z tej
+ * wysokości nie widać, a leżącej za plecami nie zobaczyłby nikt. Wynik jest wspólny, więc trzeba go od razu przepisać.
+ */
+export function przyNogach(p: Point, kat: number, r: number, h: number, s = 1): Matrix4 {
+  const oczy = ui.view === 'oczy'
+  const pieszo = ui.me?.auto == null && ui.me?.statek == null
+  const {turned} = igla
+  const przed = pieszo ? 0.52 : 3.4
+  const x = p.x + (oczy ? -Math.sin(turned) * przed : Math.cos(kat) * r)
+  const y = p.y + (oczy ? -Math.cos(turned) * przed : Math.sin(kat) * r)
+  obrot.setFromAxisAngle(UP, -kat)
+  if (oczy) obrot.premultiply(sztorc.setFromAxisAngle(prawo.set(Math.cos(turned), 0, -Math.sin(turned)), 0.8))
+  // Pod wodą ziemia leży głęboko, a strzałka ma pływać
+  miejsce.set(x, Math.max(-0.1, world.ground(x, y)) + (oczy ? 0.03 : h), y)
+  return strzalka.compose(miejsce, obrot, skala.setScalar(oczy && pieszo ? s * 0.2 : s))
 }
 
 /** Przycisk „Prowadź”: gracz właśnie powiedział, dokąd chce, więc jego stary znacznik znika */
