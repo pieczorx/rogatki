@@ -29,11 +29,11 @@ import {
   STATION_SHARE,
   STATION_SPACING,
   SWIM_SPEED,
-  THROW_MS,
-  THROW_RANGE,
   stationCost,
   stationReach,
   stationRoom,
+  THROW_MS,
+  THROW_RANGE,
   type Tool,
   TOOL_LEVEL,
   TOWN_RANKS,
@@ -45,17 +45,17 @@ import {
 } from '../../shared/balance.ts'
 import {GRAFIKA_CZEKA_DNI, MIESIECY_MAX} from '../../shared/banery.ts'
 import {AUTO_LIST, autoType, type Fuel} from '../../shared/catalog/auta.ts'
-import {BRAND_LIST} from '../../shared/catalog/marki.ts'
 import {BUILDINGS, buildingType} from '../../shared/catalog/buildings.ts'
-import {ITEMS} from '../../shared/catalog/rzeczy.ts'
+import {BRAND_LIST} from '../../shared/catalog/marki.ts'
 import {bridgeType} from '../../shared/catalog/mosty.ts'
+import {ITEMS} from '../../shared/catalog/rzeczy.ts'
 import {statekType, statkiIn} from '../../shared/catalog/statki.ts'
 import {TABLICE} from '../../shared/catalog/tablice.ts'
 import type {Goods} from '../../shared/catalog/types.ts'
 import {GARMENT_LIST} from '../../shared/catalog/ubrania.ts'
-import {CENY, kwotaTekstem, WALUTY} from '../../shared/ceny.ts'
 import {type UpgradeType, UPGRADES} from '../../shared/catalog/upgrades.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
+import {CENY, kwotaTekstem, WALUTY} from '../../shared/ceny.ts'
 import {CHAT_LENGTH, type GearId, GEARS, GESTURES, NAME_LENGTH} from '../../shared/characters.ts'
 import {DAY_MS, hourAt, type Season, SEASON_MS, YEAR_MS} from '../../shared/climate.ts'
 import {SIGHT_KINDS} from '../../shared/cudanatury.ts'
