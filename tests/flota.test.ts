@@ -47,6 +47,20 @@ describe('katalog statków', () => {
     }
   })
 
+  it('ceny rosną równo, bez schodów, a poziom idzie za ceną', () => {
+    expect(STATEK_LIST.length).toBeGreaterThanOrEqual(55)
+    expect(STATEK_LIST[0]!.price).toBe(180)
+    expect(STATEK_LIST[0]!.level).toBe(1)
+    expect(STATEK_LIST.at(-1)!.price).toBeGreaterThan(5_000_000)
+    for (let i = 1; i < STATEK_LIST.length; i++) {
+      const [a, b] = [STATEK_LIST[i - 1]!, STATEK_LIST[i]!]
+      expect(b.price / a.price, b.id).toBeGreaterThan(1)
+      expect(b.price / a.price, b.id).toBeLessThan(1.35)
+      expect(b.level - a.level, b.id).toBeGreaterThanOrEqual(0)
+      expect(b.level - a.level, b.id).toBeLessThanOrEqual(1)
+    }
+  })
+
   it('każdy statek buduje jakaś stocznia, a szopa tylko małe', () => {
     const sold = new Set(['stocznia-mala', 'stocznia', 'stocznia-duza'].flatMap(id => statkiIn(id).map(s => s.id)))
     expect(STATEK_LIST.filter(s => !sold.has(s.id)).map(s => s.id)).toEqual([])
@@ -62,7 +76,7 @@ describe('modele statków', () => {
       sound(near)
       sound(far)
       expect(triangles(near)).toBeLessThanOrEqual(t.length > 6 ? 9000 : t.length > 2 ? 5000 : 2600)
-      expect(triangles(far)).toBeLessThanOrEqual(t.length > 6 ? 1300 : 700)
+      expect(triangles(far)).toBeLessThanOrEqual(t.length > 6 ? 1300 : t.length > 2 ? 900 : 700)
       expect(statekModel(id, color)).toBe(near)
     }
     const color = t.colors[0]!

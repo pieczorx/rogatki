@@ -65,6 +65,7 @@ export interface Kadlub {
   /** Pas pod relingiem */
   wale?: string
   rail?: string
+  /** Kolor pokładu; 'kadlub' znaczy taki jak burta */
   floor?: string
   /** Na ile desek dzieli się połowa pokładu */
   planks?: number
@@ -190,7 +191,8 @@ export class Lodz {
     const {k} = this
     const belt = (y: number, wall: number): number => LINIA + (Math.max(LINIA + 0.004, y + wall) - LINIA) * WALE
     const steps = [k.deck, k.sheer ?? [], typeof k.wall === 'object' ? k.wall : []]
-    const fs = [...new Set([0, 1, ...k.plan.map(p => p[0]), ...steps.flatMap(list => list.map(p => p[0]))])].sort((a, b) => a - b)
+    // Na 0,6 zaczyna się rozchylenie dziobu, więc tam też burta się załamuje
+    const fs = [...new Set([0, 0.6, 1, ...k.plan.map(p => p[0]), ...steps.flatMap(list => list.map(p => p[0]))])].sort((a, b) => a - b)
     return fs.flatMap(f => {
       const one = (right: boolean): Wrega => {
         const [y, wall] = [this.deck(f, right), this.wall(f, right)]
@@ -205,10 +207,10 @@ export class Lodz {
     })
   }
 
-  /** Ten sam czworokąt na obu burtach; punkty podaje się dla prawej */
+  /** Ten sam czworokąt na obu burtach, zagięty po tej samej przekątnej; punkty podaje się dla prawej */
   both(a: Vec, b: Vec, c: Vec, d: Vec, color: string, glow = 0): this {
     const m = (p: Vec): Vec => [p[0], p[1], -p[2]]
-    this.s.quad(a, b, c, d, color, glow).quad(m(b), m(a), m(d), m(c), color, glow)
+    this.s.quad(a, b, c, d, color, glow).quad(m(a), m(d), m(c), m(b), color, glow)
     return this
   }
 
@@ -226,7 +228,7 @@ export class Lodz {
     const under = k.under ?? '#9c3b32'
     const wale = k.wale ?? shade(hull, 1.14)
     const rail = k.rail ?? shade(hull, 0.72)
-    const floor = k.floor ?? '#c99c62'
+    const floor = k.floor === 'kadlub' ? shade(hull, 1.1) : (k.floor ?? '#c99c62')
     const {list, rings} = this.#szkielet
     const tone = (i: number, f: number): string => {
       if (i < 4) {
@@ -303,16 +305,38 @@ export class Lodz {
     const {list, rings} = this.#szkielet
     let i = 1
     while (i < list.length - 1 && list[i]!.f <= f) i++
-    const on = (ring: Vec[]): Vec => {
-      const [a, b, c] = [ring[3]!, ring[4]!, ring[5]!]
-      const [p, q] = y < b[1] ? [a, b] : [b, c]
-      const t = q[1] - p[1] < 1e-5 ? 0 : (y - p[1]) / (q[1] - p[1])
-      return [p[0] + (q[0] - p[0]) * t, y, p[2] + (q[2] - p[2]) * t]
-    }
     const [a, b] = [list[i - 1]!, list[i]!]
+    const [A, B] = [rings[i - 1]!, rings[i]!]
     const u = b.f - a.f < 1e-5 ? 0 : (f - a.f) / (b.f - a.f)
-    const [p, q] = [on(rings[i - 1]!), on(rings[i]!)]
-    return [p[0] + (q[0] - p[0]) * u, y, p[2] + (q[2] - p[2]) * u + out]
+    const k = y < A[4]![1] * (1 - u) + B[4]![1] * u ? 3 : 4
+    const [p, q, r, s] = [A[k]!, B[k]!, B[k + 1]!, A[k + 1]!]
+    const part = (up: number, all: number): number => (Math.abs(all) < 1e-5 ? 0 : up / all)
+    // Płat burty to dwa trójkąty zagięte wzdłuż p-r
+    const t = part(y - p[1] * (1 - u) - q[1] * u, r[1] - q[1])
+    const [wp, wq, wr, ws] = t <= u ? [1 - u, u - t, t, 0] : this.#nad(y, u, p, r, s, part)
+    const mix = (c: 0 | 2): number => p[c] * wp + q[c] * wq + r[c] * wr + s[c] * ws
+    return [mix(0), y, mix(2) + out]
+  }
+  #nad(y: number, u: number, p: Vec, r: Vec, s: Vec, part: (up: number, all: number) => number): [number, number, number, number] {
+    const t = part(y - p[1] + (s[1] - r[1]) * u, s[1] - p[1])
+    return [1 - t, 0, u, t - u]
+  }
+
+  /** Miejsca, w których poszycie załamuje się pod linią o wysokości y(f): wręgi i przekątne płatów */
+  #zgiecia(y: (f: number) => number): number[] {
+    const {list, rings} = this.#szkielet
+    const out = list.map(q => q.f)
+    for (let i = 1; i < list.length; i++) {
+      const [a, b] = [list[i - 1]!.f, list[i]!.f]
+      if (b - a < 1e-4) continue
+      const [y0, dy] = [y(a), y(b) - y(a)]
+      for (const k of [3, 4]) {
+        const [p, r] = [rings[i - 1]![k]![1], rings[i]![k + 1]![1]]
+        const u = (y0 - p) / (r - p - dy)
+        if (u > 0.001 && u < 0.999) out.push(a + (b - a) * u)
+      }
+    }
+    return out
   }
 
   /** Napis na obu burtach; `f` to jego środek */
@@ -364,15 +388,25 @@ export class Lodz {
     color: string,
     o: {n?: number; gap?: number; glow?: number; gloss?: number; out?: number} = {}
   ): this {
+    // Wysoki pas przecina załamania burty, więc idzie w kilku wąskich
+    const at = (v: number | readonly [number, number]): P2 => (typeof v === 'number' ? [v, v] : v)
+    const [low, high] = [at(y0), at(y1)]
+    const rows = this.far ? 1 : Math.ceil(Math.max(high[0] - low[0], high[1] - low[1]) / 0.16)
+    if (rows > 1) {
+      const band = (r: number): P2 => [low[0] + ((high[0] - low[0]) * r) / rows, low[1] + ((high[1] - low[1]) * r) / rows]
+      for (let r = 0; r < rows; r++) this.pas(f0, f1, band(r), band(r + 1), color, o)
+      return this
+    }
     const n = this.far ? Math.min(3, o.n ?? 4) : (o.n ?? 4)
     const gap = this.far ? 0 : (o.gap ?? 0)
     const y = (v: number | readonly [number, number], t: number): number => (typeof v === 'number' ? v : v[0] + (v[1] - v[0]) * t)
+    const zgiete = [y0, y1].flatMap(v => this.#zgiecia(f => y(v, (f - f0) / (f1 - f0))))
+    const bends = [...new Set(zgiete.map(f => Math.round(((f - f0) / (f1 - f0)) * 1e4) / 1e4))].sort((a, b) => a - b)
     this.s.as({gloss: o.gloss ?? 0.5}, () => {
       for (let i = 0; i < n; i++) {
         const [from, to] = [(i + gap / 2) / n, (i + 1 - gap / 2) / n]
         // Na każdej wrędze burta się załamuje, więc pasek też musi
-        const bends = this.#szkielet.list.map(q => (q.f - f0) / (f1 - f0)).filter(t => t > from + 0.002 && t < to - 0.002)
-        const ts = [from, ...new Set(bends), to]
+        const ts = [from, ...bends.filter(t => t > from + 0.002 && t < to - 0.002), to]
         const at = (t: number, v: number | readonly [number, number]): Vec => this.skin(f0 + (f1 - f0) * t, y(v, t), o.out ?? 0.006)
         for (let k = 1; k < ts.length; k++)
           this.both(at(ts[k - 1]!, y0), at(ts[k]!, y0), at(ts[k]!, y1), at(ts[k - 1]!, y1), color, o.glow ?? 0)
@@ -401,6 +435,13 @@ export class Lodz {
         this.s.as({gloss: 0.9}, () => fan(ring(1, 0.008), color, (i * 7 + (m > 0 ? 0 : 3)) % 4 ? 1 : 0))
       }
     }
+    return this
+  }
+
+  /** Drugi, mniejszy kadłub przesunięty w bok: katamaran, pływak, burta pontonu */
+  plywak(k: Kadlub, x: number, z: number, y = 0): this {
+    const b = new Lodz(k, this.color, this.far).kadlub()
+    this.s.add(b.s, x, y, z)
     return this
   }
 
