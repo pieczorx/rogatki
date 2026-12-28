@@ -148,9 +148,7 @@ describe('zderzenia', () => {
     expect(toasts(g, p).some(s => s.includes('wjazd w tył'))).toBe(true)
   })
 
-  // Przed jadącym z przeciwka hamuje się 1,6 raza mocniej (`most` w stepTrain), a za kimś, kto tak hamuje, zwykłym hamulcem.
-  // Gdy ktoś to wyrówna, ten test sam się upomni o zdjęcie `fails`.
-  it.fails('maszynista jadący za kimś hamuje tak samo mocno jak ten przed nim', () => {
+  it('maszynista jadący za kimś hamuje tak samo mocno jak ten przed nim', () => {
     const w = yard(90, [4, 85])
     const {g, p} = w
     const first = buy(w, p, w.stations[0]!, DIESEL)
