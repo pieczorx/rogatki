@@ -102,6 +102,7 @@ const odswiez = (): void => location.reload()
       panel: ui.panel,
       mapa: ui.panel?.kind === 'mapa',
       jazda: ui.drive || wheel.auto,
+      sciga: ui.me?.wanted || wheel.verdict,
       oczy: ui.eyes && !ui.tool,
       wybiera: siatka
     }"
@@ -223,6 +224,11 @@ const odswiez = (): void => location.reload()
   max-width: min(480px, var(--wolne) - 2 * 344px);
   min-width: 200px;
   translate: -50%;
+}
+
+/* W tym miejscu wisi pasek pościgu */
+.sciga .dymki {
+  margin-top: 100px;
 }
 
 .czat {

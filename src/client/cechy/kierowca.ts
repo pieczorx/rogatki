@@ -9,6 +9,7 @@ import {type Flota, shortTurn, type Size, sizeOf} from '../render/auta/flota.ts'
 import {seatSpot} from '../render/auta/index.ts'
 import type {Traffic} from '../render/traffic.ts'
 import {actions, ui, wheel} from '../state.ts'
+import {uklad} from '../ui/uklad.ts'
 import {type ParkedAuto, world} from '../world.ts'
 import type {Miejsce, Ruch} from './cecha.ts'
 
@@ -273,8 +274,9 @@ export class Kierowca {
     }
     const z = h + size.tall * 0.9
     // Kamera musi patrzeć ponad głowami przechodniów, a przy większej prędkości zostaje trochę z tyłu
-    // i trochę w lewo, nad osią ulicy, bo korony drzew zwisają nad prawym pasem
+    // i trochę w lewo, nad osią ulicy, bo korony drzew zwisają nad prawym pasem. Na leżącym telefonie z prawej jest pulpit.
     const far = 1.9 + size.front + Math.abs(a.v) * 0.07
-    return {x: a.x + Math.sin(angle) * 0.17, y: a.y - Math.cos(angle) * 0.17, z, angle, pitch: -0.18, roll: 0, back: [far, 0.36], v: a.v}
+    const aside = uklad.lezy ? -0.22 : 0.17
+    return {x: a.x + Math.sin(angle) * aside, y: a.y - Math.cos(angle) * aside, z, angle, pitch: -0.18, roll: 0, back: [far, 0.36], v: a.v}
   }
 }

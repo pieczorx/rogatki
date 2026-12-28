@@ -354,6 +354,8 @@ export class Flota {
       l.glow.x = a.x
       l.glow.z = a.y
       l.glow.color = left ? '#3f7dff' : '#ff3b28'
+      // Czerwień na ścianach widać dużo mocniej niż niebieski, a noc ma zostać nocą
+      l.glow.power = left ? 1.5 : 0.7
       if (far < 44) lamps.flash(l.glow)
     }
     if (far > LIT) return size
