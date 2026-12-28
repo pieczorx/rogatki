@@ -176,6 +176,7 @@ export default {
   'Strzałka prowadzi: {co}. Na mapie też jest.': "Follow the arrow: {co}. It's on the map too.",
   'Najbliższy salon': 'Nearest showroom',
   'Najbliżej mają go tutaj': 'The nearest one is here',
+  'Kompas trafia do znajomych. Sprzedają go tutaj': 'A compass finds your friends. They sell it here',
   'Zwiń strzałkę': 'Put the arrow away',
   Prowadź: 'Show me the way',
   'Pusto. Auta stoją w salonach i komisach, a nie na przystanku.':

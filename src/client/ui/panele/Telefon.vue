@@ -318,6 +318,7 @@ const tytul = computed(() => {
             <button v-if="maKompas()" type="button" class="guzik" @click="naKompas(osoba.id)">
               <Ikona znak="cel" /> {{ tr('Prowadź kompasem') }}
             </button>
+            <Najblizszy v-else co="kompas" :tytul="tr('Kompas trafia do znajomych. Sprzedają go tutaj')" />
             <Pewne :opis="tr('Usuń numer')" :pytanie="tr('Usunąć z rozmową?')" ikona="kosz" @tak="usun(osoba.id)" />
             <Pewne :opis="tr('Zablokuj')" :pytanie="tr('Na pewno zablokować?')" ikona="zamknij" @tak="usun(osoba.id, true)" />
           </div>
