@@ -1,4 +1,5 @@
 import {type BiomeId, yearIn} from './biomy.ts'
+import {BUILDINGS} from './catalog/buildings.ts'
 import {type Akwen, statkiIn, type StatekGroup, type StatekType} from './catalog/statki.ts'
 import {alongBridge, bridgeType, bridgeUnder, DECK, deckAt, type Placed} from './catalog/mosty.ts'
 import {fare} from './balance.ts'
@@ -387,10 +388,11 @@ export const refuelCost = (type: StatekType, part: number, margin = 0): number =
 export const MAX_STATKI = 8
 export const NAME_LENGTH = 24
 
-const QUAYS: ReadonlySet<string> = new Set(['pomost', 'molo', 'przystan'])
+/** Stoją na lądzie, ale statki przy nich pracują */
+const TERMINALS: ReadonlySet<string> = new Set(['dworzec-promowy', 'terminal-kontenerowy'])
 
 export const isYard = (building: string): boolean => statkiIn(building).length > 0
-export const isQuay = (building: string): boolean => QUAYS.has(building)
+export const isQuay = (building: string): boolean => !!BUILDINGS.get(building)?.onWater || TERMINALS.has(building)
 export const isPort = (building: string): boolean => isYard(building) || isQuay(building)
 
 export const resaleOf = (type: StatekType): number => Math.round(type.price * 0.5)
