@@ -2,6 +2,7 @@ import type {Dict} from '../tlumacz.ts'
 
 /** Reszta ekranu: podpowiedzi, pulpity, plany budowy i napisy unoszące się w świecie */
 export default {
+  '{n} online': '{n} online',
   'Schowaj##narzędzia': 'Hide',
   'Ta przeglądarka nie umie narysować świata 3D. Spróbuj w Chrome, Edge albo Firefoksie.':
     "This browser can't draw a 3D world. Try Chrome, Edge or Firefox.",

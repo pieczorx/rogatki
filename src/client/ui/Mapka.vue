@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {onBeforeUnmount, onMounted, ref} from 'vue'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import {openPanel, ui} from '../state.ts'
+import {openPanel} from '../state.ts'
 import {atlas, rysujZnaki} from './mapa.ts'
 import {mojeMiejsce} from './pamiec.ts'
 import {uklad} from './uklad.ts'
@@ -41,9 +41,6 @@ onBeforeUnmount(() => cancelAnimationFrame(petla))
       <path fill="#e2543c" d="M7 1l5 11-5-3z" />
       <path fill="#fff" d="M7 1L2 12l5-3z" />
     </svg>
-    <span class="ludzie liczba" :title="tr('Osoby w grze: {n}', {n: ui.online})"
-      ><i /> <span aria-hidden="true">{{ ui.online }}</span><span class="ukryte">{{ tr('Osoby w grze: {n}', {n: ui.online}) }}</span></span
-    >
   </button>
 </template>
 
@@ -100,29 +97,6 @@ canvas {
   translate: -50%;
 }
 
-.ludzie {
-  position: absolute;
-  bottom: 9px;
-  left: 50%;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  color: #fff;
-  font: 760 16px/1 var(--napis);
-  text-shadow:
-    0 0 3px rgb(9 18 38 / 0.9),
-    0 1px 2px rgb(9 18 38 / 0.9);
-  translate: -50%;
-}
-
-.ludzie i {
-  width: 8px;
-  height: 8px;
-  background: #7be08f;
-  box-shadow: 0 0 0 1.5px rgb(9 18 38 / 0.6);
-  rotate: 45deg;
-}
-
 .ciasno .mapka {
   --faza: 18px;
   padding: 4px;
@@ -130,10 +104,5 @@ canvas {
 
 .ciasno canvas {
   --faza: 16px;
-}
-
-.ciasno .ludzie {
-  bottom: 7px;
-  font-size: 15px;
 }
 </style>

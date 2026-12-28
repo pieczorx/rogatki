@@ -12,6 +12,7 @@ import Ikona from './Ikona.vue'
 import Mapka from './Mapka.vue'
 import Nagrody from './Nagrody.vue'
 import Narzedzia from './Narzedzia.vue'
+import Online from './Online.vue'
 import PanelBudynki from './panele/Budynki.vue'
 import PanelCele from './panele/Cele.vue'
 import PanelMapa from './panele/Mapa.vue'
@@ -122,6 +123,7 @@ const odswiez = (): void => location.reload()
     <div class="okolica" :inert="!!ui.panel && !uklad.ciasno">
       <div class="wieza">
         <Mapka />
+        <Online />
         <Zegar klikalny @otworz="openPanel({kind: 'kalendarz'})" />
       </div>
       <!-- Przyciski nowych paneli dopisuje się w skroty.ts -->
@@ -153,7 +155,8 @@ const odswiez = (): void => location.reload()
           :aria-expanded="siatka"
           @click="siatka = !siatka"
         >
-          <Ikona v-if="siatka" znak="zamknij" /><Bryla v-else znak="burz" :wys="46" /> {{ siatka ? tr('Schowaj', undefined, 'narzędzia') : tr('Buduj') }}
+          <Ikona v-if="siatka" znak="zamknij" /><Bryla v-else znak="burz" :wys="46" />
+          {{ siatka ? tr('Schowaj', undefined, 'narzędzia') : tr('Buduj') }}
         </button>
       </template>
       <Narzedzia v-else />
@@ -215,6 +218,17 @@ const odswiez = (): void => location.reload()
 .wieza {
   display: grid;
   gap: 12px;
+}
+
+/* Tabliczka wisi na dolnej krawędzi mapki */
+.wieza .online {
+  position: relative;
+  justify-self: center;
+  margin: -28px 0 -4px;
+}
+
+.oczy .wieza .online {
+  margin: 0;
 }
 
 .dymki {
@@ -405,6 +419,17 @@ const odswiez = (): void => location.reload()
 .ciasno .wieza {
   width: 100%;
   gap: 9px;
+}
+
+.ciasno .wieza .online {
+  gap: 5px;
+  margin: -21px 0 -3px;
+  padding: 3px 8px 4px 7px;
+  font-size: 16px;
+}
+
+.ciasno.oczy .wieza .online {
+  margin: 0;
 }
 
 .ciasno .ja .dymki {

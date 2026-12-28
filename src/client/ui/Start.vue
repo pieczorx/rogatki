@@ -14,6 +14,7 @@ import Flaga from './Flaga.vue'
 import Ikona from './Ikona.vue'
 import Jezyk from './Jezyk.vue'
 import Kraje from './Kraje.vue'
+import Online from './Online.vue'
 import {Scena} from './scena.ts'
 import Szafa from './Szafa.vue'
 import {uklad} from './uklad.ts'
@@ -53,6 +54,18 @@ onBeforeUnmount(() => {
   scena?.dispose()
   scena = null
 })
+
+// Zanim ktoś wejdzie, liczbę osób zna tylko serwer. Bez odpowiedzi tabliczki po prostu nie ma.
+async function policz(): Promise<void> {
+  const stan = (await fetch('/api/stan').then(
+    r => r.json(),
+    () => null
+  )) as {online?: number} | null
+  if (ui.phase === 'start' && typeof stan?.online === 'number') ui.online = stan.online
+}
+const licznik = window.setInterval(() => void policz(), 15_000)
+void policz()
+onBeforeUnmount(() => clearInterval(licznik))
 
 function przebierz(jak: Trick): void {
   profile.edited = true
@@ -186,7 +199,10 @@ function pusc(): void {
     <Transition name="zjazd">
       <section v-if="!otwarte" class="przebieralnia">
         <Szafa @zmiana="przebierz" />
-        <button type="button" class="plakat graj" data-start @click="graj">{{ tr('Graj') }} <Ikona znak="dalej" /></button>
+        <button type="button" class="plakat graj" data-start @click="graj">
+          {{ tr('Graj') }} <Ikona znak="dalej" />
+          <Online v-if="ui.online" />
+        </button>
       </section>
     </Transition>
     <Kraje ref="kraje" :kraj="profile.country" @wybor="wybierzKraj" />
@@ -503,6 +519,7 @@ h1 {
 
 .graj {
   --ikona: 32px;
+  position: relative;
   display: flex;
   flex: none;
   align-items: center;
@@ -516,6 +533,19 @@ h1 {
     translate 0.35s var(--sprezyna),
     box-shadow 0.12s,
     filter 0.12s;
+}
+
+.graj .online {
+  position: absolute;
+  top: -14px;
+  right: 18px;
+}
+
+.ciasno .graj .online {
+  top: -13px;
+  right: 10px;
+  padding: 3px 9px 4px 8px;
+  font-size: 17px;
 }
 
 .graj:hover:not(:disabled) {
