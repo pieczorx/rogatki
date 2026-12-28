@@ -5,7 +5,8 @@ import type {AutoInfo} from '../../shared/protocol.ts'
 import type {Seat} from '../eyes.ts'
 import {pad} from '../input/pad.ts'
 import {sendAuto} from '../net.ts'
-import {type Flota, shortTurn} from '../render/auta/flota.ts'
+import {type Flota, shortTurn, type Size, sizeOf} from '../render/auta/flota.ts'
+import {seatSpot} from '../render/auta/index.ts'
 import type {Traffic} from '../render/traffic.ts'
 import {actions, ui, wheel} from '../state.ts'
 import {type ParkedAuto, world} from '../world.ts'
@@ -13,8 +14,8 @@ import type {Miejsce, Ruch} from './cecha.ts'
 
 const STEP = 1 / 60
 const SEND_MS = 100
-/** Dwa auta stykają się, gdy ich środki są bliżej niż tyle */
-const TOUCH = 0.4
+/** Auto z tła ulicy; dokładne wymiary zna tylko rysunek */
+const PLAIN = {front: 0.3, back: -0.3, half: 0.14, tall: 0.3}
 
 /** Co się stało z autem w tej klatce; dźwięk i dym robi z tego cecha */
 export interface Zajscie {
@@ -152,6 +153,7 @@ export class Kierowca {
       break
     }
     this.#lens += shortTurn(this.#lens, rig.angle) * (1 - Math.exp(-dt * 6))
+    this.#flota.steer = rig.wheel
     Object.assign(a, {x: rig.x, y: rig.y, angle: rig.angle, tx: rig.x, ty: rig.y, tangle: rig.angle, v: rig.v})
     const now = performance.now()
     const {x, y, v} = this.#sent
@@ -206,30 +208,41 @@ export class Kierowca {
     let hit = 0
     for (const o of world.autos.values()) {
       if (o.info.id === me) continue
-      // Radiowóz z tyłu depcze po piętach, ale nie spycha; dopiero gdy zajedzie drogę, jest w co uderzyć
-      const ahead = (o.x - this.rig.x) * Math.cos(this.rig.angle) + (o.y - this.rig.y) * Math.sin(this.rig.angle)
-      if (!o.info.siren || ahead > 0.2) hit = Math.max(hit, this.#touch(o.x, o.y))
+      // Radiowóz depcze po piętach, ale nie spycha; dopiero gdy zajeżdża drogę, jest w co uderzyć
+      if (!o.info.siren || ui.me?.wanted?.late) hit = Math.max(hit, this.#touch(o.x, o.y, o.angle, sizeOf(o.info.type)))
     }
-    for (const o of this.#traffic.cars) hit = Math.max(hit, this.#touch(o.px, o.pz))
+    for (const o of this.#traffic.cars) hit = Math.max(hit, this.#touch(o.px, o.pz, o.angle, PLAIN))
     return hit
   }
 
-  #touch(x: number, y: number): number {
+  /** Każde auto to dwa koła na osiach: przy tej wielkości lepiej ślizgać się po zderzaku, niż haczyć rogami */
+  #touch(x: number, y: number, angle: number, size: Size): number {
     const {rig} = this
-    const [dx, dy] = [rig.x - x, rig.y - y]
-    const far = Math.hypot(dx, dy)
-    if (far >= TOUCH || far < 1e-3) return 0
+    const own = sizeOf(this.#info!.type)
+    if (Math.hypot(rig.x - x, rig.y - y) > own.front + size.front + 0.3) return 0
+    let [far, dx, dy] = [Infinity, 0, 0]
+    for (const mine of [own.front - own.half, own.back + own.half]) {
+      for (const his of [size.front - size.half, 0, size.back + size.half]) {
+        const ex = rig.x + Math.cos(rig.angle) * mine - x - Math.cos(angle) * his
+        const ey = rig.y + Math.sin(rig.angle) * mine - y - Math.sin(angle) * his
+        const e = Math.hypot(ex, ey)
+        if (e < far) [far, dx, dy] = [e, ex, ey]
+      }
+    }
+    const touch = own.half + size.half
+    if (far >= touch || far < 1e-3) return 0
     const [nx, ny] = [dx / far, dy / far]
-    const [px, py] = [rig.x + nx * (TOUCH - far) * 0.5, rig.y + ny * (TOUCH - far) * 0.5]
+    const [px, py] = [rig.x + nx * (touch - far) * 0.5, rig.y + ny * (touch - far) * 0.5]
     if (shoveable(world, px, py)) {
       rig.x = px
       rig.y = py
     }
-    const [fx, fy] = [Math.cos(rig.angle), Math.sin(rig.angle)]
-    const speed = -(fx * nx + fy * ny) * rig.v
+    // Ginie tylko prędkość w stronę zderzaka: otarcie bokiem prawie nic nie kosztuje, a czołówka wszystko
+    const [along, across] = [Math.cos(rig.angle) * nx + Math.sin(rig.angle) * ny, Math.cos(rig.angle) * ny - Math.sin(rig.angle) * nx]
+    const speed = -(along * rig.v + across * rig.side)
     if (speed <= 0) return 0
-    rig.v *= 0.55
-    rig.side += (-fy * nx + fx * ny) * speed * 0.6
+    rig.v += along * speed * 1.15
+    rig.side += across * speed * 1.15
     return speed
   }
 
@@ -249,22 +262,19 @@ export class Kierowca {
   seat(): (Seat & {v: number}) | null {
     const a = this.auto
     if (!a) return null
-    const size = this.#flota.sizeOf(a.info.type, a.info.color)
+    const size = sizeOf(a.info.type)
     const behind = ui.view === 'plecy'
     const angle = behind && this.drives ? this.#lens : a.angle
-    const z = this.#flota.heightOf(a.info.id) + size.tall * (behind ? 0.9 : 0.86)
+    const h = this.#flota.heightOf(a.info.id)
+    if (!behind) {
+      const [along, up, side] = seatSpot(a.info.type)
+      const [c, s] = [Math.cos(angle), Math.sin(angle)]
+      return {x: a.x + c * along - s * side, y: a.y + s * along + c * side, z: h + up, angle, pitch: 0, roll: 0, v: a.v, back: [0, 0]}
+    }
+    const z = h + size.tall * 0.9
     // Kamera musi patrzeć ponad głowami przechodniów, a przy większej prędkości zostaje trochę z tyłu
     // i trochę w lewo, nad osią ulicy, bo korony drzew zwisają nad prawym pasem
-    const aside = behind ? 0.17 : 0
-    return {
-      x: a.x + Math.sin(angle) * aside,
-      y: a.y - Math.cos(angle) * aside,
-      z,
-      angle,
-      pitch: behind ? -0.18 : 0,
-      roll: 0,
-      back: [2.2 + Math.abs(a.v) * 0.07, 0.36],
-      v: a.v
-    }
+    const far = 1.9 + size.front + Math.abs(a.v) * 0.07
+    return {x: a.x + Math.sin(angle) * 0.17, y: a.y - Math.cos(angle) * 0.17, z, angle, pitch: -0.18, roll: 0, back: [far, 0.36], v: a.v}
   }
 }

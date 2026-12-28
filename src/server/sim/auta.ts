@@ -13,6 +13,7 @@ import {
   onZebra,
   overLimit,
   paceAt,
+  placeFor,
   RUN_OVER,
   STOLEN_MS,
   topAt
@@ -158,12 +159,19 @@ export function dropAuto(g: Game, a: Auto): void {
 const SPOTS: readonly Dir[] = [2, 6, 4, 0]
 
 /** Wolne miejsce przy krawężniku najbliższej drogi, a gdy drogi nie ma, kawałek trawy */
-export function parkingNear(g: Game, x: number, y: number, me: Auto | null = null): {x: number; y: number; angle: number} | null {
+export function parkingNear(
+  g: Game,
+  x: number,
+  y: number,
+  type: string,
+  me: Auto | null = null
+): {x: number; y: number; angle: number} | null {
   const w = g.world
+  const long = placeFor(autoType(type))
   const free = (px: number, py: number): boolean => {
-    for (const id of w.autoGrid.near(px, py, 1)) {
+    for (const id of w.autoGrid.near(px, py, 1.5)) {
       const a = w.autos.get(id)!
-      if (a !== me && Math.hypot(a.x - px, a.y - py) < 0.62) return false
+      if (a !== me && Math.hypot(a.x - px, a.y - py) < (long + placeFor(autoType(a.type))) / 2) return false
     }
     return true
   }
@@ -292,7 +300,7 @@ function splash(g: Game, p: Player, a: Auto, x: number, y: number): void {
   g.out.chunk(chunkAt(x, y), 'efekt', {t: 'chlup', x, y})
   const bill = Math.min(Math.max(0, p.money), 80 + Math.round((autoType(a.type).price ?? 0) * 0.01))
   if (bill) g.earn(p, -bill)
-  const spot = parkingNear(g, a.x, a.y, a) ?? {x: a.x, y: a.y, angle: a.angle}
+  const spot = parkingNear(g, a.x, a.y, a.type, a) ?? {x: a.x, y: a.y, angle: a.angle}
   a.angle = spot.angle
   placeAuto(g, a, spot.x, spot.y)
   for (const q of crewOf(g, a)) {
@@ -371,14 +379,12 @@ function lane(t: Trip): Point {
 
 /** Tyle miejsca radiowóz zostawia ściganemu; bez tego spychałby go z drogi, zanim zacznie się ucieczka */
 const ROOM = 0.52
-function keepOff(at: Point, q: Point, ahead: number): void {
-  const [dx, dy] = [at.x - q.x, at.y - q.y]
-  const far = Math.hypot(dx, dy)
-  if (far >= ROOM) return
+function keepOff(at: Point, q: Point, ahead: number): Point {
+  const far = Math.hypot(at.x - q.x, at.y - q.y)
+  if (far >= ROOM) return at
   // Kto jedzie dokładnie na czołówkę, musi wybrać stronę
-  const way = far > 0.02 ? Math.atan2(dy, dx) + 0.25 : ahead + Math.PI / 2
-  at.x = q.x + Math.cos(way) * ROOM
-  at.y = q.y + Math.sin(way) * ROOM
+  const way = far > 0.02 ? Math.atan2(at.y - q.y, at.x - q.x) : ahead - Math.PI / 2
+  return {x: q.x + Math.cos(way) * ROOM, y: q.y + Math.sin(way) * ROOM}
 }
 
 function rollTrip(g: Game, a: Auto, t: Trip, dt: number): void {
@@ -389,11 +395,15 @@ function rollTrip(g: Game, a: Auto, t: Trip, dt: number): void {
   const ahead = q === null ? 0 : (g.world.autos.get(q.auto ?? -1)?.angle ?? 0)
   let goal: Point | null = null
   if (direct) {
-    const [along, side] = t.cutOff && t.slot === 0 ? [0.8, 0] : SLOTS[t.slot % SLOTS.length]!
-    const spot = {
+    const by = (along: number, side: number): Point => ({
       x: q.x + Math.cos(ahead) * along - Math.sin(ahead) * side,
       y: q.y + Math.sin(ahead) * along + Math.cos(ahead) * side
-    }
+    })
+    const front = (a.x - q.x) * Math.cos(ahead) + (a.y - q.y) * Math.sin(ahead)
+    let spot = by(...(t.cutOff && t.slot === 0 ? ([0.8, 0] as const) : SLOTS[t.slot % SLOTS.length]!))
+    // Kto nadjeżdża z przodu, mija ściganego od osi ulicy i dopiero za nim zawraca
+    if (front > -0.3 && !t.cutOff)
+      spot = [by(front > 0.8 ? 0.2 : -0.7, -0.5), by(front > 0.8 ? 0.2 : -0.7, 0.5)].find(p => clearWay(g.world, a, p)) ?? spot
     if (clearWay(g.world, a, spot)) goal = Math.hypot(spot.x - a.x, spot.y - a.y) > 0.08 ? spot : null
     else goal = near > 0.75 ? q : null
   } else {
@@ -421,9 +431,11 @@ function rollTrip(g: Game, a: Auto, t: Trip, dt: number): void {
   const step = Math.min(a.v * dt, left)
   const [ox, oy] = [a.x, a.y]
   const to = {x: ox + Math.cos(way) * step, y: oy + Math.sin(way) * step}
-  if (q && !t.cutOff) keepOff(to, q, ahead)
-  // Radiowóz obchodzi ściganego bokiem, ale nie przez ścianę ani wodę
-  if (!q || footing(g.world, to.x, to.y) === 'jedzie') placeAuto(g, a, to.x, to.y)
+  const aside = q && !t.cutOff ? keepOff(to, q, ahead) : to
+  const free = [aside, to].find(p => footing(g.world, p.x, p.y) === 'jedzie')
+  // Ściganego obchodzi bokiem, ale nie przez ścianę ani wodę
+  if (!q) placeAuto(g, a, to.x, to.y)
+  else if (free) placeAuto(g, a, free.x, free.y)
   g.autosMoved.add(a)
   hitPeople(g, a, ox, oy, a.v, null, q)
 }

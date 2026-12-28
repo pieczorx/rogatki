@@ -61,7 +61,7 @@ function start(seed = 1): Setup {
 }
 
 function put(g: TestGame, owner: number, at: Point, type = CAR): Auto {
-  const spot = parkingNear(g.game, at.x, at.y)!
+  const spot = parkingNear(g.game, at.x, at.y, type)!
   const a: Auto = {
     id: g.world.newId(),
     type,

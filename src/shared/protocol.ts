@@ -282,6 +282,8 @@ export interface Wanted {
   since: number
   /** Ile radiowozów jedzie */
   cars: number
+  /** Radiowozy zajeżdżają drogę: dopiero teraz można w nie uderzyć */
+  late?: boolean
 }
 
 /** Warstwy kawałka: null, gdy pusta */

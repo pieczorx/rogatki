@@ -26,6 +26,9 @@ class Auta implements Cecha {
   #bangAt = 0
   /** Kiedy ostatnio ktoś mnie gonił; mandat bez pościgu to fotoradar */
   #chasedAt = 0
+  /** W czym siedziałem klatkę temu i czy silnik jeszcze pracował */
+  #seat: number | null = null
+  #runs = true
   #pump: {stand: number; loop: LoopHandle} | null = null
 
   constructor(place: Miejsce) {
@@ -195,7 +198,16 @@ class Auta implements Cecha {
   }
 
   update = (f: Frame): void => {
-    this.#engines.update(f.x, f.y, ui.me?.auto ?? null)
+    const seat = ui.me?.auto ?? null
+    if (seat !== this.#seat) {
+      this.#seat = seat
+      this.#runs = true
+      audio.play('drzwi-auta', {volume: 0.7})
+    }
+    const runs = wheel.auto?.fuel !== 0
+    if (this.#runs && !runs) audio.play('zgasl', {volume: 0.8})
+    this.#runs = runs
+    this.#engines.update(f.x, f.y, seat)
     this.#pumping()
     if (wheel.pick !== null && ui.me?.auto != null) wheel.pick = null
     let near: number | null = null

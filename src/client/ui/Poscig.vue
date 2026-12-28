@@ -19,7 +19,13 @@ const DALEKO = 26
 const pogon = computed(() => ui.me?.wanted ?? null)
 const blisko = computed(() => (wheel.near === null ? 0 : Math.max(0.04, 1 - Math.max(0, wheel.near - 1) / DALEKO)))
 const slowami = computed(() =>
-  wheel.near === null ? 'Jeszcze ich nie widać' : wheel.near < 3 ? 'Siedzą na zderzaku' : `${wheel.near * 10} m za tobą`
+  pogon.value?.late
+    ? 'Zajeżdżają ci drogę!'
+    : wheel.near === null
+      ? 'Jeszcze ich nie widać'
+      : wheel.near < 3
+        ? 'Siedzą na zderzaku'
+        : `${wheel.near * 10} m za tobą`
 )
 
 const teraz = ref(serverNow())

@@ -42,7 +42,7 @@ function buy(g: Game, p: Player, shop: number, id: string, color: string): numbe
   if (type.level > p.level) refuse(`${type.name}: od poziomu ${type.level}`)
   const f = fleetOf(g)
   if ((f.owned.get(p.id)?.size ?? 0) >= MAX_AUTOS) refuse(`Najwyżej ${MAX_AUTOS} aut. Sprzedaj któreś.`)
-  const spot = parkingNear(g, p.x, p.y) ?? refuse('Nie ma gdzie postawić auta')
+  const spot = parkingNear(g, p.x, p.y, type.id) ?? refuse('Nie ma gdzie postawić auta')
   const margin = marginFor(b, p.id)
   g.charge(p, type.price * (1 + margin))
   const seller = margin ? g.world.players.get(b.owner!) : undefined
@@ -162,7 +162,7 @@ function tow(g: Game, p: Player, id: number): void {
   if (a.driver && p.auto !== a.id) refuse('Ktoś nim właśnie jedzie')
   if (!g.ready(p, 'laweta', 5000)) refuse('Laweta dopiero zawraca')
   const to = towTo(g, a, autoType(a.type))
-  const spot = parkingNear(g, to.x, to.y, a) ?? refuse('Nie ma gdzie odstawić auta')
+  const spot = parkingNear(g, to.x, to.y, a.type, a) ?? refuse('Nie ma gdzie odstawić auta')
   g.charge(p, towPrice(autoType(a.type)))
   const crew = [...crewOf(g, a)]
   for (const q of crew) getOut(g, q)

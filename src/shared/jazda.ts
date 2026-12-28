@@ -237,6 +237,9 @@ export const resale = (type: AutoType): number => Math.round((type.price ?? 0) *
 /** Bez względu na odległość, żeby cenę dało się pokazać przed wezwaniem */
 export const towPrice = (type: AutoType): number => Math.round(Math.min(600, 50 + (type.price ?? 0) * 0.02))
 
+/** Ile miejsca przy krawężniku zajmuje auto razem z odstępem */
+export const placeFor = (type: AutoType): number => (type.body === 'ciezarowka' ? 1.4 : 0.72)
+
 /** Od środka auta do ściany budynku; 0 = auto stoi pod jego dachem */
 export function farFrom(type: BuildingType, b: {x: number; y: number; turn?: number}, px: number, py: number): number {
   let best = Infinity

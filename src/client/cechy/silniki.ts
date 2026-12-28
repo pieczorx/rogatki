@@ -1,15 +1,22 @@
 import {autoType} from '../../shared/catalog/auta.ts'
-import {audio, type LoopHandle} from '../audio/audio.ts'
-import type {NowaPetla} from '../audio/nowe.ts'
+import {audio, type LoopHandle, type LoopName} from '../audio/audio.ts'
 import {type ParkedAuto, world} from '../world.ts'
 
 /** Tyle silników i tyle syren słychać naraz; reszta i tak zlałaby się w szum */
 const ENGINES = 4
 const SIRENS = 2
 
-const engineOf = (a: ParkedAuto): NowaPetla => {
+const engineOf = (a: ParkedAuto): LoopName => {
   const {fuel, body} = autoType(a.info.type)
   return fuel !== 'benzyna' ? 'silnik-elektryczny' : body === 'sportowe' || body === 'hiper' ? 'silnik-sportowy' : 'silnik'
+}
+
+/** Cztery biegi, po każdym obroty spadają; prąd biegów nie ma */
+export function revs(share: number, electric: boolean): number {
+  if (electric) return 0.6 + share * 1.2
+  if (share < 0.02) return 0.6
+  const gear = Math.min(3.99, share * 4)
+  return 0.75 + (gear % 1) * 0.6 + Math.floor(gear) * 0.1
 }
 
 export class Silniki {
@@ -27,9 +34,12 @@ export class Silniki {
       near.slice(0, ENGINES).map(o => o.a),
       engineOf,
       a => {
-        const k = Math.min(1, Math.abs(a.v) / autoType(a.info.type).speed)
-        const dry = a.info.id === mine && a.info.fuel === 0
-        return {volume: dry ? 0 : 0.22 + k * 0.4, rate: 0.7 + k * 1.05}
+        const type = autoType(a.info.type)
+        const share = Math.min(1, Math.abs(a.v) / type.speed)
+        const own = a.info.id === mine
+        // Cudze auta ciszej, bo słychać je wszystkie naraz
+        const volume = own && a.info.fuel === 0 ? 0 : own ? 0.26 + share * 0.26 : 0.18 + share * 0.17
+        return {volume, rate: revs(share, type.fuel !== 'benzyna')}
       }
     )
     const wailing = near.filter(o => o.a.info.siren).slice(0, SIRENS)
@@ -44,7 +54,7 @@ export class Silniki {
   #play(
     loops: Map<number, LoopHandle>,
     list: ParkedAuto[],
-    name: (a: ParkedAuto) => NowaPetla,
+    name: (a: ParkedAuto) => LoopName,
     how: (a: ParkedAuto) => {volume: number; rate: number}
   ): void {
     const heard = new Set<number>()

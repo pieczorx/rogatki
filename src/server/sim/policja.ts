@@ -37,6 +37,8 @@ export interface Chase {
   /** Ile sekund ścigany stoi z radiowozem przy zderzaku */
   held: number
   lost: number
+  /** Czas minął: teraz zajeżdżają drogę */
+  late: boolean
 }
 
 const all = new WeakMap<Game, Map<number, Chase>>()
@@ -49,8 +51,8 @@ export function chasesOf(g: Game): Map<number, Chase> {
 function tellWanted(g: Game, c: Chase): void {
   const {p} = c
   const crime = CRIMES.find(one => c.crimes.has(one))!
-  if (p.wanted?.crime === crime && p.wanted.cars === c.cars.length) return
-  p.wanted = {crime, since: c.since, cars: c.cars.length}
+  if (p.wanted?.crime === crime && p.wanted.cars === c.cars.length && !!p.wanted.late === c.late) return
+  p.wanted = {crime, since: c.since, cars: c.cars.length, ...(c.late && {late: true})}
   g.tell(p, {wanted: p.wanted})
 }
 
@@ -64,7 +66,7 @@ export function accuse(g: Game, p: Player, crime: Crime): void {
     return
   }
   if (!g.isOnline(p.id) || chases.size >= MOST_CHASES) return
-  const c: Chase = {p, crimes: new Set([crime]), since: g.time, fate: drawFate(g.random), cars: [], held: 0, lost: 0}
+  const c: Chase = {p, crimes: new Set([crime]), since: g.time, fate: drawFate(g.random), cars: [], held: 0, lost: 0, late: false}
   chases.set(p.id, c)
   callCar(g, c)
   tellWanted(g, c)
@@ -89,7 +91,7 @@ function stepChase(g: Game, c: Chase): void {
   c.cars = c.cars.filter(a => trips.has(a.id))
   if (c.cars.length < Math.min(MOST_CARS, (c.crimes.has('predkosc') ? 1 : 2) + Math.floor(passed / 18))) callCar(g, c)
   const pace = paceOf(g, p)
-  const late = passed > fate.seconds && !fate.escapes
+  const late = (c.late = passed > fate.seconds && !fate.escapes)
   let near = Infinity
   for (const a of c.cars) {
     const t = trips.get(a.id)!

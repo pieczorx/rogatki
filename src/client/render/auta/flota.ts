@@ -12,6 +12,7 @@ import {
   type Sprite,
   Vector3
 } from 'three'
+import {autoType} from '../../../shared/catalog/auta.ts'
 import {isWater} from '../../../shared/worldgen.ts'
 import {ui} from '../../state.ts'
 import {type ParkedAuto, world} from '../../world.ts'
@@ -23,14 +24,20 @@ import {type Lamp, lamps} from '../lamps.ts'
 import {levelAt} from '../line.ts'
 import type {Puffs} from '../puffs.ts'
 import {ASPHALT} from '../streets.ts'
-import {autoModel} from './index.ts'
+import {autoModel, autoModelFar, autoOff, wheelModel, type WheelSpot, wheelSpots} from './index.ts'
 
 const FAR = 62
 const LIT = 34
+/** Dotąd widać klamki i kręcące się koła, dalej wystarcza sylwetka */
+const DETAIL = 20
+/** Nowy model to kilka milisekund pracy, więc parking pełen różnych aut wchodzi po kilka na klatkę */
+const BUILDS = 3
+/** Rozstaw osi, z którego widać, jak mocno skręcone są koła cudzego auta */
+const AXLES = 0.34
 const NAMES = 10
 const NAME_REACH = 8
 
-interface Size {
+export interface Size {
   front: number
   back: number
   half: number
@@ -40,7 +47,6 @@ interface Size {
 /** Wszystkie auta jednego rodzaju i koloru to jedno rysowanie */
 interface Batch {
   mesh: InstancedMesh
-  size: Size
   count: number
   room: number
 }
@@ -56,6 +62,10 @@ interface Look {
   roll: number
   v: number
   dust: number
+  angle: number
+  /** O ile obróciły się koła i jak są skręcone */
+  spin: number
+  steer: number
   beam: Lamp
   glow: Lamp
 }
@@ -97,6 +107,12 @@ void main() {
     depthFunc: paint ? EqualDepth : GreaterDepth
   })
 
+const sizes = new Map<string, Size>()
+export function sizeOf(type: string): Size {
+  let size = sizes.get(type)
+  if (!size) sizes.set(type, (size = measure(autoModelFar(type, autoType(type).colors[0]!))))
+  return size
+}
 const measure = (s: Shape): Size => {
   const out = {front: 0.1, back: -0.1, half: 0.05, tall: 0.1}
   for (let i = 0; i < s.position.length; i += 3) {
@@ -125,6 +141,8 @@ export class Flota {
   readonly #scene: Scene
   readonly #puffs: Puffs
   readonly #batches = new Map<string, Batch>()
+  readonly #wheels = new Map<string, Batch & {spots: readonly WheelSpot[]}>()
+  #builds = 0
   readonly #looks = new Map<number, Look>()
   readonly #dots: InstancedMesh
   readonly #names: Sprite[] = []
@@ -133,13 +151,14 @@ export class Flota {
   #hose: Mesh | null = null
   /** Auto, w którym siedzi gracz: prowadzi je kierowca z cechy/auta.ts, więc tutaj nikt go nie wygładza */
   mine: number | null = null
-  /** Z oczu kierowcy maska zostaje, ale reflektor świeci zza szyby */
-  inside = false
+  /** Jak mocno skręcone są jego koła, -1..1 */
+  steer = 0
   readonly #m = new Matrix4()
   readonly #at = new Vector3()
   readonly #size = new Vector3()
   readonly #q = new Quaternion()
   readonly #tilt = new Quaternion()
+  readonly #part = new Matrix4()
 
   constructor(scene: Scene, puffs: Puffs) {
     this.#scene = scene
@@ -166,14 +185,30 @@ export class Flota {
     return {auta: shown, rysowania: this.#batches.size}
   }
 
-  #batch(type: string, color: string): Batch {
-    const key = `${type}|${color}`
-    let b = this.#batches.get(key)
-    if (b) return b
-    const shape = autoModel(type, color)
-    b = {mesh: this.#mesh(shape.build(), 8), size: measure(shape), count: 0, room: 8}
+  /** Null, gdy w tej klatce powstało już dość nowych modeli */
+  #batch(type: string, color: string, close: boolean, lit: boolean): Batch | null {
+    const key = `${type}|${color}|${close}|${lit}`
+    const old = this.#batches.get(key)
+    if (old || this.#builds >= BUILDS) return old ?? null
+    this.#builds++
+    const shape = close ? autoModel(type, color, false) : autoModelFar(type, color)
+    const b = {mesh: this.#mesh((lit ? shape : autoOff(shape)).build(), 8), count: 0, room: 8}
     this.#batches.set(key, b)
     return b
+  }
+
+  /** Koła tego auta; `#m` to już jego miejsce w świecie */
+  #roll(type: string, l: Look): void {
+    let b = this.#wheels.get(type)
+    if (!b) this.#wheels.set(type, (b = {mesh: this.#mesh(wheelModel(type).build(), 16), spots: wheelSpots(type), count: 0, room: 16}))
+    for (const w of b.spots) {
+      if (b.count >= b.room) this.#grow(b)
+      const flip = w.z < 0
+      this.#q.setFromAxisAngle(UP, (w.x > 0 ? -l.steer : 0) + (flip ? Math.PI : 0))
+      this.#q.multiply(this.#tilt.setFromAxisAngle(SIDE, (flip ? l.spin : -l.spin) / w.r))
+      this.#part.compose(this.#at.set(w.x, w.y, w.z), this.#q, this.#size.set(1, 1, 1)).premultiply(this.#m)
+      b.mesh.setMatrixAt(b.count++, this.#part)
+    }
   }
 
   #mesh(geometry: BufferGeometry, room: number): InstancedMesh {
@@ -183,10 +218,6 @@ export class Flota {
     mesh.frustumCulled = false
     this.#scene.add(mesh)
     return mesh
-  }
-
-  sizeOf(type: string, color: string): Size {
-    return this.#batch(type, color).size
   }
 
   /** Wysokość podwozia, do kamery i efektów */
@@ -206,6 +237,9 @@ export class Flota {
       roll: 0,
       v: 0,
       dust: 0,
+      angle: a.angle,
+      spin: 0,
+      steer: 0,
       beam: {x: 0, z: 0, r: 4.6, color: '#ffe8bd', power: 1.15, angle: 0, cone: 0.4},
       glow: {x: 0, z: 0, r: 4.2, color: '#3f7dff', power: 1.7}
     }
@@ -215,7 +249,8 @@ export class Flota {
 
   update(f: Frame): void {
     const {dt} = f
-    for (const b of this.#batches.values()) b.count = 0
+    this.#builds = 0
+    for (const all of [this.#batches, this.#wheels]) for (const b of all.values()) b.count = 0
     for (const mesh of this.#traces) mesh.visible = false
     this.#dot = 0
     const near: {a: ParkedAuto; far: number; top: number}[] = []
@@ -232,11 +267,12 @@ export class Flota {
       const size = this.#draw(a, l, far, f)
       if (far < NAME_REACH && a.info.owner && (a.info.id !== ui.me?.auto || !ui.eyes)) near.push({a, far, top: l.y! + size.tall})
     }
-    for (const b of this.#batches.values()) {
-      b.mesh.count = b.count
-      b.mesh.visible = b.count > 0
-      b.mesh.instanceMatrix.needsUpdate = true
-    }
+    for (const all of [this.#batches, this.#wheels])
+      for (const b of all.values()) {
+        b.mesh.count = b.count
+        b.mesh.visible = b.count > 0
+        b.mesh.instanceMatrix.needsUpdate = true
+      }
     this.#dots.count = this.#dot
     this.#dots.visible = this.#dot > 0
     this.#dots.instanceMatrix.needsUpdate = true
@@ -262,8 +298,9 @@ export class Flota {
   }
 
   #draw(a: ParkedAuto, l: Look, far: number, f: Frame): Size {
-    const b = this.#batch(a.info.type, a.info.color)
-    const {size} = b
+    const {type, color, driver} = a.info
+    const size = sizeOf(type)
+    const b = this.#batch(type, color, far < DETAIL, driver !== null)
     const [c, s] = [Math.cos(a.angle), Math.sin(a.angle)]
     const {dt} = f
     if (l.y === null || a.v || a.info.driver || Math.abs(l.pitch) > 9) {
@@ -281,23 +318,33 @@ export class Flota {
       l.pitch += (pitch + nose - l.pitch) * Math.min(1, dt * 9)
       l.roll += (roll - l.roll) * Math.min(1, dt * 9)
     }
+    if (dt) {
+      const turn = Math.atan((shortTurn(l.angle, a.angle) / dt / Math.max(0.6, Math.abs(a.v))) * AXLES) * Math.sign(a.v || 1)
+      const want = a.info.id === this.mine ? this.steer * 0.5 : Math.max(-0.5, Math.min(0.5, turn))
+      l.steer += (want - l.steer) * Math.min(1, dt * 10)
+      l.angle = a.angle
+      l.spin += a.v * dt
+    }
     const braking = a.v < l.v - dt * 2.5
     l.v += (a.v - l.v) * Math.min(1, dt * 12)
-    if (b.count >= b.room) this.#grow(b)
     this.#q.setFromAxisAngle(UP, -a.angle)
     this.#q.multiply(this.#tilt.setFromAxisAngle(SIDE, l.pitch)).multiply(this.#tilt.setFromAxisAngle(LONG, l.roll))
     this.#m.compose(this.#at.set(a.x, l.y!, a.y), this.#q, this.#size.set(1, 1, 1))
-    b.mesh.setMatrixAt(b.count++, this.#m)
-    if (a.info.id === ui.me?.auto && ui.view !== 'oczy')
-      for (const mesh of this.#traces) {
-        mesh.geometry = b.mesh.geometry
-        mesh.matrix.copy(this.#m)
-        mesh.matrixWorldNeedsUpdate = mesh.visible = true
-      }
+    if (b) {
+      if (b.count >= b.room) this.#grow(b)
+      b.mesh.setMatrixAt(b.count++, this.#m)
+      if (a.info.id === ui.me?.auto && ui.view !== 'oczy')
+        for (const mesh of this.#traces) {
+          mesh.geometry = b.mesh.geometry
+          mesh.matrix.copy(this.#m)
+          mesh.matrixWorldNeedsUpdate = mesh.visible = true
+        }
+      if (far < DETAIL) this.#roll(type, l)
+    }
 
     const put = (along: number, up: number, side: number, w: number, h: number, d: number, color: Color): void =>
       this.#light(a, l.y! + up + along * Math.sin(l.pitch), along, side, w, h, d, color)
-    const {siren, alarm, driver} = a.info
+    const {siren, alarm} = a.info
     if (siren) {
       const left = Math.floor(f.now / 130) % 2 === 0
       for (const m of [-1, 1])
@@ -391,7 +438,7 @@ export class Flota {
       this.#hose = null
     }
     if (!from || !a) return
-    const size = this.sizeOf(a.info.type, a.info.color)
+    const size = sizeOf(a.info.type)
     const [c, s] = [Math.cos(a.angle), Math.sin(a.angle)]
     // Wlew jest z tyłu, po stronie bliższej dystrybutorowi
     const m = (from.x - a.x) * -s + (from.z - a.y) * c > 0 ? 1 : -1

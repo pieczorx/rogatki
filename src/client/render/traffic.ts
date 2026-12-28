@@ -21,6 +21,7 @@ const BRAKE = 2.6
 const LINE = 0.31
 /** Po tylu sekundach bez ruchu kierowca rezygnuje i znika */
 const PATIENCE = 24
+const SIREN_REACH = 7
 
 const V = {bus: 15, sub: 6, garbage: 16, siren: 17, police: 18, taxi: 14, tractor: 5, scooter: 7, ice: 20} as const
 
@@ -68,6 +69,8 @@ interface Car {
   /** Ile jeszcze pól nie zatrzyma się znowu */
   rest: number
   uneven: boolean
+  /** Jak bardzo zjechało na bok przed syreną, 0-1 */
+  aside: number
   beam: Lamp
 }
 
@@ -230,7 +233,7 @@ export class Traffic {
   readonly #scene: Scene
   readonly #cars: Car[] = []
   /** Auta z tła, żeby gracz za kierownicą nie przenikał przez nie jak duch */
-  readonly cars: readonly Readonly<Pick<Car, 'px' | 'pz'>>[] = this.#cars
+  readonly cars: readonly Readonly<Pick<Car, 'px' | 'pz' | 'angle'>>[] = this.#cars
   readonly #fleets: (Fleet | undefined)[] = []
   readonly #dots: Dots
   readonly #signals: Dots
@@ -384,6 +387,7 @@ export class Traffic {
       held: [],
       rest: 0,
       uneven: false,
+      aside: 0,
       beam: {x: 0, z: 0, r: 2.7, color: '#ffe3b0', power: 0.75, angle: 0, cone: 0.42}
     }
     this.#plan(car)
@@ -552,6 +556,12 @@ export class Traffic {
     return best
   }
 
+  /** Na sygnał robi się korytarz życia. Ucieka nim i policja, i ten, kogo goni. */
+  #hears(car: Car): boolean {
+    for (const a of world.autos.values()) if (a.info.siren && Math.hypot(a.x - car.px, a.y - car.pz) < SIREN_REACH) return true
+    return false
+  }
+
   #drive(car: Car, dt: number): void {
     const far = Math.max(Math.abs(car.px - this.#fx), Math.abs(car.pz - this.#fy))
     if (car.route.length && car.px && far > FAR) car.leaving = true
@@ -567,6 +577,9 @@ export class Traffic {
     const country = !world.townAt(car.x, car.y)
     let top = car.pace * (bend ? 0.62 : country ? 1.35 : 1)
     if (!bend && car.route[1] !== undefined && car.route[1] !== b && long - car.s < 0.45) top *= 0.75
+    const alarmed = this.#hears(car)
+    car.aside += ((alarmed ? 1 : 0) - car.aside) * Math.min(1, dt * 3)
+    if (alarmed) top *= 0.4
     const gap = Math.min(this.#gap(car), this.#walker(car))
     if (car.wait > 0) {
       car.wait -= dt
@@ -620,8 +633,8 @@ export class Traffic {
 
   #pose(car: Car): void {
     place(car.x, car.y, car.into, car.route[0] ?? car.into, car.s)
-    car.px = pose.x
-    car.pz = pose.z
+    car.px = pose.x - Math.sin(pose.angle) * car.aside * 0.15
+    car.pz = pose.z + Math.cos(pose.angle) * car.aside * 0.15
     car.angle = pose.angle
     if (!car.uneven) {
       car.py = levelOf(car.x, car.y) + ASPHALT
