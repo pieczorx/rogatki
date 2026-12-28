@@ -5,6 +5,7 @@ import {affordableLook, type Buffs, perkOf, traitOf} from '../shared/catalog/rze
 import {CHAT_LENGTH, cleanLook, cleanName, DEFAULT_LOOK, type GearId, GEARS} from '../shared/characters.ts'
 import {cleanCountry} from '../shared/kraje.ts'
 import {decentName} from '../shared/slownictwo.ts'
+import {strideAt} from '../shared/drogi.ts'
 import type {WorldEvent} from '../shared/events.ts'
 import {CHUNK, chunkAt, chunkKey, chunkOf, clamp, DX, DY, hasDir, inChunks, inWorld, SIDES, tileKey, toChunk} from '../shared/geo.ts'
 import {bridgeType, bridgeUnder} from '../shared/catalog/mosty.ts'
@@ -379,7 +380,11 @@ export class Game {
     const fit = traitOf(p.items, s.buffs, 'bieg', this.time)
     // Kawa i trampki pomagają nogom, a nie pływaniu
     const legs = wet && this.canSwim(p.x, p.y) ? SWIM_SPEED : RUN_SPEED * (p.gear ? GEARS[p.gear].speed : 1) * fit * krokOf(this, p)
-    const pace = legs * (s.slowUntil > this.time ? 0.8 : 1)
+    // Na chodniku idzie się raźniej; liczy się lepsze z dwóch pól, bo krok bywa w połowie krawężnika
+    const paved = wet
+      ? 1
+      : Math.max(strideAt(this.world, Math.floor(x), Math.floor(y), p.gear), strideAt(this.world, Math.floor(p.x), Math.floor(p.y), p.gear))
+    const pace = legs * paved * (s.slowUntil > this.time ? 0.8 : 1)
     s.stride = Math.min(pace * 1.5, s.stride + ((this.time - s.strideAt) / 1000) * pace * 1.15)
     s.strideAt = this.time
     const move = Math.hypot(x - p.x, y - p.y)

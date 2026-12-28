@@ -118,6 +118,7 @@ export const OGROD: readonly OzdobaType[] = [
     level: 2,
     tint: true,
     color: '#2c3440',
+    gap: true,
     solid: 0.03,
     wide: 0.2,
     joke: 'Można obejść. Nikt nie obchodzi, bo nie wypada.'
@@ -130,6 +131,7 @@ export const OGROD: readonly OzdobaType[] = [
     level: 3,
     tint: true,
     color: '#e0509a',
+    gap: true,
     solid: 0.03,
     joke: 'Idealna na zdjęcia i na osy.'
   },
@@ -206,6 +208,7 @@ export const OGROD: readonly OzdobaType[] = [
     level: 5,
     light: {color: '#ffd08a', r: 2.6, power: 1.3},
     color: '#8a3f35',
+    gap: true,
     solid: 0.34,
     joke: 'Według urzędu to „obiekt małej architektury z grillem w tle”.'
   },

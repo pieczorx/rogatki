@@ -12,7 +12,7 @@ import {colorOf, OZDOBA_LIST, OZDOBY, type OzdobaType} from '../../../shared/cat
 import {msg, tr} from '../../../shared/i18n/tlumacz.ts'
 import {vulgar} from '../../../shared/slownictwo.ts'
 import {obrazOzdoby} from '../../render/models/ozdoby/index.ts'
-import {ui, useTool} from '../../state.ts'
+import {openPanel, ui, useTool} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
 import {drobiazgi, GRUPY, pasuje, przelaczUlubione, zapamietaj} from '../drobiazgi.ts'
@@ -145,6 +145,14 @@ const gdzie = (o: OzdobaType): string | null =>
           pamiec.polka === 'szukaj' && pamiec.szukane.trim() ? tr('Nic takiego nie ma. Jeszcze.') : tr('Wpisz, czego brakuje twojej wsi.')
         }}
       </p>
+      <button
+        v-if="pamiec.polka === 'ulica' || pamiec.polka === 'szukaj'"
+        type="button"
+        class="obok"
+        @click="openPanel({kind: 'drogi', pieszo: true})"
+      >
+        <Ikona znak="droga" /> {{ tr('Chodniki, bruk i deptaki') }} <Ikona znak="dalej" />
+      </button>
       <ul ref="katalog" class="katalog">
         <li v-for="o in lista" :key="o.id" :style="{'--swiatlo': kolorZ(o)}">
           <button
@@ -252,6 +260,29 @@ const gdzie = (o: OzdobaType): string | null =>
 
 .katalog li {
   position: relative;
+}
+
+.obok {
+  --ikona: 22px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 48px;
+  margin-bottom: 16px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--karton);
+  box-shadow: 0 3px 0 var(--karton-c);
+  color: var(--druk);
+  font: 720 20px/1 var(--napis);
+  text-align: left;
+}
+
+.obok .ikona:last-child {
+  --ikona: 16px;
+  margin-left: auto;
 }
 
 .kafel {

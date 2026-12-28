@@ -267,6 +267,7 @@ export const SWIETA: readonly OzdobaType[] = [
     light: {color: '#ffcf6a', r: 3, power: 1.4, effect: 'iskry'},
     tint: true,
     text: 26,
+    gap: true,
     solid: 0.05,
     joke: 'Za nią wata cukrowa, orkiestra i kuzyn z mikrofonem.'
   },

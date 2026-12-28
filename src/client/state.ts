@@ -68,7 +68,7 @@ export type Panel =
   | {kind: 'kasa'; product?: Produkt; what?: string; nr?: string}
   /** Sklep z ubraniami i przymierzalnia: `id` budynku */
   | {kind: 'butik'; id: number}
-  | {kind: 'drogi'}
+  | {kind: 'drogi'; pieszo?: boolean}
   /** `span`: rzeka, na której utknęła trasa, `back`: narzędzie, które po zbudowaniu mostu wraca do ręki */
   | {kind: 'mosty'; span?: Span; who?: Carry; back?: BuildTool}
 

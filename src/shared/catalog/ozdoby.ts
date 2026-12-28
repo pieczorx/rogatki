@@ -33,6 +33,8 @@ export interface OzdobaType {
   image?: number
   /** Promień, w którym nie da się postawić drugiej rzeczy i przez który się nie przechodzi, w polach */
   solid?: number
+  /** Przechodzi się pod tym albo przez to */
+  gap?: true
   /** Połowa długości wzdłuż frontu, gdy rzecz jest długa jak ławka albo płot: `solid` to wtedy połowa jej grubości */
   wide?: number
   /** Wisi na ścianie własnego budynku albo stoi na jego dachu, zamiast na ziemi */

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import {computed} from 'vue'
-import {type RoadType, ROADS} from '../../../shared/drogi.ts'
+import {computed, ref} from 'vue'
+import {CAR_ROADS, type RoadType, roadType, WALKWAYS} from '../../../shared/drogi.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {roadPicture} from '../../render/models/nawierzchnie.ts'
 import {ui, useTool} from '../../state.ts'
@@ -9,8 +9,26 @@ import Ikona from '../Ikona.vue'
 import Obraz from '../Obraz.vue'
 import {kwota} from '../slowa.ts'
 
-const NAJSZYBSZA = Math.max(...ROADS.map(r => r.limit))
-const lista = ROADS.toSorted((a, b) => a.level - b.level || a.limit - b.limit)
+const props = defineProps<{
+  /** Od razu na zakładce z chodnikami */
+  pieszo?: boolean | undefined
+}>()
+
+const pieszo = ref(props.pieszo ?? (ui.tool?.kind === 'droga' && roadType(ui.tool.road).foot === true))
+const NAJSZYBSZA = Math.max(...CAR_ROADS.map(r => r.limit))
+const lista = computed(() =>
+  (pieszo.value ? WALKWAYS : CAR_ROADS).toSorted((a, b) => a.level - b.level || a.limit - b.limit || a.cost - b.cost)
+)
+/** O ile procent raźniej, osobno dla butów i dla dwóch kółek */
+const razniej = (r: RoadType): {znak: string; ile: number; opis: string}[] => {
+  const {krok = 1, kolka} = r
+  const buty = Math.round((krok - 1) * 100)
+  const kola = Math.round(((kolka ?? krok) - 1) * 100)
+  return [
+    {znak: 'osoba', ile: buty, opis: tr('Pieszo o {n}% szybciej', {n: buty})},
+    ...(kolka ? [{znak: 'rower', ile: kola, opis: tr('Rowerem i hulajnogą o {n}% szybciej', {n: kola})}] : [])
+  ]
+}
 const poziom = computed(() => ui.me?.level ?? 1)
 
 const TEMPO = [tr('Auto tu wlecze się'), tr('Auto tu telepie się'), tr('Auto tu jedzie'), tr('Auto tu śmiga'), tr('Auto tu pędzi')] as const
@@ -19,7 +37,15 @@ const slowo = (r: RoadType): string => TEMPO[Math.min(4, Math.floor(ile(r) * 5))
 </script>
 
 <template>
-  <Arkusz :tytul="tr('Drogi')" :podtytul="tr('Po starej drodze: ulepszenie za dopłatą')">
+  <Arkusz :tytul="tr('Drogi')" :podtytul="pieszo ? tr('Przez ulicę: same malują się pasy') : tr('Po starej drodze: ulepszenie za dopłatą')">
+    <template #gora>
+      <nav class="zakladki" data-zakladki role="tablist" :aria-label="tr('Dla kogo')">
+        <button type="button" role="tab" :aria-selected="!pieszo" @click="pieszo = false"><Ikona znak="auto" /> {{ tr('Dla kół') }}</button>
+        <button type="button" role="tab" :aria-selected="pieszo" @click="pieszo = true">
+          <Ikona znak="osoba" /> {{ tr('Dla butów') }}
+        </button>
+      </nav>
+    </template>
     <section class="sekcja">
       <ul>
         <li v-for="r in lista" :key="r.id">
@@ -34,7 +60,12 @@ const slowo = (r: RoadType): string => TEMPO[Math.min(4, Math.floor(ile(r) * 5))
             <Obraz :klucz="`droga ${r.id}`" :ksztalt="() => roadPicture(r.id)" :szer="140" :wys="92" />
             <span class="nazwa">
               <strong>{{ tr(r.name) }}</strong>
-              <span class="tempo" role="img" :aria-label="slowo(r)">
+              <span v-if="r.foot" class="krok">
+                <span v-for="k in razniej(r)" :key="k.znak" role="img" :aria-label="k.opis" :title="k.opis">
+                  <Ikona :znak="k.znak" /> +{{ k.ile }}%
+                </span>
+              </span>
+              <span v-else class="tempo" role="img" :aria-label="slowo(r)">
                 <span class="tor"><i :style="{width: `${ile(r) * 100}%`}" /></span>
                 <Ikona znak="auto" :style="{left: `calc(${ile(r) * 100}% - ${ile(r) * 26}px)`}" />
               </span>
@@ -50,6 +81,33 @@ const slowo = (r: RoadType): string => TEMPO[Math.min(4, Math.floor(ile(r) * 5))
 </template>
 
 <style scoped>
+.zakladki {
+  --ikona: 20px;
+  flex: none;
+  padding: 0 8px;
+}
+
+.zakladki button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.krok {
+  --ikona: 20px;
+  display: flex;
+  gap: 6px 14px;
+  color: var(--granat);
+  font: 720 19px/1 var(--napis);
+}
+
+.krok span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
 .wiersz {
   min-height: 96px;
   margin: 0 -8px;

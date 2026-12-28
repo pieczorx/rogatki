@@ -76,6 +76,19 @@ export default {
   'Zgaś wszystkie': 'All off',
   'Jeszcze jedna taka': 'Another one of these',
 
+  // --- Chodniki ---
+  'Tędy jeżdżą auta. Chodnik idzie obok.': 'Cars use this one. The pavement goes next to it.',
+  'Kładka ma już swoje deski': 'The footbridge already has its own planks',
+  'Dla kogo': 'Who for',
+  'Wskaż początek chodnika': 'Point to where the pavement starts',
+  'Wskaż koniec chodnika': 'Point to where the pavement ends',
+  'Dla kół': 'For wheels',
+  'Dla butów': 'For feet',
+  'Przez ulicę: same malują się pasy': 'Across a street: the zebra paints itself',
+  'Pieszo o {n}% szybciej': '{n}% faster on foot',
+  'Rowerem i hulajnogą o {n}% szybciej': '{n}% faster by bike or scooter',
+  'Chodniki, bruk i deptaki': 'Pavements, cobbles and promenades',
+
   // --- Efekty i sceny ---
   'Świeci równo': 'Steady',
   Tęcza: 'Rainbow',

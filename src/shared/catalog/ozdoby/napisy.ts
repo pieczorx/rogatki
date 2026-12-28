@@ -60,6 +60,7 @@ export const NAPISY: readonly OzdobaType[] = [
     tint: true,
     color: '#f3efe6',
     text: 44,
+    gap: true,
     solid: 0.03,
     wide: 0.45,
     joke: 'Hasło, dwa kije i gotowe zgromadzenie.'

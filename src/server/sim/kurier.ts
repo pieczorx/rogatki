@@ -1,6 +1,7 @@
 import {REACH} from '../../shared/balance.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {ITEMS} from '../../shared/catalog/rzeczy.ts'
+import {carMask} from '../../shared/drogi.ts'
 import {chunkAt, DIRS, distance, DX, DY, hasDir, opposite, type Point, SIDES, tileKey} from '../../shared/geo.ts'
 import {deliveryFee, deliveryMs, MAX_ORDERS, PARCEL_MS} from '../../shared/handel.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
@@ -128,7 +129,7 @@ export function approach(g: Game, d: Point): {from: Point; to: Point} | null {
   for (let x = hx - 5; x <= hx + 5; x++) {
     for (let y = hy - 5; y <= hy + 5; y++) {
       const far = distance(x + 0.5, y + 0.5, d.x, d.y)
-      if (far < near && w.road(x, y)) [to, near] = [{x, y}, far]
+      if (far < near && carMask(w, x, y)) [to, near] = [{x, y}, far]
     }
   }
   if (!to) return null
@@ -139,7 +140,7 @@ export function approach(g: Game, d: Point): {from: Point; to: Point} | null {
     from = ring[Math.floor(g.random() * ring.length)]!
     const next: Point[] = []
     for (const q of ring) {
-      const mask = w.road(q.x, q.y)
+      const mask = carMask(w, q.x, q.y)
       for (const dir of DIRS) {
         if (!hasDir(mask, dir)) continue
         const n = {x: q.x + DX[dir], y: q.y + DY[dir]}

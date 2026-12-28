@@ -92,6 +92,7 @@ export const LAMPKI: readonly OzdobaType[] = [
     price: 55,
     light: {color: '#ffc777', r: 1.8, power: 1.15},
     tint: true,
+    gap: true,
     solid: 0.03,
     wide: 0.48,
     joke: 'Zamienia każde podwórko w wesele, na którym nikt nie zna młodych.'
@@ -102,6 +103,7 @@ export const LAMPKI: readonly OzdobaType[] = [
     group,
     price: 55,
     light: {color: '#ffb58a', r: 1.7, power: 1.1},
+    gap: true,
     solid: 0.03,
     wide: 0.48,
     joke: 'Gdy zgaśnie jedna żarówka, gasną wszystkie i orkiestra.'
@@ -114,6 +116,7 @@ export const LAMPKI: readonly OzdobaType[] = [
     level: 3,
     light: {color: '#dbe8ff', r: 1.8, power: 1.1, effect: 'iskry'},
     tint: true,
+    gap: true,
     solid: 0.03,
     wide: 0.46,
     joke: 'Rozplątywanie zajęło dłużej niż budowa domu.'

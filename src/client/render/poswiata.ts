@@ -37,9 +37,9 @@ const shining = (vertexShader: string, glow: string): ShaderMaterial =>
         #ifdef USE_FOG
           glow *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
         #endif
+        // Bez zamiany na barwy ekranu: na telefonie aureola dodaje się do gotowego obrazu i wypalałaby w nim dziury
         gl_FragColor = vec4(vTone * glow, 0.0);
         #include <tonemapping_fragment>
-        #include <colorspace_fragment>
       }`,
     blending: AdditiveBlending,
     premultipliedAlpha: true,

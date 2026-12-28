@@ -1,5 +1,6 @@
 import {autoType} from '../../shared/catalog/auta.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
+import {carMask} from '../../shared/drogi.ts'
 import {chunkAt, chunkKey, clamp, type Dir, DX, DY, hasDir, inWorld, type Point, toChunk, turn} from '../../shared/geo.ts'
 import {
   AUTO_RADIUS,
@@ -180,7 +181,7 @@ export function parkingNear(
   const open = (tx: number, ty: number): boolean => !w.rail(tx, ty) && !w.tram(tx, ty) && footing(w, tx + 0.5, ty + 0.5) === 'jedzie'
   let spot: {x: number; y: number; angle: number} | null = null
   const curb = (tx: number, ty: number): boolean => {
-    if (!open(tx, ty) || !w.road(tx, ty) || onZebra(w, tx, ty)) return false
+    if (!open(tx, ty) || !carMask(w, tx, ty) || onZebra(w, tx, ty)) return false
     for (const d of SPOTS) {
       if (!hasDir(w.road(tx, ty), d)) continue
       const side = turn(d, 2)

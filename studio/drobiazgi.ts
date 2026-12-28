@@ -1,4 +1,5 @@
 // Arkusz drobiazgów: /studio/drobiazgi.html?grupa=latarnie&tylko=toro,andon&noc=1&kamera=20&rzad=8&kolor=%23ff00aa&podpisy=0
+// Chodniki, każdy z zakrętem, placem i skrzyżowaniem: /studio/drobiazgi.html?grupa=chodniki&rzad=3&nachylenie=50
 import {
   ACESFilmicToneMapping,
   Color,
@@ -14,6 +15,9 @@ import {
   WebGLRenderer
 } from 'three'
 import {OZDOBA_LIST} from '../src/shared/catalog/ozdoby.ts'
+import {footMask, plazaAt, type RoadType, WALKWAYS} from '../src/shared/drogi.ts'
+import {type Dir, DX, DY, SIDES} from '../src/shared/geo.ts'
+import {pave} from '../src/client/render/models/nawierzchnie.ts'
 import {night, Shape, WORLD} from '../src/client/render/kit.ts'
 import {tourist} from '../src/client/render/models/budynki/cuda/czesci.ts'
 import {ozdobaModel} from '../src/client/render/models/ozdoby/index.ts'
@@ -34,9 +38,28 @@ const place = (s: Shape): void => {
   mesh.castShadow = mesh.receiveShadow = true
   scene.add(mesh)
 }
-const cols = Math.min(list.length, number('rzad', Math.ceil(Math.sqrt(list.length * 1.5))))
-const rows = Math.ceil(list.length / cols)
-const cell = number('odstep', 1.15)
+const PLAN = ['.#....', '####..', '.#####', '..##.#', '.....#']
+/** Kawałek chodnika ze wszystkim, co może się z nim stać */
+function patch(type: RoadType): Shape {
+  const on = (x: number, y: number): boolean => PLAN[y]?.[x] === '#'
+  const view = {
+    road: (x: number, y: number) => (on(x, y) ? 256 | SIDES.reduce((m, d) => m | (on(x + DX[d], y + DY[d]) ? 1 << d : 0), 0) : 0),
+    surface: () => type.id
+  }
+  const s = new Shape()
+  for (let y = 0; y < PLAN.length; y++)
+    for (let x = 0; x < 6; x++) {
+      if (!on(x, y)) continue
+      const field = {s, x, y, mask: footMask(view, x, y), level: 0, rise: [0, 0, 0, 0, 0, 0, 0, 0]}
+      pave(field, type, {high: true, around: {plaza: (d: Dir) => plazaAt(view, x, y, d)}})
+    }
+  return new Shape().add(s, -3, 0, -2.5)
+}
+const walks = query.get('grupa') === 'chodniki' ? WALKWAYS.filter(w => !only || only.includes(w.key)) : []
+const count = walks.length || list.length
+const cols = Math.min(count, number('rzad', Math.ceil(Math.sqrt(count * 1.5))))
+const rows = Math.ceil(count / cols)
+const cell = walks.length ? 6.6 : number('odstep', 1.15)
 const width = cols * cell
 const depth = rows * cell
 const tall = number('wysokosc', 0)
@@ -65,6 +88,15 @@ list.forEach((o, i) => {
     scene.add(board)
   }
   labels.push({at: new Vector3(x, 0, z + 0.36), text: `${o.id} ${shape.vertices / 3}`})
+})
+
+walks.forEach((w, i) => {
+  const x = ((i % cols) - (cols - 1) / 2) * cell
+  const z = (Math.floor(i / cols) - (rows - 1) / 2) * cell
+  const s = patch(w)
+  if (query.get('ludzie') !== '0') tourist(s, -0.5, 0.5, i)
+  place(new Shape().add(s, x, 0, z))
+  labels.push({at: new Vector3(x, 0, z + 2.6), text: `${w.key} ${s.vertices / 3}`})
 })
 
 const sun = new DirectionalLight('#fff3dc', 2.7 - dark * 2)

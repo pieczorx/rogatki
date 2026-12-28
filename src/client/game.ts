@@ -2,6 +2,7 @@ import {say, tr} from '../shared/i18n/tlumacz.ts'
 import {watch} from 'vue'
 import {canUse, hornRange, REACH, RUN_SPEED, SHOUT_RANGE, SWIM_SPEED, type Tool, TOOL_LEVEL, WALK_SPEED} from '../shared/balance.ts'
 import {buildingType} from '../shared/catalog/buildings.ts'
+import {strideAt} from '../shared/drogi.ts'
 import {chunkAt, DX, DY, type Point, tileKey} from '../shared/geo.ts'
 import {brakingDistance, headTile, type Motion} from '../shared/motion.ts'
 import type {Action, Effect, StationInfo, TrainInfo} from '../shared/protocol.ts'
@@ -306,7 +307,7 @@ export class Play {
     const {x, y} = this.#self
     const wet = world.swims(x, y)
     // Hulajnoga nie pływa, ale przyspieszałaby jeszcze przez chwilę, zanim serwer ją schowa
-    if (!wet) dt *= this.#fun.pace
+    if (!wet) dt *= this.#fun.pace * strideAt(world, Math.floor(x), Math.floor(y), ui.me?.gear)
     if (len > 0.05) {
       this.#stroll.stop()
       const cos = Math.cos(this.#stage.turned)
