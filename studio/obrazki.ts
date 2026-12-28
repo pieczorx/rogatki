@@ -25,7 +25,7 @@ import {BRIDGE_LIST} from '../src/shared/catalog/mosty.ts'
 import {isWear, ITEM_LIST, tryOn} from '../src/shared/catalog/rzeczy.ts'
 import {GOODS, type Goods, type RegionGoods, type Vehicle, vehicleLength} from '../src/shared/catalog/types.ts'
 import {VEHICLE_LIST, vehicle} from '../src/shared/catalog/vehicles.ts'
-import {ANIMAL_IDS, GLASSES, HATS, type Look, OUTFITS} from '../src/shared/characters.ts'
+import {ANIMAL_IDS, type AnimalLook, GLASSES, HATS, OUTFITS} from '../src/shared/characters.ts'
 import {BIOME_IDS, type BiomeId} from '../src/shared/biomy.ts'
 import {SIGHT_KINDS, type SightKind, sightType} from '../src/shared/cudanatury.ts'
 import {ROADS} from '../src/shared/drogi.ts'
@@ -140,11 +140,11 @@ function dzikie(id: string): Shape {
 const LATA = new Set(['sep', 'papuga', 'ara', 'mewa', 'motyl', 'lawica'])
 const GATUNKI = [...new Set(Object.values(LOCALS).flatMap(l => l.map(([, s]) => s.kind)))]
 
-const GOLY: Look = {animal: 'szop', fur: 0, hat: 'brak', glasses: 'brak', outfit: 'brak'}
+const GOLY: AnimalLook = {animal: 'szop', fur: 0, hat: 'brak', glasses: 'brak', outfit: 'brak'}
 /** Na jednym manekinie ubrania byłoby nudno, a na przypadkowym nie dałoby się ich porównać: każdy rodzaj ma swojego */
 const MODEL = {hat: 'lis', glasses: 'szop', outfit: 'borsuk'} as const
 function stroj(co: 'hat' | 'glasses' | 'outfit', id: string): Rzecz {
-  const look = tryOn({...GOLY, animal: MODEL[co]}, `${co}:${id}`)
+  const look: AnimalLook = {...GOLY, animal: MODEL[co], [co === 'hat' ? 'hat' : co === 'glasses' ? 'glasses' : 'outfit']: id}
   return {id: `${co}-${id}`, ksztalt: () => portrait(look, co !== 'outfit', 0.35), kadr: {wisi: co !== 'outfit'}}
 }
 

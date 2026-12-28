@@ -3,6 +3,7 @@ import type {Buffs} from './catalog/rzeczy.ts'
 import type {Goods} from './catalog/types.ts'
 import type {Activity, GearId, GestureId, Look} from './characters.ts'
 import type {Msg} from './i18n/tlumacz.ts'
+import type {BodyLook} from './ludzie.ts'
 import type {Misja} from './misje.ts'
 import type {WorldEvent} from './events.ts'
 import type {FindId} from './finds.ts'
@@ -621,6 +622,8 @@ export type Action =
   | {t: 'zwin'}
   | {t: 'zdjecie'; stamp: StampId}
   | {t: 'tytul'; title: TitleId | null}
+  // Lustro: nowe ciało w tym samym ubraniu
+  | {t: 'cialo'; look: BodyLook}
 
 export type ActionResult =
   | {

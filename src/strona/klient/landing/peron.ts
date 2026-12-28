@@ -1,5 +1,5 @@
 import {Scene} from 'three'
-import type {Look} from '../../../shared/characters.ts'
+import type {AnimalLook} from '../../../shared/characters.ts'
 import {Batch} from '../../../client/render/batch.ts'
 import {Actor, type Doing} from '../../../client/render/chars/actor.ts'
 import {Cast} from '../../../client/render/chars/cast.ts'
@@ -24,7 +24,7 @@ const wysokosc = (x: number, z: number): number =>
 const PERON = 0.17
 
 interface Podrozny {
-  look: Look
+  look: AnimalLook
   x: number
   z: number
   yaw?: number
@@ -32,7 +32,13 @@ interface Podrozny {
   carry?: Doing['carry']
   gest?: 'macha' | 'smieje' | 'kibicuje' | 'tanczy' | 'salutuje'
 }
-const l = (animal: Look['animal'], fur: number, hat: Look['hat'], glasses: Look['glasses'], outfit: Look['outfit']): Look => ({
+const l = (
+  animal: AnimalLook['animal'],
+  fur: number,
+  hat: AnimalLook['hat'],
+  glasses: AnimalLook['glasses'],
+  outfit: AnimalLook['outfit']
+): AnimalLook => ({
   animal,
   fur,
   hat,
