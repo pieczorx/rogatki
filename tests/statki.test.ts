@@ -974,6 +974,16 @@ describe('przewóz', () => {
     expect(JSON.stringify(s.g.events('dymek'))).toMatch(/już na wodzie/)
   })
 
+  it('proponuje tylko porty, w których statek nie siądzie na dnie', () => {
+    const s = start('stocznia-mala', [Terrain.LAKE])
+    const boat = buy(s, 'proba-motor')
+    s.g.game.sessions.get(s.p.id)!.explored.add(chunkAt(s.yard.x, s.yard.y))
+    const fits = (): number[] => s.g.do(s.p, {t: 'statki'}).stops!.find(q => q.id === s.yard.id)!.fits
+    expect(fits()).toEqual([boat.id])
+    boat.type = 'proba-morski'
+    expect(fits()).toEqual([])
+  })
+
   /** Własny tor od statku pod sam port i stacja na każdym końcu */
   function rails(s: Setup, from: Point, to: Point): void {
     const w = s.g.world

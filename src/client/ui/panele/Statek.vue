@@ -126,7 +126,7 @@ const cele = computed(() => {
       const rail = p.rail.includes(s.id)
       return {...p, far, tor: rail, cena: haulPrice(t, far, rail), czas: haulMs(t, far, rail), drogo: haulPrice(t, far)}
     })
-    .filter(p => p.far > 12)
+    .filter(p => p.far > 12 && p.fits.includes(s.id))
     .sort((a, b) => a.far - b.far)
 })
 const cel = ref<number | null>(null)

@@ -43,6 +43,7 @@ import {
   dropStatek,
   getOff,
   getOn,
+  hasWater,
   makeRoom,
   ownStatek,
   paceOf,
@@ -105,7 +106,8 @@ function buy(g: Game, p: Player, shop: number, id: string, color: string, name: 
   const type = statkiIn(b.type).find(t => t.id === id) ?? refuse('Tego tu nie budują')
   needLevel(p, type)
   const a = armadaOf(g)
-  if ([...(a.owned.get(p.id) ?? [])].filter(s => !s.lent).length >= MAX_STATKI) refuse(msg('Najwyżej {n} {n|statek|statki|statków}. Sprzedaj któryś.', {n: MAX_STATKI}))
+  if ([...(a.owned.get(p.id) ?? [])].filter(s => !s.lent).length >= MAX_STATKI)
+    refuse(msg('Najwyżej {n} {n|statek|statki|statków}. Sprzedaj któryś.', {n: MAX_STATKI}))
   const use = useMaterials(g, p, type)
   const spot = launch(g, b, type)
   const margin = marginFor(b, p.id)
@@ -277,6 +279,7 @@ function stopsFor(g: Game, p: Player, statki: readonly Statek[]): PortStop[] {
     y: b.y,
     town: (b.town === null ? g.world.townNear(b.x, b.y, 24) : g.world.towns.get(b.town))?.name ?? '',
     mine: b.owner === p.id,
+    fits: statki.filter(s => hasWater(g, b, statekType(s.type))).map(s => s.id),
     rail: statki.filter(s => railLink(g, p, s, b)).map(s => s.id)
   }))
 }

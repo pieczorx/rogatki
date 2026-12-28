@@ -239,11 +239,30 @@ const middle = (b: Building): Point => {
   return {x: b.x + half, y: b.y + half}
 }
 
+const berthReach = (b: Building, type: StatekType): number => Math.ceil(buildingType(b.type).size / 2 + type.length / 2 + 10)
+
 /** Miejsce do cumowania przy budynku portu. Gdy ktoś zastawił cały port, to i tak się znajdzie, a resztę robi `makeRoom`. */
 export function berthAt(g: Game, b: Building, type: StatekType, me: Statek | null = null): Pose | null {
-  const find = (tug: boolean): Pose | null =>
-    mooringNear(g, middle(b), type, Math.ceil(buildingType(b.type).size / 2 + type.length / 2 + 10), {me, tug})
+  const find = (tug: boolean): Pose | null => mooringNear(g, middle(b), type, berthReach(b, type), {me, tug})
   return find(false) ?? find(true)
+}
+
+const waters = new WeakMap<Building, Map<string, boolean>>()
+
+/** Czy przy tym porcie jest woda dla takiego statku. Teren się nie zmienia, więc wystarczy sprawdzić raz. */
+export function hasWater(g: Game, b: Building, type: StatekType): boolean {
+  const known = waters.get(b) ?? new Map<string, boolean>()
+  waters.set(b, known)
+  let has = known.get(type.id)
+  if (has === undefined) {
+    const {view} = armadaOf(g)
+    const wet = (x: number, y: number): boolean => {
+      const water = inWorld(x, y) ? akwenOf(view.kind(x, y)) : null
+      return !!water && floatsOn(type, water)
+    }
+    known.set(type.id, (has = nearestTile(middle(b), berthReach(b, type), wet) !== null))
+  }
+  return has
 }
 
 // --- Ciasnota ---
