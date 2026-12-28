@@ -36,7 +36,7 @@ interface Station {
 
 interface Town {
   sprite: Sprite
-  /** Tablice przy każdej drodze, która przecina granicę; białe mają jedną geometrię, a zielone drugą */
+  /** Tablice przy każdej drodze, która przecina granicę; te przy drogach mają jedną geometrię, a te z klombem drugą */
   gates: Mesh[]
   key: string
   checked: number
@@ -49,7 +49,7 @@ export interface Entry {
   d: Dir
   /** Stoi po prawej ręce wjeżdżających (1) albo wyjeżdżających (-1) */
   strona: 1 | -1
-  /** Przy drodze biała, przy torze i ścieżce zielona */
+  /** Przy drodze biała, przy torze i ścieżce zKlombem */
   droga: boolean
 }
 
@@ -68,7 +68,7 @@ function hourNow(): number {
   return night.value > 0.5 ? (21 + way * 8) % 24 : 5 + way * 16
 }
 
-/** Zielona tablica dla tych, którzy wchodzą do miejscowości ścieżką albo wjeżdżają pociągiem */
+/** Tablica z klombem dla tych, którzy wchodzą do miejscowości ścieżką albo wjeżdżają pociągiem */
 function gateShape(name: string, color: string): Shape {
   const s = new Shape().look({season: 'odsniezany'})
   for (const x of [-0.2, 0.2]) stick(s, [x, 0, 0], [x, 0.6, 0], 0.013, C.steel)
@@ -292,12 +292,12 @@ export class Signs {
     stoi.delete(`tablice${t.id}`)
     made.key = key
     if (!spots.length) return
-    const biala = spots.some(s => s.droga) ? townSign(t.name).build() : null
-    const zielona = spots.every(s => s.droga) ? null : gateShape(t.name, color).build()
+    const drogowa = spots.some(s => s.droga) ? townSign(t.name).build() : null
+    const zKlombem = spots.every(s => s.droga) ? null : gateShape(t.name, color).build()
     const boards: number[] = []
     stoi.set(`tablice${t.id}`, boards)
     for (const spot of spots) {
-      const mesh = new Mesh((spot.droga ? biala : zielona)!, WORLD)
+      const mesh = new Mesh((spot.droga ? drogowa : zKlombem)!, WORLD)
       mesh.castShadow = mesh.receiveShadow = true
       // Zawsze licem do wjeżdżających, a wyjeżdżający widzą tył, na którym nazwa jest przekreślona
       const [ux, uy] = [DX[spot.d], DY[spot.d]]

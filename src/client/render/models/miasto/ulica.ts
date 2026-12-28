@@ -601,7 +601,7 @@ export const roadEnd = variants(1, () => {
 })
 
 const boards = new Map<string, Shape>()
-/** Tablica z nazwą miejscowości: z jednej strony wita, z drugiej już przekreślona */
+/** Tablica z nazwą miejscowości, zielona jak przy każdej polskiej drodze: z jednej strony wita, z drugiej już przekreślona */
 export function townSign(name: string): Shape {
   let s = boards.get(name)
   if (s) return s
@@ -611,11 +611,13 @@ export function townSign(name: string): Shape {
   const w = 0.5
   const h = Math.min(0.062, (w * 0.88) / textWidth(text))
   for (const x of [-0.17, 0.17]) s.box(x, -0.05, 0, 0.016, 0.45, 0.016, T.stal)
-  s.box(0, 0.36, 0.004, w, 0.15, 0.014, T.czern, {bottom: true}).box(0, 0.368, 0.004, w - 0.016, 0.134, 0.018, '#f7f5ee', {bottom: true})
+  s.box(0, 0.36, 0.004, w, 0.15, 0.014, '#f7f5ee', {bottom: true}).box(0, 0.368, 0.004, w - 0.016, 0.134, 0.018, '#1c7f55', {bottom: true})
   const [front, back] = [wall(0, 0.013, 0), wall(0, -0.005, Math.PI)]
-  letters(s, front, text, 0, 0.435, h, T.czern, {out: 0.003, bold: 1.35})
-  letters(s, back, text, 0, 0.435, h, T.czern, {out: 0.003, bold: 1.35})
-  s.quad([0.22, 0.375, -0.0095], [0.19, 0.375, -0.0095], [-0.22, 0.495, -0.0095], [-0.19, 0.495, -0.0095], '#cf3a2e')
+  s.as({neon: 0.25}, q => {
+    letters(q, front, text, 0, 0.435, h, '#f7f5ee', {out: 0.003, bold: 1.35})
+    letters(q, back, text, 0, 0.435, h, '#f7f5ee', {out: 0.003, bold: 1.35})
+  })
+  s.quad([0.225, 0.375, -0.0095], [0.185, 0.375, -0.0095], [-0.225, 0.495, -0.0095], [-0.185, 0.495, -0.0095], '#e2392b')
   flowers(s, 0, 0.05, 0.36, 0.09, 3)
   boards.set(name, s)
   return s

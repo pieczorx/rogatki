@@ -40,7 +40,7 @@ function prosta(warstwa: 'road' | 'rail', d: Dir, rzad: number, surface = 4, pas
 /** Gdzie stoi tablica: pole obok drogi */
 const pole = (s: Entry): [number, number] => [s.x + DY[s.d] * s.strona, s.y - DX[s.d] * s.strona]
 
-it('droga ma na każdym wjeździe jedną białą tablicę po prawej ręce wjeżdżających', () => {
+it('droga ma na każdym wjeździe jedną tablicę po prawej ręce wjeżdżających', () => {
   prosta('road', 2, 3)
   const list = tablice(town)
   expect(list).toHaveLength(2)
@@ -67,12 +67,12 @@ it('aleja też ma jedną, choć zajmuje dwa pola', () => {
   )
 })
 
-it('zielona stoi tylko tam, gdzie tor albo ścieżka wchodzi z dala od drogi', () => {
+it('ta z klombem stoi tylko tam, gdzie tor albo ścieżka wchodzi z dala od drogi', () => {
   prosta('road', 2, 3)
   prosta('rail', 2, 6)
   expect(tablice(town).every(s => s.droga)).toBe(true)
   prosta('rail', 4, 4)
   prosta('road', 4, -PLOT + 1, WALKWAYS[0]!.id)
-  const zielone = tablice(town).filter(s => !s.droga)
-  expect(zielone.map(s => s.x).toSorted((a, b) => a - b)).toEqual([-PLOT + 1, -PLOT + 1, 4, 4])
+  const zKlombem = tablice(town).filter(s => !s.droga)
+  expect(zKlombem.map(s => s.x).toSorted((a, b) => a - b)).toEqual([-PLOT + 1, -PLOT + 1, 4, 4])
 })

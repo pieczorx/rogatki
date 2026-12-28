@@ -13,13 +13,13 @@ Wszystko, co wie o pasach ruchu, siedzi w `shared/pasy.ts`. Rysunek, ruch w tle,
 
 `world.mapa` (`MapaPasow`, jest na serwerze i u klienta) oddaje gotowe pasy i sama pamięta policzone:
 
-| Pytanie | Odpowiedź |
-|---|---|
-| `mapa.ziemia(x, y)` | `Plyta`, do której należy pole: pole, plaster, łuk albo skrzyżowanie |
-| `mapa.na(x, y)` | to samo razem z estakadami nad polem, od dołu |
-| `mapa.dalej(odcinek)` | dokąd wolno z końca odcinka |
+| Pytanie               | Odpowiedź                                                                                          |
+| --------------------- | -------------------------------------------------------------------------------------------------- |
+| `mapa.ziemia(x, y)`   | `Plyta`, do której należy pole: pole, plaster, łuk albo skrzyżowanie                               |
+| `mapa.na(x, y)`       | to samo razem z estakadami nad polem, od dołu                                                      |
+| `mapa.dalej(odcinek)` | dokąd wolno z końca odcinka                                                                        |
 | `mapa.przed(odcinek)` | płyta, na którą się wjeżdża; skrzyżowanie ma `ramiona` ze znakiem `swiatla`, `glowna` albo `ustap` |
-| `mapa.pod(px, py, z)` | pas pod kołami: odcinek, miejsce na nim i odległość w bok |
+| `mapa.pod(px, py, z)` | pas pod kołami: odcinek, miejsce na nim i odległość w bok                                          |
 
 `Odcinek` to kawałek pasa w kierunku jazdy: `linia` (`naLinii(linia, s, out)` oddaje punkt i kąt), `rodzaj` (`auto`, `bus`, `tramwaj`), `wjazd`, `wyjazd`, `skret` i `stop`, czyli miejsce, w którym staje przód auta. `szyny: true` znaczy, że wzdłuż pasa biegnie tor tramwajowy i auto jedzie po nim razem z tramwajem.
 
@@ -51,12 +51,12 @@ Węzeł to obiekt `Wezel` (typ, róg, obrót, długość, przekrój, nawierzchni
 
 `world.spis` (`SpisWezlow`, serwer i klient) odpowiada na pytania o pole:
 
-| Pytanie | Odpowiedź |
-|---|---|
-| `spis.ziemia(x, y)` | węzeł, który zajmuje to pole na ziemi |
-| `spis.nad(x, y)` | ile jest miejsca do spodu najniższej jezdni; `Infinity`, gdy nic nie wisi |
-| `spis.wyspa(x, y)` | czy to wyspa ronda, na której można coś postawić |
-| `spis.krok(...)`, `spis.poziom(...)` | na jakiej wysokości stoi gracz albo auto po tym kroku |
+| Pytanie                              | Odpowiedź                                                                 |
+| ------------------------------------ | ------------------------------------------------------------------------- |
+| `spis.ziemia(x, y)`                  | węzeł, który zajmuje to pole na ziemi                                     |
+| `spis.nad(x, y)`                     | ile jest miejsca do spodu najniższej jezdni; `Infinity`, gdy nic nie wisi |
+| `spis.wyspa(x, y)`                   | czy to wyspa ronda, na której można coś postawić                          |
+| `spis.krok(...)`, `spis.poziom(...)` | na jakiej wysokości stoi gracz albo auto po tym kroku                     |
 
 - Kto stoi na estakadzie, ma `z` (gracz i auto). Brak `z` znaczy ziemię, więc stare zapisy działają bez zmian.
 - Kto stawia coś wysokiego, pyta o `spis.nad`. Pociąg pod drutem potrzebuje `NAD_TOREM`, auto `PRZESWIT`, a statek mierzy maszt w `clearance` (`shared/zegluga.ts`).
@@ -73,5 +73,5 @@ Węzeł to obiekt `Wezel` (typ, róg, obrót, długość, przekrój, nawierzchni
 - Ile wolno, mówi `ograniczenie(świat, x, y, nawierzchnia)` z `jazda.ts`. W granicach miejscowości jest to 50 km/h (`W_MIEJSCOWOSCI`) na każdej drodze, także na ekspresowej i na autostradzie. Na węźle jest to 110 na jezdni głównej i estakadzie (`NA_WEZLE`) oraz 60 na łącznicy (`NA_LACZNICY`), o ile sama nawierzchnia nie każe wolniej; które z nich, mówi `spis.lacznica`. Z tej liczby korzystają znak na pulpicie, policja, kurierzy i auta z tła.
 - Na liczniku 7 pól na sekundę to 110 km/h. Auta z tła na drodze z przekrojem jadą blisko ograniczenia, ale najwyżej 5 pól na sekundę (`NAJSZYBCIEJ`, 79 km/h), a na zwykłej ulicy wolniej. Im szybciej auto jedzie, tym dalej patrzy (`widzi`).
 - Auto gracza stojące na jezdni jest przeszkodą (`#przeszkoda` w `render/traffic.ts`). Omija się je w swoim pasie albo sąsiednim, gdy jest pusty, a gdy nie jest, czeka się za nim. Na skrzyżowaniu, zakręcie i torach nikt nie omija.
-- Na wjeździe do miejscowości stoi jedna tablica (`tablice` w `render/signs.ts`): biała przy drodze, a zielona tylko tam, gdzie granicę przecina tor albo ścieżka z dala od drogi.
+- Na wjeździe do miejscowości stoi jedna tablica (`tablice` w `render/signs.ts`): zielona przy drodze, z tyłu przekreślona, a z klombem tylko tam, gdzie granicę przecina tor albo ścieżka z dala od drogi.
 - Pasy, które się schodzą albo rozchodzą pod ostrym kątem, długo leżą tuż obok siebie. `razem(a, b)` mówi, jak długo auta na nich by się otarły.
