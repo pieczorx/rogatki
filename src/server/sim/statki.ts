@@ -14,6 +14,7 @@ import {
   burnOf,
   farFromHull,
   floatsOn,
+  gangwayOf,
   HARBOUR,
   heavy,
   hullOf,
@@ -241,7 +242,7 @@ function gangway(g: Game, s: Statek): Point | null {
   const type = statekType(s.type)
   const [c, n] = [Math.cos(s.angle), Math.sin(s.angle)]
   let wet: Point | null = null
-  for (const far of [0.35, 0.8, 1.3, 1.9, 2.5]) {
+  for (let far = 0.35; far < gangwayOf(type) + 0.8; far += 0.5) {
     for (const [u, v] of hullOf(type)) {
       const [a, b] = v ? [u, v + Math.sign(v) * far] : [u + Math.sign(u) * far, 0]
       const q = {x: s.x + c * a - n * b, y: s.y + n * a + c * b}

@@ -19,7 +19,12 @@ import Zapelnienie from './Zapelnienie.vue'
 
 /** Mostek: prędkość, róża wiatrów, żagiel i bak. Nazwa wisi na mosiężnej tabliczce, bo statek to nie numer. */
 const rejs = computed(() => ster.statek!)
-const info = computed(() => (void rejs.value.fuel, world.statki.get(rejs.value.id)?.info))
+const teraz = ref(0)
+let zegar = 0
+onMounted(() => (zegar = window.setInterval(() => teraz.value++, 1000)))
+onBeforeUnmount(() => clearInterval(zegar))
+/** Statki w świecie nie są reaktywne, a goście i towar wchodzą także wtedy, gdy na mostku nic się nie rusza */
+const info = computed(() => (void rejs.value.fuel, void teraz.value, world.statki.get(rejs.value.id)?.info))
 const typ = computed(() => (info.value ? statekType(info.value.type) : null))
 
 const predkosc = computed(() => wezly(rejs.value.speed))
@@ -56,11 +61,6 @@ function zagiel(up: number): void {
 }
 
 // --- Pogoda ---
-
-const teraz = ref(0)
-let zegar = 0
-onMounted(() => (zegar = window.setInterval(() => teraz.value++, 1000)))
-onBeforeUnmount(() => clearInterval(zegar))
 
 /** Najważniejsza rzecz, jaką pogoda robi temu statkowi, jednym zdaniem */
 const komunikat = computed((): {ikona: string; tekst: string} | null => {
