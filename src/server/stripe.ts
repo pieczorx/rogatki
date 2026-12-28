@@ -25,6 +25,8 @@ export const napis = (v: unknown): string | null => (typeof v === 'string' && v 
  * zwrotu, więc po zerwanym połączeniu wolno po prostu zapytać jeszcze raz. Bez `params` (null) tylko czyta.
  */
 export async function stripe(path: string, params: Params | null = {}, key: string = randomUUID()): Promise<Record<string, unknown>> {
+  // Zwroty czekają w kolejce także wtedy, gdy ktoś wyjął klucz; bez niego nie ma po co pytać
+  if (!KLUCZE.stripe) throw new StripeError('brak-klucza', 'brak-klucza')
   const form = new URLSearchParams()
   for (const [name, value] of Object.entries(params ?? {})) if (value !== undefined) form.set(name, String(value))
   const ask = (): Promise<Response> =>

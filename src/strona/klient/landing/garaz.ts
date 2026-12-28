@@ -75,14 +75,9 @@ export const garaz: Budowa = function* (pion) {
   yield
 
   const zaloga = [0, 1].map(i => {
-    const a = new Actor(
-      i
-        ? {animal: 'zaba', fur: 0, hat: 'cylinder', glasses: 'sloneczne', outfit: 'brak'}
-        : {animal: 'dzik', fur: 0, hat: 'kask', glasses: 'brak', outfit: 'kamizelka'},
-      4 + i
-    )
-    a.yaw = i ? -PI / 2 : PI / 2
-    return a
+    const a = new Actor(i ? {animal: 'dzik', fur: 0, hat: 'kask', glasses: 'brak', outfit: 'kamizelka'} : DEFAULT_HUMAN, 4 + i)
+    const d: Doing = {x: 0, y: 0, z: 0, speed: 0}
+    return {a, d}
   })
   /** Na wszystkim, co się pedałuje albo dosiada, siedzi postać gościa w stroju z przymierzalni */
   const jezdziec = new Actor(DEFAULT_HUMAN, 3)
@@ -151,17 +146,8 @@ export const garaz: Budowa = function* (pion) {
         x.pociag.rysuj(fleet, d => x.szlak!(d - jedzie), s0 + jedzie, {czas: t, pelny: 0.8})
         if (dt && od > 0.6) x.pociag.dymi(puffs, dt, -1.4, 0.13)
         if (x.e.id === 'drezyna')
-          zaloga.forEach((a, n) => {
-            const d: Doing = {
-              x: s0 - (n ? 0.12 : 0.78),
-              y: 0.315 + spadek,
-              z: 0,
-              speed: 0,
-              yaw: n ? -PI / 2 : PI / 2,
-              half: n === 1,
-              seat: 'pompuje',
-              haul: 3
-            }
+          zaloga.forEach(({a, d}, n) => {
+            x.pociag!.posadz(a, d, n, 1.5)
             a.update(dt, d)
             a.draw(cast, d)
           })

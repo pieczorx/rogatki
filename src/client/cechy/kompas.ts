@@ -95,10 +95,8 @@ export const kompas: NowaCecha = ({scene}) => {
       const kat = Math.atan2(y - py, x - px)
       // Wokół auta trzeba objechać maskę
       const r = (me.auto !== null || me.statek !== null ? 2.4 : 1.35) + Math.sin(f.now / 200) * 0.07
-      const {x: ax, y: ay} = przyNogach({x: px, y: py}, kat, r)
       strzalka.visible = true
-      strzalka.position.set(ax, Math.max(-0.1, world.ground(ax, ay)) + 0.17, ay)
-      strzalka.rotation.y = -kat
+      przyNogach({x: px, y: py}, kat, r, 0.17).decompose(strzalka.position, strzalka.quaternion, strzalka.scale)
     }
   }
 }

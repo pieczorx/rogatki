@@ -1,4 +1,4 @@
-import {Group, Mesh, type Object3D} from 'three'
+import {Group, Matrix4, Mesh, type Object3D} from 'three'
 import {weatherOf} from '../../shared/climate.ts'
 import type {HumanLook} from '../../shared/ludzie.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
@@ -9,6 +9,7 @@ import {Batch} from '../render/batch.ts'
 import {Actor, BODY, type Doing} from '../render/chars/actor.ts'
 import {Cast} from '../render/chars/cast.ts'
 import type {Trick} from '../render/chars/moves.ts'
+import {seatOf} from '../render/chars/seating.ts'
 import {Shape, WORLD} from '../render/kit.ts'
 import type {Knot} from '../render/line.ts'
 import {
@@ -25,7 +26,9 @@ import {
 import {crossingHut} from '../render/models/track.ts'
 import {Stage} from '../render/stage.ts'
 import {drawBed, drawRails, drawSleepers} from '../render/tracks.ts'
-import {vehicleWhole} from '../render/vehicles/index.ts'
+import {type Baked, bake} from '../render/vehicles/bryla.ts'
+import {Fleet, STATE} from '../render/vehicles/fleet.ts'
+import {vehicleSection, vehicleWhole} from '../render/vehicles/index.ts'
 import {wywolaj} from './portrety.ts'
 
 const {sin, cos, tan, abs, max, min, exp, PI, hypot, floor} = Math
@@ -139,7 +142,14 @@ export class Scena {
   readonly #lights: Mesh[] = []
   readonly #clouds: {mesh: Object3D; speed: number}[] = []
   readonly #trains = new Map<string, Group>()
-  readonly #crew = [0, 1].map(i => ({actor: new Actor(randomAnimal(), 50 + i), doing: {x: 0, y: 0, z: 0, speed: 0} as Doing}))
+  readonly #crew = [0, 1].map(i => ({
+    actor: new Actor(randomAnimal(), 50 + i),
+    doing: {x: 0, y: 0, z: 0, speed: 0} as Doing,
+    place: seatOf([{type: 'drezyna'}], i)
+  }))
+  /** Drezynie musi chodzić wahacz, więc nie może być nieruchomą bryłą jak inne pociągi */
+  readonly #fleet: Fleet
+  readonly #cart = {model: null as Baked | null, matrix: new Matrix4(), state: new Float32Array(STATE)}
   #run = 0
   #pokes = 0
   #train: {group: Group; long: number; speed: number; cars: Consist} | null = null
@@ -168,6 +178,7 @@ export class Scena {
     s.tilt = 0.45
     s.yaw = 0.24
     this.#cast = new Cast(s.scene)
+    this.#fleet = new Fleet(s.scene)
     this.#actor = new Actor(look, 3)
     this.#build()
     window.addEventListener('resize', this.#resize)
@@ -361,6 +372,7 @@ export class Scena {
       let x = 0
       for (const id of cars) {
         const v = vehicle(id)
+        if (v.look.body === 'drezyna') continue
         const l = v.look.length * v.look.sections
         const car = this.#solid(vehicleWhole(v))
         car.geometry.computeBoundingBox()
@@ -393,21 +405,24 @@ export class Scena {
       t.group.visible = false
       this.#train = null
     }
-    if (t.cars[0] === 'drezyna') {
-      this.#crew.forEach(({actor, doing: d}, i) => {
-        d.x = x - (i ? 0.12 : 0.78)
-        d.y = RAIL + 0.2
-        d.z = TRACK
-        d.yaw = i ? -PI / 2 : PI / 2
-        d.half = i === 1
-        d.seat = 'pompuje'
-        d.haul = t.speed * 1.5
-        actor.yaw = d.yaw
-        actor.update(dt, d)
-        actor.draw(this.#cast, d)
-      })
-    }
+    if (t.cars[0] === 'drezyna') this.#pump(dt, x, t.speed)
     return x - t.long < 1
+  }
+
+  #pump(dt: number, x: number, speed: number): void {
+    const v = vehicle('drezyna')
+    const {matrix, state} = this.#cart
+    const model = (this.#cart.model ??= bake(vehicleSection(v, 0)))
+    const road = x + SPAN
+    matrix.setPosition(x - v.look.length / 2, RAIL, TRACK)
+    // Droga, światła z obu stron, załoga i prąd
+    state.set([road, 9, 0, 2, 0, 0, 1])
+    this.#fleet.put(model, matrix, state, 0)
+    for (const {actor, doing, place} of this.#crew) {
+      actor.board(doing, place, matrix, road, speed)
+      actor.update(dt, doing)
+      actor.draw(this.#cast, doing)
+    }
   }
 
   readonly #draw = (): void => {
@@ -416,8 +431,10 @@ export class Scena {
     this.#last = now
     const s = this.#stage
     this.#cast.begin()
+    this.#fleet.begin()
 
     const closed = this.#rail(dt)
+    this.#fleet.end()
     // Rogatki zamykają się przed pociągiem, a na „Graj” idą w górę
     this.#arm += ((closed ? 0 : 1) - this.#arm) * (1 - exp(-dt * (this.#open ? 5 : 2.6)))
     BARRIERS.A.forEach((b, i) => {

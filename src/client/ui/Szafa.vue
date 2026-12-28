@@ -124,6 +124,11 @@ li {
   position: relative;
 }
 
+/* Pusta półka na stroje ma jeden kafelek; na całą szerokość trafia w niego pad schodzący z ostatniej zakładki */
+li:only-child:has(.nowy) {
+  grid-column: 1 / -1;
+}
+
 li button:first-child {
   position: relative;
   display: flex;
@@ -199,10 +204,11 @@ li .nowy {
   color: var(--szary);
 }
 
+/* Na tyle nisko, żeby pad schodzący z zakładek trafiał w strój, a nie w kosz */
 .wyrzuc {
   --ikona: 15px;
   position: absolute;
-  top: 6px;
+  top: 16px;
   right: 2px;
   display: grid;
   place-items: center;

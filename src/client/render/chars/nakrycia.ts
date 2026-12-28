@@ -352,7 +352,7 @@ export const NAKRYCIA: Readonly<Partial<Record<CutId, Cut>>> = {
           }
           if (motor) {
             c.stack(
-              [round(-5, 11.2), round(-1, 11.8), round(3.4, 11.4), round(7.4, 8.6), round(9.4, 4.6)],
+              [round(-2.6, 11.5), round(-0.4, 11.8), round(3.4, 11.4), round(7.4, 8.6), round(9.4, 4.6)],
               12,
               [kolor, shade(kolor, 1.04), kolor, shade(kolor, 1.06)],
               {tip: 10, base: 0}

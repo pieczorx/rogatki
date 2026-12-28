@@ -90,7 +90,7 @@ class Barber {
       const t = k / rows
       const up = from + (high - from) * t ** 0.9
       const g = o.top !== undefined && k === rows ? -0.3 : max(0.25, o.grow(t, side, a) + (k ? wild : wild * 0.4))
-      const p = this.on(up, a, this.capped ? min(g, 1.1 + max(0, high - up) * 0.45) : g)
+      const p = this.on(up, a, this.capped ? min(g, 0.3 + max(0, high - up) * 0.45) : g)
       return [p[0], p[1] + (open ? 0 : g * t * t * 0.8 * this.k), p[2]]
     }
     c.bone(B.HEAD)
@@ -531,7 +531,7 @@ const HAIR: Record<HairId, (h: Barber) => void> = {
     const n = 9
     for (let i = 0; i < n; i++) {
       const a = 0.62 + (i / (n - 1)) * 2.35
-      if (h.capped && a < 2.55) continue
+      if (h.capped && a < 2.8) continue
       const long = 5.4 + sin((i / (n - 1)) * PI) * 3
       const [p, q, r] = [ridge(h, 0, a, -0.4), ridge(h, 0, a + 0.05, long * 0.55), ridge(h, 0, a + 0.12, long * 0.82)]
       const u: P3 = [1, 0, 0]
@@ -634,7 +634,7 @@ const HAIR: Record<HairId, (h: Barber) => void> = {
     for (const [row, a] of [0.98, 1.45, 1.95, 2.5].entries())
       for (const x of [-0.62, 0, 0.62]) {
         if (h.capped && a < 2.2) continue
-        const at = ridge(h, x, a, 1.5)
+        const at = ridge(h, x, h.capped ? 2.86 : a, 1.5)
         const w = 2.6 * h.k
         const ends = [-1, 1].map(s => [at[0] + s * w * (1 - abs(x) * 0.3), at[1] - s * x * w * 0.8, at[2]] as P3)
         const color = plastic[(row + Math.round(x * 2) + 3) % 3]!

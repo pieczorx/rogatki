@@ -171,6 +171,7 @@ export default {
   Zostaje: 'Keep it',
   'Umowa cofnięta. Pieniądze wracają do ciebie.': 'Contract cancelled. Your money is on its way back.',
   'Od tej wpłaty nie da się już odstąpić': 'This payment can no longer be cancelled',
+  'Kasa z banerami ma teraz przerwę. Zapraszamy za parę tygodni.': 'The banner till is taking a break. Do come back in a few weeks.',
   'Dwa razy zmieniasz zdanie, więc kasa z banerami ma przerwę. Zapraszamy za parę tygodni.':
     'You’ve changed your mind twice, so the banner till is taking a break. Do come back in a few weeks.',
 

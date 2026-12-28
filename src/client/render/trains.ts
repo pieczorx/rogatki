@@ -2,6 +2,7 @@ import {Matrix4, type Mesh, Quaternion, type Scene, type Sprite, Vector3} from '
 import type {Vehicle} from '../../shared/catalog/types.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {type Consist, consistOf, COUPLING, liftedOff} from '../../shared/consist.ts'
+import type {Seating} from './chars/seating.ts'
 import {DX, DY} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {type Pose, poseAt} from '../../shared/motion.ts'
@@ -20,6 +21,7 @@ import {Cabin, cabOf, seatEye, seatRoom} from './vehicles/cabs.ts'
 import {Fleet, STATE} from './vehicles/fleet.ts'
 import {cargoLoad, vehicleSection} from './vehicles/index.ts'
 import {Podrozni} from './vehicles/podrozni.ts'
+import {LOOP} from './vehicles/wahacz.ts'
 import {craneShift, hoisted, lying, type Lying} from './wrak.ts'
 
 interface Section {
@@ -129,6 +131,8 @@ export interface Spot extends Pose {
 export interface EyeSpot extends Spot {
   pitch: number
   roll: number
+  /** O ile głowa sama pochyla się nad tym, co trzymają ręce */
+  tilt?: number
 }
 
 /** Wysokość dachu pierwszego pojazdu; zanim powstanie jego model, starcza przybliżenie */
@@ -327,6 +331,12 @@ export class Trains {
     return {...p, z: levelAt(p.x, p.y, p.angle) + low + RAIL_LEVEL}
   }
 
+  /** Pierwszy człon dokładnie tak, jak go widać: załoga drezyny trzyma się jego części */
+  car(id: number): {matrix: Matrix4; road: number; v: number} | null {
+    const d = this.#drawn.get(id)
+    return d ? {matrix: d.sections[0]!.matrix, road: d.travel, v: world.moving.get(id)?.motion.v ?? 0} : null
+  }
+
   roof(id: number): number {
     const d = this.#drawn.get(id)
     return d ? tall(d) : 0.7
@@ -349,23 +359,27 @@ export class Trains {
   }
 
   /** Oczy maszynisty; `y` w górę nazywa się tu `z`, jak w `Spot` */
-  cab(id: number): EyeSpot | null {
+  cab(id: number, place: Seating | null = null): EyeSpot | null {
     const d = this.#drawn.get(id)
     const t = world.moving.get(id)
     if (!d || !t) return null
     const s = d.sections[0]!
     this.#place(d, t, s, performance.now())
-    const {eye} = cabOf(s.type)
-    return this.#eyes(s, eye[0], eye[1], eye[2])
+    const {eye, tilt} = cabOf(s.type)
+    const deck = place?.deck
+    if (!deck) return {...this.#eyes(s, ...eye), tilt}
+    // Kto na drezynie nie prowadzi, ten patrzy ze swojego miejsca, a nie zza czyjejś głowy
+    if (place.how === 'siedzi') return this.#eyes(s, deck.x, deck.y + 0.3, deck.z, deck.turn)
+    return {...this.#eyes(s, deck.turn ? -eye[0] : eye[0], eye[1], deck.z, deck.turn), tilt}
   }
 
   /** Miejsce pasażera przy oknie; `n` rozsadza ludzi po wagonach i po obu stronach */
-  seat(id: number, n: number): EyeSpot | null {
+  seat(id: number, n: number, own: Seating | null = null): EyeSpot | null {
     const d = this.#drawn.get(id)
     const t = world.moving.get(id)
     if (!d || !t) return null
     const place = this.#seatOf(d, n)
-    if (!place) return this.cab(id)
+    if (!place) return this.cab(id, own)
     this.#sitting = {id, n, frame: this.#frame}
     const {s, side} = place
     this.#place(d, t, s, performance.now())
@@ -558,7 +572,7 @@ export class Trains {
     if (!aside && d.aside < 0.02) d.aside = d.verge = 0
     else d.aside += (aside - d.aside) * Math.min(1, dt * 5)
     const gain = dt > 0 ? (v - d.speed) / dt : 0
-    d.travel = (d.travel + v * dt) % 5000
+    d.travel = (d.travel + v * dt) % LOOP
     d.pull += ((gain > 0.05 ? 1 : 0) - d.pull) * Math.min(1, dt * 4)
     d.doors += ((status === 'stacja' && v < 0.05 ? 1 : 0) - d.doors) * Math.min(1, dt * 3.2)
     if (d.doors < 0.004) d.doors = 0

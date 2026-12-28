@@ -49,7 +49,7 @@ export const DODATKI: readonly Wiersz[] = [
     'okul-kocie',
     'Kocie oczy pani z okienka',
     'okulary-kocie',
-    'grazyna',
+    'imieniny',
     'fuksja czarny zloto',
     58,
     'csuY',
@@ -171,7 +171,7 @@ export const DODATKI: readonly Wiersz[] = [
     'szal-studio',
     'Szalik większy od kawalerki',
     'szalik',
-    'tradzik',
+    'acme',
     'losos fuksja krem',
     1450,
     'aD',
@@ -334,7 +334,7 @@ export const DODATKI: readonly Wiersz[] = [
     'bJTu',
     'Mucha siedzi tam czterdzieści milionów lat.'
   ],
-  ['kora-perly', 'Perły na zebranie rady parafialnej', 'korale', 'grazyna', 'bialy krem zloto', 380, 'uJ', 'Małże głosowały za.'],
+  ['kora-perly', 'Perły na zebranie wspólnoty mieszkaniowej', 'korale', 'imieniny', 'bialy krem zloto', 380, 'uJ', 'Małże głosowały za.'],
   ['kora-czosnek', 'Naszyjnik z czosnku na wampiry i windę', 'korale', 'materiel', 'krem bialy lila', 8, 'cbdV', 'Winda zawsze pusta.'],
   [
     'apas-kermes',
@@ -545,7 +545,7 @@ export const DODATKI: readonly Wiersz[] = [
   ],
   [
     'rekl-temu',
-    'Reklamówka z Chin, idzie pieszo',
+    'Reklamówka z internetu, idzie pieszo',
     'reklamowka',
     'temu',
     'pomarancz bialy braz',

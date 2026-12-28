@@ -30,10 +30,15 @@ export const B = {
   BROW_R: 25,
   MOUTH: 26,
   /** Otwarta paszcza: normalnie ukryta */
-  GAPE: 27
+  GAPE: 27,
+  /** Tył spódnicy: na siedząco kładzie się pod udami */
+  HEM: 28,
+  /** Cztery palce naraz: zaciskają się na drążku. Kciuk zostaje na dłoni. */
+  FINGERS_L: 29,
+  FINGERS_R: 30
 } as const
 
-export const BONES = 28
+export const BONES = 31
 
 export const PARENT: readonly number[] = [
   -1, // ROOT
@@ -63,7 +68,10 @@ export const PARENT: readonly number[] = [
   B.HEAD,
   B.HEAD,
   B.HEAD,
-  B.HEAD
+  B.HEAD,
+  B.ROOT,
+  B.HAND_L,
+  B.HAND_R
 ]
 
 /** U człowieka kości ogona trzymają kucyk albo warkocz, więc wiszą na głowie */
@@ -75,6 +83,7 @@ export const MIRROR: readonly number[] = Array.from({length: BONES}, (_, i) => {
     [B.EAR_L, B.EAR_R],
     [B.ARM_L, B.ARM_R],
     [B.HAND_L, B.HAND_R],
+    [B.FINGERS_L, B.FINGERS_R],
     [B.LEG_L, B.LEG_R],
     [B.FOOT_L, B.FOOT_R],
     [B.BROW_L, B.BROW_R]

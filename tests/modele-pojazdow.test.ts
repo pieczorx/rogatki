@@ -213,7 +213,8 @@ describe('kabiny', SLOW, () => {
     for (const {v} of built) {
       if (!v.traction) continue
       const {eye, kind} = cabOf(v)
-      expect(Math.abs(eye[0]), v.id).toBeLessThan(v.look.length / 2)
+      // Na drezynie ręcznej patrzy się zza własnej głowy, bo inaczej dłonie na drążku wypadłyby pod kadrem
+      expect(Math.abs(eye[0]), v.id).toBeLessThan(v.look.length / 2 + (v.id === 'drezyna' ? 0.3 : 0))
       expect(eye[1], v.id).toBeGreaterThan(0.3)
       expect(eye[1], v.id).toBeLessThan(0.75)
       const room = cabinFor(v, eye, kind)

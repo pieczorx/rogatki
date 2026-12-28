@@ -26,6 +26,7 @@ import {
   wire
 } from './parts.ts'
 import {steamCab} from './steam.ts'
+import {ROWER} from './wahacz.ts'
 
 // Wnętrza widziane z oczu maszynisty i pasażera. Oko jest w początku układu, +X patrzy do przodu, +Z w prawo.
 
@@ -37,6 +38,8 @@ export interface CabPlan {
   eye: Vec
   /** Czy pojazd rysuje się dalej (bez samej budki), bo z kabiny widać maskę, kocioł albo wahacz */
   self: boolean
+  /** Głowa pochylona w radianach, żeby w kadrze zmieściły się własne dłonie */
+  tilt?: number
 }
 
 export function cabOf(v: Vehicle): CabPlan {
@@ -45,7 +48,12 @@ export function cabOf(v: Vehicle): CabPlan {
     case 'drezyna':
       return {
         kind: 'otwarty',
-        eye: v.traction === 'spalinowy' ? [-0.02, 0.6, 0] : v.id === 'drezyna-rowerowa' ? [-0.12, 0.56, 0.02] : [-0.36, 0.68, 0.02],
+        // Oczy trochę za własną głową, bo tułowia i tak nie widać, a dłonie na drążku mają być w kadrze
+        ...(v.traction === 'spalinowy'
+          ? {eye: [-0.02, 0.6, 0], tilt: -0.2}
+          : v.id === 'drezyna-rowerowa'
+            ? {eye: [-0.3, 0.56, ROWER.z], tilt: -0.13}
+            : {eye: [-0.7, 0.62, 0], tilt: -0.22}),
         self: true
       }
     case 'tramwaj-linowy':

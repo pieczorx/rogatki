@@ -97,7 +97,7 @@ export const CALOSC: readonly Wiersz[] = [
     'suk-retro',
     'Sukienka z dansingu w Ciechocinku',
     'sukienka',
-    'grazyna',
+    'imieniny',
     'fiolet zloto czarny',
     140,
     'uO',
@@ -431,7 +431,7 @@ export const CALOSC: readonly Wiersz[] = [
   // Do spania i po spaniu
   [
     'piz-paski',
-    'Piżama w paski pana z sanatorium',
+    'Piżama kuracjusza',
     'pizama',
     '',
     'blekit bialy granat',
@@ -566,13 +566,13 @@ export const CALOSC: readonly Wiersz[] = [
   ],
   [
     'kost-kosciotrup',
-    'Kostium kościotrupa po diecie',
+    'Kostium kościotrupa z sali biologicznej',
     'kostium',
     'mizernio',
     'czarny bialy bialy',
     95,
     'db',
-    'Dieta zadziałała aż za dobrze.',
+    'Nie wytrzymał jednego sprawdzianu za dużo.',
     {print: 'postac:kosci', warm: 0.2}
   ],
   [
@@ -588,13 +588,13 @@ export const CALOSC: readonly Wiersz[] = [
   ],
   [
     'kost-pszczola',
-    'Kostium pszczoły na nadgodzinach',
+    'Kostium osy przy piwie',
     'kostium',
     'moskito',
     'zolty czarny bialy',
     185,
     'd',
-    'Miód wypłacany do dziesiątego.',
+    'Nic nie zbiera, za to na wszystkim siada.',
     {print: 'postac:pszczola', warm: 0.3}
   ],
   [

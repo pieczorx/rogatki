@@ -4,7 +4,7 @@ import type {Gait, Rig} from './anatomy.ts'
 import {ANIMAL_KIT} from './animals.ts'
 import {B, BONES, HUMAN_PARENT, PARENT} from './bones.ts'
 import type {Model} from './cast.ts'
-import {Clay, type P3, ringAt} from './clay.ts'
+import {Clay, type Facet, type P3, ringAt} from './clay.ts'
 import {movesOf, sculptHuman} from './ubrania.ts'
 import {putGlasses} from './glasses.ts'
 import {hatOf, type HatMove, putHat} from './hats.ts'
@@ -28,6 +28,10 @@ export interface Figure {
   /** Wysokość oczu i miejsce w łapie, gdzie trzyma się rzeczy */
   eye: number
   hold: readonly [number, number, number]
+  /** Środek drążka zaciśniętego w lewej dłoni */
+  grip: readonly [number, number, number]
+  /** Jak daleko w przód sięga na każdej wysokości, wszystko w setnych pola: drążek nie może wejść w brzuch ani w brodę */
+  front: {body: Float32Array; head: Float32Array}
   hatMove: HatMove | null
   /** Skrzydła pszczoły bzyczą, a peleryna faluje */
   flaps: 'peleryna' | 'skrzydla' | null
@@ -38,67 +42,149 @@ export interface Figure {
 
 export const modelOf = (c: Clay): Model => ({geometry: c.build(), triangles: c.count})
 
-const cache = new Map<string, Figure>()
-const MOST = 200
+/** Wszystkie wyglądy, które ktoś jeszcze ma na sobie: aktor trzyma swój, więc tu wystarczy słaby odnośnik */
+const living = new Map<string, WeakRef<Figure>>()
+/** Ostatnio używane, żeby kto wychodzi za róg i wraca, nie był lepiony od nowa */
+const recent = new Map<string, Figure>()
+let weight = 0
+/** Ile trójkątów wolno trzymać na zapas, razem około 60 MB: suknia waży tyle, co pięć podkoszulków, więc liczba osób nic nie mówi */
+const HEAVIEST = 800_000
+const weightOf = (f: Figure): number => f.model.triangles + f.lite.triangles
 
 const bodyKey = (l: HumanLook): string => `${l.body}|${l.skin}|${l.face}|${l.hair}|${l.hairColor}|${l.beard}`
 export const lookKey = (l: Look): string =>
   isHuman(l) ? `${bodyKey(l)}|${SLOTS.map(s => l.wear[s] ?? '').join('|')}` : `${l.animal}|${l.fur}|${l.hat}|${l.glasses}|${l.outfit}`
 
 /** Czy bryła już jest gotowa; zbudowanie nowej trwa kilka milisekund, więc tłum wchodzi na scenę po kilka osób */
-export const known = (look: Look): boolean => cache.has(lookKey(look))
+export const known = (look: Look): boolean => living.get(lookKey(look))?.deref() !== undefined
 
 export function figureOf(look: Look): Figure {
   const key = lookKey(look)
-  let made = cache.get(key)
-  if (made) {
-    // Ostatnio używane na koniec: wypada najdawniejsze
-    cache.delete(key)
-    cache.set(key, made)
-    return made
+  let made = living.get(key)?.deref()
+  if (!made) {
+    made = build(look)
+    living.set(key, new WeakRef(made))
+    if (living.size > recent.size * 2 + 64) for (const [k, ref] of living) if (!ref.deref()) living.delete(k)
   }
-  made = build(look)
-  cache.set(key, made)
-  if (cache.size > MOST) {
-    const [old, figure] = cache.entries().next().value!
-    figure.model.geometry.dispose()
-    figure.lite.geometry.dispose()
-    cache.delete(old)
+  // Ostatnio używane na koniec: wypada najdawniejsze
+  if (!recent.delete(key)) weight += weightOf(made)
+  recent.set(key, made)
+  for (const [k, f] of recent) {
+    if (weight <= HEAVIEST || f === made) break
+    recent.delete(k)
+    weight -= weightOf(f)
   }
   return made
 }
 
+/** Tyle poziomów ma zarys z profilu; wyżej sięgają już tylko czubki czapek */
+const TALLEST = 80
+
+/** Ile wyglądów i trójkątów leży na zapas; do testów i pomiarów */
+export const stored = (): {looks: number; triangles: number; living: number} => ({
+  looks: recent.size,
+  triangles: weight,
+  living: living.size
+})
+
 /** Bok kostki, do której z daleka zbiegają się sąsiednie wierzchołki, w setnych pola */
 const CELL = 2.6
+
+const spot = ([x, y, z]: P3): number => (Math.round((x + 120) * 24) * 8192 + Math.round((y + 120) * 24)) * 8192 + Math.round((z + 120) * 24)
+
+/** W którym miejscu krawędzi a-b leży p; NaN, gdy obok niej */
+const along = (p: P3, a: P3, b: P3): number => {
+  const [x, y, z] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
+  const t = ((p[0] - a[0]) * x + (p[1] - a[1]) * y + (p[2] - a[2]) * z) / (x * x + y * y + z * z)
+  if (!(t > 0.02 && t < 0.98)) return NaN
+  return Math.abs(a[0] + x * t - p[0]) + Math.abs(a[1] + y * t - p[1]) + Math.abs(a[2] + z * t - p[2]) < 0.05 ? t : NaN
+}
+
+interface Piece {
+  f: Facet
+  /** Numer bryłki, do której należy */
+  r: number
+}
+
+/**
+ * Malowana łata tnie swoją ściankę, a sąsiadki nie, więc róg jednej wypada w połowie krawędzi drugiej.
+ * Gdy rogi zaczną się zlewać, zrobiłaby się tam szpara na wylot, dlatego sąsiadka też dostaje cięcie.
+ */
+function sew(pieces: readonly Piece[]): Piece[] {
+  const ids = new Map<number, number>()
+  const id = new Int32Array(pieces.length * 3)
+  pieces.forEach(({f}, i) =>
+    f.p.forEach((p, k) => {
+      const s = spot(p)
+      let n = ids.get(s)
+      if (n === undefined) ids.set(s, (n = ids.size))
+      id[i * 3 + k] = n
+    })
+  )
+  const next = (e: number): number => (e % 3 === 2 ? e - 2 : e + 1)
+  const edges = new Set<number>()
+  id.forEach((n, e) => edges.add(n * ids.size + id[next(e)]!))
+  const open = (e: number): boolean => !edges.has(id[next(e)]! * ids.size + id[e]!)
+  const corner = (e: number): P3 => pieces[Math.floor(e / 3)]!.f.p[e % 3]!
+  const loose = new Map<number, Map<number, P3>>()
+  id.forEach((n, e) => {
+    if (!open(e)) return
+    const {r} = pieces[Math.floor(e / 3)]!
+    let points = loose.get(r)
+    if (!points) loose.set(r, (points = new Map()))
+    points.set(n, corner(e)).set(id[next(e)]!, corner(next(e)))
+  })
+  const none: readonly P3[] = []
+  const on = (e: number): readonly P3[] => {
+    if (!open(e)) return none
+    const [a, b] = [corner(e), corner(next(e))]
+    const found: {p: P3; t: number}[] = []
+    for (const p of loose.get(pieces[Math.floor(e / 3)]!.r)!.values()) {
+      const t = along(p, a, b)
+      if (t > 0) found.push({p, t})
+    }
+    return found.length ? found.sort((p, q) => p.t - q.t).map(({p}) => p) : none
+  }
+  const out: Piece[] = []
+  type Edge = readonly P3[]
+  const cut = (o: Piece, a: P3, b: P3, c: P3, ab: Edge, bc: Edge, ca: Edge): void => {
+    if (ab.length) {
+      cut(o, a, ab[0]!, c, none, none, ca)
+      cut(o, ab[0]!, b, c, ab.slice(1), bc, none)
+    } else if (bc.length || ca.length) cut(o, b, c, a, bc, ca, ab)
+    else out.push({f: {...o.f, p: [a, b, c]}, r: o.r})
+  }
+  pieces.forEach((o, i) => cut(o, ...o.f.p, on(i * 3), on(i * 3 + 1), on(i * 3 + 2)))
+  return out
+}
 
 /**
  * Postać na daleki plan: znikają drobne bryłki (osobna bryłka to ścianki połączone wierzchołkami),
  * a w dużych sąsiednie wierzchołki zlewają się w jeden.
  */
 export function lighten(c: Clay): Clay {
-  const {facets} = c
-  const parent = Int32Array.from(facets, (_, i) => i)
+  const parent = Int32Array.from(c.facets, (_, i) => i)
   const root = (i: number): number => {
     while (parent[i] !== i) i = parent[i] = parent[parent[i]!]!
     return i
   }
   const seen = new Map<number, number>()
-  facets.forEach((f, i) => {
-    for (const [x, y, z] of f.p) {
-      const key = (Math.round((x + 120) * 24) * 8192 + Math.round((y + 120) * 24)) * 8192 + Math.round((z + 120) * 24)
+  c.facets.forEach((f, i) => {
+    for (const p of f.p) {
+      const key = spot(p)
       const other = seen.get(key)
       if (other === undefined) seen.set(key, i)
       else parent[root(i)] = root(other)
     }
   })
-  const area = new Float64Array(facets.length)
+  const area = new Float64Array(c.facets.length)
   const box = new Map<number, [number, number, number, number, number, number]>()
-  const eyes = new Uint8Array(facets.length)
-  facets.forEach((f, i) => {
+  const eyes = new Uint8Array(c.facets.length)
+  c.facets.forEach((f, i) => {
+    const r = root(i)
     const [a, b, d] = f.p
     const [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
     const [vx, vy, vz] = [d[0] - a[0], d[1] - a[1], d[2] - a[2]]
-    const r = root(i)
     area[r]! += Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2
     let q = box.get(r)
     if (!q) box.set(r, (q = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]))
@@ -112,17 +198,20 @@ export function lighten(c: Clay): Clay {
     if (bone === B.EYES || bone === B.PUPILS) eyes[r] = 1
   })
   const out = new Clay()
+  const solid: Piece[] = []
+  c.facets.forEach((f, i) => {
+    const r = root(i)
+    if (eyes[r] && area[r]! > 5) out.facets.push(f)
+    if (!eyes[r] && area[r]! >= 26) solid.push({f, r})
+  })
   // Cienkie rzeczy, np. nogi bociana, dostają drobniejszą kostkę, bo inaczej skleiłyby się w kreskę
   const cellOf = (r: number): number => {
     const q = box.get(r)!
     return Math.max(0.4, Math.min(CELL, Math.min(q[3] - q[0], q[4] - q[1], q[5] - q[2]) * 0.42))
   }
   const cells = new Map<string, {sum: P3; n: number; at: P3}>()
-  const big: {f: (typeof facets)[number]; skins: (readonly [number, number, number])[]; to: {at: P3}[]}[] = []
-  facets.forEach((f, i) => {
-    const r = root(i)
-    if (eyes[r] && area[r]! > 5) out.facets.push(f)
-    if (eyes[r] || area[r]! < 26) return
+  const big: {f: Facet; skins: (readonly [number, number, number])[]; to: {at: P3}[]}[] = []
+  for (const {f, r} of sew(solid)) {
     const skins = f.p.map(p => f.skin(p))
     const size = cellOf(r)
     const to = f.p.map((p, k) => {
@@ -135,7 +224,7 @@ export function lighten(c: Clay): Clay {
       return c
     })
     if (to[0] !== to[1] && to[1] !== to[2] && to[0] !== to[2]) big.push({f, skins, to})
-  })
+  }
   for (const c of cells.values()) c.at = [c.sum[0] / c.n, c.sum[1] / c.n, c.sum[2] / c.n]
   for (const {f, skins, to} of big) {
     const p = to.map(c => c.at) as [P3, P3, P3]
@@ -172,6 +261,7 @@ export function glassesOf(look: Look): {bare: Look; model: Model} | null {
     const only = new Clay()
     only.facets.push(...sculpt(worn).c.facets.slice(sculpt(naked).c.facets.length))
     lenses.set(key, (model = modelOf(only)))
+    if (lenses.size > 60) lenses.delete(lenses.keys().next().value!)
   }
   return {bare, model}
 }
@@ -199,9 +289,32 @@ function trimmings(look: Look): Pick<Figure, 'hatMove' | 'flaps' | 'species'> {
   return {hatMove: hatOf(look.hat)?.move ?? null, flaps, species: look.animal}
 }
 
+/** Zarys z profilu, osobno tułów i głowa razem z brodą i czapką */
+function frontOf(c: Clay, parents: readonly number[]): Figure['front'] {
+  const headed = (bone: number): boolean => bone === B.HEAD || (bone > 0 && headed(parents[bone]!))
+  const out = {body: new Float32Array(TALLEST).fill(-99), head: new Float32Array(TALLEST).fill(-99)}
+  for (const f of c.facets) {
+    const [bone] = f.skin(f.p[0])
+    const line = headed(bone) ? out.head : bone <= B.CHEST ? out.body : null
+    if (!line || bone === B.LIDS || bone === B.GAPE) continue
+    for (let i = 0; i < 3; i++) {
+      const [a, b] = [f.p[i]!, f.p[(i + 1) % 3]!]
+      const [low, high] = a[1] < b[1] ? [a, b] : [b, a]
+      for (let y = Math.max(0, Math.floor(low[1])); y <= Math.min(TALLEST - 1, Math.ceil(high[1])); y++) {
+        const t = high[1] - low[1] > 0.01 ? Math.max(0, Math.min(1, (y - low[1]) / (high[1] - low[1]))) : 1
+        line[y] = Math.max(line[y]!, low[2] + (high[2] - low[2]) * t)
+      }
+    }
+  }
+  return out
+}
+
 function build(look: Look): Figure {
   const rig = sculpt(look)
   const {c, torso, gait} = rig
+  // Okrągła łapa trzyma drążek w samym środku
+  const grip = rig.grip ?? [rig.hold[0] - 0.4, rig.hold[1], rig.hold[2] - 1.2]
+  const parents = isHuman(look) ? HUMAN_PARENT : PARENT
   let paws: Model | null = null
   return {
     model: modelOf(c),
@@ -212,7 +325,7 @@ function build(look: Look): Figure {
         const only = new Clay()
         for (const f of sculpt(look).c.facets) {
           const [bone] = f.skin(f.p[0])
-          if (bone >= B.ARM_L && bone <= B.HAND_R) only.facets.push(f)
+          if ((bone >= B.ARM_L && bone <= B.HAND_R) || bone >= B.FINGERS_L) only.facets.push(f)
         }
         paws = modelOf(only)
       }
@@ -224,7 +337,9 @@ function build(look: Look): Figure {
     seat: torso[0]!.y / 100,
     eye: rig.eye.y / 100,
     hold: [rig.hold[0] / 100, rig.hold[1] / 100, rig.hold[2] / 100],
+    grip: [grip[0] / 100, grip[1] / 100, grip[2] / 100],
+    front: frontOf(c, parents),
     ...trimmings(look),
-    parents: isHuman(look) ? HUMAN_PARENT : PARENT
+    parents
   }
 }

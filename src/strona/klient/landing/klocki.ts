@@ -4,6 +4,8 @@ import {COUPLING} from '../../../shared/consist.ts'
 import {hash, noise2} from '../../../shared/random.ts'
 import {autoModel, wheelModel, wheelSpots} from '../../../client/render/auta/index.ts'
 import {Batch, settle} from '../../../client/render/batch.ts'
+import type {Actor, Doing} from '../../../client/render/chars/actor.ts'
+import {seatOf} from '../../../client/render/chars/seating.ts'
 import {Shape, type Vec, WORLD} from '../../../client/render/kit.ts'
 import type {Lamp} from '../../../client/render/lamps.ts'
 import type {Knot} from '../../../client/render/line.ts'
@@ -219,12 +221,14 @@ export function krzywa(punkty: readonly (readonly [number, number])[], krok = 0.
 /** Skład z prawdziwych modeli gry: koła się kręcą, wiązary chodzą, lampy świecą */
 export class Pociag {
   readonly #czlony: Czlon[] = []
+  readonly #sklad: readonly {type: string}[]
   readonly dlugosc: number
   readonly dym: boolean
   #dymi = 0
   #numer: number
 
   constructor(sklad: readonly string[], numer = 1) {
+    this.#sklad = sklad.map(type => ({type}))
     let za = 0
     for (const [n, id] of sklad.entries()) {
       const v = vehicle(id)
@@ -273,6 +277,12 @@ export class Pociag {
     stan[5] = 0
     stan[6] = 1
     stan[7] = trzesie
+  }
+
+  /** Sadza kogoś na odkrytej drezynie, tak samo jak w grze. Wołać po `rysuj`, bo bierze miejsce i drogę z tej klatki. */
+  posadz(actor: Actor, d: Doing, miejsce: number, predkosc: number): void {
+    const c = this.#czlony[0]!
+    actor.board(d, seatOf(this.#sklad, miejsce), c.matrix, c.stan[0]!, predkosc)
   }
 
   /** Każdy człon tam, gdzie wskaże `gdzie`: do kraksy, w której nic już nie trzyma się szyn */

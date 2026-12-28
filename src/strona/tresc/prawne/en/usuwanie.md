@@ -18,14 +18,17 @@ If you play without an account, the same place has a "Delete character" button.
 - your character's name, looks and country, money, level, album and clothes,
 - friends and messages, on the other person's phone too,
 - trains, cars, boats and ornaments,
-- banners with their pictures and advert-free play, even if paid for (refunds are covered in the [terms](@regulamin#zakupy)),
+- banners with their pictures and advert-free play, even if paid for,
 - the copies made when joining characters.
+
+**Money for banners comes back by itself:** for the unused days, and in full for a banner still waiting for approval. It goes back the way it came, usually within 5 to 10 working days. Advert-free play is not refunded. The [terms](@regulamin#odstapienie) have the rest.
 
 ## What stays {#zostaje}
 
 - **Tracks, stations and buildings**, but with no name on them. Other people ride on them and live in them, and the land goes up for sale.
 - **Server backups.** There are seven, and they go when newer ones push them out.
 - **The record of a payment**, if anything was bought with real money. Accounting law makes us keep it. It does not contain your character's name.
+- **A hash of the place and of the way you signed in**, only after a refund for a banner and only for 30 days. It guards the limit on cancellations, and nobody can read an address from it.
 - **Emails with codes** at Resend, the company that delivers them. They disappear by themselves after 30 days.
 
 ## Google and Facebook {#dostawcy}

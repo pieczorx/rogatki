@@ -229,7 +229,7 @@ export const cel: NowaCecha = ({scene, view, self}) => {
       const {at} = doCelu
       const far = at ? distance(at.x + 0.5, at.y + 0.5, self.x, self.y) : 0
       beam.visible = pin.visible = at !== null && !ui.tool
-      // Przy nogach leży jedna strzałka, a to, co gracz wybrał sam, jest ważniejsze od podpowiedzi
+      // Przy nogach leży jedna strzałka i cel gry bierze ją ostatni (docs/ZYCIE.md, Misje)
       arrow.visible = at !== null && sprawy.cel === null && far > CLOSE && !(ui.eyes && ui.view === 'oczy')
       if (!at) return
       const h = Math.max(0, world.ground(at.x + 0.5, at.y + 0.5))

@@ -5,7 +5,8 @@ import {B} from './bones.ts'
 import type {Figure} from './figure.ts'
 import type {P3} from './clay.ts'
 import {CRANK, type Gear, gearOf, gearTurns, rocking} from './jednoslady.ts'
-import {CHANNELS, matrix, multiply, type Pose, type Side} from './pose.ts'
+import {CHANNELS, matrix, type Pose, type Side} from './pose.ts'
+import {grasp, shoulderOf, sum, trunk} from './rece.ts'
 import {pointAt, type Turn} from './things.ts'
 
 const {sin, cos, abs, max, min, floor, PI, exp} = Math
@@ -17,7 +18,7 @@ const ease = (x: number): number => {
 /** Wejście i wyjście z ruchu, gdy u idzie od 0 do 1 */
 const swell = (u: number, a = 0.2, b = 0.2): number => ease(u / a) * ease((1 - u) / b)
 const roll = (a: number, b: number): number => (hash(a, b, 41) & 1023) / 1023
-const both = (draw: (s: Side) => void): void => {
+export const both = (draw: (s: Side) => void): void => {
   draw(1)
   draw(-1)
 }
@@ -326,6 +327,12 @@ export function swim(p: Pose, f: number, t: number, fig: Figure, go: boolean): v
   mood(p, stroke === 'piesek' ? 'wysilek' : stroke === 'zabka' || stroke === 'bobr' ? 'radosc' : 'luz', 0.8)
 }
 
+/** Tył spódnicy: w marszu pcha go noga, która została z tyłu, a na siedząco kładzie się płasko pod udami */
+export function drape(p: Pose): void {
+  const fwd = -max(p.v[B.LEG_L * CHANNELS]!, p.v[B.LEG_R * CHANNELS]!)
+  p.turn(B.HEM, -fwd).size(B.HEM, 1, 1, 1 - 0.74 * ease((fwd - 0.4) / 0.6))
+}
+
 /** Siedzenie: na ziemi, na walizce, na ławce, w dziurze w dachu */
 export function sit(p: Pose, t: number, seed: number, legs: 'proste' | 'zwisaja' = 'zwisaja'): void {
   const breath = sin(t * 2 + seed)
@@ -339,16 +346,21 @@ export function sit(p: Pose, t: number, seed: number, legs: 'proste' | 'zwisaja'
   glance(p, t, seed, 0.75)
 }
 
-/** Pompowanie wahacza: jeden w górę, drugi w dół */
-export function pump(p: Pose, f: number): void {
-  const s = sin(f)
-  p.shift(B.ROOT, 0, -1.6 + s * 1.6).turn(B.ROOT, 0.12 - s * 0.1)
-  p.turn(B.CHEST, 0.3 - s * 0.34).turn(B.HEAD, -0.3 + s * 0.2)
-  both(side => {
-    p.arm(side, 1.15 + s * 0.42, 0.02, 0.5 - s * 0.35, 0, 0.3)
-    p.leg(side, side * 0.22 + 0.1 - s * 0.1, 0.1, 0)
-  })
-  mood(p, s > 0.2 ? 'radosc' : 'wysilek', 0.8)
+/** Za kierownicą auta bez dachu: nogi chowa nadwozie, a ręce kręcą razem z zakrętem */
+export function steer(p: Pose, t: number, seed: number, turn: number): void {
+  sit(p, t, seed, 'proste')
+  both(s => p.arm(s, 1.12 + turn * s * 0.35, -0.08, 0.34))
+  p.add(B.CHEST, 0, 0, turn * 0.08).add(B.HEAD, 0, -turn * 0.3)
+}
+
+/** Wiosłowanie: tułów idzie za uchwytami, a dłonie trzymają je cały czas. `k` przelicza pola na setne rzeźby. */
+export function row(p: Pose, t: number, seed: number, oars: readonly [P3, P3], k: number, sits: boolean, fig: Figure): void {
+  if (sits) sit(p, t, seed, 'proste')
+  else idle(p, t, seed)
+  const ahead = ((oars[0][2] + oars[1][2]) / 2) * k
+  const up = sits ? fig.seat * 100 : 0
+  p.turn(B.CHEST, max(-0.3, min(0.5, (ahead - 9) * 0.045))).turn(B.HEAD, max(-0.35, min(0.2, (9 - ahead) * 0.03)))
+  holdOn(p, fig, [oars[0][0] * k, oars[0][1] * k + up, oars[0][2] * k], [oars[1][0] * k, oars[1][1] * k + up, oars[1][2] * k])
 }
 
 export function gesture(p: Pose, kind: GestureId, t: number, fig: Figure, seed: number): void {
@@ -664,15 +676,11 @@ export const FEET: Readonly<Record<GearId, Rest | null>> = {
 }
 
 const hips = new Float32Array(12)
-const chest = new Float32Array(12)
-const own = new Float32Array(12)
 /** Macierz tułowia względem stóp postaci, w setnych pola; to samo, co potem policzy `rig` */
-function boneOn(out: Float32Array, {v}: Pose, fig: Figure, bone: number, parent?: Float32Array): void {
+function boneOn(out: Float32Array, {v}: Pose, fig: Figure, bone: number): void {
   const c = bone * CHANNELS
-  const at = (k: number): number => (fig.pivot[bone * 3 + k]! - (parent ? fig.pivot[B.ROOT * 3 + k]! : 0)) * 100 + v[c + 3 + k]!
-  matrix(own, 0, at(0), at(1), at(2), v[c]!, v[c + 1]!, v[c + 2]!)
-  if (parent) multiply(out, 0, parent, 0, own, 0)
-  else out.set(own)
+  const at = (k: number): number => fig.pivot[bone * 3 + k]! * 100 + v[c + 3 + k]!
+  matrix(out, 0, at(0), at(1), at(2), v[c]!, v[c + 1]!, v[c + 2]!)
 }
 /** Wektor od stawu do celu, widziany z kości `m`, na której staw siedzi */
 function seen(m: Float32Array, fig: Figure, bone: number, joint: number, [x, y, z]: P3): P3 {
@@ -683,64 +691,21 @@ function seen(m: Float32Array, fig: Figure, bone: number, joint: number, [x, y, 
   return [back(0), back(1), back(2)]
 }
 
-/**
- * Jedna ręka do uchwytu: trójkąt z ramienia, przedramienia i odległości, więc trafia każdy, choć każdy ma inne ręce.
- * `grip` to punkt w setnych pola względem stóp postaci, `trunk` macierz klatki piersiowej z `boneOn`.
- * Oddaje, ile zabrakło; ujemne znaczy, że został zapas.
- */
-function armTo(p: Pose, fig: Figure, trunk: Float32Array, s: Side, grip: P3): number {
-  const {pivot, hold} = fig
-  const arm = s > 0 ? B.ARM_L : B.ARM_R
-  const upper = (pivot[B.ARM_L * 3 + 1]! - pivot[B.HAND_L * 3 + 1]!) * 100
-  // Rzeczy trzyma się trochę przed osią przedramienia
-  const drop = (pivot[B.HAND_L * 3 + 1]! - hold[1]) * 100
-  const ahead = hold[2] * 100
-  const lower = Math.hypot(drop, ahead)
-  const [dx, dy, dz] = seen(trunk, fig, B.CHEST, arm, grip)
-  const wide = Math.hypot(dx, dz)
-  const far = Math.hypot(wide, dy)
-  const reach = max(abs(upper - lower) + 0.1, min(upper + lower - 0.1, far))
-  const bend = Math.acos(max(-1, min(1, (reach * reach - upper * upper - lower * lower) / (2 * upper * lower))))
-  const fwd = Math.atan2(wide, -dy) - Math.atan2(lower * sin(bend), upper + lower * cos(bend))
-  const yaw = Math.atan2(dx, dz)
-  // Łokcie idą na boki wokół prostej bark–uchwyt, bo inaczej przedramię chowa się w brzuchu
-  const [nx, ny, nz] = [(s * dx) / far, (s * dy) / far, (s * dz) / far]
-  const out = min(0.9, 0.25 + fig.rest * 1.6)
-  const [c, k] = [cos(out), sin(out)]
-  const spin = (x: number, y: number, z: number): P3 => {
-    const d = (nx * x + ny * y + nz * z) * (1 - c)
-    return [x * c + (ny * z - nz * y) * k + nx * d, y * c + (nz * x - nx * z) * k + ny * d, z * c + (nx * y - ny * x) * k + nz * d]
-  }
-  const ax = spin(cos(yaw), 0, -sin(yaw))
-  const ay = spin(-sin(yaw) * sin(fwd), cos(fwd), -cos(yaw) * sin(fwd))
-  const az = spin(sin(yaw) * cos(fwd), sin(fwd), cos(yaw) * cos(fwd))
-  p.turn(arm, -Math.asin(max(-1, min(1, az[1]))), Math.atan2(az[0], az[2]), Math.atan2(ax[1], ay[1]))
-  p.turn(arm + 1, Math.atan2(ahead, drop) - bend)
-  return far - upper - lower + 0.1
-}
-
-/** Wysokość (1) albo wysunięcie (2) lewego barku, gdy klatka piersiowa stoi tak jak `trunk` */
-const along = (trunk: Float32Array, {pivot}: Figure, axis: 1 | 2): number => {
-  const at = (k: number): number => (pivot[B.ARM_L * 3 + k]! - pivot[B.CHEST * 3 + k]!) * 100
-  const r = axis * 4
-  return trunk[r]! * at(0) + trunk[r + 1]! * at(1) + trunk[r + 2]! * at(2) + trunk[r + 3]!
-}
-
 /** Obie ręce na uchwytach. Wołać, gdy tułów już stoi w swojej pozie; kto ma za krótkie ręce, ten się pochyla, a chomik jeszcze się przysuwa. */
 export function holdOn(p: Pose, fig: Figure, left: P3, right: P3): void {
-  boneOn(hips, p, fig, B.ROOT)
+  // Łokcie idą na boki, bo inaczej przedramię chowa się w brzuchu
+  const splay = min(0.9, 0.25 + fig.rest * 1.6)
   for (let tries = 0; ; tries++) {
-    boneOn(chest, p, fig, B.CHEST, hips)
-    const short = max(armTo(p, fig, chest, 1, left), armTo(p, fig, chest, -1, right))
+    const body = trunk(p, fig)
+    const short = max(grasp(p, fig, body, 1, left, splay), grasp(p, fig, body, -1, right, splay)) + 0.1
     if (short < 0.02 || tries === 8) return
     if (tries < 4) {
       const lean = min(0.2, short * 0.09)
       p.add(B.CHEST, lean).add(B.HEAD, -lean)
     } else {
-      const [dy, dz] = [left[1] - along(chest, fig, 1), left[2] - along(chest, fig, 2)]
+      const [, dy, dz] = sum(left, shoulderOf(fig, body, 1), -1)
       const far = Math.hypot(dy, dz)
       p.shift(B.ROOT, 0, (short * dy) / far, (short * dz) / far)
-      boneOn(hips, p, fig, B.ROOT)
     }
   }
 }

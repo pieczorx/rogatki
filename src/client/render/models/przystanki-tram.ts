@@ -20,8 +20,8 @@ const LIVERY = ['#d8433a', '#e0a92e', '#2f7f9a', '#3f9a6a'] as const
 const PLYTY = ['#c9c5bc', '#bdb9b0', '#d3cfc6'] as const
 const STAL = '#39424e'
 
-/** Jeden jest pojedynczym torem, `para` ma drugi tor obok, a `drugi` to peron po jego stronie */
-export type Waski = 'jeden' | 'para' | 'drugi'
+/** Jeden jest pojedynczym torem, `para` ma drugi tor obok, `drugi` to peron po jego stronie, a `wyspa` stoi między torem a pasami */
+export type Waski = 'jeden' | 'para' | 'drugi' | 'wyspa'
 
 function peron(w: Work): void {
   const {s} = w
@@ -95,6 +95,37 @@ const tablica = (w: Work, x: number, y: number, z: number, wide: number, h = 0.1
   for (const k of [-0.38, 0.38]) stick(w.s, [x + k * wide, y - h / 2, z], [x + k * wide, PERON, z], 0.008, STAL)
 }
 
+const PLOT = '#d9a13a'
+
+/** Wysepka w alei: płotek od strony aut, pachołek ze strzałką na każdym końcu i zebra na drugą stronę pasów */
+function wysepka(w: Work): void {
+  const {s} = w
+  const z = 0.49
+  s.look({season: 'odsniezany'})
+  // Płotek ma przerwę tam, gdzie zaczyna się zebra
+  for (const [a, b] of [
+    [-0.46, 0.14],
+    [0.4, 0.46]
+  ] as const) {
+    for (const y of [0.09, 0.19]) stick(s, [a, PERON + y, z], [b, PERON + y, z], 0.007, PLOT)
+    const n = Math.max(1, Math.round((b - a) / 0.15))
+    for (let i = 0; i <= n; i++) stick(s, [a + ((b - a) * i) / n, PERON, z], [a + ((b - a) * i) / n, PERON + 0.2, z], 0.008, STAL)
+  }
+  for (const k of [-1, 1]) {
+    const x = k * 0.47
+    s.cylinder(x, PERON - 0.01, 0.38, 0.045, 0.16, '#f6c915', {r2: 0.038, sides: 8})
+    s.cylinder(x, PERON + 0.15, 0.38, 0.012, 0.14, STAL, {sides: 5})
+    for (const side of [1, 3] as const) {
+      const face = x + (side === 1 ? 0.008 : -0.008)
+      s.as({neon: 0.35, season: 'czysty'}, q => decal(q, side, face, PERON + 0.33, 0.38, 0.11, 0.11, '#2467b0', 0, 0.003))
+      decal(s, side, face, PERON + 0.33, 0.38, 0.018, 0.075, '#f6f3ea', 0, 0.006)
+    }
+  }
+  // Zebra przez dwa pasy aż do krawężnika, na wysokości jezdni
+  for (let i = 0; i < 9; i++) flat(s, 0.27, 0.0345, 0.58 + i * 0.1, 0.24, 0.05, '#f6f3ea')
+  s.look()
+}
+
 /** Podniesiona jezdnia jak w Wiedniu: auto przejedzie po niej powoli, a pasażer wysiada na równe */
 function jezdniaWiedenska(w: Work): void {
   const {s} = w
@@ -128,7 +159,6 @@ function jezdniaWiedenska(w: Work): void {
 }
 
 function slupek(w: Work): void {
-  peron(w)
   w.s.add(post(), 0.36, PERON, 0.45)
   w.s.add(bin(), 0.22, PERON, 0.455, 0, 0.8)
   tablica(w, -0.12, PERON + 0.42, 0.475, 0.44)
@@ -136,7 +166,6 @@ function slupek(w: Work): void {
 }
 
 function zWiata(w: Work): void {
-  peron(w)
   wiata(w, -0.1, 0.58, LIVERY[w.v]!)
   w.s.add(post(), 0.42, PERON, 0.45)
   w.s.add(bin(), 0.3, PERON, 0.455, 0, 0.8)
@@ -145,8 +174,6 @@ function zWiata(w: Work): void {
 }
 
 function wiedenski(w: Work): void {
-  jezdniaWiedenska(w)
-  peron(w)
   const c = LIVERY[w.v]!
   wiata(w, -0.24, 0.4, c)
   wiata(w, 0.22, 0.3, c)
@@ -187,8 +214,6 @@ function fala(w: Work, color: string): void {
 }
 
 function wezel(w: Work): void {
-  jezdniaWiedenska(w)
-  peron(w)
   fala(w, LIVERY[w.v]!)
   w.s.add(screen(), -0.2, PERON, 0.44, 0, 0.8).add(screen(), 0.42, PERON, 0.44, 0, 0.8)
   w.s.add(post(), -0.44, PERON, 0.44, 0, 0.9).add(bin(), 0.2, PERON, 0.46, 0, 0.8)
@@ -282,8 +307,6 @@ function witraz(w: Work, od: number): void {
 }
 
 function stajnia(w: Work): void {
-  jezdniaWiedenska(w)
-  peron(w)
   w.s.add(screen(), -0.12, PERON, 0.44, 0, 0.86).add(bin(), 0.28, PERON, 0.46, 0, 0.8).add(post(), 0.16, PERON, 0.45, 0, 0.9)
   w.s.look({season: 'odsniezany'})
   for (const x of [-0.28, 0.04]) w.s.box(x, PERON + 0.085, 0.462, 0.17, 0.012, 0.045, '#b07a42', {bottom: true})
@@ -292,10 +315,14 @@ function stajnia(w: Work): void {
   for (const k of [-0.24, 0.24]) stick(w.s, [k, 0.88, 0.44], [k, 1.42, 0.44], 0.006, STAL)
 }
 
-const POZIOMY = [slupek, zWiata, wiedenski, wezel, stajnia] as const
+const WYPOSAZENIE = [slupek, zWiata, wiedenski, wezel, stajnia] as const
 
 export function waskiPrzystanek(w: Work, level: number, kind: Waski): void {
-  POZIOMY[level - 1]!(w)
+  // Pod wysepką nie ma jezdni, więc nie ma czego podnosić
+  if (kind === 'wyspa') wysepka(w)
+  else if (level > 2) jezdniaWiedenska(w)
+  peron(w)
+  WYPOSAZENIE[level - 1]!(w)
   // Dach węzła jest jeden, nawet gdy perony są dwa
   if (level === 5 && kind !== 'drugi') witraz(w, kind === 'para' ? -1.5 : -0.5)
 }

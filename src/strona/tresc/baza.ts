@@ -168,10 +168,10 @@ export const DEPARTMENTS: Record<SectionId, Department> = {
   },
   zwierzeta: {
     name: {en: 'Animals', pl: 'Zwierzęta'},
-    title: {en: 'All animals: the players and the wild', pl: 'Wszystkie zwierzęta: postacie i dzikie'},
+    title: {en: 'All animals: townsfolk and wildlife', pl: 'Wszystkie zwierzęta: mieszkańcy i dzikie'},
     description: {
-      en: '{n} animals: the ones you can play as and the ones that live in the regions. Who bolts at the sight of you and who simply does not care.',
-      pl: '{n} zwierząt: te, którymi się gra, i te, które mieszkają w krainach. Kto ucieka na twój widok, a kogo to w ogóle nie rusza.'
+      en: '{n} animals: the ones with a flat and a train ticket and the ones that live in the regions. Who bolts at the sight of you and who simply does not care.',
+      pl: '{n} zwierząt: te, które mają mieszkanie i bilet na pociąg, i te, które żyją w krainach. Kto ucieka na twój widok, a kogo to w ogóle nie rusza.'
     },
     lead: {
       en: 'Twelve of them drive trains. The rest have more sense.',
@@ -204,14 +204,14 @@ export const DEPARTMENTS: Record<SectionId, Department> = {
   },
   stroje: {
     name: {en: 'Outfits', pl: 'Stroje'},
-    title: {en: 'All hats, glasses and outfits', pl: 'Wszystkie czapki, okulary i ubrania'},
+    title: {en: 'All clothes, shoes and accessories', pl: 'Wszystkie ubrania, buty i dodatki'},
     description: {
-      en: '{n} things to wear: a guard’s cap, a saucepan, star-shaped glasses and a bee costume. What is free, what costs money and where to buy it.',
-      pl: '{n} rzeczy do noszenia: czapka konduktora, garnek, okulary w gwiazdki i strój pszczoły. Co jest darmowe, a za co się płaci.'
+      en: '{n} things to wear, from socks for 1 zł to a chandelier dress for 650,000 zł. Every brand sounds familiar. Prices, shops and what keeps you warm.',
+      pl: '{n} rzeczy do noszenia, od skarpet za 1 zł po suknię z żyrandola za 650 000 zł. Marki brzmią znajomo. Ceny, sklepy i to, co grzeje zimą.'
     },
     lead: {
-      en: 'A saucepan on your head does nothing. Wear it anyway.',
-      pl: 'Garnek na głowie nic nie daje. I tak warto.'
+      en: 'You start in a mammoth skin. The mammoth would like it back, so hurry.',
+      pl: 'Zaczyna się w skórze mamuta. Mamut prosi o zwrot, więc warto się pospieszyć.'
     }
   }
 }
@@ -231,7 +231,7 @@ export const COVERS: Record<SectionId, string> = {
   'cuda-natury': 'wodospad',
   towary: 'jagody',
   przedmioty: 'zloty-ziemniak',
-  stroje: 'hat-pierog',
+  stroje: 'outfit-garnitur',
   zwierzeta: 'zubr',
   ryby: 'karp',
   znaleziska: 'szczeka'

@@ -53,9 +53,6 @@ export function skad(req: IncomingMessage): string {
 
 // Sekret z otoczenia, a nie z bazy: czterech miliardów adresów nie trudno sprawdzić, więc sam skrót nikogo by nie ukrył
 const SALT = KLUCZE.stripeWebhook ?? randomBytes(32)
-/** Skrót miejsca do zapisania w bazie, ten sam także po restarcie */
-export const skrotMiejsca = (req: IncomingMessage): string =>
-  createHmac('sha256', SALT)
-    .update(`miejsce ${skad(req)}`)
-    .digest('hex')
-    .slice(0, 16)
+/** Do zapisania w bazie, ten sam także po restarcie */
+export const skrot = (text: string): string => createHmac('sha256', SALT).update(text).digest('hex').slice(0, 16)
+export const skrotMiejsca = (req: IncomingMessage): string => skrot(`miejsce ${skad(req)}`)

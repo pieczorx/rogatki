@@ -26,7 +26,7 @@ import {sendCode} from '../listy.ts'
 import {canSend} from '../poczta.ts'
 import type {Player} from '../types.ts'
 import {eraseEverything} from '../usuwanie.ts'
-import {Hamulec, skad} from './hamulec.ts'
+import {Hamulec, skad, skrotMiejsca} from './hamulec.ts'
 import {body, json, type Prosba, type Trasa} from './index.ts'
 
 /*
@@ -238,12 +238,12 @@ const CZYNNOSCI: Record<string, (w: Wolanie) => unknown> = {
     return stan(a, key)
   },
 
-  usun: ({ask: {game: g}, key, said, place}) => {
+  usun: ({ask: {game: g, req}, key, said, place}) => {
     if (said.tak !== true) nie(400, 'Serwer nic z tego nie rozumie')
     const p = whoHas(g, key) ?? nie(404, 'Na tym urządzeniu nikogo nie ma')
     if (!reszta.bierz(place)) nie(429, ZA_DUZO)
     dowody.take(key)
-    eraseEverything(g, p)
+    eraseEverything(g, p, skrotMiejsca(req))
     return {}
   }
 }

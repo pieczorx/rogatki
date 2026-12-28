@@ -25,9 +25,11 @@ import {env} from './env.ts'
 import {Shape, WORLD} from './kit.ts'
 import {label, setLabel, sizeLabel} from './labels.ts'
 import {type Lamp, lamps} from './lamps.ts'
+import type {Oars} from './chars/actor.ts'
 import {peg} from './models/bits.ts'
 import type {Puffs} from './puffs.ts'
 import {statekModel, statekModelFar, type StatekPart, statekParts, statekSeats} from './statki/index.ts'
+import {gripAt, hands, oarsOf, seenFrom, strokeOf} from './statki/wiosla.ts'
 import {WATER_LEVEL} from './water.ts'
 
 const {abs, atan2, cos, exp, hypot, max, min, PI, sin} = Math
@@ -38,9 +40,6 @@ const LIT = 44
 const BUILDS = 1
 const NAMES = 8
 const FOAM = 1400
-/** Część ruchu wiosła, w której pióro ciągnie wodę */
-export const PULL = 0.42
-
 const UP = new Vector3(0, 1, 0)
 const SIDE = new Vector3(0, 0, 1)
 const LONG = new Vector3(1, 0, 0)
@@ -298,6 +297,8 @@ export interface Miejscowka {
   z: number
   yaw: number
   sits: boolean
+  /** Uchwyty wioseł dla tego, kto wiosłuje */
+  oars?: Oars
 }
 
 const TOURISTS = [
@@ -606,13 +607,8 @@ export class Statki {
       this.#q.setFromAxisAngle(UP, part.turn + l.boom * swing * (part.belly ? 1 : -1))
       this.#size.set(0.35 + 0.65 * l.sail, 0.1 + 0.9 * l.sail, part.belly ? 0.35 + 0.65 * l.sail : 1)
     } else if (part.kind === 'wioslo') {
-      const t = l.oar
-      const pulls = t < PULL
-      const reach = pulls ? cos((t / PULL) * PI) : -cos(((t - PULL) / (1 - PULL)) * PI)
-      const lift = pulls ? -0.05 : sin(((t - PULL) / (1 - PULL)) * PI) * 0.34
-      const side = part.side ?? 1
-      this.#q.setFromAxisAngle(UP, part.turn + side * swing * (reach * l.pull - 0.9 * (1 - l.pull)))
-      this.#q.multiply(this.#tilt.setFromAxisAngle(LONG, -side * (lift * l.pull + 0.3 * (1 - l.pull))))
+      const [turn, tilt] = strokeOf(part, l.oar, l.pull)
+      this.#q.setFromAxisAngle(UP, turn).multiply(this.#tilt.setFromAxisAngle(LONG, tilt))
     } else if (part.kind === 'wieza') {
       this.#q.setFromAxisAngle(UP, part.turn - clamp(turnTo(-part.turn, l.turret), -swing, swing) * l.ready)
     } else if (part.kind === 'bandera') {
@@ -783,7 +779,21 @@ export class Statki {
 
   /** Miejsce gracza na pokładzie, już rozkołysane razem ze statkiem; komu zabrakło miejsca, ten siedzi pod pokładem */
   spotOf(id: number, player: number): Miejscowka | null {
-    return this.#spot(id, max(0, this.#crews.get(id)?.indexOf(player) ?? 0))
+    const n = max(0, this.#crews.get(id)?.indexOf(player) ?? 0)
+    const spot = this.#spot(id, n)
+    if (spot && !n) spot.oars = this.#oars(id, spot)
+    return spot
+  }
+
+  #oars(id: number, spot: Miejscowka): Oars | undefined {
+    const l = this.#looks.get(id)!
+    const [a, b] = oarsOf(world.statki.get(id)!.info.type)
+    if (!a || !b) return undefined
+    const seen = (part: StatekPart): [number, number, number] => {
+      const {x, y, z} = this.#at.set(...gripAt(part, l.oar, l.pull)).applyMatrix4(l.matrix)
+      return seenFrom(spot, spot.yaw, [x, y, z])
+    }
+    return hands(seen(a), seen(b))
   }
 
   /** Wieże obracają się do celu; oddaje wyloty luf w świecie */

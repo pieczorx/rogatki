@@ -1,5 +1,5 @@
 import {reactive} from 'vue'
-import {ochrona} from '../../shared/skutki.ts'
+import {NA_METCE, ochrona} from '../../shared/skutki.ts'
 import {type Garment, garment} from '../../shared/catalog/ubrania.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {putOn, type Slot, SLOTS, type Wear} from '../../shared/ludzie.ts'
@@ -7,7 +7,7 @@ import type {ShopDetails} from '../../shared/protocol.ts'
 import type {Trick} from '../render/chars/moves.ts'
 import {ui} from '../state.ts'
 
-/** Na te same działy dzieli się i sklep, i szafa */
+/** Na te same działy dzieli się sklep, szafa i zakupy w telefonie */
 export const DZIALY: readonly {id: string; nazwa: string; slots: readonly Slot[]}[] = [
   {id: 'glowa', nazwa: tr('Głowa'), slots: ['glowa', 'oczy']},
   {id: 'gora', nazwa: tr('Góra'), slots: ['tors', 'wierzch']},
@@ -16,6 +16,19 @@ export const DZIALY: readonly {id: string; nazwa: string; slots: readonly Slot[]
   {id: 'buty', nazwa: tr('Buty'), slots: ['stopy']},
   {id: 'dodatki', nazwa: tr('Dodatki'), slots: ['szyja', 'rece', 'plecy']}
 ]
+
+export const WSZYSTKO = 'wszystko'
+/** Tylko te działy, w których z podanych rzeczy coś wisi */
+export function dzialyZ(ids: readonly string[]): {id: string; nazwa: string}[] {
+  const slots = new Set(ids.flatMap(id => garment(id)?.slot ?? []))
+  return [{id: WSZYSTKO, nazwa: tr('Wszystko')}, ...DZIALY.filter(d => d.slots.some(s => slots.has(s)))]
+}
+/** Czy rzecz należy do działu; „Wszystko” bierze każdą */
+export function wDziale(id: string, dzial: string): boolean {
+  const slots = DZIALY.find(d => d.id === dzial)?.slots
+  const slot = garment(id)?.slot
+  return !slots || (slot !== undefined && slots.includes(slot))
+}
 
 const RUCHY: Partial<Record<Slot, Trick>> = {
   glowa: 'czapka',
@@ -28,12 +41,12 @@ const RUCHY: Partial<Record<Slot, Trick>> = {
 /** Jak postać reaguje na nową rzecz */
 export const ruch = (g: Garment | undefined): Trick => RUCHY[g?.slot ?? 'nogi'] ?? 'podskok'
 
-/** Co z tej rzeczy jest poza wyglądem. Bluza i koszulka też coś dają, ale ikonka przy wszystkim nic by nie mówiła. */
+/** Co z tej rzeczy jest poza wyglądem */
 export function znaczki(g: Garment): {znak: string; opis: string}[] {
   const {warm, wet} = ochrona([g])
   return [
-    ...(warm >= 0.12 ? [{znak: 'slonce', opis: tr('Ciepłe')}] : []),
-    ...(wet >= 0.15 ? [{znak: 'deszcz', opis: tr('Na deszcz')}] : [])
+    ...(warm >= NA_METCE.warm ? [{znak: 'slonce', opis: tr('Ciepłe')}] : []),
+    ...(wet >= NA_METCE.wet ? [{znak: 'deszcz', opis: tr('Na deszcz')}] : [])
   ]
 }
 

@@ -44,15 +44,29 @@ function sharesOf(g: Game, t: Town): Map<number, number> {
 }
 
 /** Rządzi ten, kto ma najwięcej. Przy remisie zostaje dotychczasowy burmistrz. */
-export function electMayor(g: Game, t: Town): void {
-  const shares = sharesOf(g, t)
-  let best = t.owner !== null && shares.has(t.owner) ? t.owner : null
+function leader(shares: Map<number, number>, now: number | null): number | null {
+  let best = now !== null && shares.has(now) ? now : null
   let most = best === null ? MAYOR_VALUE - 1 : Math.max(MAYOR_VALUE - 1, shares.get(best)!)
   for (const [owner, value] of shares) {
     if (value <= most) continue
     best = owner
     most = value
   }
+  return best
+}
+
+/** Ta z dwóch, która zostaje po połączeniu. Przy remisie wynik nie może zależeć od tego, kto pyta. */
+export const larger = (a: Town, b: Town): Town => ((a.population === b.population ? a.id < b.id : a.population > b.population) ? a : b)
+
+/** Kto rządziłby po połączeniu: zgoda na nie bywa zgodą na oddanie urzędu, więc trzeba to wiedzieć wcześniej */
+export function mayorAfter(g: Game, a: Town, b: Town): number | null {
+  const shares = sharesOf(g, a)
+  for (const [owner, value] of sharesOf(g, b)) shares.set(owner, (shares.get(owner) ?? 0) + value)
+  return leader(shares, larger(a, b).owner)
+}
+
+export function electMayor(g: Game, t: Town): void {
+  const best = leader(sharesOf(g, t), t.owner)
   if (best === t.owner) return
   const old = t.owner === null ? undefined : g.world.players.get(t.owner)
   t.owner = best
@@ -192,6 +206,7 @@ export function ranking(g: Game): RankingRow[] {
     .map(p => ({
       id: p.id,
       name: p.name,
+      look: p.look,
       country: p.country ?? '',
       level: p.level,
       money: p.money,

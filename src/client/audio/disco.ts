@@ -32,10 +32,10 @@ export function disco(): Float32Array {
     for (const n of readBar(takt).notes) nuta('akordeon', n.midi, od + n.step, n.length * 0.92, 0.42)
     const {root, tones} = akordy[nr]!
     for (let k = 0; k < W_TAKCIE; k += 2) {
-      nuta('tuba', 36 + ((root + (k % 4 ? 7 : 0)) % 12), od + k, 1.4, 0.4)
-      for (const t of tones) nuta('gitara', 60 + ((root + t) % 12), od + k + 1, 0.8, 0.16)
-      dodaj(stopa, od + k, 0.55)
-      dodaj(blacha, od + k + 1, 0.22)
+      nuta('tuba', 36 + ((root + (k % 4 ? 7 : 0)) % 12), od + k, 1.4, 0.24)
+      for (const t of tones) nuta('gitara', 60 + ((root + t) % 12), od + k + 1, 0.8, 0.22)
+      dodaj(stopa, od + k, 0.45)
+      dodaj(blacha, od + k + 1, 0.26)
       if (k % 4) dodaj(klocek, od + k, 0.2)
     }
   })

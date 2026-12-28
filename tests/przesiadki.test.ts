@@ -201,10 +201,12 @@ describe('dworzec i przystanek tramwajowy pod tym samym domem', () => {
     again.now = s.g.now
     again.join('ala')
     const old = ids.map(id => again.world.trains.get(id)!)
-    expect(old.map(t => t.groups.map(one => one.to))).toEqual([[s.prawo.id], [s.lewo.id]])
-    expect(again.run(120, () => old.every(t => t.groups.every(one => one.to !== s.prawo.id && one.to !== s.lewo.id)))).toBe(true)
-    expect(old.every(t => t.earned > 0)).toBe(true)
+    // Przy wczytaniu każdy dostaje przystanek w swojej miejscowości, na trasie swojego kursu
+    expect(old.map(t => t.groups.map(one => one.to))).toEqual([[s.b.id], [t1.id]])
+    const platform = again.world.stations.get(s.a.id)!
+    expect(platform.waiting).toEqual({[s.b.id]: 4})
+    expect(again.run(120, () => old.every(t => t.earned > 0))).toBe(true)
     // Ci z peronu też nie zostają na zawsze: zabiera ich następny kurs
-    expect(again.run(240, () => again.world.stations.get(s.a.id)!.waiting[s.prawo.id] === undefined)).toBe(true)
+    expect(again.run(240, () => !platform.waiting[s.b.id])).toBe(true)
   })
 })

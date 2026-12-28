@@ -86,11 +86,24 @@ export function opisNarzedzia(t: BuildTool): Opis {
     case 'tor':
       return t.layer === 'tram'
         ? {
-            nazwa: torowisko.petla ? tr('Pętla tramwajowa') : tr('Tory tramwajowe'),
+            nazwa:
+              torowisko.gotowe === 'petla'
+                ? tr('Pętla tramwajowa')
+                : torowisko.gotowe === 'zajezdnia'
+                  ? tr('Zajezdnia tramwajowa')
+                  : tr('Tory tramwajowe'),
             ikona: 'tramwaj',
-            krok: torowisko.petla
-              ? tr('Wskaż ślepy koniec toru. Tramwaj zawróci tu bez przesiadki motorniczego.')
-              : linia(tr('Wskaż początek na ulicy albo w polu'), tr('Prowadź ulicą, tory same trzymają się jezdni'))
+            krok:
+              torowisko.gotowe === 'petla'
+                ? tr('Wskaż ślepy koniec toru. Tramwaj zawróci tu bez przesiadki motorniczego.')
+                : torowisko.gotowe === 'zajezdnia'
+                  ? tr('Wskaż ślepy koniec toru. Trzy tory pod dachem i tańsi motorniczowie w okolicy.')
+                  : linia(
+                      tr('Wskaż początek na ulicy albo w polu'),
+                      torowisko.obok
+                        ? tr('Prowadź wzdłuż ulicy. Własne torowisko omija korki.')
+                        : tr('Prowadź ulicą, tory same trzymają się jezdni')
+                    )
           }
         : {nazwa: tr('Tory'), ikona: 'tory', krok: linia(tr('Wskaż początek torów'), tr('Wskaż koniec torów'))}
     case 'stacja':

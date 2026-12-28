@@ -97,7 +97,7 @@ export default {
   // --- Salony i warsztaty ---
   'Szopa Dwa Kółka': 'Two Wheels Shed',
   'Hulajnogi z dobrego domu. Z którego, nie pytamy.': "Scooters from a good home. We don't ask which one.",
-  'Komis u Mietka': "Honest Mick's Used Cars",
+  'Szrot u Mietka': "Honest Mick's Scrapyard",
   'Taniej, bo bak pusty i Mietek nic nie wie.': 'Cheaper, because the tank is empty and Mick knows nothing.',
   'Giełda na polu': 'Car Boot in a Field',
   'Codziennie inne auta. Kto wstanie o czwartej, ten ma radio.': 'Different cars every day. Get there by four and yours still has a radio.',

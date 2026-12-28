@@ -43,7 +43,7 @@ interface Part {
 }
 
 const limb = (arm: number, hand: number, side: 1 | -1): Part => ({
-  bones: [arm, hand],
+  bones: [arm, hand, side > 0 ? B.FINGERS_L : B.FINGERS_R],
   middle: ({hold}, at) => [(at(arm)[0] + hold[0] * side) / 2, (at(arm)[1] + hold[1]) / 2, at(arm)[2]],
   r: 0.035,
   torn: [[arm, 1, 0.75]]
@@ -73,7 +73,7 @@ const PARTS: readonly Part[] = [
   },
   HAT,
   {
-    bones: [B.ROOT, B.CHEST, B.CAPE1, B.CAPE2],
+    bones: [B.ROOT, B.CHEST, B.CAPE1, B.CAPE2, B.HEM],
     middle: (_, at) => [0, (at(B.ROOT)[1] + at(B.HEAD)[1]) / 2, 0],
     r: 0.08,
     torn: [

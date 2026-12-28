@@ -6,9 +6,9 @@ import {OFERTA_MS, uloz} from '../src/server/misje/uklad.ts'
 import {fleetOf, own, parkingNear, placeAuto} from '../src/server/sim/auta.ts'
 import {stepMisje} from '../src/server/sim/misje.ts'
 import {krokOf} from '../src/server/sim/pogoda.ts'
-import {placeStatek} from '../src/server/sim/statki.ts'
+import {armadaOf, dropStatek, getOn, ownStatek, placeStatek} from '../src/server/sim/statki.ts'
 import {Store} from '../src/server/store.ts'
-import type {Auto, Player} from '../src/server/types.ts'
+import type {Auto, Player, Statek} from '../src/server/types.ts'
 import {PAGES, pageStamps, stampOfFamily} from '../src/shared/album.ts'
 import {RUN_SPEED, SWIM_SPEED, WALK_SPEED} from '../src/shared/balance.ts'
 import type {GearId} from '../src/shared/characters.ts'
@@ -593,14 +593,20 @@ describe('zasady', () => {
     const p = g.join('ala')
     p.stats.misje = 5
     p.level = 5
+    // Tylko tam, gdzie jeziora i rzeki naprawdę zamarzają
     const vs = g.world.gen.villagesIn(-420, -420, 420, 420)
+    const zamarza = (m: Misja): boolean => {
+      const [x, y] = [Math.floor(m.steps[0]!.at!.x), Math.floor(m.steps[0]!.at!.y)]
+      const woda = g.world.kind(x, y)
+      return (woda === Terrain.LAKE || woda === Terrain.RIVER) && g.world.biome(x, y) === 'laki'
+    }
     const nowa = (): Misja => {
       for (let i = 0; i < 40; i++) {
         for (const v of vs) {
           g.put(p, v.x, v.y)
           g.game.tick++
           const m = uloz(g.game, p, 'rejs')
-          if (!m) continue
+          if (!m || !zamarza(m)) continue
           g.put(p, Math.floor(m.giver!.x), Math.floor(m.giver!.y))
           p.misje = [m]
           g.do(p, {t: 'wez-misje', id: m.id})
@@ -626,17 +632,58 @@ describe('zasady', () => {
     expect(podloga(g.game, Math.floor(p.x), Math.floor(p.y))).toBe(1)
 
     const druga = nowa()
-    const {x, y} = g.world.statki.get(druga.lodka!)!
-    // Zima przychodzi w pół drogi, ale tylko na jezioro i rzekę
-    const woda = g.world.kind(Math.floor(x), Math.floor(y))
-    if (woda !== Terrain.LAKE && woda !== Terrain.RIVER) return
+    // Zima przychodzi w pół drogi
     for (let i = 0; i < 40 && p.misje.includes(druga); i++) {
       g.now += 0.1 * SEASON_MS
       druga.until = g.now + 60_000
       g.run(1.1)
     }
     expect(p.misje).not.toContain(druga)
+    expect(JSON.stringify(g.events('misja').at(-1))).toContain('Woda zamarzła')
     expect(lodki()).toBe(0)
+  }, 60_000)
+
+  it('kto stoi za sterem kolosa, nie dostaje rejsu po rzece', () => {
+    const g = new TestGame()
+    const p = g.join('ala')
+    p.stats.misje = 5
+    p.level = 5
+    const rzeka = (m: Misja | null): boolean =>
+      !!m && m.steps.flatMap(k => k.punkty ?? []).some(q => g.world.kind(Math.floor(q.x), Math.floor(q.y)) === Terrain.RIVER)
+    let sprawdzone = 0
+    for (const v of g.world.gen.villagesIn(-600, -600, 600, 600)) {
+      if (sprawdzone === 6) break
+      g.put(p, v.x, v.y)
+      g.game.tick++
+      const m = uloz(g.game, p, 'rejs')
+      if (!rzeka(m)) continue
+      sprawdzone++
+      const boja = m!.steps[0]!.punkty![0]!
+      const kolos: Statek = {
+        id: g.world.newId(),
+        type: 'soltysek',
+        name: 'Kolos',
+        color: '#fff',
+        owner: p.id,
+        x: boja.x,
+        y: boja.y,
+        angle: 0,
+        v: 0,
+        fuel: 1,
+        sail: 0,
+        helm: null
+      }
+      g.world.addStatek(kolos)
+      ownStatek(armadaOf(g.game), kolos)
+      getOn(g.game, p, kolos)
+      expect(kolos.helm).toBe(p.id)
+      for (let i = 0; i < 12; i++) {
+        g.game.tick++
+        expect(rzeka(uloz(g.game, p, 'rejs'))).toBe(false)
+      }
+      dropStatek(g.game, kolos)
+    }
+    expect(sprawdzone).toBe(6)
   }, 60_000)
 
   it('najwyżej trzy naraz, a zmyślony numer nic nie daje', () => {

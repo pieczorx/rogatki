@@ -28,7 +28,7 @@ export const ZESTAWY: readonly Zestaw[] = [
     sklep: 'ciucholand',
     name: 'Sąsiadka z parteru',
     joke: 'Monitoring bez prądu, za to z firanką.',
-    items: ['walk-grazyna', 'suk-zapinka', 'kapc-babcia']
+    items: ['walk-wyjsciowe', 'suk-zapinka', 'kapc-babcia']
   },
   {
     id: 'drwal',

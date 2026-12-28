@@ -1,10 +1,11 @@
-import {type InstancedBufferGeometry, Mesh, Scene} from 'three'
+import {BufferAttribute, BufferGeometry, Scene} from 'three'
 import {describe, expect, it} from 'vitest'
 import {Actor, type Doing} from '../src/client/render/chars/actor.ts'
-import {Cast, STRIDE} from '../src/client/render/chars/cast.ts'
-import {figureOf, jointsOf, sculpt} from '../src/client/render/chars/figure.ts'
+import {Cast, type Model, STRIDE} from '../src/client/render/chars/cast.ts'
+import {figureOf, jointsOf, sculpt, stored} from '../src/client/render/chars/figure.ts'
 import {TRICK_TIME, type Trick, type Wait} from '../src/client/render/chars/moves.ts'
 import {type Corner, exits, KERB, pointOf, same} from '../src/client/render/chars/pavement.ts'
+import {Paczka} from '../src/client/render/chars/paczka.ts'
 import {portrait} from '../src/client/render/chars/portrait.ts'
 import {seatOf} from '../src/client/render/chars/seating.ts'
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
@@ -27,6 +28,7 @@ import {
   OUTFITS,
   type OutfitId
 } from '../src/shared/characters.ts'
+import {CAVE_WEAR, DEFAULT_HUMAN, HAIR_COLORS, SKINS} from '../src/shared/ludzie.ts'
 
 const ids = <T extends string>(o: Record<T, unknown>): T[] => Object.keys(o) as T[]
 const bare = (animal: AnimalLook['animal']): AnimalLook => ({animal, fur: 0, hat: 'brak', glasses: 'brak', outfit: 'brak'})
@@ -244,22 +246,20 @@ describe('ruch postaci', SLOW, () => {
   })
 })
 
+/** Bryła o podanej liczbie wierzchołków, w całości wypełniona jedną liczbą */
+function blok(count: number, mark: number): Model {
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new BufferAttribute(new Float32Array(count * 3).fill(mark), 3))
+  return {geometry, triangles: count / 3}
+}
+
 describe('teatr postaci', () => {
-  /** Ile kopii idzie do mapy cieni, gdy renderer o to zapyta */
-  function shadows(scene: Scene): number {
-    let n = 0
-    scene.traverse(o => {
-      if (!(o instanceof Mesh) || !o.castShadow || !o.visible) return
-      const geometry = o.geometry as InstancedBufferGeometry
-      const all = geometry.instanceCount
-      const call = [null, o, null, null, geometry, null, null] as unknown as Parameters<typeof o.onBeforeShadow>
-      o.onBeforeShadow(...call)
-      n += geometry.instanceCount
-      o.onAfterShadow(...call)
-      expect(geometry.instanceCount).toBe(all)
-    })
-    return n
-  }
+  const packs = (scene: Scene): Paczka[] => scene.children.filter(o => o instanceof Paczka)
+  /** Wiersze kości, z których korzysta przebieg; każdy to jedna postać */
+  const rows = (scene: Scene, pass: 'obraz' | 'cien'): number[] =>
+    packs(scene)
+      .flatMap(p => [...(p[pass].rows.image.data as Uint32Array).subarray(0, p[pass].size)])
+      .toSorted((x, y) => x - y)
 
   it('na słabej karcie daje cień najwyżej tylu osobom, ile wolno', () => {
     const scene = new Scene()
@@ -274,20 +274,115 @@ describe('teatr postaci', () => {
       cast.end(0.02)
     }
     play()
-    expect(shadows(scene)).toBe(80)
+    expect(rows(scene, 'cien')).toHaveLength(80)
     cast.shades = 40
     play()
-    expect(shadows(scene)).toBe(40)
-    // Zamiana miejsc w szeregu nie może nikogo zgubić ani podwoić
-    const rows: number[] = []
-    scene.traverse(o => {
-      if (o instanceof Mesh && o.visible) {
-        const g = o.geometry as InstancedBufferGeometry
-        for (let i = 0; i < g.instanceCount; i++) rows.push(g.getAttribute('row').getX(i))
-      }
-    })
-    expect(rows.toSorted((a, b) => a - b)).toEqual(Array.from({length: 100}, (_, i) => i))
+    expect(rows(scene, 'cien')).toHaveLength(40)
+    expect(rows(scene, 'obraz')).toEqual(Array.from({length: 100}, (_, i) => i))
     cast.dispose()
+    expect(scene.children).toHaveLength(0)
+  })
+
+  it('przed cieniem podstawia listę cieni, a po nim oddaje listę obrazu', () => {
+    const scene = new Scene()
+    const cast = new Cast(scene)
+    cast.shades = 1
+    cast.begin()
+    for (let i = 0; i < 3; i++) cast.put(figureOf(bare('lis')).model)
+    cast.end(0.02)
+    const pack = packs(scene)[0]!
+    const none = [] as unknown as Parameters<typeof pack.onBeforeShadow>
+    expect(pack._multiDrawCount).toBe(3)
+    pack.onBeforeShadow(...none)
+    expect(pack._multiDrawCount).toBe(1)
+    pack.onAfterShadow(...none)
+    expect(pack._multiDrawCount).toBe(3)
+    cast.dispose()
+  })
+
+  it('sto osób w stu strojach mieści się w kilku siatkach, a po rozejściu nie zostaje po nich nic', () => {
+    const scene = new Scene()
+    const cast = new Cast(scene)
+    // Bryły różnej wielkości; na końcu każdego wierzchołka w paczce musi stać to, co było w bryle
+    const models = Array.from({length: 100}, (_, i) => blok(300 + ((i * 977) % 9000), i + 1))
+    cast.begin()
+    for (const m of models) cast.put(m)
+    cast.end(0.02)
+    expect(cast.held.models).toBe(100)
+    expect(cast.held.packs).toBeLessThan(8)
+    const seen = packs(scene).flatMap(p => {
+      const at = p.geometry.getAttribute('position').array
+      return Array.from({length: p.obraz.size}, (_, i) => {
+        const [start, count] = [p.obraz.starts[i]!, p.obraz.counts[i]!]
+        const marks = new Set(at.slice(start * 3, (start + count) * 3))
+        expect(marks.size).toBe(1)
+        return [...marks][0]!
+      })
+    })
+    expect(seen.toSorted((x, y) => x - y)).toEqual(models.map((_, i) => i + 1))
+    for (let t = 0; t < 40; t++) {
+      cast.begin()
+      cast.end(1)
+    }
+    expect(cast.held).toEqual({packs: 0, models: 0})
+    cast.dispose()
+  })
+
+  it('przebieranie się w kółko nie zajmuje coraz więcej miejsca', () => {
+    const cast = new Cast(new Scene())
+    let most = 0
+    for (let i = 0; i < 600; i++) {
+      cast.begin()
+      cast.put(blok(3000 + ((i * 311) % 5000), i))
+      cast.end(1)
+      most = Math.max(most, cast.held.packs)
+    }
+    expect(cast.held.models).toBeLessThan(20)
+    expect(most).toBeLessThan(6)
+    cast.dispose()
+  })
+
+  it('po tłumie w setkach strojów zostaje tyle siatek, ile trzeba tym, którzy nie odeszli', () => {
+    const scene = new Scene()
+    const cast = new Cast(scene)
+    const crowd = Array.from({length: 200}, (_, i) => blok(6000 + ((i * 977) % 9000), i + 1))
+    // Co dwudziesta osoba zostaje, więc w każdej siatce ktoś trzyma miejsce
+    const stay = crowd.filter((_, i) => i % 20 === 0)
+    const play = (models: readonly Model[]): void => {
+      cast.begin()
+      for (const m of models) cast.put(m)
+      cast.end(1)
+    }
+    play(crowd)
+    expect(cast.held.packs).toBeGreaterThan(5)
+    for (let t = 0; t < 60; t++) play(stay)
+    expect(cast.held.models).toBe(stay.length)
+    expect(cast.held.packs).toBeLessThan(3)
+    const marks = packs(scene).flatMap(p => {
+      const at = p.geometry.getAttribute('position').array
+      return Array.from({length: p.obraz.size}, (_, i) => at[p.obraz.starts[i]! * 3]!)
+    })
+    expect(marks.toSorted((x, y) => x - y)).toEqual(stay.map(m => m.geometry.getAttribute('position').getX(0)))
+    cast.dispose()
+  })
+})
+
+describe('pamięć wyglądów', SLOW, () => {
+  it('nie rośnie bez końca i nie zapomina nikogo, kto stoi na scenie', () => {
+    const me = figureOf({...DEFAULT_HUMAN, face: 1})
+    let heaviest = 0
+    let n = 0
+    for (const skin of SKINS.keys())
+      for (const hairColor of HAIR_COLORS.keys()) {
+        figureOf({...DEFAULT_HUMAN, skin, hairColor, wear: {...CAVE_WEAR, glowa: 'u:czap-pompon'}})
+        figureOf({...DEFAULT_HUMAN, skin, hairColor})
+        n += 2
+        heaviest = Math.max(heaviest, stored().triangles)
+      }
+    expect(n).toBeGreaterThan(100)
+    expect(heaviest).toBeLessThanOrEqual(800_000)
+    expect(stored().looks).toBeLessThan(n)
+    expect(figureOf({...DEFAULT_HUMAN, face: 1})).toBe(me)
   })
 })
 
