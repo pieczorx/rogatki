@@ -1,5 +1,5 @@
 import {createHmac, randomBytes, randomInt, timingSafeEqual} from 'node:crypto'
-import {type Decyzja, KOD_CYFR, type Urzadzenie, type Wynik} from '../../shared/konto.ts'
+import {type Decyzja, KOD_CYFR, type StanKonta, type Wynik} from '../../shared/konto.ts'
 import {addressOf} from '../../shared/i18n/adresy.ts'
 import {DEFAULT, isLang, type LangId} from '../../shared/i18n/jezyki.ts'
 import {adresWyjscia, type Dostawca, ktoWrocil, los, noweWyjscie, wlaczony, type Wyjscie} from '../dostawcy.ts'
@@ -15,9 +15,11 @@ import {
   deviceName,
   devicesOf,
   dropDevice,
+  dropWay,
   hold,
   shelve,
-  type Way
+  type Way,
+  waysOf
 } from '../konta.ts'
 import {blend, cardOf, emptyHanded, handOverPurchases, merge, retire, sweepCopies, whyNot} from '../laczenie.ts'
 import {sendCode} from '../listy.ts'
@@ -91,6 +93,8 @@ const listyAdres = new Hamulec(15, DAY)
 const listyAdresSkad = new Hamulec(8, DAY)
 const listyKlucz = new Hamulec(6, HOUR)
 const listySkad = new Hamulec(12, HOUR)
+/** Żeby jedna osoba nie wysłała całej dziennej porcji serwera */
+const listySkadDoba = new Hamulec(30, DAY)
 /** Żeby z jednego miejsca nie dało się próbować wszystkich adresów po kolei */
 const zleSkad = new Hamulec(30, HOUR)
 const wyjsciaSkad = new Hamulec(60, HOUR)
@@ -165,6 +169,7 @@ const CZYNNOSCI: Record<string, (w: Wolanie) => unknown> = {
     if (!MAIL.test(mail)) nie(400, 'To nie wygląda na adres e-mail')
     const brakes: [Hamulec, string][] = [
       [listySkad, place],
+      [listySkadDoba, place],
       [listyKlucz, key],
       [listyAdres, mail],
       [listyAdresSkad, `${place} ${mail}`]
@@ -226,7 +231,13 @@ const CZYNNOSCI: Record<string, (w: Wolanie) => unknown> = {
     const a = accountWith(g.world, whoHas(g, key)) ?? nie(409, 'To urządzenie nie jest zalogowane')
     if (said.co === 'tu') dropDevice(g, a, key)
     else for (const d of a.devices) if (d.key !== key && (said.co === 'inne' || d.key.slice(0, 12) === said.co)) dropDevice(g, a, d.key)
-    return {urzadzenia: devicesOf(a, key)}
+    return stan(a, key)
+  },
+
+  odepnij: ({ask: {game: g}, key, said}) => {
+    const a = accountWith(g.world, whoHas(g, key)) ?? nie(409, 'To urządzenie nie jest zalogowane')
+    if (!dropWay(g, a, String(said.sposob))) nie(409, 'To ostatni sposób. Najpierw dodaj inny.')
+    return stan(a, key)
   },
 
   usun: ({ask: {game: g}, key, said, place}) => {
@@ -239,10 +250,8 @@ const CZYNNOSCI: Record<string, (w: Wolanie) => unknown> = {
   }
 }
 
-const opis = ({ask: {game: g}, key}: Wolanie): {urzadzenia: Urzadzenie[]; dowod: boolean} => {
-  const a = accountWith(g.world, whoHas(g, key))
-  return {urzadzenia: a ? devicesOf(a, key) : [], dowod: !!dowody.see(key)}
-}
+const stan = (a: Account | undefined, key: string): StanKonta => ({sposoby: a ? waysOf(a) : [], urzadzenia: a ? devicesOf(a, key) : []})
+const opis = ({ask: {game: g}, key}: Wolanie): StanKonta => stan(accountWith(g.world, whoHas(g, key)), key)
 
 // --- Google i Facebook ---
 

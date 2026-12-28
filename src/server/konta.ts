@@ -1,4 +1,5 @@
-import type {Sposob, Urzadzenie} from '../shared/konto.ts'
+import {createHash} from 'node:crypto'
+import type {MojSposob, Sposob, Urzadzenie} from '../shared/konto.ts'
 import type {Konto} from '../shared/uslugi.ts'
 import type {Game} from './game.ts'
 import type {Player} from './types.ts'
@@ -124,6 +125,22 @@ export function hold(g: Game, a: Account, p: Player): void {
 export function addWays(g: Game, a: Account, ways: readonly Way[]): void {
   for (const way of ways) if (!accountBy(g.world, [way])) a.ways.push({kind: way.kind, id: way.id})
   changed(g, a)
+}
+
+/** Skrót zamiast samego adresu, bo jedzie do przeglądarki */
+const wayId = ({kind, id}: Way): string => createHash('sha256').update(`${kind}:${id}`).digest('hex').slice(0, 12)
+
+/** Wszystkie, a nie same rodzaje: po dopisanym cichaczem drugim adresie widać, że ktoś tu był */
+export const waysOf = (a: Account): MojSposob[] =>
+  a.ways.map(w => ({id: wayId(w), kind: w.kind, mail: w.kind === 'mail' ? maskMail(w.id) : null}))
+
+/** Ostatniego nie da się odpiąć, bo na takie konto nikt by już nie wrócił */
+export function dropWay(g: Game, a: Account, id: string): boolean {
+  const rest = a.ways.filter(w => wayId(w) !== id)
+  if (!rest.length) return false
+  a.ways = rest
+  changed(g, a)
+  return true
 }
 
 export function addDevice(g: Game, a: Account, key: string, name: string): void {

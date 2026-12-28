@@ -33,7 +33,7 @@ You don't need an account to play. It helps if you want your character to surviv
 - **Google.** We get your account number, your email address and whether it has been verified. No name, no photo, no contacts.
 - **Facebook.** We only take the number Facebook knows you by in this game. Facebook's window will mention your name and picture, because it always does, but we don't fetch them.
 
-The button takes you to Google or Facebook and back. Until you press it, neither of them gets anything from us. Once you do, they know you are signing in to Rogatki and follow their own rules: [Google](https://policies.google.com/privacy), [Facebook](https://www.facebook.com/privacy/policy/).
+The button takes you to Google or Facebook and back. Until you press it, signing in tells them nothing. Once you do, they know you are signing in to Rogatki and follow their own rules: [Google](https://policies.google.com/privacy), [Facebook](https://www.facebook.com/privacy/policy/).
 
 Nobody else sees your email address, and even you only see it with the middle covered up. We write only with a code, and only when somebody asks for one. We remember the code for 10 minutes.
 

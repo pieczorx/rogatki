@@ -45,6 +45,8 @@ beforeAll(async () => {
     facebookSecret: 'proba'
   })
   server = createServer((req, res) => void (api(req, res, () => g.game) || res.writeHead(404).end()))
+  // Na zajętym komputerze serwer zamykałby bezczynne połączenie akurat wtedy, gdy test wysyła nim następne pytanie
+  server.keepAliveTimeout = 0
   await new Promise<void>(done => server.listen(0, '127.0.0.1', done))
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 })
@@ -190,6 +192,21 @@ describe('konto', () => {
     const third = new Urzadzenie()
     expect(await third.through('facebook', {sub: '88'})).toMatchObject({stan: 'gotowe'})
     expect(third.player).toBe(p)
+  })
+
+  it('pokazuje każdy sposób z osobna i daje go odpiąć, ale nigdy ostatniego', async () => {
+    const phone = new Urzadzenie()
+    const p = phone.play()
+    await phone.mail(adres)
+    // Ktoś na chwilę dorwał telefon i dopisał swój adres: właścicielka musi to zobaczyć i móc cofnąć
+    await phone.mail('zly.duch@example.com')
+    const {data} = await phone.ask('')
+    expect(data.sposoby.map((s: {mail: string}) => s.mail)).toEqual([expect.stringMatching(/^o•••\d@example/), 'z•••h@example.com'])
+    expect(JSON.stringify(data)).not.toContain(adres)
+    expect((await phone.ask('/odepnij', {sposob: data.sposoby[1].id})).data.sposoby).toHaveLength(1)
+    expect(accountWith(g.world, p)?.ways).toEqual([{kind: 'mail', id: adres}])
+    expect((await phone.ask('/odepnij', {sposob: data.sposoby[0].id})).status).toBe(409)
+    expect((await new Urzadzenie().ask('/odepnij', {sposob: data.sposoby[0].id})).status).toBe(409)
   })
 
   it('usunięte zabiera ze sobą dane, a cudzy ruch jedzie dalej', async () => {

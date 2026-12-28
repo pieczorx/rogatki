@@ -70,7 +70,9 @@ export default {
   'Bezpieczna na koncie': 'Safe in your account',
   'Logujesz się przez': 'You sign in with',
   'Kod na e-mail': 'Code by email',
-  'Dodaj drugi sposób': 'Add another way',
+  'Dodaj inny sposób': 'Add another way',
+  Odepnij: 'Remove',
+  'Tak, odepnij': 'Yes, remove it',
   Urządzenia: 'Devices',
   'to urządzenie': 'this device',
   Wyloguj: 'Sign out',
@@ -122,6 +124,7 @@ export default {
   'Tego sposobu tu nie ma': 'You can’t sign in that way here',
   'Obie postacie mają swoje konta. Połącz je albo przejdź na tamto.':
     'Both characters have accounts. Join them, or switch to the other one.',
+  'To ostatni sposób. Najpierw dodaj inny.': 'That’s your last way in. Add another one first.',
   'To jest ta sama postać': 'That’s the same character',
   'Trwa pościg. Najpierw policja, potem papiery.': 'There’s a chase on. Police first, paperwork later.',
   'Łączyć postacie można raz na dobę. Wróć tu jutro.': 'You can only join characters once a day. Come back tomorrow.',

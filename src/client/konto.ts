@@ -1,5 +1,5 @@
 import {reactive, watch} from 'vue'
-import type {Decyzja, Sposob, Urzadzenie, Wybor, Wynik} from '../shared/konto.ts'
+import type {Decyzja, Sposob, StanKonta, Wybor, Wynik} from '../shared/konto.ts'
 import {lang, tr} from '../shared/i18n/tlumacz.ts'
 import {connect, enterAgain, swap} from './net.ts'
 import {forgetMe} from './profile.ts'
@@ -124,27 +124,26 @@ export function zalozPoWejsciu(): void {
   connect()
 }
 
-export const urzadzenia = async (): Promise<Urzadzenie[]> => (await pytaj<{urzadzenia: Urzadzenie[]}>('/api/konto')).urzadzenia
-
-/** `id` jednego urządzenia albo „inne”; oddaje to, co zostało na liście */
-export async function wyloguj(co: string): Promise<Urzadzenie[] | null> {
-  return (await pytam(() => post<{urzadzenia: Urzadzenie[]}>('/wyloguj', {co})))?.urzadzenia ?? null
-}
+export const stanKonta = (): Promise<StanKonta> => pytaj('/api/konto')
+/** `co`: numer jednego urządzenia albo „inne” */
+export const wyloguj = (co: string): Promise<StanKonta | null> => pytam(() => post('/wyloguj', {co}))
+export const odepnij = (sposob: string): Promise<StanKonta | null> => pytam(() => post('/odepnij', {sposob}))
 
 /** Odtąd ta przeglądarka jest nikim i zaczyna od ekranu startowego */
-async function zapomnij(run: () => Promise<unknown>): Promise<void> {
+async function zapomnij(run: () => Promise<unknown>, zdjecia = false): Promise<void> {
   swap.on = true
   if ((await pytam(run)) === null) {
     swap.on = false
     enterAgain(false)
     return
   }
+  if (zdjecia) store.set('rogatki-album', null)
   store.set(ZNAK, null)
   forgetMe()
   location.assign(location.pathname)
 }
 export const wylogujTutaj = (): Promise<void> => zapomnij(() => post('/wyloguj', {co: 'tu'}))
-export const usunWszystko = (): Promise<void> => zapomnij(() => post('/usun', {tak: true}))
+export const usunWszystko = (): Promise<void> => zapomnij(() => post('/usun', {tak: true}), true)
 
 // Serwer mówi przy każdym wejściu, czy ta postać ma konto
 watch(

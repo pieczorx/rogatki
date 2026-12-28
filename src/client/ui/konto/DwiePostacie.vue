@@ -2,7 +2,7 @@
 import {computed, ref} from 'vue'
 import type {Karta, Wybor} from '../../../shared/konto.ts'
 import {say, tr} from '../../../shared/i18n/tlumacz.ts'
-import {decyduj, konto} from '../../konto.ts'
+import {decyduj, konto, odNowa} from '../../konto.ts'
 import Flaga from '../Flaga.vue'
 import Ikona from '../Ikona.vue'
 import Miniatura from '../Miniatura.vue'
@@ -96,6 +96,7 @@ const razem = computed(() => [
         :disabled="konto.czeka"
         @tak="decyduj('tu', 'tu')"
       />
+      <button type="button" class="guzik" :disabled="konto.czeka" @click="odNowa">{{ tr('Nie teraz') }}</button>
     </div>
   </div>
 </template>
@@ -210,6 +211,7 @@ const razem = computed(() => [
 
 .reszta :deep(.guzik) {
   flex: 1;
+  justify-content: center;
   color: var(--granat);
 }
 

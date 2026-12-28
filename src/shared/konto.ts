@@ -46,6 +46,20 @@ export interface Wybor {
 /** `polacz`: jedna z obu. `konto`: zostaje ta z konta. `tu`: zostaje ta z tego urządzenia. */
 export type Decyzja = 'polacz' | 'konto' | 'tu'
 
+/** Jeden z podpiętych sposobów logowania */
+export interface MojSposob {
+  id: string
+  kind: Sposob
+  /** Adres z zasłoniętym środkiem */
+  mail: string | null
+}
+
+/** To, co w panelu konta widać na listach */
+export interface StanKonta {
+  sposoby: MojSposob[]
+  urzadzenia: Urzadzenie[]
+}
+
 export interface Urzadzenie {
   id: string
   /** Na przykład „Chrome, Windows” */

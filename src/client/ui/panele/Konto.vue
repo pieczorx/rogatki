@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, ref, watch} from 'vue'
-import type {Sposob, Urzadzenie} from '../../../shared/konto.ts'
+import type {Sposob, StanKonta} from '../../../shared/konto.ts'
 import {locale, tr} from '../../../shared/i18n/tlumacz.ts'
-import {konto, mozna, odNowa, urzadzenia, usunWszystko, wyloguj, wylogujTutaj} from '../../konto.ts'
+import {konto, mozna, odepnij, odNowa, stanKonta, usunWszystko, wyloguj, wylogujTutaj} from '../../konto.ts'
 import {openPanel, serverNow, ui} from '../../state.ts'
 import {profile} from '../../profile.ts'
 import {uslugi} from '../../uslugi.ts'
@@ -17,21 +17,23 @@ const moje = computed(() => ui.me?.konto ?? null)
 const wybiera = computed(() => konto.krok === 'wybor')
 
 const NAZWY: Record<Sposob, string> = {mail: tr('Kod na e-mail'), google: 'Google', facebook: 'Facebook'}
-const brakuje = computed(() => (['google', 'facebook', 'mail'] as const).filter(w => uslugi[w] && !moje.value?.ways.includes(w)))
+/** Adres da się dołożyć zawsze: tak zmienia się stary na nowy */
+const podpiete = computed(() => (moje.value?.ways ?? []).filter((w): boolean => w !== 'mail'))
+const brakuje = computed(() => (['google', 'facebook', 'mail'] as const).some(w => uslugi[w] && !podpiete.value.includes(w)))
 const dodaje = ref(false)
 
-const lista = ref<Urzadzenie[]>([])
+const stan = ref<StanKonta>({sposoby: [], urzadzenia: []})
+// Serwer przysyła konto od nowa po każdej zmianie, także zrobionej na innym urządzeniu
 watch(
-  () => moje.value?.ways.length,
+  moje,
   async ma => {
     dodaje.value = false
-    // Bez listy panel dalej działa, tylko nie pokaże urządzeń
-    if (ma) lista.value = await urzadzenia().catch(() => [])
+    if (ma) stan.value = await stanKonta().catch(() => stan.value)
   },
   {immediate: true}
 )
-async function wyrzuc(co: string): Promise<void> {
-  lista.value = (await wyloguj(co)) ?? lista.value
+async function zmien(run: Promise<StanKonta | null>): Promise<void> {
+  stan.value = (await run) ?? stan.value
 }
 
 const DZIEN = new Intl.RelativeTimeFormat(locale(), {numeric: 'auto'})
@@ -64,12 +66,23 @@ onBeforeUnmount(() => konto.krok !== 'wybor' && konto.krok !== 'kod' && odNowa()
       <section class="sekcja">
         <h3>{{ tr('Logujesz się przez') }}</h3>
         <ul class="sposoby">
-          <li v-for="way in moje.ways" :key="way" class="wiersz"><Ikona znak="gotowe" /> <span>{{ NAZWY[way] }}</span></li>
+          <li v-for="way in stan.sposoby" :key="way.id" class="wiersz">
+            <Ikona znak="gotowe" />
+            <span class="nazwa">{{ NAZWY[way.kind] }} <small v-if="way.mail">{{ way.mail }}</small></span>
+            <Pewne
+              v-if="stan.sposoby.length > 1"
+              ikona="kosz"
+              :opis="tr('Odepnij')"
+              :pytanie="tr('Tak, odepnij')"
+              :disabled="konto.czeka"
+              @tak="zmien(odepnij(way.id))"
+            />
+          </li>
         </ul>
-        <template v-if="brakuje.length">
-          <Logowanie v-if="dodaje || konto.krok === 'kod'" class="dodaj" :bez="moje.ways" />
+        <template v-if="brakuje">
+          <Logowanie v-if="dodaje || konto.krok === 'kod'" class="dodaj" :bez="podpiete" />
           <button v-else type="button" class="guzik dodaj" @click="dodaje = true">
-            <Ikona znak="plus" /> {{ tr('Dodaj drugi sposób') }}
+            <Ikona znak="plus" /> {{ tr('Dodaj inny sposób') }}
           </button>
         </template>
       </section>
@@ -77,11 +90,11 @@ onBeforeUnmount(() => konto.krok !== 'wybor' && konto.krok !== 'kod' && odNowa()
       <section class="sekcja">
         <h3>{{ tr('Urządzenia') }}</h3>
         <ul>
-          <li v-for="u in lista" :key="u.id">
+          <li v-for="u in stan.urzadzenia" :key="u.id">
             <div class="wiersz">
               <Ikona :znak="u.tu ? 'osoba' : 'telefon'" />
               <span class="nazwa">{{ u.name }} <small>{{ u.tu ? tr('to urządzenie') : kiedy(u.seen) }}</small></span>
-              <button v-if="!u.tu" type="button" class="guzik maly" :disabled="konto.czeka" @click="wyrzuc(u.id)">
+              <button v-if="!u.tu" type="button" class="guzik maly" :disabled="konto.czeka" @click="zmien(wyloguj(u.id))">
                 {{ tr('Wyloguj') }}
               </button>
             </div>
@@ -89,11 +102,11 @@ onBeforeUnmount(() => konto.krok !== 'wybor' && konto.krok !== 'kod' && odNowa()
         </ul>
         <div class="wyloguj">
           <Pewne
-            v-if="lista.length > 2"
+            v-if="stan.urzadzenia.length > 2"
             ikona="klodka"
             :opis="tr('Wyloguj wszystkie inne')"
             :pytanie="tr('Tak, zostaje tylko to')"
-            @tak="wyrzuc('inne')"
+            @tak="zmien(wyloguj('inne'))"
           />
           <Pewne ikona="wysiadz" :opis="tr('Wyloguj się tutaj')" :pytanie="tr('Tak, wychodzę')" @tak="wylogujTutaj" />
         </div>
@@ -174,10 +187,17 @@ onBeforeUnmount(() => konto.krok !== 'wybor' && konto.krok !== 'kod' && odNowa()
 }
 
 .sposoby .wiersz {
-  min-height: 46px;
+  flex-wrap: wrap;
   margin: 0;
+}
+
+/* Na wąskim telefonie pytanie o zgodę schodzi pod nazwę, zamiast ją zasłonić */
+.sposoby .nazwa {
+  flex-basis: 140px;
+}
+
+.sposoby .wiersz > .ikona {
   color: var(--zielen-c);
-  font: 720 21px/1 var(--napis);
 }
 
 .dodaj {

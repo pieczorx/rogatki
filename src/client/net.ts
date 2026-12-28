@@ -106,7 +106,7 @@ on('sms', (sms, from) => {
   phone.ring?.(sms, from)
 })
 on('telefon', state => (phone.state = state))
-on('wylogowano', () => enterAgain())
+on('wylogowano', () => swap.on || enterAgain())
 
 function move(data: Uint8Array): void {
   const steps = readWire(data)
