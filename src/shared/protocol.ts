@@ -7,7 +7,7 @@ import type {Misja} from './misje.ts'
 import type {WorldEvent} from './events.ts'
 import type {FindId} from './finds.ts'
 import type {FishId} from './fish.ts'
-import type {Dir} from './geo.ts'
+import type {Dir, Point} from './geo.ts'
 import type {Order} from './orders.ts'
 import type {Race} from './races.ts'
 import type {Around} from './czynsz.ts'
@@ -53,6 +53,8 @@ export interface PlayerInfo extends Profile {
   title?: TitleId | null
   /** Rzecz ze sklepu, którą się chwali */
   show?: string
+  /** Nosi parasol, który otwiera się w deszczu */
+  parasol?: boolean
 }
 
 export interface CarInfo {
@@ -653,7 +655,7 @@ export type Effect =
   /** Kurier zostawił paczkę; `to` to gracz, na którego czeka */
   | {t: 'kurier'; x: number; y: number; to: number}
   /** Ktoś użył rzeczy ze sklepu, a widzą to wszyscy obok */
-  | {t: 'uzyto'; player: number; item: string; x: number; y: number}
+  | {t: 'uzyto'; player: number; item: string; x: number; y: number; cel?: Point}
 export interface Toast {
   text: Msg
   tone: 'info' | 'dobrze' | 'zle'

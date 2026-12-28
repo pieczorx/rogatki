@@ -97,7 +97,7 @@ export class Stroll {
   }
 
   /** Zwraca, czy biegnie; daleką drogę pokonuje biegiem */
-  step(at: {x: number; y: number}, dt: number): boolean {
+  step(at: {x: number; y: number}, dt: number, swim = SWIM_SPEED): boolean {
     const goal = this.#path[0]
     if (!goal) return false
     const dx = goal.x - at.x
@@ -105,7 +105,7 @@ export class Stroll {
     const far = Math.hypot(dx, dy)
     const wet = world.swims(at.x, at.y)
     const run = !wet && this.#path.length > 5
-    const step = (wet ? SWIM_SPEED : run ? RUN_SPEED : WALK_SPEED) * dt
+    const step = (wet ? swim : run ? RUN_SPEED : WALK_SPEED) * dt
     if (far < Math.max(0.12, step)) {
       this.#path.shift()
       return run

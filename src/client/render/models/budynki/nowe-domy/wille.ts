@@ -647,7 +647,7 @@ export const willasopocka = odmiany(2, (s, v, random) => {
 })
 
 /** Willa przy garażu: sześć bram, sześć aut i jedna szczoteczka do zębów */
-export const willagarazowa = odmiany(2, (s, v, random) => {
+export const willagarazowa = odmiany(2, (s, v) => {
   const [mur, a] = v ? ['#3a3d45', '#c98a4b'] : ['#f2f0ea', '#33343c']
   paving(s, 0, 0, 1.99, 1.99, 0.4, '#b9b5ac')
   // Garaż na całą szerokość

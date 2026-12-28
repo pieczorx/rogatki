@@ -8,9 +8,14 @@ import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {GEARS} from '../src/shared/characters.ts'
 import {ROADS} from '../src/shared/drogi.ts'
 import budynki from '../src/shared/i18n/en/budynki.ts'
+import en from '../src/shared/i18n/en/index.ts'
 import pojazdy from '../src/shared/i18n/en/pojazdy.ts'
+import uslugi from '../src/shared/i18n/en/uslugi.ts'
 import type {Dict} from '../src/shared/i18n/tlumacz.ts'
 import {FUELS} from '../src/shared/jazda.ts'
+
+/** Nowsze części gry trzymają swoje napisy we własnych plikach, więc szuka się w całym słowniku */
+const all: Dict = en
 
 const names = (list: readonly {name: string}[]): string[] => list.map(x => x.name)
 const jokes = (list: readonly {joke: string}[]): string[] => list.map(x => x.joke)
@@ -41,16 +46,16 @@ const PARTS: readonly {dict: Dict; lists: string[][]; rest: string[]}[] = [
 it('każdy napis z katalogów ma angielski wpis i żaden wpis nie jest zbędny', () => {
   for (const {dict, lists, rest} of PARTS) {
     const wanted = new Set([...lists.flat(), ...rest])
-    expect([...wanted].filter(text => !dict[text]?.trim())).toEqual([])
+    expect([...wanted].filter(text => !all[text]?.trim())).toEqual([])
     expect(Object.keys(dict).filter(key => !wanted.has(key))).toEqual([])
   }
 })
 
 it('angielskie nazwy w jednym spisie się nie powtarzają', () => {
-  for (const {dict, lists} of PARTS) {
+  for (const {lists} of PARTS) {
     for (const list of lists) {
       const polish = [...new Set(list)]
-      const english = polish.map(name => dict[name]!.toLowerCase())
+      const english = polish.map(name => all[name]!.toLowerCase())
       expect(polish.filter((_, i) => english.indexOf(english[i]!) !== i)).toEqual([])
     }
   }
@@ -59,7 +64,7 @@ it('angielskie nazwy w jednym spisie się nie powtarzają', () => {
 it('polskie litery zostają tylko w nazwach własnych', () => {
   const PROPER =
     /Łódź|Kraków|Gdańsk|Poznań|Wrocław|Toruń|Częstochowa|Gorzów Wielkopolski|Grudziądz|Elbląg|Mińsk|Świebodzin|Świętokrzyski|Kościuszko|Stańczyki/g
-  for (const {dict} of PARTS) {
+  for (const dict of [...PARTS.map(p => p.dict), uslugi]) {
     for (const [key, text] of Object.entries(dict)) expect(text.replaceAll(PROPER, ''), key).not.toMatch(/[ąćęłńóśźż]/i)
   }
 })

@@ -1,6 +1,6 @@
 import {autoType} from '../../shared/catalog/auta.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
-import {FUELS, isWear, type ItemType, ITEMS, shelfOf} from '../../shared/catalog/rzeczy.ts'
+import {FUELS, isWear, type ItemType, ITEMS, perkOf, shelfOf} from '../../shared/catalog/rzeczy.ts'
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import type {GearId} from '../../shared/characters.ts'
 import {chunkAt, clamp, distance} from '../../shared/geo.ts'
@@ -19,11 +19,10 @@ import {
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import type {ShopDetails} from '../../shared/protocol.ts'
 import {type Game, refuse} from '../game.ts'
-import {startle} from '../sim/crossings.ts'
-import {calm} from '../sim/events.ts'
 import {biomeAt, offerAt, sellAt} from '../sim/rynek.ts'
 import type {Building, Player} from '../types.ts'
 import {addGear} from './fun.ts'
+import {needRested, SKUTKI} from './rzeczy.ts'
 import {amount, type Doer, int, needLevel, needReach, text} from './wejscie.ts'
 
 /** Tyle odwiedzonych sklepów pamięta telefon */
@@ -135,6 +134,7 @@ export function giveItem(g: Game, p: Player, i: ItemType, count: number): void {
   else {
     p.items[i.id] = (p.items[i.id] ?? 0) + count
     g.tell(p, {items: p.items, ...(i.id === 'telefon' && {phone: true})})
+    if (i.id === 'parasol-groszki') g.showPlayer(p)
   }
   g.world.touch('gracz', p)
 }
@@ -226,8 +226,6 @@ function store(g: Game, p: Player, id: number): void {
 
 // --- Używanie ---
 
-const FOAM_REACH = 6
-
 function use(g: Game, p: Player, id: string): void {
   const item = ITEMS.get(id)
   if (!item || !p.items[id]) return refuse('Tego nie masz')
@@ -238,25 +236,27 @@ function use(g: Game, p: Player, id: string): void {
     g.world.touch('gracz', p)
     return
   }
-  if (!item.once) refuse('To działa samo, wystarczy mieć')
+  if (item.sama) refuse('Zużyje się samo, gdy przyjdzie pora')
+  if (item.co !== undefined) needRested(g, p, item)
+  else if (!item.once) refuse('To działa samo, wystarczy mieć')
   // Paliwo przelewa do baku moduł aut, który dostaje tę czynność pierwszy
   if (FUELS.has(id)) refuse('Podejdź z tym do auta, które stanęło')
   if (!g.ready(p, 'uzyj', 500)) return
+  const cel = SKUTKI[id]?.(g, p)
   if (item.buff) {
     const {trait, k, s} = item.buff
+    const longer = item.kind === 'jedzenie' ? perkOf(p.items, 'sytosc') : 1
     const {buffs} = g.sessions.get(p.id)!
-    buffs[trait] = {k, until: g.time + s * 1000}
+    buffs[trait] = {k, until: g.time + s * longer * 1000}
     g.tell(p, {buffs})
   }
-  if (id === 'gasnica') {
-    for (const o of g.world.obstacles.values())
-      if (distance(o.x + 0.5, o.y + 0.5, p.x, p.y) < FOAM_REACH) for (let i = 0; i < 3; i++) startle(g, p, o.x + 0.5, o.y + 0.5)
-    calm(g, p, p.x, p.y, 4, 4)
+  if (item.co !== undefined) g.ready(p, `co:${id}`, item.co * 1000)
+  else {
+    if (!--p.items[id]!) delete p.items[id]
+    g.tell(p, {items: p.items})
+    g.world.touch('gracz', p)
   }
-  if (!--p.items[id]!) delete p.items[id]
-  g.tell(p, {items: p.items})
-  g.world.touch('gracz', p)
-  g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'uzyto', player: p.id, item: id, x: p.x, y: p.y})
+  g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'uzyto', player: p.id, item: id, x: p.x, y: p.y, ...(cel && {cel})})
 }
 
 /** Zakupy, używanie rzeczy, targ z towarami krain i skład */

@@ -4,6 +4,7 @@ import type {GearId} from '../../../shared/characters.ts'
 import {Shape, shade, type Vec} from '../kit.ts'
 import {write} from './napisy.ts'
 import {gearShape} from './rybki.ts'
+import {NOWE_RZECZY_3D} from './rzeczy-nowe/index.ts'
 import {findShape} from './skarby.ts'
 import {beam, decal, disc, stick, turned} from './tools.ts'
 
@@ -1977,6 +1978,6 @@ const raz = (klucz: string, zrob: () => Shape): Shape => {
 }
 
 /** Czy da się to narysować jako osobną rzecz; ubrania wiszą na postaci */
-export const hasShape = (id: string): boolean => Object.hasOwn(RZECZY, id) || ITEMS.get(id)?.kind === 'pojazd'
-export const itemShape = (id: string): Shape => raz(id, () => (id.startsWith('gear:') ? gearShape(id.slice(5) as GearId) : RZECZY[id]!()))
+export const hasShape = (id: string): boolean => Object.hasOwn(RZECZY, id) || Object.hasOwn(NOWE_RZECZY_3D, id) || ITEMS.get(id)?.kind === 'pojazd'
+export const itemShape = (id: string): Shape => raz(id, () => (id.startsWith('gear:') ? gearShape(id.slice(5) as GearId) : (RZECZY[id] ?? NOWE_RZECZY_3D[id])!()))
 export const goodsShape = (id: RegionGoods): Shape => raz(`towar:${id}`, TOWARY[id])

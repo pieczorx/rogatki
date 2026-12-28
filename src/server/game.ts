@@ -1,10 +1,12 @@
 import {SOURCE} from '../shared/i18n/jezyki.ts'
 import {type Msg, msg, translate} from '../shared/i18n/tlumacz.ts'
-import {EXPLORE_REWARD, levelFor, OFFLINE_MS, RUN_SPEED, SIGHT, START_MONEY, SWIM_SPEED} from '../shared/balance.ts'
+import {EXPLORE_REWARD, levelFor, OFFLINE_MS, RUN_SPEED, SIGHT, START_MONEY} from '../shared/balance.ts'
 import {affordableLook, type Buffs, perkOf, traitOf} from '../shared/catalog/rzeczy.ts'
 import {CHAT_LENGTH, cleanLook, cleanName, DEFAULT_LOOK, type GearId, GEARS} from '../shared/characters.ts'
 import {cleanCountry} from '../shared/kraje.ts'
-import type {WorldEvent} from '../shared/events.ts'
+import {weatherIn} from '../shared/biomy.ts'
+import {landPace, swimPace} from '../shared/dzialanie.ts'
+import {type WorldEvent, weatherNow} from '../shared/events.ts'
 import {CHUNK, chunkAt, chunkKey, chunkOf, clamp, DX, DY, hasDir, inChunks, inWorld, SIDES, tileKey, toChunk} from '../shared/geo.ts'
 import {bridgeType, bridgeUnder} from '../shared/catalog/mosty.ts'
 import {GOALS, type Stat} from '../shared/goals.ts'
@@ -372,9 +374,11 @@ export class Game {
     const p = s.player
     // Trafienie pomidorem klient liczy dokładnie, a serwer z zapasem, bo wieść o nim idzie przez sieć
     const wet = this.canSwim(x, y)
-    const fit = traitOf(p.items, s.buffs, 'bieg', this.time)
+    const fit = landPace(p.items, s.buffs, this.time, () =>
+      weatherIn(this.world.biome(Math.floor(p.x), Math.floor(p.y)), weatherNow(this.time))
+    )
     // Kawa i trampki pomagają nogom, a nie pływaniu
-    const legs = wet && this.canSwim(p.x, p.y) ? SWIM_SPEED : RUN_SPEED * (p.gear ? GEARS[p.gear].speed : 1) * fit
+    const legs = wet && this.canSwim(p.x, p.y) ? swimPace(p.items) : RUN_SPEED * (p.gear ? GEARS[p.gear].speed : 1) * fit
     const pace = legs * (s.slowUntil > this.time ? 0.8 : 1)
     s.stride = Math.min(pace * 1.5, s.stride + ((this.time - s.strideAt) / 1000) * pace * 1.15)
     s.strideAt = this.time
@@ -813,6 +817,7 @@ export class Game {
       ...(p.statek !== null && {statek: p.statek}),
       ...(title && {title}),
       ...(p.show && {show: p.show}),
+      ...(p.items['parasol-groszki'] && {parasol: true}),
       ...(p.gear && riding === null && {gear: p.gear}),
       ...(activity && {activity})
     }

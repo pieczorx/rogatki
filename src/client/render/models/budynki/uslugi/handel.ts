@@ -1035,7 +1035,7 @@ export const biuropodrozy = odmiany(3, (s, v, random) => {
 })
 
 /** Sklep ogrodniczy: szklarnia, sadzonki i krasnal, który widział więcej, niż mówi */
-export const ogrodniczy = odmiany(2, (s, v, random) => {
+export const ogrodniczy = odmiany(2, (s, v) => {
   lawn(s, 0, 0, 1.99, 1.99, '#8fb04c')
   paving(s, 0.1, 0.5, 1.7, 0.86, 0.29, '#c9bda6', 1)
   // Szklarnia w osi

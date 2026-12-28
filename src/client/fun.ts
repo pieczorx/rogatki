@@ -4,9 +4,10 @@ import {ANIMAL_STAMPS, couldLive, isAnimal, PHOTO_RANGE, type PhotoScene, type S
 import {traitOf} from '../shared/catalog/rzeczy.ts'
 import {GEAR_PRICE, GIFT_REACH, REACH, SHOP_RANGE, SLOW, SLOW_MS, THROW_MS, THROW_RANGE} from '../shared/balance.ts'
 import {type GearId, GEARS, type GestureId} from '../shared/characters.ts'
-import type {BiomeId} from '../shared/biomy.ts'
+import {type BiomeId, weatherIn} from '../shared/biomy.ts'
 import {yearAt} from '../shared/climate.ts'
-import {ghostAt, PIGEON_REACH} from '../shared/events.ts'
+import {ghostAt, PIGEON_REACH, weatherNow} from '../shared/events.ts'
+import {landPace} from '../shared/dzialanie.ts'
 import {FIND_REACH, findOf, type FindSpot} from '../shared/finds.ts'
 import {waterNear} from '../shared/fish.ts'
 import {isWater} from '../shared/worldgen.ts'
@@ -100,7 +101,8 @@ export class Fun {
   get pace(): number {
     const {me} = ui
     const gear = me?.gear
-    const fit = me ? traitOf(me.items, me.buffs, 'bieg', serverNow()) : 1
+    const time = serverNow()
+    const fit = me ? landPace(me.items, me.buffs, time, () => weatherIn(this.#biome(), weatherNow(time))) : 1
     return (gear ? GEARS[gear].speed : 1) * (performance.now() < party.slowUntil ? SLOW : 1) * fit
   }
 

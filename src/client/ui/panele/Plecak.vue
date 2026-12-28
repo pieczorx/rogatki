@@ -15,16 +15,21 @@ const rzeczy = computed(() =>
     ile > 0 && ITEMS.has(id) ? [{...ITEMS.get(id)!, ile}] : []
   )
 )
-const doUzycia = computed(() => rzeczy.value.filter(i => i.once))
+const doUzycia = computed(() => rzeczy.value.filter(usable))
 const naPokaz = computed(() => rzeczy.value.filter(i => i.show).toSorted((a, b) => b.price - a.price))
-const sprzet = computed(() => rzeczy.value.filter(i => !i.once && !i.show))
+const sprzet = computed(() => rzeczy.value.filter(i => !usable(i) && !i.show))
 const towar = (z: Partial<Record<Goods, number>> | undefined): [Goods, number][] =>
   (Object.entries(z ?? {}) as [Goods, number][]).filter(([, n]) => n >= 1)
 const wPlecaku = computed(() => towar(ui.me?.bag))
 const wSkladzie = computed(() => towar(ui.me?.depot))
 const pusto = computed(() => !rzeczy.value.length && !wPlecaku.value.length && !wSkladzie.value.length)
 
-const PICIE = new Set(['kawa', 'kompot', 'energetyk'])
+const PICIE = new Set(
+  (
+    'kawa kompot energetyk oranzada woda-ogorki lemoniada-szklanka mleko kefir herbata nalewka kakao izotonik ' +
+    'piwo yerba bubbletea matcha koktajl wino szampan-butelka'
+  ).split(' ')
+)
 const uzyj = (id: string): void => void act({t: 'uzyj', item: id})
 </script>
 
@@ -66,7 +71,10 @@ const uzyj = (id: string): void => void act({t: 'uzyj', item: id})
       <ul>
         <li v-for="i in sprzet" :key="i.id" class="wiersz">
           <Rzecz :id="i.id" :wys="50" />
-          <span class="co"><strong>{{ tr(i.name) }}</strong> <span class="cicho">{{ say(whatFor(i) ?? '') }}</span></span>
+          <span class="co"
+            ><strong>{{ i.ile > 1 ? tr('{nazwa}, {n} szt.', {nazwa: msg(i.name), n: i.ile}) : tr(i.name) }}</strong>
+            <span class="cicho">{{ say(whatFor(i) ?? '') }}</span></span
+          >
         </li>
       </ul>
     </section>
