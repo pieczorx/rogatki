@@ -32,7 +32,7 @@ interface Ride extends Trip {
   motion: Motion | null
   keys: readonly number[]
   holds: Set<number> | null
-  grants: Set<number> | null
+  grants: number[] | null
 }
 const NONE: readonly number[] = []
 
@@ -50,6 +50,8 @@ export class Occupancy {
   /** Pola od semafora do następnego semafora i odwrotnie: które semafory pilnują pola */
   readonly sections = new Map<number, number[]>()
   readonly watch = new Map<number, Set<number>>()
+  /** Semafor -> pole, przez które ostatnio był czerwony */
+  readonly blocked = new Map<number, number>()
   /** Zarobek na cudzych pociągach, zanim pokaże go jeden napis */
   readonly income = new Map<number, {tory: number; bilety: number}>()
   started = false
@@ -149,17 +151,21 @@ export class Occupancy {
 
   grant(t: Train, signal: number): void {
     this.granted.set(signal, t)
-    ;(this.#ride(t).grants ??= new Set()).add(signal)
+    const mine = (this.#ride(t).grants ??= [])
+    if (!mine.includes(signal)) mine.push(signal)
     this.refresh(signal)
   }
 
-  grants(t: Train): Iterable<number> {
+  /** Lista zmienia się w miejscu, więc kto coś z niej oddaje, idzie po kopii */
+  grants(t: Train): readonly number[] {
     return this.#ride(t).grants ?? NONE
   }
 
   revoke(t: Train, signal: number): void {
     if (this.granted.get(signal) === t) this.granted.delete(signal)
-    this.#ride(t).grants?.delete(signal)
+    const mine = this.#ride(t).grants
+    const at = mine?.indexOf(signal) ?? -1
+    if (at >= 0) mine!.splice(at, 1)
     this.refresh(signal)
   }
 
@@ -176,7 +182,7 @@ export class Occupancy {
       this.changed.add(key)
     }
     ride.holds = null
-    for (const signal of ride.grants ?? NONE) this.revoke(t, signal)
+    for (const signal of [...(ride.grants ?? NONE)]) this.revoke(t, signal)
     ride.red = ride.defy = ride.plan = null
   }
 

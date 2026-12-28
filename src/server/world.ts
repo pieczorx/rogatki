@@ -1,5 +1,5 @@
 import {PLOT, STATION_TOWN_REACH} from '../shared/balance.ts'
-import type {BiomeId} from '../shared/biomy.ts'
+import {BIOME_IDS, type BiomeId} from '../shared/biomy.ts'
 import {BUILDINGS, type BuildingType, buildingType} from '../shared/catalog/buildings.ts'
 import {type BridgeType, bridgeType} from '../shared/catalog/mosty.ts'
 import {wardrobeWith} from '../shared/catalog/rzeczy.ts'
@@ -14,6 +14,7 @@ import {
   DX,
   DY,
   opposite,
+  inWorld,
   type Point,
   SIDES,
   tileIndex,
@@ -118,6 +119,10 @@ class Grid {
 }
 
 const NONE: Building[] = []
+/** Po tylu turach zapisu w bazie jest każde położenie, czyli najdalej po kilkunastu sekundach */
+const TURNS = 5
+/** Tyle zapis może zająć w jednym takcie */
+const SLICE_MS = 4
 
 const addTo = (map: Map<number, Set<number>>, key: number, id: number): void => {
   const set = map.get(key)
@@ -213,9 +218,10 @@ export class World implements TileView, LandView, PasyView {
   readonly bridgeAt = new Map<number, number>()
   /** Działka -> budynki, które choć jednym polem na niej stoją */
   readonly plotBuildings = new Map<number, Set<number>>()
-  /** Gracz -> jego budynki i jego działki */
+  /** Gracz -> jego budynki, działki i przystanki */
   readonly estates = new Map<number, Set<number>>()
   readonly land = new Map<number, Set<number>>()
+  readonly stops = new Map<number, Set<number>>()
   /** Gracz -> jego drobiazgi */
   readonly trinkets = new Map<number, Set<number>>()
   /** Akty własności według terminu. Wpisy przedłużonych działek zostają i odpadają dopiero, gdy przyjdzie ich pora. */
@@ -246,11 +252,16 @@ export class World implements TileView, LandView, PasyView {
   now: number | undefined
 
   readonly #chunks = new Map<number, Chunk>()
+  /** Numer krainy powiększony o jeden; zero znaczy, że nikt jeszcze nie pytał */
+  readonly #biomes = new Map<number, Uint8Array>()
   readonly #sites = new Set<number>()
   readonly #heads = new Map<number, Point>()
   readonly #dirtyChunks = new Set<Chunk>()
   readonly #dirty = new Map<Kind, Map<number, object>>()
   readonly #removed = new Map<Kind, Set<number>>()
+  /** Co się tylko przesunęło: idzie do bazy po trochu, najdawniejsze najpierw */
+  readonly #moved = new Map<Kind, Map<number, {id: number}>>()
+  #writing: Generator<void> | null = null
   #meta: Record<string, string> = {}
   #nextId: number
   #last: Chunk | null = null
@@ -339,6 +350,17 @@ export class World implements TileView, LandView, PasyView {
     this.#touch(kind, thing.id, thing)
   }
 
+  /**
+   * Zmieniło się tylko położenie. Tłum i pociągi w drodze robią to bez przerwy, a po awarii nikomu nie zaszkodzi
+   * parę sekund spaceru od nowa, więc baza dowiaduje się o tym rzadziej niż o pieniądzach.
+   */
+  moved(kind: Kind, thing: {id: number}): void {
+    if (this.#dirty.get(kind)?.has(thing.id) || (kind === 'gracz' && this.players.get(thing.id) !== thing)) return
+    const map = this.#moved.get(kind)
+    if (map) map.set(thing.id, thing)
+    else this.#moved.set(kind, new Map([[thing.id, thing]]))
+  }
+
   /** Wykreśla z bazy rzecz, której nie ma w żadnym indeksie świata */
   forget(kind: Kind, id: number): void {
     this.#forget(kind, id)
@@ -349,6 +371,7 @@ export class World implements TileView, LandView, PasyView {
     if (kind === 'gracz' && this.players.get(id) !== thing) return
     // Przebudowany budynek zachowuje numer: skasowany przed chwilą wraca, więc zapis nie może go usunąć
     this.#removed.get(kind)?.delete(id)
+    this.#moved.get(kind)?.delete(id)
     const map = this.#dirty.get(kind)
     if (map) map.set(id, thing)
     else this.#dirty.set(kind, new Map([[id, thing]]))
@@ -356,6 +379,7 @@ export class World implements TileView, LandView, PasyView {
 
   #forget(kind: Kind, id: number): void {
     this.#dirty.get(kind)?.delete(id)
+    this.#moved.get(kind)?.delete(id)
     const set = this.#removed.get(kind)
     if (set) set.add(id)
     else this.#removed.set(kind, new Set([id]))
@@ -363,25 +387,82 @@ export class World implements TileView, LandView, PasyView {
 
   get unsaved(): number {
     let n = this.#dirtyChunks.size + Object.keys(this.#meta).length
-    for (const m of this.#dirty.values()) n += m.size
+    for (const m of [...this.#dirty.values(), ...this.#moved.values()]) n += m.size
     for (const s of this.#removed.values()) n += s.size
     return n
   }
 
+  /** Zapisuje wszystko od razu */
   save(): void {
+    while (this.#writing) this.saveSome(Infinity)
+    for (const [kind, things] of this.#moved) for (const [id, thing] of things) this.#touch(kind, id, thing)
     if (!this.unsaved) return
+    for (const job = this.#write(false); !job.next().done;);
+  }
+
+  /** Zapis po odrobinie, najwyżej `ms` naraz, żeby gra nie stanęła. Zwraca true, gdy wszystko z tej tury jest już w bazie. */
+  saveSome(ms = SLICE_MS): boolean {
+    if (!this.#writing && !this.unsaved) return true
+    this.#writing ??= this.#write(true)
+    const until = performance.now() + ms
+    try {
+      do {
+        if (!this.#writing.next().done) continue
+        this.#writing = null
+        return true
+      } while (performance.now() < until)
+      return false
+    } catch (error) {
+      this.#writing = null
+      throw error
+    }
+  }
+
+  /** Część tego, co się przesunęło: tyle, żeby każde położenie trafiło do bazy najdalej po `TURNS` turach */
+  *#oldest(taken: [Kind, {id: number}][]): Generator<readonly [Kind, number, object]> {
+    for (const [kind, things] of this.#moved) {
+      let left = Math.ceil(things.size / TURNS)
+      for (const [id, thing] of things) {
+        if (left-- <= 0) break
+        things.delete(id)
+        taken.push([kind, thing])
+        yield [kind, id, thing]
+      }
+    }
+  }
+
+  *#write(movement: boolean): Generator<void> {
+    const chunks = [...this.#dirtyChunks]
     const changes: Changes = {
       meta: this.#meta,
-      chunks: new Map([...this.#dirtyChunks].map(c => [c.key, packChunk(c)])),
-      put: this.#dirty,
-      remove: this.#removed
+      chunks: new Map(chunks.map(c => [c.key, packChunk(c)])),
+      put: new Map(this.#dirty),
+      remove: new Map(this.#removed)
     }
-    this.store.save(changes)
-    // Dopiero po udanym zapisie, żeby błąd dysku nie zgubił zmian
     this.#meta = {}
     this.#dirtyChunks.clear()
     this.#dirty.clear()
     this.#removed.clear()
+    const taken: [Kind, {id: number}][] = []
+    let done = false
+    try {
+      if (movement) yield* this.store.write(changes, this.#oldest(taken))
+      else this.store.save(changes)
+      done = true
+    } finally {
+      if (!done) {
+        this.#takeBack(changes, chunks)
+        for (const [kind, thing] of taken) if (!this.#removed.get(kind)?.has(thing.id)) this.moved(kind, thing)
+      }
+    }
+  }
+
+  /** Zapis się nie udał: jego zmiany czekają na następny razem z tymi, które przyszły później */
+  #takeBack({meta, put, remove}: Changes, chunks: readonly Chunk[]): void {
+    this.#meta = {...meta, ...this.#meta}
+    for (const c of chunks) this.#dirtyChunks.add(c)
+    for (const [kind, things] of put) for (const [id, thing] of things) if (!this.#removed.get(kind)?.has(id)) this.#touch(kind, id, thing)
+    for (const [kind, ids] of remove) for (const id of ids) if (!this.#dirty.get(kind)?.has(id)) this.#forget(kind, id)
   }
 
   // --- Kawałki ---
@@ -459,8 +540,18 @@ export class World implements TileView, LandView, PasyView {
     return this.#tile(x, y).kind[tileIndex(x, y)] as Terrain
   }
 
+  /** Kraina się nie zmienia, a liczy się długo i pyta o nią każdy krok gracza */
   biome(x: number, y: number): BiomeId {
-    return this.gen.biome(x, y)
+    if (!inWorld(x, y)) return this.gen.biome(x, y)
+    const key = chunkAt(x, y)
+    let cell = this.#biomes.get(key)
+    if (!cell) this.#biomes.set(key, (cell = new Uint8Array(CHUNK_TILES)))
+    const i = tileIndex(x, y)
+    const known = cell[i]!
+    if (known) return BIOME_IDS[known - 1]!
+    const id = this.gen.biome(x, y)
+    cell[i] = BIOME_IDS.indexOf(id) + 1
+    return id
   }
 
   rail(x: number, y: number): number {
@@ -796,6 +887,7 @@ export class World implements TileView, LandView, PasyView {
   #indexStation(s: Station): void {
     this.stations.set(s.id, s)
     this.stationGrid.add(s.x, s.y, s.id)
+    addTo(this.stops, s.owner, s.id)
     this.stationAt.set(tileKey(s.x, s.y), s.id)
     if (!s.waski) this.occupied.set(tileKey(s.x + DX[s.side], s.y + DY[s.side]), -s.id)
   }
@@ -810,6 +902,7 @@ export class World implements TileView, LandView, PasyView {
     this.stations.delete(s.id)
     this.stir(s.x, s.y)
     this.stationGrid.remove(s.x, s.y, s.id)
+    this.stops.get(s.owner)?.delete(s.id)
     this.stationAt.delete(tileKey(s.x, s.y))
     if (!s.waski) this.occupied.delete(tileKey(s.x + DX[s.side], s.y + DY[s.side]))
     this.#forget('stacja', s.id)
@@ -931,7 +1024,7 @@ export class World implements TileView, LandView, PasyView {
     }
     a.x = x
     a.y = y
-    if (a.owner) this.touch('auto', a)
+    if (a.owner) this.moved('auto', a)
   }
 
   removeAuto(a: Auto): void {
@@ -959,7 +1052,7 @@ export class World implements TileView, LandView, PasyView {
     }
     s.x = x
     s.y = y
-    this.touch('statek', s)
+    this.moved('statek', s)
   }
 
   removeStatek(s: Statek): void {

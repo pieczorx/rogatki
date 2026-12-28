@@ -3,11 +3,11 @@ import {monitorEventLoopDelay} from 'node:perf_hooks'
 import type {Server as HttpServer} from 'node:http'
 import {Server, type Socket} from 'socket.io'
 import * as parser from 'socket.io-msgpack-parser'
-import {type ChunkInfo, type ClientEvents, type SocketEvents, TICK_MS} from '../shared/protocol.ts'
+import {type ClientEvents, type PackedChunk, type SocketEvents, TICK_MS} from '../shared/protocol.ts'
 import {joinWire} from '../shared/wire.ts'
 import {Game} from './game.ts'
 import type {Emit, Outbox} from './types.ts'
-import {raw} from './raw.ts'
+import {packChunk, raw} from './raw.ts'
 import type {World} from './world.ts'
 
 interface SocketData {
@@ -36,7 +36,7 @@ const pack = (events: Emit[]): Buffer => Buffer.from(JSON.stringify(events))
 export interface Load {
   online: number
   trains: number
-  /** Ostatnia minuta: średni, prawie najgorszy i najgorszy takt oraz zapis, w milisekundach */
+  /** Ostatnia minuta: średni, prawie najgorszy i najgorszy takt oraz cały ostatni zapis, rozłożony na takty, w milisekundach */
   step: number
   p99: number
   worst: number
@@ -56,12 +56,14 @@ export class Hub {
   readonly #world: World
   readonly #byChunk = new Map<number, Emit[]>()
   readonly #personal = new Map<number, Emit[]>()
-  readonly #chunks = new Map<number, ChunkInfo[]>()
+  readonly #chunks = new Map<number, PackedChunk[]>()
   #everyone: Emit[] = []
   #online = 0
   #next = performance.now() + TICK_MS
   #timer: ReturnType<typeof setTimeout> | undefined
   #savedAt = 0
+  #saving = false
+  #savingMs = 0
   #steps: number[] = []
   #save = 0
   readonly #lag = monitorEventLoopDelay({resolution: 10})
@@ -89,7 +91,7 @@ export class Hub {
         }
         // Wejście w nowy teren to kilka kawałków naraz: lecą razem, zaraz po bieżącej pracy
         if (!this.#chunks.size) queueMicrotask(() => this.#sendChunks())
-        add(this.#chunks, id, event[1])
+        add(this.#chunks, id, packChunk(event[1]))
       },
       all: (...event) => void this.#everyone.push(event),
       kick: (id, key) => {
@@ -247,22 +249,31 @@ export class Hub {
     } catch (error) {
       console.error('[takt]', error)
     }
+    if (this.#saving || from - this.#savedAt > SAVE_MS) this.#saveSome(from)
     this.#steps.push(performance.now() - from)
     if (this.#steps.length > 600) this.#steps.shift()
-    if (from - this.#savedAt > SAVE_MS) {
-      this.#savedAt = from
-      try {
-        this.#world.save()
-      } catch (error) {
-        console.error('[zapis]', error)
-      }
-      this.#save = performance.now() - from
-    }
     const now = performance.now()
     this.#next += TICK_MS
     // Po dłuższym zacięciu nie nadrabiamy taktów hurtem, bo zacięłoby się jeszcze bardziej
     if (this.#next < now) this.#next = now + 1
     this.#timer = setTimeout(this.#loop, this.#next - now)
+  }
+
+  /** Cały zapis naraz zatrzymałby grę na kilkadziesiąt milisekund, więc idzie po kawałku */
+  #saveSome(now: number): void {
+    if (!this.#saving) {
+      this.#savedAt = now
+      this.#savingMs = 0
+    }
+    const from = performance.now()
+    this.#saving = false
+    try {
+      this.#saving = !this.#world.saveSome()
+    } catch (error) {
+      console.error('[zapis]', error)
+    }
+    this.#savingMs += performance.now() - from
+    if (!this.#saving) this.#save = this.#savingMs
   }
 
   #sendChunks(): void {

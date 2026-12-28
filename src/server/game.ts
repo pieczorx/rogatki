@@ -147,6 +147,8 @@ export interface Session {
   buffs: Buffs
   /** Do tej chwili nic nie może go rozjechać */
   safeUntil: number
+  /** Gdzie był w poprzednim takcie; `safe` to chwila na zejście z torów po przeniesieniu */
+  was: {x: number; y: number; safe: number} | null
   /** Od kiedy płynie nad głębią; 0 = nie płynie */
   deepSince: number
   /** Przepłynięte pola, których jeszcze nie ma w liczniku */
@@ -199,13 +201,14 @@ export class Game {
   readonly #writers = new Map<number, WireWriter>()
   /** Gracze według kawałka, na którym stoją */
   readonly #around = new Map<number, Set<Session>>()
-  /** Opisy kawałków z jednej chwili: w tłumie kilka osób naraz wchodzi w to samo miejsce */
+  /** Opisy kawałków z jednej chwili: w tłumie kilka osób naraz wchodzi w to samo miejsce. Null, gdy świat akurat się rusza. */
   #still: Map<number, ChunkInfo> | null = null
 
   constructor(world: World, out: Outbox, clock: () => number = Date.now, random: () => number = Math.random) {
     this.world = world
     this.track = new Occupancy(world.znaki)
-    this.out = out
+    // Co ktoś zobaczył jako zmianę, to nie jest już takie jak w gotowym opisie
+    this.out = {...out, chunk: (key, ...event) => (this.stale(key), out.chunk(key, ...event))}
     this.clock = clock
     this.random = random
     this.time = world.now = clock()
@@ -289,6 +292,7 @@ export class Game {
       immuneUntil: 0,
       buffs: {},
       safeUntil: 0,
+      was: null,
       deepSince: 0,
       swum: 0,
       stowed: null
@@ -475,10 +479,17 @@ export class Game {
     if (s.center !== s.here) this.#look(s)
   }
 
+  /** W kawałku coś się zmieniło, więc jego opis z tej chwili jest nieaktualny */
+  stale(key: number): void {
+    this.#still?.delete(key)
+  }
+
   /** Spis graczy na kawałkach */
   #place(s: Session): void {
     const here = chunkAt(s.player.x, s.player.y)
+    this.stale(here)
     if (here === s.here) return
+    this.stale(s.here)
     this.#around.get(s.here)?.delete(s)
     s.here = here
     const all = this.#around.get(here)
@@ -765,7 +776,9 @@ export class Game {
       stepPicks(this)
       stepTrials(this)
     }
+    this.#still = new Map()
     stepAccidents(this)
+    this.#still = null
     stepTramwaje(this)
     if (this.tick % 3 === 0) for (const t of this.world.trains.values()) exchange(this, t, dt * 3)
     if (this.tick % 5 === 0) this.#explorers()
@@ -845,7 +858,7 @@ export class Game {
       sent.set(key, n + 1)
       this.#walked.delete(p)
       this.#wandered.add(p)
-      this.world.touch('gracz', p)
+      this.world.moved('gracz', p)
       this.#writer(chunkAt(p.x, p.y)).player({id: p.id, x: p.x, y: p.y, run: s.run})
       if (s.center !== chunkAt(p.x, p.y)) {
         // Sąsiedzi z obu kawałków muszą zobaczyć krok, inaczej ludek zostałby u nich na granicy

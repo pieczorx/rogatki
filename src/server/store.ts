@@ -82,16 +82,31 @@ export class Store {
 
   /** Wszystko albo nic: pieniądze i to, co za nie kupiono, nie mogą się rozjechać */
   save(changes: Changes): void {
+    for (const job = this.write(changes); !job.next().done;);
+  }
+
+  /**
+   * To samo co `save`, ale po jednym wierszu na krok, żeby dało się pisać między taktami. Wszystko trafia do bazy naraz,
+   * dopiero w ostatnim kroku. `later` to rzeczy, które opisuje się dopiero, gdy przyjdzie na nie kolej.
+   */
+  *write(changes: Changes, later: Iterable<readonly [Kind, number, object]> = []): Generator<void> {
     this.#db.exec('BEGIN IMMEDIATE')
+    let done = false
     try {
       for (const [name, value] of Object.entries(changes.meta)) this.#putMeta.run(name, value)
-      for (const [id, data] of changes.chunks) this.#putChunk.run(id, data)
-      for (const [kind, things] of changes.put) for (const [id, thing] of things) this.#putThing.run(kind, id, JSON.stringify(thing))
-      for (const [kind, ids] of changes.remove) for (const id of ids) this.#dropThing.run(kind, id)
+      // Pieniądze zmieniają się dalej, więc to, co musi do siebie pasować, opisuje się w jednej chwili
+      const rows: [Kind, number, string][] = []
+      for (const [kind, things] of changes.put) for (const [id, thing] of things) rows.push([kind, id, JSON.stringify(thing)])
+      const gone = [...changes.remove].flatMap(([kind, ids]) => [...ids].map(id => [kind, id] as const))
+      yield
+      for (const [id, data] of changes.chunks) yield void this.#putChunk.run(id, data)
+      for (const [kind, id, text] of rows) yield void this.#putThing.run(kind, id, text)
+      for (const [kind, id] of gone) yield void this.#dropThing.run(kind, id)
+      for (const [kind, id, thing] of later) yield void this.#putThing.run(kind, id, JSON.stringify(thing))
       this.#db.exec('COMMIT')
-    } catch (error) {
-      this.#db.exec('ROLLBACK')
-      throw error
+      done = true
+    } finally {
+      if (!done) this.#db.exec('ROLLBACK')
     }
   }
 

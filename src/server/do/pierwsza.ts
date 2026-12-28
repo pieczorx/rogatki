@@ -39,14 +39,16 @@ interface Site extends Miejsce {
 
 const alive = (g: Game, s: Station): boolean => pullOf(areaOf(g, s)) > 0 || wonders(g, s) > 0
 
+const stopsOf = (g: Game, p: Player): Station[] => [...(g.world.stops.get(p.id) ?? [])].map(id => g.world.stations.get(id)!)
+
 /** Po każdym przystanku i torze: czy gracz ma już dwa miejsca, między którymi ktoś pojedzie, i czy łączy je tor */
 export function pairUp(g: Game, p: Player): void {
   if (p.stats.linia) return
   const net = (s: Station): number => g.network.component(s.layer, s.x, s.y)
   let pair = false
   let line: Station | null = null
-  for (const s of g.world.stations.values()) {
-    if (s.owner !== p.id || !alive(g, s)) continue
+  for (const s of stopsOf(g, p)) {
+    if (!alive(g, s)) continue
     for (const o of g.world.stations.values()) {
       if (o === s || o.layer !== s.layer || distance(o.x, o.y, s.x, s.y) < minTrip(s.layer)) continue
       const linked = net(o) === net(s) && (o.owner === p.id || !g.world.players.get(o.owner)?.closed)
@@ -209,9 +211,8 @@ const effort = (t: Trasa, home: Point): number => t.track + t.a.cost + t.b.cost 
 
 /** Najtańsza sensowna linia w okolicy domu gracza albo od przystanku, który już stoi */
 function* planLine(g: Game, p: Player): Search {
-  const w = g.world
-  const mine = [...w.stations.values()]
-    .filter(s => s.owner === p.id && s.layer === 'rail' && alive(g, s))
+  const mine = stopsOf(g, p)
+    .filter(s => s.layer === 'rail' && alive(g, s))
     .sort((a, b) => distance(a.x, a.y, p.x, p.y) - distance(b.x, b.y, p.x, p.y))
   for (const s of mine) {
     const other = mine.find(o => distance(o.x, o.y, s.x, s.y) >= MIN_TRIP)
@@ -270,6 +271,9 @@ const shown = new WeakMap<Player, Shown>()
 
 /** Szukanie przegląda kilka wsi i trwa dłużej niż takt. Na zapas jest parę minut, więc wystarczy tyle z każdego. */
 const SOON_MS = 2
+/** W długim takcie, czyli w tłumie, zapas czeka: dostaje tylko tyle, żeby w ogóle szedł do przodu */
+const LATE_MS = 10
+const LATE_SOON_MS = 0.5
 /** Tyle dostaje ten, kto już stoi przed celem, choćby takt i bez niego był za długi */
 const BUDGET_MS = 5
 /** Gdy ktoś już stoi przed celem, szukanie bierze to, co zostało z taktu, ale kończy tyle po jego początku */
@@ -291,11 +295,7 @@ const FIRST_STOP = goalAt('przystanek')
 const soon = (p: Player): boolean => p.goal < FIRST_STOP
 const wantsLine = (p: Player): boolean => GOALS[p.goal]?.spot === 'przystanek' || GOALS[p.goal]?.spot === 'tor'
 
-const ownStops = (g: Game, p: Player): number => {
-  let n = 0
-  for (const s of g.world.stations.values()) if (s.owner === p.id) n++
-  return n
-}
+const ownStops = (g: Game, p: Player): number => g.world.stops.get(p.id)?.size ?? 0
 
 /** Czy plan sprzed chwili dalej ma sens: nikt nie zabudował trasy ani nie kupił ziemi pod nią */
 function holds(g: Game, p: Player, t: Trasa): boolean {
@@ -393,7 +393,9 @@ export function stepLines(g: Game, began: number): void {
   const queue = queueOf(g)
   if (!queue.size) return
   const now = performance.now()
-  if (seek(g, queue, wantsLine, Math.max(now + BUDGET_MS, began + URGENT_MS))) seek(g, queue, soon, performance.now() + SOON_MS)
+  if (!seek(g, queue, wantsLine, Math.max(now + BUDGET_MS, began + URGENT_MS))) return
+  const then = performance.now()
+  seek(g, queue, soon, then + (then - began > LATE_MS ? LATE_SOON_MS : SOON_MS))
 }
 
 /** Szuka planów tym, którzy pasują, i mówi, czy zdążyło dla wszystkich */

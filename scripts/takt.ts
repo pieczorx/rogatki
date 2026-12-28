@@ -15,7 +15,8 @@ import type {Auto, Emit, Player} from '../src/server/types.ts'
 import {getIn} from '../src/server/sim/auta.ts'
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {type Dir, DIRS, DX, DY, hasDir} from '../src/shared/geo.ts'
-import {type ChunkInfo, TICK_MS} from '../src/shared/protocol.ts'
+import {packChunk} from '../src/server/raw.ts'
+import {type PackedChunk, TICK_MS} from '../src/shared/protocol.ts'
 import {sequence} from '../src/shared/random.ts'
 import {joinWire} from '../src/shared/wire.ts'
 import {layLine, LINE, type Sent, TestGame} from '../tests/pomoc.ts'
@@ -38,6 +39,8 @@ interface Person {
   /** Dokąd idzie albo jedzie */
   a: number
   to: {x: number; y: number; d: Dir} | null
+  /** Gdzie miał stanąć po poprzednim kroku */
+  at?: {x: number; y: number}
 }
 
 /** Miasto ludzi: większość chodzi, co ósmy siedzi w pociągu, a co dwunasty prowadzi auto */
@@ -99,25 +102,29 @@ export class Crowd {
         }
   }
 
-  /** To, co w tym takcie przysłałyby przeglądarki */
-  move(): void {
+  /** To, co w tym takcie przysłałyby przeglądarki. Decyzje zapadają u graczy, więc serwer płaci dopiero za wykonanie. */
+  move(): (() => void)[] {
     const {g} = this
+    const out: (() => void)[] = []
     for (const one of this.people) {
       const {p} = one
       if (p.riding !== null || p.statek !== null) continue
       if (p.auto !== null) {
-        this.#steer(one)
+        const go = this.#steer(one)
+        if (go) out.push(go)
         continue
       }
+      // Woda albo skała: zawraca
+      if (one.at && (p.x !== one.at.x || p.y !== one.at.y)) one.a += 2.2
       if (random() < 0.05) one.a += (random() - 0.5) * 3
       const [x, y] = [p.x + Math.cos(one.a) * 0.33, p.y + Math.sin(one.a) * 0.33]
-      g.game.walk(p.id, x, y, false)
-      // Woda albo skała: zawraca
-      if (p.x !== x || p.y !== y) one.a += 2.2
+      one.at = {x, y}
+      out.push(() => g.game.walk(p.id, x, y, false))
     }
+    return out
   }
 
-  #steer(one: Person): void {
+  #steer(one: Person): (() => void) | null {
     const {g} = this
     const {p} = one
     const a = g.world.autos.get(p.auto!)!
@@ -127,13 +134,14 @@ export class Crowd {
       const ways = DIRS.filter(d => hasDir(g.world.road(x, y), d))
       const on = ways.filter(d => !one.to || d !== ((one.to.d + 4) & 7))
       const d = (on.length ? on : ways)[Math.floor(random() * (on.length || ways.length))]
-      if (d === undefined) return
+      if (d === undefined) return null
       one.to = {x: x + DX[d] + 0.5, y: y + DY[d] + 0.5, d}
     }
     const [dx, dy] = [one.to.x - a.x, one.to.y - a.y]
     const far = Math.hypot(dx, dy)
     const step = Math.min(far, 0.45)
-    g.game.steer(p.id, a.x + (dx / far) * step, a.y + (dy / far) * step, Math.atan2(dy, dx), 4.5)
+    const [x, y] = [a.x + (dx / far) * step, a.y + (dy / far) * step]
+    return () => g.game.steer(p.id, x, y, Math.atan2(dy, dx), 4.5)
   }
 }
 
@@ -160,14 +168,14 @@ function send(g: TestGame): number {
     else map.set(key, [event])
   }
   const [chunks, personal] = [new Map<number, Emit[]>(), new Map<number, Emit[]>()]
-  const land = new Map<number, ChunkInfo[]>()
+  const land = new Map<number, PackedChunk[]>()
   const all: Emit[] = []
   for (const {to, event} of sent as Sent[]) {
     const id = Number(to.slice(to.indexOf(':') + 1))
     if (event[0] === 'kawalek') {
       const list = land.get(id)
-      if (list) list.push(event[1])
-      else land.set(id, [event[1]])
+      if (list) list.push(packChunk(event[1]))
+      else land.set(id, [packChunk(event[1])])
     } else if (to[0] === 'k') add(chunks, id, event)
     else if (to[0] === 'g') add(personal, id, event)
     else all.push(event)
@@ -214,19 +222,26 @@ interface Run {
 
 export function play(g: TestGame, crowd: Crowd, ticks: number, before?: (tick: number) => void): Run {
   const run: Run = {ticks: [], saves: [], bytes: 0}
+  let saving = 0
   for (let i = 0; i < ticks; i++) {
     g.now += TICK_MS
     g.game.pace = g.game.sessions.size > 400 ? 2 : 1
+    const moves = crowd.move()
     const from = performance.now()
     before?.(i)
-    crowd.move()
+    for (const go of moves) go()
     g.game.step()
     run.bytes += send(g)
+    const sent = performance.now()
+    if (saving || i % SAVE_TICKS === 0) {
+      const done = g.world.saveSome()
+      saving += performance.now() - sent
+      if (done) {
+        run.saves.push(saving)
+        saving = 0
+      }
+    }
     run.ticks.push(performance.now() - from)
-    if (i % SAVE_TICKS) continue
-    const saving = performance.now()
-    g.world.save()
-    run.saves.push(performance.now() - saving)
   }
   return run
 }
@@ -307,7 +322,7 @@ async function main(): Promise<void> {
     }
     const run = play(g, crowd, 60 * HZ)
     console.log(`Zwykła gra, 60 s:   ${describe(run.ticks)}`)
-    console.log(`Zapis co 2 s:       ${describe(run.saves)}`)
+    console.log(`Zapis co 2 s:       ${describe(run.saves)}; wliczony w takty`)
     console.log(`Wysyłka:            ${(run.bytes / PLAYERS / 60 / 1024).toFixed(1)} KB/s na gracza`)
     const running = [...g.world.trains.values()].filter(t => t.motion.v > 0).length
     console.log(`Jedzie:             ${running} pociągów`)

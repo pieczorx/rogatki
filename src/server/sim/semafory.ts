@@ -162,10 +162,12 @@ export function nextRed(g: Game, t: Train, brake: number): Halt | null {
 /** Semafory, które czoło właśnie minęło; `ahead` to te, które ma jeszcze przed sobą */
 export function passed(g: Game, t: Train, ahead: readonly number[]): void {
   const trip = g.track.trip(t)
-  for (const id of g.track.grants(t)) {
-    if (ahead.includes(id)) continue
-    g.track.revoke(t, id)
-    trip.guilty = false
+  const grants = g.track.grants(t)
+  if (grants.length) {
+    for (const id of grants.filter(one => !ahead.includes(one))) {
+      g.track.revoke(t, id)
+      trip.guilty = false
+    }
   }
   if (trip.defy === null || ahead.includes(trip.defy)) return
   trip.guilty = true
@@ -292,13 +294,21 @@ function forgetSection(g: Game, id: number): void {
     if (set && !set.size) g.track.watch.delete(key)
   }
   g.track.sections.delete(id)
+  g.track.blocked.delete(id)
 }
 
 /** `asked` to semafory, przed którymi ktoś właśnie czeka */
 function isRed(g: Game, id: number, asked: ReadonlySet<number>): boolean {
   if (g.track.granted.has(id)) return false
   if (asked.has(id)) return true
-  return (g.track.sections.get(id) ?? []).some(key => g.track.on.has(key) || g.track.held.has(key))
+  const {sections, on, held, blocked} = g.track
+  // Kto wjechał na odcinek, stoi na tym samym polu przez kilka pytań z rzędu
+  const known = blocked.get(id)
+  if (known !== undefined && (on.has(known) || held.has(known))) return true
+  const key = sections.get(id)?.find(k => on.has(k) || held.has(k))
+  if (key === undefined) blocked.delete(id)
+  else blocked.set(id, key)
+  return key !== undefined
 }
 
 function relight(g: Game): void {

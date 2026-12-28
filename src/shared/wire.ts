@@ -1,5 +1,6 @@
 import type {Dir} from './geo.ts'
 import type {Motion} from './motion.ts'
+import {CHUNK_LAYERS, type ChunkInfo, type PackedChunk} from './protocol.ts'
 
 /**
  * Ruch w okolicy gracza, w bajtach. Serwer raz na takt pisze dla każdego kawałka jeden bufor, a potem skleja klientowi
@@ -138,6 +139,13 @@ export function joinWire(time: number, parts: readonly Uint8Array[]): Uint8Array
 
 /** Bajty z sieci: Node dostaje je jako Buffer, a przeglądarka jako goły ArrayBuffer */
 export const bytes = (data: Uint8Array | ArrayBuffer): Uint8Array => (data instanceof ArrayBuffer ? new Uint8Array(data) : data)
+
+const TEXT = new TextDecoder()
+export function openChunk([info, ...layers]: PackedChunk): ChunkInfo {
+  const chunk = JSON.parse(TEXT.decode(bytes(info))) as ChunkInfo
+  CHUNK_LAYERS.forEach((name, i) => (chunk[name] = layers[i] ?? null))
+  return chunk
+}
 
 export function readWire(raw: Uint8Array | ArrayBuffer): Steps {
   const data = bytes(raw)

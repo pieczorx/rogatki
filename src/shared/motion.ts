@@ -148,6 +148,16 @@ export function roomAhead(m: Motion): number {
   return sum
 }
 
+/** Czy na znanej ścieżce jest przed czołem choć `need` pól */
+export function reaches(m: Motion, need: number): boolean {
+  let sum = segmentLength(m, m.seg) - m.d
+  for (let i = m.seg + 1; sum < need; i++) {
+    if (i >= tilesIn(m)) return false
+    sum += segmentLength(m, i)
+  }
+  return true
+}
+
 /** Droga od czoła do środka pola nr i */
 export function distanceToTile(m: Motion, i: number): number {
   if (i < m.seg) return -1

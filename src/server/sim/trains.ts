@@ -9,6 +9,7 @@ import {
   headingAt,
   type Motion,
   reverse,
+  reaches,
   roomAhead,
   segmentLength,
   tileAt,
@@ -378,7 +379,7 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
     // Zapas, żeby zdążyć wyhamować i żeby klient znał drogę na kilka sekund naprzód
     const need = brakingDistance(spec.speed, brake) + 5
     let open = true
-    while (open && roomAhead(m) < need) open = extend(g, t)
+    while (open && !reaches(m, need)) open = extend(g, t)
     if (!open) room = roomAhead(m)
   }
   const tram = t.layer === 'tram'
@@ -468,7 +469,7 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
   }
   if ((g.tick + t.id) % RESYNC_TICKS === 0) {
     g.motionChanged.add(t)
-    g.world.touch('pociag', t)
+    g.world.moved('pociag', t)
   }
   if (m.v === 0 && !by && !held) arrive(g, t)
 
@@ -493,7 +494,7 @@ function halted(g: Game, t: Train, red: boolean): void {
   t.status = status
   g.trainsChanged.add(t)
   g.motionChanged.add(t)
-  g.world.touch('pociag', t)
+  g.world.moved('pociag', t)
 }
 
 function arrive(g: Game, t: Train): void {
@@ -507,7 +508,7 @@ function arrive(g: Game, t: Train): void {
   }
   g.trainsChanged.add(t)
   g.motionChanged.add(t)
-  g.world.touch('pociag', t)
+  g.world.moved('pociag', t)
 }
 
 const PLAN_TRIES = 6
