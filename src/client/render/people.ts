@@ -89,6 +89,8 @@ export class People {
   ride: (train: number, behind: number) => Seat | null = () => null
   /** Głowa n-tej osoby w aucie bez dachu */
   drive: (auto: number, n: number) => Seat | null = () => null
+  /** Miejsce na pokładzie; podaje je ten, kto rysuje statki */
+  deck: (statek: number, player: number) => {x: number; y: number; z: number; yaw: number; sits: boolean} | null = () => null
 
   constructor(scene: Scene) {
     this.#scene = scene
@@ -201,7 +203,7 @@ export class People {
       const mine = w.info.id === me
       const p = this.#puppet(w, w.info.look)
       const {doing: d, actor} = p
-      d.scale = w.info.riding === null ? big : 1
+      d.scale = w.info.riding === null && w.info.statek == null ? big : 1
       d.swims = false
       let seat: Seat | null = null
       let roof: number | null = null
@@ -225,6 +227,8 @@ export class People {
         if (!seat || !place) return
         roof = place.how === 'dach' ? place.floor : null
         this.#sit(p, w, seat, place)
+      } else if (w.info.statek != null) {
+        if (!this.#board(p, w)) return
       } else this.#go(p, w, mine, dt)
       shown.add(w.info.id)
 
@@ -382,6 +386,24 @@ export class People {
     d.gear = d.activity = null
     d.run = false
     d.water = null
+  }
+
+  /** Stoi na pokładzie i kołysze się razem z nim; false = pod pokładem */
+  #board(p: Puppet, w: Walker): boolean {
+    const at = this.deck(w.info.statek!, w.info.id)
+    if (!at) return false
+    const {doing: d, actor} = p
+    d.x = w.x = w.tx = p.lastX = at.x
+    d.z = w.y = w.ty = p.lastY = at.z
+    d.y = at.y - (at.sits ? actor.seat : 0)
+    d.yaw = at.yaw
+    d.speed = p.speed = 0
+    d.seat = at.sits ? 'siedzi' : null
+    d.gear = d.activity = null
+    d.run = false
+    d.water = null
+    p.footing = null
+    return true
   }
 
   // --- Drobiazgi wokół postaci ---
