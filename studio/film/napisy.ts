@@ -24,6 +24,8 @@ export interface Linia {
   do: number
   /** Środek napisu w pikselach od góry */
   y?: number
+  /** Całe zdanie od pierwszej klatki: nikt nie zatrzyma się na pustym obrazie, a TikTok bierze ją na miniaturę */
+  odRazu?: boolean
 }
 /** `ciagla` nie wchodzi i nie gaśnie: jest dalszym ciągiem poprzedniej */
 export type Plansza = {od: number; do: number; ciagla?: boolean} & (
@@ -122,10 +124,10 @@ export class Napisy {
     // Najpierw wszystkie obwódki, bo obwódka następnego słowa zjadałaby poprzednie
     for (const tura of [0, 1]) {
       l.slowa.forEach((s, i) => {
-        const wiek = t - s.od
+        const wiek = l.odRazu ? 1 : t - s.od
         if (wiek < 0) return
         const {x, y} = miejsca[i]!
-        const teraz = t < (l.slowa[i + 1]?.od ?? s.do + 0.12)
+        const teraz = t >= s.od && t < (l.slowa[i + 1]?.od ?? s.do + 0.12)
         const k = 0.72 + 0.28 * sprezyna(min(1, wiek / 0.15))
         c.save()
         c.globalAlpha = min(1, wiek / 0.04) * znika

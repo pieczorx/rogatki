@@ -153,7 +153,9 @@ export function naOko(tekst) {
       t += 0.2
       continue
     }
-    const liter = s.replace(/[^\p{L}\p{N}]/gu, '').length
+    const same = s.replace(/[^\p{L}\p{N}]/gu, '')
+    // „AI” czyta się „ej aj”
+    const liter = same === 'AI' ? 5 : same.length
     const trwa = 0.075 + liter * 0.049
     slowa.push({s, od: t, do: t + trwa})
     t += trwa + 0.03 + (/[.!?…]["”»]?$/.test(s) ? 0.25 : /[,:;–]["”»]?$/.test(s) ? 0.12 : 0)

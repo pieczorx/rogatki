@@ -12,8 +12,8 @@
   "kwestie": [
     {
       "tekst": "Ten szlaban ma jedno marzenie.",
-      "przed": 0.2,
-      "po": 0.3,
+      "przed": 0.12,
+      "po": 0.25,
       "ujecia": [
         {
           "u": "oczamiszlabanu",
@@ -28,7 +28,7 @@
     },
     {
       "tekst": "Chce, żeby ktoś | go wyłamał. | Ma to nawet na tabliczce.",
-      "po": 0.3,
+      "po": 0.2,
       "ujecia": [
         {
           "u": "opada",
@@ -50,7 +50,7 @@
     },
     {
       "tekst": "Dziś trafił mu się pan Zenek. | Patrzy na szlaban. | Szlaban patrzy na niego.",
-      "po": 0.35,
+      "po": 0.25,
       "ujecia": [
         {
           "u": "wjazd",
@@ -79,7 +79,7 @@
     },
     {
       "tekst": "Pan Zenek włącza awaryjne.",
-      "po": 0.6,
+      "po": 0.42,
       "ujecia": [
         {
           "u": "mina",
@@ -125,7 +125,7 @@
     },
     {
       "tekst": "Podobno to, co robi AI, | nie ma duszy. | A szlabanowi | kibicują wszyscy.",
-      "po": 0.35,
+      "po": 0.25,
       "ujecia": [
         {
           "u": "mija",

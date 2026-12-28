@@ -157,7 +157,7 @@ async function nagrajUjecie(u, atelier, baza) {
 const znakow = slowa => slowa.reduce((n, w) => n + w.s.length + 1, -1)
 
 /** Równe części, żeby na końcu nie migało jedno słowo; „i” albo „w” nie zostaje na końcu wiersza */
-function podziel(slowa, ile = Math.ceil(znakow(slowa) / 27)) {
+function podziel(slowa, ile = Math.ceil(znakow(slowa) / 33)) {
   if (ile < 2 || slowa.length < 2) return [slowa]
   const cel = znakow(slowa) / ile
   let [najlepiej, ciecie] = [Infinity, 1]
@@ -316,7 +316,11 @@ async function zrob(sc, atelier, baza) {
 
   const wszystkie = os.kwestie.flatMap(linie)
   // Napis gaśnie, gdy zaczyna się następny, także z kolejnej kwestii
-  const linieFilmu = wszystkie.map((l, i) => ({...l, do: Math.min(l.do, wszystkie[i + 1]?.od ?? Infinity)}))
+  const linieFilmu = wszystkie.map((l, i) => ({
+    ...l,
+    ...(!i && {od: 0, odRazu: true}),
+    do: Math.min(l.do, wszystkie[i + 1]?.od ?? Infinity)
+  }))
   const plan = {szer: SZER, wys: WYS, linie: linieFilmu, plansze: plansze(os)}
   const gdzie = join(FOLDER, os.proba ? 'probne' : 'gotowe')
   mkdirSync(gdzie, {recursive: true})
