@@ -1,5 +1,5 @@
 // Arkusz mostów i nawierzchni, poza grą. ?drogi=1 pokazuje nawierzchnie: prosta, zakręt, skrzyżowania i ślepy koniec.
-// Mosty: ?tylko=golden,taler&dlugosc=min|max|5&co=goly|droga|tor|oba&skos=1&noc=1&kamera=20&nachylenie=30&zblizenie=1.2&rzad=2
+// Mosty: ?tylko=golden,taler&dlugosc=min|max|5&co=goly|droga|tor|oba&droga=polna&skos=1&noc=1&kamera=20&nachylenie=30&zblizenie=1.2&rzad=2
 import {
   ACESFilmicToneMapping,
   Color,
@@ -12,7 +12,7 @@ import {
   Vector3,
   WebGLRenderer
 } from 'three'
-import {BRIDGE_LIST, type BridgeType, deckAt} from '../src/shared/catalog/mosty.ts'
+import {BRIDGE_LIST, type BridgeType, deckAt, deckLevel} from '../src/shared/catalog/mosty.ts'
 import {night, Shape, WORLD} from '../src/client/render/kit.ts'
 import {carShape} from '../src/client/render/models/index.ts'
 import {bridgeModel, type Load} from '../src/client/render/models/mosty/index.ts'
@@ -60,7 +60,17 @@ function sample(t: BridgeType, n: number, load: Load): {shape: Shape; long: numb
       s.quad([a, deck(a) + y, z + half], [b, deck(b) + y, z + half], [b, deck(b) + y, z - half], [a, deck(a) + y, z - half], color)
     }
   }
-  if (load === 'droga' || load === 'oba') strip(0.29, 0.03, 0, '#6a6c78')
+  if (load === 'droga' && !diagonal) {
+    // Prawdziwa jezdnia, taka sama jak w grze
+    const road = new Shape()
+    const type = ROADS.find(r => r.key === (query.get('droga') ?? 'asfalt'))!
+    const level = (i: number): number => (i < 0 || i >= n ? 0 : deckLevel(t, i, n))
+    for (let i = -2; i <= n + 1; i++) {
+      const rise = [0, 0, (level(i + 1) - level(i)) / 2, 0, 0, 0, (level(i - 1) - level(i)) / 2, 0]
+      pave({s: road, x: i, y: 0, mask: 0b01000100, level: level(i), rise}, type, {high: !query.has('niska'), deck: i >= 0 && i < n})
+    }
+    s.add(road, -n / 2, 0, -0.5)
+  } else if (load === 'droga' || load === 'oba') strip(0.29, 0.03, 0, '#6a6c78')
   if (load === 'tor') for (let x = -long / 2 - 1.3; x < long / 2 + 1.35; x += 0.2) s.box(x, deck(x) + 0.05, 0, 0.09, 0.03, 0.5, '#7d5b3c')
   if (load === 'tor' || load === 'oba') for (const z of [-0.155, 0.155]) strip(0.016, 0.115, z, '#dfe4ea')
   const tilt = (x: number): number => Math.atan2(deck(x + 0.2) - deck(x - 0.2), 0.4)
