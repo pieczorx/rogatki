@@ -104,10 +104,10 @@ describe('zdanie z serwera w obu językach', () => {
     const line = g.game.act(p.id, {t: 'stacja', layer: 'rail', x: 5000, y: 5000})
     expect(line.ok).toBe(false)
     p.level = 1
-    const result = g.game.act(p.id, {t: 'zaloz-miasto', x: 0, y: 0, name: 'Nowe'})
+    const result = g.game.act(p.id, {t: 'stacja', layer: 'tram', x: Math.floor(p.x), y: Math.floor(p.y)})
     if (result.ok) throw new Error('miało się nie udać')
-    expect(result.error).toEqual({t: '{co} od poziomu {poziom}', p: {co: {t: 'Miasta'}, poziom: 3}})
-    expect(both(result.error)).toEqual(['Miasta od poziomu 3', 'Towns from level 3'])
+    expect(result.error).toEqual({t: '{co} od poziomu {poziom}', p: {co: {t: 'Tramwaje'}, poziom: 5}})
+    expect(both(result.error)).toEqual(['Tramwaje od poziomu 5', 'Trams from level 5'])
   })
 
   it('zlecenie wozi wzór i miasto, a stary zapis z gotowym zdaniem do niego wraca', () => {

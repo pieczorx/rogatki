@@ -260,9 +260,9 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
         <Zapelnienie v-if="t.seats" class="calosc" :ile="ludzi" :miejsc="t.seats" slowo />
         <p class="stan">{{ opisSkladu }}</p>
         <ul v-if="ludzie.length" class="dokad">
-          <li v-for="[miasto, n] in ludzie.slice(0, 5)" :key="miasto">
-            {{ dokad(miasto)?.name ?? tr('Daleka stacja') }} <b class="liczba">{{ n }}</b>
-            <small v-if="zaplaca.get(miasto)" class="liczba">{{ tr('ok. {cena}', {cena: kwota(zaplaca.get(miasto)!)}) }}</small>
+          <li v-for="[cel, n, nazwa] in ludzie.slice(0, 5)" :key="cel">
+            {{ nazwa ?? dokad(cel)?.name ?? tr('Daleka stacja') }} <b class="liczba">{{ n }}</b>
+            <small v-if="zaplaca.get(cel)" class="liczba">{{ tr('ok. {cena}', {cena: kwota(zaplaca.get(cel)!)}) }}</small>
           </li>
         </ul>
       </section>

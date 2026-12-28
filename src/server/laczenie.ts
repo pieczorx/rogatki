@@ -178,8 +178,7 @@ const RULES: Rules & Record<string, (a: Player, b: Player, pair: Pair) => unknow
   },
   // Wyłączone na zawsze, więc wystarczy, że zapłaciła jedna z postaci
   bezReklam: (a, b) => a.bezReklam ?? b.bezReklam,
-  // Klucz bieżącego celu z części miast: idzie za numerem, czyli za `goal`
-  cel: (a, b) => ((a.goal >= b.goal ? a : b) as {cel?: string}).cel
+  cel: (a, b) => (a.goal >= b.goal ? a : b).cel
 }
 
 const unreadOf = (p: Player): number => p.asks.length + p.sms.filter(s => s.fresh).length
@@ -449,10 +448,8 @@ const MOVES: Record<Kind, (m: Move) => void> = {
   miasto(m) {
     const w = m.g.world
     for (const t of w.towns.values()) {
-      // Propozycja połączenia miejscowości, z części miast
-      const {offer} = t as {offer?: {by: number}}
-      if (offer?.by === m.from.id) {
-        change(m, offer, {by: m.to.id})
+      if (t.offer?.by === m.from.id) {
+        change(m, t.offer, {by: m.to.id})
         w.touch('miasto', t)
       }
       if (t.owner !== m.from.id) continue

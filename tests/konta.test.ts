@@ -628,6 +628,7 @@ describe('łączenie', () => {
     w.note('banery-blokady', [from.id])
     const second = [...w.towns.values()].find(t => t !== town)!
     second.owner = from.id
+    second.offer = {with: town.id, by: from.id, name: 'Razem', cost: 1, at: 1}
     w.touch('miasto', second)
     Object.assign(third, {
       friends: [from.id, to.id],
@@ -671,7 +672,7 @@ describe('łączenie', () => {
     g.world.save()
     // Każde miejsce, w którym numer może być, naprawdę go ma: inaczej ten test niczego by nie sprawdzał
     const before = new Set(traces(from.id).map(path => path.replaceAll(/\.\d+/g, '')))
-    const places = `gracz.id gracz.friends gracz.asks gracz.kompas gracz.sms.with miasto.owner budynek.owner stacja.owner pociag.owner
+    const places = `gracz.id gracz.friends gracz.asks gracz.kompas gracz.sms.with miasto.owner miasto.offer.by budynek.owner stacja.owner pociag.owner
       przejazd.owner dzialka.owner most.owner semafor.owner auto.owner auto.stolen.by przesylka.player statek.owner ozdoba.owner
       zakup.player baner.player baner.reports.player baner.spot.owner tory`
     for (const place of places.split(/\s+/)) expect([...before], place).toContain(place)
@@ -1026,7 +1027,7 @@ describe('łączenie', () => {
  * Jeśli to zwykła liczba, dopisz je do `LICZBY`.
  */
 const NUMERY = `
-Hobby.friends Hobby.asks Hobby.kompas Hobby.blocked Player.id Train.owner Train.driver.id Station.owner Town.owner Building.owner
+Hobby.friends Hobby.asks Hobby.kompas Hobby.blocked Player.id Train.owner Train.driver.id Station.owner Town.owner Town.offer.by Building.owner
 Crossing.owner Parcel.owner Bridge.owner Signal.owner Auto.owner Auto.stolen.by Statek.owner Statek.helm Ozdoba.owner Delivery.player
 Obstacle.by AutoDriver.id Sms.with Zakup.player Baner.player Zgloszenie.player Account.player`
 const LICZBY = `
