@@ -12,6 +12,8 @@ Trzecia duża wersja gry. Tu jest napisane, **co ma być prawdą po scaleniu** i
 - Kto miał zwierzę, przy wejściu wybiera człowieka, a kupione czapki, okulary i stroje dalej ma w szafie (krój `dawne`).
 - Ubranie to `Garment` z `shared/catalog/ubrania.ts`: **krój** (`CutId`, bryła z `render/chars/ubrania.ts`), kolory, nadruk (`render/chars/nadruki.ts`), marka, cena. Setki ubrań powstają z kilkudziesięciu krojów. `calosc` zdejmuje `tors` i `nogi` i odwrotnie.
 - Id ubrania ma przedrostek `u:` i jest zarazem id towaru w sklepie i wpisem w `Player.wardrobe`.
+- Każde ubranie ma kartę w bazie na stronie (dział `stroje`), a obrazek robi mu `node scripts/obrazki-bazy.mjs stroje`; bez niego nie przejdzie `baza.test.ts`.
+- W pociągu każdy ma swój właz (`render/chars/seating.ts`): z dala od pantografu i od sąsiada. Wioseł, dachów i siedzeń pilnuje `miejsca.test.ts`.
 - Marki to żarty słowne, które da się rozpoznać („Abibas”, „Majki”, „Luj Witą”). Znaki rysujemy własne: nigdy nie kopiujemy prawdziwego logo ani wzoru.
 
 ## Drobiazgi (ozdoby)
@@ -38,7 +40,7 @@ Zasada jednym zdaniem: **dom należy do miejscowości, przy której stoi, a przy
 
 ### Pierwszy kwadrans od 0 zł
 
-Cele z `goals.ts` prowadzą strzałką (`cechy/cel.ts`) i każdy płaci na następny krok. Miejsce celu to pole `spot`, a znajduje je `client/doCelu.ts`. Strzałkę bierze ostatni, gdy nikt inny jej nie potrzebuje (kolejność w rozdziale Misje).
+Cele z `goals.ts` prowadzą strzałką (`cechy/cel.ts`) i każdy płaci na następny krok. Miejsce celu to pole `spot`, a znajduje je `client/doCelu.ts`. Strzałkę bierze ostatni, gdy nikt inny jej nie potrzebuje (kolejność w rozdziale Misje). Gdy dwoje drzwi jest w zasięgu, pod E wchodzi się do tych, do których prowadzi cel, a ciucholand przy celu z gaciami otwiera się od razu na najtańszych.
 
 | Cel | Nagroda | Po co te pieniądze |
 |---|---|---|
