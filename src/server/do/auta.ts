@@ -1,4 +1,291 @@
-import type {Doer} from './wejscie.ts'
+import {type AutoType, autoType} from '../../shared/catalog/auta.ts'
+import {BUILDINGS, buildingType} from '../../shared/catalog/buildings.ts'
+import {ITEMS} from '../../shared/catalog/rzeczy.ts'
+import {chunkAt, distance} from '../../shared/geo.ts'
+import {
+  CAN_FILLS,
+  carsAt,
+  DOOR,
+  farFrom,
+  FUELS,
+  HOSE,
+  marginFor,
+  MAX_AUTOS,
+  PICK_MS,
+  plateOf,
+  resale,
+  STOLEN_MS,
+  THEFT_PAUSE_MS,
+  towPrice
+} from '../../shared/jazda.ts'
+import {type Game, refuse} from '../game.ts'
+import {bringBack, crewOf, dropAuto, finish, fleetOf, getIn, getOut, own, parkingNear, placeAuto, showAuto} from '../sim/auta.ts'
+import {accuse} from '../sim/policja.ts'
+import {homeOf} from '../sim/wypadki.ts'
+import type {Auto, Building, Player} from '../types.ts'
+import {type Doer, int, text} from './wejscie.ts'
+
+const autoOf = (g: Game, id: number): Auto => g.world.autos.get(id) ?? refuse('Nie ma takiego auta')
+const mine = (g: Game, p: Player, id: number): Auto => {
+  const a = autoOf(g, id)
+  return a.owner === p.id ? a : refuse('To nie twoje auto')
+}
+const needDoor = (p: Player, a: Auto): void => {
+  if (distance(p.x, p.y, a.x, a.y) > DOOR + 0.5) refuse('Podejdź do auta')
+}
+const zl = (n: number): string => `${n.toLocaleString('pl-PL')} zł`
+
+function buy(g: Game, p: Player, shop: number, id: string, color: string): number {
+  const b = g.world.buildings.get(shop) ?? refuse('Nie ma takiego salonu')
+  const type = carsAt(b.type).find(a => a.id === id) ?? refuse('Tego tu nie sprzedają')
+  if (farFrom(buildingType(b.type), b, p.x, p.y) > 5) refuse('Podejdź do salonu')
+  if (type.level > p.level) refuse(`${type.name}: od poziomu ${type.level}`)
+  const f = fleetOf(g)
+  if ((f.owned.get(p.id)?.size ?? 0) >= MAX_AUTOS) refuse(`Najwyżej ${MAX_AUTOS} aut. Sprzedaj któreś.`)
+  const spot = parkingNear(g, p.x, p.y, type.id) ?? refuse('Nie ma gdzie postawić auta')
+  const margin = marginFor(b, p.id)
+  g.charge(p, type.price * (1 + margin))
+  const seller = margin ? g.world.players.get(b.owner!) : undefined
+  if (seller) g.earn(seller, type.price * margin)
+  const auto: Auto = {
+    id: g.world.newId(),
+    type: type.id,
+    color: type.colors.includes(color) ? color : type.colors[0]!,
+    plate: '',
+    owner: p.id,
+    ...spot,
+    v: 0,
+    // Handlarz też musi z czegoś żyć
+    fuel: 0.6,
+    driver: null,
+    siren: false
+  }
+  auto.plate = plateOf(auto.id)
+  g.world.addAuto(auto)
+  own(f, auto)
+  showAuto(g, auto)
+  g.bump(p, 'auta')
+  g.experience(p, 10 + Math.round(Math.sqrt(type.price)))
+  return auto.id
+}
+
+function board(g: Game, p: Player, id: number): void {
+  const a = autoOf(g, id)
+  if (p.riding !== null || p.auto !== null) refuse('Najpierw trzeba wysiąść')
+  if (g.casts.has(p.id)) refuse('Najpierw zwiń wędkę')
+  needDoor(p, a)
+  const type = autoType(a.type)
+  if (a.driver) {
+    const boss = a.driver.kind === 'gracz' ? g.world.players.get(a.driver.id) : undefined
+    if (!boss) return refuse('Podwózki tu nie będzie')
+    if (a.owner !== p.id && !boss.friends.includes(p.id)) refuse('Wozi tylko znajomych')
+    if (Math.abs(a.v) > 1) refuse('Nie wskakuj w biegu')
+    if (crewOf(g, a).size >= type.seats) refuse('Komplet. Bagażnik się nie liczy.')
+  } else if (a.owner !== p.id) refuse(`To auto ma właściciela: ${g.nameOf(a.owner)}`)
+  // Właściciel znalazł swoje, zanim zrobiła to policja
+  else if (a.stolen) {
+    delete a.stolen
+    a.alarm = false
+    fleetOf(g).stolen.delete(a)
+  }
+  getIn(g, p, a)
+}
+
+function fill(g: Game, p: Player, stand: number): void {
+  const f = fleetOf(g)
+  const old = f.pumps.get(p.id)
+  if (old) {
+    f.pumps.delete(p.id)
+    finish(g, p, old)
+    return
+  }
+  const b: Building = g.world.buildings.get(stand) ?? refuse('Nie ma takiego stanowiska')
+  const type = buildingType(b.type)
+  if (!type.fuel) refuse('Tu się nie tankuje')
+  const a = p.auto === null ? undefined : g.world.autos.get(p.auto)
+  if (!a || a.driver?.kind !== 'gracz' || a.driver.id !== p.id) return refuse('Podjedź autem')
+  const car = autoType(a.type)
+  if (car.fuel !== type.fuel) refuse(`${car.name} tego nie pije. Szukaj: ${FUELS[car.fuel].name.toLowerCase()}.`)
+  if (farFrom(type, b, a.x, a.y) > HOSE) refuse('Wąż nie sięga, podjedź bliżej')
+  if (Math.abs(a.v) > 0.3) refuse('Najpierw stań')
+  if (a.fuel > 0.99) refuse('Pełno. Więcej się nie zmieści.')
+  f.pumps.set(p.id, {auto: a, stand: b, owed: 0, share: 0, paid: 0})
+}
+
+/** Kanister, powerbank albo butla: dolewa z ręki tam, gdzie auto stanęło */
+function pour(g: Game, p: Player, item: string): void {
+  if (!p.items[item]) refuse(`Nie masz: ${ITEMS.get(item)?.name ?? item}`)
+  const fits = (a: Auto): boolean => FUELS[autoType(a.type).fuel].can === item
+  let a = p.auto === null ? undefined : g.world.autos.get(p.auto)
+  if (!a) {
+    let best = Infinity
+    for (const id of g.world.autoGrid.near(p.x, p.y, DOOR + 0.5)) {
+      const one = g.world.autos.get(id)!
+      const far = distance(one.x, one.y, p.x, p.y)
+      if (!one.owner || !fits(one) || far > DOOR + 0.5) continue
+      // Na parkingu swoje ma pierwszeństwo, bo kanistra szkoda na bak sąsiada
+      const rank = far + (one.owner === p.id ? 0 : 9)
+      if (rank >= best) continue
+      best = rank
+      a = one
+    }
+  }
+  if (!a) return refuse('Nie ma tu auta, do którego to pasuje')
+  if (!fits(a)) refuse('To paliwo do innego auta')
+  if (a.fuel > 0.99) refuse('Bak już pełny')
+  p.items[item]!--
+  if (!p.items[item]) delete p.items[item]
+  a.fuel = Math.min(1, a.fuel + CAN_FILLS)
+  g.tell(p, {items: p.items})
+  g.world.touch('gracz', p)
+  g.world.touch('auto', a)
+  showAuto(g, a)
+}
+
+/** Dokąd laweta odstawi auto: bez paliwa na stanowisko, a inaczej pod dom */
+function towTo(g: Game, a: Auto, type: AutoType): {x: number; y: number} {
+  const owner = g.world.players.get(a.owner)!
+  if (a.fuel > 0.08) return homeOf(g, owner)
+  let best: Building | null = null
+  let near = 500
+  for (const b of g.world.buildings.values()) {
+    if (BUILDINGS.get(b.type)?.fuel !== type.fuel) continue
+    const far = distance(a.x, a.y, b.x, b.y)
+    if (far >= near) continue
+    near = far
+    best = b
+  }
+  return best ?? homeOf(g, owner)
+}
+
+function tow(g: Game, p: Player, id: number): void {
+  const a = mine(g, p, id)
+  if (p.wanted) refuse('Lawety nie obsługują pościgów')
+  if (a.stolen) refuse('Auto jest skradzione. Samo wróci.')
+  if (a.driver && p.auto !== a.id) refuse('Ktoś nim właśnie jedzie')
+  if (!g.ready(p, 'laweta', 5000)) refuse('Laweta dopiero zawraca')
+  const to = towTo(g, a, autoType(a.type))
+  const spot = parkingNear(g, to.x, to.y, a.type, a) ?? refuse('Nie ma gdzie odstawić auta')
+  g.charge(p, towPrice(autoType(a.type)))
+  const crew = [...crewOf(g, a)]
+  for (const q of crew) getOut(g, q)
+  a.angle = spot.angle
+  // Laweciarz ma zawsze trochę w bańce, inaczej auto z pustym bakiem utknęłoby pod domem
+  a.fuel = Math.max(a.fuel, 0.1)
+  placeAuto(g, a, spot.x, spot.y)
+  fleetOf(g).street.delete(a.id)
+  g.world.touch('auto', a)
+  showAuto(g, a)
+  for (const q of crew) {
+    g.teleport(q, a.x, a.y)
+    getIn(g, q, a)
+  }
+}
+
+function steal(g: Game, p: Player, id: number): void {
+  const a = autoOf(g, id)
+  if (p.riding !== null || p.auto !== null) refuse('Najpierw trzeba wysiąść')
+  if (a.owner === p.id) refuse('Własnego auta nie da się ukraść. Prawnie.')
+  if (!a.owner || a.driver) refuse('Ktoś w nim siedzi')
+  needDoor(p, a)
+  if (p.wanted) refuse('Jedno przestępstwo naraz')
+  if (a.stolen) refuse('To auto jest już kradzione')
+  const f = fleetOf(g)
+  for (const one of f.owned.get(a.owner) ?? [])
+    if (one.stolen || (one.robbed ?? 0) + THEFT_PAUSE_MS > g.time) refuse('Tę osobę dopiero co okradziono. Miej serce.')
+  if (!g.ready(p, 'wytrych', 3 * 60_000)) refuse('Wytrych jeszcze gorący')
+  f.picks.set(p.id, {auto: a, until: g.time + PICK_MS})
+  a.alarm = true
+  showAuto(g, a)
+  const owner = g.world.players.get(a.owner)
+  if (owner) g.toast(owner, `Alarm! Ktoś grzebie przy twoim aucie: ${autoType(a.type).name}`, 'zle')
+}
+
+/** Co kilka taktów: wytrych puszcza albo złodziej się rozmyślił */
+export function stepPicks(g: Game): void {
+  const f = fleetOf(g)
+  for (const [id, {auto: a, until}] of f.picks) {
+    const p = g.sessions.get(id)?.player
+    const off =
+      !p || p.auto !== null || p.riding !== null || a.driver || !g.world.autos.has(a.id) || distance(p.x, p.y, a.x, a.y) > DOOR + 0.8
+    if (!off && until > g.time) continue
+    f.picks.delete(id)
+    if (off) {
+      a.alarm = false
+      showAuto(g, a)
+      continue
+    }
+    a.stolen = {by: id, at: g.time, x: a.x, y: a.y, angle: a.angle, fuel: a.fuel}
+    a.robbed = g.time
+    // Ukraść auto bez benzyny to też kara, ale nudna
+    a.fuel = Math.max(a.fuel, 0.1)
+    f.stolen.add(a)
+    getIn(g, p, a)
+    const owner = g.world.players.get(a.owner)
+    if (owner) g.toast(owner, `Skradzione: ${autoType(a.type).name}. Policja już jedzie.`, 'zle')
+    accuse(g, p, 'kradziez')
+  }
+  // Alarm wyje jeszcze chwilę po odjeździe, a potem siada mu bateria
+  for (const a of f.stolen) {
+    if (!a.alarm || a.stolen!.at + 8000 > g.time) continue
+    a.alarm = false
+    g.autosChanged.add(a)
+  }
+}
+
+function sell(g: Game, p: Player, id: number): void {
+  const a = mine(g, p, id)
+  if (a.stolen) refuse('Najpierw musi wrócić od złodzieja')
+  if (a.driver && p.auto !== a.id) refuse('Ktoś nim właśnie jedzie')
+  if (p.wanted) refuse('Najpierw załatw sprawę z policją')
+  const price = resale(autoType(a.type))
+  dropAuto(g, a)
+  g.earn(p, price)
+  g.toast(p, `Sprzedane: ${autoType(a.type).name}, ${zl(price)}`, 'dobrze')
+}
 
 /** Kupno, wsiadanie, tankowanie, laweta i kradzież aut */
-export const doAutos: Doer = () => undefined
+export const doAutos: Doer = (g, p, a) => {
+  switch (a.t) {
+    case 'kup-auto':
+      return {ok: true, id: buy(g, p, int(a.shop), text(a.type), text(a.color))}
+    case 'wsiadz-auto':
+      board(g, p, int(a.auto))
+      return {ok: true}
+    case 'wysiadz-auto': {
+      const auto = g.world.autos.get(p.auto ?? -1) ?? refuse('Nie siedzisz w aucie')
+      if (Math.abs(auto.v) > 1.2) refuse('Najpierw stań')
+      getOut(g, p)
+      return {ok: true}
+    }
+    case 'sprzedaj-auto':
+      sell(g, p, int(a.auto))
+      return {ok: true}
+    case 'tankuj':
+      fill(g, p, int(a.stand))
+      return {ok: true}
+    case 'laweta':
+      tow(g, p, int(a.auto))
+      return {ok: true}
+    case 'ukradnij':
+      steal(g, p, int(a.auto))
+      return {ok: true}
+    case 'auta':
+      return {ok: true, autos: [...(fleetOf(g).owned.get(p.id) ?? [])].map(one => g.autoInfo(one))}
+    case 'uzyj':
+      // Resztę rzeczy z plecaka znają sklepy
+      if (!Object.values(FUELS).some(f => f.can === a.item)) return undefined
+      pour(g, p, a.item)
+      return {ok: true}
+    default:
+      return undefined
+  }
+}
+
+/** Kto wychodzi z gry w aucie, ten z niego wysiada; złodziejowi auto odbierają od razu */
+export function leaveAuto(g: Game, p: Player): void {
+  const a = g.world.autos.get(p.auto ?? -1)
+  if (a?.stolen?.by === p.id && a.stolen.at + STOLEN_MS > g.time) bringBack(g, a)
+  else getOut(g, p)
+  g.out.chunk(chunkAt(p.x, p.y), 'gracze', [g.playerInfo(p)])
+}
