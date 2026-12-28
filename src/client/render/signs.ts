@@ -1,5 +1,6 @@
 import {BoxGeometry, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, Quaternion, type Scene, type Sprite, Vector3} from 'three'
-import {countDirs, dirsOf, DX, DY, hasDir, isDiagonal, opposite, tileKey} from '../../shared/geo.ts'
+import {PLOT} from '../../shared/balance.ts'
+import {countDirs, type Dir, dirsOf, DX, DY, hasDir, isDiagonal, opposite, SIDES, tileKey, tileOf} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {hash} from '../../shared/random.ts'
 import type {StationInfo, TownInfo} from '../../shared/protocol.ts'
@@ -29,10 +30,21 @@ interface Station {
 
 interface Town {
   sprite: Sprite
-  gate: Mesh | null
+  /** Tablice przy każdej drodze, która przecina granicę; wszystkie mają jedną geometrię */
+  gates: Mesh[]
   key: string
   checked: number
 }
+
+interface Entry {
+  x: number
+  y: number
+  /** Kierunek na zewnątrz miejscowości */
+  d: Dir
+}
+
+/** Tylu wjazdów wystarczy nawet metropolii */
+const MOST_GATES = 14
 
 const MOST_HANDS = 128
 /** Zegary dalej niż tyle pól i tak są kropką */
@@ -91,8 +103,13 @@ export class Signs {
     world.on('tiles', tiles => {
       const keys = new Set(tiles.map(t => tileKey(t.x, t.y)))
       for (const s of this.#stations.values()) if (keys.has(tileKey(s.info.x, s.info.y))) this.#put(s.info)
-      for (const t of this.#towns.values()) t.checked = 0
+      this.#recheck()
     })
+    world.on('plots', () => this.#recheck())
+  }
+
+  #recheck(): void {
+    for (const t of this.#towns.values()) t.checked = 0
   }
 
   #remove(id: number): void {
@@ -200,7 +217,7 @@ export class Signs {
       const text = `${t.name}  ${t.population}`
       let made = this.#towns.get(t.id)
       if (!made) {
-        made = {sprite: label(text, 'miasto', color), gate: null, key: '', checked: 0}
+        made = {sprite: label(text, 'miasto', color), gates: [], key: '', checked: 0}
         this.#scene.add(made.sprite)
         this.#towns.set(t.id, made)
       }
@@ -211,7 +228,7 @@ export class Signs {
       made.sprite.position.set(t.x + 0.5, world.ground(t.x + 0.5, t.y + 0.5) + 3.4 + grow * 1.6, t.y + 0.5)
       if (this.#frame >= made.checked) {
         made.checked = this.#frame + 240
-        this.#gate(made, t, color)
+        this.#putGates(made, t, color)
       }
     }
     if (this.#frame % 60) return
@@ -220,36 +237,41 @@ export class Signs {
       if (info && Math.hypot(info.x - focusX, info.y - focusY) <= 95) continue
       this.#scene.remove(t.sprite)
       t.sprite.material.dispose()
-      this.#dropGate(t)
+      this.#dropGates(t)
       this.#towns.delete(id)
     }
   }
 
-  #dropGate(t: Town): void {
-    if (!t.gate) return
-    this.#scene.remove(t.gate)
-    t.gate.geometry.dispose()
-    t.gate = null
+  #dropGates(t: Town): void {
+    for (const mesh of t.gates) this.#scene.remove(mesh)
+    t.gates[0]?.geometry.dispose()
+    t.gates = []
     t.key = ''
   }
 
-  /** Stawia tablicę z nazwą przy drodze, tam gdzie kończy się zabudowa */
-  #gate(made: Town, t: TownInfo, color: string): void {
-    const spot = entry(t)
-    const key = spot ? `${spot.x},${spot.y},${spot.d},${t.name},${color}` : ''
+  /** Stawia tablice z nazwą przy drogach, dokładnie tam, gdzie biegnie granica */
+  #putGates(made: Town, t: TownInfo, color: string): void {
+    const found = crossings(t)
+    // Wieś, której droga kończy się przed granicą, dostaje tablicę na jej końcu
+    const lone = found.length ? null : entry(t)
+    const spots = lone ? [lone] : found
+    const key = `${spots.map(s => `${s.x},${s.y},${s.d}`).join(' ')}|${t.name}|${color}`
     if (made.key === key) return
-    this.#dropGate(made)
-    if (!spot) return
-    const mesh = new Mesh(gateShape(t.name, color).build(), WORLD)
-    mesh.castShadow = mesh.receiveShadow = true
-    // Na prawym poboczu dla wjeżdżających, licem do nich
-    const [ux, uy] = [DX[spot.d], DY[spot.d]]
-    const [x, z] = [spot.x + 0.5 + uy * 0.86, spot.y + 0.5 - ux * 0.86]
-    mesh.position.set(x, world.ground(x, z) - 0.01, z)
-    mesh.rotation.y = Math.atan2(ux, uy)
-    this.#scene.add(mesh)
-    made.gate = mesh
+    this.#dropGates(made)
     made.key = key
+    if (!spots.length) return
+    const geometry = gateShape(t.name, color).build()
+    for (const spot of spots) {
+      const mesh = new Mesh(geometry, WORLD)
+      mesh.castShadow = mesh.receiveShadow = true
+      // Na prawym poboczu dla wjeżdżających, licem do nich
+      const [ux, uy] = [DX[spot.d], DY[spot.d]]
+      const [x, z] = [spot.x + 0.5 + uy * 0.86, spot.y + 0.5 - ux * 0.86]
+      mesh.position.set(x, world.ground(x, z) - 0.01, z)
+      mesh.rotation.y = Math.atan2(ux, uy)
+      this.#scene.add(mesh)
+      made.gates.push(mesh)
+    }
   }
 }
 
@@ -262,9 +284,31 @@ function built(x: number, y: number): boolean {
   return false
 }
 
+/** Każde miejsce, w którym droga przecina granicę. Na styku dwóch miejscowości swoją tablicę stawia i jedna, i druga. */
+function crossings(t: TownInfo): Entry[] {
+  const out: Entry[] = []
+  for (const [plot, town] of world.plots) {
+    if (town !== t.id) continue
+    const p = tileOf(plot)
+    for (const d of SIDES) {
+      if (world.plots.get(tileKey(p.x + DX[d], p.y + DY[d])) === town) continue
+      for (let i = 0; i < PLOT; i++) {
+        const x = p.x * PLOT + (DX[d] ? (DX[d] > 0 ? PLOT - 1 : 0) : i)
+        const y = p.y * PLOT + (DY[d] ? (DY[d] > 0 ? PLOT - 1 : 0) : i)
+        if (!hasDir(world.road(x, y), d)) continue
+        const [sx, sy] = [x + DY[d], y - DX[d]]
+        if (!isBuildable(world.kind(sx, sy)) || world.road(sx, sy) || world.rail(sx, sy) || world.tram(sx, sy) || world.blocked(sx, sy))
+          continue
+        out.push({x, y, d})
+      }
+    }
+  }
+  return out.sort((a, b) => Math.hypot(a.x - t.x, a.y - t.y) - Math.hypot(b.x - t.x, b.y - t.y)).slice(0, MOST_GATES)
+}
+
 /** Najbliższe centrum miejsce, w którym droga wychodzi z miasta w pole; `d` prowadzi na zewnątrz */
-function entry(t: TownInfo): {x: number; y: number; d: number} | null {
-  let best: {x: number; y: number; d: number} | null = null
+function entry(t: TownInfo): Entry | null {
+  let best: Entry | null = null
   let near = 34
   for (let y = t.y - 26; y <= t.y + 26; y++)
     for (let x = t.x - 26; x <= t.x + 26; x++) {

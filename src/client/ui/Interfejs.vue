@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {type Component, computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
+import {GOALS} from '../../shared/goals.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {act, openPanel, type Panel, ui, wheel} from '../state.ts'
 import Bryla from './Bryla.vue'
@@ -27,7 +28,6 @@ import PanelUstawienia from './panele/Ustawienia.vue'
 import PanelWyglad from './panele/Wyglad.vue'
 import {PANELE_NOWE} from './panele/nowe.ts'
 import {PANELE_ZABAW} from './panele/zabawy.ts'
-import PanelZaloz from './panele/Zaloz.vue'
 import Plan from './Plan.vue'
 import Podpowiedzi from './Podpowiedzi.vue'
 import Poscig from './Poscig.vue'
@@ -50,7 +50,6 @@ const PANELE: Record<Panel['kind'], Component> = {
   miasto: PanelMiasto,
   przejazd: PanelPrzejazd,
   budynki: PanelBudynki,
-  zaloz: PanelZaloz,
   mapa: PanelMapa,
   postac: PanelWyglad,
   ranking: PanelRanking,
@@ -151,7 +150,7 @@ const odswiez = (): void => location.reload()
           v-if="!ui.tool"
           type="button"
           class="buduj sciete"
-          :class="{wola: !siatka && (ui.me?.goal ?? 9) < 2}"
+          :class="{wola: !siatka && GOALS[ui.me?.goal ?? -1]?.spot === 'dzialka'}"
           :aria-expanded="siatka"
           @click="siatka = !siatka"
         >

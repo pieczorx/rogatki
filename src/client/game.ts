@@ -43,12 +43,12 @@ const CALM = matchMedia('(prefers-reduced-motion: reduce)')
 const fine = (quality: typeof profile.quality): boolean => (quality ? quality !== 'niska' : !matchMedia('(pointer: coarse)').matches)
 
 /** Kolejność na pasku narzędzi; klawisze 1-9 i L1/R1 na padzie */
-const BELT: readonly {tool: BuildTool | null; panel?: 'budynki' | 'drogi'; needs?: Tool}[] = [
+const BELT: readonly {tool: BuildTool | null; panel?: 'budynki' | 'drogi' | 'mosty'; needs?: Tool}[] = [
   {tool: {kind: 'tor', layer: 'rail'}},
   {tool: {kind: 'stacja', layer: 'rail'}},
   {tool: null, panel: 'budynki'},
   {tool: null, panel: 'drogi'},
-  {tool: {kind: 'miasto'}, needs: 'miasto'},
+  {tool: null, panel: 'mosty'},
   {tool: {kind: 'tor', layer: 'tram'}, needs: 'tramwaj'},
   {tool: {kind: 'stacja', layer: 'tram'}, needs: 'tramwaj'},
   {tool: {kind: 'trakcja'}, needs: 'trakcja'},
@@ -71,6 +71,7 @@ const URGENT: Record<string, number> = {
   wyscig: 1,
   golebie: 1,
   zbierz: 2,
+  cel: 1,
   wsiadz: 3,
   jedz: 3,
   zdjecie: 4,

@@ -15,11 +15,13 @@ import {doMisje} from './do/misje.ts'
 import {doBridges} from './do/mosty.ts'
 import {doOzdoby} from './do/ozdoby.ts'
 import {doSignals} from './do/semafory.ts'
+import {survey} from './do/rozeznanie.ts'
 import {doShops} from './do/sklepy.ts'
 import {doStatki} from './do/statki.ts'
 import {doPhone} from './do/telefon.ts'
 import * as town from './do/town.ts'
-import {type Doer, int, layer, text, tile, tiles} from './do/wejscie.ts'
+import {doUnions} from './do/unia.ts'
+import {type Doer, dir, int, layer, text, tile, tiles} from './do/wejscie.ts'
 import {doLand} from './do/ziemia.ts'
 import {type Game, refuse} from './game.ts'
 import {shout} from './sim/crossings.ts'
@@ -38,7 +40,6 @@ const DRY_HANDS: ReadonlySet<Action['t']> = new Set([
   'stacja',
   'budynek',
   'zburz-budynek',
-  'zaloz-miasto',
   'krowa'
 ] satisfies Action['t'][])
 
@@ -50,7 +51,7 @@ let doers: readonly Doer[] | null = null
 
 export function act(g: Game, p: Player, a: Action): ActionResult {
   if (DRY_HANDS.has(a.t) && p.riding === null && g.canSwim(p.x, p.y)) refuse('Najpierw na brzeg. Plany już zamokły.')
-  doers ??= [doLand, doBuildings, doRoads, doBridges, doSignals, doAutos, doShops, doPhone, doStatki, doOzdoby, doMisje, doKompas]
+  doers ??= [doLand, doBuildings, doRoads, doBridges, doSignals, doAutos, doShops, doPhone, doStatki, doOzdoby, doMisje, doKompas, doUnions]
   for (const run of doers) {
     const result = run(g, p, a)
     if (result) return result
@@ -65,7 +66,11 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
       return done(build.wireTrack(g, p, tiles(a.tiles)))
     case 'stacja': {
       const at = tile(a.x, a.y)
-      return done(build.buildStation(g, p, layer(a.layer), at.x, at.y))
+      return done(build.buildStation(g, p, layer(a.layer), at.x, at.y, a.axis === undefined ? undefined : dir(a.axis)))
+    }
+    case 'rozeznanie': {
+      const at = tile(a.x, a.y)
+      return {ok: true, rozeznanie: survey(g, layer(a.layer), at.x, at.y)}
     }
     case 'ulepsz-stacje':
       return done(build.upgradeStation(g, p, int(a.id)))
@@ -114,10 +119,6 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     case 'pociagi':
       return {ok: true, trains: rail.listTrains(g, p)}
 
-    case 'zaloz-miasto': {
-      const at = tile(a.x, a.y)
-      return done(town.found(g, p, at.x, at.y, text(a.name)))
-    }
     case 'nazwij-miasto':
       return done(town.rename(g, p, int(a.town), text(a.name)))
     case 'miasto':

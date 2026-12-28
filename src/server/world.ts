@@ -27,7 +27,7 @@ import {TRADERS} from '../shared/handel.ts'
 import type {Layer, TileView} from '../shared/rail.ts'
 import {type Deposit, type Terrain, type Village, VILLAGE_REACH, WorldGen} from '../shared/worldgen.ts'
 import {type LandView, plotsUnder} from '../shared/ziemia.ts'
-import {moveToNewWorld, unfill, WORLD_VERSION} from './migracja.ts'
+import {findGoal, moveToNewWorld, unfill, WORLD_VERSION} from './migracja.ts'
 import type {Changes, Kind, Store} from './store.ts'
 import {
   type Auto,
@@ -230,6 +230,7 @@ export class World implements TileView, LandView {
       p.riding = p.auto = p.statek = p.wanted = null
       p.wardrobe = wardrobeWith(p.wardrobe, p.look)
       unfill(p)
+      findGoal(p)
       this.players.set(p.id, p)
       this.playersByKey.set(p.key, p.id)
     }
@@ -491,7 +492,7 @@ export class World implements TileView, LandView {
   #indexTown(t: Town): void {
     this.towns.set(t.id, t)
     this.townGrid.add(t.x, t.y, t.id)
-    if (t.site !== null) this.#sites.add(t.site)
+    for (const site of [t.site, ...(t.sites ?? [])]) if (site !== null) this.#sites.add(site)
     for (const plot of t.plots) this.plots.set(plot, t.id)
     if (!this.townBuildings.has(t.id)) this.townBuildings.set(t.id, new Set())
   }
@@ -505,6 +506,16 @@ export class World implements TileView, LandView {
     t.plots.push(plot)
     this.plots.set(plot, t.id)
     this.touch('miasto', t)
+  }
+
+  /** Skreśla miejscowość ze wszystkich spisów. Kto ją łączy z inną, przepisuje domy i działki, zanim to zrobi. */
+  removeTown(t: Town): void {
+    this.towns.delete(t.id)
+    this.townGrid.remove(t.x, t.y, t.id)
+    for (const plot of t.plots) if (this.plots.get(plot) === t.id) this.plots.delete(plot)
+    this.townBuildings.delete(t.id)
+    this.townSums.delete(t.id)
+    this.#forget('miasto', t.id)
   }
 
   /** Miasto, na którego działce leży pole */

@@ -105,6 +105,8 @@ export interface Player extends Hobby {
   xp: number
   level: number
   goal: number
+  /** Klucz tego celu: numer zmienia się razem z listą celów, a klucz nie */
+  cel?: string
   stats: Partial<Record<Stat, number>>
   explored: number[]
   riding: number | null
@@ -185,6 +187,14 @@ export interface Town {
   founded: number
   plots: number[]
   stock: Partial<Record<Goods, number>>
+  /** Dawne miejscowości, które weszły w skład tej, ze swoim środkiem */
+  districts?: {name: string; x: number; y: number}[]
+  /** Klucze wsi z generatora wchłoniętych przez tę: bez nich generator postawiłby je drugi raz */
+  sites?: number[]
+  /** Propozycja połączenia, która czeka na zgodę burmistrza miejscowości `with` */
+  offer?: {with: number; by: number; name: string; cost: number; at: number}
+  /** Ile burmistrzowie dostali już z biletów */
+  fees?: number
 }
 
 export interface Building {

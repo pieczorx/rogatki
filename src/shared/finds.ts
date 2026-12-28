@@ -73,6 +73,9 @@ export const FINDS = {
 export type FindId = keyof typeof FINDS
 export const FIND_IDS = Object.keys(FINDS) as FindId[]
 export const findOf = (id: FindId): FindSpec => FINDS[id]
+/** Ile kram da za wszystko z kieszeni */
+export const pocketWorth = (pocket: Partial<Record<FindId, number>>): number =>
+  (Object.entries(pocket) as [FindId, number][]).reduce((sum, [id, n]) => sum + (Object.hasOwn(FINDS, id) ? FINDS[id].price * n : 0), 0)
 
 /** Co tyle rosną nowe: cztery razy w ciągu pory roku */
 export const FIND_MS = SEASON_MS / 4
@@ -130,7 +133,8 @@ function sharesFor(kind: Terrain, season: Season, quarter: number, afterStorm: b
         ['jablko', 0.24],
         ['kasztan', 0.16]
       ]
-    return holiday
+    // Zimą też ktoś zaczyna grę bez grosza
+    return [...holiday, ['szyszka', 0.16], ['sopel', 0.14]]
   }
   return []
 }

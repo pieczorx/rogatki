@@ -223,8 +223,8 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
         <h3>{{ wagon && tr(wagon.v.name) }} <span class="cicho">{{ wagon?.v.model && tr(wagon.v.model) }}</span></h3>
         <p class="stan">{{ opisSkladu }}</p>
         <ul v-if="ludzie.length" class="dokad">
-          <li v-for="[miasto, n] in ludzie.slice(0, 5)" :key="miasto">
-            {{ dokad(miasto)?.name ?? tr('Daleka stacja') }} <b class="liczba">{{ n }}</b>
+          <li v-for="[cel, n, nazwa] in ludzie.slice(0, 5)" :key="cel">
+            {{ nazwa ?? dokad(cel)?.name ?? tr('Daleka stacja') }} <b class="liczba">{{ n }}</b>
           </li>
         </ul>
       </section>

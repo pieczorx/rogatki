@@ -1,0 +1,84 @@
+import {describe, expect, it} from 'vitest'
+import {onTheWay} from './poczatek.ts'
+import {planLine} from '../src/server/do/pierwsza.ts'
+import {Store} from '../src/server/store.ts'
+import {fare} from '../src/shared/balance.ts'
+import {vehicle} from '../src/shared/catalog/vehicles.ts'
+import {SEASON_MS} from '../src/shared/climate.ts'
+import {distance} from '../src/shared/geo.ts'
+import {GOALS} from '../src/shared/goals.ts'
+import {mergeCost} from '../src/shared/miasta.ts'
+import {checkTrack} from '../src/shared/rail.ts'
+import {TestGame} from './pomoc.ts'
+
+describe('dwa miejsca na przystanki', () => {
+  it('każda wieś w okolicy ma sensowną sąsiadkę, a tor między nimi da się położyć', () => {
+    let villages = 0
+    for (const seed of [1, 2, 7, 2026]) {
+      const g = new TestGame(new Store(':memory:'), seed)
+      const p = g.join('ala')
+      p.goal = GOALS.findIndex(goal => goal.id === 'przystanek')
+      for (const v of g.world.gen.villagesIn(-320, -320, 320, 320).slice(0, 30)) {
+        g.put(p, v.x, v.y)
+        const line = planLine(g.game, p)
+        const where = `ziarno ${seed}, wieś ${v.x},${v.y}`
+        if (!line) throw new Error(`${where}: nie ma dokąd jechać`)
+        villages++
+        const far = distance(line.a.x, line.a.y, line.b.x, line.b.y)
+        expect(far, where).toBeGreaterThanOrEqual(34)
+        expect(far, where).toBeLessThan(100)
+        expect(line.a.town, where).not.toBe(line.b.town)
+        expect(line.a.cost + line.b.cost, where).toBeLessThan(1500)
+        const path = line.path.map(([x, y]) => ({x, y}))
+        expect(checkTrack(g.world, 'rail', path, {tunnels: false}).error, where).toBeNull()
+        for (const stop of [line.a, line.b])
+          expect(
+            path.some(q => q.x === stop.x && q.y === stop.y),
+            where
+          ).toBe(true)
+      }
+    }
+    expect(villages).toBeGreaterThan(100)
+  }, 60_000)
+})
+
+describe('od zera do pierwszego pociągu', () => {
+  // Pora roku zmienia to, co leży w trawie, a zimą leży najmniej
+  it.each([
+    [1, 0],
+    [7, 1],
+    [2026, 2],
+    [5, 3],
+    [88, 3],
+    [12, 0]
+  ])(
+    'spokojna gra bez grosza na start, ziarno %i, pora roku %i',
+    (seed, season) => {
+      const {log, at, waited} = onTheWay(seed, season * SEASON_MS)
+      if (process.env.GADAJ) console.log(log.join('\n'))
+      expect(at.pasazerowie, log.join('\n')).toBeGreaterThan(12)
+      expect(at.pasazerowie, log.join('\n')).toBeLessThan(25)
+      // Nikt nie stoi bez celu dłużej niż parę minut
+      expect(waited, log.join('\n')).toBeLessThan(6)
+    },
+    60_000
+  )
+
+  it('na połączenie miejscowości zbiera się od kwadransa do godziny, tym czym się wtedy jeździ', () => {
+    // Pociąg w połowie pełny, w kółko między przystankami oddalonymi o tyle, co sąsiednie wsie
+    const income = (id: string, far: number): number => {
+      const {seats, speed, comfort} = vehicle(id)
+      return ((seats! / 2) * fare(far, comfort!) * 60) / (far / speed + 12)
+    }
+    for (const [people, id, far] of [
+      [60, 'sa103', 44],
+      [200, 'sa108', 44],
+      [800, 'en71', 80],
+      [3000, 'en76', 150]
+    ] as const) {
+      const minutes = mergeCost(people) / income(id, far)
+      expect(minutes, `${people} mieszkańców`).toBeGreaterThan(14)
+      expect(minutes, `${people} mieszkańców`).toBeLessThan(60)
+    }
+  })
+})

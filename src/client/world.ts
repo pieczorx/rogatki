@@ -580,6 +580,18 @@ export class ClientWorld implements TileView, LandView {
     if (promoted) this.emit('plots')
   }
 
+  /** Miejscowość weszła do innej albo opustoszała: jej ziemia i przystanki od razu zmieniają przynależność */
+  removeTown(id: number, into: number | null): void {
+    this.towns.delete(id)
+    for (const [plot, town] of this.plots) {
+      if (town !== id) continue
+      if (into === null) this.plots.delete(plot)
+      else this.plots.set(plot, into)
+    }
+    for (const s of this.stations.values()) if (s.town === id) this.stations.set(s.id, {...s, town: into})
+    this.emit('plots')
+  }
+
   // --- Ziemia, mosty, semafory ---
 
   putParcels(parcels: ParcelInfo[]): void {

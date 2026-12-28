@@ -48,8 +48,7 @@ export function collect(g: Game, p: Player, x: number, y: number): FindId {
   p.taken.keys.push(key)
   p.pocket[find] = (p.pocket[find] ?? 0) + 1
   g.tell(p, {taken: p.taken, pocket: p.pocket})
-  const {price, group} = findOf(find)
-  g.earn(p, price)
+  const {group} = findOf(find)
   g.experience(p, 2)
   g.bump(p, 'znaleziska')
   if (group === 'grzyby' || group === 'zguby') g.bump(p, group)

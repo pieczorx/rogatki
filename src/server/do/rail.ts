@@ -99,7 +99,7 @@ export function giveFirst(g: Game, p: Player, s: Station): void {
   const motion = placeAt(g, s, vehicleLength(v), null)
   if (!motion) return
   deliver(g, p, v, s, motion)
-  g.toast(p, 'Są dwie stacje, jest i drezyna. Czeka na torze!', 'dobrze')
+  g.toast(p, 'Tor dochodzi, więc i drezyna doszła. Czeka na peronie!', 'dobrze')
 }
 
 function deliver(g: Game, p: Player, v: Vehicle, s: Station, motion: Motion): Train {

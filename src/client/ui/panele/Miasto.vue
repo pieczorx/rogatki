@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 import {MAYOR_VALUE, WALK_TOWN} from '../../../shared/balance.ts'
+import {MAYOR_FEE} from '../../../shared/miasta.ts'
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {msg, tr} from '../../../shared/i18n/tlumacz.ts'
 import type {TownDetails} from '../../../shared/protocol.ts'
@@ -17,6 +18,7 @@ import Scena from '../Scena.vue'
 import {panorama, skrzynia} from '../sceny.ts'
 import {DO_RANGI, kwota, liczba, nastepnaRanga, rangaMiasta} from '../slowa.ts'
 import Tor from '../Tor.vue'
+import Unia from '../Unia.vue'
 import Zdanie from '../Zdanie.ts'
 
 const props = defineProps<{id: number}>()
@@ -132,6 +134,7 @@ const wskazniki = computed((): {id: NazwaBryly; nazwa: string; ile: string; slow
         <p class="ludnosc szklo">
           <Zdanie v-slot="{t}" :t="tr('[{n}] {n|mieszkaniec|mieszkańców|mieszkańców}', {n: ludnosc})"><b class="liczba">{{ t }}</b></Zdanie>
         </p>
+        <p v-if="d?.districts.length" class="dzielnice szklo">{{ tr('Dzielnice: {lista}', {lista: d.districts.join(', ')}) }}</p>
       </Scena>
     </template>
 
@@ -163,6 +166,22 @@ const wskazniki = computed((): {id: NazwaBryly; nazwa: string; ile: string; slow
       </ul>
     </section>
 
+    <section v-if="d?.neighbours.length" class="sekcja">
+      <h3>{{ tr('Za miedzą') }}</h3>
+      <ul class="sasiedzi">
+        <Unia
+          v-for="n in d.neighbours"
+          :key="n.id"
+          :town="id"
+          :nazwa="info.name"
+          :ludnosc="ludnosc"
+          :moje="moje"
+          :sasiad="n"
+          @zmiana="odswiez()"
+        />
+      </ul>
+    </section>
+
     <section v-if="d" class="sekcja">
       <h3>{{ tr('Kto tu rządzi') }}</h3>
       <ol v-if="udzialy.length" class="udzialy">
@@ -179,7 +198,7 @@ const wskazniki = computed((): {id: NazwaBryly; nazwa: string; ile: string; slow
       <p class="cicho">
         {{
           moje
-            ? tr('Rządzisz, dopóki nikt nie ma tu więcej ziemi i domów.')
+            ? tr('Z każdego biletu do tej miejscowości masz {n}%. Do tej pory {cena}.', {n: MAYOR_FEE * 100, cena: kwota(d.fees)})
             : tr('Burmistrzem zostaje ten, czyja ziemia i domy są najwięcej warte. Brakuje ci {cena}.', {
                 cena: kwota(Math.max(1, doWladzy))
               })
@@ -212,6 +231,17 @@ const wskazniki = computed((): {id: NazwaBryly; nazwa: string; ile: string; slow
 
 .cicho {
   margin-top: 6px;
+}
+
+.dzielnice {
+  --faza: 8px;
+  padding: 5px 12px 4px;
+  font: 660 18px/1.1 var(--napis);
+}
+
+.sasiedzi {
+  display: grid;
+  gap: 11px;
 }
 
 .wskazniki {
