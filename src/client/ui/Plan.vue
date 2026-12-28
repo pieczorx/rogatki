@@ -47,7 +47,7 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
     <div class="tekst">
       <h3>{{ opis.nazwa }}</h3>
       <p v-if="blad" class="blad" role="status"><Ikona znak="zamknij" /> {{ blad }}</p>
-      <p v-else>{{ opis.krok }}</p>
+      <p v-else-if="!(ziemia && uklad.ciasno)">{{ opis.krok }}</p>
       <p v-if="ziemia && !blad" class="ziemia">{{ ziemia }}</p>
       <ul v-if="braki.length" class="braki">
         <li v-for="b in braki" :key="b.goods" class="liczba"><i :style="{background: b.color}" /> {{ b.name }} {{ liczba(b.n) }}</li>

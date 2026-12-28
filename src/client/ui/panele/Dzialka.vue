@@ -72,7 +72,7 @@ const kup = (): Promise<void> => zrob({t: 'kup-dzialke', plot: props.plot, price
 const wystaw = (price: number | null): Promise<void> => zrob({t: 'wystaw', plot: props.plot, price})
 
 const tytul = computed(() => (zestaw.value.plots.length > 1 ? ile(zestaw.value.plots.length, 'działka', 'działki', 'działek') : 'Działka'))
-const czyja = computed(() => (!kupna.value ? 'niczyja' : moja.value ? 'twoja' : akt.value ? akt.value.ownerName : 'ziemia gminy'))
+const czyja = computed(() => (!kupna.value ? 'Niczyja' : moja.value ? 'Twoja' : akt.value ? akt.value.ownerName : 'Ziemia gminy'))
 </script>
 
 <template>
@@ -165,6 +165,7 @@ const czyja = computed(() => (!kupna.value ? 'niczyja' : moja.value ? 'twoja' : 
 <style scoped>
 .kto {
   display: flex;
+  padding-top: 10px;
   gap: 12px;
   align-items: center;
 }

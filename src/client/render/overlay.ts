@@ -216,7 +216,7 @@ export class Overlay {
     this.#label.visible = true
     setLabel(this.#label, t.text, t.bad ? 'strata' : 'krzyk')
     sizeLabel(this.#label, grow)
-    this.#label.position.set(t.x + 0.5, height(t.x, t.y) + 1.1 + grow * 0.5, t.y + 0.5)
+    this.#label.position.set(t.x + 0.5, height(Math.floor(t.x), Math.floor(t.y)) + 1.1 + grow * 0.5, t.y + 0.5)
   }
 
   #price(tags: NonNullable<Draft['tags']>, grow: number): void {
@@ -270,8 +270,12 @@ export class Overlay {
     }
     if (d.cursor) this.#frame(s, d.cursor.x, d.cursor.y, d.cursor.size, d.cursor.color, 0.03, 0.18, ANTS)
     if (d.tiles) for (const p of d.tiles.at) this.#frame(s, p.x, p.y, 1, d.tiles.color, 0.08, 0.28, ANTS)
-    if (d.area) this.#area(s, d.area)
-    else if (d.ghost) this.#rings(s, d.ghost.x, world.ground(d.ghost.x, d.ghost.y) + 0.1, d.ghost.y, 1.5, d.ghost.bad ? BAD : OK)
+    if (d.area) {
+      this.#area(s, d.area)
+      // Mały dom zasłania własny obrys, więc znajduje się go po kręgach
+      if (d.ghost && d.area.cells.length < 5)
+        this.#rings(s, d.ghost.x, world.ground(d.ghost.x, d.ghost.y) + 0.1, d.ghost.y, 1.7, d.area.color)
+    } else if (d.ghost) this.#rings(s, d.ghost.x, world.ground(d.ghost.x, d.ghost.y) + 0.1, d.ghost.y, 1.5, d.ghost.bad ? BAD : OK)
     if (d.path) this.#path(s, d.path, tool)
     for (const w of d.ways ?? []) {
       for (const o of w.options) if (o !== w.chosen) this.#arrow(s, w.x, w.y, o, '#ffffff', 0.72)

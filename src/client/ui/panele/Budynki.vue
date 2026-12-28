@@ -15,7 +15,7 @@ import {lackOf} from '../../plany/budynki.ts'
 import {act, ui, useTool} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
-import {brakiSlownie, daje, skad} from '../budynki.ts'
+import {daje, skad} from '../budynki.ts'
 import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
 import {ile, kwota, liczba} from '../slowa.ts'
@@ -52,10 +52,7 @@ const wybrany = computed((): BuildingType | undefined => {
 })
 const materialy = (b: BuildingType): {g: Goods; ma: number; trzeba: number}[] =>
   (Object.entries(b.materials ?? {}) as [Goods, number][]).map(([g, trzeba]) => ({g, trzeba, ma: Math.min(trzeba, ui.me?.depot[g] ?? 0)}))
-const powod = (b: BuildingType): string | undefined => {
-  const lack = lackOf(b)
-  return lack.length ? brakiSlownie(lack) : undefined
-}
+const powod = (b: BuildingType): string | undefined => (lackOf(b).length ? 'najpierw zwieź materiały' : undefined)
 const warunek = (b: BuildingType): string | null =>
   b.nearWater ? 'Tylko nad jeziorem albo morzem.' : b.deposit ? `Tylko na złożu: ${GOODS[b.deposit].name.toLowerCase()}.` : null
 
