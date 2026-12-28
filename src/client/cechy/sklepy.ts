@@ -1,7 +1,7 @@
 import {type BufferGeometry, Mesh, type Sprite} from 'three'
 import {watch} from 'vue'
 import {buildingType} from '../../shared/catalog/buildings.ts'
-import {ITEMS, perkOf, SHELVES} from '../../shared/catalog/rzeczy.ts'
+import {isBoutique, ITEMS, perkOf, SHELVES} from '../../shared/catalog/rzeczy.ts'
 import {clamp} from '../../shared/geo.ts'
 import {loadOf, STORE, TRADERS} from '../../shared/handel.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
@@ -35,6 +35,10 @@ const SOUNDS: Partial<Record<Action['t'], SoundName | NowyDzwiek>> = {
 /** Salony też mają półki, ale własny panel */
 export const isShop = (type: string): boolean =>
   ((SHELVES[type]?.length ?? 0) > 0 && !isSalon(buildingType(type))) || Object.hasOwn(TRADERS, type)
+
+/** Tam, gdzie się przymierza, otwiera się butik; na targu i w sklepie z rzeczami zwykła lada */
+const enter = ({id, type}: BuildingInfo): void =>
+  openPanel({kind: isBoutique(type) && !Object.hasOwn(TRADERS, type) ? 'butik' : 'kram', id})
 
 /** Odległość od najbliższej ściany, bo do galerii handlowej wchodzi się z każdej strony */
 function farFrom(b: BuildingInfo, x: number, y: number): number {
@@ -71,7 +75,7 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
   const waiting = (): Delivery[] => phone.state?.deliveries.filter(d => d.state === 'czeka') ?? []
 
   watch(
-    () => ui.panel?.kind === 'kram' && ui.panel.id,
+    () => (ui.panel?.kind === 'kram' || ui.panel?.kind === 'butik') && ui.panel.id,
     id => {
       if (id !== false) audio.play('dzwonek-sklepu')
     }
@@ -94,7 +98,7 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
       let f = flaunted.get(id)
       if (!f) flaunted.set(id, (f = {mesh: added(item), item}))
       // W pociągu, w aucie i z własnych oczu krążąca korona tylko by przeszkadzała
-      f.mesh.visible = w.info.riding === null && !(id === me && (view.people.inside > 0.5 || ui.me?.auto !== null))
+      f.mesh.visible = w.info.riding === null && !(id === me && (view.people.inside > 0.5 || ui.me?.auto !== null || ui.me.statek !== null))
       const a = t * 1.1 + id
       place(
         f.mesh,
@@ -135,7 +139,7 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
     const dy = self.y - last.y
     if (Math.hypot(dx, dy) > 0.02) Object.assign(last, {x: self.x, y: self.y, angle: Math.atan2(dy, dx)})
     const power = perkOf(ui.me?.items ?? {}, 'swiatlo')
-    if (!power || ui.me?.riding != null || ui.me?.auto != null) return
+    if (!power || ui.me?.riding != null || ui.me?.auto != null || ui.me?.statek != null) return
     const angle = ui.eyes ? -turned - Math.PI / 2 : last.angle
     lamps.flash({x: self.x, z: self.y, r: 6 + power * 4, color: '#fff2cf', power: 1.2 + power * 0.5, angle, cone: 0.55})
   }
@@ -168,7 +172,7 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
   return {
     offers() {
       const {me} = ui
-      if (!me || ui.tool || me.riding !== null || me.auto !== null) return []
+      if (!me || ui.tool || me.riding !== null || me.auto !== null || me.statek !== null) return []
       const out: Prompt[] = []
       const {x, y} = self
       for (const d of waiting()) {
@@ -190,9 +194,9 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
         if (keeps && far < close) [store, close] = [b, far]
       }
       if (shop) {
-        const {id, type} = shop
-        const text = Object.hasOwn(TRADERS, type) ? tr('Wejdź na targ') : tr('Wejdź do sklepu')
-        out.push({id: `kram${id}`, icon: 'sklep', text, run: () => openPanel({kind: 'kram', id})})
+        const door = shop
+        const text = Object.hasOwn(TRADERS, door.type) ? tr('Wejdź na targ') : tr('Wejdź do sklepu')
+        out.push({id: `kram${door.id}`, icon: 'sklep', text, run: () => enter(door)})
       }
       if (store) {
         const {id} = store
@@ -224,10 +228,10 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
         void act({t: 'odbierz', id: d.id})
         return true
       }
-      if (ui.me?.riding != null || ui.me?.auto != null) return false
+      if (ui.me?.riding != null || ui.me?.auto != null || ui.me?.statek != null) return false
       for (const b of world.buildings.values()) {
         if (!isShop(b.type) || farFrom(b, at.x, at.y) > 0 || farFrom(b, self.x, self.y) > DOOR) continue
-        openPanel({kind: 'kram', id: b.id})
+        enter(b)
         return true
       }
       return false

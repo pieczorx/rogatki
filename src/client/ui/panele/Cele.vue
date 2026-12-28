@@ -66,7 +66,7 @@ const awans = computed(() => {
     <section v-if="potem.length" class="sekcja">
       <h3>{{ tr('Potem') }}</h3>
       <ol>
-        <li v-for="g in potem" :key="g.text" class="wiersz">
+        <li v-for="g in potem" :key="g.id" class="wiersz">
           <Bryla :znak="brylaCelu(g.stat)" :wys="44" /> <span class="nazwa">{{ tr(g.text) }}</span>
           <span class="nagroda liczba">+{{ liczba(g.reward) }} zł</span>
         </li>
@@ -76,9 +76,9 @@ const awans = computed(() => {
     <section class="sekcja">
       <h3>{{ tr('Zrobione') }}</h3>
       <ol v-if="zrobione.length" class="album">
-        <li v-for="g in zrobione" :key="g.text" :title="tr(g.text)"><Bryla :znak="brylaCelu(g.stat)" :wys="54" :opis="tr(g.text)" /></li>
+        <li v-for="g in zrobione" :key="g.id" :title="tr(g.text)"><Bryla :znak="brylaCelu(g.stat)" :wys="54" :opis="tr(g.text)" /></li>
       </ol>
-      <p v-else class="cicho">{{ tr('Tu będą naklejki. Pierwsza za tory do sąsiedniej wsi.') }}</p>
+      <p v-else class="cicho">{{ tr('Tu będą naklejki. Pierwsza za to, co leży w trawie.') }}</p>
     </section>
   </Arkusz>
 </template>

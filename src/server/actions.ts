@@ -17,12 +17,14 @@ import {doBridges} from './do/mosty.ts'
 import {doOzdoby} from './do/ozdoby.ts'
 import {doSalony} from './do/salony.ts'
 import {doSignals} from './do/semafory.ts'
+import {survey} from './do/rozeznanie.ts'
 import {doShops} from './do/sklepy.ts'
 import {doStatki} from './do/statki.ts'
 import {doPhone} from './do/telefon.ts'
 import {doReklamy} from './do/reklamy.ts'
 import * as town from './do/town.ts'
-import {type Doer, int, layer, text, tile, tiles} from './do/wejscie.ts'
+import {doUnions} from './do/unia.ts'
+import {type Doer, dir, int, layer, text, tile, tiles} from './do/wejscie.ts'
 import {doLand} from './do/ziemia.ts'
 import {type Game, refuse} from './game.ts'
 import {shout} from './sim/crossings.ts'
@@ -41,7 +43,6 @@ const DRY_HANDS: ReadonlySet<Action['t']> = new Set([
   'stacja',
   'budynek',
   'zburz-budynek',
-  'zaloz-miasto',
   'krowa'
 ] satisfies Action['t'][])
 
@@ -59,14 +60,15 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     doRoads,
     doBridges,
     doSignals,
+    doStatki,
     doAutos,
     doShops,
     doPhone,
-    doStatki,
     doOzdoby,
     doMisje,
     doKompas,
     doReklamy,
+    doUnions,
     doBody,
     doSalony
   ]
@@ -84,7 +86,11 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
       return done(build.wireTrack(g, p, tiles(a.tiles)))
     case 'stacja': {
       const at = tile(a.x, a.y)
-      return done(build.buildStation(g, p, layer(a.layer), at.x, at.y))
+      return done(build.buildStation(g, p, layer(a.layer), at.x, at.y, a.axis === undefined ? undefined : dir(a.axis)))
+    }
+    case 'rozeznanie': {
+      const at = tile(a.x, a.y)
+      return {ok: true, rozeznanie: survey(g, layer(a.layer), at.x, at.y)}
     }
     case 'ulepsz-stacje':
       return done(build.upgradeStation(g, p, int(a.id)))
@@ -135,10 +141,6 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     case 'pociagi':
       return {ok: true, trains: rail.listTrains(g, p)}
 
-    case 'zaloz-miasto': {
-      const at = tile(a.x, a.y)
-      return done(town.found(g, p, at.x, at.y, text(a.name)))
-    }
     case 'nazwij-miasto':
       return done(town.rename(g, p, int(a.town), a))
     case 'miasto':

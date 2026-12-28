@@ -5,6 +5,7 @@ import {ITEMS} from '../../../shared/catalog/rzeczy.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {DOOR, FUELS, resale, towPrice} from '../../../shared/jazda.ts'
 import type {AutoInfo} from '../../../shared/protocol.ts'
+import {theftBan} from '../../../shared/skutki-budynkow.ts'
 import {autoModel} from '../../render/auta/index.ts'
 import {act, openPanel, ui} from '../../state.ts'
 import {world} from '../../world.ts'
@@ -42,6 +43,11 @@ const zajete = computed(() => (info.value ? kierowca(info.value) : null))
 const siedze = computed(() => ui.me?.auto === props.id)
 const paliwo = computed(() => (typ.value ? FUELS[typ.value.fuel] : null))
 const zapas = computed(() => (paliwo.value ? (ui.me?.items[paliwo.value.can] ?? 0) : 0))
+/** Przy komisariacie nikt nie kradnie, więc przycisk mówi to od razu */
+const zakaz = computed(() => {
+  const a = world.autos.get(props.id)
+  return (void tyk.value, a ? theftBan(a.x, a.y, world.buildings.values()) : null)
+})
 const przyDrzwiach = computed(() => (gdzie.value?.far ?? 99) <= DOOR)
 
 async function wsiadz(): Promise<void> {
@@ -99,7 +105,8 @@ const dolej = async (): Promise<void> => void ((await act({t: 'uzyj', item: pali
     </section>
 
     <section v-if="!moje && przyDrzwiach && !zajete && info.owner" class="sekcja">
-      <Pewne ikona="klodka" :opis="tr('Ukradnij')" :pytanie="tr('Policja goni od razu. Na pewno?')" @tak="kradnij" />
+      <Pewne ikona="klodka" :opis="tr('Ukradnij')" :pytanie="tr('Policja goni od razu. Na pewno?')" :disabled="!!zakaz" @tak="kradnij" />
+      <p v-if="zakaz" class="zakaz">{{ tr(zakaz) }}</p>
     </section>
 
     <section v-if="moje" class="sekcja">
@@ -129,6 +136,10 @@ const dolej = async (): Promise<void> => void ((await act({t: 'uzyj', item: pali
   justify-items: center;
   gap: 2px;
   padding: 14px 12px 12px;
+}
+
+.zakaz {
+  margin-top: 8px;
 }
 
 .gdzie {

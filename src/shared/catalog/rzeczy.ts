@@ -15,7 +15,7 @@ import {
   OUTFITS
 } from '../characters.ts'
 import {type HumanLook, putOn, SLOTS, type Wear} from '../ludzie.ts'
-import {garment} from './ubrania.ts'
+import {garment, GARMENT_LIST, type Garment, WIESZAKI} from './ubrania.ts'
 
 /** Co leży w sklepach. Ubrania mają `id` postaci `hat:korona`, żeby szafa wiedziała, gdzie je powiesić. */
 export type ItemKind = 'ubranie' | 'jedzenie' | 'sprzet' | 'pamiatka' | 'luksus' | 'zabawka' | 'pojazd'
@@ -365,14 +365,27 @@ const LIST: readonly ItemType[] = [
 ]
 
 export const ITEM_LIST = LIST
-export const ITEMS: ReadonlyMap<string, ItemType> = new Map(LIST.map(i => [i.id, i]))
+/** Ubranie z katalogu mody jako towar: kupuje się je i wysyła tak samo jak kawę */
+const wieszak = ({id, name, price, level, biome, joke}: Garment): ItemType => ({
+  id,
+  name,
+  kind: 'ubranie',
+  price,
+  ...(level && {level}),
+  ...(biome && {biome}),
+  joke
+})
+/** Wszystko, co da się kupić; darmowej skóry mamuta nikt nie sprzedaje */
+export const ITEMS: ReadonlyMap<string, ItemType> = new Map(
+  [...LIST, ...GARMENT_LIST.filter(g => g.price > 0).map(wieszak)].map(i => [i.id, i])
+)
 
 const ids = (...kinds: ItemKind[]): string[] => LIST.filter(i => kinds.includes(i.kind)).map(i => i.id)
 const SOUVENIRS = LIST.filter(i => i.biome).map(i => i.id)
 const gearsOf = (...list: GearId[]): string[] => list.map(id => `gear:${id}`)
 
 /** Co sprzedaje dany budynek. Klucz to id budynku z katalogu. Pamiątki krain widać tylko w ich krainie. */
-export const SHELVES: Readonly<Record<string, readonly string[]>> = {
+const POLKI: Readonly<Record<string, readonly string[]>> = {
   // Wieś: to, bez czego nie da się ruszyć dalej
   kram: [
     'kawa',
@@ -444,6 +457,11 @@ export const SHELVES: Readonly<Record<string, readonly string[]>> = {
   galeria: ['telefon', 'trampki', 'kompas', 'lornetka', 'glasses:serca', 'glasses:gwiazdy', 'outfit:sweter', 'hat:rondo', 'hat:semafor']
 }
 
+/** Sklepy z rzeczami razem z tym, co wisi na wieszakach */
+export const SHELVES: Readonly<Record<string, readonly string[]>> = Object.fromEntries(
+  [...new Set([...Object.keys(POLKI), ...Object.keys(WIESZAKI)])].map(id => [id, [...(POLKI[id] ?? []), ...(WIESZAKI[id] ?? [])]])
+)
+
 /** Co leży na ladzie w tym miejscu świata */
 export const shelfOf = (building: string, biome: BiomeId): ItemType[] =>
   (SHELVES[building] ?? []).map(id => ITEMS.get(id)!).filter(i => !i.biome || i.biome === biome)
@@ -489,6 +507,11 @@ export function tryOn(look: HumanLook, item: string): HumanLook {
   return g ? {...look, wear: putOn(look.wear, g)} : look
 }
 export const isWear = (item: string): boolean => /^(u|hat|glasses|outfit):/.test(item)
+/** Sklep, w którym prawie wszystko się nosi: zamiast lady ma przymierzalnię */
+export const isBoutique = (building: string): boolean => {
+  const all = SHELVES[building] ?? []
+  return all.length > 0 && all.filter(isWear).length / all.length > 0.7
+}
 
 // --- Działanie ---
 

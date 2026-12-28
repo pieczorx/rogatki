@@ -8,8 +8,9 @@
  *   ?cel=5 ?zaliczone=1 ?dymki=1 ?czat=1 ?wejscie=pad|dotyk|klawiatura|mysz
  */
 import {createApp, h} from 'vue'
+import {ITEMS, SHELVES} from '../src/shared/catalog/rzeczy.ts'
 import {CHUNK, CHUNK_TILES, chunkKey, type Dir} from '../src/shared/geo.ts'
-import type {ActionResult, RankingRow, StationInfo, TownDetails, TownInfo, TrainInfo, TrainSummary} from '../src/shared/protocol.ts'
+import type {ActionResult, RankingRow, ShopDetails, StationInfo, TownDetails, TownInfo, TrainInfo, TrainSummary} from '../src/shared/protocol.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {actions, addChat, type BuildPlan, type BuildTool, type Panel, toast, ui} from '../src/client/state.ts'
 import {world} from '../src/client/world.ts'
@@ -114,6 +115,8 @@ for (let cx = -2; cx <= 2; cx++) {
       bridges: [],
       signals: [],
       autos: [],
+      statki: [],
+      ozdoby: [],
       plots: [],
       buildings: [],
       stations: stations.filter(s => Math.floor(s.x / CHUNK) === cx && Math.floor(s.y / CHUNK) === cy),
@@ -313,7 +316,26 @@ const ranking: RankingRow[] = zero
       }))
     ]
 
+/** ?panel=butik&sklep=ciucholand&kasa=900&ma=u:beret,u:szalik */
+const TYP_SKLEPU = q.get('sklep') ?? 'ciucholand'
+const butik: ShopDetails = {
+  id: 1,
+  type: TYP_SKLEPU,
+  owner: null,
+  ownerName: '',
+  margin: 0,
+  items: (SHELVES[TYP_SKLEPU] ?? []).map(id => ({id, price: ITEMS.get(id)!.price}))
+}
+if (q.has('kasa')) ui.me.money = Number(q.get('kasa'))
+ui.me.wardrobe = q.get('ma')?.split(',') ?? []
+
 actions.act = async (a): Promise<ActionResult> => {
+  if (a.t === 'sklep') return {ok: true, shop: butik}
+  if (a.t === 'kup') {
+    ui.me!.money -= butik.items.find(i => i.id === a.item)!.price
+    ui.me!.wardrobe = [...ui.me!.wardrobe, a.item]
+    return {ok: true}
+  }
   if (a.t !== 'pociagi' && a.t !== 'miasto') console.info('[czynność]', JSON.stringify(a))
   if (a.t === 'pociagi') return {ok: true, trains: spis}
   if (a.t === 'ranking') return {ok: true, ranking}
@@ -345,7 +367,8 @@ const PANELE: Record<string, Panel> = {
   postac: {kind: 'postac'},
   ranking: {kind: 'ranking'},
   cele: {kind: 'cele'},
-  ustawienia: {kind: 'ustawienia'}
+  ustawienia: {kind: 'ustawienia'},
+  butik: {kind: 'butik', id: 1}
 }
 ui.panel = PANELE[q.get('panel') ?? ''] ?? null
 

@@ -13,17 +13,19 @@ Stacja to miejsce, w którym ludzie czekają na twój pociąg i wyrabiają sobie
 
 ## Gdzie można postawić stację?
 
-Przy prostym torze, z jednym wolnym polem obok na peron. Nie na łuku, nie na przejeździe i nie bliżej niż 4 pola od następnej. Miejscowość obsługuje tylko wtedy, gdy stoi najdalej 5 pól od jej granicy. Dalej w polu też się przydaje: do towarów i dla [turystów](@wiki/turysci-i-bilety), jeśli jest w pobliżu co oglądać.
+Przy prostym torze, z jednym wolnym polem obok na peron. Nie na łuku, nie na przejeździe i nie bliżej niż 4 pola od następnej. W szczerym polu też można: trzy pola toru są wtedy w zestawie.
+
+Stacja wozi ludzi ze swojej okolicy, a nie z całego miasta. Przy stawianiu widać na ziemi koło, a każdy dom, który z niej skorzysta, ma zieloną obwódkę. Jedno zdanie mówi, ilu ludzi wsiądzie, dokąd pojadą i ile zapłacą. Gdy koło jest czerwone, nikt nie przyjdzie.
 
 ## Poziomy stacji
 
-| Poziom | Cena      | Mieści   | Pociąg staje do |
-| ------ | --------- | -------- | --------------- |
-| 1      | 90 zł     | 24 osoby | 2 pól           |
-| 2      | 450 zł    | 70       | 3 pól           |
-| 3      | 1800 zł   | 180      | 4 pól           |
-| 4      | 7000 zł   | 450      | 5 pól           |
-| 5      | 24 000 zł | 1200     | 6 pól           |
+| Poziom | Cena      | Mieści   | Ludzie przyjdą z | Pociąg staje do |
+| ------ | --------- | -------- | ---------------- | --------------- |
+| 1      | 90 zł     | 24 osoby | 12 pól           | 2 pól           |
+| 2      | 450 zł    | 70       | 14 pól           | 3 pól           |
+| 3      | 1800 zł   | 180      | 16 pól           | 4 pól           |
+| 4      | 7000 zł   | 450      | 18 pól           | 5 pól           |
+| 5      | 24 000 zł | 1200     | 20 pól           | 6 pól           |
 
 Kto się nie mieści na peronie, ten wraca do domu, więc pełna stacja to uciekające pieniądze. Jeśli za każdym razem czeka komplet 24 osób, rozbuduj ją. Jeśli czeka sześć, kup im lepszy pociąg.
 
@@ -31,9 +33,11 @@ Ostatnia kolumna mówi o celności. Na małym przystanku trzeba stanąć najdale
 
 ## Czemu peron jest pusty?
 
-- **Nie ma dokąd jechać.** Ludzie przychodzą tylko wtedy, gdy tor prowadzi do stacji w innej miejscowości. Jedna stacja albo dwie w tej samej wsi nie ściągną nikogo.
+- **Nie ma dokąd jechać.** Ludzie przychodzą tylko wtedy, gdy tor prowadzi do innej stacji, przy której też coś jest.
+- **Druga stacja jest za blisko.** Kilkanaście pól każdy przejdzie pieszo. W małej wsi dwie stacje stoją puste, a w dużym mieście żyje z nich [tramwaj](@wiki/tramwaje).
+- **Nikt tu nie mieszka.** Liczą się domy i miejsca pracy w kole, a nie nazwa na tablicy.
 - **Wieś jest mała.** Czterdziestu mieszkańców to w porywach kilkunastu podróżnych na minutę. Więcej mieszkań, więcej pasażerów.
-- **W mieście stoją dwie stacje.** Dzielą się mieszkańcami według poziomu. Druga dodaje wygody, a nie ludzi.
+- **Obok stoi druga stacja.** Każdy idzie do bliższej, więc dwie obok siebie dzielą się tymi samymi ludźmi.
 - **Jest zima.** Najchętniej jeździ się wiosną, najmniej chętnie w mróz. Trudno mieć pretensje.
 
 Pomaga dobry cel podróży. Kurort, targ albo pomnik na końcu linii potrafi wyciągnąć z domów nawet trzy razy więcej osób.

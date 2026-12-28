@@ -773,6 +773,29 @@ const SKARBY: Record<FindId, () => Shape> = {
         )
     return s.as({gloss: 1, neon: 0.2}, q => q.ico(0, 0.13, 0.05, 0.085, ['#fffaf2', '#f6ecf4'], {detail: 1}))
   },
+  butelka: () => {
+    const s = nowy(0.95)
+    s.lathe(
+      0,
+      0,
+      0,
+      [
+        [0.1, 0],
+        [0.125, 0.05],
+        [0.125, 0.22],
+        [0.05, 0.31],
+        [0.045, 0.4]
+      ],
+      ['#2f7f62', '#4fae86', '#6cc49c', '#3f9672'],
+      8
+    )
+    s.as({gloss: 0}, q => {
+      q.cylinder(0, 0.39, 0, 0.038, 0.07, '#c99a5f', {r2: 0.045, sides: 7, top: '#dcb27a'})
+      // Zwinięty list widać przez szkło; w tej skali szkło i tak jest umowne
+      q.bevel(0, 0.055, 0.102, 0.11, 0.17, 0.05, '#fff3d6', {r: 0.015}).box(0, 0.12, 0.115, 0.115, 0.035, 0.05, '#e2543c')
+    })
+    return turned(s, -0.1, 0, 0.42)
+  },
   dynia: () => nowy().add(floraShape('dynia', 0), 0, 0, 0, 0, 1)
 }
 

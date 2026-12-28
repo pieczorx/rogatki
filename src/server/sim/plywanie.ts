@@ -15,7 +15,7 @@ function leave(g: Game, s: Session): void {
   s.deepSince = 0
   const {stowed, player} = s
   s.stowed = null
-  if (!stowed || player.gear !== null || player.riding !== null || player.auto !== null) return
+  if (!stowed || player.gear !== null || player.riding !== null || player.auto !== null || player.statek !== null) return
   // Sanki mogły w tym czasie stracić śnieg, a wtedy po prostu zostają w bagażu
   if (!GEARS[stowed].snow) mount(g, player, stowed)
 }
@@ -46,7 +46,7 @@ export function swim(g: Game, s: Session, move: number): void {
 export function stepSwim(g: Game): void {
   for (const s of g.swimmers) {
     const p = s.player
-    if (p.riding !== null || p.auto !== null || !g.canSwim(p.x, p.y)) {
+    if (p.riding !== null || p.auto !== null || p.statek !== null || !g.canSwim(p.x, p.y)) {
       leave(g, s)
       continue
     }

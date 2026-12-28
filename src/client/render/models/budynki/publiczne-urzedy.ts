@@ -1271,7 +1271,7 @@ export const sad = variants(2, (v, random) => {
     pane: {frame: trim, bars: [1, 2], sill: trim, lit: 0.6}
   })
   const fryz = portyk(s, 0, z + 0.62, 1.5, 0.94, {n: 6, deep: 0.36, color: trim, roof: dach, r: 0.058, y: 0.2, steps: 5, pitch: 0.32})
-  sign(s, fryz, 'SĄD', 0, 0, 0.1, null, '#5a4a34', {neon: 0.4})
+  sign(s, fryz, 'SĄD', 0, 0.045, 0.12, null, '#5a4a34', {neon: 0.4})
   door(s, wall(0, z + 0.62, 0, 0.2), 0, '#5a3a26', {wide: 0.3, h: 0.56, step: false, frame: ZLOTO})
   panes(s, wall(0, z + 0.62, 0, 0.2), [-0.52, 0.52], [0.16], 0.18, 0.46, random, {frame: trim, bars: [1, 2], lit: 1})
   // Temida

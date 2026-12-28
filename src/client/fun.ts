@@ -22,7 +22,6 @@ import type {Diorama, Frame} from './render/diorama.ts'
 import type {People} from './render/people.ts'
 import {Shows} from './render/shows.ts'
 import {act, openPanel, type Prompt, serverNow, toast, ui, wheel} from './state.ts'
-import {zl} from './ui/slowa.ts'
 import {type Walker, world} from './world.ts'
 
 const CHEERS = ['#d8322a', '#f7f5ee', '#f6c915', '#1f8f5f', '#3f9fc7'] as const
@@ -105,13 +104,13 @@ export class Fun {
     const gear = me?.gear
     const fit = me ? traitOf(me.items, me.buffs, 'bieg', serverNow()) : 1
     const ride = gear ? gearPace(gear, paceAt(world, this.#self.x, this.#self.y)) : 1
-    return ride * (performance.now() < party.slowUntil ? SLOW : 1) * fit * this.#krok()
+    return ride * (performance.now() < party.slowUntil ? SLOW : 1) * fit * this.#krok(ride)
   }
 
   /** Śnieg, błoto i mróz; ta sama liczba co na serwerze */
-  #krok(): number {
+  #krok(ride: number): number {
     const look = ui.me && world.players.get(ui.me.id)?.info.look
-    return look ? krok(this.#biome(), serverNow(), ui.me!.gear, ochronaOf(look)) : 1
+    return look ? krok(this.#biome(), serverNow(), ui.me!.gear, ochronaOf(look), ui.me!.level, ride) : 1
   }
 
   update(f: Frame): void {
@@ -147,7 +146,7 @@ export class Fun {
       return true
     }
     this.#wanted = null
-    if (ui.me?.riding != null || ui.me?.auto != null) return false
+    if (ui.me?.riding != null || ui.me?.auto != null || ui.me?.statek != null) return false
     const spot = this.#view.finds.near(at.x, at.y, 1)
     if (spot) {
       if (Math.hypot(spot.x + 0.5 - this.#self.x, spot.y + 0.5 - this.#self.y) < this.#arm()) {
@@ -216,7 +215,7 @@ export class Fun {
     }
     const {x, y} = this.#self
     const photo = this.#stamps[0]
-    if (me.riding !== null || me.auto !== null) {
+    if (me.riding !== null || me.auto !== null || me.statek !== null) {
       // Kierowca patrzy na drogę, a nie w obiektyw
       if (photo && !((wheel.auto?.speed ?? 0) > 0.5))
         add(`zdjecie-${photo}`, 'aparat', tr('Zdjęcie: {co}', {co: tr(STAMPS[photo].name)}), () => void this.photo(photo))
@@ -260,7 +259,7 @@ export class Fun {
 
   /** Bez celu leci w najbliższą osobę, a gdy nikogo nie ma, tam, gdzie patrzy postać */
   throwIt(at?: {x: number; y: number}): void {
-    if (!ui.me || ui.me.riding !== null || ui.me.auto !== null || party.rod) return
+    if (!ui.me || ui.me.riding !== null || ui.me.auto !== null || ui.me.statek !== null || party.rod) return
     if (!this.#ammo()) {
       toast(tr('Nie ma czym. Pomidory dopiero wschodzą.'))
       return
@@ -399,7 +398,8 @@ export class Fun {
     const y = spot.y + 0.5
     const h = world.ground(x, y)
     puffs.burst(x, h + 0.4, y, 9, 0.9, ['#fff3b0', '#ffd24a'], {size: 0.09, grow: 0.8, vy: 2.4, fall: 6, life: 0.7})
-    floats.add(x, h + 1, y, `${tr(name)} +${zl(price)}`, 'zarobek', {size: 0.95, life: 1.8, rise: 1.1})
+    // Pieniądze da dopiero kram, więc tu widać wartość, a nie zarobek
+    floats.add(x, h + 1, y, tr('{co}, warte {cena:zl}', {co: tr(name), cena: price}), 'krzyk', {size: 0.8, life: 1.8, rise: 1.1})
     // Żart tylko przy pierwszej sztuce: za dziesiątym razem przestaje bawić
     if ((bag().pocket[spot.find] ?? 0) <= 1) toast(joke, 'dobrze')
   }

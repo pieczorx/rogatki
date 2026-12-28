@@ -19,6 +19,8 @@ export default {
   'Paczki pod domy do {r} pól stąd jadą o {n}% krócej.': 'Parcels to homes within {r} tiles of here arrive {n}% sooner.',
   'Nowe kawałki na mapie: {n}. Nogi nawet nie bolą.': 'New bits on the map: {n}. Not a blister in sight.',
   'Karetka była szybsza: {co}. Rachunek niższy o {n}%.': 'The ambulance got there first: {co}. {n}% off the bill.',
+  'Zamknięte, bo nikt tu nie pracuje. Dowieź ludzi albo postaw im domy.':
+    'Closed, because nobody works here. Bring people in or build them homes.',
   'Za blisko komisariatu. Dyżurny właśnie macha.': 'Too close to the police. The desk sergeant is waving at you.',
 
   // --- Nauka ---

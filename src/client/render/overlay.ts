@@ -30,6 +30,10 @@ export interface Draft {
   ghost?: {key: string; shape: () => Shape; x: number; y: number; z?: number; turn: number; bad: boolean; ring?: number}
   text?: {x: number; y: number; text: string; bad: boolean}
   ways?: {x: number; y: number; options: readonly Dir[]; chosen: Dir | null}[]
+  /** Z tylu pól ludzie przyjdą na przystanek */
+  reach?: {x: number; y: number; r: number; good: boolean; homes: readonly {x: number; y: number; size: number}[]}
+  /** Działki, o które powiększy się miejscowość albo od których zacznie się nowa */
+  gains?: readonly Point[]
 }
 
 const OK = '#ffd92e'
@@ -159,7 +163,7 @@ function ghostly(tint: string): MeshStandardMaterial {
   material.customProgramCacheKey = () => 'swiat3d-duch'
   return material
 }
-const GHOST_OK = ghostly('#ffffff')
+export const GHOST_OK = ghostly('#ffffff')
 const GHOST_BAD = ghostly('#ff8577')
 
 const height = (x: number, y: number): number => Math.max(levelOf(x, y), -0.05) + 0.16
@@ -192,7 +196,18 @@ export class Overlay {
     this.#put(d?.ghost, time)
     const tool = ui.tool?.kind ?? 'tor'
     const key = d
-      ? JSON.stringify([d.path, d.tiles, d.cursor, d.plots, d.area, d.ways, d.path && tool, d.ghost && [d.ghost.x, d.ghost.y, d.ghost.bad]])
+      ? JSON.stringify([
+          d.path,
+          d.tiles,
+          d.cursor,
+          d.plots,
+          d.area,
+          d.ways,
+          d.reach,
+          d.gains,
+          d.path && tool,
+          d.ghost && [d.ghost.x, d.ghost.y, d.ghost.bad]
+        ])
       : ''
     if (key === this.#key) return
     this.#key = key
@@ -264,6 +279,8 @@ export class Overlay {
   }
 
   #draw(s: Ink, d: Draft, tool: BuildTool['kind']): void {
+    if (d.reach) this.#reach(s, d.reach)
+    if (d.gains) this.#gains(s, d.gains)
     if (d.plots) {
       for (const p of d.plots.free) this.#frame(s, p.x * PLOT, p.y * PLOT, PLOT, PALE, 0.12, 0.07, STILL, 0.05)
       for (const p of d.plots.own) this.#frame(s, p.x * PLOT, p.y * PLOT, PLOT, '#4fe07a', 0.12, 0.16, STILL, 0.08)
@@ -375,6 +392,73 @@ export class Overlay {
           const [a, b] = [-half + (i * 2 * half) / n, -half + ((i + 1) * 2 * half) / n]
           const [p, q, w] = [bend(a), bend(b), 0.09 + grow]
           s.quad(wave(p - grow, a), wave(q - grow, b), wave(q + w, b), wave(p + w, a), c, alpha)
+        }
+      }
+    }
+  }
+
+  /** Koło po ziemi, z którego ludzie przyjdą na przystanek, i obrys każdego domu, który na nim skorzysta */
+  #reach(s: Ink, {x, y, r, good, homes}: NonNullable<Draft['reach']>): void {
+    const color = good ? '#4fe07a' : BAD
+    const at = (a: number, far: number): Vec => {
+      const [px, py] = [x + Math.cos(a) * far, y + Math.sin(a) * far]
+      return [px, Math.max(-0.12, world.ground(px, py)) + 0.1, py]
+    }
+    const n = Math.round(r * 7)
+    const step = (Math.PI * 2) / n
+    const rings = Math.round(r / 2)
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [i * step, (i + 1) * step]
+      // Pasami, żeby koło kładło się na pagórkach, zamiast je przecinać
+      for (let k = 0; k < rings; k++) {
+        const [near, far] = [(k / rings) * r, ((k + 1) / rings) * r]
+        // Brzeg jest mocniejszy: z bliska koło nie mieści się na ekranie i poznaje się je po samym zabarwieniu
+        s.quad(at(a, near), at(b, near), at(b, far), at(a, far), color, 0.13 + 0.2 * (k / rings) ** 2)
+      }
+      const [f0, f1]: Vec[] = [
+        [a * r, 0, ANTS],
+        [b * r, 0, ANTS]
+      ]
+      s.quad(at(a, r - 0.3), at(b, r - 0.3), at(b, r), at(a, r), color, 1, ANTS, [f0!, f1!, f1!, f0!])
+    }
+    for (const h of homes) this.#frame(s, h.x, h.y, h.size, color, -0.08, 0.3, STILL, 0.16)
+  }
+
+  /** Obwódka wokół działek, które dojdą do miejscowości */
+  #gains(s: Ink, plots: readonly Point[]): void {
+    const inside = new Set(plots.map(p => `${p.x},${p.y}`))
+    const at = (x: number, y: number): Vec => [x, Math.max(-0.12, world.ground(x, y)) + 0.1, y]
+    for (const p of plots) {
+      const [x, y] = [p.x * PLOT, p.y * PLOT]
+      for (let i = 0; i < PLOT * PLOT; i++) {
+        const [px, py] = [x + (i % PLOT), y + Math.floor(i / PLOT)]
+        s.quad(at(px, py), at(px + 1, py), at(px + 1, py + 1), at(px, py + 1), '#7de3ff', 0.16)
+      }
+      for (const [dx, dy, ax, ay, bx, by] of [
+        [0, -1, 0, 0, 1, 0],
+        [1, 0, 1, 0, 1, 1],
+        [0, 1, 1, 1, 0, 1],
+        [-1, 0, 0, 1, 0, 0]
+      ] as const) {
+        if (inside.has(`${p.x + dx},${p.y + dy}`)) continue
+        for (let i = 0; i < PLOT; i++) {
+          const [ux, uy] = [bx - ax, by - ay]
+          const [qx, qy] = [x + ax * PLOT + ux * i, y + ay * PLOT + uy * i]
+          const w = 0.12
+          const [f0, f1]: Vec[] = [
+            [i, 0, ANTS],
+            [i + 1, 0, ANTS]
+          ]
+          s.quad(
+            at(qx, qy),
+            at(qx + ux, qy + uy),
+            at(qx + ux - dx * w, qy + uy - dy * w),
+            at(qx - dx * w, qy - dy * w),
+            '#7de3ff',
+            0.95,
+            ANTS,
+            [f0!, f1!, f1!, f0!]
+          )
         }
       }
     }
