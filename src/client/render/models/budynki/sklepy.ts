@@ -1,5 +1,5 @@
 import type {Random} from '../../../../shared/random.ts'
-import {Shape, shade, type Vec} from '../../kit.ts'
+import {type Look3D, Shape, shade, type Vec} from '../../kit.ts'
 import {
   ac,
   awning,
@@ -55,10 +55,19 @@ const AUTO = 0.72
 
 // --- Klocki tylko dla sklepów ---
 
+/** Osobna część, którą potem się obraca. Śnieg na niej nie leży, bo to po niej poznaje się sklep. */
+const part = (look: Partial<Look3D> = {}): Shape => new Shape().look({season: 'odsniezany', ...look})
+
 /** Płaska wycinanka postawiona pionowo; punkty (x, y) przeciwnie do ruchu wskazówek, licem na +Z */
-const cut = (points: readonly (readonly [number, number])[], thick: number, color: string, edge = shade(color, 0.85)): Shape =>
+const cut = (
+  points: readonly (readonly [number, number])[],
+  thick: number,
+  color: string,
+  edge = shade(color, 0.85),
+  look: Partial<Look3D> = {}
+): Shape =>
   turned(
-    new Shape().prism(
+    part(look).prism(
       points.map(([x, y]) => [x, -y] as const),
       -thick / 2,
       thick,
@@ -129,7 +138,7 @@ const DROP: readonly (readonly [number, number])[] = [
 function wozek(color: string, low: boolean): Shape {
   const s = new Shape()
   s.look({gloss: 0.95, season: 'odsniezany'})
-  s.add(cut(low ? LOW : DROP, 0.27, color, shade(color, 1.06)))
+  s.add(cut(low ? LOW : DROP, 0.27, color, shade(color, 1.06), {gloss: 0.95}))
   if (low) {
     s.box(-0.04, 0.108, 0, 0.3, 0.062, 0.24, '#20242f', {taper: 0.42, taperZ: 0.72, top: color})
     s.box(-0.27, 0.13, 0.1, 0.02, 0.05, 0.02, '#20242f').box(-0.27, 0.13, -0.1, 0.02, 0.05, 0.02, '#20242f')
@@ -303,7 +312,7 @@ export const pamiatki = variants(2, (v, random) => {
     }
   })
   // Ciupaga wyższa od górala
-  const axe = new Shape()
+  const axe = part()
   axe.box(0, 0, 0, 0.026, 0.62, 0.026, T.drewnoJ)
   axe.add(
     cut(
@@ -479,7 +488,7 @@ export const odziezowy = variants(3, (v, random) => {
   const y = store(s, random, {text: 'CIUCHY', wall: '#e4dccb', trim: a, letters: '#ffe2a0', goods: [b, c, '#8b94a1', b], awning: [a, c]})
   // Koszulka w rozmiarze XXXXL na wieszaku
   const z = -0.14
-  const shirt = new Shape()
+  const shirt = part()
   shirt.add(
     cut(
       [
@@ -527,7 +536,7 @@ export const odziezowy = variants(3, (v, random) => {
     T.stal
   )
   for (const x of [-0.12, 0.12]) s.box(x, y, z, 0.03, 0.09, 0.03, T.stal)
-  s.as({season: 'odsniezany'}, q => q.add(shirt, 0, y + 0.08, z, 0, 1.02))
+  s.add(shirt, 0, y + 0.08, z, 0, 1.02)
   // Wieszak „wszystko po cztery złote”
   s.box(-0.3, 0.3, 0.37, 0.34, 0.014, 0.014, T.stal, {bottom: true})
   for (const x of [-0.46, -0.14]) s.box(x, 0, 0.37, 0.014, 0.3, 0.014, T.stal)
@@ -1040,9 +1049,9 @@ export const muzyczny = variants(3, (v, random) => {
     slab(s, wall(0, z + side, 0, 0.487), -0.238 + i * 0.068, 0, 0.036, 0.018, 0.12, '#2a2b33', {bottom: false})
   sign(s, wall(0, z + side + 0.06, 0), 'NUTY', 0, 0.565, 0.085, '#33343f', '#ffd27a', {neon: 1, deep: 0.03, pad: 0.018})
   for (const m of [-1, 1]) {
-    const stick = new Shape()
+    const stick = part()
     stick.barrel(0, 0, 0, 0.024, 0.66, T.drewnoJ, {sides: 6}).ico(0.35, 0, 0, 0.05, '#efe0b8', {squash: 0.85})
-    s.as({season: 'odsniezany'}, q => q.add(turned(stick, 0, 0, m > 0 ? 0.1 : 0.06), 0, h + (m > 0 ? 0.11 : 0.075), z, m * 0.62))
+    s.add(turned(stick, 0, 0, m > 0 ? 0.1 : 0.06), 0, h + (m > 0 ? 0.11 : 0.075), z, m * 0.62)
   }
   // Nuta, która wypadła z taktu
   neon(
@@ -1455,7 +1464,7 @@ export const sportowy = variants(2, (v, random) => {
   }
   ac(s, 0.6, h + 0.012, z - 0.25, 0.24)
   // Rakieta większa niż forehand
-  const racket = new Shape()
+  const racket = part()
   hoop(racket, 0, 0.78, 0, 0.26, 0.04, 0.045, b === '#f0e6d0' ? '#e8c23a' : '#d8453a', 14, 1.2)
   for (const k of [-0.14, -0.07, 0, 0.07, 0.14]) {
     const long = Math.sqrt(0.225 ** 2 - k ** 2)
@@ -1551,7 +1560,7 @@ export const elektronika = variants(2, (v, random) => {
   for (const k of [1, 3] as const) panes(s, wallOf(0, z, w, d, k), spread(2, d * 0.8), [0.24], 0.3, 0.26, random, {frame: a})
   clutter(s, -0.05, h + 0.012, z - 0.3, 0.7, 0.36, random, 0.8)
   // Telefon: pęknięty w rogu od pierwszego dnia
-  const phone = new Shape()
+  const phone = part()
   phone.as({gloss: 0.8, season: 'odsniezany'}, q => q.bevel(0, 0, 0, 0.52, 1.02, 0.09, '#23262f', {r: 0.04, edge: '#8b94a1', bottom: true}))
   const screen = wall(0, 0.045, 0)
   neon(
@@ -1658,7 +1667,7 @@ export const delikatesy = variants(2, (v, random) => {
   s.as({season: 'odsniezany'}, q => {
     const t = y + 0.27
     // Szynka z kością
-    const ham = new Shape()
+    const ham = part()
     loft(
       ham,
       [
@@ -1674,7 +1683,7 @@ export const delikatesy = variants(2, (v, random) => {
     ham.box(0, 0.45, 0, 0.05, 0.16, 0.05, '#f4ecd8').ico(-0.03, 0.62, 0, 0.042, '#f4ecd8').ico(0.03, 0.62, 0, 0.042, '#f4ecd8', {seed: 1})
     q.add(turned(ham, 0.5, 0, 0.35), -0.16, t - 0.02, z + 0.08)
     // Ser z dziurami w cenie
-    q.add(turned(new Shape().cylinder(0, 0, 0, 0.2, 0.13, '#f0c84a', {sides: 12, top: '#f6d868'}), 0.75), 0.2, t + 0.05, z + 0.2)
+    q.add(turned(part().cylinder(0, 0, 0, 0.2, 0.13, '#f0c84a', {sides: 12, top: '#f6d868'}), 0.75), 0.2, t + 0.05, z + 0.2)
     // Butelka stoi, więc jeszcze nieotwarta
     q.as({gloss: 0.8}, p =>
       p.lathe(
@@ -1776,7 +1785,7 @@ export const salon = variants(2, (v, random) => {
   figure(s, 0.44, z + 0.46, 0.34, '#6f93b8', {y: 0.03})
   door(s, wall(0.43, z + d / 2 + 0.01, 0), 0, a, {wide: 0.2, h: 0.42})
   // Plac przed salonem i jedno na obrotnicy, żeby widać było obie strony ceny
-  const turntable = new Shape()
+  const turntable = part()
   turntable.cylinder(0, 0, 0, 0.42, 0.05, '#f2f2ee', {sides: 16, top: a}).add(wozek(nth(paint, v + 1), false), 0, 0.05, 0)
   s.cylinder(0, 0, 0.78, 0.46, 0.05, '#4b505b', {sides: 16})
   spin(s, {shape: turntable, x: 0, y: 0.05, z: 0.78, axis: 'y', spins: 60})
@@ -1841,10 +1850,11 @@ export const bzyk = variants(2, (v, random) => {
     ],
     0.09,
     '#ffd84a',
-    '#e8a82c'
+    '#e8a82c',
+    {neon: 0.85}
   )
   s.box(1.16, h, -0.66, 0.05, 0.16, 0.05, T.stal)
-  neon(s, q => q.add(bolt, 1.16, h + 0.14, -0.66), 0.85)
+  s.add(bolt, 1.16, h + 0.14, -0.66)
   // Ładowarki: jedna wolna, reszta „za pięć minut”
   for (const [i, x] of [-1.05, -0.35, 0.35, 1.05].entries()) {
     patch(s, x, 0.86, 0.46, 0.86, i === 2 ? shade(a, 0.9) : '#8f979a', 1)
@@ -1916,7 +1926,7 @@ export const gablota = variants(2, v => {
     s.add(wozek(paint[i]!, true), x, 0.089, z + 0.24, i === 1 ? -0.4 : -0.95 + i * 0.2, 1.08)
   }
   // Najdroższe stoi na dworze: szkoda, żeby nie padało na nie czyjeś spojrzenie
-  const stage = new Shape()
+  const stage = part()
   stage.as({gloss: 0.9}, q => q.cylinder(0, 0, 0, 0.46, 0.05, ZLOTO, {sides: 16, top: '#2a2b33'}))
   stage.add(wozek(v ? '#f0b81c' : '#e8e6de', true), 0, 0.05, 0, 0, 1.15)
   s.cylinder(0, 0, 0.78, 0.56, 0.06, '#2a2b33', {sides: 18}).cylinder(0, 0.06, 0.78, 0.5, 0.05, '#3a3c46', {sides: 18})
