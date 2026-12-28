@@ -66,7 +66,7 @@ export const ziemia: NowaCecha = ({scene, self}) => {
 
   const offers = (): Prompt[] => {
     const {me} = ui
-    if (!me || me.riding !== null || me.auto !== null || ui.tool) return []
+    if (!me || me.riding !== null || me.auto !== null || me.statek !== null || ui.tool) return []
     const out: Prompt[] = []
     const {x, y} = self
     const plot = plotAt(x, y)

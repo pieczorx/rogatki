@@ -10,7 +10,7 @@ import {
   wheelSpots
 } from '../src/client/render/auta/index.ts'
 import type {Shape} from '../src/client/render/kit.ts'
-import {AUTO_LIST, type AutoBody} from '../src/shared/catalog/auta.ts'
+import {AUTO_LIST, type AutoBody, autoType} from '../src/shared/catalog/auta.ts'
 import {ROADS} from '../src/shared/drogi.ts'
 import {AUTO_LONG, PERSON_TALL} from '../src/shared/skala.ts'
 
@@ -53,9 +53,10 @@ const CLASS: Record<AutoBody, readonly [long: readonly [number, number], tall: r
     [0.55, 0.8],
     [0.26, 0.32]
   ],
+  // Lodziarka wozi na dachu loda większego od siebie
   van: [
     [0.53, 0.76],
-    [0.26, 0.48]
+    [0.26, 0.64]
   ],
   sportowe: [
     [0.57, 0.68],
@@ -80,6 +81,14 @@ const CLASS: Record<AutoBody, readonly [long: readonly [number, number], tall: r
   kanciak: [
     [0.55, 0.78],
     [0.19, 0.3]
+  ],
+  maszyna: [
+    [0.36, 0.68],
+    [0.28, 0.46]
+  ],
+  limuzyna: [
+    [0.95, 1.25],
+    [0.2, 0.32]
   ]
 }
 
@@ -160,7 +169,8 @@ describe('auta', () => {
     for (const s of spots) {
       expect(s.y).toBeCloseTo(s.r, 5)
       expect(s.r).toBeGreaterThan(0.025)
-      expect(s.r).toBeLessThan(0.075)
+      // Traktor, walec i monster stoją na kołach wyższych niż przechodzień do pasa
+      expect(s.r).toBeLessThan(['maszyna', 'ciezarowka'].includes(autoType(id).body) ? 0.125 : 0.075)
     }
     // Nadwozie bez kół i koła osobno dają razem to samo auto
     expect(autoModel(id, color, false).vertices + wheel.vertices * spots.length).toBe(autoModel(id, color).vertices)
@@ -186,8 +196,8 @@ describe('auta', () => {
     expect(tall).toBeLessThan(PERSON_TALL * 0.8)
   })
 
-  it('każdy projekt, którego nie ma w salonie, jeździ po ulicach', () => {
+  it('każdy projekt da się gdzieś kupić albo spotkać', () => {
     const ids = new Set(AUTO_LIST.map(a => a.id))
-    expect(Object.keys(PROJEKTY).filter(id => !ids.has(id))).toEqual(['karetka', 'lodziarka'])
+    expect(Object.keys(PROJEKTY).filter(id => !ids.has(id))).toEqual([])
   })
 })

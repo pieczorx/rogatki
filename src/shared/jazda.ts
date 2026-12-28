@@ -1,6 +1,8 @@
 import type {BiomeId} from './biomy.ts'
 import {AUTO_LIST, type AutoType, type Fuel} from './catalog/auta.ts'
 import type {BuildingType} from './catalog/buildings.ts'
+import type {GearId} from './characters.ts'
+import {DAY_MS} from './climate.ts'
 import {type BridgeType, bridgeType, bridgeUnder, type Placed} from './catalog/mosty.ts'
 import {SHELVES} from './catalog/rzeczy.ts'
 import {FIELD_ROAD, OFF_ROAD, roadType} from './drogi.ts'
@@ -259,30 +261,97 @@ export const MARGIN = 0.15
 export const marginFor = (b: {owner: number | null; margin?: number}, me: number): number =>
   b.owner === null || b.owner === me ? 0 : clamp(b.margin ?? MARGIN, 0, 0.6)
 
-const DEALERS: Readonly<Record<string, (a: AutoType & {price: number}) => boolean>> = {
-  komis: a => a.fuel === 'benzyna' && a.price <= 12_000,
-  salon: a => a.fuel === 'benzyna' && a.price > 8000 && a.price <= 80_000,
-  'salon-lux': a => a.price > 60_000,
-  'salon-prad': a => a.fuel !== 'benzyna'
+export type ForSale = AutoType & {price: number}
+interface Dealer {
+  cars: (a: ForSale) => boolean
+  /** Ile razy drożej niż w katalogu. Nigdy poniżej 0.7, bo wtedy opłacałoby się kupować i od razu oddawać. */
+  rate?: number
+  /** Tyle aut stoi na raz, a co dzień są to inne auta po innych cenach */
+  daily?: number
+  /** Ile jest w baku; zwykle trochę ponad połowę, bo handlarz też musi z czegoś żyć */
+  fuel?: number
 }
-/** Prowizja na start: przy autach i paliwie jakaś jest, zwykły sklep zaczyna bez niej */
-export const startMargin = (type: BuildingType): number => (type.fuel || type.id in DEALERS ? MARGIN : 0)
 
-/** Auta stojące na placu tego budynku, od najtańszego. Pusta lista = tu aut nie sprzedają. */
-export function carsAt(building: string): (AutoType & {price: number})[] {
-  const shelf = SHELVES[building] ?? []
-  const deals = DEALERS[building]
-  return AUTO_LIST.filter((a): a is AutoType & {price: number} => a.price !== null)
-    .filter(a => shelf.includes(a.id) || deals?.(a))
-    .sort((a, b) => a.price - b.price)
+/** Tego nie postawi u siebie nikt, kto ma dywan w salonie */
+const ODD = new Set('wanna bananowoz hotrod foodtruck lodziarka karawan karetka monster limuzyna buggy bolid'.split(' '))
+const heavy = (a: AutoType): boolean => a.body === 'ciezarowka' || a.body === 'maszyna'
+const plain = (a: AutoType): boolean => !heavy(a) && !ODD.has(a.id)
+
+/** Kto sprzedaje które auta. Każde musi stać na którymś placu. */
+const DEALERS: Readonly<Record<string, Dealer>> = {
+  komis: {cars: a => a.fuel === 'benzyna' && a.price <= 12_000},
+  'komis-mietka': {cars: a => a.fuel === 'benzyna' && a.price <= 30_000, rate: 0.9, fuel: 0.06},
+  gielda: {cars: a => a.price <= 70_000, daily: 9},
+  salon: {cars: a => a.fuel === 'benzyna' && a.price > 8000 && a.price <= 80_000 && plain(a)},
+  'salon-popularny': {
+    cars: a => ['maluch', 'kompakt', 'sedan', 'kombi'].includes(a.body) && a.price > 3000 && a.price <= 90_000 && plain(a),
+    rate: 0.96
+  },
+  'salon-rolniczy': {cars: a => (a.body === 'maszyna' && a.id !== 'monster') || a.id === 'kombajn' || a.id === 'tarpan'},
+  'salon-dostawczy': {cars: a => a.body === 'van' || a.body === 'pickup' || (a.body === 'ciezarowka' && a.id !== 'kombajn'), rate: 0.95},
+  'salon-teren': {cars: a => a.body === 'suv' || a.body === 'pickup' || a.id === 'buggy' || a.id === 'monster', rate: 0.97},
+  'salon-dziwny': {cars: a => ODD.has(a.id) || ['multipla', 'cyberklocek', 'delorean', 'wodnik', 'kaczka'].includes(a.id)},
+  'salon-klasyk': {
+    cars: a => a.body === 'klasyk' || 'maluch duzyfiat lada nyska polonez kamper ogorek mini'.split(' ').includes(a.id),
+    rate: 1.05,
+    fuel: 0.9
+  },
+  'salon-prad': {cars: a => a.fuel !== 'benzyna' && a.body !== 'maszyna'},
+  'salon-teslunia': {cars: a => a.id.startsWith('teslunia') || a.id === 'cyberklocek', rate: 0.94, fuel: 1},
+  'salon-sport': {cars: a => a.body === 'sportowe' || a.body === 'hiper', rate: 0.97},
+  'salon-lux': {cars: a => a.price > 60_000 && !heavy(a)},
+  'salon-premium': {cars: a => a.price >= 105_000 && plain(a) && a.body !== 'kanciak', rate: 0.95, fuel: 1}
 }
+
+const gears = new Map(
+  Object.entries(SHELVES).map(([id, list]) => [id, list.filter(i => i.startsWith('gear:')).map(i => i.slice(5) as GearId)])
+)
+/** Osobiste pojazdy sprzedawane w tym budynku */
+export const gearsAt = (building: string): readonly GearId[] => gears.get(building) ?? []
+/** Czy kupuje się tu coś, na czym albo w czym się jeździ */
+export const isDealer = (building: string): boolean => Object.hasOwn(DEALERS, building) || gearsAt(building).length > 0
+/** Salon z obrotnicą i jazdą próbną. Sklep sportowy też ma rowery, ale między piłkami a dresami. */
+export const isSalon = (type: BuildingType): boolean => type.shelf === 'motoryzacja' && isDealer(type.id)
+
+/** Prowizja na start: przy pojazdach i paliwie jakaś jest, zwykły sklep zaczyna bez niej */
+export const startMargin = (type: BuildingType): number => (type.fuel || type.shelf === 'motoryzacja' ? MARGIN : 0)
+
+/** Co dzień na giełdzie stoi co innego, a na każdej z nich jeszcze co innego */
+export const marketDay = (shop: number, time: number): number => hash(shop, Math.floor(time / DAY_MS))
+
+/**
+ * Auta stojące na placu tego budynku, od najtańszego, z ceną tego placu. Pusta lista = tu aut nie sprzedają.
+ * `day` to `marketDay`; bez niego giełda pokazuje wszystko, co się na niej trafia.
+ */
+export function carsAt(building: string, day?: number): ForSale[] {
+  const dealer = DEALERS[building]
+  if (!dealer) return []
+  let list = AUTO_LIST.filter((a): a is ForSale => a.price !== null).filter(dealer.cars)
+  let rate = (_i: number): number => dealer.rate ?? 1
+  if (dealer.daily && day !== undefined) {
+    const luck = new Map(list.map((a, i) => [a, hash(day, i)]))
+    list = list.sort((a, b) => luck.get(a)! - luck.get(b)!).slice(0, dealer.daily)
+    rate = i => 0.78 + (hash(day, i, 5) % 28) / 100
+  }
+  return list.map((a, i) => ({...a, price: Math.round((a.price * rate(i)) / 10) * 10})).sort((a, b) => a.price - b.price)
+}
+/** Ile paliwa zostawia w baku ten handlarz */
+export const fuelAt = (building: string): number => DEALERS[building]?.fuel ?? 0.6
 
 export const resale = (type: AutoType): number => Math.round((type.price ?? 0) * 0.5)
+/** Salon daje za stare auto więcej niż ogłoszenie, bo sprzedaje przy tym nowe */
+export const tradeIn = (type: AutoType): number => Math.round((type.price ?? 0) * 0.6)
+/** Tak blisko salonu musi stać auto oddawane w rozliczeniu */
+export const TRADE_REACH = 9
+
+/** Jazda próbna: ile trwa i jak daleko od salonu wolno odjechać */
+export const TRIAL_MS = 60_000
+export const TRIAL_REACH = 26
 /** Bez względu na odległość, żeby cenę dało się pokazać przed wezwaniem */
 export const towPrice = (type: AutoType): number => Math.round(Math.min(600, 50 + (type.price ?? 0) * 0.02))
 
 /** Ile miejsca przy krawężniku zajmuje auto razem z odstępem */
-export const placeFor = (type: AutoType): number => (type.body === 'ciezarowka' ? 1.4 : 0.72)
+export const placeFor = (type: AutoType): number => (type.body === 'ciezarowka' || type.body === 'limuzyna' ? 1.4 : 0.72)
 
 /** Od środka auta do ściany budynku; 0 = auto stoi pod jego dachem */
 export function farFrom(type: BuildingType, b: {x: number; y: number; turn?: number}, px: number, py: number): number {

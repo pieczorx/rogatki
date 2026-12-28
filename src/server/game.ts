@@ -1,10 +1,11 @@
 import {SOURCE} from '../shared/i18n/jezyki.ts'
 import {type Msg, msg, translate} from '../shared/i18n/tlumacz.ts'
 import {EXPLORE_REWARD, levelFor, OFFLINE_MS, RUN_SPEED, SIGHT, START_MONEY, SWIM_SPEED} from '../shared/balance.ts'
-import {affordableLook, type Buffs, perkOf, traitOf} from '../shared/catalog/rzeczy.ts'
-import {CHAT_LENGTH, cleanLook, cleanName, DEFAULT_LOOK, type GearId, GEARS} from '../shared/characters.ts'
+import {affordableWear, type Buffs, perkOf, traitOf, wardrobeOfAnimal} from '../shared/catalog/rzeczy.ts'
+import {CHAT_LENGTH, cleanName, type GearId, gearPace, isHuman} from '../shared/characters.ts'
 import {cleanCountry} from '../shared/kraje.ts'
 import {decentName} from '../shared/slownictwo.ts'
+import {bodyOf, bodyPrice, CAVE_WEAR, cleanHuman, DEFAULT_HUMAN} from '../shared/ludzie.ts'
 import type {WorldEvent} from '../shared/events.ts'
 import {CHUNK, chunkAt, chunkKey, chunkOf, clamp, DX, DY, hasDir, inChunks, inWorld, SIDES, tileKey, toChunk} from '../shared/geo.ts'
 import {bridgeType, bridgeUnder} from '../shared/catalog/mosty.ts'
@@ -31,6 +32,7 @@ import {
   type Welcome
 } from '../shared/protocol.ts'
 import {planksAt} from '../shared/pomosty.ts'
+import {paceAt} from '../shared/jazda.ts'
 import type {Race} from '../shared/races.ts'
 import {frozenIn, standable, swimmable} from '../shared/seasons.ts'
 import {WireWriter} from '../shared/wire.ts'
@@ -41,7 +43,7 @@ import {leaveAuto, stepPicks} from './do/auta.ts'
 import {type Cast, cutLine, stepFishing} from './do/fishing.ts'
 import {stepKompas} from './do/kompas.ts'
 import {bridgeInfo, strainBridge} from './do/mosty.ts'
-import {leaveStatek, steerStatek} from './do/statki.ts'
+import {leaveTrial, stepTrials} from './do/salony.ts'
 import {dueOf} from './sim/bilety.ts'
 import {spawnVillage} from './do/town.ts'
 import {landOf, parcelInfo} from './do/ziemia.ts'
@@ -54,7 +56,7 @@ import {honk, stepCrossings} from './sim/crossings.ts'
 import {eventNow, stepEvents} from './sim/events.ts'
 import {stepIndustry} from './sim/industry.ts'
 import {stepDeliveries} from './sim/kurier.ts'
-import {stepMisje} from './sim/misje.ts'
+import {licznik, niesie, stepMisje} from './sim/misje.ts'
 import {Network} from './sim/network.ts'
 import {exchange, spawnPassengers} from './sim/passengers.ts'
 import {stepSwim, swim} from './sim/plywanie.ts'
@@ -62,7 +64,7 @@ import {krokOf, stepPogoda} from './sim/pogoda.ts'
 import {stepPolice} from './sim/policja.ts'
 import {type Climate, climateAt, shore, stepSeasons} from './sim/seasons.ts'
 import {signalInfo, stepSignals} from './sim/semafory.ts'
-import {stepStatki} from './sim/statki.ts'
+import {hornStatek, leaveStatek, steerStatek, stepStatki} from './sim/statki.ts'
 import {Occupancy} from './sim/zajetosc.ts'
 import {stepTowns} from './sim/towns.ts'
 import {specOf, stepTrain} from './sim/trains.ts'
@@ -198,6 +200,11 @@ export class Game {
     let player = known === undefined ? undefined : this.world.players.get(known)
     if (player) {
       comeBack(this, player)
+      if (!isHuman(player.look)) {
+        // Zwierzęta są już tylko mieszkańcami: gracz wybiera człowieka, a jego rzeczy zostają w szafie
+        player.wardrobe = wardrobeOfAnimal(player.wardrobe, player.look)
+        player.look = {...cleanHuman(profile.look), wear: CAVE_WEAR}
+      }
       if (profile.edited === true) this.#dress(player, profile)
       // Kto grał, zanim zaczęliśmy pytać o kraj, dostaje ten z ekranu startowego
       else if (player.country === undefined && profile.country !== undefined) player.country = cleanCountry(profile.country)
@@ -208,7 +215,7 @@ export class Game {
         id: this.world.newId(),
         key,
         name: decentName(profile.name, 'Gapowicz'),
-        look: affordableLook(cleanLook(profile.look ?? DEFAULT_LOOK), [], DEFAULT_LOOK),
+        look: {...cleanHuman(profile.look), wear: CAVE_WEAR},
         ...(profile.country !== undefined && {country: cleanCountry(profile.country)}),
         x: spot.x,
         y: spot.y,
@@ -227,6 +234,7 @@ export class Game {
       }
       this.world.addPlayer(player)
     }
+    if (player.gear !== null && !player.gears.includes(player.gear)) player.gear = null
     // Lód mógł stopnieć pod kimś, kto wyszedł z gry na środku jeziora
     if (!player.explored.length) Object.assign(player, this.spawnSpot())
     else if (!this.canStand(player.x, player.y)) Object.assign(player, shore(this, player.x, player.y) ?? this.spawnSpot())
@@ -282,6 +290,7 @@ export class Game {
     const session = this.sessions.get(id)
     if (!session) return
     const {player} = session
+    leaveTrial(this, player)
     if (player.riding !== null) this.stepOff(player)
     if (player.auto !== null) leaveAuto(this, player)
     if (player.statek !== null) leaveStatek(this, player)
@@ -382,7 +391,7 @@ export class Game {
     const wet = this.canSwim(x, y)
     const fit = traitOf(p.items, s.buffs, 'bieg', this.time)
     // Kawa i trampki pomagają nogom, a nie pływaniu
-    const legs = wet && this.canSwim(p.x, p.y) ? SWIM_SPEED : RUN_SPEED * (p.gear ? GEARS[p.gear].speed : 1) * fit * krokOf(this, p)
+    const legs = wet && this.canSwim(p.x, p.y) ? SWIM_SPEED : RUN_SPEED * this.#gearPace(p, x, y) * fit * krokOf(this, p)
     const pace = legs * (s.slowUntil > this.time ? 0.8 : 1)
     s.stride = Math.min(pace * 1.5, s.stride + ((this.time - s.strideAt) / 1000) * pace * 1.15)
     s.strideAt = this.time
@@ -401,6 +410,12 @@ export class Game {
     checkFinish(this, p)
     if (wet || this.swimmers.has(s)) swim(this, s, move)
     strainBridge(this, p)
+  }
+
+  /** Pojazd osobisty na drodze jest szybszy; na jej skraju liczy się lepsze z dwóch pól, bo krok jest już zrobiony */
+  #gearPace(p: Player, x: number, y: number): number {
+    if (p.gear === null) return 1
+    return Math.max(gearPace(p.gear, paceAt(this.world, x, y)), gearPace(p.gear, paceAt(this.world, p.x, p.y)))
   }
 
   /** Przenosi gracza razem z pociągiem */
@@ -528,6 +543,7 @@ export class Game {
 
   honk(id: number): void {
     const s = this.sessions.get(id)
+    if (s && s.player.statek !== null) return hornStatek(this, s.player)
     const t = s?.player.riding == null ? undefined : this.world.trains.get(s.player.riding)
     if (!s || !t || t.driver?.kind !== 'gracz' || t.driver.id !== id || this.time - s.honkedAt < HORN_MS) return
     s.honkedAt = this.time
@@ -639,6 +655,7 @@ export class Game {
       this.experience(p, 15 + p.goal * 5)
     }
     awardTitles(this, p, stat)
+    licznik(this, p, stat, amount)
     this.world.touch('gracz', p)
   }
 
@@ -652,7 +669,10 @@ export class Game {
     for (const t of this.world.trains.values()) stepTrain(this, t, dt)
     stepAutos(this, dt)
     stepStatki(this, dt)
-    if (this.tick % 5 === 0) stepPicks(this)
+    if (this.tick % 5 === 0) {
+      stepPicks(this)
+      stepTrials(this)
+    }
     stepAccidents(this)
     stepTramwaje(this)
     if (this.tick % 3 === 0) for (const t of this.world.trains.values()) exchange(this, t, dt * 3)
@@ -839,6 +859,7 @@ export class Game {
   playerInfo(p: Player): PlayerInfo {
     const {id, name, look, level, x, y, riding, title} = p
     const activity = this.casts.has(id) ? 'lowi' : null
+    const rzecz = niesie(p)
     return {
       id,
       name,
@@ -852,6 +873,7 @@ export class Game {
       ...(p.statek !== null && {statek: p.statek}),
       ...(title && {title}),
       ...(p.show && {show: p.show}),
+      ...(rzecz && {niesie: rzecz}),
       ...(p.gear && riding === null && {gear: p.gear}),
       ...(activity && {activity})
     }
@@ -928,7 +950,7 @@ export class Game {
   }
 
   statekInfo(s: Statek): StatekInfo {
-    const {id, type, name, color, owner, x, y, angle, helm, fuel, sail, hauled} = s
+    const {id, type, name, color, owner, x, y, angle, helm, fuel, sail, hauled, sunk, guests, cargo} = s
     return {
       id,
       type,
@@ -942,7 +964,10 @@ export class Game {
       helm,
       fuel,
       sail,
-      ...(hauled && {hauled: hauled.until})
+      ...(hauled && {hauled: hauled.until, haul: {since: hauled.since, from: [x, y], to: hauled.at, rail: hauled.rail}}),
+      ...(sunk !== undefined && {sunk}),
+      ...(guests && {guests}),
+      ...(cargo && {cargo})
     }
   }
 
@@ -1009,7 +1034,11 @@ export class Game {
 
   #dress(p: Player, {name, look, country}: Claims): void {
     p.name = decentName(name, p.name)
-    p.look = affordableLook(cleanLook(look), p.wardrobe, p.look)
+    const now = isHuman(p.look) ? p.look : DEFAULT_HUMAN
+    const wanted = cleanHuman(look, now)
+    // Kto już zarabia, ten za nowe ciało płaci w lustrze (do/cialo.ts), a nie wchodząc drugi raz do gry
+    const body = bodyOf(bodyPrice(p.level) ? now : wanted)
+    p.look = {...body, wear: affordableWear(wanted.wear, p.wardrobe, now.wear)}
     // Karta otwarta przed nowością nic nie wie o krajach, więc nie może go też skasować
     if (country !== undefined) p.country = cleanCountry(country)
   }

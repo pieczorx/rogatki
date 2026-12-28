@@ -163,15 +163,15 @@ const DETAIL = new Set<number>([B.EAR_L, B.EAR_R, B.EYES, B.PUPILS, B.BROW_L, B.
 
 /**
  * Liczy macierze wszystkich kości i wpisuje je do tekstury teatru od miejsca `at`.
- * `far` pomija drobiazgi, których z daleka nie widać.
+ * `far` pomija drobiazgi, których z daleka nie widać. `parents` to szkielet: u człowieka kucyk wisi na głowie.
  */
-export function rig(data: Float32Array, at: number, pivot: Float32Array, pose: Pose, place: Place, far = false): void {
+export function rig(data: Float32Array, at: number, pivot: Float32Array, pose: Pose, place: Place, far = false, parents = PARENT): void {
   const {v} = pose
   matrix(root, 0, place.x, place.y, place.z, place.pitch ?? 0, place.yaw, place.roll ?? 0, place.scale ?? 1)
   for (let b = 0; b < BONES; b++) {
     const o = b * 12
     const s = at + o
-    const p = PARENT[b]!
+    const p = parents[b]!
     if (far && DETAIL.has(b)) {
       // Kość w spoczynku ma tę samą macierz skóry co rodzic
       data.copyWithin(s, at + p * 12, at + p * 12 + 12)

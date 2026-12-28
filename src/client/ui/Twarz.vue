@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type {Look} from '../../shared/characters.ts'
+import {headOnly, type Look} from '../../shared/characters.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {lookKey} from '../render/chars/figure.ts'
 import {portrait} from '../render/chars/portrait.ts'
@@ -12,8 +12,8 @@ withDefaults(defineProps<{look: Look; kolor: string; wys?: number; online?: bool
 <template>
   <span class="twarz" :style="{'--kolor': kolor, width: `${wys}px`, height: `${wys}px`}">
     <Obraz
-      :klucz="`twarz:${lookKey({...look, outfit: 'brak'})}`"
-      :ksztalt="() => portrait({...look, outfit: 'brak'}, true)"
+      :klucz="`twarz:${lookKey(headOnly(look))}`"
+      :ksztalt="() => portrait(headOnly(look), true)"
       widok="bok"
       :wys="wys - 6"
       :szer="wys - 6"

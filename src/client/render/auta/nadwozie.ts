@@ -61,6 +61,10 @@ export interface Nadwozie {
   front?: string
   /** Gdzie siedzi kierowca, gdy nie zaraz za przednią szybą */
   glowa?: number
+  /** Na jakiej wysokości ma głowę w aucie bez dachu, w metrach */
+  czubek?: number
+  /** Koła różne na różnych osiach: promień i odległość lica od środka auta w metrach */
+  kola?: readonly {r: number; z: number}[]
   /** Kierownica po prawej */
   prawa?: boolean
   /** Nadkola wycięte w boku; false, gdy koła chowają się pod blachą albo stoją obok */
@@ -394,10 +398,10 @@ export class Auto {
   }
 
   kola(): this {
-    const {s, r} = this
+    const {s} = this
     for (const spot of this.spots()) {
       const one = new Shape()
-      kolo(one, r, spot.wide, this.k.felga, this.detal)
+      kolo(one, spot.r, spot.wide, this.k.felga, this.detal)
       s.add(one, spot.x, spot.y, spot.z, spot.z > 0 ? 0 : Math.PI)
     }
     return this
@@ -405,16 +409,18 @@ export class Auto {
 
   spots(): {x: number; y: number; z: number; r: number; wide: number}[] {
     const {k, r} = this
-    return k.axles.flatMap(a =>
-      [1, -1].map(m => ({x: this.x(a), y: r, z: m * (this.half(a) - (k.arches === false ? 0 : 0.012 * MZ)), r, wide: (k.tyre ?? 0.2) * MZ}))
-    )
+    return k.axles.flatMap((a, i) => {
+      const own = k.kola?.[i]
+      const [radius, z] = own ? [own.r * MZ, own.z * MZ] : [r, this.half(a) - (k.arches === false ? 0 : 0.012 * MZ)]
+      return [1, -1].map(m => ({x: this.x(a), y: radius, z: m * z, r: radius, wide: ((k.tyre ?? 0.2) * MZ * radius) / r}))
+    })
   }
 
   /** Głowa kierowcy: po lewej, tuż za górną krawędzią przedniej szyby, a w aucie bez dachu nad fotelem */
   glowa(): Vec {
     const {k} = this
     const side = (k.prawa ? 1 : -1) * k.wide * 0.2 * MZ
-    if (!k.cab) return [this.x(k.glowa ?? 0.42), 1.32 * MY, side]
+    if (!k.cab) return [this.x(k.glowa ?? 0.42), (k.czubek ?? 1.32) * MY, side]
     const top = Math.max(...k.cab.map(p => p[1]))
     const front = Math.max(...k.cab.filter(p => p[1] > top - 0.12).map(p => p[0]))
     return [this.x(k.glowa ?? front) - (k.glowa ? 0 : 0.3 * MX), (top - 0.2) * MY, side]

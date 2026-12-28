@@ -5,7 +5,8 @@ import type {TrackLimits} from './rail.ts'
 
 /** Wszystkie liczby, którymi stroi się grę. Koszty torów są w rail.ts, ceny pojazdów i budynków w katalogach. */
 
-export const START_MONEY = 800
+/** Jaskinia nie miała bankomatu: pierwsze grosze leżą w trawie */
+export const START_MONEY = 0
 /** Taki pociąg dostaje na start każda nowa osoba */
 export const START_VEHICLE = 'drezyna'
 
@@ -133,7 +134,27 @@ export const REACH = 3.2
 
 // --- Zabawa ---
 
-export const GEAR_PRICE: Record<GearId, number> = {hulajnoga: 350, rower: 900, sanki: 1400, traktorek: 1800}
+export const GEAR_PRICE: Record<GearId, number> = {
+  rolki: 220,
+  deskorolka: 260,
+  hulajnoga: 350,
+  kon: 480,
+  monocykl: 620,
+  rower: 900,
+  miejski: 1250,
+  sanki: 1400,
+  traktorek: 1800,
+  tandem: 2100,
+  riksza: 2600,
+  'hulajnoga-pro': 3400,
+  segway: 4200,
+  kolarka: 4900,
+  komarek: 5600,
+  wespa: 8800,
+  quad: 14_500,
+  'skuter-sniezny': 17_000,
+  motocykl: 26_000
+}
 /** Traktorek zbiera szerzej, za to jedzie najwolniej */
 export const TRACTOR_REACH = 1.8
 
