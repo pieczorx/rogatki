@@ -1,27 +1,45 @@
-We have one cookie. It remembers your language and has never met anyone in advertising.
+Our own cookies remember your language and your decision about adverts. Google's only come in if you open the door.
 
-> - One cookie and a few entries in your browser's storage.
-> - None of them track you, count your visits or serve adverts.
+> - Two cookies of our own and a few entries in your browser's storage. None of them track you or count your visits.
+> - Google's cookies only appear once you agree to adverts. You can change your mind at any time.
 > - Clearing this site's data also throws away the key to your character. Copy the code first.
 
 ## What we store {#lista}
 
-| Name               | What for                                                                                                               | For how long                 |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| `jezyk`            | A cookie. It remembers the language you picked and goes to the server with every page you open.                        | a year from your last choice |
-| `rogatki-ciastka`  | Browser storage. It remembers that you have closed the note about cookies.                                             | until you clear your browser |
-| `rogatki-klucz`    | Browser storage. The random key to your character; the game sends it when you join.                                    | until you clear your browser |
-| `rogatki-profil`   | Browser storage. Your character's name, looks and country, the volume, the picture quality and whether you want blood. | until you clear your browser |
-| `rogatki-album`    | Browser storage. Photos taken in the game. They never leave your browser.                                              | until you clear your browser |
-| `rogatki-pad`      | Browser storage. Whether the gamepad should rumble.                                                                    | until you clear your browser |
-| `rogatki-krainy-…` | Browser storage. Regions and natural wonders you already know, so that the game doesn't introduce them twice.          | until you clear your browser |
-| `rogatki-stacje-…` | Browser storage. Stations your character has already walked past.                                                      | until you clear your browser |
+| Name               | What for                                                                                                               | For how long                                      |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `jezyk`            | A cookie. It remembers the language you picked and goes to the server with every page you open.                        | a year from your last choice                      |
+| `reklamy`          | A cookie. It remembers whether you agree to Google adverts, or that you have switched them off for good.               | six months, or a year if adverts are switched off |
+| `rogatki-grane`    | Browser storage. How many minutes you have played, so that adverts don't interrupt newcomers.                          | until you clear your browser                      |
+| `rogatki-ciastka`  | Browser storage. It remembers that you have closed the note about cookies.                                             | until you clear your browser                      |
+| `rogatki-klucz`    | Browser storage. The random key to your character; the game sends it when you join.                                    | until you clear your browser                      |
+| `rogatki-profil`   | Browser storage. Your character's name, looks and country, the volume, the picture quality and whether you want blood. | until you clear your browser                      |
+| `rogatki-album`    | Browser storage. Photos taken in the game. They never leave your browser.                                              | until you clear your browser                      |
+| `rogatki-pad`      | Browser storage. Whether the gamepad should rumble.                                                                    | until you clear your browser                      |
+| `rogatki-krainy-…` | Browser storage. Regions and natural wonders you already know, so that the game doesn't introduce them twice.          | until you clear your browser                      |
+| `rogatki-stacje-…` | Browser storage. Stations your character has already walked past.                                                      | until you clear your browser                      |
 
-The names are Polish because the game is. The browser attaches a cookie to every request for a page. An entry in storage (`localStorage`) sits on your disk and goes nowhere by itself.
+The names are Polish because the game is. The browser attaches cookies to every request for a page. An entry in storage (`localStorage`) sits on your disk and goes nowhere by itself.
 
-## Why we don't ask for consent {#zgoda}
+## Google adverts {#reklamy}
 
-Consent is for files that serve someone other than you, such as advertisers. These are needed for the things you ask us for: a page in your language and a game that recognises your character. The law lets us store them straight away, so the note at the bottom only tells you that they are there.
+Adverts pay for the server. Google shows them, but only once you agree. Without your consent, no Google script loads, and the website and the game work exactly the same.
+
+If you agree, Google may store these in your browser, among others:
+
+| Name                 | What for                                                                                    | For how long                                  |
+| -------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `__gads`, `__gpi`    | They count how often an advert is shown and watch out for fake clicks.                      | up to 13 months in Europe, up to 24 elsewhere |
+| `FCCDCF`, `FCNEC`    | They remember your answer in Google's consent window.                                       | up to 13 months                               |
+| `IDE`, `test_cookie` | Set by doubleclick.net. They help match adverts to you and check whether the advert worked. | up to 13 months in Europe, up to 24 elsewhere |
+
+Google changes this list without asking us. The current one is on its page [about its cookies](https://policies.google.com/technologies/cookies). What Google does with the data is in our [privacy policy](@prywatnosc#reklamy).
+
+**Changed your mind?** The "Change advert consent" link is in the footer and, in the game, under settings. It is there wherever adverts are switched on.
+
+## When we ask for consent {#zgoda}
+
+Consent is for files that serve someone other than you, such as advertisers. That is why we ask about adverts. Our own files are needed for the things you ask us for: a page in your language and a game that recognises your character and respects your "no". The law lets us store those straight away, so the note at the bottom only tells you that they are there.
 
 ## How to get rid of them {#usun}
 
@@ -31,4 +49,4 @@ Find site data in your browser settings, look for {strona} and delete the lot. Y
 
 ## Other people's cookies {#cudze}
 
-There aren't any. Nothing from any other company runs on the website or in the game. The link to GitHub takes you elsewhere, and there GitHub's rules apply.
+Apart from Google, and only if you agree to adverts, nobody else stores anything here. The link to GitHub takes you elsewhere, and there GitHub's rules apply.

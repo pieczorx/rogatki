@@ -66,6 +66,9 @@ export function zapytajJeszczeRaz(): boolean {
   return true
 }
 
+/** Do prób na localhost podstawia się tu atrapę, żeby nie zaczepiać Google */
+const SKRYPT: string = import.meta.env.VITE_SKRYPT_REKLAM ?? 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js'
+
 /** Spełnia się, gdy skrypt już działa, a odrzuca, gdy zatrzymał go bloker albo sieć */
 export function wczytajGoogle(z: Zamowienie): Promise<void> {
   window.adsbygoogle ??= []
@@ -73,7 +76,7 @@ export function wczytajGoogle(z: Zamowienie): Promise<void> {
     const s = document.createElement('script')
     s.async = true
     s.crossOrigin = 'anonymous'
-    s.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${z.client}`
+    s.src = `${SKRYPT}?client=${z.client}`
     s.dataset.adClient = z.client
     if (z.przerwyCo) s.dataset.adFrequencyHint = `${z.przerwyCo}s`
     // Atrybut z myślnikami pisze się wprost, bo `dataset` zapisałby go inaczej, niż czyta Google

@@ -384,13 +384,21 @@ h1 {
   color: inherit;
 }
 
-/* Wraca się do gry, w którą już się grało, więc pytanie może na chwilę stanąć na wierzchu */
+/* Widzi je tylko ktoś, kto wraca do gry, więc na telefonie może na chwilę zasłonić szafę */
 .pytanie {
   position: absolute;
   z-index: 5;
-  right: 16px;
-  bottom: calc(var(--dol) + 12px);
-  left: 16px;
+  top: 348px;
+  left: calc(var(--lewo) + 12px);
+  width: 430px;
+}
+
+.ciasno .pytanie {
+  top: auto;
+  right: 12px;
+  bottom: calc(var(--dol) + 8px);
+  left: 12px;
+  width: auto;
   max-width: 560px;
   margin: 0 auto;
 }

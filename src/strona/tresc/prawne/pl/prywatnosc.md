@@ -1,6 +1,7 @@
 Ta gra wie o tobie mniej niż konduktor. Poniżej cała lista, bez gwiazdek.
 
-> - Bez kont, haseł, reklam, śledzenia i liczników odwiedzin.
+> - Bez kont, haseł i liczników odwiedzin.
+> - Reklamy Google tylko po twojej zgodzie. Bez niej Google nie dowie się, że tu jesteś.
 > - Nie pytamy o nazwisko, adres e-mail ani telefon.
 > - Serwer pamięta postać: jak się nazywa, jak wygląda i co ma.
 > - Danych nie sprzedajemy ani nie wymieniamy na nic, nawet na węgiel.
@@ -28,7 +29,21 @@ Co gra zapisuje w samej przeglądarce, mówi strona [Pliki cookie](@cookies). Gd
 - **Postać, wiadomości i czat:** bez nich nie ma gry, o którą prosisz, wciskając „Graj”. To wykonanie umowy, czyli [regulaminu](@regulamin) (art. 6 ust. 1 lit. b RODO).
 - **Adres IP, dzienniki, kopie zapasowe i zgłoszenia:** zależy nam, żeby serwer działał i żeby nikt go nie psuł. To prawnie uzasadniony interes (art. 6 ust. 1 lit. f RODO).
 
-Danych nie musisz podawać, ale bez klucza i imienia gra nie wie, kogo wpuścić. Nikogo nie profilujemy i nie podejmujemy o nikim zautomatyzowanych decyzji. Mandaty w grze wystawia automat, ale płaci się je walutą, której nie ma.
+- **Reklamy Google:** twoja zgoda (art. 6 ust. 1 lit. a RODO). Możesz ją wycofać w każdej chwili, a to, co było wcześniej, pozostaje zgodne z prawem.
+
+Danych nie musisz podawać, ale bez klucza i imienia gra nie wie, kogo wpuścić. Sami nikogo nie profilujemy i nie podejmujemy o nikim zautomatyzowanych decyzji. Mandaty w grze wystawia automat, ale płaci się je walutą, której nie ma.
+
+## Reklamy Google {#reklamy}
+
+Serwer opłacają między innymi reklamy z Google AdSense. Pytamy o nie wprost. Dopóki nie ma zgody, na stronach i w grze nie działa żaden skrypt Google.
+
+Po zgodzie Google i firmy, z którymi współpracuje, używają plików cookie i podobnych identyfikatorów. Dostają twój adres IP, dane o przeglądarce i urządzeniu oraz to, jaką stronę oglądasz. Dzięki plikom cookie mogą dobierać reklamy na podstawie twoich wizyt tutaj i na innych stronach, liczyć wyświetlenia i łapać oszustów. O szczegóły i listę firm pyta osobne okno Google.
+
+**Google nie dostaje od nas niczego z gry:** ani imienia postaci, ani wiadomości, ani klucza.
+
+Google Ireland Limited samo decyduje, co robi z tymi danymi, więc jest osobnym administratorem. Dane mogą trafić także do Google w Stanach Zjednoczonych, które przystąpiło do umowy Data Privacy Framework między Unią a USA. Więcej mówią strony Google: [jak używamy danych ze stron partnerów](https://policies.google.com/technologies/partner-sites) i [polityka prywatności](https://policies.google.com/privacy).
+
+Zdanie zmienisz odnośnikiem „Zmień zgodę na reklamy” w stopce albo w ustawieniach gry. Reklamy dobierane do ciebie wyłączysz też na całym koncie Google w [Moim centrum reklam](https://myadcenter.google.com). Możesz również wyłączyć reklamy na zawsze za jedną opłatą w grze. Zapisujemy wtedy przy postaci, że ich nie ma.
 
 ## Co widzą inni {#inni}
 
@@ -42,7 +57,7 @@ Wiadomości z telefonu w grze **nie są szyfrowane od końca do końca**. Leżą
 
 ## Gdzie leżą dane {#gdzie}
 
-Serwer stoi we Francji, w firmie OVHcloud, czyli w Unii Europejskiej. OVHcloud daje nam maszynę i przetwarza dane na niej w naszym imieniu. Połączenie jest szyfrowane. Na stronach i w grze nie ma skryptów, czcionek ani wtyczek innych firm.
+Serwer stoi we Francji, w firmie OVHcloud, czyli w Unii Europejskiej. OVHcloud daje nam maszynę i przetwarza dane na niej w naszym imieniu. Połączenie jest szyfrowane. Bez zgody na [reklamy Google](#reklamy) na stronach i w grze nie ma skryptów, czcionek ani wtyczek innych firm.
 
 Danych z gry nie wysyłamy poza Europejski Obszar Gospodarczy. Kto pisze do nas przez GitHuba, korzysta z usług amerykańskiej firmy, która ma własną politykę prywatności. Poza tym dane wydamy tylko temu, komu każe je wydać prawo.
 
@@ -74,7 +89,7 @@ Jeśli robimy coś źle, możesz też złożyć skargę do Prezesa Urzędu Ochro
 
 ## Dzieci {#dzieci}
 
-Gra nie jest przeznaczona dla osób poniżej 13 lat. Kto nie ma 16 lat, niech najpierw pokaże tę stronę rodzicowi albo opiekunowi. O wiek nie pytamy i nigdzie go nie zapisujemy. Jeśli dziecko napisało w grze coś prywatnego, daj znać, a to usuniemy.
+Gra nie jest przeznaczona dla osób poniżej 13 lat. Kto nie ma 16 lat, niech najpierw pokaże tę stronę rodzicowi albo opiekunowi. O wiek nie pytamy i nigdzie go nie zapisujemy, dlatego osoby poniżej 16 lat prosimy, żeby odmówiły reklam Google. Jeśli dziecko napisało w grze coś prywatnego, daj znać, a to usuniemy.
 
 ## Zmiany {#zmiany}
 

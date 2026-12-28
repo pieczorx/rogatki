@@ -48,16 +48,26 @@ onBeforeUnmount(() => {
 
 <template>
   <aside v-if="jest" class="pasek" :aria-label="PODPIS[lang()]">
-    <svg class="tor" viewBox="0 0 90 60" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+    <svg class="tor" aria-hidden="true">
       <defs>
-        <pattern id="podklady" width="90" height="30" patternUnits="userSpaceOnUse">
-          <path class="podklad" d="M8 9h74v11H8z" />
-          <path class="spod" d="M8 20h74v3H8z" />
-          <path class="szyna" d="M24 0h6v30h-6zM60 0h6v30h-6z" />
-          <path class="blask" d="M24 0h2v30h-2zM60 0h2v30h-2z" />
+        <pattern id="podsypka" width="132" height="96" patternUnits="userSpaceOnUse">
+          <path fill="#b9ad97" d="M0 0h132v96H0z" />
+          <path
+            fill="#a89b84"
+            d="M4 8l12-5 9 8-7 9-13-3zM108 40l13-4 7 10-11 8-11-5zM10 60l10-6 11 7-6 10-13-2zM112 84l9-6 9 6-5 9-12-1z"
+          />
+          <path fill="#cdc2ac" d="M112 6l10-4 8 8-9 8-10-4zM6 34l9-5 9 7-7 8-11-2zM116 64l8-4 6 6-6 7-8-2zM14 82l9-4 7 7-7 7-9-3z" />
+        </pattern>
+        <pattern id="podklady" width="132" height="32" patternUnits="userSpaceOnUse">
+          <path fill="#8d6740" d="M22 8h88l4 3v13l-4 3H22l-4-3V11z" />
+          <path fill="#b98d5e" d="M22 8h88l4 3v8l-4 3H22l-4-3v-8z" />
+          <path fill="#4d5566" d="M36 0h10v32H36zM86 0h10v32H86z" />
+          <path fill="#a9b4c2" d="M36 0h4v32h-4zM86 0h4v32h-4z" />
+          <path fill="#33394a" d="M32 12h4v6h-4zM46 12h4v6h-4zM82 12h4v6h-4zM96 12h4v6h-4z" />
         </pattern>
       </defs>
-      <rect width="90" height="3000" fill="url(#podklady)" />
+      <rect width="132" height="100%" fill="url(#podsypka)" />
+      <rect width="132" height="100%" fill="url(#podklady)" />
     </svg>
     <div>
       <p>{{ PODPIS[lang()] }}</p>
@@ -85,30 +95,11 @@ onBeforeUnmount(() => {
   width: var(--reklama);
   padding-right: 6px;
   background: var(--papier-c);
-  box-shadow: inset 6px 0 0 -2px var(--linia);
 }
 
 .tor {
-  width: 90px;
+  width: 132px;
   height: 100%;
-  margin-left: 30px;
-  overflow: visible;
-}
-
-.podklad {
-  fill: #b98d5e;
-}
-
-.spod {
-  fill: #8d6740;
-}
-
-.szyna {
-  fill: #5d6878;
-}
-
-.blask {
-  fill: #a9b4c2;
 }
 
 p {

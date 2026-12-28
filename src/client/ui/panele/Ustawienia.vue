@@ -155,7 +155,7 @@ const jak = ref<keyof typeof STEROWANIE>(document.documentElement.dataset.wejsci
       <h3>{{ tr('Reklamy') }}</h3>
       <p v-if="reklama.zgoda === 'brak'">{{ tr('Wyłączone na zawsze. Dzięki!') }}</p>
       <div v-else class="rzad">
-        <button type="button" class="guzik" @click="openPanel({kind: 'reklamy'})">{{ tr('Wyłącz reklamy') }}</button>
+        <button v-if="uslugi.kasa" type="button" class="guzik" @click="openPanel({kind: 'reklamy'})">{{ tr('Wyłącz reklamy') }}</button>
         <button type="button" class="guzik" @click="zmienZgode">{{ tr('Zmień zgodę') }}</button>
       </div>
     </section>

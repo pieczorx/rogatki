@@ -1,7 +1,9 @@
 import {watch} from 'vue'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {bezKonta, przerwa, reklama, sprobuj} from '../reklamy.ts'
+import {Billboardy} from '../render/billboardy.ts'
 import {acted, openPanel, ui, wheel} from '../state.ts'
+import {uslugi} from '../uslugi.ts'
 import {world} from '../world.ts'
 import {crash} from '../wypadek.ts'
 import type {NowaCecha} from './cecha.ts'
@@ -13,7 +15,10 @@ const NA_TORACH = 1.1
 const PRZED_SZLABANEM = 4.5
 
 /** Wypatruje chwil, w których gracz i tak czeka, i podsuwa je reklamom */
-export const reklamy: NowaCecha = ({view, self}) => {
+export const reklamy: NowaCecha = ({scene, view, self}) => {
+  const billboardy = new Billboardy(scene)
+  if (import.meta.env.DEV) Object.assign(window, {billboardy})
+  const miejsceNaBaner = (): void => openPanel({kind: 'ozdoby'})
   let nastepne = 0
   let jechal = false
 
@@ -46,6 +51,9 @@ export const reklamy: NowaCecha = ({view, self}) => {
   return {
     offers() {
       const teraz = performance.now()
+      const {me} = ui
+      if (uslugi.banery && me?.riding === null && me.auto === null && billboardy.near(self.x, self.y, 1.7))
+        return [{id: 'billboard', icon: 'olowek', text: tr('Tu może być twój baner'), run: miejsceNaBaner}]
       if (ui.me?.bezReklam)
         return reklama.konto > teraz && bezKonta()
           ? [{id: 'reklamy', icon: 'klodka', text: tr('Załóż konto, a zakup nie przepadnie'), run: () => openPanel({kind: 'konto'})}]
@@ -55,7 +63,15 @@ export const reklamy: NowaCecha = ({view, self}) => {
         : []
     },
 
+    /** Billboard z żartem jest też zaproszeniem dla kogoś, kto ma własny */
+    select(at) {
+      if (!uslugi.banery || !billboardy.near(at.x, at.y, 0.9) || Math.hypot(at.x - self.x, at.y - self.y) > 14) return false
+      miejsceNaBaner()
+      return true
+    },
+
     update({now}) {
+      billboardy.update()
       if (now < nastepne) return
       nastepne = now + CO
       const teraz = jedzie()

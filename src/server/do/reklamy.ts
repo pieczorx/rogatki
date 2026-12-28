@@ -1,6 +1,5 @@
 import {REKLAMY} from '../../shared/reklamy.ts'
 import {refuse} from '../game.ts'
-import {WYDAWCA} from '../klucze.ts'
 import {onAsk, onBack, onPaid} from '../zakupy.ts'
 import type {Doer} from './wejscie.ts'
 
@@ -23,10 +22,7 @@ export const doReklamy: Doer = (g, p, a) => {
   return {ok: true}
 }
 
-onAsk('bez-reklam', (_, p) => {
-  if (p.bezReklam) return 'Reklamy są już wyłączone'
-  return WYDAWCA ? null : 'Tu nie ma reklam, więc nie ma też czego wyłączać'
-})
+onAsk('bez-reklam', (_, p) => (p.bezReklam ? 'Reklamy są już wyłączone' : null))
 onPaid('bez-reklam', (g, p) => {
   p.bezReklam = true
   g.world.touch('gracz', p)
