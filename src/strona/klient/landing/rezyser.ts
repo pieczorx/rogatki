@@ -1,6 +1,7 @@
 import type {Scene} from 'three'
 import type {Lamp} from '../../../client/render/lamps.ts'
-import {jestPion, type Nastroj, Plan, type Ujecie} from './plan.ts'
+import {type Gosc, GOSC, type Odpowiedz} from './opowiesc.ts'
+import {type Aura, jestPion, type Nastroj, Plan, type Ujecie} from './plan.ts'
 
 /** Wszystko, od czego zależy klatka sceny */
 export interface Stan {
@@ -17,12 +18,15 @@ export interface Stan {
   /** Który model wybrano i o ile obrócono go palcem */
   wybor: string
   obrot: number
+  gosc: Readonly<Gosc>
+  powiedz: (w: Odpowiedz) => void
 }
 
 export interface Klatka {
   ujecie: Ujecie
   nastroj: Nastroj
   lampy?: readonly Lamp[]
+  aura?: Aura
 }
 
 export interface Scena {
@@ -30,6 +34,12 @@ export interface Scena {
   /** Tyle sekund toczy się przed pierwszą klatką, żeby dym zdążył się rozejść */
   readonly rozbieg: number
   klatka(s: Stan): Klatka
+  /** Długa scena rusza z samym początkiem, a resztę dobudowuje w trakcie */
+  readonly dalej?: Iterator<void, void>
+  /** Do którego miejsca opowieści jest już co pokazać */
+  doKad?(): number
+  /** Czy przy tym przewinięciu jest już co pokazać */
+  zdazyla?(p: number): boolean
 }
 
 /** Scenę buduje się po kawałku, bo w tym samym wątku rysuje się już inna */
@@ -61,7 +71,9 @@ interface Rozdzial {
   t: number
   wybor: string
   obrot: number
-  pokazany: boolean
+  /** Ile sceny strona już zna; -1, zanim zobaczy pierwszą klatkę */
+  pokazane: number
+  skonczona: boolean
 }
 
 /** Co strona wie o rozdziale w tej chwili */
@@ -75,6 +87,10 @@ export interface Wiesc {
 }
 
 const BUDOWA_MS = 9
+/** Tyle czasu klatki wolno zabrać na dobudowywanie sceny, którą już widać */
+const DOBUDOWA_MS = 5
+/** Gość przewinął dalej, niż sięga budowa: widzi plakat, więc rysować nie ma po co */
+const POGON_MS = 24
 const KROK = 1 / 30
 
 /** Prowadzi wszystkie sceny strony jednym rendererem: buduje te, które się zbliżają, i rysuje tylko widoczne */
@@ -82,7 +98,9 @@ export class Rezyser {
   readonly #canvas: OffscreenCanvas | HTMLCanvasElement
   readonly #plan: Plan
   readonly #rozdzialy = new Map<string, Rozdzial>()
-  readonly #gotowe: (id: string) => void
+  readonly #gotowe: (id: string, doKad: number) => void
+  readonly #powiedz: (w: Odpowiedz) => void
+  readonly #gosc: Gosc = {...GOSC}
   #ekran: Ekran = {szer: 0, wys: 0, gestosc: 1}
   /** Część pełnej gęstości, na którą starcza karty graficznej */
   #oszczednie = 1
@@ -96,10 +114,16 @@ export class Rezyser {
   #spoznione = 0
   #klatki = 0
 
-  constructor(canvas: OffscreenCanvas | HTMLCanvasElement, ekran: Ekran, gotowe: (id: string) => void) {
+  constructor(
+    canvas: OffscreenCanvas | HTMLCanvasElement,
+    ekran: Ekran,
+    gotowe: (id: string, doKad: number) => void,
+    powiedz: (w: Odpowiedz) => void = () => {}
+  ) {
     this.#canvas = canvas
     this.#plan = new Plan(canvas, Math.min(ekran.szer, ekran.wys) < 600 ? 1536 : 2560)
     this.#gotowe = gotowe
+    this.#powiedz = powiedz
     this.rozmiar(ekran)
   }
 
@@ -117,7 +141,8 @@ export class Rezyser {
       t: 0,
       wybor: '',
       obrot: 0,
-      pokazany: false
+      pokazane: -1,
+      skonczona: false
     })
   }
 
@@ -132,6 +157,10 @@ export class Rezyser {
     if (!r) return
     Object.assign(r, w)
     this.#rusz()
+  }
+
+  gosc(zmiana: Partial<Gosc>): void {
+    Object.assign(this.#gosc, zmiana)
   }
 
   mysz(x: number, y: number): void {
@@ -157,8 +186,9 @@ export class Rezyser {
     // Nowa klatka dopiero, gdy karta skończyła poprzednią: inaczej obrazy ustawiają się w kolejce i kamera goni palec
     if (this.#zajeta()) return
     if (doZrobienia) this.#buduj(doZrobienia)
-    const gotowe = widoczne.filter(r => r.scena)
+    const gotowe = widoczne.filter(r => r.scena && this.#zdazyla(r))
     if (!gotowe.length) return
+    for (const r of gotowe) this.#dobuduj(r, DOBUDOWA_MS)
     const dt = Math.min(0.05, (teraz - this.#ostatnio) / 1000)
     this.#ostatnio = teraz
     const k = 1 - Math.exp(-dt * 4)
@@ -206,10 +236,24 @@ export class Rezyser {
     }
   }
 
+  #dobuduj(r: Rozdzial, ms: number): void {
+    const koniec = performance.now() + ms
+    while (!r.skonczona && performance.now() < koniec) r.skonczona = !r.scena!.dalej || r.scena!.dalej.next().done === true
+  }
+
+  #zdazyla(r: Rozdzial): boolean {
+    if (r.skonczona || r.scena!.zdazyla?.(r.p) !== false) return true
+    this.#dobuduj(r, POGON_MS)
+    // Kamera ma stanąć od razu na miejscu, a nie dolatywać z początku drogi
+    r.gladkie = -1
+    return false
+  }
+
   /** Całą scenę od razu, do zdjęć */
   zbuduj(id: string): void {
     const r = this.#rozdzialy.get(id)!
     while (!r.scena) this.#buduj(r)
+    while (!r.skonczona) this.#dobuduj(r, 100)
   }
 
   klatka(id: string, dt: number): void {
@@ -225,20 +269,23 @@ export class Rezyser {
       my: this.#my,
       pion,
       wybor: r.wybor,
-      obrot: r.obrot
+      obrot: r.obrot,
+      gosc: this.#gosc,
+      powiedz: this.#powiedz
     })
     if (!r.t && scena.rozbieg) {
       r.t = -scena.rozbieg
       for (; r.t < -KROK / 2; r.t += KROK) scena.klatka(stan(KROK))
       r.t = 0
     }
-    const {ujecie, nastroj, lampy = []} = scena.klatka(stan(dt))
+    const {ujecie, nastroj, lampy = [], aura} = scena.klatka(stan(dt))
     r.t += dt
-    this.#plan.rysuj(scena.scene, ujecie, nastroj, lampy, r.t + 20)
+    this.#plan.rysuj(scena.scene, ujecie, nastroj, lampy, r.t + 20, aura)
     r.plotno.pokaz(this.#canvas)
-    if (!r.pokazany) {
-      r.pokazany = true
-      this.#gotowe(id)
+    const doKad = r.skonczona ? Infinity : (scena.doKad?.() ?? Infinity)
+    if (doKad > r.pokazane) {
+      r.pokazane = doKad
+      this.#gotowe(id, doKad)
     }
   }
 
