@@ -11,6 +11,7 @@ import {
   type WaterKind,
   waterNear
 } from '../../shared/fish.ts'
+import {traitOf} from '../../shared/catalog/rzeczy.ts'
 import type {Catch} from '../../shared/protocol.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Player} from '../types.ts'
@@ -30,6 +31,8 @@ export interface Cast {
   fish: FishId
   size: number
   hooked: {at: number; seed: number} | null
+  /** Dobra wędka i zanęta skracają czekanie */
+  wait: number
 }
 
 const PATIENCE = 4
@@ -39,14 +42,16 @@ function bait(g: Game, c: Cast): void {
   c.fish = fish
   c.size = size
   c.bitten = false
-  c.biteAt = g.time + 2500 + g.random() * 5500
+  c.biteAt = g.time + (2500 + g.random() * 5500) * c.wait
 }
 
 export function cast(g: Game, p: Player): {x: number; y: number} {
   if (p.riding !== null) refuse('Z pociągu ryby nie biorą')
+  if (g.canSwim(p.x, p.y)) refuse('Najpierw na brzeg. Ryby już się śmieją.')
   const spot = waterNear((x, y) => g.world.kind(x, y), p.x, p.y) ?? refuse('Tu nie ma wody')
   if (g.casts.has(p.id)) reel(g, p)
-  const c: Cast = {x: p.x, y: p.y, water: spot.water, biteAt: 0, missed: 0, bitten: false, fish: 'plotka', size: 0, hooked: null}
+  const wait = traitOf(p.items, g.sessions.get(p.id)?.buffs ?? {}, 'branie', g.time)
+  const c: Cast = {x: p.x, y: p.y, water: spot.water, biteAt: 0, missed: 0, bitten: false, fish: 'plotka', size: 0, hooked: null, wait}
   bait(g, c)
   g.casts.set(p.id, c)
   g.showPlayer(p)

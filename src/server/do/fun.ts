@@ -12,6 +12,7 @@ import {
   TRACTOR_REACH,
   zl
 } from '../../shared/balance.ts'
+import {traitOf} from '../../shared/catalog/rzeczy.ts'
 import {type GearId, GEARS, type GestureId, GESTURES} from '../../shared/characters.ts'
 import {DAY_MS, yearAt} from '../../shared/climate.ts'
 import {FIND_REACH, findAt, findEpoch, type FindId, findOf, FINDS} from '../../shared/finds.ts'
@@ -36,7 +37,7 @@ const onFoot = (p: Player, why: string): void => {
 
 export function collect(g: Game, p: Player, x: number, y: number): FindId {
   onFoot(p, 'Z pociągu nie dosięgniesz')
-  const reach = FIND_REACH * (p.gear === 'traktorek' ? TRACTOR_REACH : 1)
+  const reach = FIND_REACH * (p.gear === 'traktorek' ? TRACTOR_REACH : 1) * traitOf(p.items, sessionOf(g, p).buffs, 'rece', g.time)
   // Zapas na krok, który jeszcze nie doszedł z sieci
   if (distance(p.x, p.y, x + 0.5, y + 0.5) > reach + 0.9) refuse('Za daleko')
   const find = findAt(g.world, g.world.gen.seed, x, y, g.time) ?? refuse('Tu już nic nie ma')
@@ -181,6 +182,7 @@ export function mount(g: Game, p: Player, id: GearId | null): void {
     if (!p.gears.includes(id)) refuse('Tego jeszcze nie masz')
     onFoot(p, 'Najpierw wysiądź z pociągu')
     if (!fits(g, p, id)) refuse('Sanki bez śniegu to ławka')
+    if (g.canSwim(p.x, p.y)) refuse('W wodzie działa tylko pieseczek')
     if (raceOf(g, p) && id !== 'hulajnoga') refuse('Regulamin: nogi albo hulajnoga')
   }
   if (p.gear === id) return

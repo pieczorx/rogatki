@@ -424,12 +424,11 @@ function townRoad(t: Tile): void {
         // Prawa strona jezdni: auto stoi przodem w stronę jazdy
         const go = turn(d, -2)
         t.batch.add(
-          parkedShape(nth([0, 1, 2, 3, 8, 9, 10, 11, 13, 19, 4, 21], q >>> 5)),
+          parkedShape(nth([0, 1, 2, 3, 8, 9, 10, 11, 13, 19, 4, 21, 22, 23, 24, 25, 26, 27, 28, 29, 31, 33], q >>> 5)),
           x + 0.5 + u,
           heightAt(t, u, v) + ASPHALT,
           y + 0.5 + v,
-          Math.atan2(-DY[go], DX[go]),
-          0.86
+          Math.atan2(-DY[go], DX[go])
         )
       }
       if (q % 10 > 7) furniture(t, d, U.parkMeter(0), 0.4, 0.485)

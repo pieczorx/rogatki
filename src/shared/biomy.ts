@@ -1,4 +1,10 @@
 import type {Weather, Year} from './climate.ts'
+import type {TileView} from './rail.ts'
+
+/** Świat, który wie, w jakiej krainie leży pole */
+export interface BiomeView extends TileView {
+  biome(x: number, y: number): BiomeId
+}
 
 /** Krainy świata. Kolejność jest numerem w bajtach kawałka, więc nowe dopisuje się na końcu. */
 export const BIOMES = {

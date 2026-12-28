@@ -315,7 +315,9 @@ const wierzba = variants(6, (v, random) => {
           const side = (k: number, y: number, out: number): Vec => [c * r * out - n * w * k, y, n * r * out + c * w * k]
           const color = WILLOW[1 + (i % 3)]!
           const [l, m, p, q] = [side(-1, 0.78, 1.1), side(1, 0.78, 1.1), side(0.85, low, 1.06), side(-0.85, low, 1.06)]
-          s.tri(l, top, m, color).quad(l, m, p, q, WILLOW[i % 3]!).quad(m, l, q, p, WILLOW[0]!)
+          s.tri(l, top, m, color)
+            .quad(l, m, p, q, WILLOW[i % 3]!)
+            .quad(m, l, q, p, WILLOW[0]!)
         }
       })
     )

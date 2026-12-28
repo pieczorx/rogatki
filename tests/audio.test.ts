@@ -1,6 +1,7 @@
 import {readdirSync, readFileSync, statSync} from 'node:fs'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {audio, MAX_LOOPS, MAX_VOICES, Sound} from '../src/client/audio/audio.ts'
+import {landSounds} from '../src/client/audio/kraina.ts'
 import {drumSamples, noteSamples, type Drum, type Instrument} from '../src/client/audio/instruments.ts'
 import {Composer, roundLength} from '../src/client/audio/music.ts'
 import {LOOPS, SOUNDS, type SoundName} from '../src/client/audio/names.ts'
@@ -22,10 +23,10 @@ describe('pliki dźwięków', () => {
     expect(named.toSorted()).toEqual(inFolder.toSorted())
   })
 
-  it('pliki są niepuste i razem mieszczą się w 4 MB', () => {
+  it('pliki są niepuste i razem mieszczą się w 6 MB', () => {
     const sizes = inFolder.map(f => statSync(new URL(f, FOLDER)).size)
     expect(Math.min(...sizes)).toBeGreaterThan(800)
-    expect(sizes.reduce((a, b) => a + b, 0)).toBeLessThan(4 * 1024 * 1024)
+    expect(sizes.reduce((a, b) => a + b, 0)).toBeLessThan(6 * 1024 * 1024)
   })
 
   it('ostatni pomiar każdego pliku jest czysty, a warianty są równie głośne', () => {
@@ -86,11 +87,38 @@ describe('limity', () => {
 
   it('z wielu pętli grają najgłośniejsze, najwyżej kilka jednego rodzaju', () => {
     const loops = Array.from({length: 30}, (_, i) => ({name: i % 3 ? 'diesel' : 'tory', level: (i + 1) / 40, live: false}))
-    const picked = pickLoops(loops, 3, 5)
+    const picked = pickLoops(loops, () => 3, 5)
     expect(picked.size).toBe(5)
     expect(picked.has(29)).toBe(true)
     expect([...picked].filter(i => loops[i]!.name === 'diesel')).toHaveLength(3)
-    expect(pickLoops([{name: 'x', level: 0.001, live: true}], 3, 5).size).toBe(0)
+    expect(pickLoops([{name: 'x', level: 0.001, live: true}], () => 3, 5).size).toBe(0)
+  })
+})
+
+describe('tło krainy', () => {
+  it('łąka brzmi swojsko, a dżungla zamienia skowronki na papugi', () => {
+    expect(landSounds(new Map([['laki', 1]]), 1)).toEqual({jungle: 0, desert: 0, swamp: 0, volcano: 0, coast: 0, wind: 0, homely: 1})
+    const jungle = landSounds(new Map([['dzungla', 1]]), 0)
+    expect(jungle.jungle).toBe(1)
+    expect(jungle.homely).toBe(0)
+  })
+
+  it('na granicy krain tło przechodzi płynnie', () => {
+    const border = landSounds(
+      new Map([
+        ['laki', 0.5],
+        ['pustynia', 0.5]
+      ]),
+      0
+    )
+    expect(border.desert).toBeCloseTo(0.5)
+    expect(border.homely).toBeCloseTo(0.5)
+  })
+
+  it('mewy krzyczą tylko nad wodą', () => {
+    const tropics = new Map([['tropiki', 1]] as const)
+    expect(landSounds(tropics, 0).coast).toBe(0)
+    expect(landSounds(tropics, 1).coast).toBe(1)
   })
 })
 
@@ -155,6 +183,7 @@ class FakeNode extends EventTarget {
 }
 
 let sources: FakeNode[] = []
+let gains: FakeNode[] = []
 let contexts: FakeContext[] = []
 let missing: (url: string) => boolean = () => false
 let allowed = true
@@ -177,7 +206,11 @@ class FakeContext extends EventTarget {
     this.state = 'suspended'
     return Promise.resolve()
   }
-  createGain = (): FakeNode => new FakeNode()
+  createGain = (): FakeNode => {
+    const g = new FakeNode()
+    gains.push(g)
+    return g
+  }
   createStereoPanner = (): FakeNode => new FakeNode()
   createDynamicsCompressor = (): FakeNode => new FakeNode()
   createConvolver = (): FakeNode => new FakeNode()
@@ -214,6 +247,7 @@ describe('silnik w przeglądarce', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     sources = []
+    gains = []
     contexts = []
     requested.length = 0
     missing = () => false
@@ -295,6 +329,19 @@ describe('silnik w przeglądarce', () => {
     sound.listener(500, 500, 0, 20)
     await settle(400)
     expect(liveLoops()).toHaveLength(0)
+  })
+
+  it('trzecia syrena milczy, a muzyka ustępuje, dopóki którąś słychać', async () => {
+    await wake()
+    sound.listener(0, 0, 0, 20)
+    const sirens = [1, 2, 3].map(x => sound.loop('syrena', {x, y: 0}))
+    await settle(400)
+    expect(liveLoops()).toHaveLength(2)
+    const quiet = gains.filter(g => Math.abs(g.gain.value - 10 ** (-8 / 20)) < 0.001)
+    expect(quiet).toHaveLength(1)
+    for (const s of sirens) s.stop(100)
+    await settle(400)
+    expect(quiet[0]!.gain.value).toBe(1)
   })
 
   it('nie gra z daleka', async () => {

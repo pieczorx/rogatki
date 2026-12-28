@@ -2,9 +2,9 @@
 import {computed} from 'vue'
 import {type GestureId, GESTURES} from '../../shared/characters.ts'
 import {yearAt} from '../../shared/climate.ts'
-import {snowyAt} from '../../shared/seasons.ts'
+import {snowyIn} from '../../shared/seasons.ts'
 import {party, play} from '../party.ts'
-import {serverNow} from '../state.ts'
+import {serverNow, ui} from '../state.ts'
 import Ikona from './Ikona.vue'
 
 /** Koło gestów: osiem wycinków dookoła, a w środku to, czym akurat można rzucić */
@@ -17,7 +17,7 @@ const miejsce = (i: number): {left: string; top: string} => {
 const rzut = computed(() => {
   const czas = serverNow()
   const {season} = yearAt(czas)
-  return snowyAt(czas)
+  return snowyIn(ui.land, czas)
     ? {znak: 'sniezka', opis: 'Śnieżka'}
     : season === 'lato' || season === 'jesien'
       ? {znak: 'pomidor', opis: 'Pomidor'}

@@ -1,4 +1,5 @@
 import {reactive} from 'vue'
+import type {BiomeId} from '../shared/biomy.ts'
 import type {Dir} from '../shared/geo.ts'
 import type {Action, ActionResult, Effect, Me, PhoneState, Sms, Toast} from '../shared/protocol.ts'
 import type {Layer, TrackError} from '../shared/rail.ts'
@@ -29,7 +30,9 @@ export type Panel =
   | {kind: 'kram'; id: number}
   | {kind: 'auto'; id: number}
   | {kind: 'auta'}
-  | {kind: 'telefon'}
+  /** `with` otwiera od razu rozmowę ze znajomym */
+  | {kind: 'telefon'; with?: number}
+  | {kind: 'plecak'}
   | {kind: 'drogi'}
   | {kind: 'mosty'}
 
@@ -108,6 +111,8 @@ export const ui = reactive({
   heading: 0,
   /** Godzina w świecie gry, 0-24 */
   hour: 10,
+  /** Kraina, w której stoi postać: od niej zależy śnieg pod nogami i to, co widać w okienku zegara */
+  land: 'laki' as BiomeId,
   /** Kamera jest w świecie (z oczu albo zza pleców), a nie nad nim */
   eyes: false,
   view: 'gora' as 'gora' | 'plecy' | 'oczy',
@@ -142,7 +147,7 @@ export const actions = {
   /** Widok z oczu i z powrotem */
   eyes: (): void => undefined,
   /** Kamera leci na chwilę w inne miejsce świata */
-  lookAt: (_x: number, _y: number): void => undefined,
+  lookAt: (_x: number, _y: number, _ms?: number): void => undefined,
   effect: (_effect: Effect): void => undefined
 }
 

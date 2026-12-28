@@ -14,6 +14,7 @@ export interface Changes {
 /** Cały świat w jednym pliku SQLite. Kawałki mapy to bajty, reszta to JSON, więc nowe pole w obiekcie nie wymaga migracji. */
 export class Store {
   readonly #db: DatabaseSync
+  readonly #path: string
   readonly #getChunk: StatementSync
   readonly #putChunk: StatementSync
   readonly #putThing: StatementSync
@@ -22,6 +23,7 @@ export class Store {
 
   constructor(path: string) {
     if (path !== ':memory:') mkdirSync(dirname(path), {recursive: true})
+    this.#path = path
     this.#db = new DatabaseSync(path)
     // NORMAL przy WAL może po awarii prądu stracić ostatnie sekundy, ale nie uszkodzi pliku
     this.#db.exec(`
@@ -63,6 +65,21 @@ export class Store {
       for (const [id, data] of changes.chunks) this.#putChunk.run(id, data)
       for (const [kind, things] of changes.put) for (const [id, thing] of things) this.#putThing.run(kind, id, JSON.stringify(thing))
       for (const [kind, ids] of changes.remove) for (const id of ids) this.#dropThing.run(kind, id)
+      this.#db.exec('COMMIT')
+    } catch (error) {
+      this.#db.exec('ROLLBACK')
+      throw error
+    }
+  }
+
+  /** Odkłada cały świat do pliku obok i zostawia w bazie tylko graczy, ich numerację i ziarno */
+  startOver(players: readonly {id: number}[], version: number): void {
+    if (this.#path !== ':memory:') this.#db.prepare('VACUUM INTO ?').run(`${this.#path}.swiat-${version - 1}`)
+    this.#db.exec('BEGIN IMMEDIATE')
+    try {
+      this.#db.exec("DELETE FROM chunks; DELETE FROM things; DELETE FROM meta WHERE name NOT IN ('id', 'ziarno')")
+      for (const p of players) this.#putThing.run('gracz', p.id, JSON.stringify(p))
+      this.#putMeta.run('swiat', String(version))
       this.#db.exec('COMMIT')
     } catch (error) {
       this.#db.exec('ROLLBACK')

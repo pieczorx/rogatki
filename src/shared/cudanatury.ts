@@ -137,5 +137,3 @@ export const sightType = (kind: SightKind): SightType => SIGHTS[kind]
 
 /** Co może stać w krainie o tym numerze */
 export const SIGHTS_OF: readonly (readonly SightKind[])[] = BIOME_IDS.map(b => SIGHT_KINDS.filter(k => sightType(k).biomes.includes(b)))
-/** Połowa boku największego cudu, z zapasem */
-export const SIGHT_REACH = 8

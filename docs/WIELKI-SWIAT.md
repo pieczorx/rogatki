@@ -80,7 +80,8 @@ Prędkości w polach na sekundę: chód 2.2, bieg 3.6, pływanie 1.3, auta 4–1
 - Stałe liczbowe swojej części trzyma się w jej własnym pliku w `src/shared`, a nie w `balance.ts`.
 - `protocol.ts`, `state.ts`, `types.ts` i oba `game.ts` należą do wszystkich: tylko małe dopiski, bez przestawiania i bez zmiany znaczenia tego, co już jest.
 - Modele: jeden budynek to jedna funkcja `(seed) => Shape`, wpisana w `render/models/budynki/<plik>.ts`. Front patrzy w +Z, środek kwadratu leży w (0, 0), a pola z planu trzeba naprawdę zostawić puste do wysokości co najmniej 0.75.
-- Model auta: `autoModel(id, color)` z `render/auta/index.ts`. Przód patrzy w +X, koła stoją na y = 0.
+- Model auta: `autoModel(id, color)` z `render/auta/index.ts`. Przód patrzy w +X, koła stoją na y = 0. Z daleka `autoModelFar`, zaparkowane i zgaszone `autoOff(shape)`. Do kręcenia kołami: `autoModel(id, color, false)`, a na każdym `wheelSpots(id)` jedno `wheelModel(id)`; po lewej stronie (`z < 0`) obrócone o 180°.
+- Stacja paliw składa się z kawałków 1×1 z polem `fuel`. Płyta i dach sięgają krawędzi pola, więc daszki tego samego rodzaju obok siebie wyglądają jak jeden. Słupy stoją tylko w rogach pól.
 
 ## Nazwy
 

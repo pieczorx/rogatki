@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, ref, watch} from 'vue'
+import {ITEMS, wearable} from '../../shared/catalog/rzeczy.ts'
 import {ANIMAL_IDS, ANIMALS, FUR_COUNT, GLASSES, HATS, type Look, OUTFITS} from '../../shared/characters.ts'
 import {profile, randomLook} from '../profile.ts'
 import type {Trick} from '../render/chars/moves.ts'
+import {ui} from '../state.ts'
 import Ikona from './Ikona.vue'
 import Miniatura from './Miniatura.vue'
 import {zapomnij} from './portrety.ts'
@@ -22,10 +24,19 @@ const tab = ref<Tab>('animal')
 /** Zwierzę i ubranie to cała sylwetka, reszta mieści się na głowie */
 const glowa = computed(() => tab.value !== 'animal' && tab.value !== 'outfit')
 
+/** Reszta wisi w sklepach: tu jest tylko to, co darmowe, kupione albo już na grzbiecie */
+const szafa = computed(() => ui.me?.wardrobe ?? [])
+const doKupienia = computed(() => {
+  const wisi = tab.value === 'hat' || tab.value === 'glasses' || tab.value === 'outfit' ? `${tab.value}:` : null
+  return wisi ? [...ITEMS.keys()].filter(id => id.startsWith(wisi) && !szafa.value.includes(id)).length : 0
+})
+
 const wybory = computed((): {id: string | number; nazwa: string; look: Look}[] => {
   const {look} = profile
   const z = (lista: Record<string, string>, pole: 'hat' | 'glasses' | 'outfit') =>
-    Object.entries(lista).map(([id, nazwa]) => ({id, nazwa, look: {...look, [pole]: id} as Look}))
+    Object.entries(lista)
+      .filter(([id]) => look[pole] === id || wearable(`${pole}:${id}`, szafa.value))
+      .map(([id, nazwa]) => ({id, nazwa, look: {...look, [pole]: id} as Look}))
   switch (tab.value) {
     case 'animal':
       return ANIMAL_IDS.map(id => ({id, nazwa: ANIMALS[id].name, look: {...look, animal: id}}))
@@ -70,9 +81,12 @@ function ubierz(look: Look, jak: Trick): void {
         </button>
       </li>
     </ul>
-    <button type="button" class="guzik losuj" @click="ubierz(randomLook(), 'taniec')">
-      <Ikona znak="kostka" /> <span>Losuj całość</span>
-    </button>
+    <div class="dol">
+      <button type="button" class="guzik losuj" @click="ubierz(randomLook(false, szafa), 'taniec')">
+        <Ikona znak="kostka" /> <span>Losuj całość</span>
+      </button>
+      <p v-if="doKupienia" class="cicho"><Ikona znak="sklep" /> Jeszcze {{ doKupienia }} wisi w sklepach</p>
+    </div>
   </div>
 </template>
 
@@ -175,9 +189,19 @@ li button:focus-visible {
   grid-template-columns: repeat(auto-fill, minmax(82px, 1fr));
 }
 
-.losuj {
+.dol {
+  display: flex;
   flex: none;
-  align-self: start;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
   margin-top: 8px;
+}
+
+.dol p {
+  --ikona: 17px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 </style>

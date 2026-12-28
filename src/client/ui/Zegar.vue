@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
+import {BIOMES, biomeIndex, weatherIn, yearIn} from '../../shared/biomy.ts'
 import {darkAt, hourAt, SEASON_MS, SEASON_NAMES, SEASONS, type Season, WEATHER_NAMES, weatherAt, yearAt} from '../../shared/climate.ts'
-import {serverNow} from '../state.ts'
+import {PAINTS} from '../render/paleta.ts'
+import {serverNow, ui} from '../state.ts'
 import {godzina} from './slowa.ts'
 import {uklad} from './uklad.ts'
 
@@ -20,7 +22,9 @@ onBeforeUnmount(() => clearInterval(zegar))
 const h = computed(() => hourAt(teraz.value))
 const ciemno = computed(() => darkAt(h.value))
 const rok = computed(() => yearAt(teraz.value))
-const pogoda = computed(() => weatherAt(teraz.value))
+/** Kalendarz jest jeden, ale w okienku widać to, co za oknem: na lodowcu zimę, a na pustyni piach */
+const tutaj = computed(() => yearIn(ui.land, rok.value))
+const pogoda = computed(() => weatherIn(ui.land, weatherAt(teraz.value)))
 const pora = computed(() => SEASON_NAMES[rok.value.season])
 
 const doZmiany = computed(() => Math.ceil((SEASON_MS - (teraz.value % SEASON_MS)) / 60_000))
@@ -29,7 +33,7 @@ const nastepna = computed(() => SEASON_NAMES[SEASONS[(SEASONS.indexOf(rok.value.
 const blisko = computed(() => doZmiany.value <= 4)
 const opis = computed(
   () =>
-    `${godzina(h.value)}, ${pora.value.toLowerCase()}, ${WEATHER_NAMES[pogoda.value.kind].toLowerCase()}. Za ${doZmiany.value} min ${nastepna.value}`
+    `${BIOMES[ui.land]}, ${godzina(h.value)}, ${pora.value.toLowerCase()}, ${WEATHER_NAMES[pogoda.value.kind].toLowerCase()}. Za ${doZmiany.value} min ${nastepna.value}`
 )
 
 type Barwa = readonly [number, number, number]
@@ -52,11 +56,13 @@ const wedrowka = computed(() => {
 
 const WZGORZA: Record<Season, Barwa> = {wiosna: [146, 196, 92], lato: [142, 174, 84], jesien: [206, 142, 62], zima: [232, 239, 247]}
 const lad = computed(() => {
-  const {season, snow, autumn, bloom} = rok.value
+  const {season, snow, autumn, bloom} = tutaj.value
+  const {map, seasonal} = PAINTS[biomeIndex(ui.land)]!
   let c = WZGORZA[season]
   if (season === 'zima') c = mix([164, 150, 110], WZGORZA.zima, snow)
   if (season === 'jesien') c = mix(WZGORZA.lato, WZGORZA.jesien, autumn)
   if (season === 'wiosna') c = mix(mix([164, 156, 108], WZGORZA.wiosna, bloom), WZGORZA.zima, snow)
+  if (!seasonal) c = [1, 3, 5].map(i => Number.parseInt(map.slice(i, i + 2), 16)) as unknown as Barwa
   const noc = 1 - ciemno.value * 0.62
   const cien = mix(c, [40, 58, 110], ciemno.value * 0.45)
   return {
@@ -67,7 +73,7 @@ const lad = computed(() => {
   }
 })
 const drzewa = computed(() => {
-  const {snow, autumn} = rok.value
+  const {snow, autumn} = tutaj.value
   const noc = 1 - ciemno.value * 0.6
   const c = mix(mix([84, 136, 66], [220, 128, 48], autumn), [214, 226, 238], snow * 0.7)
   return [css(c, noc * 1.05), css(c, noc * 0.76)] as const

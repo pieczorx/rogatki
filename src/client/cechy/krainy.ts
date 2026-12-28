@@ -138,6 +138,7 @@ export const krainy: NowaCecha = ({view, self}) => {
         near = world.gen
           .sightsIn(focus.x - 60, focus.z - 60, focus.x + 60, focus.z + 60)
           .filter(s => world.explored.size === 0 || Math.hypot(s.x - focus.x, s.y - focus.z) < 60)
+        ui.land = world.biome(Math.floor(self.x), Math.floor(self.y))
         if (ui.me) discover(f.now)
       }
       if (distance < 66 || inside > 0.5) for (const s of near) stir(s, view.puffs, time, Math.min(f.dt, 0.1))
@@ -147,7 +148,7 @@ export const krainy: NowaCecha = ({view, self}) => {
   function discover(now: number): void {
     const [x, y] = [Math.floor(self.x), Math.floor(self.y)]
     const {a, t} = world.gen.blend(x, y)
-    const id = world.biome(x, y)
+    const id = ui.land
     if (id !== candidate) {
       candidate = id
       since = now

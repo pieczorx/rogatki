@@ -1,4 +1,4 @@
-import type {BiomeId} from './biomy.ts'
+import type {BiomeId, BiomeView} from './biomy.ts'
 import {type Season, SEASON_MS, weatherAt, yearAt} from './climate.ts'
 import {type Dir, DX, DY, inWorld, SIDES, tileKey} from './geo.ts'
 import type {TileView} from './rail.ts'
@@ -274,12 +274,7 @@ function deal(epoch: number): NonNullable<typeof shared> {
   return (shared = {epoch, season, quarter: Math.floor(progress * 4), storm})
 }
 
-/** Świat, który wie, w jakiej krainie leży pole */
-interface View extends TileView {
-  biome(x: number, y: number): BiomeId
-}
-
-function sharesAt(w: View, x: number, y: number, epoch: number): readonly Share[] {
+function sharesAt(w: BiomeView, x: number, y: number, epoch: number): readonly Share[] {
   const kind = w.kind(x, y)
   if (kind < Terrain.BEACH || kind > Terrain.HILL) return []
   const biome = w.biome(x, y)
@@ -293,7 +288,7 @@ function sharesAt(w: View, x: number, y: number, epoch: number): readonly Share[
 }
 
 /** Znalezisko w komórce siatki albo null */
-export function findInCell(w: View, seed: number, cellX: number, cellY: number, epoch: number): FindSpot | null {
+export function findInCell(w: BiomeView, seed: number, cellX: number, cellY: number, epoch: number): FindSpot | null {
   const h = hash(cellX, cellY, seed ^ Math.imul(epoch, 7919))
   const x = cellX * FIND_CELL + (h % FIND_CELL)
   const y = cellY * FIND_CELL + ((h >>> 8) % FIND_CELL)
@@ -320,7 +315,7 @@ export function lostAt(w: TileView, seed: number, x: number, y: number, epoch: n
 }
 
 /** Co leży na tym polu. Tak serwer sprawdza, czy klient naprawdę coś znalazł. */
-export function findAt(w: View, seed: number, x: number, y: number, time: number): FindId | null {
+export function findAt(w: BiomeView, seed: number, x: number, y: number, time: number): FindId | null {
   const epoch = findEpoch(time)
   const grown = findInCell(w, seed, Math.floor(x / FIND_CELL), Math.floor(y / FIND_CELL), epoch)
   if (grown?.x === x && grown.y === y) return grown.find
@@ -332,7 +327,7 @@ export function findAt(w: View, seed: number, x: number, y: number, time: number
 }
 
 /** Wszystko, co leży w prostokącie pól */
-export function findsIn(w: View, seed: number, x0: number, y0: number, x1: number, y1: number, time: number): FindSpot[] {
+export function findsIn(w: BiomeView, seed: number, x0: number, y0: number, x1: number, y1: number, time: number): FindSpot[] {
   const epoch = findEpoch(time)
   const out = new Map<number, FindSpot>()
   const add = (s: FindSpot | null): void => {

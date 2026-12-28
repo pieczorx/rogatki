@@ -34,7 +34,7 @@ import {
   OUTFITS,
   type OutfitId
 } from '../src/shared/characters.ts'
-import {Actor, type Doing} from '../src/client/render/chars/actor.ts'
+import {Actor, BODY, type Doing} from '../src/client/render/chars/actor.ts'
 import {Cast} from '../src/client/render/chars/cast.ts'
 import {type Mood, mood, type Trick, type Wait} from '../src/client/render/chars/moves.ts'
 import {env} from '../src/client/render/env.ts'
@@ -107,7 +107,7 @@ function act(actor: Actor, name: string): Partial<Doing> {
 const cells: Cell[] = []
 const add = (look: Look, name: string, move = motion, seed = cells.length + 1, at?: number): void => {
   const actor = new Actor(look, seed)
-  const doing: Doing = {x: 0, y: 0, z: 0, speed: 0, lite: query.get('lekkie') === '1', ...act(actor, move)}
+  const doing: Doing = {x: 0, y: 0, z: 0, speed: 0, scale: 1 / BODY, lite: query.get('lekkie') === '1', ...act(actor, move)}
   cells.push({actor, doing, name, ...(at === undefined ? {} : {at})})
 }
 const keys = <T extends string>(o: Record<T, unknown>): T[] => Object.keys(o) as T[]
