@@ -14,11 +14,15 @@ import {Store} from '../src/server/store.ts'
 import type {Auto, Emit, Player} from '../src/server/types.ts'
 import {getIn} from '../src/server/sim/auta.ts'
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
-import {type Dir, DIRS, DX, DY, hasDir} from '../src/shared/geo.ts'
+import {ROADS} from '../src/shared/drogi.ts'
+import {CHUNK, type Dir, DIRS, DX, DY, hasDir, tileIndex, tileKey, toChunk} from '../src/shared/geo.ts'
+import {PRZEKROJE} from '../src/shared/pasy.ts'
 import {packChunk} from '../src/server/raw.ts'
-import {type PackedChunk, TICK_MS} from '../src/shared/protocol.ts'
+import {type Action, type PackedChunk, TICK_MS} from '../src/shared/protocol.ts'
 import {sequence} from '../src/shared/random.ts'
 import {joinWire} from '../src/shared/wire.ts'
+import {Terrain} from '../src/shared/worldgen.ts'
+import {plotAt} from '../src/shared/ziemia.ts'
 import {layLine, LINE, type Sent, TestGame} from '../tests/pomoc.ts'
 
 const numbers = process.argv
@@ -67,7 +71,7 @@ export class Crowd {
     this.people.forEach(({p}, i) => {
       // Wejście całego miasta w jednej chwili to przygotowanie pomiaru, a nie pomiar
       g.sent.length = 0
-      const town = i % 2 ? home : towns[i % towns.length]!
+      const town = i % 4 === 1 ? downtown : i % 2 ? home : towns[i % towns.length]!
       g.put(p, town.x, town.y)
       if (i % 8 === 3) {
         g.game.getIn(p, trains[(i * 13) % trains.length]!)
@@ -143,6 +147,66 @@ export class Crowd {
     const [x, y] = [a.x + (dx / far) * step, a.y + (dy / far) * step]
     return () => g.game.steer(p.id, x, y, Math.atan2(dy, dx), 4.5)
   }
+}
+
+/** Lewy górny róg miasta i jego rozmiar: ulice stoją jedna przy drugiej, a na każdej to samo */
+const CITY = {x: 0, y: 480, across: 4, down: 5, wide: 48, tall: 36}
+const cityRight = CITY.x + CITY.across * CITY.wide
+const cityBottom = CITY.y + CITY.down * CITY.tall
+export const downtown = {x: Math.round((CITY.x + cityRight) / 2), y: CITY.y + CITY.tall * 2 + 20}
+
+/** Pod miastem jest płasko i pusto, a przy skrzyżowaniach mieszka dość ludzi, żeby stały na nich światła */
+export function flatten(g: TestGame): void {
+  const w = g.world
+  const home = w.towns.get(w.spawnTown!)!
+  home.population = Math.max(home.population, 3000)
+  for (let x = CITY.x - CHUNK; x < cityRight + CHUNK; x++)
+    for (let y = CITY.y - CHUNK; y < cityBottom + CHUNK; y++) {
+      // Teren nie trafia do bazy, więc wystarczy go zmienić w pamięci
+      w.chunk(toChunk(x), toChunk(y)).kind[tileIndex(x, y)] = Terrain.GRASS
+      w.deposits.delete(tileKey(x, y))
+      w.plots.set(plotAt(x, y), home.id)
+    }
+}
+
+/** Aleje z tramwajem środkiem, przecznice ze światłami i ronda, przez które tory idą na wprost */
+export function city(g: TestGame): void {
+  flatten(g)
+  const w = g.world
+  const p = g.join('motorniczy')
+  const kind = ROADS.findIndex(r => r.key === 'asfalt')
+  const section = (key: string): number => PRZEKROJE.find(s => s.key === key)!.id
+  const line = (x0: number, y0: number, x1: number, y1: number): [number, number][] =>
+    Array.from({length: Math.max(x1 - x0, y1 - y0) + 1}, (_, i) => [x0 + Math.sign(x1 - x0) * i, y0 + Math.sign(y1 - y0) * i])
+  const at = (x: number, y: number, action: Action): number | undefined => {
+    Object.assign(p, {level: 30, money: 1e9})
+    g.put(p, x, y)
+    return g.do(p, action).id
+  }
+  for (let x = CITY.x - 2; x < cityRight + 2; x++)
+    for (let y = CITY.y - 2; y < cityBottom + 2; y++) {
+      w.occupied.delete(tileKey(x, y))
+      for (const layer of ['road', 'rail', 'tram'] as const) if (w[layer](x, y)) w.setTile(layer, x, y, 0)
+    }
+  // Ronda chcą równego gruntu, a górki nikomu tu nie są potrzebne
+  const {height} = w.gen
+  w.gen.height = () => 0
+  for (let i = 0; i < CITY.across * CITY.down; i++) {
+    const [x, y] = [CITY.x + (i % CITY.across) * CITY.wide, CITY.y + Math.floor(i / CITY.across) * CITY.tall]
+    const road = (path: [number, number][], przekroj = 0): void =>
+      void at(path[path.length >> 1]![0], path[path.length >> 1]![1], {t: 'droga', path, kind, przekroj})
+    road(line(x, y + 18, x + 44, y + 18), section('2+t+2'))
+    road(line(x + 12, y + 4, x + 12, y + 32), section('2+2'))
+    at(x + 22, y + 18, {t: 'tor', layer: 'tram', path: line(x + 1, y + 18, x + 43, y + 18)})
+    at(x + 32, y + 18, {t: 'wezel', type: 'rondo-tramwajowe', x: x + 29, y: y + 15, turn: 0, kind})
+    road(line(x + 32, y + 6, x + 32, y + 15))
+    road(line(x + 32, y + 21, x + 32, y + 30))
+    const stops = [x + 3, x + 41].map(sx => at(sx, y + 18, {t: 'stacja', layer: 'tram', x: sx, y: y + 18})!)
+    const train = at(x + 3, y + 21, {t: 'kup-pociag', vehicle: 'lodz-5n', station: stops[0]!})!
+    g.do(p, {t: 'zatrudnij', train, stops})
+  }
+  w.gen.height = height
+  w.mapa.zapomnij()
 }
 
 /** Dwa pociągi na linię z mijanką i semaforami, przy pierwszej wsi: tam jest najciaśniej */
@@ -300,6 +364,7 @@ async function main(): Promise<void> {
     let g = new TestGame(store, 2026)
     console.log(`${PLAYERS} graczy, ${TRAINS} pociągów`)
     rails(g, TRAINS)
+    city(g)
     let crowd = new Crowd(g)
     for (let i = 0; i < PLAYERS; i++) crowd.enter(i)
     crowd.spread()
@@ -318,14 +383,15 @@ async function main(): Promise<void> {
           `${String(minute).padStart(2)} min gry: sterta ${mb(heapUsed)} MB, poza stertą ${mb(external)} MB, proces ${mb(rss)} MB`
         )
       }
+      store.close()
       return
     }
     const run = play(g, crowd, 60 * HZ)
     console.log(`Zwykła gra, 60 s:   ${describe(run.ticks)}`)
     console.log(`Zapis co 2 s:       ${describe(run.saves)}; wliczony w takty`)
     console.log(`Wysyłka:            ${(run.bytes / PLAYERS / 60 / 1024).toFixed(1)} KB/s na gracza`)
-    const running = [...g.world.trains.values()].filter(t => t.motion.v > 0).length
-    console.log(`Jedzie:             ${running} pociągów`)
+    const moving = (layer: string): number => [...g.world.trains.values()].filter(t => t.layer === layer && t.motion.v > 0).length
+    console.log(`Jedzie:             ${moving('rail')} pociągów i ${moving('tram')} tramwajów, aut ${g.world.autos.size}`)
     await breakdown(g, crowd, 20 * HZ)
 
     g.world.save()
@@ -335,6 +401,7 @@ async function main(): Promise<void> {
     const world = new TestGame(store, 2026)
     world.now = g.now
     g = world
+    flatten(g)
     // Tak samo jak w hub.ts: rozgrzewka i pierwszy takt, zanim ktokolwiek może wejść
     g.game.time = g.now
     g.game.warm()

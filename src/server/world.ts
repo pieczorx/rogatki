@@ -258,6 +258,8 @@ export class World implements TileView, LandView, PasyView {
   /** Numer krainy powiększony o jeden; zero znaczy, że nikt jeszcze nie pytał */
   readonly #biomes = new Map<number, Uint8Array>()
   readonly #sites = new Set<number>()
+  /** Kawałek -> ronda i węzły, które na niego zachodzą */
+  readonly #wezly = new Map<number, Set<number>>()
   readonly #heads = new Map<number, Point>()
   readonly #dirtyChunks = new Set<Chunk>()
   readonly #dirty = new Map<Kind, Map<number, object>>()
@@ -301,7 +303,7 @@ export class World implements TileView, LandView, PasyView {
     for (const c of store.all<Crossing>('przejazd')) this.#indexCrossing(c)
     for (const p of store.all<Parcel>('dzialka')) this.#indexParcel(p)
     for (const b of store.all<Bridge>('most')) this.#indexBridge(b)
-    for (const w of store.all<Wezel>('wezel')) this.spis.add(w)
+    for (const w of store.all<Wezel>('wezel')) this.#indexWezel(w)
     for (const s of store.all<Signal>('semafor')) this.#indexSignal(s)
     for (const a of store.all<Auto>('auto')) {
       a.driver = null
@@ -1012,20 +1014,26 @@ export class World implements TileView, LandView, PasyView {
   }
 
   addWezel(w: Wezel): void {
-    this.spis.add(w)
+    this.#indexWezel(w)
     this.mapa.zapomnij()
     this.touch('wezel', w)
   }
 
   removeWezel(w: Wezel): void {
     this.spis.remove(w.id)
+    for (const q of zasieg(w)) this.#wezly.get(chunkAt(q.x, q.y))?.delete(w.id)
     this.mapa.zapomnij()
     this.#forget('wezel', w.id)
   }
 
   /** Węzły, które choć jednym polem leżą w kawałku */
   wezlyIn(key: number): Wezel[] {
-    return [...this.spis.all.values()].filter(w => zasieg(w).some(q => chunkAt(q.x, q.y) === key))
+    return [...(this.#wezly.get(key) ?? [])].map(id => this.spis.all.get(id)!)
+  }
+
+  #indexWezel(w: Wezel): void {
+    this.spis.add(w)
+    for (const q of zasieg(w)) addTo(this.#wezly, chunkAt(q.x, q.y), w.id)
   }
 
   // --- Semafory ---
