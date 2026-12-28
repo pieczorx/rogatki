@@ -1,3 +1,4 @@
+import {TOOL_LEVEL} from '../src/shared/balance.ts'
 import {readdirSync, readFileSync, statSync} from 'node:fs'
 import {join} from 'node:path'
 import ts from 'typescript'
