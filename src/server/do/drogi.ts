@@ -6,6 +6,7 @@ import {isBuildable, isWater} from '../../shared/worldgen.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Player} from '../types.ts'
 import {closeCrossing, openCrossing} from './build.ts'
+import {sweepOzdoby} from './ozdoby.ts'
 import {type Doer, int, needLevel, needNear, tiles} from './wejscie.ts'
 import {needLand, takeLand} from './ziemia.ts'
 
@@ -41,6 +42,7 @@ export function layRoad(g: Game, p: Player, path: Point[], kind: number): void {
     w.link('road', path[i - 1]!.x, path[i - 1]!.y, dirTo(path[i - 1]!.x, path[i - 1]!.y, path[i]!.x, path[i]!.y)!)
   for (const q of path) if (w.rail(q.x, q.y)) openCrossing(g, p, q)
   g.sendTiles(path)
+  sweepOzdoby(g, path)
   g.bump(p, 'drogi', fresh.length)
 }
 

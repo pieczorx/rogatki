@@ -190,6 +190,8 @@ export class World implements TileView, LandView {
   /** Gracz -> jego budynki i jego działki */
   readonly estates = new Map<number, Set<number>>()
   readonly land = new Map<number, Set<number>>()
+  /** Gracz -> jego drobiazgi */
+  readonly trinkets = new Map<number, Set<number>>()
   /** Akty własności według terminu. Wpisy przedłużonych działek zostają i odpadają dopiero, gdy przyjdzie ich pora. */
   readonly deeds = new MinHeap()
   /** Policzona atrakcyjność okolicy budynku; kasowana, gdy obok coś się zmieni */
@@ -765,6 +767,7 @@ export class World implements TileView, LandView {
   #indexOzdoba(o: Ozdoba): void {
     this.ozdoby.set(o.id, o)
     this.ozdobaGrid.add(o.x, o.y, o.id)
+    addTo(this.trinkets, o.owner, o.id)
   }
 
   addOzdoba(o: Ozdoba): void {
@@ -775,7 +778,15 @@ export class World implements TileView, LandView {
   removeOzdoba(o: Ozdoba): void {
     this.ozdoby.delete(o.id)
     this.ozdobaGrid.remove(o.x, o.y, o.id)
+    this.trinkets.get(o.owner)?.delete(o.id)
     this.#forget('ozdoba', o.id)
+  }
+
+  giveOzdoba(o: Ozdoba, owner: number): void {
+    this.trinkets.get(o.owner)?.delete(o.id)
+    o.owner = owner
+    addTo(this.trinkets, owner, o.id)
+    this.touch('ozdoba', o)
   }
 
   // --- Przesyłki ---
@@ -806,6 +817,11 @@ export class World implements TileView, LandView {
     this.players.set(p.id, p)
     this.playersByKey.set(p.key, p.id)
     this.touch('gracz', p)
+  }
+
+  readonly chunkOfPlot = (plot: number): number => {
+    const o = plotOrigin(plot)
+    return chunkAt(o.x, o.y)
   }
 
   /** Kupione działki w kawałku */
