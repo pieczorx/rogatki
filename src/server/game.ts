@@ -169,7 +169,8 @@ export class Game {
       this.world.addPlayer(player)
     }
     // Lód mógł stopnieć pod kimś, kto wyszedł z gry na środku jeziora
-    if (!this.canStand(player.x, player.y)) Object.assign(player, shore(this, player.x, player.y) ?? this.spawnSpot())
+    if (!player.explored.length) Object.assign(player, this.spawnSpot())
+    else if (!this.canStand(player.x, player.y)) Object.assign(player, shore(this, player.x, player.y) ?? this.spawnSpot())
     player.seen = this.time
     const session: Session = {
       player,
