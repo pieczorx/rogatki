@@ -98,7 +98,8 @@ describe('poradniki', () => {
   })
 
   it('obie wersje poradnika odsyłają w te same miejsca', () => {
-    for (const g of GUIDES) {
+    // Słowniczek w każdym języku tłumaczy co innego: po polsku słowa kolejowe, po angielsku polskie
+    for (const g of GUIDES.filter(o => o.id !== 'slowniczek')) {
       const [first, ...rest] = LANGS.map(lang => [...new Set(linksIn(g.body[lang]))].sort())
       for (const other of rest) expect(other, g.id).toEqual(first)
     }
