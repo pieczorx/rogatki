@@ -317,8 +317,7 @@ export class Shows {
     const {me} = ui
     if (!me || me.riding !== null || Math.hypot(x - me.x, y - me.y) < 4) return
     const kat = Math.atan2(y - me.y, x - me.x)
-    const p = przyNogach(me, kat, 1.05 + Math.sin(t * 5) * 0.06)
-    this.#arrows.put(m.compose(at.set(p.x, world.ground(p.x, p.y) + 0.08, p.y), turn.setFromAxisAngle(UP, -kat), size.set(1, 1, 1)))
+    this.#arrows.put(przyNogach(me, kat, 1.05 + Math.sin(t * 5) * 0.06, 0.08))
   }
 
   // --- Wydarzenia ---

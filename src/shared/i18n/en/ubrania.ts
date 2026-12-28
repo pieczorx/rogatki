@@ -60,8 +60,9 @@ export default {
   // Sklepy
   Ciucholand: 'Charity Shop',
   'Dostawa we wtorek, bitwa w środę.': 'Delivery on Tuesday, battle on Wednesday.',
-  'Odzież na wagę': 'Clothes by the Kilo',
-  'Kilo swetrów i dwadzieścia deko gaci. Zapakować?': 'A kilo of jumpers and a quarter of pants, please. Sliced?',
+  'Biuro rzeczy znalezionych': 'Lost Property Office',
+  'Parasol czeka na właściciela od 1987. Właściciel na pociąg.':
+    'The umbrella has waited for its owner since 1987. The owner is waiting for a train.',
   'Skarpeciarnia Do Pary': 'A Pair of Socks',
   'Sprzedaż na sztuki, bo i tak zostaje jedna.': 'Sold singly, since you’ll end up with one anyway.',
   Klapkownia: 'Slider House',

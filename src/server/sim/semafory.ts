@@ -19,6 +19,8 @@ const BEYOND = 500
 /** Po takim czekaniu ktoś z dwóch czekających na siebie ustępuje */
 const PATIENCE_MS = 5000
 const NAG_MS = 120_000
+/** Tyle zostaje do pola, na którym ktoś stoi. Po zmianie kabiny czoło bywa na samej jego krawędzi, a blacha styka się wcześniej. */
+const ODSTEP = 0.65
 /** Wolniej niż tyle to już właściwie postój */
 const BRISK = 0.5
 
@@ -226,7 +228,7 @@ export function nextTrain(g: Game, t: Train, brake: number): (Halt & {v: number}
         }
         const v = along(o, x, y, headingAt(m, i) ?? 0)
         const his = v ? 0 : brakingDistance(o.motion.v, brake)
-        if (i > m.seg) return {room: Math.max(0, far - 0.3 - his), by: o, v}
+        if (i > m.seg) return {room: Math.max(0, far - ODSTEP - his), by: o, v}
         const touch = firstTouch(g, t, 1)
         if (touch?.foe === o) return {room: Math.max(0, touch.at - 0.2 - his), by: o, v}
       }

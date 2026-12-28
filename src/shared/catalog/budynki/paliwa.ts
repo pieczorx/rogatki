@@ -165,7 +165,7 @@ export const PALIWA: readonly BuildingType[] = [
   },
   {
     id: 'myjnia-zetony',
-    name: 'Myjnia na żetony',
+    name: 'Szczotki na żetony',
     group: 'paliwo',
     size: 1,
     plan: ['.'],

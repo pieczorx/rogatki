@@ -5,27 +5,36 @@ import {PODKLADY} from '../../shared/tramwaj.ts'
 import {torowisko, ui, useTool} from '../state.ts'
 import Klawisz from './Klawisz.vue'
 
-/** Wszystko, co buduje się do tramwaju, pod jednym narzędziem: tory, pętla i przystanek */
-const co = computed(() => (ui.tool?.kind === 'stacja' ? 'stacja' : torowisko.petla ? 'petla' : 'tor'))
+/** Wszystko, co buduje się do tramwaju, pod jednym narzędziem */
+const RZECZY = [
+  ['tor', tr('Tory')],
+  ['petla', tr('Pętla')],
+  ['stacja', tr('Przystanek')],
+  ['zajezdnia', tr('Zajezdnia')]
+] as const
+type Rzecz = (typeof RZECZY)[number][0]
+const co = computed<Rzecz>(() => (ui.tool?.kind === 'stacja' ? 'stacja' : (torowisko.gotowe ?? 'tor')))
 const podklad = computed(() => tr(PODKLADY[torowisko.podklad]!.name).toLowerCase())
 
-function wybierz(what: 'tor' | 'petla' | 'stacja'): void {
-  torowisko.petla = what === 'petla'
+function wybierz(what: Rzecz): void {
+  torowisko.gotowe = what === 'petla' || what === 'zajezdnia' ? what : null
   useTool({kind: what === 'stacja' ? 'stacja' : 'tor', layer: 'tram'})
 }
 </script>
 
 <template>
   <div class="opcje">
-    <div role="group" :aria-label="tr('Co stawiasz')">
-      <button type="button" :aria-pressed="co === 'tor'" @click="wybierz('tor')">{{ tr('Tory') }}</button>
-      <button type="button" :aria-pressed="co === 'petla'" @click="wybierz('petla')">{{ tr('Pętla') }}</button>
-      <button type="button" :aria-pressed="co === 'stacja'" @click="wybierz('stacja')">{{ tr('Przystanek') }}</button>
+    <!-- Pad i strzałki zaczynają chodzenie po interfejsie właśnie tutaj -->
+    <div role="group" :aria-label="tr('Co stawiasz')" data-start>
+      <button v-for="[id, nazwa] in RZECZY" :key="id" type="button" :aria-pressed="co === id" @click="wybierz(id)">{{ nazwa }}</button>
     </div>
-    <div v-if="co !== 'stacja'" role="group" :aria-label="tr('Jak kłaść tory')">
+    <div v-if="co === 'tor' || co === 'petla'" role="group" :aria-label="tr('Jak kłaść tory')">
       <button v-if="co === 'tor'" type="button" class="drugi" @click="torowisko.para = !torowisko.para">
         {{ torowisko.para ? tr('Dwa tory') : tr('Jeden tor') }}
         <Klawisz k="R" pad="R3" />
+      </button>
+      <button v-if="co === 'tor'" type="button" class="drugi" :aria-pressed="torowisko.obok" @click="torowisko.obok = !torowisko.obok">
+        {{ tr('Obok ulicy') }}
       </button>
       <button
         type="button"

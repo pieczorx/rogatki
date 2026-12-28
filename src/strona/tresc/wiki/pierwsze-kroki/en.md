@@ -9,15 +9,15 @@ obrazek: /obrazy/wiki/pierwsze-kroki.webp
 zmiana: 2026-12-28
 ---
 
-You arrive in a poor village with a mammoth skin, 0 zł, no account and no luggage. Nobody is going to rush you. The current goal always sits in the top left corner, and it pays when you finish it, so the shortest answer to “what now?” is: look up and to the left.
+First you choose [who to be](@wiki/postac-i-stroje): take a ready-made person or sculpt your own. Then you arrive in a poor village with a mammoth skin, 0 zł, no account and no luggage. Nobody is going to rush you. The current goal always sits in the top left corner, and it pays when you finish it, so the shortest answer to “what now?” is: look up and to the left.
 
 ## Your first fifteen minutes, step by step
 
 1. Follow the yellow arrow. It lies at your feet and always points to the next step.
 2. Pick up five shiny things from the grass and sell them at the village stall. A toadstool is 3 zł, a mammoth tusk 48 zł. The two goals add 110 zł.
-3. Buy some pants at the second-hand shop. The cheapest cost 3 zł, the goal pays 70 zł, and people stop staring.
-4. Open the buildings (key **3**) and put up your first roof. A lean-to costs 6 zł, a tar-paper shack 160 zł, but that one sleeps six. Land is added to the bill: an ordinary plot is around 75 zł, one by the village square nearly 400 zł.
-5. Wait for rent. Somebody walks in, unpacks and pays, and the money lands every 15 seconds.
+3. Buy some pants at the charity shop. The cheapest cost 3 zł, the goal pays 70 zł, and people stop staring.
+4. Put up your first roof where the arrow takes you; once you are there, the game suggests something you can afford. A lean-to costs 6 zł, a tar-paper shack 160 zł, but that one sleeps six. The rest is under buildings (key **3**). Land is added to the bill: an ordinary plot is around 75 zł, one by the village square nearly 400 zł.
+5. Wait for rent. Somebody walks in, unpacks and pays. The first złoty from a lean-to takes a few minutes to drip through, so go and pick some more mushrooms.
 6. Build a stop by the village and another at the neighbours', then join them with track. The arrow shows the spots and the prices, and the council chips in for the rails. Details in [your first railway](@wiki/pierwszy-tor).
 7. Carry eight passengers. That is 300 zł, and from now on it is a real railway.
 8. Wave. It is a goal, it pays 60 zł, and it is the only business in the game with no running costs.

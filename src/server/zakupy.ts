@@ -135,10 +135,20 @@ export function disputeClosed(g: Game, z: Zakup, dispute: string, won: boolean):
   }
   z.won = dispute
   const p = g.world.players.get(z.player)
-  const wrong = z.status === 'spor' && p ? deliver(g, p, z) : undefined
+  // Kto w trakcie sporu usunął konto, ma w `back` tyle, ile dostałby bez niego
+  const wrong = z.status !== 'spor' ? undefined : p ? deliver(g, p, z) : z.back && 'bez-gracza'
   if (z.status === 'spor') z.status = 'zaplacone'
   save(g, z)
-  if (wrong) giveBack(g, z, wrong)
+  if (wrong) giveBack(g, z, wrong, z.back)
+}
+
+/** Zamyka stronę płatności, której już nikt nie zapłaci. False znaczy, że ktoś zdążył. */
+export async function closeTill(g: Game, z: Zakup): Promise<boolean> {
+  const path = `checkout/sessions/${z.session}`
+  const {status} = await stripe(`${path}/expire`).catch(() => stripe(path, null))
+  if (status !== 'expired') return false
+  forgotten(g, z)
+  return true
 }
 
 /** Nikt nie zapłacił w porę. Zapłaconego nie rusza, choćby ta wiadomość przyszła po fakcie. */
@@ -168,6 +178,7 @@ export async function refund(g: Game, z: Zakup): Promise<void> {
   busy.add(z)
   try {
     if (!z.intent) throw new Error('brak-numeru')
+    if (z.back !== undefined && (await gaveBack(z))) return refunded(g, z, z.intent)
     // Ten sam zwrot da się zrobić tylko raz. Godzina w kluczu, bo pod starym Stripe powtarza też starą odmowę.
     const answer = await stripe(
       'refunds',
@@ -186,6 +197,13 @@ export async function refund(g: Game, z: Zakup): Promise<void> {
   } finally {
     busy.delete(z)
   }
+}
+
+/** Drugiego zwrotu części kwoty Stripe nie odmówi, więc po zerwanym połączeniu trzeba spojrzeć, czy pierwszy nie przeszedł */
+async function gaveBack(z: Zakup): Promise<boolean> {
+  const {data} = await stripe(`refunds?payment_intent=${z.intent}&limit=20`, null)
+  const list = Array.isArray(data) ? (data as {status?: string; metadata?: {nr?: string}}[]) : []
+  return list.some(r => r.metadata?.nr === z.nr && r.status !== 'failed' && r.status !== 'canceled')
 }
 
 /** Bank nie przyjął zwrotu, który już uznaliśmy za zrobiony: niech zobaczy to człowiek */

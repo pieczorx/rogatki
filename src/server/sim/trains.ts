@@ -421,7 +421,8 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
     if (m.v === 0) setTarget(g, t, 0, brake)
     else if (m.target > 0 || most > m.brake + 0.4) setTarget(g, t, 0, most)
   } else if (wants) {
-    setTarget(g, t, speed, brake)
+    // Ten przed nami mógł właśnie zahamować awaryjnie; zwykłym hamulcem wjechałoby mu się w tył
+    setTarget(g, t, speed, near && near.v > 1 && m.v > speed ? brake * 1.6 : brake)
   } else {
     setTarget(g, t, 0, t.throttle < 0 || t.driver === null || m.v > limit + 0.05 ? brake : COAST)
   }

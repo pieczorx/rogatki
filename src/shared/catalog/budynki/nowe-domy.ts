@@ -28,7 +28,7 @@ export const NOWE_DOMY: readonly BuildingType[] = [
     mood: 0.01
   }),
   // Domki z charakterem
-  dom('grzybdom', 'Dom w muchomorze', 1, 520, 3, 6, 'Trujący, ale tylko czynsz.', {into: ['trulli', 'norka'], visitors: 2, mood: 0.04}),
+  dom('grzybdom', 'Dom w muchomorze', 1, 520, 3, 6, 'Trujący, ale tylko czynsz.', {into: ['trulli', 'norka'], visitors: 2, mood: 0.03}),
   dom('barka', 'Barka mieszkalna', 1, 680, 3, 9, 'Parter zalany z założenia.', {into: ['waska'], nearWater: 2, visitors: 1, mood: 0.03}),
   dom('trulli', 'Trulli', 1, 700, 4, 8, 'Trzy stożki, zero kątów prostych i zero szaf na wymiar.', {
     into: ['kopula', 'srodziemny'],
@@ -70,7 +70,7 @@ export const NOWE_DOMY: readonly BuildingType[] = [
   dom('kopula', 'Dom kopułowy', 1, 1700, 7, 12, 'Kula nie ma rogów, więc nie ma gdzie stać za karę.', {into: ['minimal'], mood: 0.05}),
   dom('malowana', 'Malowana Dama', 1, 2200, 8, 32, 'Siedem odcieni różu i jeden kredyt.', {
     into: ['plomba', 'kampraska'],
-    visitors: 3,
+    visitors: 8,
     mood: 0.05
   }),
   dom('minimal', 'Dom minimalisty', 1, 2400, 8, 8, 'W środku jest krzesło. Było krzesło.', {into: ['punktowiec', 'szampan'], mood: 0.05}),
@@ -85,9 +85,9 @@ export const NOWE_DOMY: readonly BuildingType[] = [
     visitors: 4,
     mood: 0.04
   }),
-  dom('kamgdanska', 'Kamienica gdańska', 1, 1850, 7, 32, 'Trzy okna szerokości, bo od czwartego był podatek.', {
+  dom('kamgdanska', 'Kamienica gdańska', 1, 1850, 7, 28, 'Trzy okna szerokości, bo od czwartego był podatek.', {
     into: ['kamwroclawska', 'kampraska'],
-    visitors: 4,
+    visitors: 6,
     mood: 0.04
   }),
   dom('kamkrakowska', 'Kamienica krakowska', 1, 2050, 7, 34, 'Smok w cenie, czynsz płonie co miesiąc.', {
@@ -97,8 +97,8 @@ export const NOWE_DOMY: readonly BuildingType[] = [
   }),
   dom('kamwroclawska', 'Kamienica wrocławska', 1, 2150, 8, 35, 'Lokatorów trzydziestu pięciu, krasnali nikt nie zgłosił.', {
     into: ['kamwenecka', 'plomba'],
-    visitors: 5,
-    mood: 0.04
+    visitors: 7,
+    mood: 0.05
   }),
   dom('kamlizbonska', 'Kamienica lizbońska', 1, 2250, 8, 34, 'Kafelki od zewnątrz, bo w łazience już się nie zmieściły.', {
     into: ['kampraska', 'plomba'],
@@ -152,8 +152,8 @@ export const NOWE_DOMY: readonly BuildingType[] = [
     mood: 0.1
   }),
   dom('palacyk', 'Pałacyk', 2, 18500, 11, 40, 'Sześćdziesiąt okien i jedna osoba od mycia.', {
-    visitors: 14,
-    mood: 0.16,
+    visitors: 12,
+    mood: 0.12,
     materials: {marmur: 80, drewno: 120}
   }),
   // Dla tych, którzy przestali liczyć pokoje

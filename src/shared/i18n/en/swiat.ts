@@ -296,7 +296,7 @@ export default {
   Park: 'Park',
   'Tam, gdzie kaczki w cenie': 'Where the ducks are free',
   Targowisko: 'Street market',
-  'Skarpetki, trzy pary': 'Socks, three pairs',
+  'Pomidory „z własnej działki”': '“Home-grown” tomatoes',
   'Pomnik opóźnienia': 'Monument to Lateness',
   'Stoi, jak wszystko': 'Stuck, like everything else',
   Orlik: 'Astro pitch',

@@ -1,3 +1,4 @@
+import {Matrix4, Vector3} from 'three'
 import {autoType} from '../../../../shared/catalog/auta.ts'
 import {autoModelFar, autoModelMid, autoOff} from '../../auta/index.ts'
 import {type Look3D, Shape, shade, type Vec} from '../../kit.ts'
@@ -243,28 +244,47 @@ const mietek = variants(2, (v, random) => {
   door(s, f, 0.22, '#6f4a2c', {step: false})
   panes(s, f, [-0.16], [0.2], 0.24, 0.17, random, {frame: T.biel, lit: 1})
   s.box(bx - 0.18, 0, bz + 0.38, 0.3, 0.07, 0.13, '#8f3a3a').box(bx - 0.18, 0.07, bz + 0.33, 0.3, 0.09, 0.04, '#a34444')
-  sign(s, wall(bx, bz + 0.26, 0), 'U MIETKA', 0, 0.64, 0.12, '#efe2bc', '#b8302a', {neon: 0.7, deep: 0.02})
+  sign(s, wall(bx, bz + 0.26, 0), 'SZROT', 0, 0.66, 0.15, '#efe2bc', '#b8302a', {neon: 0.7, deep: 0.02})
   figure(s, bx + 0.42, bz + 0.42, 0.34, '#4f6f4a', {hair: '#cfd0cc'})
 
   const stock = ['duzyfiat', 'nyska', 'polonez', 'trabant', 'golf', 'garbus']
   auto(s, nth(stock, v), -0.66, 0.1, ULICA + 0.14, 1)
   auto(s, nth(stock, v + 1), -0.24, 0.16, ULICA - 0.06, 2)
-  auto(s, nth(stock, v + 2), 0.2, 0.08, ULICA + 0.08, 0)
   auto(s, nth(stock, v + 3), -0.64, 0.7, 0.1, 0)
-  // Pod plandeką stoi okazja życia, ale do obejrzenia dopiero po zaliczce
-  const [tx, tz] = [0.66, 0.2]
-  s.bevel(tx, 0.01, tz, 0.3, 0.13, 0.6, '#3f7fb5', {r: 0.05, edge: '#357099'})
-  s.bevel(tx, 0.1, tz - 0.04, 0.26, 0.13, 0.32, '#4488c0', {r: 0.06, edge: '#3a78a8'})
-  for (const z of [tz - 0.18, tz + 0.2]) s.box(tx, 0.01, z, 0.31, 0.225, 0.014, '#e8d9a8', {taper: 0.86})
-  // Ta jest „do lekkich poprawek”: maska w górze, koła w pożyczce
-  for (const x of [0.36, 0.76]) for (const z of [-0.72, -0.56]) s.box(x, 0, z, 0.08, 0.07, 0.06, T.cegla)
-  auto(s, 'lada', 0.56, -0.64, 0, 1, {y: 0.055})
-  s.add(turned(new Shape().box(0, 0, 0, 0.17, 0.012, 0.2, '#c9c2b2', {bottom: true}), 0, 0, 0.9), 0.72, 0.17, -0.64)
+  // Prasa robi z auta teczkę: te stosy były kiedyś czyjąś dumą
+  for (const [i, [px, pz, n]] of (
+    [
+      [0.62, -0.72, 5],
+      [0.7, -0.36, 3],
+      [0.7, 0.02, 4]
+    ] as const
+  ).entries())
+    for (let k = 0; k < n; k++) {
+      const wrak = autoOff(autoModelFar(nth(stock, i * 2 + k + v), nth(['#a4623a', '#5f7f8f', '#b8a04a', '#8a3f3a', '#6f7f5a'], i + k * 2)))
+      s.place(
+        wrak,
+        new Matrix4()
+          .makeRotationY(((k * 7 + i) % 5) * 0.05 - 0.1)
+          .scale(new Vector3(1, 0.38, 1))
+          .setPosition(px, 0.02 + k * 0.105, pz)
+      )
+    }
+  // Dźwig z magnesem trzyma następne
+  const [dx, dz] = [0.2, -0.6]
+  s.box(dx, 0, dz, 0.24, 0.12, 0.24, '#4b4f58').box(dx, 0.12, dz, 0.18, 0.22, 0.2, '#f0b41c')
+  for (const m of [-1, 1])
+    for (const k of [-1, 1]) stick(s, [dx + m * 0.05, 0.34, dz + k * 0.05], [dx + m * 0.025, 1.2, dz + k * 0.025], 0.014, '#f0b41c')
+  for (let i = 0; i < 5; i++)
+    stick(s, [dx - 0.045, 0.4 + i * 0.16, dz + 0.045], [dx + 0.045, 0.48 + i * 0.16, dz + 0.045], 0.009, '#c98a14')
+  beam(s, [dx - 0.2, 1.2, dz - 0.08], [dx + 0.34, 1.26, dz + 0.5], 0.05, 0.05, '#f0b41c')
+  s.box(dx - 0.2, 1.1, dz - 0.08, 0.12, 0.12, 0.12, '#4b4f58', {bottom: true})
+  stick(s, [dx + 0.3, 1.25, dz + 0.46], [dx + 0.3, 0.92, dz + 0.46], 0.008, '#33343c')
+  s.cylinder(dx + 0.3, 0.86, dz + 0.46, 0.1, 0.06, '#8f2a22', {sides: 10, r2: 0.07})
+  s.add(turned(autoOff(autoModelFar('lada', '#b8452f')), 0.1, 0, 0.16), dx + 0.3, 0.66, dz + 0.46, 0.5)
   for (let i = 0; i < 4; i++) opona(s, 0.84, 0.01 + i * 0.046, -0.32, 0.07)
   beczka(s, 0.2, -0.84, RDZA)
   beczka(s, 0.06, -0.82, '#4a78a0')
-  cena(s, -0.24, 0.52, v ? 'OKAZJA' : 'PILNE')
-  cena(s, 0.2, 0.44, '1 WŁ.', '#2f6f4a')
+  cena(s, -0.24, 0.52, v ? 'NA CZĘŚCI' : 'JEŹDZI?')
   for (const x of [-0.25, 0.62]) s.box(x, 0, 0.96, 0.03, 0.74, 0.03, T.drewnoC)
   choragiewki(s, [-0.25, 0.72, 0.96], [0.62, 0.72, 0.96], 7, ['#d8453a', '#f0bf2a', '#4a86b8', '#f2eee4'])
   return shine(shine(s, bx, -0.3, 1.2, '#ffc77a', 0.9), 0.2, 0.6, 1.2, '#ffe0b0', 0.4)

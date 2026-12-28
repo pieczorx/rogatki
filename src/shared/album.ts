@@ -55,7 +55,7 @@ export const STAMPS = {
   blok: {name: 'Blok w pastelach', page: 'miasto', hint: 'Większe miasto'},
   wiezowiec: {name: 'Wieżowiec', page: 'miasto', hint: 'Widać go z daleka'},
   park: {name: 'Park', page: 'miasto', hint: 'Tam, gdzie kaczki w cenie'},
-  targ: {name: 'Targowisko', page: 'miasto', hint: 'Skarpetki, trzy pary'},
+  targ: {name: 'Targowisko', page: 'miasto', hint: 'Pomidory „z własnej działki”'},
   pomnik: {name: 'Pomnik opóźnienia', page: 'miasto', hint: 'Stoi, jak wszystko'},
   stadion: {name: 'Orlik', page: 'miasto', hint: 'Szukaj po gwizdku'},
   kurort: {name: 'Kurort', page: 'miasto', hint: 'Nad wodą, pod parawanem'},

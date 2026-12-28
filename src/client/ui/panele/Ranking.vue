@@ -2,10 +2,12 @@
 import {computed, onMounted, ref} from 'vue'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import type {RankingRow} from '../../../shared/protocol.ts'
+import {lookKey} from '../../render/chars/figure.ts'
+import {portrait} from '../../render/chars/portrait.ts'
 import {act, ui} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
 import Flaga from '../Flaga.vue'
-import Bryla from '../Bryla.vue'
+import Obraz from '../Obraz.vue'
 import {zlNaMinute} from '../budynki.ts'
 import {kwota, liczba} from '../slowa.ts'
 
@@ -34,9 +36,16 @@ const podium = computed(() => [lista.value[1], lista.value[0], lista.value[2]].f
     <template #gora>
       <ol v-if="podium.length" class="podium niebo" :aria-label="tr('Podium')">
         <li v-for="{r, nr} in podium" :key="r.id" :class="[`m${nr}`, {ja: r.id === ui.me?.id}]">
-          <Bryla v-if="nr === 1" znak="ranking" :wys="58" />
           <span class="kto"><Flaga :kraj="r.country" /> {{ r.name }}</span>
           <b class="ile liczba">{{ napis(r) }}</b>
+          <Obraz
+            class="postac"
+            :klucz="`podium:${lookKey(r.look)}`"
+            :ksztalt="() => portrait(r.look, false)"
+            widok="bok"
+            :wys="86"
+            :szer="86"
+          />
           <span class="stopien liczba">{{ nr }}</span>
         </li>
       </ol>
@@ -82,7 +91,6 @@ const podium = computed(() => [lista.value[1], lista.value[0], lista.value[2]].f
   justify-content: center;
   align-items: end;
   gap: 5px;
-  min-height: 218px;
   padding: 12px 16px 0;
 }
 
@@ -96,8 +104,16 @@ const podium = computed(() => [lista.value[1], lista.value[0], lista.value[2]].f
   text-align: center;
 }
 
-.podium .bryla {
-  margin-bottom: -2px;
+/* Stopy mają stać na wierzchu stopnia, a nie na jego krawędzi */
+.postac {
+  z-index: 1;
+  margin-bottom: -14px;
+}
+
+@media (max-height: 520px) {
+  .postac {
+    display: none;
+  }
 }
 
 .podium .kto {
@@ -148,6 +164,7 @@ const podium = computed(() => [lista.value[1], lista.value[0], lista.value[2]].f
 }
 
 .zakladki {
+  flex: none;
   padding: 0 8px;
 }
 

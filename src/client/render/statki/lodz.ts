@@ -25,6 +25,8 @@ export interface StatekPart {
   rate?: number
   /** Wiosło: 1 prawa burta (+Z), -1 lewa */
   side?: 1 | -1
+  /** Wiosło: gdzie je złapać, w górę i do środka łodzi od dulki */
+  grip?: readonly [number, number]
   /** Żagiel wybrzuszony w +Z: przy wietrze z drugiej burty odbij go skalą z = -1 */
   belly?: boolean
 }
