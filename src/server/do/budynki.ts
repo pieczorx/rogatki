@@ -293,6 +293,7 @@ export function details(g: Game, id: number): BuildingDetails {
     type: b.type,
     owner: b.owner,
     ownerName: b.owner === null ? '' : g.nameOf(b.owner),
+    ownerCountry: g.countryOf(b.owner),
     people: type.housing ? (b.people ?? 0) : Math.round((type.jobs ?? 0) * b.staff),
     room: type.housing ?? type.jobs ?? 0,
     income: Math.round(incomeOf(g, b) * 10) / 10,

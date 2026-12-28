@@ -299,9 +299,9 @@ const spis: TrainSummary[] = zero
 const ranking: RankingRow[] = zero
   ? []
   : [
-      {id: 7, name: 'Pani Halina z Kasy', level: 14, money: 88_400, passengers: 18_240, towns: 4, income: 410},
-      {id: 8, name: 'Semafor', level: 11, money: 121_000, passengers: 9_120, towns: 2, income: 655},
-      {id: JA, name: 'Zwrotniczy', level: 3, money: 1240, passengers: 312, towns: 1, income: 22},
+      {id: 7, name: 'Pani Halina z Kasy', country: 'pl', level: 14, money: 88_400, passengers: 18_240, towns: 4, income: 410},
+      {id: 8, name: 'Semafor', country: 'jp', level: 11, money: 121_000, passengers: 9_120, towns: 2, income: 655},
+      {id: JA, name: 'Zwrotniczy', country: 'pl', level: 3, money: 1240, passengers: 312, towns: 1, income: 22},
       ...Array.from({length: duzo ? 17 : 3}, (_, i) => ({
         id: 20 + i,
         name: `Gapowicz ${i + 1}`,
@@ -413,9 +413,9 @@ if (q.has('dymki')) {
   toast('Pani Halina z Kasy kupuje Bylejaków Drugi za 12 400 zł', 'info')
 }
 if (q.has('czat')) {
-  addChat(7, 'Pani Halina z Kasy', 'Kto postawił krowę na moim torze pod Kozią Wólką?')
-  addChat(8, 'Semafor', 'jaką krowę')
-  addChat(1, 'Zwrotniczy', 'Ona tam stała od początku, to jest jej tor.')
+  addChat(7, 'Pani Halina z Kasy', 'Kto postawił krowę na moim torze pod Kozią Wólką?', 'pl')
+  addChat(8, 'Semafor', 'jaką krowę', 'jp')
+  addChat(1, 'Zwrotniczy', 'Ona tam stała od początku, to jest jej tor.', 'pl')
   ui.chatOpen = q.get('czat') === 'otwarty'
 }
 if (q.has('zaliczone')) setTimeout(() => ui.me && (ui.me.goal++, (ui.me.money += 300)), 400)

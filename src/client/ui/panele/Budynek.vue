@@ -10,6 +10,7 @@ import {ownerColor} from '../../render/town.ts'
 import {act, actions, openPanel, ui} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
+import Flaga from '../Flaga.vue'
 import Bilet from '../Bilet.vue'
 import Bryla from '../Bryla.vue'
 import type {NazwaBryly} from '../bryly.ts'
@@ -115,7 +116,9 @@ const powodPrzebudowy = (to: string): string | undefined => {
       <div class="scena niebo">
         <Model :budynek="d.type" :szer="uklad.ciasno ? 220 : 300" :wys="uklad.ciasno ? 116 : 184" />
         <span class="wlasciciel szklo"
-          ><i :style="{background: ownerColor(d.owner)}" />{{ moj ? 'twój budynek' : d.ownerName || 'stoi od zawsze' }}</span
+          ><i :style="{background: ownerColor(d.owner)}" /><Flaga v-if="!moj" :kraj="d.ownerCountry" />{{
+            moj ? 'twój budynek' : d.ownerName || 'stoi od zawsze'
+          }}</span
         >
       </div>
     </template>

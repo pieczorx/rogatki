@@ -418,15 +418,15 @@ export class Flota {
     for (let i = 0; i < shown; i++) {
       const {a, top} = near[i]!
       const {driver, ownerName, plate} = a.info
-      const inside = driver?.kind === 'gracz' ? world.players.get(driver.id)?.info.name : undefined
-      const text = driver && !inside ? plate : `${inside ?? ownerName}  ${plate}`
+      const inside = driver?.kind === 'gracz' ? world.players.get(driver.id)?.info : undefined
+      const text = driver && !inside ? plate : `${inside?.name ?? ownerName}  ${plate}`
       let tag = this.#names[i]
       if (!tag) {
         tag = label(text, 'gracz')
         this.#names.push(tag)
         this.#scene.add(tag)
       }
-      setLabel(tag, text, 'gracz')
+      setLabel(tag, text, 'gracz', undefined, inside?.country)
       sizeLabel(tag, f.grow * 0.8)
       tag.position.set(a.x, top + 0.2 * f.grow, a.y)
       tag.visible = true

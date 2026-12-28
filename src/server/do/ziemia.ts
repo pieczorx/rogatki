@@ -23,8 +23,9 @@ const FOREVER = 'Akt stracił ważność. Najpierw przedłuż, potem ustalaj cen
 
 export function parcelInfo(g: Game, plot: number): ParcelInfo {
   const p = g.world.parcel(plot)
+  const ownerCountry = p && g.countryOf(p.owner)
   return p
-    ? {plot, owner: p.owner, ownerName: g.nameOf(p.owner), until: p.until, price: p.price}
+    ? {plot, owner: p.owner, ownerName: g.nameOf(p.owner), ...(ownerCountry && {ownerCountry}), until: p.until, price: p.price}
     : {plot, owner: 0, ownerName: '', until: 0, price: null}
 }
 

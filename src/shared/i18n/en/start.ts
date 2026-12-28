@@ -1,4 +1,121 @@
 import type {Dict} from '../tlumacz.ts'
 
 /** Ekran startowy, ustawienia, wybór kraju i języka */
-export default {} satisfies Dict
+export default {
+  // --- Ekran startowy ---
+  'Budujesz tory i miasta w jednym świecie ze wszystkimi, a kierowcy i tak utkną ci na przejeździe.':
+    'Lay tracks and build towns in one world shared with everybody. Drivers will still get stuck on your crossing.',
+  'Szlaban idzie w górę, łączymy ze światem…': 'Barrier going up, connecting you to the world…',
+  'Twoje imię': 'Your name',
+  Graj: 'Play',
+  'Poza grą': 'Outside the game',
+  'Strona główna': 'Home page',
+  Regulamin: 'Terms',
+
+  // --- Kraj i język ---
+  Kraj: 'Country',
+  'Kraj: {nazwa}': 'Country: {nazwa}',
+  'Skąd jesteś?': 'Where are you from?',
+  'Nie powiem': 'Not telling',
+  'Szukaj kraju': 'Find a country',
+  'Takiego kraju nie ma nawet na naszej mapie.': 'Not even our map has that one.',
+  'Flaga stoi przy twoim imieniu i widzą ją wszyscy.': 'Your flag sits next to your name, where everyone can see it.',
+  Język: 'Language',
+  'Język: {nazwa}': 'Language: {nazwa}',
+  Zamknij: 'Close',
+
+  // --- Szafa ---
+  'Co zmieniasz': 'What to change',
+  Zwierzę: 'Animal',
+  Futro: 'Fur',
+  'Futro {n}': 'Fur {n}',
+  Czapka: 'Hat',
+  Okulary: 'Glasses',
+  Ubranie: 'Outfit',
+  'Losuj całość': 'Surprise me',
+  'Jeszcze {n} wisi w sklepach': '{n} more hanging in the shops',
+  Postać: 'Character',
+  Imię: 'Name',
+  Gotowe: 'Done',
+
+  // --- Ustawienia ---
+  Ustawienia: 'Settings',
+  'Osoby w grze: {n}': 'Playing right now: {n}',
+  Dźwięki: 'Sounds',
+  Muzyka: 'Music',
+  'Jakość obrazu': 'Graphics quality',
+  'Sama dobierze': 'Automatic',
+  Niska: 'Low',
+  Wysoka: 'High',
+  Krew: 'Blood',
+  'Niech leci': 'Let it flow',
+  'Konfetti i pierze': 'Confetti and feathers',
+  'Gra na innym urządzeniu': 'Play on another device',
+  'Skopiuj kod i wklej go na drugim urządzeniu. Kto ma kod, ten ma twoją postać, więc nikomu go nie wysyłaj.':
+    'Copy the code and paste it on the other device. Whoever has the code has your character, so keep it to yourself.',
+  'Skopiuj kod': 'Copy the code',
+  'Twój kod': 'Your code',
+  'Kod skopiowany': 'Code copied',
+  'Kod z innego urządzenia': 'Code from another device',
+  'Ten kod jest za krótki': 'That code is too short',
+  Wczytaj: 'Load',
+  Zamień: 'Replace',
+  'Postać z tego urządzenia zniknie. Jeśli ma zostać, najpierw skopiuj jej kod.':
+    'The character on this device will be gone. If you want to keep it, copy its code first.',
+
+  // --- Pad ---
+  'DualSense połączony': 'DualSense connected',
+  'Nie wybrano pada': 'No controller chosen',
+  'Ta przeglądarka obsłuży tylko przyciski. Pełny tryb działa w Chrome i Edge.':
+    'This browser only does the buttons. The full works need Chrome or Edge.',
+  'Kliknij jeszcze raz': 'Click once more',
+  'Pad nie odpowiada. Odłącz go i podłącz znowu.': 'The controller is not answering. Unplug it and plug it back in.',
+  'DualSense działa w pełni: wibracje, spusty i światło.': 'Your DualSense is all in: rumble, triggers and light.',
+  'Przyciski już działają. Wibracje i spusty wymagają jednej zgody.':
+    'The buttons already work. Rumble and triggers need your permission, just once.',
+  'Podłącz pada i naciśnij dowolny przycisk.': 'Plug in a controller and press any button.',
+  'Połącz DualSense': 'Connect DualSense',
+
+  // --- Ściąga ze sterowania ---
+  Sterowanie: 'Controls',
+  'Czym sterujesz': 'How you play',
+  Klawiatura: 'Keyboard',
+  Dotyk: 'Touch',
+  Pad: 'Controller',
+  Spacja: 'Space',
+  'lewy dół ekranu': 'bottom left',
+  stuknięcie: 'tap',
+  'jeden palec': 'one finger',
+  'dwa palce': 'two fingers',
+  'lewa gałka': 'left stick',
+  'prawa gałka': 'right stick',
+  'Chodzenie i jazda': 'Walk and drive',
+  Bieg: 'Run',
+  'Obrót widoku': 'Turn the view',
+  'Obrót semafora, mostu albo budynku w ręku': 'Turn the signal, bridge or building you are holding',
+  Zbliżenie: 'Zoom',
+  'Widok zza pleców, z oczu i z góry': 'Over the shoulder, first person, from above',
+  'To, co podpowiada żółty przycisk': 'Whatever the yellow button says',
+  'Następna podpowiedź': 'Next suggestion',
+  'Trąbienie albo krzyk': 'Honk or shout',
+  'Zawracanie, a w aucie klakson': 'Turn the train round, or honk in a car',
+  'W aucie: hamulec ręczny': 'In a car: handbrake',
+  'Narzędzia z paska': 'Tools from the bar',
+  Gesty: 'Gestures',
+  'Rzut śnieżką albo pomidorem': 'Throw a snowball or a tomato',
+  'Zdjęcie do albumu': 'Photo for the album',
+  'Pojazdy, zlecenia, kalendarz, album': 'Rides, jobs, calendar, album',
+  Mapa: 'Map',
+  Czat: 'Chat',
+  'Cofnij, odłóż, zamknij': 'Back, put away, close',
+  'Gałka do chodzenia; w aucie pokazuje, dokąd jechać': 'A stick to walk with; in a car it points where to go',
+  'Wybór i budowa': 'Select and build',
+  'Zbliżenie, a na końcu widok zza pleców i z oczu': 'Zoom, all the way down to first person',
+  'Chodzenie i celownik': 'Walk and aim',
+  Widok: 'View',
+  'Hamulec i gaz': 'Brake and throttle',
+  'Kierunek na rozjeździe': 'Which way at the switch',
+  'Wszystkie przyciski ekranu': 'Every button on the screen',
+  Narzędzia: 'Tools',
+  'Zawracanie albo obrót tego, co w ręku': 'Turn the train round, or turn what you are holding'
+} satisfies Dict

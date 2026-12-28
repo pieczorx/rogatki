@@ -69,6 +69,7 @@ export interface Sign {
   plot: number
   owner: number
   ownerName: string
+  ownerCountry: string | undefined
   price: number | null
   x: number
   y: number
@@ -116,7 +117,7 @@ export function signsNear(x: number, y: number, reach: number): Sign[] {
         }
       }
     }
-    out.push({...spotFor(group), owner: p.owner, ownerName: p.ownerName, price: p.price})
+    out.push({...spotFor(group), owner: p.owner, ownerName: p.ownerName, ownerCountry: p.ownerCountry, price: p.price})
   }
   return out
 }

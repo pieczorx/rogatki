@@ -160,7 +160,7 @@ export class Hub {
       'wejdz',
       safe((key, profile) => {
         if (socket.data.player !== undefined || typeof key !== 'string' || key.length < 16 || key.length > 200) return
-        const player = this.game.join(createHash('sha256').update(key).digest('hex'), {name: profile?.name, look: profile?.look})
+        const player = this.game.join(createHash('sha256').update(key).digest('hex'), profile ?? {})
         const old = this.#sockets.get(player.id)
         if (old) {
           // Ta sama osoba otworzyła grę drugi raz: gra przechodzi do nowej karty

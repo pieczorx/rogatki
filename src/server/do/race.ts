@@ -15,7 +15,7 @@ export function raceOf(g: Game, p: Player): Race | null {
   return null
 }
 
-type Records = Record<string, {name: string; time: number}>
+type Records = Record<string, NonNullable<Race['record']>>
 const pairOf = (race: Race): string => [race.from.id, race.to.id].sort((a, b) => a - b).join('-')
 
 /** Biegacze są już w innych kawałkach niż start, więc każdy dostaje wieści osobno */
@@ -53,7 +53,7 @@ export function startRace(g: Game, p: Player, to: number): number {
 }
 
 function enlist(g: Game, p: Player, race: Race): void {
-  race.runners.push({id: p.id, name: p.name, time: null})
+  race.runners.push({id: p.id, name: p.name, country: p.country ?? '', time: null})
   if (p.gear !== null && p.gear !== 'hulajnoga') mount(g, p, null)
   g.bump(p, 'wyscigi')
   tellRace(g, race)
@@ -96,7 +96,7 @@ export function checkFinish(g: Game, p: Player): void {
   const old = records[pair]
   const best = !old || r.time < old.time
   if (best) {
-    records[pair] = {name: p.name, time: r.time}
+    records[pair] = {name: p.name, time: r.time, country: p.country ?? ''}
     g.world.note('wyscigi', records)
   }
   if (place === 1 && rivals > 0) {

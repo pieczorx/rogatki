@@ -90,6 +90,8 @@ export interface Player extends Hobby {
   key: string
   name: string
   look: Look
+  /** Skąd jest; bez pola nikt go jeszcze nie pytał, a pusty napis znaczy „nie powiem” */
+  country?: string
   x: number
   y: number
   money: number

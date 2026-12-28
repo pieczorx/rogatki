@@ -144,7 +144,7 @@ export function details(g: Game, id: number): TownDetails {
   return {
     ...g.townInfo(t),
     shares: [...sharesOf(g, t)]
-      .map(([owner, value]) => ({id: owner, name: g.nameOf(owner), value}))
+      .map(([owner, value]) => ({id: owner, name: g.nameOf(owner), country: g.countryOf(owner), value}))
       .sort((a, b) => b.value - a.value)
       .slice(0, 5),
     housing,
@@ -166,6 +166,7 @@ export function ranking(g: Game): RankingRow[] {
     .map(p => ({
       id: p.id,
       name: p.name,
+      country: p.country ?? '',
       level: p.level,
       money: p.money,
       passengers: p.stats.pasazerowie ?? 0,

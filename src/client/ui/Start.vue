@@ -1,10 +1,19 @@
 <script setup lang="ts">
-import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
+import {computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch} from 'vue'
 import {cleanName, NAME_LENGTH} from '../../shared/characters.ts'
+import {addressOf} from '../../shared/i18n/adresy.ts'
+import {language} from '../../shared/i18n/jezyki.ts'
+import {lang, locale, tr} from '../../shared/i18n/tlumacz.ts'
+import {countryName} from '../../shared/kraje.ts'
+import {offerFor, TEXT} from '../../strona/pasek.ts'
+import {gameIn, rememberLang} from '../jezyk.ts'
 import {profile} from '../profile.ts'
 import type {Trick} from '../render/chars/moves.ts'
 import {ui} from '../state.ts'
+import Flaga from './Flaga.vue'
 import Ikona from './Ikona.vue'
+import Jezyk from './Jezyk.vue'
+import Kraje from './Kraje.vue'
 import {Scena} from './scena.ts'
 import Szafa from './Szafa.vue'
 import {uklad} from './uklad.ts'
@@ -45,14 +54,43 @@ onBeforeUnmount(() => {
   scena = null
 })
 
-const przebierz = (jak: Trick): void => scena?.dress(profile.look, jak)
+function przebierz(jak: Trick): void {
+  profile.edited = true
+  scena?.dress(profile.look, jak)
+}
 watch(otwarte, tak => tak && scena?.open())
+
+function zapisz(): void {
+  const nowe = cleanName(imie.value, profile.name)
+  if (nowe !== profile.name) profile.edited = true
+  profile.name = imie.value = nowe
+}
 
 function graj(): void {
   if (otwarte.value) return
-  profile.name = cleanName(imie.value, profile.name)
-  imie.value = profile.name
+  zapisz()
   emit('graj')
+}
+
+// --- Kraj i język ---
+
+const kraje = useTemplateRef('kraje')
+const nazwaKraju = computed(() => countryName(profile.country, locale()) || tr('Nie powiem'))
+
+function wybierzKraj(kod: string): void {
+  if (kod !== profile.country) profile.edited = true
+  profile.country = kod
+}
+
+/** Ktoś trafił na wersję w cudzym języku: ta sama propozycja co pasek nad stroną, w języku przeglądarki */
+const propozycja = ref(offerFor(lang(), {cookie: document.cookie, 'accept-language': navigator.languages.join()}))
+function przejdz(): void {
+  if (propozycja.value) rememberLang(propozycja.value)
+  zapisz()
+}
+function zostan(): void {
+  rememberLang(lang())
+  propozycja.value = null
 }
 
 // --- Obracanie postaci palcem ---
@@ -101,22 +139,57 @@ function pusc(): void {
     >
       <header class="tablica szyld">
         <h1>Rogatki</h1>
-        <p>Budujesz tory i miasta w jednym świecie ze wszystkimi, a kierowcy i tak utkną ci na przejeździe.</p>
+        <p>{{ tr('Budujesz tory i miasta w jednym świecie ze wszystkimi, a kierowcy i tak utkną ci na przejeździe.') }}</p>
       </header>
+      <aside v-if="propozycja && !otwarte" class="szklo propozycja" :lang="propozycja" @pointerdown.stop>
+        <Flaga :kraj="language(propozycja).flag" :wys="20" opis="" />
+        <p>{{ TEXT[propozycja].here }}</p>
+        <a :href="gameIn(propozycja)" :hreflang="propozycja" @click="przejdz">{{ TEXT[propozycja].go }}</a>
+        <button type="button" :aria-label="TEXT[propozycja].close" :title="TEXT[propozycja].close" @click="zostan">
+          <Ikona znak="zamknij" />
+        </button>
+      </aside>
+      <nav v-if="!otwarte" class="drogowskazy" :aria-label="tr('Poza grą')" @pointerdown.stop>
+        <a class="szklo do-domu" :href="addressOf('start', lang())"><Ikona znak="dom" /> <span>{{ tr('Strona główna') }}</span></a>
+        <a class="szklo" :href="addressOf('regulamin', lang())">{{ tr('Regulamin') }}</a>
+        <Jezyk @wybor="zapisz" />
+      </nav>
       <div ref="miejsce" class="miejsce" />
-      <p v-if="otwarte" class="plakat laczenie" role="status">Szlaban idzie w górę, łączymy ze światem…</p>
-      <label v-else class="tablica imie" @pointerdown.stop>
-        <span>Twoje imię</span>
-        <input v-model="imie" :maxlength="NAME_LENGTH" autocomplete="nickname" spellcheck="false" enterkeyhint="go" @keydown.enter="graj" />
-      </label>
+      <p v-if="otwarte" class="plakat laczenie" role="status">{{ tr('Szlaban idzie w górę, łączymy ze światem…') }}</p>
+      <div v-else class="tablica wizytowka" @pointerdown.stop>
+        <button
+          type="button"
+          class="kraj"
+          :aria-label="tr('Kraj: {nazwa}', {nazwa: nazwaKraju})"
+          :title="nazwaKraju"
+          @click="kraje?.otworz()"
+        >
+          <span class="podpis">{{ tr('Kraj') }}</span>
+          <Flaga v-if="profile.country" :kraj="profile.country" opis="" />
+          <span v-else class="nikt" aria-hidden="true">?</span>
+          <Ikona znak="dalej" />
+        </button>
+        <label class="imie">
+          <span class="podpis">{{ tr('Twoje imię') }}</span>
+          <input
+            v-model="imie"
+            :maxlength="NAME_LENGTH"
+            autocomplete="nickname"
+            spellcheck="false"
+            enterkeyhint="go"
+            @keydown.enter="graj"
+          />
+        </label>
+      </div>
     </div>
 
     <Transition name="zjazd">
       <section v-if="!otwarte" class="przebieralnia">
         <Szafa @zmiana="przebierz" />
-        <button type="button" class="plakat graj" data-start @click="graj">Graj <Ikona znak="dalej" /></button>
+        <button type="button" class="plakat graj" data-start @click="graj">{{ tr('Graj') }} <Ikona znak="dalej" /></button>
       </section>
     </Transition>
+    <Kraje ref="kraje" :kraj="profile.country" @wybor="wybierzKraj" />
   </main>
 </template>
 
@@ -230,18 +303,149 @@ h1 {
   min-height: 0;
 }
 
-.imie {
-  flex: none;
-  width: min(400px, 90%);
-  padding: 11px 22px 13px;
-  cursor: text;
+/* Małe tabliczki pod szyldem. Nie zajmują miejsca w układzie, więc postać stoi tam, gdzie stała. */
+.drogowskazy {
+  z-index: 2;
+  display: flex;
+  align-self: flex-start;
+  gap: 8px;
+  height: 44px;
+  margin: 17px 0 -61px 10px;
+  animation: spusc 0.8s var(--sprezyna) backwards;
 }
 
-.imie span {
+.drogowskazy a.szklo {
+  --faza: 9px;
+  --ikona: 19px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 13px;
+  color: #fff;
+  font: 700 19px/1 var(--napis);
+  text-decoration: none;
+}
+
+.drogowskazy a.szklo:hover {
+  background: var(--szklo-j);
+}
+
+.propozycja {
+  --faza: 11px;
+  z-index: 1;
+  display: flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px 13px;
+  max-width: min(520px, 100%);
+  margin: 71px 0 -119px 10px;
+  padding: 2px 2px 2px 14px;
+  font: 640 19px/1.05 var(--napis);
+  animation: spusc 0.9s var(--sprezyna) backwards;
+}
+
+.propozycja a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  color: var(--zolty);
+  font-weight: 760;
+}
+
+.propozycja button {
+  --ikona: 18px;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+.wizytowka {
+  display: flex;
+  flex: none;
+  align-items: stretch;
+  width: min(450px, 96%);
+  padding: 9px 22px 11px 10px;
+}
+
+.podpis {
   display: block;
   font: 640 18px/1 var(--napis);
   text-align: center;
   opacity: 0.88;
+}
+
+.kraj {
+  --ikona: 13px;
+  position: relative;
+  display: grid;
+  flex: none;
+  justify-items: center;
+  align-content: space-between;
+  width: 98px;
+  margin-right: 14px;
+  padding: 2px 0 3px;
+  border: 0;
+  border-radius: 8px;
+  corner-shape: bevel;
+  background: transparent;
+  color: #fff;
+}
+
+.kraj:hover {
+  background: rgb(255 255 255 / 0.13);
+}
+
+/* Kreska między flagą a imieniem, jak rubryki na druku */
+.kraj::after {
+  position: absolute;
+  top: 6px;
+  right: -8px;
+  bottom: 4px;
+  border-right: 2px dashed rgb(255 255 255 / 0.4);
+  content: '';
+}
+
+.kraj > .flaga,
+.kraj > .nikt {
+  width: 60px;
+  height: 40px;
+  margin: 0;
+  box-shadow: 0 0 0 1.5px rgb(255 250 235 / 0.72);
+}
+
+.kraj > .flaga {
+  transition: scale 0.35s var(--sprezyna);
+}
+
+.kraj:hover > .flaga {
+  scale: 1.07;
+}
+
+.kraj > .ikona {
+  position: absolute;
+  right: 3px;
+  bottom: 17px;
+  rotate: 90deg;
+}
+
+.nikt {
+  display: grid;
+  place-items: center;
+  border: 0;
+  font: 800 28px/1 var(--napis);
+}
+
+.imie {
+  flex: 1;
+  min-width: 0;
+  padding-top: 2px;
+  cursor: text;
 }
 
 .imie input {
@@ -335,7 +539,8 @@ h1 {
 
 .start.ciasno:not(.lezy) {
   grid-template-rows: 48dvh 1fr;
-  grid-template-columns: 1fr;
+  /* Bez zera zakładki szafy rozpychały ekran węższy niż 376 pikseli */
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .ciasno .scena {
@@ -357,16 +562,92 @@ h1 {
   display: none;
 }
 
+.ciasno .wizytowka {
+  width: 100%;
+  padding: 8px 18px 9px 8px;
+}
+
+.ciasno .kraj {
+  align-content: center;
+  width: 74px;
+}
+
+.ciasno .kraj .podpis {
+  position: absolute;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.ciasno .kraj > .flaga,
+.ciasno .kraj > .nikt {
+  width: 48px;
+  height: 32px;
+  margin-right: 8px;
+}
+
+.ciasno .kraj > .ikona {
+  right: 2px;
+  bottom: calc(50% - 6px);
+}
+
 .ciasno .imie {
   display: flex;
   align-items: baseline;
   gap: 12px;
-  width: 100%;
-  padding: 9px 18px 10px;
 }
 
-.ciasno .imie span {
+.ciasno .imie .podpis {
   flex: none;
+}
+
+/* Na telefonie dom i język stoją po bokach szyldu, a reszta pod nimi */
+.ciasno .drogowskazy {
+  --pasek: 0px;
+  position: absolute;
+  top: calc(var(--gora) - 4px + var(--pasek));
+  right: 10px;
+  left: 10px;
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+  justify-items: start;
+  height: auto;
+  margin: 0;
+  pointer-events: none;
+}
+
+.ciasno .drogowskazy > * {
+  pointer-events: auto;
+}
+
+.ciasno:not(.lezy) .drogowskazy .jezyk {
+  grid-area: 1 / 2;
+}
+
+.ciasno .do-domu span,
+.ciasno .drogowskazy :deep(summary span) {
+  position: absolute;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Pasek nad szyldem, jak na stronie: niżej zasłaniałby czapkę */
+.ciasno .propozycja {
+  order: -1;
+  align-self: stretch;
+  gap: 10px;
+  max-width: none;
+  margin: 0 -12px;
+  padding: calc(var(--gora) - 12px) 2px 0 14px;
+  border-radius: 0;
+}
+
+.ciasno .propozycja ~ .drogowskazy {
+  --pasek: 45px;
+}
+
+.propozycja p {
+  flex: 1;
 }
 
 .ciasno .imie input {
@@ -432,6 +713,30 @@ h1 {
 
 .lezy .miejsce {
   margin-top: -40px;
+}
+
+/* Poziomo jest miejsce tylko z boku postaci */
+.lezy .drogowskazy {
+  top: calc(63px + var(--pasek));
+  right: auto;
+  left: var(--lewo);
+  display: flex;
+  flex-direction: column;
+}
+
+.lezy .drogowskazy > a,
+.lezy .drogowskazy :deep(summary) {
+  justify-content: center;
+}
+
+.lezy .drogowskazy :deep(.jezyk ul) {
+  right: auto;
+  left: 0;
+}
+
+.lezy .propozycja {
+  margin: 0 -10px 0 calc(var(--lewo) * -1);
+  padding: 0 2px 0 var(--lewo);
 }
 
 .lezy .przebieralnia {

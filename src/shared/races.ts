@@ -3,6 +3,7 @@
 export interface Runner {
   id: number
   name: string
+  country: string
   /** Czas w ms; null = jeszcze biegnie, -1 = odpada */
   time: number | null
 }
@@ -22,7 +23,7 @@ export interface Race {
   until: number
   runners: Runner[]
   /** Najlepszy czas na tej trasie, zanim ruszył ten wyścig */
-  record: {name: string; time: number} | null
+  record: {name: string; time: number; country?: string} | null
 }
 
 /** Tyle czasu mają chętni, żeby podejść na start */

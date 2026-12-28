@@ -46,7 +46,7 @@ const NAMES = [
   'Ciocia'
 ]
 const people = NAMES.map((name, i): Player => {
-  const p = game.join(`makieta-${i}`, {name, look: look(i)})
+  const p = game.join(`makieta-${i}`, {name, look: look(i), country: ['pl', 'cz', 'jp', ''][i % 4]})
   p.money = 1e9
   p.level = 30
   return p

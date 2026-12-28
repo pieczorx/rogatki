@@ -18,6 +18,7 @@ export interface ParcelInfo {
   plot: number
   owner: number
   ownerName: string
+  ownerCountry?: string
   /** Do kiedy ważny jest akt */
   until: number
   /** Null = nie na sprzedaż. Działki spięte jednym budynkiem mają wspólną cenę za całość. */

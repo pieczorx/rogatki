@@ -12,13 +12,14 @@ export const carriedMoney = (old: number): number => START_MONEY + Math.min(5000
 /** Co zostaje graczowi: kim jest, czego się nauczył i co nazbierał do albumu. Mapa, tabor i budynki zostają w starym świecie. */
 export function carryOver(old: Player): Player {
   const now = {...freshHobby(), ...old}
-  const {id, key, name, look, xp, level, seen, gear, gears, fish, album, pages, titles, title, wardrobe} = now
+  const {id, key, name, look, country, xp, level, seen, gear, gears, fish, album, pages, titles, title, wardrobe} = now
   return {
     ...freshHobby(),
     id,
     key,
     name,
     look,
+    ...(country !== undefined && {country}),
     xp,
     level,
     seen,
