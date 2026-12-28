@@ -8,7 +8,7 @@ import type {Player} from '../src/server/types.ts'
 import {BIOME_IDS} from '../src/shared/biomy.ts'
 import {BUILDINGS, type BuildingType} from '../src/shared/catalog/buildings.ts'
 import {SEASON_MS} from '../src/shared/climate.ts'
-import {CHUNK, chunkAt, DX, DY, type Point} from '../src/shared/geo.ts'
+import {CHUNK, chunkAt, DIRS, DX, DY, type Point} from '../src/shared/geo.ts'
 import {type Pier, pierAt, pierFrom, PIERLESS, pierStands, PLANKS, planksAt} from '../src/shared/pomosty.ts'
 import {isWater, Terrain} from '../src/shared/worldgen.ts'
 import {TestGame} from './pomoc.ts'
@@ -196,6 +196,40 @@ describe('pomosty z krajobrazu', () => {
     expect(g.game.canStand(q.x, q.y)).toBe(false)
     show(pier)
     expect(world.walkable(q.x, q.y)).toBe(false)
+  })
+})
+
+describe('chodzenie nad jeziorem', () => {
+  const LAKE = {x: -40, y: -90}
+  /** Cała okolica, jaką klient trzyma w pamięci */
+  beforeEach(() => {
+    world.reset(g.world.gen.seed)
+    for (let dx = -2; dx <= 2; dx++)
+      for (let dy = -2; dy <= 2; dy++) world.addChunk(g.game.chunkInfo(chunkAt(LAKE.x + dx * CHUNK, LAKE.y + dy * CHUNK)))
+  })
+
+  it('z wody wychodzi się na każde pole brzegu, na którym da się stanąć', () => {
+    let tried = 0
+    const stuck: string[] = []
+    for (let x = LAKE.x - 60; x < LAKE.x + 60; x++)
+      for (let y = LAKE.y - 60; y < LAKE.y + 60; y++) {
+        if (!world.swims(x + 0.5, y + 0.5)) continue
+        for (const d of DIRS) {
+          const [tx, ty] = [x + DX[d], y + DY[d]]
+          if (isWater(world.kind(tx, ty)) || !world.walkable(tx + 0.5, ty + 0.5)) continue
+          tried++
+          const at = {x: x + 0.5, y: y + 0.5}
+          for (let i = 0; i < 60 && world.swims(at.x, at.y); i++) stepBy(at, DX[d] * 0.04, DY[d] * 0.04)
+          if (world.swims(at.x, at.y)) stuck.push(`${x},${y} ${d}`)
+        }
+      }
+    expect(tried).toBeGreaterThan(200)
+    expect(stuck).toEqual([])
+  })
+
+  it('kliknięcie na drugim końcu widocznej okolicy znajduje drogę dookoła wody', () => {
+    const path = findPath({x: -74.9, y: -143.35}, {x: 10.77, y: -84.65})
+    expect(path?.at(-1)).toEqual({x: 10.77, y: -84.65})
   })
 })
 
