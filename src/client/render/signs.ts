@@ -2,6 +2,7 @@ import {BoxGeometry, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, Quaterni
 import {PLOT} from '../../shared/balance.ts'
 import {countDirs, type Dir, dirsOf, DX, DY, hasDir, isDiagonal, opposite, SIDES, tileKey, tileOf} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
+import {naWysepce} from '../../shared/pierwszenstwo.ts'
 import {hash} from '../../shared/random.ts'
 import type {StationInfo, TownInfo} from '../../shared/protocol.ts'
 import {blizniak} from '../../shared/tramwaj.ts'
@@ -137,7 +138,7 @@ export class Signs {
     const {drugi} = perony(info)
     // Wąskie modele stoją na jezdni, a własne torowisko leży od niej wyżej
     const lift = info.layer === 'tram' && ulica(info.x, info.y) === 'wydzielone' ? ZANURZENIE : 0
-    const waski = info.waski && (drugi ? 'para' : 'jeden')
+    const waski = info.waski && (naWysepce(world, info) ? 'wyspa' : drugi ? 'para' : 'jeden')
     const level = levelOf(info.x, info.y) + (waski ? lift : 0)
     const key = `${waski}${drugi}` + `${info.level}${info.side}${info.layer}${info.name}${level.toFixed(2)}`
     const old = this.#stations.get(info.id)
