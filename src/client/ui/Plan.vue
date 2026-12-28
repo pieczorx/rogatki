@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {GOODS} from '../../shared/catalog/types.ts'
+import {say} from '../../shared/i18n/tlumacz.ts'
 import {TRACK_ERRORS, type TrackError} from '../../shared/rail.ts'
 import {actions, turnable, ui, useTool} from '../state.ts'
 import type {NazwaBryly} from './bryly.ts'
@@ -18,7 +19,7 @@ const cena = computed(() => plan.value?.cost ?? opis.value?.cena ?? null)
 const brakuje = computed(() => Math.max(0, (cena.value ?? 0) - (ui.me?.money ?? 0)))
 const blad = computed(() => {
   const e = plan.value?.error
-  return e ? (TRACK_ERRORS[e as TrackError] ?? e) : null
+  return e ? say(TRACK_ERRORS[e as TrackError] ?? e) : null
 })
 const sklad = computed(() => {
   const p = plan.value

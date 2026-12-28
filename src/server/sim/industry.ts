@@ -4,6 +4,7 @@ import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {distance} from '../../shared/geo.ts'
 import {DEPOT_ROOM, isRegional, REGION_GOODS, TRADERS} from '../../shared/handel.ts'
+import {msg} from '../../shared/i18n/tlumacz.ts'
 import type {Game} from '../game.ts'
 import {advanceOrders} from '../do/orders.ts'
 import type {Building, Player, Station, Train} from '../types.ts'
@@ -102,7 +103,8 @@ function store(g: Game, owner: Player, goods: Goods, n: number, last: boolean): 
   owner.depot[goods] = Math.min(DEPOT_ROOM, (owner.depot[goods] ?? 0) + n)
   g.tell(owner, {depot: owner.depot})
   g.world.touch('gracz', owner)
-  if (last && g.ready(owner, 'sklad', 4000)) g.toast(owner, `Do składu: ${GOODS[goods].name}, razem ${owner.depot[goods]}`, 'dobrze')
+  if (last && g.ready(owner, 'sklad', 4000))
+    g.toast(owner, msg('Do składu: {towar}, razem {n}', {towar: msg(GOODS[goods].name), n: owner.depot[goods]!}), 'dobrze')
 }
 
 export function exchangeCargo(g: Game, t: Train, s: Station, dt: number): {earned: number; moved: number} {

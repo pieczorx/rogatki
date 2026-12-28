@@ -1,5 +1,6 @@
 import {BUILD_RANGE, trackLimits, zl} from '../../shared/balance.ts'
 import {type Dir, DIRS, dirsOf, opposite, type Point} from '../../shared/geo.ts'
+import {say} from '../../shared/i18n/tlumacz.ts'
 import type {Layer} from '../../shared/rail.ts'
 import type {SignalInfo} from '../../shared/protocol.ts'
 import {planLoop, SIGNAL_COST, signalKey} from '../../shared/semafory.ts'
@@ -78,7 +79,7 @@ export const planPassing: Planner<'mijanka'> = (_tool, c) => {
   const at = trackNear(c.hover) ?? c.hover
   const layer: Layer = world.rail(at.x, at.y) || !world.tram(at.x, at.y) ? 'rail' : 'tram'
   const loop = planLoop(world, layer, at.x, at.y, trackLimits(ui.me?.level ?? 1))
-  if (typeof loop === 'string') return c.fail({cursor: {x: at.x, y: at.y, size: 1, color: RED}}, loop)
+  if (typeof loop === 'string' || !('path' in loop)) return c.fail({cursor: {x: at.x, y: at.y, size: 1, color: RED}}, say(loop))
   const {path, signals} = loop
   const land = quoteLand(world, ui.me?.id ?? 0, path)
   const bad = (error: string, badAt?: number): ReturnType<typeof c.fail> => c.fail({path: {tiles: path, bad: true, badAt}}, error)

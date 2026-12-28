@@ -3,7 +3,8 @@ import {DAY_MS, yearAt} from '../../shared/climate.ts'
 import type {FindGroup} from '../../shared/finds.ts'
 import {waterOf} from '../../shared/fish.ts'
 import {chunkAt, clamp, distance} from '../../shared/geo.ts'
-import {fill, FLAVORS, FORAGE, GROUPS, MAX_ORDERS, type Order, ORDER_SLOT_MS} from '../../shared/orders.ts'
+import {type Msg, msg, type Said} from '../../shared/i18n/tlumacz.ts'
+import {FLAVORS, FORAGE, GROUPS, MAX_ORDERS, type Order, ORDER_SLOT_MS} from '../../shared/orders.ts'
 import {hash, pick, type Random, sequence} from '../../shared/random.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Player, Station, Town, Train} from '../types.ts'
@@ -44,8 +45,8 @@ export function ordersAt(g: Game, p: Player, s: Station): Order[] {
         const far = distance(s.x, s.y, stop.x, stop.y)
         add({
           kind: 'goscie',
-          title: fill(group.title, need, town.name),
-          task: fill(group.task, need),
+          title: msg(group.title, {miasto: town.name}),
+          task: msg(group.task, {n: need}),
           joke: group.joke,
           need,
           reward: 120 + need * fare(far, 1) * 0.7,
@@ -59,7 +60,7 @@ export function ordersAt(g: Game, p: Player, s: Station): Order[] {
         const f = FLAVORS.tesciowa
         add({
           kind: 'tesciowa',
-          title: fill(f.title, 1, town.name),
+          title: msg(f.title, {miasto: town.name}),
           task: f.task,
           joke: f.joke,
           need: 1,
@@ -78,7 +79,7 @@ export function ordersAt(g: Game, p: Player, s: Station): Order[] {
         add({
           kind: 'objazd',
           title: f.title,
-          task: fill(f.task, need),
+          task: msg(f.task, {n: need}),
           joke: f.joke,
           need,
           reward: 130 * need * more,
@@ -90,7 +91,7 @@ export function ordersAt(g: Game, p: Player, s: Station): Order[] {
       makers.push(() => {
         const need = Math.round(clamp(12 + level * 4, 15, 120))
         const f = FLAVORS.towar
-        add({kind: 'towar', title: f.title, task: fill(f.task, need), joke: f.joke, need, reward: 150 + need * 9, time: 16 * MINUTE})
+        add({kind: 'towar', title: f.title, task: msg(f.task, {n: need}), joke: f.joke, need, reward: 150 + need * 9, time: 16 * MINUTE})
       })
   }
   makers.push(
@@ -100,20 +101,29 @@ export function ordersAt(g: Game, p: Player, s: Station): Order[] {
       const group: FindGroup = random() < 0.3 ? 'zguby' : groups[season]
       const need = group === 'zguby' ? 2 : 3 + Math.floor(random() * 2)
       const f = FORAGE[group]
-      add({kind: 'zbior', title: f.title, task: fill(f.task, need), joke: f.joke, need, reward: 70 * need * more, time: 12 * MINUTE, group})
+      add({
+        kind: 'zbior',
+        title: f.title,
+        task: msg(f.task, {n: need}),
+        joke: f.joke,
+        need,
+        reward: 70 * need * more,
+        time: 12 * MINUTE,
+        group
+      })
     },
     () => {
       const need = 6 + Math.floor(random() * 5)
       const f = FLAVORS.wyprawa
-      add({kind: 'wyprawa', title: f.title, task: fill(f.task, need), joke: f.joke, need, reward: 32 * need * more, time: 12 * MINUTE})
+      add({kind: 'wyprawa', title: f.title, task: msg(f.task, {n: need}), joke: f.joke, need, reward: 32 * need * more, time: 12 * MINUTE})
     },
     () => {
       const f = FLAVORS.kierowcy
-      add({kind: 'kierowcy', title: f.title, task: fill(f.task, 3), joke: f.joke, need: 3, reward: 260 * more, time: 16 * MINUTE})
+      add({kind: 'kierowcy', title: f.title, task: msg(f.task, {n: 3}), joke: f.joke, need: 3, reward: 260 * more, time: 16 * MINUTE})
     },
     () => {
       const f = FLAVORS.zdjecia
-      add({kind: 'zdjecia', title: f.title, task: fill(f.task, 2), joke: f.joke, need: 2, reward: 180 * more, time: 12 * MINUTE})
+      add({kind: 'zdjecia', title: f.title, task: msg(f.task, {n: 2}), joke: f.joke, need: 2, reward: 180 * more, time: 12 * MINUTE})
     },
     () => {
       const towns = [...g.world.towns.values()]
@@ -124,7 +134,7 @@ export function ordersAt(g: Game, p: Player, s: Station): Order[] {
       const f = FLAVORS.kurier
       add({
         kind: 'kurier',
-        title: fill(f.title, 1, town.name),
+        title: msg(f.title, {miasto: town.name}),
         task: f.task,
         joke: f.joke,
         need: 1,
@@ -139,7 +149,7 @@ export function ordersAt(g: Game, p: Player, s: Station): Order[] {
     makers.push(() => {
       const need = 2 + Math.floor(random() * 3)
       const f = FLAVORS.ryby
-      add({kind: 'ryby', title: f.title, task: fill(f.task, need), joke: f.joke, need, reward: 80 * need * more, time: 12 * MINUTE})
+      add({kind: 'ryby', title: f.title, task: msg(f.task, {n: need}), joke: f.joke, need, reward: 80 * need * more, time: 12 * MINUTE})
     })
   shuffle(makers, random)
   // Na stacji, z której coś jeździ, zawsze wisi też coś dla kolei
@@ -199,8 +209,8 @@ function concertFor(g: Game, s: Station, linked: [Town, Station][]): Order | nul
   const order: Order = {
     id: `koncert-${town.id}-${day}`,
     kind: 'wspolne',
-    title: fill(f.title, need, town.name),
-    task: fill(f.task, need),
+    title: msg(f.title, {miasto: town.name}),
+    task: msg(f.task, {n: need}),
     joke: f.joke,
     need,
     done: 0,
@@ -251,7 +261,10 @@ const save = (g: Game, p: Player): void => {
   g.world.touch('gracz', p)
 }
 
-function lose(g: Game, p: Player, o: Order, why: string): void {
+/** Tytuł jako wstawka: sam napis klient wziąłby za nazwę własną i nie przetłumaczył */
+const named = ({title}: Order): Said => (typeof title === 'string' ? msg(title) : title)
+
+function lose(g: Game, p: Player, o: Order, why: Msg): void {
   p.orders = p.orders.filter(one => one !== o)
   g.toast(p, why, 'zle')
   save(g, p)
@@ -263,7 +276,7 @@ function finish(g: Game, p: Player, o: Order): void {
   const reward = Math.round(o.reward * share)
   g.earn(p, reward)
   g.experience(p, 12 + Math.round(reward / 60))
-  g.toast(p, `${o.title}. Zrobione! +${reward} zł`, 'dobrze')
+  g.toast(p, msg('{zlecenie}. Zrobione! +{ile:zl}', {zlecenie: named(o), ile: reward}), 'dobrze')
   g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'brawo', player: p.id, text: 'Zlecenie zrobione!'})
   save(g, p)
   g.bump(p, 'zlecenia')
@@ -334,7 +347,7 @@ export function stepOrders(g: Game): void {
   for (const {player: p} of g.sessions.values()) {
     if (!p.orders.length) continue
     for (const o of p.orders) {
-      if (o.until < g.time) lose(g, p, o, `Po czasie: ${o.title}`)
+      if (o.until < g.time) lose(g, p, o, msg('Po czasie: {zlecenie}', {zlecenie: named(o)}))
       else if (o.kind === 'kurier' && p.riding === null && distance(p.x, p.y, o.place!.x + 0.5, o.place!.y + 0.5) < 4)
         advanceOrders(g, p, one => one === o)
     }

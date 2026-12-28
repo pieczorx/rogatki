@@ -2,6 +2,7 @@
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue'
 import {type ItemType, ITEMS} from '../../../shared/catalog/rzeczy.ts'
 import {deliveryFee, deliveryMs, SMS_LENGTH} from '../../../shared/handel.ts'
+import {say} from '../../../shared/i18n/tlumacz.ts'
 import type {Delivery, Friend, ShopDetails, Sms} from '../../../shared/protocol.ts'
 import {refreshPhone, talk} from '../../cechy/telefon.ts'
 import {act, actions, openPanel, phone, serverNow, toast, ui} from '../../state.ts'
@@ -182,7 +183,7 @@ const OPIS: Record<Delivery['state'], string> = {pakowanie: 'Pakuje się', 'w-dr
 
 const tytul = computed(() => {
   if (ekran.value === 'rozmowa') return osoba.value?.name ?? 'Rozmowa'
-  if (ekran.value === 'sklep') return stan.value?.shops.find(s => s.id === sklep.value?.id)?.name ?? 'Sklep'
+  if (ekran.value === 'sklep') return say(stan.value?.shops.find(s => s.id === sklep.value?.id)?.name ?? 'Sklep')
   return NAZWY[ekran.value]
 })
 </script>
@@ -346,7 +347,7 @@ const tytul = computed(() => {
             <button type="button" class="osoba" :data-start="i === 0 || undefined" @click="wejdz(s.id)">
               <span class="szyld"><Ikona znak="sklep" /></span>
               <span class="kto"
-                ><strong>{{ s.name }}</strong>
+                ><strong>{{ say(s.name) }}</strong>
                 <span class="skrot">{{ ile(s.far, 'pole', 'pola', 'pól') }} stąd</span></span
               >
               <Ikona znak="dalej" />
@@ -379,7 +380,7 @@ const tytul = computed(() => {
                 >Dokąd
                 <select v-model="dom" class="pole">
                   <option v-for="(h, i) in stan!.homes" :key="h.id" :value="i ? h.id : null">
-                    {{ h.name }}, {{ Math.round(Math.hypot(h.x - (ui.me?.x ?? 0), h.y - (ui.me?.y ?? 0))) }} pól stąd
+                    {{ say(h.name) }}, {{ Math.round(Math.hypot(h.x - (ui.me?.x ?? 0), h.y - (ui.me?.y ?? 0))) }} pól stąd
                   </option>
                 </select></label
               >
@@ -403,7 +404,7 @@ const tytul = computed(() => {
               <span class="etapy" aria-hidden="true"
                 ><i v-for="(e, i) in ETAPY" :key="e" :class="{jest: ETAPY.indexOf(d.state) >= i}"
               /></span>
-              <span class="skrot">{{ d.toName }}</span>
+              <span class="skrot">{{ say(d.toName) }}</span>
             </div>
             <button type="button" class="guzik" aria-label="Pokaż, gdzie" @click="(openPanel(null), actions.lookAt(d.x, d.y))">
               <Ikona znak="oko" />

@@ -258,7 +258,7 @@ export interface PhoneState {
   sms: Sms[]
   deliveries: Delivery[]
   /** Sklepy, w których gracz już był: tylko z nich da się zamówić */
-  shops: {id: number; name: string; type: string; far: number; x: number; y: number}[]
+  shops: {id: number; name: Msg; type: string; far: number; x: number; y: number}[]
   /** Własne budynki, pod które można zamawiać; najbliższe na początku */
   homes: {id: number; name: string; x: number; y: number}[]
   blocked: Friend[]

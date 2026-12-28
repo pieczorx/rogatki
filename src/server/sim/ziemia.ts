@@ -2,6 +2,7 @@ import {OFFLINE_MS, OFFLINE_SHARE} from '../../shared/balance.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {APPEAL_REACH, appealOf, type Around, fullIncome, RENT_SECONDS, tradeOf} from '../../shared/czynsz.ts'
 import {distance} from '../../shared/geo.ts'
+import {msg} from '../../shared/i18n/tlumacz.ts'
 import {canRenew} from '../../shared/ziemia.ts'
 import {expire, tellLater} from '../do/ziemia.ts'
 import type {Game} from '../game.ts'
@@ -116,7 +117,7 @@ export function comeBack(g: Game, p: Player): void {
   const paid = Math.floor((totalIncome(g, p.id) * away * OFFLINE_SHARE) / 60_000)
   if (paid > 0) {
     g.earn(p, paid)
-    tellLater(g, p, `Czynsz pod nieobecność: ${paid.toLocaleString('pl-PL')} zł`)
+    tellLater(g, p, msg('Czynsz pod nieobecność: {ile:zl}', {ile: paid}))
   }
 }
 
@@ -125,5 +126,5 @@ export function greet(g: Game, p: Player): void {
   for (const text of p.news.splice(0)) g.toast(p, text, 'info')
   let ending = 0
   for (const plot of g.world.land.get(p.id) ?? []) if (canRenew(g.world.parcel(plot)!.until, g.time)) ending++
-  if (ending) g.toast(p, `Kończą się akty własności: ${ending}. Kliknij swoją działkę i przedłuż.`, 'zle')
+  if (ending) g.toast(p, msg('Kończą się akty własności: {n}. Kliknij swoją działkę i przedłuż.', {n: ending}), 'zle')
 }

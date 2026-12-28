@@ -3,6 +3,7 @@ import {buildingType} from '../../shared/catalog/buildings.ts'
 import type {Goods} from '../../shared/catalog/types.ts'
 import {appealOf, customersOf, tradeOf} from '../../shared/czynsz.ts'
 import {chunkAt} from '../../shared/geo.ts'
+import {msg} from '../../shared/i18n/tlumacz.ts'
 import type {Game} from '../game.ts'
 import type {Building, Town} from '../types.ts'
 import type {TownSums} from '../world.ts'
@@ -89,7 +90,7 @@ export function moveIn(g: Game, t: Town, people: number): number {
     const n = Math.min(left, FAMILY, space(b))
     const owner = b.owner === null ? undefined : g.sessions.get(b.owner)?.player
     if (owner && !b.people && g.ready(owner, 'lokatorzy', 45_000))
-      g.toast(owner, `${buildingType(b.type).name}: są pierwsi lokatorzy`, 'dobrze')
+      g.toast(owner, msg('{dom}: są pierwsi lokatorzy', {dom: msg(buildingType(b.type).name)}), 'dobrze')
     b.people = (b.people ?? 0) + n
     g.world.touch('budynek', b)
     moved += n
@@ -104,7 +105,7 @@ export function moveIn(g: Game, t: Town, people: number): number {
     const here = chunkAt(t.x, t.y)
     for (const s of g.sessions.values())
       if (s.player.id === t.owner || s.chunks.has(here))
-        g.toast(s.player, `${t.name}: to już ${TOWN_RANKS[townRank(t.population)]![1]}`, 'dobrze')
+        g.toast(s.player, msg('{miasto}: to już {ranga}', {miasto: t.name, ranga: msg(TOWN_RANKS[townRank(t.population)]![1])}), 'dobrze')
   }
   return moved
 }

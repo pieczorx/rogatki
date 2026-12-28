@@ -1,5 +1,6 @@
 import {BUILD_RANGE, canUse, REACH, type Tool, TOOL_LEVEL} from '../../shared/balance.ts'
 import {type Dir, distance, inWorld, type Point} from '../../shared/geo.ts'
+import {msg} from '../../shared/i18n/tlumacz.ts'
 import type {Action, ActionResult} from '../../shared/protocol.ts'
 import {type Layer, MAX_TILES} from '../../shared/rail.ts'
 import {type Game, refuse} from '../game.ts'
@@ -19,7 +20,12 @@ const TOOL_NAMES: Record<Tool, string> = {
 }
 
 export const needTool = (p: Player, tool: Tool): void => {
-  if (!canUse(tool, p.level)) refuse(`${TOOL_NAMES[tool]} od poziomu ${TOOL_LEVEL[tool]}`)
+  if (!canUse(tool, p.level)) refuse(msg('{co} od poziomu {poziom}', {co: msg(TOOL_NAMES[tool]), poziom: TOOL_LEVEL[tool]}))
+}
+
+/** Rzecz z katalogu, do której trzeba dorosnąć */
+export const needLevel = (p: Player, {name, level = 1}: {name: string; level?: number}): void => {
+  if (level > p.level) refuse(msg('{co}: od poziomu {poziom}', {co: msg(name), poziom: level}))
 }
 
 export const needNear = (p: Player, x: number, y: number, range = BUILD_RANGE): void => {
@@ -42,7 +48,7 @@ export const tile = (x: unknown, y: unknown): Point => {
   return inWorld(p.x, p.y) ? p : refuse('Tam kończy się świat')
 }
 export const tiles = (v: unknown): Point[] => {
-  if (!Array.isArray(v) || !v.length || v.length > MAX_TILES) return refuse(`Naraz najwyżej ${MAX_TILES} pól`)
+  if (!Array.isArray(v) || !v.length || v.length > MAX_TILES) return refuse(msg('Naraz najwyżej {n} {n|pole|pola|pól}', {n: MAX_TILES}))
   return v.map((p: unknown) => (Array.isArray(p) ? tile(p[0], p[1]) : refuse('Złe pole')))
 }
 export const layer = (v: unknown): Layer => (v === 'tram' ? 'tram' : 'rail')

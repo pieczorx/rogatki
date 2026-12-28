@@ -6,6 +6,7 @@ import {ITEM_LIST, ITEMS, SHELVES, shelfOf, whatFor} from '../src/shared/catalog
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {DEFAULT_LOOK, GLASSES, HATS, OUTFITS} from '../src/shared/characters.ts'
 import {bagRoom, deliveryFee, deliveryMs, demand, PARCEL_MS, POOR, REGION_GOODS, SMS_KEPT, tradePrice} from '../src/shared/handel.ts'
+import {say} from '../src/shared/i18n/tlumacz.ts'
 import {TestGame} from './pomoc.ts'
 
 const {addShop, flatSpot, desertEast, visit} = steps
@@ -85,8 +86,7 @@ describe('sklep', () => {
     g.do(ala, {t: 'kup', shop: shop.id, item: 'kawa', count: 1})
     expect(ola.money).toBe(12)
     g.run(10)
-    const said = (): string[] =>
-      g.sent.filter(s => s.to === `gracz:${ola.id}` && s.event[0] === 'dymek').map(s => JSON.stringify(s.event[1]))
+    const said = (): string[] => g.sent.flatMap(s => (s.to === `gracz:${ola.id}` && s.event[0] === 'dymek' ? [say(s.event[1].text)] : []))
     expect(said().filter(t => t.includes('Prowizja'))).toHaveLength(0)
     g.game.join('ola', {name: 'ola', look: null})
     g.run(2)

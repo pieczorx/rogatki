@@ -10,6 +10,7 @@ import {
 } from '../../shared/balance.ts'
 import {cleanName} from '../../shared/characters.ts'
 import {bit, chunkAt, DIRS, dirsOf, dirTo, DX, DY, hasDir, opposite, type Point, tileKey, turn} from '../../shared/geo.ts'
+import {msg} from '../../shared/i18n/tlumacz.ts'
 import {checkTrack, isCrossing, type Layer, straightAxis, tileCost, TRACK_ERRORS, WIRE_COST} from '../../shared/rail.ts'
 import {isBuildable} from '../../shared/worldgen.ts'
 import {needNear, needReach, needTool} from './wejscie.ts'
@@ -168,7 +169,8 @@ export function buildStation(g: Game, p: Player, layer: Layer, x: number, y: num
     const s = w.stations.get(id)!
     if (s.layer === layer && Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) < STATION_SPACING) refuse('Za blisko innej stacji')
   }
-  if ([...w.stations.values()].filter(s => s.owner === p.id).length >= MAX_STATIONS) refuse(`Jedna osoba może mieć ${MAX_STATIONS} stacji`)
+  if ([...w.stations.values()].filter(s => s.owner === p.id).length >= MAX_STATIONS)
+    refuse(msg('Jedna osoba może mieć {n} {n|stację|stacje|stacji}', {n: MAX_STATIONS}))
   const side = ([turn(axis!, 2), turn(axis!, -2)] as const).find(d => {
     const at = {x: x + DX[d], y: y + DY[d]}
     const kind = w.kind(at.x, at.y)

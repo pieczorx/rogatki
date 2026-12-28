@@ -1,5 +1,6 @@
 import {PLOT} from '../../shared/balance.ts'
 import {chunkAt, inWorld} from '../../shared/geo.ts'
+import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
 import type {ParcelInfo} from '../../shared/protocol.ts'
 import {
   canRenew,
@@ -42,7 +43,7 @@ export function showParcels(g: Game, plots: readonly number[]): void {
 }
 
 /** Wiadomość o majątku: od razu, a nieobecnej osobie przy powrocie */
-export function tellLater(g: Game, p: Player, text: string): void {
+export function tellLater(g: Game, p: Player, text: Msg): void {
   if (g.isOnline(p.id)) g.toast(p, text, 'info')
   else {
     p.news.push(text)
@@ -67,7 +68,9 @@ export const landOf = (g: Game, p: Player): {land: number[]; plots: number} => (
 export function needRoom(g: Game, p: Player, more: number): void {
   const limit = plotLimit(p.level)
   if (more > 0 && countPlots(g, p.id) + more > limit)
-    refuse(`Na poziomie ${p.level} najwyżej ${limit} działek. Ziemia pod torami się nie liczy.`)
+    refuse(
+      msg('Na poziomie {poziom} najwyżej {n} {n|działka|działki|działek}. Ziemia pod torami się nie liczy.', {poziom: p.level, n: limit})
+    )
 }
 
 /** Ile kosztuje ziemia pod budowę. Odmawia, gdy ktoś nie sprzedaje. */
@@ -76,7 +79,7 @@ export function needLand(g: Game, p: Player, tiles: readonly {x: number; y: numb
 }
 
 export function agreed(g: Game, quote: LandQuote): LandQuote {
-  if (quote.blocked !== null) refuse(`Działka nie jest na sprzedaż: ${g.nameOf(g.world.parcel(quote.blocked)!.owner)}`)
+  if (quote.blocked !== null) refuse(msg('Działka nie jest na sprzedaż: {kto}', {kto: g.nameOf(g.world.parcel(quote.blocked)!.owner)}))
   return quote
 }
 
@@ -101,7 +104,7 @@ export function takeLand(g: Game, p: Player, quote: LandQuote, rail = true): voi
   showParcels(g, plots)
   for (const [seller, price] of sold) {
     g.earn(seller, price)
-    tellLater(g, seller, `${p.name} kupuje twoją ziemię za ${price.toLocaleString('pl-PL')} zł`)
+    tellLater(g, seller, msg('{imie} kupuje twoją ziemię za {cena:zl}', {imie: p.name, cena: price}))
     g.tell(seller, landOf(g, seller))
   }
   g.tell(p, landOf(g, p))
@@ -174,7 +177,7 @@ function buyPlot(g: Game, p: Player, plot: number, price: number): void {
   if (g.world.parcel(plot)?.owner === p.id) refuse('To już twoja ziemia')
   if (!sellable(g.world, plot)) refuse('Tu nie ma czego kupować')
   const quote = agreed(g, quotePlots(g.world, p.id, [plot]))
-  if (!(quote.cost <= price)) refuse(`Cena wzrosła do ${quote.cost.toLocaleString('pl-PL')} zł`)
+  if (!(quote.cost <= price)) refuse(msg('Cena wzrosła do {cena:zl}', {cena: quote.cost}))
   needRoom(g, p, quote.buy.length)
   g.charge(p, quote.cost)
   takeLand(g, p, quote, false)

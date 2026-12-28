@@ -1,5 +1,6 @@
 import {hornRange, SHOUT_RANGE} from '../../shared/balance.ts'
 import {chunkAt, clamp, distance, type Point, tileKey} from '../../shared/geo.ts'
+import {msg} from '../../shared/i18n/tlumacz.ts'
 import {headTile} from '../../shared/motion.ts'
 import type {CrossingCategory} from '../../shared/protocol.ts'
 import type {Game} from '../game.ts'
@@ -141,7 +142,8 @@ export function bump(g: Game, t: Train, o: Obstacle): void {
   if (owner && bill) {
     const paid = Math.min(bill, Math.max(0, owner.money))
     g.earn(owner, -paid)
-    if (g.isOnline(owner.id)) g.toast(owner, `${t.name}: auto na przejeździe. Naprawa ${paid} zł.`, 'zle')
+    if (g.isOnline(owner.id))
+      g.toast(owner, msg('{pociag}: auto na przejeździe. Naprawa {koszt:zl}.', {pociag: t.name, koszt: paid}), 'zle')
   }
   g.out.chunk(chunkAt(o.x, o.y), 'efekt', {t: 'bum', x: o.x, y: o.y, train: t.id, kind: o.kind, variant: o.variant})
 }

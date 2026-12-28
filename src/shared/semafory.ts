@@ -1,4 +1,5 @@
 import {countDirs, type Dir, DX, DY, opposite, type Point, tileKey, turn} from './geo.ts'
+import {msg, type Said} from './i18n/tlumacz.ts'
 import {checkTrack, chooseExit, exits, type Layer, straightAxis, type Steer, type TileView, TRACK_ERRORS, type TrackLimits} from './rail.ts'
 
 /** Liczby i reguły wspólne dla semaforów, mijanek i kraks. Serwer i klient liczą z nich to samo. */
@@ -75,11 +76,11 @@ export interface Loop {
  * Mijanka przy prostym torze: równoległy tor po prawej ręce jednego z kierunków i po semaforze przed każdą zwrotnicą.
  * Każdy pociąg ma wtedy swój tor po prawej, a z przeciwka nikt nie wjedzie. Zwraca powód, gdy się nie da.
  */
-export function planLoop(view: TileView, layer: Layer, x: number, y: number, limits: TrackLimits): Loop | string {
+export function planLoop(view: TileView, layer: Layer, x: number, y: number, limits: TrackLimits): Loop | Said {
   const mask = (px: number, py: number): number => (layer === 'rail' ? view.rail(px, py) : view.tram(px, py))
-  if (!mask(x, y)) return 'Mijanka powstaje na torze: wskaż prosty odcinek'
+  if (!mask(x, y)) return msg('Mijanka powstaje na torze: wskaż prosty odcinek')
   const axis = straightAxis(mask(x, y))
-  if (axis === null || countDirs(mask(x, y)) !== 2) return 'Tu tor nie biegnie prosto'
+  if (axis === null || countDirs(mask(x, y)) !== 2) return msg('Tu tor nie biegnie prosto')
   const straight = (1 << axis) | (1 << opposite(axis))
   // Przed każdą zwrotnicą zostaje jeszcze pole na semafor, stąd -1
   const reach = (d: Dir): number => {
@@ -88,8 +89,8 @@ export function planLoop(view: TileView, layer: Layer, x: number, y: number, lim
     return n - 1
   }
   const [back, fore] = [reach(opposite(axis)), reach(axis)]
-  if (back + fore < LOOP_MIN) return `Za krótka prosta. Potrzeba ${LOOP_MIN + 3} pól bez łuków i zwrotnic.`
-  let why = 'Obok toru nie ma miejsca'
+  if (back + fore < LOOP_MIN) return msg('Za krótka prosta. Potrzeba {n} {n|pola|pól|pól} bez łuków i zwrotnic.', {n: LOOP_MIN + 3})
+  let why = msg('Obok toru nie ma miejsca')
   for (let size = Math.min(LOOP_SIZE, back + fore); size >= LOOP_MIN; size -= 2) {
     // Środek mijanki możliwie blisko wskazanego pola
     const from = Math.max(-back, Math.min(fore - size, -Math.floor(size / 2)))
@@ -108,7 +109,7 @@ export function planLoop(view: TileView, layer: Layer, x: number, y: number, lim
       if (path.slice(1, -1).some(q => mask(q.x, q.y))) continue
       const check = checkTrack(view, layer, path, limits)
       if (check.error) {
-        why = TRACK_ERRORS[check.error]
+        why = msg(TRACK_ERRORS[check.error])
         continue
       }
       const signals = [
@@ -118,7 +119,7 @@ export function planLoop(view: TileView, layer: Layer, x: number, y: number, lim
         {...at(first + 1), dir: opposite(d)}
       ]
       if (layer === 'rail' && signals.some(s => view.road(s.x, s.y))) {
-        why = 'Semafor nie stanie na przejeździe'
+        why = msg('Semafor nie stanie na przejeździe')
         continue
       }
       return {path, signals, cost: check.cost + SIGNAL_COST * signals.length}

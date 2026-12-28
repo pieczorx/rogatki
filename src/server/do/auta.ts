@@ -2,6 +2,7 @@ import {type AutoType, autoType} from '../../shared/catalog/auta.ts'
 import {BUILDINGS, buildingType} from '../../shared/catalog/buildings.ts'
 import {ITEMS} from '../../shared/catalog/rzeczy.ts'
 import {chunkAt, distance} from '../../shared/geo.ts'
+import {msg} from '../../shared/i18n/tlumacz.ts'
 import {
   CAN_FILLS,
   carsAt,
@@ -23,7 +24,7 @@ import {bringBack, crewOf, dropAuto, finish, fleetOf, getIn, getOut, own, parkin
 import {accuse} from '../sim/policja.ts'
 import {homeOf} from '../sim/wypadki.ts'
 import type {Auto, Building, Player} from '../types.ts'
-import {type Doer, int, text} from './wejscie.ts'
+import {type Doer, int, needLevel, text} from './wejscie.ts'
 
 const autoOf = (g: Game, id: number): Auto => g.world.autos.get(id) ?? refuse('Nie ma takiego auta')
 const mine = (g: Game, p: Player, id: number): Auto => {
@@ -33,15 +34,14 @@ const mine = (g: Game, p: Player, id: number): Auto => {
 const needDoor = (p: Player, a: Auto): void => {
   if (distance(p.x, p.y, a.x, a.y) > DOOR + 0.5) refuse('Podejdź do auta')
 }
-const zl = (n: number): string => `${n.toLocaleString('pl-PL')} zł`
 
 function buy(g: Game, p: Player, shop: number, id: string, color: string): number {
   const b = g.world.buildings.get(shop) ?? refuse('Nie ma takiego salonu')
   const type = carsAt(b.type).find(a => a.id === id) ?? refuse('Tego tu nie sprzedają')
   if (farFrom(buildingType(b.type), b, p.x, p.y) > 5) refuse('Podejdź do salonu')
-  if (type.level > p.level) refuse(`${type.name}: od poziomu ${type.level}`)
+  needLevel(p, type)
   const f = fleetOf(g)
-  if ((f.owned.get(p.id)?.size ?? 0) >= MAX_AUTOS) refuse(`Najwyżej ${MAX_AUTOS} aut. Sprzedaj któreś.`)
+  if ((f.owned.get(p.id)?.size ?? 0) >= MAX_AUTOS) refuse(msg('Najwyżej {n} {n|auto|auta|aut}. Sprzedaj któreś.', {n: MAX_AUTOS}))
   const spot = parkingNear(g, p.x, p.y, type.id) ?? refuse('Nie ma gdzie postawić auta')
   const margin = marginFor(b, p.id)
   g.charge(p, type.price * (1 + margin))
@@ -81,7 +81,7 @@ function board(g: Game, p: Player, id: number): void {
     if (a.owner !== p.id && !boss.friends.includes(p.id)) refuse('Wozi tylko znajomych')
     if (Math.abs(a.v) > 1) refuse('Nie wskakuj w biegu')
     if (crewOf(g, a).size >= type.seats) refuse('Komplet. Bagażnik się nie liczy.')
-  } else if (a.owner !== p.id) refuse(`To auto ma właściciela: ${g.nameOf(a.owner)}`)
+  } else if (a.owner !== p.id) refuse(msg('To auto ma właściciela: {kto}', {kto: g.nameOf(a.owner)}))
   // Właściciel znalazł swoje, zanim zrobiła to policja
   else if (a.stolen) {
     delete a.stolen
@@ -105,7 +105,8 @@ function fill(g: Game, p: Player, stand: number): void {
   const a = p.auto === null ? undefined : g.world.autos.get(p.auto)
   if (!a || a.driver?.kind !== 'gracz' || a.driver.id !== p.id) return refuse('Podjedź autem')
   const car = autoType(a.type)
-  if (car.fuel !== type.fuel) refuse(`${car.name} tego nie pije. Szukaj: ${FUELS[car.fuel].name.toLowerCase()}.`)
+  if (car.fuel !== type.fuel)
+    refuse(msg('{auto} tego nie pije. Szukaj: {paliwo}.', {auto: msg(car.name), paliwo: msg(FUELS[car.fuel].name.toLowerCase())}))
   if (farFrom(type, b, a.x, a.y) > HOSE) refuse('Wąż nie sięga, podjedź bliżej')
   if (Math.abs(a.v) > 0.3) refuse('Najpierw stań')
   if (a.fuel > 0.99) refuse('Pełno. Więcej się nie zmieści.')
@@ -114,7 +115,7 @@ function fill(g: Game, p: Player, stand: number): void {
 
 /** Kanister, powerbank albo butla: dolewa z ręki tam, gdzie auto stanęło */
 function pour(g: Game, p: Player, item: string): void {
-  if (!p.items[item]) refuse(`Nie masz: ${ITEMS.get(item)?.name ?? item}`)
+  if (!p.items[item]) refuse(msg('Nie masz: {co}', {co: msg(ITEMS.get(item)?.name ?? item)}))
   const fits = (a: Auto): boolean => FUELS[autoType(a.type).fuel].can === item
   let a = p.auto === null ? undefined : g.world.autos.get(p.auto)
   if (!a) {
@@ -198,7 +199,7 @@ function steal(g: Game, p: Player, id: number): void {
   a.alarm = true
   showAuto(g, a)
   const owner = g.world.players.get(a.owner)
-  if (owner) g.toast(owner, `Alarm! Ktoś grzebie przy twoim aucie: ${autoType(a.type).name}`, 'zle')
+  if (owner) g.toast(owner, msg('Alarm! Ktoś grzebie przy twoim aucie: {auto}', {auto: msg(autoType(a.type).name)}), 'zle')
 }
 
 /** Co kilka taktów: wytrych puszcza albo złodziej się rozmyślił */
@@ -222,7 +223,7 @@ export function stepPicks(g: Game): void {
     f.stolen.add(a)
     getIn(g, p, a)
     const owner = g.world.players.get(a.owner)
-    if (owner) g.toast(owner, `Skradzione: ${autoType(a.type).name}. Policja już jedzie.`, 'zle')
+    if (owner) g.toast(owner, msg('Skradzione: {auto}. Policja już jedzie.', {auto: msg(autoType(a.type).name)}), 'zle')
     accuse(g, p, 'kradziez')
   }
   // Alarm wyje jeszcze chwilę po odjeździe, a potem siada mu bateria
@@ -241,7 +242,7 @@ function sell(g: Game, p: Player, id: number): void {
   const price = resale(autoType(a.type))
   dropAuto(g, a)
   g.earn(p, price)
-  g.toast(p, `Sprzedane: ${autoType(a.type).name}, ${zl(price)}`, 'dobrze')
+  g.toast(p, msg('Sprzedane: {auto}, {cena:zl}', {auto: msg(autoType(a.type).name), cena: price}), 'dobrze')
 }
 
 /** Kupno, wsiadanie, tankowanie, laweta i kradzież aut */

@@ -151,6 +151,6 @@ export function pages(root: string, inserts: Inserts = {}): (req: IncomingMessag
     }
     const lost = [...site.entries()].find(([, s]) => s.file.endsWith('404.html') && s.lang === langOf(path))?.[1]
     if (lost) send(req, res, await document(lost, req.headers), 404, 'no-cache', true)
-    else res.writeHead(404, {'content-type': 'text/plain; charset=utf-8'}).end('Nie ma takiej strony')
+    else res.writeHead(404, {'content-type': 'text/plain; charset=utf-8'}).end('404')
   }
 }

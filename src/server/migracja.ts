@@ -1,5 +1,6 @@
 import {START_MONEY} from '../shared/balance.ts'
 import {wardrobeWith} from '../shared/catalog/rzeczy.ts'
+import {type Msg, msg} from '../shared/i18n/tlumacz.ts'
 import type {Store} from './store.ts'
 import {freshHobby, type Player} from './types.ts'
 
@@ -40,6 +41,23 @@ export function carryOver(old: Player): Player {
     auto: null,
     wanted: null
   }
+}
+
+/**
+ * Zlecenia i wieści o majątku zapisywały się kiedyś jako gotowe polskie zdania. Wracają do wzoru ze wstawkami,
+ * bo tylko taki klient umie przełożyć.
+ */
+export function unfill(p: Player): void {
+  for (const o of p.orders) {
+    const {title, task, need, place} = o
+    if (typeof title === 'string' && place && title.endsWith(`: ${place.name}`))
+      o.title = msg(`${title.slice(0, -place.name.length)}{miasto}`, {miasto: place.name})
+    if (typeof task === 'string' && task.includes(` ${need} `)) o.task = msg(task.replace(` ${need} `, ' {n} '), {n: need})
+  }
+  p.news = p.news.map((text): Msg => {
+    const [, imie, cena] = (typeof text === 'string' && /^(.+) kupuje twoją ziemię za ([\d\s]+) zł$/.exec(text)) || []
+    return imie && cena ? msg('{imie} kupuje twoją ziemię za {cena:zl}', {imie, cena: Number(cena.replaceAll(/\s/g, ''))}) : text
+  })
 }
 
 /** Stary świat trafia do pliku obok, a w bazie zostają sami gracze. Zwraca true, gdy zaczęto od nowa. */

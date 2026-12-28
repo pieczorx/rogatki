@@ -5,6 +5,7 @@ import type {FindId} from '../shared/finds.ts'
 import type {FishId} from '../shared/fish.ts'
 import type {Dir} from '../shared/geo.ts'
 import type {Stat} from '../shared/goals.ts'
+import type {Msg} from '../shared/i18n/tlumacz.ts'
 import type {Motion} from '../shared/motion.ts'
 import type {Order} from '../shared/orders.ts'
 import type {AutoDriver, CarInfo, CrossingCategory, ObstacleKind, ServerEvents, Sms, TrainStatus, Wanted} from '../shared/protocol.ts'
@@ -45,7 +46,7 @@ export interface Hobby {
   /** Ułamki złotówek z czynszu, które jeszcze się nie uzbierały */
   owed: number
   /** Co się stało z majątkiem, gdy nikogo nie było przy komputerze */
-  news: string[]
+  news: Msg[]
   /** Towar z własnych pociągów idzie do składu, a nie na sprzedaż */
   hoard: boolean
   /** Rzecz, którą się chwali */

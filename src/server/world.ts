@@ -27,7 +27,7 @@ import {TRADERS} from '../shared/handel.ts'
 import type {Layer, TileView} from '../shared/rail.ts'
 import {type Deposit, type Terrain, type Village, VILLAGE_REACH, WorldGen} from '../shared/worldgen.ts'
 import {type LandView, plotsUnder} from '../shared/ziemia.ts'
-import {moveToNewWorld, WORLD_VERSION} from './migracja.ts'
+import {moveToNewWorld, unfill, WORLD_VERSION} from './migracja.ts'
 import type {Changes, Kind, Store} from './store.ts'
 import {
   type Auto,
@@ -223,6 +223,7 @@ export class World implements TileView, LandView {
       // Kto był w pociągu, gdy serwer padł, wraca na nogi obok niego
       p.riding = p.auto = p.wanted = null
       p.wardrobe = wardrobeWith(p.wardrobe, p.look)
+      unfill(p)
       this.players.set(p.id, p)
       this.playersByKey.set(p.key, p.id)
     }

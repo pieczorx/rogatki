@@ -1,4 +1,5 @@
 import {chunkAt, countDirs, type Dir, DX, DY, hasDir, opposite, type Point, tileKey, turnBetween} from '../../shared/geo.ts'
+import {msg} from '../../shared/i18n/tlumacz.ts'
 import {brakingDistance, headingAt, type Motion, reverse, segmentLength, tileAt} from '../../shared/motion.ts'
 import type {SignalInfo} from '../../shared/protocol.ts'
 import {exits, type Layer} from '../../shared/rail.ts'
@@ -456,13 +457,17 @@ function untangle(g: Game): void {
       t.next = (t.next + 1) % Math.max(1, t.stops.length)
       redirect(g, t)
       if (owner && g.ready(owner, 'mijanka', NAG_MS))
-        g.toast(owner, `${t.name} i ${foe.name} stoją nos w nos i nie mają gdzie się minąć. Pomoże mijanka.`, 'zle')
+        g.toast(
+          owner,
+          msg('{pociag} i {drugi} stoją nos w nos i nie mają gdzie się minąć. Pomoże mijanka.', {pociag: t.name, drugi: foe.name}),
+          'zle'
+        )
     } else if (late > 4 * PATIENCE_MS && !foe.motion.v) {
       // Ktoś po prostu tu zaparkował: laweta, a jak nie ma gdzie, to może da się objechać
       if (tow(g, foe, new Set([...course(g, t, FAR), ...g.track.under(t)]))) continue
       redirect(g, t)
       if (owner && g.ready(owner, 'zawalidroga', NAG_MS))
-        g.toast(owner, `${t.name} czeka, bo tor zajmuje ${foe.name} (${g.nameOf(foe.owner)}).`)
+        g.toast(owner, msg('{pociag} czeka, bo tor zajmuje {drugi} ({kto}).', {pociag: t.name, drugi: foe.name, kto: g.nameOf(foe.owner)}))
     }
   }
 }
@@ -494,8 +499,8 @@ function payday(g: Game): void {
   for (const [id, {tory, bilety}] of g.track.income) {
     const p = g.world.players.get(id)
     if (!p || !g.isOnline(id)) continue
-    if (tory >= 1) g.toast(p, `+${Math.round(tory)} zł za twoje tory`, 'dobrze')
-    if (bilety >= 1) g.toast(p, `+${Math.round(bilety)} zł z biletów innych graczy`, 'dobrze')
+    if (tory >= 1) g.toast(p, msg('+{ile:zl} za twoje tory', {ile: tory}), 'dobrze')
+    if (bilety >= 1) g.toast(p, msg('+{ile:zl} z biletów innych graczy', {ile: bilety}), 'dobrze')
   }
   g.track.income.clear()
 }

@@ -13,6 +13,7 @@ import {
   stampsHere
 } from '../../shared/album.ts'
 import {chunkAt, distance} from '../../shared/geo.ts'
+import {msg} from '../../shared/i18n/tlumacz.ts'
 import {headTile} from '../../shared/motion.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Player} from '../types.ts'
@@ -73,6 +74,6 @@ export function photograph(g: Game, p: Player, stamp: StampId): PageId | undefin
   g.tell(p, {pages: p.pages})
   g.earn(p, PAGES[page].reward)
   g.experience(p, 40)
-  g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'brawo', player: p.id, text: `Pełna strona: ${PAGES[page].name}!`})
+  g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'brawo', player: p.id, text: msg('Pełna strona: {strona}!', {strona: msg(PAGES[page].name)})})
   return page
 }

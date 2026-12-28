@@ -3,6 +3,7 @@ import {buildingType} from '../../shared/catalog/buildings.ts'
 import {cleanName} from '../../shared/characters.ts'
 import {distance, DX, DY, SIDES} from '../../shared/geo.ts'
 import {COBBLES, improves} from '../../shared/drogi.ts'
+import {msg} from '../../shared/i18n/tlumacz.ts'
 import type {RankingRow, TownDetails} from '../../shared/protocol.ts'
 import {isBuildable, Terrain} from '../../shared/worldgen.ts'
 import {landPrice, plotAt, quotePlots} from '../../shared/ziemia.ts'
@@ -56,10 +57,10 @@ export function electMayor(g: Game, t: Town): void {
   const old = t.owner === null ? undefined : g.world.players.get(t.owner)
   t.owner = best
   proclaim(g, t)
-  if (old) g.toast(old, `${t.name}: rządzi tu już ktoś inny`, 'zle')
+  if (old) g.toast(old, msg('{miasto}: rządzi tu już ktoś inny', {miasto: t.name}), 'zle')
   const mayor = best === null ? undefined : g.world.players.get(best)
   if (!mayor) return
-  g.toast(mayor, `${t.name}: urząd burmistrza jest twój`, 'dobrze')
+  g.toast(mayor, msg('{miasto}: urząd burmistrza jest twój', {miasto: t.name}), 'dobrze')
   let ruled = 0
   for (const other of g.world.towns.values()) if (other.owner === mayor.id) ruled++
   // Licznik pamięta najlepszy wynik, więc oddawanie i odbieranie jednej wsi niczego nie nabija
@@ -75,7 +76,7 @@ export function found(g: Game, p: Player, x: number, y: number, name: string): n
   const w = g.world
   const clean = cleanName(name, '', TOWN_NAME) || refuse('Osada potrzebuje nazwy')
   for (const t of w.towns.values()) {
-    if (distance(t.x, t.y, x, y) < FOUND_SPACING) refuse(`Za blisko: ${t.name}`)
+    if (distance(t.x, t.y, x, y) < FOUND_SPACING) refuse(msg('Za blisko: {miasto}', {miasto: t.name}))
     if (t.name.toLowerCase() === clean.toLowerCase()) refuse('Taka nazwa już jest na mapie')
   }
   const market = new Set<number>()

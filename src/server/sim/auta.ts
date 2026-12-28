@@ -18,6 +18,7 @@ import {
   STOLEN_MS,
   topAt
 } from '../../shared/jazda.ts'
+import {msg} from '../../shared/i18n/tlumacz.ts'
 import type {AutoDriver} from '../../shared/protocol.ts'
 import {plotAt} from '../../shared/ziemia.ts'
 import type {Game} from '../game.ts'
@@ -310,7 +311,7 @@ function splash(g: Game, p: Player, a: Auto, x: number, y: number): void {
   }
   sendBack(g, p, a, fleetOf(g).wheels.get(a.id)!)
   showAuto(g, a)
-  g.toast(p, `Laweta z nurkiem: ${bill.toLocaleString('pl-PL')} zł`, 'zle')
+  g.toast(p, msg('Laweta z nurkiem: {ile:zl}', {ile: bill}), 'zle')
 }
 
 /** Położenie prowadzonego auta przysłane przez kierowcę */
@@ -569,7 +570,7 @@ function stepPumps(g: Game): void {
     showAuto(g, a)
     if (a.fuel < 1) continue
     pumps.delete(id)
-    g.toast(p, `Do pełna: ${pump.paid.toLocaleString('pl-PL')} zł`, 'dobrze')
+    g.toast(p, msg('Do pełna: {ile:zl}', {ile: pump.paid}), 'dobrze')
     finish(g, p, pump)
   }
 }
@@ -587,7 +588,7 @@ export function finish(g: Game, p: Player, pump: Pump): void {
 // --- Skradzione i porzucone ---
 
 /** Skradzione auto wraca pod dom właściciela, z tym samym bakiem co przed kradzieżą */
-export function bringBack(g: Game, a: Auto, extra = ''): void {
+export function bringBack(g: Game, a: Auto, text = 'Odzyskane: {auto}.', ile = 0): void {
   const f = fleetOf(g)
   f.stolen.delete(a)
   for (const p of crewOf(g, a)) getOut(g, p)
@@ -601,12 +602,12 @@ export function bringBack(g: Game, a: Auto, extra = ''): void {
   g.world.touch('auto', a)
   showAuto(g, a)
   const owner = g.world.players.get(a.owner)
-  if (owner) g.toast(owner, `Odzyskane: ${autoType(a.type).name}.${extra}`, 'dobrze')
+  if (owner) g.toast(owner, msg(text, {auto: msg(autoType(a.type).name), ile}), 'dobrze')
 }
 
 function stepStreet(g: Game): void {
   const {street, stolen} = fleetOf(g)
-  for (const a of stolen) if (a.stolen!.at + STOLEN_MS < g.time) bringBack(g, a, ' Złodziejowi skończyły się pomysły.')
+  for (const a of stolen) if (a.stolen!.at + STOLEN_MS < g.time) bringBack(g, a, 'Odzyskane: {auto}. Złodziejowi skończyły się pomysły.')
   for (const [id, until] of street) {
     if (until > g.time) continue
     street.delete(id)

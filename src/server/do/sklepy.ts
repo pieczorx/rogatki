@@ -1,4 +1,3 @@
-import {zl} from '../../shared/balance.ts'
 import {autoType} from '../../shared/catalog/auta.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {FUELS, isWear, type ItemType, ITEMS, shelfOf} from '../../shared/catalog/rzeczy.ts'
@@ -17,6 +16,7 @@ import {
   TRADERS,
   TRUNK_REACH
 } from '../../shared/handel.ts'
+import {msg} from '../../shared/i18n/tlumacz.ts'
 import type {ShopDetails} from '../../shared/protocol.ts'
 import {type Game, refuse} from '../game.ts'
 import {startle} from '../sim/crossings.ts'
@@ -24,7 +24,7 @@ import {calm} from '../sim/events.ts'
 import {biomeAt, offerAt, sellAt} from '../sim/rynek.ts'
 import type {Building, Player} from '../types.ts'
 import {addGear} from './fun.ts'
-import {amount, type Doer, int, needReach, text} from './wejscie.ts'
+import {amount, type Doer, int, needLevel, needReach, text} from './wejscie.ts'
 
 /** Tyle odwiedzonych sklepów pamięta telefon */
 const KNOWN_SHOPS = 40
@@ -108,7 +108,8 @@ export function stepTills(g: Game): void {
     if (!owner || g.time - till.since < TILL_MS) continue
     tills.get(g)!.delete(id)
     const n = till.clients.size
-    g.toast(owner, `Prowizja ze sklepów: +${zl(till.sum)}${n > 1 ? `, klienci: ${n}` : ''}`, 'dobrze')
+    const text = n > 1 ? 'Prowizja ze sklepów: +{ile:zl}, klienci: {n}' : 'Prowizja ze sklepów: +{ile:zl}'
+    g.toast(owner, msg(text, {ile: till.sum, n}), 'dobrze')
   }
 }
 
@@ -119,9 +120,9 @@ export const owns = (p: Player, i: ItemType): boolean =>
 
 /** Czy ta osoba może to teraz kupić w tej liczbie; odmawia z powodem */
 export function needBuyable(p: Player, i: ItemType, count: number): void {
-  if ((i.level ?? 1) > p.level) refuse(`${i.name}: od poziomu ${i.level}`)
+  needLevel(p, i)
   if (i.once) {
-    if ((p.items[i.id] ?? 0) + count > POCKET) refuse(`Kieszeń mieści ${POCKET} takich sztuk`)
+    if ((p.items[i.id] ?? 0) + count > POCKET) refuse(msg('Kieszeń mieści {n} {n|taką sztukę|takie sztuki|takich sztuk}', {n: POCKET}))
   } else if (owns(p, i)) refuse('To już masz')
   else if (count > 1) refuse('Wystarczy jedna sztuka')
 }
@@ -180,7 +181,7 @@ function buyGoods(g: Game, p: Player, id: number, goods: Goods, count: number): 
   if (REGION_GOODS[biomeAt(g, b.x, b.y)] !== goods) refuse('Tego towaru tu nie mają')
   if ((b.stock[goods] ?? 0) < count) refuse('Tyle nie mają. Zaraz dowiozą.')
   const free = bagRoom(p.items, trunkNear(g, p)) - loadOf(p.bag)
-  if (count > free) refuse(free > 0 ? `W plecaku zostało miejsce na ${free}` : 'Plecak pełny')
+  if (count > free) refuse(free > 0 ? msg('W plecaku zostało miejsce na {n}', {n: free}) : 'Plecak pełny')
   const price = Math.round(localPrice(goods) * (1 + cutFor(b, p)))
   g.charge(p, price * count)
   payOwner(g, b, p, (price - localPrice(goods)) * count)
