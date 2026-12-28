@@ -1066,7 +1066,7 @@ export const MEMY: Record<string, ProjektStatku> = {
         [m2, 2.2, 1],
         [m3, 1.9, 0.72]
       ] as const) {
-        rejowy(a, x + 0.07, y, 1.8 * k, 1.2 * k, {color: czarny, belly: 0.22, reja: '#3f3028', ...(x === m2 ? {znak: 'czaszka'} : {})})
+        rejowy(a, x + 0.07, y, 1.8 * k, 1.2 * k, {color: czarny, belly: 0.22, reja: '#3f3028', ...(x !== m3 && {znak: 'czaszka'})})
         rejowy(a, x + 0.06, y + 0.78 * k + 0.06, 1.35 * k, 0.74 * k, {color: shade(czarny, 1.15), belly: 0.2, reja: '#3f3028'})
       }
       for (const [i, dx] of [0.1, 0.52].entries()) fok(a, a.x(1) + dx, 0.95 + i * 0.16, 1.7 + i * 0.3, 0.9, a.x(1) + dx - m1 - 0.08, czarny)

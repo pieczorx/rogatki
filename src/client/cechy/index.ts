@@ -16,6 +16,7 @@ import {salony} from './salony.ts'
 import {sklepy} from './sklepy.ts'
 import {statki} from './statki.ts'
 import {telefon} from './telefon.ts'
+import {zabawki} from './zabawki.ts'
 import {ziemia} from './ziemia.ts'
 
 /** Kolejność ma znaczenie tylko dla `select` i `move`: pierwsza, która się zgłosi, wygrywa */
@@ -38,5 +39,6 @@ export const noweCechy = (m: Miejsce): Cecha[] =>
     pasazerowie,
     salony,
     granice,
-    cel
+    cel,
+    zabawki
   ].map(make => make(m))

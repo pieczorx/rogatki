@@ -29,7 +29,7 @@ Style w plikach `.vue` nie działają, bo komponenty nie trafiają do przegląda
 
 ## Numery stron
 
-`start`, `gra`, `wiki`, `wiki/<poradnik>`, `baza`, `baza/<dział>`, `baza/<dział>/<rzecz>`, `ranking`, `prywatnosc`, `regulamin`, `cookies`, `kontakt`, `404`. Odnośnik to zawsze `href('wiki/pierwsze-kroki')`, nigdy adres wpisany ręcznie. Zły numer zatrzymuje budowanie.
+`start`, `gra`, `wiki`, `wiki/<poradnik>`, `baza`, `baza/<dział>`, `baza/<dział>/<rzecz>`, `ranking`, `prywatnosc`, `regulamin`, `cookies`, `usuwanie`, `kontakt`, `404`. Odnośnik to zawsze `href('wiki/pierwsze-kroki')`, nigdy adres wpisany ręcznie. Zły numer zatrzymuje budowanie.
 
 Działy bazy: `pociagi`, `tramwaje`, `auta`, `domy`, `cuda`, `sklepy`, `mosty`, `drogi`, `krainy`, `cuda-natury`, `przedmioty`, `towary`, `zwierzeta`, `ryby`, `znaleziska`, `stroje`. Obrazek rzeczy leży pod `/obrazy/<dział>/<id>.webp`, 640×480, na przezroczystym tle.
 
@@ -42,7 +42,7 @@ Działy bazy: `pociagi`, `tramwaje`, `auta`, `domy`, `cuda`, `sklepy`, `mosty`, 
 adres: first-steps
 tytul: First steps in Rogatki: from zero to your first rent
 nazwa: First steps
-opis: What to do in your first ten minutes, how to earn the first 800 zł and why you should not stand on the track.
+opis: What to do in your first fifteen minutes, how to earn the first złoty and why you should not stand on the track.
 grupa: start
 kolejnosc: 1
 obrazek: /obrazy/wiki/pierwsze-kroki.webp

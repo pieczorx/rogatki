@@ -6,7 +6,6 @@ import {
   bush,
   door,
   fence,
-  fenced,
   flagpole,
   flatRoof,
   glass,
@@ -25,7 +24,6 @@ import {
   sign,
   slab,
   spin,
-  spire,
   T,
   table,
   tree,
@@ -242,160 +240,6 @@ export const boiskowiejskie = variants(3, v => {
   tree(s, -0.88, -0.86, 0.8, 4)
   fence(s, -0.96, 0.95, 0.72, 0.95, 'deski', '#b5905a', 0.12)
   return shine(shine(s, 0, 0.12, 1.5, '#fff2d0', 0.8), 0.8, 0.7, 0.7, '#fff2d0', 0.6)
-})
-
-/** Minigolf: wiatrak pilnuje dołka, wieloryb połyka piłki, a flamingi liczą uderzenia */
-export const minigolf = variants(2, v => {
-  const s = new Shape()
-  const a = v ? '#3f7fc8' : '#cf3a4a'
-  lawn(s, 0, 0, 1.99, 1.99)
-  s.as({season: 'odsniezany'}, q => q.box(0, 0, 0.02, 0.2, 0.012, 1.9, '#d9c9a4').box(0, 0, 0.06, 1.9, 0.0115, 0.18, '#d9c9a4'))
-  const tor = (x: number, z: number, w: number, d: number): void => {
-    s.box(x, 0, z, w, 0.028, d, '#c98a4a', {top: '#c98a4a'})
-    s.as({season: 'odsniezany'}, q => q.box(x, 0.02, z, w - 0.05, 0.014, d - 0.05, '#3f9a55'))
-    for (const m of [-1, 1]) {
-      s.box(x + (m * (w - 0.025)) / 2, 0.028, z, 0.025, 0.03, d, T.drewnoJ)
-      s.box(x, 0.028, z + (m * (d - 0.025)) / 2, w, 0.03, 0.025, T.drewnoJ)
-    }
-  }
-  const dolek = (x: number, z: number, c: string): void => {
-    placka(s, x, z, 0.035, '#1f2a20', {n: 8, y: 0.0355})
-    s.box(x, 0.034, z, 0.01, 0.34, 0.01, T.biel)
-    s.as({sway: 0.6, season: 'czysty'}, q =>
-      q.tri([x, 0.37, z], [x, 0.28, z], [x + 0.13, 0.325, z], c).tri([x + 0.13, 0.325, z], [x, 0.28, z], [x, 0.37, z], c)
-    )
-  }
-  // Tor pierwszy: wiatrak
-  tor(-0.52, -0.46, 0.4, 0.9)
-  dolek(-0.52, -0.8, a)
-  const [wx, wz] = [-0.52, -0.42]
-  for (const m of [-1, 1]) s.box(wx + m * 0.11, 0.03, wz, 0.08, 0.14, 0.24, '#f4efe2')
-  s.box(wx, 0.17, wz, 0.32, 0.32, 0.26, '#f4efe2', {taper: 0.72, bottom: true})
-  spire(s, wx, 0.49, wz, 0.19, 0.18, a, 4)
-  plate(s, wall(wx, wz + 0.115, 0), 0, 0.26, 0.09, 0.1, T.szyba, 0.012, 1)
-  const smigla = new Shape()
-  smigla.barrel(0, 0, 0, 0.03, 0.06, T.drewnoC, {along: 'z', sides: 7})
-  for (let i = 0; i < 4; i++) {
-    const q = new Shape()
-    q.box(0, 0.02, 0, 0.018, 0.33, 0.014, T.drewnoC).box(0.04, 0.1, 0, 0.075, 0.24, 0.008, i % 2 ? T.biel : a, {bottom: true})
-    smigla.place(q, OBROT.clone().makeRotationZ((i * Math.PI) / 2))
-  }
-  spin(s, {shape: smigla, x: wx, y: 0.46, z: wz + 0.17, axis: 'z', spins: 150})
-  // Tor drugi: wieloryb z ogonem i fontanną
-  tor(0.5, -0.46, 0.5, 0.8)
-  dolek(0.62, -0.16, '#f0bf2a')
-  const [vx, vz] = [0.46, -0.56]
-  s.as({gloss: 0.4}, q =>
-    q.ico(vx, 0.14, vz, 0.2, ['#3f7fae', '#4a8cbc', '#5f9cc8'], {detail: 1, squash: 0.85}).tube(
-      [
-        [vx, 0.16, vz - 0.12],
-        [vx, 0.22, vz - 0.26],
-        [vx, 0.36, vz - 0.3]
-      ],
-      0.07,
-      '#3f7fae',
-      {sides: 6, r2: 0.03}
-    )
-  )
-  for (const m of [-1, 1])
-    s.box(vx + m * 0.075, 0.35, vz - 0.3, 0.13, 0.03, 0.08, '#4a8cbc', {bottom: true, taper: 0.8}).box(
-      vx + m * 0.13,
-      0.19,
-      vz + 0.12,
-      0.025,
-      0.035,
-      0.03,
-      T.czern
-    )
-  s.box(vx, 0.035, vz + 0.17, 0.17, 0.09, 0.04, '#2a1f2a', {bottom: true}).box(vx, 0.12, vz + 0.175, 0.2, 0.025, 0.04, '#f4efe2', {
-    bottom: true
-  })
-  s.as({neon: 0.2, season: 'czysty'}, q => {
-    for (let i = 0; i < 5; i++)
-      q.tube(
-        [
-          [vx, 0.3, vz],
-          [vx + Math.cos(i * 1.26) * 0.06, 0.46, vz + Math.sin(i * 1.26) * 0.06],
-          [vx + Math.cos(i * 1.26) * 0.12, 0.38, vz + Math.sin(i * 1.26) * 0.12]
-        ],
-        0.01,
-        '#c6ecfa',
-        {sides: 3}
-      )
-  })
-  // Tor trzeci: pętla; czwarty: zamek z mostem
-  tor(-0.52, 0.58, 0.78, 0.34)
-  dolek(-0.24, 0.58, '#8a4a9a')
-  s.tube(
-    Array.from({length: 13}, (_, i): Vec => [
-      -0.56 + Math.sin((i / 12) * TAU) * 0.15,
-      0.2 - Math.cos((i / 12) * TAU) * 0.16,
-      0.54 + (i / 12) * 0.08
-    ]),
-    0.024,
-    '#f0bf2a',
-    {sides: 5, caps: false}
-  )
-  tor(0.52, 0.56, 0.7, 0.4)
-  dolek(0.78, 0.56, '#2f8a5c')
-  for (const [x, z] of [
-    [0.4, 0.42],
-    [0.4, 0.7]
-  ] as const) {
-    s.cylinder(x, 0.03, z, 0.06, 0.26, '#c4b8a4', {sides: 8})
-    spire(s, x, 0.29, z, 0.08, 0.14, a, 8)
-  }
-  s.box(0.4, 0.14, 0.56, 0.06, 0.1, 0.2, '#c4b8a4', {bottom: true})
-  // Flamingi
-  for (const [x, z, t] of [
-    [0.12, -0.82, 0.4],
-    [0.0, -0.72, -0.5],
-    [0.92, -0.04, 1]
-  ] as const) {
-    const q = new Shape()
-    q.box(0, 0, 0, 0.012, 0.17, 0.012, '#e08a9a')
-      .ico(0, 0.2, 0, 0.055, '#f59ab0', {squash: 0.75})
-      .tube(
-        [
-          [0.03, 0.21, 0],
-          [0.07, 0.3, 0],
-          [0.04, 0.35, 0],
-          [0.075, 0.355, 0]
-        ],
-        0.014,
-        '#f59ab0',
-        {sides: 4}
-      )
-      .box(0.095, 0.34, 0, 0.026, 0.016, 0.014, T.czern)
-    s.add(q, x, 0.01, z, t)
-  }
-  // Gracze: jeden celuje, drugi już tłumaczy
-  ktos(s, -0.36, -0.14, 1 + v, {h: 0.27, turn: 2.8})
-  s.tube(
-    [
-      [-0.33, 0.13, -0.18],
-      [-0.42, 0.03, -0.26]
-    ],
-    0.008,
-    T.stal,
-    {sides: 3}
-  )
-  s.ico(-0.46, 0.05, -0.27, 0.018, T.biel)
-  ktos(s, -0.84, 0.32, 3 + v, {h: 0.27, turn: 0.6})
-  ktos(s, 0.18, 0.38, 5 + v, {h: 0.17, turn: 1.2})
-  ktos(s, 0.9, 0.3, 0 + v, {h: 0.27, turn: -2})
-  // Budka z kijami
-  shell(s, 0.14, 0, 0.86, 0.26, 0.32, 0.2, '#f4efe2')
-  awning(s, wall(0.14, 0.96, 0), 0, 0.28, 0.26, a, T.biel, 0.1, 5)
-  s.box(0.14, 0.32, 0.86, 0.32, 0.025, 0.26, a, {bottom: true})
-  sign(s, wall(0.14, 0.96, 0), 'GOLF', 0, 0.1, 0.075, null, a, {neon: 0.5})
-  fenced(s, 0, 0, 1.94, 1.94, 'sztachety', T.biel, [-0.3, 0.32], 0.11)
-  for (const [x, z] of [
-    [-0.1, 0.32],
-    [0.14, -0.3]
-  ] as const)
-    globe(s, x, z, 0.46)
-  return shine(shine(s, -0.5, -0.3, 1.1, '#ffe9c0', 0.8), 0.5, 0.2, 1.2, '#ffe9c0', 0.8)
 })
 
 /** Strzelnica: tarcze, kaczki na taśmie i nagroda, której nikt jeszcze nie wygrał */

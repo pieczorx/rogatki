@@ -15,13 +15,14 @@ Lądujesz w biednej wsi. Masz skórę mamuta, 0 zł, zero bagażu i żadnego kon
 
 1. Idź za żółtą strzałką. Leży przy nogach i zawsze wskazuje następny krok.
 2. Podnieś pięć rzeczy, które świecą w trawie, i sprzedaj je w kramie we wsi. Muchomor to 3 zł, borowik 14 zł, a kieł mamuta 48 zł. Oba cele dokładają razem 110 zł.
-3. Otwórz Budynki (klawisz **3**) i postaw pierwszy dach. Namiot z plandeki kosztuje 60 zł, a chata z papy 160 zł. Ziemia doliczy się sama: zwykła działka to koło 75 zł, a taka przy samym rynku prawie 400 zł.
-4. Poczekaj na czynsz. Ktoś przyjdzie, rozpakuje się i zapłaci, a pieniądze wpadają co 15 sekund.
-5. Postaw przystanek przy wsi i drugi u sąsiadów, a potem połącz je torem. Miejsca i ceny pokaże strzałka, a gmina dopłaci do szyn. Szczegóły są w poradniku [pierwszy tor](@wiki/pierwszy-tor).
-6. Przewieź ośmioro pasażerów. To 300 zł i od tej chwili prawdziwa kolej.
-7. Pomachaj. To cel za 60 zł i jedyny interes w tej grze bez kosztów stałych.
+3. Kup gacie w ciucholandzie. Najtańsze kosztują 3 zł, cel oddaje 70 zł, a ludzie przestają patrzeć.
+4. Otwórz Budynki (klawisz **3**) i postaw pierwszy dach. Szałas kosztuje 6 zł, a chata z papy 160 zł, ale mieści sześć osób. Ziemia doliczy się sama: zwykła działka to koło 75 zł, a taka przy samym rynku prawie 400 zł.
+5. Poczekaj na czynsz. Ktoś przyjdzie, rozpakuje się i zapłaci, a pieniądze wpadają co 15 sekund.
+6. Postaw przystanek przy wsi i drugi u sąsiadów, a potem połącz je torem. Miejsca i ceny pokaże strzałka, a gmina dopłaci do szyn. Szczegóły są w poradniku [pierwszy tor](@wiki/pierwszy-tor).
+7. Przewieź ośmioro pasażerów. To 300 zł i od tej chwili prawdziwa kolej.
+8. Pomachaj. To cel za 60 zł i jedyny interes w tej grze bez kosztów stałych.
 
-Do pierwszych pasażerów mija zwykle kwadrans spokojnej gry, a cele po drodze dają prawie 1000 zł i do tego dopłatę do toru. Cała lista czeka w poradniku [poziomy i cele](@wiki/poziomy-i-cele).
+Do pierwszych pasażerów mija zwykle kwadrans spokojnej gry, a cele po drodze dają ponad 1000 zł i do tego dopłatę do toru. Cała lista czeka w poradniku [poziomy i cele](@wiki/poziomy-i-cele).
 
 ## Na co wydać pierwsze pieniądze
 

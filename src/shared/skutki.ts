@@ -664,6 +664,11 @@ const OPONY: Partial<Record<GearId, number>> = {
 export const HART = 3
 const SZCZYPIE = 0.96
 
+/** W tym pomagają rzeczy z cechą `slota`; na upał i piasek kalosze nic nie poradzą */
+const SLOTA = ['ulewa', 'bloto', 'gololedz', 'zaspy', 'zamiec'] as const
+/** Tyle ponad 1 mają raki: z nimi deszcz i śnieg przestają się liczyć */
+const PELNY_CHWYT = 0.25
+
 /**
  * Mnożnik prędkości na nogach i na pojeździe. Tę samą liczbę bierze klient i serwer. `ride` to prędkość pojazdu na tej
  * nawierzchni z `gearPace`: pogoda zabiera mu część przewagi nad pieszym, ale nigdy całą, bo wtedy po co go kupować.
@@ -674,14 +679,18 @@ export function krok(
   gear: GearId | null | undefined,
   o: Ochrona,
   level: number,
-  ride = gear ? GEARS[gear].speed : 1
+  ride = gear ? GEARS[gear].speed : 1,
+  slota = 1
 ): number {
-  const {mnozniki, aura} = policz(land, time)
-  let way = mnozniki.pieszo
+  const {mnozniki, aura, sily} = policz(land, time)
+  // Kalosze i parasol oddają część tego, co zabrały deszcz i śnieg, a raki całość, ale nic ponad to
+  const trzyma = clamp((slota - 1) / PELNY_CHWYT, 0, 1)
+  const mokre = trzyma && SLOTA.reduce((all, id) => all * (1 + (ZJAWISKA[id].skutki.pieszo - 1) * sily[id]), 1)
+  let way = mokre ? Math.min(1, mnozniki.pieszo / mokre) * (mokre + (1 - mokre) * trzyma) : mnozniki.pieszo
   if (gear && GEARS[gear].snow) way = mnozniki.sanki
   else if (gear && TERENOWE.has(gear)) way = 1
   else if (gear && ride > 1) way *= (1 + (ride - 1) * mnozniki.jednoslad ** (OPONY[gear] ?? 2)) / ride
-  const out = way * (1 - 0.2 * marznie(land, time, o)) * (1 - 0.06 * smooth(0.4, 1, aura.weather.rain) * (1 - o.wet))
+  const out = way * (1 - 0.2 * marznie(land, time, o)) * (1 - 0.06 * smooth(0.4, 1, aura.weather.rain) * (1 - Math.max(o.wet, trzyma)))
   return level < HART ? Math.max(SZCZYPIE, out) : out
 }
 

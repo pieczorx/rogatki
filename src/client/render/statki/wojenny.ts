@@ -210,7 +210,7 @@ export const WOJENNE: Record<string, ProjektStatku> = {
       const jasny = shade(color, 1.12)
       const ciemny = shade(color, 0.8)
       a.kadlub()
-      a.napis('H34', 0.86, 0.24, 0.17, BIEL)
+      a.napis('H2O', 0.86, 0.24, 0.17, BIEL)
       a.bulaje(0.66, 0.9, 0.37, 9, 0.015, '#4d6a7a', null)
       a.bulaje(0.12, 0.58, 0.17, 16, 0.014, '#4d6a7a', null)
       // Mostek w trzech piętrach
@@ -349,7 +349,7 @@ export const WOJENNE: Record<string, ProjektStatku> = {
       const jasny = shade(color, 1.12)
       const ciemny = shade(color, 0.76)
       a.kadlub()
-      a.napis('712', 0.74, 0.14, 0.11, BIEL)
+      a.napis('112', 0.74, 0.14, 0.11, BIEL)
       const y1 = nadbudowka(a, {
         x0: -0.6,
         x1: 0.42,
@@ -461,7 +461,7 @@ export const WOJENNE: Record<string, ProjektStatku> = {
       furty(a, 0.2, 0.76, 0.34, 9, 0.1, CZERWIEN)
       furty(a, 0.38, 0.68, 0.53 - 0.02, 5, 0.075, CZERWIEN)
       pawez(a, 0.6, 3, 0.22, 0.4, MOSIADZ)
-      // Trzy maszty z czerwonymi krzyżami i smok na dziobie
+      // Trzy maszty ze smoczkami i smok na dziobie
       const [m1, m2, m3] = [1.22, 0.02, -1.42]
       for (const [x, y, h] of [
         [m1, 0.74, 2.7],
@@ -469,9 +469,9 @@ export const WOJENNE: Record<string, ProjektStatku> = {
         [m3, 0.84, 2.0]
       ] as const)
         maszt(s, x, y, h, 0.055, DREWNO)
-      rejowy(a, m1 + 0.07, 2.4, 1.7, 1.15, {znak: 'krzyz', belly: 0.22})
+      rejowy(a, m1 + 0.07, 2.4, 1.7, 1.15, {znak: 'smoczek', belly: 0.22})
       rejowy(a, m1 + 0.06, 3.2, 1.15, 0.68, {belly: 0.2})
-      rejowy(a, m2 + 0.07, 2.5, 2.0, 1.4, {znak: 'krzyz', belly: 0.22})
+      rejowy(a, m2 + 0.07, 2.5, 2.0, 1.4, {znak: 'smoczek', belly: 0.22})
       rejowy(a, m2 + 0.06, 3.5, 1.35, 0.84, {belly: 0.2})
       grot(a, m3 - 0.05, 1.5, 1.2, 1.0, {peak: 0.3, belly: 0.12})
       wanty(a, m1, 2.6, 0.74, 0.18, 7)
@@ -612,26 +612,18 @@ export const WOJENNE: Record<string, ProjektStatku> = {
           const napis = (xs: readonly (readonly [number, number, number, number])[]): void => {
             for (const [x, y, w, h] of xs) q.box(x * m, 0.3 + y, p * m, w, h, 0.014, BIEL)
           }
-          // 85A, jak na zdjęciach
+          // 404: okrętu nie znaleziono
+          for (const cx of [-0.14, 0.14])
+            napis([
+              [cx - 0.035, 0.055, 0.018, 0.083],
+              [cx, 0.055, 0.08, 0.018],
+              [cx + 0.035, 0, 0.018, 0.138]
+            ])
           napis([
-            [-0.16, 0, 0.08, 0.018],
-            [-0.16, 0.06, 0.08, 0.018],
-            [-0.16, 0.12, 0.08, 0.018],
-            [-0.195, 0, 0.018, 0.138],
-            [-0.125, 0, 0.018, 0.138]
-          ])
-          napis([
-            [-0.03, 0, 0.08, 0.018],
-            [-0.03, 0.06, 0.08, 0.018],
-            [-0.03, 0.12, 0.08, 0.018],
-            [-0.065, 0.06, 0.018, 0.078],
-            [0.005, 0, 0.018, 0.07]
-          ])
-          napis([
-            [0.1, 0.12, 0.08, 0.018],
-            [0.1, 0.055, 0.08, 0.018],
-            [0.065, 0, 0.018, 0.138],
-            [0.135, 0, 0.018, 0.138]
+            [0, 0, 0.08, 0.018],
+            [0, 0.12, 0.08, 0.018],
+            [-0.035, 0, 0.018, 0.138],
+            [0.035, 0, 0.018, 0.138]
           ])
           reling(
             q,
@@ -675,7 +667,7 @@ export const WOJENNE: Record<string, ProjektStatku> = {
         // Przecinak do sieci na dziobie
         for (let i = 0; i < 5; i++)
           beam(q, [2.2 + i * 0.07, 0.24 + i * 0.012, 0], [2.23 + i * 0.07, 0.32 + i * 0.012, 0], 0.012, 0.045, STAL_C, {tip: 0.1})
-        lina(q, [2.5, 0.28, 0], [0.2, 0.84, 0], 0.004, CZERN)
+        lina(q, [2.5, 0.28, 0], [0.44, 0.7, 0], 0.004, CZERN)
         lina(q, [-0.2, 0.9, 0], [-2.45, 0.14, 0], 0.004, CZERN)
         q.box(1.6, 0.21, 0, 0.3, 0.02, 0.12, shade(color, 0.7))
       })
@@ -733,7 +725,7 @@ export const WOJENNE: Record<string, ProjektStatku> = {
       const {s, color} = a
       const jasny = shade(color, 1.1)
       a.kadlub()
-      a.napis('241', 0.84, 0.3, 0.17, BIEL)
+      a.napis('18 LAT', 0.79, 0.3, 0.17, BIEL)
       // Same skosy: radar nie widzi, inwestor też nie
       const y1 = nadbudowka(a, {
         x0: -1.35,

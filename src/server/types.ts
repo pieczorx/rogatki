@@ -134,6 +134,8 @@ export interface Player extends Hobby {
   /** Kiedy rozbił cudze pociągi i do kiedy nie wpuszczają go na cudze tory */
   crashes?: number[]
   bannedUntil?: number
+  /** Ile sekund już gra; bez pola: od czasów, gdy nikt tego nie liczył */
+  grane?: number
 }
 
 export interface PassengerGroup {
@@ -229,6 +231,8 @@ export interface Building {
   staff: number
   /** Kto naprawdę tu mieszka; ludność miejscowości to suma tych liczb */
   people?: number
+  /** Obserwatorium albo biblioteka: mapa okolicy już u właściciela */
+  surveyed?: true
 }
 
 export interface Crossing {
@@ -365,4 +369,6 @@ export interface Outbox {
   chunk(key: number, ...event: Emit): void
   player(id: number, ...event: Emit): void
   all(...event: Emit): void
+  /** Rozłącza gracza, gdy jego urządzenie straciło prawo do tej postaci; z `key` tylko wtedy, gdy gra właśnie z tego */
+  kick?(id: number, key?: string): void
 }

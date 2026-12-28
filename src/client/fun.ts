@@ -1,12 +1,13 @@
 import {say, tr} from '../shared/i18n/tlumacz.ts'
 import {Vector3} from 'three'
 import {ANIMAL_STAMPS, couldLive, isAnimal, PHOTO_RANGE, type PhotoScene, type StampId, STAMPS, stampsHere} from '../shared/album.ts'
-import {traitOf} from '../shared/catalog/rzeczy.ts'
+import {perkOf, traitOf} from '../shared/catalog/rzeczy.ts'
 import {GIFT_REACH, REACH, SLOW, SLOW_MS, THROW_MS, THROW_RANGE} from '../shared/balance.ts'
 import {type GearId, gearPace, GEARS, type GestureId} from '../shared/characters.ts'
 import type {BiomeId} from '../shared/biomy.ts'
 import {yearAt} from '../shared/climate.ts'
 import {ghostAt, PIGEON_REACH} from '../shared/events.ts'
+import {landPace} from '../shared/dzialanie.ts'
 import {FIND_REACH, findOf, type FindSpot} from '../shared/finds.ts'
 import {waterNear} from '../shared/fish.ts'
 import {paceAt} from '../shared/jazda.ts'
@@ -102,7 +103,7 @@ export class Fun {
   get pace(): number {
     const {me} = ui
     const gear = me?.gear
-    const fit = me ? traitOf(me.items, me.buffs, 'bieg', serverNow()) : 1
+    const fit = me ? landPace(me.items, me.buffs, serverNow()) : 1
     const ride = gear ? gearPace(gear, paceAt(world, this.#self.x, this.#self.y)) : 1
     return ride * (performance.now() < party.slowUntil ? SLOW : 1) * fit * this.#krok(ride)
   }
@@ -110,7 +111,7 @@ export class Fun {
   /** Śnieg, błoto i mróz; ta sama liczba co na serwerze */
   #krok(ride: number): number {
     const look = ui.me && world.players.get(ui.me.id)?.info.look
-    return look ? krok(this.#biome(), serverNow(), ui.me!.gear, ochronaOf(look), ui.me!.level, ride) : 1
+    return look ? krok(this.#biome(), serverNow(), ui.me!.gear, ochronaOf(look), ui.me!.level, ride, perkOf(ui.me!.items, 'slota')) : 1
   }
 
   update(f: Frame): void {

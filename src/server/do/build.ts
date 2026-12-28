@@ -289,6 +289,7 @@ export function renameStation(g: Game, p: Player, id: number, form: {name: unkno
   const old = rename(g, p, s, {co: 'stacja', level: s.level, served: s.served ?? 0}, form, {built: s.built, taken})
   g.world.touch('stacja', s)
   g.out.chunk(at, 'stacja', g.stationInfo(s))
+  g.out.all('nazwy', [g.placeOf(s.id)!])
   g.out.chunk(at, 'megafon', msg('Stacja {nowa}. Dawniej {stara}, ale kto by to pamiętał.', {nowa: s.name, stara: old}))
 }
 

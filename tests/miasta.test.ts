@@ -6,7 +6,7 @@ import {unite} from '../src/server/do/unia.ts'
 import {areaAt, areaOf} from '../src/server/sim/okolica.ts'
 import {moveIn, paceOf, stepTowns, sumsOf, welcomeArrivals} from '../src/server/sim/towns.ts'
 import type {Building, Player, Station, Town} from '../src/server/types.ts'
-import {fare, SETTLE_SHARE, townRank, WALK_TOWN} from '../src/shared/balance.ts'
+import {fare, NEXT_VILLAGE, SETTLE_SHARE, townRank, WALK_TOWN} from '../src/shared/balance.ts'
 import {distance, DX, DY, SIDES, tileKey, tileOf, toChunk} from '../src/shared/geo.ts'
 import {nameCost, NAME_PAUSE} from '../src/shared/nazwy.ts'
 import {keenness, mergeCost, MIN_TRIP, type Rozeznanie, stopReach} from '../src/shared/miasta.ts'
@@ -42,7 +42,7 @@ describe('ludność', () => {
       expect(tenants(g, t)).toBe(t.population)
     }
     // Do tego gminne sklepy: bez nich nikt nie kupiłby pierwszego auta ani telefonu
-    const shops = ['kram', 'szopa', 'komis', 'dystrybutor-prl', 'elektronika']
+    const shops = ['kram', 'szopa', 'ciucholand', 'komis', 'dystrybutor-prl', 'elektronika']
     for (const b of g.world.buildings.values()) expect([...VILLAGE_HOMES, ...shops]).toContain(b.type)
   })
 
@@ -86,8 +86,9 @@ describe('ludność', () => {
     live(g, t, 1.5, 0)
     expect(home.people).toBeGreaterThan(1)
     const mine = [...g.world.estates.get(p.id)!].map(id => g.world.buildings.get(id)!)
-    // Z ziemią mogła przyjść też chata gminy, w której mieszka już pięć osób
-    expect(mine.reduce((sum, b) => sum + b.people! - (b === home ? 0 : 5), 0)).toBe(t.population - before)
+    // Z ziemią mogła przyjść też chata gminy, w której mieszka już pięć osób, albo sklep, w którym nie mieszka nikt
+    const homes = mine.filter(b => b.people !== undefined)
+    expect(homes.reduce((sum, b) => sum + b.people! - (b === home ? 0 : 5), 0)).toBe(t.population - before)
   })
 
   it('po rozbiórce lokatorzy idą tam, gdzie jest miejsce, a reszta wyjeżdża', () => {
@@ -140,6 +141,9 @@ describe('burmistrz', () => {
   it('rządzi ten, kto ma w miejscowości najwięcej, i tylko ta osoba zmienia nazwę', () => {
     const {g, t} = start()
     const [ola, olek] = [g.join('ola'), g.join('olek')]
+    // Gminny sklep przechodzi razem z działką i sam wystarczyłby na urząd, a tu mają się liczyć tylko domy
+    for (const b of [...g.world.townBuildings.get(t.id)!].map(id => g.world.buildings.get(id)!))
+      if (!VILLAGE_HOMES.includes(b.type)) g.world.removeBuilding(b)
     expect(t.owner).toBeNull()
     raise(g, ola, 'papowka', t)
     // Jedna chata to jeszcze nie urząd
@@ -509,12 +513,13 @@ describe('przystanek i jego okolica', () => {
   })
 
   it('za róg jeździ się za grosze, do sąsiedniej wsi za parę złotych, a na drugi koniec świata za fortunę', () => {
-    expect(fare(16, 1)).toBeLessThanOrEqual(2)
+    expect(fare(MIN_TRIP, 1)).toBeLessThanOrEqual(2)
+    expect(fare(NEXT_VILLAGE, 1)).toBeGreaterThanOrEqual(7)
     expect(fare(44, 1)).toBeGreaterThanOrEqual(9)
     expect(fare(600, 1)).toBeGreaterThan(100)
     expect(keenness(10)).toBe(0)
     expect(keenness(MIN_TRIP)).toBeGreaterThan(0)
-    expect(keenness(60)).toBe(1)
+    expect(keenness(NEXT_VILLAGE)).toBe(1)
   })
 
   it('w jednej małej wsi dwa przystanki stoją puste, a w dużym mieście tramwaj ma kogo wozić', () => {

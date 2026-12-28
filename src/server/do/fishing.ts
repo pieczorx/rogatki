@@ -112,7 +112,7 @@ export function strike(g: Game, p: Player): {seed: number; fight: number} {
   return {seed: c.hooked.seed, fight: fishOf(c.fish).fight}
 }
 
-type Records = Partial<Record<FishId, {name: string; size: number}>>
+type Records = Partial<Record<FishId, {name: string; size: number; by?: number}>>
 
 export function land(g: Game, p: Player, taps: unknown): Catch | null {
   const c = g.casts.get(p.id)
@@ -142,7 +142,7 @@ export function land(g: Game, p: Player, taps: unknown): Catch | null {
   const old = records[fish]
   const record = !junk && size > (old?.size ?? 0)
   if (record) {
-    records[fish] = {name: p.name, size}
+    records[fish] = {name: p.name, size, by: p.id}
     g.world.note('ryby', records)
     // Pierwsza płotka na serwerze to jeszcze nie sensacja
     const [small, big] = fishOf(fish).size

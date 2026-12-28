@@ -22,6 +22,6 @@ export async function pokaz(): Promise<void> {
   if (await wykupione(klucz())) return sprzatnij('brak')
   const ins = miejsca[0]!.querySelector('ins')!
   pilnujZgody(zgoda === 'ponow', () => sprzatnij('nie'))
-  await wczytajGoogle({client: ins.dataset.adClient!, proba: ins.dataset.adtest === 'on'})
+  await wczytajGoogle({client: ins.dataset.adClient!})
   zamow(miejsca.length)
 }

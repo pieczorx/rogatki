@@ -471,7 +471,7 @@ export const DOMY: readonly BuildingType[] = [
     mood: 0.08,
     visitors: 16,
     materials: {marmur: 60, stal: 50, drewno: 60},
-    into: ['blizniaki'],
+    into: ['blizniaki', 'zamekbajkowy'],
     joke: 'Fosa wliczona w czynsz, smok za dopłatą.'
   },
   {
