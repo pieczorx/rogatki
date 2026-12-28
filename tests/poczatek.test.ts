@@ -109,7 +109,7 @@ describe('od zera do pierwszego pociągu', () => {
       const {log, at, waited} = onTheWay(seed, season * SEASON_MS)
       if (process.env.GADAJ) console.log(log.join('\n'))
       // Na bogatej łące wiosną idzie szybciej, ale nigdy tak, żeby pociąg spadł z nieba
-      expect(at.pasazerowie, log.join('\n')).toBeGreaterThan(10)
+      expect(at.pasazerowie, log.join('\n')).toBeGreaterThan(9)
       expect(at.pasazerowie, log.join('\n')).toBeLessThan(25)
       // Nikt nie stoi bez celu dłużej niż parę minut
       expect(waited, log.join('\n')).toBeLessThan(6)

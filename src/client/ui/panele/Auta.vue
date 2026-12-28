@@ -18,7 +18,7 @@ const {auta} = mojeAuta()
   <Arkusz :tytul="tr('Moje auta')" :podtytul="auta?.length ? tr('{n} z {z} miejsc', {n: auta.length, z: MAX_AUTOS}) : undefined">
     <p v-if="auta && !auta.length" class="pusto">
       <Ikona znak="auto" />
-      {{ tr('Pusto. Auta stoją w salonach i komisach, a nie na stacji.') }}
+      {{ tr('Pusto. Auta stoją w salonach i komisach, a nie na przystanku.') }}
     </p>
     <ul v-else-if="auta" class="sekcja">
       <li v-for="(a, i) in auta" :key="a.id">

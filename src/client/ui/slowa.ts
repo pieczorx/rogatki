@@ -19,7 +19,7 @@ export const naKmh = (speed: number): number => Math.round((speed * 10) / 5) * 5
 
 export const STATUS: Record<TrainStatus, {tekst: string; ton: 'dobrze' | 'stoi' | 'zle'}> = {
   jazda: {tekst: tr('W drodze'), ton: 'dobrze'},
-  stacja: {tekst: tr('Stoi na stacji'), ton: 'stoi'},
+  stacja: {tekst: tr('Stoi na przystanku'), ton: 'stoi'},
   postoj: {tekst: tr('Stoi w polu'), ton: 'stoi'},
   bocznica: {tekst: tr('Na bocznicy'), ton: 'stoi'},
   zderzenie: {tekst: tr('Po zderzeniu'), ton: 'zle'},
@@ -45,6 +45,13 @@ export const DO_RANGI: Record<string, string> = {
   [tr('duże miasto')]: tr('dużego miasta', undefined, 'do'),
   [tr('metropolia')]: tr('metropolii', undefined, 'do')
 }
+
+/** Pole ma na oko dziesięć metrów. To jedna miara drogi na całym ekranie: w polach liczy się tylko to, co się buduje. */
+export const odleglosc = (pola: number): string =>
+  pola < 100
+    ? tr('{n} m', {n: Math.round(pola) * 10})
+    : tr('{n} km', {n: pola < 1000 ? Math.round(pola / 10) / 10 : Math.round(pola / 100)})
+export const stad = (pola: number): string => (pola < 2 ? tr('tuż obok') : tr('{ile} stąd', {ile: odleglosc(pola)}))
 
 /** Kąt dla ikony `strzalka`, która na rysunku pokazuje północ */
 export const kat = (dx: number, dy: number): number => (Math.atan2(dx, -dy) * 180) / Math.PI

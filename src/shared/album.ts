@@ -73,7 +73,7 @@ export const STAMPS = {
   most: {name: 'Most', page: 'miejsca', hint: 'Tor nad wodą'},
   tunel: {name: 'Tunel', page: 'miejsca', hint: 'Tor w skale'},
   rogatka: {name: 'Rogatka', page: 'miejsca', hint: 'Przejazd ze szlabanem'},
-  dworzec: {name: 'Wielki dworzec', page: 'miejsca', hint: 'Stacja trzeciego poziomu'},
+  dworzec: {name: 'Przystanek z ambicjami', page: 'miejsca', hint: 'Przystanek rozbudowany do trzeciego poziomu'},
   lodowisko: {name: 'Lodowisko', page: 'miejsca', hint: 'Zimą na środku jeziora'},
   rzepak: {name: 'Pole latem', page: 'miejsca', hint: 'Złote po horyzont'},
   zlotylas: {name: 'Złoty las', page: 'miejsca', hint: 'Las jesienią'},

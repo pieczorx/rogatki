@@ -37,6 +37,7 @@ import {
 } from './models/nawierzchnie.ts'
 
 import {chodnikiPrzystankow} from './torowisko.ts'
+import {stoi, streetsKey} from './tracks.ts'
 
 export {ASPHALT, HALF} from './models/nawierzchnie.ts'
 
@@ -120,6 +121,8 @@ interface Tile extends Field {
   lamps: Lamp[]
   party: Shape
   type: RoadType
+  /** Słupy dla tych, którzy schodzą z torów obok ulicy */
+  posts: number[]
 }
 
 /** Krawężnik wzdłuż łamanej: `inner` leży od strony chodnika */
@@ -329,6 +332,7 @@ const furniture = (t: Tile, d: Dir, shape: Shape, a: number, o = 0.42, scale = 1
 function lamp(t: Tile, u: number, v: number, fu: number, fv: number, grand: boolean, up = WALK): void {
   const l = Math.hypot(fu, fv)
   put(t, U.streetLamp(grand ? 1 : 0), u, v, fu, fv, up)
+  t.posts.push(t.x + 0.5 + u, t.y + 0.5 + v, 0.06)
   const reach = grand ? 0.05 : U.LAMP_REACH
   t.lamps.push({
     x: t.x + 0.5 + u + (fu / l) * reach,
@@ -548,6 +552,7 @@ function openRoad(t: Tile): void {
       for (const m of [-0.4, 0.4]) {
         const [u, v] = sideAt(d, m, 0.5)
         t.batch.add(U.roadPost(0), x + 0.5 + u, heightAt(t, u, v) + 0.02, y + 0.5 + v, Math.atan2(DX[d], DY[d]))
+        t.posts.push(x + 0.5 + u, y + 0.5 + v, 0.04)
       }
     }
   }
@@ -557,6 +562,7 @@ function openRoad(t: Tile): void {
     if (!town || !straight(mask)) continue
     const r = turn(d, 2)
     put(t, U.townSign(town.name), DX[r] * 0.62, DY[r] * 0.62, -DX[d], -DY[d], 0)
+    t.posts.push(x + 0.5 + DX[r] * 0.62, y + 0.5 + DY[r] * 0.62, 0.25)
   }
 }
 
@@ -647,6 +653,8 @@ export function streetsLayer(c: ClientChunk): Built {
   const party = new Shape()
   const batch = new Batch()
   const lamps: Lamp[] = []
+  const posts: number[] = []
+  stoi.set(streetsKey(c.key), posts)
   perony = chodnikiPrzystankow()
   const x0 = c.cx * CHUNK
   const y0 = c.cy * CHUNK
@@ -661,7 +669,7 @@ export function streetsLayer(c: ClientChunk): Built {
     const level = levelOf(x, y)
     const rise = [0, 0, 0, 0, 0, 0, 0, 0]
     for (const d of dirsOf(path ? mask : c.road[i]! & 0b01010101)) rise[d] = (levelOf(x + DX[d], y + DY[d]) - level) / 2
-    const t: Tile = {s, batch, lamps, party, x, y, mask, level, rise, type: typeAt(x, y)}
+    const t: Tile = {s, batch, lamps, party, x, y, mask, level, rise, type: typeAt(x, y), posts}
     if (world.rail(x, y)) railRoad(t)
     else if (!isWater(world.kind(x, y)) && isStreet(x, y)) townRoad(t)
     else openRoad(t)

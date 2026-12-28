@@ -177,7 +177,8 @@ export default {
   'Najbliższy salon': 'Nearest showroom',
   'Zwiń strzałkę': 'Put the arrow away',
   Prowadź: 'Show me the way',
-  'Pusto. Auta stoją w salonach i komisach, a nie na stacji.': 'Empty. Cars live in showrooms and used car lots, not at the station.',
+  'Pusto. Auta stoją w salonach i komisach, a nie na przystanku.':
+    'Empty. Cars live in showrooms and used car lots, not at the train stop.',
   'Moje pojazdy': 'My rides',
   'Na razie własne nogi. Przebieg nieznany.': 'Just your own legs so far. Mileage unknown.',
   'Czeka na śnieg': 'Waiting for snow',

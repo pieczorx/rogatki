@@ -11,7 +11,7 @@ export default {
     'The advert has passed. So has the train, though not always in that order.',
   'To była reklama. Za oknem dalej to samo pole.': 'That was an advert. Outside, it’s still the same field.',
   'Reklama skończona, bak pełniejszy, portfel jak zwykle.': 'Advert over, tank fuller, wallet as usual.',
-  'Reklama wysiadła na tej stacji.': 'The advert got off at this station.',
+  'Reklama wysiadła na tym przystanku.': 'The advert got off at this stop.',
   'Reklama minęła szybciej niż kolejka do lekarza.': 'That advert was quicker than the queue at the doctor’s.',
   'Reklama dojechała przed lawetą. Jak zawsze.': 'The advert arrived before the tow truck. It always does.',
 

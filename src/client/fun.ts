@@ -248,11 +248,14 @@ export class Fun {
     const water = this.#self.moving || world.swims(x, y) ? null : waterNear((tx, ty) => world.kind(tx, ty), x, y, decked)
     if (water) {
       const ice = frozenIn(this.#biome(), time) && water.water !== 'morze'
-      add('lowisko', 'wedka', ice ? tr('Wykuj przerębel') : tr('Zarzuć wędkę'), () => void castRod(ice))
+      const poRybe = GOALS[me.goal]?.stat === 'ryby' || me.orders.some(o => o.kind === 'ryby' && o.done < o.need)
+      add(poRybe ? 'cel:lowisko' : 'lowisko', 'wedka', ice ? tr('Wykuj przerębel') : tr('Zarzuć wędkę'), () => void castRod(ice))
     }
     for (const s of world.stations.values()) {
       if (Math.hypot(s.x + 0.5 - x, s.y + 0.5 - y) > REACH + 0.6) continue
-      add('zlecenia', 'zlecenia', tr('Tablica zleceń'), () => openPanel({kind: 'zlecenia', station: s.id}))
+      add(GOALS[me.goal]?.id === 'zlecenie' ? 'cel:zlecenia' : 'zlecenia', 'zlecenia', tr('Tablica zleceń'), () =>
+        openPanel({kind: 'zlecenia', station: s.id})
+      )
       break
     }
     return out

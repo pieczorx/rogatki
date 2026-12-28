@@ -2,21 +2,22 @@
 //   id=titanik,kuter     tylko te       porty=1  budynki z półki port       odmian=2   ile odmian budynku
 //   kat=55 pochyl=40     kamera         blisko=1 jeden na cały kadr         rzad=16 odstep=0.7   rozkład
 //   daleko=1  model z daleka   czesci=0  bez ruchomych   ludzie=1  pionki na miejscach   woda=0  widać dno
-//   zaloga=1   prawdziwi ludzie na miejscach, a sternik przy wiosłach
+//   zaloga=1   prawdziwi ludzie na miejscach, a sternik przy wiosłach albo sterze   faza=0.2  chwila ruchu wiosła 0-1   cialo=krepa  jedna sylwetka   lite=1  ludzie z daleka
 //   kolor=2   który kolor z katalogu   godzina=22   podpis=0
 import {Mesh, type PerspectiveCamera, Vector3} from 'three'
 import {Actor, type Doing} from '../src/client/render/chars/actor.ts'
 import {Cast} from '../src/client/render/chars/cast.ts'
+import type {Punkt} from '../src/client/render/chars/zaloga.ts'
 import {Shape, WORLD} from '../src/client/render/kit.ts'
 import {peg} from '../src/client/render/models/bits.ts'
 import {buildingShape} from '../src/client/render/models/index.ts'
 import {grade} from '../src/client/render/post.ts'
 import {Stage} from '../src/client/render/stage.ts'
-import {STATKI_3D, statekModel, statekModelFar, statekSeats, statekShape} from '../src/client/render/statki/index.ts'
-import {oarsAt} from '../src/client/render/statki/wiosla.ts'
+import {STATKI_3D, statekModel, statekModelFar, statekParts, statekSeats, statekShape} from '../src/client/render/statki/index.ts'
+import {crewAt, strokeOf} from '../src/client/render/statki/chwyty.ts'
 import {BUILDING_LIST} from '../src/shared/catalog/buildings.ts'
-import {STATEK_LIST} from '../src/shared/catalog/statki.ts'
-import {BEARDS, BODIES, CAVE_WEAR, HAIRS} from '../src/shared/ludzie.ts'
+import {STATEK_LIST, statekType} from '../src/shared/catalog/statki.ts'
+import {BEARDS, BODIES, type BodyId, CAVE_WEAR, HAIRS} from '../src/shared/ludzie.ts'
 import {weatherOf, yearFrom} from '../src/shared/climate.ts'
 
 const q = new URLSearchParams(location.search)
@@ -43,6 +44,10 @@ const box = (s: Shape): {l: number; w: number; h: number} => {
   }
   return {l: l * 2, w: w * 2, h}
 }
+const colorOf = (id: string): string => {
+  const {colors} = statekType(id)
+  return colors[num('kolor', 0) % colors.length]!
+}
 const report: Record<string, string> = {}
 let list: Rzecz[] = []
 if (q.has('porty')) {
@@ -56,8 +61,8 @@ if (q.has('porty')) {
 } else {
   for (const t of STATEK_LIST) {
     if (!STATKI_3D[t.id]) continue
-    const color = t.colors[num('kolor', 0) % t.colors.length]!
-    const s = new Shape().add(q.has('daleko') ? statekModelFar(t.id, color) : q.get('czesci') === '0' ? statekModel(t.id, color) : statekShape(t.id, color))
+    const color = colorOf(t.id)
+    const s = new Shape().add(q.has('daleko') ? statekModelFar(t.id, color) : q.get('czesci') === '0' || q.has('zaloga') ? statekModel(t.id, color) : statekShape(t.id, color))
     report[t.id] = `${s.vertices / 3} daleko ${statekModelFar(t.id, color).vertices / 3}`
     if (q.has('ludzie')) for (const [i, m] of statekSeats(t.id).entries()) peg(s, m.x, m.y - (m.sit ? 0.1 : 0), m.z, 0.34, i ? '#5a7f8c' : '#f07a2a')
     list.push({id: t.id, s, ...box(s), port: false, size: 0})
@@ -155,6 +160,18 @@ target.x += num('dx', 0)
 target.z += num('dz', 0)
 target.y += num('dy', 0)
 
+const phase = num('faza', 0.2)
+if (q.has('zaloga'))
+  for (const p of places)
+    for (const part of p.port ? [] : statekParts(p.id, colorOf(p.id))) {
+      if (!part.shape) continue
+      const m = new Mesh(part.shape.build(), WORLD)
+      const [turn, tilt] = part.kind === 'wioslo' ? strokeOf(part, phase, 1) : [part.turn, 0]
+      m.position.set(p.x + part.x, part.y, p.z + part.z)
+      m.rotation.set(tilt, turn, 0, 'YXZ')
+      m.castShadow = true
+      scene.add(m)
+    }
 const cast = new Cast(scene)
 const nth = <T extends string>(o: Record<T, unknown>, i: number): T => (Object.keys(o) as T[])[i % Object.keys(o).length]!
 const crew = (q.has('zaloga') ? places : []).flatMap((p, k) =>
@@ -162,11 +179,19 @@ const crew = (q.has('zaloga') ? places : []).flatMap((p, k) =>
     ? []
     : statekSeats(p.id).map((m, n) => {
         const i = k * 5 + n
-        const look = {body: nth(BODIES, i), skin: (i * 5) % 12, face: i % 14, hair: nth(HAIRS, i * 3), hairColor: (i * 3) % 16, beard: nth(BEARDS, i * 7)}
+        const look = {body: (q.get('cialo') as BodyId | null) ?? nth(BODIES, i), skin: (i * 5) % 12, face: i % 14, hair: nth(HAIRS, i * 3), hairColor: (i * 3) % 16, beard: nth(BEARDS, i * 7)}
         const actor = new Actor({...look, wear: CAVE_WEAR}, i)
-        const doing: Doing = {x: p.x + m.x, y: m.y - (m.sit ? actor.seat : 0), z: p.z + m.z, speed: 0, seat: m.sit ? 'siedzi' : null}
+        const {ahead, left, right, ...how} = crewAt(p.id, colorOf(p.id), n, phase, 1)
+        const at = (g: Punkt | null): Punkt | null => g && [p.x + g[0], g[1], p.z + g[2]]
+        const doing: Doing = {
+          x: p.x + m.x + Math.cos(m.angle) * ahead,
+          y: m.y - (m.sit ? actor.seat : 0),
+          z: p.z + m.z + Math.sin(m.angle) * ahead,
+          speed: 0,
+          seat: m.sit ? 'siedzi' : null,
+          deck: {...how, left: at(left), right: at(right), duck: 0}
+        }
         actor.yaw = doing.yaw = Math.PI / 2 - m.angle
-        if (!n) doing.oars = oarsAt(p.id, m, num('faza', 0.2), 1)
         return {actor, doing}
       })
 )
@@ -182,7 +207,7 @@ const draw = (now: number): void => {
   cast.begin()
   for (const {actor, doing} of crew) {
     actor.update(0.3, doing)
-    actor.draw(cast, doing)
+    actor.draw(cast, {...doing, lite: q.has('lite'), far: q.has('lite')})
   }
   cast.end(0.016)
   stage.render()

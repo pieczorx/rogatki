@@ -126,6 +126,8 @@ export interface Player extends Hobby {
   auto: number | null
   /** Statek, na którym płynie; po restarcie serwera wysiada */
   statek: number | null
+  /** Pokład, z którego zniknął razem z internetem; po powrocie znowu na nim stoi */
+  deck?: number
   /** Za co goni policja; nie przeżywa restartu */
   wanted: Wanted | null
   seen: number
@@ -314,6 +316,8 @@ export interface Statek {
   fuel: number
   sail: number
   helm: number | null
+  /** Gdzie zostawił go właściciel; dalej niż kawałek stąd nikt go nie odepchnie */
+  left?: [number, number]
   /** Laweta: kiedy dojedzie i dokąd */
   hauled?: {until: number; to: number; since: number; at: [number, number]; rail: boolean}
   /** Kiedy zaczął tonąć; wrak czeka w stoczni na naprawę */

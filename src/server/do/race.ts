@@ -31,8 +31,8 @@ export function startRace(g: Game, p: Player, to: number): number {
   const from =
     [...g.world.stationGrid.near(p.x, p.y, REACH + 2)]
       .map(id => g.world.stations.get(id)!)
-      .find(s => distance(p.x, p.y, s.x + 0.5, s.y + 0.5) <= REACH + 2) ?? refuse('Start jest przy stacji')
-  const goal = g.world.stations.get(to) ?? refuse('Nie ma takiej stacji')
+      .find(s => distance(p.x, p.y, s.x + 0.5, s.y + 0.5) <= REACH + 2) ?? refuse('Start jest przy przystanku')
+  const goal = g.world.stations.get(to) ?? refuse('Nie ma takiego przystanku')
   const long = distance(from.x, from.y, goal.x, goal.y)
   if (long < RACE_MIN) refuse('Za blisko. Zanim ruszysz, jesteś na mecie.')
   if (long > RACE_MAX) refuse('Za daleko. Nikt nie wróci.')

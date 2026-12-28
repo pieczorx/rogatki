@@ -10,7 +10,7 @@ import en from '../src/shared/i18n/en/index.ts'
 import {install, type Msg, msg, type Said, translate} from '../src/shared/i18n/tlumacz.ts'
 import {FUELS} from '../src/shared/jazda.ts'
 import {TRACK_ERRORS} from '../src/shared/rail.ts'
-import {firstLine, TestGame} from './pomoc.ts'
+import {buyFirst, firstLine, TestGame} from './pomoc.ts'
 
 const ROOT = join(import.meta.dirname, '../src')
 const files = (path: string): string[] => (statSync(path).isDirectory() ? readdirSync(path).flatMap(f => files(join(path, f))) : [path])
@@ -115,7 +115,9 @@ describe('zdanie z serwera w obu językach', () => {
     const g = new TestGame()
     const p = g.join('ala')
     p.money = 50_000
-    const {a} = firstLine(g, p)
+    const line = firstLine(g, p)
+    const {a} = line
+    buyFirst(g, p, line)
     const orders = Array.from({length: 40}, (_, i) => ((g.game.time = g.now + i * 8 * 60_000), ordersAt(g.game, p, a))).flat()
     const guests = orders.find(o => o.kind === 'goscie')!
     expect(guests.task).toEqual({t: expect.stringContaining('{n}'), p: {n: guests.need}})

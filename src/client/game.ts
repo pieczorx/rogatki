@@ -1,10 +1,11 @@
 import {say, tr} from '../shared/i18n/tlumacz.ts'
 import {watch} from 'vue'
-import {canUse, hornRange, REACH, RUN_SPEED, type Tool, TOOL_LEVEL, WALK_SPEED} from '../shared/balance.ts'
+import {canUse, hornRange, MAX_STATION_LEVEL, REACH, RUN_SPEED, type Tool, TOOL_LEVEL, WALK_SPEED} from '../shared/balance.ts'
 import {buildingType} from '../shared/catalog/buildings.ts'
 import {strideAt} from '../shared/drogi.ts'
 import {shoutRange, swimPace} from '../shared/dzialanie.ts'
 import {chunkAt, DX, DY, type Point, tileKey} from '../shared/geo.ts'
+import {GOALS} from '../shared/goals.ts'
 import {brakingDistance, headTile, type Motion} from '../shared/motion.ts'
 import type {Action, Effect, StationInfo, TrainInfo} from '../shared/protocol.ts'
 import type {Steer} from '../shared/rail.ts'
@@ -33,9 +34,11 @@ import type {Trains} from './render/trains.ts'
 import {ustepowanie} from './render/ustepowanie.ts'
 import {Sounds} from './sounds.ts'
 import {poKolei} from './kolejnosc.ts'
+import {odkryte} from './odkrywanie.ts'
 import {act, actions, type BuildTool, openPanel, type Prompt, serverNow, ster, toast, ui, useTool, wheel} from './state.ts'
 import {wywolaj} from './ui/portrety.ts'
 import {zl} from './ui/slowa.ts'
+import {omijajPostac, srodekSwiata} from './ui/zaslony.ts'
 import {stepBy, Stroll} from './walk.ts'
 import {world} from './world.ts'
 import {crash} from './wypadek.ts'
@@ -50,17 +53,17 @@ const CALM = matchMedia('(prefers-reduced-motion: reduce)')
 const fine = (quality: typeof profile.quality): boolean => (quality ? quality !== 'niska' : !matchMedia('(pointer: coarse)').matches)
 
 /** Kolejność na pasku narzędzi; klawisze 1-9 i L1/R1 na padzie */
-const BELT: readonly {tool: BuildTool | null; panel?: 'budynki' | 'drogi' | 'mosty'; needs?: Tool}[] = [
-  {tool: {kind: 'tor', layer: 'rail'}},
-  {tool: {kind: 'stacja', layer: 'rail'}},
-  {tool: null, panel: 'budynki'},
-  {tool: null, panel: 'drogi'},
-  {tool: null, panel: 'mosty'},
-  {tool: {kind: 'tor', layer: 'tram'}, needs: 'tramwaj'},
-  {tool: {kind: 'stacja', layer: 'tram'}, needs: 'tramwaj'},
-  {tool: {kind: 'trakcja'}, needs: 'trakcja'},
-  {tool: {kind: 'burz'}},
-  {tool: {kind: 'dzialka'}}
+const BELT: readonly {id: string; tool: BuildTool | null; panel?: 'budynki' | 'drogi' | 'mosty'; needs?: Tool}[] = [
+  {id: 'tory', tool: {kind: 'tor', layer: 'rail'}},
+  {id: 'stacja', tool: {kind: 'stacja', layer: 'rail'}},
+  {id: 'budynki', tool: null, panel: 'budynki'},
+  {id: 'droga', tool: null, panel: 'drogi'},
+  {id: 'most', tool: null, panel: 'mosty'},
+  {id: 'tramwaj', tool: {kind: 'tor', layer: 'tram'}, needs: 'tramwaj'},
+  {id: 'tramwaj', tool: {kind: 'stacja', layer: 'tram'}, needs: 'tramwaj'},
+  {id: 'trakcja', tool: {kind: 'trakcja'}, needs: 'trakcja'},
+  {id: 'burz', tool: {kind: 'burz'}},
+  {id: 'dzialka', tool: {kind: 'dzialka'}}
 ]
 
 /** Spina wejście, sieć i obraz: jedna klatka gry to jedno `#frame` */
@@ -505,10 +508,14 @@ export class Play {
     else {
       if (!ui.tool) i = by > 0 ? -1 : 0
       do i = (i + by + BELT.length) % BELT.length
-      while (BELT[i]!.panel || (BELT[i]!.needs && !canUse(BELT[i]!.needs!, level)))
+      while (BELT[i]!.panel || !odkryte(BELT[i]!.id, ui.me) || (BELT[i]!.needs && !canUse(BELT[i]!.needs!, level)))
     }
     const slot = BELT[i]
     if (!slot) return
+    if (!odkryte(slot.id, ui.me)) {
+      toast(tr('To narzędzie wejdzie na półkę, gdy będzie potrzebne.'))
+      return
+    }
     if (slot.needs && !canUse(slot.needs, level)) {
       toast(tr('Od poziomu {n}', {n: TOOL_LEVEL[slot.needs]}))
       return
@@ -592,9 +599,14 @@ export class Play {
     }
     const station = nearest(world.stations.values(), x, y, REACH + 0.6)
     if (station) {
-      add('stacja', 'stacja', station.name, () => openPanel({kind: 'stacja', id: station.id}))
-      add('sklep', 'sklep', station.layer === 'tram' ? tr('Kup tramwaj') : tr('Kup pociąg'), () =>
-        openPanel({kind: 'sklep', station: station.id})
+      const nazwa = {nazwa: station.name}
+      const napis = station.level < MAX_STATION_LEVEL ? tr('Przystanek {nazwa}', nazwa) : tr('Dworzec {nazwa}', nazwa)
+      add('stacja', 'stacja', napis, () => openPanel({kind: 'stacja', id: station.id}))
+      add(
+        GOALS[me.goal]?.id === 'pojazd' ? 'cel:sklep' : 'sklep',
+        'sklep',
+        station.layer === 'tram' ? tr('Kup tramwaj') : tr('Kup pociąg'),
+        () => openPanel({kind: 'sklep', station: station.id})
       )
     }
     const crossing = nearest(world.crossings.values(), x, y, 2.6)
@@ -732,6 +744,7 @@ export class Play {
 
   #camera(dt: number): void {
     let {x, y} = this.#self
+    const {x: x0, y: y0} = this.#self
     const {aim} = this.#controls
     if (ui.tool && (aim.x || aim.y || (this.#aim && this.#controls.mode === 'pad'))) {
       // Celownik pada: kamera jedzie za nim, a postać czeka
@@ -767,9 +780,20 @@ export class Play {
       ? {x: front.x + Math.cos(front.angle) * 2.6, y: front.y + Math.sin(front.angle) * 2.6}
       : {x: this.#self.x + Math.sin(this.#stage.turned) * 1.5, y: this.#self.y + Math.cos(this.#stage.turned) * 1.5}
     lamps.flash({x: lit.x, z: lit.y, r: front ? 7 : 4, color: '#ffd9a0', power: front ? 1.4 : 0.8})
+    const stopy = world.ground(x0, y0, this.#self.z)
+    // Ciemne futro na ciemnej trawie ginęło: jasny krążek pod stopami odcina sylwetkę, a noc zostaje nocą
+    if (!front) lamps.flash({x: x0, z: y0, y: stopy + 0.5, r: 1.9, color: '#cfe0ff', power: 1.1, own: true})
     this.#stage.follow(x, world.ground(x, y, this.#self.z) + 0.4, y, this.#jump)
     this.#jump = false
+    const {shift} = this.#stage
+    const srodek = srodekSwiata()
+    const ease = 1 - Math.exp(-dt * 7)
+    shift.x += (1 - srodek.x * 2 - shift.x) * ease
+    shift.y += (1 - srodek.y * 2 - shift.y) * ease
     this.#inside(dt)
+    const at = ui.me?.riding == null && !this.#eyes.on ? this.#stage.toScreen(x0, stopy + 0.3, y0) : null
+    const r = 11 * Math.min(3, 30 / this.#stage.distance)
+    omijajPostac(at && {lewo: at.x - r, prawo: at.x + r, gora: at.y - r * 1.7, dol: at.y + r * 1.4})
   }
 
   #inside(dt: number): void {

@@ -7,7 +7,7 @@ import {RACE_MAX, RACE_MIN} from '../../../shared/races.ts'
 import {sprawy} from '../../misje.ts'
 import {bag, party} from '../../party.ts'
 import {kluczZlecenia, prowadz} from '../../prowadzenie.ts'
-import {act, actions, openPanel, serverNow} from '../../state.ts'
+import {act, actions, openPanel, serverNow, ui} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Bryla from '../Bryla.vue'
@@ -37,6 +37,12 @@ const ZNAKI: Record<OrderKind, NazwaBryly> = {
   wspolne: 'ludzie'
 }
 const skarb = (o: Order) => (o.group ? FIND_IDS.find(id => FINDS[id].group === o.group) : undefined)
+
+/** Kto jeszcze nic nie woził, nie wie, że towar leży na peronie i że wagon ładuje się sam */
+const skadTowar = (o: Order): string | null =>
+  o.kind === 'towar' && o.place && !ui.me?.stats.towary
+    ? tr('Towar leży na peronie: {gdzie}. Stań tam wagonem towarowym, załaduje się sam.', {gdzie: o.place.name})
+    : null
 
 const oferty = ref<Order[] | null>(null)
 const moje = computed(() => bag().orders)
@@ -100,6 +106,7 @@ const czas = (ms: number): string => {
           <div class="co">
             <strong>{{ say(o.title) }}</strong>
             <span>{{ say(o.task) }}</span>
+            <span v-if="skadTowar(o)" class="cicho">{{ skadTowar(o) }}</span>
             <Tor v-if="o.need > 1" :ile="o.done" :z="o.need" :opis="say(o.task)" />
             <span class="stan liczba">
               <span v-if="o.need > 1"
@@ -108,7 +115,9 @@ const czas = (ms: number): string => {
               <span class="czas" :class="{malo: o.until - teraz < 60_000}"><Ikona znak="zegar" /> {{ czas(o.until - teraz) }}</span>
               <span>{{ liczba(o.reward) }} zł</span>
             </span>
-            <button v-if="o.place" type="button" class="guzik prowadz" @click="pokaz(o)"><Ikona znak="strzalka" /> {{ tr('Prowadź') }}</button>
+            <button v-if="o.place" type="button" class="guzik prowadz" @click="pokaz(o)">
+              <Ikona znak="strzalka" /> {{ tr('Prowadź') }}
+            </button>
           </div>
           <Pewne class="oddaj" :opis="tr('Oddaj')" ikona="kosz" :pytanie="tr('Na pewno?')" @tak="act({t: 'porzuc-zlecenie', id: o.id})" />
         </li>
@@ -125,7 +134,8 @@ const czas = (ms: number): string => {
           <Bryla v-else class="obraz" :znak="ZNAKI[o.kind]" :wys="64" />
           <strong>{{ say(o.title) }}</strong>
           <span class="zadanie">{{ say(o.task) }}</span>
-          <em>{{ say(o.joke) }}</em>
+          <span v-if="skadTowar(o)" class="zadanie">{{ skadTowar(o) }}</span>
+          <em v-else>{{ say(o.joke) }}</em>
           <span class="stopka liczba">
             <span><Ikona znak="zegar" /> {{ Math.round(o.time / 60_000) }} min</span>
             <b>{{ liczba(o.reward) }} zł</b>
@@ -144,7 +154,7 @@ const czas = (ms: number): string => {
         </button>
       </div>
     </section>
-    <p v-else-if="station === undefined && !moje.length" class="sekcja">{{ tr('Kartki z zadaniami wiszą na każdej stacji.') }}</p>
+    <p v-else-if="station === undefined && !moje.length" class="sekcja">{{ tr('Kartki z zadaniami wiszą na każdym przystanku.') }}</p>
   </Arkusz>
 </template>
 

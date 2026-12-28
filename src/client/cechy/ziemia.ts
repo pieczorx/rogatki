@@ -84,8 +84,12 @@ export const ziemia: NowaCecha = ({scene, self}) => {
         run: () => openPanel({kind: 'budynek', id: near.id})
       })
     else if (here?.owner === me.id && !standing.length)
-      out.push({id: 'budynek', icon: 'budynki', text: tr('Postaw tu coś'), run: () => openPanel({kind: 'budynki'})})
-    if (here?.owner === me.id || !sellable(world, plot)) return out
+      out.push({id: 'stawiaj', icon: 'budynki', text: tr('Postaw tu coś'), run: () => openPanel({kind: 'budynki'})})
+    if (here?.owner === me.id) {
+      out.push({id: 'dzialka', icon: 'granica', text: tr('Twoja działka'), run: () => openPanel({kind: 'dzialka', plot})})
+      return out
+    }
+    if (!sellable(world, plot)) return out
     const price = priceOf(world, plot)
     // Na pustkowiu wszystko jest na sprzedaż, więc przypominanie o tym co krok byłoby reklamą
     if (price === null || (!here && !world.townAt(Math.floor(x), Math.floor(y)))) return out
@@ -105,11 +109,9 @@ export const ziemia: NowaCecha = ({scene, self}) => {
       openPanel({kind: 'budynek', id: b.id})
       return true
     }
-    // Ulica przez środek działki zostaje ulicą: klik prowadzi tam pieszo
-    const plot = plotAt(x, y)
-    if (!world.parcel(plot) || world.road(x, y) || world.rail(x, y) || world.tram(x, y) || ui.me?.riding != null) return false
-    openPanel({kind: 'dzialka', plot})
-    return true
+    // Klik w gołą ziemię to zawsze spacer, bo pierwszy tor kupuje działki po drodze i wzdłuż niego nie dałoby się przejść.
+    // Panel działki otwiera jej tabliczka, podpowiedź i narzędzie Ziemia.
+    return false
   }
 
   return {

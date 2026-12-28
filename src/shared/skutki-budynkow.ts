@@ -65,7 +65,7 @@ export function effectText({kind, power, reach}: BuildingEffect): Said {
     case 'mapa':
       return msg('Po otwarciu odkrywa ci mapę do {r} pól dookoła.', p)
     case 'maszynisci':
-      return msg('Na stacjach do {r} pól stąd twoi maszyniści biorą o {n}% mniejszą dolę.', p)
+      return msg('Na przystankach do {r} pól stąd twoi maszyniści biorą o {n}% mniejszą dolę.', p)
     case 'kurier':
       return msg('Paczki pod domy do {r} pól stąd jadą o {n}% krócej.', p)
   }
