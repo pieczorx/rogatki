@@ -8,10 +8,11 @@ import {Puffs} from '../../../client/render/puffs.ts'
 import {Sky} from '../../../client/render/sky.ts'
 import {Fleet} from '../../../client/render/vehicles/fleet.ts'
 import {DEFAULT_HUMAN} from '../../../shared/ludzie.ts'
-import {EKSPONATY} from './eksponaty.ts'
+import {EKSPONATY, type Eksponat} from './eksponaty.ts'
 import {Auto, bryla, gladko, linia, los, mix, Pociag, tor, type Trasa} from './klocki.ts'
 import {DZIEN, type Nastroj} from './plan.ts'
 import type {Budowa, Scena} from './rezyser.ts'
+import {stroj} from './stroje.ts'
 
 const {sin, cos, max, PI} = Math
 
@@ -35,7 +36,7 @@ export const garaz: Budowa = function* (pion) {
   podloga.receiveShadow = true
   scene.add(podloga)
 
-  const eksponaty = EKSPONATY.map((e, nr) => {
+  const eksponaty = EKSPONATY.map((e: Eksponat, nr) => {
     const grupa = new Group()
     scene.add(grupa)
     if (e.sklad) {
@@ -60,6 +61,7 @@ export const garaz: Budowa = function* (pion) {
     s.cylinder(0, 0, 0, 0.5, 0.035, '#6b6d79', {sides: 40, top: '#767884'})
     for (let i = -1; i <= 1; i++) s.box(i * 0.22, 0.035, 0.27, 0.12, 0.002, 0.014, '#f4f0e4')
     grupa.add(bryla(s))
+    if (e.jazda) return {e, grupa, pociag: null, polowa: 0, szlak: null, auto: null, glowa: null}
     const auto = new Auto(scene, e.id, e.auto!)
     let glowa: Mesh | null = null
     if (e.id === 'maluch') {
@@ -77,15 +79,18 @@ export const garaz: Budowa = function* (pion) {
     const d: Doing = {x: 0, y: 0, z: 0, speed: 0}
     return {a, d}
   })
+  /** Na wszystkim, co się pedałuje albo dosiada, siedzi postać gościa w stroju z przymierzalni */
+  const jezdziec = new Actor(DEFAULT_HUMAN, 3)
+  let ubrany = ''
   yield
 
   let teraz = 0
   /** Sekundy od postawienia modelu na obrotnicy */
   let od = 9
   const [barwa, cel] = [new Color(EKSPONATY[0]!.tlo), new Color()]
-  let daleko = EKSPONATY[0]!.daleko
-  let wysoko = EKSPONATY[0]!.cel
-  let kat = EKSPONATY[0]!.kat
+  let daleko: number = EKSPONATY[0]!.daleko
+  let wysoko: number = EKSPONATY[0]!.cel
+  let kat: number = EKSPONATY[0]!.kat
   let kurz = true
 
   const klatka: Scena['klatka'] = s => {
@@ -146,8 +151,18 @@ export const garaz: Budowa = function* (pion) {
             a.update(dt, d)
             a.draw(cast, d)
           })
+      } else if (x.e.jazda) {
+        const klucz = `${s.gosc.stroj}${s.gosc.los}`
+        if (klucz !== ubrany) {
+          ubrany = klucz
+          jezdziec.dress({...DEFAULT_HUMAN, wear: stroj(s.gosc.stroj, s.gosc.los).wear})
+        }
+        const d: Doing = {x: 0, y: 0.036 + spadek, z: 0, yaw: PI / 2, speed: 1.8, gear: x.e.id as Doing['gear'], scale: 1.6}
+        jezdziec.yaw = PI / 2
+        jezdziec.update(dt, d)
+        jezdziec.draw(cast, d)
       } else if (x.auto) {
-        const wart = x.e.id === 'lambo' ? 60 : 38
+        const wart = 38
         x.auto.ustaw(0, 0.037 + spadek + max(0, sin(t * wart)) * 0.0022, 0, 0, -t * 1.6, sin(t * wart * 0.7) * 0.004)
         if (x.glowa) x.glowa.rotation.y = sin(t * 1.1) * 0.7
         if (dt && los(Math.floor(t * 30), 2) < 0.4)

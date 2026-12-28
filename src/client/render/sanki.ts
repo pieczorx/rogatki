@@ -19,12 +19,12 @@ const m = new Matrix4()
 const GOSCIE = 5
 const MOST = 24
 /** Sznurek między sankami, w polach */
-const SZNUREK = 0.52
+export const SZNUREK = 0.52
 /** Tyle sekund widać tego, kto wypadł w zaspę */
 const W_ZASPIE = 7
 
 /** Drewniane sanki z gościem, przodem do +X; sznurek sięga do tych przed nimi */
-function sledge(who: number): Shape {
+export function sledge(who: number): Shape {
   const s = new Shape().look({season: 'czysty'})
   for (const z of [-0.075, 0.075]) {
     beam(s, [-0.16, 0.012, z], [0.13, 0.012, z], 0.016, 0.016, '#b9c2cf')

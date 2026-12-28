@@ -451,6 +451,11 @@ export interface Wanted {
   late?: boolean
 }
 
+/** Warstwy pól, które idą przez sieć jako bajty */
+export const CHUNK_LAYERS = ['rail', 'tram', 'road', 'wire', 'surface', 'pasy'] as const
+/** Kawałek w paczce: warstwy w kolejności `CHUNK_LAYERS`, a przed nimi cała reszta zapisana jako JSON w bajtach */
+export type PackedChunk = [info: Uint8Array, ...layers: (Uint8Array | null)[]]
+
 /** Warstwy kawałka: null, gdy pusta */
 export interface ChunkInfo {
   cx: number
@@ -949,9 +954,11 @@ export interface ServerEvents {
 
 /** To, co naprawdę idzie przez Socket.IO: jedna paczka na takt, bo tysiąc graczy to inaczej dziesiątki tysięcy wysyłek na sekundę */
 export interface SocketEvents {
+  /** Karta ma inną wersję gry niż serwer. Zaraz po tym serwer się rozłącza, więc stara karta, która tego nie zna, prosi o odświeżenie. */
+  'nowa-wersja': () => void
   witaj: ServerEvents['witaj']
   /** Nowa okolica i kawałek, który jest teraz jej środkiem */
-  kawalki: (chunks: ChunkInfo[], center: number) => void
+  kawalki: (chunks: PackedChunk[], center: number) => void
   /** Ruch w okolicy (format w wire.ts) i zdarzenia: listy [nazwa, ...argumenty] zapisane jako JSON w bajtach */
   takt: (motion: Uint8Array | null, events: Uint8Array[]) => void
 }

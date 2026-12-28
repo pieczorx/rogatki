@@ -1,6 +1,7 @@
 import {Color, InstancedMesh, Matrix4, Quaternion, type Scene, Vector3} from 'three'
-import {dirsOf, DX, DY} from '../../shared/geo.ts'
+import {dirsOf, DX, DY, turn} from '../../shared/geo.ts'
 import {odsniezone} from '../../shared/jazda.ts'
+import {czytaj, pasW, plaster, punktPlastra, type Zapis} from '../../shared/pasy.ts'
 import {hash} from '../../shared/random.ts'
 import {type Podloze, silaOf} from '../../shared/skutki.ts'
 import {isWater, Terrain} from '../../shared/worldgen.ts'
@@ -71,7 +72,18 @@ export function kaluzaAt(x: number, y: number): {x: number; y: number; r: number
   if (h % 100 >= (podlozeOf(x, y) ? 46 : 20)) return null
   const wet = silaOf('mokro', world.biome(x, y), world.now)
   if (wet < 0.1 || isWater(world.kind(x, y))) return null
-  return {x: x + 0.32 + ((h >>> 7) % 37) / 100, y: y + 0.32 + ((h >>> 13) % 37) / 100, r: (0.17 + ((h >>> 19) % 17) / 100) * wet}
+  const p = {x: x + 0.32 + ((h >>> 7) % 37) / 100, y: y + 0.32 + ((h >>> 13) % 37) / 100, r: (0.17 + ((h >>> 19) % 17) / 100) * wet}
+  return naAsfalcie(czytaj(world.pasy(x, y)), p.x - x - 0.5, p.y - y - 0.5, p.r) ? p : null
+}
+
+/** Czy plama zmieści się na jezdni; na szerokiej drodze środek pola bywa trawnikiem, a węzeł potrafi wisieć wyżej */
+function naAsfalcie(z: Zapis | null, dx: number, dy: number, r: number): boolean {
+  if (!z || z.rola === 'skrzyzowanie') return true
+  if (z.rola !== 'prosta') return false
+  const {wide, half, przerwa} = z.przekroj
+  const w = turn(z.dir, 2)
+  const far = Math.abs(z.kol - (wide - 1) / 2 + dx * DX[w] + dy * DY[w])
+  return far + r * 0.6 < half && (z.przekroj.srodek === 'linia' || far - r * 0.6 > przerwa)
 }
 
 /** Nierówna plama leżąca na ziemi: brzeg ma `rim` wysokości, a środek `top` */
@@ -240,7 +252,8 @@ export class Laty {
         const mask = world.road(tx, ty)
         if (!mask || isWater(world.kind(tx, ty))) continue
         const deep = zaspaAt(tx, ty)
-        if (deep > 0.08) snow = this.#drifts(tx, ty, mask, deep, snow)
+        const wide = czytaj(world.pasy(tx, ty))
+        if (deep > 0.08) snow = wide ? this.#brzegi(tx, ty, wide, deep, snow) : this.#drifts(tx, ty, mask, deep, snow)
         const p = kaluzaAt(tx, ty)
         if (!p || water >= WATER) continue
         const h = levelAt(p.x, p.y, 0) + ASPHALT + 0.004
@@ -258,17 +271,38 @@ export class Laty {
     }
   }
 
+  #kopczyk(n: number, px: number, py: number, r: number, deep: number, h: number): number {
+    if (n >= SNOW) return n
+    m.compose(
+      at.set(px, levelAt(px, py, 0) + ASPHALT - 0.004, py),
+      spin.setFromAxisAngle(UP, (h % 63) / 10),
+      size.set(r * (0.9 + (h % 20) / 100), 0.4 + deep, r * (0.9 + ((h >>> 6) % 20) / 100))
+    )
+    this.#snow.setMatrixAt(n, m)
+    return n + 1
+  }
+
+  /** Na szerokiej drodze śnieg zostaje tylko przy samym brzegu, a skrzyżowania i węzły są rozjeżdżone do czysta */
+  #brzegi(tx: number, ty: number, z: Zapis, deep: number, n: number): number {
+    const q = z.rola === 'prosta' && (z.kol === 0 || z.kol === z.przekroj.wide - 1) ? plaster(world, tx, ty) : null
+    if (!q) return n
+    const {wide, half, pasy} = q.przekroj
+    for (const side of [-1, 1] as const) {
+      const nr = side < 0 ? 0 : pasy.length - 1
+      const brzeg = half - 0.02 - Math.abs(pasy[nr]!.at - wide / 2)
+      for (const t of [0.23, 0.73]) {
+        const p = punktPlastra(q, pasW(q, nr, t) + side * brzeg, t)
+        if (floor(p.x) === tx && floor(p.y) === ty)
+          n = this.#kopczyk(n, p.x, p.y, 0.07 + deep * 0.13, deep, hash(tx * 5 + side, ty + t * 100, 29))
+      }
+    }
+    return n
+  }
+
   /** Środek pola i jego ramiona, żeby śnieg szedł za drogą, a nie leżał kołami na skrzyżowaniach */
   #drifts(tx: number, ty: number, mask: number, deep: number, n: number): number {
     const put = (px: number, py: number, r: number, i: number): void => {
-      if (n >= SNOW) return
-      const h = hash(tx * 5 + i, ty, 29)
-      m.compose(
-        at.set(px, levelAt(px, py, 0) + ASPHALT - 0.004, py),
-        spin.setFromAxisAngle(UP, (h % 63) / 10),
-        size.set(r * (0.9 + (h % 20) / 100), 0.4 + deep, r * (0.9 + ((h >>> 6) % 20) / 100))
-      )
-      this.#snow.setMatrixAt(n++, m)
+      n = this.#kopczyk(n, px, py, r, deep, hash(tx * 5 + i, ty, 29))
     }
     const main = podlozeOf(tx, ty) === 0
     const r = main ? 0.1 + deep * 0.22 : 0.12 + deep * 0.17

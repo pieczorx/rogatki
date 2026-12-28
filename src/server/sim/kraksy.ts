@@ -71,6 +71,9 @@ function near(at: Pose, line: readonly Pose[]): number {
 
 /** Pociągi kupione dawno temu na jednej stacji stoją w sobie. Zderzą się dopiero, gdy raz się rozjadą. */
 export function overlapped(t: Train, o: Train): boolean {
+  // Oś składu liczy się długo, a prawie każdy pociąg widoczny na torze jest po prostu daleko
+  const [here, there] = [headTile(t.motion), headTile(o.motion)]
+  if (distance(here.x, here.y, there.x, there.y) > specOf(t).length + specOf(o).length + 3) return false
   const [mine, his] = [spineOf(t), spineOf(o)]
   const [a, b] = [mine.line[0]!, his.line[0]!]
   if (distance(a.x, a.y, b.x, b.y) > mine.length + his.length + 1) return false

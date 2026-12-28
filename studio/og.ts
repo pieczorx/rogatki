@@ -1,20 +1,20 @@
 // Sceny do obrazków 1200×630, które widać po wklejeniu odnośnika, i ilustracja strony 404. Zapisuje je scripts/og.ts.
-//   ?co=rogatki|wiki|baza|ranking|404   &jezyk=en|pl   &napis=0   bez tablicy
+//   ?co=wiki|baza|ranking|404   &jezyk=en|pl   &napis=0   bez tablicy
 //   kamera do szukania kadru: x, y, z, odleglosc, obrot, nachylenie (stopnie), przesun=-1..1
 import '@fontsource-variable/sofia-sans'
 import '@fontsource-variable/sofia-sans-extra-condensed'
 import {Mesh} from 'three'
-import {autoModel, seatSpot} from '../src/client/render/auta/index.ts'
+import {autoModel} from '../src/client/render/auta/index.ts'
 import {Batch} from '../src/client/render/batch.ts'
 import {Actor, BODY, type Doing} from '../src/client/render/chars/actor.ts'
 import {Cast} from '../src/client/render/chars/cast.ts'
 import {cases, put as hold} from '../src/client/render/chars/things.ts'
 import {Shape, WORLD} from '../src/client/render/kit.ts'
 import type {Knot} from '../src/client/render/line.ts'
-import {barrierArm, BARRIER_HEIGHT, BARRIERS, buildingShape, CROSSING_LIGHTS, crossingShape, propShape, stationShape, type TreeKind, treeShape} from '../src/client/render/models/index.ts'
+import {buildingShape, propShape, type TreeKind, treeShape} from '../src/client/render/models/index.ts'
 import {buffer} from '../src/client/render/models/rails.ts'
 import {write} from '../src/client/render/models/napisy.ts'
-import {crossingHut, driver, paw} from '../src/client/render/models/track.ts'
+import {crossingHut} from '../src/client/render/models/track.ts'
 import {Stage} from '../src/client/render/stage.ts'
 import {drawBed, drawRails, drawSleepers} from '../src/client/render/tracks.ts'
 import {vehicleWhole} from '../src/client/render/vehicles/index.ts'
@@ -22,14 +22,12 @@ import {vehicle} from '../src/shared/catalog/vehicles.ts'
 import {type AnimalLook, DEFAULT_LOOK, type GestureId} from '../src/shared/characters.ts'
 import {weatherOf, yearFrom} from '../src/shared/climate.ts'
 import {hash, noise2} from '../src/shared/random.ts'
-import {Matrix4} from 'three'
 
 const q = new URLSearchParams(location.search)
-const what = (q.get('co') ?? 'rogatki') as keyof typeof SCENES
+const what = (q.get('co') ?? 'wiki') as keyof typeof SCENES
 const lang = (q.get('jezyk') ?? 'en') as 'en' | 'pl'
 const {PI, sin, cos, abs, max, min, hypot, floor} = Math
 const RAIL = 0.115
-const ROAD = 0.36
 
 interface Words {
   title: string
@@ -37,10 +35,6 @@ interface Words {
   badge: string
 }
 const WORDS: Partial<Record<string, Record<'en' | 'pl', Words>>> = {
-  rogatki: {
-    en: {title: 'Rogatki', joke: 'There is a car on the crossing. There is always a car on the crossing.', badge: 'Free in your browser'},
-    pl: {title: 'Rogatki', joke: 'Na przejeździe stoi auto.<br>Na przejeździe zawsze stoi auto.', badge: 'Za darmo w przeglądarce'}
-  },
   wiki: {
     en: {title: 'The wiki', joke: 'Everything the crossing keeper knows, minus the gossip.', badge: 'For beginners and the derailed'},
     pl: {title: 'Wiki', joke: 'Wszystko, co wie dróżnik,<br>tylko bez plotek.', badge: 'Dla początkujących i wykolejonych'}
@@ -129,26 +123,6 @@ function train(ids: readonly string[], x: number, z: number, dir: 1 | -1): void 
     x -= dir * (high - low + 0.08)
   }
 }
-function road(z0: number, z1: number, gap = 0.62): void {
-  const s = new Shape().look({season: 'odsniezany'})
-  const strip = (x0: number, x1: number, a: number, b: number, y: number, color: string): void =>
-    void s.quad([x0, y, b], [x1, y, b], [x1, y, a], [x0, y, a], color)
-  strip(-ROAD, ROAD, z0, z1, 0.035, '#5d5f6b')
-  for (const side of [-1, 1])
-    for (const [a, b] of [
-      [z0, -gap],
-      [gap, z1]
-    ] as const)
-      s.box(side * (ROAD + 0.06), 0, (a + b) / 2, 0.12, 0.06, b - a, '#c9c3b8')
-  for (let z = z1; z > z0; z -= 0.62) if (abs(z) > 0.7) strip(-0.016, 0.016, z - 0.2, z, 0.039, '#f1ede2')
-  for (const [z, w] of [
-    [0, 0.24],
-    [-0.3, 0.2],
-    [0.3, 0.2]
-  ] as const)
-    s.box(0, 0.03, z, ROAD * 2, 0.078, w, '#8d8f98', {top: '#9a9ca5'})
-  things.add(s, 0, 0, 0)
-}
 function trees(count: number, clear: (x: number, z: number) => boolean, seed = 77): void {
   const kinds: TreeKind[] = ['lipa', 'dab', 'brzoza', 'jablon', 'swierk', 'wisnia', 'topola', 'krzak', 'kwitnacy']
   for (let i = 0; i < count; i++) {
@@ -208,19 +182,6 @@ const person = (look: Partial<AnimalLook>, x: number, z: number, yaw: number, mo
   actors.push({actor, doing: {x, y: land(x, z), z, speed: 0, yaw, ...doing}, ...(gesture && {gesture})})
 }
 
-/** Auto z kierowcą, który wygląda przez dach i macha */
-function stuck(id: string, color: string, z: number, who: number): number {
-  const s = autoModel(id, color)
-  let roof = 0
-  for (let i = 0; i < s.position.length; i += 3) if (abs(s.position[i + 2]!) < 0.05 && abs(s.position[i]!) < 0.09) roof = max(roof, s.position[i + 1]!)
-  const all = new Shape().add(s)
-  const man = new Shape().add(driver(who))
-  for (const k of [-1, 1]) man.place(paw(), new Matrix4().makeRotationX(k * 0.75).setPosition(0.01, 0.03, k * 0.062))
-  all.add(man, seatSpot(id)[0] * 0.3, roof - 0.02, 0)
-  put(all, 0.02, z, -PI / 2 + 0.2, 0.108)
-  return roof
-}
-
 interface View {
   x?: number
   y?: number
@@ -234,32 +195,6 @@ interface View {
 let suitcase: {x: number; z: number; yaw: number} | null = null
 
 const SCENES = {
-  rogatki(): View {
-    rails(-30, 30)
-    road(-22, 14)
-    things.add(crossingShape('A', true), 0, 0, 0)
-    for (const b of BARRIERS.A) things.add(new Shape().place(barrierArm(b.length), new Matrix4().makeRotationY(b.turn)), b.x, BARRIER_HEIGHT, b.z)
-    const lit = new Shape().look({neon: 1, season: 'czysty'})
-    CROSSING_LIGHTS.A.forEach(([x, y, z], i) => {
-      if (i % 2) lit.barrel(x, y, z + Math.sign(z) * 0.004, 0.05, 0.026, '#ff4030', {along: 'z', sides: 9, cap: '#ff5a48'})
-    })
-    things.add(lit, 0, 0, 0)
-    put(crossingHut(1), -1.75, -1.15, PI)
-    stuck('maluch', '#f2b52e', 0, 0)
-    train(['ty2', 'wagon-120a', 'wagon-120a', 'wagon-120a'], 0.86, 0, -1)
-    smoke(1.23, 0.8, 0, 1)
-    ;['dom', 'dom', 'kamienica', 'sklepik', 'dom', 'kamienica', 'dom', 'dom'].forEach((id, i) => {
-      const side = i % 2 ? 1 : -1
-      put(buildingShape(id, i * 5 + 2), side * 1.04, -2.1 - floor(i / 2) * 1.12, side > 0 ? -PI / 2 : PI / 2)
-    })
-    put(propShape('krowa', 1), 1.75, 1.2, -0.7)
-    put(propShape('latarnia', 1), 0.62, -1.3)
-    trees(150, (x, z) => abs(z) > 0.9 && abs(x) > (z < 0 ? 1.8 : 5) && !(z > -1 && z < 3 && abs(x) < 6))
-    bushes(60, (x, z) => abs(x) > 0.75 && abs(z) > 0.75 && !(x < -1 && x > -2.6 && z < 0) && hypot(x - 1.75, z - 1.2) > 0.6)
-    person({animal: 'lis', hat: 'konduktor', outfit: 'kamizelka'}, 0.72, 1.12, -0.1, {gesture: 'kibicuje'})
-    person({animal: 'szop', fur: 2, hat: 'sloik', outfit: 'szalik', glasses: 'sloneczne'}, -0.62, 1.02, 0.5, {wait: 'telefon'})
-    return {x: 0.35, y: 0.42, z: 0, far: 4.4, turn: -24, tilt: 14, shift: -0.42}
-  },
   wiki(): View {
     rails(-30, 30)
     put(crossingHut(0), 0.75, 0.95, 0)
@@ -357,9 +292,8 @@ if (geometry) {
 const number = (name: string, fallback: number): number => (q.has(name) ? Number(q.get(name)) : fallback)
 const words = q.get('napis') === '0' ? undefined : WORDS[what]?.[lang]
 if (words) {
-  const main = what === 'rogatki'
-  document.querySelector('#napis')!.innerHTML = `<div class="tablica${main ? ' glowny' : ''}">
-    ${main ? '' : '<p class="marka">Rogatki</p>'}<h1>${words.title}</h1><p class="zart">${words.joke}</p><p class="plakietka">${words.badge}</p></div>`
+  document.querySelector('#napis')!.innerHTML = `<div class="tablica">
+    <p class="marka">Rogatki</p><h1>${words.title}</h1><p class="zart">${words.joke}</p><p class="plakietka">${words.badge}</p></div>`
 }
 
 const state = {ready: false, stage}

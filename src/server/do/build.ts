@@ -219,7 +219,7 @@ export function buildStation(g: Game, p: Player, layer: Layer, x: number, y: num
     const s = w.stations.get(id)!
     if (s.layer === layer && Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) < STATION_SPACING) refuse('Za blisko innego przystanku')
   }
-  if ([...w.stations.values()].filter(s => s.owner === p.id).length >= MAX_STATIONS)
+  if ((w.stops.get(p.id)?.size ?? 0) >= MAX_STATIONS)
     refuse(msg('Jedna osoba może mieć {n} {n|przystanek|przystanki|przystanków}', {n: MAX_STATIONS}))
   const side = spot ? spot.side : platformSide(w, x, y, axis!, price)
   if (side === null) refuse('Obok toru nie ma miejsca na peron')

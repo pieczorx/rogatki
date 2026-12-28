@@ -123,6 +123,13 @@ it('nazwy odmieniają się przez liczby', () => {
   expect([1, 2, 21].map(n => en(seats, {n}))).toEqual(['1 seat', '2 seats', '21 seats'])
 })
 
+it('bez kluczy strona sama dopowiada, czego jeszcze nie ma', () => {
+  const parts = inserts(() => new TestGame().game)
+  expect(parts.kasa!('pl')).toContain('Kasa jest jeszcze zamknięta')
+  expect(parts.kasa!('en')).toContain('The till isn’t open yet')
+  expect(parts.konta!('pl')).toContain('Kont jeszcze nie zakładamy')
+})
+
 it('ranking pokazuje najlepszych, ucieka nicki i radzi sobie bez kraju', () => {
   const empty = new TestGame()
   const {ranking, online, 'na-zywo': live} = inserts(() => empty.game)

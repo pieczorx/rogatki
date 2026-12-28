@@ -60,7 +60,9 @@ const ARCS: Arc[] = DIRS.flatMap(from =>
 
 const arcOf = (from: Dir, to: Dir): Arc => ARCS[from * 8 + to]!
 
-export const arcLength = (from: Dir, to: Dir): number => arcOf(from, to).length
+/** Same długości, obok siebie: pyta się o nie w każdym takcie dla każdego pola przed pociągiem */
+const LENGTHS = Float64Array.from(ARCS, a => a.length)
+export const arcLength = (from: Dir, to: Dir): number => LENGTHS[from * 8 + to]!
 
 /** Liczba pól ścieżki */
 export const tilesIn = (m: Motion): number => m.dirs.length + 1
@@ -144,6 +146,16 @@ export function roomAhead(m: Motion): number {
   let sum = segmentLength(m, m.seg) - m.d
   for (let i = m.seg + 1; i < tilesIn(m); i++) sum += segmentLength(m, i)
   return sum
+}
+
+/** Czy na znanej ścieżce jest przed czołem choć `need` pól */
+export function reaches(m: Motion, need: number): boolean {
+  let sum = segmentLength(m, m.seg) - m.d
+  for (let i = m.seg + 1; sum < need; i++) {
+    if (i >= tilesIn(m)) return false
+    sum += segmentLength(m, i)
+  }
+  return true
 }
 
 /** Droga od czoła do środka pola nr i */

@@ -1,5 +1,5 @@
 import {Scene} from 'three'
-import type {AnimalLook} from '../../../shared/characters.ts'
+import type {Look} from '../../../shared/characters.ts'
 import {Batch} from '../../../client/render/batch.ts'
 import {Actor, type Doing} from '../../../client/render/chars/actor.ts'
 import {Cast} from '../../../client/render/chars/cast.ts'
@@ -14,6 +14,7 @@ import {Fleet} from '../../../client/render/vehicles/fleet.ts'
 import {Auto, bryla, chmura, droga, gladko, grunt, LAKA, linia, los, Pociag, sklej, szum, tor, trasa} from './klocki.ts'
 import {DZIEN, mieszaj, type Nastroj, RANEK} from './plan.ts'
 import type {Budowa, Scena} from './rezyser.ts'
+import {przechodzien} from './stroje.ts'
 
 const {sin, abs, max, PI, hypot, floor} = Math
 
@@ -24,7 +25,7 @@ const wysokosc = (x: number, z: number): number =>
 const PERON = 0.17
 
 interface Podrozny {
-  look: AnimalLook
+  look: Look
   x: number
   z: number
   yaw?: number
@@ -32,34 +33,32 @@ interface Podrozny {
   carry?: Doing['carry']
   gest?: 'macha' | 'smieje' | 'kibicuje' | 'tanczy' | 'salutuje'
 }
-const l = (
-  animal: AnimalLook['animal'],
-  fur: number,
-  hat: AnimalLook['hat'],
-  glasses: AnimalLook['glasses'],
-  outfit: AnimalLook['outfit']
-): AnimalLook => ({
-  animal,
-  fur,
-  hat,
-  glasses,
-  outfit
-})
 const TLUM: readonly Podrozny[] = [
-  {look: l('zubr', 0, 'konduktor', 'brak', 'mundur'), x: -2.75, z: 0.66, yaw: 2.7, gest: 'salutuje'},
-  {look: l('lis', 0, 'beret', 'brak', 'garnitur'), x: -2.2, z: 0.72, wait: 'gazeta'},
-  {look: l('chomik', 0, 'korona', 'brak', 'peleryna'), x: -1.78, z: 0.58, gest: 'macha'},
-  {look: l('szop', 0, 'garnek', 'brak', 'goralski'), x: -1.36, z: 0.86, wait: 'kawa'},
-  {look: l('bocian', 0, 'brak', 'monokl', 'garnitur'), x: -0.98, z: 0.62, wait: 'zegarek'},
-  {look: l('jez', 0, 'smiglo', 'serca', 'brak'), x: -0.62, z: 0.56, gest: 'kibicuje'},
-  {look: l('zaba', 0, 'cylinder', 'brak', 'muszka'), x: -0.24, z: 0.7, wait: 'telefon'},
-  {look: l('kret', 0, 'kask', 'opaska', 'maszynista'), x: 0.16, z: 0.58, wait: 'wyglada'},
-  {look: l('dzik', 0, 'wianek', 'kino', 'dres'), x: 0.56, z: 0.72, gest: 'tanczy'},
-  {look: l('borsuk', 0, 'kucharz', 'brak', 'plecak'), x: 0.98, z: 0.6, wait: 'gada'},
-  {look: l('rys', 0, 'pierog', 'brak', 'sweter'), x: 1.32, z: 0.64, yaw: -1.9, wait: 'slucha'},
-  {look: l('bobr', 0, 'kask', 'brak', 'kamizelka'), x: 1.76, z: 0.8, wait: 'walizka'},
-  {look: l('lis', 1, 'mikolaj', 'sloneczne', 'szalik'), x: 2.2, z: 0.6, gest: 'smieje'},
-  {look: l('chomik', 1, 'pacholek', 'brak', 'pszczola'), x: 2.6, z: 0.76, gest: 'macha'}
+  {
+    look: przechodzien('konduktor', {face: 13, hair: 'jez', hairColor: 10, beard: 'sumiaste', body: 'okragla'}),
+    x: -2.75,
+    z: 0.66,
+    yaw: 2.7,
+    gest: 'salutuje'
+  },
+  {look: przechodzien('dzialka', {face: 1, hair: 'wianuszek', hairColor: 11, body: 'krepa'}), x: -2.2, z: 0.72, wait: 'gazeta'},
+  {look: przechodzien('krolowa', {face: 7, skin: 5, hair: 'kok', hairColor: 8}), x: -1.78, z: 0.58, gest: 'macha'},
+  {look: przechodzien('zdalne', {face: 1, skin: 9, hair: 'afro', hairColor: 0}), x: -1.36, z: 0.86, wait: 'kawa'},
+  {
+    look: przechodzien('ambasador', {face: 7, skin: 1, hair: 'pompadur', hairColor: 10, beard: 'podkrecone', body: 'wysoka'}),
+    x: -0.98,
+    z: 0.62,
+    wait: 'zegarek'
+  },
+  {look: {animal: 'jez', fur: 0, hat: 'smiglo', glasses: 'serca', outfit: 'brak'}, x: -0.62, z: 0.56, gest: 'kibicuje'},
+  {look: przechodzien('blok', {face: 12, skin: 4, hair: 'jez', hairColor: 5}), x: -0.24, z: 0.7, wait: 'telefon'},
+  {look: {animal: 'zaba', fur: 0, hat: 'cylinder', glasses: 'brak', outfit: 'muszka'}, x: 0.16, z: 0.58, wait: 'wyglada'},
+  {look: przechodzien('komunia', {face: 9, skin: 2, hair: 'mullet', hairColor: 6}), x: 0.56, z: 0.72, gest: 'tanczy'},
+  {look: przechodzien('przychodnia', {face: 6, skin: 1, hair: 'trwala', hairColor: 10, body: 'okragla'}), x: 0.98, z: 0.6, wait: 'gada'},
+  {look: przechodzien('poeta', {face: 3, skin: 7, hair: 'loki', hairColor: 1}), x: 1.32, z: 0.64, yaw: -1.9, wait: 'slucha'},
+  {look: przechodzien('urlop', {face: 13, skin: 12, hair: 'zaczeska', hairColor: 7, body: 'krepa'}), x: 1.76, z: 0.8, wait: 'walizka'},
+  {look: przechodzien('skarpeta', {face: 11, skin: 10, hair: 'dredy', hairColor: 0}), x: 2.2, z: 0.6, gest: 'smieje'},
+  {look: przechodzien('powitanie', {face: 8, skin: 3, hair: 'fale', hairColor: 12}), x: 2.6, z: 0.76, gest: 'macha'}
 ]
 
 const SLONCE: Nastroj = {...mieszaj(RANEK, DZIEN, 0.5), azymut: 142, wysokosc: 38, gora: '#4a9fe8', dol: '#fdf0dc'}
@@ -149,7 +148,7 @@ export const peron: Budowa = function* (pion) {
     return {a, d, gest: o.gest}
   })
   // Ten, który przyprowadził krowę, i bardzo mu z tym dobrze
-  const zartownis = new Actor({animal: 'szop', fur: 0, hat: 'bejsbolowka', glasses: 'sloneczne', outfit: 'dres'}, 77)
+  const zartownis = new Actor(przechodzien('parking', {face: 13, skin: 6, hair: 'krotkie', hairColor: 0}), 77)
   const stoi: Doing = {x: 0.25, y: 0.02, z: -0.86, yaw: PI + 0.5, speed: 0}
   zartownis.yaw = PI + 0.5
   yield

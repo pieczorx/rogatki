@@ -1,15 +1,27 @@
+import {writeFileSync} from 'node:fs'
 import vue from '@vitejs/plugin-vue'
+import type {Plugin} from 'vite'
 import {defineConfig} from 'vitest/config'
 import {strony} from './scripts/wtyczka-strony.ts'
 
 // Nie PORT: podglądy ustawiają go na port samego Vite
 const SERVER = `http://localhost:${process.env.SERVER_PORT ?? 4701}`
 
+/** Ten sam znacznik dostają gra i serwer, więc po wdrożeniu stare karty widzą, że trzeba się odświeżyć */
+function wersja(): Plugin {
+  const id = Date.now().toString(36)
+  return {
+    name: 'wersja',
+    config: (_, {command}) => ({define: {__WERSJA__: JSON.stringify(command === 'build' ? id : '')}}),
+    writeBundle: () => writeFileSync('dist/wersja.txt', id)
+  }
+}
+
 export default defineConfig({
   // Strony składa wtyczka, więc Vite nie szuka index.html
   appType: 'custom',
   // Obrazki leżą w public pod stałym adresem, a bez tego testy próbowałyby je wczytać jak moduły
-  plugins: [vue({template: {transformAssetUrls: false}}), strony(SERVER)],
+  plugins: [vue({template: {transformAssetUrls: false}}), strony(SERVER), wersja()],
   cacheDir: process.env.VITE_CACHE ?? 'node_modules/.vite',
   server: {
     port: Number(process.env.VITE_PORT ?? 4700),

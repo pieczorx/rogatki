@@ -10,7 +10,7 @@ import {isWater} from '../../shared/worldgen.ts'
 import {type ClientChunk, world} from '../world.ts'
 import {Batch} from './batch.ts'
 import type {Built} from './ground.ts'
-import {type Kartka, rysujLuk, rysujPlaster, rysujSkrzyzowanie, rysujZakret} from './jezdnie.ts'
+import {drzewko, type Kartka, rysujLuk, rysujPlaster, rysujSkrzyzowanie, rysujZakret} from './jezdnie.ts'
 import {Shape, shade, type Vec, WORLD} from './kit.ts'
 import type {Lamp} from './lamps.ts'
 import {levelOf} from './line.ts'
@@ -369,14 +369,14 @@ function dress(t: Tile, d: Dir, side: number, pop: number, central: boolean): vo
   // Drzwi domów wypadają w środku pola, więc meble stoją bliżej jego krawędzi
   const a = h & 1 ? 0.3 : -0.3
   if (pop < 500 || !world.occupied(x + DX[d], y + DY[d])) {
-    if (k < 9) furniture(t, d, U.grateTree(v), a)
+    if (k < 9) furniture(t, d, drzewko(v, t), a)
     else if (k < 15) furniture(t, d, U.benchAndBin(v), a * 0.6, 0.44)
     else if (k < 20) furniture(t, d, U.hydrant(v), a, 0.36)
     else if (k < 24) furniture(t, d, U.mailbox(v), a, 0.44)
     else if (k < 27) furniture(t, d, U.planter(v), a)
     return
   }
-  if (k < 24) furniture(t, d, U.grateTree(v), a, 0.4)
+  if (k < 24) furniture(t, d, drzewko(v, t), a, 0.4)
   else if (k < 36) furniture(t, d, U.benchAndBin(v), a * 0.6, 0.44)
   else if (k < 46) furniture(t, d, U.planter(v), a, 0.4)
   else if (k < 50) furniture(t, d, U.hydrant(v), a, 0.35)

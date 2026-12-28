@@ -6,25 +6,26 @@ Our own cookies remember your language and your decision about adverts. Google's
 
 ## What we store {#lista}
 
-| Name               | What for                                                                                                               | For how long                                      |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `jezyk`            | A cookie. It remembers the language you picked and goes to the server with every page you open.                        | a year from your last choice                      |
-| `reklamy`          | A cookie. It remembers whether you agree to Google adverts, or that you have switched them off for good.               | six months, or a year if adverts are switched off |
-| `rogatki-grane`    | Browser storage. How many minutes you have played, so that adverts don't interrupt newcomers.                          | until you clear your browser                      |
-| `rogatki-ciastka`  | Browser storage. It remembers that you have closed the note about cookies.                                             | until you clear your browser                      |
-| `rogatki-klucz`    | Browser storage. The random key to your character; the game sends it when you join.                                    | until you clear your browser                      |
-| `rogatki-konto`    | Browser storage. It remembers that this browser is signed in to an account.                                            | until you sign out                                |
-| `rogatki-list`     | Browser storage. A random number of your request for a code, so that the link in the email finds the right browser.    | until you sign in                                 |
-| `rogatki-zacheta`  | Browser storage. When we last suggested an account, so that we don't go on about it.                                   | until you clear your browser                      |
-| `rogatki-profil`   | Browser storage. Your character's name, looks and country, the volume, the picture quality and whether you want blood. | until you clear your browser                      |
-| `rogatki-stroje`   | Browser storage. The outfits you have saved in your wardrobe.                                                          | until you clear your browser                      |
-| `rogatki-album`    | Browser storage. Photos taken in the game. They never leave your browser.                                              | until you clear your browser                      |
-| `rogatki-waluta`   | Browser storage. Which currency to show at the till.                                                                   | until you clear your browser                      |
-| `rogatki-pad`      | Browser storage. Whether the gamepad should rumble.                                                                    | until you clear your browser                      |
-| `rogatki-ozdoby`   | Browser storage. Your favourite and recent bits and bobs, and the colours you gave them.                               | until you clear your browser                      |
-| `rogatki-krainy-…` | Browser storage. Regions and natural wonders you already know, so that the game doesn't introduce them twice.          | until you clear your browser                      |
-| `rogatki-stacje-…` | Browser storage. Stations your character has already walked past.                                                      | until you clear your browser                      |
-| `rogatki-trop-…`   | Browser storage. Your marker on the map and where your compass points.                                                 | until you clear your browser                      |
+| Name                  | What for                                                                                                               | For how long                                      |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `jezyk`               | A cookie. It remembers the language you picked and goes to the server with every page you open.                        | a year from your last choice                      |
+| `reklamy`             | A cookie. It remembers whether you agree to Google adverts, or that you have switched them off for good.               | six months, or a year if adverts are switched off |
+| `rogatki-grane`       | Browser storage. How many minutes you have played, so that adverts don't interrupt newcomers.                          | until you clear your browser                      |
+| `rogatki-ciastka`     | Browser storage. It remembers that you have closed the note about cookies.                                             | until you clear your browser                      |
+| `rogatki-klucz`       | Browser storage. The random key to your character; the game sends it when you join.                                    | until you clear your browser                      |
+| `rogatki-konto`       | Browser storage. It remembers that this browser is signed in to an account.                                            | until you sign out                                |
+| `rogatki-list`        | Browser storage. A random number of your request for a code, so that the link in the email finds the right browser.    | until you sign in                                 |
+| `rogatki-zacheta`     | Browser storage. When we last suggested an account, so that we don't go on about it.                                   | until you clear your browser                      |
+| `rogatki-profil`      | Browser storage. Your character's name, looks and country, the volume, the picture quality and whether you want blood. | until you clear your browser                      |
+| `rogatki-stroje`      | Browser storage. The outfits you have saved in your wardrobe.                                                          | until you clear your browser                      |
+| `rogatki-album`       | Browser storage. Photos taken in the game. They never leave your browser.                                              | until you clear your browser                      |
+| `rogatki-waluta`      | Browser storage. Which currency to show at the till.                                                                   | until you clear your browser                      |
+| `rogatki-pad`         | Browser storage. Whether the gamepad should rumble.                                                                    | until you clear your browser                      |
+| `rogatki-ozdoby`      | Browser storage. Your favourite and recent bits and bobs, and the colours you gave them.                               | until you clear your browser                      |
+| `rogatki-krainy-…`    | Browser storage. Regions and natural wonders you already know, so that the game doesn't introduce them twice.          | until you clear your browser                      |
+| `rogatki-stacje-…`    | Browser storage. Stations your character has already walked past.                                                      | until you clear your browser                      |
+| `rogatki-trop-…`      | Browser storage. Your marker on the map and where your compass points.                                                 | until you clear your browser                      |
+| `rogatki-nowa-wersja` | Browser storage. When the game last refreshed itself after an update, so that it doesn't go round in circles.          | until you close the tab                           |
 
 The names are Polish because the game is. The browser attaches cookies to every request for a page. An entry in storage (`localStorage`) sits on your disk and goes nowhere by itself.
 
