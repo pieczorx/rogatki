@@ -11,6 +11,7 @@ import {MODELE_PORTY} from './budynki/porty.ts'
 import {MODELE_PUBLICZNE} from './budynki/publiczne.ts'
 import {MODELE_SALONY} from './budynki/salony.ts'
 import {MODELE_SKLEPY} from './budynki/sklepy.ts'
+import {MODELE_TRAMWAJE} from './budynki/tramwaje.ts'
 import {MODELE_USLUGI} from './budynki/uslugi.ts'
 import {MODELE_WIEZOWCE} from './budynki/wiezowce.ts'
 import * as domy from './homes.ts'
@@ -53,7 +54,8 @@ const BUILT: Record<string, (seed: number) => Shape> = {
   ...MODELE_USLUGI,
   ...MODELE_MODA,
   ...MODELE_SALONY,
-  ...MODELE_PORTY
+  ...MODELE_PORTY,
+  ...MODELE_TRAMWAJE
 }
 
 const tidied = new WeakSet<Shape>()

@@ -16,6 +16,7 @@ import {write} from './models/napisy.ts'
 import {DACHY} from './models/przystanki-tram.ts'
 import {type Dial, nameBoards, stationModel, stationShape} from './models/stations.ts'
 import {C, stick} from './models/tools.ts'
+import {naWysepce} from '../../shared/pierwszenstwo.ts'
 import {perony, ulica, ZANURZENIE} from './torowisko.ts'
 import {ownerColor} from './town.ts'
 import {levelOf} from './tracks.ts'
@@ -137,7 +138,7 @@ export class Signs {
     const {drugi} = perony(info)
     // Wąskie modele stoją na jezdni, a własne torowisko leży od niej wyżej
     const lift = info.layer === 'tram' && ulica(info.x, info.y) === 'wydzielone' ? ZANURZENIE : 0
-    const waski = info.waski && (drugi ? 'para' : 'jeden')
+    const waski = info.waski && (naWysepce(world, info) ? 'wyspa' : drugi ? 'para' : 'jeden')
     const level = levelOf(info.x, info.y) + (waski ? lift : 0)
     const key = `${waski}${drugi}` + `${info.level}${info.side}${info.layer}${info.name}${level.toFixed(2)}`
     const old = this.#stations.get(info.id)

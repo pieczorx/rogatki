@@ -437,6 +437,8 @@ interface Post {
   line: readonly Knot[]
   mask: number
   maskAt: (x: number, y: number) => number
+  /** Na zwrotnicy tramwajowej jazda, która ma pełną trakcję; pozostałe tylko się do niej podwieszają */
+  glowna?: Way
 }
 
 /** Punkty drutu przez pole razem z wysokością zwisu */
@@ -475,6 +477,14 @@ function drawWire(pen: Pen, p: Post, deck: Deck | null, platform: readonly Platf
     return
   }
   const wire = hanging(p)
+  if (p.glowna) {
+    // Lina nośna każdej jazdy z osobna zrobiłaby nad rozjazdem kłębek
+    for (const [d, w] of [[p.way[0], wire[0]!] as const, [p.way[1], wire.at(-1)!] as const])
+      if (d !== null && !p.glowna.includes(d))
+        stick(s, beside(w.k, 0, high(w.f)), beside(knotAt(p.line, lengthOf(p.line) / 2), 0, WIRE_LEVEL), 0.0055, WIRE)
+    s.look()
+    return
+  }
   // Przy portalu lina kończy się na murze, a nie wbija w skałę
   for (let i = 1; i < wire.length; i++)
     stick(s, beside(wire[i - 1]!.k, 0, high(wire[i - 1]!.f)), beside(wire[i]!.k, 0, high(wire[i]!.f)), 0.0055, WIRE)
@@ -483,8 +493,8 @@ function drawWire(pen: Pen, p: Post, deck: Deck | null, platform: readonly Platf
   s.look()
   if (!post || !hasPost(p.x, p.y, p.mask)) return
   const k = knotAt(p.line, p.way[0] === null ? 0.04 : lengthOf(p.line) / 2)
-  if (deck === 'krata') {
-    // Kratownica sama trzyma druty
+  if (deck === 'krata' || (tram && world.roofed(p.x, p.y))) {
+    // Kratownica i dach same trzymają druty
     s.look({season: 'czysty'})
     stick(s, beside(k, 0, CARRIER.high), beside(k, 0, 1.4), 0.008, '#7d8794')
     stick(s, beside(k, 0, WIRE_LEVEL), beside(k, 0.06, 1.4), 0.006, '#7d8794')
@@ -515,7 +525,8 @@ function drawWire(pen: Pen, p: Post, deck: Deck | null, platform: readonly Platf
   const side = free(want) ? want : free(-want) ? -want : 0
   if (!side) return
   const [px, , pz] = beside(k, side * 0.43, 0)
-  if (!deck && world.road(Math.floor(px), Math.floor(pz)) && world.road(p.x, p.y)) return
+  // W alei torowisko leży na polu drogi, ale słup ma gdzie stanąć
+  if (!deck && !tram && world.road(Math.floor(px), Math.floor(pz)) && world.road(p.x, p.y)) return
   const h = hash(p.x >> 4, p.y >> 4, 23)
   const kind = tram ? 3 : deck ? 2 : h % 3
   on(pen, mast(kind, !tram && hash(p.x, p.y, 51) % 7 === 0, true), k, 0, 0, side > 0 ? 0 : Math.PI)
@@ -697,7 +708,8 @@ function drawTram(pen: Pen, x: number, y: number, mask: number, platform: readon
     } else drawLawn(pen, all.length === 1 && a === null ? stub(line) : line, depthAt(x, y), lift)
     if (all.length === 1 && a === null && !street) on(pen, buffer(true), knotAt(line, 0))
     const hang = i === 0 && street && wisiNadUlica(x, y, mask)
-    drawWire(pen, {x, y, way, line, mask, maskAt: (px, py) => world.tram(px, py)}, deck, platform, true, i === 0 && !street)
+    const glowna = i > 0 ? all[0] : undefined
+    drawWire(pen, {x, y, way, line, mask, glowna, maskAt: (px, py) => world.tram(px, py)}, deck, platform, true, i === 0 && !street)
     if (hang) zawies(pen, x, y, line)
   }
   if (street && all.length > 1)

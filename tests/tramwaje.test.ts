@@ -11,8 +11,10 @@ import {headTile, poseAt} from '../src/shared/motion.ts'
 import {
   gotowe,
   kreska,
+  naWysepce,
   podPrad,
   przepuszczaPieszego,
+  slepyKoniec,
   stajePrzyPrzystanku,
   swiatlo,
   tempoAt,
@@ -25,7 +27,9 @@ import {
 import {onTram, placeError} from '../src/shared/ozdoby.ts'
 import {swiatloDla, toSkrzyzowanie, zapisz, PRZEKROJE} from '../src/shared/pasy.ts'
 import {checkTrack} from '../src/shared/rail.ts'
-import {planujPetle, planujTramwaj} from '../src/shared/tramwaj.ts'
+import {planujPetle, planujTramwaj, planujZajezdnie, type PlanZajezdni, ZAJEZDNIA} from '../src/shared/tramwaj.ts'
+import {cellsOf} from '../src/shared/obrys.ts'
+import {buildingType} from '../src/shared/catalog/buildings.ts'
 import type {Auto, Ozdoba, Player, Station, Train} from '../src/server/types.ts'
 import {isBuildable} from '../src/shared/worldgen.ts'
 import {TestGame} from './pomoc.ts'
@@ -440,6 +444,85 @@ describe('jazda w ulicy', () => {
 })
 
 /** Motorniczy przejeżdża kurs na sucho, zanim go przyjmie: ma widzieć te same tory i perony, po których potem jeździ */
+describe('gotowe elementy', () => {
+  const zajezdnia = (m: Miasto, end: Point): PlanZajezdni => {
+    const found = planujZajezdnie(m.g.world, end, trackLimits(20))
+    if ('error' in found) throw new Error(String(found.error))
+    m.g.do(m.p, {t: 'budynek', type: ZAJEZDNIA, x: found.x, y: found.y, turn: found.turn})
+    const before = m.p.money
+    lay(m, found.tory)
+    expect(before - m.p.money).toBe(found.cost)
+    return found
+  }
+
+  it('zajezdnia staje za końcem toru w każdą stronę świata, a tory wchodzą jej do bram', () => {
+    for (const d of [0, 2, 4, 6] as const) {
+      const m = miasto()
+      const mid = at(m, 17, 17)
+      const end = {x: mid.x + DX[d] * 3, y: mid.y + DY[d] * 3}
+      lay(m, [Array.from({length: 7}, (_, i) => ({x: end.x - DX[d] * (6 - i), y: end.y - DY[d] * (6 - i)}))])
+      const {tory, x, y, turn} = zajezdnia(m, end)
+      const cells = cellsOf(buildingType(ZAJEZDNIA), turn).map(c => ({...c, x: x + c.x, y: y + c.y}))
+      const inside = cells.filter(c => m.g.world.tram(c.x, c.y))
+      expect(inside).toHaveLength(12)
+      expect(inside.every(c => !c.solid)).toBe(true)
+      expect(tory).toHaveLength(3)
+    }
+  })
+
+  it('tramwaj wjeżdża z linii do zajezdni, a z pary torów trafia do niej z obu', () => {
+    const m = miasto(40)
+    lay(m, plan(m, at(m, 3, 16), at(m, 20, 16)))
+    const end = [at(m, 20, 16), at(m, 20, 15), at(m, 20, 17)].find(p => slepyKoniec(m.g.world.tram(p.x, p.y)) === 2)!
+    const {tory} = zajezdnia(m, end)
+    expect(tory).toHaveLength(4)
+    const {network} = m.g.game
+    for (const y of [15, 16, 17]) {
+      if (!m.g.world.tram(m.x + 5, m.y + y)) continue
+      for (const lane of tory.slice(0, 3)) expect(network.route('tram', at(m, 5, y), 2, lane.at(-1)!, false), `tor ${y}`).not.toBeNull()
+    }
+  })
+
+  it('zajezdnia mówi, czego jej brakuje: ślepego końca albo placu', () => {
+    const m = miasto()
+    lay(m, [Array.from({length: 7}, (_, i) => at(m, 10 + i, 16))])
+    expect(planujZajezdnie(m.g.world, at(m, 13, 16), trackLimits(20))).toMatchObject({error: expect.stringContaining('ślepy koniec')})
+    m.street({x: 20, y: 5}, {x: 20, y: 25})
+    expect(planujZajezdnie(m.g.world, at(m, 16, 16), trackLimits(20))).toMatchObject({error: expect.stringContaining('pięć na pięć')})
+  })
+
+  it('torowisko obok ulicy biegnie wzdłuż jezdni, przecina boczne na wprost i daje się rozpędzić', () => {
+    const m = miasto()
+    m.street({x: 1, y: 16}, {x: 32, y: 16})
+    m.street({x: 15, y: 8}, {x: 15, y: 16})
+    const {tory, ciasno} = planujTramwaj(m.g.world, at(m, 3, 15), at(m, 30, 15), trackLimits(20), true, true)!
+    expect(ciasno).toBe(false)
+    lay(m, tory)
+    const uklady = Array.from({length: 26}, (_, i) => ukladAt(m.g.world, m.x + 4 + i, m.y + 15))
+    expect(uklady.filter(u => u === 'jezdnia')).toEqual([])
+    expect(uklady.filter(u => u === 'przejazd')).toHaveLength(1)
+    // Drugi tor nie wchodzi w jezdnię, tylko odsuwa się od niej
+    expect(m.g.world.tram(m.x + 10, m.y + 14)).not.toBe(0)
+    expect(m.g.world.tram(m.x + 10, m.y + 16)).toBe(0)
+  })
+
+  it('przystanek w alei jest wysepką, a przy zwykłej ulicy nie', () => {
+    const m = miasto()
+    const w = m.g.world
+    const aleja = PRZEKROJE.find(p => p.key === '2+t+2')!
+    for (const [kol, y] of [15, 16, 17].entries()) {
+      m.street({x: 2, y}, {x: 30, y})
+      for (let x = 2; x <= 30; x++) w.setPasy(m.x + x, m.y + y, zapisz({rola: 'prosta', przekroj: aleja, dir: 2, kol}))
+    }
+    lay(m, [Array.from({length: 26}, (_, i) => at(m, 3 + i, 16))])
+    const s = stop(m, 12, 16)
+    expect(ukladAt(w, s.x, s.y)).toBe('wydzielone')
+    expect(naWysepce(w, s)).toBe(true)
+    m.street({x: 2, y: 25}, {x: 30, y: 25})
+    expect(naWysepce(w, stop(m, 12, 25))).toBe(false)
+  })
+})
+
 describe('tramwaj i chodnik', () => {
   const chodnik = (m: Miasto, from: Point, to: Point): void => {
     m.g.put(m.p, m.x + (from.x + to.x) / 2, m.y + (from.y + to.y) / 2)

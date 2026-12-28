@@ -38,6 +38,10 @@ function srodekAlei(view: TramView, x: number, y: number, tram: number): boolean
   )
 }
 
+/** Przystanek w alei leży między torem a pasami, więc jest wysepką: auta jadą dalej, a ludzie dochodzą po zebrze */
+export const naWysepce = (view: TramView, s: {x: number; y: number; waski?: true}): boolean =>
+  s.waski === true && srodekAlei(view, s.x, s.y, view.tram(s.x, s.y))
+
 export function ukladAt(view: TramView, x: number, y: number): Uklad | null {
   const tram = view.tram(x, y)
   if (!tram) return null
