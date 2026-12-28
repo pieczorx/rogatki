@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/sklepy.webp
 zmiana: 2026-12-28
 ---
 
-There are 24 kinds of shop in Rogatki, from a plank stall for 400 zł to a luxury car showroom for 6,500,000 zł. You can shop in all of them and own any of them, sometimes on the same afternoon.
+There are dozens of kinds of shop in Rogatki, from a plank stall for 400 zł to a luxury car showroom for 6,500,000 zł. You can shop in all of them and own any of them, sometimes on the same afternoon.
 
 ## Where do I buy things?
 

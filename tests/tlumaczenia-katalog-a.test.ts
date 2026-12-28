@@ -8,6 +8,7 @@ import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {GEARS} from '../src/shared/characters.ts'
 import {ROADS} from '../src/shared/drogi.ts'
 import budynki from '../src/shared/i18n/en/budynki.ts'
+import en from '../src/shared/i18n/en/index.ts'
 import pojazdy from '../src/shared/i18n/en/pojazdy.ts'
 import publiczne from '../src/shared/i18n/en/publiczne.ts'
 import type {Dict} from '../src/shared/i18n/tlumacz.ts'
@@ -17,6 +18,8 @@ const names = (list: readonly {name: string}[]): string[] => list.map(x => x.nam
 const jokes = (list: readonly {joke: string}[]): string[] => list.map(x => x.joke)
 const given = (texts: readonly (string | undefined)[]): string[] => texts.filter(t => t !== undefined)
 
+/** Nowsze części gry trzymają swoje wpisy we własnych plikach */
+const wszystko: Dict = en
 /** Nazwy, które stoją obok siebie w jednym spisie, więc muszą się od siebie różnić */
 const VEHICLE_NAMES = [names(VEHICLE_LIST), names(AUTO_LIST), names(UPGRADES), names(Object.values(GEARS)), names(Object.values(FUELS))]
 const BUILDING_NAMES = [names(BUILDING_LIST), names(BRIDGE_LIST), names(ROADS), TOWN_RANKS.map(([, rank]) => rank)]
@@ -42,18 +45,18 @@ const PARTS: readonly {dict: Dict; more?: Dict; lists: string[][]; rest: string[
 ]
 
 it('każdy napis z katalogów ma angielski wpis i żaden wpis nie jest zbędny', () => {
-  for (const {dict, more, lists, rest} of PARTS) {
+  for (const {dict, lists, rest} of PARTS) {
     const wanted = new Set([...lists.flat(), ...rest])
-    expect([...wanted].filter(text => !(dict[text] ?? more?.[text])?.trim())).toEqual([])
+    expect([...wanted].filter(text => !wszystko[text]?.trim())).toEqual([])
     expect(Object.keys(dict).filter(key => !wanted.has(key))).toEqual([])
   }
 })
 
 it('angielskie nazwy w jednym spisie się nie powtarzają', () => {
-  for (const {dict, more, lists} of PARTS) {
+  for (const {lists} of PARTS) {
     for (const list of lists) {
       const polish = [...new Set(list)]
-      const english = polish.map(name => (dict[name] ?? more?.[name] ?? name).toLowerCase())
+      const english = polish.map(name => wszystko[name]!.toLowerCase())
       expect(polish.filter((_, i) => english.indexOf(english[i]!) !== i)).toEqual([])
     }
   }

@@ -364,7 +364,7 @@ describe('salon i garaż', () => {
     for (const a of AUTO_LIST) {
       if (a.price === null) continue
       expect(
-        ['komis', 'salon', 'salon-lux', 'salon-prad'].some(s => carsAt(s).some(c => c.id === a.id)),
+        [...BUILDINGS.keys()].some(s => carsAt(s).some(c => c.id === a.id)),
         a.name
       ).toBe(true)
     }
