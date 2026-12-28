@@ -49,7 +49,7 @@ Elektryk potrzebuje drutu na całej trasie, więc licz całą linię. Przy 60 po
 - [EN81](@baza/pociagi/en81), mały elektryk za 3000 zł,
 - [EN57](@baza/pociagi/en57), czyli Kibelek, 36 miejsc za 5800 zł,
 - [EU07](@baza/pociagi/eu07), Siódemka, która ciągnie siedem wagonów, za 19 000 zł na ósmym poziomie,
-- a później wszystko, co jeździ szybciej niż 150 km/h.
+- a później prawie wszystko, co jeździ szybciej niż 150 km/h.
 
 Dla jednego szynobusu w polu nie warto. Dla linii z pełnymi peronami warto, i to szybko.
 

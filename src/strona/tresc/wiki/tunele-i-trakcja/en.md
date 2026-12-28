@@ -49,7 +49,7 @@ An electric train needs wire over the entire route, so count the whole line. For
 - [EN81](@baza/pociagi/en81), a small electric unit for 3,000 zł,
 - [EN57](@baza/pociagi/en57), 36 seats for 5,800 zł,
 - [EU07](@baza/pociagi/eu07), a locomotive that pulls seven carriages, for 19,000 zł at level 8,
-- and later everything that goes faster than 150 km/h.
+- and later almost everything that goes faster than 150 km/h.
 
 For one railbus in a field it is not worth it. For a line with full platforms it is, and quickly.
 

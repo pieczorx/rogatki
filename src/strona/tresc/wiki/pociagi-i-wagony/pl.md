@@ -23,10 +23,11 @@ Skład jedzie tak szybko, jak to, co go ciągnie. Wagony nie zmniejszają prędk
 |---|---|---|---|---|
 | 1 | [Drezyna Ręczna](@baza/pociagi/drezyna) | gratis | 4 | 50 km/h |
 | 1 | [Drezyna z Silnikiem od Kosiarki](@baza/pociagi/kosiarka) | 210 zł | 7 | 65 km/h |
+| 2 | [Maluch na Szynach](@baza/pociagi/maluch) | 150 zł | 5 | 85 km/h |
 | 2 | [Małe Żelazko, SA105](@baza/pociagi/sa105) | 900 zł | 11 | 90 km/h |
 | 3 | [Regiovan, SA109](@baza/pociagi/sa109) | 2700 zł | 22 | 90 km/h |
 | 5 | [Kibelek, EN57](@baza/pociagi/en57) | 5800 zł | 36 | 95 km/h |
-| 8 | [Elf Kieszonkowy, EN96](@baza/pociagi/en96) | 18 000 zł | 22, za to wygodne | 140 km/h |
+| 8 | [Elf Kieszonkowy, EN96](@baza/pociagi/en96) | 18 000 zł | 22 | 140 km/h |
 | 26 | [Pędolino, ED250](@baza/pociagi/ed250) | 420 000 zł | 80 | 220 km/h |
 
 Wolisz lokomotywę z wagonami? [Wąska Ciuchcia](@baza/pociagi/px48) kosztuje 770 zł na drugim poziomie i uciągnie cztery wagony, a [Twarda Trzecia Klasa](@baza/pociagi/wagon-ci28) z dwunastoma miejscami to 270 zł. Razem 48 miejsc za 1850 zł. Na drugim poziomie nic się do tego nie zbliża, o ile nikomu nie spieszy się bardziej niż na 55 km/h.

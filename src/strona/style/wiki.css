@@ -8,6 +8,7 @@
 
 .wejscie {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 22px;
   padding: clamp(40px, 8vw, 104px) 0 clamp(28px, 4vw, 48px);
 }
@@ -164,7 +165,7 @@
 
 .poradnik header {
   max-width: 940px;
-  padding: clamp(16px, 4vw, 48px) 0 clamp(26px, 4vw, 44px);
+  padding: clamp(28px, 4vw, 48px) 0 clamp(26px, 4vw, 44px);
 }
 
 .poradnik h1 {
@@ -273,8 +274,12 @@
   margin-top: 0.7em;
 }
 
+/* Cień przy prawej krawędzi widać tylko wtedy, gdy tabela ma tam jeszcze coś do pokazania */
 .tabela {
   overflow-x: auto;
+  background:
+    linear-gradient(to left, var(--biel) 50%, transparent) right / 48px 100% no-repeat local,
+    linear-gradient(to left, rgb(27 35 56 / 0.28), transparent) right / 18px 100% no-repeat scroll;
 }
 
 .tabela table {
@@ -437,9 +442,18 @@
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
+    align-self: start;
     margin: 0;
     font-size: 16px;
     line-height: 1.35;
+  }
+
+  .tabela table {
+    font-size: 16px;
+  }
+
+  .tabela :is(th, td) {
+    padding-right: 11px;
   }
 
   .zagraj {

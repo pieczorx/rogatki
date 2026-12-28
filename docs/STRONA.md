@@ -48,6 +48,16 @@ zmiana: 2026-12-28
 
 Grupy: `start`, `kolej`, `ziemia`, `auta`, `handel`, `ludzie`, `swiat`. Odnośniki: `[handcar](@baza/pociagi/drezyna)`, `[signals](@wiki/semafory)`. Obrazek: `![opis](/obrazy/wiki/plik.webp)`. Ramka z radą: akapit zaczynający się od `> `. Tabela to zwykła tabela Markdown.
 
+Nagłówek i odnośniki sprawdza budowanie. Zły numer strony albo brak obrazka zatrzymuje je; z `LUZEM=1` tylko się wypisują,
+więc jedną część serwisu da się obejrzeć, zanim powstaną inne. Poradnik z listą numerowaną trafia do wyszukiwarek jako instrukcja (`HowTo`),
+a jej punkty to kroki. Główny obrazek ma 1200 × 675 i do 90 KB; miniatury na karty robi `node scripts/obrazki-wiki.mjs`.
+
+## Wyszukiwarka
+
+Spis `/szukaj/<język>.json` powstaje sam z listy stron (bez `hidden`): tytuł, opis, dział, czyli ostatni z `parents`, obrazek i `keywords`.
+Pole to `<Szukaj />` albo `<Szukaj duze />`, najwyżej jedno na stronie. Podpowiedzi działają, gdy skrypt strony ma `import './szukaj.ts'`.
+Bez skryptów pole otwiera wiki ze zwykłą listą poradników.
+
 ## Zasady
 
 - Każdy tekst jest napisany w obu językach od nowa, żeby śmieszył w obu. Bez emoji, bez form zdradzających płeć, krótko.

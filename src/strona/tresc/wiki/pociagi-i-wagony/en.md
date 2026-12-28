@@ -23,10 +23,11 @@ A train goes as fast as whatever is pulling it. More carriages do not lower the 
 |---|---|---|---|---|
 | 1 | [Handcar](@baza/pociagi/drezyna) | free | 4 | 50 km/h |
 | 1 | [Handcar with a lawnmower engine](@baza/pociagi/kosiarka) | 210 zł | 7 | 65 km/h |
+| 2 | [Tiny Fiat on rails](@baza/pociagi/maluch) | 150 zł | 5 | 85 km/h |
 | 2 | [SA105 railbus](@baza/pociagi/sa105) | 900 zł | 11 | 90 km/h |
 | 3 | [SA109 railbus](@baza/pociagi/sa109) | 2,700 zł | 22 | 90 km/h |
 | 5 | [EN57 electric unit](@baza/pociagi/en57) | 5,800 zł | 36 | 95 km/h |
-| 8 | [EN96 electric unit](@baza/pociagi/en96) | 18,000 zł | 22, very comfortable | 140 km/h |
+| 8 | [EN96 electric unit](@baza/pociagi/en96) | 18,000 zł | 22 | 140 km/h |
 | 26 | [ED250 express](@baza/pociagi/ed250) | 420,000 zł | 80 | 220 km/h |
 
 If you prefer an engine with carriages: the little [Px48 steam engine](@baza/pociagi/px48) costs 770 zł at level 2 and pulls four, and a wooden [third-class carriage](@baza/pociagi/wagon-ci28) with twelve hard seats is 270 zł. That is 48 seats for 1,850 zł. Nothing else at level 2 comes near, as long as nobody is in a hurry at 55 km/h.

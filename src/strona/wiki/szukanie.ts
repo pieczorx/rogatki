@@ -128,7 +128,7 @@ export function search(index: Index, query: string, most = 60): Entry[] {
   if (!need) return []
   const good = rows.filter(r => r.hits === need).sort((a, b) => b.score - a.score)
   return good
-    .filter(r => r.score > good[0]!.score * 0.3)
+    .filter(r => r.score > good[0]!.score * 0.2)
     .slice(0, most)
     .map(r => r.entry)
 }

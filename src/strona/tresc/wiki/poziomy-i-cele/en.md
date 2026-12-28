@@ -21,7 +21,7 @@ A level in Rogatki is mostly a permission slip. It does not make you faster or s
 | 4 | 323 | [Tunnels](@wiki/tunele-i-trakcja) |
 | 5 | 557 | [Trams](@wiki/tramwaje) and overhead wire, so electric trains too |
 | 8 | 1,613 | The first skyscraper and the first landmarks |
-| 12 | 3,808 | The big hydrogen pumps, car showrooms, the nicer trams |
+| 12 | 3,808 | Hydrogen pumps, a car showroom, the nicer trams |
 | 20 | 10,757 | Landmarks for a million |
 | 26 | 18,119 | A 220 km/h express for 420,000 zł |
 | 30 | 24,022 | Everything, including the tallest thing you will ever overpay for |

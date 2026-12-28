@@ -1,5 +1,7 @@
 import {existsSync, statSync} from 'node:fs'
 import {describe, expect, it} from 'vitest'
+import {BRIDGE_LIST} from '../src/shared/catalog/mosty.ts'
+import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {LANGUAGES} from '../src/shared/i18n/jezyki.ts'
 import {searchIndex, staticFiles} from '../src/strona/pliki.ts'
 import {allPages} from '../src/strona/strony/index.ts'
@@ -55,6 +57,14 @@ describe('nagłówek poradnika', () => {
   })
 })
 
+/** Wszystkie poradniki z planu wiki */
+const PLANNED = (
+  'pierwsze-kroki sterowanie jak-zarobic poziomy-i-cele pierwszy-tor stacje pociagi-i-wagony maszynisci przejazdy semafory mijanki kraksy ' +
+  'tramwaje mosty tunele-i-trakcja turysci-i-bilety dzialki budowanie miasta-i-burmistrz czynsz cuda-swiata drogi auta tankowanie policja ' +
+  'kradzieze sklepy telefon-i-kurier handel-miedzy-krainami postac-i-stroje znajomi-i-czat psikusy wedkowanie album krainy ' +
+  'pory-roku-i-wydarzenia potracenia przeniesienie-postaci slowniczek'
+).split(' ')
+
 describe('poradniki', () => {
   const ids = new Set(allPages().map(p => p.id))
 
@@ -70,16 +80,21 @@ describe('poradniki', () => {
     expect(new Set(sections.map(s => s.id)).size).toBe(sections.length)
   })
 
-  it('odnośniki prowadzą do stron, które są', () => {
-    // Z LUZEM=1 buduje się jedną część serwisu bez innych, więc brak cudzej strony nie jest wtedy błędem
-    const missing = GUIDES.flatMap(g =>
+  it('odnośniki prowadzą do poradników i rzeczy, które są w grze', () => {
+    // Czy strona pod tym numerem naprawdę powstała, sprawdza budowanie
+    const things = [
+      ...VEHICLE_LIST.flatMap(v => [`baza/pociagi/${v.id}`, `baza/tramwaje/${v.id}`]),
+      ...BRIDGE_LIST.map(b => `baza/mosty/${b.id}`)
+    ]
+    const known = new Set([...ids, ...things, ...PLANNED.map(id => `wiki/${id}`)])
+    const lost = GUIDES.flatMap(g =>
       LANGS.flatMap(lang =>
         linksIn(g.body[lang])
-          .filter(id => !ids.has(id))
+          .filter(id => /^(wiki|baza\/(pociagi|tramwaje|mosty))\//.test(id) && !known.has(id))
           .map(id => `${g.id}/${lang}: ${id}`)
       )
     )
-    if (process.env.LUZEM !== '1') expect(missing).toEqual([])
+    expect(lost).toEqual([])
   })
 
   it('obie wersje poradnika odsyłają w te same miejsca', () => {
@@ -92,7 +107,6 @@ describe('poradniki', () => {
   it('obrazki są i są lekkie', () => {
     for (const g of GUIDES) {
       const file = `public${g.image}`
-      if (process.env.LUZEM === '1' && !existsSync(file)) continue
       expect(existsSync(file), file).toBe(true)
       expect(statSync(file).size, file).toBeLessThanOrEqual(90 * 1024)
     }

@@ -2,6 +2,7 @@ import {type LangId, LANGUAGES} from '../shared/i18n/jezyki.ts'
 import {pathOf, shortTitle} from './strona.ts'
 import {allPages} from './strony/index.ts'
 import type {Page} from './typy.ts'
+import {thumbOf} from './wiki/odnosniki.ts'
 import type {Entry} from './wiki/szukanie.ts'
 
 /** Pliki, które powstają razem ze stronami i leżą obok nich, na przykład spis do wyszukiwarki */
@@ -31,7 +32,7 @@ export function searchIndex(pages: readonly Page[], lang: LangId): Entry[] {
         text: short(p.description[lang]),
         section: parent ? shortTitle(parent, lang) : '',
         ...(words && {words}),
-        ...(image && {image})
+        ...(image && {image: thumbOf(image)})
       }
     })
 }

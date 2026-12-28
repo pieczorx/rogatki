@@ -62,6 +62,8 @@ export function toArticle(body: string, address: Address): Article {
     // Szeroka tabela przewija się sama, a nie razem z całą stroną
     .replaceAll('<table>', '<div class="tabela" tabindex="0"><table>')
     .replaceAll('</table>', '</table></div>')
+    // Liczba trzyma się swojej jednostki, a „18 000” się nie rozpada
+    .replace(/(\d) (?=\d{3}(?!\d)|zł|km\/h|kV)/g, '$1\u00a0')
   return {
     html,
     sections: tokens
