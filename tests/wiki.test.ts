@@ -2,9 +2,12 @@ import {existsSync, statSync} from 'node:fs'
 import {describe, expect, it} from 'vitest'
 import {BRIDGE_LIST} from '../src/shared/catalog/mosty.ts'
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
+import {statekType} from '../src/shared/catalog/statki.ts'
 import {LANGUAGES} from '../src/shared/i18n/jezyki.ts'
+import {money} from '../src/shared/i18n/tlumacz.ts'
 import {searchIndex, staticFiles} from '../src/strona/pliki.ts'
 import {allPages} from '../src/strona/strony/index.ts'
+import {fill} from '../src/strona/wiki/liczby.ts'
 import {linksIn, toArticle} from '../src/strona/wiki/markdown.ts'
 import {readSource} from '../src/strona/wiki/naglowek.ts'
 import {collect, GUIDES, nextOf, relatedTo} from '../src/strona/wiki/poradniki.ts'
@@ -57,12 +60,27 @@ describe('nagłówek poradnika', () => {
   })
 })
 
+describe('liczby w poradnikach', () => {
+  it('bierze je z gry, w języku strony', () => {
+    const text = '{nazwa:statki/titanik} kosztuje {cena:statki/titanik}, a kawa w mróz to {skutek:mroz/kawa}.'
+    const price = statekType('titanik').price
+    expect(fill(text, 'pl').text).toBe(`Titanik kosztuje ${money('pl', price)}, a kawa w mróz to +35%.`)
+    expect(fill(text, 'en').text).toContain(`Titanick kosztuje ${money('en', price)}`)
+  })
+
+  it('zgłasza liczbę, której gra nie zna', () => {
+    expect(fill('{cena:statki/lotnia} i {bez-sensu}', 'pl').errors).toHaveLength(2)
+    expect(() => collect({'a/a/pl.md': header({tytul: '{bez-sensu}'})})).toThrow('nie ma liczby {bez-sensu}')
+  })
+})
+
 /** Wszystkie poradniki z planu wiki */
 const PLANNED = (
   'pierwsze-kroki sterowanie jak-zarobic poziomy-i-cele pierwszy-tor stacje pociagi-i-wagony maszynisci przejazdy semafory mijanki kraksy ' +
   'tramwaje mosty tunele-i-trakcja turysci-i-bilety dzialki budowanie miasta-i-burmistrz czynsz cuda-swiata drogi auta tankowanie policja ' +
   'kradzieze sklepy telefon-i-kurier handel-miedzy-krainami postac-i-stroje znajomi-i-czat psikusy wedkowanie album krainy ' +
-  'pory-roku-i-wydarzenia potracenia przeniesienie-postaci slowniczek'
+  'pory-roku-i-wydarzenia potracenia przeniesienie-postaci slowniczek ' +
+  'statki porty misje pogoda swiatlo tabliczki kompas wezly konto'
 ).split(' ')
 
 describe('poradniki', () => {
