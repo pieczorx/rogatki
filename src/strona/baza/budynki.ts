@@ -2,6 +2,7 @@ import {BUILDING_LIST, type BuildingGroup, type BuildingType, type Shelf} from '
 import {CUDA} from '../../shared/catalog/budynki/cuda.ts'
 import {SHELVES} from '../../shared/catalog/rzeczy.ts'
 import {type Goods, GOODS} from '../../shared/catalog/types.ts'
+import {brandOf, type Garment, GARMENTS} from '../../shared/catalog/ubrania.ts'
 import {customersOf, fullIncome, paybackMinutes, tradeOf} from '../../shared/czynsz.ts'
 import {TRADERS} from '../../shared/handel.ts'
 import {carsAt, FUELS} from '../../shared/jazda.ts'
@@ -108,10 +109,28 @@ const WATER = {en: 'Has to stand by a lake or the sea', pl: 'Musi stać nad jezi
 const RIVER = {en: 'Has to stand by the water, and a river counts', pl: 'Musi stać nad wodą, rzeka też się liczy'}
 const AFLOAT = {en: 'Stands in the water and starts at the shore', pl: 'Stoi na wodzie i zaczyna się od brzegu'}
 
+function rack(clothes: readonly Garment[], say: Say): Fact {
+  const prices = clothes.map(g => g.price)
+  const brands = new Set(clothes.flatMap(g => brandOf(g)?.id ?? [])).size
+  return {
+    name: say({en: 'On the hangers', pl: 'Na wieszakach'}),
+    value: say(
+      {
+        en: '{n} {n|garment|garments} by {m} {m|brand|brands}, {od} to {do}',
+        pl: '{n} {n|ubranie|ubrania|ubrań}, {m} {m|marka|marki|marek}, od {od} do {do}'
+      },
+      {n: clothes.length, m: brands, od: say.zl(Math.min(...prices)), do: say.zl(Math.max(...prices))}
+    )
+  }
+}
+
 function building(b: BuildingType): Item {
   const income = fullIncome(b)
   const group = groupOf(b)
-  const sells: Ref[] = (SHELVES[b.id] ?? []).map(itemRef)
+  // Ubrania z metkami liczymy na sztuki, bo na stronie sklepu nikt nie przeczyta dwustu nazw
+  const shelf = SHELVES[b.id] ?? []
+  const clothes = shelf.flatMap(id => GARMENTS.get(id) ?? [])
+  const sells: Ref[] = shelf.filter(id => !GARMENTS.has(id)).map(itemRef)
   const cars = carsAt(b.id)
   return {
     id: b.id,
@@ -153,6 +172,7 @@ function building(b: BuildingType): Item {
           ]
         : []),
       ...(cars.length ? [{name: say({en: 'Cars on the lot', pl: 'Auta na placu'}), refs: cars.map(a => `auta/${a.id}` as const)}] : []),
+      ...(clothes.length ? [rack(clothes, say)] : []),
       ...(sells.length ? [{name: say({en: 'On the shelves', pl: 'Na półkach'}), refs: sells}] : []),
       ...(b.into?.length
         ? [

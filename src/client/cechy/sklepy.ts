@@ -1,7 +1,7 @@
 import {type BufferGeometry, Mesh, type Sprite} from 'three'
 import {watch} from 'vue'
 import {buildingType} from '../../shared/catalog/buildings.ts'
-import {ITEMS, perkOf, SHELVES} from '../../shared/catalog/rzeczy.ts'
+import {isBoutique, ITEMS, perkOf, SHELVES} from '../../shared/catalog/rzeczy.ts'
 import {clamp} from '../../shared/geo.ts'
 import {loadOf, STORE, TRADERS} from '../../shared/handel.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
@@ -35,6 +35,10 @@ const SOUNDS: Partial<Record<Action['t'], SoundName | NowyDzwiek>> = {
 /** Salony też mają półki, ale własny panel */
 export const isShop = (type: string): boolean =>
   ((SHELVES[type]?.length ?? 0) > 0 && !isSalon(buildingType(type))) || Object.hasOwn(TRADERS, type)
+
+/** Tam, gdzie się przymierza, otwiera się butik; na targu i w sklepie z rzeczami zwykła lada */
+const enter = ({id, type}: BuildingInfo): void =>
+  openPanel({kind: isBoutique(type) && !Object.hasOwn(TRADERS, type) ? 'butik' : 'kram', id})
 
 /** Odległość od najbliższej ściany, bo do galerii handlowej wchodzi się z każdej strony */
 function farFrom(b: BuildingInfo, x: number, y: number): number {
@@ -71,7 +75,7 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
   const waiting = (): Delivery[] => phone.state?.deliveries.filter(d => d.state === 'czeka') ?? []
 
   watch(
-    () => ui.panel?.kind === 'kram' && ui.panel.id,
+    () => (ui.panel?.kind === 'kram' || ui.panel?.kind === 'butik') && ui.panel.id,
     id => {
       if (id !== false) audio.play('dzwonek-sklepu')
     }
@@ -190,9 +194,9 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
         if (keeps && far < close) [store, close] = [b, far]
       }
       if (shop) {
-        const {id, type} = shop
-        const text = Object.hasOwn(TRADERS, type) ? tr('Wejdź na targ') : tr('Wejdź do sklepu')
-        out.push({id: `kram${id}`, icon: 'sklep', text, run: () => openPanel({kind: 'kram', id})})
+        const door = shop
+        const text = Object.hasOwn(TRADERS, door.type) ? tr('Wejdź na targ') : tr('Wejdź do sklepu')
+        out.push({id: `kram${door.id}`, icon: 'sklep', text, run: () => enter(door)})
       }
       if (store) {
         const {id} = store
@@ -227,7 +231,7 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
       if (ui.me?.riding != null || ui.me?.auto != null || ui.me?.statek != null) return false
       for (const b of world.buildings.values()) {
         if (!isShop(b.type) || farFrom(b, at.x, at.y) > 0 || farFrom(b, self.x, self.y) > DOOR) continue
-        openPanel({kind: 'kram', id: b.id})
+        enter(b)
         return true
       }
       return false
