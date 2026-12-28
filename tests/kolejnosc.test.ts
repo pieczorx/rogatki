@@ -74,6 +74,10 @@ describe('kolejność podpowiedzi', () => {
     expect(zolta({id: 'kram-salon7', ciemna: true})).toBe(false)
   })
 
+  test('w gęstym mieście tablica zleceń mieści się w czterech podpowiedziach', () => {
+    expect(kolej('budynek410', 'zlecenia', 'kram410', 'stacja', 'kram505', 'miasto').slice(0, 4)).toContain('zlecenia')
+  })
+
   test('nieznane słowo ląduje na końcu, a nie pod głównym przyciskiem', () => {
     expect(kolej('cosnowego1', 'miasto')).toEqual(['miasto', 'cosnowego1'])
   })

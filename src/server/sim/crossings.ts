@@ -1,9 +1,10 @@
-import {hornRange} from '../../shared/balance.ts'
+import {hornRange, upgradeCost} from '../../shared/balance.ts'
 import {shoutRange} from '../../shared/dzialanie.ts'
 import {chunkAt, clamp, distance, type Point, tileKey} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {headTile} from '../../shared/motion.ts'
 import type {CrossingCategory} from '../../shared/protocol.ts'
+import {coords} from '../../shared/wspolrzedne.ts'
 import type {Game} from '../game.ts'
 import type {Obstacle, Player, Train} from '../types.ts'
 import {advanceOrders, trainCrashed} from '../do/orders.ts'
@@ -147,8 +148,22 @@ export function bump(g: Game, t: Train, o: Obstacle): void {
   if (owner && bill) {
     const paid = Math.min(bill, Math.max(0, owner.money))
     g.earn(owner, -paid)
+    const lepszy = c && c.accidents > 1 ? upgradeCost(c.category) : null
     if (g.isOnline(owner.id))
-      g.toast(owner, msg('{pociag}: auto na przejeździe. Naprawa {koszt:zl}.', {pociag: t.name, koszt: paid}), 'zle')
+      g.toast(
+        owner,
+        // Przy drugim wypadku w tym samym miejscu rachunek ma już podpowiadać, co z nim zrobić
+        c && lepszy
+          ? msg('{pociag}: {n}. auto na przejeździe {gdzie}. Naprawa {koszt:zl}, a lepszy przejazd kosztuje {cena:zl}.', {
+              pociag: t.name,
+              n: c.accidents,
+              gdzie: coords(c.x, c.y),
+              koszt: paid,
+              cena: lepszy.cost
+            })
+          : msg('{pociag}: auto na przejeździe. Naprawa {koszt:zl}.', {pociag: t.name, koszt: paid}),
+        'zle'
+      )
   }
   g.out.chunk(chunkAt(o.x, o.y), 'efekt', {t: 'bum', x: o.x, y: o.y, train: t.id, kind: o.kind, variant: o.variant})
 }

@@ -53,6 +53,7 @@ const przerwa = computed(() => lista.value.find(({n}) => n.id === 'pociagi' || n
   position: relative;
   display: flex;
   gap: 1px;
+  max-width: 100%;
   padding: 0 12px;
 }
 
@@ -76,7 +77,9 @@ button {
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
+  /* Obok panelu pierwsze zwężają się krótkie nazwy, bo mają z czego */
   width: 66px;
+  min-width: min-content;
   height: 84px;
   padding: 0 0 8px;
   border: 0;
@@ -110,6 +113,10 @@ button::before {
 button > span,
 kbd {
   position: relative;
+}
+
+.nazwa {
+  padding: 0 3px;
 }
 
 button:hover:not(:disabled) .figurka,
@@ -201,6 +208,7 @@ kbd {
 
 /* Nowa figurka wskakuje na półkę i przez chwilę mówi, kim jest. Sąsiadki się rozsuwają, więc podpis niczego nie zasłania. */
 button.nowe {
+  flex: none;
   width: auto;
   min-width: 66px;
   animation: wskocz 0.7s var(--sprezyna);
@@ -251,6 +259,7 @@ button.nowe {
 
 .ciasno button {
   width: auto;
+  min-width: 0;
   height: 82px;
 }
 

@@ -16,7 +16,18 @@ import {OSOBA, SKRZYNIA, STOPNIE} from '../ui/zapelnienie.ts'
 import {odKrawedzi, odsun, STRONY, zaslony, zPostacia} from '../ui/zaslony.ts'
 import {world} from '../world.ts'
 
-export type LabelStyle = 'tablica' | 'gracz' | 'miasto' | 'zarobek' | 'krzyk' | 'strata' | 'dzialka' | 'oferta' | 'cena' | 'pociag'
+export type LabelStyle =
+  | 'tablica'
+  | 'gracz'
+  | 'miasto'
+  | 'zarobek'
+  | 'krzyk'
+  | 'strata'
+  | 'dzialka'
+  | 'oferta'
+  | 'cena'
+  | 'pociag'
+  | 'pojazd'
 
 const FONT = '"Sofia Sans Extra Condensed Variable", "Arial Narrow", sans-serif'
 const SCALE = 3
@@ -43,6 +54,8 @@ const LOOKS: Record<LabelStyle, Look> = {
   tablica: {size: 25, weight: 700, color: '#fbf8ee', back: '#1d3a66', frame: '#fbf8ee', tall: 0.5, most: 0.038, far: 22},
   miasto: {size: 32, weight: 800, color: '#fbf8ee', back: '#1c7f55', frame: '#fbf8ee', tall: 0.8, most: 0.056, far: 80},
   gracz: {size: 24, weight: 700, color: '#fbf8ee', back: null, outline: '#1a2c4d', tall: 0.34, most: 0.03, far: 15},
+  /** Imię łodzi albo właściciel auta: wygląda jak imię gracza, ale schodzi z drogi temu, kto stoi obok */
+  pojazd: {size: 24, weight: 700, color: '#fbf8ee', back: null, outline: '#1a2c4d', tall: 0.34, most: 0.03, far: 15},
   zarobek: {size: 34, weight: 800, color: '#ffd23f', back: null, outline: '#1a2c4d', tall: 0.66, most: 0.052, far: 40},
   /** Tabliczka na kołku: czyja ziemia, a żółta, gdy jest do kupienia */
   dzialka: {size: 21, weight: 720, color: '#2a2118', back: '#ead7ae', frame: '#8a6a43', tall: 0.46, most: 0.034, far: 18},
@@ -375,7 +388,15 @@ interface Spot {
   h: number
   weight: number
 }
-const WEIGHT: Partial<Record<LabelStyle, number>> = {miasto: 2000, tablica: 1000, pociag: 700, gracz: 500, oferta: 300, dzialka: 200}
+const WEIGHT: Partial<Record<LabelStyle, number>> = {
+  miasto: 2000,
+  tablica: 1000,
+  pociag: 700,
+  gracz: 500,
+  pojazd: 400,
+  oferta: 300,
+  dzialka: 200
+}
 interface Place {
   shown: number
   /** Ustąpił ważniejszej nazwie */
@@ -406,6 +427,7 @@ const DRIFT: Partial<Record<LabelStyle, number>> = {
   oferta: 2,
   dzialka: 2,
   gracz: 1.6,
+  pojazd: 4,
   krzyk: 1.2
 }
 /** Najszybszy zwykły ruch napisu w pikselach na sekundę. Za krawędzią przycisku idzie dokładnie, a dalszą drogę płynie. */
@@ -442,7 +464,7 @@ function dodge(place: Place, sprite: Sprite, style: LabelStyle, camera: Perspect
   let best = Infinity
   let side = 0
   for (let i = 0; i < STRONY.length; i++) {
-    const ile = odsun(x, y, w, h, STRONY[i]!, style === 'pociag' ? zPostacia : zaslony)
+    const ile = odsun(x, y, w, h, STRONY[i]!, style === 'pociag' || style === 'pojazd' ? zPostacia : zaslony)
     // Raz wybrana strona zostaje, dopóki inna nie jest wyraźnie bliżej
     const cost = ile * (i === place.side ? 0.7 : 1)
     if (cost < best) {

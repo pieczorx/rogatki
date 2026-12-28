@@ -123,6 +123,8 @@ export const salony: NowaCecha = ({scene, self}) => {
       const b = near()
       if (!b) return []
       const service = Object.hasOwn(SERVICES, b.type) ? SERVICES[b.type]! : null
+      // Warsztat i lakiernia czekają na auto z kierowcą, ale po drugie auto nikt nie podjeżdża pierwszym
+      if (!service && me.auto !== null) return []
       const text = service ? tr(service.name) : carsAt(b.type).length ? tr('Kup auto') : tr('Kup pojazd')
       const icon = service ? (service.paints ? 'farba' : 'narzedzia') : carsAt(b.type).length ? 'auto' : 'hulajnoga'
       return [

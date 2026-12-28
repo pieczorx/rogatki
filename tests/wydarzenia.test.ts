@@ -87,6 +87,24 @@ describe('wydarzenia', () => {
     expect(bonus(g.game, p.id, null, false)).toBe(1)
   })
 
+  it('przy drugim wypadku w tym samym miejscu rachunek mówi, gdzie to jest i ile kosztuje lepszy przejazd', () => {
+    const {g, p, line} = before('punktualnie')
+    const t = buyFirst(g, p, line)
+    const {x, y} = line.path[2]!
+    g.world.addCrossing({x, y, category: 'D', sign: false, owner: p.id, accidents: 0})
+    const dymki = () =>
+      g
+        .events('dymek')
+        .map(e => say(e[1].text))
+        .filter(s => s.includes('na przejeździe'))
+    const auto = () => bump(g.game, t, {x, y, kind: 'auto', variant: 1, nerve: 1, until: 0, by: null})
+    auto()
+    expect(dymki().at(-1)).not.toContain('lepszy przejazd')
+    auto()
+    expect(dymki().at(-1)).toContain(`2. auto na przejeździe ${x}, ${y}.`)
+    expect(dymki().at(-1)).toContain('lepszy przejazd kosztuje 300')
+  })
+
   it('zlot podwaja zarobek parowozów, a kometa doświadczenie', () => {
     const zlot = before('zlot')
     zlot.g.run(51)

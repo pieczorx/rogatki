@@ -15,6 +15,7 @@ import Arkusz from '../Arkusz.vue'
 import Flaga from '../Flaga.vue'
 import Ikona from '../Ikona.vue'
 import Kraje from '../Kraje.vue'
+import {guzik, sony} from '../guzikiPada.ts'
 import {STEROWANIE} from '../sterowanie.ts'
 import {uklad} from '../uklad.ts'
 
@@ -90,6 +91,10 @@ function przejmij(): void {
 }
 
 const jak = ref<keyof typeof STEROWANIE>(document.documentElement.dataset.wejscie === 'pad' ? 'pad' : uklad.ciasno ? 'dotyk' : 'klawiatura')
+/** Płytkę dotykową ma tylko pad PlayStation */
+const sciaga = computed(() =>
+  jak.value === 'pad' && !sony.value ? STEROWANIE.pad.filter(([k]) => k[0] !== tr('touchpad')) : STEROWANIE[jak.value]
+)
 </script>
 
 <template>
@@ -180,18 +185,21 @@ const jak = ref<keyof typeof STEROWANIE>(document.documentElement.dataset.wejsci
         <button type="button" :aria-pressed="jak === 'pad'" @click="jak = 'pad'">{{ tr('Pad') }}</button>
       </div>
       <ul class="klawisze">
-        <li v-for="[klawisze, co] in STEROWANIE[jak]" :key="co">
-          <span>{{ tr(co) }}</span> <span class="kaps"><kbd v-for="k in klawisze" :key="k">{{ tr(k) }}</kbd></span>
+        <li v-for="[klawisze, co] in sciaga" :key="co">
+          <span>{{ tr(co) }}</span> <span class="kaps"
+            ><kbd v-for="k in klawisze" :key="k">{{ tr(jak === 'pad' ? guzik(k) : k) }}</kbd></span
+          >
         </li>
       </ul>
       <template v-if="jak === 'pad'">
         <p v-if="info?.zrodlo === 'hid'" class="odstep">{{ tr('DualSense działa w pełni: wibracje, spusty i światło.') }}</p>
+        <p v-else-if="info && !sony" class="odstep">{{ tr('Przyciski i wibracje już działają.') }}</p>
         <p v-else class="odstep">
           {{
             info ? tr('Przyciski już działają. Wibracje i spusty wymagają jednej zgody.') : tr('Podłącz pada i naciśnij dowolny przycisk.')
           }}
         </p>
-        <button v-if="info?.zrodlo !== 'hid'" type="button" class="guzik" @click="polacz">
+        <button v-if="info?.zrodlo !== 'hid' && sony" type="button" class="guzik" @click="polacz">
           <Ikona znak="pad" /> {{ tr('Połącz DualSense') }}
         </button>
       </template>

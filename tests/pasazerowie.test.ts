@@ -523,6 +523,19 @@ describe('wysiadanie', () => {
     }
   })
 
+  it('na dwutorowej linii nikt nie wysiada pod drugi pociąg', () => {
+    const g = new Yard()
+    for (const y of [-1, 0, 1]) g.line(0, 40, 'rail', y)
+    const t = g.train('sa134', 8)
+    g.put(g.p, X + 8, Y)
+    g.do(g.p, {t: 'wsiadz', train: t.id})
+    // Tak samo wysiada ten, komu zamknęła się karta przeglądarki
+    g.game.stepOff(g.p)
+    const [x, y] = [Math.floor(g.p.x), Math.floor(g.p.y)]
+    expect(g.world.rail(x, y)).toBe(0)
+    expect(g.game.canStand(x, y)).toBe(true)
+  })
+
   describe('wejście', () => {
     class Box extends EventTarget {
       style = {}
