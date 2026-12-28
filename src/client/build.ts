@@ -1,36 +1,25 @@
 import {watch} from 'vue'
-import {
-  BUILD_RANGE,
-  COW_COST,
-  FOUND_COST,
-  FOUND_SPACING,
-  REACH,
-  REFUND,
-  STATION_SPACING,
-  STATION_TOWN_REACH,
-  stationCost,
-  trackLimits
-} from '../shared/balance.ts'
+import {BUILD_RANGE, COW_COST, REACH, REFUND, trackLimits} from '../shared/balance.ts'
 import {buildingType} from '../shared/catalog/buildings.ts'
-import {type Dir, dirsOf, dirTo, DX, DY, type Point, tileKey, tileOf, turn} from '../shared/geo.ts'
+import {type Dir, dirsOf, dirTo, DX, DY, type Point, tileKey, tileOf} from '../shared/geo.ts'
 import {say, tr} from '../shared/i18n/tlumacz.ts'
 import type {Action, StationInfo} from '../shared/protocol.ts'
 import {cellsOf} from '../shared/obrys.ts'
 import {snap} from '../shared/ozdoby.ts'
-import {checkTrack, type Layer, MAX_TILES, planTrack, straightAxis, TRACK_ERRORS, WIRE_COST} from '../shared/rail.ts'
-import {isBuildable, isWater, Terrain} from '../shared/worldgen.ts'
-import {buildingShape, propShape, stationShape} from './render/models/index.ts'
+import {checkTrack, type Layer, MAX_TILES, planTrack, TRACK_ERRORS, WIRE_COST} from '../shared/rail.ts'
+import {isWater} from '../shared/worldgen.ts'
+import {propShape} from './render/models/index.ts'
 import type {Draft} from './render/overlay.ts'
-import {levelOf} from './render/tracks.ts'
-import {plotAt, quoteLand, quotePlots} from '../shared/ziemia.ts'
+import {quoteLand} from '../shared/ziemia.ts'
 import {razeBridge, razeRoad, wantBridge} from './plany/drogi.ts'
 import {PLANNERS} from './plany/index.ts'
 import {signalOn, turnSignal} from './plany/kolej.ts'
 import {razeOzdoba} from './plany/ozdoby.ts'
-import {EMPTY, type Idea, noRoom, notForSale, type PlanContext, type Planner} from './plany/plan.ts'
-import {chwyc, planTram, planTramStop, zamiastKolei} from './plany/tramwaj.ts'
+import {EMPTY, type Idea, notForSale, type PlanContext, type Planner} from './plany/plan.ts'
+import {chwyc, planTram, zamiastKolei} from './plany/tramwaj.ts'
 import {firstPlot} from './plany/ziemia.ts'
-import {act, type BuildPlan, type BuildTool, facing, openPanel, toast, torowisko, ui, useTool} from './state.ts'
+import {onSurvey} from './rozeznanie.ts'
+import {act, type BuildPlan, type BuildTool, facing, toast, torowisko, ui, useTool} from './state.ts'
 import {ile, zl} from './ui/slowa.ts'
 import {world} from './world.ts'
 
@@ -60,14 +49,14 @@ function alongTrack(layer: Layer, from: Point, to: Point): Point[] | null {
 }
 
 /** Najbliższe pole z torem: na telefonie trudno trafić palcem w jedno pole */
-function snapToTrack(layer: Layer, at: Point, reach: number, fits: (p: Point) => boolean = () => true): Point | null {
+function snapToTrack(layer: Layer, at: Point, reach: number): Point | null {
   let best: Point | null = null
   let near = Infinity
   for (let dx = -reach; dx <= reach; dx++) {
     for (let dy = -reach; dy <= reach; dy++) {
       const p = {x: at.x + dx, y: at.y + dy}
       const far = Math.hypot(dx, dy)
-      if (far > reach + 0.5 || far >= near || !maskOf(layer, p) || !fits(p)) continue
+      if (far > reach + 0.5 || far >= near || !maskOf(layer, p)) continue
       near = far
       best = p
     }
@@ -89,6 +78,7 @@ export class Build {
   #dirty = true
   #busy = false
   #turn = 0
+  #name: string | null = null
   /** Gdzie stoi gracz, do sprawdzania zasięgu */
   readonly self: {x: number; y: number}
   readonly #done: (action: Action) => void
@@ -111,6 +101,7 @@ export class Build {
     ] as const)
       world.on(name, () => (this.#dirty = true))
     watch(torowisko, () => (this.#dirty = true), {flush: 'sync'})
+    onSurvey(() => (this.#dirty ||= this.#tool?.kind === 'stacja'))
     // Semafory zmieniają światła bez przerwy, a podglądu obchodzi to tylko wtedy, gdy trzyma się właśnie je
     world.on('signal', () => (this.#dirty ||= this.#tool?.kind === 'semafor' || this.#tool?.kind === 'burz'))
   }
@@ -141,13 +132,11 @@ export class Build {
         ? tr('Zburz')
         : this.#tool?.kind === 'krowa'
           ? tr('Postaw krowę')
-          : this.#tool?.kind === 'miasto'
-            ? tr('Tutaj')
-            : this.#tool?.kind === 'dzialka'
-              ? tr('Kup')
-              : this.#tool?.kind === 'semafor' || this.#tool?.kind === 'ozdoba'
-                ? tr('Postaw')
-                : tr('Buduj')
+          : this.#tool?.kind === 'dzialka'
+            ? tr('Kup')
+            : this.#tool?.kind === 'semafor' || this.#tool?.kind === 'ozdoba'
+              ? tr('Postaw')
+              : tr('Buduj')
     return cost ? `${verb} · ${zl(cost)}` : verb
   }
 
@@ -169,6 +158,7 @@ export class Build {
     if (tool?.kind === 'semafor') turnSignal(this.#hover)
     else if (tool?.kind === 'tor') torowisko.para = !torowisko.para
     else if (tool?.kind === 'budynek') tool.turn = (facing.turn + 1) % 4
+    else if (tool?.kind === 'stacja') tool.axis = (((tool.axis ?? 2) + 1) % 4) as Dir
     else if (tool?.kind === 'ozdoba') facing.turn = (facing.turn + 1) % 8
     else if (tool?.kind === 'most') {
       const lies = (): string => JSON.stringify(this.#idea?.draft.ghost ?? null)
@@ -242,6 +232,8 @@ export class Build {
     if (t?.kind === 'krowa' || (t?.kind === 'budynek' && buildingType(t.type).materials) || (t?.kind === 'ozdoba' && t.baner))
       ui.tool = null
     else if (t?.kind === 'budynek' || t?.kind === 'ozdoba') this.#built = this.#hover
+    // Następna osada dostanie nową nazwę, a nie tę samą
+    if (idea.plan.found) facing.name = null
     // Most powstaje w połowie układania drogi albo toru, więc potem wraca to, co było w ręku
     if (this.#tool?.kind === 'most') useTool(this.#tool.back ?? null)
   }
@@ -254,8 +246,9 @@ export class Build {
       facing.turn = 0
       this.#dirty = true
     }
-    if (facing.turn !== this.#turn) {
+    if (facing.turn !== this.#turn || facing.name !== this.#name) {
       this.#turn = facing.turn
+      this.#name = facing.name
       this.#dirty = true
     }
     if (!this.#dirty) return
@@ -319,11 +312,6 @@ export class Build {
         return this.#wire(this.#snap(hover))
       case 'burz':
         return this.#raze(hover)
-      case 'stacja':
-        return tool.layer === 'tram' ? planTramStop(context, townNear) : this.#station(tool.layer, hover)
-
-      case 'miasto':
-        return this.#town(hover)
       case 'krowa':
         return this.#cow(hover)
       default:
@@ -468,75 +456,6 @@ export class Build {
 
   // --- Pojedyncze rzeczy ---
 
-  #station(layer: Layer, hover: Point): Idea {
-    const at = snapToTrack(layer, hover, 3, p => straightAxis(maskOf(layer, p)) !== null) ?? hover
-    const mask = maskOf(layer, at)
-    const cursor: Draft = {cursor: {x: at.x, y: at.y, size: 1, color: '#ff4b3e'}}
-    if (!mask)
-      return this.#fail(cursor, layer === 'rail' ? tr('Stację stawia się przy torze') : tr('Przystanek stawia się przy torze tramwajowym'))
-    const axis = straightAxis(mask)
-    if (axis === null) return this.#fail(cursor, 'zla-stacja')
-    if (layer === 'rail' && world.road(at.x, at.y)) return this.#fail(cursor, tr('Na przejeździe stacja się nie zmieści'))
-    const sides: Dir[] = [turn(axis, 2), turn(axis, -2)]
-    const side = sides.find(d => {
-      const x = at.x + DX[d]
-      const y = at.y + DY[d]
-      return isBuildable(world.kind(x, y)) && !world.blocked(x, y) && !world.rail(x, y) && !world.tram(x, y) && !world.road(x, y)
-    })
-    if (side === undefined) return this.#fail(cursor, tr('Obok toru nie ma miejsca na peron'))
-    const ghost: Draft['ghost'] = {
-      key: `stacja${layer}`,
-      shape: () => stationShape(1, layer, 1),
-      x: at.x + 0.5,
-      y: at.y + 0.5,
-      z: levelOf(at.x, at.y),
-      turn: Math.atan2(DX[side], DY[side]),
-      bad: false
-    }
-    for (const s of world.stations.values()) {
-      if (s.layer === layer && Math.max(Math.abs(s.x - at.x), Math.abs(s.y - at.y)) < STATION_SPACING)
-        return this.#fail({ghost: {...ghost, bad: true}}, tr('Za blisko innej stacji'))
-    }
-    if (!this.#near(at)) return this.#fail({ghost: {...ghost, bad: true}}, tr('Za daleko, trzeba podejść bliżej'))
-    const land = quoteLand(world, ui.me?.id ?? 0, [{x: at.x + DX[side], y: at.y + DY[side]}])
-    if (land.blocked !== null) return this.#fail({ghost: {...ghost, bad: true}}, notForSale(land.blocked))
-    const cost = stationCost(1) + land.cost
-    const town = townNear(at.x, at.y)
-    return {
-      draft: {ghost, text: {x: at.x, y: at.y, text: town ? `${town} · ${zl(cost)}` : tr('Nikt tu nie mieszka'), bad: !town}},
-      plan: {...EMPTY, cost, land: {cost: land.cost, plots: land.buy.length}},
-      actions: [{t: 'stacja', layer, x: at.x, y: at.y}]
-    }
-  }
-
-  #town(at: Point): Idea {
-    const cursor = {x: at.x - 2, y: at.y - 2, size: 5, color: '#ffe14a'}
-    const bad = (error: string): Idea => this.#fail({cursor: {...cursor, color: '#ff4b3e'}}, error)
-    for (const t of world.towns.values())
-      if (Math.hypot(t.x - at.x, t.y - at.y) < FOUND_SPACING) return bad(tr('Za blisko: {miasto}', {miasto: t.name}))
-    for (let dx = -2; dx <= 2; dx++) {
-      for (let dy = -2; dy <= 2; dy++) {
-        const kind = world.kind(at.x + dx, at.y + dy)
-        if (!isBuildable(kind) || kind === Terrain.HILL) return bad(tr('Potrzebny jest płaski, suchy kawałek'))
-        if (world.blocked(at.x + dx, at.y + dy) || world.rail(at.x + dx, at.y + dy)) return bad(tr('Rynek potrzebuje pustego miejsca'))
-      }
-    }
-    if (!this.#near(at, 20)) return bad(tr('Za daleko, trzeba podejść bliżej'))
-    const market = new Set(Array.from({length: 25}, (_, i) => plotAt(at.x - 2 + (i % 5), at.y - 2 + Math.floor(i / 5))))
-    const land = quotePlots(world, ui.me?.id ?? 0, [...market])
-    const refused = land.blocked === null ? noRoom(land.buy.length) : notForSale(land.blocked)
-    if (refused) return bad(refused)
-    const cost = FOUND_COST + land.cost
-    const missing = cost - (ui.me?.money ?? 0)
-    if (missing > 0) return bad(tr('Brakuje {ile:zl}', {ile: missing}))
-    return {
-      draft: {cursor, ghost: {key: 'rynek', shape: () => buildingShape('dom', 3), x: at.x + 0.5, y: at.y + 0.5, turn: 0, bad: false}},
-      plan: {...EMPTY, cost, land: {cost: land.cost, plots: land.buy.length}},
-      actions: null,
-      open: () => openPanel({kind: 'zaloz', x: at.x, y: at.y})
-    }
-  }
-
   #cow(hover: Point): Idea {
     const at = snapToTrack('rail', hover, 2) ?? hover
     const ghost: Draft['ghost'] = {key: 'krowa', shape: () => propShape('krowa', 0), x: at.x + 0.5, y: at.y + 0.5, turn: 0.6, bad: false}
@@ -563,20 +482,4 @@ export const platformOf = (s: StationInfo): Point => (s.waski ? {x: s.x, y: s.y}
 export function stationAt(p: Point): StationInfo | null {
   for (const s of world.stations.values()) if (same(platformOf(s), p)) return s
   return null
-}
-
-function townNear(x: number, y: number): string | null {
-  let best: string | null = null
-  let near = Infinity
-  for (let dx = -STATION_TOWN_REACH; dx <= STATION_TOWN_REACH; dx++) {
-    for (let dy = -STATION_TOWN_REACH; dy <= STATION_TOWN_REACH; dy++) {
-      const far = Math.hypot(dx, dy)
-      if (far > STATION_TOWN_REACH || far >= near) continue
-      const t = world.townAt(x + dx, y + dy)
-      if (!t) continue
-      best = t.name
-      near = far
-    }
-  }
-  return best
 }

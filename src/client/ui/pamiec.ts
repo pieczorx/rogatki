@@ -68,9 +68,9 @@ export function znaneStacje(): ReadonlyMap<number, ZnanaStacja> {
   return stacje
 }
 
-/** Dokąd ktoś chce jechać: miasto, a przy numerze ujemnym stacja: cud dla turystów albo przystanek w tym samym mieście */
+/** Dokąd ktoś chce jechać: przystanek, przy numerze ujemnym ten koło cudu, czyli cel turystów, a w zleceniach miejscowość */
 export function dokad(id: number): {name: string; x: number; y: number} | undefined {
-  return id < 0 ? znaneStacje().get(-id) : world.towns.get(id)
+  return znaneStacje().get(Math.abs(id)) ?? world.towns.get(id)
 }
 
 // --- Gdzie co jest ---

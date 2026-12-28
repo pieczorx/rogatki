@@ -18,7 +18,9 @@ export default {
   'Wskaż ślepy koniec toru. Tramwaj zawróci tu bez przesiadki motorniczego.':
     'Pick a dead end. The tram will turn round here and the driver can stay seated.',
   'Wskaż ślepy koniec toru: tam tramwaj zawróci': 'Pick a dead end: that is where the tram will turn round',
-  'Wskaż prosty tor. Na ulicy przystanek mieści się na chodniku.': 'Pick straight track. In a street the stop fits on the pavement.',
+  'Wskaż miejsce blisko domów, choćby na ulicy. Trzy pola toru są w zestawie.':
+    'Pick a spot near homes, a street will do. Three tiles of track are included.',
+  '{n} {n|z nich może|z nich mogą|z nich może} wybrać między pociągiem a tramwajem.': '{n} of them can choose between train and tram.',
   'Na pętlę trzeba wolnego placu za końcem toru, mniej więcej cztery na cztery':
     'A loop needs clear ground past the end of the track, about four by four',
   'Na skrzyżowaniu z koleją nikt nie chce czekać': 'Nobody wants to wait on a railway crossing',

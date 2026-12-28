@@ -205,7 +205,7 @@ export class Crowd {
   /** Porównuje, kto jechał przed chwilą: ubytek na postoju to ludzie, którzy właśnie wysiedli */
   #alight(t: TrainInfo): void {
     const before = this.#aboard.get(t.id)
-    const now = new Map(t.passengers)
+    const now = new Map(t.passengers.map(([to, many]) => [to, many]))
     this.#aboard.set(t.id, now)
     if (!before || t.status !== 'stacja') return
     let n = 0

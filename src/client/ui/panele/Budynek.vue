@@ -5,7 +5,7 @@ import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {fullIncome, tradeOf} from '../../../shared/czynsz.ts'
 import {locale, say, tr} from '../../../shared/i18n/tlumacz.ts'
 import type {BuildingDetails} from '../../../shared/protocol.ts'
-import {budynekPogoda, dziedzinyOf, nadWoda, powody, zjawisko} from '../../../shared/skutki.ts'
+import {budynekPogoda, nadWoda, powody, wagiOf, zjawisko} from '../../../shared/skutki.ts'
 import {isWater} from '../../../shared/worldgen.ts'
 import {effectText} from '../../../shared/skutki-budynkow.ts'
 import {plotAt} from '../../../shared/ziemia.ts'
@@ -69,7 +69,7 @@ const pogoda = computed(() => {
   const land = world.biome(o.x, o.y)
   return {
     mnoznik: budynekPogoda(typ.value, land, serverNow(), brzeg.value),
-    wiersze: powody(dziedzinyOf(typ.value, brzeg.value), land, serverNow())
+    wiersze: powody(wagiOf(typ.value, brzeg.value), land, serverNow())
       .slice(0, 3)
       .map(({id, ile}) => ({id, ...zjawisko(id), procent: Math.round((ile - 1) * 100)}))
   }

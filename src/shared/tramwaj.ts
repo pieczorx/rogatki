@@ -1,5 +1,6 @@
-import {countDirs, type Dir, dirsOf, dirTo, DX, DY, hasDir, isDiagonal, opposite, type Point, tileKey, turn} from './geo.ts'
+import {bit, countDirs, type Dir, dirsOf, dirTo, DX, DY, hasDir, isDiagonal, opposite, type Point, tileKey, turn} from './geo.ts'
 import {type Msg} from './i18n/tlumacz.ts'
+import {platformSide, stubFor} from './miasta.ts'
 import {drugiTor, slepyKoniec} from './pierwszenstwo.ts'
 import {
   checkTrack,
@@ -11,7 +12,6 @@ import {
   type TrackLimits,
   type TrackTaste
 } from './rail.ts'
-import {isBuildable} from './worldgen.ts'
 
 /** Planowanie torów tramwajowych: ulicą, parą, z pętlą na końcu. Klient tym pokazuje podgląd, a serwer sprawdza każdy tor osobno. */
 
@@ -199,9 +199,27 @@ export interface Miejsce {
   waski: boolean
 }
 
+/** Trzy pola toru pod przystanek, który staje, zanim ktokolwiek położył tory: w ulicy wzdłuż jezdni, w polu tak jak przy kolei */
+export function zaczatek(view: TileView, x: number, y: number, want: Dir | undefined, limits: TrackLimits): Point[] | null {
+  const road = view.road(x, y)
+  if (!road) return stubFor(view, 'tram', x, y, want, limits)
+  const axis = straightAxis(road)
+  if (axis === null) return null
+  const path = [krok({x, y}, opposite(axis)), {x, y}, krok({x, y}, axis)]
+  return checkTrack(view, 'tram', path, limits).error ? null : path
+}
+
+interface Warunki {
+  /** Tor, który przyjdzie razem z przystankiem */
+  stub?: readonly Point[] | null
+  /** Cena ziemi pod peronem, żeby stanął po tańszej stronie */
+  price?: (p: Point) => number
+}
+
 /** Gdzie stanie przystanek tramwajowy na tym polu toru. W mieście nie trzeba dla niego burzyć kamienicy. */
-export function miejsceNaPrzystanek(view: TileView, x: number, y: number): Miejsce | string {
-  const mask = view.tram(x, y)
+export function miejsceNaPrzystanek(view: TileView, x: number, y: number, {stub, price}: Warunki = {}): Miejsce | string {
+  const along = stub && dirTo(stub[0]!.x, stub[0]!.y, x, y)
+  const mask = view.tram(x, y) || (along ? bit(along) | bit(opposite(along)) : 0)
   if (!mask) return 'Przystanek stawia się przy torze tramwajowym'
   const axis = straightAxis(mask)
   if (axis === null) return TRACK_ERRORS['zla-stacja']
@@ -212,11 +230,8 @@ export function miejsceNaPrzystanek(view: TileView, x: number, y: number): Miejs
   const beside = (d: Dir): Point => krok({x, y}, d)
   const taken = (p: Point): boolean => view.tram(p.x, p.y) !== 0 || view.rail(p.x, p.y) !== 0 || view.road(p.x, p.y) !== 0
   if (!road) {
-    const wide = sides.find(d => {
-      const p = beside(d)
-      return isBuildable(view.kind(p.x, p.y)) && !view.blocked(p.x, p.y) && !taken(p)
-    })
-    if (wide !== undefined) return {axis, side: wide, waski: false}
+    const wide = platformSide(view, x, y, axis, price)
+    if (wide !== null) return {axis, side: wide, waski: false}
   }
   if (isDiagonal(axis)) return 'Na ukos przystanek się tu nie zmieści'
   // Chodnik jest po tej stronie, po której nie ma już ani jezdni, ani drugiego toru

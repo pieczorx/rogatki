@@ -3,7 +3,7 @@ import {CHUNK, countDirs, dirsOf, DX, DY, hasDir, isDiagonal, opposite, type Poi
 import {hash} from '../../shared/random.ts'
 import {isBuildable, Terrain} from '../../shared/worldgen.ts'
 import {type ClientChunk, world} from '../world.ts'
-import {WORLD} from './kit.ts'
+import {SIEC} from './kit.ts'
 import {lamps} from './lamps.ts'
 import {BILLBOARD_IDS, BILLBOARD_LAMPS, BILLBOARDY, billboardShape} from './models/billboardy.ts'
 
@@ -104,7 +104,7 @@ export class Billboardy {
     for (const b of this.#stoja.values()) if (Math.hypot(b.x - x, b.y - y) < OSOBNO) return
     const los = hash(Math.floor(x), Math.floor(y), 29)
     const lista = tor && los % 3 ? PRZY_TORACH : BILLBOARD_IDS
-    const mesh = new Mesh(siatka(lista[(los >>> 4) % lista.length]!), WORLD)
+    const mesh = new Mesh(siatka(lista[(los >>> 4) % lista.length]!), SIEC)
     mesh.castShadow = mesh.receiveShadow = true
     const turn = Math.atan2(-DX[d], -DY[d])
     mesh.position.set(x, world.ground(x, y), y)

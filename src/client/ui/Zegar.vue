@@ -4,7 +4,7 @@ import {BIOMES, biomeIndex, weatherIn, yearIn} from '../../shared/biomy.ts'
 import {darkAt, hourAt, SEASON_MS, SEASON_NAMES, SEASONS, type Season, WEATHER_NAMES, yearAt} from '../../shared/climate.ts'
 import {weatherNow} from '../../shared/events.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import {auraAt, nadchodzi, trwa, zjawisko} from '../../shared/skutki.ts'
+import {auraAt, nadchodzi, opisOf, trwa} from '../../shared/skutki.ts'
 import {PAINTS} from '../render/paleta.ts'
 import {serverNow, ui} from '../state.ts'
 import Ikona from './Ikona.vue'
@@ -40,19 +40,21 @@ const stopnie = computed(() => `${Math.round(auraAt(ui.land, teraz.value).temp)}
 const dziala = computed(() => trwa(ui.land, teraz.value))
 /** Prognoza sięga kilku minut naprzód, więc wystarczy zajrzeć do niej co pół minuty */
 const polMinuty = computed(() => Math.floor(teraz.value / 30_000) * 30_000)
-const idzie = computed(() => nadchodzi(ui.land, polMinuty.value, 5 * 60_000))
+const idzie = computed(() =>
+  nadchodzi(ui.land, polMinuty.value, 5 * 60_000).map(({id, at}) => ({id, at, zysk: opisOf(id, ui.land, at).szansa !== undefined}))
+)
 /** Na przemian: co działa teraz i co zaraz przyjdzie. Zapowiedź z zarobkiem ma pierwszeństwo. */
 const wiesc = computed(() => {
   const wszystkie = [
     ...dziala.value.slice(0, 2).map(id => ({id, za: 0})),
     ...idzie.value
-      .toSorted((a, b) => Number(!zjawisko(a.id).szansa) - Number(!zjawisko(b.id).szansa) || a.at - b.at)
+      .toSorted((a, b) => Number(b.zysk) - Number(a.zysk) || a.at - b.at)
       .slice(0, 1)
       .map(({id, at}) => ({id, za: Math.max(1, Math.round((at - teraz.value) / 60_000))}))
   ]
   const w = wszystkie[Math.floor(teraz.value / 6000) % wszystkie.length]
   if (!w) return null
-  const {nazwa, ikona} = zjawisko(w.id)
+  const {nazwa, ikona} = opisOf(w.id, ui.land, teraz.value)
   return {klucz: w.id, ikona, za: w.za, tekst: w.za ? tr('za {n} min {co}', {n: w.za, co: tr(nazwa).toLowerCase()}) : tr(nazwa)}
 })
 
@@ -186,7 +188,7 @@ const KOLORY: Record<Season, string> = {wiosna: '#8fce5a', lato: '#ffc83d', jesi
       <rect v-if="pogoda.fog > 0.2" width="176" height="46" fill="#e8eef2" :opacity="pogoda.fog * 0.6" />
     </svg>
     <span v-if="uklad.ciasno && dziala.length" class="znaki" aria-hidden="true">
-      <Ikona v-for="id in dziala.slice(0, 3)" :key="id" :znak="zjawisko(id).ikona" />
+      <Ikona v-for="id in dziala.slice(0, 3)" :key="id" :znak="opisOf(id, ui.land, teraz).ikona" />
     </span>
     <span class="wiersze">
       <b class="liczba">{{ godzina(h) }}</b>

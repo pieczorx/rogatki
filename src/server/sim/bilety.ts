@@ -16,12 +16,11 @@ export function dueOf(g: Game, t: Train): [number, number][] {
   const sums = new Map<number, number>()
   for (const {from: start, to, count} of t.groups) {
     const from = g.world.stations.get(start)
-    const stop = to < 0 ? g.world.stations.get(-to) : undefined
-    const goal = stop ?? g.world.towns.get(to)
+    // Cel to przystanek, przy minusie ten koło cudu, a w starych zapisach i zleceniach miejscowość
+    const goal = g.world.stations.get(Math.abs(to)) ?? g.world.towns.get(to)
     if (!goal) continue
     const far = from ? distance(from.x, from.y, goal.x, goal.y) : 10
-    // Tramwajem na drugi koniec miasta jedzie się po bułki, a nie na wycieczkę
-    const holiday = (stop !== undefined && wonders(g, stop) > 0) || (from !== undefined && wonders(g, from) > 0)
+    const holiday = to < 0 || (from !== undefined && wonders(g, from) > 0)
     sums.set(to, (sums.get(to) ?? 0) + fare(far, comfort) * count * (holiday ? TOURIST_FARE : 1) * kept)
   }
   return [...sums].map(([to, sum]) => [to, Math.round(sum)])

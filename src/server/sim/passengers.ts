@@ -9,10 +9,10 @@ import {
   TRAVEL_RATE,
   XP_PER_PASSENGER
 } from '../../shared/balance.ts'
-import {buildingType} from '../../shared/catalog/buildings.ts'
 import {yearAt} from '../../shared/climate.ts'
 import {chunkAt, distance} from '../../shared/geo.ts'
-import {RESORT_PULL, WANDERLUST} from '../../shared/seasons.ts'
+import {keenness, MAYOR_FEE} from '../../shared/miasta.ts'
+import {WANDERLUST} from '../../shared/seasons.ts'
 import {TOURIST_FARE} from '../../shared/semafory.ts'
 import {skutek} from '../../shared/skutki.ts'
 import {guestsArrived, trainStopped} from '../do/orders.ts'
@@ -20,10 +20,10 @@ import type {Game} from '../game.ts'
 import type {Station, Town, Train} from '../types.ts'
 import {bonus, eventNow} from './events.ts'
 import {exchangeCargo} from './industry.ts'
+import {type Area, areaOf, pullOf, sourceOf} from './okolica.ts'
 import {effectOf} from './skutki.ts'
 import {welcomeArrivals} from './towns.ts'
 import {specOf, tilesUnder} from './trains.ts'
-import {kursyMiejskie} from './tramwaje.ts'
 import {sightseers, wanderlust, wonders} from './turysci.ts'
 
 /** Stacja, przy której stoi pociąg: ta, od której dzieli go najmniej pól */
@@ -46,108 +46,114 @@ export function stationOf(g: Game, t: Train): Station | null {
   return best
 }
 
-/** Ilu gości na minutę przyciąga miasto: kurorty, targi, pomniki. Kurorty żyją latem. */
-export function attraction(g: Game, town: Town): number {
-  const resorts = RESORT_PULL[yearAt(g.time).season]
-  let sum = 0
-  for (const id of g.world.townBuildings.get(town.id) ?? []) {
-    const type = buildingType(g.world.buildings.get(id)!.type)
-    sum += (type.visitors ?? 0) * (type.group === 'kurort' ? resorts : 1)
-  }
-  return sum
-}
-
 const waitingAt = (s: Station): number => Object.values(s.waiting).reduce((a, b) => a + b, 0)
 
-/** Co sekundę: ludzie wychodzą na stacje. Każdy chce tam, dokąd z tej stacji da się dojechać. */
+/** Dokąd niedawno ktoś stąd dojechał. Tam chce więcej ludzi, więc peronu nie zapychają cele, do których nic nie jeździ. */
+const served = new WeakMap<Station, Map<number, number>>()
+const SERVED_MS = 10 * 60_000
+const HABIT = 5
+const habit = (g: Game, s: Station, to: number): number => (g.time - (served.get(s)?.get(to) ?? -Infinity) < SERVED_MS ? HABIT : 1)
+
+/** Tyle różnych kierunków mieści tablica odjazdów, i tylu celom przygląda się naraz jedna stacja */
+const BOARD = 12
+const LOOK = 120
+/** Tyle stacji obsługuje jedna sekunda; w większym świecie każda czeka na swoją kolej i nadrabia za cały ten czas */
+const TURN = 400
+
+/** Ile wart jest wyjazd z tej stacji: po tym ludzie, którzy mają pod domem i pociąg, i tramwaj, wybierają peron */
+const worth = new WeakMap<Station, {total: number; until: number}>()
+const WORTH_MS = 20_000
+/** Zero, gdy nic stamtąd nie jeździ albo peron od dawna pęka w szwach */
+function worthOf(g: Game, id: number): number {
+  const s = g.world.stations.get(id)
+  const known = s && worth.get(s)
+  return known && known.until > g.time ? known.total : 0
+}
+
+interface Node {
+  s: Station
+  area: Area
+  pull: number
+  wonder: number
+}
+
+/** Co sekundę: ludzie wychodzą na przystanki. Każdy jest z okolicy swojego i chce do okolicy innego, z którym łączy go tor. */
 export function spawnPassengers(g: Game, dt: number): void {
-  const w = g.world
-  const reachable = new Map<string, Set<number>>()
-  const perTown = new Map<number, number>()
-  const network = new Map<Station, string>()
-  /** Stacje przy cudach w każdej sieci */
-  const sights = new Map<string, Station[]>()
-  /** Przystanki tramwajowe jednej miejscowości w jednej sieci */
-  const city = new Map<string, Station[]>()
-  for (const s of w.stations.values()) {
-    const wonder = wonders(g, s) > 0
-    if (!wonder && (s.town === null || !w.towns.has(s.town))) continue
-    const key = `${s.layer}${g.network.component(s.layer, s.x, s.y)}`
-    network.set(s, key)
-    if (wonder) {
-      const list = sights.get(key)
-      if (list) list.push(s)
-      else sights.set(key, [s])
-    }
-    if (s.town === null || !w.towns.has(s.town)) continue
-    if (s.layer === 'tram') {
-      const here = city.get(`${key} ${s.town}`)
-      if (here) here.push(s)
-      else city.set(`${key} ${s.town}`, [s])
-    }
-    const towns = reachable.get(key)
-    if (towns) towns.add(s.town)
-    else reachable.set(key, new Set([s.town]))
-    perTown.set(s.town, (perTown.get(s.town) ?? 0) + s.level)
-  }
-  const pull = new Map<number, number>()
+  const nets = new Map<string, Node[]>()
   const festival = eventNow(g, 'festyn')?.town ?? null
-  const season = WANDERLUST[yearAt(g.time).season]
-  const pullOf = (id: number): number => {
-    let p = pull.get(id)
-    if (p === undefined) {
-      const town = w.towns.get(id)!
-      pull.set(id, (p = Math.max(5, town.population) ** 0.6 + attraction(g, town) * 2.5))
-      // Na festyn chce każdy, choćby miał tam trzy przesiadki
-      if (id === festival) pull.set(id, (p = p * 4 + 60))
-    }
-    return p
+  for (const s of g.world.stations.values()) {
+    const area = areaOf(g, s)
+    const wonder = wonders(g, s)
+    let pull = pullOf(area)
+    // Na festyn chce każdy, choćby miał tam trzy przesiadki
+    if (pull && s.town !== null && s.town === festival) pull = pull * 4 + 60
+    if (!pull && !wonder) continue
+    const key = `${s.layer}${g.network.component(s.layer, s.x, s.y)}`
+    const node = {s, area, pull, wonder}
+    const net = nets.get(key)
+    if (net) net.push(node)
+    else nets.set(key, [node])
   }
-  for (const [s, key] of network) {
-    const home = s.town === null ? undefined : w.towns.get(s.town)
-    const free = stationRoom(s.level) - waitingAt(s)
-    if (free <= 0) continue
-    const targets = [...(reachable.get(key) ?? [])].filter(id => id !== s.town)
-    const weights = targets.map(id => {
-      const to = w.towns.get(id)!
-      return pullOf(id) / (1 + distance(s.x, s.y, to.x, to.y) / 250)
-    })
+  const turns = Math.ceil(g.world.stations.size / TURN)
+  const now = Math.floor(g.tick / 10) % turns
+  for (const net of nets.values()) {
+    if (net.length < 2) continue
+    for (const node of net) if (node.s.id % turns === now) crowd(g, node, net, dt * turns)
+  }
+}
+
+function crowd(g: Game, {s, area, wonder}: Node, net: readonly Node[], dt: number): void {
+  const free = stationRoom(s.level) - waitingAt(s)
+  if (free <= 0) return
+  const full = Object.keys(s.waiting).length >= BOARD
+  const targets: number[] = []
+  const weights: number[] = []
+  let total = 0
+  /** Ilu wybrałoby się w drogę, gdyby nikt nie mógł dojść pieszo */
+  let wish = 0
+  const step = Math.ceil(net.length / LOOK)
+  for (let i = step > 1 ? Math.floor(g.random() * step) : 0; i < net.length; i += step) {
+    const to = net[i]!
+    if (to.s === s) continue
+    const far = distance(s.x, s.y, to.s.x, to.s.y)
+    const keen = keenness(far, s.layer)
+    const add = (key: number, wanted: number): void => {
+      wish += wanted
+      if (full && !(key in s.waiting)) return
+      targets.push(key)
+      weights.push(wanted * keen * habit(g, s, key))
+      total += wanted * keen * step
+    }
     // Pod cudem świata stoją ci, którzy już go widzieli i chcą do domu, najlepiej daleko
-    const guests = wonders(g, s)
-    // W zamieć z domu wychodzą tylko ci, którzy muszą
-    const mood = season * skutek('turysci', w.biome(s.x, s.y), g.time)
-    if (guests)
-      targets.forEach((id, i) => (weights[i] = weights[i]! * wanderlust(distance(s.x, s.y, w.towns.get(id)!.x, w.towns.get(id)!.y))))
-    else {
-      for (const to of sights.get(key) ?? []) {
-        targets.push(sightseers(to))
-        weights.push(wonders(g, to) * 2.5 * wanderlust(distance(s.x, s.y, to.x, to.y)))
-      }
-    }
-    for (const {to, weight} of kursyMiejskie(city.get(`${key} ${s.town}`) ?? [], s)) {
-      if (targets.includes(sightseers(to))) continue
-      targets.push(sightseers(to))
-      weights.push(weight)
-    }
-    if (!targets.length) continue
-    const total = weights.reduce((a, b) => a + b, 0)
-    // Kurort na końcu linii sam wyciąga ludzi z domów
-    const lure = Math.min(3, 1 + total / 120)
-    const locals = home ? home.population * TRAVEL_RATE * lure * mood * (s.level / perTown.get(home.id)!) : 0
-    const amount = ((locals + guests * mood) / 60) * dt
-    let n = Math.min(free, Math.floor(amount + g.random()))
-    if (!n) continue
-    for (let i = 0; i < 3 && n > 0; i++) {
-      let roll = g.random() * total
-      let at = 0
-      while (at < targets.length - 1 && (roll -= weights[at]!) > 0) at++
-      const part = i === 2 ? n : Math.ceil(n / 2)
-      s.waiting[targets[at]!] = (s.waiting[targets[at]!] ?? 0) + part
-      n -= part
-    }
-    g.stationsChanged.add(s)
-    w.touch('stacja', s)
+    if (to.pull) add(to.s.id, (to.pull / (1 + far / 250)) * (wonder ? wanderlust(far) : 1))
+    if (to.wonder && !wonder) add(sightseers(to.s), to.wonder * 2.5 * wanderlust(far))
   }
+  worth.set(s, {total, until: g.time + dt * 1000 + WORTH_MS})
+  const sum = weights.reduce((a, b) => a + b, 0)
+  if (!sum) return
+  // Kto ma pod domem i stację, i przystanek, idzie na jeden z nich, a nie na oba naraz
+  let source = sourceOf(area)
+  for (const [id, many] of area.shared) {
+    const there = worthOf(g, id)
+    if (there) source -= (many * there) / (total + there)
+  }
+  // Kurort na końcu linii sam wyciąga ludzi z domów, a za róg mało komu chce się czekać na pociąg
+  const lure = Math.min(3, 1 + total / 120) * Math.min(1, total / (wish * step))
+  // W zamieć z domu wychodzą tylko ci, którzy muszą
+  const mood = WANDERLUST[yearAt(g.time).season] * skutek('turysci', g.world.biome(s.x, s.y), g.time)
+  const amount = (((source * TRAVEL_RATE * lure + wonder) * mood) / 60) * dt
+  let n = Math.min(free, Math.floor(amount + g.random()))
+  if (!n) return
+  for (let i = 0; i < 3 && n > 0; i++) {
+    let roll = g.random() * sum
+    let at = 0
+    while (at < targets.length - 1 && (roll -= weights[at]!) > 0) at++
+    const part = i === 2 ? n : Math.ceil(n / 2)
+    s.waiting[targets[at]!] = (s.waiting[targets[at]!] ?? 0) + part
+    n -= part
+  }
+  g.stationsChanged.add(s)
+  g.world.touch('stacja', s)
 }
 
 interface Stop {
@@ -177,6 +183,20 @@ export function payOut(g: Game, t: Train, s: Station, gross: number): number {
   return net
 }
 
+/** Gmina oddaje burmistrzowi część każdego biletu do jego miejscowości */
+function payMayor(g: Game, town: Town, gross: number): void {
+  const mayor = town.owner === null ? undefined : g.world.players.get(town.owner)
+  if (!mayor) return
+  const before = Math.floor(town.fees ?? 0)
+  town.fees = (town.fees ?? 0) + gross * MAYOR_FEE
+  const whole = Math.floor(town.fees) - before
+  if (whole) g.earn(mayor, whole)
+  g.world.touch('miasto', town)
+}
+
+/** Celu nie ma już na mapie: przystanek zburzono, a miejscowość, do której ktoś jechał, znikła */
+const isLost = (g: Game, to: number): boolean => !g.world.stations.has(Math.abs(to)) && (to < 0 || !g.world.towns.has(to))
+
 /** Wsiadanie i wysiadanie na postoju, po trochu, żeby było je widać */
 export function exchange(g: Game, t: Train, dt: number): void {
   if (t.motion.v > 0 || !t.driver || t.status === 'zderzenie') {
@@ -203,15 +223,16 @@ export function exchange(g: Game, t: Train, dt: number): void {
 
   for (const group of t.groups) {
     const tourist = group.to < 0
-    // Stację przy cudzie ktoś mógł w międzyczasie zburzyć: wycieczka wysiada, gdzie popadnie
-    const lost = tourist && !g.world.stations.has(-group.to)
-    if ((group.to !== s.town && group.to !== sightseers(s) && !lost) || doors <= 0) continue
+    // Kto jechał do stacji, którą w międzyczasie zburzono, wysiada, gdzie popadnie. Numer miejscowości mają goście ze zleceń.
+    const lost = isLost(g, group.to)
+    if ((group.to !== s.id && group.to !== s.town && group.to !== sightseers(s) && !lost) || doors <= 0) continue
     const n = Math.min(group.count, doors)
     const from = g.world.stations.get(group.from)
     const far = from ? distance(from.x, from.y, s.x, s.y) : 10
-    // Kto jedzie z przystanku na przystanek pod domem, ten nie jest turystą
-    const holiday = !lost && ((tourist && wonders(g, s) > 0) || (from !== undefined && wonders(g, from) > 0))
-    stop.earned += lost ? 0 : payOut(g, t, s, fare(far, spec.comfort) * n * (holiday ? TOURIST_FARE : 1))
+    const holiday = !lost && (tourist || (from !== undefined && wonders(g, from) > 0))
+    const gross = lost ? 0 : fare(far, spec.comfort) * n * (holiday ? TOURIST_FARE : 1)
+    if (gross) stop.earned += payOut(g, t, s, gross)
+    if (from && !lost) served.set(from, (served.get(from) ?? new Map<number, number>()).set(group.to, g.time))
     group.count -= n
     doors -= n
     moved += n
@@ -220,28 +241,32 @@ export function exchange(g: Game, t: Train, dt: number): void {
     if (owner) {
       g.experience(owner, n * XP_PER_PASSENGER)
       g.bump(owner, 'pasazerowie', n)
-      if (!tourist) guestsArrived(g, owner, group.to, n)
+      if (!tourist && s.town !== null) guestsArrived(g, owner, s.town, n)
     }
-    if (!tourist) welcomeArrivals(g, g.world.towns.get(group.to)!, n)
+    const town = g.world.towns.get(s.town ?? -1)
+    if (!town || lost) continue
+    payMayor(g, town, gross)
+    // Kto przejechał dwie ulice, nikogo miejscowości nie przysporzył
+    if (!tourist && from?.town !== town.id) welcomeArrivals(g, town, n)
   }
   if (moved) t.groups = t.groups.filter(group => group.count > 0)
 
   if (!moved) {
     report(g, t, stop)
     let free = spec.seats - t.groups.reduce((sum, group) => sum + group.count, 0)
-    const served = t.driver.kind === 'maszynista' ? new Set(t.stops.flatMap(id => [g.world.stations.get(id)?.town, -id])) : null
+    const route = t.driver.kind === 'maszynista' ? new Set(t.stops.flatMap(id => [id, g.world.stations.get(id)?.town, -id])) : null
     const queue = Object.entries(s.waiting)
-      .map(([town, n]) => [Number(town), n] as const)
-      .filter(([town]) => !served || served.has(town))
+      .map(([to, n]) => [Number(to), n] as const)
+      .filter(([to]) => !route || route.has(to))
       .sort((a, b) => b[1] - a[1])
-    for (const [town, n] of queue) {
+    for (const [to, n] of queue) {
       const take = Math.min(n, free, doors)
       if (take <= 0) break
-      const same = t.groups.find(group => group.from === s.id && group.to === town)
+      const same = t.groups.find(group => group.from === s.id && group.to === to)
       if (same) same.count += take
-      else t.groups.push({from: s.id, to: town, count: take})
-      if (n === take) delete s.waiting[town]
-      else s.waiting[town] = n - take
+      else t.groups.push({from: s.id, to, count: take})
+      if (n === take) delete s.waiting[to]
+      else s.waiting[to] = n - take
       free -= take
       doors -= take
       moved += take

@@ -264,6 +264,17 @@ describe('tory w ulicy', () => {
     expect(route!.length).toBeLessThan(18)
   })
 
+  it('na ulicy bez torów przystanek przychodzi z trzema polami szyn w jezdni', () => {
+    const m = miasto()
+    m.street({x: 2, y: 10}, {x: 30, y: 10})
+    const s = stop(m, 15, 10)
+    expect(s.waski).toBe(true)
+    expect([14, 15, 16].map(x => ukladAt(m.g.world, m.x + x, m.y + 10))).toEqual(['jezdnia', 'jezdnia', 'jezdnia'])
+    expect(m.g.world.tram(m.x + 13, m.y + 10)).toBe(0)
+    // A na polu ten sam przystanek staje obok toru, tak jak kolejowy
+    expect(stop(m, 15, 20).waski).toBeUndefined()
+  })
+
   it('przystanek w ulicy nie potrzebuje wolnego pola i obsługuje oba tory', () => {
     const m = miasto()
     for (const y of [10, 11]) m.street({x: 2, y}, {x: 30, y})
@@ -406,9 +417,22 @@ describe('jazda w ulicy', () => {
     const town = [...w.towns.values()][0]!
     town.population = 4000
     m.a.town = m.b.town = town.id
+    for (const at of [m.a, m.b])
+      w.addBuilding({
+        id: w.newId(),
+        type: 'blok',
+        x: at.x,
+        y: at.y + 5,
+        turn: 0,
+        town: town.id,
+        owner: m.p.id,
+        stock: {},
+        staff: 1,
+        people: 200
+      })
     m.g.run(120)
     expect(m.t.earned).toBeGreaterThan(50)
-    expect(Object.keys(m.a.waiting).some(id => Number(id) === -m.b.id)).toBe(true)
+    expect(Object.keys(m.a.waiting).map(Number)).toContain(m.b.id)
   })
 })
 

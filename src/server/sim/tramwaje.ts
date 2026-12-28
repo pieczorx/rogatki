@@ -1,5 +1,5 @@
 import {autoType} from '../../shared/catalog/auta.ts'
-import {type Dir, distance, DX, DY, type Point, tileKey} from '../../shared/geo.ts'
+import {type Dir, DX, DY, type Point, tileKey} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {onZebra, placeFor} from '../../shared/jazda.ts'
 import {brakingDistance, headTile, type Motion, poseAt, segmentLength} from '../../shared/motion.ts'
@@ -329,20 +329,6 @@ function pieszyNaPasach(g: Game, t: Train, reach: number, piesi: ReadonlyMap<num
     return Math.max(0, far - 0.15)
   }
   return null
-}
-
-// --- Pasażerowie ---
-
-/** Bliżej niż tyle pól idzie się piechotą */
-const PIECHOTA = 4
-const KREWNI = 12
-
-/** Przystanki tej samej miejscowości i sieci: po mieście jeździ się tramwajem, choćby nie prowadził nigdzie dalej */
-export function kursyMiejskie(all: readonly Station[], s: Station): {to: Station; weight: number}[] {
-  return all.flatMap(o => {
-    const far = distance(o.x, o.y, s.x, s.y)
-    return o === s || far < PIECHOTA ? [] : [{to: o, weight: KREWNI * Math.min(1.5, 0.4 + far / 16) * Math.sqrt(o.level)}]
-  })
 }
 
 /** Co kilka sekund: zapomina wezwania, o które nikt już nie pyta */

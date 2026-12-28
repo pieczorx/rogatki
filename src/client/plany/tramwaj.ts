@@ -1,22 +1,19 @@
-import {canUse, STATION_SPACING, stationCost, trackLimits} from '../../shared/balance.ts'
-import {DX, DY, type Point} from '../../shared/geo.ts'
+import {canUse, trackLimits} from '../../shared/balance.ts'
+import type {Point} from '../../shared/geo.ts'
 import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import {slepyKoniec} from '../../shared/pierwszenstwo.ts'
 import {checkTrack, MAX_TILES, TRACK_ERRORS} from '../../shared/rail.ts'
-import {blizniak, BRAK_KONCA, miejsceNaPrzystanek, planujPetle, planujTramwaj} from '../../shared/tramwaj.ts'
+import {BRAK_KONCA, planujPetle, planujTramwaj} from '../../shared/tramwaj.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {quoteLand} from '../../shared/ziemia.ts'
-import {stationShape} from '../render/models/index.ts'
 import type {Draft} from '../render/overlay.ts'
-import {levelOf} from '../render/line.ts'
-import {ulica, ZANURZENIE} from '../render/torowisko.ts'
 import {type BuildPlan, torowisko, ui, useTool} from '../state.ts'
 import {zl} from '../ui/slowa.ts'
 import {world} from '../world.ts'
 import {wantBridge} from './drogi.ts'
 import {EMPTY, type Idea, notForSale, type PlanContext} from './plan.ts'
 
-/** Tory tramwajowe, pętle i przystanki. Gracz ciągnie palcem po ulicy, a tor sam się jej trzyma. */
+/** Tory tramwajowe i pętle. Przystanki są w przystanek.ts, razem z kolejowymi. Gracz ciągnie palcem po ulicy, a tor sam się jej trzyma. */
 
 const RED = '#ff4b3e'
 const YELLOW = '#ffe14a'
@@ -121,42 +118,6 @@ export function planTram(context: PlanContext): Idea {
     }),
     actions: tory.map(t => ({t: 'tor' as const, layer: 'tram' as const, path: flat(t), bed: torowisko.podklad})),
     next: to
-  }
-}
-
-const mozna = (x: number, y: number): boolean => typeof miejsceNaPrzystanek(world, x, y) !== 'string'
-
-/** `town` podaje nazwę miejscowości, której mieszkańcy będą tu czekać */
-export function planTramStop(context: PlanContext, town: (x: number, y: number) => string | null): Idea {
-  const {hover, near, fail} = krotko(context)
-  const at = najblizej(hover, 3, mozna) ?? hover
-  const spot = miejsceNaPrzystanek(world, at.x, at.y)
-  if (typeof spot === 'string') return fail(square(at, RED), say(spot))
-  const twin = blizniak(world, {...at, axis: spot.axis})
-  const ghost: NonNullable<Draft['ghost']> = {
-    key: `przystanek${spot.waski}`,
-    shape: () => stationShape(1, 'tram', 1, spot.waski ? 'jeden' : undefined),
-    x: at.x + 0.5,
-    y: at.y + 0.5,
-    z: levelOf(at.x, at.y) + (spot.waski && ulica(at.x, at.y) === 'wydzielone' ? ZANURZENIE : 0),
-    turn: Math.atan2(DX[spot.side], DY[spot.side]),
-    bad: false
-  }
-  const bad = (text: string): Idea => fail({ghost: {...ghost, bad: true}}, text)
-  for (const s of world.stations.values()) {
-    if (s.layer !== 'tram') continue
-    if (twin && s.x === twin.x && s.y === twin.y) return bad(tr('Ten przystanek obsługuje już oba tory'))
-    if (Math.max(Math.abs(s.x - at.x), Math.abs(s.y - at.y)) < STATION_SPACING) return bad(tr('Za blisko innej stacji'))
-  }
-  if (!near(at)) return bad(FAR)
-  const land = quoteLand(world, ui.me?.id ?? 0, [spot.waski ? at : {x: at.x + DX[spot.side], y: at.y + DY[spot.side]}])
-  if (land.blocked !== null) return bad(notForSale(land.blocked))
-  const cost = stationCost(1) + land.cost
-  const name = town(at.x, at.y)
-  return {
-    draft: {ghost, text: {x: at.x, y: at.y, text: name ? `${name} · ${zl(cost)}` : tr('Nikt tu nie mieszka'), bad: !name}},
-    plan: plan({cost, land: {cost: land.cost, plots: land.buy.length}}),
-    actions: [{t: 'stacja', layer: 'tram', x: at.x, y: at.y}]
   }
 }
 
