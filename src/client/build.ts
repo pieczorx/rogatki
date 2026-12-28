@@ -24,8 +24,9 @@ import {levelOf} from './render/tracks.ts'
 import {quoteLand} from '../shared/ziemia.ts'
 import {razeBridge, razeRoad, wantBridge} from './plany/drogi.ts'
 import {PLANNERS} from './plany/index.ts'
+import {signalOn, turnSignal} from './plany/kolej.ts'
 import {EMPTY, type Idea, type PlanContext, type Planner} from './plany/plan.ts'
-import {act, type BuildPlan, type BuildTool, facing, openPanel, ui, useTool} from './state.ts'
+import {act, type BuildPlan, type BuildTool, facing, openPanel, toast, ui, useTool} from './state.ts'
 import {world} from './world.ts'
 
 const same = (a: Point | null, b: Point | null): boolean => a === b || (!!a && !!b && a.x === b.x && a.y === b.y)
@@ -88,8 +89,10 @@ export class Build {
   constructor(self: {x: number; y: number}, done: (action: Action) => void) {
     this.self = self
     this.#done = done
-    for (const name of ['tiles', 'building', 'building-gone', 'station', 'station-gone', 'plots', 'chunk'] as const)
+    for (const name of ['tiles', 'building', 'building-gone', 'station', 'station-gone', 'plots', 'chunk', 'signal-gone'] as const)
       world.on(name, () => (this.#dirty = true))
+    // Semafory zmieniają światła bez przerwy, a podglądu obchodzi to tylko wtedy, gdy trzyma się właśnie je
+    world.on('signal', () => (this.#dirty ||= this.#tool?.kind === 'semafor' || this.#tool?.kind === 'burz'))
   }
 
   get active(): boolean {
@@ -120,7 +123,9 @@ export class Build {
           ? 'Postaw krowę'
           : this.#tool?.kind === 'miasto'
             ? 'Tutaj'
-            : 'Buduj'
+            : this.#tool?.kind === 'semafor'
+              ? 'Postaw'
+              : 'Buduj'
     return cost ? `${verb} · ${zl(cost)}` : verb
   }
 
@@ -129,6 +134,22 @@ export class Build {
     this.#exact = {x, y}
     if (same(p, this.#hover)) return
     this.#hover = p
+    this.#dirty = true
+  }
+
+  /** Obraca to, co w ręku: semafor w drugą stronę, budynek o ćwierć obrotu, a most między brzegami, do których sięga */
+  turn(): void {
+    const {tool} = ui
+    if (tool?.kind === 'semafor') turnSignal(this.#hover)
+    else if (tool?.kind === 'budynek') tool.turn = (facing.turn + 1) % 4
+    else if (tool?.kind === 'most') {
+      const lies = (): string => JSON.stringify(this.#idea?.draft.ghost ?? null)
+      this.update()
+      const before = lies()
+      facing.turn++
+      this.update()
+      if (this.#idea?.draft.ghost && lies() === before) toast('Ten most pasuje tu tylko w jedną stronę')
+    }
     this.#dirty = true
   }
 
@@ -144,6 +165,7 @@ export class Build {
     if (!t || !this.#hover || this.#start) return false
     if (t.kind !== 'tor' && t.kind !== 'droga' && t.kind !== 'trakcja' && t.kind !== 'burz') return false
     if (t.kind === 'burz' && !this.#trackUnder(this.#hover) && !world.road(this.#hover.x, this.#hover.y)) return false
+    if (t.kind === 'burz' && signalOn(this.#hover)) return false
     if (this.#idea?.plan.error) return false
     this.#start = this.#snap(this.#hover)
     this.#dirty = true
@@ -195,6 +217,7 @@ export class Build {
     if (ui.tool !== this.#tool) {
       this.#tool = ui.tool
       this.#start = null
+      facing.turn = 0
       this.#dirty = true
     }
     if (facing.turn !== this.#turn) {
@@ -373,6 +396,13 @@ export class Build {
         actions: [{t: 'zburz-tor', layer, tiles: path.slice(0, MAX_TILES).map(p => [p.x, p.y])}]
       }
     }
+    const signal = signalOn(hover)
+    if (signal)
+      return {
+        draft: {tiles: {at: [hover], color: red}, text: {x: hover.x, y: hover.y, text: 'Semafor', bad: false}},
+        plan: EMPTY,
+        actions: [{t: 'zburz-semafor', x: signal.x, y: signal.y, dir: signal.dir}]
+      }
     for (const b of world.buildings.values()) {
       const {size, name} = buildingType(b.type)
       if (hover.x < b.x || hover.y < b.y || hover.x >= b.x + size || hover.y >= b.y + size) continue

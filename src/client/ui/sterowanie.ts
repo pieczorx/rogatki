@@ -7,6 +7,7 @@ export const STEROWANIE: Record<'klawiatura' | 'dotyk' | 'pad', readonly (readon
     [['W', 'A', 'S', 'D'], 'Chodzenie i jazda'],
     [['Shift'], 'Bieg'],
     [['Q', 'R'], 'Obrót widoku'],
+    [['R'], 'Obrót semafora, mostu albo budynku w ręku'],
     [['+', '−'], 'Zbliżenie'],
     [['V'], 'Widok zza pleców, z oczu i z góry'],
     [['E'], 'To, co podpowiada żółty przycisk'],
@@ -43,7 +44,7 @@ export const STEROWANIE: Record<'klawiatura' | 'dotyk' | 'pad', readonly (readon
     [['Options'], 'Wszystkie przyciski ekranu'],
     [['touchpad'], 'Mapa'],
     [['△', 'L1', 'R1'], 'Narzędzia'],
-    [['R3'], 'Zawracanie'],
+    [['R3'], 'Zawracanie albo obrót tego, co w ręku'],
     [['○'], 'Cofnij, odłóż, zamknij']
   ]
 }

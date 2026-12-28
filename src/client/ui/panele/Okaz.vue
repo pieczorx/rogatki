@@ -84,7 +84,7 @@ async function kup(): Promise<void> {
     <p v-if="!uklad.ciasno || skad !== v.model" class="skad">{{ skad }}</p>
     <p class="zart">{{ v.joke }}</p>
     <div class="paski">
-      <Pasek nazwa="Prędkość" :ile="v.speed" :maks="14" :moj="najlepszy(m => m.speed)" :napis="`${naKmh(v.speed)} km/h`" />
+      <Pasek nazwa="Prędkość" :ile="v.speed" :maks="22" :moj="najlepszy(m => m.speed)" :napis="`${naKmh(v.speed)} km/h`" />
       <Pasek
         v-if="v.seats"
         nazwa="Miejsca"

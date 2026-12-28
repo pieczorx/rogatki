@@ -16,6 +16,7 @@ import {clamp, smooth, toChunk, chunkKey} from '../../shared/geo.ts'
 import {poseAt} from '../../shared/motion.ts'
 import {chance, hash} from '../../shared/random.ts'
 import {isWater, Terrain} from '../../shared/worldgen.ts'
+import {struck} from '../../shared/wypadek.ts'
 import {world} from '../world.ts'
 import type {Frame} from './diorama.ts'
 import {env} from './env.ts'
@@ -622,7 +623,7 @@ export class Wildlife {
     if (shy) this.#flee(c, s, f.dt)
     const [x, y] = [s.x + c.fx, s.y + c.fy]
     this.#move(c, x, y, f.dt)
-    const train = this.#fronts.find(t => Math.hypot(t.x - x, t.y - y) < 0.34)
+    const train = this.#fronts.find(t => struck(t, t.v, x, y, 0.32))
     if (train) {
       const force = 1 + Math.min(train.v, 12) * 0.32
       c.hit = {x, y, h: world.ground(x, y), vx: Math.cos(train.angle) * force, vy: Math.sin(train.angle) * force, at: f.time}

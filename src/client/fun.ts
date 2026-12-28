@@ -206,7 +206,8 @@ export class Fun {
     const photo = this.#stamps[0]
     if (me.riding !== null || me.auto !== null) {
       // Kierowca patrzy na drogę, a nie w obiektyw
-      if (photo && !((wheel.auto?.speed ?? 0) > 0.5)) add(`zdjecie-${photo}`, 'aparat', `Zdjęcie: ${STAMPS[photo].name}`, () => void this.photo(photo))
+      if (photo && !((wheel.auto?.speed ?? 0) > 0.5))
+        add(`zdjecie-${photo}`, 'aparat', `Zdjęcie: ${STAMPS[photo].name}`, () => void this.photo(photo))
       return out
     }
     const time = serverNow()

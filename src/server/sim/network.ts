@@ -1,6 +1,7 @@
-import {type Dir, dirsOf, DX, DY, tileKey, tileOf, turnBetween} from '../../shared/geo.ts'
+import {type Dir, dirsOf, DX, DY, opposite, stepLength, tileKey, tileOf, turnBetween} from '../../shared/geo.ts'
 import {MinHeap} from '../../shared/heap.ts'
 import {exits, type Layer} from '../../shared/rail.ts'
+import {signalKey} from '../../shared/semafory.ts'
 import type {World} from '../world.ts'
 
 /**
@@ -86,12 +87,24 @@ class Components {
 }
 
 const MAX_VISITED = 400_000
+/** O tyle pól dłuższą drogę warto wybrać, żeby nie jechać pod prąd semaforów */
+const WRONG_WAY = 25
+
+/** Co jeszcze wpływa na trasę oprócz odległości */
+export interface RouteRules {
+  /** Dodatkowy koszt pola, na przykład gdy ktoś na nim stoi */
+  extra?: (key: number) => number
+  /** Pola, na które właściciel nie wpuszcza */
+  closed?: ((x: number, y: number) => boolean) | null
+}
 
 export class Network {
   readonly #world: World
   readonly #parts: Record<Layer, Components>
   /** Rośnie przy każdej zmianie torów. Po nim pociągi poznają, że trasa mogła się zmienić. */
   version = 1
+  /** Pola zmienione od ostatniego taktu: semafory liczą od nowa tylko swoje odcinki */
+  readonly touched = new Set<number>()
 
   constructor(world: World) {
     this.#world = world
@@ -104,19 +117,37 @@ export class Network {
 
   joined(layer: Layer, tiles: readonly {x: number; y: number}[]): void {
     this.#parts[layer].joined(tiles)
-    this.version++
+    this.#touch(tiles)
   }
 
   cut(layer: Layer, tiles: readonly {x: number; y: number}[]): void {
     this.#parts[layer].cut(tiles)
+    this.#touch(tiles)
+  }
+
+  #touch(tiles: readonly {x: number; y: number}[]): void {
+    for (const p of tiles) this.touched.add(tileKey(p.x, p.y))
     this.version++
+  }
+
+  /** Długość trasy, taka sama, jaką liczy `route` bez kar */
+  costOf(route: readonly Dir[]): number {
+    return route.reduce<number>((sum, d) => sum + stepLength(d), 0)
   }
 
   /**
    * Najkrótsza trasa po torach do pola docelowego, jako kolejne kierunki od pola startowego.
    * `heading` to kierunek jazdy; null = pociąg stoi i może ruszyć w dowolną stronę.
    */
-  route(layer: Layer, from: {x: number; y: number}, heading: Dir | null, to: {x: number; y: number}, electric: boolean): Dir[] | null {
+  route(
+    layer: Layer,
+    from: {x: number; y: number},
+    heading: Dir | null,
+    to: {x: number; y: number},
+    electric: boolean,
+    {extra, closed}: RouteRules = {}
+  ): Dir[] | null {
+    const {signals} = this.#world
     if (from.x === to.x && from.y === to.y) return []
     if (this.component(layer, from.x, from.y) !== this.component(layer, to.x, to.y)) return null
     const best = new Map<number, number>()
@@ -132,8 +163,11 @@ export class Network {
       const nx = x + DX[d]
       const ny = y + DY[d]
       if (electric && !this.#world.wire(nx, ny)) return
-      const cost = g + (d & 1 ? Math.SQRT2 : 1) + bend * 0.1
+      if (closed?.(nx, ny) && !closed(x, y)) return
       const s = state(nx, ny, d)
+      let cost = g + (d & 1 ? Math.SQRT2 : 1) + bend * 0.1
+      if (extra) cost += extra(tileKey(nx, ny))
+      if (signals.size && signals.has(signalKey(nx, ny, opposite(d))) && !signals.has(signalKey(x, y, d))) cost += WRONG_WAY
       if (cost >= (best.get(s) ?? Infinity)) return
       best.set(s, cost)
       if (parent !== null) back.set(s, parent)

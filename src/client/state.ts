@@ -155,6 +155,9 @@ export const phone = reactive({
   ring: null as ((sms: Sms, from: string) => void) | null
 })
 
+/** Co ma przód i tył, to da się obrócić */
+export const turnable = (tool: BuildTool | null): boolean => tool?.kind === 'semafor' || tool?.kind === 'most' || tool?.kind === 'budynek'
+
 /** Którędy patrzy semafor pod wskaźnikiem; zmienia go obrót */
 export const facing = reactive({dir: 0 as Dir, turn: 0})
 
@@ -167,6 +170,8 @@ export const actions = {
   throttle: (_value: -1 | 0 | 1): void => undefined,
   steer: (_value: -1 | 0 | 1): void => undefined,
   rotate: (_by: number): void => undefined,
+  /** Obraca to, co trzyma się w ręku */
+  turnTool: (): void => undefined,
   zoom: (_by: number): void => undefined,
   /** Widok z oczu i z powrotem */
   eyes: (): void => undefined,

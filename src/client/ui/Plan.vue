@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {TRACK_ERRORS, type TrackError} from '../../shared/rail.ts'
-import {ui, useTool} from '../state.ts'
+import {actions, turnable, ui, useTool} from '../state.ts'
 import type {NazwaBryly} from './bryly.ts'
 import Bryla from './Bryla.vue'
 import Ikona from './Ikona.vue'
@@ -55,6 +55,17 @@ const figurka = computed((): NazwaBryly => (opis.value?.ikona === 'granica' ? 'm
       {{ kwota(cena) }}
       <small v-if="brakuje">brakuje {{ liczba(brakuje) }}</small>
     </div>
+    <button
+      v-if="turnable(ui.tool)"
+      type="button"
+      class="odloz"
+      aria-label="Obróć to, co stawiasz"
+      title="Obróć"
+      @click="actions.turnTool()"
+    >
+      <Ikona znak="zawroc" />
+      <Klawisz k="R" pad="R3" />
+    </button>
     <button type="button" class="odloz" aria-label="Odłóż narzędzie" title="Odłóż" @click="useTool(null)">
       <Ikona znak="zamknij" />
       <Klawisz k="Esc" pad="kolko" />

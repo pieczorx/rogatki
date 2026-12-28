@@ -14,5 +14,13 @@ export const SCENE_MS = 3400
 /** A tyle po powrocie nic nie może nikogo rozjechać */
 export const SAFE_MS = 5000
 
+/** Czy czoło pociągu właśnie tędy przejechało. Najszybszy w jednej klatce pokonuje więcej, niż sam ma szerokości. */
+export function struck(head: {x: number; y: number; angle: number}, v: number, x: number, y: number, reach: number): boolean {
+  const [dx, dy] = [x - head.x, y - head.y]
+  const [c, s] = [Math.cos(head.angle), Math.sin(head.angle)]
+  const along = dx * c + dy * s
+  return along < reach && along > -reach - v * 0.05 && Math.abs(dy * c - dx * s) < reach
+}
+
 /** Po takim czasie na głębokim oceanie przychodzi fala */
 export const WAVE_MS = 14_000

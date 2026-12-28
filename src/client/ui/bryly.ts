@@ -603,6 +603,62 @@ function przejazd(): Shape {
   return s
 }
 
+/** Sygnalizator z zielonym i czerwonym okiem, na maszcie w biało-czerwone pasy */
+function semafor(): Shape {
+  const s = podstawka(nowy(), B.trawa, 0.46, 0.44)
+  s.bevel(0, 0, 0, 0.3, 0.09, 0.3, B.beton, {r: 0.03})
+  for (let i = 0; i < 4; i++) s.cylinder(0, 0.09 + i * 0.12, 0, 0.055, 0.12, i % 2 ? B.krem : B.czerwony, {sides: 8})
+  s.bevel(0, 0.5, 0.02, 0.5, 0.78, 0.09, B.krem, {r: 0.09, bottom: true})
+  s.bevel(0, 0.54, 0.06, 0.42, 0.7, 0.1, B.grafit, {r: 0.07, bottom: true})
+  for (const [y, c] of [
+    [1.05, '#37e08a'],
+    [0.73, '#ff4a36']
+  ] as const) {
+    s.as({neon: 0.95}, o => o.barrel(0, y, 0.12, 0.125, 0.06, c, {along: 'z', sides: 10}))
+    // Daszek nad światłem
+    s.box(0, y + 0.13, 0.18, 0.3, 0.035, 0.2, '#232836', {bottom: true})
+  }
+  return s
+}
+
+/** Dwa równoległe tory: górny odchodzi od dolnego zwrotnicą i drugą do niego wraca */
+function mijanka(): Shape {
+  const s = podstawka(nowy(), B.trawa, 0.66, 0.54)
+  const tor = (punkty: readonly (readonly [number, number])[], wyzej: number): void => {
+    for (let i = 1; i < punkty.length; i++) {
+      const [[ax, az], [bx, bz]] = [punkty[i - 1]!, punkty[i]!]
+      const l = Math.hypot(bx - ax, bz - az)
+      const [ux, uz] = [(bx - ax) / l, (bz - az) / l]
+      beam(s, [ax, 0.02 + wyzej, az], [bx, 0.02 + wyzej, bz], 0.36, 0.05, '#b7ab9b', {caps: true})
+      for (let k = 0.08; k < l; k += 0.17) {
+        const [x, z] = [ax + ux * k, az + uz * k]
+        beam(s, [x - uz * 0.16, 0.06, z + ux * 0.16], [x + uz * 0.16, 0.06, z - ux * 0.16], 0.075, 0.05, B.drewno, {caps: true})
+      }
+      s.look({season: 'czysty', gloss: 0.7})
+      for (const b of [-0.095, 0.095])
+        beam(s, [ax - uz * b, 0.11 + wyzej, az + ux * b], [bx - uz * b, 0.11 + wyzej, bz + ux * b], 0.05, 0.06, '#dfe6ee', {caps: true})
+      s.look({season: 'czysty'})
+    }
+  }
+  tor(
+    [
+      [-0.66, 0.2],
+      [0.66, 0.2]
+    ],
+    0
+  )
+  tor(
+    [
+      [-0.62, 0.18],
+      [-0.26, -0.24],
+      [0.26, -0.24],
+      [0.62, 0.18]
+    ],
+    0.004
+  )
+  return s
+}
+
 function most(): Shape {
   const s = nowy()
   s.prism(osmiokat(0.7, 0.42, 0.14), -0.15, 0.12, '#3f86ad', {top: B.niebo, bottom: true})
@@ -854,6 +910,8 @@ export const BRYLY = {
   nastroj,
   maszynista,
   przejazd,
+  semafor,
+  mijanka,
   most,
   tunel,
   kurort,

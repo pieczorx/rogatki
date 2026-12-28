@@ -10,6 +10,8 @@ import {calm, delayed} from './events.ts'
 /** Szansa, że ktoś wjedzie pod zamykający się szlaban, na jeden przejazd pociągu */
 const RISK: Record<CrossingCategory, number> = {D: 0.2, C: 0.13, B: 0.1, A: 0.035, W: 0}
 const REPAIR = 60
+/** Tyle sekund zostaje na trąbienie, gdy ktoś wjedzie pod szlaban: szybki pociąg dłużej hamuje, więc dostaje więcej */
+const escape = (top: number): number => 2.2 + top / 7
 const STUN_MS = 6000
 /** Po tylu sekundach kierowca sam wpada na to, co zrobić */
 const WAKE_MS = 25_000
@@ -30,15 +32,15 @@ function clear(g: Game, o: Obstacle): void {
 const drawn = new WeakMap<Train, Set<number>>()
 
 /** Pociąg dojeżdża do tego pola. Każdy przejazd losuje dokładnie raz na kurs, z daleka, żeby był czas zatrąbić. */
-export function lookAhead(g: Game, t: Train, tile: Point, far: number): void {
+export function lookAhead(g: Game, t: Train, tile: Point, far: number, seconds: number, top: number): void {
   const key = tileKey(tile.x, tile.y)
   const c = g.world.crossings.get(key)
   if (!c) return
   const seen = drawn.get(t) ?? new Set()
   if (seen.has(key)) return
   drawn.set(t, seen.add(key))
-  // Tuż przed pociągiem ruszającym ze stacji nikt nie wjeżdża: tu nie byłoby jak zareagować
-  if (far < 4 || g.world.obstacles.has(key)) return
+  // Tuż przed pociągiem nikt nie wjeżdża: tu nie byłoby jak zareagować
+  if (far < 4 || seconds < escape(top) || g.world.obstacles.has(key)) return
   const owner = g.world.players.get(t.owner)
   if (owner) g.bump(owner, 'przejazdy')
   const crowd = clamp((g.world.townNear(c.x, c.y, 12)?.population ?? 20) / 200, 0.6, 1.8)

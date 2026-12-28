@@ -9,14 +9,16 @@ import {
   upgradeCost
 } from '../../shared/balance.ts'
 import {cleanName} from '../../shared/characters.ts'
-import {bit, chunkAt, dirsOf, dirTo, DX, DY, hasDir, opposite, type Point, tileKey, turn} from '../../shared/geo.ts'
+import {bit, chunkAt, DIRS, dirsOf, dirTo, DX, DY, hasDir, opposite, type Point, tileKey, turn} from '../../shared/geo.ts'
 import {checkTrack, isCrossing, type Layer, straightAxis, tileCost, TRACK_ERRORS, WIRE_COST} from '../../shared/rail.ts'
 import {isBuildable} from '../../shared/worldgen.ts'
 import {needNear, needReach, needTool} from './wejscie.ts'
 import {type Game, refuse} from '../game.ts'
 import {placeCow} from '../sim/crossings.ts'
+import {dropSignal, signalsChanged} from '../sim/semafory.ts'
 import {tilesUnder} from '../sim/trains.ts'
 import type {Crossing, Player, Station} from '../types.ts'
+import {signalId} from '../world.ts'
 import {giveFirst} from './rail.ts'
 import {needLand, takeLand} from './ziemia.ts'
 
@@ -117,6 +119,14 @@ export function removeTrack(g: Game, p: Player, layer: Layer, tiles: Point[]): u
     if (!w.rail(tile.x, tile.y) && !w.tram(tile.x, tile.y)) w.setTrackOwner(tile.x, tile.y, 0)
     if (!w.rail(tile.x, tile.y)) closeCrossing(g, tile.x, tile.y)
   }
+  // Semafor bez toru, którego pilnuje, idzie na złom razem z nim
+  for (const tile of changed) {
+    for (const d of DIRS) {
+      const s = w.signals.get(signalId(tile.x, tile.y, d))
+      if (s && !hasDir(w.rail(tile.x, tile.y) | w.tram(tile.x, tile.y), d)) dropSignal(g, s)
+    }
+  }
+  signalsChanged(g, mine[0]!.x, mine[0]!.y)
   // Pociąg jadący tędy ma już ten tor w planie: skracamy mu go do pól, które zostały
   for (const t of w.trains.values()) if (t.layer === layer) g.trimPlan(t)
   g.sendTiles(changed)

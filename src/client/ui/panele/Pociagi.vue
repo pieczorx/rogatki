@@ -8,6 +8,7 @@ import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
 import {mojePociagi} from '../pamiec.ts'
 import {ile, kwota, STATUS} from '../slowa.ts'
+import Wjazd from '../Wjazd.vue'
 
 const lista = ref<TrainSummary[] | null>(null)
 const blad = ref(false)
@@ -69,6 +70,9 @@ const klopoty = computed(() => rzedy.value.filter(t => STATUS[t.status].ton === 
         }}
       </p>
       <p v-else class="cicho">Szukamy pociągów…</p>
+    </section>
+    <section v-if="rzedy.length" class="sekcja">
+      <Wjazd />
     </section>
   </Arkusz>
 </template>

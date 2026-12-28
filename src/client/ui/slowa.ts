@@ -15,8 +15,8 @@ export const liczba = (n: number): string => FORMAT.format(Math.round(n))
 export const kwota = (n: number): string =>
   n >= 10_000_000 ? `${(n / 1_000_000).toLocaleString('pl-PL', {maximumFractionDigits: 1})} mln zł` : `${liczba(n)} zł`
 
-/** 7 pól na sekundę to w tej grze 110 km/h */
-export const naKmh = (speed: number): number => Math.round((speed * 110) / 7 / 5) * 5
+/** 14 pól na sekundę to w tej grze 140 km/h */
+export const naKmh = (speed: number): number => Math.round((speed * 10) / 5) * 5
 
 export const STATUS: Record<TrainStatus, {tekst: string; ton: 'dobrze' | 'stoi' | 'zle'}> = {
   jazda: {tekst: 'W drodze', ton: 'dobrze'},

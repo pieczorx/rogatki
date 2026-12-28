@@ -1,7 +1,8 @@
 import {type Dir, DX, DY, stepLength, tileKey} from '../shared/geo.ts'
 import {headingAt, type Motion, reverse, segmentLength, tileAt} from '../shared/motion.ts'
 import type {StationInfo} from '../shared/protocol.ts'
-import {chooseExit, exits, type Layer, type Steer} from '../shared/rail.ts'
+import {exits, type Layer, type Steer} from '../shared/rail.ts'
+import {defaultExit, signalKey, type SignalView} from '../shared/semafory.ts'
 import {world} from './world.ts'
 
 export interface Ahead {
@@ -11,6 +12,12 @@ export interface Ahead {
   station: {info: StationInfo; far: number} | null
   /** Ile pól do końca toru; null = nie widać końca */
   end: number | null
+}
+
+/** Te same tory i semafory, z których trasę wybiera serwer */
+const VIEWS: Record<Layer, SignalView> = {
+  rail: {mask: (x, y) => world.rail(x, y), signal: (x, y, d) => world.signals.has(signalKey(x, y, d))},
+  tram: {mask: (x, y) => world.tram(x, y), signal: (x, y, d) => world.signals.has(signalKey(x, y, d))}
 }
 
 const LOOK = 30
@@ -36,9 +43,11 @@ export function lookAhead(m: Motion, layer: Layer, steer: Steer, reach = LOOK, s
   if (heading === null) return out
   let far = m.seg === 0 ? -m.d : segmentLength(m, m.seg) / 2 - m.d
   for (let i = m.seg; far < reach; i++) {
-    const options = exits(layer === 'rail' ? world.rail(x, y) : world.tram(x, y), heading)
+    const view = VIEWS[layer]
+    const options = exits(view.mask(x, y), heading)
     // Na polu, na którym jest czoło, zwrotnica jest już przełożona
-    const next: Dir | null = i === m.seg && m.dirs[i] !== undefined ? m.dirs[i]! : chooseExit(options, heading, out.junction ? 0 : steer)
+    const next: Dir | null =
+      i === m.seg && m.dirs[i] !== undefined ? m.dirs[i]! : defaultExit(view, x, y, heading, out.junction ? 0 : steer)
     if (i > m.seg && options.length > 1 && !out.junction) out.junction = {x, y, far, options, chosen: next}
     const station = stations.get(tileKey(x, y))
     if (station && far > -0.3 && !out.station) out.station = {info: station, far}

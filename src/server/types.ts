@@ -98,6 +98,11 @@ export interface Player extends Hobby {
   /** Za co goni policja; nie przeżywa restartu */
   wanted: Wanted | null
   seen: number
+  /** Po jego torach jeżdżą tylko jego pociągi */
+  closed?: boolean
+  /** Kiedy rozbił cudze pociągi i do kiedy nie wpuszczają go na cudze tory */
+  crashes?: number[]
+  bannedUntil?: number
 }
 
 export interface PassengerGroup {
