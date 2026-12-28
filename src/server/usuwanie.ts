@@ -10,6 +10,7 @@ import {type Kopia, retire} from './laczenie.ts'
 import {dropAuto, fleetOf} from './sim/auta.ts'
 import {armadaOf, dropStatek} from './sim/statki.ts'
 import {freshHobby, type Player} from './types.ts'
+import {closeTill} from './zakupy.ts'
 
 /** Imię, które zostaje w papierach; to samo w każdym języku */
 const NOBODY = 'N. N.'
@@ -34,13 +35,14 @@ function forgetRecords(g: Game, p: Player): void {
 /**
  * Kasuje konto i wszystko, co mówi o człowieku. Domy, tory i stacje zostają bezimienne, bo jeżdżą po nich cudze pociągi
  * i mieszkają w nich cudzy ludzie, a ziemia pod nimi od razu idzie na sprzedaż. Zakupy za prawdziwe pieniądze zostają
- * jako sam numer: tego wymagają przepisy o rachunkach.
+ * jako sam numer: tego wymagają przepisy o rachunkach. `from` to skrót miejsca, z którego przyszła prośba.
  */
-export function eraseEverything(g: Game, p: Player): void {
+export function eraseEverything(g: Game, p: Player, from?: string): void {
   const w = g.world
   const a = accountWith(w, p)
   retire(g, p)
   forgetRecords(g, p)
+  forgetBanery(g, p, from)
   // Świeża kopia sprzed połączenia może jeszcze czekać na zapis
   w.save()
   if (a) {
@@ -53,13 +55,14 @@ export function eraseEverything(g: Game, p: Player): void {
   for (const t of w.trains.values()) if (t.owner === p.id) scrapTrain(g, t)
   for (const auto of fleetOf(g).owned.get(p.id) ?? []) dropAuto(g, auto)
   for (const s of armadaOf(g).owned.get(p.id) ?? []) dropStatek(g, s)
-  forgetBanery(g, p.id)
   for (const o of w.ozdoby.values()) if (o.owner === p.id) dropOzdoba(g, o)
-  // Kto zapłaci po usunięciu postaci, nie ma już komu tego dać, więc kasa odda mu pieniądze
+  // Kto zapłaci po usunięciu postaci, nie ma już komu tego dać, więc kasa odda mu pieniądze. Tak samo po wygranym sporze.
   for (const z of w.zakupy.values()) {
-    if (z.player !== p.id || z.status !== 'czeka') continue
+    if (z.player !== p.id || (z.status !== 'czeka' && z.status !== 'spor')) continue
     z.player = 0
     w.touch('zakup', z)
+    // Lepiej, żeby już nie zapłacił. Gdy Stripe milczy, zostaje zwrot.
+    if (z.status === 'czeka' && z.session) void closeTill(g, z).catch(() => undefined)
   }
   for (const d of w.deliveries.values()) if (d.player === p.id) w.removeDelivery(d)
 

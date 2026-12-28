@@ -35,3 +35,32 @@ const cenaBanera = tr('{cena} za miesiąc', {cena: kwotaTekstem(CENY.baner[mojaW
     </section>
   </Arkusz>
 </template>
+
+<style scoped>
+.liczba {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/* Obok siebie nazwa i „za miesiąc” nie mieszczą się na telefonie */
+@media (width < 560px) {
+  .wiersz {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    row-gap: 2px;
+  }
+
+  .wiersz > :first-child {
+    grid-row: 1 / 3;
+  }
+
+  strong {
+    align-self: end;
+  }
+
+  .liczba {
+    align-self: start;
+    margin: 0;
+  }
+}
+</style>

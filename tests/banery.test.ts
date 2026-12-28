@@ -32,7 +32,7 @@ import {LIMITY} from '../src/server/limity-banerow.ts'
 import {Store} from '../src/server/store.ts'
 import type {Player} from '../src/server/types.ts'
 import {readWebp} from '../src/server/webp.ts'
-import {addPurchase, disputeClosed, disputed, paid, refunded, type Zakup} from '../src/server/zakupy.ts'
+import {addPurchase, disputeClosed, disputed, paid, refund, refunded, type Zakup} from '../src/server/zakupy.ts'
 import {type BanerInfo, GRAFIKA_CZEKA_DNI, MIESIECY_MAX} from '../src/shared/banery.ts'
 import {GRAFIKA_MAX, rozmiarGrafiki, TABLICE} from '../src/shared/catalog/tablice.ts'
 import type {Point} from '../src/shared/geo.ts'
@@ -70,6 +70,11 @@ let refunds = 0
 /** Ile kazano oddać przy każdym zwrocie; pusto znaczy wszystko */
 let amounts: (string | null)[] = []
 let sessions = 0
+/** Stripe nie odpowiada */
+let silent = false
+/** Zwroty, o których Stripe już wie */
+let done: object[] = []
+let expired: string[] = []
 
 const listen = async (run: Parameters<typeof createServer>[1]): Promise<string> => {
   const server = createServer(run!)
@@ -83,6 +88,8 @@ beforeAll(async () => {
     req.on('data', part => (text += part))
     req.on('end', () => {
       const path = req.url!
+      if (silent) return void res.writeHead(503).end('{}')
+      if (path.endsWith('/expire')) expired.push(path)
       if (path.endsWith('/refunds')) {
         refunds++
         amounts.push(new URLSearchParams(text).get('amount'))
@@ -91,7 +98,9 @@ beforeAll(async () => {
         ? {status: 'expired'}
         : path.endsWith('/sessions')
           ? {id: `cs_${++sessions}`, url: 'https://checkout.stripe.com/x'}
-          : {id: 're_1', status: 'succeeded'}
+          : path.includes('/refunds?')
+            ? {data: done}
+            : {id: 're_1', status: 'succeeded'}
       res.writeHead(200, {'content-type': 'application/json'}).end(JSON.stringify(answer))
     })
   })
@@ -108,6 +117,9 @@ beforeEach(() => {
   g = new TestGame(new Store(':memory:'))
   refunds = 0
   amounts = []
+  silent = false
+  done = []
+  expired = []
 })
 afterEach(() => void vi.useRealTimers())
 
@@ -797,6 +809,149 @@ describe('miesiąc banera', () => {
     expect(seen(b)).toMatchObject({state: 'odrzucony', ozdoba: null})
     // Kasa nie jest karuzelą
     expect((await mine(k)).odmowa).toContain('zmieniasz zdanie')
+  })
+
+  const erase = async (k: Ktos): Promise<void> => {
+    const answer = await fetch(`${base}/api/konto/usun`, {method: 'POST', headers: k.auth, body: '{"tak":true}'})
+    expect(answer.status).toBe(200)
+  }
+  /** Nowa postać z tego samego miejsca */
+  const again = (k: Ktos): Ktos => {
+    const next = player()
+    next.auth['x-real-ip'] = k.auth['x-real-ip']!
+    return next
+  }
+
+  it('usunięcie konta oddaje za niewykorzystane dni, także po 14 dniach, a za czekający baner wszystko', async () => {
+    at('2027-04-01T00:00:00+02:00')
+    const {k, b, z} = await hung()
+    const second = buy(b, 'baner-dalej')
+    const fresh = await draft(k, 'baner-plot', 'c')
+    const waiting = buy(fresh, 'baner', 'dom')
+    const spare = await draft(k, 'baner-plot', 'd')
+    vi.setSystemTime(new Date('2027-04-21T00:00:00+02:00'))
+    expect(seen(b).undo).toBeUndefined()
+    const {ozdoba} = b
+    await erase(k)
+    expect(g.world.ozdoby.has(ozdoba!)).toBe(false)
+    await vi.waitFor(() => expect([z, second, waiting].map(one => one.status)).toEqual(['zwrot', 'zwrot', 'zwrot']))
+    // 20 z 31 dni za tym banerem, a następny miesiąc i niezatwierdzony baner wracają w całości
+    expect([z.back, second.back, waiting.back]).toEqual([178, undefined, undefined])
+    expect(amounts.toSorted()).toEqual(['178', null, null])
+    expect([b, spare].map(one => g.world.banery.has(one.id))).toEqual([false, false])
+    // Bezimienny ślad trzyma miejsce w dziennym limicie jeszcze przez dobę
+    expect(g.world.banery.get(fresh.id)).toEqual({
+      ...{id: fresh.id, player: 0, type: 'baner-plot', bought: waiting.nr, paid: [waiting.nr], from: 'dom'},
+      ...{ozdoba: null, gone: 'zwrot', reports: [], at: expect.any(Number)}
+    })
+    expect(unproven(g.game)).toHaveLength(1)
+    vi.setSystemTime(Date.now() + DAY + 1)
+    tidy(g.game)
+    expect(g.world.banery.size).toBe(0)
+  })
+
+  it('usunięcie konta nie czeka na Stripe, a zwrot nie ginie nawet po restarcie', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const folder = mkdtempSync(join(tmpdir(), 'rogatki-zwrot-'))
+    const store = new Store(join(folder, 'swiat.db'))
+    g = new TestGame(store)
+    at('2027-04-01T00:00:00+02:00')
+    const {k, z} = await hung()
+    vi.setSystemTime(new Date('2027-04-11T00:00:00+02:00'))
+    silent = true
+    await erase(k)
+    g = new TestGame(store)
+    const kept = g.world.zakupy.get(z.id)!
+    expect(kept).toMatchObject({status: 'do-zwrotu', back: 339, why: 'usuniete-konto'})
+    await refund(g.game, kept)
+    expect(kept).toMatchObject({status: 'do-zwrotu', trouble: expect.any(String)})
+    silent = false
+    await refund(g.game, kept)
+    expect(kept.status).toBe('zwrot')
+    expect(amounts).toEqual(['339'])
+    store.close()
+    rmSync(folder, {recursive: true, force: true})
+  })
+
+  it('zwrot części kwoty, który doszedł mimo zerwanego połączenia, nie idzie drugi raz', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    at('2027-04-01T00:00:00+02:00')
+    const {k, b, z} = await hung()
+    vi.setSystemTime(new Date('2027-04-11T00:00:00+02:00'))
+    silent = true
+    await undo(k, b)
+    await vi.waitFor(() => expect(z.trouble).toBeDefined())
+    silent = false
+    done = [
+      {status: 'failed', metadata: {nr: z.nr}},
+      {status: 'succeeded', metadata: {nr: 'inny'}}
+    ]
+    done.push({status: 'pending', metadata: {nr: z.nr}})
+    await refund(g.game, z)
+    expect([z.status, refunds]).toEqual(['zwrot', 0])
+  })
+
+  it('usunięcie konta nie zeruje odstąpień ani blokady', async () => {
+    at('2027-04-01T12:00:00Z')
+    // Jedno odstąpienie i jedno usunięcie konta to razem dwa
+    const {k, b} = await hung()
+    await undo(k, b)
+    const next = await draft(k, 'baner-plot', 'c')
+    buy(next)
+    await decide(next, {co: 'tak'})
+    await erase(k)
+    expect((await mine(again(k))).odmowa).toContain('przerwę')
+    expect((await mine(player())).odmowa).toBeNull()
+
+    // Bez zakupów usunięcie konta niczego nie psuje następnej osobie z tego domu
+    const quiet = player()
+    await erase(quiet)
+    expect((await mine(again(quiet))).odmowa).toBeNull()
+
+    const nasty = player()
+    const bad = await draft(nasty, 'baner-plot', 'e')
+    buy(bad)
+    await decide(bad, {co: 'nie', powod: 'inne', blokada: '1'})
+    await erase(nasty)
+    expect(blocked(g.game)).toEqual([])
+    expect((await mine(again(nasty))).odmowa).toContain('przerwę')
+    vi.setSystemTime(Date.now() + 31 * DAY)
+    expect((await mine(again(nasty))).odmowa).toBeNull()
+    tidy(g.game)
+    expect(g.world.noted('banery-po-kontach', null)).toEqual([])
+  })
+
+  it('kto usunął konto przy otwartej kasie, już nie zapłaci, a zapłacone i tak wraca', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const [k, late] = [player(), player()]
+    expect((await order(k, await draft(k))).status).toBe(200)
+    await erase(k)
+    await vi.waitFor(() => expect(g.world.zakupy.size).toBe(0))
+    expect(expired).toHaveLength(1)
+
+    expect((await order(late, await draft(late))).status).toBe(200)
+    silent = true
+    await erase(late)
+    silent = false
+    const [z] = g.world.zakupy.values()
+    paid(g.game, z!, 'pi_9')
+    await vi.waitFor(() => expect(z!.status).toBe('zwrot'))
+    expect(g.world.banery.size).toBe(0)
+    // Ten zwrot też kosztował, więc zajmuje miejsce do jutra
+    expect(unproven(g.game)).toHaveLength(1)
+  })
+
+  it('po sporze wygranym już bez gracza wraca tyle, ile wróciłoby bez sporu', async () => {
+    at('2027-04-01T00:00:00+02:00')
+    const {k, z} = await hung()
+    disputed(g.game, z, 'dp_1')
+    vi.setSystemTime(new Date('2027-04-11T00:00:00+02:00'))
+    await erase(k)
+    expect([z.status, refunds]).toEqual(['spor', 0])
+    disputeClosed(g.game, z, 'dp_1', true)
+    await vi.waitFor(() => expect(z.status).toBe('zwrot'))
+    expect(amounts).toEqual(['339'])
+    expect(g.world.banery.size).toBe(0)
   })
 
   it('po 14 dniach nie ma już od czego odstąpić', async () => {

@@ -1,7 +1,9 @@
 import {type BufferGeometry, Mesh, type Scene} from 'three'
+import {watch} from 'vue'
 import {CHUNK, countDirs, dirsOf, DX, DY, hasDir, isDiagonal, opposite, type Point} from '../../shared/geo.ts'
 import {hash} from '../../shared/random.ts'
 import {isBuildable, Terrain} from '../../shared/worldgen.ts'
+import {uslugi} from '../uslugi.ts'
 import {type ClientChunk, world} from '../world.ts'
 import {SIEC} from './kit.ts'
 import {lamps} from './lamps.ts'
@@ -19,12 +21,14 @@ interface Stoi {
 const OSOBNO = 11
 const siatki = new Map<string, BufferGeometry>()
 const siatka = (id: string): BufferGeometry => {
-  let g = siatki.get(id)
-  if (!g) siatki.set(id, (g = billboardShape(id).build()))
+  const klucz = `${id} ${uslugi.banery}`
+  let g = siatki.get(klucz)
+  if (!g) siatki.set(klucz, (g = billboardShape(id, uslugi.banery).build()))
   return g
 }
 
 const PRZY_TORACH = BILLBOARD_IDS.filter(id => BILLBOARDY[id]!.kolej)
+const BEZ_ZAPROSZENIA = BILLBOARD_IDS.filter(id => id !== 'wolne')
 
 /** Czy nad tym polem może wisieć plansza */
 function wolne({x, y}: Point): boolean {
@@ -55,6 +59,13 @@ export class Billboardy {
     const zmiana = (): void => {
       for (const [key, b] of this.#stoja) if (!b.pola.every(wolne) || !czysto(b.x, b.y)) this.#sprawdz.add(key)
     }
+    // Plansza nie zaprasza do sklepu, którego nie ma, a odpowiedź serwera może przyjść po pierwszych kawałkach świata
+    watch(
+      () => uslugi.banery,
+      () => {
+        for (const key of world.chunks.keys()) this.#sprawdz.add(key)
+      }
+    )
     world.on('tiles', zmiana)
     world.on('building', zmiana)
     world.on('ozdoba', zmiana)
@@ -103,7 +114,7 @@ export class Billboardy {
     const {x, y, d, tor, pola} = best
     for (const b of this.#stoja.values()) if (Math.hypot(b.x - x, b.y - y) < OSOBNO) return
     const los = hash(Math.floor(x), Math.floor(y), 29)
-    const lista = tor && los % 3 ? PRZY_TORACH : BILLBOARD_IDS
+    const lista = tor && los % 3 ? PRZY_TORACH : uslugi.banery ? BILLBOARD_IDS : BEZ_ZAPROSZENIA
     const mesh = new Mesh(siatka(lista[(los >>> 4) % lista.length]!), SIEC)
     mesh.castShadow = mesh.receiveShadow = true
     const turn = Math.atan2(-DX[d], -DY[d])
