@@ -22,7 +22,8 @@ export interface Draft {
   area?: {
     cells: readonly {x: number; y: number; solid: boolean}[]
     color: string
-    front?: {x: number; y: number; size: number; dir: Dir}
+    /** `water`: tył idzie do wody, więc fale pokazują, z której strony ma być */
+    front?: {x: number; y: number; size: number; dir: Dir; water?: boolean}
   }
   /** Małe metki z ceną */
   tags?: readonly {x: number; y: number; text: string}[]
@@ -360,6 +361,23 @@ export class Overlay {
     const [mx, my] = [front.x + front.size / 2 + (ux * front.size) / 2, front.y + front.size / 2 + (uy * front.size) / 2]
     const tip = (f: number, r: number): Vec => at(mx + ux * f - uy * r, my + uy * f + ux * r)
     s.tri(tip(0.16, -0.3), tip(0.16, 0.3), tip(0.62, 0), color, 0.95)
+    if (!front.water) return
+    const wave = (f: number, r: number): Vec => tip(-front.size - f, r)
+    for (let row = 0; row < 3; row++) {
+      const half = Math.max(0.75, (front.size - row * 0.6) / 2)
+      const n = Math.round(half * 8)
+      const bend = (r: number): number => 0.35 + row * 0.36 + Math.cos(r * Math.PI * 2) * 0.07
+      for (const [grow, c, alpha] of [
+        [0.035, '#1a2c4d', 0.55],
+        [0, BRIDGE, 0.95 - row * 0.2]
+      ] as const) {
+        for (let i = 0; i < n; i++) {
+          const [a, b] = [-half + (i * 2 * half) / n, -half + ((i + 1) * 2 * half) / n]
+          const [p, q, w] = [bend(a), bend(b), 0.09 + grow]
+          s.quad(wave(p - grow, a), wave(q - grow, b), wave(q + w, b), wave(p + w, a), c, alpha)
+        }
+      }
+    }
   }
 
   /** Kręgi rozchodzące się po ziemi */

@@ -1,5 +1,10 @@
 import {describe, expect, it} from 'vitest'
-import {Terrain} from '../src/shared/worldgen.ts'
+import {planBuilding} from '../src/client/plany/budynki.ts'
+import {EMPTY} from '../src/client/plany/plan.ts'
+import {ui} from '../src/client/state.ts'
+import {world} from '../src/client/world.ts'
+import {DX, DY} from '../src/shared/geo.ts'
+import {isWater, Terrain} from '../src/shared/worldgen.ts'
 import type {Shape} from '../src/client/render/kit.ts'
 import {STATKI_3D, statekModel, statekModelFar, statekParts, statekSeats, statekShape} from '../src/client/render/statki/index.ts'
 import {Store} from '../src/server/store.ts'
@@ -223,6 +228,42 @@ it('w prawdziwym świecie da się postawić pomost, molo i stocznię, a wszystko
     return id
   }
   for (const id of ['pomost', 'molo', 'marina-jachtowa', 'stocznia-mala', 'stocznia', 'latarnia-rozewie']) expect(settle(id), id).toBeNull()
+})
+
+it('podgląd sam dosuwa port do brzegu i ustawia go tyłem do wody', () => {
+  // Jezioro przy Jagodnie: plaża biegnie tu ze wschodu na zachód, a woda jest na północy
+  world.reset(2026)
+  ui.me = {id: 1, level: 30, money: 1e9, depot: {drewno: 999, stal: 999, szklo: 999}} as NonNullable<typeof ui.me>
+  const plan = (type: string, x: number, y: number, turn?: number): ReturnType<typeof planBuilding> =>
+    planBuilding(
+      {kind: 'budynek', type, ...(turn !== undefined && {turn})},
+      {
+        start: null,
+        hover: {x: Math.floor(x), y: Math.floor(y)},
+        exact: {x, y},
+        near: () => true,
+        fail: (draft, error, more) => ({draft, plan: {...EMPTY, ...more, error}, actions: null})
+      }
+    )
+  for (const type of BUILDING_LIST.filter(b => b.shelf === 'port')) {
+    for (const x of [170.5, 174.5, 178.5]) {
+      const {draft, plan: result} = plan(type.id, x, 121.5)
+      const {x: x0, y: y0, size, dir, water} = draft.area!.front!
+      expect(result.error, `${type.id} ${x}`).toBeNull()
+      expect(water).toBe(true)
+      // Od środka na przemian w tył, aż za plecy: tam ma być woda
+      const [cx, cy] = [x0 + (size - 1) / 2, y0 + (size - 1) / 2]
+      const back = [1, 2, 3].map(far => size / 2 - 0.5 + far)
+      expect(
+        back.some(far => isWater(world.kind(Math.round(cx - DX[dir] * far), Math.round(cy - DY[dir] * far)))),
+        `${type.id} ${x}: ${dir}`
+      ).toBe(true)
+    }
+  }
+  // Obrót z ręki zostaje, a dom nigdzie nie skacze
+  expect(plan('stocznia', 174.5, 121.5, 3).draft.area!.front!.dir).toBe(2)
+  const {size} = buildingType('dom')
+  expect(plan('dom', 174.5, 128.5).draft.area!.front).toMatchObject({x: Math.floor(174.5 - (size - 1) / 2), water: false})
 })
 
 it('port i statki mówią też po angielsku', () => {
