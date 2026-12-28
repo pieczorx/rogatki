@@ -1,24 +1,39 @@
 <script setup lang="ts">
-import {computed} from 'vue'
+import {computed, onBeforeUnmount, watch} from 'vue'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import type {NazwaBryly} from './bryly.ts'
 import Bryla from './Bryla.vue'
 import Ikona from './Ikona.vue'
-import {NARZEDZIA, wez, wybrane, zamkniete} from './narzedzia.ts'
+import {polka, wez, wybrane, zamkniete} from './narzedzia.ts'
+import {doszlo, NOWE_MS} from './nowosci.ts'
 
 /** Półka z figurkami. Na telefonie ten sam zestaw jest siatką, która otwiera się przyciskiem. */
 const emit = defineEmits<{wybrano: []}>()
 
-const lista = computed(() => NARZEDZIA.map(n => ({n, poziom: zamkniete(n), w: wybrane() === n.id})))
+const lista = computed(() => polka().map(n => ({n, poziom: zamkniete(n), w: wybrane() === n.id, nowe: doszlo.polka.includes(n.id)})))
+
+// Podczas jazdy półki nie ma, więc czas nowości płynie dopiero, gdy ją widać
+let zegar = 0
+watch(
+  () => doszlo.polka.length,
+  ile => {
+    clearTimeout(zegar)
+    if (ile) zegar = window.setTimeout(() => (doszlo.polka = []), NOWE_MS)
+  },
+  {immediate: true}
+)
+onBeforeUnmount(() => clearTimeout(zegar))
+/** Kreska oddziela budowanie od przeglądania, a pociągi dochodzą później niż mapa */
+const przerwa = computed(() => lista.value.find(({n}) => n.id === 'pociagi' || n.id === 'mapa')?.n.id)
 </script>
 
 <template>
   <nav class="narzedzia" :aria-label="tr('Narzędzia')">
     <button
-      v-for="{n, poziom, w} in lista"
+      v-for="{n, poziom, w, nowe} in lista"
       :key="n.id"
       type="button"
-      :class="{w, zamkniete: poziom, przerwa: n.id === 'pociagi'}"
+      :class="{w, zamkniete: poziom, przerwa: n.id === przerwa, nowe}"
       :disabled="poziom !== null"
       :aria-pressed="w"
       :title="poziom ? tr('{co}: od poziomu {n}', {co: n.nazwa, n: poziom}) : n.nazwa"
@@ -28,6 +43,7 @@ const lista = computed(() => NARZEDZIA.map(n => ({n, poziom: zamkniete(n), w: wy
       <kbd v-if="n.klawisz && !poziom" aria-hidden="true">{{ n.klawisz }}</kbd>
       <span v-if="poziom" class="poziom"><Ikona znak="klodka" /> {{ tr('poz. {n}', {n: poziom}) }}</span>
       <span v-else class="nazwa">{{ n.nazwa }}</span>
+      <em v-if="nowe" class="nowosc">{{ tr('Nowe: {co}', {co: n.nazwa}) }}</em>
     </button>
   </nav>
 </template>
@@ -182,6 +198,38 @@ kbd {
   width: 2px;
   background: rgb(255 255 255 / 0.28);
   content: '';
+}
+
+/* Nowa figurka wskakuje na półkę i przez chwilę mówi, kim jest */
+button.nowe {
+  animation: wskocz 0.7s var(--sprezyna);
+}
+
+.nowosc {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  padding: 5px 10px 6px;
+  border-radius: 7px;
+  corner-shape: bevel;
+  background: #fff;
+  box-shadow:
+    0 3px 0 var(--linia),
+    var(--cien);
+  color: var(--druk);
+  font: 760 17px/1 var(--napis);
+  white-space: nowrap;
+  pointer-events: none;
+  translate: -50%;
+  animation: wskocz 0.7s var(--sprezyna);
+}
+
+@keyframes wskocz {
+  from {
+    opacity: 0;
+    scale: 0.3;
+  }
 }
 
 /* Otwarty panel zabiera miejsce, więc półka się ściska */

@@ -657,9 +657,9 @@ describe('nazwy celów', () => {
     }))
     // Minus ma wycieczka do cudu, a to ta sama stacja co bez niego
     const all = (): string[] => [7001, -7002, 7003].map(nazwaCelu)
-    expect(all()).toEqual(['Daleka stacja', 'Daleka stacja', 'Daleka stacja'])
+    expect(all()).toEqual(['Daleki przystanek', 'Daleki przystanek', 'Daleki przystanek'])
     await vi.advanceTimersByTimeAsync(50)
-    expect(all()).toEqual(['Pcim Dolny', 'Pod Smokiem', 'Zburzona stacja'])
+    expect(all()).toEqual(['Pcim Dolny', 'Pod Smokiem', 'Zburzony przystanek'])
     await vi.advanceTimersByTimeAsync(50)
     expect(act).toHaveBeenCalledTimes(1)
     world.emit('places', [

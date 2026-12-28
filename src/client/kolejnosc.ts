@@ -35,6 +35,15 @@ export const slowoZ = (id: string): string => /^[a-z]+(-[a-z]+)*/.exec(id)?.[0] 
 export const poKolei = <P extends {id: string}>(lista: readonly P[]): P[] =>
   lista.toSorted((a, b) => (MIEJSCA.get(slowoZ(a.id)) ?? MIEJSCA.size) - (MIEJSCA.get(slowoZ(b.id)) ?? MIEJSCA.size))
 
+const ZOLTE: ReadonlySet<string> = new Set(
+  (['zajete', 'strata', 'misja', 'podReka', 'sensacja', 'jazda', 'drzwi', 'postoj', 'wlasne'] as const).flatMap(g => KOLEJNOSC[g])
+)
+/**
+ * Żółty przycisk mówi: to jest następny krok albo to, przed czym stoisz. Cała reszta ma ten sam klawisz E, ale ciemny przycisk,
+ * bo inaczej w drodze do celu gra co chwilę namawia na co innego.
+ */
+export const zolta = (p: {id: string; ciemna?: boolean}): boolean => !p.ciemna && ZOLTE.has(slowoZ(p.id))
+
 export const sensacja = (stamp: StampId): boolean => stampOf(stamp).page === 'wydarzenia'
 
 /** Zając przebiega co chwilę, więc zdjęcie jest ważne tylko podczas sensacji albo gdy gracz właśnie na zdjęcia poluje */

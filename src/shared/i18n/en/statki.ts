@@ -110,8 +110,8 @@ export default {
   'Wyślij lawetą': 'Send by lorry',
   'goście nie zmieszczą się na lawecie': 'the guests will not fit on the lorry',
   'Własne tory łączą oba porty. Lawetą byłoby {cena}.': 'Your own tracks link both harbours. By lorry it would be {cena}.',
-  'Własna stacja przy obu portach i tor między nimi obniżą cenę do jednej piątej.':
-    'Your own station at both harbours and a track between them cut the price to a fifth.',
+  'Własny przystanek przy obu portach i tor między nimi obniżą cenę do jednej piątej.':
+    'Your own stop at both harbours and a track between them cut the price to a fifth.',
   'Statek na platformie. Jedzie własnym torem.': 'The ship is on a flat wagon, riding your own rails.',
   'Statek na lawecie. Damy znać, gdy dojedzie.': 'The ship is on the lorry. We will shout when it arrives.',
   'Laweta nie znalazła portu. {statek} czeka tam, skąd ruszył.':

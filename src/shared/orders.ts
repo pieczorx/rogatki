@@ -83,7 +83,7 @@ export const FLAVORS = {
   ryby: {title: 'Kolacja wójta', task: 'Złów {n} ryby', joke: 'But też oprawią, ale się nie liczy.'},
   zdjecia: {title: 'Gazeta szuka zdjęć', task: 'Zdobądź {n} nowe stemple', joke: 'Płacą od sztuki, chwalą od święta.'},
   kierowcy: {title: 'Akcja „Wyłam szlaban”', task: 'Uratuj {n} kierowców', joke: 'Ulotki nie pomogły.'},
-  objazd: {title: 'Objazdowy cyrk', task: 'Zatrzymaj pociąg na {n} stacjach', joke: 'Lew ma bilet ulgowy.'},
+  objazd: {title: 'Objazdowy cyrk', task: 'Zatrzymaj pociąg na {n} przystankach', joke: 'Lew ma bilet ulgowy.'},
   wyprawa: {title: 'Biała plama na mapie', task: 'Odkryj {n} kawałków mapy', joke: 'Kartograf wyszedł po bułki w 2003.'},
   kurier: {title: 'List polecony: {miasto}', task: 'Zanieś go do celu', joke: 'Awizo zostawiono, zanim list powstał.'},
   wspolne: {title: 'Koncert: {miasto}', task: 'Razem dowieźcie {n} osób', joke: 'Zespół gra jeden przebój. Cztery godziny.'}

@@ -1,6 +1,6 @@
 import {globSync, readFileSync} from 'node:fs'
 import {describe, expect, test} from 'vitest'
-import {idZdjecia, KOLEJNOSC, poKolei, slowoZ} from '../src/client/kolejnosc.ts'
+import {idZdjecia, KOLEJNOSC, poKolei, slowoZ, zolta} from '../src/client/kolejnosc.ts'
 
 const SLOWA = Object.values(KOLEJNOSC).flat() as string[]
 const kolej = (...ids: string[]): string[] => poKolei(ids.map(id => ({id}))).map(p => p.id)
@@ -57,6 +57,14 @@ describe('kolejność podpowiedzi', () => {
     expect(kolej('misja-nie', 'krzyk', 'misja-tak')).toEqual(['misja-tak', 'misja-nie', 'krzyk'])
     // Pod czerwonym „Jedź!” nic nie da, a kierowca na torach jest pilniejszy od semafora
     expect(kolej('jedz', 'zawroc', 'wysiadz', 'czerwone', 'trab')).toEqual(['trab', 'czerwone', 'jedz', 'zawroc', 'wysiadz'])
+  })
+
+  test('na żółto woła tylko następny krok i to, przed czym gracz stoi', () => {
+    for (const id of ['misja5', 'cel:tor', 'zbierz3,4', 'kram12', 'wsiadz3', 'stacja', 'kram-salon7', 'cel:lowisko'])
+      expect(zolta({id}), id).toBe(true)
+    for (const id of ['miasto', 'dzialka', 'lowisko', 'przejazd', 'zdjecie:zajac', 'reklamy']) expect(zolta({id}), id).toBe(false)
+    // Salon, w którym nie stać na nic
+    expect(zolta({id: 'kram-salon7', ciemna: true})).toBe(false)
   })
 
   test('nieznane słowo ląduje na końcu, a nie pod głównym przyciskiem', () => {

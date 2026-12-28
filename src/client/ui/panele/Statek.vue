@@ -268,7 +268,7 @@ async function wiez(): Promise<void> {
           {{
             wybrany.tor
               ? tr('Własne tory łączą oba porty. Lawetą byłoby {cena}.', {cena: kwota(wybrany.drogo)})
-              : tr('Własna stacja przy obu portach i tor między nimi obniżą cenę do jednej piątej.')
+              : tr('Własny przystanek przy obu portach i tor między nimi obniżą cenę do jednej piątej.')
           }}
         </p>
       </template>

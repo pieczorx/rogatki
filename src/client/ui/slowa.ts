@@ -19,7 +19,7 @@ export const naKmh = (speed: number): number => Math.round((speed * 10) / 5) * 5
 
 export const STATUS: Record<TrainStatus, {tekst: string; ton: 'dobrze' | 'stoi' | 'zle'}> = {
   jazda: {tekst: tr('W drodze'), ton: 'dobrze'},
-  stacja: {tekst: tr('Stoi na stacji'), ton: 'stoi'},
+  stacja: {tekst: tr('Stoi na przystanku'), ton: 'stoi'},
   postoj: {tekst: tr('Stoi w polu'), ton: 'stoi'},
   bocznica: {tekst: tr('Na bocznicy'), ton: 'stoi'},
   zderzenie: {tekst: tr('Po zderzeniu'), ton: 'zle'},

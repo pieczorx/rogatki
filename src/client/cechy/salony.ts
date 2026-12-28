@@ -1,14 +1,15 @@
 import {Mesh, type Sprite} from 'three'
 import {buildingType} from '../../shared/catalog/buildings.ts'
+import {ITEMS} from '../../shared/catalog/rzeczy.ts'
 import type {Point} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import {carsAt, farFrom, isSalon} from '../../shared/jazda.ts'
+import {carsAt, farFrom, gearsAt, isSalon, marketDay} from '../../shared/jazda.ts'
 import type {BuildingInfo, PlaceInfo} from '../../shared/protocol.ts'
 import {SERVICES} from '../../shared/serwis.ts'
 import {audio} from '../audio/audio.ts'
 import {Shape, WORLD} from '../render/kit.ts'
 import {label, setLabel, sizeLabel} from '../render/labels.ts'
-import {acted, openPanel, type Panel, type Prompt, toast, ui, wheel} from '../state.ts'
+import {acted, openPanel, type Panel, type Prompt, serverNow, toast, ui, wheel} from '../state.ts'
 import {sprawy} from '../misje.ts'
 import {przyNogach} from '../prowadzenie.ts'
 import {DROGOWSKAZ, drogowskaz} from '../ui/drogowskaz.ts'
@@ -47,6 +48,13 @@ function znacznik(): Shape {
 }
 
 const jest = (type: string): boolean => isSalon(buildingType(type)) || Object.hasOwn(SERVICES, type)
+
+/** Bez grosza można tylko popatrzeć */
+const najtaniej = (b: BuildingInfo): number =>
+  Math.min(
+    ...carsAt(b.type, marketDay(b.id, serverNow())).map(a => a.price),
+    ...gearsAt(b.type).map(gear => ITEMS.get(`gear:${gear}`)?.price ?? Infinity)
+  )
 
 /** Drzwi salonów i warsztatów oraz strzałka, która prowadzi do najbliższego */
 export const salony: NowaCecha = ({scene, self}) => {
@@ -117,7 +125,9 @@ export const salony: NowaCecha = ({scene, self}) => {
       const service = Object.hasOwn(SERVICES, b.type) ? SERVICES[b.type]! : null
       const text = service ? tr(service.name) : carsAt(b.type).length ? tr('Kup auto') : tr('Kup pojazd')
       const icon = service ? (service.paints ? 'farba' : 'narzedzia') : carsAt(b.type).length ? 'auto' : 'hulajnoga'
-      return [{id: `kram-salon${b.id}`, icon, text, run: () => openPanel(panelOf(b))}] satisfies Prompt[]
+      return [
+        {id: `kram-salon${b.id}`, icon, text, run: () => openPanel(panelOf(b)), ciemna: !service && me.money < najtaniej(b)}
+      ] satisfies Prompt[]
     },
 
     update(f) {

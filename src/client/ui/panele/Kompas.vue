@@ -42,8 +42,8 @@ const miejsca = computed((): {id: Miejsce; znak: NazwaBryly; nazwa: string; opis
   {
     id: 'stacja',
     znak: 'stacja',
-    nazwa: tr('Najbliższa stacja'),
-    opis: stacja.value ? `${stacja.value.name}, ${daleko(stacja.value)}` : tr('Żadnej jeszcze nie widać'),
+    nazwa: tr('Najbliższy przystanek'),
+    opis: stacja.value ? `${stacja.value.name}, ${daleko(stacja.value)}` : tr('Żadnego jeszcze nie widać'),
     jest: !!stacja.value
   },
   {

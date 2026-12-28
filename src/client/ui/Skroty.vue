@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import {computed, ref, watch} from 'vue'
+import {computed, onBeforeUnmount, ref, watch} from 'vue'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {ui} from '../state.ts'
 import Bryla from './Bryla.vue'
 import Ikona from './Ikona.vue'
+import {doszlo, NOWE_MS} from './nowosci.ts'
 import {type Skrot, skroty, uzyj} from './skroty.ts'
 import {uklad} from './uklad.ts'
 
@@ -18,6 +19,19 @@ function wybierz(s: Skrot): void {
   uzyj(s)
 }
 watch([() => ui.panel, () => ui.tool, () => ui.drive, () => ui.chatOpen], () => (menu.value = false))
+
+/** Podpis stoi obok całej kolumny, bo przy samej ikonie zasłaniałby sąsiadkę. Na telefonie przedstawia ją przycisk menu. */
+const nowa = computed(() => reszta.value.findLast(s => doszlo.ikony.includes(s.id)))
+let zegar = 0
+watch(
+  () => doszlo.ikony.length,
+  ile => {
+    clearTimeout(zegar)
+    if (ile) zegar = window.setTimeout(() => (doszlo.ikony = []), NOWE_MS)
+  },
+  {immediate: true}
+)
+onBeforeUnmount(() => clearTimeout(zegar))
 </script>
 
 <template>
@@ -27,6 +41,7 @@ watch([() => ui.panel, () => ui.tool, () => ui.drive, () => ui.chatOpen], () => 
       :key="s.id"
       type="button"
       class="kafel szklo"
+      :class="{nowy: doszlo.ikony.includes(s.id)}"
       :title="s.nazwa"
       :aria-label="s.nazwa"
       :aria-pressed="s.wcisniety?.()"
@@ -35,10 +50,12 @@ watch([() => ui.panel, () => ui.tool, () => ui.drive, () => ui.chatOpen], () => 
       <Bryla :znak="s.bryla" :wys="uklad.ciasno ? 34 : 36" />
       <b v-if="s.licznik?.()" class="licznik liczba">{{ s.licznik() }}</b>
     </button>
+    <em v-if="nowa && !uklad.ciasno" class="nowosc">{{ tr('Nowe: {co}', {co: nowa.nazwa}) }}</em>
     <template v-if="uklad.ciasno">
       <button type="button" class="kafel szklo" :aria-label="tr('Menu')" :aria-expanded="menu" @click="menu = !menu">
         <Ikona :znak="menu ? 'zamknij' : 'menu'" />
         <b v-if="!menu && nowe" class="licznik liczba">{{ nowe }}</b>
+        <em v-if="nowa && !menu" class="nowosc">{{ tr('Nowe: {co}', {co: nowa.nazwa}) }}</em>
       </button>
       <template v-if="menu">
         <button type="button" class="obok" tabindex="-1" :aria-label="tr('Zamknij menu')" @click="menu = false" />
@@ -55,6 +72,7 @@ watch([() => ui.panel, () => ui.tool, () => ui.drive, () => ui.chatOpen], () => 
 
 <style scoped>
 .skroty {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -72,6 +90,33 @@ watch([() => ui.panel, () => ui.tool, () => ui.drive, () => ui.chatOpen], () => 
   background: var(--czerwien);
   color: #fff;
   font: 780 16px/1 var(--napis);
+  animation: licznik 0.5s var(--sprezyna);
+}
+
+.kafel.nowy {
+  box-shadow:
+    inset 0 0 0 3px #fff,
+    var(--cien);
+  animation: licznik 0.7s var(--sprezyna);
+}
+
+.nowosc {
+  position: absolute;
+  z-index: 2;
+  top: 23px;
+  right: calc(100% + 8px);
+  padding: 5px 10px 6px;
+  border-radius: 7px;
+  corner-shape: bevel;
+  background: #fff;
+  box-shadow:
+    0 3px 0 var(--linia),
+    var(--cien);
+  color: var(--druk);
+  font: 760 17px/1 var(--napis);
+  white-space: nowrap;
+  pointer-events: none;
+  translate: 0 -50%;
   animation: licznik 0.5s var(--sprezyna);
 }
 

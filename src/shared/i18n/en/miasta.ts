@@ -22,7 +22,7 @@ export default {
   'Połącz przystanki torem': 'Join the two stops with track',
   'Idź do pierwszego i kładź po drodze. Drezyna czeka na ostatnią szynę.':
     'Walk to the first one and lay as you go. The handcar is waiting for the last rail.',
-  'Domy przy stacji to pasażerowie, a pokoje to czynsz.': 'Homes by a station mean passengers, and rooms mean rent.',
+  'Domy przy przystanku to pasażerowie, a pokoje to czynsz.': 'Homes by a stop mean passengers, and rooms mean rent.',
   'Miej w miejscowości najwięcej albo postaw dom z dala od innych i załóż własną.':
     'Own the biggest share of a place, or build a home far from everyone and found your own.',
   'Połącz dwie miejscowości': 'Merge two towns',

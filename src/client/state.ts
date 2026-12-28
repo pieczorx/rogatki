@@ -120,6 +120,8 @@ export interface Prompt {
   /** Nazwa ikony, na przykład wsiadz, stacja, sklep, miasto, przejazd, krzyk */
   icon: string
   run: () => void
+  /** Nie woła na żółto, choć stoi pierwsza: salon, w którym nie stać na nic */
+  ciemna?: boolean
 }
 
 export interface ToastItem {

@@ -5,6 +5,7 @@ import {bridgeType} from '../../shared/catalog/mosty.ts'
 import {GOODS} from '../../shared/catalog/types.ts'
 import {roadType} from '../../shared/drogi.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
+import {odkryte} from '../odkrywanie.ts'
 import {type BuildTool, openPanel, type Panel, toast, torowisko, ui, useTool} from '../state.ts'
 
 /** Narzędzie z paska: albo trafia do ręki, albo otwiera panel */
@@ -21,7 +22,7 @@ export interface Narzedzie {
 /** Pierwsze dziewięć odpowiada klawiszom z game.ts (BELT). Kontekst półka jest dla nazw, które po angielsku wyszłyby poza przycisk. */
 export const NARZEDZIA: readonly Narzedzie[] = [
   {id: 'tory', nazwa: tr('Tory'), ikona: 'tory', klawisz: '1', reka: {kind: 'tor', layer: 'rail'}},
-  {id: 'stacja', nazwa: tr('Stacja'), ikona: 'stacja', klawisz: '2', reka: {kind: 'stacja', layer: 'rail'}},
+  {id: 'stacja', nazwa: tr('Przystanek'), ikona: 'stacja', klawisz: '2', reka: {kind: 'stacja', layer: 'rail'}},
   {id: 'budynki', nazwa: tr('Budynki'), ikona: 'budynki', klawisz: '3', panel: {kind: 'budynki'}},
   {id: 'dzialka', nazwa: tr('Ziemia'), ikona: 'granica', klawisz: '0', reka: {kind: 'dzialka'}},
   {id: 'droga', nazwa: tr('Droga'), ikona: 'droga', klawisz: '4', panel: {kind: 'drogi'}},
@@ -36,6 +37,9 @@ export const NARZEDZIA: readonly Narzedzie[] = [
   {id: 'pociagi', nazwa: tr('Pociągi'), ikona: 'pociagi', panel: {kind: 'pociagi'}},
   {id: 'mapa', nazwa: tr('Mapa'), ikona: 'mapa', klawisz: 'M', panel: {kind: 'mapa'}}
 ]
+
+/** Półka rośnie razem z graczem: na początku stoją na niej trzy rzeczy */
+export const polka = (): readonly Narzedzie[] => NARZEDZIA.filter(n => odkryte(n.id, ui.me))
 
 /** Poziom, który odblokuje narzędzie, albo null, gdy już wolno */
 export const zamkniete = (n: Narzedzie): number | null =>

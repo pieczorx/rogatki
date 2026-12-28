@@ -44,6 +44,8 @@ import PulpitStatku from './PulpitStatku.vue'
 import Skroty from './Skroty.vue'
 import Stan from './Stan.vue'
 import SzybaAuta from './SzybaAuta.vue'
+import {polka} from './narzedzia.ts'
+import {doszlo} from './nowosci.ts'
 import {uklad} from './uklad.ts'
 import Wypadek from './Wypadek.vue'
 import {mierzZaslony, zapomnijZaslony} from './zaslony.ts'
@@ -83,6 +85,9 @@ const doPanelu = computed(() => {
 
 const siatka = ref(false)
 watch([() => ui.tool, () => ui.panel, () => ui.drive], () => (siatka.value = false))
+
+/** Na telefonie półka jest schowana, więc nowe narzędzie przedstawia przycisk, który ją otwiera */
+const nowaNaPolce = computed(() => polka().findLast(n => doszlo.polka.includes(n.id)))
 
 /** Obok panelu i na wąskim telefonie nie ma środka: komunikaty idą pod kartę celu, bo ona ma różną wysokość */
 const wKolumnie = computed(() => !!ui.panel || (uklad.ciasno && !uklad.lezy))
@@ -192,6 +197,7 @@ const odswiez = (): void => location.reload()
         >
           <Ikona v-if="siatka" znak="zamknij" /><Bryla v-else znak="burz" :wys="46" />
           {{ siatka ? tr('Schowaj', undefined, 'narzędzia') : tr('Buduj') }}
+          <em v-if="!siatka && nowaNaPolce" class="nowosc">{{ tr('Nowe: {co}', {co: nowaNaPolce.nazwa}) }}</em>
         </button>
       </template>
       <Narzedzia v-else />
@@ -337,6 +343,7 @@ const odswiez = (): void => location.reload()
 }
 
 .buduj {
+  position: relative;
   --faza: 13px;
   --ikona: 26px;
   display: flex;
@@ -358,6 +365,19 @@ const odswiez = (): void => location.reload()
 
 .buduj:active {
   translate: 0 3px;
+}
+
+.buduj .nowosc {
+  position: absolute;
+  right: calc(100% + 8px);
+  padding: 6px 11px 7px;
+  border-radius: 7px;
+  corner-shape: bevel;
+  background: #fff;
+  box-shadow: 0 3px 0 var(--linia);
+  color: var(--druk);
+  font: 760 18px/1 var(--napis);
+  white-space: nowrap;
 }
 
 .buduj .bryla {

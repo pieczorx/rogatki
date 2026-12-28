@@ -113,7 +113,7 @@ async function kup(): Promise<void> {
         :napis="tr('{n} {n|wagon|wagony|wagonów}', {n: v.pull})"
       />
     </div>
-    <p v-if="bezDrutu" class="uwaga"><Ikona znak="trakcja" /> {{ tr('Jeździ pod drutem, a na tej stacji go nie ma') }}</p>
+    <p v-if="bezDrutu" class="uwaga"><Ikona znak="trakcja" /> {{ tr('Jeździ pod drutem, a na tym przystanku go nie ma') }}</p>
     <div v-if="wagon && naStacji.length > 1" class="rzad cele" role="group" :aria-label="tr('Do którego pociągu')">
       <button
         v-for="t in naStacji"
