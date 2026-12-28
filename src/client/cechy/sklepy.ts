@@ -4,7 +4,7 @@ import {buildingType} from '../../shared/catalog/buildings.ts'
 import {isBoutique, ITEMS, perkOf, SHELVES} from '../../shared/catalog/rzeczy.ts'
 import {clamp} from '../../shared/geo.ts'
 import {loadOf, STORE, TRADERS} from '../../shared/handel.ts'
-import {tr} from '../../shared/i18n/tlumacz.ts'
+import {msg, tr} from '../../shared/i18n/tlumacz.ts'
 import {isSalon} from '../../shared/jazda.ts'
 import type {Action, BuildingInfo, Delivery, Effect} from '../../shared/protocol.ts'
 import type {NowyDzwiek} from '../audio/nowe.ts'
@@ -13,6 +13,7 @@ import {WORLD} from '../render/kit.ts'
 import {label} from '../render/labels.ts'
 import {lamps} from '../render/lamps.ts'
 import {hasShape, itemShape, parcelShape} from '../render/models/rzeczy.ts'
+import {goalSpot} from '../doCelu.ts'
 import {act, acted, openPanel, phone, type Prompt, ui} from '../state.ts'
 import {world} from '../world.ts'
 import type {NowaCecha} from './cecha.ts'
@@ -195,17 +196,20 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
       let near = DOOR
       let close = DOOR
       const loaded = loadOf(me.bag) > 0
+      const wanted = goalSpot()
       for (const b of world.buildings.values()) {
         const sells = isShop(b.type)
         const keeps = loaded && (b.type === STORE || b.owner === me.id)
         if (!sells && !keeps) continue
         const far = farFrom(b, x, y)
-        if (sells && far < near) [shop, near] = [b, far]
+        // Kram i ciucholand stoją drzwi w drzwi, więc wygrywa ten, do którego prowadzi strzałka
+        const first = b.type === wanted ? far - DOOR : far
+        if (sells && far < DOOR && first < near) [shop, near] = [b, first]
         if (keeps && far < close) [store, close] = [b, far]
       }
       if (shop) {
         const door = shop
-        const text = Object.hasOwn(TRADERS, door.type) ? tr('Wejdź na targ') : tr('Wejdź do sklepu')
+        const text = tr('Wejdź: {sklep}', {sklep: msg(buildingType(door.type).name)})
         out.push({id: `kram${door.id}`, icon: 'sklep', text, run: () => enter(door)})
       }
       if (store) {

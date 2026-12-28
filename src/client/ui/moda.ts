@@ -7,7 +7,7 @@ import type {ShopDetails} from '../../shared/protocol.ts'
 import type {Trick} from '../render/chars/moves.ts'
 import {ui} from '../state.ts'
 
-/** Na te same działy dzieli się i sklep, i szafa */
+/** Na te same działy dzieli się sklep, szafa i zakupy w telefonie */
 export const DZIALY: readonly {id: string; nazwa: string; slots: readonly Slot[]}[] = [
   {id: 'glowa', nazwa: tr('Głowa'), slots: ['glowa', 'oczy']},
   {id: 'gora', nazwa: tr('Góra'), slots: ['tors', 'wierzch']},
@@ -16,6 +16,19 @@ export const DZIALY: readonly {id: string; nazwa: string; slots: readonly Slot[]
   {id: 'buty', nazwa: tr('Buty'), slots: ['stopy']},
   {id: 'dodatki', nazwa: tr('Dodatki'), slots: ['szyja', 'rece', 'plecy']}
 ]
+
+export const WSZYSTKO = 'wszystko'
+/** Tylko te działy, w których z podanych rzeczy coś wisi */
+export function dzialyZ(ids: readonly string[]): {id: string; nazwa: string}[] {
+  const slots = new Set(ids.flatMap(id => garment(id)?.slot ?? []))
+  return [{id: WSZYSTKO, nazwa: tr('Wszystko')}, ...DZIALY.filter(d => d.slots.some(s => slots.has(s)))]
+}
+/** Czy rzecz należy do działu; „Wszystko” bierze każdą */
+export function wDziale(id: string, dzial: string): boolean {
+  const slots = DZIALY.find(d => d.id === dzial)?.slots
+  const slot = garment(id)?.slot
+  return !slots || (slot !== undefined && slots.includes(slot))
+}
 
 const RUCHY: Partial<Record<Slot, Trick>> = {
   glowa: 'czapka',

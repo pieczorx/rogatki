@@ -254,7 +254,7 @@ export const TORS: readonly Wiersz[] = [
     'ts-kwadrat',
     'Koszulka z cudzysłowem',
     'tshirt',
-    'niebiale',
+    'cudzyslow',
     'bialy czarny pomarancz',
     1200,
     'aD',
@@ -408,7 +408,7 @@ export const TORS: readonly Wiersz[] = [
     'ts-panterka',
     'Koszulka w panterkę',
     'tshirt',
-    'grazyna',
+    'imieniny',
     'musztarda czarny braz',
     39,
     'cb',
@@ -726,7 +726,7 @@ export const TORS: readonly Wiersz[] = [
     'pomarancz bialy czekolada',
     9800,
     'lD',
-    'Odpust zupełny, ceny też.',
+    'Jedwabnik potwierdza, że byli razem.',
     {print: 'romby', level: 11}
   ],
 
@@ -788,10 +788,10 @@ export const TORS: readonly Wiersz[] = [
     {print: 'znak', level: 4, warm: 0.2}
   ],
   [
-    'bluza-niebiala',
+    'bluza-cudzyslow',
     'Bluza podpisana „Bluza”',
     'bluza',
-    'niebiale',
+    'cudzyslow',
     'czarny bialy pomarancz',
     2200,
     'aD',
@@ -812,13 +812,13 @@ export const TORS: readonly Wiersz[] = [
 
   [
     'bluza-wowk',
-    'Bluza tego, który goni',
+    'Bluza w owczej skórze',
     'bluza',
     'wowk',
     'szary zolty niebieski',
     115,
     'ps',
-    'Od lat o krok za zającem.',
+    'Owce jeszcze się nie zorientowały.',
     {print: 'znak', warm: 0.2}
   ],
 
@@ -1047,14 +1047,14 @@ export const TORS: readonly Wiersz[] = [
     {print: 'kwiaty', biome: 'sakura', warm: 0.3}
   ],
   [
-    'swet-tradzik',
-    'Sweter z wypryskami',
+    'swet-babelki',
+    'Sweter z folii bąbelkowej',
     'sweter',
-    'tradzik',
+    'acme',
     'losos czerwien krem',
     1700,
     'aD',
-    'Nie dotykać, bo zostanie ślad.',
+    'Każdy chce strzelić chociaż raz.',
     {print: 'kropki', level: 6, warm: 0.35}
   ],
   [
@@ -1115,7 +1115,7 @@ export const TORS: readonly Wiersz[] = [
 
   // Topy
   ['top-lato', 'Top na trzy dni lata', 'top', '', 'zolty bialy bialy', 7, 'cwb', 'Czwartego dnia pada.'],
-  ['top-panterka', 'Top „Królowa bazaru”', 'top', 'grazyna', 'musztarda czarny braz', 26, 'cb', 'Targuje się sam.', {print: 'panterka'}],
+  ['top-panterka', 'Top „Królowa bazaru”', 'top', 'imieniny', 'musztarda czarny braz', 26, 'cb', 'Targuje się sam.', {print: 'panterka'}],
   [
     'top-cytryna',
     'Top do jogi na kanapie',

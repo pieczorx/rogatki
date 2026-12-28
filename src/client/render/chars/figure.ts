@@ -38,35 +38,47 @@ export interface Figure {
 
 export const modelOf = (c: Clay): Model => ({geometry: c.build(), triangles: c.count})
 
-const cache = new Map<string, Figure>()
-const MOST = 200
+/** Wszystkie wyglądy, które ktoś jeszcze ma na sobie: aktor trzyma swój, więc tu wystarczy słaby odnośnik */
+const living = new Map<string, WeakRef<Figure>>()
+/** Ostatnio używane, żeby kto wychodzi za róg i wraca, nie był lepiony od nowa */
+const recent = new Map<string, Figure>()
+let weight = 0
+/** Ile trójkątów wolno trzymać na zapas, razem około 60 MB: suknia waży tyle, co pięć podkoszulków, więc liczba osób nic nie mówi */
+const HEAVIEST = 800_000
+const weightOf = (f: Figure): number => f.model.triangles + f.lite.triangles
 
 const bodyKey = (l: HumanLook): string => `${l.body}|${l.skin}|${l.face}|${l.hair}|${l.hairColor}|${l.beard}`
 export const lookKey = (l: Look): string =>
   isHuman(l) ? `${bodyKey(l)}|${SLOTS.map(s => l.wear[s] ?? '').join('|')}` : `${l.animal}|${l.fur}|${l.hat}|${l.glasses}|${l.outfit}`
 
 /** Czy bryła już jest gotowa; zbudowanie nowej trwa kilka milisekund, więc tłum wchodzi na scenę po kilka osób */
-export const known = (look: Look): boolean => cache.has(lookKey(look))
+export const known = (look: Look): boolean => living.get(lookKey(look))?.deref() !== undefined
 
 export function figureOf(look: Look): Figure {
   const key = lookKey(look)
-  let made = cache.get(key)
-  if (made) {
-    // Ostatnio używane na koniec: wypada najdawniejsze
-    cache.delete(key)
-    cache.set(key, made)
-    return made
+  let made = living.get(key)?.deref()
+  if (!made) {
+    made = build(look)
+    living.set(key, new WeakRef(made))
+    if (living.size > recent.size * 2 + 64) for (const [k, ref] of living) if (!ref.deref()) living.delete(k)
   }
-  made = build(look)
-  cache.set(key, made)
-  if (cache.size > MOST) {
-    const [old, figure] = cache.entries().next().value!
-    figure.model.geometry.dispose()
-    figure.lite.geometry.dispose()
-    cache.delete(old)
+  // Ostatnio używane na koniec: wypada najdawniejsze
+  if (!recent.delete(key)) weight += weightOf(made)
+  recent.set(key, made)
+  for (const [k, f] of recent) {
+    if (weight <= HEAVIEST || f === made) break
+    recent.delete(k)
+    weight -= weightOf(f)
   }
   return made
 }
+
+/** Ile wyglądów i trójkątów leży na zapas; do testów i pomiarów */
+export const stored = (): {looks: number; triangles: number; living: number} => ({
+  looks: recent.size,
+  triangles: weight,
+  living: living.size
+})
 
 /** Bok kostki, do której z daleka zbiegają się sąsiednie wierzchołki, w setnych pola */
 const CELL = 2.6
@@ -172,6 +184,7 @@ export function glassesOf(look: Look): {bare: Look; model: Model} | null {
     const only = new Clay()
     only.facets.push(...sculpt(worn).c.facets.slice(sculpt(naked).c.facets.length))
     lenses.set(key, (model = modelOf(only)))
+    if (lenses.size > 60) lenses.delete(lenses.keys().next().value!)
   }
   return {bare, model}
 }

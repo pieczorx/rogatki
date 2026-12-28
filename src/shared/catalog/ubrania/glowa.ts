@@ -104,14 +104,14 @@ export const GLOWA: readonly Wiersz[] = [
     {level: 6, warm: 0.9}
   ],
   [
-    'czap-tradzik',
-    'Czapka młodzieńcza',
+    'czap-kowadlo',
+    'Czapka pod spadające kowadło',
     'czapka',
-    'tradzik',
+    'acme',
     'losos czerwien krem',
     640,
     'ak',
-    'Minie z wiekiem. Czapka też.',
+    'Kowadło też dostało czapkę, żeby było miękko.',
     {print: 'kropki', level: 3, warm: 0.4}
   ],
   [
@@ -476,10 +476,10 @@ export const GLOWA: readonly Wiersz[] = [
     {print: 'kropki', biome: 'sakura'}
   ],
   [
-    'walk-grazyna',
+    'walk-wyjsciowe',
     'Wałki na głowę, wersja wyjściowa',
     'walki',
-    'grazyna',
+    'imieniny',
     'roz fuksja bialy',
     18,
     'cbdk',
