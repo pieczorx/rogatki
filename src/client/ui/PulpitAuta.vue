@@ -61,6 +61,8 @@ const droga = computed((): {ikona: string; tekst: string; zysk?: boolean}[] => {
     return id ? zjawisko(id).ikona : zapas
   }
   const out: {ikona: string; tekst: string; zysk?: boolean}[] = []
+  // Zaproszenie stoi w kolejce za innymi podpowiedziami, więc bez tego nikt by go nie znalazł
+  if (!a.info.kulig && ui.prompts.some(p => p.id === 'kulig')) out.push({ikona: 'sanki', tekst: tr('Goście czekają na kulig'), zysk: true})
   if (jazda.value.driver && maPlug(typ.value.body) && zasypane(land, serverNow()))
     out.push({ikona: 'plug', tekst: tr('Pług: gmina płaci {ile} za pole', {ile: zl(ZA_POLE)}), zysk: true})
   if (a.info.kulig) out.push({ikona: 'sanki', tekst: tr('Kulig: gości {n}. W zakręcie powoli.', {n: a.info.kulig}), zysk: true})

@@ -94,6 +94,7 @@ export default {
     'Teeth chattering, legs slowing down. The clothes shop sells something warmer.',
 
   // Kulig
+  'Goście czekają na kulig': 'Guests are waiting for a sleigh ride',
   'Weź gości na kulig': 'Take guests on a sleigh ride',
   'Zakończ kulig': 'End the sleigh ride',
   'Kulig: gości {n}. W zakręcie powoli.': 'Sleigh ride: {n} aboard. Easy on the bends.',
