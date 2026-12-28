@@ -58,7 +58,7 @@ import {isOpen} from '../shared/skutki-budynkow.ts'
 import {WireWriter} from '../shared/wire.ts'
 import {isWater} from '../shared/worldgen.ts'
 import {act} from './actions.ts'
-import {accountOf} from './konta.ts'
+import {accountOf, deviceSeen} from './konta.ts'
 import {leaveAuto, stepPicks} from './do/auta.ts'
 import {type Cast, cutLine, stepFishing} from './do/fishing.ts'
 import {stepKompas} from './do/kompas.ts'
@@ -221,6 +221,7 @@ export class Game {
     let player = known === undefined ? undefined : this.world.players.get(known)
     if (player) {
       comeBack(this, player)
+      deviceSeen(this, player, key)
       if (!isHuman(player.look)) {
         // Zwierzęta są już tylko mieszkańcami: gracz wybiera człowieka, a jego rzeczy zostają w szafie
         player.wardrobe = wardrobeOfAnimal(player.wardrobe, player.look)
@@ -252,6 +253,7 @@ export class Game {
         statek: null,
         wanted: null,
         seen: this.time,
+        grane: 0,
         ...freshHobby()
       }
       this.world.addPlayer(player)
@@ -903,6 +905,7 @@ export class Game {
       misje: p.misje,
       kompas: p.kompas,
       konto: accountOf(this, p),
+      grane: p.grane ?? 0,
       bezReklam: p.bezReklam ?? false,
       phone: (items.telefon ?? 0) > 0,
       income: Math.round(totalIncome(this, id)),

@@ -12,6 +12,7 @@ import Dopalacze from './Dopalacze.vue'
 import Dymki from './Dymki.vue'
 import Gdzie from './Gdzie.vue'
 import Ikona from './Ikona.vue'
+import Zacheta from './konto/Zacheta.vue'
 import Kompas from './Kompas.vue'
 import Klawisz from './Klawisz.vue'
 import Mapka from './Mapka.vue'
@@ -133,6 +134,7 @@ const odswiez = (): void => location.reload()
       <Dopalacze />
       <Cel />
       <Zadania />
+      <Zacheta />
       <Dymki v-if="wKolumnie" />
     </div>
 

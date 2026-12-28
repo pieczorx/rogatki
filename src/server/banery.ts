@@ -352,6 +352,29 @@ export function takeDown(g: Game, p: Player, id: number): boolean {
   return !!o
 }
 
+// --- Gdy właściciel się zmienia albo znika ---
+
+/** Blokada idzie za człowiekiem, gdy z dwóch jego postaci robi się jedna. Oddaje to, co ją cofa. */
+export function passBlock(g: Game, from: number, to: number): () => void {
+  const all = g.world.noted<number[]>(BLOCKED, [])
+  if (!all.includes(from)) return () => undefined
+  g.world.note(BLOCKED, [...new Set(all.map(id => (id === from ? to : id)))])
+  return () => g.world.note(BLOCKED, all)
+}
+
+/** Usunięta postać zabiera swoje banery i zgłoszenia. Pliki po nich sprzątnie `tidy`. */
+export function forgetBanery(g: Game, player: number): void {
+  for (const b of g.world.banery.values()) {
+    if (b.player === player) {
+      takeDown(g, g.world.players.get(player)!, b.id)
+      drop(g, b)
+    } else if (b.reports.some(r => r.player === player)) {
+      b.reports = b.reports.filter(r => r.player !== player)
+      save(g, b)
+    }
+  }
+}
+
 // --- Zgłoszenia ---
 
 export function report(g: Game, p: Player, ozdoba: number, why: Powod, from: string): string | null {

@@ -15,6 +15,9 @@ import {type RailTrain, world} from './world.ts'
 
 let socket: Socket<SocketEvents, ClientEvents> | null = null
 
+/** Trwa logowanie: serwer może rozłączyć tę kartę, bo za chwilę wejdzie z niej inna postać */
+export const swap = {on: false}
+
 const unknownPlayers = new Set<number>()
 const unknownTrains = new Set<number>()
 const unknownAutos = new Set<number>()
@@ -111,6 +114,7 @@ on('sms', (sms, from) => {
   phone.ring?.(sms, from)
 })
 on('telefon', state => (phone.state = state))
+on('wylogowano', () => swap.on || enterAgain())
 
 function move(data: Uint8Array): void {
   const steps = readWire(data)
@@ -151,6 +155,7 @@ export function connect(): void {
 
   s.on('connect', () => s.emit('wejdz', secretKey(), {...said(), edited: profile.edited}))
   s.on('disconnect', reason => {
+    if (swap.on || reason === 'io client disconnect') return
     if (ui.phase === 'gra') ui.phase = 'rozlaczono'
     // Serwer rozłącza sam tylko wtedy, gdy ta sama osoba weszła z innej karty: ponowne łączenie wyrzuciłoby tamtą
     if (reason === 'io server disconnect') toast(msg('Gra działa w innym oknie. Odśwież, żeby wrócić tutaj.'), 'zle')
@@ -180,6 +185,17 @@ export function connect(): void {
     }
     if (motion) move(motion)
   })
+}
+
+/** Wchodzi do gry jeszcze raz tym samym kluczem. Bez `always` tylko wtedy, gdy po drodze zerwało połączenie. */
+export function enterAgain(always = true): void {
+  if (!socket || (!always && socket.connected)) return
+  if (always) {
+    // Ubranie z tej karty należało do poprzedniej postaci, a poziom i cel nowej to nie jest awans
+    profile.edited = false
+    ui.me = null
+  }
+  socket.disconnect().connect()
 }
 
 actions.act = action =>

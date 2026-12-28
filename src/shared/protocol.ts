@@ -495,6 +495,8 @@ export interface Me {
   /** Znajomy, na którego pokazuje kompas */
   kompas: number | null
   konto: Konto | null
+  /** Ile sekund już gra, na chwilę wejścia */
+  grane: number
   /** Reklamy wyłączone na zawsze */
   bezReklam: boolean
   /** Rzeczy ze sklepów: ile sztuk */
@@ -897,6 +899,8 @@ export interface ServerEvents {
   branie: () => void
   /** Wędka zwinięta przez serwer, razem z powodem */
   'bez-wedki': (why: Msg) => void
+  /** Ktoś wylogował to urządzenie z innego: gra wchodzi od nowa, już jako gość */
+  wylogowano: () => void
 }
 
 /** To, co naprawdę idzie przez Socket.IO: jedna paczka na takt, bo tysiąc graczy to inaczej dziesiątki tysięcy wysyłek na sekundę */
