@@ -164,7 +164,7 @@ export function opisNarzedzia(t: BuildTool): Opis {
     case 'mijanka':
       return {nazwa: tr('Mijanka'), ikona: 'mijanka', krok: tr('Wskaż prosty kawałek toru. Pociągi miną się tu same.')}
     case 'burz':
-      return {nazwa: tr('Burzenie'), ikona: 'burz', krok: tr('Wskaż, co ma zniknąć. Połowa ceny wraca.')}
+      return {nazwa: tr('Burzenie'), ikona: 'burz', krok: linia(tr('Wskaż, co ma zniknąć. Połowa ceny wraca.'), tr('Wskaż koniec albo kliknij to samo pole jeszcze raz'))}
     case 'krowa':
       return {nazwa: tr('Krowa'), ikona: 'krowa', krok: tr('Wskaż tor, na którym stanie'), cena: COW_COST}
 

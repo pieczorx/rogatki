@@ -74,6 +74,8 @@ const CLOUD = /* glsl */ `
     at = p + side * q.x * 1.7 + up * q.y;
     // Z góry kłęby nakładają się na siebie, a gracz ma nadal widzieć, gdzie stoi
     vFade *= smoothstep(1.0, 5.0, far) * (0.6 + 0.4 * sin(uTime * 0.8 + seed.z * 30.0)) * (1.0 - 0.8 * smoothstep(0.4, 0.75, toCam.y / far));`
+/** Ziemia przecina kłąb zwrócony do oka równą kreską w poprzek ekranu, więc kłąb znika, zanim jej dotknie */
+const OVER_GROUND = 'a *= smoothstep(0.4, 2.6, vSpot.y - uMid.y + uBox.y * 0.5);'
 /** Jak z drobiny zrobić bryłę: smuga wzdłuż lotu, płatek zwrócony do oka albo koziołkujący liść */
 const SHAPES: Record<Kind, string> = {
   krople: STREAK,
@@ -163,6 +165,7 @@ const material = (kind: Kind): ShaderMaterial =>
       uniform vec3 uSkyLow;
       uniform sampler2D uGlowMap;
       uniform vec4 uGlowRect;
+      uniform vec3 uBox, uMid;
       varying vec4 vSeed;
       varying vec2 vAt;
       varying vec3 vSpot;
@@ -182,6 +185,7 @@ const material = (kind: Kind): ShaderMaterial =>
           vec3 lit = textureLod(uGlowMap, pool, 0.0).rgb * uGlowRect.w * smoothstep(1.9, 0.6, vSpot.y);
           c += c * lit * 1.6 + lit * 0.12;
         }
+        ${kind === 'tuman' || kind === 'opar' ? OVER_GROUND : ''}
         a *= vFade;
         if (a < 0.004) discard;
         gl_FragColor = vec4(c, a);
@@ -358,6 +362,7 @@ export class Skyfall {
   readonly #bolt: Bolt
   readonly #clouds: HighClouds
   readonly #mid = new Vector3()
+  readonly #high = new Vector3()
 
   constructor(scene: Scene) {
     this.#scene = scene
@@ -395,6 +400,8 @@ export class Skyfall {
     if (inside) mid.copy(camera.position)
     else mid.set(f.x, tall * 0.5 - 0.3, f.y)
     const box = [wide, tall, wide] as const
+    // Kłęby liczą wysokość od ziemi pod graczem, a nie od kamery ani od poziomu morza
+    const high = this.#high.set(mid.x, tall * 0.5 - 0.3 + (stage.relief?.(f.x, f.y) ?? 0), mid.z)
     const calm = 1 - Math.max(w.rain, w.snowfall)
     const hour = stage.force.hour ?? hourAt(f.time)
     const day = 1 - env.night.value
@@ -415,10 +422,10 @@ export class Skyfall {
     // Burza piaskowa leci poziomo i zasłania widok kłębami, także z góry
     const sand = silaOf('piasek', world.biome(Math.floor(f.x), Math.floor(f.y)), f.time)
     this.#run('piach', f, sand * 0.9, mid, box, wx * (5 + blow * 8), -0.4, wz * (5 + blow * 8), 1.5, 1.1)
-    this.#run('tuman', f, sand, mid, box, wx * (2 + blow * 3), 0, wz * (2 + blow * 3), inside ? 0.8 : 1.2)
+    this.#run('tuman', f, sand, high, box, wx * (2 + blow * 3), 0, wz * (2 + blow * 3), inside ? 0.8 : 1.2)
     // Pionowe płaty mgły giną widziane z góry, więc tam idą kłęby
     const mist = inside ? 0 : smooth(0.4, 0.95, w.fog) * (1 - sand) * (1 - w.snowfall)
-    this.#run('opar', f, mist, mid, box, wx * (0.3 + blow), 0, wz * (0.3 + blow), 1.2)
+    this.#run('opar', f, mist, high, box, wx * (0.3 + blow), 0, wz * (0.3 + blow), 1.2)
 
     const fallen = smooth(0.25, 0.9, year.autumn) * (1 - year.snow) * (1 - year.bare * 0.6) * calm
     this.#run('liscie', f, fallen * (0.35 + blow * 0.65), mid, box, wx * (0.5 + blow * 3), -0.75, wz * (0.5 + blow * 3))

@@ -471,7 +471,8 @@ export class Trains {
       if (d.name.visible) {
         setTrainLabel(d.name, named ? tr(d.info.name) : '', load)
         sizeLabel(d.name, grow)
-        d.name.position.set(head.x, head.y + tall(d) + 0.45 * grow, head.z)
+        // Z dachu pierwszego wozu wystaje własna postać z imieniem, więc tabliczka ustępuje jej miejsca
+        d.name.position.set(head.x, head.y + tall(d) + (id === riding ? 1.3 : 0.45) * grow, head.z)
       }
       if (far < 45) {
         this.#breathe(d, t, dt)

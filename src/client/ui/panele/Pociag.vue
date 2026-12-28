@@ -16,7 +16,7 @@ import Model from '../Model.vue'
 import {dokad, miejscePociagu, mojeMiejsce, mojePociagi, nazwaCelu, przyPociagu, stacjaPociagu, znaneStacje} from '../pamiec.ts'
 import Pewne from '../Pewne.vue'
 import {sklepik} from '../sklepik.ts'
-import {kwota, STATUS} from '../slowa.ts'
+import {kwota, odleglosc, STATUS} from '../slowa.ts'
 import Stempel from '../Stempel.vue'
 import Zapelnienie from '../Zapelnienie.vue'
 import MapaKursu from './MapaKursu.vue'
@@ -419,7 +419,7 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
                 <template v-if="s.pay"> · {{ tr('komplet da ok. {cena}', {cena: kwota(s.pay)}) }}</template>
               </small>
             </span>
-            <span class="cicho liczba">{{ tr('{n} {n|pole|pola|pól}', {n: Math.round(s.far)}) }}</span>
+            <span class="cicho liczba">{{ odleglosc(s.far) }}</span>
           </button>
         </template>
       </section>

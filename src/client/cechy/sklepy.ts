@@ -205,7 +205,10 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
         if (sells && far < DOOR) shops.push({b, far: b.type === wanted ? far - DOOR : far})
         if (keeps && far < close) [store, close] = [b, far]
       }
-      for (const {b} of shops.sort((a, c) => a.far - c.far).slice(0, 2))
+      shops.sort((a, c) => a.far - c.far)
+      // Dwa takie same sklepy obok siebie to dwa przyciski z tym samym napisem, więc drugi musi być inny
+      const other = shops.find(s => s.b.type !== shops[0]!.b.type)
+      for (const {b} of [...shops.slice(0, 1), ...(other ? [other] : [])])
         out.push({
           id: `kram${b.id}`,
           icon: 'sklep',

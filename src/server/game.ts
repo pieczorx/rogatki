@@ -645,8 +645,10 @@ export class Game {
         this.trainsChanged.add(t)
       }
       const head = headTile(t.motion)
-      const near = [...SIDES.map(d => ({x: head.x + DX[d], y: head.y + DY[d]})), head]
-      const spot = near.find(q => this.canStand(q.x, q.y) && !this.world.blocked(q.x, q.y)) ?? head
+      const near = [1, 2, 3].flatMap(far => SIDES.map(d => ({x: head.x + DX[d] * far, y: head.y + DY[d] * far})))
+      const free = near.filter(q => this.canStand(q.x, q.y) && !this.world.blocked(q.x, q.y))
+      // Obok bywa drugi tor, a na nim drugi pociąg, więc najpierw szuka się miejsca zupełnie poza torami
+      const spot = free.find(q => !this.world.rail(q.x, q.y) && !this.world.tram(q.x, q.y)) ?? free[0] ?? head
       p.x = spot.x + 0.5
       p.y = spot.y + 0.5
     }
