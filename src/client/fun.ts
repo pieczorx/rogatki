@@ -1,4 +1,4 @@
-import {say} from '../shared/i18n/tlumacz.ts'
+import {say, tr} from '../shared/i18n/tlumacz.ts'
 import {Vector3} from 'three'
 import {ANIMAL_STAMPS, couldLive, isAnimal, PHOTO_RANGE, type PhotoScene, type StampId, STAMPS, stampsHere} from '../shared/album.ts'
 import {traitOf} from '../shared/catalog/rzeczy.ts'
@@ -19,6 +19,7 @@ import type {Diorama, Frame} from './render/diorama.ts'
 import type {People} from './render/people.ts'
 import {Shows} from './render/shows.ts'
 import {act, openPanel, type Prompt, serverNow, toast, ui, wheel} from './state.ts'
+import {zl} from './ui/slowa.ts'
 import {type Walker, world} from './world.ts'
 
 const CHEERS = ['#d8322a', '#f7f5ee', '#f6c915', '#1f8f5f', '#3f9fc7'] as const
@@ -196,11 +197,11 @@ export class Fun {
     const add = (id: string, icon: string, text: string, run: () => void): void => void out.push({id, icon, text, run})
     const {rod} = party
     if (rod) {
-      if (rod.state === 'bierze') add('wedka', 'wedka', 'Zacinaj!', pressRod)
-      else if (rod.state === 'hol') add('wedka', 'wedka', 'Ciągnij!', pressRod)
-      else if (rod.state === 'wynik') add('wedka', 'wedka', 'Jeszcze raz', pressRod)
-      else add('wedka', 'wedka', 'Czekaj na branie', pressRod)
-      if (rod.state !== 'hol') add('zwin', 'zamknij', 'Zwiń wędkę', reelIn)
+      if (rod.state === 'bierze') add('wedka', 'wedka', tr('Zacinaj!'), pressRod)
+      else if (rod.state === 'hol') add('wedka', 'wedka', tr('Ciągnij!'), pressRod)
+      else if (rod.state === 'wynik') add('wedka', 'wedka', tr('Jeszcze raz'), pressRod)
+      else add('wedka', 'wedka', tr('Czekaj na branie'), pressRod)
+      if (rod.state !== 'hol') add('zwin', 'zamknij', tr('Zwiń wędkę'), reelIn)
       return out
     }
     const {x, y} = this.#self
@@ -208,30 +209,32 @@ export class Fun {
     if (me.riding !== null || me.auto !== null) {
       // Kierowca patrzy na drogę, a nie w obiektyw
       if (photo && !((wheel.auto?.speed ?? 0) > 0.5))
-        add(`zdjecie-${photo}`, 'aparat', `Zdjęcie: ${STAMPS[photo].name}`, () => void this.photo(photo))
+        add(`zdjecie-${photo}`, 'aparat', tr('Zdjęcie: {co}', {co: tr(STAMPS[photo].name)}), () => void this.photo(photo))
       return out
     }
     const time = serverNow()
     const race = joinable()
     if (race && Math.hypot(race.from.x + 0.5 - x, race.from.y + 0.5 - y) < 16)
-      add('wyscig', 'meta', `Ścigaj się: ${race.to.name}`, () => void act({t: 'dolacz', race: race.id}))
+      add('wyscig', 'meta', tr('Ścigaj się: {dokad}', {dokad: race.to.name}), () => void act({t: 'dolacz', race: race.id}))
     const spot = this.#view.finds.near(x, y, this.#arm())
-    if (spot) add(`zbierz${spot.x},${spot.y}`, 'zbierz', `Podnieś: ${findOf(spot.find).name}`, () => void this.#pick(spot))
+    if (spot) add(`zbierz${spot.x},${spot.y}`, 'zbierz', tr('Podnieś: {co}', {co: tr(findOf(spot.find).name)}), () => void this.#pick(spot))
     const {event} = party
     if (event?.kind === 'golebie' && event.left && time >= event.from && Math.hypot(event.x - x, event.y - y) < PIGEON_REACH + 3)
-      add('golebie', 'krzyk', 'Przekonaj gołębie', () => void act({t: 'krzyknij'}))
-    if (photo) add(`zdjecie-${photo}`, 'aparat', `Zdjęcie: ${STAMPS[photo].name}`, () => void this.photo(photo))
+      add('golebie', 'krzyk', tr('Przekonaj gołębie'), () => void act({t: 'krzyknij'}))
+    if (photo) add(`zdjecie-${photo}`, 'aparat', tr('Zdjęcie: {co}', {co: tr(STAMPS[photo].name)}), () => void this.photo(photo))
     const other = this.#other(x, y, GIFT_REACH - 0.4)
     if (other)
-      add(`prezent${other.info.id}`, 'prezent', `Prezent: ${other.info.name}`, () => openPanel({kind: 'prezent', player: other.info.id}))
+      add(`prezent${other.info.id}`, 'prezent', tr('Prezent: {kto}', {kto: other.info.name}), () =>
+        openPanel({kind: 'prezent', player: other.info.id})
+      )
     const water = this.#self.moving || world.swims(x, y) ? null : waterNear((tx, ty) => world.kind(tx, ty), x, y)
     if (water) {
       const ice = frozenIn(this.#biome(), time) && water.water !== 'morze'
-      add('lowisko', 'wedka', ice ? 'Wykuj przerębel' : 'Zarzuć wędkę', () => void castRod(ice))
+      add('lowisko', 'wedka', ice ? tr('Wykuj przerębel') : tr('Zarzuć wędkę'), () => void castRod(ice))
     }
     for (const s of world.stations.values()) {
       if (Math.hypot(s.x + 0.5 - x, s.y + 0.5 - y) > REACH + 0.6) continue
-      add('zlecenia', 'zlecenia', 'Tablica zleceń', () => openPanel({kind: 'zlecenia', station: s.id}))
+      add('zlecenia', 'zlecenia', tr('Tablica zleceń'), () => openPanel({kind: 'zlecenia', station: s.id}))
       break
     }
     return out
@@ -248,7 +251,7 @@ export class Fun {
   throwIt(at?: {x: number; y: number}): void {
     if (!ui.me || ui.me.riding !== null || ui.me.auto !== null || party.rod) return
     if (!this.#ammo()) {
-      toast('Nie ma czym. Pomidory dopiero wschodzą.')
+      toast(tr('Nie ma czym. Pomidory dopiero wschodzą.'))
       return
     }
     const now = performance.now()
@@ -270,7 +273,7 @@ export class Fun {
       const {x, y} = this.#self
       const shop = [...world.stations.values()].some(s => Math.hypot(s.x + 0.5 - x, s.y + 0.5 - y) <= SHOP_RANGE)
       if (shop) openPanel({kind: 'garaz'})
-      else toast(`Hulajnoga czeka przy stacji, ${GEAR_PRICE.hulajnoga} zł`)
+      else toast(tr('Hulajnoga czeka przy stacji, {cena:zl}', {cena: GEAR_PRICE.hulajnoga}))
     }
   }
 
@@ -278,7 +281,7 @@ export class Fun {
     const now = performance.now()
     if (now - this.#shotAt < 1000) return
     if (!id) {
-      toast('Nic nowego do albumu. Podejdź do czegoś ciekawego.')
+      toast(tr('Nic nowego do albumu. Podejdź do czegoś ciekawego.'))
       return
     }
     this.#shotAt = now
@@ -390,7 +393,7 @@ export class Fun {
     const y = spot.y + 0.5
     const h = world.ground(x, y)
     puffs.burst(x, h + 0.4, y, 9, 0.9, ['#fff3b0', '#ffd24a'], {size: 0.09, grow: 0.8, vy: 2.4, fall: 6, life: 0.7})
-    floats.add(x, h + 1, y, `${name} +${price} zł`, 'zarobek', {size: 0.95, life: 1.8, rise: 1.1})
+    floats.add(x, h + 1, y, `${tr(name)} +${zl(price)}`, 'zarobek', {size: 0.95, life: 1.8, rise: 1.1})
     // Żart tylko przy pierwszej sztuce: za dziesiątym razem przestaje bawić
     if ((bag().pocket[spot.find] ?? 0) <= 1) toast(joke, 'dobrze')
   }

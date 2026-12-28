@@ -1,8 +1,8 @@
-import {REFUND, zl} from '../../shared/balance.ts'
+import {REFUND} from '../../shared/balance.ts'
 import {bridgeCost, bridgeType, type Carry} from '../../shared/catalog/mosty.ts'
 import {cutOff, improves, paveCost, razeError, roadMasks, roadType} from '../../shared/drogi.ts'
 import {type Dir, dirsOf, dirTo, DX, DY, isDiagonal, type Point, SIDES, tileKey} from '../../shared/geo.ts'
-import {say} from '../../shared/i18n/tlumacz.ts'
+import {msg, say, tr} from '../../shared/i18n/tlumacz.ts'
 import {bridgeError, bridgeTakes, isCrossing, MAX_TILES, roadMeetsRail} from '../../shared/rail.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {isBuildable, isWater} from '../../shared/worldgen.ts'
@@ -11,6 +11,7 @@ import {bridgeModel} from '../render/models/mosty/index.ts'
 import {centreOfBridge, turnOfBridge} from '../render/mosty.ts'
 import type {Draft} from '../render/overlay.ts'
 import {type BuildPlan, facing, openPanel, type Span, ui} from '../state.ts'
+import {zl} from '../ui/slowa.ts'
 import {tilesOfBridge, world} from '../world.ts'
 import {corner, EMPTY, type Idea, type PlanContext, type Planner} from './plan.ts'
 
@@ -18,12 +19,9 @@ type Fail = PlanContext['fail']
 
 const RED = '#ff4b3e'
 const YELLOW = '#ffe14a'
-const FAR = 'Za daleko, trzeba podejść bliżej'
+const FAR = tr('Za daleko, trzeba podejść bliżej')
 /** Szerszej rzeki nie przeskoczy żaden most */
 const WIDEST = 9
-const fields = (n: number): string => `${n} ${n === 1 ? 'pole' : n < 5 ? 'pola' : 'pól'}`
-const houses = (n: number): string =>
-  `${n} ${n === 1 ? 'dom' : n % 10 > 1 && n % 10 < 5 && (n < 10 || n > 20) ? 'domy' : 'domów'} bez dojazdu!`
 const square = (p: Point, color: string): Draft => ({cursor: {x: p.x, y: p.y, size: 1, color}})
 
 // --- Woda na drodze ---
@@ -51,12 +49,15 @@ const ANY: readonly Dir[] = [0, 1, 2, 3]
 export function wantBridge(fail: Fail, at: Point, dir: Dir | null, who: Carry, draft: Draft): Idea {
   const dirs = dir !== null ? [(dir & 3) as Dir] : who === 'auto' ? STRAIGHT : ANY
   const span = spansAt(at, dirs)[0]
-  if (!span || span.n > WIDEST) return fail(draft, 'Za szeroka woda na jakikolwiek most')
+  if (!span || span.n > WIDEST) return fail(draft, tr('Za szeroka woda na jakikolwiek most'))
   const back = ui.tool ? {...ui.tool} : undefined
-  const text = `Potrzebny most na ${fields(span.n)}`
+  const text = tr('Potrzebny most na {n} {n|pole|pola|pól}', {n: span.n})
   return {
-    ...fail({...draft, text: {x: at.x, y: at.y, text, bad: true}}, `${text}. Kliknij, jest z czego wybrać.`),
-    label: 'Wybierz most',
+    ...fail(
+      {...draft, text: {x: at.x, y: at.y, text, bad: true}},
+      tr('Potrzebny most na {n} {n|pole|pola|pól}. Kliknij, jest z czego wybrać.', {n: span.n})
+    ),
+    label: tr('Wybierz most'),
     open: () => openPanel({kind: 'mosty', span, who, back})
   }
 }
@@ -84,22 +85,23 @@ function priceOfRoad(path: Point[], road: number): Price {
     const kind = world.kind(x, y)
     const bad = (error: string, wet = false): Price => ({...out, error, at: i, wet})
     if (world.blocked(x, y)) return bad('zajete')
-    if (!isBuildable(kind) && !isWater(kind)) return bad('Tędy drogi się nie da')
+    if (!isBuildable(kind) && !isWater(kind)) return bad(tr('Tędy drogi się nie da'))
     const mask = masks.get(tileKey(x, y))!
     if (isWater(kind) && !dirsOf(mask).every(d => bridgeTakes(world, x, y, d, 'auto'))) {
       const bridge = world.bridge(x, y)
-      if (!bridge) return bad('Najpierw most', true)
-      return bad(bridge.type.carries.includes('auto') ? 'Z mostu zjeżdża się na końcu' : 'Ten most nie utrzyma auta')
+      if (!bridge) return bad(tr('Najpierw most'), true)
+      return bad(bridge.type.carries.includes('auto') ? tr('Z mostu zjeżdża się na końcu') : tr('Ten most nie utrzyma auta'))
     }
-    if (!roadMeetsRail(world, x, y, world.rail(x, y), mask)) return bad('Droga może tor tylko przeciąć, i to na wprost')
+    if (!roadMeetsRail(world, x, y, world.rail(x, y), mask)) return bad(tr('Droga może tor tylko przeciąć, i to na wprost'))
     if (isCrossing(world.rail(x, y), mask) && !world.road(x, y)) out.crossings++
     if (!world.road(x, y)) out.upgrade = false
     if (mask !== world.road(x, y) || improves(world, x, y, road)) news = true
     out.cost += paveCost(world, x, y, road)
   }
-  if (!news) return {...out, error: 'Lepszej nie trzeba: taka droga już tu jest'}
+  if (!news) return {...out, error: tr('Lepszej nie trzeba: taka droga już tu jest')}
   const land = quoteLand(world, ui.me?.id ?? 0, path)
-  if (land.blocked !== null) return {...out, error: `Nie na sprzedaż: ${world.parcel(land.blocked)?.ownerName ?? ''}`, at: land.at}
+  if (land.blocked !== null)
+    return {...out, error: tr('Nie na sprzedaż: {kto}', {kto: world.parcel(land.blocked)?.ownerName ?? ''}), at: land.at}
   out.land = {cost: land.cost, plots: land.buy.length}
   out.cost += land.cost
   return out
@@ -124,8 +126,12 @@ export const planRoad: Planner<'droga'> = (tool, {start, hover: to, near, fail})
   const plan: BuildPlan = {...EMPTY, cost, length: path.length, crossings, land, started: true, error}
   if (error) return {draft, plan, actions: null}
   if (!near(to) || !near(start)) return fail({path: {tiles: path, bad: true}}, FAR, {length: path.length})
-  if (path.length > MAX_TILES) return fail({path: {tiles: path, bad: true}}, 'Za długi odcinek naraz')
-  const text = cost ? `${upgrade ? 'Ulepszenie' : fields(path.length)} · ${zl(cost)}` : 'Połącz'
+  if (path.length > MAX_TILES) return fail({path: {tiles: path, bad: true}}, tr('Za długi odcinek naraz'))
+  const text = !cost
+    ? tr('Połącz')
+    : upgrade
+      ? `${tr('Ulepszenie')} · ${zl(cost)}`
+      : tr('{n} {n|pole|pola|pól} · {cena:zl}', {n: path.length, cena: cost})
   return {
     draft: {...draft, text: {x: to.x, y: to.y, text, bad: false}},
     plan,
@@ -147,13 +153,13 @@ export const planBridge: Planner<'most'> = (tool, {hover, near, fail}): Idea => 
     .filter(s => bridgeError(world, type, s) === null)
     .toSorted((a, b) => Number(sameSpan(b, tool.span)) - Number(sameSpan(a, tool.span)))
   const span = good.length ? good[((facing.turn % good.length) + good.length) % good.length]! : spans[0]
-  if (!span) return fail(square(hover, YELLOW), 'Wskaż wodę między dwoma brzegami')
+  if (!span) return fail(square(hover, YELLOW), tr('Wskaż wodę między dwoma brzegami'))
   const error = bridgeError(world, type, span)
   if (span.n < type.min || span.n > type.max) {
     const idea = fail({path: {tiles: tilesOfBridge(span), bad: true}}, say(error!))
     if (span.n > WIDEST) return idea
     const open = (): void => openPanel({kind: 'mosty', span, who: type.carries.at(-1), back: tool.back})
-    return {...idea, label: 'Inny most', open}
+    return {...idea, label: tr('Inny most'), open}
   }
   const ghost: NonNullable<Draft['ghost']> = {
     key: `most ${type.id} ${span.n} ${isDiagonal(span.dir)}`,
@@ -167,7 +173,7 @@ export const planBridge: Planner<'most'> = (tool, {hover, near, fail}): Idea => 
   if (!near(span)) return fail({ghost: {...ghost, bad: true}}, FAR)
   const cost = bridgeCost(type, span.n)
   return {
-    draft: {ghost, text: {x: Math.floor(ghost.x), y: Math.floor(ghost.y), text: `${type.name} · ${zl(cost)}`, bad: false}},
+    draft: {ghost, text: {x: Math.floor(ghost.x), y: Math.floor(ghost.y), text: `${tr(type.name)} · ${zl(cost)}`, bad: false}},
     plan: {...EMPTY, cost, bridges: span.n},
     actions: [{t: 'most', type: type.id, ...span}]
   }
@@ -189,10 +195,12 @@ export function razeRoad(from: Point, to: Point, fail: Fail): Idea {
   const [a, b] = [true, false].map(first => corner(from, to, first).filter(q => world.road(q.x, q.y)))
   const tiles = (a!.length >= b!.length ? a! : b!).slice(0, MAX_TILES)
   const mine = tiles.filter(q => razeError(world, me, q.x, q.y) === null)
-  if (!mine.length) return fail({tiles: {at: tiles, color: RED}}, razeError(world, me, from.x, from.y) ?? 'Tu nie ma drogi')
+  if (!mine.length) return fail({tiles: {at: tiles, color: RED}}, say(razeError(world, me, from.x, from.y) ?? msg('Tu nie ma drogi')))
   const lost = cutOff(world, footprint, mine)
   const refund = mine.reduce((sum, q) => sum + roadType(world.surface(q.x, q.y)).cost * REFUND, 0)
-  const text = lost ? houses(lost) : `${fields(mine.length)} · zwrot ${zl(Math.round(refund))}`
+  const text = lost
+    ? tr('{n} {n|dom|domy|domów} bez dojazdu!', {n: lost})
+    : tr('{n} {n|pole|pola|pól} · zwrot {ile:zl}', {n: mine.length, ile: refund})
   return {
     draft: {tiles: {at: mine, color: RED}, text: {x: to.x, y: to.y, text, bad: lost > 0}},
     plan: {...EMPTY, length: mine.length, started: true},
@@ -204,7 +212,7 @@ export function razeBridge(at: Point, fail: Fail): Idea {
   const b = world.bridgeInfo(at.x, at.y)!
   const type = bridgeType(b.type)
   const draft: Draft = {tiles: {at: tilesOfBridge(b), color: RED}}
-  if (b.owner !== ui.me?.id) return fail(draft, 'To nie twój most')
-  const text = `${type.name} · zwrot ${zl(Math.round(bridgeCost(type, b.n) * REFUND))}`
+  if (b.owner !== ui.me?.id) return fail(draft, tr('To nie twój most'))
+  const text = tr('{co} · zwrot {ile:zl}', {co: tr(type.name), ile: bridgeCost(type, b.n) * REFUND})
   return {draft: {...draft, text: {x: at.x, y: at.y, text, bad: false}}, plan: EMPTY, actions: [{t: 'zburz-most', id: b.id}]}
 }

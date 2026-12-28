@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, ref, watch} from 'vue'
 import {MAX_LEVEL, xpForLevel} from '../../shared/balance.ts'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import {openPanel, ui} from '../state.ts'
 import Bryla from './Bryla.vue'
 import {kwota, liczba} from './slowa.ts'
@@ -20,8 +21,8 @@ const poziom = computed(() => {
 })
 const opis = computed(() =>
   poziom.value.brakuje
-    ? `Poziom ${poziom.value.level}. Do następnego brakuje ${liczba(poziom.value.brakuje)} pkt`
-    : `Poziom ${poziom.value.level}, najwyższy`
+    ? tr('Poziom {n}. Do następnego brakuje {ile} pkt', {n: poziom.value.level, ile: poziom.value.brakuje})
+    : tr('Poziom {n}, najwyższy', {n: poziom.value.level})
 )
 
 const zmiana = ref(0)

@@ -2,6 +2,7 @@
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {type GestureId, GESTURES} from '../../shared/characters.ts'
 import {STAMPS} from '../../shared/album.ts'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import {party, play, pressRod, reelIn} from '../party.ts'
 import {openPanel, type Panel, ui} from '../state.ts'
 import Gesty from './Gesty.vue'
@@ -111,8 +112,8 @@ watch(
     <Transition name="odbitka">
       <button v-if="zdjecie" :key="zdjecie.id" type="button" class="odbitka" @click="openPanel({kind: 'album'})">
         <span class="kadr"><img :src="zdjecie.picture" alt="" /></span>
-        <strong>{{ STAMPS[zdjecie.stamp].name }}</strong>
-        <Stempel class="znaczek" :napis="zdjecie.page ? 'Komplet!' : 'Do albumu'" />
+        <strong>{{ tr(STAMPS[zdjecie.stamp].name) }}</strong>
+        <Stempel class="znaczek" :napis="zdjecie.page ? tr('Komplet!') : tr('Do albumu')" />
       </button>
     </Transition>
 

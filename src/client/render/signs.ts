@@ -1,5 +1,6 @@
 import {BoxGeometry, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, Quaternion, type Scene, type Sprite, Vector3} from 'three'
 import {countDirs, dirsOf, DX, DY, hasDir, isDiagonal, opposite, tileKey} from '../../shared/geo.ts'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import {hash} from '../../shared/random.ts'
 import type {StationInfo, TownInfo} from '../../shared/protocol.ts'
 import {isBuildable} from '../../shared/worldgen.ts'
@@ -189,7 +190,7 @@ export class Signs {
       for (const [, n] of info.waiting) count += n
       if (!count) continue
       s.queue.visible = true
-      setLabel(s.queue, `czeka ${count}`, 'gracz')
+      setLabel(s.queue, tr('czeka {n}', {n: count}), 'gracz')
       sizeLabel(s.queue, grow)
       s.queue.position.set(x, y + 0.8 * grow, z)
     }

@@ -2,6 +2,7 @@
 import {computed} from 'vue'
 import {type GestureId, GESTURES} from '../../shared/characters.ts'
 import {yearAt} from '../../shared/climate.ts'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import {snowyIn} from '../../shared/seasons.ts'
 import {party, play} from '../party.ts'
 import {serverNow, ui} from '../state.ts'
@@ -18,9 +19,9 @@ const rzut = computed(() => {
   const czas = serverNow()
   const {season} = yearAt(czas)
   return snowyIn(ui.land, czas)
-    ? {znak: 'sniezka', opis: 'Śnieżka'}
+    ? {znak: 'sniezka', opis: tr('Śnieżka')}
     : season === 'lato' || season === 'jesien'
-      ? {znak: 'pomidor', opis: 'Pomidor'}
+      ? {znak: 'pomidor', opis: tr('Pomidor')}
       : null
 })
 function rzuc(): void {
@@ -32,7 +33,7 @@ function rzuc(): void {
 <template>
   <Transition name="kolo">
     <div v-if="party.wheel" class="tlo" @pointerdown.self="party.wheel = false">
-      <div class="kolo" role="dialog" aria-label="Gesty" data-nawigacja>
+      <div class="kolo" role="dialog" :aria-label="tr('Gesty')" data-nawigacja>
         <button
           v-for="(id, i) in LISTA"
           :key="id"
@@ -42,12 +43,14 @@ function rzuc(): void {
           :data-start="i === 0 || undefined"
           @click="play.gesture(id)"
         >
-          <Ikona :znak="id" /> <span>{{ GESTURES[id] }}</span> <kbd aria-hidden="true">{{ i + 1 }}</kbd>
+          <Ikona :znak="id" /> <span>{{ tr(GESTURES[id]) }}</span> <kbd aria-hidden="true">{{ i + 1 }}</kbd>
         </button>
         <button v-if="rzut" type="button" class="rzut plakat" @click="rzuc">
           <Ikona :znak="rzut.znak" /> <span>{{ rzut.opis }}</span>
         </button>
-        <button v-else type="button" class="rzut szklo" aria-label="Zamknij" @click="party.wheel = false"><Ikona znak="zamknij" /></button>
+        <button v-else type="button" class="rzut szklo" :aria-label="tr('Zamknij')" @click="party.wheel = false">
+          <Ikona znak="zamknij" />
+        </button>
       </div>
     </div>
   </Transition>

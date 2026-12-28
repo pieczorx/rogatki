@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {GOODS} from '../../shared/catalog/types.ts'
-import {say} from '../../shared/i18n/tlumacz.ts'
+import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import {TRACK_ERRORS, type TrackError} from '../../shared/rail.ts'
 import {actions, turnable, ui, useTool} from '../state.ts'
 import type {NazwaBryly} from './bryly.ts'
@@ -9,7 +9,7 @@ import Bryla from './Bryla.vue'
 import Ikona from './Ikona.vue'
 import Klawisz from './Klawisz.vue'
 import {opisNarzedzia} from './narzedzia.ts'
-import {kwota, liczba, odmien} from './slowa.ts'
+import {kwota, liczba} from './slowa.ts'
 import {uklad} from './uklad.ts'
 
 /** Narzędzie w ręku: co to jest, co teraz wskazać, ile to będzie kosztować i dlaczego się nie da */
@@ -25,10 +25,10 @@ const sklad = computed(() => {
   const p = plan.value
   if (!p) return []
   return [
-    {n: p.length, ikona: '', slowo: odmien(p.length, 'pole', 'pola', 'pól')},
-    {n: p.bridges, ikona: 'most', slowo: odmien(p.bridges, 'pole mostu', 'pola mostu', 'pól mostu')},
-    {n: p.tunnels, ikona: 'tunel', slowo: odmien(p.tunnels, 'pole tunelu', 'pola tunelu', 'pól tunelu')},
-    {n: p.crossings, ikona: 'przejazd', slowo: odmien(p.crossings, 'przejazd', 'przejazdy', 'przejazdów')}
+    {n: p.length, ikona: '', napis: tr('{n} {n|pole|pola|pól}', {n: p.length})},
+    {n: p.bridges, ikona: 'most', napis: tr('{n} {n|pole mostu|pola mostu|pól mostu}', {n: p.bridges})},
+    {n: p.tunnels, ikona: 'tunel', napis: tr('{n} {n|pole tunelu|pola tunelu|pól tunelu}', {n: p.tunnels})},
+    {n: p.crossings, ikona: 'przejazd', napis: tr('{n} {n|przejazd|przejazdy|przejazdów}', {n: p.crossings})}
   ].filter(s => s.n > 0)
 })
 const tramwaj = computed(() => (ui.tool?.kind === 'tor' || ui.tool?.kind === 'stacja') && ui.tool.layer === 'tram')
@@ -37,13 +37,15 @@ const figurka = computed((): NazwaBryly => opis.value?.ikona as NazwaBryly)
 const ziemia = computed(() => {
   const l = plan.value?.land
   if (!l?.cost || ui.tool?.kind === 'dzialka') return null
-  return `w tym ziemia ${kwota(l.cost)}, ${odmien(l.plots, 'jedna działka', `${l.plots} działki`, `${l.plots} działek`)}`
+  return l.plots === 1
+    ? tr('w tym ziemia {cena}, jedna działka', {cena: kwota(l.cost)})
+    : tr('w tym ziemia {cena}, {n} {n|działka|działki|działek}', {cena: kwota(l.cost), n: l.plots})
 })
 const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[l.goods]})))
 </script>
 
 <template>
-  <section v-if="opis" class="plan szklo" :class="{zle: blad}" aria-label="Narzędzie w ręku">
+  <section v-if="opis" class="plan szklo" :class="{zle: blad}" :aria-label="tr('Narzędzie w ręku')">
     <Bryla class="co" :znak="figurka" :wys="uklad.ciasno ? 50 : 72" />
     <div class="tekst">
       <h3>{{ opis.nazwa }}</h3>
@@ -51,34 +53,36 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
       <p v-else-if="!(ziemia && uklad.ciasno)">{{ opis.krok }}</p>
       <p v-if="ziemia && !blad" class="ziemia">{{ ziemia }}</p>
       <ul v-if="braki.length" class="braki">
-        <li v-for="b in braki" :key="b.goods" class="liczba"><i :style="{background: b.color}" /> {{ b.name }} {{ liczba(b.n) }}</li>
+        <li v-for="b in braki" :key="b.goods" class="liczba"><i :style="{background: b.color}" /> {{ tr(b.name) }} {{ liczba(b.n) }}</li>
       </ul>
       <ul v-if="sklad.length && !blad">
-        <li v-for="s in sklad" :key="s.slowo" class="liczba"><Ikona v-if="s.ikona" :znak="s.ikona" /> {{ liczba(s.n) }} {{ s.slowo }}</li>
+        <li v-for="s in sklad" :key="s.ikona" class="liczba"><Ikona v-if="s.ikona" :znak="s.ikona" /> {{ s.napis }}</li>
       </ul>
-      <div v-if="tramwaj" class="rodzaj" role="group" aria-label="Co stawiasz">
-        <button type="button" :aria-pressed="ui.tool?.kind === 'tor'" @click="useTool({kind: 'tor', layer: 'tram'})">Tory</button>
+      <div v-if="tramwaj" class="rodzaj" role="group" :aria-label="tr('Co stawiasz')">
+        <button type="button" :aria-pressed="ui.tool?.kind === 'tor'" @click="useTool({kind: 'tor', layer: 'tram'})">
+          {{ tr('Tory') }}
+        </button>
         <button type="button" :aria-pressed="ui.tool?.kind === 'stacja'" @click="useTool({kind: 'stacja', layer: 'tram'})">
-          Przystanek
+          {{ tr('Przystanek') }}
         </button>
       </div>
     </div>
     <div v-if="cena" class="cena liczba sciete" :class="{brak: brakuje}">
       {{ kwota(cena) }}
-      <small v-if="brakuje">brakuje {{ liczba(brakuje) }}</small>
+      <small v-if="brakuje">{{ tr('brakuje {n}', {n: Math.round(brakuje)}) }}</small>
     </div>
     <button
       v-if="turnable(ui.tool)"
       type="button"
       class="odloz"
-      aria-label="Obróć to, co stawiasz"
-      title="Obróć"
+      :aria-label="tr('Obróć to, co stawiasz')"
+      :title="tr('Obróć')"
       @click="actions.turnTool()"
     >
       <Ikona znak="zawroc" />
       <Klawisz k="R" pad="R3" />
     </button>
-    <button type="button" class="odloz" aria-label="Odłóż narzędzie" title="Odłóż" @click="useTool(null)">
+    <button type="button" class="odloz" :aria-label="tr('Odłóż narzędzie')" :title="tr('Odłóż')" @click="useTool(null)">
       <Ikona znak="zamknij" />
       <Klawisz k="Esc" pad="kolko" />
     </button>

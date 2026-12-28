@@ -1,4 +1,5 @@
 import {vehicle} from '../../shared/catalog/vehicles.ts'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import type {Effect} from '../../shared/protocol.ts'
 import {BUMP_SPEED, signalKey} from '../../shared/semafory.ts'
 import {audio, type LoopHandle} from '../audio/audio.ts'
@@ -9,8 +10,8 @@ import {act, actions, type Prompt, toast, ui} from '../state.ts'
 import {world} from '../world.ts'
 import type {NowaCecha} from './cecha.ts'
 
-const CRASHED = ['ŁUBUDU!', 'BUUUM!', 'TRRRACH!', 'ZGRRRZYT!'] as const
-const BUMPED = ['Halo, zajęte!', 'Puk, puk!', 'Tu się stoi!', 'Ostrożnie, świeży lakier!'] as const
+const CRASHED = [tr('ŁUBUDU!'), tr('BUUUM!'), tr('TRRRACH!'), tr('ZGRRRZYT!')]
+const BUMPED = [tr('Halo, zajęte!'), tr('Puk, puk!'), tr('Tu się stoi!'), tr('Ostrożnie, świeży lakier!')]
 const any = (list: readonly string[]): string => list[Math.floor(Math.random() * list.length)]!
 
 /** Semafory, kraksy i dźwig, który po nich sprząta */
@@ -73,10 +74,10 @@ export const kolej: NowaCecha = ({scene, view, self}) => {
       if (!drive || drive.speed > 0.04 || world.trains.get(drive.train)?.status !== 'czerwone') return []
       const run = async (): Promise<void> => {
         if (!(await act({t: 'na-czerwonym'}))) return
-        toast('Na własną odpowiedzialność: za kraksę po czerwonym płaci ten, kto przejechał.')
+        toast(tr('Na własną odpowiedzialność: za kraksę po czerwonym płaci ten, kto przejechał.'))
         actions.throttle(1)
       }
-      return [{id: 'czerwone', icon: 'krzyk', text: 'Jedź na czerwonym', run: () => void run()}]
+      return [{id: 'czerwone', icon: 'krzyk', text: tr('Jedź na czerwonym'), run: () => void run()}]
     },
     effect(e) {
       if (e.t === 'czolowka') crash(e)

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {computed} from 'vue'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import {ui} from '../state.ts'
 
 /** Kropka na środku widoku z oczu. Pierścień pokazuje, że przycisk myszy coś tu zrobi. */
@@ -9,7 +10,7 @@ const cos = computed(() => ui.prompts.length > 0 && !ui.drive)
 <template>
   <div class="celownik" :class="{cos}" aria-hidden="true">
     <i />
-    <p v-if="!ui.grabbed" class="tylko-mysz">Kliknij, żeby rozglądać się myszą</p>
+    <p v-if="!ui.grabbed" class="tylko-mysz">{{ tr('Kliknij, żeby rozglądać się myszą') }}</p>
   </div>
 </template>
 

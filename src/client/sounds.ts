@@ -112,7 +112,7 @@ export class Sounds {
     watch(
       () => ui.toasts.at(-1),
       t => {
-        if (t?.tone === 'zle') audio.play(/Brakuje|pieni/.test(t.text) ? 'brak-pieniedzy' : 'ui-blad', {volume: 0.7})
+        if (t?.tone === 'zle') audio.play(/Brakuje|pieni/.test(t.key) ? 'brak-pieniedzy' : 'ui-blad', {volume: 0.7})
       }
     )
     watch(

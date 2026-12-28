@@ -3,7 +3,7 @@ import type {BiomeId} from '../shared/biomy.ts'
 import type {Carry} from '../shared/catalog/mosty.ts'
 import type {Goods} from '../shared/catalog/types.ts'
 import type {Dir} from '../shared/geo.ts'
-import {say} from '../shared/i18n/tlumacz.ts'
+import {msg, type Msg, say} from '../shared/i18n/tlumacz.ts'
 import type {Action, ActionResult, Crime, Effect, Me, PhoneState, Sms, Toast} from '../shared/protocol.ts'
 import type {Layer, TrackError} from '../shared/rail.ts'
 
@@ -95,6 +95,8 @@ export interface Prompt {
 export interface ToastItem {
   id: number
   text: string
+  /** Napis z kodu, sprzed tłumaczenia: po nim poznaje się, o czym jest dymek */
+  key: string
   tone: Toast['tone']
 }
 
@@ -169,7 +171,7 @@ export const facing = reactive({dir: 0 as Dir, turn: 0})
 
 /** Wypełnia je net.ts i game.ts. Panele i wejście wołają tylko to, więc nie zależą od sieci ani od obrazu 3D. */
 export const actions = {
-  act: (_action: Action): Promise<ActionResult> => Promise.resolve({ok: false, error: 'Brak połączenia'}),
+  act: (_action: Action): Promise<ActionResult> => Promise.resolve({ok: false, error: msg('Brak połączenia')}),
   honk: (): void => undefined,
   chat: (_text: string): void => undefined,
   /** Gaz i hamulec z dotyku; klawiatura i pad ustawiają je same */
@@ -188,11 +190,12 @@ export const actions = {
 
 let counter = 0
 
-export function toast(text: string, tone: Toast['tone'] = 'info'): void {
+export function toast(message: Msg, tone: Toast['tone'] = 'info'): void {
   const id = ++counter
+  const text = say(message)
   // Ten sam napis kilka razy pod rząd to szum, nie informacja
   ui.toasts = ui.toasts.filter(t => t.text !== text).slice(-3)
-  ui.toasts.push({id, text, tone})
+  ui.toasts.push({id, text, key: typeof message === 'string' ? message : message.t, tone})
   setTimeout(() => (ui.toasts = ui.toasts.filter(t => t.id !== id)), tone === 'zle' ? 5200 : 3800)
 }
 
@@ -212,7 +215,7 @@ export async function act(action: Action): Promise<Extract<ActionResult, {ok: tr
     for (const run of listeners) run(action)
     return result
   }
-  toast(say(result.error), 'zle')
+  toast(result.error, 'zle')
   return null
 }
 

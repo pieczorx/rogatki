@@ -1,17 +1,18 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, ref, watch} from 'vue'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import {PICK_MS} from '../../shared/jazda.ts'
 import type {Crime} from '../../shared/protocol.ts'
 import {serverNow, ui, wheel} from '../state.ts'
 import Ikona from './Ikona.vue'
-import {ile, kwota} from './slowa.ts'
+import {kwota} from './slowa.ts'
 
 /** Pościg: za co, ile radiowozów i jak blisko. Potem mandat albo dwa procent szczęścia. */
 const ZA_CO: Record<Crime, string> = {
-  predkosc: 'Za prędkość',
-  kradziez: 'Za kradzież auta',
-  potracenie: 'Za potrącenie',
-  ucieczka: 'Za ucieczkę'
+  predkosc: tr('Za prędkość'),
+  kradziez: tr('Za kradzież auta'),
+  potracenie: tr('Za potrącenie'),
+  ucieczka: tr('Za ucieczkę')
 }
 /** Od tylu pól pasek zaczyna się wypełniać */
 const DALEKO = 26
@@ -20,14 +21,14 @@ const pogon = computed(() => ui.me?.wanted ?? null)
 const blisko = computed(() => (wheel.near === null ? 0 : Math.max(0.04, 1 - Math.max(0, wheel.near - 1) / DALEKO)))
 const slowami = computed(() =>
   pogon.value?.late
-    ? 'Zajeżdżają ci drogę!'
+    ? tr('Zajeżdżają ci drogę!')
     : wheel.near === null
-      ? 'Jeszcze ich nie widać'
+      ? tr('Jeszcze ich nie widać')
       : wheel.near < 1.5 && wheel.auto && wheel.auto.speed < 1
-        ? 'Ruszaj, bo cię mają!'
+        ? tr('Ruszaj, bo cię mają!')
         : wheel.near < 3
-          ? 'Siedzą na zderzaku'
-          : `${wheel.near * 10} m za tobą`
+          ? tr('Siedzą na zderzaku')
+          : tr('{n} m za tobą', {n: wheel.near * 10})
 )
 
 const teraz = ref(serverNow())
@@ -53,12 +54,12 @@ const trwa = computed(() => {
     <Transition name="spad" mode="out-in">
       <div v-if="wheel.verdict" :key="`w${wheel.verdict.id}`" class="wyrok" :class="{ucieczka: wheel.verdict.escaped}">
         <template v-if="wheel.verdict.escaped">
-          <b>I tyle cię widzieli</b>
-          <span>Udaje się to dwóm osobom na sto</span>
+          <b>{{ tr('I tyle cię widzieli') }}</b>
+          <span>{{ tr('Udaje się to dwóm osobom na sto') }}</span>
         </template>
         <template v-else>
-          <span>{{ wheel.verdict.radar ? 'Fotoradar. Ładne zdjęcie.' : ZA_CO[wheel.verdict.crime] }}</span>
-          <b class="liczba">{{ wheel.verdict.amount ? `Mandat ${kwota(wheel.verdict.amount)}` : 'Pouczenie' }}</b>
+          <span>{{ wheel.verdict.radar ? tr('Fotoradar. Ładne zdjęcie.') : ZA_CO[wheel.verdict.crime] }}</span>
+          <b class="liczba">{{ wheel.verdict.amount ? tr('Mandat {ile}', {ile: kwota(wheel.verdict.amount)}) : tr('Pouczenie') }}</b>
         </template>
       </div>
 
@@ -69,7 +70,7 @@ const trwa = computed(() => {
           <span class="miara"><i :style="{width: `${blisko * 100}%`}" /></span>
           <span class="dol"
             ><span class="liczba">{{ slowami }}</span>
-            <span class="auta" :aria-label="ile(pogon.cars, 'radiowóz', 'radiowozy', 'radiowozów')">
+            <span class="auta" :aria-label="tr('{n} {n|radiowóz|radiowozy|radiowozów}', {n: pogon.cars})">
               <Ikona v-for="n in Math.max(1, pogon.cars)" :key="n" znak="auto" /></span
           ></span>
         </div>
@@ -78,7 +79,7 @@ const trwa = computed(() => {
       <div v-else-if="wheel.pick !== null" key="zamek" class="zamek szklo">
         <Ikona znak="klodka" />
         <div class="tresc">
-          <b>Zamek puszcza. Nie odchodź.</b>
+          <b>{{ tr('Zamek puszcza. Nie odchodź.') }}</b>
           <span class="miara"><i class="otwiera" :style="{animationDuration: `${PICK_MS}ms`}" /></span>
         </div>
       </div>

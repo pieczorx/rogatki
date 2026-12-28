@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {computed} from 'vue'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import type {NazwaBryly} from './bryly.ts'
 import Bryla from './Bryla.vue'
 import Ikona from './Ikona.vue'
@@ -12,7 +13,7 @@ const lista = computed(() => NARZEDZIA.map(n => ({n, poziom: zamkniete(n), w: wy
 </script>
 
 <template>
-  <nav class="narzedzia" aria-label="Narzędzia">
+  <nav class="narzedzia" :aria-label="tr('Narzędzia')">
     <button
       v-for="{n, poziom, w} in lista"
       :key="n.id"
@@ -20,12 +21,12 @@ const lista = computed(() => NARZEDZIA.map(n => ({n, poziom: zamkniete(n), w: wy
       :class="{w, zamkniete: poziom, przerwa: n.id === 'pociagi'}"
       :disabled="poziom !== null"
       :aria-pressed="w"
-      :title="poziom ? `${n.nazwa}: od poziomu ${poziom}` : n.nazwa"
+      :title="poziom ? tr('{co}: od poziomu {n}', {co: n.nazwa, n: poziom}) : n.nazwa"
       @click="(wez(n), emit('wybrano'))"
     >
       <Bryla class="figurka" :znak="n.ikona as NazwaBryly" :wys="62" :wybrana="w" />
       <kbd v-if="n.klawisz && !poziom" aria-hidden="true">{{ n.klawisz }}</kbd>
-      <span v-if="poziom" class="poziom"><Ikona znak="klodka" /> poz. {{ poziom }}</span>
+      <span v-if="poziom" class="poziom"><Ikona znak="klodka" /> {{ tr('poz. {n}', {n: poziom}) }}</span>
       <span v-else class="nazwa">{{ n.nazwa }}</span>
     </button>
   </nav>

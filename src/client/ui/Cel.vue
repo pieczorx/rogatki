@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, ref, useTemplateRef, watch} from 'vue'
 import {GOALS} from '../../shared/goals.ts'
+import {locale, tr} from '../../shared/i18n/tlumacz.ts'
 import {openPanel, ui} from '../state.ts'
 import Bryla from './Bryla.vue'
 import {brylaCelu} from './cele.ts'
 import {sypnijZ} from './konfetti.ts'
-import {liczba} from './slowa.ts'
+import {liczba, zl} from './slowa.ts'
 import Stempel from './Stempel.vue'
 import Tor from './Tor.vue'
 import {uklad} from './uklad.ts'
@@ -38,7 +39,7 @@ watch(
     }
     // Zrobiony cel zostaje na oczach, dopóki nie wyschnie na nim tusz
     pokazany.value = teraz - 1
-    kiedy.value = new Date().toLocaleDateString('pl-PL', {day: 'numeric', month: 'short'})
+    kiedy.value = new Date().toLocaleDateString(locale(), {day: 'numeric', month: 'short'})
     stempel.value = true
     // Skrawki lecą w chwili, gdy pieczątka uderza w kartkę
     setTimeout(() => sypnijZ(karta.value, {ile: 54, sila: 760, rozrzut: 1.5}), 190)
@@ -69,25 +70,25 @@ const jak = computed(() => !stempel.value && !ui.drive && (swiezy.value || (poka
       <span v-if="cel" :key="pokazany" class="druk">
         <Bryla class="figurka" :znak="brylaCelu(cel.stat)" :wys="uklad.ciasno ? 46 : 58" />
         <span class="tekst">
-          <strong>{{ cel.text }}</strong>
+          <strong>{{ tr(cel.text) }}</strong>
           <span class="postep">
-            <Tor :ile="ile" :z="cel.count" :opis="cel.text" />
+            <Tor :ile="ile" :z="cel.count" :opis="tr(cel.text)" />
             <span class="ile liczba"><b>{{ liczba(ile) }}</b>/{{ liczba(cel.count) }}</span>
           </span>
         </span>
         <span class="rozwijane">
           <span class="stopka">
-            <span>{{ cel.hint }}</span>
-            <span class="nagroda liczba sciete">+{{ liczba(cel.reward) }} zł</span>
+            <span>{{ tr(cel.hint) }}</span>
+            <span class="nagroda liczba sciete">+{{ zl(cel.reward) }}</span>
           </span>
         </span>
       </span>
       <span v-else key="koniec" class="druk koniec">
         <Bryla class="figurka" znak="ranking" :wys="uklad.ciasno ? 46 : 58" />
-        <span class="tekst"><strong>Wszystkie cele zaliczone</strong> Dalej jedziesz po swojemu.</span>
+        <span class="tekst"><strong>{{ tr('Wszystkie cele zaliczone') }}</strong> {{ tr('Dalej jedziesz po swojemu.') }}</span>
       </span>
     </Transition>
-    <Stempel v-if="stempel" class="stempel" napis="Zaliczone" :data="kiedy" />
+    <Stempel v-if="stempel" class="stempel" :napis="tr('Zaliczone')" :data="kiedy" />
   </button>
 </template>
 

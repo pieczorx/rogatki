@@ -3,6 +3,7 @@ import type {Vehicle} from '../../shared/catalog/types.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {type Consist, consistOf, COUPLING, liftedOff} from '../../shared/consist.ts'
 import {DX, DY} from '../../shared/geo.ts'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import {type Pose, poseAt} from '../../shared/motion.ts'
 import type {CarInfo, TrainInfo} from '../../shared/protocol.ts'
 import {serverNow} from '../state.ts'
@@ -225,7 +226,7 @@ export class Trains {
       }
     })
     const consist = consistOf(info.cars, info.layer)
-    const name = old?.name ?? label(info.name, 'tablica')
+    const name = old?.name ?? label(tr(info.name), 'tablica')
     if (!old) {
       name.visible = false
       this.#scene.add(name)
@@ -387,7 +388,7 @@ export class Trains {
       }
       d.name.visible = far < 13 && id !== riding && head.size > 0.5
       if (d.name.visible) {
-        setLabel(d.name, d.info.name, 'tablica')
+        setLabel(d.name, tr(d.info.name), 'tablica')
         sizeLabel(d.name, 0.72 * grow)
         d.name.position.set(head.x, head.y + tall(d) + 0.45 * grow, head.z)
       }

@@ -1,5 +1,6 @@
 import {watch} from 'vue'
 import {MEET_REACH} from '../../shared/handel.ts'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import type {Friend} from '../../shared/protocol.ts'
 import {audio} from '../audio/audio.ts'
 import {pad} from '../input/pad.ts'
@@ -69,15 +70,15 @@ export const telefon: NowaCecha = ({self}) => {
             ? {
                 id: `telefon${id}`,
                 icon: 'gotowe',
-                text: `Przyjmij numer: ${name}`,
+                text: tr('Przyjmij numer: {kto}', {kto: name}),
                 run: () => void act({t: 'przyjmij', player: id, ok: true})
               }
             : {
                 id: `telefon${id}`,
                 icon: 'telefon',
-                text: `Wymień się numerem: ${name}`,
+                text: tr('Wymień się numerem: {kto}', {kto: name}),
                 run: async () => {
-                  if (await act({t: 'zapros', player: id})) toast(`Numer podany. Teraz kolej na: ${name}`)
+                  if (await act({t: 'zapros', player: id})) toast(tr('Numer podany. Teraz kolej na: {kto}', {kto: name}))
                 }
               }
         )

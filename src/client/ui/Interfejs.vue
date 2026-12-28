@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {type Component, computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import {act, openPanel, type Panel, ui, wheel} from '../state.ts'
 import Bryla from './Bryla.vue'
 import Cel from './Cel.vue'
@@ -139,7 +140,7 @@ const odswiez = (): void => location.reload()
     <div v-else class="rece">
       <Podpowiedzi v-if="!siatka" />
       <button v-if="pasazer" type="button" class="guzik" @click="act({t: 'wysiadz'})">
-        <Ikona znak="wysiadz" /> Jedziesz jako pasażer. Wysiądź
+        <Ikona znak="wysiadz" /> {{ tr('Jedziesz jako pasażer. Wysiądź') }}
       </button>
       <Plan v-if="ui.tool" />
       <template v-if="uklad.ciasno">
@@ -152,7 +153,7 @@ const odswiez = (): void => location.reload()
           :aria-expanded="siatka"
           @click="siatka = !siatka"
         >
-          <Ikona v-if="siatka" znak="zamknij" /><Bryla v-else znak="burz" :wys="46" /> {{ siatka ? 'Schowaj' : 'Buduj' }}
+          <Ikona v-if="siatka" znak="zamknij" /><Bryla v-else znak="burz" :wys="46" /> {{ siatka ? tr('Schowaj') : tr('Buduj') }}
         </button>
       </template>
       <Narzedzia v-else />
@@ -160,11 +161,11 @@ const odswiez = (): void => location.reload()
 
     <component :is="PANELE[ui.panel.kind]" v-if="ui.panel" :key="kluczPanelu" v-bind="doPanelu" />
 
-    <div v-if="ui.phase === 'rozlaczono'" class="przerwa" role="alertdialog" aria-label="Utracono połączenie" data-nawigacja>
+    <div v-if="ui.phase === 'rozlaczono'" class="przerwa" role="alertdialog" :aria-label="tr('Utracono połączenie')" data-nawigacja>
       <div class="plakat">
-        <h2>Utracono połączenie</h2>
-        <p>Łączymy ponownie. Wszystko, co stoi, jest zapisane.</p>
-        <button type="button" class="guzik" data-start @click="odswiez">Odśwież stronę</button>
+        <h2>{{ tr('Utracono połączenie') }}</h2>
+        <p>{{ tr('Łączymy ponownie. Wszystko, co stoi, jest zapisane.') }}</p>
+        <button type="button" class="guzik" data-start @click="odswiez">{{ tr('Odśwież stronę') }}</button>
       </div>
     </div>
   </div>
