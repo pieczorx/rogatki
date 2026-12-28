@@ -75,7 +75,7 @@ Nowe osoby grają 20 minut bez przerw, a potem reklama trafia się najwyżej co 
 
 ## 6. Sprawdzenie
 
-Dopisz na chwilę `ADSENSE_PROBA=tak`: przerwy pokażą wtedy reklamy próbne. Zwykłe jednostki dostają prośbę o reklamę próbną, ale Google nie obiecuje w pomocy, że zawsze jej posłucha, więc **ich i tak nie klikaj**. Gdy wszystko widać, usuń ten wiersz, bo próbne nie zarabiają.
+Dopisz na chwilę `ADSENSE_PROBA=tak`: przerwy na cały ekran pokażą wtedy reklamy próbne. Gdy je widać, usuń ten wiersz, bo próbne nie zarabiają. Pasek obok gry i reklamy na stronach trybu próbnego nie mają: od pierwszej chwili są prawdziwe, więc **patrz, ale nie klikaj**.
 
 Nie widać reklam? Po kolei: czy strona ma stan **Gotowe**, czy masz kliknięte „tak” w pytaniu o zgodę, czy nie działa bloker, czy postać nie ma wyłączonych reklam. Nowa jednostka potrafi być pusta przez godzinę, a nowe konto przez kilka dni. Puste miejsce obok gry samo znika, a na stronach leży tam żart.
 
