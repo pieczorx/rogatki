@@ -42,6 +42,8 @@ export type Stat =
   | 'zakupy'
   | 'handel'
   | 'auta'
+  | 'statki'
+  | 'rejsy'
   | 'mandaty'
   | 'ucieczki'
   | 'rozjechany'
