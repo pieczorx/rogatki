@@ -15,7 +15,7 @@ import {plotAt} from '../src/shared/ziemia.ts'
 import {DAY_MS} from '../src/shared/climate.ts'
 import {cellsOf} from '../src/shared/obrys.ts'
 import {PAINTS, SERVICES, VERDICTS} from '../src/shared/serwis.ts'
-import {firstLine, TestGame} from './pomoc.ts'
+import {buyFirst, firstLine, TestGame} from './pomoc.ts'
 
 const DEALERS = BUILDING_LIST.filter(b => isDealer(b.id))
 const gearIds = Object.keys(GEARS) as GearId[]
@@ -213,6 +213,63 @@ describe('jazda próbna', () => {
     g.run(TRIAL_MS / 1000 + 1)
     // Po próbie wraca się na swoje
     expect([p.gear, p.gears]).toEqual(['rower', ['rower']])
+  })
+
+  it('dwie osoby próbują naraz, każda swoim, a pasażer nie zostaje z kluczykami', () => {
+    const shop = build('salon-sport')
+    const [type] = carsAt('salon-sport')
+    const ola = g.join('ola')
+    const [x, y] = [p.x, p.y]
+    g.put(ola, Math.floor(x), Math.floor(y))
+    g.do(p, {t: 'probna', shop: shop.id, what: type!.id})
+    g.do(ola, {t: 'probna', shop: shop.id, what: type!.id})
+    const [mine, hers] = [g.world.autos.get(p.auto!)!, g.world.autos.get(ola.auto!)!]
+    expect(mine.id).not.toBe(hers.id)
+    expect(distance(mine.x, mine.y, hers.x, hers.y)).toBeGreaterThan(0.3)
+    // Koniec jednej próby nie rusza drugiej
+    g.do(p, {t: 'wysiadz-auto'})
+    g.run(1)
+    expect([g.world.autos.has(mine.id), g.world.autos.has(hers.id), ola.auto]).toEqual([false, true, hers.id])
+
+    p.friends = [ola.id]
+    ola.friends = [p.id]
+    g.game.carry(p, hers.x, hers.y)
+    g.do(p, {t: 'wsiadz-auto', auto: hers.id})
+    expect(p.auto).toBe(hers.id)
+    g.do(ola, {t: 'wysiadz-auto'})
+    g.run(1)
+    expect([p.auto, ola.auto, g.world.autos.has(hers.id)]).toEqual([null, null, false])
+    expect([p.stats.auta ?? 0, ola.stats.auta ?? 0]).toEqual([0, 0])
+  })
+
+  it('pociąg, zerwane łącze i restart serwera nie zostawiają pojazdu na stałe', () => {
+    const store = new Store(':memory:')
+    g = new TestGame(store)
+    p = g.join('ala')
+    p.money = 1e7
+    p.level = 30
+    const line = firstLine(g, p)
+    const train = buyFirst(g, p, line)
+    road = {x: line.a.x, y: line.a.y}
+    const shop = build('jednoslady')
+    g.do(p, {t: 'probna', shop: shop.id, what: 'gear:wespa'})
+    g.put(p, line.a.x, line.a.y)
+    g.do(p, {t: 'wsiadz', train: train.id})
+    g.run(1)
+    expect([p.gear, p.gears]).toEqual([null, []])
+    g.do(p, {t: 'wysiadz'})
+    expect(p.gear).toBeNull()
+
+    // Drugi raz: serwer pada w trakcie próby, więc nikt nie zdążył niczego oddać
+    g.put(p, shop.x - 1, shop.y)
+    g.run(5)
+    g.do(p, {t: 'probna', shop: shop.id, what: 'gear:wespa'})
+    expect(p.gear).toBe('wespa')
+    g.world.touch('gracz', p)
+    g.world.save()
+    const again = new TestGame(store).game.join('ala', {})
+    expect([again.gear, again.gears]).toEqual([null, []])
+    expect(again.auto).toBeNull()
   })
 
   it('salon nie da niczego, czego nie ma, ani komuś, kogo goni policja', () => {
