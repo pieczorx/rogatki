@@ -180,6 +180,7 @@ export function mount(g: Game, p: Player, id: GearId | null): void {
     if (!p.gears.includes(id)) refuse('Tego jeszcze nie masz')
     onFoot(p, 'Najpierw wysiądź z pociągu')
     if (!fits(g, p, id)) refuse('Sanki bez śniegu to ławka')
+    if (g.canSwim(p.x, p.y)) refuse('W wodzie działa tylko pieseczek')
     if (raceOf(g, p) && id !== 'hulajnoga') refuse('Regulamin: nogi albo hulajnoga')
   }
   if (p.gear === id) return

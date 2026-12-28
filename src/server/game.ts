@@ -1,5 +1,16 @@
-import {EXPLORE_REWARD, levelFor, OFFLINE_MS, PRICE_MAX, PRICE_MIN, RUN_SPEED, SIGHT, START_MONEY, townValue} from '../shared/balance.ts'
-import {cleanLook, cleanName, DEFAULT_LOOK, GEARS, type Look} from '../shared/characters.ts'
+import {
+  EXPLORE_REWARD,
+  levelFor,
+  OFFLINE_MS,
+  PRICE_MAX,
+  PRICE_MIN,
+  RUN_SPEED,
+  SIGHT,
+  START_MONEY,
+  SWIM_SPEED,
+  townValue
+} from '../shared/balance.ts'
+import {cleanLook, cleanName, DEFAULT_LOOK, type GearId, GEARS, type Look} from '../shared/characters.ts'
 import type {WorldEvent} from '../shared/events.ts'
 import {CHUNK, chunkAt, chunkKey, chunkOf, clamp, DX, DY, hasDir, inChunks, inWorld, SIDES, tileKey, toChunk} from '../shared/geo.ts'
 import {GOALS, type Stat} from '../shared/goals.ts'
@@ -23,7 +34,7 @@ import {
   type Welcome
 } from '../shared/protocol.ts'
 import type {Race} from '../shared/races.ts'
-import {frozenAt, standable} from '../shared/seasons.ts'
+import {frozenAt, standable, swimmable} from '../shared/seasons.ts'
 import {WireWriter} from '../shared/wire.ts'
 import {act} from './actions.ts'
 import {type Cast, cutLine, stepFishing} from './do/fishing.ts'
@@ -40,6 +51,7 @@ import {stepIndustry} from './sim/industry.ts'
 import {stepDeliveries} from './sim/kurier.ts'
 import {Network} from './sim/network.ts'
 import {exchange, spawnPassengers} from './sim/passengers.ts'
+import {stepSwim, swim} from './sim/plywanie.ts'
 import {stepPolice} from './sim/policja.ts'
 import {type Climate, climateAt, shore, stepSeasons} from './sim/seasons.ts'
 import {signalInfo, stepSignals} from './sim/semafory.ts'
@@ -85,6 +97,14 @@ export interface Session {
   /** Oberwanie pomidorem zwalnia do tej chwili, a do drugiej nikt już nie trafi */
   slowUntil: number
   immuneUntil: number
+  /** Do tej chwili nic nie może go rozjechać */
+  safeUntil: number
+  /** Od kiedy płynie nad głębią; 0 = nie płynie */
+  deepSince: number
+  /** Przepłynięte pola, których jeszcze nie ma w liczniku */
+  swum: number
+  /** Pojazd niesiony pod pachą, dopóki jego właściciel pływa */
+  stowed: GearId | null
 }
 
 const HORN_MS = 400
@@ -110,6 +130,8 @@ export class Game {
   tick = 0
   /** Zarzucone wędki */
   readonly casts = new Map<number, Cast>()
+  /** Kto jest teraz w wodzie */
+  readonly swimmers = new Set<Session>()
   readonly races = new Map<number, Race>()
   /** Zapowiedziane albo trwające wydarzenie świata */
   event: WorldEvent | null = null
@@ -182,7 +204,11 @@ export class Game {
       honkedAt: 0,
       ready: new Map(),
       slowUntil: 0,
-      immuneUntil: 0
+      immuneUntil: 0,
+      safeUntil: 0,
+      deepSince: 0,
+      swum: 0,
+      stowed: null
     }
     this.sessions.set(player.id, session)
     this.world.touch('gracz', player)
@@ -217,6 +243,8 @@ export class Game {
     const {player} = session
     if (player.riding !== null) this.stepOff(player)
     this.casts.delete(id)
+    if (session.stowed) player.gear ??= session.stowed
+    this.swimmers.delete(session)
     player.seen = this.time
     this.world.touch('gracz', player)
     for (const key of session.chunks) this.#unwatch(key)
@@ -250,7 +278,19 @@ export class Game {
     const x = Math.floor(px)
     const y = Math.floor(py)
     if (!inWorld(x, y)) return false
-    return standable(this.world.kind(x, y), this.world.rail(x, y) | this.world.tram(x, y), this.world.road(x, y), frozenAt(this.time))
+    return standable(this.world.kind(x, y), this.world.rail(x, y) | this.world.tram(x, y), this.#over(x, y), frozenAt(this.time))
+  }
+
+  canSwim(px: number, py: number): boolean {
+    const x = Math.floor(px)
+    const y = Math.floor(py)
+    if (!inWorld(x, y)) return false
+    return swimmable(this.world.kind(x, y), this.world.rail(x, y) | this.world.tram(x, y), this.#over(x, y), frozenAt(this.time))
+  }
+
+  /** Droga albo most: po jednym i drugim idzie się górą */
+  #over(x: number, y: number): number {
+    return this.world.road(x, y) || (this.world.bridge(x, y) ? 1 : 0)
   }
 
   /** Czy minęło dość czasu od poprzedniego razu; jeśli tak, zaczyna odliczać od nowa */
@@ -263,6 +303,7 @@ export class Game {
 
   /** Stawia gracza w innym miejscu i mówi o tym jemu i sąsiadom */
   teleport(p: Player, x: number, y: number): void {
+    const before = chunkAt(p.x, p.y)
     p.x = x
     p.y = y
     const s = this.sessions.get(p.id)
@@ -272,6 +313,8 @@ export class Game {
     }
     this.tell(p, {x, y})
     this.showPlayer(p)
+    // Kto został w starym miejscu, też musi zobaczyć, że tu nikogo już nie ma
+    if (s && before !== chunkAt(x, y)) this.out.chunk(before, 'gracze', [this.playerInfo(p)])
     this.world.touch('gracz', p)
   }
 
@@ -287,11 +330,13 @@ export class Game {
     if (!s || s.player.riding !== null || s.player.auto !== null || !Number.isFinite(x) || !Number.isFinite(y)) return
     const p = s.player
     // Trafienie pomidorem klient liczy dokładnie, a serwer z zapasem, bo wieść o nim idzie przez sieć
-    const pace = RUN_SPEED * (p.gear ? GEARS[p.gear].speed : 1) * (s.slowUntil > this.time ? 0.8 : 1)
+    const wet = this.canSwim(x, y)
+    const legs = wet && this.canSwim(p.x, p.y) ? SWIM_SPEED : RUN_SPEED * (p.gear ? GEARS[p.gear].speed : 1)
+    const pace = legs * (s.slowUntil > this.time ? 0.8 : 1)
     s.stride = Math.min(pace * 1.5, s.stride + ((this.time - s.strideAt) / 1000) * pace * 1.15)
     s.strideAt = this.time
     const move = Math.hypot(x - p.x, y - p.y)
-    if (move > s.stride || !this.canStand(x, y)) {
+    if (move > s.stride || !(wet || this.canStand(x, y))) {
       this.tell(p, {x: p.x, y: p.y})
       return
     }
@@ -303,6 +348,7 @@ export class Game {
     const cast = this.casts.get(id)
     if (cast && Math.hypot(x - cast.x, y - cast.y) > 0.7) cutLine(this, p, 'Wędka zwinięta')
     checkFinish(this, p)
+    if (wet || this.swimmers.has(s)) swim(this, s, move)
   }
 
   /** Przenosi gracza razem z pociągiem */
@@ -530,6 +576,7 @@ export class Game {
       stepSeasons(this)
       stepEvents(this)
       stepGears(this)
+      if (this.swimmers.size) stepSwim(this)
       stepOrders(this)
       if (this.races.size) stepRaces(this)
       stepCrossings(this)
