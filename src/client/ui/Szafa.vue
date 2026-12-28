@@ -2,6 +2,7 @@
 import {computed, onBeforeUnmount, ref, watch} from 'vue'
 import {ITEMS, wearable} from '../../shared/catalog/rzeczy.ts'
 import {ANIMAL_IDS, ANIMALS, FUR_COUNT, GLASSES, HATS, type Look, OUTFITS} from '../../shared/characters.ts'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import {profile, randomLook} from '../profile.ts'
 import type {Trick} from '../render/chars/moves.ts'
 import {ui} from '../state.ts'
@@ -14,11 +15,11 @@ const emit = defineEmits<{zmiana: [Trick]}>()
 
 type Tab = 'animal' | 'fur' | 'hat' | 'glasses' | 'outfit'
 const TABS: readonly (readonly [Tab, string, Trick])[] = [
-  ['animal', 'Zwierzę', 'podskok'],
-  ['fur', 'Futro', 'podskok'],
-  ['hat', 'Czapka', 'czapka'],
-  ['glasses', 'Okulary', 'okulary'],
-  ['outfit', 'Ubranie', 'obrot']
+  ['animal', tr('Zwierzę'), 'podskok'],
+  ['fur', tr('Futro'), 'podskok'],
+  ['hat', tr('Czapka'), 'czapka'],
+  ['glasses', tr('Okulary'), 'okulary'],
+  ['outfit', tr('Ubranie'), 'obrot']
 ]
 const tab = ref<Tab>('animal')
 /** Zwierzę i ubranie to cała sylwetka, reszta mieści się na głowie */
@@ -36,12 +37,12 @@ const wybory = computed((): {id: string | number; nazwa: string; look: Look}[] =
   const z = (lista: Record<string, string>, pole: 'hat' | 'glasses' | 'outfit') =>
     Object.entries(lista)
       .filter(([id]) => look[pole] === id || wearable(`${pole}:${id}`, szafa.value))
-      .map(([id, nazwa]) => ({id, nazwa, look: {...look, [pole]: id} as Look}))
+      .map(([id, nazwa]) => ({id, nazwa: tr(nazwa), look: {...look, [pole]: id} as Look}))
   switch (tab.value) {
     case 'animal':
-      return ANIMAL_IDS.map(id => ({id, nazwa: ANIMALS[id].name, look: {...look, animal: id}}))
+      return ANIMAL_IDS.map(id => ({id, nazwa: tr(ANIMALS[id].name), look: {...look, animal: id}}))
     case 'fur':
-      return Array.from({length: FUR_COUNT}, (_, id) => ({id, nazwa: `Futro ${id + 1}`, look: {...look, fur: id}}))
+      return Array.from({length: FUR_COUNT}, (_, id) => ({id, nazwa: tr('Futro {n}', {n: id + 1}), look: {...look, fur: id}}))
     case 'hat':
       return z(HATS, 'hat')
     case 'glasses':
@@ -62,7 +63,7 @@ function ubierz(look: Look, jak: Trick): void {
 
 <template>
   <div class="szafa">
-    <nav class="zakladki" data-zakladki role="tablist" aria-label="Co zmieniasz">
+    <nav class="zakladki" data-zakladki role="tablist" :aria-label="tr('Co zmieniasz')">
       <button v-for="[id, nazwa] in TABS" :key="id" type="button" role="tab" :aria-selected="tab === id" @click="tab = id">
         {{ nazwa }}
       </button>
@@ -83,9 +84,9 @@ function ubierz(look: Look, jak: Trick): void {
     </ul>
     <div class="dol">
       <button type="button" class="guzik losuj" @click="ubierz(randomLook(false, szafa), 'taniec')">
-        <Ikona znak="kostka" /> <span>Losuj całość</span>
+        <Ikona znak="kostka" /> <span>{{ tr('Losuj całość') }}</span>
       </button>
-      <p v-if="doKupienia" class="cicho"><Ikona znak="sklep" /> Jeszcze {{ doKupienia }} wisi w sklepach</p>
+      <p v-if="doKupienia" class="cicho"><Ikona znak="sklep" /> {{ tr('Jeszcze {n} wisi w sklepach', {n: doKupienia}) }}</p>
     </div>
   </div>
 </template>

@@ -29,6 +29,7 @@ function friendOf(g: Game, id: number, close = true): Friend[] {
       id,
       name: p.name,
       look: p.look,
+      country: p.country ?? '',
       online,
       ...(close && online && {at: {x: p.x, y: p.y}}),
       ...(close && {shelf: Object.keys(p.items).filter(i => ITEMS.get(i)?.show)})

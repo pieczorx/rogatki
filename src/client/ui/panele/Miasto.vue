@@ -7,6 +7,7 @@ import {ownerColor} from '../../render/town.ts'
 import {act, actions, openPanel, ui, useTool} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
+import Flaga from '../Flaga.vue'
 import Bryla from '../Bryla.vue'
 import type {NazwaBryly} from '../bryly.ts'
 import Ikona from '../Ikona.vue'
@@ -153,7 +154,10 @@ const wskazniki = computed((): {id: NazwaBryly; nazwa: string; ile: string; slow
       <ol v-if="udzialy.length" class="udzialy">
         <li v-for="(s, i) in udzialy" :key="s.id" :class="{ja: s.id === ui.me?.id}">
           <i :style="{background: ownerColor(s.id)}" />
-          <span>{{ s.id === ui.me?.id ? 'Ty' : s.name }}<small v-if="!i && info.owner === s.id"> burmistrz</small></span>
+          <span
+            ><Flaga :kraj="s.country" /> {{ s.id === ui.me?.id ? 'Ty' : s.name
+            }}<small v-if="!i && info.owner === s.id"> burmistrz</small></span
+          >
           <b class="liczba">{{ kwota(s.value) }}</b>
           <u :style="{'--czesc': s.value / najwiecej, background: ownerColor(s.id)}" />
         </li>

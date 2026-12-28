@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {onBeforeUnmount, onMounted, ref} from 'vue'
 import {cleanName, NAME_LENGTH} from '../../../shared/characters.ts'
+import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {sendProfile} from '../../net.ts'
 import {profile} from '../../profile.ts'
 import type {Trick} from '../../render/chars/moves.ts'
@@ -53,21 +54,21 @@ function pusc(): void {
 </script>
 
 <template>
-  <Arkusz tytul="Postać" class="wyglad">
+  <Arkusz :tytul="tr('Postać')" class="wyglad">
     <template #gora>
       <div class="lustro niebo">
         <div class="podglad" @pointerdown="zlap" @pointermove="kreci" @pointerup="pusc" @pointercancel="pusc" @lostpointercapture="pusc">
           <canvas ref="plotno" aria-hidden="true" />
         </div>
         <label>
-          Imię
+          {{ tr('Imię') }}
           <input v-model="imie" class="pole" :maxlength="NAME_LENGTH" autocomplete="nickname" spellcheck="false" enterkeyhint="done" />
         </label>
       </div>
     </template>
     <Szafa @zmiana="przebierz" />
     <template #dol>
-      <button type="button" class="guzik pelny" @click="openPanel(null)">Gotowe</button>
+      <button type="button" class="guzik pelny" @click="openPanel(null)">{{ tr('Gotowe') }}</button>
     </template>
   </Arkusz>
 </template>

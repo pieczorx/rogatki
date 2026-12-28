@@ -102,6 +102,7 @@ export interface ChatLine {
   id: number
   from: number
   name: string
+  country: string
   text: string
 }
 
@@ -195,8 +196,8 @@ export function toast(text: string, tone: Toast['tone'] = 'info'): void {
   setTimeout(() => (ui.toasts = ui.toasts.filter(t => t.id !== id)), tone === 'zle' ? 5200 : 3800)
 }
 
-export function addChat(from: number, name: string, text: string): void {
-  ui.chat.push({id: ++counter, from, name, text})
+export function addChat(from: number, name: string, text: string, country = ''): void {
+  ui.chat.push({id: ++counter, from, name, country, text})
   if (ui.chat.length > 60) ui.chat.shift()
 }
 

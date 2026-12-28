@@ -4,6 +4,7 @@ import {EVENTS, NOTICE_MS} from '../../shared/events.ts'
 import {say} from '../../shared/i18n/tlumacz.ts'
 import {bag, myRace, party} from '../party.ts'
 import {act, actions, openPanel, serverNow, ui} from '../state.ts'
+import Flaga from './Flaga.vue'
 import Ikona from './Ikona.vue'
 import {uklad} from './uklad.ts'
 
@@ -72,11 +73,13 @@ const zlecenia = computed(() => bag().orders.slice(0, uklad.lezy ? 1 : 3))
       </button>
       <ol v-if="wyscig.lista.length > 1 || wyscig.koniec">
         <li v-for="(b, i) in wyscig.lista.slice(0, 4)" :key="b.id" :class="{ja: b.id === ui.me?.id}">
-          <i class="liczba">{{ b.time !== null && b.time >= 0 ? i + 1 : '' }}</i> {{ b.name }}
+          <i class="liczba">{{ b.time !== null && b.time >= 0 ? i + 1 : '' }}</i> <b><Flaga :kraj="b.country" /> {{ b.name }}</b>
           <span class="liczba">{{ b.time === null ? '…' : b.time < 0 ? 'odpada' : sekundy(b.time) }}</span>
         </li>
       </ol>
-      <small v-if="wyscig.r.record" class="liczba">rekord {{ sekundy(wyscig.r.record.time) }}, {{ wyscig.r.record.name }}</small>
+      <small v-if="wyscig.r.record" class="liczba"
+        >rekord {{ sekundy(wyscig.r.record.time) }}, {{ wyscig.r.record.name }} <Flaga :kraj="wyscig.r.record.country" za
+      /></small>
     </div>
 
     <button
@@ -229,6 +232,10 @@ small {
   padding: 3px 6px 3px 0;
   font-weight: 620;
   font-size: 18px;
+}
+
+.wyscig li b {
+  font-weight: inherit;
 }
 
 .wyscig li i {

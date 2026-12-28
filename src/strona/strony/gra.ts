@@ -1,10 +1,11 @@
+import {PATHS} from '../../shared/i18n/adresy.ts'
 import type {Page} from '../typy.ts'
 
 /** Adres gry w każdym języku. Dokument powstaje z `gra.html`, a stąd biorą go odnośniki „Graj”. */
 export const gra = (): Page[] => [
   {
     id: 'gra',
-    path: {en: '/play', pl: '/graj'},
+    path: PATHS.gra,
     title: {en: 'Play Rogatki free in your browser', pl: 'Graj w Rogatki za darmo w przeglądarce'},
     description: {
       en: 'Lay tracks, buy land, drive trains and cars in one shared world. No download, no account, no reason to stop.',

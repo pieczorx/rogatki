@@ -45,7 +45,7 @@ async function players(address: string, first: number, count: number, seconds: n
       socket.io.engine.on('data', (data: string | ArrayBuffer | Buffer) => {
         if (measuring) report.bytes += typeof data === 'string' ? data.length : data.byteLength
       })
-      socket.emit('wejdz', `obciazenie-klucz-gracza-${n}`, {name: `Bot ${n}`, look: {}})
+      socket.emit('wejdz', `obciazenie-klucz-gracza-${n}`, {name: `Bot ${n}`, look: {}, country: 'pl'})
     })
     socket.on('witaj', (w: {me: {x: number; y: number}}) => {
       report.joined++

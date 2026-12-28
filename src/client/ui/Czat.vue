@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed, nextTick, ref, watch} from 'vue'
 import {actions, ui} from '../state.ts'
+import Flaga from './Flaga.vue'
 import Ikona from './Ikona.vue'
 
 /** Rozmowa: zamknięta pokazuje przez chwilę nowe linie, otwarta całość i pole do pisania */
@@ -48,7 +49,9 @@ function wyslij(): void {
 <template>
   <section class="czat" :class="{otwarty: ui.chatOpen}" aria-label="Czat" :data-nawigacja="ui.chatOpen || undefined">
     <ul v-if="linie.length" ref="lista" :class="{przewijane: ui.chatOpen}" aria-live="polite">
-      <li v-for="l in linie" :key="l.id"><b>{{ l.name }}</b> {{ l.text }}</li>
+      <li v-for="l in linie" :key="l.id">
+        <b><Flaga :kraj="l.country" /> {{ l.name }}</b> {{ l.text }}
+      </li>
     </ul>
     <p v-else-if="ui.chatOpen" class="pusto">Nikt jeszcze nic nie mówi.</p>
     <form v-if="ui.chatOpen" @submit.prevent="wyslij">

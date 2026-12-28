@@ -1,13 +1,31 @@
 import {reactive, watch} from 'vue'
 import {pieces, wearable} from '../shared/catalog/rzeczy.ts'
 import {ANIMAL_IDS, cleanLook, cleanName, DEFAULT_LOOK, FUR_COUNT, GLASSES, HATS, type Look, OUTFITS} from '../shared/characters.ts'
+import type {LangId} from '../shared/i18n/jezyki.ts'
+import {lang} from '../shared/i18n/tlumacz.ts'
+import {cleanCountry, guessCountry} from '../shared/kraje.ts'
 
 const PROFILE = 'rogatki-profil'
 const KEY = 'rogatki-klucz'
 
 const pick = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)]!
 
-const NAMES = ['Gapowicz', 'Zwrotniczy', 'Kasa nr 3', 'Semafor', 'Podkład', 'Dróżnik', 'Bagaż', 'Pan z Kanapką', 'Rozkład', 'Peron 4a']
+/** Imiona na dobry początek. W każdym języku są inne, bo śmieszy co innego. */
+const NAMES: Record<LangId, readonly string[]> = {
+  en: [
+    'Leaf on the Line',
+    'Replacement Bus',
+    'Fare Dodger',
+    'Lost Luggage',
+    'Cold Pasty',
+    'Mild Delay',
+    'Quiet Coach',
+    'Platform 4a',
+    'Buffer Stop',
+    'Signal Failure'
+  ],
+  pl: ['Gapowicz', 'Zwrotniczy', 'Kasa nr 3', 'Semafor', 'Podkład', 'Dróżnik', 'Bagaż', 'Pan z Kanapką', 'Rozkład', 'Peron 4a']
+}
 
 /** Losuje z tego, co się ma w szafie. `all` to przechodnie ze sceny: oni za nic nie płacą. */
 export function randomLook(all = false, wardrobe: readonly string[] = []): Look {
@@ -42,6 +60,10 @@ function writeStore(name: string, value: string): void {
 interface Profile {
   name: string
   look: Look
+  /** Kod kraju; pusty = „nie powiem” */
+  country: string
+  /** Na ekranie startowym coś zmieniono, a serwer jeszcze o tym nie wie */
+  edited: boolean
   sound: number
   music: number
   /** Cienie i woda w wyższej jakości; null = gra dobiera sama */
@@ -59,8 +81,10 @@ function read(): Profile {
   }
   const volume = (v: unknown, fallback: number): number => (typeof v === 'number' && v >= 0 && v <= 1 ? v : fallback)
   return {
-    name: cleanName(saved.name, pick(NAMES)),
+    name: cleanName(saved.name, pick(NAMES[lang()])),
     look: saved.look ? cleanLook(saved.look) : {...DEFAULT_LOOK, ...randomLook()},
+    country: typeof saved.country === 'string' ? cleanCountry(saved.country) : guessCountry(navigator.languages),
+    edited: saved.edited === true,
     sound: volume(saved.sound, 0.7),
     music: volume(saved.music, 0.35),
     quality: saved.quality === 'niska' || saved.quality === 'wysoka' ? saved.quality : null,

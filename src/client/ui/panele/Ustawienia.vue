@@ -1,22 +1,38 @@
 <script setup lang="ts">
-import {onBeforeUnmount, onMounted, ref} from 'vue'
+import {computed, onBeforeUnmount, onMounted, ref, useTemplateRef} from 'vue'
+import {LANGUAGES} from '../../../shared/i18n/jezyki.ts'
+import {lang, locale, tr} from '../../../shared/i18n/tlumacz.ts'
+import {countryName} from '../../../shared/kraje.ts'
 import {pad, type WynikHid} from '../../input/pad.ts'
+import {gameIn, rememberLang} from '../../jezyk.ts'
+import {sendProfile} from '../../net.ts'
 import {profile, secretKey, useKey} from '../../profile.ts'
 import {toast, ui} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
+import Flaga from '../Flaga.vue'
 import Ikona from '../Ikona.vue'
+import Kraje from '../Kraje.vue'
 import {STEROWANIE} from '../sterowanie.ts'
 import {uklad} from '../uklad.ts'
 
 const GLOSNOSC = [
-  ['sound', 'Dźwięki', 'dzwiek'],
-  ['music', 'Muzyka', 'nuta']
+  ['sound', tr('Dźwięki'), 'dzwiek'],
+  ['music', tr('Muzyka'), 'nuta']
 ] as const
 const JAKOSC = [
-  [null, 'Sama dobierze'],
-  ['niska', 'Niska'],
-  ['wysoka', 'Wysoka']
+  [null, tr('Sama dobierze')],
+  ['niska', tr('Niska')],
+  ['wysoka', tr('Wysoka')]
 ] as const
+
+// --- Kraj ---
+
+const kraje = useTemplateRef('kraje')
+const nazwaKraju = computed(() => countryName(profile.country, locale()) || tr('Nie powiem'))
+function wybierzKraj(kod: string): void {
+  profile.country = kod
+  sendProfile()
+}
 
 // --- Pad ---
 
@@ -31,11 +47,11 @@ onMounted(() => {
 onBeforeUnmount(() => koniec.forEach(k => k()))
 
 const WYNIK: Record<WynikHid, string> = {
-  polaczono: 'DualSense połączony',
-  anulowano: 'Nie wybrano pada',
-  'brak-wsparcia': 'Ta przeglądarka obsłuży tylko przyciski. Pełny tryb działa w Chrome i Edge.',
-  'wymaga-gestu': 'Kliknij jeszcze raz',
-  blad: 'Pad nie odpowiada. Odłącz go i podłącz znowu.'
+  polaczono: tr('DualSense połączony'),
+  anulowano: tr('Nie wybrano pada'),
+  'brak-wsparcia': tr('Ta przeglądarka obsłuży tylko przyciski. Pełny tryb działa w Chrome i Edge.'),
+  'wymaga-gestu': tr('Kliknij jeszcze raz'),
+  blad: tr('Pad nie odpowiada. Odłącz go i podłącz znowu.')
 }
 async function polacz(): Promise<void> {
   const wynik = await pad.polaczHid()
@@ -49,7 +65,7 @@ const pokazany = ref(false)
 async function kopiuj(): Promise<void> {
   try {
     await navigator.clipboard.writeText(secretKey())
-    toast('Kod skopiowany', 'dobrze')
+    toast(tr('Kod skopiowany'), 'dobrze')
   } catch {
     // Bez zgody na schowek zostaje przepisanie ręczne
     pokazany.value = true
@@ -59,7 +75,7 @@ const pyta = ref(false)
 function przejmij(): void {
   const k = kod.value.trim()
   if (k.length < 16) {
-    toast('Ten kod jest za krótki', 'zle')
+    toast(tr('Ten kod jest za krótki'), 'zle')
     return
   }
   if (!pyta.value) {
@@ -74,7 +90,34 @@ const jak = ref<keyof typeof STEROWANIE>(document.documentElement.dataset.wejsci
 </script>
 
 <template>
-  <Arkusz tytul="Ustawienia" :podtytul="`Osoby w grze: ${ui.online}`">
+  <Arkusz :tytul="tr('Ustawienia')" :podtytul="tr('Osoby w grze: {n}', {n: ui.online})">
+    <section class="sekcja">
+      <h3>{{ tr('Kraj') }}</h3>
+      <button type="button" class="wiersz kraj" @click="kraje?.otworz()">
+        <Flaga v-if="profile.country" :kraj="profile.country" :wys="30" opis="" />
+        <span>{{ nazwaKraju }}</span>
+        <Ikona znak="dalej" />
+      </button>
+      <p class="cicho">{{ tr('Flaga stoi przy twoim imieniu i widzą ją wszyscy.') }}</p>
+      <Kraje ref="kraje" :kraj="profile.country" @wybor="wybierzKraj" />
+    </section>
+
+    <section class="sekcja">
+      <h3>{{ tr('Język') }}</h3>
+      <nav class="wybor" :aria-label="tr('Język')">
+        <a
+          v-for="l in LANGUAGES"
+          :key="l.id"
+          :href="gameIn(l.id)"
+          :hreflang="l.id"
+          :lang="l.id"
+          :aria-current="l.id === lang() ? 'true' : undefined"
+          @click="(rememberLang(l.id), l.id === lang() && $event.preventDefault())"
+          ><Flaga :kraj="l.flag" :wys="18" opis="" /> {{ l.name }}</a
+        >
+      </nav>
+    </section>
+
     <section class="sekcja">
       <label v-for="[pole, nazwa, znak] in GLOSNOSC" :key="pole" class="suwak">
         <span><Ikona :znak="znak" /> {{ nazwa }}</span>
@@ -84,14 +127,14 @@ const jak = ref<keyof typeof STEROWANIE>(document.documentElement.dataset.wejsci
           min="0"
           max="1"
           step="0.05"
-          :aria-valuetext="`${Math.round(profile[pole] * 100)} procent`"
+          :aria-valuetext="`${Math.round(profile[pole] * 100)}%`"
         />
       </label>
     </section>
 
     <section class="sekcja">
-      <h3>Jakość obrazu</h3>
-      <div class="wybor" role="group" aria-label="Jakość obrazu">
+      <h3>{{ tr('Jakość obrazu') }}</h3>
+      <div class="wybor" role="group" :aria-label="tr('Jakość obrazu')">
         <button v-for="[q, nazwa] in JAKOSC" :key="nazwa" type="button" :aria-pressed="profile.quality === q" @click="profile.quality = q">
           {{ nazwa }}
         </button>
@@ -99,45 +142,51 @@ const jak = ref<keyof typeof STEROWANIE>(document.documentElement.dataset.wejsci
     </section>
 
     <section class="sekcja">
-      <h3>Krew</h3>
-      <div class="wybor" role="group" aria-label="Krew">
-        <button type="button" :aria-pressed="profile.blood" @click="profile.blood = true">Niech leci</button>
-        <button type="button" :aria-pressed="!profile.blood" @click="profile.blood = false">Konfetti i pierze</button>
+      <h3>{{ tr('Krew') }}</h3>
+      <div class="wybor" role="group" :aria-label="tr('Krew')">
+        <button type="button" :aria-pressed="profile.blood" @click="profile.blood = true">{{ tr('Niech leci') }}</button>
+        <button type="button" :aria-pressed="!profile.blood" @click="profile.blood = false">{{ tr('Konfetti i pierze') }}</button>
       </div>
     </section>
 
     <section class="sekcja">
-      <h3>Sterowanie</h3>
-      <div class="wybor" role="group" aria-label="Czym sterujesz">
-        <button type="button" :aria-pressed="jak === 'klawiatura'" @click="jak = 'klawiatura'">Klawiatura</button>
-        <button type="button" :aria-pressed="jak === 'dotyk'" @click="jak = 'dotyk'">Dotyk</button>
-        <button type="button" :aria-pressed="jak === 'pad'" @click="jak = 'pad'">Pad</button>
+      <h3>{{ tr('Sterowanie') }}</h3>
+      <div class="wybor" role="group" :aria-label="tr('Czym sterujesz')">
+        <button type="button" :aria-pressed="jak === 'klawiatura'" @click="jak = 'klawiatura'">{{ tr('Klawiatura') }}</button>
+        <button type="button" :aria-pressed="jak === 'dotyk'" @click="jak = 'dotyk'">{{ tr('Dotyk') }}</button>
+        <button type="button" :aria-pressed="jak === 'pad'" @click="jak = 'pad'">{{ tr('Pad') }}</button>
       </div>
       <ul class="klawisze">
         <li v-for="[klawisze, co] in STEROWANIE[jak]" :key="co">
-          <span>{{ co }}</span> <span class="kaps"><kbd v-for="k in klawisze" :key="k">{{ k }}</kbd></span>
+          <span>{{ tr(co) }}</span> <span class="kaps"><kbd v-for="k in klawisze" :key="k">{{ tr(k) }}</kbd></span>
         </li>
       </ul>
       <template v-if="jak === 'pad'">
-        <p v-if="info?.zrodlo === 'hid'" class="odstep">DualSense działa w pełni: wibracje, spusty i światło.</p>
+        <p v-if="info?.zrodlo === 'hid'" class="odstep">{{ tr('DualSense działa w pełni: wibracje, spusty i światło.') }}</p>
         <p v-else class="odstep">
-          {{ info ? 'Przyciski już działają. Wibracje i spusty wymagają jednej zgody.' : 'Podłącz pada i naciśnij dowolny przycisk.' }}
+          {{
+            info ? tr('Przyciski już działają. Wibracje i spusty wymagają jednej zgody.') : tr('Podłącz pada i naciśnij dowolny przycisk.')
+          }}
         </p>
-        <button v-if="info?.zrodlo !== 'hid'" type="button" class="guzik" @click="polacz"><Ikona znak="pad" /> Połącz DualSense</button>
+        <button v-if="info?.zrodlo !== 'hid'" type="button" class="guzik" @click="polacz">
+          <Ikona znak="pad" /> {{ tr('Połącz DualSense') }}
+        </button>
       </template>
     </section>
 
     <section class="sekcja">
-      <h3>Gra na innym urządzeniu</h3>
-      <p class="odstep">Skopiuj kod i wklej go na drugim urządzeniu. Kto ma kod, ten ma twoją postać, więc nikomu go nie wysyłaj.</p>
+      <h3>{{ tr('Gra na innym urządzeniu') }}</h3>
+      <p class="odstep">
+        {{ tr('Skopiuj kod i wklej go na drugim urządzeniu. Kto ma kod, ten ma twoją postać, więc nikomu go nie wysyłaj.') }}
+      </p>
       <div class="rzad">
-        <button type="button" class="guzik" @click="kopiuj"><Ikona znak="kopiuj" /> Skopiuj kod</button>
+        <button type="button" class="guzik" @click="kopiuj"><Ikona znak="kopiuj" /> {{ tr('Skopiuj kod') }}</button>
         <input
           v-if="pokazany"
           class="pole"
           readonly
           :value="secretKey()"
-          aria-label="Twój kod"
+          :aria-label="tr('Twój kod')"
           @focus="($event.target as HTMLInputElement).select()"
         />
       </div>
@@ -146,21 +195,62 @@ const jak = ref<keyof typeof STEROWANIE>(document.documentElement.dataset.wejsci
           v-model="kod"
           class="pole"
           type="password"
-          placeholder="Kod z innego urządzenia"
-          aria-label="Kod z innego urządzenia"
+          :placeholder="tr('Kod z innego urządzenia')"
+          :aria-label="tr('Kod z innego urządzenia')"
           autocomplete="off"
           @input="pyta = false"
         />
         <button type="submit" class="guzik" :class="{'grozny pelny': pyta}" :disabled="!kod.trim()">
-          {{ pyta ? 'Zamień' : 'Wczytaj' }}
+          {{ pyta ? tr('Zamień') : tr('Wczytaj') }}
         </button>
       </form>
-      <p v-if="pyta" class="uwaga" role="status">Postać z tego urządzenia zniknie. Jeśli ma zostać, najpierw skopiuj jej kod.</p>
+      <p v-if="pyta" class="uwaga" role="status">
+        {{ tr('Postać z tego urządzenia zniknie. Jeśli ma zostać, najpierw skopiuj jej kod.') }}
+      </p>
     </section>
   </Arkusz>
 </template>
 
 <style scoped>
+.kraj {
+  --ikona: 20px;
+  margin-bottom: 9px;
+  font: 730 23px/1.05 var(--napis);
+}
+
+.kraj span {
+  flex: 1;
+}
+
+nav.wybor {
+  flex-wrap: wrap;
+}
+
+nav.wybor a {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 12px;
+  border-radius: 8px;
+  corner-shape: bevel;
+  color: var(--szary);
+  font: 720 20px/1 var(--napis);
+  text-decoration: none;
+}
+
+nav.wybor a:hover {
+  color: var(--druk);
+}
+
+nav.wybor a[aria-current] {
+  background: #fff;
+  color: var(--druk);
+  box-shadow: 0 3px 0 var(--linia);
+}
+
 .suwak {
   display: grid;
   grid-template-columns: 112px 1fr;

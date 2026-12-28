@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {nextTick, ref} from 'vue'
 import {openPanel} from '../state.ts'
+import Flaga from './Flaga.vue'
 import Ikona from './Ikona.vue'
 
 /**
@@ -10,6 +11,8 @@ import Ikona from './Ikona.vue'
 const props = defineProps<{
   tytul: string
   podtytul?: string
+  /** Kraj osoby, o której mówi podtytuł */
+  kraj?: string | undefined
   /** miasto = zielona tablica miejscowości, jak przy drodze */
   rodzaj?: 'stacja' | 'miasto'
   szeroki?: boolean
@@ -52,7 +55,7 @@ function zapisz(): void {
       <template v-else>
         <div class="nazwa">
           <h2 :class="{dluga: tytul.length > 18}">{{ tytul }}</h2>
-          <p v-if="podtytul">{{ podtytul }}</p>
+          <p v-if="podtytul">{{ podtytul }} <Flaga :kraj="kraj" za /></p>
         </div>
         <button v-if="zmiana" type="button" class="znak" aria-label="Zmień nazwę" @click="pisz"><Ikona znak="olowek" /></button>
       </template>

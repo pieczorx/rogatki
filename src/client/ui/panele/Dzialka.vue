@@ -8,6 +8,7 @@ import {ownerColor} from '../../render/town.ts'
 import {act, openPanel, serverNow, ui} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
+import Flaga from '../Flaga.vue'
 import Bilet from '../Bilet.vue'
 import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
@@ -81,7 +82,7 @@ const czyja = computed(() => (!kupna.value ? 'Niczyja' : moja.value ? 'Twoja' : 
       <div class="kto">
         <i class="herb" :style="{background: akt ? ownerColor(akt.owner) : '#b9b2a0'}" />
         <p>
-          <strong>{{ czyja }}</strong>
+          <strong>{{ czyja }} <Flaga v-if="!moja" :kraj="akt?.ownerCountry" za /></strong>
           <span v-if="akt && wygasl" class="zle">Akt stracił ważność, więc jest na sprzedaż.</span>
           <span v-else-if="akt"
             >Akt ważny jeszcze {{ ile(dni, 'dzień', 'dni', 'dni') }}{{ akt.price === null ? '' : ', a działka czeka na kupca' }}.</span

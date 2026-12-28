@@ -14,6 +14,8 @@ import type {NowaCecha} from './cecha.ts'
 /** Tabliczki dalej niż tyle pól od środka obrazu i tak są nieczytelne */
 const SEEN = 46
 const MOST = 48
+/** Na tabliczce z ceną ważna jest cena, a własnych działek nie trzeba podpisywać krajem */
+const flagFor = (s: Sign): string | undefined => (s.price === null && s.owner !== ui.me?.id ? s.ownerCountry : undefined)
 
 interface Board {
   sign: Sign
@@ -121,7 +123,7 @@ export const ziemia: NowaCecha = ({scene, self}) => {
       }
       for (const b of boards) {
         // Trzyma napis w pamięci tekstur, dopóki go widać
-        setLabel(b.sprite, b.text, b.style, ownerColor(b.sign.owner))
+        setLabel(b.sprite, b.text, b.style, ownerColor(b.sign.owner), flagFor(b.sign))
         sizeLabel(b.sprite, grow)
         b.sprite.position.set(b.sign.x, b.stake.position.y + 0.3 + b.sprite.scale.y * 0.5, b.sign.y)
       }

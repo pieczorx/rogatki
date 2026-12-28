@@ -3,6 +3,7 @@ import {computed, onMounted, ref} from 'vue'
 import type {RankingRow} from '../../../shared/protocol.ts'
 import {act, ui} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
+import Flaga from '../Flaga.vue'
 import Bryla from '../Bryla.vue'
 import {zlNaMinute} from '../budynki.ts'
 import {ile, kwota, liczba} from '../slowa.ts'
@@ -33,7 +34,7 @@ const podium = computed(() => [lista.value[1], lista.value[0], lista.value[2]].f
       <ol v-if="podium.length" class="podium niebo" aria-label="Podium">
         <li v-for="{r, nr} in podium" :key="r.id" :class="[`m${nr}`, {ja: r.id === ui.me?.id}]">
           <Bryla v-if="nr === 1" znak="ranking" :wys="58" />
-          <span class="kto">{{ r.name }}</span>
+          <span class="kto"><Flaga :kraj="r.country" /> {{ r.name }}</span>
           <b class="ile liczba">{{ napis(r) }}</b>
           <span class="stopien liczba">{{ nr }}</span>
         </li>
@@ -48,7 +49,7 @@ const podium = computed(() => [lista.value[1], lista.value[0], lista.value[2]].f
       <li v-for="{r, nr} in lista.slice(3)" :key="r.id" class="wiersz" :class="{ja: r.id === ui.me?.id}">
         <b class="nr liczba">{{ nr }}</b>
         <span class="osoba"
-          >{{ r.name }}
+          ><Flaga :kraj="r.country" /> {{ r.name }}
           <small>poziom {{ r.level }}{{ r.towns && co !== 'towns' ? `, ${ile(r.towns, 'miasto', 'miasta', 'miast')}` : '' }}</small></span
         >
         <b class="liczba">{{ napis(r) }}</b>

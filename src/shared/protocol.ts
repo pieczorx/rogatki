@@ -24,10 +24,16 @@ export const TILE_RECORD = 7
 
 // --- Opisy rzeczy w świecie ---
 
-export interface PlayerInfo {
-  id: number
+/** To, co gracz mówi o sobie */
+export interface Profile {
   name: string
   look: Look
+  /** Kod kraju z `kraje.ts`; pusty, gdy ktoś woli nie mówić */
+  country: string
+}
+
+export interface PlayerInfo extends Profile {
+  id: number
   level: number
   x: number
   y: number
@@ -119,7 +125,7 @@ export interface TownInfo {
 /** Pełny opis miasta do jego panelu */
 export interface TownDetails extends TownInfo {
   /** Do kogo należy miejscowość, od największej części */
-  shares: {id: number; name: string; value: number}[]
+  shares: {id: number; name: string; country: string; value: number}[]
   housing: number
   jobs: number
   /** Ile z tych miejsc pracy jest obsadzonych */
@@ -216,10 +222,8 @@ export interface AutoInfo {
   alarm?: boolean
 }
 
-export interface Friend {
+export interface Friend extends Profile {
   id: number
-  name: string
-  look: Look
   online: boolean
   /** Gdzie teraz jest; tylko znajomi w grze */
   at?: {x: number; y: number}
@@ -282,6 +286,7 @@ export interface BuildingDetails {
   type: string
   owner: number | null
   ownerName: string
+  ownerCountry: string
   /** Ilu ludzi tu mieszka albo pracuje, i na ilu jest miejsce */
   people: number
   room: number
@@ -536,6 +541,7 @@ export interface Catch {
 export interface RankingRow {
   id: number
   name: string
+  country: string
   level: number
   money: number
   passengers: number
@@ -586,7 +592,7 @@ export interface Welcome {
   seed: number
   time: number
   me: Me
-  profile: {name: string; look: Look}
+  profile: Profile
   /** Odkryte kawałki */
   explored: number[]
   towns: TownInfo[]
@@ -629,7 +635,7 @@ export interface ServerEvents {
   odkryte: (chunks: number[]) => void
   efekt: (effect: Effect) => void
   dymek: (toast: Toast) => void
-  czat: (from: number, name: string, text: string) => void
+  czat: (from: number, name: string, text: string, country: string) => void
   online: (count: number) => void
   /** Zapowiedź z megafonu */
   megafon: (text: Msg) => void
@@ -652,7 +658,8 @@ export interface SocketEvents {
 }
 
 export interface ClientEvents {
-  wejdz: (key: string, profile: {name: string; look: Look}) => void
+  /** `edited`: na ekranie startowym coś zmieniono, więc znana już postać też ma się przebrać */
+  wejdz: (key: string, profile: Profile & {edited?: boolean}) => void
   /** Pozycja i to, czy biegnie */
   idz: (x: number, y: number, run: boolean) => void
   jedz: (drive: Drive) => void
@@ -664,6 +671,6 @@ export interface ClientEvents {
   kto: (players: number[], trains: number[], autos: number[]) => void
   /** Tory i drogi w odkrytych kawałkach, na minimapę: bit 0 kolej, 1 tramwaj, 2 droga */
   mapa: (chunks: number[], done: (chunks: [number, Uint8Array][]) => void) => void
-  profil: (profile: {name: string; look: Look}) => void
+  profil: (profile: Profile) => void
   napisz: (text: string) => void
 }

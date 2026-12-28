@@ -9,6 +9,7 @@ import {
   Vector3,
   type WebGLRenderer
 } from 'three'
+import {flagOf} from '../../shared/kraje.ts'
 import {isRock} from '../../shared/worldgen.ts'
 import {world} from '../world.ts'
 
@@ -82,8 +83,38 @@ function crest(ctx: CanvasRenderingContext2D, x: number, y: number, h: number, c
   ctx.restore()
 }
 
-function draw(text: string, style: LabelStyle, accent: string): Drawn {
-  const key = `${style}|${accent}|${text}`
+/** Narysowane flagi; null = jeszcze się wczytuje. Pobiera się tylko te, których właściciele naprawdę stoją w okolicy. */
+const flags = new Map<string, HTMLCanvasElement | null>()
+const FLAG = {w: 96, h: 64}
+
+/** Kod flagi, którą da się już narysować, albo pusty napis */
+function flagReady(country: string | undefined): string {
+  if (!country) return ''
+  const known = flags.get(country)
+  if (known === undefined) void loadFlag(country)
+  return known ? country : ''
+}
+
+async function loadFlag(country: string): Promise<void> {
+  flags.set(country, null)
+  try {
+    const svg = await (await fetch(flagOf(country))).text()
+    const image = new Image(FLAG.w, FLAG.h)
+    // Bez wymiarów w pliku Firefox nie rysuje SVG na płótnie
+    image.src = `data:image/svg+xml,${encodeURIComponent(svg.replace('<svg', `<svg width="${FLAG.w}" height="${FLAG.h}"`))}`
+    await image.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = FLAG.w
+    canvas.height = FLAG.h
+    canvas.getContext('2d')!.drawImage(image, 0, 0, FLAG.w, FLAG.h)
+    flags.set(country, canvas)
+  } catch {
+    // Bez flagi zostaje samo imię
+  }
+}
+
+function draw(text: string, style: LabelStyle, accent: string, flag = ''): Drawn {
+  const key = `${style}|${accent}|${flag}|${text}`
   const known = textures.get(key)
   if (known) {
     known.used = performance.now()
@@ -101,8 +132,10 @@ function draw(text: string, style: LabelStyle, accent: string): Drawn {
   ctx.font = small
   const extra = note ? ctx.measureText(note).width + 8 * SCALE : 0
   const mark = style === 'miasto' ? look.size * 0.95 * SCALE : 0
+  const flagTall = flag ? Math.round(look.size * 0.68 * SCALE) : 0
+  const flagWide = flagTall * (FLAG.w / FLAG.h)
   const pad = (look.back ? 10 : 5) * SCALE
-  const w = Math.ceil(wide + extra + (mark ? mark + 3 * SCALE : 0)) + pad * 2
+  const w = Math.ceil(wide + extra + (mark ? mark + 3 * SCALE : 0) + (flag ? flagWide + 6 * SCALE : 0)) + pad * 2
   const h = Math.ceil(look.size * 1.02 * SCALE) + pad * (look.back ? 0.9 : 1.4)
   const around = look.back ? HALO : 0
   const tail = style === 'krzyk' ? TAIL : 0
@@ -158,6 +191,15 @@ function draw(text: string, style: LabelStyle, accent: string): Drawn {
   if (mark) {
     crest(ctx, x + mark * 0.4, h / 2, mark, accent)
     x += mark + 3 * SCALE
+  }
+  if (flag) {
+    // Ramka w kolorze obwódki liter: bez niej białe flagi zlewałyby się ze śniegiem i z tabliczką
+    const rim = (look.outline ? 1.6 : 0.8) * SCALE
+    const top = Math.round((h - flagTall) / 2)
+    ctx.fillStyle = look.outline ?? look.frame ?? look.color
+    ctx.fillRect(x - rim, top - rim, flagWide + rim * 2, flagTall + rim * 2)
+    ctx.drawImage(flags.get(flag)!, x, top, flagWide, flagTall)
+    x += flagWide + 6 * SCALE
   }
   const print = (what: string, size: string, at: number, color: string): void => {
     ctx.font = size
@@ -279,26 +321,29 @@ function fit(this: Sprite, renderer: WebGLRenderer, _s: unknown, camera: Camera)
 }
 
 /** Napis zawsze przodem do kamery */
-export function label(text: string, style: LabelStyle, accent = '#8a8a86'): Sprite {
+export function label(text: string, style: LabelStyle, accent = '#8a8a86', country?: string): Sprite {
   const over = style === 'krzyk' || style === 'zarobek' || style === 'strata'
   const sprite = new Sprite(new SpriteMaterial({transparent: true, depthTest: !over, depthWrite: false, fog: false}))
   // Warstwa napisów rysuje się po obróbce obrazu, więc litery są zawsze ostre
   sprite.layers.set(1)
   sprite.renderOrder = over ? 7 : 5
   sprite.onBeforeRender = fit as Sprite['onBeforeRender']
-  setLabel(sprite, text, style, accent)
+  setLabel(sprite, text, style, accent, country)
   return sprite
 }
 
-export function setLabel(sprite: Sprite, text: string, style: LabelStyle, accent = '#8a8a86'): void {
-  if (sprite.userData.text === text && sprite.userData.style === style && sprite.userData.accent === accent) {
-    draw(text, style, accent)
+/** `country`: flaga przed imieniem. Dorysowuje się sama, gdy tylko się wczyta. */
+export function setLabel(sprite: Sprite, text: string, style: LabelStyle, accent = '#8a8a86', country?: string): void {
+  const flag = flagReady(country)
+  const {userData: old} = sprite
+  if (old.text === text && old.style === style && old.accent === accent && old.flag === flag) {
+    draw(text, style, accent, flag)
     return
   }
-  const {texture, ratio} = draw(text, style, accent)
+  const {texture, ratio} = draw(text, style, accent, flag)
   sprite.material.map = texture
   sprite.material.needsUpdate = true
-  sprite.userData = {text, style, accent, ratio}
+  sprite.userData = {text, style, accent, flag, ratio}
   const {tall} = LOOKS[style]
   sprite.scale.set(tall * ratio, tall, 1)
 }

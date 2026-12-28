@@ -162,6 +162,8 @@ export class Nawigacja {
   #zapamietaj(cel: EventTarget | null): void {
     const kontener = this.kontener()
     if (!kontener || !(cel instanceof HTMLElement) || !kontener.contains(cel)) return
+    // Okno samo stawia sobie fokus, ale na zwykłym ekranie to zawsze ruch gracza: po zamknięciu okna wraca tam, gdzie był
+    if (!kontener.matches(OKNO)) this.#odwiedzone.add(kontener)
     this.#pamiec.set(kontener, {element: cel, numer: Math.max(0, this.elementy(kontener).indexOf(cel))})
   }
 
@@ -207,7 +209,10 @@ export class Nawigacja {
       if (aktywny) this.#kliknij(aktywny)
       else this.ustawPoczatek(kontener)
     } else if (przycisk === 'kolko') {
-      this.#opcje.cofnij?.()
+      // Okno przeglądarki samo zamyka się na Esc, ale o kółku nic nie wie
+      const okno = kontener.closest('dialog')
+      if (okno) okno.close()
+      else this.#opcje.cofnij?.()
     } else if (przycisk === 'l1' || przycisk === 'r1') {
       this.#zakladka(kontener, przycisk === 'r1' ? 1 : -1)
     }

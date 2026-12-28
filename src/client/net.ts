@@ -2,7 +2,7 @@ import {io, type Socket} from 'socket.io-client'
 import * as parser from 'socket.io-msgpack-parser'
 import {tileKey} from '../shared/geo.ts'
 import {distanceToTile, type Motion, poseAt, roomAhead} from '../shared/motion.ts'
-import type {ClientEvents, Drive, ServerEvents, SocketEvents} from '../shared/protocol.ts'
+import type {ClientEvents, Drive, Profile, ServerEvents, SocketEvents} from '../shared/protocol.ts'
 import {say} from '../shared/i18n/tlumacz.ts'
 import {bytes, readWire} from '../shared/wire.ts'
 import {announce, bite, endRace, lostRod, party, setRace} from './party.ts'
@@ -121,13 +121,15 @@ function move(data: Uint8Array): void {
   askWho()
 }
 
+const said = (): Profile => ({name: profile.name, look: {...profile.look}, country: profile.country})
+
 export function connect(): void {
   if (socket) return
   ui.phase = 'laczenie'
   const s: Socket<SocketEvents, ClientEvents> = io({transports: ['websocket'], parser, reconnectionDelay: 400, reconnectionDelayMax: 4000})
   socket = s
 
-  s.on('connect', () => s.emit('wejdz', secretKey(), {name: profile.name, look: {...profile.look}}))
+  s.on('connect', () => s.emit('wejdz', secretKey(), {...said(), edited: profile.edited}))
   s.on('disconnect', reason => {
     if (ui.phase === 'gra') ui.phase = 'rozlaczono'
     // Serwer rozłącza sam tylko wtedy, gdy ta sama osoba weszła z innej karty: ponowne łączenie wyrzuciłoby tamtą
@@ -141,7 +143,7 @@ export function connect(): void {
     ui.clockShift = welcome.time - Date.now()
     ui.me = welcome.me
     // Serwer pamięta, co się naprawdę ma w szafie
-    Object.assign(profile, welcome.profile)
+    Object.assign(profile, welcome.profile, {edited: false})
     ui.online = welcome.online
     party.event = welcome.event
     party.race = party.rod = null
@@ -174,7 +176,7 @@ actions.chat = text => void socket?.emit('napisz', text)
 export const sendWalk = (x: number, y: number, run: boolean): void => void socket?.volatile.emit('idz', x, y, run)
 export const sendAuto = (x: number, y: number, angle: number, v: number): void => void socket?.volatile.emit('kieruj', x, y, angle, v)
 export const sendDrive = (drive: Drive): void => void socket?.emit('jedz', drive)
-export const sendProfile = (): void => void socket?.emit('profil', {name: profile.name, look: {...profile.look}})
+export const sendProfile = (): void => void socket?.emit('profil', said())
 
 /** Tory i drogi w kawałkach poza okolicą, na mapę */
 export const askMap = (chunks: number[]): Promise<[number, Uint8Array][]> =>

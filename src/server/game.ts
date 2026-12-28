@@ -3,6 +3,7 @@ import {type Msg, msg, translate} from '../shared/i18n/tlumacz.ts'
 import {EXPLORE_REWARD, levelFor, OFFLINE_MS, RUN_SPEED, SIGHT, START_MONEY, SWIM_SPEED} from '../shared/balance.ts'
 import {affordableLook, type Buffs, perkOf, traitOf} from '../shared/catalog/rzeczy.ts'
 import {cleanLook, cleanName, DEFAULT_LOOK, type GearId, GEARS} from '../shared/characters.ts'
+import {cleanCountry} from '../shared/kraje.ts'
 import type {WorldEvent} from '../shared/events.ts'
 import {CHUNK, chunkAt, chunkKey, chunkOf, clamp, DX, DY, hasDir, inChunks, inWorld, SIDES, tileKey, toChunk} from '../shared/geo.ts'
 import {bridgeType, bridgeUnder} from '../shared/catalog/mosty.ts'
@@ -18,6 +19,7 @@ import {
   type Drive,
   type Me,
   type PlayerInfo,
+  type Profile,
   type StationInfo,
   TICK_MS,
   type Toast,
@@ -116,6 +118,9 @@ export interface Session {
 
 const HORN_MS = 400
 
+/** Co o sobie mówi przeglądarka; każde pole może być czymkolwiek albo może go nie być */
+export type Claims = Partial<Record<keyof Profile, unknown>>
+
 export class Game {
   readonly world: World
   readonly network: Network
@@ -172,11 +177,15 @@ export class Game {
   // --- Wejście i wyjście ---
 
   /** `key` to skrót klucza z przeglądarki. Ten sam klucz oddaje tę samą postać. */
-  join(key: string, profile: {name: unknown; look: unknown}): Player {
+  join(key: string, profile: Claims & {edited?: unknown}): Player {
     const known = this.world.playersByKey.get(key)
     let player = known === undefined ? undefined : this.world.players.get(known)
-    if (player) comeBack(this, player)
-    else {
+    if (player) {
+      comeBack(this, player)
+      if (profile.edited === true) this.#dress(player, profile)
+      // Kto grał, zanim zaczęliśmy pytać o kraj, dostaje ten z ekranu startowego
+      else if (player.country === undefined && profile.country !== undefined) player.country = cleanCountry(profile.country)
+    } else {
       spawnVillage(this)
       const spot = this.spawnSpot()
       player = {
@@ -184,6 +193,7 @@ export class Game {
         key,
         name: cleanName(profile.name, 'Gapowicz'),
         look: affordableLook(cleanLook(profile.look ?? DEFAULT_LOOK), [], DEFAULT_LOOK),
+        ...(profile.country !== undefined && {country: cleanCountry(profile.country)}),
         x: spot.x,
         y: spot.y,
         money: START_MONEY,
@@ -235,7 +245,7 @@ export class Game {
       seed: this.world.gen.seed,
       time: this.time,
       me: this.meOf(player),
-      profile: {name: player.name, look: player.look},
+      profile: {name: player.name, look: player.look, country: player.country ?? ''},
       explored: player.explored,
       towns: towns.map(t => this.townInfo(t)),
       online: this.sessions.size,
@@ -769,6 +779,7 @@ export class Game {
       id,
       name,
       look,
+      country: p.country ?? '',
       level,
       x,
       y,
@@ -783,6 +794,10 @@ export class Game {
 
   nameOf(owner: number | null): string {
     return (owner === null ? undefined : this.world.players.get(owner)?.name) ?? ''
+  }
+
+  countryOf(owner: number | null): string {
+    return (owner === null ? undefined : this.world.players.get(owner)?.country) ?? ''
   }
 
   trainInfo(t: Train): TrainInfo {
@@ -894,11 +909,17 @@ export class Game {
     for (const [key, list] of byChunk) this.out.chunk(key, 'pola', list)
   }
 
-  setProfile(id: number, profile: {name: unknown; look: unknown}): void {
+  #dress(p: Player, {name, look, country}: Claims): void {
+    p.name = cleanName(name, p.name)
+    p.look = affordableLook(cleanLook(look), p.wardrobe, p.look)
+    // Karta otwarta przed nowością nic nie wie o krajach, więc nie może go też skasować
+    if (country !== undefined) p.country = cleanCountry(country)
+  }
+
+  setProfile(id: number, profile: Claims): void {
     const p = this.sessions.get(id)?.player
     if (!p) return
-    p.name = cleanName(profile.name, p.name)
-    p.look = affordableLook(cleanLook(profile.look), p.wardrobe, p.look)
+    this.#dress(p, profile)
     this.world.touch('gracz', p)
     this.out.chunk(chunkAt(p.x, p.y), 'gracze', [this.playerInfo(p)])
   }
@@ -936,7 +957,7 @@ export class Game {
   say(id: number, text: unknown): void {
     const p = this.sessions.get(id)?.player
     const clean = cleanName(text, '', 140)
-    if (p && clean) this.out.all('czat', p.id, p.name, clean)
+    if (p && clean) this.out.all('czat', p.id, p.name, clean, p.country ?? '')
   }
 
   /** Środek czoła pociągu w świecie */

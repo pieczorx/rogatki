@@ -9,6 +9,7 @@ import {act, actions, openPanel, phone, serverNow, toast, ui} from '../../state.
 import Bilet from '../Bilet.vue'
 import Bryla from '../Bryla.vue'
 import type {NazwaBryly} from '../bryly.ts'
+import Flaga from '../Flaga.vue'
 import Ikona from '../Ikona.vue'
 import Pewne from '../Pewne.vue'
 import Rzecz from '../Rzecz.vue'
@@ -207,7 +208,7 @@ const tytul = computed(() => {
           <h3>Ktoś zostawia numer</h3>
           <ul>
             <li v-for="z in stan.asks" :key="z.id" class="osoba">
-              <Twarz :look="z.look" :kolor="kolorZnajomego(z.id)" /> <strong>{{ z.name }}</strong>
+              <Twarz :look="z.look" :kolor="kolorZnajomego(z.id)" /> <strong><Flaga :kraj="z.country" /> {{ z.name }}</strong>
               <button type="button" class="guzik" @click="act({t: 'przyjmij', player: z.id, ok: true})">Zapisz</button>
             </li>
           </ul>
@@ -221,7 +222,10 @@ const tytul = computed(() => {
         <button v-if="noweSms" type="button" class="powiadomienie" @click="pisz(stan!.sms.findLast(s => s.fresh)!.with)">
           <Ikona znak="czat" />
           <span
-            ><b>{{ stan!.friends.find(f => f.id === stan!.sms.findLast(s => s.fresh)!.with)?.name }}</b>
+            ><b
+              ><Flaga :kraj="stan!.friends.find(f => f.id === stan!.sms.findLast(s => s.fresh)!.with)?.country" />
+              {{ stan!.friends.find(f => f.id === stan!.sms.findLast(s => s.fresh)!.with)?.name }}</b
+            >
             {{ stan!.sms.findLast(s => s.fresh)!.text }}</span
           >
         </button>
@@ -242,7 +246,7 @@ const tytul = computed(() => {
           <button type="button" aria-label="Wstecz" @click="ekran = WSTECZ[ekran]"><Ikona znak="wstecz" /></button>
           <Twarz v-if="ekran === 'rozmowa' && osoba" :look="osoba.look" :kolor="kolorZnajomego(osoba.id)" :wys="42" />
           <div>
-            <h2>{{ tytul }}</h2>
+            <h2>{{ tytul }} <Flaga v-if="ekran === 'rozmowa'" :kraj="osoba?.country" za /></h2>
             <small v-if="ekran === 'rozmowa' && osoba" :class="{jest: osoba.online}">{{ osoba.online ? 'w grze' : 'poza grą' }}</small>
           </div>
           <button v-if="ekran === 'rozmowa' && osoba" type="button" aria-label="Opcje" :aria-expanded="opcje" @click="opcje = !opcje">
@@ -256,7 +260,7 @@ const tytul = computed(() => {
             <button type="button" class="osoba" :data-start="i === 0 || undefined" @click="pisz(z.id)">
               <Twarz :look="z.look" :kolor="kolorZnajomego(z.id)" :online="z.online" />
               <span class="kto"
-                ><strong>{{ z.name }}</strong>
+                ><strong><Flaga :kraj="z.country" /> {{ z.name }}</strong>
                 <span class="skrot" :class="{nowa: swieze(z.id)}">{{ ostatnia(z.id)?.text ?? 'Jeszcze cisza na łączach' }}</span></span
               >
               <b v-if="swieze(z.id)" class="licznik liczba">{{ swieze(z.id) }}</b>
@@ -305,7 +309,7 @@ const tytul = computed(() => {
             <ul>
               <li v-for="z in stan.asks" :key="z.id" class="osoba prosi">
                 <Twarz :look="z.look" :kolor="kolorZnajomego(z.id)" />
-                <strong>{{ z.name }}</strong>
+                <strong><Flaga :kraj="z.country" /> {{ z.name }}</strong>
                 <button type="button" class="guzik pelny" @click="act({t: 'przyjmij', player: z.id, ok: true})">Zapisz</button>
                 <button type="button" class="guzik" aria-label="Odrzuć" @click="act({t: 'przyjmij', player: z.id, ok: false})">
                   <Ikona znak="zamknij" />
@@ -318,7 +322,7 @@ const tytul = computed(() => {
               <button type="button" class="osoba" :data-start="i === 0 || undefined" @click="pisz(z.id)">
                 <Twarz :look="z.look" :kolor="kolorZnajomego(z.id)" :online="z.online" />
                 <span class="kto"
-                  ><strong>{{ z.name }}</strong>
+                  ><strong><Flaga :kraj="z.country" /> {{ z.name }}</strong>
                   <span v-if="z.shelf?.length" class="gablota">
                     <Rzecz v-for="r in z.shelf.slice(0, 5)" :id="r" :key="r" :wys="32" :opis="ITEMS.get(r)?.name" />
                     <b v-if="z.shelf.length > 5">+{{ z.shelf.length - 5 }}</b>
@@ -334,7 +338,7 @@ const tytul = computed(() => {
             <h3>Zablokowane</h3>
             <ul>
               <li v-for="z in stan.blocked" :key="z.id" class="osoba">
-                <Twarz :look="z.look" kolor="#9aa3b5" /> <strong>{{ z.name }}</strong>
+                <Twarz :look="z.look" kolor="#9aa3b5" /> <strong><Flaga :kraj="z.country" /> {{ z.name }}</strong>
                 <button type="button" class="guzik" @click="act({t: 'zablokuj', player: z.id, on: false})">Odblokuj</button>
               </li>
             </ul>

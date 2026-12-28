@@ -131,7 +131,7 @@ export class People {
     let p = this.#puppets.get(w.info.id)
     const key = lookKey(look)
     if (!p) {
-      const name = label(w.info.name, 'gracz')
+      const name = label(w.info.name, 'gracz', undefined, w.info.country)
       this.#scene.add(name)
       p = {
         actor: new Actor(look, w.info.id),
@@ -153,7 +153,7 @@ export class People {
       p.actor.dress(look)
       p.actor.trick('podskok')
     }
-    setLabel(p.name, w.info.name, 'gracz')
+    setLabel(p.name, w.info.name, 'gracz', undefined, w.info.country)
     const title = w.info.title ? titleOf(w.info.title).name : null
     if (title && !p.title) this.#scene.add((p.title = label(title, 'gracz')))
     else if (title) setLabel(p.title!, title, 'gracz')
