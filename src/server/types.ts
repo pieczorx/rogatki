@@ -44,6 +44,10 @@ export interface Hobby {
   shops: number[]
   /** Ułamki złotówek z czynszu, które jeszcze się nie uzbierały */
   owed: number
+  /** Rzecz, którą się chwali */
+  show: string | null
+  /** Kto ma zakaz proszenia o numer */
+  blocked: number[]
 }
 
 /** Zapisy sprzed nowości nie mają tych pól */
@@ -69,7 +73,9 @@ export const freshHobby = (): Hobby => ({
   sms: [],
   unread: 0,
   shops: [],
-  owed: 0
+  owed: 0,
+  show: null,
+  blocked: []
 })
 
 export interface Player extends Hobby {
@@ -237,6 +243,14 @@ export interface Delivery {
   to: number
   arrives: number
   state: 'pakowanie' | 'w-drodze' | 'czeka'
+  /** Kiedy wyjeżdża ze sklepu */
+  leaves: number
+  /** Pole przed drzwiami, na którym leży paczka */
+  x: number
+  y: number
+  /** Cena bez prowizji i sama prowizja: ta trafia do sklepu dopiero, gdy ktoś odbierze */
+  paid: number
+  cut: number
 }
 
 /** Znika przy restarcie: kierowca przez ten czas zdąży się zorientować */

@@ -1,4 +1,5 @@
 import {reactive, watch} from 'vue'
+import {pieces, wearable} from '../shared/catalog/rzeczy.ts'
 import {ANIMAL_IDS, cleanLook, cleanName, DEFAULT_LOOK, FUR_COUNT, GLASSES, HATS, type Look, OUTFITS} from '../shared/characters.ts'
 
 const PROFILE = 'rogatki-profil'
@@ -8,13 +9,19 @@ const pick = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.
 
 const NAMES = ['Gapowicz', 'Zwrotniczy', 'Kasa nr 3', 'Semafor', 'Podkład', 'Dróżnik', 'Bagaż', 'Pan z Kanapką', 'Rozkład', 'Peron 4a']
 
-export const randomLook = (): Look => ({
-  animal: pick(ANIMAL_IDS),
-  fur: Math.floor(Math.random() * FUR_COUNT),
-  hat: pick(Object.keys(HATS)) as Look['hat'],
-  glasses: Math.random() < 0.45 ? 'brak' : (pick(Object.keys(GLASSES)) as Look['glasses']),
-  outfit: pick(Object.keys(OUTFITS)) as Look['outfit']
-})
+/** Losuje z tego, co się ma w szafie. `all` to przechodnie ze sceny: oni za nic nie płacą. */
+export function randomLook(all = false, wardrobe: readonly string[] = []): Look {
+  const look = (): Look => ({
+    animal: pick(ANIMAL_IDS),
+    fur: Math.floor(Math.random() * FUR_COUNT),
+    hat: pick(Object.keys(HATS)) as Look['hat'],
+    glasses: Math.random() < 0.45 ? 'brak' : (pick(Object.keys(GLASSES)) as Look['glasses']),
+    outfit: pick(Object.keys(OUTFITS)) as Look['outfit']
+  })
+  let made = look()
+  while (!all && !pieces(made).every(p => wearable(p, wardrobe))) made = look()
+  return made
+}
 
 function readStore(name: string): string | null {
   try {

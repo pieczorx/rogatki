@@ -29,7 +29,9 @@ export type Panel =
   | {kind: 'kram'; id: number}
   | {kind: 'auto'; id: number}
   | {kind: 'auta'}
-  | {kind: 'telefon'}
+  /** `with` otwiera od razu rozmowę ze znajomym */
+  | {kind: 'telefon'; with?: number}
+  | {kind: 'plecak'}
   | {kind: 'drogi'}
   | {kind: 'mosty'}
 
