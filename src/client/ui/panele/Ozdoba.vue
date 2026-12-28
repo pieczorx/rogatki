@@ -5,6 +5,7 @@ import {colorOf, ozdobaType} from '../../../shared/catalog/ozdoby.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {SCENE_REACH} from '../../../shared/ozdoby.ts'
 import type {OzdobaInfo} from '../../../shared/protocol.ts'
+import {vulgar} from '../../../shared/slownictwo.ts'
 import {EFEKTY, type EfektId, SCENY, type ScenaId} from '../../../shared/swiatlo.ts'
 import {act, openPanel, ui, useTool} from '../../state.ts'
 import {world} from '../../world.ts'
@@ -24,6 +25,7 @@ const moja = computed(() => o.value?.owner === ui.me?.id)
 const kolor = computed(() => o.value?.color ?? (typ.value ? colorOf(typ.value) : '#ffffff'))
 const efekt = computed((): EfektId => o.value?.effect ?? typ.value?.light?.effect ?? 'brak')
 const napis = ref(o.value?.text ?? '')
+const brzydki = computed(() => vulgar(napis.value))
 
 // --- Zmiany widać od razu, a serwer dostaje je dopiero, gdy palec się zatrzyma ---
 
@@ -54,6 +56,8 @@ function zmien(z: Zmiana): void {
   clearTimeout(zegar)
   zegar = window.setTimeout(() => void wyslij(), 260)
 }
+/** Serwer i tak by odmówił, więc brzydkie słowo zostaje w polu, a na tabliczkę nie trafia nawet na chwilę */
+const pisz = (): void => void (brzydki.value || zmien({text: napis.value.replaceAll('\n', ' ')}))
 const maluj = (color: string): void => {
   zmien({color, ...(o.value?.off && {off: false})})
   // Następna taka sama lampka będzie już w tym kolorze
@@ -132,11 +136,13 @@ function jeszczeJedna(): void {
             :placeholder="tr('Co ma być napisane')"
             :aria-label="tr('Napis')"
             enterkeyhint="done"
-            @input="zmien({text: napis.replaceAll('\n', ' ')})"
+            :aria-invalid="brzydki"
+            @input="pisz"
             @keydown.stop
             @keydown.enter.prevent="wyslij()"
           />
-          <p class="cicho liczba">{{ napis.length }}/{{ typ.text }}</p>
+          <p v-if="brzydki" class="uwaga" role="alert">{{ tr('Tego na tablicy nie napiszemy. Dzieci czytają.') }}</p>
+          <p v-else class="cicho liczba">{{ napis.length }}/{{ typ.text }}</p>
         </form>
       </section>
 
@@ -215,6 +221,10 @@ textarea.pole {
   display: block;
   padding-top: 11px;
   resize: none;
+}
+
+form .uwaga {
+  margin-top: 6px;
 }
 
 form .cicho {

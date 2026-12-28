@@ -46,6 +46,7 @@ import {
   type Town,
   type Train
 } from './types.ts'
+import type {Zakup} from './zakupy.ts'
 
 type LayerName = 'rail' | 'tram' | 'road' | 'wire' | 'surface'
 const LAYERS: readonly LayerName[] = ['rail', 'tram', 'road', 'wire', 'surface']
@@ -168,6 +169,8 @@ export class World implements TileView, LandView {
   readonly deliveries = new Map<number, Delivery>()
   readonly statki = new Map<number, Statek>()
   readonly ozdoby = new Map<number, Ozdoba>()
+  /** Zapłacone prawdziwymi pieniędzmi i to, co jeszcze czeka na wpłatę */
+  readonly zakupy = new Map<number, Zakup>()
 
   readonly buildingGrid = new Grid()
   readonly stationGrid = new Grid()
@@ -204,6 +207,13 @@ export class World implements TileView, LandView {
   readonly industry = new Set<number>()
   /** Policzone sumy budynków miasta; kasowane po każdej zmianie zabudowy */
   readonly townSums = new Map<number, TownSums>()
+
+  /** Pole drogi -> do kiedy jest odśnieżone; nie trafia do bazy, bo śnieg i tak spadnie znowu */
+  readonly plowed = new Map<number, number>()
+  /** Dom -> czy stoi blisko wody; woda się nie zmienia, więc liczymy raz */
+  readonly shores = new Map<number, boolean>()
+  /** Zegar gry; bez niego auta jeżdżą jak w zwykły, suchy dzień */
+  now: number | undefined
 
   readonly #chunks = new Map<number, Chunk>()
   readonly #sites = new Set<number>()
@@ -255,6 +265,7 @@ export class World implements TileView, LandView {
       this.#indexStatek(s)
     }
     for (const o of store.all<Ozdoba>('ozdoba')) this.#indexOzdoba(o)
+    for (const z of store.all<Zakup>('zakup')) this.zakupy.set(z.id, z)
     for (const t of store.all<Train>('pociag')) {
       if (t.driver?.kind === 'gracz') t.driver = null
       this.trains.set(t.id, t)
@@ -286,6 +297,11 @@ export class World implements TileView, LandView {
 
   touch(kind: Kind, thing: {id: number}): void {
     this.#touch(kind, thing.id, thing)
+  }
+
+  /** Wykreśla z bazy rzecz, której nie ma w żadnym indeksie świata */
+  forget(kind: Kind, id: number): void {
+    this.#forget(kind, id)
   }
 
   #touch(kind: Kind, id: number, thing: object): void {
@@ -413,6 +429,11 @@ export class World implements TileView, LandView {
     // Najpierw kawałek: złoża i wsie pojawiają się dopiero z nim
     this.#tile(x, y)
     return this.occupied.has(key) || this.deposits.has(key) || this.gen.sightAt(x, y) !== null
+  }
+
+  under(x: number, y: number): BuildingType | undefined {
+    const b = this.buildings.get(this.roofed.get(tileKey(x, y)) ?? -1)
+    return b && buildingType(b.type)
   }
 
   bridgeInfo(x: number, y: number): Bridge | undefined {

@@ -376,7 +376,7 @@ export class Flota {
       l.dust = 0
       const [tx, ty] = [Math.floor(a.x), Math.floor(a.y)]
       // Kurzy się tylko to, co nie jest porządną drogą
-      if (Math.abs(a.v) > 1.6 && (!world.road(tx, ty) || world.surface(tx, ty) === 0 || world.surface(tx, ty) === 2))
+      if (Math.abs(a.v) > 1.6 && env.wet.value < 0.3 && (!world.road(tx, ty) || world.surface(tx, ty) === 0 || world.surface(tx, ty) === 2))
         this.#puffs.add(a.x + c * size.back, l.y! + 0.05, a.y + s * size.back, {
           color: env.snow.value > 0.4 ? '#f2f5f8' : '#cdb994',
           size: 0.09,

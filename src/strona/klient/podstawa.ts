@@ -1,5 +1,6 @@
 import '../style/podstawa.css'
 import {COOKIE} from '../pasek.ts'
+import {zapiszZgode, type Zgoda} from '../reklamy.ts'
 
 /** Wybrany język pamięta cookie, więc pasek z propozycją już nie wraca */
 const remember = (lang: string): void => {
@@ -10,7 +11,8 @@ const remember = (lang: string): void => {
 const note = document.querySelector<HTMLElement>('[data-ciastka]')
 const SEEN = 'rogatki-ciastka'
 try {
-  if (note && !localStorage.getItem(SEEN)) note.hidden = false
+  // Nic nie może leżeć na reklamie, bo kto zamyka to okno, trafiłby w nią palcem
+  if (note && !localStorage.getItem(SEEN) && !document.querySelector('[data-ogloszenie]')) note.hidden = false
 } catch {
   // Przeglądarka bez pamięci nie zapamięta też odpowiedzi, więc nie ma o co pytać
 }
@@ -19,8 +21,35 @@ note?.querySelector('button')?.addEventListener('click', () => {
   localStorage.setItem(SEEN, '1')
 })
 
+// --- Zgoda na reklamy. Okno i odnośnik w stopce wstawia serwer, a gdy reklam nie ma, nie ma też ich. ---
+
+const zgoda = document.querySelector<HTMLElement>('[data-zgoda]')
+if (zgoda?.hasAttribute('data-pyta')) {
+  zgoda.hidden = false
+  // Dwa okna naraz to o jedno za dużo; ciasteczka poczekają na następną stronę
+  if (note) note.hidden = true
+}
+function odpowiedz(wybor: Zgoda): void {
+  zapiszZgode(wybor)
+  // Nowe odwiedziny, bo to serwer decyduje, czy na stronie wolno działać skryptom Google
+  location.reload()
+}
+if (document.querySelector('[data-ogloszenie]'))
+  void import('./ogloszenia.ts')
+    .then(o => o.pokaz())
+    // Bloker albo sieć: w miejscu reklamy zostaje żart
+    .catch(() => undefined)
+
 document.addEventListener('click', e => {
   const at = e.target as Element
+  if (zgoda && at.closest('[data-zmien-zgode]')) {
+    zgoda.hidden = false
+    zgoda.querySelector('button')?.focus()
+    return
+  }
+  const wybor = at.closest<HTMLElement>('[data-odpowiedz]')?.dataset.odpowiedz
+  // Kto sam wrócił do pytania, ten chce przejrzeć szczegóły, więc Google też pyta od nowa
+  if (wybor) odpowiedz(wybor === 'nie' ? 'nie' : zgoda?.hasAttribute('data-pyta') ? 'tak' : 'ponow')
   const lang = at.closest<HTMLElement>('[data-jezyk]')?.dataset.jezyk
   if (lang) remember(lang)
   if (at.closest('[data-zostan]')) {

@@ -1,6 +1,7 @@
 import {REACH, WALK_SPEED} from '../../shared/balance.ts'
 import {chunkAt, distance} from '../../shared/geo.ts'
 import {type Race, RACE_FINISH_REACH, RACE_MAX, RACE_MIN, RACE_NOTICE_MS, RACE_START_REACH, type RacePoint} from '../../shared/races.ts'
+import {skutek} from '../../shared/skutki.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Player, Station} from '../types.ts'
 import {mount} from './fun.ts'
@@ -99,12 +100,14 @@ export function checkFinish(g: Game, p: Player): void {
     records[pair] = {name: p.name, time: r.time, country: p.country ?? ''}
     g.world.note('wyscigi', records)
   }
+  // Po gołoledzi mało kto dobiega, więc nagroda jest większa
+  const sky = skutek('wyscig', g.world.biome(race.to.x, race.to.y), g.time)
   if (place === 1 && rivals > 0) {
-    g.earn(p, 80 + long * 2 + rivals * 40)
+    g.earn(p, Math.round((80 + long * 2 + rivals * 40) * sky))
     g.bump(p, 'wygrane')
     g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'brawo', player: p.id, text: 'Pierwsze miejsce!'})
   } else if (best) {
-    g.earn(p, 40 + long)
+    g.earn(p, Math.round((40 + long) * sky))
     g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'brawo', player: p.id, text: old ? 'Rekord trasy!' : 'Trasa przetarta!'})
   }
   tellRace(g, race)

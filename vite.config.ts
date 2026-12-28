@@ -28,5 +28,6 @@ export default defineConfig({
       input: ['gra.html', ...['podstawa', 'landing', 'wiki', 'baza', 'ranking', 'prawne'].map(id => `src/strona/klient/${id}.ts`)]
     }
   },
-  test: {include: ['tests/**/*.test.ts'], environment: 'node'}
+  // Limit łapie tylko zawieszenie: na zajętym komputerze uczciwy test trwa i 7 sekund, a czas taktu mierzy pomiar.test.ts
+  test: {include: ['tests/**/*.test.ts'], environment: 'node', testTimeout: 30_000}
 })

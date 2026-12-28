@@ -118,6 +118,8 @@ export interface Player extends Hobby {
   seen: number
   /** Po jego torach jeżdżą tylko jego pociągi */
   closed?: boolean
+  /** Zapłacone za wyłączenie reklam; przy łączeniu postaci wystarczy, że miała je jedna */
+  bezReklam?: true
   /** Kiedy rozbił cudze pociągi i do kiedy nie wpuszczają go na cudze tory */
   crashes?: number[]
   bannedUntil?: number
@@ -154,6 +156,7 @@ export interface Train {
   /** Do kiedy stoi po zderzeniu albo na stacji */
   waitUntil: number
   earned: number
+  renamed?: number
 }
 
 export interface Station {
@@ -169,6 +172,10 @@ export interface Station {
   town: number | null
   waiting: Record<string, number>
   cargo: Partial<Record<Goods, number>>
+  built?: number
+  renamed?: number
+  /** Ilu pasażerów się tu przewinęło: od tego zależy cena nowej nazwy */
+  served?: number
 }
 
 export interface Town {
@@ -184,6 +191,7 @@ export interface Town {
   /** Burmistrz */
   owner: number | null
   founded: number
+  renamed?: number
   plots: number[]
   stock: Partial<Record<Goods, number>>
 }

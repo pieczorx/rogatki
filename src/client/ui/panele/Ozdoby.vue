@@ -10,6 +10,7 @@ const pamiec = reactive({polka: 'latarnie' as OzdobaGroup | 'moje' | 'szukaj', s
 import {computed, nextTick, onMounted, ref, useTemplateRef, watch} from 'vue'
 import {colorOf, OZDOBA_LIST, OZDOBY, type OzdobaType} from '../../../shared/catalog/ozdoby.ts'
 import {msg, tr} from '../../../shared/i18n/tlumacz.ts'
+import {vulgar} from '../../../shared/slownictwo.ts'
 import {obrazOzdoby} from '../../render/models/ozdoby/index.ts'
 import {ui, useTool} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
@@ -47,6 +48,7 @@ const wybrany = computed(() => lista.value.find(o => o.id === pamiec.id) ?? list
 
 const kolorZ = (o: OzdobaType): string => (o.tint ? drobiazgi.kolory[o.id] : undefined) ?? colorOf(o)
 const napis = ref('')
+const brzydki = computed(() => !!wybrany.value?.text && vulgar(napis.value))
 
 const katalog = useTemplateRef<HTMLElement>('katalog')
 const pasek = useTemplateRef<HTMLElement>('pasek')
@@ -65,6 +67,7 @@ async function szukaj(): Promise<void> {
 }
 
 function wez(o: OzdobaType): void {
+  if (o.text && vulgar(napis.value)) return
   const kolor = o.tint ? kolorZ(o) : undefined
   zapamietaj(o.id)
   const tekst = o.text ? napis.value.trim().slice(0, o.text) : ''
@@ -210,6 +213,7 @@ const gdzie = (o: OzdobaType): string | null =>
           :opis="uklad.ciasno ? tr(wybrany.name) : tr('Wskaż miejsce')"
           :cena="wybrany.price"
           :poziom="wybrany.level ?? 1"
+          :powod="brzydki ? tr('Tego na tablicy nie napiszemy. Dzieci czytają.') : undefined"
           @kup="wez(wybrany!)"
         />
       </div>

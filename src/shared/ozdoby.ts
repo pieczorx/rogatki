@@ -86,5 +86,5 @@ export function clash(a: OzdobaType, at: Spot, b: OzdobaType, there: Spot): bool
   return far < Math.max(0.5 / SNAP, (a.solid ?? 0) && (b.solid ?? 0) ? a.solid! + b.solid! : 0)
 }
 
-/** Napis na tablicę: bez znaków sterujących i nie dłuższy, niż się zmieści. Jedyne miejsce, przez które przechodzi każdy napis. */
+/** Napis na tablicę: bez znaków sterujących i nie dłuższy, niż się zmieści. O brzydkie słowa pyta serwer w `said`. */
 export const cleanText = (value: unknown, type: OzdobaType): string => cleanName(value, '', type.text ?? 0)
