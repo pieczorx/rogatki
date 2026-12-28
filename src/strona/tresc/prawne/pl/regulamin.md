@@ -52,16 +52,38 @@ Sprzedawca: {sprzedawca}.
 
 Do kupienia są dwie rzeczy i żadna nie daje przewagi w grze. Płacąc, pomagasz utrzymać serwer.
 
-- **Baner z własną grafiką:** {cena-banera}. Jeden baner na zawsze. Możesz go zdjąć, postawić gdzie indziej i zmienić na nim grafikę bez dopłaty.
-- **Gra bez reklam:** {cena-reklam}. Płacisz raz, bez abonamentu.
+- **Baner z własną grafiką:** {cena-banera} za miesiąc. Możesz go zdjąć, postawić gdzie indziej i zmienić na nim grafikę bez dopłaty.
+- **Gra bez reklam:** {cena-reklam}. Płacisz raz i reklamy znikają na zawsze, czyli na tak długo, jak działa gra.
+
+Żaden z tych zakupów nie jest abonamentem. Płacisz raz i nic nie pobierze się samo.
 
 To ceny końcowe. Płacisz na stronie Stripe, a numeru karty nie widzimy. Potwierdzenie przychodzi na e-mail podany przy płatności.
 
-Zakup dostajesz od razu, gdy Stripe potwierdzi wpłatę. Zwykle trwa to kilka sekund, a przy przelewie czasem dłużej. „Na zawsze” znaczy: tak długo, jak działa gra. Zakup należy do postaci, więc kto ją straci, traci też zakup. Kto nie ma 18 lat, niech najpierw zapyta rodzica albo opiekuna.
+Zakup dostajesz od razu, gdy Stripe potwierdzi wpłatę. Zwykle trwa to kilka sekund, a przy przelewie czasem dłużej. Zakup należy do postaci, więc kto ją straci, traci też zakup. Kto nie ma 18 lat, niech najpierw zapyta rodzica albo opiekuna.
 
-**Zmiana zdania.** Przy zakupach w sieci masz zwykle 14 dni na odstąpienie od umowy bez podania powodu. Tutaj w kasie prosisz o dostarczenie zakupu od razu i potwierdzasz, że tracisz przez to to prawo. Bez tej zgody nic nie sprzedamy.
+### Ile trwa miesiąc banera {#miesiac}
 
-**Zwroty.** Jeśli zakup nie działa tak, jak tu napisano, [daj znać]({zgloszenia}). Naprawimy go, a jeśli się nie da, oddamy pieniądze. Wracają w całości, tą samą drogą, zwykle w 5 do 10 dni roboczych, a kupiona rzecz wtedy znika. Gdy ktoś zakwestionuje płatność w banku, rzecz znika na czas sprawdzania.
+- **Rusza**, gdy baner pierwszy raz zobaczą inni, czyli gdy jest i zatwierdzony, i postawiony. Czekanie na zatwierdzenie nic nie kosztuje.
+- **Płynie** potem bez przerwy, także wtedy, gdy zdejmiesz baner, przestawisz go albo zmienisz grafikę.
+- **Kończy się** z końcem dnia, który w następnym miesiącu ma ten sam numer: od 5 marca do 5 kwietnia. Od 31 stycznia trwa do ostatniego dnia lutego. Liczy się czas w Polsce.
+- **Przedłużysz go** za tę samą cenę w panelu banera, najdalej na rok naprzód. Nowy miesiąc zaczyna się tam, gdzie kończy się poprzedni.
+
+Po końcu baner znika z gry, a grafika czeka na przedłużenie jeszcze 60 dni. Potem ją kasujemy.
+
+### Zmiana zdania {#odstapienie}
+
+Od umowy zawartej w sieci można odstąpić w 14 dni bez podania powodu.
+
+- **Baner** to usługa na czas określony. W kasie prosisz, żeby zaczęła się, zanim minie 14 dni. Jeśli potem odstąpisz, zapłacisz tylko za czas, który minął: cenę dzielimy po równo na cały miesiąc, a reszta wraca. Miesiąc, który się jeszcze nie zaczął, wraca w całości. Od wykorzystanego do końca odstąpić już nie można. Każda wpłata ma własne 14 dni.
+- **Gra bez reklam** to treść cyfrowa, którą dostajesz od razu. W kasie zgadzasz się na to i potwierdzasz, że tracisz przez to prawo do odstąpienia. Bez tej zgody nic nie sprzedamy.
+
+Żeby odstąpić, otwórz swój baner w grze, kliknij „Odstąp od umowy” i potwierdź. Możesz też wysłać sprzedawcy zwykłe oświadczenie, na przykład „Odstępuję od umowy o baner z 5 marca”. Pieniądze wracają tą samą drogą, najpóźniej w 14 dni.
+
+Kto odstąpi dwa razy w miesiącu, temu przez kilka tygodni nie sprzedamy następnego banera.
+
+### Gdy coś nie działa {#zwroty}
+
+Jeśli zakup nie działa tak, jak tu napisano, [daj znać]({zgloszenia}). Naprawimy go, a jeśli się nie da, oddamy pieniądze, a kupiona rzecz wtedy zniknie. Wracają tą samą drogą, zwykle w 5 do 10 dni roboczych. Gdy ktoś zakwestionuje płatność w banku, rzecz znika na czas sprawdzania. Gdybyśmy wyłączyli grę, oddamy pieniądze za niewykorzystany czas banerów.
 
 ## Banery graczy {#banery}
 
@@ -75,7 +97,8 @@ Na baner wgrywasz tylko to, do czego masz prawo: własny rysunek, swoje zdjęcie
 
 - Odrzucimy pierwszą grafikę: baner znika, a pieniądze wracają w całości.
 - Odrzucimy tylko zmianę: zostaje stara grafika albo wgrywasz inną. Pieniędzy wtedy nie oddajemy, bo baner dalej jest twój.
-- Odrzucimy trzy banery tej samej osoby: następnych już jej nie sprzedamy.
+- Zdejmiemy baner, który łamie zasady: oddajemy za miesiąc, który trwa, i za wszystkie następne.
+- Pierwszy baner musi przejść, zanim kupisz drugi. Po dwóch odrzuconych kasa z banerami zamyka się, dopóki nie uznamy, że można spróbować znowu.
 
 Coś paskudnego na cudzym banerze? Kliknij go w grze i wybierz „Zgłoś”. Po kilku zgłoszeniach baner znika, dopóki nie obejrzymy go jeszcze raz. Powód każdej odmowy pokazujemy w grze. Kto się z nią nie zgadza, niech [napisze]({zgloszenia}), a sprawdzimy ponownie.
 

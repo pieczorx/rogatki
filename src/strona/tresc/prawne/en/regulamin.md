@@ -52,16 +52,38 @@ Seller: {sprzedawca}.
 
 There are two things to buy, and neither gives you an advantage in the game. By paying, you help keep the server running.
 
-- **A banner with your own picture:** {cena-banera}. One banner, yours for good. You can take it down, put it up somewhere else and change its picture at no extra charge.
-- **The game without adverts:** {cena-reklam}. You pay once. It is not a subscription.
+- **A banner with your own picture:** {cena-banera} per month. You can take it down, put it up somewhere else and change its picture at no extra charge.
+- **The game without adverts:** {cena-reklam}. You pay once and the adverts are gone for good, which means for as long as the game runs.
+
+Neither is a subscription. You pay once and nothing renews by itself.
 
 These are the final prices. You pay on Stripe's own page and we never see your card number. The confirmation goes to the email address you give when paying.
 
-You get what you bought as soon as Stripe confirms the payment. That usually takes a few seconds, although a bank transfer may take longer. "For good" means for as long as the game runs. A purchase belongs to your character, so if you lose the character, you lose the purchase too. If you are under 18, ask a parent or guardian first.
+You get what you bought as soon as Stripe confirms the payment. That usually takes a few seconds, although a bank transfer may take longer. A purchase belongs to your character, so if you lose the character, you lose the purchase too. If you are under 18, ask a parent or guardian first.
 
-**Changing your mind.** When you buy online, you normally have 14 days to cancel without giving a reason. Here, you ask at the till to get your purchase straight away and confirm that this ends your right to cancel. Without that consent we can't sell you anything.
+### How long a banner's month lasts {#miesiac}
 
-**Refunds.** If something you bought doesn't work as described here, [tell us]({zgloszenia}). We will fix it, and if we can't, we will refund you. The money goes back in full, the same way it came, usually within 5 to 10 working days, and what you bought disappears. If somebody disputes a payment with their bank, what they bought is hidden until that is settled.
+- **It starts** when others can first see your banner, so once it is both approved and standing. Waiting for approval costs you nothing.
+- **It then runs** without a break, even if you take the banner down, move it or change the picture.
+- **It ends** at the end of the day with the same number in the next month: from 5 March to 5 April. From 31 January it lasts until the last day of February. Polish time counts.
+- **You can extend it** at the same price from the banner's panel, up to a year ahead. The new month begins where the last one ends.
+
+When the time is up, the banner disappears from the game and the picture waits another 60 days in case you extend it. After that we delete it.
+
+### Changing your mind {#odstapienie}
+
+You can cancel a contract made online within 14 days without giving a reason.
+
+- **A banner** is a service for a fixed period. At the till you ask for it to start before the 14 days are over. If you then cancel, you pay only for the time that has passed: we spread the price evenly over the month and return the rest. A month that hasn't started is refunded in full. A month used to the end can no longer be cancelled. Each payment has its own 14 days.
+- **The game without adverts** is digital content you get straight away. At the till you agree to that and confirm that it ends your right to cancel. Without that consent we can't sell you anything.
+
+To cancel, open your banner in the game, choose "Cancel the contract" and confirm. You can also send the seller a plain statement, such as "I am cancelling the contract for the banner I bought on 5 March". The money goes back the way it came, within 14 days at the latest.
+
+If you cancel twice in a month, we won't sell you another banner for a few weeks.
+
+### When something doesn't work {#zwroty}
+
+If something you bought doesn't work as described here, [tell us]({zgloszenia}). We will fix it, and if we can't, we will refund you and what you bought will disappear. The money goes back the same way it came, usually within 5 to 10 working days. If somebody disputes a payment with their bank, what they bought is hidden until that is settled. If we ever switch the game off, we will refund the unused time on banners.
 
 ## Players' banners {#banery}
 
@@ -75,7 +97,8 @@ Only upload what you have the right to use: your own drawing, your own photo, th
 
 - If we reject the first picture, the banner disappears and you get all your money back.
 - If we only reject a change, the old picture stays or you upload another. There is no refund, because the banner is still yours.
-- If we reject three banners from the same person, we won't sell them any more.
+- If we take down a banner that breaks the rules, we refund the current month and all the following ones.
+- Your first banner has to be approved before you can buy a second. After two rejections the banner till closes until we decide you can try again.
 
 Something nasty on somebody's banner? Click it in the game and choose "Report". After several reports the banner is hidden until we have looked at it again. We show the reason for every refusal in the game. If you disagree, [write to us]({zgloszenia}) and we will check again.
 

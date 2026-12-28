@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import {party} from '../party.ts'
-import {ui} from '../state.ts'
+import {openPanel, ui} from '../state.ts'
 import Ikona from './Ikona.vue'
 
 const ZNAK = {info: 'cel', dobrze: 'gotowe', zle: 'zamknij'} as const
@@ -14,6 +15,9 @@ const ZNAK = {info: 'cel', dobrze: 'gotowe', zle: 'zamknij'} as const
     </li>
     <li v-for="t in ui.toasts" :key="t.id" class="dymek sciete" :class="t.tone">
       <span class="znak"><Ikona :znak="ZNAK[t.tone]" /></span> {{ t.text }}
+      <button v-if="t.baner !== undefined" type="button" class="guzik" @click="openPanel({kind: 'baner', id: t.baner})">
+        {{ tr('Pokaż') }}
+      </button>
     </li>
   </TransitionGroup>
 </template>
@@ -77,6 +81,12 @@ li {
   corner-shape: bevel;
   background: var(--znak);
   color: #fff;
+}
+
+.guzik {
+  flex: none;
+  margin-right: -8px;
+  pointer-events: auto;
 }
 
 .dobrze {
