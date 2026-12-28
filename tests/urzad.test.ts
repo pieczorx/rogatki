@@ -54,6 +54,20 @@ function settlement(g: TestGame, p: Player, name: string, far = 0): Town {
 }
 
 describe('osada założona przez gracza', () => {
+  it('pokazuje wszystkim nowe imię burmistrza, a nie to sprzed miesiąca', () => {
+    const {g, ola} = village()
+    const t = settlement(g, ola, 'Olowo')
+    g.run(4)
+    g.sent.length = 0
+    g.game.setProfile(ola.id, {name: 'Aleksandra', look: ola.look})
+    g.run(4)
+    const told = g.sent.flatMap(({to, event: [name, body]}) => (to === 'wszyscy' && name === 'miasta' ? body : []))
+    expect(told.find(i => i.id === t.id)?.ownerName).toBe('Aleksandra')
+    g.sent.length = 0
+    g.run(4)
+    expect(g.sent.some(({to, event}) => to === 'wszyscy' && event[0] === 'miasta')).toBe(false)
+  })
+
   it('zostaje przy założycielu, choćby ktoś kupił w niej pół ulicy', () => {
     const {g, ola, olek} = village()
     const t = settlement(g, ola, 'Olowo')
