@@ -27,7 +27,7 @@ function village(): {g: TestGame; t: Town; ola: Player; olek: Player} {
   const g = new TestGame()
   const [ola, olek] = [g.join('ola'), g.join('olek')]
   const t = g.world.towns.get(g.world.spawnTown!)!
-  for (const id of [...g.world.townBuildings.get(t.id)!]) {
+  for (const id of g.world.townBuildings.get(t.id)!) {
     const b = g.world.buildings.get(id)!
     if (!VILLAGE_HOMES.includes(b.type)) g.world.removeBuilding(b)
   }

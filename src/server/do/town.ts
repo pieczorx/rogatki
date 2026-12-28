@@ -188,7 +188,7 @@ export function resign(g: Game, p: Player, id: number): undefined {
 
 /** Czas mija także wtedy, gdy nikt niczego nie kupuje: rywalowi doba, a założycielowi tydzień bez gry */
 export function stepOffices(g: Game): void {
-  for (const t of [...g.world.contested]) electMayor(g, t)
+  for (const t of g.world.contested) electMayor(g, t)
 }
 
 /** Ile jeszcze nowy burmistrz ma tylko pilnować tego, co zastał */
