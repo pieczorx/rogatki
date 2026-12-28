@@ -21,9 +21,9 @@ export const NARZEDZIA: readonly Narzedzie[] = [
   {id: 'tory', nazwa: 'Tory', ikona: 'tory', klawisz: '1', reka: {kind: 'tor', layer: 'rail'}},
   {id: 'stacja', nazwa: 'Stacja', ikona: 'stacja', klawisz: '2', reka: {kind: 'stacja', layer: 'rail'}},
   {id: 'budynki', nazwa: 'Budynki', ikona: 'budynki', klawisz: '3', panel: {kind: 'budynki'}},
+  {id: 'dzialka', nazwa: 'Ziemia', ikona: 'granica', klawisz: '0', reka: {kind: 'dzialka'}},
   {id: 'droga', nazwa: 'Droga', ikona: 'droga', klawisz: '4', panel: {kind: 'drogi'}},
   {id: 'most', nazwa: 'Most', ikona: 'most', panel: {kind: 'mosty'}},
-  {id: 'dzialka', nazwa: 'Działka', ikona: 'granica', reka: {kind: 'dzialka'}},
   {id: 'semafor', nazwa: 'Semafor', ikona: 'semafor', reka: {kind: 'semafor'}},
   {id: 'mijanka', nazwa: 'Mijanka', ikona: 'mijanka', reka: {kind: 'mijanka'}},
   {id: 'miasto', nazwa: 'Miasto', ikona: 'miasto', klawisz: '5', blokada: 'miasto', reka: {kind: 'miasto'}},
@@ -44,14 +44,14 @@ export function wybrane(): string | null {
   const t = ui.tool
   if (!t) return ui.panel ? (NARZEDZIA.find(n => n.panel?.kind === ui.panel!.kind)?.id ?? null) : null
   if (t.kind === 'budynek') return 'budynki'
-  if (t.kind === 'dzialki') return 'miasto'
+
   if ((t.kind === 'tor' || t.kind === 'stacja') && t.layer === 'tram') return 'tramwaj'
   return t.kind === 'tor' ? 'tory' : t.kind
 }
 
 export function wez(n: Narzedzie): void {
   if (zamkniete(n)) return
-  if (wybrane() === n.id && ui.tool?.kind !== 'dzialki') {
+  if (wybrane() === n.id) {
     if (ui.tool) useTool(null)
     else openPanel(null)
   } else if (n.reka) {
@@ -90,7 +90,7 @@ export function opisNarzedzia(t: BuildTool): Opis {
     case 'most':
       return {nazwa: bridgeType(t.type).name, ikona: 'most', krok: t.span ? 'Tutaj albo wskaż inną wodę' : 'Wskaż wodę między brzegami'}
     case 'dzialka':
-      return {nazwa: 'Kupno działki', ikona: 'granica', krok: 'Wskaż działkę'}
+      return {nazwa: 'Kupno ziemi', ikona: 'granica', krok: 'Wskaż działkę. Przy rynku drożej, za to do ludzi bliżej.'}
     case 'semafor':
       return {nazwa: 'Semafor', ikona: 'semafor', krok: 'Wskaż tor. Patrzą na niego pociągi jadące zgodnie ze strzałką.'}
     case 'mijanka':
@@ -101,15 +101,14 @@ export function opisNarzedzia(t: BuildTool): Opis {
       return {nazwa: 'Krowa', ikona: 'krowa', krok: 'Wskaż tor, na którym stanie', cena: COW_COST}
     case 'miasto':
       return {nazwa: 'Nowe miasto', ikona: 'miasto', krok: 'Wskaż miejsce na rynek, z dala od wsi', cena: FOUND_COST}
-    case 'dzialki':
-      return {nazwa: 'Granice miasta', ikona: 'granica', krok: 'Wskaż działkę tuż za granicą'}
+
     case 'budynek': {
       const b = buildingType(t.type)
       const krok = b.deposit
         ? `Wskaż złoże: ${GOODS[b.deposit].name.toLowerCase()}`
         : b.nearWater
-          ? 'Wskaż miejsce w swoim mieście, nad wodą'
-          : 'Wskaż miejsce w swoim mieście'
+          ? 'Wskaż miejsce nad wodą. Ziemia dolicza się sama.'
+          : 'Wskaż miejsce. Ziemia dolicza się sama.'
       return {nazwa: b.name, ikona: 'budynki', krok, cena: b.price ?? 0}
     }
   }

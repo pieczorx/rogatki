@@ -181,7 +181,7 @@ export class Controls {
     else if (code === 'Enter') h.chat()
     else if (code === 'KeyB') h.tools()
     else if (code === 'Tab') h.next(e.shiftKey ? -1 : 1)
-    else if (/^Digit[1-9]$/.test(code)) h.cycle(Number(code.slice(5)) * 100)
+    else if (/^Digit\d$/.test(code)) h.cycle((Number(code.slice(5)) || 10) * 100)
   }
 
   #release(code: string): void {

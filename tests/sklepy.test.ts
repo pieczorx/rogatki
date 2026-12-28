@@ -374,6 +374,8 @@ describe('dostawa', () => {
     ala.items.telefon = 1
     visit(g, ala, shop)
   })
+  /** Prowizja bez czynszu, który sklep płaci swoją drogą */
+  const cut = (): number => ola.money - (ola.stats.czynsz ?? 0)
   const send = (item = 'kawa', count = 2): number => g.do(ala, {t: 'zamow', shop: shop.id, item, count, to: home.id}).id!
 
   it('od zamówienia do odebrania: płaci się z góry, a paczka przyjeżdża po czasie', () => {
@@ -389,14 +391,14 @@ describe('dostawa', () => {
     expect(g.run(deliveryMs(far) / 1000 + 90, () => d.state === 'czeka')).toBe(true)
     expect(g.events('efekt').some(e => e[1].t === 'kurier')).toBe(true)
     // Prowizja należy się dopiero po odebraniu
-    expect(ola.money).toBe(0)
+    expect(cut()).toBe(0)
     g.put(ala, home.x + 30, home.y)
     expect(g.refusal(ala, {t: 'odbierz', id})).toMatch(/podejść/)
     ala.x = d.x
     ala.y = d.y
     g.do(ala, {t: 'odbierz', id})
     expect(ala.items.kawa).toBe(2)
-    expect(ola.money).toBe(12)
+    expect(cut()).toBe(12)
     expect(g.world.deliveries.size).toBe(0)
     expect(g.refusal(ala, {t: 'odbierz', id})).toMatch(/Nie ma/)
   })
@@ -410,7 +412,7 @@ describe('dostawa', () => {
     g.run(2)
     expect(g.world.deliveries.size).toBe(0)
     expect(ala.money).toBe(before - fee)
-    expect(ola.money).toBe(0)
+    expect(cut()).toBe(0)
   })
 
   it('zburzony dom też oddaje pieniądze', () => {

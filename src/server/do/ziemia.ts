@@ -1,9 +1,25 @@
-import {chunkAt} from '../../shared/geo.ts'
+import {PLOT} from '../../shared/balance.ts'
+import {chunkAt, inWorld} from '../../shared/geo.ts'
 import type {ParcelInfo} from '../../shared/protocol.ts'
-import {DEED_MS, type LandQuote, plotCorner, quoteLand} from '../../shared/ziemia.ts'
+import {
+  canRenew,
+  DEED_MS,
+  estateOf,
+  type LandQuote,
+  MAX_ASK,
+  plotCorner,
+  plotLimit,
+  quoteLand,
+  quotePlots,
+  renewFee,
+  sellable
+} from '../../shared/ziemia.ts'
 import {type Game, refuse} from '../game.ts'
-import type {Player} from '../types.ts'
-import type {Doer} from './wejscie.ts'
+import type {Parcel, Player} from '../types.ts'
+import {electMayor} from './town.ts'
+import {type Doer, int, needNear} from './wejscie.ts'
+
+const FOREVER = 'Akt stracił ważność. Najpierw przedłuż, potem ustalaj cenę.'
 
 export function parcelInfo(g: Game, plot: number): ParcelInfo {
   const p = g.world.parcel(plot)
@@ -12,35 +28,198 @@ export function parcelInfo(g: Game, plot: number): ParcelInfo {
     : {plot, owner: 0, ownerName: '', until: 0, price: null}
 }
 
-/** Mówi okolicy, że działka zmieniła właściciela albo cenę */
-export function showParcel(g: Game, plot: number): void {
-  const o = plotCorner(plot)
-  g.out.chunk(chunkAt(o.x, o.y), 'ziemia', [parcelInfo(g, plot)])
+/** Mówi okolicy, że działki zmieniły właściciela albo cenę */
+export function showParcels(g: Game, plots: readonly number[]): void {
+  const byChunk = new Map<number, ParcelInfo[]>()
+  for (const plot of plots) {
+    const o = plotCorner(plot)
+    const key = chunkAt(o.x, o.y)
+    const list = byChunk.get(key)
+    if (list) list.push(parcelInfo(g, plot))
+    else byChunk.set(key, [parcelInfo(g, plot)])
+  }
+  for (const [key, list] of byChunk) g.out.chunk(key, 'ziemia', list)
+}
+
+/** Wiadomość o majątku: od razu, a nieobecnej osobie przy powrocie */
+export function tellLater(g: Game, p: Player, text: string): void {
+  if (g.isOnline(p.id)) g.toast(p, text, 'info')
+  else {
+    p.news.push(text)
+    if (p.news.length > 5) p.news.shift()
+    g.world.touch('gracz', p)
+  }
+}
+
+/** Ile działek liczy się do limitu: ziemia pod torami jest osobno */
+export function countPlots(g: Game, player: number): number {
+  let n = 0
+  for (const plot of g.world.land.get(player) ?? []) if (!g.world.parcel(plot)!.rail) n++
+  return n
+}
+
+export const landOf = (g: Game, p: Player): {land: number[]; plots: number} => ({
+  land: [...(g.world.land.get(p.id) ?? [])],
+  plots: countPlots(g, p.id)
+})
+
+/** Pilnuje, żeby na starcie nikt nie wykupił całej wsi */
+export function needRoom(g: Game, p: Player, more: number): void {
+  const limit = plotLimit(p.level)
+  if (more > 0 && countPlots(g, p.id) + more > limit)
+    refuse(`Na poziomie ${p.level} najwyżej ${limit} działek. Ziemia pod torami się nie liczy.`)
 }
 
 /** Ile kosztuje ziemia pod budowę. Odmawia, gdy ktoś nie sprzedaje. */
 export function needLand(g: Game, p: Player, tiles: readonly {x: number; y: number}[]): LandQuote {
-  const quote = quoteLand(g.world, p.id, tiles)
+  return agreed(g, quoteLand(g.world, p.id, tiles))
+}
+
+export function agreed(g: Game, quote: LandQuote): LandQuote {
   if (quote.blocked !== null) refuse(`Działka nie jest na sprzedaż: ${g.nameOf(g.world.parcel(quote.blocked)!.owner)}`)
   return quote
 }
 
 /** Przepisuje wycenione działki na gracza. Pieniądze pobrał już ten, kto pytał o wycenę. */
-export function takeLand(g: Game, p: Player, quote: LandQuote): void {
+export function takeLand(g: Game, p: Player, quote: LandQuote, rail = true): void {
+  if (!quote.buy.length) return
+  const w = g.world
+  const sold = new Map<Player, number>()
   for (const {plot, price} of quote.buy) {
-    const old = g.world.parcel(plot)
-    const seller = old && g.world.players.get(old.owner)
-    if (seller) g.earn(seller, price)
-    for (const id of g.world.plotBuildings.get(plot) ?? []) {
-      const b = g.world.buildings.get(id)!
-      b.owner = p.id
-      g.world.touch('budynek', b)
+    const old = w.parcel(plot)
+    const seller = old && w.players.get(old.owner)
+    if (seller) sold.set(seller, (sold.get(seller) ?? 0) + price)
+    const here = w.buildingsOn(plot)
+    for (const b of here) {
+      if (b.owner === p.id) continue
+      w.giveBuilding(b, p.id)
       g.out.chunk(chunkAt(b.x, b.y), 'budynek', g.buildingInfo(b))
     }
-    g.world.setParcel({id: plot, owner: p.id, until: g.time + DEED_MS, price: null})
-    showParcel(g, plot)
+    w.setParcel({id: plot, owner: p.id, until: g.time + DEED_MS, price: null, ...(rail && !here.length && {rail: true as const})})
   }
-  if (quote.buy.length) g.bump(p, 'dzialki', quote.buy.length)
+  const plots = quote.buy.map(b => b.plot)
+  showParcels(g, plots)
+  for (const [seller, price] of sold) {
+    g.earn(seller, price)
+    tellLater(g, seller, `${p.name} kupuje twoją ziemię za ${price.toLocaleString('pl-PL')} zł`)
+    g.tell(seller, landOf(g, seller))
+  }
+  g.tell(p, landOf(g, p))
+  g.bump(p, 'dzialki', plots.length)
+  electMayors(g, plots)
 }
 
-export const doLand: Doer = () => undefined
+export function electMayors(g: Game, plots: readonly number[]): void {
+  for (const id of new Set(plots.map(plot => g.world.plots.get(plot)))) {
+    const town = id === undefined ? undefined : g.world.towns.get(id)
+    if (town) electMayor(g, town)
+  }
+}
+
+/** Zmienia akt i zostawia resztę tak, jak była */
+const amend = (g: Game, p: Parcel, patch: Partial<Parcel>): void => g.world.setParcel({...p, ...patch})
+
+/** Działki spięte z tą jedną, które mają tego samego właściciela */
+function deedsWith(g: Game, plot: number): {deeds: Parcel[]; value: number} {
+  const mine = g.world.parcel(plot)!
+  const {plots, value} = estateOf(g.world, plot)
+  return {deeds: plots.map(one => g.world.parcel(one)).filter((d): d is Parcel => d?.owner === mine.owner), value}
+}
+
+/** Termin minął: działka idzie na sprzedaż po wycenie, ale zostaje przy właścicielu, dopóki ktoś jej nie kupi */
+export function expire(g: Game, plot: number): void {
+  const {deeds, value} = deedsWith(g, plot)
+  if (deeds.every(d => d.price === value)) return
+  // Wpis w kolejce już zszedł, a setParcel dopisałby go znowu w tej samej sekundzie
+  for (const d of deeds) {
+    d.price = value
+    g.world.touch('dzialka', d)
+  }
+  showParcels(
+    g,
+    deeds.map(d => d.id)
+  )
+  const owner = g.world.players.get(deeds[0]!.owner)
+  if (owner) tellLater(g, owner, 'Skończył się akt własności. Działka jest na sprzedaż, dopóki jej nie przedłużysz.')
+}
+
+/** Po budowie albo rozbiórce stara cena nic nie znaczy: wygasła działka dostaje nową wycenę, a inna schodzi ze sprzedaży */
+export function reprice(g: Game, plots: readonly number[]): void {
+  const done = new Set<number>()
+  for (const plot of plots) {
+    if (done.has(plot) || !g.world.parcel(plot)) continue
+    const {deeds, value} = deedsWith(g, plot)
+    const until = Math.max(...deeds.map(d => d.until))
+    const price = until <= g.time ? value : null
+    for (const d of deeds) {
+      done.add(d.id)
+      if (d.until !== until || d.price !== price) amend(g, d, {until, price})
+    }
+    showParcels(
+      g,
+      deeds.map(d => d.id)
+    )
+  }
+}
+
+function ownDeed(g: Game, p: Player, plot: number): Parcel {
+  const d = g.world.parcel(plot)
+  return d?.owner === p.id ? d : refuse('To nie twoja działka')
+}
+
+function buyPlot(g: Game, p: Player, plot: number, price: number): void {
+  const o = plotCorner(plot)
+  if (!inWorld(o.x, o.y)) refuse('Tam kończy się świat')
+  needNear(p, o.x + PLOT / 2, o.y + PLOT / 2)
+  if (g.world.parcel(plot)?.owner === p.id) refuse('To już twoja ziemia')
+  if (!sellable(g.world, plot)) refuse('Tu nie ma czego kupować')
+  const quote = agreed(g, quotePlots(g.world, p.id, [plot]))
+  if (!(quote.cost <= price)) refuse(`Cena wzrosła do ${quote.cost.toLocaleString('pl-PL')} zł`)
+  needRoom(g, p, quote.buy.length)
+  g.charge(p, quote.cost)
+  takeLand(g, p, quote, false)
+  g.experience(p, 5 + quote.cost / 150)
+}
+
+function offer(g: Game, p: Player, plot: number, price: number | null): void {
+  if (ownDeed(g, p, plot).until <= g.time) refuse(FOREVER)
+  if (price !== null && !(price >= 1 && price <= MAX_ASK)) refuse('Taka cena nie przejdzie')
+  const {deeds} = deedsWith(g, plot)
+  for (const d of deeds) {
+    d.price = price
+    g.world.touch('dzialka', d)
+  }
+  showParcels(
+    g,
+    deeds.map(d => d.id)
+  )
+}
+
+/** Przedłuża jedną działkę razem ze spiętymi, a bez wskazania wszystkie, którym kończy się akt */
+function renew(g: Game, p: Player, plot: number | null): void {
+  const due = new Map<number, Parcel>()
+  const from = plot === null ? [...(g.world.land.get(p.id) ?? [])] : [ownDeed(g, p, plot).id]
+  for (const one of from)
+    if (!due.has(one) && canRenew(g.world.parcel(one)!.until, g.time)) for (const d of deedsWith(g, one).deeds) due.set(d.id, d)
+  if (!due.size) refuse('Przedłużyć można dopiero w ostatnim tygodniu')
+  g.charge(p, renewFee(g.world.gen, [...due.keys()]))
+  for (const d of due.values()) amend(g, d, {until: Math.max(d.until, g.time) + DEED_MS, price: d.until <= g.time ? null : d.price})
+  showParcels(g, [...due.keys()])
+}
+
+/** Kupno, sprzedaż i przedłużanie działek */
+export const doLand: Doer = (g, p, a) => {
+  switch (a.t) {
+    case 'kup-dzialke':
+      buyPlot(g, p, int(a.plot), Number(a.price))
+      return {ok: true}
+    case 'wystaw':
+      offer(g, p, int(a.plot), a.price === null ? null : int(a.price))
+      return {ok: true}
+    case 'przedluz':
+      renew(g, p, a.plot === null ? null : int(a.plot))
+      return {ok: true}
+    default:
+      return undefined
+  }
+}

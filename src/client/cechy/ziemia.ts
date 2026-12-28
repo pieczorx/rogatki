@@ -1,4 +1,130 @@
+import {Mesh, type Sprite} from 'three'
+import {REACH, zl} from '../../shared/balance.ts'
+import {buildingType} from '../../shared/catalog/buildings.ts'
+import type {Point} from '../../shared/geo.ts'
+import {plotAt, priceOf, sellable} from '../../shared/ziemia.ts'
+import {Shape, WORLD} from '../render/kit.ts'
+import {label, type LabelStyle, setLabel, sizeLabel} from '../render/labels.ts'
+import {ownerColor} from '../render/town.ts'
+import {type Sign, signsNear} from '../render/ziemia.ts'
+import {openPanel, type Prompt, ui} from '../state.ts'
+import {world} from '../world.ts'
 import type {NowaCecha} from './cecha.ts'
 
+/** Tabliczki dalej niż tyle pól od środka obrazu i tak są nieczytelne */
+const SEEN = 46
+const MOST = 48
+
+interface Board {
+  sign: Sign
+  text: string
+  style: LabelStyle
+  sprite: Sprite
+  stake: Mesh
+}
+
 /** Działki i budynki: tabliczki właścicieli, panel działki, podpowiedzi przy budynku */
-export const ziemia: NowaCecha = () => ({})
+export const ziemia: NowaCecha = ({scene, self}) => {
+  const boards: Board[] = []
+  const stake = new Shape().look({season: 'odsniezany'}).box(0, -0.05, 0, 0.05, 0.42, 0.05, '#7a5636', {taper: 0.85}).build()
+  let stale = true
+  let next = 0
+  let from = {x: NaN, y: NaN}
+  for (const name of ['parcels', 'building', 'building-gone', 'chunk', 'chunk-gone', 'tiles'] as const) world.on(name, () => (stale = true))
+
+  const drop = (b: Board): void => {
+    scene.remove(b.sprite, b.stake)
+    b.sprite.material.dispose()
+  }
+
+  /** Napisy i kołki przestawia się tylko wtedy, gdy coś się zmieniło, bo w dużym mieście są ich dziesiątki */
+  function refresh(x: number, y: number): void {
+    const signs = signsNear(x, y, SEEN)
+      .sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))
+      .slice(0, MOST)
+    while (boards.length > signs.length) drop(boards.pop()!)
+    for (const [i, sign] of signs.entries()) {
+      const mine = sign.owner === ui.me?.id
+      const text = sign.price === null ? (mine ? 'Moje' : sign.ownerName) : `NA SPRZEDAŻ ${zl(sign.price)}`
+      const style: LabelStyle = sign.price === null ? 'dzialka' : 'oferta'
+      const color = ownerColor(sign.owner)
+      let b = boards[i]
+      if (!b) {
+        const post = new Mesh(stake, WORLD)
+        post.castShadow = true
+        boards.push((b = {sign, text, style, sprite: label(text, style, color), stake: post}))
+        scene.add(b.sprite, b.stake)
+      }
+      Object.assign(b, {sign, text, style})
+      setLabel(b.sprite, text, style, color)
+      b.stake.position.set(sign.x, Math.max(0, world.ground(sign.x, sign.y)), sign.y)
+    }
+  }
+
+  const offers = (): Prompt[] => {
+    const {me} = ui
+    if (!me || me.riding !== null || me.auto !== null || ui.tool) return []
+    const out: Prompt[] = []
+    const {x, y} = self
+    const plot = plotAt(x, y)
+    const here = world.parcel(plot)
+    const standing = world.buildingsOn(plot)
+    const near = standing.find(b => {
+      const {size} = buildingType(b.type)
+      return b.owner === me.id && Math.hypot(b.x + size / 2 - x, b.y + size / 2 - y) < REACH + size / 2 - 0.5
+    })
+    if (near)
+      out.push({
+        id: `budynek${near.id}`,
+        icon: 'budynki',
+        text: buildingType(near.type).name,
+        run: () => openPanel({kind: 'budynek', id: near.id})
+      })
+    else if (here?.owner === me.id && !standing.length)
+      out.push({id: 'budynek', icon: 'budynki', text: 'Postaw tu coś', run: () => openPanel({kind: 'budynki'})})
+    if (here?.owner === me.id || !sellable(world, plot)) return out
+    const price = priceOf(world, plot)
+    // Na pustkowiu wszystko jest na sprzedaż, więc przypominanie o tym co krok byłoby reklamą
+    if (price === null || (!here && !world.townAt(Math.floor(x), Math.floor(y)))) return out
+    out.push({id: 'dzialka', icon: 'granica', text: `Działka: ${zl(price)}`, run: () => openPanel({kind: 'dzialka', plot})})
+    return out
+  }
+
+  const select = (at: Point): boolean => {
+    const board = boards.find(b => Math.hypot(b.sign.x - at.x, b.sign.y - at.y) < 0.8)
+    if (board) {
+      openPanel({kind: 'dzialka', plot: board.sign.plot})
+      return true
+    }
+    const [x, y] = [Math.floor(at.x), Math.floor(at.y)]
+    const b = world.buildingsAt(x, y).find(q => q.solid)?.b
+    if (b) {
+      openPanel({kind: 'budynek', id: b.id})
+      return true
+    }
+    // Ulica przez środek działki zostaje ulicą: klik prowadzi tam pieszo
+    const plot = plotAt(x, y)
+    if (!world.parcel(plot) || world.road(x, y) || world.rail(x, y) || world.tram(x, y) || ui.me?.riding != null) return false
+    openPanel({kind: 'dzialka', plot})
+    return true
+  }
+
+  return {
+    offers,
+    select,
+    update({now, x, y, grow}) {
+      if ((stale && now > next) || Math.hypot(x - from.x, y - from.y) > 8 || Number.isNaN(from.x)) {
+        stale = false
+        next = now + 400
+        from = {x, y}
+        refresh(x, y)
+      }
+      for (const b of boards) {
+        // Trzyma napis w pamięci tekstur, dopóki go widać
+        setLabel(b.sprite, b.text, b.style, ownerColor(b.sign.owner))
+        sizeLabel(b.sprite, grow)
+        b.sprite.position.set(b.sign.x, b.stake.position.y + 0.3 + b.sprite.scale.y * 0.5, b.sign.y)
+      }
+    }
+  }
+}

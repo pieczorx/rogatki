@@ -110,6 +110,22 @@ function stacja(): Shape {
   return s.box(0.45, 0.77, 0.23, 0.08, 0.022, 0.012, B.czerwony)
 }
 
+/** Kawałek trawy z krawężnikiem właściciela i tabliczką z ceną */
+function granica(): Shape {
+  const s = podstawka(nowy(), B.trawa, 0.6, 0.54)
+  for (const z of [-0.4, 0.4]) s.box(0, 0, z, 0.98, 0.07, 0.09, B.czerwony, {top: '#ef7a62'})
+  for (const x of [-0.46, 0.46]) s.box(x, 0, 0, 0.09, 0.07, 0.8, B.czerwony, {top: '#ef7a62'})
+  for (const x of [-0.46, 0.46])
+    for (const z of [-0.4, 0.4]) {
+      s.box(x, 0, z, 0.13, 0.2, 0.13, B.czerwony)
+      s.box(x, 0.2, z, 0.14, 0.05, 0.14, B.krem)
+    }
+  s.box(0.02, 0, 0, 0.09, 0.5, 0.07, B.drewno)
+  s.bevel(0.02, 0.4, 0.02, 0.74, 0.42, 0.09, B.zolty, {r: 0.03})
+  s.box(0.02, 0.63, 0.07, 0.54, 0.07, 0.02, B.grafit)
+  return s.box(0.02, 0.5, 0.07, 0.34, 0.07, 0.02, B.grafit)
+}
+
 function budynki(): Shape {
   const s = podstawka(nowy(), B.trawa, 0.58, 0.54)
   s.bevel(-0.04, 0, -0.02, 0.72, 0.07, 0.6, B.beton, {r: 0.02})
@@ -887,6 +903,7 @@ export const BRYLY = {
   tory,
   stacja,
   budynki,
+  granica,
   droga,
   miasto,
   tramwaj,

@@ -10,6 +10,9 @@ export interface Cell {
   solid: boolean
 }
 
+/** Obrót modelu wokół pionowej osi; ten sam, którym obracają się pola w `cellsOf` */
+export const angleOf = (turn: number): number => (-turn * Math.PI) / 2
+
 const cache = new Map<string, readonly Cell[]>()
 
 /** Pola budynku względem jego lewego górnego rogu, po obrocie */
@@ -31,3 +34,10 @@ export function cellsOf(type: BuildingType, turn: number = 0): readonly Cell[] {
   cache.set(key, out)
   return out
 }
+
+/**
+ * Pod dach innego budynku niczego się nie wstawia, z jednym wyjątkiem: stację paliw układa się z kawałków, więc
+ * dystrybutor albo kiosk wchodzi pod daszek, a daszek nad dystrybutor.
+ */
+export const fitsUnder = (small: BuildingType, roof: BuildingType): boolean =>
+  small.group === 'paliwo' && small.size === 1 && !small.plan && roof.group === 'paliwo'

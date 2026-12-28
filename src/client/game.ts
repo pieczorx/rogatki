@@ -1,5 +1,6 @@
 import {watch} from 'vue'
 import {canUse, hornRange, REACH, RUN_SPEED, SHOUT_RANGE, SWIM_SPEED, type Tool, TOOL_LEVEL, WALK_SPEED, zl} from '../shared/balance.ts'
+import {buildingType} from '../shared/catalog/buildings.ts'
 import {chunkAt, DX, DY, type Point, tileKey} from '../shared/geo.ts'
 import {brakingDistance, headTile, type Motion} from '../shared/motion.ts'
 import type {Action, Effect, StationInfo, TrainInfo} from '../shared/protocol.ts'
@@ -49,7 +50,8 @@ const BELT: readonly {tool: BuildTool | null; panel?: 'budynki' | 'drogi'; needs
   {tool: {kind: 'tor', layer: 'tram'}, needs: 'tramwaj'},
   {tool: {kind: 'stacja', layer: 'tram'}, needs: 'tramwaj'},
   {tool: {kind: 'trakcja'}, needs: 'trakcja'},
-  {tool: {kind: 'burz'}}
+  {tool: {kind: 'burz'}},
+  {tool: {kind: 'dzialka'}}
 ]
 
 /** Podpowiedzi z kolei i z zabaw mieszają się, a na ekran wchodzi tylko kilka. Mniejsza liczba jest pilniejsza. */
@@ -544,7 +546,11 @@ export class Play {
       })
     if (action.t === 'tor' || action.t === 'droga') for (const [x, y] of action.path.slice(0, 60)) dust(x, y, 2)
     else if (action.t === 'zburz-tor' || action.t === 'zburz-droge') for (const [x, y] of action.tiles.slice(0, 40)) dust(x, y, 3)
-    else if (action.t === 'stacja' || action.t === 'budynek') dust(action.x, action.y, 12)
+    else if (action.t === 'stacja') dust(action.x, action.y, 12)
+    else if (action.t === 'budynek') {
+      const {size} = buildingType(action.type)
+      for (let i = 0; i < size * size; i++) dust(action.x + (i % size), action.y + Math.floor(i / size), size > 2 ? 4 : 10)
+    }
   }
 
   // --- Podpowiedzi ---

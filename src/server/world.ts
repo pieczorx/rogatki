@@ -20,11 +20,13 @@ import {
   tileOf,
   toChunk
 } from '../shared/geo.ts'
+import {APPEAL_REACH, type Around} from '../shared/czynsz.ts'
+import {MinHeap} from '../shared/heap.ts'
 import {cellsOf} from '../shared/obrys.ts'
 import {TRADERS} from '../shared/handel.ts'
 import type {Layer, TileView} from '../shared/rail.ts'
 import {type Deposit, type Terrain, type Village, VILLAGE_REACH, WorldGen} from '../shared/worldgen.ts'
-import {type LandView, plotAt} from '../shared/ziemia.ts'
+import {type LandView, plotsUnder} from '../shared/ziemia.ts'
 import {moveToNewWorld, WORLD_VERSION} from './migracja.ts'
 import type {Changes, Kind, Store} from './store.ts'
 import {
@@ -61,6 +63,20 @@ export interface Chunk {
   owner: Uint32Array | null
 }
 
+/** Co razem dają budynki miejscowości */
+export interface TownSums {
+  housing: number
+  jobs: number
+  mood: number
+  /** Tylu mieszkańców potrzebują wszystkie usługi, żeby zarabiać na pełnych obrotach */
+  customers: number
+  /** Ilu turystów na minutę chce tu przyjechać */
+  visitors: number
+  /** Domy graczy i chaty gminy: ludzie najpierw pytają o te pierwsze */
+  homes: Building[]
+  huts: Building[]
+}
+
 /** Rzeczy pogrupowane według kawałka, na którym stoją */
 class Grid {
   readonly #cells = new Map<number, Set<number>>()
@@ -86,6 +102,14 @@ class Grid {
       for (let cy = toChunk(y - radius); cy <= toChunk(y + radius); cy++) yield* this.in(chunkKey(cx, cy))
     }
   }
+}
+
+const NONE: Building[] = []
+
+const addTo = (map: Map<number, Set<number>>, key: number, id: number): void => {
+  const set = map.get(key)
+  if (set) set.add(id)
+  else map.set(key, new Set([id]))
 }
 
 const packChunk = (c: Chunk): Uint8Array => {
@@ -120,6 +144,9 @@ const unpackChunk = (c: Chunk, data: Uint8Array): void => {
   if (data[0]! & (1 << LAYERS.length)) c.owner = new Uint32Array(data.slice(at, at + CHUNK_TILES * 4).buffer)
 }
 
+/** Tylu ludzi mieszka na start w każdej chacie wsi z generatora */
+const VILLAGERS = 5
+
 /** Cały stan gry w pamięci. Pilnuje spójności indeksów i tego, co trzeba dopisać do bazy, ale nie zna zasad gry. */
 export class World implements TileView, LandView {
   readonly gen: WorldGen
@@ -152,8 +179,15 @@ export class World implements TileView, LandView {
   readonly roofed = new Map<number, number>()
   /** Pole wody -> most nad nim */
   readonly bridgeAt = new Map<number, number>()
-  /** Działka -> budynki, których lewy górny róg na niej leży */
+  /** Działka -> budynki, które choć jednym polem na niej stoją */
   readonly plotBuildings = new Map<number, Set<number>>()
+  /** Gracz -> jego budynki i jego działki */
+  readonly estates = new Map<number, Set<number>>()
+  readonly land = new Map<number, Set<number>>()
+  /** Akty własności według terminu. Wpisy przedłużonych działek zostają i odpadają dopiero, gdy przyjdzie ich pora. */
+  readonly deeds = new MinHeap()
+  /** Policzona atrakcyjność okolicy budynku; kasowana, gdy obok coś się zmieni */
+  readonly appeals = new Map<number, Around>()
   readonly deposits = new Map<number, Deposit>()
   /** Pole toru przy peronie -> stacja */
   readonly stationAt = new Map<number, number>()
@@ -161,7 +195,7 @@ export class World implements TileView, LandView {
   /** Fabryki i kopalnie, żeby co sekundę nie przeglądać wszystkich domów */
   readonly industry = new Set<number>()
   /** Policzone sumy budynków miasta; kasowane po każdej zmianie zabudowy */
-  readonly townSums = new Map<number, {housing: number; jobs: number; mood: number}>()
+  readonly townSums = new Map<number, TownSums>()
 
   readonly #chunks = new Map<number, Chunk>()
   readonly #sites = new Set<number>()
@@ -196,7 +230,7 @@ export class World implements TileView, LandView {
     for (const b of store.all<Building>('budynek')) this.#indexBuilding(b)
     for (const s of store.all<Station>('stacja')) this.#indexStation(s)
     for (const c of store.all<Crossing>('przejazd')) this.#indexCrossing(c)
-    for (const p of store.all<Parcel>('dzialka')) this.parcels.set(p.id, p)
+    for (const p of store.all<Parcel>('dzialka')) this.#indexParcel(p)
     for (const b of store.all<Bridge>('most')) this.#indexBridge(b)
     for (const s of store.all<Signal>('semafor')) this.#indexSignal(s)
     for (const a of store.all<Auto>('auto')) {
@@ -240,6 +274,8 @@ export class World implements TileView, LandView {
   }
 
   #touch(kind: Kind, id: number, thing: object): void {
+    // Przebudowany budynek zachowuje numer: skasowany przed chwilą wraca, więc zapis nie może go usunąć
+    this.#removed.get(kind)?.delete(id)
     const map = this.#dirty.get(kind)
     if (map) map.set(id, thing)
     else this.#dirty.set(kind, new Map([[id, thing]]))
@@ -418,13 +454,10 @@ export class World implements TileView, LandView {
       name: names.has(v.name) ? `${v.name} II` : v.name,
       x: v.x,
       y: v.y,
-      population: v.houses.length * 5,
+      population: v.houses.length * VILLAGERS,
       commuters: 0,
       owner: null,
-      priceFactor: 1,
-      invested: 0,
       founded: 0,
-      protectedUntil: 0,
       plots: [],
       stock: {}
     }
@@ -436,8 +469,10 @@ export class World implements TileView, LandView {
     }
     this.addTown(town)
     for (const h of v.houses) {
-      this.addBuilding({id: this.newId(), type: h.type, x: h.x, y: h.y, town: town.id, owner: null, stock: {}, staff: 0})
+      this.addBuilding({id: this.newId(), type: h.type, x: h.x, y: h.y, town: town.id, owner: null, stock: {}, staff: 0, people: VILLAGERS})
     }
+    for (const s of this.gen.shops(v))
+      this.addBuilding({id: this.newId(), type: s.type, x: s.x, y: s.y, town: town.id, owner: null, stock: {}, staff: 0})
   }
 
   #indexTown(t: Town): void {
@@ -456,12 +491,6 @@ export class World implements TileView, LandView {
   addPlot(t: Town, plot: number): void {
     t.plots.push(plot)
     this.plots.set(plot, t.id)
-    this.touch('miasto', t)
-  }
-
-  dropPlot(t: Town, plot: number): void {
-    t.plots.splice(t.plots.indexOf(plot), 1)
-    this.plots.delete(plot)
     this.touch('miasto', t)
   }
 
@@ -501,16 +530,35 @@ export class World implements TileView, LandView {
     this.buildingGrid.add(b.x, b.y, b.id)
     const type = buildingType(b.type)
     for (const c of cellsOf(type, b.turn)) (c.solid ? this.occupied : this.roofed).set(tileKey(b.x + c.x, b.y + c.y), b.id)
-    const plot = plotAt(b.x, b.y)
-    const here = this.plotBuildings.get(plot)
-    if (here) here.add(b.id)
-    else this.plotBuildings.set(plot, new Set([b.id]))
+    for (const plot of plotsUnder(b)) addTo(this.plotBuildings, plot, b.id)
     if (type.makes || Object.hasOwn(TRADERS, b.type)) this.industry.add(b.id)
+    if (b.owner !== null) addTo(this.estates, b.owner, b.id)
+    this.stir(b.x, b.y)
     if (b.town === null) return
     this.townSums.delete(b.town)
-    const set = this.townBuildings.get(b.town)
-    if (set) set.add(b.id)
-    else this.townBuildings.set(b.town, new Set([b.id]))
+    addTo(this.townBuildings, b.town, b.id)
+  }
+
+  /** Coś w okolicy przybyło albo ubyło: czynsz sąsiadów trzeba policzyć od nowa */
+  stir(x: number, y: number): void {
+    for (const id of this.buildingGrid.near(x, y, APPEAL_REACH + 12)) this.appeals.delete(id)
+  }
+
+  /** Zmiana właściciela razem ze spisami */
+  giveBuilding(b: Building, owner: number): void {
+    if (b.owner !== null) this.estates.get(b.owner)?.delete(b.id)
+    b.owner = owner
+    addTo(this.estates, owner, b.id)
+    if (b.town !== null) this.townSums.delete(b.town)
+    this.touch('budynek', b)
+  }
+
+  /** Budynek z pustkowia wchodzi w granice miejscowości */
+  joinTown(b: Building, town: Town): void {
+    b.town = town.id
+    addTo(this.townBuildings, town.id, b.id)
+    this.townSums.delete(town.id)
+    this.touch('budynek', b)
   }
 
   addBuilding(b: Building): void {
@@ -522,8 +570,11 @@ export class World implements TileView, LandView {
     this.buildings.delete(b.id)
     this.buildingGrid.remove(b.x, b.y, b.id)
     for (const c of cellsOf(buildingType(b.type), b.turn)) (c.solid ? this.occupied : this.roofed).delete(tileKey(b.x + c.x, b.y + c.y))
-    this.plotBuildings.get(plotAt(b.x, b.y))?.delete(b.id)
+    for (const plot of plotsUnder(b)) this.plotBuildings.get(plot)?.delete(b.id)
     this.industry.delete(b.id)
+    if (b.owner !== null) this.estates.get(b.owner)?.delete(b.id)
+    this.appeals.delete(b.id)
+    this.stir(b.x, b.y)
     if (b.town !== null) {
       this.townBuildings.get(b.town)?.delete(b.id)
       this.townSums.delete(b.town)
@@ -542,11 +593,13 @@ export class World implements TileView, LandView {
 
   addStation(s: Station): void {
     this.#indexStation(s)
+    this.stir(s.x, s.y)
     this.touch('stacja', s)
   }
 
   removeStation(s: Station): void {
     this.stations.delete(s.id)
+    this.stir(s.x, s.y)
     this.stationGrid.remove(s.x, s.y, s.id)
     this.stationAt.delete(tileKey(s.x, s.y))
     this.occupied.delete(tileKey(s.x + DX[s.side], s.y + DY[s.side]))
@@ -583,19 +636,22 @@ export class World implements TileView, LandView {
     return this.parcels.get(plot)
   }
 
-  builtValue(plot: number): number {
-    let sum = 0
-    for (const id of this.plotBuildings.get(plot) ?? []) sum += buildingType(this.buildings.get(id)!.type).price ?? 0
-    return sum
+  buildingsOn(plot: number): Building[] {
+    const ids = this.plotBuildings.get(plot)
+    return ids?.size ? [...ids].map(id => this.buildings.get(id)!) : NONE
+  }
+
+  #indexParcel(p: Parcel): void {
+    this.parcels.set(p.id, p)
+    addTo(this.land, p.owner, p.id)
+    this.deeds.push(p.id, p.until)
   }
 
   setParcel(p: Parcel): void {
-    this.parcels.set(p.id, p)
+    const old = this.parcels.get(p.id)
+    if (old) this.land.get(old.owner)?.delete(p.id)
+    this.#indexParcel(p)
     this.touch('dzialka', p)
-  }
-
-  dropParcel(plot: number): void {
-    if (this.parcels.delete(plot)) this.#forget('dzialka', plot)
   }
 
   // --- Mosty ---

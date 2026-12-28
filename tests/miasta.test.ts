@@ -1,184 +1,114 @@
 import {describe, expect, it} from 'vitest'
-import {buildingType} from '../src/shared/catalog/buildings.ts'
+import {COBBLES} from '../src/shared/drogi.ts'
 import {VILLAGE_HOMES} from '../src/shared/catalog/budynki/chaty.ts'
-import {DX, DY, hasDir, opposite, SIDES, tileKey} from '../src/shared/geo.ts'
 import {details} from '../src/server/do/town.ts'
-import {growHouse, paceOf, stepTowns, sumsOf, welcomeArrivals} from '../src/server/sim/towns.ts'
-import type {Building, Town} from '../src/server/types.ts'
-import {World} from '../src/server/world.ts'
-import {GROWTH, townRank} from '../src/shared/balance.ts'
-import {TestGame} from './pomoc.ts'
-
-/** Miasto, do którego ludzie walą drzwiami i oknami, aż dojdzie do podanej liczby mieszkańców */
-function fill(g: TestGame, t: Town, people: number, each?: () => void): void {
-  for (let i = 0; i < 3000 && t.population < people; i++) {
-    t.population = Math.min(people, Math.max(t.population, sumsOf(g.game, t).housing * 0.95))
-    if (!growHouse(g.game, t)) return
-    each?.()
-  }
-}
-
-const buildingsOf = (g: TestGame, t: Town): Building[] => [...g.world.townBuildings.get(t.id)!].map(id => g.world.buildings.get(id)!)
-const count = (g: TestGame, t: Town, type: string): number => buildingsOf(g, t).filter(b => b.type === type).length
+import {moveIn, paceOf, stepTowns, sumsOf, welcomeArrivals} from '../src/server/sim/towns.ts'
+import type {Town} from '../src/server/types.ts'
+import {SETTLE_SHARE, townRank, WALK_TOWN} from '../src/shared/balance.ts'
+import {raise, TestGame} from './pomoc.ts'
 
 function start(): {g: TestGame; t: Town} {
   const g = new TestGame()
-  const p = g.join('ala')
-  g.put(p, 0, 0)
-  return {g, t: [...g.world.towns.values()][0]!}
+  g.join('ala')
+  return {g, t: g.world.towns.get(g.world.spawnTown!)!}
 }
 
-/** Tyle minut miasto żyje samo, a co sekundę dojeżdża do niego podany ułamek mieszkańców */
+/** Tyle minut miejscowość żyje sama, a co sekundę przyjeżdża do niej tylu ludzi */
 function live(g: TestGame, t: Town, minutes: number, arrivals: number): number {
   const before = t.population
   for (let i = 0; i < minutes * 60; i++) {
-    if (arrivals) welcomeArrivals(g.game, t, t.population * arrivals)
+    if (arrivals) welcomeArrivals(g.game, t, arrivals)
     stepTowns(g.game, 1)
   }
   return t.population - before
 }
 
-describe('tempo wzrostu', () => {
-  it('nowy świat to same wsie i przysiółki, bez jednego bloku', () => {
+const tenants = (g: TestGame, t: Town): number =>
+  [...g.world.townBuildings.get(t.id)!].reduce((sum, id) => sum + (g.world.buildings.get(id)!.people ?? 0), 0)
+
+describe('ludność', () => {
+  it('nowy świat to same wsie i przysiółki z chat z papy', () => {
     const {g} = start()
     expect(g.world.towns.size).toBeGreaterThan(1)
-    for (const t of g.world.towns.values()) expect(townRank(t.population)).toBeLessThanOrEqual(1)
-    for (const b of g.world.buildings.values()) expect(VILLAGE_HOMES).toContain(b.type)
-  })
-
-  it('bez przyjezdnych nie przybywa nikt, choćby stały puste domy', () => {
-    const {g, t} = start()
-    for (const people of [t.population, 3000]) {
-      fill(g, t, people)
-      expect(live(g, t, 30, 0)).toBe(0)
+    for (const t of g.world.towns.values()) {
+      expect(townRank(t.population)).toBeLessThanOrEqual(1)
+      expect(tenants(g, t)).toBe(t.population)
     }
+    // Do tego gminne sklepy: bez nich nikt nie kupiłby pierwszego auta ani telefonu
+    const shops = ['kram', 'komis', 'dystrybutor-prl', 'elektronika']
+    for (const b of g.world.buildings.values()) expect([...VILLAGE_HOMES, ...shops]).toContain(b.type)
   })
 
-  it('miasto rośnie równo, a nie lawiną: tempo nie zależy od wielkości', () => {
+  it('nic nie buduje się samo, choćby ludzie walili drzwiami i oknami', () => {
     const {g, t} = start()
-    const gains = [100, 1000, 4000].map(people => {
-      fill(g, t, people)
-      t.commuters = people * 2
-      return live(g, t, 10, 0.02)
-    })
-    for (const gain of gains) {
-      expect(gain).toBeGreaterThan(GROWTH * 10 * 0.95)
-      expect(gain).toBeLessThan(GROWTH * 10 * 2.5)
+    const roads = (): string => {
+      let out = ''
+      for (let x = t.x - 40; x <= t.x + 40; x++) for (let y = t.y - 40; y <= t.y + 40; y++) out += g.world.road(x, y) ? '1' : '0'
+      return out
     }
-    expect(Math.max(...gains) / Math.min(...gains)).toBeLessThan(1.8)
+    const [houses, plots, before] = [g.world.buildings.size, t.plots.length, roads()]
+    live(g, t, 60, 3)
+    expect(g.world.buildings.size).toBe(houses)
+    expect(t.plots.length).toBe(plots)
+    expect(roads()).toBe(before)
+    expect(t.population).toBe(sumsOf(g.game, t).housing)
+    expect(tenants(g, t)).toBe(t.population)
   })
 
-  it('ten sam pociąg znaczy dla wsi dużo, a dla miasta mało', () => {
+  it('co czwarty przyjezdny zostaje, dopóki jest gdzie mieszkać, a potem już nikt', () => {
     const {g, t} = start()
-    t.commuters = 20
-    const village = paceOf(g.game, t)
-    fill(g, t, 2000)
-    t.commuters = 20
-    expect(paceOf(g.game, t)).toBeLessThan(village / 10)
+    const p = g.join('ola')
+    for (let i = 0; i < 4; i++) raise(g, p, 'blok', t)
+    moveIn(g.game, t, WALK_TOWN)
+    // Do tak dużej wsi nikt już nie przychodzi piechotą
+    expect(live(g, t, 5, 0)).toBe(0)
+    const stayed = live(g, t, 2, 1)
+    expect(stayed).toBeGreaterThanOrEqual(Math.floor(120 * SETTLE_SHARE) - 1)
+    expect(stayed).toBeLessThanOrEqual(120 * SETTLE_SHARE * 1.2)
+    live(g, t, 60, 2)
+    expect(t.population).toBe(sumsOf(g.game, t).housing)
+    expect(paceOf(g.game, t)).toBe(0)
+  })
+
+  it('do małej wsi ludzie przychodzą też piechotą i najpierw zajmują domy graczy', () => {
+    const {g, t} = start()
+    const p = g.join('ola')
+    const home = raise(g, p, 'papowka', t)
+    expect(home.people).toBe(0)
+    const before = t.population
+    live(g, t, 1.5, 0)
+    expect(home.people).toBeGreaterThan(1)
+    const mine = [...g.world.estates.get(p.id)!].map(id => g.world.buildings.get(id)!)
+    // Z ziemią mogła przyjść też chata gminy, w której mieszka już pięć osób
+    expect(mine.reduce((sum, b) => sum + b.people! - (b === home ? 0 : 5), 0)).toBe(t.population - before)
+  })
+
+  it('po rozbiórce lokatorzy idą tam, gdzie jest miejsce, a reszta wyjeżdża', () => {
+    const {g, t} = start()
+    const p = g.join('ola')
+    const [one, two] = [raise(g, p, 'blok', t), raise(g, p, 'papowka', t)]
+    moveIn(g.game, t, sumsOf(g.game, t).housing)
+    expect(one.people).toBe(120)
+    g.put(p, one.x, one.y - 1)
+    g.do(p, {t: 'zburz-budynek', id: one.id})
+    expect(two.people).toBe(6)
+    expect(t.population).toBe(sumsOf(g.game, t).housing)
+    expect(tenants(g, t)).toBe(t.population)
   })
 
   it('o nowej randze słychać na miejscu tylko raz', () => {
     const {g, t} = start()
-    fill(g, t, 149.5)
-    t.commuters = 1000
-    live(g, t, 3, 0)
+    const p = g.join('ola')
+    raise(g, p, 'blok', t)
+    raise(g, p, 'blok', t)
+    moveIn(g.game, t, 149 - t.population)
+    live(g, t, 3, 2)
     expect(townRank(t.population)).toBe(2)
-    expect(g.events('dymek').filter(([, toast]) => toast.text === `${t.name}: to już miasteczko`)).toHaveLength(1)
-  })
-})
-
-describe('rozrost miasta', () => {
-  it('od wsi do metropolii: najpierw domy, potem kamienice, bloki i wieżowce', () => {
-    const {g, t} = start()
-    fill(g, t, 60)
-    expect(count(g, t, 'blok') + count(g, t, 'wiezowiec')).toBe(0)
-    fill(g, t, 145)
-    expect(t.population).toBe(145)
-    expect(count(g, t, 'kamienica')).toBe(0)
-    fill(g, t, 400)
-    expect(count(g, t, 'kamienica')).toBeGreaterThan(2)
-    expect(count(g, t, 'wiezowiec')).toBe(0)
-    fill(g, t, 1500)
-    expect(count(g, t, 'blok')).toBeGreaterThan(1)
-    fill(g, t, 8000)
-    expect(t.population).toBe(8000)
-    expect(count(g, t, 'wiezowiec')).toBeGreaterThan(2)
-    expect(count(g, t, 'skwer') + count(g, t, 'sklepik')).toBeGreaterThan(2)
-    const far = (type: string): number => {
-      const list = buildingsOf(g, t).filter(b => b.type === type)
-      return list.reduce((sum, b) => sum + Math.hypot(b.x - t.x, b.y - t.y), 0) / list.length
-    }
-    expect(far('wiezowiec')).toBeLessThan(far('kamienica'))
+    const heard = g.events('dymek').filter(([, toast]) => toast.text === `${t.name}: to już miasteczko`)
+    expect(heard.length).toBe(g.game.sessions.size)
   })
 
-  it('nic na nic nie wchodzi, wszystko stoi na działkach miasta, a ulice są połączone w obie strony', () => {
-    const {g, t} = start()
-    const w = g.world
-    /** Dwie jezdnie obok siebie; kilka takich miejsc zostawia już sam generator dróg */
-    const wide = (): number => {
-      let n = 0
-      for (let x = t.x - 40; x <= t.x + 40; x++)
-        for (let y = t.y - 40; y <= t.y + 40; y++) if (w.road(x, y) && w.road(x + 1, y) && w.road(x, y + 1) && w.road(x + 1, y + 1)) n++
-      return n
-    }
-    const before = wide()
-    fill(g, t, 5000)
-    const taken = new Set<number>()
-    for (const b of buildingsOf(g, t))
-      for (const [x, y] of World.footprint(buildingType(b.type), b.x, b.y)) {
-        expect(taken.has(tileKey(x, y))).toBe(false)
-        taken.add(tileKey(x, y))
-        expect(w.occupied.get(tileKey(x, y))).toBe(b.id)
-        expect(w.rail(x, y)).toBe(0)
-        expect(w.townAt(x, y)?.id).toBe(t.id)
-      }
-    for (let x = t.x - 40; x <= t.x + 40; x++)
-      for (let y = t.y - 40; y <= t.y + 40; y++) {
-        const road = w.road(x, y)
-        for (const d of SIDES) if (hasDir(road, d)) expect(hasDir(w.road(x + DX[d], y + DY[d]), opposite(d))).toBe(true)
-      }
-    expect(wide()).toBe(before)
-  })
-
-  it('budynki kupione przez graczy nigdy nie znikają same', () => {
-    const {g, t} = start()
-    const p = g.join('ola')
-    const mine: Building[] = []
-    fill(g, t, 200)
-    for (const b of buildingsOf(g, t).slice(0, 6)) {
-      b.owner = p.id
-      mine.push(b)
-    }
-    fill(g, t, 6000)
-    for (const b of mine) expect(g.world.buildings.get(b.id)).toBe(b)
-  })
-
-  it('w mieście gracza granice przesuwa tylko gracz, a wieś bez właściciela rozrasta się sama', () => {
-    const {g, t} = start()
-    const p = g.join('ola')
-    const before = t.plots.length
-    t.owner = p.id
-    fill(g, t, 6000)
-    expect(t.plots.length).toBe(before)
-    t.owner = null
-    fill(g, t, 12_000)
-    expect(t.plots.length).toBeGreaterThan(before)
-    expect(g.events('dzialki').length).toBeGreaterThan(0)
-  })
-
-  it('za blok, który wyrósł sam, nie ma zwrotu', () => {
-    const {g, t} = start()
-    const p = g.join('ola')
-    fill(g, t, 1500)
-    t.owner = p.id
-    const block = buildingsOf(g, t).find(b => b.type === 'blok')!
-    g.put(p, block.x, block.y - 1)
-    const money = p.money
-    g.do(p, {t: 'zburz-budynek', id: block.id})
-    expect(p.money).toBe(money)
-  })
-
-  it('usługi przyspieszają rozrost, ale nie w nieskończoność', () => {
+  it('usługi cieszą, ale nie w nieskończoność', () => {
     const {g, t} = start()
     for (let i = 0; i < 60; i++)
       g.world.addBuilding({id: g.world.newId(), type: 'park', x: 5000 + i * 3, y: 5000, town: t.id, owner: 1, stock: {}, staff: 0})
@@ -187,7 +117,7 @@ describe('rozrost miasta', () => {
     expect(mood).toBeLessThanOrEqual(1.5)
   })
 
-  it('panel miasta liczy obsadzone miejsca pracy, a nie ułamek', () => {
+  it('panel liczy obsadzone miejsca pracy, a nie ułamek', () => {
     const {g, t} = start()
     g.world.addBuilding({id: g.world.newId(), type: 'huta', x: 5000, y: 5000, town: t.id, owner: 1, stock: {}, staff: 0})
     const {jobs} = sumsOf(g.game, t)
@@ -197,12 +127,50 @@ describe('rozrost miasta', () => {
     t.population = 10
     expect(details(g.game, t.id).staff).toBe(5)
   })
+})
 
-  it('jedna zmiana jest tania nawet w dużym mieście', () => {
+describe('burmistrz', () => {
+  it('rządzi ten, kto ma w miejscowości najwięcej, i tylko ta osoba zmienia nazwę', () => {
     const {g, t} = start()
-    let steps = 0
-    const from = performance.now()
-    fill(g, t, 9000, () => steps++)
-    expect((performance.now() - from) / steps).toBeLessThan(8)
+    const [ola, olek] = [g.join('ola'), g.join('olek')]
+    expect(t.owner).toBeNull()
+    raise(g, ola, 'papowka', t)
+    // Jedna chata to jeszcze nie urząd
+    expect(t.owner).toBeNull()
+    raise(g, ola, 'kamienica', t)
+    expect(t.owner).toBe(ola.id)
+    expect(ola.stats.miasta).toBe(1)
+    expect(g.refusal(olek, {t: 'nazwij-miasto', town: t.id, name: 'Olkowo'})).toMatch(/burmistrz/)
+    raise(g, olek, 'blok', t)
+    expect(t.owner).toBe(olek.id)
+    g.do(olek, {t: 'nazwij-miasto', town: t.id, name: 'Olkowo'})
+    expect(t.name).toBe('Olkowo')
+    expect(details(g.game, t.id).shares.map(s => s.id)).toEqual([olek.id, ola.id])
+  })
+
+  it('własną osadę zakłada się z dala od wsi, a domy stawia już samemu', () => {
+    const {g} = start()
+    const p = g.join('ola')
+    p.level = 5
+    p.money = 50_000
+    const houses = g.world.buildings.size
+    let id: number | undefined
+    for (let i = 0; i < 4000 && id === undefined; i++) {
+      const [x, y] = [(i % 80) * 4 - 160, Math.floor(i / 80) * 6 - 150]
+      g.put(p, x, y)
+      const r = g.game.act(p.id, {t: 'zaloz-miasto', x, y, name: 'Rogatkowo'})
+      if (r.ok) id = r.id
+    }
+    const town = g.world.towns.get(id!)!
+    expect(town).toMatchObject({name: 'Rogatkowo', owner: p.id, population: 0})
+    // Rynek jest brukowany od środka po końce ramion, a nie polny
+    expect([0, 1, 2].map(i => g.world.surface(town.x + i, town.y))).toEqual([COBBLES, COBBLES, COBBLES])
+    expect([...g.world.buildings.values()].filter(b => b.town === town.id)).toHaveLength(0)
+    expect(g.world.parcel(g.world.land.get(p.id)!.values().next().value!)?.owner).toBe(p.id)
+    expect(g.world.buildings.size).toBeGreaterThanOrEqual(houses)
+    const home = raise(g, p, 'papowka', town)
+    expect(home.town).toBe(town.id)
+    g.run(60)
+    expect(home.people).toBeGreaterThan(0)
   })
 })

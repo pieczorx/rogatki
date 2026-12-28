@@ -1,6 +1,7 @@
 import {reactive} from 'vue'
 import type {BiomeId} from '../shared/biomy.ts'
 import type {Carry} from '../shared/catalog/mosty.ts'
+import type {Goods} from '../shared/catalog/types.ts'
 import type {Dir} from '../shared/geo.ts'
 import type {Action, ActionResult, Crime, Effect, Me, PhoneState, Sms, Toast} from '../shared/protocol.ts'
 import type {Layer, TrackError} from '../shared/rail.ts'
@@ -61,7 +62,6 @@ export type BuildTool =
   | {kind: 'dzialka'}
   | {kind: 'burz'}
   | {kind: 'budynek'; type: string; turn?: number}
-  | {kind: 'dzialki'; town: number}
   | {kind: 'miasto'}
   | {kind: 'krowa'}
 
@@ -75,6 +75,8 @@ export interface BuildPlan {
   crossings: number
   /** Ile z ceny to dokupowana ziemia i ile to działek */
   land?: {cost: number; plots: number}
+  /** Czego i ile brakuje w składzie */
+  lack?: {goods: Goods; n: number}[]
   error: TrackError | string | null
   /** Początek toru już wybrany, czekamy na koniec */
   started: boolean

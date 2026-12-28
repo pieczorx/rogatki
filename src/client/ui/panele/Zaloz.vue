@@ -2,15 +2,20 @@
 import {ref} from 'vue'
 import {FOUND_COST, TOOL_LEVEL} from '../../../shared/balance.ts'
 import {villageName} from '../../../shared/names.ts'
-import {act, openPanel} from '../../state.ts'
+import {plotAt, quotePlots} from '../../../shared/ziemia.ts'
+import {act, openPanel, ui} from '../../state.ts'
+import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
 import Ikona from '../Ikona.vue'
 import Scena from '../Scena.vue'
 import {panorama} from '../sceny.ts'
+import {kwota} from '../slowa.ts'
 
 const props = defineProps<{x: number; y: number}>()
 
+const rynek = Array.from({length: 25}, (_, i) => plotAt(props.x - 2 + (i % 5), props.y - 2 + Math.floor(i / 5)))
+const ziemia = quotePlots(world, ui.me?.id ?? 0, [...new Set(rynek)]).cost
 const nazwa = ref(villageName(Math.random))
 const czeka = ref(false)
 
@@ -47,15 +52,16 @@ async function zaloz(): Promise<void> {
           <Ikona znak="kostka" />
         </button>
       </div>
-      <p>Na start dostaje rynek, kawałek drogi i pierwsze domy. Przez godzinę nikt go nie odkupi.</p>
+      <p>W cenie rynek, tablica i kawałek drogi. Domów nie ma, bo te postawisz już po swojemu.</p>
       <Bilet
         opis="Załóż miasto"
-        :cena="FOUND_COST"
+        :cena="FOUND_COST + ziemia"
         :poziom="TOOL_LEVEL.miasto"
         :powod="nazwa.trim() ? undefined : 'wpisz nazwę'"
         :czeka="czeka"
         @kup="zaloz"
       />
+      <p v-if="ziemia" class="cicho">W tym ziemia pod rynek za {{ kwota(ziemia) }}.</p>
     </form>
   </Arkusz>
 </template>

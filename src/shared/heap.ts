@@ -7,6 +7,11 @@ export class MinHeap {
     return this.#keys.length
   }
 
+  /** Najmniejszy klucz; pusta kolejka nie ma na co czekać */
+  get next(): number {
+    return this.#keys[0] ?? Infinity
+  }
+
   push(value: number, key: number): void {
     const keys = this.#keys
     const values = this.#values

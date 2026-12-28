@@ -4,10 +4,11 @@ import {join} from 'node:path'
 import {afterEach, describe, expect, it} from 'vitest'
 import {specOf} from '../src/server/sim/trains.ts'
 import {Store} from '../src/server/store.ts'
-import {PRICE_MAX, PROTECTION_MS, START_MONEY, xpForLevel} from '../src/shared/balance.ts'
+import {START_MONEY, xpForLevel} from '../src/shared/balance.ts'
 import {distance, tileKey} from '../src/shared/geo.ts'
 import {headTile} from '../src/shared/motion.ts'
-import {buyFirst, firstLine, TestGame} from './pomoc.ts'
+import {plotAt} from '../src/shared/ziemia.ts'
+import {buyFirst, firstLine, raise, TestGame} from './pomoc.ts'
 
 const onboard = (groups: {count: number}[]): number => groups.reduce((sum, g) => sum + g.count, 0)
 /** Pieniądze w całym świecie */
@@ -228,35 +229,24 @@ describe('pieniądze', () => {
     expect(p.money).toBeLessThan(before)
   })
 
-  it('wykup miasta przenosi pieniądze, a nie tworzy ich, i nie zabiera ostatniego miasta', () => {
+  it('sprzedaż działki przenosi pieniądze, a nie tworzy ich', () => {
     const g = new TestGame()
     const seller = g.join('ala')
     const buyer = g.join('olek')
-    const [first, second] = [...g.world.towns.values()]
-    for (const p of [seller, buyer]) p.money = 100_000
-    for (const t of [first!, second!]) {
-      g.put(seller, t.x, t.y)
-      g.do(seller, {t: 'kup-miasto', town: t.id, price: g.game.townPrice(t)!})
+    const home = raise(g, seller, 'kamienica', g.world.towns.get(g.world.spawnTown!)!)
+    for (const p of [seller, buyer]) {
+      p.money = 100_000
+      p.goal = 99
     }
-    g.do(seller, {t: 'cena-miasta', town: first!.id, factor: PRICE_MAX})
-    g.put(buyer, first!.x, first!.y)
-    expect(g.refusal(buyer, {t: 'kup-miasto', town: first!.id, price: 1e6})).toMatch(/ochroną/)
-    g.now += PROTECTION_MS + 1000
-    g.run(0.1)
-    const price = g.game.townPrice(first!)!
-    expect(g.refusal(buyer, {t: 'kup-miasto', town: first!.id, price: Math.floor(price * 0.9)})).toMatch(/wzrosła/)
+    const plot = plotAt(home.x, home.y)
+    g.do(seller, {t: 'wystaw', plot, price: 7777})
     const total = wealth(g)
-    // Panel pokazuje cenę sprzed paru sekund, a miasto rośnie cały czas
-    const money = buyer.money
-    g.do(buyer, {t: 'kup-miasto', town: first!.id, price: price - 5})
-    expect(money - buyer.money).toBe(price - 5)
-    expect(first!.owner).toBe(buyer.id)
+    g.put(buyer, home.x, home.y - 1)
+    g.do(buyer, {t: 'kup-dzialke', plot, price: 7777})
+    expect(buyer.money).toBe(100_000 - 7777)
     expect(wealth(g)).toBe(total)
-    g.now += PROTECTION_MS + 1000
-    g.run(0.1)
-    expect(g.game.townPrice(second!)).toBeNull()
+    expect(home.owner).toBe(buyer.id)
   })
-
   it('miasto rośnie od przyjezdnych', () => {
     const g = new TestGame()
     const p = g.join('ala')
@@ -265,11 +255,11 @@ describe('pieniądze', () => {
     p.level = 5
     p.money = 50_000
     g.do(p, {t: 'zatrudnij', train: t.id, stops: [line.a.id, line.b.id]})
+    raise(g, p, 'blok', line.from)
+    raise(g, p, 'blok', line.to)
     const people = line.from.population + line.to.population
-    const houses = g.world.buildings.size
     g.run(900)
-    expect(line.from.population + line.to.population).toBeGreaterThan(people + 5)
-    expect(g.world.buildings.size).toBeGreaterThan(houses)
+    expect(line.from.population + line.to.population).toBeGreaterThan(people + 60)
   })
 })
 
@@ -291,7 +281,7 @@ describe('zapis', () => {
     p.level = 5
     p.xp = xpForLevel(5)
     p.money = 50_000
-    g.do(p, {t: 'kup-miasto', town: line.from.id, price: 1e6})
+    raise(g, p, 'kamienica', line.from)
     g.do(p, {t: 'nazwij-miasto', town: line.from.id, name: 'Nowa Łódź'})
     g.do(p, {t: 'zatrudnij', train: t.id, stops: [line.a.id, line.b.id]})
     g.run(33)
@@ -344,25 +334,22 @@ describe('zapis', () => {
 })
 
 describe('gracz', () => {
-  it('ten sam klucz to ta sama postać, a nowa osoba pojawia się przy ostatnio założonym mieście', () => {
+  it('ten sam klucz to ta sama postać, a nowa osoba pojawia się we wsi, w której jest co kupić', () => {
     const g = new TestGame()
     const p = g.join('ala')
     expect(p.money).toBe(START_MONEY)
     g.game.leave(p.id)
     expect(g.join('ala').id).toBe(p.id)
 
-    p.level = 5
-    p.money = 50_000
-    const spots = Array.from({length: 4000}, (_, i) => ({x: (i % 80) * 4 - 160, y: Math.floor(i / 80) * 6 - 150}))
-    const spot = spots.find(q => {
-      g.put(p, q.x, q.y)
-      return g.game.act(p.id, {t: 'zaloz-miasto', x: q.x, y: q.y, name: 'Rogatkowo'}).ok
-    })
-    expect(spot).toBeDefined()
+    const first = g.world.towns.get(g.world.spawnTown!)!
+    expect(distance(p.x, p.y, first.x, first.y)).toBeLessThan(15)
+    for (const plot of first.plots) g.world.setParcel({id: plot, owner: p.id, until: g.now + 1e9, price: null})
     const fresh = g.join('nowy')
-    expect(distance(fresh.x, fresh.y, spot!.x, spot!.y)).toBeLessThan(15)
+    const second = g.world.towns.get(g.world.spawnTown!)!
+    expect(second).not.toBe(first)
+    expect(second.site).not.toBeNull()
+    expect(distance(fresh.x, fresh.y, second.x, second.y)).toBeLessThan(15)
   })
-
   it('nie przejdzie przez wodę ani skałę i nie teleportuje się', () => {
     const g = new TestGame()
     const p = g.join('ala')

@@ -18,6 +18,14 @@ export interface Draft {
   /** Kwadrat pod wskaźnikiem */
   cursor?: {x: number; y: number; size: number; color: string}
   plots?: {free: readonly Point[]; own: readonly Point[]; hover: Point | null; bad: boolean}
+  /** Obrys budynku; `solid: false` to przejazd pod spodem */
+  area?: {
+    cells: readonly {x: number; y: number; solid: boolean}[]
+    color: string
+    front?: {x: number; y: number; size: number; dir: Dir}
+  }
+  /** Małe metki z ceną */
+  tags?: readonly {x: number; y: number; text: string}[]
   ghost?: {key: string; shape: () => Shape; x: number; y: number; z?: number; turn: number; bad: boolean}
   text?: {x: number; y: number; text: string; bad: boolean}
   ways?: {x: number; y: number; options: readonly Dir[]; chosen: Dir | null}[]
@@ -166,6 +174,7 @@ export class Overlay {
   #ghostKey = ''
   #key = ''
   #label: Sprite | null = null
+  readonly #tags: Sprite[] = []
 
   constructor(scene: Scene) {
     this.#scene = scene
@@ -178,10 +187,11 @@ export class Overlay {
   show(d: Draft | null, grow: number, time: number): void {
     INK.uniforms.uTime!.value = sweepTime.value = (time / 1000) % 1000
     this.#text(d?.text, grow)
+    this.#price(d?.tags ?? [], grow)
     this.#put(d?.ghost, time)
     const tool = ui.tool?.kind ?? 'tor'
     const key = d
-      ? JSON.stringify([d.path, d.tiles, d.cursor, d.plots, d.ways, d.path && tool, d.ghost && [d.ghost.x, d.ghost.y, d.ghost.bad]])
+      ? JSON.stringify([d.path, d.tiles, d.cursor, d.plots, d.area, d.ways, d.path && tool, d.ghost && [d.ghost.x, d.ghost.y, d.ghost.bad]])
       : ''
     if (key === this.#key) return
     this.#key = key
@@ -206,7 +216,23 @@ export class Overlay {
     this.#label.visible = true
     setLabel(this.#label, t.text, t.bad ? 'strata' : 'krzyk')
     sizeLabel(this.#label, grow)
-    this.#label.position.set(t.x + 0.5, height(t.x, t.y) + 1.1 + grow * 0.5, t.y + 0.5)
+    this.#label.position.set(t.x + 0.5, height(Math.floor(t.x), Math.floor(t.y)) + 1.1 + grow * 0.5, t.y + 0.5)
+  }
+
+  #price(tags: NonNullable<Draft['tags']>, grow: number): void {
+    while (this.#tags.length < tags.length) {
+      const made = label('', 'cena')
+      this.#tags.push(made)
+      this.#scene.add(made)
+    }
+    for (const [i, sprite] of this.#tags.entries()) {
+      const t = tags[i]
+      sprite.visible = t !== undefined
+      if (!t) continue
+      setLabel(sprite, t.text, 'cena')
+      sizeLabel(sprite, grow)
+      sprite.position.set(t.x, Math.max(0, world.ground(t.x, t.y)) + 0.25, t.y)
+    }
   }
 
   #put(g: Draft['ghost'], time: number): void {
@@ -238,13 +264,18 @@ export class Overlay {
 
   #draw(s: Ink, d: Draft, tool: BuildTool['kind']): void {
     if (d.plots) {
-      for (const p of d.plots.free) this.#frame(s, p.x * PLOT, p.y * PLOT, PLOT, '#ffffff', 0.3, 0.05)
-      for (const p of d.plots.own) this.#frame(s, p.x * PLOT, p.y * PLOT, PLOT, '#4fe07a', 0.1, 0.16)
+      for (const p of d.plots.free) this.#frame(s, p.x * PLOT, p.y * PLOT, PLOT, PALE, 0.12, 0.07, STILL, 0.05)
+      for (const p of d.plots.own) this.#frame(s, p.x * PLOT, p.y * PLOT, PLOT, '#4fe07a', 0.12, 0.16, STILL, 0.08)
       if (d.plots.hover) this.#frame(s, d.plots.hover.x * PLOT, d.plots.hover.y * PLOT, PLOT, d.plots.bad ? BAD : OK, 0.03, 0.3, ANTS)
     }
     if (d.cursor) this.#frame(s, d.cursor.x, d.cursor.y, d.cursor.size, d.cursor.color, 0.03, 0.18, ANTS)
     if (d.tiles) for (const p of d.tiles.at) this.#frame(s, p.x, p.y, 1, d.tiles.color, 0.08, 0.28, ANTS)
-    if (d.ghost) this.#rings(s, d.ghost.x, world.ground(d.ghost.x, d.ghost.y) + 0.1, d.ghost.y, 1.5, d.ghost.bad ? BAD : OK)
+    if (d.area) {
+      this.#area(s, d.area)
+      // Mały dom zasłania własny obrys, więc znajduje się go po kręgach
+      if (d.ghost && d.area.cells.length < 5)
+        this.#rings(s, d.ghost.x, world.ground(d.ghost.x, d.ghost.y) + 0.1, d.ghost.y, 1.7, d.area.color)
+    } else if (d.ghost) this.#rings(s, d.ghost.x, world.ground(d.ghost.x, d.ghost.y) + 0.1, d.ghost.y, 1.5, d.ghost.bad ? BAD : OK)
     if (d.path) this.#path(s, d.path, tool)
     for (const w of d.ways ?? []) {
       for (const o of w.options) if (o !== w.chosen) this.#arrow(s, w.x, w.y, o, '#ffffff', 0.72)
@@ -253,8 +284,17 @@ export class Overlay {
   }
 
   /** Ramka po ziemi, która układa się na wybojach, i lekko zabarwiony środek */
-  #frame(s: Ink, x: number, y: number, size: number, color: string, inset: number, fill: number, mode = STILL): void {
-    const w = size > 2 ? 0.14 : 0.085
+  #frame(
+    s: Ink,
+    x: number,
+    y: number,
+    size: number,
+    color: string,
+    inset: number,
+    fill: number,
+    mode = STILL,
+    w = size > 2 ? 0.14 : 0.085
+  ): void {
     const [a, b] = [inset, size - inset]
     const at = (px: number, py: number): Vec => [x + px, Math.max(-0.12, world.ground(x + px, y + py)) + 0.1, y + py]
     const cells = Math.max(1, Math.round(size))
@@ -287,6 +327,38 @@ export class Overlay {
         run += step
       }
     }
+  }
+
+  /** Rzut budynku: wypełnione ściany, blade przejazdy, płynąca obwódka i strzałka od strony wejścia */
+  #area(s: Ink, {cells, color, front}: NonNullable<Draft['area']>): void {
+    const at = (x: number, y: number): Vec => [x, Math.max(-0.12, world.ground(x, y)) + 0.11, y]
+    const inside = new Set(cells.map(c => `${c.x},${c.y}`))
+    let run = 0
+    for (const c of cells) {
+      s.quad(at(c.x, c.y), at(c.x + 1, c.y), at(c.x + 1, c.y + 1), at(c.x, c.y + 1), color, c.solid ? 0.34 : 0.1)
+      for (const [dx, dy, ax, ay, bx, by] of [
+        [0, -1, 0, 0, 1, 0],
+        [1, 0, 1, 0, 1, 1],
+        [0, 1, 1, 1, 0, 1],
+        [-1, 0, 0, 1, 0, 0]
+      ] as const) {
+        if (inside.has(`${c.x + dx},${c.y + dy}`)) continue
+        const w = 0.1
+        const [px, py, qx, qy] = [c.x + ax, c.y + ay, c.x + bx, c.y + by]
+        const [f0, f1]: Vec[] = [
+          [run, 0, ANTS],
+          [run + 1, 0, ANTS]
+        ]
+        s.quad(at(px, py), at(qx, qy), at(qx - dx * w, qy - dy * w), at(px - dx * w, py - dy * w), color, 1, ANTS, [f0!, f1!, f1!, f0!])
+        run++
+      }
+    }
+    if (!front) return
+    // Strzałka przed progiem: po niej widać, dokąd patrzy front, zanim jeszcze rozpozna się model
+    const [ux, uy] = [DX[front.dir], DY[front.dir]]
+    const [mx, my] = [front.x + front.size / 2 + (ux * front.size) / 2, front.y + front.size / 2 + (uy * front.size) / 2]
+    const tip = (f: number, r: number): Vec => at(mx + ux * f - uy * r, my + uy * f + ux * r)
+    s.tri(tip(0.16, -0.3), tip(0.16, 0.3), tip(0.62, 0), color, 0.95)
   }
 
   /** Kręgi rozchodzące się po ziemi */

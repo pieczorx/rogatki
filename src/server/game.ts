@@ -1,15 +1,4 @@
-import {
-  EXPLORE_REWARD,
-  levelFor,
-  OFFLINE_MS,
-  PRICE_MAX,
-  PRICE_MIN,
-  RUN_SPEED,
-  SIGHT,
-  START_MONEY,
-  SWIM_SPEED,
-  townValue
-} from '../shared/balance.ts'
+import {EXPLORE_REWARD, levelFor, OFFLINE_MS, RUN_SPEED, SIGHT, START_MONEY, SWIM_SPEED} from '../shared/balance.ts'
 import {affordableLook, type Buffs, perkOf, traitOf} from '../shared/catalog/rzeczy.ts'
 import {cleanLook, cleanName, DEFAULT_LOOK, type GearId, GEARS} from '../shared/characters.ts'
 import type {WorldEvent} from '../shared/events.ts'
@@ -43,7 +32,8 @@ import {act} from './actions.ts'
 import {leaveAuto, stepPicks} from './do/auta.ts'
 import {type Cast, cutLine, stepFishing} from './do/fishing.ts'
 import {bridgeInfo, strainBridge} from './do/mosty.ts'
-import {parcelInfo} from './do/ziemia.ts'
+import {spawnVillage} from './do/town.ts'
+import {landOf, parcelInfo} from './do/ziemia.ts'
 import {awardTitles, stepGears} from './do/fun.ts'
 import {advanceOrders, stepOrders} from './do/orders.ts'
 import {checkFinish, stepRaces} from './do/race.ts'
@@ -63,7 +53,7 @@ import {Occupancy} from './sim/zajetosc.ts'
 import {stepTowns} from './sim/towns.ts'
 import {specOf, stepTrain} from './sim/trains.ts'
 import {stepAccidents} from './sim/wypadki.ts'
-import {stepLand, stepRent} from './sim/ziemia.ts'
+import {comeBack, greet, stepLand, stepRent, totalIncome} from './sim/ziemia.ts'
 import {
   type Auto,
   type Building,
@@ -177,7 +167,9 @@ export class Game {
   join(key: string, profile: {name: unknown; look: unknown}): Player {
     const known = this.world.playersByKey.get(key)
     let player = known === undefined ? undefined : this.world.players.get(known)
-    if (!player) {
+    if (player) comeBack(this, player)
+    else {
+      spawnVillage(this)
       const spot = this.spawnSpot()
       player = {
         id: this.world.newId(),
@@ -248,6 +240,7 @@ export class Game {
     this.#look(this.sessions.get(player.id)!)
     this.explore(player)
     this.out.chunk(chunkAt(player.x, player.y), 'gracze', [this.playerInfo(player)])
+    greet(this, player)
   }
 
   leave(id: number): void {
@@ -752,7 +745,9 @@ export class Game {
       wardrobe,
       wanted,
       phone: (items.telefon ?? 0) > 0,
-      income: 0,
+      income: Math.round(totalIncome(this, id)),
+      ...landOf(this, p),
+      hoard: p.hoard,
       closed: p.closed ?? false,
       show,
       buffs: this.sessions.get(id)?.buffs ?? {}
@@ -807,28 +802,8 @@ export class Game {
   }
 
   townInfo(t: Town): TownInfo {
-    const {id, name, x, y, owner, protectedUntil} = t
-    return {
-      id,
-      name,
-      x,
-      y,
-      owner,
-      protectedUntil,
-      population: Math.floor(t.population),
-      ownerName: owner === null ? null : this.nameOf(owner),
-      price: this.townPrice(t)
-    }
-  }
-
-  townPrice(t: Town): number | null {
-    const value = townValue(t.population, t.invested)
-    if (t.owner === null) return value
-    if (t.protectedUntil > this.time) return null
-    // Ostatniego miasta nie da się nikomu zabrać
-    let owned = 0
-    for (const other of this.world.towns.values()) if (other.owner === t.owner && ++owned > 1) break
-    return owned > 1 ? Math.round(value * clamp(t.priceFactor, PRICE_MIN, PRICE_MAX)) : null
+    const {id, name, x, y, owner} = t
+    return {id, name, x, y, owner, population: Math.floor(t.population), ownerName: owner === null ? null : this.nameOf(owner)}
   }
 
   buildingInfo(b: Building): BuildingInfo {

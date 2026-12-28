@@ -24,6 +24,7 @@ Prędkości w polach na sekundę: chód 2.2, bieg 3.6, pływanie 1.3, auta 4–1
 - Działka to kwadrat 4×4 pola (`PLOT`), klucz `plotAt(x, y)`. Wszystko o cenach jest w `shared/ziemia.ts`.
 - Działka bez wpisu w `world.parcels` należy do gminy i **zawsze** jest na sprzedaż. Cena gołej ziemi wynika z ziarna świata i położenia, a budynek podnosi ją o swoją wartość.
 - Akt własności jest ważny 30 dni. Potem działka sama trafia na sprzedaż po uczciwej cenie, a właściciel ma ją dalej, dopóki ktoś jej nie kupi albo on nie zapłaci za przedłużenie.
+- Generator stawia w każdej wsi gminny sklep (`WorldGen.shops`): kram w pierwszej, a komis z dystrybutorem i elektronikę w sąsiednich. Bez nich nikt nie kupiłby pierwszego auta ani telefonu. Gminny sklep nie zabiera klientów sklepom graczy, a kupić go można jak każdą działkę z budynkiem.
 - Właściciel może wystawić działkę za własną cenę. Kto przyjdzie, może ją kupić od ręki.
 - Budować można na swojej ziemi. **Tor, droga i stacja na cudzej lub gminnej działce doliczają jej cenę** (`needLand` + `takeLand` w `server/do/ziemia.ts`). Kiedy właściciel nie sprzedaje, budowa się nie uda i widać, kto blokuje.
 - Pola z drogą, wodą i skałą są niczyje (`needsDeed`).

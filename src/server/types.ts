@@ -44,6 +44,10 @@ export interface Hobby {
   shops: number[]
   /** Ułamki złotówek z czynszu, które jeszcze się nie uzbierały */
   owed: number
+  /** Co się stało z majątkiem, gdy nikogo nie było przy komputerze */
+  news: string[]
+  /** Towar z własnych pociągów idzie do składu, a nie na sprzedaż */
+  hoard: boolean
   /** Rzecz, którą się chwali */
   show: string | null
   /** Kto ma zakaz proszenia o numer */
@@ -74,6 +78,8 @@ export const freshHobby = (): Hobby => ({
   unread: 0,
   shops: [],
   owed: 0,
+  news: [],
+  hoard: false,
   show: null,
   blocked: []
 })
@@ -163,11 +169,9 @@ export interface Town {
   population: number
   /** Dowiezieni do pracy; z czasem wracają do siebie */
   commuters: number
+  /** Burmistrz */
   owner: number | null
-  priceFactor: number
-  invested: number
   founded: number
-  protectedUntil: number
   plots: number[]
   stock: Partial<Record<Goods, number>>
 }
@@ -184,6 +188,8 @@ export interface Building {
   owner: number | null
   stock: Partial<Record<Goods, number>>
   staff: number
+  /** Kto naprawdę tu mieszka; ludność miejscowości to suma tych liczb */
+  people?: number
 }
 
 export interface Crossing {
@@ -201,6 +207,8 @@ export interface Parcel {
   owner: number
   until: number
   price: number | null
+  /** Kupiona pod tor albo drogę: nie liczy się do limitu działek */
+  rail?: true
 }
 
 export interface Bridge {

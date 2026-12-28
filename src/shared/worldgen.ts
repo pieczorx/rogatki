@@ -70,6 +70,19 @@ export interface ChunkTerrain {
 export const VILLAGE_CELL = 56
 /** Jak daleko od środka sięga świeża wieś */
 export const VILLAGE_REACH = 7
+/**
+ * Gminne sklepy, po jednym rodzaju na komórkę kwadratu 2 na 2. Bez nich pierwszego auta i telefonu nie dałoby się kupić,
+ * dopóki ktoś nie zbuduje salonu za tysiące. W komórce środka świata, gdzie zaczyna się grę, stoi tylko kram z desek.
+ */
+const VILLAGE_SHOPS: readonly (readonly (readonly [type: string, size: number])[])[] = [
+  [['kram', 1]],
+  [
+    ['komis', 2],
+    ['dystrybutor-prl', 1]
+  ],
+  [['elektronika', 2]],
+  [['kram', 1]]
+]
 const DEPOSIT_CELL = 34
 const ROAD_PAD = 14
 
@@ -187,6 +200,8 @@ export class WorldGen {
   readonly #villages = new Map<number, Village | null>()
   readonly #deposits = new Map<number, Deposit | null>()
   readonly #roads = new Map<string, Point[] | null>()
+  /** Ostatnio pytane maski dróg, tylko do stawiania gminnych sklepów */
+  readonly #roadChunks = new Map<number, Uint8Array | null>()
 
   constructor(seed: number) {
     this.seed = seed | 0
@@ -648,6 +663,51 @@ export class WorldGen {
       houses.push({x: hx, y: hy, type: VILLAGE_HOMES[Math.floor(random() * VILLAGE_HOMES.length)]!})
     }
     return houses
+  }
+
+  /** Gminne sklepy wsi: przy ulicy, nie na drodze, i tam, gdzie zburzą najmniej chat. Pusto, gdy nie ma gdzie. */
+  shops(v: Village): (Point & {type: string})[] {
+    const home = this.nearestVillage(0, 0)!
+    const [ax, ay, bx, by] = [v.x, v.y, home.x, home.y].map(q => Math.floor(q / VILLAGE_CELL)) as [number, number, number, number]
+    const streets = new Set(this.#streets(v.x, v.y).map(p => tileKey(p.x, p.y)))
+    const huts = new Set(v.houses.map(h => tileKey(h.x, h.y)))
+    const taken = new Set<number>()
+    const out: (Point & {type: string})[] = []
+    for (const [type, size] of VILLAGE_SHOPS[((ax - bx) & 1) + ((ay - by) & 1) * 2]!) {
+      let best: Point | null = null
+      let least = Infinity
+      for (let x = v.x - 6; x <= v.x + 7 - size; x++) {
+        for (let y = v.y - 6; y <= v.y + 7 - size; y++) {
+          let cost = Math.hypot(x + size / 2 - v.x - 0.5, y + size / 2 - v.y - 0.5) / 100
+          let street = false
+          for (let i = 0; i < size * size && cost < least; i++) {
+            const [px, py] = [x + (i % size), y + Math.floor(i / size)]
+            const key = tileKey(px, py)
+            if (!isBuildable(this.kind(px, py)) || taken.has(key) || this.#roadAt(px, py)) cost = Infinity
+            if (huts.has(key)) cost++
+            street ||= SIDES.some(d => streets.has(tileKey(px + DX[d], py + DY[d])))
+          }
+          if (!street || cost >= least) continue
+          least = cost
+          best = {x, y}
+        }
+      }
+      if (!best) continue
+      out.push({...best, type})
+      for (let i = 0; i < size * size; i++) taken.add(tileKey(best.x + (i % size), best.y + Math.floor(i / size)))
+    }
+    return out
+  }
+
+  #roadAt(x: number, y: number): boolean {
+    const [cx, cy] = [toChunk(x), toChunk(y)]
+    const key = tileKey(cx, cy)
+    let roads = this.#roadChunks.get(key)
+    if (roads === undefined) {
+      if (this.#roadChunks.size > 200) this.#roadChunks.clear()
+      this.#roadChunks.set(key, (roads = this.roads(cx, cy)))
+    }
+    return !!roads?.[tileIndex(x, y)]
   }
 
   /** Pola dwóch krzyżujących się ulic wsi */

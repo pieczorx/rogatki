@@ -1,3 +1,4 @@
+import {PLOT} from '../../shared/balance.ts'
 import {BIOME_IDS} from '../../shared/biomy.ts'
 import {darkAt, type Year, yearAt} from '../../shared/climate.ts'
 import {CHUNK, chunkKey, chunkOf, clamp, type Dir, DX, DY, hasDir, tileIndex, toChunk} from '../../shared/geo.ts'
@@ -6,6 +7,7 @@ import type {TownInfo} from '../../shared/protocol.ts'
 import type {Sight} from '../../shared/cudanatury.ts'
 import {hash} from '../../shared/random.ts'
 import {isWater, Terrain, type WorldGen} from '../../shared/worldgen.ts'
+import {plotCorner} from '../../shared/ziemia.ts'
 import {askMap} from '../net.ts'
 import {PAINTS} from '../render/paleta.ts'
 import {serverNow, ui} from '../state.ts'
@@ -653,6 +655,20 @@ export function rysujZnaki(
   const blisko = (x: number, y: number, luz: number): boolean => x > -luz && y > -luz && x < w + luz && y < h + luz
   const noc = darkAt(ui.hour)
   const ja = ui.me?.id
+
+  // Własna ziemia: żółte kwadraty, z daleka nie mniejsze niż kropka
+  const dzialka = Math.max(PLOT * skala, 3)
+  for (const plot of ui.me?.land ?? []) {
+    const o = plotCorner(plot)
+    const [x, y] = naEkran(k, o.x + PLOT / 2, o.y + PLOT / 2)
+    if (!blisko(x, y, dzialka)) continue
+    ctx.fillStyle = 'rgb(255 200 61 / 0.62)'
+    ctx.fillRect(x - dzialka / 2, y - dzialka / 2, dzialka, dzialka)
+    if (dzialka < 7) continue
+    ctx.strokeStyle = '#a86a08'
+    ctx.lineWidth = 1.2
+    ctx.strokeRect(x - dzialka / 2, y - dzialka / 2, dzialka, dzialka)
+  }
 
   if (skala > 1.1) {
     const bok = clamp(skala * 1.7, 3.6, 9)

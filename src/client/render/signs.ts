@@ -3,6 +3,7 @@ import {countDirs, dirsOf, DX, DY, hasDir, isDiagonal, opposite, tileKey} from '
 import {hash} from '../../shared/random.ts'
 import type {StationInfo, TownInfo} from '../../shared/protocol.ts'
 import {isBuildable} from '../../shared/worldgen.ts'
+import {ui} from '../state.ts'
 import {world} from '../world.ts'
 import {env} from './env.ts'
 import {Shape, WORLD} from './kit.ts'
@@ -204,6 +205,8 @@ export class Signs {
       }
       setLabel(made.sprite, text, 'miasto', color)
       sizeLabel(made.sprite, grow * 1.05)
+      // Przy wybieraniu działki wielka tablica zasłaniałaby akurat rynek
+      made.sprite.visible = ui.tool?.kind !== 'budynek' && ui.tool?.kind !== 'dzialka'
       made.sprite.position.set(t.x + 0.5, world.ground(t.x + 0.5, t.y + 0.5) + 3.4 + grow * 1.6, t.y + 0.5)
       if (this.#frame >= made.checked) {
         made.checked = this.#frame + 240

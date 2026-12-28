@@ -38,12 +38,16 @@ const DRY_HANDS: ReadonlySet<Action['t']> = new Set([
   'krowa'
 ] satisfies Action['t'][])
 
-/** Moduły pytane po kolei; pierwszy, który zna czynność, ją wykonuje */
-const DOERS: readonly Doer[] = [doLand, doBuildings, doRoads, doBridges, doSignals, doAutos, doShops, doPhone]
+/**
+ * Moduły pytane po kolei; pierwszy, który zna czynność, ją wykonuje. Lista powstaje przy pierwszym użyciu,
+ * bo moduły wołają się nawzajem i w chwili wczytywania nie wszystkie są gotowe.
+ */
+let doers: readonly Doer[] | null = null
 
 export function act(g: Game, p: Player, a: Action): ActionResult {
   if (DRY_HANDS.has(a.t) && p.riding === null && g.canSwim(p.x, p.y)) refuse('Najpierw na brzeg. Plany już zamokły.')
-  for (const run of DOERS) {
+  doers ??= [doLand, doBuildings, doRoads, doBridges, doSignals, doAutos, doShops, doPhone]
+  for (const run of doers) {
     const result = run(g, p, a)
     if (result) return result
   }
@@ -112,18 +116,6 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     }
     case 'nazwij-miasto':
       return done(town.rename(g, p, int(a.town), text(a.name)))
-    case 'kup-miasto':
-      return done(town.buy(g, p, int(a.town), int(a.price)))
-    case 'cena-miasta':
-      return done(town.setPrice(g, p, int(a.town), Number(a.factor)))
-    case 'dzialka':
-      return done(town.togglePlot(g, p, int(a.town), int(a.plot)))
-    case 'budynek': {
-      const at = tile(a.x, a.y)
-      return done(town.construct(g, p, text(a.type), at.x, at.y))
-    }
-    case 'zburz-budynek':
-      return done(town.demolish(g, p, int(a.id)))
     case 'miasto':
       return {ok: true, town: town.details(g, int(a.town))}
     case 'ranking':

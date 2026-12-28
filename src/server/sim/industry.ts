@@ -3,10 +3,10 @@ import {buildingType} from '../../shared/catalog/buildings.ts'
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {distance} from '../../shared/geo.ts'
-import {isRegional, REGION_GOODS, TRADERS} from '../../shared/handel.ts'
+import {DEPOT_ROOM, isRegional, REGION_GOODS, TRADERS} from '../../shared/handel.ts'
 import type {Game} from '../game.ts'
 import {advanceOrders} from '../do/orders.ts'
-import type {Building, Station, Train} from '../types.ts'
+import type {Building, Player, Station, Train} from '../types.ts'
 import {payOut} from './passengers.ts'
 import {biomeAt, hungry, sellAt, storeAt} from './rynek.ts'
 import {boost} from './towns.ts'
@@ -82,10 +82,34 @@ export function stepIndustry(g: Game, dt: number): void {
   }
 }
 
+/** Czy właściciel pociągu ma w tej miejscowości cokolwiek, a więc i skład, do którego wyładuje towar */
+function hasDepot(g: Game, owner: number, s: Station): boolean {
+  if (s.town === null) return false
+  for (const id of g.world.estates.get(owner) ?? []) if (g.world.buildings.get(id)!.town === s.town) return true
+  return false
+}
+
+/**
+ * Własny Meblościan przy stacji to magazyn i zawsze zabiera towary krain. Gdzie indziej do składu jedzie to, czego nikt tu nie kupi,
+ * albo wszystko, gdy właściciel tak ustawił.
+ */
+const keeps = (g: Game, owner: Player, s: Station, goods: Goods, sale: boolean): boolean =>
+  (owner.depot[goods] ?? 0) < DEPOT_ROOM &&
+  ((isRegional(goods) && storeAt(g, s, owner, goods) !== null) || ((owner.hoard || !sale) && hasDepot(g, owner.id, s)))
+
+/** Towar z wagonu idzie do składu właściciela: z niego buduje się wszędzie */
+function store(g: Game, owner: Player, goods: Goods, n: number, last: boolean): void {
+  owner.depot[goods] = Math.min(DEPOT_ROOM, (owner.depot[goods] ?? 0) + n)
+  g.tell(owner, {depot: owner.depot})
+  g.world.touch('gracz', owner)
+  if (last && g.ready(owner, 'sklad', 4000)) g.toast(owner, `Do składu: ${GOODS[goods].name}, razem ${owner.depot[goods]}`, 'dobrze')
+}
+
 export function exchangeCargo(g: Game, t: Train, s: Station, dt: number): {earned: number; moved: number} {
   let earned = 0
   let moved = 0
   let delivered = 0
+  const owner = g.world.players.get(t.owner)
   for (const car of t.cars) {
     const capacity = vehicle(car.type).cargo
     if (!capacity) continue
@@ -93,30 +117,23 @@ export function exchangeCargo(g: Game, t: Train, s: Station, dt: number): {earne
     if (car.load && car.from !== s.id) {
       const {goods} = car.load
       const from = g.world.stations.get(car.from ?? -1)
-      if (!wants(g, s, goods, from, t.owner)) continue
       const n = Math.min(pace, car.load.amount)
-      if (isRegional(goods)) {
-        const boss = g.world.players.get(t.owner)
-        const store = storeAt(g, s, boss, goods)
-        if (store) {
-          boss!.depot[goods] = (boss!.depot[goods] ?? 0) + n
-          g.tell(boss!, {depot: boss!.depot})
-        } else earned += payOut(g, t, s, sellAt(g, s, goods, n))
-        if (boss && !store) g.bump(boss, 'handel', n)
-        car.load.amount -= n
-        if (car.load.amount <= 0) delete car.load
-        moved += n
-        delivered += n
-        continue
-      }
-      const far = from ? distance(from.x, from.y, s.x, s.y) : 10
-      earned += payOut(g, t, s, GOODS[goods].price * n * (0.5 + far / 80))
-      const buyer = FINISHED.has(goods) ? null : consumerAt(g, s, goods)
-      if (buyer) {
-        buyer.stock[goods] = (buyer.stock[goods] ?? 0) + n
-        g.world.touch('budynek', buyer)
-      } else if (s.town !== null) {
-        boost(g, g.world.towns.get(s.town)!, goods, n)
+      const sale = wants(g, s, goods, from)
+      if (owner && keeps(g, owner, s, goods, sale)) store(g, owner, goods, n, n === car.load.amount)
+      else if (!sale) continue
+      else if (isRegional(goods)) {
+        earned += payOut(g, t, s, sellAt(g, s, goods, n))
+        if (owner) g.bump(owner, 'handel', n)
+      } else {
+        const far = from ? distance(from.x, from.y, s.x, s.y) : 10
+        earned += payOut(g, t, s, GOODS[goods].price * n * (0.5 + far / 80))
+        const buyer = FINISHED.has(goods) ? null : consumerAt(g, s, goods)
+        if (buyer) {
+          buyer.stock[goods] = (buyer.stock[goods] ?? 0) + n
+          g.world.touch('budynek', buyer)
+        } else if (s.town !== null) {
+          boost(g, g.world.towns.get(s.town)!, goods, n)
+        }
       }
       car.load.amount -= n
       if (car.load.amount <= 0) delete car.load
@@ -136,7 +153,6 @@ export function exchangeCargo(g: Game, t: Train, s: Station, dt: number): {earne
     moved += n
     g.stationsChanged.add(s)
   }
-  const owner = g.world.players.get(t.owner)
   if (delivered && owner) {
     g.bump(owner, 'towary', delivered)
     g.experience(owner, delivered)
@@ -152,7 +168,9 @@ function bestCargo(g: Game, t: Train, s: Station): Goods | null {
     if ((s.cargo[goods] ?? 0) < 1 || (best && s.cargo[best]! >= s.cargo[goods]!)) continue
     if (t.driver?.kind === 'maszynista') {
       const stops = t.stops.map(id => g.world.stations.get(id))
-      if (!stops.some(stop => stop && stop.id !== s.id && wants(g, stop, goods, s, t.owner))) continue
+      const hoard = g.world.players.get(t.owner)?.hoard
+      if (!stops.some(stop => stop && stop.id !== s.id && (wants(g, stop, goods, s, t.owner) || (hoard && hasDepot(g, t.owner, stop)))))
+        continue
     }
     best = goods
   }
