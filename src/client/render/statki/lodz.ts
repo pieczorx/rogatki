@@ -350,10 +350,10 @@ export class Lodz {
   ): this {
     if (this.far) return this
     const slim = (c: string): boolean => c === ' ' || c === 'I' || c === '.'
-    const step = (c: string): number => (slim(c) ? 0.55 : 0.9) * h
-    const wide = [...text].reduce((sum, c) => sum + step(c), -0.2 * h)
+    const step = (c: string): number => (slim(c) ? 0.6 : 1) * h
+    const wide = [...text].reduce((sum, c) => sum + step(c), -0.33 * h)
     const k = h / 6
-    const t = ((o.bold ?? 1.3) * k) / 2
+    const t = ((o.bold ?? 1.05) * k) / 2
     for (const side of o.burty ?? ([1, -1] as const)) {
       const at = (a: number, b: number): Vec => {
         const p = this.skin(f + (a * side) / this.k.l, y + b, o.out ?? 0.007)

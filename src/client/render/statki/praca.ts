@@ -183,7 +183,7 @@ export const ROBOCZE: Record<string, ProjektStatku> = {
       pozycyjne(a, 0.45, top - 0.09, 0.225, 0.02)
       bandera(a, 0.3, top + 0.6, 0, 0.18)
       a.miejsce(0.4, 0.18, 0).miejsce(-0.5, 0.175, 0.24).miejsce(-0.1, 0.175, -0.05, {angle: 2.4}).miejsce(a.x(0.92), 0.39, 0)
-      a.k.under && s.box(a.x(0) - 0.01, -0.16, 0, 0.05, 0.2, 0.02, shade(a.k.under, 0.8))
+      if (a.k.under) s.box(a.x(0) - 0.01, -0.16, 0, 0.05, 0.2, 0.02, shade(a.k.under, 0.8))
     }
   },
 
@@ -1205,7 +1205,7 @@ export const ROBOCZE: Record<string, ProjektStatku> = {
         for (const m of [1, -1] as const) {
           szalupa(q, 2.16, 1.2, 0.8 * m, 0.42, POMARANCZ, POMARANCZ)
           polery(q, 5.0, 0.93, 0.26 * m, 0.034)
-          for (let i = 0; i < 9; i++) q.box(-4.68 + i * 0.75 + (i > 0 ? 1.2 : 0) * 0, 0.7, 0.88 * m, 0.03, 0.3, 0.03, STAL_C)
+          for (let i = 0; i < 9; i++) q.box(-4.68 + i * 0.75, 0.7, 0.88 * m, 0.03, 0.3, 0.03, STAL_C)
         }
       })
       maszt(s, 4.9, 0.9, 1.1, 0.04, BIEL)
