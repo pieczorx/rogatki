@@ -7,12 +7,14 @@ import {Store} from '../src/server/store.ts'
 import type {Auto, Building, Player} from '../src/server/types.ts'
 import {AUTO_LIST, autoType} from '../src/shared/catalog/auta.ts'
 import {BUILDINGS, type BuildingType} from '../src/shared/catalog/buildings.ts'
+import {BRIDGE_LIST} from '../src/shared/catalog/mosty.ts'
 import {OFF_ROAD, ROADS} from '../src/shared/drogi.ts'
-import {hasDir, type Point, SIDES} from '../src/shared/geo.ts'
+import {clamp, hasDir, type Point, SIDES} from '../src/shared/geo.ts'
 import {
   burn,
   CAN_FILLS,
   carsAt,
+  type DriveView,
   fillCost,
   fineFor,
   footing,
@@ -31,6 +33,7 @@ import {Terrain} from '../src/shared/worldgen.ts'
 import {TestGame} from './pomoc.ts'
 
 const CAR = 'maluch'
+const drogowy = BRIDGE_LIST.find(b => b.carries.includes('auto') && b.speed === 1)!.id
 
 beforeAll(() => {
   // Salony i stacje dorabia inna część gry; reguły aut muszą działać z każdym budynkiem tego rodzaju
@@ -151,7 +154,7 @@ describe('jazda', () => {
 
   it('rozpędza się, hamuje, cofa i skręca w prawo', () => {
     const {g} = start()
-    const open = {kind: () => 7, road: () => 0b1010101, blocked: () => false, bridge: () => undefined, surface: () => 6} as never
+    const open = {kind: () => 7, road: () => 0b1010101, blocked: () => false, bridgeInfo: () => undefined, surface: () => 6} as never
     void g
     const r: Rig = {x: 0.5, y: 0.5, angle: 0, v: 0, side: 0, wheel: 0}
     const go = (seconds: number, p: Partial<Pedals>): void => {
@@ -168,13 +171,44 @@ describe('jazda', () => {
     expect(r.v).toBeGreaterThan(-3)
   })
 
+  it('most spowalnia auto tyle, ile obiecuje, a kładka dla pieszych go nie wpuszcza', () => {
+    const river = (type: string, dir: 2 | 3): DriveView => ({
+      kind: (x: number) => (x >= 100 && x < 110 ? Terrain.RIVER : Terrain.GRASS),
+      road: (x, y) => (y === 100 + (dir === 3 ? clamp(x - 99, 0, 11) : 0) ? 0b1000100 : 0),
+      blocked: () => false,
+      bridgeInfo: (x, y) =>
+        x >= 100 && x < 110 && y === (dir === 3 ? x + 1 : 100) ? {type, x: 100, y: dir === 3 ? 101 : 100, dir, n: 10} : undefined,
+      surface: () => 4
+    })
+    for (const b of BRIDGE_LIST) {
+      const view = river(b.id, 2)
+      const drives = b.carries.includes('auto')
+      expect(footing(view, 104.5, 100.5), b.id).toBe(drives ? 'jedzie' : 'stop')
+      if (!drives) continue
+      const shore = topAt(maluch, paceAt(view, 98.5, 100.5))
+      expect(topAt(maluch, paceAt(view, 104.5, 100.5)), b.id).toBeCloseTo(shore * b.speed)
+    }
+    // Przed kładką auto staje na brzegu i zostaje suche
+    const walk = river(BRIDGE_LIST.find(b => b.carries.join() === 'pieszo')!.id, 2)
+    const r: Rig = {x: 97.5, y: 100.5, angle: 0, v: 2, side: 0, wheel: 0}
+    let wet = false
+    for (let i = 0; i < 180; i++) wet ||= roll(r, {gas: 1, brake: 0, wheel: 0, hand: false}, maluch, walk, 1 / 60).water
+    expect(wet).toBe(false)
+    expect(r.x).toBeLessThan(100)
+    // Skośny zahacza o rogi pól, na których samego mostu nie ma
+    const diagonal: Rig = {x: 99.5, y: 100.5, angle: Math.PI / 4, v: 2, side: 0, wheel: 0}
+    for (let i = 0; i < 300; i++) wet ||= roll(diagonal, {gas: 1, brake: 0, wheel: 0, hand: false}, maluch, river(drogowy, 3), 1 / 60).water
+    expect(wet).toBe(false)
+    expect(diagonal.x).toBeGreaterThan(108)
+  })
+
   it('z mostu nie spada się bokiem, ale z brzegu do wody wjechać można', () => {
     // Rzeka od x = 100, a przez nią most wzdłuż y = 100
     const view = {
       kind: (x: number) => (x >= 100 ? Terrain.RIVER : Terrain.GRASS),
       road: (_x: number, y: number) => (y === 100 ? 0b1000100 : 0),
       blocked: () => false,
-      bridge: (x: number, y: number) => (x >= 100 && y === 100 ? {type: {carries: ['auto'], speed: 1}} : undefined),
+      bridgeInfo: (x: number, y: number) => (x >= 100 && y === 100 ? {type: drogowy, x: 100, y: 100, dir: 2, n: 60} : undefined),
       surface: () => 4
     } as never
     const go = (r: Rig, wheel: number): boolean => {
@@ -194,7 +228,7 @@ describe('jazda', () => {
       kind: () => Terrain.GRASS,
       road: (_x: number, y: number) => (y === 100 ? 0b1000100 : 0),
       blocked: (x: number, y: number) => (x >= 105 && x < 108 && y === 101) || x === 120,
-      bridge: () => undefined,
+      bridgeInfo: () => undefined,
       surface: () => 4
     } as never
     const r: Rig = {x: 102, y: 100.88, angle: 0, v: 3, side: 0, wheel: 0}

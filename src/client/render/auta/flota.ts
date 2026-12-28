@@ -132,7 +132,9 @@ export const shortTurn = (from: number, to: number): number => Math.atan2(Math.s
 /** Wysokość jezdni albo trawy pod kołem */
 const under = (x: number, y: number, angle: number): number => {
   const [tx, ty] = [Math.floor(x), Math.floor(y)]
-  if (world.road(tx, ty) || isWater(world.kind(tx, ty))) return levelAt(x, y, angle) + ASPHALT
+  // Skośny most zahacza o rogi pól, na których samego mostu nie ma, więc na wodzie liczy się pomost, a nie pole
+  if (isWater(world.kind(tx, ty))) return world.ground(x, y)
+  if (world.road(tx, ty)) return levelAt(x, y, angle) + ASPHALT
   return world.ground(x, y)
 }
 

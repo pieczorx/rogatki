@@ -1,5 +1,6 @@
 import {AUTO_LIST, type AutoType, type Fuel} from './catalog/auta.ts'
 import type {BuildingType} from './catalog/buildings.ts'
+import {type BridgeType, bridgeType, bridgeUnder, type Placed} from './catalog/mosty.ts'
 import {SHELVES} from './catalog/rzeczy.ts'
 import {FIELD_ROAD, OFF_ROAD, roadType} from './drogi.ts'
 import {clamp, countDirs, inWorld} from './geo.ts'
@@ -11,8 +12,15 @@ import {isRock, isWater, Terrain} from './worldgen.ts'
 
 /** Reguły jazdy autem. Liczy je klient, który prowadzi, i serwer, który mu nie wierzy. */
 
-export interface DriveView extends Pick<TileView, 'kind' | 'road' | 'blocked' | 'bridge'> {
+export interface DriveView extends Pick<TileView, 'kind' | 'road' | 'blocked'> {
   surface(x: number, y: number): number
+  bridgeInfo(x: number, y: number): Placed | undefined
+}
+
+function bridgeOn(view: DriveView, px: number, py: number): BridgeType | undefined {
+  if (!isWater(view.kind(Math.floor(px), Math.floor(py)))) return undefined
+  const b = bridgeUnder(view, px, py)
+  return b && bridgeType(b.type)
 }
 
 // --- Nawierzchnia ---
@@ -21,16 +29,18 @@ export interface Pace {
   road: boolean
   limit: number
   grip: number
+  /** Na wątłym moście każde auto jedzie na palcach */
+  slow?: number
 }
 const FIELD: Pace = {road: false, ...OFF_ROAD}
 
 export function paceAt(view: DriveView, px: number, py: number): Pace {
   const [x, y] = [Math.floor(px), Math.floor(py)]
-  const bridge = isWater(view.kind(x, y)) ? view.bridge(x, y) : undefined
+  const bridge = bridgeOn(view, px, py)
   const road = view.road(x, y) !== 0
   if (!road && !bridge) return FIELD
   const {limit, grip} = roadType(road ? view.surface(x, y) : FIELD_ROAD)
-  return {road: true, limit, grip: grip * (bridge?.type.speed ?? 1)}
+  return {road: true, limit, grip, slow: bridge?.speed ?? 1}
 }
 
 /** Bez tego dodatku maluch na polnej drodze przegrywałby z biegaczem, a wtedy po co komu auto */
@@ -38,14 +48,17 @@ const BOOST = {road: 2.4, field: 1.2}
 
 /** Najszybciej, jak to auto pojedzie po takiej nawierzchni */
 export const topAt = (type: AutoType, pace: Pace): number =>
-  type.speed * pace.grip + (1 - pace.grip) * (pace.road ? BOOST.road : BOOST.field)
+  (type.speed * pace.grip + (1 - pace.grip) * (pace.road ? BOOST.road : BOOST.field)) * (pace.slow ?? 1)
 
-/** Czy auto może tu wjechać. Woda go nie zatrzyma, ale i nie utrzyma. */
+/** Czy auto może tu wjechać. Woda go nie zatrzyma, ale i nie utrzyma, a przed kładką dla pieszych stoją słupki. */
 export function footing(view: DriveView, px: number, py: number): 'jedzie' | 'woda' | 'stop' {
   const [x, y] = [Math.floor(px), Math.floor(py)]
   if (!inWorld(x, y) || view.blocked(x, y)) return 'stop'
   const kind = view.kind(x, y)
-  if (isWater(kind)) return view.bridge(x, y)?.type.carries.includes('auto') ? 'jedzie' : 'woda'
+  if (isWater(kind)) {
+    const bridge = bridgeOn(view, px, py)
+    return !bridge ? 'woda' : bridge.carries.includes('auto') ? 'jedzie' : 'stop'
+  }
   if (view.road(x, y)) return 'jedzie'
   return isRock(kind) || kind === Terrain.FOREST ? 'stop' : 'jedzie'
 }

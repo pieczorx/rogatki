@@ -4,11 +4,11 @@ import {ITEMS} from '../../shared/catalog/rzeczy.ts'
 import {zl} from '../../shared/balance.ts'
 import type {Point} from '../../shared/geo.ts'
 import {CAN_FILLS, carsAt, DOOR, farFrom, fillCost, FUELS, HOSE, marginFor} from '../../shared/jazda.ts'
-import type {BuildingInfo, Effect} from '../../shared/protocol.ts'
-import {audio, type LoopHandle} from '../audio/audio.ts'
+import type {Action, BuildingInfo, Effect} from '../../shared/protocol.ts'
+import {audio, type LoopHandle, type SoundName} from '../audio/audio.ts'
 import {pad} from '../input/pad.ts'
 import type {Frame} from '../render/diorama.ts'
-import {act, openPanel, type Prompt, ui, wheel} from '../state.ts'
+import {act, acted, openPanel, type Prompt, ui, wheel} from '../state.ts'
 import {type ParkedAuto, world} from '../world.ts'
 import {ukradnij} from '../ui/garaz.ts'
 import type {Cecha, Miejsce, NowaCecha} from './cecha.ts'
@@ -16,6 +16,13 @@ import {Kierowca} from './kierowca.ts'
 import {Silniki} from './silniki.ts'
 
 let verdicts = 0
+
+const SOUNDS: Partial<Record<Action['t'], SoundName>> = {
+  'kup-auto': 'zakup',
+  'sprzedaj-auto': 'kasa',
+  laweta: 'drzwi-auta',
+  ukradnij: 'drzwi-auta'
+}
 
 /** Auta na mapie i jazda nimi, tankowanie, policja */
 class Auta implements Cecha {
@@ -34,6 +41,10 @@ class Auta implements Cecha {
   constructor(place: Miejsce) {
     this.#place = place
     this.#driver = new Kierowca(place.view, place.self)
+    acted(a => {
+      const name = SOUNDS[a.t]
+      if (name) audio.play(name, {volume: 0.8})
+    })
   }
 
   move = (dt: number, move: Parameters<NonNullable<Cecha['move']>>[1], turned: number): boolean => {
