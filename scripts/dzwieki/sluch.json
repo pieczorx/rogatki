@@ -6,6 +6,13 @@
     "klasy": ["Music 0.54", "Ding 0.32", "Sound effect 0.07"],
     "prawdziwe": 0.56
   },
+  "bagno.mp3": {
+    "z": 6.29,
+    "opis": "frogs croaking in a swamp",
+    "brzmi": ["being underwater 4.0", "bubbles underwater 3.8", "skylarks over a meadow 3.0"],
+    "klasy": ["Animal 0.38", "Domestic animals, pets 0.28", "Bird 0.18"],
+    "prawdziwe": 0.93
+  },
   "brak-pieniedzy.mp3": {
     "z": 2.64,
     "opis": "a coin dropped on a table",
@@ -34,6 +41,41 @@
     "klasy": ["Music 0.50", "Ringtone 0.06"],
     "prawdziwe": 0.98
   },
+  "burzenie-1.mp3": {
+    "z": 3.18,
+    "opis": "a wall collapsing with rubble falling",
+    "brzmi": ["a snare roll 3.1", "hip hop beat with heavy bass 3.0", "a kick drum 2.8"],
+    "klasy": ["Explosion 0.08", "Smash, crash 0.06"],
+    "prawdziwe": 0.95
+  },
+  "burzenie-2.mp3": {
+    "z": 4.93,
+    "opis": "a wall collapsing with rubble falling",
+    "brzmi": ["an explosion 3.0", "a heavy thud 2.6", "a snare roll 2.5"],
+    "klasy": ["Smash, crash 0.11", "Speech 0.07", "Explosion 0.06"],
+    "prawdziwe": 0.98
+  },
+  "czolowka-1.mp3": {
+    "z": 5.58,
+    "opis": "a huge metal collision",
+    "brzmi": ["coins dropping 3.4", "dominoes falling 2.7", "a bicycle bell 2.5"],
+    "klasy": ["Music 0.18", "Bang 0.15", "Sound effect 0.06"],
+    "prawdziwe": 0.94
+  },
+  "czolowka-2.mp3": {
+    "z": 5.55,
+    "opis": "a violent car crash with metal parts falling",
+    "brzmi": ["an explosion 3.4", "a door slam 2.9", "a heavy thud 2.2"],
+    "klasy": ["Breaking 0.44", "Smash, crash 0.21", "Sound effect 0.16"],
+    "prawdziwe": 0.97
+  },
+  "czolowka-3.mp3": {
+    "z": 4.96,
+    "opis": "a huge metal collision",
+    "brzmi": ["a snare roll 2.8", "a body falling on the ground 2.5", "an explosion 2.4"],
+    "klasy": ["Music 0.30", "Thump, thud 0.05", "Musical instrument 0.05"],
+    "prawdziwe": 0.99
+  },
   "diesel.mp3": {
     "z": 3.69,
     "opis": "a diesel engine idling",
@@ -47,6 +89,20 @@
     "brzmi": ["lo-fi hip hop beat 4.1", "glitch hop music 3.3", "trap beat 2.7"],
     "klasy": ["Music 0.39", "Sound effect 0.06"],
     "prawdziwe": 0.81
+  },
+  "drzwi-auta-1.mp3": {
+    "z": 3.66,
+    "opis": "a car door closing",
+    "brzmi": ["a door slam 3.3", "a punchy impact hit 3.2", "a body falling on the ground 2.9"],
+    "klasy": ["Door 0.26", "Slam 0.10", "Knock 0.05"],
+    "prawdziwe": 0.98
+  },
+  "drzwi-auta-2.mp3": {
+    "z": 3.04,
+    "opis": "a car door closing",
+    "brzmi": ["a punchy impact hit 3.1", "a door slam 2.8", "a body falling on the ground 2.8"],
+    "klasy": ["Door 0.37", "Slam 0.20", "Whack, thwack 0.06"],
+    "prawdziwe": 0.96
   },
   "drzwi-otworz.mp3": {
     "z": 3.68,
@@ -62,6 +118,20 @@
     "klasy": ["Beep, bleep 0.15", "Sound effect 0.09", "Sliding door 0.05"],
     "prawdziwe": 0.74
   },
+  "dzungla.mp3": {
+    "z": 5.24,
+    "opis": "tropical rainforest ambience",
+    "brzmi": ["skylarks over a meadow 4.7", "a summer meadow with insects 4.2", "a quiet countryside morning 3.1"],
+    "klasy": ["Fowl 0.47", "Turkey 0.23", "Animal 0.20"],
+    "prawdziwe": 0.9
+  },
+  "dzwig.mp3": {
+    "z": 3.3,
+    "opis": "heavy machinery with a chain",
+    "brzmi": ["rain on a window 3.4", "a printer printing 2.9", "a bird flapping its wings 2.9"],
+    "klasy": ["Ratchet, pawl 0.28", "Gears 0.23", "Mechanisms 0.23"],
+    "prawdziwe": 0.97
+  },
   "dzwonek-drezyny-1.mp3": {
     "z": 3.15,
     "opis": "a bicycle bell ringing",
@@ -75,6 +145,13 @@
     "brzmi": ["a triangle hit 3.8", "ice cubes in a glass 3.6", "a glass ting 3.1"],
     "klasy": ["Bicycle bell 0.73", "Ding 0.23", "Bell 0.13"],
     "prawdziwe": 0.81
+  },
+  "dzwonek-sklepu.mp3": {
+    "z": 3.33,
+    "opis": "a small bell ringing as a door opens",
+    "brzmi": ["a magic sparkle chime 3.7", "a triangle hit 3.4", "a success chime 3.3"],
+    "klasy": ["Ding 0.41", "Music 0.07"],
+    "prawdziwe": 0.48
   },
   "dzwonek-tramwaju-1.mp3": {
     "z": 3.46,
@@ -307,6 +384,13 @@
     "klasy": ["Cattle, bovinae 0.85", "Moo 0.79", "Livestock, farm animals, working animals 0.78"],
     "prawdziwe": 0.99
   },
+  "ladowanie.mp3": {
+    "z": 3.37,
+    "opis": "electrical hum of a transformer",
+    "brzmi": ["a phone vibration buzz 3.1", "a printer printing 2.6", "an electrical hum 2.5"],
+    "klasy": ["Whir 0.15", "Mains hum 0.12", "Hum 0.11"],
+    "prawdziwe": 0.82
+  },
   "las.mp3": {
     "z": 3.16,
     "opis": "morning birdsong",
@@ -342,12 +426,47 @@
     "klasy": ["Speech 0.49", "Sigh 0.09", "Sound effect 0.06"],
     "prawdziwe": 0.82
   },
+  "mandat.mp3": {
+    "z": 2.68,
+    "opis": "a whistle blown",
+    "brzmi": ["a balloon squeak 3.7", "a finger squeaking on glass 3.3", "a triangle hit 2.1"],
+    "klasy": ["Knock 0.23", "Squeak 0.12", "Sound effect 0.10"],
+    "prawdziwe": 0.89
+  },
+  "mewy.mp3": {
+    "z": 5.05,
+    "opis": "waves and seagulls",
+    "brzmi": ["ocean waves 3.4", "being underwater 3.3", "water splashing 3.2"],
+    "klasy": ["Rain 0.48", "Rain on surface 0.29", "Raindrop 0.12"],
+    "prawdziwe": 0.85
+  },
   "miasto.mp3": {
     "z": 2.78,
     "opis": "a city street with people",
     "brzmi": ["a busy cafe 3.1", "a man shouting 3.0", "a crowd talking 2.8"],
     "klasy": ["Speech 0.48", "Vehicle 0.19", "Bus 0.12"],
     "prawdziwe": 0.79
+  },
+  "mlotek-1.mp3": {
+    "z": 3.25,
+    "opis": "a single hammer blow",
+    "brzmi": ["a wooden block hit 3.9", "a glass ting 3.1", "a kalimba note 2.9"],
+    "klasy": ["Finger snapping 0.10", "Chop 0.07", "Wood block 0.06"],
+    "prawdziwe": 0.93
+  },
+  "mlotek-2.mp3": {
+    "z": 3.63,
+    "opis": "a single hammer blow",
+    "brzmi": ["a wooden block hit 3.6", "a kalimba note 3.0", "a single mechanical keyboard key press 2.8"],
+    "klasy": ["Finger snapping 0.11", "Chopping (food) 0.06", "Chop 0.06"],
+    "prawdziwe": 0.97
+  },
+  "mlotek-3.mp3": {
+    "z": 3.91,
+    "opis": "a single hammer blow",
+    "brzmi": ["a wooden block hit 4.1", "a single mechanical keyboard key press 3.1", "a punchy impact hit 3.0"],
+    "klasy": ["Finger snapping 0.37", "Sound effect 0.09", "Tick-tock 0.06"],
+    "prawdziwe": 0.97
   },
   "most-1.mp3": {
     "z": 3.22,
@@ -391,6 +510,13 @@
     "klasy": ["Thunk 0.14", "Door 0.10", "Sound effect 0.08"],
     "prawdziwe": 0.98
   },
+  "plywanie.mp3": {
+    "z": 4.46,
+    "opis": "splashing in water",
+    "brzmi": ["a squishy wet squelch 4.3", "water splashing 4.0", "ocean waves 3.5"],
+    "klasy": ["Rain 0.08"],
+    "prawdziwe": 0.96
+  },
   "poslizg-1.mp3": {
     "z": 6.19,
     "opis": "a car skidding",
@@ -412,12 +538,117 @@
     "klasy": ["Ding 0.24", "Cowbell 0.13", "Bell 0.12"],
     "prawdziwe": 0.72
   },
+  "pukanie-1.mp3": {
+    "z": 4.27,
+    "opis": "knocking on a door",
+    "brzmi": ["a knock on a door 3.7", "a door slam 2.8", "a punchy impact hit 2.8"],
+    "klasy": ["Knock 0.84"],
+    "prawdziwe": 0.98
+  },
+  "pukanie-2.mp3": {
+    "z": 3.66,
+    "opis": "knocking on a door",
+    "brzmi": ["a door slam 3.3", "a knock on a door 3.2", "a body falling on the ground 3.2"],
+    "klasy": ["Knock 0.86", "Door 0.06"],
+    "prawdziwe": 0.97
+  },
+  "pustynia.mp3": {
+    "z": 3.34,
+    "opis": "a desert wind",
+    "brzmi": ["cloth whipping through the air 3.0", "a gust of wind rushing past 2.6", "wind in pine trees 2.5"],
+    "klasy": ["Rustle 0.21", "Waves, surf 0.14", "Rustling leaves 0.13"],
+    "prawdziwe": 0.8
+  },
+  "rozjechany-1.mp3": {
+    "z": 5.68,
+    "opis": "a wet cartoon splat",
+    "brzmi": ["a squishy wet squelch 4.5", "bubbles underwater 3.2", "a liquid bloop 2.7"],
+    "klasy": ["Sound effect 0.11"],
+    "prawdziwe": 0.99
+  },
+  "rozjechany-2.mp3": {
+    "z": 5.89,
+    "opis": "a wet cartoon splat",
+    "brzmi": ["a squishy wet squelch 4.1", "bubbles underwater 2.9", "an object plunging into water 2.8"],
+    "klasy": ["Breaking 0.14", "Sound effect 0.06"],
+    "prawdziwe": 0.99
+  },
+  "rozjechany-3.mp3": {
+    "z": 5.43,
+    "opis": "a wet cartoon splat",
+    "brzmi": ["a squishy wet squelch 3.6", "bubbles underwater 2.6", "a punchy impact hit 2.6"],
+    "klasy": ["Sound effect 0.08", "Breaking 0.07"],
+    "prawdziwe": 0.99
+  },
+  "semafor.mp3": {
+    "z": 3.54,
+    "opis": "a small electric switch click",
+    "brzmi": ["a single mechanical keyboard key press 3.9", "a light switch flicked 3.1", "a soft key release click 3.1"],
+    "klasy": ["Cap gun 0.03"],
+    "prawdziwe": 0.91
+  },
+  "silnik-elektryczny.mp3": {
+    "z": 3.82,
+    "opis": "electrical hum",
+    "brzmi": ["an electrical hum 2.9", "a warm analog synth pad 2.4", "an error buzz 2.2"],
+    "klasy": ["Hum 0.25", "Mains hum 0.20", "Music 0.06"],
+    "prawdziwe": 0.39
+  },
+  "silnik-sportowy.mp3": {
+    "z": 4.65,
+    "opis": "a sports car engine revving",
+    "brzmi": ["a car engine starting 3.6", "a motorcycle revving 3.5", "a phone vibration buzz 2.9"],
+    "klasy": ["Vehicle 0.34", "Aircraft 0.15", "Propeller, airscrew 0.10"],
+    "prawdziwe": 0.96
+  },
+  "silnik.mp3": {
+    "z": 4.25,
+    "opis": "a petrol engine",
+    "brzmi": ["an electrical hum 2.5", "a motorcycle revving 2.5", "digging in soil 2.5"],
+    "klasy": ["Vehicle 0.34", "Engine 0.33", "Idling 0.25"],
+    "prawdziwe": 0.98
+  },
+  "sms.mp3": {
+    "z": 2.16,
+    "opis": "two bright bell notes",
+    "brzmi": ["a success chime 3.8", "a kalimba note 3.5", "a marimba 3.0"],
+    "klasy": ["Ding 0.45", "Clang 0.06"],
+    "prawdziwe": 0.59
+  },
   "stacja.mp3": {
     "z": 3.05,
     "opis": "hammering wood on a building site",
     "brzmi": ["a knife chopping on a board 3.0", "digging in soil 2.9", "scissors cutting 2.5"],
     "klasy": ["Knock 0.25", "Ding 0.09"],
     "prawdziwe": 0.98
+  },
+  "syrena.mp3": {
+    "z": 3.83,
+    "opis": "an ambulance siren",
+    "brzmi": ["a police siren 3.5", "a synthesizer lead 3.3", "celebratory and joyful music 2.9"],
+    "klasy": ["Music 0.64", "Siren 0.31", "Musical instrument 0.11"],
+    "prawdziwe": 0.25
+  },
+  "szczatki-1.mp3": {
+    "z": 3.88,
+    "opis": "scrap metal falling",
+    "brzmi": ["a triangle hit 3.8", "a snare roll 3.7", "a snare hit 3.5"],
+    "klasy": ["Music 0.23", "Ding 0.07", "Jingle bell 0.07"],
+    "prawdziwe": 0.95
+  },
+  "szczatki-2.mp3": {
+    "z": 4.2,
+    "opis": "scrap metal falling",
+    "brzmi": ["a snare roll 3.6", "a snare hit 3.5", "a triangle hit 3.5"],
+    "klasy": ["Cowbell 0.32", "Music 0.25", "Sound effect 0.07"],
+    "prawdziwe": 0.91
+  },
+  "szczatki-3.mp3": {
+    "z": 4.81,
+    "opis": "scrap metal falling",
+    "brzmi": ["a snare roll 3.2", "a triangle hit 3.0", "a snare hit 2.7"],
+    "klasy": ["Music 0.23", "Ding 0.15", "Jingle bell 0.09"],
+    "prawdziwe": 0.88
   },
   "szlaban-trzask-1.mp3": {
     "z": 3.05,
@@ -432,6 +663,20 @@
     "brzmi": ["a punchy impact hit 2.3", "footsteps on wood 2.3", "a squishy wet squelch 2.1"],
     "klasy": ["Crack 0.33"],
     "prawdziwe": 0.99
+  },
+  "tankowanie.mp3": {
+    "z": 3.9,
+    "opis": "fuel pouring into a tank",
+    "brzmi": ["being underwater 3.2", "bubbles underwater 3.2", "techno music 2.5"],
+    "klasy": ["Liquid 0.22", "Water 0.17", "Trickle, dribble 0.13"],
+    "prawdziwe": 0.97
+  },
+  "telefon.mp3": {
+    "z": 3.62,
+    "opis": "a phone ringtone and vibration",
+    "brzmi": ["a phone vibration buzz 3.4", "a phone ringing 3.0", "an error buzz 2.9"],
+    "klasy": ["Ringtone 0.67", "Telephone bell ringing 0.66", "Telephone 0.19"],
+    "prawdziwe": 0.68
   },
   "tor-1.mp3": {
     "z": 3.14,
@@ -580,6 +825,13 @@
     "klasy": ["Ocean 0.81", "Waves, surf 0.73", "Wind 0.40"],
     "prawdziwe": 0.71
   },
+  "wulkan.mp3": {
+    "z": 3.53,
+    "opis": "a volcano rumbling",
+    "brzmi": ["a gust of wind rushing past 2.2", "being underwater 2.2", "cloth whipping through the air 2.1"],
+    "klasy": ["Eruption 0.17", "Rumble 0.11", "Wind noise (microphone) 0.09"],
+    "prawdziwe": 0.77
+  },
   "zakup.mp3": {
     "z": 2.59,
     "opis": "coins and a small desk bell",
@@ -607,5 +859,12 @@
     "brzmi": ["a snare hit 3.8", "a snare roll 3.2", "a body falling on the ground 2.3"],
     "klasy": ["Breaking 0.25", "Crack 0.18", "Smash, crash 0.14"],
     "prawdziwe": 0.96
+  },
+  "zgasl.mp3": {
+    "z": 4.15,
+    "opis": "a car engine stalling",
+    "brzmi": ["a motorcycle revving 2.9", "a car engine starting 2.9", "a big braam 2.5"],
+    "klasy": ["Vehicle 0.25", "Engine 0.23", "Medium engine (mid frequency) 0.11"],
+    "prawdziwe": 0.62
   }
 }
