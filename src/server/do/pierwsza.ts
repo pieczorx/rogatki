@@ -1,7 +1,7 @@
 import {stationCost, trackLimits} from '../../shared/balance.ts'
 import {type Dir, dirTo, distance, DX, DY, hasDir, opposite, type Point, tileKey, toChunk} from '../../shared/geo.ts'
 import {GOALS} from '../../shared/goals.ts'
-import {grantFor, type Miejsce, MIN_TRIP, platformSide, priceUnder, type Trasa} from '../../shared/miasta.ts'
+import {grantFor, type Miejsce, MIN_TRIP, minTrip, platformSide, priceUnder, type Trasa} from '../../shared/miasta.ts'
 import {checkTrack, planTrack, tileCost, type TileView} from '../../shared/rail.ts'
 import {isBuildable} from '../../shared/worldgen.ts'
 import {landPrice, plotAt, quoteLand} from '../../shared/ziemia.ts'
@@ -48,7 +48,7 @@ export function pairUp(g: Game, p: Player): void {
   for (const s of g.world.stations.values()) {
     if (s.owner !== p.id || !alive(g, s)) continue
     for (const o of g.world.stations.values()) {
-      if (o === s || o.layer !== s.layer || distance(o.x, o.y, s.x, s.y) < MIN_TRIP) continue
+      if (o === s || o.layer !== s.layer || distance(o.x, o.y, s.x, s.y) < minTrip(s.layer)) continue
       const linked = net(o) === net(s) && (o.owner === p.id || !g.world.players.get(o.owner)?.closed)
       if ((!linked && o.owner !== p.id) || !alive(g, o)) continue
       pair = true

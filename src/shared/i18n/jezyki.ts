@@ -4,18 +4,18 @@
  */
 export const LANGUAGES = [
   {
-    id: 'en',
-    name: 'English',
+    id: 'pl',
+    name: 'Polski',
     /** Kod kraju z `public/flagi` */
-    flag: 'gb',
-    locale: 'en-GB',
-    og: 'en_GB',
+    flag: 'pl',
+    locale: 'pl-PL',
+    og: 'pl_PL',
     /** Początek adresów na stronie. Język domyślny stoi pod samym ukośnikiem. */
     path: '',
-    /** Formy liczby w tej kolejności, w jakiej podaje się je w napisach: {n|tile|tiles} */
-    plurals: ['one', 'other']
+    /** Formy liczby w tej kolejności, w jakiej podaje się je w napisach: {n|pole|pola|pól} */
+    plurals: ['one', 'few', 'many']
   },
-  {id: 'pl', name: 'Polski', flag: 'pl', locale: 'pl-PL', og: 'pl_PL', path: '/pl', plurals: ['one', 'few', 'many']}
+  {id: 'en', name: 'English', flag: 'gb', locale: 'en-GB', og: 'en_GB', path: '/en', plurals: ['one', 'other']}
 ] as const satisfies readonly Language[]
 
 export interface Language {
@@ -30,8 +30,10 @@ export interface Language {
 
 export type LangId = (typeof LANGUAGES)[number]['id']
 
-/** Pod ukośnikiem i dla każdego, kogo języka jeszcze nie ma */
-export const DEFAULT: LangId = 'en'
+/** Pod samym ukośnikiem */
+export const DEFAULT: LangId = 'pl'
+/** Dla każdego, kogo języka jeszcze nie ma */
+export const WORLD: LangId = 'en'
 /** W tym języku są napisy w kodzie gry */
 export const SOURCE: LangId = 'pl'
 

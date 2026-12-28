@@ -426,7 +426,8 @@ const FINES: Readonly<Record<Crime, {base: number; part: number; most: number}>>
   predkosc: {base: 100, part: 0.015, most: 1500},
   kradziez: {base: 400, part: 0.05, most: 8000},
   potracenie: {base: 600, part: 0.06, most: 10_000},
-  ucieczka: {base: 200, part: 0.03, most: 4000}
+  ucieczka: {base: 200, part: 0.03, most: 4000},
+  wymuszenie: {base: 150, part: 0.02, most: 2500}
 }
 /** Mandat boli bogatego tak samo jak biednego, ale nigdy nie bierze więcej, niż jest w portfelu */
 export function fineFor(crimes: Iterable<Crime>, money: number): number {
@@ -437,4 +438,4 @@ export function fineFor(crimes: Iterable<Crime>, money: number): number {
 }
 
 /** Najcięższe przewinienie trafia na ekran */
-export const CRIMES: readonly Crime[] = ['potracenie', 'kradziez', 'ucieczka', 'predkosc']
+export const CRIMES: readonly Crime[] = ['potracenie', 'kradziez', 'ucieczka', 'wymuszenie', 'predkosc']

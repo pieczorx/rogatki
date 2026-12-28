@@ -674,15 +674,9 @@ if (uGlowRect.w > 0.001 && pool.x > 0.0 && pool.y > 0.0 && pool.x < 1.0 && pool.
   vec4 lit = texture2D(uGlowMap, pool + out_.xz * 0.42 / uGlowRect.z);
   float bulb = lit.a / max(0.0001, dot(lit.rgb, vec3(0.3334)));
   float rise = exp(-max(0.0, vSpot.y - bulb - 0.25) * 1.15 - max(0.0, bulb - vSpot.y - 1.3) * 0.7);
-  totalEmissiveRadiance += diffuseColor.rgb * lit.rgb * uGlowRect.w * rise * (0.6 + 0.4 * max(0.0, vUp));
-  // Mokra ulica odbija lampy: smuga leży tam, gdzie promień odbity od kałuży trafia na wysokość żarówki
-  float slick = uWet * smoothstep(0.9, 0.98, vUp) * step(223.5, vFx.w * 255.0);
-  if (slick > 0.02) {
-    vec3 ray = reflect(-inverseTransformDirection(normalize(vViewPosition), viewMatrix), vec3(sin(vSpot.x * 41.0 + vSpot.z * 17.0) * 0.035, 1.0, 0.0));
-    vec2 there = pool + ray.xz / max(0.22, ray.y) * 0.85 / uGlowRect.z;
-    vec3 shine_ = texture2D(uGlowMap, there).rgb;
-    totalEmissiveRadiance += shine_ * shine_ * uGlowRect.w * slick * 0.3;
-  }
+  // Sto lampek na jednej działce ma dać jasny ogród, a nie białą plamę
+  vec3 pour = lit.rgb / (1.0 + 0.5 * max(lit.r, max(lit.g, lit.b)));
+  totalEmissiveRadiance += diffuseColor.rgb * pour * 1.25 * uGlowRect.w * rise * (0.6 + 0.4 * max(0.0, vUp));
 }
 float shine = vFx.y;
 float puddle = uWet * smoothstep(0.7, 0.95, vUp);

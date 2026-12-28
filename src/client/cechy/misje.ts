@@ -467,7 +467,7 @@ export const misje: NowaCecha = ({scene, view, self}) => {
       const oferta = sprawy.plansza?.oferta
       if (oferta !== undefined)
         return [
-          {id: 'misja', icon: 'gotowe', text: tr('Biorę'), run: () => void biore(oferta)},
+          {id: 'misja-tak', icon: 'gotowe', text: tr('Biorę'), run: () => void biore(oferta)},
           {id: 'misja-nie', icon: 'zamknij', text: tr('Nie teraz'), run: zamknij}
         ]
       const out: Prompt[] = []

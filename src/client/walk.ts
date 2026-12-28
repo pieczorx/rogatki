@@ -1,6 +1,8 @@
 import {RUN_SPEED, SWIM_SPEED, WALK_SPEED} from '../shared/balance.ts'
 import {type Dir, DIRS, DX, DY, inWorld, isDiagonal, type Point, tileKey, tileOf, turn} from '../shared/geo.ts'
+import {strideAt} from '../shared/drogi.ts'
 import {MinHeap} from '../shared/heap.ts'
+import {omin} from './przeszkody.ts'
 import {world} from './world.ts'
 
 const SIZE = 0.12
@@ -17,11 +19,19 @@ export function stepBy(at: {x: number; y: number}, dx: number, dy: number): void
   // Ktoś mógł postawić dom tam, gdzie stoimy: wtedy wolno wyjść w każdą stronę
   const free = !fits(at.x, at.y)
   const ok = (x: number, y: number): boolean => fits(x, y) || (free && inWorld(Math.floor(x), Math.floor(y)))
+  const {x: x0, y: y0} = at
   if (ok(at.x + dx, at.y + dy)) {
     at.x += dx
     at.y += dy
   } else if (ok(at.x + dx, at.y)) at.x += dx
   else if (ok(at.x, at.y + dy)) at.y += dy
+  const {x, y} = at
+  omin(at, x0, y0, dx, dy)
+  // Drobiazg przy samej ścianie nie wypycha w ścianę
+  if (!ok(at.x, at.y)) {
+    at.x = x
+    at.y = y
+  }
 }
 
 /** Czy krok na skos prowadzi po moście, a nie obok niego */
@@ -91,7 +101,7 @@ export function findPath(from: Point, to: Point, limit = 26_000): Point[] | null
         // Między dwoma suchymi polami nie ścina się rogu przez wodę, skoro obok jest sucho
         if (wet(a.x, a.y) !== wet(b.x, b.y) && !wet(p.x, p.y) && !wet(x, y)) continue
       }
-      const next = g + (isDiagonal(d) ? Math.SQRT2 : 1) * (wet(x, y) ? WET : 1)
+      const next = g + ((isDiagonal(d) ? Math.SQRT2 : 1) * (wet(x, y) ? WET : 1)) / strideAt(world, x, y, null)
       const n = tileKey(x, y)
       if (next >= (best.get(n) ?? Infinity)) continue
       best.set(n, next)

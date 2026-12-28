@@ -20,7 +20,7 @@ import type {Game} from '../game.ts'
 import type {Station, Town, Train} from '../types.ts'
 import {bonus, eventNow} from './events.ts'
 import {exchangeCargo} from './industry.ts'
-import {areaOf, pullOf, sourceOf} from './okolica.ts'
+import {type Area, areaOf, pullOf, sourceOf} from './okolica.ts'
 import {effectOf} from './skutki.ts'
 import {welcomeArrivals} from './towns.ts'
 import {specOf, tilesUnder} from './trains.ts'
@@ -60,9 +60,19 @@ const LOOK = 120
 /** Tyle stacji obsługuje jedna sekunda; w większym świecie każda czeka na swoją kolej i nadrabia za cały ten czas */
 const TURN = 400
 
+/** Ile wart jest wyjazd z tej stacji: po tym ludzie, którzy mają pod domem i pociąg, i tramwaj, wybierają peron */
+const worth = new WeakMap<Station, {total: number; until: number}>()
+const WORTH_MS = 20_000
+/** Zero, gdy nic stamtąd nie jeździ albo peron od dawna pęka w szwach */
+function worthOf(g: Game, id: number): number {
+  const s = g.world.stations.get(id)
+  const known = s && worth.get(s)
+  return known && known.until > g.time ? known.total : 0
+}
+
 interface Node {
   s: Station
-  source: number
+  area: Area
   pull: number
   wonder: number
 }
@@ -79,7 +89,7 @@ export function spawnPassengers(g: Game, dt: number): void {
     if (pull && s.town !== null && s.town === festival) pull = pull * 4 + 60
     if (!pull && !wonder) continue
     const key = `${s.layer}${g.network.component(s.layer, s.x, s.y)}`
-    const node = {s, source: sourceOf(area), pull, wonder}
+    const node = {s, area, pull, wonder}
     const net = nets.get(key)
     if (net) net.push(node)
     else nets.set(key, [node])
@@ -92,7 +102,7 @@ export function spawnPassengers(g: Game, dt: number): void {
   }
 }
 
-function crowd(g: Game, {s, source, wonder}: Node, net: readonly Node[], dt: number): void {
+function crowd(g: Game, {s, area, wonder}: Node, net: readonly Node[], dt: number): void {
   const free = stationRoom(s.level) - waitingAt(s)
   if (free <= 0) return
   const full = Object.keys(s.waiting).length >= BOARD
@@ -106,7 +116,7 @@ function crowd(g: Game, {s, source, wonder}: Node, net: readonly Node[], dt: num
     const to = net[i]!
     if (to.s === s) continue
     const far = distance(s.x, s.y, to.s.x, to.s.y)
-    const keen = keenness(far)
+    const keen = keenness(far, s.layer)
     const add = (key: number, wanted: number): void => {
       wish += wanted
       if (full && !(key in s.waiting)) return
@@ -118,8 +128,15 @@ function crowd(g: Game, {s, source, wonder}: Node, net: readonly Node[], dt: num
     if (to.pull) add(to.s.id, (to.pull / (1 + far / 250)) * (wonder ? wanderlust(far) : 1))
     if (to.wonder && !wonder) add(sightseers(to.s), to.wonder * 2.5 * wanderlust(far))
   }
+  worth.set(s, {total, until: g.time + dt * 1000 + WORTH_MS})
   const sum = weights.reduce((a, b) => a + b, 0)
   if (!sum) return
+  // Kto ma pod domem i stację, i przystanek, idzie na jeden z nich, a nie na oba naraz
+  let source = sourceOf(area)
+  for (const [id, many] of area.shared) {
+    const there = worthOf(g, id)
+    if (there) source -= (many * there) / (total + there)
+  }
   // Kurort na końcu linii sam wyciąga ludzi z domów, a za róg mało komu chce się czekać na pociąg
   const lure = Math.min(3, 1 + total / 120) * Math.min(1, total / (wish * step))
   // W zamieć z domu wychodzą tylko ci, którzy muszą

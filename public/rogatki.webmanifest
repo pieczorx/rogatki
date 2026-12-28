@@ -1,10 +1,10 @@
 {
-  "id": "/play",
-  "name": "Rogatki: a railway sandbox",
+  "id": "/graj",
+  "name": "Rogatki: kolejowy sandbox",
   "short_name": "Rogatki",
-  "description": "Lay tracks, buy land and drive trains in one world shared with everyone.",
-  "lang": "en",
-  "start_url": "/play",
+  "description": "Kładź tory, kupuj ziemię i prowadź pociągi w jednym świecie ze wszystkimi.",
+  "lang": "pl",
+  "start_url": "/graj",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
@@ -42,8 +42,8 @@
   ],
   "shortcuts": [
     {
-      "name": "Play",
-      "url": "/play",
+      "name": "Graj",
+      "url": "/graj",
       "icons": [
         {
           "src": "/ikona-192.png",
@@ -64,8 +64,8 @@
       ]
     },
     {
-      "name": "Item database",
-      "url": "/items",
+      "name": "Baza przedmiotów",
+      "url": "/przedmioty",
       "icons": [
         {
           "src": "/ikona-192.png",
@@ -75,7 +75,7 @@
       ]
     },
     {
-      "name": "Top players",
+      "name": "Najlepsi gracze",
       "url": "/ranking",
       "icons": [
         {

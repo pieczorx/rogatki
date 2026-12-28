@@ -1,17 +1,18 @@
 import {MAYOR_VALUE, PLOT} from '../../shared/balance.ts'
-import {buildingType} from '../../shared/catalog/buildings.ts'
-import {chunkAt} from '../../shared/geo.ts'
+import {BUILDINGS, buildingType} from '../../shared/catalog/buildings.ts'
+import {chunkAt, distance, DX, DY, type Point, SIDES, tileKey} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {foundingPlots} from '../../shared/miasta.ts'
 import {villageName} from '../../shared/names.ts'
 import {NAME_LIMIT} from '../../shared/nazwy.ts'
-import type {RankingRow, TownDetails} from '../../shared/protocol.ts'
+import type {Place, RankingRow, TownDetails} from '../../shared/protocol.ts'
 import {fold} from '../../shared/slownictwo.ts'
-import {landPrice} from '../../shared/ziemia.ts'
+import {isWater, START_SHOPS} from '../../shared/worldgen.ts'
+import {landPrice, plotAt} from '../../shared/ziemia.ts'
 import {type Game, refuse} from '../game.ts'
 import {adoptStations, paceOf, staffOf, sumsOf} from '../sim/towns.ts'
 import {totalIncome} from '../sim/ziemia.ts'
-import type {Player, Town} from '../types.ts'
+import type {Building, Player, Town} from '../types.ts'
 import {annex} from './budynki.ts'
 import {properName, rename as giveName, spreadTownName} from './nazwy.ts'
 import {neighboursOf} from './unia.ts'
@@ -144,13 +145,16 @@ export function rename(g: Game, p: Player, id: number, form: {name: unknown; pri
   // Cena rośnie z ludnością, więc ekran mógł pamiętać starą; po odmowie ma już nową
   g.out.player(p.id, 'miasta', [g.townInfo(t)])
   const old = giveName(g, p, t, {co: 'miasto', population: Math.floor(t.population)}, form, {built: t.founded, taken})
+  const places: Place[] = []
   for (const s of g.world.stations.values()) {
     if (s.town !== t.id || !s.name.startsWith(old)) continue
     s.name = t.name + s.name.slice(old.length)
     g.world.touch('stacja', s)
     g.stationsChanged.add(s)
+    places.push(g.placeOf(s.id)!)
   }
   proclaim(g, t)
+  if (places.length) g.out.all('nazwy', places)
   spreadTownName(g, t, old)
   g.out.chunk(chunkAt(t.x, t.y), 'megafon', msg('Uwaga, uwaga! {stara} to od dziś {nowa}. Pieczątki już jadą.', {stara: old, nowa: t.name}))
 }
@@ -207,15 +211,67 @@ export function spawnVillage(g: Game): Town {
   const w = g.world
   const now = w.towns.get(w.spawnTown ?? -1)!
   const free = (t: Town): boolean => t.plots.filter(plot => !w.parcels.has(plot)).length >= FREE_PLOTS
-  if (free(now)) return now
   let best = now
   let near = Infinity
-  for (const t of w.towns.values()) {
+  for (const t of free(now) ? [] : w.towns.values()) {
     const far = Math.hypot(t.x, t.y)
     if (t.site === null || far >= near || !free(t)) continue
     best = t
     near = far
   }
   if (best !== now) w.setSpawn(best)
+  openShops(g, best)
+  return best
+}
+
+/** Najdalej tyle pól od rynku stoją sklepy z pierwszych celów */
+const START_REACH = 15
+
+/**
+ * Kram, szopa i ciucholand muszą być tam, gdzie ktoś zaczyna. Wieś mogła powstać przed nimi, mieć z przydziału inne sklepy
+ * albo zostać zabudowana co do pola, więc miejsca szuka się też za jej granicą.
+ */
+export function openShops(g: Game, t: Town): void {
+  const w = g.world
+  const around = [...w.buildingGrid.near(t.x, t.y, START_REACH)].map(id => w.buildings.get(id)!)
+  const open = new Set(around.filter(b => distance(b.x, b.y, t.x, t.y) <= START_REACH).map(b => b.type))
+  for (const type of START_SHOPS) {
+    if (open.has(type) || !BUILDINGS.has(type)) continue
+    const at = startLot(g, t)
+    if (!at) return
+    const town = w.townAt(at.x, at.y) ?? t
+    if (!w.townAt(at.x, at.y)) annex(g, t, [plotAt(at.x, at.y)])
+    const b: Building = {id: w.newId(), type, ...at, town: town.id, owner: null, stock: {}, staff: 0}
+    w.addBuilding(b)
+    w.touch('miasto', town)
+    g.out.chunk(chunkAt(b.x, b.y), 'budynek', g.buildingInfo(b))
+  }
+}
+
+/** Wolne pole najbliżej rynku, do którego da się z niego dojść: przy drodze, a gdy tam wszystko zajęte, to na trawie */
+function startLot(g: Game, t: Town): Point | null {
+  const w = g.world
+  const people = w.crowd()
+  const seen = new Set([tileKey(t.x, t.y)])
+  const queue: Point[] = [{x: t.x, y: t.y}]
+  let best: Point | null = null
+  let least = Infinity
+  for (const {x, y} of queue) {
+    for (const d of SIDES) {
+      const q = {x: x + DX[d], y: y + DY[d]}
+      const key = tileKey(q.x, q.y)
+      const far = distance(q.x, q.y, t.x, t.y)
+      if (seen.has(key) || far > START_REACH) continue
+      seen.add(key)
+      // Po lodzie dojdzie się tylko zimą
+      const dry = !isWater(w.kind(q.x, q.y)) || w.bridgeInfo(q.x, q.y) !== undefined
+      if (!dry || w.blocked(q.x, q.y) || !g.canStand(q.x + 0.5, q.y + 0.5)) continue
+      queue.push(q)
+      const rank = far + (w.byRoad(q.x, q.y) ? 0 : START_REACH)
+      if (rank >= least || people.has(key) || !w.vacant(q.x, q.y)) continue
+      least = rank
+      best = q
+    }
+  }
   return best
 }

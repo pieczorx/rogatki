@@ -3,6 +3,7 @@ import type {Layer} from '../../../shared/rail.ts'
 import {hash, type Random, sequence} from '../../../shared/random.ts'
 import {Shape, shade, type Vec} from '../kit.ts'
 import {write} from './napisy.ts'
+import {type Waski, waskiPrzystanek} from './przystanki-tram.ts'
 import {beam, C, decal, flat, hip, roof, type Side, stick, turned} from './tools.ts'
 
 // Tor biegnie wzdłuż X przez z = 0, peron leży po stronie +Z. Podróżni stoją na z = 0.44-0.74, więc tam nic nie rośnie.
@@ -45,7 +46,7 @@ interface Station {
   dials: Dial[]
   lamps: Spot[]
 }
-interface Work {
+export interface Work {
   s: Shape
   v: number
   random: Random
@@ -298,7 +299,7 @@ const seat = cached(() => {
   return s.look()
 })
 
-const bin = cached(() => {
+export const bin = cached(() => {
   const s = new Shape().look({season: 'odsniezany'})
   s.cylinder(0, 0, 0, 0.032, 0.1, '#2f7a5b', {r2: 0.042, sides: 7, top: '#23262e'})
   s.cylinder(0, 0.1, 0, 0.046, 0.012, '#225a43', {sides: 7, top: '#23262e'})
@@ -1043,7 +1044,7 @@ function grand(w: Work): void {
 
 const PAVING = ['#8d8f98', '#c9c5bc', '#b9b6ae', '#d3cfc6']
 
-const post = cached(() => {
+export const post = cached(() => {
   const s = new Shape().look({season: 'odsniezany'})
   s.cylinder(0, 0, 0, 0.03, 0.03, '#39424e', {sides: 6})
   s.cylinder(0, 0.03, 0, 0.011, 0.66, '#f6c915', {sides: 6})
@@ -1092,7 +1093,7 @@ function glassShelter(w: Work, x: number, z: number, wide: number, color: string
 }
 
 /** Tablica, która od rana pokazuje, że tramwaj będzie za minutę */
-const screen = cached(() => {
+export const screen = cached(() => {
   const s = new Shape().look({season: 'odsniezany'})
   s.box(0, 0, 0, 0.03, 0.62, 0.03, '#39424e')
   s.bevel(0, 0.6, 0, 0.32, 0.17, 0.05, '#23262e', {r: 0.012, bottom: true})
@@ -1334,14 +1335,15 @@ function awake(s: Shape): void {
 }
 
 const models = new Map<string, Station>()
-export function stationModel(level: number, layer: Layer, seed: number): Station {
+export function stationModel(level: number, layer: Layer, seed: number, waski?: Waski): Station {
   const v = hash(Math.trunc(seed), 41) % 4
   const n = Math.max(1, Math.min(5, level))
-  const key = `${layer}${n}${v}`
+  const key = `${layer}${n}${v}${waski ?? ''}`
   let m = models.get(key)
   if (!m) {
     const w: Work = {s: new Shape(), v, random: sequence(hash(v, n, 97)), boards: [], dials: [], lamps: []}
-    MAKE[layer][n - 1]!(w)
+    if (waski) waskiPrzystanek(w, n, waski)
+    else MAKE[layer][n - 1]!(w)
     awake(w.s)
     models.set(key, (m = {shape: w.s, boards: w.boards, dials: w.dials, lamps: w.lamps}))
   }
@@ -1349,14 +1351,14 @@ export function stationModel(level: number, layer: Layer, seed: number): Station
 }
 
 /** Peron z całym dobytkiem, na poziomach 1-5 */
-export const stationShape = (level: number, layer: Layer, seed: number): Shape => stationModel(level, layer, seed).shape
+export const stationShape = (level: number, layer: Layer, seed: number, waski?: Waski): Shape => stationModel(level, layer, seed, waski).shape
 
 /** Tablice z prawdziwą nazwą stacji */
-export function nameBoards(level: number, layer: Layer, seed: number, name: string): Shape {
+export function nameBoards(level: number, layer: Layer, seed: number, name: string, waski?: Waski): Shape {
   const all = new Shape()
   const back = layer === 'rail' ? '#1d3a66' : '#23262e'
   const spin = new Quaternion()
-  for (const b of stationModel(level, layer, seed).boards) {
+  for (const b of stationModel(level, layer, seed, waski).boards) {
     const s = new Shape().look({season: 'odsniezany'})
     s.bevel(0, -b.h / 2, 0, b.w, b.h, 0.022, '#f4f1e8', {r: 0.008, bottom: true})
     for (const side of [0, 2] as const) {
