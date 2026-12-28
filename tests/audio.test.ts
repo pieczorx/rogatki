@@ -23,6 +23,14 @@ describe('pliki dźwięków', () => {
     expect(named.toSorted()).toEqual(inFolder.toSorted())
   })
 
+  it('żadna zarezerwowana nazwa nie czeka na plik', () => {
+    // Nazwa z nowe.ts gra ciszę i nikt by tego nie zauważył
+    const reserved = [...readFileSync(new URL('../src/client/audio/nowe.ts', import.meta.url), 'utf8').matchAll(/'([^']+)'/g)].map(
+      m => m[1]!
+    )
+    expect(reserved.filter(name => !Object.hasOwn(SOUNDS, name) && !Object.hasOwn(LOOPS, name))).toEqual([])
+  })
+
   it('pliki są niepuste i razem mieszczą się w 6 MB', () => {
     const sizes = inFolder.map(f => statSync(new URL(f, FOLDER)).size)
     expect(Math.min(...sizes)).toBeGreaterThan(800)

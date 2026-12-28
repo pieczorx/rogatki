@@ -1,7 +1,7 @@
 import type {Effect} from '../../shared/protocol.ts'
 import {Terrain} from '../../shared/worldgen.ts'
 import {SCENE_MS} from '../../shared/wypadek.ts'
-import {audio, type LoopHandle} from '../audio/audio.ts'
+import {audio} from '../audio/audio.ts'
 import {pad} from '../input/pad.ts'
 import {profile} from '../profile.ts'
 import {BODY} from '../render/chars/actor.ts'
@@ -38,11 +38,11 @@ function clearest(x: number, y: number, now: number): number {
 export const ludzie: NowaCecha = ({scene, view, self}) => {
   const {people, puffs, stage, trains, wildlife} = view
   const krew = new Krew(scene, trains)
-  let swimming: LoopHandle | null = null
   /** Własny wypadek: od kiedy trwa i jak stała przedtem kamera */
   let mine: {from: number; distance: number; yaw: number; tilt: number} | null = null
 
   people.splashed = (x, y, force) => audio.at('plusk', x, y, {volume: 0.3 + force * 0.6})
+  people.stroked = (x, y, mine) => audio.at('plywanie', x, y, {volume: mine ? 0.7 : 0.4})
 
   /** Kto nie chce krwi, ten widzi rozprutą poduszkę */
   const party = (x: number, h: number, y: number, angle: number, v: number, much: number): void => {
@@ -121,12 +121,6 @@ export const ludzie: NowaCecha = ({scene, view, self}) => {
       wildlife.gore = profile.blood
       play(f.now)
       krew.update(f.dt)
-      const wet = ui.me?.riding == null && self.moving && world.swims(self.x, self.y)
-      if (wet) swimming ??= audio.loop('plywanie', {volume: 0.6})
-      else if (swimming) {
-        swimming.stop(300)
-        swimming = null
-      }
     },
     effect: e => {
       if (e.t === 'rozjechany') run(e)

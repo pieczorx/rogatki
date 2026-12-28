@@ -275,6 +275,12 @@ Słychać w: czolowka, tunel
 
 - "Small Explosion (by lorenzgillner)" by lorenzgillner, https://freesound.org/people/lorenzgillner/sounds/271979, CC0 1.0
 
+### `faucet/run`
+
+Słychać w: plywanie
+
+- "Faucet #3" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/faucet-3-s0652.html, CC0 1.0
+
 ### `fire/camp`
 
 Słychać w: fajerwerk
@@ -641,12 +647,6 @@ Słychać w: pomidor, rozjechany
 
 - "Steps in the Mud" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/steps-in-the-mud-s0495.html, CC0 1.0
 
-### `step/puddle`
-
-Słychać w: plywanie
-
-- "Shoes in the Water" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/shoes-in-the-water-s0690.html, CC0 1.0
-
 ### `step/twigs`
 
 Słychać w: krok-zwir
@@ -758,7 +758,7 @@ Słychać w: mewy
 
 ### `waves/sand`
 
-Słychać w: mewy, plywanie, woda
+Słychać w: mewy, woda
 
 - "Small Waves, Froth and Beach" by Joseph Sardin (BigSoundBank.com), https://bigsoundbank.com/small-waves-froth-and-beach-s1447.html, CC0 1.0
 

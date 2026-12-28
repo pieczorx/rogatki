@@ -10,7 +10,7 @@ import {
 } from '../../shared/balance.ts'
 import {cleanName} from '../../shared/characters.ts'
 import {bit, chunkAt, dirsOf, dirTo, DX, DY, hasDir, opposite, type Point, tileKey, turn} from '../../shared/geo.ts'
-import {checkTrack, type Layer, straightAxis, tileCost, TRACK_ERRORS, WIRE_COST} from '../../shared/rail.ts'
+import {checkTrack, isCrossing, type Layer, straightAxis, tileCost, TRACK_ERRORS, WIRE_COST} from '../../shared/rail.ts'
 import {isBuildable} from '../../shared/worldgen.ts'
 import {needNear, needReach, needTool} from './wejscie.ts'
 import {type Game, refuse} from '../game.ts'
@@ -71,10 +71,18 @@ function bends(g: Game, layer: Layer, path: Point[], tile: Point): boolean {
 }
 
 export function openCrossing(g: Game, p: Player, tile: Point): void {
-  if (g.world.crossings.has(tileKey(tile.x, tile.y))) return
+  // Na moście i przy nim droga idzie razem z torem, więc nie ma czego zamykać rogatkami
+  if (g.world.crossings.has(tileKey(tile.x, tile.y)) || !isCrossing(g.world.rail(tile.x, tile.y), g.world.road(tile.x, tile.y))) return
   const c: Crossing = {x: tile.x, y: tile.y, category: 'D', sign: false, owner: p.id, accidents: 0}
   g.world.addCrossing(c)
   g.out.chunk(chunkAt(c.x, c.y), 'przejazd', g.crossingInfo(c))
+}
+
+export function closeCrossing(g: Game, x: number, y: number): void {
+  const c = g.world.crossings.get(tileKey(x, y))
+  if (!c) return
+  g.world.removeCrossing(c)
+  g.out.chunk(chunkAt(x, y), 'bez-przejazdu', x, y)
 }
 
 export function removeTrack(g: Game, p: Player, layer: Layer, tiles: Point[]): undefined {
@@ -107,11 +115,7 @@ export function removeTrack(g: Game, p: Player, layer: Layer, tiles: Point[]): u
   // Pole, od którego odcięto wszystkich sąsiadów, nie jest już torem
   for (const tile of changed) {
     if (!w.rail(tile.x, tile.y) && !w.tram(tile.x, tile.y)) w.setTrackOwner(tile.x, tile.y, 0)
-    const c = w.crossings.get(tileKey(tile.x, tile.y))
-    if (c && !w.rail(tile.x, tile.y)) {
-      w.removeCrossing(c)
-      g.out.chunk(chunkAt(c.x, c.y), 'bez-przejazdu', c.x, c.y)
-    }
+    if (!w.rail(tile.x, tile.y)) closeCrossing(g, tile.x, tile.y)
   }
   // Pociąg jadący tędy ma już ten tor w planie: skracamy mu go do pól, które zostały
   for (const t of w.trains.values()) if (t.layer === layer) g.trimPlan(t)

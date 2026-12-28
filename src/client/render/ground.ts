@@ -76,7 +76,7 @@ export class Ground {
         [0, -1]
       ] as const) {
         const near = chunkKey(c.cx + dx, c.cy + dy)
-        if (this.#tiles.has(near)) for (const layer of ['tracks', 'streets', 'border'] as const) this.#ask(near, layer)
+        if (this.#tiles.has(near)) for (const layer of ['tracks', 'streets', 'border', 'bridges'] as const) this.#ask(near, layer)
       }
     })
     world.on('chunk-gone', key => this.#drop(key))
@@ -84,6 +84,9 @@ export class Ground {
       for (const {x, y} of tiles) {
         this.#ask(chunkAt(x, y), 'nature')
         this.#ask(chunkAt(x, y), 'town')
+        // Goły most ma własne deski, a pod torem i jezdnią już nie
+        const bridge = world.bridgeInfo(x, y)
+        if (bridge) for (const q of tilesOfBridge(bridge)) this.#ask(chunkAt(q.x, q.y), 'bridges')
         for (const [dx, dy] of [
           [0, 0],
           [1, 0],

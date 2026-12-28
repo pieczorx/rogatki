@@ -14,6 +14,7 @@ import {affordableLook, type Buffs, perkOf, traitOf} from '../shared/catalog/rze
 import {cleanLook, cleanName, DEFAULT_LOOK, type GearId, GEARS} from '../shared/characters.ts'
 import type {WorldEvent} from '../shared/events.ts'
 import {CHUNK, chunkAt, chunkKey, chunkOf, clamp, DX, DY, hasDir, inChunks, inWorld, SIDES, tileKey, toChunk} from '../shared/geo.ts'
+import {bridgeType, bridgeUnder} from '../shared/catalog/mosty.ts'
 import {GOALS, type Stat} from '../shared/goals.ts'
 import {cutAhead, headTile, poseAt, tileAt} from '../shared/motion.ts'
 import {
@@ -40,7 +41,7 @@ import {WireWriter} from '../shared/wire.ts'
 import {isWater} from '../shared/worldgen.ts'
 import {act} from './actions.ts'
 import {type Cast, cutLine, stepFishing} from './do/fishing.ts'
-import {bridgeInfo} from './do/mosty.ts'
+import {bridgeInfo, strainBridge} from './do/mosty.ts'
 import {parcelInfo} from './do/ziemia.ts'
 import {awardTitles, stepGears} from './do/fun.ts'
 import {advanceOrders, stepOrders} from './do/orders.ts'
@@ -284,25 +285,23 @@ export class Game {
     const x = Math.floor(px)
     const y = Math.floor(py)
     if (!inWorld(x, y)) return false
-    if (this.world.gen.sightWall(x, y)) return false
-    return standable(this.world.kind(x, y), this.world.rail(x, y) | this.world.tram(x, y), this.#over(x, y), this.#frozen(x, y))
+    return !this.world.gen.sightWall(x, y) && standable(...this.#underfoot(px, py))
   }
 
   canSwim(px: number, py: number): boolean {
+    return inWorld(Math.floor(px), Math.floor(py)) && swimmable(...this.#underfoot(px, py))
+  }
+
+  /** Co jest pod nogami: teren, tor, droga, lód i most */
+  #underfoot(px: number, py: number): Parameters<typeof standable> {
     const x = Math.floor(px)
     const y = Math.floor(py)
-    if (!inWorld(x, y)) return false
-    return swimmable(this.world.kind(x, y), this.world.rail(x, y) | this.world.tram(x, y), this.#over(x, y), this.#frozen(x, y))
-  }
-
-  /** Lód zależy od krainy: na lodowcu trzyma cały rok, na pustyni nigdy */
-  #frozen(x: number, y: number): boolean {
-    return isWater(this.world.kind(x, y)) && frozenIn(this.world.biome(x, y), this.time)
-  }
-
-  /** Droga albo most: po jednym i drugim idzie się górą */
-  #over(x: number, y: number): number {
-    return this.world.road(x, y) || (this.world.bridge(x, y) ? 1 : 0)
+    const kind = this.world.kind(x, y)
+    const bridge = isWater(kind) ? bridgeUnder(this.world, px, py) : undefined
+    const track = this.world.rail(x, y) | this.world.tram(x, y)
+    // Lód zależy od krainy: na lodowcu trzyma cały rok, na pustyni nigdy
+    const frozen = isWater(kind) && frozenIn(this.world.biome(x, y), this.time)
+    return [kind, track, this.world.road(x, y), frozen, bridge && bridgeType(bridge.type)]
   }
 
   /** Czy minęło dość czasu od poprzedniego razu; jeśli tak, zaczyna odliczać od nowa */
@@ -363,6 +362,7 @@ export class Game {
     if (cast && Math.hypot(x - cast.x, y - cast.y) > 0.7) cutLine(this, p, 'Wędka zwinięta')
     checkFinish(this, p)
     if (wet || this.swimmers.has(s)) swim(this, s, move)
+    strainBridge(this, p)
   }
 
   /** Przenosi gracza razem z pociągiem */

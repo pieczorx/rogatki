@@ -62,7 +62,7 @@ audio.volumes(profile.sound, profile.music)
 | semafor zmienia światło | `semafor` przez `audio.at`, z natury cichy |
 | wejście do sklepu, do drzwi | `dzwonek-sklepu`, `pukanie` |
 | telefon | `sms` przy wiadomości, `telefon` co 3 s, dopóki dzwoni |
-| gracz płynie | pętla `plywanie`, `rate` 0.8–1.2 od prędkości |
+| ktoś płynie, wpada do wody | `plywanie` na każde pociągnięcie ręką (`people.stroked`), `plusk` (`people.splashed`) |
 
 Silnik auta gra przez cały czas jazdy, a obroty słychać w `rate`. Biegi robi się same: po każdym obroty spadają.
 

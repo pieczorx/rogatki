@@ -2,6 +2,7 @@ import {type BiomeId, yearIn} from './biomy.ts'
 import {hourAt, type Season, yearAt} from './climate.ts'
 import {BRAKE} from './consist.ts'
 import {planNow, weatherNow} from './events.ts'
+import {type BridgeType, isWalkable} from './catalog/mosty.ts'
 import type {CarInfo} from './protocol.ts'
 import {isRock, isWater, Terrain} from './worldgen.ts'
 
@@ -36,15 +37,17 @@ export const frozenIn = (biome: BiomeId, time: number): boolean => yearIn(biome,
 export const snowyIn = (biome: BiomeId, time: number): boolean => yearIn(biome, yearAt(time)).snow > 0.45
 
 /** Czy na polu da się stanąć suchą nogą. Jedna reguła dla serwera (`canStand`) i klienta (`walkable`). */
-export function standable(kind: Terrain, track: number, road: number, frozen: boolean): boolean {
-  if (isWater(kind)) return (track | road) !== 0 || (frozen && (kind === Terrain.LAKE || kind === Terrain.RIVER))
+export function standable(kind: Terrain, track: number, road: number, frozen: boolean, bridge?: BridgeType): boolean {
+  // O tym, czy pomost trzyma, mówi most, a nie to, co na nim leży
+  if (isWater(kind))
+    return (bridge ? isWalkable(bridge) : (track | road) !== 0) || (frozen && (kind === Terrain.LAKE || kind === Terrain.RIVER))
   // W górę wchodzi się tylko tunelem
   return !isRock(kind) || track !== 0
 }
 
-/** Woda bez toru, drogi, mostu i lodu: tu się płynie. Serwer ma `canSwim`, a klient `swims`. */
-export const swimmable = (kind: Terrain, track: number, road: number, frozen: boolean): boolean =>
-  isWater(kind) && !standable(kind, track, road, frozen)
+/** Woda bez lodu i bez pomostu, po którym da się iść: tu się płynie. Serwer ma `canSwim`, a klient `swims`. */
+export const swimmable = (kind: Terrain, track: number, road: number, frozen: boolean, bridge?: BridgeType): boolean =>
+  isWater(kind) && !standable(kind, track, road, frozen, bridge)
 
 // --- Tory ---
 
