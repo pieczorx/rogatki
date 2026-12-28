@@ -207,15 +207,11 @@ describe('pod pociągiem', () => {
     const start = homeOf(g.game, p)
     expect(distance(start.x, start.y, town.x, town.y)).toBeLessThan(20)
 
-    const free = (from: Point): Point => {
-      for (let i = 0; i < 400; i++) {
-        const at = {x: from.x + (i % 20), y: from.y + Math.floor(i / 20)}
-        const around = [-1, 0, 1].flatMap(dx => [-1, 0, 1].map(dy => ({x: at.x + dx, y: at.y + dy})))
-        if (around.every(q => g.game.canStand(q.x, q.y) && !g.world.blocked(q.x, q.y))) return at
-      }
-      throw new Error('Nie ma gdzie postawić domu')
-    }
-    const homes = [free({x: town.x + 20, y: town.y}), free({x: town.x + 90, y: town.y + 20})]
+    const around = [-1, 0, 1].flatMap(dx => [-1, 0, 1].map(dy => [dx, dy] as const))
+    const free = (x: number, y: number): boolean =>
+      around.every(([dx, dy]) => g.game.canStand(x + dx, y + dy) && !g.world.blocked(x + dx, y + dy))
+    const near = find(free)
+    const homes = [near, find((x, y) => distance(x, y, near.x, near.y) > 60 && free(x, y))]
     for (const at of homes) g.world.addBuilding({id: g.world.newId(), type: 'dom', ...at, town: null, owner: p.id, stock: {}, staff: 0})
     for (const at of homes) {
       g.put(p, at.x + 8, at.y + 3)
