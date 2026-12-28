@@ -29,7 +29,7 @@ import type {Puffs} from './render/puffs.ts'
 import {hourAt, Stage} from './render/stage.ts'
 import type {Trains} from './render/trains.ts'
 import {Sounds} from './sounds.ts'
-import {act, actions, type BuildTool, openPanel, type Prompt, serverNow, toast, ui, useTool, wheel} from './state.ts'
+import {act, actions, type BuildTool, openPanel, type Prompt, serverNow, ster, toast, ui, useTool, wheel} from './state.ts'
 import {wywolaj} from './ui/portrety.ts'
 import {zl} from './ui/slowa.ts'
 import {stepBy, Stroll} from './walk.ts'
@@ -66,6 +66,7 @@ const URGENT: Record<string, number> = {
   misja: 1,
   nazwij: 1,
   auto: 2,
+  statek: 2,
   tankuj: 2,
   paczka: 2,
   wagon: 4,
@@ -259,7 +260,7 @@ export class Play {
       this.#eyes.behind = behind
       return
     }
-    if (inside) this.#eyes.enter(this.#stage.turned, ui.me?.riding != null || ui.me?.auto != null, behind)
+    if (inside) this.#eyes.enter(this.#stage.turned, ui.me?.riding != null || ui.me?.auto != null || ui.me?.statek != null, behind)
     else {
       // Kamera z góry staje za plecami, więc kierunki się nie zmieniają
       this.#stage.yaw += shortest(this.#stage.yaw, this.#stage.turned)
@@ -494,7 +495,7 @@ export class Play {
       return
     }
     if (ui.panel) openPanel(null)
-    if (ui.me?.riding != null || ui.me?.auto != null) return
+    if (ui.me?.riding != null || ui.me?.auto != null || ui.me?.statek != null) return
     this.#look = null
     if (this.#stroll.start(this.#self, at))
       this.#puffs.add(at.x, world.ground(at.x, at.y) + 0.12, at.y, {color: '#ffffff', size: 0.34, grow: 0.3, life: 0.45, vy: 0.2})
@@ -521,7 +522,7 @@ export class Play {
   }
 
   #honk(): void {
-    if (ui.drive) actions.honk()
+    if (ui.drive || ster.statek?.helm) actions.honk()
     else if (ui.me?.riding == null) void act({t: 'krzyknij'})
   }
 
@@ -581,7 +582,7 @@ export class Play {
       if (this.#build.ready && mode !== 'mysz') add('buduj', 'buduj', this.#build.offer, () => void this.#build.confirm())
       return out
     }
-    if (me.auto !== null) return fun.toSorted((a, b) => urgency(a) - urgency(b))
+    if (me.auto !== null || me.statek !== null) return fun.toSorted((a, b) => urgency(a) - urgency(b))
     if (me.riding !== null) {
       const drive = ui.drive
       const stuck = this.#crossings.stuckNear(x, y, hornRange(world.moving.get(me.riding)?.motion.v ?? 0))
@@ -843,7 +844,7 @@ export class Play {
         : 0
       ui.prompts = prompts
     }
-    pad.spusty(ui.drive || wheel.auto ? 'obrot' : 'brak')
+    pad.spusty(ui.drive || wheel.auto || ster.statek ? 'obrot' : 'brak')
   }
 
   /** Gdy karta graficzna nie wyrabia, gra sama schodzi z jakości, po trochu; wybór gracza ma pierwszeństwo */

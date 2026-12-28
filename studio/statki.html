@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Studio statków</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #3f93b8;
+        font: 600 13px/1.2 sans-serif;
+      }
+      canvas {
+        display: block;
+      }
+      .nazwa {
+        position: absolute;
+        transform: translate(-50%, 0);
+        color: #fff;
+        white-space: nowrap;
+        text-shadow:
+          0 0 3px #14284b,
+          0 0 3px #14284b;
+      }
+    </style>
+  </head>
+  <body>
+    <script type="module" src="./statki.ts"></script>
+  </body>
+</html>
+

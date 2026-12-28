@@ -242,6 +242,7 @@ export function board(g: Game, p: Player, id: number): undefined {
   const t = g.world.trains.get(id) ?? refuse('Nie ma takiego pociągu')
   if (p.riding !== null) refuse('Już siedzisz w pociągu')
   if (p.auto !== null) refuse('Najpierw wysiądź z auta')
+  if (p.statek !== null) refuse('Najpierw zejdź na ląd')
   stoppedForGood(t)
   if (t.motion.v > 0.6) refuse('Nie wskakuj w biegu')
   if (!tilesUnder(t).some(q => distance(q.x + 0.5, q.y + 0.5, p.x, p.y) <= REACH)) refuse('Trzeba podejść do pociągu')

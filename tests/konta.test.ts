@@ -24,6 +24,7 @@ import {LANGUAGES} from '../src/shared/i18n/jezyki.ts'
 import {GOALS} from '../src/shared/goals.ts'
 import type {Wybor, Wynik} from '../src/shared/konto.ts'
 import {fleetOf} from '../src/server/sim/auta.ts'
+import {armadaOf} from '../src/server/sim/statki.ts'
 import {layLine, LINE, raise, TestGame} from './pomoc.ts'
 
 vi.hoisted(() => (process.env.MAIL_NA_DOBE = '1000'))
@@ -690,6 +691,8 @@ describe('łączenie', () => {
     const stolen = [...g.world.autos.values()].filter(a => a.stolen)
     expect(stolen.map(a => [a.owner, a.stolen!.by])).toEqual([[third.id, to.id]])
     expect(fleetOf(g.game).owned.get(to.id)?.size).toBe(2)
+    // Auta i statki mają też własne spisy w pamięci, z których czyta panel gracza
+    expect([armadaOf(g.game).owned.get(to.id)?.size, armadaOf(g.game).owned.get(from.id)?.size ?? 0]).toEqual([1, 0])
 
     // Świat żyje dalej, a po restarcie jest taki sam
     g.run(5)
@@ -979,7 +982,23 @@ describe('łączenie', () => {
       const other = putBaner(third.id, {reports: [{player: from.id, from: 'x', why: 'inne' as never, at: 1}]})
       const z = order('bez-reklam')
       const old = from.id
+      const ship: Statek = {
+        id: g.world.newId(),
+        type: 'tratwa',
+        name: 'T',
+        color: '',
+        owner: old,
+        x: 1,
+        y: 1,
+        angle: 0,
+        v: 0,
+        fuel: 0,
+        sail: 0,
+        helm: null
+      }
+      g.world.addStatek(ship)
       eraseEverything(g.game, from)
+      expect(g.world.statki.has(ship.id)).toBe(false)
       expect([g.world.banery.has(b.id), g.world.ozdoby.has(o.id), other.reports]).toEqual([false, false, []])
       pays(z, old)
       expect(z.status).toBe('do-zwrotu')
@@ -1033,7 +1052,7 @@ Statek.hauled.since Statek.hauled.at Statek.sunk Statek.guests.n Statek.guests.f
 Statek.cargo.n MisjaKrok.nazwa.id MisjaKrok.punkty.x MisjaKrok.punkty.y MisjaKrok.trwa MisjaKrok.od MisjaKrok.czas MisjaKrok.trasa
 MisjaKrok.tempo MisjaKrok.start MisjaKrok.zwierz.x MisjaKrok.zwierz.y MisjaKrok.wpadki Misja.droga Misja.watek.czesc Misja.watek.z`
 /** Rzecz z numerem gracza schowana w innej rzeczy: łączenie musi zajrzeć także do środka */
-const W_SRODKU = `Player.sms:Sms Hobby.sms:Sms Baner.reports:Zgloszenie Baner.spot:Ozdoba`
+const W_SRODKU = `Player.sms:Sms Hobby.sms:Sms Baner.reports:Zgloszenie Baner.spot:Ozdoba Auto.driver:AutoDriver`
 /** Notatki świata, czyli `world.note`, z powodem, dla którego łączenie postaci ich nie psuje */
 const NOTATKI: Record<string, string> = {
   BLOCKED: 'passBlock',

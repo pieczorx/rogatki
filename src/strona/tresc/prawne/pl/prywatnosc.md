@@ -42,7 +42,6 @@ Adresu e-mail nie zobaczy nikt inny, a nawet tobie pokazujemy go zasłoniętego.
 
 - **Postać, konto, wiadomości i czat:** bez nich nie ma gry, o którą prosisz, wciskając „Graj”. To wykonanie umowy, czyli [regulaminu](@regulamin) (art. 6 ust. 1 lit. b RODO).
 - **Adres IP, dzienniki, kopie zapasowe i zgłoszenia:** zależy nam, żeby serwer działał i żeby nikt go nie psuł. To prawnie uzasadniony interes (art. 6 ust. 1 lit. f RODO).
-
 - **Reklamy Google:** twoja zgoda (art. 6 ust. 1 lit. a RODO). Możesz ją wycofać w każdej chwili, a to, co było wcześniej, pozostaje zgodne z prawem.
 
 Danych nie musisz podawać, ale bez klucza i imienia gra nie wie, kogo wpuścić. Sami nikogo nie profilujemy i nie podejmujemy o nikim zautomatyzowanych decyzji. Mandaty w grze wystawia automat, ale płaci się je walutą, której nie ma.

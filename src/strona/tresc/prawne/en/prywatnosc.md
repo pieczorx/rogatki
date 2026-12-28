@@ -42,7 +42,6 @@ Nobody else sees your email address, and even you only see it with the middle co
 
 - **Character, account, messages and chat:** without them there is no game to give you when you press Play. That is performance of a contract, namely the [terms](@regulamin) (Article 6(1)(b) GDPR).
 - **IP address, logs, backups and issues:** we want the server to work and nobody to break it. That is a legitimate interest (Article 6(1)(f) GDPR).
-
 - **Google adverts:** your consent (Article 6(1)(a) GDPR). You can withdraw it at any time; whatever happened before that stays lawful.
 
 You don't have to give us any of it, but without a key and a name the game doesn't know who to let in. We do no profiling ourselves and make no automated decisions about anyone. Fines in the game are automatic, but you pay them in a currency that does not exist.

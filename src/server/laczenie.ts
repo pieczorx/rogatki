@@ -15,6 +15,7 @@ import type {Game} from './game.ts'
 import {refuse} from './game.ts'
 import {type Account, accountWith} from './konta.ts'
 import {fleetOf, own} from './sim/auta.ts'
+import {armadaOf, ownStatek} from './sim/statki.ts'
 import {comeBack} from './sim/ziemia.ts'
 import type {Kind} from './store.ts'
 import type {Ozdoba, Player, Town} from './types.ts'
@@ -374,12 +375,19 @@ const MOVES: Record<Kind, (m: Move) => void> = {
   },
   statek(m) {
     const w = m.g.world
+    const armada = armadaOf(m.g)
     pass(
       m,
       'statek',
       w.statki.values(),
-      s => w.removeStatek(s),
-      s => w.addStatek(s),
+      s => {
+        armada.owned.get(s.owner)?.delete(s)
+        w.removeStatek(s)
+      },
+      s => {
+        w.addStatek(s)
+        ownStatek(armada, s)
+      },
       here
     )
   },
@@ -631,10 +639,7 @@ export function handOverPurchases(g: Game, from: Player, to: Player): void {
   const w = g.world
   for (const b of w.banery.values()) {
     const o = w.ozdoby.get(b.ozdoba ?? -1)
-    if (b.player !== to.id || o?.owner !== from.id) continue
-    w.removeOzdoba(o)
-    o.owner = to.id
-    w.addOzdoba(o)
+    if (b.player === to.id && o?.owner === from.id) w.giveOzdoba(o, to.id)
   }
   if (!from.bezReklam) return
   to.bezReklam = true

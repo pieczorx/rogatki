@@ -1,5 +1,4 @@
 import {DEFAULT_LOOK} from '../shared/characters.ts'
-import {chunkAt} from '../shared/geo.ts'
 import {forgetBanery} from './banery.ts'
 import {dropOzdoba} from './do/ozdoby.ts'
 import {scrapTrain} from './do/rail.ts'
@@ -9,6 +8,7 @@ import type {Game} from './game.ts'
 import {accountWith} from './konta.ts'
 import {type Kopia, retire} from './laczenie.ts'
 import {dropAuto, fleetOf} from './sim/auta.ts'
+import {armadaOf, dropStatek} from './sim/statki.ts'
 import {freshHobby, type Player} from './types.ts'
 
 /** Imię, które zostaje w papierach; to samo w każdym języku */
@@ -52,11 +52,7 @@ export function eraseEverything(g: Game, p: Player): void {
 
   for (const t of w.trains.values()) if (t.owner === p.id) scrapTrain(g, t)
   for (const auto of fleetOf(g).owned.get(p.id) ?? []) dropAuto(g, auto)
-  for (const s of w.statki.values()) {
-    if (s.owner !== p.id) continue
-    w.removeStatek(s)
-    g.out.chunk(chunkAt(Math.floor(s.x), Math.floor(s.y)), 'bez-statku', s.id)
-  }
+  for (const s of armadaOf(g).owned.get(p.id) ?? []) dropStatek(g, s)
   forgetBanery(g, p.id)
   for (const o of w.ozdoby.values()) if (o.owner === p.id) dropOzdoba(g, o)
   // Kto zapłaci po usunięciu postaci, nie ma już komu tego dać, więc kasa odda mu pieniądze

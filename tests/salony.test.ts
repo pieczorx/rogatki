@@ -2,6 +2,7 @@ import {beforeEach, describe, expect, it} from 'vitest'
 import {Store} from '../src/server/store.ts'
 import type {Auto, Building, Player} from '../src/server/types.ts'
 import {fleetOf, own, parkingNear} from '../src/server/sim/auta.ts'
+import {krokOf} from '../src/server/sim/pogoda.ts'
 import {nearestRoad} from '../src/server/sim/trasa.ts'
 import {GEAR_PRICE, RUN_SPEED} from '../src/shared/balance.ts'
 import {AUTO_LIST, autoType} from '../src/shared/catalog/auta.ts'
@@ -411,10 +412,11 @@ describe('prędkość', () => {
       return p.x - from.x - 0.5
     }
     const at = row(true)
-    const fast = RUN_SPEED * gearPace('kolarka', paceAt(g.world, at.x + 0.5, at.y + 0.5))
+    // Uczciwy klient liczy też pogodę, bo inaczej serwer cofałby go co krok
+    const fast = RUN_SPEED * gearPace('kolarka', paceAt(g.world, at.x + 0.5, at.y + 0.5)) * krokOf(g.game, p)
     expect(go(true, fast)).toBeCloseTo(fast * 1.5, 1)
     expect(go(false, fast)).toBeLessThan(fast * 1.35)
-    const slow = RUN_SPEED * gearPace('kolarka', {road: false, ...OFF_ROAD})
+    const slow = RUN_SPEED * gearPace('kolarka', {road: false, ...OFF_ROAD}) * krokOf(g.game, p)
     expect(go(false, slow)).toBeCloseTo(slow * 1.5, 1)
   })
 })
