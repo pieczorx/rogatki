@@ -2,7 +2,7 @@
 //   id=titanik,kuter     tylko te       porty=1  budynki z półki port       odmian=2   ile odmian budynku
 //   kat=55 pochyl=40     kamera         blisko=1 jeden na cały kadr         rzad=16 odstep=0.7   rozkład
 //   daleko=1  model z daleka   czesci=0  bez ruchomych   ludzie=1  pionki na miejscach   woda=0  widać dno
-//   zaloga=1   prawdziwi ludzie na miejscach, a sternik przy wiosłach albo sterze   faza=0.2  chwila ruchu wiosła 0-1   cialo=krepa  jedna sylwetka
+//   zaloga=1   prawdziwi ludzie na miejscach, a sternik przy wiosłach albo sterze   faza=0.2  chwila ruchu wiosła 0-1   cialo=krepa  jedna sylwetka   lite=1  ludzie z daleka
 //   kolor=2   który kolor z katalogu   godzina=22   podpis=0
 import {Mesh, type PerspectiveCamera, Vector3} from 'three'
 import {Actor, type Doing} from '../src/client/render/chars/actor.ts'
@@ -207,7 +207,7 @@ const draw = (now: number): void => {
   cast.begin()
   for (const {actor, doing} of crew) {
     actor.update(0.3, doing)
-    actor.draw(cast, doing)
+    actor.draw(cast, {...doing, lite: q.has('lite'), far: q.has('lite')})
   }
   cast.end(0.016)
   stage.render()

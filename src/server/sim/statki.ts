@@ -391,9 +391,12 @@ export function getOn(g: Game, p: Player, s: Statek): void {
     delete s.left
     a.helms.set(s.id, {player: p, at: g.time, stride: 0.5, most: 0, pace: 0, gone: 0, measured: g.time, told: s.fuel})
   }
+  const ashore = chunkAt(p.x, p.y)
   g.carry(p, s.x, s.y)
   g.tell(p, {statek: s.id})
   g.showPlayer(p)
+  // Paczki z kawałków mapy przychodzą w dowolnej kolejności: spóźniona wieść z brzegu zdejmowała gracza z pokładu
+  if (ashore !== chunkAt(p.x, p.y)) g.out.chunk(ashore, 'gracze', [g.playerInfo(p)])
   showStatek(g, s)
 }
 

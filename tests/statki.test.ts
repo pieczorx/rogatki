@@ -813,8 +813,17 @@ describe('rozłączenie na morzu', () => {
     s.g.run(5)
     expect(friend.statek).toBe(boat.id)
     expect(distance(friend.x, friend.y, boat.x, boat.y)).toBeLessThan(1)
+    Object.assign(s.p, s.g.game.spawnSpot())
+    const ashore = chunkAt(s.p.x, s.p.y)
+    expect(ashore).not.toBe(chunkAt(boat.x, boat.y))
+    s.g.sent.length = 0
     const again = s.g.join('kapitan')
     expect(again.statek).toBe(boat.id)
+    // Paczki z kawałków mapy przychodzą w dowolnej kolejności, więc w każdej ostatnie słowo musi brzmieć „na pokładzie”
+    for (const key of [ashore, chunkAt(boat.x, boat.y)]) {
+      const last = s.g.sent.findLast(({to, event}) => to === `kawalek:${key}` && event[0] === 'gracze')!.event[1] as PlayerInfo[]
+      expect(last[0]).toMatchObject({id: s.p.id, statek: boat.id})
+    }
     expect(boat.helm).toBe(s.p.id)
     expect(crewOn(s.g.game, boat)).toHaveLength(2)
     s.g.game.leave(s.p.id)
