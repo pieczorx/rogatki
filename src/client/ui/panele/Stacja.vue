@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import {computed, ref} from 'vue'
-import {MAX_STATION_LEVEL, REFUND, STATION_TOWN_REACH, stationCost, stationRoom} from '../../../shared/balance.ts'
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue'
+import {MAX_STATION_LEVEL, REFUND, stationCost, stationRoom} from '../../../shared/balance.ts'
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {vehicle} from '../../../shared/catalog/vehicles.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
@@ -8,6 +8,8 @@ import {NAME_LIMIT} from '../../../shared/nazwy.ts'
 import {hash} from '../../../shared/random.ts'
 import {Shape} from '../../render/kit.ts'
 import {stationShape} from '../../render/models/index.ts'
+import type {Rozeznanie} from '../../../shared/miasta.ts'
+import {advice, verdict} from '../../rozeznanie.ts'
 import {act, actions, openPanel, ui} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
@@ -26,7 +28,6 @@ const props = defineProps<{id: number}>()
 
 const s = computed(() => world.stations.get(props.id))
 const moja = computed(() => s.value?.owner === ui.me?.id)
-const miasto = computed(() => (s.value?.town == null ? undefined : world.towns.get(s.value.town)))
 const miejsce = computed(() => stationRoom(s.value?.level ?? 1))
 
 /** Kto czeka i dokąd chce: najpierw najwięksi, bo o nich się zarabia */
@@ -71,8 +72,25 @@ async function zburz(): Promise<void> {
   if (await act({t: 'zburz-stacje', id: props.id})) openPanel(null)
 }
 
-/** Pierwszy pojazd daje serwer, więc przed drugą stacją nikogo nie wysyłamy do kasy */
-const czekaNaDrezyne = computed(() => moja.value && s.value?.layer === 'rail' && (ui.me?.stats.stacje ?? 0) < 2)
+/** Pierwszy pojazd daje serwer, więc przed połączeniem dwóch przystanków nikogo nie wysyłamy do kasy */
+const czekaNaDrezyne = computed(() => moja.value && s.value?.layer === 'rail' && !ui.me?.stats.linia)
+
+/** To samo zdanie, które było widać przed budową, i jedna rada */
+const r = shallowRef<Rozeznanie>()
+let zegar = 0
+async function rozeznaj(): Promise<void> {
+  const st = s.value
+  if (!st) return
+  const wynik = await actions.act({t: 'rozeznanie', layer: st.layer, x: st.x, y: st.y})
+  if (wynik.ok) r.value = wynik.rozeznanie
+}
+onMounted(() => {
+  void rozeznaj()
+  zegar = window.setInterval(() => void rozeznaj(), 8000)
+})
+onBeforeUnmount(() => clearInterval(zegar))
+const wyrok = computed(() => (r.value && s.value ? verdict(r.value, s.value.x, s.value.y) : null))
+const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, s.value.x, s.value.y) : null))
 </script>
 
 <template>
@@ -117,12 +135,8 @@ const czekaNaDrezyne = computed(() => moja.value && s.value?.layer === 'rail' &&
           </button>
         </li>
       </ul>
-      <p v-else-if="miasto">
-        {{ tr('Peron jest pusty. Ludzie z miejscowości {nazwa} przyjdą, gdy tory połączą ją z inną.', {nazwa: miasto.name}) }}
-      </p>
-      <p v-else class="uwaga">
-        <Ikona znak="dom" /> {{ tr('Za daleko od domów. Stacja działa najdalej {n} pól od miejscowości.', {n: STATION_TOWN_REACH}) }}
-      </p>
+      <p v-if="wyrok" class="wyrok" :class="{uwaga: !wyrok.good}"><Ikona :znak="wyrok.good ? 'ludzie' : 'dom'" /> {{ wyrok.text }}</p>
+      <p v-if="rada" class="rada"><Ikona znak="dalej" /> {{ rada }}</p>
       <button v-if="czekaja.length > 6" type="button" class="guzik wiecej" @click="wszystkie = !wszystkie">
         {{ wszystkie ? tr('Pokaż mniej') : tr('Pokaż jeszcze {n}', {n: czekaja.length - 6}) }}
       </button>
@@ -181,7 +195,7 @@ const czekaNaDrezyne = computed(() => moja.value && s.value?.layer === 'rail' &&
     </section>
 
     <template #dol>
-      <p v-if="czekaNaDrezyne" class="gratis">{{ tr('Postaw drugą stację, a pierwsza drezyna przyjedzie sama i za darmo.') }}</p>
+      <p v-if="czekaNaDrezyne" class="gratis">{{ tr('Połącz torem dwa przystanki, a pierwsza drezyna przyjedzie sama i za darmo.') }}</p>
       <button
         type="button"
         class="guzik sklep"
@@ -196,6 +210,30 @@ const czekaNaDrezyne = computed(() => moja.value && s.value?.layer === 'rail' &&
 </template>
 
 <style scoped>
+.wyrok,
+.rada {
+  --ikona: 19px;
+  display: flex;
+  gap: 9px;
+  margin-top: 12px;
+  line-height: 1.3;
+}
+
+.wyrok .ikona,
+.rada .ikona {
+  flex: none;
+  margin-top: 1px;
+}
+
+.rada {
+  color: var(--zielen-c);
+  font-weight: 620;
+}
+
+.wyrok:first-child {
+  margin-top: 0;
+}
+
 .ilu {
   --faza: 10px;
   --ikona: 20px;

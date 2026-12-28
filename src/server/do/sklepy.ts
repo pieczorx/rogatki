@@ -2,7 +2,9 @@ import {autoType} from '../../shared/catalog/auta.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {FUELS, isWear, type ItemType, ITEMS, shelfOf} from '../../shared/catalog/rzeczy.ts'
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
+import {garment} from '../../shared/catalog/ubrania.ts'
 import type {GearId} from '../../shared/characters.ts'
+import {pocketWorth} from '../../shared/finds.ts'
 import {chunkAt, clamp, distance} from '../../shared/geo.ts'
 import {
   bagRoom,
@@ -17,6 +19,7 @@ import {
   TRUNK_REACH
 } from '../../shared/handel.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
+import {startMargin} from '../../shared/jazda.ts'
 import type {ShopDetails} from '../../shared/protocol.ts'
 import {cenaPogoda} from '../../shared/skutki.ts'
 import {type Game, refuse} from '../game.ts'
@@ -24,7 +27,7 @@ import {startle} from '../sim/crossings.ts'
 import {calm} from '../sim/events.ts'
 import {biomeAt, offerAt, sellAt} from '../sim/rynek.ts'
 import type {Building, Player} from '../types.ts'
-import {addGear} from './fun.ts'
+import {addGear, tryMount} from './fun.ts'
 import {amount, type Doer, int, needLevel, needReach, text} from './wejscie.ts'
 
 /** Tyle odwiedzonych sklepów pamięta telefon */
@@ -37,12 +40,13 @@ function atDoor(g: Game, p: Player, id: number): Building {
   const b = g.world.buildings.get(id) ?? refuse('Tego budynku już nie ma')
   if (p.riding !== null) refuse('Najpierw wysiądź z pociągu')
   if (p.auto !== null) refuse('Najpierw wysiądź z auta')
+  if (p.statek !== null) refuse('Najpierw zejdź na ląd')
   const {size} = buildingType(b.type)
   needReach(p, clamp(Math.floor(p.x), b.x, b.x + size - 1), clamp(Math.floor(p.y), b.y, b.y + size - 1))
   return b
 }
 
-export const marginOf = (b: Building): number => (b.owner === null ? 0 : clamp(b.margin ?? 0, 0, 0.6))
+export const marginOf = (b: Building): number => (b.owner === null ? 0 : clamp(b.margin ?? startMargin(buildingType(b.type)), 0, 0.6))
 /** Prowizja, którą zapłaci ta osoba; u siebie nikt jej sobie nie nalicza */
 const cutFor = (b: Building, p: Player): number => (b.owner === p.id ? 0 : marginOf(b))
 
@@ -158,7 +162,9 @@ function buy(g: Game, p: Player, shop: number, id: string, count: number): void 
   g.charge(p, (base + cut) * count)
   payOwner(g, b, p, cut * count)
   giveItem(g, p, item, count)
+  if (item.kind === 'pojazd') tryMount(g, p, item.id.slice(5) as GearId)
   g.bump(p, 'zakupy')
+  if (garment(item.id)?.slot === 'nogi') g.bump(p, 'gacie')
   g.experience(p, Math.min(20, Math.ceil((base * count) / 150)))
 }
 
@@ -208,6 +214,18 @@ function sellGoods(g: Game, p: Player, id: number, goods: Goods, count: number):
   g.earn(p, money)
   g.bump(p, 'handel', count)
   g.experience(p, count)
+  return money
+}
+
+/** Kram bierze z kieszeni wszystko naraz: targowanie się o jedną szyszkę nikogo nie bawi */
+function sellFinds(g: Game, p: Player, id: number): number {
+  atTrader(g, p, id)
+  const money = pocketWorth(p.pocket)
+  if (!money) refuse('Kieszenie są puste. W trawie coś świeci.')
+  p.pocket = {}
+  g.tell(p, {pocket: p.pocket})
+  g.earn(p, money)
+  g.bump(p, 'skup')
   return money
 }
 
@@ -277,6 +295,8 @@ export const doShops: Doer = (g, p, a) => {
       return {ok: true}
     case 'sprzedaj-towar':
       return {ok: true, money: sellGoods(g, p, int(a.shop), theGoods(a.goods), amount(a.count))}
+    case 'sprzedaj-znaleziska':
+      return {ok: true, money: sellFinds(g, p, int(a.shop))}
     case 'do-skladu':
       store(g, p, int(a.id))
       return {ok: true}

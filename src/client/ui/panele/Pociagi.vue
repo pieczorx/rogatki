@@ -77,8 +77,8 @@ const klopoty = computed(() => rzedy.value.filter(t => STATUS[t.status].ton === 
       <p v-else-if="blad">{{ tr('Lista nie przyszła. Spróbujemy znowu za chwilę.') }}</p>
       <p v-else-if="lista">
         {{
-          (ui.me?.stats.stacje ?? 0) < 2
-            ? tr('Postaw dwie stacje, a pierwsza drezyna przyjedzie sama i za darmo.')
+          !ui.me?.stats.linia
+            ? tr('Połącz torem dwa przystanki, a pierwsza drezyna przyjedzie sama i za darmo.')
             : tr('Żaden pociąg teraz nie jeździ. Następny czeka w kasie na stacji.')
         }}
       </p>

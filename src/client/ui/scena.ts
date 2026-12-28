@@ -1,10 +1,10 @@
 import {Group, Mesh, type Object3D} from 'three'
 import {weatherOf} from '../../shared/climate.ts'
-import type {Look} from '../../shared/characters.ts'
+import type {HumanLook} from '../../shared/ludzie.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {clamp} from '../../shared/geo.ts'
 import {hash, noise2} from '../../shared/random.ts'
-import {randomLook} from '../profile.ts'
+import {randomAnimal} from '../profile.ts'
 import {Batch} from '../render/batch.ts'
 import {Actor, BODY, type Doing} from '../render/chars/actor.ts'
 import {Cast} from '../render/chars/cast.ts'
@@ -41,8 +41,8 @@ const SPAN = 26
 const NEAR = 11
 /** Dotąd dobiega postać po „Graj” */
 const FAR = TRACK - 2.6
-/** Tyle świata mieści się w kadrze na wysokość: postać z najwyższą czapką i trochę powietrza */
-const TALL = 0.95 * BODY
+/** Tyle świata mieści się w kadrze na wysokość: wysoka postać z irokezem i trochę powietrza */
+const TALL = 0.86 * BODY
 
 type Consist = readonly string[]
 const TRAINS: readonly Consist[] = [
@@ -134,12 +134,12 @@ export class Scena {
   readonly #stage: Stage
   readonly #cast: Cast
   readonly #actor: Actor
-  readonly #doing: Doing = {x: 0, y: 0.035, z: 0, speed: 0, yaw: 0}
+  readonly #doing: Doing = {x: 0, y: 0.035, z: 0, speed: 0, yaw: 0, wait: 'jaskinia'}
   readonly #arms: Group[] = []
   readonly #lights: Mesh[] = []
   readonly #clouds: {mesh: Object3D; speed: number}[] = []
   readonly #trains = new Map<string, Group>()
-  readonly #crew = [0, 1].map(i => ({actor: new Actor(randomLook(true), 50 + i), doing: {x: 0, y: 0, z: 0, speed: 0} as Doing}))
+  readonly #crew = [0, 1].map(i => ({actor: new Actor(randomAnimal(), 50 + i), doing: {x: 0, y: 0, z: 0, speed: 0} as Doing}))
   #run = 0
   #pokes = 0
   #train: {group: Group; long: number; speed: number; cars: Consist} | null = null
@@ -156,7 +156,7 @@ export class Scena {
   #loose = true
   #room: {x: number; y: number; width: number; height: number} | null = null
 
-  constructor(canvas: HTMLCanvasElement, look: Look, high: boolean) {
+  constructor(canvas: HTMLCanvasElement, look: HumanLook, high: boolean) {
     this.#stage = new Stage(canvas, high)
     const s = this.#stage
     s.labels = false
@@ -300,7 +300,7 @@ export class Scena {
   // --- To, co robi ekran ---
 
   /** Nowy wygląd od razu widać, a postać reaguje na to, co się zmieniło */
-  dress(look: Look, trick: Trick): void {
+  dress(look: HumanLook, trick: Trick): void {
     this.#actor.dress(look)
     this.#actor.trick(trick)
     this.#idle = 0
@@ -455,6 +455,7 @@ export class Scena {
     } else this.#spin = 0
     if (this.#open) {
       this.#gone += dt
+      delete d.wait
       // Za torem postać ogląda się i macha, bo łączenie ze światem potrafi potrwać
       const there = d.z < FAR
       const goes = this.#gone > 0.75 && !there

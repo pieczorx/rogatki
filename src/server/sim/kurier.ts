@@ -2,9 +2,8 @@ import {REACH} from '../../shared/balance.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {ITEMS} from '../../shared/catalog/rzeczy.ts'
 import {chunkAt, DIRS, distance, DX, DY, hasDir, opposite, type Point, SIDES, tileKey} from '../../shared/geo.ts'
-import {deliveryFee, deliveryMs, MAX_ORDERS, PARCEL_MS} from '../../shared/handel.ts'
+import {type Address, courierMs, deliveryFee, MAX_ORDERS, PARCEL_MS} from '../../shared/handel.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
-import {skutek} from '../../shared/skutki.ts'
 import {giveItem, needBuyable, owns, payOwner, priceIn, shelfAt, skyPrice, stepTills} from '../do/sklepy.ts'
 import {pushPhone} from '../do/telefon.ts'
 import {type Game, refuse} from '../game.ts'
@@ -48,6 +47,9 @@ function doorstep(g: Game, b: Building): Point {
   return {x: b.x + size / 2, y: b.y + size + 0.14}
 }
 
+/** Poczty koło domu na drugim końcu kraju przeglądarka nie zna, więc skrót dolicza do adresu serwer */
+export const addressOf = (g: Game, {x, y}: Building): Address => ({x, y, post: effectOf(g, 'kurier', x + 0.5, y + 0.5)})
+
 export const ordersOf = (g: Game, p: Player): Delivery[] => [...g.world.deliveries.values()].filter(d => d.player === p.id)
 
 export function order(g: Game, p: Player, shop: number, id: string, count: number, to: number): number {
@@ -64,9 +66,7 @@ export function order(g: Game, p: Player, shop: number, id: string, count: numbe
   const far = distance(b.x, b.y, home.x, home.y)
   const {base, cut} = priceIn(b, p, item, skyPrice(g, b, item))
   g.charge(p, (base + cut) * count + deliveryFee(far))
-  // Pogoda zatrzymuje kuriera w drodze, a poczta główna w okolicy go pogania
-  const ms =
-    deliveryMs(far, skutek('kurier', g.world.biome(home.x, home.y), g.time)) * (1 - effectOf(g, 'kurier', home.x + 0.5, home.y + 0.5))
+  const ms = courierMs(b, addressOf(g, home), g.world.biome(home.x, home.y), g.time)
   const d: Delivery = {
     id: g.world.newId(),
     player: p.id,
@@ -104,7 +104,7 @@ export function pickUp(g: Game, p: Player, id: number): void {
   const d = g.world.deliveries.get(id)
   if (!d || d.player !== p.id) return refuse('Nie ma takiej paczki')
   if (d.state !== 'czeka') refuse('Kurier jeszcze jedzie')
-  if (p.riding !== null || p.auto !== null) refuse('Najpierw wysiądź')
+  if (p.riding !== null || p.auto !== null || p.statek !== null) refuse('Najpierw wysiądź')
   if (distance(p.x, p.y, d.x, d.y) > REACH + 0.8) refuse('Paczka leży pod drzwiami, trzeba podejść')
   const item = ITEMS.get(d.item)
   if (!item || (!item.once && owns(p, item))) {

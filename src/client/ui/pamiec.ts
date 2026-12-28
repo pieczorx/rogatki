@@ -66,8 +66,8 @@ let kolejka: number[] = []
 function zapamietaj(places: readonly Place[]): void {
   wczytaj()
   for (const p of places) {
-    const stara = p.id < 0 ? stacje.get(-p.id) : undefined
-    if (stara) stacje.set(-p.id, {...stara, name: p.name})
+    const stara = stacje.get(p.id)
+    if (stara) stacje.set(p.id, {...stara, name: p.name})
     else if (pytane.has(p.id)) miejsca.set(p.id, p)
   }
   zapisz()
@@ -93,7 +93,7 @@ async function zapytaj(): Promise<void> {
   const sa = new Set(places.map(p => p.id))
   for (const id of ids) {
     if (sa.has(id)) continue
-    if (id < 0) stacje.delete(-id)
+    stacje.delete(id)
     miejsca.set(id, null)
   }
 }
@@ -111,16 +111,18 @@ export function znaneStacje(): ReadonlyMap<number, ZnanaStacja> {
   return stacje
 }
 
-/** Dokąd ktoś chce jechać: miasto, a przy numerze ujemnym stacja przy cudzie, czyli cel turystów */
+/** Dokąd ktoś chce jechać: przystanek, przy numerze ujemnym ten koło cudu, czyli cel turystów, a w zleceniach miejscowość */
 export function dokad(id: number): {name: string; x: number; y: number} | undefined {
-  const tutaj = id < 0 ? world.stations.get(-id) : world.towns.get(id)
+  const nr = Math.abs(id)
+  const tutaj = world.stations.get(nr) ?? world.towns.get(nr)
   if (tutaj) return tutaj
-  sprawdz(id)
-  return (id < 0 ? znaneStacje().get(-id) : undefined) ?? miejsca.get(id) ?? undefined
+  sprawdz(nr)
+  return znaneStacje().get(nr) ?? miejsca.get(nr) ?? undefined
 }
 
 /** Zawsze jakaś nazwa: „Daleka stacja” tylko do czasu, aż serwer odpowie */
-export const nazwaCelu = (id: number): string => dokad(id)?.name ?? (miejsca.get(id) === null ? tr('Zburzona stacja') : tr('Daleka stacja'))
+export const nazwaCelu = (id: number): string =>
+  dokad(id)?.name ?? (miejsca.get(Math.abs(id)) === null ? tr('Zburzona stacja') : tr('Daleka stacja'))
 
 // --- Gdzie co jest ---
 

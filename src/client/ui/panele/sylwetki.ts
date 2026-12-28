@@ -2,6 +2,18 @@ import type {PageId, StampId} from '../../../shared/album.ts'
 
 /** Co widać w pustym miejscu albumu: model pojazdu, budynku albo piktogram */
 export const SYLWETKI: Partial<Record<StampId, {pojazd?: string; budynek?: string; znak?: string}>> = {
+  'misja-poslaniec': {znak: 'wyslij'},
+  'misja-zwierzaki': {znak: 'krowa'},
+  'misja-tropiciel': {znak: 'lupa'},
+  'misja-kolej': {znak: 'przejazd'},
+  'misja-kuchnia': {znak: 'ryba'},
+  'misja-wyczyny': {znak: 'meta'},
+  'misja-towarzyskie': {znak: 'tanczy'},
+  'misja-przyroda': {znak: 'ksiezyc'},
+  'misja-kierowca': {znak: 'auto'},
+  'misja-rece': {znak: 'narzedzia'},
+  'misja-historie': {znak: 'album'},
+
   drezyna: {pojazd: 'drezyna'},
   parowoz: {pojazd: 'ol49'},
   szynobus: {pojazd: 'sa138'},
@@ -62,5 +74,6 @@ export const STRONY: Record<PageId, string> = {
   miasto: 'miasto',
   niebo: 'slonce',
   miejsca: 'mapa',
-  wydarzenia: 'megafon'
+  wydarzenia: 'megafon',
+  misje: 'misja'
 }

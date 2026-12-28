@@ -102,6 +102,7 @@ ciemno.needsUpdate = true
 const LATO: {[K in keyof typeof env]: (typeof env)[K]['value']} = {
   night: 0,
   late: 0,
+  brak: 0,
   time: 0,
   wind: new Vector3(0, 0, 0),
   bloom: 0,
@@ -119,7 +120,7 @@ const LATO: {[K in keyof typeof env]: (typeof env)[K]['value']} = {
 }
 
 /** W sklepie zawsze świeci słońce, nawet gdy w grze jest noc i zamieć. Zmienne wracają na miejsce przed klatką gry. */
-function wSloncu(rysuj: () => void): void {
+export function wSloncu(rysuj: () => void): void {
   const teraz = env as Record<string, {value: unknown}>
   const bylo = Object.entries(teraz).map(([k, v]) => [k, v.value] as const)
   for (const [k, v] of Object.entries(LATO)) teraz[k]!.value = v

@@ -1,9 +1,10 @@
 import {reactive, watch} from 'vue'
-import {pieces, wearable} from '../shared/catalog/rzeczy.ts'
-import {ANIMAL_IDS, cleanLook, cleanName, DEFAULT_LOOK, FUR_COUNT, GLASSES, HATS, type Look, OUTFITS} from '../shared/characters.ts'
+import {ANIMAL_IDS, type AnimalLook, cleanLook, cleanName, FUR_COUNT, GLASSES, HATS, isHuman, OUTFITS} from '../shared/characters.ts'
 import type {LangId} from '../shared/i18n/jezyki.ts'
 import {lang} from '../shared/i18n/tlumacz.ts'
 import {cleanCountry, guessCountry} from '../shared/kraje.ts'
+import {BEARDS, BODIES, type BodyLook, CAVE_WEAR, FACES, HAIR_COLORS, HAIRS, type HumanLook, SKINS} from '../shared/ludzie.ts'
+import {GOTOWI} from './ui/gotowi.ts'
 
 const PROFILE = 'rogatki-profil'
 const KEY = 'rogatki-klucz'
@@ -27,19 +28,27 @@ const NAMES: Record<LangId, readonly string[]> = {
   pl: ['Gapowicz', 'Zwrotniczy', 'Kasa nr 3', 'Semafor', 'Podkład', 'Dróżnik', 'Bagaż', 'Pan z Kanapką', 'Rozkład', 'Peron 4a']
 }
 
-/** Losuje z tego, co się ma w szafie. `all` to przechodnie ze sceny: oni za nic nie płacą. */
-export function randomLook(all = false, wardrobe: readonly string[] = []): Look {
-  const look = (): Look => ({
-    animal: pick(ANIMAL_IDS),
-    fur: Math.floor(Math.random() * FUR_COUNT),
-    hat: pick(Object.keys(HATS)) as Look['hat'],
-    glasses: Math.random() < 0.45 ? 'brak' : (pick(Object.keys(GLASSES)) as Look['glasses']),
-    outfit: pick(Object.keys(OUTFITS)) as Look['outfit']
-  })
-  let made = look()
-  while (!all && !pieces(made).every(p => wearable(p, wardrobe))) made = look()
-  return made
-}
+const keys = <T extends string>(o: Record<T, unknown>): T[] => Object.keys(o) as T[]
+const roll = (count: number): number => Math.floor(Math.random() * count)
+
+/** Przechodzień ze sceny: zwierzę w czymkolwiek */
+export const randomAnimal = (): AnimalLook => ({
+  animal: pick(ANIMAL_IDS),
+  fur: roll(FUR_COUNT),
+  hat: pick(keys(HATS)),
+  glasses: Math.random() < 0.45 ? 'brak' : pick(keys(GLASSES)),
+  outfit: pick(keys(OUTFITS))
+})
+
+/** Losowe ciało; zielona skóra i różowe włosy trafiają się rzadko, żeby śmieszyły */
+export const randomBody = (): BodyLook => ({
+  body: pick(keys(BODIES)),
+  skin: roll(Math.random() < 0.85 ? 12 : SKINS.length),
+  face: roll(FACES.length),
+  hair: pick(keys(HAIRS)),
+  hairColor: roll(Math.random() < 0.85 ? 12 : HAIR_COLORS.length),
+  beard: Math.random() < 0.5 ? 'brak' : pick(keys(BEARDS))
+})
 
 function readStore(name: string): string | null {
   try {
@@ -59,11 +68,13 @@ function writeStore(name: string, value: string): void {
 
 interface Profile {
   name: string
-  look: Look
+  look: HumanLook
   /** Kod kraju; pusty = „nie powiem” */
   country: string
   /** Na ekranie startowym coś zmieniono, a serwer jeszcze o tym nie wie */
   edited: boolean
+  /** Za nowe ciało już się płaci, więc zmienia je tylko lustro w grze */
+  paid: boolean
   sound: number
   music: number
   /** Cienie i woda w wyższej jakości; null = gra dobiera sama */
@@ -79,12 +90,16 @@ function read(): Profile {
   } catch {
     // Uszkodzony zapis: zaczynamy od nowa
   }
+  // Kto grał zwierzęciem, dostaje nowe ciało, a serwer oddaje mu jego czapki i stroje w szafie
+  const look = saved.look ? cleanLook(saved.look) : null
+  const human = look && isHuman(look) ? look : null
   const volume = (v: unknown, fallback: number): number => (typeof v === 'number' && v >= 0 && v <= 1 ? v : fallback)
   return {
     name: cleanName(saved.name, pick(NAMES[lang()])),
-    look: saved.look ? cleanLook(saved.look) : {...DEFAULT_LOOK, ...randomLook()},
+    look: human ?? {...pick(GOTOWI).cialo, wear: CAVE_WEAR},
     country: typeof saved.country === 'string' ? cleanCountry(saved.country) : guessCountry(navigator.languages),
-    edited: saved.edited === true,
+    edited: saved.edited === true || !human,
+    paid: saved.paid === true && human !== null,
     sound: volume(saved.sound, 0.7),
     music: volume(saved.music, 0.35),
     quality: saved.quality === 'niska' || saved.quality === 'wysoka' ? saved.quality : null,

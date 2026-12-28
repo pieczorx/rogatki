@@ -61,10 +61,12 @@ const wybrany = computed(() => lista.value.find(b => b.id === pamiec.id) ?? najl
 
 const katalog = useTemplateRef<HTMLElement>('katalog')
 const pasek = useTemplateRef<HTMLElement>('pasek')
+const rzad = useTemplateRef<HTMLElement>('rzad')
 /** Najlepsze leży daleko od góry, a zakładka daleko z boku, więc katalog sam się do nich przewija */
 function pokaz(): void {
   katalog.value?.querySelector('.kafel.w')?.scrollIntoView({block: 'center'})
-  pasek.value?.querySelector('[aria-selected="true"]')?.scrollIntoView({block: 'nearest', inline: 'center'})
+  for (const el of [pasek.value, rzad.value])
+    el?.querySelector('[aria-selected="true"], [aria-pressed="true"]')?.scrollIntoView({block: 'nearest', inline: 'center'})
 }
 onMounted(pokaz)
 watch([() => pamiec.grupa, polka], pokaz, {flush: 'post'})
@@ -83,7 +85,15 @@ const powod = (b: BuildingType): string | undefined => {
   return uklad.ciasno ? `${tr(GOODS[brak.goods].name)}: ${skad(brak.goods, true)}` : tr('najpierw zwieź materiały')
 }
 const warunek = (b: BuildingType): string | null =>
-  b.nearWater ? tr('Tylko nad jeziorem albo morzem.') : b.deposit ? tr('Tylko na złożu: {co}.', {co: towarMalymi(b.deposit)}) : null
+  b.onWater
+    ? tr('Na wodzie, od brzegu.')
+    : b.nearWater
+      ? b.river
+        ? tr('Tylko nad wodą.')
+        : tr('Tylko nad jeziorem albo morzem.')
+      : b.deposit
+        ? tr('Tylko na złożu: {co}.', {co: towarMalymi(b.deposit)})
+        : null
 
 const wez = (b: BuildingType): void => useTool({kind: 'budynek', type: b.id})
 function kliknij(b: BuildingType): void {
@@ -119,7 +129,7 @@ const etykieta = (b: BuildingType): string => {
           {{ tr('Skład') }}
         </button>
       </nav>
-      <div v-if="polki.length" class="wybor polki" role="group" :aria-label="tr('Półka')">
+      <div v-if="polki.length" ref="rzad" class="wybor polki" role="group" :aria-label="tr('Półka')">
         <button
           v-for="(p, i) in polki"
           :key="p.nazwa"
@@ -220,7 +230,13 @@ const etykieta = (b: BuildingType): string => {
 
 .polki {
   flex: none;
+  flex-wrap: wrap;
   margin: 10px 16px 4px;
+}
+
+.polki button {
+  flex: 1 0 auto;
+  white-space: nowrap;
 }
 
 .katalog {
@@ -463,6 +479,9 @@ h3 small {
 }
 
 .ciasno .polki {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
   margin: 0;
   padding: 0 8px 4px;
   border-radius: 0;

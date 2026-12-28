@@ -1,93 +1,99 @@
 <script setup lang="ts">
-import {computed, onBeforeUnmount, ref, watch} from 'vue'
-import {ITEMS, wearable} from '../../shared/catalog/rzeczy.ts'
-import {ANIMAL_IDS, ANIMALS, FUR_COUNT, GLASSES, HATS, type Look, OUTFITS} from '../../shared/characters.ts'
+import {computed, ref} from 'vue'
+import {wearable} from '../../shared/catalog/rzeczy.ts'
+import {type Garment, GARMENT_LIST, garment} from '../../shared/catalog/ubrania.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import {profile, randomLook} from '../profile.ts'
+import {putOn, takeOff, type Wear} from '../../shared/ludzie.ts'
+import {profile} from '../profile.ts'
+import {lookKey} from '../render/chars/figure.ts'
 import type {Trick} from '../render/chars/moves.ts'
+import {portrait} from '../render/chars/portrait.ts'
 import {ui} from '../state.ts'
 import Ikona from './Ikona.vue'
-import Miniatura from './Miniatura.vue'
-import {zapomnij} from './portrety.ts'
+import {DZIALY, nazwaStroju, odlozStroj, pelnoStrojow, ruch, stroje, taSama, ubior, wyrzucStroj, znaczki} from './moda.ts'
+import Obraz from './Obraz.vue'
+import Ubranie from './Ubranie.vue'
 
-/** Szafa z przebraniami: ta sama na starcie i w grze. Zdarzenie mówi, jak postać ma zareagować. */
+/** Szafa z tym, co się ma: zakładanie jest za darmo. Zdarzenie mówi, jak postać ma zareagować. */
 const emit = defineEmits<{zmiana: [Trick]}>()
 
-type Tab = 'animal' | 'fur' | 'hat' | 'glasses' | 'outfit'
-const TABS: readonly (readonly [Tab, string, Trick])[] = [
-  ['animal', tr('Zwierzę'), 'podskok'],
-  ['fur', tr('Futro'), 'podskok'],
-  ['hat', tr('Czapka'), 'czapka'],
-  ['glasses', tr('Okulary'), 'okulary'],
-  ['outfit', tr('Ubranie'), 'obrot']
-]
-const tab = ref<Tab>('animal')
-/** Zwierzę i ubranie to cała sylwetka, reszta mieści się na głowie */
-const glowa = computed(() => tab.value !== 'animal' && tab.value !== 'outfit')
+const STROJE = 'stroje'
+/** Każdy ma to od początku, więc nikt tego nie trzyma w szafie na serwerze */
+const DARMOWE = GARMENT_LIST.filter(g => g.price === 0).map(g => g.id)
 
-/** Reszta wisi w sklepach: tu jest tylko to, co darmowe, kupione albo już na grzbiecie */
-const szafa = computed(() => ui.me?.wardrobe ?? [])
-const doKupienia = computed(() => {
-  const wisi = tab.value === 'hat' || tab.value === 'glasses' || tab.value === 'outfit' ? `${tab.value}:` : null
-  return wisi ? [...ITEMS.keys()].filter(id => id.startsWith(wisi) && !szafa.value.includes(id)).length : 0
+const mam = computed((): Garment[] => {
+  const ids = new Set([...DARMOWE, ...(ui.me?.wardrobe ?? []), ...Object.values(profile.look.wear)])
+  return [...ids].flatMap(id => garment(id) ?? [])
 })
+const dzialy = computed(() => [
+  ...DZIALY.map(d => ({...d, rzeczy: mam.value.filter(g => d.slots.includes(g.slot))})).filter(d => d.rzeczy.length),
+  {id: STROJE, nazwa: tr('Stroje'), rzeczy: []}
+])
+const wybrany = ref('calosc')
+const dzial = computed(() => dzialy.value.find(d => d.id === wybrany.value) ?? dzialy.value[0]!)
+const naSobie = (g: Garment): boolean => profile.look.wear[g.slot] === g.id
+const zapisany = computed(() => stroje.some(w => taSama(w, profile.look.wear)))
 
-const wybory = computed((): {id: string | number; nazwa: string; look: Look}[] => {
-  const {look} = profile
-  const z = (lista: Record<string, string>, pole: 'hat' | 'glasses' | 'outfit') =>
-    Object.entries(lista)
-      .filter(([id]) => look[pole] === id || wearable(`${pole}:${id}`, szafa.value))
-      .map(([id, nazwa]) => ({id, nazwa: tr(nazwa), look: {...look, [pole]: id} as Look}))
-  switch (tab.value) {
-    case 'animal':
-      return ANIMAL_IDS.map(id => ({id, nazwa: tr(ANIMALS[id].name), look: {...look, animal: id}}))
-    case 'fur':
-      return Array.from({length: FUR_COUNT}, (_, id) => ({id, nazwa: tr('Futro {n}', {n: id + 1}), look: {...look, fur: id}}))
-    case 'hat':
-      return z(HATS, 'hat')
-    case 'glasses':
-      return z(GLASSES, 'glasses')
-    default:
-      return z(OUTFITS, 'outfit')
-  }
-})
-
-watch(tab, zapomnij, {flush: 'pre'})
-onBeforeUnmount(zapomnij)
-
-function ubierz(look: Look, jak: Trick): void {
-  profile.look = {...look}
+function ubierz(wear: Wear, jak: Trick): void {
+  profile.look = {...profile.look, wear}
   emit('zmiana', jak)
 }
+const przelacz = (g: Garment): void => ubierz(naSobie(g) ? takeOff(profile.look.wear, g.slot) : putOn(profile.look.wear, g), ruch(g))
+
+/** Ze stroju zapisanego na innym koncie zostaje to, co wisi w tej szafie */
+const przebierz = (wear: Wear): void =>
+  ubierz(
+    ubior(
+      {},
+      Object.values(wear).filter(id => wearable(id, ui.me?.wardrobe ?? []))
+    ),
+    'taniec'
+  )
 </script>
 
 <template>
   <div class="szafa">
     <nav class="zakladki" data-zakladki role="tablist" :aria-label="tr('Co zmieniasz')">
-      <button v-for="[id, nazwa] in TABS" :key="id" type="button" role="tab" :aria-selected="tab === id" @click="tab = id">
-        {{ nazwa }}
+      <button v-for="d in dzialy" :key="d.id" type="button" role="tab" :aria-selected="dzial.id === d.id" @click="wybrany = d.id">
+        {{ d.nazwa }}
       </button>
     </nav>
-    <ul :key="tab" class="przewijane" :class="{glowy: glowa, duze: tab === 'fur'}">
-      <li v-for="w in wybory" :key="w.id">
-        <button
-          type="button"
-          :aria-pressed="profile.look[tab] === w.id"
-          :data-start="profile.look[tab] === w.id || undefined"
-          :aria-label="w.nazwa"
-          @click="ubierz(w.look, TABS.find(t => t[0] === tab)![2])"
-        >
-          <span class="kadr"><Miniatura :look="w.look" :glowa="glowa" /></span>
-          <span v-if="tab !== 'fur'" class="nazwa">{{ w.nazwa }}</span>
+
+    <ul v-if="dzial.id === STROJE" class="przewijane">
+      <li>
+        <button type="button" class="nowy" :disabled="zapisany || pelnoStrojow()" @click="odlozStroj(profile.look.wear)">
+          <Ikona znak="plus" />
+          <span class="nazwa">
+            {{ zapisany ? tr('Ten strój już tu wisi') : pelnoStrojow() ? tr('Brak wolnych wieszaków') : tr('Zapisz to, co na mnie') }}
+          </span>
+        </button>
+      </li>
+      <li v-for="(w, i) in stroje" :key="lookKey({...profile.look, wear: w})">
+        <button type="button" :aria-pressed="taSama(w, profile.look.wear)" @click="przebierz(w)">
+          <span class="kadr">
+            <Obraz
+              :klucz="`strój:false:${lookKey({...profile.look, wear: w})}`"
+              :ksztalt="() => portrait({...profile.look, wear: w}, false)"
+              widok="bok"
+              :wys="120"
+              :szer="92"
+            />
+          </span>
+          <span class="nazwa">{{ nazwaStroju(w) }}</span>
+        </button>
+        <button type="button" class="wyrzuc" :aria-label="tr('Wyrzuć strój')" @click="wyrzucStroj(i)"><Ikona znak="zamknij" /></button>
+      </li>
+    </ul>
+    <ul v-else :key="dzial.id" class="przewijane">
+      <li v-for="g in dzial.rzeczy" :key="g.id">
+        <button type="button" :aria-pressed="naSobie(g)" @click="przelacz(g)">
+          <span class="kadr"><Ubranie :id="g.id" :wys="84" /></span>
+          <span class="znaczki"><Ikona v-for="z in znaczki(g)" :key="z.znak" :znak="z.znak" :opis="z.opis" /></span>
+          <span class="nazwa">{{ tr(g.name) }}</span>
         </button>
       </li>
     </ul>
-    <div class="dol">
-      <button type="button" class="guzik losuj" @click="ubierz(randomLook(false, szafa), 'taniec')">
-        <Ikona znak="kostka" /> <span>{{ tr('Losuj całość') }}</span>
-      </button>
-      <p v-if="doKupienia" class="cicho"><Ikona znak="sklep" /> {{ tr('Jeszcze {n} wisi w sklepach', {n: doKupienia}) }}</p>
-    </div>
+    <p v-if="mam.length <= DARMOWE.length" class="cicho">{{ tr('Reszta garderoby wisi w sklepach.') }}</p>
   </div>
 </template>
 
@@ -107,7 +113,6 @@ function ubierz(look: Look, jak: Trick): void {
 
 ul {
   display: grid;
-  flex: 1;
   grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
   align-content: start;
   gap: 10px 8px;
@@ -115,67 +120,60 @@ ul {
   padding: 12px 2px;
 }
 
-ul.duze {
-  grid-template-columns: repeat(3, 1fr);
+li {
+  position: relative;
 }
 
-li button {
+li button:first-child {
+  position: relative;
   display: flex;
   flex-direction: column;
+  align-items: center;
   width: 100%;
   height: 100%;
+  min-height: 128px;
   padding: 0;
   overflow: clip;
   border: 0;
   border-radius: 10px;
   corner-shape: bevel;
   background: #fff;
+  color: var(--druk);
   box-shadow: 0 4px 0 var(--linia);
   font: 680 17px/1 var(--napis);
   text-align: center;
   text-wrap: balance;
-  transition:
-    translate 0.35s var(--sprezyna),
-    box-shadow 0.12s;
-}
-
-li button:hover {
-  translate: 0 -2px;
-}
-
-li button:active {
-  translate: 0 2px;
-  box-shadow: 0 1px 0 var(--linia);
-  transition-duration: 0.05s;
 }
 
 li button[aria-pressed='true'] {
-  background: var(--zolty);
+  background: #fff3cf;
   box-shadow:
     inset 0 0 0 4px var(--zolty),
     0 4px 0 var(--zolty-c);
 }
 
-/* Żółty kafelek jest już wybrany, więc fokus musi mieć inny kolor */
 li button:focus-visible {
   outline: 4px solid var(--granat);
   outline-offset: -4px;
 }
 
+/* Drążek w szafie, na którym wszystko wisi */
 .kadr {
-  display: block;
+  display: grid;
+  place-items: center;
   width: 100%;
-  aspect-ratio: 4 / 5;
-  background: #cfe4ea;
+  padding: 11px 0 0;
+  background: linear-gradient(#b98147, #a8733f) 0 5px / 100% 4px no-repeat;
 }
 
-[aria-pressed='true'] .kadr {
-  scale: 0.9;
-  border-radius: 6px;
-}
-
-.glowy .kadr {
-  aspect-ratio: 1;
+.znaczki {
+  --ikona: 15px;
+  position: absolute;
+  top: 13px;
+  right: 7px;
+  display: grid;
+  gap: 3px;
+  color: var(--granat-j);
 }
 
 .nazwa {
@@ -183,26 +181,39 @@ li button:focus-visible {
   flex: 1;
   place-items: center;
   min-height: 34px;
-  padding: 3px 5px 5px;
+  padding: 3px 6px 7px;
 }
 
-.ciasno ul:not(.duze) {
-  grid-template-columns: repeat(auto-fill, minmax(82px, 1fr));
+li .nowy {
+  --ikona: 34px;
+  justify-content: center;
+  background: var(--papier-c);
+  color: var(--granat);
 }
 
-.dol {
-  display: flex;
+.nowy .nazwa {
   flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 14px;
-  margin-top: 8px;
 }
 
-.dol p {
-  --ikona: 17px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
+.nowy:disabled {
+  color: var(--szary);
+}
+
+.wyrzuc {
+  --ikona: 15px;
+  position: absolute;
+  top: 6px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: none;
+  color: var(--szary);
+}
+
+.wyrzuc:hover {
+  color: var(--czerwien-c);
 }
 </style>

@@ -74,7 +74,7 @@ function rozejrzyj(): void {
     stacja: station && {
       nazwa: station.info.name,
       far: Math.max(0, station.far),
-      wysiada: (t.passengers ?? []).reduce((n, g) => n + (g[0] === station.info.town || g[0] === -station.info.id ? g[1] : 0), 0)
+      wysiada: (t.passengers ?? []).reduce((n, g) => n + (g[0] === station.info.town || Math.abs(g[0]) === station.info.id ? g[1] : 0), 0)
     },
     rozjazd: junction && junction.far > 0 && junction.far < ZASIEG ? junction.far : null,
     koniec: end !== null && end > 0 && end < ZASIEG ? end : null

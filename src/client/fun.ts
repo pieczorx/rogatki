@@ -2,13 +2,14 @@ import {say, tr} from '../shared/i18n/tlumacz.ts'
 import {Vector3} from 'three'
 import {ANIMAL_STAMPS, couldLive, isAnimal, PHOTO_RANGE, type PhotoScene, type StampId, STAMPS, stampsHere} from '../shared/album.ts'
 import {traitOf} from '../shared/catalog/rzeczy.ts'
-import {GEAR_PRICE, GIFT_REACH, REACH, SHOP_RANGE, SLOW, SLOW_MS, THROW_MS, THROW_RANGE} from '../shared/balance.ts'
-import {type GearId, GEARS, type GestureId} from '../shared/characters.ts'
+import {GIFT_REACH, REACH, SLOW, SLOW_MS, THROW_MS, THROW_RANGE} from '../shared/balance.ts'
+import {type GearId, gearPace, GEARS, type GestureId} from '../shared/characters.ts'
 import type {BiomeId} from '../shared/biomy.ts'
 import {yearAt} from '../shared/climate.ts'
 import {ghostAt, PIGEON_REACH} from '../shared/events.ts'
 import {FIND_REACH, findOf, type FindSpot} from '../shared/finds.ts'
 import {waterNear} from '../shared/fish.ts'
+import {paceAt} from '../shared/jazda.ts'
 import {isWater} from '../shared/worldgen.ts'
 import {planksAt} from '../shared/pomosty.ts'
 import type {Effect} from '../shared/protocol.ts'
@@ -21,7 +22,6 @@ import type {Diorama, Frame} from './render/diorama.ts'
 import type {People} from './render/people.ts'
 import {Shows} from './render/shows.ts'
 import {act, openPanel, type Prompt, serverNow, toast, ui, wheel} from './state.ts'
-import {zl} from './ui/slowa.ts'
 import {type Walker, world} from './world.ts'
 
 const CHEERS = ['#d8322a', '#f7f5ee', '#f6c915', '#1f8f5f', '#3f9fc7'] as const
@@ -103,13 +103,14 @@ export class Fun {
     const {me} = ui
     const gear = me?.gear
     const fit = me ? traitOf(me.items, me.buffs, 'bieg', serverNow()) : 1
-    return (gear ? GEARS[gear].speed : 1) * (performance.now() < party.slowUntil ? SLOW : 1) * fit * this.#krok()
+    const ride = gear ? gearPace(gear, paceAt(world, this.#self.x, this.#self.y)) : 1
+    return ride * (performance.now() < party.slowUntil ? SLOW : 1) * fit * this.#krok(ride)
   }
 
   /** Śnieg, błoto i mróz; ta sama liczba co na serwerze */
-  #krok(): number {
+  #krok(ride: number): number {
     const look = ui.me && world.players.get(ui.me.id)?.info.look
-    return look ? krok(this.#biome(), serverNow(), ui.me!.gear, ochronaOf(look)) : 1
+    return look ? krok(this.#biome(), serverNow(), ui.me!.gear, ochronaOf(look), ui.me!.level, ride) : 1
   }
 
   update(f: Frame): void {
@@ -123,8 +124,8 @@ export class Fun {
     stepRod(f.dt)
     this.#hum()
     const {gear} = ui.me ?? {}
-    // Sanki stają, gdy kończy się śnieg; serwer powie to samo sekundę później
-    if (gear === 'sanki' && !this.#fits('sanki') && this.#self.moving && f.now - this.#lookAt > 900) void act({t: 'pojazd', gear: null})
+    // Sanki i skuter stają, gdy kończy się śnieg; serwer powie to samo sekundę później
+    if (gear && !this.#fits(gear) && this.#self.moving && f.now - this.#lookAt > 900) void act({t: 'pojazd', gear: null})
     if (f.now - this.#lookAt > 450) {
       this.#lookAt = f.now
       this.#stamps = this.#seen()
@@ -145,7 +146,7 @@ export class Fun {
       return true
     }
     this.#wanted = null
-    if (ui.me?.riding != null || ui.me?.auto != null) return false
+    if (ui.me?.riding != null || ui.me?.auto != null || ui.me?.statek != null) return false
     const spot = this.#view.finds.near(at.x, at.y, 1)
     if (spot) {
       if (Math.hypot(spot.x + 0.5 - this.#self.x, spot.y + 0.5 - this.#self.y) < this.#arm()) {
@@ -214,7 +215,7 @@ export class Fun {
     }
     const {x, y} = this.#self
     const photo = this.#stamps[0]
-    if (me.riding !== null || me.auto !== null) {
+    if (me.riding !== null || me.auto !== null || me.statek !== null) {
       // Kierowca patrzy na drogę, a nie w obiektyw
       if (photo && !((wheel.auto?.speed ?? 0) > 0.5))
         add(`zdjecie-${photo}`, 'aparat', tr('Zdjęcie: {co}', {co: tr(STAMPS[photo].name)}), () => void this.photo(photo))
@@ -258,7 +259,7 @@ export class Fun {
 
   /** Bez celu leci w najbliższą osobę, a gdy nikogo nie ma, tam, gdzie patrzy postać */
   throwIt(at?: {x: number; y: number}): void {
-    if (!ui.me || ui.me.riding !== null || ui.me.auto !== null || party.rod) return
+    if (!ui.me || ui.me.riding !== null || ui.me.auto !== null || ui.me.statek !== null || party.rod) return
     if (!this.#ammo()) {
       toast(tr('Nie ma czym. Pomidory dopiero wschodzą.'))
       return
@@ -278,12 +279,7 @@ export class Fun {
     const next = id ?? gears.findLast(g => this.#fits(g))
     if (gear && (!id || id === gear)) void act({t: 'pojazd', gear: null})
     else if (next) void act({t: 'pojazd', gear: next})
-    else {
-      const {x, y} = this.#self
-      const shop = [...world.stations.values()].some(s => Math.hypot(s.x + 0.5 - x, s.y + 0.5 - y) <= SHOP_RANGE)
-      if (shop) openPanel({kind: 'garaz'})
-      else toast(tr('Hulajnoga czeka przy stacji, {cena:zl}', {cena: GEAR_PRICE.hulajnoga}))
-    }
+    else openPanel({kind: 'garaz'})
   }
 
   async photo(id: StampId | undefined = this.#stamps[0]): Promise<void> {
@@ -402,7 +398,8 @@ export class Fun {
     const y = spot.y + 0.5
     const h = world.ground(x, y)
     puffs.burst(x, h + 0.4, y, 9, 0.9, ['#fff3b0', '#ffd24a'], {size: 0.09, grow: 0.8, vy: 2.4, fall: 6, life: 0.7})
-    floats.add(x, h + 1, y, `${tr(name)} +${zl(price)}`, 'zarobek', {size: 0.95, life: 1.8, rise: 1.1})
+    // Pieniądze da dopiero kram, więc tu widać wartość, a nie zarobek
+    floats.add(x, h + 1, y, tr('{co}, warte {cena:zl}', {co: tr(name), cena: price}), 'krzyk', {size: 0.8, life: 1.8, rise: 1.1})
     // Żart tylko przy pierwszej sztuce: za dziesiątym razem przestaje bawić
     if ((bag().pocket[spot.find] ?? 0) <= 1) toast(joke, 'dobrze')
   }
@@ -421,7 +418,7 @@ export class Fun {
   #biome = (): BiomeId => world.biome(Math.floor(this.#self.x), Math.floor(this.#self.y))
 
   #fits(id: GearId): boolean {
-    if (id !== 'sanki') return true
+    if (!GEARS[id].snow) return true
     const water = isWater(world.kind(Math.floor(this.#self.x), Math.floor(this.#self.y)))
     return (water ? frozenIn : snowyIn)(this.#biome(), serverNow())
   }

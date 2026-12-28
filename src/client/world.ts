@@ -156,6 +156,8 @@ export class ClientWorld implements TileView, LandView {
   readonly #bankOf = new Map<number, number>()
   readonly #roofed = new Set<number>()
   readonly #plotBuildings = new Map<number, Set<number>>()
+  /** Miejscowości, które właśnie wchłonęły inną, a nowa nazwa dopiero przyjdzie */
+  readonly #joined = new Set<number>()
   readonly #occupied = new Set<number>()
   readonly #deposits = new Map<number, Deposit>()
   readonly #listeners: {[K in keyof WorldEvents]?: Set<WorldEvents[K]>} = {}
@@ -614,10 +616,25 @@ export class ClientWorld implements TileView, LandView {
       this.towns.set(t.id, t)
       if (!before || before.name === t.name) continue
       promoted = true
+      // Po połączeniu miejscowości przystanki zostają przy swoich nazwach
+      if (this.#joined.delete(t.id)) continue
       this.emit('renamed', t, before.name)
     }
     // Z rangą zmienia się wygląd ulic, a z nazwą tablice przy wjeździe
     if (promoted) this.emit('plots')
+  }
+
+  /** Miejscowość weszła do innej albo opustoszała: jej ziemia i przystanki od razu zmieniają przynależność */
+  removeTown(id: number, into: number | null): void {
+    if (into !== null) this.#joined.add(into)
+    this.towns.delete(id)
+    for (const [plot, town] of this.plots) {
+      if (town !== id) continue
+      if (into === null) this.plots.delete(plot)
+      else this.plots.set(plot, into)
+    }
+    for (const s of this.stations.values()) if (s.town === id) this.stations.set(s.id, {...s, town: into})
+    this.emit('plots')
   }
 
   // --- Ziemia, mosty, semafory ---

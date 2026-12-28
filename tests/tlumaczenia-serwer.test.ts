@@ -20,7 +20,7 @@ const RULES = ['rail', 'semafory', 'ziemia', 'obrys', 'balance', 'wypadek', 'czy
 /** Funkcje, przez które zdanie wychodzi do gracza: żadna nie dostaje napisu sklejonego na miejscu */
 const SAYS = new Set(['refuse', 'toast', 'msg', 'tellLater', 'cutLine', 'lose', 'sendBack', 'bringBack', 'tell', 'onFoot'])
 /** Nazwy własne zostają polskie: maszyniści, dopiski w nazwach stacji, domyślne imię i tablice rejestracyjne */
-const NAMES = /^(?:Wschodnia|Zachodnia|Południowa|Północna|Gapowicz|HPA 112|KU RIER)$/
+const NAMES = /^(?:Wschodnia|Zachodnia|Południowa|Północna|Gapowicz|HPA 112|KU RIER|PR OBA)$/
 
 const looksSpoken = (s: string): boolean => /[ąćęłńóśźż]/i.test(s) || /^[A-ZŁŚŻ][a-z]+/.test(s) || /[a-z.!?}] [a-z{]/i.test(s)
 const nameOf = (call: ts.CallExpression | ts.NewExpression): string => call.expression.getText().split('.').at(-1)!
@@ -48,7 +48,7 @@ function spoken(list: string[]): {texts: Found[]; glued: Found[]} {
         const [key] = node.arguments ?? []
         if (nameOf(node) === 'msg' && key && ts.isStringLiteral(key) && !looksSpoken(key.text)) texts.push(at(node, key.text))
       }
-      if (ts.isVariableDeclaration(node) && node.name.getText() === 'DRIVERS') return
+      if (ts.isVariableDeclaration(node) && ['DRIVERS', 'PANIE', 'PANOWIE'].includes(node.name.getText())) return
       if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
         if (looksSpoken(node.text) && !NAMES.test(node.text)) texts.push(at(node, node.text))
       } else if (says && ts.isTemplateExpression(node)) glued.push(at(node, node.getText()))
@@ -102,10 +102,10 @@ describe('zdanie z serwera w obu językach', () => {
     const line = g.game.act(p.id, {t: 'stacja', layer: 'rail', x: 5000, y: 5000})
     expect(line.ok).toBe(false)
     p.level = 1
-    const result = g.game.act(p.id, {t: 'zaloz-miasto', x: 0, y: 0, name: 'Nowe'})
+    const result = g.game.act(p.id, {t: 'stacja', layer: 'tram', x: Math.floor(p.x), y: Math.floor(p.y)})
     if (result.ok) throw new Error('miało się nie udać')
-    expect(result.error).toEqual({t: '{co} od poziomu {poziom}', p: {co: {t: 'Miasta'}, poziom: 3}})
-    expect(both(result.error)).toEqual(['Miasta od poziomu 3', 'Towns from level 3'])
+    expect(result.error).toEqual({t: '{co} od poziomu {poziom}', p: {co: {t: 'Tramwaje'}, poziom: 5}})
+    expect(both(result.error)).toEqual(['Tramwaje od poziomu 5', 'Trams from level 5'])
   })
 
   it('zlecenie wozi wzór i miasto, a stary zapis z gotowym zdaniem do niego wraca', () => {

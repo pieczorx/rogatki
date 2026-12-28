@@ -13,7 +13,7 @@ Every river in Rogatki was put there on purpose, right between you and somewhere
 
 ## How to build a bridge
 
-1. Open the town tools (key **5**) and choose a bridge.
+1. Take the bridge tool (key **5**) and choose a bridge.
 2. Turn it with **R** so that it runs from bank to bank. Only straight across, no bends.
 3. The game shows the price and whether the bridge is long enough. Click.
 4. Run the track or the road over it. Rails cost the usual 10 zł a tile on top.

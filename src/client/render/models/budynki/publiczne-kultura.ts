@@ -889,7 +889,7 @@ export const kregielnia = variants(3, (v, random) => {
   for (const m of [0.36, 0.54]) door(s, f, m, a, {wide: 0.16, h: 0.36, step: false, frame: '#22242b'})
   canopy(s, f, 0.45, 0.43, 0.5, 0.18, a)
   for (const k of [0, 1, 2, 3] as const) neon(s, q => plate(q, wallOf(0, z, w, d, k), 0, h - 0.07, (k % 2 ? d : w) - 0.04, 0.025, b, 0.01))
-  sign(s, f, 'KRĘGLE', -0.36, 0.49, 0.12, null, b, {neon: 1})
+  sign(s, f, 'KRĘGLE', -0.36, 0.505, 0.11, null, b, {neon: 1})
   panes(s, wallOf(0, z, w, d, 1), [-0.25, 0.1], [0.18], 0.2, 0.22, random, {frame: '#22242b', lit: 1})
   panes(s, wallOf(0, z, w, d, 3), [-0.2, 0.2], [0.18], 0.2, 0.22, random, {frame: '#22242b', lit: 1})
   zaplecze(s, wallOf(0, z, w, d, 2), w, h - 0.08, a)

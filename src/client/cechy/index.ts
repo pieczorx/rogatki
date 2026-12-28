@@ -1,5 +1,7 @@
 import {auta} from './auta.ts'
 import type {Cecha, Miejsce} from './cecha.ts'
+import {cel} from './cel.ts'
+import {granice} from './granice.ts'
 import {kolej} from './kolej.ts'
 import {kompas} from './kompas.ts'
 import {krainy} from './krainy.ts'
@@ -10,6 +12,7 @@ import {reklamy} from './reklamy.ts'
 import {ozdoby} from './ozdoby.ts'
 import {pogoda} from './pogoda.ts'
 import {pasazerowie} from './pasazerowie.ts'
+import {salony} from './salony.ts'
 import {sklepy} from './sklepy.ts'
 import {statki} from './statki.ts'
 import {telefon} from './telefon.ts'
@@ -17,6 +20,23 @@ import {ziemia} from './ziemia.ts'
 
 /** Kolejność ma znaczenie tylko dla `select` i `move`: pierwsza, która się zgłosi, wygrywa */
 export const noweCechy = (m: Miejsce): Cecha[] =>
-  [auta, statki, kolej, sklepy, telefon, ziemia, ludzie, misje, ozdoby, mosty, krainy, pogoda, kompas, reklamy, pasazerowie].map(make =>
-    make(m)
-  )
+  [
+    auta,
+    statki,
+    kolej,
+    sklepy,
+    telefon,
+    ziemia,
+    ludzie,
+    misje,
+    ozdoby,
+    mosty,
+    krainy,
+    pogoda,
+    kompas,
+    reklamy,
+    pasazerowie,
+    salony,
+    granice,
+    cel
+  ].map(make => make(m))

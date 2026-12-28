@@ -1,5 +1,14 @@
 import {type Camera, Frustum, Matrix4, Sphere} from 'three'
-import {ANIMAL_IDS, FUR_COUNT, type GestureId, type GlassesId, type HatId, type Look, type OutfitId} from '../../../shared/characters.ts'
+import {
+  ANIMAL_IDS,
+  type AnimalLook,
+  FUR_COUNT,
+  type GestureId,
+  type GlassesId,
+  type HatId,
+  type Look,
+  type OutfitId
+} from '../../../shared/characters.ts'
 import {countDirs, DX, DY} from '../../../shared/geo.ts'
 import {consistOf} from '../../../shared/consist.ts'
 import {poseAt} from '../../../shared/motion.ts'
@@ -62,9 +71,9 @@ const WEAR_COLD: OutfitId[] = ['szalik', 'szalik', 'sweter', 'szalik', 'ponczo',
 const GLASSES_SOME: GlassesId[] = ['brak', 'brak', 'brak', 'babcia', 'sloneczne', 'monokl', 'brak']
 const KINDS = 28
 
-function wardrobe(seed: number, hats: HatId[], wear: OutfitId[]): Look[] {
+function wardrobe(seed: number, hats: HatId[], wear: OutfitId[]): AnimalLook[] {
   const random = sequence(seed)
-  return Array.from({length: KINDS}, (_, i): Look => ({
+  return Array.from({length: KINDS}, (_, i): AnimalLook => ({
     animal: ANIMAL_IDS[i % ANIMAL_IDS.length]!,
     fur: floor(random() * FUR_COUNT),
     hat: pick(hats, random),
@@ -197,7 +206,7 @@ export class Crowd {
   /** Porównuje, kto jechał przed chwilą: ubytek na postoju to ludzie, którzy właśnie wysiedli */
   #alight(t: TrainInfo): void {
     const before = this.#aboard.get(t.id)
-    const now = new Map(t.passengers)
+    const now = new Map(t.passengers.map(([to, many]) => [to, many]))
     this.#aboard.set(t.id, now)
     if (!before || t.status !== 'stacja') return
     let n = 0

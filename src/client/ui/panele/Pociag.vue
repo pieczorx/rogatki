@@ -58,7 +58,7 @@ const status = computed(() => t.value?.status ?? spis.value?.status ?? 'postoj')
 const opisStanu = computed(() => {
   const s = STATUS[status.value]
   const nastepna = t.value?.driver?.kind === 'maszynista' ? t.value.stops[t.value.next] : undefined
-  const cel = nastepna === undefined ? undefined : nazwaCelu(-nastepna)
+  const cel = nastepna === undefined ? undefined : nazwaCelu(nastepna)
   if (status.value === 'jazda' && cel) return tr('Jedzie do: {cel}', {cel})
   if (stacja.value && s.ton === 'stoi') return tr('Stoi: {stacja}', {stacja: stacja.value.name})
   return tr(s.tekst)
@@ -170,7 +170,7 @@ watch(szukane, napis => {
 watch(tyk, n => n % 6 === 0 && void zbadaj())
 const naMapie = computed(() =>
   kurs.value.flatMap(id => {
-    const s = dokad(-id)
+    const s = dokad(id)
     return s ? [{id, name: s.name, x: s.x, y: s.y}] : []
   })
 )
@@ -178,7 +178,6 @@ const gdziePociag = computed(() => {
   void tyk.value
   return miejscePociagu(props.id)
 })
-const nazwaStacji = (id: number): string => nazwaCelu(-id)
 function dodaj(id: number): void {
   if (kurs.value.at(-1) !== id && kurs.value.length < 12) przystanki.value = [...kurs.value, id]
   szukane.value = ''
@@ -290,9 +289,9 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
         <Zapelnienie v-if="t.seats" class="calosc" :ile="ludzi" :miejsc="t.seats" slowo />
         <p class="stan">{{ opisSkladu }}</p>
         <ul v-if="ludzie.length" class="dokad">
-          <li v-for="[miasto, n] in ludzie.slice(0, 5)" :key="miasto">
-            {{ nazwaCelu(miasto) }} <b class="liczba">{{ n }}</b>
-            <small v-if="zaplaca.get(miasto)" class="liczba">{{ tr('ok. {cena}', {cena: kwota(zaplaca.get(miasto)!)}) }}</small>
+          <li v-for="[cel, n] in ludzie.slice(0, 5)" :key="cel">
+            {{ nazwaCelu(cel) }} <b class="liczba">{{ n }}</b>
+            <small v-if="zaplaca.get(cel)" class="liczba">{{ tr('ok. {cena}', {cena: kwota(zaplaca.get(cel)!)}) }}</small>
           </li>
         </ul>
       </section>
@@ -321,7 +320,7 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
         <p v-else class="cicho">{{ tr('Laweta potrzebuje innej stacji, a żadnej nie znasz.') }}</p>
         <div class="rzad">
           <button v-for="s in najblizsze" :key="s.id" type="button" class="guzik" @click="act({t: 'przywolaj', train: id, station: s.id})">
-            <Ikona znak="laweta" /> {{ nazwaStacji(s.id) }}
+            <Ikona znak="laweta" /> {{ nazwaCelu(s.id) }}
           </button>
         </div>
       </section>
@@ -347,8 +346,8 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
         <h3>{{ maszynista ? tr('Prowadzi {kto}', {kto: maszynista}) : tr('Kto ma prowadzić?') }}</h3>
         <ol v-if="kurs.length" class="linia">
           <li v-for="(s, i) in kurs" :key="`${i}-${s}`" :class="{teraz: !przystanki && i === t.next}">
-            <span>{{ nazwaStacji(s) }}</span>
-            <button type="button" :aria-label="tr('Usuń przystanek {nazwa}', {nazwa: nazwaStacji(s)})" @click="usun(i)">
+            <span>{{ nazwaCelu(s) }}</span>
+            <button type="button" :aria-label="tr('Usuń przystanek {nazwa}', {nazwa: nazwaCelu(s)})" @click="usun(i)">
               <Ikona znak="zamknij" />
             </button>
           </li>

@@ -1,8 +1,9 @@
 import {PLOT} from '../../shared/balance.ts'
 import {BIOME_IDS} from '../../shared/biomy.ts'
 import {darkAt, type Year, yearAt} from '../../shared/climate.ts'
-import {CHUNK, chunkKey, chunkOf, clamp, type Dir, DX, DY, hasDir, tileIndex, toChunk} from '../../shared/geo.ts'
+import {CHUNK, chunkKey, chunkOf, clamp, type Dir, DX, DY, hasDir, tileIndex, tileKey, toChunk} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
+import {townTint, type Trasa} from '../../shared/miasta.ts'
 import {poseAt} from '../../shared/motion.ts'
 import type {TownInfo} from '../../shared/protocol.ts'
 import type {Sight} from '../../shared/cudanatury.ts'
@@ -13,6 +14,7 @@ import {askMap} from '../net.ts'
 import {PAINTS} from '../render/paleta.ts'
 import {serverNow, ui} from '../state.ts'
 import {type ClientChunk, world} from '../world.ts'
+import {drogowskaz} from './drogowskaz.ts'
 import {mojeMiejsce, znaneStacje} from './pamiec.ts'
 
 /**
@@ -103,8 +105,13 @@ interface Szlaki {
   /** Pełne maski kierunków z okolicy albo same bity obecności z dalszych stron */
   maski: Pick<ClientChunk, Warstwa> | null
   bity: Uint8Array | null
-  linie: Partial<Record<Warstwa, Path2D>> | null
+  /** Numer miejscowości (townTint) na każdej działce, 0 = niczyje */
+  czyje: Uint8Array
+  linie: Partial<Record<Warstwa | 'granica' | 'gmina', Path2D>> | null
 }
+
+/** Działek na bok kawałka */
+const DZIALEK = CHUNK / PLOT
 
 /** Zestaw płócien w jednej skali */
 interface Zestaw {
@@ -167,11 +174,58 @@ class Atlas {
         if (c) this.#zapamietaj(c)
       }
     })
+    world.on('plots', () => {
+      for (const [key, s] of this.#szlaki) {
+        const c = world.chunks.get(key)
+        if (c) s.czyje = this.#czyje(c.cx, c.cy)
+        s.linie = null
+      }
+    })
+  }
+
+  #czyje(cx: number, cy: number): Uint8Array {
+    return Uint8Array.from({length: DZIALEK * DZIALEK}, (_, i) => {
+      const town = world.plots.get(tileKey(cx * DZIALEK + (i % DZIALEK), cy * DZIALEK + Math.floor(i / DZIALEK)))
+      return town === undefined ? 0 : townTint(town)
+    })
+  }
+
+  /** Miejscowość na działce, także w kawałku, którego gracz dawno nie widział */
+  #gmina(px: number, py: number): number {
+    const [cx, cy] = [Math.floor(px / DZIALEK), Math.floor(py / DZIALEK)]
+    return this.#szlaki.get(chunkKey(cx, cy))?.czyje[(py - cy * DZIALEK) * DZIALEK + px - cx * DZIALEK] ?? 0
+  }
+
+  /** Granice miejscowości: obrys do przerywanej kreski i cała powierzchnia do bladego tła */
+  #obrys(cx: number, cy: number): {granica?: Path2D; gmina?: Path2D} {
+    let granica: Path2D | undefined
+    let gmina: Path2D | undefined
+    for (let i = 0; i < DZIALEK * DZIALEK; i++) {
+      const [px, py] = [cx * DZIALEK + (i % DZIALEK), cy * DZIALEK + Math.floor(i / DZIALEK)]
+      const tu = this.#gmina(px, py)
+      const [x, y] = [px * PLOT, py * PLOT]
+      if (tu) (gmina ??= new Path2D()).rect(x, y, PLOT, PLOT)
+      for (const [dx, dy] of [
+        [-1, 0],
+        [0, -1]
+      ] as const) {
+        if (this.#gmina(px + dx, py + dy) === tu) continue
+        granica ??= new Path2D()
+        granica.moveTo(x, y)
+        granica.lineTo(x + (dy ? PLOT : 0), y + (dx ? PLOT : 0))
+      }
+    }
+    return {...(granica && {granica}), ...(gmina && {gmina})}
   }
 
   #zapamietaj(c: ClientChunk): void {
     // Kopia, bo kawałek zniknie z pamięci świata, gdy gracz odejdzie
-    this.#szlaki.set(c.key, {maski: {rail: c.rail.slice(), tram: c.tram.slice(), road: c.road.slice()}, bity: null, linie: null})
+    this.#szlaki.set(c.key, {
+      maski: {rail: c.rail.slice(), tram: c.tram.slice(), road: c.road.slice()},
+      bity: null,
+      czyje: this.#czyje(c.cx, c.cy),
+      linie: null
+    })
     this.#odswiezSasiadow(c.cx, c.cy)
   }
 
@@ -181,7 +235,10 @@ class Atlas {
       [-1, 0],
       [0, -1],
       [-1, -1],
-      [1, -1]
+      [1, -1],
+      // Granicę na styku rysuje za to ten z prawej albo z dołu
+      [1, 0],
+      [0, 1]
     ] as const) {
       const s = this.#szlaki.get(chunkKey(cx + dx, cy + dy))
       if (s) s.linie = null
@@ -355,8 +412,8 @@ class Atlas {
     return s.maski ? s.maski[w][i] !== 0 : (s.bity![i]! & BIT[w]) !== 0
   }
 
-  #linie(cx: number, cy: number, s: Szlaki): Partial<Record<Warstwa, Path2D>> {
-    const wynik: Partial<Record<Warstwa, Path2D>> = {}
+  #linie(cx: number, cy: number, s: Szlaki): NonNullable<Szlaki['linie']> {
+    const wynik: NonNullable<Szlaki['linie']> = this.#obrys(cx, cy)
     for (const w of WARSTWY) {
       let path: Path2D | undefined
       for (let i = 0; i < CHUNK * CHUNK; i++) {
@@ -391,7 +448,12 @@ class Atlas {
     void askMap(brak).then(wynik => {
       for (const [key, bity] of wynik) {
         if (world.chunks.has(key)) continue
-        this.#szlaki.set(key, {maski: null, bity: new Uint8Array(bity), linie: null})
+        const pola = new Uint8Array(bity)
+        const czyje = Uint8Array.from(
+          {length: DZIALEK * DZIALEK},
+          (_, i) => pola[tileIndex((i % DZIALEK) * PLOT, Math.floor(i / DZIALEK) * PLOT)]! >> 3
+        )
+        this.#szlaki.set(key, {maski: null, bity: pola, czyje, linie: null})
         const {x, y} = chunkOf(key)
         this.#odswiezSasiadow(x, y)
       }
@@ -481,7 +543,15 @@ class Atlas {
 
     this.#dopytaj(widoczne.map(v => v.key))
     ctx.lineCap = 'round'
-    const kreska = (warstwa: Warstwa, kolor: string, gruba: number, przerywana?: number[]): void => {
+    if (skala > 0.35) {
+      ctx.fillStyle = 'rgb(255 255 255 / 0.13)'
+      for (const {key, cx, cy} of widoczne) {
+        const s = this.#szlaki.get(key)
+        const gmina = s && (s.linie ??= this.#linie(cx, cy, s)).gmina
+        if (gmina) ctx.fill(gmina)
+      }
+    }
+    const kreska = (warstwa: Warstwa | 'granica', kolor: string, gruba: number, przerywana?: number[]): void => {
       ctx.strokeStyle = kolor
       ctx.lineWidth = gruba / skala
       ctx.setLineDash(przerywana?.map(v => v / skala) ?? [])
@@ -492,6 +562,10 @@ class Atlas {
         if (path) ctx.stroke(path)
       }
       ctx.setLineDash([])
+    }
+    if (skala > 0.35) {
+      kreska('granica', 'rgb(16 48 32 / 0.5)', Math.min(4.5, 1.6 + skala * 0.6))
+      kreska('granica', '#d9ffe6', Math.min(2.6, 0.9 + skala * 0.35), [6, 5])
     }
     if (skala > 0.7) {
       const g = Math.min(6, 0.8 + skala * 0.5)
@@ -632,6 +706,32 @@ function osada(ctx: CanvasRenderingContext2D, t: TownInfo, x: number, y: number,
   ctx.restore()
 }
 
+/** Plan pierwszej linii: przerywana żółta kreska i dwa numerki, tak samo jak w świecie */
+function pierwszaLinia(ctx: CanvasRenderingContext2D, k: Kadr, {a, b, path}: Trasa): void {
+  ctx.beginPath()
+  for (const [x, y] of path) ctx.lineTo(...naEkran(k, x + 0.5, y + 0.5))
+  ctx.lineJoin = ctx.lineCap = 'round'
+  ctx.strokeStyle = 'rgb(16 31 60 / 0.75)'
+  ctx.lineWidth = 6
+  ctx.stroke()
+  ctx.strokeStyle = '#ffd92e'
+  ctx.lineWidth = 3
+  ctx.setLineDash([7, 6])
+  ctx.stroke()
+  ctx.setLineDash([])
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.font = "820 17px 'Sofia Sans Extra Condensed Variable', sans-serif"
+  for (const [i, m] of [a, b].entries()) {
+    const [x, y] = naEkran(k, m.x + 0.5, m.y + 0.5)
+    wielokat(ctx, '#1a2c4d', x, y - 12, x + 12, y, x, y + 12, x - 12, y)
+    wielokat(ctx, m.stop === undefined ? '#ffd92e' : '#4fe07a', x, y - 9.5, x + 9.5, y, x, y + 9.5, x - 9.5, y)
+    ctx.fillStyle = '#1a2c4d'
+    ctx.fillText(String(i + 1), x, y + 1)
+  }
+  ctx.textBaseline = 'alphabetic'
+}
+
 /** Tabliczka ze ściętymi rogami */
 function tabliczka(ctx: CanvasRenderingContext2D, l: number, t: number, w: number, h: number, f: number): void {
   ctx.beginPath()
@@ -644,6 +744,17 @@ function tabliczka(ctx: CanvasRenderingContext2D, l: number, t: number, w: numbe
   ctx.lineTo(l, t + h - f)
   ctx.lineTo(l, t + f)
   ctx.closePath()
+}
+
+/** Wbita ostrzem w miejsce; kolor lewej i prawej ścianki */
+function pinezka(ctx: CanvasRenderingContext2D, x: number, y: number, jasny: string, ciemny: string): void {
+  ctx.fillStyle = 'rgb(10 20 44 / 0.35)'
+  ctx.beginPath()
+  ctx.ellipse(x + 3, y + 1, 9, 4, 0, 0, Math.PI * 2)
+  ctx.fill()
+  wielokat(ctx, jasny, x, y, x - 6, y - 14, x - 11, y - 24, x - 6, y - 34, x, y - 37)
+  wielokat(ctx, ciemny, x, y, x + 6, y - 14, x + 11, y - 24, x + 6, y - 34, x, y - 37)
+  wielokat(ctx, '#fff7e2', x, y - 30, x + 5, y - 25, x, y - 20, x - 5, y - 25)
 }
 
 /** Miasta, stacje, pociągi i ludzie: to, co się rusza albo ma nazwę */
@@ -753,6 +864,9 @@ export function rysujZnaki(
     }
   }
 
+  const {trasa} = ui.me ?? {}
+  if (trasa) pierwszaLinia(ctx, k, trasa)
+
   /** Lokomotywka z góry: dziób pokazuje, dokąd jedzie */
   const pociag = (x: number, y: number, kat: number, moj: boolean): void => {
     const [px, py] = naEkran(k, x, y)
@@ -790,16 +904,21 @@ export function rysujZnaki(
     wielokat(ctx, '#2f5190', px, py - r, px + r, py, px, py + r, px - r, py)
   }
 
-  if (o.wskazane) {
-    // Pinezka wbita ostrzem w miejsce
-    const [x, y] = naEkran(k, o.wskazane.x, o.wskazane.y)
-    ctx.fillStyle = 'rgb(10 20 44 / 0.35)'
-    ctx.beginPath()
-    ctx.ellipse(x + 3, y + 1, 9, 4, 0, 0, Math.PI * 2)
-    ctx.fill()
-    wielokat(ctx, '#ee6a52', x, y, x - 6, y - 14, x - 11, y - 24, x - 6, y - 34, x, y - 37)
-    wielokat(ctx, '#b13425', x, y, x + 6, y - 14, x + 11, y - 24, x + 6, y - 34, x, y - 37)
-    wielokat(ctx, '#fff7e2', x, y - 30, x + 5, y - 25, x, y - 20, x - 5, y - 25)
+  if (o.wskazane) pinezka(ctx, ...naEkran(k, o.wskazane.x, o.wskazane.y), '#ee6a52', '#b13425')
+  if (drogowskaz.cel) {
+    const [px, py] = naEkran(k, drogowskaz.cel.x, drogowskaz.cel.y)
+    if (px > 8 && py > 34 && px < w - 8 && py < h) pinezka(ctx, px, py, '#46c8c6', '#1c8f96')
+    else {
+      // Poza kadrem zostaje grot przy brzegu, od środka w stronę celu
+      const brzeg = 24
+      ctx.save()
+      ctx.translate(clamp(px, brzeg, w - brzeg), clamp(py, brzeg, h - brzeg))
+      ctx.rotate(Math.atan2(py - h / 2, px - w / 2))
+      wielokat(ctx, '#fff7e2', 16, 0, -11, -14, -5, 0, -11, 14)
+      wielokat(ctx, '#46c8c6', 11, 0, -7, -9, -2, 0)
+      wielokat(ctx, '#1c8f96', 11, 0, -7, 9, -2, 0)
+      ctx.restore()
+    }
   }
 
   if (!ui.me) return

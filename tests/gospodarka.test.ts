@@ -8,7 +8,7 @@ import {fare, REFUND} from '../src/shared/balance.ts'
 import {BUILDING_LIST, type BuildingType, buildingType, BUILDINGS} from '../src/shared/catalog/buildings.ts'
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {fullIncome, paybackMinutes, tradeOf} from '../src/shared/czynsz.ts'
-import {distance, DX, DY, type Point, SIDES, tileKey, tileOf, toChunk} from '../src/shared/geo.ts'
+import {distance, DX, DY, type Point, SIDES, tileKey, toChunk} from '../src/shared/geo.ts'
 import {GOALS} from '../src/shared/goals.ts'
 import {DEPOT_ROOM} from '../src/shared/handel.ts'
 import {isBuildable} from '../src/shared/worldgen.ts'
@@ -194,34 +194,6 @@ describe('budynki', () => {
     expect(g.refusal(other, {t: 'budynek', type: 'kamienica', ...spot(next!)})).toMatch(/poziomu 4/)
   })
 
-  it('daleko od wsi domu nie będzie, a blisko dom sam poszerza jej granice', () => {
-    const {g, p, t} = start()
-    p.money = 1e6
-    p.level = 30
-    const before = t.plots.length
-    /** Ile działek dzieli tę od najbliższej w granicach miejscowości */
-    const far = (px: number, py: number, plots: Iterable<number>): number =>
-      Math.min(...[...plots].map(plot => Math.max(Math.abs(tileOf(plot).x - px), Math.abs(tileOf(plot).y - py))))
-    const others = [...g.world.plots].flatMap(([plot, town]) => (town === t.id ? [] : [plot]))
-    const put = (away: number): string | null => {
-      for (let px = -20; px < 40; px++) {
-        for (let py = -30; py < 20; py++) {
-          if (far(px, py, t.plots) !== away || far(px, py, others) < 4) continue
-          const [x, y] = [px * 4 + 1, py * 4 + 1]
-          g.put(p, x, y)
-          const r = g.game.act(p.id, {t: 'budynek', type: 'papowka', x, y})
-          if (r.ok) return null
-          if (/Za daleko/.test(say(r.error))) return say(r.error)
-        }
-      }
-      return 'zajęte'
-    }
-    expect(put(3)).toMatch(/załóż osadę/)
-    expect(put(2)).toBeNull()
-    // Razem z działkami po drodze, żeby wieś została w jednym kawałku
-    expect(t.plots.length).toBeGreaterThanOrEqual(before + 2)
-    expect(g.events('dzialki').length).toBeGreaterThan(0)
-  })
   it('duży budynek stoi na kilku działkach i sprzedaje się z nimi razem, za jedną cenę', () => {
     const {g, p, t} = start()
     const other = g.join('olek')
@@ -430,10 +402,6 @@ describe('czynsz', () => {
   })
 })
 
-/**
- * Przeciętna osoba przez pierwsze pół godziny: chodzi, zbiera i robi zdjęcia tak, jak podpowiadają cele, a za to, co ma,
- * stawia chaty i odkłada na tor. Ruch jest skrócony do zdarzeń, bo chodzenie sprawdza się gdzie indziej.
- */
 /** Najbliższy startu gminny budynek tego rodzaju, razem z drogą do niego */
 function nearestShop(g: TestGame, type: string): {b: Building; far: number} {
   const home = g.world.towns.get(g.world.spawnTown!)!
@@ -443,24 +411,17 @@ function nearestShop(g: TestGame, type: string): {b: Building; far: number} {
   return {b, far: far(b)}
 }
 
-function firstHalfHour(seed: number, car = false): {g: TestGame; p: Player; log: string[]; gaps: number[]} {
+/** Osoba, która woli auto od kolei: zbiera, stawia chaty i odkłada. Kolej krok po kroku sprawdza poczatek.test.ts. */
+function firstCar(seed: number): {g: TestGame; p: Player; log: string[]; at: number} {
   const g = new TestGame(new Store(':memory:'), seed)
   const p = g.join('ala')
   const home = g.world.towns.get(g.world.spawnTown!)!
   const log: string[] = []
-  const news = [0]
   let goal = 0
-  let railAt = 0
-  // firstLine dolicza ziemię w prezencie, więc cała linia to szyny, dwa przystanki i działki po drodze
-  const trial = new TestGame(new Store(':memory:'), seed)
-  const q = trial.join('proba')
-  const line = firstLine(trial, q)
-  const need = line.cost + 180 + [...trial.world.land.get(q.id)!].reduce((sum, plot) => sum + landPrice(trial.world.gen, plot), 0)
-  for (let second = 0; second < 30 * 60; second++) {
+  for (let second = 0; second < 45 * 60; second++) {
     g.run(1)
     if (p.goal !== goal) {
       goal = p.goal
-      news.push(second)
       log.push(`${(second / 60).toFixed(1)} min: ${GOALS[goal - 1]!.text}, ${p.money} zł, poziom ${p.level}`)
     }
     const m = second / 60
@@ -475,8 +436,7 @@ function firstHalfHour(seed: number, car = false): {g: TestGame; p: Player; log:
       g.game.experience(p, 1)
       g.game.bump(p, 'odkryte')
     }
-    if (second === 6 * 60) g.game.bump(p, 'gesty')
-    if (second === 11 * 60) g.game.bump(p, 'zdjecia')
+    if (second === 4 * 60) g.game.bump(p, 'skup')
     if (second === 90) buy(g, p, freePlots(g, home)[0]!)
     const wantsHut = (p.stats.budynki ?? 0) < 4 && second >= 150 && second % 45 === 0
     if (wantsHut && p.money >= 170) {
@@ -490,27 +450,15 @@ function firstHalfHour(seed: number, car = false): {g: TestGame; p: Player; log:
         break
       }
     }
-    if (car && !p.stats.auta && (p.stats.budynki ?? 0) >= 4 && p.level >= 2 && p.money >= 1900) {
+    if (!p.stats.auta && (p.stats.budynki ?? 0) >= 4 && p.level >= 2 && p.money >= 1900) {
       const {b, far} = nearestShop(g, 'komis')
       g.put(p, b.x + 1, b.y + 2)
       g.do(p, {t: 'kup-auto', shop: b.id, type: 'maluch', color: ''})
       log.push(`${m.toFixed(1)} min: maluch, ${Math.round(far)} pól od startu, zostaje ${p.money} zł, poziom ${p.level}`)
-    }
-    if (!car && !railAt && (p.stats.budynki ?? 0) >= 4 && second % 30 === 0) {
-      if (p.money >= need) {
-        railAt = m
-        p.money -= need
-        log.push(`${m.toFixed(1)} min: tor za ${need} zł, zostaje ${p.money} zł`)
-        g.game.bump(p, 'tory', line.path.length)
-        g.game.bump(p, 'stacje', 2)
-        news.push(second)
-      } else if (second % 300 === 0) log.push(`${m.toFixed(1)} min: na tor trzeba ${need} zł, jest ${p.money} zł`)
+      return {g, p, log, at: m}
     }
   }
-  log.push(
-    `po 30 min: ${p.money} zł, poziom ${p.level}, czynsz ${totalIncome(g.game, p.id).toFixed(1)} zł/min, tor po ${railAt.toFixed(1)} min`
-  )
-  return {g, p, log, gaps: news.slice(1).map((s, i) => (s - news[i]!) / 60)}
+  throw new Error(`Maluch za drogi:\n${log.join('\n')}`)
 }
 
 describe('kolej a domy', () => {
@@ -524,15 +472,16 @@ describe('kolej a domy', () => {
   })
 })
 
-describe('pierwsze pół godziny', () => {
+describe('pierwsze auto', () => {
   it.each([1, 7, 2026])(
     'kto woli auto od kolei, kupuje malucha i tankuje go u gminy, ziarno %i',
     seed => {
-      const {g, p, log} = firstHalfHour(seed, true)
+      const {g, p, log, at} = firstCar(seed)
       if (process.env.GADAJ) console.log(log.join('\n'))
-      const at = Number(/([\d.]+) min: maluch/.exec(log.join('\n'))![1])
-      expect(at).toBeGreaterThan(8)
-      expect(at).toBeLessThan(25)
+      expect(at).toBeGreaterThan(10)
+      expect(at).toBeLessThan(42)
+      expect(totalIncome(g.game, p.id)).toBeGreaterThan(15)
+      expect(totalIncome(g.game, p.id)).toBeLessThan(80)
       const a = [...g.world.autos.values()].find(a => a.owner === p.id)!
       const {b: pump} = nearestShop(g, 'dystrybutor-prl')
       const d = SIDES.find(d => g.world.road(pump.x + DX[d], pump.y + DY[d]))!
@@ -556,21 +505,4 @@ describe('pierwsze pół godziny', () => {
         expect(nearestShop(g, type).far, `ziarno ${seed}: ${type}`).toBeLessThan(95)
     }
   }, 30_000)
-
-  it.each([1, 7, 2026])(
-    'przeciętna osoba ma swoje chaty, czynsz i pierwszy tor, ziarno %i',
-    seed => {
-      const {g, p, log, gaps} = firstHalfHour(seed)
-      if (process.env.GADAJ) console.log(log.join('\n'))
-      expect(p.stats.budynki).toBe(4)
-      expect(totalIncome(g.game, p.id)).toBeGreaterThan(15)
-      expect(totalIncome(g.game, p.id)).toBeLessThan(80)
-      const rail = Number(/tor po ([\d.]+)/.exec(log.at(-1)!)![1])
-      expect(rail).toBeGreaterThan(10)
-      expect(rail).toBeLessThan(24)
-      // W pierwszym kwadransie coś nowego co parę minut
-      expect(Math.max(...gaps.slice(0, 6))).toBeLessThan(5.5)
-    },
-    30_000
-  )
 })

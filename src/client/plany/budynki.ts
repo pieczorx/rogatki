@@ -1,16 +1,19 @@
-import {PLOT, TOWN_REACH} from '../../shared/balance.ts'
+import {PLOT} from '../../shared/balance.ts'
+import {shoreTrouble, waterNear} from '../../shared/brzeg.ts'
 import {type BuildingType, buildingType} from '../../shared/catalog/buildings.ts'
 import type {Goods} from '../../shared/catalog/types.ts'
-import {type Dir, DX, DY, type Point, tileKey, tileOf} from '../../shared/geo.ts'
+import {type Dir, DX, DY, type Point, tileOf} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
+import {foundingPlots, townBy, wideningPlots} from '../../shared/miasta.ts'
 import {angleOf, cellsOf, fitsUnder} from '../../shared/obrys.ts'
 import {hash} from '../../shared/random.ts'
-import {isBuildable, isRock, isWater, Terrain} from '../../shared/worldgen.ts'
+import {isBuildable, isRock, type Terrain} from '../../shared/worldgen.ts'
 import {plotsUnder, quotePlots} from '../../shared/ziemia.ts'
 import {buildingShape} from '../render/models/index.ts'
 import type {Draft} from '../render/overlay.ts'
 import {footing} from '../render/town.ts'
-import {facing, ui} from '../state.ts'
+import {newName} from '../rozeznanie.ts'
+import {type BuildPlan, facing, ui} from '../state.ts'
 import {zl} from '../ui/slowa.ts'
 import {world} from '../world.ts'
 import {EMPTY, type Idea, noRoom, notForSale, type Planner} from './plan.ts'
@@ -36,15 +39,16 @@ function crowded(type: BuildingType, x: number, y: number, turn: number): string
     if (type.deposit) continue
     if (world.deposit(tx, ty)) return tr('Tu jest złoże, szkoda zabudować')
     const kind = world.kind(tx, ty)
-    if (!c.solid) {
+    if (!c.solid && !type.onWater) {
       if (isRock(kind)) return tr('Za stromo')
       continue
     }
     if (world.rail(tx, ty) || world.tram(tx, ty) || world.road(tx, ty))
-      return type.plan ? tr('Tor i droga zmieszczą się tylko pod łukiem') : tr('Tędy ktoś jeździ')
-    if (!isBuildable(kind)) return tr('Za mokro albo za stromo')
+      return type.plan && !type.onWater ? tr('Tor i droga zmieszczą się tylko pod łukiem') : tr('Tędy ktoś jeździ')
+    if (!type.onWater && !isBuildable(kind)) return tr('Za mokro albo za stromo')
   }
-  return null
+  const trouble = type.onWater && shoreTrouble(type, x, y, turn, kindAt)
+  return trouble ? tr(trouble) : null
 }
 
 /** Ile pól ulicy biegnie przed frontem */
@@ -87,23 +91,33 @@ function nearestDeposit(p: Point, resource: string): Point | null {
   return best
 }
 
-function waterNear(x: number, y: number, size: number, reach: number): boolean {
-  for (let dx = -reach; dx < size + reach; dx++) {
-    for (let dy = -reach; dy < size + reach; dy++) {
-      const kind = world.kind(x + dx, y + dy)
-      if (isWater(kind) && kind !== Terrain.RIVER) return true
-    }
-  }
-  return false
-}
+const kindAt = (x: number, y: number): Terrain => world.kind(x, y)
 
-function peopleNear(plots: readonly number[]): boolean {
-  for (const plot of plots) {
-    const {x, y} = tileOf(plot)
-    for (let dx = -TOWN_REACH; dx <= TOWN_REACH; dx++)
-      for (let dy = -TOWN_REACH; dy <= TOWN_REACH; dy++) if (world.plots.has(tileKey(x + dx, y + dy))) return true
+/** Do której miejscowości trafi budynek, o ile ją powiększy i co z tego ma ten, kto go stawia */
+function belongs(type: BuildingType, plots: readonly number[]): {gains: number[]; found: boolean; say: BuildPlan['say']} {
+  const townOn = (plot: number): number | undefined => world.plots.get(plot)
+  const joins = type.deposit ? null : townBy(townOn, plots)
+  const town = joins && world.towns.get(joins.town)
+  if (joins && town) {
+    const co = {miasto: town.name}
+    const gains = wideningPlots(townOn, plots, joins)
+    const text =
+      town.owner === ui.me?.id
+        ? gains.length
+          ? tr('Powiększy miejscowość {miasto}, a ty tu rządzisz.', co)
+          : tr('Stanie w miejscowości {miasto}, a ty tu rządzisz.', co)
+        : gains.length
+          ? tr('Powiększy miejscowość {miasto}. Lokatorzy i klienci już tu są.', co)
+          : tr('Stanie w miejscowości {miasto}. Lokatorzy i klienci już tu są.', co)
+    return {gains, found: false, say: {text, good: true}}
   }
-  return false
+  // Te same budynki zakładają osadę na serwerze
+  if (!type.housing && type.group !== 'fabryka') return {gains: [], found: false, say: null}
+  return {
+    gains: foundingPlots(townOn, plots),
+    found: true,
+    say: {text: tr('Założysz nową osadę: od razu rządzisz i masz 10% z biletów do niej.'), good: true}
+  }
 }
 
 /** Czego brakuje w składzie, żeby to postawić */
@@ -130,9 +144,10 @@ export const planBuilding: Planner<'budynek'> = (tool, c): Idea => {
     type.deposit && !deposit
       ? tr('To stawia się dokładnie na złożu')
       : (crowded(type, x, y, turn) ??
-        (type.nearWater && !waterNear(x, y, size, type.nearWater) ? tr('Musi stać nad jeziorem albo morzem') : null) ??
-        ((type.housing || type.group === 'fabryka') && !peopleNear(plots)
-          ? tr('Za daleko od ludzi. Bliżej wsi albo własna osada.')
+        (type.nearWater && !waterNear(type, x, y, kindAt)
+          ? type.river
+            ? tr('Musi stać nad wodą')
+            : tr('Musi stać nad jeziorem albo morzem')
           : null) ??
         (c.near({x: x + size / 2 - 0.5, y: y + size / 2 - 0.5}) ? null : tr('Za daleko, trzeba podejść bliżej')) ??
         (land.blocked === null ? null : notForSale(land.blocked)) ??
@@ -153,12 +168,16 @@ export const planBuilding: Planner<'budynek'> = (tool, c): Idea => {
       bad: wrong !== null
     }
   }
-  const plan = {...EMPTY, cost, land: {cost: land.cost, plots: land.buy.length}, lack}
+  const {gains, found, say} = belongs(type, plots)
+  if (found) facing.name ??= newName()
+  const plan = {...EMPTY, cost, land: {cost: land.cost, plots: land.buy.length}, lack, say, found}
+  if (gains.length) draft.gains = gains.map(tileOf)
   if (wrong) return c.fail(draft, wrong, plan)
   return {
     draft: {...draft, text: {x: x + size / 2 - 0.5, y: y + size + 0.6, text: zl(cost), bad: false}},
     plan,
-    actions: [{t: 'budynek', type: tool.type, x, y, turn}]
+    actions: [{t: 'budynek', type: tool.type, x, y, turn, ...(found && {name: facing.name ?? ''})}],
+    ...(found && {label: tr('Załóż osadę · {cena:zl}', {cena: cost})})
   }
 }
 

@@ -1,4 +1,5 @@
 import {onBeforeUnmount, onMounted, ref, type Ref} from 'vue'
+import type {Point} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import type {AutoInfo} from '../../shared/protocol.ts'
 import {PICK_MS} from '../../shared/jazda.ts'
@@ -36,9 +37,8 @@ export async function ukradnij(id: number): Promise<boolean> {
   return true
 }
 
-/** Gdzie jest auto względem mnie; pole ma na oko dziesięć metrów */
-export function gdzieAuto(a: AutoInfo): {napis: string; kat: number; far: number} {
-  const {x, y} = world.autos.get(a.id) ?? a
+/** Gdzie coś jest względem mnie; pole ma na oko dziesięć metrów */
+export function gdzie({x, y}: Point): {napis: string; kat: number; far: number} {
   const me = ui.me ?? {x, y}
   const [dx, dy] = [x - me.x, y - me.y]
   const far = Math.hypot(dx, dy)
@@ -46,6 +46,7 @@ export function gdzieAuto(a: AutoInfo): {napis: string; kat: number; far: number
     far < 2 ? tr('tuż obok') : far >= 100 ? tr('{n} km stąd', {n: Math.round(far / 100)}) : tr('{n} m stąd', {n: Math.round(far) * 10})
   return {far, kat: kat(dx, dy), napis}
 }
+export const gdzieAuto = (a: AutoInfo): ReturnType<typeof gdzie> => gdzie(world.autos.get(a.id) ?? a)
 
 export function kierowca(a: AutoInfo): string | null {
   if (a.driver?.kind !== 'gracz') return null

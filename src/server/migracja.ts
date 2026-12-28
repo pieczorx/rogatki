@@ -1,5 +1,6 @@
 import {START_MONEY} from '../shared/balance.ts'
 import {wardrobeWith} from '../shared/catalog/rzeczy.ts'
+import {goalAt, goalBefore, goalId} from '../shared/goals.ts'
 import {type Msg, msg} from '../shared/i18n/tlumacz.ts'
 import type {Store} from './store.ts'
 import {freshHobby, type Player} from './types.ts'
@@ -36,6 +37,7 @@ export function carryOver(old: Player): Player {
     x: 0,
     y: 0,
     goal: 0,
+    cel: goalId(0),
     stats: {},
     explored: [],
     riding: null,
@@ -60,6 +62,12 @@ export function unfill(p: Player): void {
     const [, imie, cena] = (typeof text === 'string' && /^(.+) kupuje twoją ziemię za ([\d\s]+) zł$/.exec(text)) || []
     return imie && cena ? msg('{imie} kupuje twoją ziemię za {cena:zl}', {imie, cena: Number(cena.replaceAll(/\s/g, ''))}) : text
   })
+}
+
+/** Lista celów się zmienia, a gracz ma zostać przy swoim. Stare zapisy znają tylko jego numer na poprzedniej liście. */
+export function findGoal(p: Player): void {
+  p.cel ??= goalBefore(p.goal)
+  p.goal = goalAt(p.cel)
 }
 
 /** Stary świat trafia do pliku obok, a w bazie zostają sami gracze. Zwraca true, gdy zaczęto od nowa. */

@@ -614,9 +614,9 @@ describe('nazwy celów', () => {
     const town = [...g.world.towns.values()].at(-1)!
     const guest = g.join('ola')
     const ask = (ids: number[]): unknown => g.do(guest, {t: 'nazwy', ids}).places
-    expect(ask([town.id, -s.id, -999_999, 999_999])).toEqual([
+    expect(ask([town.id, s.id, 999_999])).toEqual([
       {id: town.id, name: town.name, x: town.x, y: town.y},
-      {id: -s.id, name: 'Stara', x: s.x, y: s.y}
+      {id: s.id, name: 'Stara', x: s.x, y: s.y}
     ])
     expect(g.game.act(guest.id, {t: 'nazwy', ids: ['x'] as unknown as number[]}).ok).toBe(false)
     g.p.money = 1e9
@@ -625,7 +625,7 @@ describe('nazwy celów', () => {
     const price = nameQuote({co: 'stacja', level: s.level, served: 0}, s, g.now).cost
     g.do(g.p, {t: 'nazwij-stacje', id: s.id, name: 'Nowa', price})
     expect(g.sent.filter(q => q.event[0] === 'nazwy')).toEqual([
-      {to: 'wszyscy', event: ['nazwy', [{id: -s.id, name: 'Nowa', x: s.x, y: s.y}]]}
+      {to: 'wszyscy', event: ['nazwy', [{id: s.id, name: 'Nowa', x: s.x, y: s.y}]]}
     ])
   })
 
@@ -639,7 +639,7 @@ describe('nazwy celów', () => {
     const price = nameQuote({co: 'miasto', population: Math.floor(town.population)}, {built: town.founded}, g.now).cost
     g.do(g.p, {t: 'nazwij-miasto', town: town.id, name: 'Pierogowo', price})
     expect(g.sent.filter(q => q.event[0] === 'nazwy')).toEqual([
-      {to: 'wszyscy', event: ['nazwy', [{id: -main.id, name: 'Pierogowo Główna', x: main.x, y: main.y}]]}
+      {to: 'wszyscy', event: ['nazwy', [{id: main.id, name: 'Pierogowo Główna', x: main.x, y: main.y}]]}
     ])
     expect(own.name).toBe('Po swojemu')
   })
@@ -649,21 +649,22 @@ describe('nazwy celów', () => {
     vi.useFakeTimers()
     const names = new Map([
       [7001, 'Pcim Dolny'],
-      [-7002, 'Pod Smokiem']
+      [7002, 'Pod Smokiem']
     ])
     const act = vi.spyOn(actions, 'act').mockImplementation(async a => ({
       ok: true,
       places: a.t === 'nazwy' ? a.ids.flatMap(id => (names.has(id) ? [{id, name: names.get(id)!, x: 1, y: 2}] : [])) : []
     }))
-    const all = (): string[] => [7001, -7002, -7003].map(nazwaCelu)
+    // Minus ma wycieczka do cudu, a to ta sama stacja co bez niego
+    const all = (): string[] => [7001, -7002, 7003].map(nazwaCelu)
     expect(all()).toEqual(['Daleka stacja', 'Daleka stacja', 'Daleka stacja'])
     await vi.advanceTimersByTimeAsync(50)
     expect(all()).toEqual(['Pcim Dolny', 'Pod Smokiem', 'Zburzona stacja'])
     await vi.advanceTimersByTimeAsync(50)
     expect(act).toHaveBeenCalledTimes(1)
     world.emit('places', [
-      {id: -7002, name: 'Pod Wawelem', x: 1, y: 2},
-      {id: -7999, name: 'Nikt nie pytał', x: 0, y: 0}
+      {id: 7002, name: 'Pod Wawelem', x: 1, y: 2},
+      {id: 7999, name: 'Nikt nie pytał', x: 0, y: 0}
     ])
     expect(all()[1]).toBe('Pod Wawelem')
     // Pod nieobecność gracza nazwa mogła się zmienić, więc po powrocie pyta jeszcze raz, a do tego czasu pokazuje starą
