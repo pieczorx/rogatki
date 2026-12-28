@@ -70,6 +70,7 @@ on('bez-pociagu', id => world.removeTrain(id))
 on('gracze', players => world.putPlayers(players))
 on('bez-gracza', id => world.removePlayer(id))
 on('miasta', towns => world.putTowns(towns))
+on('nazwy', places => world.emit('places', places))
 on('odkryte', chunks => {
   for (const key of chunks) world.explored.add(key)
   world.emit('plots')

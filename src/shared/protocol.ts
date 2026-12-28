@@ -136,6 +136,14 @@ export interface TownInfo {
   renamed?: number
 }
 
+/** Dokąd ktoś jedzie: miejscowość, a przy numerze ujemnym stacja. Tyle wystarczy do napisu i strzałki. */
+export interface Place {
+  id: number
+  name: string
+  x: number
+  y: number
+}
+
 /** Pełny opis miasta do jego panelu */
 export interface TownDetails extends TownInfo {
   /** Do kogo należy miejscowość, od największej części */
@@ -496,6 +504,10 @@ export interface Reach {
   stops: ReachStop[]
   /** Dlaczego nie ma z czego ułożyć kursu i w którym miejscu to widać */
   why: {text: Msg; x: number; y: number} | null
+  /** Są i dalsze stacje, tylko lista ich nie zmieści: trzeba szukać po nazwie */
+  more?: true
+  /** Długi kurs liczy się na raty: trzeba zapytać jeszcze raz */
+  pending?: true
 }
 
 // --- Czynności ---
@@ -531,7 +543,9 @@ export type Action =
   | {t: 'zatrudnij'; train: number; stops: number[]}
   | {t: 'zwolnij'; train: number}
   /** Dokąd dojedzie ten pociąg; `stops` to przystanki kursu wybrane do tej pory */
-  | {t: 'zasieg'; train: number; stops: number[]}
+  | {t: 'zasieg'; train: number; stops: number[]; name?: string}
+  /** Nazwy celów spoza okolicy: miejscowości i stacje (numer ujemny). Klient pyta o każdą raz. */
+  | {t: 'nazwy'; ids: number[]}
   | {t: 'zaloz-miasto'; x: number; y: number; name: string}
   | {t: 'nazwij-miasto'; town: number; name: string; price: number}
   | {t: 'budynek'; type: string; x: number; y: number; turn?: number}
@@ -646,6 +660,7 @@ export type ActionResult =
       statki?: StatekInfo[]
       spot?: {x: number; y: number} | null
       reach?: Reach
+      places?: Place[]
     }
   | {ok: false; error: Msg}
 
@@ -759,6 +774,8 @@ export interface ServerEvents {
   gracze: (players: PlayerInfo[]) => void
   'bez-gracza': (id: number) => void
   miasta: (towns: TownInfo[]) => void
+  /** Stacje z nową nazwą. Dostają je wszyscy, bo wycieczki jadą i do dalekich. */
+  nazwy: (places: Place[]) => void
   ja: (patch: Partial<Me>) => void
   odkryte: (chunks: number[]) => void
   efekt: (effect: Effect) => void

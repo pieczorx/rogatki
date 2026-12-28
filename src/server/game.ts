@@ -19,6 +19,7 @@ import {
   type CrossingInfo,
   type Drive,
   type Me,
+  type Place,
   type PlayerInfo,
   type Profile,
   type StatekInfo,
@@ -886,6 +887,12 @@ export class Game {
 
   stationInfo(s: Station): StationInfo {
     return {...s, waiting: Object.entries(s.waiting).map(([town, n]) => [Number(town), n])}
+  }
+
+  /** Miejsce o tym numerze; ujemny to stacja. Brak, gdy ktoś je zburzył. */
+  placeOf(id: number): Place | undefined {
+    const at = id < 0 ? this.world.stations.get(-id) : this.world.towns.get(id)
+    return at && {id, name: at.name, x: at.x, y: at.y}
   }
 
   townInfo(t: Town): TownInfo {

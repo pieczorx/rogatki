@@ -52,12 +52,12 @@ const klopoty = computed(() => rzedy.value.filter(t => STATUS[t.status].ton === 
             type="button"
             class="wiersz"
             :data-start="i === 0 || undefined"
-            :title="tr('Pokaż: {nazwa}', {nazwa: t.name})"
+            :title="tr('Pokaż: {nazwa}', {nazwa: tr(t.name)})"
             @click="actions.lookAt(t.x, t.y)"
           >
             <Model :pojazd="vehicle(t.type)" :ludzie="t.seats ? t.people / t.seats : 0" :szer="122" :wys="54" przytnij />
             <span class="nazwa">
-              {{ t.name }}
+              {{ tr(t.name) }}
               <small :class="STATUS[t.status].ton">{{ opis(t) }}</small>
               <Zapelnienie v-if="t.cargo && !t.people" class="pelnia" :ile="t.cargo.amount" :miejsc="t.cargo.room" towar maly />
               <Zapelnienie v-else-if="t.seats" class="pelnia" :ile="t.people" :miejsc="t.seats" maly />
@@ -67,7 +67,7 @@ const klopoty = computed(() => rzedy.value.filter(t => STATUS[t.status].ton === 
           <button
             type="button"
             class="wejdz"
-            :aria-label="tr('Otwórz {nazwa}', {nazwa: t.name})"
+            :aria-label="tr('Otwórz {nazwa}', {nazwa: tr(t.name)})"
             @click="openPanel({kind: 'pociag', id: t.id})"
           >
             <Ikona znak="dalej" />

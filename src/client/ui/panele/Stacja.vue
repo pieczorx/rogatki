@@ -18,7 +18,7 @@ import Obraz from '../Obraz.vue'
 import Pewne from '../Pewne.vue'
 import Scena from '../Scena.vue'
 import {dworzec, skrzynia} from '../sceny.ts'
-import {dokad, stacjaPociagu} from '../pamiec.ts'
+import {dokad, nazwaCelu, stacjaPociagu} from '../pamiec.ts'
 import {kat, kwota, liczba, STATUS} from '../slowa.ts'
 import Wjazd from '../Wjazd.vue'
 
@@ -40,7 +40,7 @@ const czekaja = computed(() => {
         id,
         n,
         t,
-        nazwa: t?.name ?? tr('Daleka stacja'),
+        nazwa: nazwaCelu(id),
         kat: t ? kat(t.x - st.x, t.y - st.y) : 0,
         daleko: t ? Math.round(Math.hypot(t.x - st.x, t.y - st.y)) : 0
       }
@@ -142,7 +142,7 @@ const czekaNaDrezyne = computed(() => moja.value && s.value?.layer === 'rail' &&
       <h3>{{ tr('Przy peronie') }}</h3>
       <button v-for="t in pociagi" :key="t.id" type="button" class="wiersz" @click="openPanel({kind: 'pociag', id: t.id})">
         <Model :pojazd="vehicle(t.cars[0]!.type)" :malowanie="t.cars[0]!.paint" :szer="84" :wys="38" przytnij />
-        <span class="dokad">{{ t.name }}</span>
+        <span class="dokad">{{ tr(t.name) }}</span>
         <span class="cicho">{{ t.owner === ui.me?.id ? tr(STATUS[t.status].tekst) : t.ownerName }}</span>
         <Ikona znak="dalej" class="maly" />
       </button>
