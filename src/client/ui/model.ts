@@ -102,6 +102,7 @@ ciemno.needsUpdate = true
 const LATO: {[K in keyof typeof env]: (typeof env)[K]['value']} = {
   night: 0,
   late: 0,
+  brak: 0,
   time: 0,
   wind: new Vector3(0, 0, 0),
   bloom: 0,

@@ -12,7 +12,7 @@ import {kwota} from '../slowa.ts'
 
 /** Nośniki na własną grafikę kupuje się w kasie, więc mają inną cenę i najpierw pytają o grafikę */
 const polka = OZDOBA_LIST.filter(o => !o.image || uslugi.banery)
-const cenaBanera = kwotaTekstem(CENY.baner[mojaWaluta()], mojaWaluta(), locale())
+const cenaBanera = tr('{cena} za miesiąc', {cena: kwotaTekstem(CENY.baner[mojaWaluta()], mojaWaluta(), locale())})
 </script>
 
 <template>

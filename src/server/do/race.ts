@@ -97,7 +97,7 @@ export function checkFinish(g: Game, p: Player): void {
   const old = records[pair]
   const best = !old || r.time < old.time
   if (best) {
-    records[pair] = {name: p.name, time: r.time, country: p.country ?? ''}
+    records[pair] = {name: p.name, time: r.time, country: p.country ?? '', by: p.id}
     g.world.note('wyscigi', records)
   }
   // Po gołoledzi mało kto dobiega, więc nagroda jest większa

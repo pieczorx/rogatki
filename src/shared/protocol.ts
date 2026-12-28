@@ -8,10 +8,12 @@ import type {KoniecMisji, Misja, Rzecz} from './misje.ts'
 import type {WorldEvent} from './events.ts'
 import type {FindId} from './finds.ts'
 import type {FishId} from './fish.ts'
-import type {Dir} from './geo.ts'
+import type {Dir, Point} from './geo.ts'
+import type {Address} from './handel.ts'
 import type {Order} from './orders.ts'
 import type {Race} from './races.ts'
 import type {Around} from './czynsz.ts'
+import type {Rozeznanie, Trasa} from './miasta.ts'
 import type {Layer, Steer} from './rail.ts'
 import type {EfektId, ScenaId} from './swiatlo.ts'
 import type {TitleId} from './titles.ts'
@@ -57,6 +59,8 @@ export interface PlayerInfo extends Profile {
   show?: string
   /** Co niesie w misji */
   niesie?: Rzecz
+  /** Nosi parasol, który otwiera się w deszczu */
+  parasol?: boolean
 }
 
 export interface CarInfo {
@@ -78,9 +82,9 @@ export interface TrainInfo {
   ownerName: string
   cars: CarInfo[]
   driver: {kind: 'gracz'; id: number} | {kind: 'maszynista'; name: string} | null
-  /** Ilu ludzi dokąd jedzie: [id miasta, liczba] */
-  passengers: [number, number][]
-  /** Ile mniej więcej zapłacą, w tych samych grupach: [id miasta, złotówki] */
+  /** Ilu ludzi dokąd jedzie. Nazwę klient bierze z `nazwy`. Cel to stacja, przy minusie stacja koło cudu, a w starych zleceniach miejscowość. */
+  passengers: Heading[]
+  /** Ile mniej więcej zapłacą, w tych samych grupach: [cel, złotówki] */
   due?: [number, number][]
   seats: number
   /** Kolejne stacje kursu */
@@ -90,6 +94,8 @@ export interface TrainInfo {
   /** Wykolejony: kiedy dźwig skończy sprzątać */
   until?: number
 }
+
+export type Heading = [to: number, n: number]
 
 export type TrainStatus =
   | 'postoj'
@@ -117,7 +123,7 @@ export interface StationInfo {
   level: number
   owner: number
   town: number | null
-  waiting: [number, number][]
+  waiting: Heading[]
   cargo: Partial<Record<Goods, number>>
   /** Od czego zależy cena nowej nazwy (shared/nazwy.ts) */
   built?: number
@@ -139,6 +145,14 @@ export interface TownInfo {
   renamed?: number
 }
 
+/** Dokąd ktoś jedzie: stacja albo miejscowość. Tyle wystarczy do napisu i strzałki. */
+export interface Place {
+  id: number
+  name: string
+  x: number
+  y: number
+}
+
 /** Pełny opis miasta do jego panelu */
 export interface TownDetails extends TownInfo {
   /** Do kogo należy miejscowość, od największej części */
@@ -152,6 +166,25 @@ export interface TownDetails extends TownInfo {
   pace: number
   plots: number
   stock: Partial<Record<Goods, number>>
+  /** Ile burmistrz dostał już z biletów */
+  fees: number
+  /** Dawne miejscowości, które weszły w skład tej */
+  districts: string[]
+  /** Z kim ma wspólną granicę */
+  neighbours: TownNeighbour[]
+}
+
+export interface TownNeighbour {
+  id: number
+  name: string
+  population: number
+  owner: number | null
+  ownerName: string
+  /** Ile kosztuje połączenie dzisiaj, razem z nazwą */
+  cost: number
+  /** Nasza propozycja, która czeka na zgodę, i ich propozycja, która czeka na nas */
+  ours?: {name: string; cost: number}
+  theirs?: {name: string; cost: number}
 }
 
 export interface BuildingInfo {
@@ -235,6 +268,8 @@ export interface AutoInfo {
   fuel: number
   /** Kogut na dachu jest włączony */
   siren?: boolean
+  /** Ilu gości jedzie za autem na sankach */
+  kulig?: number
   /** Alarm: ktoś próbuje je ukraść */
   alarm?: boolean
 }
@@ -358,7 +393,7 @@ export interface PhoneState {
   /** Sklepy, w których gracz już był: tylko z nich da się zamówić */
   shops: {id: number; name: Msg; type: string; far: number; x: number; y: number}[]
   /** Własne budynki, pod które można zamawiać; najbliższe na początku */
-  homes: {id: number; name: string; x: number; y: number}[]
+  homes: ({id: number; name: string} & Address)[]
   blocked: Friend[]
 }
 
@@ -444,6 +479,8 @@ export interface Me {
   /** Numer bieżącego celu i liczniki, z których widać postęp */
   goal: number
   stats: Record<string, number>
+  /** Dwa miejsca na pierwsze przystanki i tor między nimi, gdy cel każe je zbudować */
+  trasa: Trasa | null
   gear: GearId | null
   gears: GearId[]
   /** Znaleziska w kieszeni */
@@ -466,6 +503,8 @@ export interface Me {
   /** Znajomy, na którego pokazuje kompas */
   kompas: number | null
   konto: Konto | null
+  /** Ile sekund już gra, na chwilę wejścia */
+  grane: number
   /** Reklamy wyłączone na zawsze */
   bezReklam: boolean
   /** Rzeczy ze sklepów: ile sztuk */
@@ -536,6 +575,10 @@ export interface Reach {
   stops: ReachStop[]
   /** Dlaczego nie ma z czego ułożyć kursu i w którym miejscu to widać */
   why: {text: Msg; x: number; y: number} | null
+  /** Są i dalsze stacje, tylko lista ich nie zmieści: trzeba szukać po nazwie */
+  more?: true
+  /** Długi kurs liczy się na raty: trzeba zapytać jeszcze raz */
+  pending?: true
 }
 
 // --- Czynności ---
@@ -553,7 +596,10 @@ export type Action =
   /** Prowadzący przejeżdża najbliższe czerwone i odpowiada za skutki */
   | {t: 'na-czerwonym'}
   | {t: 'tylko-moje'; on: boolean}
-  | {t: 'stacja'; layer: Layer; x: number; y: number}
+  /** Bez toru pod spodem przystanek przychodzi z trzema polami szyn; `axis` mówi, w którą stronę */
+  | {t: 'stacja'; layer: Layer; x: number; y: number; axis?: Dir}
+  /** Kogo obsłuży przystanek na tym polu i dokąd by jeździli */
+  | {t: 'rozeznanie'; layer: Layer; x: number; y: number}
   | {t: 'ulepsz-stacje'; id: number}
   | {t: 'zburz-stacje'; id: number}
   | {t: 'nazwij-stacje'; id: number; name: string; price: number}
@@ -571,10 +617,16 @@ export type Action =
   | {t: 'zatrudnij'; train: number; stops: number[]}
   | {t: 'zwolnij'; train: number}
   /** Dokąd dojedzie ten pociąg; `stops` to przystanki kursu wybrane do tej pory */
-  | {t: 'zasieg'; train: number; stops: number[]}
-  | {t: 'zaloz-miasto'; x: number; y: number; name: string}
+  | {t: 'zasieg'; train: number; stops: number[]; name?: string}
+  /** Nazwy celów spoza okolicy, stacji i miejscowości. Klient pyta o każdą raz, bez minusa. */
+  | {t: 'nazwy'; ids: number[]}
   | {t: 'nazwij-miasto'; town: number; name: string; price: number}
-  | {t: 'budynek'; type: string; x: number; y: number; turn?: number}
+  /** Połączenie z sąsiadem; `cost` to kwota z ekranu, więcej nie bierzemy */
+  | {t: 'polacz-miasta'; town: number; with: number; name: string; cost: number}
+  /** Odpowiedź na propozycję, którą złożyła miejscowość `town` */
+  | {t: 'unia'; town: number; ok: boolean}
+  /** `name` nazywa nową osadę, gdy dom staje z dala od innych */
+  | {t: 'budynek'; type: string; x: number; y: number; turn?: number; name?: string}
   | {t: 'zburz-budynek'; id: number}
   | {t: 'ulepsz-budynek'; id: number; to: string}
   | {t: 'marza'; id: number; margin: number}
@@ -589,6 +641,8 @@ export type Action =
   | {t: 'sklep'; id: number}
   | {t: 'kup'; shop: number; item: string; count: number}
   | {t: 'uzyj'; item: string}
+  /** Wszystko z kieszeni naraz */
+  | {t: 'sprzedaj-znaleziska'; shop: number}
   | {t: 'kup-towar'; shop: number; goods: Goods; count: number}
   | {t: 'sprzedaj-towar'; shop: number; goods: Goods; count: number}
   | {t: 'do-skladu'; id: number}
@@ -606,6 +660,7 @@ export type Action =
   | {t: 'tankuj'; stand: number}
   | {t: 'laweta'; auto: number}
   | {t: 'ukradnij'; auto: number}
+  | {t: 'kulig'}
   | {t: 'auta'}
   // Drobne rzeczy: lampy, ławki, tabliczki; `baner` to numer kupionego banera, bez niego nośnik na grafikę nie stanie
   | {t: 'postaw'; type: string; x: number; y: number; turn: number; color?: string; text?: string; effect?: EfektId; baner?: number}
@@ -703,10 +758,12 @@ export type ActionResult =
       money?: number
       autos?: AutoInfo[]
       statki?: StatekInfo[]
+      rozeznanie?: Rozeznanie
       port?: PortDetails
       stops?: PortStop[]
       spot?: {x: number; y: number} | null
       reach?: Reach
+      places?: Place[]
     }
   | {ok: false; error: Msg}
 
@@ -777,11 +834,15 @@ export type Effect =
   | {t: 'mandat'; player: number; x: number; y: number; amount: number; crime: Crime; escaped: boolean}
   /** Kurier zostawił paczkę; `to` to gracz, na którego czeka */
   | {t: 'kurier'; x: number; y: number; to: number}
+  /** Gość wypadł z kuligu; `index` to które sanki od auta */
+  | {t: 'zaspa'; auto: number; x: number; y: number; index: number}
   /** Ktoś użył rzeczy ze sklepu, a widzą to wszyscy obok */
-  | {t: 'uzyto'; player: number; item: string; x: number; y: number}
+  | {t: 'uzyto'; player: number; item: string; x: number; y: number; cel?: Point}
 export interface Toast {
   text: Msg
   tone: 'info' | 'dobrze' | 'zle'
+  /** Przy dymku stoi przycisk, który otwiera ten baner, a zero wszystkie własne */
+  baner?: number
 }
 
 export interface Welcome {
@@ -833,6 +894,10 @@ export interface ServerEvents {
   gracze: (players: PlayerInfo[]) => void
   'bez-gracza': (id: number) => void
   miasta: (towns: TownInfo[]) => void
+  /** Stacje z nową nazwą. Dostają je wszyscy, bo ludzie jadą i do dalekich. */
+  nazwy: (places: Place[]) => void
+  /** Miejscowość znikła: weszła do `into` albo zniknął z niej ostatni dom */
+  'bez-miasta': (id: number, into: number | null) => void
   ja: (patch: Partial<Me>) => void
   odkryte: (chunks: number[]) => void
   efekt: (effect: Effect) => void
@@ -854,6 +919,8 @@ export interface ServerEvents {
   branie: () => void
   /** Wędka zwinięta przez serwer, razem z powodem */
   'bez-wedki': (why: Msg) => void
+  /** Ktoś wylogował to urządzenie z innego: gra wchodzi od nowa, już jako gość */
+  wylogowano: () => void
 }
 
 /** To, co naprawdę idzie przez Socket.IO: jedna paczka na takt, bo tysiąc graczy to inaczej dziesiątki tysięcy wysyłek na sekundę */
@@ -877,7 +944,7 @@ export interface ClientEvents {
   zrob: (action: Action, done: (result: ActionResult) => void) => void
   /** Klient zobaczył w ruchu kogoś, kogo nie zna */
   kto: (players: number[], trains: number[], autos: number[], statki: number[]) => void
-  /** Tory i drogi w odkrytych kawałkach, na minimapę: bit 0 kolej, 1 tramwaj, 2 droga */
+  /** Tory i drogi w odkrytych kawałkach, na minimapę: bit 0 kolej, 1 tramwaj, 2 droga, a wyżej `townTint` miejscowości */
   mapa: (chunks: number[], done: (chunks: [number, Uint8Array][]) => void) => void
   profil: (profile: Profile) => void
   napisz: (text: string) => void

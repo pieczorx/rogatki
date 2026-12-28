@@ -81,8 +81,6 @@ const SANDY = (['pustynia', 'kanion', 'solnisko', 'wulkan'] as const).map(id => 
 const low = new Color()
 const top = new Color()
 const sun = new Color()
-/** 1 = burza wyłączyła prąd w miejscowości pod kamerą */
-export const gasnie = {value: 0}
 let wet = 0
 let hooked: Scene | null = null
 let fresh = false
@@ -113,11 +111,6 @@ function tint(stage: Stage): void {
   env.wet.value = wet
   const {angle} = windAt(serverNow())
   env.wind.value.set(Math.cos(angle), stage.weather.wind, Math.sin(angle))
-  if (gasnie.value) {
-    // Powyżej jedynki śpi każde okno, a plamy latarń znikają razem z nimi
-    env.late.value = 1.6
-    env.glowRect.value.w *= 0.1
-  }
   // W nocy i pod chmurami rządzi granat i szarość, a nie kraina
   const day = (1 - env.night.value) * (1 - clamp(clouds - 0.4, 0, 1) * 0.5)
   low.copy(one[0]).lerp(two[0], t)

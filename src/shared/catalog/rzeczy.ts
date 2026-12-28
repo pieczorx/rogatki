@@ -15,13 +15,14 @@ import {
   OUTFITS
 } from '../characters.ts'
 import {type HumanLook, putOn, SLOTS, type Wear} from '../ludzie.ts'
-import {garment} from './ubrania.ts'
+import {garment, GARMENT_LIST, type Garment, WIESZAKI} from './ubrania.ts'
+import {DOSTAWA, NOWE_POLKI, NOWE_RZECZY} from './rzeczy-nowe.ts'
 
 /** Co leży w sklepach. Ubrania mają `id` postaci `hat:korona`, żeby szafa wiedziała, gdzie je powiesić. */
 export type ItemKind = 'ubranie' | 'jedzenie' | 'sprzet' | 'pamiatka' | 'luksus' | 'zabawka' | 'pojazd'
 
-/** Co da się w sobie poprawić: bieg, zasięg rąk, branie ryb, nauka, plecak, wzrok i światło latarki */
-export type Trait = 'bieg' | 'rece' | 'branie' | 'nauka' | 'worek' | 'wzrok' | 'swiatlo'
+/** Co da się w sobie poprawić: bieg, zasięg rąk, branie ryb, nauka, plecak, wzrok, światło latarki, głos, pływanie, bieg w słotę i to, jak długo trzyma jedzenie */
+export type Trait = 'bieg' | 'rece' | 'branie' | 'nauka' | 'worek' | 'wzrok' | 'swiatlo' | 'glos' | 'plywanie' | 'slota' | 'sytosc'
 
 export interface ItemType {
   id: string
@@ -33,6 +34,10 @@ export interface ItemType {
   biome?: BiomeId
   /** Znika po użyciu */
   once?: boolean
+  /** Używa się wiele razy, ale najwyżej raz na tyle sekund */
+  co?: number
+  /** Zużywa się samo, gdy przyjdzie pora: nie ma czego naciskać */
+  sama?: boolean
   /** Co z tego jest, w kilku słowach; bez tego zostaje sam żart */
   what?: string
   /** Działa przez chwilę po użyciu: `k` to mnożnik, `s` sekundy */
@@ -361,18 +366,33 @@ const LIST: readonly ItemType[] = [
   luxury('zlota-rogatka', 'Złota rogatka', 75_000, 14, 'Nikt jej nie wyłamie. Szkoda.'),
   luxury('diament', 'Diament „Węgielek”', 90_000, 16, 'Kiedyś jechał w węglarce.'),
   luxury('jajo', 'Jajo Fabrykanta', 140_000, 18, 'W środku mniejsze jajo i faktura.'),
-  luxury('korona-prawdziwa', 'Korona, tym razem prawdziwa', 250_000, 20, 'Uwiera, ale tylko z zazdrości innych.')
+  luxury('korona-prawdziwa', 'Korona, tym razem prawdziwa', 250_000, 20, 'Uwiera, ale tylko z zazdrości innych.'),
+
+  ...NOWE_RZECZY
 ]
 
 export const ITEM_LIST = LIST
-export const ITEMS: ReadonlyMap<string, ItemType> = new Map(LIST.map(i => [i.id, i]))
+/** Ubranie z katalogu mody jako towar: kupuje się je i wysyła tak samo jak kawę */
+const wieszak = ({id, name, price, level, biome, joke}: Garment): ItemType => ({
+  id,
+  name,
+  kind: 'ubranie',
+  price,
+  ...(level && {level}),
+  ...(biome && {biome}),
+  joke
+})
+/** Wszystko, co da się kupić; darmowej skóry mamuta nikt nie sprzedaje */
+export const ITEMS: ReadonlyMap<string, ItemType> = new Map(
+  [...LIST, ...GARMENT_LIST.filter(g => g.price > 0).map(wieszak)].map(i => [i.id, i])
+)
 
 const ids = (...kinds: ItemKind[]): string[] => LIST.filter(i => kinds.includes(i.kind)).map(i => i.id)
 const SOUVENIRS = LIST.filter(i => i.biome).map(i => i.id)
 const gearsOf = (...list: GearId[]): string[] => list.map(id => `gear:${id}`)
 
 /** Co sprzedaje dany budynek. Klucz to id budynku z katalogu. Pamiątki krain widać tylko w ich krainie. */
-export const SHELVES: Readonly<Record<string, readonly string[]>> = {
+const POLKI: Readonly<Record<string, readonly string[]>> = {
   // Wieś: to, bez czego nie da się ruszyć dalej
   kram: [
     'kawa',
@@ -444,6 +464,12 @@ export const SHELVES: Readonly<Record<string, readonly string[]>> = {
   galeria: ['telefon', 'trampki', 'kompas', 'lornetka', 'glasses:serca', 'glasses:gwiazdy', 'outfit:sweter', 'hat:rondo', 'hat:semafor']
 }
 
+/** Stare półki, sklepy otwarte później, dostawa do starych i to, co wisi na wieszakach */
+const TOWAR = [POLKI, NOWE_POLKI, DOSTAWA, WIESZAKI]
+export const SHELVES: Readonly<Record<string, readonly string[]>> = Object.fromEntries(
+  [...new Set(TOWAR.flatMap(t => Object.keys(t)))].map(id => [id, [...new Set(TOWAR.flatMap(t => t[id] ?? []))]])
+)
+
 /** Co leży na ladzie w tym miejscu świata */
 export const shelfOf = (building: string, biome: BiomeId): ItemType[] =>
   (SHELVES[building] ?? []).map(id => ITEMS.get(id)!).filter(i => !i.biome || i.biome === biome)
@@ -489,19 +515,25 @@ export function tryOn(look: HumanLook, item: string): HumanLook {
   return g ? {...look, wear: putOn(look.wear, g)} : look
 }
 export const isWear = (item: string): boolean => /^(u|hat|glasses|outfit):/.test(item)
+/** Sklep, w którym prawie wszystko się nosi: zamiast lady ma przymierzalnię */
+export const isBoutique = (building: string): boolean => {
+  const all = SHELVES[building] ?? []
+  return all.length > 0 && all.filter(isWear).length / all.length > 0.7
+}
 
 // --- Działanie ---
 
 export type Buffs = Partial<Record<Trait, {k: number; until: number}>>
 
+/** Rzeczy, które coś poprawiają, według tego co. Serwer pyta o to przy każdym kroku, a w plecaku bywa ich sto. */
+const HELPS = new Map<Trait, {id: string; k: number}[]>()
+for (const {id, perk} of LIST) if (perk) HELPS.set(perk.trait, [...(HELPS.get(perk.trait) ?? []), {id, k: perk.k}])
+
 /** Najlepsza z posiadanych rzeczy: dwie pary butów naraz nikomu nie pomogły */
 export function perkOf(items: Readonly<Record<string, number>>, trait: Trait): number {
   const start = trait === 'worek' || trait === 'swiatlo' ? 0 : 1
   let best = start
-  for (const [id, n] of Object.entries(items)) {
-    const perk = n > 0 ? ITEMS.get(id)?.perk : undefined
-    if (perk?.trait === trait) best = trait === 'branie' ? Math.min(best, perk.k) : Math.max(best, perk.k)
-  }
+  for (const {id, k} of HELPS.get(trait) ?? []) if (items[id]! > 0) best = trait === 'branie' ? Math.min(best, k) : Math.max(best, k)
   return best
 }
 
@@ -518,14 +550,18 @@ const WHAT: Record<Trait, string> = {
   nauka: 'Więcej doświadczenia',
   worek: 'Większy plecak',
   wzrok: 'Lepszy wzrok',
-  swiatlo: 'Światło'
+  swiatlo: 'Światło',
+  glos: 'Donośniejszy głos',
+  plywanie: 'Szybsze pływanie',
+  slota: 'Szybszy bieg w słotę',
+  sytosc: 'Dłuższe działanie jedzenia'
 }
 export const traitName = (trait: Trait): string => WHAT[trait]
 
 /** Paliwo na drogę: używa się go przy aucie, a nie z ręki */
 export const FUELS: ReadonlySet<string> = new Set(['kanister', 'powerbank', 'butla'])
 /** Czy da się tego użyć od razu, w dowolnym miejscu */
-export const usable = (i: ItemType): boolean => i.once === true && !FUELS.has(i.id)
+export const usable = (i: ItemType): boolean => (i.once === true || i.co !== undefined) && !i.sama && !FUELS.has(i.id)
 
 /** Co daje rzecz, jednym krótkim zdaniem; null, gdy służy tylko do noszenia */
 export function whatFor(i: ItemType): Msg | null {

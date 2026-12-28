@@ -279,7 +279,9 @@ const wsiadz = async (gear: GearId): Promise<void> => void ((await act({t: 'poja
             @click="oddaje = oddaje === a.id ? null : a.id"
           >
             <Ikona :znak="oddaje === a.id ? 'gotowe' : 'plus'" />
-            <span>{{ tr('Oddaj: {co}', {co: tr(autoType(a.type).name)}) }}</span>
+            <span :aria-label="tr('Oddaj: {co}', {co: tr(autoType(a.type).name)})">
+              {{ uklad.lezy ? tr(autoType(a.type).name) : tr('Oddaj: {co}', {co: tr(autoType(a.type).name)}) }}
+            </span>
             <b class="liczba">−{{ kwota(tradeIn(autoType(a.type))) }}</b>
           </button>
         </div>
@@ -589,7 +591,7 @@ const wsiadz = async (gear: GearId): Promise<void> => void ((await act({t: 'poja
 .lezy .okaz {
   position: relative;
   display: grid;
-  grid-template: minmax(82px, auto) 38px / 158px minmax(0, 1fr);
+  grid-template: minmax(82px, auto) 38px / min(158px, 42%) minmax(0, 1fr);
 }
 
 .lezy .niebo {
@@ -608,8 +610,12 @@ const wsiadz = async (gear: GearId): Promise<void> => void ((await act({t: 'poja
   grid-row: 2;
   grid-column: 2;
   grid-template-rows: 36px;
-  justify-content: start;
+  grid-auto-columns: minmax(0, 38px);
   padding-left: 4px;
+}
+
+.lezy .lakiery button {
+  width: auto;
 }
 
 .lezy .lakiery [aria-pressed='true']::before {
@@ -629,9 +635,16 @@ const wsiadz = async (gear: GearId): Promise<void> => void ((await act({t: 'poja
   padding: 5px 12px 2px;
 }
 
-/* Prędkość i zasięg muszą się zmieścić, zryw doczeka obrócenia telefonu */
-.lezy .opis:has(.drobne) > :nth-child(4) {
-  display: none;
+.lezy .opis h3 {
+  font-size: 20px;
+}
+
+/* Trzy paski na wysokość dwóch, żeby zryw nie czekał na obrócenie telefonu */
+.lezy .opis .pasek {
+  grid-template-columns: 54px minmax(0, 1fr) auto;
+  gap: 8px;
+  min-height: 19px;
+  font-size: 17px;
 }
 
 .lezy .kasa {
@@ -645,20 +658,29 @@ const wsiadz = async (gear: GearId): Promise<void> => void ((await act({t: 'poja
   margin: 0;
 }
 
+/* Kwota pod nazwą, bo obok siebie się nie mieszczą */
 .lezy .stare button {
+  display: grid;
   flex: 0 0 100%;
+  grid-template: auto auto / auto minmax(0, 1fr);
+  align-content: center;
+  gap: 1px 7px;
   min-width: 0;
-  gap: 6px;
-  padding-inline: 8px;
+  padding: 3px 8px;
+  font-size: 17px;
 }
 
-/* Ile auto jest warte, widać po dotknięciu na bilecie */
+.lezy .stare .ikona {
+  grid-row: 1 / 3;
+}
+
 .lezy .stare b {
-  display: none;
+  grid-column: 2;
+  white-space: nowrap;
+  text-align: left;
 }
 
 .lezy .stare span {
-  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

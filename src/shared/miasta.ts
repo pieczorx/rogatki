@@ -1,0 +1,228 @@
+import {TOWN_REACH} from './balance.ts'
+import {clamp, type Dir, distance, DX, DY, opposite, type Point, tileKey, tileOf, turn} from './geo.ts'
+import {msg, type Msg} from './i18n/tlumacz.ts'
+import {checkTrack, type Layer, type TileView, type TrackLimits} from './rail.ts'
+import {isBuildable} from './worldgen.ts'
+import {type LandView, quoteLand} from './ziemia.ts'
+
+/**
+ * Zasady miejscowości i przystanków. Budynek należy do miejscowości, przy której stoi, a przystanek wozi ludzi
+ * ze swojej okolicy do okolic innych przystanków: im dalej, tym drożej. Liczy to serwer, a gracz widzi to samo na podglądzie.
+ */
+
+// --- Do której miejscowości trafi budynek ---
+
+export interface Joining {
+  town: number
+  /** Działka budynku i najbliższa jej działka miejscowości: między nimi granica się przesunie */
+  from: number
+  to: number
+}
+
+/** Miejscowość, której działka leży najbliżej, albo null, gdy to już pustkowie */
+export function townBy(townOn: (plot: number) => number | undefined, plots: readonly number[], reach = TOWN_REACH): Joining | null {
+  let best: Joining | null = null
+  let near = Infinity
+  for (const from of plots) {
+    const {x, y} = tileOf(from)
+    for (let dx = -reach; dx <= reach; dx++) {
+      for (let dy = -reach; dy <= reach; dy++) {
+        const far = Math.abs(dx) + Math.abs(dy)
+        if (far >= near) continue
+        const to = tileKey(x + dx, y + dy)
+        const town = townOn(to)
+        if (town === undefined) continue
+        near = far
+        best = {town, from, to}
+      }
+    }
+  }
+  return best
+}
+
+/** O te działki powiększy się miejscowość: te pod budynkiem i te po drodze, żeby była w jednym kawałku */
+export function wideningPlots(
+  townOn: (plot: number) => number | undefined,
+  plots: readonly number[],
+  {from, to}: Omit<Joining, 'town'>
+): number[] {
+  const path = [...plots]
+  const end = tileOf(to)
+  const at = {...tileOf(from)}
+  while (at.x !== end.x || at.y !== end.y) {
+    if (Math.abs(end.x - at.x) >= Math.abs(end.y - at.y)) at.x += Math.sign(end.x - at.x)
+    else at.y += Math.sign(end.y - at.y)
+    path.push(tileKey(at.x, at.y))
+  }
+  return [...new Set(path)].filter(plot => townOn(plot) === undefined)
+}
+
+/** Nowa osada zaczyna od działek pod budynkiem i jednego rzędu dookoła */
+export function foundingPlots(townOn: (plot: number) => number | undefined, plots: readonly number[]): number[] {
+  const out = new Set(plots)
+  for (const plot of plots) {
+    const {x, y} = tileOf(plot)
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) out.add(tileKey(x + dx, y + dy))
+  }
+  return [...out].filter(plot => townOn(plot) === undefined)
+}
+
+/** Miejscowość na mapie torów to pięć bitów: tyle wystarcza, żeby narysować granicę także między sąsiadami */
+export const townTint = (town: number): number => (town % 31) + 1
+
+/** Tyle dostaje burmistrz od każdego biletu do swojej miejscowości. Dopłaca gmina, więc nikt inny na tym nie traci. */
+export const MAYOR_FEE = 0.1
+
+// --- Łączenie dwóch miejscowości ---
+
+/** Ile kosztuje połączenie, razem z nową nazwą; `people` to mieszkańcy obu */
+export const mergeCost = (people: number): number => Math.round((2000 + people * 25) / 100) * 100
+/** Mieszkańców przybywa co chwilę, więc cena z ekranu może być trochę starsza niż ta na serwerze */
+export const MERGE_SLACK = 0.9
+/** Tyle czeka propozycja na odpowiedź drugiego burmistrza */
+export const OFFER_MS = 3 * 24 * 60 * 60_000
+
+// --- Przystanki ---
+
+/** Z tylu pól ludzie przychodzą na przystanek danego poziomu */
+export const stopReach = (level: number): number => 10 + 2 * level
+
+interface Stop {
+  x: number
+  y: number
+  level: number
+  /** Brak, dopóki przystanek jest tylko pod kursorem */
+  id?: number
+}
+
+/**
+ * Czy z domu o środku (x, y) chodzi się na ten przystanek: jest w zasięgu, a żaden inny z tej samej sieci nie stoi bliżej.
+ * Serwer liczy po tym ludzi, a klient obrysowuje te same domy.
+ */
+export function serves(s: Stop, rivals: readonly Stop[], x: number, y: number, size: number): boolean {
+  const far = distance(x, y, s.x + 0.5, s.y + 0.5)
+  if (far > stopReach(s.level) + size / 2) return false
+  return !rivals.some(o => {
+    const d = distance(x, y, o.x + 0.5, o.y + 0.5)
+    return d <= stopReach(o.level) + size / 2 && (d < far || (d === far && o.id! < (s.id ?? Infinity)))
+  })
+}
+/** Bliżej szybciej jest pieszo */
+export const MIN_TRIP = 14
+/** Od tylu pól nikt już nie myśli o spacerze */
+const RIDE = 44
+/** Jaka część ludzi woli wsiąść, niż iść na nogach */
+export const keenness = (far: number): number => (far < MIN_TRIP ? 0 : clamp((far - 10) / (RIDE - 10), 0, 1))
+
+/** Kogo obsłuży przystanek i dokąd ci ludzie by jeździli */
+export interface Rozeznanie {
+  /** Mieszkańcy i zajęte miejsca pracy bliżej tego przystanku niż innego */
+  people: number
+  workers: number
+  /** Skąd są: nazwa miejscowości, z której jest ich najwięcej */
+  from: string | null
+  verdict:
+    | 'dobrze'
+    /** Nikt nie mieszka i nie pracuje w zasięgu */
+    | 'pusto'
+    /** Jedyny sąsiad stoi tak blisko, że wszyscy pójdą pieszo */
+    | 'blisko'
+    /** Jest dokąd jechać, tylko brakuje toru albo drugiego przystanku */
+    | 'sam'
+  /** Najbliższe miejsce, do którego warto jechać */
+  to?: {
+    name: string
+    x: number
+    y: number
+    far: number
+    fare: number
+    /** Stoi tam przystanek; bez tego to dopiero miejscowość, do której warto dociągnąć tor */
+    stop: boolean
+    /** Połączony torem z tym miejscem */
+    linked: boolean
+  }
+  /** Dokąd jeżdżą stąd ludzie: nazwa, pola, cena biletu, od najczęstszych */
+  top: {name: string; far: number; fare: number}[]
+}
+
+const WINDS = [
+  'na północ',
+  'na północny wschód',
+  'na wschód',
+  'na południowy wschód',
+  'na południe',
+  'na południowy zachód',
+  'na zachód',
+  'na północny zachód'
+] as const
+export const windTo = (dx: number, dy: number): Msg => msg(WINDS[(Math.round((Math.atan2(dy, dx) * 4) / Math.PI) + 10) & 7]!)
+
+// --- Przystanek z własnym kawałkiem toru ---
+
+/** Gdzie przy torze zmieści się peron; z ceną ziemi wybiera tańszą stronę, żeby nikt nie kupił chaty sąsiada zamiast trawnika */
+export function platformSide(view: TileView, x: number, y: number, axis: Dir, price: (p: Point) => number = () => 0): Dir | null {
+  let best: Dir | null = null
+  let least = Infinity
+  for (const d of [turn(axis, 2), turn(axis, -2)]) {
+    const p = {x: x + DX[d], y: y + DY[d]}
+    if (!isBuildable(view.kind(p.x, p.y)) || view.blocked(p.x, p.y) || view.rail(p.x, p.y) || view.tram(p.x, p.y) || view.road(p.x, p.y))
+      continue
+    const cost = price(p)
+    if (best !== null && cost >= least) continue
+    best = d
+    least = cost
+  }
+  return best
+}
+
+/** Cena ziemi pod peronem; cudzej, której nikt nie sprzedaje, unika się, jak długo się da */
+export const priceUnder =
+  (view: LandView, player: number) =>
+  (p: Point): number => {
+    const {cost, blocked} = quoteLand(view, player, [p])
+    return blocked === null ? cost : Infinity
+  }
+
+/**
+ * Trzy pola toru pod przystanek stawiany w szczerym polu, żeby nie trzeba było znać kolejności. Najpierw w stronę,
+ * o którą prosi gracz, potem w każdą, w którą się da.
+ */
+export function stubFor(view: TileView, layer: Layer, x: number, y: number, want: Dir | undefined, limits: TrackLimits): Point[] | null {
+  for (const axis of want === undefined ? ([2, 0, 1, 3] as const) : ([want, turn(want, 2), turn(want, 1), turn(want, 3)] as const)) {
+    const back = opposite(axis)
+    const path = [
+      {x: x + DX[back], y: y + DY[back]},
+      {x, y},
+      {x: x + DX[axis], y: y + DY[axis]}
+    ]
+    if (!checkTrack(view, layer, path, limits).error && platformSide(view, x, y, axis) !== null) return path
+  }
+  return null
+}
+
+// --- Pierwsza linia ---
+
+/** Miejsce na przystanek, które gra podpowiada; `stop` to numer stacji, która już tu stoi */
+export interface Miejsce extends Point {
+  axis: Dir
+  town: string
+  /** Przystanek razem z kawałkiem toru i ziemią */
+  cost: number
+  stop?: number
+}
+
+/** Dwa miejsca na przystanki i tor między nimi */
+export interface Trasa {
+  a: Miejsce
+  b: Miejsce
+  path: [number, number][]
+  /** Ile jeszcze zostało do zapłacenia za sam tor między przystankami */
+  track: number
+  /** Tyle dołoży gmina, gdy staną oba przystanki */
+  grant: number
+}
+
+/** Część toru, za którą pierwszy raz płaci gmina */
+const GRANT_SHARE = 0.75
+const GRANT_TOP = 1500
+export const grantFor = (track: number): number => Math.min(GRANT_TOP, Math.round((track * GRANT_SHARE) / 10) * 10)

@@ -14,7 +14,6 @@ const TOOL_NAMES: Record<Tool, string> = {
   trakcja: 'Trakcja',
   tramwaj: 'Tramwaje',
   maszynista: 'Maszyniści',
-  miasto: 'Miasta',
   przejazd: 'Lepsze przejazdy',
   droga: 'Drogi'
 }

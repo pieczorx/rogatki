@@ -21,6 +21,8 @@ export const reklamy: NowaCecha = ({scene, view, self}) => {
   const miejsceNaBaner = (): void => openPanel({kind: 'ozdoby'})
   let nastepne = 0
   let jechal = false
+  /** Prowadzony pociąg już ruszył: kto dopiero usiadł za sterem, chce jechać, a nie oglądać */
+  let wTrasie = false
 
   acted(a => {
     if (a.t === 'laweta') przerwa('laweta')
@@ -77,8 +79,9 @@ export const reklamy: NowaCecha = ({scene, view, self}) => {
       const teraz = jedzie()
       if (teraz && !jechal) przerwa('podroz')
       jechal = teraz
+      wTrasie = ui.drive !== null && (wTrasie || ui.drive.speed > 0)
       if (wheel.pump !== null) przerwa('tankowanie')
-      else if (ui.drive?.speed === 0 && world.trains.get(ui.drive.train)?.status === 'stacja') przerwa('postoj')
+      else if (wTrasie && ui.drive?.speed === 0 && world.trains.get(ui.drive.train)?.status === 'stacja') przerwa('postoj')
       else if (podSzlabanem()) przerwa('szlaban')
       sprobuj()
     }

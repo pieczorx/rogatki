@@ -17,6 +17,8 @@ import {
   hedge,
   lawn,
   neon,
+  ogien,
+  OGIEN,
   nth,
   pane,
   panes,
@@ -785,7 +787,7 @@ export const kemping = variants(2, (v, random) => {
   // Ognisko, gitara, trzy akordy
   for (let i = 0; i < 7; i++)
     s.ico(-0.36 + Math.cos((i / 7) * TAU) * 0.09, 0.02, 0.32 + Math.sin((i / 7) * TAU) * 0.09, 0.032, '#8d8a86', {seed: i})
-  neon(s, q =>
+  ogien(s, q =>
     q.lathe(
       -0.36,
       0.02,
@@ -835,7 +837,7 @@ export const kemping = variants(2, (v, random) => {
         nth(['#ff6a4a', '#ffd24a', '#5ad08a', '#5ab0ff'], i)
       )
   })
-  return shine(shine(s, -0.36, 0.32, 1.5, '#ff9a4a', 1.4), 0.6, 0.8, 1.1, '#ffd9a0', 0.8)
+  return shine(shine(s, -0.36, 0.32, 1.5, OGIEN, 1.4), 0.6, 0.8, 1.1, '#ffd9a0', 0.8)
 })
 
 const dishOnPole = (s: Shape, x: number, z: number): void => {

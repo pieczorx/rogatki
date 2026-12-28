@@ -1,18 +1,25 @@
 import {type BufferGeometry, Mesh, type Scene} from 'three'
-import {CHUNK, countDirs, dirsOf, DX, DY, hasDir, isDiagonal, opposite, type Point} from '../../shared/geo.ts'
+import {CHUNK, countDirs, type Dir, dirsOf, DX, DY, hasDir, isDiagonal, opposite, type Point} from '../../shared/geo.ts'
 import {hash} from '../../shared/random.ts'
 import {isBuildable, Terrain} from '../../shared/worldgen.ts'
 import {type ClientChunk, world} from '../world.ts'
-import {WORLD} from './kit.ts'
+import {SIEC} from './kit.ts'
 import {lamps} from './lamps.ts'
 import {BILLBOARD_IDS, BILLBOARD_LAMPS, BILLBOARDY, billboardShape} from './models/billboardy.ts'
+import {wysokie} from './nature.ts'
+
+/** Pole drogi, przy którym stoi billboard, i kierunek jazdy tego, kto ma go czytać */
+interface Przy extends Point {
+  d: Dir
+}
 
 interface Stoi {
   mesh: Mesh
   x: number
   y: number
-  /** Dwa pola, nad którymi wisi plansza */
-  pola: readonly Point[]
+  przy: Przy
+  /** Drzewa, przy których wybraliśmy to miejsce; po każdej budowie wyrastają od nowa */
+  drzewa: Uint8Array
 }
 
 /** Bliżej siebie dwa billboardy wyglądałyby jak wojna o klienta */
@@ -27,15 +34,34 @@ const siatka = (id: string): BufferGeometry => {
 const PRZY_TORACH = BILLBOARD_IDS.filter(id => BILLBOARDY[id]!.kolej)
 
 /** Czy nad tym polem może wisieć plansza */
-function wolne({x, y}: Point): boolean {
+function wolne(x: number, y: number): boolean {
   const kind = world.kind(x, y)
   return isBuildable(kind) && kind !== Terrain.FOREST && !world.road(x, y) && !world.rail(x, y) && !world.tram(x, y) && !world.blocked(x, y)
 }
+/** Środek planszy: po prawej stronie jadącego, licem do niego */
+const srodek = ({x, y, d}: Przy): [number, number] => [x + 0.5 - DY[d] * 1.45, y + 0.5 + DX[d] * 1.45]
 /** Latarnie, ławki i banery graczy stoją w dowolnym miejscu pola, więc patrzymy na odległość */
 function czysto(x: number, y: number): boolean {
   for (const o of world.ozdoby.values()) if (Math.hypot(o.x - x, o.y - y) < 1.2) return false
   return true
 }
+
+/**
+ * Czy planszę będzie widać: przed nią i tuż za nią nie rośnie drzewo i nie stoi dom. Miejsce przy samej krawędzi kawałka
+ * odpada, bo drzewa sąsiada mogą się jeszcze nie wczytać, a tablica ma stać u wszystkich w tym samym miejscu.
+ */
+function widac({x, y, d}: Przy, drzewa: Uint8Array): boolean {
+  const [x0, y0] = [Math.floor(x / CHUNK) * CHUNK, Math.floor(y / CHUNK) * CHUNK]
+  for (let obok = 1; obok <= 3; obok++)
+    for (let wzdluz = -3; wzdluz <= 1; wzdluz++) {
+      const [tx, ty] = [x - DY[d] * obok + DX[d] * wzdluz, y + DX[d] * obok + DY[d] * wzdluz]
+      const [i, j] = [tx - x0, ty - y0]
+      if (i < 0 || j < 0 || i >= CHUNK || j >= CHUNK || drzewa[j * CHUNK + i] || world.occupied(tx, ty)) return false
+    }
+  return true
+}
+const pasuje = (p: Przy, drzewa: Uint8Array): boolean =>
+  wolne(p.x - DY[p.d], p.y + DX[p.d]) && wolne(p.x - DY[p.d] * 2, p.y + DX[p.d] * 2) && widac(p, drzewa) && czysto(...srodek(p))
 
 /** Najwyżej jeden na kawałek świata, przy prostej drodze, najchętniej tuż przed przejazdem. Serwer nic o nich nie wie. */
 export class Billboardy {
@@ -50,10 +76,11 @@ export class Billboardy {
     world.on('chunk-gone', key => {
       this.#sprawdz.delete(key)
       this.#zdejmij(key)
+      wysokie.delete(key)
     })
     // Kto coś buduje, ten ma pierwszeństwo: billboard schodzi mu z drogi
     const zmiana = (): void => {
-      for (const [key, b] of this.#stoja) if (!b.pola.every(wolne) || !czysto(b.x, b.y)) this.#sprawdz.add(key)
+      for (const [key, b] of this.#stoja) if (!pasuje(b.przy, b.drzewa)) this.#sprawdz.add(key)
     }
     world.on('tiles', zmiana)
     world.on('building', zmiana)
@@ -70,16 +97,26 @@ export class Billboardy {
 
   /** Raz na klatkę najwyżej jeden kawałek, bo przegląda się w nim każdą drogę */
   update(): void {
-    const [key] = this.#sprawdz
-    if (key === undefined) return
-    this.#sprawdz.delete(key)
-    this.#zdejmij(key)
-    const c = world.chunks.get(key)
-    if (c) this.#postaw(c)
+    for (const [key, b] of this.#stoja) {
+      const drzewa = wysokie.get(key)
+      if (!drzewa || drzewa === b.drzewa) continue
+      b.drzewa = drzewa
+      if (!pasuje(b.przy, drzewa)) this.#sprawdz.add(key)
+    }
+    for (const key of this.#sprawdz) {
+      const c = world.chunks.get(key)
+      const drzewa = wysokie.get(key)
+      // Najpierw muszą wyrosnąć drzewa
+      if (c && !drzewa) continue
+      this.#sprawdz.delete(key)
+      this.#zdejmij(key)
+      if (c && drzewa) this.#postaw(c, drzewa)
+      return
+    }
   }
 
-  #postaw(c: ClientChunk): void {
-    let best: {x: number; y: number; d: number; tor: boolean; pola: Point[]} | null = null
+  #postaw(c: ClientChunk, drzewa: Uint8Array): void {
+    let best: (Przy & {tor: boolean}) | null = null
     let najmniej = Infinity
     for (let y = c.cy * CHUNK; y < (c.cy + 1) * CHUNK; y++)
       for (let x = c.cx * CHUNK; x < (c.cx + 1) * CHUNK; x++) {
@@ -87,30 +124,27 @@ export class Billboardy {
         if (countDirs(mask) !== 2 || world.rail(x, y) || world.tram(x, y)) continue
         const d = dirsOf(mask)[hash(x, y, 71) % 2]!
         if (isDiagonal(d) || !hasDir(mask, opposite(d))) continue
-        // Po prawej stronie jadącego w kierunku d, licem do niego
-        const [px, py] = [-DY[d], DX[d]]
-        const pola = [1, 2].map(k => ({x: x + px * k, y: y + py * k}))
-        if (!pola.every(wolne)) continue
         let tor = false
         for (let k = 2; k <= 5; k++) tor ||= world.rail(x + DX[d] * k, y + DY[d] * k) !== 0
         const cena = (hash(x, y, 17) % 1000) + (tor ? 0 : 1000)
-        const [bx, by] = [x + 0.5 + px * 1.45, y + 0.5 + py * 1.45]
-        if (cena >= najmniej || !czysto(bx, by)) continue
+        const przy = {x, y, d}
+        if (cena >= najmniej || !pasuje(przy, drzewa)) continue
         najmniej = cena
-        best = {x: bx, y: by, d, tor, pola}
+        best = {...przy, tor}
       }
     if (!best) return
-    const {x, y, d, tor, pola} = best
+    const {d, tor} = best
+    const [x, y] = srodek(best)
     for (const b of this.#stoja.values()) if (Math.hypot(b.x - x, b.y - y) < OSOBNO) return
     const los = hash(Math.floor(x), Math.floor(y), 29)
     const lista = tor && los % 3 ? PRZY_TORACH : BILLBOARD_IDS
-    const mesh = new Mesh(siatka(lista[(los >>> 4) % lista.length]!), WORLD)
+    const mesh = new Mesh(siatka(lista[(los >>> 4) % lista.length]!), SIEC)
     mesh.castShadow = mesh.receiveShadow = true
     const turn = Math.atan2(-DX[d], -DY[d])
     mesh.position.set(x, world.ground(x, y), y)
     mesh.rotation.y = turn
     this.#scene.add(mesh)
-    this.#stoja.set(c.key, {mesh, x, y, pola})
+    this.#stoja.set(c.key, {mesh, x, y, przy: best, drzewa})
     const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
     lamps.put(
       `billboard${c.key}`,

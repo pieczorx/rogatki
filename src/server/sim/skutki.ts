@@ -2,12 +2,12 @@ import {BUILDING_LIST, type BuildingEffect, buildingType, type EffectKind} from 
 import {effectAt, strongest} from '../../shared/skutki-budynkow.ts'
 import type {Game} from '../game.ts'
 import type {Building, Player} from '../types.ts'
-import {incomeOf} from './ziemia.ts'
 
 const REACH = new Map<EffectKind, number>()
 for (const {effect, size} of BUILDING_LIST) if (effect) REACH.set(effect.kind, Math.max(REACH.get(effect.kind) ?? 0, effect.reach + size))
 
-function* around(g: Game, kind: EffectKind, x: number, y: number): Generator<Building> {
+/** Budynki z takim skutkiem, które mogą tu sięgać */
+export function* around(g: Game, kind: EffectKind, x: number, y: number): Generator<Building> {
   for (const id of g.world.effectGrid.near(x, y, REACH.get(kind) ?? 0)) yield g.world.buildings.get(id)!
 }
 
@@ -21,7 +21,7 @@ export const helperAt = (g: Game, kind: EffectKind, x: number, y: number): {b: B
 }
 
 /** Ile razy więcej doświadczenia daje czynsz: liczą się domy przy własnej szkole, każdy tyle, ile zarabia */
-export function schooling(g: Game, p: Player): number {
+export function schooling(g: Game, p: Player, incomeOf: (g: Game, b: Building) => number): number {
   const own = [...(g.world.estates.get(p.id) ?? [])].map(id => g.world.buildings.get(id)!)
   const schools = own.filter(b => buildingType(b.type).effect?.kind === 'nauka')
   if (!schools.length) return 1

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue'
 import {type ItemType, ITEMS} from '../../../shared/catalog/rzeczy.ts'
-import {deliveryFee, deliveryMs, SMS_LENGTH} from '../../../shared/handel.ts'
+import {courierMs, deliveryFee, SMS_LENGTH} from '../../../shared/handel.ts'
+import {distance} from '../../../shared/geo.ts'
 import {locale, msg, say, tr} from '../../../shared/i18n/tlumacz.ts'
 import type {Delivery, Friend, ShopDetails, Sms} from '../../../shared/protocol.ts'
-import {skutek} from '../../../shared/skutki.ts'
 import {refreshPhone, talk} from '../../cechy/telefon.ts'
 import {act, actions, openPanel, phone, serverNow, toast, ui} from '../../state.ts'
 import {world} from '../../world.ts'
@@ -165,9 +165,8 @@ const adres = computed(() => stan.value?.homes.find(h => h.id === dom.value) ?? 
 const kurs = computed(() => {
   const s = stan.value?.shops.find(x => x.id === sklep.value?.id)
   if (!s || !adres.value) return null
-  const far = Math.hypot(s.x - adres.value.x, s.y - adres.value.y)
   const {x, y} = adres.value
-  return {cena: deliveryFee(far), ms: deliveryMs(far, skutek('kurier', world.biome(x, y), serverNow()))}
+  return {cena: deliveryFee(distance(s.x, s.y, x, y)), ms: courierMs(s, adres.value, world.biome(x, y), serverNow())}
 })
 
 async function wejdz(id: number): Promise<void> {

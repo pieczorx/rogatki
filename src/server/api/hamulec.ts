@@ -1,5 +1,7 @@
+import {createHmac, randomBytes} from 'node:crypto'
 import type {IncomingMessage} from 'node:http'
 import {isIPv6} from 'node:net'
+import {KLUCZE} from '../klucze.ts'
 
 /** Tylu różnych pamięta, zanim zacznie sprzątać */
 const MANY = 5000
@@ -48,3 +50,12 @@ export function skad(req: IncomingMessage): string {
   const zeros = tail === undefined ? [] : Array<string>(Math.max(0, 8 - front.length - back.length)).fill('0')
   return [...front, ...zeros, ...back].slice(0, 4).join(':')
 }
+
+// Sekret z otoczenia, a nie z bazy: czterech miliardów adresów nie trudno sprawdzić, więc sam skrót nikogo by nie ukrył
+const SALT = KLUCZE.stripeWebhook ?? randomBytes(32)
+/** Skrót miejsca do zapisania w bazie, ten sam także po restarcie */
+export const skrotMiejsca = (req: IncomingMessage): string =>
+  createHmac('sha256', SALT)
+    .update(`miejsce ${skad(req)}`)
+    .digest('hex')
+    .slice(0, 16)
