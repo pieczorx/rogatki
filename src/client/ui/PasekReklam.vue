@@ -71,13 +71,7 @@ onBeforeUnmount(() => {
     </svg>
     <div>
       <p>{{ PODPIS[lang()] }}</p>
-      <ins
-        ref="ins"
-        class="adsbygoogle"
-        :data-ad-client="uslugi.adsense"
-        :data-ad-slot="uslugi.adsenseGra"
-        :data-adtest="uslugi.adsenseProba ? 'on' : undefined"
-      />
+      <ins ref="ins" class="adsbygoogle" :data-ad-client="uslugi.adsense" :data-ad-slot="uslugi.adsenseGra" />
     </div>
   </aside>
 </template>

@@ -234,8 +234,16 @@ export const MAX_TILES = 400
 
 const MAX_STATES = 60_000
 
+/** Upodobania planisty ponad zwykłą cenę; tramwaj trzyma się dzięki nim ulicy */
+export interface TrackTaste {
+  /** Dopłata za wjazd na pole w kierunku `d`; Infinity = tędy nie */
+  cost(x: number, y: number, d: Dir): number
+  /** Czy na tym polu wolno skręcić pod kątem prostym */
+  sharp?(x: number, y: number): boolean
+}
+
 /** Najtańszy tor między dwoma polami. Woli proste i łagodne łuki, chętnie korzysta z tego, co już leży. */
-export function planTrack(view: TileView, layer: Layer, from: Point, to: Point, limits: TrackLimits): Point[] | null {
+export function planTrack(view: TileView, layer: Layer, from: Point, to: Point, limits: TrackLimits, taste?: TrackTaste): Point[] | null {
   if (from.x === to.x && from.y === to.y) return null
   const pad = 10
   const x0 = Math.min(from.x, to.x) - pad
@@ -254,7 +262,8 @@ export function planTrack(view: TileView, layer: Layer, from: Point, to: Point, 
 
   for (const d of DIRS) {
     // Z istniejącego toru trzeba umieć wyjechać, a nie tylko go dotknąć
-    if (startMask && !hasDir(startMask, d) && !dirsOf(startMask).some(s => Math.abs(turnBetween(opposite(s), d)) <= 1)) continue
+    if (startMask && !hasDir(startMask, d) && !dirsOf(startMask).some(s => Math.abs(turnBetween(opposite(s), d)) <= (taste?.sharp?.(from.x, from.y) ? 2 : 1)))
+      continue
     best[start * 8 + d] = 0
     heap.push(start * 8 + d, 0)
   }
@@ -272,7 +281,8 @@ export function planTrack(view: TileView, layer: Layer, from: Point, to: Point, 
     const x = x0 + (tile % w)
     const y = y0 + Math.floor(tile / w)
     const crossing = layer === 'rail' ? view.road(x, y) || view.tram(x, y) : view.rail(x, y)
-    for (let by = tile === start ? 0 : -1; by <= (tile === start ? 0 : 1); by++) {
+    const bend = tile === start ? 0 : taste?.sharp?.(x, y) ? 2 : 1
+    for (let by = -bend; by <= bend; by++) {
       const d = turn(heading, by)
       const nx = x + DX[d]
       const ny = y + DY[d]
@@ -287,7 +297,7 @@ export function planTrack(view: TileView, layer: Layer, from: Point, to: Point, 
       const road = layer === 'rail' && view.road(nx, ny)
       const step = isDiagonal(d) ? Math.SQRT2 : 1
       const price = exists ? 1 : maskOf(view, layer, nx, ny) ? straight * 0.6 : tileCost(view.kind(nx, ny), layer)
-      const next = g + price * step + Math.abs(by) * 7 + (road ? 8 : 0)
+      const next = g + price * step + Math.abs(by) * 7 + (road ? 8 : 0) + (taste?.cost(nx, ny, d) ?? 0)
       const n = ((ny - y0) * w + nx - x0) * 8 + d
       if (next >= best[n]!) continue
       best[n] = next

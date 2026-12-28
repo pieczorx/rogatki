@@ -1,0 +1,163 @@
+import {type Dir, distance, type Point, tileKey} from '../../shared/geo.ts'
+import {headingAt, headTile, type Motion, reverse, segmentLength, tileAt, tilesIn} from '../../shared/motion.ts'
+import type {Game} from '../game.ts'
+import type {Station, Train} from '../types.ts'
+import {bannedFrom, closedTo} from './kraksy.ts'
+import type {RouteRules} from './network.ts'
+import {nawroty} from './nawrot.ts'
+import {specOf} from './trains.ts'
+import {kosztTrasy, naPeronie, peronyAt, trzymajPrawego} from './tramwaje.ts'
+
+/** Kabina, z której można ruszyć: czoło tam, gdzie jest, albo tam, gdzie dotąd był ogon */
+export interface Cab {
+  way: Motion
+  at: Point
+  heading: Dir | null
+}
+
+export function cabs(m: Motion, length: number): [Cab, Cab] {
+  const end = m.v ? tilesIn(m) - 1 : m.seg
+  const back: Motion = {...m, dirs: [...m.dirs]}
+  reverse(back, length)
+  const tail = tilesIn(back) - 1
+  return [
+    {way: {...m, dirs: m.dirs.slice(0, end)}, at: tileAt(m, end), heading: headingAt(m, end)},
+    {way: back, at: tileAt(back, tail), heading: headingAt(back, tail)}
+  ]
+}
+
+export interface Trip {
+  way: Motion
+  /** Rusza tyłem */
+  turned: boolean
+  route: Dir[]
+  cost: number
+  /** Trasa kończy się przed celem: tam zmieni kabinę i pojedzie tędy */
+  potem?: Trip
+}
+
+/**
+ * Jak dojechać do celu przodem i tyłem, od krótszej drogi. Obie strony szukają coraz dalej na zmianę, bo jedna z nich
+ * zwykle prowadzi w złą stronę i sama obeszłaby całą sieć.
+ */
+export function trips(g: Game, t: Train, m: Motion, to: Station, rules: RouteRules): Trip[] {
+  const {electric, length} = specOf(t)
+  const how = t.layer === 'tram' ? {...rules, against: trzymajPrawego(g)} : rules
+  const perony = peronyAt(g, to)
+  const ways = cabs(m, length).flatMap((cab, i) =>
+    perony.map(q => ({...cab, turned: i === 1, q, route: 'dalej' as Dir[] | null | 'dalej'}))
+  )
+  const straight = Math.max(...ways.map(({at, q}) => distance(at.x, at.y, q.x, q.y)))
+  for (let most = 40 + straight * 1.6; ways.some(w => w.route === 'dalej') && !ways.some(w => Array.isArray(w.route)); most *= 4)
+    for (const w of ways) if (w.route === 'dalej') w.route = g.network.search(t.layer, w.at, w.heading, w.q, electric, how, most)
+  const found = ways
+    .flatMap(({way, turned, at, route}) => (Array.isArray(route) ? [{way, turned, route, cost: kosztTrasy(g, t, at, route, turned)}] : []))
+    .sort((a, b) => a.cost - b.cost)
+  return found.length || t.layer !== 'tram' ? found : podjazdem(g, t, m, to, how)
+}
+
+/** Tramwaj, który stanął na zwrotnicy, podjeżdża za nią i dopiero stamtąd wraca do celu */
+function podjazdem(g: Game, t: Train, m: Motion, to: Station, how: RouteRules): Trip[] {
+  const {electric} = specOf(t)
+  const spots = nawroty(g, t, m, how.closed)
+  const perony = peronyAt(g, to)
+  const wanted = new Set(perony.map(q => tileKey(q.x, q.y)))
+  const starts = spots.map(one => one.start)
+  const {far} = g.network.survey(t.layer, starts, wanted, electric, {closed: how.closed, enough: 1})
+  let best: Trip | null = null
+  if (![...wanted].some(key => far.has(key))) return []
+  for (const {way, turned, route, parked, start} of spots) {
+    if (best && start.far >= best.cost) break
+    for (const q of perony) {
+      const back = g.network.route(t.layer, start, start.heading, q, electric, how)
+      if (!back) continue
+      const cost = start.far + kosztTrasy(g, t, start, back, true)
+      if (!best || cost < best.cost) best = {way, turned, route, cost, potem: {way: parked, turned: true, route: back, cost}}
+    }
+  }
+  return best ? [best] : []
+}
+
+/** Pociąg po dojechaniu na miejsce, razem z tym, gdzie został mu ogon */
+const arrived = (t: Train, {potem, way, route}: Trip): Motion => (potem ? arrived(t, potem) : poTrasie(way, route, specOf(t).length))
+
+export function poTrasie(way: Motion, route: readonly Dir[], length: number): Motion {
+  const whole: Motion = {...way, dirs: [...way.dirs, ...route]}
+  // Dalej niż ogon pociąg już nie pamięta, którędy jechał
+  const cut = Math.max(0, whole.dirs.length - Math.ceil(length) - 2)
+  const out: Motion = {...whole, ...tileAt(whole, cut), dirs: whole.dirs.slice(cut), v: 0}
+  out.seg = out.dirs.length
+  out.d = segmentLength(out, out.seg)
+  return out
+}
+
+/** Odcinki sprawdzone niedawno: panel pyta o ten sam kurs co kilka sekund, a między przystankami nic się nie zmienia */
+interface Memory {
+  stamp: string
+  until: number
+  legs: Map<string, Motion | null>
+}
+const memories = new WeakMap<Train, Memory>()
+const REMEMBER_MS = 20_000
+const MAX_LEGS = 300
+
+function legsOf(g: Game, t: Train): Map<string, Motion | null> {
+  const {length, electric} = specOf(t)
+  const closed = closedTo(g, t) ? `${bannedFrom(g, t.owner)} ${[...g.track.closed].join()}` : ''
+  const stamp = `${g.network.version} ${length} ${electric} ${closed}`
+  const old = memories.get(t)
+  if (old && old.stamp === stamp && old.until > g.time && old.legs.size < MAX_LEGS) return old.legs
+  const legs = new Map<string, Motion | null>()
+  memories.set(t, {stamp, until: g.time + REMEMBER_MS, legs})
+  return legs
+}
+
+/** Jak stanie na następnej stacji, gdy nikt nie będzie zawadzał; null, gdy nie dojedzie. `fresh` dowiaduje się, że trzeba było liczyć. */
+export function drive(g: Game, t: Train, m: Motion, to: Station, fresh?: () => void): Motion | null {
+  if (naPeronie(g, to, headTile(m))) return m
+  const legs = legsOf(g, t)
+  const spots = cabs(m, specOf(t).length).map(({at, heading}) => `${at.x} ${at.y} ${heading}`)
+  const key = `${spots.join()} ${to.x} ${to.y}`
+  let there = legs.get(key)
+  if (there === undefined) {
+    fresh?.()
+    const [best] = trips(g, t, m, to, {closed: closedTo(g, t)})
+    legs.set(key, (there = best ? arrived(t, best) : null))
+  }
+  return there
+}
+
+const sameTrip = (a: Trip, b: Trip): boolean =>
+  a.turned === b.turned && a.route.length === b.route.length && a.route.every((d, i) => d === b.route[i])
+
+/** Czy z obu ustawień pociąg ma przed sobą te same drogi */
+function sameSpot(a: Motion, b: Motion, length: number): boolean {
+  const other = cabs(b, length)
+  return cabs(a, length).every(({at, heading}, i) => at.x === other[i]!.at.x && at.y === other[i]!.at.y && heading === other[i]!.heading)
+}
+
+/** Czy po objeździe da się dokończyć kurs. Gdy pociąg stanie tak samo jak po zwykłej drodze, dalej nie ma co liczyć. */
+function leadsOn(g: Game, t: Train, detour: Trip, usual: Trip): boolean {
+  const {length} = specOf(t)
+  let a: Motion | null = arrived(t, detour)
+  let b: Motion | null = arrived(t, usual)
+  for (let i = 1; i <= t.stops.length; i++) {
+    if (b && sameSpot(a, b, length)) return true
+    const to: Station | undefined = g.world.stations.get(t.stops[(t.next + i) % t.stops.length]!)
+    if (!to) continue
+    a = drive(g, t, a, to)
+    if (!a) return false
+    b &&= drive(g, t, b, to)
+  }
+  return true
+}
+
+/**
+ * Najkrótsza z dróg omijających zajęte tory, po której kurs jedzie dalej. Długi skład może wjechać objazdem na stację
+ * tyłem do zwrotnicy i już z niej nie wyjechać, więc wtedy lepiej poczekać na zwykłej drodze.
+ */
+export function safest(g: Game, t: Train, to: Station, around: readonly Trip[]): Trip {
+  const [usual] = trips(g, t, t.motion, to, {closed: closedTo(g, t)})
+  if (!usual) return around[0]!
+  return around.find(trip => sameTrip(trip, usual) || leadsOn(g, t, trip, usual)) ?? usual
+}

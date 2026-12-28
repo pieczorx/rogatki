@@ -79,7 +79,7 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
   const done = (id?: number): ActionResult => (id === undefined ? {ok: true} : {ok: true, id})
   switch (a.t) {
     case 'tor':
-      return done(build.layTrack(g, p, layer(a.layer), tiles(a.path)))
+      return done(build.layTrack(g, p, layer(a.layer), tiles(a.path), int(a.bed ?? 0)))
     case 'zburz-tor':
       return done(build.removeTrack(g, p, layer(a.layer), tiles(a.tiles)))
     case 'trakcja':
@@ -137,7 +137,9 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     case 'zwolnij':
       return done(rail.fire(g, p, int(a.train)))
     case 'zasieg':
-      return {ok: true, reach: rail.reach(g, p, int(a.train), Array.isArray(a.stops) ? a.stops.slice(0, 12).map(int) : [])}
+      return {ok: true, reach: rail.reach(g, p, int(a.train), Array.isArray(a.stops) ? a.stops.slice(0, 12).map(int) : [], a.name)}
+    case 'nazwy':
+      return {ok: true, places: (Array.isArray(a.ids) ? a.ids.slice(0, 100).map(int) : []).flatMap(id => g.placeOf(id) ?? [])}
     case 'pociagi':
       return {ok: true, trains: rail.listTrains(g, p)}
 

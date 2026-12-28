@@ -1,6 +1,7 @@
 // Buduje pokazowe miasto prawdziwym serwerem gry i zapisuje je dla studia: node scripts/makieta.ts
 // Z adresem pliku w BAZA to samo miasto trafia do bazy świata, w którym da się grać: BAZA=dane/pokaz.db node scripts/makieta.ts
 // Potem studio/makieta.html pokazuje je bez serwera. Uruchom ponownie, gdy dojdą budynki albo zmieni się protokół.
+import {createHash} from 'node:crypto'
 import {mkdirSync, writeFileSync} from 'node:fs'
 import {Game} from '../src/server/game.ts'
 import {Store} from '../src/server/store.ts'
@@ -46,7 +47,9 @@ const NAMES = [
   'Ciocia'
 ]
 const people = NAMES.map((name, i): Player => {
-  const p = game.join(`makieta-${i}`, {name, look: look(i), country: ['pl', 'cz', 'jp', ''][i % 4]})
+  // Klucz „makieta-postac-0” wpisany w ustawieniach wpuszcza do gry jako właściciel miasta
+  const key = createHash('sha256').update(`makieta-postac-${i}`).digest('hex')
+  const p = game.join(key, {name, look: look(i), country: ['pl', 'cz', 'jp', ''][i % 4]})
   p.money = 1e9
   p.level = 30
   return p
@@ -177,9 +180,9 @@ const main = station('rail', 206, 357, 5)
 const south = station('rail', 211, 389, 3)
 const east = station('rail', 247, 370, 2)
 const far = station('rail', 168, 389, 1)
-const t1 = station('tram', 203, 368, 3)
+const t1 = station('tram', 203, 368, 5)
 const t2 = station('tram', 226, 368, 2)
-const t3 = station('tram', 208, 378, 1)
+const t3 = station('tram', 208, 378, 3)
 
 // --- Zabudowa ---
 
@@ -384,7 +387,8 @@ wait(5)
 train('en57', south, [], [south, east])
 train('et22', far, ['towarowy-eaos', 'towarowy-eaos', 'towarowy-cysterna', 'towarowy-res', 'towarowy-pierogi'], [far, south])
 for (const t of world.trains.values()) for (const c of t.cars) if (c.type.startsWith('towarowy')) c.load = {goods: 'wegiel', amount: 20}
-train('lodz-122n', t3, [], [t3, t1])
+// Przy t1 stanąłby ogonem za zwrotnicą i już by nie wrócił
+train('lodz-122n', t3, [], [t3, t2])
 wait(8)
 wait(6)
 
@@ -424,7 +428,8 @@ const plain = (_key: string, value: unknown): unknown =>
 const chunks = []
 for (let cx = 4; cx <= 8; cx++) for (let cy = 9; cy <= 13; cy++) chunks.push(game.chunkInfo(chunkKey(cx, cy)))
 for (const c of chunks)
-  for (const layer of ['rail', 'tram', 'road', 'wire', 'surface'] as const) if (c[layer]) c[layer] = new Uint8Array(c[layer] as Uint8Array)
+  for (const layer of ['rail', 'tram', 'road', 'wire', 'surface', 'pasy'] as const)
+    if (c[layer]) c[layer] = new Uint8Array(c[layer] as Uint8Array)
 const data = {
   seed: SEED,
   center: CENTER,

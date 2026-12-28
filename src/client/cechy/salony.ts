@@ -9,7 +9,8 @@ import {audio} from '../audio/audio.ts'
 import {Shape, WORLD} from '../render/kit.ts'
 import {label, setLabel, sizeLabel} from '../render/labels.ts'
 import {acted, openPanel, type Panel, type Prompt, toast, ui, wheel} from '../state.ts'
-import {drogowskaz} from '../ui/drogowskaz.ts'
+import {sprawy} from '../misje.ts'
+import {DROGOWSKAZ, drogowskaz} from '../ui/drogowskaz.ts'
 import {mojeMiejsce} from '../ui/pamiec.ts'
 import {world} from '../world.ts'
 import type {NowaCecha} from './cecha.ts'
@@ -98,7 +99,7 @@ export const salony: NowaCecha = ({scene, self}) => {
       sizeLabel(sign, Math.max(1, grow))
       sign.position.set(cel.x, h + 1.15 * k, cel.y)
     }
-    if (ui.me?.riding != null) return
+    if (ui.me?.riding != null || sprawy.cel !== DROGOWSKAZ) return
     const kat = Math.atan2(cel.y - py, cel.x - px)
     // Z oczu ziemię pod nogami widać dopiero kawałek dalej, a wokół auta trzeba objechać maskę
     const r = (ui.view === 'oczy' || ui.me?.auto != null ? 2.6 : 1.7) + Math.sin(now / 200) * 0.07

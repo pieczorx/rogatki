@@ -23,6 +23,10 @@ export interface Rodzaj {
   rodzina: Rodzina
   /** Od którego poziomu */
   poziom?: number
+  /** Nadaje się na pierwszą sprawę w życiu: jedna prosta czynność, blisko, za darmo, bez pośpiechu i na nogach */
+  start?: true
+  /** Wystarczy jej kawałek suchej ziemi, więc wypełnia propozycje tam, gdzie inne się nie układają */
+  pewna?: true
   /** Tani warunek, zanim zaczniemy szukać miejsc */
   gdy?: (o: Okolica) => boolean
   zrob: (o: Okolica) => Szkic
