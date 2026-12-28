@@ -1,13 +1,13 @@
 <script lang="ts">
 import {reactive} from 'vue'
-import type {BuildingGroup, Shelf} from '../../../shared/catalog/buildings.ts'
+import type {BuildingGroup} from '../../../shared/catalog/buildings.ts'
 
 /** Katalog pamięta, na czym się skończyło: kto stawia trzeci dom, nie szuka go od nowa */
-const pamiec = reactive({grupa: 'dom' as BuildingGroup | 'sklad', polka: 'handel' as Shelf, id: ''})
+const pamiec = reactive({grupa: 'dom' as BuildingGroup | 'sklad', polki: {} as Partial<Record<BuildingGroup, number>>, id: ''})
 </script>
 
 <script setup lang="ts">
-import {computed} from 'vue'
+import {computed, onMounted, useTemplateRef, watch} from 'vue'
 import {BUILDING_LIST, type BuildingType} from '../../../shared/catalog/buildings.ts'
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {plotLimit} from '../../../shared/ziemia.ts'
@@ -15,7 +15,7 @@ import {lackOf} from '../../plany/budynki.ts'
 import {act, ui, useTool} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
-import {daje, skad} from '../budynki.ts'
+import {daje, POLKI, type Polka, skad} from '../budynki.ts'
 import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
 import {ile, kwota, liczba} from '../slowa.ts'
@@ -32,26 +32,39 @@ const GRUPY: readonly (readonly [BuildingGroup, string])[] = [
   ['fabryka', 'Fabryki'],
   ['wydobycie', 'Złoża']
 ]
-const POLKI: readonly (readonly [Shelf, string])[] = [
-  ['handel', 'Handel'],
-  ['urzedy', 'Urzędy'],
-  ['rozrywka', 'Rozrywka'],
-  ['technika', 'Technika']
-]
 const naSprzedaz = BUILDING_LIST.filter(b => b.price !== null).toSorted((a, b) => a.level - b.level || a.price! - b.price!)
 const grupy = GRUPY.filter(([id]) => naSprzedaz.some(b => b.group === id))
 /** Dotyk nie ma najechania, więc pierwsze stuknięcie pokazuje, a bierze dopiero bilet na dole */
 const dotyk = matchMedia('(pointer: coarse)').matches
 
-const lista = computed(() => naSprzedaz.filter(b => b.group === pamiec.grupa && (b.group !== 'uslugi' || b.shelf === pamiec.polka)))
 const poziom = computed(() => ui.me?.level ?? 1)
 const kasa = computed(() => ui.me?.money ?? 0)
-const wybrany = computed((): BuildingType | undefined => {
-  const jest = lista.value.find(b => b.id === pamiec.id)
-  return jest ?? lista.value.findLast(b => b.level <= poziom.value && b.price! <= kasa.value) ?? lista.value[0]
+const najlepszy = (z: readonly BuildingType[]): BuildingType | undefined =>
+  z.findLast(b => b.level <= poziom.value && b.price! <= kasa.value) ?? z[0]
+
+const grupa = computed(() => naSprzedaz.filter(b => b.group === pamiec.grupa))
+const polki = computed((): readonly Polka[] => (pamiec.grupa === 'sklad' ? [] : (POLKI[pamiec.grupa] ?? [])))
+/** Bez wyboru otwiera się półka z najlepszym budynkiem, na jaki już stać */
+const polka = computed(() => {
+  const b = najlepszy(grupa.value)
+  return pamiec.polki[pamiec.grupa as BuildingGroup] ?? Math.max(0, b ? polki.value.findIndex(p => p.ma(b)) : 0)
 })
+const lista = computed(() => (polki.value.length ? grupa.value.filter(polki.value[polka.value]!.ma) : grupa.value))
+const wybrany = computed(() => lista.value.find(b => b.id === pamiec.id) ?? najlepszy(lista.value))
+
+const katalog = useTemplateRef<HTMLElement>('katalog')
+/** Najlepsze leży daleko od góry, więc katalog sam się do niego przewija */
+const pokaz = (): void => katalog.value?.querySelector('.kafel.w')?.scrollIntoView({block: 'center'})
+onMounted(pokaz)
+watch([() => pamiec.grupa, polka], pokaz, {flush: 'post'})
+
 const materialy = (b: BuildingType): {g: Goods; ma: number; trzeba: number}[] =>
   (Object.entries(b.materials ?? {}) as [Goods, number][]).map(([g, trzeba]) => ({g, trzeba, ma: Math.min(trzeba, ui.me?.depot[g] ?? 0)}))
+/** Ile materiałów już leży w składzie, w procentach */
+const zwiezione = (b: BuildingType): number => {
+  const m = materialy(b)
+  return Math.floor((100 * m.reduce((sum, x) => sum + x.ma, 0)) / m.reduce((sum, x) => sum + x.trzeba, 0))
+}
 const powod = (b: BuildingType): string | undefined => (lackOf(b).length ? 'najpierw zwieź materiały' : undefined)
 const warunek = (b: BuildingType): string | null =>
   b.nearWater ? 'Tylko nad jeziorem albo morzem.' : b.deposit ? `Tylko na złożu: ${GOODS[b.deposit].name.toLowerCase()}.` : null
@@ -84,6 +97,17 @@ const dzialki = computed(() => `Działki: ${ui.me?.plots ?? 0} z ${plotLimit(poz
         </button>
         <button type="button" role="tab" :aria-selected="pamiec.grupa === 'sklad'" @click="pamiec.grupa = 'sklad'">Skład</button>
       </nav>
+      <div v-if="polki.length" class="wybor polki" role="group" aria-label="Półka">
+        <button
+          v-for="(p, i) in polki"
+          :key="p.nazwa"
+          type="button"
+          :aria-pressed="polka === i"
+          @click="pamiec.polki[pamiec.grupa as BuildingGroup] = i"
+        >
+          {{ p.nazwa }}
+        </button>
+      </div>
     </template>
 
     <section v-if="pamiec.grupa === 'sklad'" class="sekcja sklad">
@@ -104,12 +128,7 @@ const dzialki = computed(() => `Działki: ${ui.me?.plots ?? 0} z ${plotLimit(poz
     </section>
 
     <section v-else class="sekcja">
-      <div v-if="pamiec.grupa === 'uslugi'" class="wybor polki" role="group" aria-label="Rodzaj usług">
-        <button v-for="[id, nazwa] in POLKI" :key="id" type="button" :aria-pressed="pamiec.polka === id" @click="pamiec.polka = id">
-          {{ nazwa }}
-        </button>
-      </div>
-      <ul class="katalog">
+      <ul ref="katalog" class="katalog">
         <li v-for="b in lista" :key="b.id">
           <button
             type="button"
@@ -123,11 +142,12 @@ const dzialki = computed(() => `Działki: ${ui.me?.plots ?? 0} z ${plotLimit(poz
           >
             <span class="okno niebo"><Model :budynek="b.id" :szer="uklad.ciasno ? 104 : 150" :wys="uklad.ciasno ? 84 : 118" /></span>
             <strong>{{ b.name }}</strong>
+            <span v-if="b.materials" class="skrzynie" :aria-label="`Materiały zwiezione w ${zwiezione(b)}%`">
+              <i v-for="m in materialy(b)" :key="m.g" :style="{'--jest': m.ma / m.trzeba, '--kolor': GOODS[m.g].color}" />
+              <b class="liczba">{{ zwiezione(b) }}%</b>
+            </span>
             <span v-if="b.level > poziom" class="poziom"><Ikona znak="klodka" /> poziom {{ b.level }}</span>
             <span v-else class="cena liczba" :class="{drogi: b.price! > kasa}">{{ kwota(b.price!) }}</span>
-            <span v-if="b.materials" class="skrzynie">
-              <i v-for="m in materialy(b)" :key="m.g" :class="{brak: m.ma < m.trzeba}" :style="{background: GOODS[m.g].color}" />
-            </span>
           </button>
         </li>
       </ul>
@@ -150,7 +170,7 @@ const dzialki = computed(() => `Działki: ${ui.me?.plots ?? 0} z ${plotLimit(poz
             </li>
           </ul>
           <p v-if="warunek(wybrany)" class="warunek">{{ warunek(wybrany) }}</p>
-          <p v-else-if="!uklad.ciasno" class="zart">{{ wybrany.joke }}</p>
+          <p v-else-if="!uklad.ciasno" class="zart">{{ wybrany.joke }}<template v-if="wybrany.real"> {{ wybrany.real }}.</template></p>
         </div>
         <Bilet
           class="bierz"
@@ -172,7 +192,8 @@ const dzialki = computed(() => `Działki: ${ui.me?.plots ?? 0} z ${plotLimit(poz
 }
 
 .polki {
-  margin-bottom: 14px;
+  flex: none;
+  margin: 10px 16px 4px;
 }
 
 .katalog {
@@ -184,7 +205,7 @@ const dzialki = computed(() => `Działki: ${ui.me?.plots ?? 0} z ${plotLimit(poz
 .kafel {
   position: relative;
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto 1fr;
   gap: 5px;
   width: 100%;
   height: 100%;
@@ -270,23 +291,32 @@ strong {
   opacity: 0.6;
 }
 
+/* Każda skrzynia napełnia się tym, co już leży w składzie */
 .skrzynie {
-  position: absolute;
-  top: 8px;
-  right: 8px;
   display: flex;
+  align-items: center;
   gap: 3px;
+  padding: 0 10px;
 }
 
-i {
+.skrzynie i {
+  flex: 1;
+  height: 11px;
+  border: 2px solid var(--druk);
+  background: linear-gradient(90deg, var(--kolor) calc(var(--jest) * 100%), #fff 0);
+}
+
+.skrzynie b {
+  margin-left: 4px;
+  font: 720 17px/0.8 var(--napis);
+}
+
+.materialy i,
+.zapasy i {
   flex: none;
   width: 15px;
   height: 15px;
   border: 2px solid var(--druk);
-}
-
-.skrzynie .brak {
-  border-color: var(--czerwien);
 }
 
 .opis {
@@ -403,7 +433,20 @@ h3 small {
   font-size: 18px;
 }
 
+.ciasno .polki {
+  margin: 6px 8px 2px;
+}
+
+.ciasno .polki button {
+  font-size: 19px;
+}
+
 .ciasno .opis {
   grid-template-columns: 1fr;
+}
+
+.ciasno .daje,
+.ciasno .materialy {
+  font-size: 18px;
 }
 </style>
