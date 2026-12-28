@@ -31,9 +31,9 @@ export async function render(page: Page, lang: LangId, tags: Tags): Promise<stri
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     ${headOf(pages, page, lang)}
     <meta name="theme-color" content="#101f3c">
+    <link rel="icon" href="/favicon.ico" sizes="32x32">
     <link rel="icon" href="/ikona.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/ikona-180.png">
-    <link rel="manifest" href="/rogatki.webmanifest">
     ${tags(['podstawa', ...(page.assets ?? [])], lang)}
   </head>
   <body class="s-${page.id.split('/')[0]}">

@@ -1,5 +1,5 @@
 import {DEFAULT, type LangId, language, LANGUAGES} from '../shared/i18n/jezyki.ts'
-import {NAME, ORIGIN} from './adres.ts'
+import {NAME, ORIGIN, REPO} from './adres.ts'
 import {pathOf, shortTitle} from './strona.ts'
 import type {Page, Texts} from './typy.ts'
 
@@ -9,7 +9,32 @@ export const escape = (text: string): string =>
 const OG_IMAGE: Texts = {en: '/og/rogatki-en.jpg', pl: '/og/rogatki-pl.jpg'}
 
 export const fullTitle = (title: string): string =>
-  title.includes(NAME) || title.length + NAME.length + 3 > 62 ? title : `${title} | ${NAME}`
+  title.includes(NAME) || title.length + NAME.length + 3 > 60 ? title : `${title} | ${NAME}`
+
+type Data = Readonly<Record<string, unknown>>
+
+/** Czym jest cały serwis. Wyszukiwarki czytają to ze strony głównej i stąd biorą nazwę i znak przy wynikach. */
+const SITE: readonly Data[] = [
+  {
+    '@type': 'WebSite',
+    '@id': `${ORIGIN}/#strona`,
+    name: NAME,
+    url: `${ORIGIN}/`,
+    inLanguage: LANGUAGES.map(l => l.id),
+    publisher: {'@id': `${ORIGIN}/#wydawca`}
+  },
+  {
+    '@type': 'Organization',
+    '@id': `${ORIGIN}/#wydawca`,
+    name: NAME,
+    url: `${ORIGIN}/`,
+    logo: `${ORIGIN}/ikona-512.png`,
+    sameAs: [REPO]
+  }
+]
+
+/** Zainstalowana gra otwiera się w języku strony, z której ją dodano */
+export const manifestOf = (lang: LangId): string => `/rogatki${lang === DEFAULT ? '' : `-${lang}`}.webmanifest`
 
 /** Wszystko, co wyszukiwarki i komunikatory chcą wiedzieć o stronie */
 export function headOf(pages: ReadonlyMap<string, Page>, page: Page, lang: LangId): string {
@@ -20,7 +45,11 @@ export function headOf(pages: ReadonlyMap<string, Page>, page: Page, lang: LangI
   const image = ORIGIN + (typeof picture === 'string' ? picture : picture[lang])
   const {og} = language(lang)
   const trail = [...(page.parents ?? []).map(id => pages.get(id)!), page]
-  const data: object[] = [
+  const own = (page.ld?.(lang, id => url(pages.get(id)!, lang)) ?? []) as readonly Data[]
+  // Strona główna może opisać serwis po swojemu i wtedy drugi opis tylko by przeszkadzał
+  const common = page.id === 'start' ? SITE.filter(s => !own.some(o => o['@type'] === s['@type'])) : []
+  const data: Data[] = [
+    ...common,
     ...(trail.length > 1
       ? [
           {
@@ -29,7 +58,7 @@ export function headOf(pages: ReadonlyMap<string, Page>, page: Page, lang: LangI
           }
         ]
       : []),
-    ...(page.ld?.(lang, id => url(pages.get(id)!, lang)) ?? [])
+    ...own
   ]
   return [
     `<title>${title}</title>`,
@@ -42,6 +71,7 @@ export function headOf(pages: ReadonlyMap<string, Page>, page: Page, lang: LangI
           ...LANGUAGES.map(l => `<link rel="alternate" hreflang="${l.id}" href="${url(page, l.id)}">`),
           `<link rel="alternate" hreflang="x-default" href="${url(page, DEFAULT)}">`
         ]),
+    `<link rel="manifest" href="${manifestOf(lang)}">`,
     `<meta property="og:site_name" content="${NAME}">`,
     `<meta property="og:type" content="${page.kind ?? 'website'}">`,
     `<meta property="og:title" content="${title}">`,
@@ -53,7 +83,7 @@ export function headOf(pages: ReadonlyMap<string, Page>, page: Page, lang: LangI
     `<meta property="og:image:alt" content="${title}">`,
     `<meta property="og:locale" content="${og}">`,
     ...LANGUAGES.filter(l => l.id !== lang).map(l => `<meta property="og:locale:alternate" content="${l.og}">`),
-    ...(page.updated ? [`<meta property="article:modified_time" content="${page.updated}">`] : []),
+    ...(page.updated && page.kind === 'article' ? [`<meta property="article:modified_time" content="${page.updated}">`] : []),
     '<meta name="twitter:card" content="summary_large_image">',
     `<meta name="twitter:title" content="${title}">`,
     `<meta name="twitter:description" content="${description}">`,

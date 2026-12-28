@@ -2,7 +2,7 @@
  * Składa gotowe strony po `vite build`: dokument na każdą stronę i język, gra pod swoim adresem, mapa strony, robots
  * i `dist/strony.json`, z którego serwer wie, co stoi pod którym adresem.
  */
-import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
+import {mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import {dirname, join} from 'node:path'
 import {createServer} from 'vite'
 import type {Site} from '../src/server/www.ts'
@@ -38,9 +38,9 @@ const tags = (assets: readonly Asset[], lang: LangId): string => {
 const vite = await createServer({server: {middlewareMode: true, hmr: false, watch: null}, appType: 'custom', logLevel: 'error'})
 try {
   const {pages, render, staticFiles} = (await vite.ssrLoadModule('/src/strona/render.ts')) as typeof import('../src/strona/render.ts')
-  const {pathOf, LANGUAGES, DEFAULT} = (await vite.ssrLoadModule('/src/strona/strona.ts')) as typeof import('../src/strona/strona.ts')
+  const {pathOf, LANGUAGES} = (await vite.ssrLoadModule('/src/strona/strona.ts')) as typeof import('../src/strona/strona.ts')
   const {gameDocument} = (await vite.ssrLoadModule('/src/strona/gra.ts')) as typeof import('../src/strona/gra.ts')
-  const {ORIGIN} = (await vite.ssrLoadModule('/src/strona/adres.ts')) as typeof import('../src/strona/adres.ts')
+  const {llms, robots, sitemap} = (await vite.ssrLoadModule('/src/strona/mapa.ts')) as typeof import('../src/strona/mapa.ts')
   const game = read('gra.html')
   const site: Record<string, Site> = {}
   for (const page of pages.values()) {
@@ -62,27 +62,12 @@ try {
   rmSync(join(OUT, '.vite'), {recursive: true})
   writeFileSync('dist/strony.json', JSON.stringify(site))
 
-  const open = [...pages.values()].filter(p => !p.hidden)
-  const entries = open.flatMap(page =>
-    LANGUAGES.map(l => {
-      const others = [...LANGUAGES.map(o => [o.id, pathOf(page, o.id)] as const), ['x-default', pathOf(page, DEFAULT)] as const]
-      return `  <url>
-    <loc>${ORIGIN}${pathOf(page, l.id)}</loc>${page.updated ? `\n    <lastmod>${page.updated}</lastmod>` : ''}
-${others.map(([id, path]) => `    <xhtml:link rel="alternate" hreflang="${id}" href="${ORIGIN}${path}"/>`).join('\n')}
-    <priority>${page.priority ?? 0.5}</priority>
-  </url>`
-    })
-  )
-  writeFileSync(
-    join(OUT, 'sitemap.xml'),
-    `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-${entries.join('\n')}
-</urlset>
-`
-  )
-  if (!existsSync(join(OUT, 'robots.txt')))
-    writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${ORIGIN}/sitemap.xml\n`)
+  for (const [file, body] of [
+    ['sitemap.xml', sitemap(pages.values())],
+    ['robots.txt', robots()],
+    ['llms.txt', llms(pages.values())]
+  ] as const)
+    writeFileSync(join(OUT, file), body)
   console.log(`Strony: ${Object.keys(site).length}`)
 } finally {
   await vite.close()

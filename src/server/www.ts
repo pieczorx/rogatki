@@ -5,7 +5,7 @@ import type {IncomingMessage, ServerResponse} from 'node:http'
 import {extname, join, resolve, sep} from 'node:path'
 import {promisify} from 'node:util'
 import {brotliCompress, constants, gzip} from 'node:zlib'
-import {DEFAULT, type LangId, LANGUAGES} from '../shared/i18n/jezyki.ts'
+import {DEFAULT, type LangId, language, LANGUAGES} from '../shared/i18n/jezyki.ts'
 import {banner, fill, marksIn, offerFor} from '../strona/pasek.ts'
 
 const TYPES: Record<string, string> = {
@@ -14,6 +14,7 @@ const TYPES: Record<string, string> = {
   '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.ico': 'image/x-icon',
   '.jpg': 'image/jpeg',
   '.webp': 'image/webp',
   '.avif': 'image/avif',
@@ -29,6 +30,39 @@ const TEXT = new Set(['.html', '.js', '.css', '.svg', '.json', '.xml', '.txt', '
 const MONTH = 'public, max-age=2592000'
 const SLOW = ['/flagi/', '/obrazy/', '/og/', '/dzwieki/']
 
+/**
+ * Przeglądarka uruchomi tylko to, co leży na naszym serwerze, i tylko z pliku: skrypt wpisany w HTML nie ruszy.
+ * Style w dokumencie muszą być dozwolone, bo tak podajemy je przy pierwszym obrazie. Zdjęcia do albumu to `data:`.
+ */
+const CSP = [
+  "default-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  // Najmniejsze pliki czcionek Vite wkłada prosto do stylów
+  "font-src 'self' data:",
+  "img-src 'self' data: blob:",
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+  "frame-ancestors 'self'"
+].join('; ')
+/** Pad (także DualSense przez HID), pełny ekran i schowek są dla gry; o resztę strona nigdy nie zapyta */
+const PERMISSIONS = [
+  ...['gamepad', 'hid', 'fullscreen', 'clipboard-write', 'autoplay'].map(name => `${name}=(self)`),
+  ...['camera', 'microphone', 'geolocation', 'payment', 'usb', 'serial', 'bluetooth', 'midi', 'display-capture'].map(name => `${name}=()`)
+].join(', ')
+const YEAR = 31_536_000
+
+/** Czy przeglądarka bierze takie pakowanie; `br;q=0` znaczy, że nie */
+const takes = (accepts: string, how: string): boolean =>
+  accepts.split(',').some(part => {
+    const [name = '', ...rest] = part.trim().split(/\s*;\s*/)
+    return name === how && !rest.some(r => /^q=0(\.0*)?$/.test(r))
+  })
+/** Nagłówek bywa listą, a nginx po drodze potrafi dopisać do znacznika W/ */
+const same = (wanted: string | undefined, tag: string): boolean =>
+  !!wanted && wanted.split(',').some(t => t.trim() === '*' || t.trim().replace(/^W\//, '') === tag.replace(/^W\//, ''))
+
 const br = promisify(brotliCompress)
 const gz = promisify(gzip)
 
@@ -42,7 +76,8 @@ interface Packed {
 
 async function pack(plain: Buffer, kind: string, quality = 6): Promise<Packed> {
   const type = TYPES[kind] ?? 'application/octet-stream'
-  const tag = `"${createHash('sha1').update(plain).digest('base64url').slice(0, 20)}"`
+  // Słaby znacznik, bo ten sam plik wychodzi w trzech pakowaniach
+  const tag = `W/"${createHash('sha1').update(plain).digest('base64url').slice(0, 20)}"`
   if (!TEXT.has(kind)) return {type, tag, plain, br: null, gzip: null}
   const [a, b] = await Promise.all([br(plain, {params: {[constants.BROTLI_PARAM_QUALITY]: quality}}), gz(plain)])
   return {type, tag, plain, br: a, gzip: b}
@@ -90,28 +125,41 @@ export function pages(root: string, inserts: Inserts = {}): (req: IncomingMessag
     }
   }
 
-  function send(req: IncomingMessage, res: ServerResponse, page: Packed, status: number, cache: string, html: boolean): void {
+  function send(req: IncomingMessage, res: ServerResponse, page: Packed, status: number, cache: string, lang: LangId | null): void {
     const {type, tag, plain, ...packed} = page
     const accepts = String(req.headers['accept-encoding'] ?? '')
-    const how = packed.br && accepts.includes('br') ? 'br' : packed.gzip && accepts.includes('gzip') ? 'gzip' : null
+    const how = packed.br && takes(accepts, 'br') ? 'br' : packed.gzip && takes(accepts, 'gzip') ? 'gzip' : null
     const headers = {
-      'content-type': type,
       'cache-control': cache,
       etag: tag,
-      vary: html ? 'accept-encoding, accept-language, cookie' : 'accept-encoding',
+      vary: lang ? 'accept-encoding, accept-language, cookie' : 'accept-encoding',
       'x-content-type-options': 'nosniff',
-      ...(html && {'referrer-policy': 'strict-origin-when-cross-origin', 'x-frame-options': 'SAMEORIGIN'}),
-      ...(how && {'content-encoding': how})
+      // O szyfrowaniu wie tylko nginx przed nami. Bez niego, na własnym komputerze, HSTS zamknąłby drogę do gry.
+      ...(req.headers['x-forwarded-proto'] === 'https' && {'strict-transport-security': `max-age=${YEAR}`}),
+      ...(lang && {
+        'content-language': language(lang).id,
+        'content-security-policy': CSP,
+        'permissions-policy': PERMISSIONS,
+        'cross-origin-opener-policy': 'same-origin',
+        'referrer-policy': 'strict-origin-when-cross-origin',
+        'x-frame-options': 'SAMEORIGIN'
+      })
     }
-    if (status === 200 && req.headers['if-none-match'] === tag) {
+    if (status === 200 && same(req.headers['if-none-match'], tag)) {
       res.writeHead(304, headers).end()
       return
     }
     const body = how ? packed[how]! : plain
-    res.writeHead(status, {...headers, 'content-length': body.length}).end(req.method === 'HEAD' ? undefined : body)
+    res
+      .writeHead(status, {...headers, 'content-type': type, 'content-length': body.length, ...(how && {'content-encoding': how})})
+      .end(req.method === 'HEAD' ? undefined : body)
   }
 
   return async (req, res) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      res.writeHead(405, {allow: 'GET, HEAD'}).end()
+      return
+    }
     let path: string
     const [raw = '/', query] = (req.url ?? '/').split('?')
     try {
@@ -128,7 +176,7 @@ export function pages(root: string, inserts: Inserts = {}): (req: IncomingMessag
         res.writeHead(301, {location: encodeURI(clean) + (query ? `?${query}` : '')}).end()
         return
       }
-      send(req, res, await document(at, req.headers), 200, 'no-cache', true)
+      send(req, res, await document(at, req.headers), 200, 'no-cache', at.lang)
       return
     }
     const file = resolve(root, `.${path}`)
@@ -143,14 +191,14 @@ export function pages(root: string, inserts: Inserts = {}): (req: IncomingMessag
           : SLOW.some(start => path.startsWith(start))
             ? MONTH
             : 'no-cache'
-        send(req, res, await page, 200, cache, false)
+        send(req, res, await page, 200, cache, null)
         return
       } catch {
         known.delete(file)
       }
     }
     const lost = [...site.entries()].find(([, s]) => s.file.endsWith('404.html') && s.lang === langOf(path))?.[1]
-    if (lost) send(req, res, await document(lost, req.headers), 404, 'no-cache', true)
+    if (lost) send(req, res, await document(lost, req.headers), 404, 'no-cache', lost.lang)
     else res.writeHead(404, {'content-type': 'text/plain; charset=utf-8'}).end('404')
   }
 }

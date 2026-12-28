@@ -53,6 +53,44 @@ it('oddaje stronę spakowaną, a popsuty adres nie gasi serwera', async () => {
   expect((await get('/', {'if-none-match': home.headers.get('etag')!})).status).toBe(304)
 })
 
+it('pamięta stronę po znaczniku, także z listy i w innym pakowaniu', async () => {
+  const first = await get('/', {'accept-encoding': 'br'})
+  const tag = first.headers.get('etag')!
+  expect(first.headers.get('content-encoding')).toBe('br')
+  const again = await get('/', {'if-none-match': `"inny", ${tag.replace('W/', '')}`, 'accept-encoding': 'gzip'})
+  expect(again.status).toBe(304)
+  expect(await again.text()).toBe('')
+  for (const name of ['etag', 'vary', 'cache-control', 'content-security-policy']) expect(again.headers.get(name), name).toBeTruthy()
+  expect(again.headers.get('content-encoding')).toBeNull()
+  expect((await get('/', {'if-none-match': '"inny"'})).status).toBe(200)
+  // Ten sam adres po angielsku i po polsku nie może wyjść z jednej pamięci podręcznej
+  expect(first.headers.get('vary')).toBe('accept-encoding, accept-language, cookie')
+  expect((await get('/ikona.svg')).headers.get('vary')).toBe('accept-encoding')
+  expect((await get('/', {'accept-encoding': 'br;q=0, gzip;q=0.5'})).headers.get('content-encoding')).toBe('gzip')
+})
+
+it('na HEAD odpowiada samymi nagłówkami, a innych metod nie zna', async () => {
+  const head = await fetch(`${base}/`, {method: 'HEAD', headers: {'accept-encoding': 'identity'}})
+  const full = await get('/', {'accept-encoding': 'identity'})
+  expect(head.status).toBe(200)
+  expect(await head.text()).toBe('')
+  expect(Number(head.headers.get('content-length'))).toBe((await full.arrayBuffer()).byteLength)
+  expect(head.headers.get('etag')).toBe(full.headers.get('etag'))
+  const post = await fetch(`${base}/`, {method: 'POST', body: 'x'})
+  expect(post.status).toBe(405)
+  expect(post.headers.get('allow')).toBe('GET, HEAD')
+})
+
+it('strony mają język i nagłówki bezpieczeństwa, a HSTS tylko za szyfrowanym nginx', async () => {
+  const pl = await get('/pl')
+  expect(pl.headers.get('content-language')).toBe('pl')
+  expect((await get('/nie-ma')).headers.get('content-language')).toBe('en')
+  expect(pl.headers.get('content-security-policy')).toContain("default-src 'self'")
+  expect(pl.headers.get('permissions-policy')).toContain('hid=(self)')
+  expect(pl.headers.get('strict-transport-security')).toBeNull()
+  expect((await get('/pl', {'x-forwarded-proto': 'https'})).headers.get('strict-transport-security')).toBe('max-age=31536000')
+})
+
 it('proponuje język przeglądarki, dopóki ktoś nie wybierze', async () => {
   const text = async (path: string, headers: Record<string, string>): Promise<string> => (await get(path, headers)).text()
   const offered = await text('/', {'accept-language': 'pl-PL,pl;q=0.9,en;q=0.5'})

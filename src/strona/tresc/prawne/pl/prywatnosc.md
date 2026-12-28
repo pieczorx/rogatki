@@ -1,0 +1,81 @@
+Ta gra wie o tobie mniej niż konduktor. Poniżej cała lista, bez gwiazdek.
+
+> - Bez kont, haseł, reklam, śledzenia i liczników odwiedzin.
+> - Nie pytamy o nazwisko, adres e-mail ani telefon.
+> - Serwer pamięta postać: jak się nazywa, jak wygląda i co ma.
+> - Danych nie sprzedajemy ani nie wymieniamy na nic, nawet na węgiel.
+
+## Kto odpowiada za dane {#kto}
+
+Administrator danych: {kto}. Piszesz do nas przez [zgłoszenia na GitHubie]({zgloszenia}). Są publiczne, więc bez prywatnych szczegółów. Jak to zrobić po cichu, mówi strona [Kontakt](@kontakt).
+
+## Co wiemy i po co {#co}
+
+| Co                               | Po co                                                                                                                                                                         | Jak długo                                                                                                       |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| **Klucz postaci**                | Losowy ciąg znaków w twojej przeglądarce. Po nim gra poznaje, że to ty. Serwer trzyma tylko jego skrót SHA-256, a ze skrótu klucza nie da się odtworzyć.                      | dopóki jest postać                                                                                              |
+| **Imię, wygląd i kraj postaci**  | Żeby inni widzieli, kto im zajął tor. Kraj zgadujemy z języka przeglądarki, nie z adresu IP. Zmienisz go na liście albo wcale nie podasz.                                     | dopóki jest postać                                                                                              |
+| **Postępy**                      | Miejsce, pieniądze, poziom, ziemia, budynki, pojazdy, stemple w albumie, znajomi, zablokowani i data ostatniej wizyty. To po prostu zapis gry.                                | dopóki jest postać                                                                                              |
+| **Wiadomości z telefonu w grze** | Żeby dotarły także do kogoś, kogo akurat nie ma.                                                                                                                              | ostatnie {sms-rozmowa} w rozmowie i {sms-razem} w telefonie; usunięcie znajomego kasuje rozmowę po obu stronach |
+| **Czat ogólny**                  | Serwer podaje zdanie wszystkim, którzy właśnie grają.                                                                                                                         | serwer go nie zapisuje; u innych znika najpóźniej z zamknięciem gry                                             |
+| **Zdjęcia z albumu**             | Leżą tylko w twojej przeglądarce. Serwer wie, że masz stempel, ale zdjęcia nie widział.                                                                                       | do wyczyszczenia przeglądarki                                                                                   |
+| **Adres IP i dziennik serwera**  | Bez adresu IP nie ma połączenia. Dziennik zapisuje adres IP, czas, otwartą stronę, stronę, z której przychodzisz, i nazwę przeglądarki. Przydaje się przy awariach i atakach. | {logi}                                                                                                          |
+
+Co gra zapisuje w samej przeglądarce, mówi strona [Pliki cookie](@cookies). Gdy podłączysz pada, przeglądarka może zapytać o zgodę. To, co naciskasz na padzie, zostaje w przeglądarce.
+
+## Na jakiej podstawie {#podstawa}
+
+- **Postać, wiadomości i czat:** bez nich nie ma gry, o którą prosisz, wciskając „Graj”. To wykonanie umowy, czyli [regulaminu](@regulamin) (art. 6 ust. 1 lit. b RODO).
+- **Adres IP, dzienniki, kopie zapasowe i zgłoszenia:** zależy nam, żeby serwer działał i żeby nikt go nie psuł. To prawnie uzasadniony interes (art. 6 ust. 1 lit. f RODO).
+
+Danych nie musisz podawać, ale bez klucza i imienia gra nie wie, kogo wpuścić. Nikogo nie profilujemy i nie podejmujemy o nikim zautomatyzowanych decyzji. Mandaty w grze wystawia automat, ale płaci się je walutą, której nie ma.
+
+## Co widzą inni {#inni}
+
+- **Wszyscy w grze:** imię, wygląd, kraj, poziom i tytuł postaci, a gdy są blisko, także miejsce, w którym stoi. Na ziemi, budynkach i pojazdach widać imię postaci, do której należą.
+- **Znajomi z telefonu:** czy właśnie grasz, gdzie jesteś i co stoi u ciebie na półce.
+- **Cały internet:** ranking najlepszych na tej stronie. Jest w nim imię postaci, kraj i wyniki.
+
+Dlatego nie wpisuj jako imienia postaci swojego prawdziwego imienia i nazwiska. „Pan z Kanapką” wystarczy.
+
+Wiadomości z telefonu w grze **nie są szyfrowane od końca do końca**. Leżą w pliku świata na serwerze i technicznie da się je tam odczytać. Zaglądamy do nich tylko przy zgłoszonym nadużyciu, awarii albo wtedy, gdy każe prawo. Nie pisz w nich haseł ani niczego, czego nie da się powiedzieć głośno na peronie.
+
+## Gdzie leżą dane {#gdzie}
+
+Serwer stoi we Francji, w firmie OVHcloud, czyli w Unii Europejskiej. OVHcloud daje nam maszynę i przetwarza dane na niej w naszym imieniu. Połączenie jest szyfrowane. Na stronach i w grze nie ma skryptów, czcionek ani wtyczek innych firm.
+
+Danych z gry nie wysyłamy poza Europejski Obszar Gospodarczy. Kto pisze do nas przez GitHuba, korzysta z usług amerykańskiej firmy, która ma własną politykę prywatności. Poza tym dane wydamy tylko temu, komu każe je wydać prawo.
+
+## Jak długo {#dlugo}
+
+Postać czeka tak długo, jak działa gra, albo do chwili, gdy poprosisz o jej usunięcie. Nikt nie lubi wracać do pustej działki.
+
+Przed każdą nową wersją powstaje kopia zapasowa świata i zostaje siedem ostatnich. Gdy mapa zmienia się tak bardzo, że świat zaczyna się od nowa, stary trafia do archiwum.
+
+## Jak usunąć postać {#usun}
+
+**Tylko z przeglądarki.** Wyczyść dane tej strony w ustawieniach przeglądarki. Klucz znika, a bez niego nikt, nawet my, nie wejdzie już tą postacią. Sama postać zostaje w świecie. Tego nie da się cofnąć, chyba że masz gdzieś skopiowany kod postaci.
+
+**Z serwera.**
+
+1. [Napisz zgłoszenie]({zgloszenia}) z imieniem postaci i dowolnym wymyślonym słowem.
+2. W grze zmień imię postaci na to słowo. Po tym poznamy, że to twoja postać, a nie sąsiada, którego nie lubisz.
+3. Usuniemy postać, jej wiadomości i znajomości najpóźniej w miesiąc, także z archiwum starego świata. Budynki i tory mogą zostać, ale już bez podpisu. Z kopii zapasowych postać zniknie, gdy wyprą je nowsze.
+
+**Nigdy nie wklejaj w zgłoszeniu kodu postaci.** Kto go ma, ten ma postać.
+
+## Twoje prawa {#prawa}
+
+Możesz poprosić o wgląd w swoje dane i ich kopię, poprawienie, usunięcie, ograniczenie przetwarzania albo przeniesienie. Możesz też sprzeciwić się temu, co robimy na podstawie uzasadnionego interesu. Imię, wygląd i kraj zmienisz od ręki w grze.
+
+Wystarczy [zgłoszenie]({zgloszenia}). Odpowiemy najpóźniej w miesiąc i możemy poprosić o dowód, że postać jest twoja, na przykład taki jak przy usuwaniu.
+
+Jeśli robimy coś źle, możesz też złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych ([uodo.gov.pl](https://uodo.gov.pl)) albo do urzędu w swoim kraju Unii.
+
+## Dzieci {#dzieci}
+
+Gra nie jest przeznaczona dla osób poniżej 13 lat. Kto nie ma 16 lat, niech najpierw pokaże tę stronę rodzicowi albo opiekunowi. O wiek nie pytamy i nigdzie go nie zapisujemy. Jeśli dziecko napisało w grze coś prywatnego, daj znać, a to usuniemy.
+
+## Zmiany {#zmiany}
+
+Gdy zmieni się gra, zmieni się też ten tekst. Data u góry mówi kiedy, a [historia w repozytorium]({repo}/commits/main/src/strona/tresc/prawne) co dokładnie.

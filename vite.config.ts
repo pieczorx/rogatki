@@ -8,7 +8,8 @@ const SERVER = `http://localhost:${process.env.SERVER_PORT ?? 4701}`
 export default defineConfig({
   // Strony składa wtyczka, więc Vite nie szuka index.html
   appType: 'custom',
-  plugins: [vue(), strony(SERVER)],
+  // Obrazki leżą w public pod stałym adresem, a bez tego testy próbowałyby je wczytać jak moduły
+  plugins: [vue({template: {transformAssetUrls: false}}), strony(SERVER)],
   cacheDir: process.env.VITE_CACHE ?? 'node_modules/.vite',
   server: {
     port: Number(process.env.VITE_PORT ?? 4700),
@@ -23,7 +24,9 @@ export default defineConfig({
     target: 'es2023',
     chunkSizeWarningLimit: 2500,
     manifest: true,
-    rolldownOptions: {input: ['gra.html', ...['podstawa', 'landing', 'wiki', 'baza', 'ranking'].map(id => `src/strona/klient/${id}.ts`)]}
+    rolldownOptions: {
+      input: ['gra.html', ...['podstawa', 'landing', 'wiki', 'baza', 'ranking', 'prawne'].map(id => `src/strona/klient/${id}.ts`)]
+    }
   },
   test: {include: ['tests/**/*.test.ts'], environment: 'node'}
 })
