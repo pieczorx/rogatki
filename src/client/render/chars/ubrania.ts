@@ -27,11 +27,15 @@ interface Worn {
   covers: ReadonlySet<Piece>
 }
 
+/** Przebranie ma łeb z tego samego pluszu, chyba że ktoś włożył na głowę coś innego */
+const headOf = (g: Garment | null | undefined): Cut | undefined => (g?.cut === 'kostium' ? CUTS.leb : undefined)
+
 function wornBy(look: HumanLook): Worn[] {
   return LAYERS.flatMap(slot => {
-    const g = garment(look.wear[slot])
-    const cut = g && CUTS[g.cut]
-    return cut ? [{g, cut, covers: new Set(typeof cut.covers === 'function' ? cut.covers(g) : cut.covers)}] : []
+    const own = garment(look.wear[slot])
+    const g = own ?? (slot === 'glowa' ? garment(look.wear.calosc) : undefined)
+    const cut = own ? CUTS[own.cut] : headOf(g)
+    return g && cut ? [{g, cut, covers: new Set(typeof cut.covers === 'function' ? cut.covers(g) : cut.covers)}] : []
   })
 }
 
@@ -57,6 +61,7 @@ export function loneGarment(look: HumanLook, g: Garment): Shape {
     rig.hides = () => false
     const from = rig.c.facets.length
     cut.make(rig, g)
+    headOf(g)?.make(rig, g)
     finish(rig, rig.c.facets.slice(from), g)
     only.facets.push(...rig.c.facets.slice(from))
     if (FROM_BEHIND.has(g.cut)) only.move(only.facets, [0, 0, 0], [0, Math.PI, 0])
