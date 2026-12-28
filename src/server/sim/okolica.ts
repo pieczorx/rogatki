@@ -1,0 +1,79 @@
+import {MAX_STATION_LEVEL} from '../../shared/balance.ts'
+import {buildingType} from '../../shared/catalog/buildings.ts'
+import {yearAt} from '../../shared/climate.ts'
+import {serves, stopReach} from '../../shared/miasta.ts'
+import type {Layer} from '../../shared/rail.ts'
+import {RESORT_PULL} from '../../shared/seasons.ts'
+import type {Game} from '../game.ts'
+import type {Station} from '../types.ts'
+
+/** Co jest w zasięgu przystanku: każdy dom i zakład idzie do najbliższego, więc dwa obok siebie dzielą się okolicą */
+export interface Area {
+  people: number
+  /** Ludzie w pracy */
+  workers: number
+  /** Ilu gości na minutę ściągają kurorty, targi i pomniki */
+  visitors: number
+  /** Miejscowość -> ilu jej mieszkańców i pracowników */
+  towns: Map<number, number>
+}
+
+export interface Spot {
+  layer: Layer
+  x: number
+  y: number
+  level: number
+  /** Stacja, która już tu stoi */
+  id?: number
+}
+
+export function areaAt(g: Game, s: Spot): Area {
+  const w = g.world
+  const reach = stopReach(s.level)
+  const [x, y] = [s.x + 0.5, s.y + 0.5]
+  const rivals: Station[] = []
+  for (const id of w.stationGrid.near(x, y, reach + stopReach(MAX_STATION_LEVEL))) {
+    const o = w.stations.get(id)!
+    if (o.layer === s.layer && id !== s.id) rivals.push(o)
+  }
+  const resorts = RESORT_PULL[yearAt(g.time).season]
+  const out: Area = {people: 0, workers: 0, visitors: 0, towns: new Map()}
+  for (const id of w.buildingGrid.near(x, y, reach + 4)) {
+    const b = w.buildings.get(id)!
+    const type = buildingType(b.type)
+    const people = b.people ?? 0
+    const workers = type.housing ? 0 : (type.jobs ?? 0) * b.staff
+    const visitors = (type.visitors ?? 0) * (type.group === 'kurort' ? resorts : 1)
+    if (!people && !workers && !visitors) continue
+    if (!serves(s, rivals, b.x + type.size / 2, b.y + type.size / 2, type.size)) continue
+    out.people += people
+    out.workers += workers
+    out.visitors += visitors
+    if (b.town !== null) out.towns.set(b.town, (out.towns.get(b.town) ?? 0) + people + workers)
+  }
+  return out
+}
+
+/** Okolica zmienia się powoli, a pytamy o nią co sekundę */
+const FRESH_MS = 5000
+const known = new WeakMap<Station, {until: number; area: Area}>()
+
+export function areaOf(g: Game, s: Station): Area {
+  const old = known.get(s)
+  if (old && old.until > g.time) return old.area
+  const area = areaAt(g, s)
+  // Rozrzut, żeby tysiąc stacji nie liczyło się w tej samej sekundzie
+  known.set(s, {until: g.time + FRESH_MS + (s.id % 5) * 1000, area})
+  return area
+}
+
+/** Ktoś tu coś postawił albo zburzył i patrzy, co z tego wyszło */
+export function stirStops(g: Game, x: number, y: number): void {
+  for (const id of g.world.stationGrid.near(x, y, 2 * stopReach(MAX_STATION_LEVEL))) known.delete(g.world.stations.get(id)!)
+}
+
+/** Jak bardzo ludzie chcą tam jechać. Miejsce bez domów, pracy i atrakcji nie ciągnie nikogo. */
+export const pullOf = (a: Area): number => (a.people + a.workers) ** 0.6 + a.visitors * 2.5
+
+/** Ilu ludzi w ogóle mogłoby stąd wyjechać; kto przyszedł do pracy, ten kiedyś z niej wraca */
+export const sourceOf = (a: Area): number => a.people + a.workers * 0.5

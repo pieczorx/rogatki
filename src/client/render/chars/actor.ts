@@ -8,8 +8,8 @@ import {board, mow, pedalCar, pump} from './drezyna.ts'
 import {type Figure, figureOf} from './figure.ts'
 import {
   activity,
+  BARS,
   carry,
-  CRANK,
   FLASH_EVERY,
   gesture,
   hitBy,
@@ -30,7 +30,7 @@ import {
   wait,
   walk
 } from './moves.ts'
-import {gearOf, gearTurns, SKATE} from './jednoslady.ts'
+import {CRANK, gearOf, gearTurns, SKATE} from './jednoslady.ts'
 import {CHANNELS, type Place, pointOn, Pose, rig} from './pose.ts'
 import type {Seating} from './seating.ts'
 import {bobber, camera, coffee, fish, paper, phone, put, rod, umbrellas} from './things.ts'
@@ -111,9 +111,9 @@ export interface Doing {
 }
 
 const scratch = new Pose()
-/** Końcówki, które mają własną bezwładność; nie wolno ich mieszać dwa razy */
 /** Uchwyty kierownicy w widoku z oczu, licząc od stóp */
 const BAR = {up: 0.21, ahead: 0.42} as const
+/** Końcówki, które mają własną bezwładność; nie wolno ich mieszać dwa razy */
 const LOOSE = [B.TAIL1, B.TAIL2, B.TAIL3, B.EAR_L, B.EAR_R, B.CAPE1, B.CAPE2, B.SPIN, B.SPIN2]
 
 /** Trzyma się czegoś na drezynie, więc rękami rządzi wóz */
@@ -538,7 +538,7 @@ export class Actor {
     const {figure, place} = this
     const {x, y, z} = place
     const at = cast.put(figure.paws())
-    if (d.gear && SEATS[d.gear].grip !== undefined) this.#steering(cast, at, d.gear, d.speed)
+    if (d.gear && BARS[d.gear]) this.#steering(cast, at, d.gear, d.speed)
     else {
       // Prawdziwe łapy wiszą poza kadrem, więc unosimy je bliżej oczu, chyba że trzymają się drezyny
       if (!works(d)) place.y += 0.1 * this.#size
@@ -556,14 +556,14 @@ export class Actor {
    */
   #steering(cast: Cast, at: number, gear: GearId, speed: number): void {
     const {figure, place, yaw} = this
-    const {pivot, hold} = figure
+    const {pivot, grip} = figure
     const size = this.#size
     const [s, c] = [sin(yaw), cos(yaw)]
     /** Chwyt obu łap w układzie postaci: w lewo, w górę, w przód */
     const grips = (): [number, number, number][] =>
       [B.HAND_L, B.HAND_R].map((hand, i) => {
         const h = hand * 3
-        const [px, py, pz] = pointOn(hand, (i ? -hold[0] : hold[0]) - pivot[h]!, hold[1] - pivot[h + 1]!, hold[2] - pivot[h + 2]!)
+        const [px, py, pz] = pointOn(hand, (i ? -grip[0] : grip[0]) - pivot[h]!, grip[1] - pivot[h + 1]!, grip[2] - pivot[h + 2]!)
         return [(px - place.x) * c - (pz - place.z) * s, py - place.y, (px - place.x) * s + (pz - place.z) * c]
       })
     rig(cast.data, at, pivot, this.#pose, place)
@@ -583,13 +583,7 @@ export class Actor {
     place.z += c * ahead
     rig(cast.data, at, pivot, scratch, place)
     const model = gearOf(gear)
-    put(
-      cast,
-      model,
-      // Ludzka dłoń trafia w uchwyt z rachunku, więc nie ma czego podciągać
-      {...place, y: place.y + (figure.species === 'czlowiek' ? 0.008 : (SEATS[gear].meet ?? 0)) * size},
-      gearTurns(gear, this.#wheels / model.radius, this.#age, this.#steer, min(1, speed / 5))
-    )
+    put(cast, model, place, gearTurns(gear, this.#wheels / model.radius, this.#age, this.#steer, min(1, speed / 5)))
   }
   /** Kiedy śnieżka opuszcza łapę, w sekundach od początku zamachu */
   static readonly RELEASE = THROW_AT * 0.85

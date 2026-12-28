@@ -1,0 +1,44 @@
+Wychodzisz? Drzwi są tutaj i nikt nie zapyta dlaczego.
+
+> - Robisz to w grze, bez pisania do nas, i działa od razu.
+> - Tak samo dla kont z e-maila, Google i Facebooka.
+> - Tego nie da się cofnąć.
+
+## W grze {#gra}
+
+1. Wejdź do [gry](@gra) na urządzeniu, na którym jest twoja postać. Jeśli to nowe urządzenie, najpierw wybierz „Mam już konto” i zaloguj się.
+2. Otwórz ustawienia (zębatka), a w nich „Konto”.
+3. Na samym dole wciśnij „Usuń konto i postać”, a potem „Usuń na zawsze”.
+
+Kto gra bez konta, w tym samym miejscu ma przycisk „Usuń postać”.
+
+## Co znika {#znika}
+
+- adres e-mail, numer z Google albo Facebooka i lista urządzeń,
+- imię, wygląd i kraj postaci, pieniądze, poziom, album i ubrania,
+- znajomi i wiadomości, także w telefonach drugiej strony,
+- pociągi, auta, statki i ozdoby,
+- banery razem z grafikami i wyłączone reklamy, także opłacone (o zwrotach mówi [regulamin](@regulamin#zakupy)),
+- kopie sprzed łączenia postaci.
+
+## Co zostaje {#zostaje}
+
+- **Tory, stacje i budynki**, ale bez podpisu. Jeżdżą po nich i mieszkają w nich inni, a ziemia trafia na sprzedaż.
+- **Kopie zapasowe serwera.** Jest ich siedem i znikają, gdy wyprą je nowsze.
+- **Zapis wpłaty**, jeśli coś zostało kupione za prawdziwe pieniądze. Każą go trzymać przepisy o rachunkach. Nie ma w nim imienia postaci.
+- **Listy z kodami** w firmie Resend, która je roznosi. Same znikają po 30 dniach.
+
+## Google i Facebook {#dostawcy}
+
+Po usunięciu konta u nas możesz też skreślić Rogatki z listy połączonych aplikacji:
+
+- **Facebook:** Ustawienia i prywatność → Ustawienia → Aplikacje i witryny → Rogatki → Usuń.
+- **Google:** [połączenia z aplikacjami innych firm](https://myaccount.google.com/connections) → Rogatki → usuń połączenie.
+
+Samo skreślenie tam nie kasuje postaci tutaj, więc zacznij od gry.
+
+## Gdy nie możesz się zalogować {#pomoc}
+
+[Napisz zgłoszenie]({zgloszenia}) z imieniem postaci i datą, kiedy mniej więcej ostatnio była w grze. Zgłoszenia są publiczne, więc nie podawaj w nich adresu e-mail, kodu z listu ani kodu postaci. Ustalimy, jak potwierdzić, że postać jest twoja, i usuniemy ją najpóźniej w miesiąc.
+
+Co jeszcze wiemy i po co, mówi [polityka prywatności](@prywatnosc).

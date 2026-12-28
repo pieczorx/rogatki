@@ -1,6 +1,6 @@
 import {REKLAMY} from '../../shared/reklamy.ts'
 import {refuse} from '../game.ts'
-import {onAsk, onBack, onPaid} from '../zakupy.ts'
+import {onAsk, onBack, onPaid, owns} from '../zakupy.ts'
 import type {Doer} from './wejscie.ts'
 
 /**
@@ -28,8 +28,9 @@ onPaid('bez-reklam', (g, p) => {
   g.world.touch('gracz', p)
   g.tell(p, {bezReklam: true})
 })
-// Pieniądze wróciły, więc reklamy też
+// Pieniądze wróciły, więc reklamy też. Chyba że po połączeniu dwóch postaci zapłacone jest też drugie wyłączenie.
 onBack('bez-reklam', (g, p) => {
+  if (owns(g, p.id, 'bez-reklam')) return
   delete p.bezReklam
   g.world.touch('gracz', p)
   g.tell(p, {bezReklam: false})

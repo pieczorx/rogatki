@@ -56,10 +56,10 @@ const AUTO = 0.72
 // --- Klocki tylko dla sklepów ---
 
 /** Osobna część, którą potem się obraca. Śnieg na niej nie leży, bo to po niej poznaje się sklep. */
-const part = (look: Partial<Look3D> = {}): Shape => new Shape().look({season: 'odsniezany', ...look})
+export const part = (look: Partial<Look3D> = {}): Shape => new Shape().look({season: 'odsniezany', ...look})
 
 /** Płaska wycinanka postawiona pionowo; punkty (x, y) przeciwnie do ruchu wskazówek, licem na +Z */
-const cut = (
+export const cut = (
   points: readonly (readonly [number, number])[],
   thick: number,
   color: string,
@@ -78,7 +78,7 @@ const cut = (
   )
 
 /** Poziome elipsy [y, x, z, rx, rz] jedna nad drugą: but, szynka, suknia */
-function loft(s: Shape, rings: readonly (readonly [number, number, number, number, number])[], color: readonly string[], sides = 10): void {
+export function loft(s: Shape, rings: readonly (readonly [number, number, number, number, number])[], color: readonly string[], sides = 10): void {
   const at = (i: number, k: number): Vec => {
     const [y, x, z, rx, rz] = rings[k]!
     const a = (i / sides) * Math.PI * 2
@@ -162,7 +162,7 @@ function price(s: Shape, x: number, z: number, text: string, color: string): voi
   letters(s, wall(x, z + 0.007, 0), text, 0, 0.185, 0.06, color, {out: 0.004})
 }
 
-interface Store {
+export interface Store {
   text: string
   wall: string
   trim: string
@@ -178,7 +178,7 @@ interface Store {
   floor?: string
 }
 /** Zwykły lokal na jedno pole. Oddaje wysokość dachu, bo na nim stoi to, po czym sklep poznaje się z góry. */
-function store(s: Shape, random: Random, o: Store): number {
+export function store(s: Shape, random: Random, o: Store): number {
   const {z = -0.14, d = 0.62, h = 0.55} = o
   const w = 0.88
   paving(s, 0, 0, 0.99, 0.99, 0.25, o.floor ?? '#c6c0b3')

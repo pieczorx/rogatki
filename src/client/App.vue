@@ -3,6 +3,7 @@ import {onMounted, shallowRef, useTemplateRef} from 'vue'
 import {tr} from '../shared/i18n/tlumacz.ts'
 import {Play} from './game.ts'
 import {wracaZKasy} from './kasa.ts'
+import {wracaZLogowania} from './konto.ts'
 import {connect} from './net.ts'
 import {reklama} from './reklamy.ts'
 import {ui} from './state.ts'
@@ -23,6 +24,7 @@ onMounted(() => {
     problem.value = tr('Ta przeglądarka nie umie narysować świata 3D. Spróbuj w Chrome, Edge albo Firefoksie.')
     return
   }
+  wracaZLogowania()
   // Skrót dla testów i zdjęć: ?graj wchodzi od razu, bez ekranu startowego
   // Powrót z kasy też, bo przed zapłatą i tak się już grało.
   if (new URLSearchParams(location.search).has('graj') || wracaZKasy()) connect()

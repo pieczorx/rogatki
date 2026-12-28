@@ -3,6 +3,7 @@ import {BUILDINGS, buildingType} from '../../shared/catalog/buildings.ts'
 import {ITEMS} from '../../shared/catalog/rzeczy.ts'
 import {chunkAt, distance, type Point} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
+import {theftBan} from '../../shared/skutki-budynkow.ts'
 import {
   CAN_FILLS,
   carsAt,
@@ -24,8 +25,9 @@ import {
 } from '../../shared/jazda.ts'
 import {type Game, refuse} from '../game.ts'
 import {bringBack, crewOf, dropAuto, finish, fleetOf, getIn, getOut, own, parkingNear, placeAuto, showAuto} from '../sim/auta.ts'
+import {kulig} from '../sim/kulig.ts'
 import {accuse} from '../sim/policja.ts'
-import {effectOf} from '../sim/skutki.ts'
+import {around} from '../sim/skutki.ts'
 import {homeOf} from '../sim/wypadki.ts'
 import type {Auto, Building, Player} from '../types.ts'
 import {atSalon, settle} from './salony.ts'
@@ -84,7 +86,7 @@ function buy(g: Game, p: Player, shop: number, id: string, color: string, trade:
 
 function board(g: Game, p: Player, id: number): void {
   const a = autoOf(g, id)
-  if (p.riding !== null || p.auto !== null) refuse('Najpierw trzeba wysiąść')
+  if (p.riding !== null || p.auto !== null || p.statek !== null) refuse('Najpierw trzeba wysiąść')
   if (g.casts.has(p.id)) refuse('Najpierw zwiń wędkę')
   needDoor(p, a)
   const type = autoType(a.type)
@@ -202,12 +204,13 @@ export function haul(g: Game, a: Auto, to: Point, pay: () => void): void {
 
 function steal(g: Game, p: Player, id: number): void {
   const a = autoOf(g, id)
-  if (p.riding !== null || p.auto !== null) refuse('Najpierw trzeba wysiąść')
+  if (p.riding !== null || p.auto !== null || p.statek !== null) refuse('Najpierw trzeba wysiąść')
   if (a.owner === p.id) refuse('Własnego auta nie da się ukraść. Prawnie.')
   if (!a.owner || a.driver) refuse('Ktoś w nim siedzi')
   needDoor(p, a)
   if (p.wanted) refuse('Jedno przestępstwo naraz')
-  if (effectOf(g, 'ochrona', a.x, a.y)) refuse('Za blisko komisariatu. Dyżurny właśnie macha.')
+  const ban = theftBan(a.x, a.y, around(g, 'ochrona', a.x, a.y))
+  if (ban) refuse(ban)
   if (a.stolen) refuse('To auto jest już kradzione')
   const f = fleetOf(g)
   for (const one of f.owned.get(a.owner) ?? [])
@@ -226,7 +229,13 @@ export function stepPicks(g: Game): void {
   for (const [id, {auto: a, until}] of f.picks) {
     const p = g.sessions.get(id)?.player
     const off =
-      !p || p.auto !== null || p.riding !== null || a.driver || !g.world.autos.has(a.id) || distance(p.x, p.y, a.x, a.y) > DOOR + 0.8
+      !p ||
+      p.auto !== null ||
+      p.riding !== null ||
+      p.statek !== null ||
+      a.driver ||
+      !g.world.autos.has(a.id) ||
+      distance(p.x, p.y, a.x, a.y) > DOOR + 0.8
     if (!off && until > g.time) continue
     f.picks.delete(id)
     if (off) {
@@ -285,6 +294,9 @@ export const doAutos: Doer = (g, p, a) => {
       return {ok: true}
     case 'ukradnij':
       steal(g, p, int(a.auto))
+      return {ok: true}
+    case 'kulig':
+      kulig(g, p)
       return {ok: true}
     case 'auta':
       return {ok: true, autos: [...(fleetOf(g).owned.get(p.id) ?? [])].map(one => g.autoInfo(one))}

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import {type Component, computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
+import {GOALS} from '../../shared/goals.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import {openPanel, type Panel, ui, wheel} from '../state.ts'
+import {openPanel, type Panel, ster, ui, wheel} from '../state.ts'
 import {getOff} from '../wysiadka.ts'
 import Bryla from './Bryla.vue'
 import Cel from './Cel.vue'
@@ -11,6 +12,7 @@ import Dopalacze from './Dopalacze.vue'
 import Dymki from './Dymki.vue'
 import Gdzie from './Gdzie.vue'
 import Ikona from './Ikona.vue'
+import Zacheta from './konto/Zacheta.vue'
 import Kompas from './Kompas.vue'
 import Klawisz from './Klawisz.vue'
 import Mapka from './Mapka.vue'
@@ -31,7 +33,6 @@ import PanelUstawienia from './panele/Ustawienia.vue'
 import PanelWyglad from './panele/Wyglad.vue'
 import {PANELE_NOWE} from './panele/nowe.ts'
 import {PANELE_ZABAW} from './panele/zabawy.ts'
-import PanelZaloz from './panele/Zaloz.vue'
 import Plan from './Plan.vue'
 import Podpowiedzi from './Podpowiedzi.vue'
 import Proba from './Proba.vue'
@@ -39,6 +40,7 @@ import Poscig from './Poscig.vue'
 import Pulpit from './Pulpit.vue'
 import PulpitAuta from './PulpitAuta.vue'
 import Rozmowa from './Rozmowa.vue'
+import PulpitStatku from './PulpitStatku.vue'
 import Skroty from './Skroty.vue'
 import Stan from './Stan.vue'
 import SzybaAuta from './SzybaAuta.vue'
@@ -57,7 +59,6 @@ const PANELE: Record<Panel['kind'], Component> = {
   miasto: PanelMiasto,
   przejazd: PanelPrzejazd,
   budynki: PanelBudynki,
-  zaloz: PanelZaloz,
   mapa: PanelMapa,
   postac: PanelWyglad,
   ranking: PanelRanking,
@@ -119,7 +120,7 @@ const odswiez = (): void => location.reload()
       lezy: uklad.lezy,
       panel: ui.panel,
       mapa: ui.panel?.kind === 'mapa',
-      jazda: ui.drive || wheel.auto,
+      jazda: ui.drive || wheel.auto || ster.statek,
       sciga: ui.me?.wanted || wheel.verdict,
       oczy: ui.eyes && !ui.tool,
       wybiera: siatka
@@ -133,6 +134,7 @@ const odswiez = (): void => location.reload()
       <Dopalacze />
       <Cel />
       <Zadania />
+      <Zacheta />
       <Dymki v-if="wKolumnie" />
     </div>
 
@@ -159,6 +161,7 @@ const odswiez = (): void => location.reload()
     <Proba />
     <Pulpit v-if="ui.drive" />
     <PulpitAuta v-else-if="wheel.auto" />
+    <PulpitStatku v-else-if="ster.statek" />
     <div v-else class="rece">
       <Podpowiedzi v-if="!siatka" />
       <button v-if="pasazer" type="button" class="guzik" @click="getOff()">
@@ -172,7 +175,7 @@ const odswiez = (): void => location.reload()
           v-if="!ui.tool"
           type="button"
           class="buduj sciete"
-          :class="{wola: !siatka && (ui.me?.goal ?? 9) < 2}"
+          :class="{wola: !siatka && GOALS[ui.me?.goal ?? -1]?.spot === 'dzialka'}"
           :aria-expanded="siatka"
           @click="siatka = !siatka"
         >

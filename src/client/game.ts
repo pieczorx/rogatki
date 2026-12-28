@@ -1,7 +1,8 @@
 import {say, tr} from '../shared/i18n/tlumacz.ts'
 import {watch} from 'vue'
-import {canUse, hornRange, REACH, RUN_SPEED, SHOUT_RANGE, SWIM_SPEED, type Tool, TOOL_LEVEL, WALK_SPEED} from '../shared/balance.ts'
+import {canUse, hornRange, REACH, RUN_SPEED, type Tool, TOOL_LEVEL, WALK_SPEED} from '../shared/balance.ts'
 import {buildingType} from '../shared/catalog/buildings.ts'
+import {shoutRange, swimPace} from '../shared/dzialanie.ts'
 import {chunkAt, DX, DY, type Point, tileKey} from '../shared/geo.ts'
 import {brakingDistance, headTile, type Motion} from '../shared/motion.ts'
 import type {Action, Effect, StationInfo, TrainInfo} from '../shared/protocol.ts'
@@ -29,7 +30,8 @@ import type {Puffs} from './render/puffs.ts'
 import {hourAt, Stage} from './render/stage.ts'
 import type {Trains} from './render/trains.ts'
 import {Sounds} from './sounds.ts'
-import {act, actions, type BuildTool, openPanel, type Prompt, serverNow, toast, ui, useTool, wheel} from './state.ts'
+import {act, actions, type BuildTool, openPanel, type Prompt, serverNow, ster, toast, ui, useTool, wheel} from './state.ts'
+import {wywolaj} from './ui/portrety.ts'
 import {zl} from './ui/slowa.ts'
 import {stepBy, Stroll} from './walk.ts'
 import {world} from './world.ts'
@@ -45,12 +47,12 @@ const CALM = matchMedia('(prefers-reduced-motion: reduce)')
 const fine = (quality: typeof profile.quality): boolean => (quality ? quality !== 'niska' : !matchMedia('(pointer: coarse)').matches)
 
 /** Kolejność na pasku narzędzi; klawisze 1-9 i L1/R1 na padzie */
-const BELT: readonly {tool: BuildTool | null; panel?: 'budynki' | 'drogi'; needs?: Tool}[] = [
+const BELT: readonly {tool: BuildTool | null; panel?: 'budynki' | 'drogi' | 'mosty'; needs?: Tool}[] = [
   {tool: {kind: 'tor', layer: 'rail'}},
   {tool: {kind: 'stacja', layer: 'rail'}},
   {tool: null, panel: 'budynki'},
   {tool: null, panel: 'drogi'},
-  {tool: {kind: 'miasto'}, needs: 'miasto'},
+  {tool: null, panel: 'mosty'},
   {tool: {kind: 'tor', layer: 'tram'}, needs: 'tramwaj'},
   {tool: {kind: 'stacja', layer: 'tram'}, needs: 'tramwaj'},
   {tool: {kind: 'trakcja'}, needs: 'trakcja'},
@@ -65,6 +67,7 @@ const URGENT: Record<string, number> = {
   misja: 1,
   nazwij: 1,
   auto: 2,
+  statek: 2,
   tankuj: 2,
   paczka: 2,
   wagon: 4,
@@ -77,6 +80,7 @@ const URGENT: Record<string, number> = {
   wyscig: 1,
   golebie: 1,
   zbierz: 2,
+  cel: 1,
   wsiadz: 3,
   jedz: 3,
   zdjecie: 4,
@@ -258,7 +262,7 @@ export class Play {
       this.#eyes.behind = behind
       return
     }
-    if (inside) this.#eyes.enter(this.#stage.turned, ui.me?.riding != null || ui.me?.auto != null, behind)
+    if (inside) this.#eyes.enter(this.#stage.turned, ui.me?.riding != null || ui.me?.auto != null || ui.me?.statek != null, behind)
     else {
       // Kamera z góry staje za plecami, więc kierunki się nie zmieniają
       this.#stage.yaw += shortest(this.#stage.yaw, this.#stage.turned)
@@ -315,12 +319,12 @@ export class Play {
       this.#stroll.stop()
       const cos = Math.cos(this.#stage.turned)
       const sin = Math.sin(this.#stage.turned)
-      const speed = (wet ? SWIM_SPEED : move.run ? RUN_SPEED : WALK_SPEED * Math.max(0.5, len)) * dt
+      const speed = (wet ? swimPace(ui.me?.items ?? {}) : move.run ? RUN_SPEED : WALK_SPEED * Math.max(0.5, len)) * dt
       stepBy(this.#self, ((move.x * cos + move.y * sin) / len) * speed, ((move.y * cos - move.x * sin) / len) * speed)
       this.#self.run = move.run && !wet
       this.#look = null
     } else if (this.#stroll.active) {
-      this.#self.run = this.#stroll.step(this.#self, dt)
+      this.#self.run = this.#stroll.step(this.#self, dt, swimPace(ui.me?.items ?? {}))
       if (this.#eyes.on) this.#eyes.face(Math.atan2(this.#self.y - y, this.#self.x - x), dt)
     }
     this.#self.moving = Math.hypot(this.#self.x - x, this.#self.y - y) > dt * 0.4
@@ -472,7 +476,7 @@ export class Play {
       return
     }
     const stuck = this.#crossings.stuckNear(at.x, at.y, 0.8)
-    if (stuck && Math.hypot(stuck.x + 0.5 - this.#self.x, stuck.y + 0.5 - this.#self.y) < SHOUT_RANGE) {
+    if (stuck && Math.hypot(stuck.x + 0.5 - this.#self.x, stuck.y + 0.5 - this.#self.y) < shoutRange(ui.me?.items ?? {})) {
       this.#honk()
       return
     }
@@ -493,7 +497,7 @@ export class Play {
       return
     }
     if (ui.panel) openPanel(null)
-    if (ui.me?.riding != null || ui.me?.auto != null) return
+    if (ui.me?.riding != null || ui.me?.auto != null || ui.me?.statek != null) return
     this.#look = null
     if (this.#stroll.start(this.#self, at))
       this.#puffs.add(at.x, world.ground(at.x, at.y) + 0.12, at.y, {color: '#ffffff', size: 0.34, grow: 0.3, life: 0.45, vy: 0.2})
@@ -520,7 +524,7 @@ export class Play {
   }
 
   #honk(): void {
-    if (ui.drive) actions.honk()
+    if (ui.drive || ster.statek?.helm) actions.honk()
     else if (ui.me?.riding == null) void act({t: 'krzyknij'})
   }
 
@@ -580,7 +584,7 @@ export class Play {
       if (this.#build.ready && mode !== 'mysz') add('buduj', 'buduj', this.#build.offer, () => void this.#build.confirm())
       return out
     }
-    if (me.auto !== null) return fun.toSorted((a, b) => urgency(a) - urgency(b))
+    if (me.auto !== null || me.statek !== null) return fun.toSorted((a, b) => urgency(a) - urgency(b))
     if (me.riding !== null) {
       const drive = ui.drive
       const stuck = this.#crossings.stuckNear(x, y, hornRange(world.moving.get(me.riding)?.motion.v ?? 0))
@@ -599,7 +603,7 @@ export class Play {
       if (this.#want !== 'oczy') add('oczy', 'oko', drive ? tr('Widok z kabiny') : tr('Widok z okna'), () => this.#setView('oczy'))
       return [...fun.filter(p => p.id === 'czerwone'), ...out, ...fun.filter(p => p.id !== 'czerwone')]
     }
-    const scared = this.#crossings.stuckNear(x, y, SHOUT_RANGE)
+    const scared = this.#crossings.stuckNear(x, y, shoutRange(me.items))
     if (scared) add('krzyk', 'krzyk', scared.kind === 'krowa' ? tr('Przegoń krowę') : tr('Krzyknij: wyłam szlaban!'), () => this.#honk())
     for (const id of this.#trains.near(x, y, REACH - 0.3).slice(0, 2)) {
       const t = world.trains.get(id)
@@ -741,7 +745,10 @@ export class Play {
     this.#sounds.update(dt, {stage: this.#stage, trains: this.#trains, ringing: this.#crossings.ringing, self: this.#self})
     this.#stage.update(dt, serverNow())
     // Ekran startowy ma własną scenę na cały ekran, więc świat pod nim rysowałby się na darmo
-    if (playing) this.#stage.render()
+    if (playing) {
+      wywolaj(this.#stage.renderer)
+      this.#stage.render()
+    }
     this.#tune(dt)
   }
 
@@ -839,7 +846,7 @@ export class Play {
         : 0
       ui.prompts = prompts
     }
-    pad.spusty(ui.drive || wheel.auto ? 'obrot' : 'brak')
+    pad.spusty(ui.drive || wheel.auto || ster.statek ? 'obrot' : 'brak')
   }
 
   /** Gdy karta graficzna nie wyrabia, gra sama schodzi z jakości, po trochu; wybór gracza ma pierwszeństwo */

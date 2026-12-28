@@ -9,7 +9,7 @@ import {world} from '../world.ts'
 import {getOff} from '../wysiadka.ts'
 import Ikona from './Ikona.vue'
 import Klawisz from './Klawisz.vue'
-import {dokad, stacjaPociagu} from './pamiec.ts'
+import {nazwaCelu, stacjaPociagu} from './pamiec.ts'
 import Podpowiedzi from './Podpowiedzi.vue'
 import {kwota, liczba, naKmh} from './slowa.ts'
 import {uklad} from './uklad.ts'
@@ -30,12 +30,12 @@ const towar = computed(() => cargoOf(pociag.value?.cars ?? []))
 /** Skład mieszany pokazuje towar tylko wtedy, gdy nikt nie jedzie; tak samo robi tabliczka nad pociągiem */
 const towarowy = computed(() => towar.value.room > 0 && !ludzi.value)
 const razem = computed(() => (pociag.value?.due ?? []).reduce((s, d) => s + d[1], 0))
-const dokadJada = computed(() =>
-  (pociag.value?.passengers ?? [])
-    .toSorted((a, b) => b[1] - a[1])
-    .slice(0, uklad.ciasno ? 2 : 3)
-    .map(([to, n]) => ({to, n, nazwa: dokad(to)?.name ?? tr('Daleka stacja')}))
+const cele = computed(() =>
+  (pociag.value?.passengers ?? []).toSorted((a, b) => b[1] - a[1]).map(([to, n]) => ({to, n, nazwa: nazwaCelu(to)}))
 )
+/** Na telefonie jeden cel, ale z całą nazwą: z dwóch zostawało „D.” i „Ponied…” */
+const dokadJada = computed(() => cele.value.slice(0, uklad.ciasno ? 1 : 3))
+const pozostali = computed(() => cele.value.slice(dokadJada.value.length))
 
 const KIERUNKI = [
   {v: -1, znak: 'lewo', nazwa: tr('W lewo')},
@@ -74,7 +74,7 @@ function rozejrzyj(): void {
     stacja: station && {
       nazwa: station.info.name,
       far: Math.max(0, station.far),
-      wysiada: (t.passengers ?? []).reduce((n, g) => n + (g[0] === station.info.town || g[0] === -station.info.id ? g[1] : 0), 0)
+      wysiada: (t.passengers ?? []).reduce((n, g) => n + (g[0] === station.info.town || Math.abs(g[0]) === station.info.id ? g[1] : 0), 0)
     },
     rozjazd: junction && junction.far > 0 && junction.far < ZASIEG ? junction.far : null,
     koniec: end !== null && end > 0 && end < ZASIEG ? end : null
@@ -185,6 +185,9 @@ const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
           <Zapelnienie v-else :ile="ludzi" :miejsc="pociag.seats" slowo />
         </button>
         <span v-for="d in dokadJada" :key="d.to" class="cel"><i>{{ d.nazwa }}</i> <b class="liczba">{{ d.n }}</b></span>
+        <span v-if="pozostali.length" class="cel" :title="pozostali.map(d => `${d.nazwa} ${d.n}`).join(', ')">
+          <b class="liczba">+{{ pozostali.reduce((s, d) => s + d.n, 0) }}</b>
+        </span>
         <span v-if="razem" class="zaplata liczba">{{ tr('ok. {cena}', {cena: kwota(razem)}) }}</span>
       </div>
 
@@ -390,6 +393,10 @@ const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
   display: flex;
   gap: 5px;
   min-width: 0;
+}
+
+.cel:not(:has(i)) {
+  flex: none;
 }
 
 /* Skraca się nazwa, a liczba zostaje cała */

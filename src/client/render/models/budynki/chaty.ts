@@ -12,6 +12,8 @@ import {
   glass,
   lawn,
   neon,
+  ogien,
+  OGIEN,
   nth,
   on,
   pane,
@@ -572,7 +574,7 @@ export const namiot = odmiany(
       const a = (i / 6) * Math.PI * 2
       s.box(ox + Math.cos(a) * 0.075, 0, oz + Math.sin(a) * 0.075, 0.035, 0.028, 0.035, '#8d877e', {taper: 0.7})
     }
-    neon(
+    ogien(
       s,
       q =>
         q.lathe(
@@ -600,7 +602,7 @@ export const namiot = odmiany(
     slupek(s, 0.44, 0.42, 0.36)
     sznur(s, [0.44, 0.34, 0.42], [0.44, 0.34, -0.1], v + 5, 4)
     slupek(s, 0.44, -0.1, 0.36)
-    shine(s, ox, oz, 0.9, '#ff9a4a', 0.8)
+    shine(s, ox, oz, 0.9, OGIEN, 0.8)
   },
   true
 )

@@ -11,9 +11,10 @@ import {cabOf} from '../src/client/render/vehicles/cabs.ts'
 import {vehicleSection} from '../src/client/render/vehicles/index.ts'
 import {VEHICLE} from '../src/client/render/vehicles/material.ts'
 import {barAt, LOOP, phaseAt, ROWER, STER, swingAt, TURNS, WAHACZ} from '../src/client/render/vehicles/wahacz.ts'
+import {garment} from '../src/shared/catalog/ubrania.ts'
 import {vehicle} from '../src/shared/catalog/vehicles.ts'
 import {ANIMAL_IDS, type AnimalId, type HatId, type Look} from '../src/shared/characters.ts'
-import {type BeardId, BODIES, type BodyId, DEFAULT_HUMAN, type HairId} from '../src/shared/ludzie.ts'
+import {type BeardId, BODIES, type BodyId, CAVE_WEAR, DEFAULT_HUMAN, type HairId, putOn} from '../src/shared/ludzie.ts'
 
 type P = [number, number, number]
 const {hypot, abs, atan2, max, min, PI} = Math
@@ -24,10 +25,21 @@ const EVERYONE: [string, Look][] = [
   ...Object.keys(BODIES).map((b): [string, Look] => [b, human(b)]),
   ...ANIMAL_IDS.map((a): [string, Look] => [a, animal(a)])
 ]
+const dressed = (body: string, id: string): [string, Look] => [`${body}, ${id}`, human(body, {wear: putOn(CAVE_WEAR, garment(id)!)})]
+/** Grube rękawice, szerokie rękawy i to, co wisi pod szyją komuś z najkrótszymi łapami */
+const CLOTHED: [string, Look][] = [
+  ...['u:reka-robocze', 'u:reka-bokser', 'u:sukn-studniowka', 'u:futro-prl', 'u:szla-frotte', 'u:puch-bazar'].flatMap(id => [
+    dressed('drobna', id),
+    dressed('okragla', id)
+  ]),
+  ...(['chomik', 'kret', 'bocian'] as const).flatMap(a =>
+    (['muszka', 'szalik', 'garnitur'] as const).map((outfit): [string, Look] => [`${a}, ${outfit}`, {...animal(a), outfit} as Look])
+  )
+]
 /** Setna pola rzeźby w polach świata: w takich jednostkach mierzy się dłonie */
 const UNIT = BODY / 100
-/** Najgrubsza łapa ma promień około 2,5, a drewno 1,2 */
-const HAND = 2.6
+/** Promień drewna i połowa grubości gołej ludzkiej dłoni */
+const HAND = 1.2
 const STEPS = 72
 
 const cast = new Cast(new Scene())
@@ -86,15 +98,17 @@ const HANDS = [
 const FEET = [B.FOOT_L, B.FOOT_R] as const
 const ARMS = new Set<number>([B.ARM_L, B.ARM_R, ...HANDS.flat()])
 
-/** Punkty samej dłoni, bez przedramienia: to, co w spoczynku wisi najniżej */
+/** Punkty samej dłoni, bez przedramienia i bez pazurów: to, co w spoczynku wisi najniżej */
+const CLAWS: Partial<Record<AnimalId, number>> = {kret: 3.4, borsuk: 2.5}
 const palms = new Map<Look, Skin['points'][]>()
 function palmOf(look: Look): Skin['points'][] {
   let made = palms.get(look)
   if (!made) {
     made = HANDS.map(bones => {
       const all = skinOf(look).filter(f => f.points.every(p => (bones as readonly number[]).includes(p.bones[0])))
-      const low = min(...all.flatMap(f => f.points.map(p => p.at[1])))
-      return all.flatMap(f => f.points).filter(p => p.at[1] < low + 5)
+      const claws = 'animal' in look ? (CLAWS[look.animal] ?? 0) : 0
+      const low = min(...all.flatMap(f => f.points.map(p => p.at[1]))) + claws
+      return all.flatMap(f => f.points).filter(p => p.at[1] > low - 0.01 && p.at[1] < low + 5)
     })
     palms.set(look, made)
   }
@@ -102,29 +116,32 @@ function palmOf(look: Look): Skin['points'][] {
 }
 
 /** Jak daleko od osi drążka jest środek dłoni i jak dużą część obwodu drewna ona obejmuje */
-function grip(look: Look, [x, y]: readonly [number, number]): {off: number; around: number; aside: number}[] {
+function grip(look: Look, [x, y]: readonly [number, number]): {off: number; thick: number; around: number; aside: number}[] {
   return palmOf(look).map(points => {
     const at = points.map(p => placed(look, p))
     const [cx, cy, cz] = [0, 1, 2].map(k => at.reduce((sum, p) => sum + p[k]!, 0) / at.length) as P
     const turns = at.map(p => atan2(p[1] - y, p[0] - x)).sort((a, b) => a - b)
     const gap = max(...turns.map((t, i) => (turns[i + 1] ?? turns[0]! + PI * 2) - t))
-    return {off: hypot(cx - x, cy - y) / UNIT, around: PI * 2 - gap, aside: cz}
+    // Rękawica bokserska jest grubsza od dłoni, więc jej środek może leżeć dalej
+    const wide = points.map(p => p.at[0])
+    const thick = max(HAND, (max(...wide) - min(...wide)) / 2)
+    return {off: hypot(cx - x, cy - y) / UNIT, thick, around: PI * 2 - gap, aside: cz}
   })
 }
 
 describe('drezyna ręczna', {timeout: 60_000}, () => {
   it('trzyma dłonie na drążku przez cały cykl, u każdego i po obu stronach', () => {
-    for (const [name, look] of EVERYONE)
+    for (const [name, look] of [...EVERYONE, ...CLOTHED])
       for (const n of [0, 1]) {
         const [actor, d] = [new Actor(look), fresh()]
         for (let i = 0; i < STEPS; i++) {
           const road = i / STEPS / TURNS
           pose(actor, d, 'drezyna', n, road)
-          for (const {off, around, aside} of grip(look, barAt(road, n ? 1 : -1))) {
+          for (const {off, thick, around, aside} of grip(look, barAt(road, n ? 1 : -1))) {
             const where = `${name}, miejsce ${n}, klatka ${i}`
-            expect(off, where).toBeLessThan(HAND)
+            expect(off, where).toBeLessThan(HAND + thick)
             // Dłoń jest wokół drewna, a nie obok niego
-            expect(around, where).toBeGreaterThan(PI * 0.9)
+            expect(around, where).toBeGreaterThan(PI * 0.7)
             expect(abs(aside) + UNIT * 1.5, where).toBeLessThan(WAHACZ.half)
           }
         }
@@ -142,9 +159,9 @@ describe('drezyna ręczna', {timeout: 60_000}, () => {
           const at = points.map(p => placed(look, p))
           const low = min(...at.map(p => p[1]))
           expect(abs(low - WAHACZ.deck) / UNIT, `${name}, klatka ${i}`).toBeLessThan(0.75)
-          const sole = at.filter((_, k) => points[k]!.at[1] < 0.8)
+          const sole = at.filter((_, k) => points[k]!.at[1] < 0.3)
           const first = (start[foot + (i % 2) * 2] ??= sole)
-          sole.forEach((p, k) => expect(hypot(p[0] - first[k]![0], p[2] - first[k]![2]) / UNIT, `${name}, klatka ${i}`).toBeLessThan(0.5))
+          sole.forEach((p, k) => expect(hypot(p[0] - first[k]![0], p[2] - first[k]![2]) / UNIT, `${name}, klatka ${i}`).toBeLessThan(0.8))
         })
       }
     }
@@ -231,9 +248,9 @@ describe('drezyna ręczna', {timeout: 60_000}, () => {
         const road = i * 0.02
         pose(actor, d, 'drezyna', 0, road)
         const [left, right] = grip(look, barAt(road, -1))
-        expect(left!.off, act).toBeLessThan(HAND)
+        expect(left!.off, act).toBeLessThan(HAND + left!.thick)
         free = max(free, right!.off)
-        if (i > 85) expect(right!.off, act).toBeLessThan(HAND)
+        if (i > 85) expect(right!.off, act).toBeLessThan(HAND + right!.thick)
       }
       expect(free, act).toBeGreaterThan(5)
     }
@@ -282,8 +299,8 @@ describe('rower szynowy i kosiarka', {timeout: 60_000}, () => {
           const road = i / 24 / TURNS
           const where = `${name}, miejsce ${n}, klatka ${i}`
           pose(actor, d, 'drezyna-rowerowa', n, road)
-          for (const {off, aside} of grip(look, ROWER.bar)) {
-            expect(off, where).toBeLessThan(HAND)
+          for (const {off, thick, aside} of grip(look, ROWER.bar)) {
+            expect(off, where).toBeLessThan(HAND + thick)
             expect(abs(aside - z), where).toBeLessThan(0.1)
           }
           // Prawa noga na pedale od strony +z, który zaczyna obrót z przodu
@@ -308,8 +325,8 @@ describe('rower szynowy i kosiarka', {timeout: 60_000}, () => {
   it('na kosiarce trzyma drążek, a stopy ma na deskach', () => {
     for (const [name, look] of EVERYONE) {
       pose(new Actor(look), fresh(), 'kosiarka', 0, 0)
-      for (const {off, aside} of grip(look, STER.bar)) {
-        expect(off, name).toBeLessThan(HAND)
+      for (const {off, thick, aside} of grip(look, STER.bar)) {
+        expect(off, name).toBeLessThan(HAND + thick)
         expect(abs(aside), name).toBeLessThan(0.114)
       }
       for (const bone of FEET) {

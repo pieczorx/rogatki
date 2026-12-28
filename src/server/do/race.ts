@@ -97,7 +97,7 @@ export function checkFinish(g: Game, p: Player): void {
   const old = records[pair]
   const best = !old || r.time < old.time
   if (best) {
-    records[pair] = {name: p.name, time: r.time, country: p.country ?? ''}
+    records[pair] = {name: p.name, time: r.time, country: p.country ?? '', by: p.id}
     g.world.note('wyscigi', records)
   }
   // Po gołoledzi mało kto dobiega, więc nagroda jest większa
@@ -121,7 +121,7 @@ export function stepRaces(g: Game): void {
       if (r.time !== null) continue
       const p = g.sessions.get(r.id)?.player
       if (!p) drop(g, race, r.id)
-      else if (p.riding !== null || p.auto !== null) {
+      else if (p.riding !== null || p.auto !== null || p.statek !== null) {
         drop(g, race, r.id)
         g.toast(p, 'Pociągiem to żaden wyścig', 'zle')
       } else if (!started && race.start - g.time <= 1000 && far(p, race.from) > RACE_START_REACH) {

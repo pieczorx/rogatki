@@ -6,7 +6,7 @@ import {EVENTS, planFor, weatherNow} from '../../../shared/events.ts'
 import {growsNow} from '../../../shared/finds.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {railState, troubleAt} from '../../../shared/seasons.ts'
-import {auraAt, nadchodzi, trwa as dzialaTu, zjawisko} from '../../../shared/skutki.ts'
+import {auraAt, nadchodzi, opisOf, trwa as dzialaTu} from '../../../shared/skutki.ts'
 import {party} from '../../party.ts'
 import {actions, serverNow, ui} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
@@ -65,12 +65,14 @@ const stopnie = computed(() => Math.round(auraAt(ui.land, teraz.value).temp))
 const dziala = computed(() =>
   dzialaTu(ui.land, teraz.value)
     .slice(0, 4)
-    .map(id => ({id, ...zjawisko(id)}))
+    .map(id => ({id, ...opisOf(id, ui.land, teraz.value)}))
 )
 /** Zapowiedź liczy kilkadziesiąt chwil naprzód, więc odświeża się co dziesięć sekund, a nie co sekundę */
 const chwila = computed(() => Math.floor(teraz.value / 10_000) * 10_000)
 const zapowiedz = computed(() => nadchodzi(ui.land, chwila.value).slice(0, 3))
-const zaraz = computed(() => zapowiedz.value.map(({id, at}) => ({id, za: minut(Math.max(1000, at - teraz.value)), ...zjawisko(id)})))
+const zaraz = computed(() =>
+  zapowiedz.value.map(({id, at}) => ({id, za: minut(Math.max(1000, at - teraz.value)), ...opisOf(id, ui.land, at)}))
+)
 
 const TORY: Record<ReturnType<typeof troubleAt>, string> = {
   brak: tr('Tory wolne'),
@@ -91,7 +93,7 @@ const tory = computed(() => {
   ]
   return {klopot, opis: TORY[klopot], skutek: skutki.filter(Boolean).join(', ')}
 })
-const rosnie = computed(() => growsNow(teraz.value))
+const rosnie = computed(() => growsNow(ui.land, teraz.value))
 const zostalo = computed(() => minut(SEASON_MS - (teraz.value % SEASON_MS)))
 const KOLOR: Record<Season, string> = {wiosna: '#a9dc74', lato: '#ffd24a', jesien: '#f0954a', zima: '#cfe4f6'}
 </script>

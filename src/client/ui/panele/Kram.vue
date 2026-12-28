@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
+import {pocketWorth} from '../../../shared/finds.ts'
+import {TRADERS} from '../../../shared/handel.ts'
 import {isWear, type ItemType, ITEMS, tryOn, usable, wearable, whatFor} from '../../../shared/catalog/rzeczy.ts'
 import {garment} from '../../../shared/catalog/ubrania.ts'
 import type {GearId} from '../../../shared/characters.ts'
@@ -54,7 +56,22 @@ const MARKIZY: Record<string, string> = {
   zegarmistrz: '#2b2f45',
   'dom-mody': '#2b2f45',
   delikatesy: '#4a2f52',
-  'poczta-paczki': '#e0a21c'
+  'poczta-paczki': '#e0a21c',
+  paczkarnia: '#ef8a3a',
+  rozek: '#e58aa4',
+  kwiaciarnia: '#45a772',
+  ogrodniczy: '#45a772',
+  pasieka: '#e0a21c',
+  lemoniada: '#e0a21c',
+  wrozka: '#6a4aa8',
+  dyskoteka: '#6a4aa8',
+  sushi: '#2b2f45',
+  bank: '#2b2f45',
+  kasyno: '#8c3f5a',
+  winiarnia: '#8c3f5a',
+  serwistel: '#3f78c4',
+  biuropodrozy: '#2f9aa0',
+  kosmodrom: '#3f78c4'
 }
 
 const polka = computed(() => (sklep.value?.items ?? []).flatMap(({id, price}) => (ITEMS.has(id) ? [{...ITEMS.get(id)!, price}] : [])))
@@ -83,6 +100,12 @@ async function wejdz(): Promise<void> {
   // Na dzień dobry leży coś, czego jeszcze nie ma i na co już wolno
   wybrane.value ??= (polka.value.find(i => !komplet(i) && !zamkniete(i)) ?? polka.value[0])?.id ?? null
 }
+
+// --- Znaleziska z kieszeni ---
+
+const skupuje = computed(() => sklep.value !== null && Object.hasOwn(TRADERS, sklep.value.type))
+const znaleziska = computed(() => pocketWorth(ui.me?.pocket ?? {}))
+const sztuk = computed(() => Object.values(ui.me?.pocket ?? {}).reduce((sum, n) => sum + n, 0))
 
 // --- Przymierzalnia ---
 
@@ -173,6 +196,13 @@ const uzyj = (): void => void act({t: 'uzyj', item: wybrane.value!})
         </button>
       </div>
 
+      <!-- Pieniądze za to, co się znalazło, są na samej górze: to pierwszy zarobek w grze -->
+      <button v-if="skupuje && znaleziska" type="button" class="skup" @click="act({t: 'sprzedaj-znaleziska', shop: id})">
+        <Ikona znak="zbierz" />
+        <span>{{ tr('Sprzedaj {n} {n|znalezisko|znaleziska|znalezisk}', {n: sztuk}) }}</span>
+        <b class="liczba">+{{ kwota(znaleziska) }}</b>
+      </button>
+
       <div v-if="strona === 'polki' && rzecz" class="lada">
         <div class="okaz">
           <div
@@ -198,6 +228,7 @@ const uzyj = (): void => void act({t: 'uzyj', item: wybrane.value!})
             <button v-else-if="rzecz.show" type="button" class="guzik pelny" data-start @click="uzyj">
               {{ ui.me?.show === rzecz.id ? tr('Schowaj') : tr('Pokaż wszystkim') }}
             </button>
+            <button v-else-if="usable(rzecz)" type="button" class="guzik pelny" data-start @click="uzyj">{{ tr('Użyj') }}</button>
           </div>
           <template v-else>
             <Bilet :opis="tr('Kup')" :cena="rzecz.price" :poziom="rzecz.level" :czeka="zajete" data-start @kup="kup" />
@@ -252,6 +283,38 @@ const uzyj = (): void => void act({t: 'uzyj', item: wybrane.value!})
   align-items: center;
   justify-content: center;
   gap: 7px;
+}
+
+.skup {
+  --ikona: 24px;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 11px;
+  min-height: 54px;
+  margin: 14px 14px 10px;
+  padding: 7px 16px 6px;
+  border: 0;
+  border-radius: 10px;
+  corner-shape: bevel;
+  background: var(--zolty);
+  color: var(--druk);
+  box-shadow: 0 4px 0 var(--zolty-c);
+  font: 740 22px/1 var(--napis);
+  text-align: left;
+}
+
+.skup:active {
+  translate: 0 3px;
+  box-shadow: 0 1px 0 var(--zolty-c);
+}
+
+.skup span {
+  flex: 1;
+}
+
+.skup b {
+  font-size: 27px;
 }
 
 /* Ściana sklepu w pasy, a pod nią drewniany blat */

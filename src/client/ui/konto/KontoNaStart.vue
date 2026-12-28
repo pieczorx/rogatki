@@ -1,0 +1,161 @@
+<script setup lang="ts">
+import {computed, nextTick, onMounted, useTemplateRef, watch} from 'vue'
+import {tr} from '../../../shared/i18n/tlumacz.ts'
+import {konto, mozna, zalogowane} from '../../konto.ts'
+import Ikona from '../Ikona.vue'
+import Logowanie from './Logowanie.vue'
+
+/** „Mam już konto” pod przyciskiem wejścia. Okno otwiera się też samo, gdy ktoś wraca od Google albo z listu. */
+const okno = useTemplateRef('okno')
+const znany = zalogowane()
+
+const tytul = computed(() =>
+  konto.krok === 'wybor'
+    ? tr('Dwie postacie')
+    : konto.krok === 'cudzy'
+      ? tr('Kod z listu')
+      : konto.krok === 'nieznane'
+        ? tr('Pierwszy raz?')
+        : tr('Wróć do swojej postaci')
+)
+
+async function pokaz(): Promise<void> {
+  await nextTick()
+  if (konto.okno && !okno.value?.open) {
+    okno.value?.showModal()
+    // Przeglądarka stawia fokus na pierwszym przycisku, czyli na krzyżyku
+    okno.value?.querySelector<HTMLElement>('button[data-start]')?.focus()
+  }
+  if (!konto.okno) okno.value?.close()
+}
+watch(() => konto.okno, pokaz)
+onMounted(pokaz)
+</script>
+
+<template>
+  <button v-if="mozna() && !znany" type="button" class="mam" @click="konto.okno = true">
+    <Ikona znak="klodka" /> {{ tr('Mam już konto') }}
+  </button>
+  <dialog
+    ref="okno"
+    class="okno"
+    data-nawigacja
+    :aria-label="tytul"
+    @close="konto.okno = false"
+    @click.self="konto.okno = false"
+    @keydown.esc.stop
+  >
+    <template v-if="konto.okno">
+      <header class="tablica">
+        <h2>{{ tytul }}</h2>
+        <button type="button" class="zamknij" :aria-label="tr('Zamknij')" @click="konto.okno = false"><Ikona znak="zamknij" /></button>
+      </header>
+      <div class="papier przewijane"><Logowanie /></div>
+    </template>
+  </dialog>
+</template>
+
+<style scoped>
+.mam {
+  --ikona: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  justify-self: center;
+  align-self: center;
+  min-height: 44px;
+  padding: 4px 16px;
+  border: 0;
+  background: none;
+  color: var(--granat);
+  font: 720 20px/1 var(--napis);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+
+/* Na dole telefonu stoją „Losuj” i „Graj”, więc odnośnik idzie nad szafę */
+.ciasno .mam {
+  order: -1;
+  min-height: 38px;
+  margin-bottom: -6px;
+}
+
+.mam:hover {
+  color: var(--granat-j);
+}
+
+.okno {
+  width: min(440px, 100vw - 24px);
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  padding: 0 0 8px;
+  overflow: visible;
+  border: 0;
+  background: none;
+  color: var(--druk);
+}
+
+.okno[open] {
+  display: flex;
+  flex-direction: column;
+  animation: wskocz 0.4s var(--sprezyna);
+}
+
+.okno::backdrop {
+  background: rgb(9 18 38 / 0.55);
+}
+
+@keyframes wskocz {
+  from {
+    translate: 0 40px;
+    opacity: 0;
+  }
+}
+
+header {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 64px;
+  padding: 9px 9px 9px 20px;
+}
+
+h2 {
+  font-size: 30px;
+  line-height: 0.95;
+}
+
+.zamknij {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 8px;
+  corner-shape: bevel;
+  background: transparent;
+  color: inherit;
+}
+
+.zamknij:hover {
+  background: rgb(255 255 255 / 0.18);
+}
+
+.papier {
+  min-height: 0;
+  margin: -5px 9px 0;
+  padding: 22px 17px 18px;
+  border-radius: 0 0 16px 16px;
+  corner-shape: bevel;
+  background: var(--biel);
+  box-shadow:
+    0 5px 0 var(--linia),
+    var(--cien);
+}
+</style>

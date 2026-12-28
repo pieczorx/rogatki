@@ -98,8 +98,9 @@ test('własna osada ma jedną poprawkę w cenie, a potem płaci jak każda', () 
       [0, -d]
     ] as const) {
       g.put(ania, h.x + dx, h.y + dy)
-      const r = g.game.act(ania.id, {t: 'zaloz-miasto', x: h.x + dx, y: h.y + dy, name: 'Aniowo'})
-      if (r.ok) id = r.id!
+      const r = g.game.act(ania.id, {t: 'budynek', type: 'papowka', x: h.x + dx, y: h.y + dy, name: 'Aniowo'})
+      const made = r.ok ? g.world.towns.get(g.world.buildings.get(r.id!)!.town!) : undefined
+      if (made?.name === 'Aniowo') id = made.id
       if (id) break
     }
   }

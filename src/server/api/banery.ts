@@ -1,19 +1,17 @@
-import {createHash, randomBytes} from 'node:crypto'
 import type {ServerResponse} from 'node:http'
 import {jestPowodem} from '../../shared/banery.ts'
 import {GRAFIKA_MAX} from '../../shared/catalog/tablice.ts'
-import {banersOf, dropDraft, infoOf, ownPicture, publicPicture, report, takeDown, upload} from '../banery.ts'
+import {banersOf, dropDraft, infoOf, notNow, ownPicture, publicPicture, report, takeDown, upload} from '../banery.ts'
+import {withdraw} from '../banery-czas.ts'
 import {KLUCZE} from '../klucze.ts'
 import {admin} from './admin.ts'
-import {Hamulec, skad} from './hamulec.ts'
+import {Hamulec, skad, skrotMiejsca} from './hamulec.ts'
 import {body, json, type Prosba, type Trasa} from './index.ts'
 
 const HOUR = 60 * 60_000
 const uploads = new Hamulec(30, HOUR)
 const uploadsFrom = new Hamulec(90, HOUR)
 const reports = new Hamulec(10, HOUR)
-/** Nowa przy każdym uruchomieniu, więc ze skrótu nie da się potem odgadnąć adresu */
-const SALT = randomBytes(16)
 
 /**
  * Cudza grafika to cudze bajty: przeglądarka ma je narysować albo wyrzucić, nigdy nie traktować jak strony.
@@ -42,9 +40,10 @@ export const banery: Trasa = ask => {
   if (pathname === '/api/banery/moje' && method === 'GET') return mine(ask)
   if (pathname === '/api/banery/zglos' && method === 'POST') return complain(ask)
   if (pathname === '/api/banery/wgraj' && method === 'POST') return put(ask)
-  const [, id, what] = /^\/api\/banery\/(\d{1,15})(?:\/(podglad|zdejmij))?$/.exec(pathname) ?? []
+  const [, id, what] = /^\/api\/banery\/(\d{1,15})(?:\/(podglad|zdejmij|odstap))?$/.exec(pathname) ?? []
   if (id && what === 'podglad' && method === 'GET') return preview(ask, Number(id))
   if (id && what === 'zdejmij' && method === 'POST') return fetchDown(ask, Number(id))
+  if (id && what === 'odstap' && method === 'POST') return undo(ask, Number(id))
   if (id && !what && method === 'DELETE') return remove(ask, Number(id))
   return false
 }
@@ -67,8 +66,10 @@ function picture(ask: Prosba): true {
 }
 
 function mine(ask: Prosba): true {
-  if (!ask.player) return no(ask, 401, NOBODY)
-  json(ask.res, 200, {banery: banersOf(ask.game, ask.player.id)})
+  const {game: g, player: p} = ask
+  if (!p) return no(ask, 401, NOBODY)
+  // Odmowę widać od razu, a nie dopiero po wgraniu grafiki
+  json(ask.res, 200, {banery: banersOf(g, p.id), odmowa: notNow(g, p, skrotMiejsca(ask.req))})
   return true
 }
 
@@ -80,7 +81,7 @@ async function put(ask: Prosba): Promise<true> {
   if (Number(req.headers['content-length'] ?? 0) > GRAFIKA_MAX) return no(ask, 413, 'Ta grafika nie pasuje. Wgraj ją jeszcze raz.')
   const file = await body(req, GRAFIKA_MAX)
   const id = url.searchParams.get('baner')
-  const made = upload(g, p, url.searchParams.get('typ') ?? '', file, id === null ? null : Number(id))
+  const made = upload(g, p, url.searchParams.get('typ') ?? '', file, id === null ? null : Number(id), skrotMiejsca(req))
   if (typeof made === 'string') return no(ask, 409, made)
   json(res, 200, {baner: infoOf(g, made)})
   return true
@@ -99,6 +100,16 @@ function fetchDown(ask: Prosba, id: number): true {
   return true
 }
 
+function undo(ask: Prosba, id: number): true {
+  if (!ask.player) return no(ask, 401, NOBODY)
+  const why = withdraw(ask.game, ask.player, id)
+  if (why) return no(ask, 409, why)
+  // Zwrot już ruszył, więc jego powód nie może przepaść razem z serwerem
+  ask.game.world.save()
+  json(ask.res, 200, {ok: true})
+  return true
+}
+
 function remove(ask: Prosba, id: number): true {
   if (!ask.player || !dropDraft(ask.game, ask.player, id)) return no(ask, 409, 'Tego banera nie da się teraz usunąć')
   json(ask.res, 200, {ok: true})
@@ -111,8 +122,7 @@ async function complain(ask: Prosba): Promise<true> {
   if (!reports.bierz(String(p.id))) return no(ask, 429, 'Za dużo prób naraz. Spróbuj za godzinę.')
   const {ozdoba, why} = (JSON.parse(String(await body(req, 1024))) ?? {}) as Record<string, unknown>
   if (typeof ozdoba !== 'number' || !jestPowodem(why)) return no(ask, 400, 'Wybierz, co jest nie tak')
-  const from = createHash('sha256').update(SALT).update(skad(req)).digest('hex').slice(0, 16)
-  const refused = report(g, p, ozdoba, why, from)
+  const refused = report(g, p, ozdoba, why, skrotMiejsca(req))
   if (refused) return no(ask, 409, refused)
   json(res, 200, {ok: true})
   return true

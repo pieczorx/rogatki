@@ -1,10 +1,10 @@
 import {BufferAttribute, BufferGeometry, type Camera, DirectionalLight, Mesh, MeshBasicMaterial, type Scene, type Sprite} from 'three'
 import {RUN_SPEED, WALK_SPEED} from '../../shared/balance.ts'
-import type {Look} from '../../shared/characters.ts'
+import {ANIMAL_IDS, FUR_COUNT, type Look} from '../../shared/characters.ts'
 import {DX, DY} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {planksAt} from '../../shared/pomosty.ts'
-import type {Effect} from '../../shared/protocol.ts'
+import type {Effect, TrainInfo} from '../../shared/protocol.ts'
 import {PERSON_TALL} from '../../shared/skala.ts'
 import {titleOf} from '../../shared/titles.ts'
 import {isRock, isWater} from '../../shared/worldgen.ts'
@@ -71,6 +71,8 @@ export class People {
   readonly #bits = new Bits()
   readonly #crowd: Crowd
   readonly #puppets = new Map<number, Puppet>()
+  /** Najęci maszyniści drezyn, według numeru pociągu */
+  readonly #hired = new Map<number, {actor: Actor; doing: Doing}>()
   readonly #probe: Mesh
   /** Własna postać rusza się od razu, więc nie czeka na sieć */
   readonly self = {x: 0, y: 0, moving: false, run: false}
@@ -79,6 +81,8 @@ export class People {
   #eyes = 0
   /** Czyjejś postaci nie widać, bo właśnie zbiera się do kupy */
   gone: number | null = null
+  /** Kto unosi się nad ziemią, na przykład na latającym dywanie, i jak wysoko */
+  readonly lifted = new Map<number, number>()
   /** Ktoś wpadł do wody; siła 0-1 */
   splashed: (x: number, y: number, force: number) => void = () => {}
   /** Czyjaś ręka weszła w wodę */
@@ -88,6 +92,8 @@ export class People {
   ride: (train: number, behind: number) => Seat | null = () => null
   /** Pierwszy człon pociągu, żeby załoga drezyny trzymała się tego, co naprawdę widać */
   car: Trains['car'] = () => null
+  /** Miejsce na pokładzie; podaje je ten, kto rysuje statki */
+  deck: (statek: number, player: number) => {x: number; y: number; z: number; yaw: number; sits: boolean} | null = () => null
 
   constructor(scene: Scene) {
     this.#scene = scene
@@ -197,7 +203,7 @@ export class People {
       const mine = w.info.id === me
       const p = this.#puppet(w, w.info.look)
       const {doing: d, actor} = p
-      d.scale = w.info.riding === null ? big : 1
+      d.scale = w.info.riding === null && w.info.statek == null ? big : 1
       d.swims = false
       let seat: Seat | null = null
       let roof: number | null = null
@@ -207,13 +213,16 @@ export class People {
         // Kto prowadzi, ten siedzi z przodu, choćby wsiadł ostatni
         const train = world.trains.get(w.info.riding)
         const drives = train?.driver?.kind === 'gracz' ? train.driver.id : null
-        const at = w.info.id === drives ? 0 : drives === null ? n : n - (seated.get(w.info.riding) ?? 0) + 1
+        const free = drives === null && !(train && this.#pumped(train))
+        const at = w.info.id === drives ? 0 : free ? n : n - (seated.get(w.info.riding) ?? 0) + 1
         if (w.info.id === drives) seated.set(w.info.riding, 1)
         const place = train && at < 6 ? seatOf(train.cars, at) : null
         seat = place && this.ride(w.info.riding, place.behind)
         if (!seat || !place) return
         roof = place.how === 'dach' ? place.floor : null
         this.#sit(p, w, seat, place)
+      } else if (w.info.statek != null) {
+        if (!this.#board(p, w)) return
       } else this.#go(p, w, mine, dt)
       shown.add(w.info.id)
 
@@ -252,11 +261,44 @@ export class People {
       if (p.title) this.#write(p.title, d.x, top - tall * 0.05, d.z, tall * 0.62)
     })
     for (const id of this.#puppets.keys()) if (!shown.has(id)) this.#remove(id)
+    for (const id of this.#hired.keys()) if (!world.trains.has(id)) this.#hired.delete(id)
+    for (const [id, t] of world.trains) if (this.#pumped(t)) this.#hire(id, t, dt)
     this.#crowd.update(dt, focusX, focusY, big)
     this.#bits.update(dt)
     this.#bits.draw(cast, yaw)
     this.#rings.update(dt)
     cast.end(dt)
+  }
+
+  /** Czy na odkrytej drezynie pracuje najęty maszynista */
+  #pumped(t: TrainInfo): boolean {
+    return t.driver?.kind === 'maszynista' && !!seatOf(t.cars, 0).deck
+  }
+
+  /** W zwykłym pociągu maszynista jest częścią modelu, ale przy wahaczu musi się ruszać, bo inaczej belka pompowałaby się sama */
+  #hire(id: number, t: TrainInfo, dt: number): void {
+    const car = this.car(id)
+    if (!car) return
+    let h = this.#hired.get(id)
+    if (!h) {
+      const look: Look = {
+        animal: ANIMAL_IDS[id % ANIMAL_IDS.length]!,
+        fur: id % FUR_COUNT,
+        hat: 'konduktor',
+        glasses: 'brak',
+        outfit: 'maszynista'
+      }
+      this.#hired.set(id, (h = {actor: new Actor(look, id), doing: {x: 0, y: 0, z: 0, speed: 0}}))
+    }
+    const {actor, doing: d} = h
+    actor.board(d, seatOf(t.cars, 0), car.matrix, car.road, car.v)
+    const far = this.#crowd.far(d.x, d.y, d.z)
+    if (far > this.#crowd.shade * 2 || !this.#crowd.sees(d.x, d.y, d.z)) return
+    d.far = far > 40
+    d.lite = far > this.#crowd.detail * 1.7
+    actor.update(dt, d)
+    this.#cast.dim = far > this.#crowd.shade
+    actor.draw(this.#cast, d)
   }
 
   #write(sprite: Sprite, x: number, y: number, z: number, tall: number): void {
@@ -319,7 +361,7 @@ export class People {
     }
     p.footing = footing
     p.drop *= exp(-dt * 8)
-    return level + p.drop
+    return level + p.drop + (d.swims ? 0 : (this.lifted.get(w.info.id) ?? 0))
   }
 
   /** Kropla po kropli i kręgi: skok do wody, a z większą siłą fala */
@@ -374,6 +416,24 @@ export class People {
     d.gear = d.activity = null
     d.run = false
     d.water = null
+  }
+
+  /** Stoi na pokładzie i kołysze się razem z nim; false = pod pokładem */
+  #board(p: Puppet, w: Walker): boolean {
+    const at = this.deck(w.info.statek!, w.info.id)
+    if (!at) return false
+    const {doing: d, actor} = p
+    d.x = w.x = w.tx = p.lastX = at.x
+    d.z = w.y = w.ty = p.lastY = at.z
+    d.y = at.y - (at.sits ? actor.seat : 0)
+    d.yaw = at.yaw
+    d.speed = p.speed = 0
+    d.seat = at.sits ? 'siedzi' : null
+    d.gear = d.activity = null
+    d.run = false
+    d.water = null
+    p.footing = null
+    return true
   }
 
   // --- Drobiazgi wokół postaci ---

@@ -3,147 +3,38 @@ import {barAt, phaseAt, ROWER, STER, WAHACZ} from '../vehicles/wahacz.ts'
 import type {Doing} from './actor.ts'
 import {B} from './bones.ts'
 import type {Figure} from './figure.ts'
-import {mood} from './moves.ts'
-import {CHANNELS, type Pose, type Side} from './pose.ts'
+import {both, mood} from './moves.ts'
+import {CHANNELS, type Pose} from './pose.ts'
+import {
+  angles,
+  apply,
+  back,
+  columns,
+  cross,
+  grasp,
+  jointOf,
+  type Limbs,
+  type M3,
+  limbsOf,
+  pitch,
+  sum,
+  swing,
+  times,
+  trunk,
+  unit,
+  type V3
+} from './rece.ts'
 import type {Seating} from './seating.ts'
 
 // Załoga drezyn. Tu nie ma kątów na oko: dłoń leży na drążku, a stopa na desce, i dopiero z tego wychodzi, jak zgina się
 // reszta ciała. Dlatego pasuje każdemu, od kreta po strzelistego człowieka. Miary w setnych pola rzeźby, oś Z do przodu.
 
-const {sin, cos, asin, acos, atan2, hypot, abs, max, min, sign, PI} = Math
-type V3 = readonly [number, number, number]
-/** Macierz obrotu wierszami */
-type M3 = readonly [number, number, number, number, number, number, number, number, number]
+const {sin, cos, hypot, abs, max, min, sign, PI} = Math
 
-const unit = ([x, y, z]: V3): V3 => {
-  const l = hypot(x, y, z) || 1
-  return [x / l, y / l, z / l]
-}
-const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
-const apply = (m: M3, [x, y, z]: V3): V3 => [m[0] * x + m[1] * y + m[2] * z, m[3] * x + m[4] * y + m[5] * z, m[6] * x + m[7] * y + m[8] * z]
-const columns = (a: V3, b: V3, c: V3): M3 => [a[0], b[0], c[0], a[1], b[1], c[1], a[2], b[2], c[2]]
-const column = (m: M3, k: 0 | 1 | 2): V3 => [m[k], m[k + 3]!, m[k + 6]!]
-const times = (a: M3, b: M3): M3 => columns(apply(a, column(b, 0)), apply(a, column(b, 1)), apply(a, column(b, 2)))
-/** Odwrotność obrotu to zamiana wierszy z kolumnami */
-const back = (m: M3): M3 => [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]]
-const pitch = (a: number): M3 => [1, 0, 0, 0, cos(a), -sin(a), 0, sin(a), cos(a)]
-/** Najkrótszy obrót z kierunku `a` na `b` */
-function swing(a: V3, b: V3): M3 {
-  const [p, q] = [unit(a), unit(b)]
-  const [x, y, z] = cross(p, q)
-  const c = p[0] * q[0] + p[1] * q[1] + p[2] * q[2]
-  const k = 1 / max(1e-6, 1 + c)
-  return [
-    x * x * k + c,
-    x * y * k - z,
-    x * z * k + y,
-    x * y * k + z,
-    y * y * k + c,
-    y * z * k - x,
-    x * z * k - y,
-    y * z * k + x,
-    z * z * k + c
-  ]
-}
-/** Kąty kości z macierzy, w kolejności, w której składa je `matrix` z pose.ts */
-const angles = (m: M3): V3 => [asin(max(-1, min(1, -m[5]))), atan2(m[2], m[8]), atan2(m[3], m[4])]
-const sum = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
-
-const jointOf = (fig: Figure, bone: number): V3 => {
-  const i = bone * 3
-  return [fig.pivot[i]! * 100, fig.pivot[i + 1]! * 100, fig.pivot[i + 2]! * 100]
-}
-const both = (draw: (s: Side) => void): void => {
-  draw(1)
-  draw(-1)
-}
-
-// --- Miary postaci ---
-
-interface Limbs {
-  /** Od barku do łokcia, od łokcia do środka drążka i najdalszy sięg */
-  upper: V3
-  fore: V3
-  reach: number
-  /** Jak szeroko trzyma: łokcie muszą minąć brzuch */
-  wide: number
-  hips: V3
-  chest: V3
-  shoulder: V3
-  /** Od biodra do kostki */
-  leg: number
-}
-const known = new WeakMap<Figure, Limbs>()
-function limbsOf(fig: Figure): Limbs {
-  let made = known.get(fig)
-  if (!made) {
-    const [shoulder, elbow] = [jointOf(fig, B.ARM_L), jointOf(fig, B.HAND_L)]
-    const upper = sum(elbow, shoulder, -1)
-    const fore = sum([fig.grip[0] * 100, fig.grip[1] * 100, fig.grip[2] * 100], elbow, -1)
-    const long = hypot(...upper)
-    const out = long * sin(min(0.5, fig.rest * 0.45))
-    made = {
-      upper,
-      fore,
-      reach: Math.sqrt(long * long - out * out) + hypot(fore[0], fore[1]),
-      wide: shoulder[0] + out,
-      hips: jointOf(fig, B.ROOT),
-      chest: jointOf(fig, B.CHEST),
-      shoulder,
-      leg: jointOf(fig, B.LEG_L)[1] - jointOf(fig, B.FOOT_L)[1]
-    }
-    known.set(fig, made)
-  }
-  return made
-}
-
-// --- Ręce i nogi do celu ---
-
-/** Punkt i obrót tułowia w tej pozie; liczy się tylko pochylenie, bo przy drążku nikt się nie skręca */
-function trunk(p: Pose, l: Limbs): {hips: V3; low: M3; chest: V3; high: M3} {
-  const {v} = p
-  const at = (bone: number, k: number): number => v[bone * CHANNELS + k]!
-  const hips = sum(l.hips, [at(B.ROOT, 3), at(B.ROOT, 4), at(B.ROOT, 5)])
-  const low = pitch(at(B.ROOT, 0))
-  const chest = sum(hips, apply(low, sum(l.chest, l.hips, -1)))
-  return {hips, low, chest, high: pitch(at(B.ROOT, 0) + at(B.CHEST, 0))}
-}
-
-/** O ile palce zawijają się wokół drewna */
-const CURL = 1.65
-
-/**
- * Obie dłonie na poprzecznym drążku na wysokości `y` i `z` przed stopami. Dłoń kładzie się na nim z góry, a łokieć wypada
- * tam, gdzie musi. Wołać, gdy tułów stoi już w swojej pozie. `x` zwęża albo rozszerza chwyt.
- */
-function grasp(p: Pose, fig: Figure, y: number, z: number, x?: number): void {
-  const l = limbsOf(fig)
-  const {chest, high} = trunk(p, l)
-  const [gx, gy, gz] = l.fore
-  // Nadgarstek jest nad drążkiem, a nie w jego środku, więc przedramię działa jak trochę dłuższa, przekręcona kość
-  const fore = hypot(gx, gy)
-  const skew = atan2(-gx, -gy)
-  both(s => {
-    const grip: V3 = [s * (x ?? l.wide), y, z]
-    const shoulder = sum(chest, apply(high, sum([s * l.shoulder[0], l.shoulder[1], l.shoulder[2]], l.chest, -1)))
-    const aside = grip[0] + s * gz - shoulder[0]
-    const upper = Math.sqrt(max(0.5, hypot(...l.upper) ** 2 - aside * aside))
-    const [wy, wz] = [shoulder[1] - grip[1], shoulder[2] - grip[2]]
-    const far = hypot(wy, wz)
-    const open = acos(max(-1, min(1, (fore * fore + far * far - upper * upper) / (2 * fore * max(0.01, far)))))
-    // Z dwóch rozwiązań bierzemy łokieć pod linią bark–drążek
-    const lean = atan2(-wz, wy) + open + skew
-    // Osie dłoni: kciuk do środka, grzbiet do góry, palce od siebie
-    const down: V3 = [0, -cos(lean), sin(lean)]
-    const thumb: V3 = [-s, 0, 0]
-    const hand = columns(cross(sum([0, 0, 0], down, -1), thumb), sum([0, 0, 0], down, -1), thumb)
-    const elbow = sum(grip, apply(hand, [s * gx, gy, gz]), -1)
-    const bone: V3 = [s * l.upper[0], l.upper[1], l.upper[2]]
-    const arm = times(swing(apply(hand, bone), sum(elbow, shoulder, -1)), hand)
-    const [a, h] = s > 0 ? [B.ARM_L, B.HAND_L] : [B.ARM_R, B.HAND_R]
-    p.turn(a, ...angles(times(back(high), arm))).turn(h, ...angles(times(back(arm), hand)))
-    p.turn(s > 0 ? B.FINGERS_L : B.FINGERS_R, 0, 0, -s * CURL)
-  })
+/** Obie dłonie na poprzecznym drążku na wysokości `y` i `z` przed stopami, tak szeroko, żeby łokcie minęły brzuch */
+function hold(p: Pose, fig: Figure, y: number, z: number): void {
+  const body = trunk(p, fig)
+  both(s => void grasp(p, fig, body, s, [s * limbsOf(fig).wide, y, z]))
 }
 
 /**
@@ -152,7 +43,7 @@ function grasp(p: Pose, fig: Figure, y: number, z: number, x?: number): void {
  */
 function plant(p: Pose, fig: Figure, left: V3, right: V3): void {
   const l = limbsOf(fig)
-  const {hips, low} = trunk(p, l)
+  const {hips, low} = trunk(p, fig)
   const ankle = jointOf(fig, B.FOOT_L)[1]
   both(s => {
     const [thigh, foot] = s > 0 ? [B.LEG_L, B.FOOT_L] : [B.LEG_R, B.FOOT_R]
@@ -200,7 +91,7 @@ function farAt(l: Limbs, hips: V3, a: number, y: number, z: number): number {
 /** Pochyla tułów tylko tyle, żeby bark znalazł się `want` od drążka, a twarz zostawia zwróconą przed siebie */
 function lean(p: Pose, fig: Figure, y: number, z: number, want: number): void {
   const l = limbsOf(fig)
-  const {hips} = trunk(p, l)
+  const {hips} = trunk(p, fig)
   const far = (a: number): number => farAt(l, hips, a, y, z)
   let to: number = BEND[0]
   if (far(to) > want) {
@@ -220,19 +111,29 @@ function lean(p: Pose, fig: Figure, y: number, z: number, want: number): void {
     .turn(B.HEAD, 0.03 - to * 0.82)
 }
 
+/** O ile drążek na (y, z) wchodzi w przód kości `bone`, która stoi w `at` obrócona o `turn`; `line` to zarys przodu od `from` do `to` */
+function inside(fig: Figure, bone: number, at: V3, turn: M3, line: Float32Array, y: number, z: number, from = 0, to = line.length): number {
+  const [, by, bz] = sum(apply(back(turn), sum([0, y, z], at, -1)), jointOf(fig, bone))
+  // Im dalej od drążka w pionie, tym mniej dany punkt się liczy, więc ciało ustępuje wcześniej i bez szarpnięcia
+  let out = -99
+  for (let level = from; level < to; level++) out = max(out, line[level]! - max(0, abs(by - level) - 2.2) * 1.3)
+  return max(0, out + 1.9 - bz)
+}
+
+/** Cofa biodra, gdy muszka, szalik albo brzuch zaczepiłyby o drążek */
+function shy(p: Pose, fig: Figure, y: number, z: number): void {
+  const {hips, low, chest, high} = trunk(p, fig)
+  const {body} = fig.front
+  const waist = Math.round(limbsOf(fig).chest[1])
+  p.shift(B.ROOT, 0, 0, -max(inside(fig, B.ROOT, hips, low, body, y, z, 0, waist), inside(fig, B.CHEST, chest, high, body, y, z, waist)))
+}
+
 /** Cofa brodę, gdy drążek przechodzi tuż przed twarzą */
 function duck(p: Pose, fig: Figure, y: number, z: number): void {
-  const l = limbsOf(fig)
-  const {chest, high} = trunk(p, l)
-  const head = jointOf(fig, B.HEAD)
+  const {chest, high} = trunk(p, fig)
   const nod = pitch(p.v[B.HEAD * CHANNELS]!)
-  const at = sum(chest, apply(high, sum(head, l.chest, -1)))
-  const [, by, bz] = sum(apply(back(times(high, nod)), sum([0, y, z], at, -1)), head)
-  // Im dalej od belki w pionie, tym mniej dany punkt się liczy, więc głowa rusza wcześniej i bez szarpnięcia
-  let out = -99
-  fig.front.head.forEach((far, level) => (out = max(out, far - max(0, abs(by - level) - 2.2) * 1.3)))
-  const near = max(0, out + 1.9 - bz)
-  const [, up, ahead] = apply(nod, [0, 0, -near])
+  const at = sum(chest, apply(high, sum(jointOf(fig, B.HEAD), limbsOf(fig).chest, -1)))
+  const [, up, ahead] = apply(nod, [0, 0, -inside(fig, B.HEAD, at, times(high, nod), fig.front.head, y, z)])
   p.shift(B.HEAD, 0, up, ahead)
 }
 
@@ -271,11 +172,17 @@ export function pump(p: Pose, fig: Figure, road: number, half: boolean, size: nu
   const down = l.leg * (0.02 + crouchOf(fig, size) * low * low)
   p.shift(B.ROOT, 0, sin(t * 2 + seed) * calm * 0.06 - down, closer * high * high - l.leg * BACK * low)
   // Ręce są prawie proste, gdy pchają i gdy ciągną, a w połowie drogi luźniejsze
-  lean(p, fig, y, z, l.reach * (0.9 + 0.075 * (high - low) ** 2))
+  const arms = l.reach * (0.9 + 0.075 * (high - low) ** 2)
+  lean(p, fig, y, z, arms)
+  // Cofnięty musi się bardziej pochylić, żeby sięgnąć, więc jedno i drugie dociera się po trochu
+  for (let i = 0; i < 3; i++) {
+    shy(p, fig, y, z)
+    lean(p, fig, y, z, arms)
+  }
   const step = l.leg * 0.2
   const foot = jointOf(fig, B.LEG_L)[0] + 0.35
   plant(p, fig, [foot, 0, step], [-foot, 0, -step])
-  grasp(p, fig, y, z)
+  hold(p, fig, y, z)
   rest(p, calm, t, seed)
   duck(p, fig, y, z)
   mood(p, low > 0.55 ? 'wysilek' : 'radosc', 0.8 * (1 - calm * 0.6))
@@ -301,7 +208,7 @@ export function pedalCar(p: Pose, fig: Figure, road: number, size: number, calm:
   }
   const [left, right] = [foot(PI), foot(0)]
   plant(p, fig, left, [-right[0], right[1], right[2]])
-  grasp(p, fig, y, z)
+  hold(p, fig, y, z)
   rest(p, calm, t, seed)
   mood(p, 'radosc', 0.7)
 }
@@ -314,7 +221,7 @@ export function mow(p: Pose, fig: Figure, size: number, calm: number, t: number,
   const [floor, ahead] = seen(fig, [bench[0] + 0.05, WAHACZ.deck], bench, size)
   const foot = jointOf(fig, B.LEG_L)[0] + 0.5
   plant(p, fig, [foot, floor, ahead], [-foot, floor, ahead])
-  grasp(p, fig, y, z)
+  hold(p, fig, y, z)
   rest(p, calm, t, seed)
   mood(p, 'luz', 0.8)
 }

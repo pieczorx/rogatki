@@ -1,26 +1,25 @@
-import {FOUND_COST, FOUND_SPACING, MAYOR_VALUE, PLOT} from '../../shared/balance.ts'
+import {MAYOR_VALUE, PLOT} from '../../shared/balance.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
-import {chunkAt, distance, DX, DY, SIDES} from '../../shared/geo.ts'
-import {COBBLES, improves} from '../../shared/drogi.ts'
+import {chunkAt} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
+import {foundingPlots} from '../../shared/miasta.ts'
+import {villageName} from '../../shared/names.ts'
 import {NAME_LIMIT} from '../../shared/nazwy.ts'
-import type {RankingRow, TownDetails} from '../../shared/protocol.ts'
+import type {Place, RankingRow, TownDetails} from '../../shared/protocol.ts'
 import {fold} from '../../shared/slownictwo.ts'
-import {isBuildable, Terrain} from '../../shared/worldgen.ts'
-import {landPrice, plotAt, quotePlots} from '../../shared/ziemia.ts'
+import {landPrice} from '../../shared/ziemia.ts'
 import {type Game, refuse} from '../game.ts'
-import {paceOf, staffOf, sumsOf} from '../sim/towns.ts'
+import {adoptStations, paceOf, staffOf, sumsOf} from '../sim/towns.ts'
 import {totalIncome} from '../sim/ziemia.ts'
 import type {Player, Town} from '../types.ts'
-import {widen} from './budynki.ts'
+import {annex} from './budynki.ts'
 import {properName, rename as giveName, spreadTownName} from './nazwy.ts'
-import {needNear, needTool} from './wejscie.ts'
-import {agreed, needRoom, takeLand} from './ziemia.ts'
+import {neighboursOf} from './unia.ts'
 
 const theTown = (g: Game, id: number): Town => g.world.towns.get(id) ?? refuse('Nie ma takiej miejscowości')
 
 /** Nazwę i burmistrza widać na mapie, więc zmianę dostają wszyscy */
-const proclaim = (g: Game, t: Town): void => {
+export const proclaim = (g: Game, t: Town): void => {
   g.world.touch('miasto', t)
   g.out.all('miasta', [g.townInfo(t)])
 }
@@ -62,40 +61,51 @@ export function electMayor(g: Game, t: Town): void {
   if (!mayor) return
   g.toast(mayor, msg('{miasto}: urząd burmistrza jest twój', {miasto: t.name}), 'dobrze')
   if (!mayor.stats.miasta) g.out.player(mayor.id, 'nazwij', t.id)
+  countRuled(g, mayor)
+}
+
+/** Licznik pamięta najlepszy wynik, więc oddawanie i odbieranie jednej wsi niczego nie nabija */
+function countRuled(g: Game, mayor: Player): void {
   let ruled = 0
-  for (const other of g.world.towns.values()) if (other.owner === mayor.id) ruled++
-  // Licznik pamięta najlepszy wynik, więc oddawanie i odbieranie jednej wsi niczego nie nabija
+  for (const t of g.world.towns.values()) if (t.owner === mayor.id) ruled++
   const more = ruled - (mayor.stats.miasta ?? 0)
   if (more > 0) g.bump(mayor, 'miasta', more)
 }
 
 // --- Nowa osada ---
 
-export function found(g: Game, p: Player, x: number, y: number, name: string): number {
-  needTool(p, 'miasto')
-  needNear(p, x, y, 20)
-  const w = g.world
-  const clean = properName(name, NAME_LIMIT.miasto)
-  for (const t of w.towns.values()) {
-    if (distance(t.x, t.y, x, y) < FOUND_SPACING) refuse(msg('Za blisko: {miasto}', {miasto: t.name}))
-    if (fold(t.name) === fold(clean)) refuse('Ta nazwa jest już zajęta')
-  }
-  const market = new Set<number>()
-  for (let dx = -2; dx <= 2; dx++) {
-    for (let dy = -2; dy <= 2; dy++) {
-      const kind = w.kind(x + dx, y + dy)
-      if (!isBuildable(kind) || kind === Terrain.HILL) refuse('Potrzebny jest płaski, suchy kawałek 5 na 5 pól')
-      if (w.blocked(x + dx, y + dy) || w.rail(x + dx, y + dy)) refuse('Rynek potrzebuje pustego miejsca 5 na 5 pól')
-      market.add(plotAt(x + dx, y + dy))
+/** Dwie takie same nazwy na mapie myliłyby wszystkich; `besides` to miejscowości, które i tak zmieniają nazwę */
+export function needFreeName(g: Game, name: string, besides: readonly Town[] = []): void {
+  for (const t of g.world.towns.values()) if (!besides.includes(t) && fold(t.name) === fold(name)) refuse('Ta nazwa jest już zajęta')
+}
+
+/**
+ * Nazwa dla nowej osady: wpisana przez gracza albo wylosowana, gdy pole zostało puste. Gracz nie zna wszystkich wsi na mapie,
+ * więc zajęta nazwa nie zatrzymuje budowy, tylko dostaje numer, tak jak wsie z generatora.
+ */
+export function nameForNew(g: Game, name: string): string {
+  const taken = new Set([...g.world.towns.values()].map(t => fold(t.name)))
+  if (name.trim()) {
+    const clean = properName(name, NAME_LIMIT.miasto)
+    for (const mark of ['', ' II', ' III', ' IV', ' V']) {
+      const one = clean.slice(0, NAME_LIMIT.miasto - mark.length).trim() + mark
+      if (!taken.has(fold(one))) return one
     }
+    refuse('Ta nazwa jest już zajęta')
   }
-  const land = agreed(g, quotePlots(w, p.id, [...market]))
-  needRoom(g, p, land.buy.length)
-  g.charge(p, FOUND_COST + land.cost)
+  for (let i = 0; i < 40; i++) {
+    const drawn = villageName(g.random)
+    if (!taken.has(fold(drawn))) return drawn
+  }
+  return `Osada ${g.world.towns.size + 1}`
+}
+
+/** Dom z dala od innych to nowa osada, a kto go stawia, zostaje jej burmistrzem. Działki dostaje od razu, żeby było widać granicę. */
+export function foundTown(g: Game, p: Player, name: string, x: number, y: number, plots: readonly number[]): Town {
   const t: Town = {
-    id: w.newId(),
+    id: g.world.newId(),
     site: null,
-    name: clean,
+    name,
     x,
     y,
     population: 0,
@@ -105,20 +115,26 @@ export function found(g: Game, p: Player, x: number, y: number, name: string): n
     plots: [],
     stock: {}
   }
-  w.addTown(t)
-  const around: number[] = []
-  for (let px = -1; px <= 1; px++) for (let py = -1; py <= 1; py++) around.push(plotAt(x + px * PLOT, y + py * PLOT))
-  takeLand(g, p, land, false)
-  const cross = SIDES.flatMap(d => [0, 1, 2].map(i => ({x: x + DX[d] * i, y: y + DY[d] * i})))
-  // Kto już wcześniej położył tu coś lepszego, nie traci tego na rzecz bruku
-  for (const q of cross) if (improves(w, q.x, q.y, COBBLES)) w.setTile('surface', q.x, q.y, COBBLES)
-  for (const d of SIDES) for (let i = 0; i < 2; i++) w.link('road', x + DX[d] * i, y + DY[d] * i, d)
-  g.sendTiles(cross)
-  widen(g, t, around, around[0]!, around[0]!)
+  g.world.addTown(t)
+  // Najpierw nazwa, potem granica: klient podpisuje nią tablice
   proclaim(g, t)
-  g.bump(p, 'miasta')
-  g.experience(p, 60)
-  return t.id
+  annex(
+    g,
+    t,
+    foundingPlots(plot => g.world.plots.get(plot), plots)
+  )
+  countRuled(g, p)
+  g.experience(p, 20)
+  return t
+}
+
+/** Osada założona przez gracza, z której zniknął ostatni dom, znika z mapy. Wsie z generatora zostają. */
+export function dissolve(g: Game, t: Town): void {
+  if (t.site !== null || t.sites?.length || g.world.townBuildings.get(t.id)?.size) return
+  g.world.removeTown(t)
+  g.townsChanged.delete(t)
+  adoptStations(g, t.x, t.y, PLOT * 6)
+  g.out.all('bez-miasta', t.id, null)
 }
 
 export function rename(g: Game, p: Player, id: number, form: {name: unknown; price: unknown}): undefined {
@@ -128,13 +144,16 @@ export function rename(g: Game, p: Player, id: number, form: {name: unknown; pri
   // Cena rośnie z ludnością, więc ekran mógł pamiętać starą; po odmowie ma już nową
   g.out.player(p.id, 'miasta', [g.townInfo(t)])
   const old = giveName(g, p, t, {co: 'miasto', population: Math.floor(t.population)}, form, {built: t.founded, taken})
+  const places: Place[] = []
   for (const s of g.world.stations.values()) {
     if (s.town !== t.id || !s.name.startsWith(old)) continue
     s.name = t.name + s.name.slice(old.length)
     g.world.touch('stacja', s)
     g.stationsChanged.add(s)
+    places.push(g.placeOf(s.id)!)
   }
   proclaim(g, t)
+  if (places.length) g.out.all('nazwy', places)
   spreadTownName(g, t, old)
   g.out.chunk(chunkAt(t.x, t.y), 'megafon', msg('Uwaga, uwaga! {stara} to od dziś {nowa}. Pieczątki już jadą.', {stara: old, nowa: t.name}))
 }
@@ -156,7 +175,10 @@ export function details(g: Game, id: number): TownDetails {
     mood,
     pace: paceOf(g, t),
     plots: t.plots.length,
-    stock: t.stock
+    stock: t.stock,
+    fees: Math.floor(t.fees ?? 0),
+    districts: (t.districts ?? []).map(d => d.name),
+    neighbours: neighboursOf(g, t)
   }
 }
 
