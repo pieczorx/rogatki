@@ -1,0 +1,49 @@
+---
+adres: first-railway
+tytul: How to build your first railway in Rogatki
+nazwa: Your first railway
+opis: Lay track between two villages, add two stations and get a free handcar. What it really costs, and the mistakes everybody makes once.
+grupa: kolej
+kolejnosc: 1
+obrazek: /obrazy/wiki/pierwszy-tor.webp
+zmiana: 2026-12-28
+---
+
+A railway needs three things: two villages, some track between them and somebody willing to pump the handle of a handcar. The third one is you.
+
+## How to do it
+
+1. Walk to the next village and look around. They are usually 40 to 60 tiles apart, and a dirt road tends to lead there.
+2. Take the track tool (key **1**). Click the start by the first village, then the end by the second. The game finds the cheapest route and shows the price before you pay.
+3. Take the station tool (key **2**) and put one on a straight piece of track in each village. A station costs 90 zł.
+4. When the second station stands, a [handcar](@baza/pociagi/drezyna) turns up on the track. Free, four seats, 50 km/h, powered by you.
+5. Walk up to it, press **E**, wait for passengers and set off with **W**.
+6. Brake with **S** early enough to stop at the other platform. People get off, money arrives.
+
+## What the first line really costs
+
+Rails are 10 zł a tile on flat ground, 14 zł in a forest and 22 zł on a hill. The surprise is the land. Every plot of 4 × 4 tiles that you cross has to be yours, and the game buys it for you on the way at around 75 zł each. For a line of 45 tiles that comes to roughly:
+
+| Item | Cost |
+|---|---|
+| 45 tiles of track | 450 zł |
+| 11 or 12 plots | about 850 zł |
+| 2 stations | 180 zł |
+
+The good news: the goals for the first track, the two stations and the first eight passengers give 800 zł back. The better news: the land stays yours, and you can build on it.
+
+> Roads, water and rock belong to nobody, so you pay nothing for the land there. But track may only cross a road, straight on. It cannot run along it. Trams can, see [trams](@wiki/tramwaje).
+
+## Mistakes everybody makes once
+
+- **The station is too far from the houses.** It serves a village only within 5 tiles of its edge. Further out it is a very nice bench.
+- **The station is on a bend.** A platform needs a straight tile, with a free tile next to it.
+- **There is only one station.** Passengers do not come out for a walk. They appear once the track joins their village to another one.
+- **The track goes through the middle of the village.** Plots by the square cost up to five times as much. Go round the edge.
+- **Someone refuses to sell.** If a plot has an owner who is not selling, the line will not go through it. Pick another way, or go and be charming.
+
+## When the first zlotys arrive
+
+The handcar takes four people and pays about 6 to 9 zł for each of them on such a line. Nobody has bought a castle with that. Treat it as a driving lesson: next come a small engine for 210 zł, a proper railbus, and at level 3 a [driver](@wiki/maszynisci) who does the pumping for you. What to buy is in [trains and carriages](@wiki/pociagi-i-wagony), and how to make the platform bigger is in [stations](@wiki/stacje).
+
+And if your track crosses a road, congratulations: you now own a [level crossing](@wiki/przejazdy). Keep your thumb on the horn.

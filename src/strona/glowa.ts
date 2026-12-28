@@ -78,8 +78,8 @@ export function headOf(pages: ReadonlyMap<string, Page>, page: Page, lang: LangI
     `<meta property="og:description" content="${description}">`,
     `<meta property="og:url" content="${url(page, lang)}">`,
     `<meta property="og:image" content="${image}">`,
-    '<meta property="og:image:width" content="1200">',
-    '<meta property="og:image:height" content="630">',
+    // Własny obrazek strony ma inne wymiary, a lepiej nie podać żadnych niż podać złe
+    ...(page.image ? [] : ['<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">']),
     `<meta property="og:image:alt" content="${title}">`,
     `<meta property="og:locale" content="${og}">`,
     ...LANGUAGES.filter(l => l.id !== lang).map(l => `<meta property="og:locale:alternate" content="${l.og}">`),

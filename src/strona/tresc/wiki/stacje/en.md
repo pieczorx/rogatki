@@ -1,0 +1,51 @@
+---
+adres: stations
+tytul: Rogatki stations: where to build and when to upgrade
+nazwa: Stations
+opis: Where a station works, how many people it holds at each level, why your platform is empty and when a bigger one is worth paying for.
+grupa: kolej
+kolejnosc: 2
+obrazek: /obrazy/wiki/stacje.webp
+zmiana: 2026-12-28
+---
+
+A station is a place where people wait for your train and form opinions. Build it well and there will be more people and fewer opinions.
+
+## Where can a station stand?
+
+By a straight piece of track, with one free tile next to it for the platform. Not on a bend, not on a level crossing and no closer than 4 tiles to another station. To serve a village or a town it has to be within 5 tiles of its edge. Outside that range it still works for goods and for [tourists](@wiki/turysci-i-bilety), if there is something worth seeing nearby.
+
+## Station levels
+
+| Level | Price | Platform holds | Trains stop within |
+|---|---|---|---|
+| 1 | 90 zł | 24 people | 2 tiles |
+| 2 | 450 zł | 70 | 3 |
+| 3 | 1,800 zł | 180 | 4 |
+| 4 | 7,000 zł | 450 | 5 |
+| 5 | 24,000 zł | 1,200 | 6 |
+
+Anyone who does not fit on the platform goes home, so a full station is money walking away. If there are 24 people on a level 1 platform every time you arrive, upgrade it. If there are six, buy them a faster train instead.
+
+The last column is about precision. At a small halt you have to brake to within two tiles. At a big station you can stop with the elegance of a dropped wardrobe and it still counts.
+
+## Why is my platform empty?
+
+- **There is nowhere to go.** People only come if the track leads to a station in another town. One station, or two in the same village, brings nobody.
+- **The village is small.** A place with 40 residents sends about a dozen travellers a minute when things go well. More homes, more passengers.
+- **There are two stations in one town.** They share its residents according to level. The second one adds comfort, not people.
+- **It is winter.** People travel most in spring and least in winter, and frankly who can blame them.
+
+What helps is a good destination. A resort, a fair or a monument at the end of the line can pull up to three times as many people out of their houses.
+
+## What else a station does
+
+- Within 14 tiles of it you can buy trains and carriages, use the workshop and take [jobs](@wiki/jak-zarobic) from the board.
+- Homes within 14 tiles pay 15% more rent, because everybody likes to live near a station and complain about the noise.
+- Mines and factories within 7 tiles load their goods here.
+- When someone else’s train stops at your station, you get 10% of its tickets.
+- Nobody can be run over on a platform. It is the only place in the world with that guarantee.
+
+> Rename it. Click the station, then the pencil. The game suggests sensible names, and you are under no obligation to be sensible.
+
+One person can own 80 stations. If you knock one down, half the money comes back, including what you spent on upgrades. Once you have two, it is time for a [driver](@wiki/maszynisci) or a longer [train](@wiki/pociagi-i-wagony).

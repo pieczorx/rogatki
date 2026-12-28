@@ -1,0 +1,225 @@
+.ukryte {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.szukaj {
+  --wys: 48px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 420px;
+  color: var(--druk);
+}
+
+.szukaj.duze {
+  --wys: 72px;
+  max-width: 760px;
+}
+
+.szukaj svg {
+  position: absolute;
+  left: calc(var(--wys) * 0.3);
+  width: calc(var(--wys) * 0.4);
+  height: calc(var(--wys) * 0.4);
+  color: var(--szary);
+  pointer-events: none;
+}
+
+.szukaj input {
+  flex: 1;
+  min-width: 0;
+  height: var(--wys);
+  padding: 0 8px 0 calc(var(--wys) * 0.88);
+  border: 2px solid var(--druk);
+  border-radius: 14px;
+  corner-shape: bevel;
+  background: #fff;
+  color: inherit;
+  font: 500 18px/1 var(--tekst);
+  appearance: none;
+}
+
+.szukaj.duze input {
+  padding-right: 60px;
+  border-radius: 18px;
+  font-size: 23px;
+}
+
+.szukaj input::placeholder {
+  color: var(--szary);
+  opacity: 1;
+}
+
+.szukaj input::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* Przycisk jest dla tych, którzy nie mają Entera pod ręką, więc w małym polu wystarcza lupa i klawiatura telefonu */
+.szukaj .guzik {
+  display: none;
+}
+
+.szukaj.duze .guzik {
+  display: inline-flex;
+  align-self: stretch;
+  margin: 0 0 4px 12px;
+  padding: 0 28px 3px;
+  border-radius: 14px;
+  font-size: 28px;
+}
+
+/* Stoi w polu, choć w kodzie jest za nim: stąd ujemny margines */
+.szukaj kbd {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  margin: 0 14px 0 -40px;
+  height: 26px;
+  border: 1px solid var(--linia);
+  border-radius: 6px;
+  background: var(--biel);
+  color: var(--szary);
+  font: 600 16px/1 var(--tekst);
+  pointer-events: none;
+}
+
+.szukaj.duze kbd {
+  margin: 0 22px 0 -48px;
+}
+
+.szukaj:focus-within kbd,
+.szukaj input:not(:placeholder-shown) ~ kbd {
+  display: none;
+}
+
+@media (pointer: coarse), (width < 700px) {
+  .szukaj kbd {
+    display: none;
+  }
+}
+
+.szukaj .lista {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 8px);
+  right: 0;
+  left: 0;
+  max-height: min(560px, 70dvh);
+  padding: 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(27 35 56 / 0.08),
+    0 26px 60px -14px rgb(9 18 38 / 0.45);
+}
+
+.nad .szukaj .lista {
+  left: auto;
+  width: max(100%, min(520px, 100vw - 40px));
+}
+
+.wynik {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.wynik:hover,
+.wynik[aria-selected='true'],
+.wszystkie:hover,
+.wszystkie[aria-selected='true'] {
+  background: var(--papier-c);
+}
+
+.wynik[aria-selected='true'],
+.wszystkie[aria-selected='true'] {
+  box-shadow: inset 0 0 0 2px var(--granat-j);
+}
+
+.wynik img {
+  width: 64px;
+  height: 48px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+/* Rzeczy z bazy stoją na przezroczystym tle, więc nie wolno ich przycinać */
+.wynik img:not([src^='/obrazy/wiki/']) {
+  object-fit: contain;
+}
+
+.wynik i {
+  width: 64px;
+  height: 48px;
+  border-radius: 6px;
+  background: repeating-linear-gradient(115deg, var(--czerwien) 0 14px, var(--biel) 14px 28px);
+}
+
+.wynik .co {
+  display: block;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.wynik b {
+  font: 760 24px/1.1 var(--napis);
+}
+
+.wynik small {
+  margin-left: 6px;
+  color: var(--szary);
+  font-size: 16px;
+}
+
+.wynik .co > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  color: var(--szary);
+  font-size: 16px;
+}
+
+.wszystkie {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  border-radius: 10px;
+  font-weight: 650;
+}
+
+.szukaj .pusto {
+  padding: 14px 16px;
+}
+
+@media (width < 700px) {
+  .szukaj.duze {
+    --wys: 58px;
+  }
+
+  .szukaj.duze input {
+    padding-right: 12px;
+    font-size: 20px;
+  }
+
+  .szukaj.duze .guzik {
+    margin-left: 8px;
+    padding: 0 16px 3px;
+    font-size: 24px;
+  }
+}
