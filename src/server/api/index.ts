@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto'
 import type {IncomingMessage, ServerResponse} from 'node:http'
 import type {Uslugi} from '../../shared/uslugi.ts'
 import type {Game} from '../game.ts'
-import {KLUCZE} from '../klucze.ts'
+import {KLUCZE, otwarte} from '../klucze.ts'
 import type {Player} from '../types.ts'
 import {banery} from './banery.ts'
 import {kasa} from './kasa.ts'
@@ -26,12 +26,9 @@ export type Trasa = (p: Prosba) => boolean | Promise<boolean>
 const uslugi: Trasa = ({res, url}) => {
   if (url.pathname !== '/api/uslugi') return false
   const list: Uslugi = {
-    google: !!(KLUCZE.googleId && KLUCZE.googleSecret),
-    facebook: !!(KLUCZE.facebookId && KLUCZE.facebookSecret),
-    mail: !!(KLUCZE.resend && KLUCZE.mail),
-    kasa: !!(KLUCZE.stripe && KLUCZE.stripeWebhook),
+    ...otwarte(),
     kasaProbna: /^[rs]k_test_/.test(KLUCZE.stripe ?? ''),
-    banery: !!(KLUCZE.stripe && KLUCZE.stripeWebhook && KLUCZE.admin),
+    banery: otwarte().kasa && !!KLUCZE.admin,
     adsense: KLUCZE.adsense,
     adsenseGra: KLUCZE.adsenseGra,
     adsensePrzerwy: KLUCZE.adsensePrzerwy,

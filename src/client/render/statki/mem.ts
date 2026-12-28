@@ -283,7 +283,7 @@ export const MEMY: Record<string, ProjektStatku> = {
       s.box(-6.62, -0.5, 0, 0.18, 0.62, 0.04, shade(color, 0.8))
       pozycyjne(a, 3.1, y2 + 0.1, 0.79, 0.03)
       bandera(a, -6.92, 1.62, 0, 0.42, undefined, 0.62)
-      bandera(a, 5.42, 3.3, 0, 0.36, ['#d2382c', '#d2382c', '#f4f1e8', '#d2382c'])
+      bandera(a, 5.42, 3.3, 0, 0.36)
       // Sternik wybrał dziób, bo tam jest król świata
       a.miejsce(6.72, 1.09, 0)
         .miejsce(6.4, 1.07, 0)

@@ -2,7 +2,7 @@
 adres: mijanki
 tytul: Mijanka w Rogatkach: dwa pociągi na jednym torze
 nazwa: Mijanki
-opis: Jak przepuścić dwa pociągi na jednym torze: jedno kliknięcie, cztery semafory, około 370 zł. I gdzie tę mijankę postawić.
+opis: Jak przepuścić dwa pociągi na jednym torze: jedno kliknięcie, cztery semafory, najwyżej {mijanka-cala}. I gdzie tę mijankę postawić.
 grupa: kolej
 kolejnosc: 7
 obrazek: /obrazy/wiki/mijanki.webp
@@ -13,7 +13,7 @@ Drugi pociąg kupiony, wysłany naprzeciw pierwszego i teraz stoją w polu nos w
 
 ## Jak ją zbudować
 
-1. Weź Tory (klawisz **1**) i wybierz mijankę.
+1. Weź z paska Mijankę. Pojawia się tam, gdy masz już [maszynistę](@wiki/maszynisci).
 2. Wskaż prosty kawałek swojego toru. Gra pokaże, jak będzie wyglądać, po której stronie stanie i ile kosztuje.
 3. Kliknij. Drugi tor, oba rozjazdy i cztery [semafory](@wiki/semafory) pojawiają się razem.
 
@@ -21,11 +21,11 @@ To wszystko. Nic się nie ustawia. Pociągi same trzymają się prawej strony, s
 
 ## Czego potrzebuje?
 
-- Prostego odcinka na co najmniej 9 pól, bez łuków, rozjazdów i przejazdów.
+- Prostego odcinka na co najmniej {mijanka-prosta} pól, bez łuków, rozjazdów i przejazdów.
 - Wolnego miejsca obok na drugi tor. Strona jest obojętna.
-- Około 370 zł za najdłuższą: 240 zł to semafory, reszta to szyny. Krótka kosztuje mniej niż 300 zł. Jeśli ziemia obok nie jest twoja, dolicza się do rachunku.
+- {mijanka-cala} za najdłuższą na płaskim: {mijanka-semafory} to semafory, reszta to szyny. Najkrótsza kosztuje {mijanka-krotka}. Jeśli ziemia obok nie jest twoja, dolicza się do rachunku.
 
-Mijanka ma od 6 do 14 pól, tyle, ile się zmieści. Dłuższa jest lepsza: pociąg, który się nie mieści, zostawia ostatni wagon na głównym torze i cały pomysł traci sens.
+Mijanka ma od {mijanka-od} do {mijanka-do} pól, tyle, ile się zmieści. Dłuższa jest lepsza: pociąg, który się nie mieści, zostawia ostatni wagon na głównym torze i cały pomysł traci sens.
 
 ## Gdzie postawić mijankę?
 
@@ -33,9 +33,9 @@ Mijanka ma od 6 do 14 pól, tyle, ile się zmieści. Dłuższa jest lepsza: poci
 
 **Co kilkadziesiąt pól na długiej linii.** Dwa pociągi potrzebują jednej mijanki, trzy potrzebują dwóch. Zawsze o jedną mniej, niż masz pociągów.
 
-**Blisko stacji, ale nie na niej.** Drugi tor przy peronie też nadaje się do mijania, a ludzie mogą w tym czasie wsiadać. Taki kładzie się już ręcznie, z semaforami na obu końcach.
+**Blisko przystanku, ale nie na nim.** Drugi tor przy peronie też nadaje się do mijania, a ludzie mogą w tym czasie wsiadać. Taki kładzie się już ręcznie, z semaforami na obu końcach.
 
-> Od początku prowadź środek linii prosto, nawet jeśli łuk oszczędziłby 40 zł. Kiedyś przyda ci się tam dziewięć prostych pól, a przekładanie torów kosztuje więcej niż planowanie.
+> Od początku prowadź środek linii prosto, nawet jeśli łuk oszczędziłby 40 zł. Kiedyś przyda ci się tam {mijanka-prosta} prostych pól, a przekładanie torów kosztuje więcej niż planowanie.
 
 ## Pociągi i tak stoją
 

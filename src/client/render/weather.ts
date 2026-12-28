@@ -239,7 +239,7 @@ const MOST: Record<Kind, number> = {
   opar: 110
 }
 
-class Swarm {
+export class Swarm {
   readonly mesh: Mesh<InstancedBufferGeometry, ShaderMaterial>
   readonly #most: number
   #strength = 0

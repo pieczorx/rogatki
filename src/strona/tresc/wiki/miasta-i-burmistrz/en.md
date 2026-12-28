@@ -13,37 +13,37 @@ There are no elections in Rogatki. No posters, no debates, no kissing of babies.
 
 ## How do I become mayor?
 
-Own land and buildings in one village or town worth at least 1,000 zł together, and more than anybody else has there. A plot by the market, a couple of cottages and an ordinary house will do it in most villages near the start. The first time it happens a goal pays you 500 zł.
+Own land and buildings in one village or town worth at least {burmistrz-majatek} together, and more than anybody else has there. A plot by the market, a couple of cottages and an ordinary house will do it in most villages near the start. The first time it happens a goal pays you {nagroda:burmistrz}.
 
 If somebody draws level with you, you keep the chain. If they get ahead by a single złoty, they take it, and they'll probably mention it in chat.
 
 ## What does the mayor actually do?
 
-Merges the town with the one next door (more on that below) and renames things. A new name costs money, more in a bigger town, and stations named after it change along with it. That's the whole job, and honestly it's plenty: nothing hurts a rival like commuting through a town you've named after your cat. Names go up to 24 characters and can't repeat.
+Merges the town with the one next door (more on that below) and renames things. A new name for a village of 40 costs {nazwa-miasta:40}, for a town of 500 it is {nazwa-miasta:500}, and for a metropolis a fortune. Stops named after the place change along with it. Only the first name of your own is free, for {nazwa-gratis} minutes after founding. That's the whole job, and honestly it's plenty: nothing hurts a rival like commuting through a town you've named after your cat. Names go up to {nazwa-znakow} characters and can't repeat.
 
-There is a salary, too: 10% of every ticket to the place. The council pays it, so the railway loses nothing. The rest comes from [rent](@wiki/czynsz).
+There is a salary, too: {burmistrz-bilet}% of every ticket to the place. The council pays it, so the railway loses nothing. The rest comes from [rent](@wiki/czynsz).
 
 ## How to found your own town
 
 Put up a home far from everyone else. That's it. The card then says you will found a new settlement, with a box for the name next to it. You pay for the house and the land, and nothing more.
 
-A home within two plots of a border belongs to that village and pushes the border out. You can see whose it will be before you pay. Both ways make sense:
+A home within {osada-dzialek} plots of a border belongs to that village and pushes the border out. You can see the border, and whose home it will be, before you pay. Both ways make sense:
 
 - **A home in someone else's village** has tenants and shops from day one, because the people are already there.
-- **Your own settlement** gives you the job, the name and 10% of the tickets, but you have to bring the people in yourself.
+- **Your own settlement** gives you the job, the name and {burmistrz-bilet}% of the tickets, but you have to bring the people in yourself.
 
 ## What happens when two towns meet?
 
 Nothing, until somebody wants it to. Every plot belongs to one of them, and two signs stand by the road.
 
-The mayor of both can merge them into one town. Homes, jobs and rank are then shared, and the old name lives on as a district and on its stops. With two mayors, one proposes and pays, and the other has to agree.
+The mayor of both can merge them into one town. Homes, jobs and rank are then shared, and the old name lives on as a district and on its stops. With two mayors, one proposes and pays, and the other has {propozycja-dni} days to agree.
 
-| Residents together | Merging costs |
-| ------------------ | ------------- |
-| 60                 | 3,500 zł      |
-| 200                | 7,000 zł      |
-| 800                | 22,000 zł     |
-| 3,000              | 77,000 zł     |
+| Residents together | Merging costs   |
+| ------------------ | --------------- |
+| 60                 | {laczenie:60}   |
+| 200                | {laczenie:200}  |
+| 800                | {laczenie:800}  |
+| 3,000              | {laczenie:3000} |
 
 The new name is included. Nobody loses a home, and the trains carry on as if nothing had happened.
 
@@ -53,13 +53,13 @@ Usually for one of three reasons.
 
 **There's nowhere to live.** Newcomers stay only if there's a free room. Players' houses fill first and the council's old huts last.
 
-**There are already 120 people.** A tiny village gets about five people a minute who simply walk in. The bigger it is, the fewer come on foot, and at 120 that stops completely. From then on everybody arrives by rail, so the town needs a [station](@wiki/stacje) and a train that stops there.
+**There are already {piechota-do} people.** A tiny village gets about {piechota} people a minute who simply walk in. The bigger it is, the fewer come on foot, and at {piechota-do} that stops completely. From then on everybody arrives by rail, so the town needs a [stop](@wiki/stacje) and a train that stops there.
 
-**It's dull.** One in four passengers who get off decides to stay. Parks, schools and shops nearby raise that share, so a swing set does more for the population than a speech.
+**It's dull.** Only {zostaje}% of the passengers who get off decide to stay. Parks, schools and shops nearby raise that share, so a swing set does more for the population than a speech.
 
 ## From hamlet to metropolis
 
-A place climbs through the ranks as people move in: 40 make it a village, 150 a small town, 500 a town, 2,000 a big town and 8,000 a metropolis. Below 40 it's just a hamlet, which is a polite word for a dog and a bus stop.
+A place climbs through the ranks as people move in: {ranga:1} make it a village, {ranga:2} a small town, {ranga:3} a town, {ranga:4} a big town and {ranga:5} a metropolis. Below {ranga:1} it's just a hamlet, which is a polite word for a dog and a bus stop.
 
 > Two medium towns with a railway between them beat one huge town with nothing around it. Passengers need somewhere to go, and the ticket is worth more the further away it is.
 

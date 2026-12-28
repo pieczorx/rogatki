@@ -155,11 +155,11 @@
 }
 
 /* Lekka mgła pod zdaniem: obraz jest żywy i nigdy nie wiadomo, co za nim przejedzie */
-:is(.krok, .ludzie, .final) .napis::before {
+:is(.krok, .ludzie) .napis::before {
   position: absolute;
   z-index: -1;
-  inset: -110px -160px -90px;
-  background: radial-gradient(closest-side, rgb(253 246 228 / 0.72), transparent);
+  inset: -110px -170px -100px;
+  background: radial-gradient(closest-side, rgb(253 246 228 / 0.88) 24%, rgb(253 246 228 / 0.62) 58%, transparent);
   content: '';
 }
 
@@ -169,74 +169,7 @@
 }
 
 .jasny .napis::before {
-  background: radial-gradient(closest-side, rgb(16 24 66 / 0.36), transparent);
-}
-
-/* --- Pierwszy ekran i ostatni --- */
-
-:is(.hero, .final) .napis {
-  right: 20px;
-  left: 20px;
-  display: grid;
-  justify-items: center;
-  width: auto;
-  text-align: center;
-}
-
-.hero .napis {
-  top: clamp(84px, 11vh, 120px);
-}
-
-.hero h1 {
-  font-size: clamp(56px, 8.4vw, 132px);
-  font-weight: 850;
-  line-height: 0.88;
-  letter-spacing: -0.02em;
-}
-
-.hero h1 span {
-  display: block;
-}
-
-.ekran .napis > .zdanie {
-  max-width: 44ch;
-}
-
-.ekran .napis > .wielki-guzik {
-  margin-top: 26px;
-}
-
-.ekran .napis > .dopisek {
-  max-width: none;
-  margin-top: 18px;
-  font-size: 17px;
-  font-weight: 650;
-}
-
-.film .hero {
-  height: 160lvh;
-}
-
-.film .hero .napis {
-  opacity: calc(1 - var(--p, 0) * 2.2);
-  translate: 0 calc(var(--p, 0) * -120px);
-}
-
-.film .final {
-  height: 210lvh;
-}
-
-.s-start main .final h2 {
-  font-size: clamp(72px, 9.6vw, 156px);
-}
-
-.final .napis {
-  top: clamp(84px, 11vh, 130px);
-}
-
-.final .napis::before {
-  inset: -60px 10% -40px;
-  opacity: 0.6;
+  background: radial-gradient(closest-side, rgb(16 24 66 / 0.66) 24%, rgb(16 24 66 / 0.44) 58%, transparent);
 }
 
 /* --- Rozdziały przypięte: bez skryptu to obrazy z podpisami jeden pod drugim --- */
@@ -270,7 +203,7 @@
   transition: opacity 0.6s;
 }
 
-.film .przypiety:not(.blisko) .krok:nth-child(n + 2) .plakat {
+.film .krok:not(.blisko, .jest) .plakat {
   display: none;
 }
 
@@ -278,14 +211,14 @@
   opacity: 1;
 }
 
+/* Zdania spoza kadru są przezroczyste, a nie ukryte: czytnik ekranu przeczyta je po kolei, a Tab przewinie do ich przycisków */
 .film .krok .napis {
-  visibility: hidden;
   opacity: 0;
   translate: 0 36px;
+  pointer-events: none;
   transition:
     opacity 0.35s,
-    translate 0.5s cubic-bezier(0.2, 0.9, 0.3, 1),
-    visibility 0s 0.35s;
+    translate 0.5s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 
 .film .krok.byl .napis {
@@ -293,47 +226,621 @@
 }
 
 .film .krok.jest .napis {
-  visibility: visible;
+  z-index: 3;
   opacity: 1;
   translate: 0;
-  transition-delay: 0.12s, 0.12s, 0s;
+  pointer-events: auto;
+  transition-delay: 0.12s;
 }
 
-/* Stan konta wygląda jak bilet z kasy */
-.ekran .kwota {
-  display: inline-grid;
-  max-width: none;
-  padding: 10px 22px 14px;
-  border-radius: 14px;
-  corner-shape: bevel;
-  background: var(--granat);
-  color: var(--zolty);
-  font: 800 clamp(34px, 4vw, 58px) / 0.95 var(--napis);
-  font-variant-numeric: tabular-nums;
-  text-shadow: none;
+/* --- Opowieść: od jaskini do metropolii --- */
+
+/* Te same długości kroków, co w `opowiesc.ts`; ich suma i jeszcze jeden ekran */
+.film .opowiesc {
+  height: 1210lvh;
+}
+
+.opowiesc .ekran {
+  position: static;
+  height: auto;
+}
+
+.film .opowiesc .ekran {
+  position: sticky;
+  height: 100lvh;
+}
+
+.opowiesc .napis {
+  width: min(600px, 44vw);
+}
+
+.opowiesc .krok-laka .napis {
+  top: clamp(88px, 13vh, 150px);
+  width: min(780px, 56vw);
+}
+
+.opowiesc h1 {
+  font-size: clamp(62px, 9.2vw, 158px);
+  font-weight: 870;
+  line-height: 0.84;
+  letter-spacing: -0.025em;
+}
+
+.opowiesc h1 span {
+  display: block;
   white-space: nowrap;
 }
 
-.kwota small {
-  color: #cfd9ef;
-  font: 600 15px/1.4 var(--tekst);
+.opowiesc .krok-laka .napis > .zdanie {
+  max-width: 34ch;
+  margin-top: 1em;
 }
 
+/* Mgła kończy się razem ze zdaniem, bo zaraz za nim stoi sygnalizator */
+.opowiesc .krok-laka .napis::before {
+  right: 24%;
+}
+
+/* „Titanick Tuesday.” jest dłuższe od „Jutro Titanik.”, a przejazd stoi w tym samym miejscu */
+:lang(en) .opowiesc h1 {
+  font-size: clamp(56px, 7.6vw, 130px);
+}
+
+.start {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 18px;
+  margin-top: 34px;
+}
+
+.start .dopisek {
+  padding-left: 4px;
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.ekran .napis > .przewin {
+  margin-top: 44px;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.przewin::before {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 12px;
+  border: solid currentcolor;
+  border-width: 0 2.5px 2.5px 0;
+  rotate: 45deg;
+  translate: 0 -3px;
+  content: '';
+}
+
+.stery,
+.podpisy {
+  margin-top: 26px;
+}
+
+/* Bez żywej sceny przyciski nie miałyby czego zmieniać */
+.stery {
+  display: none;
+}
+
+.zywy .stery {
+  display: block;
+}
+
+.zywy .przelacznik {
+  display: flex;
+}
+
+.stery button:focus-visible,
+.przyciski button:focus-visible {
+  outline: 4px solid var(--granat);
+  outline-offset: 3px;
+}
+
+.jasny .stery button:focus-visible {
+  outline-color: var(--zolty);
+}
+
+/* Stan konta wygląda jak bilet z kasy */
 .ekran .licznik {
   display: none;
 }
 
 .film .ekran .licznik {
   position: absolute;
-  z-index: 2;
-  bottom: calc(var(--pasek) + 36px);
+  z-index: 4;
+  bottom: calc(var(--pasek) + 32px);
   left: var(--bok);
   display: inline-grid;
+  min-width: 5.4em;
   margin: 0;
+  padding: 10px 22px 14px;
+  border-radius: 14px;
+  corner-shape: bevel;
+  background: var(--granat);
+  color: var(--zolty);
+  font: 800 clamp(34px, 3.4vw, 52px) / 0.95 var(--napis);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.film .krok .kwota {
+.licznik small {
+  color: #cfd9ef;
+  font: 600 16px/1.4 var(--tekst);
+}
+
+/* Przymierzalnia */
+
+.metka {
+  position: relative;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  max-width: 100%;
+  padding: 10px 24px 12px 46px;
+  border-radius: 12px 6px 6px 12px;
+  corner-shape: bevel;
+  background: #fffaf0;
+  box-shadow: 0 10px 24px -12px rgb(16 31 60 / 0.5);
+  font-size: 17px;
+  font-weight: 600;
+  rotate: -1.5deg;
+}
+
+/* Dziurka na sznurek */
+.metka::before {
+  position: absolute;
+  top: 50%;
+  left: 17px;
+  width: 13px;
+  height: 13px;
+  border: 3px solid var(--linia);
+  border-radius: 50%;
+  background: #9ec76b;
+  translate: 0 -50%;
+  content: '';
+}
+
+.metka b {
+  color: var(--czerwien-c);
+  font: 850 38px/0.9 var(--napis);
+}
+
+.metka i {
+  font-style: normal;
+}
+
+.metka small {
+  font-size: 16px;
+  color: var(--szary);
+}
+
+.wieszaki {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  max-width: 540px;
+  margin-top: 18px;
+}
+
+.wieszaki button,
+.przelacznik button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  min-height: 98px;
+  padding: 8px 4px 9px;
+  border: 0;
+  border-radius: 16px;
+  corner-shape: bevel;
+  background: rgb(255 252 244 / 0.78);
+  color: var(--druk);
+  font: 700 16px/1.05 var(--tekst);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    translate 0.2s;
+}
+
+.wieszaki button:hover,
+.przelacznik button:hover {
+  background: #fffaf0;
+  translate: 0 -3px;
+}
+
+.wieszaki button[aria-pressed='true'],
+.przelacznik button[aria-pressed='true'] {
+  background: var(--zolty);
+}
+
+.znak,
+.wieszaki img {
+  width: 50px;
+  height: 50px;
+}
+
+.stery svg:not(.znak) {
+  width: 34px;
+  height: 34px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.losuj svg {
+  height: 50px;
+}
+
+/* Plan z prawdziwych pasów: dziesiątki cienkich nitek zamiast jednej ikony */
+.stery.wezly svg {
+  width: 58px;
+  height: 58px;
+  stroke-width: 1.1;
+}
+
+/* Szlaban do opuszczania */
+
+.s-start main .guzik.szlabanowy {
+  gap: 18px;
+  min-height: 78px;
+  padding: 8px 32px 13px 26px;
+  border-radius: 18px;
+  box-shadow:
+    0 7px 0 var(--zolty-c),
+    0 22px 34px -10px rgb(29 53 96 / 0.4);
+  font-size: clamp(34px, 3vw, 44px);
+}
+
+.s-start main .guzik.szlabanowy:active {
+  box-shadow: 0 2px 0 var(--zolty-c);
+  translate: 0 5px;
+}
+
+.ramie {
+  width: 62px;
+  height: 12px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(90deg, var(--czerwien) 0 11px, #fff 11px 22px);
+  box-shadow: 0 0 0 2px var(--druk);
+  rotate: -58deg;
+  transform-origin: 8% 50%;
+  translate: 0 18px;
+  transition: rotate 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.opuszczony .ramie {
+  rotate: 0deg;
+  translate: 0 0;
+}
+
+.wynik {
+  display: grid;
+  gap: 4px;
+  max-width: 420px;
+  margin-top: 24px;
+  padding: 14px 24px 16px;
+  border-radius: 16px;
+  corner-shape: bevel;
+  background: rgb(255 250 240 / 0.88);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.wynik b {
+  margin-left: 6px;
+  color: var(--czerwien-c);
+  font: 850 46px/0.8 var(--napis);
+}
+
+.protokol {
+  min-height: 2.7em;
+}
+
+/* Tablica przy wjeździe do wsi */
+
+.tabliczka {
+  display: block;
+  width: min(430px, 100%);
+  padding: 12px 18px 16px;
+  border: 5px solid #fbf8ee;
+  border-radius: 14px;
+  background: #176b47;
+  box-shadow: 0 14px 30px -14px rgb(16 31 60 / 0.55);
+  color: #fff;
+}
+
+.tabliczka span {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.tabliczka input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: 850 clamp(38px, 3.6vw, 54px) / 1.1 var(--napis);
+  text-transform: uppercase;
+}
+
+.tabliczka input::placeholder {
+  color: #fff;
+  opacity: 1;
+}
+
+.tabliczka input:focus {
+  outline: 0;
+}
+
+.tabliczka:focus-within {
+  border-color: var(--zolty);
+}
+
+.tabliczka input:focus::placeholder {
+  opacity: 0.45;
+}
+
+/* Pogoda, port i światła */
+
+.podpisy {
+  min-height: 3em;
+  max-width: 32ch;
+  font-size: clamp(19px, 1.75vw, 25px);
+  font-weight: 560;
+  line-height: 1.35;
+}
+
+.podpisy > * {
   display: none;
+}
+
+.podpisy > .jest {
+  display: block;
+}
+
+.przelacznik {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.przelacznik button {
+  flex: 0 0 112px;
+}
+
+.statki button {
+  flex-basis: 128px;
+}
+
+.statki img {
+  width: 104px;
+  height: 52px;
+}
+
+.barwy button {
+  flex-basis: 98px;
+}
+
+.barwy i {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px rgb(27 35 56 / 0.2);
+}
+
+.barwa-domowe {
+  background: #ffc877;
+}
+
+.barwa-roz {
+  background: #ff5fae;
+}
+
+.barwa-zorza {
+  background: linear-gradient(135deg, #3dffb0, #35d0ff 50%, #8f7bff);
+}
+
+.barwa-szlaban {
+  background: repeating-linear-gradient(120deg, #e2543c 0 9px, #fff 9px 18px);
+}
+
+.barwa-impreza {
+  background: conic-gradient(#ff3b6b 0 60deg, #ffb52e 0 120deg, #45e07a 0 180deg, #3aa8ff 0 240deg, #b45cff 0 300deg, #ff6ad0 0);
+}
+
+/* --- Finał --- */
+
+.film .final {
+  height: 210lvh;
+}
+
+.final .napis {
+  top: clamp(84px, 11vh, 130px);
+  right: 20px;
+  left: 20px;
+  display: grid;
+  justify-items: center;
+  width: auto;
+  color: #fff;
+  text-align: center;
+  text-shadow: 0 2px 26px rgb(9 18 48 / 0.6);
+}
+
+.s-start main .final h2 {
+  font-size: clamp(72px, 11vw, 184px);
+}
+
+.final .napis::before {
+  position: absolute;
+  z-index: -1;
+  inset: -140px 4% -90px;
+  background: radial-gradient(closest-side, rgb(16 24 66 / 0.8) 30%, rgb(16 24 66 / 0.56) 62%, transparent);
+  content: '';
+}
+
+.final .napis > .wielki-guzik {
+  margin-top: 26px;
+  text-shadow: none;
+}
+
+.ekran .napis > .dopisek {
+  max-width: none;
+  margin-top: 18px;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+/* --- Rachunek --- */
+
+.rachunek {
+  position: relative;
+  padding: clamp(80px, 10vw, 150px) 0 clamp(60px, 7vw, 100px);
+  overflow: clip;
+  background: var(--granat);
+  color: #fff;
+}
+
+.rachunek .srodek {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 560px);
+  align-items: center;
+  gap: 60px clamp(40px, 8vw, 120px);
+}
+
+.s-start main .rachunek h2 {
+  font-size: clamp(64px, 9vw, 148px);
+  line-height: 0.86;
+}
+
+.kasa p {
+  max-width: 28ch;
+  margin-top: 26px;
+  color: #cfd9ef;
+  font-size: clamp(18px, 1.6vw, 22px);
+  line-height: 1.4;
+}
+
+.kasa a {
+  color: var(--zolty);
+  font-weight: 650;
+}
+
+.paragon {
+  --zab: 14px;
+
+  position: relative;
+  padding: 44px clamp(22px, 3vw, 44px) 46px;
+  background: #fffaf0;
+  color: var(--druk);
+  font-variant-numeric: tabular-nums;
+  rotate: 2deg;
+  /* Ząbki po oderwaniu z rolki */
+  mask:
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50% 0 / calc(var(--zab) * 2) 51% repeat-x,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / calc(var(--zab) * 2) 51% repeat-x;
+}
+
+.paragon .glowka {
+  font: 870 64px/0.8 var(--napis);
+  letter-spacing: -0.02em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.paragon .numer {
+  margin-top: 12px;
+  padding-bottom: 16px;
+  border-bottom: 3px dashed var(--linia);
+  color: var(--szary);
+  text-align: center;
+}
+
+.paragon ul {
+  margin: 14px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paragon li {
+  display: grid;
+  grid-template-columns: 78px 1fr auto;
+  align-items: baseline;
+  gap: 0 14px;
+  padding: 7px 0;
+}
+
+.paragon li b {
+  color: var(--granat);
+  font: 850 clamp(38px, 3.6vw, 50px) / 0.86 var(--napis);
+  text-align: right;
+}
+
+.paragon li span {
+  font: 760 clamp(23px, 2vw, 27px) / 1.02 var(--napis);
+}
+
+.paragon small {
+  display: block;
+  margin-top: 3px;
+  color: var(--szary);
+  font: 500 16px/1.25 var(--tekst);
+}
+
+.paragon li i {
+  font-style: normal;
+  font-weight: 600;
+}
+
+.paragon .razem {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 18px;
+  border-top: 3px dashed var(--linia);
+  font: 800 32px/1 var(--napis);
+}
+
+.razem b {
+  color: var(--czerwien-c);
+  font: 870 clamp(60px, 6vw, 84px) / 0.8 var(--napis);
+}
+
+/* Kod kreskowy z tego, z czego jest ta gra */
+.kreski {
+  height: 40px;
+  margin-top: 26px;
+  background: repeating-linear-gradient(100deg, var(--czerwien) 0 30px, #f3ead6 30px 60px);
+}
+
+.parada {
+  display: grid;
+  gap: 18px;
+  padding: clamp(60px, 7vw, 110px) 0 0;
+}
+
+.parada img {
+  width: max(2400px, 210vw);
+  max-width: none;
+  height: auto;
+}
+
+.parada img:nth-child(2) {
+  justify-self: end;
 }
 
 /* --- Garaż --- */
@@ -414,11 +921,11 @@
   bottom: calc(var(--pasek) + 32px);
   left: var(--bok);
   display: none;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 10px;
 }
 
-.film .przyciski {
+.skrypt .przyciski {
   display: grid;
 }
 
@@ -453,64 +960,6 @@
   width: auto;
   height: 72px;
   pointer-events: none;
-}
-
-/* --- Liczby i parada --- */
-
-.liczby {
-  padding: clamp(80px, 12vw, 170px) 0 0;
-  background: var(--granat);
-  color: #fff;
-}
-
-.liczby ul {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: clamp(34px, 5vw, 70px) 40px;
-  margin: clamp(40px, 6vw, 80px) 0;
-  padding: 0;
-  list-style: none;
-}
-
-.liczby b {
-  display: block;
-  color: var(--zolty);
-  font: 850 clamp(84px, 13vw, 200px) / 0.78 var(--napis);
-  letter-spacing: -0.02em;
-}
-
-.liczby span {
-  display: block;
-  max-width: 24ch;
-  margin-top: 16px;
-  font-size: clamp(17px, 1.6vw, 21px);
-  line-height: 1.35;
-}
-
-.liczby p {
-  color: #cfd9ef;
-}
-
-.liczby a {
-  color: var(--zolty);
-  font-weight: 650;
-}
-
-.parada {
-  display: grid;
-  gap: 18px;
-  padding: clamp(60px, 8vw, 110px) 0 0;
-  overflow: clip;
-}
-
-.parada img {
-  width: max(2400px, 210vw);
-  max-width: none;
-  height: auto;
-}
-
-.parada img:last-child {
-  justify-self: end;
 }
 
 /* --- Ludzie --- */
@@ -750,6 +1199,11 @@
   padding: 0 60px 26px 0;
 }
 
+.pytania .wstawka p {
+  margin-top: -12px;
+  font-weight: 650;
+}
+
 .pytania details + p {
   padding-top: 22px;
   border-top: 2px solid var(--linia);
@@ -768,11 +1222,16 @@
       animation-timeline: view();
     }
 
-    .parada img:last-child {
+    .parada img:nth-child(2) {
       animation-name: w-prawo;
     }
 
-    .liczby li,
+    .paragon {
+      animation: wyjezdza linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+
     .karty li {
       animation: wjezdza linear both;
       animation-timeline: view();
@@ -799,6 +1258,18 @@
   }
 }
 
+/* Paragon wysuwa się z kasy */
+@keyframes wyjezdza {
+  from {
+    clip-path: inset(0 -40px 88% -40px);
+    translate: 0 90px;
+  }
+
+  to {
+    clip-path: inset(0 -40px -40px -40px);
+  }
+}
+
 @keyframes wjezdza {
   from {
     transform: translateY(70px);
@@ -822,15 +1293,7 @@
   }
 
   .s-start main .wielki {
-    font-size: clamp(46px, 13.5vw, 96px);
-  }
-
-  .hero .napis {
-    top: 84px;
-  }
-
-  .hero h1 {
-    font-size: clamp(52px, 16vw, 124px);
+    font-size: clamp(44px, 13vw, 96px);
   }
 
   .ekran .napis > .zdanie {
@@ -840,6 +1303,172 @@
   .s-start main .guzik.wielki-guzik {
     min-height: 68px;
     font-size: 40px;
+  }
+
+  /* W opowieści zdanie jest u góry, przyciski pod kciukiem, a świat pomiędzy */
+  .film .opowiesc .krok .napis {
+    top: 74px;
+    bottom: calc(var(--pasek) + 18px);
+    display: flex;
+    flex-direction: column;
+    width: auto;
+  }
+
+  .film .opowiesc .krok:not(.krok-laka) .napis {
+    top: 142px;
+  }
+
+  /* Propozycja języka spycha pierwszy ekran w dół, a guzik ma być widać mimo to */
+  body:has(.pasek:not([hidden])) .opowiesc .krok-laka .napis {
+    bottom: calc(var(--pasek) + 80px);
+  }
+
+  .film .opowiesc .napis::before {
+    inset: -70px -110px auto;
+    height: 320px;
+    opacity: 0.86;
+  }
+
+  .opowiesc h1 {
+    font-size: clamp(58px, 18.6vw, 150px);
+  }
+
+  :lang(en) .opowiesc h1 {
+    font-size: clamp(48px, 15.4vw, 124px);
+  }
+
+  .opowiesc .krok-laka .napis::before {
+    right: -110px;
+  }
+
+  .opowiesc .krok-laka .napis > .zdanie {
+    margin-top: 0.7em;
+  }
+
+  .opowiesc .stery,
+  .opowiesc .start {
+    margin-top: auto;
+  }
+
+  .start {
+    align-items: center;
+    gap: 14px;
+  }
+
+  .ekran .napis > .przewin {
+    display: none;
+  }
+
+  .film .ekran .licznik {
+    top: 74px;
+    right: auto;
+    bottom: auto;
+    left: 20px;
+    grid-template-columns: auto auto;
+    align-items: baseline;
+    gap: 10px;
+    min-width: 0;
+    padding: 7px 16px 9px;
+    border-radius: 11px;
+    font-size: 30px;
+  }
+
+  /* Na pierwszym ekranie zero złotych jest już w zdaniu */
+  .film .opowiesc:has(.krok-laka.jest) .licznik {
+    visibility: hidden;
+  }
+
+  .podpisy {
+    min-height: 0;
+    margin-top: 12px;
+    font-size: 18px;
+  }
+
+  /* Jedna linijka, żeby było widać też spodnie i buty */
+  .metka {
+    flex-wrap: nowrap;
+    align-self: start;
+    padding: 4px 18px 6px 40px;
+    white-space: nowrap;
+  }
+
+  .metka b {
+    font-size: 32px;
+  }
+
+  .wieszaki {
+    gap: 7px;
+    max-width: none;
+    margin-top: 12px;
+  }
+
+  .wieszaki button {
+    min-height: 82px;
+    padding: 6px 2px 7px;
+    border-radius: 12px;
+    font: 760 19px/0.95 var(--napis);
+  }
+
+  .znak,
+  .wieszaki img {
+    width: 42px;
+    height: 42px;
+  }
+
+  .losuj svg {
+    height: 42px;
+  }
+
+  .s-start main .guzik.szlabanowy {
+    width: 100%;
+    font-size: 38px;
+  }
+
+  .zywy .krok-rogatki .stery {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 14px;
+  }
+
+  .wynik {
+    max-width: none;
+    margin: 0;
+    padding: 12px 18px 14px;
+    font-size: 17px;
+  }
+
+  .tabliczka {
+    width: auto;
+  }
+
+  .przelacznik {
+    gap: 7px;
+  }
+
+  .przelacznik button {
+    flex: 1 1 0;
+    min-height: 82px;
+    border-radius: 12px;
+  }
+
+  /* Lampki w jednym rzędzie, bo drugi zasłoniłby statek */
+  .barwy {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .barwy button {
+    min-width: 0;
+    padding-inline: 0;
+  }
+
+  .zywy .statki {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .statki button {
+    min-height: 78px;
   }
 
   .garaz .napis {
@@ -865,7 +1494,7 @@
     right: 0;
     bottom: calc(var(--pasek) + 20px);
     left: 0;
-    grid-template-columns: repeat(6, 124px);
+    grid-template-columns: repeat(8, 124px);
     gap: 8px;
     padding: 4px 20px;
     overflow-x: auto;
@@ -882,10 +1511,210 @@
   }
 }
 
+/* Najwęższe telefony: „Domowe” ma się zmieścić na swoim guziku */
+@media (width < 380px) {
+  .barwy {
+    gap: 4px;
+    margin-inline: -8px;
+  }
+}
+
+/* Krótki telefon: postać ma stać nad przyciskami, więc wieszaki jadą w jednym rzędzie, a dopisek zostaje w pytaniach */
+@media (max-aspect-ratio: 4/5) and (height < 740px) {
+  .opowiesc .start .dopisek {
+    display: none;
+  }
+
+  .opowiesc h1 {
+    font-size: clamp(50px, 16.4vw, 62px);
+  }
+
+  .przelacznik [aria-pressed='true'] {
+    scroll-initial-target: nearest;
+  }
+
+  .s-start main .start .guzik.wielki-guzik {
+    min-height: 58px;
+    font-size: 34px;
+  }
+
+  .wieszaki {
+    grid-template-columns: repeat(10, 72px);
+    margin-inline: -20px;
+    padding: 4px 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .zywy .statki {
+    grid-template-columns: repeat(6, 104px);
+    margin-inline: -20px;
+    padding: 4px 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+
+/* Telefon położony na boku: niski ekran, więc zdanie i przyciski muszą się zmieścić obok siebie */
+@media (height < 560px) and (min-aspect-ratio: 4/5) {
+  .s-start main .wielki {
+    font-size: 46px;
+  }
+
+  .ekran .napis {
+    top: 68px;
+  }
+
+  .opowiesc .krok-laka .napis {
+    top: 66px;
+  }
+
+  .opowiesc h1 {
+    font-size: 66px;
+  }
+
+  .ekran .napis > p,
+  .opowiesc .krok-laka .napis > .zdanie {
+    margin-top: 10px;
+    font-size: 17px;
+  }
+
+  .start {
+    margin-top: 16px;
+  }
+
+  .s-start main .guzik.wielki-guzik,
+  .s-start main .guzik.szlabanowy {
+    min-height: 56px;
+    font-size: 32px;
+  }
+
+  .ekran .napis > .przewin {
+    display: none;
+  }
+
+  .stery,
+  .podpisy {
+    margin-top: 12px;
+  }
+
+  .podpisy {
+    min-height: 0;
+    font-size: 17px;
+  }
+
+  .wieszaki {
+    margin-top: 10px;
+    gap: 6px;
+  }
+
+  .wieszaki button,
+  .przelacznik button {
+    min-height: 62px;
+    gap: 2px;
+    padding: 4px 2px 5px;
+    border-radius: 11px;
+  }
+
+  .wieszaki button {
+    min-height: 58px;
+    font: 760 17px/0.95 var(--napis);
+  }
+
+  .znak,
+  .wieszaki img,
+  .losuj svg {
+    width: 30px;
+    height: 30px;
+  }
+
+  .stery svg:not(.znak) {
+    width: 26px;
+    height: 26px;
+  }
+
+  .stery.wezly svg {
+    width: 38px;
+    height: 38px;
+  }
+
+  .statki img {
+    width: 64px;
+    height: 32px;
+  }
+
+  .statki button {
+    flex-basis: 104px;
+  }
+
+  .barwy i {
+    width: 28px;
+    height: 28px;
+  }
+
+  /* Po lewej stoją przyciski */
+  .film .ekran .licznik {
+    right: var(--bok);
+    bottom: calc(var(--pasek) + 12px);
+    left: auto;
+    grid-template-columns: auto auto;
+    align-items: baseline;
+    gap: 10px;
+    min-width: 0;
+    padding: 5px 16px 7px;
+    border-radius: 11px;
+    font-size: 26px;
+  }
+
+  .film .opowiesc:has(.krok-laka.jest) .licznik {
+    visibility: hidden;
+  }
+
+  .metka {
+    padding: 1px 18px 4px 40px;
+    white-space: nowrap;
+  }
+
+  .metka b {
+    font-size: 28px;
+  }
+
+  .zywy .przelacznik:not(.statki) {
+    flex-wrap: nowrap;
+    gap: 7px;
+    width: max-content;
+  }
+
+  .przelacznik:not(.statki) button {
+    flex: 0 0 84px;
+  }
+
+  .o-modelu {
+    bottom: calc(var(--pasek) + 104px);
+  }
+
+  .garaz .napis > p {
+    display: none;
+  }
+
+  .przyciski {
+    bottom: calc(var(--pasek) + 12px);
+  }
+
+  .przyciski button {
+    height: 82px;
+    padding-bottom: 7px;
+    font-size: 16px;
+  }
+
+  .przyciski img {
+    height: 42px;
+  }
+}
+
 @media (width < 860px) {
-  .liczby ul {
-    grid-template-columns: 1fr 1fr;
-    gap: 34px 20px;
+  .rachunek .srodek {
+    grid-template-columns: 1fr;
   }
 
   .teraz {

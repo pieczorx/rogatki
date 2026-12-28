@@ -60,11 +60,11 @@ const save = (file: string, body: Buffer): void => {
   console.log(file, `${Math.round(body.length / 1024)} KB`)
 }
 
-async function scene(name: string, query: string, file: string, width: number, height: number, type: string, limit: number): Promise<void> {
+async function scene(page: string, file: string, width: number, height: number, type: string, limit: number): Promise<void> {
   if (!file.includes(only)) return
   // Podwójna gęstość i zmniejszenie wygładzają krawędzie lepiej niż sama karta graficzna
   const {png} = await shoot({
-    url: `${BASE}/studio/og.html?co=${name}${query}`,
+    url: `${BASE}/studio/${page}`,
     width: width * 2,
     height: height * 2,
     wait: 'window.makieta?.ready'
@@ -73,8 +73,11 @@ async function scene(name: string, query: string, file: string, width: number, h
 }
 
 for (const name of ['rogatki', 'wiki', 'baza', 'ranking'])
-  for (const lang of ['en', 'pl']) await scene(name, `&jezyk=${lang}`, `public/og/${name}-${lang}.jpg`, 1200, 630, 'image/jpeg', 175 * 1024)
-await scene('404', '', 'public/obrazy/404.webp', 1600, 900, 'image/webp', 150 * 1024)
+  for (const lang of ['en', 'pl']) {
+    const page = name === 'rogatki' ? `okladka.html?jezyk=${lang}` : `og.html?co=${name}&jezyk=${lang}`
+    await scene(page, `public/og/${name}-${lang}.jpg`, 1200, 630, 'image/jpeg', 175 * 1024)
+  }
+await scene('og.html?co=404', 'public/obrazy/404.webp', 1600, 900, 'image/webp', 150 * 1024)
 
 /** Plik .ico to spis i gotowe obrazki PNG jeden za drugim */
 function ico(images: {size: number; png: Buffer}[]): Buffer {

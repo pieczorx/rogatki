@@ -260,6 +260,7 @@ a {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-height: 44px;
   color: inherit;
   font: 800 34px/1 var(--napis);
   text-decoration: none;

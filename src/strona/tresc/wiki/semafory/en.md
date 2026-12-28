@@ -2,14 +2,14 @@
 adres: signals
 tytul: How signals work in Rogatki, and where to put them
 nazwa: Signals
-opis: One signal costs 60 zł and lets several trains share a line without meeting head on. Where to put them, and why everything is suddenly red.
+opis: One signal costs {semafor} and lets several trains share a line without meeting head on. Where to put them, and why everything is suddenly red.
 grupa: kolej
 kolejnosc: 6
 obrazek: /obrazy/wiki/semafory.webp
 zmiana: 2026-12-28
 ---
 
-As long as you have one train, signals are decoration. With the second train they become the cheapest insurance in the game: 60 zł each, and nothing like the bill for two locomotives trying to occupy the same place.
+As long as you have one train, signals are decoration. With the second train they become the cheapest insurance in the game: {semafor} each, and nothing like the bill for two locomotives trying to occupy the same place.
 
 ## What a signal does
 
@@ -19,18 +19,18 @@ A signal only speaks to trains running in its direction. Seen from behind, it is
 
 ## How to put one up
 
-1. Take the track tool (key **1**) and choose the signal.
+1. Take Signal from the toolbar. It arrives there with the goal that asks for one, or at level {na-pasku:semafor} at the latest. If you are in a hurry, buy a [passing loop](@wiki/mijanki), because that one comes with its signals.
 2. Turn it with **R** until it faces the trains it is meant to stop.
 3. Click a tile of your own track. Not a junction and not a [level crossing](@wiki/przejazdy).
 4. Need both directions? Put a second one on the same tile, facing the other way.
 
-It needs no level, gives 3 experience points and pays back half when you take it down. Your first signal is also a goal worth 600 zł, so one of them earns ten times what it cost.
+It needs no level, gives 3 experience points and pays back {odkup}% when you take it down. Your first signal is also a goal worth {nagroda:semafor}, so one of them earns ten times what it cost.
 
 ## Where signals make sense
 
 - **At both ends of a passing loop.** This is the most important place of all. A [passing loop](@wiki/mijanki) bought in one click comes with all four signals already standing.
 - **Before a junction**, on every track that leads into it. Then trains queue in front of it and not on it.
-- **Before a station** with several platforms, so that a train waits outside rather than in someone’s luggage.
+- **Before a stop** with several platforms, so that a train waits outside rather than in someone’s luggage.
 - **On a long line with trains running the same way.** Every extra signal splits the line into one more section, so more trains can follow each other.
 
 > Rule of thumb: a section should be longer than your longest train. Otherwise the train waits politely at the next signal with its tail still blocking the previous section, and everybody behind it waits too.

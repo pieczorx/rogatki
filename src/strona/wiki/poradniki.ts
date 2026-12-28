@@ -1,5 +1,6 @@
 import {type LangId, LANGUAGES} from '../../shared/i18n/jezyki.ts'
 import type {Texts} from '../typy.ts'
+import {fill} from './liczby.ts'
 import {type GroupId, GROUPS, type Header, readSource} from './naglowek.ts'
 
 export interface Guide {
@@ -28,8 +29,9 @@ export function collect(files: Readonly<Record<string, string>>): Guide[] {
       errors.push(`${path}: plik nazywa się <poradnik>/<język>.md`)
       continue
     }
-    const source = readSource(text)
-    errors.push(...source.errors.map(e => `${id}/${lang}.md: ${e}`))
+    const {text: filled, errors: holes} = fill(text, lang as LangId)
+    const source = readSource(filled)
+    errors.push(...[...holes, ...source.errors].map(e => `${id}/${lang}.md: ${e}`))
     found.set(id, {...found.get(id), [lang!]: source})
   }
 

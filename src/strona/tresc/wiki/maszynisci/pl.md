@@ -2,29 +2,31 @@
 adres: maszynisci
 tytul: Jak zatrudnić maszynistę w Rogatkach
 nazwa: Maszyniści
-opis: Maszynista kosztuje 350 zł, dostaje listę stacji i zarabia, gdy ty budujesz. Ile bierze i czemu pociąg czasem po prostu stoi.
+opis: Maszynista kosztuje {maszynista-cena}, dostaje listę przystanków i zarabia, gdy ty budujesz. Ile bierze i czemu pociąg czasem po prostu stoi.
 grupa: kolej
 kolejnosc: 4
 obrazek: /obrazy/wiki/maszynisci.webp
 zmiana: 2026-12-28
 ---
 
-Prowadzenie pociągu jest cudowne przez pierwsze dwadzieścia minut. Potem dociera do ciebie, że we własnej grze masz etat kierowcy autobusu. Od trzeciego poziomu może to robić ktoś inny.
+Prowadzenie pociągu jest cudowne przez pierwsze dwadzieścia minut. Potem dociera do ciebie, że we własnej grze masz etat kierowcy autobusu. Od {narzedzie:maszynista} poziomu może to robić ktoś inny.
 
 ## Jak zatrudnić maszynistę
 
 1. Wysiądź. Maszynista nie będzie siedział na kolanach.
 2. Kliknij pociąg i otwórz zakładkę Kurs.
-3. Wskaż po kolei stacje, od 2 do 12. Wszystkie muszą być połączone torem.
-4. Zapłać 350 zł. Maszynista dostaje imię, zakłada czapkę i jeździ po liście w kółko.
+3. Wskaż po kolei przystanki, od 2 do 12. Mapka i lista pokazują tylko te, do których da się stąd dojechać, razem z tym, ilu ludzi czeka i ile zapłaci komplet.
+4. Zapłać {maszynista-cena}. Maszynista dostaje imię, zakłada czapkę i jeździ po liście w kółko.
 
-Trasę zmienisz w każdej chwili za darmo. Za to po zwolnieniu 350 zł nie wraca, a następna osoba znowu kosztuje 350 zł. Związków zawodowych nie ma, ale zasady są.
+Jeśli jakiegoś przystanku brakuje na liście, tor jest gdzieś przerwany. Gra powie czemu i pokaże to miejsce palcem.
+
+Trasę zmienisz w każdej chwili za darmo. Za to po zwolnieniu {maszynista-cena} nie wraca, a następna osoba znowu kosztuje tyle samo. Związków zawodowych nie ma, ale zasady są.
 
 ## Ile kosztuje maszynista?
 
-18% z każdego biletu i ładunku, i nic więcej. Nie ma zarobku, nie ma kosztu. Szynobus, który przywozi 100 zł z kursu, zostawia ci 82 zł, a ty jesteś w tym czasie na grzybach.
+{maszynista-bierze}% z każdego biletu i ładunku, i nic więcej. Nie ma zarobku, nie ma kosztu. Szynobus, który przywozi 100 zł z kursu, zostawia ci {maszynista-zostawia}, a ty jesteś w tym czasie na grzybach. W pobliżu [zajezdni](@baza/sklepy/zajezdnia) biorą mniej, bo herbata jest tam za darmo.
 
-Gdy wyjdziesz z gry, maszyniści jeżdżą jeszcze do ośmiu godzin za ćwierć stawki. Potem odstawiają pociąg na bocznicę i czekają na ciebie.
+Gdy wyjdziesz z gry, maszyniści jeżdżą jeszcze do {bez-ciebie-godzin} godzin za {bez-ciebie}% stawki. Potem odstawiają pociąg na bocznicę i czekają na ciebie.
 
 ## Co maszynista robi bez proszenia
 
@@ -36,13 +38,13 @@ Gdy wyjdziesz z gry, maszyniści jeżdżą jeszcze do ośmiu godzin za ćwierć 
 
 ## Czemu mój pociąg stoi?
 
-| Co widać              | Co to znaczy                            | Co zrobić                                                     |
-| --------------------- | --------------------------------------- | ------------------------------------------------------------- |
-| Czeka na zielone      | Odcinek przed nim jest zajęty           | Zwykle nic, tak ma być                                        |
-| Nie ma dokąd jechać   | Tor jest przerwany albo zniknęła stacja | Napraw tor, sprawdź kurs                                      |
-| Brakuje drutu         | Elektryk dojechał do dziury w trakcji   | Powieś [brakujący drut](@wiki/tunele-i-trakcja)               |
-| Na bocznicy           | Nie było cię ponad 8 godzin             | Nic, już rusza                                                |
-| Leży i czeka na dźwig | Była kraksa                             | Poczekaj do 40 sekund i przeczytaj o [kraksach](@wiki/kraksy) |
+| Co widać              | Co to znaczy                                  | Co zrobić                                                             |
+| --------------------- | --------------------------------------------- | --------------------------------------------------------------------- |
+| Czeka na zielone      | Odcinek przed nim jest zajęty                 | Zwykle nic, tak ma być                                                |
+| Nie ma dokąd jechać   | Tor jest przerwany albo zniknął przystanek    | Napraw tor, sprawdź kurs                                              |
+| Brakuje drutu         | Elektryk dojechał do dziury w trakcji         | Powieś [brakujący drut](@wiki/tunele-i-trakcja)                       |
+| Na bocznicy           | Nie było cię ponad {bez-ciebie-godzin} godzin | Nic, już rusza                                                        |
+| Leży i czeka na dźwig | Była kraksa                                   | Poczekaj do {dzwig-do} sekund i przeczytaj o [kraksach](@wiki/kraksy) |
 
 > Jeden pociąg na jednym torze nie potrzebuje niczego. Dwa potrzebują [semaforów](@wiki/semafory) i mijanki. Maszynista widzi tylko kawałek toru przed sobą, na łuku jeszcze krótszy, i nie zawsze zdąży wyhamować.
 

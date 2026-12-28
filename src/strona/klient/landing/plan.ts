@@ -137,6 +137,16 @@ export interface Ujecie {
   cien: readonly [number, number, number, number]
 }
 
+/** Pogoda sceny. Bez niej jest sucho, ciepło i z prądem. */
+export interface Aura {
+  snieg?: number
+  /** Kierunek i siła wiatru: gnie drzewa i niesie dym */
+  wiatr?: readonly [number, number, number]
+  /** Bez prądu gasną okna i latarnie */
+  brak?: boolean
+}
+const WIATR = [0.8, 0.6, 0.3] as const
+
 /** Proporcje, w jakich powstały plakaty: poziomy i pionowy */
 export const POZIOM = 1600 / 1000
 export const PION = 780 / 1688
@@ -235,12 +245,16 @@ export class Plan {
     })
   }
 
-  rysuj(scene: Scene, u: Ujecie, n: Nastroj, swiatla: readonly Lamp[], czas: number): void {
+  rysuj(scene: Scene, u: Ujecie, n: Nastroj, swiatla: readonly Lamp[], czas: number, aura: Aura = {}): void {
     env.time.value = czas % 1000
+    const [wx, wz, sila] = aura.wiatr ?? WIATR
+    env.wind.value.set(wx, sila, wz)
+    env.snow.value = aura.snieg ?? 0
+    env.brak.value = aura.brak ? 1 : 0
     this.#kadruj(u)
     this.#oswietl(n, u.cien)
     // Wspólne światło przechodzi ze sceny do sceny, więc mapa cieni jest jedna
-    scene.add(this.#slonce, this.#slonce.target, this.#niebo)
+    scene.add(this.#slonce, this.#slonce.target, this.#niebo, lamps.halos)
     scene.fog = this.#mgla
     for (const l of swiatla) lamps.flash(l)
     lamps.render(this.renderer, u.cien[0], u.cien[2])

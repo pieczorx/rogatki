@@ -2,7 +2,7 @@
 adres: przejazdy
 tytul: Przejazdy kolejowe: auto utknęło między szlabanami
 nazwa: Przejazdy
-opis: Czemu auta utykają między rogatkami, jak wyciągnąć kierowcę klaksonem i krzykiem i kiedy wiadukt jest wart 12 700 zł.
+opis: Czemu auta utykają między rogatkami, jak wyciągnąć kierowcę klaksonem i krzykiem i ile kosztuje wiadukt, na którym nie utknie już nikt.
 grupa: kolej
 kolejnosc: 5
 obrazek: /obrazy/wiki/przejazdy.webp
@@ -15,26 +15,26 @@ Szlaban jest zrobiony tak, żeby się złamał. Wiedzą o tym wszyscy oprócz os
 
 ## Auto utknęło. Co robić?
 
-1. Trąb: **spacja** w pociągu, **□** na padzie. Im szybciej jedziesz, tym dalej słychać, a co najmniej na 16 pól.
+1. Trąb: **spacja** w pociągu, **□** na padzie. Im szybciej jedziesz, tym dalej słychać, a co najmniej na {klakson-pol} pól.
 2. Jednocześnie hamuj. Optymizm nie jest układem hamulcowym.
-3. Pieszo podejdź na 7 pól i krzyknij „WYŁAM SZLABAN!”. Działa dwa razy lepiej niż klakson.
+3. Pieszo podejdź na {krzyk-pol} pól i krzyknij „WYŁAM SZLABAN!”. Działa dwa razy lepiej niż klakson.
 4. Dalej się waha? Rzuć śnieżką albo pomidorem. Eleganckie to nie jest, ale liczy się jak jedno zatrąbienie.
 
-Każdy kierowca ma pewien zapas wahania, zwykle dwa albo trzy punkty. Klakson zabiera jeden, krzyk dwa. Gdy zapas się skończy, kierowca daje gaz, łamie szlaban i odjeżdża. Ty dostajesz 6 punktów doświadczenia, a pierwszy ratunek to także cel za 200 zł. Bez pomocy kierowca wpadnie na to sam po 25 sekundach. Pociąg bywa szybszy.
+Każdy kierowca ma pewien zapas wahania, zwykle dwa albo trzy punkty. Klakson zabiera jeden, krzyk dwa. Gdy zapas się skończy, kierowca daje gaz, łamie szlaban i odjeżdża. Ty dostajesz 6 punktów doświadczenia, a pierwszy ratunek to także cel za {nagroda:kierowca}. Bez pomocy kierowca wpadnie na to sam po 25 sekundach. Pociąg bywa szybszy.
 
 ## Kategorie od A do D
 
 | Kategoria | Co tam stoi             | Ulepszenie            | Szansa, że ktoś utknie |
 | --------- | ----------------------- | --------------------- | ---------------------- |
 | D         | Krzyż i dobre chęci     | gratis, robi się samo | 20% na pociąg          |
-| C         | Światła                 | 300 zł                | 13%                    |
-| B         | Światła i półrogatki    | 900 zł                | 10%                    |
-| A         | Pełne rogatki i dróżnik | 2500 zł               | 3,5%                   |
-| Wiadukt   | Droga idzie górą        | 9000 zł               | 0                      |
+| C         | Światła                 | {przejazd:C}          | 13%                    |
+| B         | Światła i półrogatki    | {przejazd:B}          | 10%                    |
+| A         | Pełne rogatki i dróżnik | {przejazd:A}          | 3,5%                   |
+| Wiadukt   | Droga idzie górą        | {przejazd:W}          | 0                      |
 
-W dużym, ruchliwym mieście ryzyko rośnie nawet o 80%, a na pustej wiejskiej drodze spada. Ulepsza się po jednym stopniu, od drugiego poziomu, i każdy stopień to 15 punktów doświadczenia. Cała droga od krzyża do wiaduktu kosztuje 12 700 zł.
+W dużym, ruchliwym mieście ryzyko rośnie nawet o 80%, a na pustej wiejskiej drodze spada. Ulepsza się po jednym stopniu, od {narzedzie:przejazd} poziomu, i każdy stopień to 15 punktów doświadczenia. Cała droga od krzyża do wiaduktu kosztuje {przejazd-razem}.
 
-> Za 150 zł można powiesić na szlabanie tabliczkę „WYŁAM MNIE”. Zmniejsza ryzyko prawie o połowę i dodaje kierowcom odwagi. Złotówka do złotówki, nic na kolei nie działa lepiej.
+> Za {tabliczka-wylam} można powiesić na szlabanie tabliczkę „WYŁAM MNIE”. Zmniejsza ryzyko prawie o połowę i dodaje kierowcom odwagi. Złotówka do złotówki, nic na kolei nie działa lepiej.
 
 Przejazd może ulepszyć każdy, nie tylko właściciel toru. Jeśli codziennie jeździsz przez cudzą kategorię D, światła są zaskakująco dobrym prezentem dla sąsiada.
 
@@ -42,7 +42,7 @@ Przejazd może ulepszyć każdy, nie tylko właściciel toru. Jeśli codziennie 
 
 Nikt nie ginie. Kierowca ląduje w stogu siana, pociąg stoi 6 sekund, a do ciebie przychodzi rachunek: 69 zł na pierwszym poziomie i trochę więcej z każdym następnym. Ze zderzakiem z materaca płacisz mniej więcej jedną trzecią i stoisz niecałe 3 sekundy. Pełny cennik żalu jest w poradniku o [kraksach](@wiki/kraksy).
 
-Krowa na torach to 80 zł. Na nią też można krzyczeć. Słów nie rozumie, ale szanuje ton.
+Krowa na torach nic cię nie kosztuje, bo zapłacił za nią ten, kto ją tam postawił: {krowa}. Na nią też można krzyczeć. Słów nie rozumie, ale szanuje ton.
 
 ## Który przejazd ulepszyć najpierw?
 
@@ -51,3 +51,5 @@ Krowa na torach to 80 zł. Na nią też można krzyczeć. Słów nie rozumie, al
 - **A najlepiej żaden.** Tor poprowadzony bokiem wsi, a nie przez trzy ulice, w ogóle nie potrzebuje szlabanów. Pomyśl o tym, zanim położysz [pierwszy tor](@wiki/pierwszy-tor).
 
 Na kategoriach A i B bezpieczni są też piesi. Na C i D zostaje im słuch i szczęście. Tobie zresztą też.
+
+[Tramwaj](@wiki/tramwaje) w ulicy szlabanów nie potrzebuje. Jedzie razem z autami, a na skrzyżowaniu to one mają go puścić.
