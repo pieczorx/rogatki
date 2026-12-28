@@ -542,8 +542,8 @@ export type Effect =
   | {t: 'prezent'; player: number; to: number; what: FindId | 'pieniadze'}
   /** Ktoś skończył zlecenie, stronę albumu albo wygrał wyścig */
   | {t: 'brawo'; player: number; text: string}
-  /** Ktoś wpadł pod pociąg albo auto. `angle` i `v` to pęd, z jakim lecą kawałki. */
-  | {t: 'rozjechany'; x: number; y: number; angle: number; v: number; player: number; look: Look}
+  /** Ktoś wpadł pod pociąg albo auto. `angle` i `v` to pęd, z jakim lecą kawałki, `bill` rachunek, a `dropped` zgubione towary. */
+  | {t: 'rozjechany'; x: number; y: number; angle: number; v: number; player: number; look: Look; bill: number; dropped: number}
   /** Dwa pociągi spotkały się na jednym torze */
   | {t: 'czolowka'; x: number; y: number; angle: number; v: number; trains: [number, number]}
   | {t: 'chlup'; x: number; y: number}

@@ -1,5 +1,7 @@
 import {clamp} from '../shared/geo.ts'
+import {PERSON_TALL} from '../shared/skala.ts'
 import {isRock} from '../shared/worldgen.ts'
+import {CADENCE} from './render/chars/actor.ts'
 import type {Eyes} from './render/stage.ts'
 import {world} from './world.ts'
 
@@ -16,9 +18,8 @@ export interface Seat {
 
 export type View = 'gora' | 'plecy' | 'oczy'
 
-export const EYE_LEVEL = 0.42
-/** Z wysokości oczu te same prędkości co z góry wyglądałyby jak lot */
-export const PACE = {walk: 2.5, run: 5.4}
+/** Oczy są trochę poniżej czubka głowy */
+export const EYE_LEVEL = PERSON_TALL * 0.8
 
 const LIMIT = 1.45
 const FAR_TURN = Math.PI * 2
@@ -89,7 +90,7 @@ export class FirstPerson {
 
   /** Kamera cofa się od głowy, dopóki nie trafi na dom, i nigdy nie wchodzi w ziemię */
   #stepBack(dt: number, e: Eyes, seated: boolean): Eyes {
-    const [far, up] = seated ? [4.6, 1.15] : [1.75, 0.3]
+    const [far, up] = seated ? [4.6, 1.15] : [1.45, 0.24]
     const back = Math.cos(e.pitch)
     const dx = Math.sin(e.yaw) * back
     const dz = Math.cos(e.yaw) * back
@@ -124,18 +125,20 @@ export class FirstPerson {
       return {x: seat.x, y: seat.z, z: seat.y, yaw, pitch: this.#pitch + seat.pitch * 0.6, roll: seat.roll * 0.5}
     }
     this.#last = this.#yaw
-    const ground = world.ground(self.x, self.y) + EYE_LEVEL
+    // W wodzie wystaje sama głowa
+    const ground = world.swims(self.x, self.y) ? -0.1 : world.ground(self.x, self.y) + EYE_LEVEL
     // Krawężnik i nasyp to dla oczu łagodny skłon, a nie schodek
     this.#height = this.#height === null ? ground : this.#height + (ground - this.#height) * Math.min(1, dt * 12)
     const pace = self.moving ? (self.run ? 1 : 0.62) : 0
     this.#sway += (pace - this.#sway) * Math.min(1, dt * 8)
-    this.#stride += dt * (self.run ? 10.5 : 7.4)
+    // Ten sam rytm, w którym stąpa postać i stuka dźwięk
+    this.#stride += dt * Math.PI * (self.run ? CADENCE.run : CADENCE.walk)
     const bob = reduced ? 0 : this.#sway
     this.#lean += ((self.moving && self.run ? 0.02 : 0) - this.#lean) * Math.min(1, dt * 5)
-    const side = Math.sin(this.#stride) * 0.011 * bob
+    const side = Math.sin(this.#stride) * 0.007 * bob
     return {
       x: self.x + Math.cos(this.#yaw) * side,
-      y: this.#height + Math.abs(Math.cos(this.#stride)) * 0.024 * bob - 0.012 * bob,
+      y: this.#height + Math.abs(Math.cos(this.#stride)) * 0.016 * bob - 0.008 * bob,
       z: self.y - Math.sin(this.#yaw) * side,
       yaw: this.#yaw,
       pitch: this.#pitch - this.#lean,

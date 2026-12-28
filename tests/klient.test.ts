@@ -1,13 +1,14 @@
 import {beforeEach, describe, expect, it} from 'vitest'
 import {facesDeadEnd, lookAhead} from '../src/client/ahead.ts'
-import {ui} from '../src/client/state.ts'
+import {serverNow, ui} from '../src/client/state.ts'
 import {findPath, stepBy} from '../src/client/walk.ts'
 import {world} from '../src/client/world.ts'
 import {specOf} from '../src/server/sim/trains.ts'
+import {RUN_SPEED, SWIM_SPEED} from '../src/shared/balance.ts'
 import {SEASON_MS} from '../src/shared/climate.ts'
 import {chunkAt, distance, type Point} from '../src/shared/geo.ts'
 import {reverse} from '../src/shared/motion.ts'
-import {isWater} from '../src/shared/worldgen.ts'
+import {frozenAt} from '../src/shared/seasons.ts'
 import {buyFirst, firstLine, type Line, TestGame} from './pomoc.ts'
 
 /** Klient dostaje to samo, co wysłałby mu serwer */
@@ -75,20 +76,62 @@ describe('chodzenie', () => {
       const path = findPath(start, goal)
       expect(path).not.toBeNull()
       expect(path!.at(-1)).toEqual(goal)
-      for (const p of path!) expect(world.walkable(p.x, p.y)).toBe(true)
+      for (const p of path!) expect(world.walkable(p.x, p.y) || world.swims(p.x, p.y)).toBe(true)
     }
   })
 
-  it('w wodę się nie wchodzi, choćby iść w nią bez końca', () => {
-    let shore: Point | null = null
-    for (let x = -90; x < 90 && !shore; x++)
-      for (let y = -90; y < 90 && !shore; y++)
-        if (world.walkable(x + 0.5, y + 0.5) && isWater(world.kind(x + 1, y))) shore = {x: x + 0.5, y: y + 0.5}
-    expect(shore).not.toBeNull()
-    const at = {...shore!}
-    for (let i = 0; i < 300; i++) {
-      stepBy(at, 0.07, Math.sin(i / 9) * 0.05)
-      expect(isWater(world.kind(Math.floor(at.x), Math.floor(at.y))) && !world.road(Math.floor(at.x), Math.floor(at.y))).toBe(false)
-    }
-  })
+  /** Lato, bo zimą po tej samej wodzie się chodzi */
+  const summer = (run: () => void): void => {
+    const before = ui.clockShift
+    for (let i = 0; i < 400 && frozenAt(serverNow()); i++) ui.clockShift += 10 * 60_000
+    expect(frozenAt(serverNow())).toBe(false)
+    run()
+    ui.clockShift = before
+  }
+  /** Brzeg, z którego widać drugi brzeg: `n` pól wody na wschód */
+  const banks = (): {x: number; y: number; n: number}[] => {
+    const out: {x: number; y: number; n: number}[] = []
+    for (let x = -90; x < 80; x++)
+      for (let y = -90; y < 90; y++) {
+        if (!world.walkable(x + 0.5, y + 0.5) || !world.swims(x + 1.5, y + 0.5)) continue
+        let n = 1
+        while (n < 7 && world.swims(x + 1.5 + n, y + 0.5)) n++
+        if (n < 7 && world.walkable(x + 1.5 + n, y + 0.5)) out.push({x: x + 0.5, y: y + 0.5, n})
+      }
+    return out
+  }
+
+  it('z brzegu wchodzi się do wody i płynie, ale nigdy przez dom ani skałę', () =>
+    summer(() => {
+      const [shore] = banks()
+      expect(shore).toBeDefined()
+      const at = {...shore!}
+      let wet = 0
+      for (let i = 0; i < 300; i++) {
+        stepBy(at, 0.03, Math.sin(i / 9) * 0.02)
+        expect(world.walkable(at.x, at.y) || world.swims(at.x, at.y)).toBe(true)
+        if (world.swims(at.x, at.y)) wet++
+      }
+      expect(wet).toBeGreaterThan(20)
+    }))
+
+  it('kliknięcie za rzeką prowadzi wpław, gdy obejście trwa dłużej', () =>
+    summer(() => {
+      const all = banks()
+      expect(all.length).toBeGreaterThan(0)
+      let swam = 0
+      for (const b of all.slice(0, 40)) {
+        const path = findPath(b, {x: b.x + b.n + 1, y: b.y})!
+        expect(path).not.toBeNull()
+        let time = 0
+        let from: Point = b
+        for (const p of path) {
+          time += Math.hypot(p.x - from.x, p.y - from.y) / (world.swims(p.x, p.y) ? SWIM_SPEED : RUN_SPEED)
+          from = p
+        }
+        expect(time).toBeLessThanOrEqual(b.n / SWIM_SPEED + 1 / RUN_SPEED + 0.01)
+        if (path.some(p => world.swims(p.x, p.y))) swam++
+      }
+      expect(swam).toBeGreaterThan(0)
+    }))
 })

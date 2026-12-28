@@ -123,10 +123,10 @@ export type GestureId = keyof typeof GESTURES
 
 /** Osobiste pojazdy: szybsze chodzenie po tym samym terenie */
 export const GEARS = {
-  hulajnoga: {name: 'Hulajnoga elektryczna', speed: 1.35},
-  rower: {name: 'Składak', speed: 1.6},
-  sanki: {name: 'Sanki z silnikiem', speed: 1.7},
-  traktorek: {name: 'Traktorek ogrodowy', speed: 1.25}
+  hulajnoga: {name: 'Hulajnoga elektryczna', speed: 1.25},
+  rower: {name: 'Składak', speed: 1.4},
+  sanki: {name: 'Sanki z silnikiem', speed: 1.5},
+  traktorek: {name: 'Traktorek ogrodowy', speed: 1.15}
 } as const
 export type GearId = keyof typeof GEARS
 

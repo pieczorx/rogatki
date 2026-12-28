@@ -144,7 +144,7 @@ export const actions = {
   /** Widok z oczu i z powrotem */
   eyes: (): void => undefined,
   /** Kamera leci na chwilę w inne miejsce świata */
-  lookAt: (_x: number, _y: number): void => undefined,
+  lookAt: (_x: number, _y: number, _ms?: number): void => undefined,
   effect: (_effect: Effect): void => undefined
 }
 

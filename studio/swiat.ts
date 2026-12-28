@@ -87,6 +87,7 @@ const GROUPS: Record<string, () => Item[]> = {
   kamienice: () => homes('kamienica'),
   bloki: () => buildings('dom'),
   uslugi: () => buildings('uslugi'),
+  sklepy: () => buildings('sklep'),
   fabryki: () => buildings('fabryka'),
   kurorty: () => buildings('kurort'),
   wydobycie: () => buildings('wydobycie'),
@@ -220,8 +221,8 @@ function crowd(): void {
 
 if (isCrowd) crowd()
 else {
-  const only = query.get('tylko')
-  const items = GROUPS[group]!().filter(i => !only || i.name.startsWith(only))
+  const only = query.get('tylko')?.split(',')
+  const items = GROUPS[group]!().filter(i => !only || only.some(o => i.name.startsWith(o)))
   const cell = Math.max(...items.map(i => i.size)) + number('odstep', 0.4)
   const cols = Math.min(items.length, number('rzad', Math.ceil(Math.sqrt(items.length * 1.35))))
   const rows = Math.ceil(items.length / cols)
