@@ -51,6 +51,8 @@ const PROPS: PropKind[] = [
 const RESOURCES: Resource[] = ['drewno', 'wegiel', 'ruda', 'zboze', 'bursztyn']
 const CATEGORIES: CrossingCategory[] = ['D', 'C', 'B', 'A', 'W']
 const HOUSES = new Set(['dom', 'kamienica'])
+/** Cudów jest po jednym i mają własny budżet: pilnują ich testy cudów */
+const ORDINARY = BUILDING_LIST.filter(b => b.group !== 'cud')
 
 const triangles = (s: Shape): number => s.vertices / 3
 const distinct = (make: (seed: number) => Shape): Shape[] => [...new Set(SEEDS.map(make))]
@@ -90,23 +92,19 @@ function sound(s: Shape, budget: number, floor = -0.02): void {
 }
 
 describe('modele świata', () => {
-  // Cudów jest po jednym i mają własny budżet: pilnują ich testy cudów
-  it.each(BUILDING_LIST.filter(b => b.group !== 'cud').map(b => [b.id, b.size] as const))(
-    'budynek %s mieści się na swoich polach i w budżecie',
-    (id, size) => {
-      // Śmigło wiatraka i koło młyńskie wystają za działkę, bo są nad dachami; mierzymy to, co stoi
-      const all = distinct(seed => buildingModel(id, seed))
-      expect(all.length).toBeGreaterThan(1)
-      // Każda odmiana to osobna siatka w pamięci
-      expect(all.length).toBeLessThanOrEqual(48)
-      for (const s of all) {
-        sound(s, id === 'parking' ? 10_500 : HOUSES.has(id) || size === 1 ? 1800 : size === 2 ? 4700 : 6500, -0.05)
-        // Markiza, szyld i korona drzewa mogą lekko wystawać nad chodnik, ale nic nie wchodzi sąsiadowi w ścianę
-        const {x, z} = bounds(s)
-        expect(Math.max(-x[0], x[1], -z[0], z[1])).toBeLessThanOrEqual(size / 2 + 0.1)
-      }
+  it.each(ORDINARY.map(b => [b.id, b.size] as const))('budynek %s mieści się na swoich polach i w budżecie', (id, size) => {
+    // Śmigło wiatraka i koło młyńskie wystają za działkę, bo są nad dachami; mierzymy to, co stoi
+    const all = distinct(seed => buildingModel(id, seed))
+    expect(all.length).toBeGreaterThan(1)
+    // Każda odmiana to osobna siatka w pamięci
+    expect(all.length).toBeLessThanOrEqual(48)
+    for (const s of all) {
+      sound(s, id === 'parking' ? 10_500 : HOUSES.has(id) || size === 1 ? 1800 : size === 2 ? 4700 : 6500, -0.05)
+      // Markiza, szyld i korona drzewa mogą lekko wystawać nad chodnik, ale nic nie wchodzi sąsiadowi w ścianę
+      const {x, z} = bounds(s)
+      expect(Math.max(-x[0], x[1], -z[0], z[1])).toBeLessThanOrEqual(size / 2 + 0.1)
     }
-  )
+  })
 
   it('domy i drzewa mają wiele odmian, bo gracz widzi je tysiącami', () => {
     expect(distinct(seed => buildingShape('dom', seed)).length).toBeGreaterThanOrEqual(16)
