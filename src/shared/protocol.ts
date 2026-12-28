@@ -9,6 +9,7 @@ import type {WorldEvent} from './events.ts'
 import type {FindId} from './finds.ts'
 import type {FishId} from './fish.ts'
 import type {Dir} from './geo.ts'
+import type {Address} from './handel.ts'
 import type {Order} from './orders.ts'
 import type {Race} from './races.ts'
 import type {Around} from './czynsz.ts'
@@ -382,7 +383,7 @@ export interface PhoneState {
   /** Sklepy, w których gracz już był: tylko z nich da się zamówić */
   shops: {id: number; name: Msg; type: string; far: number; x: number; y: number}[]
   /** Własne budynki, pod które można zamawiać; najbliższe na początku */
-  homes: {id: number; name: string; x: number; y: number}[]
+  homes: ({id: number; name: string} & Address)[]
   blocked: Friend[]
 }
 
