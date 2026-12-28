@@ -192,6 +192,16 @@ export default {
   'Chmura piany przegania krowy, gapiów i gołębie': 'Foam sees off cows, gawpers and pigeons',
   'Legalizacja ważna do wczoraj.': 'Certified until yesterday.',
 
+  // --- Pojazdy osobiste: tu tylko opisy, nazwy są w pojazdy.ts ---
+  'O jedną trzecią szybciej': 'A third faster',
+  'Zostaw na środku chodnika, jak wszyscy.': 'Leave it mid-pavement, like everyone else.',
+  'Dużo szybciej na drodze': 'Much faster on roads',
+  'Dzwonek działa lepiej od hamulców.': 'The bell works better than the brakes.',
+  'Najszybsze, ale tylko na śniegu': 'The fastest, but only on snow',
+  'Silnik z kosiarki, rozum z domu.': 'Mower engine included. Bring your own sense.',
+  'Zbiera z dwa razy większej okolicy': 'Gathers from twice as far around',
+  'Prawo jazdy: chęci.': 'Licence required: enthusiasm.',
+
   // --- Zabawki ---
   'Tuba konfetti': 'Confetti cannon',
   'Zamiata ten, kto stoi obok.': 'Whoever stands nearest sweeps up.',

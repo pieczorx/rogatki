@@ -26,9 +26,9 @@ const add = (...list: (Msg | null | undefined)[]): void => {
 for (const a of Object.values(ANIMALS)) add(a.name)
 for (const names of [HATS, GLASSES, OUTFITS, GESTURES, SEASON_NAMES, WEATHER_NAMES, BIOMES, SEASON_NEWS]) add(...Object.values(names))
 for (const i of ITEM_LIST) {
-  // Pojazdy osobiste mają wpisy obok aut, w pojazdy.ts
-  if (i.kind === 'pojazd') continue
-  add(i.name, i.joke, i.what)
+  // Nazwy pojazdów osobistych stoją obok aut, w pojazdy.ts
+  if (i.kind !== 'pojazd') add(i.name)
+  add(i.joke, i.what)
   for (const trait of [i.buff?.trait, i.perk?.trait] as (Trait | undefined)[]) if (trait) add(traitName(trait))
   // Czas działania skleja się z nazwą cechy, więc to zdanie nie jest kluczem
   if (!i.buff) add(whatFor(i))
