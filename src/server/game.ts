@@ -688,6 +688,7 @@ export class Game {
   // --- Zegar ---
 
   step(): void {
+    const began = performance.now()
     this.time = this.world.now = this.clock()
     this.tick++
     const dt = TICK_MS / 1000
@@ -704,7 +705,7 @@ export class Game {
     if (this.tick % 5 === 0) this.#explorers()
     this.#survey()
     if (this.casts.size) stepFishing(this)
-    stepLines(this)
+    stepLines(this, began)
     if (this.tick % 10 === 0) {
       stepSeasons(this)
       stepEvents(this)

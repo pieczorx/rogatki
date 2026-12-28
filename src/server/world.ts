@@ -29,7 +29,7 @@ import type {Layer, TileView} from '../shared/rail.ts'
 import {type Deposit, isBuildable, type Terrain, type Village, VILLAGE_REACH, VILLAGE_SHOP_TYPES, WorldGen} from '../shared/worldgen.ts'
 import {type LandView, plotAt, plotsUnder} from '../shared/ziemia.ts'
 import type {Baner} from './banery.ts'
-import {findGoal, moveToNewWorld, unfill, WORLD_VERSION} from './migracja.ts'
+import {aimAtStops, findGoal, moveToNewWorld, unfill, WORLD_VERSION} from './migracja.ts'
 import type {Changes, Kind, Store} from './store.ts'
 import {
   type Auto,
@@ -279,6 +279,7 @@ export class World implements TileView, LandView {
       if (t.driver?.kind === 'gracz') t.driver = null
       this.trains.set(t.id, t)
     }
+    aimAtStops(this)
     this.#addShops()
   }
 

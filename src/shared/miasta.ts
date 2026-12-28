@@ -1,4 +1,4 @@
-import {TOWN_REACH} from './balance.ts'
+import {NEXT_VILLAGE, TOWN_REACH} from './balance.ts'
 import {clamp, type Dir, distance, DX, DY, opposite, type Point, tileKey, tileOf, turn} from './geo.ts'
 import {msg, type Msg} from './i18n/tlumacz.ts'
 import {checkTrack, type Layer, type TileView, type TrackLimits} from './rail.ts'
@@ -109,10 +109,8 @@ export function serves(s: Stop, rivals: readonly Stop[], x: number, y: number, s
 }
 /** Bliżej szybciej jest pieszo */
 export const MIN_TRIP = 14
-/** Od tylu pól nikt już nie myśli o spacerze */
-const RIDE = 44
-/** Jaka część ludzi woli wsiąść, niż iść na nogach */
-export const keenness = (far: number): number => (far < MIN_TRIP ? 0 : clamp((far - 10) / (RIDE - 10), 0, 1))
+/** Jaka część ludzi woli wsiąść, niż iść na nogach. Do sąsiedniej wsi nikt już nie myśli o spacerze. */
+export const keenness = (far: number): number => (far < MIN_TRIP ? 0 : clamp((far - 10) / (NEXT_VILLAGE - 10), 0, 1))
 
 /** Kogo obsłuży przystanek i dokąd ci ludzie by jeździli */
 export interface Rozeznanie {
