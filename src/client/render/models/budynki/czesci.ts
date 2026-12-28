@@ -2,7 +2,7 @@ import {Matrix4} from 'three'
 import {hash, type Random} from '../../../../shared/random.ts'
 import {FLOOR} from '../../../../shared/skala.ts'
 import {Shape, shade, type Vec} from '../../kit.ts'
-import {glass, neon, nth, on, plate, shine, sign, slab, spotsOf, T, type Wall, wall, wallOf} from '../miasto/klocki.ts'
+import {glass, neon, nth, on, plate, shine, sign, slab, spotsOf, T, type Wall, wallOf} from '../miasto/klocki.ts'
 import {variants, warp} from '../tools.ts'
 
 // Klocki domów i wieżowców: bryła z dowolnego planu, okna całymi piętrami, wejście w skali człowieka i graty z podwórka

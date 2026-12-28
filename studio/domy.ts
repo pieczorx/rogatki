@@ -6,7 +6,7 @@ import {
   DirectionalLight,
   HemisphereLight,
   Mesh,
-  PCFSoftShadowMap,
+  PCFShadowMap,
   PerspectiveCamera,
   Scene,
   Vector3,
@@ -109,7 +109,7 @@ const renderer = new WebGLRenderer({antialias: true, preserveDrawingBuffer: true
 renderer.toneMapping = ACESFilmicToneMapping
 renderer.toneMappingExposure = 1.08
 renderer.shadowMap.enabled = true
-renderer.shadowMap.type = PCFSoftShadowMap
+renderer.shadowMap.type = PCFShadowMap
 document.body.append(renderer.domElement)
 const LENS = number('fov', 14)
 const camera = new PerspectiveCamera(LENS, 1, 0.5, 2000)

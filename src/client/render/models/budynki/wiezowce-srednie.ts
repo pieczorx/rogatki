@@ -606,11 +606,11 @@ export const klin = odmiany(3, (s, v, random) => {
   glass(s, q => {
     for (let i = 0; i < a.length; i++) {
       const [p, r] = [a[i]!, a[(i + 1) % a.length]!]
-      q.quad([p[0], b, p[1]], [r[0], b, r[1]], [r[0], rise(r[1]), r[1]], [p[0], rise(p[1]), p[1]], '#8fb6c4', 0.8)
+      q.quad([p[0], b, p[1]], [r[0], b, r[1]], [r[0], rise(r[1]), r[1]], [p[0], rise(p[1]), p[1]], '#8fb6c4', 0.25)
     }
     for (let i = 1; i < a.length - 1; i++) {
       const at = (k: number): Vec => [a[k]![0], rise(a[k]![1]), a[k]![1]]
-      q.tri(at(0), at(i), at(i + 1), nth(szklo, i), 0.6)
+      q.tri(at(0), at(i), at(i + 1), nth(szklo, i), 0.12 + i * 0.05)
     }
   })
   krag(s, wall(0, 0.72, 0), 0, y - 0.35, 0.09, '#d9a836', 0.05, 0, 9)
