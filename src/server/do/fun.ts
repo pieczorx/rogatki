@@ -23,6 +23,7 @@ import {isWater} from '../../shared/worldgen.ts'
 import {type Game, refuse, type Session} from '../game.ts'
 import {startle} from '../sim/crossings.ts'
 import {calm} from '../sim/events.ts'
+import * as misje from '../sim/misje.ts'
 import type {Player} from '../types.ts'
 import {advanceOrders} from './orders.ts'
 import {raceOf} from './race.ts'
@@ -54,6 +55,7 @@ export function collect(g: Game, p: Player, x: number, y: number): FindId {
   g.bump(p, 'znaleziska')
   if (group === 'grzyby' || group === 'zguby') g.bump(p, group)
   advanceOrders(g, p, o => o.kind === 'zbior' && o.group === group)
+  misje.znalezisko(g, p, group)
   return find
 }
 
@@ -65,6 +67,7 @@ export function gesture(g: Game, p: Player, id: GestureId): void {
   g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'gest', player: p.id, gesture: id})
   // Machanie do pustego pola liczy się tylko raz, na naukę
   if (!p.stats.gesty || nearest(g, p, p.x, p.y, 12)) g.bump(p, 'gesty')
+  misje.gest(g, p, id)
 }
 
 function nearest(g: Game, me: Player, x: number, y: number, reach: number): Session | null {
@@ -114,6 +117,7 @@ export function throwAt(g: Game, p: Player, x: number, y: number): void {
   if (!hit) {
     startle(g, p, tx, ty)
     calm(g, p, tx, ty, 2, 1)
+    misje.rzut(g, p, tx, ty)
   }
   g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'rzut', player: p.id, what, x: p.x, y: p.y, tx, ty, hit: hit?.id ?? null})
 }

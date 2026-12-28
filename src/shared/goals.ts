@@ -1,3 +1,5 @@
+import type {Rodzina} from './misje.ts'
+
 /** Liczniki gracza. Cele i tytuły patrzą tylko na nie, więc nowy cel to jeden wiersz niżej. */
 export type Stat =
   | 'tory'
@@ -50,6 +52,8 @@ export type Stat =
   | 'plywanie'
   | 'czynsz'
   | 'wiezowce'
+  | 'misje'
+  | `misje:${Rodzina}`
 
 export interface Goal {
   text: string

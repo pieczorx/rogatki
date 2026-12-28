@@ -3,7 +3,7 @@ import type {Buffs} from './catalog/rzeczy.ts'
 import type {Goods} from './catalog/types.ts'
 import type {Activity, GearId, GestureId, Look} from './characters.ts'
 import type {Msg} from './i18n/tlumacz.ts'
-import type {Misja} from './misje.ts'
+import type {KoniecMisji, Misja, Rzecz} from './misje.ts'
 import type {WorldEvent} from './events.ts'
 import type {FindId} from './finds.ts'
 import type {FishId} from './fish.ts'
@@ -53,6 +53,8 @@ export interface PlayerInfo extends Profile {
   title?: TitleId | null
   /** Rzecz ze sklepu, którą się chwali */
   show?: string
+  /** Co niesie w misji */
+  niesie?: Rzecz
 }
 
 export interface CarInfo {
@@ -717,6 +719,8 @@ export interface ServerEvents {
   wydarzenie: (event: WorldEvent | null) => void
   wyscig: (race: Race) => void
   'koniec-wyscigu': (race: number) => void
+  /** Misja skończona, dobrze albo źle */
+  misja: (koniec: KoniecMisji) => void
   /** Ryba bierze: teraz albo nigdy */
   branie: () => void
   /** Wędka zwinięta przez serwer, razem z powodem */
