@@ -21,7 +21,7 @@ import {
 } from '../../shared/jazda.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import type {AutoDriver} from '../../shared/protocol.ts'
-import {pasBlisko} from '../../shared/pasy.ts'
+import {pasBlisko, podPrad} from '../../shared/pasy.ts'
 import {plotAt} from '../../shared/ziemia.ts'
 import type {Game} from '../game.ts'
 import type {Auto, Building, Player} from '../types.ts'
@@ -51,6 +51,8 @@ export interface Wheel {
   /** Ile sekund jedzie za szybko i o jaką część ograniczenia */
   over: number
   excess: number
+  /** Ile sekund jedzie pod prąd */
+  prad: number
   told: number
 }
 
@@ -213,7 +215,7 @@ export function getIn(g: Game, p: Player, a: Auto): void {
     a.driver = {kind: 'gracz', id: p.id}
     a.v = 0
     f.street.delete(a.id)
-    f.wheels.set(a.id, {player: p, at: g.time, stride: 0.5, most: 0, pace: 0, gone: 0, measured: g.time, over: 0, excess: 0, told: a.fuel})
+    f.wheels.set(a.id, {player: p, at: g.time, stride: 0.5, most: 0, pace: 0, gone: 0, measured: g.time, over: 0, excess: 0, prad: 0, told: a.fuel})
   }
   g.carry(p, a.x, a.y)
   g.tell(p, {auto: a.id})
@@ -370,6 +372,8 @@ export function steerAuto(g: Game, p: Player, x: number, y: number, angle: numbe
   const excess = pace.road ? overLimit(w.pace, pace.limit) : 0
   w.over = excess ? w.over + dt : Math.max(0, w.over - dt * 2)
   w.excess = excess / pace.limit
+  const zle = pace.road && a.v > 1.5 && podPrad(g.world.mapa, x, y, z ?? 0, a.angle)
+  w.prad = zle ? w.prad + dt : Math.max(0, w.prad - dt)
   if (move) hitPeople(g, a, ox, oy, Math.max(w.pace, Math.abs(a.v)), p)
 }
 

@@ -600,13 +600,18 @@ export function planujDroge(v: UkladView, path: readonly Point[], kind: number, 
   try {
     if (p && p.wide > 1) szeroka(a, path, p, me)
     else waska(a, path, p, me, pieszo)
-    uporzadkuj(a)
-    for (const z of a.ruszone()) {
-      if (!z.road) continue
-      const old = v.road(z.x, z.y) !== 0
-      const inside = z.pasy !== v.pasy(z.x, z.y) || !old || path.some(q => q.x === z.x && q.y === z.y)
-      if (inside && (!old || roadType(kind).grip > roadType(z.surface).grip)) z.surface = kind
+    const nawierzchnia = (): void => {
+      for (const z of a.ruszone()) {
+        if (!z.road) continue
+        const old = v.road(z.x, z.y) !== 0
+        const inside = z.pasy !== v.pasy(z.x, z.y) || !old || path.some(q => q.x === z.x && q.y === z.y)
+        if (inside && (!old || roadType(kind).grip > roadType(z.surface).grip)) z.surface = kind
+      }
     }
+    // Najpierw, bo po dawnym chodniku pasów się nie układa, i potem, bo porządki ruszają też sąsiednie pola
+    nawierzchnia()
+    uporzadkuj(a)
+    nawierzchnia()
     const zmiany = a.zmiany()
     const ruszone = zmiany.filter(z => z.road !== 0)
     const mokro = sprawdz(a, ruszone, p, pieszo)

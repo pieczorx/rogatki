@@ -437,7 +437,7 @@ export interface BuildingDetails {
 }
 
 /** Za co ściga policja */
-export type Crime = 'predkosc' | 'kradziez' | 'potracenie' | 'ucieczka' | 'wymuszenie'
+export type Crime = 'predkosc' | 'kradziez' | 'potracenie' | 'ucieczka' | 'wymuszenie' | 'podprad'
 export interface Wanted {
   crime: Crime
   since: number

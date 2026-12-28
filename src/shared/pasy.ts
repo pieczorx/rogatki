@@ -1230,6 +1230,20 @@ export function pasBlisko(plyty: readonly Plyta[], at: Point, angle: number): Po
   return best
 }
 
+/**
+ * Czy ktoś jedzie pasem dla tych z naprzeciwka. Kto zjechał za oś zwykłej ulicy, ten tylko wyprzedza:
+ * pod prąd jest dopiero tam, gdzie własny pas leży za wysepką albo nie ma go wcale.
+ */
+export function podPrad(mapa: MapaPasow, px: number, py: number, z: number, angle: number): boolean {
+  const hit = mapa.pod(px, py, z)
+  if (!hit || Math.abs(hit.bok) > 0.2 || hit.plyta.rodzaj === 'skrzyzowanie' || hit.odcinek.krzyz) return false
+  const q: Miejsce = {x: 0, y: 0, z: 0, angle: 0}
+  naLinii(hit.odcinek.linia, hit.s, q)
+  if (Math.cos(q.angle - angle) > -0.75) return false
+  const own = pasBlisko(mapa.na(Math.floor(px), Math.floor(py)), {x: px, y: py}, angle)
+  return !own || Math.hypot(own.x - px, own.y - py) > 0.42
+}
+
 /** Najbliższe miejsce na linii; `z` odrzuca to, co biegnie nad głową albo pod mostem */
 export function rzut(l: Linia, px: number, py: number, z = 0, pietro = 0.55): {s: number; bok: number} | null {
   let best: {s: number; bok: number} | null = null

@@ -2,6 +2,8 @@ import type {Dict} from '../tlumacz.ts'
 
 // Szerokie drogi, ronda, estakady i węzły
 export default {
+  'Za jazdę pod prąd': 'Driving the wrong way',
+  'Jedziesz pod prąd!': 'You are going the wrong way!',
   // Panel i podgląd
   Ulica: 'Street',
   Aleja: 'Avenue',

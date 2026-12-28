@@ -516,11 +516,18 @@ export class Traffic {
         const ahead = ways.find(o => o.skret === 0)
         next = ahead && Math.random() < (bus ? 0.75 : 0.5) ? ahead : ways[Math.floor(Math.random() * ways.length)]!
         if (car.krazy) next = ways.find(o => o.krag) ?? next
+        else if (next.krag && !last.krag && !bus) car.krazy = this.#zapetli(next)
       }
       car.plan.push(next)
       long += next.linia.long
       last = next
     }
+  }
+
+  /** Na każdym rondzie jeździ w kółko dokładnie jeden, który nie umie zjechać. Lewy kierunkowskaz ma od wczoraj. */
+  #zapetli(o: Odcinek): boolean {
+    const plyta = plytaPod(o)
+    return !this.#cars.some(c => c.krazy && [c.odc, ...c.plan].some(k => k.krag && plytaPod(k) === plyta))
   }
 
   /** Ktoś przebudował drogę: auta szukają się na nowej mapie pasów, a kto nie ma gdzie, ten znika */
@@ -1120,7 +1127,7 @@ export class Traffic {
       bend = o.skret
       far += o.linia.long
     }
-    const pulling = car.wait > 0 ? 1 : car.bok ? -Math.sign(car.skad) : bend === 2 ? -1 : bend
+    const pulling = car.krazy && car.odc.krag ? -1 : car.wait > 0 ? 1 : car.bok ? -Math.sign(car.skad) : bend === 2 ? -1 : bend
     if (blink && pulling) {
       for (const at of [size.front - 0.02, size.back + 0.02]) put(at, 0.13, pulling * (size.half - 0.008), 0.045, 0.026, 0.014, AMBER)
       if (car.variant === V.garbage) put(0.337, 0.405, 0, 0.04, 0.03, 0.17, AMBER)

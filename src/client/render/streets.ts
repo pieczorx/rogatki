@@ -190,7 +190,8 @@ function markings(t: Tile, kind: 'miasto' | 'szosa' | 'wies'): void {
   const {x, y, mask} = t
   const h = hash(x, y, 31)
   const town = kind === 'miasto'
-  if (kind === 'wies') {
+  const z = czytaj(world.pasy(x, y))
+  if (kind === 'wies' || (z?.rola === 'prosta' && z.przekroj.pasy.length < 2)) {
     // Linii nikt tu nie malował, a łaty są tak samo
   } else if (straight(mask)) {
     for (const d of dirsOf(mask)) {
