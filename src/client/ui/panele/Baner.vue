@@ -67,7 +67,11 @@ const typ = ref(props.type ?? 'baner-billboard')
 const plik = useTemplateRef('plik')
 const polka = useTemplateRef('polka')
 /** Wybrany nośnik ma być widać na półce, a nie dopiero po przewinięciu */
-watch(polka, p => p?.querySelector('[aria-pressed=true]')?.scrollIntoView({block: 'nearest', inline: 'center'}))
+watch(polka, p => {
+  const wybrany = p?.querySelector('[aria-pressed=true]')?.getBoundingClientRect()
+  // Bez scrollIntoView, bo przewinęłoby też cały panel i schowało podgląd
+  if (p && wybrany) p.scrollLeft = wybrany.left - p.getBoundingClientRect().left - (p.clientWidth - wybrany.width) / 2
+})
 /** Wgrany obrazek, pomniejszony tylko raz, żeby przesuwanie nie szarpało */
 const zrodlo = shallowRef<HTMLCanvasElement | null>(null)
 const kadr = document.createElement('canvas')
@@ -397,7 +401,6 @@ const tytul = computed(() => {
   display: flex;
   align-items: center;
   gap: 14px;
-  border-top: 0;
 }
 
 .plik .guzik {
@@ -411,6 +414,10 @@ const tytul = computed(() => {
   gap: 10px;
   min-width: 0;
   color: var(--szary);
+}
+
+.scena + .sekcja {
+  border-top: 0;
 }
 
 .drobna {
@@ -469,7 +476,6 @@ const tytul = computed(() => {
 .mowi {
   display: grid;
   gap: 6px;
-  border-top: 0;
 }
 
 .mowi h3 {

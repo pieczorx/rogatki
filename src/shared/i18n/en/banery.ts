@@ -161,5 +161,6 @@ export default {
   'To zgłoszenie już mamy': 'We already have your report',
   'Baner zatwierdzony. Widzą go już wszyscy.': 'Banner approved. Everyone can see it now.',
   'Nowa grafika na baner odrzucona: {powod}. Zostaje stara.': 'New banner picture rejected: {powod}. The old one stays.',
+  'Nowa grafika na baner odrzucona: {powod}. Wgraj inną.': 'New banner picture rejected: {powod}. Please upload another.',
   'Baner odrzucony: {powod}. Pieniądze wracają do ciebie.': 'Banner rejected: {powod}. Your money is on its way back.'
 } satisfies Dict

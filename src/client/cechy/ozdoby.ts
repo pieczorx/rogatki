@@ -93,7 +93,7 @@ export const ozdoby: NowaCecha = ({scene, view, self}) => {
       const {image} = best.type
       const prompt: Prompt = {
         id: `ozdoba${id}`,
-        icon: best.type.light ? 'zarowka' : 'olowek',
+        icon: image ? 'oko' : best.type.light ? 'zarowka' : 'olowek',
         text: tr(owner === ui.me?.id ? 'Zmień: {co}' : 'Obejrzyj: {co}', {co: tr(ozdobaType(type).name)}),
         run: () => openPanel({kind: image ? 'baner' : 'ozdoba', id})
       }

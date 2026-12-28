@@ -89,7 +89,7 @@ Na koniec wyłącz w Stripe tryb próbny, powtórz punkty 2 i 3, bo prawdziwe kl
 Panel `https://rogatki.apkeo.pl/admin` działa też na telefonie i pamięta cię przez 12 godzin. Nikt cię nie powiadomi o nowym banerze, więc zaglądaj tam raz dziennie.
 
 - **Zatwierdź**: od tej chwili baner widzą wszyscy.
-- **Odrzuć i oddaj pieniądze**: gracz widzi powód, a pieniądze wracają same. Przy zmianie grafiki zostaje stara i nic nie oddajesz.
+- **Odrzuć i oddaj pieniądze**: gracz widzi powód, a pieniądze wracają same. Przy zmianie grafiki przepada tylko nowa i nic nie oddajesz.
 - **Nie sprzedawaj tej osobie więcej banerów**: dla kogoś, kto robi to złośliwie. Po trzech odrzuconych banerach gra robi to sama.
 - Baner zgłoszony przez trzy osoby z różnych miejsc chowa się sam i czeka na górze listy.
 - **Pieniądze, które czekają**: zwroty, które się nie udały, i spory w banku. Gra ponawia zwroty co 5 minut, najczęściej brakuje pieniędzy na koncie Stripe.

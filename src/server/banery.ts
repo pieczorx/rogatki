@@ -38,6 +38,8 @@ export interface Baner {
   next?: Grafika
   /** Numer zapłaconego zakupu */
   bought?: string
+  /** Jakaś grafika już na nim wisiała, więc odrzucenie następnej nie oddaje pieniędzy: inaczej ktoś wisiałby za darmo */
+  used?: boolean
   ozdoba: number | null
   /** Schowany po zgłoszeniach, dopóki ktoś na niego nie spojrzy */
   hidden?: boolean
@@ -389,6 +391,7 @@ export function approve(g: Game, b: Baner, hash: string): boolean {
   if (!picture || picture.hash !== hash || b.gone) return false
   const fresh = !!b.next
   b.live = picture
+  b.used = true
   // Pierwsza akceptacja nie chroni przed zgłoszeniami: dopiero grafika obejrzana po nich jest naprawdę sprawdzona
   if (fresh) delete b.checked
   else b.checked = picture.hash
@@ -415,11 +418,13 @@ export function reject(g: Game, b: Baner, hash: string, why: Powod, note: string
     log('blokada', b, hash)
   }
   const reason = msg(POWODY[why])
-  if (b.next && b.live) {
-    // Stara grafika jest zatwierdzona, więc zostaje, a pieniądze razem z nią
+  if (b.next && b.used) {
     delete b.next
     sync(g, b)
-    tell(g, b, msg('Nowa grafika na baner odrzucona: {powod}. Zostaje stara.', {powod: reason}), 'zle')
+    const text = b.live
+      ? 'Nowa grafika na baner odrzucona: {powod}. Zostaje stara.'
+      : 'Nowa grafika na baner odrzucona: {powod}. Wgraj inną.'
+    tell(g, b, msg(text, {powod: reason}), 'zle')
     return true
   }
   const z = findPurchase(g, one => one.nr === b.bought)

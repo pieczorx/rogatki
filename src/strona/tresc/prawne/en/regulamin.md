@@ -74,7 +74,7 @@ Only upload what you have the right to use: your own drawing, your own photo, th
 **A person looks at every picture before anyone else sees it.** There is only one of them, so it may take a while. The same goes for a changed picture, and until then the old one stays up.
 
 - If we reject the first picture, the banner disappears and you get all your money back.
-- If we only reject a change, the old picture stays. There is no refund, because the banner is still up.
+- If we only reject a change, the old picture stays or you upload another. There is no refund, because the banner is still yours.
 - If we reject three banners from the same person, we won't sell them any more.
 
 Something nasty on somebody's banner? Click it in the game and choose "Report". After several reports the banner is hidden until we have looked at it again. We show the reason for every refusal in the game. If you disagree, [write to us]({zgloszenia}) and we will check again.

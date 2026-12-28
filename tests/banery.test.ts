@@ -335,6 +335,18 @@ describe('banery', () => {
     expect(refunds).toBe(0)
   })
 
+  it('po miesiącach wiszenia nie da się odzyskać pieniędzy śmieciową grafiką na innym nośniku', async () => {
+    const k = player()
+    const b = await draft(k)
+    const z = buy(b)
+    await decide(b, {co: 'tak'})
+    expect((await send(k, 'baner-plot', picture('baner-plot'), b.id)).status).toBe(200)
+    expect(b.live).toBeUndefined()
+    await decide(b, {co: 'nie', powod: 'nagosc'})
+    expect(seen(b)).toMatchObject({state: 'pusty', why: 'nagosc', type: 'baner-plot'})
+    expect([z.status, refunds]).toEqual(['zaplacone', 0])
+  })
+
   it('odrzucony baner znika i oddaje pieniądze', async () => {
     const k = player()
     const at = land(k.p)

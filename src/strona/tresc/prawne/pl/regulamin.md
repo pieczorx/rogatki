@@ -74,7 +74,7 @@ Na baner wgrywasz tylko to, do czego masz prawo: własny rysunek, swoje zdjęcie
 **Każdą grafikę ogląda człowiek, zanim zobaczą ją inni.** Robi to jedna osoba, więc czasem trzeba poczekać. Tak samo jest po zmianie grafiki, a do tego czasu wisi stara.
 
 - Odrzucimy pierwszą grafikę: baner znika, a pieniądze wracają w całości.
-- Odrzucimy tylko zmianę: zostaje stara grafika, a pieniędzy nie oddajemy, bo baner dalej wisi.
+- Odrzucimy tylko zmianę: zostaje stara grafika albo wgrywasz inną. Pieniędzy wtedy nie oddajemy, bo baner dalej jest twój.
 - Odrzucimy trzy banery tej samej osoby: następnych już jej nie sprzedamy.
 
 Coś paskudnego na cudzym banerze? Kliknij go w grze i wybierz „Zgłoś”. Po kilku zgłoszeniach baner znika, dopóki nie obejrzymy go jeszcze raz. Powód każdej odmowy pokazujemy w grze. Kto się z nią nie zgadza, niech [napisze]({zgloszenia}), a sprawdzimy ponownie.

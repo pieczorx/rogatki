@@ -254,7 +254,7 @@ function decide(b: Baner, hash: string, form: string, label: string): Html {
 
 function card(g: Game, b: Baner, form: string): Html {
   const {hash} = inQuestion(b)!
-  const change = !!(b.next && b.live)
+  const change = !!(b.next && b.used)
   const reports = b.reports.map(r => html`<li>${POWODY[r.why]}: ${who(g, r.player)}, ${WHEN.format(r.at)}</li>`)
   return html`<article class="karta">
     ${image(hash, `Grafika na baner ${b.id}`)}
@@ -270,14 +270,14 @@ function card(g: Game, b: Baner, form: string): Html {
           </ul>`
         : null
     }
-    ${change ? html`<div class="stara">Teraz wisi: ${image(b.live!.hash, 'Obecna grafika')}</div>` : null}
+    ${b.next && b.live ? html`<div class="stara">Teraz wisi: ${image(b.live.hash, 'Obecna grafika')}</div>` : null}
     <form method="post" action="/admin/decyzja">
       ${token(form)}
       <input type="hidden" name="baner" value="${b.id}" />
       <input type="hidden" name="hash" value="${hash}" />
       <button class="tak" name="co" value="tak">${b.next ? 'Zatwierdź' : 'Jest w porządku'}</button>
     </form>
-    ${decide(b, hash, form, change ? 'Odrzuć, zostaje stara' : 'Odrzuć i oddaj pieniądze')}
+    ${decide(b, hash, form, change ? 'Odrzuć tylko tę grafikę' : 'Odrzuć i oddaj pieniądze')}
   </article>`
 }
 
