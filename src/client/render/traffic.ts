@@ -321,7 +321,7 @@ export class Traffic {
   readonly #scene: Scene
   readonly #cars: Car[] = []
   /** Auta z tła, żeby gracz za kierownicą nie przenikał przez nie jak duch */
-  readonly cars: readonly Readonly<Pick<Car, 'px' | 'pz' | 'z' | 'angle'>>[] = this.#cars
+  readonly cars: readonly Readonly<Pick<Car, 'px' | 'pz' | 'z' | 'angle' | 'v'>>[] = this.#cars
   readonly #fleets: (Fleet | undefined)[] = []
   readonly #dots: Dots
   readonly #signals: Dots
@@ -334,6 +334,8 @@ export class Traffic {
   /** Kto przejeżdża przez skrzyżowanie i kto się do niego zbliża: auto, tor jazdy i odległość od linii */
   readonly #inside = new Map<Plyta, {car: Car; odc: Odcinek}[]>()
   readonly #near = new Map<Plyta, {car: Car; odc: Odcinek; far: number}[]>()
+  /** Kto jest w połowie zmiany pasa */
+  readonly #bokiem: Car[] = []
   #wersja = -1
   /** Proste kawałki ulic, na których można się pojawić, według kawałka mapy */
   readonly #spots = new Map<number, {x: number; y: number}[]>()
@@ -582,6 +584,7 @@ export class Traffic {
     this.#ends.clear()
     this.#starts.clear()
     this.#near.clear()
+    this.#bokiem.length = 0
     for (const car of this.#cars) this.#join(car)
   }
 
@@ -594,6 +597,7 @@ export class Traffic {
     put(this.#lanes, car.odc)
     put(this.#ends, car.odc.do)
     put(this.#starts, car.odc.od)
+    if (Math.abs(car.bok) > 0.08) this.#bokiem.push(car)
     // Kto dojeżdża do skrzyżowania, ten liczy się dla tych, którzy mają mu ustąpić
     let far = car.odc.linia.long - car.s
     for (const o of car.plan) {
@@ -664,20 +668,34 @@ export class Traffic {
     let before = -car.s
     let o = car.odc
     const {cisza} = ustepowanie
-    /** Tył ostatniego auta w korku przed nami */
+    /** Tył najbliższego auta przed nami i to samo dla auta, które stoi w korku */
+    let tyl = Infinity
     let korek = Infinity
     const tory: {k: Szyny; at: number; end: number}[] = []
     const stop = (at: number): void => {
       const left = at - car.size.front
       if (left < best) best = left
     }
+    /** Auto `other`, którego środek jest `at` pól przed nami */
+    const licz = (other: Car, at: number): void => {
+      stop(at + other.size.back - 0.09)
+      tyl = Math.min(tyl, at + other.size.back)
+      if (other.v < 0.5) korek = Math.min(korek, at + other.size.back)
+    }
+    // Kto zmienia pas, jest już zapisany na nowym, a połową auta zajmuje jeszcze stary
+    const [c, n] = [Math.cos(car.angle), Math.sin(car.angle)]
+    for (const other of this.#bokiem) {
+      const [dx, dz] = [other.px - car.px, other.pz - car.pz]
+      const ahead = dx * c + dz * n
+      if (other !== car && ahead > 0.05 && ahead < 2 && Math.abs(dz * c - dx * n) < 0.22 && Math.abs(other.z - car.z) < 0.3)
+        licz(other, ahead)
+    }
     for (let i = 0; before < 3.4; i++) {
       for (const other of this.#lanes.get(o) ?? []) {
         if (other === car) continue
         const at = before + other.s
         if (at <= 0.01 || (i === 0 && other.s <= car.s)) continue
-        stop(at + other.size.back - 0.09)
-        if (other.v < 0.5) korek = Math.min(korek, at + other.size.back)
+        licz(other, at)
       }
       if (!cisza)
         for (const k of szynyNa(o)) {
@@ -689,7 +707,7 @@ export class Traffic {
       for (const other of this.#ends.get(o.do) ?? []) {
         if (other === car || other.odc === o || other.odc.od === o.od) continue
         const left = other.odc.linia.long - other.s
-        if (left < 1.4 && (left < edge - 0.01 || (left < edge + 0.01 && other.pz > car.pz))) stop(edge - left + other.size.back - 0.09)
+        if (left < 1.4 && (left < edge - 0.01 || (left < edge + 0.01 && other.pz > car.pz))) licz(other, edge - left)
       }
       const next = car.plan[i]
       if (!next) {
@@ -699,18 +717,22 @@ export class Traffic {
       // Ten, kto przed chwilą skręcił z tego samego pasa, jeszcze zawadza tyłem
       if (next.skret !== 0 || i === 0)
         for (const other of this.#starts.get(next.od) ?? [])
-          if (other !== car && other.odc !== next && other.s + other.size.back < 0.3) stop(edge + other.s + other.size.back - 0.09)
+          if (other !== car && other.odc !== next && other.s + other.size.back < 0.3) licz(other, edge + other.s)
       if (this.#hold(car, o, next, car.plan[i + 1], edge)) stop(edge - (o.stop === undefined ? 0.31 : o.linia.long - o.stop))
       before = edge
       o = next
     }
-    // W poprzek torów: albo całe auto zdąży, albo czeka przed nimi. Na szynach nie staje się w korku.
-    for (const {k, at, end} of tory)
+    // W poprzek torów: albo całe auto zdąży, albo czeka przed nimi. Na szynach nie staje się w korku, a gdy tramwaj
+    // jest już blisko, wjeżdża się dopiero wtedy, gdy za torami jest miejsce.
+    for (const {k, at, end} of tory) {
+      const miejsce = end + car.size.front - car.size.back + 0.1
       if (
         !this.#zdazy(car, k, end) ||
-        (korek < end + car.size.front - car.size.back + 0.1 && k.pola.some(([x, y]) => ustepowanie.zajete(x, y)))
+        (korek < miejsce && k.pola.some(([x, y]) => ustepowanie.zajete(x, y))) ||
+        (tyl < miejsce && k.pola.some(([x, y]) => !ustepowanie.zdazy(x, y, PRZEJAZD, 1)))
       )
         stop(at)
+    }
     return best
   }
 
@@ -777,7 +799,8 @@ export class Traffic {
       for (const other of this.#ends.get(key) ?? []) {
         if (other === car || other.odc === next) continue
         const left = other.odc.linia.long - other.s
-        if (left < reach + other.v * 0.6) return true
+        // Kto rusza z miejsca, włącza się prawie sekundę, a krążący w tym czasie nie zwalnia
+        if (left < reach + other.v * 0.9) return true
       }
       if (depth <= 0) return false
       return (wstecz.get(key) ?? []).some(p => p !== next && p.linia.long < reach && busy(p.od, reach - p.linia.long, depth - 1))
@@ -893,6 +916,10 @@ export class Traffic {
     if (!world.chunks.size) car.leaving = true
     const [x, y] = [Math.floor(car.px), Math.floor(car.pz)]
     const long = car.odc.linia.long
+    // Łącznica bywa dłuższa niż cały plan, więc trasę dopisuje się też w jej trakcie
+    if (long > 2) this.#extend(car)
+    // Koniec drogi: nie ma na co czekać, a z tyłu ktoś już trąbi
+    if (!car.plan.length && car.idle > 0.4) car.leaving = true
     const bend = car.odc.skret !== 0
     const country = !world.townAt(x, y)
     let top = Math.min(3.4, car.pace * pull(x, y, !country), zakret(car.odc))
@@ -912,9 +939,9 @@ export class Traffic {
     const advice = tory ? ustepowanie.rada(x, y) : 'jedz'
     // Na krawężnik zjeżdża ten, za kim tramwaj jedzie. Kto przecina mu drogę, ten ma tylko zdążyć zjechać z torów.
     const wzdluz = (world.tram(x, y) & (bit(car.odc.wjazd) | bit(opposite(car.odc.wjazd)))) !== 0
-    // Kto skręcił i utknął za korkiem jeszcze na skrzyżowaniu, wjeżdża na jego róg
+    // Kto skręcił i utknął za korkiem jeszcze na skrzyżowaniu albo na wlocie ronda, wjeżdża na jego róg
     const utknal = car.idle > 0.1 && dirsOf(world.tram(x, y)).some(d => Math.cos(car.angle - kat(d)) > 0.94)
-    const off = advice === 'zjedz' && car.plyta.rodzaj !== 'wezel' && (utknal || (wzdluz && !bend && !car.odc.krzyz))
+    const off = advice === 'zjedz' && (utknal || (car.plyta.rodzaj !== 'wezel' && wzdluz && !bend && !car.odc.krzyz))
     car.kerb += ((off ? 1 : 0) - car.kerb) * Math.min(1, dt * (off ? 5 : 2))
     if (off) top *= car.kerb > 0.85 ? 0 : 0.6
     else if (advice !== 'jedz') top *= 1.5

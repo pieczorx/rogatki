@@ -871,10 +871,12 @@ function plasterOdcinki(v: PasyView, q: Plaster): Odcinek[] {
     if (slepy) {
       // Na końcu drogi zawraca się z lewego pasa na lewy
       const back = p.pasy.findIndex(k => k.way !== pas.way && Math.abs(k.at - p.wide / 2 + pas.at - p.wide / 2) < 0.01)
-      const wide = Math.abs(pas.at - p.wide / 2) * 2
+      const promien = (k: Pas): number => Math.abs(k.at - p.wide / 2)
+      const wide = promien(pas) * 2
       if (back < 0 || wide > 1.2) return
       const c = punktPlastra(q, p.pasy[back]!.at - p.wide / 2, t0)
-      const far = 0.9 - wide / 2
+      // Wspólny środek łuków, więc dwa auta zawracające obok siebie dzieli cały pas
+      const far = 0.9 - Math.max(...p.pasy.map(promien).filter(k => k <= 0.6))
       const linia = new Rysik(a.x, a.y, kat(d))
         .prosto(far)
         .luk(wide / 2, -Math.PI)
