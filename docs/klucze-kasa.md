@@ -124,7 +124,7 @@ Złotówki to BLIK, euro to karta z Europy, a dolary karta spoza Europy.
 
 - Przy zwrocie Stripe nie oddaje swojej opłaty, dlatego odrzucony baner kosztuje. Najdroższy jest za 5 EUR kartą spoza Europy: 2,12 zł.
 - **Na złośliwych banerach stracisz najwyżej około 42 zł na dobę.** Gra przyjmuje naraz 20 nowych banerów, których nikt nie zatwierdził, i 3 z jednego miejsca. Odrzucony zajmuje miejsce jeszcze przez dobę, a zatwierdzony od razu je zwalnia. Kto nie ma żadnego zatwierdzonego, kupi tylko jeden. Liczby stoją w `src/server/limity-banerow.ts`.
-- Kupujący może odstąpić od umowy w 14 dni i zapłacić tylko za dni, które minęły. Taki zwrot też kosztuje cię opłatę Stripe. Po dwóch w miesiącu gra przez jakiś czas nic tej osobie nie sprzeda.
+- Kupujący może odstąpić od umowy w 14 dni i zapłacić tylko za dni, które minęły. Taki zwrot też kosztuje cię opłatę Stripe. Po dwóch w miesiącu gra przez jakiś czas nic tej osobie nie sprzeda. Usunięcie konta z opłaconym banerem działa tak samo: pieniądze za resztę dni wracają, a limit się nie zeruje.
 - Spór w banku kosztuje 90 zł za sztukę, nawet o baner za 2 zł. Kto prosi o zwrot, temu taniej oddać od razu, przyciskiem **Refund** w Stripe. Gra sama zabierze wtedy rzecz.
 
 Ceny zmienia się w jednym pliku, `src/shared/ceny.ts`.

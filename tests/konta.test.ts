@@ -979,7 +979,7 @@ describe('łączenie', () => {
       vi.spyOn(console, 'error').mockImplementation(() => undefined)
       const o: Ozdoba = {id: g.world.newId(), type: 'baner-plot', x: 1, y: 1, turn: 0, owner: from.id}
       g.world.addOzdoba(o)
-      const b = putBaner(from.id, {bought: 'x', ozdoba: o.id})
+      const b = putBaner(from.id, {bought: 'x', used: true, ozdoba: o.id})
       const other = putBaner(third.id, {reports: [{player: from.id, from: 'x', why: 'inne' as never, at: 1}]})
       const z = order('bez-reklam')
       const old = from.id
@@ -1058,6 +1058,7 @@ const W_SRODKU = `Player.sms:Sms Hobby.sms:Sms Baner.reports:Zgloszenie Baner.sp
 const NOTATKI: Record<string, string> = {
   BLOCKED: 'passBlock',
   EARLY: 'same numery płatności',
+  LEFT: 'skróty miejsc i logowań po usuniętych kontach',
   NOTE: 'same numery banerów',
   "'ryby'": 'by, w merge i forgetRecords',
   "'wyscigi'": 'by, w merge i forgetRecords'

@@ -79,7 +79,9 @@ You can cancel a contract made online within 14 days without giving a reason.
 
 To cancel, open your banner in the game, choose "Cancel the contract" and confirm. You can also send the seller a plain statement, such as "I am cancelling the contract for the banner I bought on 5 March". The money goes back the way it came, within 14 days at the latest.
 
-If you cancel twice in a month, we won't sell you another banner for a few weeks.
+**Deleting your account?** We refund the unused days on your banners, even after those 14 days, and the whole price of a banner still waiting for approval. You don't have to ask. Advert-free play is lost.
+
+If you cancel twice in a month, we won't sell you another banner for a few weeks. Deleting an account with a paid banner counts as cancelling too.
 
 ### When something doesn't work {#zwroty}
 

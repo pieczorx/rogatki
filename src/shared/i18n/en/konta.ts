@@ -85,7 +85,8 @@ export default {
   'Usuń na zawsze': 'Delete for good',
   'Znikają imię, pieniądze, pociągi, znajomi i wiadomości. Domy zostają, a ziemia idzie na sprzedaż.':
     'Your name, money, trains, friends and messages all go. The houses stay, and the land goes up for sale.',
-  'Opłacone banery i wyłączone reklamy też przepadają.': 'Paid banners and advert-free play go with them.',
+  'Za niewykorzystane dni banerów pieniądze wracają do ciebie, a za baner bez akceptacji cała kwota. Wyłączone reklamy przepadają.':
+    'Unused days on banners are refunded, and a banner still waiting for approval is refunded in full. Advert-free play is lost.',
 
   // Zachęta
   'Zapisz postać': 'Save character',
