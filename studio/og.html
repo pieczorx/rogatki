@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Obrazki do udostępniania</title>
+    <style>
+      /* Wszystko w vw, więc ten sam układ rysuje się w podwójnej gęstości, a potem zmniejsza do 1200×630 */
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        height: 100vh;
+        overflow: hidden;
+        background: #101f3c;
+        color: #fff;
+        font-family: 'Sofia Sans Variable', sans-serif;
+      }
+      canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .tablica {
+        position: fixed;
+        top: 50%;
+        left: 3.6vw;
+        translate: 0 -50%;
+        width: 41vw;
+        padding: 2.5vw 3vw 3vw;
+        border-radius: 2.4vw;
+        corner-shape: bevel;
+        background: #1d3560;
+        box-shadow: 0 0.7vw 0 #101f3c;
+      }
+      .tablica::before {
+        position: absolute;
+        inset: 0.7vw;
+        border: 0.24vw solid rgb(255 255 255 / 0.85);
+        border-radius: 1.9vw;
+        corner-shape: bevel;
+        content: '';
+      }
+      h1 {
+        margin: 0;
+        font: 800 7.2vw/0.9 'Sofia Sans Extra Condensed Variable', sans-serif;
+        letter-spacing: -0.01em;
+        text-wrap: balance;
+      }
+      .glowny h1 {
+        font-size: 14.2vw;
+      }
+      .marka {
+        margin: 0 0 0.6vw;
+        color: #ffc83d;
+        font: 760 2.7vw/1 'Sofia Sans Extra Condensed Variable', sans-serif;
+      }
+      .zart {
+        margin: 1.4vw 0 0;
+        font-size: 2.45vw;
+        font-weight: 560;
+        line-height: 1.24;
+        text-wrap: balance;
+      }
+      .plakietka {
+        display: inline-block;
+        margin: 1.9vw 0 0;
+        padding: 0.5vw 1.6vw 0.8vw;
+        border-radius: 0.9vw;
+        corner-shape: bevel;
+        background: #ffc83d;
+        box-shadow: 0 0.4vw 0 #cf8d14;
+        color: #1b2338;
+        font: 780 2.9vw/1.1 'Sofia Sans Extra Condensed Variable', sans-serif;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <div id="napis"></div>
+    <script type="module" src="./og.ts"></script>
+  </body>
+</html>
