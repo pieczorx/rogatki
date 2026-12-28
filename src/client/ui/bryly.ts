@@ -133,7 +133,7 @@ function droga(): Shape {
   s.box(0, 0, 0, 1.24, 0.05, 0.86, '#cfc6b8')
   s.box(0, 0.01, 0, 1.24, 0.045, 0.62, B.asfalt)
   for (const x of [-0.46, -0.1, 0.26, 0.56]) s.box(x, 0.055, 0, 0.2 * (x > 0.5 ? 0.5 : 1), 0.008, 0.06, B.krem)
-  return s.add(turned(carShape(0), 0), 0.04, 0.05, 0.03, 0, 1.45)
+  return s.add(turned(carShape(0), 0), 0.04, 0.05, 0.03, 0, 2)
 }
 
 function wieza(s: Shape, x: number, z: number, w: number, h: number, kolor: string, dach: string): void {

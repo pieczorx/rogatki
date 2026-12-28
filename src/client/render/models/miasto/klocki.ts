@@ -1,6 +1,6 @@
 import {hash, type Random} from '../../../../shared/random.ts'
 import {type Look3D, Shape, shade, type Vec} from '../../kit.ts'
-import {parkedShape} from '../cars.ts'
+import {yardShape} from '../cars.ts'
 import {linesOf} from '../litery.ts'
 
 // Wspólne części domów, sklepów i podwórek: ściana jako układ współrzędnych, okna, daszki, dachy, płoty i zieleń
@@ -1083,7 +1083,8 @@ export function fenced(
 }
 
 export function parked(s: Shape, x: number, pz: number, turn: number, variant: number, scale = 0.92, y = 0.012): Shape {
-  return s.add(parkedShape(variant), x, y, pz, turn, scale)
+  // Podwórka zostały zmierzone, gdy auta były o szóstą część za duże
+  return s.add(yardShape(variant), x, y, pz, turn, Math.min(1, scale * 1.15))
 }
 
 /** Rząd miejsc parkingowych prostopadle do osi X; auta stoją w części z nich */
@@ -1109,7 +1110,7 @@ export function bays(
       pz,
       random() < 0.5 ? Math.PI / 2 : -Math.PI / 2,
       nth(variants, Math.floor(random() * 99)),
-      Math.min(0.9, (deep / 0.8) * 0.98),
+      Math.min(0.9, deep / 0.7),
       0.016
     )
   }

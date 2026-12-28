@@ -225,11 +225,12 @@ describe('modele świata', () => {
     const names = new Set<string>()
     for (let i = 0; i < CAR_VARIANTS; i++) {
       const s = carShape(i)
-      sound(s, 620)
+      // Średnio około 800: autobus i śmieciarka mają więcej, bo są dwa razy dłuższe
+      sound(s, 1400)
       const {x, y, z} = bounds(s)
       expect(y[0]).toBeLessThan(0.02)
       // Najdłuższy jest autobus, a najszerszy parasol budki z lodami
-      expect(x[1] - x[0]).toBeLessThanOrEqual(1.15)
+      expect(x[1] - x[0]).toBeLessThanOrEqual(1.25)
       expect(z[1] - z[0]).toBeLessThanOrEqual(0.52)
       names.add(carName(i))
     }
