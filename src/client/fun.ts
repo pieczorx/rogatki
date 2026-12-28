@@ -10,6 +10,7 @@ import {ghostAt, PIGEON_REACH} from '../shared/events.ts'
 import {FIND_REACH, findOf, type FindSpot} from '../shared/finds.ts'
 import {waterNear} from '../shared/fish.ts'
 import {isWater} from '../shared/worldgen.ts'
+import {planksAt} from '../shared/pomosty.ts'
 import type {Effect} from '../shared/protocol.ts'
 import {frozenIn, snowyIn} from '../shared/seasons.ts'
 import {audio, type LoopHandle, type SoundName} from './audio/audio.ts'
@@ -227,7 +228,8 @@ export class Fun {
       add(`prezent${other.info.id}`, 'prezent', tr('Prezent: {kto}', {kto: other.info.name}), () =>
         openPanel({kind: 'prezent', player: other.info.id})
       )
-    const water = this.#self.moving || world.swims(x, y) ? null : waterNear((tx, ty) => world.kind(tx, ty), x, y)
+    const decked = (tx: number, ty: number): boolean => planksAt(world, tx + 0.5, ty + 0.5)
+    const water = this.#self.moving || world.swims(x, y) ? null : waterNear((tx, ty) => world.kind(tx, ty), x, y, decked)
     if (water) {
       const ice = frozenIn(this.#biome(), time) && water.water !== 'morze'
       add('lowisko', 'wedka', ice ? tr('Wykuj przerębel') : tr('Zarzuć wędkę'), () => void castRod(ice))

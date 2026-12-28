@@ -413,6 +413,11 @@ export class World implements TileView, LandView {
     return this.occupied.has(key) || this.deposits.has(key) || this.gen.sightAt(x, y) !== null
   }
 
+  under(x: number, y: number): BuildingType | undefined {
+    const b = this.buildings.get(this.roofed.get(tileKey(x, y)) ?? -1)
+    return b && buildingType(b.type)
+  }
+
   bridgeInfo(x: number, y: number): Bridge | undefined {
     return this.bridges.get(this.bridgeAt.get(tileKey(x, y)) ?? -1)
   }

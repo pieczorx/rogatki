@@ -3,6 +3,7 @@ import {RUN_SPEED, WALK_SPEED} from '../../shared/balance.ts'
 import type {Look} from '../../shared/characters.ts'
 import {DX, DY} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
+import {planksAt} from '../../shared/pomosty.ts'
 import type {Effect} from '../../shared/protocol.ts'
 import {PERSON_TALL} from '../../shared/skala.ts'
 import {titleOf} from '../../shared/titles.ts'
@@ -347,7 +348,7 @@ export class People {
     for (let d = 0; d < 8; d++) {
       const x = Math.floor(w.x) + DX[d]!
       const y = Math.floor(w.y) + DY[d]!
-      if (!isWater(world.kind(x, y))) continue
+      if (!isWater(world.kind(x, y)) || planksAt(world, x + 0.5, y + 0.5)) continue
       const far = hypot(x + 0.5 - w.x, y + 0.5 - w.y)
       if (far < score) [best, score] = [{x: x + 0.5, z: y + 0.5, y: -0.17, tug: null}, far]
     }
