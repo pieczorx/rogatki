@@ -3,11 +3,13 @@ import {planBridge, planRoad} from './drogi.ts'
 import {planPassing, planSignal} from './kolej.ts'
 import {planOzdoba} from './ozdoby.ts'
 import type {Planners} from './plan.ts'
+import {planWezel} from './wezly.ts'
 import {planParcel} from './ziemia.ts'
 
 /** Podglądy narzędzi budowlanych, po jednym na rodzaj. Reszta siedzi jeszcze w build.ts. */
 export const PLANNERS: Planners = {
   droga: planRoad,
+  wezel: planWezel,
   most: planBridge,
   dzialka: planParcel,
   budynek: planBuilding,

@@ -48,6 +48,7 @@ function needSpace(g: Game, type: BuildingType, x: number, y: number, turn: numb
     const kind = w.kind(tx, ty)
     const key = tileKey(tx, ty)
     const roof = w.buildings.get(w.roofed.get(key) ?? 0)
+    if (w.spis.nad(tx, ty) < Infinity) refuse('Nad głową wisi jezdnia')
     if (roof && !(c.solid && fitsUnder(type, buildingType(roof.type)))) refuse('To miejsce ma już dach')
     // Numer ujemny to peron, a ten pod dachem może stać
     const wall = w.occupied.get(key) ?? 0

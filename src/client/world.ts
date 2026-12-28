@@ -41,7 +41,7 @@ import {TILE_RECORD, VIEW} from '../shared/protocol.ts'
 import {MapaPasow, type PasyView, type Plyta, type Przeciecie, SWIATLA_OD} from '../shared/pasy.ts'
 import type {TileView} from '../shared/rail.ts'
 import {frozenIn, standable, swimmable} from '../shared/seasons.ts'
-import {SpisWezlow, type Wezel, zasieg} from '../shared/wezly.ts'
+import {bezToru, SpisWezlow, type Wezel, zasieg} from '../shared/wezly.ts'
 import {type Deposit, isRock, isWater, Terrain, trackHeight, WorldGen} from '../shared/worldgen.ts'
 import {type LandView, plotAt, plotCorner, plotsUnder} from '../shared/ziemia.ts'
 import {serverNow} from './state.ts'
@@ -466,6 +466,10 @@ export class ClientWorld implements TileView, LandView, PasyView {
   /** Pole pod budynkiem, którym da się przejść i przejechać */
   roofed(x: number, y: number): boolean {
     return this.#roofed.has(tileKey(x, y))
+  }
+
+  bezToru(x: number, y: number, kolej: boolean): boolean {
+    return bezToru(this, x, y, kolej)
   }
 
   blocked(x: number, y: number): boolean {

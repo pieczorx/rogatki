@@ -72,7 +72,8 @@ export type BuildTool =
   | {kind: 'tor'; layer: Layer}
   | {kind: 'stacja'; layer: Layer}
   | {kind: 'trakcja'}
-  | {kind: 'droga'; road: number}
+  | {kind: 'droga'; road: number; przekroj?: number}
+  | {kind: 'wezel'; type: string; road: number; przekroj?: number}
   | {kind: 'most'; type: string; span?: Span; back?: BuildTool}
   | {kind: 'semafor'}
   /** Tor do mijania razem z semaforami, jednym kliknięciem */
@@ -94,6 +95,8 @@ export interface BuildPlan {
   crossings: number
   /** Ile z ceny to dokupowana ziemia i ile to działek */
   land?: {cost: number; plots: number}
+  /** Ile starych pól drogi i drobiazgów zniknie pod budową */
+  znika?: {drogi: number; ozdoby: number}
   /** Czego i ile brakuje w składzie */
   lack?: {goods: Goods; n: number}[]
   error: TrackError | string | null
@@ -183,7 +186,14 @@ export const phone = reactive({
 
 /** Co ma przód i tył, to da się obrócić */
 export const turnable = (tool: BuildTool | null): boolean =>
-  tool?.kind === 'semafor' || tool?.kind === 'most' || tool?.kind === 'budynek' || tool?.kind === 'ozdoba'
+  tool?.kind === 'semafor' ||
+  tool?.kind === 'most' ||
+  tool?.kind === 'budynek' ||
+  tool?.kind === 'ozdoba' ||
+  (tool?.kind === 'wezel' && tool.type !== 'estakada')
+
+/** Czy jest jeszcze świeża robota drogowa, którą da się cofnąć */
+export const roboty = reactive({cofnij: false})
 
 /** Którędy patrzy semafor pod wskaźnikiem; zmienia go obrót */
 export const facing = reactive({dir: 0 as Dir, turn: 0})
@@ -199,6 +209,8 @@ export const actions = {
   rotate: (_by: number): void => undefined,
   /** Obraca to, co trzyma się w ręku */
   turnTool: (): void => undefined,
+  /** Cofa ostatnią robotę drogową */
+  cofnij: (): void => undefined,
   zoom: (_by: number): void => undefined,
   /** Widok z oczu i z powrotem */
   eyes: (): void => undefined,

@@ -1,19 +1,21 @@
 import {REFUND} from '../../shared/balance.ts'
 import {bridgeCost, bridgeType, type Carry} from '../../shared/catalog/mosty.ts'
-import {cutOff, improves, paveCost, razeError, roadMasks, roadType} from '../../shared/drogi.ts'
-import {type Dir, dirsOf, dirTo, DX, DY, isDiagonal, type Point, SIDES, tileKey} from '../../shared/geo.ts'
+import {cutOff, razeError} from '../../shared/drogi.ts'
+import {type Dir, DX, DY, isDiagonal, type Point, SIDES, tileKey} from '../../shared/geo.ts'
 import {msg, say, tr} from '../../shared/i18n/tlumacz.ts'
-import {bridgeError, bridgeTakes, isCrossing, MAX_TILES, roadMeetsRail} from '../../shared/rail.ts'
+import {bridgeError, MAX_TILES} from '../../shared/rail.ts'
+import {calyKawalek, cenaPola, planujDroge} from '../../shared/ukladanie.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
-import {isBuildable, isWater} from '../../shared/worldgen.ts'
+import {isWater} from '../../shared/worldgen.ts'
 import {plotAt, quoteLand} from '../../shared/ziemia.ts'
 import {bridgeModel} from '../render/models/mosty/index.ts'
 import {centreOfBridge, turnOfBridge} from '../render/mosty.ts'
 import type {Draft} from '../render/overlay.ts'
-import {type BuildPlan, facing, openPanel, type Span, ui} from '../state.ts'
+import {facing, openPanel, type Span, ui} from '../state.ts'
 import {zl} from '../ui/slowa.ts'
 import {tilesOfBridge, world} from '../world.ts'
-import {corner, EMPTY, type Idea, type PlanContext, type Planner} from './plan.ts'
+import {corner, EMPTY, type Idea, notForSale, type PlanContext, type Planner} from './plan.ts'
+import {obrys, pasyPlanu, znikaja} from './wezly.ts'
 
 type Fail = PlanContext['fail']
 
@@ -64,78 +66,68 @@ export function wantBridge(fail: Fail, at: Point, dir: Dir | null, who: Carry, d
 
 // --- Drogi ---
 
-interface Price {
-  cost: number
-  crossings: number
-  land: {cost: number; plots: number}
-  /** Żadne pole nie jest nowe, tylko nawierzchnia lepsza */
-  upgrade: boolean
-  error: string | null
-  at: number
-  /** Pole wody bez mostu, na którym trasa utknęła */
-  wet: boolean
-}
-
-function priceOfRoad(path: Point[], road: number): Price {
-  const out: Price = {cost: 0, crossings: 0, land: {cost: 0, plots: 0}, upgrade: true, error: null, at: 0, wet: false}
-  const masks = roadMasks(world, path)!
-  let news = false
-  for (let i = 0; i < path.length; i++) {
-    const {x, y} = path[i]!
-    const kind = world.kind(x, y)
-    const bad = (error: string, wet = false): Price => ({...out, error, at: i, wet})
-    if (world.blocked(x, y)) return bad('zajete')
-    if (!isBuildable(kind) && !isWater(kind)) return bad(tr('Tędy drogi się nie da'))
-    const mask = masks.get(tileKey(x, y))!
-    if (isWater(kind) && !dirsOf(mask).every(d => bridgeTakes(world, x, y, d, 'auto'))) {
-      const bridge = world.bridge(x, y)
-      if (!bridge) return bad(tr('Najpierw most'), true)
-      return bad(bridge.type.carries.includes('auto') ? tr('Z mostu zjeżdża się na końcu') : tr('Ten most nie utrzyma auta'))
-    }
-    if (!roadMeetsRail(world, x, y, world.rail(x, y), mask)) return bad(tr('Droga może tor tylko przeciąć, i to na wprost'))
-    if (isCrossing(world.rail(x, y), mask) && !world.road(x, y)) out.crossings++
-    if (!world.road(x, y)) out.upgrade = false
-    if (mask !== world.road(x, y) || improves(world, x, y, road)) news = true
-    out.cost += paveCost(world, x, y, road)
-  }
-  if (!news) return {...out, error: tr('Lepszej nie trzeba: taka droga już tu jest')}
-  const land = quoteLand(world, ui.me?.id ?? 0, path)
-  if (land.blocked !== null)
-    return {...out, error: tr('Nie na sprzedaż: {kto}', {kto: world.parcel(land.blocked)?.ownerName ?? ''}), at: land.at}
-  out.land = {cost: land.cost, plots: land.buy.length}
-  out.cost += land.cost
-  return out
-}
-
 export const planRoad: Planner<'droga'> = (tool, {start, hover: to, near, fail}) => {
   if (!start || (start.x === to.x && start.y === to.y)) {
     if (!near(to)) return fail(square(to, RED), FAR)
     if (!start && isWater(world.kind(to.x, to.y)) && !world.bridge(to.x, to.y)) return wantBridge(fail, to, null, 'auto', square(to, RED))
     return {draft: square(to, YELLOW), plan: {...EMPTY, started: start !== null}, actions: null}
   }
-  const options = [corner(start, to, true), corner(start, to, false)].map(path => ({path, ...priceOfRoad(path, tool.road)}))
-  const best = options.toSorted(
-    (a, b) => Number(a.error !== null) - Number(b.error !== null) || Number(b.wet) - Number(a.wet) || a.cost - b.cost
-  )[0]!
-  const {path, cost, crossings, land, upgrade, error, at, wet} = best
-  const draft: Draft = {path: {tiles: path, bad: error !== null, badAt: at}}
-  if (wet) {
-    const [p, q] = at ? [path[at - 1]!, path[at]!] : [path[0]!, path[1]!]
-    return wantBridge(fail, path[at]!, dirTo(p.x, p.y, q.x, q.y), 'auto', draft)
-  }
-  const plan: BuildPlan = {...EMPTY, cost, length: path.length, crossings, land, started: true, error}
-  if (error) return {draft, plan, actions: null}
-  if (!near(to) || !near(start)) return fail({path: {tiles: path, bad: true}}, FAR, {length: path.length})
-  if (path.length > MAX_TILES) return fail({path: {tiles: path, bad: true}}, tr('Za długi odcinek naraz'))
+  const me = ui.me?.id ?? 0
+  const id = tool.przekroj ?? 0
+  const straight = start.x === to.x || start.y === to.y
+  const paths = [corner(start, to, true), ...(straight ? [] : [corner(start, to, false)])]
+  if (paths[0]!.length > MAX_TILES) return fail({path: {tiles: paths[0]!, bad: true}}, tr('Za długi odcinek naraz'))
+  const {path, plan: p} = paths
+    .map(path => ({path, plan: planujDroge(world, path, tool.road, id, me)}))
+    .toSorted(
+      (a, b) =>
+        Number(a.plan.error !== null) - Number(b.plan.error !== null) ||
+        Number(b.plan.mokro !== null) - Number(a.plan.mokro !== null) ||
+        a.plan.cost - b.plan.cost
+    )[0]!
+  const zle = new Set(p.zle.map(q => tileKey(q.x, q.y)))
+  const badAt = path.findIndex(q => zle.has(tileKey(q.x, q.y)))
+  const line = (bad: boolean): Draft => ({path: {tiles: path, bad, ...(badAt < 0 ? {} : {badAt})}})
+  if (p.mokro) return wantBridge(fail, p.mokro.at, p.mokro.dir, 'auto', line(true))
+  // Szeroka droga pokazuje każde pole, na którym się nie mieści, a nie tylko to na osi
+  if (p.error) return fail({...line(true), ...(id ? {tiles: {at: p.zle, color: RED}} : {})}, say(p.error), {length: path.length})
+  if (!near(to) || !near(start)) return fail(line(true), FAR, {length: path.length})
+  const land = quoteLand(world, me, p.pola)
+  if (land.blocked !== null) return fail(line(true), notForSale(land.blocked), {length: path.length})
+  const cost = p.cost + land.cost
+  const gone = znikaja(p.zmiany, p.pola)
   const text = !cost
     ? tr('Połącz')
-    : upgrade
-      ? `${tr('Ulepszenie')} · ${zl(cost)}`
-      : tr('{n} {n|pole|pola|pól} · {cena:zl}', {n: path.length, cena: cost})
+    : p.nowych
+      ? tr('{n} {n|pole|pola|pól} · {cena:zl}', {n: path.length, cena: cost})
+      : `${tr('Ulepszenie')} · ${zl(cost)}`
+  const [ox, oy] = [path[0]!.x, path[0]!.y]
+  const ghost: Draft['ghost'] = {
+    key: `droga ${id} ${tool.road} ${ox} ${oy} ${to.x} ${to.y} ${path[1]!.x} ${world.mapa.wersja}`,
+    shape: () => pasyPlanu(p.zmiany, ox, oy),
+    x: ox,
+    y: oy,
+    z: 0,
+    turn: 0,
+    bad: false,
+    still: true
+  }
   return {
-    draft: {...draft, text: {x: to.x, y: to.y, text, bad: false}},
-    plan,
-    actions: [{t: 'droga', path: path.map(p => [p.x, p.y]), kind: tool.road}],
+    draft: {
+      ...(id ? {ghost, area: obrys(p.pola)} : line(false)),
+      ...(gone.at.length ? {tiles: {at: gone.at, color: RED}} : {}),
+      text: {x: to.x, y: to.y, text, bad: false}
+    },
+    plan: {
+      ...EMPTY,
+      cost,
+      length: path.length,
+      crossings: p.przejazdy.length,
+      land: {cost: land.cost, plots: land.buy.length},
+      started: true,
+      znika: gone.ile
+    },
+    actions: [{t: 'droga', path: path.map(q => [q.x, q.y]), kind: tool.road, ...(id ? {przekroj: id} : {})}],
     next: to
   }
 }
@@ -194,10 +186,14 @@ export function razeRoad(from: Point, to: Point, fail: Fail): Idea {
   const me = ui.me?.id ?? 0
   const [a, b] = [true, false].map(first => corner(from, to, first).filter(q => world.road(q.x, q.y)))
   const tiles = (a!.length >= b!.length ? a! : b!).slice(0, MAX_TILES)
-  const mine = tiles.filter(q => razeError(world, me, q.x, q.y) === null)
+  // Szeroka droga schodzi z mapy całymi plastrami, więc od razu widać, ile naprawdę zniknie
+  const mine = calyKawalek(
+    world,
+    tiles.filter(q => razeError(world, me, q.x, q.y) === null && !world.spis.ziemia(q.x, q.y))
+  )
   if (!mine.length) return fail({tiles: {at: tiles, color: RED}}, say(razeError(world, me, from.x, from.y) ?? msg('Tu nie ma drogi')))
   const lost = cutOff(world, footprint, mine)
-  const refund = mine.reduce((sum, q) => sum + roadType(world.surface(q.x, q.y)).cost * REFUND, 0)
+  const refund = mine.reduce((sum, q) => sum + cenaPola(world.surface(q.x, q.y), world.pasy(q.x, q.y)) * REFUND, 0)
   const text = lost
     ? tr('{n} {n|dom|domy|domów} bez dojazdu!', {n: lost})
     : tr('{n} {n|pole|pola|pól} · zwrot {ile:zl}', {n: mine.length, ile: refund})

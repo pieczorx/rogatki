@@ -3,6 +3,7 @@ import {roadType} from './drogi.ts'
 import {
   BOK,
   type Brama,
+  czytaj,
   kat,
   lagodnie,
   type Linia,
@@ -565,7 +566,7 @@ function slimaki(k: Kreslarz, a: Trasa, b: Trasa, r: number, ost: number): void 
 }
 
 function koniczyna(): Szkic {
-  const {k, a, b, ost} = krzyzak(16, garb(PIETRO, 1.3, 3.2), 7.4, [5.1, 1.25])
+  const {k, a, b, ost} = krzyzak(16, garb(PIETRO, 3, 3.2), 7.6, [5.9, 1.3])
   slimaki(k, a, b, 1.3, ost)
   return k.gotowe()
 }
@@ -606,7 +607,7 @@ function diament(): Szkic {
 
 function polkoniczyna(): Szkic {
   const k = new Kreslarz(15, 14)
-  const a = k.trasa(SZYBKA, 2, garb(PIETRO, 1.2, 3.2))
+  const a = k.trasa(SZYBKA, 2, garb(PIETRO, 2.5, 3.2))
   const b = k.trasa(ZWYKLA, 4, undefined, {od: -4.7, do: 4.7})
   const r = 1.3
   const [o, u] = [0.505, BOK]
@@ -634,8 +635,14 @@ function polkoniczyna(): Szkic {
   k.port(0, 1)
   k.port(4, 1)
   // Zjazdy z bocznej w prawo prosto na szybką
-  k.lacznica(b.na(0, 3.9), a.na(3, 6.4), [[2.7, 2, 0]])
-  k.lacznica(b.na(1, -3.9), a.na(0, -6.4), [[-2.7, -2, 0]])
+  k.lacznica(b.na(0, 3.9), a.na(3, 7.2), [
+    [2.5, 1.9, 0],
+    [5.4, 1.35, 0]
+  ])
+  k.lacznica(b.na(1, -3.9), a.na(0, -7.2), [
+    [-2.5, -1.9, 0],
+    [-5.4, -1.35, 0]
+  ])
   return k.gotowe()
 }
 
@@ -644,7 +651,7 @@ function trabka(): Szkic {
   // Szybka biegnie trzy pola poniżej środka, bo cała zabawa jest nad nią
   const Y = 3
   const a = k.trasa(SZYBKA, 2, undefined, {c: Y})
-  const b = k.trasa(SZYBKA, 4, s => PIETRO * (1 - lagodnie(Math.min(1, Math.max(0, (s - Y - 1.05) / 2.4)))), {od: Y - 1.1})
+  const b = k.trasa(SZYBKA, 4, s => PIETRO * (1 - lagodnie(Math.min(1, Math.max(0, (s - Y - 1.05) / 2)))), {od: Y - 1.1})
   const r = 1.45
   const [x0, y0] = [-0.215 - r, Y - 0.505 - r]
   // Z zachodniej jezdni w lewo: ślimak w prawo i górą na południe
@@ -664,8 +671,14 @@ function trabka(): Szkic {
     k.lacznica(pol, a.na(0, nr === 0 ? -6.9 : -5.4))
   }
   // I dwa zwykłe prawoskręty
-  k.lacznica(a.na(3, -7.2), b.na(3, 6.6), [[-3.2, 4.6, 0]])
-  k.lacznica(b.na(0, 6.6), a.na(3, 7.2), [[3.2, 4.6, 0]])
+  k.lacznica(a.na(3, -7.2), b.na(3, 6.9), [
+    [-3.2, 4.3, 0],
+    [-1.25, 5.4, 0]
+  ])
+  k.lacznica(b.na(0, 6.9), a.na(3, 7.2), [
+    [1.25, 5.4, 0],
+    [3.2, 4.3, 0]
+  ])
   // Prawa jezdnia na południe zaczyna się dopiero od tego prawoskrętu
   return bezSlepych(k.gotowe())
 }
@@ -688,8 +701,8 @@ function bezSlepych(s: Szkic): Szkic {
 }
 
 function turbina(): Szkic {
-  const {k, a, b, ost} = krzyzak(18, garb(PIETRO, 5, 3), 8.4, [5.6, 1.5])
-  const [P, r1, r2, r3] = [6.7, 4.5, 3.2, 1.9]
+  const {k, a, b, ost} = krzyzak(22, garb(PIETRO, 6.4, 3), 10.4, [8.4, 1.5])
+  const [P, r1, r2, r3] = [6.6, 4.5, 3.2, 1.9]
   const H = PIETRO
   // Ze wschodniej na północ: nad południową nitką, potem pod wschodnią
   k.lacznica(a.na(ost, -P), b.na(0, -r3), [
@@ -722,15 +735,19 @@ function turbina(): Szkic {
 
 /** Lewoskręty prosto nad środkiem, każda para na własnym piętrze */
 function pietra(k: Kreslarz, a: Trasa, b: Trasa, ost: number, P: number): void {
-  const [h1, h2] = [PIETRO * 1.9, PIETRO * 2.76]
-  const [q, u, v] = [0.35, 3.3, 1.35]
+  const [h1, h2] = [PIETRO * 2, PIETRO * 2.9]
+  const [q, u, v] = [0.35, 3.3, 1.4]
+  // Najpierw w bok, potem w górę: inaczej mur łącznicy stanąłby na prawym pasie
+  const zjazd = P - 2.1
   /** Punkty lewoskrętu z zachodu na północ; pozostałe trzy to jego obroty */
   const przez = (n: number, h: number): [number, number, number][] =>
     (
       [
-        [-u, v, h * 0.84],
+        [-zjazd, v, 0.02],
+        [-u, v, h * 0.82],
         [-q, -q, h],
-        [v, -u, h * 0.84]
+        [v, -u, h * 0.82],
+        [v, -zjazd, 0.02]
       ] as [number, number, number][]
     ).map(p => {
       let [x, y] = p
@@ -744,21 +761,21 @@ function pietra(k: Kreslarz, a: Trasa, b: Trasa, ost: number, P: number): void {
 }
 
 function spaghetti(): Szkic {
-  const {k, a, b, ost} = krzyzak(20, garb(PIETRO, 1.6, 3.4), 9.4, [6.6, 1.45])
-  pietra(k, a, b, ost, 7.5)
+  const {k, a, b, ost} = krzyzak(24, garb(PIETRO, 1.6, 3.4), 11.4, [9.6, 1.5])
+  pietra(k, a, b, ost, 9.6)
   return k.gotowe()
 }
 
 function platanina(): Szkic {
-  const {k, a, b, ost} = krzyzak(22, garb(PIETRO, 1.6, 3.4), 10.4, [7.6, 1.45])
+  const {k, a, b, ost} = krzyzak(26, garb(PIETRO, 3.2, 3.2), 12.4, [10.6, 1.5])
   slimaki(k, a, b, 1.5, ost)
-  pietra(k, a, b, ost, 8.4)
+  pietra(k, a, b, ost, 10.6)
   return k.gotowe()
 }
 
 function podEstakada(): Szkic {
-  const k = new Kreslarz(17, 8)
-  const a = k.trasa(SZYBKA, 2, garb(PIETRO, 3.4, 3.2))
+  const k = new Kreslarz(19, 8)
+  const a = k.trasa(SZYBKA, 2, garb(PIETRO, 3.4, 3.1))
   const [R, D] = [1.75, 2.7]
   const wrota = (o: number, y: number, d: number): number => k.styk(o, y, d)
   const arms: RamieRonda[] = []
@@ -771,8 +788,14 @@ function podEstakada(): Szkic {
     arms.push({a: m > 0 ? S : -S + Math.PI * 2, wjazdy: [i], wyjazdy: [o]})
     // Zjazd z góry i wjazd na nią
     const [zi, zo] = [wrota(-m * D, m * 0.42, m > 0 ? E : W), wrota(-m * D, -m * 0.42, m > 0 ? W : E)]
-    k.lacznica(a.na(m > 0 ? 3 : 0, -m * 7.6), zi, [[-m * 4.4, m * 1.18, 0]])
-    k.lacznica(zo, a.na(m > 0 ? 0 : 3, -m * 7.6), [[-m * 4.4, -m * 1.18, 0]])
+    k.lacznica(a.na(m > 0 ? 3 : 0, -m * 8.8), zi, [
+      [-m * 6.6, m * 1.2, 0],
+      [-m * 4.5, m * 1.2, 0]
+    ])
+    k.lacznica(zo, a.na(m > 0 ? 0 : 3, -m * 8.8), [
+      [-m * 4.5, -m * 1.2, 0],
+      [-m * 6.6, -m * 1.2, 0]
+    ])
     arms.push({a: m > 0 ? Math.PI : 0, wjazdy: [zi], wyjazdy: [zo]})
   }
   k.port(0, 1)
@@ -866,10 +889,13 @@ function bezWyjscia(): Szkic {
     const back = opposite(d)
     const start = k.styk(...at(-BOK, edge), kat(back))
     const into = k.styk(...at(-0.5, 4.2), kat(back))
-    k.lacznica(start, into)
+    k.lacznica(start, into, [[...at(-0.5, 6.3), 0]])
     const out = k.styk(...at(0.02, 2.5), kat(d), H)
     const end = k.styk(...at(BOK, edge), kat(d))
-    k.lacznica(out, end, [[...at(0.04, 4), H]])
+    k.lacznica(out, end, [
+      [...at(0.04, 4), H],
+      [...at(0.1, 6.4), 0.02]
+    ])
     arms.push({a: ((kat(d) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2), wjazd: into, wyjazd: out})
     k.port(d, 1)
   }
@@ -899,7 +925,10 @@ function bezWyjscia(): Szkic {
       // Wjeżdża się przed zjazdem, a nie tuż za nim, bo tam pasy by się przecięły
       .find(p => cofka(a0, k.styki[p]!) > 0.6)!
     if (i % 2) continue
-    k.lacznica(m.do, goal)
+    const l = splajn(from, k.styki[goal]!, [])
+    // Wznosi się dopiero po odejściu od koła, a na górze jest, zanim wejdzie w następne
+    const z = (s: number): number => H * lagodnie(Math.min(1, Math.max(0, s / l.long - 0.15) / 0.75))
+    k.pas(m.do, goal, {...l, p: l.p.map((v, j) => (j % 4 === 2 ? z(l.s[(j - 2) / 4]!) : v))})
   }
   return bezSlepych(k.gotowe([{x: 7, y: 7}]))
 }
@@ -1038,7 +1067,7 @@ export const WEZLY: readonly TypWezla[] = [
     joke: 'Górą się jedzie, dołem się myśli.',
     grupa: 'wezel',
     level: 12,
-    w: 17,
+    w: 19,
     h: 8,
     roads: SZYBKIE,
     extra: 9000,
@@ -1062,8 +1091,8 @@ export const WEZLY: readonly TypWezla[] = [
     joke: 'Pasażerowie z tyłu proszą o torebkę.',
     grupa: 'wezel',
     level: 15,
-    w: 18,
-    h: 18,
+    w: 22,
+    h: 22,
     roads: SZYBKIE,
     extra: 24_000,
     rysuj: turbina
@@ -1098,8 +1127,8 @@ export const WEZLY: readonly TypWezla[] = [
     joke: 'Al dente, z betonem. Porcja dla całego województwa.',
     grupa: 'wezel',
     level: 18,
-    w: 20,
-    h: 20,
+    w: 24,
+    h: 24,
     roads: SZYBKIE,
     extra: 40_000,
     rysuj: spaghetti
@@ -1110,8 +1139,8 @@ export const WEZLY: readonly TypWezla[] = [
     joke: 'Nawigacja mówi tu: „powodzenia”.',
     grupa: 'wezel',
     level: 22,
-    w: 22,
-    h: 22,
+    w: 26,
+    h: 26,
     roads: SZYBKIE,
     extra: 65_000,
     rysuj: platanina
@@ -1471,6 +1500,13 @@ export const SZEROKO = 0.25
 export const POBOCZE = 0.09
 /** Najwyższy stopień, na jaki da się wejść jednym krokiem; różnica pięter jest dużo większa */
 const PROG = 0.12
+
+/** Tor nie przejdzie przez węzeł ani pod za niską estakadą, a kolej także przez łuk i skrzyżowanie szerokiej drogi */
+export function bezToru(v: Pick<PasyView, 'pasy'> & {spis: SpisWezlow}, x: number, y: number, kolej: boolean): boolean {
+  if (v.spis.na(x, y).length && (v.spis.nad(x, y) < NAD_TOREM || v.spis.ziemia(x, y))) return true
+  const z = kolej ? czytaj(v.pasy(x, y)) : null
+  return z?.rola === 'luk' || z?.rola === 'skrzyzowanie'
+}
 
 /** Ronda i węzły jednego świata według pól. Ten sam spis ma serwer i klient. */
 export class SpisWezlow {

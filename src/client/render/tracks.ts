@@ -413,8 +413,12 @@ const deckOf = (x: number, y: number): Deck | null => {
   return id === 'kratownica' ? 'krata' : id === 'kozlowy' || id === 'fort' ? 'belki' : 'plyta'
 }
 
+/** Słup przebiłby jezdnię nad torem */
+const podEstakada = (x: number, y: number): boolean => world.spis.nad(x, y) < Infinity
+
 /** Czy na tym polu stoi słup: na prostej co drugie, na łuku zawsze */
 function hasPost(x: number, y: number, mask: number): boolean {
+  if (podEstakada(x, y)) return false
   if (isRock(world.kind(x, y)) || (world.road(x, y) && !isWater(world.kind(x, y)))) return false
   const dirs = dirsOf(mask)
   if (dirs.length !== 2) return dirs.length > 0
@@ -520,11 +524,14 @@ function drawWire(pen: Pen, p: Post, deck: Deck | null, platform: readonly Platf
 
 /** Linia telegraficzna wzdłuż torów bez trakcji */
 function drawTelegraph(pen: Pen, p: Post, platform: readonly Platform[]): void {
+  // Pod estakadą kabel idzie w ziemi
+  if (podEstakada(p.x, p.y)) return
   const {s} = pen
   const [a, b] = p.way
   const from = a === null ? sideFor(DX[b], DY[b]) : sideFor(-DX[a], -DY[a])
   const to = sideFor(DX[b], DY[b])
-  const rock = (d: Dir | null): boolean => d !== null && isRock(world.kind(p.x + DX[d], p.y + DY[d]))
+  const rock = (d: Dir | null): boolean =>
+    d !== null && (isRock(world.kind(p.x + DX[d], p.y + DY[d])) || podEstakada(p.x + DX[d], p.y + DY[d]))
   const stop = rock(a) || rock(b)
   const here = hasPost(p.x, p.y, p.mask) || stop
   const wires = hanging(p)

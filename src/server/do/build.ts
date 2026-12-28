@@ -176,6 +176,7 @@ export function buildStation(g: Game, p: Player, layer: Layer, x: number, y: num
   const side = ([turn(axis!, 2), turn(axis!, -2)] as const).find(d => {
     const at = {x: x + DX[d], y: y + DY[d]}
     const kind = w.kind(at.x, at.y)
+    if (w.spis.nad(at.x, at.y) < Infinity) return false
     return isBuildable(kind) && !w.blocked(at.x, at.y) && !w.rail(at.x, at.y) && !w.tram(at.x, at.y) && !w.road(at.x, at.y)
   })
   if (side === undefined) refuse('Obok toru nie ma miejsca na peron')

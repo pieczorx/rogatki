@@ -26,6 +26,7 @@ function crowded(type: BuildingType, x: number, y: number, turn: number): string
   for (const c of cellsOf(type, turn)) {
     const [tx, ty] = [x + c.x, y + c.y]
     const here = world.buildingsAt(tx, ty)
+    if (world.spis.nad(tx, ty) < Infinity) return tr('Nad głową wisi jezdnia')
     for (const {b, solid} of here) {
       const other = buildingType(b.type)
       if (solid === c.solid || !(solid ? fitsUnder(other, type) : fitsUnder(type, other)))

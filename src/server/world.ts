@@ -27,7 +27,7 @@ import {TRADERS} from '../shared/handel.ts'
 import {MapaPasow, type PasyView, type Plyta, type Przeciecie} from '../shared/pasy.ts'
 import type {Layer, TileView} from '../shared/rail.ts'
 import {type Deposit, type Terrain, type Village, VILLAGE_REACH, WorldGen} from '../shared/worldgen.ts'
-import {SpisWezlow, type Wezel, zasieg} from '../shared/wezly.ts'
+import {bezToru, SpisWezlow, type Wezel, zasieg} from '../shared/wezly.ts'
 import {type LandView, plotsUnder} from '../shared/ziemia.ts'
 import {moveToNewWorld, unfill, WORLD_VERSION} from './migracja.ts'
 import type {Changes, Kind, Store} from './store.ts'
@@ -433,6 +433,10 @@ export class World implements TileView, LandView, PasyView {
 
   mask(layer: Layer, x: number, y: number): number {
     return layer === 'rail' ? this.rail(x, y) : this.tram(x, y)
+  }
+
+  bezToru(x: number, y: number, kolej: boolean): boolean {
+    return bezToru(this, x, y, kolej)
   }
 
   blocked(x: number, y: number): boolean {

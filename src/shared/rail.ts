@@ -32,6 +32,8 @@ export interface TileView {
   blocked(x: number, y: number): boolean
   /** Most nad tym polem wody */
   bridge(x: number, y: number): {type: BridgeType; dir: Dir} | undefined
+  /** Węzeł drogowy albo za niska estakada */
+  bezToru?(x: number, y: number, kolej: boolean): boolean
 }
 
 /** Czy most na tym polu wpuści kogoś jadącego w kierunku `d`. Po moście jeździ się tylko wzdłuż. */
@@ -96,6 +98,7 @@ export type TrackError =
   | 'zla-stacja'
   | 'potrzebny-most'
   | 'brak-tuneli'
+  | 'wezel'
 
 export const TRACK_ERRORS: Record<TrackError, string> = {
   'za-krotki': 'Tor potrzebuje co najmniej dwóch pól',
@@ -107,7 +110,8 @@ export const TRACK_ERRORS: Record<TrackError, string> = {
   'skos-na-skos': 'Dwa skosy nie mogą się tu przeciąć',
   'zla-stacja': 'Przy peronie tor musi biec prosto',
   'potrzebny-most': 'Najpierw most: ten musi utrzymać pociąg',
-  'brak-tuneli': 'Tunele odblokujesz na wyższym poziomie'
+  'brak-tuneli': 'Tunele odblokujesz na wyższym poziomie',
+  wezel: 'Tor zahaczy tu o węzeł drogowy'
 }
 
 export interface TrackLimits {
@@ -160,6 +164,7 @@ export function linkError(view: TileView, layer: Layer, x: number, y: number, d:
   const ny = y + DY[d]
   if (!inWorld(nx, ny)) return 'za-swiatem'
   if (view.blocked(nx, ny)) return 'zajete'
+  if (view.bezToru?.(nx, ny, layer === 'rail')) return 'wezel'
   const kind = view.kind(nx, ny)
   if (isWater(kind) && !bridgeTakes(view, nx, ny, d, 'pociag')) return isBridgeable(kind) ? 'potrzebny-most' : 'za-gleboko'
   if (isWater(view.kind(x, y)) && !bridgeTakes(view, x, y, d, 'pociag')) return 'potrzebny-most'
@@ -194,6 +199,7 @@ export function checkTrack(view: TileView, layer: Layer, path: readonly Point[],
   const first = path[0]!
   if (!inWorld(first.x, first.y)) return fail('za-swiatem', 0)
   if (view.blocked(first.x, first.y)) return fail('zajete', 0)
+  if (view.bezToru?.(first.x, first.y, layer === 'rail')) return fail('wezel', 0)
   const firstKind = view.kind(first.x, first.y)
   if (isWater(firstKind) && !view.bridge(first.x, first.y)) return fail(isBridgeable(firstKind) ? 'potrzebny-most' : 'za-gleboko', 0)
   if (isRock(firstKind) && !limits.tunnels) return fail('brak-tuneli', 0)

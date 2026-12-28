@@ -84,7 +84,8 @@ export function found(g: Game, p: Player, x: number, y: number, name: string): n
     for (let dy = -2; dy <= 2; dy++) {
       const kind = w.kind(x + dx, y + dy)
       if (!isBuildable(kind) || kind === Terrain.HILL) refuse('Potrzebny jest płaski, suchy kawałek 5 na 5 pól')
-      if (w.blocked(x + dx, y + dy) || w.rail(x + dx, y + dy)) refuse('Rynek potrzebuje pustego miejsca 5 na 5 pól')
+      if (w.blocked(x + dx, y + dy) || w.rail(x + dx, y + dy) || w.spis.na(x + dx, y + dy).length)
+        refuse('Rynek potrzebuje pustego miejsca 5 na 5 pól')
       market.add(plotAt(x + dx, y + dy))
     }
   }
