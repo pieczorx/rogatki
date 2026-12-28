@@ -1,0 +1,64 @@
+import {watch} from 'vue'
+import {tr} from '../../shared/i18n/tlumacz.ts'
+import {przerwa, reklama, sprobuj} from '../reklamy.ts'
+import {acted, openPanel, ui, wheel} from '../state.ts'
+import {world} from '../world.ts'
+import {crash} from '../wypadek.ts'
+import type {NowaCecha} from './cecha.ts'
+
+/** Co ile ms patrzymy, czy gracz na coś czeka */
+const CO = 200
+/** Bliżej niż tyle pól od środka przejazdu stoi się już na torach */
+const NA_TORACH = 1.1
+const PRZED_SZLABANEM = 4.5
+
+/** Wypatruje chwil, w których gracz i tak czeka, i podsuwa je reklamom */
+export const reklamy: NowaCecha = ({view, self}) => {
+  let nastepne = 0
+  let jechal = false
+
+  acted(a => {
+    if (a.t === 'laweta') przerwa('laweta')
+  })
+  // Postać wstaje już u siebie
+  watch(
+    () => crash.on,
+    trwa => {
+      if (!trwa) przerwa('szpital')
+    }
+  )
+
+  const podSzlabanem = (): boolean =>
+    ui.me?.riding === null &&
+    !self.moving &&
+    view.crossings.ringing.some(c => {
+      const far = Math.hypot(c.x - self.x, c.y - self.y)
+      return far > NA_TORACH && far < PRZED_SZLABANEM
+    })
+
+  /** Wiezie nas ktoś inny, i to właśnie teraz */
+  const jedzie = (): boolean => {
+    const {me, drive} = ui
+    if (wheel.auto) return !wheel.auto.driver && Math.abs(wheel.auto.speed) > 0.5
+    return me?.riding != null && !drive && world.trains.get(me.riding)?.status === 'jazda'
+  }
+
+  return {
+    offers: () =>
+      reklama.propozycja > performance.now()
+        ? [{id: 'reklamy', icon: 'zamknij', text: tr('Wyłącz reklamy na zawsze'), run: () => openPanel({kind: 'reklamy'})}]
+        : [],
+
+    update({now}) {
+      if (now < nastepne) return
+      nastepne = now + CO
+      const teraz = jedzie()
+      if (teraz && !jechal) przerwa('podroz')
+      jechal = teraz
+      if (wheel.pump !== null) przerwa('tankowanie')
+      else if (ui.drive?.speed === 0 && world.trains.get(ui.drive.train)?.status === 'stacja') przerwa('postoj')
+      else if (podSzlabanem()) przerwa('szlaban')
+      sprobuj()
+    }
+  }
+}

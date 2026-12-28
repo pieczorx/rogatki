@@ -4,7 +4,13 @@ export interface Uslugi {
   facebook: boolean
   mail: boolean
   kasa: boolean
+  /** Numer wydawcy AdSense; null = na tym serwerze nie ma reklam */
   adsense: string | null
+  /** Jednostka na pasek obok gry */
+  adsenseGra?: string | null
+  /** Google pozwoliło temu kontu na przerwy na cały ekran */
+  adsensePrzerwy?: boolean
+  adsenseProba?: boolean
 }
 
 /** Konto połączone z postacią; null, gdy ktoś gra bez konta */

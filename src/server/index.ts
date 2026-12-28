@@ -3,6 +3,7 @@ import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {api} from './api/index.ts'
 import {Hub} from './hub.ts'
+import {WYDAWCA} from './klucze.ts'
 import {Store} from './store.ts'
 import {inserts, siteApi} from './strona.ts'
 import {pages} from './www.ts'
@@ -19,7 +20,8 @@ const world = new World(store, SEED)
 
 const page = pages(
   PUBLIC,
-  inserts(() => hub.game)
+  inserts(() => hub.game),
+  WYDAWCA
 )
 const http = createServer((req, res) => {
   if (req.url?.startsWith('/api/stan')) {

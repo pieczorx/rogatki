@@ -7,7 +7,9 @@ import {pad, type WynikHid} from '../../input/pad.ts'
 import {gameIn, rememberLang} from '../../jezyk.ts'
 import {sendProfile} from '../../net.ts'
 import {profile, secretKey, useKey} from '../../profile.ts'
-import {toast, ui} from '../../state.ts'
+import {reklama, zmienZgode} from '../../reklamy.ts'
+import {openPanel, toast, ui} from '../../state.ts'
+import {uslugi} from '../../uslugi.ts'
 import Arkusz from '../Arkusz.vue'
 import Flaga from '../Flaga.vue'
 import Ikona from '../Ikona.vue'
@@ -146,6 +148,15 @@ const jak = ref<keyof typeof STEROWANIE>(document.documentElement.dataset.wejsci
       <div class="wybor" role="group" :aria-label="tr('Krew')">
         <button type="button" :aria-pressed="profile.blood" @click="profile.blood = true">{{ tr('Niech leci') }}</button>
         <button type="button" :aria-pressed="!profile.blood" @click="profile.blood = false">{{ tr('Konfetti i pierze') }}</button>
+      </div>
+    </section>
+
+    <section v-if="uslugi.adsense" class="sekcja">
+      <h3>{{ tr('Reklamy') }}</h3>
+      <p v-if="reklama.zgoda === 'brak'">{{ tr('Wyłączone na zawsze. Dzięki!') }}</p>
+      <div v-else class="rzad">
+        <button type="button" class="guzik" @click="openPanel({kind: 'reklamy'})">{{ tr('Wyłącz reklamy') }}</button>
+        <button type="button" class="guzik" @click="zmienZgode">{{ tr('Zmień zgodę') }}</button>
       </div>
     </section>
 

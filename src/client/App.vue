@@ -3,9 +3,12 @@ import {onMounted, shallowRef, useTemplateRef} from 'vue'
 import {tr} from '../shared/i18n/tlumacz.ts'
 import {Play} from './game.ts'
 import {connect} from './net.ts'
+import {reklama} from './reklamy.ts'
 import {ui} from './state.ts'
 import Interfejs from './ui/Interfejs.vue'
+import PasekReklam from './ui/PasekReklam.vue'
 import Start from './ui/Start.vue'
+import {uslugi} from './uslugi.ts'
 
 const canvas = useTemplateRef('canvas')
 const problem = shallowRef('')
@@ -28,14 +31,17 @@ onMounted(() => {
   <canvas ref="canvas" class="swiat" tabindex="-1"></canvas>
   <p v-if="problem" class="awaria" role="alert">{{ problem }}</p>
   <Start v-else-if="ui.phase === 'start' || ui.phase === 'laczenie'" @graj="connect" />
-  <Interfejs v-else />
+  <template v-else>
+    <Interfejs />
+    <PasekReklam v-if="reklama.gotowe && uslugi.adsenseGra" />
+  </template>
 </template>
 
 <style scoped>
 .swiat {
   position: fixed;
   inset: 0;
-  width: 100%;
+  width: calc(100% - var(--reklama, 0px));
   height: 100%;
   outline: none;
   user-select: none;

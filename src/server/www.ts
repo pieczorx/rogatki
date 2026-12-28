@@ -1,12 +1,14 @@
-import {createHash} from 'node:crypto'
+import {createHash, randomBytes} from 'node:crypto'
 import {existsSync, readFileSync} from 'node:fs'
 import {readFile} from 'node:fs/promises'
 import type {IncomingMessage, ServerResponse} from 'node:http'
 import {extname, join, resolve, sep} from 'node:path'
 import {promisify} from 'node:util'
 import {brotliCompress, constants, gzip} from 'node:zlib'
+import {addressOf} from '../shared/i18n/adresy.ts'
 import {DEFAULT, type LangId, language, LANGUAGES} from '../shared/i18n/jezyki.ts'
 import {banner, fill, marksIn, offerFor} from '../strona/pasek.ts'
+import {pozwala, WSTAWKI_REKLAM, wstawkiReklam, type Wydawca, zgodaZ} from '../strona/reklamy.ts'
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -46,6 +48,37 @@ const CSP = [
   "form-action 'self'",
   "frame-ancestors 'self'"
 ].join('; ')
+/**
+ * To samo dla kogoś, kto zgodził się na reklamy. Google wczytuje skrypty z adresów, które co chwilę się zmieniają, i nie
+ * wspiera listy domen, tylko jednorazowy klucz (support.google.com/adsense/answer/16283098). Skrypt bez klucza nie ruszy,
+ * a ten z kluczem może dołożyć następne. Reszta to ramki i obrazki reklam.
+ */
+const cspZReklamami = (nonce: string): string =>
+  [
+    "default-src 'self'",
+    // Starsze przeglądarki nie znają klucza i patrzą na resztę wiersza, a nowe pomijają 'unsafe-inline' i https:
+    `script-src 'nonce-${nonce}' 'strict-dynamic' 'unsafe-inline' 'unsafe-eval' https:`,
+    "style-src 'self' 'unsafe-inline' https:",
+    "font-src 'self' data: https:",
+    "img-src 'self' data: blob: https:",
+    "media-src 'self' blob: https:",
+    "connect-src 'self' https:",
+    "worker-src 'self' blob:",
+    'frame-src https:',
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'self'"
+  ].join('; ')
+/** Miejsce na klucz w gotowym dokumencie; prawdziwy jest inny przy każdym otwarciu strony */
+const KLUCZ = '%KLUCZ%'
+/** Vite dokłada klucz z tego znacznika do plików, które wczytuje w trakcie gry */
+const zKluczami = (html: string): string =>
+  html
+    .replace(/<(script|link rel="modulepreload")(?=[\s>])/g, `<$1 nonce="${KLUCZ}"`)
+    .replace('</head>', `<meta property="csp-nonce" nonce="${KLUCZ}"></head>`)
+/** Google sprawdza pod tym adresem, czy wolno sprzedawać tu reklamy; końcówka to numer samego Google */
+const adsTxt = ({client}: Wydawca): string => `google.com, ${client.replace('ca-', '')}, DIRECT, f08c47fec0942fa0\n`
 /** Pad (także DualSense przez HID), pełny ekran i schowek są dla gry; o resztę strona nigdy nie zapyta */
 const PERMISSIONS = [
   ...['gamepad', 'hid', 'fullscreen', 'clipboard-write', 'autoplay'].map(name => `${name}=(self)`),
@@ -72,6 +105,8 @@ interface Packed {
   plain: Buffer
   br: Buffer | null
   gzip: Buffer | null
+  /** Dokument z reklamami: klucz wchodzi dopiero przy wysyłaniu, więc pakuje się go za każdym razem */
+  open?: true
 }
 
 async function pack(plain: Buffer, kind: string, quality = 6): Promise<Packed> {
@@ -99,7 +134,11 @@ const FRESH_MS = 20_000
 const langOf = (path: string): LangId => LANGUAGES.find(l => l.path && (path === l.path || path.startsWith(`${l.path}/`)))?.id ?? DEFAULT
 
 /** Strony i pliki prosto z dysku. Każdy czytamy i pakujemy raz, bo po zbudowaniu się nie zmieniają. */
-export function pages(root: string, inserts: Inserts = {}): (req: IncomingMessage, res: ServerResponse) => Promise<void> {
+export function pages(
+  root: string,
+  inserts: Inserts = {},
+  wydawca: Wydawca | null = null
+): (req: IncomingMessage, res: ServerResponse) => Promise<void> {
   const list = join(root, '..', 'strony.json')
   const site = new Map<string, Site>(existsSync(list) ? Object.entries(JSON.parse(readFileSync(list, 'utf8')) as Record<string, Site>) : [])
   const known = new Map<string, Promise<Packed>>()
@@ -108,7 +147,8 @@ export function pages(root: string, inserts: Inserts = {}): (req: IncomingMessag
   /** Dokument z paskiem języka i świeżymi liczbami */
   function document(at: Site, headers: IncomingMessage['headers']): Promise<Packed> {
     const offer = offerFor(at.lang, headers)
-    const key = `${at.file} ${offer ?? ''}`
+    const zgoda = wydawca ? zgodaZ(headers.cookie) : null
+    const key = `${at.file} ${offer ?? ''} ${zgoda ?? ''}`
     const old = ready.get(key)
     if (old && old.until > Date.now()) return old.page
     const entry = {until: Infinity, page: make()}
@@ -117,15 +157,37 @@ export function pages(root: string, inserts: Inserts = {}): (req: IncomingMessag
     return entry.page
 
     async function make(): Promise<Packed> {
-      const html = await readFile(join(root, at.file), 'utf8')
-      const names = marksIn(html).filter(name => name !== 'pasek')
+      const file = await readFile(join(root, at.file), 'utf8')
+      const marks = marksIn(file)
+      const names = marks.filter(name => name !== 'pasek' && !WSTAWKI_REKLAM.has(name))
+      const open = wydawca !== null && pozwala(zgoda) && (marks.includes('reklamy-gra') || (marks.includes('reklama') && !!wydawca.strona))
+      // Klucze dostaje sam szablon, zanim wejdzie do niego cokolwiek z zewnątrz, na przykład imię z rankingu
+      const html = open ? zKluczami(file) : file
+      const ads = wstawkiReklam(at.lang, zgoda, wydawca, addressOf('cookies', at.lang), marks.includes('reklama'))
       if (names.length) entry.until = Date.now() + FRESH_MS
       const parts = Object.fromEntries(names.map(name => [name, inserts[name]?.(at.lang) ?? '']))
-      return pack(Buffer.from(fill(html, {...parts, pasek: offer ? banner(offer, at.paths[offer]) : ''})), '.html', names.length ? 4 : 9)
+      const ready = Buffer.from(fill(html, {...parts, ...ads, pasek: offer ? banner(offer, at.paths[offer]) : ''}))
+      if (open) return {type: TYPES['.html']!, tag: '', plain: ready, br: null, gzip: null, open}
+      return pack(ready, '.html', names.length ? 4 : 9)
     }
   }
 
-  function send(req: IncomingMessage, res: ServerResponse, page: Packed, status: number, cache: string, lang: LangId | null): void {
+  /** Dokument, na którym wolno działać skryptom Google. Nikt go nie zapamiętuje, bo klucz jest dobry tylko raz. */
+  async function sendOpen(req: IncomingMessage, res: ServerResponse, page: Packed, lang: LangId): Promise<void> {
+    const nonce = randomBytes(18).toString('base64')
+    const html = page.plain.toString('utf8').replaceAll(KLUCZ, nonce)
+    send(req, res, await pack(Buffer.from(html), '.html', 4), 200, 'no-store', lang, cspZReklamami(nonce))
+  }
+
+  function send(
+    req: IncomingMessage,
+    res: ServerResponse,
+    page: Packed,
+    status: number,
+    cache: string,
+    lang: LangId | null,
+    csp = CSP
+  ): void {
     const {type, tag, plain, ...packed} = page
     const accepts = String(req.headers['accept-encoding'] ?? '')
     const how = packed.br && takes(accepts, 'br') ? 'br' : packed.gzip && takes(accepts, 'gzip') ? 'gzip' : null
@@ -138,7 +200,7 @@ export function pages(root: string, inserts: Inserts = {}): (req: IncomingMessag
       ...(req.headers['x-forwarded-proto'] === 'https' && {'strict-transport-security': `max-age=${YEAR}`}),
       ...(lang && {
         'content-language': language(lang).id,
-        'content-security-policy': CSP,
+        'content-security-policy': csp,
         'permissions-policy': PERMISSIONS,
         'cross-origin-opener-policy': 'same-origin',
         'referrer-policy': 'strict-origin-when-cross-origin',
@@ -176,7 +238,13 @@ export function pages(root: string, inserts: Inserts = {}): (req: IncomingMessag
         res.writeHead(301, {location: encodeURI(clean) + (query ? `?${query}` : '')}).end()
         return
       }
-      send(req, res, await document(at, req.headers), 200, 'no-cache', at.lang)
+      const page = await document(at, req.headers)
+      if (page.open) await sendOpen(req, res, page, at.lang)
+      else send(req, res, page, 200, 'no-cache', at.lang)
+      return
+    }
+    if (path === '/ads.txt' && wydawca) {
+      res.writeHead(200, {'content-type': TYPES['.txt'], 'cache-control': 'public, max-age=3600'}).end(adsTxt(wydawca))
       return
     }
     const file = resolve(root, `.${path}`)
