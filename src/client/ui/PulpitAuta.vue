@@ -347,7 +347,7 @@ function pusc(co: 'brake' | 'hand'): void {
 
 /* --- Telefon: lewy kciuk pokazuje, dokąd jechać, prawy hamuje --- */
 
-.ciasno .pulpit {
+.ciasno .pulpit.auto {
   inset: auto var(--prawo) calc(var(--dol) + 4px) auto;
   justify-items: end;
   width: auto;

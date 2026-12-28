@@ -94,6 +94,9 @@ const TIGHT = 0.4
 const CORNER = 11
 const SPIN = 3.4
 
+/** O ile auto samo odsunie się od rogu */
+const DODGE = [0.04, -0.04, 0.09, -0.09, 0.15, -0.15]
+
 const towards = (from: number, to: number, by: number): number => (from < to ? Math.min(to, from + by) : Math.max(to, from - by))
 
 const fits = (view: DriveView, x: number, y: number, rails: boolean): boolean => {
@@ -149,9 +152,18 @@ export function roll(r: Rig, p: Pedals, type: AutoType, view: DriveView, dt: num
     const on = free ? footing(view, nx, ny) : 'stop'
     return on === 'jedzie' || (on === 'woda' && !rails)
   }
-  if (ok(x + dx, y + dy)) {
+  // Róg domu zahaczony lusterkiem odsuwa auto, zamiast stawiać je dęba
+  const dodge = ok(x + dx, y + dy) ? 0 : DODGE.find(s => ok(x + dx * 2 - fy * s, y + dy * 2 + fx * s) && ok(x - fy * s, y + fx * s))
+  if (dodge === 0) {
     r.x += dx
     r.y += dy
+  } else if (dodge !== undefined && !free) {
+    const by = Math.sign(dodge) * Math.min(Math.abs(dodge), 1.5 * dt)
+    if (ok(x - fy * by, y + fx * by)) {
+      r.x -= fy * by
+      r.y += fx * by
+    }
+    r.v *= Math.exp(-dt * 2)
   } else {
     out.hit = Math.hypot(r.v, r.side)
     const along = ok(x + dx, y) ? 'x' : ok(x, y + dy) ? 'y' : null

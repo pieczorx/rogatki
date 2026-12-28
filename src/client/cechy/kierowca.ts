@@ -165,7 +165,7 @@ export class Kierowca {
   #pedals(move: Ruch, turned: number): Pedals {
     const {rig} = this
     const out: Pedals = {gas: 0, brake: wheel.brake, wheel: 0, hand: wheel.hand || this.#space}
-    if (ui.panel || ui.chatOpen || ui.hud || ui.phase !== 'gra') return {gas: 0, brake: 0.4, wheel: 0, hand: false}
+    if (ui.panel || ui.chatOpen || ui.hud || ui.phase !== 'gra') return {gas: 0, brake: 0, wheel: 0, hand: true}
     const mode = pad.ostatnieWejscie.wartosc
     const {stan} = pad
     if (mode === 'pad' && stan.polaczony) {
@@ -204,7 +204,12 @@ export class Kierowca {
   /** Stłuczka z innym autem: odpycha i oddaje część pędu */
   #bump(me: number): number {
     let hit = 0
-    for (const o of world.autos.values()) if (o.info.id !== me) hit = Math.max(hit, this.#touch(o.x, o.y))
+    for (const o of world.autos.values()) {
+      if (o.info.id === me) continue
+      // Radiowóz z tyłu depcze po piętach, ale nie spycha; dopiero gdy zajedzie drogę, jest w co uderzyć
+      const ahead = (o.x - this.rig.x) * Math.cos(this.rig.angle) + (o.y - this.rig.y) * Math.sin(this.rig.angle)
+      if (!o.info.siren || ahead > 0.2) hit = Math.max(hit, this.#touch(o.x, o.y))
+    }
     for (const o of this.#traffic.cars) hit = Math.max(hit, this.#touch(o.px, o.pz))
     return hit
   }
@@ -249,6 +254,17 @@ export class Kierowca {
     const angle = behind && this.drives ? this.#lens : a.angle
     const z = this.#flota.heightOf(a.info.id) + size.tall * (behind ? 0.9 : 0.86)
     // Kamera musi patrzeć ponad głowami przechodniów, a przy większej prędkości zostaje trochę z tyłu
-    return {x: a.x, y: a.y, z, angle, pitch: behind ? -0.18 : 0, roll: 0, back: [2.2 + Math.abs(a.v) * 0.07, 0.36], v: a.v}
+    // i trochę w lewo, nad osią ulicy, bo korony drzew zwisają nad prawym pasem
+    const aside = behind ? 0.17 : 0
+    return {
+      x: a.x + Math.sin(angle) * aside,
+      y: a.y - Math.cos(angle) * aside,
+      z,
+      angle,
+      pitch: behind ? -0.18 : 0,
+      roll: 0,
+      back: [2.2 + Math.abs(a.v) * 0.07, 0.36],
+      v: a.v
+    }
   }
 }

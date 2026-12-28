@@ -187,6 +187,29 @@ describe('jazda', () => {
     expect(go({x: 98.5, y: 104.5, angle: 0, v: 2, side: 0, wheel: 0}, 0)).toBe(true)
   })
 
+  it('o róg domu się ociera, a w ścianę uderza', () => {
+    // Dom zajmuje pola od x = 105 na południe od ulicy y = 100
+    const view = {
+      kind: () => Terrain.GRASS,
+      road: (_x: number, y: number) => (y === 100 ? 0b1000100 : 0),
+      blocked: (x: number, y: number) => (x >= 105 && x < 108 && y === 101) || x === 120,
+      bridge: () => undefined,
+      surface: () => 4
+    } as never
+    const r: Rig = {x: 102, y: 100.88, angle: 0, v: 3, side: 0, wheel: 0}
+    let hit = 0
+    const go = (seconds: number): void => {
+      for (let i = 0; i < seconds * 60; i++)
+        hit = Math.max(hit, roll(r, {gas: 1, brake: 0, wheel: 0, hand: false}, maluch, view, 1 / 60).hit)
+    }
+    go(2)
+    expect(hit).toBe(0)
+    expect(r.x).toBeGreaterThan(106)
+    go(6)
+    expect(hit).toBeGreaterThan(3)
+    expect(r.x).toBeLessThan(120)
+  })
+
   it('spala tyle, ile obiecuje zasięg, a ostra jazda więcej', () => {
     const pace = {road: true, limit: 12, grip: 1}
     const calm = burn(maluch, maluch.range, maluch.speed * 0.4, pace)

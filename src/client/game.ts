@@ -58,6 +58,7 @@ const URGENT: Record<string, number> = {
   tankuj: 2,
   paczka: 2,
   kram: 3,
+  kradziez: 5,
   budynek: 7,
   telefon: 9,
   dzialka: 12,

@@ -84,7 +84,7 @@ async function kup(): Promise<void> {
           <Pasek nazwa="Zasięg" :ile="auto.range" :maks="maks.range" :napis="`${liczba(auto.range / 100)} km`" />
           <span class="drobne">
             <span><Ikona znak="osoba" /> {{ auto.seats }}</span>
-            <span><Ikona znak="wagon" /> {{ auto.trunk }} szt.</span>
+            <span>Bagażnik {{ auto.trunk }}</span>
             <span>{{ FUELS[auto.fuel].name }}</span>
           </span>
         </div>

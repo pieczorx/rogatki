@@ -3,13 +3,14 @@ import {buildingType} from '../../shared/catalog/buildings.ts'
 import {ITEMS} from '../../shared/catalog/rzeczy.ts'
 import {zl} from '../../shared/balance.ts'
 import type {Point} from '../../shared/geo.ts'
-import {CAN_FILLS, carsAt, DOOR, farFrom, fillCost, FUELS, HOSE, marginFor, PICK_MS} from '../../shared/jazda.ts'
+import {CAN_FILLS, carsAt, DOOR, farFrom, fillCost, FUELS, HOSE, marginFor} from '../../shared/jazda.ts'
 import type {BuildingInfo, Effect} from '../../shared/protocol.ts'
 import {audio, type LoopHandle} from '../audio/audio.ts'
 import {pad} from '../input/pad.ts'
 import type {Frame} from '../render/diorama.ts'
 import {act, openPanel, type Prompt, ui, wheel} from '../state.ts'
 import {type ParkedAuto, world} from '../world.ts'
+import {ukradnij} from '../ui/garaz.ts'
 import type {Cecha, Miejsce, NowaCecha} from './cecha.ts'
 import {Kierowca} from './kierowca.ts'
 import {Silniki} from './silniki.ts'
@@ -119,20 +120,11 @@ class Auta implements Cecha {
         add('autopanel', 'narzedzia', type.name, () => openPanel({kind: 'auto', id}))
       } else if (driver?.kind === 'gracz' && Math.abs(a.v) < 1)
         add(`auto${id}`, 'wsiadz', `Zabierz się: ${world.players.get(driver.id)?.info.name ?? ownerName}`, get)
-      else if (!driver && wheel.pick === null) add(`kradziez${id}`, 'klodka', `Ukradnij auto: ${ownerName}`, () => void this.#steal(id))
+      else if (!driver && wheel.pick === null) add(`kradziez${id}`, 'klodka', `Ukradnij auto: ${ownerName}`, () => void ukradnij(id))
     }
     const shop = this.#near(2.2, b => carsAt(b.type).length > 0)
     if (shop) add('kram-auta', 'auto', 'Kup auto', () => openPanel({kind: 'salon', id: shop.id}))
     return out
-  }
-
-  async #steal(id: number): Promise<void> {
-    if (!(await act({t: 'ukradnij', auto: id}))) return
-    const until = performance.now() + PICK_MS
-    wheel.pick = until
-    setTimeout(() => {
-      if (wheel.pick === until) wheel.pick = null
-    }, PICK_MS + 700)
   }
 
   async #fill(stand: number): Promise<void> {

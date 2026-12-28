@@ -89,7 +89,7 @@ export function clearWay(w: DriveView, from: Point, to: Point): boolean {
 }
 
 /** Pole drogi mniej więcej tyle przejazdu dalej: stąd rusza radiowóz, żeby nie wyskoczył zza pleców */
-export function roadAway(w: DriveView, from: Point, far: number, random: () => number): Point | null {
+export function roadAway(w: DriveView, from: Point, far: number, random: () => number, ahead: number | null = null): Point | null {
   const start = nearestRoad(w, from, 10)
   if (!start) return null
   const seen = new Set([tileKey(start.x, start.y)])
@@ -108,7 +108,10 @@ export function roadAway(w: DriveView, from: Point, far: number, random: () => n
     }
     ring = next
   }
-  const ends = ring.length ? ring : last
+  const all = ring.length ? ring : last
+  // Pościg zaczyna się w lusterku, a nie na masce
+  const behind = ahead === null ? [] : all.filter(p => (p.x - from.x) * Math.cos(ahead) + (p.y - from.y) * Math.sin(ahead) < 0)
+  const ends = behind.length ? behind : all
   const spot = ends[Math.floor(random() * ends.length)]!
   // Ślepa uliczka jest za krótka, żeby skądś nadjechać
   return Math.hypot(spot.x - from.x, spot.y - from.y) > 6 ? spot : null

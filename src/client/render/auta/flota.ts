@@ -230,7 +230,7 @@ export class Flota {
       const far = Math.hypot(a.x - f.x, a.y - f.y)
       if (far > FAR) continue
       const size = this.#draw(a, l, far, f)
-      if (far < NAME_REACH && (a.info.id !== ui.me?.auto || !ui.eyes)) near.push({a, far, top: l.y! + size.tall})
+      if (far < NAME_REACH && a.info.owner && (a.info.id !== ui.me?.auto || !ui.eyes)) near.push({a, far, top: l.y! + size.tall})
     }
     for (const b of this.#batches.values()) {
       b.mesh.count = b.count
@@ -288,7 +288,7 @@ export class Flota {
     this.#q.multiply(this.#tilt.setFromAxisAngle(SIDE, l.pitch)).multiply(this.#tilt.setFromAxisAngle(LONG, l.roll))
     this.#m.compose(this.#at.set(a.x, l.y!, a.y), this.#q, this.#size.set(1, 1, 1))
     b.mesh.setMatrixAt(b.count++, this.#m)
-    if (a.info.id === ui.me?.auto && !ui.eyes)
+    if (a.info.id === ui.me?.auto && ui.view !== 'oczy')
       for (const mesh of this.#traces) {
         mesh.geometry = b.mesh.geometry
         mesh.matrix.copy(this.#m)

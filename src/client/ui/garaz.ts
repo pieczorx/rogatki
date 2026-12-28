@@ -1,6 +1,7 @@
 import {onBeforeUnmount, onMounted, ref, type Ref} from 'vue'
 import type {AutoInfo} from '../../shared/protocol.ts'
-import {act, ui} from '../state.ts'
+import {PICK_MS} from '../../shared/jazda.ts'
+import {act, ui, wheel} from '../state.ts'
 import {world} from '../world.ts'
 import {kat, liczba} from './slowa.ts'
 
@@ -21,6 +22,17 @@ export function mojeAuta(): {auta: Ref<AutoInfo[] | null>; odswiez: () => Promis
   })
   onBeforeUnmount(() => clearInterval(zegar))
   return {auta, odswiez}
+}
+
+/** Zaczyna majstrować przy zamku i pokazuje, ile jeszcze trzeba wytrzymać */
+export async function ukradnij(id: number): Promise<boolean> {
+  if (!(await act({t: 'ukradnij', auto: id}))) return false
+  const until = performance.now() + PICK_MS
+  wheel.pick = until
+  setTimeout(() => {
+    if (wheel.pick === until) wheel.pick = null
+  }, PICK_MS + 700)
+  return true
 }
 
 /** Gdzie jest auto względem mnie; pole ma na oko dziesięć metrów */

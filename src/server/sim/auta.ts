@@ -369,6 +369,18 @@ function lane(t: Trip): Point {
   return {x: p.x + 0.5 - dy * LANE, y: p.y + 0.5 + dx * LANE}
 }
 
+/** Tyle miejsca radiowóz zostawia ściganemu; bez tego spychałby go z drogi, zanim zacznie się ucieczka */
+const ROOM = 0.52
+function keepOff(at: Point, q: Point, ahead: number): void {
+  const [dx, dy] = [at.x - q.x, at.y - q.y]
+  const far = Math.hypot(dx, dy)
+  if (far >= ROOM) return
+  // Kto jedzie dokładnie na czołówkę, musi wybrać stronę
+  const way = far > 0.02 ? Math.atan2(dy, dx) + 0.25 : ahead + Math.PI / 2
+  at.x = q.x + Math.cos(way) * ROOM
+  at.y = q.y + Math.sin(way) * ROOM
+}
+
 function rollTrip(g: Game, a: Auto, t: Trip, dt: number): void {
   const q = t.quarry
   const near = q ? Math.hypot(q.x - a.x, q.y - a.y) : Infinity
@@ -408,7 +420,10 @@ function rollTrip(g: Game, a: Auto, t: Trip, dt: number): void {
   a.angle += bend(a.angle, face) * Math.min(1, dt * (q ? 9 : 7))
   const step = Math.min(a.v * dt, left)
   const [ox, oy] = [a.x, a.y]
-  placeAuto(g, a, a.x + Math.cos(way) * step, a.y + Math.sin(way) * step)
+  const to = {x: ox + Math.cos(way) * step, y: oy + Math.sin(way) * step}
+  if (q && !t.cutOff) keepOff(to, q, ahead)
+  // Radiowóz obchodzi ściganego bokiem, ale nie przez ścianę ani wodę
+  if (!q || footing(g.world, to.x, to.y) === 'jedzie') placeAuto(g, a, to.x, to.y)
   g.autosMoved.add(a)
   hitPeople(g, a, ox, oy, a.v, null, q)
 }

@@ -71,7 +71,8 @@ export function accuse(g: Game, p: Player, crime: Crime): void {
 }
 
 function callCar(g: Game, c: Chase): void {
-  const from = roadAway(g.world, c.p, 15 + c.cars.length * 4, g.random)
+  const ahead = c.cars.length ? null : (g.world.autos.get(c.p.auto ?? -1)?.angle ?? null)
+  const from = roadAway(g.world, c.p, 15 + c.cars.length * 4, g.random, ahead)
   const path = from && driveRoute(g.world, from, c.p, 2500)
   if (path) c.cars.push(putRobot(g, 'radiowoz', 'policja', path, null, c.p))
 }

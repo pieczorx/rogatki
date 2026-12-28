@@ -9,7 +9,7 @@ import {act, openPanel, ui} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
-import {gdzieAuto, kierowca} from '../garaz.ts'
+import {gdzieAuto, kierowca, ukradnij} from '../garaz.ts'
 import Ikona from '../Ikona.vue'
 import Obraz from '../Obraz.vue'
 import Pasek from '../Pasek.vue'
@@ -49,6 +49,9 @@ async function wsiadz(): Promise<void> {
 async function sprzedaj(): Promise<void> {
   if (await act({t: 'sprzedaj-auto', auto: props.id})) openPanel(null)
 }
+async function kradnij(): Promise<void> {
+  if (await ukradnij(props.id)) openPanel(null)
+}
 const laweta = async (): Promise<void> => void ((await act({t: 'laweta', auto: props.id})) && odswiez())
 const dolej = async (): Promise<void> => void ((await act({t: 'uzyj', item: paliwo.value!.can})) && odswiez())
 </script>
@@ -83,6 +86,10 @@ const dolej = async (): Promise<void> => void ((await act({t: 'uzyj', item: pali
           <Ikona znak="plus" /> {{ ITEMS.get(paliwo.can)?.name }} ({{ zapas }})
         </button>
       </div>
+    </section>
+
+    <section v-if="!moje && przyDrzwiach && !zajete && info.owner" class="sekcja">
+      <Pewne ikona="klodka" opis="Ukradnij" pytanie="Policja goni od razu. Na pewno?" @tak="kradnij" />
     </section>
 
     <section v-if="moje" class="sekcja">
