@@ -1,7 +1,7 @@
 import {type BufferGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, type Scene, Vector3} from 'three'
 import {CHUNK, countDirs, type Dir, dirsOf, DX, DY, hasDir, opposite, SIDES, tileKey, turn} from '../../shared/geo.ts'
 import {isShared} from '../../shared/catalog/mosty.ts'
-import {OFF_ROAD, roadType} from '../../shared/drogi.ts'
+import {carMask, OFF_ROAD, roadType} from '../../shared/drogi.ts'
 import {bridgeTakes} from '../../shared/rail.ts'
 import {hash} from '../../shared/random.ts'
 import {isWater} from '../../shared/worldgen.ts'
@@ -14,10 +14,13 @@ import {type Lamp, lamps} from './lamps.ts'
 import {levelAt, levelOf} from './line.ts'
 import {CAR_VARIANTS, carShape} from './models/cars.ts'
 import {LENS_OUT, LENSES} from './models/miasto/ulica.ts'
-import {ASPHALT, busStopAt, detail, festive, type Light, lightFor, signalled, signalSpot} from './streets.ts'
+import {ASPHALT, busStopAt, detail, festive, type Light, signalled, signalSpot} from './streets.ts'
+import {rysujKreske, ustepowanie} from './ustepowanie.ts'
 
 /** Odległość toru jazdy auta od osi jezdni, w prawo */
 const LANE = 0.138
+/** O tyle dalej w prawo stoi auto, które wpuściło tramwaj: jednym bokiem na chodniku */
+const KERB = 0.262
 const NEAR = 36
 const FAR = 44
 const BRAKE = 2.6
@@ -75,6 +78,10 @@ interface Car {
   uneven: boolean
   /** Jak bardzo zjechało na bok przed syreną, 0-1 */
   aside: number
+  /** Jak bardzo wjechało na krawężnik przed tramwajem, 0-1 */
+  kerb: number
+  /** Kto jeszcze zdąży przed tramwajem, 0-1 */
+  nerve: number
   beam: Lamp
 }
 
@@ -144,19 +151,13 @@ function place(x: number, y: number, a: Dir, b: Dir, s: number): void {
   }
 }
 
-const roads = (x: number, y: number): number => world.road(x, y) & 0b01010101
+const roads = (x: number, y: number): number => carMask(world, x, y)
 const laneKey = (x: number, y: number, d: Dir): number => tileKey(x, y) * 4 + (d >> 1)
 const skewed = (x: number, y: number): boolean => (world.rail(x, y) & 0b10101010) !== 0
 
-/** Auto nie jedzie wzdłuż szyn tramwaju: tor jest pośrodku i zajmuje oba pasy */
-const tramAlong = (x: number, y: number, d: Dir): boolean => {
-  const mask = world.tram(x, y)
-  return mask !== 0 && (hasDir(mask, d) || hasDir(mask, opposite(d)))
-}
-
 const passable = (x: number, y: number, d: Dir): boolean => {
   const [nx, ny] = [x + DX[d], y + DY[d]]
-  if (!hasDir(roads(x, y), d) || !hasDir(roads(nx, ny), opposite(d)) || tramAlong(nx, ny, d)) return false
+  if (!hasDir(roads(x, y), d) || !hasDir(roads(nx, ny), opposite(d))) return false
   return !isWater(world.kind(nx, ny)) || bridgeTakes(world, nx, ny, d, 'auto')
 }
 
@@ -267,7 +268,6 @@ export class Traffic {
   readonly #inside = new Map<number, {car: Car; a: Dir; b: Dir}[]>()
   /** Proste kawałki ulic, na których można się pojawić, według kawałka mapy */
   readonly #spots = new Map<number, {x: number; y: number}[]>()
-  readonly #trams = new Set<number>()
   readonly #lit: {x: number; y: number}[] = []
   #clock = 0
   #thinkAt = 0
@@ -293,7 +293,7 @@ export class Traffic {
   constructor(scene: Scene) {
     this.#scene = scene
     this.#dots = new Dots(scene, 700)
-    this.#signals = new Dots(scene, 480)
+    this.#signals = new Dots(scene, 900)
     this.#shade = new InstancedMesh(shade(), new MeshBasicMaterial({colorWrite: false, depthWrite: false}), 130)
     this.#shade.castShadow = true
     this.#shade.frustumCulled = false
@@ -321,9 +321,9 @@ export class Traffic {
     const jumped = Math.hypot(f.x - this.#fx, f.y - this.#fy) > 20
     this.#fx = f.x
     this.#fy = f.y
+    ustepowanie.update(f.time, this.#clock, f.x, f.y)
     if (this.#clock >= this.#thinkAt || jumped) {
       this.#thinkAt = this.#clock + 0.25
-      this.#watchTrams()
       this.#populate(jumped || !this.#cars.length)
       this.#findSignals()
     }
@@ -345,9 +345,10 @@ export class Traffic {
     if (list) return list
     list = []
     for (let i = 0; i < CHUNK * CHUNK; i++) {
-      const mask = c.road[i]! & 0b01010101
-      if ((mask !== 0b00010001 && mask !== 0b01000100) || c.rail[i] || c.tram[i]) continue
-      list.push({x: c.cx * CHUNK + (i % CHUNK), y: c.cy * CHUNK + Math.floor(i / CHUNK)})
+      if (!c.road[i] || c.rail[i]) continue
+      const [x, y] = [c.cx * CHUNK + (i % CHUNK), c.cy * CHUNK + Math.floor(i / CHUNK)]
+      const mask = roads(x, y)
+      if (mask === 0b00010001 || mask === 0b01000100) list.push({x, y})
     }
     this.#spots.set(c.key, list)
     return list
@@ -380,7 +381,7 @@ export class Traffic {
 
   #spawn(x: number, y: number, town: boolean, instant: boolean): void {
     const d = dirsOf(roads(x, y))[Math.random() < 0.5 ? 0 : 1]!
-    if (this.#lanes.get(laneKey(x, y, d))?.length || !passable(x, y, d)) return
+    if (this.#lanes.get(laneKey(x, y, d))?.length || !passable(x, y, d) || ustepowanie.zajete(x, y)) return
     const people = world.townAt(x, y)?.population ?? 0
     const list = town && people >= 400 ? CITY : VILLAGE
     const variant = list[Math.floor(Math.random() * list.length)]! % CAR_VARIANTS
@@ -410,6 +411,8 @@ export class Traffic {
       rest: 0,
       uneven: false,
       aside: 0,
+      kerb: 0,
+      nerve: Math.random(),
       beam: {x: 0, z: 0, r: 2.7, color: '#ffe3b0', power: 0.75, angle: 0, cone: 0.42}
     }
     this.#plan(car)
@@ -439,20 +442,6 @@ export class Traffic {
       x += DX[next]
       y += DY[next]
       d = next
-    }
-  }
-
-  #watchTrams(): void {
-    this.#trams.clear()
-    for (const {motion: m} of world.moving.values()) {
-      let {x, y} = m
-      for (let i = 0; i <= m.dirs.length && i <= m.seg + 2; i++) {
-        if (i >= m.seg - 4 && (i <= m.seg || m.v > 0 || m.target > 0) && world.tram(x, y)) this.#trams.add(tileKey(x, y))
-        const d = m.dirs[i]
-        if (d === undefined) break
-        x += DX[d]
-        y += DY[d]
-      }
     }
   }
 
@@ -539,14 +528,14 @@ export class Traffic {
         if (line - car.size.front > -0.12 && (this.closed(nx, ny) || !past)) stop(line)
       } else if (shared) {
         if (!sharedAt(x, y) && edge - 0.12 - car.size.front > -0.1 && trainNear(nx, ny) < YIELD) stop(edge - 0.12)
-      } else if (world.tram(nx, ny) && this.#trams.has(tileKey(nx, ny)) && edge - LINE - car.size.front > -0.1) stop(edge - LINE)
+      } else if (world.tram(nx, ny) && edge - LINE - car.size.front > -0.1 && ustepowanie.czeka(x, y, nx, ny, car.nerve)) stop(edge - LINE)
       else if (next !== undefined && countDirs(roads(nx, ny)) > 2) {
         const line = edge - LINE
         const left = line - car.size.front
         const key = tileKey(nx, ny)
         if (!car.held.includes(key) && left > -0.25) {
           const urgent = car.variant === V.siren
-          const light = signalled(nx, ny) && !urgent ? lightFor(nx, ny, b, this.#time) : 'zielone'
+          const light = signalled(nx, ny) && !urgent ? ustepowanie.swiatlo(nx, ny, b, this.#time) : 'zielone'
           const late = light === 'zolte' && left < (car.v * car.v) / (2 * BRAKE)
           const go =
             (light === 'zielone' || late) && left < 0.5 + (car.v * car.v) / BRAKE && this.#room(car, nx + DX[next], ny + DY[next], next)
@@ -605,7 +594,19 @@ export class Traffic {
     const alarmed = this.#hears(car)
     car.aside += ((alarmed ? 1 : 0) - car.aside) * Math.min(1, dt * 3)
     if (alarmed) top *= 0.4
-    const gap = Math.min(this.#gap(car), this.#walker(car))
+    // Tramwaj nie ominie: przed nim się ucieka, a gdy jest tuż za zderzakiem, wjeżdża się na krawężnik
+    const advice = ustepowanie.rada(car.x, car.y)
+    const off = advice === 'zjedz' && !bend && countDirs(roads(car.x, car.y)) <= 2
+    car.kerb += ((off ? 1 : 0) - car.kerb) * Math.min(1, dt * (off ? 5 : 2))
+    if (off) top *= car.kerb > 0.85 ? 0 : 0.6
+    else if (advice !== 'jedz') top *= 1.5
+    let gap = Math.min(this.#gap(car), this.#walker(car))
+    if (car.kerb < 0.8 && world.tram(car.x, car.y)) {
+      const left = ustepowanie.miejsce(car.px, car.pz, car.angle) - car.size.front
+      gap = Math.min(gap, left)
+      // Na zakręcie i skrzyżowaniu nie ma krawężnika, a tramwaj nie zaczeka na auto z tła
+      if (left < 0.1 && !off) car.leaving = true
+    }
     if (car.wait > 0) {
       car.wait -= dt
       top = 0
@@ -659,11 +660,12 @@ export class Traffic {
 
   #pose(car: Car): void {
     place(car.x, car.y, car.into, car.route[0] ?? car.into, car.s)
-    car.px = pose.x - Math.sin(pose.angle) * car.aside * 0.15
-    car.pz = pose.z + Math.cos(pose.angle) * car.aside * 0.15
+    const side = Math.max(car.aside * 0.15, car.kerb * KERB)
+    car.px = pose.x - Math.sin(pose.angle) * side
+    car.pz = pose.z + Math.cos(pose.angle) * side
     car.angle = pose.angle
     if (!car.uneven) {
-      car.py = levelOf(car.x, car.y) + ASPHALT
+      car.py = levelOf(car.x, car.y) + ASPHALT + car.kerb * 0.025
       car.pitch = 0
       return
     }
@@ -758,7 +760,7 @@ export class Traffic {
       const level = levelOf(x, y) + 0.055
       for (const d of SIDES) {
         const p = signalSpot(d)
-        const [i, color] = LIGHTS[lightFor(x, y, d, f.time)]
+        const [i, color] = LIGHTS[ustepowanie.swiatlo(x, y, d, f.time)]
         this.#signals.add(
           x + p.x - DX[d] * LENS_OUT,
           level + LENSES[i],
@@ -769,6 +771,10 @@ export class Traffic {
           DX[d] ? 0.032 : 0.008,
           color
         )
+      }
+      for (const {d, stan} of ustepowanie.kreski(x, y)) {
+        const p = signalSpot(d)
+        rysujKreske((...a) => this.#signals.add(...a), x + p.x, level, y + p.z, d, stan, blink)
       }
     }
     this.#signals.done()

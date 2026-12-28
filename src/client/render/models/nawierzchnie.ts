@@ -3,6 +3,7 @@ import {countDirs, type Dir, dirsOf, DX, DY, hasDir, opposite} from '../../../sh
 import {hash} from '../../../shared/random.ts'
 import {Shape, shade, type Vec} from '../kit.ts'
 import {beside, centreLine, cut, type Knot, knotAt, lengthOf} from '../line.ts'
+import {type Around, paveWalk, walkLook} from './chodniki.ts'
 
 // Każda nawierzchnia ma własny rysunek. Te z kostek i kamieni układają się w siatkę wspólną dla całego świata, więc na
 // zakręcie i skrzyżowaniu nic się nie rozjeżdża. Te z pasami i koleinami biegną za linią drogi.
@@ -178,7 +179,7 @@ export function plate(t: Field, half: number, up: number, color: string, jag = 0
 }
 
 /** Kępka trawy z trzech źdźbeł */
-function tuft(t: Field, u: number, v: number, up: number, h: number, seed: number): void {
+export function tuft(t: Field, u: number, v: number, up: number, h: number, seed: number): void {
   const [x, y, z] = point(t, [u, v], up)
   t.s.as({season: 'trawa', sway: 0.25}, s => {
     for (let i = 0; i < 3; i++) {
@@ -425,7 +426,7 @@ const bale: Draw = (t, half, high, deck) => {
 }
 
 /** Niski krawężnik po obu stronach; w mieście robi to chodnik */
-function edging(t: Field, half: number, color: string): void {
+export function edging(t: Field, half: number, color: string): void {
   if (countDirs(t.mask) !== 2) return
   for (const line of lanes(t)) {
     const knots = cut(line, isBend(t.mask) ? 5 : Math.max(1, line.length - 1))
@@ -485,7 +486,7 @@ const trylinka: Draw = (t, half, high) => {
 const PAINT = '#f6f3ea'
 const PAINT_UP = ASPHALT + 0.005
 
-function dashes(t: Field, side: number, w: number, solid: boolean): void {
+export function dashes(t: Field, side: number, w: number, solid: boolean): void {
   if (countDirs(t.mask) !== 2) return
   for (const line of lanes(t)) {
     const l = lengthOf(line)
@@ -689,13 +690,21 @@ const LOOKS: Readonly<Record<string, Look>> = {
   }
 }
 
-export const lookOf = (kind: number): Look => LOOKS[roadType(kind).key]!
+export const lookOf = (kind: number): Pick<Look, 'half' | 'tone' | 'soft'> => {
+  const {key, foot} = roadType(kind)
+  return foot ? walkLook(key) : LOOKS[key]!
+}
 
 /** Droga na polu poza miastem albo na moście. `other` oddaje nawierzchnię sąsiada, żeby twarda skończyła się równo. */
-export function pave(t: Field, type: RoadType, o: {high: boolean; deck?: boolean; other?: (d: Dir) => number | null}): void {
+export function pave(
+  t: Field,
+  type: RoadType,
+  o: {high: boolean; deck?: boolean; other?: (d: Dir) => number | null; around?: Around}
+): void {
+  t.hem = hemOf(t.rise, o.deck === true)
+  if (type.foot) return paveWalk(t, type, o.high, o.deck === true, o.around ?? {})
   const look = LOOKS[type.key]!
   const half = o.deck ? HALF : look.half
-  t.hem = hemOf(t.rise, o.deck === true)
   look.draw(t, half, o.high, o.deck === true)
   if (look.soft || !o.other) return
   for (const d of dirsOf(t.mask)) {

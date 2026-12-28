@@ -2,7 +2,8 @@ import {Mesh, type Object3D} from 'three'
 import {townRank} from '../../shared/balance.ts'
 import {CHUNK, countDirs, type Dir, dirsOf, DX, DY, hasDir, opposite, SIDES, tileKey, turn} from '../../shared/geo.ts'
 import {hash} from '../../shared/random.ts'
-import {type RoadType, roadType} from '../../shared/drogi.ts'
+import {carMask, footAt, footMask, plazaAt, type RoadType, roadType} from '../../shared/drogi.ts'
+import {zeSwiatlami} from '../../shared/pierwszenstwo.ts'
 import {isCrossing} from '../../shared/rail.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {type ClientChunk, world} from '../world.ts'
@@ -11,6 +12,7 @@ import type {Built} from './ground.ts'
 import {Shape, shade, type Vec, WORLD} from './kit.ts'
 import type {Lamp} from './lamps.ts'
 import {levelOf} from './line.ts'
+import {zebra} from './models/chodniki.ts'
 import {parkedShape} from './models/cars.ts'
 import {nth} from './models/miasto/klocki.ts'
 import * as U from './models/miasto/ulica.ts'
@@ -31,12 +33,16 @@ import {
   sideRect
 } from './models/nawierzchnie.ts'
 
+import {chodnikiPrzystankow} from './torowisko.ts'
+
 export {ASPHALT, HALF} from './models/nawierzchnie.ts'
 
 const WALK = 0.055
 const CURB = 0.026
 /** Wysokość żwirowego pobocza */
 const GRAVEL = 0.018
+/** Wierzch płyt i kostki na osobnym chodniku */
+const PAVED = 0.034
 
 const SLABS = '#d0c9bc'
 const PAINT = '#f6f3ea'
@@ -47,27 +53,22 @@ export const detail = {high: true}
 /** Ozdoby, które widać tylko przy śniegu */
 export const festive = new Set<Object3D>()
 
-const roads = (x: number, y: number): number => world.road(x, y) & 0b01010101
+/** Ramiona dla aut; chodnik, który tu dochodzi, dostaje pasy, a nie skrzyżowanie */
+const roads = (x: number, y: number): number => carMask(world, x, y)
 const people = (x: number, y: number): number => world.townAt(x, y)?.population ?? 0
 const plain = (x: number, y: number): boolean => !world.rail(x, y) && !world.tram(x, y)
 const typeAt = (x: number, y: number): RoadType => roadType(world.surface(x, y))
 /** Chodniki, pasy i latarnie: tylko w miasteczku i tylko przy porządnej nawierzchni. Kocie łby zostają wsią. */
 const isStreet = (x: number, y: number): boolean => typeAt(x, y).city === true && townRank(people(x, y)) >= 2
 /** Na czym stoi przechodzień: na chodniku albo na poboczu */
-export const footing = (x: number, y: number): number => (isStreet(x, y) ? WALK : GRAVEL)
+export const footing = (x: number, y: number): number => (typeAt(x, y).foot ? PAVED : isStreet(x, y) ? WALK : GRAVEL)
+/** Czy z pola ulicy wychodzi w tę stronę osobny chodnik */
+const pathOn = (x: number, y: number, d: Dir): boolean => hasDir(world.road(x, y), d) && footAt(world, x + DX[d], y + DY[d])
 
 /** Skrzyżowanie ze światłami: cztery ramiona w mieście, w którym jest komu na nich stać */
-export const signalled = (x: number, y: number): boolean =>
-  roads(x, y) === 0b01010101 && !world.rail(x, y) && people(x, y) >= 500 && isStreet(x, y) && !isWater(world.kind(x, y))
+export const signalled = (x: number, y: number): boolean => zeSwiatlami(world.mapa, x, y) !== null
 
-export type Light = 'czerwone' | 'zolte' | 'zielone'
-const CYCLE = 15_000
-
-/** Światło dla auta jadącego w stronę `d`; liczone z zegara serwera, więc u wszystkich jest takie samo */
-export function lightFor(x: number, y: number, d: Dir, time: number): Light {
-  const at = (((time + hash(x, y, 71)) % CYCLE) + CYCLE + (d === 0 || d === 4 ? 0 : CYCLE / 2)) % CYCLE
-  return at < 5400 ? 'zielone' : at < 6500 ? 'zolte' : 'czerwone'
-}
+export {type Swiatlo as Light, swiatloDla as lightFor} from '../../shared/pasy.ts'
 
 /** Gdzie stoją sygnalizatory: `d` to kierunek jazdy tych, którzy na nie patrzą */
 export const signalSpot = (d: Dir): {x: number; z: number} => {
@@ -86,6 +87,7 @@ export function busStopAt(x: number, y: number): Dir | null {
   if (h % 19) return null
   const d = dirsOf(mask)[(h >>> 8) & 1]!
   for (const k of dirsOf(mask)) if (junction(x + DX[k], y + DY[k]) || world.rail(x + DX[k], y + DY[k])) return null
+  if (SIDES.some(k => pathOn(x, y, k))) return null
   return d
 }
 
@@ -93,7 +95,7 @@ export function busStopAt(x: number, y: number): Dir | null {
 function bayAt(x: number, y: number, d: Dir): boolean {
   const mask = roads(x, y)
   if (!straight(mask) || hasDir(mask, d) || !plain(x, y) || people(x, y) < 300 || !isStreet(x, y) || isWater(world.kind(x, y))) return false
-  if (busStopAt(x, y) !== null || !world.occupied(x + DX[d], y + DY[d])) return false
+  if (busStopAt(x, y) !== null || !world.occupied(x + DX[d], y + DY[d]) || SIDES.some(k => pathOn(x, y, k))) return false
   for (const k of dirsOf(mask)) if (junction(x + DX[k], y + DY[k]) || world.rail(x + DX[k], y + DY[k])) return false
   const run = mask & 1 ? y : x
   return hash(Math.floor(run / 3), (mask & 1 ? x : y) * 4 + (d >> 1), 53) % 5 < 2
@@ -133,6 +135,9 @@ function slabs(t: Tile, d: Dir, a0: number, a1: number, o0: number, o1: number, 
       flat(t, sideRect(d, p, q, m, n), h % 53 ? WALK : WALK - 0.004, shade(color, 0.93 + (h % 7) * 0.02))
     }
 }
+
+/** Chodniki zajęte przez przystanki tramwajowe */
+let perony: ReadonlySet<number> = new Set()
 
 /** Kształt na polu: (u, v) od środka, lokalne +Z w stronę (fu, fv) */
 function put(t: Tile, shape: Shape, u: number, v: number, fu: number, fv: number, up = WALK, scale = 1): void {
@@ -247,6 +252,12 @@ function markings(t: Tile, kind: 'miasto' | 'szosa' | 'wies'): void {
   }
 }
 
+/** Pasy tam, gdzie do prostej ulicy dochodzi chodnik. Na polnej nikt by ich nie namalował, bo nie ma na czym. */
+function crosswalk(t: Tile): void {
+  if (t.type.level < 2 || !straight(t.mask) || world.tram(t.x, t.y) || !SIDES.some(d => pathOn(t.x, t.y, d))) return
+  zebra(t, dirsOf(t.mask)[0]!, PAINT_UP)
+}
+
 // --- Ulica w mieście ---
 
 const ARC = 4
@@ -309,7 +320,15 @@ function lamp(t: Tile, u: number, v: number, fu: number, fv: number, grand: bool
   const l = Math.hypot(fu, fv)
   put(t, U.streetLamp(grand ? 1 : 0), u, v, fu, fv, up)
   const reach = grand ? 0.05 : U.LAMP_REACH
-  t.lamps.push({x: t.x + 0.5 + u + (fu / l) * reach, z: t.y + 0.5 + v + (fv / l) * reach, r: 1.95, color: '#ffb260', power: 1.5})
+  t.lamps.push({
+    x: t.x + 0.5 + u + (fu / l) * reach,
+    y: heightAt(t, u, v) + up + (grand ? 0.8 : U.LAMP_HIGH - 0.02),
+    z: t.y + 0.5 + v + (fv / l) * reach,
+    r: 2.1,
+    color: '#ffb260',
+    power: 1.35,
+    halo: grand ? 1.25 : 1
+  })
   const h = hash(t.x, t.y, 19)
   t.party.add(U.lampStar(h), t.x + 0.5 + u, heightAt(t, u, v) + WALK, t.y + 0.5 + v, Math.atan2(fu, fv))
 }
@@ -319,9 +338,11 @@ function dress(t: Tile, d: Dir, side: number, pop: number, central: boolean): vo
   const {x, y} = t
   const h = hash(x * 2 + side, y * 2, 67)
   if (((x + y) & 1) === 0 && (((x + y) >> 1) & 1) === side) {
-    const [u, v] = sideAt(d, 0.42, 0.335)
+    const [u, v] = sideAt(d, 0.42, world.tram(x, y) ? 0.47 : 0.335)
     lamp(t, u, v, -DX[d], -DY[d], central)
   }
+  // Przed tramwajem auta uciekają na chodnik, więc na ulicy z torami nic na nim nie rośnie
+  if (world.tram(x, y)) return
   const stop = busStopAt(x, y)
   if (stop !== null && turn(stop, 2) === d) {
     furniture(t, d, U.busStop(h), -0.06, 0.415)
@@ -410,9 +431,10 @@ function townRoad(t: Tile): void {
     slabs(t, d, -HALF, HALF, HALF + CURB, 0.5, color)
     const [a0, a1] = [-HALF + trim(-HALF), HALF - trim(HALF)]
     if (a1 > a0) curb(t, [sideAt(d, a0, HALF), sideAt(d, a1, HALF)], [sideAt(d, a0, HALF + CURB), sideAt(d, a1, HALF + CURB)])
-    if (straight(mask) && !near) dress(t, d, side, pop, central)
+    if (straight(mask) && !near && !perony.has(tileKey(x, y)) && !pathOn(x, y, d)) dress(t, d, side, pop, central)
   }
-  if (!world.tram(x, y) && t.type.key === 'asfalt') markings(t, 'miasto')
+  if (t.type.key === 'asfalt') markings(t, 'miasto')
+  crosswalk(t)
   if (near) return
   const n = countDirs(mask)
   if (signalled(x, y)) {
@@ -466,6 +488,13 @@ function villageSide(t: Tile, h: number): void {
   }
 }
 
+/** Ile trawy zostaje między krawędzią pola a jezdnią, która przez nie biegnie; tyle dokłada chodnik, który do niej dochodzi */
+function gapTo(x: number, y: number): number {
+  if (footAt(world, x, y) || world.rail(x, y) || isWater(world.kind(x, y)) || isStreet(x, y)) return 0
+  const {half, soft} = lookOf(world.surface(x, y))
+  return 0.5 - half + (soft ? 0.05 : 0)
+}
+
 /** Droga za miastem, przez wieś albo po moście: rysuje ją sama nawierzchnia, a tu stoi to, co obok niej */
 function openRoad(t: Tile): void {
   const {x, y, mask, type} = t
@@ -479,9 +508,12 @@ function openRoad(t: Tile): void {
   pave(t, type, {
     high: detail.high,
     deck,
-    other: d => (world.road(x + DX[d], y + DY[d]) && !world.rail(x + DX[d], y + DY[d]) ? world.surface(x + DX[d], y + DY[d]) : null)
+    other: d => (world.road(x + DX[d], y + DY[d]) && !world.rail(x + DX[d], y + DY[d]) ? world.surface(x + DX[d], y + DY[d]) : null),
+    around: {plaza: d => plazaAt(world, x, y, d), reach: d => gapTo(x + DX[d], y + DY[d])}
   })
   if (type.key === 'asfalt') markings(t, village ? 'wies' : 'szosa')
+  if (type.foot) return
+  crosswalk(t)
   if (deck || near) return
   if (village) villageSide(t, hash(x, y, 23))
   if (n === 1 && quay(t)) return
@@ -574,16 +606,18 @@ export function streetsLayer(c: ClientChunk): Built {
   const party = new Shape()
   const batch = new Batch()
   const lamps: Lamp[] = []
+  perony = chodnikiPrzystankow()
   const x0 = c.cx * CHUNK
   const y0 = c.cy * CHUNK
   for (let i = 0; i < CHUNK * CHUNK; i++) {
-    const mask = c.road[i]! & 0b01010101
     if (!c.road[i]) continue
     const x = x0 + (i % CHUNK)
     const y = y0 + Math.floor(i / CHUNK)
+    const path = typeAt(x, y).foot
+    const mask = path ? footMask(world, x, y) : roads(x, y)
     const level = levelOf(x, y)
     const rise = [0, 0, 0, 0, 0, 0, 0, 0]
-    for (const d of dirsOf(mask)) rise[d] = (levelOf(x + DX[d], y + DY[d]) - level) / 2
+    for (const d of dirsOf(path ? mask : c.road[i]! & 0b01010101)) rise[d] = (levelOf(x + DX[d], y + DY[d]) - level) / 2
     const t: Tile = {s, batch, lamps, party, x, y, mask, level, rise, type: typeAt(x, y)}
     if (world.rail(x, y)) railRoad(t)
     else if (!isWater(world.kind(x, y)) && isStreet(x, y)) townRoad(t)

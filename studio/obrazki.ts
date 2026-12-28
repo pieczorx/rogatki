@@ -16,6 +16,7 @@ import {fishShape} from '../src/client/render/models/rybki.ts'
 import {goodsShape, itemShape} from '../src/client/render/models/rzeczy.ts'
 import {findShape} from '../src/client/render/models/skarby.ts'
 import {BODIES, type Body, type BodyKind, type ZooPart} from '../src/client/render/models/zwierzeta.ts'
+import {statekShape} from '../src/client/render/statki/index.ts'
 import {cargoLoad, vehicleWhole} from '../src/client/render/vehicles/index.ts'
 import {still} from '../src/client/render/vehicles/bryla.ts'
 import {LOCALS, partShape} from '../src/client/render/wildlife.ts'
@@ -25,6 +26,7 @@ import {BRIDGE_LIST} from '../src/shared/catalog/mosty.ts'
 import {isWear, ITEM_LIST, tryOn} from '../src/shared/catalog/rzeczy.ts'
 import {GOODS, type Goods, type RegionGoods, type Vehicle, vehicleLength} from '../src/shared/catalog/types.ts'
 import {VEHICLE_LIST, vehicle} from '../src/shared/catalog/vehicles.ts'
+import {STATEK_LIST} from '../src/shared/catalog/statki.ts'
 import {ANIMAL_IDS, type AnimalLook, GLASSES, HATS, OUTFITS} from '../src/shared/characters.ts'
 import {BIOME_IDS, type BiomeId} from '../src/shared/biomy.ts'
 import {SIGHT_KINDS, type SightKind, sightType} from '../src/shared/cudanatury.ts'
@@ -160,6 +162,10 @@ const DZIALY: Record<string, Dzial> = {
   auta: {
     kadr: {kat: 38, pochyl: 17, fov: 24},
     rzeczy: () => AUTO_LIST.map(a => ({id: a.id, ksztalt: () => autoModel(a.id, a.colors[0]!)}))
+  },
+  statki: {
+    kadr: {kat: 40, pochyl: 22, fov: 26},
+    rzeczy: () => STATEK_LIST.map(s => ({id: s.id, ksztalt: () => statekShape(s.id, s.colors[0]!)}))
   },
   domy: {kadr: DOM, rzeczy: () => budynki(g => g === 'dom' || g === 'wiezowiec')},
   cuda: {kadr: DOM, rzeczy: () => budynki(g => g === 'cud')},

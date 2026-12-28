@@ -26,6 +26,8 @@ import {barred, closedTo, collide, firstTouch, rescue} from './kraksy.ts'
 import {safest, trips} from './objazd.ts'
 import {stationOf} from './passengers.ts'
 import {crowded, depart, nextRed, nextTrain, viewOf} from './semafory.ts'
+import {limitTorowiska, naPeronie, przedCzolem} from './tramwaje.ts'
+import {naTorach} from './wypadki.ts'
 
 /** Pociąg stojący i jadący bez zmian też przypomina o sobie, żeby klient nie rozjechał się z serwerem */
 const RESYNC_TICKS = 30
@@ -321,7 +323,8 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
     while (open && roomAhead(m) < need) open = extend(g, t)
     if (!open) room = roomAhead(m)
   }
-  const limit = bridgeLimit(g, t, brake, dt)
+  const tram = t.layer === 'tram'
+  const limit = Math.min(bridgeLimit(g, t, brake, dt), tram ? limitTorowiska(g, t, brake, dt) : Infinity)
   speed = Math.min(speed, limit)
   const stop = nextRed(g, t, brake)
   if (stop && stop.room < room) {
@@ -337,7 +340,18 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
       red = false
     }
   }
-  const slack = by && m.v === 0 ? 0.6 : 0.05
+  // W ulicy tramwaj staje też przed światłami, autem na szynach i pieszym na pasach
+  const street = tram && (wants || m.v > 0) ? przedCzolem(g, t, brake, naTorach) : null
+  let held = false
+  if (street) {
+    speed = Math.min(speed, street.tempo)
+    if (street.room < room) {
+      ;({room, red} = street)
+      by = null
+      held = true
+    }
+  }
+  const slack = (by || held) && m.v === 0 ? 0.6 : 0.05
   if (room <= brakingDistance(m.v, brake) + m.v * dt + slack) {
     // Hamulec dobrany tak, żeby stanąć równo przed przeszkodą, a nie pół pola przed nią
     const hard = Math.max(0.5, (m.v * m.v) / (2 * Math.max(0.05, room)))
@@ -352,7 +366,7 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
 
   if (m.v === 0 && m.target === 0) {
     g.track.waits(t, by, g.time)
-    if (by) halted(g, t, red)
+    if (by || held) halted(g, t, red)
     else if (t.status === 'jazda') arrive(g, t)
     return
   }
@@ -393,7 +407,7 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
     g.motionChanged.add(t)
     g.world.touch('pociag', t)
   }
-  if (m.v === 0 && !by) arrive(g, t)
+  if (m.v === 0 && !by && !held) arrive(g, t)
 
   const riders = g.riders(t)
   if (riders.length) {
@@ -455,7 +469,7 @@ function dispatch(g: Game, t: Train): boolean {
   const goal = g.world.stations.get(t.stops[(t.next %= Math.max(1, t.stops.length))] ?? -1)
   if (!goal || t.stops.length < 2) return idle('brak-trasy')
   const head = headTile(t.motion)
-  if (head.x === goal.x && head.y === goal.y) {
+  if (naPeronie(g, goal, head)) {
     t.next = (t.next + 1) % t.stops.length
     return false
   }

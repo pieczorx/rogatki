@@ -6,6 +6,7 @@ import {CHAT_LENGTH, cleanName, type GearId, gearPace, isHuman} from '../shared/
 import {cleanCountry} from '../shared/kraje.ts'
 import {townTint} from '../shared/miasta.ts'
 import {decentName} from '../shared/slownictwo.ts'
+import {strideAt} from '../shared/drogi.ts'
 import {bodyOf, bodyPrice, CAVE_WEAR, cleanHuman, DEFAULT_HUMAN} from '../shared/ludzie.ts'
 import {landPace, swimPace} from '../shared/dzialanie.ts'
 import type {WorldEvent} from '../shared/events.ts'
@@ -65,7 +66,7 @@ import {stepKompas} from './do/kompas.ts'
 import {bridgeInfo, strainBridge} from './do/mosty.ts'
 import {leaveTrial, stepTrials} from './do/salony.ts'
 import {dueOf} from './sim/bilety.ts'
-import {spawnVillage} from './do/town.ts'
+import {openShops, spawnVillage} from './do/town.ts'
 import {landOf, parcelInfo} from './do/ziemia.ts'
 import {awardTitles, stepGears} from './do/fun.ts'
 import {advanceOrders, stepOrders} from './do/orders.ts'
@@ -90,6 +91,7 @@ import {hornStatek, leaveStatek, steerStatek, stepStatki} from './sim/statki.ts'
 import {Occupancy} from './sim/zajetosc.ts'
 import {stepTowns} from './sim/towns.ts'
 import {specOf, stepTrain} from './sim/trains.ts'
+import {stepTramwaje} from './sim/tramwaje.ts'
 import {stepAccidents} from './sim/wypadki.ts'
 import {comeBack, greet, stepLand, stepRent, totalIncome} from './sim/ziemia.ts'
 import {
@@ -206,7 +208,8 @@ export class Game {
   }
 
   #ensureSpawn(): void {
-    if (this.world.spawnTown !== null && this.world.towns.has(this.world.spawnTown)) return
+    const now = this.world.towns.get(this.world.spawnTown ?? -1)
+    if (now) return openShops(this, now)
     const v = this.world.gen.nearestVillage(0, 0)
     if (!v) throw new Error('Generator nie dał ani jednej wsi koło środka świata')
     this.world.chunk(toChunk(v.x), toChunk(v.y))
@@ -420,7 +423,11 @@ export class Game {
     // Kawa i trampki pomagają nogom, a nie pływaniu
     const ride = this.#gearPace(p, x, y)
     const legs = wet && this.canSwim(p.x, p.y) ? swimPace(p.items) : RUN_SPEED * ride * fit * krokOf(this, p, ride)
-    const pace = legs * (s.slowUntil > this.time ? 0.8 : 1)
+    // Na chodniku idzie się raźniej; liczy się lepsze z dwóch pól, bo krok bywa w połowie krawężnika
+    const paved = wet
+      ? 1
+      : Math.max(strideAt(this.world, Math.floor(x), Math.floor(y), p.gear), strideAt(this.world, Math.floor(p.x), Math.floor(p.y), p.gear))
+    const pace = legs * paved * (s.slowUntil > this.time ? 0.8 : 1)
     s.stride = Math.min(pace * 1.5, s.stride + ((this.time - s.strideAt) / 1000) * pace * 1.15)
     s.strideAt = this.time
     const move = Math.hypot(x - p.x, y - p.y)
@@ -732,6 +739,7 @@ export class Game {
       stepTrials(this)
     }
     stepAccidents(this)
+    stepTramwaje(this)
     if (this.tick % 3 === 0) for (const t of this.world.trains.values()) exchange(this, t, dt * 3)
     if (this.tick % 5 === 0) this.#explorers()
     this.#survey()
@@ -1068,6 +1076,7 @@ export class Game {
       road: raw(c.road),
       wire: raw(c.wire),
       surface: raw(c.surface),
+      pasy: c.pasy && raw(new Uint8Array(c.pasy.buffer, c.pasy.byteOffset, c.pasy.byteLength)),
       plots: w.plotsIn(key),
       parcels: w.parcelsIn(key).map(plot => parcelInfo(this, plot)),
       bridges: w.bridgesIn(key).map(bridgeInfo),

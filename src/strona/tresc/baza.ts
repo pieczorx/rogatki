@@ -46,6 +46,18 @@ export const DEPARTMENTS: Record<SectionId, Department> = {
       pl: 'Wszelkie podobieństwo do prawdziwych marek to ich wina.'
     }
   },
+  statki: {
+    name: {en: 'Ships', pl: 'Statki'},
+    title: {en: 'All ships, from a raft to a megayacht', pl: 'Wszystkie statki, od tratwy po megajacht'},
+    description: {
+      en: '{n} ships to buy at the yards: rafts, sailing boats, yachts, ferries, warships and one motorised bathtub. Price, level, speed and seats.',
+      pl: '{n} statków ze stoczni: tratwy, żaglówki, jachty, promy, okręty wojenne i jedna wanna z silnikiem. Cena, poziom, prędkość i miejsca.'
+    },
+    lead: {
+      en: 'Some of them sank in real life. Here it is mostly your fault.',
+      pl: 'Niektóre naprawdę kiedyś zatonęły. Tutaj to już zależy od ciebie.'
+    }
+  },
   domy: {
     name: {en: 'Houses', pl: 'Domy'},
     title: {en: 'All houses, from a tent to a tower', pl: 'Wszystkie domy, od namiotu po wieżowiec'},
@@ -209,6 +221,7 @@ export const COVERS: Record<SectionId, string> = {
   pociagi: 'px48',
   tramwaje: 'hongkong-ding-ding',
   auta: 'maluch',
+  statki: 'kaczka-xxl',
   domy: 'dogorynogami',
   sklepy: 'kapelusznik',
   cuda: 'mariacki',

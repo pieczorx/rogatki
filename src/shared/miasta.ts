@@ -109,16 +109,41 @@ export function serves(s: Stop, rivals: readonly Stop[], x: number, y: number, s
 }
 /** Bliżej szybciej jest pieszo */
 export const MIN_TRIP = 14
-/** Od tylu pól nikt już nie myśli o spacerze */
-const RIDE = 44
+/**
+ * Kiedy opłaca się wsiąść: `min` pól to jeszcze spacer, a od `ride` nikt o nim nie myśli. Tramwaj staje pod domem
+ * i nie trzeba na niego czekać z walizką, więc wsiada się do niego dużo wcześniej niż do pociągu.
+ */
+const WALK: Record<Layer, {min: number; from: number; ride: number}> = {
+  rail: {min: MIN_TRIP, from: 10, ride: 44},
+  tram: {min: 10, from: 7, ride: 26}
+}
+export const minTrip = (layer: Layer): number => WALK[layer].min
 /** Jaka część ludzi woli wsiąść, niż iść na nogach */
-export const keenness = (far: number): number => (far < MIN_TRIP ? 0 : clamp((far - 10) / (RIDE - 10), 0, 1))
+export const keenness = (far: number, layer: Layer = 'rail'): number => {
+  const {min, from, ride} = WALK[layer]
+  return far < min ? 0 : clamp((far - from) / (ride - from), 0, 1)
+}
+
+/** Przystanek, na który chodzi się z domu o środku (x, y), spośród podanych */
+export function stopFor<T extends Stop>(stops: readonly T[], x: number, y: number, size: number): T | undefined {
+  let best: T | undefined
+  let near = Infinity
+  for (const s of stops) {
+    const far = distance(x, y, s.x + 0.5, s.y + 0.5)
+    if (far > stopReach(s.level) + size / 2 || far > near || (far === near && s.id! > best!.id!)) continue
+    near = far
+    best = s
+  }
+  return best
+}
 
 /** Kogo obsłuży przystanek i dokąd ci ludzie by jeździli */
 export interface Rozeznanie {
   /** Mieszkańcy i zajęte miejsca pracy bliżej tego przystanku niż innego */
   people: number
   workers: number
+  /** Ilu z nich ma pod nosem także pociąg albo tramwaj i wybierze to, co zawiezie ich dalej */
+  wybor: number
   /** Skąd są: nazwa miejscowości, z której jest ich najwięcej */
   from: string | null
   verdict:
