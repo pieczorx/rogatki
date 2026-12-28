@@ -523,6 +523,8 @@ export type Effect =
   /** Dwa pociągi spotkały się na jednym torze */
   | {t: 'czolowka'; x: number; y: number; angle: number; v: number; trains: [number, number]}
   | {t: 'chlup'; x: number; y: number}
+  /** Mostek z patyków się zawalił; pola jak w `BridgeInfo` */
+  | {t: 'trzask'; x: number; y: number; dir: Dir; n: number}
   | {t: 'mandat'; player: number; x: number; y: number; amount: number; crime: Crime; escaped: boolean}
   | {t: 'kurier'; x: number; y: number; to: number}
 export interface Toast {

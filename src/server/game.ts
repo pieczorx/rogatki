@@ -2,6 +2,7 @@ import {EXPLORE_REWARD, levelFor, OFFLINE_MS, PRICE_MAX, PRICE_MIN, RUN_SPEED, S
 import {cleanLook, cleanName, DEFAULT_LOOK, GEARS, type Look} from '../shared/characters.ts'
 import type {WorldEvent} from '../shared/events.ts'
 import {CHUNK, chunkAt, chunkKey, chunkOf, clamp, DX, DY, hasDir, inChunks, inWorld, SIDES, tileKey, toChunk} from '../shared/geo.ts'
+import {bridgeType, bridgeUnder} from '../shared/catalog/mosty.ts'
 import {GOALS, type Stat} from '../shared/goals.ts'
 import {cutAhead, headTile, poseAt, tileAt} from '../shared/motion.ts'
 import {
@@ -24,10 +25,11 @@ import {
 } from '../shared/protocol.ts'
 import type {Race} from '../shared/races.ts'
 import {frozenAt, standable} from '../shared/seasons.ts'
+import {isWater} from '../shared/worldgen.ts'
 import {WireWriter} from '../shared/wire.ts'
 import {act} from './actions.ts'
 import {type Cast, cutLine, stepFishing} from './do/fishing.ts'
-import {bridgeInfo} from './do/mosty.ts'
+import {bridgeInfo, strainBridge} from './do/mosty.ts'
 import {parcelInfo} from './do/ziemia.ts'
 import {awardTitles, stepGears} from './do/fun.ts'
 import {advanceOrders, stepOrders} from './do/orders.ts'
@@ -250,7 +252,10 @@ export class Game {
     const x = Math.floor(px)
     const y = Math.floor(py)
     if (!inWorld(x, y)) return false
-    return standable(this.world.kind(x, y), this.world.rail(x, y) | this.world.tram(x, y), this.world.road(x, y), frozenAt(this.time))
+    const kind = this.world.kind(x, y)
+    const bridge = isWater(kind) ? bridgeUnder(this.world, px, py) : undefined
+    const track = this.world.rail(x, y) | this.world.tram(x, y)
+    return standable(kind, track, this.world.road(x, y), frozenAt(this.time), bridge && bridgeType(bridge.type))
   }
 
   /** Czy minęło dość czasu od poprzedniego razu; jeśli tak, zaczyna odliczać od nowa */
@@ -303,6 +308,7 @@ export class Game {
     const cast = this.casts.get(id)
     if (cast && Math.hypot(x - cast.x, y - cast.y) > 0.7) cutLine(this, p, 'Wędka zwinięta')
     checkFinish(this, p)
+    strainBridge(this, p)
   }
 
   /** Przenosi gracza razem z pociągiem */
