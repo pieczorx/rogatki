@@ -9,6 +9,8 @@ interface Measure {
   full?: (say: Say, n: number) => string
   /** Lepiej mieć mniej: cena albo czas, po którym coś się zwróci */
   less?: true
+  /** Więcej ani mniej nie znaczy lepiej */
+  equal?: true
   /** Pasek od zera do najlepszego w dziale; przy cenie i poziomie nic by nie znaczył */
   bar?: true
 }
@@ -52,7 +54,12 @@ export const MEASURES = {
     show: (say, n) => say({en: '{n} {n|unit|units}', pl: '{n} {n|sztuka|sztuki|sztuk}'}, {n}),
     bar: true
   },
-  dlugosc: {name: {en: 'Length', pl: 'Długość'}, show: (say, n) => say(tiles, {n})},
+  // Po polsku ułamek ma swoją formę: 1,6 pola
+  dlugosc: {
+    name: {en: 'Length', pl: 'Długość'},
+    show: (say, n) => (Number.isInteger(n) ? say(tiles, {n}) : say({en: '{n} tiles', pl: '{n} pola'}, {n})),
+    equal: true
+  },
   zryw: {
     name: {en: 'Acceleration', pl: 'Zryw'},
     show: (say, n) => say({en: '+{n} km/h a second', pl: '+{n} km/h na sekundę'}, {n}),
@@ -86,9 +93,9 @@ export const MEASURES = {
   },
   rozmiar: {name: {en: 'Footprint', pl: 'Rozmiar'}, show: (_, n) => `${n}×${n}`, less: true},
   przeslo: {name: {en: 'Longest span', pl: 'Najdłuższe przęsło'}, show: (say, n) => say(tiles, {n}), bar: true},
-  cieplo: {name: {en: 'Warmth', pl: 'Ciepło'}, show: percent, bar: true},
-  deszcz: {name: {en: 'Damp', pl: 'Wilgoć'}, show: percent, bar: true},
-  dlugosc_cm: {name: {en: 'Record size', pl: 'Rekordowy rozmiar'}, show: (say, n) => `${say.number(n)} cm`, bar: true},
+  cieplo: {name: {en: 'Warmth', pl: 'Ciepło'}, show: percent, bar: true, equal: true},
+  deszcz: {name: {en: 'Damp', pl: 'Wilgoć'}, show: percent, bar: true, equal: true},
+  dlugosc_cm: {name: {en: 'Record', pl: 'Rekord'}, show: (say, n) => `${say.number(n)} cm`, bar: true},
   walka: {name: {en: 'Fight', pl: 'Walka'}, show: percent, bar: true}
 } as const satisfies Record<string, Measure>
 

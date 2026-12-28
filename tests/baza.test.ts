@@ -149,7 +149,7 @@ it('ranking pokazuje najlepszych, ucieka nicki i radzi sobie bez kraju', () => {
   // Bogatsza osoba stoi wyżej, a dom i miasto dają jej miejsca w pozostałych tablicach
   expect(html.indexOf('Mama')).toBeLessThan(html.indexOf('&lt;img'))
   expect(html.match(/<b>Mama<\/b>/g)!.length).toBe(5)
-  expect(html).toContain('pasażerów')
-  expect(now.ranking!('en')).toContain('1,234 passengers')
+  expect(now['na-zywo']!('pl')).toContain('dowiezieni pasażerowie')
+  expect(now.ranking!('en')).toContain('>1,234<')
   expect(now['na-zywo']!('en')).toContain('<b>2</b> <span>people playing now</span>')
 })

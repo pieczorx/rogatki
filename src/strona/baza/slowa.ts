@@ -33,8 +33,8 @@ export const capital = (text: string): string => text.charAt(0).toUpperCase() + 
 /** Zdanie z kropką na końcu, także gdy żart kończy się pytajnikiem */
 export const sentence = (text: string): string => (/[.!?…”"]$/.test(text) ? text : `${text}.`)
 
-/** Polskie „w” i „z” nie zostają same na końcu wiersza */
-export const glue = (text: string): string => text.replace(/(?<=^|\s)([aiouwz]) /gi, '$1\u00a0')
+/** Polskie „w” i „z” nie zostają same na końcu wiersza, a „zł” na początku */
+export const glue = (text: string): string => text.replace(/(?<=^|\s)([aiouwz×]) /gi, '$1\u00a0').replace(/ (?=zł|×)/g, '\u00a0')
 
 const LETTERS: Record<string, string> = {ł: 'l', ø: 'o', ß: 'ss', æ: 'ae', đ: 'd'}
 /** Końcówka adresu z nazwy: małe litery bez ogonków, a w środku kreski */

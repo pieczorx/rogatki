@@ -121,7 +121,8 @@ export function descriptionOf(say: Say, section: Section, item: Item): string {
 /** Rzeczy z tej samej grupy, najbliższe pod względem ceny albo poziomu; sama rzecz stoi w środku */
 export function neighbours(section: Section, item: Item, count = 5): Item[] {
   const rank = (i: Item): number => (i.measures.cena ?? i.measures['cena-pola'] ?? 0) + (i.measures.poziom ?? 0) / 100
-  const same = section.items.filter(i => i.group === item.group)
+  // Radiowozu nie da się kupić, więc nie ma go co porównywać z autem na sprzedaż
+  const same = section.items.filter(i => i.group === item.group && (i.measures.cena === undefined) === (item.measures.cena === undefined))
   const row = same.length > 2 ? same : section.items
   const sorted = [...row].sort((a, b) => rank(a) - rank(b))
   const at = sorted.indexOf(item)

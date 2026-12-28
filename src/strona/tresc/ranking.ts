@@ -18,7 +18,7 @@ export const BOARDS: Record<Board, {name: Texts; what: Texts; row: Texts}> = {
   ludzie: {
     name: {en: 'Best carriers', pl: 'Najlepsi przewoźnicy'},
     what: {en: 'Passengers delivered. Mostly to the right station.', pl: 'Dowiezieni pasażerowie. Zwykle na właściwą stację.'},
-    row: {en: '{n} {n|passenger|passengers}', pl: '{n} {n|pasażer|pasażerów|pasażerów}'}
+    row: {en: '{n}', pl: '{n}'}
   },
   dochod: {
     name: {en: 'Biggest landlords', pl: 'Najwięksi kamienicznicy'},
@@ -28,7 +28,7 @@ export const BOARDS: Record<Board, {name: Texts; what: Texts; row: Texts}> = {
   miasta: {
     name: {en: 'Mayors', pl: 'Burmistrzowie'},
     what: {en: 'People who live in their towns and know whom to blame.', pl: 'Tylu mieszkańców wie, do kogo mieć pretensje.'},
-    row: {en: '{n} {n|resident|residents}', pl: '{n} {n|mieszkaniec|mieszkańców|mieszkańców}'}
+    row: {en: '{n}', pl: '{n}'}
   }
 }
 

@@ -37,10 +37,12 @@ const row = neighbours(section, item)
 /** W tabeli tylko to, czym sąsiedzi naprawdę się różnią */
 const columns = section.measures.filter(id => new Set(row.map(i => i.measures[id])).size > 1).slice(0, 4)
 const best = Object.fromEntries(
-  columns.map(id => {
-    const all = row.flatMap(i => i.measures[id] ?? [])
-    return [id, measureOf(id).less ? Math.min(...all) : Math.max(...all)]
-  })
+  columns
+    .filter(id => !measureOf(id).equal)
+    .map(id => {
+      const all = row.flatMap(i => i.measures[id] ?? [])
+      return [id, measureOf(id).less ? Math.min(...all) : Math.max(...all)]
+    })
 )
 const reading = guides(item.guides ?? [])
 </script>

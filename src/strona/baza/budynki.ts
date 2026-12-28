@@ -1,7 +1,7 @@
 import {BUILDING_LIST, type BuildingGroup, type BuildingType, type Shelf} from '../../shared/catalog/buildings.ts'
 import {CUDA} from '../../shared/catalog/budynki/cuda.ts'
 import {SHELVES} from '../../shared/catalog/rzeczy.ts'
-import type {Goods} from '../../shared/catalog/types.ts'
+import {type Goods, GOODS} from '../../shared/catalog/types.ts'
 import {customersOf, fullIncome, paybackMinutes, tradeOf} from '../../shared/czynsz.ts'
 import {TRADERS} from '../../shared/handel.ts'
 import {carsAt, FUELS} from '../../shared/jazda.ts'
@@ -65,11 +65,8 @@ const KINDS: Record<string, Texts> = {
   fabryka: {en: 'industry', pl: 'przemysł'}
 }
 
-const goodsList = (say: Say, all: Partial<Record<Goods, number>>): Fact[] =>
-  (Object.entries(all) as [Goods, number][]).map(([id, n]) => ({
-    name: say({en: '{n} {n|unit|units} from your depot', pl: '{n} {n|sztuka|sztuki|sztuk} ze składu'}, {n}),
-    refs: [`towary/${id}` as const]
-  }))
+const amounts = (say: Say, all: Partial<Record<Goods, number>>): string =>
+  (Object.entries(all) as [Goods, number][]).map(([id, n]) => `${say.number(n)} × ${say.low(GOODS[id].name)}`).join(', ')
 
 /** Towar po mieście: komu to się opłaci */
 function trade(b: BuildingType, say: Say): Fact[] {
@@ -178,8 +175,10 @@ function building(b: BuildingType): Item {
           : []),
         ...(b.materials
           ? [
-              {name: say({en: 'Bring the materials to your depot:', pl: 'Zwieź materiały do swojego składu:'})},
-              ...goodsList(say, b.materials)
+              {
+                name: `${say({en: 'Bring to your depot', pl: 'Zwieź do swojego składu'})}: ${amounts(say, b.materials)}.`,
+                refs: Object.keys(b.materials).map(id => `towary/${id}` as const)
+              }
             ]
           : []),
         b.price === null
