@@ -203,6 +203,14 @@ const LIST: readonly ItemType[] = [
     joke: 'Parowóz jeździ teraz po omacku.'
   },
   {
+    id: 'kompas',
+    name: 'Kompas',
+    kind: 'sprzet',
+    price: 340,
+    what: 'Pokazuje drogę do znajomych, do domu i do stacji',
+    joke: 'Północ też zna, ale kogo tam obchodzi północ.'
+  },
+  {
     id: 'lornetka',
     name: 'Lornetka',
     kind: 'sprzet',
@@ -335,9 +343,21 @@ const SOUVENIRS = LIST.filter(i => i.biome).map(i => i.id)
 /** Co sprzedaje dany budynek. Klucz to id budynku z katalogu. Pamiątki krain widać tylko w ich krainie. */
 export const SHELVES: Readonly<Record<string, readonly string[]>> = {
   // Wieś: to, bez czego nie da się ruszyć dalej
-  kram: ['kawa', 'pierogi-talerz', 'kompot', 'latarka', 'stelaz', 'zaneta', 'konfetti', 'hat:garnek', 'hat:wianek', 'outfit:ponczo'],
-  'targ-krainy': ['kompot', 'pierogi-talerz', 'stelaz', 'wozek', 'hat:goralski', 'hat:sloik', 'outfit:goralski', ...SOUVENIRS],
-  'kiosk-stacja': ['kawa', 'paczek', 'zapiekanka', 'energetyk', 'kanister', 'powerbank', 'butla', 'latarka', 'magnes'],
+  kram: [
+    'kawa',
+    'pierogi-talerz',
+    'kompot',
+    'latarka',
+    'kompas',
+    'stelaz',
+    'zaneta',
+    'konfetti',
+    'hat:garnek',
+    'hat:wianek',
+    'outfit:ponczo'
+  ],
+  'targ-krainy': ['kompot', 'pierogi-talerz', 'kompas', 'stelaz', 'wozek', 'hat:goralski', 'hat:sloik', 'outfit:goralski', ...SOUVENIRS],
+  'kiosk-stacja': ['kawa', 'paczek', 'zapiekanka', 'energetyk', 'kanister', 'powerbank', 'butla', 'latarka', 'kompas', 'magnes'],
 
   // Miasto: każdy sklep ma coś, czego nie ma obok
   odziezowy: [
@@ -354,7 +374,7 @@ export const SHELVES: Readonly<Record<string, readonly string[]>> = {
   optyk: [...LIST.filter(i => i.id.startsWith('glasses:') && i.id !== 'glasses:monokl').map(i => i.id), 'lornetka', 'latarka'],
   elektronika: ['telefon', 'powerbank', 'latarka', 'reflektor', 'lornetka', 'energetyk'],
   cukiernia: ['paczek', 'kremowka', 'sernik', 'lody', 'kawa'],
-  sportowy: ['trampki', 'kolce', 'wedka', 'zaneta', 'stelaz', 'lornetka', 'glasses:nurek', 'outfit:kapok', ...ids('pojazd')],
+  sportowy: ['trampki', 'kolce', 'kompas', 'wedka', 'zaneta', 'stelaz', 'lornetka', 'glasses:nurek', 'outfit:kapok', ...ids('pojazd')],
   zabawki: [...ids('zabawka'), 'hat:smiglo', 'glasses:kino', 'outfit:pszczola'],
   obuwniczy: ['trampki', 'kolce', 'gear:hulajnoga'],
   ksiegarnia: ['glasses:drzemka', 'glasses:monokl', 'latarka', 'kawa', 'kula'],
@@ -380,7 +400,7 @@ export const SHELVES: Readonly<Record<string, readonly string[]>> = {
   stacjapaliw: ['kanister', 'powerbank', 'butla', 'kawa', 'energetyk', 'gasnica'],
   dyskont: ['kawa', 'pierogi-talerz', 'energetyk', 'stelaz', 'trampki', 'konfetti', 'outfit:pizama'],
   supermarket: ['kawa', 'pizza', 'lody', 'latarka', 'gasnica', 'wozek', 'hat:kucharz', 'hat:mikolaj'],
-  galeria: ['telefon', 'trampki', 'lornetka', 'glasses:serca', 'glasses:gwiazdy', 'outfit:sweter', 'hat:rondo', 'hat:semafor']
+  galeria: ['telefon', 'trampki', 'kompas', 'lornetka', 'glasses:serca', 'glasses:gwiazdy', 'outfit:sweter', 'hat:rondo', 'hat:semafor']
 }
 
 /** Co leży na ladzie w tym miejscu świata */

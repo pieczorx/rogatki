@@ -9,6 +9,8 @@ import Budynek from './Budynek.vue'
 import Butik from './Butik.vue'
 import Drogi from './Drogi.vue'
 import Dzialka from './Dzialka.vue'
+import Kasa from './Kasa.vue'
+import Kompas from './Kompas.vue'
 import Konto from './Konto.vue'
 import Kram from './Kram.vue'
 import Misje from './Misje.vue'
@@ -33,6 +35,7 @@ export const PANELE_NOWE = {
   salon: Salon,
   telefon: Telefon,
   plecak: Plecak,
+  kompas: Kompas,
   drogi: Drogi,
   mosty: Mosty,
   ozdoby: Ozdoby,
@@ -44,11 +47,13 @@ export const PANELE_NOWE = {
   misje: Misje,
   butik: Butik,
   konto: Konto,
+  kasa: Kasa,
   reklamy: Reklamy
 } satisfies Record<string, Component>
 
 export const skrotyNowe = (): Skrot[] => [
   {id: 'telefon', nazwa: tr('Telefon'), bryla: 'telefon', panel: 'telefon', licznik: () => ui.me?.unread ?? 0},
   {id: 'plecak', nazwa: tr('Plecak'), bryla: 'plecak', panel: 'plecak', gdy: () => Object.keys(ui.me?.items ?? {}).length > 0},
+  {id: 'kompas', nazwa: tr('Kompas'), bryla: 'kompas', panel: 'kompas', gdy: () => (ui.me?.items.kompas ?? 0) > 0},
   {id: 'auta', nazwa: tr('Moje auta'), bryla: 'auto', panel: 'auta', gdy: () => !!ui.me?.stats.auta}
 ]

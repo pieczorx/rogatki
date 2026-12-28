@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 import {BIOMES, biomeIndex, weatherIn, yearIn} from '../../shared/biomy.ts'
-import {darkAt, hourAt, SEASON_MS, SEASON_NAMES, SEASONS, type Season, WEATHER_NAMES, weatherAt, yearAt} from '../../shared/climate.ts'
+import {darkAt, hourAt, SEASON_MS, SEASON_NAMES, SEASONS, type Season, WEATHER_NAMES, yearAt} from '../../shared/climate.ts'
+import {weatherNow} from '../../shared/events.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
+import {auraAt, nadchodzi, trwa, zjawisko} from '../../shared/skutki.ts'
 import {PAINTS} from '../render/paleta.ts'
 import {serverNow, ui} from '../state.ts'
+import Ikona from './Ikona.vue'
 import {godzina} from './slowa.ts'
 import {uklad} from './uklad.ts'
 
@@ -25,13 +28,34 @@ const ciemno = computed(() => darkAt(h.value))
 const rok = computed(() => yearAt(teraz.value))
 /** Kalendarz jest jeden, ale w okienku widać to, co za oknem: na lodowcu zimę, a na pustyni piach */
 const tutaj = computed(() => yearIn(ui.land, rok.value))
-const pogoda = computed(() => weatherIn(ui.land, weatherAt(teraz.value)))
+const pogoda = computed(() => weatherIn(ui.land, weatherNow(teraz.value)))
 const pora = computed(() => tr(SEASON_NAMES[rok.value.season]))
 
 const doZmiany = computed(() => Math.ceil((SEASON_MS - (teraz.value % SEASON_MS)) / 60_000))
 const nastepna = computed(() => tr(SEASON_NAMES[SEASONS[(SEASONS.indexOf(rok.value.season) + 1) % 4]!]).toLowerCase())
 /** Zapowiedź pojawia się sama, gdy zmiana jest blisko. Wcześniej czeka pod kursorem. */
 const blisko = computed(() => doZmiany.value <= 4)
+const stopnie = computed(() => `${Math.round(auraAt(ui.land, teraz.value).temp)}°`)
+
+const dziala = computed(() => trwa(ui.land, teraz.value))
+/** Prognoza sięga kilku minut naprzód, więc wystarczy zajrzeć do niej co pół minuty */
+const polMinuty = computed(() => Math.floor(teraz.value / 30_000) * 30_000)
+const idzie = computed(() => nadchodzi(ui.land, polMinuty.value, 5 * 60_000))
+/** Na przemian: co działa teraz i co zaraz przyjdzie. Zapowiedź z zarobkiem ma pierwszeństwo. */
+const wiesc = computed(() => {
+  const wszystkie = [
+    ...dziala.value.slice(0, 2).map(id => ({id, za: 0})),
+    ...idzie.value
+      .toSorted((a, b) => Number(!zjawisko(a.id).szansa) - Number(!zjawisko(b.id).szansa) || a.at - b.at)
+      .slice(0, 1)
+      .map(({id, at}) => ({id, za: Math.max(1, Math.round((at - teraz.value) / 60_000))}))
+  ]
+  const w = wszystkie[Math.floor(teraz.value / 6000) % wszystkie.length]
+  if (!w) return null
+  const {nazwa, ikona} = zjawisko(w.id)
+  return {klucz: w.id, ikona, za: w.za, tekst: w.za ? tr('za {n} min {co}', {n: w.za, co: tr(nazwa).toLowerCase()}) : tr(nazwa)}
+})
+
 const opis = computed(() =>
   tr('{kraina}, {godzina}, {pora}, {pogoda}. Za {n} min {nastepna}', {
     kraina: tr(BIOMES[ui.land]),
@@ -161,13 +185,21 @@ const KOLORY: Record<Season, string> = {wiosna: '#8fce5a', lato: '#ffc83d', jesi
       </g>
       <rect v-if="pogoda.fog > 0.2" width="176" height="46" fill="#e8eef2" :opacity="pogoda.fog * 0.6" />
     </svg>
+    <span v-if="uklad.ciasno && dziala.length" class="znaki" aria-hidden="true">
+      <Ikona v-for="id in dziala.slice(0, 3)" :key="id" :znak="zjawisko(id).ikona" />
+    </span>
     <span class="wiersze">
       <b class="liczba">{{ godzina(h) }}</b>
       <span class="co">
         <span class="pora">{{ blisko && !uklad.ciasno ? tr('za {n} min {pora}', {n: doZmiany, pora: nastepna}) : pora }}</span>
-        <span class="wiecej">{{ tr(WEATHER_NAMES[pogoda.kind]) }}</span>
+        <span class="wiecej">{{ tr(WEATHER_NAMES[pogoda.kind]) }} {{ stopnie }}</span>
       </span>
     </span>
+    <Transition name="zmiana" mode="out-in">
+      <span v-if="wiesc && !uklad.ciasno" :key="wiesc.klucz" class="wiesc" :class="{zaraz: wiesc.za}">
+        <Ikona :znak="wiesc.ikona" /><span>{{ wiesc.tekst }}</span>
+      </span>
+    </Transition>
     <span class="rok" aria-hidden="true">
       <i v-for="s in SEASONS" :key="s" :style="{'--k': KOLORY[s]}" :class="{teraz: s === rok.season}">
         <u v-if="s === rok.season" :style="{width: `${rok.progress * 100}%`}" />
@@ -287,6 +319,58 @@ b {
 
 .blisko .pora {
   color: var(--zolty);
+}
+
+/* Co pogoda robi teraz albo za chwilę; zdanie i zarobek są w kalendarzu */
+.wiesc {
+  --ikona: 19px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow: hidden;
+  height: 24px;
+  padding: 0 11px 4px;
+  font: 700 17px/1 var(--napis);
+  white-space: nowrap;
+}
+
+.wiesc span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zaraz {
+  color: var(--zolty);
+}
+
+.zmiana-enter-active,
+.zmiana-leave-active {
+  transition:
+    opacity 0.2s,
+    translate 0.2s;
+}
+
+.zmiana-enter-from {
+  opacity: 0;
+  translate: 0 8px;
+}
+
+.zmiana-leave-to {
+  opacity: 0;
+  translate: 0 -8px;
+}
+
+.znaki {
+  --ikona: 15px;
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  display: flex;
+  gap: 2px;
+  padding: 2px 4px;
+  border-radius: 5px;
+  corner-shape: bevel;
+  background: rgb(18 32 62 / 0.72);
 }
 
 .rok {

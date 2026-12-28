@@ -7,6 +7,7 @@ import type {Player} from '../types.ts'
 import {banery} from './banery.ts'
 import {kasa} from './kasa.ts'
 import {konta} from './konta.ts'
+import {reklamy} from './reklamy.ts'
 
 export interface Prosba {
   req: IncomingMessage
@@ -27,14 +28,19 @@ const uslugi: Trasa = ({res, url}) => {
     facebook: !!(KLUCZE.facebookId && KLUCZE.facebookSecret),
     mail: !!(KLUCZE.resend && KLUCZE.mail),
     kasa: !!(KLUCZE.stripe && KLUCZE.stripeWebhook),
-    adsense: KLUCZE.adsense
+    kasaProbna: /^[rs]k_test_/.test(KLUCZE.stripe ?? ''),
+    banery: !!(KLUCZE.stripe && KLUCZE.stripeWebhook && KLUCZE.admin),
+    adsense: KLUCZE.adsense,
+    adsenseGra: KLUCZE.adsenseGra,
+    adsensePrzerwy: KLUCZE.adsensePrzerwy,
+    adsenseProba: KLUCZE.adsenseProba
   }
   json(res, 200, list)
   return true
 }
 
-const TRASY: readonly Trasa[] = [uslugi, konta, kasa, banery]
-const OURS = /^\/(?:api\/(?:uslugi|konto|kasa|banery|admin)|banery|admin)(?:\/|$)/
+const TRASY: readonly Trasa[] = [uslugi, konta, kasa, banery, reklamy]
+const OURS = /^\/(?:api\/(?:uslugi|konto|kasa|banery|reklamy|admin)|banery|admin)(?:\/|$)/
 
 export function json(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, {'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store'}).end(JSON.stringify(body))

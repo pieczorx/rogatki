@@ -23,7 +23,7 @@ export const strony = (game: string): Plugin => ({
     server.middlewares.use((req, res, next) => {
       void (async () => {
         const url = (req.url ?? '/').split('?')[0]!
-        if (req.method !== 'GET' || url.startsWith('/@') || url.startsWith('/api') || url.startsWith('/socket.io')) return next()
+        if (req.method !== 'GET' || /^\/(?:@|api|socket\.io|banery\/|admin)/.test(url)) return next()
         if (url.endsWith('.json')) {
           const {staticFiles} = await load<Render>('/src/strona/render.ts')
           const file = staticFiles().find(f => f.path === url)

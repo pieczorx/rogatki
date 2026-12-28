@@ -141,10 +141,11 @@ describe('burmistrz', () => {
     raise(g, ola, 'kamienica', t)
     expect(t.owner).toBe(ola.id)
     expect(ola.stats.miasta).toBe(1)
-    expect(g.refusal(olek, {t: 'nazwij-miasto', town: t.id, name: 'Olkowo'})).toMatch(/burmistrz/)
+    expect(g.refusal(olek, {t: 'nazwij-miasto', town: t.id, name: 'Olkowo', price: 1e6})).toMatch(/burmistrz/)
     raise(g, olek, 'blok', t)
     expect(t.owner).toBe(olek.id)
-    g.do(olek, {t: 'nazwij-miasto', town: t.id, name: 'Olkowo'})
+    olek.money = 1e6
+    g.do(olek, {t: 'nazwij-miasto', town: t.id, name: 'Olkowo', price: 1e6})
     expect(t.name).toBe('Olkowo')
     expect(details(g.game, t.id).shares.map(s => s.id)).toEqual([olek.id, ola.id])
   })

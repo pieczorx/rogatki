@@ -21,6 +21,8 @@ export const WATER = -0.22
 export const BOTTOM = -1.05
 /** Tyle miejsca w poprzek potrzebuje jezdnia albo pociąg */
 export const LANE = 0.29
+/** Dno koryta pod jezdnią: droga ma tu własną grubość, więc most nie może sięgać do jej wierzchu */
+const TROUGH = -0.035
 /** Poprzeczki nad torem wiszą wyżej niż lina nośna */
 export const OVERHEAD = 1.4
 
@@ -133,22 +135,37 @@ export class Span {
     return this
   }
 
+  /** Wierzch pomostu o wysokości `y`; pod jezdnią ma koryto dokładnie na jej szerokość */
+  top(half: number, y = 0.012): [number, number][] {
+    if (!this.road || half <= LANE)
+      return [
+        [half, y],
+        [-half, y]
+      ]
+    return [
+      [half, y],
+      [LANE, y],
+      [LANE, TROUGH],
+      [-LANE, TROUGH],
+      [-LANE, y],
+      [-half, y]
+    ]
+  }
+
   /** Płyta pomostu od brzegu do brzegu, trochę wpuszczona w ląd */
   slab(half: number, thick: number, side: string, o: {top?: string; under?: string; lap?: number} = {}): this {
     const lap = o.lap ?? 0.16
+    const top = this.top(half)
+    // Cienka płyta pod korytem jest grubsza, żeby dno nie wyszło od spodu
+    const low = top.length > 2 ? Math.min(-thick, TROUGH - 0.02) : -thick
     return this.run(
-      [
-        [half, -thick],
-        [half, 0.012],
-        [-half, 0.012],
-        [-half, -thick]
-      ],
-      (_, f) => (f === 1 ? (o.top ?? side) : f === 3 ? (o.under ?? shade(side, 0.62)) : side),
+      [[half, low], ...top, [-half, low]],
+      (_, f) => (f > 0 && f < top.length ? (o.top ?? side) : f === top.length + 1 ? (o.under ?? shade(side, 0.62)) : side),
       {from: -this.end - lap, to: this.end + lap, loop: true}
     )
   }
 
-  /** Deski w poprzek, każda trochę inna */
+  /** Deski w poprzek, każda trochę inna. Pod jezdnią są przycięte równo z jej brzegiem, a środek leży w korycie. */
   planks(
     half: number,
     colors: readonly string[],
@@ -156,7 +173,19 @@ export class Span {
   ): this {
     const wide = o.wide ?? 0.1
     const y = o.y ?? 0.012
-    for (const x of this.every(wide, o.from, o.to)) {
+    const under = this.road && half > LANE
+    // Na lądzie droga leży już na ziemi, więc deski kończą się równo z brzegiem
+    const [from, to] = under ? [Math.max(o.from ?? -Infinity, -this.end), Math.min(o.to ?? Infinity, this.end)] : [o.from, o.to]
+    // Przez szpary po bokach jezdni widać belkę, a nie wodę
+    if (under)
+      this.both(side => {
+        const ring: [number, number][] = [
+          [side * (half - 0.02), y - (o.thick ?? 0.02)],
+          [side * LANE, y - (o.thick ?? 0.02)]
+        ]
+        this.run(side > 0 ? ring : ring.toReversed(), shade(colors[0]!, 0.5), {from, to})
+      })
+    for (const x of this.every(wide, from, to)) {
       const r = this.random()
       const w = wide * (1 - (o.gap ?? 0.12))
       const color = shade(colors[Math.floor(r * 97) % colors.length]!, 0.93 + r * 0.12)
@@ -164,7 +193,16 @@ export class Span {
       const h = half + (this.random() - 0.5) * 0.03
       const t = o.thick ?? 0.02
       const [l, m] = [x - w / 2, x + w / 2]
-      this.s.quad([l, a + y + t, h], [m, b + y + t, h], [m, b + y + t, -h], [l, a + y + t, -h], color)
+      const flat = (up: number, p: number, q: number, c: string): void =>
+        void this.s.quad([l, a + up, p], [m, b + up, p], [m, b + up, q], [l, a + up, q], c)
+      if (under) {
+        const inner = shade(color, 0.7)
+        flat(y + t, h, LANE, color)
+        flat(y + t, -LANE, -h, color)
+        flat(TROUGH + 0.012, LANE, -LANE, shade(color, 0.8))
+        this.s.quad([m, b + TROUGH, LANE], [l, a + TROUGH, LANE], [l, a + y + t, LANE], [m, b + y + t, LANE], inner)
+        this.s.quad([l, a + TROUGH, -LANE], [m, b + TROUGH, -LANE], [m, b + y + t, -LANE], [l, a + y + t, -LANE], inner)
+      } else flat(y + t, h, -h, color)
       this.s.quad([l, a + y - t, h], [m, b + y - t, h], [m, b + y + t, h], [l, a + y + t, h], shade(color, 0.8))
       this.s.quad([m, b + y - t, -h], [l, a + y - t, -h], [l, a + y + t, -h], [m, b + y + t, -h], shade(color, 0.8))
     }
@@ -180,7 +218,7 @@ export class Span {
     if (o.walk && this.load !== 'tor')
       this.both(side => {
         const ring: [number, number][] = [
-          [side * LANE, 0.012],
+          [side * LANE, this.road ? TROUGH : 0.012],
           [side * LANE, 0.05],
           [side * edge, 0.05]
         ]
@@ -190,14 +228,12 @@ export class Span {
   }
 
   strip(half: number, y: number, paint: Paint, o: {from?: number; to?: number; max?: number} = {}): this {
-    return this.run(
-      [
-        [half, y],
-        [-half, y]
-      ],
-      paint,
-      o
-    )
+    return this.run(this.top(half, y), paint, o)
+  }
+
+  /** Belka pod pomostem; pod jezdnią schodzi niżej razem z korytem */
+  joist(z: number, y: number, w: number, h: number, paint: Paint, o: {from?: number; to?: number; max?: number} = {}): this {
+    return this.bar(z, this.road ? Math.min(y, TROUGH - h) : y, w, h, paint, o)
   }
 
   /** Poręcz: słupki i kilka drążków */
@@ -277,7 +313,7 @@ export class Span {
     const long = o.long ?? 0.3
     for (const side of [-1, 1]) {
       const x = side * (this.end + long / 2 - 0.05)
-      const top = this.deck(side * (this.end + long)) + 0.008
+      const top = this.deck(side * (this.end + long)) + (this.road ? TROUGH : 0.008)
       this.s.box(x, BOTTOM, 0, long, top - BOTTOM, half * 2 + 0.06, color, {top: o.cap ?? shade(color, 1.1)})
       for (const z of [-1, 1]) {
         const r = this.random()
@@ -340,7 +376,12 @@ export class Span {
         s.quad([bx, by, -e], [ax, ay, -e], [cx, cy, -e], [dx, dy, -e], r)
       }
       const next = holes[h + 1]
-      if (next) this.pier((x1 + next[0]) / 2, next[0] - x1, half, color, {top: top((x1 + next[0]) / 2), nose: o.nose, foot: o.foot})
+      if (!next) return
+      const [x, wide, high] = [(x1 + next[0]) / 2, next[0] - x1, top((x1 + next[0]) / 2)]
+      // Pod jezdnią filar kończy się pod korytem, a do góry idą tylko jego boki
+      const low = this.road ? Math.min(top(x1), top(next[0])) + TROUGH : high
+      this.pier(x, wide, half, color, {top: low, nose: o.nose, foot: o.foot})
+      if (low < high) this.both(side => s.box(x, low - 0.01, (side * (half + LANE)) / 2, wide, high - low + 0.01, half - LANE, color))
     })
     return this
   }

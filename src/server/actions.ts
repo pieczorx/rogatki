@@ -18,6 +18,7 @@ import {doSignals} from './do/semafory.ts'
 import {doShops} from './do/sklepy.ts'
 import {doStatki} from './do/statki.ts'
 import {doPhone} from './do/telefon.ts'
+import {doReklamy} from './do/reklamy.ts'
 import * as town from './do/town.ts'
 import {type Doer, int, layer, text, tile, tiles} from './do/wejscie.ts'
 import {doLand} from './do/ziemia.ts'
@@ -50,7 +51,21 @@ let doers: readonly Doer[] | null = null
 
 export function act(g: Game, p: Player, a: Action): ActionResult {
   if (DRY_HANDS.has(a.t) && p.riding === null && g.canSwim(p.x, p.y)) refuse('Najpierw na brzeg. Plany już zamokły.')
-  doers ??= [doLand, doBuildings, doRoads, doBridges, doSignals, doAutos, doShops, doPhone, doStatki, doOzdoby, doMisje, doKompas]
+  doers ??= [
+    doLand,
+    doBuildings,
+    doRoads,
+    doBridges,
+    doSignals,
+    doAutos,
+    doShops,
+    doPhone,
+    doStatki,
+    doOzdoby,
+    doMisje,
+    doKompas,
+    doReklamy
+  ]
   for (const run of doers) {
     const result = run(g, p, a)
     if (result) return result
@@ -72,7 +87,7 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     case 'zburz-stacje':
       return done(build.removeStation(g, p, int(a.id)))
     case 'nazwij-stacje':
-      return done(build.renameStation(g, p, int(a.id), text(a.name)))
+      return done(build.renameStation(g, p, int(a.id), a))
     case 'ulepsz-przejazd':
       return done(build.upgradeCrossing(g, p, tile(a.x, a.y)))
     case 'tabliczka':
@@ -96,7 +111,7 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     case 'maluj':
       return done(rail.paint(g, p, int(a.train), int(a.index), a.paint))
     case 'nazwij-pociag':
-      return done(rail.renameTrain(g, p, int(a.train), text(a.name)))
+      return done(rail.renameTrain(g, p, int(a.train), a))
     case 'wsiadz':
       return done(rail.board(g, p, int(a.train)))
     case 'wysiadz':
@@ -119,7 +134,7 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
       return done(town.found(g, p, at.x, at.y, text(a.name)))
     }
     case 'nazwij-miasto':
-      return done(town.rename(g, p, int(a.town), text(a.name)))
+      return done(town.rename(g, p, int(a.town), a))
     case 'miasto':
       return {ok: true, town: town.details(g, int(a.town))}
     case 'ranking':

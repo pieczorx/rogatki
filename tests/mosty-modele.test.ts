@@ -1,8 +1,8 @@
 import {describe, expect, it} from 'vitest'
-import type {Shape} from '../src/client/render/kit.ts'
+import {Shape} from '../src/client/render/kit.ts'
 import {bridgeModel, type Load} from '../src/client/render/models/mosty/index.ts'
-import {roadPicture} from '../src/client/render/models/nawierzchnie.ts'
-import {BRIDGE_LIST, type BridgeType, deckAt, isShared} from '../src/shared/catalog/mosty.ts'
+import {HALF, pave, roadPicture} from '../src/client/render/models/nawierzchnie.ts'
+import {BRIDGE_LIST, type BridgeType, deckAt, deckLevel, isShared} from '../src/shared/catalog/mosty.ts'
 import {ROADS} from '../src/shared/drogi.ts'
 
 const LIMIT = 6000
@@ -82,6 +82,88 @@ describe.each(BRIDGE_LIST.map(b => [b.id, b] as const))('model mostu %s', (id, b
         if (heights(tris, x, 0.03).some(y => Math.abs(y - foot) < 0.07)) hit++
       }
       expect(1 - hit / seen, `${n}: ${hit}/${seen}`).toBeLessThanOrEqual(gaps)
+    }
+  })
+})
+
+/** Najwyższa ścianka w każdym oczku siatki, licząc od pomostu; -9 = nic tam nie leży */
+const STEP = 0.02
+const [WIDE, SIDE] = [0.36, Math.round(0.72 / STEP) + 1]
+function tops(s: Shape, b: BridgeType, n: number, from: number, to: number): Float32Array {
+  const cols = Math.round((to - from) / STEP) + 1
+  const out = new Float32Array(cols * SIDE).fill(-9)
+  const p = s.position
+  for (let i = 0; i < p.length; i += 9) {
+    const [ax, ay, az, bx, by, bz, cx, cy, cz] = [
+      p[i]!,
+      p[i + 1]!,
+      p[i + 2]!,
+      p[i + 3]!,
+      p[i + 4]!,
+      p[i + 5]!,
+      p[i + 6]!,
+      p[i + 7]!,
+      p[i + 8]!
+    ]
+    const area = (bx - ax) * (cz - az) - (cx - ax) * (bz - az)
+    if (Math.abs(area) < 1e-9) continue
+    const [i0, i1] = [Math.ceil((Math.min(ax, bx, cx) - from) / STEP), Math.floor((Math.max(ax, bx, cx) - from) / STEP)]
+    const [j0, j1] = [Math.ceil((Math.min(az, bz, cz) + WIDE) / STEP), Math.floor((Math.max(az, bz, cz) + WIDE) / STEP)]
+    for (let q = Math.max(0, i0); q <= Math.min(cols - 1, i1); q++)
+      for (let j = Math.max(0, j0); j <= Math.min(SIDE - 1, j1); j++) {
+        const [x, z] = [from + q * STEP, j * STEP - WIDE]
+        const u = ((x - ax) * (cz - az) - (cx - ax) * (z - az)) / area
+        const v = ((bx - ax) * (z - az) - (x - ax) * (bz - az)) / area
+        if (u < -1e-6 || v < -1e-6 || u + v > 1 + 1e-6) continue
+        const up = ay + u * (by - ay) + v * (cy - ay) - deckAt(b, n, x + (n - 1) / 2)
+        // Wieże, liny i dach wiszą nad jezdnią i nic do niej nie mają
+        if (up < 0.13 && up > out[q * SIDE + j]!) out[q * SIDE + j] = up
+      }
+  }
+  return out
+}
+
+/** Droga od brzegu do brzegu, taka sama, jaką kładzie ulica */
+function roadOver(b: BridgeType, n: number, kind: number): Shape {
+  const s = new Shape()
+  const level = (i: number): number => (i < 0 || i >= n ? 0 : deckLevel(b, i, n))
+  for (let i = -1; i <= n; i++) {
+    const rise = [0, 0, 0, 0, 0, 0, 0, 0]
+    for (const [d, to] of [
+      [2, i + 1],
+      [6, i - 1]
+    ] as const)
+      rise[d] = (level(to) - level(i)) / 2
+    pave(
+      {s, x: i, y: 0, mask: 0b01000100, level: level(i), rise},
+      ROADS.find(r => r.id === kind)!,
+      {
+        high: true,
+        deck: i >= 0 && i < n
+      }
+    )
+  }
+  const out = new Shape()
+  out.add(s, -n / 2, 0, -0.5)
+  return out
+}
+
+describe.each(BRIDGE_LIST.filter(b => b.carries.includes('auto')).map(b => [b.id, b] as const))('jezdnia na moście %s', (id, b) => {
+  it.each(ROADS.map(r => [r.key, r.id] as const))('%s leży na wierzchu na całej szerokości, także na wjeździe', (_, kind) => {
+    for (const n of [b.min, b.max]) {
+      const [from, to] = [-n / 2 - 0.44, n / 2 + 0.44]
+      const deck = tops(bridgeModel(id, n, false, 'droga').shape, b, n, from, to)
+      const road = tops(roadOver(b, n, kind), b, n, from, to)
+      let [worst, where] = [9, '']
+      for (let q = 0; q * SIDE < deck.length; q++)
+        for (let j = 0; j < SIDE; j++) {
+          const [x, z] = [from + q * STEP, j * STEP - WIDE]
+          // Poza jezdnią zostają deski, a na brzegu droga gruntowa ma poszarpane pobocze
+          if (Math.abs(z) > (Math.abs(x) < n / 2 ? HALF : 0.22) - 0.004) continue
+          const gap = road[q * SIDE + j]! - deck[q * SIDE + j]!
+          if (gap < worst) [worst, where] = [gap, `${n} pól, x=${x.toFixed(2)} z=${z.toFixed(2)}`]
+        }
+      expect(worst, where).toBeGreaterThan(0.012)
     }
   })
 })
