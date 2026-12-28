@@ -3,9 +3,8 @@ import {
   COW_COST,
   FOUND_COST,
   FOUND_SPACING,
-  PLOT,
-  plotCost,
   REACH,
+  REFUND,
   STATION_SPACING,
   STATION_TOWN_REACH,
   stationCost,
@@ -13,17 +12,17 @@ import {
   zl
 } from '../shared/balance.ts'
 import {buildingType} from '../shared/catalog/buildings.ts'
-import {type Dir, dirsOf, DX, DY, type Point, SIDES, tileKey, tileOf, turn} from '../shared/geo.ts'
+import {type Dir, dirsOf, DX, DY, type Point, tileKey, tileOf, turn} from '../shared/geo.ts'
 import type {Action, StationInfo} from '../shared/protocol.ts'
-import {hash} from '../shared/random.ts'
+import {cellsOf} from '../shared/obrys.ts'
 import {checkTrack, type Layer, MAX_TILES, planTrack, straightAxis, TRACK_ERRORS, WIRE_COST} from '../shared/rail.ts'
 import {isBuildable, isWater, Terrain} from '../shared/worldgen.ts'
 import {buildingShape, propShape, stationShape} from './render/models/index.ts'
 import type {Draft} from './render/overlay.ts'
 import {levelOf} from './render/tracks.ts'
-import {quoteLand} from '../shared/ziemia.ts'
+import {plotAt, quoteLand, quotePlots} from '../shared/ziemia.ts'
 import {PLANNERS} from './plany/index.ts'
-import {EMPTY, type Idea, type PlanContext, type Planner} from './plany/plan.ts'
+import {EMPTY, type Idea, noRoom, notForSale, type PlanContext, type Planner} from './plany/plan.ts'
 import {act, type BuildPlan, type BuildTool, openPanel, ui} from './state.ts'
 import {world} from './world.ts'
 
@@ -86,7 +85,7 @@ export class Build {
   constructor(self: {x: number; y: number}, done: (action: Action) => void) {
     this.self = self
     this.#done = done
-    for (const name of ['tiles', 'building', 'building-gone', 'station', 'station-gone', 'plots', 'chunk'] as const)
+    for (const name of ['tiles', 'building', 'building-gone', 'station', 'station-gone', 'plots', 'parcels', 'chunk'] as const)
       world.on(name, () => (this.#dirty = true))
   }
 
@@ -117,7 +116,9 @@ export class Build {
           ? 'Postaw krowę'
           : this.#tool?.kind === 'miasto'
             ? 'Tutaj'
-            : 'Buduj'
+            : this.#tool?.kind === 'dzialka'
+              ? 'Kup'
+              : 'Buduj'
     return cost ? `${verb} · ${zl(cost)}` : verb
   }
 
@@ -255,10 +256,7 @@ export class Build {
         return this.#raze(hover)
       case 'stacja':
         return this.#station(tool.layer, hover)
-      case 'budynek':
-        return this.#building(tool.type)
-      case 'dzialki':
-        return this.#plots(tool.town, hover)
+
       case 'miasto':
         return this.#town(hover)
       case 'krowa':
@@ -312,8 +310,7 @@ export class Build {
     if (check.error) return {draft, plan, actions: null}
     if (!this.#near(to) || !this.#near(from))
       return this.#fail({path: {tiles: path, bad: true}}, 'Za daleko, trzeba podejść bliżej', {length: check.added})
-    if (land.blocked !== null)
-      return this.#fail({path: {tiles: path, bad: true, badAt: land.at}}, `Nie na sprzedaż: ${world.parcel(land.blocked)?.ownerName ?? ''}`)
+    if (land.blocked !== null) return this.#fail({path: {tiles: path, bad: true, badAt: land.at}}, notForSale(land.blocked))
     if (path.length > MAX_TILES) return this.#fail({path: {tiles: path, bad: true}}, 'Za długi odcinek naraz')
     const text = check.added ? `${count(check.added, 'pole', 'pola', 'pól')} · ${zl(cost)}` : 'Połącz'
     return {
@@ -354,11 +351,17 @@ export class Build {
         actions: [{t: 'zburz-tor', layer, tiles: path.slice(0, MAX_TILES).map(p => [p.x, p.y])}]
       }
     }
-    for (const b of world.buildings.values()) {
-      const {size, name} = buildingType(b.type)
-      if (hover.x < b.x || hover.y < b.y || hover.x >= b.x + size || hover.y >= b.y + size) continue
-      const cursor: Draft = {cursor: {x: b.x, y: b.y, size, color: red}, text: {x: b.x, y: b.y, text: name, bad: false}}
-      return {draft: cursor, plan: EMPTY, actions: [{t: 'zburz-budynek', id: b.id}]}
+    const b = layer ? undefined : world.buildingAt(hover.x, hover.y)
+    if (b) {
+      const type = buildingType(b.type)
+      const cells = cellsOf(type, b.turn).map(c => ({x: b.x + c.x, y: b.y + c.y, solid: c.solid}))
+      if (b.owner !== ui.me?.id) return this.#fail({area: {cells, color: '#ffffff'}}, `${type.name}: to nie twoje`)
+      const text = `${type.name} · +${zl((type.price ?? 0) * REFUND)}`
+      return {
+        draft: {area: {cells, color: red}, text: {x: b.x, y: b.y, text, bad: false}},
+        plan: EMPTY,
+        actions: [{t: 'zburz-budynek', id: b.id}]
+      }
     }
     const station = stationAt(hover)
     if (station) {
@@ -408,77 +411,15 @@ export class Build {
         return this.#fail({ghost: {...ghost, bad: true}}, 'Za blisko innej stacji')
     }
     if (!this.#near(at)) return this.#fail({ghost: {...ghost, bad: true}}, 'Za daleko, trzeba podejść bliżej')
-    const cost = stationCost(1)
+    const land = quoteLand(world, ui.me?.id ?? 0, [{x: at.x + DX[side], y: at.y + DY[side]}])
+    if (land.blocked !== null) return this.#fail({ghost: {...ghost, bad: true}}, notForSale(land.blocked))
+    const cost = stationCost(1) + land.cost
     const town = townNear(at.x, at.y)
     return {
       draft: {ghost, text: {x: at.x, y: at.y, text: town ? `${town} · ${zl(cost)}` : 'Nikt tu nie mieszka', bad: !town}},
-      plan: {...EMPTY, cost},
+      plan: {...EMPTY, cost, land: {cost: land.cost, plots: land.buy.length}},
       actions: [{t: 'stacja', layer, x: at.x, y: at.y}]
     }
-  }
-
-  #building(id: string): Idea {
-    const type = buildingType(id)
-    const {size} = type
-    let x = Math.floor(this.#exact.x - (size - 1) / 2)
-    let y = Math.floor(this.#exact.y - (size - 1) / 2)
-    if (type.deposit) {
-      const d = nearestDeposit(this.#hover!, type.deposit)
-      if (d) ({x, y} = d)
-    }
-    const seed = hash(x, y, 13)
-    const ghost: NonNullable<Draft['ghost']> = {
-      key: `${id}${seed % 7}`,
-      shape: () => buildingShape(id, seed),
-      x: x + size / 2,
-      y: y + size / 2,
-      turn: 0,
-      bad: false
-    }
-    const cursor = {x, y, size, color: '#ffe14a'}
-    const bad = (error: string): Idea => this.#fail({ghost: {...ghost, bad: true}, cursor: {...cursor, color: '#ff4b3e'}}, error)
-    const deposit = world.deposit(x, y)
-    if (type.deposit && (deposit?.resource !== type.deposit || deposit.x !== x || deposit.y !== y))
-      return bad('To stawia się dokładnie na złożu')
-    for (let dx = 0; dx < size; dx++) {
-      for (let dy = 0; dy < size; dy++) {
-        const tx = x + dx
-        const ty = y + dy
-        if (world.occupied(tx, ty) || (!type.deposit && world.deposit(tx, ty))) return bad('zajete')
-        if (world.rail(tx, ty) || world.tram(tx, ty) || world.road(tx, ty)) return bad('Tędy ktoś jeździ')
-        if (type.deposit) continue
-        if (!isBuildable(world.kind(tx, ty))) return bad('Za mokro albo za stromo')
-        if (world.townAt(tx, ty)?.owner !== ui.me?.id) return bad('Budować można w granicach swojego miasta')
-      }
-    }
-    if (type.nearWater && !waterNear(x, y, size, type.nearWater)) return bad('Musi stać nad jeziorem albo morzem')
-    if (!this.#near({x, y})) return bad('Za daleko, trzeba podejść bliżej')
-    return {draft: {ghost, cursor}, plan: {...EMPTY, cost: type.price}, actions: [{t: 'budynek', type: id, x, y}]}
-  }
-
-  #plots(id: number, hover: Point): Idea {
-    const own: Point[] = []
-    const free: Point[] = []
-    for (const [key, town] of world.plots) if (town === id) own.push(tileOf(key))
-    const near = own.filter(p => Math.hypot(p.x * PLOT - hover.x, p.y * PLOT - hover.y) < 50)
-    const seen = new Set(own.map(p => tileKey(p.x, p.y)))
-    for (const p of near) {
-      for (const d of SIDES) {
-        const n = {x: p.x + DX[d], y: p.y + DY[d]}
-        const key = tileKey(n.x, n.y)
-        if (seen.has(key) || world.plots.has(key)) continue
-        seen.add(key)
-        free.push(n)
-      }
-    }
-    const at = {x: Math.floor(hover.x / PLOT), y: Math.floor(hover.y / PLOT)}
-    const mine = near.some(p => same(p, at))
-    const open = free.some(p => same(p, at))
-    const draft: Draft = {plots: {free, own: near, hover: at, bad: !mine && !open}}
-    if (!mine && !open) return this.#fail(draft, 'Granica musi być w jednym kawałku')
-    const cost = mine ? 0 : plotCost(own.length)
-    const text = {x: at.x * PLOT + 1, y: at.y * PLOT + 1, text: mine ? 'Oddaj działkę' : zl(cost), bad: false}
-    return {draft: {...draft, text}, plan: {...EMPTY, cost: cost || null}, actions: [{t: 'dzialka', town: id, plot: tileKey(at.x, at.y)}]}
   }
 
   #town(at: Point): Idea {
@@ -493,11 +434,16 @@ export class Build {
       }
     }
     if (!this.#near(at, 20)) return bad('Za daleko, trzeba podejść bliżej')
-    const missing = FOUND_COST - (ui.me?.money ?? 0)
+    const market = new Set(Array.from({length: 25}, (_, i) => plotAt(at.x - 2 + (i % 5), at.y - 2 + Math.floor(i / 5))))
+    const land = quotePlots(world, ui.me?.id ?? 0, [...market])
+    const refused = land.blocked === null ? noRoom(land.buy.length) : notForSale(land.blocked)
+    if (refused) return bad(refused)
+    const cost = FOUND_COST + land.cost
+    const missing = cost - (ui.me?.money ?? 0)
     if (missing > 0) return bad(`Brakuje ${zl(missing)}`)
     return {
       draft: {cursor, ghost: {key: 'rynek', shape: () => buildingShape('dom', 3), x: at.x + 0.5, y: at.y + 0.5, turn: 0, bad: false}},
-      plan: {...EMPTY, cost: FOUND_COST},
+      plan: {...EMPTY, cost, land: {cost: land.cost, plots: land.buy.length}},
       actions: null,
       open: () => openPanel({kind: 'zaloz', x: at.x, y: at.y})
     }
@@ -545,29 +491,4 @@ function townNear(x: number, y: number): string | null {
     }
   }
   return best
-}
-
-function nearestDeposit(p: Point, resource: string): Point | null {
-  let best: Point | null = null
-  let near = 6
-  for (let dx = -5; dx <= 5; dx++) {
-    for (let dy = -5; dy <= 5; dy++) {
-      const d = world.deposit(p.x + dx, p.y + dy)
-      const far = Math.hypot(dx, dy)
-      if (d?.resource !== resource || far >= near) continue
-      near = far
-      best = {x: d.x, y: d.y}
-    }
-  }
-  return best
-}
-
-function waterNear(x: number, y: number, size: number, reach: number): boolean {
-  for (let dx = -reach; dx < size + reach; dx++) {
-    for (let dy = -reach; dy < size + reach; dy++) {
-      const kind = world.kind(x + dx, y + dy)
-      if (isWater(kind) && kind !== Terrain.RIVER) return true
-    }
-  }
-  return false
 }

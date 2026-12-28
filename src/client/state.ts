@@ -1,4 +1,5 @@
 import {reactive} from 'vue'
+import type {Goods} from '../shared/catalog/types.ts'
 import type {Dir} from '../shared/geo.ts'
 import type {Action, ActionResult, Effect, Me, PhoneState, Sms, Toast} from '../shared/protocol.ts'
 import type {Layer, TrackError} from '../shared/rail.ts'
@@ -46,7 +47,6 @@ export type BuildTool =
   | {kind: 'dzialka'}
   | {kind: 'burz'}
   | {kind: 'budynek'; type: string; turn?: number}
-  | {kind: 'dzialki'; town: number}
   | {kind: 'miasto'}
   | {kind: 'krowa'}
 
@@ -60,6 +60,8 @@ export interface BuildPlan {
   crossings: number
   /** Ile z ceny to dokupowana ziemia i ile to działek */
   land?: {cost: number; plots: number}
+  /** Czego i ile brakuje w składzie */
+  lack?: {goods: Goods; n: number}[]
   error: TrackError | string | null
   /** Początek toru już wybrany, czekamy na koniec */
   started: boolean
@@ -138,6 +140,8 @@ export const actions = {
   throttle: (_value: -1 | 0 | 1): void => undefined,
   steer: (_value: -1 | 0 | 1): void => undefined,
   rotate: (_by: number): void => undefined,
+  /** Obraca to, co trzyma się w ręku */
+  turnTool: (): void => undefined,
   zoom: (_by: number): void => undefined,
   /** Widok z oczu i z powrotem */
   eyes: (): void => undefined,

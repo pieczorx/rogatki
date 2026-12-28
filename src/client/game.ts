@@ -1,5 +1,6 @@
 import {watch} from 'vue'
 import {canUse, hornRange, REACH, RUN_SPEED, SHOUT_RANGE, type Tool, TOOL_LEVEL, WALK_SPEED, zl} from '../shared/balance.ts'
+import {buildingType} from '../shared/catalog/buildings.ts'
 import {chunkAt, DX, DY, type Point, tileKey} from '../shared/geo.ts'
 import {brakingDistance, headTile, type Motion} from '../shared/motion.ts'
 import type {Action, Effect, StationInfo, TrainInfo} from '../shared/protocol.ts'
@@ -26,7 +27,7 @@ import type {Puffs} from './render/puffs.ts'
 import {hourAt, Stage} from './render/stage.ts'
 import type {Trains} from './render/trains.ts'
 import {Sounds} from './sounds.ts'
-import {act, actions, type BuildTool, openPanel, type Prompt, serverNow, toast, ui, useTool} from './state.ts'
+import {act, actions, type BuildTool, facing, openPanel, type Prompt, serverNow, toast, ui, useTool} from './state.ts'
 import {stepBy, Stroll} from './walk.ts'
 import {world} from './world.ts'
 
@@ -48,7 +49,8 @@ const BELT: readonly {tool: BuildTool | null; panel?: 'budynki'; needs?: Tool}[]
   {tool: {kind: 'tor', layer: 'tram'}, needs: 'tramwaj'},
   {tool: {kind: 'stacja', layer: 'tram'}, needs: 'tramwaj'},
   {tool: {kind: 'trakcja'}, needs: 'trakcja'},
-  {tool: {kind: 'burz'}}
+  {tool: {kind: 'burz'}},
+  {tool: {kind: 'dzialka'}}
 ]
 
 /** Podpowiedzi z kolei i z zabaw mieszają się, a na ekran wchodzi tylko kilka. Mniejsza liczba jest pilniejsza. */
@@ -152,6 +154,7 @@ export class Play {
       honk: () => this.#honk(),
       turnRound: () => {
         if (ui.drive) void this.#turnRound()
+        else actions.turnTool()
       },
       map: () => openPanel(ui.panel?.kind === 'mapa' ? null : {kind: 'mapa'}),
       chat: () => (ui.chatOpen = true),
@@ -170,6 +173,11 @@ export class Play {
     actions.rotate = by => this.#rotate(by)
     actions.zoom = by => this.#zoom(by)
     actions.eyes = () => this.#nextView()
+    actions.turnTool = () => {
+      if (ui.tool?.kind !== 'budynek') return
+      ui.tool.turn = (facing.turn + 1) % 4
+      this.#build.refresh()
+    }
     actions.lookAt = (x, y) => {
       this.#look = {x, y, until: performance.now() + 6000}
     }
@@ -529,7 +537,11 @@ export class Play {
       })
     if (action.t === 'tor' || action.t === 'droga') for (const [x, y] of action.path.slice(0, 60)) dust(x, y, 2)
     else if (action.t === 'zburz-tor') for (const [x, y] of action.tiles.slice(0, 40)) dust(x, y, 3)
-    else if (action.t === 'stacja' || action.t === 'budynek') dust(action.x, action.y, 12)
+    else if (action.t === 'stacja') dust(action.x, action.y, 12)
+    else if (action.t === 'budynek') {
+      const {size} = buildingType(action.type)
+      for (let i = 0; i < size * size; i++) dust(action.x + (i % size), action.y + Math.floor(i / size), size > 2 ? 4 : 10)
+    }
   }
 
   // --- Podpowiedzi ---

@@ -4,7 +4,7 @@ import type {TrackLimits} from './rail.ts'
 
 /** Wszystkie liczby, którymi stroi się grę. Koszty torów są w rail.ts, ceny pojazdów i budynków w katalogach. */
 
-export const START_MONEY = 1500
+export const START_MONEY = 800
 /** Taki pociąg dostaje na start każda nowa osoba */
 export const START_VEHICLE = 'drezyna'
 
@@ -75,27 +75,24 @@ export function upgradeCost(from: CrossingCategory): {next: CrossingCategory; co
 
 // --- Miasta ---
 
-/** Bok działki, z których układa się granice miasta */
+/** Bok działki: z takich kwadratów układa się własność i granice miast */
 export const PLOT = 4
-export const FOUND_COST = 5000
-export const FOUND_POPULATION = 12
+/** Rynek z ulicami i tablicą. Domy stawia już ten, kto tu zamieszka. */
+export const FOUND_COST = 1500
 /** Tyle pól musi dzielić nowe miasto od sąsiednich środków */
 export const FOUND_SPACING = 24
-export const plotCost = (owned: number): number => 40 + owned * 12
-export const PRICE_MIN = 1
-export const PRICE_MAX = 3
-/** Po kupnie nikt nie może odkupić miasta przez godzinę */
-export const PROTECTION_MS = 60 * 60 * 1000
+/** Budynek do tylu działek od granic miejscowości sam do niej należy i poszerza jej granice */
+export const TOWN_REACH = 2
+/** Od takiej wartości ziemi i budynków w miejscowości można zostać burmistrzem */
+export const MAYOR_VALUE = 1000
 
-/** Wycena miasta: ludzie i wszystko, co w nie włożono */
-export const townValue = (population: number, invested: number): number => Math.round(600 + population * 22 + invested * 0.7)
-
-/**
- * Tylu mieszkańców na minutę przybywa tam, gdzie kolej dowozi wszystkich chętnych. Nie zależy od wielkości miejscowości,
- * więc wieś rośnie na miasto równym krokiem, a nie lawiną. Większa potrzebuje za to coraz więcej pociągów.
- */
-export const GROWTH = 2
-
+/** Co czwarty przyjezdny zostaje, jeśli jest gdzie mieszkać; parki i usługi zatrzymują więcej */
+export const SETTLE_SHARE = 0.25
+/** Tylu ludzi na minutę przychodzi do wsi piechotą. Im większa miejscowość, tym mniej, a od WALK_TOWN już tylko koleją. */
+export const WALK_IN = 5
+export const WALK_TOWN = 120
+/** Najwyższa prowizja właściciela sklepu */
+export const MAX_MARGIN = 0.5
 export const TOWN_RANKS: readonly (readonly [number, string])[] = [
   [0, 'przysiółek'],
   [40, 'wieś'],

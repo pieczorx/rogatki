@@ -1,7 +1,129 @@
+import {OFFLINE_MS, OFFLINE_SHARE} from '../../shared/balance.ts'
+import {buildingType} from '../../shared/catalog/buildings.ts'
+import {APPEAL_REACH, appealOf, type Around, fullIncome, RENT_SECONDS, tradeOf} from '../../shared/czynsz.ts'
+import {distance} from '../../shared/geo.ts'
+import {canRenew} from '../../shared/ziemia.ts'
+import {expire, tellLater} from '../do/ziemia.ts'
 import type {Game} from '../game.ts'
+import type {Building, Player} from '../types.ts'
+import {COMMUTE_SECONDS, sumsOf} from './towns.ts'
 
 /** Co sekundę: akty, które straciły ważność, same trafiają na sprzedaż */
-export function stepLand(_g: Game): void {}
+export function stepLand(g: Game): void {
+  const {deeds, parcels} = g.world
+  while (deeds.next <= g.time) {
+    const p = parcels.get(deeds.pop())
+    // Działka mogła zostać przedłużona albo sprzedana, a jej stary wpis dopiero teraz doszedł do głosu
+    if (p && p.until <= g.time) expire(g, p.id)
+  }
+}
 
-/** Co sekundę: czynsz i utarg z budynków graczy */
-export function stepRent(_g: Game, _dt: number): void {}
+/** Co stoi w okolicy budynku i podnosi w nim czynsz */
+export function aroundOf(g: Game, b: Building): Around {
+  const w = g.world
+  const known = w.appeals.get(b.id)
+  if (known) return known
+  const half = buildingType(b.type).size / 2
+  const x = b.x + half
+  const y = b.y + half
+  const out: Around = {mood: 0, park: false, sklep: false, stacja: false, cud: false}
+  for (const id of w.buildingGrid.near(x, y, APPEAL_REACH + 12)) {
+    const o = w.buildings.get(id)!
+    const type = buildingType(o.type)
+    const shop = type.group === 'sklep' || type.shelf === 'handel'
+    if (o === b || (!type.mood && !shop && type.group !== 'cud')) continue
+    const far = distance(x, y, o.x + type.size / 2, o.y + type.size / 2) - type.size / 2
+    if (far > APPEAL_REACH) continue
+    out.mood += (type.mood ?? 0) * (1 - Math.max(0, far) / (APPEAL_REACH * 2))
+    if (type.mood && !type.jobs) out.park = true
+    if (shop) out.sklep = true
+    if (type.group === 'cud') out.cud = true
+  }
+  for (const id of w.stationGrid.near(x, y, APPEAL_REACH)) {
+    const s = w.stations.get(id)!
+    if (distance(x, y, s.x, s.y) <= APPEAL_REACH) out.stacja = true
+  }
+  w.appeals.set(b.id, out)
+  return out
+}
+
+/** Budynek na pustkowiu żyje tylko z przejezdnych */
+const LONELY = 0.3
+/** Tyle turystów trafia do cudu bez kolei */
+const STRAY = 0.15
+
+/** Ile budynek zarabia teraz na minutę */
+export function incomeOf(g: Game, b: Building): number {
+  const type = buildingType(b.type)
+  const trade = tradeOf(type)
+  if (!trade) return 0
+  const full = fullIncome(type)
+  if (trade === 'mieszkania') return ((full * (b.people ?? 0)) / type.housing!) * appealOf(aroundOf(g, b))
+  const town = b.town === null ? undefined : g.world.towns.get(b.town)
+  if (!town) return full * LONELY
+  const sums = sumsOf(g, town)
+  if (trade === 'uslugi') return full * Math.min(1, (town.population + town.commuters) / sums.customers) * (0.4 + 0.6 * b.staff)
+  const expected = Math.max(1, sums.visitors) * (COMMUTE_SECONDS / 60)
+  return full * (STRAY + (1 - STRAY) * Math.min(1, town.commuters / expected))
+}
+
+export function totalIncome(g: Game, player: number): number {
+  let sum = 0
+  for (const id of g.world.estates.get(player) ?? []) sum += incomeOf(g, g.world.buildings.get(id)!)
+  return sum
+}
+
+/** Napis z czynszem wyskakuje nad najbliższym własnym domem, a gdy żadnego nie widać, nad głową */
+function rentSpot(g: Game, p: Player): {x: number; y: number} {
+  let best = {x: p.x - 0.5, y: p.y - 0.5}
+  let near = 18
+  for (const id of g.world.estates.get(p.id) ?? []) {
+    const b = g.world.buildings.get(id)!
+    if (!tradeOf(buildingType(b.type))) continue
+    const half = buildingType(b.type).size / 2 - 0.5
+    const far = distance(p.x, p.y, b.x + half, b.y + half)
+    if (far >= near) continue
+    near = far
+    best = {x: b.x + half, y: b.y + half}
+  }
+  return best
+}
+
+/** Co sekundę czynsz dostaje jedna piętnasta obecnych, więc każdy ma wypłatę co kwadrans minuty, a serwer równą pracę */
+export function stepRent(g: Game, _dt: number): void {
+  const second = Math.floor(g.tick / 10)
+  for (const {player: p} of g.sessions.values()) {
+    if ((second + p.id) % RENT_SECONDS) continue
+    p.seen = g.time
+    if (!g.world.estates.get(p.id)?.size) continue
+    const income = totalIncome(g, p.id)
+    g.tell(p, {income: Math.round(income)})
+    p.owed += (income * RENT_SECONDS) / 60
+    const paid = Math.floor(p.owed)
+    if (paid < 1) continue
+    p.owed -= paid
+    g.earn(p, paid)
+    g.bump(p, 'czynsz', paid)
+    g.experience(p, paid / 25)
+    g.out.player(p.id, 'efekt', {t: 'zarobek', ...rentSpot(g, p), amount: paid, people: 0, player: p.id})
+  }
+}
+
+/** Czynsz za czas nieobecności: mniejszy i tylko za kilka godzin, liczony jednym mnożeniem przy powrocie */
+export function comeBack(g: Game, p: Player): void {
+  const away = Math.min(OFFLINE_MS, g.time - p.seen)
+  if (away < 60_000) return
+  const paid = Math.floor((totalIncome(g, p.id) * away * OFFLINE_SHARE) / 60_000)
+  if (paid > 0) {
+    g.earn(p, paid)
+    tellLater(g, p, `Czynsz pod nieobecność: ${paid.toLocaleString('pl-PL')} zł`)
+  }
+}
+
+/** Po wejściu do gry: co się zmieniło w majątku i czy nie kończą się akty */
+export function greet(g: Game, p: Player): void {
+  for (const text of p.news.splice(0)) g.toast(p, text, 'info')
+  let ending = 0
+  for (const plot of g.world.land.get(p.id) ?? []) if (canRenew(g.world.parcel(plot)!.until, g.time)) ending++
+  if (ending) g.toast(p, `Kończą się akty własności: ${ending}. Kliknij swoją działkę i przedłuż.`, 'zle')
+}

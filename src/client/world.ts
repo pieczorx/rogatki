@@ -25,7 +25,7 @@ import {TILE_RECORD, VIEW} from '../shared/protocol.ts'
 import type {TileView} from '../shared/rail.ts'
 import {frozenAt, standable} from '../shared/seasons.ts'
 import {type Deposit, isRock, isWater, Terrain, WorldGen} from '../shared/worldgen.ts'
-import {type LandView, plotAt, plotCorner} from '../shared/ziemia.ts'
+import {type LandView, plotAt, plotCorner, plotsUnder} from '../shared/ziemia.ts'
 import {serverNow} from './state.ts'
 
 export interface ClientChunk {
@@ -345,8 +345,10 @@ export class ClientWorld implements TileView, LandView {
     return [...(this.#plotBuildings.get(plot) ?? [])].map(id => this.buildings.get(id)!)
   }
 
-  builtValue(plot: number): number {
-    return this.buildingsOn(plot).reduce((sum, b) => sum + (buildingType(b.type).price ?? 0), 0)
+  /** Budynek, który ma na tym polu ścianę albo łuk */
+  buildingAt(x: number, y: number): BuildingInfo | undefined {
+    if (!this.occupied(x, y) && !this.roofed(x, y)) return undefined
+    return this.buildingsOn(plotAt(x, y)).find(b => cellsOf(buildingType(b.type), b.turn).some(c => b.x + c.x === x && b.y + c.y === y))
   }
 
   /** Pole pod budynkiem, którym da się przejść i przejechać */
@@ -410,10 +412,11 @@ export class ClientWorld implements TileView, LandView {
   #keepBuilding(b: BuildingInfo): void {
     this.buildings.set(b.id, b)
     this.#mark(b, true)
-    const plot = plotAt(b.x, b.y)
-    const here = this.#plotBuildings.get(plot)
-    if (here) here.add(b.id)
-    else this.#plotBuildings.set(plot, new Set([b.id]))
+    for (const plot of plotsUnder(b)) {
+      const here = this.#plotBuildings.get(plot)
+      if (here) here.add(b.id)
+      else this.#plotBuildings.set(plot, new Set([b.id]))
+    }
   }
 
   #mark(b: BuildingInfo, on: boolean): void {
@@ -428,7 +431,7 @@ export class ClientWorld implements TileView, LandView {
   #loseBuilding(b: BuildingInfo): void {
     this.buildings.delete(b.id)
     this.#mark(b, false)
-    this.#plotBuildings.get(plotAt(b.x, b.y))?.delete(b.id)
+    for (const plot of plotsUnder(b)) this.#plotBuildings.get(plot)?.delete(b.id)
   }
 
   putBuilding(b: BuildingInfo): void {

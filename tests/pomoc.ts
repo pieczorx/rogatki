@@ -1,6 +1,6 @@
 import {Game} from '../src/server/game.ts'
 import {Store} from '../src/server/store.ts'
-import type {Emit, Outbox, Player, Station, Town, Train} from '../src/server/types.ts'
+import type {Building, Emit, Outbox, Player, Station, Town, Train} from '../src/server/types.ts'
 import {World} from '../src/server/world.ts'
 import {trackLimits} from '../src/shared/balance.ts'
 import {distance, type Point} from '../src/shared/geo.ts'
@@ -129,6 +129,26 @@ export function firstLine(g: TestGame, p: Player): Line {
   const a = station(best.path)
   const b = station([...best.path].reverse())
   return {from: home, to: best.to, path: best.path, a, b, cost: best.cost}
+}
+
+/** Stawia budynek najbliżej podanego miejsca, gdzie się zmieści; pieniądze i poziom daje w prezencie */
+export function raise(g: TestGame, p: Player, type: string, at: Point, turn?: number): Building {
+  const money = p.money
+  const level = p.level
+  p.money = 1e9
+  p.level = 30
+  const spots = Array.from({length: 61 * 61}, (_, i) => ({x: at.x + (i % 61) - 30, y: at.y + Math.floor(i / 61) - 30})).sort(
+    (a, b) => distance(a.x, a.y, at.x, at.y) - distance(b.x, b.y, at.x, at.y)
+  )
+  for (const {x, y} of spots) {
+    g.put(p, x, y - 1)
+    const result = g.game.act(p.id, {t: 'budynek', type, x, y, ...(turn !== undefined && {turn})})
+    if (!result.ok) continue
+    p.money = money
+    p.level = level
+    return g.world.buildings.get(result.id!)!
+  }
+  throw new Error(`Nie ma gdzie postawić: ${type}`)
 }
 
 export function buyFirst(g: TestGame, p: Player, line: Line, vehicle = 'drezyna'): Train {

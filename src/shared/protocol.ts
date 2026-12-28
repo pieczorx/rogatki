@@ -7,6 +7,7 @@ import type {FishId} from './fish.ts'
 import type {Dir} from './geo.ts'
 import type {Order} from './orders.ts'
 import type {Race} from './races.ts'
+import type {Around} from './czynsz.ts'
 import type {Layer, Steer} from './rail.ts'
 import type {TitleId} from './titles.ts'
 import type {ParcelInfo} from './ziemia.ts'
@@ -104,17 +105,15 @@ export interface TownInfo {
   x: number
   y: number
   population: number
+  /** Burmistrz: ma tu najwięcej wartości w ziemi i budynkach */
   owner: number | null
   ownerName: string | null
-  /** Kwota, za którą można je kupić; null = teraz się nie da */
-  price: number | null
-  protectedUntil: number
 }
 
 /** Pełny opis miasta do jego panelu */
 export interface TownDetails extends TownInfo {
-  value: number
-  priceFactor: number
+  /** Do kogo należy miejscowość, od największej części */
+  shares: {id: number; name: string; value: number}[]
   housing: number
   jobs: number
   /** Ile z tych miejsc pracy jest obsadzonych */
@@ -123,7 +122,6 @@ export interface TownDetails extends TownInfo {
   /** Ilu mieszkańców przybywa teraz na minutę */
   pace: number
   plots: number
-  nextPlot: number
   stock: Partial<Record<Goods, number>>
 }
 
@@ -262,13 +260,17 @@ export interface BuildingDetails {
   type: string
   owner: number | null
   ownerName: string
-  /** Ilu ludzi tu mieszka albo pracuje */
+  /** Ilu ludzi tu mieszka albo pracuje, i na ilu jest miejsce */
   people: number
+  room: number
   /** Ile zarabia właścicielowi na minutę */
   income: number
   margin: number | null
   /** Na co da się przebudować i za ile */
   upgrades: {to: string; price: number}[]
+  /** Co w okolicy podnosi czynsz i do ilu razy */
+  around: Around
+  appeal: number
 }
 
 /** Za co ściga policja */
@@ -347,6 +349,12 @@ export interface Me {
   wanted: Wanted | null
   /** Ile zarabiają na minutę budynki gracza */
   income: number
+  /** Klucze własnych działek */
+  land: number[]
+  /** Ile z nich liczy się do limitu poziomu */
+  plots: number
+  /** Czy pociągi zwożą towar do składu, zamiast go sprzedawać */
+  hoard: boolean
 }
 
 export interface TrainSummary {
@@ -393,9 +401,6 @@ export type Action =
   | {t: 'zwolnij'; train: number}
   | {t: 'zaloz-miasto'; x: number; y: number; name: string}
   | {t: 'nazwij-miasto'; town: number; name: string}
-  | {t: 'kup-miasto'; town: number; price: number}
-  | {t: 'cena-miasta'; town: number; factor: number}
-  | {t: 'dzialka'; town: number; plot: number}
   | {t: 'budynek'; type: string; x: number; y: number; turn?: number}
   | {t: 'zburz-budynek'; id: number}
   | {t: 'ulepsz-budynek'; id: number; to: string}
@@ -404,7 +409,9 @@ export type Action =
   // Ziemia; `price` to kwota z ekranu, nigdy nie bierzemy więcej bez pytania
   | {t: 'kup-dzialke'; plot: number; price: number}
   | {t: 'wystaw'; plot: number; price: number | null}
-  | {t: 'przedluz'; plot: number}
+  /** Bez działki: wszystkie, którym kończy się akt */
+  | {t: 'przedluz'; plot: number | null}
+  | {t: 'sklad-z-kolei'; on: boolean}
   // Sklepy i towary krain
   | {t: 'sklep'; id: number}
   | {t: 'kup'; shop: number; item: string; count: number}
@@ -495,6 +502,8 @@ export interface RankingRow {
   money: number
   passengers: number
   towns: number
+  /** Ile zarabiają budynki na minutę */
+  income: number
 }
 
 export interface Drive {

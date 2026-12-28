@@ -10,6 +10,7 @@ export const CHATY: readonly BuildingType[] = [
     price: 160,
     level: 1,
     housing: 6,
+    into: ['dom'],
     joke: 'Dach trzyma się na cegle i na słowie honoru.'
   }
 ]

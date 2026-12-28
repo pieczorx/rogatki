@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
-import {GROWTH, PRICE_MAX, PRICE_MIN} from '../../../shared/balance.ts'
+import {MAYOR_VALUE, WALK_TOWN} from '../../../shared/balance.ts'
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import type {TownDetails} from '../../../shared/protocol.ts'
-import {act, actions, openPanel, serverNow, ui, useTool} from '../../state.ts'
+import {ownerColor} from '../../render/town.ts'
+import {act, actions, openPanel, ui, useTool} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
-import Bilet from '../Bilet.vue'
 import Bryla from '../Bryla.vue'
 import type {NazwaBryly} from '../bryly.ts'
 import Ikona from '../Ikona.vue'
@@ -37,46 +37,34 @@ const moje = computed(() => info.value != null && info.value.owner === ui.me?.id
 const ludnosc = computed(() => Math.floor(d.value?.population ?? info.value?.population ?? 0))
 const ranga = computed(() => nastepnaRanga(ludnosc.value))
 const naGodzine = computed(() => Math.round((d.value?.pace ?? 0) * 60))
-const cena = computed(() => (d.value ?? info.value)?.price ?? null)
 
 /** Jedno zdanie o tym, co teraz trzyma miasto za kostki */
 const hamulec = computed((): {ikona: NazwaBryly; tekst: string} | null => {
   const m = d.value
   if (!m) return null
-  if (m.population >= m.housing * 0.97) return {ikona: 'dom', tekst: 'Brakuje mieszkań. Poszerz granice przy drodze albo postaw blok.'}
-  if (m.pace < GROWTH * (1 + m.mood) * 0.3)
+  if (m.population >= m.housing * 0.97)
+    return {ikona: 'dom', tekst: 'Brakuje mieszkań. Nikt nie postawi ich sam, więc to robota dla ciebie.'}
+  if (m.pace < 1)
     return {
       ikona: 'ludzie',
-      tekst: m.pace * 60 < 1 ? 'Przybywa ludzi tylko tam, dokąd jeżdżą pociągi.' : 'Pociągi dowożą za mało ludzi. Dołącz następne wsie.'
+      tekst:
+        m.population > WALK_TOWN
+          ? 'Piechotą już nikt tu nie idzie. Ludzi przywiezie pociąg.'
+          : 'Ludzie schodzą się powoli. Pociąg by przyspieszył.'
     }
   if (m.jobs > 0 && m.staff < m.jobs * 0.6) return {ikona: 'praca', tekst: 'Fabryki czekają na ludzi. Dowieź pasażerów.'}
-  if (m.mood < 0.1) return {ikona: 'nastroj', tekst: 'Park albo targowisko przyspieszy przeprowadzki.'}
+  if (m.mood < 0.1) return {ikona: 'nastroj', tekst: 'Skwer albo park zatrzyma więcej przyjezdnych i podniesie czynsz.'}
   return null
 })
 const towary = computed(() =>
   (Object.entries(d.value?.stock ?? {}) as [Goods, number][]).filter(([, n]) => n >= 1).map(([g, n]) => ({g, n, ...GOODS[g]}))
 )
 
-const mnoznik = ref<number | null>(null)
-const pokazany = computed(() => mnoznik.value ?? d.value?.priceFactor ?? 2)
-async function wycen(): Promise<void> {
-  if (mnoznik.value === null) return
-  await act({t: 'cena-miasta', town: props.id, factor: mnoznik.value})
-  await odswiez()
-  mnoznik.value = null
-}
-
-async function kup(): Promise<void> {
-  if (cena.value !== null && (await act({t: 'kup-miasto', town: props.id, price: cena.value}))) await odswiez()
-}
-const ochrona = computed(() => Math.ceil(((d.value?.protectedUntil ?? 0) - serverNow()) / 60_000))
-const czemuNie = computed(() =>
-  ochrona.value > 0
-    ? `Świeżo po zakupie. Pod ochroną jeszcze ${ile(Math.min(60, ochrona.value), 'minutę', 'minuty', 'minut')}.`
-    : moje.value
-      ? 'To twoje jedyne miasto, a ostatniego nikt nie może odkupić.'
-      : 'To jedyne miasto tej osoby, a ostatniego nikomu się nie zabiera.'
-)
+/** Burmistrzem zostaje ten, kto ma tu najwięcej: ziemi i budynków razem */
+const udzialy = computed(() => (d.value?.shares ?? []).slice(0, 5))
+const najwiecej = computed(() => Math.max(MAYOR_VALUE, udzialy.value[0]?.value ?? 0))
+const moj = computed(() => d.value?.shares.find(s => s.id === ui.me?.id)?.value ?? 0)
+const doWladzy = computed(() => Math.max(MAYOR_VALUE, (udzialy.value.find(s => s.id !== ui.me?.id)?.value ?? 0) + 1) - moj.value)
 const czesc = (a: number, b: number): number => (b > 0 ? Math.min(1, a / b) : 0)
 
 /** Trzy rzeczy, od których miasto rośnie: figurka, jedno słowo i słupek */
@@ -106,7 +94,7 @@ const wskazniki = computed((): {id: NazwaBryly; nazwa: string; ile: string; slow
       id: 'nastroj',
       nazwa: 'Nastrój',
       ile: `+${Math.round(m.mood * 100)}%`,
-      slowo: 'szybciej rośnie',
+      slowo: 'parki i usługi',
       czesc: Math.min(1, m.mood),
       zle: m.mood < 0.1
     }
@@ -160,42 +148,28 @@ const wskazniki = computed((): {id: NazwaBryly; nazwa: string; ile: string; slow
       </ul>
     </section>
 
-    <template v-if="moje">
-      <section class="sekcja">
-        <h3>Rozbudowa</h3>
-        <div class="rzad">
-          <button type="button" class="guzik pelny" data-start @click="openPanel({kind: 'budynki'})">
-            <Ikona znak="budynki" /> Postaw budynek
-          </button>
-          <button type="button" class="guzik" @click="useTool({kind: 'dzialki', town: id})">
-            <Ikona znak="granica" /> <span
-              >Poszerz granice<template v-if="d">: <b class="liczba">{{ kwota(d.nextPlot) }}</b></template></span
-            >
-          </button>
-        </div>
-      </section>
-      <section v-if="d" class="sekcja">
-        <h3>Cena dla chętnych <span class="liczba wycena">{{ kwota(d.value * pokazany) }}</span></h3>
-        <input
-          type="range"
-          :min="PRICE_MIN"
-          :max="PRICE_MAX"
-          step="0.1"
-          :value="pokazany"
-          aria-label="Ile wycen ma kosztować miasto"
-          :aria-valuetext="`${pokazany} wyceny, ${kwota(d.value * pokazany)}`"
-          @input="mnoznik = Number(($event.target as HTMLInputElement).value)"
-          @change="wycen"
-        />
-        <p class="skala cicho"><span>wycena</span><span>trzy razy tyle</span></p>
-        <p class="cicho">{{ cena === null ? czemuNie : 'Kto tyle zapłaci, ten przejmie miasto, a pieniądze trafią do ciebie.' }}</p>
-      </section>
-    </template>
-
-    <section v-else class="sekcja">
-      <h3>Zostań burmistrzem</h3>
-      <Bilet v-if="cena !== null" data-start :opis="`Kup ${ludnosc < 150 ? rangaMiasta(ludnosc) : 'miasto'}`" :cena="cena" @kup="kup" />
-      <p v-else>{{ czemuNie }}</p>
+    <section v-if="d" class="sekcja">
+      <h3>Kto tu rządzi</h3>
+      <ol v-if="udzialy.length" class="udzialy">
+        <li v-for="(s, i) in udzialy" :key="s.id" :class="{ja: s.id === ui.me?.id}">
+          <i :style="{background: ownerColor(s.id)}" />
+          <span>{{ s.id === ui.me?.id ? 'Ty' : s.name }}<small v-if="!i && info.owner === s.id"> burmistrz</small></span>
+          <b class="liczba">{{ kwota(s.value) }}</b>
+          <u :style="{'--czesc': s.value / najwiecej, background: ownerColor(s.id)}" />
+        </li>
+      </ol>
+      <p class="cicho">
+        <template v-if="moje">Rządzisz, dopóki nikt nie ma tu więcej ziemi i domów.</template>
+        <template v-else>
+          Burmistrzem zostaje ten, czyja ziemia i domy są najwięcej warte. Brakuje ci {{ kwota(Math.max(1, doWladzy)) }}.
+        </template>
+      </p>
+      <div class="rzad">
+        <button type="button" class="guzik pelny" data-start @click="openPanel({kind: 'budynki'})">
+          <Ikona znak="budynki" /> Postaw budynek
+        </button>
+        <button type="button" class="guzik" @click="useTool({kind: 'dzialka'})"><Ikona znak="granica" /> Kup ziemię</button>
+      </div>
     </section>
   </Arkusz>
 </template>
@@ -305,14 +279,55 @@ const wskazniki = computed((): {id: NazwaBryly; nazwa: string; ile: string; slow
   --ikona: 20px;
 }
 
-.wycena {
-  font-size: 28px;
-  font-weight: 820;
+.udzialy {
+  display: grid;
+  gap: 8px;
 }
 
-.skala {
+.udzialy li {
+  position: relative;
   display: flex;
-  justify-content: space-between;
-  margin: 0;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 11px 10px;
+  border-radius: 8px;
+  corner-shape: bevel;
+  background: #fff;
+  box-shadow: 0 3px 0 var(--linia);
+  font: 700 21px/1 var(--napis);
+}
+
+.udzialy .ja {
+  background: #fff3cf;
+}
+
+.udzialy span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.udzialy small {
+  color: var(--szary);
+  font: 600 18px/1 var(--napis);
+}
+
+.udzialy i {
+  flex: none;
+  width: 17px;
+  height: 21px;
+  clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%);
+}
+
+.udzialy u {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: calc(var(--czesc) * 100%);
+  height: 4px;
+}
+
+.rzad {
+  margin-top: 12px;
 }
 </style>

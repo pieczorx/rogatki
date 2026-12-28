@@ -3,7 +3,7 @@ import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {distance, type Point} from '../src/shared/geo.ts'
 import {checkTrack, planTrack} from '../src/shared/rail.ts'
 import type {Deposit} from '../src/shared/worldgen.ts'
-import {TestGame} from './pomoc.ts'
+import {buyFirst, firstLine, raise, TestGame} from './pomoc.ts'
 
 const ALL = {tunnels: true}
 const ring = (x: number, y: number, r: number): Point[] => {
@@ -14,6 +14,24 @@ const ring = (x: number, y: number, r: number): Point[] => {
 }
 
 describe('towary', () => {
+  it('surowiec, którego nikt nie kupi, wpada do składu właściciela, jeśli ma w miejscowości choć jeden dom', () => {
+    const g = new TestGame()
+    const p = g.join('ala')
+    const line = firstLine(g, p)
+    const t = buyFirst(g, p, line)
+    p.level = 5
+    p.money = 50_000
+    t.cars = [
+      {type: 'drezyna'},
+      {type: VEHICLE_LIST.find(v => v.class === 'towarowy')!.id, load: {goods: 'marmur', amount: 12}, from: line.a.id}
+    ]
+    g.do(p, {t: 'zatrudnij', train: t.id, stops: [line.a.id, line.b.id]})
+    g.run(150)
+    expect(p.depot.marmur).toBeUndefined()
+    raise(g, p, 'papowka', line.to)
+    expect(g.run(300, () => p.depot.marmur === 12)).toBe(true)
+  })
+
   it('drewno z tartaku jedzie do fabryki, a fabryka robi z niego meble', () => {
     const g = new TestGame()
     const p = g.join('ala')
@@ -25,7 +43,6 @@ describe('towary', () => {
       .filter(d => d.resource === 'drewno' && distance(d.x, d.y, town.x, town.y) > 25)
       .sort((a, b) => distance(a.x, a.y, town.x, town.y) - distance(b.x, b.y, town.x, town.y))[0] as Deposit
     g.put(p, town.x, town.y)
-    g.do(p, {t: 'kup-miasto', town: town.id, price: 1e9})
     let factory: number | undefined
     for (const q of [...ring(town.x, town.y, 5), ...ring(town.x, town.y, 3), ...ring(town.x, town.y, 6)]) {
       const r = g.game.act(p.id, {t: 'budynek', type: 'stolarnia', x: q.x, y: q.y})

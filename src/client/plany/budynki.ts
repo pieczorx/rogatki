@@ -1,0 +1,158 @@
+import {PLOT, TOWN_REACH, zl} from '../../shared/balance.ts'
+import {type BuildingType, buildingType} from '../../shared/catalog/buildings.ts'
+import type {Goods} from '../../shared/catalog/types.ts'
+import {type Dir, DX, DY, type Point, tileKey, tileOf} from '../../shared/geo.ts'
+import {cellsOf} from '../../shared/obrys.ts'
+import {hash} from '../../shared/random.ts'
+import {isBuildable, isRock, isWater, Terrain} from '../../shared/worldgen.ts'
+import {plotsUnder, quotePlots} from '../../shared/ziemia.ts'
+import {buildingShape} from '../render/models/index.ts'
+import type {Draft} from '../render/overlay.ts'
+import {footing} from '../render/town.ts'
+import {facing, ui} from '../state.ts'
+import {world} from '../world.ts'
+import {EMPTY, type Idea, noRoom, notForSale, type Planner} from './plan.ts'
+
+export const GOOD = '#4fe07a'
+export const BAD = '#ff4b3e'
+
+/** Kierunek, w który patrzy front przy danym obrocie: 0 = południe, a dalej zgodnie z zegarem */
+export const frontOf = (turn: number): Dir => ((4 + 2 * turn) % 8) as Dir
+
+/** Te same zasady co na serwerze: ściana chce gołej ziemi, a pod łukiem może biec tor, droga i woda */
+function crowded(type: BuildingType, x: number, y: number, turn: number): string | null {
+  for (const c of cellsOf(type, turn)) {
+    const [tx, ty] = [x + c.x, y + c.y]
+    if (world.occupied(tx, ty) || world.roofed(tx, ty)) return 'Coś tu już stoi'
+    if (type.deposit) continue
+    if (world.deposit(tx, ty)) return 'Tu jest złoże, szkoda zabudować'
+    const kind = world.kind(tx, ty)
+    if (!c.solid) {
+      if (isRock(kind)) return 'Za stromo'
+      continue
+    }
+    if (world.rail(tx, ty) || world.tram(tx, ty) || world.road(tx, ty))
+      return type.plan ? 'Tor i droga zmieszczą się tylko pod łukiem' : 'Tędy ktoś jeździ'
+    if (!isBuildable(kind)) return 'Za mokro albo za stromo'
+  }
+  return null
+}
+
+/** Ile pól ulicy biegnie przed frontem */
+function street(size: number, x: number, y: number, turn: number): number {
+  const d = frontOf(turn)
+  let n = 0
+  for (let i = 0; i < size; i++) {
+    const tx = DX[d] ? (DX[d] > 0 ? x + size : x - 1) : x + i
+    const ty = DY[d] ? (DY[d] > 0 ? y + size : y - 1) : y + i
+    if (world.road(tx, ty)) n++
+  }
+  return n
+}
+
+/** Dopóki gracz sam nie obróci, front patrzy na ulicę, a brama trafia nad tor */
+function bestTurn(type: BuildingType, x: number, y: number): number {
+  let best = 0
+  let most = -Infinity
+  for (let turn = 0; turn < 4; turn++) {
+    const score = street(type.size, x, y, turn) - (crowded(type, x, y, turn) ? 100 : 0)
+    if (score <= most) continue
+    most = score
+    best = turn
+  }
+  return best
+}
+
+function nearestDeposit(p: Point, resource: string): Point | null {
+  let best: Point | null = null
+  let near = 6
+  for (let dx = -5; dx <= 5; dx++) {
+    for (let dy = -5; dy <= 5; dy++) {
+      const d = world.deposit(p.x + dx, p.y + dy)
+      const far = Math.hypot(dx, dy)
+      if (d?.resource !== resource || far >= near) continue
+      near = far
+      best = {x: d.x, y: d.y}
+    }
+  }
+  return best
+}
+
+function waterNear(x: number, y: number, size: number, reach: number): boolean {
+  for (let dx = -reach; dx < size + reach; dx++) {
+    for (let dy = -reach; dy < size + reach; dy++) {
+      const kind = world.kind(x + dx, y + dy)
+      if (isWater(kind) && kind !== Terrain.RIVER) return true
+    }
+  }
+  return false
+}
+
+function peopleNear(plots: readonly number[]): boolean {
+  for (const plot of plots) {
+    const {x, y} = tileOf(plot)
+    for (let dx = -TOWN_REACH; dx <= TOWN_REACH; dx++)
+      for (let dy = -TOWN_REACH; dy <= TOWN_REACH; dy++) if (world.plots.has(tileKey(x + dx, y + dy))) return true
+  }
+  return false
+}
+
+/** Czego brakuje w składzie, żeby to postawić */
+export const lackOf = (type: BuildingType): {goods: Goods; n: number}[] =>
+  (Object.entries(type.materials ?? {}) as [Goods, number][])
+    .map(([goods, need]) => ({goods, n: need - (ui.me?.depot[goods] ?? 0)}))
+    .filter(l => l.n > 0)
+
+export const planBuilding: Planner<'budynek'> = (tool, c): Idea => {
+  const type = buildingType(tool.type)
+  const {size} = type
+  const deposit = type.deposit ? nearestDeposit(c.hover, type.deposit) : null
+  const x = deposit?.x ?? Math.floor(c.exact.x - (size - 1) / 2)
+  const y = deposit?.y ?? Math.floor(c.exact.y - (size - 1) / 2)
+  const turn = tool.turn ?? bestTurn(type, x, y)
+  facing.turn = turn
+  const plots = plotsUnder({type: tool.type, x, y, turn})
+  const land = quotePlots(world, ui.me?.id ?? 0, plots)
+  const lack = lackOf(type)
+  const cost = (type.price ?? 0) + land.cost
+  // Wielki budynek w kilku odmianach liczyłby się od nowa przy każdym ruchu myszy
+  const seed = size > 2 ? 7 : hash(x, y, 13)
+  const wrong =
+    type.deposit && !deposit
+      ? 'To stawia się dokładnie na złożu'
+      : (crowded(type, x, y, turn) ??
+        (type.nearWater && !waterNear(x, y, size, type.nearWater) ? 'Musi stać nad jeziorem albo morzem' : null) ??
+        ((type.housing || type.group === 'fabryka') && !peopleNear(plots) ? 'Za daleko od ludzi. Bliżej wsi albo własna osada.' : null) ??
+        (c.near({x: x + size / 2 - 0.5, y: y + size / 2 - 0.5}) ? null : 'Za daleko, trzeba podejść bliżej') ??
+        (land.blocked === null ? null : notForSale(land.blocked)) ??
+        noRoom(land.buy.length) ??
+        (lack.length ? 'W składzie brakuje materiałów' : null))
+  const color = wrong ? BAD : GOOD
+  const mine = plots.filter(p => world.parcel(p)?.owner === ui.me?.id)
+  const draft: Draft = {
+    area: {cells: cellsOf(type, turn).map(q => ({x: x + q.x, y: y + q.y, solid: q.solid})), color, front: {x, y, size, dir: frontOf(turn)}},
+    plots: {free: land.buy.map(b => tileOf(b.plot)), own: mine.map(tileOf), hover: null, bad: false},
+    ghost: {
+      key: `${tool.type}${seed % 97}`,
+      shape: () => buildingShape(tool.type, seed),
+      x: x + size / 2,
+      y: y + size / 2,
+      z: footing(x, y, size).high,
+      turn: (-turn * Math.PI) / 2,
+      bad: wrong !== null
+    }
+  }
+  const plan = {...EMPTY, cost, land: {cost: land.cost, plots: land.buy.length}, lack}
+  if (wrong) return c.fail(draft, wrong, plan)
+  return {
+    draft: {...draft, text: {x: x + size / 2 - 0.5, y: y + size + 0.6, text: zl(cost), bad: false}},
+    plan,
+    actions: [{t: 'budynek', type: tool.type, x, y, turn}]
+  }
+}
+
+/** Środek działki na mapie pól */
+export const middleOf = (plot: number): Point => {
+  const p = tileOf(plot)
+  return {x: p.x * PLOT + PLOT / 2, y: p.y * PLOT + PLOT / 2}
+}

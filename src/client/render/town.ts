@@ -63,6 +63,23 @@ function moving(p: Part, x: number, y: number, z: number, turn: number): Mesh {
   return mesh
 }
 
+/** Najniższy i najwyższy punkt gruntu pod budynkiem: na stoku dom stoi na podmurówce równej z najwyższym rogiem */
+export function footing(x: number, y: number, size: number): {low: number; high: number} {
+  let [low, high] = [Infinity, -Infinity]
+  for (const [u, v] of [
+    [0.02, 0.02],
+    [size - 0.02, 0.02],
+    [0.02, size - 0.02],
+    [size - 0.02, size - 0.02],
+    [size / 2, size / 2]
+  ] as const) {
+    const h = world.ground(x + u, y + v)
+    low = Math.min(low, h)
+    high = Math.max(high, h)
+  }
+  return {low, high}
+}
+
 /** Budynki kawałka razem ze światłem witryn i ruchomymi częściami */
 export function townLayer(c: ClientChunk): Built {
   const batch = new Batch()
@@ -76,23 +93,12 @@ export function townLayer(c: ClientChunk): Built {
     const {size} = buildingType(b.type)
     const seed = hash(b.x, b.y, 13)
     const mid = size / 2
-    const corner = b.type === 'kamienica' ? cornerOf(b.x, b.y) : null
+    const corner = b.type === 'kamienica' && b.turn === undefined ? cornerOf(b.x, b.y) : null
     const shape = corner === null ? buildingModel(b.type, seed) : kamienicaRog(seed)
-    const d = corner ?? facing(b.x, b.y, size, seed)
+    // Obrót wybrany przez gracza wygrywa z ulicą
+    const d = b.turn === undefined ? (corner ?? facing(b.x, b.y, size, seed)) : (((4 + 2 * b.turn) % 8) as Dir)
     const turn = Math.atan2(DX[d], DY[d])
-    // Na stoku dom stoi na podmurówce równej z najwyższym rogiem działki
-    let [low, high] = [Infinity, -Infinity]
-    for (const [u, v] of [
-      [0.02, 0.02],
-      [size - 0.02, 0.02],
-      [0.02, size - 0.02],
-      [size - 0.02, size - 0.02],
-      [mid, mid]
-    ] as const) {
-      const h = world.ground(b.x + u, b.y + v)
-      low = Math.min(low, h)
-      high = Math.max(high, h)
-    }
+    const {low, high} = footing(b.x, b.y, size)
     const [x, y, z] = [b.x + mid, high, b.y + mid]
     if (high - low > 0.03) base.box(x, low - 0.08, z, size - 0.01, high - low + 0.082, size - 0.01, '#a39c90')
     batch.add(shape, x, y, z, turn)

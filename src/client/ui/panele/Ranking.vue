@@ -4,21 +4,24 @@ import type {RankingRow} from '../../../shared/protocol.ts'
 import {act, ui} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
 import Bryla from '../Bryla.vue'
+import {zlNaMinute} from '../budynki.ts'
 import {ile, kwota, liczba} from '../slowa.ts'
 
 const rzedy = ref<RankingRow[] | null>(null)
 onMounted(async () => (rzedy.value = (await act({t: 'ranking'}))?.ranking ?? []))
 
-type Co = 'passengers' | 'money' | 'towns'
+type Co = 'passengers' | 'money' | 'income' | 'towns'
 const CO: readonly (readonly [Co, string])[] = [
   ['passengers', 'Pasażerowie'],
   ['money', 'Majątek'],
+  ['income', 'Czynsz'],
   ['towns', 'Miasta']
 ]
 const co = ref<Co>('passengers')
 const lista = computed(() => (rzedy.value ?? []).toSorted((a, b) => b[co.value] - a[co.value]).map((r, i) => ({r, nr: i + 1})))
 const maks = computed(() => Math.max(1, lista.value[0]?.r[co.value] ?? 1))
-const napis = (r: RankingRow): string => (co.value === 'money' ? kwota(r.money) : liczba(r[co.value]))
+const napis = (r: RankingRow): string =>
+  co.value === 'money' ? kwota(r.money) : co.value === 'income' ? zlNaMinute(r.income) : liczba(r[co.value])
 const mojeMiejsce = computed(() => lista.value.find(w => w.r.id === ui.me?.id)?.nr ?? 0)
 /** Na podium drugie miejsce stoi z lewej, a trzecie z prawej */
 const podium = computed(() => [lista.value[1], lista.value[0], lista.value[2]].filter(w => w !== undefined))

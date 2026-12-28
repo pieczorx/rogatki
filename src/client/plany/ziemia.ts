@@ -1,22 +1,51 @@
-import {PLOT, zl} from '../../shared/balance.ts'
-import {tileOf} from '../../shared/geo.ts'
-import {plotAt, plotCorner, priceOf} from '../../shared/ziemia.ts'
-import {ui} from '../state.ts'
+import {zl} from '../../shared/balance.ts'
+import {type Point, tileKey, tileOf} from '../../shared/geo.ts'
+import {estateOf, plotAt, priceOf, sellable} from '../../shared/ziemia.ts'
+import {openPanel, ui} from '../state.ts'
 import {world} from '../world.ts'
-import {EMPTY, type Planner} from './plan.ts'
+import {middleOf} from './budynki.ts'
+import {EMPTY, noRoom, notForSale, type Planner} from './plan.ts'
 
-/** Kupowanie działek po jednej */
+/** Tyle działek w każdą stronę od wskaźnika pokazuje swoją cenę */
+const TAGS = 2
+
+/** Kupowanie działek po jednej: okolica pokazuje ceny, żeby było z czego wybierać */
 export const planParcel: Planner<'dzialka'> = (_tool, c) => {
   const plot = plotAt(c.hover.x, c.hover.y)
-  const at = plotCorner(plot)
-  const mine = world.parcel(plot)?.owner === ui.me?.id
+  const at = tileOf(plot)
+  const me = ui.me?.id
+  const free: Point[] = []
+  const own: Point[] = []
+  const tags: {x: number; y: number; text: string}[] = []
+  for (let dx = -TAGS; dx <= TAGS; dx++) {
+    for (let dy = -TAGS; dy <= TAGS; dy++) {
+      const near = tileKey(at.x + dx, at.y + dy)
+      if (!sellable(world, near)) continue
+      if (world.parcel(near)?.owner === me) own.push(tileOf(near))
+      const price = world.parcel(near)?.owner === me ? null : priceOf(world, near)
+      if (price === null) continue
+      free.push(tileOf(near))
+      if (near !== plot) tags.push({...middleOf(near), text: zl(price)})
+    }
+  }
+  const {plots} = estateOf(world, plot)
+  const show = (bad: boolean): {plots: NonNullable<Parameters<typeof c.fail>[0]['plots']>; tags: typeof tags} => ({
+    plots: {free, own, hover: at, bad},
+    tags
+  })
+  if (!sellable(world, plot)) return c.fail(show(true), 'Droga, woda i skała są niczyje')
+  if (world.parcel(plot)?.owner === me)
+    return {draft: show(false), plan: EMPTY, actions: null, open: () => openPanel({kind: 'dzialka', plot})}
   const price = priceOf(world, plot)
-  const plots = {free: [], own: mine ? [tileOf(plot)] : [], hover: tileOf(plot), bad: price === null && !mine}
-  if (mine) return {draft: {plots}, plan: EMPTY, actions: null}
-  if (price === null) return c.fail({plots}, `Nie na sprzedaż: ${world.parcel(plot)?.ownerName ?? ''}`)
+  if (price === null) return c.fail(show(true), notForSale(plot))
+  const land = {cost: price, plots: plots.length}
+  const middle = middleOf(plot)
+  if (!c.near({x: middle.x - 0.5, y: middle.y - 0.5})) return c.fail(show(true), 'Za daleko, trzeba podejść bliżej')
+  const full = noRoom(plots.length)
+  if (full) return c.fail(show(true), full, {cost: price, land})
   return {
-    draft: {plots, text: {x: at.x + PLOT / 2, y: at.y + PLOT / 2, text: zl(price), bad: false}},
-    plan: {...EMPTY, cost: price, land: {cost: price, plots: 1}},
+    draft: {...show(false), text: {x: middle.x - 0.5, y: middle.y - 0.5, text: zl(price), bad: false}},
+    plan: {...EMPTY, cost: price, land},
     actions: [{t: 'kup-dzialke', plot, price}]
   }
 }

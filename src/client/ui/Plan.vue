@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import {computed} from 'vue'
+import {GOODS} from '../../shared/catalog/types.ts'
 import {TRACK_ERRORS, type TrackError} from '../../shared/rail.ts'
-import {ui, useTool} from '../state.ts'
+import {actions, ui, useTool} from '../state.ts'
 import type {NazwaBryly} from './bryly.ts'
 import Bryla from './Bryla.vue'
 import Ikona from './Ikona.vue'
@@ -30,8 +31,14 @@ const sklad = computed(() => {
   ].filter(s => s.n > 0)
 })
 const tramwaj = computed(() => (ui.tool?.kind === 'tor' || ui.tool?.kind === 'stacja') && ui.tool.layer === 'tram')
-/** Granice miasta nie mają swojej figurki, więc pożyczają ją od miasta */
-const figurka = computed((): NazwaBryly => (opis.value?.ikona === 'granica' ? 'miasto' : (opis.value?.ikona as NazwaBryly)))
+const figurka = computed((): NazwaBryly => opis.value?.ikona as NazwaBryly)
+/** Ziemia jest w cenie, więc trzeba powiedzieć, ile z niej to sama ziemia */
+const ziemia = computed(() => {
+  const l = plan.value?.land
+  if (!l?.cost || ui.tool?.kind === 'dzialka') return null
+  return `w tym ziemia ${kwota(l.cost)}, ${odmien(l.plots, 'jedna działka', `${l.plots} działki`, `${l.plots} działek`)}`
+})
+const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[l.goods]})))
 </script>
 
 <template>
@@ -41,6 +48,10 @@ const figurka = computed((): NazwaBryly => (opis.value?.ikona === 'granica' ? 'm
       <h3>{{ opis.nazwa }}</h3>
       <p v-if="blad" class="blad" role="status"><Ikona znak="zamknij" /> {{ blad }}</p>
       <p v-else>{{ opis.krok }}</p>
+      <p v-if="ziemia && !blad" class="ziemia">{{ ziemia }}</p>
+      <ul v-if="braki.length" class="braki">
+        <li v-for="b in braki" :key="b.goods" class="liczba"><i :style="{background: b.color}" /> {{ b.name }} {{ liczba(b.n) }}</li>
+      </ul>
       <ul v-if="sklad.length && !blad">
         <li v-for="s in sklad" :key="s.slowo" class="liczba"><Ikona v-if="s.ikona" :znak="s.ikona" /> {{ liczba(s.n) }} {{ s.slowo }}</li>
       </ul>
@@ -55,6 +66,17 @@ const figurka = computed((): NazwaBryly => (opis.value?.ikona === 'granica' ? 'm
       {{ kwota(cena) }}
       <small v-if="brakuje">brakuje {{ liczba(brakuje) }}</small>
     </div>
+    <button
+      v-if="ui.tool?.kind === 'budynek'"
+      type="button"
+      class="odloz"
+      aria-label="Obróć budynek"
+      title="Obróć"
+      @click="actions.turnTool()"
+    >
+      <Ikona znak="zawroc" />
+      <Klawisz k="T" pad="R3" />
+    </button>
     <button type="button" class="odloz" aria-label="Odłóż narzędzie" title="Odłóż" @click="useTool(null)">
       <Ikona znak="zamknij" />
       <Klawisz k="Esc" pad="kolko" />
@@ -126,6 +148,20 @@ ul {
   gap: 2px 14px;
   color: var(--zolty-j);
   font: 720 19px/1.1 var(--napis);
+}
+
+.ziemia {
+  color: var(--zolty-j);
+}
+
+.braki {
+  color: #ffb3a4;
+}
+
+.braki i {
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid #fff;
 }
 
 li {

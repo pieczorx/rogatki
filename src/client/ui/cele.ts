@@ -35,7 +35,16 @@ const DO_LICZNIKA: Partial<Record<Stat, NazwaBryly>> = {
   prezenty: 'prezent',
   osobiste: 'hulajnoga',
   wyscigi: 'hulajnoga',
-  wygrane: 'ranking'
+  wygrane: 'ranking',
+  dzialki: 'granica',
+  czynsz: 'dom',
+  wiezowce: 'miasto',
+  cuda: 'kurort',
+  drogi: 'droga',
+  zakupy: 'sklep',
+  handel: 'towary',
+  semafory: 'przejazd',
+  znajomi: 'ludzie'
 }
 export const brylaCelu = (stat: string): NazwaBryly => DO_LICZNIKA[stat as Stat] ?? 'cel'
 
