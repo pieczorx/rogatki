@@ -1,3 +1,4 @@
+import {say} from '../src/shared/i18n/tlumacz.ts'
 import {Game} from '../src/server/game.ts'
 import {Store} from '../src/server/store.ts'
 import type {Building, Emit, Outbox, Player, Station, Town, Train} from '../src/server/types.ts'
@@ -39,14 +40,14 @@ export class TestGame {
   /** Czynność, która ma się udać */
   do(p: Player, action: Action): Extract<ActionResult, {ok: true}> {
     const result = this.game.act(p.id, action)
-    if (!result.ok) throw new Error(`${action.t}: ${result.error}`)
+    if (!result.ok) throw new Error(`${action.t}: ${say(result.error)}`)
     return result
   }
 
   refusal(p: Player, action: Action): string {
     const result = this.game.act(p.id, action)
     if (result.ok) throw new Error(`${action.t}: miało się nie udać`)
-    return result.error
+    return say(result.error)
   }
 
   run(seconds: number, each?: () => boolean | void): boolean {

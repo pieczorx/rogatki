@@ -1,3 +1,4 @@
+import {say} from '../shared/i18n/tlumacz.ts'
 import {watch} from 'vue'
 import {canUse, hornRange, REACH, RUN_SPEED, SHOUT_RANGE, SWIM_SPEED, type Tool, TOOL_LEVEL, WALK_SPEED, zl} from '../shared/balance.ts'
 import {buildingType} from '../shared/catalog/buildings.ts'
@@ -665,7 +666,7 @@ export class Play {
     } else if (e.t === 'krzyk') {
       const w = world.players.get(e.player)
       if (w)
-        this.#floats.add(w.x, 0, w.y, e.text, 'krzyk', {
+        this.#floats.add(w.x, 0, w.y, say(e.text), 'krzyk', {
           life: 1.7,
           rise: 0.15,
           follow: () => ({x: w.x, y: world.ground(w.x, w.y) + 1.1, z: w.y})

@@ -1,3 +1,4 @@
+import {type Msg, say} from '../shared/i18n/tlumacz.ts'
 import {reactive} from 'vue'
 import type {StampId} from '../shared/album.ts'
 import type {GearId, GestureId} from '../shared/characters.ts'
@@ -65,9 +66,9 @@ export const bag = (): Pick<Me, 'gears' | 'pocket' | 'album' | 'pages' | 'fish' 
   }
 }
 
-export function announce(text: string): void {
+export function announce(text: Msg): void {
   const id = nextId()
-  party.megafon = {id, text}
+  party.megafon = {id, text: say(text)}
   setTimeout(() => {
     if (party.megafon?.id === id) party.megafon = null
   }, 9000)
@@ -104,10 +105,10 @@ export function reelIn(): void {
 }
 
 /** Serwer zwinął wędkę sam */
-export function lostRod(why: string): void {
+export function lostRod(why: Msg): void {
   if (!party.rod || rodIs('wynik')) return
   party.rod = null
-  toast(why)
+  toast(say(why))
 }
 
 export function bite(): void {

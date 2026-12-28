@@ -1,3 +1,5 @@
+import {SOURCE} from '../shared/i18n/jezyki.ts'
+import {type Msg, translate} from '../shared/i18n/tlumacz.ts'
 import {EXPLORE_REWARD, levelFor, OFFLINE_MS, RUN_SPEED, SIGHT, START_MONEY, SWIM_SPEED} from '../shared/balance.ts'
 import {affordableLook, type Buffs, perkOf, traitOf} from '../shared/catalog/rzeczy.ts'
 import {cleanLook, cleanName, DEFAULT_LOOK, type GearId, GEARS} from '../shared/characters.ts'
@@ -71,8 +73,14 @@ import type {World} from './world.ts'
 const CROWD = 40
 
 /** Odmowa z powodem, który gracz zobaczy na ekranie */
-export class Refusal extends Error {}
-export const refuse = (reason: string): never => {
+export class Refusal extends Error {
+  readonly reason: Msg
+  constructor(reason: Msg) {
+    super(translate(SOURCE, typeof reason === 'string' ? reason : reason.t))
+    this.reason = reason
+  }
+}
+export const refuse = (reason: Msg): never => {
   throw new Refusal(reason)
 }
 
@@ -514,7 +522,7 @@ export class Game {
     try {
       return act(this, p, action)
     } catch (error) {
-      if (error instanceof Refusal) return {ok: false, error: error.message}
+      if (error instanceof Refusal) return {ok: false, error: error.reason}
       // Popsuta wiadomość z sieci nie może zatrzymać świata innym
       console.error('[czynność]', action?.t, error)
       return {ok: false, error: 'Coś się zacięło, spróbuj jeszcze raz'}
@@ -530,7 +538,7 @@ export class Game {
     else this.#me.set(p.id, {...patch})
   }
 
-  toast(p: Player, text: string, tone: Toast['tone'] = 'info'): void {
+  toast(p: Player, text: Msg, tone: Toast['tone'] = 'info'): void {
     this.out.player(p.id, 'dymek', {text, tone})
   }
 

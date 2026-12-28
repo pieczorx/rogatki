@@ -1,3 +1,4 @@
+import {say} from '../src/shared/i18n/tlumacz.ts'
 import {describe, expect, it} from 'vitest'
 import {POLKI} from '../src/client/ui/budynki.ts'
 import {incomeOf, totalIncome} from '../src/server/sim/ziemia.ts'
@@ -92,7 +93,7 @@ describe('działki', () => {
     expect(g.world.parcel(plot!)).toMatchObject({owner: other.id, price: null})
     g.sent.length = 0
     g.join('ala')
-    expect(g.events('dymek').some(([, toast]) => /340/.test(toast.text))).toBe(true)
+    expect(g.events('dymek').some(([, toast]) => /340/.test(say(toast.text)))).toBe(true)
   })
 
   it('po 30 dniach sama idzie na sprzedaż po wycenie, ale zostaje przy właścicielu, dopóki ktoś jej nie kupi', () => {
@@ -210,7 +211,7 @@ describe('budynki', () => {
           g.put(p, x, y)
           const r = g.game.act(p.id, {t: 'budynek', type: 'papowka', x, y})
           if (r.ok) return null
-          if (/Za daleko/.test(r.error)) return r.error
+          if (/Za daleko/.test(say(r.error))) return say(r.error)
         }
       }
       return 'zajęte'
@@ -322,7 +323,7 @@ describe('budynki', () => {
     p.depot = {stal: 3}
     const home = [...g.world.buildings.values()].find(b => b.town === t.id)!
     const near = Array.from({length: 121}, (_, i) => ({x: home.x - 5 + (i % 11), y: home.y - 5 + Math.floor(i / 11)}))
-    const errors = near.map(q => g.game.act(p.id, {t: 'budynek', type: 'proba-stal', ...q})).flatMap(r => (r.ok ? [] : [r.error]))
+    const errors = near.map(q => g.game.act(p.id, {t: 'budynek', type: 'proba-stal', ...q})).flatMap(r => (r.ok ? [] : [say(r.error)]))
     expect(errors.some(e => e === 'W składzie brakuje: Stal 2')).toBe(true)
     p.depot = {stal: 7}
     raise(g, p, 'proba-stal', t)

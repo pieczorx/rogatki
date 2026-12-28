@@ -1,3 +1,4 @@
+import {say} from '../shared/i18n/tlumacz.ts'
 import {Vector3} from 'three'
 import {ANIMAL_STAMPS, couldLive, isAnimal, PHOTO_RANGE, type PhotoScene, type StampId, STAMPS, stampsHere} from '../shared/album.ts'
 import {traitOf} from '../shared/catalog/rzeczy.ts'
@@ -180,7 +181,7 @@ export class Fun {
       const at = this.#where(e.player)?.()
       if (!at) return
       const h = world.ground(at.x, at.y)
-      floats.add(at.x, h + 1.3, at.y, e.text, 'zarobek', {size: 1.2, life: 3, rise: 1.2})
+      floats.add(at.x, h + 1.3, at.y, say(e.text), 'zarobek', {size: 1.2, life: 3, rise: 1.2})
       puffs.burst(at.x, h + 0.9, at.y, 30, 2, CHEERS, {size: 0.12, grow: 1, vy: 4.4, fall: 6, life: 1.7})
       if (e.player === me) pad.wzor('wygrana')
     }

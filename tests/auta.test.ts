@@ -1,3 +1,4 @@
+import {say} from '../src/shared/i18n/tlumacz.ts'
 import {beforeAll, describe, expect, it} from 'vitest'
 import {accuse, chasesOf, drawFate, ESCAPE_ODDS, noticeOdds, stepPolice} from '../src/server/sim/policja.ts'
 import {dispatchAuto, fleetOf, getIn, hitPeople, own, parkingNear, steerAuto} from '../src/server/sim/auta.ts'
@@ -522,7 +523,7 @@ describe('kradzież', () => {
     expect(thief.auto).toBe(a.id)
     expect(a.driver).toEqual({kind: 'gracz', id: thief.id})
     expect(thief.wanted?.crime).toBe('kradziez')
-    expect(g.sent.some(s => s.to === `gracz:${p.id}` && s.event[0] === 'dymek' && /Skradzione/.test(s.event[1].text))).toBe(true)
+    expect(g.sent.some(s => s.to === `gracz:${p.id}` && s.event[0] === 'dymek' && /Skradzione/.test(say(s.event[1].text)))).toBe(true)
   })
 
   it('złapanie oddaje auto z zadośćuczynieniem wypłaconym z mandatu', () => {

@@ -1,3 +1,4 @@
+import {say} from '../src/shared/i18n/tlumacz.ts'
 import {describe, expect, it} from 'vitest'
 import {bonus} from '../src/server/sim/events.ts'
 import {DAY_MS, weatherAt} from '../src/shared/climate.ts'
@@ -49,7 +50,7 @@ describe('wydarzenia', () => {
     const {g, p} = before('festyn')
     const event = g.game.event!
     expect(event.kind).toBe('festyn')
-    expect(g.events('megafon').some(e => e[1].includes(event.place))).toBe(true)
+    expect(g.events('megafon').some(e => say(e[1]).includes(event.place))).toBe(true)
     expect(bonus(g.game, p.id, event.town, false)).toBe(1)
     g.run(51)
     expect(bonus(g.game, p.id, event.town, false)).toBe(2)

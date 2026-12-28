@@ -1,3 +1,4 @@
+import {say} from '../src/shared/i18n/tlumacz.ts'
 import {describe, expect, it} from 'vitest'
 import {refit, specOf} from '../src/server/sim/trains.ts'
 import {getIn} from '../src/server/sim/auta.ts'
@@ -75,7 +76,7 @@ function drive(g: TestGame, p: Player, t: Train): void {
 
 const crashes = (g: TestGame) => g.events('efekt').flatMap(([, e]) => (e.t === 'czolowka' && e.v >= 1.5 ? [e] : []))
 const toasts = (g: TestGame, p: Player): string[] =>
-  g.sent.flatMap(s => (s.to === `gracz:${p.id}` && s.event[0] === 'dymek' ? [s.event[1].text] : []))
+  g.sent.flatMap(s => (s.to === `gracz:${p.id}` && s.event[0] === 'dymek' ? [say(s.event[1].text)] : []))
 
 /** Mijanka taka, jaką stawia narzędzie: tor i cztery semafory */
 function loop({g, p, y}: Yard, x: number): void {

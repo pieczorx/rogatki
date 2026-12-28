@@ -3,6 +3,7 @@ import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {Hub} from './hub.ts'
 import {Store} from './store.ts'
+import {inserts, siteApi} from './strona.ts'
 import {pages} from './www.ts'
 import {World} from './world.ts'
 
@@ -15,13 +16,17 @@ const PUBLIC = join(fileURLToPath(new URL('.', import.meta.url)), 'public')
 const store = new Store(DATA)
 const world = new World(store, SEED)
 
-const page = pages(PUBLIC)
+const page = pages(
+  PUBLIC,
+  inserts(() => hub.game)
+)
 const http = createServer((req, res) => {
   if (req.url?.startsWith('/api/stan')) {
     res.writeHead(200, {'content-type': 'application/json', 'cache-control': 'no-store'}).end(JSON.stringify(hub.load))
     if (req.url.includes('od-nowa')) hub.resetLoad()
     return
   }
+  if (siteApi(req, res, () => hub.game)) return
   void page(req, res)
 })
 

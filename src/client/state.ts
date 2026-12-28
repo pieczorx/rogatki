@@ -3,6 +3,7 @@ import type {BiomeId} from '../shared/biomy.ts'
 import type {Carry} from '../shared/catalog/mosty.ts'
 import type {Goods} from '../shared/catalog/types.ts'
 import type {Dir} from '../shared/geo.ts'
+import {say} from '../shared/i18n/tlumacz.ts'
 import type {Action, ActionResult, Crime, Effect, Me, PhoneState, Sms, Toast} from '../shared/protocol.ts'
 import type {Layer, TrackError} from '../shared/rail.ts'
 
@@ -91,8 +92,10 @@ export interface Prompt {
   run: () => void
 }
 
-export interface ToastItem extends Toast {
+export interface ToastItem {
   id: number
+  text: string
+  tone: Toast['tone']
 }
 
 export interface ChatLine {
@@ -208,7 +211,7 @@ export async function act(action: Action): Promise<Extract<ActionResult, {ok: tr
     for (const run of listeners) run(action)
     return result
   }
-  toast(result.error, 'zle')
+  toast(say(result.error), 'zle')
   return null
 }
 

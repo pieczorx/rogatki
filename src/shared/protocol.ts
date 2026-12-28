@@ -2,6 +2,7 @@ import type {PageId, StampId} from './album.ts'
 import type {Buffs} from './catalog/rzeczy.ts'
 import type {Goods} from './catalog/types.ts'
 import type {Activity, GearId, GestureId, Look} from './characters.ts'
+import type {Msg} from './i18n/tlumacz.ts'
 import type {WorldEvent} from './events.ts'
 import type {FindId} from './finds.ts'
 import type {FishId} from './fish.ts'
@@ -519,7 +520,7 @@ export type ActionResult =
       money?: number
       autos?: AutoInfo[]
     }
-  | {ok: false; error: string}
+  | {ok: false; error: Msg}
 
 /** Co wyszło z wody */
 export interface Catch {
@@ -556,14 +557,14 @@ export type Effect =
   | {t: 'trabi'; train: number; x: number; y: number}
   | {t: 'bum'; x: number; y: number; train: number; kind: ObstacleKind; variant: number}
   | {t: 'wylamany'; x: number; y: number; how: 'wylamal' | 'uciekl' | 'zeszla'}
-  | {t: 'krzyk'; player: number; text: string}
+  | {t: 'krzyk'; player: number; text: Msg}
   | {t: 'awans'; player: number; level: number}
   | {t: 'gest'; player: number; gesture: GestureId}
   /** Śnieżka albo pomidor: skąd leci, dokąd i kogo trafia */
   | {t: 'rzut'; player: number; what: 'sniezka' | 'pomidor'; x: number; y: number; tx: number; ty: number; hit: number | null}
   | {t: 'prezent'; player: number; to: number; what: FindId | 'pieniadze'}
   /** Ktoś skończył zlecenie, stronę albumu albo wygrał wyścig */
-  | {t: 'brawo'; player: number; text: string}
+  | {t: 'brawo'; player: number; text: Msg}
   /** Ktoś wpadł pod pociąg albo auto. `angle` i `v` to pęd, z jakim lecą kawałki, `bill` rachunek, a `dropped` zgubione towary. */
   | {t: 'rozjechany'; x: number; y: number; angle: number; v: number; player: number; look: Look; bill: number; dropped: number}
   /** Dwa pociągi spotkały się na jednym torze */
@@ -577,7 +578,7 @@ export type Effect =
   /** Ktoś użył rzeczy ze sklepu, a widzą to wszyscy obok */
   | {t: 'uzyto'; player: number; item: string; x: number; y: number}
 export interface Toast {
-  text: string
+  text: Msg
   tone: 'info' | 'dobrze' | 'zle'
 }
 
@@ -631,14 +632,14 @@ export interface ServerEvents {
   czat: (from: number, name: string, text: string) => void
   online: (count: number) => void
   /** Zapowiedź z megafonu */
-  megafon: (text: string) => void
+  megafon: (text: Msg) => void
   wydarzenie: (event: WorldEvent | null) => void
   wyscig: (race: Race) => void
   'koniec-wyscigu': (race: number) => void
   /** Ryba bierze: teraz albo nigdy */
   branie: () => void
   /** Wędka zwinięta przez serwer, razem z powodem */
-  'bez-wedki': (why: string) => void
+  'bez-wedki': (why: Msg) => void
 }
 
 /** To, co naprawdę idzie przez Socket.IO: jedna paczka na takt, bo tysiąc graczy to inaczej dziesiątki tysięcy wysyłek na sekundę */

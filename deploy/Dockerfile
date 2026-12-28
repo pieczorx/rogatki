@@ -2,7 +2,8 @@ FROM node:24-alpine AS budowa
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
-COPY tsconfig.json vite.config.ts rolldown.config.ts index.html ./
+COPY tsconfig.json vite.config.ts rolldown.config.ts gra.html ./
+COPY scripts scripts
 COPY public public
 COPY src src
 RUN npm run build

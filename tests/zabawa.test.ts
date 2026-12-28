@@ -1,3 +1,4 @@
+import {say} from '../src/shared/i18n/tlumacz.ts'
 import {beforeEach, describe, expect, it} from 'vitest'
 import type {Player} from '../src/server/types.ts'
 import {GIFTS_A_DAY, RUN_SPEED} from '../src/shared/balance.ts'
@@ -106,7 +107,7 @@ describe('psikusy', () => {
     let refused = ''
     for (let i = 0; i < 40 && !refused; i++) {
       const result = g.game.act(p.id, {t: 'rzuc', x: ola.x, y: ola.y})
-      if (!result.ok) refused = result.error
+      if (!result.ok) refused = say(result.error)
       g.run(1.3)
     }
     expect(refused).toMatch(/dość/)

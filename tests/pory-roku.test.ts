@@ -1,3 +1,4 @@
+import {say} from '../src/shared/i18n/tlumacz.ts'
 import {describe, expect, it} from 'vitest'
 import {DAY_MS, SEASON_MS, SEASONS, type Season} from '../src/shared/climate.ts'
 import {BRAKE, consistOf} from '../src/shared/consist.ts'
@@ -80,7 +81,7 @@ describe('pory roku', () => {
     g.run(1)
     g.put(p, water.x, water.y)
     expect(g.game.canStand(p.x, p.y)).toBe(true)
-    const said = (): string[] => g.events('megafon').map(e => e[1])
+    const said = (): string[] => g.events('megafon').map(e => say(e[1]))
     g.now = when('zima', 0.999)
     g.run(3)
     expect(said().some(t => t.startsWith('Wiosna'))).toBe(true)

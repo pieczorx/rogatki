@@ -1,11 +1,14 @@
 import vue from '@vitejs/plugin-vue'
 import {defineConfig} from 'vitest/config'
+import {strony} from './scripts/wtyczka-strony.ts'
 
 // Nie PORT: podglądy ustawiają go na port samego Vite
 const SERVER = `http://localhost:${process.env.SERVER_PORT ?? 4701}`
 
 export default defineConfig({
-  plugins: [vue()],
+  // Strony składa wtyczka, więc Vite nie szuka index.html
+  appType: 'custom',
+  plugins: [vue(), strony(SERVER)],
   cacheDir: process.env.VITE_CACHE ?? 'node_modules/.vite',
   server: {
     port: Number(process.env.VITE_PORT ?? 4700),
@@ -14,6 +17,13 @@ export default defineConfig({
     ...(process.env.BEZ_HMR ? {hmr: false} : {}),
     proxy: {'/socket.io': {target: SERVER, ws: true}, '/api': SERVER}
   },
-  build: {outDir: 'dist/public', emptyOutDir: true, target: 'es2023', chunkSizeWarningLimit: 2500},
+  build: {
+    outDir: 'dist/public',
+    emptyOutDir: true,
+    target: 'es2023',
+    chunkSizeWarningLimit: 2500,
+    manifest: true,
+    rolldownOptions: {input: ['gra.html', ...['podstawa', 'landing', 'wiki', 'baza', 'ranking'].map(id => `src/strona/klient/${id}.ts`)]}
+  },
   test: {include: ['tests/**/*.test.ts'], environment: 'node'}
 })

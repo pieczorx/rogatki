@@ -3,6 +3,7 @@ import * as parser from 'socket.io-msgpack-parser'
 import {tileKey} from '../shared/geo.ts'
 import {distanceToTile, type Motion, poseAt, roomAhead} from '../shared/motion.ts'
 import type {ClientEvents, Drive, ServerEvents, SocketEvents} from '../shared/protocol.ts'
+import {say} from '../shared/i18n/tlumacz.ts'
 import {bytes, readWire} from '../shared/wire.ts'
 import {announce, bite, endRace, lostRod, party, setRace} from './party.ts'
 import {actions, addChat, phone, toast, ui} from './state.ts'
@@ -75,7 +76,7 @@ on('ja', patch => {
   if (patch.x !== undefined && patch.y !== undefined) world.emit('moved', patch.x, patch.y)
 })
 on('efekt', effect => world.emit('effect', effect))
-on('dymek', t => toast(t.text, t.tone))
+on('dymek', t => toast(say(t.text), t.tone))
 on('czat', addChat)
 on('online', n => (ui.online = n))
 on('megafon', announce)

@@ -1,3 +1,4 @@
+import {say} from '../src/shared/i18n/tlumacz.ts'
 import {describe, expect, it} from 'vitest'
 import {COBBLES} from '../src/shared/drogi.ts'
 import {VILLAGE_HOMES} from '../src/shared/catalog/budynki/chaty.ts'
@@ -104,7 +105,7 @@ describe('ludność', () => {
     moveIn(g.game, t, 149 - t.population)
     live(g, t, 3, 2)
     expect(townRank(t.population)).toBe(2)
-    const heard = g.events('dymek').filter(([, toast]) => toast.text === `${t.name}: to już miasteczko`)
+    const heard = g.events('dymek').filter(([, toast]) => say(toast.text) === `${t.name}: to już miasteczko`)
     expect(heard.length).toBe(g.game.sessions.size)
   })
 

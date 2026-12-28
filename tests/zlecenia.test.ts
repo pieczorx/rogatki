@@ -1,3 +1,4 @@
+import {say} from '../src/shared/i18n/tlumacz.ts'
 import {beforeEach, describe, expect, it} from 'vitest'
 import {guestsArrived, ordersAt} from '../src/server/do/orders.ts'
 import {bump} from '../src/server/sim/crossings.ts'
@@ -65,7 +66,7 @@ describe('zlecenia', () => {
     g.run(3)
     expect(p.orders).toHaveLength(0)
     expect(p.stats.zlecenia).toBeUndefined()
-    expect(g.events('dymek').some(e => e[1].text.startsWith('Po czasie'))).toBe(true)
+    expect(g.events('dymek').some(e => say(e[1].text).startsWith('Po czasie'))).toBe(true)
   })
 
   it('list polecony wystarczy zanieść na miejsce', () => {
