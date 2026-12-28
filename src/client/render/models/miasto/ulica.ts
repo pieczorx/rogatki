@@ -517,6 +517,84 @@ export const chevron = variants(1, () => {
   return s
 })
 
+/** Znak zapytania dopisała rzeka */
+export const fordSign = variants(1, () => {
+  const s = new Shape()
+  s.box(0, 0, 0, 0.035, 0.46, 0.035, T.drewnoC, {taper: 0.8})
+  s.box(0, 0.27, 0.02, 0.4, 0.15, 0.02, T.drewnoJ, {bottom: true})
+  letters(s, wall(0, 0.03, 0), 'BRÓD', -0.045, 0.345, 0.075, T.drewnoC, {out: 0.004})
+  // Pytajnik jest dopiskiem, więc nie trzyma się linii
+  const z = 0.036
+  for (const [a, b] of [
+    [
+      [0.125, 0.375],
+      [0.14, 0.395]
+    ],
+    [
+      [0.14, 0.395],
+      [0.165, 0.392]
+    ],
+    [
+      [0.165, 0.392],
+      [0.17, 0.365]
+    ],
+    [
+      [0.17, 0.365],
+      [0.148, 0.335]
+    ],
+    [
+      [0.148, 0.318],
+      [0.148, 0.304]
+    ]
+  ] as const)
+    s.quad(
+      [a[0] - 0.007, a[1] - 0.007, z],
+      [b[0] + 0.007, b[1] - 0.007, z],
+      [b[0] + 0.007, b[1] + 0.007, z],
+      [a[0] - 0.007, a[1] + 0.007, z],
+      '#cf3a2e'
+    ).quad(
+      [b[0] + 0.007, b[1] - 0.007, z],
+      [a[0] - 0.007, a[1] - 0.007, z],
+      [a[0] - 0.007, a[1] + 0.007, z],
+      [b[0] + 0.007, b[1] + 0.007, z],
+      '#cf3a2e'
+    )
+  return s
+})
+
+/** Asfalt się skończył, budżet też */
+export const roadEnd = variants(1, () => {
+  const s = new Shape()
+  for (const x of [-0.22, 0.22]) {
+    s.box(x, 0, 0, 0.03, 0.34, 0.03, '#d8d3c6').box(x, 0, 0, 0.06, 0.03, 0.2, '#8d97a5')
+    neon(s, q => q.box(x, 0.34, 0, 0.045, 0.05, 0.045, '#ffb23a', {taper: 0.7}), 0.9)
+  }
+  for (const y of [0.1, 0.23]) {
+    s.box(0, y, 0.02, 0.58, 0.085, 0.018, '#f2eee4', {bottom: true})
+    for (let i = 0; i < 5; i++) {
+      const x = -0.25 + i * 0.115
+      s.quad(
+        [x, y + 0.002, 0.0305],
+        [x + 0.055, y + 0.002, 0.0305],
+        [x + 0.085, y + 0.083, 0.0305],
+        [x + 0.03, y + 0.083, 0.0305],
+        '#cf3a2e'
+      )
+      s.quad(
+        [x + 0.055, y + 0.002, 0.0095],
+        [x, y + 0.002, 0.0095],
+        [x + 0.03, y + 0.083, 0.0095],
+        [x + 0.085, y + 0.083, 0.0095],
+        '#cf3a2e'
+      )
+    }
+  }
+  s.box(0, 0.34, 0.01, 0.34, 0.11, 0.016, '#f0bf2a', {bottom: true})
+  letters(s, wall(0, 0.018, 0), 'KONIEC', 0, 0.395, 0.055, T.czern, {out: 0.002})
+  return s
+})
+
 const boards = new Map<string, Shape>()
 /** Tablica z nazwą miejscowości: z jednej strony wita, z drugiej już przekreślona */
 export function townSign(name: string): Shape {

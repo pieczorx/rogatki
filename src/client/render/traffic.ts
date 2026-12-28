@@ -1,6 +1,10 @@
 import {type BufferGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, type Scene, Vector3} from 'three'
 import {CHUNK, countDirs, type Dir, dirsOf, DX, DY, hasDir, opposite, SIDES, tileKey, turn} from '../../shared/geo.ts'
+import {isShared} from '../../shared/catalog/mosty.ts'
+import {OFF_ROAD, roadType} from '../../shared/drogi.ts'
+import {bridgeTakes} from '../../shared/rail.ts'
 import {hash} from '../../shared/random.ts'
+import {isWater} from '../../shared/worldgen.ts'
 import {trainNear} from '../net.ts'
 import {type ClientChunk, world} from '../world.ts'
 import type {Frame} from './diorama.ts'
@@ -152,7 +156,25 @@ const tramAlong = (x: number, y: number, d: Dir): boolean => {
 
 const passable = (x: number, y: number, d: Dir): boolean => {
   const [nx, ny] = [x + DX[d], y + DY[d]]
-  return hasDir(roads(x, y), d) && hasDir(roads(nx, ny), opposite(d)) && !tramAlong(nx, ny, d)
+  if (!hasDir(roads(x, y), d) || !hasDir(roads(nx, ny), opposite(d)) || tramAlong(nx, ny, d)) return false
+  return !isWater(world.kind(nx, ny)) || bridgeTakes(world, nx, ny, d, 'auto')
+}
+
+/** Tor i droga razem na jednym moście: pociąg ma pierwszeństwo na całej długości */
+const sharedAt = (x: number, y: number): boolean => {
+  if (!world.rail(x, y) || !isWater(world.kind(x, y))) return false
+  const b = world.bridge(x, y)
+  return b !== undefined && isShared(b.type)
+}
+/** O tyle płyty między szynami leżą na moście wyżej niż sama jezdnia */
+const TRACK_SLAB = 0.07
+/** Tyle pól przed mostem pociąg zatrzymuje już auta */
+const YIELD = 14
+
+/** Ile z prędkości auta zostaje na tej nawierzchni; jedynka to asfalt w mieście */
+function pull(x: number, y: number, town: boolean): number {
+  const {limit} = world.road(x, y) ? roadType(world.surface(x, y)) : OFF_ROAD
+  return (limit / 5.2) * (town ? 0.74 : 1) * (world.bridge(x, y)?.type.speed ?? 1)
 }
 
 /** Czy dwa przejazdy przez jedno skrzyżowanie się nie przecinają */
@@ -509,11 +531,14 @@ export class Traffic {
       const edge = before + lengthOf(a, b)
       if (edge > 3.4) break
       const next = car.route[i + 1]
-      const crossing = world.rail(nx, ny) !== 0 && world.crossings.get(tileKey(nx, ny))?.category !== 'W'
+      const shared = sharedAt(nx, ny)
+      const crossing = !shared && world.rail(nx, ny) !== 0 && world.crossings.get(tileKey(nx, ny))?.category !== 'W'
       if (crossing) {
         const line = edge - (skewed(nx, ny) ? 0.78 : 0.16)
         const past = next === undefined || this.#room(car, nx + DX[next], ny + DY[next], next)
         if (line - car.size.front > -0.12 && (this.closed(nx, ny) || !past)) stop(line)
+      } else if (shared) {
+        if (!sharedAt(x, y) && edge - 0.12 - car.size.front > -0.1 && trainNear(nx, ny) < YIELD) stop(edge - 0.12)
       } else if (world.tram(nx, ny) && this.#trams.has(tileKey(nx, ny)) && edge - LINE - car.size.front > -0.1) stop(edge - LINE)
       else if (next !== undefined && countDirs(roads(nx, ny)) > 2) {
         const line = edge - LINE
@@ -575,7 +600,7 @@ export class Traffic {
     const long = lengthOf(car.into, b)
     const bend = b !== car.into
     const country = !world.townAt(car.x, car.y)
-    let top = car.pace * (bend ? 0.62 : country ? 1.35 : 1)
+    let top = Math.min(3.4, car.pace * pull(car.x, car.y, !country)) * (bend ? 0.62 : 1)
     if (!bend && car.route[1] !== undefined && car.route[1] !== b && long - car.s < 0.45) top *= 0.75
     const alarmed = this.#hears(car)
     car.aside += ((alarmed ? 1 : 0) - car.aside) * Math.min(1, dt * 3)
@@ -622,6 +647,7 @@ export class Traffic {
   }
 
   #unevenAt(x: number, y: number): boolean {
+    if (isWater(world.kind(x, y))) return true
     const here = levelOf(x, y)
     for (const d of SIDES) {
       const [nx, ny] = [x + DX[d], y + DY[d]]
@@ -642,7 +668,8 @@ export class Traffic {
       return
     }
     const [c, n] = [Math.cos(pose.angle) * 0.17, Math.sin(pose.angle) * 0.17]
-    const high = (x: number, z: number): number => levelAt(x, z, pose.angle) + this.rise(x, z)
+    const high = (x: number, z: number): number =>
+      levelAt(x, z, pose.angle) + this.rise(x, z) + (sharedAt(Math.floor(x), Math.floor(z)) ? TRACK_SLAB : 0)
     const [front, back] = [high(pose.x + c, pose.z + n), high(pose.x - c, pose.z - n)]
     car.py = (front + back) / 2 + ASPHALT
     car.pitch = Math.atan2(front - back, 0.34)

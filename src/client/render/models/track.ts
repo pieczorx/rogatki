@@ -1,13 +1,10 @@
 import type {CrossingCategory} from '../../../shared/protocol.ts'
 import {hash, sequence} from '../../../shared/random.ts'
 import {Shape, shade, type Vec} from '../kit.ts'
-import {bridgePiece} from './bridges.ts'
 import {write} from './napisy.ts'
 import {portal} from './portals.ts'
 import {beam, C, decal, flat, hip, stick, turned} from './tools.ts'
 
-/** Jedno pole mostu pod torem wzdłuż X, wierzch pomostu na y = 0 */
-export const bridgeShape = (diagonal: boolean): Shape => bridgePiece('kamienny', 0, 1, diagonal, 1)
 /** Wjazd do tunelu: tor biegnie wzdłuż X w głąb góry, w stronę +X */
 export const portalShape = (): Shape => portal('kamienny', 0)
 

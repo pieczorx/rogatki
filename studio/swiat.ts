@@ -110,16 +110,8 @@ const GROUPS: Record<string, () => Item[]> = {
   przejazdy: () => crossings(),
   auta: () => Array.from({length: M.CAR_VARIANTS}, (_, i) => item(M.carName(i), 1, M.carShape(i), '#777480')),
   tory: () => {
-    const bridge = new Shape()
-    for (const x of [-1, 0, 1]) bridge.add(M.bridgeShape(false), x, 0.6, 0)
-    bridge.add(track(3), 0, 0.55, 0)
-    const slant = new Shape().add(M.bridgeShape(true), 0, 0.6, 0, Math.PI / 4)
     const hill = new Shape().box(0.55, 0, 0, 1, 1.1, 0.78, '#8a8093', {taper: 0.92}).add(M.portalShape()).add(track(1), -0.5, -0.05, 0)
-    return [
-      item('most', 3, bridge, '#3f9fc7'),
-      item('most na skos', 2, slant, '#3f9fc7'),
-      item('portal', 3, new Shape().add(hill, 0, 0, 0, Math.PI / 2))
-    ]
+    return [item('portal', 3, new Shape().add(hill, 0, 0, 0, Math.PI / 2))]
   }
 }
 GROUPS.wszystko = () => ['bloki', 'uslugi', 'fabryki', 'kurorty', 'wydobycie'].flatMap(g => GROUPS[g]!())

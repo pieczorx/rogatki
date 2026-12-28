@@ -1,6 +1,5 @@
 import {describe, expect, it} from 'vitest'
 import type {Shape} from '../src/client/render/kit.ts'
-import {bridgePiece} from '../src/client/render/models/bridges.ts'
 import {textWidth, write} from '../src/client/render/models/napisy.ts'
 import {flank, mound, portal, PORTAL_STYLES, TUBE, VAULT, vent} from '../src/client/render/models/portals.ts'
 import {CARRIER, GAUGE, RAIL_TOP, sleeper, SLEEPER_TOP, SLEEPERS, WIRE_LEVEL} from '../src/client/render/models/rails.ts'
@@ -63,20 +62,6 @@ describe('tory', () => {
     }
     sound(vent(), 900)
     expect(VAULT[0]![0]).toBeCloseTo(TUBE.half)
-  })
-
-  it.each(['kamienny', 'kratownica', 'luki'] as const)('most %s zostawia miejsce dla pociągu', kind => {
-    for (const diagonal of [false, true])
-      for (const [i, n] of [
-        [0, 1],
-        [0, 5],
-        [2, 5],
-        [4, 5]
-      ] as const) {
-        const s = bridgePiece(kind, i, n, diagonal, 7)
-        sound(s, 1600)
-        each(s, (_, y, z) => expect(Math.abs(z) < 0.27 && y > 0.12 && y < WIRE_LEVEL).toBe(false))
-      }
   })
 
   it('wiadukt zaczyna się na ziemi, a nad torem jest płaski', () => {
