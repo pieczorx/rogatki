@@ -3,7 +3,8 @@ import {hash} from '../../../shared/random.ts'
 import type {Gait} from './anatomy.ts'
 import {B} from './bones.ts'
 import type {Figure} from './figure.ts'
-import type {Pose, Side} from './pose.ts'
+import {CHANNELS, type Pose, type Side} from './pose.ts'
+import {rocking} from './jednoslady.ts'
 
 const {sin, cos, abs, max, min, floor, PI, exp} = Math
 const TAU = PI * 2
@@ -551,9 +552,99 @@ export function activity(p: Pose, kind: Activity, t: number, fig: Figure, seed: 
   }
 }
 
-export const RIDE_HEIGHT: Record<GearId, number> = {hulajnoga: 5.2, rower: 0, sanki: 0, traktorek: 0}
-/** Wysokość siodełka nad ziemią; na hulajnodze się stoi */
-export const SADDLE: Record<GearId, number> = {hulajnoga: 0, rower: 17.5, sanki: 9.5, traktorek: 14.5}
+/** Ile razy wolniej od kół kręcą się korby, a z nimi nogi */
+export const CRANK = 2.4
+
+export interface Seat {
+  how: 'stoi' | 'bokiem' | 'lyzwy' | 'balans' | 'pedaluje' | 'siedzi' | 'buja'
+  /** Wysokość podestu albo siodełka nad ziemią */
+  up: number
+  /** O ile ciało jest za środkiem pojazdu */
+  back?: number
+  /** Pochylenie w przód i ile go dochodzi przy pełnej prędkości */
+  lean?: number
+  rush?: number
+  /** Uchwyt kierownicy: odległość od osi, wznios rąk i zgięcie łokci. Bez `grip` ręce są wolne. */
+  grip?: number
+  arm?: number
+  elbow?: number
+  /** Nogi w przód, w bok i ustawienie stóp */
+  leg?: readonly [number, number, number]
+  /** Jak mocno trzęsie silnik */
+  shake?: number
+  /** Jak mocno kładzie się na zakręcie */
+  bank?: number
+  /** O ile pól podjeżdża w górę w widoku z oczu, żeby łapa leżała na uchwycie, a nie nad nim */
+  meet?: number
+}
+
+export const SEATS: Readonly<Record<GearId, Seat>> = {
+  rolki: {how: 'lyzwy', up: 3.4},
+  deskorolka: {how: 'bokiem', up: 5},
+  hulajnoga: {how: 'stoi', up: 5.2, lean: 0.08, rush: 0.12, grip: 7, arm: 1.18, elbow: 0.42, meet: 0.015},
+  'hulajnoga-pro': {how: 'stoi', up: 7.2, lean: 0.1, rush: 0.16, grip: 7.4, arm: 1.2, elbow: 0.4, meet: 0.015},
+  segway: {how: 'stoi', up: 6, back: 1, lean: 0.03, rush: 0.14, grip: 6.6, arm: 1.1, elbow: 0.35, leg: [0, 0.12, 0], bank: 0.1, meet: 0.02},
+  monocykl: {how: 'balans', up: 22.6, lean: 0.05, rush: 0.1},
+  rower: {how: 'pedaluje', up: 17.5, back: 5, lean: 0.2, rush: 0.12, grip: 6.4, elbow: 0.16, meet: 0.055},
+  miejski: {how: 'pedaluje', up: 17.6, back: 5, lean: 0.06, rush: 0.08, grip: 6.4, arm: 1, elbow: 0.24, meet: 0.055},
+  tandem: {how: 'pedaluje', up: 17.6, back: 5, lean: 0.16, rush: 0.1, grip: 6.4, elbow: 0.16, bank: 0.2, meet: 0.055},
+  riksza: {how: 'pedaluje', up: 17.6, back: 5, lean: 0.18, rush: 0.08, grip: 6.4, elbow: 0.16, bank: 0.06, meet: 0.055},
+  kolarka: {how: 'pedaluje', up: 20.6, back: 6.6, lean: 0.6, rush: 0.1, grip: 5.8, arm: 1.35, elbow: 0.1, meet: 0.055},
+  sanki: {how: 'siedzi', up: 9.5, back: 5, lean: 0.08, rush: 0.16, grip: 6.4, arm: 1.05, leg: [1.25, 0.22, -0.2], shake: 1, meet: 0.045},
+  traktorek: {
+    how: 'siedzi',
+    up: 14.5,
+    back: 3,
+    lean: -0.04,
+    grip: 4,
+    arm: 0.98,
+    leg: [1.25, 0.34, -0.2],
+    shake: 1.6,
+    bank: 0.06,
+    meet: 0.075
+  },
+  komarek: {how: 'siedzi', up: 18, back: 5, lean: 0.1, rush: 0.08, grip: 6.6, elbow: 0.2, leg: [0.85, 0.14, -0.3], shake: 0.8, meet: 0.05},
+  wespa: {
+    how: 'siedzi',
+    up: 15.6,
+    back: 5,
+    lean: 0.02,
+    rush: 0.06,
+    grip: 6.8,
+    elbow: 0.25,
+    leg: [1.05, 0.08, -0.7],
+    shake: 0.4,
+    meet: 0.045
+  },
+  quad: {how: 'siedzi', up: 16.6, back: 5, lean: 0.08, rush: 0.1, grip: 7.6, leg: [0.95, 0.5, -0.4], shake: 0.9, bank: 0.06, meet: 0.045},
+  'skuter-sniezny': {
+    how: 'siedzi',
+    up: 15.2,
+    back: 5,
+    lean: 0.12,
+    rush: 0.14,
+    grip: 7.4,
+    arm: 1.15,
+    leg: [1.1, 0.3, -0.4],
+    shake: 0.8,
+    bank: 0.14,
+    meet: 0.045
+  },
+  motocykl: {
+    how: 'siedzi',
+    up: 14.4,
+    back: 6,
+    lean: -0.12,
+    rush: 0.05,
+    grip: 8.2,
+    arm: 1.5,
+    elbow: 0.12,
+    leg: [1.25, 0.3, 0],
+    shake: 1,
+    meet: 0.03
+  },
+  kon: {how: 'buja', up: 17.8, back: 3, lean: 0.04, grip: 6.2, arm: 1.15, elbow: 0.2, leg: [0.75, 0.34, -0.1], bank: 0.08, meet: 0.045}
+}
 
 /** O ile skręcić rękę do środka, żeby łapa trafiła w uchwyt oddalony od osi o `x` setnych */
 function grip(fig: Figure, x: number): number {
@@ -562,45 +653,167 @@ function grip(fig: Figure, x: number): number {
   return Math.asin(max(-0.7, min(0.85, (from - x) / long)))
 }
 
+/** Uchwyty: jak daleko od osi, na jakiej wysokości i jak daleko z przodu, w setnych pola */
+const BARS: Partial<Record<GearId, readonly [number, number, number]>> = {
+  hulajnoga: [6.8, 29, 8.4],
+  rower: [6.8, 22.6, 1.6],
+  sanki: [6.6, 19, 6.6],
+  traktorek: [3.8, 21.6, 1.6]
+}
+
+/**
+ * Ludzkie ręce mają różną długość, więc sięgają do kierownicy z rachunku, a nie na oko:
+ * trójkąt z ramienia, przedramienia i odległości do uchwytu. Wołać, gdy tułów już stoi w swojej pozie.
+ */
+function holdBars(p: Pose, gear: GearId, fig: Figure, steer: number): void {
+  const bars = BARS[gear]
+  if (!bars) return
+  const {v} = p
+  const at = (bone: number): [number, number] => [fig.pivot[bone * 3 + 1]! * 100, fig.pivot[bone * 3 + 2]! * 100]
+  const spin = (a: number, y: number, z: number): [number, number] => [y * cos(a) - z * sin(a), y * sin(a) + z * cos(a)]
+  const [root, chest, shoulder, elbow] = [at(B.ROOT), at(B.CHEST), at(B.ARM_L), at(B.HAND_L)]
+  const lean = v[B.ROOT * CHANNELS]!
+  const all = lean + v[B.CHEST * CHANNELS]!
+  const waist = spin(lean, chest[0] - root[0], chest[1] - root[1])
+  const up = spin(all, shoulder[0] - chest[0], shoulder[1] - chest[1])
+  const [x, y, z] = bars
+  both(s => {
+    const dy = y - (root[0] + v[B.ROOT * CHANNELS + 4]! + waist[0] + up[0])
+    const dz = z + steer * s * 1.4 - (root[1] + v[B.ROOT * CHANNELS + 5]! + waist[1] + up[1])
+    const side = abs(fig.pivot[B.ARM_L * 3]!) * 100 - x
+    const [ly, lz] = spin(-all, dy, dz)
+    const [a, b] = [shoulder[0] - elbow[0], elbow[0] - fig.hold[1] * 100]
+    const far = min(a + b - 0.2, max(abs(a - b) + 0.5, Math.hypot(ly, lz, side)))
+    const bend = Math.acos(max(-1, min(1, (far * far - a * a - b * b) / (2 * a * b))))
+    const fwd = Math.atan2(lz, -ly) - Math.atan2(b * sin(bend), a + b * cos(bend))
+    const turn = Math.asin(max(-0.7, min(0.85, side / max(5, abs(lz)))))
+    p.arm(s, fwd, -p.rest * max(0, 1 - abs(fwd) * 0.8), bend, 0, turn)
+  })
+}
+
+/** Nogi na pedałach: `f` to faza korby */
+const pedal = (p: Pose, f: number): void =>
+  both(s => void p.leg(s, 0.95 + sin(f) * s * 0.5, 0.06, -0.3 - cos(f) * s * 0.25).shift(s > 0 ? B.LEG_L : B.LEG_R, 0, cos(f) * s * 1.6))
+
 /** Jazda. `f` to faza kół, `speed` 0-1, `steer` skręt -1..1. */
 export function ride(p: Pose, gear: GearId, t: number, f: number, speed: number, steer: number, fig: Figure): void {
+  saddle(p, gear, t, f, speed, steer, fig)
+  if (fig.species === 'czlowiek') holdBars(p, gear, fig, steer)
+}
+
+function saddle(p: Pose, gear: GearId, t: number, f: number, speed: number, steer: number, fig: Figure): void {
+  const {how, up, back = 0, lean = 0, rush = 0, arm = 1.1, elbow = 0.35, leg, shake: engine = 0, ...seat} = SEATS[gear]
   const shake = sin(t * 38) * 0.18 * (0.4 + speed)
-  if (gear === 'hulajnoga') {
-    p.shift(B.ROOT, 0, RIDE_HEIGHT.hulajnoga - 0.4 + sin(t * 3) * 0.15)
-    p.turn(B.ROOT, 0.08 + speed * 0.12, 0.22)
-      .turn(B.CHEST, 0.06, -0.1)
-      .turn(B.HEAD, -0.12, -0.12 + steer * 0.3)
-    p.leg(1, 0.2, -0.05, 0).leg(-1, -0.28, 0.05, 0.1)
-    const hold = grip(fig, 7)
-    both(s => p.arm(s, 1.18, 0, 0.42, 0, hold))
-    mood(p, speed > 0.6 ? 'radosc' : 'luz')
-    return
+  const tilt = lean + speed * rush
+  const lift = up - fig.seat * 100
+  const hold = seat.grip === undefined ? 0 : grip(fig, seat.grip)
+  switch (how) {
+    case 'stoi': {
+      p.shift(B.ROOT, 0, up - 0.4 + sin(t * 3) * 0.15, -back)
+      p.turn(B.ROOT, tilt, leg ? 0 : 0.22)
+        .turn(B.CHEST, 0.06, leg ? 0 : -0.1)
+        .turn(B.HEAD, -0.12, (leg ? 0 : -0.12) + steer * 0.3)
+      if (leg) both(s => p.leg(s, ...leg))
+      else p.leg(1, 0.2, -0.05, 0).leg(-1, -0.28, 0.05, 0.1)
+      both(s => p.arm(s, arm, 0, elbow, 0, hold))
+      mood(p, speed > 0.6 ? 'radosc' : 'luz')
+      return
+    }
+    case 'bokiem': {
+      const sway = sin(t * 2.1) * 0.06
+      p.shift(B.ROOT, 0, up - 0.6 + sin(t * 3) * 0.15)
+      p.turn(B.ROOT, 0.08 + speed * 0.06, 1.2, sway)
+        .turn(B.CHEST, 0.12, -0.3)
+        .turn(B.HEAD, -0.12, -0.75 + steer * 0.3)
+      both(s => {
+        p.leg(s, 0.05, 0.3, 0)
+        p.arm(s, 0.1, 0.7 + s * sway * 3 + speed * 0.3, 0.3, 0.2)
+      })
+      mood(p, speed > 0.6 ? 'radosc' : 'luz')
+      return
+    }
+    case 'lyzwy': {
+      // Odpycha się raz jedną, raz drugą nogą, a stojąc tylko lekko się kołysze
+      const u = t * (2 + speed * 3.4)
+      const k = 0.12 + min(1, speed * 1.6) * 0.88
+      const swing = sin(u) * k
+      p.shift(B.ROOT, -swing * 1.6, up - 0.3 - k * 0.9)
+      p.turn(B.ROOT, 0.08 + speed * 0.24, swing * 0.14, swing * 0.09)
+        .turn(B.CHEST, 0.08, -swing * 0.2)
+        .turn(B.HEAD, -0.14 - speed * 0.14, steer * 0.3 + swing * 0.06)
+      both(s => {
+        const push = max(0, swing * s)
+        p.leg(s, 0.22 * k - push * 0.75, 0.05 + push * 0.42, push * 0.3)
+        p.arm(s, swing * s * 0.95 + 0.1, 0.24, 0.5)
+      })
+      mood(p, speed > 0.5 ? 'radosc' : 'wysilek')
+      return
+    }
+    case 'balans': {
+      const sway = sin(t * 2.7) * 0.07 + sin(t * 4.3) * 0.03
+      p.shift(B.ROOT, sin(f) * 0.3, lift).turn(B.ROOT, tilt, 0, sway)
+      p.turn(B.CHEST, 0.05, 0, -sway * 0.7).turn(B.HEAD, -0.08, steer * 0.3, -sway * 0.6)
+      pedal(p, f)
+      both(s => p.arm(s, 0.1, 1.25 + s * sway * 4, 0.1, 0.25))
+      mood(p, speed > 0.6 ? 'smiech' : 'wysilek')
+      return
+    }
+    case 'pedaluje':
+      p.shift(B.ROOT, sin(f) * 0.35, lift, -back).turn(B.ROOT, tilt, 0, sin(f) * 0.05)
+      p.turn(B.CHEST, 0.16, -sin(f) * 0.06).turn(B.HEAD, -0.12 - tilt * 0.9, steer * 0.3)
+      pedal(p, f)
+      both(s => p.arm(s, arm, 0, elbow, 0, hold))
+      mood(p, 'wysilek', speed)
+      return
+    default: {
+      const rock = how === 'buja' ? rocking(f * CRANK) : 0
+      p.shift(B.ROOT, 0, lift + shake * engine, -back + sin(rock) * (up - 4))
+      p.turn(B.ROOT, tilt + rock)
+      p.turn(B.CHEST, 0.06 + shake * 0.05 - rock * 0.5).turn(B.HEAD, -0.08 + sin(t * 38 + 1) * 0.02, steer * 0.4, shake * 0.08 * engine)
+      both(s => {
+        p.leg(s, ...(leg ?? ([1.2, 0.2, -0.2] as const)))
+        p.arm(s, arm + steer * s * 0.25, 0, elbow, 0, hold)
+      })
+      mood(p, tilt > 0.13 ? 'smiech' : 'radosc', 0.9)
+    }
   }
-  const lift = SADDLE[gear] - fig.seat * 100
-  const hold = grip(fig, gear === 'traktorek' ? 4 : 6.4)
-  if (gear === 'rower') {
-    p.shift(B.ROOT, sin(f) * 0.35, lift, -5).turn(B.ROOT, 0.2 + speed * 0.12, 0, sin(f) * 0.05)
-    p.turn(B.CHEST, 0.16, -sin(f) * 0.06).turn(B.HEAD, -0.3 - speed * 0.08, steer * 0.3)
-    both(s => {
-      p.leg(s, 0.95 + sin(f) * s * 0.5, 0.06, -0.3 - cos(f) * s * 0.25).shift(s > 0 ? B.LEG_L : B.LEG_R, 0, cos(f) * s * 1.6)
-      p.arm(s, 1.1, 0, 0.16, 0, hold)
-    })
-    mood(p, 'wysilek', speed)
-    return
-  }
-  p.shift(B.ROOT, 0, lift + shake * (gear === 'traktorek' ? 1.6 : 1), gear === 'sanki' ? -5 : -3)
-  p.turn(B.ROOT, gear === 'sanki' ? 0.08 + speed * 0.16 : -0.04)
-  p.turn(B.CHEST, 0.06 + shake * 0.05).turn(B.HEAD, -0.08 + sin(t * 38 + 1) * 0.02, steer * 0.4, shake * 0.08)
-  both(s => {
-    p.leg(s, 1.25, gear === 'traktorek' ? 0.34 : 0.22, -0.2)
-    p.arm(s, (gear === 'traktorek' ? 0.98 : 1.05) + steer * s * 0.25, 0, 0.35, 0, hold)
-  })
-  mood(p, gear === 'sanki' && speed > 0.4 ? 'smiech' : 'radosc', 0.9)
 }
 
 // --- Tłum ---
 
-export type Wait = 'stoi' | 'zegarek' | 'telefon' | 'gazeta' | 'walizka' | 'gada' | 'slucha' | 'wyglada' | 'marznie' | 'kawa'
+export type Wait = 'stoi' | 'zegarek' | 'telefon' | 'gazeta' | 'walizka' | 'gada' | 'slucha' | 'wyglada' | 'marznie' | 'kawa' | 'jaskinia'
+
+/** Ktoś, kto dopiero wyszedł z jaskini: słońce razi, własne ręce dziwią, a po głowie wypada się podrapać */
+function caveman(p: Pose, t: number): void {
+  const u = (t % 16) / 4
+  const phase = floor(u)
+  const k = swell(u - phase, 0.16, 0.16)
+  switch (phase) {
+    case 0:
+      // Dłoń nad oczami i rozglądanie się, mrużąc oko
+      p.arm(-1, 0.35 * k, 1.5 * k, 0, 2.4 * k).add(B.HEAD, -0.05 * k, sin((u - phase) * TAU) * 0.55 * k)
+      p.add(B.CHEST, 0.1 * k, sin((u - phase) * TAU) * 0.2 * k)
+      mood(p, 'wysilek', 0.8 * k)
+      break
+    case 1:
+      // Pięć palców. U drugiej ręki też pięć.
+      both(s => p.arm(s, 0.85 * k, 0.06, 1.25 * k, 0, (0.18 + sin(t * 3 + s) * 0.14) * k))
+      p.add(B.HEAD, 0.32 * k, sin(t * 2.2) * 0.22 * k).shift(B.PUPILS, sin(t * 2.2) * 0.5 * k, -0.6 * k)
+      mood(p, 'szok', 0.5 * k)
+      break
+    case 2:
+      p.arm(-1, 0.5 * k, 1.55 * k, 0, (2.25 + sin(t * 20) * 0.12) * k).add(B.HEAD, 0.06 * k, 0.12 * k, -0.18 * k)
+      p.shift(B.PUPILS, -0.5 * k, 0.6 * k)
+      break
+    default:
+      // Coś szczęknęło za plecami
+      p.add(B.HEAD, -0.05 * k, 0.95 * k)
+        .add(B.CHEST, 0, 0.42 * k)
+        .shift(B.ROOT, 0, -0.8 * k)
+      both(s => p.arm(s, 0.25 * k, 0.4 * k, 0.9 * k).leg(s, 0.05 * k, 0.12 * k))
+      mood(p, 'szok', 0.75 * k)
+  }
+}
 
 /** Czekanie na pociąg. Każdy robi swoje, a co jakiś czas wszyscy zerkają na tor (`track` to kierunek toru względem ciała). */
 export function wait(p: Pose, kind: Wait, t: number, seed: number, fig: Figure, track: number): void {
@@ -651,6 +864,9 @@ export function wait(p: Pose, kind: Wait, t: number, seed: number, fig: Figure, 
       mood(p, 'szok', 0.35)
       return
     }
+    case 'jaskinia':
+      caveman(p, t)
+      return
     case 'marznie': {
       const s = sin(t * 34) * 0.05
       both(q => p.arm(q, 0.75, 0, 1.75 + s, 0, 0.75))

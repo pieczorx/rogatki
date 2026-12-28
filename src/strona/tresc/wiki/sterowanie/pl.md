@@ -18,6 +18,7 @@ Jeśli masz zapamiętać jeden klawisz, niech to będzie **E**. Robi to, co akur
 | **W A S D** albo strzałki | Chodzenie i jazda                                                                                                 |
 | **Shift**                 | Bieg                                                                                                              |
 | **E**                     | To, co podpowiada żółty przycisk                                                                                  |
+| **X**                     | Wysiadanie z pociągu, auta i statku; z pociągu także w biegu                                                      |
 | **Tab**                   | Następna podpowiedź                                                                                               |
 | **V**                     | Widok z góry, zza pleców i z oczu                                                                                 |
 | **Q** / **R**             | Obrót widoku                                                                                                      |
@@ -41,6 +42,9 @@ Przeciąganie myszą obraca widok. Gdy patrzysz z oczu, mysz kręci głową, lew
 - **A** i **D** wybierają kierunek na najbliższym rozjeździe. Ten sam klawisz drugi raz znaczy „jednak prosto”.
 - **Spacja** trąbi i przyda się na każdym [przejeździe](@wiki/przejazdy).
 - **T** zmienia kabinę, ale dopiero gdy pociąg stanie.
+- **X** wysiada. Zawsze, także w biegu i jako pasażer, choćby podpowiedź mówiła akurat o czym innym.
+
+Nad każdym twoim pociągiem wisi tabliczka: trzy ludziki i liczba. Żaden wypełniony to pusto, jeden luźno, dwa dużo, a trzy na czerwonym komplet. Ludzi widać też w oknach, dokładnie tylu, ilu jedzie w tym wagonie.
 
 > Pociąg jadący 140 km/h hamuje na jakichś 22 polach, a na mokrych liściach na 35. Stacja się nie przysunie, więc ktoś musi myśleć wcześniej. Padło na ciebie.
 
@@ -48,11 +52,11 @@ W [aucie](@wiki/auta) **spacja** albo **Shift** to hamulec ręczny, a klakson je
 
 ## Telefon i tablet
 
-Połóż kciuk w lewym dolnym rogu, a pojawi się pod nim gałka. Wychylona do końca oznacza bieg. Jeden palec w innym miejscu obraca widok, dwa palce zbliżają i kręcą, a na końcu zbliżenia lądujesz za plecami postaci, potem w jej głowie. Stuknięcie wybiera, buduje i otwiera. W aucie gałka pokazuje, dokąd chcesz jechać, a pedałami auto zajmuje się samo.
+Połóż kciuk w lewym dolnym rogu, a pojawi się pod nim gałka. Wychylona do końca oznacza bieg. Jeden palec w innym miejscu obraca widok, dwa palce zbliżają i kręcą, a na końcu zbliżenia lądujesz za plecami postaci, potem w jej głowie. Stuknięcie wybiera, buduje i otwiera. W pociągu nad nastawnikiem czeka duży przycisk **Wysiądź**. W aucie gałka pokazuje, dokąd chcesz jechać, a pedałami auto zajmuje się samo.
 
 ## DualSense i inne pady
 
-Podłącz, naciśnij cokolwiek, graj. Lewa gałka chodzi, prawa patrzy, **×** robi to, co podpowiedź, **□** trąbi albo krzyczy, **△** otwiera narzędzia, a **L1** i **R1** je przerzucają. W pociągu **R2** to gaz, **L2** hamulec, a **←** **→** wybierają drogę na rozjeździe. **R3** zawraca pociąg albo obraca to, co masz w ręku. **Create** zmienia widok, płytka otwiera mapę, a **Options** pozwala chodzić po wszystkich przyciskach ekranu.
+Podłącz, naciśnij cokolwiek, graj. Lewa gałka chodzi, prawa patrzy, **×** robi to, co podpowiedź, **□** trąbi albo krzyczy, **△** otwiera narzędzia (a w pojeździe wysiada), a **L1** i **R1** je przerzucają. W pociągu **R2** to gaz, **L2** hamulec, a **←** **→** wybierają drogę na rozjeździe. **R3** zawraca pociąg albo obraca to, co masz w ręku. **Create** zmienia widok, płytka otwiera mapę, a **Options** pozwala chodzić po wszystkich przyciskach ekranu.
 
 W Chrome, Edge i Operze na komputerze da się więcej: wejdź w ustawienia i połącz DualSense. Po jednej zgodzie dochodzą spusty, światło i porządne wibracje. Kraksę czuć wtedy dokładnie tak, jak będzie kosztowała.
 

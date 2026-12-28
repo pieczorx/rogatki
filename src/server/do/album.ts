@@ -61,14 +61,21 @@ export function photograph(g: Game, p: Player, stamp: StampId): PageId | undefin
   if (!g.ready(p, 'zdjecie', 900)) refuse('Klisza się przewija')
   const seen = stampsHere(sceneAround(g, p), p.x, p.y, g.time).includes(stamp)
   if (!seen && !(isAnimal(stamp) && couldLive(stamp, g.world, p.x, p.y, g.time))) refuse('Nie zdążyło się załapać na zdjęcie')
-  p.album.push(stamp)
-  g.tell(p, {album: p.album})
   g.earn(p, PHOTO_REWARD)
   g.experience(p, 4)
   g.bump(p, 'zdjecia')
-  const {page} = stampOf(stamp)
-  if (page === 'wydarzenia' && stamp !== 'utknal') g.bump(p, 'sensacje')
+  if (stampOf(stamp).page === 'wydarzenia' && stamp !== 'utknal') g.bump(p, 'sensacje')
   advanceOrders(g, p, o => o.kind === 'zdjecia')
+  return paste(g, p, stamp)
+}
+
+/** Wkleja stempel, którego jeszcze nie ma, i płaci za pełną stronę */
+export function paste(g: Game, p: Player, stamp: StampId): PageId | undefined {
+  if (p.album.includes(stamp)) return undefined
+  p.album.push(stamp)
+  g.tell(p, {album: p.album})
+  g.world.touch('gracz', p)
+  const {page} = stampOf(stamp)
   if (p.pages.includes(page) || !pageStamps(page).every(id => p.album.includes(id))) return undefined
   p.pages.push(page)
   g.tell(p, {pages: p.pages})

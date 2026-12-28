@@ -1,9 +1,11 @@
-import type {Look} from '../../../shared/characters.ts'
+import {type AnimalId, isHuman, type Look} from '../../../shared/characters.ts'
+import {type HumanLook, SLOTS, takeOff} from '../../../shared/ludzie.ts'
 import type {Gait, Rig} from './anatomy.ts'
 import {ANIMAL_KIT} from './animals.ts'
-import {B, BONES} from './bones.ts'
+import {B, BONES, HUMAN_PARENT, PARENT} from './bones.ts'
 import type {Model} from './cast.ts'
 import {Clay, type P3, ringAt} from './clay.ts'
+import {movesOf, sculptHuman} from './ubrania.ts'
 import {putGlasses} from './glasses.ts'
 import {hatOf, type HatMove, putHat} from './hats.ts'
 import {outfitOf, putOutfit} from './outfits.ts'
@@ -29,7 +31,9 @@ export interface Figure {
   hatMove: HatMove | null
   /** Skrzydła pszczoły bzyczą, a peleryna faluje */
   flaps: 'peleryna' | 'skrzydla' | null
-  species: Look['animal']
+  species: AnimalId | 'czlowiek'
+  /** Która kość na której wisi */
+  parents: readonly number[]
 }
 
 export const modelOf = (c: Clay): Model => ({geometry: c.build(), triangles: c.count})
@@ -37,7 +41,9 @@ export const modelOf = (c: Clay): Model => ({geometry: c.build(), triangles: c.c
 const cache = new Map<string, Figure>()
 const MOST = 200
 
-export const lookKey = (l: Look): string => `${l.animal}|${l.fur}|${l.hat}|${l.glasses}|${l.outfit}`
+const bodyKey = (l: HumanLook): string => `${l.body}|${l.skin}|${l.face}|${l.hair}|${l.hairColor}|${l.beard}`
+export const lookKey = (l: Look): string =>
+  isHuman(l) ? `${bodyKey(l)}|${SLOTS.map(s => l.wear[s] ?? '').join('|')}` : `${l.animal}|${l.fur}|${l.hat}|${l.glasses}|${l.outfit}`
 
 /** Czy bryła już jest gotowa; zbudowanie nowej trwa kilka milisekund, więc tłum wchodzi na scenę po kilka osób */
 export const known = (look: Look): boolean => cache.has(lookKey(look))
@@ -140,6 +146,7 @@ export function lighten(c: Clay): Clay {
 
 /** Bryła postaci w ściankach, przed zamianą na siatkę */
 export function sculpt(look: Look): Rig {
+  if (isHuman(look)) return sculptHuman(look)
   const {furs, make} = ANIMAL_KIT[look.animal]
   const hat = hatOf(look.hat)
   const rig = make(furs[look.fur] ?? furs[0], {ears: hat?.ears ?? 0, ...outfitOf(look.outfit)?.dress})
@@ -150,19 +157,23 @@ export function sculpt(look: Look): Rig {
 }
 
 const lenses = new Map<string, Model>()
-/** Same okulary z tej postaci, gdy muszą polecieć osobno */
-export function glassesOf(look: Look): Model {
-  const key = `${look.animal}|${look.glasses}`
-  let made = lenses.get(key)
-  if (!made) {
-    const bare = sculpt({...look, glasses: 'brak', hat: 'brak', outfit: 'brak'})
-    const from = bare.c.facets.length
-    putGlasses(bare, look.glasses)
+/** Ta sama postać bez okularów i same okulary, bo przy wypadku lecą osobno; null, gdy nikt ich nie nosi */
+export function glassesOf(look: Look): {bare: Look; model: Model} | null {
+  const human = isHuman(look)
+  const id = human ? look.wear.oczy : look.glasses === 'brak' ? undefined : look.glasses
+  if (!id) return null
+  const bare: Look = human ? {...look, wear: takeOff(look.wear, 'oczy')} : {...look, glasses: 'brak'}
+  const key = human ? `${look.body}|${look.face}|${id}` : `${look.animal}|${id}`
+  let model = lenses.get(key)
+  if (!model) {
+    // Okulary rysują się po ciele, a przed czapką, więc bez czapki i ubrania są na samym końcu
+    const naked: Look = human ? {...look, wear: {}} : {...look, glasses: 'brak', hat: 'brak', outfit: 'brak'}
+    const worn: Look = human ? {...look, wear: {oczy: id}} : {...look, hat: 'brak', outfit: 'brak'}
     const only = new Clay()
-    only.facets.push(...bare.c.facets.slice(from))
-    lenses.set(key, (made = modelOf(only)))
+    only.facets.push(...sculpt(worn).c.facets.slice(sculpt(naked).c.facets.length))
+    lenses.set(key, (model = modelOf(only)))
   }
-  return made
+  return {bare, model}
 }
 
 /** Stawy w polach i kąt, pod którym ręka mija brzuch */
@@ -177,8 +188,18 @@ export function jointsOf({pivot, torso, shoulder, arm}: Rig): {pivot: Float32Arr
   return {pivot: flat, rest}
 }
 
+/** Co się rusza samo: czapka i to, co wisi na plecach */
+function trimmings(look: Look): Pick<Figure, 'hatMove' | 'flaps' | 'species'> {
+  if (isHuman(look)) {
+    const {hat, flaps} = movesOf(look)
+    const bee = look.wear.calosc === 'outfit:pszczola'
+    return {hatMove: hat, flaps: bee ? 'skrzydla' : flaps ? 'peleryna' : null, species: 'czlowiek'}
+  }
+  const flaps = look.outfit === 'pszczola' ? 'skrzydla' : outfitOf(look.outfit)?.flaps ? 'peleryna' : null
+  return {hatMove: hatOf(look.hat)?.move ?? null, flaps, species: look.animal}
+}
+
 function build(look: Look): Figure {
-  const hat = hatOf(look.hat)
   const rig = sculpt(look)
   const {c, torso, gait} = rig
   let paws: Model | null = null
@@ -203,8 +224,7 @@ function build(look: Look): Figure {
     seat: torso[0]!.y / 100,
     eye: rig.eye.y / 100,
     hold: [rig.hold[0] / 100, rig.hold[1] / 100, rig.hold[2] / 100],
-    hatMove: hat?.move ?? null,
-    flaps: look.outfit === 'pszczola' ? 'skrzydla' : outfitOf(look.outfit)?.flaps ? 'peleryna' : null,
-    species: look.animal
+    ...trimmings(look),
+    parents: isHuman(look) ? HUMAN_PARENT : PARENT
   }
 }

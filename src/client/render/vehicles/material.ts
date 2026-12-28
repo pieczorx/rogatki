@@ -5,7 +5,7 @@ import {RUCH, RUCH_SCALE} from './bryla.ts'
 /**
  * Materiał świata, który umie jeszcze toczyć koła, zapalać lampy i sadzać pasażerów. Każdy człon to jedna kopia
  * (InstancedMesh) z trzema wektorami:
- *   run  = droga w polach, lampy (przód + 4·tył + 16·numer), 1 = schowaj budkę, zapełnienie (+2, gdy jest maszynista)
+ *   run  = droga w polach, lampy (przód + 4·tył + 16·numer), 1 = schowaj budkę, 2 = jest maszynista
  *   mood = okopcenie po kraksie 0-1, otwarcie drzwi (znak to burta), zasilanie 0-1, siła wstrząsu
  *   bend = krzywizna łuku, kwadrat połowy rozstawu wózków
  * Lampa: 0 zgaszona, 1 biała, 2 czerwona.
@@ -58,7 +58,7 @@ else if (${is('oko')} || ${is('powieka')}) {
   schowane = schowane || (${is('oko')} ? !patrzy : patrzy);
 }
 else if (${is('pasazer')}) {
-  schowane = schowane || (rp.z > 1.5 ? run.w < 2.0 : mod(run.w, 2.0) <= rp.z);
+  schowane = schowane || run.w < rp.z;
   transformed.y += sin(uTime * 1.7 + rp.z * 40.0 + position.x * 9.0) * 0.0022;
 }
 else if (${is('drzwi')}) { if (position.z * mood.y > 0.0) transformed.x += rp.x * abs(mood.y); }

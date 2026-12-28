@@ -70,7 +70,7 @@ Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: prz
 - Baner (`server/banery.ts`) powstaje jako szkic, potem jest kupiony, a na końcu zatwierdzony w `/admin`. Ma własny numer i sam pamięta, na której ozdobie wisi. `image` ozdoby ustawia tylko serwer i tylko na zatwierdzoną grafikę.
 - Baner kupuje się na miesiąc, jednorazowo. Czas (`server/banery-czas.ts`) rusza, gdy baner jest i zatwierdzony, i postawiony, i liczy się od zapisanej chwili: `zaMiesiecy(start, liczba wpłat)` z `shared/terminy.ts`, do końca polskiego dnia. Po końcu `tick` zdejmuje baner ze świata, a grafika i miejsce czekają 60 dni na przedłużenie.
 - Zwrot zawsze kosztuje opłatę Stripe, więc sprzedaż banerów ma limity. Wszystkie liczby stoją w `server/limity-banerow.ts`.
-- Listy do właściciela wysyła `server/powiadomienia.ts`, przez `sendLetter` z `server/poczta.ts`.
+- Listy do właściciela wysyła `server/banery-listy.ts`, przez `sendLetter` z `server/poczta.ts`.
 - Nośniki z `catalog/tablice.ts` (każdy typ z `image`) nie kosztują złotówek z gry. Półka otwiera dla nich `openPanel({kind: 'baner', id: 0, type})`, a `postaw` wymaga pola `baner`. Kto stawia ozdoby w inny sposób, musi je pominąć.
 - Bez kluczy (`server/klucze.ts`) przyciski się nie pokazują. Nic nie udaje, że działa.
 - Kupno za prawdziwe pieniądze nigdy nie daje przewagi w grze.
@@ -100,7 +100,7 @@ Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: prz
 | `misje` | `shared/misje.ts`, `do/misje.ts`, `sim/misje.ts`, `cechy/misje.ts`, `panele/Misje.vue` |
 | `miasta` | granice, łączenie miejscowości, zasięg przystanków, `goals.ts`, `ui/Cel.vue`, `sim/towns.ts`, `sim/passengers.ts`, `do/town.ts` |
 | `pogoda` | `shared/skutki.ts`, `sim/pogoda.ts`, `shared/wiatr.ts`, `panele/Kalendarz.vue`, `ui/Zegar.vue` |
-| `kasa` | `api/kasa.ts`, `api/banery.ts`, `banery*.ts`, `poczta.ts`, `powiadomienia.ts`, `zakupy.ts`, `client/grafika.ts`, `shared/ceny.ts`, `catalog/tablice.ts`, `panele/Baner.vue`, strona `/admin` |
+| `kasa` | `api/kasa.ts`, `api/banery.ts`, `banery*.ts`, `zakupy.ts`, `client/grafika.ts`, `shared/ceny.ts`, `catalog/tablice.ts`, `panele/Baner.vue`, strona `/admin` |
 | `konta` | `api/konta.ts`, `konta.ts`, `panele/Konto.vue`, zachęta do konta |
 | `reklamy` | `shared/reklamy.ts`, `client/reklamy.ts`, `cechy/reklamy.ts`, `do/reklamy.ts`, `strona/reklamy.ts`, `strona/klient/google.ts`, `render/billboardy.ts`, `panele/Reklamy.vue`, `ui/PasekReklam.vue`, zgoda na reklamy, CSP w `www.ts` |
 

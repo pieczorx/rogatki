@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {isWear, tryOn} from '../../shared/catalog/rzeczy.ts'
+import {garment} from '../../shared/catalog/ubrania.ts'
 import type {Goods, RegionGoods} from '../../shared/catalog/types.ts'
 import {isRegional} from '../../shared/handel.ts'
 import {profile} from '../profile.ts'
@@ -18,8 +19,8 @@ const obraz = computed((): {klucz: string; ksztalt: () => Shape} | null => {
   if (towar) return isRegional(towar) ? {klucz: `towar:${towar}`, ksztalt: () => goodsShape(towar as RegionGoods)} : null
   if (!id) return null
   if (isWear(id)) {
-    const glowa = !id.startsWith('outfit:')
-    const look = tryOn(glowa ? {...profile.look, outfit: 'brak'} : {...profile.look}, id)
+    const glowa = ['glowa', 'oczy'].includes(garment(id)?.slot ?? '')
+    const look = tryOn(glowa ? {...profile.look, wear: {}} : {...profile.look}, id)
     return {klucz: `strój:${glowa}:${lookKey(look)}`, ksztalt: () => portrait(look, glowa)}
   }
   return hasShape(id) ? {klucz: `rzecz:${id}`, ksztalt: () => itemShape(id)} : null

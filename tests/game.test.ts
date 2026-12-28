@@ -336,7 +336,7 @@ describe('zapis', () => {
 describe('gracz', () => {
   it('ten sam klucz to ta sama postać, a nowa osoba pojawia się we wsi, w której jest co kupić', () => {
     const g = new TestGame()
-    const p = g.join('ala')
+    const p = g.game.join('ala', {name: 'ala', look: null})
     expect(p.money).toBe(START_MONEY)
     g.game.leave(p.id)
     expect(g.join('ala').id).toBe(p.id)

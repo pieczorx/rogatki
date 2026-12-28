@@ -82,7 +82,7 @@ const czekaNaDrezyne = computed(() => moja.value && s.value?.layer === 'rail' &&
     :podtytul="s.layer === 'tram' ? tr('Przystanek tramwajowy poziomu {n}', {n: s.level}) : tr('Stacja poziomu {n}', {n: s.level})"
     :zmiana="moja ? NAME_LIMIT.stacja : undefined"
     :nazywane="{co: {co: 'stacja', level: s.level, served: s.served ?? 0}, dzieje: s}"
-    @nazwij="(name, price) => act({t: 'nazwij-stacje', id, name, price})"
+    @nazwij="(name, price, odmowa) => act({t: 'nazwij-stacje', id, name, price}, odmowa)"
   >
     <template #gora>
       <Scena
