@@ -158,6 +158,9 @@ export interface Session {
 }
 
 const HORN_MS = 400
+const WARM_MS = 2000
+/** Kto nie grał od doby, raczej nie czeka pod drzwiami */
+const WARM_DAY = 86_400_000
 /** Tyle w jednym takcie pracują obserwatoria. Do tego dochodzi najwyżej jedna zaczęta szosa, czyli do czterech milisekund. */
 const SURVEY_MS = 2
 
@@ -498,11 +501,9 @@ export class Game {
   }
 
   #look(s: Session): void {
-    const cx = toChunk(s.player.x)
-    const cy = toChunk(s.player.y)
-    s.center = chunkKey(cx, cy)
+    s.center = chunkAt(s.player.x, s.player.y)
     const wanted = new Set<number>()
-    for (let x = cx - VIEW; x <= cx + VIEW; x++) for (let y = cy - VIEW; y <= cy + VIEW; y++) if (inChunks(x, y)) wanted.add(chunkKey(x, y))
+    this.#view(s.player, key => wanted.add(key))
     for (const key of s.chunks) {
       if (wanted.has(key)) continue
       s.chunks.delete(key)
@@ -514,6 +515,28 @@ export class Game {
       this.watched.set(key, (this.watched.get(key) ?? 0) + 1)
       this.out.player(s.player.id, 'kawalek', this.chunkInfo(key))
     }
+  }
+
+  /**
+   * Przed otwarciem drzwi: po restarcie wszyscy wracają w tej samej sekundzie, więc teren wokół tych, którzy grali
+   * ostatnio, wczytuje się już teraz. Najwyżej `ms`, bo zamknięte drzwi też nikogo nie cieszą.
+   */
+  warm(ms = WARM_MS): void {
+    const until = performance.now() + ms
+    const recent = [...this.world.players.values()].filter(p => this.time - p.seen < WARM_DAY).sort((a, b) => b.seen - a.seen)
+    for (const p of recent) {
+      if (performance.now() > until) return
+      this.#view(p, key => {
+        const {x, y} = chunkOf(key)
+        this.world.chunk(x, y)
+      })
+    }
+  }
+
+  /** Kawałki, które gracz ma mieć u siebie */
+  #view(p: Player, use: (key: number) => void): void {
+    const [cx, cy] = [toChunk(p.x), toChunk(p.y)]
+    for (let x = cx - VIEW; x <= cx + VIEW; x++) for (let y = cy - VIEW; y <= cy + VIEW; y++) if (inChunks(x, y)) use(chunkKey(x, y))
   }
 
   #unwatch(key: number): void {

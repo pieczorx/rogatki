@@ -182,7 +182,7 @@ export class Occupancy {
       this.changed.add(key)
     }
     ride.holds = null
-    for (const signal of [...(ride.grants ?? NONE)]) this.revoke(t, signal)
+    for (const signal of (ride.grants ?? NONE).slice()) this.revoke(t, signal)
     ride.red = ride.defy = ride.plan = null
   }
 

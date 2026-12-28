@@ -107,6 +107,7 @@ export class Hub {
   }
 
   start(): void {
+    this.game.warm()
     this.#lag.enable()
     this.#next = performance.now() + TICK_MS
     this.#loop()

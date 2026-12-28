@@ -305,7 +305,7 @@ async function main(): Promise<void> {
     crowd.spread()
     g.sent.length = 0
     const warm = play(g, crowd, 5 * HZ)
-    console.log(`Pierwsze 5 s:       ${describe(warm.ticks)}`)
+    console.log(`Rozruch, 5 s:       ${describe(warm.ticks)}; wszystkie pociągi ruszają w jednej chwili`)
     if (MEMORY) {
       setFlagsFromString('--expose-gc')
       const gc = runInNewContext('gc') as () => void
@@ -333,10 +333,14 @@ async function main(): Promise<void> {
     store = new Store(file)
     const from = performance.now()
     const world = new TestGame(store, 2026)
-    console.log(`\nStart serwera z bazy: ${(performance.now() - from).toFixed(0)} ms`)
     world.now = g.now
     g = world
+    // Tak samo jak w hub.ts: rozgrzewka i pierwszy takt, zanim ktokolwiek może wejść
+    g.game.time = g.now
+    g.game.warm()
     crowd = new Crowd(g)
+    play(g, crowd, 1)
+    console.log(`\nStart serwera z bazy:     ${(performance.now() - from).toFixed(0)} ms, zanim otworzą się drzwi`)
     // Po restarcie wszyscy łączą się naraz, a potem dochodzi 200 nowych na minutę
     const back = play(g, crowd, 10 * HZ, tick => {
       if (tick < 40) for (let i = tick; i < PLAYERS / 2; i += 40) g.game.welcome(crowd.enter(i).p)
