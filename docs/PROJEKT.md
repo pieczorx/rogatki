@@ -18,7 +18,7 @@ Zasady wzięte z poprzedniej gry: bawi humor i robienie czegoś innym, nudzi gra
 - Teren wynika tylko z ziarna (`src/shared/worldgen.ts`), więc klient liczy go sam, a serwer wysyła wyłącznie to, co ktoś zbudował.
 - Rodzaje pól: ocean, morze, jezioro, rzeka, plaża, łąka, pole, las, wzgórze, góra, szczyt.
 - Wsie i drogi między nimi też są z ziarna. Dzięki drogom przejazdy powstają same, gdy ktoś poprowadzi tory.
-- 20 krain z własną pogodą, roślinami, zwierzętami i towarem. Złoża: drewno, węgiel, ruda, zboże, bursztyn i inne.
+- 20 krain z własną pogodą, roślinami, zwierzętami i towarem. Złoża: drewno, węgiel, ruda, zboże, bursztyn i inne. Drewno, węgiel i zboże bierze każda wieś, dopóki przy tych samych torach nie ma zakładu, który ich potrzebuje.
 - Odkrywanie jest osobne dla każdego gracza. Nieodkryte kawałki przykrywają chmury, odkryte widać na minimapie.
 
 ### Tory

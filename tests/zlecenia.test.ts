@@ -78,6 +78,7 @@ describe('zlecenia', () => {
     const order = waitFor('towar')
     expect(order.place).toEqual({x: line.b.x, y: line.b.y, name: line.b.name})
     expect(order.need).toBeLessThanOrEqual(Math.floor(line.b.cargo.meble))
+    expect(say(order.task)).toBe(`Dostarcz ${order.need} sztuk towaru. Meble kupi ${line.a.name}.`)
     // Mebli nikt tu nie kupi, gdy wszystkie przystanki stoją w jednej miejscowości
     line.a.town = line.b.town
     expect(wisialo().has('towar')).toBe(false)

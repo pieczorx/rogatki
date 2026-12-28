@@ -132,6 +132,9 @@ export default {
   '{miasto}: brakuje {ile}': '{miasto}: {ile} behind',
   'nowy urząd zmieni nazwę za {czas}': 'a new mayor can rename it in {czas}',
 
+  // --- Tablica zleceń ---
+  'Dostarcz {n} sztuk towaru. {towar} kupi {stacja}.': 'Deliver {n} units of goods. {towar}: {stacja} is buying.',
+
   // --- Odpowiedzi serwera ---
   'Nowy burmistrz najpierw uczy się starej nazwy. Zmienisz ją za {czas}.':
     'A new mayor learns the old name first. You can change it in {czas}.',

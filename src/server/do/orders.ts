@@ -1,6 +1,7 @@
 import {fare, RUN_SPEED} from '../../shared/balance.ts'
-import type {Goods} from '../../shared/catalog/types.ts'
+import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
+import {isRegional} from '../../shared/handel.ts'
 import {DAY_MS, yearAt} from '../../shared/climate.ts'
 import type {FindGroup} from '../../shared/finds.ts'
 import {waterOf} from '../../shared/fish.ts'
@@ -10,7 +11,8 @@ import {headTile} from '../../shared/motion.ts'
 import {FLAVORS, FORAGE, GROUPS, MAX_ORDERS, type Order, ORDER_SLOT_MS} from '../../shared/orders.ts'
 import {hash, pick, type Random, sequence} from '../../shared/random.ts'
 import {type Game, refuse} from '../game.ts'
-import {wants} from '../sim/industry.ts'
+import {willBuy} from '../sim/industry.ts'
+import {storeAt} from '../sim/rynek.ts'
 import {specOf} from '../sim/trains.ts'
 import type {Player, Station, Town, Train} from '../types.ts'
 
@@ -38,21 +40,45 @@ function fleetAt(g: Game, p: Player, s: Station): Train[] {
   })
 }
 
+interface Freight {
+  from: Station
+  /** Ile jest tam sztuk, na które ktoś czeka, razem z tymi już w wagonach */
+  lies: number
+  /** Czego jest najwięcej i gdzie najbliżej to wezmą */
+  goods: Goods
+  to: Station
+}
+
 /** Najbliższy przystanek z towarem, na który ktoś przy tych torach czeka. Bez wagonu towarowego nie ma o czym mówić. */
-function freightFor(g: Game, p: Player, s: Station, fleet: readonly Train[]): {from: Station; lies: number} | null {
-  if (!fleet.some(t => t.cars.some(car => vehicle(car.type).cargo))) return null
+function freightFor(g: Game, p: Player, s: Station, fleet: readonly Train[]): Freight | null {
+  const cars = fleet.flatMap(t => t.cars).filter(car => vehicle(car.type).cargo)
+  if (!cars.length) return null
   const home = g.network.component(s.layer, s.x, s.y)
   const linked = [...g.world.stations.values()]
     .filter(o => o.layer === s.layer && g.network.component(o.layer, o.x, o.y) === home)
     .sort((a, b) => distance(a.x, a.y, s.x, s.y) - distance(b.x, b.y, s.x, s.y))
   for (const from of linked) {
+    let top: {goods: Goods; to: Station} | null = null
     let lies = 0
-    for (const [goods, n = 0] of Object.entries(from.cargo) as [Goods, number | undefined][])
-      if (n >= 5 && linked.some(to => to !== from && wants(g, to, goods, from, p.id))) lies += Math.floor(n)
-    if (lies) return {from, lies}
+    // Maszynista wywozi stertę co chwilę, więc liczy się też to, co już z niej wziął
+    const pile = {...from.cargo}
+    for (const {load, from: at} of cars) if (load && at === from.id) pile[load.goods] = (pile[load.goods] ?? 0) + load.amount
+    for (const [goods, n] of Object.entries(pile) as [Goods, number][]) {
+      if (n < 5) continue
+      const to = linked
+        .filter(o => o !== from && willBuy(g, o, goods, from, p))
+        .sort((a, b) => distance(a.x, a.y, from.x, from.y) - distance(b.x, b.y, from.x, from.y))[0]
+      if (!to) continue
+      lies += Math.floor(n)
+      if (!top || n > pile[top.goods]!) top = {goods, to}
+    }
+    if (top) return {from, lies, ...top}
   }
   return null
 }
+
+/** Własny magazyn bierze towar krain za darmo, więc nikt go tam nie „kupi” */
+const ownStore = (g: Game, p: Player, s: Station, goods: Goods): boolean => isRegional(goods) && storeAt(g, s, p, goods) !== null
 
 /** Kartki na tablicy tej stacji. Losuje je zegar, więc odświeżanie nic nie daje, a wisi tylko to, co ta osoba może teraz zrobić. */
 export function ordersAt(g: Game, p: Player, s: Station): Order[] {
@@ -122,16 +148,21 @@ export function ordersAt(g: Game, p: Player, s: Station): Order[] {
       })
   }
   const freight = freightFor(g, p, s, fleet)
-  if (freight)
-    makers.push(() => {
-      const {from, lies} = freight
+  const haul =
+    freight &&
+    (() => {
+      const {from, lies, goods, to} = freight
       // Nie więcej, niż już leży na peronie: na tartak nikt nie będzie czekał z zegarkiem w ręku
       const need = Math.round(clamp(12 + level * 4, 5, Math.min(120, lies)))
       const f = FLAVORS.towar
       add({
         kind: 'towar',
         title: f.title,
-        task: msg(f.task, {n: need}),
+        task: msg(ownStore(g, p, to, goods) ? f.task : 'Dostarcz {n} sztuk towaru. {towar} kupi {stacja}.', {
+          n: need,
+          towar: msg(GOODS[goods].name),
+          stacja: to.name
+        }),
         joke: f.joke,
         need,
         reward: 150 + need * 9,
@@ -139,6 +170,8 @@ export function ordersAt(g: Game, p: Player, s: Station): Order[] {
         place: {x: from.x, y: from.y, name: from.name}
       })
     })
+  // Kto stoi przy stercie towaru i ma go czym zawieźć, ten zawsze widzi, dokąd
+  if (haul && freight.from !== s) makers.push(haul)
   // Szlaban wyłamuje się na przejeździe, więc jakiś musi być w pobliżu
   if (!g.world.crossingGrid.near(s.x, s.y, 40).next().done)
     makers.push(() => {
@@ -199,6 +232,7 @@ export function ordersAt(g: Game, p: Player, s: Station): Order[] {
       add({kind: 'ryby', title: f.title, task: msg(f.task, {n: need}), joke: f.joke, need, reward: 80 * need * more, time: 12 * MINUTE})
     })
   shuffle(makers, random)
+  if (haul && freight.from === s) makers.unshift(haul)
   // Na stacji, z której coś jeździ, zawsze wisi też coś dla kolei
   for (const make of makers) if (out.length < 3) make()
   const concert = concertFor(g, s, linked)

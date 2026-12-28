@@ -46,7 +46,7 @@ What helps is a good destination. A resort, a fair or a monument at the end of t
 
 - Within 14 tiles of it you can buy trains and carriages, use the workshop and take [jobs](@wiki/jak-zarobic) from the board.
 - Homes within 14 tiles pay 15% more rent, because everybody likes to live near a station and complain about the noise.
-- Mines and factories within 7 tiles load their goods here.
+- Mines and factories within 7 tiles load their goods here. Any neighbouring village buys wood, coal and grain until it has had enough. A factory on the same line comes first, and hardly ever has enough.
 - When someone else’s train stops at your station, you get 10% of its tickets.
 - Nobody can be run over on a platform. It is the only place in the world with that guarantee.
 
