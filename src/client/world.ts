@@ -28,7 +28,7 @@ import type {TileView} from '../shared/rail.ts'
 import {frozenIn, standable, swimmable} from '../shared/seasons.ts'
 import {type Deposit, isRock, isWater, Terrain, trackHeight, WorldGen} from '../shared/worldgen.ts'
 import {type LandView, plotAt, plotCorner, plotsUnder} from '../shared/ziemia.ts'
-import {serverNow} from './state.ts'
+import {serverNow, ui} from './state.ts'
 
 export interface ClientChunk {
   key: number
@@ -171,7 +171,7 @@ export class ClientWorld implements TileView, LandView {
     if (this.gen.seed !== seed) this.gen = new WorldGen(seed)
     this.center = null
     for (const key of this.chunks.keys()) this.#drop(key)
-    for (const id of this.players.keys()) this.removePlayer(id)
+    for (const id of this.players.keys()) this.#forget(id)
     for (const id of this.trains.keys()) this.removeTrain(id)
     this.towns.clear()
     for (const id of this.autos.keys()) this.removeAuto(id)
@@ -709,7 +709,15 @@ export class ClientWorld implements TileView, LandView {
     }
   }
 
+  /**
+   * Własna postać zostaje zawsze. Jej ruchu serwer nie odsyła, więc `tx`, `ty` stoją tam, gdzie zaczęła:
+   * po stu polach marszu wyglądałaby na kogoś z daleka i zniknęła, a nikt by jej już nie przywrócił.
+   */
   removePlayer(id: number): void {
+    if (id !== ui.me?.id) this.#forget(id)
+  }
+
+  #forget(id: number): void {
     if (this.players.delete(id)) this.emit('player-gone', id)
   }
 

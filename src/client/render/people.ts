@@ -52,7 +52,7 @@ interface Puppet {
 
 const MAX_FIGURES = 140
 
-/** W tunelu sylwetka przebijałaby całą górę */
+/** Nad pociągiem w tunelu skała się rozchyla, więc sylwetka tylko by przeszkadzała; pieszemu nikt jej nie rozchyli */
 const buried = (x: number, z: number): boolean => {
   const [tx, tz] = [Math.floor(x), Math.floor(z)]
   return isRock(world.kind(tx, tz)) && (world.rail(tx, tz) !== 0 || world.tram(tx, tz) !== 0)
@@ -185,30 +185,32 @@ export class People {
     const seated = new Map<number, number>()
     let builds = 1
     near.forEach(({w}, i) => {
+      const mine = w.info.id === me
+      // Sterowanie słucha `ui.me`, więc własny obraz też: inaczej chodziłby ktoś, kto według opisu dalej siedzi w aucie
+      const {auto, riding} = mine ? ui.me! : w.info
       // W aucie widać auto, a imię kierowcy wisi nad dachem
-      if (w.info.auto != null) return
+      if (auto != null) return
       // Nowy wygląd to kilka milisekund pracy, więc tłum graczy wchodzi po dwie osoby na klatkę
       if (!known(w.info.look) && builds-- <= 0) return
-      const mine = w.info.id === me
       const p = this.#puppet(w, w.info.look)
       const {doing: d, actor} = p
-      d.scale = w.info.riding === null ? big : 1
+      d.scale = riding === null ? big : 1
       d.swims = false
       let seat: Seat | null = null
       let roof: number | null = null
-      if (w.info.riding !== null) {
-        const n = seats.get(w.info.riding) ?? 0
-        seats.set(w.info.riding, n + 1)
+      if (riding !== null) {
+        const n = seats.get(riding) ?? 0
+        seats.set(riding, n + 1)
         // Kto prowadzi, ten siedzi z przodu, choćby wsiadł ostatni
-        const train = world.trains.get(w.info.riding)
+        const train = world.trains.get(riding)
         const drives = train?.driver?.kind === 'gracz' ? train.driver.id : null
-        const at = w.info.id === drives ? 0 : drives === null ? n : n - (seated.get(w.info.riding) ?? 0) + 1
-        if (w.info.id === drives) seated.set(w.info.riding, 1)
+        const at = w.info.id === drives ? 0 : drives === null ? n : n - (seated.get(riding) ?? 0) + 1
+        if (w.info.id === drives) seated.set(riding, 1)
         const place = train && at < 6 ? seatOf(train.cars, at) : null
-        seat = place && this.ride(w.info.riding, place.behind)
+        seat = place && this.ride(riding, place.behind)
         if (!seat || !place) return
         roof = place.how === 'dach' ? place.floor : null
-        this.#sit(p, w, seat, place)
+        this.#sit(p, w, seat, place, world.moving.get(riding)?.motion.v ?? 0)
       } else this.#go(p, w, mine, dt)
       shown.add(w.info.id)
 
@@ -216,13 +218,14 @@ export class People {
       const hidden = inside > HEAD
       if (hidden) d.yaw = yaw + PI
       if (hidden) actor.yaw = d.yaw!
-      const visible = w.info.id !== this.gone && this.#crowd.sees(d.x, d.y, d.z)
+      // Kadr znamy z poprzedniej klatki, a własna postać nie może mrugnąć przy każdym przeskoku kamery
+      const visible = w.info.id !== this.gone && (mine || this.#crowd.sees(d.x, d.y, d.z))
       const far = this.#crowd.far(d.x, d.y, d.z)
       d.far = far > 40
       d.lite = far > this.#crowd.detail * 1.7
       actor.update(dt, d)
       d.ghost = hidden
-      d.trace = mine && inside < 0.05 && this.#eyes < 0.4 && !buried(d.x, d.z)
+      d.trace = mine && inside < 0.05 && this.#eyes < 0.4 && (riding === null || !buried(d.x, d.z))
       cast.dim = far > this.#crowd.shade
       if (visible || hidden) {
         if (!hidden || !seat) actor.draw(cast, d)
@@ -352,7 +355,7 @@ export class People {
   }
 
   /** Jedzie w okrągłym włazie w dachu i widać go do pasa, a na drezynie jedzie na wierzchu */
-  #sit(p: Puppet, w: Walker, s: Seat, place: Seating): void {
+  #sit(p: Puppet, w: Walker, s: Seat, place: Seating, haul: number): void {
     const {doing: d, actor} = p
     d.x = w.x = w.tx = p.lastX = s.x
     d.z = w.y = w.ty = p.lastY = s.y
@@ -361,7 +364,7 @@ export class People {
     d.speed = p.speed = 0
     d.seat = place.how === 'dach' ? 'siedzi' : place.how
     d.half = place.back
-    d.haul = world.moving.get(w.info.riding!)?.motion.v ?? 0
+    d.haul = haul
     d.gear = d.activity = null
     d.run = false
     d.water = null
