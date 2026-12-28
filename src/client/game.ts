@@ -478,11 +478,11 @@ export class Play {
   // --- Polecenia ---
 
   #main(): void {
-    if (ui.tool) {
+    const chosen = ui.prompts[ui.pick] ?? ui.prompts[0]
+    if (ui.tool && chosen?.id !== 'obroc') {
       if (!this.#build.begin()) void this.#build.confirm()
       return
     }
-    const chosen = ui.prompts[ui.pick] ?? ui.prompts[0]
     chosen?.run()
   }
 

@@ -4,7 +4,8 @@ import type {Layer} from '../../shared/rail.ts'
 import type {SignalInfo} from '../../shared/protocol.ts'
 import {planLoop, SIGNAL_COST, signalKey} from '../../shared/semafory.ts'
 import {quoteLand} from '../../shared/ziemia.ts'
-import {lightSignal, semaphoreMast} from '../render/models/signals.ts'
+import {Shape} from '../render/kit.ts'
+import {ARM_AT, lightSignal, semaphoreArm, semaphoreMast} from '../render/models/signals.ts'
 import type {Draft} from '../render/overlay.ts'
 import {signalSpot} from '../render/signals.ts'
 import {facing, ui} from '../state.ts'
@@ -29,6 +30,9 @@ function trackNear(at: Point): Point | null {
   return best
 }
 
+/** Semafor w całości, z opuszczonym ramieniem: taki stanie po kliknięciu */
+const post = (wire: boolean): Shape => (wire ? lightSignal() : new Shape().add(semaphoreMast()).add(semaphoreArm(), ...ARM_AT))
+
 /** W którą stronę toru patrzy teraz semafor: ta z dwóch, która jest bliżej kierunku wybranego przez gracza */
 export function signalDir(mask: number, wanted: Dir): Dir {
   const away = (d: Dir): number => Math.min((d - wanted + 8) % 8, (wanted - d + 8) % 8)
@@ -50,7 +54,7 @@ export const planSignal: Planner<'semafor'> = (_tool, c) => {
   const wire = world.wire(at.x, at.y) !== 0
   const ghost: NonNullable<Draft['ghost']> = {
     key: `semafor${wire}`,
-    shape: wire ? lightSignal : semaphoreMast,
+    shape: () => post(wire),
     x: spot.x,
     y: spot.z,
     z: spot.y,
@@ -83,10 +87,29 @@ export const planPassing: Planner<'mijanka'> = (_tool, c) => {
   const fresh = signals.filter(s => !world.signals.has(signalKey(s.x, s.y, s.dir)))
   const cost = loop.cost - (signals.length - fresh.length) * SIGNAL_COST + land.cost
   const middle = path[Math.floor(path.length / 2)]!
+  const wire = world.wire(at.x, at.y) !== 0
+  const z = signalSpot(middle.x, middle.y, 0).y
+  // Semafory tak samo wyglądają na każdej mijance o tym samym kształcie, więc jeden model starcza na wszystkie podglądy
+  const model = (): Shape => {
+    const all = new Shape()
+    for (const s of signals) {
+      const spot = signalSpot(s.x, s.y, s.dir)
+      all.add(post(wire), spot.x - middle.x - 0.5, spot.y - z, spot.z - middle.y - 0.5, spot.turn)
+    }
+    return all
+  }
   return {
     draft: {
       path: {tiles: path, bad: false},
-      ways: signals.map(s => ({x: s.x, y: s.y, options: [s.dir], chosen: s.dir})),
+      ghost: {
+        key: `mijanka${wire}${signals.map(s => [s.x - middle.x, s.y - middle.y, s.dir]).join()}`,
+        shape: model,
+        x: middle.x + 0.5,
+        y: middle.y + 0.5,
+        z,
+        turn: 0,
+        bad: false
+      },
       text: {x: middle.x, y: middle.y, text: `Mijanka i ${signals.length} semafory · ${zl(cost)}`, bad: false}
     },
     plan: {...EMPTY, cost, length: path.length - 2, land: {cost: land.cost, plots: land.buy.length}},
