@@ -13,7 +13,7 @@ import type {Floats} from './floats.ts'
 import {Shape, WORLD} from './kit.ts'
 import {label} from './labels.ts'
 import {barrierArm, BARRIER_HEIGHT, BARRIERS, carShape, CROSSING_LIGHTS, crossingShape, propShape} from './models/index.ts'
-import {approachSign, bell, BELLS, crossingHut, debris, type Debris, driver, paw, rampHeight, SKEW} from './models/track.ts'
+import {approachSign, bell, BELLS, crossingHut, crossingPosts, debris, type Debris, driver, paw, rampHeight, SKEW} from './models/track.ts'
 import type {Puffs} from './puffs.ts'
 import {Signals} from './signals.ts'
 import {levelOf, stoi} from './tracks.ts'
@@ -226,7 +226,7 @@ export class Crossings {
     if (!p) return
     this.#scene.remove(p.root)
     if (p.hut) this.#scene.remove(p.hut.mesh)
-    stoi.delete(`budka${key}`)
+    stoi.delete(`przejazd${key}`)
     this.#posts.delete(key)
   }
 
@@ -266,6 +266,12 @@ export class Crossings {
     root.rotation.y = turn
     root.add(solid(crossingShape(info.category, info.sign, skew)))
     const away = skew ? SKEW.gates : 0
+    const posts: number[] = []
+    const stand = (x: number, z: number, r: number): void => {
+      const [c, s] = [Math.cos(turn), Math.sin(turn)]
+      posts.push(info.x + 0.5 + x * c + z * s, info.y + 0.5 + z * c - x * s, r)
+    }
+    for (const [x, z, r] of crossingPosts(info.category)) for (const m of [1, -1]) stand(m * x, m * (z + away), r)
     const arms = BARRIERS[info.category].map((b): Arm => {
       const pivot = new Group()
       pivot.position.set(b.x, BARRIER_HEIGHT, b.z + Math.sign(b.z) * away)
@@ -301,6 +307,7 @@ export class Crossings {
         // Pełnowymiarowy zasłaniał z góry sygnalizator, przed którym ostrzega
         sign.scale.setScalar(0.85)
         root.add(sign)
+        stand(sign.position.x, sign.position.z, 0.12)
       })
     let hut: Post['hut'] = null
     if (corner) {
@@ -309,8 +316,9 @@ export class Crossings {
       mesh.rotation.y = corner.turn
       this.#scene.add(mesh)
       hut = {mesh, x: corner.x, y: corner.y}
-      stoi.set(`budka${id}`, [corner.x + 0.5, corner.y + 0.5, 0.45])
+      posts.push(corner.x + 0.5, corner.y + 0.5, 0.45)
     }
+    stoi.set(`przejazd${id}`, posts)
     this.#scene.add(root)
     this.#posts.set(id, {
       info,

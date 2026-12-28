@@ -1,11 +1,13 @@
 import {afterEach, beforeEach, describe, expect, it} from 'vitest'
+import {Scene} from 'three'
+import {Crossings} from '../src/client/render/crossings.ts'
 import {berth, berthAt} from '../src/client/render/pobocze.ts'
 import {signalSpot} from '../src/client/render/signals.ts'
 import {stoi, tracksLayer} from '../src/client/render/tracks.ts'
 import {world} from '../src/client/world.ts'
 import {signalId} from '../src/server/world.ts'
 import {OZDOBA_LIST} from '../src/shared/catalog/ozdoby.ts'
-import {CHUNK, chunkAt, type Dir, DX, DY, type Point} from '../src/shared/geo.ts'
+import {CHUNK, chunkAt, type Dir, DX, DY, type Point, tileKey} from '../src/shared/geo.ts'
 import {isBuildable} from '../src/shared/worldgen.ts'
 import {TestGame} from './pomoc.ts'
 
@@ -130,6 +132,26 @@ describe('drezyna zdjęta z szyn', () => {
     for (let t = 4; t < LONG - 5; t += 0.3) {
       const place = berth(at.x + t, at.y + 0.5, 0, 0.45)!
       expect(floor(at.y + 0.5 + berthAt(place, 1)[1])).toBe(at.y - 1)
+    }
+  })
+
+  it('odjeżdża od rogatek, świateł i znaków przy przejeździe', () => {
+    const at = meadow(2)
+    const cross = {x: at.x + 20, y: at.y}
+    for (let i = 0; i < LONG; i++) g.world.link('rail', at.x + i, at.y, 2)
+    for (let i = -2; i < 2; i++) g.world.link('road', cross.x, at.y + i, 4)
+    for (const dx of [-CHUNK, 0, CHUNK])
+      for (const dy of [-CHUNK, 0, CHUNK]) world.addChunk(g.game.chunkInfo(chunkAt(cross.x + dx, at.y + dy)))
+    for (const c of world.chunks.values()) tracksLayer(c)
+    // Do postawienia rogatek wystarczy scena; reszta potrzebna jest dopiero, gdy coś się dzieje
+    new Crossings(new Scene(), {} as never, {} as never, () => {})
+    for (const category of ['D', 'C', 'B', 'A'] as const) {
+      world.emit('crossing', {...cross, category, sign: false, owner: 1, accidents: 0})
+      const things = [...stoi.values()].flat()
+      expect(stoi.get(`przejazd${tileKey(cross.x, cross.y)}`)!.length / 3, category).toBeGreaterThanOrEqual(2)
+      for (let t = 17; t < 24; t += 0.11)
+        for (const back of [0, Math.PI])
+          expect(room(at.x + 0.5 + t, at.y + 0.5, back, 0.45, things), `${category}, ${t.toFixed(2)}`).toBeGreaterThan(0)
     }
   })
 

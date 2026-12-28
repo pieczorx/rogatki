@@ -62,6 +62,7 @@ export interface Pen {
  */
 export const stoi = new Map<string, readonly number[]>()
 export const tracksKey = (chunk: number): string => `tory${chunk}`
+export const streetsKey = (chunk: number): string => `ulice${chunk}`
 
 const on = (pen: Pen, shape: Shape, k: Knot, side = 0, up = 0, turn = 0): void => {
   const [x, y, z] = beside(k, side, up)

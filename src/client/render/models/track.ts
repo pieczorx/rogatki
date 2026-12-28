@@ -51,6 +51,13 @@ export const BELLS: Record<CrossingCategory, readonly Vec[]> = {
   W: []
 }
 
+/** Co przy przejeździe stoi na ziemi po stronie +Z: x, z i promień. Po drugiej stronie to samo, obrócone o pół obrotu. */
+export const crossingPosts = (category: CrossingCategory): Vec[] => {
+  if (category === 'W') return []
+  const mast: Vec = [MAST_X, MAST_Z, category === 'D' ? 0.06 : 0.17]
+  return BARRIERS[category].length ? [mast, [POST_X, POST_Z, 0.1], [-0.36, POST_Z, 0.03]] : [mast]
+}
+
 /** Krzyż św. Andrzeja: białe ramiona z czerwonymi końcami, przodem do +Z */
 function cross(s: Shape, x: number, y: number, z: number, r: number): void {
   for (const m of [-1, 1]) {

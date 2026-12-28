@@ -13,7 +13,7 @@ import {natureLayer} from './nature.ts'
 import {streetsLayer} from './streets.ts'
 import {terrainMeshes} from './terrain.ts'
 import {borderLayer, townLayer} from './town.ts'
-import {stoi, tracksKey, tracksLayer} from './tracks.ts'
+import {stoi, streetsKey, tracksKey, tracksLayer} from './tracks.ts'
 import {landLayer} from './ziemia.ts'
 
 /** Co warstwa kawałka dokłada do sceny */
@@ -173,6 +173,7 @@ export class Ground {
     discard(this.#scene, [...tile.terrain, ...Object.values(tile.layers).flat()])
     for (const layer of LAYER_NAMES) lamps.drop(`${key}${layer}`)
     stoi.delete(tracksKey(key))
+    stoi.delete(streetsKey(key))
     this.#tiles.delete(key)
   }
 

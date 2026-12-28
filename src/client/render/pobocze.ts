@@ -13,7 +13,7 @@ const VERGE = 0.6
 /** Pół jej szerokości razem z drążkiem */
 const WIDE = 0.22
 /** Najdalej tyle podjedzie po szynach, żeby zejść z nich tam, gdzie jest miejsce */
-const REACH = 0.8
+const REACH = 1.3
 const GAP = 0.03
 
 /** Gdzie odstawić drezynę: 1 to prawa strona toru, a -1 lewa; `along` to kawałek, który najpierw przejedzie po szynach */
