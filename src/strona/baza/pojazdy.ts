@@ -1,0 +1,205 @@
+import {TOOL_LEVEL} from '../../shared/balance.ts'
+import type {Traction, Vehicle} from '../../shared/catalog/types.ts'
+import {vehicleLength} from '../../shared/catalog/types.ts'
+import {UPGRADES, upgradePrice} from '../../shared/catalog/upgrades.ts'
+import {VEHICLE_LIST} from '../../shared/catalog/vehicles.ts'
+import type {Texts} from '../typy.ts'
+import type {Say} from './slowa.ts'
+import type {Fact, Item, Section} from './typy.ts'
+
+/** 14 pól na sekundę to w tej grze 140 km/h */
+export const kmh = (speed: number): number => Math.round((speed * 10) / 5) * 5
+
+const POWER: Record<Traction, Texts> = {
+  reczny: {en: 'Your own arms', pl: 'Mięśnie'},
+  para: {en: 'Steam', pl: 'Para'},
+  spalinowy: {en: 'Diesel', pl: 'Diesel'},
+  elektryczny: {en: 'Overhead wire', pl: 'Prąd z drutu'},
+  hybryda: {en: 'Wire and diesel', pl: 'Prąd i diesel'},
+  wodor: {en: 'Hydrogen', pl: 'Wodór'}
+}
+const OPERATORS: Record<NonNullable<Vehicle['operator']>, Texts> = {
+  polregio: {en: 'Polregio', pl: 'Polregio'},
+  regionalne: {en: 'Regional railways', pl: 'Koleje regionalne'},
+  intercity: {en: 'Long-distance', pl: 'Dalekobieżne'},
+  muzeum: {en: 'Museum', pl: 'Muzeum'},
+  towarowe: {en: 'Freight', pl: 'Towarowe'}
+}
+
+function kindOf(v: Vehicle): Texts {
+  if (v.class === 'towarowy') {
+    switch (v.look.body) {
+      case 'weglarka':
+        return {en: 'open wagon', pl: 'wagon węglarka'}
+      case 'cysterna':
+        return {en: 'tank wagon', pl: 'wagon cysterna'}
+      case 'kryty':
+        return {en: 'covered wagon', pl: 'wagon kryty'}
+      default:
+        return {en: 'flat wagon', pl: 'wagon platforma'}
+    }
+  }
+  if (v.class === 'wagon')
+    return v.look.body === 'wagon-pietrowy' ? {en: 'double-deck carriage', pl: 'wagon piętrowy'} : {en: 'carriage', pl: 'wagon osobowy'}
+  if (v.class === 'lokomotywa') {
+    if (v.traction === 'para') return {en: 'steam locomotive', pl: 'parowóz'}
+    if (v.traction === 'elektryczny') return {en: 'electric locomotive', pl: 'elektrowóz'}
+    return v.traction === 'wodor'
+      ? {en: 'hydrogen locomotive', pl: 'lokomotywa na wodór'}
+      : {en: 'diesel locomotive', pl: 'lokomotywa spalinowa'}
+  }
+  switch (v.look.body) {
+    case 'drezyna':
+      return {en: 'handcar', pl: 'drezyna'}
+    case 'szybki':
+      return {en: 'express train', pl: 'pociąg ekspresowy'}
+    case 'szynobus':
+      return {en: 'railbus', pl: 'szynobus'}
+    default:
+      return v.traction === 'hybryda' ? {en: 'hybrid unit', pl: 'zespół hybrydowy'} : {en: 'electric unit', pl: 'zespół elektryczny'}
+  }
+}
+
+const upgrades =
+  (v: Vehicle) =>
+  (say: Say): Fact[] =>
+    UPGRADES.map(u => ({name: say.game(u.name), value: `${say.game(u.what)}, ${say.zl(upgradePrice(u, v.price))}`}))
+
+function train(v: Vehicle): Item {
+  const alone = v.traction !== undefined
+  return {
+    id: v.id,
+    name: v.name,
+    group: v.class,
+    joke: v.joke,
+    ...(v.model && {real: v.model}),
+    measures: {
+      cena: v.price,
+      poziom: v.level,
+      ...(alone && {predkosc: kmh(v.speed)}),
+      ...(v.seats && {miejsca: v.seats, bilet: v.comfort}),
+      ...(v.pull && {uciag: v.pull}),
+      ...(v.cargo && {ladunek: v.cargo}),
+      dlugosc: Math.round(vehicleLength(v) * 10) / 10
+    },
+    kind: say => say(kindOf(v)),
+    facts: say => [
+      ...(v.traction ? [{name: say({en: 'Runs on', pl: 'Napęd'}), value: say(POWER[v.traction])}] : []),
+      ...(v.operator ? [{name: say({en: 'Shelf in the shop', pl: 'Półka w sklepie'}), value: say(OPERATORS[v.operator])}] : []),
+      ...(v.look.sections > 1 ? [{name: say({en: 'Sections', pl: 'Człony'}), value: say.number(v.look.sections)}] : []),
+      ...(alone && v.price ? upgrades(v)(say) : [])
+    ],
+    marks: say => [
+      ...(v.seats ? [{text: say({en: 'Carries passengers', pl: 'Wozi ludzi'}), ok: true}] : []),
+      ...(v.cargo ? [{text: say({en: 'Carries goods', pl: 'Wozi towary'}), ok: true}] : []),
+      ...(alone && v.traction !== 'reczny' && v.class === 'lokomotywa'
+        ? [{text: say({en: 'Carries passengers', pl: 'Wozi ludzi'}), ok: false}]
+        : []),
+      ...(alone
+        ? [{text: say({en: 'Runs without wires', pl: 'Jedzie bez drutu'}), ok: v.traction !== 'elektryczny'}]
+        : [{text: say({en: 'Moves by itself', pl: 'Jedzie sam'}), ok: false}]),
+      ...(alone ? [{text: say({en: 'Pulls carriages', pl: 'Ciągnie wagony'}), ok: v.pull > 0}] : [])
+    ],
+    how: say =>
+      v.id === 'drezyna'
+        ? [
+            {name: say({en: 'Lay some track and put a station at each end.', pl: 'Połóż tor i postaw na nim dwie stacje.'})},
+            {name: say({en: 'The handcar turns up by itself, free of charge.', pl: 'Drezyna przyjedzie sama i nic nie kosztuje.'})}
+          ]
+        : [
+            ...(v.level > 1 ? [{name: say({en: 'Reach level {n}.', pl: 'Dojdź do poziomu {n}.'}, {n: v.level})}] : []),
+            ...(v.traction === 'elektryczny'
+              ? [
+                  {
+                    name: say(
+                      {
+                        en: 'Hang overhead wire above the track. The tool unlocks at level {n}.',
+                        pl: 'Powieś drut nad torem. Narzędzie masz od poziomu {n}.'
+                      },
+                      {n: TOOL_LEVEL.trakcja}
+                    )
+                  }
+                ]
+              : []),
+            {
+              name: alone
+                ? say({en: 'Buy it at any railway station for {n:zl}.', pl: 'Kup na dowolnej stacji kolejowej za {n:zl}.'}, {n: v.price})
+                : say(
+                    {en: 'Stop your train at a station and couple it on for {n:zl}.', pl: 'Zatrzymaj pociąg na stacji i doczep za {n:zl}.'},
+                    {n: v.price}
+                  )
+            }
+          ],
+    guides: [
+      'pociagi-i-wagony',
+      ...(v.traction === 'elektryczny' ? ['tunele-i-trakcja'] : []),
+      v.cargo ? 'handel-miedzy-krainami' : 'maszynisci'
+    ]
+  }
+}
+
+/** Tramwaje bez miasta są nasze własne */
+const OURS = 'Rogatki'
+
+function tram(v: Vehicle): Item {
+  const {city = OURS} = v
+  return {
+    ...train(v),
+    group: city === OURS ? 'wynalazki' : city === 'Łódź' ? 'lodz' : v.country ? 'swiat' : 'polska',
+    ...(city !== OURS && {flag: (v.country ?? 'pl').toLowerCase()}),
+    kind: say => {
+      const where = say.game(city)
+      return city === OURS
+        ? say({en: 'tram of our own invention', pl: 'tramwaj naszego pomysłu'})
+        : say({en: 'tram, {city}', pl: 'tramwaj, {city}'}, {city: where})
+    },
+    facts: say => [
+      ...(city !== OURS ? [{name: say({en: 'City', pl: 'Miasto'}), value: say.game(city)}] : []),
+      ...(v.look.sections > 1 ? [{name: say({en: 'Sections', pl: 'Człony'}), value: say.number(v.look.sections)}] : []),
+      ...upgrades(v)(say)
+    ],
+    marks: say => [
+      {text: say({en: 'Carries passengers', pl: 'Wozi ludzi'}), ok: true},
+      {text: say({en: 'Couples with its twin', pl: 'Łączy się z takim samym'}), ok: v.pull > 0},
+      {text: say({en: 'Double-decker', pl: 'Piętrowy'}), ok: v.look.body === 'tramwaj-pietrowy'}
+    ],
+    how: say => [
+      ...(v.level > 1 ? [{name: say({en: 'Reach level {n}.', pl: 'Dojdź do poziomu {n}.'}, {n: v.level})}] : []),
+      {name: say({en: 'Lay tram track in town and add a tram stop.', pl: 'Połóż w mieście tory tramwajowe i postaw przystanek.'})},
+      {name: say({en: 'Buy it at the stop for {n:zl}.', pl: 'Kup na przystanku za {n:zl}.'}, {n: v.price})}
+    ],
+    guides: ['tramwaje', 'pociagi-i-wagony']
+  }
+}
+
+export const trains = (): Section => ({
+  id: 'pociagi',
+  slug: {en: 'trains', pl: 'pociagi'},
+  groups: [
+    {id: 'zespol', name: {en: 'Complete trains', pl: 'Całe pociągi'}},
+    {id: 'lokomotywa', name: {en: 'Locomotives', pl: 'Lokomotywy'}},
+    {id: 'wagon', name: {en: 'Carriages', pl: 'Wagony osobowe'}},
+    {id: 'towarowy', name: {en: 'Freight wagons', pl: 'Wagony towarowe'}}
+  ],
+  measures: ['cena', 'poziom', 'predkosc', 'miejsca', 'bilet', 'uciag', 'ladunek', 'dlugosc'],
+  card: ['predkosc', 'miejsca', 'ladunek'],
+  pages: true,
+  items: VEHICLE_LIST.filter(v => v.class !== 'tramwaj').map(train),
+  guides: ['pociagi-i-wagony', 'pierwszy-tor', 'maszynisci']
+})
+
+export const trams = (): Section => ({
+  id: 'tramwaje',
+  slug: {en: 'trams', pl: 'tramwaje'},
+  groups: [
+    {id: 'lodz', name: {en: 'Łódź', pl: 'Łódź'}},
+    {id: 'polska', name: {en: 'Rest of Poland', pl: 'Reszta Polski'}},
+    {id: 'swiat', name: {en: 'Abroad', pl: 'Zagranica'}},
+    {id: 'wynalazki', name: {en: 'Our inventions', pl: 'Wynalazki'}}
+  ],
+  measures: ['cena', 'poziom', 'predkosc', 'miejsca', 'bilet', 'uciag', 'dlugosc'],
+  card: ['predkosc', 'miejsca'],
+  pages: true,
+  items: VEHICLE_LIST.filter(v => v.class === 'tramwaj').map(tram),
+  guides: ['tramwaje', 'pociagi-i-wagony']
+})
