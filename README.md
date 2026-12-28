@@ -8,7 +8,7 @@ Wspólny sandbox w przeglądarce: jeden świat dla wszystkich, tory, pociągi, a
 
 |                                                 |                                                   |
 | ----------------------------------------------- | ------------------------------------------------- |
-| ![Węzeł drogowy zimową nocą](docs/zrzuty/wezel-noca.jpg) | ![Tłum w strojach z ciucholandu](docs/zrzuty/stroje.jpg) |
+| ![Węzeł drogowy zimową nocą](docs/zrzuty/wezel-noca.jpg) | ![Wybór postaci na starcie](docs/zrzuty/start-gry.jpg) |
 | ![Port ze statkami](docs/zrzuty/port.jpg) | ![Most zwodzony widziany z promu](docs/zrzuty/most-zwodzony.jpg) |
 
 ## Uruchomienie
