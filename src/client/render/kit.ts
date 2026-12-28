@@ -577,7 +577,7 @@ export const {night} = env
 
 const VERTEX_HEAD = /* glsl */ `
 attribute vec4 fx;
-uniform float uTime, uBloom, uAutumn, uBare, uSnow;
+uniform float uTime, uBloom, uAutumn, uBare, uSnow, uDusk;
 uniform vec3 uWind;
 varying vec4 vFx;
 varying vec3 vSpot;
@@ -605,7 +605,7 @@ if (kind == 1.0 || kind == 5.0) {
     : mix(vec3(0.5, 0.16, 0.05), vec3(0.78, 0.5, 0.1), (vHue - 0.72) * 3.5);
   float light = dot(vColor.rgb, vec3(0.3, 0.6, 0.1)) / 0.22;
   vColor.rgb = mix(vColor.rgb, vColor.rgb * vec3(1.25, 1.3, 0.75), uBloom * 0.55);
-  if (kind == 5.0) vColor.rgb = mix(vColor.rgb, mix(vec3(0.98, 0.62, 0.72), vec3(1.0, 0.9, 0.9), vHue) * clamp(light, 0.8, 1.15), smoothstep(0.2, 0.75, uBloom));
+  if (kind == 5.0) vColor.rgb = mix(vColor.rgb, mix(vec3(0.98, 0.62, 0.72), vec3(1.0, 0.9, 0.9), vHue) * clamp(light, 0.8, 1.15) * mix(1.0, 0.42, uDusk), smoothstep(0.2, 0.75, uBloom));
   vColor.rgb = mix(vColor.rgb, fall * clamp(light, 0.6, 1.35), turn);
   vColor.rgb = mix(vColor.rgb, vec3(0.2, 0.14, 0.1) * clamp(light, 0.7, 1.3), uBare * 0.85);
   transformed -= objectNormal * uBare * 0.07;
@@ -677,6 +677,8 @@ export function dress(material: MeshStandardMaterial): MeshStandardMaterial {
     Object.assign(shader.uniforms, {
       uTime: env.time,
       uBloom: env.bloom,
+      // Jasne płatki nocą nie mogą świecić jak neon
+      uDusk: env.night,
       uAutumn: env.autumn,
       uBare: env.bare,
       uSnow: env.snow,

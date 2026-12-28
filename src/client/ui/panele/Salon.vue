@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue'
-import {AUTO_LIST} from '../../../shared/catalog/auta.ts'
+import {AUTO_LIST, type AutoType} from '../../../shared/catalog/auta.ts'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {carsAt, FUELS, marginFor} from '../../../shared/jazda.ts'
 import {autoModel} from '../../render/auta/index.ts'
@@ -38,6 +38,10 @@ const maks = {
   range: Math.max(...NA_SPRZEDAZ.map(a => a.range)),
   acc: Math.max(...NA_SPRZEDAZ.map(a => a.acc))
 }
+
+/** Do setki liczy się tylko tym, które w ogóle ją osiągają */
+const zryw = ({speed, acc}: AutoType): string =>
+  naKmh(speed) < 100 ? `${liczba(speed / acc)} s do pełnej` : `${liczba(10 / acc)} s do setki`
 
 const czeka = ref(false)
 async function kup(): Promise<void> {
@@ -80,7 +84,7 @@ async function kup(): Promise<void> {
           <h3>{{ auto.name }}</h3>
           <p>{{ auto.joke }}</p>
           <Pasek nazwa="Prędkość" :ile="auto.speed" :maks="maks.speed" :napis="`${naKmh(auto.speed)} km/h`" />
-          <Pasek nazwa="Zryw" :ile="auto.acc" :maks="maks.acc" :napis="`${liczba(6.4 / auto.acc)} s do setki`" />
+          <Pasek nazwa="Zryw" :ile="auto.acc" :maks="maks.acc" :napis="zryw(auto)" />
           <Pasek nazwa="Zasięg" :ile="auto.range" :maks="maks.range" :napis="`${liczba(auto.range / 100)} km`" />
           <span class="drobne">
             <span><Ikona znak="osoba" /> {{ auto.seats }}</span>

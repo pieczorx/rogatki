@@ -28,6 +28,6 @@ export const PANELE_NOWE = {
 
 export const skrotyNowe = (): Skrot[] => [
   {id: 'telefon', nazwa: 'Telefon', bryla: 'telefon', panel: 'telefon', licznik: () => ui.me?.unread ?? 0},
-  {id: 'plecak', nazwa: 'Plecak', bryla: 'plecak', panel: 'plecak'},
-  {id: 'auta', nazwa: 'Moje auta', bryla: 'sklep', panel: 'auta'}
+  {id: 'plecak', nazwa: 'Plecak', bryla: 'plecak', panel: 'plecak', gdy: () => Object.keys(ui.me?.items ?? {}).length > 0},
+  {id: 'auta', nazwa: 'Moje auta', bryla: 'auto', panel: 'auta', gdy: () => !!ui.me?.stats.auta}
 ]

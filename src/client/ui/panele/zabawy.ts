@@ -18,7 +18,7 @@ export const skrotyZabaw = (): Skrot[] => [
   {id: 'gesty', nazwa: 'Gesty i rzuty', bryla: 'nastroj', run: () => (party.wheel = !party.wheel), wcisniety: () => party.wheel},
   {id: 'zlecenia', nazwa: 'Zlecenia', bryla: 'zlecenie', panel: 'zlecenia'},
   {id: 'album', nazwa: 'Album', bryla: 'album', panel: 'album'},
-  {id: 'garaz', nazwa: 'Pojazdy', bryla: 'sklep', panel: 'garaz'},
+  {id: 'garaz', nazwa: 'Pojazdy', bryla: 'hulajnoga', panel: 'garaz'},
   {id: 'kalendarz', nazwa: 'Kalendarz', bryla: 'kalendarz', panel: 'kalendarz', tylkoTelefon: true},
   {id: 'zdjecie', nazwa: 'Zdjęcie', bryla: 'oko', run: () => play.photo(), tylkoTelefon: true}
 ]

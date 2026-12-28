@@ -42,6 +42,7 @@ export class Kierowca {
   /** Z góry auto ginie między domami, więc po wsiadaniu kamera sama staje za nim; kto to cofnie, tego gra już nie poprawia */
   #lower = true
   #lowered = false
+  #seated = false
   readonly last: Zajscie = {hit: 0, skid: false}
 
   constructor({flota, traffic}: Miejsce['view'], self: Miejsce['self']) {
@@ -100,9 +101,13 @@ export class Kierowca {
     }
     this.#self.x = a.x
     this.#self.y = a.y
-    if (!wheel.auto && this.drives && this.#lower && ui.view === 'gora') {
-      actions.eyes()
-      this.#lowered = ui.eyes
+    // Wieść, kto prowadzi, bywa późniejsza niż samo wsiadanie, więc kamera czeka na nią, a nie na pierwszą klatkę
+    if (!this.#seated && this.drives) {
+      this.#seated = true
+      if (this.#lower && ui.view === 'gora') {
+        actions.eyes()
+        this.#lowered = ui.eyes
+      }
     } else if (this.#lowered && ui.view === 'gora') this.#lower = this.#lowered = false
     this.#show(a)
     return true
@@ -113,7 +118,7 @@ export class Kierowca {
       actions.eyes()
       actions.eyes()
     }
-    this.#lowered = false
+    this.#lowered = this.#seated = false
     this.#info = null
     this.#flota.mine = null
     wheel.auto = null

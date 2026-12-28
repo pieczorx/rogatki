@@ -21,11 +21,13 @@ export interface Skrot {
   zawsze?: boolean
   /** Na komputerze jest już gdzie indziej, więc widać go tylko w menu telefonu */
   tylkoTelefon?: boolean
+  /** Od kiedy w ogóle jest po co: pusty plecak i garaż bez auta tylko zajmują miejsce */
+  gdy?: () => boolean
 }
 
 const WIDOKI = {gora: 'Widok zza pleców', plecy: 'Widok z oczu', oczy: 'Widok z góry'} as const
 
-export const skroty = (): Skrot[] => [
+const wszystkie = (): Skrot[] => [
   {id: 'widok', nazwa: WIDOKI[ui.view], bryla: 'oko', run: () => actions.eyes(), wcisniety: () => ui.eyes, zawsze: true},
   {id: 'postac', nazwa: 'Postać', bryla: 'osoba', panel: 'postac'},
   ...skrotyNowe(),
@@ -37,6 +39,8 @@ export const skroty = (): Skrot[] => [
   {id: 'czat', nazwa: 'Czat', bryla: 'czat', run: () => (ui.chatOpen = !ui.chatOpen), wcisniety: () => ui.chatOpen},
   {id: 'ustawienia', nazwa: 'Ustawienia', bryla: 'ustawienia', panel: 'ustawienia'}
 ]
+
+export const skroty = (): Skrot[] => wszystkie().filter(s => s.gdy?.() ?? true)
 
 export function uzyj(s: Skrot): void {
   if (s.panel) openPanel({kind: s.panel} as Panel)

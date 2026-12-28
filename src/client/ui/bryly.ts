@@ -1,3 +1,4 @@
+import {autoModel} from '../render/auta/index.ts'
 import {Shape, shade, type Vec} from '../render/kit.ts'
 import {carShape} from '../render/models/index.ts'
 import {itemShape} from '../render/models/rzeczy.ts'
@@ -943,6 +944,7 @@ export const BRYLY = {
   dlon,
   megafon,
   telefon: () => podstawka(nowy(), B.granat, 0.46, 0.46).add(itemShape('telefon'), 0, 0, 0, 0.35, 2),
+  auto: () => podstawka(nowy(), B.asfalt, 0.46, 0.46).add(autoModel('maluch', B.czerwony), 0, 0, 0, 0.5, 1.7),
   plecak: () => podstawka(nowy(), B.trawa, 0.5, 0.5).add(itemShape('stelaz'), 0, 0, 0, 0.3, 1.5)
 } as const satisfies Record<string, () => Shape>
 

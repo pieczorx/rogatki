@@ -40,9 +40,12 @@ const dotyk = matchMedia('(pointer: coarse)').matches
 const poziom = computed(() => ui.me?.level ?? 1)
 const kasa = computed(() => ui.me?.money ?? 0)
 const wolno = (b: BuildingType): boolean => b.level <= poziom.value && b.price! <= kasa.value
-/** Najpierw to, co da się postawić od ręki, a dopiero potem to, na co trzeba jeszcze zwieźć materiały */
+/** Pierwszy budynek to chata z zadania. Potem to, co da się postawić od ręki, a na końcu to, na co trzeba zwieźć materiały. */
 const najlepszy = (z: readonly BuildingType[]): BuildingType | undefined =>
-  z.findLast(b => wolno(b) && !lackOf(b).length) ?? z.findLast(wolno) ?? z[0]
+  (ui.me?.stats.budynki ? undefined : z.find(b => b.id === 'papowka')) ??
+  z.findLast(b => wolno(b) && !lackOf(b).length) ??
+  z.findLast(wolno) ??
+  z[0]
 
 const grupa = computed(() => naSprzedaz.filter(b => b.group === pamiec.grupa))
 const polki = computed((): readonly Polka[] => (pamiec.grupa === 'sklad' ? [] : (POLKI[pamiec.grupa] ?? [])))

@@ -107,7 +107,8 @@ const SHAPES: Record<Kind, string> = {
     float wide = (2.6 + seed.x * 3.4) * uSize;
     p.y = uMid.y;
     at = p + flat_ * position.x * wide + vec3(0.0, (position.y * 0.5 + 0.5) * (0.55 + seed.w * 0.9) * uSize, 0.0);
-    vFade *= smoothstep(0.6, 3.0, far);`
+    // Płaty stoją pionowo, więc z góry widać by było paski, a nie mgłę. Tam wystarcza sama barwa powietrza.
+    vFade *= smoothstep(0.6, 3.0, far) * (1.0 - smoothstep(0.3, 0.5, toCam.y / far));`
 }
 const COLORS: Record<Kind, string> = {
   krople: `c = mix(uSkyLow, vec3(1.0), 0.45) * 1.05; a = 0.34 * (1.0 - vAt.y * 0.75);`,

@@ -231,7 +231,7 @@ export class Puffs {
       p.pool.mesh.setMatrixAt(n, this.#matrix)
       this.#tone.copy(p.color)
       // Rozrzedzony kłąb bierze kolor nieba, więc wygląda, jakby prześwitywał
-      if (p.kind === 'klab' && p.grow > 1) this.#tone.lerp(env.skyLow.value, t * 0.5)
+      if (p.kind === 'klab' && p.grow > 1) this.#tone.lerp(env.skyLow.value, t * 0.5 * (1 - env.night.value * 0.9))
       p.pool.mesh.setColorAt(n, this.#tone)
     }
     for (const p of pools) {
