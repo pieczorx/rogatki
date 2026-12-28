@@ -815,7 +815,7 @@ export const TORS: readonly Wiersz[] = [
     'Bluza w owczej skórze',
     'bluza',
     'wowk',
-    'szary zolty niebieski',
+    'granat zolty niebieski',
     115,
     'ps',
     'Owce jeszcze się nie zorientowały.',
