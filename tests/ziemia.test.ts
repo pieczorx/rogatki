@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest'
 import {BUILDINGS, type BuildingType} from '../src/shared/catalog/buildings.ts'
-import {cellsOf} from '../src/shared/obrys.ts'
+import {Shape} from '../src/client/render/kit.ts'
+import {angleOf, cellsOf} from '../src/shared/obrys.ts'
 import {landPrice, plotAt, plotCorner} from '../src/shared/ziemia.ts'
 import {WorldGen} from '../src/shared/worldgen.ts'
 
@@ -35,5 +36,21 @@ describe('obrys budynku', () => {
     expect(solid(2)).toEqual(['1,1'])
     expect(solid(3)).toEqual(['0,1'])
     expect(cellsOf(type, 0)).toHaveLength(4)
+  })
+  it('obraca pola dokładnie tak, jak rysuje się model, dla każdego budynku z przejazdem', () => {
+    const crooked: BuildingType = {...BUILDINGS.get('papowka')!, id: 'proba-modelu', size: 3, plan: ['#..', '#..', '##.']}
+    for (const type of [crooked, ...[...BUILDINGS.values()].filter(b => b.plan)]) {
+      const mid = type.size / 2
+      // Zamiast modelu słupek na każdej ścianie, obrócony tym samym kodem, którym świat obraca budynki
+      const model = new Shape()
+      for (const c of cellsOf(type, 0)) if (c.solid) model.box(c.x + 0.5 - mid, 0, c.y + 0.5 - mid, 0.4, 1, 0.4, '#ffffff')
+      for (let turn = 0; turn < 4; turn++) {
+        const {position} = new Shape().add(model, mid, 0, mid, angleOf(turn))
+        const walls = new Set<string>()
+        for (let i = 0; i < position.length; i += 3) walls.add(`${Math.floor(position[i]!)},${Math.floor(position[i + 2]!)}`)
+        const cells = cellsOf(type, turn).filter(c => c.solid)
+        expect([...walls].sort(), `${type.id}, obrót ${turn}`).toEqual(cells.map(c => `${c.x},${c.y}`).sort())
+      }
+    }
   })
 })

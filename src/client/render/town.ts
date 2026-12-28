@@ -1,7 +1,8 @@
 import {type BufferGeometry, Mesh, type Object3D} from 'three'
 import {PLOT} from '../../shared/balance.ts'
-import {buildingType} from '../../shared/catalog/buildings.ts'
+import {type BuildingType, buildingType} from '../../shared/catalog/buildings.ts'
 import {CHUNK, type Dir, DX, DY, SIDES, turn as swing} from '../../shared/geo.ts'
+import {angleOf, cellsOf} from '../../shared/obrys.ts'
 import {hash} from '../../shared/random.ts'
 import {isBuildable} from '../../shared/worldgen.ts'
 import {type ClientChunk, world} from '../world.ts'
@@ -64,23 +65,26 @@ function moving(p: Part, x: number, y: number, z: number, turn: number): Mesh {
   return mesh
 }
 
-/** Najniższy i najwyższy punkt gruntu pod budynkiem: na stoku dom stoi na podmurówce równej z najwyższym rogiem */
-export function footing(x: number, y: number, size: number): {low: number; high: number} {
+/** Najniższy i najwyższy punkt gruntu pod ścianami: na stoku budynek stoi na podmurówce równej z najwyższym rogiem */
+export function footing(type: BuildingType, x: number, y: number, turn = 0): {low: number; high: number} {
+  const cells = cellsOf(type, turn)
+  const walls = cells.filter(c => c.solid)
   let [low, high] = [Infinity, -Infinity]
-  for (const [u, v] of [
-    [0.02, 0.02],
-    [size - 0.02, 0.02],
-    [0.02, size - 0.02],
-    [size - 0.02, size - 0.02],
-    [size / 2, size / 2]
-  ] as const) {
-    const h = world.ground(x + u, y + v)
-    low = Math.min(low, h)
-    high = Math.max(high, h)
+  // Daszek stacji nie ma ścian, więc patrzy na wszystko, co ma pod sobą
+  for (const c of walls.length ? walls : cells) {
+    for (const [u, v] of [
+      [0.02, 0.02],
+      [0.98, 0.02],
+      [0.02, 0.98],
+      [0.98, 0.98]
+    ] as const) {
+      const h = world.ground(x + c.x + u, y + c.y + v)
+      low = Math.min(low, h)
+      high = Math.max(high, h)
+    }
   }
   return {low, high}
 }
-
 /** Budynki kawałka razem ze światłem witryn i ruchomymi częściami */
 export function townLayer(c: ClientChunk): Built {
   const batch = new Batch()
@@ -91,17 +95,24 @@ export function townLayer(c: ClientChunk): Built {
   const y0 = c.cy * CHUNK
   for (const b of world.buildings.values()) {
     if (b.x < x0 || b.y < y0 || b.x >= x0 + CHUNK || b.y >= y0 + CHUNK) continue
-    const {size} = buildingType(b.type)
+    const type = buildingType(b.type)
+    const {size} = type
     const seed = hash(b.x, b.y, 13)
     const mid = size / 2
     const corner = b.type === 'kamienica' && b.turn === undefined ? cornerOf(b.x, b.y) : null
     const shape = corner === null ? buildingModel(b.type, seed) : kamienicaRog(seed)
-    // Obrót wybrany przez gracza wygrywa z ulicą
-    const d = b.turn === undefined ? (corner ?? facing(b.x, b.y, size, seed)) : (((4 + 2 * b.turn) % 8) as Dir)
-    const turn = Math.atan2(DX[d], DY[d])
-    const {low, high} = footing(b.x, b.y, size)
+    // Do ulicy obracają się tylko chaty z generatora. Reszta stoi dokładnie tak, jak jej pola, bo pod łukiem jedzie pociąg.
+    const free = b.turn === undefined && !type.plan
+    const d = corner ?? facing(b.x, b.y, size, seed)
+    const turn = free ? Math.atan2(DX[d], DY[d]) : angleOf(b.turn ?? 0)
+    const {low, high} = footing(type, b.x, b.y, b.turn)
     const [x, y, z] = [b.x + mid, high, b.y + mid]
-    if (high - low > 0.03) base.box(x, low - 0.08, z, size - 0.01, high - low + 0.082, size - 0.01, '#a39c90')
+    if (high - low > 0.03) {
+      if (!type.plan) base.box(x, low - 0.08, z, size - 0.01, high - low + 0.082, size - 0.01, '#a39c90')
+      else
+        for (const q of cellsOf(type, b.turn))
+          if (q.solid) base.box(b.x + q.x + 0.5, low - 0.08, b.y + q.y + 0.5, 1, high - low + 0.082, 1, '#a39c90')
+    }
     batch.add(shape, x, y, z, turn)
     const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
     for (const p of spotsOf(shape))

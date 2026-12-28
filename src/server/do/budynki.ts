@@ -161,18 +161,18 @@ function clearSite(g: Game, b: Building): void {
   }
 }
 
-export function construct(g: Game, p: Player, id: string, x: number, y: number, turn?: number): number {
+export function construct(g: Game, p: Player, id: string, x: number, y: number, turn = 0): number {
   const w = g.world
   const type = known(id)
   const price = type.price ?? refuse('Tego nie da się kupić')
   if (type.level > p.level) refuse(`${type.name}: od poziomu ${type.level}`)
-  if (turn !== undefined && !(turn >= 0 && turn < 4)) refuse('Źle obrócone')
+  if (!(turn >= 0 && turn < 4)) refuse('Źle obrócone')
   needNear(p, x + type.size / 2, y + type.size / 2)
   const deposit = type.deposit ? w.deposits.get(tileKey(x, y)) : undefined
   if (type.deposit && (deposit?.resource !== type.deposit || deposit.x !== x || deposit.y !== y)) refuse('To stawia się dokładnie na złożu')
-  needSpace(g, type, x, y, turn ?? 0)
+  needSpace(g, type, x, y, turn)
   if (type.nearWater && !nearWater(g, type, x, y)) refuse('Kurort musi stać nad jeziorem albo morzem')
-  const plots = plotsUnder({type: id, x, y, turn: turn ?? 0})
+  const plots = plotsUnder({type: id, x, y, turn})
   const home = type.deposit ? null : townBy(g, plots, TOWN_REACH)
   if (!home && needsTown(type)) refuse('Za daleko od ludzi. Postaw bliżej wsi albo załóż osadę.')
   needGoods(p, type)
@@ -191,7 +191,7 @@ export function construct(g: Game, p: Player, id: string, x: number, y: number, 
     type: id,
     x,
     y,
-    ...(turn !== undefined && {turn}),
+    turn,
     town: home?.town.id ?? null,
     owner: p.id,
     stock: {},

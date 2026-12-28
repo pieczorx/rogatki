@@ -10,6 +10,9 @@ export interface Cell {
   solid: boolean
 }
 
+/** Obrót modelu wokół pionowej osi; ten sam, którym obracają się pola w `cellsOf` */
+export const angleOf = (turn: number): number => (-turn * Math.PI) / 2
+
 const cache = new Map<string, readonly Cell[]>()
 
 /** Pola budynku względem jego lewego górnego rogu, po obrocie */

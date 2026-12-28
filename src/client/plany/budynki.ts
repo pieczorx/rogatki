@@ -2,7 +2,7 @@ import {PLOT, TOWN_REACH, zl} from '../../shared/balance.ts'
 import {type BuildingType, buildingType} from '../../shared/catalog/buildings.ts'
 import type {Goods} from '../../shared/catalog/types.ts'
 import {type Dir, DX, DY, type Point, tileKey, tileOf} from '../../shared/geo.ts'
-import {cellsOf, fitsUnder} from '../../shared/obrys.ts'
+import {angleOf, cellsOf, fitsUnder} from '../../shared/obrys.ts'
 import {hash} from '../../shared/random.ts'
 import {isBuildable, isRock, isWater, Terrain} from '../../shared/worldgen.ts'
 import {plotsUnder, quotePlots} from '../../shared/ziemia.ts'
@@ -144,8 +144,8 @@ export const planBuilding: Planner<'budynek'> = (tool, c): Idea => {
       shape: () => buildingShape(tool.type, seed),
       x: x + size / 2,
       y: y + size / 2,
-      z: footing(x, y, size).high,
-      turn: (-turn * Math.PI) / 2,
+      z: footing(type, x, y, turn).high,
+      turn: angleOf(turn),
       bad: wrong !== null
     }
   }
