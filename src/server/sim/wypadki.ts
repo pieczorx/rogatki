@@ -19,20 +19,13 @@ import {stluczka, wRuchu} from './tramwaje.ts'
 function nearestOwn(g: Game, p: Player): Building | null {
   let best: Building | null = null
   let near = Infinity
-  const look = (b: Building): void => {
-    if (b.owner !== p.id) return
+  for (const id of g.world.estates.get(p.id) ?? []) {
+    const b = g.world.buildings.get(id)!
     const far = distance(b.x, b.y, p.x, p.y)
-    if (far >= near) return
+    if (far >= near) continue
     near = far
     best = b
   }
-  for (const r of [32, 128, 512]) {
-    for (const id of g.world.buildingGrid.near(p.x, p.y, r)) look(g.world.buildings.get(id)!)
-    // Coś spoza przejrzanego kwadratu może być bliżej tylko wtedy, gdy znaleziony leży dalej niż on sięga
-    if (near <= r) return best
-  }
-  // Dom na drugim końcu świata zdarza się rzadko, więc wszystkie przegląda się dopiero teraz
-  for (const b of g.world.buildings.values()) look(b)
   return best
 }
 
@@ -122,8 +115,6 @@ const GRACE_MS = 600
 /** Szybciej nikt nie chodzi, więc dłuższy skok to przeniesienie */
 const JUMP = 2.5
 
-const last = new WeakMap<Player, {x: number; y: number; safe: number}>()
-
 /** Najbliższy punkt jadącego składu, jeśli ktoś w tym miejscu właśnie nim oberwał */
 function hitBy(g: Game, x: number, y: number, reach: number): {t: Train; angle: number} | null {
   for (const t of g.track.on.get(tileKey(Math.floor(x), Math.floor(y))) ?? []) {
@@ -152,10 +143,10 @@ export const naTorach: ReadonlyMap<number, Player> = walkers
 /** Co takt: kto stoi na torze przed jadącym pociągiem, ten właśnie przestaje */
 export function stepAccidents(g: Game): void {
   walkers.clear()
-  for (const {player: p} of g.sessions.values()) {
+  for (const s of g.sessions.values()) {
+    const {player: p, was} = s
     if (p.riding !== null || p.auto !== null || p.statek !== null) continue
-    const was = last.get(p)
-    if (!was) last.set(p, {x: p.x, y: p.y, safe: g.time + GRACE_MS})
+    if (!was) s.was = {x: p.x, y: p.y, safe: g.time + GRACE_MS}
     else {
       if (Math.abs(was.x - p.x) + Math.abs(was.y - p.y) > JUMP) was.safe = g.time + GRACE_MS
       was.x = p.x
@@ -195,11 +186,13 @@ function shove(g: Game, a: Auto): void {
     const angle = hit.angle + (side * Math.PI) / 2
     const [nx, ny] = [a.x + Math.cos(angle) * 1.6, a.y + Math.sin(angle) * 1.6]
     if (!g.canStand(nx, ny) || g.world.blocked(Math.floor(nx), Math.floor(ny))) continue
+    g.stale(chunkAt(a.x, a.y))
     placeAuto(g, a, nx, ny)
     break
   }
   a.v = 0
   a.angle += 1.1
+  g.stale(chunkAt(a.x, a.y))
   g.autosMoved.add(a)
   for (const p of inside) runOver(g, p, hit.angle, hit.t.motion.v)
 }

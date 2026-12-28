@@ -1,13 +1,14 @@
 import {chunkAt, countDirs, type Dir, DX, DY, hasDir, opposite, type Point, tileKey, turnBetween} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
-import {brakingDistance, headingAt, type Motion, reverse, segmentLength, tileAt} from '../../shared/motion.ts'
+import {brakingDistance, headingAt, headTile, type Motion, reverse, segmentLength, tileAt} from '../../shared/motion.ts'
 import type {SignalInfo} from '../../shared/protocol.ts'
 import {exits, type Layer} from '../../shared/rail.ts'
 import {defaultExit, signalKey, type SignalView} from '../../shared/semafory.ts'
 import type {Game} from '../game.ts'
 import type {Signal, Train} from '../types.ts'
+import {POCIAG, semaforNa} from '../znaki.ts'
 import {firstTouch, overlapped, spread, tow} from './kraksy.ts'
-import {keysUnder, specOf} from './trains.ts'
+import {keysUnder, specOf, stand} from './trains.ts'
 
 export const signalInfo = ({x, y, dir, owner, red}: Signal): SignalInfo => ({x, y, dir, owner, red})
 
@@ -27,7 +28,8 @@ const views = new WeakMap<Game, Record<Layer, SignalView>>()
 export function viewOf(g: Game, layer: Layer): SignalView {
   let both = views.get(g)
   if (!both) {
-    const signal = (x: number, y: number, d: Dir): boolean => g.world.signals.has(signalKey(x, y, d))
+    const {znaki} = g.world
+    const signal = (x: number, y: number, d: Dir): boolean => (znaki.at(x, y) & semaforNa(d)) !== 0
     both = {
       rail: {mask: (x, y) => g.world.rail(x, y), signal},
       tram: {mask: (x, y) => g.world.tram(x, y), signal}
@@ -128,23 +130,23 @@ export interface Halt {
 
 /** Najbliższy semafor, który nie wpuszcza pociągu dalej. Po drodze rezerwuje odcinki za tymi, które wpuszczają. */
 export function nextRed(g: Game, t: Train, brake: number): Halt | null {
-  const {signals} = g.world
-  const trip = g.track.trip(t)
+  const {signals, znaki} = g.world
   if (!signals.size) return null
   const m = t.motion
-  const reach = brakingDistance(m.v, brake) + m.v * 0.4 + 2
-  const ahead = new Set<number>()
-  let {x, y} = tileAt(m, m.seg)
+  const ahead: number[] = []
+  let {x, y} = headTile(m)
   let far = -m.d
   let halt: Halt | null = null
   for (let i = m.seg; i < m.dirs.length; i++) {
     const d = m.dirs[i]!
-    const id = signalKey(x, y, d)
     const length = segmentLength(m, i)
     const room = far + (i === 0 ? 0 : length / 2)
-    if (signals.has(id) && room > -0.05) {
-      ahead.add(id)
-      if (!halt && room < reach && g.track.granted.get(id) !== t && trip.defy !== id) {
+    // Na polach bez semafora, czyli prawie na wszystkich, kończy się na zajrzeniu do tablicy
+    if (znaki.at(x, y) & semaforNa(d) && room > -0.05) {
+      const id = signalKey(x, y, d)
+      ahead.push(id)
+      const reach = brakingDistance(m.v, brake) + m.v * 0.4 + 2
+      if (!halt && room < reach && g.track.granted.get(id) !== t && g.track.trip(t).defy !== id) {
         const by = ask(g, t, id, i)
         if (by) halt = {room: Math.max(0, room - 0.1), by}
       }
@@ -157,15 +159,17 @@ export function nextRed(g: Game, t: Train, brake: number): Halt | null {
   return halt
 }
 
-/** Semafory, które czoło właśnie minęło */
-function passed(g: Game, t: Train, ahead: ReadonlySet<number>): void {
+/** Semafory, które czoło właśnie minęło; `ahead` to te, które ma jeszcze przed sobą */
+export function passed(g: Game, t: Train, ahead: readonly number[]): void {
   const trip = g.track.trip(t)
-  for (const id of g.track.grants(t)) {
-    if (ahead.has(id)) continue
-    g.track.revoke(t, id)
-    trip.guilty = false
+  const grants = g.track.grants(t)
+  if (grants.length) {
+    for (const id of grants.filter(one => !ahead.includes(one))) {
+      g.track.revoke(t, id)
+      trip.guilty = false
+    }
   }
-  if (trip.defy === null || ahead.has(trip.defy)) return
+  if (trip.defy === null || ahead.includes(trip.defy)) return
   trip.guilty = true
   trip.defy = null
 }
@@ -210,24 +214,26 @@ export function releaseTrack(g: Game, t: Train): void {
 export function nextTrain(g: Game, t: Train, brake: number): (Halt & {v: number}) | null {
   const m = t.motion
   const sight = brakingDistance(m.v, brake) * 1.15 + 4
-  let {x, y} = tileAt(m, m.seg)
+  const {znaki} = g.world
+  let {x, y} = headTile(m)
   let far = -m.d
   let bent = 0
   // Skład na dziesięć pól pojawia się na dziesięciu polach, a pytać o niego wystarczy raz
-  const through = new Set<Train>()
+  let through: Set<Train> | null = null
   for (let i = m.seg; far < sight; i++) {
-    for (const o of g.track.on.get(tileKey(x, y)) ?? []) {
-      if (o === t || through.has(o)) continue
-      if (overlapped(t, o)) {
-        through.add(o)
-        continue
+    if (znaki.at(x, y) & POCIAG)
+      for (const o of g.track.on.get(tileKey(x, y)) ?? []) {
+        if (o === t || through?.has(o)) continue
+        if (overlapped(t, o)) {
+          ;(through ??= new Set()).add(o)
+          continue
+        }
+        const v = along(o, x, y, headingAt(m, i) ?? 0)
+        const his = v ? 0 : brakingDistance(o.motion.v, brake)
+        if (i > m.seg) return {room: Math.max(0, far - ODSTEP - his), by: o, v}
+        const touch = firstTouch(g, t, 1)
+        if (touch?.foe === o) return {room: Math.max(0, touch.at - 0.2 - his), by: o, v}
       }
-      const v = along(o, x, y, headingAt(m, i) ?? 0)
-      const his = v ? 0 : brakingDistance(o.motion.v, brake)
-      if (i > m.seg) return {room: Math.max(0, far - ODSTEP - his), by: o, v}
-      const touch = firstTouch(g, t, 1)
-      if (touch?.foe === o) return {room: Math.max(0, touch.at - 0.2 - his), by: o, v}
-    }
     const d = m.dirs[i]
     if (d === undefined) return null
     const into = m.dirs[i - 1]
@@ -288,12 +294,21 @@ function forgetSection(g: Game, id: number): void {
     if (set && !set.size) g.track.watch.delete(key)
   }
   g.track.sections.delete(id)
+  g.track.blocked.delete(id)
 }
 
-function isRed(g: Game, id: number): boolean {
+/** `asked` to semafory, przed którymi ktoś właśnie czeka */
+function isRed(g: Game, id: number, asked: ReadonlySet<number>): boolean {
   if (g.track.granted.has(id)) return false
-  for (const t of g.track.waiting) if (g.track.trip(t).red?.id === id) return true
-  return (g.track.sections.get(id) ?? []).some(key => g.track.on.has(key) || g.track.held.has(key))
+  if (asked.has(id)) return true
+  const {sections, on, held, blocked} = g.track
+  // Kto wjechał na odcinek, stoi na tym samym polu przez kilka pytań z rzędu
+  const known = blocked.get(id)
+  if (known !== undefined && (on.has(known) || held.has(known))) return true
+  const key = sections.get(id)?.find(k => on.has(k) || held.has(k))
+  if (key === undefined) blocked.delete(id)
+  else blocked.set(id, key)
+  return key !== undefined
 }
 
 function relight(g: Game): void {
@@ -302,9 +317,15 @@ function relight(g: Game): void {
   const dirty = new Set<number>()
   for (const key of changed) for (const id of watch.get(key) ?? []) dirty.add(id)
   changed.clear()
+  if (!dirty.size) return
+  const asked = new Set<number>()
+  for (const t of g.track.waiting) {
+    const {red} = g.track.trip(t)
+    if (red) asked.add(red.id)
+  }
   for (const id of dirty) {
     const s = g.world.signals.get(id)
-    const red = isRed(g, id)
+    const red = isRed(g, id, asked)
     if (!s || s.red === red) continue
     s.red = red
     g.out.chunk(chunkAt(s.x, s.y), 'semafor', signalInfo(s))
@@ -332,7 +353,7 @@ function start(g: Game): void {
     const keys = keysUnder(t)
     // Dawniej kilka pociągów mogło stać w sobie. Teraz drugi dostaje własny kawałek toru.
     if (t.motion.v === 0 && keys.some(key => g.track.other(key, t))) spread(g, t)
-    if (!g.track.knows(t)) g.track.stand(t, keys)
+    if (!g.track.knows(t)) stand(g, t)
   }
   for (const s of g.world.signals.values()) survey(g, s)
   g.network.touched.clear()
@@ -411,7 +432,7 @@ function retreat(g: Game, t: Train, foe: Train): boolean {
       t.waitUntil = 0
       const keys: number[] = []
       for (let n: Node = node; n.from; n = n.from) keys.push(tileKey(n.x, n.y))
-      g.track.stand(t, keysUnder(t))
+      stand(g, t)
       g.track.hold(t, keys)
       g.track.trip(t).yields = {to: foe, until: g.time + 90_000}
       g.motionChanged.add(t)

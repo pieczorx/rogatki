@@ -5,7 +5,7 @@ import {msg} from '../shared/i18n/tlumacz.ts'
 import {bodyPrice} from '../shared/ludzie.ts'
 import {distanceToTile, type Motion, poseAt, roomAhead} from '../shared/motion.ts'
 import type {ClientEvents, Drive, Profile, ServerEvents, SocketEvents} from '../shared/protocol.ts'
-import {bytes, readWire} from '../shared/wire.ts'
+import {bytes, openChunk, readWire} from '../shared/wire.ts'
 import {koniecMisji} from './misje.ts'
 import {announce, bite, endRace, lostRod, party, setRace} from './party.ts'
 import {actions, addChat, phone, toast, ui} from './state.ts'
@@ -180,7 +180,7 @@ export function connect(): void {
   })
   s.on('kawalki', (chunks, center) => {
     world.center = center
-    for (const chunk of chunks) world.addChunk(chunk)
+    for (const chunk of chunks) world.addChunk(openChunk(chunk))
   })
   s.on('takt', (motion, packs) => {
     for (const pack of packs) {

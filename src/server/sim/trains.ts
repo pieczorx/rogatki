@@ -9,6 +9,7 @@ import {
   headingAt,
   type Motion,
   reverse,
+  reaches,
   roomAhead,
   segmentLength,
   tileAt,
@@ -20,12 +21,13 @@ import {railState, troubleAt} from '../../shared/seasons.ts'
 import {defaultExit, RIDE_FEE} from '../../shared/semafory.ts'
 import type {Game} from '../game.ts'
 import type {Player, Station, Train} from '../types.ts'
+import {MOST, POCIAG, PRZEJAZD, semaforNa, TLOK} from '../znaki.ts'
 import {bump, forget, lookAhead} from './crossings.ts'
 import {flock} from './events.ts'
 import {barred, closedTo, collide, firstTouch, rescue} from './kraksy.ts'
 import {safest, trips} from './objazd.ts'
 import {stationOf} from './passengers.ts'
-import {crowded, depart, nextRed, nextTrain, viewOf} from './semafory.ts'
+import {crowded, depart, nextRed, nextTrain, passed, viewOf} from './semafory.ts'
 import {limitTorowiska, naPeronie, przedCzolem} from './tramwaje.ts'
 import {naTorach} from './wypadki.ts'
 
@@ -33,15 +35,24 @@ import {naTorach} from './wypadki.ts'
 const RESYNC_TICKS = 30
 
 const specs = new WeakMap<Train, Consist>()
+/** O ten sam pociąg pyta się wiele razy z rzędu */
+let last: Train | null = null
+let lastSpec: Consist | null = null
 
 export function specOf(t: Train): Consist {
+  if (t === last) return lastSpec!
   let spec = specs.get(t)
   if (!spec) specs.set(t, (spec = consistOf(t.cars, t.layer)))
+  last = t
+  lastSpec = spec
   return spec
 }
 
 /** Po zmianie składu trzeba policzyć pociąg od nowa */
-export const refit = (t: Train): void => void specs.delete(t)
+export function refit(t: Train): void {
+  specs.delete(t)
+  last = null
+}
 
 /** Pola, na których stoi pociąg, od czoła do ogona */
 export function tilesUnder(t: Train): Point[] {
@@ -55,12 +66,33 @@ export function tilesUnder(t: Train): Point[] {
   return out
 }
 
-export const keysUnder = (t: Train): number[] => tilesUnder(t).map(p => tileKey(p.x, p.y))
+/** Klucze pól z `tilesUnder` */
+export function keysUnder(t: Train): number[] {
+  const m = t.motion
+  let {x, y} = headTile(m)
+  const out = [tileKey(x, y)]
+  let rest = specOf(t).length - m.d
+  for (let i = m.seg - 1; i >= 0 && rest > 0; i--) {
+    x -= DX[m.dirs[i]!]
+    y -= DY[m.dirs[i]!]
+    out.push(tileKey(x, y))
+    rest -= segmentLength(m, i)
+  }
+  return out
+}
+
+/** Zapisuje na mapach, że pociąg stoi tam, gdzie teraz stoi */
+export function stand(g: Game, t: Train): void {
+  g.track.stand(t, keysUnder(t))
+  g.world.placeTrain(t)
+}
 
 /** Dopisuje do mapy zajętych torów pociąg, który się pojawił, a zdejmuje z niej drezynę bez załogi */
 function settle(g: Game, t: Train): void {
   const off = t.driver === null && t.motion.v === 0 && liftedOff(specOf(t).lead, false, 0)
-  if (!g.track.knows(t) || off !== !g.track.under(t).length) g.track.stand(t, off ? [] : keysUnder(t))
+  if (g.track.fits(t, off)) return
+  g.track.stand(t, off ? [] : keysUnder(t))
+  g.world.placeTrain(t)
 }
 
 export interface Berth {
@@ -158,7 +190,7 @@ export function relocate(g: Game, t: Train, motion: Motion): void {
   g.track.trip(t).yields = null
   t.motion = motion
   t.route = []
-  g.track.stand(t, keysUnder(t))
+  stand(g, t)
   t.status = stationOf(g, t) ? 'stacja' : 'postoj'
   g.world.touch('pociag', t)
   g.out.chunk(chunkAt(to.x, to.y), 'pociagi', [g.trainInfo(t)])
@@ -245,20 +277,46 @@ function secondsTo(far: number, v: number, acc: number, top: number): number {
 
 /** Szuka przejazdów dalej, niż sięga ustalona trasa: zwrotnice zostają otwarte, a na trąbienie jest czas */
 function scout(g: Game, t: Train, speed: number): void {
+  const {znaki} = g.world
   const m = t.motion
   const reach = Math.max(8, speed * WARNING)
-  let at = tileAt(m, m.seg)
+  let {x, y} = headTile(m)
   let heading = headingAt(m, m.seg)
   let planned = 0
   for (let i = m.seg, far = 0; far < reach; i++) {
     let next: Dir | null | undefined = m.dirs[i]
     if (next === undefined && t.driver?.kind === 'maszynista') next = t.route[planned++]
-    else if (next === undefined && heading !== null) next = defaultExit(viewOf(g, t.layer), at.x, at.y, heading, t.steer)
+    else if (next === undefined && heading !== null) next = defaultExit(viewOf(g, t.layer), x, y, heading, t.steer)
     if (next === undefined || next === null) return
-    at = {x: at.x + DX[next], y: at.y + DY[next]}
+    x += DX[next]
+    y += DY[next]
     far += stepLength(next)
     heading = next
-    lookAhead(g, t, at, far, secondsTo(far, m.v, m.acc, speed), speed)
+    if (znaki.at(x, y) & PRZEJAZD) lookAhead(g, t, {x, y}, far, secondsTo(far, m.v, m.acc, speed), speed)
+  }
+}
+
+const SEMAFOR = semaforNa(0)
+
+/**
+ * Co jest na znanej drodze pociągu: most pod nim albo dalej, a przed czołem semafor i cudzy pociąg. Zwykle nie ma nic
+ * i wtedy cały takt obywa się bez dokładnych pytań o każdą z tych rzeczy.
+ */
+function signsOn(g: Game, m: Motion): number {
+  const {znaki} = g.world
+  let {x, y} = m
+  let seen = 0
+  for (let i = 0; ; i++) {
+    const here = znaki.at(x, y)
+    seen |= here & MOST
+    // Pod czołem zawsze stoi ten pociąg, więc liczy się dopiero drugi
+    if (i === m.seg) seen |= here & TLOK
+    else if (i > m.seg) seen |= here & (POCIAG | TLOK)
+    const d = m.dirs[i]
+    if (d === undefined) return seen
+    if (i >= m.seg && here & semaforNa(d)) seen |= SEMAFOR
+    x += DX[d]
+    y += DY[d]
   }
 }
 
@@ -267,7 +325,6 @@ function scout(g: Game, t: Train, speed: number): void {
  * Zwalnia się przed mostem, a rozpędza dopiero, gdy zjedzie z niego ostatni wagon.
  */
 function bridgeLimit(g: Game, t: Train, brake: number, dt: number): number {
-  if (!g.world.bridges.size) return Infinity
   const m = t.motion
   const {length, speed} = specOf(t)
   const reach = brakingDistance(m.v, brake) + m.v * dt + 0.5
@@ -289,6 +346,8 @@ function bridgeLimit(g: Game, t: Train, brake: number, dt: number): number {
   }
   return limit
 }
+
+const NOTHING: readonly number[] = []
 
 export function stepTrain(g: Game, t: Train, dt: number): void {
   const m = t.motion
@@ -320,18 +379,22 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
     // Zapas, żeby zdążyć wyhamować i żeby klient znał drogę na kilka sekund naprzód
     const need = brakingDistance(spec.speed, brake) + 5
     let open = true
-    while (open && roomAhead(m) < need) open = extend(g, t)
+    while (open && !reaches(m, need)) open = extend(g, t)
     if (!open) room = roomAhead(m)
   }
   const tram = t.layer === 'tram'
-  const limit = Math.min(bridgeLimit(g, t, brake, dt), tram ? limitTorowiska(g, t, brake, dt) : Infinity)
+  // Po zmianie kabiny `m` to jeszcze stare położenie, a pytać trzeba już o nową drogę
+  const signs = signsOn(g, t.motion)
+  const limit = Math.min(signs & MOST ? bridgeLimit(g, t, brake, dt) : Infinity, tram ? limitTorowiska(g, t, brake, dt) : Infinity)
   speed = Math.min(speed, limit)
-  const stop = nextRed(g, t, brake)
+  const stop = signs & SEMAFOR ? nextRed(g, t, brake) : null
+  if (!(signs & SEMAFOR) && g.world.signals.size) passed(g, t, NOTHING)
   if (stop && stop.room < room) {
     ;({room, by} = stop)
     red = true
   }
-  const near = auto ? nextTrain(g, t, brake) : null
+  const company = (signs & (POCIAG | TLOK)) !== 0
+  const near = auto && company ? nextTrain(g, t, brake) : null
   if (near) {
     // Za kimś, kto odjeżdża, jedzie się w odstępie; przed kimś, kto stoi albo jedzie z przeciwka, trzeba stanąć
     if (near.v > 1) speed = Math.min(speed, Math.max(1, Math.floor(Math.sqrt(near.v ** 2 + 1.6 * brake * near.room))))
@@ -378,20 +441,20 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
   }
 
   const from = m.seg
-  const touch = firstTouch(g, t, (m.v + m.acc * dt) * dt)
+  const touch = company ? firstTouch(g, t, (m.v + m.acc * dt) * dt) : null
   if (touch) {
     collide(g, t, touch)
-    g.track.stand(t, keysUnder(t))
+    stand(g, t)
     return
   }
-  const passed = advance(m, dt)
-  for (let i = from + 1; i <= from + passed; i++) {
+  const moved = advance(m, dt)
+  for (let i = from + 1; i <= from + moved; i++) {
     const tile = tileAt(m, i)
     const obstacle = g.world.obstacles.get(tileKey(tile.x, tile.y))
     if (obstacle) {
       m.seg = i
       m.d = 0
-      g.track.stand(t, keysUnder(t))
+      stand(g, t)
       bump(g, t, obstacle)
       return
     }
@@ -400,24 +463,24 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
   }
   // Kilka razy na sekundę wystarczy, bo zapas jest dużo dłuższy
   if (wants && (g.tick + t.id) % 3 === 0) scout(g, t, spec.speed)
-  if (passed) {
+  if (moved) {
     trimTail(m, spec.length)
-    g.track.stand(t, keysUnder(t))
+    stand(g, t)
   }
   if ((g.tick + t.id) % RESYNC_TICKS === 0) {
     g.motionChanged.add(t)
-    g.world.touch('pociag', t)
+    g.world.moved('pociag', t)
   }
   if (m.v === 0 && !by && !held) arrive(g, t)
 
-  const riders = g.riders(t)
-  if (riders.length) {
+  if (g.hasRiders(t)) {
+    const riders = g.riders(t)
     const spot = g.trainSpot(t)
     for (const p of riders) {
       g.carry(p, spot.x, spot.y)
-      if (passed) {
+      if (moved) {
         g.explore(p)
-        if (p.id !== t.owner) payForRide(g, t, p, passed)
+        if (p.id !== t.owner) payForRide(g, t, p, moved)
       }
     }
   }
@@ -431,7 +494,7 @@ function halted(g: Game, t: Train, red: boolean): void {
   t.status = status
   g.trainsChanged.add(t)
   g.motionChanged.add(t)
-  g.world.touch('pociag', t)
+  g.world.moved('pociag', t)
 }
 
 function arrive(g: Game, t: Train): void {
@@ -445,7 +508,7 @@ function arrive(g: Game, t: Train): void {
   }
   g.trainsChanged.add(t)
   g.motionChanged.add(t)
-  g.world.touch('pociag', t)
+  g.world.moved('pociag', t)
 }
 
 const PLAN_TRIES = 6
@@ -495,7 +558,7 @@ function dispatch(g: Game, t: Train): boolean {
   trip.plan = null
   if (plan.motion) {
     t.motion = plan.motion
-    g.track.stand(t, keysUnder(t))
+    stand(g, t)
   }
   t.route = plan.route
   t.throttle = 1
@@ -541,6 +604,7 @@ function yielding(g: Game, t: Train, m: Motion, route: readonly Dir[]): Train | 
 /** Zmiana kabiny: tylko na postoju */
 export function turnAround(g: Game, t: Train): void {
   reverse(t.motion, specOf(t).length)
+  g.world.placeTrain(t)
   t.route = []
   g.motionChanged.add(t)
   g.world.touch('pociag', t)

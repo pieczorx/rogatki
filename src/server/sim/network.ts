@@ -1,8 +1,8 @@
 import {type Dir, dirsOf, DX, DY, opposite, stepLength, tileKey, tileOf, turnBetween} from '../../shared/geo.ts'
 import {MinHeap} from '../../shared/heap.ts'
 import {exits, type Layer} from '../../shared/rail.ts'
-import {signalKey} from '../../shared/semafory.ts'
 import type {World} from '../world.ts'
+import {semaforNa} from '../znaki.ts'
 
 /**
  * Które tory są ze sobą połączone. Etykiety liczą się dopiero na pytanie, a dołożony tor tylko je rozszerza,
@@ -228,7 +228,7 @@ export class Network {
     {extra, closed, against}: RouteRules = {},
     most = Infinity
   ): Dir[] | null | 'dalej' {
-    const {signals} = this.#world
+    const {znaki} = this.#world
     if (from.x === to.x && from.y === to.y) return []
     if (this.component(layer, from.x, from.y) !== this.component(layer, to.x, to.y)) return null
     const best = new Map<number, number>()
@@ -252,7 +252,7 @@ export class Network {
         g += (d & 1 ? Math.SQRT2 : 1) + bend * 0.1
         if (extra) g += extra(tileKey(nx, ny))
         if (against) g += against(nx, ny, d)
-        if (signals.size && signals.has(signalKey(nx, ny, opposite(d))) && !signals.has(signalKey(x, y, d))) g += WRONG_WAY
+        if (znaki.at(nx, ny) & semaforNa(opposite(d)) && !(znaki.at(x, y) & semaforNa(d))) g += WRONG_WAY
         x = nx
         y = ny
         if (!n) {

@@ -13,6 +13,7 @@ import {
   krok,
   marznie,
   maPlug,
+  type Ochrona,
   ochronaOf,
   ODSNIEZONE_MS,
   PO_BURZY,
@@ -29,6 +30,14 @@ import {stepKuligi} from './kulig.ts'
 
 const landOf = (g: Game, at: {x: number; y: number}): BiomeId => g.world.biome(Math.floor(at.x), Math.floor(at.y))
 
+const okrycia = new WeakMap<object, Ochrona>()
+/** Kto się przebiera, dostaje nowy `look`, więc ten sam grzeje cały czas tak samo */
+function okrycieOf(look: object): Ochrona {
+  let o = okrycia.get(look)
+  if (!o) okrycia.set(look, (o = ochronaOf(look)))
+  return o
+}
+
 /** O tyle może się spóźniać zegar i łącze gracza */
 export const SPOZNIENIE_MS = 3000
 /**
@@ -36,7 +45,7 @@ export const SPOZNIENIE_MS = 3000
  * więc liczy się szybszy z dwóch: ten teraz i ten sprzed chwili. Inaczej uczciwy gracz odbijałby się od serwera.
  */
 export function krokOf(g: Game, p: Player, ride = p.gear ? gearPace(p.gear, paceAt(g.world, p.x, p.y)) : 1): number {
-  const [land, o, slota] = [landOf(g, p), ochronaOf(p.look), perkOf(p.items, 'slota')]
+  const [land, o, slota] = [landOf(g, p), okrycieOf(p.look), perkOf(p.items, 'slota')]
   const at = (time: number): number => krok(land, time, p.gear, o, p.level, ride, slota)
   return Math.max(at(g.time), at(g.time - SPOZNIENIE_MS))
 }
