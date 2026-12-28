@@ -66,6 +66,9 @@ export const PARENT: readonly number[] = [
   B.HEAD
 ]
 
+/** U człowieka kości ogona trzymają kucyk albo warkocz, więc wiszą na głowie */
+export const HUMAN_PARENT: readonly number[] = PARENT.map((p, i) => (i === B.TAIL1 ? B.HEAD : p))
+
 /** Lewa kość na prawą i odwrotnie */
 export const MIRROR: readonly number[] = Array.from({length: BONES}, (_, i) => {
   const pairs: readonly (readonly [number, number])[] = [

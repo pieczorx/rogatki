@@ -2,6 +2,7 @@ import type {StampId} from '../shared/album.ts'
 import type {Action, ActionResult} from '../shared/protocol.ts'
 import {photograph} from './do/album.ts'
 import {doAutos} from './do/auta.ts'
+import {doBody} from './do/cialo.ts'
 import {doBuildings} from './do/budynki.ts'
 import * as build from './do/build.ts'
 import * as fishing from './do/fishing.ts'
@@ -64,7 +65,8 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     doOzdoby,
     doMisje,
     doKompas,
-    doReklamy
+    doReklamy,
+    doBody
   ]
   for (const run of doers) {
     const result = run(g, p, a)

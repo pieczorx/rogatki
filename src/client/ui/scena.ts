@@ -41,8 +41,8 @@ const SPAN = 26
 const NEAR = 11
 /** Dotąd dobiega postać po „Graj” */
 const FAR = TRACK - 2.6
-/** Tyle świata mieści się w kadrze na wysokość: postać z najwyższą czapką i trochę powietrza */
-const TALL = 0.95 * BODY
+/** Tyle świata mieści się w kadrze na wysokość: wysoka postać z irokezem i trochę powietrza */
+const TALL = 0.86 * BODY
 
 type Consist = readonly string[]
 const TRAINS: readonly Consist[] = [
@@ -134,7 +134,7 @@ export class Scena {
   readonly #stage: Stage
   readonly #cast: Cast
   readonly #actor: Actor
-  readonly #doing: Doing = {x: 0, y: 0.035, z: 0, speed: 0, yaw: 0}
+  readonly #doing: Doing = {x: 0, y: 0.035, z: 0, speed: 0, yaw: 0, wait: 'jaskinia'}
   readonly #arms: Group[] = []
   readonly #lights: Mesh[] = []
   readonly #clouds: {mesh: Object3D; speed: number}[] = []
@@ -455,6 +455,7 @@ export class Scena {
     } else this.#spin = 0
     if (this.#open) {
       this.#gone += dt
+      delete d.wait
       // Za torem postać ogląda się i macha, bo łączenie ze światem potrafi potrwać
       const there = d.z < FAR
       const goes = this.#gone > 0.75 && !there

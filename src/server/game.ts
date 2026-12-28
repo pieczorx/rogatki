@@ -4,7 +4,7 @@ import {EXPLORE_REWARD, levelFor, OFFLINE_MS, RUN_SPEED, SIGHT, START_MONEY, SWI
 import {affordableWear, type Buffs, perkOf, traitOf, wardrobeOfAnimal} from '../shared/catalog/rzeczy.ts'
 import {CHAT_LENGTH, cleanName, type GearId, GEARS, isHuman} from '../shared/characters.ts'
 import {cleanCountry} from '../shared/kraje.ts'
-import {CAVE_WEAR, cleanHuman, DEFAULT_HUMAN} from '../shared/ludzie.ts'
+import {bodyOf, bodyPrice, CAVE_WEAR, cleanHuman, DEFAULT_HUMAN} from '../shared/ludzie.ts'
 import type {WorldEvent} from '../shared/events.ts'
 import {CHUNK, chunkAt, chunkKey, chunkOf, clamp, DX, DY, hasDir, inChunks, inWorld, SIDES, tileKey, toChunk} from '../shared/geo.ts'
 import {bridgeType, bridgeUnder} from '../shared/catalog/mosty.ts'
@@ -969,7 +969,9 @@ export class Game {
     p.name = cleanName(name, p.name)
     const now = isHuman(p.look) ? p.look : DEFAULT_HUMAN
     const wanted = cleanHuman(look, now)
-    p.look = {...wanted, wear: affordableWear(wanted.wear, p.wardrobe, now.wear)}
+    // Kto już zarabia, ten za nowe ciało płaci w lustrze (do/cialo.ts), a nie wchodząc drugi raz do gry
+    const body = bodyOf(bodyPrice(p.level) ? now : wanted)
+    p.look = {...body, wear: affordableWear(wanted.wear, p.wardrobe, now.wear)}
     // Karta otwarta przed nowością nic nie wie o krajach, więc nie może go też skasować
     if (country !== undefined) p.country = cleanCountry(country)
   }

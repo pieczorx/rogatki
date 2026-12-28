@@ -4,6 +4,7 @@
 //   Ludzie: co=sylwetki|karnacje|twarze|fryzury|kolory|zarosty|zestawy albo czlowiek=1 przy każdym innym; cialo=, skora=, twarz=, wlosy=, kolor=, broda=,
 //   ubior=u:tshirt,u:jeansy (dowolne id ubrań), wszyscy=ubior pokazuje zestaw na każdej sylwetce
 //   ruch=idzie|biegnie|siedzi|macha|...   co robią; klatki=8 rozkłada ruch na osie czasu; od=, do= w sekundach
+//   srodek=0.42 na jakiej wysokości patrzy kamera, wysokosc=0.3 odstęp rzędów (małe wartości pokazują same głowy)
 //   obrot=stopnie, kolumny=, noc=1, stoi=1 (zatrzymany czas), blisko=1.3
 import {
   AmbientLight,
@@ -128,6 +129,7 @@ function act(actor: Actor, name: string): Partial<Doing> {
   else if (name.startsWith('sztuczka-')) actor.trick(name.slice(9) as Trick)
   if (name === 'idzie') return {speed: number('szybkosc', 4.2)}
   if (name === 'spacer') return {speed: 0.7}
+  if (name === 'plywa' || name === 'unosi') return {swims: true, y: 0.3, speed: name === 'plywa' ? 2 : 0}
   if (name === 'biegnie') return {speed: 7.5, run: true}
   if (name === 'siedzi') return {seat: 'siedzi'}
   if (name in GEARS) return {gear: name as GearId, speed: 6}
@@ -161,7 +163,9 @@ switch (what) {
     FACES.forEach((name, face) => add(person({face, body: 'zwykla'}, face), name))
     break
   case 'fryzury':
-    keys(HAIRS).forEach((hair, i) => add(person({hair, body: 'zwykla'}, i), HAIRS[hair]))
+    keys(HAIRS)
+      .slice(number('od', 0), number('do', 99))
+      .forEach((hair, i) => add(person({hair, body: 'zwykla'}, i), HAIRS[hair]))
     break
   case 'kolory':
     HAIR_COLORS.forEach((s, hairColor) => add(person({hairColor, body: 'zwykla'}, hairColor), s.name))
@@ -236,7 +240,7 @@ for (let r = 0; r < rows; r++) {
   board.receiveShadow = true
   scene.add(board)
 }
-const middle = -((rows - 1) * tall) / 2 + tall * 0.42
+const middle = -((rows - 1) * tall) / 2 + number('srodek', tall * 0.42)
 const camera = new PerspectiveCamera(14, innerWidth / innerHeight, 1, 60)
 const fit = Math.max((rows * tall) / 2, (columns * wide) / 2 / camera.aspect) / Math.tan((7 * Math.PI) / 180) / number('blisko', 1)
 const pitch = (number('nachylenie', 9) * Math.PI) / 180

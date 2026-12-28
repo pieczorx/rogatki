@@ -1,6 +1,6 @@
 import {isHuman, type Look} from '../../../shared/characters.ts'
 import type {Shape} from '../kit.ts'
-import {B} from './bones.ts'
+import {B, HUMAN_PARENT} from './bones.ts'
 import {STRIDE} from './cast.ts'
 import {Clay, type P3} from './clay.ts'
 import {jointsOf, sculpt} from './figure.ts'
@@ -27,19 +27,22 @@ const bones = new Float32Array(STRIDE)
 
 /** Zastygła postać jako zwykły kształt, do miniatur w szafie. `head` zostawia samą głowę z czapką. */
 export function portrait(look: Look, head: boolean, yaw = 0.42): Shape {
+  const human = isHuman(look)
   const body = sculpt(look)
   const joints = jointsOf(body)
   const pose = new Pose().reset(joints.rest)
   pose.turn(B.HEAD, 0.02, 0, -0.05).arm(1, 0.12, 0.05, 0.3).arm(-1, -0.05, 0.12, 0.25)
   mood(pose, 'radosc')
   // Semafor pokazuje „wolna droga”, bo na baczność wystawałby z kadru
-  const semaphore = isHuman(look) ? look.wear.glowa === 'hat:semafor' : hatOf(look.hat)?.move === 'semafor'
+  const semaphore = human ? look.wear.glowa === 'hat:semafor' : hatOf(look.hat)?.move === 'semafor'
   if (semaphore) pose.turn(B.SPIN, 0, 0, -0.7)
-  rig(bones, 0, joints.pivot, pose, {x: 0, y: 0, z: 0, yaw, scale: 100})
+  rig(bones, 0, joints.pivot, pose, {x: 0, y: 0, z: 0, yaw, scale: 100}, false, human ? HUMAN_PARENT : undefined)
   const out = new Clay()
   for (const f of body.c.facets) {
     const skins = f.p.map(p => f.skin(p))
-    if (head && !HEAD.has(skins[0]![0])) continue
+    const bone = skins[0]![0]
+    // Człowiek ma na kościach ogona kucyk, więc należy do głowy
+    if (head && !HEAD.has(bone) && !(human && bone >= B.TAIL1 && bone <= B.TAIL3)) continue
     const p = f.p.map((v, i): P3 => {
       const [a, b, w] = skins[i]!
       const at = (bone: number, row: number): number => {

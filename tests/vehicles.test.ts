@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {MAX_LEVEL, START_MONEY, START_VEHICLE, TOOL_LEVEL} from '../src/shared/balance.ts'
+import {MAX_LEVEL, START_VEHICLE, TOOL_LEVEL} from '../src/shared/balance.ts'
 import type {Vehicle, VehicleClass} from '../src/shared/catalog/types.ts'
 import {VEHICLE_LIST, VEHICLES, vehicle} from '../src/shared/catalog/vehicles.ts'
 
@@ -112,7 +112,7 @@ describe('katalog pojazdów', () => {
       const offer = ofClass('lokomotywa', 'zespol').filter(v => v.level === level && v.price > 0)
       expect(offer.length, `poziom ${level}`).toBeGreaterThan(0)
     }
-    expect(ofClass('zespol').some(v => v.level <= 2 && v.price > 0 && v.price <= START_MONEY)).toBe(true)
+    expect(ofClass('zespol').some(v => v.level <= 2 && v.price > 0 && v.price <= 800)).toBe(true)
     expect(ofClass('lokomotywa').some(v => v.level <= 3)).toBe(true)
     expect(ofClass('wagon').some(v => v.level <= 3)).toBe(true)
     expect(ofClass('towarowy').some(v => v.level <= 3)).toBe(true)

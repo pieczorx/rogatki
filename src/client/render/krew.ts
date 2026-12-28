@@ -93,6 +93,12 @@ const PARTS: readonly Part[] = [
   {bones: [B.TAIL1, B.TAIL2, B.TAIL3], middle: (_, at) => at(B.TAIL2), r: 0.04}
 ]
 
+const TAIL = PARTS.at(-1)!
+/** Człowiek nie ma ogona, tylko kucyk na tych samych kościach, więc leci razem z głową */
+const HUMAN_PARTS = PARTS.filter(p => p !== TAIL).map((p, i) => (i ? p : {...p, bones: [...p.bones, ...TAIL.bones]}))
+/** Bez krwi lecą buty, ale nikt nie gubi bosych stóp */
+const barefoot = (look: Look): boolean => isHuman(look) && !look.wear.stopy && !look.wear.calosc?.startsWith('outfit:')
+
 interface Piece {
   part: Part
   model: Model
@@ -288,9 +294,10 @@ export class Krew {
         next: random() * 0.05
       })
     }
-    for (const part of PARTS) {
-      if (part === HAT && !hat) continue
-      if (gore || part.clean) throwOff(part, figure.model)
+    const bare = barefoot(look)
+    for (const part of isHuman(look) ? HUMAN_PARTS : PARTS) {
+      if (part.bones[0] === B.HAT && !hat) continue
+      if (gore || (part.clean && !(bare && part.stays))) throwOff(part, figure.model)
     }
     if (glasses) throwOff(GLASSES, glasses.model)
     if (gore) this.spray(at.x, at.h + 0.5 * figure.top * at.size, at.y, angle, v, 1)
