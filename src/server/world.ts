@@ -569,13 +569,14 @@ export class World implements TileView, LandView {
 
   /**
    * Gminne sklepy, które doszły do gry później niż ten świat. Każdy rodzaj trafia do starych wsi raz, przy pierwszym starcie,
-   * na wolną i niczyją ziemię przy drodze. Gdzie jej nie ma, tam wieś obywa się bez sklepu.
+   * na wolną i niczyją ziemię przy drodze. Gdzie jej nie ma, tam wieś obywa się bez sklepu, chyba że ktoś w niej zaczyna:
+   * o tę dba `openShops` w do/town.ts.
    */
   #addShops(): void {
     const done = this.noted<string[]>('gminne', [])
     const old = [...this.towns.values()].filter(t => t.site !== null)
     const wanted = new Map(old.map(t => [t, this.gen.shopTypes(t).filter(([type]) => BUILDINGS.has(type) && !done.includes(type))]))
-    const people = new Set([...this.players.values()].map(p => tileKey(Math.floor(p.x), Math.floor(p.y))))
+    const people = this.crowd()
     for (const [t, shops] of wanted) {
       for (const [type, size] of shops) {
         if ([...this.townBuildings.get(t.id)!].some(id => this.buildings.get(id)!.type === type)) continue
@@ -587,31 +588,40 @@ export class World implements TileView, LandView {
     if (known.some(type => !done.includes(type))) this.note('gminne', known)
   }
 
+  /** Pola, na których ktoś stoi albo stał, gdy wychodził z gry */
+  crowd(): Set<number> {
+    return new Set([...this.players.values()].map(p => tileKey(Math.floor(p.x), Math.floor(p.y))))
+  }
+
+  /** Sucha, niczyja ziemia, na której nic nie stoi ani nie leży */
+  vacant(x: number, y: number): boolean {
+    const here = (q: Point): boolean => Math.abs(q.x - x - 0.5) < 1 && Math.abs(q.y - y - 0.5) < 1
+    return (
+      isBuildable(this.kind(x, y)) &&
+      !this.parcels.has(plotAt(x, y)) &&
+      !this.blocked(x, y) &&
+      !this.roofed.has(tileKey(x, y)) &&
+      !(this.rail(x, y) || this.tram(x, y) || this.road(x, y)) &&
+      ![...this.ozdobaGrid.near(x, y, 1)].some(id => here(this.ozdoby.get(id)!)) &&
+      ![...this.autoGrid.near(x, y, 1)].some(id => here(this.autos.get(id)!))
+    )
+  }
+
+  byRoad(x: number, y: number): boolean {
+    return SIDES.some(d => this.road(x + DX[d], y + DY[d]) !== 0)
+  }
+
   /** Najbliższy środka wsi kawałek ziemi przy drodze, na którym nikt niczego nie ma */
   #emptyLot(t: Town, size: number, people: ReadonlySet<number>): Point | null {
-    const free = (x: number, y: number): boolean => {
-      const key = tileKey(x, y)
-      const here = (q: Point): boolean => Math.abs(q.x - x - 0.5) < 1 && Math.abs(q.y - y - 0.5) < 1
-      return (
-        isBuildable(this.kind(x, y)) &&
-        this.townAt(x, y) === t &&
-        !this.parcels.has(plotAt(x, y)) &&
-        !this.blocked(x, y) &&
-        !this.roofed.has(key) &&
-        !(this.rail(x, y) || this.tram(x, y) || this.road(x, y)) &&
-        !people.has(key) &&
-        ![...this.ozdobaGrid.near(x, y, 1)].some(id => here(this.ozdoby.get(id)!)) &&
-        ![...this.autoGrid.near(x, y, 1)].some(id => here(this.autos.get(id)!))
-      )
-    }
+    const free = (x: number, y: number): boolean => this.townAt(x, y) === t && !people.has(tileKey(x, y)) && this.vacant(x, y)
     let best: Point | null = null
-    let near = Infinity
+    let near = SHOP_REACH
     for (let x = t.x - SHOP_REACH; x <= t.x + SHOP_REACH; x++) {
       for (let y = t.y - SHOP_REACH; y <= t.y + SHOP_REACH; y++) {
         const far = Math.hypot(x + size / 2 - t.x - 0.5, y + size / 2 - t.y - 0.5)
         if (far >= near) continue
         const cells = Array.from({length: size * size}, (_, i) => ({x: x + (i % size), y: y + Math.floor(i / size)}))
-        if (!cells.some(c => SIDES.some(d => this.road(c.x + DX[d], c.y + DY[d]))) || !cells.every(c => free(c.x, c.y))) continue
+        if (!cells.some(c => this.byRoad(c.x, c.y)) || !cells.every(c => free(c.x, c.y))) continue
         near = far
         best = {x, y}
       }

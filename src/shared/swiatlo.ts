@@ -8,7 +8,8 @@ export const EFEKTY = {
   puls: 'Puls',
   swieca: 'Migot świecy',
   iskry: 'Iskrzenie',
-  blysk: 'Łagodny stroboskop'
+  blysk: 'Łagodny stroboskop',
+  obrot: 'Obraca się'
 } as const
 export type EfektId = keyof typeof EFEKTY
 
@@ -17,6 +18,8 @@ export interface Blask {
   k: number
   /** Barwa 0-1 zamiast własnego koloru; null = kolor zostaje */
   hue: number | null
+  /** O ile obrócił się snop światła, w radianach */
+  spin: number
 }
 
 const TAU = Math.PI * 2
@@ -31,9 +34,10 @@ const flutter = (t: number, phase: number): number => {
  * Jak świeci lampka w chwili `t` (sekundy). `phase` 0-1 rozrzuca sąsiadki, a `calm` to prośba o spokojny obraz:
  * wtedy nic nie miga ani nie przepływa. Stroboskop błyska najwyżej raz na sekundę i ma miękkie brzegi.
  */
-export function blaskAt(efekt: EfektId, t: number, phase: number, calm: boolean, out: Blask = {k: 1, hue: null}): Blask {
+export function blaskAt(efekt: EfektId, t: number, phase: number, calm: boolean, out: Blask = {k: 1, hue: null, spin: 0}): Blask {
   out.k = 1
   out.hue = null
+  out.spin = 0
   if (calm) {
     if (efekt === 'tecza') out.hue = part(phase * 3)
     return out
@@ -58,6 +62,9 @@ export function blaskAt(efekt: EfektId, t: number, phase: number, calm: boolean,
       out.k = 0.28 + 1.1 * Math.max(0, Math.sin(Math.min(1, beat * 1.9) * Math.PI)) ** 2
       break
     }
+    case 'obrot':
+      out.spin = (part(t * 0.13 + phase) - 0.5) * TAU
+      break
     case 'brak':
   }
   return out

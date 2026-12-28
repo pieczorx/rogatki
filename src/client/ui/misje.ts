@@ -1,5 +1,6 @@
-import type {Misja, Rodzina} from '../../shared/misje.ts'
-import {celMisji, glowna, propozycje, trwajace} from '../misje.ts'
+import type {Rodzina} from '../../shared/misje.ts'
+import {type Cel, celMisji, kluczMisji, propozycje, sprawy, trwajace} from '../misje.ts'
+import {kluczZlecenia, mety} from '../prowadzenie.ts'
 import {type Kadr, naEkran} from './mapa.ts'
 import {mojeMiejsce} from './pamiec.ts'
 
@@ -17,6 +18,9 @@ export const WYGLAD: Record<Rodzina, {znak: string; kolor: string}> = {
   rece: {znak: 'narzedzia', kolor: '#c98a2a'},
   historie: {znak: 'album', kolor: '#a3543f'}
 }
+
+/** Kartka z tablicy na stacji */
+export const ZLECENIE = '#c08e58'
 
 export const metry = (pola: number): string => (pola < 100 ? `${Math.round(pola) * 10} m` : `${(pola / 100).toFixed(1)} km`)
 
@@ -47,7 +51,7 @@ function wykrzyknik(ctx: CanvasRenderingContext2D, x: number, y: number, r: numb
   ctx.fillRect(x - r * 0.15, y + r * 0.36, r * 0.3, r * 0.3)
 }
 
-/** Propozycje jako wykrzykniki, a trwające sprawy z kołem; ta ze strzałką trzyma się brzegu, gdy jest poza kadrem */
+/** Propozycje jako wykrzykniki, a trwające sprawy i zlecenia jako kropki; ta ze strzałką trzyma się brzegu, gdy jest poza kadrem */
 export function rysujMisje(ctx: CanvasRenderingContext2D, k: Kadr, r = 9): void {
   const {x: mx, y: my} = mojeMiejsce()
   ctx.save()
@@ -57,15 +61,15 @@ export function rysujMisje(ctx: CanvasRenderingContext2D, k: Kadr, r = 9): void 
     krazek(ctx, x, y, r, '#ffc83d')
     wykrzyknik(ctx, x, y, r, '#1b2338')
   }
-  const main = glowna()
-  for (const m of trwajace()) sprawa(ctx, k, m, m === main, mx, my, r)
+  for (const z of mety()) kropka(ctx, k, {...z, r: 0, szuka: false}, ZLECENIE, kluczZlecenia(z.id) === sprawy.cel, r)
+  for (const m of trwajace()) {
+    const cel = celMisji(m, mx, my)
+    if (cel) kropka(ctx, k, cel, WYGLAD[m.rodzina].kolor, kluczMisji(m.id) === sprawy.cel, r)
+  }
   ctx.restore()
 }
 
-function sprawa(ctx: CanvasRenderingContext2D, k: Kadr, m: Misja, main: boolean, mx: number, my: number, r: number): void {
-  const cel = celMisji(m, mx, my)
-  if (!cel) return
-  const {kolor} = WYGLAD[m.rodzina]
+function kropka(ctx: CanvasRenderingContext2D, k: Kadr, cel: Omit<Cel, 'far'>, kolor: string, main: boolean, r: number): void {
   const [px, py] = naEkran(k, cel.x, cel.y)
   const kolo = cel.r * k.skala
   if (kolo > r * 0.8) {

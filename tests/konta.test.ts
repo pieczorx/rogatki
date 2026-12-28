@@ -1043,7 +1043,7 @@ Auto.stolen.angle Auto.stolen.fuel Auto.robbed Statek.id Statek.x Statek.y State
 Statek.hauled.until Statek.hauled.to Ozdoba.id Ozdoba.x Ozdoba.y Ozdoba.turn Delivery.id Delivery.shop Delivery.count Delivery.to
 Delivery.arrives Delivery.leaves Delivery.x Delivery.y Delivery.paid Delivery.cut Obstacle.x Obstacle.y Obstacle.variant Obstacle.nerve
 Obstacle.until Sms.at Wanted.since Wanted.cars Order.need Order.done Order.reward Order.time Order.until Order.place.x Order.place.y
-Order.town Order.from Order.seen Order.mine Misja.id Misja.giver.x Misja.giver.y Misja.step Misja.money Misja.xp Misja.until
+Order.town Order.from Order.seen Order.mine Misja.lodka Misja.id Misja.giver.x Misja.giver.y Misja.step Misja.money Misja.xp Misja.until
 MisjaKrok.at.x MisjaKrok.at.y MisjaKrok.at.r MisjaKrok.have MisjaKrok.need Zakup.id Zakup.amount Zakup.at Zakup.until Account.id
 Account.created Account.melded Device.since Device.seen Grafika.bytes Zgloszenie.at Baner.id Baner.ozdoba Baner.at
 Baner.start Baner.ended Zakup.back

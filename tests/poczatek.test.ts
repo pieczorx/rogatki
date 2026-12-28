@@ -75,20 +75,22 @@ describe('dwa miejsca na przystanki', () => {
     expect([shownLine(ola)!.a.x, shownLine(ola)!.a.y]).not.toEqual([first!.a.x, first!.a.y])
   }, 30_000)
 
-  it('plan czeka gotowy, zanim gracz dojdzie do celu, i przeżywa restart serwera', () => {
+  it('plan czeka gotowy na każdego z wielu nowych naraz i przeżywa restart serwera', () => {
     const store = new Store(':memory:')
     const g = new TestGame(store, 2026)
-    const p = g.join('ala')
+    const people = Array.from({length: 50}, (_, i) => g.join(`nowy ${i}`))
     g.run(30)
-    expect(shownLine(p), 'przed celem niczego nie widać').toBeNull()
-    p.goal = goalAt('czynsz')
-    g.game.bump(p, 'czynsz')
-    const plan = shownLine(p)
-    expect(plan).toBeTruthy()
+    for (const p of people) {
+      expect(shownLine(p), 'przed celem niczego nie widać').toBeNull()
+      p.goal = goalAt('czynsz')
+      g.game.bump(p, 'czynsz')
+      expect(shownLine(p), 'od pierwszej chwili przy celu').toBeTruthy()
+    }
+    const plan = shownLine(people[0]!)
     g.world.save()
-    const back = new TestGame(store, 2026).join('ala')
+    const back = new TestGame(store, 2026).join('nowy 0')
     expect(shownLine(back)).toEqual(plan)
-  }, 30_000)
+  }, 60_000)
 })
 
 describe('od zera do pierwszego pociągu', () => {

@@ -1,6 +1,6 @@
 import {REFUND} from '../../shared/balance.ts'
 import {bridgeCost, bridgeType, type Carry} from '../../shared/catalog/mosty.ts'
-import {cutOff, improves, paveCost, razeError, roadMasks, roadType} from '../../shared/drogi.ts'
+import {cutOff, footAt, improves, paveCost, razeError, roadMasks, roadType} from '../../shared/drogi.ts'
 import {type Dir, dirsOf, dirTo, DX, DY, isDiagonal, type Point, SIDES, tileKey} from '../../shared/geo.ts'
 import {msg, say, tr} from '../../shared/i18n/tlumacz.ts'
 import {bridgeError, bridgeTakes, isCrossing, MAX_TILES, roadMeetsRail} from '../../shared/rail.ts'
@@ -90,6 +90,7 @@ function priceOfRoad(path: Point[], road: number): Price {
     if (isWater(kind) && !dirsOf(mask).every(d => bridgeTakes(world, x, y, d, 'auto'))) {
       const bridge = world.bridge(x, y)
       if (!bridge) return bad(tr('Najpierw most'), true)
+      if (roadType(road).foot && !bridge.type.carries.includes('auto')) return bad(tr('Kładka ma już swoje deski'))
       return bad(bridge.type.carries.includes('auto') ? tr('Z mostu zjeżdża się na końcu') : tr('Ten most nie utrzyma auta'))
     }
     if (!roadMeetsRail(world, x, y, world.rail(x, y), mask)) return bad(tr('Droga może tor tylko przeciąć, i to na wprost'))
@@ -98,7 +99,14 @@ function priceOfRoad(path: Point[], road: number): Price {
     if (mask !== world.road(x, y) || improves(world, x, y, road)) news = true
     out.cost += paveCost(world, x, y, road)
   }
-  if (!news) return {...out, error: tr('Lepszej nie trzeba: taka droga już tu jest')}
+  if (!news)
+    return {
+      ...out,
+      error:
+        roadType(road).foot && path.some(q => !footAt(world, q.x, q.y))
+          ? tr('Tędy jeżdżą auta. Chodnik idzie obok.')
+          : tr('Lepszej nie trzeba: taka droga już tu jest')
+    }
   const land = quoteLand(world, ui.me?.id ?? 0, path)
   if (land.blocked !== null)
     return {...out, error: tr('Nie na sprzedaż: {kto}', {kto: world.parcel(land.blocked)?.ownerName ?? ''}), at: land.at}
