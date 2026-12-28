@@ -121,6 +121,6 @@ export const USLUGI: readonly BuildingType[] = [
   u('kosmodrom', 'Kosmodrom', 'technika', 3, 7_500_000, 27, 320, 'Start opóźniony o dziesięć minut. Lot na Marsa trwa trochę dłużej.', {
     visitors: 150,
     mood: 0.25,
-    materials: {stal: 3000, szklo: 1500, lod: 900}
+    materials: {stal: 2500, szklo: 1500, lod: 900}
   })
 ]
