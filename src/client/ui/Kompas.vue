@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {onBeforeUnmount, onMounted, ref} from 'vue'
+import {onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {openPanel, ui} from '../state.ts'
 import {celKompasu, igla, maKompas, wzgledemKamery} from '../trop.ts'
@@ -11,6 +11,18 @@ import {uklad} from './uklad.ts'
 const plotno = ref<HTMLCanvasElement>()
 const cel = ref(celKompasu())
 const opis = ref('')
+/** Na telefonie zostaje z niego sama igła i odległość. Imię pokazuje przez chwilę, gdy zmieni się cel albo ktoś wyjdzie z gry. */
+const swiezy = ref(false)
+let zwin = 0
+watch(
+  () => cel.value && `${cel.value.nazwa} ${!!cel.value.at}`,
+  jest => {
+    clearTimeout(zwin)
+    swiezy.value = !!jest
+    zwin = window.setTimeout(() => (swiezy.value = false), 5000)
+  },
+  {immediate: true}
+)
 const spokoj = matchMedia('(prefers-reduced-motion: reduce)')
 
 const krotka = (kat: number): number => Math.atan2(Math.sin(kat), Math.cos(kat))
@@ -97,6 +109,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   cancelAnimationFrame(petla)
+  clearTimeout(zwin)
   removeEventListener('keydown', klawisz)
 })
 </script>
@@ -106,15 +119,15 @@ onBeforeUnmount(() => {
     v-if="cel"
     type="button"
     class="kompas"
-    :class="{czeka: !cel.at}"
+    :class="{czeka: !cel.at, swiezy}"
     :title="tr('Kompas: zmień cel')"
     :aria-label="tr('Kompas: {cel}, {ile}', {cel: cel.nazwa, ile: opis})"
     @click="openPanel({kind: 'kompas'})"
   >
     <canvas ref="plotno" />
     <span class="tablica">
-      <b>{{ cel.nazwa }}</b>
-      <span v-if="!uklad.ciasno || cel.at" class="liczba">{{ opis }}</span>
+      <b v-if="!uklad.ciasno || swiezy">{{ cel.nazwa }}</b>
+      <span class="liczba">{{ cel.at || !uklad.ciasno || swiezy ? opis : '?' }}</span>
     </span>
   </button>
 </template>
@@ -182,19 +195,28 @@ b {
 }
 
 .ciasno .kompas {
+  width: 60px;
+}
+
+.ciasno .kompas.swiezy {
   width: 96px;
 }
 
 .ciasno canvas {
-  width: 88px;
-  height: 80px;
+  width: 60px;
+  height: 55px;
 }
 
 .ciasno .tablica {
   --faza: 7px;
   max-width: 100px;
   margin-top: -6px;
-  padding: 6px 12px 7px;
+  padding: 7px 10px 6px;
+}
+
+.ciasno .swiezy .tablica {
+  max-width: 96px;
+  padding: 6px 11px 7px;
 }
 
 .ciasno b {
