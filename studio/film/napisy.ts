@@ -1,7 +1,7 @@
 // Druga warstwa filmu: napisy słowo po słowie i plansze. Osobno od obrazu 3D, żeby poprawka przecinka nie liczyła całej sceny od nowa.
 import {sprezyna} from '../../src/strona/klient/landing/klocki.ts'
 
-const {max, min, abs, sin, PI, floor, exp} = Math
+const {max, min, sin, PI, floor, exp} = Math
 const GRANAT = '#1d3560'
 const GRANAT_C = '#101f3c'
 const ZOLTY = '#ffc83d'
@@ -34,10 +34,7 @@ export type Plansza = {od: number; do: number; ciagla?: boolean} & (
   | {typ: 'wynik'; lewy: string; prawy: string; punkty: readonly (readonly [t: number, l: number, p: number])[]; dopisek?: string}
   | {typ: 'godzina'; tekst: string; y?: number}
   | {typ: 'gatunek'; tekst: string; opis: string; y?: number}
-  | {typ: 'stempel'; tekst: string; x?: number; y?: number; kat?: number; kolor?: string}
   | {typ: 'cofanie'}
-  | {typ: 'blysk'}
-  | {typ: 'proba'; tekst: string}
 )
 export interface PlanNapisow {
   szer: number
@@ -46,8 +43,7 @@ export interface PlanNapisow {
   plansze: readonly Plansza[]
 }
 
-/** Interfejs TikToka zabiera górę, dół i prawy brzeg od połowy w dół. Napisy trzymają się góry, a bohater dołu. */
-export const STREFA = {gora: 220, dol: 1460, lewo: 70, prawo: 940}
+/** Interfejs TikToka zabiera około 220 pikseli z góry, 460 z dołu i 140 z prawej, więc napisy trzymają się tego środka */
 const SRODEK = 520
 const SZEROKO = 880
 
@@ -219,10 +215,9 @@ export class Napisy {
   /** Szlaban opuszczany nad płytką; `k` 0..1 */
   #szlaban(x: number, y: number, dlugi: number, k: number, t: number): void {
     const c = this.#c
-    const drzy = k >= 1 ? 0 : 0
     c.save()
     c.translate(x, y)
-    c.rotate(((1 - k) * -78 + drzy) * (PI / 180) + (k > 0.98 ? sin(t * 30) * 0.004 * exp(-(k - 0.98) * 50) : 0))
+    c.rotate((1 - k) * -78 * (PI / 180) + (k > 0.98 ? sin(t * 30) * 0.004 * exp(-(k - 0.98) * 50) : 0))
     const n = 7
     for (let i = 0; i < n; i++) {
       c.fillStyle = i % 2 ? '#f7f5ee' : '#d8322a'
@@ -249,7 +244,7 @@ export class Napisy {
         // Każda część wskakuje na swoje słowo
         const {nazwa = p.od, adres = p.od + 0.5, dopisek = p.od + 0.9} = p.slowa ?? {}
         c.globalAlpha = 1
-        c.fillStyle = `rgba(16, 31, 60, ${0.3 * gladko(p.od, p.od + 0.4, t)})`
+        c.fillStyle = `rgba(16, 31, 60, ${0.2 * gladko(p.od, p.od + 0.4, t)})`
         c.fillRect(0, 0, 1080, 1920)
         const k = sprezyna(min(1, max(0, t - nazwa) / 0.34))
         if (t >= nazwa) {
@@ -338,9 +333,9 @@ export class Napisy {
         c.translate(540, y)
         c.scale(0.8 + 0.2 * wchodzi, 0.8 + 0.2 * wchodzi)
         this.#plytka(-430, -80, 860, 160, {kolor: BIEL, bok: '#d3c8b0', faza: 34})
-        c.font = `640 76px ${TEKST}`
+        c.font = `640 70px ${TEKST}`
         const w = c.measureText(p.tekst.slice(0, n)).width
-        this.#napis(p.tekst.slice(0, n), -380, 4, `640 76px ${TEKST}`, DRUK, 'left')
+        this.#napis(p.tekst.slice(0, n), -380, 4, `640 70px ${TEKST}`, DRUK, 'left')
         if (wiek < p.pisze || floor(t * 2.6) % 2) {
           c.fillStyle = CZERWIEN
           c.fillRect(-374 + w, -42, 7, 84)
@@ -396,22 +391,6 @@ export class Napisy {
         this.#napis(p.opis, 112, y + 46, `italic 560 46px ${TEKST}`, '#ffe6a8', 'left')
         break
       }
-      case 'stempel': {
-        const kolor = p.kolor ?? CZERWIEN
-        const k = 1 + 1.4 * exp(-wiek * 16)
-        c.translate(p.x ?? 540, p.y ?? 860)
-        c.rotate(((p.kat ?? -9) * PI) / 180)
-        c.scale(k, k)
-        c.font = `800 150px ${NAPIS}`
-        const w = c.measureText(p.tekst).width + 90
-        c.fillStyle = 'rgba(251, 246, 234, 0.93)'
-        c.fillRect(-w / 2, -92, w, 184)
-        c.strokeStyle = kolor
-        c.lineWidth = 12
-        c.strokeRect(-w / 2 + 12, -80, w - 24, 160)
-        this.#napis(p.tekst, 0, 6, `800 150px ${NAPIS}`, kolor)
-        break
-      }
       case 'cofanie': {
         // Pasy jak na przewijanej kasecie; kto nie pamięta kaset, i tak zrozumie strzałki
         c.globalAlpha = 1
@@ -432,18 +411,7 @@ export class Napisy {
         }
         break
       }
-      case 'blysk':
-        c.globalAlpha = 1 - wiek / (p.do - p.od)
-        c.fillStyle = '#ffffff'
-        c.fillRect(0, 0, 1080, 1920)
-        break
-      case 'proba':
-        c.globalAlpha = 0.85
-        this.#napis(p.tekst, 540, 1490, `640 34px ${TEKST}`, '#ffffff')
-        break
     }
     c.restore()
   }
 }
-
-export const wStrefie = (x: number, y: number): boolean => abs(x - 540) < 470 && y > STREFA.gora && y < STREFA.dol

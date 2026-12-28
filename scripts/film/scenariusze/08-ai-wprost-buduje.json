@@ -58,7 +58,7 @@
         {
           "u": "buduje",
           "na": "Zrobiło#2",
-          "zgraj": ["pociag", "pociąg", -0.1]
+          "zgraj": ["pociag", "pociąg", -0.42]
         }
       ]
     },
@@ -118,7 +118,7 @@
     },
     {
       "tekst": "Rogatki. Za darmo, w przeglądarce.",
-      "przed": 0.12,
+      "przed": 0.65,
       "po": 1.25,
       "napisy": false,
       "ujecia": [
@@ -140,6 +140,14 @@
                 "yaw": 44
               }
             ]
+          ],
+          "dzwieki": [
+            {
+              "t": 0,
+              "d": "miasto",
+              "do": 5,
+              "g": -14
+            }
           ]
         }
       ],

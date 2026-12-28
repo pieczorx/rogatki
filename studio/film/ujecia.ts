@@ -620,4 +620,3 @@ export const UJECIA: Record<string, Ujecie3d> = {
 }
 
 export const pelny = (s: Partial<Stan>): Stan => ({...ZWYKLY, ...s})
-export const zaokraglij = (v: number): number => floor(v * 1000) / 1000
