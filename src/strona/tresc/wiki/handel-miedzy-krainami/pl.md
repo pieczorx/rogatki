@@ -2,7 +2,7 @@
 adres: handel-miedzy-krainami
 tytul: Handel w Rogatkach: po co wozić towar tak daleko
 nazwa: Handel między krainami
-opis: Miód kosztuje u siebie 14 zł, a na drugim końcu świata nawet 126 zł. Jak cena rośnie z odległością i ile towaru da się zabrać naraz.
+opis: Miód kosztuje u siebie 14 zł, a na drugim końcu świata nawet 126 zł. Jak cena rośnie z odległością i ile towaru da się zabrać naraz.
 grupa: handel
 kolejnosc: 12
 obrazek: /obrazy/wiki/handel-miedzy-krainami.webp
@@ -23,20 +23,20 @@ Cena zależy od tego, jak daleko jest od kupującego do najbliższego kawałka k
 | 1000 pól         | 5 razy wyższa             |
 | 1870 pól i dalej | 9 razy wyższa             |
 
-[Miód](@baza/towary/miod) kupiony za 14 zł sprzedaje się po 39 zł na 500 polach, a na końcu świata po 126 zł. [Obsydian](@baza/towary/obsydian) z wulkanicznych pól zaczyna od 34 zł i dochodzi do 306 zł. W sąsiedniej wsi zapłacą grosze i na tym polega cała nauka: jedź daleko.
+[Miód](@baza/towary/miod) kupiony za 14 zł sprzedaje się po 39 zł na 500 polach, a na końcu świata po 126 zł. [Obsydian](@baza/towary/obsydian) z wulkanicznych pól zaczyna od 34 zł i dochodzi do 306 zł. W sąsiedniej wsi zapłacą grosze i na tym polega cała nauka: jedź daleko.
 
 ## Pierwszy handel krok po kroku
 
 1. Znajdź kram z desek albo targ krainy. Blisko startu stoją gminne.
 2. Kup tutejszy towar. Kram trzyma 20 sztuk i co minutę dostaje 10 nowych, targ 80 i 45.
 3. Zawieź go na kram albo targ w innej krainie. Lada sama podpowiada, gdzie w okolicy zapłacą najwięcej.
-4. Sprzedaj. Za pierwsze dziesięć sztuk cel dorzuca 800 zł.
+4. Sprzedaj. Za pierwsze dziesięć sztuk cel dorzuca 800 zł.
 
 Kram nie musi być twój, a jego właściciel bierze prowizję tylko od tego, co kupujesz, nie od tego, co sprzedajesz.
 
 ## Jak zabrać więcej?
 
-Do plecaka wchodzi 10 sztuk. Plecak ze stelażem za 260 zł dodaje 6, wózek babci za 1400 zł dodaje 14, ale liczy się tylko lepszy z nich. Prawdziwy skok daje auto zaparkowane najwyżej 6 pól od ciebie: [Żuk z giełdy](@baza/auta/zuk) dokłada 60 sztuk, a [Tir z pierogami](@baza/auta/tirowicz) 260.
+Do plecaka wchodzi 10 sztuk. Plecak ze stelażem za 260 zł dodaje 6, wózek babci za 1400 zł dodaje 14, ale liczy się tylko lepszy z nich. Prawdziwy skok daje auto zaparkowane najwyżej 6 pól od ciebie: [Żuk z giełdy](@baza/auta/zuk) dokłada 60 sztuk, a [Tir z pierogami](@baza/auta/tirowicz) 260.
 
 Na poważnie robi się to pociągiem. [Targ krainy](@baza/sklepy/targ-krainy) nie dalej niż 7 pól od stacji wystawia nadwyżkę prosto na peron, zabierają ją wagony towarowe, a pociąg sprzedaje wszystko w dalekim mieście, gdy ty łowisz ryby.
 

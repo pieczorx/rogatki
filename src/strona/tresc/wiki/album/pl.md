@@ -18,20 +18,20 @@ Album ma 47 pustych miejsc i bardzo mu z tym źle. Każde czeka na stempel, a st
 3. Wciśnij P.
 4. Podziwiaj w albumie. Otwiera go przycisk Album.
 
-Każdy nowy stempel to 25 zł i trochę doświadczenia. Dostaje się go raz, więc sto zdjęć tej samej kaczki zostaje do użytku domowego.
+Każdy nowy stempel to 25 zł i trochę doświadczenia. Dostaje się go raz, więc sto zdjęć tej samej kaczki zostaje do użytku domowego.
 
 ## Co jest na stronach?
 
 | Strona    | Stemple | Za komplet |
 | --------- | ------- | ---------- |
-| Pociągi   | 8       | 900 zł     |
-| Zwierzęta | 8       | 900 zł     |
-| Miasto    | 8       | 1200 zł    |
-| Niebo     | 7       | 1200 zł    |
-| Miejsca   | 9       | 1200 zł    |
-| Sensacje  | 7       | 2000 zł    |
+| Pociągi   | 8       | 900 zł     |
+| Zwierzęta | 8       | 900 zł     |
+| Miasto    | 8       | 1200 zł    |
+| Niebo     | 7       | 1200 zł    |
+| Miejsca   | 9       | 1200 zł    |
+| Sensacje  | 7       | 2000 zł    |
 
-Do tego dochodzą cele: 150 zł za pierwsze zdjęcie, 600 zł za dziesięć stempli, 3000 zł za trzy sensacje i 8000 zł za trzydzieści pięć stempli. Fotografowanie chmur to w tej grze poważna kariera.
+Do tego dochodzą cele: 150 zł za pierwsze zdjęcie, 600 zł za dziesięć stempli, 3000 zł za trzy sensacje i 8000 zł za trzydzieści pięć stempli. Fotografowanie chmur to w tej grze poważna kariera.
 
 ## Te łatwe
 

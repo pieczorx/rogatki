@@ -9,19 +9,19 @@ obrazek: /obrazy/wiki/budowanie.webp
 zmiana: 2026-12-28
 ---
 
-Każdy zaczyna od [chaty z papy](@baza/domy/papowka). Kosztuje 160 zł, mieści sześć osób i wygląda, jakby stawiano ją w trakcie kłótni. Zwraca się za to w pół godziny, a tego nie obieca żaden deweloper.
+Każdy zaczyna od [chaty z papy](@baza/domy/papowka). Kosztuje 160 zł, mieści sześć osób i wygląda, jakby stawiano ją w trakcie kłótni. Zwraca się za to w pół godziny, a tego nie obieca żaden deweloper.
 
 ## Co postawić najpierw?
 
-Jedną papówkę, od razu. Cel za pierwszy budynek daje 120 zł, więc chata wychodzi prawie za darmo, a przy trzecim budynku wpada kolejne 200 zł. Potem warto patrzeć, ile dom przynosi, kiedy jest pełny:
+Jedną papówkę, od razu. Cel za pierwszy budynek daje 120 zł, więc chata wychodzi prawie za darmo, a przy trzecim budynku wpada kolejne 200 zł. Potem warto patrzeć, ile dom przynosi, kiedy jest pełny:
 
 | Dom               | Cena    | Poziom | Ludzie | Czynsz na minutę |
 | ----------------- | ------- | ------ | ------ | ---------------- |
-| Chata z papy      | 160 zł  | 1      | 6      | 5,5 zł           |
-| Drewniana chałupa | 270 zł  | 2      | 8      | 8,4 zł           |
-| Zwykły dom        | 420 zł  | 2      | 10     | 13,1 zł          |
-| Kamienica         | 1700 zł | 4      | 22     | 44,7 zł          |
-| Blok              | 7800 zł | 6      | 120    | 177,3 zł         |
+| Chata z papy      | 160 zł  | 1      | 6      | 5,5 zł           |
+| Drewniana chałupa | 270 zł  | 2      | 8      | 8,4 zł           |
+| Zwykły dom        | 420 zł  | 2      | 10     | 13,1 zł          |
+| Kamienica         | 1700 zł | 4      | 22     | 44,7 zł          |
+| Blok              | 7800 zł | 6      | 120    | 177,3 zł         |
 
 Tanie zwracają się w 29 minut, drogie trochę dłużej. Duży dom ma jednak inną zaletę: z tego samego kawałka ziemi wyciska więcej, a [działek](@wiki/dzialki) nie można mieć bez końca.
 
@@ -46,9 +46,9 @@ Za burzenie wraca połowa ceny. To najdroższy sposób na zmianę zdania, więc 
 
 ## Stal, szkło i inne zadania domowe
 
-Dziwniejsze domy wołają o materiały już od 3 poziomu, a od siódmego robi to prawie wszystko, co poważne. Domek góralski za 640 zł chce 12 drewna, blok z wielkiej płyty za 11 500 zł 25 stali, a punktowiec za 15 500 zł 40 stali i 20 szkła. Biorą się z twojego składu, a nie z powietrza, więc ktoś musi je tam przywieźć: pociągiem albo w plecaku. Skąd co jest, tłumaczy [handel między krainami](@wiki/handel-miedzy-krainami).
+Dziwniejsze domy wołają o materiały już od 3 poziomu, a od siódmego robi to prawie wszystko, co poważne. Domek góralski za 640 zł chce 12 drewna, blok z wielkiej płyty za 11 500 zł 25 stali, a punktowiec za 15 500 zł 40 stali i 20 szkła. Biorą się z twojego składu, a nie z powietrza, więc ktoś musi je tam przywieźć: pociągiem albo w plecaku. Skąd co jest, tłumaczy [handel między krainami](@wiki/handel-miedzy-krainami).
 
-O dziwo zwykły wieżowiec nie potrzebuje niczego poza pieniędzmi: 48 000 zł, poziom 13, miejsce dla 480 osób. Cel za pierwszy daje 5000 zł.
+O dziwo zwykły wieżowiec nie potrzebuje niczego poza pieniędzmi: 48 000 zł, poziom 13, miejsce dla 480 osób. Cel za pierwszy daje 5000 zł.
 
 > Domy zapełniają się same, ale tylko tak szybko, jak przyjeżdżają ludzie. Dziesięć pustych bloków zarabia dokładnie tyle, co zero bloków. Postaw, poczekaj, postaw następny.
 

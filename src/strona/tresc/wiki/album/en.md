@@ -18,20 +18,20 @@ The album has 47 empty spaces and it doesn't like that. Each one is a stamp you 
 3. Press P.
 4. Admire the result in the album. It's behind the album button.
 
-Each new stamp pays 25 zł and a little experience. You get it once, so a hundred pictures of the same duck are for your private use.
+Each new stamp pays 25 zł and a little experience. You get it once, so a hundred pictures of the same duck are for your private use.
 
 ## What's on the pages?
 
 | Page       | Stamps | For the full page |
 | ---------- | ------ | ----------------- |
-| Trains     | 8      | 900 zł            |
-| Animals    | 8      | 900 zł            |
-| Town       | 8      | 1,200 zł          |
-| Sky        | 7      | 1,200 zł          |
-| Places     | 9      | 1,200 zł          |
-| Sensations | 7      | 2,000 zł          |
+| Trains     | 8      | 900 zł            |
+| Animals    | 8      | 900 zł            |
+| Town       | 8      | 1,200 zł          |
+| Sky        | 7      | 1,200 zł          |
+| Places     | 9      | 1,200 zł          |
+| Sensations | 7      | 2,000 zł          |
 
-There's more in the goals: 150 zł for the first photo, 600 zł for ten stamps, 3,000 zł for three sensations and 8,000 zł for thirty-five stamps. Taking pictures of clouds is, in other words, a serious career.
+There's more in the goals: 150 zł for the first photo, 600 zł for ten stamps, 3,000 zł for three sensations and 8,000 zł for thirty-five stamps. Taking pictures of clouds is, in other words, a serious career.
 
 ## The easy ones
 

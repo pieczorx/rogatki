@@ -40,7 +40,7 @@ Jedno na dobę, z zapowiedzią na minutę przed czasem:
 
 - **Festyn.** Bilety do tej miejscowości są warte dwa razy więcej. Wysyłaj wszystko, co ma koła.
 - **Zlot parowozów.** Parowozy zarabiają podwójnie.
-- **Strajk gołębi.** Czternaście gołębi siedzi na torach, a pociągi się przy nich wloką. Krzycz, trąb albo czymś rzuć. Gdy ustąpi ostatni, każdy, kto pomagał, dostaje 200 zł.
+- **Strajk gołębi.** Czternaście gołębi siedzi na torach, a pociągi się przy nich wloką. Krzycz, trąb albo czymś rzuć. Gdy ustąpi ostatni, każdy, kto pomagał, dostaje 200 zł.
 - **Dzień Bez Opóźnień.** Bilety warte są o połowę więcej, aż do pierwszego wypadku.
 - **Kometa.** Przez całą noc doświadczenie liczy się podwójnie.
 - **Pociąg widmo.** Jeździ w kółko tam, gdzie nie ma torów. Zrób mu [zdjęcie](@wiki/album).
@@ -54,6 +54,6 @@ Jedno na dobę, z zapowiedzią na minutę przed czasem:
 4. Pług kup jesienią. Zimą wszyscy przypominają sobie o nim naraz.
 5. Kurort nad jeziorem postaw wiosną, a licz pieniądze latem.
 
-> Z kalendarzem zmienia się też to, co leży na ziemi. Pisanki po 20 zł trafiają się przez kawałek wiosny, prezenty po 28 zł w środku zimy, a po burzy warto pobiec na plażę: morze wyrzuca wtedy bursztyn po 45 zł za sztukę.
+> Z kalendarzem zmienia się też to, co leży na ziemi. Pisanki po 20 zł trafiają się przez kawałek wiosny, prezenty po 28 zł w środku zimy, a po burzy warto pobiec na plażę: morze wyrzuca wtedy bursztyn po 45 zł za sztukę.
 
 Niektórych [krain](@wiki/krainy) to wszystko nie dotyczy. Na pustyni zawsze jest lato, na lodowcu zawsze zima i jedni nie rozumieją, o co chodzi drugim.

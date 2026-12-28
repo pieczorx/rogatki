@@ -9,13 +9,13 @@ obrazek: /obrazy/wiki/telefon-i-kurier.webp
 zmiana: 2026-12-28
 ---
 
-Telefon kosztuje 900 zł, czyli więcej, niż dostaje się na start. Robi trzy rzeczy: trzyma numery znajomych, wysyła wiadomości i sprawia, że ktoś w furgonetce wiezie przez pół mapy twoje bańki mydlane.
+Telefon kosztuje 900 zł, czyli więcej, niż dostaje się na start. Robi trzy rzeczy: trzyma numery znajomych, wysyła wiadomości i sprawia, że ktoś w furgonetce wiezie przez pół mapy twoje bańki mydlane.
 
 ## Gdzie kupić telefon?
 
 W sklepie z elektroniką. Gmina ma taki w którejś ze wsi blisko startu i nie dolicza prowizji. Telefony leżą też w paczkach do odbioru i w galeriach handlowych, zwykle już z czyjąś prowizją.
 
-Płaci się raz, 900 zł i koniec. Bez umowy na dwa lata, bez abonamentu i bez pana, który dzwoni w porze obiadu.
+Płaci się raz, 900 zł i koniec. Bez umowy na dwa lata, bez abonamentu i bez pana, który dzwoni w porze obiadu.
 
 ## Jak coś zamówić?
 
@@ -30,18 +30,18 @@ W drodze mogą być naraz trzy paczki.
 
 ## Ile kosztuje dostawa?
 
-Na początek 18 zł i do tego 0,22 zł za każde pole, najwyżej 450 zł. Liczy się odległość ze sklepu do budynku, a nie to, gdzie akurat stoisz.
+Na początek 18 zł i do tego 0,22 zł za każde pole, najwyżej 450 zł. Liczy się odległość ze sklepu do budynku, a nie to, gdzie akurat stoisz.
 
 | Odległość        | Cena      | Czas               |
 | ---------------- | --------- | ------------------ |
-| 50 pól           | 29 zł     | około minuty       |
-| 200 pól          | 62 zł     | niecałe 2 minuty   |
-| 500 pól          | 128 zł    | 3 minuty 20 sekund |
-| 1000 pól i dalej | od 238 zł | 6 minut            |
+| 50 pól           | 29 zł     | około minuty       |
+| 200 pól          | 62 zł     | niecałe 2 minuty   |
+| 500 pól          | 128 zł    | 3 minuty 20 sekund |
+| 1000 pól i dalej | od 238 zł | 6 minut            |
 
 Dłużej niż 6 minut nie trwa, choćby sklep stał na końcu świata. Chyba że zamkną szlaban. Paczka i tak w końcu dojdzie, bo kurier ma swoją dumę.
 
-Przy kawie za 12 zł to fatalny interes. Przy wędce z drugiego końca mapy świetny, zwłaszcza w porównaniu ze spacerem.
+Przy kawie za 12 zł to fatalny interes. Przy wędce z drugiego końca mapy świetny, zwłaszcza w porównaniu ze spacerem.
 
 ## A jeśli nie odbiorę?
 

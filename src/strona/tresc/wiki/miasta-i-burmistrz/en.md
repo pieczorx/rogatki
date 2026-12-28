@@ -13,7 +13,7 @@ There are no elections in Rogatki. No posters, no debates, no kissing of babies.
 
 ## How do I become mayor?
 
-Own land and buildings in one village or town worth at least 1,000 zł together, and more than anybody else has there. A plot by the market, a couple of cottages and an ordinary house will do it in most villages near the start. The first time it happens a goal pays you 500 zł.
+Own land and buildings in one village or town worth at least 1,000 zł together, and more than anybody else has there. A plot by the market, a couple of cottages and an ordinary house will do it in most villages near the start. The first time it happens a goal pays you 500 zł.
 
 If somebody draws level with you, you keep the chain. If they get ahead by a single złoty, they take it, and they'll probably mention it in chat.
 

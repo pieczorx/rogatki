@@ -13,7 +13,7 @@ W Rogatkach nie ma wyborów. Żadnych plakatów na płotach, debat ani kiełbasy
 
 ## Jak zostać burmistrzem?
 
-Trzeba mieć w jednej miejscowości ziemię i budynki warte razem co najmniej 1000 zł, a do tego więcej niż ktokolwiek inny. W większości wsi blisko startu wystarczy działka przy rynku, parę chałup i jeden porządny dom. Za pierwszy raz cel wypłaca 500 zł.
+Trzeba mieć w jednej miejscowości ziemię i budynki warte razem co najmniej 1000 zł, a do tego więcej niż ktokolwiek inny. W większości wsi blisko startu wystarczy działka przy rynku, parę chałup i jeden porządny dom. Za pierwszy raz cel wypłaca 500 zł.
 
 Gdy ktoś zrówna się z tobą co do złotówki, łańcuch zostaje u ciebie. Gdy wyjdzie na prowadzenie choćby o złotówkę, zabiera łańcuch i pewnie napisze o tym na czacie.
 

@@ -19,7 +19,7 @@ The rod is free. You have one from the first minute, there's no licence, and the
 4. Now tap to pull. Keep the tension in the green, between 32% and 78%.
 5. Pull too hard and the line snaps. Leave it slack for a second and a half and the fish says goodbye.
 
-You have 24 seconds per fight. After four missed bites the bait is gone and you cast again. The first fish completes a goal worth 250 zł, and ten of them another 1,200 zł.
+You have 24 seconds per fight. After four missed bites the bait is gone and you cast again. The first fish completes a goal worth 250 zł, and ten of them another 1,200 zł.
 
 ## Which fish are worth waiting for?
 
@@ -27,16 +27,16 @@ A fish pays more the bigger it is, from about half to over twice its usual price
 
 | Fish                         | Usual price | Where and when                    |
 | ---------------------------- | ----------- | --------------------------------- |
-| [Roach](@baza/ryby/plotka)   | 14 zł       | river and lake, always            |
-| [Carp](@baza/ryby/karp)      | 48 zł       | lake, not in spring               |
-| [Pike](@baza/ryby/szczupak)  | 62 zł       | not in summer                     |
-| [Eel](@baza/ryby/wegorz)     | 74 zł       | summer and autumn, at night       |
-| [Catfish](@baza/ryby/sum)    | 120 zł      | summer and autumn, dusk and night |
-| [Goldfish](@baza/ryby/zlota) | 500 zł      | anywhere, if you're lucky         |
+| [Roach](@baza/ryby/plotka)   | 14 zł       | river and lake, always            |
+| [Carp](@baza/ryby/karp)      | 48 zł       | lake, not in spring               |
+| [Pike](@baza/ryby/szczupak)  | 62 zł       | not in summer                     |
+| [Eel](@baza/ryby/wegorz)     | 74 zł       | summer and autumn, at night       |
+| [Catfish](@baza/ryby/sum)    | 120 zł      | summer and autumn, dusk and night |
+| [Goldfish](@baza/ryby/zlota) | 500 zł      | anywhere, if you're lucky         |
 
-The goldfish brings in between 300 and 1,100 zł. She grants one wish, and it always turns out to be about money. Herring, flounder and cod live in the sea, trout in rivers. Burbot bite only in winter, because somebody has to.
+The goldfish brings in between 300 and 1,100 zł. She grants one wish, and it always turns out to be about money. Herring, flounder and cod live in the sea, trout in rivers. Burbot bite only in winter, because somebody has to.
 
-There are 15 kinds of fish and 5 kinds of rubbish: a boot, a ticket, a tyre, a jar of gherkins and a folding bike. The bike is a real one. Fish it out and [it's yours](@wiki/postac-i-stroje), a 900 zł saving that smells of pondweed.
+There are 15 kinds of fish and 5 kinds of rubbish: a boot, a ticket, a tyre, a jar of gherkins and a folding bike. The bike is a real one. Fish it out and [it's yours](@wiki/postac-i-stroje), a 900 zł saving that smells of pondweed.
 
 ## What changes at night and in winter?
 
@@ -46,7 +46,7 @@ In winter lakes and rivers freeze over. Fishing doesn't stop, it only gets colde
 
 ## Is it worth buying a better rod?
 
-A carbon rod costs 650 zł and nearly halves the wait for every bite, forever. If you fish more than once, buy it. Vanilla groundbait for 25 zł halves the waiting for 5 minutes, and the two work together, so on a good evening you won't have time to sit down.
+A carbon rod costs 650 zł and nearly halves the wait for every bite, forever. If you fish more than once, buy it. Vanilla groundbait for 25 zł halves the waiting for 5 minutes, and the two work together, so on a good evening you won't have time to sit down.
 
 > The biggest specimens go on the server's record list and the whole world hears about them. A catfish grows up to 246 cm. Yours will be bigger when you tell the story.
 

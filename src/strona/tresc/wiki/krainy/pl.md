@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/krainy.webp
 zmiana: 2026-12-28
 ---
 
-Zaczyna się wśród łąk, krów i błota, więc łatwo pomyśleć, że to już wszystko. Świat Rogatek ma 16 384 pola w poprzek. Gdzieś tam są lwy, lodowce i wulkan o nazwie Góra Zgaga.
+Zaczyna się wśród łąk, krów i błota, więc łatwo pomyśleć, że to już wszystko. Świat Rogatek ma 16 384 pola w poprzek. Gdzieś tam są lwy, lodowce i wulkan o nazwie Góra Zgaga.
 
 ## Jakie są krainy?
 
@@ -36,9 +36,9 @@ Na piechotę krainę przechodzi się w minutę albo dwie, a z powrotem, bez kawy
 
 **Po materiały.** Większych [cudów świata](@wiki/cuda-swiata) nie da się zbudować z tego, co rośnie na łące.
 
-**Po to, co leży na ziemi.** Na lodowcu trafia się kieł mamuta za 48 zł, na tropikalnej plaży perła za 46 zł, a na pustyni kamienna róża za 24 zł. Nowe rzeczy pojawiają się co 8 minut.
+**Po to, co leży na ziemi.** Na lodowcu trafia się kieł mamuta za 48 zł, na tropikalnej plaży perła za 46 zł, a na pustyni kamienna róża za 24 zł. Nowe rzeczy pojawiają się co 8 minut.
 
-**Żeby popatrzeć.** Za każdy nowy kawałek mapy wpada 6 zł i punkt doświadczenia. Lornetka za 480 zł pozwala widzieć o połowę dalej, więc zwraca się po jednej porządnej wyprawie.
+**Żeby popatrzeć.** Za każdy nowy kawałek mapy wpada 6 zł i punkt doświadczenia. Lornetka za 480 zł pozwala widzieć o połowę dalej, więc zwraca się po jednej porządnej wyprawie.
 
 ## Cuda natury
 

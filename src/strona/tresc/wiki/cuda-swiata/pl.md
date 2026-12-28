@@ -2,7 +2,7 @@
 adres: cuda-swiata
 tytul: Cuda świata w Rogatkach: który postawić i z czego
 nazwa: Cuda świata
-opis: Najtańszy cud świata kosztuje 60 000 zł, najdroższy 8 milionów. Jakie materiały trzeba zwieźć, skąd wziąć turystów i kiedy to się zwróci.
+opis: Najtańszy cud świata kosztuje 60 000 zł, najdroższy 8 milionów. Jakie materiały trzeba zwieźć, skąd wziąć turystów i kiedy to się zwróci.
 grupa: ziemia
 kolejnosc: 14
 obrazek: /obrazy/wiki/cuda-swiata.webp
@@ -13,17 +13,17 @@ Prędzej czy później każda wieś patrzy na swój staw z kaczkami i myśli: pr
 
 ## Od którego zacząć?
 
-Pierwsze pojawiają się na 8 poziomie, a najtańsze kosztują 60 000 zł:
+Pierwsze pojawiają się na 8 poziomie, a najtańsze kosztują 60 000 zł:
 
 | Cud                                          | Cena         | Poziom | Materiały                                        |
 | -------------------------------------------- | ------------ | ------ | ------------------------------------------------ |
-| [Brama Torowa](@baza/cuda/torii)             | 60 000 zł    | 8      | drewno 200, bambus 60                            |
-| [Kopenhaska Syrenka 105](@baza/cuda/syrenka) | 60 000 zł    | 8      | stal 60, sól 80                                  |
-| [Spodek od Filiżanki](@baza/cuda/spodek)     | 450 000 zł   | 16     | stal 700, węgiel 800, szkło 200                  |
-| [Wieża Ajfla](@baza/cuda/ajfel)              | 3 600 000 zł | 28     | stal 1500, szkło 300, lawenda 400, bambus 300    |
-| [Burdż Halina](@baza/cuda/burdz-halina)      | 8 000 000 zł | 30     | stal 2000, szkło 2000, marmur 1000, obsydian 400 |
+| [Brama Torowa](@baza/cuda/torii)             | 60 000 zł    | 8      | drewno 200, bambus 60                            |
+| [Kopenhaska Syrenka 105](@baza/cuda/syrenka) | 60 000 zł    | 8      | stal 60, sól 80                                  |
+| [Spodek od Filiżanki](@baza/cuda/spodek)     | 450 000 zł   | 16     | stal 700, węgiel 800, szkło 200                  |
+| [Wieża Ajfla](@baza/cuda/ajfel)              | 3 600 000 zł | 28     | stal 1500, szkło 300, lawenda 400, bambus 300    |
+| [Burdż Halina](@baza/cuda/burdz-halina)      | 8 000 000 zł | 30     | stal 2000, szkło 2000, marmur 1000, obsydian 400 |
 
-Na pierwszy raz polecam Syrenkę. Kosztuje tyle co brama, ale ściąga 160 gości na minutę zamiast 90, a stal da się zrobić u siebie. Za pierwszy cud w życiu cel dorzuca 25 000 zł.
+Na pierwszy raz polecam Syrenkę. Kosztuje tyle co brama, ale ściąga 160 gości na minutę zamiast 90, a stal da się zrobić u siebie. Za pierwszy cud w życiu cel dorzuca 25 000 zł.
 
 ## Skąd wziąć 80 sztuk soli?
 
@@ -45,7 +45,7 @@ Więcej o wożeniu wycieczek jest w poradniku [turyści i bilety](@wiki/turysci-
 
 ## Czy to się w ogóle zwraca?
 
-Tak. Syrenka przy komplecie gości daje 800 zł na minutę i zwraca się w godzinę i kwadrans. Wieża Ajfla daje 21 818 zł na minutę i potrzebuje niecałych trzech godzin. Burdż Halina 45 977 zł na minutę i też prawie trzy godziny, a potem nikt nie ma prawa narzekać, że zasłania widok.
+Tak. Syrenka przy komplecie gości daje 800 zł na minutę i zwraca się w godzinę i kwadrans. Wieża Ajfla daje 21 818 zł na minutę i potrzebuje niecałych trzech godzin. Burdż Halina 45 977 zł na minutę i też prawie trzy godziny, a potem nikt nie ma prawa narzekać, że zasłania widok.
 
 ## Zanim zapłacisz
 

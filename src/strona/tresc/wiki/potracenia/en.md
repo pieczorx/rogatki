@@ -15,18 +15,18 @@ The train in Rogatki always wins. It weighs more, it was there first, and it's r
 
 You see it from the outside for about three seconds, in all its splendour, and the picture goes dark. Then you wake up on your plot, next to the nearest building you own. If you haven't built anything yet, you wake up in the village where everybody starts. For the next 5 seconds nothing can run you over, so you have time to work out which leg is which.
 
-It doesn't take an express. Anything rolling at more than a walking pace counts, trams too. A car needs to be doing about 47 km/h.
+It doesn't take an express. Anything rolling at more than a walking pace counts, trams too. A car needs to be doing about 47 km/h.
 
 ## How much does it cost?
 
-The bill is 8% of the cash you carry, at least 20 zł and at most 5,000 zł.
+The bill is 8% of the cash you carry, at least 20 zł and at most 5,000 zł.
 
 | Cash in your pocket | Bill                      |
 | ------------------- | ------------------------- |
-| under 20 zł         | nothing, the council pays |
-| 1,000 zł            | 80 zł                     |
-| 20,000 zł           | 1,600 zł                  |
-| 62,500 zł and more  | 5,000 zł                  |
+| under 20 zł         | nothing, the council pays |
+| 1,000 zł            | 80 zł                     |
+| 20,000 zł           | 1,600 zł                  |
+| 62,500 zł and more  | 5,000 zł                  |
 
 You also lose all the [goods from other regions](@wiki/handel-miedzy-krainami) that were in your rucksack. They're spread along the line and nobody's going to pick up that much salt.
 
@@ -53,6 +53,6 @@ The setting belongs to the device and not the character, so on a second computer
 
 ## Do I get punished for hitting someone with my train?
 
-No. The rails are for trains and the person on them has made a choice. It's different on the road: hit a pedestrian with a [car](@wiki/auta) and [the police](@wiki/policja) will want 600 zł plus 6% of your cash.
+No. The rails are for trains and the person on them has made a choice. It's different on the road: hit a pedestrian with a [car](@wiki/auta) and [the police](@wiki/policja) will want 600 zł plus 6% of your cash.
 
 > Before going for a walk along the line, spend your money or put your goods in the depot. If you have nothing on you, the train has nothing to take. It'll still take you, but purely for sport.

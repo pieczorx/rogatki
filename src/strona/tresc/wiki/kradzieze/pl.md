@@ -26,14 +26,14 @@ Z wytrychem można spróbować raz na 3 minuty. Nie zadziała, gdy policja już 
 
 Przejażdżkę. To cała uczciwa odpowiedź. Auta nie da się sprzedać, a laweta go nie ruszy. Najdalej po 10 minutach samo wraca dokładnie tam, gdzie stało, i z takim samym bakiem. Po złapaniu albo wyjściu z gry wraca od razu.
 
-Koszty liczy się łatwiej: 400 zł i 5% gotówki, najwyżej 8000 zł. Po 20 sekundach uciekania policja dopisuje jeszcze 200 zł i 3%. Kto ma w portfelu 20 000 zł, ten za dziesięć minut w cudzym Golfiku płaci 2200 zł. [Nowy Maluch](@baza/auta/maluch) kosztuje 1900 zł.
+Koszty liczy się łatwiej: 400 zł i 5% gotówki, najwyżej 8000 zł. Po 20 sekundach uciekania policja dopisuje jeszcze 200 zł i 3%. Kto ma w portfelu 20 000 zł, ten za dziesięć minut w cudzym Golfiku płaci 2200 zł. [Nowy Maluch](@baza/auta/maluch) kosztuje 1900 zł.
 
 ## Ukradli mi auto!
 
 Bez paniki i bez kupowania nowego. Gra jest po twojej stronie:
 
 - Auto wraca samo, z takim bakiem, jaki miało.
-- Gdy policja złapie złodzieja, dostajesz odszkodowanie: połowę mandatu, ale nie więcej niż 100 zł i 5% ceny auta.
+- Gdy policja złapie złodzieja, dostajesz odszkodowanie: połowę mandatu, ale nie więcej niż 100 zł i 5% ceny auta.
 - Po kradzieży przez 45 minut nikt nie ruszy twoich aut.
 - Jeśli znajdziesz swoje auto puste, po prostu wsiadaj. Dalej jest twoje.
 

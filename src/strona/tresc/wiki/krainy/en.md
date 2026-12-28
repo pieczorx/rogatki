@@ -36,9 +36,9 @@ On foot it takes a minute or two to cross a region, and rather longer to cross b
 
 **For materials.** The bigger [landmarks](@wiki/cuda-swiata) can't be built from what grows in a meadow.
 
-**For what's lying about.** On the glacier you can find a mammoth tusk worth 48 zł, on the tropical beach a pearl for 46 zł, in the desert a stone rose for 24 zł. New things appear every 8 minutes.
+**For what's lying about.** On the glacier you can find a mammoth tusk worth 48 zł, on the tropical beach a pearl for 46 zł, in the desert a stone rose for 24 zł. New things appear every 8 minutes.
 
-**For simply looking.** Each new piece of the map pays 6 zł and a point of experience. Binoculars for 480 zł let you see half as far again, so they pay for themselves on one decent trip.
+**For simply looking.** Each new piece of the map pays 6 zł and a point of experience. Binoculars for 480 zł let you see half as far again, so they pay for themselves on one decent trip.
 
 ## Natural wonders
 

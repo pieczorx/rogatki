@@ -13,40 +13,41 @@ There are three kinds of money in Rogatki: the kind you pick up, the kind that c
 
 ## The first thousand
 
-- **Goals.** The list in the corner has 42 of them and pays 76,700 zł in total. Nothing else at the start comes close, so do them in order.
-- **Things in the grass.** From 3 to 48 zł each, new ones every few minutes, different in every season.
-- **Exploring.** 6 zł for every new piece of map. Shoes not refunded.
-- **Jobs.** A board hangs at every station. You can carry three jobs at once, and a job for driving a wedding party to the next village often pays more than the tickets themselves.
+- **Goals.** The list in the corner has {cele-ile} of them and pays {cele-razem} in total. Nothing else at the start comes close, so do them in order.
+- **Things in the grass.** From {cena:znaleziska/muchomor} for a toadstool to {cena:znaleziska/kiel} for a mammoth tusk, new ones every few minutes, different in every season.
+- **Exploring.** {zwiedzanie} for every new piece of map. Shoes not refunded.
+- **Jobs.** A board hangs at every stop. You can carry {max-zlecen} jobs at once, and driving a wedding party to the next village often pays more than the tickets themselves.
+- **[Missions](@wiki/misje).** People around you ask for all sorts of things and pay on the spot. No railway required.
 
 ## Rent: money that comes to you
 
-Every home and shop pays its owner every 15 seconds. A tar-paper shack gives up to 5.5 zł a minute, a block of flats 177 zł, a skyscraper 739 zł. Cheap buildings pay back faster, expensive ones pay back more. Whatever you build, put something nice within 14 tiles:
+Every home and shop pays its owner every {czynsz-co} seconds. A full tar-paper shack gives {czynsz:domy/papowka}, a block of flats {czynsz:domy/blok}, a skyscraper {czynsz:domy/wiezowiec}. Cheap buildings pay back faster, expensive ones pay back more. Whatever you build, put something nice within {okolica-pol} tiles:
 
-| Nearby             | Rent       |
-| ------------------ | ---------- |
-| Parks and services | up to +55% |
-| A landmark         | +25%       |
-| A station          | +15%       |
-| A shop             | +10%       |
+| Nearby             | Rent                    |
+| ------------------ | ----------------------- |
+| Parks and services | up to +{okolica-parki}% |
+| A landmark         | +{okolica-cud}%         |
+| A stop             | +{okolica-przystanek}%  |
+| A shop             | +{okolica-sklep}%       |
 
 More about that in [rent](@wiki/czynsz).
 
 ## Tickets: money on rails
 
-A passenger pays 2 zł plus 0.18 zł for every tile between the two stations, times the comfort of the train. A hundred tiles in an ordinary carriage is 20 zł, two hundred is 38 zł. So the same journey twice as long is almost twice as good, and you do not need twice as many passengers. [Tourists](@wiki/turysci-i-bilety) pay 1.4 times more on top.
+The price of a ticket depends on distance and comfort. A hundred tiles in an ordinary carriage is {bilet-za:100}, two hundred is {bilet-za:200}. So a journey twice as long is almost twice as good, and you do not need twice as many passengers. A ride to the next street earns pennies, though: the full fare starts at {pelny-bilet} tiles. [Tourists](@wiki/turysci-i-bilety) pay another {turysta-placi}% on top.
 
-Hire [drivers](@wiki/maszynisci) as soon as you reach level 3. They keep 18% and in return they do not get bored.
+Hire [drivers](@wiki/maszynisci) as soon as you reach level {narzedzie:maszynista}. They keep {maszynista-bierze}% and in return they do not get bored. If you prefer water, [cruises and ferries](@wiki/porty) pay in much the same way.
 
 ## Goods: money from the other end of the world
 
-Each of the twenty regions has one thing nobody else has: honey, coffee, marble, coconuts, furs. At home it fetches half its value. Then the price grows with distance, up to nine times the base price when you have come about 1,900 tiles. Marble worth 30 zł becomes 270 zł. This is the real reason to build a railway further than your neighbour’s fence. The details are in [trade between regions](@wiki/handel-miedzy-krainami).
+Each of the {krainy} regions has one thing nobody else has: honey, coffee, marble, coconuts, furs. At home it fetches half its value. Then the price grows with distance and only stops after {daleko-pol} tiles. Marble worth {cena:towary/marmur} sells for {sprzedaz:marmur/1900} there. This is the real reason to build a railway further than your neighbour’s fence. The details are in [trade between regions](@wiki/handel-miedzy-krainami).
 
 ## What you earn while you sleep
 
-When you log out, everything runs at a quarter of its pay, for up to eight hours: rent trickles in and your drivers still drive. After that the trains go to a siding and wait. They do not sulk, and nobody steals them.
+When you log out, everything runs at {bez-ciebie}% of its pay, for up to {bez-ciebie-godzin} hours: rent trickles in and your drivers still drive. After that the trains go to a siding and wait. They do not sulk, and nobody steals them.
 
-> Other people can earn for you as well. Someone else’s train pays you for every tile of your track, 10% of its tickets at your station, and a commission in your shop. Building something others need is the laziest business in the game.
+> Other people can earn for you as well. Someone else’s train pays you for every tile of your track, {cudzy-pociag}% of its tickets at your stop, and a commission in your shop. Building something others need is the laziest business in the game.
 
 ## How to lose it all
 
-Slowly: by laying a railway through the most expensive plots in the village. Quickly: by [ignoring a red signal](@wiki/kraksy). Creatively: by buying a 420,000 zł express before it has anywhere to go. Station first, train later.
+Slowly: by laying a railway through the most expensive plots in the village. Quickly: by [ignoring a red signal](@wiki/kraksy). Creatively: by buying an express for {cena:pociagi/ed250} before it has anywhere to go. Stop first, train later.

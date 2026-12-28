@@ -9,13 +9,13 @@ obrazek: /obrazy/wiki/telefon-i-kurier.webp
 zmiana: 2026-12-28
 ---
 
-A phone costs 900 zł, which is more than you start with, and it does three things: it finds your friends, it carries your text messages, and it makes a man in a van drive half the map with your bubble mixture.
+A phone costs 900 zł, which is more than you start with, and it does three things: it finds your friends, it carries your text messages, and it makes a man in a van drive half the map with your bubble mixture.
 
 ## Where do I buy a phone?
 
 In an electronics shop. The council has one in a village close to the start, and it doesn't charge commission. Parcel shops and shopping centres sell phones as well, usually with somebody's commission on top.
 
-You walk in, pay 900 zł once and that's it. No contract, no monthly bill, no upgrade in March.
+You walk in, pay 900 zł once and that's it. No contract, no monthly bill, no upgrade in March.
 
 ## How do I order something?
 
@@ -30,18 +30,18 @@ You can have three parcels on the way at once.
 
 ## What does delivery cost?
 
-18 zł to start with and 0.22 zł for each tile, up to 450 zł. The distance between the shop and your house is what counts, not where you're standing.
+18 zł to start with and 0.22 zł for each tile, up to 450 zł. The distance between the shop and your house is what counts, not where you're standing.
 
 | Distance            | Price       | Time                 |
 | ------------------- | ----------- | -------------------- |
-| 50 tiles            | 29 zł       | about 1 minute       |
-| 200 tiles           | 62 zł       | under 2 minutes      |
-| 500 tiles           | 128 zł      | 3 minutes 20 seconds |
-| 1,000 tiles or more | from 238 zł | 6 minutes            |
+| 50 tiles            | 29 zł       | about 1 minute       |
+| 200 tiles           | 62 zł       | under 2 minutes      |
+| 500 tiles           | 128 zł      | 3 minutes 20 seconds |
+| 1,000 tiles or more | from 238 zł | 6 minutes            |
 
 It never takes longer than 6 minutes, whatever the distance. Well, unless there's a barrier. Even then the parcel turns up in the end, because the courier is a professional.
 
-For a 12 zł coffee it's a terrible deal. For a fishing rod from the other end of the map it's a bargain, compared with walking.
+For a 12 zł coffee it's a terrible deal. For a fishing rod from the other end of the map it's a bargain, compared with walking.
 
 ## What if I don't collect it?
 

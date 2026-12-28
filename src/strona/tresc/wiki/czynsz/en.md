@@ -13,7 +13,7 @@ Trains are the glamorous part of Rogatki. Rent is the part that pays for them. O
 
 ## How much does a house bring in?
 
-A full [tar-paper shack](@baza/domy/papowka) makes 5.5 zł a minute, a full tenement 44.7 zł and a full skyscraper 738.5 zł. A half-empty one makes half of that, so the first rule of being a landlord is to have tenants.
+A full [tar-paper shack](@baza/domy/papowka) makes 5.5 zł a minute, a full tenement 44.7 zł and a full skyscraper 738.5 zł. A half-empty one makes half of that, so the first rule of being a landlord is to have tenants.
 
 The pattern behind it is simple. A full house earns back its price in about half an hour if it's a cheap one, and in 40 to 65 minutes if it's big. After that everything is profit, until you spend it on a locomotive.
 
@@ -28,11 +28,11 @@ Because of what stands around. Everything within 14 tiles of a house counts:
 
 With all of it nearby the same house earns a little over double. The first park does the most and each next one less, so ten squares in a row are a landscaping hobby and not a business plan.
 
-A [public square costs 140 zł](@baza/domy) and lifts every house around it by about 5%. Next to one shack that's a waste. Next to a row of tenements it's the best 140 zł you'll ever spend.
+A [public square costs 140 zł](@baza/domy) and lifts every house around it by about 5%. Next to one shack that's a waste. Next to a row of tenements it's the best 140 zł you'll ever spend.
 
 ## Shops and services pay rent too
 
-A barber or a cinema earns like a house, but it needs customers and staff. The dearer the place, the more people have to live nearby: roughly one for every 25 zł of its price. A cinema for 5,200 zł wants about 210 people in town. Put it in a hamlet of twelve and it earns pennies and shows the same film to the same dog.
+A barber or a cinema earns like a house, but it needs customers and staff. The dearer the place, the more people have to live nearby: roughly one for every 25 zł of its price. A cinema for 5,200 zł wants about 210 people in town. Put it in a hamlet of twelve and it earns pennies and shows the same film to the same dog.
 
 Things without staff, like parks, monuments and windmills, earn nothing themselves. They only make the neighbours richer, a bit like you will.
 
@@ -48,6 +48,6 @@ Rent keeps coming at a quarter of the normal rate, for up to 8 hours. That's eno
 4. Open or attract [a shop](@wiki/sklepy) nearby.
 5. Rebuild small houses into bigger ones. You pay the difference and keep the location.
 
-> Rent also gives experience: 1 point for every 25 zł. A sleepy landlord levels up more slowly than an engine driver, but nobody has ever been derailed by a cottage.
+> Rent also gives experience: 1 point for every 25 zł. A sleepy landlord levels up more slowly than an engine driver, but nobody has ever been derailed by a cottage.
 
-The goals notice it as well. The first rent is worth 80 zł and the first 10,000 zł collected gets you another 2,000 zł.
+The goals notice it as well. The first rent is worth 80 zł and the first 10,000 zł collected gets you another 2,000 zł.

@@ -17,21 +17,21 @@ Prices are per tile. The limit is what the sign says.
 
 | Surface        | Per tile | Level | Limit    |
 | -------------- | -------- | ----- | -------- |
-| Dirt road      | 3 zł     | 1     | 60 km/h  |
-| Gravel         | 6 zł     | 1     | 70 km/h  |
-| Cobbles        | 8 zł     | 1     | 60 km/h  |
-| Concrete slabs | 16 zł    | 2     | 90 km/h  |
-| Tarmac         | 32 zł    | 4     | 110 km/h |
-| Expressway     | 85 zł    | 8     | 150 km/h |
-| Motorway       | 160 zł   | 12    | 190 km/h |
+| Dirt road      | 3 zł     | 1     | 60 km/h  |
+| Gravel         | 6 zł     | 1     | 70 km/h  |
+| Cobbles        | 8 zł     | 1     | 60 km/h  |
+| Concrete slabs | 16 zł    | 2     | 90 km/h  |
+| Tarmac         | 32 zł    | 4     | 110 km/h |
+| Expressway     | 85 zł    | 8     | 150 km/h |
+| Motorway       | 160 zł   | 12    | 190 km/h |
 
-There's also a road made of logs (5 zł, 60 km/h, free massage), and two town surfaces from level 3: hexagonal paving for 20 zł and grant-funded paving for 24 zł, both 90 km/h.
+There's also a road made of logs (5 zł, 60 km/h, free massage), and two town surfaces from level 3: hexagonal paving for 20 zł and grant-funded paving for 24 zł, both 90 km/h.
 
 Early on, gravel is the bargain. It's cheaper than cobbles and quicker too. Concrete slabs are the next sensible step, and they go "tu-dum, tu-dum" for no extra charge.
 
 ## Does a better road make my car faster?
 
-Yes, and by a lot. A car reaches its full speed only on a motorway. On tarmac it gets most of it, while on a dirt road a fast car loses half of what the brochure promised. A cheap [Baby Fiat lookalike](@baza/auta/maluch) manages 59 km/h on dirt, 84 km/h on tarmac and 94 km/h on a motorway. Off the road it crawls at about 37 km/h, so ploughing across a field is a shortcut only on the map.
+Yes, and by a lot. A car reaches its full speed only on a motorway. On tarmac it gets most of it, while on a dirt road a fast car loses half of what the brochure promised. A cheap [Baby Fiat lookalike](@baza/auta/maluch) manages 59 km/h on dirt, 84 km/h on tarmac and 94 km/h on a motorway. Off the road it crawls at about 37 km/h, so ploughing across a field is a shortcut only on the map.
 
 That's also why an expensive sports car in a village without tarmac is mostly a very loud ornament.
 

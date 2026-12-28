@@ -17,21 +17,21 @@ Ceny są za jedno pole, a ograniczenie takie, jak na znaku.
 
 | Nawierzchnia   | Za pole | Poziom | Ograniczenie |
 | -------------- | ------- | ------ | ------------ |
-| Droga polna    | 3 zł    | 1      | 60 km/h      |
-| Szutrówka      | 6 zł    | 1      | 70 km/h      |
-| Kocie łby      | 8 zł    | 1      | 60 km/h      |
-| Betonowe płyty | 16 zł   | 2      | 90 km/h      |
-| Asfalt         | 32 zł   | 4      | 110 km/h     |
-| Ekspresówka    | 85 zł   | 8      | 150 km/h     |
-| Autostrada     | 160 zł  | 12     | 190 km/h     |
+| Droga polna    | 3 zł    | 1      | 60 km/h      |
+| Szutrówka      | 6 zł    | 1      | 70 km/h      |
+| Kocie łby      | 8 zł    | 1      | 60 km/h      |
+| Betonowe płyty | 16 zł   | 2      | 90 km/h      |
+| Asfalt         | 32 zł   | 4      | 110 km/h     |
+| Ekspresówka    | 85 zł   | 8      | 150 km/h     |
+| Autostrada     | 160 zł  | 12     | 190 km/h     |
 
-Do tego jest dylówka z bali (5 zł, 60 km/h, masaż pleców gratis) i dwie nawierzchnie miejskie od 3 poziomu: trylinka po 20 zł i kostka z dotacji po 24 zł, obie do 90 km/h.
+Do tego jest dylówka z bali (5 zł, 60 km/h, masaż pleców gratis) i dwie nawierzchnie miejskie od 3 poziomu: trylinka po 20 zł i kostka z dotacji po 24 zł, obie do 90 km/h.
 
 Na początek najlepsza jest szutrówka. Tańsza od kocich łbów, a i tak szybsza. Potem rozsądnie wypadają betonowe płyty, które robią „tu-dum, tu-dum” bez dopłaty.
 
 ## Czy na lepszej drodze auto jedzie szybciej?
 
-Tak, i to bardzo. Pełną prędkość wyciąga się tylko na autostradzie. Na asfalcie jest większość, a na polnej szybkie auto traci połowę tego, co obiecywał folder. [Maluch](@baza/auta/maluch) jedzie po polnej 59 km/h, po asfalcie 84, a po autostradzie 94. Poza drogą wlecze się jakieś 37 km/h, więc skrót przez pole jest skrótem tylko na mapie.
+Tak, i to bardzo. Pełną prędkość wyciąga się tylko na autostradzie. Na asfalcie jest większość, a na polnej szybkie auto traci połowę tego, co obiecywał folder. [Maluch](@baza/auta/maluch) jedzie po polnej 59 km/h, po asfalcie 84, a po autostradzie 94. Poza drogą wlecze się jakieś 37 km/h, więc skrót przez pole jest skrótem tylko na mapie.
 
 Z tego samego powodu supersamochód we wsi bez asfaltu to głównie bardzo głośna ozdoba.
 

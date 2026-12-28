@@ -55,19 +55,19 @@ The rest is pure vanity: a dress for 650,000 zł does exactly as much as pants f
 
 | Thing            | Price    | Effect                                        |
 | ---------------- | -------- | --------------------------------------------- |
-| Market trainers  | 220 zł   | 6% faster                                     |
-| Champion's shoes | 2,800 zł | 14% faster                                    |
-| Electric scooter | 350 zł   | 25% faster                                    |
-| Folding bike     | 900 zł   | 40% faster                                    |
-| Motor sledge     | 1,400 zł | 50% faster, snow only                         |
-| Garden tractor   | 1,800 zł | 15% faster, picks things up from further away |
+| Market trainers  | 220 zł   | 6% faster                                     |
+| Champion's shoes | 2,800 zł | 14% faster                                    |
+| Electric scooter | 350 zł   | 25% faster                                    |
+| Folding bike     | 900 zł   | 40% faster                                    |
+| Motor sledge     | 1,400 zł | 50% faster, snow only                         |
+| Garden tractor   | 1,800 zł | 15% faster, picks things up from further away |
 | 'Wespa' scooter  | 8,800 zł | 70% faster on the road                        |
 
 That's only the start of the list: there are nineteen personal vehicles, from inline skates to a motorbike. Showrooms sell them, not stations. Your first village has a shed with a giant wheel on the roof, Two Wheels Will Do has the widest choice, Snowdrift & Sons sells the sledge and Jon Dear & Brother-in-Law the tractor. Press H to see what you own and to get an arrow to the nearest showroom. You can take any of them for a free spin first. The bike can also be caught with a [fishing rod](@wiki/wedkowanie), if you're patient or unlucky.
 
 ## What's floating around that person's head?
 
-Something they're showing off. Souvenirs, toys and jewels can be put on display, and they circle round your head for everybody to see. It starts with a fridge magnet for 25 zł and ends with a real crown for 250,000 zł. Each of the twenty regions has a souvenir of its own, so an experienced traveller is easy to spot and hard to stand behind.
+Something they're showing off. Souvenirs, toys and jewels can be put on display, and they circle round your head for everybody to see. It starts with a fridge magnet for 25 zł and ends with a real crown for 250,000 zł. Each of the twenty regions has a souvenir of its own, so an experienced traveller is easy to spot and hard to stand behind.
 
 ## How do I get a title?
 

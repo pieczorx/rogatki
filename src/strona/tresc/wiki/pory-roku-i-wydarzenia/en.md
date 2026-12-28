@@ -40,7 +40,7 @@ One a day, with an announcement a minute ahead:
 
 - **Village fête.** Tickets to that place cost double. Send everything you have.
 - **Steam rally.** Steam engines earn double.
-- **Pigeon strike.** Fourteen pigeons sit on the tracks and trains crawl past them. Shout, honk or throw something. When the last one gives in, each helper gets 200 zł.
+- **Pigeon strike.** Fourteen pigeons sit on the tracks and trains crawl past them. Shout, honk or throw something. When the last one gives in, each helper gets 200 zł.
 - **Day Without Delays.** Tickets are worth half as much again, until your first accident.
 - **Comet.** Experience counts double through the night.
 - **Ghost train.** It rides in circles where there's no track. Take a [photo](@wiki/album).
@@ -54,6 +54,6 @@ One a day, with an announcement a minute ahead:
 4. Buy the plough in autumn. In winter everyone remembers it at the same time.
 5. Open a resort by a lake in spring and collect in summer.
 
-> Things you find change with the calendar as well. Eggs worth 20 zł lie about for one part of spring, presents worth 28 zł in the middle of winter, and after a storm it's worth running to the beach: that's when the sea throws out amber at 45 zł a piece.
+> Things you find change with the calendar as well. Eggs worth 20 zł lie about for one part of spring, presents worth 28 zł in the middle of winter, and after a storm it's worth running to the beach: that's when the sea throws out amber at 45 zł a piece.
 
 Some [regions](@wiki/krainy) ignore all of this. In the desert it's always summer and on the glacier always winter, and neither can see what the fuss is about.

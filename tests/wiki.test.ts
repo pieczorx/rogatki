@@ -1,4 +1,4 @@
-import {existsSync, statSync} from 'node:fs'
+import {existsSync, globSync, readFileSync, statSync} from 'node:fs'
 import {describe, expect, it} from 'vitest'
 import {BRIDGE_LIST} from '../src/shared/catalog/mosty.ts'
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
@@ -8,6 +8,7 @@ import {money} from '../src/shared/i18n/tlumacz.ts'
 import {searchIndex, staticFiles} from '../src/strona/pliki.ts'
 import {allPages} from '../src/strona/strony/index.ts'
 import {fill} from '../src/strona/wiki/liczby.ts'
+import {NUMBERS, PARAMS} from '../src/strona/wiki/stale.ts'
 import {linksIn, toArticle} from '../src/strona/wiki/markdown.ts'
 import {readSource} from '../src/strona/wiki/naglowek.ts'
 import {collect, GUIDES, nextOf, relatedTo} from '../src/strona/wiki/poradniki.ts'
@@ -70,8 +71,52 @@ describe('liczby w poradnikach', () => {
 
   it('zgłasza liczbę, której gra nie zna', () => {
     expect(fill('{cena:statki/lotnia} i {bez-sensu}', 'pl').errors).toHaveLength(2)
+    expect(fill('{bilet-za:daleko}, {nagroda:lenistwo} i {na-pasku:lopata}', 'pl').errors).toHaveLength(3)
     expect(() => collect({'a/a/pl.md': header({tytul: '{bez-sensu}'})})).toThrow('nie ma liczby {bez-sensu}')
   })
+
+  it('nie trzyma stałych, których nikt nie wstawia', () => {
+    const all = globSync('src/strona/tresc/wiki/*/*.md')
+      .map(path => readFileSync(path, 'utf8'))
+      .join('\n')
+    expect(Object.keys(NUMBERS).filter(key => !all.includes(`{${key}}`))).toEqual([])
+    expect(Object.keys(PARAMS).filter(key => !all.includes(`{${key}:`))).toEqual([])
+  })
+
+  // Te liczby siedzą w środku serwera i nie da się ich wstawić klamrą. Gdy test padnie, popraw liczbę i poradnik.
+  it.each([
+    ['przejazdy', 'sim/crossings.ts', 'D: 0.2, C: 0.13, B: 0.1, A: 0.035, W: 0'],
+    ['przejazdy', 'sim/crossings.ts', 'const REPAIR = 60'],
+    ['przejazdy', 'sim/crossings.ts', '1 + 0.15 * (owner?.level ?? 1)'],
+    ['przejazdy', 'sim/crossings.ts', 'const STUN_MS = 6000'],
+    ['przejazdy', 'sim/crossings.ts', 'const WAKE_MS = 25_000'],
+    ['przejazdy', 'sim/crossings.ts', 'c.sign ? 0.55 : 1'],
+    ['przejazdy, poziomy-i-cele', 'sim/crossings.ts', 'g.experience(who, 6)'],
+    ['przejazdy, poziomy-i-cele', 'do/build.ts', 'g.experience(p, 15)'],
+    ['poziomy-i-cele', 'do/build.ts', 'g.experience(p, check.added * 0.3)'],
+    ['poziomy-i-cele', 'do/build.ts', 'g.experience(p, 5)'],
+    ['poziomy-i-cele', 'do/build.ts', 'g.experience(p, s.level * 10)'],
+    ['poziomy-i-cele', 'do/orders.ts', 'g.experience(p, 12 + '],
+    ['poziomy-i-cele', 'game.ts', '15 + p.goal * 5'],
+    ['poziomy-i-cele', 'sim/ziemia.ts', 'paid / 25'],
+    ['stacje', 'do/build.ts', 'const MAX_STATIONS = 80'],
+    ['pociagi-i-wagony', 'do/rail.ts', 'const MAX_TRAINS = 40'],
+    ['semafory', 'do/semafory.ts', 'g.experience(p, 3)'],
+    ['mijanki', 'sim/semafory.ts', 'const PATIENCE_MS = 5000'],
+    ['kraksy', 'sim/kraksy.ts', 'const OFFENCES = 3'],
+    ['kraksy', 'sim/kraksy.ts', 'const OFFENCE_MS = 10 * 60_000'],
+    ['kraksy', 'sim/kraksy.ts', 'const BAN_MS = 15 * 60_000'],
+    ['kraksy', 'sim/kraksy.ts', 'const CAREFUL_MS = 4 * 60_000'],
+    ['kraksy', 'sim/trains.ts', 'const CAREFUL = 6'],
+    ['mosty', 'do/mosty.ts', 'g.experience(p, 5 + n * 2)'],
+    ['turysci-i-bilety', 'sim/turysci.ts', 'const STROLL = 14'],
+    ['turysci-i-bilety', 'sim/turysci.ts', 'const NATURE = 18'],
+    ['policja', 'sim/policja.ts', 'const ESCAPE_ODDS = 0.02\nconst SHORTEST = 30\nconst LONGEST = 90'],
+    ['policja', 'sim/policja.ts', 'const HELD = 4'],
+    ['policja', 'sim/policja.ts', 'const RUNNING = 20\nconst MOST_CARS = 4'],
+    ['policja', 'sim/policja.ts', 'const POD_PRAD = 4'],
+    ['policja', 'sim/policja.ts', 'g.experience(p, 60)']
+  ])('%s: %s ma dalej „%s”', (_, file, code) => expect(readFileSync(`src/server/${file}`, 'utf8')).toContain(code))
 })
 
 /** Wszystkie poradniki z planu wiki */

@@ -13,7 +13,7 @@ The whole map of Rogatki is cut into squares of 4 by 4 tiles, and every one of t
 
 ## What does a plot cost?
 
-Bare land out in the fields goes for about 30 to 140 zł, usually around 70 zł. Near a village market the price climbs quickly: right next to the square expect 115 to 370 zł. You begin with 800 zł, so your first plot won't ruin you. Your first building might.
+Bare land out in the fields goes for about 30 to 140 zł, usually around 70 zł. Near a village market the price climbs quickly: right next to the square expect 115 to 370 zł. You begin with 800 zł, so your first plot won't ruin you. Your first building might.
 
 Anything standing on the plot is added to the price. If one building sits across several plots, they are sold as a set, because nobody wants to own a third of a church.
 
@@ -21,7 +21,7 @@ Anything standing on the plot is added to the price. If one building sits across
 
 1. Pick the land tool (key 0).
 2. Look for a square within 70 tiles of where you stand. The price is on the little sign.
-3. Click it and pay. The first purchase also ticks off a goal worth 100 zł.
+3. Click it and pay. The first purchase also ticks off a goal worth 100 zł.
 
 You can skip all this. Put down a house, a track, a road or a station and the missing land is added to the bill by itself. The one exception is another player's land that isn't for sale: there the plan simply stops, and you go round or start being nice to them.
 
@@ -43,7 +43,7 @@ Land bought under tracks, roads and stations doesn't count towards the limit. Yo
 
 ## The deed runs out. Then what?
 
-A deed lasts 30 real days. During the last 7 you can renew it for another 30, for a fifth of the bare land price and never less than 5 zł. Houses aren't counted, so nobody is punished for building something nice.
+A deed lasts 30 real days. During the last 7 you can renew it for another 30, for a fifth of the bare land price and never less than 5 zł. Houses aren't counted, so nobody is punished for building something nice.
 
 Forget to renew and nothing burns down. The plot quietly goes on sale at its full value, buildings included. You keep it, and keep collecting [rent](@wiki/czynsz), until somebody actually buys it. If they do, the money goes to you. It is still an awful way to lose a skyscraper.
 
@@ -51,7 +51,7 @@ Forget to renew and nothing burns down. The plot quietly goes on sale at its ful
 
 ## Selling to other players
 
-Open your plot and set a price, anything from 1 zł to 100,000,000 zł. The buyer takes the land and everything on it. The sale works while you're asleep, and you get the news when you return.
+Open your plot and set a price, anything from 1 zł to 100,000,000 zł. The buyer takes the land and everything on it. The sale works while you're asleep, and you get the news when you return.
 
 Two things to know. Building or demolishing on a plot takes it off the market, so nobody buys a palace at the price of a garden. And you can't set a price on an expired deed: renew it first.
 

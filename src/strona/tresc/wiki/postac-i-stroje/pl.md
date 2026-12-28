@@ -67,7 +67,7 @@ To tylko początek listy: osobistych pojazdów jest dziewiętnaście, od rolek p
 
 ## Co temu komuś lata wokół głowy?
 
-Coś, czym się chwali. Pamiątki, zabawki i klejnoty można wystawić na pokaz i wtedy krążą nad głową, żeby wszyscy widzieli. Zaczyna się od magnesu na lodówkę za 25 zł, a kończy na prawdziwej koronie za 250 000 zł. Każda z dwudziestu krain ma własną pamiątkę, więc obieżyświata łatwo poznać, a trudno za nim cokolwiek zobaczyć.
+Coś, czym się chwali. Pamiątki, zabawki i klejnoty można wystawić na pokaz i wtedy krążą nad głową, żeby wszyscy widzieli. Zaczyna się od magnesu na lodówkę za 25 zł, a kończy na prawdziwej koronie za 250 000 zł. Każda z dwudziestu krain ma własną pamiątkę, więc obieżyświata łatwo poznać, a trudno za nim cokolwiek zobaczyć.
 
 ## Jak zdobyć tytuł?
 

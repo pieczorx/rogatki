@@ -26,14 +26,14 @@ You can try the lockpick once every 3 minutes. It doesn't work while the police 
 
 A drive. That's the honest answer. The car can't be sold and the tow truck won't touch it. After 10 minutes at most it returns by itself to exactly where it stood, with exactly as much fuel as it had. If you're caught or you leave the game, it goes back sooner.
 
-What it can cost you is easier to count: 400 zł plus 5% of your cash, up to 8,000 zł. After 20 seconds of running the police add another 200 zł plus 3%. Somebody carrying 20,000 zł pays 2,200 zł for ten minutes in someone else's hatchback. A [brand new small car](@baza/auta/maluch) costs 1,900 zł.
+What it can cost you is easier to count: 400 zł plus 5% of your cash, up to 8,000 zł. After 20 seconds of running the police add another 200 zł plus 3%. Somebody carrying 20,000 zł pays 2,200 zł for ten minutes in someone else's hatchback. A [brand new small car](@baza/auta/maluch) costs 1,900 zł.
 
 ## Somebody stole my car!
 
 Don't panic, and don't buy a new one. The game is on your side:
 
 - The car comes back on its own, with the fuel it had.
-- When the thief is caught you get compensation: half of the fine, but no more than 100 zł plus 5% of the car's price.
+- When the thief is caught you get compensation: half of the fine, but no more than 100 zł plus 5% of the car's price.
 - After a theft your cars are left alone for 45 minutes.
 - If you find the car standing empty, simply get in. It's still yours.
 

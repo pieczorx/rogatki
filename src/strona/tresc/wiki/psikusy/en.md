@@ -13,7 +13,7 @@ A railway simulator teaches patience, planning and responsibility. Rogatki teach
 
 ## How do I put a cow on the tracks?
 
-1. Save 80 zł.
+1. Save 80 zł.
 2. Stand within about 7 tiles of a piece of railway. The cow won't stand anywhere else, she's a professional.
 3. Put her down and walk away whistling.
 
@@ -28,7 +28,7 @@ A cow has three nerves, and you have to get on all of them:
 - the horn gets on one, a lorry horn on two,
 - shouting, close up, on two,
 - a well-aimed snowball or tomato on one,
-- a fire extinguisher for 85 zł on all three at once.
+- a fire extinguisher for 85 zł on all three at once.
 
 So shout and honk, and she's gone before you've finished being angry. It works on [pigeons on strike](@wiki/pory-roku-i-wydarzenia) as well, there are just more of them.
 
@@ -50,12 +50,12 @@ A throw can also wake up a driver dozing at the [barrier](@wiki/przejazdy). It's
 
 ## Gestures: the peaceful weapon
 
-Key G opens the wheel with eight of them: wave, dance, laugh, cry, sit down, nap, salute, cheer. The first wave completes a goal worth 60 zł. Later they count only if somebody is within 12 tiles to see it, and 60 of them make you the soul of the platform, officially.
+Key G opens the wheel with eight of them: wave, dance, laugh, cry, sit down, nap, salute, cheer. The first wave completes a goal worth 60 zł. Later they count only if somebody is within 12 tiles to see it, and 60 of them make you the soul of the platform, officially.
 
 Laughing at someone who's just been hit by a tomato isn't kind. It is, however, on the wheel.
 
 ## Toys for a party
 
-The toy shop sells a confetti tube for 15 zł, bubbles for 12 zł and a firework rocket for 45 zł. They do nothing useful whatsoever. Buy ten.
+The toy shop sells a confetti tube for 15 zł, bubbles for 12 zł and a firework rocket for 45 zł. They do nothing useful whatsoever. Buy ten.
 
 > The best prank still costs nothing: found a [town](@wiki/miasta-i-burmistrz), become its mayor, and name it after your friend's worst crash.
