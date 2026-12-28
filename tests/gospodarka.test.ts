@@ -513,7 +513,7 @@ function firstHalfHour(seed: number, car = false): {g: TestGame; p: Player; log:
 }
 
 describe('kolej a domy', () => {
-  it('pełny pociąg na długiej trasie zwraca się szybciej niż dom, ale nie w dwie minuty', () => {
+  it('duży zespół z kompletem na 120 polach zwraca się w 3-90 minut', () => {
     for (const v of VEHICLE_LIST.filter(v => v.class === 'zespol' && (v.price ?? 0) >= 10_000)) {
       // Komplet w jedną stronę, a na końcu dwanaście sekund postoju
       const income = (v.seats! * fare(120, v.comfort!) * 60) / (120 / v.speed + 12)
