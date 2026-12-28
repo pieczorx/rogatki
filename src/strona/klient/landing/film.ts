@@ -1,3 +1,4 @@
+import type {Gosc, Odpowiedz} from './opowiesc.ts'
 import type {DoWatku, ZWatku} from './pracownik.ts'
 import type {Ekran, Wiesc} from './rezyser.ts'
 
@@ -5,7 +6,13 @@ import type {Ekran, Wiesc} from './rezyser.ts'
 export interface Film {
   wiesci(lista: Wiesc[]): void
   mysz(x: number, y: number): void
+  gosc(zmiana: Partial<Gosc>): void
   rozmiar(): void
+}
+export interface Sluchacz {
+  /** Scena ma już co pokazać aż do miejsca `doKad` */
+  gotowe(id: string, doKad: number): void
+  odpowiedz(w: Odpowiedz): void
 }
 
 const ekran = (): Ekran => {
@@ -16,7 +23,7 @@ const ekran = (): Ekran => {
   return {szer: Math.round(width), wys: Math.round(height), gestosc}
 }
 
-export function film(rozdzialy: ReadonlyMap<string, HTMLElement>, gotowe: (id: string) => void): Promise<Film> {
+export function film(rozdzialy: ReadonlyMap<string, HTMLElement>, sluchacz: Sluchacz): Promise<Film> {
   const plotna = [...rozdzialy].map(([id, gdzie]): [string, HTMLCanvasElement] => {
     const c = document.createElement('canvas')
     c.setAttribute('aria-hidden', 'true')
@@ -26,14 +33,20 @@ export function film(rozdzialy: ReadonlyMap<string, HTMLElement>, gotowe: (id: s
   const wWatku = 'transferControlToOffscreen' in HTMLCanvasElement.prototype && new OffscreenCanvas(1, 1).getContext('webgl2') !== null
   if (!wWatku)
     return import('./tutaj.ts').then(({tutaj}) => {
-      const r = tutaj(ekran(), plotna, gotowe)
-      return {wiesci: lista => lista.forEach(w => r.wiesc(w)), mysz: (x, y) => r.mysz(x, y), rozmiar: () => r.rozmiar(ekran())}
+      const r = tutaj(ekran(), plotna, sluchacz)
+      return {
+        wiesci: lista => lista.forEach(w => r.wiesc(w)),
+        mysz: (x, y) => r.mysz(x, y),
+        gosc: zmiana => r.gosc(zmiana),
+        rozmiar: () => r.rozmiar(ekran())
+      }
     })
   return new Promise((ok, zle) => {
     const watek = new Worker(new URL('./pracownik.ts', import.meta.url), {type: 'module'})
     const wyslij = (w: DoWatku, oddaj: Transferable[] = []): void => watek.postMessage(w, oddaj)
     watek.onmessage = ({data}: MessageEvent<ZWatku>) => {
-      if (data.co === 'gotowe') return gotowe(data.id)
+      if (data.co === 'gotowe') return sluchacz.gotowe(data.id, data.doKad)
+      if (data.co === 'odpowiedz') return sluchacz.odpowiedz(data.tresc)
       watek.terminate()
       zle(new Error('Karta graficzna tego nie udźwignie'))
     }
@@ -46,6 +59,7 @@ export function film(rozdzialy: ReadonlyMap<string, HTMLElement>, gotowe: (id: s
     ok({
       wiesci: lista => wyslij({co: 'wiesci', lista}),
       mysz: (x, y) => wyslij({co: 'mysz', x, y}),
+      gosc: zmiana => wyslij({co: 'gosc', zmiana}),
       rozmiar: () => wyslij({co: 'ekran', ekran: ekran()})
     })
   })

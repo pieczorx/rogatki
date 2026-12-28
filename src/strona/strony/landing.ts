@@ -4,8 +4,8 @@ import {TRESC} from '../tresc/landing.ts'
 import type {Page} from '../typy.ts'
 
 const opis = {
-  en: 'A free browser game and railway sandbox: lay track, drive trains, build a city and meet other players. Multiplayer, no download, no sign-up.',
-  pl: 'Darmowa gra przeglądarkowa: sandbox kolejowy, budowanie miasta i multiplayer. Kładziesz tory, kupujesz pociągi i nie musisz nic pobierać.'
+  en: 'Free browser game: start in a cave with nothing and end up with a city, a port and a railway. Multiplayer, no download, no account needed.',
+  pl: 'Darmowa gra przeglądarkowa: zaczynasz w jaskini z zerem na koncie, a kończysz z miastem, portem i koleją. Multiplayer, bez pobierania i bez konta.'
 }
 
 /** Strona główna */
@@ -13,7 +13,7 @@ export const landing = (): Page[] => [
   {
     id: 'start',
     path: {en: '', pl: ''},
-    title: {en: 'Rogatki: a free online train game and railway sandbox', pl: 'Rogatki: darmowa gra o pociągach w przeglądarce'},
+    title: {en: 'Rogatki: a free browser game about trains and towns', pl: 'Rogatki: darmowa gra o pociągach i mieście w przeglądarce'},
     description: opis,
     assets: ['landing'],
     priority: 1,
@@ -44,7 +44,7 @@ export const landing = (): Page[] => [
         operatingSystem: 'Any',
         playMode: 'MultiPlayer',
         isAccessibleForFree: true,
-        image: `${ORIGIN}/obrazy/landing/hero-poziom.webp`,
+        image: `${ORIGIN}/obrazy/landing/opowiesc-laka-poziom.webp`,
         sameAs: REPO,
         offers: {'@type': 'Offer', price: 0, priceCurrency: 'PLN', availability: 'https://schema.org/InStock'}
       },

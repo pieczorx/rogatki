@@ -11,16 +11,21 @@ mkdirSync(DOKAD, {recursive: true})
 
 // W mieście jest tysiąc okien, więc przy zwykłej wadze zostaje z nich kasza
 const miasto = {poziom: 230, pion: 115}
+const krok = (u, limit, gosc) => ({scena: 'opowiesc', u, t: 2, limit, ...(gosc && {gosc})})
+const EKSPONATY = ['drezyna', 'kon', 'pm36', 'tandem', 'maluch', 'lodz-805na', 'motocykl', 'traktorek']
+const STATKI = ['tratwa', 'zkw', 'perlowka', 'titanik', 'zakleszczony', 'lotniskowiec']
 const kadry = {
-  hero: {scena: 'hero', limit: {poziom: 158, pion: 59}},
-  'imperium-1': {scena: 'imperium', p: 0.08},
-  'imperium-2': {scena: 'imperium', p: 0.29},
-  'imperium-3': {scena: 'imperium', p: 0.5, limit: miasto},
-  'imperium-4': {scena: 'imperium', p: 0.7, limit: miasto},
-  'imperium-5': {scena: 'imperium', p: 0.95, limit: miasto},
-  ...Object.fromEntries(
-    ['drezyna', 'pm36', 'en57', 'lodz-805na', 'maluch', 'lambo'].map(id => [`garaz-${id}`, {scena: 'garaz', p: 0.5, wybor: id}])
-  ),
+  'opowiesc-laka': krok(0.3, {poziom: 150, pion: 58}),
+  'opowiesc-przymierzalnia': krok(1.5),
+  'opowiesc-rogatki': krok(2.5),
+  // Tablica stoi w obrazie, więc każdy język ma swoją wieś; te same nazwy są w `tresc/landing.ts`
+  'opowiesc-wies-pl': krok(3.5, undefined, {nazwa: 'Gdzieś Dolne'}),
+  'opowiesc-wies-en': krok(3.5, undefined, {nazwa: 'Little Faffing'}),
+  'opowiesc-miasto': krok(4.5, miasto),
+  'opowiesc-pogoda': krok(5.5, miasto),
+  'opowiesc-port': krok(6.5, miasto),
+  'opowiesc-noc': krok(7.6, miasto),
+  ...Object.fromEntries(EKSPONATY.map(id => [`garaz-${id}`, {scena: 'garaz', p: 0.5, wybor: id}])),
   'podroz-1': {scena: 'podroz', p: 0.125},
   'podroz-2': {scena: 'podroz', p: 0.375},
   'podroz-3': {scena: 'podroz', p: 0.625},
@@ -29,16 +34,17 @@ const kadry = {
   'kraksa-1': {scena: 'kraksa', p: 0.3},
   'kraksa-2': {scena: 'kraksa', p: 0.5},
   'kraksa-3': {scena: 'kraksa', p: 0.9},
-  final: {scena: 'final', p: 0.85}
+  final: {scena: 'final', p: 0.85, limit: miasto}
 }
 const zadania = Object.entries(kadry).flatMap(([nazwa, {limit, ...o}]) => [
   {nazwa: `${nazwa}-poziom`, o: {...o, szer: 1920, wys: 1200, gestosc: 1.5, limit: limit?.poziom ?? 150}},
   {nazwa: `${nazwa}-pion`, o: {...o, szer: 780, wys: 1688, gestosc: 1.5, limit: limit?.pion ?? 80}}
 ])
-for (const id of ['krowa', 'cudzy', 'handel', 'poscig', 'sniezki', 'telefon'])
-  zadania.push({nazwa: `karta-${id}`, o: {karta: id, limit: 70}})
-for (const id of ['drezyna', 'pm36', 'en57', 'lodz-805na', 'maluch', 'lambo']) zadania.push({nazwa: `ikona-${id}`, o: {ikona: id}})
-for (const nr of [1, 2]) zadania.push({nazwa: `parada-${nr}`, o: {parada: nr, limit: 110}})
+for (const id of ['krowa', 'misje', 'granica', 'baner', 'poscig', 'cudzy']) zadania.push({nazwa: `karta-${id}`, o: {karta: id, limit: 70}})
+for (const id of EKSPONATY) zadania.push({nazwa: `ikona-${id}`, o: {ikona: id}})
+for (const id of STATKI) zadania.push({nazwa: `statek-${id}`, o: {ikona: id, szer: 256, wys: 128}})
+for (const id of ['jaskinia', 'szlaban', 'parowoz', 'pierog']) zadania.push({nazwa: `stroj-${id}`, o: {portret: id}})
+for (const nr of [1, 2, 3]) zadania.push({nazwa: `parada-${nr}`, o: {parada: nr, limit: 110}})
 // Zrzuty z prawdziwej gry, osobne dla każdego języka: docs/zrzuty/<plik>.jpg, 1280×800 i 520×1125
 const zrzuty = {en: {komputer: 'gra-en', telefon: 'telefon-en'}, pl: {komputer: 'gra-pl', telefon: 'telefon-pl'}}
 for (const [jezyk, {komputer, telefon}] of Object.entries(zrzuty))

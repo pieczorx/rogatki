@@ -2,20 +2,29 @@ import {COW_COST} from '../../shared/balance.ts'
 import {BIOME_IDS} from '../../shared/biomy.ts'
 import {AUTO_LIST} from '../../shared/catalog/auta.ts'
 import {BUILDING_LIST} from '../../shared/catalog/buildings.ts'
-import {BRIDGE_LIST} from '../../shared/catalog/mosty.ts'
+import {BRAND_LIST} from '../../shared/catalog/marki.ts'
+import {OZDOBA_LIST} from '../../shared/catalog/ozdoby.ts'
+import {STATEK_LIST} from '../../shared/catalog/statki.ts'
+import {GARMENT_LIST} from '../../shared/catalog/ubrania.ts'
 import {VEHICLE_LIST} from '../../shared/catalog/vehicles.ts'
+import {CENY, kwotaTekstem} from '../../shared/ceny.ts'
+import {GEARS} from '../../shared/characters.ts'
 import type {LangId} from '../../shared/i18n/jezyki.ts'
+import {REKLAMY} from '../../shared/reklamy.ts'
 import {REPAIR_MOST} from '../../shared/semafory.ts'
-
-const budowli = (...grupy: string[]): number => BUILDING_LIST.filter(b => grupy.includes(b.group)).length
+import type {KrokId, Pogoda, Swiatlo} from '../klient/landing/opowiesc.ts'
 
 /** Liczby prosto z katalogów gry: przy nowym pociągu strona poprawia się sama */
 export const ILE = {
+  ubrania: GARMENT_LIST.length,
+  marki: BRAND_LIST.length,
   pojazdy: VEHICLE_LIST.length,
   auta: AUTO_LIST.length,
-  domy: budowli('dom', 'wiezowiec'),
-  cuda: budowli('cud'),
-  mosty: BRIDGE_LIST.length,
+  statki: STATEK_LIST.length,
+  hulajnogi: Object.keys(GEARS).length,
+  budynki: BUILDING_LIST.length,
+  cuda: BUILDING_LIST.filter(b => b.group === 'cud').length,
+  ozdoby: OZDOBA_LIST.length,
   krainy: BIOME_IDS.length
 } as const
 
@@ -25,16 +34,36 @@ const odmien = (ile: number, jeden: string, kilka: string, wiele: string): strin
   const forma = formy.select(ile)
   return forma === 'one' ? jeden : forma === 'few' ? kilka : wiele
 }
+const cena = (co: 'baner' | 'bez-reklam', waluta: 'pln' | 'eur' | 'usd', locale: string): string =>
+  kwotaTekstem(CENY[co][waluta], waluta, locale).replace(/[.,]00/, '')
+const PRZERWA = REKLAMY.nowy / 60_000
 
 export interface Krok {
   tytul: string
   tekst: string
 }
 interface Tresc {
-  hero: {tytul: readonly [string, string]; tekst: string; przycisk: string; dopisek: string; obraz: string}
-  imperium: {opis: string; konto: string; kroki: readonly Krok[]; obrazy: readonly string[]}
-  garaz: {tytul: string; tekst: string; wybierz: string; obroc: string; calosc: string}
-  liczby: {tytul: string; lista: readonly (readonly [liczba: number, podpis: string])[]; dopisek: string}
+  hero: {tytul: readonly [string, string]; tekst: string; przycisk: string; dopisek: string; przewin: string}
+  opowiesc: {
+    konto: string
+    kroki: Record<Exclude<KrokId, 'laka'>, Krok>
+    obrazy: Record<KrokId, string>
+    stroj: {wybierz: string; nazwy: Record<string, string>; los: string; cena: string; masz: string; obroc: string}
+    szlaban: {przycisk: string; ile: string; zdania: readonly string[]}
+    wies: {pole: string; nazwa: string}
+    pogoda: {wybierz: string; nazwy: Record<Pogoda, string>; zdania: Record<Pogoda, string>}
+    port: {wybierz: string; krotko: Record<string, string>}
+    swiatlo: {wybierz: string; nazwy: Record<Swiatlo, string>}
+  }
+  paragon: {
+    tytul: string
+    naglowek: string
+    lista: readonly (readonly [ile: number, co: string, uwaga: string])[]
+    razem: string
+    dopisek: string
+    baza: string
+  }
+  garaz: {tytul: string; tekst: string; wybierz: string; obroc: string}
   podroz: {kroki: readonly Krok[]; obrazy: readonly string[]}
   ludzie: {tytul: string; tekst: string; obraz: string; naZywo: string; karty: readonly (Krok & {id: string; obraz: string})[]}
   kraksa: {kroki: readonly Krok[]; obrazy: readonly string[]; cofnij: string}
@@ -45,48 +74,109 @@ interface Tresc {
 
 const PL: Tresc = {
   hero: {
-    tytul: ['Zbuduj kolej.', 'Tylko na niej nie parkuj.'],
-    tekst: 'Darmowa gra o pociągach: kładziesz tory, stawiasz miasto i patrzysz, kto znowu utknął na przejeździe.',
+    tytul: ['Dziś jaskinia.', 'Jutro Titanik.'],
+    tekst: 'Darmowa gra w przeglądarce. Startujesz bez grosza, a kończysz z miastem, portem i korkiem na przejeździe.',
     przycisk: 'Graj za darmo',
-    dopisek: 'w przeglądarce, bez pobierania i bez konta',
-    obraz: 'Czerwony maluch stoi na torach między zamkniętymi rogatkami, kierowca macha łapami, a zza zakrętu jedzie parowóz'
+    dopisek: 'bez pobierania i bez konta',
+    przewin: 'Przewijaj. Czas płynie w dół.'
   },
-  imperium: {
-    opis: 'Od trawnika do metropolii',
+  opowiesc: {
     konto: 'Stan konta',
-    kroki: [
-      {tytul: 'Masz trawę i 800 zł.', tekst: 'Widok gratis. Krowa stoi tu z własnej woli.'},
-      {tytul: 'Stawiasz papówkę.', tekst: 'Przecieka tylko wtedy, kiedy pada.'},
-      {tytul: 'Robi się wieś.', tekst: 'Dochodzi tor, drezyna i sąsiad, który zrobiłby to inaczej.'},
-      {tytul: 'Potem miasto.', tekst: 'Kamienice, targ, pierwsze korki. Papówka stoi dalej, teraz to zabytek.'},
-      {tytul: 'A potem trochę przesadzasz.', tekst: 'Pociąg jeździ pod Wieżą Ajfla. Burmistrz nie protestuje, bo to ty.'}
+    kroki: {
+      przymierzalnia: {
+        tytul: 'Najpierw się ubierz.',
+        tekst: `${ILE.ubrania} ${odmien(ILE.ubrania, 'ciuch', 'ciuchy', 'ciuchów')}, ${ILE.marki} ${odmien(ILE.marki, 'marka', 'marki', 'marek')}. Skądś je znasz, ale prawnik mówi, że nie.`
+      },
+      rogatki: {tytul: 'Nikt tu nie hamuje.', tekst: 'Czekają, aż szlaban pójdzie w dół. Wtedy ruszają.'},
+      wies: {tytul: 'Masz wieś. Nazwij ją.', tekst: 'Burmistrzem zostajesz z braku innych chętnych.'},
+      miasto: {tytul: 'Potem ktoś stawia rondo.', tekst: 'Wujek krąży po nim od wtorku. Tramwaj ma pierwszeństwo i o tym wie.'},
+      pogoda: {tytul: 'Pogoda też gra.', tekst: ''},
+      port: {tytul: 'Potem kupujesz statek.', tekst: ''},
+      noc: {tytul: 'Dobranoc, metropolio.', tekst: 'Wybierz kolor lampek. Rachunek za prąd i tak przyjdzie do burmistrza.'}
+    },
+    obrazy: {
+      laka: 'Postać w skórze mamuta macha na pustej łące, obok stoi zamknięty szlaban, a tablica mówi: tor będzie we wtorek',
+      przymierzalnia: 'Ta sama postać przed ciucholandem',
+      rogatki: 'Tor i droga przecinają się na przejeździe z biało-czerwonym szlabanem',
+      wies: 'Zielona tablica z nazwą wsi, a za nią domki przy torze',
+      miasto: 'Kamienice, ratusz i rondo przecięte szynami tramwaju',
+      pogoda: 'Śnieżyca w mieście, traktor ciągnie sanki dookoła ronda',
+      port: 'Titanik w porcie, a na dziobie postać z rozłożonymi rękami',
+      noc: 'Wieżowce i Wieża Ajfla nocą nad wodą, wszystko w światełkach'
+    },
+    stroj: {
+      wybierz: 'Wybierz strój',
+      nazwy: {
+        jaskinia: 'Mamut',
+        szlaban: 'Szlaban',
+        parowoz: 'Parowóz',
+        pierog: 'Pieróg'
+      },
+      los: 'Losuj',
+      cena: 'Do zapłaty',
+      masz: 'Masz 0 zł, więc na zeszyt.',
+      obroc: 'Złap i obróć'
+    },
+    szlaban: {
+      przycisk: 'Opuść szlaban',
+      ile: 'Wyłamane',
+      zdania: [
+        'Maluch. Szlaban był większy i nic mu to nie dało.',
+        'Kaczka. Wiezie jajka, więc się spieszy.',
+        'Garbus. Myślał, że zdąży, i prawie miał rację.',
+        'Autobus. Ma rozkład i nie ma wyrzutów sumienia.',
+        'Radiowóz. Mandat wypisał sam sobie.'
+      ]
+    },
+    wies: {pole: 'Nazwa wsi', nazwa: 'Gdzieś Dolne'},
+    pogoda: {
+      wybierz: 'Wybierz pogodę',
+      nazwy: {slonce: 'Słońce', snieg: 'Śnieżyca', piasek: 'Piasek', prad: 'Bez prądu'},
+      zdania: {
+        slonce: 'Wujek opuścił szybę i krąży dalej.',
+        snieg: 'Odśnieżarka nie dojechała. Kulig owszem.',
+        piasek: 'Auto stoi tam, gdzie stało. Podobno.',
+        prad: 'Nagle wszyscy znają gwiazdozbiory.'
+      }
+    },
+    port: {
+      wybierz: 'Wybierz statek',
+      krotko: {
+        tratwa: 'Tratwa',
+        zkw: 'Zastępczy',
+        perlowka: 'Perłówka',
+        titanik: 'Titanik',
+        zakleszczony: 'Zakleszczony',
+        lotniskowiec: 'Lotniskowiec'
+      }
+    },
+    swiatlo: {
+      wybierz: 'Wybierz światła',
+      nazwy: {domowe: 'Domowe', roz: 'Różowe', zorza: 'Zorza', szlaban: 'Szlaban', impreza: 'Impreza'}
+    }
+  },
+  paragon: {
+    tytul: 'Wszystko w cenie zera.',
+    naglowek: 'Paragon',
+    lista: [
+      [ILE.ubrania, odmien(ILE.ubrania, 'ciuch', 'ciuchy', 'ciuchów'), 'prawie oryginalne'],
+      [ILE.budynki, odmien(ILE.budynki, 'budynek', 'budynki', 'budynków'), 'od szałasu po Wieżę Ajfla'],
+      [ILE.ozdoby, odmien(ILE.ozdoby, 'drobiazg', 'drobiazgi', 'drobiazgów'), 'połowa świeci'],
+      [ILE.pojazdy, odmien(ILE.pojazdy, 'pojazd szynowy', 'pojazdy szynowe', 'pojazdów szynowych'), 'jeden z sedesem na dachu'],
+      [ILE.auta, odmien(ILE.auta, 'auto', 'auta', 'aut'), 'hamulce opcjonalne'],
+      [ILE.statki, odmien(ILE.statki, 'statek', 'statki', 'statków'), 'jeden niezatapialny'],
+      [ILE.hulajnogi, odmien(ILE.hulajnogi, 'dziwny pojazd', 'dziwne pojazdy', 'dziwnych pojazdów'), 'w tym koń na kółkach'],
+      [ILE.krainy, odmien(ILE.krainy, 'kraina', 'krainy', 'krain'), 'z pingwinami włącznie']
     ],
-    obrazy: [
-      'Pusta łąka z tabliczką „na sprzedaż”, bocianem i krową',
-      'Chata z papy, trzy ule i koza na kamieniu',
-      'Wieś przy torze, w środku ta sama chata z papy',
-      'Miasto z kamienicami, parowóz, a między blokami nadal chata z papy',
-      'Wieczorna metropolia, a pod Wieżą Ajfla przejeżdża pociąg'
-    ]
+    razem: 'Do zapłaty',
+    dopisek: 'Liczył program. Działu marketingu nie ma.',
+    baza: 'Obejrzyj wszystko w bazie'
   },
   garaz: {
-    tytul: `${ILE.pojazdy} ${odmien(ILE.pojazdy, 'pojazd szynowy', 'pojazdy szynowe', 'pojazdów szynowych')}. Jeden ma sedes na dachu.`,
-    tekst: `Do tego ${ILE.auta} ${odmien(ILE.auta, 'auto', 'auta', 'aut')} dla tych, którzy wolą postać w korku.`,
+    tytul: 'Salon. Dotykać wolno.',
+    tekst: 'Prawo jazdy nie obowiązuje. Na koniu na kółkach tym bardziej.',
     wybierz: 'Wybierz pojazd',
-    obroc: 'Złap i obróć',
-    calosc: 'Wszystkie pojazdy w bazie'
-  },
-  liczby: {
-    tytul: 'Jest co robić.',
-    lista: [
-      [ILE.pojazdy, odmien(ILE.pojazdy, 'pociąg', 'pociągi, tramwaje i wagony', 'pociągów, tramwajów i wagonów')],
-      [ILE.auta, `${odmien(ILE.auta, 'auto', 'auta', 'aut')}, w tym jedno pożyczone od policji`],
-      [ILE.domy, odmien(ILE.domy, 'dom', 'domy i wieżowce', 'domów i wieżowców')],
-      [ILE.cuda, `${odmien(ILE.cuda, 'budowla', 'budowle', 'budowli')} świata z literówką w nazwie`],
-      [ILE.mosty, `${odmien(ILE.mosty, 'most', 'mosty', 'mostów')}, niektóre nawet stoją prosto`],
-      [ILE.krainy, `${odmien(ILE.krainy, 'kraina', 'krainy', 'krain')}, z czego jedna na lawie`]
-    ],
-    dopisek: 'Liczył program, nie dział marketingu. Działu marketingu nie ma.'
+    obroc: 'Złap i obróć'
   },
   podroz: {
     kroki: [
@@ -106,9 +196,9 @@ const PL: Tresc = {
     ]
   },
   ludzie: {
-    tytul: 'To multiplayer. Czyli są świadkowie.',
-    tekst: 'Na jednej mapie jeżdżą prawdziwi gracze. Jeden z nich właśnie postawił ci krowę na torze.',
-    obraz: 'Peron pełen zwierząt w kapeluszach, a na torze przed pociągiem stoi krowa',
+    tytul: 'To multiplayer. Są świadkowie.',
+    tekst: 'Na jednej mapie grają prawdziwi ludzie. Ktoś właśnie postawił ci krowę na torze.',
+    obraz: 'Peron pełen ludzi w dziwnych ciuchach i zwierząt w kapeluszach, a na torze przed pociągiem stoi krowa',
     naZywo: 'Teraz w grze',
     karty: [
       {
@@ -118,29 +208,29 @@ const PL: Tresc = {
         obraz: 'Krowa stoi na torze przed lokomotywą'
       },
       {
-        id: 'cudzy',
-        tytul: 'Wsiadasz do cudzego pociągu',
-        tekst: 'Bilet kosztuje grosze, a za hamowanie wini się właściciela.',
-        obraz: 'Zwierzęta czekają na peronie na pociąg'
+        id: 'misje',
+        tytul: 'Zlecenie za rogiem',
+        tekst: 'Babcia zgubiła kozę. Koza twierdzi, że odwrotnie.',
+        obraz: 'Pod żółtym wykrzyknikiem ktoś prosi o pomoc, a za krzakiem stoi koza'
       },
       {
-        id: 'handel',
-        tytul: 'Handel dalekobieżny',
-        tekst: 'Tu tanio, tam nawet dziewięć razy drożej. Różnica nazywa się przedsiębiorczość.',
-        obraz: 'Dwa zwierzęta targują się przy straganie'
+        id: 'granica',
+        tytul: 'Wieś zderza się z wsią',
+        tekst: 'Możecie się połączyć. Zostaje tylko kłótnia o nazwę.',
+        obraz: 'Dwie tablice z nazwami wsi stoją obok siebie, a między nimi sprzeczają się sąsiedzi'
+      },
+      {
+        id: 'baner',
+        tytul: 'Twój obrazek przy drodze',
+        tekst: `Baner z własną grafiką to ${cena('baner', 'pln', 'pl-PL')} za miesiąc i cegiełka na serwer.`,
+        obraz: 'Wielki billboard przy drodze, na nim narysowany kot i napis: wróć, kocie'
       },
       {id: 'poscig', tytul: 'Policja łapie 98 na 100', tekst: 'Ktoś musi być tą dwójką.', obraz: 'Radiowóz goni żółte sportowe auto'},
       {
-        id: 'sniezki',
-        tytul: 'Zimą śnieżki, latem pomidory',
-        tekst: 'Dyplomacja ma swoje granice.',
-        obraz: 'Dwa zwierzęta obrzucają się śnieżkami'
-      },
-      {
-        id: 'telefon',
-        tytul: 'Telefon ze znajomymi',
-        tekst: 'Piszesz „gdzie jesteś?”. Odpisuje, że na przejeździe. Od godziny.',
-        obraz: 'Zwierzę z telefonem przy zamkniętych rogatkach'
+        id: 'cudzy',
+        tytul: 'Wsiadasz do cudzego pociągu',
+        tekst: 'Bilet kosztuje grosze, a za hamowanie wini się właściciela.',
+        obraz: 'Ludzie i zwierzęta czekają na przystanku na tramwaj'
       }
     ]
   },
@@ -159,7 +249,7 @@ const PL: Tresc = {
   },
   wszedzie: {
     tytul: 'Komputer, telefon, pad.',
-    tekst: 'Otwierasz stronę i jedziesz. Za darmo, bez instalowania i bez zakładania konta. Tostera nie sprawdzaliśmy.',
+    tekst: 'Otwierasz stronę i jedziesz. Tostera nie sprawdzaliśmy.',
     komputer: 'Gra na komputerze: miasto z torami',
     telefon: 'Ta sama gra na telefonie',
     pad: 'Pad też'
@@ -169,83 +259,155 @@ const PL: Tresc = {
     lista: [
       [
         'Czy to naprawdę jest za darmo?',
-        'Tak. Rogatki to darmowa gra przeglądarkowa, a jej kod leży na GitHubie, więc można nawet sprawdzić, jak działa krowa.'
+        `Tak, cała gra. Prawdziwe pieniądze kosztują tylko dwie rzeczy: baner z własną grafiką (${cena('baner', 'pln', 'pl-PL')} za miesiąc) i wyłączenie reklam na zawsze (${cena('bez-reklam', 'pln', 'pl-PL')}). Żadna nie daje przewagi i nic nie odnawia się samo.`
+      ],
+      [
+        'Czy są reklamy?',
+        `Czasem jedna, i tylko wtedy, gdy i tak czekasz, na przykład pod szlabanem. Przez pierwsze ${PRZERWA} minut gry nie ma żadnej, a reklamy Google działają dopiero po twojej zgodzie. Można je też wyłączyć na zawsze.`
       ],
       [
         'Czy muszę coś pobrać albo założyć konto?',
-        'Nie. Klikasz „Graj” i jesteś w grze. Twoją postacią jest kod zapisany w przeglądarce, a przeniesiesz ją na drugie urządzenie w ustawieniach. Kodu lepiej nie gubić, bo nikt nie zrobił kopii.'
+        'Nie i nie. Klikasz „Graj” i stoisz na łące. Konto przez e-mail, Google albo Facebooka przydaje się dopiero wtedy, gdy postać ma przeżyć czyszczenie przeglądarki albo zagrać z tobą na innym urządzeniu.'
       ],
       [
-        'O co w tym chodzi?',
-        'To sandbox kolejowy, budowanie miasta i trochę życia na wsi. Kładziesz tory, kupujesz pociągi, stawiasz domy i sklepy, a w przerwach łowisz ryby. Końca nie ma, jest za to Wieża Ajfla.'
+        'Dlaczego zaczynam bez grosza?',
+        'Bo najfajniejsze jest dorabianie się. Pierwsze złotówki leżą w trawie, potem łowisz ryby i bierzesz zlecenia za rogiem, aż stać cię na dach, na tor i na pierwszą skargę sąsiada.'
       ],
       [
         'Mogę grać ze znajomymi?',
-        'Tak, wszyscy są na tej samej mapie. Można razem budować linię, jeździć cudzymi pociągami, handlować i robić wyścigi. Można też postawić znajomemu krowę na torze, ale o tym on dowie się pierwszy.'
+        'Tak, wszyscy są na tej samej mapie. Można budować wspólną linię, łączyć wsie w miasto, handlować, ścigać się i jeździć cudzymi pociągami. Można też postawić znajomemu krowę na torze, ale o tym on dowie się pierwszy.'
+      ],
+      [
+        'Jak działa baner z własną grafiką?',
+        `Wgrywasz obrazek i stawiasz tablicę, a widzą ją wszyscy. Grafikę najpierw ogląda człowiek, a jeśli odpadnie, pieniądze wracają w całości. Miesiąc za ${cena('baner', 'pln', 'pl-PL')} pomaga opłacić serwer.`
       ],
       [
         'Czy pójdzie na telefonie?',
         'Tak, steruje się palcem. Na komputerze działa klawiatura z myszą albo pad. Im nowsza przeglądarka, tym mniej marudzi.'
       ],
       [
-        'Co robi ten żółty znak na szlabanie?',
-        'Mówi „wyłam mnie” i mówi to serio, bo szlaban wolno wyłamać. Kierowcy w grze o tym nie wiedzą, dlatego stoją i machają łapami.'
+        'Co to właściwie są rogatki?',
+        'Szlabany na przejeździe. W tej grze wolno je wyłamać i na wielu wisi nawet żółty znak, który o to prosi. Kierowcy traktują to bardzo poważnie.'
       ]
     ],
     wiecej: 'Reszta odpowiedzi jest w wiki'
   },
   final: {
     tytul: 'Droga wolna.',
-    tekst: 'Szlaban w górze, ktoś już macha.',
+    tekst: 'Szlaban w górze, jaskinia do wzięcia.',
     przycisk: 'Graj za darmo',
-    obraz: 'Rogatki są otwarte, a kierowca malucha macha z dachu'
+    obraz: 'Ten sam przejazd nocą: szlaban jest w górze, dookoła stoi miasto, a postać z początku macha'
   }
 }
 
 const EN: Tresc = {
   hero: {
-    tytul: ['Build a railway.', 'Try not to park on it.'],
-    tekst: 'A free train game: lay the track, raise a town, and see who’s got stuck on the level crossing this time.',
+    tytul: ['Cave today.', 'Titanik by Tuesday.'],
+    tekst: 'A free browser game. You start with nothing and end up with a city, a harbour and a queue at the level crossing.',
     przycisk: 'Play free',
-    dopisek: 'in your browser, no download, no account',
-    obraz: 'A small red car is stuck on the track between closed barriers, its driver waving, as a steam engine comes round the bend'
+    dopisek: 'no download, no account',
+    przewin: 'Scroll. Time runs downhill.'
   },
-  imperium: {
-    opis: 'From a lawn to a metropolis',
+  opowiesc: {
     konto: 'In the bank',
-    kroki: [
-      {tytul: 'You have some grass and 800 zł.', tekst: 'The view is free. The cow is here by choice.'},
-      {tytul: 'You put up a shack.', tekst: 'It only leaks when it rains.'},
-      {tytul: 'It turns into a village.', tekst: 'Now there’s a track, a handcar and a neighbour who’d have done it differently.'},
-      {tytul: 'Then a town.', tekst: 'Tenements, a market, the first traffic jam. The shack stays. It’s listed.'},
-      {tytul: 'Then you get carried away.', tekst: 'Trains run under the Eyeful Tower. The mayor didn’t object, on account of being you.'}
+    kroki: {
+      przymierzalnia: {
+        tytul: 'Get dressed first.',
+        tekst: `${ILE.ubrania} garments by ${ILE.marki} brands. Any resemblance is what we’re going for.`
+      },
+      rogatki: {tytul: 'Nobody here brakes.', tekst: 'They wait for the barrier to drop. Then they go.'},
+      wies: {tytul: 'You own a village. Name it.', tekst: 'You’re also the mayor. Nobody else turned up.'},
+      miasto: {
+        tytul: 'Then comes a roundabout.',
+        tekst: 'Your uncle has been going round it since Tuesday. The tram has priority and knows it.'
+      },
+      pogoda: {tytul: 'The weather joins in.', tekst: ''},
+      port: {tytul: 'Then you buy a boat.', tekst: ''},
+      noc: {tytul: 'Good night, big city.', tekst: 'Pick a colour for the lights. The electricity bill goes to the mayor either way.'}
+    },
+    obrazy: {
+      laka: 'Someone in a mammoth skin waves from an empty meadow beside a closed level-crossing barrier and a sign promising track on Tuesday',
+      przymierzalnia: 'The same character outside a second-hand clothes shop',
+      rogatki: 'A road and a railway meet at a crossing with red and white barriers',
+      wies: 'A green village sign with cottages by the railway behind it',
+      miasto: 'Tenements, a town hall and a roundabout with tram rails straight through it',
+      pogoda: 'A blizzard in town, with a tractor towing sledges round the roundabout',
+      port: 'Titanik in harbour with someone on the bow, arms spread wide',
+      noc: 'Skyscrapers and the Eyeful Tower by the water at night, all lit up'
+    },
+    stroj: {
+      wybierz: 'Pick an outfit',
+      nazwy: {
+        jaskinia: 'Mammoth',
+        szlaban: 'Barrier',
+        parowoz: 'Steam engine',
+        pierog: 'Dumpling'
+      },
+      los: 'Shuffle',
+      cena: 'To pay',
+      masz: 'You have 0 zł, so it’s on the slate.',
+      obroc: 'Grab it and turn it'
+    },
+    szlaban: {
+      przycisk: 'Drop the barrier',
+      ile: 'Barriers broken',
+      zdania: [
+        'Tiny red car. The barrier was bigger and it made no difference.',
+        'Old tin snail. Eggs on the back seat, hence the hurry.',
+        'Beetle. Thought it would make it, and was nearly right.',
+        'Bus. It has a timetable and no regrets.',
+        'Police car. Wrote itself a ticket.'
+      ]
+    },
+    wies: {pole: 'Village name', nazwa: 'Little Faffing'},
+    pogoda: {
+      wybierz: 'Pick the weather',
+      nazwy: {slonce: 'Sunshine', snieg: 'Blizzard', piasek: 'Sandstorm', prad: 'Power cut'},
+      zdania: {
+        slonce: 'Your uncle has wound the window down and carried on.',
+        snieg: 'The plough never made it. The sleigh party did.',
+        piasek: 'Your car is right where you left it. Probably.',
+        prad: 'Suddenly everyone’s an expert on constellations.'
+      }
+    },
+    port: {
+      wybierz: 'Pick a boat',
+      krotko: {
+        tratwa: 'Raft',
+        zkw: 'Rail boat',
+        perlowka: 'Pirates',
+        titanik: 'Titanik',
+        zakleszczony: 'Ever Stuck',
+        lotniskowiec: 'Carrier'
+      }
+    },
+    swiatlo: {
+      wybierz: 'Pick the lights',
+      nazwy: {domowe: 'Homely', roz: 'Pink', zorza: 'Aurora', szlaban: 'Barrier', impreza: 'Party'}
+    }
+  },
+  paragon: {
+    tytul: 'All yours for nothing.',
+    naglowek: 'Receipt',
+    lista: [
+      [ILE.ubrania, 'garments', 'very nearly genuine'],
+      [ILE.budynki, 'buildings', 'from a lean-to to the Eyeful Tower'],
+      [ILE.ozdoby, 'knick-knacks', 'half of them glow'],
+      [ILE.pojazdy, 'things on rails', 'one with a toilet on the roof'],
+      [ILE.auta, 'cars', 'brakes optional'],
+      [ILE.statki, 'boats', 'one unsinkable'],
+      [ILE.hulajnogi, 'odd ways to get about', 'including a horse on wheels'],
+      [ILE.krainy, 'regions', 'penguins included']
     ],
-    obrazy: [
-      'An empty meadow with a for-sale sign, a stork and a cow',
-      'A tar-paper shack, three beehives and a goat on a rock',
-      'A village by the railway with the same shack in the middle',
-      'A town of tenements, a steam train, and still the same shack',
-      'A city at dusk with a train passing under the Eyeful Tower'
-    ]
+    razem: 'Total',
+    dopisek: 'Counted by a computer. There is no marketing department.',
+    baza: 'See the whole catalogue'
   },
   garaz: {
-    tytul: `${ILE.pojazdy} things on rails. One has a toilet on the roof.`,
-    tekst: `Plus ${ILE.auta} cars, for anyone who’d rather sit in traffic.`,
+    tytul: 'Showroom. Please do touch.',
+    tekst: 'No driving licence required. Least of all for the horse on wheels.',
     wybierz: 'Pick a vehicle',
-    obroc: 'Grab it and turn it',
-    calosc: 'See every vehicle'
-  },
-  liczby: {
-    tytul: 'Plenty to be getting on with.',
-    lista: [
-      [ILE.pojazdy, 'trains, trams and wagons'],
-      [ILE.auta, 'cars, one of them borrowed from the police'],
-      [ILE.domy, 'houses and tower blocks'],
-      [ILE.cuda, 'world landmarks, all slightly misspelt'],
-      [ILE.mosty, 'bridges, most of them level'],
-      [ILE.krainy, 'regions, one of them on fire']
-    ],
-    dopisek: 'Counted by a computer, not by marketing. There is no marketing.'
+    obroc: 'Grab it and turn it'
   },
   podroz: {
     kroki: [
@@ -269,8 +431,8 @@ const EN: Tresc = {
   },
   ludzie: {
     tytul: 'It’s multiplayer. There are witnesses.',
-    tekst: 'Real players share one map. One of them has just left a cow on your line.',
-    obraz: 'A platform full of animals in hats, and a cow on the track in front of the train',
+    tekst: 'Real people share one map. One of them has just left a cow on your line.',
+    obraz: 'A platform full of people in odd clothes and animals in hats, and a cow on the track in front of the train',
     naZywo: 'In the game right now',
     karty: [
       {
@@ -280,16 +442,22 @@ const EN: Tresc = {
         obraz: 'A cow stands on the track in front of an engine'
       },
       {
-        id: 'cudzy',
-        tytul: 'Ride other people’s trains',
-        tekst: 'Tickets cost pennies, and the braking is somebody else’s fault.',
-        obraz: 'Animals wait on a platform for a train'
+        id: 'misje',
+        tytul: 'Odd jobs round the corner',
+        tekst: 'Granny has lost her goat. The goat tells it differently.',
+        obraz: 'Someone asks for help under a yellow exclamation mark while a goat hides behind a bush'
       },
       {
-        id: 'handel',
-        tytul: 'Buy here, sell there',
-        tekst: 'Up to nine times the price, two regions over. It’s not greed, it’s freight.',
-        obraz: 'Two animals haggle at a market stall'
+        id: 'granica',
+        tytul: 'Your village meets theirs',
+        tekst: 'You can merge. All that’s left is the row about the name.',
+        obraz: 'Two village signs side by side with the neighbours arguing between them'
+      },
+      {
+        id: 'baner',
+        tytul: 'Your picture by the road',
+        tekst: `A banner of your own is ${cena('baner', 'eur', 'en-GB')} or ${cena('baner', 'usd', 'en-GB')} a month and helps pay for the server.`,
+        obraz: 'A big roadside billboard with a drawing of a cat and the Polish for “come back, cat”'
       },
       {
         id: 'poscig',
@@ -298,16 +466,10 @@ const EN: Tresc = {
         obraz: 'A police car chases a yellow supercar'
       },
       {
-        id: 'sniezki',
-        tytul: 'Snowballs in winter, tomatoes in summer',
-        tekst: 'Diplomacy has its limits.',
-        obraz: 'Two animals throw snowballs at each other'
-      },
-      {
-        id: 'telefon',
-        tytul: 'A phone with your friends in it',
-        tekst: 'You text “where are you?”. The crossing, they say. For an hour now.',
-        obraz: 'An animal with a phone waits at closed barriers'
+        id: 'cudzy',
+        tytul: 'Ride other people’s trains',
+        tekst: 'Tickets cost pennies, and the braking is somebody else’s fault.',
+        obraz: 'People and animals wait at a stop for a tram'
       }
     ]
   },
@@ -326,7 +488,7 @@ const EN: Tresc = {
   },
   wszedzie: {
     tytul: 'Computer, phone, gamepad.',
-    tekst: 'Open the page and you’re off. It’s free, with nothing to install and no account to make. We haven’t tried the toaster.',
+    tekst: 'Open the page and you’re off. We haven’t tried the toaster.',
     komputer: 'The game on a computer: a town with a railway',
     telefon: 'The same game on a phone',
     pad: 'Pads too'
@@ -334,18 +496,29 @@ const EN: Tresc = {
   pytania: {
     tytul: 'Questions from the platform',
     lista: [
-      ['Is it really free?', 'Yes. Rogatki is a free browser game and the code is on GitHub, so you can even look up how the cow works.'],
       [
-        'Do I need to download anything or sign up?',
-        'No. Click “Play” and you’re in. Your character is a code kept in your browser, and you can move it to another device in the settings. Do look after it, as nobody kept a copy.'
+        'Is it really free?',
+        `Yes, all of it. Only two things cost real money: a banner with your own picture (${cena('baner', 'eur', 'en-GB')} or ${cena('baner', 'usd', 'en-GB')} a month) and switching the adverts off for good (${cena('bez-reklam', 'eur', 'en-GB')} or ${cena('bez-reklam', 'usd', 'en-GB')}). Neither gives you an edge, and nothing renews by itself.`
       ],
       [
-        'What do you actually do?',
-        'It’s a railway sandbox, a city builder and a bit of country life. You lay track, buy trains, put up houses and shops, and go fishing in between. There’s no ending, but there is an Eyeful Tower.'
+        'Are there adverts?',
+        `Now and then one, and only when you’re waiting anyway, say at a barrier. There are none in your first ${PRZERWA} minutes of play, and Google’s ads stay off until you agree to them. You can also switch them off for good.`
+      ],
+      [
+        'Do I need to download anything or sign up?',
+        'Neither. Click “Play” and you’re standing in a field. An account by e-mail, Google or Facebook only matters once your character has to survive a browser clear-out or follow you to another device.'
+      ],
+      [
+        'Why do I start with no money?',
+        'Because getting rich is the fun part. Your first coins are lying in the grass. After that you fish and do odd jobs round the corner until you can afford a roof, some track and your first complaint from a neighbour.'
       ],
       [
         'Can I play with friends?',
-        'Yes, everyone is on the same map. You can build a line together, ride each other’s trains, trade and race. You can also put a cow on a friend’s track, though they’ll be the first to hear about it.'
+        'Yes, everyone is on the same map. You can build a line together, merge your villages into a town, trade, race and ride each other’s trains. You can also put a cow on a friend’s track, though they’ll be the first to hear about it.'
+      ],
+      [
+        'How do the banners work?',
+        `You upload a picture, put up the board, and everyone sees it. A person checks each picture first, and if it’s turned down you get all your money back. The ${cena('baner', 'eur', 'en-GB')} or ${cena('baner', 'usd', 'en-GB')} a month helps pay for the server.`
       ],
       [
         'Will it run on my phone?',
@@ -353,20 +526,29 @@ const EN: Tresc = {
       ],
       [
         'What does “rogatki” mean?',
-        'The barriers at a level crossing. In this game you’re allowed to drive straight through them. The other drivers don’t know that, so they stop on the track and wave.'
+        'The barriers at a level crossing, in Polish. In this game you’re allowed to smash through them, and many carry a yellow sign asking you to. Drivers take that very seriously.'
       ]
     ],
     wiecej: 'The rest of the answers are in the wiki'
   },
   final: {
     tytul: 'All clear.',
-    tekst: 'The barrier’s up and someone’s already waving.',
+    tekst: 'The barrier’s up and there’s a cave going spare.',
     przycisk: 'Play free',
-    obraz: 'The barriers are open and the driver of a small red car waves from the roof'
+    obraz: 'The same crossing at night: the barrier is up, a city stands all around, and the character from the start waves'
   }
 }
 
 export const TRESC: Readonly<Record<LangId, Tresc>> = {en: EN, pl: PL}
 
-/** Konto na kolejnych etapach; ostatnia kwota starcza na Wieżę Ajfla i trochę zostaje */
-export const KONTO = [800, 2_400, 38_000, 640_000, 4_200_000] as const
+/** Konto w każdym kroku opowieści. W porcie wystarcza na najdroższy statek i jeszcze zostaje na paliwo. */
+export const KONTO: Readonly<Record<KrokId, number>> = {
+  laka: 0,
+  przymierzalnia: 0,
+  rogatki: 40,
+  wies: 1_250,
+  miasto: 640_000,
+  pogoda: 1_900_000,
+  port: 5_000_000,
+  noc: 12_000_000
+}

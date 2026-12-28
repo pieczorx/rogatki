@@ -13,28 +13,40 @@ import {
   WebGLRenderer
 } from 'three'
 import {AUTO_LIST} from '../src/shared/catalog/auta.ts'
+import {STATEK_LIST, statekType} from '../src/shared/catalog/statki.ts'
+import {ZESTAWY} from '../src/shared/catalog/ubrania/zestawy.ts'
+import {garment} from '../src/shared/catalog/ubrania.ts'
 import {vehicle} from '../src/shared/catalog/vehicles.ts'
-import type {AnimalLook, Look} from '../src/shared/characters.ts'
+import {type AnimalLook, type GearId, GEARS, type Look} from '../src/shared/characters.ts'
+import {type BodyLook, DEFAULT_HUMAN, type HumanLook, putOn, type Wear} from '../src/shared/ludzie.ts'
 import {sequence} from '../src/shared/random.ts'
 import {autoModel} from '../src/client/render/auta/index.ts'
 import {Batch} from '../src/client/render/batch.ts'
 import {Actor, type Doing} from '../src/client/render/chars/actor.ts'
 import {Cast} from '../src/client/render/chars/cast.ts'
+import {gearShape} from '../src/client/render/chars/jednoslady.ts'
 import {env} from '../src/client/render/env.ts'
 import {Shape, WORLD} from '../src/client/render/kit.ts'
 import type {Lamp} from '../src/client/render/lamps.ts'
 import {barrierArm, BARRIER_HEIGHT, BARRIERS, buildingShape, crossingShape, propShape, stationShape, treeShape} from '../src/client/render/models/index.ts'
 import {floraShape} from '../src/client/render/models/krainy.ts'
+import {wykrzyknik, ZWIERZETA} from '../src/client/render/models/misje.ts'
+import {write} from '../src/client/render/models/napisy.ts'
+import {ozdobaModel} from '../src/client/render/models/ozdoby/index.ts'
 import {weeds, WEEDS} from '../src/client/render/models/rails.ts'
 import {goodsShape} from '../src/client/render/models/rzeczy.ts'
 import {Puffs} from '../src/client/render/puffs.ts'
 import {Sky} from '../src/client/render/sky.ts'
+import {statekShape} from '../src/client/render/statki/index.ts'
 import {Fleet} from '../src/client/render/vehicles/fleet.ts'
 import {vehicleWhole} from '../src/client/render/vehicles/index.ts'
 import {Auto, bryla, chmura, droga, grunt, LAKA, linia, los, Pociag, sklej, tor, trasa} from '../src/strona/klient/landing/klocki.ts'
 import {DZIEN, type Nastroj, NOC, Plan, RANEK, type Ujecie, ZLOTA} from '../src/strona/klient/landing/plan.ts'
+import {type Gosc, przewiniecieDo} from '../src/strona/klient/landing/opowiesc.ts'
 import {Rezyser} from '../src/strona/klient/landing/rezyser.ts'
 import {SCENY} from '../src/strona/klient/landing/sceny.ts'
+import {stroj} from '../src/strona/klient/landing/stroje.ts'
+import {tablica} from '../src/strona/klient/landing/swiat.ts'
 
 interface Kadr {
   scena: string
@@ -48,6 +60,9 @@ interface Kadr {
   wybor?: string
   obrot?: number
   mx?: number
+  gosc?: Partial<Gosc>
+  /** Miejsce opowieści zamiast przewinięcia */
+  u?: number
 }
 
 const plotno = (szer: number, wys: number): [HTMLCanvasElement, CanvasRenderingContext2D] => {
@@ -59,13 +74,14 @@ const plotno = (szer: number, wys: number): [HTMLCanvasElement, CanvasRenderingC
   return [obraz, c]
 }
 
-export async function kadr({scena, szer, wys, gestosc = 1, p = 0, t = 0, wybor = '', obrot = 0, mx = 0}: Kadr): Promise<HTMLCanvasElement> {
+export async function kadr({scena, szer, wys, gestosc = 1, p = 0, t = 0, wybor = '', obrot = 0, mx = 0, gosc = {}, u}: Kadr): Promise<HTMLCanvasElement> {
   // Ten sam los w każdym zdjęciu, żeby dym nie zmieniał się przy każdym przebiegu
   Math.random = sequence(7)
   const [obraz, c] = plotno(szer, wys)
   const r = new Rezyser(document.createElement('canvas'), {szer, wys, gestosc}, () => undefined)
   r.dodaj(scena, SCENY[scena]!, {pokaz: z => c.drawImage(z, 0, 0, szer, wys)})
-  r.wiesc({id: scena, p, wybor, obrot})
+  r.gosc(gosc)
+  r.wiesc({id: scena, p: u === undefined ? p : przewiniecieDo(u), wybor, obrot})
   r.mysz(mx, 0)
   const od = performance.now()
   r.zbuduj(scena)
@@ -87,6 +103,8 @@ interface Makieta {
   kto: (look: Look, d: Omit<Doing, 'speed'>, co?: (a: Actor) => void, chwila?: number) => void
 }
 const l = (animal: AnimalLook['animal'], hat: AnimalLook['hat'], glasses: AnimalLook['glasses'], outfit: AnimalLook['outfit'], fur = 0): Look => ({animal, fur, hat, glasses, outfit})
+const ubior = (id: string): Wear => ZESTAWY.find(z => z.id === id)!.items.reduce<Wear>((w, u) => putOn(w, garment(`u:${u}`)!), {})
+const czlowiek = (zestaw: string, o: Partial<BodyLook> = {}): HumanLook => ({...DEFAULT_HUMAN, beard: 'brak', hair: 'krotkie', ...o, wear: ubior(zestaw)})
 const plasko = (): number => 0
 const TOR = [
   [-30, 0],
@@ -110,7 +128,7 @@ const KARTY: Record<string, (m: Makieta) => {ujecie: Ujecie; nastroj: Nastroj; l
     zielsko(m, 0, -1.3)
     m.put(propShape('krowa', 1), 0.98, 0.02, -2.65, 1.12, 0.1)
     new Pociag(['en57'], 3).rysuj(m.fleet, trasa(linia(TOR), 30), 0.05)
-    m.kto(l('szop', 'bejsbolowka', 'sloneczne', 'dres'), {x: 1.75, y: 0, z: 0.72, yaw: -0.5}, a => a.gesture('smieje'))
+    m.kto(czlowiek('parking', {face: 12, skin: 4, hair: 'krotkie', hairColor: 5, beard: 'wasik'}), {x: 1.75, y: 0, z: 0.72, yaw: -0.5}, a => a.gesture('smieje'))
     return {
       ujecie: {oko: [2.7, 0.62, 2.35], cel: [0.62, 0.42, 0], kat: 31, przed: 1.6, za: 6, rozmycie: 0.8, mgla: [9, 34], cien: [0.5, 0, 0, 5]},
       nastroj: {...RANEK, azymut: 74, wysokosc: 32, gora: '#4a9fe8'}
@@ -123,27 +141,71 @@ const KARTY: Record<string, (m: Makieta) => {ujecie: Ujecie; nastroj: Nastroj; l
     for (let i = 0; i < 30; i++) m.put(treeShape(i % 2 ? 'lipa' : 'swierk', i), (los(i, 1) - 0.5) * 20, 3 + los(i, 2) * 9, i)
     new Pociag(['lodz-805na'], 3).rysuj(m.fleet, trasa(linia(TOR), 30), 1.95)
     m.kto(l('zaba', 'cylinder', 'monokl', 'muszka'), {x: 0.3, y: 0.17, z: 0.5, yaw: 2.6, carry: 'walizka'}, a => a.gesture('macha'))
-    m.kto(l('chomik', 'korona', 'brak', 'peleryna'), {x: -0.62, y: 0.17, z: 0.56, yaw: 2.7, wait: 'zegarek'})
-    m.kto(l('jez', 'garnek', 'serca', 'brak'), {x: -0.16, y: 0.17, z: 0.6, yaw: 2.9, wait: 'gazeta'})
+    m.kto(czlowiek('skarpeta', {face: 1, skin: 6, hair: 'afro', hairColor: 0, body: 'krepa'}), {x: -0.62, y: 0.17, z: 0.56, yaw: 2.7, wait: 'zegarek'})
+    m.kto(czlowiek('konduktor', {face: 9, skin: 1, hair: 'mullet', hairColor: 6, beard: 'sumiaste'}), {x: -0.16, y: 0.17, z: 0.6, yaw: 2.9, wait: 'gazeta'})
     return {
       ujecie: {oko: [-0.7, 0.72, -2.7], cel: [0.28, 0.42, 0.2], kat: 32, przed: 2, za: 6, rozmycie: 0.7, mgla: [9, 34], cien: [0, 0, 0, 4]},
       nastroj: {...DZIEN, azymut: 150, wysokosc: 38}
     }
   },
-  handel(m) {
-    m.scene.add(bryla(grunt(plasko, [-20, 20], [-22, 6], [0, 0], () => ({trawa: ['#d9b25a', '#e0bb66', '#cfa64f', '#e6c474'], season: 'czysty'}), 0.8), false))
-    m.put(buildingShape('kram', 1), 0, 0, 0.1, 1.15)
-    const towary = ['kokosy', 'dynie', 'bambus', 'herbata', 'sol', 'obsydian'] as const
-    towary.forEach((id, i) => {
-      m.put(goodsShape(id), [-1.05, 1.0, 1.42, -1.45, 0.85, -0.8][i]!, [0.25, 0.1, 0.35, 0.1, 0.62, 0.72][i]!, i * 0.7, 0.72)
-    })
-    for (let i = 0; i < 9; i++) m.put(floraShape(i % 3 ? 'akacja' : 'baobab', i), -9 + i * 2.3, -5 - (i % 3) * 2, i, 1.1)
-    m.put(floraShape('palma', 1), -2.2, -1.2, 1, 1.05)
-    m.kto(l('lis', 'beret', 'brak', 'szalik'), {x: -0.3, y: 0, z: 0.95, yaw: 1.75, wait: 'gada'})
-    m.kto(l('zubr', 'slomkowy', 'brak', 'kamizelka'), {x: 0.34, y: 0, z: 0.98, yaw: -1.7, wait: 'slucha'}, a => a.gesture('placze'))
+  misje(m) {
+    m.scene.add(bryla(grunt(plasko, [-20, 20], [-22, 6], [0, 0], () => LAKA, 0.8), false))
+    lasek(m, -3.6)
+    zielsko(m, 0, 1.5)
+    zielsko(m, 0.4, -1)
+    m.put(buildingShape('chalupa', 2), -1.15, -1.5, 0.35, 1.25)
+    m.put(propShape('lawka', 0), -0.5, -0.35, 0.3, 1)
+    for (const [x, z, s] of [
+      [1.0, -0.02, 0.42],
+      [1.3, -0.1, 0.5],
+      [0.62, -0.05, 0.34]
+    ] as const)
+      m.put(treeShape('krzak', 1), x, z, x * 9, s)
+    m.put(ZWIERZETA.koza(), 0.92, -0.35, 2.6, 0.95)
+    m.scene.add(Object.assign(bryla(wykrzyknik(false), false), {name: 'znak'}).translateX(-0.36).translateY(0.52).translateZ(0.42))
+    m.kto(czlowiek('przychodnia', {face: 6, hair: 'trwala', hairColor: 10, skin: 1, body: 'okragla'}), {x: -0.36, y: 0, z: 0.42, yaw: 1.05, wait: 'gada'})
+    m.kto(czlowiek('parking', {face: 3, skin: 8, hair: 'jez', hairColor: 0}), {x: 0.24, y: 0, z: 0.46, yaw: -1.1, wait: 'slucha'})
     return {
-      ujecie: {oko: [0.75, 0.66, 3.05], cel: [0.05, 0.4, 0.3], kat: 30, przed: 2, za: 5, rozmycie: 0.8, mgla: [9, 34], cien: [0, 0, 0, 4]},
-      nastroj: {...ZLOTA, azymut: -48, wysokosc: 30, dol: '#ffdcae', gora: '#5d9ee0'}
+      ujecie: {oko: [0.42, 0.52, 2.35], cel: [0.18, 0.36, 0], kat: 30, przed: 1.6, za: 5, rozmycie: 0.8, mgla: [9, 34], cien: [0, 0, 0, 4]},
+      nastroj: {...RANEK, azymut: 52, wysokosc: 34, gora: '#4a9fe8'}
+    }
+  },
+  granica(m) {
+    m.scene.add(bryla(grunt(plasko, [-20, 20], [-24, 6], [0, 0], () => LAKA, 0.8), false))
+    const ulica = new Shape()
+    droga(ulica, 'z', 0, -20, 6, {pol: 0.34})
+    m.scene.add(bryla(ulica, false))
+    lasek(m, -8)
+    zielsko(m, 1.6, 0.7)
+    zielsko(m, -1.6, 0.6)
+    for (const [i, id] of (['dom', 'chalupa', 'goralski', 'dom', 'holenderski', 'dom'] as const).entries())
+      m.put(buildingShape(id, i + 3), (i % 2 ? 1 : -1) * (1.35 + (i % 3) * 0.2), -1.7 - i * 0.75, i % 2 ? -Math.PI / 2 : Math.PI / 2, 1.1)
+    m.put(tablica('Górki Małe'), -0.64, -0.5, 0.16, 0.54)
+    m.put(tablica('Górki Większe'), 0.64, -0.5, -0.16, 0.54)
+    m.kto(czlowiek('dzialka', {face: 2, beard: 'wasy', hair: 'wianuszek', hairColor: 4, body: 'krepa'}), {x: -0.24, y: 0.035, z: 0.72, yaw: 1.35, wait: 'gada'}, a => a.shout())
+    m.kto(czlowiek('krolowa', {face: 7, skin: 5, hair: 'kok', hairColor: 8}), {x: 0.26, y: 0.035, z: 0.72, yaw: -1.35, wait: 'gada'}, a => a.shout())
+    return {
+      ujecie: {oko: [0.1, 0.56, 3.1], cel: [0, 0.46, 0], kat: 31, przed: 2, za: 6, rozmycie: 0.7, mgla: [9, 34], cien: [0, 0, 0, 5]},
+      nastroj: {...DZIEN, azymut: 40, wysokosc: 42, gora: '#4a9fe8'}
+    }
+  },
+  baner(m) {
+    m.scene.add(bryla(grunt(plasko, [-20, 20], [-22, 6], [0, 0], () => LAKA, 0.8), false))
+    const ulica = new Shape()
+    droga(ulica, 'x', 0.75, -22, 22, {pol: 0.34, chodnik: 0.12})
+    m.scene.add(bryla(ulica, false))
+    lasek(m, -3)
+    zielsko(m, 0, -0.4)
+    const {shape, screens} = ozdobaModel('baner-billboard')
+    const s = new Shape().add(shape)
+    const {x, y, z, w, h} = screens[0]!
+    obrazek(s, x, y, z + 0.004, w, h)
+    m.put(s, 0.12, -0.62, -0.1, 1.18)
+    new Auto(m.scene, 'multipla', '#5fb0c4').ustaw(-0.95, 0.035, 0.6, 0, 2)
+    m.kto(czlowiek('urlop', {face: 13, skin: 3, hair: 'czupryna', hairColor: 6}), {x: 0.98, y: 0.055, z: 0.34, yaw: -2.6}, a => a.gesture('kibicuje'))
+    return {
+      ujecie: {oko: [0.7, 0.5, 4.1], cel: [0.2, 0.86, -0.4], kat: 32, przed: 2.4, za: 6, rozmycie: 0.7, mgla: [10, 36], cien: [0, 0, 0, 4]},
+      nastroj: {...ZLOTA, azymut: 48, wysokosc: 24, gora: '#4f8fd8', dol: '#ffdcae'}
     }
   },
   poscig(m) {
@@ -171,52 +233,38 @@ const KARTY: Record<string, (m: Makieta) => {ujecie: Ujecie; nastroj: Nastroj; l
         ...[-3, 0, 3].map(x => ({x, z: -0.4, r: 2.6, color: '#ffc877', power: 1.7}))
       ]
     }
-  },
-  sniezki(m) {
-    m.scene.add(bryla(grunt((x, z) => Math.max(0, -z - 3) * 0.12, [-20, 20], [-22, 6], [0, 0], () => ({trawa: ['#eef4fb', '#e2ecf7', '#f8fbff', '#d8e6f4'], season: 'czysty'}), 0.8), false))
-    for (let i = 0; i < 34; i++) m.put(floraShape('swierkSnieg', i), (los(i, 1) - 0.5) * 20, -2.4 - los(i, 2) * 11, i, 0.9 + los(i, 3) * 0.6, 0)
-    m.put(floraShape('balwan', 1), 0.1, -0.75, 0.1, 1.2)
-    for (const x of [-1.5, 1.5]) m.put(floraShape('zaspa', 1), x * 0.8, 0.75, x, 0.6)
-    m.kto(l('rys', 'uszanka', 'brak', 'szalik'), {x: -0.72, y: 0, z: 0.35, yaw: 1.25}, a => a.toss(), 0.16)
-    m.kto(l('borsuk', 'mikolaj', 'brak', 'sweter'), {x: 0.76, y: 0, z: 0.35, yaw: -1.2}, a => a.hit(), 0.12)
-    const kula = new Shape().look({season: 'czysty'})
-    for (const [x, y, z, r] of [
-      [-0.36, 0.5, 0.4, 0.045],
-      [0.06, 0.6, 0.42, 0.04],
-      [0.48, 0.46, 0.4, 0.045]
-    ] as const)
-      kula.ico(x, y, z, r, ['#ffffff', '#f0f5fb'])
-    m.scene.add(bryla(kula))
-    m.puffs.burst(0.68, 0.32, 0.42, 16, 1.1, ['#ffffff', '#e8f0fa'], {size: 0.04, life: 1, vy: 0.6})
-    m.puffs.update(0.12)
-    return {
-      ujecie: {oko: [0.25, 0.56, 2.75], cel: [0, 0.37, 0], kat: 31, przed: 2, za: 5, rozmycie: 0.8, mgla: [8, 28], cien: [0, 0, 0, 4]},
-      nastroj: {...RANEK, azymut: 55, wysokosc: 30, gora: '#69aef0', dol: '#e9f2fb', niebo: '#cfe0ff', moc: 2.7, tlo: 1.7}
-    }
-  },
-  telefon(m) {
-    m.scene.add(bryla(grunt(plasko, [-20, 20], [-22, 6], [0, 0], () => LAKA, 0.8), false))
-    tor(m.things, linia(TOR))
-    const ulica = new Shape()
-    droga(ulica, 'z', 0, -20, -0.62, {pol: 0.34})
-    droga(ulica, 'z', 0, 0.62, 6, {pol: 0.34})
-    m.scene.add(bryla(ulica, false))
-    m.things.add(crossingShape('A', true), 0, 0, 0)
-    for (const b of BARRIERS.A) {
-      const ramie = bryla(barrierArm(b.length))
-      ramie.position.set(b.x, BARRIER_HEIGHT, b.z)
-      ramie.rotation.y = b.turn
-      m.scene.add(ramie)
-    }
-    lasek(m, -4.5)
-    for (const [i, id] of (['dom', 'chalupa', 'dom', 'goralski'] as const).entries()) m.put(buildingShape(id, i), (i % 2 ? 1 : -1) * 1.3, -2.4 - i * 0.9, i % 2 ? -Math.PI / 2 : Math.PI / 2)
-    new Auto(m.scene, 'maluch', '#d8322a').ustaw(0, 0.08, 0, -Math.PI / 2, 0)
-    m.kto(l('bobr', 'kaszkiet', 'babcia', 'sweter'), {x: 0.82, y: 0.02, z: 0.95, yaw: 0.15, wait: 'telefon'})
-    return {
-      ujecie: {oko: [1.45, 0.52, 2.95], cel: [0.42, 0.38, 0.5], kat: 30, ostrosc: 2.4, przed: 1.4, za: 3.4, rozmycie: 0.85, mgla: [9, 34], cien: [0, 0, 0, 4]},
-      nastroj: {...ZLOTA, azymut: 78, wysokosc: 18, gora: '#5f7fd8', noc: 0.3}
-    }
   }
+}
+
+/** To, co ktoś mógłby narysować sam: kot, który wyszedł na chwilę */
+function obrazek(s: Shape, x: number, y: number, z: number, w: number, h: number): void {
+  s.look({season: 'czysty'})
+  const [l, d] = [x - w / 2, y - h / 2]
+  const u = h / 100
+  const p = (a: number, b: number, up = 0): [number, number, number] => [l + a * u, d + b * u, z + up * 0.0015]
+  const wielokat = (kolor: string, warstwa: number, punkty: readonly (readonly [number, number])[]): void => {
+    for (let i = 1; i < punkty.length - 1; i++) s.tri(p(...punkty[0]!, warstwa), p(...punkty[i]!, warstwa), p(...punkty[i + 1]!, warstwa), kolor)
+  }
+  const szer = (w / h) * 100
+  wielokat('#ffcf4d', 0, [[0, 0], [szer, 0], [szer, 100], [0, 100]])
+  wielokat('#ff9f43', 1, [[0, 0], [szer, 0], [szer, 14], [0, 22]])
+  // Kot: uszy, głowa, obrażona mina
+  wielokat('#2b3350', 2, [[18, 0], [82, 0], [78, 22], [22, 22]])
+  wielokat('#2b3350', 2, [[20, 28], [32, 16], [68, 16], [80, 28], [80, 58], [68, 70], [32, 70], [20, 58]])
+  wielokat('#2b3350', 2, [[20, 54], [44, 69], [24, 92]])
+  wielokat('#2b3350', 2, [[80, 54], [76, 92], [56, 69]])
+  wielokat('#e98f9c', 3, [[25, 64], [36, 69], [27, 82]])
+  wielokat('#e98f9c', 3, [[75, 64], [73, 82], [64, 69]])
+  for (const k of [36, 64]) {
+    wielokat('#d8f06a', 3, [[k - 9, 46], [k, 38], [k + 9, 46], [k + 6, 52], [k - 6, 52]])
+    wielokat('#1b2338', 4, [[k - 2, 40], [k + 2, 40], [k + 2, 52], [k - 2, 52]])
+  }
+  wielokat('#e98f9c', 3, [[46, 36], [50, 31], [54, 36]])
+  wielokat('#f7f5ee', 3, [[42, 25], [50, 28], [58, 25], [50, 30]])
+  const srodek = l + ((szer + 84) / 2) * u
+  write(s, 0, srodek, d + 62 * u, z + 0.004, 'WRÓĆ,', 24 * u, '#1b2338', {bold: 1.4, fit: (szer - 96) * u})
+  write(s, 0, srodek, d + 26 * u, z + 0.004, 'KOCIE', 26 * u, '#b13425', {bold: 1.4, fit: (szer - 96) * u})
+  s.look()
 }
 
 export async function karta({nazwa, szer, wys, gestosc = 2}: {nazwa: string; szer: number; wys: number; gestosc?: number}): Promise<HTMLCanvasElement> {
@@ -266,6 +314,7 @@ export async function karta({nazwa, szer, wys, gestosc = 2}: {nazwa: string; sze
 // --- Wycinanki bez tła: ikony i parada ---
 
 const PARADA_1 = ['drezyna', 'ty2', 'wagon-ci28', 'en57', 'san-francisco', 'pm36', 'wagon-kolejka', 'tramwaj-barowy', 'st44', 'towarowy-pierogi', 'towarowy-kompot', 'lodz-herbrand', 'sa103', 'wagon-koza', 'luxtorpeda', 'hongkong-ding-ding']
+const PARADA_3 = ['tratwa', 'kaczka-xxl', 'zkw', 'omega', 'perlowka', 'arka', 'orzeszek', 'titanik', 'nalesnik', 'dar', 'balia', 'kontenerowiec', 'wanna', 'zakleszczony']
 const PARADA_2 = ['maluch', 'ogorek', 'lambo', 'taryfa', 'garbus', 'strazak', 'multipla', 'meleks', 'smieciarka', 'delorean', 'trabant', 'londyn', 'kamper', 'cyberklocek', 'radiowoz', 'zuk', 'bugatka', 'warszawa', 'tirowicz', 'syrena']
 
 function wytnij(szer: number, wys: number, ustaw: (scene: Scene) => {szer: number; dol: number; kat?: number; pochyl?: number}): HTMLCanvasElement {
@@ -317,28 +366,48 @@ const zasieg = (s: Shape): [number, number] => {
 const bryly = (id: string): Shape => autoModel(id, id === 'lambo' ? '#f0c21a' : AUTO_LIST.find(a => a.id === id)!.colors[0]!)
 
 export function parada({nr, szer, wys}: {nr: number; szer: number; wys: number}): HTMLCanvasElement {
-  const lista = (nr === 1 ? PARADA_1 : PARADA_2).map(id => {
-    const s = nr === 1 ? vehicleWhole(vehicle(id)) : bryly(id)
+  const statki = nr === 3
+  const lista = (statki ? PARADA_3.filter(id => STATEK_LIST.some(s => s.id === id)) : nr === 1 ? PARADA_1 : PARADA_2).map(id => {
+    const s = statki ? statekShape(id, statekType(id).colors[0]!) : nr === 1 ? vehicleWhole(vehicle(id)) : bryly(id)
     return {s, zakres: zasieg(s)}
   })
-  const odstep = nr === 1 ? 0.24 : 0.14
+  const odstep = nr === 2 ? 0.14 : 0.24
   const calosc = lista.reduce((a, {zakres: [x, y]}) => a + y - x + odstep, 0)
   return wytnij(szer, wys, scene => {
     let x = -calosc / 2
     for (const {s, zakres} of lista) {
+      // Pod linią wody statek pokazuje tylko tyle, ile zmieści się na wstążce
       stoi(scene, s, x - zakres[0])
       x += zakres[1] - zakres[0] + odstep
     }
-    return {szer: calosc, dol: -0.03, pochyl: 0.05}
+    return {szer: calosc, dol: statki ? -0.1 : -0.03, pochyl: 0.05}
+  })
+}
+
+/** Popiersie w stroju z przymierzalni */
+export function portret({id, szer, wys}: {id: string; szer: number; wys: number}): HTMLCanvasElement {
+  return wytnij(szer, wys, scene => {
+    const cast = new Cast(scene)
+    const a = new Actor({...DEFAULT_HUMAN, wear: stroj(id, 0).wear}, 3)
+    a.yaw = 0.35
+    a.jump(3)
+    const d: Doing = {x: 0, y: 0, z: 0, yaw: 0.35, speed: 0}
+    for (let i = 0; i < 20; i++) a.update(1 / 30, d)
+    cast.begin()
+    a.draw(cast, d)
+    cast.end(0)
+    return {szer: 0.34, dol: a.top - 0.27, pochyl: 0.12}
   })
 }
 
 export function ikona({id, szer, wys}: {id: string; szer: number; wys: number}): HTMLCanvasElement {
-  const maly = AUTO_LIST.some(a => a.id === id)
-  const s = maly ? bryly(id) : vehicleWhole(vehicle(id))
+  const maly = AUTO_LIST.some(a => a.id === id) || id in GEARS
+  const statek = STATEK_LIST.find(s => s.id === id)
+  const s = id in GEARS ? gearShape(id as GearId) : statek ? statekShape(id, statek.colors[0]!) : maly ? bryly(id) : vehicleWhole(vehicle(id))
   const [a, b] = zasieg(s)
   return wytnij(szer, wys, scene => {
     stoi(scene, s, -(a + b) / 2)
+    if (statek) return {szer: (b - a) * (b - a > 3 ? 0.86 : 1.04), dol: b - a > 3 ? -(b - a) * 0.06 : -0.12, kat: b - a > 3 ? 0.62 : 0.5, pochyl: 0.16}
     // Długi skład z boku byłby kreską, więc pokazuje się go bardziej od czoła
     if (b - a > 3) return {szer: 3.3, dol: -0.75, kat: 1.08, pochyl: 0.3}
     return {szer: Math.max((b - a) * 1.04, 0.95 * (szer / wys) * (maly ? 0.34 : 0.95)), dol: -0.06, kat: 0.5, pochyl: 0.2}
@@ -357,6 +426,7 @@ const rob = async (o: Record<string, unknown>): Promise<HTMLCanvasElement> => {
   }
   if (o.karta) return karta({nazwa: o.karta as string, szer: 960, wys: 720, ...o})
   if (o.parada) return parada({nr: o.parada as number, szer: 3600, wys: 150, ...o})
+  if (o.portret) return portret({id: o.portret as string, szer: 160, wys: 160, ...o})
   if (o.ikona) return ikona({id: o.ikona as string, szer: 320, wys: 192, ...o})
   return kadr(o as unknown as Kadr)
 }

@@ -1,45 +1,30 @@
 <script setup lang="ts">
-import {vehicle} from '../shared/catalog/vehicles.ts'
 import {AUTO_LIST} from '../shared/catalog/auta.ts'
+import {ITEMS} from '../shared/catalog/rzeczy.ts'
+import {vehicle} from '../shared/catalog/vehicles.ts'
 import {EKSPONATY} from './klient/landing/eksponaty.ts'
+import Opowiesc from './landing/Opowiesc.vue'
+import Paragon from './landing/Paragon.vue'
 import Plakat from './landing/Plakat.vue'
 import Przypiety from './landing/Przypiety.vue'
 import {useHere} from './strona.ts'
-import {KONTO, TRESC} from './tresc/landing.ts'
+import {TRESC} from './tresc/landing.ts'
 import Wstawka from './Wstawka.vue'
 
 const {lang, href, game} = useHere()
 const t = TRESC[lang]
-const kwota = new Intl.NumberFormat(lang === 'pl' ? 'pl-PL' : 'en-GB', {useGrouping: 'always'})
-const garaz = EKSPONATY.map(({id, auto}) => {
-  const v = auto ? AUTO_LIST.find(a => a.id === id)! : vehicle(id)
-  return {id, nazwa: game(v.name), zart: game(v.joke)}
+const garaz = EKSPONATY.map(e => {
+  const v = 'jazda' in e ? ITEMS.get(`gear:${e.id}`)! : 'auto' in e ? AUTO_LIST.find(a => a.id === e.id)! : vehicle(e.id)
+  return {id: e.id, nazwa: game(v.name), zart: game(v.joke)}
 })
 // Adres sklejony w kodzie, bo wpisany wprost Vite zabrałby do swoich plików i zmienił mu nazwę
 const obraz = (nazwa: string): string => `/obrazy/landing/${nazwa}.webp`
 </script>
 
 <template>
-  <section class="rozdzial hero" data-scena="hero">
-    <div class="ekran">
-      <Plakat nazwa="hero" :opis="t.hero.obraz" pilny />
-      <div class="napis">
-        <h1><span>{{ t.hero.tytul[0] }}</span>{{ ' ' }}<span>{{ t.hero.tytul[1] }}</span></h1>
-        <p class="zdanie">{{ t.hero.tekst }}</p>
-        <a class="guzik wielki-guzik" :href="href('gra')">{{ t.hero.przycisk }} <Wstawka nazwa="online" /></a>
-        <p class="dopisek">{{ t.hero.dopisek }}</p>
-      </div>
-    </div>
-  </section>
+  <Opowiesc />
 
-  <Przypiety scena="imperium" :kroki="t.imperium.kroki" :obrazy="t.imperium.obrazy" :jasne="[4]">
-    <template #krok="{nr}">
-      <p class="kwota" :data-stan="KONTO[nr]"><small>{{ t.imperium.konto }}</small> {{ kwota.format(KONTO[nr]!) }} zł</p>
-    </template>
-    <p class="kwota licznik" aria-hidden="true">
-      <small>{{ t.imperium.konto }}</small> <span data-kwota>{{ kwota.format(KONTO[0]) }} zł</span>
-    </p>
-  </Przypiety>
+  <Paragon />
 
   <section class="rozdzial garaz" data-scena="garaz">
     <div class="ekran">
@@ -61,20 +46,6 @@ const obraz = (nazwa: string): string => `/obrazy/landing/${nazwa}.webp`
           <span>{{ e.nazwa }}</span>
         </button>
       </div>
-    </div>
-  </section>
-
-  <section class="liczby">
-    <div class="srodek">
-      <h2>{{ t.liczby.tytul }}</h2>
-      <ul>
-        <li v-for="[ile, podpis] in t.liczby.lista" :key="podpis"><b>{{ ile }}</b> <span>{{ podpis }}</span></li>
-      </ul>
-      <p>{{ t.liczby.dopisek }} <a :href="href('baza')">{{ t.garaz.calosc }}</a></p>
-    </div>
-    <div class="parada" aria-hidden="true">
-      <img :src="obraz('parada-1')" alt="" width="3600" height="150" loading="lazy" />
-      <img :src="obraz('parada-2')" alt="" width="3600" height="150" loading="lazy" />
     </div>
   </section>
 
