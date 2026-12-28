@@ -29,6 +29,7 @@ import {
   VIEW,
   type Welcome
 } from '../shared/protocol.ts'
+import {planksAt} from '../shared/pomosty.ts'
 import type {Race} from '../shared/races.ts'
 import {frozenIn, standable, swimmable} from '../shared/seasons.ts'
 import {WireWriter} from '../shared/wire.ts'
@@ -320,7 +321,7 @@ export class Game {
     return inWorld(Math.floor(px), Math.floor(py)) && swimmable(...this.#underfoot(px, py))
   }
 
-  /** Co jest pod nogami: teren, tor, droga, lód i most */
+  /** Co jest pod nogami: teren, tor, droga, lód, most i deski pomostu */
   #underfoot(px: number, py: number): Parameters<typeof standable> {
     const x = Math.floor(px)
     const y = Math.floor(py)
@@ -329,7 +330,8 @@ export class Game {
     const track = this.world.rail(x, y) | this.world.tram(x, y)
     // Lód zależy od krainy: na lodowcu trzyma cały rok, na pustyni nigdy
     const frozen = isWater(kind) && frozenIn(this.world.biome(x, y), this.time)
-    return [kind, track, this.world.road(x, y), frozen, bridge && bridgeType(bridge.type)]
+    const planks = isWater(kind) && planksAt(this.world, px, py)
+    return [kind, track, this.world.road(x, y), frozen, bridge && bridgeType(bridge.type), planks]
   }
 
   /** Czy minęło dość czasu od poprzedniego razu; jeśli tak, zaczyna odliczać od nowa */
@@ -787,6 +789,7 @@ export class Game {
       misje: p.misje,
       kompas: p.kompas,
       konto: accountOf(this, p),
+      bezReklam: p.bezReklam ?? false,
       phone: (items.telefon ?? 0) > 0,
       income: Math.round(totalIncome(this, id)),
       ...landOf(this, p),

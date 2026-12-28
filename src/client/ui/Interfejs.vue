@@ -182,15 +182,15 @@ const odswiez = (): void => location.reload()
 .interfejs {
   position: absolute;
   z-index: 2;
-  inset: 0;
+  inset: 0 var(--reklama, 0px) 0 0;
   overflow: hidden;
   pointer-events: none;
-  --wolne: 100vw;
+  --wolne: calc(100vw - var(--reklama, 0px));
 }
 
 /* Panel zabiera prawą stronę, więc wszystko na dole przesuwa się na środek tego, co zostało */
 .interfejs.panel:not(.ciasno) {
-  --wolne: calc(100vw - 440px);
+  --wolne: calc(100vw - var(--reklama, 0px) - 440px);
 }
 
 .interfejs :deep(:is(button, input, select, a)) {

@@ -117,6 +117,8 @@ export interface Player extends Hobby {
   seen: number
   /** Po jego torach jeżdżą tylko jego pociągi */
   closed?: boolean
+  /** Zapłacone za wyłączenie reklam; przy łączeniu postaci wystarczy, że miała je jedna */
+  bezReklam?: true
   /** Kiedy rozbił cudze pociągi i do kiedy nie wpuszczają go na cudze tory */
   crashes?: number[]
   bannedUntil?: number

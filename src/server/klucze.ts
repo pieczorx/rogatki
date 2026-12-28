@@ -1,12 +1,17 @@
+import type {Wydawca} from '../strona/reklamy.ts'
+
 /**
  * Klucze do cudzych usług, tylko z otoczenia serwera (plik .env obok compose.yml). Bez klucza dana rzecz znika z gry,
  * a reszta działa dalej. Nigdy nie trafiają do przeglądarki ani do dziennika.
  */
 const env = (name: string): string | null => process.env[name]?.trim() || null
+const only = (value: string | null, shape: RegExp): string | null => (value && shape.test(value) ? value : null)
 
 export const KLUCZE = {
   stripe: env('STRIPE_SECRET_KEY'),
   stripeWebhook: env('STRIPE_WEBHOOK_SECRET'),
+  /** Inny adres niż prawdziwy tylko w testach, z udawanym Stripe */
+  stripeApi: env('STRIPE_API') ?? 'https://api.stripe.com',
   resend: env('RESEND_API_KEY'),
   /** Nadawca listów, na przykład „Rogatki <gra@rogatki.apkeo.pl>” */
   mail: env('MAIL_FROM'),
@@ -14,11 +19,28 @@ export const KLUCZE = {
   googleSecret: env('GOOGLE_CLIENT_SECRET'),
   facebookId: env('FACEBOOK_APP_ID'),
   facebookSecret: env('FACEBOOK_APP_SECRET'),
-  /** Numer wydawcy AdSense, „ca-pub-…”; jest jawny, bo i tak widać go na stronie */
-  adsense: env('ADSENSE_CLIENT'),
+  /** Numer wydawcy AdSense, „ca-pub-…”; jest jawny, bo i tak widać go na stronie. Z literówką reklam nie ma wcale. */
+  adsense: only(env('ADSENSE_CLIENT'), /^ca-pub-\d{10,20}$/),
+  /** Numery jednostek z panelu AdSense: pasek obok gry i miejsca na stronach; bez numeru nie ma danego miejsca */
+  adsenseGra: only(env('ADSENSE_SLOT_GRA'), /^\d{6,16}$/),
+  adsenseStrona: only(env('ADSENSE_SLOT_STRONA'), /^\d{6,16}$/),
+  /** Przerwy na cały ekran: dopiero gdy Google wpuści konto do H5 Games Ads, bo bez tego narusza się zasady */
+  adsensePrzerwy: env('ADSENSE_PRZERWY') === 'tak',
+  /** Reklamy próbne, bez pieniędzy i bez ryzyka, że ktoś kliknie własną */
+  adsenseProba: env('ADSENSE_PROBA') === 'tak',
   /** Hasło do panelu, w którym zatwierdza się banery */
   admin: env('ADMIN_KLUCZ')
 } as const
 
 /** Adres gry widziany z zewnątrz, do powrotów z logowania i z kasy */
 export const ORIGIN = env('ADRES') ?? `http://localhost:${process.env.VITE_PORT ?? process.env.SERVER_PORT ?? 4701}`
+
+/** Z czyjego konta idą reklamy; null = nie ma ich wcale */
+export const WYDAWCA: Wydawca | null = KLUCZE.adsense
+  ? {
+      client: KLUCZE.adsense,
+      strona: KLUCZE.adsenseStrona,
+      gra: KLUCZE.adsenseGra !== null || KLUCZE.adsensePrzerwy,
+      proba: KLUCZE.adsenseProba
+    }
+  : null

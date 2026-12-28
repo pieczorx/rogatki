@@ -108,12 +108,13 @@ on('telefon', state => (phone.state = state))
 function move(data: Uint8Array): void {
   const steps = readWire(data)
   for (const p of steps.players) {
-    if (p.id === ui.me?.id) continue
     const w = world.players.get(p.id)
     if (!w) {
       unknownPlayers.add(p.id)
       continue
     }
+    // Własną postać prowadzi klawiatura
+    if (p.id === ui.me?.id) continue
     w.tx = p.x
     w.ty = p.y
     w.run = p.run
