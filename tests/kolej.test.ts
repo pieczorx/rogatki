@@ -1,6 +1,6 @@
 import {say} from '../src/shared/i18n/tlumacz.ts'
 import {describe, expect, it} from 'vitest'
-import {refit, specOf} from '../src/server/sim/trains.ts'
+import {refit, relocate, specOf} from '../src/server/sim/trains.ts'
 import {getIn} from '../src/server/sim/auta.ts'
 import type {Auto, Player, Station, Train} from '../src/server/types.ts'
 import {AUTO_LIST} from '../src/shared/catalog/auta.ts'
@@ -175,14 +175,14 @@ describe('zderzenia', () => {
       const [a, b] = [buy(w, p, w.stations[0]!, DIESEL), buy(w, p, w.stations[1]!, DIESEL)]
       send(w, a, 15, 2, v)
       send(w, b, 38, 6, 0)
-      b.motion.d = 1
+      relocate(g.game, b, {...b.motion, dirs: [...b.motion.dirs, 6, 6], d: 1})
       b.driver = null
       a.driver = {kind: 'maszynista'} as Train['driver']
       a.throttle = 1
-      a.route = Array(20).fill(2)
-      g.run(12)
+      a.route = Array(30).fill(2)
+      g.run(6)
       expect(g.events('efekt').filter(([, e]) => e.t === 'czolowka')).toEqual([])
-      expect(headTile(a.motion).x).toBeGreaterThan(w.x + 33)
+      expect(poseAt(a.motion).x).toBeGreaterThan(w.x + 36.5)
     }
   })
 
