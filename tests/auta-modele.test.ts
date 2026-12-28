@@ -104,10 +104,11 @@ describe('auta', () => {
   })
 
   it('auto jedzie wolniej niż szybki pociąg, a najlepsze ledwo przekracza limit autostrady', () => {
+    const fastest = Math.max(...ROADS.map(r => r.limit))
     for (const a of AUTO_LIST) {
       if (a.price === null) continue
       expect(a.speed, a.name).toBeGreaterThanOrEqual(5)
-      expect(a.speed, a.name).toBeLessThanOrEqual(ROADS.at(-1)!.limit + 1)
+      expect(a.speed, a.name).toBeLessThanOrEqual(fastest + 1)
       expect(a.range, a.name).toBeGreaterThanOrEqual(2000)
       expect(a.range, a.name).toBeLessThanOrEqual(6000)
       expect(a.colors.length, a.name).toBeGreaterThanOrEqual(3)

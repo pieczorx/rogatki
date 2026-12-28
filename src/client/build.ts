@@ -13,7 +13,7 @@ import {
   zl
 } from '../shared/balance.ts'
 import {buildingType} from '../shared/catalog/buildings.ts'
-import {type Dir, dirsOf, DX, DY, type Point, SIDES, tileKey, tileOf, turn} from '../shared/geo.ts'
+import {type Dir, dirsOf, dirTo, DX, DY, type Point, SIDES, tileKey, tileOf, turn} from '../shared/geo.ts'
 import type {Action, StationInfo} from '../shared/protocol.ts'
 import {hash} from '../shared/random.ts'
 import {checkTrack, type Layer, MAX_TILES, planTrack, straightAxis, TRACK_ERRORS, WIRE_COST} from '../shared/rail.ts'
@@ -22,10 +22,11 @@ import {buildingShape, propShape, stationShape} from './render/models/index.ts'
 import type {Draft} from './render/overlay.ts'
 import {levelOf} from './render/tracks.ts'
 import {quoteLand} from '../shared/ziemia.ts'
+import {razeBridge, razeRoad, wantBridge} from './plany/drogi.ts'
 import {PLANNERS} from './plany/index.ts'
 import {signalOn, turnSignal} from './plany/kolej.ts'
 import {EMPTY, type Idea, type PlanContext, type Planner} from './plany/plan.ts'
-import {act, type BuildPlan, type BuildTool, openPanel, ui} from './state.ts'
+import {act, type BuildPlan, type BuildTool, facing, openPanel, toast, ui, useTool} from './state.ts'
 import {world} from './world.ts'
 
 const same = (a: Point | null, b: Point | null): boolean => a === b || (!!a && !!b && a.x === b.x && a.y === b.y)
@@ -80,6 +81,7 @@ export class Build {
   #idea: Idea | null = null
   #dirty = true
   #busy = false
+  #turn = 0
   /** Gdzie stoi gracz, do sprawdzania zasięgu */
   readonly self: {x: number; y: number}
   readonly #done: (action: Action) => void
@@ -112,6 +114,7 @@ export class Build {
 
   /** Podpis głównego przycisku */
   get offer(): string {
+    if (this.#idea?.label) return this.#idea.label
     const cost = this.#idea?.plan.cost
     const verb =
       this.#tool?.kind === 'burz'
@@ -134,14 +137,19 @@ export class Build {
     this.#dirty = true
   }
 
-  /** Czy to, co jest w ręku, ma przód i tył */
-  get turns(): boolean {
-    return this.#tool?.kind === 'semafor'
-  }
-
+  /** Obraca to, co w ręku: semafor w drugą stronę, budynek o ćwierć obrotu, a most między brzegami, do których sięga */
   turn(): void {
-    if (!this.turns) return
-    turnSignal(this.#hover)
+    const {tool} = ui
+    if (tool?.kind === 'semafor') turnSignal(this.#hover)
+    else if (tool?.kind === 'budynek') tool.turn = (facing.turn + 1) % 4
+    else if (tool?.kind === 'most') {
+      const lies = (): string => JSON.stringify(this.#idea?.draft.ghost ?? null)
+      this.update()
+      const before = lies()
+      facing.turn++
+      this.update()
+      if (this.#idea?.draft.ghost && lies() === before) toast('Ten most pasuje tu tylko w jedną stronę')
+    }
     this.#dirty = true
   }
 
@@ -156,7 +164,8 @@ export class Build {
     const t = this.#tool
     if (!t || !this.#hover || this.#start) return false
     if (t.kind !== 'tor' && t.kind !== 'droga' && t.kind !== 'trakcja' && t.kind !== 'burz') return false
-    if (t.kind === 'burz' && (!this.#trackUnder(this.#hover) || signalOn(this.#hover))) return false
+    if (t.kind === 'burz' && !this.#trackUnder(this.#hover) && !world.road(this.#hover.x, this.#hover.y)) return false
+    if (t.kind === 'burz' && signalOn(this.#hover)) return false
     if (this.#idea?.plan.error) return false
     this.#start = this.#snap(this.#hover)
     this.#dirty = true
@@ -200,12 +209,19 @@ export class Build {
     this.#start = idea.next ?? null
     const kind = this.#tool?.kind
     if (kind === 'krowa' || kind === 'budynek') ui.tool = null
+    // Most powstaje w połowie układania drogi albo toru, więc potem wraca to, co było w ręku
+    if (this.#tool?.kind === 'most') useTool(this.#tool.back ?? null)
   }
 
   update(): void {
     if (ui.tool !== this.#tool) {
       this.#tool = ui.tool
       this.#start = null
+      facing.turn = 0
+      this.#dirty = true
+    }
+    if (facing.turn !== this.#turn) {
+      this.#turn = facing.turn
       this.#dirty = true
     }
     if (!this.#dirty) return
@@ -296,8 +312,10 @@ export class Build {
     const cursor = (color: string): Draft => ({cursor: {x: to.x, y: to.y, size: 1, color}})
     if (!from || same(from, to)) {
       const kind = world.kind(to.x, to.y)
-      const blocked = world.blocked(to.x, to.y) || (isWater(kind) && !world.bridge(to.x, to.y))
+      const blocked = world.blocked(to.x, to.y)
       if (!this.#near(to)) return this.#fail(cursor('#ff4b3e'), 'Za daleko, trzeba podejść bliżej')
+      if (!from && isWater(kind) && !world.bridge(to.x, to.y))
+        return wantBridge((d, e, more) => this.#fail(d, e, more), to, null, 'pociag', cursor('#ff4b3e'))
       return {
         draft: from ? {path: {tiles: [from], bad: false}} : cursor(blocked ? '#ff4b3e' : '#ffe14a'),
         plan: {...EMPTY, started: from !== null, error: blocked ? 'zajete' : null},
@@ -309,6 +327,12 @@ export class Build {
       // Bez trasy pokazujemy, co stoi na prostej drodze: gracz widzi wtedy, przez co się nie przebije
       const line = straight(from, to)
       const check = checkTrack(world, layer, line, limits)
+      const wet = line.findIndex(p => isWater(world.kind(p.x, p.y)) && !world.bridge(p.x, p.y))
+      if (check.error === 'potrzebny-most' && wet >= 0) {
+        const [p, q] = wet ? [line[wet - 1]!, line[wet]!] : [line[0]!, line[1]!]
+        const draft: Draft = {path: {tiles: line, bad: true, badAt: wet}}
+        return wantBridge((d, e, more) => this.#fail(d, e, more), line[wet]!, dirTo(p.x, p.y, q.x, q.y), 'pociag', draft)
+      }
       return this.#fail({path: {tiles: line, bad: true, badAt: check.at}}, check.error ?? 'Tędy tor nie przejdzie')
     }
     const check = checkTrack(world, layer, path, limits)
@@ -361,6 +385,8 @@ export class Build {
     const red = '#ff4b3e'
     const from = this.#start
     const layer = this.#trackUnder(from ?? hover)
+    const fail: PlanContext['fail'] = (draft, error, more) => this.#fail(draft, error, more)
+    if (from && !layer) return razeRoad(from, hover, fail)
     if (from && layer) {
       const path = same(from, hover) ? [from] : alongTrack(layer, from, hover)
       if (!path) return this.#fail({tiles: {at: [from, hover], color: red}}, 'Przeciągnij po jednym torze')
@@ -397,6 +423,8 @@ export class Build {
         plan: {...EMPTY, length: 1},
         actions: [{t: 'zburz-tor', layer, tiles: [[hover.x, hover.y]]}]
       }
+    if (world.road(hover.x, hover.y)) return razeRoad(hover, hover, fail)
+    if (world.bridge(hover.x, hover.y)) return razeBridge(hover, fail)
     return {draft: {cursor: {x: hover.x, y: hover.y, size: 1, color: '#ffffff'}}, plan: EMPTY, actions: null}
   }
 

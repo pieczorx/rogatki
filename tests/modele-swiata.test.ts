@@ -4,7 +4,6 @@ import {
   barrierArm,
   BARRIERS,
   BARRIER_HEIGHT,
-  bridgeShape,
   buildingModel,
   buildingShape,
   CAR_VARIANTS,
@@ -240,13 +239,7 @@ describe('modele świata', () => {
     expect(carShape(CAR_VARIANTS + 2)).toBe(carShape(2))
   })
 
-  it('most ma wierzch pod torem, a portal prześwit dla pociągu', () => {
-    for (const diagonal of [false, true]) {
-      const s = bridgeShape(diagonal)
-      sound(s, 900, -1.6)
-      const {x} = bounds(s)
-      expect(x[1] - x[0]).toBeGreaterThanOrEqual(diagonal ? 1.4 : 0.99)
-    }
+  it('portal ma prześwit dla pociągu', () => {
     const portal = portalShape()
     sound(portal, 2600, -0.75)
     for (let i = 0; i < portal.position.length; i += 3) {

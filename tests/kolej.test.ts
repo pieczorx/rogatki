@@ -1,11 +1,12 @@
 import {describe, expect, it} from 'vitest'
 import {refit, specOf} from '../src/server/sim/trains.ts'
 import type {Player, Station, Train} from '../src/server/types.ts'
-import {vehicle} from '../src/shared/catalog/vehicles.ts'
+import {vehicle, VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {tileKey} from '../src/shared/geo.ts'
 import {headTile, poseAt} from '../src/shared/motion.ts'
 import {planLoop, signalKey} from '../src/shared/semafory.ts'
 import {isRock, isWater} from '../src/shared/worldgen.ts'
+import {struck} from '../src/shared/wypadek.ts'
 import {TestGame} from './pomoc.ts'
 
 const ALL = {tunnels: true}
@@ -392,6 +393,30 @@ describe('ludzie na torach', () => {
     expect(victim.stats.rozjechany).toBe(1)
     expect(Math.hypot(victim.x - w.x - 25, victim.y - w.y)).toBeGreaterThan(1)
   })
+
+  it('tramwaj potrąca tak samo jak pociąg', () => {
+    const w = yard(40, [])
+    const {g, p, x} = w
+    const y = w.y - 2
+    g.do(p, {t: 'tor', layer: 'tram', path: Array.from({length: 40}, (_, i) => [x + i, y] as [number, number])})
+    const stop = g.world.stations.get(g.do(p, {t: 'stacja', layer: 'tram', x: x + 3, y}).id!)!
+    const tram = buy(w, p, stop, VEHICLE_LIST.find(v => v.class === 'tramwaj')!.id)
+    const victim = g.join('olek')
+    g.put(victim, x + 25, y)
+    g.run(1)
+    send({...w, y}, tram, 14, 2, 7)
+    drive(g, p, tram)
+    g.run(3)
+    expect(victim.stats.rozjechany).toBe(1)
+  })
+
+  it('czoło pociągu trafia przechodnia także wtedy, gdy między klatkami przejechało obok niego', () => {
+    const head = {x: 10, y: 5, angle: 0}
+    expect(struck(head, 22, 9.2, 5.1, 0.3)).toBe(true)
+    expect(struck(head, 2, 9.2, 5.1, 0.3)).toBe(false)
+    expect(struck(head, 22, 9.2, 5.5, 0.3)).toBe(false)
+    expect(struck(head, 22, 10.5, 5, 0.3)).toBe(false)
+  })
 })
 
 describe('prędkości i pieniądze', () => {
@@ -436,6 +461,30 @@ describe('prędkości i pieniądze', () => {
     expect(there).toBe(true)
     expect(top).toBeGreaterThan(14)
     expect(poseAt(a.motion).x).toBeCloseTo(w.x + 86.5, 1)
+  })
+
+  it('przed mostem pociąg zwalnia, a rozpędza się dopiero za nim ostatnim wagonem', () => {
+    const w = yard(100, [3, 96])
+    const {g, p} = w
+    const a = buy(w, p, w.stations[0]!, DIESEL)
+    const {speed, length} = specOf(a)
+    // Kozłowy most puszcza sześć dziesiątych prędkości
+    const [from, n] = [w.x + 40, 6]
+    g.world.addBridge({id: g.world.newId(), type: 'kozlowy', owner: p.id, x: from, y: w.y, dir: 2, n})
+    g.do(p, {t: 'zatrudnij', train: a.id, stops: w.stations.map(s => s.id)})
+    let [before, on, after] = [0, 0, 0]
+    g.run(60, () => {
+      const {x} = poseAt(a.motion)
+      const {v} = a.motion
+      if (x < from) before = Math.max(before, v)
+      else if (x - length < from + n) on = Math.max(on, v)
+      else after = Math.max(after, v)
+      return headTile(a.motion).x === w.x + 96
+    })
+    expect(before).toBeGreaterThan(speed * 0.8)
+    expect(on).toBeLessThan(speed * 0.6 + 0.4)
+    expect(on).toBeGreaterThan(speed * 0.5)
+    expect(after).toBeGreaterThan(speed * 0.8)
   })
 
   it('cudzy tor i cudzy pociąg dają zarobek właścicielowi, a napis przychodzi co jakiś czas', () => {

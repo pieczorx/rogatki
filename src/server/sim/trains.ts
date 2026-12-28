@@ -259,6 +259,34 @@ function scout(g: Game, t: Train, speed: number): void {
   }
 }
 
+/**
+ * Najszybciej, jak wolno przez mosty pod składem i tuż przed nim; bez mostów Infinity.
+ * Zwalnia się przed mostem, a rozpędza dopiero, gdy zjedzie z niego ostatni wagon.
+ */
+function bridgeLimit(g: Game, t: Train, brake: number, dt: number): number {
+  if (!g.world.bridges.size) return Infinity
+  const m = t.motion
+  const {length, speed} = specOf(t)
+  const reach = brakingDistance(m.v, brake) + m.v * dt + 0.5
+  let limit = Infinity
+  let {x, y} = m
+  // Początek pola względem czoła: ujemny jest za nim
+  let from = -m.d
+  for (let i = 0; i < m.seg; i++) from -= segmentLength(m, i)
+  for (let i = 0; i < tilesIn(m) && from < reach; i++) {
+    const size = segmentLength(m, i)
+    const slow = from + size > -length ? speed * (g.world.bridge(x, y)?.type.speed ?? 1) : speed
+    if (slow < speed && from <= Math.max(0, brakingDistance(m.v, brake) - brakingDistance(slow, brake)) + m.v * dt + 0.3)
+      limit = Math.min(limit, slow)
+    from += size
+    const d = m.dirs[i]
+    if (d === undefined) break
+    x += DX[d]
+    y += DY[d]
+  }
+  return limit
+}
+
 export function stepTrain(g: Game, t: Train, dt: number): void {
   const m = t.motion
   settle(g, t)
@@ -292,6 +320,8 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
     while (open && roomAhead(m) < need) open = extend(g, t)
     if (!open) room = roomAhead(m)
   }
+  const limit = bridgeLimit(g, t, brake, dt)
+  speed = Math.min(speed, limit)
   const stop = nextRed(g, t, brake)
   if (stop && stop.room < room) {
     ;({room, by} = stop)
@@ -316,7 +346,7 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
   } else if (wants) {
     setTarget(g, t, speed, brake)
   } else {
-    setTarget(g, t, 0, t.throttle < 0 || t.driver === null ? brake : COAST)
+    setTarget(g, t, 0, t.throttle < 0 || t.driver === null || m.v > limit + 0.05 ? brake : COAST)
   }
 
   if (m.v === 0 && m.target === 0) {

@@ -40,11 +40,11 @@ const CALM = matchMedia('(prefers-reduced-motion: reduce)')
 const fine = (quality: typeof profile.quality): boolean => (quality ? quality !== 'niska' : !matchMedia('(pointer: coarse)').matches)
 
 /** Kolejność na pasku narzędzi; klawisze 1-9 i L1/R1 na padzie */
-const BELT: readonly {tool: BuildTool | null; panel?: 'budynki'; needs?: Tool}[] = [
+const BELT: readonly {tool: BuildTool | null; panel?: 'budynki' | 'drogi'; needs?: Tool}[] = [
   {tool: {kind: 'tor', layer: 'rail'}},
   {tool: {kind: 'stacja', layer: 'rail'}},
   {tool: null, panel: 'budynki'},
-  {tool: {kind: 'droga', road: 0}, needs: 'droga'},
+  {tool: null, panel: 'drogi'},
   {tool: {kind: 'miasto'}, needs: 'miasto'},
   {tool: {kind: 'tor', layer: 'tram'}, needs: 'tramwaj'},
   {tool: {kind: 'stacja', layer: 'tram'}, needs: 'tramwaj'},
@@ -154,7 +154,7 @@ export class Play {
       honk: () => this.#honk(),
       turnRound: () => {
         if (ui.drive) void this.#turnRound()
-        else this.#build.turn()
+        else actions.turnTool()
       },
       map: () => openPanel(ui.panel?.kind === 'mapa' ? null : {kind: 'mapa'}),
       chat: () => (ui.chatOpen = true),
@@ -173,6 +173,7 @@ export class Play {
     actions.rotate = by => this.#rotate(by)
     actions.zoom = by => this.#zoom(by)
     actions.eyes = () => this.#nextView()
+    actions.turnTool = () => this.#build.turn()
     actions.lookAt = (x, y, ms = 6000) => {
       this.#look = {x, y, until: performance.now() + ms}
     }
@@ -480,11 +481,11 @@ export class Play {
   // --- Polecenia ---
 
   #main(): void {
-    const chosen = ui.prompts[ui.pick] ?? ui.prompts[0]
-    if (ui.tool && chosen?.id !== 'obroc') {
+    if (ui.tool) {
       if (!this.#build.begin()) void this.#build.confirm()
       return
     }
+    const chosen = ui.prompts[ui.pick] ?? ui.prompts[0]
     chosen?.run()
   }
 
@@ -532,7 +533,7 @@ export class Play {
         life: 0.6
       })
     if (action.t === 'tor' || action.t === 'droga') for (const [x, y] of action.path.slice(0, 60)) dust(x, y, 2)
-    else if (action.t === 'zburz-tor') for (const [x, y] of action.tiles.slice(0, 40)) dust(x, y, 3)
+    else if (action.t === 'zburz-tor' || action.t === 'zburz-droge') for (const [x, y] of action.tiles.slice(0, 40)) dust(x, y, 3)
     else if (action.t === 'stacja' || action.t === 'budynek') dust(action.x, action.y, 12)
   }
 
@@ -551,7 +552,6 @@ export class Play {
     if (ui.tool) {
       const {mode} = this.#controls
       if (this.#build.ready && mode !== 'mysz') add('buduj', 'buduj', this.#build.offer, () => void this.#build.confirm())
-      if (this.#build.turns) add('obroc', 'zawroc', 'Obróć', () => this.#build.turn())
       return out
     }
     if (me.auto !== null) return fun

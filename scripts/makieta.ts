@@ -125,6 +125,15 @@ for (const x of [194, 201, 215, 229]) roadLine(x, 361, x, x === 201 ? 344 : 352)
 for (const x of [194, 201, 208, 215, 222]) roadLine(x, 382, x, 392)
 roadLine(194, 392, 222, 392)
 
+// Śródmieście ma asfalt, dwie boczne kostkę i trylinkę, a za miastem jest po kawałku wszystkiego
+for (let x = 160; x <= 250; x++)
+  for (let y = 330; y <= 400; y++) {
+    if (!world.road(x, y)) continue
+    const kind =
+      x < 194 ? (x > 186 ? 1 : 0) : y < 361 ? (x === 201 ? 2 : 3) : y > 382 ? (x === 222 ? 7 : 5) : x === 215 ? 8 : x === 229 ? 9 : 4
+    world.setTile('surface', x, y, kind)
+  }
+
 // --- Kolej ---
 
 const lay = (layer: 'rail' | 'tram', path: [number, number][]): void => {
@@ -415,7 +424,7 @@ const plain = (_key: string, value: unknown): unknown =>
 const chunks = []
 for (let cx = 4; cx <= 8; cx++) for (let cy = 9; cy <= 13; cy++) chunks.push(game.chunkInfo(chunkKey(cx, cy)))
 for (const c of chunks)
-  for (const layer of ['rail', 'tram', 'road', 'wire'] as const) if (c[layer]) c[layer] = new Uint8Array(c[layer] as Uint8Array)
+  for (const layer of ['rail', 'tram', 'road', 'wire', 'surface'] as const) if (c[layer]) c[layer] = new Uint8Array(c[layer] as Uint8Array)
 const data = {
   seed: SEED,
   center: CENTER,

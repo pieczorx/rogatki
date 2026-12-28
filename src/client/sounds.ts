@@ -53,9 +53,13 @@ const ACTION_SOUNDS: Partial<Record<Action['t'], SoundName>> = {
   trakcja: 'trakcja',
   droga: 'tor',
   stacja: 'stacja',
+  semafor: 'stacja',
+  'zburz-semafor': 'zburz',
   budynek: 'stacja',
   'zaloz-miasto': 'awans',
   'zburz-tor': 'zburz',
+  'zburz-droge': 'zburz',
+  'zburz-most': 'zburz',
   'zburz-stacje': 'zburz',
   'zburz-budynek': 'zburz',
   'kup-pociag': 'zakup',
@@ -89,6 +93,7 @@ export class Sounds {
   #stride = 0
   #flash = 0
   #hour = -1
+  #post = -Infinity
 
   constructor() {
     watch(
@@ -149,6 +154,12 @@ export class Sounds {
       if (water) audio.play('most', {delay: 200})
       if (rock) audio.play('tunel', {delay: 260})
       return
+    }
+    // Mijanka stawia cztery semafory jeden po drugim, a to jedna budowa
+    if (action.t === 'semafor') {
+      const now = performance.now()
+      if (now - this.#post < 1500) return
+      this.#post = now
     }
     const name = ACTION_SOUNDS[action.t]
     if (name) audio.play(name, {volume: 0.8})
