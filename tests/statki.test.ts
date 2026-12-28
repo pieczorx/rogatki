@@ -375,7 +375,7 @@ describe('długi rejs na ekranie', () => {
     ui.phase = 'gra'
     world.putPlayers([g.game.playerInfo(p), g.game.playerInfo(q)])
     world.putStatki([g.game.statekInfo(boat)])
-    const self = {x: 0.5, y: 0.5, moving: false, run: false}
+    const self = {x: 0.5, y: 0.5, z: 0, moving: false, run: false}
     const boats = new Flotylla(new Scene(), {} as Puffs)
     const helmsman = new Sternik(boats, self)
     for (let i = 0; i < 2400 && self.x < 300; i++) {

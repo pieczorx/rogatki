@@ -1,4 +1,20 @@
-import {clamp, countDirs, type Dir, dirsOf, DX, DY, hasDir, LIMIT, opposite, type Point, SIDES, tileKey, turn, turnBetween} from './geo.ts'
+import {
+  clamp,
+  countDirs,
+  type Dir,
+  dirsOf,
+  DX,
+  DY,
+  hasDir,
+  LIMIT,
+  opposite,
+  type Point,
+  SIDES,
+  tileKey,
+  tileOf,
+  turn,
+  turnBetween
+} from './geo.ts'
 import {carAt, carMask, roadType} from './drogi.ts'
 import {hash} from './random.ts'
 
@@ -142,7 +158,7 @@ export const PRZEKROJE: readonly Przekroj[] = [
     awaryjny: 0,
     luk: 1,
     level: 6,
-    roads: ['asfalt', 'kostka', 'ekspresowka'],
+    roads: ['asfalt', 'ekspresowka'],
     razy: 1.25,
     joke: 'Trawnik kosi się raz w roku, w godzinach szczytu.'
   }),
@@ -168,9 +184,10 @@ export const PRZEKROJE: readonly Przekroj[] = [
     srodek: 'torowisko',
     przerwa: 0.54,
     awaryjny: 0,
-    luk: 1,
+    // Na ciaśniejszym łuku tramwaj, który umie skręcać tylko po skosie, zjechałby z zieleńca na pas
+    luk: 2,
     level: 8,
-    roads: ['asfalt', 'kostka'],
+    roads: ['asfalt'],
     razy: 1.2,
     joke: 'Tramwaj jedzie środkiem i patrzy na korek z góry.'
   }),
@@ -331,6 +348,8 @@ export interface PasyView {
   people(x: number, y: number): number
   /** Ronda i węzły, które choć kawałkiem leżą na tym polu: na ziemi albo nad nią */
   wezly?(x: number, y: number): readonly Plyta[]
+  /** Pasy, które rondo albo węzeł wystawia na krawędzi pola */
+  porty?(x: number, y: number, d: Dir): readonly Przeciecie[]
 }
 
 /** Ramiona jezdni; chodnik, który do niej dochodzi, ramieniem nie jest */
@@ -535,6 +554,14 @@ export interface Odcinek {
   stop?: number
   /** Pod kołami leżą szyny tramwaju */
   szyny?: boolean
+  /** Prowadzi przez skrzyżowanie: wjeżdża się dopiero, gdy droga jest wolna */
+  krzyz?: boolean
+  /** Włącza się do ruchu, który ma pierwszeństwo: styki, na których trzeba kogoś przepuścić */
+  ustap?: readonly number[]
+  /** Na skrzyżowaniu pod węzłem przepuszcza tych, którzy jadą prosto drogą */
+  slaby?: boolean
+  /** Biegnie dalej dookoła ronda */
+  krag?: boolean
 }
 
 /** Kto ma pierwszeństwo na wlocie */
@@ -562,6 +589,12 @@ export interface Ramie {
   znak: Znak
 }
 
+/** Miejsce na brzegu ronda albo węzła, w którym podłącza się droga: `wide` pól od (x, y) wzdłuż krawędzi, rosnąco */
+export interface Port extends Point {
+  d: Dir
+  wide: number
+}
+
 /** Kawałek jezdni, który ma własne odcinki: pole, plaster szerokiej drogi, łuk, skrzyżowanie albo węzeł */
 export interface Plyta {
   rodzaj: 'pole' | 'prosta' | 'luk' | 'skrzyzowanie' | 'wezel'
@@ -571,6 +604,7 @@ export interface Plyta {
   h: number
   odcinki: readonly Odcinek[]
   ramiona?: readonly Ramie[]
+  porty?: readonly Port[]
   /** Bariera na głównej biegnie przez skrzyżowanie: z bocznej tylko w prawo */
   bariera?: boolean
 }
@@ -585,20 +619,7 @@ export function przeciecia(v: PasyView, x: number, y: number, d: Dir): Przecieci
           {o: -BOK, out: false, rodzaj: 'auto', nr: 0}
         ]
       : []
-  if (z.rola === 'wezel') {
-    const out: Przeciecie[] = []
-    for (const p of v.wezly?.(x, y) ?? [])
-      for (const o of p.odcinki)
-        for (const [brama, wyjazd] of [
-          [poczatek(o), false],
-          [koniec(o), true]
-        ] as const) {
-          if ((wyjazd ? brama.d : opposite(brama.d)) !== d) continue
-          const side = naKrawedzi(x, y, d, brama)
-          if (side !== null) out.push({o: side, out: wyjazd, rodzaj: o.rodzaj, nr: o.nr})
-        }
-    return out
-  }
+  if (z.rola === 'wezel') return [...(v.porty?.(x, y, d) ?? [])]
   if (z.rola === 'luk')
     return bramyLuku(x - z.dx, y - z.dy, z.przekroj, z.dir, z.prawo).flatMap(({w: from, na, pas, nr}) => {
       const list: Przeciecie[] = []
@@ -636,7 +657,7 @@ const obce = (v: PasyView, x: number, y: number, d: Dir): Przeciecie[] =>
  * Dopasowuje własne pasy do węższego sąsiada: skrajne prawe schodzą się z prawymi, a nadmiarowe z lewej zanikają,
  * wjeżdżając na ostatni wspólny pas. To jest „suwak”.
  */
-function zgraj(own: readonly Przeciecie[], other: readonly Przeciecie[]): Przeciecie[] {
+export function zgraj(own: readonly Przeciecie[], other: readonly Przeciecie[]): Przeciecie[] {
   return own.map(q => {
     const right = (a: Przeciecie, b: Przeciecie): number => (q.out ? b.o - a.o : a.o - b.o)
     const [mine, his] = [own, other].map(list => list.filter(k => k.out === q.out && k.rodzaj !== 'tramwaj').toSorted(right))
@@ -663,11 +684,6 @@ function dopasowane(v: PasyView, x: number, y: number, own: readonly Przeciecie[
 const brama = (x: number, y: number, d: Dir, o: number, out: boolean): Brama => {
   const r = turn(d, 2)
   return {x: x + 0.5 + DX[d] / 2 + DX[r] * o, y: y + 0.5 + DY[d] / 2 + DY[r] * o, d: out ? d : opposite(d)}
-}
-const poczatek = (o: Odcinek): Brama => ({x: o.linia.p[0]!, y: o.linia.p[1]!, d: o.wjazd})
-const koniec = (o: Odcinek): Brama => {
-  const {p} = o.linia
-  return {x: p[p.length - 4]!, y: p[p.length - 3]!, d: o.wyjazd}
 }
 
 const SKRETY: Readonly<Record<number, Skret>> = {0: 0, 2: 1, [-2]: -1, [-4]: 2}
@@ -1055,7 +1071,7 @@ function krzyz(v: PasyView, x: number, y: number, w: number, h: number): Plyta {
       prosto[0] ? auta(prosto[0]).length : 0
     )
     const dodaj = (from: Ramie['wloty'][number], to: Ramie['wyloty'][number] | undefined): void => {
-      if (to) out.push({...odcinek(from, to, from.rodzaj, -1), ...(v.tram(x, y) !== 0 && {szyny: true})})
+      if (to) out.push({...odcinek(from, to, from.rodzaj, -1), krzyz: true, ...(v.tram(x, y) !== 0 && {szyny: true})})
     }
     let wprost = 0
     osobowe.forEach((from, i) => {
@@ -1108,6 +1124,21 @@ export function plytaNa(v: PasyView, x: number, y: number): Plyta | null {
 
 const NIC: readonly Plyta[] = []
 
+const wejscia = new WeakMap<Plyta, Map<number, Odcinek[]>>()
+/** Odcinki płyty według styku, na którym się kończą */
+export function wchodzace(p: Plyta): ReadonlyMap<number, readonly Odcinek[]> {
+  let out = wejscia.get(p)
+  if (out) return out
+  out = new Map()
+  for (const o of p.odcinki) {
+    const list = out.get(o.do)
+    if (list) list.push(o)
+    else out.set(o.do, [o])
+  }
+  wejscia.set(p, out)
+  return out
+}
+
 /** Pasy z pamięcią: ta sama płyta liczy się raz, dopóki ktoś nie przebuduje drogi */
 export class MapaPasow {
   readonly #view: PasyView
@@ -1117,9 +1148,20 @@ export class MapaPasow {
     this.#view = view
   }
 
-  /** Droga się zmieniła. Zapominamy wszystko: przebudowa zdarza się rzadko, a jej skutki sięgają kilku pól. */
-  zapomnij(): void {
-    this.#plyty.clear()
+  /** Rośnie z każdą przebudową, żeby ten, kto trzyma odcinki dłużej, wiedział, że ma sprawdzić, czy jeszcze istnieją */
+  wersja = 0
+
+  /** Droga się zmieniła: w podanym prostokącie albo nie wiadomo gdzie. Skutki sięgają kilku pól dalej. */
+  zapomnij(x0 = -Infinity, y0 = 0, x1 = 0, y1 = 0): void {
+    this.wersja++
+    if (x0 === -Infinity) {
+      this.#plyty.clear()
+      return
+    }
+    for (const [key, p] of this.#plyty) {
+      const {x, y} = p ?? tileOf(key)
+      if (x > x0 - 10 && y > y0 - 10 && x < x1 + 10 && y < y1 + 10) this.#plyty.delete(key)
+    }
   }
 
   /** Kawałek jezdni na ziemi */
@@ -1172,8 +1214,39 @@ export class MapaPasow {
   }
 }
 
+/** Najbliższy punkt pasa, który prowadzi mniej więcej w stronę `angle` */
+export function pasBlisko(plyty: readonly Plyta[], at: Point, angle: number): Point | null {
+  let best: Point | null = null
+  let near = 0.7
+  const q: Miejsce = {x: 0, y: 0, z: 0, angle: 0}
+  for (const p of plyty)
+    for (const o of p.odcinki) {
+      const hit = rzut(o.linia, at.x, at.y, 0, Infinity)
+      if (!hit || Math.abs(hit.bok) >= near) continue
+      naLinii(o.linia, hit.s, q)
+      if (Math.cos(q.angle - angle) < 0.6) continue
+      near = Math.abs(hit.bok)
+      best = {x: q.x, y: q.y}
+    }
+  return best
+}
+
+/**
+ * Czy ktoś jedzie pasem dla tych z naprzeciwka. Kto zjechał za oś zwykłej ulicy, ten tylko wyprzedza:
+ * pod prąd jest dopiero tam, gdzie własny pas leży za wysepką albo nie ma go wcale.
+ */
+export function podPrad(mapa: MapaPasow, px: number, py: number, z: number, angle: number): boolean {
+  const hit = mapa.pod(px, py, z)
+  if (!hit || Math.abs(hit.bok) > 0.2 || hit.plyta.rodzaj === 'skrzyzowanie' || hit.odcinek.krzyz) return false
+  const q: Miejsce = {x: 0, y: 0, z: 0, angle: 0}
+  naLinii(hit.odcinek.linia, hit.s, q)
+  if (Math.cos(q.angle - angle) > -0.75) return false
+  const own = pasBlisko(mapa.na(Math.floor(px), Math.floor(py)), {x: px, y: py}, angle)
+  return !own || Math.hypot(own.x - px, own.y - py) > 0.42
+}
+
 /** Najbliższe miejsce na linii; `z` odrzuca to, co biegnie nad głową albo pod mostem */
-export function rzut(l: Linia, px: number, py: number, z = 0): {s: number; bok: number} | null {
+export function rzut(l: Linia, px: number, py: number, z = 0, pietro = 0.55): {s: number; bok: number} | null {
   let best: {s: number; bok: number} | null = null
   let near = Infinity
   const {p, s} = l
@@ -1182,7 +1255,7 @@ export function rzut(l: Linia, px: number, py: number, z = 0): {s: number; bok: 
     const [dx, dy] = [p[b]! - p[a]!, p[b + 1]! - p[a + 1]!]
     const long = s[i]! - s[i - 1]!
     const t = clamp(((px - p[a]!) * dx + (py - p[a + 1]!) * dy) / (long * long), 0, 1)
-    if (Math.abs(p[a + 2]! + (p[b + 2]! - p[a + 2]!) * t - z) > 0.55) continue
+    if (Math.abs(p[a + 2]! + (p[b + 2]! - p[a + 2]!) * t - z) > pietro) continue
     const [ex, ey] = [px - p[a]! - dx * t, py - p[a + 1]! - dy * t]
     const far = Math.hypot(ex, ey)
     if (far >= near) continue

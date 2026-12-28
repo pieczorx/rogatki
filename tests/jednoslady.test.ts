@@ -1,6 +1,6 @@
 import {Raycaster, type BufferGeometry, Mesh, MeshBasicMaterial, DoubleSide, Triangle, Vector3} from 'three'
 import {describe, expect, it} from 'vitest'
-import {B} from '../src/client/render/chars/bones.ts'
+import {B, BONES} from '../src/client/render/chars/bones.ts'
 import type {P3} from '../src/client/render/chars/clay.ts'
 import {type Figure, figureOf} from '../src/client/render/chars/figure.ts'
 import {CRANK, gearOf, gearTurns} from '../src/client/render/chars/jednoslady.ts'
@@ -32,7 +32,7 @@ function off(geometry: BufferGeometry, [x, y, z]: P3): number {
 }
 const gap = (a: readonly number[], b: P3): number => Math.hypot(a[0]! * 100 - b[0], a[1]! * 100 - b[1], a[2]! * 100 - b[2])
 
-const bones = new Float32Array(28 * 12)
+const bones = new Float32Array(BONES * 12)
 /** Kilkadziesiąt chwil jazdy: różne fazy korby, prędkości i skręty */
 function riding(gear: GearId, fig: Figure, check: (at: (part: number, p: P3) => P3) => void): void {
   for (let i = 0; i < 12; i++) {
@@ -46,9 +46,9 @@ function riding(gear: GearId, fig: Figure, check: (at: (part: number, p: P3) => 
     }
   }
 }
-const palm = ({pivot, hold}: Figure, s: 1 | -1): number[] => {
+const palm = ({pivot, grip}: Figure, s: 1 | -1): number[] => {
   const h = s > 0 ? B.HAND_L : B.HAND_R
-  return pointOn(h, s * hold[0] - pivot[h * 3]!, hold[1] - pivot[h * 3 + 1]!, hold[2] - pivot[h * 3 + 2]!)
+  return pointOn(h, s * grip[0] - pivot[h * 3]!, grip[1] - pivot[h * 3 + 1]!, grip[2] - pivot[h * 3 + 2]!)
 }
 
 describe('ludzie na pojazdach', {timeout: 40_000}, () => {

@@ -2,6 +2,7 @@ import {PLOT} from '../../shared/balance.ts'
 import {CHUNK, tileKey, tileOf} from '../../shared/geo.ts'
 import {isBuildable} from '../../shared/worldgen.ts'
 import {estateOf, plotAt, plotCorner} from '../../shared/ziemia.ts'
+import {szkicNaMapie} from '../../shared/wezly.ts'
 import {type ClientChunk, world} from '../world.ts'
 import type {Built} from './ground.ts'
 import {Shape, type Vec} from './kit.ts'
@@ -29,6 +30,10 @@ export function landLayer(c: ClientChunk): Built {
   const s = new Shape().look({season: 'odsniezany'})
   const x0 = c.cx * CHUNK
   const y0 = c.cy * CHUNK
+  // Między łącznicami własnego węzła ramka działki tylko plątałaby się pod kołami
+  const wezly = world.spis.wokol(x0, y0, x0 + CHUNK, y0 + CHUNK).map(w => ({...w, ...szkicNaMapie(w), x: w.x, y: w.y}))
+  const wWezle = (x: number, y: number, owner: number): boolean =>
+    wezly.some(w => w.owner === owner && x >= w.x && y >= w.y && x < w.x + w.w && y < w.y + w.h)
   const at = (x: number, y: number, up: number): Vec => [x, Math.max(0, world.ground(x, y)) + up, y]
   for (let x = x0; x < x0 + CHUNK; x += PLOT) {
     for (let y = y0; y < y0 + CHUNK; y += PLOT) {
@@ -44,7 +49,8 @@ export function landLayer(c: ClientChunk): Built {
           const py = y + ay * PLOT + uy * i
           // Do środka działki jest w prawo od kierunku obchodzenia
           const [nx, ny] = [-uy, ux]
-          if (!bare(Math.floor(px + ux * 0.5 + nx * 0.5), Math.floor(py + uy * 0.5 + ny * 0.5))) continue
+          const [tx, ty] = [Math.floor(px + ux * 0.5 + nx * 0.5), Math.floor(py + uy * 0.5 + ny * 0.5)]
+          if (!bare(tx, ty) || wWezle(tx, ty, p.owner)) continue
           const [near, far, up] = [0.04, 0.14, 0.055]
           const tone = p.price !== null && i % 2 ? SALE : color
           const [a, b] = [0, 1].map(k => [px + ux * k, py + uy * k] as const)

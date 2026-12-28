@@ -1,0 +1,186 @@
+{
+  "tytul": "Telefon do szwagra",
+  "testuje": "Dialog i znajoma postać: czy szwagier niesie się w komentarzach",
+  "hooki": ["Pan Zenek dzwoni do szwagra. Z torów.", "Szwagier, bo ja tu stoję…", "Są ludzie, którzy najpierw dzwonią, a potem jadą."],
+  "wybrany": 0,
+  "dlaczego": "Zwyczajne zdanie, a po nim dwa słowa, po których trzeba zobaczyć, co będzie dalej.",
+  "pora": "rano",
+  "muzyka": {
+    "utwor": "spacer",
+    "db": -10
+  },
+  "kwestie": [
+    {
+      "tekst": "Pan Zenek dzwoni do szwagra. Z torów.",
+      "przed": 0.2,
+      "po": 0.35,
+      "y": 620,
+      "ujecia": [
+        {
+          "u": "mina",
+          "od": 0,
+          "opcje": {
+            "gra": "telefon",
+            "z": 1.1
+          }
+        },
+        {
+          "u": "pociag",
+          "na": "Z",
+          "od": 2.2
+        }
+      ],
+      "plansze": [
+        {
+          "typ": "telefon",
+          "kto": "Szwagier",
+          "opis": "łączenie",
+          "do": "Z"
+        }
+      ],
+      "dzwieki": [
+        {
+          "d": "telefon",
+          "g": -12
+        }
+      ]
+    },
+    {
+      "tekst": "Szwagier pyta, czy tam coś dzwoni. No, dzwoni.",
+      "po": 0.2,
+      "ujecia": [
+        {
+          "u": "waha",
+          "od": 2,
+          "opcje": {
+            "gra": "telefon",
+            "s": -14
+          }
+        },
+        {
+          "u": "opada",
+          "na": "No",
+          "od": 1.3
+        }
+      ]
+    },
+    {
+      "tekst": "To odbierz, mówi szwagier.",
+      "po": 0.55,
+      "ujecia": [
+        {
+          "u": "oczy",
+          "od": 0.9,
+          "opcje": {
+            "gra": "mysli"
+          }
+        }
+      ]
+    },
+    {
+      "tekst": "W końcu pyta, co jest napisane na szlabanie.",
+      "po": 0.5,
+      "ujecia": [
+        {
+          "u": "mina",
+          "od": 0.6,
+          "opcje": {
+            "gra": "telefon"
+          }
+        },
+        {
+          "u": "tabliczka",
+          "na": "napisane",
+          "od": 0.4,
+          "opcje": {
+            "gra": "telefon",
+            "stoi": 1
+          }
+        }
+      ]
+    },
+    {
+      "cisza": 1.9,
+      "ujecia": [
+        {
+          "u": "wylamanie",
+          "od": 0.75,
+          "opcje": {
+            "z": "boku"
+          },
+          "tempo": [
+            [0, 1],
+            [0.42, 1],
+            [0.5, 0.35],
+            [1, 0.35],
+            [1.3, 1]
+          ]
+        }
+      ],
+      "stop": [0, 0.42]
+    },
+    {
+      "tekst": "Podobno AI nie robi nic fajnego. Szwagier też tak mówił. Od wczoraj nie odbiera, bo gra.",
+      "po": 0.3,
+      "ujecia": [
+        {
+          "u": "mija",
+          "od": 0.4
+        },
+        {
+          "u": "mina",
+          "na": "Szwagier",
+          "od": 0.2,
+          "opcje": {
+            "gra": "telefon",
+            "wolny": 1
+          }
+        },
+        {
+          "u": "oczy",
+          "na": "bo",
+          "od": 0.7,
+          "opcje": {
+            "wolny": 1
+          }
+        }
+      ]
+    },
+    {
+      "tekst": "Rogatki. Za darmo, w przeglądarce.",
+      "przed": 0.12,
+      "po": 1.25,
+      "napisy": false,
+      "ujecia": [
+        {
+          "u": "final",
+          "opcje": {
+            "wolny": 1
+          }
+        }
+      ],
+      "plansze": [
+        {
+          "typ": "final",
+          "do": "film",
+          "slowa": {
+            "nazwa": "Rogatki",
+            "adres": ["Rogatki", 0.42],
+            "dopisek": "Za"
+          }
+        }
+      ]
+    }
+  ],
+  "okladka": {
+    "u": "mina",
+    "t": 0.6,
+    "opcje": {
+      "gra": "telefon",
+      "z": 1.15
+    },
+    "tekst": "Dzwoni do szwagra. Z torów."
+  },
+  "opis": "Oznacz szwagra, który zawsze wie najlepiej.",
+  "hashtagi": ["#rogatki", "#szwagier", "#humor", "#gry", "#ai"]
+}

@@ -161,6 +161,7 @@ export class Play {
     actions.zoom = by => this.#zoom(by)
     actions.eyes = () => this.#nextView()
     actions.turnTool = () => this.#build.turn()
+    actions.cofnij = () => void this.#build.undo()
     actions.lookAt = (x, y, ms = 6000) => {
       this.#look = {x, y, until: performance.now() + ms}
     }
@@ -254,7 +255,7 @@ export class Play {
   /** Fotel maszynisty albo miejsce przy oknie */
   #seat(id: number): Seat | null {
     const mine = ui.drive?.train === id
-    const seat = mine ? this.#trains.cab(id) : this.#trains.seat(id, ui.me?.id ?? 0)
+    const seat = mine ? this.#trains.cab(id) : this.#trains.seat(id, ui.me?.id ?? 0, this.#eyes.behind ? null : this.#view.people.place)
     if (seat) return seat
     const spot = this.#trains.spot(id)
     return spot && {x: spot.x, y: spot.y, z: spot.z + 0.5, angle: spot.angle, pitch: 0, roll: 0}
@@ -268,6 +269,7 @@ export class Play {
     if (far < 0.05) return
     this.#self.x = x
     this.#self.y = y
+    this.#self.z = world.spis.osiadz(x, y, this.#self.z)
     this.#sent = {x, y}
     this.#stroll.stop()
     if (far > 40) this.#jump = true
@@ -283,7 +285,7 @@ export class Play {
     }
     const len = Math.hypot(move.x, move.y)
     const {x, y} = this.#self
-    const wet = world.swims(x, y)
+    const wet = world.swims(x, y, this.#self.z)
     // Hulajnoga nie pływa, ale przyspieszałaby jeszcze przez chwilę, zanim serwer ją schowa
     if (!wet) dt *= this.#fun.pace * strideAt(world, Math.floor(x), Math.floor(y), ui.me?.gear)
     if (len > 0.05) {
@@ -534,6 +536,7 @@ export class Play {
       })
     if (action.t === 'tor' || action.t === 'droga') for (const [x, y] of action.path.slice(0, 60)) dust(x, y, 2)
     else if (action.t === 'zburz-tor' || action.t === 'zburz-droge') for (const [x, y] of action.tiles.slice(0, 40)) dust(x, y, 3)
+    else if (action.t === 'wezel') for (let i = 0; i < 24; i++) dust(action.x + ((i * 7) % 11), action.y + ((i * 5) % 11), 4)
     else if (action.t === 'stacja') dust(action.x, action.y, 12)
     else if (action.t === 'postaw') dust(action.x - 0.5, action.y - 0.5, 4)
     else if (action.t === 'budynek') {
@@ -665,12 +668,12 @@ export class Play {
         this.#floats.add(w.x, 0, w.y, say(e.text), 'krzyk', {
           life: 1.7,
           rise: 0.15,
-          follow: () => ({x: w.x, y: world.ground(w.x, w.y) + 1.1, z: w.y})
+          follow: () => ({x: w.x, y: world.ground(w.x, w.y, w.z) + 1.1, z: w.y})
         })
     } else if (e.t === 'awans') {
       const w = world.players.get(e.player)
       if (!w) return
-      const h = world.ground(w.x, w.y)
+      const h = world.ground(w.x, w.y, w.z)
       this.#floats.add(w.x, h + 1.2, w.y, tr('POZIOM {n}!', {n: e.level}), 'zarobek', {size: 1.5, life: 3, rise: 1.3})
       this.#puffs.burst(w.x, h + 0.8, w.y, 34, 2.2, ['#d8322a', '#f7f5ee', '#f6c915', '#1f8f5f', '#3f9fc7'], {
         size: 0.12,
@@ -777,9 +780,10 @@ export class Play {
       ? {x: front.x + Math.cos(front.angle) * 2.6, y: front.y + Math.sin(front.angle) * 2.6}
       : {x: this.#self.x + Math.sin(this.#stage.turned) * 1.5, y: this.#self.y + Math.cos(this.#stage.turned) * 1.5}
     lamps.flash({x: lit.x, z: lit.y, r: front ? 7 : 4, color: '#ffd9a0', power: front ? 1.4 : 0.8})
+    const stopy = world.ground(x0, y0, this.#self.z)
     // Ciemne futro na ciemnej trawie ginęło: jasny krążek pod stopami odcina sylwetkę, a noc zostaje nocą
-    if (!front) lamps.flash({x: x0, z: y0, r: 1.9, color: '#cfe0ff', power: 1.1, own: true})
-    this.#stage.follow(x, world.ground(x, y) + 0.4, y, this.#jump)
+    if (!front) lamps.flash({x: x0, z: y0, y: stopy + 0.5, r: 1.9, color: '#cfe0ff', power: 1.1, own: true})
+    this.#stage.follow(x, world.ground(x, y, this.#self.z) + 0.4, y, this.#jump)
     this.#jump = false
     const {shift} = this.#stage
     const srodek = srodekSwiata()
@@ -787,7 +791,7 @@ export class Play {
     shift.x += (1 - srodek.x * 2 - shift.x) * ease
     shift.y += (1 - srodek.y * 2 - shift.y) * ease
     this.#inside(dt)
-    const at = ui.me?.riding == null && !this.#eyes.on ? this.#stage.toScreen(x0, world.ground(x0, y0) + 0.3, y0) : null
+    const at = ui.me?.riding == null && !this.#eyes.on ? this.#stage.toScreen(x0, stopy + 0.3, y0) : null
     const r = 11 * Math.min(3, 30 / this.#stage.distance)
     omijajPostac(at && {lewo: at.x - r, prawo: at.x + r, gora: at.y - r * 1.7, dol: at.y + r * 1.4})
   }

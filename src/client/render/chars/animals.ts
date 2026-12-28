@@ -892,7 +892,8 @@ function bocian(fur: Fur, dress: Dress): Rig {
       sleeve ? [sleeve.color, sleeve.color, sleeve.cuff ?? sleeve.color] : fur.main,
       {sides: 6, up: [1, 0, 0]}
     )
-    c.bone(B.HAND_L)
+    // Lotki zawijają się na drążku jak palce
+    c.bone(bend(B.HAND_L, B.FINGERS_L, 1, 16.6, 14.8))
     for (const [i, dz] of [-2.6, -0.9, 0.8, 2.4].entries()) {
       c.limb(
         [
@@ -906,6 +907,7 @@ function bocian(fur: Fur, dress: Dress): Rig {
   })
   pivot[B.ARM_L] = at
   pivot[B.HAND_L] = [7.7, 22.4, -0.3]
+  pivot[B.FINGERS_L] = [8, 15.7, -0.4]
   // Szczudła z guzem w kolanie
   const {trousers, shoes} = dress
   c.pair(() => {
@@ -1040,6 +1042,7 @@ function bocian(fur: Fur, dress: Dress): Rig {
     arm: {length: 15, r: 3},
     leg: {at: [3.4, 17.6, 0], r: 2},
     hold: [7.8, 14.6, 1],
+    grip: [6.2, 17.1, -0.4],
     crown: {at: [0, 49.6, 2], r: 6, tilt: -0.08},
     eye: {x: 4.3, y: 46.6, z: eyeZ, r: 2.7, side: 7.4, back: 1},
     gait: {...CALM, waddle: 0.4, hop: 0.7, swing: 0.95, nod: 2.4, lean: 0.8, tail: 0.6, pace: 0.85}
@@ -1471,9 +1474,10 @@ function zaba(fur: Fur, dress: Dress): Rig {
   )
   const hold = arms(c, pivot, {at: [7.8, 22.4, 0.4], r: 1.8, length: 12.6, fur: fur.main, hand: fur.main, paw: [1.6, 1.5, 1.9], dress})
   // Palce z przylgami
+  pivot[B.FINGERS_L] = [7.4, 8.6, 0.6]
   if (!dress.gloves) {
     c.pair(() => {
-      c.bone(B.HAND_L)
+      c.bone(B.FINGERS_L)
       for (const dz of [-1.7, 0.2, 2.1]) {
         c.limb(
           [
@@ -1568,6 +1572,7 @@ function zaba(fur: Fur, dress: Dress): Rig {
     arm: {length: 12.6, r: 1.8},
     leg: {at: [5.6, 8.6, 0], r: 2.5},
     hold,
+    ...(dress.gloves ? {} : {grip: [5.5, 10, 0.6]}),
     // Czapka kładzie się na oczach, bo głowa jest płaska
     crown: {at: [0, 45, -1.4], r: 9.8, tilt: -0.3},
     eye: {x: 8, y: 42.6, z, r: 4.2, side: 13.4, back: 0},

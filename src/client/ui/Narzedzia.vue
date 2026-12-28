@@ -42,8 +42,7 @@ const przerwa = computed(() => lista.value.find(({n}) => n.id === 'pociagi' || n
       <Bryla class="figurka" :znak="n.ikona as NazwaBryly" :wys="62" :wybrana="w" />
       <kbd v-if="n.klawisz && !poziom" aria-hidden="true">{{ n.klawisz }}</kbd>
       <span v-if="poziom" class="poziom"><Ikona znak="klodka" /> {{ tr('poz. {n}', {n: poziom}) }}</span>
-      <span v-else class="nazwa">{{ n.nazwa }}</span>
-      <em v-if="nowe" class="nowosc">{{ tr('Nowe: {co}', {co: n.nazwa}) }}</em>
+      <span v-else class="nazwa" :class="{nowosc: nowe}">{{ nowe ? tr('Nowe: {co}', {co: n.nazwa}) : n.nazwa }}</span>
     </button>
   </nav>
 </template>
@@ -200,29 +199,21 @@ kbd {
   content: '';
 }
 
-/* Nowa figurka wskakuje na półkę i przez chwilę mówi, kim jest */
+/* Nowa figurka wskakuje na półkę i przez chwilę mówi, kim jest. Sąsiadki się rozsuwają, więc podpis niczego nie zasłania. */
 button.nowe {
+  width: auto;
+  min-width: 66px;
   animation: wskocz 0.7s var(--sprezyna);
 }
 
 .nowosc {
-  position: absolute;
-  z-index: 1;
-  bottom: calc(100% + 6px);
-  left: 50%;
-  padding: 5px 10px 6px;
-  border-radius: 7px;
+  margin: 0 4px -5px;
+  padding: 4px 9px 5px;
+  border-radius: 6px;
   corner-shape: bevel;
   background: #fff;
-  box-shadow:
-    0 3px 0 var(--linia),
-    var(--cien);
   color: var(--druk);
-  font: 760 17px/1 var(--napis);
   white-space: nowrap;
-  pointer-events: none;
-  translate: -50%;
-  animation: wskocz 0.7s var(--sprezyna);
 }
 
 @keyframes wskocz {

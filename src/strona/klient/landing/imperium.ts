@@ -417,6 +417,7 @@ export const imperium: Budowa = function* (pion) {
   const pompuja = [0, 1].map(
     i => new Actor({animal: i ? 'zaba' : 'dzik', fur: i, hat: i ? 'beret' : 'kask', glasses: 'brak', outfit: 'brak'}, 9 + i)
   )
+  const naDrezynie = pompuja.map((): Doing => ({x: 0, y: 0, z: 0, speed: 0}))
   yield
   const drezyna = new Pociag(['drezyna'], 1)
   const parowoz = new Pociag(['ty2', 'wagon-ci28', 'wagon-ryflak', 'wagon-ci28'], 2)
@@ -498,17 +499,8 @@ export const imperium: Budowa = function* (pion) {
       const g = ((t * 2.3 + 12) % 34) - 16
       drezyna.rysuj(fleet, szlak, g, {czas: t})
       pompuja.forEach((a, i) => {
-        const d: Doing = {
-          x: g - (i ? 0.12 : 0.78),
-          y: 0.315,
-          z: 0,
-          speed: 0,
-          yaw: i ? -PI / 2 : PI / 2,
-          half: i === 1,
-          seat: 'pompuje',
-          haul: 3.4
-        }
-        a.yaw = d.yaw!
+        const d = naDrezynie[i]!
+        drezyna.posadz(a, d, i, 2.3)
         a.update(dt, d)
         a.draw(cast, d)
       })

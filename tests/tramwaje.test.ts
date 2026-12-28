@@ -550,7 +550,7 @@ describe('aleja z torowiskiem', () => {
   it('tor idzie środkiem także przez łuk i nigdzie nie wchodzi na pasy', () => {
     const m = zakret()
     const w = m.g.world
-    const {tory, ciasno} = planujTramwaj(w, at(m, 3, 11), at(m, 20, 28), trackLimits(20), true)!
+    const {tory, ciasno} = planujTramwaj(w, at(m, 3, 11), at(m, 16 + aleja.wide + aleja.luk, 28), trackLimits(20), true)!
     expect(ciasno).toBe(true)
     expect(tory).toHaveLength(1)
     lay(m, tory)

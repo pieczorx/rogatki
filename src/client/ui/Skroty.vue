@@ -21,7 +21,7 @@ function wybierz(s: Skrot): void {
 watch([() => ui.panel, () => ui.tool, () => ui.drive, () => ui.chatOpen], () => (menu.value = false))
 
 /** Podpis stoi obok całej kolumny, bo przy samej ikonie zasłaniałby sąsiadkę. Na telefonie przedstawia ją przycisk menu. */
-const nowa = computed(() => reszta.value.findLast(s => doszlo.ikony.includes(s.id)))
+const nowa = computed(() => (uklad.ciasno ? reszta : lista).value.findLast(s => doszlo.ikony.includes(s.id)))
 let zegar = 0
 watch(
   () => doszlo.ikony.length,

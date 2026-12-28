@@ -13,6 +13,7 @@ import {footAt, footMask, roadType} from '../../../shared/drogi.ts'
 import {countDirs, DX, DY} from '../../../shared/geo.ts'
 import {consistOf} from '../../../shared/consist.ts'
 import {poseAt} from '../../../shared/motion.ts'
+import {czytaj} from '../../../shared/pasy.ts'
 import type {TrainInfo} from '../../../shared/protocol.ts'
 import {hash, pick, sequence} from '../../../shared/random.ts'
 import {isWater} from '../../../shared/worldgen.ts'
@@ -26,7 +27,7 @@ import {known} from './figure.ts'
 import type {Wait} from './moves.ts'
 import {footing} from '../streets.ts'
 import {perony} from '../torowisko.ts'
-import {type Corner, exits, pointOf, same} from './pavement.ts'
+import {type Corner, exits, naChodniku, pointOf, same} from './pavement.ts'
 import {cases, put} from './things.ts'
 
 const {hypot, max, min, atan2, PI, exp, floor, abs, sin, cos} = Math
@@ -151,6 +152,8 @@ const streets = (x: number, y: number): number => {
   // Po chodniku ludzie chodzą wszędzie, a wzdłuż jezdni tylko we wsi i w mieście
   return footAt(world, x, y) ? footMask(world, x, y) : world.townAt(x, y) ? mask : 0
 }
+
+const zapis = (x: number, y: number): ReturnType<typeof czytaj> => czytaj(world.pasy(x, y))
 
 /** Po samym chodniku chodzi się bliżej środka niż przy krawężniku ulicy */
 const PATH = 0.17
@@ -618,7 +621,7 @@ export class Crowd {
     if (this.#random() > tile.weight + 0.2) return null
     const at: Corner = {x: tile.x, y: tile.y, cx: this.#random() < 0.5 ? 1 : -1, cy: this.#random() < 0.5 ? 1 : -1}
     const mask = streets(at.x, at.y)
-    if (!mask) return null
+    if (!mask || !naChodniku(at, zapis)) return null
     const p = this.#person(floor(this.#random() * KINDS), cold) as Passer | null
     if (!p) return null
     p.at = p.from = at
@@ -639,7 +642,7 @@ export class Crowd {
   }
 
   #next(p: Passer): void {
-    const all = exits(p.at, streets, footAt(world, p.at.x, p.at.y))
+    const all = exits(p.at, streets, footAt(world, p.at.x, p.at.y), zapis)
     if (!all.length) {
       p.leaving = true
       return

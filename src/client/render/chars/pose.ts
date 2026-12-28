@@ -33,6 +33,11 @@ export class Pose {
     for (let i = 0; i < POSE; i++) v[i] = p.v[i]! + (v[i]! - p.v[i]!) * t
   }
 
+  /** To samo, ale tylko dla wybranych kości */
+  take(p: Pose, bones: readonly number[], t: number): void {
+    for (const b of bones) for (let i = b * CHANNELS; i < (b + 1) * CHANNELS; i++) this.v[i]! += (p.v[i]! - this.v[i]!) * t
+  }
+
   turn(bone: number, x: number, y = 0, z = 0): this {
     const i = bone * CHANNELS
     this.v[i] = x
@@ -159,7 +164,7 @@ export function multiply(out: Float32Array, o: number, a: Float32Array, i: numbe
 const local = new Float32Array(12)
 
 /** Kości twarzy, uszu i czapki; z daleka wystarczy, że jadą razem z głową */
-const DETAIL = new Set<number>([B.EAR_L, B.EAR_R, B.EYES, B.PUPILS, B.BROW_L, B.BROW_R, B.MOUTH, B.HAT, B.SPIN, B.SPIN2, B.CAPE2, B.TAIL3])
+const DETAIL = new Set<number>([B.EAR_L, B.EAR_R, B.EYES, B.PUPILS, B.BROW_L, B.BROW_R, B.MOUTH, B.HAT, B.SPIN, B.SPIN2, B.CAPE2, B.TAIL3, B.FINGERS_L, B.FINGERS_R])
 
 /**
  * Liczy macierze wszystkich kości i wpisuje je do tekstury teatru od miejsca `at`.

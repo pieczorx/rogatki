@@ -25,6 +25,7 @@ import {doReklamy} from './do/reklamy.ts'
 import * as town from './do/town.ts'
 import {doUnions} from './do/unia.ts'
 import {type Doer, dir, int, layer, text, tile, tiles} from './do/wejscie.ts'
+import {doWezly} from './do/wezly.ts'
 import {doLand} from './do/ziemia.ts'
 import {type Game, refuse} from './game.ts'
 import {shout} from './sim/crossings.ts'
@@ -37,6 +38,8 @@ const DRY_HANDS: ReadonlySet<Action['t']> = new Set([
   'trakcja',
   'droga',
   'zburz-droge',
+  'wezel',
+  'zburz-wezel',
   'most',
   'zburz-most',
   'semafor',
@@ -58,6 +61,7 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     doLand,
     doBuildings,
     doRoads,
+    doWezly,
     doBridges,
     doSignals,
     doStatki,

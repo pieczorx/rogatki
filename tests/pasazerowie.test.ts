@@ -182,9 +182,9 @@ describe('dokąd dojedzie pociąg', () => {
     const t = g.train(DIESEL, 22)
     const {stops, why} = g.reach(t)
     expect(stops.map(s => s.name)).toEqual(['Wertepy'])
-    expect(say(why!.text)).toBe('Tor kończy się 19 pól za stacją Wertepy, a do stacji Kaczory brakuje 31.')
+    expect(say(why!.text)).toBe('Tor kończy się 19 pól za przystankiem Wertepy, a do przystanku Kaczory brakuje 31.')
     expect([why!.x, why!.y]).toEqual([X + 39, Y])
-    expect(g.refusal(g.p, {t: 'zatrudnij', train: t.id, stops: [a.id, b.id]})).toBe('Brak torów do stacji Kaczory')
+    expect(g.refusal(g.p, {t: 'zatrudnij', train: t.id, stops: [a.id, b.id]})).toBe('Brak torów do przystanku Kaczory')
     expect(t.driver).toBeNull()
   })
 
@@ -209,9 +209,9 @@ describe('dokąd dojedzie pociąg', () => {
     const t = g.train(EMU, 14)
     const {stops, why} = g.reach(t)
     expect(stops.map(s => s.name)).toEqual(['Pod drutem'])
-    expect(say(why!.text)).toBe('Brakuje drutu na 8 polach przed stacją Bez drutu.')
+    expect(say(why!.text)).toBe('Brakuje drutu na 8 polach przed przystankiem Bez drutu.')
     expect(why!.x).toBe(X + 30)
-    expect(g.refusal(g.p, {t: 'zatrudnij', train: t.id, stops: [a.id, b.id]})).toBe('Do stacji Bez drutu brakuje drutu na 8 polach')
+    expect(g.refusal(g.p, {t: 'zatrudnij', train: t.id, stops: [a.id, b.id]})).toBe('Do przystanku Bez drutu brakuje drutu na 8 polach')
     expect(g.names(g.train(DIESEL, 24))).toEqual(['Pod drutem', 'Bez drutu'])
   })
 
@@ -239,13 +239,15 @@ describe('dokąd dojedzie pociąg', () => {
     g.do(host, {t: 'tylko-moje', on: true})
     expect(g.names(t)).toEqual(['Swoja', 'Też swoja'])
     expect(g.refusal(g.p, {t: 'zatrudnij', train: t.id, stops: [a.id, c.id]})).toBe(
-      'Do stacji Cudza prowadzi prywatny tor: olek wpuszcza tylko swoje pociągi'
+      'Do przystanku Cudza prowadzi prywatny tor: olek wpuszcza tylko swoje pociągi'
     )
     const inside = g.train(DIESEL, 55)
     expect(g.names(inside)).toHaveLength(4)
     expect(g.names(inside, [c])).toEqual(['Cudza dalej'])
     expect(g.names(inside, [b])).toEqual(['Swoja'])
-    expect(g.refusal(g.p, {t: 'zatrudnij', train: inside.id, stops: [d.id, b.id]})).toContain('Do stacji Cudza dalej prowadzi prywatny tor')
+    expect(g.refusal(g.p, {t: 'zatrudnij', train: inside.id, stops: [d.id, b.id]})).toContain(
+      'Do przystanku Cudza dalej prowadzi prywatny tor'
+    )
   })
 
   it('zwrotnica w drugą stronę: z odnogi na odnogę nie wjedzie się bez zawracania', () => {
@@ -261,7 +263,9 @@ describe('dokąd dojedzie pociąg', () => {
     const t = g.train(DIESEL, 12)
     expect(g.names(t).toSorted()).toEqual(['Pień', 'Prosto', 'W bok'])
     expect(g.names(t, [main])).toEqual(['Pień'])
-    expect(g.refusal(g.p, {t: 'zatrudnij', train: t.id, stops: [main.id, branch.id]})).toContain('nie wjedzie się prosto na stację W bok')
+    expect(g.refusal(g.p, {t: 'zatrudnij', train: t.id, stops: [main.id, branch.id]})).toContain(
+      'nie wjedzie się prosto na przystanek W bok'
+    )
     g.do(g.p, {t: 'zatrudnij', train: t.id, stops: [main.id, stem.id, branch.id, stem.id]})
     expect(t.stops).toHaveLength(4)
   })
@@ -286,10 +290,10 @@ describe('dokąd dojedzie pociąg', () => {
     expect(long.g.names(t, [long.east, long.middle])).not.toContain('Bok')
     const {stops, why} = long.g.reach(t, bad)
     expect(stops).toEqual([])
-    expect(say(why!.text)).toContain('Ze stacji Środek nie wjedzie się prosto na stację Bok')
+    expect(say(why!.text)).toContain('Z przystanku Środek nie wjedzie się prosto na przystanek Bok')
     // Przeglądarka dostaje samo miejsce, a nie całą stację z cudzą kasą i poczekalnią
     expect(Object.keys(why!).toSorted()).toEqual(['text', 'x', 'y'])
-    expect(long.g.refusal(long.g.p, {t: 'zatrudnij', train: t.id, stops: bad.map(s => s.id)})).toContain('na stację Bok')
+    expect(long.g.refusal(long.g.p, {t: 'zatrudnij', train: t.id, stops: bad.map(s => s.id)})).toContain('na przystanek Bok')
 
     // Odmowa nie jest na wyrost: puszczony tam na siłę naprawdę utknie
     Object.assign(t, {driver: {kind: 'maszynista', name: 'Zdzisław'}, stops: bad.map(s => s.id), next: 0, throttle: 1})

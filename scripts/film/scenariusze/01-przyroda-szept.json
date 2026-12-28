@@ -1,0 +1,165 @@
+{
+  "tytul": "Kierowca nizinny",
+  "testuje": "Szept i parodia filmu przyrodniczego: czy cisza zatrzymuje lepiej niż krzyk",
+  "hooki": ["Ciii… Nie spłoszmy go.", "Oto kierowca w swoim naturalnym środowisku.", "Rzadkie nagranie: kierowca między szlabanami."],
+  "wybrany": 0,
+  "dlaczego": "Prośba o ciszę działa odruchowo: widz milknie i zostaje, zanim zdąży sprawdzić, kogo ma nie spłoszyć.",
+  "pora": "rano",
+  "muzyka": {
+    "utwor": "spacer",
+    "db": -13
+  },
+  "ustawieniaGlosu": {
+    "stability": 0.6,
+    "style": 0.2,
+    "speed": 0.98
+  },
+  "kwestie": [
+    {
+      "tekst": "[whispers] Ciii… Nie spłoszmy go.",
+      "przed": 0.12,
+      "po": 0.3,
+      "ujecia": [
+        {
+          "u": "mina",
+          "od": 0.2,
+          "opcje": {
+            "gra": "udaje",
+            "z": 1.25
+          }
+        }
+      ]
+    },
+    {
+      "tekst": "[whispers] Oto kierowca nizinny.",
+      "po": 0.75,
+      "napisy": false,
+      "plansze": [
+        {
+          "typ": "gatunek",
+          "tekst": "Kierowca nizinny",
+          "opis": "auriga stoicus",
+          "y": 500
+        }
+      ]
+    },
+    {
+      "tekst": "[whispers] Wjechał na przejazd. Szlaban z przodu. Szlaban z tyłu.",
+      "po": 0.15,
+      "ujecia": [
+        {
+          "u": "wjazd",
+          "zgraj": ["przod", "przodu", 0.1]
+        },
+        {
+          "u": "opada",
+          "na": "Szlaban#2",
+          "zgraj": ["trzask", "tyłu", 0.1]
+        }
+      ]
+    },
+    {
+      "tekst": "[whispers] Nieruchomieje. Liczy, że szlaban go nie zauważy.",
+      "po": 0.35,
+      "ujecia": [
+        {
+          "u": "oczy",
+          "od": 0.3
+        },
+        {
+          "u": "mina",
+          "na": "Liczy",
+          "od": 0.1,
+          "opcje": {
+            "gra": "udaje"
+          }
+        },
+        {
+          "u": "swiatla",
+          "na": "nie",
+          "od": 0.4
+        }
+      ]
+    },
+    {
+      "tekst": "[whispers] Wystarczyłby jeden ruch do przodu.",
+      "po": 0.45,
+      "ujecia": [
+        {
+          "u": "tabliczka",
+          "od": 0.6,
+          "opcje": {
+            "gra": "udaje"
+          }
+        }
+      ]
+    },
+    {
+      "tekst": "Podobno AI nie robi nic fajnego. Temu gatunkowi zrobiło cały rezerwat.",
+      "po": 0.3,
+      "ujecia": [
+        {
+          "u": "mina",
+          "od": 0.4,
+          "opcje": {
+            "gra": "patrzy"
+          }
+        },
+        {
+          "u": "gra",
+          "na": "Temu",
+          "strona": "makieta.html?miejsce=przejazd&godzina=11&napisy=0",
+          "kamera": [
+            [
+              0,
+              {
+                "distance": 13,
+                "yaw": 30
+              }
+            ],
+            [
+              3.4,
+              {
+                "distance": 34,
+                "yaw": 52
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "tekst": "Rogatki. Za darmo, w przeglądarce.",
+      "przed": 0.12,
+      "po": 1.25,
+      "napisy": false,
+      "ujecia": [
+        {
+          "u": "final"
+        }
+      ],
+      "plansze": [
+        {
+          "typ": "final",
+          "do": "film",
+          "slowa": {
+            "nazwa": "Rogatki",
+            "adres": ["Rogatki", 0.42],
+            "dopisek": "Za"
+          }
+        }
+      ]
+    }
+  ],
+  "okladka": {
+    "u": "mina",
+    "t": 1.5,
+    "opcje": {
+      "gra": "zamiera",
+      "z": 1.1
+    },
+    "tekst": "Ciii… nie spłoszmy go"
+  },
+  "opis": "Występuje na przejazdach od wczesnej wiosny do późnej jesieni. Nie karmić, nie trąbić.",
+  "hashtagi": ["#rogatki", "#gry", "#humor", "#przyroda", "#ai"]
+}

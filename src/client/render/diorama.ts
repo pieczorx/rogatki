@@ -89,6 +89,7 @@ export class Diorama {
       const spot = this.trains.spot(id, behind)
       return spot ? {...spot, roof: this.trains.roof(id)} : null
     }
+    this.people.car = id => this.trains.car(id)
   }
 
   /** `budget` to milisekundy na budowanie okolicy; zwraca, czy jeszcze coś zostało do zbudowania */

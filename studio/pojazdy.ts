@@ -168,6 +168,7 @@ const crew = places.flatMap(({v, x, z}, k) =>
     const y = seat.floor - (seat.how === 'pompuje' ? 0 : actor.seat) - (roof ? 0.13 * BODY : 0)
     const doing: Doing = {x: x + lengthOf(v) / 2 - seat.behind, y, z, speed: 0, seat: seat.how === 'dach' ? 'siedzi' : seat.how, half: seat.back}
     actor.yaw = doing.yaw = Math.PI / 2 + (seat.back ? Math.PI : 0)
+    if (seat.deck) actor.board(doing, seat, new Matrix4().makeTranslation(x, 0, z), num('droga', 0), 0)
     return {actor, doing, roof: roof ? seat.floor : null}
   })
 )

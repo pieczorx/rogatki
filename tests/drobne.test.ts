@@ -122,7 +122,7 @@ test('przystanek ma pierwszą nazwę w cenie, a potem płaci się za poziom i ru
   const rename = (s: Station, name: string, price: number): void => void g.do(ania, {t: 'nazwij-stacje', id: s.id, name, price})
   rename(a, 'Pod Bocianem', 0)
   expect(ania.money).toBe(1e6)
-  expect(g.refusal(zenek, {t: 'nazwij-stacje', id: a.id, name: 'Moja', price: 1e6})).toContain('nie twoja')
+  expect(g.refusal(zenek, {t: 'nazwij-stacje', id: a.id, name: 'Moja', price: 1e6})).toContain('nie twój')
   g.now += NAME_FREE_MS
   g.game.step()
   expect(g.refusal(ania, {t: 'nazwij-stacje', id: b.id, name: 'Za darmo', price: 0})).toContain('Cena wzrosła')
