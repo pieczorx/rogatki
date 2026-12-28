@@ -122,7 +122,7 @@ export function dokad(id: number): {name: string; x: number; y: number} | undefi
 
 /** Zawsze jakaś nazwa: „Daleka stacja” tylko do czasu, aż serwer odpowie */
 export const nazwaCelu = (id: number): string =>
-  dokad(id)?.name ?? (miejsca.get(Math.abs(id)) === null ? tr('Zburzona stacja') : tr('Daleka stacja'))
+  dokad(id)?.name ?? (miejsca.get(Math.abs(id)) === null ? tr('Zburzony przystanek') : tr('Daleki przystanek'))
 
 // --- Gdzie co jest ---
 

@@ -87,7 +87,7 @@ import {krokOf, stepPogoda} from './sim/pogoda.ts'
 import {stepPolice} from './sim/policja.ts'
 import {type Climate, climateAt, shore, stepSeasons} from './sim/seasons.ts'
 import {signalInfo, stepSignals} from './sim/semafory.ts'
-import {hornStatek, leaveStatek, steerStatek, stepStatki} from './sim/statki.ts'
+import {hornStatek, leaveStatek, returnToDeck, steerStatek, stepStatki} from './sim/statki.ts'
 import {Occupancy} from './sim/zajetosc.ts'
 import {stepTowns} from './sim/towns.ts'
 import {specOf, stepTrain} from './sim/trains.ts'
@@ -310,6 +310,7 @@ export class Game {
     this.#look(this.sessions.get(player.id)!)
     this.explore(player)
     this.out.chunk(chunkAt(player.x, player.y), 'gracze', [this.playerInfo(player)])
+    returnToDeck(this, player)
     greet(this, player)
     // Kto miał już połączone przystanki, zanim cel zaczął o nie pytać, od razu go zalicza
     pairUp(this, player)
@@ -320,6 +321,7 @@ export class Game {
     const session = this.sessions.get(id)
     if (!session) return
     const {player} = session
+    const from = chunkAt(player.x, player.y)
     leaveTrial(this, player)
     if (player.riding !== null) this.stepOff(player)
     if (player.auto !== null) leaveAuto(this, player)
@@ -332,7 +334,8 @@ export class Game {
     for (const key of session.chunks) this.#unwatch(key)
     this.sessions.delete(id)
     this.#me.delete(id)
-    this.out.chunk(chunkAt(player.x, player.y), 'bez-gracza', id)
+    // Zejście z pokładu mogło go przenieść do sąsiedniego kawałka mapy, a w starym zostałby duch
+    for (const key of new Set([from, chunkAt(player.x, player.y)])) this.out.chunk(key, 'bez-gracza', id)
   }
 
   isOnline(id: number): boolean {

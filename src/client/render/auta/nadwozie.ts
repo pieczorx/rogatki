@@ -61,6 +61,8 @@ export interface Nadwozie {
   front?: string
   /** Gdzie siedzi kierowca, gdy nie zaraz za przednią szybą */
   glowa?: number
+  /** Jedno miejsce, pośrodku */
+  solo?: boolean
   /** Kabinę dorysowują detale, więc nie widać, kto siedzi */
   budka?: boolean
   /** Daszek albo pałąk nad otwartym autem, w metrach: wyższy musi się pod nim schylić */
@@ -423,7 +425,7 @@ export class Auto {
   /** Głowa kierowcy: po lewej, tuż za górną krawędzią przedniej szyby, a w aucie bez dachu nad fotelem */
   glowa(): Vec {
     const {k} = this
-    const side = (k.prawa ? 1 : -1) * k.wide * 0.2 * MZ
+    const side = k.solo ? 0 : (k.prawa ? 1 : -1) * k.wide * 0.2 * MZ
     if (!k.cab) return [this.x(k.glowa ?? 0.42), (k.czubek ?? 1.32) * MY, side]
     const top = Math.max(...k.cab.map(p => p[1]))
     const front = Math.max(...k.cab.filter(p => p[1] > top - 0.12).map(p => p[0]))

@@ -25,6 +25,8 @@ export const STATKI_3D: Readonly<Record<string, ProjektStatku>> = {
 }
 
 const made = new Map<string, Lodz>()
+/** Pierwszy gotowy model tego typu: miejsca i światła są takie same w każdym kolorze */
+const any = new Map<string, Lodz>()
 function statek(id: string, color: string, far = false): Lodz {
   const key = `${id}|${color}|${far}`
   let a = made.get(key)
@@ -36,10 +38,11 @@ function statek(id: string, color: string, far = false): Lodz {
     czysc(a.s)
     for (const part of a.parts) if (part.shape) czysc(part.shape)
     made.set(key, a)
+    if (!far && !any.has(id)) any.set(id, a)
   }
   return a
 }
-const plain = (id: string): Lodz => statek(id, statekType(id).colors[0]!)
+const plain = (id: string): Lodz => any.get(id) ?? statek(id, statekType(id).colors[0]!)
 
 /**
  * Kadłub z tym, co się na nim nie rusza: dziób w +X, linia wody na y = 0, część podwodna pod nią.
@@ -52,6 +55,8 @@ export const statekParts = (id: string, color: string): readonly StatekPart[] =>
 
 /** Gdzie stoją i siedzą ludzie. Pierwszy jest sternik, a miejsc jest tyle, ile `seats` w katalogu. */
 export const statekSeats = (id: string): readonly StatekSeat[] => plain(id).seats
+
+export const statekLights = (id: string): Lodz['lights'] => plain(id).lights
 
 const together = (a: Lodz, kinds: (p: StatekPart) => boolean): Shape => {
   const s = new Shape().add(a.s)
@@ -69,6 +74,6 @@ const once = (key: string, make: () => Shape): Shape => {
 /** Cały statek razem z częściami w spoczynku: do miniatur, na lawetę i do postoju w porcie */
 export const statekShape = (id: string, color: string): Shape => once(`${id}|${color}`, () => together(statek(id, color), () => true))
 
-/** Z daleka: sama sylwetka z żaglami, bez ruchomych części, relingów i drobiazgów */
-export const statekModelFar = (id: string, color: string): Shape =>
-  once(`${id}|${color}|far`, () => together(statek(id, color, true), p => p.kind === 'zagiel' || p.kind === 'wieza'))
+/** Z daleka: sama sylwetka, bez ruchomych części, relingów i drobiazgów, a na kotwicy także bez żagli */
+export const statekModelFar = (id: string, color: string, sails = true): Shape =>
+  once(`${id}|${color}|far${sails}`, () => together(statek(id, color, true), p => (p.kind === 'zagiel' && sails) || p.kind === 'wieza'))

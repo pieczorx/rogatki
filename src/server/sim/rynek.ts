@@ -74,14 +74,19 @@ export const offerAt = (g: Game, p: Place, goods: RegionGoods): number =>
 export const hungry = (g: Game, p: Place, goods: RegionGoods): boolean =>
   biomeAt(g, p.x, p.y) !== homeOf(goods) && demand(soldAt(g, p, goods), roomAt(g, p)) > POOR + 0.02
 
-/** Sprzedaje `n` sztuk. Każda następna jest trochę tańsza, więc hurt nie omija nasycenia. */
-export function sellAt(g: Game, p: Place, goods: RegionGoods, n: number): number {
+/** Ile zapłacą tu za `n` sztuk naraz. Każda następna jest trochę tańsza, więc hurt nie omija nasycenia. */
+export function quoteAt(g: Game, p: Place, goods: RegionGoods, n: number): number {
   const base = tradePrice(goods, farAt(g, p.x, p.y, goods))
   const room = roomAt(g, p)
   const before = soldAt(g, p, goods)
   let sum = 0
   for (let i = 0; i < n; i++) sum += base * demand(before + i, room)
-  marketOf(g).sold.set(`${placeKey(p)}|${goods}`, {n: before + n, at: g.time})
+  return sum
+}
+
+export function sellAt(g: Game, p: Place, goods: RegionGoods, n: number): number {
+  const sum = quoteAt(g, p, goods, n)
+  marketOf(g).sold.set(`${placeKey(p)}|${goods}`, {n: soldAt(g, p, goods) + n, at: g.time})
   return sum
 }
 

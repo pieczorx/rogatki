@@ -1,0 +1,63 @@
+import {goalAt} from '../shared/goals.ts'
+import type {Me} from '../shared/protocol.ts'
+
+/** Wystarczy jedno z trojga: cel już o to poprosił, poziom jest dość wysoki albo gracz robił to wcześniej na własną rękę */
+interface Kiedy {
+  cel?: string
+  poziom?: number
+  juz?: (me: Pick<Me, 'stats' | 'phone' | 'orders' | 'misje' | 'gears'>) => unknown
+}
+
+/**
+ * Kiedy przycisk z półki narzędzi albo ikona obok mapki pierwszy raz pokazuje się na ekranie. Puste jest od początku.
+ * Ktoś bez grosza widział kiedyś semafor, mijankę i krowę, a nie widział, od czego zacząć.
+ */
+export const OD_KIEDY: Readonly<Record<string, Kiedy>> = {
+  // Półka
+  budynki: {},
+  dzialka: {},
+  mapa: {},
+  burz: {cel: 'czynsz', poziom: 3, juz: me => me.stats.budynki},
+  stacja: {cel: 'przystanek', poziom: 4, juz: me => me.stats.stacje},
+  tory: {cel: 'szyny', poziom: 5, juz: me => me.stats.tory},
+  pociagi: {cel: 'pasazerowie', poziom: 5, juz: me => me.stats.linia || me.stats.pojazdy},
+  droga: {cel: 'trzy', poziom: 5, juz: me => me.stats.drogi},
+  ozdoby: {cel: 'kierowca', poziom: 6},
+  most: {cel: 'most', poziom: 7, juz: me => me.stats.mosty},
+  mijanka: {cel: 'maszynista', poziom: 8, juz: me => me.stats.maszynisci},
+  tramwaj: {cel: 'tramwaj', poziom: 9, juz: me => me.stats.tramwaje},
+  semafor: {cel: 'semafor', poziom: 10, juz: me => me.stats.semafory},
+  trakcja: {cel: 'trakcja', poziom: 11, juz: me => me.stats.trakcja},
+  krowa: {cel: 'ryba', poziom: 12},
+  // Ikony obok mapki i menu telefonu
+  widok: {},
+  misje: {},
+  czat: {},
+  cele: {},
+  ustawienia: {},
+  kalendarz: {cel: 'czynsz', poziom: 3},
+  // Pierwszy strój zmienia się w ciucholandzie, więc szafa ma sens dopiero po nim
+  postac: {cel: 'szalas', poziom: 3, juz: me => me.stats.gacie},
+  // Gestów uczą też misje, a koło zna je wszystkie
+  gesty: {cel: 'gest', poziom: 4, juz: me => me.stats.gesty || me.misje.some(m => !m.offer && m.steps[m.step]?.co === 'gest')},
+  telefon: {cel: 'znajomi', poziom: 5, juz: me => me.phone},
+  album: {cel: 'zdjecie', poziom: 5, juz: me => me.stats.zdjecia},
+  zdjecie: {cel: 'zdjecie', poziom: 5, juz: me => me.stats.zdjecia},
+  zlecenia: {cel: 'zlecenie', poziom: 6, juz: me => me.stats.zlecenia || me.orders.length},
+  ranking: {cel: 'burmistrz', poziom: 6},
+  garaz: {cel: 'osobiste', poziom: 7, juz: me => me.gears.length},
+  // Te mają w skrótach własny warunek: pusty plecak i garaż bez auta
+  plecak: {},
+  kompas: {},
+  auta: {},
+  statki: {}
+}
+
+export type Postep = Pick<Me, 'goal' | 'level' | 'stats' | 'phone' | 'orders' | 'misje' | 'gears'>
+
+export function odkryte(id: string, me: Postep | null): boolean {
+  const {cel, poziom, juz} = OD_KIEDY[id] ?? {}
+  if (cel === undefined && poziom === undefined) return true
+  if (!me) return false
+  return (cel !== undefined && me.goal >= goalAt(cel)) || (poziom !== undefined && me.level >= poziom) || !!juz?.(me)
+}

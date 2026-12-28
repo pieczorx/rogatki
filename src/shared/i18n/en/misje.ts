@@ -749,7 +749,7 @@ export default {
     'The loudspeaker’s lost its voice. Get out there and shout three announcements. Mumble, so people recognise it.',
   'Potrzebuję głosu kolei. Najlepiej z chrypką i pretensją. Trzy razy!':
     'I need the voice of the railway. Hoarse, ideally, and slightly aggrieved. Three times!',
-  'Krzyknij trzy zapowiedzi na stacji': 'Shout three announcements at the station',
+  'Krzyknij trzy zapowiedzi na przystanku': 'Shout three announcements at the stop',
   'Nikt nic nie zrozumiał. Jak u zawodowca!': 'Nobody understood a word. A true professional!',
   'Pasażerowie wsiedli do właściwego pociągu. Przypadkiem.': 'The passengers boarded the right train. By accident.',
   'Megafon wrócił do zdrowia i jest zazdrosny.': 'The loudspeaker has recovered and it’s jealous.',
@@ -906,7 +906,8 @@ export default {
   'Łódka przewietrzona, kapitan wzruszony, kolacja jeszcze ciepła.': 'Boat aired, captain moved, supper still warm.',
   'Pożyczone. Kapitan patrzy.': 'It’s borrowed. The captain is watching.',
   'Woda zamarzła w pół drogi. Zawody przełożone na łyżwy.': 'The water froze halfway through. The event is moving to skates.',
-  'Śnieg stopniał w pół drogi. Renifer wraca z urlopu za rok.': 'The snow melted halfway through. The reindeer is back from leave next year.',
+  'Śnieg stopniał w pół drogi. Renifer wraca z urlopu za rok.':
+    'The snow melted halfway through. The reindeer is back from leave next year.',
   'Przy brzegu tłok. Łódka przypłynie, gdy zrobi się miejsce.': 'It’s crowded by the bank. The boat will come when there’s room.',
   'Łódka czeka przy brzegu. Oddać suchą.': 'The boat is waiting by the bank. Return it dry.',
   'Wsiądź do pożyczonej łódki': 'Get into the borrowed boat',
@@ -915,7 +916,7 @@ export default {
     'Take a train and check whether it arrives. I won’t board one, I know too much.',
   'Udawaj, że to zwykła podróż. Wzdychaj, patrz w okno, jedz jajko.':
     'Pretend it’s an ordinary journey. Sigh, look out of the window, eat an egg.',
-  'Dojedź pociągiem na stację: {stacja}': 'Take a train to this station: {stacja}',
+  'Dojedź pociągiem na przystanek: {stacja}': 'Take a train to this stop: {stacja}',
   'Dojechał! Do protokołu: „Kołysało, ale czule”.': 'It arrived! For the record: “It swayed, but tenderly”.',
   'Ocena: cztery na pięć. Jajko było twarde.': 'Rating: four out of five. The egg was hard.',
   'Raport tajny. Czytała go już cała kolej.': 'The report is secret. The whole railway has read it.',

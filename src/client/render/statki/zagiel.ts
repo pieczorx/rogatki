@@ -121,13 +121,13 @@ export const ZAGLOWE: Record<string, ProjektStatku> = {
         // Ławki, miecz w skrzyni i rumpel
         for (const f of [0.2, 0.42]) q.box(a.x(f), 0.092, 0, 0.09, 0.016, a.half(f) * 1.86, '#b98a4f', {bottom: true})
         q.box(a.x(0.48), 0.05, 0, 0.24, 0.055, 0.024, '#8a5a33')
-        stick(q, [a.x(0.01), 0.16, 0], [a.x(0.2), 0.17, 0.03], 0.01, '#8a5a33')
+        stick(q, [a.x(0.01), 0.16, 0], [a.x(0.23), 0.18, 0], 0.01, '#8a5a33')
         q.box(a.x(0) - 0.012, -0.1, 0, 0.03, 0.27, 0.016, '#8a5a33')
         q.box(a.x(0.55), 0.052, 0.1, 0.07, 0.06, 0.05, shade('#f07a2a', 1), {taper: 0.8})
         q.cylinder(a.x(0.76), 0.18, 0, 0.012, 0.03, STAL, {sides: 5})
       })
       bandera(a, x, 1.76, 0, 0.13)
-      a.miejsce(a.x(0.2), 0.108, 0.06, {sit: true})
+      a.miejsce(a.x(0.2), 0.108, 0.06, {sit: true, trzyma: [[a.x(0.225), 0.18, 0]]})
         .miejsce(a.x(0.42), 0.108, -0.08, {sit: true})
         .miejsce(a.x(0.42), 0.108, 0.1, {sit: true})
     }
@@ -174,7 +174,12 @@ export const ZAGLOWE: Record<string, ProjektStatku> = {
         beam(q, [a.x(0.04), 0.02, 0], [a.x(0.0), -0.08, 0], 0.012, 0.05, CZERN, {tip: 0.5})
         q.ico(x, 1.03, 0, 0.022, MOSIADZ)
       })
-      a.miejsce(a.x(0.42), 0.036, 0.05)
+      a.miejsce(a.x(0.465), 0.036, 0, {
+        trzyma: [
+          [x - 0.01, 0.2, -0.004],
+          [x - 0.01, 0.155, 0.004]
+        ]
+      })
     }
   },
 
@@ -293,7 +298,7 @@ export const ZAGLOWE: Record<string, ProjektStatku> = {
         }
         lina(q, [a.x(0.02), 0.24, 0], [x, top + 1.98, 0], 0.004, STAL)
         lina(q, [a.x(0.99), 0.3, 0], [x, top + 1.72, 0], 0.004, STAL)
-        stick(q, [a.x(0.01), 0.25, 0], [a.x(0.17), 0.24, 0], 0.012, DREWNO)
+        stick(q, [a.x(0.01), 0.25, 0], [a.x(0.165), 0.24, 0.14], 0.012, DREWNO)
         q.box(a.x(0.32), 0.1, 0, 0.02, 0.24, 0.16, DREWNO)
         // Szuwary zabrane z trzciny i skarpety na relingu
         q.as({season: 'trawa', sway: 0.4}, g => {
@@ -316,7 +321,7 @@ export const ZAGLOWE: Record<string, ProjektStatku> = {
       zaburtowy(a, a.x(0) - 0.05, 0.16, 0.16, 0.8)
       pozycyjne(a, a.x(0.9), 0.27, 0.12, 0.014)
       bandera(a, a.x(0.01), 0.52, -0.2, 0.16, undefined, 0.28)
-      a.miejsce(a.x(0.1), 0.16, 0.2, {sit: true, angle: -0.5})
+      a.miejsce(a.x(0.1), 0.16, 0.2, {sit: true, angle: -0.5, trzyma: [[a.x(0.145), 0.241, 0.122]]})
         .miejsce(a.x(0.24), 0.16, 0.2, {sit: true, angle: -1.57})
         .miejsce(a.x(0.14), 0.16, -0.2, {sit: true, angle: 1.57})
         .miejsce(a.x(0.27), 0.16, -0.2, {sit: true, angle: 1.57})
@@ -392,11 +397,16 @@ export const ZAGLOWE: Record<string, ProjektStatku> = {
         over: 0.03,
         okna: {v: [0.3, 0.84], step: 0.24, gap: 0.015, color: SZYBA_C, lit: 0.9}
       })
-      plyta(s, rzut(-1.14, -0.4, 0.54, 0.54, undefined, [0.08, 0.08]), top - 0.02, 0.03, BIEL)
-      for (const m of [1, -1]) stick(s, [-1.08, 0.26, 0.5 * m], [-1.06, top, 0.48 * m], 0.018, BIEL)
+      // Daszek jest wyżej niż kabina, żeby pod nim stanąć
+      const daszek = 0.655
+      plyta(s, rzut(-1.14, -0.4, 0.54, 0.54, undefined, [0.08, 0.08]), daszek, 0.03, BIEL)
+      for (const m of [1, -1]) {
+        stick(s, [-1.08, 0.26, 0.5 * m], [-1.06, daszek, 0.48 * m], 0.018, BIEL)
+        stick(s, [-0.42, top - 0.02, 0.5 * m], [-0.44, daszek, 0.48 * m], 0.018, BIEL)
+      }
       const x = 0.18
       maszt(s, x, top, 2.5, 0.032, '#dfe3e6')
-      grot(a, x - 0.03, top + 0.2, 2.16, 1.26, {stripe: a.color === '#f4f1e8' ? '#2fb0a8' : a.color, peak: 0.16, bom: '#dfe3e6'})
+      grot(a, x - 0.03, top + 0.26, 2.1, 1.26, {stripe: a.color === '#f4f1e8' ? '#2fb0a8' : a.color, peak: 0.16, bom: '#dfe3e6'})
       fok(a, 1.12, 0.34, 2.2, 0.98, 1.12 - x - 0.05)
       a.bliski(q => {
         for (const m of [1, -1]) {
@@ -426,7 +436,7 @@ export const ZAGLOWE: Record<string, ProjektStatku> = {
         for (const m of [1, -1]) stick(q, [-1.1, 0.27, 0.34 * m], [-1.28, 0.48, 0.34 * m], 0.012, '#dfe3e6')
         ster(q, -0.46, 0.27, 0.42, 0.09, STAL_C)
         q.as({gloss: 0.9}, g => {
-          for (const z of [-0.26, 0.02]) g.box(-0.78, top + 0.012, z, 0.4, 0.012, 0.24, '#2a4a80')
+          for (const z of [-0.26, 0.02]) g.box(-0.78, daszek + 0.03, z, 0.4, 0.012, 0.24, '#2a4a80')
         })
       })
       bandera(a, -1.12, top + 0.28, -0.4, 0.2, undefined, 0.26)

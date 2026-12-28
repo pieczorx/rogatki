@@ -10,8 +10,9 @@ import {kluczZlecenia, prowadz} from '../prowadzenie.ts'
 import {act, actions, openPanel, serverNow, ui} from '../state.ts'
 import Flaga from './Flaga.vue'
 import Ikona from './Ikona.vue'
-import {metry, WYGLAD, ZLECENIE} from './misje.ts'
+import {WYGLAD, ZLECENIE} from './misje.ts'
 import {mojeMiejsce} from './pamiec.ts'
+import {odleglosc} from './slowa.ts'
 import {uklad} from './uklad.ts'
 
 /** Wąskie paski pod celem: wyścig, trwające wydarzenie i wzięte zlecenia. Każdy z postępem w tle. */
@@ -69,7 +70,7 @@ const misje = computed(() => {
       k,
       tresc: trescKroku(m),
       czesc: k.trwa || k.need ? postepKroku(k, teraz.value) : m.step / m.steps.length,
-      gdzie: wKole ? CIEPLO[cieplo(k, x, y)] : cel && cel.far > 3 ? metry(cel.far) : ''
+      gdzie: wKole ? CIEPLO[cieplo(k, x, y)] : cel && cel.far > 3 ? odleglosc(cel.far) : ''
     }
   })
 })
@@ -155,9 +156,7 @@ const wybierzZlecenie = (o: Order): void => wybierz(kluczZlecenia(o.id), 'zlecen
       >
         <Ikona :znak="p.e.kind" />
         <strong>{{ tr(EVENTS[p.e.kind].name) }}</strong>
-        <span class="liczba">{{
-          p.trwa ? minuty(p.e.until - teraz) : tr('za {czas}', {czas: minuty(p.e.from - teraz)})
-        }}</span>
+        <span class="liczba">{{ p.trwa ? minuty(p.e.until - teraz) : tr('za {czas}', {czas: minuty(p.e.from - teraz)}) }}</span>
       </button>
       <button
         v-else-if="p.co === 'misja'"
@@ -191,7 +190,7 @@ const wybierzZlecenie = (o: Order): void => wybierz(kluczZlecenia(o.id), 'zlecen
       <button v-else type="button" class="pasek szklo" :style="{'--czesc': 0}" @click="openPanel({kind: 'misje'})">
         <Ikona znak="misja" />
         <strong>{{ tr('{imie} ma sprawę', {imie: p.m.giver!.name}) }}</strong>
-        <span class="liczba czas">{{ metry(p.far) }}</span>
+        <span class="liczba czas">{{ odleglosc(p.far) }}</span>
       </button>
     </template>
     <button

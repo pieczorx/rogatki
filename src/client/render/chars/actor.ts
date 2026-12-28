@@ -16,7 +16,6 @@ import {
   hitBy,
   idle,
   ride,
-  row,
   run,
   SEATS,
   shout,
@@ -37,6 +36,7 @@ import {CRANK, gearOf, gearTurns, SKATE} from './jednoslady.ts'
 import {CHANNELS, type Place, pointOn, Pose, rig} from './pose.ts'
 import type {Seating} from './seating.ts'
 import {bobber, camera, coffee, fish, paper, phone, put, rod, umbrellas} from './things.ts'
+import {aboard, type Zaloga} from './zaloga.ts'
 
 const {sin, cos, abs, max, min, PI, exp} = Math
 const TAU = PI * 2
@@ -69,9 +69,6 @@ type Once = {
   draw: (p: Pose, t: number, a: Actor) => void
 }
 
-/** Uchwyty wioseł w lewej i prawej dłoni, w polach od miejsca wioślarza: w lewo, w górę, w przód */
-export type Oars = readonly [[number, number, number], [number, number, number]]
-
 /** Co postać robi w tej klatce */
 export interface Doing {
   x: number
@@ -87,13 +84,14 @@ export interface Doing {
   activity?: Activity | null
   /** W pociągu, na ławce, przy wahaczu drezyny */
   seat?: 'siedzi' | 'pompuje' | 'pedaluje' | 'steruje' | 'kieruje' | null
-  oars?: Oars | null
   /** Prędkość pociągu w polach na sekundę */
   haul?: number
   /** Droga drezyny, od której zależy kąt wahacza: ta sama liczba, którą dostaje jej shader */
   road?: number
   /** Stoi po drugiej stronie wahacza */
   half?: boolean
+  /** Na statku: czego trzymają się ręce */
+  deck?: Zaloga | null
   wait?: Wait
   /** Skąd nadjedzie pociąg, względem kierunku ciała */
   track?: number
@@ -127,6 +125,8 @@ const LOOSE = [B.TAIL1, B.TAIL2, B.TAIL3, B.EAR_L, B.EAR_R, B.CAPE1, B.CAPE2, B.
 
 /** Trzyma się czegoś na drezynie, więc rękami rządzi wóz */
 const works = (d: Doing): boolean => !!d.seat && d.seat !== 'siedzi' && d.seat !== 'kieruje'
+/** Dłonie leżą na drążku, wiośle albo sterze, więc nie jadą za kamerą, gdy głowa się rozgląda */
+export const holds = (d: Doing): boolean => works(d) || !!(d.deck?.left ?? d.deck?.right)
 /** Czym wolno wtedy ruszać i w ile sekund ręka wraca na drążek */
 const FREE = [B.HEAD, B.EYES, B.PUPILS, B.LIDS, B.BROW_L, B.BROW_R, B.MOUTH, B.GAPE, B.ARM_R, B.HAND_R, B.FINGERS_R]
 const GRAB = 0.15
@@ -274,23 +274,21 @@ export class Actor {
       ? once.name
       : d.gear
         ? `jazda-${d.gear}`
-        : d.oars
-          ? 'wiosluje'
-          : d.seat
-            ? d.seat
-            : d.swims
-              ? moving
-                ? 'plynie'
-                : 'unosi'
-              : moving
-                ? d.run
-                  ? 'biegnie'
-                  : 'idzie'
-                : d.activity
-                  ? `robi-${d.activity}`
-                  : d.wait
-                    ? `czeka-${d.wait}`
-                    : 'stoi'
+        : d.seat
+          ? d.seat
+          : d.swims
+            ? moving
+              ? 'plynie'
+              : 'unosi'
+            : moving
+              ? d.run
+                ? 'biegnie'
+                : 'idzie'
+              : d.activity
+                ? `robi-${d.activity}`
+                : d.wait
+                  ? `czeka-${d.wait}`
+                  : 'stoi'
     const pose = this.#pose
     if (name !== this.#name) {
       this.#before.copy(pose)
@@ -308,7 +306,6 @@ export class Actor {
       if (d.swims) pose.shift(B.ROOT, 0, -figure.pivot[B.HEAD * 3 + 1]! * 100)
     } else if (d.swims) swim(pose, this.#phase, this.#age, figure, moving)
     else if (d.gear) ride(pose, d.gear, this.#age, this.#wheels / gearOf(d.gear).radius / CRANK, min(1, d.speed / 5), this.#steer, figure)
-    else if (d.oars) row(pose, this.#age, this.seed, d.oars, 100 / this.#size, d.seat !== null, figure)
     else if (d.seat === 'kieruje') steer(pose, this.#age, this.seed, this.#steer)
     else if (d.seat) sit(pose, this.#age, this.seed)
     else if (moving) {
@@ -326,6 +323,8 @@ export class Actor {
       const k = this.#blend
       pose.from(this.#before, k * k * (3 - 2 * k))
     }
+    // Po mieszaniu, bo dłoń ma leżeć na wiośle, a nie dopiero do niego lecieć
+    if (d.deck && !once) aboard(pose, figure, d.deck, {x: d.x, y: d.y, z: d.z, yaw: this.yaw, scale: this.#size}, !!d.seat)
     this.#loose(dt, d)
   }
 
@@ -556,7 +555,7 @@ export class Actor {
     else {
       if (works(d)) arms(scratch.reset(figure.rest), figure, d, this.#size)
       // Prawdziwe łapy wiszą poza kadrem, więc unosimy je bliżej oczu
-      else place.y += 0.1 * this.#size
+      else if (!holds(d)) place.y += 0.1 * this.#size
       rig(cast.data, at, figure.pivot, works(d) ? scratch : this.#pose, place, false, figure.parents)
     }
     ;[this.hand[0], this.hand[1], this.hand[2]] = this.palm()

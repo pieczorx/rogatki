@@ -1049,7 +1049,7 @@ Account.created Account.melded Device.since Device.seen Grafika.bytes Zgloszenie
 Baner.start Baner.ended Zakup.back
 Train.renamed Station.built Station.renamed Station.served Town.renamed
 Town.districts.x Town.districts.y Town.sites Town.offer.with Town.offer.cost Town.offer.at Town.fees Player.watki Hobby.watki
-Statek.hauled.since Statek.hauled.at Statek.sunk Statek.guests.n Statek.guests.from Statek.guests.to Statek.guests.x Statek.guests.y
+Player.deck Statek.left Statek.hauled.since Statek.hauled.at Statek.sunk Statek.guests.n Statek.guests.from Statek.guests.to Statek.guests.x Statek.guests.y
 Statek.cargo.n MisjaKrok.nazwa.id MisjaKrok.punkty.x MisjaKrok.punkty.y MisjaKrok.trwa MisjaKrok.od MisjaKrok.czas MisjaKrok.trasa
 MisjaKrok.tempo MisjaKrok.start MisjaKrok.zwierz.x MisjaKrok.zwierz.y MisjaKrok.wpadki Misja.droga Misja.watek.czesc Misja.watek.z`
 /** Rzecz z numerem gracza schowana w innej rzeczy: łączenie musi zajrzeć także do środka */

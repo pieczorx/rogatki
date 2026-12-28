@@ -368,6 +368,17 @@ describe('czynsz', () => {
     expect(incomeOf(g.game, home)).toBeGreaterThan(withPark)
   })
 
+  it('pierwszy lokator płaci z góry, żeby cel nie kazał czekać pięciu minut na złotówkę z szałasu', () => {
+    const {g, p, t} = start()
+    // Na działce bez gminnych chat, bo te płaciłyby swoje
+    raise(g, p, 'szalas', plotCorner(freePlots(g, t)[0]!))
+    g.run(60, () => !!p.stats.czynsz)
+    expect(p.stats.czynsz).toBe(1)
+    // Zaliczka to nie prezent: następna złotówka wpada dopiero, gdy się uzbiera
+    g.run(120)
+    expect(p.stats.czynsz).toBe(1)
+  })
+
   it('wpada co kwadrans minuty bez gubienia groszy, a nieobecnym czwarta część przy powrocie', () => {
     const {g, p, t} = start()
     for (let i = 0; i < 3; i++) raise(g, p, 'papowka', t)

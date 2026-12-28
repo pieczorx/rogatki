@@ -339,7 +339,7 @@ const TABOR_POLREGIO: readonly Vehicle[] = [
     seats: 22,
     pull: 1,
     comfort: 1.35,
-    joke: 'Mały, zwinny i pełny już na drugiej stacji.',
+    joke: 'Mały, zwinny i pełny już na drugim przystanku.',
     look: look('zespol-nowy', 'skosny', 1.6, 2, POLREGIO, 'skos', {extras: ['pantograf', 'klimatyzator'], sign: 'Kielce'})
   }),
   zespol({
@@ -1187,7 +1187,7 @@ const MUZEUM: readonly Vehicle[] = [
     price: 16_000,
     speed: 11,
     pull: 6,
-    joke: 'Na każdej stacji czeka na zdjęcia dłużej niż na sygnał.',
+    joke: 'Na każdym przystanku czeka na zdjęcia dłużej niż na sygnał.',
     look: look('parowoz', 'oply', 1.7, 1, kolory('#1f4d3a', '#c9a23a', '#1f4d3a', '#24302b'), 'pas', {
       extras: ['komin', 'latarnia', 'flaga']
     })

@@ -11,12 +11,15 @@ import {windAt} from '../../shared/wiatr.ts'
 import {plotAt} from '../../shared/ziemia.ts'
 import {
   akwenOf,
+  BREAKS,
+  breaksIce,
   burnOf,
   farFromHull,
   floatsOn,
-  gangwayOf,
+  gangway,
   HARBOUR,
   heavy,
+  hullGap,
   hullOf,
   isPort,
   mayMove,
@@ -66,6 +69,16 @@ interface Pool {
   at: number
 }
 
+/** Ktoś napiera na statek na kotwicy: od kiedy i gdzie ten wtedy stał */
+interface Jam {
+  since: number
+  x: number
+  y: number
+  last: number
+  /** Kiedy właściciel ostatnio słyszał o holowniku */
+  told: number
+}
+
 export interface Armada {
   crew: Map<number, Set<Player>>
   helms: Map<number, Helm>
@@ -75,6 +88,7 @@ export interface Armada {
   pumps: Map<number, Pump>
   /** `rodzaj|nabrzeże` -> ilu ludzi albo ile towaru czeka; po restarcie nabrzeża są znowu pełne */
   pools: Map<string, Pool>
+  jams: Map<number, Jam>
   view: SeaView
 }
 
@@ -88,6 +102,11 @@ const seaOf = (w: World): SeaView => ({
   biome: (x, y) => w.biome(x, y),
   pier: (x, y) => planksAt(w, x + 0.5, y + 0.5),
   floor: (px, py) => w.gen.height(px, py),
+  broken: (px, py) =>
+    [...w.statekGrid.near(px, py, BREAKS + 1)].some(id => {
+      const s = w.statki.get(id)!
+      return afloat(s) && breaksIce(statekType(s.type)) && Math.hypot(s.x - px, s.y - py) < BREAKS + 1
+    }),
   spis: w.spis
 })
 
@@ -104,12 +123,15 @@ export function armadaOf(g: Game): Armada {
     sinking: new Set(),
     pumps: new Map(),
     pools: new Map(),
+    jams: new Map(),
     view: seaOf(g.world)
   }
   armadas.set(g, a)
   for (const s of g.world.statki.values()) {
     ownStatek(a, s)
     if (s.hauled) a.hauls.add(s)
+    // Serwer zgasł, gdy orkiestra jeszcze grała: statek dotonie teraz
+    if (s.sunk !== undefined && (s.guests || s.cargo || s.sunk + SINK_MS > g.time)) a.sinking.add(s)
   }
   return a
 }
@@ -135,6 +157,7 @@ export function dropStatek(g: Game, s: Statek): void {
   a.owned.get(s.owner)?.delete(s)
   a.hauls.delete(s)
   a.sinking.delete(s)
+  a.jams.delete(s.id)
   g.statkiMoved.delete(s)
   g.statkiChanged.delete(s)
   g.world.removeStatek(s)
@@ -149,32 +172,47 @@ export const afloat = (s: Statek): boolean => !s.hauled && s.sunk === undefined
 /** Dłuższych statków nie ma, więc dalej nie trzeba szukać sąsiadów */
 const LONGEST = 14
 
-function alone(g: Game, type: StatekType, at: Pose, me: Statek | null): boolean {
-  for (const id of g.world.statekGrid.near(at.x, at.y, (LONGEST + type.length) / 2)) {
+/** Statki, które na wodzie leżą bliżej niż `gap` od takiego kadłuba */
+function crowd(g: Game, type: StatekType, at: Pose, me: Statek | null, gap = 0.25): Statek[] {
+  const out: Statek[] = []
+  for (const id of g.world.statekGrid.near(at.x, at.y, (LONGEST + type.length) / 2 + 1)) {
     const s = g.world.statki.get(id)!
     if (s === me || !afloat(s)) continue
     const other = statekType(s.type)
     if (Math.hypot(s.x - at.x, s.y - at.y) > (other.length + type.length) / 2 + 0.6) continue
     const near = (a: StatekType, pa: Pose, b: StatekType, pb: Pose): boolean => {
       const [c, n] = [Math.cos(pa.angle), Math.sin(pa.angle)]
-      return hullOf(a).some(([u, v]) => farFromHull(b, pb, pa.x + c * u - n * v, pa.y + n * u + c * v) < 0.25)
+      return hullOf(a).some(([u, v]) => farFromHull(b, pb, pa.x + c * u - n * v, pa.y + n * u + c * v) < gap)
     }
-    if (near(type, at, other, s) || near(other, s, type, at)) return false
+    if (near(type, at, other, s) || near(other, s, type, at)) out.push(s)
   }
-  return true
+  return out
+}
+
+/** Statek bez sternika albo ze sternikiem, który zasnął: ustępuje miejsca i nie zajmuje portu na zawsze */
+const DOZE_MS = 5000
+const idle = (g: Game, s: Statek): boolean => s.helm === null || g.time - (armadaOf(g).helms.get(s.id)?.at ?? 0) > DOZE_MS
+
+interface Search {
+  me?: Statek | null
+  /** Statki na kotwicy nie liczą się, bo w razie czego odsunie je holownik */
+  tug?: boolean
+  ok?: (at: Pose) => boolean
 }
 
 const HEADINGS = [0, 2, 4, 6, 1, 3, 5, 7].map(n => (n * Math.PI) / 4)
 
 /** Najbliższe wolne miejsce, w którym ten statek naprawdę się zmieści, licząc od nabrzeża */
-export function mooringNear(g: Game, from: Point, type: StatekType, reach: number, me: Statek | null = null): Pose | null {
+export function mooringNear(g: Game, from: Point, type: StatekType, reach: number, o: Search = {}): Pose | null {
   // Najpierw z zapasem od brzegu i dziobem na wodę, żeby odpłynąć samym „naprzód”, a dopiero w ciasnocie na styk
   const out = type.length + 2
-  return moor(g, from, type, reach, me, 0.6, out) ?? moor(g, from, type, reach, me, 0, out) ?? moor(g, from, type, reach, me, 0, 0)
+  return moor(g, from, type, reach, o, 0.6, out) ?? moor(g, from, type, reach, o, 0, out) ?? moor(g, from, type, reach, o, 0, 0)
 }
 
-function moor(g: Game, from: Point, type: StatekType, reach: number, me: Statek | null, spare: number, out: number): Pose | null {
+function moor(g: Game, from: Point, type: StatekType, reach: number, o: Search, spare: number, out: number): Pose | null {
   const {view} = armadaOf(g)
+  const {me = null, tug = false, ok = () => true} = o
+  const alone = (at: Pose): boolean => crowd(g, type, at, me).every(s => tug && idle(g, s))
   const roomy = {...type, id: `${type.id}+${spare}`, length: type.length + spare * 2, width: type.width + spare * 2}
   let spot: Pose | null = null
   nearestTile(from, reach, (x, y) => {
@@ -183,10 +221,10 @@ function moor(g: Game, from: Point, type: StatekType, reach: number, me: Statek 
     if (!water || !floatsOn(type, water)) return false
     for (const angle of HEADINGS) {
       const at = {x: x + 0.5, y: y + 0.5, angle}
-      if (touches(view, roomy, at).n || !alone(g, type, at, me)) continue
+      if (touches(view, roomy, at).n || !ok(at) || !alone(at)) continue
       const [c, s] = [Math.cos(angle), Math.sin(angle)]
       let free = 1
-      const open = (ahead: Pose): boolean => !touches(view, type, ahead).n && alone(g, type, ahead, me)
+      const open = (ahead: Pose): boolean => !touches(view, type, ahead).n && alone(ahead)
       while (free <= out && open({x: at.x + c * free, y: at.y + s * free, angle})) free++
       if (free <= out) continue
       spot = at
@@ -202,9 +240,130 @@ const middle = (b: Building): Point => {
   return {x: b.x + half, y: b.y + half}
 }
 
-/** Miejsce do cumowania przy budynku portu */
-export const berthAt = (g: Game, b: Building, type: StatekType, me: Statek | null = null): Pose | null =>
-  mooringNear(g, middle(b), type, Math.ceil(buildingType(b.type).size / 2 + type.length / 2 + 10), me)
+const berthReach = (b: Building, type: StatekType): number => Math.ceil(buildingType(b.type).size / 2 + type.length / 2 + 10)
+
+/** Miejsce do cumowania przy budynku portu. Gdy ktoś zastawił cały port, to i tak się znajdzie, a resztę robi `makeRoom`. */
+export function berthAt(g: Game, b: Building, type: StatekType, me: Statek | null = null): Pose | null {
+  const find = (tug: boolean): Pose | null => mooringNear(g, middle(b), type, berthReach(b, type), {me, tug})
+  return find(false) ?? find(true)
+}
+
+const waters = new WeakMap<Building, Map<string, boolean>>()
+
+/** Czy przy tym porcie jest woda dla takiego statku. Teren się nie zmienia, więc wystarczy sprawdzić raz. */
+export function hasWater(g: Game, b: Building, type: StatekType): boolean {
+  const known = waters.get(b) ?? new Map<string, boolean>()
+  waters.set(b, known)
+  let has = known.get(type.id)
+  if (has === undefined) {
+    const {view} = armadaOf(g)
+    const wet = (x: number, y: number): boolean => {
+      const water = inWorld(x, y) ? akwenOf(view.kind(x, y)) : null
+      return !!water && floatsOn(type, water)
+    }
+    known.set(type.id, (has = nearestTile(middle(b), berthReach(b, type), wet) !== null))
+  }
+  return has
+}
+
+// --- Ciasnota ---
+
+/** Pól na sekundę: równy z równym, a mniejszy większego wolniej, ale zawsze choć trochę */
+const SHOVE = 0.9
+const TOUCH = 0.12
+/** Tyle od miejsca, w którym właściciel zostawił statek, wolno go odsunąć */
+const LEASH = 10
+const TOW = 28
+/** Kto przez tyle czasu nie ustąpił ani o tyle pól, ten nie ma dokąd i przychodzi holownik */
+const TUG_MS = 4000
+const GIVES = 0.6
+const TUG_NEWS_MS = 10 * 60_000
+
+const bulk = (t: StatekType): number => t.length * t.width
+
+/** Przestawia statek z całą załogą, także wtedy, gdy sternik śpi */
+function shift(g: Game, s: Statek, at: Pose): void {
+  s.angle = at.angle
+  placeStatek(g, s, at.x, at.y)
+  for (const q of crewOn(g, s)) g.carry(q, at.x, at.y)
+  const h = armadaOf(g).helms.get(s.id)
+  if (h) g.tell(h.player, {x: at.x, y: at.y})
+  g.statkiMoved.add(s)
+}
+
+/** Kto opiera się o statek na kotwicy, ten go powoli odsuwa */
+function shove(g: Game, s: Statek, type: StatekType, dt: number): void {
+  const {view} = armadaOf(g)
+  for (const id of g.world.statekGrid.near(s.x, s.y, (LONGEST + type.length) / 2 + 1)) {
+    const o = g.world.statki.get(id)!
+    if (o === s || !afloat(o) || !idle(g, o)) continue
+    const other = statekType(o.type)
+    if (Math.hypot(s.x - o.x, s.y - o.y) > (other.length + type.length) / 2 + 1) continue
+    const {gap, nx, ny} = hullGap(other, o, type, s)
+    if (gap > TOUCH) continue
+    o.left ??= [o.x, o.y]
+    const step = SHOVE * clamp(Math.sqrt(bulk(type) / bulk(other)), 0.2, 1.4) * dt
+    const [stuck, jammed] = [touches(view, other, o).n, crowd(g, other, o, o, 0).filter(q => q !== s).length]
+    // Najpierw prosto od burty, potem coraz bardziej w tę stronę, w którą i tak już wystaje
+    const side = Math.cos(s.angle) * (o.y - s.y) - Math.sin(s.angle) * (o.x - s.x) < 0 ? -1 : 1
+    ;[0, 0.5, 1.1, 1.5, -0.5, -1.1, -1.5].some(a => {
+      const [c, n] = [Math.cos(a), Math.sin(a) * side]
+      const at = {x: o.x + (nx * c - ny * n) * step, y: o.y + (nx * n + ny * c) * step, angle: o.angle}
+      if (Math.hypot(at.x - o.left![0], at.y - o.left![1]) > LEASH || touches(view, other, at).n > stuck) return false
+      if (crowd(g, other, at, o, 0).filter(q => q !== s).length > jammed) return false
+      shift(g, o, at)
+      return true
+    })
+    press(g, s, type, o, other)
+  }
+}
+
+/** Kto przez dłuższą chwilę nie ustąpił, tego holownik stawia tam, gdzie nikomu nie wadzi */
+function press(g: Game, s: Statek, type: StatekType, o: Statek, other: StatekType): void {
+  const {jams} = armadaOf(g)
+  const now = {since: g.time, x: o.x, y: o.y, last: g.time}
+  const jam = jams.get(o.id)
+  if (!jam || g.time - jam.last > 1500 || Math.hypot(o.x - jam.x, o.y - jam.y) > GIVES) {
+    jams.set(o.id, {told: -Infinity, ...jam, ...now})
+    return
+  }
+  jam.last = g.time
+  if (g.time - jam.since < TUG_MS) return
+  Object.assign(jam, now)
+  const [c, n] = [Math.cos(s.angle), Math.sin(s.angle)].map(v => v * (s.v < 0 ? -1 : 1)) as [number, number]
+  // Za rufą tego, kto napiera, albo dość daleko w bok od jego kursu
+  tow(g, o, at => {
+    const [dx, dy] = [at.x - s.x, at.y - s.y]
+    const behind = dx * c + dy * n < -(type.length + other.length) / 2 - 0.3
+    return behind || Math.abs(dy * c - dx * n) > (type.width + other.length) / 2 + 0.6
+  })
+}
+
+function tow(g: Game, o: Statek, ok: (at: Pose) => boolean): boolean {
+  const {jams} = armadaOf(g)
+  const [x, y] = (o.left ??= [o.x, o.y])
+  const spot = mooringNear(g, o, statekType(o.type), TOW, {me: o, ok: at => Math.hypot(at.x - x, at.y - y) < TOW && ok(at)})
+  if (!spot) return false
+  shift(g, o, spot)
+  showStatek(g, o)
+  g.out.chunk(chunkAt(o.x, o.y), 'efekt', {t: 'chlup', x: o.x, y: o.y})
+  const jam = jams.get(o.id)
+  if (jam && g.time - jam.told < TUG_NEWS_MS) return true
+  jams.set(o.id, {since: g.time, x: o.x, y: o.y, last: g.time, told: g.time})
+  const owner = g.world.players.get(o.owner)
+  if (owner) tellLater(g, owner, msg('Holownik przestawił {statek} kawałek dalej. Mandatu nie wypisał.', {statek: o.name}))
+  return true
+}
+
+/** Odholowuje statki na kotwicy, które stoją tam, gdzie zaraz stanie inny */
+export function makeRoom(g: Game, type: StatekType, at: Pose, me: Statek | null = null): void {
+  const [c, n] = [Math.cos(at.angle), Math.sin(at.angle)]
+  for (const o of crowd(g, type, at, me)) {
+    const other = statekType(o.type)
+    // Nie tam, gdzie stanie nowy, i nie przed jego dziób
+    tow(g, o, q => [0, 1, 2].every(k => hullGap(other, q, type, {...at, x: at.x + c * k * 2, y: at.y + n * k * 2}).gap > 0.3))
+  }
+}
 
 /** Od burty do ściany budynku */
 export function quayFar(b: Building, s: Statek): number {
@@ -230,27 +389,25 @@ export function getOn(g: Game, p: Player, s: Statek): void {
   if (s.helm === null && s.owner === p.id) {
     s.helm = p.id
     s.v = 0
+    delete s.left
     a.helms.set(s.id, {player: p, at: g.time, stride: 0.5, most: 0, pace: 0, gone: 0, measured: g.time, told: s.fuel})
   }
+  const ashore = chunkAt(p.x, p.y)
   g.carry(p, s.x, s.y)
   g.tell(p, {statek: s.id})
   g.showPlayer(p)
+  // Paczki z kawałków mapy przychodzą w dowolnej kolejności: spóźniona wieść z brzegu zdejmowała gracza z pokładu
+  if (ashore !== chunkAt(p.x, p.y)) g.out.chunk(ashore, 'gracze', [g.playerInfo(p)])
   showStatek(g, s)
 }
 
 /** Gdzie zejść: najpierw suchą nogą, a gdy nie ma jak, to do wody przy burcie */
-function gangway(g: Game, s: Statek): Point | null {
-  const type = statekType(s.type)
-  const [c, n] = [Math.cos(s.angle), Math.sin(s.angle)]
+function exit(g: Game, s: Statek, dry: boolean): Point | null {
   let wet: Point | null = null
-  for (let far = 0.35; far < gangwayOf(type) + 0.8; far += 0.5) {
-    for (const [u, v] of hullOf(type)) {
-      const [a, b] = v ? [u, v + Math.sign(v) * far] : [u + Math.sign(u) * far, 0]
-      const q = {x: s.x + c * a - n * b, y: s.y + n * a + c * b}
-      if (g.world.blocked(Math.floor(q.x), Math.floor(q.y))) continue
-      if (g.canStand(q.x, q.y)) return q
-      if (!wet && v && g.canSwim(q.x, q.y)) wet = q
-    }
+  for (const {side, ...q} of gangway(statekType(s.type), s)) {
+    if (g.world.blocked(Math.floor(q.x), Math.floor(q.y))) continue
+    if (g.canStand(q.x, q.y)) return q
+    if (!dry && !wet && side && g.canSwim(q.x, q.y)) wet = q
   }
   return wet
 }
@@ -259,25 +416,45 @@ function gangway(g: Game, s: Statek): Point | null {
 export function getOff(g: Game, p: Player, to: Point | null = null): void {
   const a = armadaOf(g)
   const s = g.world.statki.get(p.statek ?? -1)
-  a.pumps.delete(p.id)
+  stopPump(g, p)
   p.statek = null
   g.tell(p, {statek: null})
   if (!s) return
   a.crew.get(s.id)?.delete(p)
+  // Kogo kapitan zostawił samego na środku morza, tego szalupa odwozi na brzeg
+  const lost = s.helm === null && s.owner !== p.id
   if (s.helm === p.id) anchor(g, s)
-  const spot = to ?? gangway(g, s) ?? shore(g, s.x, s.y) ?? homeOf(g, p)
+  const near = to ?? exit(g, s, lost)
+  const spot = near ?? shore(g, s.x, s.y) ?? homeOf(g, p)
   g.teleport(p, spot.x, spot.y)
+  if (lost && !near) g.toast(p, 'Kapitan zniknął, więc szalupa odwiozła na brzeg.')
 }
 
 function anchor(g: Game, s: Statek): void {
   s.helm = null
   s.v = 0
+  s.left = [s.x, s.y]
+  g.world.touch('statek', s)
   armadaOf(g).helms.delete(s.id)
   showStatek(g, s)
 }
 
 /** Kto wychodzi z gry na pokładzie, ten schodzi, a statek zostaje na kotwicy */
-export const leaveStatek = (g: Game, p: Player): void => getOff(g, p)
+export function leaveStatek(g: Game, p: Player): void {
+  const {statek} = p
+  getOff(g, p)
+  if (statek !== null) p.deck = statek
+}
+
+/** Zerwane połączenie na środku morza to nie skok za burtę */
+export function returnToDeck(g: Game, p: Player): void {
+  const s = g.world.statki.get(p.deck ?? -1)
+  delete p.deck
+  if (!s || !afloat(s) || p.statek !== null) return
+  const mine = s.owner === p.id
+  if (!mine && (!g.world.players.get(s.owner)?.friends.includes(p.id) || crewOn(g, s).length >= statekType(s.type).seats)) return
+  getOn(g, p, s)
+}
 
 // --- Ster ---
 
@@ -291,7 +468,7 @@ function sendBack(g: Game, p: Player, s: Statek, h: Helm): void {
 
 /** Położenie statku z przeglądarki tego, kto stoi za sterem */
 export function steerStatek(g: Game, p: Player, x: number, y: number, angle: number, v: number): void {
-  const {helms, view, pumps} = armadaOf(g)
+  const {helms, view} = armadaOf(g)
   const s = g.world.statki.get(p.statek!)
   const h = s && helms.get(s.id)
   if (!s || !h || h.player !== p || !afloat(s)) return
@@ -337,11 +514,15 @@ export function steerStatek(g: Game, p: Player, x: number, y: number, angle: num
     if (plotAt(ox, oy) !== plotAt(x, y)) g.explore(q)
   }
   g.statkiMoved.add(s)
+  shove(g, s, type, Math.min(dt, 0.25))
   if (Math.abs(h.told - s.fuel) > 0.02 || (s.fuel === 0 && h.told > 0)) {
     h.told = s.fuel
     g.statkiChanged.add(s)
   }
-  if (move > 0.05) pumps.delete(p.id)
+  if (move > 0.05) {
+    delete s.left
+    stopPump(g, p)
+  }
 }
 
 export const paceOf = (g: Game, s: Statek): number => armadaOf(g).helms.get(s.id)?.pace ?? 0
@@ -417,8 +598,17 @@ const PUMP_TICKS = 5
 /** Pełny bak od zera; wielki statek ma też grubszy wąż */
 const FILL_SECONDS = 14
 
-/** Koniec tankowania: właściciel stanowiska dostaje swoją część */
-export function finishPump(g: Game, p: Player, pump: Pump): void {
+/** Koniec tankowania: właściciel stanowiska dostaje swoją część; false = nikt nie tankował */
+export function stopPump(g: Game, p: Player): boolean {
+  const {pumps} = armadaOf(g)
+  const pump = pumps.get(p.id)
+  if (!pump) return false
+  pumps.delete(p.id)
+  payStand(g, p, pump)
+  return true
+}
+
+function payStand(g: Game, p: Player, pump: Pump): void {
   const {stand: b} = pump
   const owner = b.owner === null || b.owner === p.id ? undefined : g.world.players.get(b.owner)
   const share = Math.round(pump.share)
@@ -435,15 +625,14 @@ function stepPumps(g: Game): void {
     const type = statekType(s.type)
     if (!p || p.statek !== s.id || !g.world.buildings.has(b.id) || !docked(b, s)) {
       pumps.delete(id)
-      if (p) finishPump(g, p, pump)
+      if (p) payStand(g, p, pump)
       continue
     }
     const part = Math.min(1 - s.fuel, (PUMP_TICKS / 10 / FILL_SECONDS) * (buildingType(b.type).fast ?? 1))
     const price = refuelCost(type, part, marginFor(b, p.id))
     if (p.money < pump.owed + price) {
-      pumps.delete(id)
+      stopPump(g, p)
       g.toast(p, 'Karta odrzucona. Brakuje pieniędzy.', 'zle')
-      finishPump(g, p, pump)
       continue
     }
     s.fuel = Math.min(1, s.fuel + part)
@@ -458,9 +647,8 @@ function stepPumps(g: Game): void {
     g.world.touch('statek', s)
     showStatek(g, s)
     if (s.fuel < 1) continue
-    pumps.delete(id)
+    stopPump(g, p)
     g.toast(p, msg('Do pełna: {ile:zl}', {ile: pump.paid}), 'dobrze')
-    finishPump(g, p, pump)
   }
 }
 
@@ -487,13 +675,15 @@ function arrive(g: Game, s: Statek): void {
   const {to, at} = s.hauled!
   const type = statekType(s.type)
   const b = g.world.buildings.get(to)
-  const spot = (b && berthAt(g, b, type, s)) ?? mooringNear(g, {x: at[0], y: at[1]}, type, 30, s)
+  const spot = (b && berthAt(g, b, type, s)) ?? mooringNear(g, {x: at[0], y: at[1]}, type, 30, {me: s})
   delete s.hauled
   armadaOf(g).hauls.delete(s)
   // Port zniknął razem z wodą wokół niego: statek nigdy nie odjechał
   if (spot) {
+    makeRoom(g, type, spot, s)
     s.angle = spot.angle
     placeStatek(g, s, spot.x, spot.y)
+    s.left = [spot.x, spot.y]
   }
   g.world.touch('statek', s)
   showStatek(g, s)

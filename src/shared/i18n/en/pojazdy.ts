@@ -67,7 +67,7 @@ export default {
     'Goes to Hel, which is a beach, with a hundred windbreaks and a ticketless flamingo.',
   'Elf Kieszonkowy': 'Pocket-Sized Elf',
   'Pesa 34WE (EN96)': 'Pesa 34WE (EN96)',
-  'Mały, zwinny i pełny już na drugiej stacji.': 'Small, nimble and full by the second station.',
+  'Mały, zwinny i pełny już na drugim przystanku.': 'Small, nimble and full by the second stop.',
   'Impuls Zakupowy': 'Impulse Buy',
   'Newag 36WEa (EN63A)': 'Newag 36WEa (EN63A)',
   'Miał być rozsądny kompromis, ale akurat świecił na wystawie.':
@@ -252,7 +252,7 @@ export default {
   'Pije wodę hektolitrami, a mimo to wciąż ma suchy humor.': 'Drinks water by the tonne and still has a dry sense of humour.',
   'Piękna Helena': 'Helen of Steam',
   'Fablok Pm36': 'Fablok Pm36',
-  'Na każdej stacji czeka na zdjęcia dłużej niż na sygnał.': 'The face that delayed a thousand trains. Everybody wants a photo.',
+  'Na każdym przystanku czeka na zdjęcia dłużej niż na sygnał.': 'The face that delayed a thousand trains. Everybody wants a photo.',
   'Hrabina Para': 'Lady Puffington',
   Pt47: 'Pt47',
   'Gwiżdże na wszystkich, ale robi to z klasą.': 'Whistles at everyone, but does it with class.',

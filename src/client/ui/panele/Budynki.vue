@@ -20,6 +20,7 @@ import Bilet from '../Bilet.vue'
 import {daje, POLKI, type Polka, skad, towarMalymi} from '../budynki.ts'
 import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
+import Rzecz from '../Rzecz.vue'
 import {kwota, liczba} from '../slowa.ts'
 import {uklad} from '../uklad.ts'
 
@@ -155,7 +156,7 @@ const etykieta = (b: BuildingType): string => {
       <h3>{{ tr('Co robią twoje pociągi z towarem') }}</h3>
       <div class="wybor" role="group" :aria-label="tr('Co robią twoje pociągi z towarem')">
         <button type="button" :aria-pressed="!ui.me?.hoard" @click="act({t: 'sklad-z-kolei', on: false})">
-          {{ tr('Sprzedają na stacji') }}
+          {{ tr('Sprzedają na przystanku') }}
         </button>
         <button type="button" :aria-pressed="ui.me?.hoard" @click="act({t: 'sklad-z-kolei', on: true})">{{ tr('Zwożą do składu') }}</button>
       </div>
@@ -176,9 +177,15 @@ const etykieta = (b: BuildingType): string => {
           >
             <span class="okno niebo"><Model :budynek="b.id" :szer="uklad.ciasno ? 104 : 150" :wys="uklad.ciasno ? 84 : 118" /></span>
             <strong>{{ tr(b.name) }}</strong>
-            <span v-if="b.materials" class="skrzynie" :aria-label="tr('Materiały zwiezione w {n}%', {n: zwiezione(b)})">
-              <i v-for="m in materialy(b)" :key="m.g" :style="{'--jest': m.ma / m.trzeba, '--kolor': GOODS[m.g].color}" />
-              <b class="liczba">{{ zwiezione(b) }}%</b>
+            <span
+              v-if="materialy(b).some(m => m.ma > 0)"
+              class="skrzynie"
+              :aria-label="tr('Materiały zwiezione w {n}%', {n: zwiezione(b)})"
+            >
+              <template v-for="m in materialy(b)" :key="m.g">
+                <Rzecz :towar="m.g" :wys="26" />
+                <i :style="{'--jest': m.ma / m.trzeba, '--kolor': GOODS[m.g].color}" />
+              </template>
             </span>
             <span v-if="b.level > poziom" class="poziom"><Ikona znak="klodka" /> {{ tr('poziom {n}', {n: b.level}) }}</span>
             <span v-else class="cena liczba" :class="{drogi: b.price! > kasa}">{{ kwota(b.price!) }}</span>
@@ -347,11 +354,6 @@ strong {
   height: 11px;
   border: 2px solid var(--druk);
   background: linear-gradient(90deg, var(--kolor) calc(var(--jest) * 100%), var(--linia) 0);
-}
-
-.skrzynie b {
-  margin-left: 4px;
-  font: 720 17px/0.8 var(--napis);
 }
 
 .materialy i,

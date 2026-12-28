@@ -118,7 +118,8 @@ export function stepRent(g: Game, _dt: number): void {
     const income = totalIncome(g, p.id)
     g.tell(p, {income: Math.round(income)})
     p.owed += (income * RENT_SECONDS) / 60
-    const paid = Math.floor(p.owed)
+    // Szałas zbiera na złotówkę pięć minut, a na pierwszy czynsz czeka się z założonymi rękami: pierwszy lokator płaci z góry
+    const paid = Math.max(Math.floor(p.owed), income > 0 && !p.stats.czynsz ? 1 : 0)
     if (paid < 1) continue
     p.owed -= paid
     g.earn(p, paid)
@@ -147,5 +148,5 @@ export function greet(g: Game, p: Player): void {
   for (const text of p.news.splice(0)) g.toast(p, text, 'info')
   let ending = 0
   for (const plot of g.world.land.get(p.id) ?? []) if (canRenew(g.world.parcel(plot)!.until, g.time)) ending++
-  if (ending) g.toast(p, msg('Kończą się akty własności: {n}. Kliknij swoją działkę i przedłuż.', {n: ending}), 'zle')
+  if (ending) g.toast(p, msg('Kończą się akty własności: {n}. Stań na swojej działce i przedłuż.', {n: ending}), 'zle')
 }

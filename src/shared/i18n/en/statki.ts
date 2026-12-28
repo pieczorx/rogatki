@@ -19,6 +19,7 @@ export default {
   'Nabrzeże: ludzie i towar': 'Quay: people and cargo',
   'Ognia! Na niby.': 'Fire! Just pretending.',
   'Zejdź z pokładu': 'Go ashore',
+  'Skocz do wody': 'Jump overboard',
 
   // Pulpit
   'w.##węzły': 'kn',
@@ -45,7 +46,12 @@ export default {
 
   // Pogoda na pulpicie
   'Lód trzeszczy, załoga udaje, że to kra': 'The ice is cracking. The crew insists that is the plan.',
-  'Skute lodem. Do wiosny pływa tylko lodołamacz.': 'Frozen in. Until spring, only an icebreaker is going anywhere.',
+  'Lód trzyma. Zejdź i zamów lawetę albo poczekaj na lodołamacz.':
+    'Stuck in the ice. Get off and order a lorry, or wait for an icebreaker.',
+  'Lodołamacz toruje drogę. Trzymaj się blisko.': 'An icebreaker is clearing the way. Stay close.',
+  'Za niski most: {a} m, a {co} ma {b} m': 'Low bridge: {a} m, and {co} is {b} m tall',
+  'Dalej za płytko. To statek na morze.': 'Too shallow from here on. This one is made for the sea.',
+  'Dalej za płytko. To statek na jezioro.': 'Too shallow from here on. This one is made for lakes.',
   'Sztorm: w bufecie latają talerze': 'Gale: the buffet plates have taken flight',
   'Sztorm: {co} się modli': 'Gale: {co} is praying',
   'Śnieżyca: pokład sam się nie odśnieży': 'Blizzard: that deck will not shovel itself',
@@ -110,8 +116,8 @@ export default {
   'Wyślij lawetą': 'Send by lorry',
   'goście nie zmieszczą się na lawecie': 'the guests will not fit on the lorry',
   'Własne tory łączą oba porty. Lawetą byłoby {cena}.': 'Your own tracks link both harbours. By lorry it would be {cena}.',
-  'Własna stacja przy obu portach i tor między nimi obniżą cenę do jednej piątej.':
-    'Your own station at both harbours and a track between them cut the price to a fifth.',
+  'Własny przystanek przy obu portach i tor między nimi obniżą cenę do jednej piątej.':
+    'Your own stop at both harbours and a track between them cut the price to a fifth.',
   'Statek na platformie. Jedzie własnym torem.': 'The ship is on a flat wagon, riding your own rails.',
   'Statek na lawecie. Damy znać, gdy dojedzie.': 'The ship is on the lorry. We will shout when it arrives.',
   'Laweta nie znalazła portu. {statek} czeka tam, skąd ruszył.':
@@ -173,5 +179,8 @@ export default {
   'W ładowni jest już inny towar': 'There is other cargo in the hold',
   'Ładownia pełna': 'The hold is full',
   'Ładownia jest pusta': 'The hold is empty',
-  'Na tym statku najgroźniejszy jest kucharz': 'The most dangerous thing on this ship is the cook'
+  'Na tym statku najgroźniejszy jest kucharz': 'The most dangerous thing on this ship is the cook',
+  'Najpierw sprzedaj towar z ładowni': 'Sell the cargo in the hold first',
+  'Kapitan zniknął, więc szalupa odwiozła na brzeg.': 'The captain has vanished, so a lifeboat took you ashore.',
+  'Holownik przestawił {statek} kawałek dalej. Mandatu nie wypisał.': 'A tug moved {statek} a little further along. No fine, just a look.'
 } satisfies Dict

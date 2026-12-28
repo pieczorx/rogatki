@@ -7,10 +7,10 @@ import {prowadz} from '../../prowadzenie.ts'
 import {act, actions, openPanel, serverNow, ui} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
-import {metry, WYGLAD} from '../misje.ts'
+import {WYGLAD} from '../misje.ts'
 import {mojeMiejsce} from '../pamiec.ts'
 import Pewne from '../Pewne.vue'
-import {liczba} from '../slowa.ts'
+import {liczba, odleglosc} from '../slowa.ts'
 import Tor from '../Tor.vue'
 import Twarz from '../Twarz.vue'
 import {uklad} from '../uklad.ts'
@@ -74,7 +74,7 @@ function pokaz(m: Misja): void {
               <span v-if="m.until" class="czas" :class="{malo: m.until - teraz < 30_000}"
                 ><Ikona znak="zegar" /> {{ czas(m.until - teraz) }}</span
               >
-              <span v-if="daleko(m) > 2">{{ metry(daleko(m)) }}</span>
+              <span v-if="daleko(m) > 2">{{ odleglosc(daleko(m)) }}</span>
               <span>{{ liczba(m.money) }} zł</span>
             </span>
             <div class="guziki">
@@ -101,7 +101,7 @@ function pokaz(m: Misja): void {
           </div>
           <footer class="liczba">
             <button type="button" class="gdzie" :title="tr('Pokaż')" @click="actions.lookAt(m.giver!.x, m.giver!.y)">
-              <Ikona znak="mapa" /> {{ metry(far) }}
+              <Ikona znak="mapa" /> {{ odleglosc(far) }}
             </button>
             <b>{{ liczba(m.money) }} zł</b>
             <button type="button" class="guzik pelny" :disabled="pelno" :data-start="i === 0 || undefined" @click="biore(m.id)">

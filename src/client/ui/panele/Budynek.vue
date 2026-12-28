@@ -83,7 +83,7 @@ const okolica = computed((): {id: NazwaBryly; nazwa: string; jest: boolean}[] =>
   return [
     {id: 'nastroj', nazwa: tr('park'), jest: o.park},
     {id: 'sklep', nazwa: tr('sklep'), jest: o.sklep},
-    {id: 'stacja', nazwa: tr('stacja'), jest: o.stacja},
+    {id: 'stacja', nazwa: tr('przystanek'), jest: o.stacja},
     {id: 'kurort', nazwa: tr('cud'), jest: o.cud}
   ]
 })
@@ -95,7 +95,7 @@ const rada = computed(() => {
   const brak = okolica.value.find(o => !o.jest)?.id
   if (brak === 'nastroj') return tr('Park w pobliżu podniósłby czynsz.')
   if (brak === 'sklep') return tr('Sklep w pobliżu podniósłby czynsz.')
-  return brak === 'stacja' ? tr('Stacja w pobliżu podniosłaby czynsz.') : null
+  return brak === 'stacja' ? tr('Przystanek w pobliżu podniósłby czynsz.') : null
 })
 
 const skutek = computed(() => typ.value?.effect && say(effectText(typ.value.effect)))
