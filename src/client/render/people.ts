@@ -1,23 +1,27 @@
 import {BufferAttribute, BufferGeometry, type Camera, DirectionalLight, Mesh, MeshBasicMaterial, type Scene, type Sprite} from 'three'
+import {RUN_SPEED, WALK_SPEED} from '../../shared/balance.ts'
 import type {Look} from '../../shared/characters.ts'
 import {DX, DY} from '../../shared/geo.ts'
 import type {Effect} from '../../shared/protocol.ts'
+import {PERSON_TALL} from '../../shared/skala.ts'
 import {titleOf} from '../../shared/titles.ts'
 import {isRock, isWater} from '../../shared/worldgen.ts'
 import {party} from '../party.ts'
 import {ui} from '../state.ts'
 import {type Walker, world} from '../world.ts'
-import {Actor, type Doing} from './chars/actor.ts'
+import {Actor, BODY, type Doing} from './chars/actor.ts'
 import {Bits} from './chars/bits.ts'
 import {Cast} from './chars/cast.ts'
 import {Crowd} from './chars/crowd.ts'
 import {known, lookKey} from './chars/figure.ts'
 import {type Seating, seatOf} from './chars/seating.ts'
 import {hatch, put} from './chars/things.ts'
+import {Rings} from './chars/rings.ts'
 import {label, setLabel} from './labels.ts'
 import {lamps} from './lamps.ts'
+import {depthAt, WATER_LEVEL} from './water.ts'
 
-const {hypot, atan2, sin, cos, min, max, exp, PI} = Math
+const {hypot, atan2, abs, sin, cos, min, max, exp, PI} = Math
 
 /** Miejsce w pociągu: punkt na torze, kierunek jazdy i wysokość dachu */
 export interface Seat {
@@ -38,6 +42,9 @@ interface Puppet {
   speed: number
   /** Kiedy ostatnio poleciała łza, nutka albo kurz */
   puff: number
+  /** Na lądzie, brodzi po dnie czy płynie; przy zmianie wysokość dochodzi płynnie o `drop` */
+  footing: 'lad' | 'brod' | 'woda' | null
+  drop: number
   lastX: number
   lastY: number
 }
@@ -66,6 +73,11 @@ export class People {
   /** 0 = widać całą postać, 1 = kamera siedzi w jej głowie */
   inside = 0
   #eyes = 0
+  /** Czyjejś postaci nie widać, bo właśnie zbiera się do kupy */
+  gone: number | null = null
+  /** Ktoś wpadł do wody; siła 0-1 */
+  splashed: (x: number, y: number, force: number) => void = () => {}
+  readonly #rings: Rings
   /** Miejsce w pociągu dla pasażera, licząc od czoła; podaje je ten, kto rysuje pociągi */
   ride: (train: number, behind: number) => Seat | null = () => null
 
@@ -73,6 +85,7 @@ export class People {
     this.#scene = scene
     this.#cast = new Cast(scene)
     this.#crowd = new Crowd(this.#cast)
+    this.#rings = new Rings(scene)
     // Pusty trójkąt, który zawsze się rysuje: podgląda kamerę, żeby nie liczyć ludzi poza kadrem
     const geometry = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(9), 3))
     this.#probe = new Mesh(geometry, new MeshBasicMaterial({colorWrite: false, depthWrite: false}))
@@ -89,6 +102,11 @@ export class People {
 
   get crowd(): Crowd {
     return this.#crowd
+  }
+
+  /** W którą stronę patrzy gracz */
+  yawOf(id: number): number {
+    return this.#puppets.get(id)?.actor.yaw ?? 0
   }
 
   /** Ilu ludzi jest teraz na scenie; do zdjęć i testów */
@@ -121,6 +139,8 @@ export class People {
         title: null,
         speed: 0,
         puff: 0,
+        footing: null,
+        drop: 0,
         lastX: w.x,
         lastY: w.y
       }
@@ -147,6 +167,8 @@ export class People {
     const cast = this.#cast
     // Kamera nisko nad ziemią to widok z oczu albo zza pleców
     this.#eyes += ((this.#crowd.low ? 1 : 0) - this.#eyes) * min(1, dt * 6)
+    // Z daleka postać rośnie, ale wolniej niż napisy: ma być widoczna, a nie większa od domu
+    const big = 1 + max(0, min(0.7, (grow - 0.9) * 0.5)) * (1 - this.#eyes)
     this.#tick(dt)
     cast.begin()
     this.#crowd.prepare()
@@ -165,6 +187,8 @@ export class People {
       const mine = w.info.id === me
       const p = this.#puppet(w, w.info.look)
       const {doing: d, actor} = p
+      d.scale = w.info.riding === null ? big : 1
+      d.swims = false
       let seat: Seat | null = null
       let roof: number | null = null
       if (w.info.riding !== null) {
@@ -187,7 +211,7 @@ export class People {
       const hidden = inside > HEAD
       if (hidden) d.yaw = yaw + PI
       if (hidden) actor.yaw = d.yaw!
-      const visible = this.#crowd.sees(d.x, d.y, d.z)
+      const visible = w.info.id !== this.gone && this.#crowd.sees(d.x, d.y, d.z)
       const far = this.#crowd.far(d.x, d.y, d.z)
       d.far = far > 40
       d.lite = far > this.#crowd.detail * 1.7
@@ -197,8 +221,8 @@ export class People {
       cast.dim = far > this.#crowd.shade
       if (visible || hidden) {
         if (!hidden || !seat) actor.draw(cast, d)
-        if (hidden && !seat) actor.paws(cast, d)
-        if (seat && !hidden && roof !== null) put(cast, hatch(), {x: seat.x, y: seat.z + roof, z: seat.y, yaw: actor.yaw})
+        if (hidden && !seat && !d.swims) actor.paws(cast, d)
+        if (seat && !hidden && roof !== null) put(cast, hatch(), {x: seat.x, y: seat.z + roof, z: seat.y, yaw: actor.yaw, scale: BODY})
       }
       this.#extras(p, dt, far)
 
@@ -210,15 +234,16 @@ export class People {
       if (!named) return
       // Z góry napis rośnie z odległością kamery, a z bliska trzyma stały rozmiar na ekranie
       const eyes = this.#eyes
-      const tall = 0.29 * grow * (1 - eyes) + max(0.05, min(0.5, far * 0.034)) * eyes
-      const top = d.y + actor.figure.top + (d.gear ? 0.12 : 0) + (seat ? 0.05 : 0) + tall * 0.55
+      const tall = 0.25 * grow * (1 - eyes) + max(0.05, min(0.5, far * 0.034)) * eyes
+      const top = d.y + actor.top + (d.gear ? 0.12 * BODY * big : 0) + 0.03 + tall * 0.55
       this.#write(p.name, d.x, top + (p.title ? tall * 0.55 : 0), d.z, tall)
       if (p.title) this.#write(p.title, d.x, top - tall * 0.05, d.z, tall * 0.62)
     })
     for (const id of this.#puppets.keys()) if (!shown.has(id)) this.#remove(id)
-    this.#crowd.update(dt, focusX, focusY)
+    this.#crowd.update(dt, focusX, focusY, big)
     this.#bits.update(dt)
     this.#bits.draw(cast, yaw)
+    this.#rings.update(dt)
     cast.end(dt)
   }
 
@@ -235,7 +260,8 @@ export class People {
       w.x = this.self.x
       w.y = this.self.y
     } else {
-      const ease = 1 - exp(-dt * 11)
+      // Pociąg wyrzucił kogoś do domu albo fala na brzeg: bez przejazdu przez pół mapy
+      const ease = hypot(w.tx - w.x, w.ty - w.y) > 5 ? 1 : 1 - exp(-dt * 11)
       w.x += (w.tx - w.x) * ease
       w.y += (w.ty - w.y) * ease
       moving = hypot(w.tx - w.x, w.ty - w.y) > 0.03
@@ -249,16 +275,58 @@ export class People {
     p.speed += ((moving ? min(9, speed) : 0) - p.speed) * (1 - exp(-dt * (moving ? 10 : 22)))
     const {gear, activity} = w.info
     d.x = w.x
-    d.y = world.ground(w.x, w.y)
+    d.y = this.#level(p, w, dt)
     d.z = w.y
     d.seat = null
     d.speed = moving ? max(0.4, p.speed) : p.speed > 0.25 ? p.speed : 0
-    d.run = !gear && ((mine ? this.self.run : w.run) || p.speed > 5.4) && p.speed > 2
-    d.gear = gear ?? null
+    d.run = !gear && !d.swims && ((mine ? this.self.run : w.run) || p.speed > (WALK_SPEED + RUN_SPEED) / 2) && p.speed > WALK_SPEED * 0.7
+    d.gear = d.swims ? null : (gear ?? null)
     d.activity = moving ? null : (activity ?? null)
     if (moving && hypot(dx, dy) > dt * 0.3) d.yaw = atan2(dx, dy)
     d.water = d.activity === 'lowi' ? this.#water(p, w, mine) : null
     if (d.water) d.yaw = atan2(d.water.x - d.x, d.water.z - d.z)
+  }
+
+  /** Wysokość stóp, a u pływaka tafla wody. Przy brzegu, gdzie jest płytko, brodzi się po dnie. */
+  #level(p: Puppet, w: Walker, dt: number): number {
+    const {doing: d, actor} = p
+    let level = world.ground(w.x, w.y)
+    let footing: Puppet['footing'] = 'lad'
+    if (world.swims(w.x, w.y)) {
+      const deep = depthAt(w.x, w.y)
+      d.swims = deep > actor.top * 0.45
+      footing = d.swims ? 'woda' : 'brod'
+      level = d.swims ? WATER_LEVEL : WATER_LEVEL - deep
+    }
+    if (p.footing && p.footing !== footing) {
+      p.drop += d.y - p.drop - level
+      // Skok przez pół mapy to nie skok do wody
+      if (abs(p.drop) > 0.6) p.drop = 0
+      if (footing === 'woda') this.splash(w.x, w.y, min(1, 0.45 + p.speed * 0.15))
+    }
+    p.footing = footing
+    p.drop *= exp(-dt * 8)
+    return level + p.drop
+  }
+
+  /** Kropla po kropli i kręgi: skok do wody, a z większą siłą fala */
+  splash(x: number, y: number, force: number): void {
+    const n = Math.round(8 + force * 14)
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * PI * 2 + Math.random()
+      const v = (0.35 + Math.random() * 0.6) * (0.6 + force)
+      this.#bits.add('kropla', x + cos(a) * 0.06, WATER_LEVEL, y + sin(a) * 0.06, {
+        vx: cos(a) * v,
+        vz: sin(a) * v,
+        vy: (1.1 + Math.random() * 1.3) * (0.7 + force * 0.6),
+        fall: 6,
+        life: 0.45 + force * 0.25 + Math.random() * 0.2,
+        size: 0.7 + Math.random() * force
+      })
+    }
+    this.#rings.add(x, y, 0.35 + force * 0.5)
+    this.#rings.add(x, y, 0.2 + force * 0.25)
+    this.splashed(x, y, force)
   }
 
   /** Gdzie pływa spławik: własny zna wędka, a cudzy to najbliższa woda przed postacią */
@@ -283,7 +351,7 @@ export class People {
     const {doing: d, actor} = p
     d.x = w.x = w.tx = p.lastX = s.x
     d.z = w.y = w.ty = p.lastY = s.y
-    d.y = s.z + place.floor - (place.how === 'pompuje' ? 0 : actor.figure.seat) - (place.how === 'dach' ? 0.13 : 0)
+    d.y = s.z + place.floor - (place.how === 'pompuje' ? 0 : actor.seat) - (place.how === 'dach' ? 0.13 * BODY : 0)
     d.yaw = PI / 2 - s.angle + (place.back ? PI : 0)
     d.speed = p.speed = 0
     d.seat = place.how === 'dach' ? 'siedzi' : place.how
@@ -314,42 +382,62 @@ export class People {
     p.puff += dt
     const at = (kind: Parameters<Bits['add']>[0], up: number, side: number, o: Parameters<Bits['add']>[4]): void =>
       this.#bits.add(kind, d.x + cos(actor.yaw) * side, d.y + up, d.z - sin(actor.yaw) * side, o)
-    const {top, eye} = actor.figure
+    const {top, eye} = actor
     switch (actor.doing) {
+      case 'plynie':
+        if (p.puff < 0.34) break
+        p.puff = 0
+        this.#rings.add(d.x + sin(actor.yaw) * top * 0.4, d.z + cos(actor.yaw) * top * 0.4, 0.3)
+        if (far < 30)
+          this.#bits.add('kropla', d.x - sin(actor.yaw) * top * 0.4, d.y, d.z - cos(actor.yaw) * top * 0.4, {
+            vx: (Math.random() - 0.5) * 0.4,
+            vz: (Math.random() - 0.5) * 0.4,
+            vy: 0.7 + Math.random() * 0.4,
+            fall: 6,
+            life: 0.3,
+            size: 0.7
+          })
+        break
+      case 'unosi':
+        if (p.puff < 1.1) break
+        p.puff = 0
+        this.#rings.add(d.x, d.z, 0.26)
+        break
       case 'gest-spi':
         if (p.puff > 1.5) {
           p.puff = 0
-          at('zet', top * 0.8, -0.12, {vy: 0.22, vx: 0.05, life: 2.4, size: 0.9})
+          at('zet', top * 0.8, -0.08, {vy: 0.22, vx: 0.05, life: 2.4, size: 0.7})
         }
         break
       case 'gest-placze':
         if (p.puff > 0.13) {
           p.puff = 0
           const side = Math.random() < 0.5 ? 1 : -1
-          at('lza', eye, side * 0.1, {
-            vx: cos(actor.yaw) * side * 0.5 + sin(actor.yaw) * 0.3,
-            vz: -sin(actor.yaw) * side * 0.5 + cos(actor.yaw) * 0.3,
-            vy: 0.9,
+          at('lza', eye, side * 0.065, {
+            vx: cos(actor.yaw) * side * 0.4 + sin(actor.yaw) * 0.25,
+            vz: -sin(actor.yaw) * side * 0.4 + cos(actor.yaw) * 0.25,
+            vy: 0.7,
             fall: 5,
-            life: 0.55
+            life: 0.45,
+            size: 0.7
           })
         }
         break
       case 'gest-tanczy':
         if (p.puff > 0.55) {
           p.puff = 0
-          at('nuta', top * 0.9, Math.random() < 0.5 ? 0.2 : -0.2, {vy: 0.4, life: 1.3, size: 0.9})
+          at('nuta', top * 0.9, Math.random() < 0.5 ? 0.13 : -0.13, {vy: 0.4, life: 1.3, size: 0.7})
         }
         break
       case 'trafienie':
         if (p.puff > 0.28) {
           p.puff = 0
           const a = Math.random() * 6
-          this.#bits.add('gwiazda', d.x + cos(a) * 0.17, d.y + top + 0.03, d.z + sin(a) * 0.17, {life: 0.6, vy: 0.1, size: 0.9})
+          this.#bits.add('gwiazda', d.x + cos(a) * 0.11, d.y + top + 0.02, d.z + sin(a) * 0.11, {life: 0.6, vy: 0.1, size: 0.7})
         }
         break
       case 'biegnie':
-        if (actor.step && far < 26) at('kurz', 0.03, (Math.random() - 0.5) * 0.12, {vy: 0.25, life: 0.4, size: 0.7 + Math.random() * 0.5})
+        if (actor.step && far < 26) at('kurz', 0.02, (Math.random() - 0.5) * 0.08, {vy: 0.2, life: 0.4, size: 0.45 + Math.random() * 0.35})
     }
   }
 
@@ -385,13 +473,13 @@ export class People {
     const {doing: d, actor} = p
     for (let i = 0; i < many; i++) {
       const a = (i / many) * PI * 2
-      this.#bits.add(kind, d.x, d.y + actor.figure.top * 0.8, d.z, {
+      this.#bits.add(kind, d.x, d.y + actor.top * 0.8, d.z, {
         vx: cos(a) * 0.7,
         vz: sin(a) * 0.7,
         vy: 1.6 + Math.random() * 0.5,
         fall: 3.2,
         life: 1.1,
-        size: 1.1
+        size: 0.85
       })
     }
   }
@@ -405,8 +493,10 @@ export class People {
     const fly = (): void => {
       const target = e.hit === null ? undefined : this.#puppets.get(e.hit)
       const ground = world.ground(e.tx, e.ty)
-      const to: [number, number, number] = target ? [target.doing.x, target.doing.y + 0.34, target.doing.z] : [e.tx, ground + 0.03, e.ty]
-      const from: [number, number, number] = p ? p.actor.hand : [e.x, world.ground(e.x, e.y) + 0.45, e.y]
+      const to: [number, number, number] = target
+        ? [target.doing.x, target.doing.y + target.actor.top * 0.62, target.doing.z]
+        : [e.tx, ground + 0.03, e.ty]
+      const from: [number, number, number] = p ? p.actor.hand : [e.x, world.ground(e.x, e.y) + PERSON_TALL, e.y]
       this.#bits.throwIt(e.what, from, to, () => {
         this.#bits.splash(e.what, to[0], to[1], to[2], ground)
         target?.actor.hit()

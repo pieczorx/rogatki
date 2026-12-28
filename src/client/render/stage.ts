@@ -57,7 +57,7 @@ export class Stage {
   readonly #goal = new Vector3()
   yaw = Math.PI * 0.25
   #yaw = this.yaw
-  distance = 22
+  distance = 16
   #distance = 60
   tilt = 0.8
   /** Wysokość terenu, żeby kamera wspięła się nad górę, zamiast wjechać w skałę */

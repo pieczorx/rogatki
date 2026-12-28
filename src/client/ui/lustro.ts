@@ -12,7 +12,7 @@ import {
   WebGLRenderer
 } from 'three'
 import type {Look} from '../../shared/characters.ts'
-import {Actor, type Doing} from '../render/chars/actor.ts'
+import {Actor, BODY, type Doing} from '../render/chars/actor.ts'
 import {Cast} from '../render/chars/cast.ts'
 import type {Trick} from '../render/chars/moves.ts'
 import {env} from '../render/env.ts'
@@ -48,7 +48,7 @@ export class Lustro {
   readonly #camera = new PerspectiveCamera(24, 1, 0.1, 20)
   readonly #cast = new Cast(this.#scene)
   readonly #actor: Actor
-  readonly #doing: Doing = {x: 0, y: 0, z: 0, speed: 0, yaw: 0}
+  readonly #doing: Doing = {x: 0, y: 0, z: 0, speed: 0, yaw: 0, scale: 1 / BODY}
   readonly #sun = new DirectionalLight('#fff1d6', 2.7)
   readonly #box: HTMLElement
   #width = 0

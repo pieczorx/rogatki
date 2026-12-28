@@ -23,7 +23,7 @@ import type {
 } from '../shared/protocol.ts'
 import {TILE_RECORD, VIEW} from '../shared/protocol.ts'
 import type {TileView} from '../shared/rail.ts'
-import {frozenAt, standable} from '../shared/seasons.ts'
+import {frozenAt, standable, swimmable} from '../shared/seasons.ts'
 import {type Deposit, isRock, isWater, Terrain, WorldGen} from '../shared/worldgen.ts'
 import {type LandView, plotAt, plotCorner} from '../shared/ziemia.ts'
 import {serverNow} from './state.ts'
@@ -379,7 +379,7 @@ export class ClientWorld implements TileView, LandView {
     const x = Math.floor(px)
     const y = Math.floor(py)
     const kind = this.kind(x, y)
-    if (isWater(kind)) return this.rail(x, y) || this.tram(x, y) || this.road(x, y) ? 0.14 : -0.25
+    if (isWater(kind)) return this.rail(x, y) || this.tram(x, y) || this.road(x, y) || this.bridge(x, y) ? 0.14 : -0.25
     if (isRock(kind) && (this.rail(x, y) || this.tram(x, y))) return 0.7
     const u = px - x
     const v = py - y
@@ -398,7 +398,15 @@ export class ClientWorld implements TileView, LandView {
     const kind = this.kind(x, y)
     // Dom omija się bokiem, ale tor i droga są wolne nawet pod przystankiem
     if (this.#occupied.has(tileKey(x, y)) && !isWater(kind) && !isRock(kind)) return false
-    return standable(kind, track, road, frozenAt(serverNow()))
+    return this.bridge(x, y) !== undefined || standable(kind, track, road, frozenAt(serverNow()))
+  }
+
+  /** Czy tu się płynie; ta sama reguła co `canSwim` na serwerze */
+  swims(px: number, py: number): boolean {
+    const x = Math.floor(px)
+    const y = Math.floor(py)
+    if (!isWater(this.kind(x, y)) || !inWorld(x, y) || !this.#tile(x, y) || this.bridge(x, y)) return false
+    return swimmable(this.kind(x, y), this.rail(x, y) | this.tram(x, y), this.road(x, y), frozenAt(serverNow()))
   }
 
   townAt(x: number, y: number): TownInfo | undefined {
