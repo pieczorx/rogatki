@@ -538,7 +538,8 @@ export class Grass {
       !world.rail(x, y) &&
       !world.tram(x, y) &&
       !world.road(x, y) &&
-      !world.blocked(x, y)
+      !world.blocked(x, y) &&
+      !world.roofed(x, y)
     let spot: Spot | null = null
     if (open) {
       const town = world.townAt(x, y) !== undefined

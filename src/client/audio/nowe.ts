@@ -1,30 +1,7 @@
 /**
  * Nazwy zarezerwowane dla dźwięków, które dopiero powstają. Wolno je już grać: dopóki nie ma pliku, jest cisza.
- * Gdy plik trafi do names.ts, nazwa stąd znika.
+ * Gdy plik trafi do names.ts, nazwa stąd znika. Dziś wszystkie mają już swoje pliki.
  */
-export type NowyDzwiek =
-  | 'czolowka'
-  | 'szczatki'
-  | 'rozjechany'
-  | 'dzwonek-sklepu'
-  | 'sms'
-  | 'telefon'
-  | 'drzwi-auta'
-  | 'zgasl'
-  | 'mandat'
-  | 'mlotek'
-  | 'burzenie'
-  | 'semafor'
-  | 'pukanie'
+export type NowyDzwiek = never
 
-export type NowaPetla =
-  | 'silnik'
-  | 'silnik-sportowy'
-  | 'silnik-elektryczny'
-  | 'syrena'
-  | 'plywanie'
-  | 'tankowanie'
-  | 'ladowanie'
-  | 'dzwig'
-  | 'dzungla'
-  | 'pustynia'
+export type NowaPetla = never

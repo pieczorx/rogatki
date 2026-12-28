@@ -22,6 +22,7 @@ import {cellsOf} from '../shared/obrys.ts'
 import type {Layer, TileView} from '../shared/rail.ts'
 import {type Deposit, type Terrain, type Village, VILLAGE_REACH, WorldGen} from '../shared/worldgen.ts'
 import {type LandView, plotAt} from '../shared/ziemia.ts'
+import {moveToNewWorld, WORLD_VERSION} from './migracja.ts'
 import type {Changes, Kind, Store} from './store.ts'
 import {
   type Auto,
@@ -172,9 +173,10 @@ export class World implements TileView, LandView {
 
   constructor(store: Store, seed = 2026) {
     this.store = store
+    if (moveToNewWorld(store)) console.log('Nowe zasady, nowa mapa: gracze zostają, stary świat leży w pliku obok bazy')
     const saved = store.meta('ziarno')
     this.gen = new WorldGen(saved === null ? seed : Number(saved))
-    if (saved === null) this.#meta.ziarno = String(seed)
+    if (saved === null) Object.assign(this.#meta, {ziarno: String(seed), swiat: String(WORLD_VERSION)})
     this.#nextId = Number(store.meta('id') ?? 1)
     const spawn = store.meta('start')
     this.spawnTown = spawn ? Number(spawn) : null

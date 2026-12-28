@@ -80,7 +80,7 @@ export interface Candidate {
 }
 
 /** Które pętle naprawdę grają: najgłośniejsze, najwyżej tyle naraz i najwyżej tyle jednego rodzaju */
-export function pickLoops(loops: readonly Candidate[], perName: number, total: number): Set<number> {
+export function pickLoops(loops: readonly Candidate[], perName: (name: string) => number, total: number): Set<number> {
   const order = loops.map((l, i) => ({i, name: l.name, rank: l.level * (l.live ? 1.35 : 1)})).filter(l => l.rank > 0.012)
   order.sort((a, b) => b.rank - a.rank)
   const count = new Map<string, number>()
@@ -88,7 +88,7 @@ export function pickLoops(loops: readonly Candidate[], perName: number, total: n
   for (const l of order) {
     if (picked.size >= total) break
     const n = count.get(l.name) ?? 0
-    if (n >= perName) continue
+    if (n >= perName(l.name)) continue
     count.set(l.name, n + 1)
     picked.add(l.i)
   }

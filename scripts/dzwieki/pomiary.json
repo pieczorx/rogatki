@@ -32,6 +32,19 @@
     "jasnosc": 1723,
     "ok": true
   },
+  "bagno.mp3": {
+    "nazwa": "bagno",
+    "dl": 12.7,
+    "lufs": -32.4,
+    "szczyt": 0.696,
+    "tp": -22.0,
+    "kb": 151.9,
+    "proba": 0,
+    "jasnosc": 972,
+    "ok": true,
+    "petla": 12.6981,
+    "szew": 0.86
+  },
   "bocian.mp3": {
     "nazwa": "bocian",
     "dl": 1.28,
@@ -109,6 +122,61 @@
     "jasnosc": 2050,
     "ok": true
   },
+  "burzenie-1.mp3": {
+    "nazwa": "burzenie",
+    "dl": 2.48,
+    "lufs": -17.4,
+    "szczyt": 0.3,
+    "tp": -5.4,
+    "kb": 29.9,
+    "proba": 0,
+    "jasnosc": 507,
+    "ok": true
+  },
+  "burzenie-2.mp3": {
+    "nazwa": "burzenie",
+    "dl": 2.2,
+    "lufs": -17.6,
+    "szczyt": 0.04,
+    "tp": -7.9,
+    "kb": 26.5,
+    "proba": 0,
+    "jasnosc": 542,
+    "ok": true
+  },
+  "czolowka-1.mp3": {
+    "nazwa": "czolowka",
+    "dl": 2.79,
+    "lufs": -15.4,
+    "szczyt": 0.388,
+    "tp": -2.9,
+    "kb": 33.5,
+    "proba": 0,
+    "jasnosc": 680,
+    "ok": true
+  },
+  "czolowka-2.mp3": {
+    "nazwa": "czolowka",
+    "dl": 2.8,
+    "lufs": -15.5,
+    "szczyt": 0.339,
+    "tp": -5.4,
+    "kb": 33.5,
+    "proba": 0,
+    "jasnosc": 666,
+    "ok": true
+  },
+  "czolowka-3.mp3": {
+    "nazwa": "czolowka",
+    "dl": 2.83,
+    "lufs": -15.5,
+    "szczyt": 0.408,
+    "tp": -4.5,
+    "kb": 33.8,
+    "proba": 0,
+    "jasnosc": 665,
+    "ok": true
+  },
   "deszcz.mp3": {
     "nazwa": "deszcz",
     "dl": 9.79,
@@ -147,6 +215,28 @@
     "ok": true,
     "petla": 4.8045,
     "szew": 0.95
+  },
+  "drzwi-auta-1.mp3": {
+    "nazwa": "drzwi-auta",
+    "dl": 0.58,
+    "lufs": -21.5,
+    "szczyt": 0.081,
+    "tp": -5.0,
+    "kb": 7.6,
+    "proba": 0,
+    "jasnosc": 361,
+    "ok": true
+  },
+  "drzwi-auta-2.mp3": {
+    "nazwa": "drzwi-auta",
+    "dl": 0.58,
+    "lufs": -21.4,
+    "szczyt": 0.099,
+    "tp": -5.9,
+    "kb": 7.6,
+    "proba": 0,
+    "jasnosc": 405,
+    "ok": true
   },
   "drzwi-otworz.mp3": {
     "nazwa": "drzwi-otworz",
@@ -192,6 +282,32 @@
     "jasnosc": 1372,
     "ok": true
   },
+  "dzungla.mp3": {
+    "nazwa": "dzungla",
+    "dl": 14.67,
+    "lufs": -32.4,
+    "szczyt": 12.329,
+    "tp": -22.2,
+    "kb": 175.0,
+    "proba": 0,
+    "jasnosc": 2224,
+    "ok": true,
+    "petla": 14.6673,
+    "szew": 0.44
+  },
+  "dzwig.mp3": {
+    "nazwa": "dzwig",
+    "dl": 4.3,
+    "lufs": -27.5,
+    "szczyt": 0.762,
+    "tp": -14.4,
+    "kb": 53.5,
+    "proba": 0,
+    "jasnosc": 1645,
+    "ok": true,
+    "petla": 4.3032,
+    "szew": 0.73
+  },
   "dzwon.mp3": {
     "nazwa": "dzwon",
     "dl": 4.89,
@@ -223,6 +339,17 @@
     "kb": 13.3,
     "proba": 0,
     "jasnosc": 5619,
+    "ok": true
+  },
+  "dzwonek-sklepu.mp3": {
+    "nazwa": "dzwonek-sklepu",
+    "dl": 1.42,
+    "lufs": -23.5,
+    "szczyt": 0.034,
+    "tp": -18.1,
+    "kb": 17.5,
+    "proba": 1,
+    "jasnosc": 3967,
     "ok": true
   },
   "dzwonek-tramwaju-1.mp3": {
@@ -836,6 +963,19 @@
     "jasnosc": 464,
     "ok": true
   },
+  "ladowanie.mp3": {
+    "nazwa": "ladowanie",
+    "dl": 1.61,
+    "lufs": -31.4,
+    "szczyt": 0.756,
+    "tp": -22.8,
+    "kb": 22.0,
+    "proba": 0,
+    "jasnosc": 110,
+    "ok": true,
+    "petla": 1.61,
+    "szew": 0.94
+  },
   "las.mp3": {
     "nazwa": "las",
     "dl": 18.35,
@@ -928,6 +1068,30 @@
     "jasnosc": 292,
     "ok": true
   },
+  "mandat.mp3": {
+    "nazwa": "mandat",
+    "dl": 1.26,
+    "lufs": -20.4,
+    "szczyt": 0.984,
+    "tp": -15.1,
+    "kb": 15.5,
+    "proba": 0,
+    "jasnosc": 2279,
+    "ok": true
+  },
+  "mewy.mp3": {
+    "nazwa": "mewy",
+    "dl": 13.88,
+    "lufs": -32.4,
+    "szczyt": 9.13,
+    "tp": -22.2,
+    "kb": 165.7,
+    "proba": 0,
+    "jasnosc": 1513,
+    "ok": true,
+    "petla": 13.8772,
+    "szew": 0.58
+  },
   "miasto.mp3": {
     "nazwa": "miasto",
     "dl": 19.11,
@@ -940,6 +1104,39 @@
     "ok": true,
     "petla": 19.1079,
     "szew": 0.31
+  },
+  "mlotek-1.mp3": {
+    "nazwa": "mlotek",
+    "dl": 0.7,
+    "lufs": -22.5,
+    "szczyt": 0.017,
+    "tp": -2.2,
+    "kb": 9.0,
+    "proba": 0,
+    "jasnosc": 2112,
+    "ok": true
+  },
+  "mlotek-2.mp3": {
+    "nazwa": "mlotek",
+    "dl": 0.71,
+    "lufs": -22.4,
+    "szczyt": 0.023,
+    "tp": -2.6,
+    "kb": 9.0,
+    "proba": 0,
+    "jasnosc": 2006,
+    "ok": true
+  },
+  "mlotek-3.mp3": {
+    "nazwa": "mlotek",
+    "dl": 0.7,
+    "lufs": -22.4,
+    "szczyt": 0.021,
+    "tp": -2.6,
+    "kb": 9.0,
+    "proba": 0,
+    "jasnosc": 2268,
+    "ok": true
   },
   "most-1.mp3": {
     "nazwa": "most",
@@ -1044,6 +1241,19 @@
     "jasnosc": 8077,
     "ok": true
   },
+  "plywanie.mp3": {
+    "nazwa": "plywanie",
+    "dl": 2.32,
+    "lufs": -28.4,
+    "szczyt": 0.989,
+    "tp": -16.7,
+    "kb": 30.1,
+    "proba": 0,
+    "jasnosc": 2544,
+    "ok": true,
+    "petla": 2.3181,
+    "szew": 0.96
+  },
   "pomidor-1.mp3": {
     "nazwa": "pomidor",
     "dl": 0.49,
@@ -1123,6 +1333,74 @@
     "petla": 3.6,
     "szew": 1.0
   },
+  "pukanie-1.mp3": {
+    "nazwa": "pukanie",
+    "dl": 0.74,
+    "lufs": -24.4,
+    "szczyt": 0.208,
+    "tp": -11.6,
+    "kb": 9.3,
+    "proba": 0,
+    "jasnosc": 390,
+    "ok": true
+  },
+  "pukanie-2.mp3": {
+    "nazwa": "pukanie",
+    "dl": 0.74,
+    "lufs": -24.4,
+    "szczyt": 0.406,
+    "tp": -10.2,
+    "kb": 9.3,
+    "proba": 0,
+    "jasnosc": 302,
+    "ok": true
+  },
+  "pustynia.mp3": {
+    "nazwa": "pustynia",
+    "dl": 14.93,
+    "lufs": -32.4,
+    "szczyt": 11.702,
+    "tp": -22.1,
+    "kb": 178.1,
+    "proba": 0,
+    "jasnosc": 1102,
+    "ok": true,
+    "petla": 14.929,
+    "szew": 0.46
+  },
+  "rozjechany-1.mp3": {
+    "nazwa": "rozjechany",
+    "dl": 1.26,
+    "lufs": -18.4,
+    "szczyt": 0.127,
+    "tp": -7.1,
+    "kb": 15.5,
+    "proba": 0,
+    "jasnosc": 1999,
+    "ok": true
+  },
+  "rozjechany-2.mp3": {
+    "nazwa": "rozjechany",
+    "dl": 1.18,
+    "lufs": -18.4,
+    "szczyt": 0.111,
+    "tp": -5.7,
+    "kb": 14.7,
+    "proba": 0,
+    "jasnosc": 1909,
+    "ok": true
+  },
+  "rozjechany-3.mp3": {
+    "nazwa": "rozjechany",
+    "dl": 1.22,
+    "lufs": -18.4,
+    "szczyt": 0.178,
+    "tp": -5.1,
+    "kb": 14.9,
+    "proba": 0,
+    "jasnosc": 2091,
+    "ok": true
+  },
   "ryba-1.mp3": {
     "nazwa": "ryba",
     "dl": 1.05,
@@ -1178,6 +1456,56 @@
     "jasnosc": 1704,
     "ok": true
   },
+  "semafor.mp3": {
+    "nazwa": "semafor",
+    "dl": 0.22,
+    "lufs": -29.3,
+    "szczyt": 0.031,
+    "tp": -9.0,
+    "kb": 3.4,
+    "proba": 0,
+    "jasnosc": 4350,
+    "ok": true
+  },
+  "silnik-elektryczny.mp3": {
+    "nazwa": "silnik-elektryczny",
+    "dl": 2.54,
+    "lufs": -31.4,
+    "szczyt": 1.573,
+    "tp": -24.5,
+    "kb": 32.7,
+    "proba": 0,
+    "jasnosc": 262,
+    "ok": true,
+    "petla": 2.5357,
+    "szew": 0.83
+  },
+  "silnik-sportowy.mp3": {
+    "nazwa": "silnik-sportowy",
+    "dl": 3.6,
+    "lufs": -27.4,
+    "szczyt": 3.237,
+    "tp": -18.4,
+    "kb": 45.3,
+    "proba": 0,
+    "jasnosc": 665,
+    "ok": true,
+    "petla": 3.6,
+    "szew": 0.87
+  },
+  "silnik.mp3": {
+    "nazwa": "silnik",
+    "dl": 2.4,
+    "lufs": -28.4,
+    "szczyt": 0.444,
+    "tp": -19.1,
+    "kb": 31.3,
+    "proba": 0,
+    "jasnosc": 600,
+    "ok": true,
+    "petla": 2.4,
+    "szew": 1.0
+  },
   "smiech-1.mp3": {
     "nazwa": "smiech",
     "dl": 1.47,
@@ -1198,6 +1526,17 @@
     "kb": 19.7,
     "proba": 0,
     "jasnosc": 2954,
+    "ok": true
+  },
+  "sms.mp3": {
+    "nazwa": "sms",
+    "dl": 0.95,
+    "lufs": -23.5,
+    "szczyt": 0.137,
+    "tp": -16.0,
+    "kb": 11.9,
+    "proba": 0,
+    "jasnosc": 2853,
     "ok": true
   },
   "sniezka-1.mp3": {
@@ -1244,6 +1583,52 @@
     "jasnosc": 948,
     "ok": true
   },
+  "syrena.mp3": {
+    "nazwa": "syrena",
+    "dl": 3.3,
+    "lufs": -24.4,
+    "szczyt": 0.504,
+    "tp": -18.4,
+    "kb": 41.7,
+    "proba": 0,
+    "jasnosc": 895,
+    "ok": true,
+    "petla": 3.3006,
+    "szew": 0.96
+  },
+  "szczatki-1.mp3": {
+    "nazwa": "szczatki",
+    "dl": 1.34,
+    "lufs": -20.5,
+    "szczyt": 0.109,
+    "tp": -11.6,
+    "kb": 16.6,
+    "proba": 0,
+    "jasnosc": 1131,
+    "ok": true
+  },
+  "szczatki-2.mp3": {
+    "nazwa": "szczatki",
+    "dl": 1.41,
+    "lufs": -20.4,
+    "szczyt": 0.086,
+    "tp": -11.3,
+    "kb": 17.2,
+    "proba": 0,
+    "jasnosc": 1174,
+    "ok": true
+  },
+  "szczatki-3.mp3": {
+    "nazwa": "szczatki",
+    "dl": 1.29,
+    "lufs": -20.5,
+    "szczyt": 0.115,
+    "tp": -11.4,
+    "kb": 15.8,
+    "proba": 0,
+    "jasnosc": 1024,
+    "ok": true
+  },
   "szlaban-trzask-1.mp3": {
     "nazwa": "szlaban-trzask",
     "dl": 1.18,
@@ -1264,6 +1649,30 @@
     "kb": 13.3,
     "proba": 0,
     "jasnosc": 2046,
+    "ok": true
+  },
+  "tankowanie.mp3": {
+    "nazwa": "tankowanie",
+    "dl": 2.6,
+    "lufs": -29.5,
+    "szczyt": 0.413,
+    "tp": -17.5,
+    "kb": 33.5,
+    "proba": 0,
+    "jasnosc": 490,
+    "ok": true,
+    "petla": 2.6,
+    "szew": 0.9
+  },
+  "telefon.mp3": {
+    "nazwa": "telefon",
+    "dl": 1.63,
+    "lufs": -22.4,
+    "szczyt": 0.062,
+    "tp": -16.0,
+    "kb": 19.7,
+    "proba": 0,
+    "jasnosc": 1898,
     "ok": true
   },
   "tor-1.mp3": {
@@ -1538,6 +1947,19 @@
     "jasnosc": 3465,
     "ok": true
   },
+  "wulkan.mp3": {
+    "nazwa": "wulkan",
+    "dl": 14.36,
+    "lufs": -32.4,
+    "szczyt": 8.702,
+    "tp": -22.1,
+    "kb": 171.3,
+    "proba": 0,
+    "jasnosc": 100,
+    "ok": true,
+    "petla": 14.3605,
+    "szew": 0.37
+  },
   "wycieraczki.mp3": {
     "nazwa": "wycieraczki",
     "dl": 1.68,
@@ -1639,6 +2061,17 @@
     "kb": 12.1,
     "proba": 0,
     "jasnosc": 765,
+    "ok": true
+  },
+  "zgasl.mp3": {
+    "nazwa": "zgasl",
+    "dl": 1.79,
+    "lufs": -21.4,
+    "szczyt": 0.12,
+    "tp": -11.3,
+    "kb": 21.7,
+    "proba": 0,
+    "jasnosc": 478,
     "ok": true
   }
 }

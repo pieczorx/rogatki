@@ -26,7 +26,7 @@ Co odróżnia dobrą bryłę od nudnego pudełka:
 | Piętro | 0.5; parter ze sklepem 0.58 |
 | Dom | 0.75–0.85 pola, 1–1.4 wysokości; kamienica 1.9–2.6; blok 3–4; wieżowiec 6–11 |
 | Pojazd szynowy | 0.5 szeroki, 0.62 wysoki nad główką szyny |
-| Auto | 0.6 × 0.29 × 0.26; autobus 1.1 × 0.32 × 0.36 |
+| Auto | zwykłe 0.6 × 0.26 × 0.23, maluch 0.43, terenówka 0.32 wysokości; autobus 1.17 × 0.39 × 0.48, tir 1.51 |
 | Jezdnia | 0.58 na dwa pasy, chodnik po 0.19 z każdej strony |
 | Latarnia | 0.95 |
 | Drzewo | 0.8–2.2, krzak 0.25–0.45 |
@@ -54,7 +54,7 @@ Funkcja modelu jest czysta (te same argumenty, ten sam kształt) i trzyma wynik 
 
 **Jeden materiał `WORLD`** na wszystko. Własny materiał tylko tam, gdzie się bez niego nie da (woda, trawa w tysiącach kopii). Własny shader czyta wspólne zmienne z `render/env.ts` i musi obsłużyć mgłę. Świateł Three.js nie dodajemy: światło na ziemi robi `render/lamps.ts` (`lamps` w wyniku warstwy albo `lamps.flash` co klatkę).
 
-Budżet trójkątów (jakość wysoka): drzewo 60–160, krzak 40, dom i kamienica do 1800, budynek 2×2 do 4700, człon pojazdu 900–2500, auto do 620, postać w ubraniu do 3600. Budynków pilnuje `tests/modele-swiata.test.ts`. Drobnica znika z daleka (`render/batch.ts`), więc gęste miasto to 4–5 mln trójkątów i około 700 rysowań. Na `stage.high === false` (telefon) wychodzi średnio 1,6–1,8 mln, bo cienie liczą się co drugą klatkę.
+Budżet trójkątów (jakość wysoka): drzewo 60–160, krzak 40, dom i kamienica do 1800, budynek 2×2 do 4700, człon pojazdu 900–2500, auto na ulicy 600–1650, auto gracza z bliska 850–2100, każde auto z daleka do 220, postać w ubraniu do 3600. Budynków pilnuje `tests/modele-swiata.test.ts`. Drobnica znika z daleka (`render/batch.ts`), więc gęste miasto to 4–5 mln trójkątów i około 700 rysowań. Na `stage.high === false` (telefon) wychodzi średnio 1,6–1,8 mln, bo cienie liczą się co drugą klatkę.
 
 ## Podział plików i podpięcie
 
@@ -70,7 +70,7 @@ node scripts/zdjecie.mjs "miejsce=ulica&godzina=21" .podglad/moje/ulica.png
 
 Parametry makiety (`studio/makieta.html`): `miejsce` = miasto, ulica, dworzec, przejazd, rzeka, most, tunel, gory, jezioro, las, pole, ludzie, przedmiescie, pociag; `x`, `y`, `odleglosc`, `obrot` (stopnie), `nachylenie`; `oczy=x,y,wysokość,obrót,pochylenie` (widok z oczu; obrót 0 patrzy na północ); `pociag=0..6` (kamera jedzie za pociągiem); `godzina=0-24`; `pora` = wiosna, lato, jesien, zima albo liczba 0–4; `pogoda` = slonce, chmury, deszcz, burza, mgla, snieg, zamiec; `jakosc=niska`; `napisy=0`; `rozmycie=0`. Opcje zdjęcia: `--rozmiar 1280x800`, `--telefon`, `--js "..."`, `--poczekaj ms`.
 
-Arkusze modeli: `/studio/swiat.html?grupa=domy` (grupy w `studio/swiat.ts`) i `/studio/pojazdy.html`. Dane makiety buduje `node scripts/makieta.ts`.
+Arkusze modeli: `/studio/swiat.html?grupa=domy` (grupy w `studio/swiat.ts`) i `/studio/pojazdy.html`. Auta: `/studio/auta.html` (parametry w nagłówku `studio/auta.ts`), a `?scena=skala`, `benzyna`, `prad`, `wodor` i `kawalki` pokazują wielkości i stacje złożone z kawałków. Dane makiety buduje `node scripts/makieta.ts`.
 
 **Każde zdjęcie obejrzyj** i porównaj z kierunkiem u góry. Sprawdź dzień, noc, zimę i widok z oczu. Jeśli coś wygląda jak pudełko, jeszcze nie jest skończone.
 
