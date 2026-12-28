@@ -200,6 +200,8 @@ export class World implements TileView, LandView {
   readonly playersByKey = new Map<string, number>()
   /** Fabryki i kopalnie, żeby co sekundę nie przeglądać wszystkich domów */
   readonly industry = new Set<number>()
+  /** Budynki, które coś robią dla okolicy */
+  readonly effectGrid = new Grid()
   /** Policzone sumy budynków miasta; kasowane po każdej zmianie zabudowy */
   readonly townSums = new Map<number, TownSums>()
 
@@ -544,7 +546,8 @@ export class World implements TileView, LandView {
     const type = buildingType(b.type)
     for (const c of cellsOf(type, b.turn)) (c.solid ? this.occupied : this.roofed).set(tileKey(b.x + c.x, b.y + c.y), b.id)
     for (const plot of plotsUnder(b)) addTo(this.plotBuildings, plot, b.id)
-    if (type.makes || Object.hasOwn(TRADERS, b.type)) this.industry.add(b.id)
+    if (type.makes || type.needs || Object.hasOwn(TRADERS, b.type)) this.industry.add(b.id)
+    if (type.effect) this.effectGrid.add(b.x, b.y, b.id)
     if (b.owner !== null) addTo(this.estates, b.owner, b.id)
     this.stir(b.x, b.y)
     if (b.town === null) return
@@ -585,6 +588,7 @@ export class World implements TileView, LandView {
     for (const c of cellsOf(buildingType(b.type), b.turn)) (c.solid ? this.occupied : this.roofed).delete(tileKey(b.x + c.x, b.y + c.y))
     for (const plot of plotsUnder(b)) this.plotBuildings.get(plot)?.delete(b.id)
     this.industry.delete(b.id)
+    this.effectGrid.remove(b.x, b.y, b.id)
     if (b.owner !== null) this.estates.get(b.owner)?.delete(b.id)
     this.appeals.delete(b.id)
     this.stir(b.x, b.y)

@@ -10,6 +10,7 @@ import {type Game, refuse} from '../game.ts'
 import type {Building, Delivery, Player} from '../types.ts'
 import {dispatchAuto} from './auta.ts'
 import {stepMarket} from './rynek.ts'
+import {effectOf} from './skutki.ts'
 
 /** Na tyle przed czasem furgonetka wyjeżdża zza rogu, żeby było widać, że naprawdę ktoś przyjechał */
 const VAN_MS = 14_000
@@ -62,7 +63,7 @@ export function order(g: Game, p: Player, shop: number, id: string, count: numbe
   const far = distance(b.x, b.y, home.x, home.y)
   const {base, cut} = priceIn(b, p, item)
   g.charge(p, (base + cut) * count + deliveryFee(far))
-  const ms = deliveryMs(far)
+  const ms = deliveryMs(far) * (1 - effectOf(g, 'kurier', home.x + 0.5, home.y + 0.5))
   const d: Delivery = {
     id: g.world.newId(),
     player: p.id,

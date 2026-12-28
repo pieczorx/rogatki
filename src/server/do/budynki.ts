@@ -206,6 +206,7 @@ export function construct(g: Game, p: Player, id: string, x: number, y: number, 
   settled(g, p, plots, home?.town ?? null)
   count(g, p, type)
   g.experience(p, 10 + price / 150)
+  if (type.effect?.kind === 'mapa') g.reveal(p, x + type.size / 2, y + type.size / 2, type.effect.reach)
   return b.id
 }
 

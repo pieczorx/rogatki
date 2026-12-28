@@ -428,27 +428,23 @@ export class Game {
     else this.watched.delete(key)
   }
 
-  explore(p: Player): void {
-    const s = this.sessions.get(p.id)
-    if (!s) return
+  /** Dopisuje do mapy gracza kawałki w promieniu i mówi, ile ich było */
+  #uncover(p: Player, explored: Set<number>, x: number, y: number, sight: number): number {
     const fresh: number[] = []
-    const sight = SIGHT * perkOf(p.items, 'wzrok')
-    for (let cx = toChunk(p.x - sight); cx <= toChunk(p.x + sight); cx++) {
-      for (let cy = toChunk(p.y - sight); cy <= toChunk(p.y + sight); cy++) {
+    for (let cx = toChunk(x - sight); cx <= toChunk(x + sight); cx++) {
+      for (let cy = toChunk(y - sight); cy <= toChunk(y + sight); cy++) {
         const key = chunkKey(cx, cy)
-        if (s.explored.has(key) || !inChunks(cx, cy)) continue
-        const dx = clamp(p.x, cx * CHUNK, (cx + 1) * CHUNK) - p.x
-        const dy = clamp(p.y, cy * CHUNK, (cy + 1) * CHUNK) - p.y
+        if (explored.has(key) || !inChunks(cx, cy)) continue
+        const dx = clamp(x, cx * CHUNK, (cx + 1) * CHUNK) - x
+        const dy = clamp(y, cy * CHUNK, (cy + 1) * CHUNK) - y
         if (dx * dx + dy * dy > sight * sight) continue
         this.world.chunk(cx, cy)
-        s.explored.add(key)
+        explored.add(key)
         p.explored.push(key)
         fresh.push(key)
       }
     }
-    if (!fresh.length) return
-    // Pierwsze rozejrzenie się po okolicy to nie wyprawa
-    const reward = p.explored.length === fresh.length ? 0 : fresh.length
+    if (!fresh.length) return 0
     this.out.player(p.id, 'odkryte', fresh)
     const towns = [...this.world.towns.values()].filter(t => fresh.includes(chunkAt(t.x, t.y)))
     if (towns.length)
@@ -457,6 +453,25 @@ export class Game {
         'miasta',
         towns.map(t => this.townInfo(t))
       )
+    return fresh.length
+  }
+
+  /** Mapa z biblioteki albo obserwatorium. Za cudze oczy nie ma nagrody. */
+  reveal(p: Player, x: number, y: number, reach: number): void {
+    const explored = this.sessions.get(p.id)?.explored
+    const n = explored ? this.#uncover(p, explored, x, y, reach) : 0
+    if (!n) return
+    this.toast(p, msg('Nowe kawałki na mapie: {n}. Nogi nawet nie bolą.', {n}), 'dobrze')
+    this.world.touch('gracz', p)
+  }
+
+  explore(p: Player): void {
+    const s = this.sessions.get(p.id)
+    if (!s) return
+    const fresh = this.#uncover(p, s.explored, p.x, p.y, SIGHT * perkOf(p.items, 'wzrok'))
+    if (!fresh) return
+    // Pierwsze rozejrzenie się po okolicy to nie wyprawa
+    const reward = p.explored.length === fresh ? 0 : fresh
     if (reward) {
       this.earn(p, reward * EXPLORE_REWARD)
       this.experience(p, reward)

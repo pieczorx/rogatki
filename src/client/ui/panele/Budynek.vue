@@ -3,8 +3,9 @@ import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {BUILD_RANGE, MAX_MARGIN, REFUND} from '../../../shared/balance.ts'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {fullIncome, tradeOf} from '../../../shared/czynsz.ts'
-import {locale, tr} from '../../../shared/i18n/tlumacz.ts'
+import {locale, say, tr} from '../../../shared/i18n/tlumacz.ts'
 import type {BuildingDetails} from '../../../shared/protocol.ts'
+import {effectText} from '../../../shared/skutki-budynkow.ts'
 import {plotAt} from '../../../shared/ziemia.ts'
 import {lackOf} from '../../plany/budynki.ts'
 import {ownerColor} from '../../render/town.ts'
@@ -79,6 +80,8 @@ const rada = computed(() => {
   return brak === 'stacja' ? tr('Stacja w pobliżu podniosłaby czynsz.') : null
 })
 
+const skutek = computed(() => typ.value?.effect && say(effectText(typ.value.effect)))
+
 const marza = ref<number | null>(null)
 const pokazana = computed(() => marza.value ?? d.value?.margin ?? 0)
 async function ustalMarze(): Promise<void> {
@@ -151,6 +154,7 @@ const powodPrzebudowy = (to: string): string | undefined => {
           {{ tr('Okolica mnoży zarobek razy {ile}.', {ile: d.appeal.toLocaleString(locale(), {maximumFractionDigits: 2})}) }}
         </p>
       </template>
+      <p v-if="skutek" class="skutek">{{ skutek }}</p>
       <p v-if="rada" class="rada plakat">{{ rada }}</p>
       <p class="zart">{{ tr(typ.joke) }}</p>
     </section>
@@ -284,6 +288,12 @@ small {
   color: var(--szary);
   filter: grayscale(1);
   opacity: 0.6;
+}
+
+.skutek {
+  margin-top: 10px;
+  color: var(--granat);
+  font-weight: 600;
 }
 
 .cicho {

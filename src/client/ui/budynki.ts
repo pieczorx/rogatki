@@ -32,10 +32,12 @@ export const POLKI: Partial<Record<BuildingGroup, readonly Polka[]>> = {
   uslugi: [
     usluga(tr('Handel'), 'handel'),
     usluga(tr('Urzędy'), 'urzedy'),
-    usluga(tr('Rozrywka'), 'rozrywka'),
-    usluga(tr('Technika'), 'technika'),
     usluga(tr('Nauka'), 'nauka'),
     usluga(tr('Zdrowie'), 'zdrowie'),
+    usluga(tr('Kultura i wiara'), 'kultura'),
+    usluga(tr('Sport'), 'sport'),
+    usluga(tr('Rozrywka'), 'rozrywka'),
+    usluga(tr('Technika'), 'technika'),
     usluga(tr('Moda'), 'moda'),
     usluga(tr('Motoryzacja'), 'motoryzacja'),
     usluga(tr('Port'), 'port')
