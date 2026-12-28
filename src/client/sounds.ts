@@ -52,6 +52,7 @@ function hornOf(car: CarInfo): SoundName {
 const ACTION_SOUNDS: Partial<Record<Action['t'], SoundName>> = {
   trakcja: 'trakcja',
   droga: 'tor',
+  most: 'most',
   stacja: 'stacja',
   budynek: 'stacja',
   'zaloz-miasto': 'awans',
