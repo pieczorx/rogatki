@@ -324,6 +324,12 @@ export function swim(p: Pose, f: number, t: number, fig: Figure, go: boolean): v
   mood(p, stroke === 'piesek' ? 'wysilek' : stroke === 'zabka' || stroke === 'bobr' ? 'radosc' : 'luz', 0.8)
 }
 
+/** Tył spódnicy: w marszu pcha go noga, która została z tyłu, a na siedząco kładzie się płasko pod udami */
+export function drape(p: Pose): void {
+  const fwd = -max(p.v[B.LEG_L * CHANNELS]!, p.v[B.LEG_R * CHANNELS]!)
+  p.turn(B.HEM, -fwd).size(B.HEM, 1, 1, 1 - 0.74 * ease((fwd - 0.4) / 0.6))
+}
+
 /** Siedzenie: na ziemi, na walizce, na ławce, w dziurze w dachu */
 export function sit(p: Pose, t: number, seed: number, legs: 'proste' | 'zwisaja' = 'zwisaja'): void {
   const breath = sin(t * 2 + seed)
@@ -335,6 +341,13 @@ export function sit(p: Pose, t: number, seed: number, legs: 'proste' | 'zwisaja'
     p.arm(s, 0.62, 0.06, 0.42)
   })
   glance(p, t, seed, 0.75)
+}
+
+/** Za kierownicą auta bez dachu: nogi chowa nadwozie, a ręce kręcą razem z zakrętem */
+export function steer(p: Pose, t: number, seed: number, turn: number): void {
+  sit(p, t, seed, 'proste')
+  both(s => p.arm(s, 1.12 + turn * s * 0.35, -0.08, 0.34))
+  p.add(B.CHEST, 0, 0, turn * 0.08).add(B.HEAD, 0, -turn * 0.3)
 }
 
 /** Pompowanie wahacza: jeden w górę, drugi w dół */

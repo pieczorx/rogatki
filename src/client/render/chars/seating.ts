@@ -3,7 +3,8 @@ import {vehicle} from '../../../shared/catalog/vehicles.ts'
 import {COUPLING} from '../../../shared/consist.ts'
 import {cabOf} from '../vehicles/cabs.ts'
 
-const {max, min} = Math
+const {abs, max, min} = Math
+const CLEAR = 0.3
 
 export interface Seating {
   /** Odległość od czoła pociągu */
@@ -27,6 +28,16 @@ export function roofOf(v: Vehicle): number {
 
 const DECK = 0.2
 
+/** Odsuwa właz od pantografu, bo inaczej głowa siedziałaby w drutach. Człon z odbierakiem jest drugi, a w pojedynczym pierwszy. */
+function clear(v: Vehicle, at: number): number {
+  const {length, sections, body, extras} = v.look
+  if (!extras?.includes('pantograf')) return at
+  const mid = (sections > 1 ? 1.5 : 0.5) * length
+  const masts = v.class === 'tramwaj' ? [mid] : body === 'kibel' ? [mid - 0.46, mid + 0.36] : [mid + 0.26]
+  const mast = masts.find(m => abs(m - at) < CLEAR)
+  return mast === undefined ? at : mast + (at < mast ? -CLEAR : CLEAR)
+}
+
 /**
  * Miejsce `n`-tej osoby w pociągu. Na drezynie jadą na wierzchu i pompują, a gdzie indziej wystają z włazu
  * w dachu, bo inaczej nikt by nie zobaczył, kto z nim jedzie.
@@ -47,18 +58,36 @@ export function seatOf(cars: readonly {type: string}[], n: number): Seating {
     return {behind: long * (0.3 + (n % 3) * 0.2), back: n % 2 === 1, how: 'siedzi', floor: DECK}
   }
   const loco = first.class === 'lokomotywa'
+  // Opływowe czoło opada, więc dach zaczyna się dopiero za nim
+  const front = {szybki: 0.82, 'zespol-nowy': 0.52}[first.look.body as string] ?? 0.42
+  const step = cars.length > 1 ? 0.42 : max(0.26, min(0.42, (long - front * 2) / 3))
+  // Elektrowóz ma pantograf przy każdym czole, więc wolny jest tylko środek i same końce
+  if (loco && cars.length === 1 && first.look.extras?.includes('pantograf'))
+    return {behind: [first.look.length / 2, long - 0.2, 0.2][n % 3]!, back: false, how: 'dach', floor: roofOf(first)}
+  if (loco && !n && first.look.extras?.includes('pantograf'))
+    return {behind: first.look.length / 2, back: false, how: 'dach', floor: roofOf(first)}
+  const {body} = first.look
+  // Przed budką jest niska maska, więc wszyscy tłoczą się na dachu budki
+  if (body === 'maska' && (!n || cars.length === 1)) {
+    const cab = first.look.length / 2 - cabOf(first).eye[0]
+    return {behind: cab + (first.id === 'su160' ? n * 0.36 : [0.04, 0.24, -0.14][n % 3]!), back: false, how: 'dach', floor: roofOf(first)}
+  }
   // Maszynista parowozu siedzi w budce z tyłu, a elektrowozu z przodu
   if (!n || (loco && cars.length === 1)) {
-    const start = first.look.body === 'parowoz' ? first.look.length / 2 - cabOf(first).eye[0] : 0.42
-    return {behind: min(long - 0.2, start + n * 0.36), back: false, how: 'dach', floor: roofOf(first)}
+    const start = body === 'parowoz' ? first.look.length / 2 - cabOf(first).eye[0] : front
+    // Reszta siada na węglu w tendrze
+    if (body === 'parowoz' && n && long > start + 0.4)
+      return {behind: min(long - 0.12, start + 0.16 + n * 0.2), back: n % 2 === 0, how: 'siedzi', floor: 0.44}
+    return {behind: clear(first, min(long - 0.2, start + n * 0.36)), back: false, how: 'dach', floor: roofOf(first)}
   }
-  let behind = loco ? long + COUPLING + 0.4 + (n - 1) * 0.42 : 0.42 + n * 0.42
+  let behind = loco ? long + COUPLING + 0.4 + (n - 1) * 0.42 : front + n * step
   let at = 0
   for (const car of cars) {
     const v = vehicle(car.type)
     const l = v.look.length * v.look.sections
     if (behind < at + l + COUPLING || car === cars.at(-1)) {
-      behind = min(behind, at + l - 0.2)
+      behind = min(behind, at + l - 0.3)
+      if (car === cars[0]) behind = clear(v, behind)
       return {behind, back: false, how: 'dach', floor: roofOf(v)}
     }
     at += l + COUPLING

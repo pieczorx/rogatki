@@ -251,7 +251,8 @@ function eyelid(rig: HumanRig, skull: Part, at: P2, r: P2, f: Face): void {
 function brows(rig: HumanRig, skull: Part, k: number, at: P2, r: P2, f: Face): void {
   const {c, pivot, tone} = rig
   const {w, r: thick, up, tilt = 0, inner} = f.brow
-  const y = at[1] + r[1] + up * k
+  // Czapka wciśnięta na czoło spycha uniesione brwi nad same oczy
+  const y = Math.min(at[1] + r[1] + up * k, rig.hides('wlosy-gora') ? rig.chin + 14.5 * k : Infinity)
   const from = inner ?? at[0] - w * 0.92 * k
   const to = at[0] + w * k
   const p = (t: number, dy: number): P3 => {

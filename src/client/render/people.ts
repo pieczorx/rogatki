@@ -53,6 +53,8 @@ interface Puppet {
 }
 
 const MAX_FIGURES = 140
+/** Auta są w skali mniejsze od ludzi, więc w fotelu trzeba się trochę skurczyć */
+const IN_AUTO = 0.72
 
 /** Nad pociągiem w tunelu skała się rozchyla, więc sylwetka tylko by przeszkadzała; pieszemu nikt jej nie rozchyli */
 const buried = (x: number, z: number): boolean => {
@@ -85,6 +87,8 @@ export class People {
   readonly #rings: Rings
   /** Miejsce w pociągu dla pasażera, licząc od czoła; podaje je ten, kto rysuje pociągi */
   ride: (train: number, behind: number) => Seat | null = () => null
+  /** Głowa n-tej osoby w aucie bez dachu */
+  drive: (auto: number, n: number) => Seat | null = () => null
 
   constructor(scene: Scene) {
     this.#scene = scene
@@ -187,8 +191,11 @@ export class People {
     const seated = new Map<number, number>()
     let builds = 1
     near.forEach(({w}, i) => {
-      // W aucie widać auto, a imię kierowcy wisi nad dachem
-      if (w.info.auto != null) return
+      const {auto} = w.info
+      const driver = auto == null ? null : world.autos.get(auto)?.info.driver
+      const wheel = auto == null ? null : this.drive(auto, driver?.kind === 'gracz' && driver.id === w.info.id ? 0 : 1)
+      // W zwykłym aucie widać samo auto. Imię kierowcy wisi nad nim tak czy inaczej.
+      if (auto != null && !wheel) return
       // Nowy wygląd to kilka milisekund pracy, więc tłum graczy wchodzi po dwie osoby na klatkę
       if (!known(w.info.look) && builds-- <= 0) return
       const mine = w.info.id === me
@@ -198,7 +205,14 @@ export class People {
       d.swims = false
       let seat: Seat | null = null
       let roof: number | null = null
-      if (w.info.riding !== null) {
+      if (wheel) {
+        seat = wheel
+        d.scale = IN_AUTO
+        this.#sit(p, w, seat, {behind: 0, back: false, how: 'siedzi', floor: 0})
+        const {eye, top} = actor.figure
+        d.y = min(wheel.z - eye * IN_AUTO * BODY, wheel.roof - top * IN_AUTO * BODY)
+        d.seat = 'kieruje'
+      } else if (w.info.riding !== null) {
         const n = seats.get(w.info.riding) ?? 0
         seats.set(w.info.riding, n + 1)
         // Kto prowadzi, ten siedzi z przodu, choćby wsiadł ostatni
@@ -225,7 +239,7 @@ export class People {
       d.lite = far > this.#crowd.detail * 1.7
       actor.update(dt, d)
       d.ghost = hidden
-      d.trace = mine && inside < 0.05 && this.#eyes < 0.4 && (w.info.riding === null || !buried(d.x, d.z))
+      d.trace = mine && !wheel && inside < 0.05 && this.#eyes < 0.4 && (w.info.riding === null || !buried(d.x, d.z))
       cast.dim = far > this.#crowd.shade
       if (visible || hidden) {
         if (!hidden || !seat) actor.draw(cast, d)
@@ -236,7 +250,7 @@ export class People {
 
       // Z oczu nazwy zza domów robiłyby z ekranu książkę telefoniczną
       const open = this.#eyes < 0.5 || (far < 16 && this.#crowd.clear(d.x, d.z))
-      const named = i < NAMED && !hidden && visible && open
+      const named = i < NAMED && !hidden && !wheel && visible && open
       p.name.visible = named
       if (p.title) p.title.visible = named && far < 40
       if (!named) return

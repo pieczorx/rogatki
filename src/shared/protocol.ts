@@ -684,6 +684,7 @@ export interface Catch {
 export interface RankingRow {
   id: number
   name: string
+  look: Look
   country: string
   level: number
   money: number

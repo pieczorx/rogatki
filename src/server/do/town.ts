@@ -169,6 +169,7 @@ export function ranking(g: Game): RankingRow[] {
     .map(p => ({
       id: p.id,
       name: p.name,
+      look: p.look,
       country: p.country ?? '',
       level: p.level,
       money: p.money,
