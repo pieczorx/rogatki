@@ -35,7 +35,7 @@ if (process.argv.includes('--tylko-obraz')) {
 }
 
 remote(`sudo mkdir -p ${DIRECTORY}/dane ${DIRECTORY}/kopie && sudo chown debian:debian ${DIRECTORY} ${DIRECTORY}/kopie && sudo chown 1000:1000 ${DIRECTORY}/dane
-cat > ${DIRECTORY}/compose.yml <<'PLIK'\n${readFileSync('deploy/compose.yml', 'utf8').replaceAll('\r\n', '\n')}PLIK
+cat > ${DIRECTORY}/compose.yml <<'PLIK'\n${readFileSync('deploy/compose.yml', 'utf8').replaceAll('\r\n', '\n').trimEnd()}\nPLIK
 [ -f ${DIRECTORY}/.env ] || echo TAG=brak > ${DIRECTORY}/.env`)
 await ship(`rogatki:${tag}`)
 const before = remote(`grep ^TAG= ${DIRECTORY}/.env | cut -d= -f2`, {quiet: true}).trim()
