@@ -171,8 +171,8 @@ export class Play {
     actions.rotate = by => this.#rotate(by)
     actions.zoom = by => this.#zoom(by)
     actions.eyes = () => this.#nextView()
-    actions.lookAt = (x, y) => {
-      this.#look = {x, y, until: performance.now() + 6000}
+    actions.lookAt = (x, y, ms = 6000) => {
+      this.#look = {x, y, until: performance.now() + ms}
     }
 
     window.addEventListener('resize', () => this.#stage.resize())

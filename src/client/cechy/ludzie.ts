@@ -1,4 +1,5 @@
 import type {Effect} from '../../shared/protocol.ts'
+import {Terrain} from '../../shared/worldgen.ts'
 import {SCENE_MS} from '../../shared/wypadek.ts'
 import {audio, type LoopHandle} from '../audio/audio.ts'
 import {pad} from '../input/pad.ts'
@@ -17,13 +18,29 @@ const FEATHERS = ['#ffffff', '#f4efe2', '#e6ddcb']
 
 const pick = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)]!
 
+/** Kierunek kamery najbliższy obecnemu, z którego domy i drzewa nie zasłaniają miejsca. Im bliżej miejsca coś stoi, tym bardziej przeszkadza. */
+function clearest(x: number, y: number, now: number): number {
+  let [best, least] = [now, Infinity]
+  for (const k of [0, 1, -1, 2, -2, 3, -3, 4]) {
+    const yaw = now + (k * Math.PI) / 4
+    let much = Math.abs(k) * 0.05
+    for (let r = 1; r < 8; r++) {
+      const [px, py] = [Math.floor(x + Math.sin(yaw) * r), Math.floor(y + Math.cos(yaw) * r)]
+      if (world.occupied(px, py)) much += 1 / r
+      else if (world.kind(px, py) === Terrain.FOREST) much += 0.6 / r
+    }
+    if (much < least) [best, least] = [yaw, much]
+  }
+  return best
+}
+
 /** Pływanie, rozjechanie i wszystko, co robi sama postać */
 export const ludzie: NowaCecha = ({scene, view, self}) => {
   const {people, puffs, stage, trains, wildlife} = view
   const krew = new Krew(scene, trains)
   let swimming: LoopHandle | null = null
-  /** Własny wypadek: od kiedy trwa i jak daleko stała przedtem kamera */
-  let mine: {from: number; zoom: number} | null = null
+  /** Własny wypadek: od kiedy trwa i jak stała przedtem kamera */
+  let mine: {from: number; distance: number; yaw: number; tilt: number} | null = null
 
   people.splashed = (x, y, force) => audio.at('plusk', x, y, {volume: 0.3 + force * 0.6})
 
@@ -44,7 +61,7 @@ export const ludzie: NowaCecha = ({scene, view, self}) => {
     if (train !== undefined && profile.blood && e.v > 1) krew.smear(train, 1)
     audio.at('rozjechany', e.x, e.y)
     if (!own) return
-    mine = {from: performance.now(), zoom: stage.distance}
+    mine = {from: performance.now(), distance: stage.distance, yaw: stage.yaw, tilt: stage.tilt}
     people.gone = e.player
     Object.assign(crash, {
       on: true,
@@ -55,8 +72,11 @@ export const ludzie: NowaCecha = ({scene, view, self}) => {
     })
     // Tam, dokąd lecą kawałki
     const ahead = Math.min(e.v, 12) * 0.11
-    actions.lookAt(e.x + Math.cos(e.angle) * ahead, e.y + Math.sin(e.angle) * ahead)
-    stage.distance = Math.min(stage.distance, 9)
+    const [x, y] = [e.x + Math.cos(e.angle) * ahead, e.y + Math.sin(e.angle) * ahead]
+    actions.lookAt(x, y)
+    stage.distance = Math.min(stage.distance, 7.5)
+    stage.yaw = clearest(x, y, stage.yaw)
+    stage.tilt = 1.15
     stage.shake(1.1)
     pad.wzor('eksplozja')
   }
@@ -85,8 +105,9 @@ export const ludzie: NowaCecha = ({scene, view, self}) => {
     if (t < SCENE_MS) return
     if (people.gone !== null) {
       people.gone = null
-      stage.distance = mine.zoom
-      actions.lookAt(self.x, self.y)
+      const {distance, yaw, tilt} = mine
+      Object.assign(stage, {distance, yaw, tilt})
+      actions.lookAt(self.x, self.y, 0)
     }
     // Dom bywa na drugim końcu mapy, więc ciemność trwa, aż teren się zbuduje, ale nie w nieskończoność
     if (t < SCENE_MS + 450 || (view.ground.busy && t < SCENE_MS + 2500)) return
