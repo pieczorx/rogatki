@@ -200,6 +200,8 @@ interface Zywa {
   at: number
   lamps: Lamp[]
   power: number
+  /** Kąt, od którego zaczyna obrót reflektor */
+  angle: number
   /** Rurki z napisem, które mienią się razem z lampką */
   boards: MeshStandardMaterial[]
 }
@@ -216,7 +218,7 @@ const matrix = new Matrix4()
 const spot = new Vector3()
 const quaternion = new Quaternion()
 const ONE = new Vector3(1, 1, 1)
-const glow: Blask = {k: 1, hue: null}
+const glow: Blask = {k: 1, hue: null, spin: 0}
 
 export class Ozdoby {
   readonly #scene: Scene
@@ -328,11 +330,22 @@ export class Ozdoby {
       kind.tint.setXYZW(at, base.r, base.g, base.b, o.off ? 0 : 1)
       this.shown.push({o, type, poza: p, tall: kind.model.tall})
       const effect = o.effect ?? type.light?.effect ?? 'brak'
-      const shining = type.light && !o.off ? this.#lights(type, kind.model, p, base) : []
+      const shining = type.light && !o.off ? this.#lights(type, kind.model, p, base, effect === 'obrot') : []
       light.push(...shining)
       const live: Zywa | null =
         shining.length && effect !== 'brak'
-          ? {o, effect, phase: phaseOf(o, effect), base, kind, at, lamps: shining, power: type.light!.power, boards: []}
+          ? {
+              o,
+              effect,
+              phase: phaseOf(o, effect),
+              base,
+              kind,
+              at,
+              lamps: shining,
+              power: type.light!.power,
+              angle: shining[0]!.angle ?? 0,
+              boards: []
+            }
           : null
       if (live) this.#live.push(live)
       if (far.get(o.id)! < READ) for (const e of kind.model.screens) boards.push({o, e, p, far: far.get(o.id)!, live})
@@ -348,7 +361,7 @@ export class Ozdoby {
   }
 
   /** Jedna plama na ziemi i poświata przy każdej żarówce */
-  #lights(type: OzdobaType, model: OzdobaModel, p: Poza, base: Color): Lamp[] {
+  #lights(type: OzdobaType, model: OzdobaModel, p: Poza, base: Color, spins: boolean): Lamp[] {
     const {light} = type
     if (!light) return []
     const [cos, sin] = [Math.cos(p.turn), Math.sin(p.turn)]
@@ -366,8 +379,9 @@ export class Ozdoby {
     if (!model.bulbs.length) [mx, my, mz] = [p.x, p.y + 0.3, p.z]
     const pool: Lamp = {x: mx, y: my, z: mz, r: light.r, color, power: light.power}
     // Reflektor świeci przed siebie: kąt lampy liczy się od osi X, a model patrzy na +Z
-    if (light.cone) Object.assign(pool, {angle: Math.atan2(cos, sin), cone: light.cone})
-    if (out.length === 1 && !light.cone) return [{...out[0]!, r: light.r}]
+    const cone = light.cone ?? (spins ? 0.55 : 0)
+    if (cone) Object.assign(pool, {angle: Math.atan2(cos, sin), cone})
+    if (out.length === 1 && !cone) return [{...out[0]!, r: light.r}]
     return [pool, ...out]
   }
 
@@ -419,6 +433,7 @@ export class Ozdoby {
         lamp.live = color
         lamp.power = l.power * glow.k
       }
+      if (glow.spin) l.lamps[0]!.angle = l.angle + glow.spin
       for (const m of l.boards) {
         if (glow.hue === null) m.color.setScalar(glow.k)
         else m.color.copy(color).multiplyScalar(glow.k)

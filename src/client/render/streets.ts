@@ -309,7 +309,15 @@ function lamp(t: Tile, u: number, v: number, fu: number, fv: number, grand: bool
   const l = Math.hypot(fu, fv)
   put(t, U.streetLamp(grand ? 1 : 0), u, v, fu, fv, up)
   const reach = grand ? 0.05 : U.LAMP_REACH
-  t.lamps.push({x: t.x + 0.5 + u + (fu / l) * reach, z: t.y + 0.5 + v + (fv / l) * reach, r: 1.95, color: '#ffb260', power: 1.5})
+  t.lamps.push({
+    x: t.x + 0.5 + u + (fu / l) * reach,
+    y: heightAt(t, u, v) + up + (grand ? 0.8 : U.LAMP_HIGH - 0.02),
+    z: t.y + 0.5 + v + (fv / l) * reach,
+    r: 2.1,
+    color: '#ffb260',
+    power: 1.35,
+    halo: grand ? 1.25 : 1
+  })
   const h = hash(t.x, t.y, 19)
   t.party.add(U.lampStar(h), t.x + 0.5 + u, heightAt(t, u, v) + WALK, t.y + 0.5 + v, Math.atan2(fu, fv))
 }

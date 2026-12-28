@@ -304,7 +304,7 @@ export class Stage {
     this.flash = strike ? Math.max(0, 1 - (time - slot * 700) / 260) * (0.6 + 0.4 * Math.sin(time / 18)) : 0
 
     this.sun.color = mix('#fff0d9', '#ffc08c', golden).lerp(new Color('#86a8ff'), dark)
-    this.sun.intensity = (3.7 - golden * 0.6) * (1 - dark) * (1 - grey * 0.66) + dark * 1.9 * (1 - grey * 0.5) + this.flash * 5
+    this.sun.intensity = (3.7 - golden * 0.6) * (1 - dark) * (1 - grey * 0.66) + dark * 1.35 * (1 - grey * 0.5) + this.flash * 5
     this.sun.shadow.intensity = 1 - grey * 0.45
     this.sky.color = mix('#d6e8ff', '#e8d3e6', golden * 0.7)
       .lerp(new Color('#c3cdd8'), grey * 0.8)
@@ -312,7 +312,7 @@ export class Stage {
     this.sky.groundColor = mix('#b0ab90', '#b596a4', golden)
       .lerp(new Color('#c8d4e4'), winter * 0.6)
       .lerp(new Color('#3f62b4'), dark)
-    this.sky.intensity = ((2.05 + grey * 0.7 + golden * 0.35) * (1 - dark) + dark * 2.6) * (1 - this.#cave * 0.82)
+    this.sky.intensity = ((2.05 + grey * 0.7 + golden * 0.35) * (1 - dark) + dark * 1.75) * (1 - this.#cave * 0.82)
 
     const top = mix('#4a9fe0', '#6d8fd0', golden)
       .lerp(new Color('#8fa0b0'), grey * 0.85)
