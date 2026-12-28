@@ -1,4 +1,5 @@
 import {OD_KIEDY} from '../../client/odkrywanie.ts'
+import {type PageId, PAGES, pageStamps, PHOTO_RANGE, PHOTO_REWARD, STAMP_IDS} from '../../shared/album.ts'
 import {BIOME_IDS} from '../../shared/biomy.ts'
 import {
   BUILD_RANGE,
@@ -56,9 +57,13 @@ import {CENY, kwotaTekstem, WALUTY} from '../../shared/ceny.ts'
 import {type UpgradeType, UPGRADES} from '../../shared/catalog/upgrades.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {CHAT_LENGTH, type GearId, GEARS, GESTURES, NAME_LENGTH} from '../../shared/characters.ts'
-import {DAY_MS, type Season} from '../../shared/climate.ts'
+import {DAY_MS, hourAt, type Season, SEASON_MS, YEAR_MS} from '../../shared/climate.ts'
+import {SIGHT_KINDS} from '../../shared/cudanatury.ts'
 import {BRAKE, consistOf, TOP_SPEED} from '../../shared/consist.ts'
 import {APPEAL_REACH, appealOf, customersOf, RENT_SECONDS} from '../../shared/czynsz.ts'
+import {NOTICE_MS, PIGEONS} from '../../shared/events.ts'
+import {FIND_MS} from '../../shared/finds.ts'
+import {BITE_GRACE, BITE_MS, CALM, FISH_IDS, type FishId, fishOf, fishPrice, PULL_LIMIT} from '../../shared/fish.ts'
 import {LIMIT} from '../../shared/geo.ts'
 import {GOALS} from '../../shared/goals.ts'
 import {
@@ -118,7 +123,7 @@ import {SWIATLA_OD} from '../../shared/pasy.ts'
 import {TEMPO, TEMPO_LUKU} from '../../shared/pierwszenstwo.ts'
 import type {Crime, CrossingCategory} from '../../shared/protocol.ts'
 import {RAIL_COST, tileCost, TRAM_COST, WIRE_COST} from '../../shared/rail.ts'
-import {railState, type RailTrouble, WANDERLUST} from '../../shared/seasons.ts'
+import {railState, type RailTrouble, RESORT_PULL, WANDERLUST} from '../../shared/seasons.ts'
 import {
   LOOP_MIN,
   LOOP_SIZE,
@@ -181,8 +186,8 @@ const minutes = (ms: number): Value => count(ms / 60_000)
 const time =
   (ms: number): Value =>
   () => {
-    const [min, s] = [Math.floor(ms / 60_000), Math.round((ms % 60_000) / 1000)]
-    return [min && `${min} min`, s && `${s} s`].filter(Boolean).join(' ')
+    const [h, min, s] = [Math.floor(ms / 3_600_000), Math.floor(ms / 60_000) % 60, Math.round((ms % 60_000) / 1000)]
+    return [h && `${h} h`, min && `${min} min`, s && `${s} s`].filter(Boolean).join(' ')
   }
 
 const DAY = 24 * 60 * 60_000
@@ -190,6 +195,8 @@ const DAY = 24 * 60 * 60_000
 const kayak = statekType('kajak')
 const waterTram = statekType('tramwaj-wodny')
 
+/** Zegar gry w nocy pędzi, więc jej długość liczy się po minucie prawdziwego czasu */
+const NIGHT = Array.from({length: DAY_MS / 1000}, (_, s) => hourAt(s * 1000)).filter(h => h >= 21 || h < 5).length * 1000
 const LITTLE = autoType('maluch')
 /** Auta na sprzedaż, od najtańszego */
 const CARS = AUTO_LIST.filter(a => a.price !== null).toSorted((a, b) => a.price! - b.price!)
@@ -261,6 +268,25 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
   'rzut-co': count(THROW_MS / 1000),
   'rzut-wolno': count(SLOW_MS / 1000),
   'rzut-spokoj': count(IMMUNE_MS / 1000),
+
+  // Świat, ryby i album
+  rok: time(YEAR_MS),
+  'pora-dob': count(SEASON_MS / DAY_MS),
+  'noc-minut': minutes(NIGHT),
+  'kurorty-lato': count(RESORT_PULL.lato),
+  'zapowiedz-sekund': count(NOTICE_MS / 1000),
+  golebi: count(PIGEONS),
+  'nowe-znaleziska': minutes(FIND_MS),
+  'cuda-natury': count(SIGHT_KINDS.length),
+  stempli: count(STAMP_IDS.length),
+  stempel: zl(PHOTO_REWARD),
+  obiektyw: count(PHOTO_RANGE),
+  ryb: count(FISH_IDS.filter(id => !fishOf(id).junk).length),
+  smieci: count(FISH_IDS.filter(id => fishOf(id).junk).length),
+  'zylka-od': percent(CALM[0]),
+  'zylka-do': percent(CALM[1]),
+  'hol-sekund': count(PULL_LIMIT / 1000),
+  'branie-sekund': count(Math.round((BITE_MS + BITE_GRACE) / 100) / 10),
 
   // Auta
   'aut-ile': count(CARS.length),
@@ -439,6 +465,11 @@ export const PARAMS: Readonly<Record<string, (of: string) => Value>> = {
   /** Ile sztuk każe zrobić cel */
   'cel-ile': id => count(goal(id).count),
   doswiadczenie: level => count(xpForLevel(Number(level))),
+  /** Najmniejsza i największa sztuka tej ryby */
+  'ryba-od': id => zl(fishPrice(id as FishId, fishOf(id as FishId).size[0])),
+  'ryba-do': id => zl(fishPrice(id as FishId, fishOf(id as FishId).size[1])),
+  stemple: page => count(pageStamps(page as PageId).length || Number.NaN),
+  strona: page => zl(PAGES[page as PageId].reward),
   /** Ile trzeba zrobić, żeby dostać tytuł */
   tytul: id => count(TITLES[id as TitleId]?.count ?? Number.NaN),
   /** Pojazd osobisty: cena i o ile procent szybciej niesie po drodze */

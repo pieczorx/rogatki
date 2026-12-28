@@ -9,11 +9,11 @@ obrazek: /obrazy/wiki/krainy.webp
 zmiana: 2026-12-28
 ---
 
-Zaczyna się wśród łąk, krów i błota, więc łatwo pomyśleć, że to już wszystko. Świat Rogatek ma 16 384 pola w poprzek. Gdzieś tam są lwy, lodowce i wulkan o nazwie Góra Zgaga.
+Zaczyna się wśród łąk, krów i błota, więc łatwo pomyśleć, że to już wszystko. Świat Rogatek ma {swiat-szerokosc} pola w poprzek. Gdzieś tam są lwy, lodowce i wulkan o nazwie Góra Zgaga.
 
 ## Jakie są krainy?
 
-Dwadzieścia, a każda ma swoje drzewa, zwierzęta, pogodę i jeden towar na sprzedaż:
+Jest ich {krainy}, a każda ma swoje drzewa, zwierzęta, pogodę i jeden towar na sprzedaż:
 
 | Pogoda                | Krainy                                                                                                       |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -36,22 +36,22 @@ Na piechotę krainę przechodzi się w minutę albo dwie, a z powrotem, bez kawy
 
 **Po materiały.** Większych [cudów świata](@wiki/cuda-swiata) nie da się zbudować z tego, co rośnie na łące.
 
-**Po to, co leży na ziemi.** Na lodowcu trafia się kieł mamuta za 48 zł, na tropikalnej plaży perła za 46 zł, a na pustyni kamienna róża za 24 zł. Nowe rzeczy pojawiają się co 8 minut.
+**Po to, co leży na ziemi.** Na lodowcu trafia się kieł mamuta za {cena:znaleziska/kiel}, na tropikalnej plaży perła za {cena:znaleziska/perla}, a na pustyni kamienna róża za {cena:znaleziska/roza}. Nowe rzeczy pojawiają się co {nowe-znaleziska} minut.
 
-**Żeby popatrzeć.** Za każdy nowy kawałek mapy wpada 6 zł i punkt doświadczenia. Lornetka za 480 zł pozwala widzieć o połowę dalej, więc zwraca się po jednej porządnej wyprawie.
+**Żeby popatrzeć.** Za każdy nowy kawałek mapy wpada {zwiedzanie} i punkt doświadczenia. Lornetka za {cena:przedmioty/lornetka} pozwala widzieć o {daje:lornetka}% dalej, więc zwraca się po jednej porządnej wyprawie. Drogę powrotną wskaże [kompas](@wiki/kompas).
 
 ## Cuda natury
 
-Jest ich 16 rodzajów, od gejzerów i wodospadów po szkielet dinozaura i krater, w którym siedzi Paczka z Kosmosu. Średnio jeden przypada na kwadrat 250 na 250 pól, a każdy ma nazwę, którą ktoś wymyślił po kolacji.
+Jest ich {cuda-natury} rodzajów, od gejzerów i wodospadów po szkielet dinozaura i krater, w którym siedzi Paczka z Kosmosu. Średnio jeden przypada na kwadrat 250 na 250 pól, a każdy ma nazwę, którą ktoś wymyślił po kolacji.
 
-Natura nie bierze za wstęp, ale ty możesz. Postaw [stację](@wiki/stacje) nie dalej niż 14 pól, a zacznie na nią przychodzić 18 turystów na minutę i każdy zapłaci za bilet o 40% więcej. Wulkanu nie da się zbudować, za to da się mieć jedyny peron obok niego.
+Natura nie bierze za wstęp, ale ty możesz. Postaw [przystanek](@wiki/stacje) nie dalej niż 14 pól, a zacznie na niego przychodzić 18 turystów na minutę i każdy zapłaci za bilet o {turysta-placi}% więcej. Wulkanu nie da się zbudować, za to da się mieć jedyny peron obok niego.
 
 ## Jak zaplanować pierwszą wyprawę
 
 1. Weź plecak z wolnym miejscem, kawę i pełny bak albo rower.
-2. Przed wyjazdem kup dziesięć sztuk miodu. Nic nie waży, a zapłaci za wycieczkę.
+2. Przed wyjazdem kup {plecak} sztuk miodu. Nic nie waży, a zapłaci za wycieczkę.
 3. Jedź drogą w jedną stronę, aż ziemia zmieni kolor.
 4. Sprzedaj miód, kup tutejszy towar i poszukaj najbliższego cudu natury.
 5. Wróć tą samą drogą, trochę zamożniej i z piaskiem w butach.
 
-> Woda zatrzymuje auto, ale nie borsuka. Jezioro da się przepłynąć, tylko powoli i bez godności. Na głęboki ocean lepiej się nie zapuszczać, bo po chwili fala odstawia z powrotem.
+> Woda zatrzymuje auto, ale nie ciebie. Jezioro da się przepłynąć wpław, tylko powoli i bez godności, a z godnością robi to [statek](@wiki/statki). Na głęboki ocean lepiej się nie zapuszczać, bo po chwili fala odstawia z powrotem.

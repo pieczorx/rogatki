@@ -21,7 +21,7 @@ A row of ready-made people stands on the start screen. Take the first one, roll 
 - **{zarostow} kinds of facial hair**, from three-day stubble to the full prophet.
 - **{kolory-wlosow} hair colours**, some natural, some the kind your aunt asks about at Christmas.
 
-Everything goes with everything, even a lumberjack beard with pigtails. Nobody checks.
+Everything goes with everything, even a lumberjack beard with pigtails.
 
 Up to level {operacja-gratis} you can change your mind for free in the character panel. After that the surgeon charges {operacja}, which is still less than a polka dot umbrella. The name can be up to {imie-znakow} characters.
 
