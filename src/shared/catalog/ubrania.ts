@@ -168,6 +168,26 @@ export const SLOT_OF: Readonly<Partial<Record<CutId, Slot>>> = Object.fromEntrie
 
 const WIERSZE: readonly Wiersz[] = [...TORS, ...WIERZCH, ...NOGI, ...CALOSC, ...STOPY, ...GLOWA, ...DODATKI]
 
+/** Kroje, których nie zna shared/skutki.ts: ile grzeją i ile trzymają suchość, dopóki wiersz nie mówi inaczej */
+const GRZEJE: Partial<Record<CutId, number>> = {
+  uszanka: 0.25,
+  nauszniki: 0.12,
+  komin: 0.14,
+  boa: 0.08,
+  beret: 0.06,
+  szlafmyca: 0.08,
+  kapcie: 0.1,
+  skarpety: 0.08,
+  'klapki-skarpety': 0.12,
+  boks: 0.12,
+  leb: 0.2,
+  kostium: 0.5,
+  ogrodniczki: 0.1,
+  marynarka: 0.14,
+  kamizelka: 0.14
+}
+const SUCHE: Partial<Record<CutId, number>> = {kubelek: 0.15, kask: 0.2, sombrero: 0.25, kostium: 0.2, kroksy: 0.1}
+
 const uszyj = ([id, name, cut, brand, colors, price, , joke, o]: Wiersz): Garment => ({
   id: `u:${id}`,
   name,
@@ -177,6 +197,8 @@ const uszyj = ([id, name, cut, brand, colors, price, , joke, o]: Wiersz): Garmen
   colors: colors.split(' ').map(c => FARBY[c as Farba]),
   price,
   joke,
+  ...(GRZEJE[cut] && {warm: GRZEJE[cut]}),
+  ...(SUCHE[cut] && {wet: SUCHE[cut]}),
   ...o
 })
 

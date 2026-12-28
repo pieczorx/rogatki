@@ -460,6 +460,11 @@ export function tryOn(look: HumanLook, item: string): HumanLook {
   return g ? {...look, wear: putOn(look.wear, g)} : look
 }
 export const isWear = (item: string): boolean => /^(u|hat|glasses|outfit):/.test(item)
+/** Sklep, w którym prawie wszystko się nosi: zamiast lady ma przymierzalnię */
+export const isBoutique = (building: string): boolean => {
+  const all = SHELVES[building] ?? []
+  return all.length > 0 && all.filter(isWear).length / all.length > 0.7
+}
 
 // --- Działanie ---
 

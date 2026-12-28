@@ -401,7 +401,7 @@ export const TORS: readonly Wiersz[] = [
     'musztarda czarny bialy',
     52,
     's',
-    'Będę winna grosika.',
+    'Grosika nie ma. Nigdy nie było.',
     {print: 'napis:BEZ|RESZTY'}
   ],
   [

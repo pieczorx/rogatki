@@ -476,9 +476,9 @@ const WZORY: Readonly<Record<string, (t: Tlo) => readonly Wzor[]>> = {
     )
   ],
   moro: t => [
-    rozsiane(5, 3.6, 2.4, (x, y, z) => [
-      {p: plama(x, y, 1.5 + (z % 5) * 0.2, 0.9 + (z % 3) * 0.2, z), kolor: t.drugi},
-      {p: plama(x + 1.9, y + 1.1, 1.3, 0.75 + (z % 4) * 0.12, z + 7), kolor: t.trzeci, nad: 0.04}
+    rozsiane(6.2, 4.4, 2.4, (x, y, z) => [
+      {p: plama(x, y, 2 + (z % 5) * 0.2, 1.1 + (z % 3) * 0.25, z), kolor: t.drugi},
+      {p: plama(x + 2.4, y + 1.5, 1.6, 0.95 + (z % 4) * 0.12, z + 7, 5), kolor: t.trzeci, nad: 0.04}
     ])
   ],
   panterka: t => [

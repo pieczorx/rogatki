@@ -42,7 +42,7 @@ import {
   wall,
   wallOf
 } from '../miasto/klocki.ts'
-import {beam, turned, variants} from '../tools.ts'
+import {beam, variants} from '../tools.ts'
 import {cut, loft, part, store} from './sklepy.ts'
 
 // Sklepy z ubraniami stawiają na dachu to, co wisi w środku: te same swetry, klapki i berety, które potem ma się na sobie.
@@ -169,7 +169,7 @@ const ciucholand = variants(3, (v, random) => {
     [
       ['#d9c7a0', '#7a5230', 'ts-rogatka'],
       ['#b9c9a8', '#4f6b3a', 'ts-marynarz'],
-      ['#d8b0a0', '#8a3f34', 'ts-panterka']
+      ['#d8b0a0', '#8a3f34', 'ts-szlaban']
     ] as const,
     v
   )
@@ -251,7 +251,7 @@ const klapkownia = variants(2, (v, random) => {
     floor: '#e6d3a0',
     awning: [rama, T.biel]
   })
-  s.add(prop(id, {h: 0.44}), 0, top, -0.16, 0.25)
+  s.add(prop(id, {h: 0.34}), 0, top, -0.16, 0.25)
   // Piasek, ręcznik i parasol: plaża zaczyna się przy kasie
   patch(s, 0.26, 0.38, 0.34, 0.2, '#ecd596', 2)
   parasol(s, 0.3, 0.36, 0.12, rama, T.biel, 0.32)
@@ -820,9 +820,9 @@ const atelier = variants(2, (v, random) => {
     s.cylinder(sx, top + 0.07 + i * 0.061, sz, 0.25 + (i % 2) * 0.014, 0.061, i % 2 ? nic : shade(nic, 1.14), {sides: 14})
   s.cylinder(sx, top + 0.69, sz, 0.09, 0.004, T.czern, {sides: 8})
   s.as({gloss: 0.95}, q => {
-    beam(q, [0.78, 0, 0.72], [0.66, 1.02, 0.44], 0.05, 0.05, '#cfd6dc')
-    for (const m of [-1, 1]) beam(q, [0.66 + m * 0.025, 1, 0.44], [0.62 + m * 0.045, 1.34, 0.35], 0.03, 0.04, '#cfd6dc')
-    beam(q, [0.56, 1.34, 0.35], [0.68, 1.34, 0.35], 0.045, 0.045, '#cfd6dc')
+    beam(q, [0.78, 0, 0.72], [0.66, 1.02, 0.44], 0.085, 0.085, '#eef3f6')
+    for (const m of [-1, 1]) beam(q, [0.66 + m * 0.025, 1, 0.44], [0.62 + m * 0.06, 1.36, 0.35], 0.045, 0.06, ZLOTO)
+    beam(q, [0.53, 1.36, 0.35], [0.71, 1.36, 0.35], 0.06, 0.06, ZLOTO)
   })
   s.tube(
     [
@@ -858,7 +858,7 @@ const lujWita = variants(2, (v, random) => {
   )
   paving(s, 0, 0, 1.98, 1.98, 0.33, '#e6e0d2')
   s.look({season: 'odsniezany', gloss: 0.25})
-  const [w, h, d, z] = [1.62, 1.08, 0.96, -0.22]
+  const [w, h, d, z] = [1.57, 1.08, 0.96, -0.22]
   s.bevel(0, 0.06, z, w, h, d, skora, {r: 0.12, top: shade(skora, 1.12)})
   s.box(0, 0, z, w - 0.1, 0.08, d - 0.1, ZLOTO)
   s.look({season: 'odsniezany', gloss: 0.85})
@@ -965,8 +965,8 @@ const outlet = variants(2, (v, random) => {
   bench(s, 0, 0.82, Math.PI)
   for (const x of [-0.34, 0.34]) globe(s, x, 0.96, 0.5)
   // Parking, na którym zostało miejsce tylko dla pustych bagażników
-  patch(s, 0, 1.26, 2.9, 0.42, T.asfalt, 2)
-  for (let i = 0; i < 6; i++) if ((i + v) % 3) parked(s, -1.15 + i * 0.46, 1.26, Math.PI / 2, i + v * 2, 0.6)
+  patch(s, 0, 1.2, 2.9, 0.42, T.asfalt, 2)
+  for (let i = 0; i < 6; i++) if ((i + v) % 3) parked(s, -1.15 + i * 0.46, 1.2, Math.PI / 2, i + v * 2, 0.6)
   roofSign(s, 0, 0.94, -1.14, 'OUTLET', 0.24, '#ffe35a', {board: '#c8372d'})
   shine(s, 0, 0.2, 3, '#ffd6a0', 0.9)
   return s
@@ -1066,10 +1066,10 @@ const centrum = variants(2, (v, random) => {
   for (const x of [0.95, 1.35]) ac(s, x, top, z - 0.85, 0.24)
   clutter(s, 0.2, top, z - 0.9, 0.5, 0.4, random, 0.4)
   // Parking i zieleń, której starczyło na zdjęcia dla inwestora
-  patch(s, 0, 1.62, 3.9, 0.66, T.asfalt, 2)
+  patch(s, 0, 1.57, 3.9, 0.66, T.asfalt, 2)
   for (let i = 0; i < 8; i++) {
-    patch(s, -1.5 + i * 0.5, 1.62, 0.02, 0.5, T.biel, 3)
-    if ((i * 3 + v) % 4) parked(s, -1.75 + i * 0.5, 1.62, Math.PI / 2, i * 2 + v, 0.72)
+    patch(s, -1.5 + i * 0.5, 1.57, 0.02, 0.5, T.biel, 3)
+    if ((i * 3 + v) % 4) parked(s, -1.75 + i * 0.5, 1.57, Math.PI / 2, i * 2 + v, 0.72)
   }
   for (const x of [-1.6, -0.95, 0.95, 1.6]) {
     lawn(s, x, 1.1, 0.36, 0.22)
