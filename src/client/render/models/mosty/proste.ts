@@ -220,7 +220,7 @@ export function trestle(b: Span, x: number, half: number, color: string, o: {spr
 export function drewniany(b: Span): void {
   const {s, end} = b
   for (const x of b.every(0.78)) trestle(b, x, 0.4, '#8a6440')
-  for (const z of [-0.3, 0, 0.3]) b.bar(z, -0.08, 0.07, 0.08, '#805c3a', {from: -end - 0.15, to: end + 0.15})
+  for (const z of [-0.3, 0, 0.3]) b.joist(z, -0.08, 0.07, 0.08, '#805c3a', {from: -end - 0.15, to: end + 0.15})
   b.planks(0.41, WOOD, {wide: 0.14, from: -end - 0.2, to: end + 0.2})
   // Poręcz na krzyż z ociosanych belek
   const posts = [
@@ -276,21 +276,12 @@ export function zwodzony(b: Span): void {
     for (const side of [-1, 1]) {
       const [from, to] = side < 0 ? [-end, -leaf] : [leaf, end]
       b.arcade([[from + (side < 0 ? 0 : 0.14), to - (side < 0 ? 0.14 : 0)]], 0.42, '#c9b79a', {ring: '#ded0b6', cover: 0.12, seg: 6})
-      b.run(
-        [
-          [0.43, -0.09],
-          [0.43, 0.012],
-          [-0.43, 0.012],
-          [-0.43, -0.09]
-        ],
-        '#d8c8ab',
-        {from: from - 0.1, to, loop: true}
-      )
+      b.run([[0.43, -0.09], ...b.top(0.43), [-0.43, -0.09]], '#d8c8ab', {from: from - 0.1, to, loop: true})
       b.both(m => b.wall(m * 0.4, 0.17, '#cbb99c', {from, to, cap: '#e2d5bb'}))
       s.box(side * (leaf + 0.07), BOTTOM, 0, 0.16, 0.06 - BOTTOM, 0.94, '#b8a688')
     }
   b.banks(0.42, '#b8a688')
-  for (const z of [-0.3, 0.3]) b.bar(z, -0.07, 0.06, 0.08, '#7a5634', {from: -leaf - 0.06, to: leaf + 0.06})
+  for (const z of [-0.3, 0.3]) b.joist(z, -0.07, 0.06, 0.08, '#7a5634', {from: -leaf - 0.06, to: leaf + 0.06})
   b.planks(0.36, WOOD, {wide: 0.125, from: -leaf - 0.06, to: leaf + 0.06})
   b.both(side => b.fence(side * 0.36, '#f2ead8', {h: 0.17, gap: 0.25, bars: 2, from: -leaf, to: leaf}))
   for (const side of [-1, 1]) {

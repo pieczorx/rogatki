@@ -4,6 +4,7 @@ import {MAX_STATION_LEVEL, REFUND, stationCost, stationRoom} from '../../../shar
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {vehicle} from '../../../shared/catalog/vehicles.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
+import {NAME_LIMIT} from '../../../shared/nazwy.ts'
 import {hash} from '../../../shared/random.ts'
 import {Shape} from '../../render/kit.ts'
 import {stationShape} from '../../render/models/index.ts'
@@ -97,8 +98,9 @@ const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, 
     v-if="s"
     :tytul="s.name"
     :podtytul="s.layer === 'tram' ? tr('Przystanek tramwajowy poziomu {n}', {n: s.level}) : tr('Stacja poziomu {n}', {n: s.level})"
-    :zmiana="moja ? 28 : undefined"
-    @nazwij="name => act({t: 'nazwij-stacje', id, name})"
+    :zmiana="moja ? NAME_LIMIT.stacja : undefined"
+    :nazywane="{co: {co: 'stacja', level: s.level, served: s.served ?? 0}, dzieje: s}"
+    @nazwij="(name, price) => act({t: 'nazwij-stacje', id, name, price})"
   >
     <template #gora>
       <Scena

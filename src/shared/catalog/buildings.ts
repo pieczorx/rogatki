@@ -58,6 +58,8 @@ export interface BuildingType {
   rate?: number
   /** Musi stać najwyżej tyle pól od jeziora albo morza */
   nearWater?: number
+  /** Pola `.` to deski, po których się chodzi */
+  deck?: true
   /** Stawia się tylko na złożu */
   deposit?: Resource
   joke: string

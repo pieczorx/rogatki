@@ -8,6 +8,7 @@ import {moveIn, paceOf, stepTowns, sumsOf, welcomeArrivals} from '../src/server/
 import type {Building, Player, Station, Town} from '../src/server/types.ts'
 import {fare, SETTLE_SHARE, townRank, WALK_TOWN} from '../src/shared/balance.ts'
 import {distance, DX, DY, SIDES, tileKey, tileOf, toChunk} from '../src/shared/geo.ts'
+import {nameCost, NAME_PAUSE} from '../src/shared/nazwy.ts'
 import {keenness, mergeCost, MIN_TRIP, type Rozeznanie, stopReach} from '../src/shared/miasta.ts'
 import {isBuildable} from '../src/shared/worldgen.ts'
 import {plotAt} from '../src/shared/ziemia.ts'
@@ -146,21 +147,23 @@ describe('burmistrz', () => {
     raise(g, ola, 'kamienica', t)
     expect(t.owner).toBe(ola.id)
     expect(ola.stats.miasta).toBe(1)
-    expect(g.refusal(olek, {t: 'nazwij-miasto', town: t.id, name: 'Olkowo'})).toMatch(/burmistrz/)
+    expect(g.refusal(olek, {t: 'nazwij-miasto', town: t.id, name: 'Olkowo', price: 1e6})).toMatch(/burmistrz/)
     raise(g, olek, 'blok', t)
     expect(t.owner).toBe(olek.id)
-    g.do(olek, {t: 'nazwij-miasto', town: t.id, name: 'Olkowo'})
+    olek.money = 1e6
+    g.do(olek, {t: 'nazwij-miasto', town: t.id, name: 'Olkowo', price: 1e6})
     expect(t.name).toBe('Olkowo')
     expect(details(g.game, t.id).shares.map(s => s.id)).toEqual([olek.id, ola.id])
   })
 
-  it('dwie takie same nazwy na mapie nie przejdą, a pusta przy zakładaniu losuje się sama', () => {
+  it('nowa osada zawsze dostaje własną nazwę: zajęta dostaje numer, pusta losuje się sama, a brzydka nie przejdzie', () => {
     const {g, t} = start()
     const p = g.join('ola')
     const [x, y] = wilderness(g)
-    expect(() => house(g, p, x, y, t.name)).toThrow(/Taka nazwa już jest/)
-    const home = house(g, p, x, y, '')
-    expect(g.world.towns.get(home.town!)!.name).not.toBe('')
+    expect(() => house(g, p, x, y, 'Kurwid0łek')).toThrow(/Dzieci/)
+    expect(g.world.towns.get(house(g, p, x, y, t.name.toUpperCase()).town!)!.name).toBe(`${t.name.toUpperCase()} II`)
+    const [x2, y2] = wilderness(g)
+    expect(g.world.towns.get(house(g, p, x2, y2, '').town!)!.name).not.toBe('')
   })
 })
 
@@ -327,6 +330,35 @@ describe('dwie miejscowości, które się zetkną', () => {
     expect(details(g.game, a.id).districts.toSorted()).toEqual(['Lewkowo', 'Prawkowo'])
     expect(g.events('bez-miasta')).toEqual([['bez-miasta', b.id, a.id]])
     expect(ala.stats.unie).toBe(1)
+  })
+
+  it('nazwa jest w cenie połączenia, przystanki zostają przy swoich, a za następną nazwę już się płaci', () => {
+    const {g, ala, a, b} = pair()
+    const {x, y} = [...g.world.buildings.values()].find(one => one.town === a.id)!
+    house(g, ala, x + 8, y)
+    ala.goal = 999
+    const place = {x: 0, y: 0, name: 'Prawkowo'}
+    ala.orders = [
+      {id: 'x', kind: 'kurier', title: '', task: '', joke: '', need: 1, done: 0, reward: 1, time: 1, until: 1, town: b.id, place}
+    ]
+    const id = g.do(ala, {t: 'stacja', layer: 'rail', x: x + 5, y: y - 3}).id!
+    const stop = g.world.stations.get(id)!
+    const old = stop.name
+    const shown = details(g.game, a.id).neighbours[0]!.cost
+    expect(join(g, ala, a, b, 'Kurwid0łek', shown)).toMatch(/Dzieci/)
+    expect(join(g, ala, a, b, '   ', shown)).toMatch(/Pusta/)
+    expect(join(g, ala, a, b, 'Wielkie', shown)).toBeNull()
+    expect(stop.name).toBe(old)
+    expect(ala.orders[0]).toMatchObject({town: a.id, place: {name: 'Wielkie'}})
+
+    // Darmowa poprawka należy się tylko nowej osadzie
+    g.now += NAME_PAUSE.miasto
+    g.game.step()
+    expect(g.refusal(ala, {t: 'nazwij-miasto', town: a.id, name: 'Większe', price: 0})).toContain('Cena wzrosła')
+    const price = nameCost({co: 'miasto', population: Math.floor(a.population)})
+    const {money} = ala
+    g.do(ala, {t: 'nazwij-miasto', town: a.id, name: 'Większe', price})
+    expect(money - ala.money).toBe(price)
   })
 
   it('serwer nigdy nie bierze więcej, niż było na ekranie', () => {

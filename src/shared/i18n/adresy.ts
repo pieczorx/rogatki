@@ -7,7 +7,8 @@ import {type LangId, language} from './jezyki.ts'
 export const PATHS = {
   start: {en: '', pl: ''},
   gra: {en: '/play', pl: '/graj'},
-  regulamin: {en: '/terms', pl: '/regulamin'}
+  regulamin: {en: '/terms', pl: '/regulamin'},
+  cookies: {en: '/cookies', pl: '/cookies'}
 } as const satisfies Record<string, Record<LangId, string>>
 
 export const addressOf = (page: keyof typeof PATHS, lang: LangId): string => language(lang).path + PATHS[page][lang] || '/'

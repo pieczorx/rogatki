@@ -54,6 +54,14 @@ world.on('station-gone', s => {
   zapisz()
 })
 
+/** Stacje spoza okolicy noszą nazwę miejscowości, a serwer o nich nie przypomni */
+world.on('renamed', (t, old) => {
+  wczytaj()
+  for (const s of stacje.values())
+    if (s.town === t.id && s.name.startsWith(old)) stacje.set(s.id, {...s, name: t.name + s.name.slice(old.length)})
+  zapisz()
+})
+
 export function znaneStacje(): ReadonlyMap<number, ZnanaStacja> {
   wczytaj()
   for (const s of world.stations.values()) if (!stacje.has(s.id)) stacje.set(s.id, s)

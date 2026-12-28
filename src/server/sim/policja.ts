@@ -4,6 +4,7 @@ import {msg} from '../../shared/i18n/tlumacz.ts'
 import {CRIMES, fineFor} from '../../shared/jazda.ts'
 import type {Crime} from '../../shared/protocol.ts'
 import type {Random} from '../../shared/random.ts'
+import {skutek} from '../../shared/skutki.ts'
 import type {Game} from '../game.ts'
 import type {Auto, Player} from '../types.ts'
 import {type Wheel, bringBack, dropAuto, fleetOf, placeAuto, putRobot, sendHome} from './auta.ts'
@@ -195,7 +196,9 @@ function watchRoads(g: Game): void {
   for (const w of fleetOf(g).wheels.values()) {
     const p = w.player
     if (w.over < 3 || !drives(g, w) || chasesOf(g).has(p.id) || (g.sessions.get(p.id)?.ready.get('radar') ?? 0) > g.time) continue
-    if (g.random() >= noticeOdds(w.excess, g.world.townAt(Math.floor(p.x), Math.floor(p.y)) !== null)) continue
+    const [x, y] = [Math.floor(p.x), Math.floor(p.y)]
+    // W śnieżycę i we mgle patrol widzi głównie własną maskę
+    if (g.random() >= noticeOdds(w.excess, g.world.townAt(x, y) !== null) * skutek('policja', g.world.biome(x, y), g.time)) continue
     if (w.excess < 0.4 && g.random() < 0.4) snapshot(g, p)
     else accuse(g, p, 'predkosc')
   }

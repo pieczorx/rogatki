@@ -88,7 +88,7 @@ export function sellAt(g: Game, p: Place, goods: RegionGoods, n: number): number
 /** Połączone miejscowości mają jeden apetyt: to, co zalegało w obu, zalega dalej */
 export function mergeMarkets(g: Game, from: number, to: number): void {
   const {sold} = marketOf(g)
-  for (const [key, s] of [...sold]) {
+  for (const [key, s] of sold) {
     if (!key.startsWith(`m${from}|`)) continue
     sold.delete(key)
     const goods = key.slice(key.indexOf('|') + 1) as RegionGoods

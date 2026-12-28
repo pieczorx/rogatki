@@ -1,12 +1,13 @@
-import {cleanName} from '../../shared/characters.ts'
 import type {Goods} from '../../shared/catalog/types.ts'
 import {distance, DX, DY, SIDES, tileKey, tileOf} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
-import {MERGE_SLACK, mergeCost, OFFER_MS, TOWN_NAME} from '../../shared/miasta.ts'
+import {MERGE_SLACK, mergeCost, OFFER_MS} from '../../shared/miasta.ts'
+import {NAME_LIMIT} from '../../shared/nazwy.ts'
 import type {TownNeighbour} from '../../shared/protocol.ts'
 import {type Game, refuse} from '../game.ts'
 import {mergeMarkets} from '../sim/rynek.ts'
 import type {Player, Station, Town} from '../types.ts'
+import {properName, spreadTownName} from './nazwy.ts'
 import {electMayor, needFreeName, proclaim} from './town.ts'
 import {type Doer, int, text} from './wejscie.ts'
 import {tellLater} from './ziemia.ts'
@@ -63,7 +64,7 @@ function propose(g: Game, p: Player, id: number, withId: number, name: string, s
   if (t === o || t.owner !== p.id) refuse('Miejscowości łączy burmistrz')
   if (!touching(g, t).has(o.id)) refuse('Te miejscowości jeszcze się nie stykają')
   if (o.owner === null) refuse(msg('{miasto}: nie ma tu burmistrza, który mógłby się zgodzić. Możesz nim zostać.', {miasto: o.name}))
-  const clean = cleanName(name, '', TOWN_NAME) || refuse('Miejscowość potrzebuje nazwy')
+  const clean = properName(name, NAME_LIMIT.miasto)
   needFreeName(g, clean, [t, o])
   const price = priceOf(t, o)
   if (!(shown >= price * MERGE_SLACK)) refuse(msg('Cena wzrosła do {cena:zl}', {cena: price}))
@@ -120,6 +121,7 @@ export function unite(g: Game, a: Town, b: Town, name: string, by: Player): Town
   const w = g.world
   const [t, gone] = a.population >= b.population ? [a, b] : [b, a]
   const news = msg('{a} i {b} to od dziś jedno miasto: {nazwa}', {a: a.name, b: b.name, nazwa: name})
+  const names = [a.name, b.name]
   readdress(g, t, gone)
 
   const {plots} = gone
@@ -142,6 +144,8 @@ export function unite(g: Game, a: Town, b: Town, name: string, by: Player): Town
     d => d.name !== name
   )
   t.name = name
+  // Nazwa z połączenia jest w jego cenie, a za każdą następną płaci się tak, jak za zmianę
+  t.renamed = g.time
   delete t.offer
   for (const o of w.towns.values()) {
     if (o.offer?.with !== gone.id && o.offer?.with !== t.id) continue
@@ -159,6 +163,7 @@ export function unite(g: Game, a: Town, b: Town, name: string, by: Player): Town
     w.touch('gracz', p)
   }
   g.townsChanged.delete(gone)
+  for (const old of names.filter(one => one !== name)) spreadTownName(g, t, old)
 
   g.out.all('bez-miasta', gone.id, t.id)
   proclaim(g, t)

@@ -105,6 +105,10 @@ export class Signs {
       for (const s of this.#stations.values()) if (keys.has(tileKey(s.info.x, s.info.y))) this.#put(s.info)
       this.#recheck()
     })
+    world.on('renamed', ({id}) => {
+      const made = this.#towns.get(id)
+      if (made) made.checked = 0
+    })
     world.on('plots', () => this.#recheck())
   }
 

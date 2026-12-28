@@ -4,6 +4,7 @@ import {canUse, HIRE_COST, REFUND, TOOL_LEVEL} from '../../../shared/balance.ts'
 import {UPGRADES, upgradePrice, type UpgradeType} from '../../../shared/catalog/upgrades.ts'
 import {vehicle} from '../../../shared/catalog/vehicles.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
+import {NAME_LIMIT} from '../../../shared/nazwy.ts'
 import type {CarInfo, TrainSummary} from '../../../shared/protocol.ts'
 import {act, actions, openPanel, ui} from '../../state.ts'
 import {world} from '../../world.ts'
@@ -177,8 +178,9 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
     v-if="t || spis"
     :tytul="t?.name ?? spis!.name"
     :podtytul="opisStanu"
-    :zmiana="moj ? 24 : undefined"
-    @nazwij="name => act({t: 'nazwij-pociag', train: id, name})"
+    :zmiana="moj ? NAME_LIMIT.pociag : undefined"
+    :nazywane="{co: {co: 'pociag'}, dzieje: {}}"
+    @nazwij="(name, price) => act({t: 'nazwij-pociag', train: id, name, price})"
   >
     <template v-if="t" #gora>
       <div class="szyny niebo" role="group" :aria-label="tr('Skład pociągu')">

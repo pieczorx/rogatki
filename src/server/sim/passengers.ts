@@ -14,6 +14,7 @@ import {chunkAt, distance} from '../../shared/geo.ts'
 import {keenness, MAYOR_FEE} from '../../shared/miasta.ts'
 import {WANDERLUST} from '../../shared/seasons.ts'
 import {TOURIST_FARE} from '../../shared/semafory.ts'
+import {skutek} from '../../shared/skutki.ts'
 import {guestsArrived, trainStopped} from '../do/orders.ts'
 import type {Game} from '../game.ts'
 import type {Station, Town, Train} from '../types.ts'
@@ -120,7 +121,9 @@ function crowd(g: Game, {s, source, wonder}: Node, net: readonly Node[], dt: num
   if (!sum) return
   // Kurort na końcu linii sam wyciąga ludzi z domów, a za róg mało komu chce się czekać na pociąg
   const lure = Math.min(3, 1 + total / 120) * Math.min(1, total / (wish * step))
-  const amount = (((source * TRAVEL_RATE * lure + wonder) * WANDERLUST[yearAt(g.time).season]) / 60) * dt
+  // W zamieć z domu wychodzą tylko ci, którzy muszą
+  const mood = WANDERLUST[yearAt(g.time).season] * skutek('turysci', g.world.biome(s.x, s.y), g.time)
+  const amount = (((source * TRAVEL_RATE * lure + wonder) * mood) / 60) * dt
   let n = Math.min(free, Math.floor(amount + g.random()))
   if (!n) return
   for (let i = 0; i < 3 && n > 0; i++) {
@@ -263,6 +266,7 @@ export function exchange(g: Game, t: Train, dt: number): void {
   if (t.driver.kind === 'maszynista') t.waitUntil = Math.max(t.waitUntil, g.time + 900)
   g.trainsChanged.add(t)
   g.world.touch('pociag', t)
+  s.served = (s.served ?? 0) + moved
   g.world.touch('stacja', s)
 }
 

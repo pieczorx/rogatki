@@ -97,7 +97,7 @@ export interface FindSpot {
 type Share = readonly [FindId, number]
 
 /** Co rośnie na danym terenie: szanse sumują się do mniej niż 1, reszta to puste miejsce */
-function sharesFor(kind: Terrain, season: Season, quarter: number, afterStorm: boolean): readonly Share[] {
+function sharesFor(kind: Terrain, season: Season, quarter: number, afterStorm: boolean, afterRain: boolean): readonly Share[] {
   const holiday: Share[] =
     season === 'wiosna' && quarter === 1
       ? [['jajko', 0.3]]
@@ -108,17 +108,15 @@ function sharesFor(kind: Terrain, season: Season, quarter: number, afterStorm: b
   if (kind === Terrain.FOREST) {
     if (season === 'jesien')
       return [
-        ['borowik', 0.2],
-        ['kurka', 0.2],
+        ['borowik', afterRain ? 0.34 : 0.2],
+        ['kurka', afterRain ? 0.26 : 0.2],
         ['maslak', 0.16],
-        ['muchomor', 0.16],
+        ['muchomor', afterRain ? 0.12 : 0.16],
         ['kasztan', 0.08]
       ]
     if (season === 'lato')
-      return [
-        ['jagody', 0.5],
-        ['kurka', 0.1]
-      ]
+      return [['jagody', afterRain ? 0.34 : 0.5], ['kurka', afterRain ? 0.3 : 0.1], ...(afterRain ? ([['maslak', 0.22]] as const) : [])]
+    if (season === 'wiosna' && afterRain) return [...holiday, ['maslak', 0.3], ['szyszka', 0.2]]
     return [...holiday, ['szyszka', season === 'zima' ? 0.35 : 0.25]]
   }
   if (kind === Terrain.GRASS || kind === Terrain.FIELD || kind === Terrain.HILL) {
@@ -269,13 +267,14 @@ const free = (w: TileView, x: number, y: number): boolean =>
   inWorld(x, y) && !w.blocked(x, y) && !w.rail(x, y) && !w.tram(x, y) && !w.road(x, y)
 
 /** To, co wspólne dla całego rozdania; liczy się rzadko, a pyta o nie każda komórka */
-let shared: {epoch: number; season: Season; quarter: number; storm: boolean} | null = null
+let shared: {epoch: number; season: Season; quarter: number; storm: boolean; rain: boolean} | null = null
 function deal(epoch: number): NonNullable<typeof shared> {
   if (shared?.epoch === epoch) return shared
   const start = epoch * FIND_MS
   const {season, progress} = yearAt(start + FIND_MS / 2)
-  const storm = [0, 1, 2, 3].some(i => weatherAt(start - i * 3 * 60_000).kind === 'burza')
-  return (shared = {epoch, season, quarter: Math.floor(progress * 4), storm})
+  const before = [0, 1, 2, 3].map(i => weatherAt(start - i * 3 * 60_000).kind)
+  const storm = before.includes('burza')
+  return (shared = {epoch, season, quarter: Math.floor(progress * 4), storm, rain: storm || before.includes('deszcz')})
 }
 
 function sharesAt(w: BiomeView, x: number, y: number, epoch: number): readonly Share[] {
@@ -285,8 +284,8 @@ function sharesAt(w: BiomeView, x: number, y: number, epoch: number): readonly S
   const own = LOCAL[biome]
   if (own && (kind !== Terrain.BEACH || own.beach))
     return (kind === Terrain.BEACH ? own.beach : kind === Terrain.FOREST ? own.wood : null) ?? own.open
-  const {season, quarter, storm} = deal(epoch)
-  const usual = sharesFor(kind, season, quarter, storm)
+  const {season, quarter, storm, rain} = deal(epoch)
+  const usual = sharesFor(kind, season, quarter, storm, rain)
   const extra = kind === Terrain.BEACH ? undefined : EXTRA[biome]
   return extra ? [...extra, ...usual] : usual
 }
@@ -348,7 +347,7 @@ export function findsIn(w: BiomeView, seed: number, x0: number, y0: number, x1: 
 
 /** Co rośnie w tej chwili, do kalendarza */
 export function growsNow(time: number): FindId[] {
-  const {season, quarter, storm} = deal(findEpoch(time))
+  const {season, quarter, storm, rain} = deal(findEpoch(time))
   const kinds = [Terrain.FOREST, Terrain.GRASS, Terrain.BEACH]
-  return [...new Set(kinds.flatMap(k => sharesFor(k, season, quarter, storm).map(([id]) => id)))]
+  return [...new Set(kinds.flatMap(k => sharesFor(k, season, quarter, storm, rain).map(([id]) => id)))]
 }

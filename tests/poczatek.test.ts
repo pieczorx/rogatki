@@ -1,12 +1,12 @@
 import {describe, expect, it} from 'vitest'
 import {onTheWay} from './poczatek.ts'
-import {planLine} from '../src/server/do/pierwsza.ts'
+import {lineOf, shownLine} from '../src/server/do/pierwsza.ts'
 import {Store} from '../src/server/store.ts'
 import {fare} from '../src/shared/balance.ts'
 import {vehicle} from '../src/shared/catalog/vehicles.ts'
 import {SEASON_MS} from '../src/shared/climate.ts'
 import {distance} from '../src/shared/geo.ts'
-import {GOALS} from '../src/shared/goals.ts'
+import {goalAt, GOALS} from '../src/shared/goals.ts'
 import {mergeCost} from '../src/shared/miasta.ts'
 import {checkTrack} from '../src/shared/rail.ts'
 import {TestGame} from './pomoc.ts'
@@ -17,10 +17,10 @@ describe('dwa miejsca na przystanki', () => {
     for (const seed of [1, 2, 7, 2026]) {
       const g = new TestGame(new Store(':memory:'), seed)
       const p = g.join('ala')
-      p.goal = GOALS.findIndex(goal => goal.id === 'przystanek')
+      p.goal = goalAt('przystanek')
       for (const v of g.world.gen.villagesIn(-320, -320, 320, 320).slice(0, 30)) {
         g.put(p, v.x, v.y)
-        const line = planLine(g.game, p)
+        const line = lineOf(g.game, p, true)
         const where = `ziarno ${seed}, wieś ${v.x},${v.y}`
         if (!line) throw new Error(`${where}: nie ma dokąd jechać`)
         villages++
@@ -40,6 +40,32 @@ describe('dwa miejsca na przystanki', () => {
     }
     expect(villages).toBeGreaterThan(100)
   }, 60_000)
+
+  it('kto staje przed celem, dostaje plan w parę sekund, a sąsiedzi z tej samej wsi ten sam', () => {
+    const g = new TestGame(new Store(':memory:'), 2026)
+    const people = ['ala', 'ola', 'ela'].map(name => g.join(name))
+    for (const p of people) {
+      p.goal = goalAt('czynsz')
+      p.money = 0
+      g.game.bump(p, 'czynsz')
+      expect(GOALS[p.goal]!.id).toBe('przystanek')
+    }
+    // Szukanie dzieli się na takty, więc plan nie wstrzymuje całego świata
+    g.run(20, () => people.every(p => shownLine(p) !== null))
+    const [first] = people.map(p => shownLine(p))
+    expect(first).toBeTruthy()
+    for (const p of people) expect(shownLine(p)).toBe(first)
+    expect(g.sent.some(s => s.to === `gracz:${people[0]!.id}` && JSON.stringify(s.event).includes('"trasa":{'))).toBe(true)
+
+    // Pierwsza osoba zajęła miejsce, więc pozostałym strzałka musi pokazać inne
+    const [ala, ola] = people as [(typeof people)[0] & object, (typeof people)[0] & object]
+    ala.money = 1e5
+    g.put(ala, first!.a.x, first!.a.y + 1)
+    g.do(ala, {t: 'stacja', layer: 'rail', x: first!.a.x, y: first!.a.y, axis: first!.a.axis})
+    g.run(20)
+    expect(shownLine(ola)).toBeTruthy()
+    expect([shownLine(ola)!.a.x, shownLine(ola)!.a.y]).not.toEqual([first!.a.x, first!.a.y])
+  }, 30_000)
 })
 
 describe('od zera do pierwszego pociągu', () => {

@@ -3,7 +3,7 @@ import {computed} from 'vue'
 import {GOODS} from '../../shared/catalog/types.ts'
 import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import {TRACK_ERRORS, type TrackError} from '../../shared/rail.ts'
-import {TOWN_NAME} from '../../shared/miasta.ts'
+import {NAME_LIMIT} from '../../shared/nazwy.ts'
 import {newName} from '../rozeznanie.ts'
 import {actions, facing, turnable, ui, useTool} from '../state.ts'
 import type {NazwaBryly} from './bryly.ts'
@@ -62,7 +62,7 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
         <input
           v-model="nazwa"
           class="pole"
-          :maxlength="TOWN_NAME"
+          :maxlength="NAME_LIMIT.miasto"
           autocomplete="off"
           spellcheck="false"
           enterkeyhint="done"

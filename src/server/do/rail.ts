@@ -2,7 +2,6 @@ import {HIRE_COST, REACH, REFUND, SHOP_RANGE, START_VEHICLE} from '../../shared/
 import {UPGRADES, upgradePrice} from '../../shared/catalog/upgrades.ts'
 import {type Vehicle, vehicleLength} from '../../shared/catalog/types.ts'
 import {VEHICLES, vehicle} from '../../shared/catalog/vehicles.ts'
-import {cleanName} from '../../shared/characters.ts'
 import {consistOf} from '../../shared/consist.ts'
 import {chunkAt, distance, tileKey} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
@@ -10,6 +9,7 @@ import {headTile, type Motion, segmentLength} from '../../shared/motion.ts'
 import type {CarInfo, TrainSummary, Upgrade} from '../../shared/protocol.ts'
 import {pick} from '../../shared/random.ts'
 import {RIDE_FEE} from '../../shared/semafory.ts'
+import {rename} from './nazwy.ts'
 import {needLevel, needTool} from './wejscie.ts'
 import {type Game, refuse} from '../game.ts'
 import {keysUnder, placeAt, refit, relocate, tilesUnder, turnAround} from '../sim/trains.ts'
@@ -225,9 +225,9 @@ export function paint(g: Game, p: Player, id: number, index: number, colors: {bo
   changed(g, t)
 }
 
-export function renameTrain(g: Game, p: Player, id: number, name: string): undefined {
+export function renameTrain(g: Game, p: Player, id: number, form: {name: unknown; price: unknown}): undefined {
   const t = ownTrain(g, p, id)
-  t.name = cleanName(name, t.name, 24)
+  rename(g, p, t, {co: 'pociag'}, form)
   changed(g, t)
 }
 

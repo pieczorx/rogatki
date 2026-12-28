@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed, ref} from 'vue'
-import {TOWN_NAME} from '../../shared/miasta.ts'
+import {NAME_LIMIT} from '../../shared/nazwy.ts'
 import {msg, tr} from '../../shared/i18n/tlumacz.ts'
 import type {TownNeighbour} from '../../shared/protocol.ts'
 import {act, actions, openPanel, ui} from '../state.ts'
@@ -84,7 +84,7 @@ const odpowiedz = (town: number, ok: boolean): Promise<void> => zrob({t: 'unia',
           :id="`unia-${s.id}`"
           v-model="nowa"
           class="pole"
-          :maxlength="TOWN_NAME"
+          :maxlength="NAME_LIMIT.miasto"
           autocomplete="off"
           spellcheck="false"
           enterkeyhint="done"

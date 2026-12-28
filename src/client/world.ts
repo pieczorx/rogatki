@@ -1,11 +1,12 @@
 import {shallowReactive} from 'vue'
 import {townRank} from '../shared/balance.ts'
-import {buildingType} from '../shared/catalog/buildings.ts'
+import {type BuildingType, buildingType} from '../shared/catalog/buildings.ts'
 import {alongBridge, type BridgeType, bridgeType, bridgeUnder, deckAt, deckLevel} from '../shared/catalog/mosty.ts'
 import {BIOME_IDS, type BiomeId} from '../shared/biomy.ts'
 import {CHUNK, CHUNK_TILES, chunkAt, chunkKey, chunkOf, type Dir, DX, DY, inWorld, tileIndex, tileKey, toChunk} from '../shared/geo.ts'
 import {advance, type Motion} from '../shared/motion.ts'
 import {cellsOf} from '../shared/obrys.ts'
+import {PLANKS, planksAt} from '../shared/pomosty.ts'
 import type {
   AutoInfo,
   BridgeInfo,
@@ -26,9 +27,10 @@ import type {
 import {TILE_RECORD, VIEW} from '../shared/protocol.ts'
 import type {TileView} from '../shared/rail.ts'
 import {frozenIn, standable, swimmable} from '../shared/seasons.ts'
+import {ODSNIEZONE_MS} from '../shared/skutki.ts'
 import {type Deposit, isRock, isWater, Terrain, trackHeight, WorldGen} from '../shared/worldgen.ts'
 import {type LandView, plotAt, plotCorner, plotsUnder} from '../shared/ziemia.ts'
-import {serverNow} from './state.ts'
+import {serverNow, ui} from './state.ts'
 
 export interface ClientChunk {
   key: number
@@ -110,6 +112,8 @@ interface WorldEvents {
   'statek-gone': (id: number) => void
   ozdoba: (ozdoba: OzdobaInfo) => void
   'ozdoba-gone': (ozdoba: OzdobaInfo) => void
+  /** Miejscowość ma nową nazwę */
+  renamed: (town: TownInfo, old: string) => void
   /** Serwer postawił gracza gdzie indziej, niż pokazuje klient */
   moved: (x: number, y: number) => void
 }
@@ -140,11 +144,15 @@ export class ClientWorld implements TileView, LandView {
   readonly autos = new Map<number, ParkedAuto>()
   readonly statki = new Map<number, Boat>()
   readonly ozdoby = new Map<number, OzdobaInfo>()
+  /** Pole drogi -> do kiedy jest odśnieżone */
+  readonly plowed = new Map<number, number>()
   readonly #bridgeAt = new Map<number, number>()
   /** Pole brzegu -> most, który się na nim opiera */
   readonly #bankOf = new Map<number, number>()
   readonly #roofed = new Set<number>()
   readonly #plotBuildings = new Map<number, Set<number>>()
+  /** Miejscowości, które właśnie wchłonęły inną, a nowa nazwa dopiero przyjdzie */
+  readonly #joined = new Set<number>()
   readonly #occupied = new Set<number>()
   readonly #deposits = new Map<number, Deposit>()
   readonly #listeners: {[K in keyof WorldEvents]?: Set<WorldEvents[K]>} = {}
@@ -171,7 +179,7 @@ export class ClientWorld implements TileView, LandView {
     if (this.gen.seed !== seed) this.gen = new WorldGen(seed)
     this.center = null
     for (const key of this.chunks.keys()) this.#drop(key)
-    for (const id of this.players.keys()) this.removePlayer(id)
+    for (const id of this.players.keys()) this.#forget(id)
     for (const id of this.trains.keys()) this.removeTrain(id)
     this.towns.clear()
     for (const id of this.autos.keys()) this.removeAuto(id)
@@ -318,6 +326,18 @@ export class ClientWorld implements TileView, LandView {
 
   // --- Pola ---
 
+  /** Pług przejechał; stare wpisy sprzątają się przy okazji, bo na jednej mapie bywa ich kilkaset */
+  plow(tiles: readonly number[]): void {
+    const now = serverNow()
+    if (this.plowed.size > 600) for (const [key, until] of this.plowed) if (until < now) this.plowed.delete(key)
+    for (let i = 0; i < tiles.length; i += 2) this.plowed.set(tileKey(tiles[i]!, tiles[i + 1]!), now + ODSNIEZONE_MS)
+  }
+
+  /** Zegar serwera: z niego wynika pogoda pod kołami */
+  get now(): number {
+    return serverNow()
+  }
+
   #tile(x: number, y: number): ClientChunk | undefined {
     return this.chunks.get(chunkAt(x, y))
   }
@@ -410,6 +430,11 @@ export class ClientWorld implements TileView, LandView {
       .sort((p, q) => Number(q.solid) - Number(p.solid))
   }
 
+  under(x: number, y: number): BuildingType | undefined {
+    const b = this.roofed(x, y) && this.buildingsAt(x, y).find(b => !b.solid)
+    return b ? buildingType(b.b.type) : undefined
+  }
+
   /** Pole pod budynkiem, którym da się przejść i przejechać */
   roofed(x: number, y: number): boolean {
     return this.#roofed.has(tileKey(x, y))
@@ -435,12 +460,12 @@ export class ClientWorld implements TileView, LandView {
     return c.height[(y - c.cy * CHUNK) * (CHUNK + 1) + x - c.cx * CHUNK]!
   }
 
-  /** Wysokość gruntu w dowolnym punkcie; na moście i w tunelu poziom toru */
+  /** Wysokość gruntu w dowolnym punkcie; na moście i w tunelu poziom toru, a na pomoście poziom desek */
   ground(px: number, py: number): number {
     const x = Math.floor(px)
     const y = Math.floor(py)
     const kind = this.kind(x, y)
-    const deck = isRock(kind) ? null : this.#deck(px, py)
+    const deck = isRock(kind) ? null : (this.#deck(px, py) ?? (planksAt(this, px, py) ? PLANKS : null))
     if (isWater(kind)) return deck ?? -0.25
     if (isRock(kind) && (this.rail(x, y) || this.tram(x, y))) return 0.7
     const u = px - x
@@ -459,9 +484,14 @@ export class ClientWorld implements TileView, LandView {
     const road = this.road(x, y)
     const kind = this.kind(x, y)
     // Dom omija się bokiem, ale tor i droga są wolne nawet pod przystankiem
-    if (this.#occupied.has(tileKey(x, y)) && !isWater(kind) && !isRock(kind)) return false
+    if (this.#occupied.has(tileKey(x, y)) && !isRock(kind) && (!isWater(kind) || this.#hut(x, y))) return false
     if (this.gen.sightWall(x, y)) return false
-    return standable(kind, track, road, this.#frozen(x, y), this.#bridgeType(px, py))
+    return standable(kind, track, road, this.#frozen(x, y), this.#bridgeType(px, py), isWater(kind) && planksAt(this, px, py))
+  }
+
+  /** Ściana budynku na palach. Sam przystanek nad wodą niczego nie zasłania, bo to tylko tabliczka. */
+  #hut(x: number, y: number): boolean {
+    return this.buildingsAt(x, y).some(b => b.solid)
   }
 
   /** Lód zależy od krainy: na lodowcu trzyma cały rok, na pustyni nigdy */
@@ -473,8 +503,11 @@ export class ClientWorld implements TileView, LandView {
   swims(px: number, py: number): boolean {
     const x = Math.floor(px)
     const y = Math.floor(py)
-    if (!isWater(this.kind(x, y)) || !inWorld(x, y) || !this.#tile(x, y)) return false
-    return swimmable(this.kind(x, y), this.rail(x, y) | this.tram(x, y), this.road(x, y), this.#frozen(x, y), this.#bridgeType(px, py))
+    const kind = this.kind(x, y)
+    if (!isWater(kind) || !inWorld(x, y) || !this.#tile(x, y)) return false
+    if (this.occupied(x, y) && this.#hut(x, y)) return false
+    const track = this.rail(x, y) | this.tram(x, y)
+    return swimmable(kind, track, this.road(x, y), this.#frozen(x, y), this.#bridgeType(px, py), planksAt(this, px, py))
   }
 
   #bridgeType(px: number, py: number): BridgeType | undefined {
@@ -575,13 +608,19 @@ export class ClientWorld implements TileView, LandView {
       const before = this.towns.get(t.id)
       if (before && townRank(before.population) !== townRank(t.population)) promoted = true
       this.towns.set(t.id, t)
+      if (!before || before.name === t.name) continue
+      promoted = true
+      // Po połączeniu miejscowości przystanki zostają przy swoich nazwach
+      if (this.#joined.delete(t.id)) continue
+      this.emit('renamed', t, before.name)
     }
-    // Z rangą zmienia się wygląd ulic
+    // Z rangą zmienia się wygląd ulic, a z nazwą tablice przy wjeździe
     if (promoted) this.emit('plots')
   }
 
   /** Miejscowość weszła do innej albo opustoszała: jej ziemia i przystanki od razu zmieniają przynależność */
   removeTown(id: number, into: number | null): void {
+    if (into !== null) this.#joined.add(into)
     this.towns.delete(id)
     for (const [plot, town] of this.plots) {
       if (town !== id) continue
@@ -721,7 +760,15 @@ export class ClientWorld implements TileView, LandView {
     }
   }
 
+  /**
+   * Własna postać zostaje zawsze. Jej ruchu serwer nie odsyła, więc `tx`, `ty` stoją tam, gdzie zaczęła:
+   * po stu polach marszu wyglądałaby na kogoś z daleka i zniknęła, a nikt by jej już nie przywrócił.
+   */
   removePlayer(id: number): void {
+    if (id !== ui.me?.id) this.#forget(id)
+  }
+
+  #forget(id: number): void {
     if (this.players.delete(id)) this.emit('player-gone', id)
   }
 

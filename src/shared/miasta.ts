@@ -70,7 +70,6 @@ export function foundingPlots(townOn: (plot: number) => number | undefined, plot
 /** Miejscowość na mapie torów to pięć bitów: tyle wystarcza, żeby narysować granicę także między sąsiadami */
 export const townTint = (town: number): number => (town % 31) + 1
 
-export const TOWN_NAME = 24
 /** Tyle dostaje burmistrz od każdego biletu do swojej miejscowości. Dopłaca gmina, więc nikt inny na tym nie traci. */
 export const MAYOR_FEE = 0.1
 

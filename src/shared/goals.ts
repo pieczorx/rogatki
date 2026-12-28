@@ -256,7 +256,7 @@ export const GOALS: readonly Goal[] = [
   {
     id: 'osobiste',
     text: 'Wsiądź na coś własnego',
-    hint: 'Hulajnogi i rowery czekają w sklepie z jednośladami.',
+    hint: BUILDINGS.has('jednoslady') ? 'Hulajnogi i rowery czekają w sklepie z jednośladami.' : 'Hulajnogę kupuje się na stacji.',
     stat: 'osobiste',
     count: 1,
     reward: 300

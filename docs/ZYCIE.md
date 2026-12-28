@@ -32,7 +32,7 @@ Trzecia duża wersja gry. Tu jest napisane, **co ma być prawdą po scaleniu** i
 ## Woda i statki
 
 - Na wodę patrzy `kind(x, y)`: rzeka, jezioro, morze i ocean są już w terenie. `StatekType.water` mówi, na czym statek pływa.
-- Po każdym **pomoście** się chodzi. Pytanie „czy da się stanąć na tym polu wody” ma jedno miejsce: `standable` w `shared/seasons.ts` z tym, co podają `world.walkable` i `Game.canStand`. Pomosty z krajobrazu liczy `shared/pomosty.ts` (`pierAt(gen, x, y)`), a budowane przez graczy dokładają się tam samo.
+- Po każdym **pomoście** się chodzi. Pytanie „czy da się stanąć na tym polu wody” ma jedno miejsce: `standable` w `shared/seasons.ts` z tym, co podają `world.walkable` i `Game.canStand`. Pomosty z krajobrazu liczy `shared/pomosty.ts` (`pierAt(gen, x, y)`), a budowane przez graczy dokładają się tam samo: pola `.` budynku z `deck` to deski, gdy leżą nad wodą. O wszystkie deski naraz pyta się `planksAt(world, x, y)`, a ich poziom to `PLANKS`.
 - Statek kupuje się w **stoczni** (budynek z półki `port`, przy wodzie) i wodowany jest przy niej. Prowadzi go klient, a serwer sprawdza prędkość i wodę, tak jak przy autach (`kieruj` → `steerStatek`, ruch w `WireWriter.statek`).
 - `windAt(czas)` z `shared/wiatr.ts` to jeden wiatr dla całego świata: `angle` mówi, dokąd wieje, a `force` jak mocno.
 - **Przewóz**: statek na lawecie (`hauled`) nie pływa, a po czasie zależnym od drogi stoi pod wybranym pomostem albo stocznią. Płaci się za pole.
@@ -45,6 +45,11 @@ Auta, hulajnogi, rowery, sanki i traktorki kupuje się w **salonach** (półka `
 ## Pogoda
 
 Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: przyczepność i widoczność aut, prędkość pieszych i jednośladów, czynsz i goście kurortów, popyt w sklepach (lody w upał, parasole w deszczu), zużycie paliwa, fale i wiatr na wodzie. Każdy skutek widać i da się go przeczytać w kalendarzu jednym zdaniem.
+
+- `skutek(dziedzina, kraina, czas)` daje mnożnik (1 = zwykły dzień). Nowe zjawisko to jeden wiersz w `ZJAWISKA`, a nowy budynek trafia do właściwej dziedziny sam, po grupie, albo przez wpis w `WPROST`.
+- Statki biorą `skutek('statek', …)` i `waves(kraina, czas)` (0 = lustro, 1 = sztorm, pod lodem zawsze 0).
+- Ubranie może mieć `warm` i `wet` od 0 do 1. Bez nich decyduje krój. Komu zimno, ten idzie najwyżej o jedną piątą wolniej.
+- Prędkość zależna od pogody musi być liczona tą samą funkcją u klienta i na serwerze: `krok` dla nóg, `jazdaPo` dla aut.
 
 ## Misje
 
@@ -60,14 +65,18 @@ Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: prz
 ## Pieniądze prawdziwe
 
 - Kasa to **Stripe Checkout** (`server/api/kasa.ts`): przekierowanie na stronę Stripe i webhook z podpisem. Kart nie dotykamy. Zakup zapisujemy jako `zakup`, a potem `deliver` woła tego, kto zgłosił się przez `onPaid`.
-- Dwa produkty: `baner` i `bez-reklam`. Ceny stoją w jednym miejscu, `shared/ceny.ts`.
+- Dwa produkty: `baner` i `bez-reklam`. Ceny stoją w jednym miejscu, `shared/ceny.ts`. Przycisk kupna woła `kup(produkt, ref?)` z `client/kasa.ts`, a kasa sama pokazuje cenę, zgodę i podziękowanie.
+- Na serwerze (`zakupy.ts`): `onPaid` daje, `onBack` zabiera po zwrocie albo sporze, a po wygranym sporze `onPaid` woła się drugi raz. `owns(g, gracz, produkt)` mówi, czy rzecz jest opłacona, a `movePurchases` przenosi zakupy, gdy łączą się dwie postacie.
 - Bez kluczy (`server/klucze.ts`) przyciski się nie pokazują. Nic nie udaje, że działa.
 - Kupno za prawdziwe pieniądze nigdy nie daje przewagi w grze.
 
 ## Reklamy
 
-- Reklama nigdy nie przerywa tego, co gracz robi. `przerwa('szlaban')` i inne chwile z `client/reklamy.ts` zgłasza ten, kto wie, że gracz i tak czeka: zamknięty szlaban, jazda pasażera, tankowanie, wypadek, laweta. O częstości decyduje moduł reklam.
-- Skrypty Google ładują się dopiero po zgodzie, a kto wyłączył reklamy, nie ładuje ich wcale.
+- Reklama nigdy nie przerywa tego, co gracz robi. `przerwa('szlaban')` i inne chwile z `client/reklamy.ts` zgłasza ten, kto wie, że gracz i tak czeka: zamknięty szlaban, jazda pasażera, tankowanie, postój na stacji, wypadek, laweta. O częstości i o tym, kiedy nie wolno, decyduje moduł reklam, a wszystkie liczby stoją w `shared/reklamy.ts`. Kto pisze zajęcie, którego nie wolno przerwać, dopisuje je do `zajecie()`.
+- Skrypty Google ładują się dopiero po zgodzie, a kto wyłączył reklamy, nie ładuje ich wcale. Pilnuje tego serwer: bez cookie `reklamy=tak` strona dostaje CSP, które nie wpuszcza nic cudzego.
+- Pasek reklam obok świata zwęża płótno i interfejs. Szerokość ekranu gry to `100vw - var(--reklama, 0px)`, a nie `100vw`.
+- `Player.bezReklam` ustawia zakup. Przy łączeniu dwóch postaci wystarczy, że miała je jedna.
+- Billboardy przy drogach (`render/billboardy.ts`) to żarty rysowane w kodzie. Serwer o nich nie wie, a schodzą z drogi każdemu, kto coś buduje.
 
 ## Kto ma które pliki
 
@@ -88,6 +97,6 @@ Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: prz
 | `pogoda` | `shared/skutki.ts`, `sim/pogoda.ts`, `shared/wiatr.ts`, `panele/Kalendarz.vue`, `ui/Zegar.vue` |
 | `kasa` | `api/kasa.ts`, `api/banery.ts`, `zakupy.ts`, `shared/ceny.ts`, `catalog/tablice.ts`, `panele/Baner.vue`, strona `/admin` |
 | `konta` | `api/konta.ts`, `konta.ts`, `panele/Konto.vue`, zachęta do konta |
-| `reklamy` | `client/reklamy.ts`, `panele/Reklamy.vue`, zgoda na reklamy, CSP w `www.ts` |
+| `reklamy` | `shared/reklamy.ts`, `client/reklamy.ts`, `cechy/reklamy.ts`, `do/reklamy.ts`, `strona/reklamy.ts`, `strona/klient/google.ts`, `render/billboardy.ts`, `panele/Reklamy.vue`, `ui/PasekReklam.vue`, zgoda na reklamy, CSP w `www.ts` |
 
 Angielskie napisy każda część dopisuje do swojego pliku w `shared/i18n/en/`.

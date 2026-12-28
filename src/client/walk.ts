@@ -1,7 +1,6 @@
 import {RUN_SPEED, SWIM_SPEED, WALK_SPEED} from '../shared/balance.ts'
-import {type Dir, DIRS, DX, DY, isDiagonal, type Point, tileKey, tileOf, turn} from '../shared/geo.ts'
+import {type Dir, DIRS, DX, DY, inWorld, isDiagonal, type Point, tileKey, tileOf, turn} from '../shared/geo.ts'
 import {MinHeap} from '../shared/heap.ts'
-import {isWater} from '../shared/worldgen.ts'
 import {world} from './world.ts'
 
 const SIZE = 0.12
@@ -17,7 +16,7 @@ const fits = (x: number, y: number): boolean => open(x - SIZE, y) && open(x + SI
 export function stepBy(at: {x: number; y: number}, dx: number, dy: number): void {
   // Ktoś mógł postawić dom tam, gdzie stoimy: wtedy wolno wyjść w każdą stronę
   const free = !fits(at.x, at.y)
-  const ok = (x: number, y: number): boolean => fits(x, y) || (free && !isWater(world.kind(Math.floor(x), Math.floor(y))))
+  const ok = (x: number, y: number): boolean => fits(x, y) || (free && inWorld(Math.floor(x), Math.floor(y)))
   if (ok(at.x + dx, at.y + dy)) {
     at.x += dx
     at.y += dy
@@ -32,18 +31,41 @@ const bridged = (a: Point, b: Point, d: Dir): boolean =>
     return bridge !== undefined && bridge.dir % 4 === d % 4
   })
 
+/** Czy prosto między dwoma suchymi miejscami trzeba by przejść przez wodę */
+function soaks(a: Point, b: Point): boolean {
+  if (world.swims(a.x, a.y) || world.swims(b.x, b.y)) return false
+  const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.08)
+  for (let i = 1; i < n; i++) if (world.swims(a.x + ((b.x - a.x) * i) / n, a.y + ((b.y - a.y) * i) / n)) return true
+  return false
+}
+
+const middle = (p: Point): Point => ({x: Math.floor(p.x) + 0.5, y: Math.floor(p.y) + 0.5})
+/** Pomost ma pół pola szerokości, więc z rogu pola wchodzi się na niego przez środek, a nie na skos przez wodę */
+const legs = (a: Point, b: Point): Point[] => (soaks(a, b) ? [middle(a), middle(b), b] : [b])
+
 /** Droga piechotą albo wpław, żeby kliknięcie za domem nie kończyło się na ścianie */
 export function findPath(from: Point, to: Point): Point[] | null {
   const start = {x: Math.floor(from.x), y: Math.floor(from.y)}
   const goal = {x: Math.floor(to.x), y: Math.floor(to.y)}
-  const free = (x: number, y: number): boolean => open(x + 0.5, y + 0.5)
+  // O to samo pole pyta ośmiu sąsiadów, a odpowiedź kosztuje: lód, most i deski pomostu
+  const known = new Map<number, 'ląd' | 'woda' | null>()
+  const under = (x: number, y: number): 'ląd' | 'woda' | null => {
+    const key = tileKey(x, y)
+    let what = known.get(key)
+    if (what === undefined)
+      known.set(key, (what = world.walkable(x + 0.5, y + 0.5) ? 'ląd' : world.swims(x + 0.5, y + 0.5) ? 'woda' : null))
+    return what
+  }
+  const free = (x: number, y: number): boolean => under(x, y) !== null
+  const wet = (x: number, y: number): boolean => under(x, y) === 'woda'
   if (!free(goal.x, goal.y)) return null
   const best = new Map<number, number>([[tileKey(start.x, start.y), 0]])
   const back = new Map<number, number>()
   const heap = new MinHeap()
   const end = tileKey(goal.x, goal.y)
   heap.push(tileKey(start.x, start.y), 0)
-  for (let visited = 0; heap.size && visited < 9000; visited++) {
+  // Tyle pól ma wczytana mapa: mniejszy limit odmawiał drogi dookoła jeziora
+  for (let visited = 0; heap.size && visited < 26_000; visited++) {
     const key = heap.pop()
     if (key === end) {
       const out: Point[] = [{x: to.x, y: to.y}]
@@ -51,7 +73,8 @@ export function findPath(from: Point, to: Point): Point[] | null {
         const p = tileOf(k)
         out.push({x: p.x + 0.5, y: p.y + 0.5})
       }
-      return out.reverse()
+      out.reverse()
+      return out.flatMap((p, i) => (i === 0 || i === out.length - 1 ? legs(out[i - 1] ?? from, p) : [p]))
     }
     const p = tileOf(key)
     const g = best.get(key)!
@@ -60,9 +83,13 @@ export function findPath(from: Point, to: Point): Point[] | null {
       const y = p.y + DY[d]
       if (!free(x, y)) continue
       // Na skos tylko wtedy, gdy oba rogi są wolne, inaczej postać zahaczy o ścianę. Skośny most ma pod rogiem deski.
-      const corner = [turn(d, 1), turn(d, -1)].every(s => free(p.x + DX[s], p.y + DY[s]))
-      if (isDiagonal(d) && !corner && !bridged(p, {x, y}, d)) continue
-      const next = g + (isDiagonal(d) ? Math.SQRT2 : 1) * (world.swims(x + 0.5, y + 0.5) ? WET : 1)
+      if (isDiagonal(d)) {
+        const [a, b] = [turn(d, 1), turn(d, -1)].map(s => ({x: p.x + DX[s], y: p.y + DY[s]})) as [Point, Point]
+        if (!(free(a.x, a.y) && free(b.x, b.y)) && !bridged(p, {x, y}, d)) continue
+        // Między dwoma suchymi polami nie ścina się rogu przez wodę, skoro obok jest sucho
+        if (wet(a.x, a.y) !== wet(b.x, b.y) && !wet(p.x, p.y) && !wet(x, y)) continue
+      }
+      const next = g + (isDiagonal(d) ? Math.SQRT2 : 1) * (wet(x, y) ? WET : 1)
       const n = tileKey(x, y)
       if (next >= (best.get(n) ?? Infinity)) continue
       best.set(n, next)

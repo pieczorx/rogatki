@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
+import {weatherIn} from '../../../shared/biomy.ts'
 import {DAY_MS, hourAt, SEASON_MS, SEASON_NAMES, type Season, WEATHER_NAMES, yearAt} from '../../../shared/climate.ts'
 import {EVENTS, planFor, weatherNow} from '../../../shared/events.ts'
 import {growsNow} from '../../../shared/finds.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {railState, troubleAt} from '../../../shared/seasons.ts'
+import {auraAt, nadchodzi, trwa as dzialaTu, zjawisko} from '../../../shared/skutki.ts'
 import {party} from '../../party.ts'
 import {actions, serverNow, ui} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
@@ -50,9 +52,25 @@ const prognoza = computed(() => {
   const start = Math.floor(teraz.value / (HOUR * 3)) * HOUR * 3
   return Array.from({length: 6}, (_, i) => {
     const t = i ? start + i * 3 * HOUR : teraz.value
-    return {t, h: i ? godzina(Math.round(hourAt(t))) : tr('teraz'), znak: weatherNow(t).kind, noc: hourAt(t) > 20.5 || hourAt(t) < 5}
+    return {
+      t,
+      h: i ? godzina(Math.round(hourAt(t))) : tr('teraz'),
+      znak: weatherIn(ui.land, weatherNow(t)).kind,
+      noc: hourAt(t) > 20.5 || hourAt(t) < 5
+    }
   })
 })
+
+const stopnie = computed(() => Math.round(auraAt(ui.land, teraz.value).temp))
+const dziala = computed(() =>
+  dzialaTu(ui.land, teraz.value)
+    .slice(0, 4)
+    .map(id => ({id, ...zjawisko(id)}))
+)
+/** Zapowiedź liczy kilkadziesiąt chwil naprzód, więc odświeża się co dziesięć sekund, a nie co sekundę */
+const chwila = computed(() => Math.floor(teraz.value / 10_000) * 10_000)
+const zapowiedz = computed(() => nadchodzi(ui.land, chwila.value).slice(0, 3))
+const zaraz = computed(() => zapowiedz.value.map(({id, at}) => ({id, za: minut(Math.max(1000, at - teraz.value)), ...zjawisko(id)})))
 
 const TORY: Record<ReturnType<typeof troubleAt>, string> = {
   brak: tr('Tory wolne'),
@@ -61,6 +79,7 @@ const TORY: Record<ReturnType<typeof troubleAt>, string> = {
   stulecia: tr('Tory pod zaspą'),
   liscie: tr('Liście na torach'),
   'mokre-liscie': tr('Mokre liście na torach'),
+  mgla: tr('Mgła na torach'),
   upal: tr('Szyny się rozszerzają')
 }
 const tory = computed(() => {
@@ -103,6 +122,24 @@ const KOLOR: Record<Season, string> = {wiosna: '#a9dc74', lato: '#ffd24a', jesie
           <Ikona znak="oko" /> {{ tr('Pokaż') }}
         </button>
       </div>
+    </section>
+
+    <section class="sekcja">
+      <h3 class="naglowek">{{ tr('Co robi pogoda') }} <span class="liczba">{{ stopnie }}°</span></h3>
+      <ul class="zjawiska">
+        <li v-for="z in dziala" :key="z.id">
+          <span class="kafel sciete"><Ikona :znak="z.ikona" /></span>
+          <p><b>{{ tr(z.nazwa) }}</b> {{ tr(z.zdanie) }}</p>
+        </li>
+        <li v-if="!dziala.length" class="nic">{{ tr('Pogoda nikomu nie przeszkadza. Rzadki widok.') }}</li>
+        <li v-for="z in zaraz" :key="z.id" class="zaraz">
+          <span class="kafel sciete"><Ikona :znak="z.ikona" /></span>
+          <p>
+            <b>{{ tr(z.nazwa) }}</b> <span class="kiedy liczba">{{ tr('za {czas}', {czas: z.za}) }}</span><br />
+            {{ tr(z.szansa ?? z.zdanie) }}
+          </p>
+        </li>
+      </ul>
     </section>
 
     <section class="sekcja">
@@ -221,6 +258,56 @@ const KOLOR: Record<Season, string> = {wiosna: '#a9dc74', lato: '#ffd24a', jesie
 .wydarzenie .guzik {
   --ikona: 20px;
   margin-top: 8px;
+}
+
+.naglowek {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.zjawiska {
+  display: grid;
+  gap: 9px;
+  margin-top: 8px;
+}
+
+.zjawiska li {
+  --ikona: 25px;
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 11px;
+  align-items: center;
+  font-size: 16px;
+  line-height: 1.28;
+}
+
+.zjawiska .nic {
+  display: block;
+  color: var(--szary);
+}
+
+.kafel {
+  --faza: 9px;
+  display: grid;
+  place-items: center;
+  height: 44px;
+  background: var(--granat);
+  color: #fff;
+}
+
+/* To, co dopiero idzie, jest jaśniejsze i ma zegarek */
+.zaraz .kafel {
+  background: var(--papier-c);
+  color: var(--granat);
+}
+
+.zjawiska b {
+  font: 740 20px/1.1 var(--napis);
+}
+
+.zjawiska .kiedy {
+  color: var(--czerwien-c);
 }
 
 .prognoza {

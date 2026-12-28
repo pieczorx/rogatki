@@ -197,8 +197,11 @@ function townsAround(g: Game, x: number, y: number, around: number): Town[] {
 
 const total = (t: Trasa): number => t.track + t.a.cost + t.b.cost
 
+/** Szukanie, które można przerwać po każdej sprawdzonej parze miejsc i dokończyć w następnym takcie */
+type Search = Generator<undefined, Trasa | null, undefined>
+
 /** Najtańsza sensowna linia w okolicy domu gracza albo od przystanku, który już stoi */
-export function planLine(g: Game, p: Player): Trasa | null {
+function* planLine(g: Game, p: Player): Search {
   const w = g.world
   const mine = [...w.stations.values()]
     .filter(s => s.owner === p.id && s.layer === 'rail' && alive(g, s))
@@ -207,17 +210,22 @@ export function planLine(g: Game, p: Player): Trasa | null {
     const other = mine.find(o => distance(o.x, o.y, s.x, s.y) >= MIN_TRIP)
     const line = other && connect(g, p, placeOf(g, s), placeOf(g, other))
     if (line) return line
+    yield
   }
-  const house = [...(w.estates.get(p.id) ?? [])].map(id => w.buildings.get(id)!)[0]
-  const home = mine[0] ?? house ?? {x: Math.floor(p.x), y: Math.floor(p.y)}
+  const home = mine[0] ?? homeOf(g, p)
   for (const around of AROUND) {
-    const line = nearLine(g, p, mine, home, around)
+    const line = yield* nearLine(g, p, mine, home, around)
     if (line) return line
   }
   return null
 }
 
-function nearLine(g: Game, p: Player, mine: readonly Station[], home: Point, around: number): Trasa | null {
+const homeOf = (g: Game, p: Player): Point => {
+  const [house] = g.world.estates.get(p.id) ?? []
+  return house === undefined ? {x: Math.floor(p.x), y: Math.floor(p.y)} : g.world.buildings.get(house)!
+}
+
+function* nearLine(g: Game, p: Player, mine: readonly Station[], home: Point, around: number): Search {
   const towns = townsAround(g, home.x, home.y, around)
   const pairs: {from: Site | Town; to: Town; far: number}[] = []
   for (const from of mine.length ? mine.slice(0, 2).map(s => placeOf(g, s)) : towns.slice(0, 4)) {
@@ -234,6 +242,7 @@ function nearLine(g: Game, p: Player, mine: readonly Station[], home: Point, aro
   let found = 0
   for (const {from, to} of pairs.slice(0, TRIES)) {
     const line = connect(g, p, from, to)
+    yield
     if (!line) continue
     if (!best || total(line) < total(best)) best = line
     if (++found >= CHOICES) break
@@ -243,7 +252,28 @@ function nearLine(g: Game, p: Player, mine: readonly Station[], home: Point, aro
 
 // --- Co widzi gracz ---
 
-const shown = new WeakMap<Player, {trasa: Trasa | null; stops: number; text: string}>()
+interface Shown {
+  trasa: Trasa | null
+  stops: number
+  text: string
+  /** Kiedy ostatnio niczego nie znaleziono: na odludziu nie ma po co szukać co chwilę */
+  failed?: number
+}
+const shown = new WeakMap<Player, Shown>()
+
+/** Szukanie przegląda kilka wsi i trwa dłużej niż takt, więc wszyscy razem dostają na nie najwyżej tyle czasu w każdym */
+const BUDGET_MS = 5
+const searches = new WeakMap<Game, Map<Player, Search>>()
+const queueOf = (g: Game): Map<Player, Search> => {
+  let queue = searches.get(g)
+  if (!queue) searches.set(g, (queue = new Map()))
+  return queue
+}
+
+/** Kto zaczyna w tej samej wsi, dostaje ten sam plan, dopóki da się go zbudować */
+const VILLAGE_MS = 60_000
+const villages = new WeakMap<Game, Map<number, {trasa: Trasa; at: number}>>()
+const RETRY_MS = 60_000
 
 const wantsLine = (p: Player): boolean => GOALS[p.goal]?.spot === 'przystanek' || GOALS[p.goal]?.spot === 'tor'
 
@@ -261,28 +291,94 @@ function holds(g: Game, p: Player, t: Trasa): boolean {
   return [t.a, t.b].every(m => (m.stop === undefined ? platformSide(view, m.x, m.y, m.axis) !== null : g.world.stations.has(m.stop)))
 }
 
-/** Plan pierwszej linii dla tego, kto właśnie ma ją zbudować; `fresh` układa go od nowa */
-export function lineOf(g: Game, p: Player, fresh = false): Trasa | null {
-  if (!wantsLine(p)) return null
+const townOf = (g: Game, p: Player): number | undefined => {
+  const {x, y} = homeOf(g, p)
+  return g.world.townNear(x, y)?.id
+}
+
+/** Gotowy plan, który nic nie kosztuje: własny sprzed chwili albo ten, który dostał ktoś z tej samej wsi */
+function readyLine(g: Game, p: Player): Trasa | null {
   const old = shown.get(p)
   const stops = ownStops(g, p)
-  if (old?.trasa && !fresh && old.stops === stops && holds(g, p, old.trasa)) return old.trasa
-  const trasa = planLine(g, p)
-  shown.set(p, {trasa, stops, text: old?.text ?? 'null'})
+  if (old?.trasa && old.stops === stops && holds(g, p, old.trasa)) return old.trasa
+  if (stops) return null
+  const known = villages.get(g)?.get(townOf(g, p) ?? -1)
+  return known && g.time - known.at < VILLAGE_MS && holds(g, p, known.trasa) ? known.trasa : null
+}
+
+function keep(g: Game, p: Player, trasa: Trasa | null): void {
+  const stops = ownStops(g, p)
+  shown.set(p, {trasa, stops, text: shown.get(p)?.text ?? 'null', ...(!trasa && {failed: g.time})})
+  const town = stops ? undefined : townOf(g, p)
+  if (!trasa || town === undefined) return
+  let known = villages.get(g)
+  if (!known) villages.set(g, (known = new Map()))
+  if (known.get(town)?.trasa !== trasa) known.set(town, {trasa, at: g.time})
+}
+
+/** Plan pierwszej linii od ręki, choćby miał zająć cały takt. `fresh` układa go od nowa. */
+export function lineOf(g: Game, p: Player, fresh = false): Trasa | null {
+  if (!wantsLine(p)) return null
+  let trasa = fresh ? null : readyLine(g, p)
+  if (!trasa) {
+    const search = planLine(g, p)
+    let step = search.next()
+    while (!step.done) step = search.next()
+    trasa = step.value
+  }
+  queueOf(g).delete(p)
+  keep(g, p, trasa)
   return trasa
 }
 
-export function showLine(g: Game, p: Player, fresh = false): void {
-  const trasa = lineOf(g, p, fresh)
-  const text = JSON.stringify(trasa)
+/** Plan, który gracz już widzi */
+export const shownLine = (p: Player): Trasa | null => (wantsLine(p) ? (shown.get(p)?.trasa ?? null) : null)
+
+function tellLine(g: Game, p: Player, trasa: Trasa | null): void {
   const old = shown.get(p)
+  const text = JSON.stringify(trasa)
   if ((old?.text ?? 'null') === text) return
-  shown.set(p, {trasa, stops: old?.stops ?? 0, text})
+  shown.set(p, {stops: 0, ...old, trasa, text})
   g.tell(p, {trasa})
 }
 
-/** Co kilka sekund: świat się zmienia, a strzałka ma dalej prowadzić w dobre miejsce */
+/** Świat albo cel się zmienił: gotowy plan idzie od razu, a po nowy trzeba stanąć w kolejce */
+export function showLine(g: Game, p: Player): void {
+  if (!wantsLine(p)) return tellLine(g, p, null)
+  const ready = readyLine(g, p)
+  if (ready) {
+    keep(g, p, ready)
+    tellLine(g, p, ready)
+    return
+  }
+  const old = shown.get(p)
+  if (old?.failed !== undefined && old.stops === ownStops(g, p) && g.time - old.failed < RETRY_MS) return tellLine(g, p, null)
+  const queue = queueOf(g)
+  if (!queue.has(p)) queue.set(p, planLine(g, p))
+}
+
+/** W każdym takcie po trochu szuka, a co kilka sekund sprawdza, czy strzałka dalej prowadzi w dobre miejsce */
 export function stepLines(g: Game): void {
-  const second = Math.floor(g.tick / 10)
-  for (const {player: p} of g.sessions.values()) if ((second + p.id) % 6 === 0 && (wantsLine(p) || shown.get(p)?.trasa)) showLine(g, p)
+  if (g.tick % 10 === 0) {
+    const second = Math.floor(g.tick / 10)
+    for (const {player: p} of g.sessions.values()) if ((second + p.id) % 6 === 0 && (wantsLine(p) || shown.get(p)?.trasa)) showLine(g, p)
+  }
+  const queue = queueOf(g)
+  const until = performance.now() + BUDGET_MS
+  for (const [p, search] of queue) {
+    if (!g.sessions.has(p.id) || !wantsLine(p)) {
+      queue.delete(p)
+      continue
+    }
+    // Ktoś z tej samej wsi mógł znaleźć drogę, zanim przyszła na tego gracza kolej
+    const ready = readyLine(g, p)
+    let step = ready ? {done: true as const, value: ready} : search.next()
+    while (!step.done && performance.now() < until) step = search.next()
+    if (step.done) {
+      queue.delete(p)
+      keep(g, p, step.value)
+      tellLine(g, p, step.value)
+    }
+    if (performance.now() >= until) return
+  }
 }

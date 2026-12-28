@@ -5,6 +5,7 @@ import {affordableLook, type Buffs, perkOf, traitOf} from '../shared/catalog/rze
 import {CHAT_LENGTH, cleanLook, cleanName, DEFAULT_LOOK, type GearId, GEARS} from '../shared/characters.ts'
 import {cleanCountry} from '../shared/kraje.ts'
 import {townTint} from '../shared/miasta.ts'
+import {decentName} from '../shared/slownictwo.ts'
 import type {WorldEvent} from '../shared/events.ts'
 import {CHUNK, chunkAt, chunkKey, chunkOf, clamp, DX, DY, hasDir, inChunks, inWorld, SIDES, tileIndex, tileKey, toChunk} from '../shared/geo.ts'
 import {bridgeType, bridgeUnder} from '../shared/catalog/mosty.ts'
@@ -31,6 +32,7 @@ import {
   VIEW,
   type Welcome
 } from '../shared/protocol.ts'
+import {planksAt} from '../shared/pomosty.ts'
 import type {Race} from '../shared/races.ts'
 import {frozenIn, standable, swimmable} from '../shared/seasons.ts'
 import {WireWriter} from '../shared/wire.ts'
@@ -39,13 +41,14 @@ import {act} from './actions.ts'
 import {accountOf} from './konta.ts'
 import {leaveAuto, stepPicks} from './do/auta.ts'
 import {type Cast, cutLine, stepFishing} from './do/fishing.ts'
+import {stepKompas} from './do/kompas.ts'
 import {bridgeInfo, strainBridge} from './do/mosty.ts'
 import {leaveStatek, steerStatek} from './do/statki.ts'
 import {spawnVillage} from './do/town.ts'
 import {landOf, parcelInfo} from './do/ziemia.ts'
 import {awardTitles, stepGears} from './do/fun.ts'
 import {advanceOrders, stepOrders} from './do/orders.ts'
-import {lineOf, pairUp, showLine, stepLines} from './do/pierwsza.ts'
+import {lineOf, pairUp, showLine, shownLine, stepLines} from './do/pierwsza.ts'
 import {checkFinish, stepRaces} from './do/race.ts'
 import {raw} from './raw.ts'
 import {stepAutos, steerAuto} from './sim/auta.ts'
@@ -57,7 +60,7 @@ import {stepMisje} from './sim/misje.ts'
 import {Network} from './sim/network.ts'
 import {exchange, spawnPassengers} from './sim/passengers.ts'
 import {stepSwim, swim} from './sim/plywanie.ts'
-import {stepPogoda} from './sim/pogoda.ts'
+import {krokOf, stepPogoda} from './sim/pogoda.ts'
 import {stepPolice} from './sim/policja.ts'
 import {type Climate, climateAt, shore, stepSeasons} from './sim/seasons.ts'
 import {signalInfo, stepSignals} from './sim/semafory.ts'
@@ -172,7 +175,7 @@ export class Game {
     this.out = out
     this.clock = clock
     this.random = random
-    this.time = clock()
+    this.time = world.now = clock()
     this.climate = climateAt(this.time)
     this.network = new Network(world)
     this.#ensureSpawn()
@@ -203,7 +206,7 @@ export class Game {
       player = {
         id: this.world.newId(),
         key,
-        name: cleanName(profile.name, 'Gapowicz'),
+        name: decentName(profile.name, 'Gapowicz'),
         look: affordableLook(cleanLook(profile.look ?? DEFAULT_LOOK), [], DEFAULT_LOOK),
         ...(profile.country !== undefined && {country: cleanCountry(profile.country)}),
         x: spot.x,
@@ -328,7 +331,7 @@ export class Game {
     return inWorld(Math.floor(px), Math.floor(py)) && swimmable(...this.#underfoot(px, py))
   }
 
-  /** Co jest pod nogami: teren, tor, droga, lód i most */
+  /** Co jest pod nogami: teren, tor, droga, lód, most i deski pomostu */
   #underfoot(px: number, py: number): Parameters<typeof standable> {
     const x = Math.floor(px)
     const y = Math.floor(py)
@@ -337,7 +340,8 @@ export class Game {
     const track = this.world.rail(x, y) | this.world.tram(x, y)
     // Lód zależy od krainy: na lodowcu trzyma cały rok, na pustyni nigdy
     const frozen = isWater(kind) && frozenIn(this.world.biome(x, y), this.time)
-    return [kind, track, this.world.road(x, y), frozen, bridge && bridgeType(bridge.type)]
+    const planks = isWater(kind) && planksAt(this.world, px, py)
+    return [kind, track, this.world.road(x, y), frozen, bridge && bridgeType(bridge.type), planks]
   }
 
   /** Czy minęło dość czasu od poprzedniego razu; jeśli tak, zaczyna odliczać od nowa */
@@ -381,7 +385,7 @@ export class Game {
     const wet = this.canSwim(x, y)
     const fit = traitOf(p.items, s.buffs, 'bieg', this.time)
     // Kawa i trampki pomagają nogom, a nie pływaniu
-    const legs = wet && this.canSwim(p.x, p.y) ? SWIM_SPEED : RUN_SPEED * (p.gear ? GEARS[p.gear].speed : 1) * fit
+    const legs = wet && this.canSwim(p.x, p.y) ? SWIM_SPEED : RUN_SPEED * (p.gear ? GEARS[p.gear].speed : 1) * fit * krokOf(this, p)
     const pace = legs * (s.slowUntil > this.time ? 0.8 : 1)
     s.stride = Math.min(pace * 1.5, s.stride + ((this.time - s.strideAt) / 1000) * pace * 1.15)
     s.strideAt = this.time
@@ -620,7 +624,7 @@ export class Game {
   // --- Zegar ---
 
   step(): void {
-    this.time = this.clock()
+    this.time = this.world.now = this.clock()
     this.tick++
     const dt = TICK_MS / 1000
     stepSignals(this)
@@ -632,6 +636,7 @@ export class Game {
     if (this.tick % 3 === 0) for (const t of this.world.trains.values()) exchange(this, t, dt * 3)
     if (this.tick % 5 === 0) this.#explorers()
     if (this.casts.size) stepFishing(this)
+    stepLines(this)
     if (this.tick % 10 === 0) {
       stepSeasons(this)
       stepEvents(this)
@@ -648,9 +653,9 @@ export class Game {
       stepPolice(this)
       stepDeliveries(this)
       stepMisje(this)
-      stepLines(this)
       stepPogoda(this)
     }
+    if (this.tick % 15 === 0) stepKompas(this)
     this.#flush()
   }
 
@@ -764,7 +769,7 @@ export class Game {
   // --- Opisy dla klienta ---
 
   meOf(p: Player): Me {
-    const trasa = lineOf(this, p)
+    const trasa = shownLine(p)
     const {id, money, xp, level, x, y, riding, goal, gear, gears, pocket, taken, album, pages, fish, orders, title, titles} = p
     const {auto, items, bag, depot, unread, wardrobe, wanted, show} = p
     const stats = p.stats as Record<string, number>
@@ -800,6 +805,7 @@ export class Game {
       misje: p.misje,
       kompas: p.kompas,
       konto: accountOf(this, p),
+      bezReklam: p.bezReklam ?? false,
       phone: (items.telefon ?? 0) > 0,
       income: Math.round(totalIncome(this, id)),
       ...landOf(this, p),
@@ -870,8 +876,18 @@ export class Game {
   }
 
   townInfo(t: Town): TownInfo {
-    const {id, name, x, y, owner} = t
-    return {id, name, x, y, owner, population: Math.floor(t.population), ownerName: owner === null ? null : this.nameOf(owner)}
+    const {id, name, x, y, owner, founded, renamed} = t
+    return {
+      id,
+      name,
+      x,
+      y,
+      owner,
+      population: Math.floor(t.population),
+      ownerName: owner === null ? null : this.nameOf(owner),
+      ...(founded && {built: founded}),
+      ...(renamed && {renamed})
+    }
   }
 
   buildingInfo(b: Building): BuildingInfo {
@@ -976,7 +992,7 @@ export class Game {
   }
 
   #dress(p: Player, {name, look, country}: Claims): void {
-    p.name = cleanName(name, p.name)
+    p.name = decentName(name, p.name)
     p.look = affordableLook(cleanLook(look), p.wardrobe, p.look)
     // Karta otwarta przed nowością nic nie wie o krajach, więc nie może go też skasować
     if (country !== undefined) p.country = cleanCountry(country)
