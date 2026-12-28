@@ -11,6 +11,8 @@ zmiana: 2026-12-28
 
 Konto nie jest potrzebne, a gra zapisuje się sama. Kto gra bez konta, ma jednak jedyny klucz do swojej postaci w tej jednej przeglądarce. Wyczyszczone ciasteczka, zgubiony telefon albo „porządki w komputerze” zabierają go razem z całą koleją. Konto zakłada się w pół minuty i to jest właśnie ta druga kopia klucza.
 
+<!--wstaw:konta-->
+
 ## Jak założyć konto?
 
 1. Otwórz Ustawienia, a w nich „Konto”.
@@ -19,7 +21,7 @@ Konto nie jest potrzebne, a gra zapisuje się sama. Kto gra bez konta, ma jednak
 
 Hasła nie ma, więc nie da się go zapomnieć. Gra nie wysyła listów z reklamami, a twój adres zna tylko serwer. Inni gracze widzą imię, flagę i to, jak parkujesz.
 
-Jeśli w panelu „Konto” nie ma żadnych przycisków, ten serwer nie ma logowania. Zostaje wtedy [kod postaci](@wiki/przeniesienie-postaci), który robi to samo, tylko trzeba go samemu pilnować.
+Wolisz bez konta? Jest też [kod postaci](@wiki/przeniesienie-postaci), który robi to samo, tylko trzeba go samemu pilnować.
 
 ## Kiedy warto to zrobić?
 

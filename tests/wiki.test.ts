@@ -146,6 +146,7 @@ describe('liczby w poradnikach', () => {
     ['krainy', '../shared/worldgen.ts', 'const HOME = 160'],
     ['pory-roku-i-wydarzenia', '../shared/seasons.ts', 'hour > 11.5 && hour < 15.5'],
     ['pory-roku-i-wydarzenia', 'sim/events.ts', 'g.earn(helper, 200)'],
+    ['misje', 'sim/misje.ts', 'const PROPOZYCJE = 3'],
     ['policja', 'sim/policja.ts', 'const HELD = 4'],
     ['policja', 'sim/policja.ts', 'const RUNNING = 20\nconst MOST_CARS = 4'],
     ['policja', 'sim/policja.ts', 'const POD_PRAD = 4'],

@@ -26,7 +26,7 @@ Buy a sign in Trinkets, type your words and stand it on your own plot or beside 
 | {nazwa:drobiazgi/tablica-led}      | {cena:drobiazgi/tablica-led}      | {napis:drobiazgi/tablica-led}      | {poziom:drobiazgi/tablica-led}      |
 | {nazwa:drobiazgi/pomnik-napis}     | {cena:drobiazgi/pomnik-napis}     | {napis:drobiazgi/pomnik-napis}     | {poziom:drobiazgi/pomnik-napis}     |
 
-You can also put words on a hanging shop sign, a stone, a poster column, a private bus shelter, a fête gateway and a kennel. The kennel takes {napis:drobiazgi/buda-psa} characters, so long pedigrees will have to be shortened.
+You can also put words on a hanging shop sign, a stone, a poster column, a private bus shelter, a fete gateway and a kennel. The kennel takes {napis:drobiazgi/buda-psa} characters, so long pedigrees will have to be shortened.
 
 ## How do I change the text?
 
@@ -42,9 +42,9 @@ Same as any trinket: on your own land or on the verge beside it, never on the ca
 
 ## Can I hang a banner with my own picture?
 
-That's the one kind of board that costs real money, so it has its own rules. **Picture boards will only show up in Trinkets once sales have opened.** As long as you can't see them there, the till is closed and you're not missing anything.
+You can. It's the one kind of board that costs real money: you pick it in Trinkets, upload a picture, and these are the rules:
 
-When it opens, it works like this:
+<!--wstaw:kasa-->
 
 - **Price.** A month costs {baner-cena}, depending on your currency. You pay once. It isn't a subscription and nothing renews by itself.
 - **Choice.** There are {baner-nosniki} kinds, from an A-board to a flag, a balloon and an LED screen. You crop the picture in the game.

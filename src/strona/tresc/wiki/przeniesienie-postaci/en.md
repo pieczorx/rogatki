@@ -13,6 +13,8 @@ Sign in to the same [account](@wiki/konto) on both devices and you're done: the 
 
 ## How do I move with an account?
 
+<!--wstaw:konta-->
+
 On the device you've been playing on, open Settings, then Account, and sign in with Google, Facebook or your email. On the new device say you already have an account on the start screen, and sign in the same way.
 
 If the new device already has a second character on it, you'll be asked whether to [merge the two](@wiki/konto).
@@ -48,7 +50,7 @@ Some things stay on the device: picture quality, the [blood setting](@wiki/potra
 
 With an account, nothing happens. You sign in and carry on. Without one, once the browser's data has been cleared, the character can't be recovered. The same goes for private windows, which forget everything as soon as they're closed. The server stores only a fingerprint of the code and can't turn it back into the code, so there's really nobody to ask.
 
-Your houses stay where they are, and the [deeds](@wiki/dzialki) run for up to 30 days. Then the plots go on sale and somebody will eventually paint your house a worse colour.
+Your houses stay where they are, and the [deeds](@wiki/dzialki) run for up to {akt-dni} days. Then the plots go on sale and somebody will eventually paint your house a worse colour.
 
 ## Where should I keep it?
 

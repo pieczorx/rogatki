@@ -11,6 +11,8 @@ zmiana: 2026-12-28
 
 You don't need an account, and the game saves itself. But if you play as a guest, the only key to your character is in this one browser. Cleared cookies, a lost phone or a helpful relative "tidying up the computer" will take it away, along with your entire railway. An account takes half a minute and works as the spare key.
 
+<!--wstaw:konta-->
+
 ## How do I make an account?
 
 1. Open Settings and go to Account.
@@ -19,7 +21,7 @@ You don't need an account, and the game saves itself. But if you play as a guest
 
 There's no password, so there's none to forget. You won't get marketing emails, and only the server knows your address. Other players see your name, your flag and your parking.
 
-If the Account panel has no sign-in buttons, this server doesn't offer accounts. You still have the [character code](@wiki/przeniesienie-postaci), which does the same job as long as you look after it yourself.
+Rather not have one? There's also the [character code](@wiki/przeniesienie-postaci), which does the same job as long as you look after it yourself.
 
 ## When is it worth doing?
 

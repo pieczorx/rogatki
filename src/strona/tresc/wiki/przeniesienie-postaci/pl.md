@@ -13,6 +13,8 @@ Zaloguj się na obu urządzeniach na to samo [konto](@wiki/konto) i gotowe: wsz�
 
 ## Jak przenieść postać kontem?
 
+<!--wstaw:konta-->
+
 Na urządzeniu, na którym grasz teraz, otwórz Ustawienia, potem „Konto”, i zaloguj się przez Google, Facebooka albo e-mail. Na nowym urządzeniu wybierz na starcie „Mam już konto” i zrób to samo.
 
 Jeśli na nowym urządzeniu zdążyła już powstać druga postać, gra zapyta, czy je [połączyć](@wiki/konto).
@@ -48,7 +50,7 @@ Kilka rzeczy zostaje na urządzeniu: jakość obrazu, [ustawienie krwi](@wiki/po
 
 Z kontem nic: logujesz się i grasz dalej. Bez konta, po wyczyszczeniu danych przeglądarki, postaci nie da się odzyskać. Tak samo jest w oknie prywatnym, które zapomina wszystko zaraz po zamknięciu. Serwer trzyma tylko odcisk kodu i nie umie zamienić go z powrotem w kod, więc naprawdę nie ma kogo o niego zapytać.
 
-W świecie zostają wtedy domy, a [akty własności](@wiki/dzialki) ważne są jeszcze najwyżej 30 dni. Potem działki trafiają na sprzedaż i ktoś w końcu przemaluje ci dom na gorszy kolor.
+W świecie zostają wtedy domy, a [akty własności](@wiki/dzialki) ważne są jeszcze najwyżej {akt-dni} dni. Potem działki trafiają na sprzedaż i ktoś w końcu przemaluje ci dom na gorszy kolor.
 
 ## Gdzie trzymać kod?
 

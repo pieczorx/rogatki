@@ -59,7 +59,7 @@ export const WIKI: Record<LangId, WikiTexts> = {
     updated: 'Updated',
     next: 'Next guide',
     related: 'Read on',
-    play: {title: 'Enough theory', text: 'It is free, it runs in this very browser and nobody asks for your e-mail.'},
+    play: {title: 'Enough theory', text: 'It is free, it runs in this very browser and you can start without an account.'},
     search: {
       label: 'Search the wiki and the item database',
       hint: 'signals, bridge, EN57…',
@@ -98,7 +98,7 @@ export const WIKI: Record<LangId, WikiTexts> = {
     updated: 'Zmiana',
     next: 'Następny poradnik',
     related: 'Czytaj dalej',
-    play: {title: 'Dość teorii', text: 'Gra jest za darmo, działa w tej samej przeglądarce i nikt nie pyta o e-mail.'},
+    play: {title: 'Dość teorii', text: 'Gra jest za darmo, działa w tej samej przeglądarce i zaczyna się bez zakładania konta.'},
     search: {
       label: 'Szukaj w wiki i w bazie przedmiotów',
       hint: 'semafory, most, EN57…',

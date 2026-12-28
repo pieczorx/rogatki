@@ -32,7 +32,7 @@ A marker beats [missions](@wiki/misje) and [goals](@wiki/poziomy-i-cele). If the
 Press C to open it. It points at:
 
 - **Home**, meaning the nearest house you own. Good after a long cruise or a short party.
-- **The nearest station** you've already seen.
+- **The nearest stop** you've already seen.
 - **Your marker**, if you'd like it on the dial as well.
 - **A friend.** The needle follows a living person, even one leaning out of a train and waving.
 
@@ -40,7 +40,7 @@ It also tells you how far away they are. If your friend leaves the game, the nee
 
 ## Where can I buy a compass?
 
-At a [market stall](@baza/sklepy/kram), a [station kiosk](@baza/sklepy/kiosk-stacja), a [sports shop](@baza/sklepy/sportowy) or a [shopping centre](@baza/sklepy/galeria). It costs {cena:przedmioty/kompas}, works for ever and takes no batteries.
+At a [market stall](@baza/sklepy/kram), a [hot dog kiosk](@baza/sklepy/kiosk-stacja), a [sports shop](@baza/sklepy/sportowy) or a [shopping centre](@baza/sklepy/galeria). It costs {cena:przedmioty/kompas}, works for ever and takes no batteries.
 
 Without one, your [phone](@wiki/telefon-i-kurier) still tells you which friends are playing and can show them on the map. The map just doesn't walk along with you.
 

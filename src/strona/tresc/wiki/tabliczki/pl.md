@@ -42,9 +42,9 @@ Tam, gdzie każdy drobiazg: na własnej ziemi albo na poboczu przy niej, byle ni
 
 ## A baner z własnym zdjęciem albo rysunkiem?
 
-To jedyna tablica za prawdziwe pieniądze i osobna sprawa. **Banery pokażą się w „Drobiazgach” dopiero wtedy, gdy ruszy ich sprzedaż.** Dopóki ich tam nie widać, kasa jest zamknięta i nic ci nie umyka.
+To jedyna tablica za prawdziwe pieniądze. Wybierasz nośnik w „Drobiazgach”, wgrywasz obrazek, a zasady są takie:
 
-Po otwarciu kasy zasady są takie:
+<!--wstaw:kasa-->
 
 - **Cena.** Miesiąc kosztuje {baner-cena}, zależnie od waluty. To jednorazowa wpłata, a nie abonament, więc nic nie odnawia się samo.
 - **Wybór.** Nośników jest {baner-nosniki}: od stojaka przed sklep, przez flagę i balon, po ekran LED. Zdjęcie przycinasz w grze.

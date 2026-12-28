@@ -40,7 +40,7 @@ Obok igły widać odległość. Gdy znajomy wyjdzie z gry, igła kiwa się na p�
 
 ## Gdzie kupić kompas?
 
-W [kramie](@baza/sklepy/kram), w [kiosku na przystanku](@baza/sklepy/kiosk-stacja), w [sklepie sportowym](@baza/sklepy/sportowy) i w [galerii](@baza/sklepy/galeria). Kosztuje {cena:przedmioty/kompas}, działa zawsze i nie potrzebuje baterii.
+W [kramie](@baza/sklepy/kram), w [kiosku z hot dogami](@baza/sklepy/kiosk-stacja), w [sklepie sportowym](@baza/sklepy/sportowy) i w [galerii](@baza/sklepy/galeria). Kosztuje {cena:przedmioty/kompas}, działa zawsze i nie potrzebuje baterii.
 
 Bez niego nadal widzisz w [telefonie](@wiki/telefon-i-kurier), kto gra, i możesz pokazać znajomego na mapie. Tyle że mapa nie idzie razem z tobą.
 
