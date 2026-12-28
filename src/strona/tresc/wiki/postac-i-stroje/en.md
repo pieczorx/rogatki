@@ -41,8 +41,9 @@ No. A crown made from a sprat tin is worth exactly as much as no crown, only hap
 | Folding bike     | 900 zł   | 40% faster                                    |
 | Motor sledge     | 1,400 zł | 50% faster, snow only                         |
 | Garden tractor   | 1,800 zł | 15% faster, picks things up from further away |
+| 'Wespa' scooter  | 8,800 zł | 70% faster on the road                        |
 
-Personal vehicles are sold at any station, and in the sports shop. The bike can also be caught with a [fishing rod](@wiki/wedkowanie), if you're patient or unlucky.
+That's only the start of the list: there are nineteen personal vehicles, from inline skates to a motorbike. Showrooms sell them, not stations. Your first village has a shed with a giant wheel on the roof, Two Wheels Will Do has the widest choice, Snowdrift & Sons sells the sledge and Jon Dear & Brother-in-Law the tractor. Press H to see what you own and to get an arrow to the nearest showroom. You can take any of them for a free spin first. The bike can also be caught with a [fishing rod](@wiki/wedkowanie), if you're patient or unlucky.
 
 ## What's floating around that person's head?
 

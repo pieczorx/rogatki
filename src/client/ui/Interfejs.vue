@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {type Component, computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import {openPanel, type Panel, ui, wheel} from '../state.ts'
+import {openPanel, type Panel, ster, ui, wheel} from '../state.ts'
 import {getOff} from '../wysiadka.ts'
 import Bryla from './Bryla.vue'
 import Cel from './Cel.vue'
@@ -34,10 +34,12 @@ import {PANELE_ZABAW} from './panele/zabawy.ts'
 import PanelZaloz from './panele/Zaloz.vue'
 import Plan from './Plan.vue'
 import Podpowiedzi from './Podpowiedzi.vue'
+import Proba from './Proba.vue'
 import Poscig from './Poscig.vue'
 import Pulpit from './Pulpit.vue'
 import PulpitAuta from './PulpitAuta.vue'
 import Rozmowa from './Rozmowa.vue'
+import PulpitStatku from './PulpitStatku.vue'
 import Skroty from './Skroty.vue'
 import Stan from './Stan.vue'
 import SzybaAuta from './SzybaAuta.vue'
@@ -118,7 +120,7 @@ const odswiez = (): void => location.reload()
       lezy: uklad.lezy,
       panel: ui.panel,
       mapa: ui.panel?.kind === 'mapa',
-      jazda: ui.drive || wheel.auto,
+      jazda: ui.drive || wheel.auto || ster.statek,
       sciga: ui.me?.wanted || wheel.verdict,
       oczy: ui.eyes && !ui.tool,
       wybiera: siatka
@@ -155,8 +157,10 @@ const odswiez = (): void => location.reload()
     <Rozmowa />
 
     <Poscig />
+    <Proba />
     <Pulpit v-if="ui.drive" />
     <PulpitAuta v-else-if="wheel.auto" />
+    <PulpitStatku v-else-if="ster.statek" />
     <div v-else class="rece">
       <Podpowiedzi v-if="!siatka" />
       <button v-if="pasazer" type="button" class="guzik" @click="getOff()">

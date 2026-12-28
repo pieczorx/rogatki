@@ -21,6 +21,7 @@ import Ozdoby from './Ozdoby.vue'
 import Plecak from './Plecak.vue'
 import Reklamy from './Reklamy.vue'
 import Salon from './Salon.vue'
+import Serwis from './Serwis.vue'
 import Statek from './Statek.vue'
 import Statki from './Statki.vue'
 import Stocznia from './Stocznia.vue'
@@ -34,6 +35,7 @@ export const PANELE_NOWE = {
   auto: Auto,
   auta: Auta,
   salon: Salon,
+  serwis: Serwis,
   telefon: Telefon,
   plecak: Plecak,
   kompas: Kompas,
@@ -57,5 +59,6 @@ export const skrotyNowe = (): Skrot[] => [
   {id: 'telefon', nazwa: tr('Telefon'), bryla: 'telefon', panel: 'telefon', licznik: () => ui.me?.unread ?? 0},
   {id: 'plecak', nazwa: tr('Plecak'), bryla: 'plecak', panel: 'plecak', gdy: () => Object.keys(ui.me?.items ?? {}).length > 0},
   {id: 'kompas', nazwa: tr('Kompas'), bryla: 'kompas', panel: 'kompas', gdy: () => (ui.me?.items.kompas ?? 0) > 0},
-  {id: 'auta', nazwa: tr('Moje auta'), bryla: 'auto', panel: 'auta', gdy: () => !!ui.me?.stats.auta}
+  {id: 'auta', nazwa: tr('Moje auta'), bryla: 'auto', panel: 'auta', gdy: () => !!ui.me?.stats.auta},
+  {id: 'statki', nazwa: tr('Moje statki'), bryla: 'statek', panel: 'statki', gdy: () => !!ui.me?.stats.statki}
 ]

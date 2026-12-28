@@ -1,10 +1,10 @@
-import type {GearId} from '../../../shared/characters.ts'
 import type {FishId} from '../../../shared/fish.ts'
+import {gearShape} from '../chars/jednoslady.ts'
 import {Shape, shade, type Vec} from '../kit.ts'
 import {ball, tube} from './bits.ts'
-import {beam, disc, stick, turned} from './tools.ts'
+import {beam, stick, turned} from './tools.ts'
 
-/** Ryby, śmieci z wody i osobiste pojazdy do obrazków w panelach. Przodem w +X, bokiem do aparatu (+Z). */
+/** Ryby i śmieci z wody do obrazków w panelach. Przodem w +X, bokiem do aparatu (+Z). */
 
 const nowy = (gloss = 0): Shape => new Shape().look({season: 'czysty', gloss})
 
@@ -274,94 +274,9 @@ const RYBY: Record<FishId, () => Shape> = {
     return s.cylinder(0, 0.18, 0, 0.2, 0.09, '#e0b84a', {sides: 9})
   },
   skladak: () => {
-    const s = gearShape('rower')
+    const s = new Shape().add(gearShape('rower'), 0, 0, 0, 0, 2.7)
     beam(s, [0.1, 0.34, 0.03], [0.22, 0.05, 0.12], 0.05, 0.03, '#4f8f45')
     beam(s, [-0.3, 0.52, 0], [-0.4, 0.2, 0.06], 0.05, 0.03, '#5fa050')
-    return s
-  }
-}
-
-const POJAZDY: Record<GearId, () => Shape> = {
-  hulajnoga: () => {
-    const s = nowy(0.3)
-    s.bevel(0, 0.09, 0, 0.62, 0.05, 0.17, '#2f3a52', {r: 0.02, bottom: true, top: '#45a772'})
-    for (const x of [-0.36, 0.38]) s.barrel(x, 0.09, 0, 0.09, 0.07, '#22252e', {along: 'z', sides: 9, cap: '#c9d2de'})
-    beam(s, [0.36, 0.12, 0], [0.26, 0.78, 0], 0.05, 0.05, '#c9d2de')
-    beam(s, [0.26, 0.78, -0.19], [0.26, 0.78, 0.19], 0.045, 0.045, '#2f3a52', {caps: true})
-    s.as({neon: 1}, q => q.box(0.33, 0.6, 0, 0.05, 0.06, 0.06, '#fff0b0'))
-    return s.bevel(-0.32, 0.18, 0, 0.18, 0.03, 0.13, '#e2543c', {r: 0.01})
-  },
-  rower: () => {
-    const s = nowy(0.3)
-    for (const x of [-0.36, 0.36]) {
-      const n = 12
-      const at = (i: number, r: number, z: number): Vec => [
-        x + Math.cos((i / n) * Math.PI * 2) * r,
-        0.2 + Math.sin((i / n) * Math.PI * 2) * r,
-        z
-      ]
-      for (let i = 0; i < n; i++) {
-        for (const k of [1, -1]) {
-          const [a, b, c, d] = [at(i, 0.15, 0.025 * k), at(i + 1, 0.15, 0.025 * k), at(i + 1, 0.2, 0.025 * k), at(i, 0.2, 0.025 * k)]
-          if (k > 0) s.quad(a, d, c, b, '#24272f')
-          else s.quad(a, b, c, d, '#24272f')
-        }
-        s.quad(at(i, 0.2, -0.025), at(i, 0.2, 0.025), at(i + 1, 0.2, 0.025), at(i + 1, 0.2, -0.025), '#2f323c')
-      }
-      for (let i = 0; i < 4; i++) {
-        const a = (i / 4) * Math.PI + 0.3
-        stick(
-          s,
-          [x - Math.cos(a) * 0.16, 0.2 - Math.sin(a) * 0.16, 0],
-          [x + Math.cos(a) * 0.16, 0.2 + Math.sin(a) * 0.16, 0],
-          0.008,
-          '#c9d2de'
-        )
-      }
-    }
-    const rama = '#3f8fd0'
-    beam(s, [-0.36, 0.2, 0], [-0.05, 0.2, 0], 0.04, 0.04, rama)
-    beam(s, [-0.05, 0.2, 0], [0.28, 0.44, 0], 0.06, 0.06, rama)
-    beam(s, [-0.05, 0.2, 0], [-0.17, 0.6, 0], 0.045, 0.045, rama)
-    beam(s, [-0.36, 0.2, 0], [-0.15, 0.48, 0], 0.03, 0.03, rama)
-    beam(s, [0.36, 0.2, 0], [0.25, 0.7, 0], 0.045, 0.045, '#c9d2de')
-    beam(s, [0.24, 0.7, -0.19], [0.24, 0.7, 0.19], 0.04, 0.04, '#24272f', {caps: true})
-    s.bevel(-0.19, 0.59, 0, 0.22, 0.06, 0.13, '#8a4f2a', {r: 0.03, bottom: true})
-    s.barrel(-0.05, 0.2, 0, 0.07, 0.05, '#ffc83d', {along: 'z', sides: 8})
-    s.box(-0.36, 0.44, 0, 0.26, 0.03, 0.14, '#c9d2de', {bottom: true})
-    return s.as({neon: 1}, q => q.box(0.33, 0.52, 0, 0.06, 0.07, 0.07, '#fff0b0'))
-  },
-  sanki: () => {
-    const s = nowy(0.3)
-    for (const z of [-0.16, 0.16]) {
-      beam(s, [-0.42, 0.03, z], [0.36, 0.03, z], 0.05, 0.04, '#c9d2de')
-      beam(s, [0.36, 0.03, z], [0.52, 0.2, z], 0.05, 0.04, '#c9d2de')
-      for (const x of [-0.26, 0.2]) stick(s, [x, 0.04, z], [x, 0.2, z * 0.9], 0.022, '#8a5f3c')
-    }
-    for (const z of [-0.14, -0.045, 0.05, 0.145]) s.box(-0.04, 0.2, z, 0.72, 0.035, 0.075, z > 0 ? '#d9a566' : '#c99a5f', {bottom: true})
-    s.bevel(-0.32, 0.23, 0, 0.24, 0.22, 0.26, '#e2543c', {r: 0.04})
-    s.barrel(-0.32, 0.38, 0, 0.07, 0.3, '#3a4152', {along: 'z', sides: 8, cap: '#c9d2de'})
-    const n = 3
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + 0.5
-      beam(s, [-0.47, 0.36, 0], [-0.48, 0.36 + Math.sin(a) * 0.19, Math.cos(a) * 0.19], 0.07, 0.02, '#ffc83d', {tip: 1.3, caps: true})
-    }
-    return s.bevel(0.06, 0.235, 0, 0.3, 0.05, 0.26, '#2f5190', {r: 0.02})
-  },
-  traktorek: () => {
-    const s = nowy(0.3)
-    s.bevel(0.2, 0.16, 0, 0.42, 0.24, 0.26, '#d8322a', {r: 0.04, bottom: true, top: '#ea4a3a'})
-    s.box(0.415, 0.2, 0, 0.02, 0.15, 0.19, '#24272f', {bottom: true})
-    for (const z of [-0.08, 0.08]) s.as({neon: 1}, q => q.box(0.42, 0.33, z, 0.03, 0.04, 0.05, '#fff0b0', {bottom: true}))
-    s.bevel(-0.18, 0.14, 0, 0.42, 0.1, 0.34, '#b82a22', {r: 0.03, bottom: true})
-    s.bevel(-0.22, 0.27, 0, 0.2, 0.06, 0.22, '#24272f', {r: 0.02}).bevel(-0.32, 0.3, 0, 0.06, 0.2, 0.22, '#24272f', {r: 0.02})
-    for (const z of [-0.21, 0.21]) s.barrel(-0.24, 0.17, z, 0.17, 0.1, '#22252e', {along: 'z', sides: 10, cap: '#ffc83d'})
-    for (const z of [-0.18, 0.18]) s.barrel(0.28, 0.1, z, 0.1, 0.07, '#22252e', {along: 'z', sides: 9, cap: '#ffc83d'})
-    beam(s, [0.02, 0.38, 0], [-0.07, 0.54, 0], 0.03, 0.03, '#24272f')
-    disc(s, -0.07, 0.55, 0, 0.09, '#24272f', 9)
-    s.cylinder(0.3, 0.4, 0.07, 0.022, 0.18, '#7f8b9c', {sides: 6})
-    // Kosiarka z przodu zbiera znaleziska szerzej
-    s.bevel(0.03, 0.05, 0, 0.3, 0.07, 0.46, '#ffc83d', {r: 0.02, bottom: true})
     return s
   }
 }
@@ -372,12 +287,4 @@ export function fishShape(id: FishId): Shape {
   let s = ryby.get(id)
   if (!s) ryby.set(id, (s = RYBY[id]()))
   return s
-}
-
-const pojazdy = new Map<GearId, Shape>()
-export function gearShape(id: GearId): Shape {
-  let s = pojazdy.get(id)
-  if (!s) pojazdy.set(id, (s = POJAZDY[id]()))
-  // Składak z rzeki dokłada wodorosty do kopii, a nie do roweru w sklepie
-  return new Shape().add(s)
 }

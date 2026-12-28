@@ -9,20 +9,25 @@ obrazek: /obrazy/wiki/auta.webp
 zmiana: 2026-12-28
 ---
 
-W Rogatkach jest na sprzedaż 57 aut. Najtańsze kosztuje mniej niż porządna kanapa, najdroższe tyle co kolej w małym kraju, a każde z nich da się rozjechać tą samą drezyną.
+W Rogatkach jest na sprzedaż 77 aut. Najtańsze kosztuje mniej niż porządna kanapa, najdroższe tyle co kolej w małym kraju, a każde z nich da się rozjechać tą samą drezyną.
 
 ## Gdzie kupić auto?
 
-Trzeba mieć 2 poziom i jakieś 1900 zł. Gminne komisy stoją w niektórych wsiach zaraz obok startu i nie doliczają prowizji. Dalej są cztery rodzaje placów:
+Trzeba mieć 2 poziom i jakieś 1900 zł. Gminne komisy stoją w niektórych wsiach zaraz obok startu i nie doliczają prowizji. Panel „Moje auta” pokazuje najbliższy salon i prowadzi do niego strzałką. Na stacji są tylko pociągi. Placów jest kilkanaście, a każdy sprzedaje co innego:
 
-- **komis**: benzynowe do 12 000 zł, rdza w cenie,
-- **salon**: benzynowe powyżej 8000 zł i do 80 000 zł,
-- **salon elektryczny**: wszystko na prąd i na wodór,
-- **salon luksusowy**: wszystko powyżej 60 000 zł, do tego woda z bąbelkami na czas namysłu.
+- **komis** i **Komis u Mietka**: benzynowe starocie. U Mietka taniej, za to z pustym bakiem,
+- **giełda na polu**: codziennie inne auta, raz taniej, raz drożej,
+- **salon** i **Folkswagon i Spółka**: zwykłe auta dla zwykłych ludzi,
+- **Lend Błoto**, **Skanija Wielkie Auta**, **Dżon Dir i Szwagier**: teren, ciężarówki i pole,
+- **salon elektryczny** i **Teslunia**: wszystko, co bzyczy,
+- **Klasyki z Duszą** i **Wynalazki na Kołach**: ogórek, wanna z napędem i bananowóz,
+- **Skuderia Zakręt**, **salon luksusowy** i **Bentliej i Reszta**: szybko, drogo i z wodą z bąbelkami na czas namysłu.
+
+Każdym autem można się przejechać za darmo. Jazda próbna trwa minutę, a sprzedawca patrzy przez lornetkę, więc daleko się nie ucieknie. Stare auto postawione przed salonem idzie w rozliczenie za 60% ceny, czyli więcej niż z ogłoszenia.
 
 Gdy salon należy do innej osoby, do ceny dochodzi prowizja. Zwykle jest to 15%, a najwyżej 50%, więc przed kupnem czegoś ze spojlerem warto sprawdzić dwa miejsca.
 
-Za pierwsze auto wpada cel wart 600 zł. Nowe ma bak pełny w 60%, bo ktoś musiał zrobić jazdę próbną.
+Za pierwsze auto wpada cel wart 600 zł. Nowe ma zwykle bak pełny w 60%, bo ktoś musiał zrobić jazdę próbną.
 
 ## Które na początek?
 

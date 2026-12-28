@@ -7,6 +7,8 @@ export interface Felga {
   color?: string
   /** Biały pas na oponie: tak się kiedyś jeździło do kościoła */
   bialy?: boolean
+  /** Kolor opony, gdy to nie guma, tylko stalowy bęben */
+  opona?: string
   /** Zacisk hamulca widoczny między szprychami */
   zacisk?: string
 }
@@ -18,6 +20,7 @@ const DIP = '#2f323b'
 export function kolo(s: Shape, r: number, wide: number, f: Felga, detal: 0 | 1 | 2): void {
   const n = [12, 8, 6][detal]!
   const hub = f.color ?? '#c9ced6'
+  const tyre = f.opona ?? TYRE
   const at = (i: number, k: number, z: number, of = n): Vec => {
     const a = (i / of) * Math.PI * 2 + Math.PI / of
     return [Math.cos(a) * r * k, Math.sin(a) * r * k, z]
@@ -26,7 +29,7 @@ export function kolo(s: Shape, r: number, wide: number, f: Felga, detal: 0 | 1 |
     for (let i = 0; i < of; i++) s.tri(at(i, k, z, of), at(i + 1, k, z, of), [0, 0, z], paint(i))
   }
   if (detal === 2) {
-    for (let i = 1; i < n - 1; i++) s.tri(at(0, 1, 0), at(i, 1, 0), at(i + 1, 1, 0), TYRE)
+    for (let i = 1; i < n - 1; i++) s.tri(at(0, 1, 0), at(i, 1, 0), at(i + 1, 1, 0), tyre)
     s.quad(at(0, 0.55, 0.002, 4), at(1, 0.55, 0.002, 4), at(2, 0.55, 0.002, 4), at(3, 0.55, 0.002, 4), hub)
     return
   }
@@ -34,8 +37,8 @@ export function kolo(s: Shape, r: number, wide: number, f: Felga, detal: 0 | 1 |
     for (let i = 0; i < n; i++) s.quad(at(i, k0, z0), at(i + 1, k0, z0), at(i + 1, k1, z1), at(i, k1, z1), color)
   }
   const bevel = wide * 0.22
-  ring(1, -wide, 1, -bevel, shade(TYRE, 1.25))
-  ring(1, -bevel, 0.7, 0, TYRE)
+  ring(1, -wide, 1, -bevel, shade(tyre, 1.25))
+  ring(1, -bevel, 0.7, 0, tyre)
   if (f.bialy) ring(0.86, -bevel * 0.4, 0.72, 0.002, '#efece2')
   s.as({gloss: 0.6}, () => {
     if (f.wzor === 'dekiel') {
