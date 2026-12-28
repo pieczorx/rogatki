@@ -1,1 +1,883 @@
-/* Style: landing */
+/* Strona główna. Klasa `film` na <html> pojawia się, gdy działa skrypt, a czytający nie prosił o spokój. */
+
+.s-start {
+  --bok: max(20px, calc(50vw - 640px));
+  /* Tyle chowa pasek adresu w telefonie: rzeczy przy dole ekranu muszą być ponad nim */
+  --pasek: calc(100lvh - 100svh);
+  overflow-x: clip;
+}
+
+/* Nagłówek leży na niebie, a papier dostaje dopiero, gdy niebo się skończy */
+.s-start .naglowek {
+  margin-bottom: -64px;
+}
+
+@supports (animation-timeline: scroll()) {
+  .s-start .naglowek {
+    background: none;
+    backdrop-filter: none;
+    animation: papier linear both;
+    animation-timeline: scroll();
+    animation-range: 20vh 60vh;
+  }
+}
+
+@keyframes papier {
+  to {
+    background: rgb(251 246 234 / 0.88);
+    backdrop-filter: blur(14px) saturate(1.4);
+  }
+}
+
+@media (width < 860px) {
+  .s-start .naglowek {
+    margin-bottom: -60px;
+  }
+}
+
+.s-start main .guzik.wielki-guzik {
+  min-height: 78px;
+  padding: 8px 44px 13px;
+  border-radius: 18px;
+  box-shadow:
+    0 7px 0 var(--zolty-c),
+    0 22px 34px -10px rgb(29 53 96 / 0.4);
+  font-size: 46px;
+}
+
+.s-start main .guzik.wielki-guzik:active {
+  box-shadow: 0 2px 0 var(--zolty-c);
+  translate: 0 5px;
+}
+
+.s-start .srodek {
+  width: min(1280px, 100% - 40px);
+  margin: 0 auto;
+}
+
+.s-start main h2 {
+  font-size: clamp(44px, 6vw, 88px);
+  line-height: 0.94;
+  letter-spacing: -0.015em;
+}
+
+/* --- Rozdział z obrazem na cały ekran --- */
+
+.rozdzial {
+  position: relative;
+  color: var(--granat-c);
+}
+
+.ekran {
+  position: sticky;
+  top: 0;
+  height: 100lvh;
+  overflow: clip;
+  background: var(--papier-c);
+}
+
+.plakat,
+.ekran > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.plakat img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ekran > canvas {
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 0.7s;
+}
+
+.zywy .ekran > canvas {
+  opacity: 1;
+}
+
+.ekran .napis {
+  position: absolute;
+  z-index: 2;
+  top: clamp(96px, 15vh, 170px);
+  left: var(--bok);
+  width: min(620px, 46vw);
+}
+
+.ekran .napis > p {
+  max-width: 30ch;
+  margin-top: 0.7em;
+  font-size: clamp(19px, 1.75vw, 25px);
+  font-weight: 560;
+  line-height: 1.35;
+}
+
+.s-start main .wielki {
+  font-size: clamp(46px, 6.6vw, 104px);
+  line-height: 0.92;
+  letter-spacing: -0.015em;
+}
+
+/* Lekka mgła pod zdaniem: obraz jest żywy i nigdy nie wiadomo, co za nim przejedzie */
+.krok .napis::before {
+  position: absolute;
+  z-index: -1;
+  inset: -110px -160px -90px;
+  background: radial-gradient(closest-side, rgb(253 246 228 / 0.72), transparent);
+  content: '';
+}
+
+.jasny .napis {
+  color: #fff;
+  text-shadow: 0 2px 22px rgb(9 18 48 / 0.45);
+}
+
+.jasny .napis::before {
+  background: radial-gradient(closest-side, rgb(16 24 66 / 0.55), transparent);
+}
+
+/* --- Pierwszy ekran i ostatni --- */
+
+:is(.hero, .final) .napis {
+  right: 20px;
+  left: 20px;
+  display: grid;
+  justify-items: center;
+  width: auto;
+  text-align: center;
+}
+
+.hero .napis {
+  top: clamp(84px, 11vh, 120px);
+}
+
+.hero h1 {
+  font-size: clamp(56px, 8.4vw, 132px);
+  font-weight: 850;
+  line-height: 0.88;
+  letter-spacing: -0.02em;
+}
+
+.hero h1 span {
+  display: block;
+}
+
+.ekran .napis > .zdanie {
+  max-width: 44ch;
+}
+
+.ekran .napis > .wielki-guzik {
+  margin-top: 26px;
+}
+
+.ekran .napis > .dopisek {
+  max-width: none;
+  margin-top: 18px;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.film .hero {
+  height: 160lvh;
+}
+
+.film .hero .napis {
+  opacity: calc(1 - var(--p, 0) * 2.2);
+  translate: 0 calc(var(--p, 0) * -120px);
+}
+
+.film .final {
+  height: 210lvh;
+}
+
+.s-start main .final h2 {
+  font-size: clamp(72px, 11vw, 176px);
+}
+
+.final .napis {
+  top: clamp(90px, 13vh, 150px);
+}
+
+/* --- Rozdziały przypięte: bez skryptu to obrazy z podpisami jeden pod drugim --- */
+
+.przypiety .ekran {
+  position: static;
+  height: auto;
+}
+
+.krok {
+  position: relative;
+  height: 100svh;
+  overflow: clip;
+}
+
+.film .przypiety {
+  height: calc(var(--ile) * 105lvh);
+}
+
+.film .przypiety .ekran {
+  position: sticky;
+  height: 100lvh;
+}
+
+.film .krok {
+  display: contents;
+}
+
+.film .krok .plakat {
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+
+.film .krok.jest .plakat {
+  opacity: 1;
+}
+
+.film .krok .napis {
+  visibility: hidden;
+  opacity: 0;
+  translate: 0 36px;
+  transition:
+    opacity 0.35s,
+    translate 0.5s cubic-bezier(0.2, 0.9, 0.3, 1),
+    visibility 0s 0.35s;
+}
+
+.film .krok.byl .napis {
+  translate: 0 -36px;
+}
+
+.film .krok.jest .napis {
+  visibility: visible;
+  opacity: 1;
+  translate: 0;
+  transition-delay: 0.12s, 0.12s, 0s;
+}
+
+/* Stan konta wygląda jak bilet z kasy */
+.ekran .kwota {
+  display: inline-grid;
+  max-width: none;
+  padding: 10px 22px 14px;
+  border-radius: 14px;
+  corner-shape: bevel;
+  background: var(--granat);
+  color: var(--zolty);
+  font: 800 clamp(34px, 4vw, 58px) / 0.95 var(--napis);
+  font-variant-numeric: tabular-nums;
+  text-shadow: none;
+  white-space: nowrap;
+}
+
+.kwota small {
+  color: #cfd9ef;
+  font: 600 15px/1.4 var(--tekst);
+}
+
+.licznik {
+  display: none;
+}
+
+.film .licznik {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(var(--pasek) + 36px);
+  left: var(--bok);
+  display: inline-grid;
+  margin: 0;
+}
+
+.film .krok .kwota {
+  display: none;
+}
+
+/* --- Garaż --- */
+
+.film .garaz {
+  height: 125lvh;
+}
+
+.garaz .ekran {
+  touch-action: pan-y;
+}
+
+.film .garaz.zywy .ekran {
+  cursor: grab;
+}
+
+.film .garaz.zywy .ekran:active {
+  cursor: grabbing;
+}
+
+.garaz .napis {
+  width: min(560px, 44vw);
+}
+
+.s-start main .garaz h2 {
+  font-size: clamp(42px, 5.4vw, 82px);
+}
+
+.eksponat {
+  display: none;
+}
+
+.eksponat.jest {
+  display: block;
+}
+
+.o-modelu {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(var(--pasek) + 174px);
+  left: var(--bok);
+  width: min(430px, 40vw);
+}
+
+.s-start main .o-modelu h3 {
+  font-size: clamp(34px, 3.4vw, 50px);
+}
+
+.o-modelu p {
+  margin-top: 6px;
+  font-size: clamp(17px, 1.5vw, 20px);
+  font-weight: 560;
+  line-height: 1.35;
+}
+
+.obroc {
+  position: absolute;
+  z-index: 2;
+  top: clamp(96px, 15vh, 170px);
+  right: var(--bok);
+  font-weight: 650;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.zywy .obroc {
+  opacity: 0.75;
+}
+
+.garaz.obracany .obroc {
+  opacity: 0;
+}
+
+.przyciski {
+  position: absolute;
+  z-index: 2;
+  right: var(--bok);
+  bottom: calc(var(--pasek) + 32px);
+  left: var(--bok);
+  display: none;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 12px;
+}
+
+.film .przyciski {
+  display: grid;
+}
+
+.przyciski button {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  height: 118px;
+  padding: 0 8px 12px;
+  border: 0;
+  border-radius: 16px;
+  corner-shape: bevel;
+  background: rgb(255 255 255 / 0.42);
+  color: inherit;
+  font: 700 18px/1.1 var(--tekst);
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    translate 0.2s;
+}
+
+.przyciski button:hover {
+  background: rgb(255 255 255 / 0.66);
+  translate: 0 -3px;
+}
+
+.przyciski button[aria-pressed='true'] {
+  background: #fff;
+}
+
+.przyciski img {
+  width: auto;
+  height: 72px;
+  pointer-events: none;
+}
+
+/* --- Liczby i parada --- */
+
+.liczby {
+  padding: clamp(80px, 12vw, 170px) 0 0;
+  background: var(--granat);
+  color: #fff;
+}
+
+.liczby ul {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(34px, 5vw, 70px) 40px;
+  margin: clamp(40px, 6vw, 80px) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.liczby b {
+  display: block;
+  color: var(--zolty);
+  font: 850 clamp(84px, 13vw, 200px) / 0.78 var(--napis);
+  letter-spacing: -0.02em;
+}
+
+.liczby span {
+  display: block;
+  max-width: 24ch;
+  margin-top: 16px;
+  font-size: clamp(17px, 1.6vw, 21px);
+  line-height: 1.35;
+}
+
+.liczby p {
+  color: #cfd9ef;
+}
+
+.liczby a {
+  color: var(--zolty);
+  font-weight: 650;
+}
+
+.parada {
+  display: grid;
+  gap: 18px;
+  padding: clamp(60px, 8vw, 110px) 0 0;
+  overflow: clip;
+}
+
+.parada img {
+  width: max(2400px, 210vw);
+  max-width: none;
+  height: auto;
+}
+
+.parada img:last-child {
+  justify-self: end;
+}
+
+/* --- Ludzie --- */
+
+.film .ludzie {
+  height: 130lvh;
+}
+
+.znajomi {
+  padding: clamp(70px, 9vw, 130px) 0 clamp(80px, 11vw, 160px);
+}
+
+.teraz {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 20px 60px;
+  margin-bottom: clamp(40px, 5vw, 70px);
+}
+
+/* Zanim serwer wstawi liczby, nagłówek bez nich byłby obietnicą bez pokrycia */
+.teraz:not(:has(.na-zywo)) {
+  display: none;
+}
+
+.s-start main .teraz h2 {
+  font-size: clamp(34px, 3.6vw, 52px);
+}
+
+.na-zywo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px clamp(28px, 5vw, 80px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.na-zywo li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.na-zywo b {
+  color: var(--czerwien-c);
+  font: 850 clamp(48px, 5vw, 72px) / 0.8 var(--napis);
+}
+
+.na-zywo span {
+  color: var(--szary);
+}
+
+.karty {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.karty li {
+  position: relative;
+  grid-column: span 5;
+  display: flex;
+  flex-direction: column;
+  height: clamp(420px, 40vw, 560px);
+  overflow: clip;
+  border-radius: 28px;
+  corner-shape: bevel;
+  background: #fff;
+}
+
+.karty li:is(:nth-child(1), :nth-child(4), :nth-child(5)) {
+  grid-column: span 7;
+}
+
+.karty img {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  object-fit: cover;
+}
+
+.karty li > div {
+  padding: 22px 28px 28px;
+}
+
+.karty h3 {
+  font-size: clamp(30px, 3vw, 42px);
+}
+
+.karty p {
+  margin-top: 6px;
+  color: var(--szary);
+  line-height: 1.4;
+}
+
+/* --- Kraksa --- */
+
+.ekran .napis > .cofnij {
+  font-size: 17px;
+  font-weight: 650;
+  color: var(--zolty);
+}
+
+/* --- Wszędzie --- */
+
+.wszedzie {
+  padding: clamp(80px, 11vw, 160px) 0 0;
+  overflow: clip;
+  background: var(--papier-c);
+  text-align: center;
+}
+
+.wszedzie .srodek > p {
+  max-width: 52ch;
+  margin: 22px auto 0;
+  font-size: clamp(18px, 1.7vw, 23px);
+  line-height: 1.45;
+}
+
+.sprzet {
+  position: relative;
+  width: min(1120px, 100%);
+  margin: clamp(40px, 6vw, 80px) auto 0;
+  padding: 0 7% 0;
+}
+
+.sprzet figure {
+  margin: 0;
+}
+
+.sprzet img {
+  display: block;
+  width: 100%;
+}
+
+.laptop {
+  padding: 1.6% 1.6% 0;
+  border-radius: 22px 22px 0 0;
+  background: var(--granat-c);
+  box-shadow: 0 -20px 80px -30px rgb(16 31 60 / 0.45);
+}
+
+.laptop img {
+  border-radius: 8px 8px 0 0;
+}
+
+.komorka {
+  position: absolute;
+  right: 0;
+  bottom: -40px;
+  width: 21%;
+  padding: 0.9%;
+  border-radius: clamp(16px, 2.6vw, 34px);
+  background: var(--granat-c);
+  box-shadow:
+    0 0 0 2px #38507f,
+    0 30px 60px -18px rgb(9 18 38 / 0.6);
+}
+
+.komorka img {
+  border-radius: clamp(10px, 2vw, 26px);
+}
+
+.pad {
+  position: absolute;
+  bottom: -14px;
+  left: -1%;
+  width: 27%;
+  rotate: -9deg;
+  filter: drop-shadow(0 24px 24px rgb(9 18 38 / 0.35));
+}
+
+.pad svg {
+  display: block;
+}
+
+/* --- Pytania --- */
+
+.pytania {
+  position: relative;
+  padding: clamp(80px, 11vw, 160px) 0;
+  background: var(--biel);
+}
+
+.pytania .srodek {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  gap: 40px 60px;
+}
+
+.pytania details {
+  border-top: 2px solid var(--linia);
+}
+
+.pytania summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 0;
+  font-size: clamp(20px, 1.9vw, 25px);
+  font-weight: 700;
+  line-height: 1.25;
+  list-style: none;
+  cursor: pointer;
+}
+
+.pytania summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Szlabanik: otwarte pytanie podnosi ramię */
+.pytania summary::after {
+  flex: none;
+  width: 46px;
+  height: 9px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(90deg, var(--czerwien) 0 9px, #fff 9px 18px);
+  box-shadow: 0 0 0 1.5px var(--druk);
+  transform-origin: 92% 50%;
+  transition: rotate 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+  content: '';
+}
+
+.pytania details[open] summary::after {
+  rotate: 72deg;
+}
+
+.pytania details p {
+  max-width: 60ch;
+  padding: 0 60px 26px 0;
+}
+
+.pytania details + p {
+  padding-top: 22px;
+  border-top: 2px solid var(--linia);
+}
+
+.pytania a {
+  font-weight: 650;
+}
+
+/* --- Ruch przy przewijaniu, wszędzie tam, gdzie liczy go sama przeglądarka --- */
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .parada img {
+      animation: w-lewo linear both;
+      animation-timeline: view();
+    }
+
+    .parada img:last-child {
+      animation-name: w-prawo;
+    }
+
+    .liczby li,
+    .karty li {
+      animation: wjezdza linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+
+    .komorka {
+      animation: podjezdza linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 55%;
+    }
+  }
+}
+
+@keyframes w-lewo {
+  to {
+    transform: translateX(-26%);
+  }
+}
+
+@keyframes w-prawo {
+  to {
+    transform: translateX(26%);
+  }
+}
+
+@keyframes wjezdza {
+  from {
+    transform: translateY(70px);
+  }
+}
+
+@keyframes podjezdza {
+  from {
+    transform: translateY(140px);
+  }
+}
+
+/* --- Telefon i wąskie okna --- */
+
+@media (max-aspect-ratio: 4/5) {
+  .ekran .napis {
+    top: 92px;
+    right: 20px;
+    left: 20px;
+    width: auto;
+  }
+
+  .s-start main .wielki {
+    font-size: clamp(46px, 13.5vw, 96px);
+  }
+
+  .hero .napis {
+    top: 84px;
+  }
+
+  .hero h1 {
+    font-size: clamp(52px, 16vw, 124px);
+  }
+
+  .ekran .napis > .zdanie {
+    font-size: clamp(18px, 4.7vw, 28px);
+  }
+
+  .s-start main .guzik.wielki-guzik {
+    min-height: 68px;
+    font-size: 40px;
+  }
+
+  .garaz .napis {
+    width: auto;
+  }
+
+  .s-start main .garaz h2 {
+    font-size: clamp(40px, 11.6vw, 84px);
+  }
+
+  .o-modelu {
+    right: 20px;
+    bottom: calc(var(--pasek) + 150px);
+    left: 20px;
+    width: auto;
+  }
+
+  .obroc {
+    display: none;
+  }
+
+  .przyciski {
+    right: 0;
+    bottom: calc(var(--pasek) + 20px);
+    left: 0;
+    grid-template-columns: repeat(6, 124px);
+    gap: 8px;
+    padding: 4px 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .przyciski button {
+    height: 104px;
+    font-size: 16px;
+  }
+
+  .przyciski img {
+    height: 58px;
+  }
+}
+
+@media (width < 860px) {
+  .liczby ul {
+    grid-template-columns: 1fr 1fr;
+    gap: 34px 20px;
+  }
+
+  .teraz {
+    grid-template-columns: 1fr;
+  }
+
+  .karty li,
+  .karty li:is(:nth-child(1), :nth-child(4), :nth-child(5)) {
+    grid-column: 1 / -1;
+    height: auto;
+  }
+
+  .karty img {
+    flex: none;
+    aspect-ratio: 4 / 3;
+  }
+
+  .karty li > div {
+    padding: 18px 22px 24px;
+  }
+
+  .sprzet {
+    padding: 0 4% 0 0;
+  }
+
+  .komorka {
+    width: 27%;
+  }
+
+  .pytania .srodek {
+    grid-template-columns: 1fr;
+  }
+
+  .pytania details p {
+    padding-right: 0;
+  }
+}

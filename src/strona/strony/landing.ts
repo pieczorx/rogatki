@@ -1,15 +1,61 @@
+import {NAME, ORIGIN, REPO} from '../adres.ts'
+import Landing from '../Landing.vue'
+import {TRESC} from '../tresc/landing.ts'
 import type {Page} from '../typy.ts'
-import Zaslepka from '../Zaslepka.vue'
+
+const opis = {
+  en: 'A free browser game and railway sandbox: lay track, drive trains, build a city and meet other players. Multiplayer, no download, no account.',
+  pl: 'Darmowa gra przeglądarkowa: sandbox kolejowy, budowanie miasta i multiplayer. Kładziesz tory, kupujesz pociągi i nie musisz nic pobierać.'
+}
 
 /** Strona główna */
 export const landing = (): Page[] => [
   {
     id: 'start',
     path: {en: '', pl: ''},
-    title: {en: 'Rogatki: a free railway sandbox in your browser', pl: 'Rogatki: darmowy kolejowy sandbox w przeglądarce'},
-    description: {en: 'Rogatki: a free railway sandbox in your browser', pl: 'Rogatki: darmowy kolejowy sandbox w przeglądarce'},
+    title: {en: 'Rogatki: a free online train game and railway sandbox', pl: 'Rogatki: darmowa gra o pociągach w przeglądarce'},
+    description: opis,
     assets: ['landing'],
     priority: 1,
-    component: Zaslepka
+    component: Landing,
+    ld: (lang, address) => [
+      {
+        '@type': 'WebSite',
+        '@id': `${ORIGIN}/#strona`,
+        name: NAME,
+        url: address('start'),
+        inLanguage: lang,
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: {'@type': 'EntryPoint', urlTemplate: `${address('wiki')}?q={q}`},
+          'query-input': 'required name=q'
+        }
+      },
+      {
+        '@type': 'VideoGame',
+        '@id': `${ORIGIN}/#gra`,
+        name: NAME,
+        url: address('gra'),
+        description: opis[lang],
+        inLanguage: ['en', 'pl'],
+        genre: ['Sandbox', 'Simulation', 'City builder'],
+        applicationCategory: 'GameApplication',
+        gamePlatform: ['Web browser', 'PC', 'Mobile'],
+        operatingSystem: 'Any',
+        playMode: 'MultiPlayer',
+        isAccessibleForFree: true,
+        image: `${ORIGIN}/obrazy/landing/hero-poziom.webp`,
+        sameAs: REPO,
+        offers: {'@type': 'Offer', price: 0, priceCurrency: 'PLN', availability: 'https://schema.org/InStock'}
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: TRESC[lang].pytania.lista.map(([name, text]) => ({
+          '@type': 'Question',
+          name,
+          acceptedAnswer: {'@type': 'Answer', text}
+        }))
+      }
+    ]
   }
 ]
