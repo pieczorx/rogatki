@@ -183,8 +183,7 @@ export default {
   // --- Sklepy, paczki, telefon ---
   Paczka: 'Parcel',
   'Odbierz paczkę': 'Pick up the parcel',
-  'Wejdź do sklepu': 'Go into the shop',
-  'Wejdź na targ': 'Go to the market',
+  'Wejdź: {sklep}': 'Go in: {sklep}',
   'Odłóż towar do składu': 'Put the goods in the depot',
   'Przyjmij numer: {kto}': "Take {kto}'s number",
   'Wymień się numerem: {kto}': 'Swap numbers with {kto}',

@@ -4,6 +4,7 @@ import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {type Brand, STYLE_MAREK, type StylMarki} from '../../../shared/catalog/marki.ts'
 import {isWear, wearable} from '../../../shared/catalog/rzeczy.ts'
 import {brandOf, type Garment, garment, zestawyW} from '../../../shared/catalog/ubrania.ts'
+import {GOALS} from '../../../shared/goals.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import type {HumanLook, Slot, Wear} from '../../../shared/ludzie.ts'
 import type {ShopDetails} from '../../../shared/protocol.ts'
@@ -79,7 +80,11 @@ async function wejdz(): Promise<void> {
   sklep.value = wynik.shop
   // Na dzień dobry coś, czego jeszcze nie ma i na co od razu stać, najlepiej najdroższe z tego
   const pierwsze = towar.value.findLast(t => !mam(t.g.id) && t.cena <= kasa.value && (t.g.level ?? 1) <= poziom.value) ?? towar.value[0]
-  if (pierwsze) przymierz(pierwsze.g.id)
+  // Kto przyszedł po pierwsze gacie, nie ma wyjść w śniegowcach za całą kasę
+  const gacie = GOALS[ui.me?.goal ?? -1]?.id === 'gacie' ? towar.value.find(t => t.g.slot === 'nogi') : undefined
+  if (gacie) dzial.value = DZIALY.find(d => d.slots.includes('nogi'))?.id ?? WSZYSTKO
+  const od = gacie ?? pierwsze
+  if (od) przymierz(od.g.id)
 }
 onMounted(wejdz)
 

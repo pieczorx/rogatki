@@ -252,7 +252,9 @@ export class Fun {
     }
     for (const s of world.stations.values()) {
       if (Math.hypot(s.x + 0.5 - x, s.y + 0.5 - y) > REACH + 0.6) continue
-      add('zlecenia', 'zlecenia', tr('Tablica zleceń'), () => openPanel({kind: 'zlecenia', station: s.id}))
+      add(GOALS[me.goal]?.id === 'zlecenie' ? 'cel:zlecenia' : 'zlecenia', 'zlecenia', tr('Tablica zleceń'), () =>
+        openPanel({kind: 'zlecenia', station: s.id})
+      )
       break
     }
     return out

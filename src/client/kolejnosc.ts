@@ -8,10 +8,12 @@ export const KOLEJNOSC = {
   /** Ktoś czeka na odpowiedź albo ręce są zajęte */
   zajete: ['misja-tak', 'misja-nie', 'wedka', 'zwin', 'buduj'],
   /** Zaraz przepadnie albo skończy się stratą */
-  strata: ['krzyk', 'trab', 'czerwone', 'wyscig', 'golebie', 'zdjecie-sensacja'],
+  strata: ['krzyk', 'trab', 'czerwone', 'wyscig', 'golebie'],
   misja: ['misja', 'cel', 'zdjecie-misja', 'nazwij'],
   // To, przed czym gracz stoi i po co tu przyszedł
   podReka: ['zbierz', 'paczka', 'tankuj', 'auto-laweta'],
+  /** Trwa parę minut, a cel i rozmowę ma się przed nosem tylko przez chwilę */
+  sensacja: ['zdjecie-sensacja'],
   jazda: ['auto', 'statek', 'wsiadz', 'stan', 'jedz', 'zawroc', 'wysiadz', 'oczy'],
   drzwi: ['kram', 'kram-salon', 'kramstatki', 'kram-sklad', 'statekport', 'statekogien'],
   /** Wysiadka ma też własny klawisz, więc ustępuje miejscu, do którego się dojechało */
@@ -19,7 +21,7 @@ export const KOLEJNOSC = {
   wlasne: ['stacja', 'budynek', 'ozdoba', 'sklep', 'zlecenia', 'pociag', 'autopanel', 'statekpanel'],
   okolica: ['lowisko', 'kradziez', 'przejazd'],
   /** Ludzie i ozdobniki: główne tylko wtedy, gdy nie ma nic innego */
-  przyOkazji: ['konto', 'telefon', 'prezent', 'zabawka', 'miasto', 'dzialka', 'billboard', 'reklamy', 'zdjecie']
+  przyOkazji: ['konto', 'telefon', 'prezent', 'zabawka', 'miasto', 'stawiaj', 'dzialka', 'billboard', 'reklamy', 'zdjecie']
 } as const
 
 const MIEJSCA = new Map<string, number>(

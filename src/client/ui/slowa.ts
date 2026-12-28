@@ -46,6 +46,13 @@ export const DO_RANGI: Record<string, string> = {
   [tr('metropolia')]: tr('metropolii', undefined, 'do')
 }
 
+/** Pole ma na oko dziesięć metrów. To jedna miara drogi na całym ekranie: w polach liczy się tylko to, co się buduje. */
+export const odleglosc = (pola: number): string =>
+  pola < 100
+    ? tr('{n} m', {n: Math.round(pola) * 10})
+    : tr('{n} km', {n: pola < 1000 ? Math.round(pola / 10) / 10 : Math.round(pola / 100)})
+export const stad = (pola: number): string => (pola < 2 ? tr('tuż obok') : tr('{ile} stąd', {ile: odleglosc(pola)}))
+
 /** Kąt dla ikony `strzalka`, która na rysunku pokazuje północ */
 export const kat = (dx: number, dy: number): number => (Math.atan2(dx, -dy) * 180) / Math.PI
 

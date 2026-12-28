@@ -18,8 +18,8 @@ import {BUILD_RANGE, REACH} from '../../shared/balance.ts'
 import {distance, DX, DY, turn} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {type Miejsce as Stop, platformSide} from '../../shared/miasta.ts'
-import {affordable, doCelu, firstHome, gapOf, goalSpot, targetOf} from '../doCelu.ts'
-import {Shape, WORLD} from '../render/kit.ts'
+import {affordable, doCelu, firstHome, gapOf, goalSpot, leftToPay, targetOf} from '../doCelu.ts'
+import {Shape, WORLD, worldMaterial} from '../render/kit.ts'
 import {label, setLabel, sizeLabel} from '../render/labels.ts'
 import {stationShape} from '../render/models/index.ts'
 import {GHOST_OK} from '../render/overlay.ts'
@@ -72,7 +72,10 @@ function beamGeometry(): BufferGeometry {
 
 /** Strzałka i znaczniki bieżącego celu, a na początku gry duchy dwóch przystanków i trasa między nimi */
 export const cel: NowaCecha = ({scene, view, self}) => {
-  const arrow = new Mesh(arrowShape().build(), WORLD)
+  // Pierwszy krok gry bywa za ścianą domu, a strzałka schowana w cudzej kuchni nie prowadzi nikogo
+  const przezWszystko = worldMaterial()
+  przezWszystko.depthTest = false
+  const arrow = new Mesh(arrowShape().build(), przezWszystko)
   const pin = new Mesh(pinShape().build(), WORLD)
   const beam = new Mesh(
     beamGeometry(),
@@ -160,7 +163,7 @@ export const cel: NowaCecha = ({scene, view, self}) => {
           id: 'cel',
           icon: 'stacja',
           text: tr('Na przystanek brakuje {ile:zl}', {ile: lack}),
-          run: () => toast(tr('Kram skupi, co znajdziesz w trawie, a lokatorzy dorzucą czynsz.'))
+          run: () => toast(tr('Najszybciej płacą ci z wykrzyknikiem nad głową. Kram skupi też, co leży w trawie.'))
         }
       : {
           id: 'cel',
@@ -193,12 +196,13 @@ export const cel: NowaCecha = ({scene, view, self}) => {
           run: () => void act({t: 'tor', layer: 'rail', path: part.path})
         }
       ]
+    const lack = leftToPay(me.trasa) - me.money
     return [
       {
         id: 'cel',
         icon: 'tory',
-        text: tr('Na dalszy tor trzeba zarobić'),
-        run: () => toast(tr('Kram skupi, co znajdziesz w trawie, a lokatorzy dorzucą czynsz.'))
+        text: lack > 0 ? tr('Na tor brakuje {ile:zl}', {ile: lack}) : tr('Na dalszy tor trzeba zarobić'),
+        run: () => toast(tr('Najszybciej płacą ci z wykrzyknikiem nad głową. Kram skupi też, co leży w trawie.'))
       }
     ]
   }

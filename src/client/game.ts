@@ -5,6 +5,7 @@ import {buildingType} from '../shared/catalog/buildings.ts'
 import {strideAt} from '../shared/drogi.ts'
 import {shoutRange, swimPace} from '../shared/dzialanie.ts'
 import {chunkAt, DX, DY, type Point, tileKey} from '../shared/geo.ts'
+import {GOALS} from '../shared/goals.ts'
 import {brakingDistance, headTile, type Motion} from '../shared/motion.ts'
 import type {Action, Effect, StationInfo, TrainInfo} from '../shared/protocol.ts'
 import type {Steer} from '../shared/rail.ts'
@@ -36,6 +37,7 @@ import {poKolei} from './kolejnosc.ts'
 import {act, actions, type BuildTool, openPanel, type Prompt, serverNow, ster, toast, ui, useTool, wheel} from './state.ts'
 import {wywolaj} from './ui/portrety.ts'
 import {zl} from './ui/slowa.ts'
+import {omijajPostac, srodekSwiata} from './ui/zaslony.ts'
 import {stepBy, Stroll} from './walk.ts'
 import {world} from './world.ts'
 import {crash} from './wypadek.ts'
@@ -589,9 +591,12 @@ export class Play {
     }
     const station = nearest(world.stations.values(), x, y, REACH + 0.6)
     if (station) {
-      add('stacja', 'stacja', station.name, () => openPanel({kind: 'stacja', id: station.id}))
-      add('sklep', 'sklep', station.layer === 'tram' ? tr('Kup tramwaj') : tr('Kup pociąg'), () =>
-        openPanel({kind: 'sklep', station: station.id})
+      add('stacja', 'stacja', tr('Stacja {nazwa}', {nazwa: station.name}), () => openPanel({kind: 'stacja', id: station.id}))
+      add(
+        GOALS[me.goal]?.id === 'pojazd' ? 'cel:sklep' : 'sklep',
+        'sklep',
+        station.layer === 'tram' ? tr('Kup tramwaj') : tr('Kup pociąg'),
+        () => openPanel({kind: 'sklep', station: station.id})
       )
     }
     const crossing = nearest(world.crossings.values(), x, y, 2.6)
@@ -729,6 +734,7 @@ export class Play {
 
   #camera(dt: number): void {
     let {x, y} = this.#self
+    const {x: x0, y: y0} = this.#self
     const {aim} = this.#controls
     if (ui.tool && (aim.x || aim.y || (this.#aim && this.#controls.mode === 'pad'))) {
       // Celownik pada: kamera jedzie za nim, a postać czeka
@@ -766,7 +772,15 @@ export class Play {
     lamps.flash({x: lit.x, z: lit.y, r: front ? 7 : 4, color: '#ffd9a0', power: front ? 1.4 : 0.8})
     this.#stage.follow(x, world.ground(x, y) + 0.4, y, this.#jump)
     this.#jump = false
+    const {shift} = this.#stage
+    const srodek = srodekSwiata()
+    const ease = 1 - Math.exp(-dt * 7)
+    shift.x += (1 - srodek.x * 2 - shift.x) * ease
+    shift.y += (1 - srodek.y * 2 - shift.y) * ease
     this.#inside(dt)
+    const at = ui.me?.riding == null && !this.#eyes.on ? this.#stage.toScreen(x0, world.ground(x0, y0) + 0.3, y0) : null
+    const r = 11 * Math.min(3, 30 / this.#stage.distance)
+    omijajPostac(at && {lewo: at.x - r, prawo: at.x + r, gora: at.y - r * 1.7, dol: at.y + r * 1.4})
   }
 
   #inside(dt: number): void {

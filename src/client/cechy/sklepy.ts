@@ -13,6 +13,7 @@ import {WORLD} from '../render/kit.ts'
 import {label} from '../render/labels.ts'
 import {lamps} from '../render/lamps.ts'
 import {hasShape, itemShape, parcelShape} from '../render/models/rzeczy.ts'
+import {goalSpot} from '../doCelu.ts'
 import {act, acted, openPanel, phone, type Prompt, ui} from '../state.ts'
 import {world} from '../world.ts'
 import type {NowaCecha} from './cecha.ts'
@@ -190,9 +191,8 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
         out.push({id: `paczka${d.id}`, icon: 'prezent', text: tr('Odbierz paczkę'), run: () => void act({t: 'odbierz', id: d.id})})
         break
       }
-      let shop: BuildingInfo | null = null
+      const shops: {b: BuildingInfo; far: number}[] = []
       let store: BuildingInfo | null = null
-      let near = DOOR
       let close = DOOR
       const loaded = loadOf(me.bag) > 0
       for (const b of world.buildings.values()) {
@@ -200,14 +200,17 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
         const keeps = loaded && (b.type === STORE || b.owner === me.id)
         if (!sells && !keeps) continue
         const far = farFrom(b, x, y)
-        if (sells && far < near) [shop, near] = [b, far]
+        // Cel gry prowadzi do konkretnych drzwi, a obok stoją inne
+        if (sells && far < DOOR) shops.push({b, far: b.type === goalSpot() ? far - DOOR : far})
         if (keeps && far < close) [store, close] = [b, far]
       }
-      if (shop) {
-        const door = shop
-        const text = Object.hasOwn(TRADERS, door.type) ? tr('Wejdź na targ') : tr('Wejdź do sklepu')
-        out.push({id: `kram${door.id}`, icon: 'sklep', text, run: () => enter(door)})
-      }
+      for (const {b} of shops.sort((a, c) => a.far - c.far).slice(0, 2))
+        out.push({
+          id: `kram${b.id}`,
+          icon: 'sklep',
+          text: tr('Wejdź: {sklep}', {sklep: tr(buildingType(b.type).name)}),
+          run: () => enter(b)
+        })
       if (store) {
         const {id} = store
         out.push({id: 'kram-sklad', icon: 'zbierz', text: tr('Odłóż towar do składu'), run: () => void act({t: 'do-skladu', id})})

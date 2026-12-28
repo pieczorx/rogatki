@@ -13,7 +13,7 @@ import {flagOf} from '../../shared/kraje.ts'
 import {isRock} from '../../shared/worldgen.ts'
 import {fillOf} from '../../shared/zapelnienie.ts'
 import {OSOBA, SKRZYNIA, STOPNIE} from '../ui/zapelnienie.ts'
-import {odKrawedzi, odsun, STRONY, zaslony} from '../ui/zaslony.ts'
+import {odKrawedzi, odsun, STRONY, zaslony, zPostacia} from '../ui/zaslony.ts'
 import {world} from '../world.ts'
 
 export type LabelStyle = 'tablica' | 'gracz' | 'miasto' | 'zarobek' | 'krzyk' | 'strata' | 'dzialka' | 'oferta' | 'cena' | 'pociag'
@@ -442,7 +442,7 @@ function dodge(place: Place, sprite: Sprite, style: LabelStyle, camera: Perspect
   let best = Infinity
   let side = 0
   for (let i = 0; i < STRONY.length; i++) {
-    const ile = odsun(x, y, w, h, STRONY[i]!)
+    const ile = odsun(x, y, w, h, STRONY[i]!, style === 'pociag' ? zPostacia : zaslony)
     // Raz wybrana strona zostaje, dopóki inna nie jest wyraźnie bliżej
     const cost = ile * (i === place.side ? 0.7 : 1)
     if (cost < best) {

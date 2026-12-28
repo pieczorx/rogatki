@@ -17,7 +17,7 @@ import Ikona from '../Ikona.vue'
 import Pewne from '../Pewne.vue'
 import Rzecz from '../Rzecz.vue'
 import Tekst from '../Tekst.vue'
-import {godzina, kwota} from '../slowa.ts'
+import {godzina, kwota, stad} from '../slowa.ts'
 import Twarz from '../Twarz.vue'
 import Zdanie from '../Zdanie.ts'
 import {kolorZnajomego} from '../znajomi.ts'
@@ -385,7 +385,7 @@ const tytul = computed(() => {
               <span class="szyld"><Ikona znak="sklep" /></span>
               <span class="kto"
                 ><strong>{{ say(s.name) }}</strong>
-                <span class="skrot">{{ tr('{n} {n|pole|pola|pól} stąd', {n: s.far}) }}</span></span
+                <span class="skrot">{{ stad(s.far) }}</span></span
               >
               <Ikona znak="dalej" />
             </button>
@@ -418,7 +418,7 @@ const tytul = computed(() => {
                 <select v-model="dom" class="pole">
                   <option v-for="(h, i) in stan!.homes" :key="h.id" :value="i ? h.id : null">
                     {{ say(h.name) }},
-                    {{ tr('{n} {n|pole|pola|pól} stąd', {n: Math.round(Math.hypot(h.x - (ui.me?.x ?? 0), h.y - (ui.me?.y ?? 0)))}) }}
+                    {{ stad(Math.hypot(h.x - (ui.me?.x ?? 0), h.y - (ui.me?.y ?? 0))) }}
                   </option>
                 </select></label
               >

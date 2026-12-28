@@ -32,11 +32,12 @@ export default {
   // --- Strzałka celu ---
   '{n}. {miasto}: {cena:zl}': '{n}. {miasto}: {cena:zl}',
   'Na przystanek brakuje {ile:zl}': '{ile:zl} short of a stop',
-  'Kram skupi, co znajdziesz w trawie, a lokatorzy dorzucą czynsz.':
-    'The stall buys whatever you find in the grass, and your tenants chip in with rent.',
+  'Najszybciej płacą ci z wykrzyknikiem nad głową. Kram skupi też, co leży w trawie.':
+    'People with an exclamation mark overhead pay fastest. The stall also buys whatever you find in the grass.',
   'Postaw przystanek · {cena:zl}': 'Build the stop · {cena:zl}',
   'Postaw tu: {co}': 'Build here: {co}',
   'Połóż {n} {n|pole|pola|pól} toru · {cena:zl}': 'Lay {n} {n|tile|tiles} of track · {cena:zl}',
+  'Na tor brakuje {ile:zl}': '{ile:zl} short of track',
   'Na dalszy tor trzeba zarobić': 'More track needs more money',
   'Do toru gmina dołoży {cena:zl}': 'The council adds {cena:zl} towards the track',
   '{co}, warte {cena:zl}': '{co}, worth {cena:zl}',

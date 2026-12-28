@@ -27,7 +27,6 @@ export default {
   '[{n}] z {z}': '[{n}] of {z}',
   '{nazwa}, {n} szt.': '{nazwa} ×{n}',
   '{n} {n|pole|pola|pól}': '{n} {n|tile|tiles}',
-  '{n} {n|pole|pola|pól} stąd': '{n} {n|tile|tiles} away',
   'podejdź bliżej': 'come closer',
 
   // --- Album ---
@@ -57,8 +56,7 @@ export default {
   '{n} z {z} miejsc': '{n} of {z} spaces',
   'Paliwo {n}%': 'Fuel {n}%',
   'tuż obok': 'right here',
-  '{n} km stąd': '{n} km away',
-  '{n} m stąd': '{n} m away',
+  '{ile} stąd': '{ile} away',
   'Siedzisz w nim': 'You’re sitting in it',
   'Jedzie nim {kto}': '{kto} is driving it',
   'Jedzie nim ktoś obcy': 'A stranger is driving it',
@@ -225,6 +223,8 @@ export default {
   '{n} na {n} pola, goła ziemia za {cena}.': '{n} by {n} tiles, bare land for {cena}.',
   'Drogi, wody i skał nikt nie kupuje.': 'Nobody buys roads, water or rock.',
   'Postaw tu coś': 'Build something here',
+  'Twoja działka': 'Your plot',
+  'Stacja {nazwa}': '{nazwa} station',
   'Wystaw na sprzedaż': 'Put it up for sale',
   'Na sprzedaż': 'For sale',
   'warta {cena}': 'worth {cena}',

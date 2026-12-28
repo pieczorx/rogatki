@@ -241,7 +241,7 @@ export default {
   'Taka cena nie przejdzie': "That price won't fly",
   'Przedłużyć można dopiero w ostatnim tygodniu': 'You can only renew in the last week',
   'Czynsz pod nieobecność: {ile:zl}': 'Rent while you were away: {ile:zl}',
-  'Kończą się akty własności: {n}. Kliknij swoją działkę i przedłuż.': 'Deeds running out: {n}. Click your plot and renew.',
+  'Kończą się akty własności: {n}. Stań na swojej działce i przedłuż.': 'Deeds running out: {n}. Stand on your plot and renew.',
 
   // --- Auta i policja ---
   'Nie ma takiego auta': "There's no such car",

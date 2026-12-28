@@ -46,10 +46,10 @@ describe('kolejność podpowiedzi', () => {
   test('zdjęcie jest główne podczas polowania na zdjęcia i podczas sensacji', () => {
     const jez = idZdjecia('jez', true)
     expect(kolej('kram12', 'zbierz3,4', jez)[0]).toBe(jez)
-    // Rozmowa o misji i tak ma pierwszeństwo przed jeżem, a sensacja przed rozmową, bo zaraz zniknie
+    // Rozmowa o misji ma pierwszeństwo także przed sensacją: ta wisi parę minut i zabierałaby przycisk krokom misji i celu
     expect(kolej(jez, 'misja5')[0]).toBe('misja5')
     const widmo = idZdjecia('widmo', false)
-    expect(kolej('misja5', 'kram12', widmo)[0]).toBe(widmo)
+    expect(kolej('jedz', 'kram12', widmo, 'cel', 'misja5')).toEqual(['misja5', 'cel', widmo, 'jedz', 'kram12'])
   })
 
   test('najpierw strata, potem misja, potem to, co przed nosem, a na końcu ozdobniki', () => {
