@@ -350,6 +350,44 @@ export function steer(p: Pose, t: number, seed: number, turn: number): void {
   p.add(B.CHEST, 0, 0, turn * 0.08).add(B.HEAD, 0, -turn * 0.3)
 }
 
+type P3 = readonly [number, number, number]
+
+/**
+ * Dłoń dokładnie w zadanym punkcie, liczonym od stóp w setnych pola: w lewo, w górę, w przód.
+ * Tułów może się przedtem tylko pochylić, bez skrętu i przechyłu. Za daleki uchwyt prostuje rękę w jego stronę.
+ */
+function grab(p: Pose, fig: Figure, side: Side, [x, y, z]: P3): void {
+  const {v} = p
+  const at = (bone: number, axis: number): number => fig.pivot[bone * 3 + axis]! * 100
+  const lean = v[B.ROOT * CHANNELS]!
+  const all = lean + v[B.CHEST * CHANNELS]!
+  const [cy, cz] = [at(B.CHEST, 1) - at(B.ROOT, 1), at(B.CHEST, 2) - at(B.ROOT, 2)]
+  const [sy, sz] = [at(B.ARM_L, 1) - at(B.CHEST, 1), at(B.ARM_L, 2) - at(B.CHEST, 2)]
+  const dy = y - at(B.ROOT, 1) - v[B.ROOT * CHANNELS + 4]! - cy * cos(lean) + cz * sin(lean) - sy * cos(all) + sz * sin(all)
+  const dz = z - at(B.ROOT, 2) - v[B.ROOT * CHANNELS + 5]! - cy * sin(lean) - cz * cos(lean) - sy * sin(all) - sz * cos(all)
+  // Dalej liczymy w układzie klatki piersiowej, z barkiem w zerze
+  const tx = x - at(B.ARM_L, 0) * side
+  const ty = dy * cos(all) + dz * sin(all)
+  const tz = dz * cos(all) - dy * sin(all)
+  const [a, b] = [at(B.ARM_L, 1) - at(B.HAND_L, 1), at(B.HAND_L, 1) - fig.hold[1] * 100]
+  const long = Math.hypot(tx, ty, tz)
+  const far = min(a + b - 0.2, max(abs(a - b) + 0.5, long))
+  const bend = Math.acos(max(-1, min(1, (far * far - a * a - b * b) / (2 * a * b))))
+  const fwd = Math.acos(max(-1, min(1, -ty / max(0.1, long)))) - Math.atan2(b * sin(bend), a + b * cos(bend))
+  p.arm(side, fwd, -p.rest * max(0, 1 - abs(fwd) * 0.8), bend, 0, -Math.atan2(tx, tz) * side)
+}
+
+/** Wiosłowanie: tułów idzie za uchwytami, a dłonie trzymają je cały czas. `k` przelicza pola na setne rzeźby. */
+export function row(p: Pose, t: number, seed: number, oars: readonly [P3, P3], k: number, sits: boolean, fig: Figure): void {
+  if (sits) sit(p, t, seed, 'proste')
+  else idle(p, t, seed)
+  const ahead = ((oars[0][2] + oars[1][2]) / 2) * k
+  const up = sits ? fig.seat * 100 : 0
+  p.turn(B.CHEST, max(-0.3, min(0.5, (ahead - 9) * 0.045))).turn(B.HEAD, max(-0.35, min(0.2, (9 - ahead) * 0.03)))
+  grab(p, fig, 1, [oars[0][0] * k, oars[0][1] * k + up, oars[0][2] * k])
+  grab(p, fig, -1, [oars[1][0] * k, oars[1][1] * k + up, oars[1][2] * k])
+}
+
 /** Pompowanie wahacza: jeden w górę, drugi w dół */
 export function pump(p: Pose, f: number): void {
   const s = sin(f)

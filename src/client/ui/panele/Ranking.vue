@@ -38,7 +38,14 @@ const podium = computed(() => [lista.value[1], lista.value[0], lista.value[2]].f
         <li v-for="{r, nr} in podium" :key="r.id" :class="[`m${nr}`, {ja: r.id === ui.me?.id}]">
           <span class="kto"><Flaga :kraj="r.country" /> {{ r.name }}</span>
           <b class="ile liczba">{{ napis(r) }}</b>
-          <Obraz class="postac" :klucz="`podium:${lookKey(r.look)}`" :ksztalt="() => portrait(r.look, false)" widok="bok" :wys="86" :szer="86" />
+          <Obraz
+            class="postac"
+            :klucz="`podium:${lookKey(r.look)}`"
+            :ksztalt="() => portrait(r.look, false)"
+            widok="bok"
+            :wys="86"
+            :szer="86"
+          />
           <span class="stopien liczba">{{ nr }}</span>
         </li>
       </ol>

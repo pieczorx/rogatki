@@ -15,6 +15,7 @@ import {
   idle,
   ride,
   pump,
+  row,
   run,
   SEATS,
   shout,
@@ -66,6 +67,9 @@ type Once = {
   draw: (p: Pose, t: number, a: Actor) => void
 }
 
+/** Uchwyty wioseł w lewej i prawej dłoni, w polach od miejsca wioślarza: w lewo, w górę, w przód */
+export type Oars = readonly [readonly [number, number, number], readonly [number, number, number]]
+
 /** Co postać robi w tej klatce */
 export interface Doing {
   x: number
@@ -81,6 +85,7 @@ export interface Doing {
   activity?: Activity | null
   /** W pociągu, na ławce, przy wahaczu drezyny */
   seat?: 'siedzi' | 'pompuje' | 'pedaluje' | 'kieruje' | null
+  oars?: Oars | null
   /** Droga pociągu w polach na sekundę: pompuje się szybciej, gdy szybciej jedzie */
   haul?: number
   /** Stoi po drugiej stronie wahacza */
@@ -248,21 +253,23 @@ export class Actor {
       ? once.name
       : d.gear
         ? `jazda-${d.gear}`
-        : d.seat
-          ? d.seat
-          : d.swims
-            ? moving
-              ? 'plynie'
-              : 'unosi'
-            : moving
-              ? d.run
-                ? 'biegnie'
-                : 'idzie'
-              : d.activity
-                ? `robi-${d.activity}`
-                : d.wait
-                  ? `czeka-${d.wait}`
-                  : 'stoi'
+        : d.oars
+          ? 'wiosluje'
+          : d.seat
+            ? d.seat
+            : d.swims
+              ? moving
+                ? 'plynie'
+                : 'unosi'
+              : moving
+                ? d.run
+                  ? 'biegnie'
+                  : 'idzie'
+                : d.activity
+                  ? `robi-${d.activity}`
+                  : d.wait
+                    ? `czeka-${d.wait}`
+                    : 'stoi'
     const pose = this.#pose
     if (name !== this.#name) {
       this.#before.copy(pose)
@@ -278,6 +285,7 @@ export class Actor {
       if (d.swims) pose.shift(B.ROOT, 0, -figure.pivot[B.HEAD * 3 + 1]! * 100)
     } else if (d.swims) swim(pose, this.#phase, this.#age, figure, moving)
     else if (d.gear) ride(pose, d.gear, this.#age, this.#wheels / gearOf(d.gear).radius / CRANK, min(1, d.speed / 5), this.#steer, figure)
+    else if (d.oars) row(pose, this.#age, this.seed, d.oars, 100 / this.#size, d.seat !== null, figure)
     else if (d.seat === 'pompuje') pump(pose, this.#wheels * 1.1 + (d.half ? PI : 0))
     else if (d.seat === 'kieruje') steer(pose, this.#age, this.seed, this.#steer)
     else if (d.seat) sit(pose, this.#age, this.seed)

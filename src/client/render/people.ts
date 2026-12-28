@@ -11,7 +11,7 @@ import {isRock, isWater} from '../../shared/worldgen.ts'
 import {party} from '../party.ts'
 import {ui} from '../state.ts'
 import {type Walker, world} from '../world.ts'
-import {Actor, BODY, type Doing} from './chars/actor.ts'
+import {Actor, BODY, type Doing, type Oars} from './chars/actor.ts'
 import {Bits} from './chars/bits.ts'
 import {Cast} from './chars/cast.ts'
 import {Crowd} from './chars/crowd.ts'
@@ -90,7 +90,7 @@ export class People {
   /** Głowa n-tej osoby w aucie bez dachu */
   drive: (auto: number, n: number) => Seat | null = () => null
   /** Miejsce na pokładzie; podaje je ten, kto rysuje statki */
-  deck: (statek: number, player: number) => {x: number; y: number; z: number; yaw: number; sits: boolean} | null = () => null
+  deck: (statek: number, player: number) => {x: number; y: number; z: number; yaw: number; sits: boolean; oars?: Oars} | null = () => null
 
   constructor(scene: Scene) {
     this.#scene = scene
@@ -304,6 +304,7 @@ export class People {
     d.y = this.#level(p, w, dt)
     d.z = w.y
     d.seat = null
+    d.oars = null
     d.speed = moving ? max(0.4, p.speed) : p.speed > 0.25 ? p.speed : 0
     d.run = !gear && !d.swims && ((mine ? this.self.run : w.run) || p.speed > (WALK_SPEED + RUN_SPEED) / 2) && p.speed > WALK_SPEED * 0.7
     d.gear = d.swims ? null : (gear ?? null)
@@ -382,6 +383,7 @@ export class People {
     d.speed = p.speed = 0
     d.seat = place.how === 'dach' ? 'siedzi' : place.how
     d.half = place.back
+    d.oars = null
     d.haul = world.moving.get(w.info.riding!)?.motion.v ?? 0
     d.gear = d.activity = null
     d.run = false
@@ -399,6 +401,7 @@ export class People {
     d.yaw = at.yaw
     d.speed = p.speed = 0
     d.seat = at.sits ? 'siedzi' : null
+    d.oars = at.oars ?? null
     d.gear = d.activity = null
     d.run = false
     d.water = null
