@@ -18,7 +18,8 @@ export const KOLEJNOSC = {
   drzwi: ['kram', 'kram-salon', 'kramstatki', 'kram-sklad', 'statekport', 'statekogien'],
   /** Wysiadka ma też własny klawisz, więc ustępuje miejscu, do którego się dojechało */
   postoj: ['auto-wysiadz', 'statekwysiadz', 'kulig', 'wagon'],
-  wlasne: ['stacja', 'budynek', 'ozdoba', 'sklep', 'zlecenia', 'pociag', 'autopanel', 'statekpanel'],
+  /** Podpowiedzi są cztery, a w mieście budynki stoją wszędzie: tablica zleceń musi zdążyć przed nimi */
+  wlasne: ['stacja', 'zlecenia', 'budynek', 'ozdoba', 'sklep', 'pociag', 'autopanel', 'statekpanel'],
   okolica: ['lowisko', 'przejazd'],
   /** Ludzie i ozdobniki: główne tylko wtedy, gdy nie ma nic innego. Kradzież kończy się policją, więc czeka na końcu. */
   przyOkazji: [

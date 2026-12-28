@@ -102,6 +102,8 @@ export default {
   'Krowa woli stać na torach': 'The cow prefers to stand on the track',
   'Tu już ktoś stoi': 'Someone is already standing here',
   'Masz tylko jedną krowę': 'You only have the one cow',
+  '{pociag}: {n}. auto na przejeździe {gdzie}. Naprawa {koszt:zl}, a lepszy przejazd kosztuje {cena:zl}.':
+    '{pociag}: car number {n} on the crossing at {gdzie}. Repairs {koszt:zl}, a better crossing {cena:zl}.',
   '{pociag}: auto na przejeździe. Naprawa {koszt:zl}.': '{pociag}: car on the level crossing. Repairs {koszt:zl}.',
   'SIO Z TORÓW!': 'OFF THE TRACK!',
   'WYŁAM SZLABAN!': 'BREAK THE BARRIER!',

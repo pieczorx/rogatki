@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue'
-import {STATEK_LIST, statekType, statkiIn} from '../../../shared/catalog/statki.ts'
+import {type Akwen, STATEK_LIST, statekType, statkiIn} from '../../../shared/catalog/statki.ts'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {FUELS, marginFor} from '../../../shared/jazda.ts'
-import {floatsOn, NAME_LENGTH, repairOf} from '../../../shared/zegluga.ts'
+import {akwenOf, breaksIce, floatsOn, iceAt, NAME_LENGTH, repairOf} from '../../../shared/zegluga.ts'
+import {morze} from '../../morze.ts'
 import {statekShape} from '../../render/statki/index.ts'
-import {act, openPanel, toast, ui} from '../../state.ts'
+import {act, openPanel, serverNow, toast, ui} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
@@ -31,8 +32,25 @@ const cena = (podstawa: number): number => Math.round(podstawa * (1 + prowizja.v
 const {statki, odswiez} = mojeStatki(6000)
 const wraki = computed(() => statki.value?.filter(naDnie) ?? [])
 
+/** Woda, na którą schodzi się z tej pochylni */
+const woda = computed(() => {
+  const b = budynek.value
+  const pola: {x: number; y: number; akwen: Akwen}[] = []
+  if (!b) return pola
+  const r = buildingType(b.type).size + 4
+  for (let y = b.y - r; y <= b.y + r; y++)
+    for (let x = b.x - r; x <= b.x + r; x++) {
+      const akwen = akwenOf(morze.kind(x, y))
+      if (akwen) pola.push({x, y, akwen})
+    }
+  return pola
+})
+
 const wybrane = ref(
-  lista.value.findLast(s => s.level <= poziom.value && cena(s.price) <= (ui.me?.money ?? 0))?.id ?? lista.value[0]?.id ?? ''
+  lista.value.findLast(s => s.level <= poziom.value && cena(s.price) <= (ui.me?.money ?? 0) && woda.value.some(p => floatsOn(s, p.akwen)))
+    ?.id ??
+    lista.value[0]?.id ??
+    ''
 )
 const statek = computed(() => lista.value.find(s => s.id === wybrane.value) ?? null)
 const kolor = ref(statek.value?.colors[0] ?? '')
@@ -53,6 +71,11 @@ const materialy = computed(() =>
   }))
 )
 const brak = computed(() => materialy.value.find(m => m.mam < m.n))
+
+/** Zimą statek utknąłby zaraz po wodowaniu, a kupujący dowiedziałby się o tym dopiero za sterem */
+const skute = computed(
+  () => !!statek.value && !breaksIce(statek.value) && woda.value.length > 0 && woda.value.every(p => iceAt(morze, p.x, p.y, serverNow()))
+)
 
 const czeka = ref(false)
 async function kup(): Promise<void> {
@@ -173,6 +196,7 @@ async function napraw(id: number): Promise<void> {
     </ul>
 
     <template v-if="statek" #dol>
+      <p v-if="skute" class="skute"><Ikona znak="mroz" /> {{ tr('Woda zamarzła. Popłynie dopiero po odwilży.') }}</p>
       <input
         v-if="statek.level <= poziom"
         v-model="imie"
@@ -392,6 +416,15 @@ async function napraw(id: number): Promise<void> {
 .zamkniety .obraz {
   opacity: 0.55;
   filter: grayscale(0.75);
+}
+
+.skute {
+  --ikona: 18px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 10px;
+  font: 700 18px/1.1 var(--napis);
 }
 
 .imie {

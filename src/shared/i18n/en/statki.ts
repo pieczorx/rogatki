@@ -70,6 +70,7 @@ export default {
 
   // Stocznia
   'Butelka pękła, statek nie. Czeka na wodzie obok.': 'The bottle broke, the ship did not. It is waiting on the water nearby.',
+  'Woda zamarzła. Popłynie dopiero po odwilży.': 'The water is frozen. She sails after the thaw.',
   'Jak nowy. O lodzie nie rozmawiamy.': 'Good as new. We do not talk about the ice.',
   'Kolor kadłuba': 'Hull colour',
   'Kolor {n}': 'Colour {n}',
