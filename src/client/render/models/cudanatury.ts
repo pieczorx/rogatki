@@ -186,8 +186,9 @@ const MODELS: Record<SightKind, (random: Random, seed: number) => Shape> = {
     }
     pool(s, 0, 0.04, 0.2, 2, ['#bfeaf0', '#6fcbd8', '#3fa8c4'], seed, 14)
     pool(s, 0, 0.05, -1.1, 0.95, ['#f4fdff', '#d8f4fa'], seed + 3, 9)
-    // Strumyk ucieka na południe
-    s.look({gloss: 0.7}).quad([-0.5, 0.045, 1.7], [-0.36, 0.03, 4.2], [0.42, 0.03, 4.2], [0.56, 0.045, 1.7], '#5fc0d4').look({gloss: 0})
+    // Strumyk ucieka na południe, do oczka na skraju
+    pool(s, 0.03, 0.035, 3.7, 0.62, ['#a9dce4', '#5fc0d4'], seed + 5, 9)
+    s.look({gloss: 0.7}).quad([-0.5, 0.045, 1.7], [-0.3, 0.05, 3.6], [0.36, 0.05, 3.6], [0.56, 0.045, 1.7], '#5fc0d4').look({gloss: 0})
     boulders(s, 9, 2.25, 0.3, ['#8a8278', '#a09586'], random)
     for (let i = 0; i < 9; i++) {
       const a = -2.9 + i * 0.32

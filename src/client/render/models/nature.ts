@@ -305,18 +305,17 @@ const wierzba = variants(6, (v, random) => {
     // Witki sięgają prawie trawy
     s.toward(0.02, 1.02, 0, () =>
       s.as({season: 'lisc'}, () => {
-        for (let i = 0; i < 13; i++) {
-          const a = (i / 13) * Math.PI * 2
+        for (let i = 0; i < 14; i++) {
+          const a = (i / 14) * Math.PI * 2
           const r = 0.36 + (i % 3) * 0.05
           const low = 0.16 + random() * 0.26
-          const w = 0.085
+          const w = 0.1
           const [c, n] = [Math.cos(a), Math.sin(a)]
           const top: Vec = [c * r * 0.72, 1.06, n * r * 0.72]
           const side = (k: number, y: number, out: number): Vec => [c * r * out - n * w * k, y, n * r * out + c * w * k]
-          const end: Vec = [c * r * 1.06, low, n * r * 1.06]
           const color = WILLOW[1 + (i % 3)]!
-          s.tri(side(-1, 0.78, 1.1), top, side(1, 0.78, 1.1), color).tri(side(-1, 0.78, 1.1), side(1, 0.78, 1.1), end, WILLOW[i % 3]!)
-          s.tri(side(1, 0.78, 1.1), side(-1, 0.78, 1.1), end, WILLOW[0]!)
+          const [l, m, p, q] = [side(-1, 0.78, 1.1), side(1, 0.78, 1.1), side(0.85, low, 1.06), side(-0.85, low, 1.06)]
+          s.tri(l, top, m, color).quad(l, m, p, q, WILLOW[i % 3]!).quad(m, l, q, p, WILLOW[0]!)
         }
       })
     )

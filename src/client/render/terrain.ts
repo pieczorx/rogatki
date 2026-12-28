@@ -316,7 +316,7 @@ function paint(x: number, z: number, high: number, flat: number, tile: Terrain, 
       code = worndown
     } else if (!mix.a && patch(x / 6, z / 6) > 0.38) t = mixTone(t, TURF[1]!, 0.55)
     // Pod stopami zdarzają się szczeliny, w których jeszcze się żarzy
-    if (mix.a === HOT && mix.t < 0.3 && !near && Math.abs(patch(x / 5.2, z / 5.2)) < 0.035 && broad > 0.12)
+    if (mix.a === HOT && mix.t < 0.3 && !near && Math.abs(patch(x / 5.2, z / 5.2)) < 0.026 && broad > 0.12)
       return [lit(LAVA[h % 3]!), BARE, NEON]
   }
   if (kind === Terrain.FOREST) t = mixTone(t, dirt, smooth(0.1, 0.55, patch(x / 1.9, z / 1.9)) * 0.55)

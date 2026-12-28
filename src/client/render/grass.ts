@@ -715,7 +715,8 @@ export class Grass {
       !world.rail(x, y) &&
       !world.tram(x, y) &&
       !world.road(x, y) &&
-      !world.blocked(x, y)
+      !world.blocked(x, y) &&
+      !world.roofed(x, y)
     let spot: Spot | null = null
     let biome = 0
     if (open) {
