@@ -17,7 +17,7 @@ import {type Account, accountWith} from './konta.ts'
 import {fleetOf, own} from './sim/auta.ts'
 import {comeBack} from './sim/ziemia.ts'
 import type {Kind} from './store.ts'
-import type {Player, Town} from './types.ts'
+import type {Ozdoba, Player, Town} from './types.ts'
 
 /**
  * Dwie postacie stają się jedną: wszystko, co ma właściciela, przechodzi z `from` na `to`, a `from` znika ze świata.
@@ -101,9 +101,6 @@ const quarrel = (pair: Pair, id: number): boolean => {
 }
 const friendsOf = (pair: Pair): number[] => others(pair, both(pair.to.friends, pair.from.friends)).filter(id => !quarrel(pair, id))
 
-type Soon = {misjeLog?: string[]; watki?: Record<string, number>; cel?: string}
-const soon = (p: Player): Soon => p as Player & Soon
-
 type Rules = {[K in keyof Required<Player>]: (a: Player, b: Player, pair: Pair) => Player[K]}
 
 const RULES: Rules & Record<string, (a: Player, b: Player, pair: Pair) => unknown> = {
@@ -172,16 +169,16 @@ const RULES: Rules & Record<string, (a: Player, b: Player, pair: Pair) => unknow
     const ids = new Set(a.misje.map(m => m.id))
     return [...a.misje, ...b.misje.filter(m => !ids.has(m.id))]
   },
+  misjeLog: (a, b) => both(b.misjeLog, a.misjeLog),
+  watki: (a, b) => join(a.watki, b.watki, (x, y) => Math.max(x, y)) as Record<string, number>,
   kompas: (a, b, pair) => {
     const known = friendsOf(pair)
     return [a.kompas, b.kompas].find(id => id !== null && known.includes(id)) ?? null
   },
   // Wyłączone na zawsze, więc wystarczy, że zapłaciła jedna z postaci
   bezReklam: (a, b) => a.bezReklam ?? b.bezReklam,
-  // Pola z części misji i miast, które dopiero dołączą
-  misjeLog: (a, b) => both(soon(b).misjeLog ?? [], soon(a).misjeLog ?? []),
-  watki: (a, b) => join(soon(a).watki ?? {}, soon(b).watki ?? {}, (x, y) => Math.max(x, y)),
-  cel: (a, b) => soon(a.goal >= b.goal ? a : b).cel
+  // Klucz bieżącego celu z części miast: idzie za numerem, czyli za `goal`
+  cel: (a, b) => ((a.goal >= b.goal ? a : b) as {cel?: string}).cel
 }
 
 const unreadOf = (p: Player): number => p.asks.length + p.sms.filter(s => s.fresh).length
@@ -232,7 +229,8 @@ const paid = (g: Game, p: Player): boolean => [...g.world.zakupy.values()].some(
 /** Nic tu nie ma poza tym, co dostaje się na wejściu */
 export function emptyHanded(g: Game, p: Player): boolean {
   const c = cardOf(g, p)
-  const owned = c.budynki + c.dzialki + c.stacje + c.pociagi + c.auta + c.statki + c.stemple + p.gears.length + p.friends.length
+  const bought = p.gears.length + p.wardrobe.length + Object.keys(p.items).length
+  const owned = c.budynki + c.dzialki + c.stacje + c.pociagi + c.auta + c.statki + c.stemple + bought + p.friends.length
   return p.level === 1 && p.goal === 0 && !owned && p.money <= START_MONEY && !countOf(g.world.ozdoby.values(), [p.id])
 }
 
@@ -465,7 +463,7 @@ const MOVES: Record<Kind, (m: Move) => void> = {
       note(m, 'zakup', z.id)
     }
   },
-  /** Cały wpis zostaje, jak był, razem z datą końca: zmienia się tylko numer gracza, tu i w zgłoszeniach */
+  /** Cały wpis zostaje, jak był, razem z datą końca: zmienia się tylko numer gracza, tu, w zgłoszeniach i w `spot` */
   baner(m) {
     const {to, from, g} = m
     for (const b of g.world.banery.values()) {
@@ -477,6 +475,9 @@ const MOVES: Record<Kind, (m: Move) => void> = {
         .map(r => (r.player === from.id ? {...r, player: to.id} : r))
         .filter(r => !known.has(r.player) && known.add(r.player))
       change(m, b, {player, reports})
+      // Wygasły baner pamięta całą ozdobę, na której wisiał, żeby po przedłużeniu wrócić na miejsce
+      const {spot} = b as {spot?: Ozdoba}
+      if (spot?.owner === from.id) change(m, spot, {owner: to.id})
       g.world.touch('baner', b)
       note(m, 'baner', b.id)
     }

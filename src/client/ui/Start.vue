@@ -5,12 +5,14 @@ import {addressOf} from '../../shared/i18n/adresy.ts'
 import {language} from '../../shared/i18n/jezyki.ts'
 import {lang, locale, tr} from '../../shared/i18n/tlumacz.ts'
 import {countryName} from '../../shared/kraje.ts'
+import type {BodyLook} from '../../shared/ludzie.ts'
 import {offerFor, TEXT} from '../../strona/pasek.ts'
 import {gameIn, rememberLang} from '../jezyk.ts'
 import {profile} from '../profile.ts'
 import {pytaOZgode} from '../reklamy.ts'
 import type {Trick} from '../render/chars/moves.ts'
 import {ui} from '../state.ts'
+import Cialo from './Cialo.vue'
 import Flaga from './Flaga.vue'
 import Ikona from './Ikona.vue'
 import Jezyk from './Jezyk.vue'
@@ -18,7 +20,6 @@ import KontoNaStart from './konto/KontoNaStart.vue'
 import Kraje from './Kraje.vue'
 import Online from './Online.vue'
 import {Scena} from './scena.ts'
-import Szafa from './Szafa.vue'
 import {uklad} from './uklad.ts'
 import Zgoda from './Zgoda.vue'
 
@@ -70,8 +71,9 @@ const licznik = window.setInterval(() => void policz(), 15_000)
 void policz()
 onBeforeUnmount(() => clearInterval(licznik))
 
-function przebierz(jak: Trick): void {
+function zmien(cialo: BodyLook, jak: Trick): void {
   profile.edited = true
+  profile.look = {...cialo, wear: profile.look.wear}
   scena?.dress(profile.look, jak)
 }
 watch(otwarte, tak => tak && scena?.open())
@@ -200,8 +202,12 @@ function pusc(): void {
     </div>
 
     <Transition name="zjazd">
-      <section v-if="!otwarte" class="przebieralnia">
-        <Szafa @zmiana="przebierz" />
+      <section v-if="!otwarte" class="przebieralnia" :class="{powrot: profile.paid}">
+        <div v-if="profile.paid" class="witaj">
+          <h2>{{ tr('Szlaban czeka tam, gdzie był') }}</h2>
+          <p>{{ tr('Tory leżą, kierowcy stoją, wszystko po staremu. Nową twarz i ubranie zmienisz w grze, w panelu Postać.') }}</p>
+        </div>
+        <Cialo v-else :cialo="profile.look" @zmiana="zmien" />
         <button type="button" class="plakat graj" data-start @click="graj">
           {{ tr('Graj') }} <Ikona znak="dalej" />
           <Online v-if="ui.online" />
@@ -521,8 +527,30 @@ h1 {
     var(--cien);
 }
 
-.przebieralnia .szafa {
+.przebieralnia .cialo {
   flex: 1;
+}
+
+/* Kto wraca, nie ma tu czego ustawiać: zostaje dwa zdania i duży przycisk */
+.przebieralnia.powrot {
+  align-self: end;
+}
+
+.witaj {
+  padding: 10px 6px 4px;
+}
+
+.witaj h2 {
+  font: 800 34px/1 var(--napis);
+  text-wrap: balance;
+}
+
+.witaj p {
+  margin-top: 9px;
+  font-size: 18px;
+  font-weight: 540;
+  line-height: 1.35;
+  text-wrap: pretty;
 }
 
 .przebieralnia.zjazd-leave-active {
@@ -723,9 +751,21 @@ h1 {
   font-size: 36px;
 }
 
-/* „Losuj” staje obok „Graj”, żeby na kafelki zostało więcej wysokości */
+/* „Zaskocz mnie” staje obok „Graj”, żeby na kafelki zostało więcej wysokości */
+.przebieralnia :deep(.traf) {
+  display: none;
+}
+
+.ciasno .przebieralnia :deep(.cialo) {
+  position: static;
+}
+
 .ciasno .przebieralnia :deep(.losuj) {
   position: absolute;
+  display: flex;
+  z-index: 1;
+  top: auto;
+  right: auto;
   bottom: calc(var(--dol) + 6px);
   left: 12px;
   width: 62px;
@@ -742,8 +782,12 @@ h1 {
   clip-path: inset(50%);
 }
 
-.ciasno .graj.graj {
+.ciasno .przebieralnia:not(.powrot) .graj {
   margin-left: 74px;
+}
+
+.ciasno .powrot .witaj h2 {
+  font-size: 27px;
 }
 
 /* --- Telefon poziomo --- */

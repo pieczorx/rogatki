@@ -210,6 +210,7 @@ export function construct(g: Game, p: Player, id: string, x: number, y: number, 
   settled(g, p, plots, home?.town ?? null)
   count(g, p, type)
   g.experience(p, 10 + price / 150)
+  if (type.effect?.kind === 'mapa') g.reveal(p, x + type.size / 2, y + type.size / 2, type.effect.reach)
   return b.id
 }
 
@@ -289,7 +290,7 @@ function setMargin(g: Game, p: Player, id: number, margin: number): void {
 }
 
 /** Czy właściciel dolicza tu coś do cen */
-const hasMargin = (type: BuildingType): boolean => type.group === 'sklep' || type.group === 'paliwo'
+const hasMargin = (type: BuildingType): boolean => type.group === 'sklep' || type.group === 'paliwo' || type.shelf === 'motoryzacja'
 
 export function details(g: Game, id: number): BuildingDetails {
   const b = g.world.buildings.get(id) ?? refuse('Nie ma takiego budynku')

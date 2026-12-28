@@ -20,7 +20,7 @@ export const trop = reactive({
   znajomy: null as Point | null,
   dom: null as Point | null,
   /** Miejscowość, którą można nazwać: propozycja po pierwszym urzędzie w życiu */
-  nazwij: null as {town: number; until: number} | null
+  nazwij: null as {town: number; until: number | null} | null
 })
 
 /** Obrót kamery w tej klatce. Zwykły obiekt, bo zmienia się sześćdziesiąt razy na sekundę. */

@@ -1,3 +1,4 @@
+import {GEARS} from '../../shared/characters.ts'
 import {chunkAt} from '../../shared/geo.ts'
 import {WAVE_MS} from '../../shared/wypadek.ts'
 import {Terrain} from '../../shared/worldgen.ts'
@@ -16,7 +17,7 @@ function leave(g: Game, s: Session): void {
   s.stowed = null
   if (!stowed || player.gear !== null || player.riding !== null || player.auto !== null) return
   // Sanki mogły w tym czasie stracić śnieg, a wtedy po prostu zostają w bagażu
-  if (stowed !== 'sanki') mount(g, player, stowed)
+  if (!GEARS[stowed].snow) mount(g, player, stowed)
 }
 
 /** Po każdym kroku kogoś, kto jest w wodzie albo właśnie z niej wyszedł */
@@ -29,7 +30,8 @@ export function swim(g: Game, s: Session, move: number): void {
   if (!g.swimmers.has(s)) {
     g.swimmers.add(s)
     if (p.gear !== null) {
-      s.stowed = p.gear
+      // Pojazd z jazdy próbnej zostaje na brzegu, bo jest z salonu
+      s.stowed = p.gears.includes(p.gear) ? p.gear : null
       mount(g, p, null)
     }
   }

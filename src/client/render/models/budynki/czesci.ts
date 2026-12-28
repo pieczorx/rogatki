@@ -1,7 +1,7 @@
 import {Matrix4} from 'three'
 import {hash, type Random} from '../../../../shared/random.ts'
 import {FLOOR} from '../../../../shared/skala.ts'
-import {Shape, shade, type Vec} from '../../kit.ts'
+import {type Seasonal, Shape, shade, type Vec} from '../../kit.ts'
 import {glass, neon, nth, on, plate, shine, sign, slab, spotsOf, T, type Wall, wallOf} from '../miasto/klocki.ts'
 import {variants, warp} from '../tools.ts'
 
@@ -280,13 +280,13 @@ export function pionowy(s: Shape, w: Wall, text: string, a: number, y: number, h
 
 // --- Graty z biednego podwórka ---
 
-/** Nierówny placek błota albo piasku */
-export function placek(s: Shape, x: number, z: number, r: number, color: string, seed = 1, y = 0.012): Shape {
+/** Nierówny placek błota albo piasku; `half` to połowa działki, za którą się nie wylewa */
+export function placek(s: Shape, x: number, z: number, r: number, color: string, seed = 1, y = 0.012, half = 0.49): Shape {
   const n = 8
   const at = (i: number): Vec => {
     const a = (i / n) * Math.PI * 2
     const k = r * (0.78 + ((hash(i % n, seed) & 255) / 255) * 0.36)
-    return [Math.max(-0.49, Math.min(0.49, x + Math.cos(a) * k)), y, Math.max(-0.49, Math.min(0.49, z - Math.sin(a) * k * 0.8))]
+    return [Math.max(-half, Math.min(half, x + Math.cos(a) * k)), y, Math.max(-half, Math.min(half, z - Math.sin(a) * k * 0.8))]
   }
   return s.as({season: 'odsniezany'}, q => {
     for (let i = 0; i < n; i++) q.tri([x, y, z], at(i), at(i + 1), color)
@@ -504,11 +504,11 @@ export function lukowe(s: Shape, w: Wall, a: number, y: number, wide: number, h:
 }
 
 /** Palma: krzywy pień i siedem liści */
-export function palma(s: Shape, x: number, z: number, h: number, seed = 1, y = 0): Shape {
+export function palma(s: Shape, x: number, z: number, h: number, seed = 1, y = 0, season: Seasonal = 'igly'): Shape {
   const lean = ((hash(seed, 3) & 255) / 255 - 0.5) * h * 0.4
   const top: Vec = [x + lean, y + h, z + lean * 0.4]
   s.tube([[x, y, z], [x + lean * 0.3, y + h * 0.5, z + lean * 0.1], top], h * 0.045, '#9a7a52', {sides: 5, r2: h * 0.028, caps: false})
-  return s.as({season: 'igly', sway: 0.4}, q => {
+  return s.as({season, sway: 0.4}, q => {
     for (let i = 0; i < 7; i++) {
       const a = (i / 7) * Math.PI * 2 + seed
       const [c, n] = [Math.cos(a), Math.sin(a)]

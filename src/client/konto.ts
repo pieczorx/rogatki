@@ -2,7 +2,7 @@ import {reactive, watch} from 'vue'
 import type {Decyzja, Sposob, StanKonta, Wybor, Wynik} from '../shared/konto.ts'
 import {lang, tr} from '../shared/i18n/tlumacz.ts'
 import {connect, enterAgain, swap} from './net.ts'
-import {forgetMe} from './profile.ts'
+import {forgetMe, profile} from './profile.ts'
 import {openPanel, toast, ui} from './state.ts'
 import {pytaj, uslugi} from './uslugi.ts'
 
@@ -81,6 +81,8 @@ async function loguje(run: () => Promise<Wynik>): Promise<void> {
     odNowa()
     konto.okno = konto.wylogowano = false
     store.set(LIST, null)
+    // Człowiek ze startu był dla kogoś nowego, a wchodzi ktoś, kto ma już swoje imię i twarz
+    if (wynik.zmiana) profile.edited = false
     if (ui.phase === 'start') connect()
     else enterAgain(wynik.zmiana)
     toast('Zalogowano. Od teraz ta postać czeka na każdym twoim urządzeniu.', 'dobrze')

@@ -551,8 +551,9 @@ describe('łączenie', () => {
     third = grown(g.join('klucz-third'))
   })
 
-  function putBaner(player: number, more: Partial<Baner> = {}): Baner {
-    const b: Baner = {id: g.world.newId(), player, type: 'baner-plot', ozdoba: null, reports: [], at: 1, ...more}
+  /** `more` bez typu, bo łączenie ma przenieść także pola, których jeszcze nie zna */
+  function putBaner(player: number, more: object = {}): Baner {
+    const b = {id: g.world.newId(), player, type: 'baner-plot', paid: [], ozdoba: null, reports: [], at: 1, ...more} as Baner
     g.world.banery.set(b.id, b)
     g.world.touch('baner', b)
     return b
@@ -621,8 +622,8 @@ describe('łączenie', () => {
     } as never
     w.zakupy.set((z as {id: number}).id, z)
     w.touch('zakup', z)
-    putBaner(from.id)
-    putBaner(third.id, {reports: [{player: from.id, from: 'x', why: 'inne', at: 1}] as never})
+    putBaner(from.id, {spot: {id: 1, type: 'baner-plot', x: 1, y: 1, turn: 0, owner: from.id}})
+    putBaner(third.id, {reports: [{player: from.id, from: 'x', why: 'inne', at: 1}]})
     w.note('banery-blokady', [from.id])
     const second = [...w.towns.values()].find(t => t !== town)!
     second.owner = from.id
@@ -671,7 +672,7 @@ describe('łączenie', () => {
     const before = new Set(traces(from.id).map(path => path.replaceAll(/\.\d+/g, '')))
     const places = `gracz.id gracz.friends gracz.asks gracz.kompas gracz.sms.with miasto.owner budynek.owner stacja.owner pociag.owner
       przejazd.owner dzialka.owner most.owner semafor.owner auto.owner auto.stolen.by przesylka.player statek.owner ozdoba.owner
-      zakup.player baner.player baner.reports.player tory`
+      zakup.player baner.player baner.reports.player baner.spot.owner tory`
     for (const place of places.split(/\s+/)) expect([...before], place).toContain(place)
     const [mine, his] = [cardOf(g.game, to), cardOf(g.game, from)]
 
@@ -885,22 +886,25 @@ describe('łączenie', () => {
       ]
       const o: Ozdoba = {id: w.newId(), type: 'baner-plot', x: 1, y: 1, turn: 0, owner: from.id, image: 'a.webp'}
       w.addOzdoba(o)
-      // Łączenie nie zna pól, które dopisze kasa, na przykład do kiedy baner jest opłacony, i ma ich nie ruszać
-      const month = {until: 1_800_000_000_000, months: 3} as object
+      // Opłacone miesiące ani się nie sumują, ani nie zaczynają od nowa
+      const month = {paid: ['m1', 'm2', 'm3'], start: 1_800_000_000_000, told: 'blisko'}
+      const spot = {id: 7, type: 'baner-plot', x: 1, y: 1, turn: 0, owner: from.id}
       const mine = [
         putBaner(from.id, {next}),
         putBaner(from.id, {next, bought: 'czekajacy', ...month}),
         putBaner(from.id, {live, bought: 'zatwierdzony', used: true, ...month}),
         putBaner(from.id, {live, bought: 'postawiony', used: true, ozdoba: o.id, ...month}),
-        putBaner(from.id, {live, bought: 'zdjety', used: true, hidden: true, ...month, until: 5} as object),
-        putBaner(from.id, {gone: 'odrzucony', why: 'inne'} as object)
+        putBaner(from.id, {live, bought: 'zdjety', used: true, hidden: true, ...month}),
+        putBaner(from.id, {live, bought: 'wygasly', used: true, ...month, start: 5, ended: 6, told: 'koniec', spot}),
+        putBaner(from.id, {gone: 'odrzucony', why: 'inne'})
       ]
       const [before, his] = [structuredClone(mine), structuredClone(putBaner(to.id, {live, bought: 'jego', ...month}))]
       run()
       w.save()
       const again = new TestGame(store).world
       for (const world of [w, again]) {
-        for (const b of before) expect(world.banery.get(b.id)).toEqual({...b, player: to.id})
+        for (const b of before)
+          expect(world.banery.get(b.id)).toEqual({...b, player: to.id, ...('spot' in b && {spot: {...spot, owner: to.id}})})
         expect(world.banery.get(his.id)).toEqual(his)
         expect(world.ozdoby.get(o.id)).toMatchObject({owner: to.id, image: 'a.webp'})
       }
@@ -908,7 +912,10 @@ describe('łączenie', () => {
 
     it.each(WAYS)('%s: wpłata zaczęta przedtem trafia do postaci, która została', (_, run) => {
       const b = putBaner(from.id, {next: {hash: 'b', bytes: 1}})
+      const ended = putBaner(from.id, {live: {hash: 'a', bytes: 1}, bought: 'x', used: true, paid: ['x'], start: 5, ended: 6})
       const [banner, quiet] = [order('baner', {ref: String(b.id)}), order('bez-reklam')]
+      // Przedłużenie to osobna rzecz w kasie, a dla łączenia wpłata jak każda inna
+      const longer = order('baner-dalej' as Zakup['product'], {ref: String(ended.id)})
       const old = from.id
       run()
       pays(banner, old)
@@ -917,7 +924,9 @@ describe('łączenie', () => {
         {status: 'zaplacone', player: to.id},
         {status: 'zaplacone', player: to.id}
       ])
-      expect(b).toMatchObject({player: to.id, bought: banner.nr})
+      expect(b.player).toBe(to.id)
+      expect(JSON.stringify(b)).toContain(banner.nr)
+      expect([ended.player, longer]).toMatchObject([to.id, {player: to.id, ref: String(ended.id), status: 'czeka'}])
       expect(to.bezReklam).toBe(true)
     })
 
@@ -1017,10 +1026,14 @@ Obstacle.until Sms.at Wanted.since Wanted.cars Order.need Order.done Order.rewar
 Order.town Order.from Order.seen Order.mine Misja.id Misja.giver.x Misja.giver.y Misja.step Misja.money Misja.xp Misja.until
 MisjaKrok.at.x MisjaKrok.at.y MisjaKrok.at.r MisjaKrok.have MisjaKrok.need Zakup.id Zakup.amount Zakup.at Zakup.until Account.id
 Account.created Account.melded Device.since Device.seen Grafika.bytes Zgloszenie.at Baner.id Baner.ozdoba Baner.at
+Baner.start Baner.ended Zakup.back
 Train.renamed Station.built Station.renamed Station.served Town.renamed
 Town.districts.x Town.districts.y Town.sites Town.offer.with Town.offer.cost Town.offer.at Town.fees Player.watki Hobby.watki
 Statek.hauled.since Statek.hauled.at Statek.sunk Statek.guests.n Statek.guests.from Statek.guests.to Statek.guests.x Statek.guests.y
-Statek.cargo.n`
+Statek.cargo.n MisjaKrok.nazwa.id MisjaKrok.punkty.x MisjaKrok.punkty.y MisjaKrok.trwa MisjaKrok.od MisjaKrok.czas MisjaKrok.trasa
+MisjaKrok.tempo MisjaKrok.start MisjaKrok.zwierz.x MisjaKrok.zwierz.y MisjaKrok.wpadki Misja.droga Misja.watek.czesc Misja.watek.z`
+/** Rzecz z numerem gracza schowana w innej rzeczy: łączenie musi zajrzeć także do środka */
+const W_SRODKU = `Player.sms:Sms Hobby.sms:Sms Baner.reports:Zgloszenie Baner.spot:Ozdoba`
 /** Notatki świata, czyli `world.note`, z powodem, dla którego łączenie postaci ich nie psuje */
 const NOTATKI: Record<string, string> = {
   BLOCKED: 'passBlock',
@@ -1030,13 +1043,17 @@ const NOTATKI: Record<string, string> = {
   "'wyscigi'": 'by, w merge i forgetRecords'
 }
 
-/** Pola z liczbami we wszystkich typach z pliku albo tylko w wymienionych */
+const words = (text: string): string[] => text.trim().split(/\s+/)
+const WITH_PLAYER = new Set(words(NUMERY).map(path => path.split('.')[0]))
+
+/** Pola z liczbami i z rzeczami, które mają w środku numer gracza: we wszystkich typach z pliku albo tylko w wymienionych */
 function numbersIn(file: string, only?: readonly string[]): string[] {
   const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true)
   const out: string[] = []
   const walk = (node: ts.Node, path: string): void => {
     if (ts.isPropertySignature(node) && node.type) walk(node.type, `${path}.${node.name.getText().replaceAll("'", '')}`)
     else if (node.kind === ts.SyntaxKind.NumberKeyword || (ts.isLiteralTypeNode(node) && /^-?\d/.test(node.getText()))) out.push(path)
+    else if (ts.isTypeReferenceNode(node) && WITH_PLAYER.has(node.typeName.getText())) out.push(`${path}:${node.typeName.getText()}`)
     else node.forEachChild(child => walk(child, path))
   }
   for (const s of source.statements) {
@@ -1048,8 +1065,7 @@ function numbersIn(file: string, only?: readonly string[]): string[] {
 }
 
 it('nikt nie dodał pola z numerem gracza i nie zapomniał o łączeniu', () => {
-  const words = (text: string): string[] => text.trim().split(/\s+/)
-  const [players, plain] = [words(NUMERY), words(LICZBY)]
+  const [players, plain] = [words(NUMERY), words(`${LICZBY} ${W_SRODKU}`)]
   const known = new Set([...players, ...plain])
   const real = [
     ...numbersIn('src/server/types.ts').filter(path => !/^(Outbox|Emit)\b/.test(path)),

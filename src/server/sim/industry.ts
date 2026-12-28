@@ -65,7 +65,13 @@ export function stepIndustry(g: Game, dt: number): void {
     const sky = budynekPogoda(type, g.world.biome(b.x, b.y), g.time, false)
     let made = (trader ? trader.rate / 60 : ((type.rate ?? 0) / 60) * b.staff) * dt * sky
     for (const n of type.needs ?? []) made = Math.min(made, b.stock[n] ?? 0)
-    if (made <= 0 || !makes) continue
+    if (made <= 0) continue
+    // Szkoła i palmiarnia nic nie robią na sprzedaż, tylko palą w piecu
+    if (!makes) {
+      for (const n of type.needs ?? []) b.stock[n]! -= made
+      g.world.touch('budynek', b)
+      continue
+    }
     const s = trader && (b.stock[makes] ?? 0) < trader.shelf ? null : nearestStation(g, b)
     if (trader && !s && (b.stock[makes] ?? 0) >= trader.shelf) continue
     // Fabryka przy tej samej stacji bierze towar prosto z peronu: pociąg nie ma tu nic do roboty

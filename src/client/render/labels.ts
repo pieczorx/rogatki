@@ -11,9 +11,11 @@ import {
 } from 'three'
 import {flagOf} from '../../shared/kraje.ts'
 import {isRock} from '../../shared/worldgen.ts'
+import {fillOf} from '../../shared/zapelnienie.ts'
+import {OSOBA, SKRZYNIA, STOPNIE} from '../ui/zapelnienie.ts'
 import {world} from '../world.ts'
 
-export type LabelStyle = 'tablica' | 'gracz' | 'miasto' | 'zarobek' | 'krzyk' | 'strata' | 'dzialka' | 'oferta' | 'cena'
+export type LabelStyle = 'tablica' | 'gracz' | 'miasto' | 'zarobek' | 'krzyk' | 'strata' | 'dzialka' | 'oferta' | 'cena' | 'pociag'
 
 const FONT = '"Sofia Sans Extra Condensed Variable", "Arial Narrow", sans-serif'
 const SCALE = 3
@@ -46,6 +48,7 @@ const LOOKS: Record<LabelStyle, Look> = {
   oferta: {size: 23, weight: 800, color: '#2a2118', back: '#ffc83d', frame: '#8a5a10', tall: 0.56, most: 0.04, far: 26},
   cena: {size: 22, weight: 760, color: '#1b2338', back: '#f0d49c', frame: '#c1965a', tall: 0.66, most: 0.038, far: 24},
   strata: {size: 34, weight: 800, color: '#ff7a6b', back: null, outline: '#3a0f14', tall: 0.66, most: 0.052, far: 60},
+  pociag: {size: 25, weight: 700, color: '#fbf8ee', back: '#1d3a66', frame: '#fbf8ee', tall: 0.42, most: 0.036, far: 22},
   krzyk: {size: 28, weight: 800, color: '#23304a', back: '#fffdf6', tall: 0.72, most: 0.07, far: 30}
 }
 
@@ -224,6 +227,122 @@ function draw(text: string, style: LabelStyle, accent: string, flag = ''): Drawn
   return made
 }
 
+export interface TrainLoad {
+  n: number
+  room: number
+  cargo: boolean
+}
+
+/** Tabliczka nad pociągiem: nazwa, gdy ktoś stoi blisko, a obok trzy ludziki albo skrzynie i liczba */
+function drawTrain(name: string, load: TrainLoad | null, key: string): Drawn {
+  const known = textures.get(key)
+  if (known) {
+    known.used = performance.now()
+    return known
+  }
+  const look = LOOKS.pociag
+  const canvas = document.createElement('canvas')
+  const ctx = canvas.getContext('2d')!
+  const font = `${look.weight} ${look.size * SCALE}px ${FONT}`
+  const bold = `800 ${look.size * SCALE}px ${FONT}`
+  const small = `700 ${look.size * 0.72 * SCALE}px ${FONT}`
+  const pad = 9 * SCALE
+  ctx.font = font
+  const nameWide = name ? ctx.measureText(name).width + pad * 2 : 0
+  const [count, of] = load ? [String(load.n), `/${load.room}`] : ['', '']
+  ctx.font = bold
+  const countWide = ctx.measureText(count).width
+  ctx.font = small
+  const ofWide = ctx.measureText(of).width
+  const figure = 1.02 * SCALE
+  const figures = 3 * 16.5 * figure
+  const loadWide = load ? pad + figures + 4 * SCALE + countWide + ofWide + pad : 0
+  const w = Math.ceil(nameWide + loadWide)
+  const h = Math.ceil(look.size * 1.02 * SCALE + pad * 0.9)
+  canvas.width = w + HALO * 2
+  canvas.height = h + HALO * 2
+  ctx.translate(HALO, HALO)
+  const plate = (): void => {
+    ctx.beginPath()
+    ctx.roundRect(0, 0, w, h, 4 * SCALE)
+  }
+  ctx.save()
+  ctx.shadowColor = 'rgba(15, 22, 40, 0.5)'
+  ctx.shadowBlur = 4 * SCALE
+  ctx.shadowOffsetY = 1.4 * SCALE
+  ctx.fillStyle = look.back!
+  plate()
+  ctx.fill()
+  ctx.restore()
+  ctx.save()
+  plate()
+  ctx.clip()
+  ctx.textBaseline = 'middle'
+  const y = h / 2 + SCALE
+  if (load) {
+    const fill = fillOf(load.n, load.room)
+    const {ile, barwa} = STOPNIE[fill]
+    // Komplet odwraca kolory: widać go z daleka także bez rozróżniania barw
+    ctx.fillStyle = fill === 'pelno' ? '#c9402b' : '#132849'
+    ctx.fillRect(nameWide, 0, loadWide, h)
+    ctx.fillStyle = fill === 'pelno' ? '#7d1f12' : barwa
+    ctx.fillRect(nameWide, h - 4 * SCALE, loadWide, 4 * SCALE)
+    const shape = new Path2D(load.cargo ? SKRZYNIA : OSOBA)
+    for (let i = 0; i < 3; i++) {
+      ctx.save()
+      ctx.translate(nameWide + pad + i * 16.5 * figure, (h - 4 * SCALE - 18 * figure) / 2 + SCALE)
+      ctx.scale(figure, figure)
+      if (i < ile) {
+        ctx.fillStyle = fill === 'pelno' ? '#ffffff' : barwa
+        ctx.fill(shape)
+      } else {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)'
+        ctx.lineWidth = 1.5
+        ctx.stroke(shape)
+      }
+      ctx.restore()
+    }
+    const at = nameWide + pad + figures + 4 * SCALE
+    ctx.fillStyle = '#ffffff'
+    ctx.font = bold
+    ctx.fillText(count, at, y - SCALE)
+    ctx.font = small
+    ctx.globalAlpha = 0.8
+    ctx.fillText(of, at + countWide, y)
+    ctx.globalAlpha = 1
+  }
+  if (name) {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.09)'
+    ctx.fillRect(0, 0, nameWide, h / 2)
+    ctx.fillStyle = look.color
+    ctx.font = font
+    ctx.fillText(name, pad, y)
+  }
+  ctx.restore()
+  ctx.strokeStyle = look.frame!
+  ctx.lineWidth = 1.4 * SCALE
+  ctx.beginPath()
+  ctx.roundRect(0.7 * SCALE, 0.7 * SCALE, w - 1.4 * SCALE, h - 1.4 * SCALE, 3.4 * SCALE)
+  ctx.stroke()
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+  texture.minFilter = LinearFilter
+  texture.generateMipmaps = false
+  const made = {texture, ratio: canvas.width / canvas.height, used: performance.now()}
+  textures.set(key, made)
+  if (textures.size > 260) forget()
+  return made
+}
+
+export function setTrainLabel(sprite: Sprite, name: string, load: TrainLoad | null): void {
+  const text = `pociag|${name}|${load ? `${load.n}/${load.room}|${load.cargo}` : ''}`
+  const {texture, ratio} = drawTrain(name, load, text)
+  if (sprite.userData.text === text) return
+  sprite.material.map = texture
+  sprite.material.needsUpdate = true
+  sprite.userData = {text, style: 'pociag', ratio}
+}
+
 /** Najdawniej używane napisy znikają, bo kwoty zarobku nie powtarzają się w nieskończoność */
 function forget(): void {
   const old = [...textures].sort((a, b) => a[1].used - b[1].used).slice(0, 90)
@@ -255,7 +374,7 @@ interface Spot {
   h: number
   weight: number
 }
-const WEIGHT: Partial<Record<LabelStyle, number>> = {miasto: 2000, tablica: 1000, gracz: 500, oferta: 300, dzialka: 200}
+const WEIGHT: Partial<Record<LabelStyle, number>> = {miasto: 2000, tablica: 1000, pociag: 700, gracz: 500, oferta: 300, dzialka: 200}
 const crowd = new WeakMap<Sprite, {shown: number; hidden: boolean}>()
 let spots: Spot[] = []
 let frame = -1

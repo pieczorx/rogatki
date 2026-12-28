@@ -59,13 +59,13 @@ function meadow(): Point {
 }
 
 describe('prędkości', () => {
-  it('pieszo jest wolno, na kółkach trochę szybciej, a wszystko wolniej niż auto', () => {
+  it('pieszo jest wolno, a na kółkach drogą szybciej niż biegiem', () => {
     expect(WALK_SPEED).toBe(2.2)
     expect(RUN_SPEED).toBe(3.6)
     expect(SWIM_SPEED).toBeLessThan(WALK_SPEED)
-    for (const {speed} of Object.values(GEARS)) {
+    for (const {speed, field} of Object.values(GEARS)) {
       expect(speed).toBeGreaterThan(1)
-      expect(RUN_SPEED * speed).toBeLessThan(6)
+      expect(field).toBeLessThanOrEqual(speed)
     }
   })
 

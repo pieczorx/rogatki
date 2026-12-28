@@ -46,6 +46,8 @@ export type Panel =
   | {kind: 'auta'}
   /** Auta na sprzedaż: `id` to budynek salonu */
   | {kind: 'salon'; id: number}
+  /** Warsztat, lakiernia, przegląd albo myjnia */
+  | {kind: 'serwis'; id: number}
   /** `with` otwiera od razu rozmowę ze znajomym */
   | {kind: 'telefon'; with?: number}
   | {kind: 'plecak'}
@@ -232,14 +234,15 @@ const listeners = new Set<(action: Action) => void>()
 /** Dowiaduje się o każdej udanej czynności, na przykład żeby zagrać dźwięk */
 export const acted = (run: (action: Action) => void): void => void listeners.add(run)
 
-/** Czynność z komunikatem o odmowie. Zwraca wynik, gdy się udała, albo null. */
-export async function act(action: Action): Promise<Extract<ActionResult, {ok: true}> | null> {
+/** Czynność z komunikatem o odmowie: w dymku albo tam, gdzie pokaże go `odmowa`. Zwraca wynik, gdy się udała, albo null. */
+export async function act(action: Action, odmowa?: (powod: Msg) => void): Promise<Extract<ActionResult, {ok: true}> | null> {
   const result = await actions.act(action)
   if (result.ok) {
     for (const run of listeners) run(action)
     return result
   }
-  toast(result.error, 'zle')
+  if (odmowa) odmowa(result.error)
+  else toast(result.error, 'zle')
   return null
 }
 

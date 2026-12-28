@@ -2,8 +2,10 @@
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {isWear, type ItemType, ITEMS, tryOn, usable, wearable, whatFor} from '../../../shared/catalog/rzeczy.ts'
+import {garment} from '../../../shared/catalog/ubrania.ts'
 import type {GearId} from '../../../shared/characters.ts'
 import {say, tr} from '../../../shared/i18n/tlumacz.ts'
+import type {Slot} from '../../../shared/ludzie.ts'
 import type {ShopDetails} from '../../../shared/protocol.ts'
 import {sendProfile} from '../../net.ts'
 import {profile} from '../../profile.ts'
@@ -68,10 +70,7 @@ const ileMam = (i: ItemType): number =>
       : (ui.me?.items[i.id] ?? 0)
 const komplet = (i: ItemType): boolean => !i.once && ileMam(i) > 0
 const zamkniete = (i: ItemType): boolean => (i.level ?? 1) > (ui.me?.level ?? 1)
-const naSobie = computed(() => {
-  const [gdzie, co] = (wybrane.value ?? '').split(':')
-  return ubranie.value && profile.look[gdzie as 'hat' | 'glasses' | 'outfit'] === co
-})
+const naSobie = computed(() => ubranie.value && Object.values(profile.look.wear).includes(wybrane.value!))
 
 async function wejdz(): Promise<void> {
   const wynik = await act({t: 'sklep', id: props.id})
@@ -90,7 +89,7 @@ async function wejdz(): Promise<void> {
 const plotno = ref<HTMLCanvasElement>()
 let lustro: Lustro | null = null
 let ostatni: number | null = null
-const SZTUCZKI: Record<string, Trick> = {hat: 'czapka', glasses: 'okulary', outfit: 'obrot'}
+const SZTUCZKI: Partial<Record<Slot, Trick>> = {glowa: 'czapka', oczy: 'okulary', tors: 'obrot', wierzch: 'obrot', calosc: 'obrot'}
 
 watch(
   [() => maStroje.value && strona.value === 'polki', wybrane],
@@ -102,7 +101,7 @@ watch(
       return
     }
     const look = wybrane.value ? tryOn({...profile.look}, wybrane.value) : profile.look
-    if (lustro) lustro.dress(look, SZTUCZKI[wybrane.value?.split(':')[0] ?? ''] ?? 'podskok')
+    if (lustro) lustro.dress(look, SZTUCZKI[garment(wybrane.value ?? undefined)?.slot ?? 'nogi'] ?? 'podskok')
     else {
       try {
         lustro = new Lustro(plotno.value, look)

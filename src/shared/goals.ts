@@ -1,3 +1,5 @@
+import type {Rodzina} from './misje.ts'
+
 /** Liczniki gracza. Cele i tytuły patrzą tylko na nie, więc nowy cel to jeden wiersz niżej. */
 export type Stat =
   | 'tory'
@@ -50,6 +52,8 @@ export type Stat =
   | 'plywanie'
   | 'czynsz'
   | 'wiezowce'
+  | 'misje'
+  | `misje:${Rodzina}`
 
 export interface Goal {
   text: string
@@ -146,7 +150,7 @@ export const GOALS: readonly Goal[] = [
     count: 1,
     reward: 600
   },
-  {text: 'Wsiądź na coś własnego', hint: 'Hulajnogę kupuje się na stacji.', stat: 'osobiste', count: 1, reward: 300},
+  {text: 'Wsiądź na coś własnego', hint: 'Szopa z wielkim kołem na dachu ma hulajnogi i rowery.', stat: 'osobiste', count: 1, reward: 300},
   {text: 'Sprzedaj towar z innej krainy', hint: 'Im dalej od domu, tym więcej za niego dają.', stat: 'handel', count: 10, reward: 800},
   {text: 'Zbierz 10 stempli do albumu', hint: 'Album pokazuje, czego brakuje i gdzie szukać.', stat: 'zdjecia', count: 10, reward: 600},
   {text: 'Przewieź 500 pasażerów', hint: 'Dłuższy skład i dłuższa trasa dają więcej.', stat: 'pasazerowie', count: 500, reward: 1200},
