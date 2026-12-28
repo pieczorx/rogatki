@@ -383,9 +383,10 @@ export class Stage {
     let near = Math.max(0, (origin.y - 12) / -direction.y)
     const end = (origin.y + 1.5) / -direction.y
     let far = near
-    while (far < end && above(far) > 0) {
+    for (let up = above(far); far < end && up > 0; up = above(far)) {
       near = far
-      far += 0.45
+      // Tuż nad ziemią drobniej, bo pomost ma pół pola szerokości i długi krok by go przeskoczył
+      far += up < 0.7 ? 0.12 : 0.45
     }
     for (let i = 0; i < 9; i++) {
       const middle = (near + far) / 2

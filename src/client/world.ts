@@ -1,11 +1,12 @@
 import {shallowReactive} from 'vue'
 import {townRank} from '../shared/balance.ts'
-import {buildingType} from '../shared/catalog/buildings.ts'
+import {type BuildingType, buildingType} from '../shared/catalog/buildings.ts'
 import {alongBridge, type BridgeType, bridgeType, bridgeUnder, deckAt, deckLevel} from '../shared/catalog/mosty.ts'
 import {BIOME_IDS, type BiomeId} from '../shared/biomy.ts'
 import {CHUNK, CHUNK_TILES, chunkAt, chunkKey, chunkOf, type Dir, DX, DY, inWorld, tileIndex, tileKey, toChunk} from '../shared/geo.ts'
 import {advance, type Motion} from '../shared/motion.ts'
 import {cellsOf} from '../shared/obrys.ts'
+import {PLANKS, planksAt} from '../shared/pomosty.ts'
 import type {
   AutoInfo,
   BridgeInfo,
@@ -29,7 +30,7 @@ import {frozenIn, standable, swimmable} from '../shared/seasons.ts'
 import {ODSNIEZONE_MS} from '../shared/skutki.ts'
 import {type Deposit, isRock, isWater, Terrain, trackHeight, WorldGen} from '../shared/worldgen.ts'
 import {type LandView, plotAt, plotCorner, plotsUnder} from '../shared/ziemia.ts'
-import {serverNow} from './state.ts'
+import {serverNow, ui} from './state.ts'
 
 export interface ClientChunk {
   key: number
@@ -174,7 +175,7 @@ export class ClientWorld implements TileView, LandView {
     if (this.gen.seed !== seed) this.gen = new WorldGen(seed)
     this.center = null
     for (const key of this.chunks.keys()) this.#drop(key)
-    for (const id of this.players.keys()) this.removePlayer(id)
+    for (const id of this.players.keys()) this.#forget(id)
     for (const id of this.trains.keys()) this.removeTrain(id)
     this.towns.clear()
     for (const id of this.autos.keys()) this.removeAuto(id)
@@ -425,6 +426,11 @@ export class ClientWorld implements TileView, LandView {
       .sort((p, q) => Number(q.solid) - Number(p.solid))
   }
 
+  under(x: number, y: number): BuildingType | undefined {
+    const b = this.roofed(x, y) && this.buildingsAt(x, y).find(b => !b.solid)
+    return b ? buildingType(b.b.type) : undefined
+  }
+
   /** Pole pod budynkiem, którym da się przejść i przejechać */
   roofed(x: number, y: number): boolean {
     return this.#roofed.has(tileKey(x, y))
@@ -450,12 +456,12 @@ export class ClientWorld implements TileView, LandView {
     return c.height[(y - c.cy * CHUNK) * (CHUNK + 1) + x - c.cx * CHUNK]!
   }
 
-  /** Wysokość gruntu w dowolnym punkcie; na moście i w tunelu poziom toru */
+  /** Wysokość gruntu w dowolnym punkcie; na moście i w tunelu poziom toru, a na pomoście poziom desek */
   ground(px: number, py: number): number {
     const x = Math.floor(px)
     const y = Math.floor(py)
     const kind = this.kind(x, y)
-    const deck = isRock(kind) ? null : this.#deck(px, py)
+    const deck = isRock(kind) ? null : (this.#deck(px, py) ?? (planksAt(this, px, py) ? PLANKS : null))
     if (isWater(kind)) return deck ?? -0.25
     if (isRock(kind) && (this.rail(x, y) || this.tram(x, y))) return 0.7
     const u = px - x
@@ -474,9 +480,14 @@ export class ClientWorld implements TileView, LandView {
     const road = this.road(x, y)
     const kind = this.kind(x, y)
     // Dom omija się bokiem, ale tor i droga są wolne nawet pod przystankiem
-    if (this.#occupied.has(tileKey(x, y)) && !isWater(kind) && !isRock(kind)) return false
+    if (this.#occupied.has(tileKey(x, y)) && !isRock(kind) && (!isWater(kind) || this.#hut(x, y))) return false
     if (this.gen.sightWall(x, y)) return false
-    return standable(kind, track, road, this.#frozen(x, y), this.#bridgeType(px, py))
+    return standable(kind, track, road, this.#frozen(x, y), this.#bridgeType(px, py), isWater(kind) && planksAt(this, px, py))
+  }
+
+  /** Ściana budynku na palach. Sam przystanek nad wodą niczego nie zasłania, bo to tylko tabliczka. */
+  #hut(x: number, y: number): boolean {
+    return this.buildingsAt(x, y).some(b => b.solid)
   }
 
   /** Lód zależy od krainy: na lodowcu trzyma cały rok, na pustyni nigdy */
@@ -488,8 +499,11 @@ export class ClientWorld implements TileView, LandView {
   swims(px: number, py: number): boolean {
     const x = Math.floor(px)
     const y = Math.floor(py)
-    if (!isWater(this.kind(x, y)) || !inWorld(x, y) || !this.#tile(x, y)) return false
-    return swimmable(this.kind(x, y), this.rail(x, y) | this.tram(x, y), this.road(x, y), this.#frozen(x, y), this.#bridgeType(px, py))
+    const kind = this.kind(x, y)
+    if (!isWater(kind) || !inWorld(x, y) || !this.#tile(x, y)) return false
+    if (this.occupied(x, y) && this.#hut(x, y)) return false
+    const track = this.rail(x, y) | this.tram(x, y)
+    return swimmable(kind, track, this.road(x, y), this.#frozen(x, y), this.#bridgeType(px, py), planksAt(this, px, py))
   }
 
   #bridgeType(px: number, py: number): BridgeType | undefined {
@@ -724,7 +738,15 @@ export class ClientWorld implements TileView, LandView {
     }
   }
 
+  /**
+   * Własna postać zostaje zawsze. Jej ruchu serwer nie odsyła, więc `tx`, `ty` stoją tam, gdzie zaczęła:
+   * po stu polach marszu wyglądałaby na kogoś z daleka i zniknęła, a nikt by jej już nie przywrócił.
+   */
   removePlayer(id: number): void {
+    if (id !== ui.me?.id) this.#forget(id)
+  }
+
+  #forget(id: number): void {
     if (this.players.delete(id)) this.emit('player-gone', id)
   }
 

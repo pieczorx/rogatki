@@ -32,7 +32,7 @@ Trzecia duża wersja gry. Tu jest napisane, **co ma być prawdą po scaleniu** i
 ## Woda i statki
 
 - Na wodę patrzy `kind(x, y)`: rzeka, jezioro, morze i ocean są już w terenie. `StatekType.water` mówi, na czym statek pływa.
-- Po każdym **pomoście** się chodzi. Pytanie „czy da się stanąć na tym polu wody” ma jedno miejsce: `standable` w `shared/seasons.ts` z tym, co podają `world.walkable` i `Game.canStand`. Pomosty z krajobrazu liczy `shared/pomosty.ts` (`pierAt(gen, x, y)`), a budowane przez graczy dokładają się tam samo.
+- Po każdym **pomoście** się chodzi. Pytanie „czy da się stanąć na tym polu wody” ma jedno miejsce: `standable` w `shared/seasons.ts` z tym, co podają `world.walkable` i `Game.canStand`. Pomosty z krajobrazu liczy `shared/pomosty.ts` (`pierAt(gen, x, y)`), a budowane przez graczy dokładają się tam samo: pola `.` budynku z `deck` to deski, gdy leżą nad wodą. O wszystkie deski naraz pyta się `planksAt(world, x, y)`, a ich poziom to `PLANKS`.
 - Statek kupuje się w **stoczni** (budynek z półki `port`, przy wodzie) i wodowany jest przy niej. Prowadzi go klient, a serwer sprawdza prędkość i wodę, tak jak przy autach (`kieruj` → `steerStatek`, ruch w `WireWriter.statek`).
 - `windAt(czas)` z `shared/wiatr.ts` to jeden wiatr dla całego świata: `angle` mówi, dokąd wieje, a `force` jak mocno.
 - **Przewóz**: statek na lawecie (`hauled`) nie pływa, a po czasie zależnym od drogi stoi pod wybranym pomostem albo stocznią. Płaci się za pole.
