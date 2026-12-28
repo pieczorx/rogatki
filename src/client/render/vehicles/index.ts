@@ -1,4 +1,5 @@
 import type {Body, Vehicle} from '../../../shared/catalog/types.ts'
+import {sectionSeats} from '../../../shared/zapelnienie.ts'
 import {Shape} from '../kit.ts'
 import {type Bryla, still} from './bryla.ts'
 import {coach, doubleDeck} from './coaches.ts'
@@ -11,6 +12,8 @@ import {cableCar, handcar, tinyCar} from './small.ts'
 import {steam} from './steam.ts'
 import {festive, ghost} from './swieta.ts'
 import {boxTram, deckTram, lowTram, oldTram} from './trams.ts'
+import {chair} from './parts.ts'
+import {seating} from './podrozni.ts'
 
 export {cargoLoad, goodsOf} from './freight.ts'
 
@@ -48,6 +51,10 @@ export function vehicleSection(v: Vehicle, i: number, paint?: Paint): Bryla {
   joke(s, part)
   if (v.id === 'swiateczny') festive(s, part)
   if (v.id === 'widmo') ghost(s, part)
+  const {seats, chairs} = seating(s.openings, s.open, sectionSeats([{type: v.id}])[i]!)
+  s.seats = seats
+  // Puste fotele za szybą: po nich widać, że nikt nie jedzie
+  s.drobne(() => chairs.forEach(o => chair(s, o, c.accent)))
   return s
 }
 

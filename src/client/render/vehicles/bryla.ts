@@ -1,5 +1,6 @@
 import {BufferAttribute, BufferGeometry} from 'three'
 import {Shape, type Vec} from '../kit.ts'
+import {type Opening, type Seat, stillPassenger} from './podrozni.ts'
 
 /**
  * Części, które ruszają się albo znikają same w shaderze (material.ts). Do każdej idą trzy liczby a, b, c:
@@ -23,7 +24,7 @@ export const RUCH = {
   oko: 8,
   /** Widać zawsze, gdy nie widać oka */
   powieka: 9,
-  /** c = 0-1: od jakiego zapełnienia ktoś tu siedzi; c = 2 to maszynista */
+  /** Maszynista: c = 2, widać go, gdy ktoś prowadzi. Pasażerów rysuje podrozni.ts. */
   pasazer: 10,
   /** Skrzydło drzwi, które odjeżdża o a */
   drzwi: 11,
@@ -57,6 +58,11 @@ export interface Mark {
 export class Bryla extends Shape {
   readonly moves: Span[] = []
   readonly marks: Mark[] = []
+  /** Okna prawej burty, w których pokazują się ludzie, i miejsca na wierzchu; z nich powstaje `seats` */
+  readonly openings: Opening[] = []
+  readonly open: Seat[] = []
+  /** Miejsca pasażerów w kolejności zajmowania */
+  seats: readonly Seat[] = []
   readonly #fine: [number, number][] = []
   #inFine = false
 
@@ -122,6 +128,7 @@ export interface Baked {
   /** Najwyższy punkt */
   top: number
   marks: readonly Mark[]
+  seats: readonly Seat[]
   /** Kiedy ostatnio było widać; patrz Fleet */
   used: number
 }
@@ -157,8 +164,7 @@ export function still(out: Shape, s: Bryla, x: number, front: number, rear: numb
     if (kind === RUCH.oko && lamp !== 1) continue
     if (kind === RUCH.powieka && lamp === 1) continue
     if (kind === RUCH.pasazer) {
-      const c = raw[i * 4 + 2]! / RUCH_SCALE
-      if (c > 1.5 ? front !== 1 : c >= crowd) continue
+      if (front !== 1) continue
     }
     const paint = kind === RUCH.biala ? (lamp === 1 ? WARM : OFF) : null
     const lit = kind === RUCH.lampka || (kind === RUCH.biala && lamp === 1) ? 242 : kind === RUCH.duch ? 150 : -1
@@ -172,6 +178,10 @@ export function still(out: Shape, s: Bryla, x: number, front: number, rear: numb
       out.fx.push(lit < 0 ? s.fx[f]! : lit, s.fx[f + 1]!, s.fx[f + 2]!, s.fx[f + 3]!)
     }
   }
+  const seed = Math.round(x * 100) * 131 + s.seats.length
+  s.seats.slice(0, Math.round(s.seats.length * crowd)).forEach((seat, i) => {
+    for (const p of [seat.right, seat.left]) if (p) stillPassenger(out, p, seat.pose, x, seed + i)
+  })
 }
 
 /** Zamienia kształt w dwie siatki o wspólnych tablicach: pełną i odchudzoną */
@@ -210,5 +220,5 @@ export function bake(s: Bryla): Baked {
   const lite = new BufferGeometry()
   for (const [name, attribute] of Object.entries(full.attributes)) lite.setAttribute(name, attribute)
   lite.setDrawRange(0, coarse)
-  return {full, lite, top, marks: s.marks, used: 0}
+  return {full, lite, top, marks: s.marks, seats: s.seats, used: 0}
 }

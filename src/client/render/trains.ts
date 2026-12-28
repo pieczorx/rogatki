@@ -6,6 +6,7 @@ import {DX, DY} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {type Pose, poseAt} from '../../shared/motion.ts'
 import type {CarInfo, TrainInfo} from '../../shared/protocol.ts'
+import {aboard, sectionSeats, spread} from '../../shared/zapelnienie.ts'
 import {serverNow} from '../state.ts'
 import {type RailTrain, world} from '../world.ts'
 import {env} from './env.ts'
@@ -17,6 +18,7 @@ import {type Baked, bake, type Mark} from './vehicles/bryla.ts'
 import {Cabin, cabOf, seatEye, seatRoom} from './vehicles/cabs.ts'
 import {Fleet, STATE} from './vehicles/fleet.ts'
 import {cargoLoad, vehicleSection} from './vehicles/index.ts'
+import {Podrozni} from './vehicles/podrozni.ts'
 import {craneShift, hoisted, lying, type Lying} from './wrak.ts'
 
 interface Section {
@@ -40,6 +42,10 @@ interface Section {
   roll: number
   /** Krzywizna łuku, po którym jedzie */
   curve: number
+  /** Ile jest w nim miejsc, ilu ludzi wiezie i ilu już widać: wsiadają po kolei, a nie wszyscy naraz */
+  room: number
+  people: number
+  crowd: number
   matrix: Matrix4
   state: Float32Array
   visible: boolean
@@ -72,6 +78,8 @@ interface Drawn {
   /** Drezynę bez załogi zdejmuje się z szyn: 0 na torze, 1 obok; po której stronie */
   aside: number
   verge: number
+  /** Od 1 do 0: radość z kompletu */
+  joy: number
 }
 
 /** Model budowany dopiero wtedy, gdy ktoś go zobaczy. Człon to kilka milisekund, a pociągów bywa sześćdziesiąt naraz. */
@@ -140,6 +148,10 @@ const VERGE = 0.6
 const LEAVES = ['#d9822b', '#c2442a', '#e0a92e', '#8f4a24'] as const
 const wild = (): number => (Math.random() - 0.5) * 0.24
 const CARRIES = new Set(['wagon', 'zespol', 'tramwaj'])
+/** Tylu ludzi na sekundę wchodzi do jednego członu */
+const STEP_IN = 7
+/** Tyle sekund trwa radość z kompletu */
+const JOY = 2.6
 
 export class Trains {
   readonly #scene: Scene
@@ -147,6 +159,7 @@ export class Trains {
   readonly #drawn = new Map<number, Drawn>()
   /** Rysuje wszystkie pojazdy; `fleet.far` to odległość, od której znikają drobiazgi */
   readonly fleet: Fleet
+  readonly folk: Podrozni
   readonly #lamps: Lamp[] = []
   #lit = 0
   #built = 0
@@ -169,6 +182,7 @@ export class Trains {
     this.#scene = scene
     this.#puffs = puffs
     this.fleet = new Fleet(scene)
+    this.folk = new Podrozni(scene)
     world.on('train', info => this.#dress(info))
     world.on('train-gone', id => this.#remove(id))
   }
@@ -191,6 +205,7 @@ export class Trains {
         for (let k = 0; k < vehicle(car.type).look.sections; k++) old.sections[i++]!.load = load
       }
       old.info = info
+      this.#board(old)
       return
     }
     const sections: Section[] = []
@@ -217,6 +232,9 @@ export class Trains {
           pitch: 0,
           roll: 0,
           curve: 0,
+          room: 0,
+          people: 0,
+          crowd: 0,
           matrix: new Matrix4(),
           state: new Float32Array(STATE),
           visible: false,
@@ -231,7 +249,7 @@ export class Trains {
       name.visible = false
       this.#scene.add(name)
     }
-    this.#drawn.set(info.id, {
+    const fresh: Drawn = {
       info,
       key,
       consist,
@@ -250,8 +268,37 @@ export class Trains {
       wreck: info.status === 'wykolejony' ? 1 : 0,
       heat: 0.3,
       aside: liftedOff(consist.lead, info.driver !== null, 0) ? 1 : 0,
-      verge: 0
-    })
+      verge: 0,
+      joy: 0
+    }
+    sectionSeats(info.cars).forEach((n, i) => (sections[i]!.room = n))
+    this.#drawn.set(info.id, fresh)
+    this.#board(fresh)
+    // Kto już jechał, zanim pociąg wjechał w kadr, nie wsiada od nowa
+    for (const s of sections) s.crowd = s.people
+  }
+
+  /** Rozsadza ludzi po członach tak samo, jak liczy to panel pociągu */
+  #board(d: Drawn): void {
+    const {id, passengers, seats} = d.info
+    const before = d.sections.reduce((sum, s) => sum + s.people, 0)
+    const now = aboard(passengers)
+    spread(
+      id,
+      d.sections.map(s => s.room),
+      now
+    ).forEach((n, i) => (d.sections[i]!.people = n))
+    if (seats > 1 && now >= seats && before < seats && before > 0) d.joy = 1
+  }
+
+  /** Ile osób naprawdę widać teraz w pociągu; rośnie i maleje w tempie wsiadania */
+  shownPeople(id: number): number {
+    return Math.round(this.#drawn.get(id)?.sections.reduce((sum, s) => sum + s.crowd, 0) ?? 0)
+  }
+
+  /** Czy pociąg właśnie cieszy się z kompletu */
+  joyful(id: number): boolean {
+    return (this.#drawn.get(id)?.joy ?? 0) > 0.9
   }
 
   consist(id: number): Consist | undefined {
@@ -359,12 +406,14 @@ export class Trains {
   }
 
   update(dt: number, focusX: number, focusY: number, grow: number, riding: number | null): void {
+    this.folk.grow = 1 + Math.max(0, Math.min(0.3, (grow - 0.8) * 0.28))
     const now = performance.now()
     this.#frame++
     this.#lit = 0
     this.#built = 0
     this.#time = serverNow()
     this.fleet.begin()
+    this.folk.begin()
     for (const [id, d] of this.#drawn) {
       const t = world.moving.get(id)
       d.shown = t !== undefined
@@ -400,6 +449,7 @@ export class Trains {
       d.speed = t.motion.v
     }
     this.fleet.end()
+    this.folk.end()
     if (now - this.#cleaned > 5000) this.#clean(now)
   }
 
@@ -498,6 +548,11 @@ export class Trains {
     const flicker = Math.sin(env.time.value * 23 + id) * Math.sin(env.time.value * 7.1) > 0.55 ? 0.55 : 0.06
     const wish = dead ? flicker : d.info.driver || v > 0 ? 1 : 0.3
     d.power += (wish - d.power) * Math.min(1, dt * (dead ? 14 : 4))
+    for (const s of d.sections) {
+      const gap = s.people - s.crowd
+      s.crowd = Math.abs(gap) < 0.01 ? s.people : s.crowd + Math.max(-dt * STEP_IN, Math.min(dt * STEP_IN, gap))
+    }
+    d.joy = Math.max(0, d.joy - dt / JOY)
     d.jolt += ((status === 'zderzenie' || (d.wreck > 0 && d.wreck < 1) ? 1 : 0) - d.jolt) * Math.min(1, dt * 5)
   }
 
@@ -509,12 +564,7 @@ export class Trains {
     state[0] = d.travel
     state[1] = (i === 0 && lamp ? 1 : 0) + (i === last && lamp ? 8 : 0) + 16 * (d.info.id % 97)
     state[2] = inside === s ? 1 : 0
-    const full = d.info.seats > 0 ? d.info.passengers.reduce((sum, p) => sum + p[1], 0) / d.info.seats : 0
-    // Zawsze ktoś jedzie na gapę, a w kolejnych wagonach jest odrobinę inny tłok
-    const crowd = CARRIES.has(s.type.class)
-      ? Math.min(0.995, full > 0 ? Math.max(0.12, full * (0.9 + 0.2 * Math.sin(i * 2.4 + d.info.id))) : 0)
-      : 0
-    state[3] = crowd + (i === 0 && awake && inside !== s ? 2 : 0)
+    state[3] = i === 0 && awake && inside !== s ? 2 : 0
     state[4] = d.wreck * (i < 2 ? 0.8 : 0.35)
     state[5] = d.doors > 0 ? d.doors * this.#platform(d, s) : 0
     state[6] = d.power
@@ -524,6 +574,22 @@ export class Trains {
     if (inside === s && !cabOf(s.type).self) return
     this.#show(s.model, s)
     if (s.load) this.#show(s.load, s)
+    if (s.crowd > 0 && s.model.baked && inside !== s) {
+      const [x, z] = this.fleet.from(s.x, s.z)
+      this.folk.put(
+        {
+          matrix: s.matrix,
+          seats: s.model.baked.seats,
+          people: s.crowd,
+          seed: d.info.id * 37 + i,
+          press: s.people >= s.room ? 1 : 0,
+          cheer: Math.min(1, d.joy * 1.6),
+          power: d.power,
+          away: s.far
+        },
+        z * Math.cos(s.angle) - x * Math.sin(s.angle) >= 0 ? 1 : -1
+      )
+    }
   }
 
   #show(what: Slot, s: Section): void {
@@ -849,8 +915,7 @@ export class Trains {
     const {s, side} = place
     const eye = seatEye(s.type, side)
     if (!near(s, eye)) return null
-    const people = d.info.passengers.reduce((sum, p) => sum + p[1], 0)
-    const folk = Math.min(9, Math.ceil((people / Math.max(1, d.info.seats)) * 9))
+    const folk = Math.min(9, s.people)
     const key = `${s.type.id}|${side}|${folk}|${sit.n % 5}`
     if (this.#room?.key !== key) {
       if (this.#room) {

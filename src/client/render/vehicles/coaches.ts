@@ -89,6 +89,11 @@ export function openPlatform(
       rim(s, f, 0, 0, o.z * 1.6, high * 0.72, 0.006, 0.004, '#e8c987')
     })
   } else {
+    for (const side of [1, -1])
+      s.open.push({
+        right: {x: mid + end * 0.01, y: o.floor + 0.075, z: side * 0.105, turn: side > 0 ? 0.35 * end : Math.PI - 0.35 * end, r: 0.046},
+        pose: 1
+      })
     railing(
       s,
       [

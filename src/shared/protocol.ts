@@ -455,6 +455,33 @@ export interface TrainSummary {
   earned: number
   x: number
   y: number
+  /** Ile osób wiezie i na ile ma miejsc; brak miejsc = pociąg nie wozi ludzi */
+  people: number
+  seats: number
+  /** Towar na wagonach i ich ładowność */
+  cargo?: {amount: number; room: number}
+}
+
+/** Stacja, do której dany pociąg naprawdę dojedzie i z której wróci */
+export interface ReachStop {
+  id: number
+  name: string
+  x: number
+  y: number
+  owner: number
+  ownerName: string
+  /** Pola po torach od pociągu albo od ostatniego przystanku kursu */
+  far: number
+  waiting: number
+  /** Tyle zapłaci komplet pasażerów za ten odcinek, już po udziale maszynisty; 0 = pociąg nie wozi ludzi */
+  pay: number
+}
+
+export interface Reach {
+  /** Od najbliższej */
+  stops: ReachStop[]
+  /** Dlaczego nie ma z czego ułożyć kursu i w którym miejscu to widać */
+  why: {text: Msg; x: number; y: number} | null
 }
 
 // --- Czynności ---
@@ -489,6 +516,8 @@ export type Action =
   | {t: 'przywolaj'; train: number; station: number}
   | {t: 'zatrudnij'; train: number; stops: number[]}
   | {t: 'zwolnij'; train: number}
+  /** Dokąd dojedzie ten pociąg; `stops` to przystanki kursu wybrane do tej pory */
+  | {t: 'zasieg'; train: number; stops: number[]}
   | {t: 'zaloz-miasto'; x: number; y: number; name: string}
   | {t: 'nazwij-miasto'; town: number; name: string}
   | {t: 'budynek'; type: string; x: number; y: number; turn?: number}
@@ -595,6 +624,7 @@ export type ActionResult =
       money?: number
       autos?: AutoInfo[]
       statki?: StatekInfo[]
+      reach?: Reach
     }
   | {ok: false; error: Msg}
 

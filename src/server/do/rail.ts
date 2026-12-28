@@ -7,13 +7,15 @@ import {consistOf} from '../../shared/consist.ts'
 import {chunkAt, distance, tileKey} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {headTile, type Motion, segmentLength} from '../../shared/motion.ts'
-import type {CarInfo, TrainSummary, Upgrade} from '../../shared/protocol.ts'
+import type {CarInfo, Reach, TrainSummary, Upgrade} from '../../shared/protocol.ts'
 import {pick} from '../../shared/random.ts'
 import {RIDE_FEE} from '../../shared/semafory.ts'
+import {cargoOf} from '../../shared/zapelnienie.ts'
 import {needLevel, needTool} from './wejscie.ts'
 import {type Game, refuse} from '../game.ts'
-import {keysUnder, placeAt, refit, relocate, tilesUnder, turnAround} from '../sim/trains.ts'
+import {keysUnder, placeAt, refit, relocate, specOf, tilesUnder, turnAround} from '../sim/trains.ts'
 import {stationOf} from '../sim/passengers.ts'
+import {brokenLeg, reachOf} from '../sim/zasieg.ts'
 import {releaseTrack} from '../sim/semafory.ts'
 import type {Player, Station, Train} from '../types.ts'
 
@@ -285,10 +287,8 @@ export function hire(g: Game, p: Player, id: number, stops: number[]): undefined
   if (unique.length < 2 || unique.length > 12) refuse('Kurs potrzebuje od 2 do 12 stacji')
   const stations = unique.map(s => g.world.stations.get(s) ?? refuse('Nie ma takiej stacji'))
   if (stations.some(s => s.layer !== t.layer)) refuse('Ten pociąg tam nie dojedzie')
-  const {x, y} = headTile(t.motion)
-  const home = g.network.component(t.layer, x, y)
-  const apart = stations.find(s => g.network.component(s.layer, s.x, s.y) !== home)
-  if (apart) refuse(msg('Brak torów do stacji {stacja}', {stacja: apart.name}))
+  const broken = brokenLeg(g, t, stations)
+  if (broken) refuse(broken)
   const fresh = t.driver === null
   if (fresh) {
     g.charge(p, HIRE_COST)
@@ -296,9 +296,11 @@ export function hire(g: Game, p: Player, id: number, stops: number[]): undefined
     g.bump(p, 'maszynisci')
   }
   t.stops = unique
+  // Kto stoi przy peronie, zaczyna od następnego: do stacji pod własnymi kołami nie da się dojechać
+  const under = new Set(keysUnder(t))
   t.next = Math.max(
     0,
-    stations.findIndex(s => tileKey(s.x, s.y) !== tileKey(x, y))
+    stations.findIndex(s => !under.has(tileKey(s.x, s.y)))
   )
   t.throttle = 1
   t.waitUntil = 0
@@ -311,6 +313,13 @@ export function hire(g: Game, p: Player, id: number, stops: number[]): undefined
   }
   changed(g, t)
 }
+
+export const reach = (g: Game, p: Player, id: number, stops: readonly number[]): Reach =>
+  reachOf(
+    g,
+    ownTrain(g, p, id),
+    stops.flatMap(s => g.world.stations.get(s) ?? [])
+  )
 
 export function fire(g: Game, p: Player, id: number): undefined {
   const t = ownTrain(g, p, id)
@@ -327,6 +336,7 @@ export function listTrains(g: Game, p: Player): TrainSummary[] {
   for (const t of g.world.trains.values()) {
     if (t.owner !== p.id) continue
     const spot = g.trainSpot(t)
+    const cargo = cargoOf(t.cars)
     out.push({
       id: t.id,
       name: t.name,
@@ -337,7 +347,10 @@ export function listTrains(g: Game, p: Player): TrainSummary[] {
       driver: t.driver?.kind === 'maszynista' ? t.driver.name : null,
       earned: t.earned,
       x: spot.x,
-      y: spot.y
+      y: spot.y,
+      people: t.groups.reduce((sum, group) => sum + group.count, 0),
+      seats: specOf(t).seats,
+      ...(cargo.room && {cargo})
     })
   }
   return out

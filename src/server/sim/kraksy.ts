@@ -315,11 +315,11 @@ export function rescue(g: Game, t: Train): void {
 
 // --- Cudze tory ---
 
-const banned = (g: Game, owner: number): boolean => (g.world.players.get(owner)?.bannedUntil ?? 0) > g.time
+export const bannedFrom = (g: Game, owner: number): boolean => (g.world.players.get(owner)?.bannedUntil ?? 0) > g.time
 
 /** Pola, na które właściciel toru nie wpuści tego pociągu. Null, gdy nikt nikomu niczego nie zabrania. */
 export function closedTo(g: Game, t: Train): ((x: number, y: number) => boolean) | null {
-  const out = banned(g, t.owner)
+  const out = bannedFrom(g, t.owner)
   if (!out && !g.track.closed.size) return null
   return (x, y) => {
     const host = g.world.trackOwner(x, y)
@@ -337,7 +337,7 @@ export function barred(g: Game, t: Train, at: Point, d: Dir): boolean {
       const host = g.nameOf(g.world.trackOwner(at.x + DX[d], at.y + DY[d]))
       g.toast(
         p,
-        banned(g, t.owner)
+        bannedFrom(g, t.owner)
           ? 'Cudze tory są na razie zamknięte. Trochę dużo kraks.'
           : msg('Dalej tor prywatny: {kto} wpuszcza tylko swoje pociągi.', {kto: host})
       )
