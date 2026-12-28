@@ -75,6 +75,7 @@ class Statki implements Cecha {
   #water: LoopHandle | null = null
   #pump: LoopHandle | null = null
   #aboard: number | null = null
+  #zoom: number | null = null
   #bangAt = 0
   #leakAt = 0
   #salvoAt = 0
@@ -297,6 +298,7 @@ class Statki implements Cecha {
     const now = performance.now()
     if (stroke) audio.at('plusk', b.x, b.y, {volume: 0.16, rate: 1.5})
     if (ice) audio.at('lod', b.x, b.y, {volume: 0.6})
+    if (what === 'lod' && hit > 0.4 && now > this.#bangAt) audio.at('lod', b.x, b.y, {volume: 0.7})
     if (hit < 0.8) return
     if (unsinkable(type) && hit > 0.9 && what === 'skala' && now > this.#leakAt) {
       this.#leakAt = now + 1500
@@ -316,6 +318,17 @@ class Statki implements Cecha {
     this.#boats.update(f)
     const aboard = ui.me?.statek ?? null
     if (aboard !== this.#aboard) {
+      const {stage} = this.#place.view
+      const type = this.#helm.type
+      // Liniowiec ma się zmieścić w kadrze, a po zejściu na ląd wraca to, co było
+      if (aboard !== null && !type) return
+      if (type && this.#zoom === null) {
+        this.#zoom = stage.distance
+        stage.distance = Math.max(stage.distance, 11 + type.length * 2.7)
+      } else if (aboard === null && this.#zoom !== null) {
+        stage.distance = this.#zoom
+        this.#zoom = null
+      }
       this.#aboard = aboard
       audio.play('krok-deski', {volume: 0.7})
     }

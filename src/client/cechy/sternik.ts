@@ -15,6 +15,7 @@ import {
   rows,
   RHYTHM,
   sail,
+  seaAt,
   type Ster,
   type Warunki
 } from '../../shared/zegluga.ts'
@@ -122,13 +123,13 @@ export class Sternik {
     const hands = this.#hands(move, turned, type)
     const time = serverNow()
     const wind = windAt(time)
+    const {pace} = seaAt(morze, type, rig.x, rig.y, time)
     const ice = iceAt(morze, rig.x, rig.y, time)
     // Pierwszy metr lodu to uderzenie, a dalej już tylko chrupie
-    if (ice && !this.#ice && Math.abs(rig.v) > 0.8) this.last.ice = true
-    else this.last.ice = false
+    this.last.ice = ice && !this.#ice && Math.abs(rig.v) > 0.8
     this.#ice = ice
     this.#trim(type, info, wind.force)
-    const w: Warunki = {wind, sail: info.sail ?? 0, empty: this.#fuel <= 0, ice, stroke: this.#row(type, hands, dt)}
+    const w: Warunki = {wind, sail: info.sail ?? 0, empty: this.#fuel <= 0, pace, time, stroke: this.#row(type, hands, dt)}
     for (let left = dt; left > 1e-4; left -= STEP) {
       const out: Fala = sail(rig, hands, type, morze, w, Math.min(STEP, left))
       this.#fuel = Math.max(0, this.#fuel - burnOf(type, out.moved, rig.v))
@@ -215,7 +216,7 @@ export class Sternik {
       if (far >= touch || far < 1e-3) continue
       const [nx, ny] = [dx / far, dy / far]
       const next = {x: rig.x + nx * (touch - far) * 0.4, y: rig.y + ny * (touch - far) * 0.4, angle: rig.angle}
-      if (mayMove(morze, type, rig, next)) Object.assign(rig, next)
+      if (mayMove(morze, type, rig, next, serverNow())) Object.assign(rig, next)
       const [along, across] = [Math.cos(rig.angle) * nx + Math.sin(rig.angle) * ny, Math.cos(rig.angle) * ny - Math.sin(rig.angle) * nx]
       const speed = -(along * rig.v + across * rig.side)
       if (speed <= 0) continue
@@ -235,7 +236,7 @@ export class Sternik {
         const touch = g.r * 0.85 + type.width / 2
         if (far >= touch || far < 1e-3) continue
         const next = {x: rig.x + (dx / far) * (touch - far), y: rig.y + (dy / far) * (touch - far), angle: rig.angle}
-        if (mayMove(morze, type, rig, next)) Object.assign(rig, next)
+        if (mayMove(morze, type, rig, next, time)) Object.assign(rig, next)
         const along = (Math.cos(rig.angle) * dx + Math.sin(rig.angle) * dy) / far
         const speed = -along * rig.v
         if (speed <= 0) continue
@@ -260,7 +261,7 @@ export class Sternik {
       // Skąd wieje względem dziobu: 0 = prosto w twarz, dodatnie = z prawej
       wind: near(turnTo(b.angle, wind.angle + Math.PI), 30),
       off: near(offWind(b.angle, wind), 30),
-      ice: this.#ice
+      ice: iceAt(morze, b.x, b.y, serverNow())
     }
     if (!ster.statek) ster.statek = {...now, top: type.speed + (type.sail ?? 0)}
     else Object.assign(ster.statek, now)

@@ -5,6 +5,7 @@ import {chunkAt, clamp, distance, inWorld, type Point, tileKey} from '../../shar
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {farFrom, marginFor} from '../../shared/jazda.ts'
 import {WANDERLUST} from '../../shared/seasons.ts'
+import {skutek} from '../../shared/skutki.ts'
 import {windAt} from '../../shared/wiatr.ts'
 import {plotAt} from '../../shared/ziemia.ts'
 import {
@@ -15,13 +16,13 @@ import {
   HARBOUR,
   heavy,
   hullOf,
-  iceAt,
   isPort,
   mayMove,
   offWind,
   type Pose,
   RAIL_REACH,
   refuelCost,
+  seaAt,
   type SeaView,
   SHORT_TRIP,
   SINK_MS,
@@ -163,7 +164,13 @@ const HEADINGS = [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4] as const
 
 /** Najbliższe wolne miejsce, w którym ten statek naprawdę się zmieści, licząc od nabrzeża */
 export function mooringNear(g: Game, from: Point, type: StatekType, reach: number, me: Statek | null = null): Pose | null {
+  // Brzeg na ekranie jest zaokrąglony, więc najpierw szuka się miejsca z zapasem, a dopiero potem na styk
+  return moor(g, from, type, reach, me, 0.6) ?? moor(g, from, type, reach, me, 0)
+}
+
+function moor(g: Game, from: Point, type: StatekType, reach: number, me: Statek | null, spare: number): Pose | null {
   const {view} = armadaOf(g)
+  const roomy = {...type, id: `${type.id}+${spare}`, length: type.length + spare * 2, width: type.width + spare * 2}
   let spot: Pose | null = null
   nearestTile(from, reach, (x, y) => {
     if (!inWorld(x, y)) return false
@@ -171,7 +178,7 @@ export function mooringNear(g: Game, from: Point, type: StatekType, reach: numbe
     if (!water || !floatsOn(type, water)) return false
     for (const angle of HEADINGS) {
       const at = {x: x + 0.5, y: y + 0.5, angle}
-      if (touches(view, type, at).n || !alone(g, type, at, me)) continue
+      if (touches(view, roomy, at).n || !alone(g, type, at, me)) continue
       spot = at
       return true
     }
@@ -285,9 +292,9 @@ export function steerStatek(g: Game, p: Player, x: number, y: number, angle: num
   const to: Pose = {x, y, angle: Math.atan2(Math.sin(angle), Math.cos(angle))}
   const wind = windAt(g.time)
   const off = offWind(to.angle, wind)
-  const ice = iceAt(view, s.x, s.y, g.time)
+  const {pace} = seaAt(view, type, s.x, s.y, g.time)
   // Wiatr przeglądarka liczy z tego samego zegara, ale ułamek sekundy później, stąd zapas na kurs
-  const top = Math.max(...[-0.3, 0, 0.3].map(d => topAt(type, s.sail, clamp(off + d, 0, Math.PI), wind, s.fuel <= 0, ice)))
+  const top = Math.max(...[-0.3, 0, 0.3].map(d => topAt(type, s.sail, clamp(off + d, 0, Math.PI), wind, s.fuel <= 0, pace)))
   // Rozpędzony kadłub jeszcze długo sunie, więc limit opada tak wolno jak on sam
   h.most = Math.max(top, top + (h.most - top) * Math.exp(-dt / (heavy(type) * 2.4)))
   h.stride = Math.min(h.most * 1.5 + 0.5, h.stride + (h.most * 1.15 + 0.25) * dt)
@@ -299,7 +306,7 @@ export function steerStatek(g: Game, p: Player, x: number, y: number, angle: num
   for (let i = 1; i <= steps; i++) {
     const t = i / steps
     const next = {x: s.x + (x - s.x) * t, y: s.y + (y - s.y) * t, angle: s.angle + bend * t}
-    if (!mayMove(view, type, from, next)) return sendBack(g, p, s, h)
+    if (!mayMove(view, type, from, next, g.time)) return sendBack(g, p, s, h)
     from = next
   }
   h.stride -= move
@@ -344,7 +351,13 @@ export function pool(g: Game, what: 'turysci' | 'mieszkancy' | 'towar', b: Build
   const town = b.town === null ? g.world.townNear(b.x, b.y, 24) : g.world.towns.get(b.town)
   const people = 8 + Math.sqrt(town?.population ?? 0) * 1.6
   const season = WANDERLUST[yearAt(g.time).season]
-  const full = Math.round(what === 'towar' ? 40 : what === 'turysci' ? Math.min(80, people) * season : Math.min(100, people * 1.2))
+  const full = Math.round(
+    what === 'towar'
+      ? 40
+      : what === 'turysci'
+        ? Math.min(80, people) * season * skutek('turysci', g.world.biome(b.x, b.y), g.time)
+        : Math.min(100, people * 1.2)
+  )
   const key = `${what}|${b.id}`
   const was = pools.get(key)
   const n = Math.min(full, was ? was.n + ((g.time - was.at) / 60_000) * (full / 3) : full * 0.7)

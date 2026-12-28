@@ -14,7 +14,7 @@ import {
 } from 'three'
 import {statekType} from '../../shared/catalog/statki.ts'
 import {clamp, smooth} from '../../shared/geo.ts'
-import {type Gora, goryNear, offWind, rows, SINK_MS} from '../../shared/zegluga.ts'
+import {type Gora, goryNear, offWind, rows, seaAt, SINK_MS} from '../../shared/zegluga.ts'
 import {type Wiatr, windAt} from '../../shared/wiatr.ts'
 import {Terrain} from '../../shared/worldgen.ts'
 import {morze} from '../morze.ts'
@@ -434,16 +434,18 @@ export class Statki {
       if (far > FAR + 7) continue
       const m = miaraOf(b.info.type)
       l.far = max(0, far - m.front)
-      this.#rock(b, l, m, dt, wind)
+      this.#rock(b, l, m, dt, wind, time)
       if (sunk) this.#sink(l, m, sunk)
     }
   }
 
   /** Fala podnosi dziób, zakręt kładzie na burtę, a wiatr w żaglach pochyla */
-  #rock(b: Boat, l: Wyglad, m: Miara, dt: number, wind: Wiatr): void {
+  #rock(b: Boat, l: Wyglad, m: Miara, dt: number, wind: Wiatr, time: number): void {
     const type = statekType(b.info.type)
     const [c, s] = [cos(b.angle), sin(b.angle)]
     const amp = swell(world.kind(Math.floor(b.x), Math.floor(b.y))) * (0.6 + wind.force * 1.3)
+    // Sama tafla na ekranie jest łagodna, więc sztorm widać dopiero po tym, jak rzuca statkiem
+    const wild = 0.7 + seaAt(morze, type, b.x, b.y, time).waves * 1.9
     // Długi kadłub leży na kilku falach naraz, więc prawie ich nie czuje
     const light = 1 / (0.75 + type.length * 0.32)
     const reach = min(type.length * 0.45, 1.1)
@@ -455,9 +457,9 @@ export class Statki {
       const gain = (b.v - l.v) / max(dt, 0.008)
       l.v += (b.v - l.v) * min(1, dt * 8)
       const up = (abs(l.v) / max(1, type.speed)) * (type.fuel ? 0.07 : 0.025)
-      const pitch = ((bow - stern) * amp * 1.3) / max(0.35, reach) + clamp(gain * 0.01, -0.05, 0.05) + up
+      const pitch = ((bow - stern) * amp * wild * 1.3) / max(0.35, reach) + clamp(gain * 0.01, -0.05, 0.05) + up
       const press = sin(wind.angle - b.angle) * wind.force * l.sail * 0.34
-      const roll = ((left - right) * amp * 1.5) / max(0.3, m.half) + (press - l.turn * l.v * 0.045) * min(1, light * 1.5)
+      const roll = ((left - right) * amp * wild * 1.5) / max(0.3, m.half) + (press - l.turn * l.v * 0.045) * min(1, light * 1.5)
       const ease = min(1, dt * (2.2 + 5 * light))
       l.pitch += (clamp(pitch * light * 1.5, -0.2, 0.22) - l.pitch) * ease
       l.roll += (clamp(roll, -0.42, 0.42) - l.roll) * ease

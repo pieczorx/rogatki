@@ -5,10 +5,12 @@ import {Store} from '../src/server/store.ts'
 import type {Building, Player, Statek} from '../src/server/types.ts'
 import {BRIDGE_LIST, bridgeType} from '../src/shared/catalog/mosty.ts'
 import {BUILDINGS, type BuildingType} from '../src/shared/catalog/buildings.ts'
-import {STATEK_LIST, STATKI, statekType, type StatekType} from '../src/shared/catalog/statki.ts'
+import {STATEK_LIST, STATKI, statekType, type StatekType, statkiIn} from '../src/shared/catalog/statki.ts'
+import {SEASON_MS} from '../src/shared/climate.ts'
 import {chunkAt, distance, type Point, toChunk} from '../src/shared/geo.ts'
 import type {Action} from '../src/shared/protocol.ts'
 import {sequence} from '../src/shared/random.ts'
+import {silaOf} from '../src/shared/skutki.ts'
 import {windAt} from '../src/shared/wiatr.ts'
 import {
   airOf,
@@ -28,6 +30,7 @@ import {
   resaleOf,
   sail,
   sailSpeed,
+  seaAt,
   type SeaView,
   SINK_MS,
   type Ster,
@@ -56,6 +59,7 @@ beforeAll(() => {
     const type = {...plain, id, name: id, ...more}
     ;(STATKI as Map<string, StatekType>).set(id, type)
     ;(STATEK_LIST as StatekType[]).push(type)
+    ;(statkiIn('stocznia-mala') as StatekType[]).push(type)
   }
   ship('proba-motor', {fuel: 'benzyna', range: 400, hold: 20})
   ship('proba-zagiel', {group: 'zagiel', speed: 1, sail: 5, length: 2})
@@ -131,7 +135,7 @@ function helm(g: TestGame, p: Player, s: Statek, seconds: number, hands: (r: Kad
   const type = statekType(s.type)
   const {view} = armadaOf(g.game)
   g.run(seconds, () => {
-    const w = {wind: windAt(g.now), sail: s.sail, empty: s.fuel === 0, ice: false, stroke: 1}
+    const w = {wind: windAt(g.now), sail: s.sail, empty: s.fuel === 0, pace: 1, time: g.now, stroke: 1}
     for (let i = 0; i < 6; i++) sail(r, {gas: 0, wheel: 0, ...hands(r)}, type, view, w, 1 / 60)
     g.game.steer(p.id, r.x, r.y, r.angle, r.v)
   })
@@ -179,9 +183,12 @@ describe('wiatr i żagle', () => {
     const wind = {angle: 0, force: 0.6}
     expect(sailSpeed(type, 1, 1.8, wind)).toBeGreaterThan(type.speed * 3)
     expect(sailSpeed(type, 1, 0.3, wind)).toBe(0)
-    expect(topAt(type, 1, 1.8, wind, false, false)).toBeGreaterThan(topAt(type, 0, 1.8, wind, false, false))
+    expect(topAt(type, 1, 1.8, wind, false, 1)).toBeGreaterThan(topAt(type, 0, 1.8, wind, false, 1))
   })
 })
+
+const SUMMER = 1.5 * SEASON_MS
+const WINTER = 3.6 * SEASON_MS
 
 describe('kadłub', () => {
   const flat = (more: Partial<SeaView> = {}): SeaView => ({
@@ -195,7 +202,7 @@ describe('kadłub', () => {
     pier: () => false,
     ...more
   })
-  const calm = {wind: {angle: 0, force: 0}, sail: 0, empty: false, ice: false, stroke: 1}
+  const calm = {wind: {angle: 0, force: 0}, sail: 0, empty: false, pace: 1, time: SUMMER, stroke: 1}
   const spin = (type: StatekType, seconds: number): Kadlub => {
     const r: Kadlub = {x: 100, y: 100, angle: 0, v: 0, side: 0, turn: 0}
     for (let i = 0; i < 60 * 5; i++) sail(r, {gas: 1, wheel: 0}, type, flat(), calm, 1 / 60)
@@ -230,6 +237,34 @@ describe('kadłub', () => {
     expect(r.x + type.length / 2).toBeLessThanOrEqual(105)
     for (let i = 0; i < 400; i++) sail(r, {gas: -1, wheel: 0}, type, view, calm, 1 / 60)
     expect(r.x).toBeLessThan(103)
+  })
+
+  it('lód zatrzymuje wszystko poza lodołamaczem, a kto podpłynął do kry, ten się wycofa', () => {
+    const type = statekType('proba-motor')
+    // Po lewej morze, które nie zamarza, a po prawej jezioro pod lodem
+    const view = flat({kind: x => (x >= 105 ? Terrain.LAKE : Terrain.SEA)})
+    const go = (t: StatekType, from: number, gas: number, time: number): Kadlub => {
+      const r: Kadlub = {x: from, y: 100, angle: 0, v: 0, side: 0, turn: 0}
+      for (let i = 0; i < 600; i++) sail(r, {gas, wheel: 0}, t, view, {...calm, time}, 1 / 60)
+      return r
+    }
+    expect(go(type, 100, 1, SUMMER).x).toBeGreaterThan(120)
+    const stopped = go(type, 100, 1, WINTER)
+    expect(stopped.x + type.length / 2).toBeLessThanOrEqual(105)
+    expect(go(type, stopped.x, -1, WINTER).x).toBeLessThan(103)
+    expect(go(type, 115, 1, WINTER).x).toBe(115)
+    expect(go({...type, id: 'lodolamacz-proba'}, 100, 1, WINTER).x).toBeGreaterThan(120)
+  })
+
+  it('sztorm spowalnia tratwę bardziej niż liniowiec, a rzeka prawie nie faluje', () => {
+    let storm = SUMMER
+    while (silaOf('burza', 'laki', storm) < 0.9 && storm < SUMMER + 4000 * SEASON_MS) storm += 20_000
+    const raft = statekType('tratwa')
+    const liner: StatekType = {...raft, id: 'proba-liniowiec', length: 14}
+    const pace = (t: StatekType, time: number): number => seaAt(flat(), t, 5, 5, time).pace
+    expect(pace(raft, storm)).toBeLessThan(0.7)
+    expect(pace(liner, storm)).toBeGreaterThan(pace(raft, storm) + 0.15)
+    expect(seaAt(flat({kind: () => Terrain.RIVER}), raft, 5, 5, storm).waves).toBeLessThan(seaAt(flat(), raft, 5, 5, storm).waves / 3)
   })
 
   it('statek morski nie wejdzie do rzeki, a łódka tak', () => {

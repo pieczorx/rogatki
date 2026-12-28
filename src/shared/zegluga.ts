@@ -8,6 +8,7 @@ import {FUELS} from './jazda.ts'
 import {chance} from './random.ts'
 import type {TileView} from './rail.ts'
 import {frozenIn} from './seasons.ts'
+import {skutek, waves} from './skutki.ts'
 import type {Wiatr} from './wiatr.ts'
 import {isRock, isWater, Terrain} from './worldgen.ts'
 
@@ -52,9 +53,10 @@ export function clearance(view: SeaView, px: number, py: number): number {
 }
 
 /** Co zatrzymuje statek */
-export type Rafa = 'brzeg' | 'skala' | 'mielizna' | 'most' | 'pomost'
+export type Rafa = 'brzeg' | 'skala' | 'mielizna' | 'most' | 'pomost' | 'lod'
 
-export function reefAt(view: SeaView, type: StatekType, px: number, py: number): Rafa | null {
+/** `time` = null nie patrzy na lód: przycumować można i do kry, tylko nikt stąd nie odpłynie */
+export function reefAt(view: SeaView, type: StatekType, px: number, py: number, time: number | null = null): Rafa | null {
   const [x, y] = [Math.floor(px), Math.floor(py)]
   if (!inWorld(x, y)) return 'brzeg'
   const kind = view.kind(x, y)
@@ -62,6 +64,7 @@ export function reefAt(view: SeaView, type: StatekType, px: number, py: number):
   if (!water) return isRock(kind) || kind === Terrain.HILL ? 'skala' : 'brzeg'
   if (view.blocked(x, y) || view.pier(x, y)) return 'pomost'
   if (!floatsOn(type, water)) return 'mielizna'
+  if (time !== null && !breaksIce(type) && iceAt(view, px, py, time)) return 'lod'
   return clearance(view, px, py) < airOf(type) ? 'most' : null
 }
 
@@ -130,12 +133,12 @@ export interface Pose {
 }
 
 /** Ile punktów kadłuba nie ma pod sobą swojej wody i o co zawadzają najpierw */
-export function touches(view: SeaView, type: StatekType, p: Pose): {n: number; what: Rafa | null} {
+export function touches(view: SeaView, type: StatekType, p: Pose, time: number | null = null): {n: number; what: Rafa | null} {
   const [c, s] = [Math.cos(p.angle), Math.sin(p.angle)]
   let n = 0
   let what: Rafa | null = null
   for (const [a, b] of hullOf(type)) {
-    const hit = reefAt(view, type, p.x + c * a - s * b, p.y + s * a + c * b)
+    const hit = reefAt(view, type, p.x + c * a - s * b, p.y + s * a + c * b, time)
     if (!hit) continue
     n++
     // Skała rozstrzyga o tym, czy statek przecieka, więc liczy się bardziej niż piasek obok
@@ -146,12 +149,16 @@ export function touches(view: SeaView, type: StatekType, p: Pose): {n: number; w
 
 /**
  * Czy statek może przejść z jednego położenia w drugie. Kto już zawadza (ktoś postawił mu most nad masztem albo spadła
- * woda w kanale), może się wycofać, ale nie wolno mu wjechać dalej na brzeg.
+ * woda w kanale), może się wycofać, ale nie wolno mu wjechać dalej na brzeg. Kogo lód zastał na środku jeziora, ten czeka do wiosny.
  */
-export function mayMove(view: SeaView, type: StatekType, from: Pose, to: Pose): boolean {
-  const {n} = touches(view, type, to)
-  return !n || (isWater(view.kind(Math.floor(to.x), Math.floor(to.y))) && n <= touches(view, type, from).n)
+export function mayMove(view: SeaView, type: StatekType, from: Pose, to: Pose, time: number): boolean {
+  const {n} = touches(view, type, to, time)
+  if (!n) return true
+  if (!isWater(view.kind(Math.floor(to.x), Math.floor(to.y))) || stuckInIce(view, type, to, time)) return false
+  return n <= touches(view, type, from, time).n
 }
+export const stuckInIce = (view: SeaView, type: StatekType, at: Pose, time: number): boolean =>
+  !breaksIce(type) && iceAt(view, at.x, at.y, time)
 
 /** Od punktu do burty; 0 = na pokładzie */
 export function farFromHull(type: StatekType, s: Pose, px: number, py: number): number {
@@ -207,13 +214,35 @@ export const bestSail = (force: number): number => Math.round(clamp(HEEL / Math.
 export const sailSpeed = (type: StatekType, up: number, off: number, wind: Wiatr): number =>
   (type.sail ?? 0) * polar(off) * catchOf(up, wind.force)
 
+// --- Pogoda ---
+
+/** Na rzece fala nie ma się gdzie rozpędzić */
+const FETCH: Readonly<Record<Akwen, number>> = {rzeka: 0.25, jezioro: 0.65, morze: 1}
+/** Jak bardzo pogoda rusza statkiem: tratwa modli się przy tym, przy czym liniowiec podaje obiad */
+const frail = (type: StatekType): number => clamp(1.3 - type.length * 0.11, 0.35, 1.2)
+
+export interface Pogoda {
+  /** Wysokość fali, 0-1 */
+  waves: number
+  /** Mnożnik prędkości */
+  pace: number
+}
+export function seaAt(view: SeaView, type: StatekType, px: number, py: number, time: number): Pogoda {
+  const [x, y] = [Math.floor(px), Math.floor(py)]
+  const land = view.biome(x, y)
+  const high = waves(land, time) * FETCH[akwenOf(view.kind(x, y)) ?? 'rzeka']
+  const slow = (1 + (skutek('statek', land, time) - 1) * frail(type)) * (1 - high * 0.15 * frail(type))
+  return {waves: high, pace: slow * (iceAt(view, px, py, time) ? IN_ICE : 1)}
+}
+
 // --- Prędkość ---
 
 /** Bez paliwa zostaje pagaj ze schowka: wolno, ale do brzegu */
 export const PADDLE = 0.55
 /** Kto wiosłuje w rytm, płynie o tyle szybciej */
 export const RHYTHM = 1.3
-const ICE = 0.28
+/** Lodołamacz łamie, ale się nie spieszy */
+const IN_ICE = 0.6
 
 /** Statek bez silnika idzie na wiosłach */
 export const rows = (type: StatekType): boolean => !type.fuel
@@ -222,11 +251,10 @@ export const breaksIce = (type: StatekType): boolean => type.id.startsWith('lodo
 export const unsinkable = (type: StatekType): boolean => type.id.startsWith('titani') || type.id.startsWith('tytani')
 
 const engine = (type: StatekType, empty: boolean): number => (type.fuel && empty ? Math.min(PADDLE, type.speed) : type.speed)
-export const iceDrag = (type: StatekType, ice: boolean): number => (ice && !breaksIce(type) ? ICE : 1)
 
-/** Najszybciej, jak ten statek popłynie tym kursem */
-export const topAt = (type: StatekType, up: number, off: number, wind: Wiatr, empty: boolean, ice: boolean): number =>
-  (engine(type, empty) * (rows(type) ? RHYTHM : 1) + sailSpeed(type, up, off, wind)) * iceDrag(type, ice)
+/** Najszybciej, jak ten statek popłynie tym kursem przy takiej pogodzie */
+export const topAt = (type: StatekType, up: number, off: number, wind: Wiatr, empty: boolean, pace: number): number =>
+  (engine(type, empty) * (rows(type) ? RHYTHM : 1) + sailSpeed(type, up, off, wind)) * pace
 
 // --- Prowadzenie ---
 
@@ -251,7 +279,9 @@ export interface Warunki {
   /** Ile żagla stoi, 0-1 */
   sail: number
   empty: boolean
-  ice: boolean
+  /** Mnożnik prędkości z `seaAt` */
+  pace: number
+  time: number
   /** Siła pociągnięcia wiosłem w tej chwili; średnio 1 */
   stroke: number
 }
@@ -274,15 +304,14 @@ const ease = (dt: number, seconds: number): number => 1 - Math.exp(-dt / seconds
 export function sail(r: Kadlub, h: Ster, type: StatekType, view: SeaView, w: Warunki, dt: number): Fala {
   const off = offWind(r.angle, w.wind)
   const power = engine(type, w.empty)
-  const drag = iceDrag(type, w.ice)
-  const goal = ((h.gas > 0 ? h.gas * w.stroke : h.gas * 0.45) * power + (h.gas < 0 ? 0 : sailSpeed(type, w.sail, off, w.wind))) * drag
+  const goal = ((h.gas > 0 ? h.gas * w.stroke : h.gas * 0.45) * power + (h.gas < 0 ? 0 : sailSpeed(type, w.sail, off, w.wind))) * w.pace
   // Rozpędza silnik, a zatrzymuje dopiero opór wody, chyba że ktoś da wstecz
   const slow = heavy(type) * (Math.abs(goal) > Math.abs(r.v) || h.gas < 0 ? 1 : 1.9)
   r.v += (goal - r.v) * ease(dt, slow)
 
   // Ster działa dopiero w ruchu; na postoju obracają wiosła albo ster strumieniowy
   const flow = clamp(Math.abs(r.v) / Math.max(0.6, type.speed * 0.5), 0.36, 1)
-  const turn = h.wheel * agility(type) * flow * (r.v < -0.05 ? -1 : 1) * Math.max(drag, 0.5)
+  const turn = h.wheel * agility(type) * flow * (r.v < -0.05 ? -1 : 1)
   r.turn += (turn - r.turn) * ease(dt, 0.16 + type.length * 0.085)
 
   const by = r.turn * dt
@@ -299,7 +328,7 @@ export function sail(r: Kadlub, h: Ster, type: StatekType, view: SeaView, w: War
   const dy = (fy * r.v + fx * r.side) * dt
   const out: Fala = {moved: 0, hit: 0, what: null}
   const go = (x: number, y: number, angle: number): boolean => {
-    if (!mayMove(view, type, from, {x, y, angle})) return false
+    if (!mayMove(view, type, from, {x, y, angle}, w.time)) return false
     r.x = x
     r.y = y
     r.angle = angle
@@ -307,7 +336,7 @@ export function sail(r: Kadlub, h: Ster, type: StatekType, view: SeaView, w: War
   }
   const next = r.angle + by
   if (!go(r.x + dx, r.y + dy, next)) {
-    out.what = touches(view, type, {x: r.x + dx, y: r.y + dy, angle: next}).what
+    out.what = touches(view, type, {x: r.x + dx, y: r.y + dy, angle: next}, w.time).what
     if (go(r.x + dx, r.y + dy, r.angle)) r.turn *= -0.2
     else {
       const speed = Math.hypot(r.v, r.side)

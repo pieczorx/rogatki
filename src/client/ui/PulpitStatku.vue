@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import {computed} from 'vue'
+import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 import {statekType} from '../../shared/catalog/statki.ts'
 import {locale, tr} from '../../shared/i18n/tlumacz.ts'
 import {FUELS} from '../../shared/jazda.ts'
-import {DEAD, rows} from '../../shared/zegluga.ts'
-import {act, actions, openPanel, ster, ui} from '../state.ts'
+import {powody, silaOf, zjawisko, type ZjawiskoId} from '../../shared/skutki.ts'
+import {breaksIce, DEAD, rows, seaAt} from '../../shared/zegluga.ts'
+import {morze} from '../morze.ts'
+import {act, actions, openPanel, serverNow, ster, ui} from '../state.ts'
 import {world} from '../world.ts'
 import {wezly} from './flotylla.ts'
 import Ikona from './Ikona.vue'
@@ -50,6 +52,49 @@ function zagiel(up: number): void {
   void act({t: 'zagiel', up})
 }
 
+// --- Pogoda ---
+
+const teraz = ref(0)
+let zegar = 0
+onMounted(() => (zegar = window.setInterval(() => teraz.value++, 1000)))
+onBeforeUnmount(() => clearInterval(zegar))
+
+/** Najważniejsza rzecz, jaką pogoda robi temu statkowi, jednym zdaniem */
+const komunikat = computed((): {ikona: string; tekst: string} | null => {
+  void teraz.value
+  const s = world.statki.get(rejs.value.id)
+  const t = typ.value
+  if (!s || !t || s.info.sunk !== undefined) return null
+  const nazwa = {co: tr(t.name)}
+  if (rejs.value.ice)
+    return {
+      ikona: 'mroz',
+      tekst: breaksIce(t) ? tr('Lód trzeszczy, załoga udaje, że to kra') : tr('Skute lodem. Do wiosny pływa tylko lodołamacz.')
+    }
+  const czas = serverNow()
+  const land = world.biome(Math.floor(s.x), Math.floor(s.y))
+  const jest = (id: ZjawiskoId): boolean => silaOf(id, land, czas) > 0.35
+  const zdanie = jest('burza')
+    ? t.length > 4
+      ? tr('Sztorm: w bufecie latają talerze')
+      : tr('Sztorm: {co} się modli', nazwa)
+    : jest('zamiec')
+      ? tr('Śnieżyca: pokład sam się nie odśnieży')
+      : jest('mgla')
+        ? tr('Mgła: syrena przydaje się bardziej niż ster')
+        : jest('wichura')
+          ? t.sail
+            ? tr('Wichura: mniej żagla, więcej życia')
+            : tr('Wichura: kapelusze zostają w kabinie')
+          : jest('flauta') && t.sail
+            ? tr('Flauta: wiosła to też sport')
+            : ''
+  if (!zdanie) return null
+  const wolniej = Math.round((1 - seaAt(morze, t, s.x, s.y, czas).pace) * 100)
+  const powod = powody(['statek'], land, czas)[0]?.id ?? 'wichura'
+  return {ikona: zjawisko(powod).ikona, tekst: wolniej >= 5 ? `${zdanie}. ${tr('Wolniej o {n}%', {n: wolniej})}` : zdanie}
+})
+
 // --- Bak ---
 
 const ikona = computed(() => (typ.value?.fuel === 'prad' ? 'trakcja' : typ.value?.fuel === 'wodor' ? 'woda' : 'dystrybutor'))
@@ -71,12 +116,12 @@ function wstecz(e: PointerEvent, trzyma: boolean): void {
 <template>
   <section v-if="typ && info" class="pulpit statek" :aria-label="tr('Mostek')">
     <Podpowiedzi class="teraz-mozna" :bez="['statekwysiadz']" :nigdy="uklad.ciasno ? ['statekwysiadz'] : []" />
+    <p v-if="komunikat && !ui.panel" class="komunikat szklo"><Ikona :znak="komunikat.ikona" /> {{ komunikat.tekst }}</p>
     <div class="blat">
       <button type="button" class="tabliczka" :title="tr('Papiery statku')" @click="openPanel({kind: 'statek', id: rejs.id})">
         {{ info.name }}
         <small v-if="info.guests"><Ikona znak="ludzie" /> {{ info.guests.n }}</small>
         <small v-if="info.cargo"><Ikona znak="towary" /> {{ info.cargo.n }}</small>
-        <small v-if="rejs.ice" class="lod">{{ tr('lód') }}</small>
       </button>
 
       <div class="predkosc" role="img" :aria-label="tr('Prędkość {n} {n|węzeł|węzły|węzłów}', {n: predkosc})">
@@ -100,10 +145,10 @@ function wstecz(e: PointerEvent, trzyma: boolean): void {
           <path class="tarcza" d="M-20-47h40L47-20v40L20 47h-40L-47 20v-40z" />
           <g :transform="`rotate(${stopnie(rejs.wind)})`" class="skad">
             <path v-if="typ.sail" :d="klin" :fill="wNos ? '#ff6f55' : '#ff6f55'" :fill-opacity="wNos ? 0.75 : 0.28" />
-            <path :d="`M0-24 ${7 + rejs.force * 5}-45h-${14 + rejs.force * 10}z`" fill="#fff" />
-            <path v-if="rejs.force > 0.35" d="M0-15 7-27H-7z" fill="#fff" fill-opacity=".75" />
+            <path :d="`M0-19 ${7 + rejs.force * 5}-38h-${14 + rejs.force * 10}z`" fill="#fff" />
+            <path v-if="rejs.force > 0.35" d="M0-12 6-21H-6z" fill="#fff" fill-opacity=".75" />
           </g>
-          <path d="M0-22C8-12 9 4 7 19H-7C-9 4-8-12 0-22z" fill="#c99a5f" stroke="#14233f" stroke-width="2" />
+          <path d="M0-17C7-9 8 3 6 16H-6C-8 3-7-9 0-17z" fill="#c99a5f" stroke="#14233f" stroke-width="2" />
           <g v-if="typ.sail" :transform="`translate(0 -4) rotate(${bom})`">
             <path
               :d="`M0 0Q${-Math.sign(rejs.wind) * 8 * rejs.sail} 12 0 25`"
@@ -202,7 +247,7 @@ function wstecz(e: PointerEvent, trzyma: boolean): void {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
-  gap: 40px;
+  gap: 12px;
   width: max-content;
   max-width: calc(var(--wolne) - 24px);
   translate: -50%;
@@ -213,8 +258,20 @@ function wstecz(e: PointerEvent, trzyma: boolean): void {
   max-width: 100%;
 }
 
+.komunikat {
+  --ikona: 19px;
+  --faza: 7px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  font: 700 18px/1.05 var(--napis);
+}
+
 .blat {
   position: relative;
+  /* Zegary wystają z deski o tyle */
+  margin-top: 36px;
   display: flex;
   align-items: center;
   gap: 16px;
@@ -244,12 +301,12 @@ function wstecz(e: PointerEvent, trzyma: boolean): void {
   --ikona: 15px;
   position: absolute;
   z-index: 1;
-  bottom: calc(100% - 12px);
-  left: 50%;
+  right: 18px;
+  bottom: calc(100% - 10px);
   display: flex;
   align-items: center;
   gap: 10px;
-  max-width: 56%;
+  max-width: 52%;
   height: 32px;
   padding: 0 16px;
   overflow: clip;
@@ -265,7 +322,6 @@ function wstecz(e: PointerEvent, trzyma: boolean): void {
   text-overflow: ellipsis;
   white-space: nowrap;
   pointer-events: auto;
-  translate: -50%;
 }
 
 .tabliczka small {
@@ -273,12 +329,6 @@ function wstecz(e: PointerEvent, trzyma: boolean): void {
   align-items: center;
   gap: 4px;
   font: 760 17px/1 var(--napis);
-}
-
-.tabliczka .lod {
-  padding: 3px 7px;
-  background: #e4f5fb;
-  color: #24447c;
 }
 
 /* --- Zegary wystają z deski --- */
@@ -536,6 +586,7 @@ svg {
 }
 
 .ciasno .blat {
+  margin: 0;
   display: grid;
   grid-template-columns: auto auto auto;
   align-items: end;
@@ -554,7 +605,11 @@ svg {
   position: static;
   grid-column: 1 / -1;
   max-width: 100%;
-  translate: none;
+}
+
+.ciasno .komunikat {
+  max-width: 62vw;
+  font-size: 16px;
 }
 
 .ciasno .predkosc {
