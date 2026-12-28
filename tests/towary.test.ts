@@ -66,7 +66,8 @@ describe('towary', () => {
         if (g.game.tick % 300) return
         const slot = Math.floor(g.game.time / ORDER_SLOT_MS)
         const card = ordersAt(g.game, p, line.a).find(o => o.kind === 'towar')
-        if (card) expect(say(card.task)).toContain(`Drewno kupi ${line.b.name}`)
+        // Zaraz po odjeździe peron bywa pusty i wtedy tablica proponuje towar od okolicznych
+        if (card) expect(say(card.task)).toContain(card.goods ? `kupi ${line.b.name}` : `Drewno kupi ${line.b.name}`)
         windows.set(slot, windows.get(slot) || card !== undefined)
       })
       expect([...windows.values()].filter(Boolean).length).toBeGreaterThanOrEqual(windows.size - 1)

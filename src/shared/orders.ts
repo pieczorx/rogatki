@@ -1,3 +1,4 @@
+import type {Goods} from './catalog/types.ts'
 import type {FindGroup} from './finds.ts'
 import type {Msg} from './i18n/tlumacz.ts'
 
@@ -33,6 +34,8 @@ export interface Order {
   place?: {x: number; y: number; name: string}
   town?: number
   group?: FindGroup
+  /** Towar, który okoliczni przywiozą na peron, gdy ktoś weźmie kartkę */
+  goods?: Goods
   /** Stacja, na której czeka teściowa */
   from?: number
   /** Teściowa już siedzi w pociągu */

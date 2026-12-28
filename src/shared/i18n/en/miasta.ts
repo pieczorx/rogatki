@@ -134,6 +134,8 @@ export default {
 
   // --- Tablica zleceń ---
   'Dostarcz {n} sztuk towaru. {towar} kupi {stacja}.': 'Deliver {n} units of goods. {towar}: {stacja} is buying.',
+  'Weź kartkę, a towar przywiozą na peron: {gdzie}. Do wagonu towarowego załaduje się sam.':
+    'Take the job and the goods will be brought to the platform: {gdzie}. They load themselves into a freight wagon.',
 
   // --- Odpowiedzi serwera ---
   'Nowy burmistrz najpierw uczy się starej nazwy. Zmienisz ją za {czas}.':

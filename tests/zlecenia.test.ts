@@ -5,6 +5,7 @@ import {bump} from '../src/server/sim/crossings.ts'
 import type {Player} from '../src/server/types.ts'
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {DAY_MS} from '../src/shared/climate.ts'
+import {VILLAGE_GOODS} from '../src/shared/handel.ts'
 import {type Order, ORDER_SLOT_MS, type OrderKind} from '../src/shared/orders.ts'
 import {buyFirst, firstLine, type Line, TestGame} from './pomoc.ts'
 
@@ -82,6 +83,32 @@ describe('zlecenia', () => {
     // Mebli nikt tu nie kupi, gdy wszystkie przystanki stoją w jednej miejscowości
     line.a.town = line.b.town
     expect(wisialo().has('towar')).toBe(false)
+  })
+
+  it('na linii bez tartaku towar przywożą okoliczni, gdy ktoś weźmie kartkę, a branie i porzucanie go nie mnoży', () => {
+    p.level = 3
+    const t = buyFirst(g, p, line)
+    t.cars.push({type: VEHICLE_LIST.find(v => v.cargo)!.id})
+    for (let i = 0; i < 10; i++) {
+      g.game.time = g.now += ORDER_SLOT_MS
+      line.a.cargo = {}
+      const card = ordersAt(g.game, p, line.a).find(o => o.kind === 'towar')!
+      expect(card.place).toEqual({x: line.a.x, y: line.a.y, name: line.a.name})
+      expect(VILLAGE_GOODS.has(card.goods!)).toBe(true)
+      expect(say(card.task)).toContain(`kupi ${line.b.name}`)
+      expect(line.a.cargo).toEqual({})
+    }
+    const order = take('towar')
+    const goods = order.goods!
+    expect(line.a.cargo).toEqual({[goods]: order.need})
+    g.do(p, {t: 'porzuc-zlecenie', id: order.id})
+    // Kto wziął i porzucił, ten zastaje stertę, a nie obietnicę kolejnej
+    p.orderLog = []
+    const again = take('towar')
+    expect(again.goods).toBeUndefined()
+    expect(line.a.cargo).toEqual({[goods]: order.need})
+    g.do(p, {t: 'zatrudnij', train: t.id, stops: [line.a.id, line.b.id]})
+    expect(g.run((again.until - g.now) / 1000 - 1, () => p.stats.zlecenia === 1)).toBe(true)
   })
 
   it('goście weselni czekają na peronie i dojeżdżają na miejsce', () => {

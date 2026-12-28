@@ -1,7 +1,7 @@
 import {fare, RUN_SPEED} from '../../shared/balance.ts'
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
-import {isRegional} from '../../shared/handel.ts'
+import {isRegional, VILLAGE_GOODS} from '../../shared/handel.ts'
 import {DAY_MS, yearAt} from '../../shared/climate.ts'
 import type {FindGroup} from '../../shared/finds.ts'
 import {waterOf} from '../../shared/fish.ts'
@@ -47,10 +47,15 @@ interface Freight {
   /** Czego jest najwięcej i gdzie najbliżej to wezmą */
   goods: Goods
   to: Station
+  /** Nic jeszcze nie leży: przywiozą, gdy ktoś weźmie kartkę */
+  promised?: true
 }
 
+/** Tyle bez ociągania weźmie jedna wieś i zmieści jeden wagon w parę kursów */
+const PROMISED = 40
+
 /** Najbliższy przystanek z towarem, na który ktoś przy tych torach czeka. Bez wagonu towarowego nie ma o czym mówić. */
-function freightFor(g: Game, p: Player, s: Station, fleet: readonly Train[]): Freight | null {
+function freightFor(g: Game, p: Player, s: Station, fleet: readonly Train[], random: Random): Freight | null {
   const cars = fleet.flatMap(t => t.cars).filter(car => vehicle(car.type).cargo)
   if (!cars.length) return null
   const home = g.network.component(s.layer, s.x, s.y)
@@ -74,7 +79,13 @@ function freightFor(g: Game, p: Player, s: Station, fleet: readonly Train[]): Fr
     }
     if (top) return {from, lies, ...top}
   }
-  return null
+  // Większość linii łączy wsie, a nie tartaki. Tam towar zwożą okoliczni, ale tylko taki, który ktoś na końcu kupi.
+  if (s.town === null) return null
+  const offers = [...VILLAGE_GOODS].flatMap(goods => {
+    const to = linked.find(o => o !== s && willBuy(g, o, goods, s, p))
+    return to ? [{goods, to}] : []
+  })
+  return offers.length ? {from: s, lies: PROMISED, promised: true, ...pick(offers, random)} : null
 }
 
 /** Własny magazyn bierze towar krain za darmo, więc nikt go tam nie „kupi” */
@@ -147,11 +158,11 @@ export function ordersAt(g: Game, p: Player, s: Station): Order[] {
         })
       })
   }
-  const freight = freightFor(g, p, s, fleet)
+  const freight = freightFor(g, p, s, fleet, sequence(hash(s.id, slot, g.world.gen.seed + 1)))
   const haul =
     freight &&
     (() => {
-      const {from, lies, goods, to} = freight
+      const {from, lies, goods, to, promised} = freight
       // Nie więcej, niż już leży na peronie: na tartak nikt nie będzie czekał z zegarkiem w ręku
       const need = Math.round(clamp(12 + level * 4, 5, Math.min(120, lies)))
       const f = FLAVORS.towar
@@ -165,9 +176,11 @@ export function ordersAt(g: Game, p: Player, s: Station): Order[] {
         }),
         joke: f.joke,
         need,
-        reward: 150 + need * 9,
+        // Przywieziony towar jest za darmo, a drugi raz zarabia się na nim przy sprzedaży
+        reward: promised ? 100 + need * 5 : 150 + need * 9,
         time: 16 * MINUTE,
-        place: {x: from.x, y: from.y, name: from.name}
+        place: {x: from.x, y: from.y, name: from.name},
+        ...(promised && {goods})
       })
     })
   // Kto stoi przy stercie towaru i ma go czym zawieźć, ten zawsze widzi, dokąd
@@ -320,6 +333,12 @@ export function takeOrder(g: Game, p: Player, stationId: number, id: string): vo
   if (order.kind === 'goscie') {
     // Goście już stoją na peronie, bo inaczej trzeba by na nich czekać godzinę
     s.waiting[order.town!] = (s.waiting[order.town!] ?? 0) + order.need
+    g.stationsChanged.add(s)
+    g.world.touch('stacja', s)
+  }
+  if (order.goods) {
+    // Najwyżej tyle, ile chce kartka: inaczej branie i porzucanie usypałoby darmową górę
+    s.cargo[order.goods] = Math.max(s.cargo[order.goods] ?? 0, order.need)
     g.stationsChanged.add(s)
     g.world.touch('stacja', s)
   }

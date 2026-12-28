@@ -41,7 +41,9 @@ const skarb = (o: Order) => (o.group ? FIND_IDS.find(id => FINDS[id].group === o
 /** Kto jeszcze nic nie woził, nie wie, że towar leży na peronie i że wagon ładuje się sam */
 const skadTowar = (o: Order): string | null =>
   o.kind === 'towar' && o.place && !ui.me?.stats.towary
-    ? tr('Towar leży na peronie: {gdzie}. Stań tam wagonem towarowym, załaduje się sam.', {gdzie: o.place.name})
+    ? o.goods && !o.until
+      ? tr('Weź kartkę, a towar przywiozą na peron: {gdzie}. Do wagonu towarowego załaduje się sam.', {gdzie: o.place.name})
+      : tr('Towar leży na peronie: {gdzie}. Stań tam wagonem towarowym, załaduje się sam.', {gdzie: o.place.name})
     : null
 
 const oferty = ref<Order[] | null>(null)
