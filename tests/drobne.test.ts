@@ -4,6 +4,7 @@ import {nameCost, NAME_FREE_MS, NAME_PAUSE} from '../src/shared/nazwy.ts'
 import {buildingType} from '../src/shared/catalog/buildings.ts'
 import {vulgar} from '../src/shared/slownictwo.ts'
 import {coords, splitCoords} from '../src/shared/wspolrzedne.ts'
+import {odKrawedzi, odsun, STRONY} from '../src/client/ui/zaslony.ts'
 import {firstLine, raise, TestGame} from './pomoc.ts'
 
 let g: TestGame
@@ -174,6 +175,42 @@ test('współrzędne w rozmowie da się kliknąć, a ułamki, ceny i listy zosta
       .map(k => k.text)
       .join('')
   ).toBe(text)
+})
+
+// --- Napisy świata a przyciski ---
+
+test('napis odsuwa się spod przycisków najkrótszą drogą i nie wychodzi za ekran', () => {
+  const [dol, gora, lewo, prawo] = STRONY
+  // Mapka w rogu, a pod nią dwa przyciski, jak na telefonie
+  const ekran = {
+    szer: 390,
+    wys: 844,
+    lista: [
+      {lewo: 282, gora: 12, prawo: 378, dol: 185},
+      {lewo: 282, gora: 194, prawo: 378, dol: 240}
+    ]
+  }
+  // Wolny napis nie rusza się wcale
+  for (const strona of STRONY) expect(odsun(100, 100, 60, 20, strona, ekran)).toBe(0)
+  // W dół aż pod oba przyciski, bo szpara między nimi jest za wąska
+  expect(odsun(300, 170, 60, 20, dol, ekran)).toBe(240 + 20 - 170)
+  expect(odsun(300, 170, 60, 20, lewo, ekran)).toBe(300 + 60 - 282)
+  expect(odsun(300, 170, 60, 20, gora, ekran)).toBe(Infinity)
+  expect(odsun(300, 170, 60, 20, prawo, ekran)).toBe(Infinity)
+  // Przy krawędzi przycisku droga rośnie od zera, więc napis nie skacze, gdy ktoś idzie
+  expect(odsun(300, 259, 60, 20, dol, ekran)).toBe(1)
+  expect(odsun(300, 260, 60, 20, dol, ekran)).toBe(0)
+})
+
+test('tablica z nazwą cofa się od krawędzi, a wychodzi z ekranu płynnie, za swoim miejscem', () => {
+  expect(odKrawedzi(200, 100, 390)).toBe(0)
+  expect(odKrawedzi(350, 100, 390)).toBe(-60)
+  expect(odKrawedzi(30, 100, 390)).toBe(70)
+  // Miejsce już za ekranem: napis goni je i dochodzi do niego dokładnie wtedy, gdy oboje znikają
+  expect(odKrawedzi(440, 100, 390)).toBe(-50)
+  expect(odKrawedzi(490, 100, 390) + 0).toBe(0)
+  // Szerszy od ekranu nie ma dokąd się cofnąć
+  expect(odKrawedzi(10, 250, 390)).toBe(0)
 })
 
 // --- Kompas ---
