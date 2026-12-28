@@ -279,7 +279,8 @@ export function hitPeople(g: Game, a: Auto, x: number, y: number, v: number, by:
   const [dx, dy] = [a.x - x, a.y - y]
   const long = dx * dx + dy * dy
   for (const p of walkersNear(g, a.x, a.y, 1.5)) {
-    if (p === spare || p.auto !== null) continue
+    // Kto dopiero co wrócił ze szpitala, przez tego się przejeżdża, więc nie ma i za co ścigać
+    if (p === spare || p.auto !== null || g.sessions.get(p.id)!.safeUntil > g.time) continue
     const t = long ? clamp(((p.x - x) * dx + (p.y - y) * dy) / long, 0, 1) : 0
     if (Math.hypot(p.x - x - dx * t, p.y - y - dy * t) > AUTO_RADIUS + 0.12 || onZebra(g.world, p.x, p.y)) continue
     runOver(g, p, a.angle, v)
@@ -626,9 +627,22 @@ function stepStreet(g: Game): void {
   }
 }
 
+/** Kogo z auta wyrzucił wypadek, tego nie może ciągnąć za sobą następny kierowca */
+function stepCrews(g: Game): void {
+  const {crew, wheels, street} = fleetOf(g)
+  for (const [id, all] of crew) {
+    for (const p of all) if (p.auto !== id) all.delete(p)
+    if (!all.size) crew.delete(id)
+    if (wheels.get(id)?.player.auto === id) continue
+    const a = g.world.autos.get(id)
+    if (wheels.delete(id) && a && g.world.road(Math.floor(a.x), Math.floor(a.y))) street.set(id, g.time + STREET_MS)
+  }
+}
+
 /** Co takt: auta bez gracza (policja, kurierzy) jadą dalej */
 export function stepAutos(g: Game, dt: number): void {
   const f = fleetOf(g)
+  stepCrews(g)
   if (f.trips.size) stepTrips(g, dt)
   if (f.pumps.size && g.tick % PUMP_TICKS === 0) stepPumps(g)
   if (g.tick % 50 === 0) stepStreet(g)

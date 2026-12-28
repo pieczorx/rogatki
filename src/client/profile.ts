@@ -46,6 +46,8 @@ interface Profile {
   music: number
   /** Cienie i woda w wyższej jakości; null = gra dobiera sama */
   quality: 'niska' | 'wysoka' | null
+  /** Bez krwi po potrąceniu zostają konfetti i pierze */
+  blood: boolean
 }
 
 function read(): Profile {
@@ -61,7 +63,8 @@ function read(): Profile {
     look: saved.look ? cleanLook(saved.look) : {...DEFAULT_LOOK, ...randomLook()},
     sound: volume(saved.sound, 0.7),
     music: volume(saved.music, 0.35),
-    quality: saved.quality === 'niska' || saved.quality === 'wysoka' ? saved.quality : null
+    quality: saved.quality === 'niska' || saved.quality === 'wysoka' ? saved.quality : null,
+    blood: saved.blood !== false
   }
 }
 

@@ -1,6 +1,7 @@
 import {beforeEach, describe, expect, it} from 'vitest'
 import type {Player} from '../src/server/types.ts'
 import {GIFTS_A_DAY, RUN_SPEED} from '../src/shared/balance.ts'
+import {GEARS} from '../src/shared/characters.ts'
 import {SEASON_MS, SEASONS, type Season} from '../src/shared/climate.ts'
 import {FIND_IDS, FIND_MS, findAt, findOf, findsIn, type FindGroup, type FindSpot} from '../src/shared/finds.ts'
 import {RACE_NOTICE_MS} from '../src/shared/races.ts'
@@ -168,10 +169,11 @@ describe('pojazdy osobiste', () => {
       }
       return p.x - from
     }
-    const bike = walk(RUN_SPEED * 1.6, 2.5)
-    expect(bike).toBeCloseTo(RUN_SPEED * 1.6 * 2.5, 1)
+    const ride = RUN_SPEED * GEARS.rower.speed
+    const bike = walk(ride, 2.5)
+    expect(bike).toBeCloseTo(ride * 2.5, 1)
     g.do(p, {t: 'pojazd', gear: null})
-    expect(walk(RUN_SPEED * 1.6, 2.5)).toBeLessThan(bike)
+    expect(walk(ride, 2.5)).toBeLessThan(bike)
   })
 
   it('sanki jeżdżą tylko po śniegu', () => {

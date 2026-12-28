@@ -1,12 +1,13 @@
 import {type Camera, Frustum, Matrix4, Sphere} from 'three'
 import {ANIMAL_IDS, FUR_COUNT, type GestureId, type GlassesId, type HatId, type Look, type OutfitId} from '../../../shared/characters.ts'
 import {countDirs, DX, DY} from '../../../shared/geo.ts'
+import {poseAt} from '../../../shared/motion.ts'
 import {hash, pick, sequence} from '../../../shared/random.ts'
 import {isWater} from '../../../shared/worldgen.ts'
 import {world} from '../../world.ts'
 import {env} from '../env.ts'
 import {levelOf} from '../line.ts'
-import {Actor, type Doing} from './actor.ts'
+import {Actor, BODY, type Doing} from './actor.ts'
 import type {Block, Cast} from './cast.ts'
 import {known} from './figure.ts'
 import type {Wait} from './moves.ts'
@@ -14,10 +15,12 @@ import {footing} from '../streets.ts'
 import {type Corner, exits, pointOf, same} from './pavement.ts'
 import {cases, put} from './things.ts'
 
-const {hypot, max, min, atan2, PI, exp, floor, abs} = Math
+const {hypot, max, min, atan2, PI, exp, floor, abs, sin, cos} = Math
 
 /** Wysokość peronu nad torem */
 const PLATFORM = 0.17
+/** Rozmówcy stoją o tyle od siebie */
+const CHAT = 0.46 * BODY
 
 /** Zwykli podróżni: bez semaforów na głowach, za to z teczką i kapeluszem */
 const HATS_WARM: HatId[] = [
@@ -90,6 +93,8 @@ interface Passer extends Person {
   pace: number
   pause: number
   heights: number[]
+  /** Stoi przed torami i patrzy, czy coś jedzie */
+  wary: boolean
 }
 
 const PLAN: Wait[] = [
@@ -112,8 +117,20 @@ const PAUSES: Wait[] = ['telefon', 'zegarek', 'stoi', 'kawa', 'wyglada']
 
 const streets = (x: number, y: number): number => {
   const mask = world.road(x, y)
-  if (!mask || world.rail(x, y) || world.tram(x, y) || isWater(world.kind(x, y)) || !world.townAt(x, y)) return 0
+  if (!mask || world.tram(x, y) || isWater(world.kind(x, y)) || !world.townAt(x, y)) return 0
   return mask
+}
+
+/** Pociąg, który zaraz będzie na tym przejeździe */
+function rushing(x: number, y: number): boolean {
+  for (const t of world.moving.values()) {
+    if (t.motion.v < 0.4) continue
+    const p = poseAt(t.motion, t.lag)
+    const [dx, dy] = [x + 0.5 - p.x, y + 0.5 - p.y]
+    const ahead = dx * cos(p.angle) + dy * sin(p.angle)
+    if (ahead > -7 && ahead < 1 + t.motion.v * 2.4 && abs(dy * cos(p.angle) - dx * sin(p.angle)) < 2) return true
+  }
+  return false
 }
 
 /** Ludzie bez nazwisk: czekający na peronach i przechodnie na chodnikach. Istnieją tylko na ekranie. */
@@ -142,6 +159,9 @@ export class Crowd {
   readonly #ball = new Sphere()
   #camera: Camera | null = null
   readonly #eye = {x: 0, y: 99, z: 0}
+  #big = 1
+  /** Pociąg trafił przechodnia: kto patrzy w telefon, ten nie patrzy na tory */
+  hit: (look: Look, at: Doing, yaw: number, angle: number, v: number, train: number) => void = () => {}
 
   constructor(cast: Cast) {
     this.#cast = cast
@@ -158,7 +178,7 @@ export class Crowd {
   /** `margin` to promień okolicy, która jeszcze się liczy: tuż za kadrem też chodzą ludzie */
   sees(x: number, y: number, z: number, margin = 0.8): boolean {
     if (!this.#camera) return true
-    this.#ball.center.set(x, y + 0.3, z)
+    this.#ball.center.set(x, y + 0.2, z)
     this.#ball.radius = margin
     return this.#frustum.intersectsSphere(this.#ball)
   }
@@ -192,7 +212,9 @@ export class Crowd {
     this.#eye.z = m[14]!
   }
 
-  update(dt: number, focusX: number, focusY: number): void {
+  /** `big`: z daleka wszyscy trochę rosną, żeby tłum nie zamienił się w kropki */
+  update(dt: number, focusX: number, focusY: number, big: number): void {
+    this.#big = big
     this.#frame++
     this.#builds = this.#frame % 2
     // Wczytywanie okolicy szarpie przez chwilę i nie świadczy o komputerze
@@ -254,7 +276,7 @@ export class Crowd {
       return
     }
     const far = this.far(d.x, d.y, d.z)
-    d.scale = p.scale * (0.9 + (actor.seed % 7) * 0.025)
+    d.scale = p.scale * (0.9 + (actor.seed % 7) * 0.025) * this.#big
     d.far = far > 32
     d.lite = far > this.detail
     this.#cast.dim = far > this.shade
@@ -313,8 +335,8 @@ export class Crowd {
         const mate = wait === 'slucha' ? list[i - 1] : undefined
         if (mate) {
           // Rozmówcy stoją obok siebie i twarzą do siebie
-          p.doing.x = mate.doing.x + ax * 0.24
-          p.doing.z = mate.doing.z + ay * 0.24
+          p.doing.x = mate.doing.x + ax * CHAT
+          p.doing.z = mate.doing.z + ay * CHAT
           p.doing.yaw = atan2(-ax, -ay)
           mate.doing.yaw = atan2(ax, ay)
           p.actor.yaw = p.doing.yaw
@@ -355,7 +377,7 @@ export class Crowd {
           dt,
           p.case === null || p.leaving
             ? undefined
-            : () => put(this.#cast, cases[p.case!]!(), {x: p.doing.x, y, z: p.doing.z, yaw: p.actor.yaw, scale: p.scale})
+            : () => put(this.#cast, cases[p.case!]!(), {x: p.doing.x, y, z: p.doing.z, yaw: p.actor.yaw, scale: p.scale * BODY * this.#big})
         )
       }
       if (this.sees(s.x, y, s.y, 3)) total += list.length
@@ -451,8 +473,9 @@ export class Crowd {
     if (!p) return null
     p.at = p.from = at
     p.to = pointOf(at, mask)
-    p.pace = 0.42 + this.#random() * 0.34
+    p.pace = 0.34 + this.#random() * 0.28
     p.pause = 0
+    p.wary = false
     p.heights = this.#height(at)
     ;[p.doing.x, p.doing.z] = p.to
     this.#next(p)
@@ -485,6 +508,7 @@ export class Crowd {
     }
     p.from = p.at
     p.at = best
+    p.wary = world.rail(best.x, best.y) !== 0 && world.rail(p.from.x, p.from.y) === 0 && p.actor.seed % 9 !== 0
     const mask = streets(best.x, best.y)
     // Każdy trzyma się trochę innego pasa chodnika
     const lane = ((p.actor.seed % 5) - 2) * 0.012
@@ -493,12 +517,29 @@ export class Crowd {
     if (best.x !== p.from.x || best.y !== p.from.y) p.heights = this.#height(best)
   }
 
+  #dodge(p: Passer): void {
+    const {doing: d, actor} = p
+    for (const [id, t] of world.moving) {
+      if (t.motion.v < 1.5) continue
+      const at = poseAt(t.motion, t.lag)
+      if (hypot(at.x - d.x, at.y - d.z) > 0.3) continue
+      this.hit((p.cold ? COLD : WARM)[p.kind]!, d, actor.yaw, at.angle, t.motion.v, id)
+      p.leaving = true
+      p.scale = 0
+      return
+    }
+  }
+
   #step(p: Passer, dt: number): void {
     const d = p.doing
-    if (p.pause > 0) {
+    if (p.wary && rushing(p.at.x, p.at.y)) {
+      d.speed = 0
+      d.wait = 'wyglada'
+    } else if (p.pause > 0) {
       p.pause -= dt
       d.speed = 0
     } else {
+      p.wary = false
       const dx = p.to[0] - d.x
       const dz = p.to[1] - d.z
       const left = hypot(dx, dz)
@@ -523,6 +564,7 @@ export class Crowd {
     }
     const tx = floor(d.x)
     const ty = floor(d.z)
+    if (world.rail(tx, ty)) this.#dodge(p)
     // Wysokość liczymy z pola, na którym się stoi, a sąsiednie pola spotykają się w połowie drogi
     const h = tx === p.at.x && ty === p.at.y ? p.heights : this.#height({...p.at, x: tx, y: ty})
     const u = d.x - tx - 0.5

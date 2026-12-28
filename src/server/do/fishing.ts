@@ -47,6 +47,7 @@ function bait(g: Game, c: Cast): void {
 
 export function cast(g: Game, p: Player): {x: number; y: number} {
   if (p.riding !== null) refuse('Z pociągu ryby nie biorą')
+  if (g.canSwim(p.x, p.y)) refuse('Najpierw na brzeg. Ryby już się śmieją.')
   const spot = waterNear((x, y) => g.world.kind(x, y), p.x, p.y) ?? refuse('Tu nie ma wody')
   if (g.casts.has(p.id)) reel(g, p)
   const wait = traitOf(p.items, g.sessions.get(p.id)?.buffs ?? {}, 'branie', g.time)

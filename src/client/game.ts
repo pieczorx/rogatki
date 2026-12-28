@@ -1,5 +1,5 @@
 import {watch} from 'vue'
-import {canUse, hornRange, REACH, RUN_SPEED, SHOUT_RANGE, type Tool, TOOL_LEVEL, WALK_SPEED, zl} from '../shared/balance.ts'
+import {canUse, hornRange, REACH, RUN_SPEED, SHOUT_RANGE, SWIM_SPEED, type Tool, TOOL_LEVEL, WALK_SPEED, zl} from '../shared/balance.ts'
 import {chunkAt, DX, DY, type Point, tileKey} from '../shared/geo.ts'
 import {brakingDistance, headTile, type Motion} from '../shared/motion.ts'
 import type {Action, Effect, StationInfo, TrainInfo} from '../shared/protocol.ts'
@@ -9,7 +9,7 @@ import {type Ahead, facesDeadEnd, lookAhead} from './ahead.ts'
 import type {Cecha} from './cechy/cecha.ts'
 import {noweCechy} from './cechy/index.ts'
 import {Build, stationAt} from './build.ts'
-import {FirstPerson, PACE, type Seat, shortest, underRock, type View} from './eyes.ts'
+import {FirstPerson, type Seat, shortest, underRock, type View} from './eyes.ts'
 import {Fun} from './fun.ts'
 import {Controls} from './input/controls.ts'
 import {pad} from './input/pad.ts'
@@ -29,6 +29,7 @@ import {Sounds} from './sounds.ts'
 import {act, actions, type BuildTool, openPanel, type Prompt, serverNow, toast, ui, useTool, wheel} from './state.ts'
 import {stepBy, Stroll} from './walk.ts'
 import {world} from './world.ts'
+import {crash} from './wypadek.ts'
 
 const HORNS = ['TUUU!', 'TUT TUT!', 'TRĄBIĘ!', 'ZJEŻDŻAJ!', 'TU-TUUU!']
 
@@ -171,8 +172,8 @@ export class Play {
     actions.rotate = by => this.#rotate(by)
     actions.zoom = by => this.#zoom(by)
     actions.eyes = () => this.#nextView()
-    actions.lookAt = (x, y) => {
-      this.#look = {x, y, until: performance.now() + 6000}
+    actions.lookAt = (x, y, ms = 6000) => {
+      this.#look = {x, y, until: performance.now() + ms}
     }
 
     window.addEventListener('resize', () => this.#stage.resize())
@@ -291,24 +292,25 @@ export class Play {
       this.#self.moving = false
       return
     }
-    dt *= this.#fun.pace
     const len = Math.hypot(move.x, move.y)
     const {x, y} = this.#self
+    const wet = world.swims(x, y)
+    // Hulajnoga nie pływa, ale przyspieszałaby jeszcze przez chwilę, zanim serwer ją schowa
+    if (!wet) dt *= this.#fun.pace
     if (len > 0.05) {
       this.#stroll.stop()
       const cos = Math.cos(this.#stage.turned)
       const sin = Math.sin(this.#stage.turned)
-      const inside = this.#eyes.on
-      const speed = (move.run ? (inside ? PACE.run : RUN_SPEED) : (inside ? PACE.walk : WALK_SPEED) * Math.max(0.5, len)) * dt
+      const speed = (wet ? SWIM_SPEED : move.run ? RUN_SPEED : WALK_SPEED * Math.max(0.5, len)) * dt
       stepBy(this.#self, ((move.x * cos + move.y * sin) / len) * speed, ((move.y * cos - move.x * sin) / len) * speed)
-      this.#self.run = move.run
+      this.#self.run = move.run && !wet
       this.#look = null
     } else if (this.#stroll.active) {
-      this.#self.run = this.#stroll.step(this.#self, this.#eyes.on ? dt * 0.7 : dt)
+      this.#self.run = this.#stroll.step(this.#self, dt)
       if (this.#eyes.on) this.#eyes.face(Math.atan2(this.#self.y - y, this.#self.x - x), dt)
     }
     this.#self.moving = Math.hypot(this.#self.x - x, this.#self.y - y) > dt * 0.4
-    if (this.#self.moving) this.#sounds.step(this.#eyes.on ? dt * 0.75 : dt, this.#self)
+    if (this.#self.moving && !wet) this.#sounds.step(dt, this.#self)
     const now = performance.now()
     if (now - this.#sentAt < 100 || (this.#sent.x === this.#self.x && this.#sent.y === this.#self.y)) return
     this.#sentAt = now
@@ -657,14 +659,14 @@ export class Play {
         this.#floats.add(w.x, 0, w.y, e.text, 'krzyk', {
           life: 1.7,
           rise: 0.15,
-          follow: () => ({x: w.x, y: world.ground(w.x, w.y) + 1.55, z: w.y})
+          follow: () => ({x: w.x, y: world.ground(w.x, w.y) + 1.1, z: w.y})
         })
     } else if (e.t === 'awans') {
       const w = world.players.get(e.player)
       if (!w) return
       const h = world.ground(w.x, w.y)
-      this.#floats.add(w.x, h + 1.6, w.y, `POZIOM ${e.level}!`, 'zarobek', {size: 1.5, life: 3, rise: 1.3})
-      this.#puffs.burst(w.x, h + 1.2, w.y, 34, 2.2, ['#d8322a', '#f7f5ee', '#f6c915', '#1f8f5f', '#3f9fc7'], {
+      this.#floats.add(w.x, h + 1.2, w.y, `POZIOM ${e.level}!`, 'zarobek', {size: 1.5, life: 3, rise: 1.3})
+      this.#puffs.burst(w.x, h + 0.8, w.y, 34, 2.2, ['#d8322a', '#f7f5ee', '#f6c915', '#1f8f5f', '#3f9fc7'], {
         size: 0.12,
         grow: 1,
         vy: 4.6,
@@ -797,7 +799,8 @@ export class Play {
       me.x = x
       me.y = y
     }
-    world.forgetFar(x, y)
+    // Własny wypadek ogląda się z daleka od domu, w którym postać już stoi
+    if (!crash.on) world.forgetFar(x, y)
     const prompts = this.#offers()
     const key = (list: Prompt[]): string => list.map(p => p.id + p.text).join('|')
     if (key(prompts) !== key(ui.prompts)) {

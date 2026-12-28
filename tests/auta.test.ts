@@ -1,7 +1,8 @@
 import {beforeAll, describe, expect, it} from 'vitest'
 import {accuse, chasesOf, drawFate, ESCAPE_ODDS, noticeOdds, stepPolice} from '../src/server/sim/policja.ts'
-import {dispatchAuto, fleetOf, getIn, own, parkingNear, steerAuto} from '../src/server/sim/auta.ts'
+import {dispatchAuto, fleetOf, getIn, hitPeople, own, parkingNear, steerAuto} from '../src/server/sim/auta.ts'
 import {clearWay, driveRoute, nearestRoad} from '../src/server/sim/trasa.ts'
+import {runOver} from '../src/server/sim/wypadki.ts'
 import {Store} from '../src/server/store.ts'
 import type {Auto, Building, Player} from '../src/server/types.ts'
 import {AUTO_LIST, autoType} from '../src/shared/catalog/auta.ts'
@@ -662,6 +663,23 @@ describe('policja', () => {
     expect(victim.stats.rozjechany).toBe(1)
     expect(p.wanted?.crime).toBe('potracenie')
   })
+
+  it('za przejechanie kogoś pod ochroną nikt nie goni, bo nic się nie stało', () => {
+    const {g, p, road} = start()
+    const line = straight(g, road)
+    const a = put(g, p.id, line.from)
+    g.world.moveAuto(a, line.from.x + 0.5, line.from.y + 0.5)
+    const victim = g.join('pieszy')
+    g.run(9)
+    g.game.sessions.get(victim.id)!.safeUntil = g.game.time + 5000
+    ;[victim.x, victim.y] = [a.x, a.y]
+    hitPeople(g.game, a, a.x, a.y, 6, p)
+    expect(victim.stats.rozjechany ?? 0).toBe(0)
+    expect(p.wanted ?? null).toBeNull()
+    g.game.sessions.get(victim.id)!.safeUntil = 0
+    hitPeople(g.game, a, a.x, a.y, 6, p)
+    expect(p.wanted?.crime).toBe('potracenie')
+  })
 })
 
 describe('auta bez gracza', () => {
@@ -722,6 +740,26 @@ describe('auta bez gracza', () => {
     expect(g.run(40, () => d.state === 'czeka')).toBe(true)
     expect(Math.hypot(van()!.x - d.x, van()!.y - d.y)).toBeLessThan(7)
     expect(g.run(40, () => van() === undefined)).toBe(true)
+  })
+
+  it('rozjechany w aucie nie jeździ potem w bagażniku następnego kierowcy', () => {
+    const {g, p, road} = start()
+    const a = put(g, p.id, road)
+    seat(g, p, a)
+    runOver(g.game, p, 0, 5)
+    expect(p.auto).toBeNull()
+    g.run(1)
+    expect(fleetOf(g.game).crew.has(a.id)).toBe(false)
+    expect(fleetOf(g.game).wheels.has(a.id)).toBe(false)
+    const {x, y} = p
+    const line = straight(g, road)
+    g.world.moveAuto(a, line.from.x + 0.5, line.from.y + 0.5)
+    a.angle = line.angle
+    const next = g.join('następny')
+    getIn(g.game, next, a)
+    drive(g, next, a, 2, () => ({gas: 1}))
+    expect(Math.hypot(next.x - line.from.x, next.y - line.from.y)).toBeGreaterThan(2)
+    expect([p.x, p.y]).toEqual([x, y])
   })
 
   it('porzucone na środku ulicy ląduje na poboczu', () => {

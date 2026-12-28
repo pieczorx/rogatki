@@ -34,6 +34,7 @@ import PulpitAuta from './PulpitAuta.vue'
 import Skroty from './Skroty.vue'
 import Stan from './Stan.vue'
 import {uklad} from './uklad.ts'
+import Wypadek from './Wypadek.vue'
 import Zabawa from './Zabawa.vue'
 import Zadania from './Zadania.vue'
 import Zegar from './Zegar.vue'
@@ -129,6 +130,7 @@ const odswiez = (): void => location.reload()
     <Czat />
     <Nagrody />
     <Zabawa />
+    <Wypadek />
 
     <Poscig />
     <Pulpit v-if="ui.drive" />

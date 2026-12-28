@@ -684,6 +684,20 @@ export const hatch = thing(c => {
   c.disc([0, 6.4, -16], [0, -0.45, -1], 10.4, 0.5, '#5d6674', {sides: 10})
 })
 
+/** Miejsce zerwania: czerwona skórka i kość jak z kreskówki, zwrócone do góry */
+export const stump = thing(c => {
+  c.as({gloss: 0.7}, () => c.ball([0, -0.2, 0], [3.5, 1.2, 3.5], '#c8141f', {sides: 8, rings: 3}))
+  c.limb(
+    [
+      {p: [0, 0, 0], r: 0.95},
+      {p: [0, 3.2, 0], r: 0.85}
+    ],
+    '#f1e8d4',
+    {sides: 6}
+  )
+  for (const x of [-0.85, 0.85]) c.ball([x, 3.6, 0], [1.15, 1.05, 1.1], '#fffaf0', {sides: 6, rings: 3})
+})
+
 /** Drobinki, które wyskakują i znikają: śnieżka, pomidor, chlapnięcia, łzy, nutki, Z-etki, gwiazdki */
 export const BITS = {
   sniezka: thing(c => c.ball([0, 0, 0], [3, 2.9, 3], '#f4f8ff', {sides: 7, rings: 5})),
@@ -807,6 +821,8 @@ export const BITS = {
       )
     )
   ),
+  /** Kropla po skoku do wody */
+  kropla: thing(c => c.as({gloss: 0.95, neon: 0.12}, () => c.ball([0, 0, 0], [1.3, 1.5, 1.3], '#d3f1fb', {sides: 5, rings: 3}))),
   /** Kłębek kurzu spod nóg */
   kurz: thing(c => c.ball([0, 0, 0], [2.4, 2.1, 2.4], '#d9cbb0', {sides: 6, rings: 4}))
 } as const

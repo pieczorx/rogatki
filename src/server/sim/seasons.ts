@@ -73,5 +73,8 @@ export function stepSeasons(g: Game): void {
   if (frozen === was.frozen) return
   was.frozen = frozen
   if (frozen) g.out.all('megafon', 'Lód trzyma. Przeręble w cenie wędki.')
-  else for (const {player: p} of g.sessions.values()) if (p.riding === null && !g.canStand(p.x, p.y)) rescue(g, p)
+  // Kto pływa w morzu, ten robi to z własnej woli
+  else
+    for (const s of g.sessions.values())
+      if (s.player.riding === null && !g.swimmers.has(s) && !g.canStand(s.player.x, s.player.y)) rescue(g, s.player)
 }

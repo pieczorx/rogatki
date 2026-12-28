@@ -181,8 +181,8 @@ export class Fun {
       const at = this.#where(e.player)?.()
       if (!at) return
       const h = world.ground(at.x, at.y)
-      floats.add(at.x, h + 1.7, at.y, e.text, 'zarobek', {size: 1.2, life: 3, rise: 1.2})
-      puffs.burst(at.x, h + 1.3, at.y, 30, 2, CHEERS, {size: 0.12, grow: 1, vy: 4.4, fall: 6, life: 1.7})
+      floats.add(at.x, h + 1.3, at.y, e.text, 'zarobek', {size: 1.2, life: 3, rise: 1.2})
+      puffs.burst(at.x, h + 0.9, at.y, 30, 2, CHEERS, {size: 0.12, grow: 1, vy: 4.4, fall: 6, life: 1.7})
       if (e.player === me) pad.wzor('wygrana')
     }
   }
@@ -223,7 +223,7 @@ export class Fun {
     const other = this.#other(x, y, GIFT_REACH - 0.4)
     if (other)
       add(`prezent${other.info.id}`, 'prezent', `Prezent: ${other.info.name}`, () => openPanel({kind: 'prezent', player: other.info.id}))
-    const water = this.#self.moving ? null : waterNear((tx, ty) => world.kind(tx, ty), x, y)
+    const water = this.#self.moving || world.swims(x, y) ? null : waterNear((tx, ty) => world.kind(tx, ty), x, y)
     if (water) {
       const ice = frozenAt(time) && water.water !== 'morze'
       add('lowisko', 'wedka', ice ? 'Wykuj przerębel' : 'Zarzuć wędkę', () => void castRod(ice))
