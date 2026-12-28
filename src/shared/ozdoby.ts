@@ -1,0 +1,90 @@
+import {buildingType} from './catalog/buildings.ts'
+import type {OzdobaType} from './catalog/ozdoby.ts'
+import {cleanName} from './characters.ts'
+import {dirsOf, DX, DY} from './geo.ts'
+import {cellsOf} from './obrys.ts'
+import {roadType} from './drogi.ts'
+import {isBuildable, isWater, type Terrain} from './worldgen.ts'
+import {plotAt, type Standing} from './ziemia.ts'
+
+/** Na tyle części dzieli się bok pola: drobiazg staje dokładnie w jednej z nich */
+export const SNAP = 8
+export const snap = (v: number): number => Math.round(v * SNAP) / SNAP
+/** Tyle rzeczy mieści się na jednej działce, razem z cudzymi z chodnika */
+export const PLOT_TRINKETS = 64
+export const trinketLimit = (level: number): number => 60 + 20 * level
+/** Z tej odległości scena ustawia wszystkie własne lampki naraz */
+export const SCENE_REACH = 6
+/** Pół jezdni z odrobiną zapasu na lusterka */
+const LANE = 0.29
+
+/** Obrót 0-7 na kąt modelu: 0 patrzy na południe, dalej zgodnie z zegarem */
+export const angleOfTurn = (turn: number): number => (-turn * Math.PI) / 4
+
+/** To, co reguły drobiazgów muszą wiedzieć o świecie. Serwer i klient podają to ze swoich danych. */
+export interface OzdobaView {
+  kind(x: number, y: number): Terrain
+  rail(x: number, y: number): number
+  tram(x: number, y: number): number
+  road(x: number, y: number): number
+  surface(x: number, y: number): number
+  blocked(x: number, y: number): boolean
+  bridge(x: number, y: number): {owner: number} | undefined
+  parcel(plot: number): {owner: number} | undefined
+  buildingsOn(plot: number): Iterable<Standing>
+}
+
+/** Czy punkt leży na pasie, po którym jeżdżą auta. Na ścieżce dla pieszych nie ma pasów. */
+export function onLane(view: Pick<OzdobaView, 'road' | 'surface'>, x: number, y: number): boolean {
+  const [tx, ty] = [Math.floor(x), Math.floor(y)]
+  const mask = view.road(tx, ty)
+  if (!mask || roadType(view.surface(tx, ty)).foot) return false
+  const [u, v] = [x - tx - 0.5, y - ty - 0.5]
+  if (Math.abs(u) < LANE && Math.abs(v) < LANE) return true
+  return dirsOf(mask).some(d => (DX[d] ? Math.abs(v) < LANE && u * DX[d] > 0 : Math.abs(u) < LANE && v * DY[d] > 0))
+}
+
+/** Budynek, którego ściana stoi na tym polu */
+export function wallOn(view: Pick<OzdobaView, 'buildingsOn'>, tx: number, ty: number): Standing | null {
+  for (const b of view.buildingsOn(plotAt(tx, ty)))
+    if (cellsOf(buildingType(b.type), b.turn).some(c => c.solid && b.x + c.x === tx && b.y + c.y === ty)) return b
+  return null
+}
+
+/** Dlaczego tu tego nie postawisz; null, gdy wolno. O pieniądzach, odległości i sąsiednich drobiazgach mówi kto inny. */
+export function placeError(view: OzdobaView, me: number, type: OzdobaType, x: number, y: number): string | null {
+  const [tx, ty] = [Math.floor(x), Math.floor(y)]
+  const mine = (px: number, py: number): boolean => view.parcel(plotAt(px, py))?.owner === me
+  if (type.mount) return wallOn(view, tx, ty) && mine(tx, ty) ? null : 'To się wiesza na własnym budynku'
+  const kind = view.kind(tx, ty)
+  const road = view.road(tx, ty)
+  if (view.rail(tx, ty) || (view.tram(tx, ty) && !road)) return 'Tędy jeździ pociąg. Zabrałby to ze sobą.'
+  if (isWater(kind))
+    return view.bridge(tx, ty)?.owner === me ? (onLane(view, x, y) ? LANE_ERROR : null) : 'Utonie. Spróbuj na brzegu albo na swoim moście.'
+  if (!isBuildable(kind)) return 'Za stromo, zaraz by się stoczyło'
+  if (!road) return view.blocked(tx, ty) ? 'Coś tu stoi' : mine(tx, ty) ? null : 'To nie twoja działka'
+  const owner = view.parcel(plotAt(tx, ty))?.owner
+  if (owner && owner !== me) return 'Ta ulica leży na cudzej ziemi'
+  if (!owner && ![-1, 0, 1].some(dx => [-1, 0, 1].some(dy => mine(tx + dx, ty + dy)))) return 'Przy ulicy tylko obok własnej działki'
+  return onLane(view, x, y) ? LANE_ERROR : null
+}
+const LANE_ERROR = 'Na jezdni długo by nie postało'
+
+/** Na własnej ziemi wolno ruszyć także to, co zostało po poprzednim właścicielu */
+export const onOwnLand = (view: Pick<OzdobaView, 'parcel'>, me: number, x: number, y: number): boolean =>
+  view.parcel(plotAt(Math.floor(x), Math.floor(y)))?.owner === me
+
+export interface Spot {
+  x: number
+  y: number
+}
+
+/** Czy dwie rzeczy wchodzą sobie w drogę. Lampka przy lampce może stać, byle nie dokładnie w tym samym miejscu. */
+export function clash(a: OzdobaType, at: Spot, b: OzdobaType, there: Spot): boolean {
+  if (!!a.mount !== !!b.mount) return false
+  const far = Math.hypot(at.x - there.x, at.y - there.y)
+  return far < Math.max(0.5 / SNAP, (a.solid ?? 0) && (b.solid ?? 0) ? a.solid! + b.solid! : 0)
+}
+
+/** Napis na tablicę: bez znaków sterujących i nie dłuższy, niż się zmieści. Jedyne miejsce, przez które przechodzi każdy napis. */
+export const cleanText = (value: unknown, type: OzdobaType): string => cleanName(value, '', type.text ?? 0)

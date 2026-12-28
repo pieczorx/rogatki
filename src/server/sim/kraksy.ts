@@ -9,6 +9,7 @@ import {trainCrashed} from '../do/orders.ts'
 import type {Game} from '../game.ts'
 import type {Player, Train} from '../types.ts'
 import {delayed} from './events.ts'
+import {effectOf} from './skutki.ts'
 import {freeSpot, relocate, specOf} from './trains.ts'
 
 /** Bliżej niż tyle od osi drugiego składu jest już blacha */
@@ -20,6 +21,7 @@ const OFFENCE_MS = 10 * 60_000
 const BAN_MS = 15 * 60_000
 /** Tyle czasu po kraksie maszynista jedzie jak na egzaminie */
 const CAREFUL_MS = 4 * 60_000
+const LEAST_WRECK_MS = 12_000
 
 const wrap = (a: number): number => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)))
 
@@ -246,7 +248,9 @@ function wreck(g: Game, t: Train, v: number): void {
     g.toast(rider, 'Kraksa! Wychodzisz z otarciami. Bilet przepada na twoją korzyść.', 'zle')
   }
   t.status = 'wykolejony'
-  t.waitUntil = g.time + wreckMs(v)
+  const {x, y} = headTile(t.motion)
+  // Dźwig i tak musi dojechać i podnieść wagony, więc szybciej się nie da
+  t.waitUntil = g.time + Math.max(LEAST_WRECK_MS, wreckMs(v) * (1 - effectOf(g, 'sprzatanie', x + 0.5, y + 0.5)))
   // Bilety płaci się przy wysiadaniu, więc zwrot to po prostu puste wagony
   t.groups = []
   t.route = []

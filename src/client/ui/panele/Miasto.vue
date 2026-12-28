@@ -3,6 +3,7 @@ import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 import {MAYOR_VALUE, WALK_TOWN} from '../../../shared/balance.ts'
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {msg, tr} from '../../../shared/i18n/tlumacz.ts'
+import {NAME_LIMIT} from '../../../shared/nazwy.ts'
 import type {TownDetails} from '../../../shared/protocol.ts'
 import {ownerColor} from '../../render/town.ts'
 import {act, actions, openPanel, ui, useTool} from '../../state.ts'
@@ -19,7 +20,7 @@ import {DO_RANGI, kwota, liczba, nastepnaRanga, rangaMiasta} from '../slowa.ts'
 import Tor from '../Tor.vue'
 import Zdanie from '../Zdanie.ts'
 
-const props = defineProps<{id: number}>()
+const props = defineProps<{id: number; pisz?: boolean}>()
 
 const info = computed(() => world.towns.get(props.id))
 const d = ref<TownDetails>()
@@ -124,8 +125,10 @@ const wskazniki = computed((): {id: NazwaBryly; nazwa: string; ile: string; slow
     rodzaj="miasto"
     :tytul="info.name"
     :podtytul="podpis"
-    :zmiana="moje ? 24 : undefined"
-    @nazwij="name => act({t: 'nazwij-miasto', town: id, name})"
+    :zmiana="moje ? NAME_LIMIT.miasto : undefined"
+    :nazywane="{co: {co: 'miasto', population: ludnosc}, dzieje: info}"
+    :pisz="pisz"
+    @nazwij="(name, price, odmowa) => act({t: 'nazwij-miasto', town: id, name, price}, odmowa)"
   >
     <template #gora>
       <Scena :klucz="`miasto:${id}:${rangaMiasta(ludnosc)}`" :ksztalt="kadr => panorama(ludnosc, id, kadr)" :wys="186">
@@ -184,6 +187,7 @@ const wskazniki = computed((): {id: NazwaBryly; nazwa: string; ile: string; slow
                 cena: kwota(Math.max(1, doWladzy))
               })
         }}
+        <template v-if="moje">{{ tr('Nazwa też zależy od ciebie: ołówek jest na tablicy.') }}</template>
       </p>
       <div class="rzad">
         <button type="button" class="guzik pelny" data-start @click="openPanel({kind: 'budynki'})">

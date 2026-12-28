@@ -1,7 +1,7 @@
 import {Matrix4} from 'three'
 import {hash, type Random} from '../../../../shared/random.ts'
 import {FLOOR} from '../../../../shared/skala.ts'
-import {Shape, shade, type Vec} from '../../kit.ts'
+import {type Seasonal, Shape, shade, type Vec} from '../../kit.ts'
 import {glass, neon, nth, on, plate, shine, sign, slab, spotsOf, T, type Wall, wallOf} from '../miasto/klocki.ts'
 import {variants, warp} from '../tools.ts'
 
@@ -504,11 +504,11 @@ export function lukowe(s: Shape, w: Wall, a: number, y: number, wide: number, h:
 }
 
 /** Palma: krzywy pień i siedem liści */
-export function palma(s: Shape, x: number, z: number, h: number, seed = 1, y = 0): Shape {
+export function palma(s: Shape, x: number, z: number, h: number, seed = 1, y = 0, season: Seasonal = 'igly'): Shape {
   const lean = ((hash(seed, 3) & 255) / 255 - 0.5) * h * 0.4
   const top: Vec = [x + lean, y + h, z + lean * 0.4]
   s.tube([[x, y, z], [x + lean * 0.3, y + h * 0.5, z + lean * 0.1], top], h * 0.045, '#9a7a52', {sides: 5, r2: h * 0.028, caps: false})
-  return s.as({season: 'igly', sway: 0.4}, q => {
+  return s.as({season, sway: 0.4}, q => {
     for (let i = 0; i < 7; i++) {
       const a = (i / 7) * Math.PI * 2 + seed
       const [c, n] = [Math.cos(a), Math.sin(a)]

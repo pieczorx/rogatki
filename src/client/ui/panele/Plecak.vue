@@ -4,7 +4,7 @@ import {type ItemType, ITEMS, usable, whatFor} from '../../../shared/catalog/rze
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {bagRoom, loadOf} from '../../../shared/handel.ts'
 import {msg, say, tr} from '../../../shared/i18n/tlumacz.ts'
-import {act, ui} from '../../state.ts'
+import {act, openPanel, ui} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
 import Rzecz from '../Rzecz.vue'
@@ -67,6 +67,7 @@ const uzyj = (id: string): void => void act({t: 'uzyj', item: id})
         <li v-for="i in sprzet" :key="i.id" class="wiersz">
           <Rzecz :id="i.id" :wys="50" />
           <span class="co"><strong>{{ tr(i.name) }}</strong> <span class="cicho">{{ say(whatFor(i) ?? '') }}</span></span>
+          <button v-if="i.id === 'kompas'" type="button" class="guzik" @click="openPanel({kind: 'kompas'})">{{ tr('Ustaw') }}</button>
         </li>
       </ul>
     </section>

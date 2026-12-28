@@ -93,7 +93,9 @@ export class Store {
     if (this.#path !== ':memory:') this.#db.prepare('VACUUM INTO ?').run(`${this.#path}.swiat-${version - 1}`)
     this.#db.exec('BEGIN IMMEDIATE')
     try {
-      this.#db.exec("DELETE FROM chunks; DELETE FROM things WHERE kind NOT IN ('konto', 'zakup', 'baner'); DELETE FROM meta WHERE name NOT IN ('id', 'ziarno')")
+      this.#db.exec(
+        "DELETE FROM chunks; DELETE FROM things WHERE kind NOT IN ('konto', 'zakup', 'baner'); DELETE FROM meta WHERE name NOT IN ('id', 'ziarno')"
+      )
       for (const p of players) this.#putThing.run('gracz', p.id, JSON.stringify(p))
       this.#putMeta.run('swiat', String(version))
       this.#db.exec('COMMIT')

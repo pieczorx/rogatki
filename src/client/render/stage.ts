@@ -104,7 +104,7 @@ export class Stage {
     const {shadow} = this.sun
     const fit = shadow.updateMatrices.bind(shadow)
     shadow.updateMatrices = (light, camera) => fit(light, camera && this.#shaded())
-    this.scene.add(this.sun, this.sky)
+    this.scene.add(this.sun, this.sky, lamps.halos)
     this.#post = new Post(this.renderer)
     this.high = high
     this.setQuality(high)

@@ -20,6 +20,7 @@ Nasze ciasteczka pamiętają język i twoją decyzję o reklamach. Ciasteczka Go
 | `rogatki-pad`      | Wpis w pamięci. Czy pad ma wibrować.                                                               | do wyczyszczenia przeglądarki              |
 | `rogatki-krainy-…` | Wpis w pamięci. Krainy i cuda natury, które już znasz, żeby gra nie witała cię w nich drugi raz.   | do wyczyszczenia przeglądarki              |
 | `rogatki-stacje-…` | Wpis w pamięci. Stacje, obok których już przechodziła twoja postać.                                | do wyczyszczenia przeglądarki              |
+| `rogatki-trop-…`   | Wpis w pamięci. Twój znacznik na mapie i to, dokąd prowadzi kompas.                                | do wyczyszczenia przeglądarki              |
 
 Pliki cookie przeglądarka dołącza do każdej prośby o stronę. Wpis w pamięci (`localStorage`) leży na dysku i sam nigdzie nie jedzie.
 

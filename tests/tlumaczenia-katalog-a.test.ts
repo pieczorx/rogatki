@@ -9,6 +9,7 @@ import {GEARS} from '../src/shared/characters.ts'
 import {ROADS} from '../src/shared/drogi.ts'
 import budynki from '../src/shared/i18n/en/budynki.ts'
 import pojazdy from '../src/shared/i18n/en/pojazdy.ts'
+import publiczne from '../src/shared/i18n/en/publiczne.ts'
 import type {Dict} from '../src/shared/i18n/tlumacz.ts'
 import {FUELS} from '../src/shared/jazda.ts'
 
@@ -22,7 +23,8 @@ const given = (texts: readonly (string | undefined)[]): string[] => texts.filter
 const VEHICLE_NAMES = [names(VEHICLE_LIST), names(AUTO_LIST), names(UPGRADES), names(Object.values(GEARS)), names(Object.values(FUELS))]
 const BUILDING_NAMES = [names(BUILDINGS), names(BRIDGE_LIST), names(ROADS), TOWN_RANKS.map(([, rank]) => rank)]
 
-const PARTS: readonly {dict: Dict; lists: string[][]; rest: string[]}[] = [
+/** `more` to słowniki, w których obok katalogu leżą też napisy z paneli i z serwera, więc nie pyta się tam o zbędne */
+const PARTS: readonly {dict: Dict; more?: Dict; lists: string[][]; rest: string[]}[] = [
   {
     dict: pojazdy,
     lists: VEHICLE_NAMES,
@@ -35,24 +37,25 @@ const PARTS: readonly {dict: Dict; lists: string[][]; rest: string[]}[] = [
   },
   {
     dict: budynki,
+    more: publiczne,
     lists: BUILDING_NAMES,
     rest: [...jokes([...BUILDINGS, ...BRIDGE_LIST, ...ROADS]), ...given([...BUILDINGS, ...BRIDGE_LIST].map(b => b.real))]
   }
 ]
 
 it('każdy napis z katalogów ma angielski wpis i żaden wpis nie jest zbędny', () => {
-  for (const {dict, lists, rest} of PARTS) {
+  for (const {dict, more, lists, rest} of PARTS) {
     const wanted = new Set([...lists.flat(), ...rest])
-    expect([...wanted].filter(text => !dict[text]?.trim())).toEqual([])
+    expect([...wanted].filter(text => !(dict[text] ?? more?.[text])?.trim())).toEqual([])
     expect(Object.keys(dict).filter(key => !wanted.has(key))).toEqual([])
   }
 })
 
 it('angielskie nazwy w jednym spisie się nie powtarzają', () => {
-  for (const {dict, lists} of PARTS) {
+  for (const {dict, more, lists} of PARTS) {
     for (const list of lists) {
       const polish = [...new Set(list)]
-      const english = polish.map(name => dict[name]!.toLowerCase())
+      const english = polish.map(name => (dict[name] ?? more?.[name] ?? name).toLowerCase())
       expect(polish.filter((_, i) => english.indexOf(english[i]!) !== i)).toEqual([])
     }
   }
@@ -61,7 +64,7 @@ it('angielskie nazwy w jednym spisie się nie powtarzają', () => {
 it('polskie litery zostają tylko w nazwach własnych', () => {
   const PROPER =
     /Łódź|Kraków|Gdańsk|Poznań|Wrocław|Toruń|Częstochowa|Gorzów Wielkopolski|Grudziądz|Elbląg|Mińsk|Świebodzin|Świętokrzyski|Kościuszko|Stańczyki/g
-  for (const {dict} of PARTS) {
-    for (const [key, text] of Object.entries(dict)) expect(text.replaceAll(PROPER, ''), key).not.toMatch(/[ąćęłńóśźż]/i)
+  for (const {dict, more} of PARTS) {
+    for (const [key, text] of Object.entries({...dict, ...more})) expect(text.replaceAll(PROPER, ''), key).not.toMatch(/[ąćęłńóśźż]/i)
   }
 })

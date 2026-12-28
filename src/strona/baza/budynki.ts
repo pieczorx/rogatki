@@ -6,6 +6,7 @@ import {brandOf, type Garment, GARMENTS} from '../../shared/catalog/ubrania.ts'
 import {customersOf, fullIncome, paybackMinutes, tradeOf} from '../../shared/czynsz.ts'
 import {TRADERS} from '../../shared/handel.ts'
 import {carsAt, FUELS} from '../../shared/jazda.ts'
+import {effectText} from '../../shared/skutki-budynkow.ts'
 import type {Texts} from '../typy.ts'
 import {itemRef} from './drobne.ts'
 import type {MeasureId} from './miary.ts'
@@ -29,6 +30,8 @@ const EUROPE = new Set(CUDA.map(b => b.id))
 const SHELF: Record<Shelf, Group> = {
   handel: {id: 'handel', name: {en: 'Trade', pl: 'Handel'}},
   urzedy: {id: 'urzedy', name: {en: 'Offices', pl: 'Urzędy'}},
+  kultura: {id: 'kultura', name: {en: 'Culture and faith', pl: 'Kultura i wiara'}},
+  sport: {id: 'sport', name: {en: 'Sport', pl: 'Sport'}},
   rozrywka: {id: 'rozrywka', name: {en: 'Fun', pl: 'Rozrywka'}},
   technika: {id: 'technika', name: {en: 'Machinery', pl: 'Technika'}},
   nauka: {id: 'nauka', name: {en: 'Education', pl: 'Nauka'}},
@@ -63,6 +66,8 @@ const KINDS: Record<string, Texts> = {
   swiat: {en: 'landmark from far away', pl: 'cud ze świata'},
   handel: {en: 'local business', pl: 'punkt handlowy'},
   urzedy: {en: 'public service', pl: 'instytucja'},
+  kultura: {en: 'culture and faith', pl: 'kultura i wiara'},
+  sport: {en: 'sport', pl: 'sport'},
   rozrywka: {en: 'fun for the locals', pl: 'rozrywka dla mieszkańców'},
   technika: {en: 'machinery', pl: 'zaplecze techniczne'},
   nauka: {en: 'education', pl: 'nauka'},
@@ -144,6 +149,7 @@ function building(b: BuildingType): Item {
     kind: say => say(KINDS[group]!),
     facts: say => [
       ...trade(b, say),
+      ...(b.effect ? [{name: say({en: 'For the neighbourhood', pl: 'Dla okolicy'}), value: say.game(effectText(b.effect))}] : []),
       ...(b.fuel ? [{name: say({en: 'Pumps', pl: 'Leje'}), value: say.low(FUELS[b.fuel].name)}] : []),
       ...(b.fast ? [{name: say({en: 'Fills up', pl: 'Leje szybciej'}), value: say({en: '{n}× faster', pl: '{n}×'}, {n: b.fast})}] : []),
       ...(b.needs ? [{name: say({en: 'Needs delivered', pl: 'Trzeba dowieźć'}), refs: b.needs.map(g => `towary/${g}` as const)}] : []),
