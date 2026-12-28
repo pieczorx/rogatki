@@ -1,13 +1,15 @@
+import type {BiomeId} from './biomy.ts'
 import {AUTO_LIST, type AutoType, type Fuel} from './catalog/auta.ts'
 import type {BuildingType} from './catalog/buildings.ts'
 import {type BridgeType, bridgeType, bridgeUnder, type Placed} from './catalog/mosty.ts'
 import {SHELVES} from './catalog/rzeczy.ts'
 import {FIELD_ROAD, OFF_ROAD, roadType} from './drogi.ts'
-import {clamp, countDirs, inWorld} from './geo.ts'
+import {clamp, countDirs, inWorld, tileKey} from './geo.ts'
 import {cellsOf} from './obrys.ts'
 import type {Crime} from './protocol.ts'
 import type {TileView} from './rail.ts'
 import {hash} from './random.ts'
+import {type Jazda, jazdaPo} from './skutki.ts'
 import {isRock, isWater, Terrain} from './worldgen.ts'
 
 /** Reguły jazdy autem. Liczy je klient, który prowadzi, i serwer, który mu nie wierzy. */
@@ -15,6 +17,10 @@ import {isRock, isWater, Terrain} from './worldgen.ts'
 export interface DriveView extends Pick<TileView, 'kind' | 'road' | 'blocked'> {
   surface(x: number, y: number): number
   bridgeInfo(x: number, y: number): Placed | undefined
+  /** Kraina, zegar i odśnieżone pola: z nich wynika pogoda pod kołami. Bez zegara jest zwykły, suchy dzień. */
+  biome?(x: number, y: number): BiomeId
+  readonly now?: number
+  readonly plowed?: ReadonlyMap<number, number>
 }
 
 function bridgeOn(view: DriveView, px: number, py: number): BridgeType | undefined {
@@ -31,16 +37,33 @@ export interface Pace {
   grip: number
   /** Na wątłym moście każde auto jedzie na palcach */
   slow?: number
+  sky?: Jazda
 }
 const FIELD: Pace = {road: false, ...OFF_ROAD}
+/** Nawierzchnie bez nawierzchni: polna, szutrowa i dylówka z bali */
+const GRUNTOWE: ReadonlySet<number> = new Set([0, 2, 7])
+
+/** Czy ktoś niedawno przejechał tędy z pługiem */
+export const odsniezone = (view: DriveView, x: number, y: number): boolean =>
+  !!view.plowed?.size && (view.plowed.get(tileKey(x, y)) ?? 0) > (view.now ?? 0)
+
+/** Pogoda pod kołami na tym polu */
+function skyAt(view: DriveView, x: number, y: number, surface: number | null): Jazda | undefined {
+  if (view.now === undefined || !view.biome) return undefined
+  return jazdaPo(view.biome(x, y), view.now, surface === null ? 2 : GRUNTOWE.has(surface) ? 1 : 0, odsniezone(view, x, y))
+}
 
 export function paceAt(view: DriveView, px: number, py: number): Pace {
   const [x, y] = [Math.floor(px), Math.floor(py)]
   const bridge = bridgeOn(view, px, py)
   const road = view.road(x, y) !== 0
-  if (!road && !bridge) return FIELD
-  const {limit, grip} = roadType(road ? view.surface(x, y) : FIELD_ROAD)
-  return {road: true, limit, grip, slow: bridge?.speed ?? 1}
+  if (!road && !bridge) {
+    const sky = skyAt(view, x, y, null)
+    return sky ? {...FIELD, sky} : FIELD
+  }
+  const surface = road ? view.surface(x, y) : FIELD_ROAD
+  const {limit, grip} = roadType(surface)
+  return {road: true, limit, grip, slow: bridge?.speed ?? 1, sky: skyAt(view, x, y, surface)}
 }
 
 /** Bez tego dodatku maluch na polnej drodze przegrywałby z biegaczem, a wtedy po co komu auto */
@@ -48,7 +71,7 @@ const BOOST = {road: 2.4, field: 1.2}
 
 /** Najszybciej, jak to auto pojedzie po takiej nawierzchni */
 export const topAt = (type: AutoType, pace: Pace): number =>
-  (type.speed * pace.grip + (1 - pace.grip) * (pace.road ? BOOST.road : BOOST.field)) * (pace.slow ?? 1)
+  (type.speed * pace.grip + (1 - pace.grip) * (pace.road ? BOOST.road : BOOST.field)) * (pace.slow ?? 1) * (pace.sky?.predkosc ?? 1)
 
 /** Czy auto może tu wjechać. Woda go nie zatrzyma, ale i nie utrzyma, a przed kładką dla pieszych stoją słupki. */
 export function footing(view: DriveView, px: number, py: number): 'jedzie' | 'woda' | 'stop' {
@@ -127,14 +150,16 @@ export const shoveable = (view: DriveView, x: number, y: number): boolean => fit
 export function roll(r: Rig, p: Pedals, type: AutoType, view: DriveView, dt: number, empty = false): Rolled {
   const pace = paceAt(view, r.x, r.y)
   const top = topAt(type, pace)
+  const hold = pace.sky?.przyczepnosc ?? 1
+  const brake = BRAKE * (pace.sky?.hamulec ?? 1)
   r.wheel = towards(r.wheel, p.wheel, dt * (Math.abs(p.wheel) < Math.abs(r.wheel) ? 9 : 5.5))
 
   if (p.gas > 0 && !empty) {
-    if (r.v < 0) r.v = Math.min(0, r.v + BRAKE * p.gas * dt)
+    if (r.v < 0) r.v = Math.min(0, r.v + brake * p.gas * dt)
     else if (r.v < top) r.v = Math.min(top, r.v + type.acc * p.gas * (1.25 - (r.v / top) * 0.85) * dt)
   }
   if (p.brake > 0) {
-    if (r.v > 0.05) r.v = Math.max(0, r.v - BRAKE * p.brake * dt)
+    if (r.v > 0.05) r.v = Math.max(0, r.v - brake * p.brake * dt)
     else if (!empty) r.v = Math.max(-Math.min(REVERSE, top * 0.6), r.v - Math.max(2, type.acc * 0.7) * p.brake * dt)
   }
   if (!p.gas && !p.brake) r.v = towards(r.v, 0, (0.9 + Math.abs(r.v) * 0.12) * dt)
@@ -143,13 +168,14 @@ export function roll(r: Rig, p: Pedals, type: AutoType, view: DriveView, dt: num
   if (p.hand) r.v = towards(r.v, 0, 3.6 * dt)
 
   const speed = Math.abs(r.v)
-  const rate = Math.min(speed / TIGHT, CORNER / Math.max(speed, 0.1), SPIN) * (p.hand ? 1.4 : 1)
+  const rate = Math.min(speed / TIGHT, (CORNER * hold) / Math.max(speed, 0.1), SPIN) * (p.hand ? 1.4 : 1)
   const by = r.wheel * rate * Math.sign(r.v) * dt
   r.angle += by
   // Pęd zostaje tam, gdzie był, a dopiero opony ciągną go za maską
   const [c, s] = [Math.cos(by), Math.sin(by)]
   ;[r.v, r.side] = [r.v * c + r.side * s, r.side * c - r.v * s]
-  r.side *= Math.exp(-dt * (p.hand ? 2.2 : pace.road ? 13 : 7))
+  // Na lodzie bok ucieka dalej: opony łapią drogę dopiero po chwili
+  r.side *= Math.exp(-dt * (p.hand ? 2.2 : pace.road ? 13 : 7) * hold ** 1.6)
 
   const [fx, fy] = [Math.cos(r.angle), Math.sin(r.angle)]
   const dx = (fx * r.v - fy * r.side) * dt
@@ -217,7 +243,10 @@ export const CAN_FILLS = 0.15
 
 /** Jaka część baku poszła na przejechane pola. But w podłodze i orane pole piją więcej. */
 export const burn = (type: AutoType, moved: number, v: number, pace: Pace): number =>
-  (moved / type.range) * (0.85 + clamp(Math.abs(v) / type.speed, 0, 1) ** 2 * 0.95) * (pace.road ? 1 : 1.4)
+  (moved / type.range) *
+  (0.85 + clamp(Math.abs(v) / type.speed, 0, 1) ** 2 * 0.95) *
+  (pace.road ? 1 : 1.4) *
+  (pace.sky?.spalanie[type.fuel] ?? 1)
 
 export const fillCost = (type: AutoType, part: number, margin = 0): number => type.range * FUELS[type.fuel].per * part * (1 + margin)
 

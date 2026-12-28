@@ -35,6 +35,7 @@ import Pulpit from './Pulpit.vue'
 import PulpitAuta from './PulpitAuta.vue'
 import Skroty from './Skroty.vue'
 import Stan from './Stan.vue'
+import SzybaAuta from './SzybaAuta.vue'
 import {uklad} from './uklad.ts'
 import Wypadek from './Wypadek.vue'
 import Zabawa from './Zabawa.vue'
@@ -109,6 +110,7 @@ const odswiez = (): void => location.reload()
       wybiera: siatka
     }"
   >
+    <SzybaAuta v-if="wheel.auto" />
     <Celownik v-if="ui.eyes && !ui.tool && !ui.panel" />
 
     <div class="ja">

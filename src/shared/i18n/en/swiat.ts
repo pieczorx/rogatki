@@ -30,6 +30,8 @@ export default {
   'Spadł liść. Kolej prosi o wyrozumiałość.': 'A leaf has fallen. The railway asks for patience.',
   'Mokre liście na torach. Hamujcie wczoraj.': 'Wet leaves on the line. Please brake yesterday.',
   'Deszcz i liście. Pociągi przepraszają i jadą dalej.': 'Rain and leaves. Trains apologise as they slide past.',
+  'Mgła. Pociąg zapewne jedzie.': 'Fog. The train is presumably moving.',
+  'Mgła na torach. Następna stacja: chyba ta sama.': 'Fog on the line. Next station: possibly the same one.',
   'Upał. Szyny dłuższe, cierpliwość krótsza.': 'Heatwave. Longer rails, shorter tempers.',
   'W południe jedziemy wolniej. Szyny się opalają.': 'Slow running at midday. The rails are sunbathing.',
 

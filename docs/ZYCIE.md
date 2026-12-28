@@ -46,6 +46,11 @@ Auta, hulajnogi, rowery, sanki i traktorki kupuje się w **salonach** (półka `
 
 Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: przyczepność i widoczność aut, prędkość pieszych i jednośladów, czynsz i goście kurortów, popyt w sklepach (lody w upał, parasole w deszczu), zużycie paliwa, fale i wiatr na wodzie. Każdy skutek widać i da się go przeczytać w kalendarzu jednym zdaniem.
 
+- `skutek(dziedzina, kraina, czas)` daje mnożnik (1 = zwykły dzień). Nowe zjawisko to jeden wiersz w `ZJAWISKA`, a nowy budynek trafia do właściwej dziedziny sam, po grupie, albo przez wpis w `WPROST`.
+- Statki biorą `skutek('statek', …)` i `waves(kraina, czas)` (0 = lustro, 1 = sztorm, pod lodem zawsze 0).
+- Ubranie może mieć `warm` i `wet` od 0 do 1. Bez nich decyduje krój. Komu zimno, ten idzie najwyżej o jedną piątą wolniej.
+- Prędkość zależna od pogody musi być liczona tą samą funkcją u klienta i na serwerze: `krok` dla nóg, `jazdaPo` dla aut.
+
 ## Misje
 
 `Misja` z `shared/misje.ts` wisi w `Me.misje`. Serwer sam proponuje je z okolicy gracza (koło o promieniu zależnym od poziomu), tylko takie, które da się tu zrobić. Krok ma miejsce na mapie i strzałkę. Zlecenia ze stacji (`orders.ts`) zostają, jak były.
