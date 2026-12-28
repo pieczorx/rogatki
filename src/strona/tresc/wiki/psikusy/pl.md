@@ -1,0 +1,61 @@
+---
+adres: psikusy
+tytul: Psikusy w Rogatkach: krowa na torach, śnieżki, pomidory
+nazwa: Psikusy
+opis: Jak postawić komuś krowę na torach, kiedy rzuca się śnieżkami, a kiedy pomidorami, i co z tego ma ten, kto właśnie dostał.
+grupa: ludzie
+kolejnosc: 12
+obrazek: /obrazy/wiki/psikusy.webp
+zmiana: 2026-12-28
+---
+
+Gry o kolei uczą cierpliwości, planowania i odpowiedzialności. Rogatki uczą, gdzie kupić krowę. Wszystkie psikusy są nieszkodliwe: nikt nie traci pieniędzy, nic nie psuje się na zawsze i zawsze da się oddać.
+
+## Jak postawić krowę na torach?
+
+1. Uzbieraj 80 zł.
+2. Stań najdalej jakieś 7 pól od torów kolejowych. Gdzie indziej krowa nie stanie, bo ma swoje zasady.
+3. Postaw ją i odejdź, pogwizdując.
+
+Naraz można mieć jedną krowę. Stoi 25 sekund, a potem sama idzie do domu.
+
+Pociąg, który w nią wjedzie, stoi 6 sekund, a ze zderzakiem z materaca 2,4. Nie ma rachunku i krowie nic nie jest. Patrzy tylko na lokomotywę jak ochroniarz na stażystę.
+
+## Ktoś postawił krowę na MOICH torach!
+
+Krowa ma trzy nerwy i trzeba zagrać na wszystkich:
+
+- trąbienie działa na jeden, a klakson z ciężarówki na dwa,
+- krzyk z bliska na dwa,
+- celna śnieżka albo pomidor na jeden,
+- gaśnica za 85 zł na wszystkie trzy naraz.
+
+Wystarczy więc krzyknąć i zatrąbić, a krowa schodzi, zanim skończysz się złościć. To samo działa na [gołębie w trakcie strajku](@wiki/pory-roku-i-wydarzenia), tylko że ich jest więcej.
+
+## Śnieżki zimą, pomidory latem
+
+Rzuca się klawiszem F, na 9 pól i co 1,2 sekundy. Amunicja zależy od pory roku:
+
+| Kiedy | Czym |
+|---|---|
+| Leży śnieg | śnieżki |
+| Lato i jesień | pomidory |
+| Wiosna bez śniegu | niczym, pomidory dopiero rosną |
+
+Trafiona osoba przez 3 sekundy chodzi prawie dwa razy wolniej, a to dużo, jeśli właśnie biegła na pociąg. Potem ma 9 sekund spokoju. Tę samą osobę da się trafić najwyżej trzy razy na minutę, a z pociągu nie rzuca się wcale. Regulamin.
+
+Celność zapisuje się w historii. 25 trafień daje tytuł Pewna Ręka, a 15 przyjętych na siebie Ruchomy Cel. Niektórzy zdobywają ten drugi niechcący, w jeden wieczór.
+
+Rzut budzi też kierowcę, który drzemie pod [szlabanem](@wiki/przejazdy). To jedyne pouczenie drogowe, po którym zostaje plama.
+
+## Gesty, czyli broń pokojowa
+
+Klawisz G otwiera koło z ośmioma: machanie, taniec, śmiech, płacz, siadanie, drzemka, salut i kibicowanie. Za pierwsze pomachanie jest cel wart 60 zł. Potem gesty liczą się tylko wtedy, gdy ktoś stoi do 12 pól od ciebie, a za 60 takich dostaje się tytuł Dusza Peronu.
+
+Śmianie się z kogoś, kto właśnie dostał pomidorem, nie jest miłe. Ale jest na kole.
+
+## Zabawki na imprezę
+
+W sklepie z zabawkami leży tuba konfetti za 15 zł, bańki mydlane za 12 zł i rakieta „Hukowa” za 45 zł. Nie służą zupełnie do niczego. Kup dziesięć.
+
+> Najlepszy psikus nic nie kosztuje. Załóż [miasto](@wiki/miasta-i-burmistrz), zostań burmistrzem i nazwij je na cześć najgorszej kraksy znajomego.

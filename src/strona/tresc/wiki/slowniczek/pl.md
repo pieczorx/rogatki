@@ -1,0 +1,59 @@
+---
+adres: slowniczek
+tytul: Słowniczek kolejowy Rogatek: co znaczą słowa z gry
+nazwa: Słowniczek
+opis: Co to są rogatki, czym mijanka różni się od bocznicy i kto to jest dróżnik. Kolejowe słowa z gry wytłumaczone po ludzku i bez egzaminu.
+grupa: start
+kolejnosc: 11
+obrazek: /obrazy/wiki/slowniczek.webp
+zmiana: 2026-12-28
+---
+
+Kolej ma własny język i używa go głównie po to, żeby nie było wiadomo, czemu pociąg stoi. Oto słowa, które spotkasz w grze, przełożone na polski z polskiego.
+
+## Co to są rogatki?
+
+Słowo ma dwa znaczenia i oba pasują.
+
+Na kolei to szlabany na przejeździe: biało-czerwone drągi, które opadają dokładnie wtedy, gdy ktoś się spieszy. Dawniej rogatkami nazywano granice miasta, czyli miejsce, gdzie strażnik zatrzymywał wóz i brał myto. W grze jest jedno i drugie: pociąg, który ma pierwszeństwo, i ktoś, kto na każdym rogu chętnie weźmie opłatę.
+
+Jest tu też wieś o nazwie Rogatka, stempel z rogatką w [albumie](@wiki/album) i mała rogatka w sklepie z pamiątkami za 140 zł. Też zamyka się w najgorszym momencie.
+
+## Na torach
+
+- **Drezyna:** pierwszy pojazd, który dostaje każdy. Silnikiem jesteś ty.
+- **Skład:** cały pociąg, od lokomotywy po ostatni wagon. A także magazyn z twoimi materiałami, bo po co mieć dwa słowa.
+- **Zespół i szynobus:** pociąg w jednym kawałku, z silnikiem w środku. Nie trzeba szukać lokomotywy.
+- **Rozjazd, czyli zwrotnica:** miejsce, w którym tor musi się zdecydować.
+- **Mijanka:** drugi tor obok pierwszego, na którym dwa pociągi [mijają się, zamiast spotkać](@wiki/mijanki).
+- **Bocznica:** ślepy tor na odpoczynek. Mijanka ma dwa końce, a bocznica jeden.
+- **Semafor:** [światło dla pociągu](@wiki/semafory). Czerwone znaczy stój i pociągi naprawdę to robią.
+- **Trakcja:** drut nad torem. Bez niego elektryk to bardzo ciężka altana.
+
+## Na przejeździe
+
+- **Kategoria D:** krzyż świętego Andrzeja i wiara w ludzi. Za darmo.
+- **Kategoria C:** światła, 300 zł.
+- **Kategoria B:** światła i półrogatki, czyli szlaban na pół drogi, 900 zł.
+- **Kategoria A:** pełne rogatki i dróżnik, 2500 zł.
+- **Wiadukt:** droga górą, pociąg dołem, 9000 zł i święty spokój.
+- **Dróżnik:** człowiek, który opuszcza szlabany i wie o okolicy wszystko.
+- **„Wyłam szlaban!”:** najważniejsze zdanie w grze i dobra rada w życiu. Kto utknął między rogatkami, ma jechać prosto przez drąg, bo drąg jest tańszy niż kierowca. Tablica „WYŁAM MNIE” za 150 zł dodaje odwagi. Więcej o tym w poradniku o [przejazdach](@wiki/przejazdy).
+
+## Ludzie i miejsca
+
+| Słowo | Co znaczy |
+|---|---|
+| Maszynista | prowadzi pociąg, gdy ty robisz coś innego |
+| Zawiadowca | rządzi stacją, w grze został po nim [mundur](@wiki/postac-i-stroje) |
+| Przystanek, stacja, dworzec | to samo miejsce, tylko coraz droższe |
+| Gmina | właściciel wszystkiego, czego nikt jeszcze nie kupił |
+| Papówka | [chata z papy](@baza/domy/papowka), pierwszy dom prawie każdego |
+
+## Skąd te nazwy wsi?
+
+Zmyślone, ale każda brzmi jak miejscowość, przez którą kiedyś przejeżdżał twój pociąg i nie wiadomo czemu stał tam godzinę. Opóźnionka, Semaforki, Pędzichrosty, Kozia Wólka, Święty Spokój, Poniedziałek. Do części z nich gra dokleja jeszcze coś w rodzaju „pod Górą”, „Centralna” albo „na Żądanie”.
+
+Jeśli któraś się nie podoba, wystarczy zostać [burmistrzem](@wiki/miasta-i-burmistrz) i ją zmienić. Stąd na mapie biorą się też takie, których nie wytłumaczy żaden językoznawca.
+
+> Brakuje tu jakiegoś słowa? Zapytaj na czacie. Na kolei zna się każdy, a już najlepiej ten, kto właśnie leży obok torów.
