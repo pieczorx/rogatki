@@ -228,8 +228,9 @@ export const DORECZENIA = {
   pranie: {
     rodzina: 'poslaniec',
     start: true,
+    pewna: true,
     zrob: o => {
-      const kto = o.osoba('gospodyni', 'wies')
+      const kto = o.osoba('gospodyni', 'przydomu')
       const punkty = o.rozrzuc(5, kto, 5, 20)
       return {
         title: msg('Wiatr i pranie'),

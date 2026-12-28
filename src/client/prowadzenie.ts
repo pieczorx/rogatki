@@ -4,6 +4,7 @@ import {bag, myRace} from './party.ts'
 import type {Point} from '../shared/geo.ts'
 import {serverNow, ui} from './state.ts'
 import {igla, trop, zdejmijZnacznik} from './trop.ts'
+import {DROGOWSKAZ, drogowskaz} from './ui/drogowskaz.ts'
 
 /**
  * Strzałka jest jedna. Prowadzi do mety trwającego wyścigu, potem do własnego znacznika gracza, potem tam, gdzie kazał
@@ -44,13 +45,15 @@ function najblizsza(x: number, y: number): string | null {
 }
 
 const trwa = (klucz: string): boolean =>
-  trwajace().some(m => kluczMisji(m.id) === klucz) || mety().some(z => kluczZlecenia(z.id) === klucz)
+  (klucz === DROGOWSKAZ && drogowskaz.cel !== null) ||
+  trwajace().some(m => kluczMisji(m.id) === klucz) ||
+  mety().some(z => kluczZlecenia(z.id) === klucz)
 
 /** Raz na klatkę; panele i obraz 3D czytają potem `sprawy.cel` */
 export function ustalCel(x: number, y: number): void {
   // Wybrana sprawa trzyma strzałkę także w kroku bez miejsca: wtedy strzałki nie ma, zamiast prowadzić gdzie indziej
   if (sprawy.wybrana && !trwa(sprawy.wybrana)) sprawy.wybrana = null
-  const cel = myRace() ? 'wyscig' : trop.znacznik ? 'znacznik' : (sprawy.wybrana ?? najblizsza(x, y))
+  const cel = myRace() ? 'wyscig' : trop.znacznik ? 'znacznik' : (sprawy.wybrana ?? (drogowskaz.cel ? DROGOWSKAZ : najblizsza(x, y)))
   if (sprawy.cel !== cel) sprawy.cel = cel
 }
 

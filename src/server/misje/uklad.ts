@@ -1,11 +1,11 @@
 import {RUN_SPEED} from '../../shared/balance.ts'
 import {distance, type Point} from '../../shared/geo.ts'
 import {type Misja, type MisjaKrok, type Postac, RODZINA_IDS} from '../../shared/misje.ts'
-import {hash, sequence} from '../../shared/random.ts'
+import {hash, type Random, sequence} from '../../shared/random.ts'
 import type {Game} from '../game.ts'
 import type {Player} from '../types.ts'
 import {droga} from './droga.ts'
-import {RODZAJ_IDS, RODZAJE} from './katalog.ts'
+import {PEWNE, RODZAJ_IDS, RODZAJE} from './katalog.ts'
 import {czyNie, nowicjusz, Okolica} from './okolica.ts'
 import type {Krok, Szkic} from './rodzaj.ts'
 
@@ -13,6 +13,8 @@ import type {Krok, Szkic} from './rodzaj.ts'
 
 /** Tyle prób na jedną propozycję; każda to kilka tanich pytań i parę krótkich dróg */
 const PROBY = 8
+/** Ile razy próbuje się tych rodzajów, które układają się wszędzie, gdy żaden inny nie wyszedł */
+const PEWNE_PROBY = 3
 /** Propozycja sama się dezaktualizuje, żeby na mapie coś się działo */
 export const OFERTA_MS = 12 * 60_000
 /** A taka, która zależy od pory, pogody albo ludzi obok, dużo szybciej */
@@ -46,19 +48,31 @@ export function uloz(g: Game, p: Player, tylko?: string): Misja | null {
   const wagi = new Map((tylko ? [tylko] : RODZAJ_IDS).map(k => [k, tylko ? 1 : waga(p, k, zajete)]))
   for (let i = 0; i < PROBY; i++) {
     const kind = losuj(wagi, los())
-    if (!kind) return null
-    const o = new Okolica(g, p, los, stoja(p))
-    try {
-      const r = RODZAJE[kind]!
-      const szkic = r.gdy?.(o) === false ? null : r.zrob(o)
-      const m = szkic && zmierz(g, p, kind, szkic)
-      if (m) return m
-    } catch (error) {
-      if (!czyNie(error)) console.error('[misja]', kind, error)
-    }
+    if (!kind) break
+    const m = sprobuj(g, p, los, kind)
+    if (m) return m
     if (!tylko) wagi.set(kind, 0)
   }
+  if (tylko) return null
+  // W głuszy i w małym przysiółku prawie nic się nie układa, a propozycje mają być zawsze trzy
+  const od = Math.floor(los() * PEWNE.length)
+  for (let i = 0; i < PEWNE.length * PEWNE_PROBY; i++) {
+    const kind = PEWNE[(od + i) % PEWNE.length]!
+    const m = p.misje.some(q => q.kind === kind) ? null : sprobuj(g, p, los, kind)
+    if (m) return m
+  }
   return null
+}
+
+function sprobuj(g: Game, p: Player, los: Random, kind: string): Misja | null {
+  const r = RODZAJE[kind]!
+  const o = new Okolica(g, p, los, stoja(p))
+  try {
+    return r.gdy?.(o) === false ? null : zmierz(g, p, kind, r.zrob(o))
+  } catch (error) {
+    if (!czyNie(error)) console.error('[misja]', kind, error)
+    return null
+  }
 }
 
 function losuj(wagi: ReadonlyMap<string, number>, roll: number): string | null {

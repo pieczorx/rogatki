@@ -25,7 +25,7 @@ export const nie = (): never => {
 export const czyNie = (e: unknown): boolean => e === NIE
 
 /** Gdzie szukać zleceniodawcy */
-export type Gdzie = 'wies' | 'stacja' | 'przejazd' | 'woda' | 'las' | 'plener'
+export type Gdzie = 'wies' | 'przydomu' | 'stacja' | 'przejazd' | 'woda' | 'las' | 'plener'
 
 const LAS = (k: Terrain): boolean => k === Terrain.FOREST
 const LAD = (k: Terrain): boolean => k >= Terrain.BEACH && k <= Terrain.HILL
@@ -196,7 +196,10 @@ export class Okolica {
   /** Kilka różnych progów w okolicy */
   progi(n: number, od: Point, max: number, min = 0): Point[] {
     const out: Point[] = []
-    for (const b of this.domy(min, max, od)) {
+    const far = (b: Building): number => distance(b.x, b.y, od.x, od.y)
+    // W małym przysiółku wszystkie domy bywają bliżej niż `min`, więc wtedy bierzemy najdalszy z nich
+    const bliskie = min ? this.domy(0, min, od).sort((a, b) => far(b) - far(a)) : []
+    for (const b of [...this.domy(min, max, od), ...bliskie]) {
       const q = this.podDomem(b)
       if (q) out.push(q)
       if (out.length === n) return out
@@ -416,8 +419,14 @@ export class Okolica {
   #stanowisko(gdzie: Gdzie, min: number, max: number, od: Point): Point | null {
     switch (gdzie) {
       case 'wies':
-        // W małym przysiółku wszystkie domy stoją bliżej niż `min`
-        return this.progi(1, od, max, this.domy(min, max, od).length ? min : 0)[0]!
+        return this.progi(1, od, max, min)[0]!
+      case 'przydomu':
+        // W głuszy nie ma domów, ale ludzie z kłopotami są wszędzie
+        for (const b of this.domy(min, max, od)) {
+          const at = this.podDomem(b)
+          if (at) return at
+        }
+        return this.plener(min, max, od)
       case 'stacja':
         for (const s of this.stacje(0, max)) {
           const at = this.obok(s.x, s.y, 3)

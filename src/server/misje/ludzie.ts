@@ -10,8 +10,9 @@ export const LUDZIE = {
   kalambury: {
     rodzina: 'towarzyskie',
     start: true,
+    pewna: true,
     zrob: o => {
-      const kto = o.osoba('artystka', 'wies')
+      const kto = o.osoba('artystka', 'przydomu')
       const gesty = o.jedna(
         ['macha', 'tanczy', 'siada', 'smieje'] as const,
         ['salutuje', 'placze', 'smieje', 'tanczy'] as const,
@@ -76,8 +77,9 @@ export const LUDZIE = {
   smutas: {
     rodzina: 'towarzyskie',
     start: true,
+    pewna: true,
     zrob: o => {
-      const kto = o.osoba('sasiadka', 'wies')
+      const kto = o.osoba('sasiadka', 'przydomu')
       const smutny = o.osoba('sasiad', 'plener', 8, 28, kto)
       return {
         title: msg('Sąsiad w minorze'),
@@ -381,8 +383,9 @@ export const LUDZIE = {
   trawnik: {
     rodzina: 'rece',
     start: true,
+    pewna: true,
     zrob: o => {
-      const kto = o.osoba('soltys', 'wies')
+      const kto = o.osoba('soltys', 'przydomu')
       const punkty = o.rozrzuc(5, kto, 4, 18, undefined, 4)
       return {
         title: msg('Malowanie trawy na zielono'),

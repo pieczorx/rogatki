@@ -129,8 +129,9 @@ export const TROPY = {
   kura: {
     rodzina: 'zwierzaki',
     start: true,
+    pewna: true,
     zrob: o => {
-      const kto = o.osoba('gospodyni', 'wies')
+      const kto = o.osoba('gospodyni', 'przydomu')
       const punkty = o.rozrzuc(4, kto, 5, 17)
       return {
         title: msg('Kura z ambicjami'),
@@ -156,6 +157,7 @@ export const TROPY = {
   karma: {
     rodzina: 'zwierzaki',
     start: true,
+    pewna: true,
     zrob: o => {
       const kto = o.osoba('lesniczy', 'plener')
       const punkty = o.rozrzuc(4, kto, 8, 26, undefined, 6)
@@ -441,6 +443,7 @@ export const TROPY = {
   echo: {
     rodzina: 'tropiciel',
     start: true,
+    pewna: true,
     zrob: o => {
       const kto = o.osoba('profesor', 'plener')
       const punkty = o.rozrzuc(3, kto, 10, 30, undefined, 8)
