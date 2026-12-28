@@ -1,9 +1,10 @@
 import {SOURCE} from '../shared/i18n/jezyki.ts'
 import {type Msg, msg, translate} from '../shared/i18n/tlumacz.ts'
 import {EXPLORE_REWARD, levelFor, OFFLINE_MS, RUN_SPEED, SIGHT, START_MONEY, SWIM_SPEED} from '../shared/balance.ts'
-import {affordableLook, type Buffs, perkOf, traitOf} from '../shared/catalog/rzeczy.ts'
-import {CHAT_LENGTH, cleanLook, cleanName, DEFAULT_LOOK, type GearId, GEARS} from '../shared/characters.ts'
+import {affordableWear, type Buffs, perkOf, traitOf, wardrobeOfAnimal} from '../shared/catalog/rzeczy.ts'
+import {CHAT_LENGTH, cleanName, type GearId, GEARS, isHuman} from '../shared/characters.ts'
 import {cleanCountry} from '../shared/kraje.ts'
+import {CAVE_WEAR, cleanHuman, DEFAULT_HUMAN} from '../shared/ludzie.ts'
 import type {WorldEvent} from '../shared/events.ts'
 import {CHUNK, chunkAt, chunkKey, chunkOf, clamp, DX, DY, hasDir, inChunks, inWorld, SIDES, tileKey, toChunk} from '../shared/geo.ts'
 import {bridgeType, bridgeUnder} from '../shared/catalog/mosty.ts'
@@ -191,6 +192,11 @@ export class Game {
     let player = known === undefined ? undefined : this.world.players.get(known)
     if (player) {
       comeBack(this, player)
+      if (!isHuman(player.look)) {
+        // Zwierzęta są już tylko mieszkańcami: gracz wybiera człowieka, a jego rzeczy zostają w szafie
+        player.wardrobe = wardrobeOfAnimal(player.wardrobe, player.look)
+        player.look = {...cleanHuman(profile.look), wear: CAVE_WEAR}
+      }
       if (profile.edited === true) this.#dress(player, profile)
       // Kto grał, zanim zaczęliśmy pytać o kraj, dostaje ten z ekranu startowego
       else if (player.country === undefined && profile.country !== undefined) player.country = cleanCountry(profile.country)
@@ -201,7 +207,7 @@ export class Game {
         id: this.world.newId(),
         key,
         name: cleanName(profile.name, 'Gapowicz'),
-        look: affordableLook(cleanLook(profile.look ?? DEFAULT_LOOK), [], DEFAULT_LOOK),
+        look: {...cleanHuman(profile.look), wear: CAVE_WEAR},
         ...(profile.country !== undefined && {country: cleanCountry(profile.country)}),
         x: spot.x,
         y: spot.y,
@@ -958,7 +964,9 @@ export class Game {
 
   #dress(p: Player, {name, look, country}: Claims): void {
     p.name = cleanName(name, p.name)
-    p.look = affordableLook(cleanLook(look), p.wardrobe, p.look)
+    const now = isHuman(p.look) ? p.look : DEFAULT_HUMAN
+    const wanted = cleanHuman(look, now)
+    p.look = {...wanted, wear: affordableWear(wanted.wear, p.wardrobe, now.wear)}
     // Karta otwarta przed nowością nic nie wie o krajach, więc nie może go też skasować
     if (country !== undefined) p.country = cleanCountry(country)
   }

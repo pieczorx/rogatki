@@ -5,7 +5,8 @@ import type {Building, Player} from '../src/server/types.ts'
 import {BUILDING_LIST} from '../src/shared/catalog/buildings.ts'
 import {ITEM_LIST, ITEMS, SHELVES, shelfOf, whatFor} from '../src/shared/catalog/rzeczy.ts'
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
-import {DEFAULT_LOOK, GLASSES, HATS, OUTFITS} from '../src/shared/characters.ts'
+import {DEFAULT_LOOK, GLASSES, HATS, type Look, OUTFITS} from '../src/shared/characters.ts'
+import {CAVE_WEAR, DEFAULT_HUMAN} from '../src/shared/ludzie.ts'
 import {bagRoom, deliveryFee, deliveryMs, demand, PARCEL_MS, POOR, REGION_GOODS, SMS_KEPT, tradePrice} from '../src/shared/handel.ts'
 import {say} from '../src/shared/i18n/tlumacz.ts'
 import {carsAt} from '../src/shared/jazda.ts'
@@ -139,33 +140,36 @@ describe('sklep', () => {
 
 describe('szafa', () => {
   it('niekupionego ubrania nie da się założyć, a kupione tak', () => {
-    const look = {...ala.look, hat: 'korona' as const, glasses: 'sloneczne' as const, outfit: 'pizama' as const}
+    const look = {...ala.look, wear: {glowa: 'hat:korona', calosc: 'outfit:pizama'}} as Look
     g.game.setProfile(ala.id, {name: 'ala', look})
-    expect(ala.look).toMatchObject({hat: DEFAULT_LOOK.hat, glasses: 'sloneczne', outfit: DEFAULT_LOOK.outfit})
+    expect(ala.look).toMatchObject({wear: CAVE_WEAR})
     ala.wardrobe.push('outfit:pizama')
     g.game.setProfile(ala.id, {name: 'ala', look})
-    expect(ala.look).toMatchObject({hat: DEFAULT_LOOK.hat, outfit: 'pizama'})
+    expect(ala.look).toMatchObject({wear: {calosc: 'outfit:pizama'}})
+    expect(ala.look).not.toHaveProperty('wear.glowa')
   })
 
-  it('nowa osoba nie zaczyna w koronie', () => {
-    const p = g.game.join('nowy', {name: 'nowy', look: {...DEFAULT_LOOK, hat: 'korona', outfit: 'dres'}})
-    expect(p.look).toMatchObject({hat: DEFAULT_LOOK.hat, outfit: 'dres'})
+  it('nowa osoba zaczyna w skórze, choćby przyszła w koronie', () => {
+    const p = g.game.join('nowy', {name: 'nowy', look: {...DEFAULT_HUMAN, skin: 5, wear: {glowa: 'hat:korona'}}})
+    expect(p.look).toEqual({...DEFAULT_HUMAN, skin: 5, wear: CAVE_WEAR})
   })
 
-  it('kto nosił coś, zanim trafiło do sklepu, ma to dalej', () => {
+  it('kto grał zwierzęciem, wraca jako człowiek, a jego czapki i stroje wiszą w szafie', () => {
     const store = new Store(':memory:')
     const before = new TestGame(store)
     const p = before.join('dawny')
-    p.look = {...p.look, hat: 'cylinder', outfit: 'peleryna'}
+    p.look = {...DEFAULT_LOOK, hat: 'cylinder', outfit: 'peleryna'}
     delete (p as Partial<Player>).wardrobe
     before.world.touch('gracz', p)
     before.world.save()
     const after = new TestGame(store)
     const same = after.join('dawny')
-    expect(same.wardrobe.toSorted()).toEqual(['hat:cylinder', 'outfit:peleryna'])
-    after.game.setProfile(same.id, {name: 'dawny', look: {...same.look, hat: 'brak'}})
-    after.game.setProfile(same.id, {name: 'dawny', look: {...same.look, hat: 'cylinder'}})
-    expect(same.look.hat).toBe('cylinder')
+    expect(same.look).toMatchObject({body: DEFAULT_HUMAN.body, wear: CAVE_WEAR})
+    // Kupione i noszone, i to, co zwierzęta miały za darmo, ale nie reszta sklepu
+    expect(same.wardrobe).toEqual(expect.arrayContaining(['hat:cylinder', 'outfit:peleryna', 'outfit:dres']))
+    expect(same.wardrobe).not.toContain('hat:korona')
+    after.game.setProfile(same.id, {name: 'dawny', look: {...same.look, wear: {glowa: 'hat:cylinder'}} as Look})
+    expect(same.look).toMatchObject({wear: {glowa: 'hat:cylinder'}})
   })
 })
 

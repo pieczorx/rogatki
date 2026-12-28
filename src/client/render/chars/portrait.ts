@@ -1,4 +1,4 @@
-import type {Look} from '../../../shared/characters.ts'
+import {isHuman, type Look} from '../../../shared/characters.ts'
 import type {Shape} from '../kit.ts'
 import {B} from './bones.ts'
 import {STRIDE} from './cast.ts'
@@ -33,7 +33,8 @@ export function portrait(look: Look, head: boolean, yaw = 0.42): Shape {
   pose.turn(B.HEAD, 0.02, 0, -0.05).arm(1, 0.12, 0.05, 0.3).arm(-1, -0.05, 0.12, 0.25)
   mood(pose, 'radosc')
   // Semafor pokazuje „wolna droga”, bo na baczność wystawałby z kadru
-  if (hatOf(look.hat)?.move === 'semafor') pose.turn(B.SPIN, 0, 0, -0.7)
+  const semaphore = isHuman(look) ? look.wear.glowa === 'hat:semafor' : hatOf(look.hat)?.move === 'semafor'
+  if (semaphore) pose.turn(B.SPIN, 0, 0, -0.7)
   rig(bones, 0, joints.pivot, pose, {x: 0, y: 0, z: 0, yaw, scale: 100})
   const out = new Clay()
   for (const f of body.c.facets) {

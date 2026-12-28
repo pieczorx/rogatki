@@ -1,3 +1,5 @@
+import {cleanHuman, type HumanLook} from './ludzie.ts'
+
 export type AnimalId = 'szop' | 'kret' | 'bobr' | 'chomik' | 'lis' | 'dzik' | 'bocian' | 'zubr' | 'borsuk' | 'jez' | 'zaba' | 'rys'
 
 export const ANIMALS: Record<AnimalId, {id: AnimalId; name: string}> = {
@@ -83,7 +85,8 @@ export type HatId = keyof typeof HATS
 export type GlassesId = keyof typeof GLASSES
 export type OutfitId = keyof typeof OUTFITS
 
-export interface Look {
+/** Zwierzę: mieszkaniec, maszynista, policjant */
+export interface AnimalLook {
   animal: AnimalId
   fur: number
   hat: HatId
@@ -91,12 +94,23 @@ export interface Look {
   outfit: OutfitId
 }
 
-export const DEFAULT_LOOK: Look = {animal: 'szop', fur: 0, hat: 'konduktor', glasses: 'brak', outfit: 'szalik'}
+export type Look = AnimalLook | HumanLook
+export const isHuman = (look: Look): look is HumanLook => 'body' in look
+
+/** Sama głowa: na portrecie nie widać ubrania, więc zmiana kurtki nie robi nowego obrazka */
+export const headOnly = (look: Look): Look => {
+  if (!isHuman(look)) return {...look, outfit: 'brak'}
+  const {glowa, oczy} = look.wear
+  return {...look, wear: {...(glowa !== undefined && {glowa}), ...(oczy !== undefined && {oczy})}}
+}
+
+export const DEFAULT_LOOK: AnimalLook = {animal: 'szop', fur: 0, hat: 'konduktor', glasses: 'brak', outfit: 'szalik'}
 
 /** Przyjmuje cokolwiek z sieci i zwraca poprawny wygląd */
 export function cleanLook(value: unknown): Look {
-  const raw = (typeof value === 'object' && value !== null ? value : {}) as Partial<Record<keyof Look, unknown>>
-  const pick = <T extends string>(key: keyof Look, options: Record<T, unknown>, fallback: T): T =>
+  const raw = (typeof value === 'object' && value !== null ? value : {}) as Partial<Record<keyof AnimalLook, unknown>>
+  if ('body' in raw) return cleanHuman(raw)
+  const pick = <T extends string>(key: keyof AnimalLook, options: Record<T, unknown>, fallback: T): T =>
     typeof raw[key] === 'string' && Object.hasOwn(options, raw[key]) ? (raw[key] as T) : fallback
   const fur = Number(raw.fur)
   return {
