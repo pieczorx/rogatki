@@ -8,8 +8,8 @@ Wspólny sandbox w przeglądarce: jeden świat dla wszystkich, tory, pociągi, a
 
 |                                                 |                                                   |
 | ----------------------------------------------- | ------------------------------------------------- |
-| ![Działki na sprzedaż](docs/zrzuty/dzialki.jpg) | ![Maluch na kocich łbach](docs/zrzuty/maluch.jpg) |
-| ![Wybór mostu](docs/zrzuty/wybor-mostu.jpg)     | ![Telefon](docs/zrzuty/telefon-w-grze.jpg)        |
+| ![Węzeł drogowy zimową nocą](docs/zrzuty/wezel-noca.jpg) | ![Wybór postaci na starcie](docs/zrzuty/start-gry.jpg) |
+| ![Port ze statkami](docs/zrzuty/port.jpg) | ![Most zwodzony widziany z promu](docs/zrzuty/most-zwodzony.jpg) |
 
 ## Uruchomienie
 
