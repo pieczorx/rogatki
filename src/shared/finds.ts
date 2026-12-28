@@ -119,7 +119,7 @@ function sharesFor(kind: Terrain, season: Season, quarter: number, afterStorm: b
     return [...holiday, ['szyszka', season === 'zima' ? 0.35 : 0.25]]
   }
   if (kind === Terrain.GRASS || kind === Terrain.FIELD || kind === Terrain.HILL) {
-    if (season === 'wiosna') return [...holiday, ['krokus', quarter < 2 ? 0.3 : 0.05], ['tulipan', 0.2]]
+    if (season === 'wiosna') return [...holiday, ['krokus', quarter < 2 ? 0.3 : 0.05], ['tulipan', quarter < 2 ? 0.2 : 0.3]]
     if (season === 'lato')
       return [
         ['truskawka', 0.34],
@@ -130,7 +130,8 @@ function sharesFor(kind: Terrain, season: Season, quarter: number, afterStorm: b
         ['jablko', 0.24],
         ['kasztan', 0.16]
       ]
-    return holiday
+    // Pod śniegiem też coś musi leżeć: kto zaczyna zimą, ma w kieszeni zero i bose stopy
+    return [...holiday, ['rekawiczka', 0.14], ['szyszka', 0.14]]
   }
   return []
 }

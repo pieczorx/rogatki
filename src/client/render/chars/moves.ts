@@ -3,7 +3,7 @@ import {hash} from '../../../shared/random.ts'
 import type {Gait} from './anatomy.ts'
 import {B} from './bones.ts'
 import type {Figure} from './figure.ts'
-import type {Pose, Side} from './pose.ts'
+import {CHANNELS, type Pose, type Side} from './pose.ts'
 
 const {sin, cos, abs, max, min, floor, PI, exp} = Math
 const TAU = PI * 2
@@ -562,8 +562,49 @@ function grip(fig: Figure, x: number): number {
   return Math.asin(max(-0.7, min(0.85, (from - x) / long)))
 }
 
+/** Uchwyty: jak daleko od osi, na jakiej wysokości i jak daleko z przodu, w setnych pola */
+const BARS: Record<GearId, readonly [number, number, number]> = {
+  hulajnoga: [6.8, 29, 8.4],
+  rower: [6.8, 22.6, 1.6],
+  sanki: [6.6, 19, 6.6],
+  traktorek: [3.8, 21.6, 1.6]
+}
+
+/**
+ * Ludzkie ręce mają różną długość, więc sięgają do kierownicy z rachunku, a nie na oko:
+ * trójkąt z ramienia, przedramienia i odległości do uchwytu. Wołać, gdy tułów już stoi w swojej pozie.
+ */
+function holdBars(p: Pose, gear: GearId, fig: Figure, steer: number): void {
+  const {v} = p
+  const at = (bone: number): [number, number] => [fig.pivot[bone * 3 + 1]! * 100, fig.pivot[bone * 3 + 2]! * 100]
+  const spin = (a: number, y: number, z: number): [number, number] => [y * cos(a) - z * sin(a), y * sin(a) + z * cos(a)]
+  const [root, chest, shoulder, elbow] = [at(B.ROOT), at(B.CHEST), at(B.ARM_L), at(B.HAND_L)]
+  const lean = v[B.ROOT * CHANNELS]!
+  const all = lean + v[B.CHEST * CHANNELS]!
+  const waist = spin(lean, chest[0] - root[0], chest[1] - root[1])
+  const up = spin(all, shoulder[0] - chest[0], shoulder[1] - chest[1])
+  const [x, y, z] = BARS[gear]
+  both(s => {
+    const dy = y - (root[0] + v[B.ROOT * CHANNELS + 4]! + waist[0] + up[0])
+    const dz = z + steer * s * 1.4 - (root[1] + v[B.ROOT * CHANNELS + 5]! + waist[1] + up[1])
+    const side = abs(fig.pivot[B.ARM_L * 3]!) * 100 - x
+    const [ly, lz] = spin(-all, dy, dz)
+    const [a, b] = [shoulder[0] - elbow[0], elbow[0] - fig.hold[1] * 100]
+    const far = min(a + b - 0.2, max(abs(a - b) + 0.5, Math.hypot(ly, lz, side)))
+    const bend = Math.acos(max(-1, min(1, (far * far - a * a - b * b) / (2 * a * b))))
+    const fwd = Math.atan2(lz, -ly) - Math.atan2(b * sin(bend), a + b * cos(bend))
+    const turn = Math.asin(max(-0.7, min(0.85, side / max(5, abs(lz)))))
+    p.arm(s, fwd, -p.rest * max(0, 1 - abs(fwd) * 0.8), bend, 0, turn)
+  })
+}
+
 /** Jazda. `f` to faza kół, `speed` 0-1, `steer` skręt -1..1. */
 export function ride(p: Pose, gear: GearId, t: number, f: number, speed: number, steer: number, fig: Figure): void {
+  saddle(p, gear, t, f, speed, steer, fig)
+  if (fig.species === 'czlowiek') holdBars(p, gear, fig, steer)
+}
+
+function saddle(p: Pose, gear: GearId, t: number, f: number, speed: number, steer: number, fig: Figure): void {
   const shake = sin(t * 38) * 0.18 * (0.4 + speed)
   if (gear === 'hulajnoga') {
     p.shift(B.ROOT, 0, RIDE_HEIGHT.hulajnoga - 0.4 + sin(t * 3) * 0.15)
@@ -600,7 +641,39 @@ export function ride(p: Pose, gear: GearId, t: number, f: number, speed: number,
 
 // --- Tłum ---
 
-export type Wait = 'stoi' | 'zegarek' | 'telefon' | 'gazeta' | 'walizka' | 'gada' | 'slucha' | 'wyglada' | 'marznie' | 'kawa'
+export type Wait = 'stoi' | 'zegarek' | 'telefon' | 'gazeta' | 'walizka' | 'gada' | 'slucha' | 'wyglada' | 'marznie' | 'kawa' | 'jaskinia'
+
+/** Ktoś, kto dopiero wyszedł z jaskini: słońce razi, własne ręce dziwią, a po głowie wypada się podrapać */
+function caveman(p: Pose, t: number): void {
+  const u = (t % 16) / 4
+  const phase = floor(u)
+  const k = swell(u - phase, 0.16, 0.16)
+  switch (phase) {
+    case 0:
+      // Dłoń nad oczami i rozglądanie się, mrużąc oko
+      p.arm(-1, 0.35 * k, 1.5 * k, 0, 2.4 * k).add(B.HEAD, -0.05 * k, sin((u - phase) * TAU) * 0.55 * k)
+      p.add(B.CHEST, 0.1 * k, sin((u - phase) * TAU) * 0.2 * k)
+      mood(p, 'wysilek', 0.8 * k)
+      break
+    case 1:
+      // Pięć palców. U drugiej ręki też pięć.
+      both(s => p.arm(s, 0.85 * k, 0.06, 1.25 * k, 0, (0.18 + sin(t * 3 + s) * 0.14) * k))
+      p.add(B.HEAD, 0.32 * k, sin(t * 2.2) * 0.22 * k).shift(B.PUPILS, sin(t * 2.2) * 0.5 * k, -0.6 * k)
+      mood(p, 'szok', 0.5 * k)
+      break
+    case 2:
+      p.arm(-1, 0.5 * k, 1.55 * k, 0, (2.25 + sin(t * 20) * 0.12) * k).add(B.HEAD, 0.06 * k, 0.12 * k, -0.18 * k)
+      p.shift(B.PUPILS, -0.5 * k, 0.6 * k)
+      break
+    default:
+      // Coś szczęknęło za plecami
+      p.add(B.HEAD, -0.05 * k, 0.95 * k)
+        .add(B.CHEST, 0, 0.42 * k)
+        .shift(B.ROOT, 0, -0.8 * k)
+      both(s => p.arm(s, 0.25 * k, 0.4 * k, 0.9 * k).leg(s, 0.05 * k, 0.12 * k))
+      mood(p, 'szok', 0.75 * k)
+  }
+}
 
 /** Czekanie na pociąg. Każdy robi swoje, a co jakiś czas wszyscy zerkają na tor (`track` to kierunek toru względem ciała). */
 export function wait(p: Pose, kind: Wait, t: number, seed: number, fig: Figure, track: number): void {
@@ -651,6 +724,9 @@ export function wait(p: Pose, kind: Wait, t: number, seed: number, fig: Figure, 
       mood(p, 'szok', 0.35)
       return
     }
+    case 'jaskinia':
+      caveman(p, t)
+      return
     case 'marznie': {
       const s = sin(t * 34) * 0.05
       both(q => p.arm(q, 0.75, 0, 1.75 + s, 0, 0.75))

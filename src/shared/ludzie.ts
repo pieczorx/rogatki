@@ -5,7 +5,7 @@ import {type Garment, garment} from './catalog/ubrania.ts'
 export const BODIES = {
   zwykla: 'Zwykła',
   drobna: 'Drobna',
-  wysoka: 'Wysoka',
+  wysoka: 'Strzelista',
   krepa: 'Krępa',
   okragla: 'Okrągła'
 } as const
@@ -41,7 +41,7 @@ export const SKINS: readonly Paint[] = [
 export const HAIR_COLORS: readonly Paint[] = [
   {name: 'Smoła', color: '#26212b'},
   {name: 'Gorzka czekolada', color: '#43291f'},
-  {name: 'Kasztan', color: '#6b3b22'},
+  {name: 'Kasztanowy brąz', color: '#6b3b22'},
   {name: 'Orzech', color: '#8a5a34'},
   {name: 'Mysi', color: '#8f7a63'},
   {name: 'Ciemny blond', color: '#b98d50'},
@@ -76,18 +76,57 @@ export const FACES = [
 ] as const
 
 export const HAIRS = {
+  jaskinia: 'Prosto z jaskini',
   lysina: 'Łysina',
+  zero: 'Na zero',
   jez: 'Na jeża',
   krotkie: 'Krótkie',
-  jaskinia: 'Prosto z jaskini',
-  dlugie: 'Długie proste'
+  przedzialek: 'Przedziałek',
+  zaczeska: 'Zaczeska z nadzieją',
+  wianuszek: 'Wianuszek',
+  garnek: 'Od garnka',
+  grzywka: 'Grzywka na oczy',
+  czupryna: 'Czupryna po burzy',
+  kolce: 'Kolce na żel',
+  irokez: 'Irokez',
+  undercut: 'Bok na zero',
+  pompadur: 'Pompadur',
+  mullet: 'Czeski piłkarz',
+  loki: 'Loki',
+  afro: 'Afro',
+  trwala: 'Trwała od pani Halinki',
+  walki: 'Wałki przed weselem',
+  bob: 'Równo do brody',
+  dlugie: 'Długie proste',
+  fale: 'Długie fale',
+  kucyk: 'Kucyk',
+  kitki: 'Dwie kitki',
+  warkocz: 'Warkocz',
+  warkocze: 'Dwa warkocze',
+  kok: 'Kok jak pączek',
+  koczek: 'Koczek samuraja',
+  warkoczyki: 'Warkoczyki przy skórze',
+  dredy: 'Dredy'
 } as const
 export type HairId = keyof typeof HAIRS
 
 export const BEARDS = {
   brak: 'Bez zarostu',
+  zarost: 'Trzydniowy zarost',
+  wasik: 'Wąsik pod nosem',
   wasy: 'Wąsy',
-  pelna: 'Pełna broda'
+  sumiaste: 'Wąsy sumiaste',
+  podkrecone: 'Wąsy podkręcone',
+  latka: 'Łatka pod wargą',
+  kozia: 'Kozia bródka',
+  hiszpanka: 'Hiszpanka',
+  bokobrody: 'Bokobrody',
+  krotka: 'Krótka broda',
+  pelna: 'Pełna broda',
+  lancuch: 'Broda bez wąsów',
+  drwal: 'Broda drwala',
+  wiking: 'Broda w warkocz',
+  prorok: 'Broda proroka'
 } as const
 export type BeardId = keyof typeof BEARDS
 
@@ -124,6 +163,15 @@ export const DEFAULT_HUMAN: HumanLook = {
   beard: 'brak',
   wear: CAVE_WEAR
 }
+
+// --- Fryzjer ---
+
+export const bodyOf = ({body, skin, face, hair, hairColor, beard}: BodyLook): BodyLook => ({body, skin, face, hair, hairColor, beard})
+export const bodyChanged = (a: BodyLook, b: BodyLook): boolean => JSON.stringify(bodyOf(a)) !== JSON.stringify(bodyOf(b))
+
+/** Do tego poziomu każdy jeszcze szuka swojej twarzy, więc lustro nic nie kosztuje */
+export const BODY_FREE_LEVEL = 2
+export const bodyPrice = (level: number): number => (level <= BODY_FREE_LEVEL ? 0 : 60)
 
 // --- Zakładanie ---
 

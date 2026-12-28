@@ -4,6 +4,7 @@ import type {LangId} from '../shared/i18n/jezyki.ts'
 import {lang} from '../shared/i18n/tlumacz.ts'
 import {cleanCountry, guessCountry} from '../shared/kraje.ts'
 import {BEARDS, BODIES, type BodyLook, CAVE_WEAR, FACES, HAIR_COLORS, HAIRS, type HumanLook, SKINS} from '../shared/ludzie.ts'
+import {GOTOWI} from './ui/gotowi.ts'
 
 const PROFILE = 'rogatki-profil'
 const KEY = 'rogatki-klucz'
@@ -72,6 +73,8 @@ interface Profile {
   country: string
   /** Na ekranie startowym coś zmieniono, a serwer jeszcze o tym nie wie */
   edited: boolean
+  /** Za nowe ciało już się płaci, więc zmienia je tylko lustro w grze */
+  paid: boolean
   sound: number
   music: number
   /** Cienie i woda w wyższej jakości; null = gra dobiera sama */
@@ -93,9 +96,10 @@ function read(): Profile {
   const volume = (v: unknown, fallback: number): number => (typeof v === 'number' && v >= 0 && v <= 1 ? v : fallback)
   return {
     name: cleanName(saved.name, pick(NAMES[lang()])),
-    look: human ?? {...randomBody(), wear: CAVE_WEAR},
+    look: human ?? {...pick(GOTOWI).cialo, wear: CAVE_WEAR},
     country: typeof saved.country === 'string' ? cleanCountry(saved.country) : guessCountry(navigator.languages),
     edited: saved.edited === true || !human,
+    paid: saved.paid === true && human !== null,
     sound: volume(saved.sound, 0.7),
     music: volume(saved.music, 0.35),
     quality: saved.quality === 'niska' || saved.quality === 'wysoka' ? saved.quality : null,

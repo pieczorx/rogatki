@@ -1,4 +1,10 @@
 import {describe, expect, it} from 'vitest'
+import {START_MONEY} from '../src/shared/balance.ts'
+import {CHATY} from '../src/shared/catalog/budynki/chaty.ts'
+import {FIND_MS, findOf, findsIn} from '../src/shared/finds.ts'
+import {distance} from '../src/shared/geo.ts'
+import {GOALS} from '../src/shared/goals.ts'
+import {plotAt, priceOf} from '../src/shared/ziemia.ts'
 import {figureOf, lookKey} from '../src/client/render/chars/figure.ts'
 import {CUTS} from '../src/client/render/chars/ubrania.ts'
 import {type Garment, GARMENT_LIST, garment} from '../src/shared/catalog/ubrania.ts'
@@ -7,7 +13,9 @@ import {cleanLook, headOnly, isHuman, OUTFITS} from '../src/shared/characters.ts
 import {
   BEARDS,
   BODIES,
+  BODY_FREE_LEVEL,
   type BodyId,
+  bodyPrice,
   CAVE_WEAR,
   cleanHuman,
   DEFAULT_HUMAN,
@@ -19,6 +27,8 @@ import {
   SKINS,
   type Wear
 } from '../src/shared/ludzie.ts'
+import type {Player} from '../src/server/types.ts'
+import {TestGame} from './pomoc.ts'
 
 const keys = <T extends string>(o: Record<T, unknown>): T[] => Object.keys(o) as T[]
 const human = (over: Partial<HumanLook> = {}): HumanLook => ({...DEFAULT_HUMAN, ...over})
@@ -58,6 +68,59 @@ describe('wygląd człowieka z sieci', () => {
   it('skóra mamuta jest za darmo, a reszta tylko z szafy', () => {
     expect(affordableWear({tors: 'u:tshirt'}, [], CAVE_WEAR)).toEqual(CAVE_WEAR)
     expect(affordableWear({tors: 'u:tshirt'}, ['u:tshirt'], CAVE_WEAR)).toEqual({tors: 'u:tshirt'})
+  })
+})
+
+describe('lustro', () => {
+  const fresh = (): {g: TestGame; p: Player} => {
+    const g = new TestGame()
+    return {g, p: g.game.join('ala', {name: 'ala', look: DEFAULT_HUMAN})}
+  }
+
+  it('na początku zmienia ciało za darmo, a potem za drobną opłatą, i nie rusza ubrania', () => {
+    const {g, p} = fresh()
+    g.do(p, {t: 'cialo', look: {...DEFAULT_HUMAN, hair: 'irokez'}})
+    expect(p).toMatchObject({money: 0, look: {hair: 'irokez', wear: CAVE_WEAR}})
+    p.level = BODY_FREE_LEVEL + 1
+    expect(g.refusal(p, {t: 'cialo', look: {...DEFAULT_HUMAN, hair: 'afro'}})).toMatch(/Brakuje/)
+    expect(p.look).toMatchObject({hair: 'irokez'})
+    p.money = 100
+    g.do(p, {t: 'cialo', look: {...DEFAULT_HUMAN, hair: 'afro', wear: {glowa: 'hat:korona'}} as HumanLook})
+    expect(p).toMatchObject({money: 100 - bodyPrice(p.level), look: {hair: 'afro', wear: CAVE_WEAR}})
+    expect(g.refusal(p, {t: 'cialo', look: {...DEFAULT_HUMAN, hair: 'afro'}})).toMatch(/ta sama osoba/)
+  })
+
+  it('kto już zarabia, nie ominie opłaty, wchodząc do gry od nowa', () => {
+    const {g, p} = fresh()
+    p.level = BODY_FREE_LEVEL + 1
+    g.game.leave(p.id)
+    g.game.join('ala', {name: 'Ala', look: {...DEFAULT_HUMAN, skin: 9}, edited: true})
+    expect(p).toMatchObject({name: 'Ala', look: {skin: DEFAULT_HUMAN.skin}})
+  })
+})
+
+describe('pierwsza minuta', () => {
+  it('zaczyna się od zera, a o kilkanaście kroków leży dość, żeby kupić działkę i coś na niej postawić', () => {
+    for (const seed of [1, 2, 3, 2026]) {
+      const g = new TestGame(undefined, seed)
+      const p = g.game.join('nowy', {name: 'nowy', look: DEFAULT_HUMAN})
+      expect(p.money).toBe(START_MONEY)
+      const [x, y] = [Math.floor(p.x), Math.floor(p.y)]
+      const plots = [-12, -8, -4, 0, 4, 8, 12].flatMap(dx =>
+        [-12, -8, -4, 0, 4, 8, 12].flatMap(dy => priceOf(g.world, plotAt(x + dx, y + dy)) ?? [])
+      )
+      // Cały rok: zimą też nikt nie może utknąć bez grosza
+      for (let k = 0; k < 16; k++) {
+        const near = findsIn(g.world, g.world.gen.seed, x - 32, y - 32, x + 32, y + 32, g.now + k * FIND_MS)
+          .toSorted((a, b) => distance(x, y, a.x, a.y) - distance(x, y, b.x, b.y))
+          .slice(0, GOALS[0]!.count)
+        expect(near.length, `ziarno ${seed}, rozdanie ${k}`).toBe(GOALS[0]!.count)
+        const purse = near.reduce((sum, f) => sum + findOf(f.find).price, 0) + GOALS[0]!.reward
+        const left = purse - Math.min(...plots)
+        expect(left, 'po działce').toBeGreaterThanOrEqual(0)
+        expect(left + GOALS[1]!.reward, 'na dach').toBeGreaterThan(Math.min(...CHATY.map(b => b.price ?? Infinity)))
+      }
+    }
   })
 })
 

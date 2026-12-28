@@ -204,16 +204,17 @@ export function skirt(rig: HumanRig, o: SkirtPlan): ReturnType<typeof shell> {
     const body = ringAt(rig.torso, Math.max(y, rig.torso[0]!.y))
     const r = radiusAt(rig.legs, y)
     const m = Math.min(1, Math.max(0, (top - y) / Math.max(1, top - hip)))
-    const mix = (u: number, v: number): number => u + (v - u) * m
+    // Brzuch bywa szerszy od obu nóg, a wtedy to on wypycha materiał
+    const mix = (u: number, v: number): number => Math.max(u, u + (v - u) * m)
     const g = grow + flare * t + (o.pleat ? (i % 2 ? o.pleat : 0) * t : 0) + out
     // Dwie nogi obok siebie to owal, a nie koło
-    const pow = (v: number): number => Math.sign(v) * Math.abs(v) ** (2 / mix(body.pow ?? 2.3, 2.7))
+    const pow = (v: number): number => Math.sign(v) * Math.abs(v) ** (2 / ((body.pow ?? 2.3) * (1 - m) + 2.7 * m))
     const s = pow(Math.cos(a))
     const z = body.z ?? 0
     return [
       pow(Math.sin(a)) * (mix(body.x, Math.max(body.x * 0.9, rig.leg.at[0] + r)) + g),
       y,
-      mix(z, rig.leg.at[2]) + s * (mix(s > 0 ? body.f : body.b, r + 0.6) + g)
+      z * (1 - m) + rig.leg.at[2] * m + s * (mix(s > 0 ? body.f : body.b, r + 0.6) + g)
     ]
   }
   const paint = (k: number, i: number): string => (typeof o.color === 'string' ? o.color : o.color(k, i))

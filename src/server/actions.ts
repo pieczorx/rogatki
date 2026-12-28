@@ -2,6 +2,7 @@ import type {StampId} from '../shared/album.ts'
 import type {Action, ActionResult} from '../shared/protocol.ts'
 import {photograph} from './do/album.ts'
 import {doAutos} from './do/auta.ts'
+import {doBody} from './do/cialo.ts'
 import {doBuildings} from './do/budynki.ts'
 import * as build from './do/build.ts'
 import * as fishing from './do/fishing.ts'
@@ -50,7 +51,7 @@ let doers: readonly Doer[] | null = null
 
 export function act(g: Game, p: Player, a: Action): ActionResult {
   if (DRY_HANDS.has(a.t) && p.riding === null && g.canSwim(p.x, p.y)) refuse('Najpierw na brzeg. Plany już zamokły.')
-  doers ??= [doLand, doBuildings, doRoads, doBridges, doSignals, doAutos, doShops, doPhone, doStatki, doOzdoby, doMisje, doKompas]
+  doers ??= [doLand, doBuildings, doRoads, doBridges, doSignals, doAutos, doShops, doPhone, doStatki, doOzdoby, doMisje, doKompas, doBody]
   for (const run of doers) {
     const result = run(g, p, a)
     if (result) return result

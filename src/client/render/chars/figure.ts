@@ -2,7 +2,7 @@ import {type AnimalId, isHuman, type Look} from '../../../shared/characters.ts'
 import {type HumanLook, SLOTS, takeOff} from '../../../shared/ludzie.ts'
 import type {Gait, Rig} from './anatomy.ts'
 import {ANIMAL_KIT} from './animals.ts'
-import {B, BONES} from './bones.ts'
+import {B, BONES, HUMAN_PARENT, PARENT} from './bones.ts'
 import type {Model} from './cast.ts'
 import {Clay, type P3, ringAt} from './clay.ts'
 import {movesOf, sculptHuman} from './ubrania.ts'
@@ -32,6 +32,8 @@ export interface Figure {
   /** Skrzydła pszczoły bzyczą, a peleryna faluje */
   flaps: 'peleryna' | 'skrzydla' | null
   species: AnimalId | 'czlowiek'
+  /** Która kość na której wisi */
+  parents: readonly number[]
 }
 
 export const modelOf = (c: Clay): Model => ({geometry: c.build(), triangles: c.count})
@@ -222,6 +224,7 @@ function build(look: Look): Figure {
     seat: torso[0]!.y / 100,
     eye: rig.eye.y / 100,
     hold: [rig.hold[0] / 100, rig.hold[1] / 100, rig.hold[2] / 100],
-    ...trimmings(look)
+    ...trimmings(look),
+    parents: isHuman(look) ? HUMAN_PARENT : PARENT
   }
 }
