@@ -6,7 +6,9 @@ import type {Wiesc} from './landing/rezyser.ts'
 const strona = document.documentElement
 strona.classList.add('skrypt')
 const spokojnie = matchMedia('(prefers-reduced-motion: reduce)').matches
-const oszczedza = (navigator as {connection?: {saveData?: boolean}}).connection?.saveData === true
+/** Kto liczy megabajty albo ma jedną kreskę zasięgu, ten zostaje przy obrazach */
+const {saveData, effectiveType} = (navigator as {connection?: {saveData?: boolean; effectiveType?: string}}).connection ?? {}
+const oszczedza = saveData === true || effectiveType === 'slow-2g' || effectiveType === '2g'
 const {lang} = strona
 
 interface Rozdzial {
@@ -135,6 +137,11 @@ for (const r of rozdzialy.values())
     if (n < 0 || r.kroki[n]!.classList.contains('jest') || spokojnie) return
     const p = r === opowiesc ? przewiniecieDo(n + 0.5) : (n + 0.5) / r.kroki.length
     scrollTo({top: r.el.offsetTop + p * (r.el.offsetHeight - innerHeight)})
+    // Przewinięcie strony przerywa przeglądarce dosuwanie przycisku w rzędzie, który na telefonie wystaje za ekran
+    const b = e.target as HTMLElement
+    const rzad = b.parentElement!
+    const [w, wokol] = [b.getBoundingClientRect(), rzad.getBoundingClientRect()]
+    if (rzad.scrollWidth > rzad.clientWidth) rzad.scrollLeft += w.left + w.width / 2 - wokol.left - wokol.width / 2
   })
 
 // --- Rzeczy do klikania ---

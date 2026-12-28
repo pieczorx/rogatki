@@ -28,16 +28,16 @@ const obraz = (nazwa: string): string => `/obrazy/landing/${nazwa}.webp`
 
   <section class="rozdzial garaz" data-scena="garaz">
     <div class="ekran">
+      <div class="napis">
+        <h2>{{ t.garaz.tytul }}</h2>
+        <p>{{ t.garaz.tekst }}</p>
+      </div>
       <div v-for="(e, i) in garaz" :key="e.id" class="eksponat" :class="{jest: i === 0}" :data-eksponat="e.id">
         <Plakat :nazwa="`garaz-${e.id}`" :opis="e.nazwa" />
         <div class="o-modelu">
           <h3>{{ e.nazwa }}</h3>
           <p>{{ e.zart }}</p>
         </div>
-      </div>
-      <div class="napis">
-        <h2>{{ t.garaz.tytul }}</h2>
-        <p>{{ t.garaz.tekst }}</p>
       </div>
       <p class="obroc">{{ t.garaz.obroc }}</p>
       <div class="przyciski" role="group" :aria-label="t.garaz.wybierz">

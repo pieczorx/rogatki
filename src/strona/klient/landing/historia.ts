@@ -2,7 +2,7 @@ import {gladko, mix} from './klocki.ts'
 import {miejsceW, zegar, zZegara} from './opowiesc.ts'
 import {mieszaj, type Nastroj, NOC, ZLOTA} from './plan.ts'
 import type {Budowa, Klatka} from './rezyser.ts'
-import {type Swiat, swiat, WEZEL} from './swiat.ts'
+import {FINAL, type Swiat, swiat, WEZEL} from './swiat.ts'
 import {BEZ_PRADU, type Klucz, kamera, okoZ, PIASKOWA, pora, SNIEZYCA} from './ujecia.ts'
 
 const aura = ({pogoda}: Swiat): Klatka['aura'] => ({
@@ -85,14 +85,14 @@ const PRZED_SWITEM: Nastroj = {
 
 /** Ten sam przejazd, co na początku, tylko dookoła stoi miasto, a szlaban jest w górze */
 export const final: Budowa = function* (pion) {
-  const w = yield* swiat(pion, false)
+  const w = yield* swiat(pion)
   while (!w.dalej.next().done) yield
   const klucz: Klucz = pion ? [6, 7, 7.6, 0.95, 1.05, 0.6, 44] : [6, 5, 7, 0.5, 1.12, 0.6, 34]
   return {
     scene: w.scene,
     rozbieg: 0.5,
     klatka(s) {
-      const lampy = w.ustaw(s, 8, 99)
+      const lampy = w.ustaw(s, FINAL, 99)
       const [az, wzwyz, dal, x, y, z, kat] = klucz
       const k: Klucz = [az, wzwyz, dal * (1.16 - gladko(0.1, 0.8, s.p) * 0.16), x, y, z, kat]
       return {

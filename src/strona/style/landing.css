@@ -571,6 +571,7 @@
 .tabliczka input {
   display: block;
   width: 100%;
+  min-height: 44px;
   padding: 0;
   border: 0;
   background: none;
@@ -689,7 +690,7 @@
   position: absolute;
   z-index: -1;
   inset: -140px 4% -90px;
-  background: radial-gradient(closest-side, rgb(16 24 66 / 0.72) 20%, rgb(16 24 66 / 0.46) 58%, transparent);
+  background: radial-gradient(closest-side, rgb(16 24 66 / 0.8) 30%, rgb(16 24 66 / 0.56) 62%, transparent);
   content: '';
 }
 

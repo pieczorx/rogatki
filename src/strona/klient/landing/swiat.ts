@@ -49,6 +49,8 @@ const PRZY_TABLICY = {x: 1.82, z: 2.36} as const
 const RONDO = {x: 0, z: 5, tor: typWezla('rondo')!.rondo!.r[0]} as const
 /** Do tego miejsca od środka ronda ulicę rysuje warstwa ulic z gry */
 const PRZY_RONDZIE = 2.5
+/** Chwila po końcu opowieści, w której stoi ostatnia scena */
+export const FINAL = 8.6
 const RODZAJE_AUT = 8
 /** Węzeł leży na północ od miasta, a ulica z przejazdu dochodzi do niego jako jego południowy wylot */
 export const WEZEL = {z: -46, naPoludnie: 21, reszta: 22} as const
@@ -245,7 +247,7 @@ function morze(): Mesh {
 let gotowy: Swiat | null = null
 
 /** Świat opowieści i finału jest jeden, więc ostatnia scena niczego nie buduje drugi raz */
-export function* swiat(pion: boolean, zWezlem = true): Generator<void, Swiat> {
+export function* swiat(pion: boolean): Generator<void, Swiat> {
   if (gotowy) return gotowy
   const scene = new Scene()
   new Sky(scene)
@@ -591,6 +593,8 @@ export function* swiat(pion: boolean, zWezlem = true): Generator<void, Swiat> {
     ulica(0, 0, 'z', 1.7, [0.62, RONDO.z - PRZY_RONDZIE])
     ulica(0, 0, 'z', 1.7, [-5, -0.62])
     ulica(0, 0, 'z', 1.7, [RONDO.z - PRZY_RONDZIE, RONDO.z + PRZY_RONDZIE], 3.9)
+    // W finale kamera stoi na rondzie, a jego latarnie zasłaniałyby wszystko
+    ulica(0, 0, 'z', FINAL - 0.3, [RONDO.z - PRZY_RONDZIE, RONDO.z + PRZY_RONDZIE])
     ulica(0, 0, 'z', 1.72, [RONDO.z + PRZY_RONDZIE, 13.1])
     for (let j = -5; j < -1; j++) ulica(0, 0, 'z', 1.74 - j * 0.03, [j * 5, j * 5 + 5])
     for (let i = -5; i <= 5; i++)
@@ -643,17 +647,22 @@ export function* swiat(pion: boolean, zWezlem = true): Generator<void, Swiat> {
       scene.add(m)
       ulice.push({mesh: m, od: 3.8, dokad: 99})
     }
-    const okrezne = yield* rondo(MIASTO, 5)
-    okrezne.grupa.position.set(RONDO.x, -0.2, RONDO.z)
-    okrezne.grupa.visible = false
-    scene.add(okrezne.grupa)
-    ulice.push({mesh: okrezne.grupa, od: 3.86, dokad: 99})
-    latarnieRonda = okrezne.lampy.map(l => ({...l, x: l.x + RONDO.x, z: l.z + RONDO.z}))
+    const {grupa, tory, lampy} = yield* rondo(MIASTO, 5)
+    latarnieRonda = lampy.map(l => ({...l, x: l.x + RONDO.x, z: l.z + RONDO.z}))
     // Asfalt miasta leży o włos wyżej niż w grze
-    okrezne.tory.position.set(RONDO.x, -0.194, RONDO.z)
-    okrezne.tory.visible = false
-    scene.add(okrezne.tory)
-    ulice.push({mesh: okrezne.tory, od: 3.95, dokad: 99})
+    for (const m of tory.children) {
+      m.position.y = 0.004
+      m.updateMatrix()
+    }
+    for (const [mesh, od] of [
+      [grupa, 3.86],
+      [tory, 3.95]
+    ] as const) {
+      mesh.position.set(RONDO.x, -0.2, RONDO.z)
+      mesh.visible = false
+      scene.add(mesh)
+      ulice.push({mesh, od, dokad: FINAL - 0.3})
+    }
     yield
 
     odlamki = [0, 1].map(() => {
@@ -712,7 +721,7 @@ export function* swiat(pion: boolean, zWezlem = true): Generator<void, Swiat> {
         })
         yield
       }
-      if (zWezlem && od > 4.4 && !wezelek.grupa) {
+      if (od > 4.4 && !wezelek.grupa) {
         yield* postawWezel('platanina')
         autka = Array.from({length: RODZAJE_AUT}, (_, i) => {
           const m = new InstancedMesh(carShape(i * 3 + 1).build(), WORLD, pion ? 5 : 9)
@@ -1171,7 +1180,7 @@ export function* swiat(pion: boolean, zWezlem = true): Generator<void, Swiat> {
     }
     if (u < 6.55) return
     const wlaczone = gladko(6.6, 7.05, u)
-    lampy.push(...latarnieRonda)
+    if (u < FINAL) lampy.push(...latarnieRonda)
     for (const [i, l] of swiatelka.entries()) {
       const zapal = max(0, min(1, wlaczone * 1.6 - l.kolejka * 0.6))
       if (!zapal) continue
