@@ -471,6 +471,8 @@ export class World implements TileView, LandView {
     for (const h of v.houses) {
       this.addBuilding({id: this.newId(), type: h.type, x: h.x, y: h.y, town: town.id, owner: null, stock: {}, staff: 0, people: VILLAGERS})
     }
+    for (const s of this.gen.shops(v))
+      this.addBuilding({id: this.newId(), type: s.type, x: s.x, y: s.y, town: town.id, owner: null, stock: {}, staff: 0})
   }
 
   #indexTown(t: Town): void {

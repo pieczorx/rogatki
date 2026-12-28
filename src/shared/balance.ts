@@ -32,7 +32,8 @@ export const trackLimits = (level: number): TrackLimits => ({tunnels: canUse('tu
 
 /** Ilu mieszkańców na minutę wychodzi na stację, jako część ludności */
 export const TRAVEL_RATE = 0.28
-export const fare = (distance: number, comfort: number): number => Math.round((4 + 0.36 * distance) * comfort)
+/** Bilet. Droższy zwracałby pociąg w dwie minuty, a wtedy domy i czynsz byłyby tylko ozdobą. */
+export const fare = (distance: number, comfort: number): number => Math.round((2 + 0.18 * distance) * comfort)
 /** Część biletu, którą dostaje właściciel stacji, gdy zatrzymuje się na niej cudzy pociąg */
 export const STATION_SHARE = 0.1
 /** Opłata za każde pole cudzego toru */

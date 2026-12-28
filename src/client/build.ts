@@ -76,6 +76,8 @@ export class Build {
   #tool: BuildTool | null = null
   #start: Point | null = null
   #hover: Point | null = null
+  /** Pole przed chwilą zabudowane: dopóki wskaźnik z niego nie zejdzie, nie ma co krzyczeć, że coś tu stoi */
+  #built: Point | null = null
   #exact = {x: 0, y: 0}
   #idea: Idea | null = null
   #dirty = true
@@ -145,6 +147,7 @@ export class Build {
     this.#exact = {x, y}
     if (same(p, this.#hover)) return
     this.#hover = p
+    this.#built = null
     this.#dirty = true
   }
 
@@ -221,6 +224,7 @@ export class Build {
     const t = this.#tool
     // Domy stawia się seriami, a na drugi cud i tak zabraknie materiałów
     if (t?.kind === 'krowa' || (t?.kind === 'budynek' && buildingType(t.type).materials)) ui.tool = null
+    else if (t?.kind === 'budynek') this.#built = this.#hover
     // Most powstaje w połowie układania drogi albo toru, więc potem wraca to, co było w ręku
     if (this.#tool?.kind === 'most') useTool(this.#tool.back ?? null)
   }
@@ -228,7 +232,7 @@ export class Build {
   update(): void {
     if (ui.tool !== this.#tool) {
       this.#tool = ui.tool
-      this.#start = null
+      this.#start = this.#built = null
       facing.turn = 0
       this.#dirty = true
     }
@@ -238,7 +242,7 @@ export class Build {
     }
     if (!this.#dirty) return
     this.#dirty = false
-    const idea = this.#tool && this.#hover ? this.#think(this.#tool, this.#hover) : null
+    const idea = this.#tool && this.#hover && !this.#built ? this.#think(this.#tool, this.#hover) : null
     if (idea && !idea.plan.error && idea.actions && (idea.plan.cost ?? 0) > (ui.me?.money ?? 0)) {
       idea.plan.error = `Brakuje ${zl(idea.plan.cost! - ui.me!.money)}`
       idea.actions = null

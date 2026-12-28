@@ -29,6 +29,8 @@ export function sumsOf(g: Game, t: Town): TownSums {
   for (const id of g.world.townBuildings.get(t.id) ?? []) {
     const b = g.world.buildings.get(id)!
     const type = buildingType(b.type)
+    // Gminny sklep prowadzi się sam: nie zabiera klientów ani ludzi do pracy sklepom graczy
+    if (b.owner === null && !type.housing) continue
     sums.jobs += type.jobs ?? 0
     sums.mood += type.mood ?? 0
     sums.customers += customersOf(type)

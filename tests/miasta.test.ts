@@ -34,7 +34,9 @@ describe('ludność', () => {
       expect(townRank(t.population)).toBeLessThanOrEqual(1)
       expect(tenants(g, t)).toBe(t.population)
     }
-    for (const b of g.world.buildings.values()) expect(VILLAGE_HOMES).toContain(b.type)
+    // Do tego gminne sklepy: bez nich nikt nie kupiłby pierwszego auta ani telefonu
+    const shops = ['kram', 'komis', 'dystrybutor-prl', 'elektronika']
+    for (const b of g.world.buildings.values()) expect([...VILLAGE_HOMES, ...shops]).toContain(b.type)
   })
 
   it('nic nie buduje się samo, choćby ludzie walili drzwiami i oknami', () => {

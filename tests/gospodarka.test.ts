@@ -2,11 +2,12 @@ import {describe, expect, it} from 'vitest'
 import {POLKI} from '../src/client/ui/budynki.ts'
 import {incomeOf, totalIncome} from '../src/server/sim/ziemia.ts'
 import {Store} from '../src/server/store.ts'
-import type {Player, Town} from '../src/server/types.ts'
-import {REFUND} from '../src/shared/balance.ts'
+import type {Building, Player, Town} from '../src/server/types.ts'
+import {fare, REFUND} from '../src/shared/balance.ts'
 import {BUILDING_LIST, type BuildingType, buildingType, BUILDINGS} from '../src/shared/catalog/buildings.ts'
+import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {fullIncome, paybackMinutes, tradeOf} from '../src/shared/czynsz.ts'
-import {DX, DY, type Point, tileKey, tileOf} from '../src/shared/geo.ts'
+import {distance, DX, DY, type Point, SIDES, tileKey, tileOf, toChunk} from '../src/shared/geo.ts'
 import {GOALS} from '../src/shared/goals.ts'
 import {DEPOT_ROOM} from '../src/shared/handel.ts'
 import {isBuildable} from '../src/shared/worldgen.ts'
@@ -432,7 +433,16 @@ describe('czynsz', () => {
  * Przeciętna osoba przez pierwsze pół godziny: chodzi, zbiera i robi zdjęcia tak, jak podpowiadają cele, a za to, co ma,
  * stawia chaty i odkłada na tor. Ruch jest skrócony do zdarzeń, bo chodzenie sprawdza się gdzie indziej.
  */
-function firstHalfHour(seed: number): {g: TestGame; p: Player; log: string[]; gaps: number[]} {
+/** Najbliższy startu gminny budynek tego rodzaju, razem z drogą do niego */
+function nearestShop(g: TestGame, type: string): {b: Building; far: number} {
+  const home = g.world.towns.get(g.world.spawnTown!)!
+  for (const v of g.world.gen.villagesIn(home.x - 120, home.y - 120, home.x + 120, home.y + 120)) g.world.chunk(toChunk(v.x), toChunk(v.y))
+  const far = (b: Building): number => distance(b.x, b.y, home.x, home.y)
+  const b = [...g.world.buildings.values()].filter(b => b.type === type && b.owner === null).toSorted((a, b) => far(a) - far(b))[0]!
+  return {b, far: far(b)}
+}
+
+function firstHalfHour(seed: number, car = false): {g: TestGame; p: Player; log: string[]; gaps: number[]} {
   const g = new TestGame(new Store(':memory:'), seed)
   const p = g.join('ala')
   const home = g.world.towns.get(g.world.spawnTown!)!
@@ -479,7 +489,13 @@ function firstHalfHour(seed: number): {g: TestGame; p: Player; log: string[]; ga
         break
       }
     }
-    if (!railAt && (p.stats.budynki ?? 0) >= 4 && second % 30 === 0) {
+    if (car && !p.stats.auta && (p.stats.budynki ?? 0) >= 4 && p.level >= 2 && p.money >= 1900) {
+      const {b, far} = nearestShop(g, 'komis')
+      g.put(p, b.x + 1, b.y + 2)
+      g.do(p, {t: 'kup-auto', shop: b.id, type: 'maluch', color: ''})
+      log.push(`${m.toFixed(1)} min: maluch, ${Math.round(far)} pól od startu, zostaje ${p.money} zł, poziom ${p.level}`)
+    }
+    if (!car && !railAt && (p.stats.budynki ?? 0) >= 4 && second % 30 === 0) {
       if (p.money >= need) {
         railAt = m
         p.money -= need
@@ -496,7 +512,49 @@ function firstHalfHour(seed: number): {g: TestGame; p: Player; log: string[]; ga
   return {g, p, log, gaps: news.slice(1).map((s, i) => (s - news[i]!) / 60)}
 }
 
+describe('kolej a domy', () => {
+  it('pełny pociąg na długiej trasie zwraca się szybciej niż dom, ale nie w dwie minuty', () => {
+    for (const v of VEHICLE_LIST.filter(v => v.class === 'zespol' && (v.price ?? 0) >= 10_000)) {
+      // Komplet w jedną stronę, a na końcu dwanaście sekund postoju
+      const income = (v.seats! * fare(120, v.comfort!) * 60) / (120 / v.speed + 12)
+      expect(v.price! / income, v.id).toBeGreaterThan(3)
+      expect(v.price! / income, v.id).toBeLessThan(90)
+    }
+  })
+})
+
 describe('pierwsze pół godziny', () => {
+  it.each([1, 7, 2026])(
+    'kto woli auto od kolei, kupuje malucha i tankuje go u gminy, ziarno %i',
+    seed => {
+      const {g, p, log} = firstHalfHour(seed, true)
+      if (process.env.GADAJ) console.log(log.join('\n'))
+      const at = Number(/([\d.]+) min: maluch/.exec(log.join('\n'))![1])
+      expect(at).toBeGreaterThan(8)
+      expect(at).toBeLessThan(25)
+      const a = [...g.world.autos.values()].find(a => a.owner === p.id)!
+      const {b: pump} = nearestShop(g, 'dystrybutor-prl')
+      const d = SIDES.find(d => g.world.road(pump.x + DX[d], pump.y + DY[d]))!
+      a.x = p.x = pump.x + 0.5 + DX[d]
+      a.y = p.y = pump.y + 0.5 + DY[d]
+      a.fuel = 0.1
+      g.do(p, {t: 'wsiadz-auto', auto: a.id})
+      g.do(p, {t: 'tankuj', stand: pump.id})
+      g.run(20)
+      expect(a.fuel).toBeGreaterThan(0.2)
+    },
+    30_000
+  )
+
+  it('kram stoi w pierwszej wsi, a komis, dystrybutor i telefony w sąsiednich', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const g = new TestGame(new Store(':memory:'), seed)
+      g.join('ala')
+      expect(nearestShop(g, 'kram').far, `ziarno ${seed}`).toBeLessThan(10)
+      for (const type of ['komis', 'dystrybutor-prl', 'elektronika'])
+        expect(nearestShop(g, type).far, `ziarno ${seed}: ${type}`).toBeLessThan(95)
+    }
+  })
   it.each([1, 7, 2026])(
     'przeciętna osoba ma swoje chaty, czynsz i pierwszy tor, ziarno %i',
     seed => {

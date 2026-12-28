@@ -130,10 +130,22 @@ export const GOALS: readonly Goal[] = [
   },
   {text: 'Złów rybę', hint: 'Stań nad rzeką albo jeziorem i zarzuć wędkę.', stat: 'ryby', count: 1, reward: 250},
   {text: 'Postaw most', hint: 'Wybierz Mosty i wskaż brzeg rzeki.', stat: 'mosty', count: 1, reward: 500},
-  {text: 'Kup coś w sklepie', hint: 'Podejdź do drzwi. Telefon też gdzieś sprzedają.', stat: 'zakupy', count: 1, reward: 200},
+  {
+    text: 'Kup coś w sklepie',
+    hint: 'Podejdź do drzwi. Kram stoi we wsi, a telefony w którejś z sąsiednich.',
+    stat: 'zakupy',
+    count: 1,
+    reward: 200
+  },
   {text: 'Zatrudnij maszynistę', hint: 'Niech ktoś jeździ, gdy ty budujesz.', stat: 'maszynisci', count: 1, reward: 500},
   {text: 'Poznaj kogoś', hint: 'Podejdź do innej osoby i zaproś ją do znajomych.', stat: 'znajomi', count: 1, reward: 300},
-  {text: 'Kup pierwsze auto', hint: 'Salon stoi przy szosie. Rdza jest w cenie.', stat: 'auta', count: 1, reward: 600},
+  {
+    text: 'Kup pierwsze auto',
+    hint: 'Komis na trawie stoi w którejś z sąsiednich wsi. Rdza jest w cenie.',
+    stat: 'auta',
+    count: 1,
+    reward: 600
+  },
   {text: 'Wsiądź na coś własnego', hint: 'Hulajnogę kupuje się na stacji.', stat: 'osobiste', count: 1, reward: 300},
   {text: 'Sprzedaj towar z innej krainy', hint: 'Im dalej od domu, tym więcej za niego dają.', stat: 'handel', count: 10, reward: 800},
   {text: 'Zbierz 10 stempli do albumu', hint: 'Album pokazuje, czego brakuje i gdzie szukać.', stat: 'zdjecia', count: 10, reward: 600},

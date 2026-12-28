@@ -24,7 +24,7 @@ export const repairCost = (value: number, v: number): number =>
 /** Bilet na cudzy pociąg za każde pole: podróż koleją ma być najtańsza z możliwych */
 export const RIDE_FEE = 0.05
 /** Turysta płaci więcej, bo i tak jest na wakacjach */
-export const TOURIST_FARE = 1.8
+export const TOURIST_FARE = 1.4
 
 export const signalKey = (x: number, y: number, d: Dir): number => tileKey(x, y) * 8 + d
 
