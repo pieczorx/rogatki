@@ -24,7 +24,8 @@ export type Piece =
   | 'udo'
   | 'lydka'
   | 'stopa'
-  // głowa: włosy powyżej czapki, wszystkie włosy, uszy
+  // głowa: oczy za ciemnym szkłem, włosy powyżej czapki, wszystkie włosy, uszy
+  | 'oczy'
   | 'wlosy-gora'
   | 'wlosy'
   | 'uszy'

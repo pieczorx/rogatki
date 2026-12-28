@@ -18,6 +18,7 @@ import {
 } from 'three'
 import {dress} from '../kit.ts'
 import {BONES} from './bones.ts'
+import {Paczka} from './paczka.ts'
 
 /** Gotowa bryła z kośćmi: jeden wygląd postaci, pojazd albo rekwizyt */
 export interface Model {
@@ -31,7 +32,11 @@ const WIDTH = BONES * 3
 
 const SKIN_HEAD = /* glsl */ `
 attribute vec4 bone;
+#ifdef USE_BATCHING
+float row;
+#else
 attribute float row;
+#endif
 uniform highp sampler2D uBones;
 mat4 boneAt(float i) {
   int x = int(i + 0.5) * 3;
@@ -43,6 +48,9 @@ mat4 boneAt(float i) {
 }
 `
 const SKIN_BASE = /* glsl */ `
+#ifdef USE_BATCHING
+row = getIndirectIndex(gl_DrawID);
+#endif
 mat4 boneHere = boneAt(bone.x);
 if (bone.z > 0.5) boneHere = boneHere * (1.0 - bone.z / 255.0) + boneAt(bone.y) * (bone.z / 255.0);
 `
@@ -50,6 +58,8 @@ if (bone.z > 0.5) boneHere = boneHere * (1.0 - bone.z / 255.0) + boneAt(bone.y) 
 const inject = (source: string): string =>
   source
     .replace('#include <common>', `#include <common>\n${SKIN_HEAD}`)
+    // Paczka nie ma macierzy na sztukę: całe ustawienie siedzi w kościach
+    .replace('#include <batching_vertex>', '#ifdef USE_BATCHING\nmat4 batchingMatrix = mat4(1.0);\n#endif')
     .replace('#include <skinbase_vertex>', SKIN_BASE)
     .replace('#include <skinnormal_vertex>', 'objectNormal = normalize(mat3(boneHere) * objectNormal + vec3(0.0, 1e-5, 0.0));')
     .replace('#include <skinning_vertex>', 'transformed = (boneHere * vec4(transformed, 1.0)).xyz;')
@@ -81,6 +91,7 @@ void main() {
 /** Zapamiętany występ: bryła i jej kości, do powtórzenia bez liczenia pozy */
 export interface Block {
   model: Model
+  shade: Model
   bones: Float32Array
 }
 
@@ -88,23 +99,37 @@ interface Troupe {
   mesh: Mesh<InstancedBufferGeometry>
   rows: InstancedBufferAttribute
   count: number
-  /** Tyle pierwszych kopii rzuca cień */
-  shaded: number
   /** Sekundy bez występu; po dłuższej przerwie bryła znika z pamięci karty */
   idle: number
 }
 
+/** Miejsce bryły w paczce i kiedy ostatnio ktoś w niej wystąpił */
+interface Slot {
+  pack: Paczka
+  start: number
+  count: number
+  seen: number
+}
+
+/** Tyle sekund bryła czeka w pamięci karty, aż ktoś znów w niej wystąpi */
+const REST = 12
+/** Pierwsza paczka jest mała, bo lustro w szafie rysuje jedną osobę; kolejne rosną do sześciu megabajtów */
+const PACK = 32_768
+
 /**
- * Teatr: rysuje dowolnie wiele postaci w dowolnych pozach. Kości wszystkich leżą w jednej teksturze,
- * a każda kopia bryły wie tylko, z którego wiersza czytać, więc stu ludzi o tym samym wyglądzie to jedno rysowanie.
+ * Teatr: rysuje dowolnie wiele postaci w dowolnych pozach. Kości wszystkich leżą w jednej teksturze, a bryły w kilku
+ * wspólnych siatkach, więc stu ludzi to kilka rysowań, wszystko jedno, czy ubrali się tak samo, czy każdy inaczej.
  */
 export class Cast {
   readonly #scene: Object3D
-  readonly #troupes = new Map<Model, Troupe>()
+  readonly #slots = new Map<Model, Slot>()
+  #packs: Paczka[] = []
+  #clock = 0
+  #swept = 0
   readonly #ghosts = new Map<Model, Troupe>()
   readonly #masks = new Map<Model, Troupe>()
   readonly #traces = new Map<Model, Troupe>()
-  readonly #all = [this.#troupes, this.#ghosts, this.#masks, this.#traces]
+  readonly #all = [this.#ghosts, this.#masks, this.#traces]
   readonly #material: MeshStandardMaterial
   readonly #depth: MeshDepthMaterial
   readonly #ghost: MeshStandardMaterial
@@ -186,7 +211,10 @@ export class Cast {
     this.#rows = 0
     this.#shaded = 0
     this.dim = false
-    for (const all of this.#all) for (const t of all.values()) t.count = t.shaded = 0
+    for (const all of this.#all) for (const t of all.values()) t.count = 0
+    // Tylko tu listy rysowania są puste, więc bryły mogą zmieniać miejsce
+    if (this.#clock - this.#swept > 2) this.#sweep()
+    for (const pack of this.#packs) pack.begin()
   }
 
   #troupe(model: Model, all: Map<Model, Troupe>, material: Material): Troupe {
@@ -198,14 +226,11 @@ export class Cast {
       const lit = material instanceof MeshStandardMaterial
       mesh.frustumCulled = false
       mesh.castShadow = this.#shadows && lit
-      mesh.receiveShadow = material === this.#material
       mesh.customDepthMaterial = this.#depth
       // Sylwetka dopiero na gotowym świecie, najpierw głębokość, potem kolor
       if (!lit) mesh.renderOrder = material === this.#mask ? 90 : 91
       this.#scene.add(mesh)
-      const made: Troupe = {mesh, rows: null as never, count: 0, shaded: 0, idle: 0}
-      mesh.onBeforeShadow = () => void (geometry.instanceCount = made.shaded)
-      mesh.onAfterShadow = () => void (geometry.instanceCount = made.count)
+      const made: Troupe = {mesh, rows: null as never, count: 0, idle: 0}
       this.#room(made, 1)
       all.set(model, made)
       t = made
@@ -221,18 +246,50 @@ export class Cast {
     ;(t.mesh.geometry as {_maxInstanceCount?: number})._maxInstanceCount = undefined
   }
 
-  /** Dodaje jedną kopię bryły i zwraca miejsce w `data`, w które trzeba wpisać jej kości */
-  put(model: Model, ghost = false): number {
+  #slot(model: Model): Slot {
+    let slot = this.#slots.get(model)
+    if (!slot) {
+      const {count} = model.geometry.getAttribute('position')
+      let pack: Paczka | undefined
+      let start = -1
+      for (const p of this.#packs) {
+        start = p.take(model)
+        if (start < 0) continue
+        pack = p
+        break
+      }
+      if (!pack) {
+        pack = new Paczka(Math.max(count, PACK * 2 ** Math.min(3, this.#packs.length)), model, this.#material, this.#depth)
+        this.#packs.push(pack)
+        this.#scene.add(pack)
+        start = pack.take(model)
+      }
+      this.#slots.set(model, (slot = {pack, start, count, seen: 0}))
+    }
+    slot.seen = this.#clock
+    return slot
+  }
+
+  /**
+   * Dodaje jedną kopię bryły i zwraca miejsce w `data`, w które trzeba wpisać jej kości.
+   * Cień może rzucać prostsza bryła o tych samych kościach.
+   */
+  put(model: Model, ghost = false, shade = model): number {
     if (this.#rows >= this.#capacity) this.#resize(this.#capacity * 2)
-    const t = ghost ? this.#troupe(model, this.#ghosts, this.#ghost) : this.#troupe(model, this.#troupes, this.#material)
-    if (t.count >= t.rows.count) this.#room(t, t.rows.count * 2)
-    if (!this.dim && this.#shaded < this.shades) {
-      // Kopie z cieniem stoją w szeregu pierwsze, bo mapa cieni rysuje tylko początek
-      t.rows.setX(t.count++, t.rows.getX(t.shaded))
-      t.rows.setX(t.shaded++, this.#rows)
-      this.#shaded++
-    } else t.rows.setX(t.count++, this.#rows)
-    if (this.#tape) this.#taped.push(model)
+    if (ghost) {
+      const t = this.#troupe(model, this.#ghosts, this.#ghost)
+      if (t.count >= t.rows.count) this.#room(t, t.rows.count * 2)
+      t.rows.setX(t.count++, this.#rows)
+    } else {
+      const {pack, start, count} = this.#slot(model)
+      pack.obraz.add(start, count, this.#rows)
+      if (this.#shadows && !this.dim && this.#shaded < this.shades) {
+        const s = this.#slot(shade)
+        s.pack.cien.add(s.start, s.count, this.#rows)
+        this.#shaded++
+      }
+    }
+    if (this.#tape) this.#taped.push([model, shade])
     return this.#rows++ * STRIDE
   }
 
@@ -248,7 +305,7 @@ export class Cast {
 
   #tape: Block[] | null = null
   #from = 0
-  readonly #taped: Model[] = []
+  readonly #taped: (readonly [model: Model, shade: Model])[] = []
 
   /** Od tej chwili każde `put` trafia też na taśmę, aż do `stop` */
   record(tape: Block[]): void {
@@ -262,18 +319,19 @@ export class Cast {
     if (!tape) return
     this.#tape = null
     tape.length = this.#taped.length
-    this.#taped.forEach((model, i) => {
+    this.#taped.forEach(([model, shade], i) => {
       const at = (this.#from + i) * STRIDE
-      const block = (tape[i] ??= {model, bones: new Float32Array(STRIDE)})
+      const block = (tape[i] ??= {model, shade, bones: new Float32Array(STRIDE)})
       block.model = model
+      block.shade = shade
       block.bones.set(this.data.subarray(at, at + STRIDE))
     })
   }
 
   replay(tape: readonly Block[]): void {
-    for (const {model, bones} of tape) {
+    for (const {model, shade, bones} of tape) {
       // Najpierw miejsce, bo `put` może podmienić całą tablicę na większą
-      const at = this.put(model)
+      const at = this.put(model, false, shade)
       this.data.set(bones, at)
     }
   }
@@ -291,14 +349,50 @@ export class Cast {
         if (t.count) {
           t.rows.needsUpdate = true
           t.idle = 0
-        } else if ((t.idle += dt) > 30) {
+        } else if ((t.idle += dt) > REST) {
           this.#scene.remove(t.mesh)
           t.mesh.geometry.dispose()
           all.delete(model)
         }
       }
     }
+    for (const pack of this.#packs) pack.end()
+    this.#clock += dt
     if (this.#rows) this.#bones.value.needsUpdate = true
+  }
+
+  /** Kto się przebrał albo wyszedł, ten zwalnia miejsce następnym */
+  #sweep(): void {
+    this.#swept = this.#clock
+    for (const [model, {pack, start, count, seen}] of this.#slots) {
+      if (this.#clock - seen < REST) continue
+      pack.give(start, count)
+      this.#slots.delete(model)
+    }
+    // Po wymianie strojów zostają same dziury: prawie pusta paczka oddaje resztę innym i znika
+    const poor = this.#packs.length > 1 ? this.#packs.reduce((a, b) => (b.filled < a.filled ? b : a)) : null
+    if (poor && poor.filled < 0.3)
+      for (const [model, slot] of this.#slots) {
+        if (slot.pack !== poor) continue
+        for (const pack of this.#packs) {
+          const start = pack === poor ? -1 : pack.take(model)
+          if (start < 0) continue
+          poor.give(slot.start, slot.count)
+          Object.assign(slot, {pack, start})
+          break
+        }
+      }
+    this.#packs = this.#packs.filter(pack => {
+      if (pack.filled) return true
+      this.#scene.remove(pack)
+      pack.dispose()
+      return false
+    })
+  }
+
+  /** Ile siatek i ile różnych brył trzyma teraz karta; do testów i pomiarów */
+  get held(): {packs: number; models: number} {
+    return {packs: this.#packs.length, models: this.#slots.size}
   }
 
   dispose(): void {
@@ -309,6 +403,12 @@ export class Cast {
       }
       all.clear()
     }
+    for (const pack of this.#packs) {
+      this.#scene.remove(pack)
+      pack.dispose()
+    }
+    this.#packs = []
+    this.#slots.clear()
     this.#bones.value.dispose()
     this.#material.dispose()
     this.#ghost.dispose()

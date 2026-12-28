@@ -195,6 +195,10 @@ export class Crowd {
   #slow = 1 / 60
   /** Odległość, od której bryły tracą drobiazgi; na słabej karcie prawie od razu */
   detail = 15
+  /** Tylu najbliższych graczy ma pełne szczegóły, choćby na jednym skrzyżowaniu stanęło ich stu */
+  rich = 24
+  /** Odległość, od której cień rzuca już prostsza bryła */
+  plain = 8
   /** Odległość, od której człowiek nie rzuca cienia */
   shade = 60
   readonly #frustum = new Frustum()
@@ -255,6 +259,8 @@ export class Crowd {
   watch(camera: Camera, high: boolean): void {
     this.#camera = camera
     this.detail = high ? 15 : 7
+    this.rich = high ? 24 : 10
+    this.plain = high ? 8 : 4
     this.shade = high ? 60 : 28
     this.#cast.shades = high ? Infinity : 40
   }
@@ -364,6 +370,7 @@ export class Crowd {
     d.scale = p.scale * (0.9 + (actor.seed % 7) * 0.025) * this.#big
     d.far = far > 32
     d.lite = far > this.detail
+    d.plain = far > this.plain
     this.#cast.dim = far > this.shade
     // Z daleka 20 póz na sekundę wygląda tak samo jak 60, a kosztuje trzy razy mniej
     const rest = far > 60 ? 4 : far > 24 ? 2 : 1
