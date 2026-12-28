@@ -20,6 +20,7 @@ import {Gesty, kierunekGalki, martwaStrefa, Powtarzanie} from '../src/client/inp
 import {czytajGamepad, rozpoznaj} from '../src/client/input/mapowanie.ts'
 import {krokSuwaka, najblizszy} from '../src/client/input/menu.ts'
 import {PadManager} from '../src/client/input/pad.ts'
+import {guzik, sony} from '../src/client/ui/guzikiPada.ts'
 
 const hex = (tekst: string): Uint8Array<ArrayBuffer> => Uint8Array.from(tekst.trim().split(/\s+/), b => parseInt(b, 16))
 const naHex = (b: ArrayLike<number>): string => Array.from(b, x => x.toString(16).padStart(2, '0')).join(' ')
@@ -348,6 +349,13 @@ describe('Gamepad API', () => {
     expect(rozpoznaj('054c-09cc-Wireless Controller')).toBe('dualshock4')
     expect(rozpoznaj('DualSense Wireless Controller Extended Gamepad')).toBe('dualsense')
     expect(rozpoznaj('Xbox 360 Controller (XInput STANDARD GAMEPAD)')).toBe('inny')
+  })
+
+  it('pad Xboxa pokazuje na przyciskach swoje litery, a pad Sony swoje znaczki', () => {
+    expect(['krzyzyk', '△', 'R3', '↓'].map(guzik)).toEqual(['krzyzyk', '△', 'R3', '↓'])
+    sony.value = false
+    expect(['krzyzyk', '×', 'kolko', '□', '△', 'R3', '↓'].map(guzik)).toEqual(['A', 'A', 'B', 'X', 'Y', 'RS', '↓'])
+    sony.value = true
   })
 
   it('czyta układ standardowy z płytką na 17', () => {

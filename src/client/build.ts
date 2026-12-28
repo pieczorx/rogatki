@@ -469,7 +469,10 @@ export class Build {
         plan: {...EMPTY, length: 1},
         actions: [{t: 'zburz-tor', layer, tiles: [[hover.x, hover.y]]}]
       }
-    if (world.road(hover.x, hover.y)) return razeRoad(hover, hover, fail)
+    if (world.road(hover.x, hover.y)) {
+      const idea = razeRoad(hover, hover, fail)
+      return {...idea, plan: {...idea.plan, started: false}}
+    }
     if (world.bridge(hover.x, hover.y)) return razeBridge(hover, fail)
     const nadGlowa = world.spis.na(hover.x, hover.y)[0]
     if (nadGlowa) return razeWezel(nadGlowa, hover, fail)

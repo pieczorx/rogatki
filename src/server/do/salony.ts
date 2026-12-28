@@ -1,5 +1,6 @@
 import {autoType} from '../../shared/catalog/auta.ts'
 import {type BuildingType, buildingType} from '../../shared/catalog/buildings.ts'
+import {ITEMS, SHELVES} from '../../shared/catalog/rzeczy.ts'
 import type {GearId} from '../../shared/characters.ts'
 import {chunkAt, distance, toChunk} from '../../shared/geo.ts'
 import {carsAt, farFrom, gearsAt, isSalon, marginFor, marketDay, TRADE_REACH, TRIAL_MS, TRIAL_REACH} from '../../shared/jazda.ts'
@@ -164,6 +165,7 @@ function offers(g: Game, b: Building, what: string | undefined): boolean {
   if (what === undefined) return isSalon(buildingType(b.type))
   if (what === b.type) return true
   if (what.startsWith('gear:')) return gearsAt(b.type).includes(what.slice(5) as GearId)
+  if (ITEMS.has(what)) return SHELVES[b.type]?.includes(what) ?? false
   return carsAt(b.type, marketDay(b.id, g.time)).some(a => a.id === what)
 }
 

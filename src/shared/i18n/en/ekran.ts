@@ -70,6 +70,7 @@ export default {
   'Wskaż tor. Patrzą na niego pociągi jadące zgodnie ze strzałką.': 'Pick a track. Trains going the way of the arrow will obey it.',
   'Wskaż prosty kawałek toru. Pociągi miną się tu same.': 'Pick a straight bit of track. Trains will pass each other here.',
   'Wskaż, co ma zniknąć. Połowa ceny wraca.': 'Point at what has to go. You get half the price back.',
+  'Wskaż koniec albo kliknij to samo pole jeszcze raz': 'Point to where it ends, or click the same spot again',
   'Wskaż tor, na którym stanie': 'Pick the track it will stand on',
   'Wskaż miejsce na rynek, z dala od wsi': 'Pick a spot for the market square, well away from any village',
   'Wskaż złoże: {co}': 'Point at a deposit: {co}',

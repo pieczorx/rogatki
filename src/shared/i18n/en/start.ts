@@ -73,6 +73,7 @@ export default {
   'DualSense działa w pełni: wibracje, spusty i światło.': 'Your DualSense is all in: rumble, triggers and light.',
   'Przyciski już działają. Wibracje i spusty wymagają jednej zgody.':
     'The buttons already work. Rumble and triggers need your permission, just once.',
+  'Przyciski i wibracje już działają.': 'Buttons and rumble already work.',
   'Podłącz pada i naciśnij dowolny przycisk.': 'Plug in a controller and press any button.',
   'Połącz DualSense': 'Connect DualSense',
 

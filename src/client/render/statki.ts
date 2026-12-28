@@ -927,11 +927,11 @@ export class Statki {
       const text = b.info.owner === ui.me?.id || !b.info.ownerName ? b.info.name : `${b.info.name}  ${b.info.ownerName}`
       let tag = this.#names[i]
       if (!tag) {
-        tag = label(text, 'gracz')
+        tag = label(text, 'pojazd')
         this.#names.push(tag)
         this.#scene.add(tag)
       }
-      setLabel(tag, text, 'gracz')
+      setLabel(tag, text, 'pojazd')
       sizeLabel(tag, f.grow * 0.85)
       tag.position.set(b.x, top + 0.5 * f.grow, b.y)
       tag.visible = true

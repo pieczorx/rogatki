@@ -320,14 +320,8 @@ export class Flota {
     const [c, s] = [Math.cos(a.angle), Math.sin(a.angle)]
     const {dt} = f
     if (l.y === null || a.v || a.info.driver || Math.abs(l.pitch) > 9) {
-      const [front, back] = [
-        under(a.x + c * 0.18, a.y + s * 0.18, a.angle, a.z),
-        under(a.x - c * 0.18, a.y - s * 0.18, a.angle, a.z)
-      ]
-      const [right, left] = [
-        under(a.x - s * 0.1, a.y + c * 0.1, a.angle, a.z),
-        under(a.x + s * 0.1, a.y - c * 0.1, a.angle, a.z)
-      ]
+      const [front, back] = [under(a.x + c * 0.18, a.y + s * 0.18, a.angle, a.z), under(a.x - c * 0.18, a.y - s * 0.18, a.angle, a.z)]
+      const [right, left] = [under(a.x - s * 0.1, a.y + c * 0.1, a.angle, a.z), under(a.x + s * 0.1, a.y - c * 0.1, a.angle, a.z)]
       const y = (front + back) / 2
       const pitch = Math.atan2(front - back, 0.36)
       const roll = Math.atan2(left - right, 0.2) * 0.7
@@ -442,11 +436,11 @@ export class Flota {
       const text = driver && !inside ? plate : `${inside?.name ?? ownerName}  ${plate}`
       let tag = this.#names[i]
       if (!tag) {
-        tag = label(text, 'gracz')
+        tag = label(text, 'pojazd')
         this.#names.push(tag)
         this.#scene.add(tag)
       }
-      setLabel(tag, text, 'gracz', undefined, inside?.country)
+      setLabel(tag, text, 'pojazd', undefined, inside?.country)
       sizeLabel(tag, f.grow * 0.8)
       tag.position.set(a.x, top + 0.2 * f.grow, a.y)
       tag.visible = true
