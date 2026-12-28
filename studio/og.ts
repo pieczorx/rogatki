@@ -26,7 +26,7 @@ import {hash, noise2} from '../src/shared/random.ts'
 const q = new URLSearchParams(location.search)
 const what = (q.get('co') ?? 'wiki') as keyof typeof SCENES
 const lang = (q.get('jezyk') ?? 'en') as 'en' | 'pl'
-const {PI, sin, cos, abs, max, min, hypot, floor} = Math
+const {PI, sin, cos, abs, max, min, hypot} = Math
 const RAIL = 0.115
 
 interface Words {
