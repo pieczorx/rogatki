@@ -1,7 +1,9 @@
 import {reactive, watch} from 'vue'
 import {type Msg, say} from '../shared/i18n/tlumacz.ts'
 import {celKroku, type KoniecMisji, krokTeraz, type Misja, type MisjaKrok, type Postac, rywalTeraz, type Rzecz} from '../shared/misje.ts'
+import {chunkAt} from '../shared/geo.ts'
 import {act, serverNow, ui} from './state.ts'
+import {world} from './world.ts'
 
 /** Misje poza serwerem: kto właśnie mówi i którą sprawę pokazuje strzałka. Czytają to panele i obraz 3D. */
 
@@ -18,8 +20,10 @@ export interface Plansza {
 
 export const sprawy = reactive({
   plansza: null as Plansza | null,
-  /** Sprawa, którą pokazuje strzałka; bez wyboru ostatnio wzięta */
-  wybrana: null as number | null
+  /** Klucz sprawy, do której gracz kazał się prowadzić; kolejność rozstrzyga `prowadzenie.ts` */
+  wybrana: null as string | null,
+  /** Klucz tego, co teraz pokazuje jedyna strzałka */
+  cel: null as string | null
 })
 
 /** Wołane, gdy krok jest zrobiony; obraz 3D dokłada iskry i dźwięk */
@@ -32,10 +36,13 @@ let budzik = 0
 export const trwajace = (): Misja[] => (ui.me?.misje ?? []).filter(m => !m.offer)
 export const propozycje = (): Misja[] => (ui.me?.misje ?? []).filter(m => m.offer)
 
-/** Sprawa ze strzałką */
-export function glowna(): Misja | null {
-  const all = trwajace()
-  return all.find(m => m.id === sprawy.wybrana) ?? all.at(-1) ?? null
+export const kluczMisji = (id: number): string => `misja:${id}`
+
+/** Nazwa wsi albo stacji prosto z tablicy, bo właściciel mógł ją właśnie zmienić. Czego nie widać, to zna z serwera. */
+export function trescKroku({text, nazwa}: MisjaKrok): string {
+  const it = nazwa && (nazwa.co === 'wies' ? world.towns : world.stations).get(nazwa.id)
+  if (!it || typeof text === 'string' || !world.chunks.has(chunkAt(it.x, it.y))) return say(text)
+  return say({...text, p: {...text.p, [nazwa.co]: it.name}})
 }
 
 // --- Plansza rozmowy ---
@@ -66,7 +73,7 @@ export function zapytaj(m: Misja): void {
 
 export async function biore(id: number): Promise<boolean> {
   if (!(await act({t: 'wez-misje', id}))) return false
-  sprawy.wybrana = id
+  sprawy.wybrana = kluczMisji(id)
   if (sprawy.plansza?.oferta === id) nastepna()
   return true
 }

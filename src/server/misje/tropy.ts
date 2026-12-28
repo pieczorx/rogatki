@@ -124,6 +124,7 @@ export const TROPY = {
 
   kura: {
     rodzina: 'zwierzaki',
+    start: true,
     zrob: o => {
       const kto = o.osoba('gospodyni', 'wies')
       const punkty = o.rozrzuc(4, kto, 5, 17)
@@ -150,6 +151,7 @@ export const TROPY = {
 
   karma: {
     rodzina: 'zwierzaki',
+    start: true,
     zrob: o => {
       const kto = o.osoba('lesniczy', 'plener')
       const punkty = o.rozrzuc(4, kto, 8, 26, undefined, 6)
@@ -433,6 +435,7 @@ export const TROPY = {
 
   echo: {
     rodzina: 'tropiciel',
+    start: true,
     zrob: o => {
       const kto = o.osoba('profesor', 'plener')
       const punkty = o.rozrzuc(3, kto, 10, 30, undefined, 8)
@@ -638,6 +641,7 @@ export const TROPY = {
 
   cisza: {
     rodzina: 'przyroda',
+    start: true,
     zrob: o => {
       const las = o.las(6, o.R)
       const kto = o.osoba('muzyk', 'plener', 10, 30, las)
@@ -687,7 +691,7 @@ export const TROPY = {
             stoi: 'meta',
             mowi: msg('Widok po horyzont. W dole ktoś macha kanapką.')
           },
-          gadaj(kto, msg('Zejdź i opowiedz'), msg('Zdobyliśmy to razem! Ja w sensie duchowym.'))
+          gadaj(kto, msg('Zejdź i opowiedz'), msg('To nasza wspólna góra! Moja w sensie duchowym.'))
         ],
         puenta: o.jedna(msg('Wpis do księgi szczytów: „Byłam, widziałam z dołu”.'), msg('Góra zdobyta. Kanapka też.')),
         trud: 1

@@ -8,6 +8,7 @@ import {gadaj, idz, type Rodzaj, szukaj, wszedzie, zrob} from './rodzaj.ts'
 export const LUDZIE = {
   kalambury: {
     rodzina: 'towarzyskie',
+    start: true,
     zrob: o => {
       const kto = o.osoba('artystka', 'wies')
       const gesty = o.jedna(
@@ -73,6 +74,7 @@ export const LUDZIE = {
 
   smutas: {
     rodzina: 'towarzyskie',
+    start: true,
     zrob: o => {
       const kto = o.osoba('sasiadka', 'wies')
       const smutny = o.osoba('sasiad', 'plener', 8, 28, kto)
@@ -218,7 +220,7 @@ export const LUDZIE = {
         title: msg('Do tanga trzeba dwojga'),
         prosba: o.jedna(
           msg('Gram tango, a parkiet pusty jak portfel. Przyprowadź kogoś i zatańczcie przy mnie.'),
-          msg('Znajdź parę do tańca. Deptanie po łapach wliczone w cenę.')
+          msg('Znajdź parę do tańca. Deptanie po palcach wliczone w cenę.')
         ),
         kto,
         kroki: [
@@ -231,7 +233,7 @@ export const LUDZIE = {
             have: 0,
             need: 1,
             warunek: 'razem',
-            mowi: msg('Ole! Trzy zdeptane łapy, zero zdeptanych uczuć.')
+            mowi: msg('Ole! Trzy zdeptane palce, zero zdeptanych uczuć.')
           }
         ],
         puenta: o.jedna(msg('Jury daje dziewięć punktów. Dziesiąty zjadł kot.'), msg('Tango skończone. Oddychamy.')),
@@ -291,7 +293,7 @@ export const LUDZIE = {
             mowi: msg('Pstryk! Jedna osoba mrugnęła. Obie powiedzą, że to nie one.')
           }
         ],
-        puenta: o.jedna(msg('Zdjęcie w kronice, strona pierwsza, tuż pod burakiem roku.'), msg('Wyszliście jak żywi!')),
+        puenta: o.jedna(msg('Zdjęcie w kronice, strona pierwsza, tuż pod burakiem roku.'), msg('Wyszło jak żywe!')),
         trud: 2
       }
     }
@@ -377,6 +379,7 @@ export const LUDZIE = {
 
   trawnik: {
     rodzina: 'rece',
+    start: true,
     zrob: o => {
       const kto = o.osoba('soltys', 'wies')
       const punkty = o.rozrzuc(5, kto, 4, 18, undefined, 4)
@@ -453,6 +456,7 @@ export const LUDZIE = {
 
   lawki: {
     rodzina: 'rece',
+    start: true,
     zrob: o => {
       const kto = o.osoba('dziadek', 'wies')
       const punkty = o.rozrzuc(3, kto, 5, 22, undefined, 6)

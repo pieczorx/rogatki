@@ -1,5 +1,6 @@
 import type {GearId, GestureId, Look} from './characters.ts'
 import type {FindGroup} from './finds.ts'
+import type {Point} from './geo.ts'
 import type {Msg} from './i18n/tlumacz.ts'
 
 /**
@@ -263,15 +264,33 @@ export function naTrasie(trasa: readonly (readonly [number, number])[], s: numbe
 export const rywalTeraz = (k: MisjaKrok, time: number): ReturnType<typeof naTrasie> =>
   naTrasie(k.trasa ?? [[0, 0]], ((time - (k.start ?? time)) / 1000) * (k.tempo ?? 1))
 
-/** Zwierzę podchodzi do gracza. Serwer liczy to co sekundę, klient co klatkę, i wychodzi im prawie to samo. */
-export function krokZwierza(z: {typ: Zwierz; x: number; y: number}, x: number, y: number, dt: number): number {
-  const far = Math.hypot(x - z.x, y - z.y)
-  const by = Math.min(TEMPO_ZWIERZA[z.typ] * dt, far - 1.3)
-  if (by > 0 && far <= NA_SZNURKU) {
-    z.x += ((x - z.x) / far) * by
-    z.y += ((y - z.y) / far) * by
+/** Bliżej zwierzę już nie podchodzi, żeby nie deptać po piętach */
+export const ODSTEP = 1.3
+
+/** Czy zwierzę zmieści się na prostej z miejsca na miejsce, czy trzeba iść dookoła */
+export function prosto(a: Point, b: Point, wolno: (x: number, y: number) => boolean): boolean {
+  const far = Math.hypot(b.x - a.x, b.y - a.y)
+  const n = Math.ceil(far / 0.25)
+  const [bx, by] = far ? [((a.y - b.y) / far) * 0.2, ((b.x - a.x) / far) * 0.2] : [0, 0]
+  for (let i = 1; i <= n; i++) {
+    const x = a.x + ((b.x - a.x) * i) / n
+    const y = a.y + ((b.y - a.y) * i) / n
+    if (!wolno(x + bx, y + by) || !wolno(x - bx, y - by)) return false
   }
-  return far
+  return true
+}
+
+/** Przesuwa o `ile` pól po kolejnych punktach drogi, a minięte zdejmuje z listy */
+export function idzPo(z: {x: number; y: number}, trasa: Point[], ile: number): void {
+  for (let left = ile; left > 0 && trasa.length; ) {
+    const q = trasa[0]!
+    const far = Math.hypot(q.x - z.x, q.y - z.y)
+    const by = far > left ? left / far : 1
+    z.x += (q.x - z.x) * by
+    z.y += (q.y - z.y) * by
+    if (by === 1) trasa.shift()
+    left -= far
+  }
 }
 
 /** Dokąd prowadzi strzałka: najbliższe niezrobione miejsce kroku albo zgubione zwierzę */

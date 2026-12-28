@@ -30,8 +30,13 @@ export type Gdzie = 'wies' | 'stacja' | 'przejazd' | 'woda' | 'las' | 'plener'
 const LAS = (k: Terrain): boolean => k === Terrain.FOREST
 const LAD = (k: Terrain): boolean => k >= Terrain.BEACH && k <= Terrain.HILL
 
+/** Tyle pierwszych spraw w życiu jest bardzo prostych */
+const PIERWSZE = 3
+export const nowicjusz = (p: Player): boolean => (p.stats.misje ?? 0) < PIERWSZE
+
 /** Jak daleko od gracza układa się misje: nowicjusz ma wszystko pod nosem, a kto ma auto i poziom, jeździ dalej */
 export const promien = (g: Game, p: Player): number => {
+  if (nowicjusz(p)) return 32
   const wheels = p.gear ? (GEARS[p.gear].speed - 1) * 60 : 0
   const car = p.auto !== null || p.statek !== null || maAuto(g, p) ? 25 : 0
   return clamp(42 + p.level * 2.5 + wheels + car, 42, 110)

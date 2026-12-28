@@ -2,9 +2,9 @@
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 import {say, tr} from '../../../shared/i18n/tlumacz.ts'
 import {krokTeraz, MAX_MISJI, type Misja, RODZINY} from '../../../shared/misje.ts'
-import {biore, celMisji, glowna, postepKroku, propozycje, sprawy, trwajace} from '../../misje.ts'
+import {biore, celMisji, kluczMisji, postepKroku, propozycje, sprawy, trescKroku, trwajace} from '../../misje.ts'
+import {prowadz} from '../../prowadzenie.ts'
 import {act, actions, openPanel, serverNow, ui} from '../../state.ts'
-import {trop, zdejmijZnacznik} from '../../trop.ts'
 import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
 import {metry, WYGLAD} from '../misje.ts'
@@ -43,9 +43,7 @@ const czas = (ms: number): string => {
 }
 
 function pokaz(m: Misja): void {
-  sprawy.wybrana = m.id
-  // Strzałka jest jedna, a gracz właśnie powiedział, dokąd chce
-  if (trop.znacznik) zdejmijZnacznik()
+  prowadz(kluczMisji(m.id))
   const cel = celMisji(m, ja.value.x, ja.value.y)
   if (cel) actions.lookAt(cel.x, cel.y)
   if (uklad.ciasno) openPanel(null)
@@ -64,13 +62,13 @@ function pokaz(m: Misja): void {
           v-for="m in moje"
           :key="m.id"
           class="moja sciete"
-          :class="{wybrana: m === glowna()}"
+          :class="{wybrana: kluczMisji(m.id) === sprawy.cel}"
           :style="{'--kolor': WYGLAD[m.rodzina].kolor}"
         >
           <Twarz v-if="m.giver" :look="m.giver.look" :kolor="WYGLAD[m.rodzina].kolor" :wys="58" />
           <div class="co">
             <strong>{{ say(m.title) }}</strong>
-            <span>{{ say(krokTeraz(m)!.text) }}</span>
+            <span>{{ trescKroku(krokTeraz(m)!) }}</span>
             <Tor :ile="m.step + postepKroku(krokTeraz(m)!, teraz)" :z="m.steps.length" :opis="say(m.title)" />
             <span class="stan liczba">
               <span v-if="m.until" class="czas" :class="{malo: m.until - teraz < 30_000}"

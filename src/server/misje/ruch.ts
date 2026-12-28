@@ -193,7 +193,7 @@ export const RUCH = {
       const mowi = [
         msg('Bilet? Mam rybę. Też płaska.'),
         msg('Mam bilet z 1987. Pociąg wtedy nie przyjechał, więc ważny.'),
-        msg('Bilet zagram panu na harmonijce. Ulgowy, więc krótko.')
+        msg('Bilet zagram na harmonijce. Ulgowy, więc krótko.')
       ]
       return {
         title: msg('Bileciki do kontroli'),
@@ -667,7 +667,7 @@ export const RUCH = {
             mowi: msg('Ostatnia trafiła w okno. Otwarte! Prawie.')
           }
         ],
-        puenta: o.jedna(msg('Wszyscy już wiedzą. Teraz mogą się nie zgadzać.'), msg('Nakład wyczerpany. Roznosiciel też.')),
+        puenta: o.jedna(msg('Wszyscy już wiedzą. Teraz mogą się nie zgadzać.'), msg('Nakład wyczerpany. Nogi też.')),
         trud: 2
       }
     }
@@ -758,7 +758,7 @@ export const RUCH = {
         title: msg('Tajemniczy pasażer'),
         prosba: o.jedna(
           msg('Przejedź się pociągiem i sprawdź, czy dojeżdża. Ja nie wsiadam, bo wiem za dużo.'),
-          msg('Udawaj zwykłego pasażera. Wzdychaj, patrz w okno, jedz jajko.')
+          msg('Udawaj, że to zwykła podróż. Wzdychaj, patrz w okno, jedz jajko.')
         ),
         kto,
         kroki: [

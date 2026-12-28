@@ -171,6 +171,7 @@ export const DORECZENIA = {
 
   plotka: {
     rodzina: 'poslaniec',
+    start: true,
     zrob: o => {
       const kto = o.osoba('sasiadka', 'wies')
       const a = o.osoba('gospodarz', 'wies', 4, 28, kto)
@@ -226,6 +227,7 @@ export const DORECZENIA = {
 
   pranie: {
     rodzina: 'poslaniec',
+    start: true,
     zrob: o => {
       const kto = o.osoba('gospodyni', 'wies')
       const punkty = o.rozrzuc(5, kto, 5, 20)
@@ -282,6 +284,7 @@ export const DORECZENIA = {
 
   grzyby: {
     rodzina: 'kuchnia',
+    start: true,
     gdy: o => o.znaleziska('grzyby') >= 6,
     zrob: o => {
       const kto = o.osoba('kucharz', 'wies')
@@ -305,6 +308,7 @@ export const DORECZENIA = {
 
   kwiaty: {
     rodzina: 'kuchnia',
+    start: true,
     gdy: o => o.znaleziska('kwiaty') >= 6,
     zrob: o => {
       const kto = o.osoba('narzeczony', 'wies')
@@ -328,6 +332,7 @@ export const DORECZENIA = {
 
   konfitury: {
     rodzina: 'kuchnia',
+    start: true,
     gdy: o => o.znaleziska('owoce') >= 6,
     zrob: o => {
       const kto = o.osoba('babcia', 'wies')
@@ -354,6 +359,7 @@ export const DORECZENIA = {
 
   ludziki: {
     rodzina: 'kuchnia',
+    start: true,
     gdy: o => o.znaleziska('las') >= 6,
     zrob: o => {
       const kto = o.osoba('artystka', 'wies')

@@ -1,22 +1,25 @@
 import type {GestureId} from '../../shared/characters.ts'
 import {darkAt, hourAt} from '../../shared/climate.ts'
 import type {FindGroup} from '../../shared/finds.ts'
-import {chunkAt, distance, tileKey} from '../../shared/geo.ts'
+import {chunkAt, DIRS, distance, DX, DY, type Point, tileKey} from '../../shared/geo.ts'
 import type {Stat} from '../../shared/goals.ts'
 import {msg, type Msg} from '../../shared/i18n/tlumacz.ts'
 import {
+  idzPo,
   KOLKA,
   krokTeraz,
-  krokZwierza,
   type Licznik,
   MAX_MISJI,
   MAX_WPADEK,
   type Misja,
   type MisjaKrok,
   NA_SZNURKU,
+  ODSTEP,
+  prosto,
   RAZEM,
   rywalTeraz,
   type Rzecz,
+  TEMPO_ZWIERZA,
   type Warunek,
   ZA_BLISKO,
   ZA_DALEKO,
@@ -25,6 +28,7 @@ import {
 import {stampOfFamily} from '../../shared/album.ts'
 import {paste} from '../do/album.ts'
 import {type Game, refuse, type Session} from '../game.ts'
+import {droga, podloga} from '../misje/droga.ts'
 import {RODZAJE} from '../misje/katalog.ts'
 import {promien} from '../misje/okolica.ts'
 import {gadaj} from '../misje/rodzaj.ts'
@@ -100,7 +104,7 @@ function odswiez(g: Game, p: Player, mem: Pamiec): void {
   if (brakuje(p)) mem.kolejka.add(p)
 }
 
-/** Wsie i stacje zmieniają nazwy, a misja ma prowadzić tam, co stoi na tablicy. True, gdy coś się zmieniło. */
+/** Nazwę tego, co widać, klient bierze prosto z tablicy, a tu odświeżają się miejsca spoza okolicy. True, gdy coś się zmieniło. */
 function przemianuj(g: Game, list: readonly Misja[]): boolean {
   let nowa = false
   for (const m of list)
@@ -318,14 +322,39 @@ function sledz(g: Game, p: Player, m: Misja, k: MisjaKrok): void {
 
 function prowadz(g: Game, p: Player, m: Misja, k: MisjaKrok): void {
   const z = k.zwierz!
-  const far = krokZwierza(z, p.x, p.y, 1)
+  const far = distance(z.x, z.y, p.x, p.y)
   const lost = far > NA_SZNURKU
+  if (!lost && far > ODSTEP) podejdz(g, p, z, far)
   if (lost !== (z.zgubiony ?? false)) {
     z.zgubiony = lost
     if (lost) g.toast(p, msg('Ktoś został z tyłu. Poczekaj na pasażera.'))
     zapisz(g, p)
   }
   if (distance(z.x, z.y, k.at!.x, k.at!.y) <= k.at!.r + 1) dalej(g, p, m)
+}
+
+/** Prosto, a gdy po drodze stoi dom albo woda, dookoła. Klient liczy to samo co klatkę i wychodzi mu prawie to samo. */
+function podejdz(g: Game, p: Player, z: NonNullable<MisjaKrok['zwierz']>, far: number): void {
+  const ile = TEMPO_ZWIERZA[z.typ]
+  if (prosto(z, p, (x, y) => podloga(g, Math.floor(x), Math.floor(y)) === 1)) {
+    idzPo(z, [{x: p.x, y: p.y}], Math.min(ile, far - ODSTEP))
+    return
+  }
+  const way = droga(g, z, p)
+  if (way)
+    idzPo(
+      z,
+      way.trasa.slice(1).map(([x, y]) => ({x, y})),
+      ile
+    )
+  else Object.assign(z, tuzObok(g, p))
+}
+
+/** Suche pole przy graczu dla zwierzęcia, które nie ma którędy przyjść */
+function tuzObok(g: Game, p: Player): Point {
+  const [x, y] = [Math.floor(p.x), Math.floor(p.y)]
+  const d = DIRS.find(q => podloga(g, x + DX[q], y + DY[q]) === 1)
+  return d === undefined ? {x: p.x, y: p.y} : {x: x + DX[d] + 0.5, y: y + DY[d] + 0.5}
 }
 
 function licz(g: Game, p: Player, m: Misja, k: MisjaKrok): void {

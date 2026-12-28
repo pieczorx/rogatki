@@ -1,7 +1,7 @@
-import {beforeAll, describe, expect, it} from 'vitest'
+import {beforeAll, describe, expect, it, vi} from 'vitest'
 import {droga, podloga} from '../src/server/misje/droga.ts'
 import {RODZAJ_IDS, RODZAJE} from '../src/server/misje/katalog.ts'
-import {promien} from '../src/server/misje/okolica.ts'
+import {nowicjusz, promien} from '../src/server/misje/okolica.ts'
 import {OFERTA_MS, uloz} from '../src/server/misje/uklad.ts'
 import {fleetOf, own, parkingNear, placeAuto} from '../src/server/sim/auta.ts'
 import {stepMisje} from '../src/server/sim/misje.ts'
@@ -15,10 +15,12 @@ import {DAY_MS, SEASON_MS} from '../src/shared/climate.ts'
 import {findOf, findsIn} from '../src/shared/finds.ts'
 import {CALM, PULL_STEP, replayPull, startPull, stepPull, waterNear} from '../src/shared/fish.ts'
 import {distance, DX, DY, type Point, SIDES, tileKey, tileOf} from '../src/shared/geo.ts'
+import {GOALS} from '../src/shared/goals.ts'
 import {msg} from '../src/shared/i18n/tlumacz.ts'
 import {celKroku, krokTeraz, MAX_MISJI, type Misja, type MisjaKrok, RODZINA_IDS, rywalTeraz} from '../src/shared/misje.ts'
 import {sequence} from '../src/shared/random.ts'
-import {layLine, TestGame} from './pomoc.ts'
+import {landPrice, plotAt, plotCorner, priceOf, sellable} from '../src/shared/ziemia.ts'
+import {firstLine, layLine, TestGame} from './pomoc.ts'
 
 /** Miejsca, do których nie da się dojść ani dopłynąć. Rozlewa się po mapie, zamiast szukać drogi jak gra. */
 function niedostepne(g: TestGame, od: Point, cele: readonly Point[]): string[] {
@@ -82,6 +84,7 @@ describe('propozycje', () => {
     for (const seed of [1, 2, 3]) {
       const g = new TestGame(new Store(':memory:'), seed)
       const p = g.join('ala')
+      p.stats.misje = 5
       for (let i = 0; i < 90; i++) {
         g.now += Math.floor(los() * SEASON_MS)
         g.game.time = g.now
@@ -118,16 +121,115 @@ describe('propozycje', () => {
     expect(widziane.size).toBeGreaterThan(45)
   }, 120_000)
 
-  it('na pierwszym poziomie, pieszo i bez grosza zawsze jest co robić', () => {
-    for (const seed of [1, 4, 5, 6]) {
-      const g = new TestGame(undefined, seed)
+  it('pierwsze trzy sprawy w życiu są proste, blisko, za darmo i bez pojazdu', () => {
+    const widziane = new Set<string>()
+    for (let seed = 1; seed <= 12; seed++) {
+      const g = new TestGame(new Store(':memory:'), seed)
+      g.now += seed * 0.4 * SEASON_MS + seed * 0.13 * DAY_MS
       const p = g.join('ala')
       p.money = 0
-      g.run(6)
-      expect(p.misje.length).toBe(3)
-      expect(p.misje.every(m => m.offer)).toBe(true)
+      for (let zrobione = 0; zrobione < 3; zrobione++) {
+        p.stats.misje = zrobione
+        g.run(12)
+        const co = `ziarno ${seed}: ${p.misje.map(m => m.kind).join(', ')}`
+        expect(p.misje.length, co).toBe(3)
+        for (const m of p.misje) {
+          widziane.add(m.kind)
+          expect(RODZAJE[m.kind]!.start, co).toBe(true)
+          expect(distance(m.giver!.x, m.giver!.y, p.x, p.y), co).toBeLessThan(32)
+          expect(m.droga, co).toBeLessThanOrEqual(110)
+          expect(m.money, co).toBeGreaterThanOrEqual(40)
+          expect(m.money, co).toBeLessThanOrEqual(150)
+          for (const k of m.steps) {
+            expect(k.czas ?? k.warunek ?? k.ukryte, co).toBeUndefined()
+            // Znaleziska leżą w trawie, reszta liczników wymaga sklepu, wędki albo pociągu
+            if (k.licznik) expect(k.licznik.co, co).toBe('znalezisko')
+          }
+        }
+        p.misje = p.misje.slice(1)
+      }
+      p.stats.misje = 3
+      expect(nowicjusz(p)).toBe(false)
     }
-  })
+    expect(widziane.size).toBeGreaterThan(9)
+  }, 60_000)
+
+  it.each([1, 7])('misje pomagają w pierwszej godzinie, ale jej nie przeskakują, ziarno %i', seed => {
+    const tor = (zMisjami: boolean): {ziemia: number; tor: number; zMisji: number} => {
+      const g = new TestGame(new Store(':memory:'), seed)
+      const p = g.join('ala')
+      p.money = 0
+      const home = g.world.towns.get(g.world.spawnTown!)!
+      const trial = new TestGame(new Store(':memory:'), seed)
+      const q = trial.join('proba')
+      const line = firstLine(trial, q)
+      const need = line.cost + 180 + [...trial.world.land.get(q.id)!].reduce((sum, plot) => sum + landPrice(trial.world.gen, plot), 0)
+      const out = {ziemia: 60, tor: 60, zMisji: 0}
+      let robi: Misja | null = null
+      let wolne = 20
+      for (let s = 0; s < 3600; s++) {
+        g.run(1)
+        // Jedna sprawa, potem półtorej minuty swoich zajęć
+        if (robi && s >= wolne) {
+          const m: Misja = robi
+          p.misje = p.misje.filter(o => o !== m)
+          p.misjeLog.push(m.kind)
+          g.game.earn(p, m.money)
+          g.game.experience(p, m.xp)
+          g.game.bump(p, 'misje')
+          out.zMisji += m.money
+          robi = null
+          wolne = s + 90
+        } else if (zMisjami && !robi && s >= wolne) {
+          const far = (m: Misja): number => distance(m.giver!.x, m.giver!.y, p.x, p.y)
+          robi = p.misje.toSorted((a, b) => far(a) - far(b))[0] ?? null
+          const klikow = robi?.steps.reduce((n, k) => n + (k.need ?? 1), 0) ?? 0
+          if (robi) wolne = s + Math.round(((far(robi) + robi.droga) / RUN_SPEED) * 1.2 + 8 + klikow * 5)
+        }
+        if (robi) continue
+        if (s % 25 === 20) {
+          g.game.earn(p, 9)
+          g.game.experience(p, 2)
+          g.game.bump(p, 'znaleziska')
+        }
+        if (s >= 300 && s % 60 === 0) g.game.bump(p, 'odkryte')
+        if (s === 360 || (s > 360 && !p.stats.gesty)) g.game.bump(p, 'gesty')
+        if (s > 660 && !p.stats.zdjecia) g.game.bump(p, 'zdjecia')
+        if (!p.stats.dzialki) {
+          const plot = Array.from({length: 13 * 13}, (_, i) => plotAt(home.x + ((i % 13) - 6) * 4, home.y + (Math.floor(i / 13) - 6) * 4))
+            .filter(o => sellable(g.world, o) && !g.world.buildingsOn(o).length && !g.world.parcel(o))
+            .sort(
+              (a, b) =>
+                distance(plotCorner(a).x, plotCorner(a).y, home.x, home.y) - distance(plotCorner(b).x, plotCorner(b).y, home.x, home.y)
+            )[0]!
+          const price = priceOf(g.world, plot)!
+          if (p.money < price) continue
+          g.put(p, plotCorner(plot).x, plotCorner(plot).y)
+          g.do(p, {t: 'kup-dzialke', plot, price})
+          out.ziemia = s / 60
+        } else if ((p.stats.budynki ?? 0) < 4) {
+          if (p.money < 160) continue
+          const o = plotCorner([...g.world.land.get(p.id)!][0]!)
+          g.put(p, o.x, o.y)
+          for (let i = 0; i < 16; i++)
+            if (g.game.act(p.id, {t: 'budynek', type: 'papowka', x: o.x + (i % 4), y: o.y + Math.floor(i / 4)}).ok) break
+        } else if (p.money >= need) {
+          out.tor = s / 60
+          break
+        }
+      }
+      return out
+    }
+    const [bez, z] = [tor(false), tor(true)]
+    if (process.env.GADAJ) console.log(seed, bez, z)
+    expect(z.ziemia).toBeLessThan(6)
+    // Plan celów mówi: po kwadransie pierwszy tor
+    expect(z.tor).toBeGreaterThan(9)
+    expect(z.tor).toBeLessThan(20)
+    expect(z.tor).toBeLessThan(bez.tor)
+    // Cele dają w tym czasie co najmniej tyle co misje
+    expect(z.zMisji).toBeLessThan(GOALS.slice(0, 10).reduce((sum, o) => sum + o.reward, 0))
+  }, 60_000)
 
   it('stare propozycje znikają, gdy gracz pójdzie dalej, a nowe stają obok', () => {
     const g = new TestGame()
@@ -553,6 +655,38 @@ describe('zasady', () => {
     g.run((rosol.until! - g.now) / 1000 + 3)
     expect(p.misje).not.toContain(rosol)
     expect(p.money).toBe(money)
+  })
+
+  it('zwierzę na sznurku obchodzi dom, a gdy nie ma którędy przyjść, staje przy graczu', () => {
+    const g = new TestGame()
+    const p = g.join('ala')
+    const m = uloz(g.game, p, 'krowa')!
+    delete m.offer
+    m.step = m.steps.findIndex(k => k.co === 'prowadz')
+    const k = m.steps[m.step]!
+    const z = k.zwierz!
+    k.at = {x: p.x + 500, y: p.y, r: 2}
+    p.misje = [m]
+    const naPolu = (x: number, y: number): boolean => podloga(g.game, x, y) === 1
+    const dom = [...g.world.buildings.values()].find(b => naPolu(b.x - 2, b.y) && naPolu(b.x - 1, b.y) && naPolu(b.x + 3, b.y))!
+    g.put(p, dom.x + 3.5, dom.y + 0.5)
+    ;[z.x, z.y] = [dom.x - 1.5, dom.y + 0.5]
+    for (let s = 0; s < 12; s++) {
+      g.run(1)
+      expect(podloga(g.game, Math.floor(z.x), Math.floor(z.y)), `${s} s`).not.toBe(0)
+    }
+    expect(distance(z.x, z.y, p.x, p.y)).toBeLessThan(2)
+
+    // Zagroda bez furtki
+    ;[z.x, z.y] = [dom.x - 1.5, dom.y + 0.5]
+    const [cx, cy] = [Math.floor(z.x), Math.floor(z.y)]
+    const blocked = g.world.blocked.bind(g.world)
+    const plot = vi
+      .spyOn(g.world, 'blocked')
+      .mockImplementation((x, y) => (Math.max(Math.abs(x - cx), Math.abs(y - cy)) === 1 ? true : blocked(x, y)))
+    g.run(2)
+    plot.mockRestore()
+    expect(distance(z.x, z.y, p.x, p.y)).toBeLessThan(2.5)
   })
 
   it('misja zna nową nazwę wsi, gdy ktoś ją przemianuje w trakcie', () => {
