@@ -616,6 +616,19 @@ const odswiez = (): void => location.reload()
   visibility: hidden;
 }
 
+/* W poziomie karta planu z przyciskiem sięga pod samą mapkę, a pogoda poczeka do końca budowy */
+.lezy:has(.rece .plan) .wieza :deep(.zegar) {
+  display: none;
+}
+
+.lezy .rece:has(.plan) {
+  gap: 7px;
+}
+
+.lezy .rece:has(.plan) :deep(.podpowiedzi .glowna) {
+  min-height: 48px;
+}
+
 .lezy .okolica {
   display: flex;
   flex-direction: row-reverse;
