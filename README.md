@@ -26,6 +26,7 @@ W konsoli pojawi się adres, zwykle http://localhost:4700. Druga osoba to drugie
 | `npm run dev -- --lan` | gra także dla telefonu w tej samej sieci |
 | `npm test` | testy |
 | `npm run obciazenie -- 1000 1000 20` | 1000 graczy i 1000 pociągów przez 20 sekund, prawdziwe połączenia |
+| `npm run takt` | ile trwa takt przy tysiącu graczy i co w nim siedzi, bez sieci, w minutę ([docs/WYDAJNOSC.md](docs/WYDAJNOSC.md)) |
 | `npm run build`, potem `npm start` | wersja produkcyjna w `dist/`, bez `node_modules`, port 4701 |
 
 Świat zapisuje się w `dane/swiat.db`. Usunięcie tego pliku zaczyna świat od nowa. Zmienne: `DANE` (inny plik), `SERVER_PORT`, `HOST`, `ZIARNO` (tylko dla nowego świata).

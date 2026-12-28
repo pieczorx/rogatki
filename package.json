@@ -15,7 +15,8 @@
     "ts": "vue-tsc --noEmit",
     "lint": "oxlint src scripts tests",
     "fmt": "oxfmt src scripts tests",
-    "obciazenie": "node scripts/obciazenie.ts"
+    "obciazenie": "node scripts/obciazenie.ts",
+    "takt": "node scripts/takt.ts"
   },
   "dependencies": {
     "@fontsource-variable/sofia-sans": "^6.0.0",

@@ -1,5 +1,5 @@
 /**
- * Ile trwa takt serwera przy tłumie: node scripts/takt.ts [graczy=1000] [pociągów=2×graczy] [--pamiec]
+ * Ile trwa takt serwera przy tłumie: node scripts/takt.ts [graczy=1000] [pociągów=graczy] [--pamiec]
  * Wszystko w jednym procesie i bez sieci, więc wynik mówi o grze, a nie o kablach; prawdziwe połączenia mierzy obciazenie.ts.
  * Każdy przebieg jest taki sam co do kroku, więc dwie wersje kodu porównuje się wprost. Tabelka z wynikami: docs/WYDAJNOSC.md.
  */
@@ -29,7 +29,7 @@ const numbers = process.argv
   .slice(2)
   .filter(a => !a.startsWith('--'))
   .map(Number)
-const [PLAYERS = 1000, TRAINS = PLAYERS * 2] = numbers
+const [PLAYERS = 1000, TRAINS = PLAYERS] = numbers
 const MEMORY = process.argv.includes('--pamiec')
 /** Takty serwera na sekundę gry */
 const HZ = 1000 / TICK_MS
