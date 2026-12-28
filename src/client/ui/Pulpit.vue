@@ -118,7 +118,7 @@ const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
             <b class="liczba">{{ daleko(trasa.stacja.far) }}</b>
           </template>
           <span v-else-if="trasa.koniec !== null" class="nazwa alarm">{{ tr('Koniec toru za {ile}', {ile: daleko(trasa.koniec)}) }}</span>
-          <span v-else class="nazwa pusto">{{ tr('Szlak wolny, stacji nie widać') }}</span>
+          <span v-else class="nazwa pusto">{{ tr('Szlak wolny, przystanku nie widać') }}</span>
         </span>
         <span class="linia" aria-hidden="true">
           <i v-if="trasa.rozjazd !== null" class="zwrotnica" :style="{left: gdzie(trasa.rozjazd)}" />

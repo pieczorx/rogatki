@@ -127,7 +127,7 @@ export function removeTrack(g: Game, p: Player, layer: Layer, tiles: Point[]): u
   const keys = new Set(mine.map(tile => tileKey(tile.x, tile.y)))
   for (const tile of mine) {
     const station = w.stationAt.get(tileKey(tile.x, tile.y))
-    if (station !== undefined && w.stations.get(station)!.layer === layer) refuse('Najpierw zburz stację przy tym torze')
+    if (station !== undefined && w.stations.get(station)!.layer === layer) refuse('Najpierw zburz przystanek przy tym torze')
   }
   for (const t of w.trains.values()) {
     if (t.layer === layer && tilesUnder(t).some(q => keys.has(tileKey(q.x, q.y)))) refuse('Stoi tu pociąg')
@@ -211,16 +211,16 @@ export function buildStation(g: Game, p: Player, layer: Layer, x: number, y: num
   const spot = typeof found === 'string' ? refuse(found) : found
   const axis = spot?.axis ?? (stub ? dirTo(stub[0]!.x, stub[0]!.y, x, y) : straightAxis(w.mask(layer, x, y)))
   if (axis === null) refuse(TRACK_ERRORS['zla-stacja'])
-  if (w.road(x, y) && layer === 'rail') refuse('Na przejeździe stacja się nie zmieści')
+  if (w.road(x, y) && layer === 'rail') refuse('Na przejeździe przystanek się nie zmieści')
   const other = spot && drugiTor(w, x, y, spot.axis)
   if (other && w.stationAt.has(tileKey(x + DX[turn(spot.axis, 2 * other)], y + DY[turn(spot.axis, 2 * other)])))
     refuse('Ten przystanek obsługuje już oba tory')
   for (const id of w.stationGrid.near(x, y, STATION_SPACING)) {
     const s = w.stations.get(id)!
-    if (s.layer === layer && Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) < STATION_SPACING) refuse('Za blisko innej stacji')
+    if (s.layer === layer && Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) < STATION_SPACING) refuse('Za blisko innego przystanku')
   }
   if ([...w.stations.values()].filter(s => s.owner === p.id).length >= MAX_STATIONS)
-    refuse(msg('Jedna osoba może mieć {n} {n|stację|stacje|stacji}', {n: MAX_STATIONS}))
+    refuse(msg('Jedna osoba może mieć {n} {n|przystanek|przystanki|przystanków}', {n: MAX_STATIONS}))
   const side = spot ? spot.side : platformSide(w, x, y, axis!, price)
   if (side === null) refuse('Obok toru nie ma miejsca na peron')
   const check = stub && checkTrack(w, layer, stub, limits)
@@ -256,13 +256,13 @@ export function buildStation(g: Game, p: Player, layer: Layer, x: number, y: num
 }
 
 export const ownStation = (g: Game, p: Player, id: number): Station => {
-  const s = g.world.stations.get(id) ?? refuse('Nie ma takiej stacji')
-  return s.owner === p.id ? s : refuse('To nie twoja stacja')
+  const s = g.world.stations.get(id) ?? refuse('Nie ma takiego przystanku')
+  return s.owner === p.id ? s : refuse('To nie twój przystanek')
 }
 
 export function upgradeStation(g: Game, p: Player, id: number): undefined {
   const s = ownStation(g, p, id)
-  if (s.level >= MAX_STATION_LEVEL) refuse('Większej stacji już nie ma')
+  if (s.level >= MAX_STATION_LEVEL) refuse('Większego dworca już nie ma')
   g.charge(p, stationCost(s.level + 1))
   s.level++
   g.world.touch('stacja', s)
@@ -320,7 +320,7 @@ export function renameStation(g: Game, p: Player, id: number, form: {name: unkno
   g.world.touch('stacja', s)
   g.out.chunk(at, 'stacja', g.stationInfo(s))
   g.out.all('nazwy', [g.placeOf(s.id)!])
-  g.out.chunk(at, 'megafon', msg('Stacja {nowa}. Dawniej {stara}, ale kto by to pamiętał.', {nowa: s.name, stara: old}))
+  g.out.chunk(at, 'megafon', msg('Przystanek {nowa}. Dawniej {stara}, ale kto by to pamiętał.', {nowa: s.name, stara: old}))
 }
 
 // --- Przejazdy ---

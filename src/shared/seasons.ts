@@ -115,7 +115,7 @@ export const TROUBLE_NEWS: Record<RailTrouble, readonly string[]> = {
   stulecia: [],
   liscie: ['Liście na torach. Prosimy hamować wcześniej.', 'Spadł liść. Kolej prosi o wyrozumiałość.'],
   'mokre-liscie': ['Mokre liście na torach. Hamujcie wczoraj.', 'Deszcz i liście. Pociągi przepraszają i jadą dalej.'],
-  mgla: ['Mgła. Pociąg zapewne jedzie.', 'Mgła na torach. Następna stacja: chyba ta sama.'],
+  mgla: ['Mgła. Pociąg zapewne jedzie.', 'Mgła na torach. Następny przystanek: chyba ten sam.'],
   upal: ['Upał. Szyny dłuższe, cierpliwość krótsza.', 'W południe jedziemy wolniej. Szyny się opalają.']
 }
 export const SEASON_NEWS: Record<Season, string> = {

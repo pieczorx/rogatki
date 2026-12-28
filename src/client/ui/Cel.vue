@@ -9,7 +9,7 @@ import {doCelu, leftToPay} from '../doCelu.ts'
 import {world} from '../world.ts'
 import Ikona from './Ikona.vue'
 import {sypnijZ} from './konfetti.ts'
-import {kat, liczba, zl} from './slowa.ts'
+import {kat, liczba, stad, zl} from './slowa.ts'
 import Stempel from './Stempel.vue'
 import Tor from './Tor.vue'
 import {uklad} from './uklad.ts'
@@ -71,7 +71,7 @@ const zaslania = computed(() => uklad.ciasno && ui.tool !== null)
 /** Pierwsze cele uczą gry, więc ich podpowiedź nie znika. W kabinie i na telefonie ważniejszy jest świat. */
 const jak = computed(() => !stempel.value && !ui.drive && !zaslania.value && (swiezy.value || (pokazany.value < NAUKA && !uklad.ciasno)))
 
-/** Dokąd iść i ile pól: ta sama strzałka, która leży w świecie przy nogach */
+/** Dokąd iść i jak daleko: ta sama strzałka, która leży w świecie przy nogach */
 const dokad = computed(() => {
   const {at, far} = doCelu
   if (stempel.value || !at || far < 3 || !ui.me) return null
@@ -110,7 +110,7 @@ onBeforeUnmount(world.on('tiles', policz))
             <span class="ile liczba"><b>{{ liczba(ile) }}</b>/{{ liczba(cel.count) }}</span>
           </span>
           <span v-if="dokad" class="dokad liczba">
-            <Ikona znak="strzalka" :style="{rotate: `${dokad.kat}deg`}" /> {{ tr('{n} {n|pole|pola|pól} stąd', {n: dokad.far}) }}
+            <Ikona znak="strzalka" :style="{rotate: `${dokad.kat}deg`}" /> {{ stad(dokad.far) }}
           </span>
         </span>
         <span v-if="linia && !zaslania" class="linia liczba">

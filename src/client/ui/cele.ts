@@ -3,6 +3,7 @@ import type {Vehicle} from '../../shared/catalog/types.ts'
 import {VEHICLE_LIST} from '../../shared/catalog/vehicles.ts'
 import type {Stat} from '../../shared/goals.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
+import {OD_KIEDY} from '../odkrywanie.ts'
 import type {NazwaBryly} from './bryly.ts'
 
 /** Figurka do celu: po niej poznaje się zadanie, zanim się je przeczyta */
@@ -67,7 +68,10 @@ const NARZEDZIA: Record<Tool, {nazwa: string; bryla: NazwaBryly}> = {
 export function nowosci(poziom: number): {narzedzia: {nazwa: string; bryla: NazwaBryly}[]; pojazdy: Vehicle[]} | null {
   if (poziom > MAX_LEVEL) return null
   return {
-    narzedzia: (Object.keys(TOOL_LEVEL) as Tool[]).filter(t => TOOL_LEVEL[t] === poziom).map(t => NARZEDZIA[t]),
+    // Tramwaj wolno kłaść wcześniej, niż wchodzi na półkę, a plakat nie może chwalić się czymś, czego nie widać
+    narzedzia: (Object.keys(TOOL_LEVEL) as Tool[])
+      .filter(t => Math.max(TOOL_LEVEL[t], OD_KIEDY[t]?.poziom ?? 0) === poziom)
+      .map(t => NARZEDZIA[t]),
     pojazdy: VEHICLE_LIST.filter(v => v.level === poziom && v.price > 0).toSorted((a, b) => b.price - a.price)
   }
 }

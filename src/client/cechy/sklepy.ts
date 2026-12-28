@@ -191,9 +191,8 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
         out.push({id: `paczka${d.id}`, icon: 'prezent', text: tr('Odbierz paczkę'), run: () => void act({t: 'odbierz', id: d.id})})
         break
       }
-      let shop: BuildingInfo | null = null
+      const shops: {b: BuildingInfo; far: number}[] = []
       let store: BuildingInfo | null = null
-      let near = DOOR
       let close = DOOR
       const loaded = loadOf(me.bag) > 0
       const wanted = goalSpot()
@@ -202,16 +201,17 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
         const keeps = loaded && (b.type === STORE || b.owner === me.id)
         if (!sells && !keeps) continue
         const far = farFrom(b, x, y)
-        // Kram i ciucholand stoją drzwi w drzwi, więc wygrywa ten, do którego prowadzi strzałka
-        const first = b.type === wanted ? far - DOOR : far
-        if (sells && far < DOOR && first < near) [shop, near] = [b, first]
+        // Kram i ciucholand stoją drzwi w drzwi, więc pierwszy jest ten, do którego prowadzi strzałka
+        if (sells && far < DOOR) shops.push({b, far: b.type === wanted ? far - DOOR : far})
         if (keeps && far < close) [store, close] = [b, far]
       }
-      if (shop) {
-        const door = shop
-        const text = tr('Wejdź: {sklep}', {sklep: msg(buildingType(door.type).name)})
-        out.push({id: `kram${door.id}`, icon: 'sklep', text, run: () => enter(door)})
-      }
+      for (const {b} of shops.sort((a, c) => a.far - c.far).slice(0, 2))
+        out.push({
+          id: `kram${b.id}`,
+          icon: 'sklep',
+          text: tr('Wejdź: {sklep}', {sklep: msg(buildingType(b.type).name)}),
+          run: () => enter(b)
+        })
       if (store) {
         const {id} = store
         out.push({id: 'kram-sklad', icon: 'zbierz', text: tr('Odłóż towar do składu'), run: () => void act({t: 'do-skladu', id})})

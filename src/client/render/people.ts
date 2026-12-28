@@ -11,7 +11,7 @@ import {isRock, isWater} from '../../shared/worldgen.ts'
 import {party} from '../party.ts'
 import {ui} from '../state.ts'
 import {type Walker, world} from '../world.ts'
-import {Actor, BODY, type Doing, type Oars} from './chars/actor.ts'
+import {Actor, BODY, type Doing, holds} from './chars/actor.ts'
 import {Bits} from './chars/bits.ts'
 import {Cast} from './chars/cast.ts'
 import {Crowd} from './chars/crowd.ts'
@@ -20,6 +20,7 @@ import {UNLIT} from './chars/jednoslady.ts'
 import {type Seating, seatOf} from './chars/seating.ts'
 import {hatch, put} from './chars/things.ts'
 import {Rings} from './chars/rings.ts'
+import type {Zaloga} from './chars/zaloga.ts'
 import {label, setLabel} from './labels.ts'
 import {lamps} from './lamps.ts'
 import type {Trains} from './trains.ts'
@@ -117,7 +118,7 @@ export class People {
   /** Głowa n-tej osoby w aucie bez dachu */
   drive: (auto: number, n: number) => Seat | null = () => null
   /** Miejsce na pokładzie; podaje je ten, kto rysuje statki */
-  deck: (statek: number, player: number) => {x: number; y: number; z: number; yaw: number; sits: boolean; oars?: Oars} | null = () => null
+  deck: (statek: number, player: number) => {x: number; y: number; z: number; yaw: number; sits: boolean; crew: Zaloga} | null = () => null
 
   constructor(scene: Scene) {
     this.#scene = scene
@@ -234,6 +235,7 @@ export class People {
       const {doing: d, actor} = p
       d.scale = w.info.riding === null && w.info.statek == null ? big : 1
       d.swims = false
+      d.deck = null
       let seat: Seat | null = null
       let roof: number | null = null
       if (wheel) {
@@ -265,9 +267,9 @@ export class People {
 
       const inside = mine ? this.inside : 0
       const hidden = inside > HEAD
-      // Na drezynie głowa patrzy, gdzie chce, a ręce zostają na drążku
-      const holds = seat !== null && !wheel && d.seat !== 'siedzi'
-      if (hidden && !holds) actor.yaw = d.yaw = yaw + PI
+      // Na drezynie i za sterem głowa patrzy, gdzie chce, a ręce zostają na uchwytach
+      const busy = holds(d)
+      if (hidden && !busy) actor.yaw = d.yaw = yaw + PI
       // Kadr znamy z poprzedniej klatki, a własna postać nie może mrugnąć przy każdym przeskoku kamery
       const visible = w.info.id !== this.gone && (mine || this.#crowd.sees(d.x, d.y, d.z))
       const far = this.#crowd.far(d.x, d.y, d.z)
@@ -281,8 +283,8 @@ export class People {
       d.trace = mine && !wheel && inside < 0.05 && this.#eyes < 0.4 && (w.info.riding === null || !buried(d.x, d.z))
       cast.dim = far > this.#crowd.shade
       if (visible || hidden) {
-        if (!hidden || !seat || holds) actor.draw(cast, d)
-        if (hidden && (holds || (!seat && !d.swims))) actor.paws(cast, d)
+        if (!hidden || !seat || busy) actor.draw(cast, d)
+        if (hidden && (busy || (!seat && !d.swims))) actor.paws(cast, d)
         if (seat && !hidden && roof !== null) put(cast, hatch(), {x: seat.x, y: seat.z + roof, z: seat.y, yaw: actor.yaw, scale: BODY})
       }
       this.#extras(p, dt, far, mine)
@@ -376,7 +378,6 @@ export class People {
     d.z = w.y
     d.seat = null
     d.pitch = d.roll = 0
-    d.oars = null
     d.speed = moving ? max(0.4, p.speed) : p.speed > 0.25 ? p.speed : 0
     d.run = !gear && !d.swims && ((mine ? this.self.run : w.run) || p.speed > (WALK_SPEED + RUN_SPEED) / 2) && p.speed > WALK_SPEED * 0.7
     d.gear = d.swims ? null : (gear ?? null)
@@ -457,7 +458,6 @@ export class People {
     d.yaw = PI / 2 - s.angle + (place.back ? PI : 0)
     d.speed = p.speed = 0
     d.seat = place.how === 'dach' ? 'siedzi' : place.how
-    d.oars = null
     if (car) actor.board(d, place, car.matrix, car.road, car.v)
     d.gear = d.activity = null
     d.run = false
@@ -475,7 +475,7 @@ export class People {
     d.yaw = at.yaw
     d.speed = p.speed = 0
     d.seat = at.sits ? 'siedzi' : null
-    d.oars = at.oars ?? null
+    d.deck = at.crew
     d.gear = d.activity = null
     d.run = false
     d.water = null

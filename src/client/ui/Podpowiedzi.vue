@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {tr} from '../../shared/i18n/tlumacz.ts'
+import {zolta} from '../kolejnosc.ts'
 import {ui} from '../state.ts'
 import Ikona from './Ikona.vue'
 import Klawisz from './Klawisz.vue'
@@ -30,7 +31,7 @@ const wiecej = computed(() => (ui.eyes ? ui.prompts.length - 1 : 0))
       :key="p.id"
       type="button"
       class="sciete"
-      :class="{glowna: w, szklo: !w}"
+      :class="{glowna: w, szklo: !w || !zolta(p)}"
       :title="p.text"
       @click="p.run()"
     >
@@ -97,7 +98,7 @@ button:active {
   transition-duration: 0.05s;
 }
 
-/* Najbliższa czynność to jedyna żółta rzecz na ekranie */
+/* Następny krok to jedyna żółta rzecz na ekranie */
 .glowna {
   --faza: 13px;
   --ikona: 28px;
@@ -117,7 +118,17 @@ button:active {
   font-weight: 790;
 }
 
-.glowna:active {
+/* Rzecz przy okazji też jest pod ręką, ale nie udaje następnego kroku */
+.glowna.szklo {
+  background: var(--szklo);
+  color: #fff;
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.28),
+    0 5px 0 rgb(8 16 34 / 0.55),
+    var(--cien);
+}
+
+.glowna:not(.szklo):active {
   box-shadow:
     inset 0 2px 0 rgb(255 255 255 / 0.55),
     0 2px 0 var(--zolty-c);

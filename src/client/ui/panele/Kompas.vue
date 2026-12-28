@@ -11,6 +11,7 @@ import Bryla from '../Bryla.vue'
 import type {NazwaBryly} from '../bryly.ts'
 import Flaga from '../Flaga.vue'
 import {mojeMiejsce} from '../pamiec.ts'
+import {stad} from '../slowa.ts'
 import Twarz from '../Twarz.vue'
 import {kolorZnajomego} from '../znajomi.ts'
 
@@ -28,28 +29,28 @@ onMounted(() => {
 })
 onBeforeUnmount(() => clearInterval(zegar))
 
-const pol = (p: Point): string => tr('{n} {n|pole|pola|pól} stąd', {n: Math.round(Math.hypot(p.x - tu.value.x, p.y - tu.value.y))})
+const daleko = (p: Point): string => stad(Math.hypot(p.x - tu.value.x, p.y - tu.value.y))
 
 const miejsca = computed((): {id: Miejsce; znak: NazwaBryly; nazwa: string; opis: string; jest: boolean}[] => [
   {
     id: 'dom',
     znak: 'dom',
     nazwa: tr('Mój dom'),
-    opis: trop.dom ? pol(trop.dom) : tr('Jeszcze go nie ma. Kup coś z dachem.'),
+    opis: trop.dom ? daleko(trop.dom) : tr('Jeszcze go nie ma. Kup coś z dachem.'),
     jest: !!trop.dom
   },
   {
     id: 'stacja',
     znak: 'stacja',
-    nazwa: tr('Najbliższa stacja'),
-    opis: stacja.value ? `${stacja.value.name}, ${pol(stacja.value)}` : tr('Żadnej jeszcze nie widać'),
+    nazwa: tr('Najbliższy przystanek'),
+    opis: stacja.value ? `${stacja.value.name}, ${daleko(stacja.value)}` : tr('Żadnego jeszcze nie widać'),
     jest: !!stacja.value
   },
   {
     id: 'znacznik',
     znak: 'mapa',
     nazwa: tr('Znacznik'),
-    opis: trop.znacznik ? `${coords(trop.znacznik.x, trop.znacznik.y)}, ${pol(trop.znacznik)}` : tr('Postaw go na mapie'),
+    opis: trop.znacznik ? `${coords(trop.znacznik.x, trop.znacznik.y)}, ${daleko(trop.znacznik)}` : tr('Postaw go na mapie'),
     jest: true
   }
 ])
@@ -93,7 +94,7 @@ async function wybierz(co: Miejsce | number): Promise<void> {
           <button type="button" class="cel" :aria-pressed="kto === z.id" @click="wybierz(z.id)">
             <Twarz :look="z.look" :kolor="kolorZnajomego(z.id)" :online="z.online" :wys="50" />
             <span
-              ><strong><Flaga :kraj="z.country" /> {{ z.name }}</strong> {{ z.at ? pol(z.at) : tr('poza grą') }}</span
+              ><strong><Flaga :kraj="z.country" /> {{ z.name }}</strong> {{ z.at ? daleko(z.at) : tr('poza grą') }}</span
             >
           </button>
         </li>
