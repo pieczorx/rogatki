@@ -5,6 +5,7 @@ import {ITEMS, perkOf, SHELVES} from '../../shared/catalog/rzeczy.ts'
 import {clamp} from '../../shared/geo.ts'
 import {loadOf, STORE, TRADERS} from '../../shared/handel.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
+import {isSalon} from '../../shared/jazda.ts'
 import type {Action, BuildingInfo, Delivery, Effect} from '../../shared/protocol.ts'
 import type {NowyDzwiek} from '../audio/nowe.ts'
 import {audio, type SoundName} from '../audio/audio.ts'
@@ -31,7 +32,9 @@ const SOUNDS: Partial<Record<Action['t'], SoundName | NowyDzwiek>> = {
   odbierz: 'prezent'
 }
 
-export const isShop = (type: string): boolean => (SHELVES[type]?.length ?? 0) > 0 || Object.hasOwn(TRADERS, type)
+/** Salony też mają półki, ale własny panel */
+export const isShop = (type: string): boolean =>
+  ((SHELVES[type]?.length ?? 0) > 0 && !isSalon(buildingType(type))) || Object.hasOwn(TRADERS, type)
 
 /** Odległość od najbliższej ściany, bo do galerii handlowej wchodzi się z każdej strony */
 function farFrom(b: BuildingInfo, x: number, y: number): number {
@@ -91,7 +94,7 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
       let f = flaunted.get(id)
       if (!f) flaunted.set(id, (f = {mesh: added(item), item}))
       // W pociągu, w aucie i z własnych oczu krążąca korona tylko by przeszkadzała
-      f.mesh.visible = w.info.riding === null && !(id === me && (view.people.inside > 0.5 || ui.me?.auto !== null))
+      f.mesh.visible = w.info.riding === null && !(id === me && (view.people.inside > 0.5 || ui.me?.auto !== null || ui.me.statek !== null))
       const a = t * 1.1 + id
       place(
         f.mesh,
@@ -132,7 +135,7 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
     const dy = self.y - last.y
     if (Math.hypot(dx, dy) > 0.02) Object.assign(last, {x: self.x, y: self.y, angle: Math.atan2(dy, dx)})
     const power = perkOf(ui.me?.items ?? {}, 'swiatlo')
-    if (!power || ui.me?.riding != null || ui.me?.auto != null) return
+    if (!power || ui.me?.riding != null || ui.me?.auto != null || ui.me?.statek != null) return
     const angle = ui.eyes ? -turned - Math.PI / 2 : last.angle
     lamps.flash({x: self.x, z: self.y, r: 6 + power * 4, color: '#fff2cf', power: 1.2 + power * 0.5, angle, cone: 0.55})
   }
@@ -165,7 +168,7 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
   return {
     offers() {
       const {me} = ui
-      if (!me || ui.tool || me.riding !== null || me.auto !== null) return []
+      if (!me || ui.tool || me.riding !== null || me.auto !== null || me.statek !== null) return []
       const out: Prompt[] = []
       const {x, y} = self
       for (const d of waiting()) {
@@ -221,7 +224,7 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
         void act({t: 'odbierz', id: d.id})
         return true
       }
-      if (ui.me?.riding != null || ui.me?.auto != null) return false
+      if (ui.me?.riding != null || ui.me?.auto != null || ui.me?.statek != null) return false
       for (const b of world.buildings.values()) {
         if (!isShop(b.type) || farFrom(b, at.x, at.y) > 0 || farFrom(b, self.x, self.y) > DOOR) continue
         openPanel({kind: 'kram', id: b.id})

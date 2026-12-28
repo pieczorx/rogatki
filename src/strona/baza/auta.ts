@@ -18,7 +18,9 @@ const BODIES: Record<AutoBody, Texts> = {
   kabriolet: {en: 'convertible', pl: 'kabriolet'},
   klasyk: {en: 'classic car', pl: 'klasyk'},
   ciezarowka: {en: 'lorry', pl: 'ciężarówka'},
-  kanciak: {en: 'boxy car', pl: 'kanciasta terenówka'}
+  kanciak: {en: 'boxy car', pl: 'kanciasta terenówka'},
+  maszyna: {en: 'heavy machine', pl: 'maszyna robocza'},
+  limuzyna: {en: 'limousine', pl: 'limuzyna'}
 }
 const NOZZLE: Record<Fuel, Texts> = {
   benzyna: {en: 'Petrol', pl: 'Benzyna'},

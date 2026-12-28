@@ -24,7 +24,10 @@ import {label, setLabel, sizeLabel} from '../render/labels.ts'
 import {stationShape} from '../render/models/index.ts'
 import {GHOST_OK} from '../render/overlay.ts'
 import {levelOf} from '../render/tracks.ts'
+import {glowna} from '../misje.ts'
 import {act, type Prompt, toast, ui, useTool} from '../state.ts'
+import {drogowskaz} from '../ui/drogowskaz.ts'
+import {trop} from '../trop.ts'
 import {world} from '../world.ts'
 import type {NowaCecha} from './cecha.ts'
 
@@ -228,7 +231,9 @@ export const cel: NowaCecha = ({scene, view, self}) => {
       const {at} = doCelu
       const far = at ? distance(at.x + 0.5, at.y + 0.5, self.x, self.y) : 0
       beam.visible = pin.visible = at !== null && !ui.tool
-      arrow.visible = at !== null && far > CLOSE && !(ui.eyes && ui.view === 'oczy')
+      // Przy nogach leży jedna strzałka, a to, co gracz wybrał sam, jest ważniejsze od podpowiedzi
+      const chosen = trop.znacznik ?? drogowskaz.cel ?? glowna()
+      arrow.visible = at !== null && !chosen && far > CLOSE && !(ui.eyes && ui.view === 'oczy')
       if (!at) return
       const h = Math.max(0, world.ground(at.x + 0.5, at.y + 0.5))
       // Z daleka słup jest wyższy i grubszy, a przy samym celu znika, żeby nic nie zasłaniał

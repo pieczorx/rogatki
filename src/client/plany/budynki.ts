@@ -1,4 +1,5 @@
 import {PLOT} from '../../shared/balance.ts'
+import {shoreTrouble, waterNear} from '../../shared/brzeg.ts'
 import {type BuildingType, buildingType} from '../../shared/catalog/buildings.ts'
 import type {Goods} from '../../shared/catalog/types.ts'
 import {type Dir, DX, DY, type Point, tileOf} from '../../shared/geo.ts'
@@ -6,7 +7,7 @@ import {tr} from '../../shared/i18n/tlumacz.ts'
 import {foundingPlots, townBy, wideningPlots} from '../../shared/miasta.ts'
 import {angleOf, cellsOf, fitsUnder} from '../../shared/obrys.ts'
 import {hash} from '../../shared/random.ts'
-import {isBuildable, isRock, isWater, Terrain} from '../../shared/worldgen.ts'
+import {isBuildable, isRock, type Terrain} from '../../shared/worldgen.ts'
 import {plotsUnder, quotePlots} from '../../shared/ziemia.ts'
 import {buildingShape} from '../render/models/index.ts'
 import type {Draft} from '../render/overlay.ts'
@@ -38,15 +39,16 @@ function crowded(type: BuildingType, x: number, y: number, turn: number): string
     if (type.deposit) continue
     if (world.deposit(tx, ty)) return tr('Tu jest złoże, szkoda zabudować')
     const kind = world.kind(tx, ty)
-    if (!c.solid) {
+    if (!c.solid && !type.onWater) {
       if (isRock(kind)) return tr('Za stromo')
       continue
     }
     if (world.rail(tx, ty) || world.tram(tx, ty) || world.road(tx, ty))
-      return type.plan ? tr('Tor i droga zmieszczą się tylko pod łukiem') : tr('Tędy ktoś jeździ')
-    if (!isBuildable(kind)) return tr('Za mokro albo za stromo')
+      return type.plan && !type.onWater ? tr('Tor i droga zmieszczą się tylko pod łukiem') : tr('Tędy ktoś jeździ')
+    if (!type.onWater && !isBuildable(kind)) return tr('Za mokro albo za stromo')
   }
-  return null
+  const trouble = type.onWater && shoreTrouble(type, x, y, turn, kindAt)
+  return trouble ? tr(trouble) : null
 }
 
 /** Ile pól ulicy biegnie przed frontem */
@@ -89,15 +91,7 @@ function nearestDeposit(p: Point, resource: string): Point | null {
   return best
 }
 
-function waterNear(x: number, y: number, size: number, reach: number): boolean {
-  for (let dx = -reach; dx < size + reach; dx++) {
-    for (let dy = -reach; dy < size + reach; dy++) {
-      const kind = world.kind(x + dx, y + dy)
-      if (isWater(kind) && kind !== Terrain.RIVER) return true
-    }
-  }
-  return false
-}
+const kindAt = (x: number, y: number): Terrain => world.kind(x, y)
 
 /** Do której miejscowości trafi budynek, o ile ją powiększy i co z tego ma ten, kto go stawia */
 function belongs(type: BuildingType, plots: readonly number[]): {gains: number[]; found: boolean; say: BuildPlan['say']} {
@@ -150,7 +144,11 @@ export const planBuilding: Planner<'budynek'> = (tool, c): Idea => {
     type.deposit && !deposit
       ? tr('To stawia się dokładnie na złożu')
       : (crowded(type, x, y, turn) ??
-        (type.nearWater && !waterNear(x, y, size, type.nearWater) ? tr('Musi stać nad jeziorem albo morzem') : null) ??
+        (type.nearWater && !waterNear(type, x, y, kindAt)
+          ? type.river
+            ? tr('Musi stać nad wodą')
+            : tr('Musi stać nad jeziorem albo morzem')
+          : null) ??
         (c.near({x: x + size / 2 - 0.5, y: y + size / 2 - 0.5}) ? null : tr('Za daleko, trzeba podejść bliżej')) ??
         (land.blocked === null ? null : notForSale(land.blocked)) ??
         noRoom(land.buy.length) ??

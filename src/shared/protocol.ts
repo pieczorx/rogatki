@@ -301,6 +301,41 @@ export interface StatekInfo {
   sail?: number
   /** Jedzie właśnie na lawecie: do kiedy */
   hauled?: number
+  /** Skąd i dokąd jedzie, żeby mapa pokazała postęp */
+  haul?: {since: number; from: [number, number]; to: [number, number]; rail: boolean}
+  /** Kiedy zaczął tonąć; potem jako wrak czeka w stoczni na naprawę */
+  sunk?: number
+  /** Turyści albo mieszkańcy na pokładzie; `to` to pomost, na którym chcą wysiąść, a null = byle inny */
+  guests?: {n: number; from: number; to: number | null; x: number; y: number}
+  cargo?: {goods: Goods; n: number}
+}
+
+/** Co czeka na nabrzeżu, przy którym stoi mój statek */
+export interface PortDetails {
+  id: number
+  /** Turyści: wysiądą na każdym innym pomoście */
+  tourists: number
+  /** Mieszkańcy, którzy nie mają jak przejść na drugi brzeg */
+  ferry: {n: number; to: number; name: string; x: number; y: number; pay: number} | null
+  /** Towar tej krainy i cena za sztukę */
+  goods: Goods
+  stock: number
+  price: number
+  /** Ile dadzą tu za całą moją ładownię; null = nie skupują, bo sami to mają */
+  offer: number | null
+}
+
+/** Miejsce, do którego laweta dowiezie statek: odkryta stocznia albo własny pomost */
+export interface PortStop {
+  id: number
+  type: string
+  x: number
+  y: number
+  /** Najbliższa miejscowość; pusta, gdy dookoła tylko mewy */
+  town: string
+  mine: boolean
+  /** Statki, które dojadą tam po moich torach, czyli za ułamek ceny */
+  rail: number[]
 }
 
 export interface Friend extends Profile {
@@ -469,6 +504,8 @@ export interface Me {
   /** Kupione ubrania, np. `hat:korona` */
   wardrobe: string[]
   wanted: Wanted | null
+  /** Jazda próbna: do kiedy i spod którego salonu */
+  trial?: {until: number; x: number; y: number} | null
   /** Ile zarabiają na minutę budynki gracza */
   income: number
   /** Klucze własnych działek */
@@ -589,7 +626,13 @@ export type Action =
   | {t: 'sprzedaj-towar'; shop: number; goods: Goods; count: number}
   | {t: 'do-skladu'; id: number}
   // Auta
-  | {t: 'kup-auto'; shop: number; type: string; color: string}
+  /** `trade` to własne auto oddawane w rozliczeniu */
+  | {t: 'kup-auto'; shop: number; type: string; color: string; trade?: number}
+  /** `what` to id auta albo `gear:` i pojazd osobisty */
+  | {t: 'probna'; shop: number; what: string; color?: string}
+  | {t: 'serwis'; shop: number; auto: number; color?: string}
+  /** Bez `what` jakikolwiek salon, a z nim taki, który to ma */
+  | {t: 'najblizszy-salon'; what?: string}
   | {t: 'wsiadz-auto'; auto: number}
   | {t: 'wysiadz-auto'}
   | {t: 'sprzedaj-auto'; auto: number}
@@ -611,6 +654,17 @@ export type Action =
   | {t: 'nazwij-statek'; statek: number; name: string}
   | {t: 'zagiel'; up: number}
   | {t: 'przewiez-statek'; statek: number; to: number}
+  | {t: 'napraw-statek'; statek: number; shop: number}
+  /** Uderzenie w skałę albo lód; tonie tylko ten, który miał nie tonąć nigdy */
+  | {t: 'przeciek'}
+  /** Huk na niby w stronę punktu */
+  | {t: 'salwa'; x: number; y: number}
+  // Nabrzeże: `port` to pomost albo stocznia, przy której stoi statek; `to` null = turyści
+  | {t: 'port'; port: number}
+  | {t: 'zabierz-gosci'; port: number; to: number | null}
+  | {t: 'wysadz-gosci'}
+  | {t: 'zaladuj-statek'; port: number; count: number}
+  | {t: 'rozladuj-statek'; port: number}
   | {t: 'statki'}
   // Misje: propozycje przychodzą same, zależnie od miejsca
   | {t: 'wez-misje'; id: number}
@@ -642,7 +696,6 @@ export type Action =
   | {t: 'gest'; gesture: GestureId}
   | {t: 'rzuc'; x: number; y: number}
   | {t: 'daj'; player: number; money?: number; find?: FindId}
-  | {t: 'kup-pojazd'; gear: GearId}
   | {t: 'pojazd'; gear: GearId | null}
   | {t: 'wyscig'; to: number}
   | {t: 'dolacz'; race: number}
@@ -678,15 +731,26 @@ export type ActionResult =
       shop?: ShopDetails
       phone?: PhoneState
       friends?: Friend[]
+      place?: PlaceInfo
       /** Ile wpadło ze sprzedaży */
       money?: number
       autos?: AutoInfo[]
       statki?: StatekInfo[]
       rozeznanie?: Rozeznanie
+      port?: PortDetails
+      stops?: PortStop[]
       spot?: {x: number; y: number} | null
       reach?: Reach
     }
   | {ok: false; error: Msg}
+
+/** Budynek, do którego prowadzi strzałka; `x` i `y` to jego środek */
+export interface PlaceInfo {
+  id: number
+  type: string
+  x: number
+  y: number
+}
 
 /** Co wyszło z wody */
 export interface Catch {
@@ -737,6 +801,10 @@ export type Effect =
   /** Dwa pociągi spotkały się na jednym torze */
   | {t: 'czolowka'; x: number; y: number; angle: number; v: number; trains: [number, number]}
   | {t: 'chlup'; x: number; y: number}
+  | {t: 'syrena'; statek: number; x: number; y: number}
+  /** Okręt strzela na niby: skąd i dokąd leci kula z mąki */
+  | {t: 'salwa'; statek: number; x: number; y: number; tx: number; ty: number}
+  | {t: 'tonie'; statek: number; x: number; y: number}
   /** Mostek z patyków się zawalił; pola jak w `BridgeInfo` */
   | {t: 'trzask'; x: number; y: number; dir: Dir; n: number}
   | {t: 'mandat'; player: number; x: number; y: number; amount: number; crime: Crime; escaped: boolean}

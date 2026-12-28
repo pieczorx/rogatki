@@ -14,6 +14,7 @@ import {TestGame} from './pomoc.ts'
 describe('dwa miejsca na przystanki', () => {
   it('każda wieś w okolicy ma sensowną sąsiadkę, a tor między nimi da się położyć', () => {
     let villages = 0
+    let own = 0
     for (const seed of [1, 2, 7, 2026]) {
       const g = new TestGame(new Store(':memory:'), seed)
       const p = g.join('ala')
@@ -36,9 +37,16 @@ describe('dwa miejsca na przystanki', () => {
             path.some(q => q.x === stop.x && q.y === stop.y),
             where
           ).toBe(true)
+        if (line.a.town !== g.world.townNear(v.x, v.y)?.name) continue
+        own++
+        // Podejście do znacznika niczego nie zmienia: strzałka nie może nagle pokazać innej wsi
+        g.put(p, line.a.x + 2, line.a.y + 2)
+        if (villages % 4 === 0) expect(lineOf(g.game, p, true), where).toEqual(line)
       }
     }
     expect(villages).toBeGreaterThan(100)
+    // Zaczyna się u siebie, chyba że z wsi nie da się wyjechać bez mostu albo tunelu
+    expect(own / villages).toBeGreaterThan(0.95)
   }, 60_000)
 
   it('kto staje przed celem, dostaje plan w parę sekund, a sąsiedzi z tej samej wsi ten sam', () => {

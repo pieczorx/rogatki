@@ -44,6 +44,8 @@ export type Stat =
   | 'zakupy'
   | 'handel'
   | 'auta'
+  | 'statki'
+  | 'rejsy'
   | 'mandaty'
   | 'ucieczki'
   | 'rozjechany'
@@ -259,7 +261,7 @@ export const GOALS: readonly Goal[] = [
   {
     id: 'osobiste',
     text: 'Wsiądź na coś własnego',
-    hint: BUILDINGS.has('jednoslady') ? 'Hulajnogi i rowery czekają w sklepie z jednośladami.' : 'Hulajnogę kupuje się na stacji.',
+    hint: 'Szopa z wielkim kołem na dachu ma hulajnogi i rowery.',
     stat: 'osobiste',
     count: 1,
     reward: 300

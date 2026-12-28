@@ -2,7 +2,7 @@ import {BIOME, type BiomeId, weatherIn, yearIn} from './biomy.ts'
 import type {Fuel} from './catalog/auta.ts'
 import type {BuildingType} from './catalog/buildings.ts'
 import {garment} from './catalog/ubrania.ts'
-import type {GearId} from './characters.ts'
+import {type GearId, GEARS} from './characters.ts'
 import {DAY_MS, darkAt, hourAt, SEASONS, type Weather, type Year, yearAt} from './climate.ts'
 import {weatherNow} from './events.ts'
 import {clamp, smooth} from './geo.ts'
@@ -570,10 +570,13 @@ export function marznie(land: BiomeId, time: number, o: Ochrona): number {
   return smooth(3, -12, temp - weather.wind * 4) * (1 - o.warm)
 }
 
+/** Cztery grube koła mają błoto i śnieg gdzieś */
+const TERENOWE: ReadonlySet<GearId> = new Set(['traktorek', 'quad'])
+
 /** Mnożnik prędkości na nogach i na dwóch kółkach. Tę samą liczbę bierze klient i serwer. */
 export function krok(land: BiomeId, time: number, gear: GearId | null | undefined, o: Ochrona): number {
   const {mnozniki, aura} = policz(land, time)
-  const way = !gear ? mnozniki.pieszo : gear === 'sanki' ? mnozniki.sanki : gear === 'traktorek' ? 1 : mnozniki.jednoslad
+  const way = !gear ? mnozniki.pieszo : GEARS[gear].snow ? mnozniki.sanki : TERENOWE.has(gear) ? 1 : mnozniki.jednoslad
   return way * (1 - 0.2 * marznie(land, time, o)) * (1 - 0.06 * smooth(0.4, 1, aura.weather.rain) * (1 - o.wet))
 }
 

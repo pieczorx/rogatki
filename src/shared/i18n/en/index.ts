@@ -12,6 +12,7 @@ import drobne from './drobne.ts'
 import ludzie from './ludzie.ts'
 import ubrania from './ubrania.ts'
 import statki from './statki.ts'
+import flota from './flota.ts'
 import salony from './salony.ts'
 import ozdoby from './ozdoby.ts'
 import publiczne from './publiczne.ts'
@@ -39,6 +40,7 @@ export default {
   ...ludzie,
   ...ubrania,
   ...statki,
+  ...flota,
   ...salony,
   ...ozdoby,
   ...publiczne,

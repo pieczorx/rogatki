@@ -25,8 +25,6 @@ export default {
   'Domy przy stacji to pasażerowie, a pokoje to czynsz.': 'Homes by a station mean passengers, and rooms mean rent.',
   'Miej w miejscowości najwięcej albo postaw dom z dala od innych i załóż własną.':
     'Own the biggest share of a place, or build a home far from everyone and found your own.',
-  'Hulajnogi i rowery czekają w sklepie z jednośladami.': 'Scooters and bikes are waiting in the two-wheeler shop.',
-  'Hulajnogę kupuje się na stacji.': 'You can buy a scooter at a station.',
   'Połącz dwie miejscowości': 'Merge two towns',
   'Gdy zetkną się granicami, burmistrz robi z nich jedno miasto. Zgodę daje się w panelu miejscowości.':
     'Once their borders meet, the mayor can make them one. Consent is given in the town panel.',

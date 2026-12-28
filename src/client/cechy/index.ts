@@ -12,6 +12,7 @@ import {reklamy} from './reklamy.ts'
 import {ozdoby} from './ozdoby.ts'
 import {pogoda} from './pogoda.ts'
 import {pasazerowie} from './pasazerowie.ts'
+import {salony} from './salony.ts'
 import {sklepy} from './sklepy.ts'
 import {statki} from './statki.ts'
 import {telefon} from './telefon.ts'
@@ -35,6 +36,7 @@ export const noweCechy = (m: Miejsce): Cecha[] =>
     kompas,
     reklamy,
     pasazerowie,
+    salony,
     granice,
     cel
   ].map(make => make(m))

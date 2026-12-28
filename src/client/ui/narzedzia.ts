@@ -123,7 +123,9 @@ export function opisNarzedzia(t: BuildTool): Opis {
         ? tr('Wskaż złoże: {co}', {co: tr(GOODS[b.deposit].name).toLowerCase()})
         : b.nearWater
           ? tr('Wskaż miejsce nad wodą. Ziemia dolicza się sama.')
-          : tr('Wskaż miejsce. Ziemia dolicza się sama.')
+          : b.onWater
+            ? tr('Pierwszym polem dotknij brzegu, resztą wejdź w wodę.')
+            : tr('Wskaż miejsce. Ziemia dolicza się sama.')
       return {nazwa: tr(b.name), ikona: 'budynki', krok, cena: b.price ?? 0}
     }
   }

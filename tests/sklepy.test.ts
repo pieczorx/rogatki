@@ -1,6 +1,7 @@
 import {beforeEach, describe, expect, it} from 'vitest'
 import {steps} from './sklepy-pomoc.ts'
 import {Store} from '../src/server/store.ts'
+import {krokOf} from '../src/server/sim/pogoda.ts'
 import type {Building, Player} from '../src/server/types.ts'
 import {BUILDING_LIST} from '../src/shared/catalog/buildings.ts'
 import {ITEM_LIST, ITEMS, SHELVES, shelfOf, whatFor} from '../src/shared/catalog/rzeczy.ts'
@@ -98,8 +99,9 @@ describe('sklep', () => {
     expect(said().filter(t => t.includes('Prowizja'))).toHaveLength(0)
     g.game.join('ola', {name: 'ola', look: null})
     g.run(2)
-    expect(said().filter(t => t.includes('Prowizja'))).toHaveLength(1)
-    expect(said().at(-1)).toContain('+12')
+    const paid = said().filter(t => t.includes('Prowizja'))
+    expect(paid).toHaveLength(1)
+    expect(paid[0]).toContain('+12')
   })
 
   it('prowizja spoza zakresu nie działa', () => {
@@ -181,15 +183,15 @@ describe('używanie', () => {
       g.game.step()
       const s = g.game.sessions.get(ala.id)!
       g.game.walk(ala.id, ala.x, ala.y, true)
-      return s.stride
+      // Pogoda zmienia krok z sekundy na sekundę, a tu chodzi o samą kawę
+      return s.stride / krokOf(g.game, ala)
     }
     const before = reach()
     g.do(ala, {t: 'uzyj', item: 'kawa'})
     expect(ala.items.kawa).toBeUndefined()
     expect(reach() / before).toBeCloseTo(1.35, 2)
     g.now += 60_000
-    // Przez minutę pogoda zdążyła się odrobinę zmienić, a z nią krok
-    expect(reach() / before).toBeCloseTo(1, 1)
+    expect(reach() / before).toBeCloseTo(1, 2)
     expect(g.refusal(ala, {t: 'uzyj', item: 'kawa'})).toBe('Tego nie masz')
   })
 

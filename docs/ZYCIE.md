@@ -38,7 +38,7 @@ Zasada jednym zdaniem: **dom należy do miejscowości, przy której stoi, a przy
 
 ### Pierwszy kwadrans od 0 zł
 
-Cele z `goals.ts` prowadzą strzałką (`cechy/cel.ts`) i każdy płaci na następny krok. Miejsce celu to pole `spot`, a znajduje je `client/doCelu.ts`.
+Cele z `goals.ts` prowadzą strzałką (`cechy/cel.ts`) i każdy płaci na następny krok. Miejsce celu to pole `spot`, a znajduje je `client/doCelu.ts`. Przy nogach leży jedna strzałka: znacznik, sklep albo misja wybrane przez gracza wygrywają z celem.
 
 | Cel | Nagroda | Po co te pieniądze |
 |---|---|---|
@@ -50,7 +50,7 @@ Cele z `goals.ts` prowadzą strzałką (`cechy/cel.ts`) i każdy płaci na nast�
 | 25 pól toru, potem cała linia | 200 i 150 zł | drezyna przyjeżdża z ostatnią szyną |
 | ośmiu pasażerów | 300 zł | |
 
-Pilnują tego dwa testy. `czlowiek.test.ts`: w każdej porze roku pięć najbliższych rzeczy i dwie nagrody starczają na działkę i dach. `poczatek.test.ts`: pierwsi pasażerowie przeciętnie po kwadransie i nigdy sześć minut bez nowego celu. Kto zmienia `START_MONEY`, znaleziska, ceny działek albo najtańszych domów, uruchamia oba.
+Pilnują tego dwa testy. `czlowiek.test.ts`: w każdej porze roku pięć najbliższych rzeczy i dwie nagrody starczają na działkę i dach. `poczatek.test.ts`: pierwsi pasażerowie przeciętnie po kwadransie, a na sprawdzanych ziarnach mniej niż sześć minut bez nowego celu (na innych bywa trochę ponad sześć). Kto zmienia `START_MONEY`, znaleziska, ceny działek albo najtańszych domów, uruchamia oba.
 
 ## Woda i statki
 

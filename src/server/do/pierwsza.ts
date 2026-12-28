@@ -195,7 +195,10 @@ function townsAround(g: Game, x: number, y: number, around: number): Town[] {
     .sort((a, b) => distance(a.x, a.y, x, y) - distance(b.x, b.y, x, y))
 }
 
-const total = (t: Trasa): number => t.track + t.a.cost + t.b.cost
+/** Tyle złotych jest warte jedno pole drogi od domu: trochę droższa linia od swojej wsi jest lepsza niż tania u kogoś */
+const WALK = 10
+/** Ile gracz naprawdę wyda, po dopłacie gminy, i ile się nachodzi, zanim w ogóle zacznie */
+const effort = (t: Trasa, home: Point): number => t.track + t.a.cost + t.b.cost - t.grant + distance(t.a.x, t.a.y, home.x, home.y) * WALK
 
 /** Szukanie, które można przerwać po każdej sprawdzonej parze miejsc i dokończyć w następnym takcie */
 type Search = Generator<undefined, Trasa | null, undefined>
@@ -212,8 +215,10 @@ function* planLine(g: Game, p: Player): Search {
     if (line) return line
     yield
   }
-  const home = mine[0] ?? homeOf(g, p)
+  const at = mine[0] ?? homeOf(g, p)
   for (const around of AROUND) {
+    // Liczy się od środka wsi, a nie od nóg: plan nie może przeskoczyć tylko dlatego, że ktoś podszedł do znacznika
+    const home = mine[0] ?? townsAround(g, at.x, at.y, around)[0] ?? at
     const line = yield* nearLine(g, p, mine, home, around)
     if (line) return line
   }
@@ -244,7 +249,7 @@ function* nearLine(g: Game, p: Player, mine: readonly Station[], home: Point, ar
     const line = connect(g, p, from, to)
     yield
     if (!line) continue
-    if (!best || total(line) < total(best)) best = line
+    if (!best || effort(line, home) < effort(best, home)) best = line
     if (++found >= CHOICES) break
   }
   return best

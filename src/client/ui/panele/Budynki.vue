@@ -83,7 +83,15 @@ const powod = (b: BuildingType): string | undefined => {
   return uklad.ciasno ? `${tr(GOODS[brak.goods].name)}: ${skad(brak.goods, true)}` : tr('najpierw zwieź materiały')
 }
 const warunek = (b: BuildingType): string | null =>
-  b.nearWater ? tr('Tylko nad jeziorem albo morzem.') : b.deposit ? tr('Tylko na złożu: {co}.', {co: towarMalymi(b.deposit)}) : null
+  b.onWater
+    ? tr('Na wodzie, od brzegu.')
+    : b.nearWater
+      ? b.river
+        ? tr('Tylko nad wodą.')
+        : tr('Tylko nad jeziorem albo morzem.')
+      : b.deposit
+        ? tr('Tylko na złożu: {co}.', {co: towarMalymi(b.deposit)})
+        : null
 
 const wez = (b: BuildingType): void => useTool({kind: 'budynek', type: b.id})
 function kliknij(b: BuildingType): void {

@@ -14,6 +14,7 @@ import {askMap} from '../net.ts'
 import {PAINTS} from '../render/paleta.ts'
 import {serverNow, ui} from '../state.ts'
 import {type ClientChunk, world} from '../world.ts'
+import {drogowskaz} from './drogowskaz.ts'
 import {mojeMiejsce, znaneStacje} from './pamiec.ts'
 
 /**
@@ -745,6 +746,17 @@ function tabliczka(ctx: CanvasRenderingContext2D, l: number, t: number, w: numbe
   ctx.closePath()
 }
 
+/** Wbita ostrzem w miejsce; kolor lewej i prawej ścianki */
+function pinezka(ctx: CanvasRenderingContext2D, x: number, y: number, jasny: string, ciemny: string): void {
+  ctx.fillStyle = 'rgb(10 20 44 / 0.35)'
+  ctx.beginPath()
+  ctx.ellipse(x + 3, y + 1, 9, 4, 0, 0, Math.PI * 2)
+  ctx.fill()
+  wielokat(ctx, jasny, x, y, x - 6, y - 14, x - 11, y - 24, x - 6, y - 34, x, y - 37)
+  wielokat(ctx, ciemny, x, y, x + 6, y - 14, x + 11, y - 24, x + 6, y - 34, x, y - 37)
+  wielokat(ctx, '#fff7e2', x, y - 30, x + 5, y - 25, x, y - 20, x - 5, y - 25)
+}
+
 /** Miasta, stacje, pociągi i ludzie: to, co się rusza albo ma nazwę */
 export function rysujZnaki(
   ctx: CanvasRenderingContext2D,
@@ -892,16 +904,21 @@ export function rysujZnaki(
     wielokat(ctx, '#2f5190', px, py - r, px + r, py, px, py + r, px - r, py)
   }
 
-  if (o.wskazane) {
-    // Pinezka wbita ostrzem w miejsce
-    const [x, y] = naEkran(k, o.wskazane.x, o.wskazane.y)
-    ctx.fillStyle = 'rgb(10 20 44 / 0.35)'
-    ctx.beginPath()
-    ctx.ellipse(x + 3, y + 1, 9, 4, 0, 0, Math.PI * 2)
-    ctx.fill()
-    wielokat(ctx, '#ee6a52', x, y, x - 6, y - 14, x - 11, y - 24, x - 6, y - 34, x, y - 37)
-    wielokat(ctx, '#b13425', x, y, x + 6, y - 14, x + 11, y - 24, x + 6, y - 34, x, y - 37)
-    wielokat(ctx, '#fff7e2', x, y - 30, x + 5, y - 25, x, y - 20, x - 5, y - 25)
+  if (o.wskazane) pinezka(ctx, ...naEkran(k, o.wskazane.x, o.wskazane.y), '#ee6a52', '#b13425')
+  if (drogowskaz.cel) {
+    const [px, py] = naEkran(k, drogowskaz.cel.x, drogowskaz.cel.y)
+    if (px > 8 && py > 34 && px < w - 8 && py < h) pinezka(ctx, px, py, '#46c8c6', '#1c8f96')
+    else {
+      // Poza kadrem zostaje grot przy brzegu, od środka w stronę celu
+      const brzeg = 24
+      ctx.save()
+      ctx.translate(clamp(px, brzeg, w - brzeg), clamp(py, brzeg, h - brzeg))
+      ctx.rotate(Math.atan2(py - h / 2, px - w / 2))
+      wielokat(ctx, '#fff7e2', 16, 0, -11, -14, -5, 0, -11, 14)
+      wielokat(ctx, '#46c8c6', 11, 0, -7, -9, -2, 0)
+      wielokat(ctx, '#1c8f96', 11, 0, -7, 9, -2, 0)
+      ctx.restore()
+    }
   }
 
   if (!ui.me) return

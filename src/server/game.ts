@@ -2,7 +2,7 @@ import {SOURCE} from '../shared/i18n/jezyki.ts'
 import {type Msg, msg, translate} from '../shared/i18n/tlumacz.ts'
 import {EXPLORE_REWARD, levelFor, OFFLINE_MS, PLOT, RUN_SPEED, SIGHT, START_MONEY, SWIM_SPEED} from '../shared/balance.ts'
 import {affordableWear, type Buffs, perkOf, traitOf, wardrobeOfAnimal} from '../shared/catalog/rzeczy.ts'
-import {CHAT_LENGTH, cleanName, type GearId, GEARS, isHuman} from '../shared/characters.ts'
+import {CHAT_LENGTH, cleanName, type GearId, gearPace, isHuman} from '../shared/characters.ts'
 import {cleanCountry} from '../shared/kraje.ts'
 import {townTint} from '../shared/miasta.ts'
 import {decentName} from '../shared/slownictwo.ts'
@@ -49,6 +49,7 @@ import {
   type Welcome
 } from '../shared/protocol.ts'
 import {planksAt} from '../shared/pomosty.ts'
+import {paceAt} from '../shared/jazda.ts'
 import type {Race} from '../shared/races.ts'
 import {frozenIn, standable, swimmable} from '../shared/seasons.ts'
 import {WireWriter} from '../shared/wire.ts'
@@ -59,7 +60,7 @@ import {leaveAuto, stepPicks} from './do/auta.ts'
 import {type Cast, cutLine, stepFishing} from './do/fishing.ts'
 import {stepKompas} from './do/kompas.ts'
 import {bridgeInfo, strainBridge} from './do/mosty.ts'
-import {leaveStatek, steerStatek} from './do/statki.ts'
+import {leaveTrial, stepTrials} from './do/salony.ts'
 import {dueOf} from './sim/bilety.ts'
 import {spawnVillage} from './do/town.ts'
 import {landOf, parcelInfo} from './do/ziemia.ts'
@@ -81,7 +82,7 @@ import {krokOf, stepPogoda} from './sim/pogoda.ts'
 import {stepPolice} from './sim/policja.ts'
 import {type Climate, climateAt, shore, stepSeasons} from './sim/seasons.ts'
 import {signalInfo, stepSignals} from './sim/semafory.ts'
-import {stepStatki} from './sim/statki.ts'
+import {hornStatek, leaveStatek, steerStatek, stepStatki} from './sim/statki.ts'
 import {Occupancy} from './sim/zajetosc.ts'
 import {stepTowns} from './sim/towns.ts'
 import {specOf, stepTrain} from './sim/trains.ts'
@@ -251,6 +252,7 @@ export class Game {
       }
       this.world.addPlayer(player)
     }
+    if (player.gear !== null && !player.gears.includes(player.gear)) player.gear = null
     // Lód mógł stopnieć pod kimś, kto wyszedł z gry na środku jeziora
     if (!player.explored.length) Object.assign(player, this.spawnSpot())
     else if (!this.canStand(player.x, player.y)) Object.assign(player, shore(this, player.x, player.y) ?? this.spawnSpot())
@@ -309,6 +311,7 @@ export class Game {
     const session = this.sessions.get(id)
     if (!session) return
     const {player} = session
+    leaveTrial(this, player)
     if (player.riding !== null) this.stepOff(player)
     if (player.auto !== null) leaveAuto(this, player)
     if (player.statek !== null) leaveStatek(this, player)
@@ -409,7 +412,7 @@ export class Game {
     const wet = this.canSwim(x, y)
     const fit = traitOf(p.items, s.buffs, 'bieg', this.time)
     // Kawa i trampki pomagają nogom, a nie pływaniu
-    const legs = wet && this.canSwim(p.x, p.y) ? SWIM_SPEED : RUN_SPEED * (p.gear ? GEARS[p.gear].speed : 1) * fit * krokOf(this, p)
+    const legs = wet && this.canSwim(p.x, p.y) ? SWIM_SPEED : RUN_SPEED * this.#gearPace(p, x, y) * fit * krokOf(this, p)
     const pace = legs * (s.slowUntil > this.time ? 0.8 : 1)
     s.stride = Math.min(pace * 1.5, s.stride + ((this.time - s.strideAt) / 1000) * pace * 1.15)
     s.strideAt = this.time
@@ -428,6 +431,12 @@ export class Game {
     checkFinish(this, p)
     if (wet || this.swimmers.has(s)) swim(this, s, move)
     strainBridge(this, p)
+  }
+
+  /** Pojazd osobisty na drodze jest szybszy; na jej skraju liczy się lepsze z dwóch pól, bo krok jest już zrobiony */
+  #gearPace(p: Player, x: number, y: number): number {
+    if (p.gear === null) return 1
+    return Math.max(gearPace(p.gear, paceAt(this.world, x, y)), gearPace(p.gear, paceAt(this.world, p.x, p.y)))
   }
 
   /** Przenosi gracza razem z pociągiem */
@@ -555,6 +564,7 @@ export class Game {
 
   honk(id: number): void {
     const s = this.sessions.get(id)
+    if (s && s.player.statek !== null) return hornStatek(this, s.player)
     const t = s?.player.riding == null ? undefined : this.world.trains.get(s.player.riding)
     if (!s || !t || t.driver?.kind !== 'gracz' || t.driver.id !== id || this.time - s.honkedAt < HORN_MS) return
     s.honkedAt = this.time
@@ -683,7 +693,10 @@ export class Game {
     for (const t of this.world.trains.values()) stepTrain(this, t, dt)
     stepAutos(this, dt)
     stepStatki(this, dt)
-    if (this.tick % 5 === 0) stepPicks(this)
+    if (this.tick % 5 === 0) {
+      stepPicks(this)
+      stepTrials(this)
+    }
     stepAccidents(this)
     if (this.tick % 3 === 0) for (const t of this.world.trains.values()) exchange(this, t, dt * 3)
     if (this.tick % 5 === 0) this.#explorers()
@@ -969,7 +982,7 @@ export class Game {
   }
 
   statekInfo(s: Statek): StatekInfo {
-    const {id, type, name, color, owner, x, y, angle, helm, fuel, sail, hauled} = s
+    const {id, type, name, color, owner, x, y, angle, helm, fuel, sail, hauled, sunk, guests, cargo} = s
     return {
       id,
       type,
@@ -983,7 +996,10 @@ export class Game {
       helm,
       fuel,
       sail,
-      ...(hauled && {hauled: hauled.until})
+      ...(hauled && {hauled: hauled.until, haul: {since: hauled.since, from: [x, y], to: hauled.at, rail: hauled.rail}}),
+      ...(sunk !== undefined && {sunk}),
+      ...(guests && {guests}),
+      ...(cargo && {cargo})
     }
   }
 
