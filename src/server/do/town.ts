@@ -55,11 +55,14 @@ function leader(shares: Map<number, number>, now: number | null): number | null 
   return best
 }
 
+/** Ta z dwóch, która zostaje po połączeniu. Przy remisie wynik nie może zależeć od tego, kto pyta. */
+export const larger = (a: Town, b: Town): Town => ((a.population === b.population ? a.id < b.id : a.population > b.population) ? a : b)
+
 /** Kto rządziłby po połączeniu: zgoda na nie bywa zgodą na oddanie urzędu, więc trzeba to wiedzieć wcześniej */
 export function mayorAfter(g: Game, a: Town, b: Town): number | null {
   const shares = sharesOf(g, a)
   for (const [owner, value] of sharesOf(g, b)) shares.set(owner, (shares.get(owner) ?? 0) + value)
-  return leader(shares, (a.population >= b.population ? a : b).owner)
+  return leader(shares, larger(a, b).owner)
 }
 
 export function electMayor(g: Game, t: Town): void {

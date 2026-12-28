@@ -24,7 +24,7 @@ Odległość mierzy się w linii prostej między stacjami. Łuki, objazdy i malo
 | 200       | 27 zł               | 38 zł            | 76 zł      |
 | 500       | 64 zł               | 92 zł            | 184 zł     |
 
-Wnioski są dwa. Po pierwsze, dwa złote wpadają za samo wejście, więc krótkie kursy mają sens tylko przy pełnych peronach. Po drugie, wygoda mnoży wszystko, więc [fotele i klimatyzacja](@wiki/pociagi-i-wagony) najszybciej zwracają się na długich trasach.
+Wnioski są dwa. Po pierwsze, poniżej 30 pól bilet tanieje aż do groszy, a bliżej niż 14 pól nikt nie pojedzie, bo szybciej dojdzie. Druga strona ulicy to nie podróż. Po drugie, wygoda mnoży wszystko, więc [fotele i klimatyzacja](@wiki/pociagi-i-wagony) najszybciej zwracają się na długich trasach.
 
 ## Kto bierze swoją część?
 

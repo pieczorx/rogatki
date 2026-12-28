@@ -2,7 +2,7 @@ import {stationCost, trackLimits} from '../../shared/balance.ts'
 import {type Dir, dirTo, distance, DX, DY, hasDir, opposite, type Point, tileKey, toChunk} from '../../shared/geo.ts'
 import {goalAt, GOALS} from '../../shared/goals.ts'
 import {grantFor, type Miejsce, MIN_TRIP, platformSide, priceUnder, type Trasa} from '../../shared/miasta.ts'
-import {checkTrack, planTrack, tileCost, type TileView} from '../../shared/rail.ts'
+import {checkTrack, tileCost, type TileView, trackSteps} from '../../shared/rail.ts'
 import {isBuildable} from '../../shared/worldgen.ts'
 import {landPrice, plotAt, quoteLand} from '../../shared/ziemia.ts'
 import type {Game} from '../game.ts'
@@ -146,7 +146,7 @@ function* connect(g: Game, p: Player, a: Site | Town, b: Site | Town): Search {
   let walls = 0
   for (const from of starts(a, b)) {
     for (const to of starts(b, a)) {
-      let path = planTrack(view, 'rail', from, to, limits)
+      let path = yield* trackSteps(view, 'rail', from, to, limits)
       yield
       // Rzeka bez mostu nie zniknie od startu trzy pola dalej, a każda próba przegląda całą okolicę
       if (!path && ++walls >= WALLS) return null
@@ -268,7 +268,9 @@ interface Shown {
 }
 const shown = new WeakMap<Player, Shown>()
 
-/** Szukanie przegląda kilka wsi i trwa dłużej niż takt. Na zapas idzie na nie najwyżej tyle czasu w każdym. */
+/** Szukanie przegląda kilka wsi i trwa dłużej niż takt. Na zapas jest parę minut, więc wystarczy tyle z każdego. */
+const SOON_MS = 2
+/** Tyle dostaje ten, kto już stoi przed celem, choćby takt i bez niego był za długi */
 const BUDGET_MS = 5
 /** Gdy ktoś już stoi przed celem, szukanie bierze to, co zostało z taktu, ale kończy tyle po jego początku */
 const URGENT_MS = 45
@@ -391,7 +393,7 @@ export function stepLines(g: Game, began: number): void {
   const queue = queueOf(g)
   if (!queue.size) return
   const now = performance.now()
-  if (seek(g, queue, wantsLine, Math.max(now + BUDGET_MS, began + URGENT_MS))) seek(g, queue, soon, now + BUDGET_MS)
+  if (seek(g, queue, wantsLine, Math.max(now + BUDGET_MS, began + URGENT_MS))) seek(g, queue, soon, performance.now() + SOON_MS)
 }
 
 /** Szuka planów tym, którzy pasują, i mówi, czy zdążyło dla wszystkich */
