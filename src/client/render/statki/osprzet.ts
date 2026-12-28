@@ -577,7 +577,7 @@ export function grot(
   const color = o.color ?? PLOTNO
   const belly = o.belly ?? 0.1
   const peak = o.peak ?? 0.04
-  const key = `grot${h}${boom}${color}${o.stripe}${belly}${peak}${o.bom}${o.znak}`
+  const key = `grot${h}${boom}${color}${o.stripe}${belly}${peak}${o.bom}${o.znak}${a.far}`
   a.czesc(
     'zagiel',
     wspolna(key, () => {
@@ -587,8 +587,9 @@ export function grot(
         const w = boom * (1 - v) + peak * h * v
         return [-0.012 - u * w, 0.03 + v * h, Math.sin(Math.PI * Math.min(1, u * 1.05)) * belly * boom * (0.35 + v) * (1 - v * v) * 1.4]
       }
-      platno(s, at, 4, 6, (r, c) => (o.stripe && (r === 1 || r === 2) ? o.stripe : (r + c) % 2 ? color : shade(color, 0.965)))
-      if (o.znak)
+      if (a.far) platno(s, at, 2, 3, r => (o.stripe && r === 1 ? o.stripe : color))
+      else platno(s, at, 4, 6, (r, c) => (o.stripe && (r === 1 || r === 2) ? o.stripe : (r + c) % 2 ? color : shade(color, 0.965)))
+      if (o.znak && !a.far)
         znakNaZaglu(
           s,
           (px, py) => {
@@ -615,7 +616,7 @@ export function grot(
 export function fok(a: Lodz, x: number, y: number, h: number, back: number, top: number, color = PLOTNO, belly = 0.12): void {
   a.czesc(
     'zagiel',
-    wspolna(`fok${h}${back}${top}${color}${belly}`, () => {
+    wspolna(`fok${h}${back}${top}${color}${belly}${a.far}`, () => {
       const s = nowy()
       s.look({gloss: 0.05})
       // Lik przedni biegnie od halsu (0, 0) do topu cofniętego o `top`
@@ -624,7 +625,7 @@ export function fok(a: Lodz, x: number, y: number, h: number, back: number, top:
         v * h + u * (1 - v) * h * 0.05,
         Math.sin(Math.PI * u) * belly * back * (1 - v) * 1.5
       ]
-      platno(s, at, 3, 5, (r, c) => ((r + c) % 2 ? color : shade(color, 0.965)))
+      platno(s, at, a.far ? 1 : 3, a.far ? 2 : 5, (r, c) => ((r + c) % 2 ? color : shade(color, 0.965)))
       return s
     }),
     x,
@@ -655,7 +656,7 @@ function znakNaZaglu(s: Shape, skin: (x: number, y: number) => Vec, cx: number, 
       s.tri(at(a, 1), at(b, 1), at(c, 1), color).tri(at(a, -1), at(c, -1), at(b, -1), color)
     }
     const centre: P2 = [pts.reduce((sum, p) => sum + p[0], 0) / pts.length, pts.reduce((sum, p) => sum + p[1], 0) / pts.length]
-    for (let i = 0; i < pts.length; i++) put(centre, pts[i]!, pts[(i + 1) % pts.length]!, r > 0.16 ? 1 : 0)
+    for (let i = 0; i < pts.length; i++) put(centre, pts[i]!, pts[(i + 1) % pts.length]!, r > 0.35 ? 2 : r > 0.16 ? 1 : 0)
   }
   const okrag = (x: number, y: number, k: number, n = 8): P2[] =>
     Array.from({length: n}, (_, i): P2 => [x + Math.cos((i / n) * Math.PI * 2) * k, y + Math.sin((i / n) * Math.PI * 2) * k])
@@ -685,6 +686,14 @@ function znakNaZaglu(s: Shape, skin: (x: number, y: number) => Vec, cx: number, 
       0.013
     )
     for (const m of [-0.15, 0.1]) face(box(m, -0.72, m + 0.05, -0.42), CZERN, 0.013)
+  } else if (kind === 'smutek') {
+    face(okrag(0, 0, 1, 10), '#f0bf2a', 0.008)
+    for (const m of [-0.36, 0.36]) face(okrag(m, 0.25, 0.13, 6), CZERN, 0.014)
+    for (let i = 0; i < 4; i++) {
+      const [p, q] = [i, i + 1].map(k => 0.5 + (k / 4) * 2.14) as [number, number]
+      const at = (g: number, k: number): P2 => [Math.cos(g) * k, Math.sin(g) * k - 0.8]
+      face([at(p, 0.45), at(p, 0.6), at(q, 0.6), at(q, 0.45)], CZERN, 0.014)
+    }
   } else if (kind === 'kotwica') {
     const c = '#1f3f78'
     face(box(-0.1, -0.8, 0.1, 0.7), c, 0.008)
@@ -731,7 +740,7 @@ export function rejowy(
   const low = o.low ?? 1.08
   a.czesc(
     'zagiel',
-    wspolna(`rej${w}${h}${color}${o.stripe}${belly}${low}${o.znak}${o.reja}`, () => {
+    wspolna(`rej${w}${h}${color}${o.stripe}${belly}${low}${o.znak}${o.reja}${a.far}`, () => {
       const s = nowy()
       s.look({gloss: 0.05})
       const skin = (z: number, py: number): Vec => {
@@ -744,7 +753,7 @@ export function rejowy(
           u * half
         ]
       }
-      const cols = o.stripe ? 6 : 4
+      const cols = o.stripe ? 6 : a.far ? 2 : 4
       platno(
         s,
         (u, v) => {
@@ -752,10 +761,10 @@ export function rejowy(
           return skin((0.5 - u) * 2 * half, -(1 - v) * h)
         },
         cols,
-        4,
+        a.far ? 2 : 4,
         (r, c) => (o.stripe ? (c % 2 ? o.stripe : color) : (r + c) % 2 ? color : shade(color, 0.965))
       )
-      if (o.znak) {
+      if (o.znak && !a.far) {
         const flat = new Shape().look({season: 'czysty'})
         znakNaZaglu(flat, (px, py) => [px, py, 0], 0, 0, Math.min(h, w) * 0.32, o.znak)
         // Znak powstaje na płasko, a potem układa się na wybrzuszeniu
@@ -841,7 +850,8 @@ export function sruba(a: Lodz, x: number, y: number, z: number, r: number, blade
       return s
     }),
     x,
-    y,
+    // Śruba ma być pod wodą, nawet na bardzo płaskiej łodzi
+    Math.min(y, -r - 0.015),
     z,
     {axis: 'x', rate: 3}
   )
@@ -851,15 +861,19 @@ export function sruba(a: Lodz, x: number, y: number, z: number, r: number, blade
 export function wieza(a: Lodz, x: number, y: number, z: number, size: number, guns: number, color: string, back = false): void {
   a.czesc(
     'wieza',
-    wspolna(`wieza${size}${guns}${color}`, () => {
+    wspolna(`wieza${size}${guns}${color}${a.far}`, () => {
       const s = nowy()
       const w = size * (0.3 + guns * 0.09)
-      s.cylinder(0, -size * 0.12, 0, size * 0.42, size * 0.13, shade(color, 0.8), {sides: 9})
+      if (!a.far) s.cylinder(0, -size * 0.12, 0, size * 0.42, size * 0.13, shade(color, 0.8), {sides: 9})
       const low = rzut(-size * 0.5, size * 0.42, w, w * 0.86, [size * 0.14, size * 0.1], [size * 0.14, size * 0.1])
       const high = rzut(-size * 0.44, size * 0.2, w * 0.86, w * 0.66, [size * 0.12, size * 0.08], [size * 0.12, size * 0.08])
       graniak(s, low, high, 0, size * 0.36, i => (i % 2 ? shade(color, 0.92) : color), shade(color, 1.1))
       for (let i = 0; i < guns; i++) {
         const gz = ((i - (guns - 1) / 2) * w * 1.3) / Math.max(1, guns - 0.4)
+        if (a.far) {
+          beam(s, [size * 0.25, size * 0.2, gz], [size * 1.15, size * 0.27, gz], size * 0.09, size * 0.09, shade(color, 0.6))
+          continue
+        }
         s.tube(
           [
             [size * 0.25, size * 0.2, gz],
@@ -871,7 +885,7 @@ export function wieza(a: Lodz, x: number, y: number, z: number, size: number, gu
         )
         s.barrel(size * 1.14, size * 0.268, gz, size * 0.055, size * 0.05, CZERN, {sides: 5})
       }
-      return s.box(-size * 0.2, size * 0.36, w * 0.4, size * 0.16, size * 0.06, size * 0.14, shade(color, 0.8))
+      return a.far ? s : s.box(-size * 0.2, size * 0.36, w * 0.4, size * 0.16, size * 0.06, size * 0.14, shade(color, 0.8))
     }),
     x,
     y,

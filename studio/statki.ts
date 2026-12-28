@@ -9,7 +9,7 @@ import {peg} from '../src/client/render/models/bits.ts'
 import {buildingShape} from '../src/client/render/models/index.ts'
 import {grade} from '../src/client/render/post.ts'
 import {Stage} from '../src/client/render/stage.ts'
-import {statekModel, statekModelFar, statekSeats, statekShape} from '../src/client/render/statki/index.ts'
+import {STATKI_3D, statekModel, statekModelFar, statekSeats, statekShape} from '../src/client/render/statki/index.ts'
 import {BUILDING_LIST} from '../src/shared/catalog/buildings.ts'
 import {STATEK_LIST} from '../src/shared/catalog/statki.ts'
 import {weatherOf, yearFrom} from '../src/shared/climate.ts'
@@ -50,6 +50,7 @@ if (q.has('porty')) {
   }
 } else {
   for (const t of STATEK_LIST) {
+    if (!STATKI_3D[t.id]) continue
     const color = t.colors[num('kolor', 0) % t.colors.length]!
     const s = new Shape().add(q.has('daleko') ? statekModelFar(t.id, color) : q.get('czesci') === '0' ? statekModel(t.id, color) : statekShape(t.id, color))
     report[t.id] = `${s.vertices / 3} daleko ${statekModelFar(t.id, color).vertices / 3}`
