@@ -30,31 +30,38 @@ export interface Zakup {
   /** Otwarta strona płatności i do kiedy działa */
   url?: string
   until?: number
+  /** Skrót miejsca, z którego przyszło zamówienie; potrzebny do limitu banerów i kasowany razem z nim */
+  from?: string
   /** Numer płatności w Stripe: po nim przychodzą zwroty i spory */
   intent?: string
   /** Kupione kluczami próbnymi, czyli za nic */
   test?: boolean
   /** Spór, który już się rozstrzygnął na naszą korzyść */
   won?: string
+  /** Ile oddać, gdy nie wszystko: kto odstępuje w trakcie miesiąca, płaci za dni, które już minęły */
+  back?: number
   /** Dlaczego oddajemy i co na to Stripe, gdy się nie udało */
   why?: string
   trouble?: string
 }
 
 type Paid = (g: Game, p: Player, z: Zakup) => void
-const DELIVER: Partial<Record<Produkt, Paid>> = {}
+/** Napis znaczy, że nie ma już czego dać, więc pieniądze mają wrócić */
+type Give = (g: Game, p: Player, z: Zakup) => string | void
+const DELIVER: Partial<Record<Produkt, Give>> = {}
 const TAKE: Partial<Record<Produkt, Paid>> = {}
-type Ask = (g: Game, p: Player, ref: string | undefined) => string | null
+type Ask = (g: Game, p: Player, ref: string | undefined, from: string) => string | null
 const MAY: Partial<Record<Produkt, Ask>> = {}
 
 /** Część gry, która sprzedaje, mówi tu, co się dzieje po zapłacie. Po wygranym sporze woła się to drugi raz. */
-export const onPaid = (product: Produkt, run: Paid): void => void (DELIVER[product] = run)
+export const onPaid = (product: Produkt, run: Give): void => void (DELIVER[product] = run)
 /** Co zabrać, gdy pieniądze wracają do gracza albo bank się o nie spiera. Po przegranym sporze woła się to drugi raz. */
 export const onBack = (product: Produkt, run: Paid): void => void (TAKE[product] = run)
 /** Powód, dla którego tej rzeczy nie da się teraz kupić */
 export const onAsk = (product: Produkt, run: Ask): void => void (MAY[product] = run)
-export const deliver = (g: Game, p: Player, z: Zakup): void => DELIVER[z.product]?.(g, p, z)
-export const refusal = (g: Game, p: Player, product: Produkt, ref: string | undefined): string | null => MAY[product]?.(g, p, ref) ?? null
+export const deliver = (g: Game, p: Player, z: Zakup): string | void => DELIVER[z.product]?.(g, p, z)
+export const refusal = (g: Game, p: Player, product: Produkt, ref: string | undefined, from: string): string | null =>
+  MAY[product]?.(g, p, ref, from) ?? null
 
 const save = (g: Game, z: Zakup): void => g.world.touch('zakup', z)
 
@@ -70,8 +77,9 @@ export function findPurchase(g: Game, fits: (z: Zakup) => boolean): Zakup | unde
   return undefined
 }
 
-/** Czy gracz ma to kupione i opłacone */
+/** Czy gracz ma to kupione i opłacone. Następnych miesięcy można mieć dowolnie dużo, więc żaden nie jest tym drugim takim samym. */
 export const owns = (g: Game, player: number, product: Produkt, ref?: string): boolean =>
+  product !== 'baner-dalej' &&
   !!findPurchase(g, z => z.player === player && z.product === product && z.ref === ref && z.status === 'zaplacone')
 
 /** Pieniądze doszły. Drugi raz ta sama wiadomość nic nie robi, a drugi raz zapłacona ta sama rzecz wraca do gracza. */
@@ -84,10 +92,13 @@ export function paid(g: Game, z: Zakup, intent: string | null): void {
     giveBack(g, z, p ? 'drugi-raz' : 'bez-gracza')
     return
   }
+  // Od zapłaty, a nie od zamówienia, liczy się czas na odstąpienie od umowy
+  z.at = Date.now()
   // Najpierw rzecz, potem stan: gdyby wydanie się wywróciło, Stripe przyśle to samo jeszcze raz
-  deliver(g, p, z)
+  const wrong = deliver(g, p, z)
   z.status = 'zaplacone'
   save(g, z)
+  if (wrong) giveBack(g, z, wrong)
 }
 
 const take = (g: Game, z: Zakup): void => {
@@ -102,6 +113,7 @@ export function refunded(g: Game, z: Zakup, intent: string | null): void {
   z.status = 'zwrot'
   if (intent) z.intent = intent
   delete z.url
+  delete z.from
   delete z.trouble
   save(g, z)
   if (had) take(g, z)
@@ -123,11 +135,10 @@ export function disputeClosed(g: Game, z: Zakup, dispute: string, won: boolean):
   }
   z.won = dispute
   const p = g.world.players.get(z.player)
-  if (z.status === 'spor') {
-    if (p) deliver(g, p, z)
-    z.status = 'zaplacone'
-  }
+  const wrong = z.status === 'spor' && p ? deliver(g, p, z) : undefined
+  if (z.status === 'spor') z.status = 'zaplacone'
   save(g, z)
+  if (wrong) giveBack(g, z, wrong)
 }
 
 /** Nikt nie zapłacił w porę. Zapłaconego nie rusza, choćby ta wiadomość przyszła po fakcie. */
@@ -142,11 +153,12 @@ export function forgotten(g: Game, z: Zakup): void {
 const busy = new WeakSet<Zakup>()
 
 /** Oddaje pieniądze. Gdy Stripe akurat nie odpowiada, zakup zostaje `do-zwrotu` i próbuje dalej `refundWaiting`. */
-export function giveBack(g: Game, z: Zakup, why: string): void {
+export function giveBack(g: Game, z: Zakup, why: string, back = z.amount): void {
   // W sporze pieniądze trzyma już bank i to on je odda
   if (z.status === 'zwrot' || z.status === 'do-zwrotu' || z.status === 'spor') return
   z.status = 'do-zwrotu'
   z.why = why
+  if (back < z.amount) z.back = back
   save(g, z)
   void refund(g, z)
 }
@@ -156,10 +168,10 @@ export async function refund(g: Game, z: Zakup): Promise<void> {
   busy.add(z)
   try {
     if (!z.intent) throw new Error('brak-numeru')
-    // Cały zwrot da się zrobić tylko raz. Godzina w kluczu, bo pod starym Stripe powtarza też starą odmowę.
+    // Ten sam zwrot da się zrobić tylko raz. Godzina w kluczu, bo pod starym Stripe powtarza też starą odmowę.
     const answer = await stripe(
       'refunds',
-      {payment_intent: z.intent, reason: 'requested_by_customer', 'metadata[nr]': z.nr},
+      {payment_intent: z.intent, amount: z.back, reason: 'requested_by_customer', 'metadata[nr]': z.nr},
       `zwrot-${z.nr}-${new Date().toISOString().slice(0, 13)}`
     )
     if (answer.status === 'failed' || answer.status === 'canceled') throw new Error(napis(answer.failure_reason) ?? 'odrzucony')

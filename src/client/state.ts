@@ -128,6 +128,8 @@ export interface ToastItem {
   /** Napis z kodu, sprzed tłumaczenia: po nim poznaje się, o czym jest dymek */
   key: string
   tone: Toast['tone']
+  /** Baner, który otwiera przycisk przy dymku */
+  baner?: number
 }
 
 export interface ChatLine {
@@ -262,13 +264,14 @@ export const actions = {
 
 let counter = 0
 
-export function toast(message: Msg, tone: Toast['tone'] = 'info'): void {
+export function toast(message: Msg, tone: Toast['tone'] = 'info', baner?: number): void {
   const id = ++counter
   const text = say(message)
   // Ten sam napis kilka razy pod rząd to szum, nie informacja
   ui.toasts = ui.toasts.filter(t => t.text !== text).slice(-3)
-  ui.toasts.push({id, text, key: typeof message === 'string' ? message : message.t, tone})
-  setTimeout(() => (ui.toasts = ui.toasts.filter(t => t.id !== id)), tone === 'zle' ? 5200 : 3800)
+  ui.toasts.push({id, text, key: typeof message === 'string' ? message : message.t, tone, ...(baner !== undefined && {baner})})
+  // Dymek z przyciskiem musi poczekać, aż ktoś do niego trafi
+  setTimeout(() => (ui.toasts = ui.toasts.filter(t => t.id !== id)), baner !== undefined ? 14_000 : tone === 'zle' ? 5200 : 3800)
 }
 
 export function addChat(from: number, name: string, text: string, country = ''): void {

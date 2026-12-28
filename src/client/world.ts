@@ -17,6 +17,7 @@ import type {
   ObstacleInfo,
   OzdobaInfo,
   ParcelInfo,
+  Place,
   PlayerInfo,
   SignalInfo,
   StatekInfo,
@@ -116,6 +117,10 @@ interface WorldEvents {
   'ozdoba-gone': (ozdoba: OzdobaInfo) => void
   /** Miejscowość ma nową nazwę */
   renamed: (town: TownInfo, old: string) => void
+  /** Stacje, także dalekie, mają nowe nazwy */
+  places: (places: readonly Place[]) => void
+  /** Nowe połączenie: to, co było sprawdzone, mogło się w międzyczasie zmienić */
+  reset: () => void
   /** Serwer postawił gracza gdzie indziej, niż pokazuje klient */
   moved: (x: number, y: number) => void
 }
@@ -191,6 +196,7 @@ export class ClientWorld implements TileView, LandView, PasyView {
     this.plots.clear()
     this.parcels.clear()
     this.explored.clear()
+    this.emit('reset')
   }
 
   // --- Kawałki ---

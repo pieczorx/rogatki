@@ -1,12 +1,13 @@
 import {SOURCE} from '../shared/i18n/jezyki.ts'
 import {type Msg, msg, translate} from '../shared/i18n/tlumacz.ts'
-import {EXPLORE_REWARD, levelFor, OFFLINE_MS, PLOT, RUN_SPEED, SIGHT, START_MONEY, SWIM_SPEED} from '../shared/balance.ts'
+import {EXPLORE_REWARD, levelFor, OFFLINE_MS, PLOT, RUN_SPEED, SIGHT, START_MONEY} from '../shared/balance.ts'
 import {affordableWear, type Buffs, perkOf, traitOf, wardrobeOfAnimal} from '../shared/catalog/rzeczy.ts'
 import {CHAT_LENGTH, cleanName, type GearId, gearPace, isHuman} from '../shared/characters.ts'
 import {cleanCountry} from '../shared/kraje.ts'
 import {townTint} from '../shared/miasta.ts'
 import {decentName} from '../shared/slownictwo.ts'
 import {bodyOf, bodyPrice, CAVE_WEAR, cleanHuman, DEFAULT_HUMAN} from '../shared/ludzie.ts'
+import {landPace, swimPace} from '../shared/dzialanie.ts'
 import type {WorldEvent} from '../shared/events.ts'
 import {
   CHUNK,
@@ -24,6 +25,7 @@ import {
   tileKey,
   toChunk
 } from '../shared/geo.ts'
+import {buildingType} from '../shared/catalog/buildings.ts'
 import {bridgeType, bridgeUnder} from '../shared/catalog/mosty.ts'
 import {goalId, GOALS, type Stat} from '../shared/goals.ts'
 import {cutAhead, headTile, poseAt, tileAt} from '../shared/motion.ts'
@@ -35,8 +37,8 @@ import {
   type ChunkInfo,
   type CrossingInfo,
   type Drive,
-  type Heading,
   type Me,
+  type Place,
   type PlayerInfo,
   type Profile,
   type StatekInfo,
@@ -52,10 +54,11 @@ import {planksAt} from '../shared/pomosty.ts'
 import {paceAt} from '../shared/jazda.ts'
 import type {Race} from '../shared/races.ts'
 import {frozenIn, standable, swimmable} from '../shared/seasons.ts'
+import {isOpen} from '../shared/skutki-budynkow.ts'
 import {WireWriter} from '../shared/wire.ts'
 import {isWater} from '../shared/worldgen.ts'
 import {act} from './actions.ts'
-import {accountOf} from './konta.ts'
+import {accountOf, deviceSeen} from './konta.ts'
 import {leaveAuto, stepPicks} from './do/auta.ts'
 import {type Cast, cutLine, stepFishing} from './do/fishing.ts'
 import {stepKompas} from './do/kompas.ts'
@@ -150,8 +153,8 @@ export interface Session {
 }
 
 const HORN_MS = 400
-/** O tyle pól na takt rozwija się mapa z obserwatorium: to najwyżej kilka nowych kawałków naraz */
-const SURVEY_STEP = 1
+/** Tyle w jednym takcie pracują obserwatoria. Do tego dochodzi najwyżej jedna zaczęta szosa, czyli do czterech milisekund. */
+const SURVEY_MS = 2
 
 /** Co o sobie mówi przeglądarka; każde pole może być czymkolwiek albo może go nie być */
 export type Claims = Partial<Record<keyof Profile, unknown>>
@@ -219,6 +222,7 @@ export class Game {
     let player = known === undefined ? undefined : this.world.players.get(known)
     if (player) {
       comeBack(this, player)
+      deviceSeen(this, player, key)
       if (!isHuman(player.look)) {
         // Zwierzęta są już tylko mieszkańcami: gracz wybiera człowieka, a jego rzeczy zostają w szafie
         player.wardrobe = wardrobeOfAnimal(player.wardrobe, player.look)
@@ -250,6 +254,7 @@ export class Game {
         statek: null,
         wanted: null,
         seen: this.time,
+        grane: 0,
         ...freshHobby()
       }
       this.world.addPlayer(player)
@@ -412,10 +417,10 @@ export class Game {
     const p = s.player
     // Trafienie pomidorem klient liczy dokładnie, a serwer z zapasem, bo wieść o nim idzie przez sieć
     const wet = this.canSwim(x, y)
-    const fit = traitOf(p.items, s.buffs, 'bieg', this.time)
+    const fit = landPace(p.items, s.buffs, this.time)
     // Kawa i trampki pomagają nogom, a nie pływaniu
     const ride = this.#gearPace(p, x, y)
-    const legs = wet && this.canSwim(p.x, p.y) ? SWIM_SPEED : RUN_SPEED * ride * fit * krokOf(this, p, ride)
+    const legs = wet && this.canSwim(p.x, p.y) ? swimPace(p.items) : RUN_SPEED * ride * fit * krokOf(this, p, ride)
     const pace = legs * (s.slowUntil > this.time ? 0.8 : 1)
     s.stride = Math.min(pace * 1.5, s.stride + ((this.time - s.strideAt) / 1000) * pace * 1.15)
     s.strideAt = this.time
@@ -475,23 +480,32 @@ export class Game {
     else this.watched.delete(key)
   }
 
-  /** Dopisuje do mapy gracza kawałki w promieniu i mówi, ile ich było */
-  #uncover(p: Player, explored: Set<number>, x: number, y: number, sight: number): number {
-    const fresh: number[] = []
+  /** Kawałki w promieniu, których gracz jeszcze nie ma na mapie, od najbliższego */
+  #unseen(explored: ReadonlySet<number>, x: number, y: number, sight: number): number[] {
+    const out: {key: number; far: number}[] = []
     for (let cx = toChunk(x - sight); cx <= toChunk(x + sight); cx++) {
       for (let cy = toChunk(y - sight); cy <= toChunk(y + sight); cy++) {
         const key = chunkKey(cx, cy)
         if (explored.has(key) || !inChunks(cx, cy)) continue
         const dx = clamp(x, cx * CHUNK, (cx + 1) * CHUNK) - x
         const dy = clamp(y, cy * CHUNK, (cy + 1) * CHUNK) - y
-        if (dx * dx + dy * dy > sight * sight) continue
-        this.world.chunk(cx, cy)
-        explored.add(key)
-        p.explored.push(key)
-        fresh.push(key)
+        const far = dx * dx + dy * dy
+        if (far <= sight * sight) out.push({key, far})
       }
     }
-    if (!fresh.length) return 0
+    return out.sort((a, b) => a.far - b.far).map(({key}) => key)
+  }
+
+  /** Dopisuje kawałki do mapy gracza razem z miejscowościami, które na nich leżą */
+  #show(p: Player, fresh: number[]): void {
+    const explored = this.sessions.get(p.id)?.explored
+    for (const key of fresh) {
+      const {x, y} = chunkOf(key)
+      this.world.chunk(x, y)
+      explored?.add(key)
+      p.explored.push(key)
+    }
+    this.world.touch('gracz', p)
     this.out.player(p.id, 'odkryte', fresh)
     const towns = [...this.world.towns.values()].filter(t => [t, ...(t.districts ?? [])].some(d => fresh.includes(chunkAt(d.x, d.y))))
     if (towns.length)
@@ -500,44 +514,62 @@ export class Game {
         'miasta',
         towns.map(t => this.townInfo(t))
       )
-    return fresh.length
   }
 
-  readonly #surveys: {p: Player; x: number; y: number; reach: number; sight: number; n: number}[] = []
+  #lookout: Generator<void> | null = null
 
-  /** Mapa z biblioteki albo obserwatorium. Rozwija się od środka, bo całe koło naraz zatrzymałoby grę wszystkim. */
-  reveal(p: Player, x: number, y: number, reach: number): void {
-    this.#surveys.push({p, x, y, reach, sight: 0, n: 0})
-  }
-
+  /** Obserwatoria po kolei, po odrobinie na takt. Co zostało, widać z budynku i mapy gracza, więc restart niczego nie gubi. */
   #survey(): void {
-    const s = this.#surveys.shift()
-    if (!s) return
-    const {p} = s
-    s.sight = Math.min(s.reach, s.sight + SURVEY_STEP)
-    s.n += this.#uncover(p, this.sessions.get(p.id)?.explored ?? new Set(p.explored), s.x, s.y, s.sight)
-    if (s.sight < s.reach) this.#surveys.push(s)
-    // Za cudze oczy nie ma nagrody, jest tylko mapa
-    else if (s.n) {
-      this.toast(p, msg('Nowe kawałki na mapie: {n}. Nogi nawet nie bolą.', {n: s.n}), 'dobrze')
-      this.world.touch('gracz', p)
+    const {lookouts, buildings, players} = this.world
+    if (!lookouts.size) return
+    const until = performance.now() + SURVEY_MS
+    do {
+      if (!this.#lookout) {
+        const open = [...lookouts].map(id => buildings.get(id)!).find(b => players.has(b.owner ?? 0) && isOpen(b))
+        if (!open) return
+        this.#lookout = this.#lookAround(open)
+      }
+      if (this.#lookout.next().done) this.#lookout = null
+    } while (performance.now() < until)
+  }
+
+  *#lookAround(b: Building): Generator<void> {
+    const {buildings, lookouts, players} = this.world
+    const {size, effect} = buildingType(b.type)
+    const p = players.get(b.owner!)!
+    const seen = (): ReadonlySet<number> => this.sessions.get(p.id)?.explored ?? new Set(p.explored)
+    let n = 0
+    for (const key of this.#unseen(seen(), b.x + size / 2, b.y + size / 2, effect!.reach)) {
+      const {x, y} = chunkOf(key)
+      yield* this.world.prepare(x, y)
+      // W przerwach budynek mógł zniknąć albo zmienić właściciela, a na miejsce ktoś mógł dojść pieszo
+      if (buildings.get(b.id) !== b || b.owner !== p.id) return
+      if (seen().has(key)) continue
+      this.#show(p, [key])
+      n++
+      yield
     }
+    lookouts.delete(b.id)
+    b.surveyed = true
+    this.world.touch('budynek', b)
+    // Za cudze oczy nie ma nagrody, jest tylko mapa
+    if (n) this.toast(p, msg('Nowe kawałki na mapie: {n}. Nogi nawet nie bolą.', {n}), 'dobrze')
   }
 
   explore(p: Player): void {
     const s = this.sessions.get(p.id)
     if (!s) return
-    const fresh = this.#uncover(p, s.explored, p.x, p.y, SIGHT * perkOf(p.items, 'wzrok'))
-    if (!fresh) return
+    const fresh = this.#unseen(s.explored, p.x, p.y, SIGHT * perkOf(p.items, 'wzrok'))
+    if (!fresh.length) return
+    this.#show(p, fresh)
     // Pierwsze rozejrzenie się po okolicy to nie wyprawa
-    const reward = p.explored.length === fresh ? 0 : fresh
+    const reward = p.explored.length === fresh.length ? 0 : fresh.length
     if (reward) {
       this.earn(p, reward * EXPLORE_REWARD)
       this.experience(p, reward)
       this.bump(p, 'odkryte', reward)
       advanceOrders(this, p, o => o.kind === 'wyprawa', reward)
     }
-    this.world.touch('gracz', p)
   }
 
   // --- Pociąg pod ręką ---
@@ -875,6 +907,7 @@ export class Game {
       misje: p.misje,
       kompas: p.kompas,
       konto: accountOf(this, p),
+      grane: p.grane ?? 0,
       bezReklam: p.bezReklam ?? false,
       phone: (items.telefon ?? 0) > 0,
       income: Math.round(totalIncome(this, id)),
@@ -904,6 +937,7 @@ export class Game {
       ...(title && {title}),
       ...(p.show && {show: p.show}),
       ...(rzecz && {niesie: rzecz}),
+      ...(p.items['parasol-groszki'] && {parasol: true}),
       ...(p.gear && riding === null && {gear: p.gear}),
       ...(activity && {activity})
     }
@@ -928,7 +962,7 @@ export class Game {
       ownerName: this.nameOf(t.owner),
       cars: t.cars,
       driver: t.driver,
-      passengers: [...passengers].map(([to, n]) => this.#heading(to, n)),
+      passengers: [...passengers],
       ...(t.groups.length > 0 && {due: dueOf(this, t)}),
       seats: specOf(t).seats,
       stops: t.stops,
@@ -939,13 +973,13 @@ export class Game {
   }
 
   stationInfo(s: Station): StationInfo {
-    return {...s, waiting: Object.entries(s.waiting).map(([to, n]) => this.#heading(Number(to), n))}
+    return {...s, waiting: Object.entries(s.waiting).map(([to, n]) => [Number(to), n])}
   }
 
-  /** Cel podróży z nazwą, bo stacji na drugim końcu mapy klient jeszcze nie widział */
-  #heading(to: number, n: number): Heading {
-    const name = (this.world.stations.get(Math.abs(to)) ?? this.world.towns.get(to))?.name
-    return name === undefined ? [to, n] : [to, n, name]
+  /** Stacja albo miejscowość o tym numerze. Brak, gdy znikła. */
+  placeOf(id: number): Place | undefined {
+    const at = this.world.stations.get(id) ?? this.world.towns.get(id)
+    return at && {id, name: at.name, x: at.x, y: at.y}
   }
 
   townInfo(t: Town): TownInfo {

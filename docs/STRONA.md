@@ -29,7 +29,7 @@ Style w plikach `.vue` nie działają, bo komponenty nie trafiają do przegląda
 
 ## Numery stron
 
-`start`, `gra`, `wiki`, `wiki/<poradnik>`, `baza`, `baza/<dział>`, `baza/<dział>/<rzecz>`, `ranking`, `prywatnosc`, `regulamin`, `cookies`, `kontakt`, `404`. Odnośnik to zawsze `href('wiki/pierwsze-kroki')`, nigdy adres wpisany ręcznie. Zły numer zatrzymuje budowanie.
+`start`, `gra`, `wiki`, `wiki/<poradnik>`, `baza`, `baza/<dział>`, `baza/<dział>/<rzecz>`, `ranking`, `prywatnosc`, `regulamin`, `cookies`, `usuwanie`, `kontakt`, `404`. Odnośnik to zawsze `href('wiki/pierwsze-kroki')`, nigdy adres wpisany ręcznie. Zły numer zatrzymuje budowanie.
 
 Działy bazy: `pociagi`, `tramwaje`, `auta`, `domy`, `cuda`, `sklepy`, `mosty`, `drogi`, `krainy`, `cuda-natury`, `przedmioty`, `towary`, `zwierzeta`, `ryby`, `znaleziska`, `stroje`. Obrazek rzeczy leży pod `/obrazy/<dział>/<id>.webp`, 640×480, na przezroczystym tle.
 

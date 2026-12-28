@@ -71,8 +71,9 @@ cd /opt/rogatki && docker compose up -d
 1. Wejdź do gry. W kasie ma być napis, że działa na próbę.
 2. Kup baner albo wyłączenie reklam. Na stronie Stripe wpisz kartę **4242 4242 4242 4242**, dowolną przyszłą datę i dowolne trzy cyfry.
 3. Po powrocie gra ma podziękować i dać rzecz w parę sekund.
-4. Baner czeka teraz pod `https://rogatki.apkeo.pl/admin`. Wejdź tam z hasłem z punktu 4, zatwierdź go i zobacz, że w grze pojawił się wszystkim.
+4. Baner kosztuje 5 zł, 5 euro albo 5 dolarów za miesiąc i nic nie pobiera się samo. Czeka teraz pod `https://rogatki.apkeo.pl/admin`. Wejdź tam z hasłem z punktu 4, zatwierdź go i zobacz, że w grze pojawił się wszystkim.
 5. Kup drugi i go odrzuć. W Stripe, w **Payments**, ma się pokazać zwrot.
+6. Kliknij pierwszy baner w grze. Ma być widać, do kiedy wisi, i przycisk **Przedłuż**.
 
 Gra podziękowała, ale rzeczy nie ma? Otwórz w Stripe swój webhook i zakładkę **Event deliveries**. Błąd 400 znaczy, że `STRIPE_WEBHOOK_SECRET` jest z innego trybu albo źle skopiowany. Każde zdarzenie można tam wysłać jeszcze raz przyciskiem **Resend** i nic się przez to nie podwoi.
 
@@ -86,11 +87,21 @@ Na koniec wyłącz w Stripe tryb próbny, powtórz punkty 2 i 3, bo prawdziwe kl
 
 ## Zatwierdzanie banerów
 
-Panel `https://rogatki.apkeo.pl/admin` działa też na telefonie i pamięta cię przez 12 godzin. Nikt cię nie powiadomi o nowym banerze, więc zaglądaj tam raz dziennie.
+Panel `https://rogatki.apkeo.pl/admin` działa też na telefonie i pamięta cię przez 12 godzin.
+
+**List, gdy coś czeka.** Jeśli gra wysyła już listy z kodem do logowania (`RESEND_API_KEY` i `MAIL_FROM`, patrz `klucze-logowanie.md`), dopisz w `/opt/rogatki/.env` jeszcze jeden wiersz ze swoim adresem i uruchom `docker compose up -d`:
+
+```
+ADMIN_MAIL=tu adres, na który mają przychodzić listy
+```
+
+Dostaniesz jeden list z liczbą czekających i linkiem do panelu, najwyżej co kwadrans i tylko wtedy, gdy doszło coś nowego. Nie ma w nim grafiki ani imion graczy. Adresu nie zna repozytorium, baza ani dziennik. Bez tego wiersza zaglądaj do panelu raz dziennie.
 
 - **Zatwierdź**: od tej chwili baner widzą wszyscy.
 - **Odrzuć i oddaj pieniądze**: gracz widzi powód, a pieniądze wracają same. Przy zmianie grafiki przepada tylko nowa i nic nie oddajesz.
-- **Nie sprzedawaj tej osobie więcej banerów**: dla kogoś, kto robi to złośliwie. Po trzech odrzuconych banerach gra robi to sama.
+- **Zdejmij i oddaj pieniądze**: dla banera, który już wisi. Wraca miesiąc, który trwa, i wszystkie następne.
+- **Nie sprzedawaj tej osobie więcej banerów**: dla kogoś, kto robi to złośliwie. Po dwóch odrzuconych banerach gra robi to sama. Takie osoby są na liście **Nie kupią banera**, a przycisk **Odblokuj** wpuszcza je z powrotem.
+- Pod każdym banerem stoi, do kiedy jest opłacony i ile razy ktoś go przedłużył. Po końcu znika sam.
 - Baner zgłoszony przez trzy osoby z różnych miejsc chowa się sam i czeka na górze listy.
 - **Pieniądze, które czekają**: zwroty, które się nie udały, i spory w banku. Gra ponawia zwroty co 5 minut, najczęściej brakuje pieniędzy na koncie Stripe.
 
@@ -100,17 +111,20 @@ Hasło trafiło w niepowołane ręce? Zmień `ADMIN_KLUCZ` w `.env` i uruchom `d
 
 Stripe bierze w Polsce stałą złotówkę od każdej wpłaty i do tego procent: 1,5% od karty z Europy, 1,6% od BLIK-a, 1,9% od Przelewów24, 2,5% od karty z Wielkiej Brytanii, 3,25% od karty spoza Europy oraz 2% za przewalutowanie na złotówki. Źródło: [cennik Stripe](https://stripe.com/en-pl/pricing/local-payment-methods), grudzień 2026. Przy euro po 4,25 zł i dolarze po 3,65 zł wychodzi mniej więcej tyle, przed podatkiem:
 
-| Cena | Zostaje |
-|---|---|
-| baner 2,00 zł | 0,97 zł |
-| baner 1 EUR (4,25 zł) | 3,10 zł |
-| baner 1 USD (3,65 zł) | 2,46 zł |
-| bez reklam 19,99 zł | 18,67 zł |
-| bez reklam 4,99 EUR (21,21 zł) | 19,47 zł |
-| bez reklam 4,99 USD (18,21 zł) | 16,26 zł |
+| Cena | Zostaje | Odrzucony baner kosztuje |
+|---|---|---|
+| miesiąc banera 5,00 zł | 3,92 zł | 1,08 zł |
+| miesiąc banera 5 EUR (21,25 zł) | 19,51 zł | 1,74 zł |
+| miesiąc banera 5 USD (18,25 zł) | 16,29 zł | 1,96 zł |
+| bez reklam 19,99 zł | 18,67 zł | |
+| bez reklam 4,99 EUR (21,21 zł) | 19,47 zł | |
+| bez reklam 4,99 USD (18,21 zł) | 16,26 zł | |
 
-- Baner za 1 zł jest niemożliwy: [Stripe nie przyjmuje mniej niż 2,00 zł](https://docs.stripe.com/currencies#minimum-and-maximum-charge-amounts), a po opłacie i tak nic by nie zostało.
-- Przy zwrocie Stripe nie oddaje swojej opłaty, więc **każdy odrzucony baner kosztuje cię około 1 zł**.
+Złotówki to BLIK, euro to karta z Europy, a dolary karta spoza Europy.
+
+- Przy zwrocie Stripe nie oddaje swojej opłaty, dlatego odrzucony baner kosztuje. Najdroższy jest za 5 EUR kartą spoza Europy: 2,12 zł.
+- **Na złośliwych banerach stracisz najwyżej około 42 zł na dobę.** Gra przyjmuje naraz 20 nowych banerów, których nikt nie zatwierdził, i 3 z jednego miejsca. Odrzucony zajmuje miejsce jeszcze przez dobę, a zatwierdzony od razu je zwalnia. Kto nie ma żadnego zatwierdzonego, kupi tylko jeden. Liczby stoją w `src/server/limity-banerow.ts`.
+- Kupujący może odstąpić od umowy w 14 dni i zapłacić tylko za dni, które minęły. Taki zwrot też kosztuje cię opłatę Stripe. Po dwóch w miesiącu gra przez jakiś czas nic tej osobie nie sprzeda.
 - Spór w banku kosztuje 90 zł za sztukę, nawet o baner za 2 zł. Kto prosi o zwrot, temu taniej oddać od razu, przyciskiem **Refund** w Stripe. Gra sama zabierze wtedy rzecz.
 
 Ceny zmienia się w jednym pliku, `src/shared/ceny.ts`.

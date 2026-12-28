@@ -16,9 +16,14 @@ import {uklad} from '../uklad.ts'
 const props = defineProps<{product?: Produkt; what?: string; nr?: string}>()
 
 const RZECZ: Record<Produkt, {nazwa: string; opis: string}> = {
-  baner: {nazwa: tr('Baner z twoją grafiką'), opis: tr('Jeden baner na zawsze. Możesz go przestawiać i zmieniać na nim grafikę.')},
+  baner: {
+    nazwa: tr('Baner z twoją grafiką'),
+    opis: tr('Miesiąc liczy się, odkąd baner zobaczą inni. Możesz go przestawiać i zmieniać grafikę.')
+  },
+  'baner-dalej': {nazwa: tr('Następny miesiąc banera'), opis: tr('Ten sam baner, ta sama grafika, miesiąc dłużej.')},
   'bez-reklam': {nazwa: tr('Gra bez reklam'), opis: tr('Płacisz raz i reklamy znikają na zawsze.')}
 }
+const naMiesiac = computed(() => props.product !== 'bez-reklam')
 const ZNAKI: Record<Waluta, string> = {pln: 'zł', eur: '€', usd: '$'}
 
 const waluta = ref(mojaWaluta())
@@ -78,7 +83,11 @@ const wynik = computed((): {tytul: string; opis: string} => {
   if (s?.status === 'zaplacone')
     return {
       tytul: tr('Dzięki, serwer żyje dzięki tobie'),
-      opis: s.product === 'baner' ? tr('Baner czeka na akceptację. U siebie widzisz go od razu.') : tr('Reklamy już się nie pokażą.')
+      opis: {
+        baner: tr('Baner czeka na akceptację. U siebie widzisz go od razu.'),
+        'baner-dalej': tr('Baner dostaje następny miesiąc.'),
+        'bez-reklam': tr('Reklamy już się nie pokażą.')
+      }[s.product]
     }
   if (s && s.status !== 'czeka')
     return {tytul: tr('Pieniądze wracają do ciebie'), opis: tr('Zwrot dociera zwykle w 5 do 10 dni roboczych.')}
@@ -95,13 +104,7 @@ const wynik = computed((): {tytul: string; opis: string} => {
       </div>
       <h3>{{ wynik.tytul }}</h3>
       <p>{{ wynik.opis }}</p>
-      <button
-        v-if="stan?.product === 'baner' && stan.ref"
-        type="button"
-        class="guzik pelny"
-        data-start
-        @click="openPanel({kind: 'baner', id: Number(stan.ref)})"
-      >
+      <button v-if="stan?.ref" type="button" class="guzik pelny" data-start @click="openPanel({kind: 'baner', id: Number(stan.ref)})">
         {{ tr('Pokaż mój baner') }}
       </button>
       <button v-else type="button" class="guzik pelny" data-start @click="openPanel(null)">{{ tr('Wracam do gry') }}</button>
@@ -133,14 +136,21 @@ const wynik = computed((): {tytul: string; opis: string} => {
       <label class="zgoda">
         <input v-model="zgoda" type="checkbox" data-start />
         <span>
-          {{ tr('Chcę dostać to od razu i wiem, że przez to tracę prawo do odstąpienia od umowy w 14 dni.') }}
+          {{
+            naMiesiac
+              ? tr(
+                  'Chcę, żeby baner zawisł, zanim minie 14 dni na odstąpienie od umowy. Odstępując, płacę tylko za wykorzystane dni, a po całym miesiącu odstąpić już nie można.'
+                )
+              : tr('Chcę dostać to od razu i wiem, że przez to tracę prawo do odstąpienia od umowy w 14 dni.')
+          }}
           <a :href="regulamin" target="_blank" rel="noopener">{{ tr('Regulamin zakupów') }}</a>
         </span>
       </label>
       <button type="button" class="bilet" :disabled="!zgoda || idzie || !uslugi.kasa" @click="plac">
         <span>{{ idzie ? tr('Otwieramy Stripe') : tr('Zapłać') }}</span>
-        <b class="liczba">{{ cena }}</b>
+        <b class="liczba">{{ cena }}<small v-if="naMiesiac">{{ tr('za miesiąc') }}</small></b>
       </button>
+      <p v-if="naMiesiac" class="cicho">{{ tr('Płacisz raz. Nic nie pobierze się samo.') }}</p>
       <p v-if="uslugi.kasaProbna" class="cicho">{{ tr('Kasa działa na próbę: nikt nie pobierze pieniędzy.') }}</p>
     </template>
   </Arkusz>
@@ -251,6 +261,10 @@ const wynik = computed((): {tytul: string; opis: string} => {
   border-left: 2px dashed rgb(255 255 255 / 0.6);
   font-size: 29px;
   white-space: nowrap;
+}
+
+.bilet small {
+  font-size: 16px;
 }
 
 .bilet:hover:not(:disabled) {

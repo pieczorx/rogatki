@@ -2,10 +2,11 @@ import {chunkAt, distance, DX, DY, tileKey} from '../../shared/geo.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {poseAt, tileAt} from '../../shared/motion.ts'
-import {hospitalBill, SAFE_MS, SCENE_MS} from '../../shared/wypadek.ts'
+import {SAFE_MS, SCENE_MS} from '../../shared/wypadek.ts'
 import {cutLine} from '../do/fishing.ts'
 import {mount} from '../do/fun.ts'
 import {quitRace} from '../do/race.ts'
+import {careFor} from '../do/rzeczy.ts'
 import type {Game} from '../game.ts'
 import type {Auto, Building, Player, Train} from '../types.ts'
 import {crewOf, placeAuto} from './auta.ts'
@@ -84,7 +85,7 @@ export function runOver(g: Game, p: Player, angle: number, v: number): void {
   if (p.auto !== null) g.tell(p, {auto: (p.auto = null)})
 
   const help = helperAt(g, 'leczenie', p.x, p.y)
-  const bill = Math.round(hospitalBill(p.money) * (1 - (help?.effect.power ?? 0)))
+  const bill = Math.round(careFor(g, p) * (1 - (help?.effect.power ?? 0)))
   if (bill) g.earn(p, -bill)
   const dropped = Object.values(p.bag).reduce((sum, n) => sum + n, 0)
   if (dropped) g.tell(p, {bag: (p.bag = {})})

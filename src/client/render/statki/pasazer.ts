@@ -27,6 +27,7 @@ import {
   nadbudowka,
   odbijacze,
   plyta,
+  pochyl,
   polery,
   POMARANCZ,
   pozycyjne,
@@ -1093,12 +1094,32 @@ export const PASAZERSKIE: Record<string, ProjektStatku> = {
         okna: {v: [0.12, 0.42], step: 0.16, gap: 0.02, color: SZYBA_C, lit: 1}
       })
       s.box(3.5, y1 + 0.02, 0, 0.26, 0.12, 2.02, BIEL, {bottom: true})
-      // Komin z płetwami wieloryba, widać go z trzech województw
-      komin(a, -2.2, y2, 0, 0.3, 0.62, [CZERWIEN, BIEL, '#1f3157'], {long: 1.7, lean: 0.3, sides: 10, dym: 0.7, band: [0.5, 0.7]})
-      for (const m of [1, -1]) {
-        beam(s, [-2.38, y2 + 0.5, 0.16 * m], [-2.7, y2 + 0.74, 0.62 * m], 0.42, 0.06, CZERWIEN, {caps: true, tip: 0.5})
-        beam(s, [-2.6, y2 + 0.68, 0.5 * m], [-2.78, y2 + 0.82, 0.74 * m], 0.24, 0.05, '#1f3157', {caps: true, tip: 0.4})
-      }
+      // Komin jest drinkiem: słomka, plaster pomarańczy i parasolka, a dymi dopiero po trzecim
+      komin(a, -2.2, y2, 0, 0.36, 0.62, ['#2fb0a8', '#f7c948', '#f4f1e8'], {long: 1.25, lean: 0, sides: 12, dym: 0.7, band: [0.62, 0.88]})
+      beam(s, [-2.32, y2 + 0.5, -0.1], [-2.62, y2 + 1.12, -0.2], 0.09, 0.09, '#ef5a7a', {caps: true})
+      beam(s, [-2.6, y2 + 1.1, -0.2], [-2.86, y2 + 1.14, -0.26], 0.09, 0.09, '#ef5a7a', {caps: true})
+      s.barrel(-1.72, y2 + 0.64, 0, 0.24, 0.05, '#f08a2c', {along: 'z', sides: 12, cap: '#ffd27a'})
+      stick(s, [-2.2, y2 + 0.5, 0.05], [-2.06, y2 + 1.06, 0.1], 0.016, DREWNO)
+      s.add(
+        pochyl(
+          new Shape().lathe(
+            0,
+            -0.1,
+            0,
+            [
+              [0.36, 0],
+              [0.2, 0.09],
+              [0, 0.15]
+            ],
+            ['#ef5a7a', '#f4f1e8', '#ef5a7a'],
+            10
+          ),
+          -0.25
+        ),
+        -2.06,
+        y2 + 1.05,
+        0.1
+      )
       basen(s, 0.9, y2, 0, 1.0, 0.7)
       basen(s, -0.5, y2, 0, 0.6, 0.6)
       a.bliski(q => {

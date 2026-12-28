@@ -91,6 +91,13 @@ const VILLAGE_SHOPS: readonly (readonly (readonly [type: string, size: number])[
 export const VILLAGE_SHOP_TYPES: readonly string[] = [...new Set(VILLAGE_SHOPS.flat().map(([type]) => type))]
 const DEPOSIT_CELL = 34
 const ROAD_PAD = 14
+/** Do których sąsiadów wieś prowadzi szosę; pozostali prowadzą do niej */
+const LINKS = [
+  [1, 0],
+  [0, 1],
+  [1, 1],
+  [-1, 1]
+] as const
 
 const SEA_LEVEL = -0.1
 const OCEAN_LEVEL = -0.3
@@ -616,6 +623,13 @@ export class WorldGen {
     return {kind, height, biome}
   }
 
+  /** Sam rodzaj pól: serwerowi wystarczy, a wysokości i krainy kosztują dwa razy tyle */
+  kinds(cx: number, cy: number): Uint8Array {
+    const out = new Uint8Array(CHUNK_TILES)
+    for (let y = 0; y < CHUNK; y++) for (let x = 0; x < CHUNK; x++) out[y * CHUNK + x] = this.kind(cx * CHUNK + x, cy * CHUNK + y)
+    return out
+  }
+
   // --- Wsie ---
 
   #flatAround(x: number, y: number): boolean {
@@ -853,47 +867,60 @@ export class WorldGen {
     return null
   }
 
+  /** Komórki wsi, z których szosa może dojść do kawałka */
+  #cellsBy(cx: number, cy: number): Point[] {
+    const reach = VILLAGE_CELL + ROAD_PAD
+    const cell = (v: number): number => Math.floor(v / VILLAGE_CELL)
+    const out: Point[] = []
+    for (let x = cell(cx * CHUNK - reach); x <= cell(cx * CHUNK + CHUNK + reach); x++)
+      for (let y = cell(cy * CHUNK - reach); y <= cell(cy * CHUNK + CHUNK + reach); y++) out.push({x, y})
+    return out
+  }
+
+  /** Wytycza po jednej szosie wszystkie, których potrzebuje `roads`: szukanie trasy trwa, a serwer woli robić przerwy */
+  *pave(cx: number, cy: number): Generator<void> {
+    for (const {x, y} of this.#cellsBy(cx, cy)) {
+      if (!this.village(x, y)) continue
+      for (const [dx, dy] of LINKS) {
+        this.#road(x, y, x + dx, y + dy)
+        yield
+      }
+    }
+  }
+
   /** Maski dróg w kawałku: ulice wsi i szosy między nimi. Null, gdy nie ma żadnej. */
   roads(cx: number, cy: number): Uint8Array | null {
     const out = new Uint8Array(CHUNK_TILES)
     let any = false
+    const inside = (p: Point): boolean => toChunk(p.x) === cx && toChunk(p.y) === cy
     const link = (a: Point, d: Dir): void => {
       const put = (x: number, y: number, dir: Dir): void => {
-        if (toChunk(x) !== cx || toChunk(y) !== cy) return
+        if (!inside({x, y})) return
         out[tileIndex(x, y)]! |= bit(dir)
         any = true
       }
       put(a.x, a.y, d)
       put(a.x + DX[d], a.y + DY[d], opposite(d))
     }
-    const reach = VILLAGE_CELL + ROAD_PAD
-    const cell = (v: number): number => Math.floor(v / VILLAGE_CELL)
-    for (let x = cell(cx * CHUNK - reach); x <= cell(cx * CHUNK + CHUNK + reach); x++) {
-      for (let y = cell(cy * CHUNK - reach); y <= cell(cy * CHUNK + CHUNK + reach); y++) {
-        const v = this.village(x, y)
-        if (!v) continue
-        for (const [dx, dy] of [
-          [1, 0],
-          [0, 1],
-          [1, 1],
-          [-1, 1]
-        ] as const) {
-          const path = this.#road(x, y, x + dx, y + dy)
-          if (!path) continue
-          for (let i = 1; i < path.length; i++) {
-            const a = path[i - 1]!
-            const b = path[i]!
-            if (isWater(this.kind(a.x, a.y)) || isWater(this.kind(b.x, b.y))) continue
-            link(
-              a,
-              SIDES.find(s => a.x + DX[s] === b.x && a.y + DY[s] === b.y)!
-            )
-          }
+    for (const {x, y} of this.#cellsBy(cx, cy)) {
+      const v = this.village(x, y)
+      if (!v) continue
+      for (const [dx, dy] of LINKS) {
+        const path = this.#road(x, y, x + dx, y + dy)
+        if (!path) continue
+        for (let i = 1; i < path.length; i++) {
+          const a = path[i - 1]!
+          const b = path[i]!
+          if (!(inside(a) || inside(b)) || isWater(this.kind(a.x, a.y)) || isWater(this.kind(b.x, b.y))) continue
+          link(
+            a,
+            SIDES.find(s => a.x + DX[s] === b.x && a.y + DY[s] === b.y)!
+          )
         }
-        for (const p of this.#streets(v.x, v.y)) {
-          if (p.x === v.x && p.y === v.y) continue
-          link(p, p.x === v.x ? (p.y > v.y ? 0 : 4) : p.x > v.x ? 6 : 2)
-        }
+      }
+      for (const p of this.#streets(v.x, v.y)) {
+        if (p.x === v.x && p.y === v.y) continue
+        link(p, p.x === v.x ? (p.y > v.y ? 0 : 4) : p.x > v.x ? 6 : 2)
       }
     }
     return any ? out : null

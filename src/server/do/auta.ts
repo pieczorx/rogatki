@@ -3,6 +3,7 @@ import {BUILDINGS, buildingType} from '../../shared/catalog/buildings.ts'
 import {ITEMS} from '../../shared/catalog/rzeczy.ts'
 import {chunkAt, distance, type Point} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
+import {theftBan} from '../../shared/skutki-budynkow.ts'
 import {
   CAN_FILLS,
   carsAt,
@@ -26,7 +27,7 @@ import {type Game, refuse} from '../game.ts'
 import {bringBack, crewOf, dropAuto, finish, fleetOf, getIn, getOut, own, parkingNear, placeAuto, showAuto} from '../sim/auta.ts'
 import {kulig} from '../sim/kulig.ts'
 import {accuse} from '../sim/policja.ts'
-import {effectOf} from '../sim/skutki.ts'
+import {around} from '../sim/skutki.ts'
 import {homeOf} from '../sim/wypadki.ts'
 import type {Auto, Building, Player} from '../types.ts'
 import {atSalon, settle} from './salony.ts'
@@ -208,7 +209,8 @@ function steal(g: Game, p: Player, id: number): void {
   if (!a.owner || a.driver) refuse('Ktoś w nim siedzi')
   needDoor(p, a)
   if (p.wanted) refuse('Jedno przestępstwo naraz')
-  if (effectOf(g, 'ochrona', a.x, a.y)) refuse('Za blisko komisariatu. Dyżurny właśnie macha.')
+  const ban = theftBan(a.x, a.y, around(g, 'ochrona', a.x, a.y))
+  if (ban) refuse(ban)
   if (a.stolen) refuse('To auto jest już kradzione')
   const f = fleetOf(g)
   for (const one of f.owned.get(a.owner) ?? [])

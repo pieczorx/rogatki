@@ -23,9 +23,10 @@ import type {Player, Station, Train} from '../types.ts'
 import {bump, forget, lookAhead} from './crossings.ts'
 import {flock} from './events.ts'
 import {barred, closedTo, collide, firstTouch, rescue} from './kraksy.ts'
+import {safest, trips} from './objazd.ts'
 import {stationOf} from './passengers.ts'
 import {crowded, depart, nextRed, nextTrain, viewOf} from './semafory.ts'
-import {kosztTrasy, limitTorowiska, naPeronie, peronyAt, przedCzolem, trzymajPrawego} from './tramwaje.ts'
+import {limitTorowiska, naPeronie, przedCzolem} from './tramwaje.ts'
 import {naTorach} from './wypadki.ts'
 
 /** Pociąg stojący i jadący bez zmian też przypomina o sobie, żeby klient nie rozjechał się z serwerem */
@@ -503,31 +504,21 @@ function dispatch(g: Game, t: Train): boolean {
 
 /** Najkrótsza droga do celu, przodem albo tyłem, z omijaniem zajętych torów */
 function findWay(g: Game, t: Train, goal: Station): {motion: Motion | null; route: Dir[]} | 'brak-trasy' | 'brak-pradu' {
-  const {electric, length} = specOf(t)
-  const m = t.motion
-  const head = headTile(m)
-  const how = {extra: crowded(g, t), closed: closedTo(g, t), ...(t.layer === 'tram' && {against: trzymajPrawego(g)})}
-  const best = (from: Point, heading: Dir | null, turned: boolean): {route: Dir[]; cost: number} | null => {
-    let top: {route: Dir[]; cost: number} | null = null
-    for (const q of peronyAt(g, goal)) {
-      const route = g.network.route(t.layer, from, heading, q, electric, how)
-      const cost = route ? kosztTrasy(g, t, from, route, turned) : Infinity
-      if (route && (!top || cost < top.cost)) top = {route, cost}
-    }
-    return top
+  const cost = crowded(g, t)
+  let blocked = false
+  const extra = (key: number): number => {
+    const more = cost(key)
+    blocked ||= more > 0
+    return more
   }
-  const flipped: Motion = {...m, dirs: [...m.dirs]}
-  reverse(flipped, length)
-  const ahead = best(head, headingAt(m, m.seg), false)
-  const tail = tileAt(flipped, tilesIn(flipped) - 1)
-  const behind = best(tail, headingAt(flipped, tilesIn(flipped) - 1), true)
-  if (!ahead && !behind) {
+  const found = trips(g, t, t.motion, goal, {extra, closed: closedTo(g, t)})
+  if (!found.length) {
     // Trasa bez drutu to inny kłopot niż brak torów i inaczej się go naprawia
-    const possible = electric && g.network.route(t.layer, head, null, goal, false)
+    const possible = specOf(t).electric && g.network.route(t.layer, headTile(t.motion), null, goal, false)
     return possible ? 'brak-pradu' : 'brak-trasy'
   }
-  if (!ahead || (behind && behind.cost < ahead.cost)) return {motion: flipped, route: behind!.route}
-  return {motion: null, route: ahead.route}
+  const {turned, way, route} = blocked ? safest(g, t, goal, found) : found[0]!
+  return {motion: turned ? way : null, route}
 }
 
 /** Po zejściu komuś z drogi czeka, aż tamten naprawdę przejedzie */

@@ -6,7 +6,7 @@ import {MAX_FRIENDS, MEET_REACH, SMS_A_MINUTE, SMS_ALL, SMS_KEPT, SMS_LENGTH} fr
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import type {Friend, PhoneState, Sms} from '../../shared/protocol.ts'
 import {type Game, refuse} from '../game.ts'
-import {order, ordersOf, pickUp} from '../sim/kurier.ts'
+import {addressOf, order, ordersOf, pickUp} from '../sim/kurier.ts'
 import type {Player} from '../types.ts'
 import {amount, type Doer, int, text} from './wejscie.ts'
 
@@ -49,10 +49,11 @@ function homesOf(g: Game, p: Player): PhoneState['homes'] {
   return known.ids
     .flatMap(id => {
       const b = g.world.buildings.get(id)
-      return b?.owner === p.id ? [{id, name: buildingType(b.type).name, x: b.x, y: b.y}] : []
+      return b?.owner === p.id ? [{id, name: buildingType(b.type).name, b}] : []
     })
-    .sort((a, b) => distance(a.x, a.y, p.x, p.y) - distance(b.x, b.y, p.x, p.y))
+    .sort((a, b) => distance(a.b.x, a.b.y, p.x, p.y) - distance(b.b.x, b.b.y, p.x, p.y))
     .slice(0, HOMES)
+    .map(({b, ...home}) => ({...home, ...addressOf(g, b)}))
 }
 
 function phoneOf(g: Game, p: Player): PhoneState {

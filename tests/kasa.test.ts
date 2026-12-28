@@ -53,7 +53,9 @@ beforeAll(async () => {
         200,
         path === 'checkout/sessions'
           ? {id: `cs_test_${++number}`, url: `https://checkout.stripe.com/c/pay/cs_test_${number}`}
-          : {id: 're_1', status: 'succeeded'}
+          : path.endsWith('/expire')
+            ? {status: 'expired'}
+            : {id: 're_1', status: 'succeeded'}
       ]
       res.writeHead(status, {'content-type': 'application/json'}).end(JSON.stringify(body))
     })
@@ -182,6 +184,22 @@ it('druga próba otwiera tę samą stronę, a zmiana waluty zamyka poprzednią',
   const other = (await (await buy(auth, {...ORDER, currency: 'eur'})).json()) as {url: string}
   expect(other.url).not.toBe(first.url)
   expect(asked.map(a => a.path)).toEqual(['checkout/sessions', expect.stringMatching(/\/expire$/), 'checkout/sessions'])
+})
+
+it('nie otwiera drugiej kasy, dopóki pierwsza wpłata jest w drodze, a o wygasłą pyta Stripe', async () => {
+  const {auth} = player()
+  await buy(auth)
+  const z = only()
+  // Ktoś zapłacił chwilę temu, a wiadomość o tym jeszcze nie doszła
+  moody = path =>
+    path.endsWith('/expire') ? [400, {error: {message: 'complete'}}] : path.includes(z.session) ? [200, {status: 'complete'}] : null
+  expect((await buy(auth, {...ORDER, currency: 'eur'})).status).toBe(409)
+  expect(g.world.zakupy.size).toBe(1)
+  moody = path =>
+    path.endsWith('/expire') ? [400, {error: {message: 'expired'}}] : path.includes(z.session) ? [200, {status: 'expired'}] : null
+  expect((await buy(auth, {...ORDER, currency: 'eur'})).status).toBe(200)
+  expect(only()).toMatchObject({currency: 'eur'})
+  expect(g.world.zakupy.size).toBe(1)
 })
 
 it('po awarii Stripe pyta drugi raz pod tym samym kluczem, więc nie powstają dwie sesje', async () => {
@@ -333,9 +351,11 @@ it('spór zawiesza rzecz, wygrany ją oddaje, przegrany nie', async () => {
 it('zapłacone drugi raz wraca samo, a nieudany zwrot czeka na następną próbę', async () => {
   const {p, auth} = player()
   await buy(auth)
+  const first = sessionOf(only())
   await buy(auth, {...ORDER, currency: 'eur'})
-  const [one, two] = [...g.world.zakupy.values()] as [Zakup, Zakup]
-  await hook('checkout.session.completed', sessionOf(one))
+  // Kasa zamknęła pierwszą stronę, ale wpłata i tak przyszła
+  await hook('checkout.session.completed', first)
+  const [two, one] = [...g.world.zakupy.values()] as [Zakup, Zakup]
   moody = () => [402, {error: {code: 'balance_insufficient', message: 'Pusto na koncie'}}]
   await hook('checkout.session.completed', sessionOf(two))
   await vi.waitFor(() => expect(two.trouble).toBe('Pusto na koncie'))

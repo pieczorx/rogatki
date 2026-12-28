@@ -48,17 +48,21 @@ const STROKES: Readonly<Record<string, string>> = {
   '%': '0.4,0 3.6,6;0.4,5 1.2,5;2.8,1 3.6,1',
   '?': '0,4.6 0,6 4,6 4,3.4 2,3.2 2,2;2,0.9 2,0'
 }
-/** Znaki nad i pod literą, żeby było widać, że to po polsku */
-const MARKS: Readonly<Record<string, readonly [string, string]>> = {
-  Ą: ['A', '4,0 4.4,-1.3'],
-  Ć: ['C', '1.8,6.9 2.8,7.9'],
-  Ę: ['E', '3.4,0 4,-1.3'],
+const ACUTE = '1.3,6.6 3,8'
+/**
+ * Znaki nad i pod literą, żeby było widać, że to po polsku. Sama litera robi się wtedy niższa (dół i wysokość na końcu),
+ * bo znak przyklejony do pełnej litery z kilku metrów z nią się zlewa.
+ */
+const MARKS: Readonly<Record<string, readonly [base: string, mark: string, low?: number, tall?: number]>> = {
+  Ą: ['A', '4,0.9 3,-0.8 4.2,-1.3', 0.9, 5.1],
+  Ć: ['C', ACUTE, 0, 5.1],
+  Ę: ['E', '3.2,0.9 2.2,-0.8 3.6,-1.3', 0.9, 5.1],
   Ł: ['L', '-0.7,2.4 1.5,3.8'],
-  Ń: ['N', '1.8,6.9 2.8,7.9'],
-  Ó: ['O', '1.8,6.9 2.8,7.9'],
-  Ś: ['S', '1.8,6.9 2.8,7.9'],
-  Ź: ['Z', '1.8,6.9 2.8,7.9'],
-  Ż: ['Z', '1.6,7.2 2.4,7.2']
+  Ń: ['N', ACUTE, 0, 5.1],
+  Ó: ['O', ACUTE, 0, 5.1],
+  Ś: ['S', ACUTE, 0, 5.1],
+  Ź: ['Z', ACUTE, 0, 5.1],
+  Ż: ['Z', '1.5,6.9 2.5,6.9;1.5,7.7 2.5,7.7', 0, 5.1]
 }
 
 type Line = readonly (readonly [number, number])[]
@@ -69,11 +73,13 @@ export function linesOf(c: string): readonly Line[] {
   let lines = parsed.get(c)
   if (!lines) {
     const known = c in STROKES ? c : c.toLocaleUpperCase('pl')
-    const [base, mark] = MARKS[known] ?? [known, '']
-    lines = [STROKES[base], mark]
-      .filter(Boolean)
-      .flatMap(all => all!.split(';'))
-      .map(line => line.split(' ').map(p => p.split(',').map(Number) as [number, number]))
+    const [base, mark, low = 0, tall = 6] = MARKS[known] ?? [known, '']
+    const read = (all = ''): Line[] =>
+      all
+        .split(';')
+        .filter(Boolean)
+        .map(line => line.split(' ').map(p => p.split(',').map(Number) as [number, number]))
+    lines = [...read(STROKES[base]).map(line => line.map(([x, y]) => [x, low + (y * tall) / 6] as const)), ...read(mark)]
     parsed.set(c, lines)
   }
   return lines

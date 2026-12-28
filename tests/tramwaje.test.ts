@@ -504,6 +504,25 @@ describe('zatrudnianie motorniczego', () => {
     for (const row of visits(m, trams, [a, b], 240)) for (const n of row) expect(n).toBeGreaterThan(1)
   })
 
+  it('gdy staje na zwrotnicy, podjeżdża kawałek dalej, zmienia kabinę i jedzie w bok', () => {
+    const m = miasto()
+    lay(m, [Array.from({length: 27}, (_, i) => at(m, 2 + i, 16))])
+    // W bok da się skręcić tylko od wschodu
+    lay(m, [Array.from({length: 11}, (_, i) => at(m, 16 - i, 16 + i))])
+    const [a, b, c] = [stop(m, 5, 16), stop(m, 18, 16), stop(m, 8, 24)]
+    const t = buy(m, a)
+    expect(new Set(reachOf(m.g.game, t, [a, b]).stops.map(s => s.id))).toEqual(new Set([a.id, c.id]))
+    hire(m, t, [a, b, c])
+    for (const n of visits(m, [t], [a, b, c], 200)[0]!) expect(n).toBeGreaterThan(1)
+    // Za zwrotnicą kończy się tor, więc nie ma gdzie podjechać
+    const short = miasto()
+    lay(short, [Array.from({length: 17}, (_, i) => at(short, 2 + i, 16))])
+    lay(short, [Array.from({length: 11}, (_, i) => at(short, 18 - i, 16 + i))])
+    const [d, e, f] = [stop(short, 5, 16), stop(short, 17, 16), stop(short, 10, 24)]
+    const other = buy(short, d)
+    expect(short.g.refusal(short.p, {t: 'zatrudnij', train: other.id, stops: [d.id, e.id, f.id]})).toContain('nie wjedzie się prosto')
+  })
+
   it('odmawia, gdy tor urywa się przed przystankiem', () => {
     const m = miasto()
     m.street({x: 1, y: 16}, {x: 32, y: 16})
