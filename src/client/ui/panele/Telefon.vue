@@ -2,6 +2,7 @@
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue'
 import {type ItemType, ITEMS} from '../../../shared/catalog/rzeczy.ts'
 import {deliveryFee, deliveryMs, SMS_LENGTH} from '../../../shared/handel.ts'
+import {locale, msg, say, tr} from '../../../shared/i18n/tlumacz.ts'
 import type {Delivery, Friend, ShopDetails, Sms} from '../../../shared/protocol.ts'
 import {refreshPhone, talk} from '../../cechy/telefon.ts'
 import {act, actions, openPanel, phone, serverNow, toast, ui} from '../../state.ts'
@@ -11,8 +12,9 @@ import type {NazwaBryly} from '../bryly.ts'
 import Ikona from '../Ikona.vue'
 import Pewne from '../Pewne.vue'
 import Rzecz from '../Rzecz.vue'
-import {godzina, ile, kwota} from '../slowa.ts'
+import {godzina, kwota} from '../slowa.ts'
 import Twarz from '../Twarz.vue'
+import Zdanie from '../Zdanie.ts'
 import {kolorZnajomego} from '../znajomi.ts'
 
 /** Telefon w kieszeni: znajomi, rozmowy, zakupy z dostawą i paczki. Bez telefonu da się tylko przyjąć czyjś numer. */
@@ -22,12 +24,12 @@ type Ekran = 'pulpit' | 'rozmowy' | 'rozmowa' | 'znajomi' | 'sklepy' | 'sklep' |
 const ekran = ref<Ekran>(props.with === undefined ? 'pulpit' : 'rozmowa')
 const NAZWY: Record<Ekran, string> = {
   pulpit: '',
-  rozmowy: 'Wiadomości',
+  rozmowy: tr('Wiadomości'),
   rozmowa: '',
-  znajomi: 'Znajomi',
-  sklepy: 'Zakupy',
+  znajomi: tr('Znajomi'),
+  sklepy: tr('Zakupy'),
   sklep: '',
-  paczki: 'Paczki'
+  paczki: tr('Paczki')
 }
 const WSTECZ: Record<Ekran, Ekran> = {
   pulpit: 'pulpit',
@@ -52,18 +54,18 @@ const swieze = (id: number): number => stan.value?.sms.filter(s => s.with === id
 const noweSms = computed(() => stan.value?.sms.filter(s => s.fresh).length ?? 0)
 
 const aplikacje = computed((): {id: Ekran | 'mapa' | 'plecak'; nazwa: string; znak: NazwaBryly; tlo: string; ile: number}[] => [
-  {id: 'rozmowy', nazwa: 'Wiadomości', znak: 'czat', tlo: '#45a772', ile: noweSms.value},
-  {id: 'znajomi', nazwa: 'Znajomi', znak: 'ludzie', tlo: '#ef8a3a', ile: stan.value?.asks.length ?? 0},
-  {id: 'sklepy', nazwa: 'Zakupy', znak: 'sklep', tlo: '#e2543c', ile: 0},
+  {id: 'rozmowy', nazwa: tr('Wiadomości'), znak: 'czat', tlo: '#45a772', ile: noweSms.value},
+  {id: 'znajomi', nazwa: tr('Znajomi'), znak: 'ludzie', tlo: '#ef8a3a', ile: stan.value?.asks.length ?? 0},
+  {id: 'sklepy', nazwa: tr('Zakupy'), znak: 'sklep', tlo: '#e2543c', ile: 0},
   {
     id: 'paczki',
-    nazwa: 'Paczki',
+    nazwa: tr('Paczki'),
     znak: 'prezent',
     tlo: '#c9843a',
     ile: stan.value?.deliveries.filter(d => d.state === 'czeka').length ?? 0
   },
-  {id: 'mapa', nazwa: 'Mapa', znak: 'mapa', tlo: '#3f9fc7', ile: 0},
-  {id: 'plecak', nazwa: 'Plecak', znak: 'plecak', tlo: '#8c6bb8', ile: 0}
+  {id: 'mapa', nazwa: tr('Mapa'), znak: 'mapa', tlo: '#3f9fc7', ile: 0},
+  {id: 'plecak', nazwa: tr('Plecak'), znak: 'plecak', tlo: '#8c6bb8', ile: 0}
 ])
 function otworz(id: Ekran | 'mapa' | 'plecak'): void {
   if (id === 'mapa' || id === 'plecak') openPanel({kind: id})
@@ -124,8 +126,8 @@ const kiedy = (at: number): string => {
   const d = new Date(at)
   const dzis = new Date().toDateString() === d.toDateString()
   return dzis
-    ? d.toLocaleTimeString('pl-PL', {hour: '2-digit', minute: '2-digit'})
-    : d.toLocaleDateString('pl-PL', {day: 'numeric', month: 'short'})
+    ? d.toLocaleTimeString(locale(), {hour: '2-digit', minute: '2-digit'})
+    : d.toLocaleDateString(locale(), {day: 'numeric', month: 'short'})
 }
 
 function gdzie(z: Friend): void {
@@ -168,7 +170,7 @@ async function wejdz(id: number): Promise<void> {
 async function zamow(): Promise<void> {
   if (!sklep.value || !rzecz.value || !adres.value) return
   if (!(await act({t: 'zamow', shop: sklep.value.id, item: rzecz.value.id, count: 1, to: adres.value.id}))) return
-  toast('Zamówione, kurier już szuka kluczyków', 'dobrze')
+  toast(tr('Zamówione, kurier już szuka kluczyków'), 'dobrze')
   wybrana.value = null
   ekran.value = 'paczki'
 }
@@ -178,17 +180,26 @@ const czas = (ms: number): string => {
   return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60 ? `${s % 60} s` : ''}`.trim()
 }
 const ETAPY = ['pakowanie', 'w-drodze', 'czeka'] as const
-const OPIS: Record<Delivery['state'], string> = {pakowanie: 'Pakuje się', 'w-drodze': 'W drodze', czeka: 'Czeka pod drzwiami'}
+const OPIS: Record<Delivery['state'], string> = {
+  pakowanie: tr('Pakuje się'),
+  'w-drodze': tr('W drodze', undefined, 'paczka'),
+  czeka: tr('Czeka pod drzwiami')
+}
+
+const paczka = (d: Delivery): string => {
+  const nazwa = ITEMS.get(d.item)?.name ?? ''
+  return d.count > 1 ? tr('{nazwa}, {n} szt.', {nazwa: msg(nazwa), n: d.count}) : tr(nazwa)
+}
 
 const tytul = computed(() => {
-  if (ekran.value === 'rozmowa') return osoba.value?.name ?? 'Rozmowa'
-  if (ekran.value === 'sklep') return stan.value?.shops.find(s => s.id === sklep.value?.id)?.name ?? 'Sklep'
+  if (ekran.value === 'rozmowa') return osoba.value?.name ?? tr('Rozmowa')
+  if (ekran.value === 'sklep') return say(stan.value?.shops.find(s => s.id === sklep.value?.id)?.name ?? 'Sklep')
   return NAZWY[ekran.value]
 })
 </script>
 
 <template>
-  <section class="telefon" role="dialog" aria-label="Telefon" data-nawigacja>
+  <section class="telefon" role="dialog" :aria-label="tr('Telefon')" data-nawigacja>
     <div class="szyba">
       <header class="pasek" :class="{jasny: ekran === 'pulpit'}">
         <b class="liczba">{{ godzina(ui.hour) }}</b>
@@ -200,17 +211,19 @@ const tytul = computed(() => {
       <!-- Bez telefonu -->
       <div v-if="!mam" class="ekran bez przewijane">
         <Rzecz id="telefon" :wys="150" />
-        <h2>Tu będzie twój telefon</h2>
-        <p>Znajomi, wiadomości i zakupy z dostawą. Leży w sklepie z elektroniką, {{ kwota(ITEMS.get('telefon')!.price) }}.</p>
+        <h2>{{ tr('Tu będzie twój telefon') }}</h2>
+        <p>
+          {{ tr('Znajomi, wiadomości i zakupy z dostawą. Leży w sklepie z elektroniką, {cena:zl}.', {cena: ITEMS.get('telefon')!.price}) }}
+        </p>
         <template v-if="stan?.asks.length">
-          <h3>Ktoś zostawia numer</h3>
+          <h3>{{ tr('Ktoś zostawia numer') }}</h3>
           <ul>
             <li v-for="z in stan.asks" :key="z.id" class="osoba">
               <Twarz :look="z.look" :kolor="kolorZnajomego(z.id)" /> <strong>{{ z.name }}</strong>
-              <button type="button" class="guzik" @click="act({t: 'przyjmij', player: z.id, ok: true})">Zapisz</button>
+              <button type="button" class="guzik" @click="act({t: 'przyjmij', player: z.id, ok: true})">{{ tr('Zapisz') }}</button>
             </li>
           </ul>
-          <p class="cicho">Numer zapisuje się, gdy stoicie obok siebie.</p>
+          <p class="cicho">{{ tr('Numer zapisuje się, gdy stoicie obok siebie.') }}</p>
         </template>
       </div>
 
@@ -238,13 +251,21 @@ const tytul = computed(() => {
 
       <template v-else>
         <div class="naglowek">
-          <button type="button" aria-label="Wstecz" @click="ekran = WSTECZ[ekran]"><Ikona znak="wstecz" /></button>
+          <button type="button" :aria-label="tr('Wstecz')" @click="ekran = WSTECZ[ekran]"><Ikona znak="wstecz" /></button>
           <Twarz v-if="ekran === 'rozmowa' && osoba" :look="osoba.look" :kolor="kolorZnajomego(osoba.id)" :wys="42" />
           <div>
             <h2>{{ tytul }}</h2>
-            <small v-if="ekran === 'rozmowa' && osoba" :class="{jest: osoba.online}">{{ osoba.online ? 'w grze' : 'poza grą' }}</small>
+            <small v-if="ekran === 'rozmowa' && osoba" :class="{jest: osoba.online}">{{
+              osoba.online ? tr('w grze') : tr('poza grą')
+            }}</small>
           </div>
-          <button v-if="ekran === 'rozmowa' && osoba" type="button" aria-label="Opcje" :aria-expanded="opcje" @click="opcje = !opcje">
+          <button
+            v-if="ekran === 'rozmowa' && osoba"
+            type="button"
+            :aria-label="tr('Opcje')"
+            :aria-expanded="opcje"
+            @click="opcje = !opcje"
+          >
             <Ikona znak="menu" />
           </button>
         </div>
@@ -256,28 +277,30 @@ const tytul = computed(() => {
               <Twarz :look="z.look" :kolor="kolorZnajomego(z.id)" :online="z.online" />
               <span class="kto"
                 ><strong>{{ z.name }}</strong>
-                <span class="skrot" :class="{nowa: swieze(z.id)}">{{ ostatnia(z.id)?.text ?? 'Jeszcze cisza na łączach' }}</span></span
+                <span class="skrot" :class="{nowa: swieze(z.id)}">{{ ostatnia(z.id)?.text ?? tr('Jeszcze cisza na łączach') }}</span></span
               >
               <b v-if="swieze(z.id)" class="licznik liczba">{{ swieze(z.id) }}</b>
               <small v-else-if="ostatnia(z.id)" class="liczba">{{ kiedy(ostatnia(z.id)!.at) }}</small>
             </button>
           </li>
-          <li v-if="!rozmowy.length" class="pusto">Nie ma z kim pisać. Podejdź do kogoś i wymieńcie się numerami.</li>
+          <li v-if="!rozmowy.length" class="pusto">{{ tr('Nie ma z kim pisać. Podejdź do kogoś i wymieńcie się numerami.') }}</li>
         </ul>
 
         <!-- Rozmowa -->
         <template v-else-if="ekran === 'rozmowa'">
           <div v-if="opcje && osoba" class="opcje">
-            <button v-if="osoba.at" type="button" class="guzik" @click="gdzie(osoba)"><Ikona znak="mapa" /> Pokaż na mapie</button>
-            <Pewne opis="Usuń numer" pytanie="Usunąć z rozmową?" ikona="kosz" @tak="usun(osoba.id)" />
-            <Pewne opis="Zablokuj" pytanie="Na pewno zablokować?" ikona="zamknij" @tak="usun(osoba.id, true)" />
+            <button v-if="osoba.at" type="button" class="guzik" @click="gdzie(osoba)">
+              <Ikona znak="mapa" /> {{ tr('Pokaż na mapie') }}
+            </button>
+            <Pewne :opis="tr('Usuń numer')" :pytanie="tr('Usunąć z rozmową?')" ikona="kosz" @tak="usun(osoba.id)" />
+            <Pewne :opis="tr('Zablokuj')" :pytanie="tr('Na pewno zablokować?')" ikona="zamknij" @tak="usun(osoba.id, true)" />
           </div>
           <ul ref="lista" class="ekran dymki przewijane" aria-live="polite">
             <li v-for="(s, i) in dymki" :key="`${s.at}-${i}`" :class="{mój: s.mine, dalej: dymki[i - 1]?.mine === s.mine}">
               <p>{{ s.text }}</p>
               <small v-if="dymki[i + 1]?.mine !== s.mine" class="liczba">{{ kiedy(s.at) }}</small>
             </li>
-            <li v-if="!dymki.length" class="pusto">Pierwsza wiadomość jest najtrudniejsza. „Hej” wystarczy.</li>
+            <li v-if="!dymki.length" class="pusto">{{ tr('Pierwsza wiadomość jest najtrudniejsza. „Hej” wystarczy.') }}</li>
           </ul>
           <form class="pisanie" @submit.prevent="wyslij">
             <input
@@ -286,27 +309,27 @@ const tytul = computed(() => {
               class="pole"
               data-start
               :maxlength="SMS_LENGTH"
-              placeholder="Wiadomość"
-              aria-label="Wiadomość"
+              :placeholder="tr('Wiadomość')"
+              :aria-label="tr('Wiadomość')"
               autocomplete="off"
               enterkeyhint="send"
               @keydown.stop
               @keydown.esc="pole?.blur()"
             />
-            <button type="submit" class="guzik pelny" aria-label="Wyślij" :disabled="!tekst.trim()"><Ikona znak="wyslij" /></button>
+            <button type="submit" class="guzik pelny" :aria-label="tr('Wyślij')" :disabled="!tekst.trim()"><Ikona znak="wyslij" /></button>
           </form>
         </template>
 
         <!-- Znajomi -->
         <div v-else-if="ekran === 'znajomi'" class="ekran przewijane">
           <template v-if="stan?.asks.length">
-            <h3>Chcą się wymienić numerem</h3>
+            <h3>{{ tr('Chcą się wymienić numerem') }}</h3>
             <ul>
               <li v-for="z in stan.asks" :key="z.id" class="osoba prosi">
                 <Twarz :look="z.look" :kolor="kolorZnajomego(z.id)" />
                 <strong>{{ z.name }}</strong>
-                <button type="button" class="guzik pelny" @click="act({t: 'przyjmij', player: z.id, ok: true})">Zapisz</button>
-                <button type="button" class="guzik" aria-label="Odrzuć" @click="act({t: 'przyjmij', player: z.id, ok: false})">
+                <button type="button" class="guzik pelny" @click="act({t: 'przyjmij', player: z.id, ok: true})">{{ tr('Zapisz') }}</button>
+                <button type="button" class="guzik" :aria-label="tr('Odrzuć')" @click="act({t: 'przyjmij', player: z.id, ok: false})">
                   <Ikona znak="zamknij" />
                 </button>
               </li>
@@ -319,22 +342,22 @@ const tytul = computed(() => {
                 <span class="kto"
                   ><strong>{{ z.name }}</strong>
                   <span v-if="z.shelf?.length" class="gablota">
-                    <Rzecz v-for="r in z.shelf.slice(0, 5)" :id="r" :key="r" :wys="32" :opis="ITEMS.get(r)?.name" />
+                    <Rzecz v-for="r in z.shelf.slice(0, 5)" :id="r" :key="r" :wys="32" :opis="tr(ITEMS.get(r)?.name ?? '')" />
                     <b v-if="z.shelf.length > 5">+{{ z.shelf.length - 5 }}</b>
                   </span>
-                  <span v-else class="skrot">{{ z.online ? 'w grze' : 'poza grą' }}</span></span
+                  <span v-else class="skrot">{{ z.online ? tr('w grze') : tr('poza grą') }}</span></span
                 >
                 <Ikona znak="dalej" />
               </button>
             </li>
           </ul>
-          <p v-if="!znajomi.length" class="pusto">Pusto. Numerami wymieniają się tylko osoby, które stoją obok siebie.</p>
+          <p v-if="!znajomi.length" class="pusto">{{ tr('Pusto. Numerami wymieniają się tylko osoby, które stoją obok siebie.') }}</p>
           <template v-if="stan?.blocked.length">
-            <h3>Zablokowane</h3>
+            <h3>{{ tr('Zablokowane') }}</h3>
             <ul>
               <li v-for="z in stan.blocked" :key="z.id" class="osoba">
                 <Twarz :look="z.look" kolor="#9aa3b5" /> <strong>{{ z.name }}</strong>
-                <button type="button" class="guzik" @click="act({t: 'zablokuj', player: z.id, on: false})">Odblokuj</button>
+                <button type="button" class="guzik" @click="act({t: 'zablokuj', player: z.id, on: false})">{{ tr('Odblokuj') }}</button>
               </li>
             </ul>
           </template>
@@ -346,13 +369,13 @@ const tytul = computed(() => {
             <button type="button" class="osoba" :data-start="i === 0 || undefined" @click="wejdz(s.id)">
               <span class="szyld"><Ikona znak="sklep" /></span>
               <span class="kto"
-                ><strong>{{ s.name }}</strong>
-                <span class="skrot">{{ ile(s.far, 'pole', 'pola', 'pól') }} stąd</span></span
+                ><strong>{{ say(s.name) }}</strong>
+                <span class="skrot">{{ tr('{n} {n|pole|pola|pól} stąd', {n: s.far}) }}</span></span
               >
               <Ikona znak="dalej" />
             </button>
           </li>
-          <li v-if="!stan?.shops.length" class="pusto">Zamawia się ze sklepów, w których już się było. Zajrzyj do jakiegoś.</li>
+          <li v-if="!stan?.shops.length" class="pusto">{{ tr('Zamawia się ze sklepów, w których już się było. Zajrzyj do jakiegoś.') }}</li>
         </ul>
 
         <!-- Jeden sklep -->
@@ -366,27 +389,35 @@ const tytul = computed(() => {
                 :class="{zamkniete: (i.level ?? 1) > (ui.me?.level ?? 1)}"
                 @click="wybrana = i.id"
               >
-                <Rzecz :id="i.id" :wys="66" /> <strong>{{ i.name }}</strong>
+                <Rzecz :id="i.id" :wys="66" /> <strong>{{ tr(i.name) }}</strong>
                 <span class="liczba">{{ kwota(i.price) }}</span>
               </button>
             </li>
-            <li v-if="!polka.length" class="pusto">Wszystko stąd już masz. Gratulacje dla portfela.</li>
+            <li v-if="!polka.length" class="pusto">{{ tr('Wszystko stąd już masz. Gratulacje dla portfela.') }}</li>
           </ul>
           <div v-if="rzecz" class="zamowienie">
-            <p v-if="!adres" class="uwaga"><Ikona znak="dom" /> Kurier nie ma dokąd jechać. Kup najpierw jakiś budynek.</p>
+            <p v-if="!adres" class="uwaga"><Ikona znak="dom" /> {{ tr('Kurier nie ma dokąd jechać. Kup najpierw jakiś budynek.') }}</p>
             <template v-else-if="kurs">
               <label v-if="(stan?.homes.length ?? 0) > 1"
-                >Dokąd
+                >{{ tr('Dokąd') }}
                 <select v-model="dom" class="pole">
                   <option v-for="(h, i) in stan!.homes" :key="h.id" :value="i ? h.id : null">
-                    {{ h.name }}, {{ Math.round(Math.hypot(h.x - (ui.me?.x ?? 0), h.y - (ui.me?.y ?? 0))) }} pól stąd
+                    {{ say(h.name) }},
+                    {{ tr('{n} {n|pole|pola|pól} stąd', {n: Math.round(Math.hypot(h.x - (ui.me?.x ?? 0), h.y - (ui.me?.y ?? 0)))}) }}
                   </option>
                 </select></label
               >
               <p class="kurs">
-                <span>Dostawa: <b class="liczba">{{ kwota(kurs.cena) }}</b></span> <span><Ikona znak="zegar" /> {{ czas(kurs.ms) }}</span>
+                <span
+                  ><Zdanie v-slot="{t}" :t="tr('Dostawa: [{cena}]', {cena: kwota(kurs.cena)})"><b class="liczba">{{ t }}</b></Zdanie></span
+                > <span><Ikona znak="zegar" /> {{ czas(kurs.ms) }}</span>
               </p>
-              <Bilet :opis="`Zamów: ${rzecz.name}`" :cena="rzecz.price + kurs.cena" :poziom="rzecz.level" @kup="zamow" />
+              <Bilet
+                :opis="tr('Zamów: {nazwa}', {nazwa: msg(rzecz.name)})"
+                :cena="rzecz.price + kurs.cena"
+                :poziom="rzecz.level"
+                @kup="zamow"
+              />
             </template>
           </div>
         </template>
@@ -396,31 +427,31 @@ const tytul = computed(() => {
           <li v-for="d in stan?.deliveries" :key="d.id" class="paczka">
             <Rzecz :id="d.item" :wys="66" />
             <div class="kto">
-              <strong>{{ ITEMS.get(d.item)?.name }}<template v-if="d.count > 1">, {{ d.count }} szt.</template></strong>
-              <span class="skrot"
-                >{{ OPIS[d.state] }}<template v-if="d.state !== 'czeka'">, około {{ czas(d.arrives - teraz) }}</template></span
-              >
+              <strong>{{ paczka(d) }}</strong>
+              <span class="skrot">{{
+                d.state === 'czeka' ? OPIS.czeka : tr('{stan}, około {czas}', {stan: OPIS[d.state], czas: czas(d.arrives - teraz)})
+              }}</span>
               <span class="etapy" aria-hidden="true"
                 ><i v-for="(e, i) in ETAPY" :key="e" :class="{jest: ETAPY.indexOf(d.state) >= i}"
               /></span>
-              <span class="skrot">{{ d.toName }}</span>
+              <span class="skrot">{{ say(d.toName) }}</span>
             </div>
-            <button type="button" class="guzik" aria-label="Pokaż, gdzie" @click="(openPanel(null), actions.lookAt(d.x, d.y))">
+            <button type="button" class="guzik" :aria-label="tr('Pokaż, gdzie')" @click="(openPanel(null), actions.lookAt(d.x, d.y))">
               <Ikona znak="oko" />
             </button>
           </li>
-          <li v-if="!stan?.deliveries.length" class="pusto">Nic nie jedzie. Kurier gra w karty z listonoszem.</li>
+          <li v-if="!stan?.deliveries.length" class="pusto">{{ tr('Nic nie jedzie. Kurier gra w karty z listonoszem.') }}</li>
         </ul>
       </template>
 
-      <nav class="klawisze" aria-label="Telefon">
-        <button type="button" aria-label="Wstecz" :disabled="!mam || ekran === 'pulpit'" @click="ekran = WSTECZ[ekran]">
+      <nav class="klawisze" :aria-label="tr('Telefon')">
+        <button type="button" :aria-label="tr('Wstecz')" :disabled="!mam || ekran === 'pulpit'" @click="ekran = WSTECZ[ekran]">
           <Ikona znak="wstecz" />
         </button>
-        <button type="button" aria-label="Pulpit" :disabled="!mam || ekran === 'pulpit'" @click="ekran = 'pulpit'">
+        <button type="button" :aria-label="tr('Pulpit')" :disabled="!mam || ekran === 'pulpit'" @click="ekran = 'pulpit'">
           <Ikona znak="dom" />
         </button>
-        <button type="button" aria-label="Schowaj telefon" @click="openPanel(null)"><Ikona znak="zamknij" /></button>
+        <button type="button" :aria-label="tr('Schowaj telefon')" @click="openPanel(null)"><Ikona znak="zamknij" /></button>
       </nav>
     </div>
   </section>

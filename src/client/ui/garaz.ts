@@ -1,9 +1,10 @@
 import {onBeforeUnmount, onMounted, ref, type Ref} from 'vue'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import type {AutoInfo} from '../../shared/protocol.ts'
 import {PICK_MS} from '../../shared/jazda.ts'
 import {act, ui, wheel} from '../state.ts'
 import {world} from '../world.ts'
-import {kat, liczba} from './slowa.ts'
+import {kat} from './slowa.ts'
 
 /**
  * Moje auta stoją po całym kraju, a przeglądarka zna tylko te z okolicy.
@@ -41,10 +42,14 @@ export function gdzieAuto(a: AutoInfo): {napis: string; kat: number; far: number
   const me = ui.me ?? {x, y}
   const [dx, dy] = [x - me.x, y - me.y]
   const far = Math.hypot(dx, dy)
-  return {far, kat: kat(dx, dy), napis: far < 2 ? 'tuż obok' : far >= 100 ? `${liczba(far / 100)} km stąd` : `${liczba(far) + '0'} m stąd`}
+  const napis =
+    far < 2 ? tr('tuż obok') : far >= 100 ? tr('{n} km stąd', {n: Math.round(far / 100)}) : tr('{n} m stąd', {n: Math.round(far) * 10})
+  return {far, kat: kat(dx, dy), napis}
 }
 
 export function kierowca(a: AutoInfo): string | null {
   if (a.driver?.kind !== 'gracz') return null
-  return a.driver.id === ui.me?.id ? 'Siedzisz w nim' : `Jedzie nim ${world.players.get(a.driver.id)?.info.name ?? 'ktoś obcy'}`
+  if (a.driver.id === ui.me?.id) return tr('Siedzisz w nim')
+  const kto = world.players.get(a.driver.id)?.info.name
+  return kto ? tr('Jedzie nim {kto}', {kto}) : tr('Jedzie nim ktoś obcy')
 }

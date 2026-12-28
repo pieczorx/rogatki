@@ -2,6 +2,7 @@
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import type {Vehicle} from '../../../shared/catalog/types.ts'
 import {VEHICLE_LIST, vehicle} from '../../../shared/catalog/vehicles.ts'
+import {tr} from '../../../shared/i18n/tlumacz.ts'
 import type {TrainInfo} from '../../../shared/protocol.ts'
 import {ui} from '../../state.ts'
 import {world} from '../../world.ts'
@@ -21,18 +22,18 @@ const tramwaje = computed(() => stacja.value?.layer === 'tram')
 
 type Dzial = 'zespol' | 'lokomotywa' | 'wagon' | 'towarowy'
 const DZIALY: readonly (readonly [Dzial, string])[] = [
-  ['zespol', 'Składy'],
-  ['lokomotywa', 'Lokomotywy'],
-  ['wagon', 'Wagony'],
-  ['towarowy', 'Towarowe']
+  ['zespol', tr('Składy')],
+  ['lokomotywa', tr('Lokomotywy')],
+  ['wagon', tr('Wagony')],
+  ['towarowy', tr('Towarowe')]
 ]
 const FIRMY: readonly (readonly [string, string])[] = [
   ['polregio', 'Polregio'],
-  ['regionalne', 'Regionalne'],
-  ['intercity', 'Dalekobieżne'],
-  ['muzeum', 'Muzeum'],
-  ['towarowe', 'Towarowe'],
-  ['', 'Wynalazki']
+  ['regionalne', tr('Regionalne')],
+  ['intercity', tr('Dalekobieżne')],
+  ['muzeum', tr('Muzeum')],
+  ['towarowe', tr('Towarowe')],
+  ['', tr('Wynalazki')]
 ]
 
 const dzial = ref<Dzial>(sklepik.pociag === null ? 'zespol' : 'wagon')
@@ -49,7 +50,7 @@ const grupy = computed(() => {
   const kraj = new Map(zDzialu.value.map(v => [klucz(v), v.country ?? 'PL']))
   return [...sa]
     .sort((a, b) => Number(b === 'Łódź') - Number(a === 'Łódź') || Number(kraj.get(b) === 'PL') - Number(kraj.get(a) === 'PL'))
-    .map(id => ({id, nazwa: id}))
+    .map(id => ({id, nazwa: tr(id)}))
 })
 const lista = computed(() => {
   const kolej = new Map(grupy.value.map((g, i) => [g.id, i]))
@@ -109,16 +110,21 @@ const naStacji = computed((): TrainInfo[] => {
 </script>
 
 <template>
-  <Arkusz v-if="stacja" :tytul="tramwaje ? 'Tramwaje' : 'Kasa z taborem'" :podtytul="stacja.name">
+  <Arkusz v-if="stacja" :tytul="tramwaje ? tr('Tramwaje') : tr('Kasa z taborem')" :podtytul="stacja.name">
     <template #gora>
       <Okaz v-if="wybrany && !uklad.ciasno" :key="wybrany.id" :v="wybrany" :station="station" :moje="moje" :na-stacji="naStacji" />
-      <nav v-if="!tramwaje" class="zakladki dzialy" data-zakladki role="tablist" aria-label="Rodzaj taboru">
+      <nav v-if="!tramwaje" class="zakladki dzialy" data-zakladki role="tablist" :aria-label="tr('Rodzaj taboru')">
         <button v-for="[id, nazwa] in DZIALY" :key="id" type="button" role="tab" :aria-selected="dzial === id" @click="dzial = id">
           {{ nazwa }}
         </button>
       </nav>
-      <div v-if="grupy.length > 1" class="grupy" role="group" :aria-label="tramwaje ? 'Miasto' : 'Przewoźnik'">
-        <button type="button" :aria-pressed="grupa === null" @click="grupa = null">Wszystko</button>
+      <div
+        v-if="grupy.length > 1"
+        class="grupy"
+        role="group"
+        :aria-label="tramwaje ? tr('Miasto', undefined, 'tramwaje') : tr('Przewoźnik')"
+      >
+        <button type="button" :aria-pressed="grupa === null" @click="grupa = null">{{ tr('Wszystko') }}</button>
         <button v-for="g in grupy" :key="g.id" type="button" :aria-pressed="grupa === g.id" @click="grupa = g.id">{{ g.nazwa }}</button>
       </div>
     </template>
@@ -129,9 +135,9 @@ const naStacji = computed((): TrainInfo[] => {
         <li>
           <button type="button" class="karta" :class="{zamkniety: v.level > poziom}" :aria-pressed="wybrany?.id === v.id" @click="wskaz(v)">
             <Model :pojazd="v" :szer="172" :wys="66" przytnij />
-            <span class="nazwa">{{ v.name }}</span>
-            <span v-if="v.level > poziom" class="poziom"><Ikona znak="klodka" /> poz. {{ v.level }}</span>
-            <b v-else class="liczba" :class="{drogi: v.price > (ui.me?.money ?? 0)}">{{ v.price ? kwota(v.price) : 'gratis' }}</b>
+            <span class="nazwa">{{ tr(v.name) }}</span>
+            <span v-if="v.level > poziom" class="poziom"><Ikona znak="klodka" /> {{ tr('poz. {n}', {n: v.level}) }}</span>
+            <b v-else class="liczba" :class="{drogi: v.price > (ui.me?.money ?? 0)}">{{ v.price ? kwota(v.price) : tr('gratis') }}</b>
           </button>
         </li>
         <li v-if="uklad.ciasno && wybrany?.id === v.id" class="caly">

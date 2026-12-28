@@ -3,6 +3,7 @@ import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {BUILD_RANGE, MAX_MARGIN, REFUND} from '../../../shared/balance.ts'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {fullIncome, tradeOf} from '../../../shared/czynsz.ts'
+import {locale, tr} from '../../../shared/i18n/tlumacz.ts'
 import type {BuildingDetails} from '../../../shared/protocol.ts'
 import {plotAt} from '../../../shared/ziemia.ts'
 import {lackOf} from '../../plany/budynki.ts'
@@ -13,11 +14,12 @@ import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
 import Bryla from '../Bryla.vue'
 import type {NazwaBryly} from '../bryly.ts'
-import {brakiSlownie} from '../budynki.ts'
+import {brakiSlownie, zarobekZl} from '../budynki.ts'
 import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
-import {ile, kwota, liczba, odmien} from '../slowa.ts'
+import {kwota} from '../slowa.ts'
 import {uklad} from '../uklad.ts'
+import Zdanie from '../Zdanie.ts'
 
 const props = defineProps<{id: number}>()
 
@@ -52,7 +54,6 @@ const daleko = computed(() => {
   const {x, y} = ui.me ?? {x: 0, y: 0}
   return b.value !== undefined && Math.hypot(b.value.x - x, b.value.y - y) > BUILD_RANGE - 6
 })
-const naMinute = (n: number): string => `${n.toLocaleString('pl-PL', {maximumFractionDigits: n < 10 ? 1 : 0})} zł`
 const pelny = computed(() => (typ.value ? fullIncome(typ.value) * (d.value?.appeal ?? 1) : 0))
 
 /** Co w okolicy podnosi czynsz: to, co jest, świeci, a to, czego nie ma, podpowiada następny ruch */
@@ -60,21 +61,21 @@ const okolica = computed((): {id: NazwaBryly; nazwa: string; jest: boolean}[] =>
   const o = d.value?.around
   if (!o) return []
   return [
-    {id: 'nastroj', nazwa: 'park', jest: o.park},
-    {id: 'sklep', nazwa: 'sklep', jest: o.sklep},
-    {id: 'stacja', nazwa: 'stacja', jest: o.stacja},
-    {id: 'kurort', nazwa: 'cud', jest: o.cud}
+    {id: 'nastroj', nazwa: tr('park'), jest: o.park},
+    {id: 'sklep', nazwa: tr('sklep'), jest: o.sklep},
+    {id: 'stacja', nazwa: tr('stacja'), jest: o.stacja},
+    {id: 'kurort', nazwa: tr('cud'), jest: o.cud}
   ]
 })
 const rada = computed(() => {
   const i = d.value
   if (!i || !typ.value || !moj.value || !tradeOf(typ.value)) return null
-  if (typ.value.housing && i.people < i.room * 0.5) return 'Pokoje czekają na ludzi. Najszybciej dowozi ich pociąg.'
-  if (!typ.value.housing && i.income < pelny.value * 0.5) return 'Za mało klientów w okolicy. Postaw obok domy albo przystanek.'
-  const brak = okolica.value.find(o => !o.jest)
-  return brak && brak.id !== 'kurort'
-    ? `${brak.nazwa === 'stacja' ? 'Stacja' : brak.nazwa === 'park' ? 'Park' : 'Sklep'} w pobliżu podniósłby czynsz.`
-    : null
+  if (typ.value.housing && i.people < i.room * 0.5) return tr('Pokoje czekają na ludzi. Najszybciej dowozi ich pociąg.')
+  if (!typ.value.housing && i.income < pelny.value * 0.5) return tr('Za mało klientów w okolicy. Postaw obok domy albo przystanek.')
+  const brak = okolica.value.find(o => !o.jest)?.id
+  if (brak === 'nastroj') return tr('Park w pobliżu podniósłby czynsz.')
+  if (brak === 'sklep') return tr('Sklep w pobliżu podniósłby czynsz.')
+  return brak === 'stacja' ? tr('Stacja w pobliżu podniosłaby czynsz.') : null
 })
 
 const marza = ref<number | null>(null)
@@ -103,19 +104,19 @@ async function zburz(): Promise<void> {
   await act({t: 'zburz-budynek', id: props.id})
 }
 const powodPrzebudowy = (to: string): string | undefined => {
-  if (daleko.value) return 'podejdź bliżej'
+  if (daleko.value) return tr('podejdź bliżej')
   const lack = lackOf(buildingType(to))
   return lack.length ? brakiSlownie(lack) : undefined
 }
 </script>
 
 <template>
-  <Arkusz v-if="d && typ" :tytul="typ.name" :podtytul="miejscowosc?.name">
+  <Arkusz v-if="d && typ" :tytul="tr(typ.name)" :podtytul="miejscowosc?.name">
     <template #gora>
       <div class="scena niebo">
         <Model :budynek="d.type" :szer="uklad.ciasno ? 220 : 300" :wys="uklad.ciasno ? 116 : 184" />
         <span class="wlasciciel szklo"
-          ><i :style="{background: ownerColor(d.owner)}" />{{ moj ? 'twój budynek' : d.ownerName || 'stoi od zawsze' }}</span
+          ><i :style="{background: ownerColor(d.owner)}" />{{ moj ? tr('twój budynek') : d.ownerName || tr('stoi od zawsze') }}</span
         >
       </div>
     </template>
@@ -125,40 +126,40 @@ const powodPrzebudowy = (to: string): string | undefined => {
         <li v-if="tradeOf(typ)">
           <Bryla znak="moneta" :wys="44" />
           <p>
-            <b class="liczba">{{ naMinute(d.income) }}</b> na minutę
-            <small v-if="pelny > d.income * 1.05">pełny da {{ naMinute(pelny) }}</small>
+            <Zdanie v-slot="{t}" :t="tr('[{ile}] na minutę', {ile: zarobekZl(d.income)})"><b class="liczba">{{ t }}</b></Zdanie>
+            <small v-if="pelny > d.income * 1.05">{{ tr('pełny da {ile}', {ile: zarobekZl(pelny)}) }}</small>
           </p>
         </li>
         <li v-if="d.room">
           <Bryla :znak="typ.housing ? 'ludzie' : 'praca'" :wys="44" />
           <p>
-            <b class="liczba">{{ liczba(d.people) }}</b> z {{ liczba(d.room) }}
+            <Zdanie v-slot="{t}" :t="tr('[{n}] z {z}', {n: Math.round(d.people), z: d.room})"><b class="liczba">{{ t }}</b></Zdanie>
             <small>{{
-              typ.housing
-                ? odmien(d.room, 'lokatora', 'lokatorów', 'lokatorów')
-                : odmien(d.room, 'pracownika', 'pracowników', 'pracowników')
+              typ.housing ? tr('{n|lokatora|lokatorów|lokatorów}', {n: d.room}) : tr('{n|pracownika|pracowników|pracowników}', {n: d.room})
             }}</small>
           </p>
         </li>
       </ul>
       <template v-if="tradeOf(typ)">
-        <ul class="okolica" aria-label="Okolica">
+        <ul class="okolica" :aria-label="tr('Okolica')">
           <li v-for="o in okolica" :key="o.id" :class="{brak: !o.jest}"><Bryla :znak="o.id" :wys="34" /> {{ o.nazwa }}</li>
         </ul>
-        <p class="cicho">Okolica mnoży zarobek razy {{ d.appeal.toLocaleString('pl-PL', {maximumFractionDigits: 2}) }}.</p>
+        <p class="cicho">
+          {{ tr('Okolica mnoży zarobek razy {ile}.', {ile: d.appeal.toLocaleString(locale(), {maximumFractionDigits: 2})}) }}
+        </p>
       </template>
       <p v-if="rada" class="rada plakat">{{ rada }}</p>
-      <p class="zart">{{ typ.joke }}</p>
+      <p class="zart">{{ tr(typ.joke) }}</p>
     </section>
 
     <template v-if="moj">
       <section v-if="d.upgrades.length" class="sekcja">
-        <h3>Przebudowa <small>lokatorzy zostają</small></h3>
+        <h3>{{ tr('Przebudowa') }} <small>{{ tr('lokatorzy zostają') }}</small></h3>
         <Bilet
           v-for="u in d.upgrades"
           :key="u.to"
           class="przebudowa"
-          :opis="buildingType(u.to).name"
+          :opis="tr(buildingType(u.to).name)"
           :cena="u.price"
           :poziom="buildingType(u.to).level"
           :powod="powodPrzebudowy(u.to)"
@@ -169,37 +170,38 @@ const powodPrzebudowy = (to: string): string | undefined => {
         </Bilet>
       </section>
       <section v-if="d.margin !== null" class="sekcja">
-        <h3>Twoja prowizja <span class="liczba procent">{{ Math.round(pokazana * 100) }}%</span></h3>
+        <h3>{{ tr('Twoja prowizja') }} <span class="liczba procent">{{ Math.round(pokazana * 100) }}%</span></h3>
         <input
           type="range"
           min="0"
           :max="MAX_MARGIN"
           step="0.01"
           :value="pokazana"
-          aria-label="Prowizja od każdego zakupu"
-          :aria-valuetext="`${Math.round(pokazana * 100)} procent`"
+          :aria-label="tr('Prowizja od każdego zakupu')"
+          :aria-valuetext="tr('{n} procent', {n: Math.round(pokazana * 100)})"
           @input="marza = Number(($event.target as HTMLInputElement).value)"
           @change="ustalMarze"
         />
-        <p class="cicho">Dolicza się do cen. Zbyt chciwy sklep klienci omijają.</p>
+        <p class="cicho">{{ tr('Dolicza się do cen. Zbyt chciwy sklep klienci omijają.') }}</p>
       </section>
       <section class="sekcja rzad">
         <button v-if="b" type="button" class="guzik" @click="openPanel({kind: 'dzialka', plot: plotAt(b.x, b.y)})">
-          <Ikona znak="granica" /> Działka i sprzedaż
+          <Ikona znak="granica" /> {{ tr('Działka i sprzedaż') }}
         </button>
         <button type="button" class="guzik grozny" :class="{pelny: pewnie}" :disabled="daleko" @click="zburz">
-          <Ikona znak="burz" /> {{ pewnie ? 'Na pewno?' : `Zburz, zwrot ${kwota((typ.price ?? 0) * REFUND)}` }}
+          <Ikona znak="burz" /> {{ pewnie ? tr('Na pewno?') : tr('Zburz, zwrot {cena}', {cena: kwota((typ.price ?? 0) * REFUND)}) }}
         </button>
       </section>
     </template>
     <section v-else-if="b" class="sekcja">
       <button type="button" class="guzik pelny" data-start @click="openPanel({kind: 'dzialka', plot: plotAt(b.x, b.y)})">
-        <Ikona znak="granica" /> Czyja to ziemia i za ile
+        <Ikona znak="granica" /> {{ tr('Czyja to ziemia i za ile') }}
       </button>
     </section>
     <section v-if="miejscowosc" class="sekcja">
       <button type="button" class="guzik" @click="openPanel({kind: 'miasto', id: miejscowosc.id})">
-        <Ikona znak="miasto" /> {{ miejscowosc.name }}, {{ ile(miejscowosc.population, 'mieszkaniec', 'mieszkańców', 'mieszkańców') }}
+        <Ikona znak="miasto" />
+        {{ tr('{miasto}, {n} {n|mieszkaniec|mieszkańców|mieszkańców}', {miasto: miejscowosc.name, n: Math.round(miejscowosc.population)}) }}
       </button>
     </section>
   </Arkusz>

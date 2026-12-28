@@ -2,6 +2,7 @@
 import {computed, ref} from 'vue'
 import type {Vehicle} from '../../../shared/catalog/types.ts'
 import {vehicle} from '../../../shared/catalog/vehicles.ts'
+import {locale, tr} from '../../../shared/i18n/tlumacz.ts'
 import type {TrainInfo} from '../../../shared/protocol.ts'
 import {act, openPanel} from '../../state.ts'
 import {world} from '../../world.ts'
@@ -10,7 +11,7 @@ import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
 import Pasek from '../Pasek.vue'
 import {sklepik} from '../sklepik.ts'
-import {ile, naKmh} from '../slowa.ts'
+import {naKmh} from '../slowa.ts'
 import {uklad} from '../uklad.ts'
 
 /** Na niskim ekranie zdjęcie ustępuje liście, bo inaczej widać z niej jeden rząd */
@@ -30,9 +31,9 @@ const cel = computed(() => props.naStacji.find(t => t.id === celId.value) ?? pro
 const uciag = (t: TrainInfo): {jest: number; maks: number} => ({jest: t.cars.length - 1, maks: vehicle(t.cars[0]!.type).pull})
 const powod = computed(() => {
   if (!wagon.value) return undefined
-  if (!cel.value) return 'żaden twój pociąg tu nie stoi'
+  if (!cel.value) return tr('żaden twój pociąg tu nie stoi')
   const {jest, maks} = uciag(cel.value)
-  return maks === 0 ? 'ten pojazd nie ciągnie wagonów' : jest >= maks ? 'ten skład nie uciągnie więcej' : undefined
+  return maks === 0 ? tr('ten pojazd nie ciągnie wagonów') : jest >= maks ? tr('ten skład nie uciągnie więcej') : undefined
 })
 const bezDrutu = computed(() => {
   const s = world.stations.get(props.station)
@@ -40,24 +41,25 @@ const bezDrutu = computed(() => {
 })
 
 const KRAJE: Record<string, string> = {
-  CZ: 'Czechy',
-  SK: 'Słowacja',
-  DE: 'Niemcy',
-  UA: 'Ukraina',
-  PT: 'Portugalia',
-  IT: 'Włochy',
-  AU: 'Australia',
-  US: 'USA',
-  TR: 'Turcja',
-  HU: 'Węgry',
-  AT: 'Austria',
-  GB: 'Wielka Brytania',
-  HK: 'Hongkong',
-  FI: 'Finlandia'
+  CZ: tr('Czechy'),
+  SK: tr('Słowacja'),
+  DE: tr('Niemcy'),
+  UA: tr('Ukraina'),
+  PT: tr('Portugalia'),
+  IT: tr('Włochy'),
+  AU: tr('Australia'),
+  US: tr('USA'),
+  TR: tr('Turcja'),
+  HU: tr('Węgry'),
+  AT: tr('Austria'),
+  GB: tr('Wielka Brytania'),
+  HK: tr('Hongkong'),
+  FI: tr('Finlandia')
 }
 const skad = computed(() => {
   const {model, city, country} = props.v
-  return [model ?? 'Istnieje tylko w Rogatkach', city !== 'Rogatki' && city, country && KRAJE[country]].filter(Boolean).join(', ')
+  const miasto = city && city !== 'Rogatki' && tr(city)
+  return [model ? tr(model) : tr('Istnieje tylko w Rogatkach'), miasto, country && KRAJE[country]].filter(Boolean).join(', ')
 })
 
 const czeka = ref(false)
@@ -77,42 +79,42 @@ async function kup(): Promise<void> {
 <template>
   <section class="okaz">
     <div class="wystawa niebo">
-      <Model :pojazd="v" :szer="uklad.ciasno ? 330 : 396" :wys="uklad.ciasno ? 100 : niski ? 112 : 150" :opis="v.name" />
+      <Model :pojazd="v" :szer="uklad.ciasno ? 330 : 396" :wys="uklad.ciasno ? 100 : niski ? 112 : 150" :opis="tr(v.name)" />
     </div>
     <!-- Na telefonie okaz rozwija się pod wierszem, który już ma nazwę i model -->
-    <h3 v-if="!uklad.ciasno">{{ v.name }}</h3>
+    <h3 v-if="!uklad.ciasno">{{ tr(v.name) }}</h3>
     <p v-if="!uklad.ciasno || skad !== v.model" class="skad">{{ skad }}</p>
-    <p class="zart">{{ v.joke }}</p>
+    <p class="zart">{{ tr(v.joke) }}</p>
     <div class="paski">
-      <Pasek nazwa="Prędkość" :ile="v.speed" :maks="22" :moj="najlepszy(m => m.speed)" :napis="`${naKmh(v.speed)} km/h`" />
+      <Pasek :nazwa="tr('Prędkość')" :ile="v.speed" :maks="22" :moj="najlepszy(m => m.speed)" :napis="`${naKmh(v.speed)} km/h`" />
       <Pasek
         v-if="v.seats"
-        nazwa="Miejsca"
+        :nazwa="tr('Miejsca', undefined, 'siedzące')"
         :ile="v.seats"
         :maks="60"
         :moj="najlepszy(m => m.seats)"
-        :napis="ile(v.seats, 'osoba', 'osoby', 'osób')"
+        :napis="tr('{n} {n|osoba|osoby|osób}', {n: v.seats})"
       />
-      <Pasek v-if="v.cargo" nazwa="Ładunek" :ile="v.cargo" :maks="60" :napis="ile(v.cargo, 'sztuka', 'sztuki', 'sztuk')" />
+      <Pasek v-if="v.cargo" :nazwa="tr('Ładunek')" :ile="v.cargo" :maks="60" :napis="tr('{n} {n|sztuka|sztuki|sztuk}', {n: v.cargo})" />
       <Pasek
         v-if="v.seats"
-        nazwa="Wygoda"
+        :nazwa="tr('Wygoda')"
         :ile="v.comfort"
         :maks="2"
         :moj="najlepszy(m => m.comfort)"
-        :napis="`bilet ×${v.comfort.toLocaleString('pl-PL')}`"
+        :napis="tr('bilet ×{ile}', {ile: v.comfort.toLocaleString(locale())})"
       />
       <Pasek
         v-if="v.class === 'lokomotywa'"
-        nazwa="Uciąg"
+        :nazwa="tr('Uciąg')"
         :ile="v.pull"
         :maks="12"
         :moj="najlepszy(m => m.pull)"
-        :napis="ile(v.pull, 'wagon', 'wagony', 'wagonów')"
+        :napis="tr('{n} {n|wagon|wagony|wagonów}', {n: v.pull})"
       />
     </div>
-    <p v-if="bezDrutu" class="uwaga"><Ikona znak="trakcja" /> Jeździ pod drutem, a na tej stacji go nie ma</p>
-    <div v-if="wagon && naStacji.length > 1" class="rzad cele" role="group" aria-label="Do którego pociągu">
+    <p v-if="bezDrutu" class="uwaga"><Ikona znak="trakcja" /> {{ tr('Jeździ pod drutem, a na tej stacji go nie ma') }}</p>
+    <div v-if="wagon && naStacji.length > 1" class="rzad cele" role="group" :aria-label="tr('Do którego pociągu')">
       <button
         v-for="t in naStacji"
         :key="t.id"
@@ -127,7 +129,7 @@ async function kup(): Promise<void> {
     </div>
     <Bilet
       data-start
-      :opis="wagon ? (cel ? `Doczep: ${cel.name}` : 'Doczep wagon') : 'Kup i postaw na torze'"
+      :opis="wagon ? (cel ? tr('Doczep: {pociag}', {pociag: cel.name}) : tr('Doczep wagon')) : tr('Kup i postaw na torze')"
       :cena="v.price"
       :poziom="v.level"
       :powod="powod"

@@ -3,6 +3,7 @@ import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 import {DAY_MS, hourAt, SEASON_MS, SEASON_NAMES, type Season, WEATHER_NAMES, yearAt} from '../../../shared/climate.ts'
 import {EVENTS, planFor, weatherNow} from '../../../shared/events.ts'
 import {growsNow} from '../../../shared/finds.ts'
+import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {railState, troubleAt} from '../../../shared/seasons.ts'
 import {party} from '../../party.ts'
 import {actions, serverNow, ui} from '../../state.ts'
@@ -36,7 +37,9 @@ const plan = computed(() => {
 const trwa = computed(() => teraz.value >= plan.value.from)
 const minut = (ms: number): string => (ms < 60_000 ? `${Math.max(1, Math.ceil(ms / 1000))} s` : `${Math.ceil(ms / 60_000)} min`)
 const kiedy = computed(() =>
-  trwa.value ? `jeszcze ${minut(plan.value.until - teraz.value)}` : `za ${minut(plan.value.from - teraz.value)}`
+  trwa.value
+    ? tr('jeszcze {czas}', {czas: minut(plan.value.until - teraz.value)})
+    : tr('za {czas}', {czas: minut(plan.value.from - teraz.value)})
 )
 const gdzie = computed(() => (party.event?.id === plan.value.id ? party.event : null))
 /** Kometa i zamieć są wszędzie, więc nie ma dokąd patrzeć */
@@ -47,25 +50,25 @@ const prognoza = computed(() => {
   const start = Math.floor(teraz.value / (HOUR * 3)) * HOUR * 3
   return Array.from({length: 6}, (_, i) => {
     const t = i ? start + i * 3 * HOUR : teraz.value
-    return {t, h: i ? godzina(Math.round(hourAt(t))) : 'teraz', znak: weatherNow(t).kind, noc: hourAt(t) > 20.5 || hourAt(t) < 5}
+    return {t, h: i ? godzina(Math.round(hourAt(t))) : tr('teraz'), znak: weatherNow(t).kind, noc: hourAt(t) > 20.5 || hourAt(t) < 5}
   })
 })
 
 const TORY: Record<ReturnType<typeof troubleAt>, string> = {
-  brak: 'Tory wolne',
-  snieg: 'Śnieg na torach',
-  zamiec: 'Zamieć na torach',
-  stulecia: 'Tory pod zaspą',
-  liscie: 'Liście na torach',
-  'mokre-liscie': 'Mokre liście na torach',
-  upal: 'Szyny się rozszerzają'
+  brak: tr('Tory wolne'),
+  snieg: tr('Śnieg na torach'),
+  zamiec: tr('Zamieć na torach'),
+  stulecia: tr('Tory pod zaspą'),
+  liscie: tr('Liście na torach'),
+  'mokre-liscie': tr('Mokre liście na torach'),
+  upal: tr('Szyny się rozszerzają')
 }
 const tory = computed(() => {
   const klopot = troubleAt(teraz.value)
   const {speed, brake} = railState(klopot, false)
   const skutki = [
-    speed < 0.99 && `wolniej o ${Math.round((1 - speed) * 100)}%`,
-    brake < 0.95 && `hamowanie dłuższe o ${Math.round((1 / brake - 1) * 100)}%`
+    speed < 0.99 && tr('wolniej o {n}%', {n: Math.round((1 - speed) * 100)}),
+    brake < 0.95 && tr('hamowanie dłuższe o {n}%', {n: Math.round((1 / brake - 1) * 100)})
   ]
   return {klopot, opis: TORY[klopot], skutek: skutki.filter(Boolean).join(', ')}
 })
@@ -75,7 +78,7 @@ const KOLOR: Record<Season, string> = {wiosna: '#a9dc74', lato: '#ffd24a', jesie
 </script>
 
 <template>
-  <Arkusz :tytul="SEASON_NAMES[rok.season]" :podtytul="`Jeszcze ${zostalo}`">
+  <Arkusz :tytul="tr(SEASON_NAMES[rok.season])" :podtytul="tr('Jeszcze {czas}', {czas: zostalo})">
     <section class="sekcja">
       <ol class="rok" :style="{'--teraz': (doba - pierwszy + czesc) / 8}">
         <li
@@ -83,9 +86,9 @@ const KOLOR: Record<Season, string> = {wiosna: '#a9dc74', lato: '#ffd24a', jesie
           :key="d.nr"
           :class="{dzis: d.dzis, minal: d.minal && !d.dzis}"
           :style="{background: KOLOR[d.pora]}"
-          :title="EVENTS[d.plan.kind].name"
+          :title="tr(EVENTS[d.plan.kind].name)"
         >
-          <Ikona :znak="d.plan.kind" :opis="EVENTS[d.plan.kind].name" />
+          <Ikona :znak="d.plan.kind" :opis="tr(EVENTS[d.plan.kind].name)" />
         </li>
       </ol>
     </section>
@@ -93,11 +96,11 @@ const KOLOR: Record<Season, string> = {wiosna: '#a9dc74', lato: '#ffd24a', jesie
     <section class="sekcja wydarzenie" :class="{trwa}">
       <span class="znak sciete"><Ikona :znak="plan.kind" /></span>
       <div>
-        <h3>{{ EVENTS[plan.kind].name }} <span class="kiedy liczba">{{ kiedy }}</span></h3>
-        <p v-if="maMiejsce">{{ gdzie!.place }}. {{ EVENTS[plan.kind].what }}.</p>
-        <p v-else>{{ EVENTS[plan.kind].what }}.</p>
+        <h3>{{ tr(EVENTS[plan.kind].name) }} <span class="kiedy liczba">{{ kiedy }}</span></h3>
+        <p v-if="maMiejsce">{{ gdzie!.place }}. {{ tr(EVENTS[plan.kind].what) }}.</p>
+        <p v-else>{{ tr(EVENTS[plan.kind].what) }}.</p>
         <button v-if="maMiejsce && ui.me" type="button" class="guzik" data-start @click="actions.lookAt(gdzie!.x, gdzie!.y)">
-          <Ikona znak="oko" /> Pokaż
+          <Ikona znak="oko" /> {{ tr('Pokaż') }}
         </button>
       </div>
     </section>
@@ -106,7 +109,7 @@ const KOLOR: Record<Season, string> = {wiosna: '#a9dc74', lato: '#ffd24a', jesie
       <ol class="prognoza">
         <li v-for="p in prognoza" :key="p.t" :class="{noc: p.noc}">
           <span class="liczba">{{ p.h }}</span>
-          <Ikona :znak="p.znak === 'slonce' && p.noc ? 'ksiezyc' : p.znak" :opis="WEATHER_NAMES[p.znak]" />
+          <Ikona :znak="p.znak === 'slonce' && p.noc ? 'ksiezyc' : p.znak" :opis="tr(WEATHER_NAMES[p.znak])" />
         </li>
       </ol>
       <p class="tory" :class="{klopot: tory.klopot !== 'brak'}">
@@ -115,7 +118,7 @@ const KOLOR: Record<Season, string> = {wiosna: '#a9dc74', lato: '#ffd24a', jesie
     </section>
 
     <section v-if="rosnie.length" class="sekcja">
-      <h3>Do znalezienia</h3>
+      <h3>{{ tr('Do znalezienia') }}</h3>
       <div class="rosnie"><Skarb v-for="id in rosnie" :key="id" :find="id" :wys="54" /></div>
     </section>
   </Arkusz>

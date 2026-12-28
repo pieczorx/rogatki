@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 import {CHUNK, chunkOf, clamp, LIMIT} from '../../../shared/geo.ts'
+import {tr} from '../../../shared/i18n/tlumacz.ts'
 import type {TrainSummary} from '../../../shared/protocol.ts'
 import {actions} from '../../state.ts'
 import {world} from '../../world.ts'
@@ -8,7 +9,6 @@ import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
 import {atlas, type Kadr, naSwiat, rysujZnaki} from '../mapa.ts'
 import {mojeMiejsce, mojePociagi} from '../pamiec.ts'
-import {ile} from '../slowa.ts'
 import {rysujZnajomych} from '../znajomi.ts'
 
 const MIN = 0.25
@@ -150,8 +150,8 @@ const miasta = computed(() => {
 
 <template>
   <Arkusz
-    tytul="Mapa"
-    :podtytul="`${ile(world.explored.size, 'ułożona płytka', 'ułożone płytki', 'ułożonych płytek')}, reszta czeka na odkrycie`"
+    :tytul="tr('Mapa')"
+    :podtytul="tr('{n} {n|ułożona płytka|ułożone płytki|ułożonych płytek}, reszta czeka na odkrycie', {n: world.explored.size})"
     szeroki
     class="mapa"
   >
@@ -166,12 +166,12 @@ const miasta = computed(() => {
           @wheel.prevent="e => zbliz(Math.exp(-e.deltaY * 0.0016), lokalnie(e).x, lokalnie(e).y)"
         />
         <div class="lupa">
-          <button type="button" aria-label="Przybliż" @click="zbliz(1.6)"><Ikona znak="plus" /></button>
-          <button type="button" aria-label="Oddal" @click="zbliz(1 / 1.6)"><Ikona znak="minus" /></button>
-          <button type="button" aria-label="Pokaż, gdzie jestem" data-start @click="doMnie"><Ikona znak="strzalka" /></button>
+          <button type="button" :aria-label="tr('Przybliż')" @click="zbliz(1.6)"><Ikona znak="plus" /></button>
+          <button type="button" :aria-label="tr('Oddal')" @click="zbliz(1 / 1.6)"><Ikona znak="minus" /></button>
+          <button type="button" :aria-label="tr('Pokaż, gdzie jestem')" data-start @click="doMnie"><Ikona znak="strzalka" /></button>
         </div>
       </div>
-      <nav v-if="miasta.length" class="miasta" aria-label="Najbliższe miejscowości">
+      <nav v-if="miasta.length" class="miasta" :aria-label="tr('Najbliższe miejscowości')">
         <button v-for="{t, d} in miasta" :key="t.id" type="button" @click="idz(t.x, t.y)">
           {{ t.name }} <small class="liczba">{{ Math.round(d) }}</small>
         </button>

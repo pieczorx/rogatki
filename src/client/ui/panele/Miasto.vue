@@ -2,6 +2,7 @@
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 import {MAYOR_VALUE, WALK_TOWN} from '../../../shared/balance.ts'
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
+import {msg, tr} from '../../../shared/i18n/tlumacz.ts'
 import type {TownDetails} from '../../../shared/protocol.ts'
 import {ownerColor} from '../../render/town.ts'
 import {act, actions, openPanel, ui, useTool} from '../../state.ts'
@@ -13,8 +14,9 @@ import Ikona from '../Ikona.vue'
 import Obraz from '../Obraz.vue'
 import Scena from '../Scena.vue'
 import {panorama, skrzynia} from '../sceny.ts'
-import {DO_RANGI, ile, kwota, liczba, nastepnaRanga, odmien, rangaMiasta} from '../slowa.ts'
+import {DO_RANGI, kwota, liczba, nastepnaRanga, rangaMiasta} from '../slowa.ts'
 import Tor from '../Tor.vue'
+import Zdanie from '../Zdanie.ts'
 
 const props = defineProps<{id: number}>()
 
@@ -43,18 +45,31 @@ const hamulec = computed((): {ikona: NazwaBryly; tekst: string} | null => {
   const m = d.value
   if (!m) return null
   if (m.population >= m.housing * 0.97)
-    return {ikona: 'dom', tekst: 'Brakuje mieszkań. Nikt nie postawi ich sam, więc to robota dla ciebie.'}
+    return {ikona: 'dom', tekst: tr('Brakuje mieszkań. Nikt nie postawi ich sam, więc to robota dla ciebie.')}
   if (m.pace < 1)
     return {
       ikona: 'ludzie',
       tekst:
         m.population > WALK_TOWN
-          ? 'Piechotą już nikt tu nie idzie. Ludzi przywiezie pociąg.'
-          : 'Ludzie schodzą się powoli. Pociąg by przyspieszył.'
+          ? tr('Piechotą już nikt tu nie idzie. Ludzi przywiezie pociąg.')
+          : tr('Ludzie schodzą się powoli. Pociąg by przyspieszył.')
     }
-  if (m.jobs > 0 && m.staff < m.jobs * 0.6) return {ikona: 'praca', tekst: 'Fabryki czekają na ludzi. Dowieź pasażerów.'}
-  if (m.mood < 0.1) return {ikona: 'nastroj', tekst: 'Skwer albo park zatrzyma więcej przyjezdnych i podniesie czynsz.'}
+  if (m.jobs > 0 && m.staff < m.jobs * 0.6) return {ikona: 'praca', tekst: tr('Fabryki czekają na ludzi. Dowieź pasażerów.')}
+  if (m.mood < 0.1) return {ikona: 'nastroj', tekst: tr('Skwer albo park zatrzyma więcej przyjezdnych i podniesie czynsz.')}
   return null
+})
+const podpis = computed(() => {
+  const co = {ranga: msg(rangaMiasta(ludnosc.value))}
+  if (moje.value) return tr('{ranga}, twoje', co)
+  const kto = info.value?.ownerName
+  return kto ? tr('{ranga}, burmistrzuje {kto}', {...co, kto}) : tr('{ranga}, bez burmistrza', co)
+})
+const doRangi = computed(() => {
+  if (!ranga.value) return tr('Większej rangi już nie ma.')
+  const co = {ranga: msg(DO_RANGI[ranga.value.nazwa]!, undefined, 'do'), n: ranga.value.prog - ludnosc.value}
+  return naGodzine.value
+    ? tr('Do {ranga} brakuje {n} {n|osoby|osób|osób}, a przybywa {ile} {ile|osoba|osoby|osób} na godzinę.', {...co, ile: naGodzine.value})
+    : tr('Do {ranga} brakuje {n} {n|osoby|osób|osób}.', co)
 })
 const towary = computed(() =>
   (Object.entries(d.value?.stock ?? {}) as [Goods, number][]).filter(([, n]) => n >= 1).map(([g, n]) => ({g, n, ...GOODS[g]}))
@@ -76,25 +91,25 @@ const wskazniki = computed((): {id: NazwaBryly; nazwa: string; ile: string; slow
   return [
     {
       id: 'dom',
-      nazwa: 'Mieszkania',
-      ile: wolne ? liczba(wolne) : 'pełno',
-      slowo: wolne ? odmien(wolne, 'wolne', 'wolne', 'wolnych') : 'mieszkań brak',
+      nazwa: tr('Mieszkania'),
+      ile: wolne ? liczba(wolne) : tr('pełno'),
+      slowo: wolne ? tr('{n|wolne|wolne|wolnych}', {n: wolne}) : tr('mieszkań brak'),
       czesc: czesc(ludnosc.value, m.housing),
       zle: czesc(ludnosc.value, m.housing) >= 0.97
     },
     {
       id: 'praca',
-      nazwa: 'Praca',
-      ile: m.jobs ? (wakaty ? liczba(wakaty) : 'obsada') : 'brak',
-      slowo: m.jobs ? (wakaty ? odmien(wakaty, 'wakat', 'wakaty', 'wakatów') : 'w komplecie') : 'zakładów',
+      nazwa: tr('Praca'),
+      ile: m.jobs ? (wakaty ? liczba(wakaty) : tr('obsada')) : tr('brak', undefined, 'zakładów'),
+      slowo: m.jobs ? (wakaty ? tr('{n|wakat|wakaty|wakatów}', {n: wakaty}) : tr('w komplecie')) : tr('zakładów'),
       czesc: czesc(m.staff, m.jobs),
       zle: m.jobs > 0 && m.staff < m.jobs * 0.6
     },
     {
       id: 'nastroj',
-      nazwa: 'Nastrój',
+      nazwa: tr('Nastrój'),
       ile: `+${Math.round(m.mood * 100)}%`,
-      slowo: 'parki i usługi',
+      slowo: tr('parki i usługi'),
       czesc: Math.min(1, m.mood),
       zle: m.mood < 0.1
     }
@@ -107,27 +122,26 @@ const wskazniki = computed((): {id: NazwaBryly; nazwa: string; ile: string; slow
     v-if="info"
     rodzaj="miasto"
     :tytul="info.name"
-    :podtytul="`${rangaMiasta(ludnosc)}, ${moje ? 'twoje' : info.ownerName ? `burmistrzuje ${info.ownerName}` : 'bez burmistrza'}`"
+    :podtytul="podpis"
     :zmiana="moje ? 24 : undefined"
     @nazwij="name => act({t: 'nazwij-miasto', town: id, name})"
   >
     <template #gora>
       <Scena :klucz="`miasto:${id}:${rangaMiasta(ludnosc)}`" :ksztalt="kadr => panorama(ludnosc, id, kadr)" :wys="186">
         <p class="ludnosc szklo">
-          <b class="liczba">{{ liczba(ludnosc) }}</b> {{ odmien(ludnosc, 'mieszkaniec', 'mieszkańców', 'mieszkańców') }}
+          <Zdanie v-slot="{t}" :t="tr('[{n}] {n|mieszkaniec|mieszkańców|mieszkańców}', {n: ludnosc})"><b class="liczba">{{ t }}</b></Zdanie>
         </p>
       </Scena>
     </template>
 
     <section class="sekcja">
-      <template v-if="ranga">
-        <Tor :ile="ludnosc - ranga.od" :z="ranga.prog - ranga.od" :opis="`Droga do rangi ${ranga.nazwa}`" />
-        <p class="cicho">
-          Do {{ DO_RANGI[ranga.nazwa] }} brakuje {{ ile(ranga.prog - ludnosc, 'osoby', 'osób', 'osób')
-          }}<template v-if="naGodzine">, a przybywa {{ ile(naGodzine, 'osoba', 'osoby', 'osób') }} na godzinę</template>.
-        </p>
-      </template>
-      <p v-else class="cicho">Większej rangi już nie ma.</p>
+      <Tor
+        v-if="ranga"
+        :ile="ludnosc - ranga.od"
+        :z="ranga.prog - ranga.od"
+        :opis="tr('Droga do rangi {ranga}', {ranga: msg(ranga.nazwa)})"
+      />
+      <p class="cicho">{{ doRangi }}</p>
     </section>
 
     <section v-if="d" class="sekcja">
@@ -142,33 +156,38 @@ const wskazniki = computed((): {id: NazwaBryly; nazwa: string; ile: string; slow
       <p v-if="hamulec" class="rada plakat"><Bryla :znak="hamulec.ikona" :wys="46" /> {{ hamulec.tekst }}</p>
       <ul v-if="towary.length" class="towary">
         <li v-for="t in towary" :key="t.g">
-          <Obraz :klucz="`towar:${t.color}`" :ksztalt="() => skrzynia(t.color)" :szer="38" :wys="36" /> {{ t.name }}
+          <Obraz :klucz="`towar:${t.color}`" :ksztalt="() => skrzynia(t.color)" :szer="38" :wys="36" /> {{ tr(t.name) }}
           <b class="liczba">{{ liczba(t.n) }}</b>
         </li>
       </ul>
     </section>
 
     <section v-if="d" class="sekcja">
-      <h3>Kto tu rządzi</h3>
+      <h3>{{ tr('Kto tu rządzi') }}</h3>
       <ol v-if="udzialy.length" class="udzialy">
         <li v-for="(s, i) in udzialy" :key="s.id" :class="{ja: s.id === ui.me?.id}">
           <i :style="{background: ownerColor(s.id)}" />
-          <span>{{ s.id === ui.me?.id ? 'Ty' : s.name }}<small v-if="!i && info.owner === s.id"> burmistrz</small></span>
+          <span
+            >{{ s.id === ui.me?.id ? tr('Ty') : s.name }}<small v-if="!i && info.owner === s.id">{{ ` ${tr('burmistrz')}` }}</small></span
+          >
           <b class="liczba">{{ kwota(s.value) }}</b>
           <u :style="{'--czesc': s.value / najwiecej, background: ownerColor(s.id)}" />
         </li>
       </ol>
       <p class="cicho">
-        <template v-if="moje">Rządzisz, dopóki nikt nie ma tu więcej ziemi i domów.</template>
-        <template v-else>
-          Burmistrzem zostaje ten, czyja ziemia i domy są najwięcej warte. Brakuje ci {{ kwota(Math.max(1, doWladzy)) }}.
-        </template>
+        {{
+          moje
+            ? tr('Rządzisz, dopóki nikt nie ma tu więcej ziemi i domów.')
+            : tr('Burmistrzem zostaje ten, czyja ziemia i domy są najwięcej warte. Brakuje ci {cena}.', {
+                cena: kwota(Math.max(1, doWladzy))
+              })
+        }}
       </p>
       <div class="rzad">
         <button type="button" class="guzik pelny" data-start @click="openPanel({kind: 'budynki'})">
-          <Ikona znak="budynki" /> Postaw budynek
+          <Ikona znak="budynki" /> {{ tr('Postaw budynek') }}
         </button>
-        <button type="button" class="guzik" @click="useTool({kind: 'dzialka'})"><Ikona znak="granica" /> Kup ziemię</button>
+        <button type="button" class="guzik" @click="useTool({kind: 'dzialka'})"><Ikona znak="granica" /> {{ tr('Kup ziemię') }}</button>
       </div>
     </section>
   </Arkusz>

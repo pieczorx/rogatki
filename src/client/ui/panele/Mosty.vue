@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import {computed, ref} from 'vue'
 import {BRIDGE_LIST, type BridgeType, bridgeCost, type Carry, reaches} from '../../../shared/catalog/mosty.ts'
+import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {bridgePicture} from '../../render/models/mosty/index.ts'
 import {type BuildTool, type Span, ui, useTool} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
 import Obraz from '../Obraz.vue'
-import {kwota, liczba, odmien} from '../slowa.ts'
+import {kwota} from '../slowa.ts'
 
 const props = defineProps<{
   /** Rzeka, na której utknęła trasa */
@@ -16,9 +17,9 @@ const props = defineProps<{
 }>()
 
 const KTO: readonly {id: Carry; ikona: string; nazwa: string}[] = [
-  {id: 'pieszo', ikona: 'osoba', nazwa: 'Pieszo'},
-  {id: 'auto', ikona: 'auto', nazwa: 'Auto'},
-  {id: 'pociag', ikona: 'pociag', nazwa: 'Pociąg'}
+  {id: 'pieszo', ikona: 'osoba', nazwa: tr('Pieszo')},
+  {id: 'auto', ikona: 'auto', nazwa: tr('Auto', undefined, 'most')},
+  {id: 'pociag', ikona: 'pociag', nazwa: tr('Pociąg', undefined, 'most')}
 ]
 const NAJDALEJ = 9
 
@@ -36,25 +37,25 @@ const lista = computed(() =>
 )
 const ktory = (b: BridgeType): string => {
   const nazwy = KTO.filter(k => b.carries.includes(k.id)).map(k => k.nazwa.toLowerCase())
-  return nazwy.length ? `Utrzyma: ${nazwy.join(', ')}` : 'Nie utrzyma nikogo'
+  return nazwy.length ? tr('Utrzyma: {kto}', {kto: nazwy.join(', ')}) : tr('Nie utrzyma nikogo')
 }
 </script>
 
 <template>
   <Arkusz
-    tytul="Mosty"
-    :podtytul="span ? `Rzeka na ${span.n} ${odmien(span.n, 'pole', 'pola', 'pól')}: te sięgną` : 'Wybierz, a potem wskaż wodę'"
+    :tytul="tr('Mosty')"
+    :podtytul="span ? tr('Rzeka na {n} {n|pole|pola|pól}: te sięgną', {n: span.n}) : tr('Wybierz, a potem wskaż wodę')"
   >
     <template #gora>
-      <nav class="zakladki" data-zakladki role="tablist" aria-label="Kto ma przejechać">
-        <button type="button" role="tab" :aria-selected="kto === null" @click="kto = null">Wszystkie</button>
+      <nav class="zakladki" data-zakladki role="tablist" :aria-label="tr('Kto ma przejechać')">
+        <button type="button" role="tab" :aria-selected="kto === null" @click="kto = null">{{ tr('Wszystkie') }}</button>
         <button v-for="k in KTO" :key="k.id" type="button" role="tab" :aria-selected="kto === k.id" @click="kto = k.id">
           <Ikona :znak="k.ikona" /> {{ k.nazwa }}
         </button>
       </nav>
     </template>
     <section class="sekcja">
-      <p v-if="!lista.length" class="uwaga"><Ikona znak="woda" /> Nic nie sięgnie. Rzeka gdzieś jest węższa.</p>
+      <p v-if="!lista.length" class="uwaga"><Ikona znak="woda" /> {{ tr('Nic nie sięgnie. Rzeka gdzieś jest węższa.') }}</p>
       <ul>
         <li v-for="b in lista" :key="b.id">
           <button
@@ -67,22 +68,22 @@ const ktory = (b: BridgeType): string => {
           >
             <Obraz :klucz="`most ${b.id} ${dlugosc(b)}`" :ksztalt="() => bridgePicture(b.id, dlugosc(b))" :szer="396" :wys="150" />
             <span class="opis">
-              <strong>{{ b.name }}</strong>
+              <strong>{{ tr(b.name) }}</strong>
               <span class="dane">
                 <span class="kto" role="img" :aria-label="ktory(b)">
                   <Ikona v-for="k in KTO" :key="k.id" :znak="k.ikona" :class="{nie: !b.carries.includes(k.id)}" />
                 </span>
-                <span class="zasieg" role="img" :aria-label="`Sięga od ${b.min} do ${b.max} pól`">
+                <span class="zasieg" role="img" :aria-label="tr('Sięga od {min} do {max} pól', {min: b.min, max: b.max})">
                   <i v-for="i in NAJDALEJ" :key="i" :class="{tak: i >= b.min && i <= b.max, tu: i === span?.n}" />
                 </span>
               </span>
             </span>
-            <span v-if="b.level > poziom" class="poziom"><Ikona znak="klodka" /> poz. {{ b.level }}</span>
+            <span v-if="b.level > poziom" class="poziom"><Ikona znak="klodka" /> {{ tr('poz. {n}', {n: b.level}) }}</span>
             <span v-else class="cena liczba" :class="{drogi: span && cena(b) > kasa}">
-              {{ span ? kwota(cena(b)) : `od ${kwota(bridgeCost(b, b.min))}` }}
-              <small v-if="span && cena(b) > kasa" class="brak">brakuje {{ liczba(cena(b) - kasa) }}</small>
+              {{ span ? kwota(cena(b)) : tr('od {cena}', {cena: kwota(bridgeCost(b, b.min))}) }}
+              <small v-if="span && cena(b) > kasa" class="brak">{{ tr('brakuje {n}', {n: Math.round(cena(b) - kasa)}) }}</small>
             </span>
-            <em>{{ b.joke }}</em>
+            <em>{{ tr(b.joke) }}</em>
           </button>
         </li>
       </ul>

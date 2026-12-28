@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {type RoadType, ROADS} from '../../../shared/drogi.ts'
+import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {roadPicture} from '../../render/models/nawierzchnie.ts'
 import {ui, useTool} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
@@ -12,13 +13,13 @@ const NAJSZYBSZA = Math.max(...ROADS.map(r => r.limit))
 const lista = ROADS.toSorted((a, b) => a.level - b.level || a.limit - b.limit)
 const poziom = computed(() => ui.me?.level ?? 1)
 
-const TEMPO = ['wlecze się', 'telepie się', 'jedzie', 'śmiga', 'pędzi'] as const
+const TEMPO = [tr('Auto tu wlecze się'), tr('Auto tu telepie się'), tr('Auto tu jedzie'), tr('Auto tu śmiga'), tr('Auto tu pędzi')] as const
 const ile = (r: RoadType): number => (r.limit - 2) / (NAJSZYBSZA - 2)
 const slowo = (r: RoadType): string => TEMPO[Math.min(4, Math.floor(ile(r) * 5))]!
 </script>
 
 <template>
-  <Arkusz tytul="Drogi" podtytul="Po starej drodze: ulepszenie za dopłatą">
+  <Arkusz :tytul="tr('Drogi')" :podtytul="tr('Po starej drodze: ulepszenie za dopłatą')">
     <section class="sekcja">
       <ul>
         <li v-for="r in lista" :key="r.id">
@@ -32,15 +33,15 @@ const slowo = (r: RoadType): string => TEMPO[Math.min(4, Math.floor(ile(r) * 5))
           >
             <Obraz :klucz="`droga ${r.id}`" :ksztalt="() => roadPicture(r.id)" :szer="140" :wys="92" />
             <span class="nazwa">
-              <strong>{{ r.name }}</strong>
-              <span class="tempo" role="img" :aria-label="`Auto tu ${slowo(r)}`">
+              <strong>{{ tr(r.name) }}</strong>
+              <span class="tempo" role="img" :aria-label="slowo(r)">
                 <span class="tor"><i :style="{width: `${ile(r) * 100}%`}" /></span>
                 <Ikona znak="auto" :style="{left: `calc(${ile(r) * 100}% - ${ile(r) * 26}px)`}" />
               </span>
-              <em>{{ r.joke }}</em>
+              <em>{{ tr(r.joke) }}</em>
             </span>
-            <span v-if="r.level > poziom" class="poziom"><Ikona znak="klodka" /> poz. {{ r.level }}</span>
-            <span v-else class="cena liczba">{{ kwota(r.cost) }}<small>za pole</small></span>
+            <span v-if="r.level > poziom" class="poziom"><Ikona znak="klodka" /> {{ tr('poz. {n}', {n: r.level}) }}</span>
+            <span v-else class="cena liczba">{{ kwota(r.cost) }}<small>{{ tr('za pole') }}</small></span>
           </button>
         </li>
       </ul>

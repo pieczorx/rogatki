@@ -4,7 +4,8 @@ import {CUDA} from '../../shared/catalog/budynki/cuda.ts'
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {fullIncome} from '../../shared/czynsz.ts'
 import {REGION_GOODS} from '../../shared/handel.ts'
-import {liczba, odmien} from './slowa.ts'
+import {lang, locale, msg, number, tr} from '../../shared/i18n/tlumacz.ts'
+import {liczba} from './slowa.ts'
 
 export interface Polka {
   nazwa: string
@@ -19,59 +20,69 @@ const usluga = (nazwa: string, shelf: Shelf): Polka => ({nazwa, ma: b => b.shelf
 /** Budynków jest prawie trzysta: w dużych grupach leżą na półkach, żeby na telefonie nie przewijać ich bez końca */
 export const POLKI: Partial<Record<BuildingGroup, readonly Polka[]>> = {
   dom: [
-    {nazwa: 'Chaty', ma: b => b.level < 3},
-    {nazwa: 'Domki', ma: b => b.level > 2 && b.housing! < 20},
-    {nazwa: 'Kamienice i bloki', ma: b => b.level > 2 && b.housing! >= 20}
+    {nazwa: tr('Chaty'), ma: b => b.level < 3},
+    {nazwa: tr('Domki'), ma: b => b.level > 2 && b.housing! < 20},
+    {nazwa: tr('Kamienice i bloki'), ma: b => b.level > 2 && b.housing! >= 20}
   ],
   wiezowiec: [
-    {nazwa: 'Na jedno pole', ma: b => b.size === 1},
-    {nazwa: 'Dwa na dwa', ma: b => b.size === 2},
-    {nazwa: 'Olbrzymy', ma: b => b.size > 2}
+    {nazwa: tr('Na jedno pole'), ma: b => b.size === 1},
+    {nazwa: tr('Dwa na dwa'), ma: b => b.size === 2},
+    {nazwa: tr('Olbrzymy'), ma: b => b.size > 2}
   ],
-  uslugi: [usluga('Handel', 'handel'), usluga('Urzędy', 'urzedy'), usluga('Rozrywka', 'rozrywka'), usluga('Technika', 'technika')],
+  uslugi: [
+    usluga(tr('Handel'), 'handel'),
+    usluga(tr('Urzędy'), 'urzedy'),
+    usluga(tr('Rozrywka'), 'rozrywka'),
+    usluga(tr('Technika'), 'technika')
+  ],
   cud: [
-    {nazwa: 'Polska', ma: b => polska.has(b.id)},
-    {nazwa: 'Europa', ma: b => europa.has(b.id) && !polska.has(b.id)},
-    {nazwa: 'Świat', ma: b => !europa.has(b.id)}
+    {nazwa: tr('Polska'), ma: b => polska.has(b.id)},
+    {nazwa: tr('Europa'), ma: b => europa.has(b.id) && !polska.has(b.id)},
+    {nazwa: tr('Świat'), ma: b => !europa.has(b.id)}
   ],
   paliwo: [
-    {nazwa: 'Dystrybutory', ma: b => !!b.fuel},
-    {nazwa: 'Daszki', ma: b => !!b.plan},
-    {nazwa: 'Dodatki', ma: b => !b.fuel && !b.plan}
+    {nazwa: tr('Dystrybutory'), ma: b => !!b.fuel},
+    {nazwa: tr('Daszki'), ma: b => !!b.plan},
+    {nazwa: tr('Dodatki'), ma: b => !b.fuel && !b.plan}
   ]
 }
 
 const KRAINA = new Map(Object.entries(REGION_GOODS).map(([kraina, towar]) => [towar as Goods, BIOMES[kraina as BiomeId]]))
 const Z_FABRYKI: Partial<Record<Goods, string>> = {
-  meble: 'z fabryki mebli',
-  stal: 'z huty',
-  pierogi: 'z pierogarni',
-  bizuteria: 'od jubilera'
+  meble: tr('z fabryki mebli'),
+  stal: tr('z huty'),
+  pierogi: tr('z pierogarni'),
+  bizuteria: tr('od jubilera')
 }
 
-/** Skąd wziąć towar: z krainy, z fabryki albo ze złoża */
-export function skad(g: Goods): string {
+/** Skąd wziąć towar: z krainy, z fabryki albo ze złoża. `krotko` zostawia z krainy samą nazwę. */
+export function skad(g: Goods, krotko = false): string {
   const kraina = KRAINA.get(g)
-  return kraina ? `kraina: ${kraina}` : (Z_FABRYKI[g] ?? 'ze złoża')
+  if (!kraina) return Z_FABRYKI[g] ?? tr('ze złoża')
+  return krotko ? tr(kraina) : tr('kraina: {kraina}', {kraina: msg(kraina)})
 }
+/** Nazwa towaru w środku zdania */
+export const towarMalymi = (g: Goods): string => tr(GOODS[g].name).toLowerCase()
 
 export const brakiSlownie = (lack: readonly {goods: Goods; n: number}[]): string =>
-  `brakuje: ${lack.map(l => `${GOODS[l.goods].name.toLowerCase()} ${liczba(l.n)}`).join(', ')}`
+  tr('brakuje: {co}', {co: lack.map(l => `${towarMalymi(l.goods)} ${liczba(l.n)}`).join(', ')})
 
-export const zlNaMinute = (n: number): string => `${n.toLocaleString('pl-PL', {maximumFractionDigits: n < 10 ? 1 : 0})} zł/min`
+/** Drobny zarobek z ułamkiem, większy w pełnych złotych */
+export const zarobekZl = (n: number): string => `${number(lang(), n < 10 ? n : Math.round(n))} zł`
+export const zlNaMinute = (n: number): string => `${zarobekZl(n)}/min`
 
 /** Najważniejsze skutki budynku, najwyżej trzy, od pieniędzy */
 export function daje(b: BuildingType): string[] {
   const out: string[] = []
   const zarobek = fullIncome(b)
-  if (zarobek) out.push(`do ${zlNaMinute(zarobek)}`)
+  if (zarobek) out.push(tr('do {ile}', {ile: zlNaMinute(zarobek)}))
   if (b.makes) {
-    const zCzego = b.needs ? `${b.needs.map(g => GOODS[g].name.toLowerCase()).join(' i ')} → ` : ''
-    out.push(`${zCzego}${GOODS[b.makes].name.toLowerCase()}`)
+    const zCzego = b.needs ? `${new Intl.ListFormat(locale()).format(b.needs.map(towarMalymi))} → ` : ''
+    out.push(zCzego + towarMalymi(b.makes))
   }
-  if (b.housing) out.push(`${liczba(b.housing)} ${odmien(b.housing, 'lokator', 'lokatorów', 'lokatorów')}`)
-  if (b.visitors) out.push(`${b.visitors} gości/min`)
-  if (b.mood) out.push(`okolica +${Math.round(b.mood * 100)}%`)
-  if (b.jobs && !b.housing && !b.visitors) out.push(`${b.jobs} ${odmien(b.jobs, 'etat', 'etaty', 'etatów')}`)
+  if (b.housing) out.push(tr('{n} {n|lokator|lokatorów|lokatorów}', {n: b.housing}))
+  if (b.visitors) out.push(tr('{n} gości/min', {n: b.visitors}))
+  if (b.mood) out.push(tr('okolica +{n}%', {n: Math.round(b.mood * 100)}))
+  if (b.jobs && !b.housing && !b.visitors) out.push(tr('{n} {n|etat|etaty|etatów}', {n: b.jobs}))
   return out.slice(0, 3)
 }

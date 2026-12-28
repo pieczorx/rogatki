@@ -10,27 +10,28 @@ const pamiec = reactive({grupa: 'dom' as BuildingGroup | 'sklad', polki: {} as P
 import {computed, onMounted, useTemplateRef, watch} from 'vue'
 import {BUILDING_LIST, type BuildingType} from '../../../shared/catalog/buildings.ts'
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
+import {msg, tr} from '../../../shared/i18n/tlumacz.ts'
 import {plotLimit} from '../../../shared/ziemia.ts'
 import {lackOf} from '../../plany/budynki.ts'
 import {act, ui, useTool} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
-import {daje, POLKI, type Polka, skad} from '../budynki.ts'
+import {daje, POLKI, type Polka, skad, towarMalymi} from '../budynki.ts'
 import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
-import {ile, kwota, liczba} from '../slowa.ts'
+import {kwota, liczba} from '../slowa.ts'
 import {uklad} from '../uklad.ts'
 
 const GRUPY: readonly (readonly [BuildingGroup, string])[] = [
-  ['dom', 'Domy'],
-  ['wiezowiec', 'Wieżowce'],
-  ['sklep', 'Sklepy'],
-  ['uslugi', 'Usługi'],
-  ['cud', 'Cuda'],
-  ['kurort', 'Kurorty'],
-  ['paliwo', 'Paliwo'],
-  ['fabryka', 'Fabryki'],
-  ['wydobycie', 'Złoża']
+  ['dom', tr('Domy')],
+  ['wiezowiec', tr('Wieżowce')],
+  ['sklep', tr('Sklepy')],
+  ['uslugi', tr('Usługi')],
+  ['cud', tr('Cuda')],
+  ['kurort', tr('Kurorty')],
+  ['paliwo', tr('Paliwo')],
+  ['fabryka', tr('Fabryki')],
+  ['wydobycie', tr('Złoża')]
 ]
 const naSprzedaz = BUILDING_LIST.filter(b => b.price !== null).toSorted((a, b) => a.level - b.level || a.price! - b.price!)
 const grupy = GRUPY.filter(([id]) => naSprzedaz.some(b => b.group === id))
@@ -78,10 +79,10 @@ const powod = (b: BuildingType): string | undefined => {
   const [brak] = lackOf(b)
   if (!brak) return undefined
   // Na telefonie lista materiałów jest bez adresów, więc bilet mówi, po co jechać najpierw
-  return uklad.ciasno ? `${GOODS[brak.goods].name}: ${skad(brak.goods).replace('kraina: ', '')}` : 'najpierw zwieź materiały'
+  return uklad.ciasno ? `${tr(GOODS[brak.goods].name)}: ${skad(brak.goods, true)}` : tr('najpierw zwieź materiały')
 }
 const warunek = (b: BuildingType): string | null =>
-  b.nearWater ? 'Tylko nad jeziorem albo morzem.' : b.deposit ? `Tylko na złożu: ${GOODS[b.deposit].name.toLowerCase()}.` : null
+  b.nearWater ? tr('Tylko nad jeziorem albo morzem.') : b.deposit ? tr('Tylko na złożu: {co}.', {co: towarMalymi(b.deposit)}) : null
 
 const wez = (b: BuildingType): void => useTool({kind: 'budynek', type: b.id})
 function kliknij(b: BuildingType): void {
@@ -92,13 +93,17 @@ function kliknij(b: BuildingType): void {
 const zapasy = computed(() =>
   (Object.entries(ui.me?.depot ?? {}) as [Goods, number][]).filter(([, n]) => n >= 1).map(([g, n]) => ({g, n, ...GOODS[g]}))
 )
-const dzialki = computed(() => `Działki: ${ui.me?.plots ?? 0} z ${plotLimit(poziom.value)}`)
+const dzialki = computed(() => tr('Działki: {n} z {z}', {n: ui.me?.plots ?? 0, z: plotLimit(poziom.value)}))
+const etykieta = (b: BuildingType): string => {
+  const co = {nazwa: msg(b.name), cena: kwota(b.price!)}
+  return b.level > poziom.value ? tr('{nazwa}, {cena}, od poziomu {n}', {...co, n: b.level}) : tr('{nazwa}, {cena}', co)
+}
 </script>
 
 <template>
-  <Arkusz tytul="Budynki" :podtytul="dzialki" szeroki>
+  <Arkusz :tytul="tr('Budynki')" :podtytul="dzialki" szeroki>
     <template #gora>
-      <nav ref="pasek" class="zakladki" data-zakladki role="tablist" aria-label="Rodzaj budynku">
+      <nav ref="pasek" class="zakladki" data-zakladki role="tablist" :aria-label="tr('Rodzaj budynku')">
         <button
           v-for="[id, nazwa] in grupy"
           :key="id"
@@ -109,9 +114,11 @@ const dzialki = computed(() => `Działki: ${ui.me?.plots ?? 0} z ${plotLimit(poz
         >
           {{ nazwa }}
         </button>
-        <button type="button" role="tab" :aria-selected="pamiec.grupa === 'sklad'" @click="pamiec.grupa = 'sklad'">Skład</button>
+        <button type="button" role="tab" :aria-selected="pamiec.grupa === 'sklad'" @click="pamiec.grupa = 'sklad'">
+          {{ tr('Skład') }}
+        </button>
       </nav>
-      <div v-if="polki.length" class="wybor polki" role="group" aria-label="Półka">
+      <div v-if="polki.length" class="wybor polki" role="group" :aria-label="tr('Półka')">
         <button
           v-for="(p, i) in polki"
           :key="p.nazwa"
@@ -125,19 +132,21 @@ const dzialki = computed(() => `Działki: ${ui.me?.plots ?? 0} z ${plotLimit(poz
     </template>
 
     <section v-if="pamiec.grupa === 'sklad'" class="sekcja sklad">
-      <p>Na wielkie budowle trzeba zwieźć materiały. Leżą tutaj i można z nich budować wszędzie.</p>
+      <p>{{ tr('Na wielkie budowle trzeba zwieźć materiały. Leżą tutaj i można z nich budować wszędzie.') }}</p>
       <ul v-if="zapasy.length" class="zapasy">
         <li v-for="z in zapasy" :key="z.g">
           <i :style="{background: z.color}" />
-          <span>{{ z.name }} <small>{{ skad(z.g) }}</small></span>
+          <span>{{ tr(z.name) }} <small>{{ skad(z.g) }}</small></span>
           <b class="liczba">{{ liczba(z.n) }}</b>
         </li>
       </ul>
-      <p v-else class="cicho">Na razie pusto. Nawet mysz się wyprowadziła.</p>
-      <h3>Co robią twoje pociągi z towarem</h3>
-      <div class="wybor" role="group" aria-label="Co robią twoje pociągi z towarem">
-        <button type="button" :aria-pressed="!ui.me?.hoard" @click="act({t: 'sklad-z-kolei', on: false})">Sprzedają na stacji</button>
-        <button type="button" :aria-pressed="ui.me?.hoard" @click="act({t: 'sklad-z-kolei', on: true})">Zwożą do składu</button>
+      <p v-else class="cicho">{{ tr('Na razie pusto. Nawet mysz się wyprowadziła.') }}</p>
+      <h3>{{ tr('Co robią twoje pociągi z towarem') }}</h3>
+      <div class="wybor" role="group" :aria-label="tr('Co robią twoje pociągi z towarem')">
+        <button type="button" :aria-pressed="!ui.me?.hoard" @click="act({t: 'sklad-z-kolei', on: false})">
+          {{ tr('Sprzedają na stacji') }}
+        </button>
+        <button type="button" :aria-pressed="ui.me?.hoard" @click="act({t: 'sklad-z-kolei', on: true})">{{ tr('Zwożą do składu') }}</button>
       </div>
     </section>
 
@@ -148,19 +157,19 @@ const dzialki = computed(() => `Działki: ${ui.me?.plots ?? 0} z ${plotLimit(poz
             type="button"
             class="kafel"
             :class="{zamkniety: b.level > poziom, w: b.id === wybrany?.id}"
-            :aria-label="`${b.name}, ${kwota(b.price!)}${b.level > poziom ? `, od poziomu ${b.level}` : ''}`"
+            :aria-label="etykieta(b)"
             :data-start="b.id === wybrany?.id || undefined"
             @pointerenter="dotyk || (pamiec.id = b.id)"
             @focus="dotyk || (pamiec.id = b.id)"
             @click="kliknij(b)"
           >
             <span class="okno niebo"><Model :budynek="b.id" :szer="uklad.ciasno ? 104 : 150" :wys="uklad.ciasno ? 84 : 118" /></span>
-            <strong>{{ b.name }}</strong>
-            <span v-if="b.materials" class="skrzynie" :aria-label="`Materiały zwiezione w ${zwiezione(b)}%`">
+            <strong>{{ tr(b.name) }}</strong>
+            <span v-if="b.materials" class="skrzynie" :aria-label="tr('Materiały zwiezione w {n}%', {n: zwiezione(b)})">
               <i v-for="m in materialy(b)" :key="m.g" :style="{'--jest': m.ma / m.trzeba, '--kolor': GOODS[m.g].color}" />
               <b class="liczba">{{ zwiezione(b) }}%</b>
             </span>
-            <span v-if="b.level > poziom" class="poziom"><Ikona znak="klodka" /> poziom {{ b.level }}</span>
+            <span v-if="b.level > poziom" class="poziom"><Ikona znak="klodka" /> {{ tr('poziom {n}', {n: b.level}) }}</span>
             <span v-else class="cena liczba" :class="{drogi: b.price! > kasa}">{{ kwota(b.price!) }}</span>
           </button>
         </li>
@@ -171,8 +180,8 @@ const dzialki = computed(() => `Działki: ${ui.me?.plots ?? 0} z ${plotLimit(poz
       <div class="opis">
         <div class="slowa">
           <h3 v-if="!uklad.ciasno">
-            {{ wybrany.name }}
-            <small v-if="wybrany.size > 1">{{ ile(wybrany.size, 'pole', 'pola', 'pól') }} na {{ wybrany.size }}</small>
+            {{ tr(wybrany.name) }}
+            <small v-if="wybrany.size > 1">{{ tr('{n} {n|pole|pola|pól} na {n}', {n: wybrany.size}) }}</small>
           </h3>
           <p class="daje">
             <span v-if="uklad.ciasno && wybrany.size > 1" class="bok">{{ wybrany.size }}×{{ wybrany.size }}</span>
@@ -180,17 +189,17 @@ const dzialki = computed(() => `Działki: ${ui.me?.plots ?? 0} z ${plotLimit(poz
           </p>
           <ul v-if="wybrany.materials" class="materialy">
             <li v-for="m in materialy(wybrany)" :key="m.g" :class="{brak: m.ma < m.trzeba}">
-              <i :style="{background: GOODS[m.g].color}" /> {{ GOODS[m.g].name }}
+              <i :style="{background: GOODS[m.g].color}" /> {{ tr(GOODS[m.g].name) }}
               <b class="liczba">{{ liczba(m.ma) }}/{{ liczba(m.trzeba) }}</b>
               <small v-if="m.ma < m.trzeba && !uklad.ciasno">{{ skad(m.g) }}</small>
             </li>
           </ul>
           <p v-if="warunek(wybrany)" class="warunek">{{ warunek(wybrany) }}</p>
-          <p v-else-if="!uklad.ciasno" class="zart">{{ wybrany.joke }} {{ wybrany.real }}</p>
+          <p v-else-if="!uklad.ciasno" class="zart">{{ tr(wybrany.joke) }} {{ wybrany.real && tr(wybrany.real) }}</p>
         </div>
         <Bilet
           class="bierz"
-          :opis="uklad.ciasno ? wybrany.name : 'Wskaż miejsce'"
+          :opis="uklad.ciasno ? tr(wybrany.name) : tr('Wskaż miejsce')"
           :cena="wybrany.price!"
           :poziom="wybrany.level"
           :powod="powod(wybrany)"

@@ -2,12 +2,13 @@
 import {computed} from 'vue'
 import {xpForLevel} from '../../../shared/balance.ts'
 import {GOALS} from '../../../shared/goals.ts'
+import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {ui} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
 import Bryla from '../Bryla.vue'
 import {brylaCelu, nowosci} from '../cele.ts'
 import Model from '../Model.vue'
-import {ile, liczba} from '../slowa.ts'
+import {liczba} from '../slowa.ts'
 import Tor from '../Tor.vue'
 
 const nr = computed(() => ui.me?.goal ?? 0)
@@ -26,15 +27,15 @@ const awans = computed(() => {
 </script>
 
 <template>
-  <Arkusz tytul="Cele" :podtytul="`Zaliczone ${nr} z ${GOALS.length}`">
+  <Arkusz :tytul="tr('Cele')" :podtytul="tr('Zaliczone {n} z {z}', {n: nr, z: GOALS.length})">
     <section v-if="teraz" class="teraz plakat">
       <Bryla :znak="brylaCelu(teraz.stat)" :wys="118" wybrana />
       <div>
-        <h3>{{ teraz.text }}</h3>
-        <p>{{ teraz.hint }}</p>
+        <h3>{{ tr(teraz.text) }}</h3>
+        <p>{{ tr(teraz.hint) }}</p>
       </div>
       <div class="postep">
-        <Tor :ile="mam" :z="teraz.count" :opis="teraz.text" />
+        <Tor :ile="mam" :z="teraz.count" :opis="tr(teraz.text)" />
         <span class="liczba"><b>{{ liczba(mam) }}</b>/{{ liczba(teraz.count) }}</span>
         <span class="nagroda liczba">+{{ liczba(teraz.reward) }} zł</span>
       </div>
@@ -42,39 +43,42 @@ const awans = computed(() => {
     <section v-else class="teraz plakat">
       <Bryla znak="ranking" :wys="118" />
       <div>
-        <h3>Wszystkie cele zaliczone</h3>
-        <p>Rozkład się skończył. Dalej jedziesz po swojemu.</p>
+        <h3>{{ tr('Wszystkie cele zaliczone') }}</h3>
+        <p>{{ tr('Rozkład się skończył. Dalej jedziesz po swojemu.') }}</p>
       </div>
     </section>
 
     <section v-if="awans" class="sekcja">
-      <h3>Poziom {{ awans.poziom }} <span class="cicho liczba">jeszcze {{ liczba(awans.trzeba - awans.jest) }} pkt</span></h3>
-      <Tor :ile="awans.jest" :z="awans.trzeba" :opis="`Droga do poziomu ${awans.poziom}`" />
-      <ul v-if="awans.nowe.narzedzia.length || awans.nowe.pojazdy.length" class="nowe" aria-label="Co odblokuje">
-        <li v-for="n in awans.nowe.narzedzia" :key="n.nazwa"><Bryla :znak="n.bryla" :wys="58" /> {{ n.nazwa }}</li>
+      <h3>
+        {{ tr('Poziom {n}', {n: awans.poziom}) }}
+        <span class="cicho liczba">{{ tr('jeszcze {n} pkt', {n: Math.round(awans.trzeba - awans.jest)}) }}</span>
+      </h3>
+      <Tor :ile="awans.jest" :z="awans.trzeba" :opis="tr('Droga do poziomu {n}', {n: awans.poziom})" />
+      <ul v-if="awans.nowe.narzedzia.length || awans.nowe.pojazdy.length" class="nowe" :aria-label="tr('Co odblokuje')">
+        <li v-for="n in awans.nowe.narzedzia" :key="n.nazwa"><Bryla :znak="n.bryla" :wys="58" /> {{ tr(n.nazwa) }}</li>
         <li v-if="awans.nowe.pojazdy[0]">
           <Model :pojazd="awans.nowe.pojazdy[0]" :szer="112" :wys="54" przytnij />
-          {{ ile(awans.nowe.pojazdy.length, 'nowy pojazd', 'nowe pojazdy', 'nowych pojazdów') }}
+          {{ tr('{n} {n|nowy pojazd|nowe pojazdy|nowych pojazdów}', {n: awans.nowe.pojazdy.length}) }}
         </li>
       </ul>
     </section>
 
     <section v-if="potem.length" class="sekcja">
-      <h3>Potem</h3>
+      <h3>{{ tr('Potem') }}</h3>
       <ol>
         <li v-for="g in potem" :key="g.text" class="wiersz">
-          <Bryla :znak="brylaCelu(g.stat)" :wys="44" /> <span class="nazwa">{{ g.text }}</span>
+          <Bryla :znak="brylaCelu(g.stat)" :wys="44" /> <span class="nazwa">{{ tr(g.text) }}</span>
           <span class="nagroda liczba">+{{ liczba(g.reward) }} zł</span>
         </li>
       </ol>
     </section>
 
     <section class="sekcja">
-      <h3>Zrobione</h3>
+      <h3>{{ tr('Zrobione') }}</h3>
       <ol v-if="zrobione.length" class="album">
-        <li v-for="g in zrobione" :key="g.text" :title="g.text"><Bryla :znak="brylaCelu(g.stat)" :wys="54" :opis="g.text" /></li>
+        <li v-for="g in zrobione" :key="g.text" :title="tr(g.text)"><Bryla :znak="brylaCelu(g.stat)" :wys="54" :opis="tr(g.text)" /></li>
       </ol>
-      <p v-else class="cicho">Tu będą naklejki. Pierwsza za tory do sąsiedniej wsi.</p>
+      <p v-else class="cicho">{{ tr('Tu będą naklejki. Pierwsza za tory do sąsiedniej wsi.') }}</p>
     </section>
   </Arkusz>
 </template>
