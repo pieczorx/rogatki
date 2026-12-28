@@ -6,13 +6,13 @@ import {weatherNow} from '../../shared/events.ts'
 import {type FindGroup, FIND_MS, findOf, findsIn} from '../../shared/finds.ts'
 import {bitesNow, FISH_IDS, fishOf, type WaterKind, waterNear, waterOf} from '../../shared/fish.ts'
 import {clamp, distance, DIRS, DX, DY, type Point, SIDES, tileKey} from '../../shared/geo.ts'
-import {KOLKA, type Postac} from '../../shared/misje.ts'
+import {naKolkach, type Postac} from '../../shared/misje.ts'
 import {pick, type Random} from '../../shared/random.ts'
 import {snowyIn} from '../../shared/seasons.ts'
 import {isWater, type Resource, Terrain} from '../../shared/worldgen.ts'
 import {weatherIn, yearIn} from '../../shared/biomy.ts'
 import type {Game} from '../game.ts'
-import type {Building, Crossing, Player, Station, Town, Train} from '../types.ts'
+import type {Auto, Building, Crossing, Player, Station, Town, Train} from '../types.ts'
 import {droga, podloga} from './droga.ts'
 import {postac, type RolaId} from './postacie.ts'
 
@@ -25,13 +25,18 @@ export const nie = (): never => {
 export const czyNie = (e: unknown): boolean => e === NIE
 
 /** Gdzie szukać zleceniodawcy */
-export type Gdzie = 'wies' | 'stacja' | 'przejazd' | 'woda' | 'las' | 'plener'
+export type Gdzie = 'wies' | 'przydomu' | 'stacja' | 'przejazd' | 'woda' | 'las' | 'plener'
 
 const LAS = (k: Terrain): boolean => k === Terrain.FOREST
 const LAD = (k: Terrain): boolean => k >= Terrain.BEACH && k <= Terrain.HILL
 
+/** Tyle pierwszych spraw w życiu jest bardzo prostych */
+const PIERWSZE = 3
+export const nowicjusz = (p: Player): boolean => (p.stats.misje ?? 0) < PIERWSZE
+
 /** Jak daleko od gracza układa się misje: nowicjusz ma wszystko pod nosem, a kto ma auto i poziom, jeździ dalej */
 export const promien = (g: Game, p: Player): number => {
+  if (nowicjusz(p)) return 32
   const wheels = p.gear ? (GEARS[p.gear].speed - 1) * 60 : 0
   const car = p.auto !== null || p.statek !== null || maAuto(g, p) ? 25 : 0
   return clamp(42 + p.level * 2.5 + wheels + car, 42, 110)
@@ -40,7 +45,7 @@ export const promien = (g: Game, p: Player): number => {
 const maAuto = (g: Game, p: Player): boolean => autoObok(g, p, 60) !== null
 
 /** Własne auto, które stoi w pobliżu */
-export function autoObok(g: Game, p: Player, r: number): Point | null {
+export function autoObok(g: Game, p: Player, r: number): Auto | null {
   for (const id of g.world.autoGrid.near(p.x, p.y, r)) {
     const a = g.world.autos.get(id)
     if (a?.owner === p.id && distance(a.x, a.y, p.x, p.y) <= r) return a
@@ -103,7 +108,13 @@ export class Okolica {
   }
 
   get snieg(): boolean {
-    return snowyIn(this.kraina, this.g.time) && snowyIn(this.kraina, this.g.time + 5 * 60_000)
+    return this.podSniegiem(this)
+  }
+
+  /** Za granicą krainy może już nie być śniegu, chociaż u gracza jest */
+  podSniegiem(q: Point): boolean {
+    const kraina = this.g.world.biome(Math.floor(q.x), Math.floor(q.y))
+    return snowyIn(kraina, this.g.time) && snowyIn(kraina, this.g.time + 5 * 60_000)
   }
 
   /** Czym da się teraz rzucać */
@@ -123,7 +134,7 @@ export class Okolica {
   }
 
   get naKolkach(): boolean {
-    return this.p.gears.some(id => KOLKA.includes(id))
+    return this.p.gears.some(naKolkach)
   }
 
   get latarka(): boolean {
@@ -185,7 +196,10 @@ export class Okolica {
   /** Kilka różnych progów w okolicy */
   progi(n: number, od: Point, max: number, min = 0): Point[] {
     const out: Point[] = []
-    for (const b of this.domy(min, max, od)) {
+    const far = (b: Building): number => distance(b.x, b.y, od.x, od.y)
+    // W małym przysiółku wszystkie domy bywają bliżej niż `min`, więc wtedy bierzemy najdalszy z nich
+    const bliskie = min ? this.domy(0, min, od).sort((a, b) => far(b) - far(a)) : []
+    for (const b of [...this.domy(min, max, od), ...bliskie]) {
       const q = this.podDomem(b)
       if (q) out.push(q)
       if (out.length === n) return out
@@ -406,6 +420,13 @@ export class Okolica {
     switch (gdzie) {
       case 'wies':
         return this.progi(1, od, max, min)[0]!
+      case 'przydomu':
+        // W głuszy nie ma domów, ale ludzie z kłopotami są wszędzie
+        for (const b of this.domy(min, max, od)) {
+          const at = this.podDomem(b)
+          if (at) return at
+        }
+        return this.plener(min, max, od)
       case 'stacja':
         for (const s of this.stacje(0, max)) {
           const at = this.obok(s.x, s.y, 3)

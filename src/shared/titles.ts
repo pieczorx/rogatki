@@ -31,16 +31,16 @@ export const TITLES = {
   misje: {name: 'Człowiek do Wszystkiego', stat: 'misje', count: 30, what: 'zrobione misje'},
   legenda: {name: 'Legenda Gminy', stat: 'misje', count: 120, what: 'zrobione misje'},
   poslaniec: {name: 'Poczta Jednoosobowa', stat: 'misje:poslaniec', count: 8, what: 'misje posłańca'},
-  zwierzaki: {name: 'Szef Zagrody', stat: 'misje:zwierzaki', count: 8, what: 'misje ze zwierzętami'},
+  zwierzaki: {name: 'Głowa Zagrody', stat: 'misje:zwierzaki', count: 8, what: 'misje ze zwierzętami'},
   tropiciel: {name: 'Nos do Spraw', stat: 'misje:tropiciel', count: 8, what: 'misje tropiciela'},
-  kolejowe: {name: 'Zastępca Zawiadowcy', stat: 'misje:kolej', count: 8, what: 'misje kolejowe'},
+  kolejowe: {name: 'Prawa Ręka Zawiadowcy', stat: 'misje:kolej', count: 8, what: 'misje kolejowe'},
   kuchnia: {name: 'Chochla Honorowa', stat: 'misje:kuchnia', count: 8, what: 'misje kuchenne'},
   wyczyny: {name: 'Medal z Ziemniaka', stat: 'misje:wyczyny', count: 8, what: 'misje sportowe'},
   towarzyskie: {name: 'Dusza Towarzystwa', stat: 'misje:towarzyskie', count: 8, what: 'misje towarzyskie'},
-  przyroda: {name: 'Nocny Marek', stat: 'misje:przyroda', count: 8, what: 'misje w nocy i w lesie'},
-  kierowca: {name: 'Szwagier na Taksówce', stat: 'misje:kierowca', count: 8, what: 'misje za kółkiem'},
+  przyroda: {name: 'Nocna Zmiana', stat: 'misje:przyroda', count: 8, what: 'misje w nocy i w lesie'},
+  kierowca: {name: 'Taksówka z Charakterem', stat: 'misje:kierowca', count: 8, what: 'misje za kółkiem'},
   rece: {name: 'Taśma i Sznurek', stat: 'misje:rece', count: 8, what: 'misje złotej rączki'},
-  historie: {name: 'Bohater Opowieści', stat: 'misje:historie', count: 11, what: 'części długich historii'}
+  historie: {name: 'Główna Rola', stat: 'misje:historie', count: 11, what: 'części długich historii'}
 } as const satisfies Record<string, Title>
 
 export type TitleId = keyof typeof TITLES

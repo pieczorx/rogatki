@@ -66,7 +66,7 @@ import {stepKompas} from './do/kompas.ts'
 import {bridgeInfo, strainBridge} from './do/mosty.ts'
 import {leaveTrial, stepTrials} from './do/salony.ts'
 import {dueOf} from './sim/bilety.ts'
-import {spawnVillage} from './do/town.ts'
+import {openShops, spawnVillage} from './do/town.ts'
 import {landOf, parcelInfo} from './do/ziemia.ts'
 import {awardTitles, stepGears} from './do/fun.ts'
 import {advanceOrders, stepOrders} from './do/orders.ts'
@@ -207,7 +207,8 @@ export class Game {
   }
 
   #ensureSpawn(): void {
-    if (this.world.spawnTown !== null && this.world.towns.has(this.world.spawnTown)) return
+    const now = this.world.towns.get(this.world.spawnTown ?? -1)
+    if (now) return openShops(this, now)
     const v = this.world.gen.nearestVillage(0, 0)
     if (!v) throw new Error('Generator nie dał ani jednej wsi koło środka świata')
     this.world.chunk(toChunk(v.x), toChunk(v.y))

@@ -53,8 +53,11 @@ const middle = (p: Point): Point => ({x: Math.floor(p.x) + 0.5, y: Math.floor(p.
 /** Pomost ma pół pola szerokości, więc z rogu pola wchodzi się na niego przez środek, a nie na skos przez wodę */
 const legs = (a: Point, b: Point): Point[] => (soaks(a, b) ? [middle(a), middle(b), b] : [b])
 
-/** Droga piechotą albo wpław, żeby kliknięcie za domem nie kończyło się na ścianie */
-export function findPath(from: Point, to: Point): Point[] | null {
+/**
+ * Droga piechotą albo wpław, żeby kliknięcie za domem nie kończyło się na ścianie.
+ * Tyle pól ma wczytana mapa: mniejszy `limit` odmawiał drogi dookoła jeziora.
+ */
+export function findPath(from: Point, to: Point, limit = 26_000): Point[] | null {
   const start = {x: Math.floor(from.x), y: Math.floor(from.y)}
   const goal = {x: Math.floor(to.x), y: Math.floor(to.y)}
   // O to samo pole pyta ośmiu sąsiadów, a odpowiedź kosztuje: lód, most i deski pomostu
@@ -74,8 +77,7 @@ export function findPath(from: Point, to: Point): Point[] | null {
   const heap = new MinHeap()
   const end = tileKey(goal.x, goal.y)
   heap.push(tileKey(start.x, start.y), 0)
-  // Tyle pól ma wczytana mapa: mniejszy limit odmawiał drogi dookoła jeziora
-  for (let visited = 0; heap.size && visited < 26_000; visited++) {
+  for (let visited = 0; heap.size && visited < limit; visited++) {
     const key = heap.pop()
     if (key === end) {
       const out: Point[] = [{x: to.x, y: to.y}]

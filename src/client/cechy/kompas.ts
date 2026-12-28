@@ -5,7 +5,9 @@ import {nameQuote} from '../../shared/nazwy.ts'
 import {audio} from '../audio/audio.ts'
 import {WORLD} from '../render/kit.ts'
 import {flag, pointer} from '../render/models/trop.ts'
+import {sprawy} from '../misje.ts'
 import {openPanel, serverNow, toast, ui} from '../state.ts'
+import {przyNogach} from '../prowadzenie.ts'
 import {igla, trop, wczytajTrop, zdejmijZnacznik} from '../trop.ts'
 import {mojeMiejsce} from '../ui/pamiec.ts'
 import {world} from '../world.ts'
@@ -89,12 +91,11 @@ export const kompas: NowaCecha = ({scene}) => {
         // Z daleka rośnie, żeby było ją widać nad dachami
         choragiewka.scale.setScalar(Math.max(1, f.grow, ile / 16))
       }
-      if (me.riding !== null || ile < NA_MIEJSCU + 1) return
+      if (sprawy.cel !== 'znacznik' || me.riding !== null || ile < NA_MIEJSCU + 1) return
       const kat = Math.atan2(y - py, x - px)
-      // Z oczu ziemię pod nogami widać dopiero kawałek dalej, a wokół auta trzeba objechać maskę
-      const r = (ui.view === 'oczy' || me.auto !== null || me.statek !== null ? 2.4 : 1.35) + Math.sin(f.now / 200) * 0.07
-      const ax = px + Math.cos(kat) * r
-      const ay = py + Math.sin(kat) * r
+      // Wokół auta trzeba objechać maskę
+      const r = (me.auto !== null || me.statek !== null ? 2.4 : 1.35) + Math.sin(f.now / 200) * 0.07
+      const {x: ax, y: ay} = przyNogach({x: px, y: py}, kat, r)
       strzalka.visible = true
       strzalka.position.set(ax, Math.max(-0.1, world.ground(ax, ay)) + 0.17, ay)
       strzalka.rotation.y = -kat

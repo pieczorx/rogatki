@@ -58,6 +58,7 @@ import {amount, type Doer, int, needLevel, text} from './wejscie.ts'
 const statekOf = (g: Game, id: number): Statek => g.world.statki.get(id) ?? refuse('Nie ma takiego statku')
 const mine = (g: Game, p: Player, id: number): Statek => {
   const s = statekOf(g, id)
+  if (s.lent) refuse('Pożyczone. Kapitan patrzy.')
   return s.owner === p.id ? s : refuse('To nie twój statek')
 }
 const buildingOf = (g: Game, id: number): Building => g.world.buildings.get(id) ?? refuse('Tego budynku już nie ma')
@@ -103,7 +104,7 @@ function buy(g: Game, p: Player, shop: number, id: string, color: string, name: 
   const type = statkiIn(b.type).find(t => t.id === id) ?? refuse('Tego tu nie budują')
   needLevel(p, type)
   const a = armadaOf(g)
-  if ((a.owned.get(p.id)?.size ?? 0) >= MAX_STATKI) refuse(msg('Najwyżej {n} {n|statek|statki|statków}. Sprzedaj któryś.', {n: MAX_STATKI}))
+  if ([...(a.owned.get(p.id) ?? [])].filter(s => !s.lent).length >= MAX_STATKI) refuse(msg('Najwyżej {n} {n|statek|statki|statków}. Sprzedaj któryś.', {n: MAX_STATKI}))
   const use = useMaterials(g, p, type)
   const spot = launch(g, b, type)
   const margin = marginFor(b, p.id)
@@ -493,7 +494,7 @@ export const doStatki: Doer = (g, p, a) => {
       haul(g, p, int(a.statek), int(a.to))
       return {ok: true}
     case 'statki': {
-      const all = [...(armadaOf(g).owned.get(p.id) ?? [])]
+      const all = [...(armadaOf(g).owned.get(p.id) ?? [])].filter(s => !s.lent)
       return {ok: true, statki: all.map(s => g.statekInfo(s)), stops: stopsFor(g, p, all)}
     }
     case 'przeciek':

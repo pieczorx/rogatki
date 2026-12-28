@@ -91,7 +91,7 @@ export const STAMPS = {
   'misja-zwierzaki': {name: 'Przyjaciel zagrody', page: 'misje', hint: 'Pomóż zwierzętom'},
   'misja-tropiciel': {name: 'Rozwiązana zagadka', page: 'misje', hint: 'Coś zginęło albo ktoś coś knuje'},
   'misja-kolej': {name: 'Pomoc dla kolei', page: 'misje', hint: 'Pytaj przy torach i na kursie szlabanów'},
-  'misja-kuchnia': {name: 'Pomocnik kucharza', page: 'misje', hint: 'Ktoś coś gotuje'},
+  'misja-kuchnia': {name: 'Dodatkowa para rąk', page: 'misje', hint: 'Ktoś coś gotuje'},
   'misja-wyczyny': {name: 'Medal z ziemniaka', page: 'misje', hint: 'Wyścig, pływanie albo rzuty'},
   'misja-towarzyskie': {name: 'Lwia część zabawy', page: 'misje', hint: 'Tańce, podpisy i kalambury'},
   'misja-przyroda': {name: 'Bliżej natury', page: 'misje', hint: 'Las, noc, deszcz i cuda'},
