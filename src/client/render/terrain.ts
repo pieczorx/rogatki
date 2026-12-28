@@ -1,40 +1,30 @@
 import {BufferAttribute, BufferGeometry, Mesh, MeshStandardMaterial, type Object3D} from 'three'
+import {BIOME_IDS} from '../../shared/biomy.ts'
 import {CHUNK, clamp, dirsOf, DX, DY, smooth} from '../../shared/geo.ts'
 import {hash, noise2} from '../../shared/random.ts'
-import {isRock, isWater, Terrain} from '../../shared/worldgen.ts'
+import {type Blend, isRock, isWater, Terrain} from '../../shared/worldgen.ts'
 import {type ClientChunk, world} from '../world.ts'
 import {dress, rgb} from './kit.ts'
+import {blendAt, blended, mixTone, PAINTS, type Tone} from './paleta.ts'
 import {parcel} from './parcels.ts'
 import {sunkenLight, WATER_LEVEL, waterMesh, type WaterSheet} from './water.ts'
 
 export {WATER_LEVEL}
 
-type Tone = readonly [number, number, number]
 const tones = (...colors: string[]): readonly Tone[] => colors.map(rgb)
-
-/** Pary odcieni: między pierwszym a drugim przechodzi łagodny szum, trzeci to plamy */
-const LAND: Record<Terrain, readonly Tone[]> = {
-  [Terrain.OCEAN]: tones('#7d8a6c', '#5f7466', '#8f8f6c'),
-  [Terrain.SEA]: tones('#c2b184', '#a39a72', '#8d8f6d'),
-  [Terrain.LAKE]: tones('#a4946a', '#7f8160', '#8c7a58'),
-  [Terrain.RIVER]: tones('#a8977a', '#8b8270', '#77736a'),
-  [Terrain.BEACH]: tones('#dcc793', '#cfb67f', '#e5d5a6'),
-  [Terrain.GRASS]: tones('#7f9f47', '#93a951', '#6b8f3f'),
-  [Terrain.FIELD]: tones('#94744d', '#84653f', '#a1845a'),
-  [Terrain.FOREST]: tones('#5f7239', '#6e6a3c', '#54682f'),
-  [Terrain.HILL]: tones('#8b9b4e', '#a19f5c', '#7a8d47'),
-  [Terrain.MOUNTAIN]: tones('#9a9186', '#857f7c', '#a89a85'),
-  [Terrain.PEAK]: tones('#a39d98', '#8f8b8b', '#b0a596')
-}
-/** Warstwy skały od dołu: każda półka ma swoją barwę */
-const STRATA = tones('#8d8378', '#a3937c', '#7f7a78', '#b09d82', '#90857d', '#9d7f69', '#a69c92', '#86817f')
 const SCREE = tones('#9f978b', '#b0a694')
 const TURF = tones('#7f8f49', '#93954f')
 const SNOW = tones('#e9eef6', '#f6f8fb')
 const DIRT = tones('#a08358', '#8e7049')
 const GRIT = tones('#9b8f80', '#877b6e')
 const BANK = tones('#cdb685', '#a99467')
-const MUD = tones('#8d7f55', '#7c7a49')
+const MUD = tones('#8d7f55')
+const LAVA = tones('#ff5a14', '#ffa02a', '#e23a10')
+/** Kolory dna i kamieni rzecznych są wszędzie te same */
+const {land: BED, rock: PEBBLES} = PAINTS[0]!
+const HOT = BIOME_IDS.indexOf('wulkan')
+const DUNES = BIOME_IDS.indexOf('pustynia')
+const ICE = BIOME_IDS.indexOf('lodowiec')
 const DEEP = tones('#5d6d58', '#465a52')
 
 const vary = noise2(4177)
@@ -42,8 +32,6 @@ const patch = noise2(911)
 
 const SPAN = CHUNK * 2 + 1
 const RING = CHUNK + 4
-
-const mixTone = (a: Tone, b: Tone, t: number): Tone => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 
 /** Odległość od osi najbliższego toru albo drogi, najwyżej dwa pola */
 function toLine(px: number, pz: number, mask: (x: number, y: number) => number): number {
@@ -162,6 +150,9 @@ function sheet(c: ClientChunk): Sheet {
     const wx = x0 + lx
     const wz = z0 + lz
     sway[at] = rock ? 0 : vary(wx / 2.7, wz / 2.7) * 0.13 + vary(wx / 0.9 + 40, wz / 0.9) * 0.035
+    // Wydmy: długie grzbiety w poprzek wiatru
+    if (!rock && blendAt(Math.floor(wx), Math.floor(wz)).a === DUNES)
+      sway[at]! += Math.sin(wx * 0.62 + wz * 0.34 + vary(wx / 9, wz / 9) * 5) * 0.24
     return at
   }
 
@@ -189,12 +180,12 @@ function sheet(c: ClientChunk): Sheet {
     const cx = x0 + (ax + bx + dx) / 3
     const cz = z0 + (az + bz + dz) / 3
     const high = (ay + by + dy) / 3
-    const [tone, code] = paint(cx, cz, high, real[1], tile, near)
+    const [tone, code, neon = 0] = paint(cx, cz, high, real[1], tile, near)
     position.push(ax, ay, az, bx, by, bz, dx, dy, dz)
     for (let i = 0; i < 3; i++) {
       normal.push(n[0], n[1], n[2])
       color.push(tone[0], tone[1], tone[2])
-      fx.push(0, 0, 0, code)
+      fx.push(neon, 0, 0, code)
     }
     if (ay < WATER_LEVEL || by < WATER_LEVEL || dy < WATER_LEVEL) {
       water.position.push(ax, 0, az, bx, 0, bz, dx, 0, dz)
@@ -268,26 +259,36 @@ function sheet(c: ClientChunk): Sheet {
 const PLAIN = 0
 const GRASSY = 2 * 32
 const BARE = 6 * 32
+const NEON = 230
+
+/** Kolor, cecha i, dla lawy, własny blask */
+type Painted = readonly [Tone, number, number?]
 
 /** Kolor ścianki i jej cecha: łąka zmienia się z porą roku, dno nigdy nie ma śniegu */
-function paint(x: number, z: number, high: number, flat: number, tile: Terrain, near: number): readonly [Tone, number] {
+function paint(x: number, z: number, high: number, flat: number, tile: Terrain, near: number): Painted {
   const h = hash(Math.round(x * 16), Math.round(z * 16), 12)
   const grain = 0.965 + ((h & 255) / 255) * 0.07
   const lit = (t: Tone, k = 1): Tone => [t[0] * grain * k, t[1] * grain * k, t[2] * grain * k]
   const broad = vary(x / 11, z / 11)
   const small = vary(x / 3.1 + 9, z / 3.1)
+  const mix = blendAt(Math.floor(x), Math.floor(z))
+  // Cecha nie da się pomieszać jak barwa, więc na granicy śnieg leży w łatach
+  const {seasonal} = PAINTS[small * 0.5 + 0.5 < mix.t ? mix.b : mix.a]!
 
-  if (isRock(tile) || high > 0.95) return stone(x, z, high, flat, lit, broad, small, h)
+  if (isRock(tile) || high > 0.95) return stone(x, z, high, flat, lit, broad, small, h, mix, seasonal)
 
   if (high < WATER_LEVEL + 0.13) {
     const depth = WATER_LEVEL - high
     const kind = isWater(tile) ? tile : Terrain.LAKE
-    const [light, dark, spots] = LAND[kind] as [Tone, Tone, Tone]
-    if (depth < 0.02) return [lit(mixTone(BANK[0]!, BANK[1]!, clamp(0.5 + small, 0, 1))), PLAIN]
+    const [light, dark, spots] = BED[kind]
+    if (depth < 0.02) {
+      const rim = mix.a || mix.b ? blended(mix, p => p.shore[1]) : BANK[1]!
+      return [lit(mixTone(mix.a ? rim : BANK[0]!, rim, clamp(0.5 + small, 0, 1))), seasonal ? PLAIN : BARE]
+    }
     let t = mixTone(light, dark, clamp(depth / 0.9 + small * 0.4, 0, 1))
     if (patch(x / 1.7, z / 1.7) > 0.25) t = mixTone(t, spots, 0.7)
     // Kamyki na dnie rzeki: co któraś ścianka jest po prostu otoczakiem
-    if (kind === Terrain.RIVER && h % 7 === 0) t = mixTone(t, STRATA[h % 5]!, 0.75)
+    if (kind === Terrain.RIVER && h % 7 === 0) t = mixTone(t, PEBBLES[h % 5]!, 0.75)
     if (depth > 0.8) t = mixTone(t, DEEP[h & 1]!, smooth(0.8, 2.1, depth))
     return [lit(t), BARE]
   }
@@ -300,28 +301,40 @@ function paint(x: number, z: number, high: number, flat: number, tile: Terrain, 
   if (isWater(kind) || isRock(kind)) kind = surface(Math.floor(x), Math.floor(z))
   if (isWater(kind) || isRock(kind)) kind = Terrain.GRASS
 
-  const [first, second, spots] = LAND[kind] as [Tone, Tone, Tone]
-  let t = mixTone(first, second, clamp(0.5 + broad * 0.95, 0, 1))
-  t = mixTone(t, spots, smooth(0.05, 0.6, small) * 0.6)
-  let code = kind === Terrain.GRASS || kind === Terrain.HILL || kind === Terrain.FOREST ? GRASSY : PLAIN
+  const tone = (k: 0 | 1 | 2): Tone => blended(mix, p => p.land[kind][k])
+  let t = mixTone(tone(0), tone(1), clamp(0.5 + broad * 0.95, 0, 1))
+  t = mixTone(t, tone(2), smooth(0.05, 0.6, small) * 0.6)
+  const worndown = seasonal ? PLAIN : BARE
+  let code = !seasonal ? BARE : kind === Terrain.GRASS || kind === Terrain.HILL || kind === Terrain.FOREST ? GRASSY : PLAIN
+  const dirt = blended(mix, p => p.dirt)
 
   if (kind === Terrain.GRASS || kind === Terrain.HILL) {
     // Kępy suchej trawy i ścieżki, którymi chodzą krowy
     const path = Math.abs(vary(x / 15 + 31, z / 15 - 17))
     if (path < 0.012 && broad > -0.1) {
-      t = mixTone(t, DIRT[h & 1]!, 0.75)
-      code = PLAIN
-    } else if (patch(x / 6, z / 6) > 0.38) t = mixTone(t, TURF[1]!, 0.55)
+      t = mixTone(t, mix.a ? dirt : DIRT[h & 1]!, 0.75)
+      code = worndown
+    } else if (!mix.a && patch(x / 6, z / 6) > 0.38) t = mixTone(t, TURF[1]!, 0.55)
+    // Pod stopami zdarzają się szczeliny, w których jeszcze się żarzy
+    if (mix.a === HOT && mix.t < 0.3 && !near && Math.abs(patch(x / 5.2, z / 5.2)) < 0.026 && broad > 0.12)
+      return [lit(LAVA[h % 3]!), BARE, NEON]
   }
-  if (kind === Terrain.FOREST) t = mixTone(t, DIRT[1]!, smooth(0.1, 0.55, patch(x / 1.9, z / 1.9)) * 0.55)
-  if (high < -0.004) return [lit(mixTone(t, h % 5 ? BANK[1]! : MUD[0]!, smooth(0, 0.14, -high) * 0.9 + 0.1)), PLAIN]
+  if (kind === Terrain.FOREST) t = mixTone(t, dirt, smooth(0.1, 0.55, patch(x / 1.9, z / 1.9)) * 0.55)
+  if (high < -0.004) {
+    const rim = h % 5 ? (mix.a ? blended(mix, p => p.shore[1]) : BANK[1]!) : mix.a ? blended(mix, p => p.shore[0]) : MUD[0]!
+    return [lit(mixTone(t, rim, smooth(0, 0.14, -high) * 0.9 + 0.1)), worndown]
+  }
 
   const shore = nearWater(x, z)
   if (shore > 0 && kind !== Terrain.BEACH) {
     const edge = smooth(0.25, 0.8, shore + small * 0.5)
     if (edge > 0.3) {
-      t = mixTone(t, h % 4 ? MUD[1]! : BANK[1]!, edge * 0.8)
-      if (edge > 0.7) code = PLAIN
+      t = mixTone(
+        t,
+        blended(mix, p => p.shore[h % 4 ? 0 : 1]),
+        edge * 0.8
+      )
+      if (edge > 0.7) code = worndown
     }
   }
 
@@ -331,7 +344,7 @@ function paint(x: number, z: number, high: number, flat: number, tile: Terrain, 
     const worn = 1 - smooth(0.36, 0.78, rail + small * 0.3)
     if (worn > 0.12) {
       t = mixTone(t, rail < 0.5 ? GRIT[h & 1]! : DIRT[0]!, Math.min(1, worn * 1.15))
-      if (worn > 0.5) code = PLAIN
+      if (worn > 0.5) code = worndown
     }
   }
   const road = toLine(x, z, roads)
@@ -339,7 +352,7 @@ function paint(x: number, z: number, high: number, flat: number, tile: Terrain, 
     const worn = 1 - smooth(0.4, 0.74, road + small * 0.3)
     if (worn > 0.15) {
       t = mixTone(t, DIRT[0]!, worn * 0.8)
-      if (worn > 0.6) code = PLAIN
+      if (worn > 0.6) code = worndown
     }
   }
   if (near & 4) {
@@ -358,21 +371,29 @@ function stone(
   lit: (t: Tone, k?: number) => Tone,
   broad: number,
   small: number,
-  h: number
-): readonly [Tone, number] {
-  const tilt = high + broad * 1.1 + small * 0.25
-  const snow = smooth(5.7, 7.2, high + small * 0.9 + broad * 0.7) * smooth(0.36, 0.56, flat)
-  if (snow > 0.5) return [lit(SNOW[h & 1]!), PLAIN]
-  const layer = Math.floor(tilt / 0.75)
-  let t = STRATA[((layer % STRATA.length) + STRATA.length) % STRATA.length]!
-  t = mixTone(t, STRATA[(h >>> 4) % STRATA.length]!, 0.14)
+  h: number,
+  mix: Blend,
+  seasonal: boolean
+): Painted {
+  const {rock, layer: thick, capped} = PAINTS[small * 0.5 + 0.5 < mix.t ? mix.b : mix.a]!
+  const plain = seasonal ? PLAIN : BARE
+  if (mix.a === HOT && world.gen.lava(x, z)) return [lit(LAVA[h % 3]!), BARE, NEON]
+  // Równe warstwy kanionu mniej faluje szum niż zwykłą skałę
+  const tilt = high + broad * (thick < 0.5 ? 0.35 : 1.1) + small * 0.25
+  const line = mix.a === ICE ? 2.4 : 5.7
+  const snow = smooth(line, line + 1.5, high + small * 0.9 + broad * 0.7) * smooth(0.36, 0.56, flat)
+  if (capped && snow > 0.5) return [lit(SNOW[h & 1]!), plain]
+  const layer = Math.floor(tilt / thick)
+  let t = rock[((layer % rock.length) + rock.length) % rock.length]!
+  t = mixTone(t, rock[(h >>> 4) % rock.length]!, 0.14)
   if (flat > 0.7) {
     // Na płaskim leżą piargi, a nisko trzyma się murawa
     const green = smooth(4.9, 2.4, high + small * 1.4) * smooth(0.7, 0.86, flat)
-    if (green > 0.42) return [lit(mixTone(TURF[h & 1]!, SCREE[0]!, 0.1 + (1 - green) * 0.5)), GRASSY]
-    t = mixTone(t, SCREE[h & 1]!, 0.45)
+    const turf = mix.a ? blended(mix, p => p.land[Terrain.HILL][h & 1 ? 0 : 1]) : TURF[h & 1]!
+    if (green > 0.42) return [lit(mixTone(turf, mix.a ? rock[1]! : SCREE[0]!, 0.1 + (1 - green) * 0.5)), seasonal ? GRASSY : BARE]
+    t = mixTone(t, mix.a ? rock[(h & 1) + 2]! : SCREE[h & 1]!, 0.45)
   }
-  return [lit(t, flat < 0.45 ? 0.93 : 1), PLAIN]
+  return [lit(t, flat < 0.45 ? 0.93 : 1), plain]
 }
 /** 0-1: jak blisko jest woda, liczone po polach dookoła */
 function nearWater(x: number, z: number): number {

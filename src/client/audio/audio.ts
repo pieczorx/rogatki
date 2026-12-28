@@ -122,7 +122,8 @@ const PER_NAME: Partial<Record<SoundName, number>> = {
   mlotek: 5,
   telefon: 1,
   sms: 1,
-  'dzwonek-sklepu': 1
+  'dzwonek-sklepu': 1,
+  plywanie: 5
 }
 /** Ile naraz może grać jedna pętla; reszta: 3. Aut na ulicy bywa więcej niż pociągów, a trzy syreny to już tylko hałas */
 const LOOPS_PER_NAME: Partial<Record<LoopName, number>> = {silnik: 5, syrena: 2, dzwig: 2}

@@ -218,6 +218,21 @@ describe('ruch postaci', SLOW, () => {
     }
   })
 
+  it('w wodzie macha rękami, a gdy tylko się unosi, nie chlupie', () => {
+    const strokes = (speed: number): number => {
+      const a = new Actor(bare('lis'))
+      let n = 0
+      for (let t = 0; t < 4; t += 1 / 60) {
+        a.update(1 / 60, {x: 0, y: 0, z: 0, speed, swims: true})
+        if (a.step) n++
+      }
+      return n / 4
+    }
+    expect(strokes(1.3)).toBeGreaterThan(1.2)
+    expect(strokes(1.3)).toBeLessThan(3)
+    expect(strokes(0)).toBe(0)
+  })
+
   it('obraca się krótszą drogą i płynnie', () => {
     const a = new Actor(bare('lis'))
     a.yaw = 3

@@ -5,6 +5,7 @@ import {chunkKey} from '../src/shared/geo.ts'
 import type {Motion} from '../src/shared/motion.ts'
 import type {ChunkInfo, TownInfo} from '../src/shared/protocol.ts'
 import {Diorama} from '../src/client/render/diorama.ts'
+import {settle} from '../src/client/render/klimat.ts'
 import {Stage} from '../src/client/render/stage.ts'
 import {ui} from '../src/client/state.ts'
 import {world} from '../src/client/world.ts'
@@ -54,6 +55,7 @@ void document.fonts.load('700 24px "Sofia Sans Extra Condensed Variable"', 'ĄĆ
   force.hour ??= 13
   force.year ??= yearFrom(1.5)
   force.weather ??= weatherOf('slonce')
+  const {year, weather} = force
 
   const view = new Diorama(stage, () => undefined)
   const {people, trains} = view
@@ -105,6 +107,7 @@ void document.fonts.load('700 24px "Sofia Sans Extra Condensed Variable"', 'ĄĆ
     stage.follow(x, world.ground(x, y) + 0.3, y, true)
     const grow = Math.max(0.55, Math.min(2.3, stage.distance / 30))
     const busy = view.update({dt, now, time: clock, x, y, grow, riding: null, stage}, 60)
+    settle(stage, x, y, dt, year, weather)
     stage.update(frames < 3 ? 5 : dt, clock)
     stage.render()
     frames++

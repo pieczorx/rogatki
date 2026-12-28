@@ -1,6 +1,7 @@
 import type {FindId} from '../../../shared/finds.ts'
 import {Shape, shade, type Vec} from '../kit.ts'
-import {beam, disc, stick, turned} from './tools.ts'
+import {floraShape} from './krainy.ts'
+import {beam, carved, disc, stick, turned} from './tools.ts'
 
 /**
  * Znaleziska: grzyby, owoce, zguby. Są przerysowane, mniej więcej do kolan postaci,
@@ -451,7 +452,328 @@ const SKARBY: Record<FindId, () => Shape> = {
     s.prism(trojkat(1), 0.155, 0.06, '#c98d4a', {top: '#f3dcae'})
     disc(s, 0, 0.005, 0, 0.27, '#eef3f7', 8)
     return s
-  }
+  },
+  zoladz: () => {
+    const s = nowy(0.4)
+    for (const [x, z, k] of [
+      [0, 0, 1],
+      [0.17, 0.08, 0.75]
+    ] as const) {
+      s.lathe(
+        x,
+        0,
+        z,
+        [
+          [0, 0],
+          [0.09 * k, 0.07 * k],
+          [0.11 * k, 0.2 * k]
+        ],
+        ['#c98a44', '#b5763a'],
+        8
+      )
+      s.lathe(
+        x,
+        0.19 * k,
+        z,
+        [
+          [0.13 * k, 0],
+          [0.12 * k, 0.07 * k],
+          [0, 0.12 * k]
+        ],
+        ['#7a5a38', '#8f6c46'],
+        8
+      )
+      stick(s, [x, 0.3 * k, z], [x + 0.02, 0.38 * k, z], 0.016, '#6b4a2c')
+    }
+    return s
+  },
+  zurawina: () => {
+    const s = nowy()
+    for (let i = 0; i < 8; i++) listek(s, 0, 0.02, 0, i * 0.785, 0.22, 0.04, 0.05 + (i % 2) * 0.09, i % 2 ? '#4f7f3c' : '#6b9a47')
+    s.look({gloss: 0.5})
+    for (let i = 0; i < 6; i++)
+      s.ico(Math.cos(i * 1.9) * 0.12, 0.1 + (i % 3) * 0.05, Math.sin(i * 1.9) * 0.12, 0.055, ['#c4203a', '#dc3048'])
+    return s
+  },
+  kalosz: () => nowy().add(floraShape('kalosz', 0), 0, 0.02, 0, 0, 1.35),
+  wrzos: () => nowy().add(floraShape('wrzos', 1), 0, 0, 0, 0, 0.95),
+  lawenda: () => {
+    const s = nowy().add(floraShape('krzakLawendy', 1), 0, 0, 0, 0, 1.35)
+    return s.cylinder(0, 0.08, 0, 0.09, 0.05, '#f3e2bd', {sides: 7})
+  },
+  podkowa: () => {
+    const s = nowy(0.6)
+    for (let i = 0; i < 8; i++) {
+      const at = (k: number): Vec => [Math.cos(0.5 + (k / 8) * 5.28 + 1.57) * 0.17, 0.2 + Math.sin(0.5 + (k / 8) * 5.28 + 1.57) * 0.18, 0]
+      beam(s, at(i), at(i + 1), 0.06, 0.04, i % 2 ? '#8d95a3' : '#a5adba')
+    }
+    return turned(s, -0.35)
+  },
+  strusie: () =>
+    nowy(0.35).lathe(
+      0,
+      0,
+      0,
+      [
+        [0.05, 0],
+        [0.17, 0.1],
+        [0.185, 0.2],
+        [0.14, 0.32],
+        [0, 0.4]
+      ],
+      ['#efe4c8', '#f8f0da', '#f3e8cd', '#fbf6e6'],
+      9
+    ),
+  maska: () => {
+    const s = nowy()
+    s.add(carved(nowy().box(0, 0, 0, 0.3, 0.42, 0.09, '#a8642e', {taper: 0.8, top: '#c07a3a'}), 0.014, 3))
+    for (const k of [-1, 1])
+      s.box(k * 0.07, 0.24, 0.05, 0.07, 0.05, 0.02, '#fff4d9')
+        .box(k * 0.07, 0.25, 0.062, 0.03, 0.03, 0.01, '#2b1c14')
+        .box(k * 0.1, 0.14, 0.05, 0.05, 0.02, 0.02, '#e0452f')
+    s.box(0, 0.15, 0.055, 0.05, 0.12, 0.04, '#8c4f22').box(0, 0.07, 0.05, 0.15, 0.05, 0.02, '#2b1c14')
+    for (let i = 0; i < 5; i++) listek(s, -0.1 + i * 0.05, 0.41, 0, 1.57, 0.02, 0.03, 0.17, ['#e0452f', '#f2c53a', '#2fa8c0'][i % 3]!)
+    return turned(s, -0.2)
+  },
+  daktyl: () => {
+    const s = nowy(0.45)
+    for (let i = 0; i < 7; i++)
+      s.ico(
+        Math.cos(i * 2.4) * 0.1 * Math.sqrt(i * 0.5),
+        0.08 + (i < 3 ? 0.1 : 0),
+        Math.sin(i * 2.4) * 0.1 * Math.sqrt(i * 0.5),
+        0.075,
+        ['#8a4a22', '#a85f2c'],
+        {squash: 1.3}
+      )
+    return s
+  },
+  roza: () => {
+    const s = nowy(0.2)
+    for (let i = 0; i < 11; i++) {
+      const [a, e] = [i * 2.4, 0.25 + (i % 4) * 0.33]
+      listek(s, 0, 0.05, 0, a, 0.2 - (i % 4) * 0.025, 0.09, 0.06 + e * 0.16, ['#d9a77a', '#e8bf94', '#c98f62'][i % 3]!)
+    }
+    return s
+  },
+  geoda: () => {
+    const s = nowy()
+    s.lathe(
+      0,
+      0,
+      0,
+      [
+        [0.1, 0],
+        [0.2, 0.1],
+        [0.19, 0.22],
+        [0.14, 0.23]
+      ],
+      ['#8a7a6c', '#9a8878', '#e6dcd2'],
+      8
+    )
+    s.look({gloss: 0.8, neon: 0.3})
+    for (let i = 0; i < 9; i++) {
+      const [x, z] = [Math.cos(i * 2.4) * 0.045 * Math.sqrt(i), Math.sin(i * 2.4) * 0.045 * Math.sqrt(i)]
+      s.cylinder(x, 0.12, z, 0.036, 0.1 + (i % 3) * 0.04, i % 2 ? '#a86fe0' : '#c99af2', {sides: 5, r2: 0})
+    }
+    return turned(s, 0.4)
+  },
+  moroszka: () => {
+    const s = nowy()
+    for (let i = 0; i < 5; i++) listek(s, 0, 0.02, 0, i * 1.257, 0.24, 0.09, 0.07, i % 2 ? '#7a9a4a' : '#8fae58')
+    stick(s, [0, 0, 0], [0, 0.18, 0], 0.014, '#8a6a4a')
+    s.look({gloss: 0.4})
+    for (let i = 0; i < 9; i++)
+      s.ico(Math.cos(i * 2.4) * 0.065, 0.2 + (i % 3) * 0.05, Math.sin(i * 2.4) * 0.065, 0.05, ['#ffb23a', '#f59a22'])
+    return s
+  },
+  poroze: () => {
+    const s = nowy()
+    const c = ['#d9c3a0', '#c9b08a']
+    for (const k of [-1, 1]) {
+      s.tube(
+        [
+          [0, 0.02, 0],
+          [k * 0.13, 0.14, 0.02],
+          [k * 0.2, 0.34, 0]
+        ],
+        0.032,
+        c[0]!,
+        {sides: 5, r2: 0.012}
+      )
+      for (const [t, x, y] of [
+        [0.1, 0.06, 0.3],
+        [0.16, 0.28, 0.27],
+        [0.19, 0.12, 0.43]
+      ] as const)
+        s.tube(
+          [
+            [k * t, 0.12 + t * 0.7, 0.01],
+            [k * x, y, 0.03]
+          ],
+          0.02,
+          c[1]!,
+          {sides: 4, r2: 0.005}
+        )
+    }
+    return s
+  },
+  sopel: () => {
+    const s = nowy(0.8)
+    for (const [x, z, h] of [
+      [0, 0, 0.44],
+      [0.1, 0.05, 0.28],
+      [-0.09, 0.06, 0.22]
+    ] as const)
+      s.cylinder(x, 0, z, 0.06, h, '#bfe4f6', {sides: 5, r2: 0})
+    return s
+  },
+  kiel: () => {
+    const s = nowy(0.3)
+    return s.tube(
+      [
+        [-0.2, 0.04, 0],
+        [0, 0.1, 0.05],
+        [0.17, 0.26, 0.03],
+        [0.2, 0.45, -0.03]
+      ],
+      0.068,
+      '#f3e6c8',
+      {sides: 7, r2: 0.008}
+    )
+  },
+  pioro: () => {
+    const s = nowy()
+    stick(s, [0, 0, 0], [0.03, 0.5, 0], 0.01, '#fff6e0')
+    for (let i = 0; i < 8; i++)
+      for (const k of [0, 3.14])
+        listek(
+          s,
+          0.004 * i,
+          0.09 + i * 0.05,
+          0,
+          k,
+          0.11 - Math.abs(i - 3) * 0.012,
+          0.035,
+          0.07,
+          i < 3 ? '#2f9fd8' : i < 6 ? '#e0452f' : '#f2c53a'
+        )
+    return turned(s, 0, 0, -0.25)
+  },
+  mango: () => {
+    const s = nowy(0.4)
+    s.ico(0, 0.16, 0, 0.16, ['#f2a02e', '#f7bc3a', '#e8683a'], {detail: 1, squash: 1.08})
+    s.look({gloss: 0})
+    stick(s, [0, 0.31, 0], [0.02, 0.4, 0], 0.014, '#6b4a2c')
+    listek(s, 0.01, 0.36, 0, 0.6, 0.2, 0.045, 0.02, '#5fa03c')
+    return s
+  },
+  orchidea: () => {
+    const s = nowy()
+    lodyga(s, 0, 0, 0.36, 4, '#4f8a3a')
+    for (const [x, y, z] of [
+      [0, 0.36, 0],
+      [0.05, 0.26, 0.05],
+      [-0.05, 0.2, 0.04]
+    ] as const) {
+      for (let i = 0; i < 5; i++) listek(s, x, y, z, i * 1.257, 0.12, 0.05, 0.05, i % 2 ? '#e858b0' : '#f58ac8')
+      s.ico(x, y + 0.03, z, 0.028, '#ffe04a')
+    }
+    return s
+  },
+  ped: () => nowy().add(floraShape('ped', 2), 0, 0, 0, 0, 1.25),
+  wisnia: () => {
+    const s = nowy()
+    s.tube(
+      [
+        [-0.16, 0.02, 0],
+        [0, 0.16, 0],
+        [0.14, 0.4, 0.02]
+      ],
+      0.022,
+      '#5a3c34',
+      {sides: 4, r2: 0.01}
+    )
+    for (const [x, y, z] of [
+      [0, 0.19, 0.02],
+      [0.07, 0.29, -0.03],
+      [0.14, 0.4, 0.02],
+      [-0.08, 0.12, 0.04]
+    ] as const) {
+      for (let i = 0; i < 5; i++) listek(s, x, y, z, i * 1.257 + x * 9, 0.085, 0.04, 0.035, i % 2 ? '#ffd3e0' : '#f7a8c0')
+      s.ico(x, y + 0.02, z, 0.02, '#e0567a')
+    }
+    return s
+  },
+  moneta: () => {
+    const s = nowy(0.9)
+    for (let i = 0; i < 12; i++) {
+      const at = (k: number, r: number): [number, number] => [Math.cos((k / 12) * 6.2832) * r, 0.2 + Math.sin((k / 12) * 6.2832) * r]
+      const [[ax, ay], [bx, by], [cx, cy], [dx, dy]] = [at(i, 0.2), at(i + 1, 0.2), at(i + 1, 0.07), at(i, 0.07)]
+      const c = i % 2 ? '#e8b53a' : '#f5cc58'
+      s.quad([ax, ay, 0.02], [bx, by, 0.02], [cx, cy, 0.02], [dx, dy, 0.02], c).quad(
+        [bx, by, -0.02],
+        [ax, ay, -0.02],
+        [dx, dy, -0.02],
+        [cx, cy, -0.02],
+        shade(c, 0.86)
+      )
+      s.quad([ax, ay, -0.02], [bx, by, -0.02], [bx, by, 0.02], [ax, ay, 0.02], '#c9942a')
+    }
+    return turned(s, -0.15)
+  },
+  obsydian: () => {
+    const s = nowy(0.95)
+    return s
+      .ico(0, 0.15, 0, 0.18, ['#2a2433', '#3c3348', '#1e1a26'], {jag: 0.24, seed: 3})
+      .ico(0.17, 0.07, 0.06, 0.09, ['#3c3348', '#2a2433'], {jag: 0.24, seed: 8})
+  },
+  sol: () => {
+    const s = nowy(0.7)
+    return s
+      .box(0, 0, 0, 0.22, 0.24, 0.22, '#fff6f4', {top: '#ffffff'})
+      .box(0.13, 0, 0.1, 0.15, 0.13, 0.15, '#f7dcd8')
+      .box(-0.12, 0, 0.09, 0.12, 0.17, 0.12, '#fbe8e4')
+  },
+  kokos: () => {
+    const s = nowy()
+    s.ico(0, 0.17, 0, 0.18, ['#7a5434', '#8d6440', '#6b4729'], {detail: 1, jag: 0.05, seed: 2})
+    for (let i = 0; i < 3; i++) s.ico(Math.cos(i * 2.1) * 0.05, 0.3 + (i ? 0 : 0.02), 0.09 + Math.sin(i * 2.1) * 0.05, 0.026, '#33211a')
+    return s
+  },
+  rozgwiazda: () => {
+    const s = nowy()
+    for (let i = 0; i < 5; i++) {
+      const a = i * 1.2566 + 1.57
+      const at = (r: number, t: number, z: number): Vec => [Math.cos(t) * r, 0.2 + Math.sin(t) * r, z]
+      const c = i % 2 ? '#f2703a' : '#f58a4a'
+      const [m, l, r, t] = [at(0, 0, 0.06), at(0.08, a + 0.63, 0), at(0.08, a - 0.63, 0), at(0.21, a, 0)]
+      s.tri(m, t, l, c).tri(m, r, t, shade(c, 1.08)).tri(l, t, r, shade(c, 0.7))
+      s.ico(Math.cos(a) * 0.1, 0.2 + Math.sin(a) * 0.1, 0.035, 0.014, '#ffe2b0')
+    }
+    return turned(s, -0.35)
+  },
+  perla: () => {
+    const s = nowy(0.3)
+    for (const [y, k] of [
+      [0.04, 0],
+      [0.09, 1]
+    ] as const)
+      for (let i = 0; i < 7; i++)
+        listek(
+          s,
+          0,
+          y,
+          k ? -0.12 : 0,
+          k ? 1.0 + i * 0.19 : 0.4 + i * 0.4,
+          k ? 0.05 : 0.22,
+          0.08,
+          k ? 0.26 : 0.03,
+          i % 2 ? '#b8a0c0' : '#d3bfd8'
+        )
+    return s.as({gloss: 1, neon: 0.2}, q => q.ico(0, 0.13, 0.05, 0.085, ['#fffaf2', '#f6ecf4'], {detail: 1}))
+  },
+  dynia: () => nowy().add(floraShape('dynia', 0), 0, 0, 0, 0, 1)
 }
 
 const zrobione = new Map<FindId, Shape>()

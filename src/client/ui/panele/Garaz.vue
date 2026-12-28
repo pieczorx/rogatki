@@ -2,7 +2,7 @@
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 import {GEAR_PRICE, SHOP_RANGE} from '../../../shared/balance.ts'
 import {type GearId, GEARS} from '../../../shared/characters.ts'
-import {snowyAt} from '../../../shared/seasons.ts'
+import {snowyIn} from '../../../shared/seasons.ts'
 import {bag} from '../../party.ts'
 import {act, serverNow, ui} from '../../state.ts'
 import {world} from '../../world.ts'
@@ -25,7 +25,7 @@ let zegar = 0
 onMounted(() => (zegar = window.setInterval(() => (teraz.value = serverNow()), 1000)))
 onBeforeUnmount(() => clearInterval(zegar))
 
-const snieg = computed(() => snowyAt(teraz.value))
+const snieg = computed(() => snowyIn(ui.land, teraz.value))
 const przyStacji = computed(() => {
   const {x, y} = ui.me ?? {x: 1e9, y: 1e9}
   void teraz.value

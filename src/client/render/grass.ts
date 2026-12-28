@@ -16,6 +16,7 @@ import {
   Vector3,
   Vector4
 } from 'three'
+import {BIOME_IDS, type BiomeId} from '../../shared/biomy.ts'
 import {smooth} from '../../shared/geo.ts'
 import {hash, noise2} from '../../shared/random.ts'
 import type {Year} from '../../shared/climate.ts'
@@ -23,6 +24,7 @@ import {isRock, isWater, Terrain} from '../../shared/worldgen.ts'
 import {world} from '../world.ts'
 import type {Frame} from './diorama.ts'
 import {dress, type Seasonal, Shape, shade, type Vec} from './kit.ts'
+import {mingled, PAINTS} from './paleta.ts'
 import {parcel} from './parcels.ts'
 
 // --- Kształty ---
@@ -256,6 +258,96 @@ const litter = (): Shape => {
   return s
 }
 
+/** Płaskie drobiazgi rozsypane po ziemi: płatki, liście, muszle. Dwa trójkąty na sztukę. */
+const flakes = (n: number, spread: number, r: number, tones: readonly string[], lift = 0.01): Shape => {
+  const s = new Shape().look({season: 'czysty'})
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.4
+    const far = Math.sqrt((i + 0.5) / n) * spread
+    const [x, z] = [Math.cos(a) * far, Math.sin(a) * far]
+    const [c, d] = [Math.cos(i * 1.3) * r, Math.sin(i * 1.3) * r]
+    const y = 0.006 + (i % 3) * 0.005
+    const tone = tones[i % tones.length]!
+    s.tri([x - c, y, z - d], [x + d * 0.7, y + lift, z - c * 0.7], [x + c, y, z + d], tone)
+    s.tri([x - c, y, z - d], [x + c, y, z + d], [x - d * 0.7, y + lift, z + c * 0.7], shade(tone, 0.9))
+  }
+  return s
+}
+const pebbles =
+  (tones: readonly string[]): (() => Shape) =>
+  () => {
+    const s = new Shape().look({season: 'czysty'})
+    for (let i = 0; i < 5; i++) {
+      const [r, a] = [0.045 - i * 0.006, i * 2.4]
+      s.ico(Math.cos(a) * 0.11 * Math.sqrt(i), r * 0.3, Math.sin(a) * 0.11 * Math.sqrt(i), r, [tones[i % tones.length]!], {
+        squash: 0.62,
+        seed: i
+      })
+    }
+    return s
+  }
+/** Kwiaty na łodyżkach: kilka główek o podanym kształcie */
+const posy = (
+  heads: readonly (readonly [number, number, number])[],
+  stalk: string,
+  head: (s: Shape, x: number, y: number, z: number, i: number) => void
+): Shape => {
+  const s = new Shape()
+  for (const [i, [x, z, h]] of heads.entries()) {
+    stem(s, x, z, h, stalk)
+    s.look({season: 'czysty'})
+    head(s, x, h, z, i)
+  }
+  return s
+}
+const tulips = (): Shape =>
+  posy(
+    [
+      [0, 0, 0.15],
+      [0.07, 0.04, 0.13],
+      [-0.05, 0.06, 0.17]
+    ],
+    '#7a9550',
+    (s, x, y, z, i) => s.cylinder(x, y - 0.01, z, 0.02, 0.04, ['#e0452f', '#f2b632', '#e0452f'][i]!, {sides: 5, r2: 0.028})
+  )
+/** Wełnianka: tundra udaje, że spadł śnieg */
+const cotton = (): Shape =>
+  posy(
+    [
+      [0, 0, 0.17],
+      [0.06, 0.05, 0.14],
+      [-0.07, 0.03, 0.15],
+      [0.02, -0.06, 0.12]
+    ],
+    '#9a8f5c',
+    (s, x, y, z) => s.ico(x, y + 0.01, z, 0.027, ['#ffffff', '#f0ede2'], {squash: 1.3})
+  )
+const orchids = (): Shape =>
+  posy(
+    [
+      [0, 0, 0.2],
+      [0.08, 0.03, 0.15],
+      [-0.05, 0.07, 0.17]
+    ],
+    '#4f8a3a',
+    (s, x, y, z, i) => bloom(s, x, y, z, 0.036, 5, ['#f0509a', '#ff8a2e', '#f5e14a'][i]!, '#7a1f4a', 0.4)
+  )
+const crystals = (): Shape => {
+  const s = new Shape().look({season: 'czysty', gloss: 0.6})
+  for (let i = 0; i < 5; i++) {
+    const a = i * 2.4
+    const r = 0.05 * Math.sqrt(i)
+    s.cylinder(Math.cos(a) * r, -0.01, Math.sin(a) * r, 0.02, 0.05 + (i % 3) * 0.035, i % 2 ? '#ffffff' : '#e6f2fa', {sides: 4, r2: 0})
+  }
+  return s
+}
+const embers = (): Shape => {
+  const s = flakes(5, 0.24, 0.03, ['#2c272b', '#3a3338', '#57494a'])
+  s.look({neon: 0.8})
+  for (let i = 0; i < 2; i++) s.tri([0.1 * i, 0.012, 0.05], [0.1 * i + 0.05, 0.012, 0.08], [0.1 * i + 0.05, 0.012, 0.03], '#ff8a2a')
+  return s
+}
+
 const FRESH = ['#7da043', '#92b04c', '#6c9040', '#a3b655']
 const DRY = ['#b5a45c', '#a3964f', '#c4b26a', '#92954c']
 
@@ -264,6 +356,8 @@ const DRY = ['#b5a45c', '#a3964f', '#c4b26a', '#92954c']
 interface Spot {
   x: number
   y: number
+  /** Kraina, z której pochodzi zieleń na tym polu */
+  biome: BiomeId
   kind: Terrain
   /** Szum żyzności: kępy rosną razem, a nie po równo */
   lush: number
@@ -283,12 +377,43 @@ interface Species {
   size?: [number, number]
   /** Rzuca cień; tylko większe kępy, bo reszta i tak ginie w swoim */
   shadow?: boolean
-  /** Zasięg jako część całego koła */
-  reach?: number
+  /** Źdźbła, które w każdej krainie mają inny kolor */
+  blades?: boolean
 }
+
+/** Ile krótkiej darni, kęp, suchej trawy, polnych kwiatów i paproci rośnie w krainie względem łąk */
+type Greens = readonly [turf: number, tuft: number, dry: number, flowers: number, fern: number]
+const GREENS: Readonly<Record<BiomeId, Greens>> = {
+  laki: [1, 1, 1, 1, 1],
+  puszcza: [0.9, 1.1, 0.4, 0.4, 2],
+  bor: [0.55, 0.5, 1, 0.15, 0.5],
+  bagna: [0.8, 1.6, 1.3, 0.12, 1],
+  wrzosowiska: [0.6, 0.4, 0.8, 0.1, 0.2],
+  lawenda: [0.7, 0.5, 1, 0.5, 0],
+  step: [1, 1, 2.6, 0.25, 0],
+  sawanna: [0.8, 0.9, 2.4, 0, 0],
+  pustynia: [0, 0, 0.12, 0, 0],
+  kanion: [0.03, 0.05, 0.3, 0, 0],
+  tundra: [0.5, 0.2, 0.8, 0, 0],
+  tajga: [0.6, 0.4, 0.4, 0.05, 0.8],
+  lodowiec: [0, 0, 0, 0, 0],
+  dzungla: [0.9, 1.6, 0, 0, 2.2],
+  bambus: [0.9, 0.7, 0.2, 0.1, 0.8],
+  sakura: [1, 0.8, 0.1, 0.4, 0.3],
+  wulkan: [0, 0, 0.14, 0, 0],
+  solnisko: [0, 0, 0.05, 0, 0],
+  tropiki: [0.8, 0.9, 0.2, 0, 0.6],
+  jesienny: [0.9, 0.7, 1, 0.05, 0.4]
+}
+const LAKI: BiomeId = 'laki'
 
 const always = (): number => 1
 const meadow = (s: Spot): boolean => s.kind === Terrain.GRASS || s.kind === Terrain.HILL
+/** Rozsypane po całej krainie; w lesie i poza nim różnie gęsto */
+const strewn =
+  (id: BiomeId, open: number, wood = open) =>
+  (s: Spot): number =>
+    s.biome === id && !s.field ? (s.kind === Terrain.FOREST ? wood : open) * (s.town ? 0.4 : 1) : 0
 const summer = (y: Year): number => Math.max(0, 1 - y.bloom * 0.9 - y.autumn * 1.2 - y.bare * 2)
 const spring = (y: Year): number => smooth(0.25, 0.9, y.bloom)
 
@@ -296,14 +421,16 @@ const SPECIES: readonly Species[] = [
   {
     shape: () => turf(1, 15, 0.115, 0.21, FRESH),
     most: 13,
-    count: s => (meadow(s) ? 7 + s.lush * 6 : s.kind === Terrain.FOREST ? 2.5 : 0) * (s.shore ? 0.6 : 1),
+    count: s => (meadow(s) ? 7 + s.lush * 6 : s.kind === Terrain.FOREST ? 2.5 : 0) * (s.shore ? 0.6 : 1) * GREENS[s.biome][0],
+    blades: true,
     season: y => 1 - y.snow * 0.55,
     size: [0.75, 1.25]
   },
   {
     shape: () => tuft(5, 15, 0.21, 0.13, FRESH, 'trawa'),
     most: 3,
-    count: s => (meadow(s) ? 0.5 + s.lush * 1.8 : s.kind === Terrain.FOREST ? 0.25 : 0) * (s.town ? 0.35 : 1),
+    count: s => (meadow(s) ? 0.5 + s.lush * 1.8 : s.kind === Terrain.FOREST ? 0.25 : 0) * (s.town ? 0.35 : 1) * GREENS[s.biome][1],
+    blades: true,
     season: y => 1 - y.snow * 0.3,
     size: [0.6, 1.25],
     shadow: true
@@ -311,7 +438,10 @@ const SPECIES: readonly Species[] = [
   {
     shape: () => tuft(11, 13, 0.24, 0.17, DRY, 'trawa', 0.017),
     most: 2,
-    count: s => (s.town ? 0.08 : meadow(s) ? 0.75 - s.lush * 0.7 : s.kind === Terrain.BEACH ? 0.32 : s.kind === Terrain.FOREST ? 0.12 : 0),
+    count: s =>
+      (s.town ? 0.08 : meadow(s) ? 0.75 - s.lush * 0.7 : s.kind === Terrain.BEACH ? 0.32 : s.kind === Terrain.FOREST ? 0.12 : 0) *
+      GREENS[s.biome][2],
+    blades: true,
     season: always,
     size: [0.6, 1.2],
     shadow: true
@@ -319,7 +449,8 @@ const SPECIES: readonly Species[] = [
   {
     shape: fern,
     most: 2,
-    count: s => (s.kind === Terrain.FOREST ? 0.9 : 0),
+    count: s => (s.kind === Terrain.FOREST ? 0.9 : 0) * GREENS[s.biome][4],
+    blades: true,
     season: y => 1 - y.bare * 0.75,
     size: [0.75, 1.4],
     shadow: true
@@ -327,56 +458,56 @@ const SPECIES: readonly Species[] = [
   {
     shape: poppies,
     most: 2,
-    count: (s, r) => (meadow(s) && !s.town && patchy(s, 11) > 0.26 ? 1.3 : s.field ? 0.5 : r < 0.03 ? 0.5 : 0),
+    count: (s, r) => (meadow(s) && !s.town && patchy(s, 11) > 0.26 ? 1.3 : s.field ? 0.5 : r < 0.03 ? 0.5 : 0) * GREENS[s.biome][3],
     season: summer,
     size: [0.85, 1.3]
   },
   {
     shape: cornflowers,
     most: 2,
-    count: s => (meadow(s) && !s.town && patchy(s, 47) > 0.28 ? 1.4 : s.field ? 0.4 : 0),
+    count: s => (meadow(s) && !s.town && patchy(s, 47) > 0.28 ? 1.4 : s.field ? 0.4 : 0) * GREENS[s.biome][3],
     season: summer,
     size: [0.85, 1.25]
   },
   {
     shape: daisies,
     most: 2,
-    count: s => (meadow(s) ? 0.12 + Math.max(0, patchy(s, 83)) * 2.2 : 0),
+    count: s => (meadow(s) ? 0.12 + Math.max(0, patchy(s, 83)) * 2.2 : 0) * GREENS[s.biome][3],
     season: y => Math.max(0, 1 - y.autumn * 1.3 - y.bare * 2),
     size: [0.8, 1.3]
   },
   {
     shape: dandelions,
     most: 2,
-    count: s => (meadow(s) ? 0.15 + Math.max(0, patchy(s, 131)) * 2.6 : 0),
+    count: s => (meadow(s) ? 0.15 + Math.max(0, patchy(s, 131)) * 2.6 : 0) * GREENS[s.biome][3],
     season: spring,
     size: [0.8, 1.3]
   },
   {
     shape: blowballs,
     most: 1,
-    count: s => (meadow(s) ? 0.05 + Math.max(0, patchy(s, 131)) * 1.1 : 0),
+    count: s => (meadow(s) ? 0.05 + Math.max(0, patchy(s, 131)) * 1.1 : 0) * GREENS[s.biome][3],
     season: y => (y.season === 'wiosna' ? smooth(0.6, 0.95, y.progress) : y.season === 'lato' ? 1 - smooth(0.35, 0.7, y.progress) : 0),
     size: [0.9, 1.3]
   },
   {
     shape: heather,
     most: 3,
-    count: s => ((s.kind === Terrain.HILL || s.kind === Terrain.FOREST) && patchy(s, 171) > 0.14 ? 2 : 0),
+    count: s => (s.biome === LAKI && (s.kind === Terrain.HILL || s.kind === Terrain.FOREST) && patchy(s, 171) > 0.14 ? 2 : 0),
     season: y => (y.season === 'lato' ? smooth(0.55, 0.95, y.progress) : y.season === 'jesien' ? 1 - y.bare : 0),
     size: [0.8, 1.4]
   },
   {
     shape: snowdrops,
     most: 2,
-    count: s => (s.kind === Terrain.FOREST ? 0.7 : meadow(s) && s.lush > 0.6 ? 0.3 : 0),
+    count: s => (s.kind === Terrain.FOREST ? 0.7 : meadow(s) && s.lush > 0.6 ? 0.3 : 0) * GREENS[s.biome][3],
     season: y => (y.season === 'wiosna' ? 1 - smooth(0.3, 0.55, y.progress) : smooth(0.86, 0.98, y.season === 'zima' ? y.progress : 0)),
     size: [0.9, 1.3]
   },
   {
     shape: mushrooms,
     most: 1,
-    count: s => (s.kind === Terrain.FOREST ? 0.24 : 0),
+    count: s => (s.kind === Terrain.FOREST && PAINTS[BIOME_IDS.indexOf(s.biome)]!.seasonal ? 0.24 : 0),
     season: y => (y.season === 'lato' ? smooth(0.6, 1, y.progress) : y.season === 'jesien' ? 1 - y.snow : 0),
     size: [0.8, 1.5],
     shadow: true
@@ -384,9 +515,45 @@ const SPECIES: readonly Species[] = [
   {
     shape: litter,
     most: 2,
-    count: s => (s.kind === Terrain.FOREST ? 1.7 : meadow(s) ? 0.3 : 0),
+    count: s => (s.biome === LAKI || s.biome === 'puszcza' ? (s.kind === Terrain.FOREST ? 1.7 : meadow(s) ? 0.3 : 0) : 0),
     season: y => smooth(0.25, 0.9, y.autumn) * (1 - y.snow),
     size: [0.8, 1.3]
+  },
+  // Dalej drobiazgi, po których poznaje się krainę, patrząc pod nogi
+  {shape: heather, most: 4, count: strewn('wrzosowiska', 2.6, 2), season: always, size: [0.9, 1.7]},
+  {shape: () => flakes(11, 0.34, 0.022, ['#f7b9cb', '#ffdfe8', '#ee9db6']), most: 3, count: strewn('sakura', 1.3, 2.6), season: always},
+  {
+    shape: () => flakes(9, 0.34, 0.034, ['#d8742a', '#c04a22', '#e8a83c', '#a8542a']),
+    most: 3,
+    count: strewn('jesienny', 1, 2.8),
+    season: always,
+    size: [0.8, 1.3]
+  },
+  {shape: pebbles(['#a8522f', '#d8824f', '#8c4029']), most: 2, count: strewn('kanion', 1.1), season: always, size: [0.7, 1.5]},
+  {shape: pebbles(['#d2a566', '#e8c68c', '#bd8c50']), most: 1, count: strewn('pustynia', 0.4), season: always, size: [0.6, 1.4]},
+  {shape: embers, most: 2, count: strewn('wulkan', 1.2), season: always, size: [0.8, 1.5]},
+  {shape: crystals, most: 2, count: s => strewn('solnisko', 0.9)(s) + strewn('lodowiec', 0.35)(s), season: always, size: [0.7, 1.6]},
+  {
+    shape: () => flakes(4, 0.3, 0.026, ['#fff4e6', '#f2a88e', '#f7d9c4'], 0.022),
+    most: 2,
+    count: s => (s.biome === 'tropiki' && s.kind === Terrain.BEACH ? 0.8 : 0),
+    season: always,
+    size: [0.7, 1.4]
+  },
+  {
+    shape: cotton,
+    most: 2,
+    count: s => (s.biome === 'tundra' && patchy(s, 11) > 0.05 ? 1.5 : 0),
+    season: y => 1 - y.snow * 0.9,
+    size: [0.9, 1.4]
+  },
+  {shape: orchids, most: 1, count: s => strewn('dzungla', 0.3)(s) + strewn('tropiki', 0.12)(s), season: always, size: [0.9, 1.5]},
+  {
+    shape: tulips,
+    most: 2,
+    count: s => (s.biome === 'step' && meadow(s) && patchy(s, 47) > 0.18 ? 1.4 : 0),
+    season: y => 1 - Math.max(y.bare, y.autumn),
+    size: [0.9, 1.3]
   }
 ]
 
@@ -407,13 +574,20 @@ const shared = {
   uFeet: {value: Array.from({length: FEET}, () => new Vector4(0, 0, 0, 0))}
 }
 
+/** Barwy źdźbeł pod numerami krain. Zero to łąki, a one mają własne, bardziej rozbielone odcienie. */
+const BLADE = {value: PAINTS.map(p => new Vector3(...p.blade))}
+const RECOLOR = /* glsl */ `
+int home = int(mood.w * 255.0 + 0.5);
+if (home > 0) vColor.rgb = uBlade[home] * clamp(dot(vColor.rgb, vec3(0.3, 0.6, 0.1)) / 0.26, 0.6, 1.5);
+`
+
 /** Kopia stoi w miejscu `place`, a wszystko poza tym liczy zwykły materiał świata: pory roku, wiatr, cienie i latarnie */
-function grassMaterial(grow: {value: number}): MeshStandardMaterial {
+function grassMaterial(grow: {value: number}, blades: boolean): MeshStandardMaterial {
   const material = dress(new MeshStandardMaterial({vertexColors: true, roughness: 0.95, side: DoubleSide}))
   const dressed = material.onBeforeCompile
   material.onBeforeCompile = (shader, renderer) => {
     dressed.call(material, shader, renderer)
-    Object.assign(shader.uniforms, {uGrow: grow, ...shared})
+    Object.assign(shader.uniforms, {uGrow: grow, uBlade: BLADE, ...shared})
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
@@ -421,6 +595,7 @@ function grassMaterial(grow: {value: number}): MeshStandardMaterial {
         attribute vec4 place;
         attribute vec4 mood;
         uniform float uGrow;
+        uniform vec3 uBlade[${BIOME_IDS.length}];
         uniform vec3 uCentre;
         uniform vec4 uFeet[${FEET}];`
       )
@@ -454,7 +629,9 @@ function grassMaterial(grow: {value: number}): MeshStandardMaterial {
       // Ciemniej przy ziemi, jaśniej na czubku; każda kępa ma odrobinę inny odcień
       .replace(
         '#include <color_vertex>',
-        `#include <color_vertex>\nvColor.rgb *= mix(0.74, 1.16, smoothstep(0.0, 0.12, position.y)) * (0.88 + mood.z * 0.28);`
+        `#include <color_vertex>
+${blades ? RECOLOR : ''}
+vColor.rgb *= mix(0.74, 1.16, smoothstep(0.0, 0.12, position.y)) * (0.88 + mood.z * 0.28);`
       )
   }
   material.onBeforeCompile = (inner => (shader, renderer) => {
@@ -465,7 +642,7 @@ function grassMaterial(grow: {value: number}): MeshStandardMaterial {
       '#include <normal_fragment_begin>\nnormal = normalize(vNormal);\nnonPerturbedNormal = normal;'
     )
   })(material.onBeforeCompile)
-  material.customProgramCacheKey = () => 'trawa3d'
+  material.customProgramCacheKey = () => `trawa3d${blades ? 1 : 0}`
   return material
 }
 
@@ -521,7 +698,7 @@ export class Grass {
       g.setAttribute('mood', mood)
       g.instanceCount = 0
       const grow = {value: 0}
-      const mesh = new Mesh(g, grassMaterial(grow))
+      const mesh = new Mesh(g, grassMaterial(grow, species.blades === true))
       mesh.frustumCulled = false
       mesh.receiveShadow = true
       this.#scene.add(mesh as Object3D)
@@ -541,7 +718,9 @@ export class Grass {
       !world.blocked(x, y) &&
       !world.roofed(x, y)
     let spot: Spot | null = null
+    let biome = 0
     if (open) {
+      biome = mingled(x, y, (hash(x, y, 83) & 1023) / 1024)
       const town = world.townAt(x, y) !== undefined
       const p = kind === Terrain.FIELD && !town ? parcel(x, y) : null
       const grassy = kind !== Terrain.FIELD || town || p!.balk || p!.crop === 'laka' || p!.crop === 'sad'
@@ -550,6 +729,7 @@ export class Grass {
       spot = {
         x,
         y,
+        biome: BIOME_IDS[biome]!,
         kind: kind === Terrain.FIELD && grassy ? Terrain.GRASS : kind,
         lush: Math.max(0, Math.min(1, 0.5 + lushness(x / 6.5, y / 6.5) * 1.1)),
         field: !grassy,
@@ -582,6 +762,7 @@ export class Grass {
         moods[at] = h >>> 3
         moods[at + 1] = h >>> 13
         moods[at + 2] = h >>> 23
+        moods[at + 3] = biome
       }
     })
   }
@@ -658,6 +839,7 @@ export class Grass {
           m[to] = moods[at]!
           m[to + 1] = moods[at + 1]!
           m[to + 2] = moods[at + 2]!
+          m[to + 3] = moods[at + 3]!
         }
       })
     }

@@ -36,9 +36,9 @@ import {
   type Welcome
 } from '../shared/protocol.ts'
 import type {Race} from '../shared/races.ts'
-import {frozenAt, standable, swimmable} from '../shared/seasons.ts'
-import {isWater} from '../shared/worldgen.ts'
+import {frozenIn, standable, swimmable} from '../shared/seasons.ts'
 import {WireWriter} from '../shared/wire.ts'
+import {isWater} from '../shared/worldgen.ts'
 import {act} from './actions.ts'
 import {leaveAuto, stepPicks} from './do/auta.ts'
 import {type Cast, cutLine, stepFishing} from './do/fishing.ts'
@@ -290,7 +290,7 @@ export class Game {
     const x = Math.floor(px)
     const y = Math.floor(py)
     if (!inWorld(x, y)) return false
-    return standable(...this.#underfoot(px, py))
+    return !this.world.gen.sightWall(x, y) && standable(...this.#underfoot(px, py))
   }
 
   canSwim(px: number, py: number): boolean {
@@ -304,7 +304,9 @@ export class Game {
     const kind = this.world.kind(x, y)
     const bridge = isWater(kind) ? bridgeUnder(this.world, px, py) : undefined
     const track = this.world.rail(x, y) | this.world.tram(x, y)
-    return [kind, track, this.world.road(x, y), frozenAt(this.time), bridge && bridgeType(bridge.type)]
+    // Lód zależy od krainy: na lodowcu trzyma cały rok, na pustyni nigdy
+    const frozen = isWater(kind) && frozenIn(this.world.biome(x, y), this.time)
+    return [kind, track, this.world.road(x, y), frozen, bridge && bridgeType(bridge.type)]
   }
 
   /** Czy minęło dość czasu od poprzedniego razu; jeśli tak, zaczyna odliczać od nowa */

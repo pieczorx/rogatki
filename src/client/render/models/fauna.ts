@@ -1,7 +1,7 @@
 import {Shape, shade, type Vec} from '../kit.ts'
 
 /** Przekrój tułowia: x wzdłuż ciała, środek na wysokości y, połowa szerokości i wysokości */
-type Ring = readonly [x: number, y: number, wide: number, high: number]
+export type Ring = readonly [x: number, y: number, wide: number, high: number]
 
 /** Tułów z kolejnych przekrojów. Grzbiet, bok i brzuch mają własne kolory, bo tak czyta się zwierzę z góry. */
 export function hull(
@@ -38,7 +38,7 @@ export function hull(
 const beast = (): Shape => new Shape().look({season: 'czysty'})
 
 /** Trójkąt widoczny z obu stron: uszy, płetwy, skrzydła */
-const flap = (s: Shape, a: Vec, b: Vec, c: Vec, color: string): Shape => s.tri(a, b, c, color).tri(a, c, b, shade(color, 0.88))
+export const flap = (s: Shape, a: Vec, b: Vec, c: Vec, color: string): Shape => s.tri(a, b, c, color).tri(a, c, b, shade(color, 0.88))
 
 /** Noga zawieszona w biodrze, stopa w dół */
 export const leg = (long: number, r: number, color: string, hoof: string): Shape => {
@@ -54,7 +54,7 @@ export const leg = (long: number, r: number, color: string, hoof: string): Shape
 }
 
 const EYE = '#1d1a1c'
-const eyes = (s: Shape, x: number, y: number, z: number, r: number): Shape =>
+export const eyes = (s: Shape, x: number, y: number, z: number, r: number): Shape =>
   s.box(x, y, z, r, r, r * 0.6, EYE).box(x, y, -z, r, r, r * 0.6, EYE)
 
 // --- Sarna ---
@@ -430,7 +430,7 @@ const stork = (flying: boolean): Shape => {
 }
 
 /** Skrzydło od barku na bok; `side` -1 albo 1, bo lustrzana kopia pokazałaby spód zamiast wierzchu */
-const wing = (side: number, long: number, chord: number, near: string, far: string): Shape => {
+export const wing = (side: number, long: number, chord: number, near: string, far: string): Shape => {
   const s = beast()
   const z = (t: number): number => side * long * t
   const [a, b, c, d]: Vec[] = [

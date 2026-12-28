@@ -1,4 +1,5 @@
 import {PLOT, STATION_TOWN_REACH} from '../shared/balance.ts'
+import type {BiomeId} from '../shared/biomy.ts'
 import {type BuildingType, buildingType} from '../shared/catalog/buildings.ts'
 import {type BridgeType, bridgeType} from '../shared/catalog/mosty.ts'
 import {wardrobeWith} from '../shared/catalog/rzeczy.ts'
@@ -328,6 +329,10 @@ export class World implements TileView, LandView {
     return this.#tile(x, y).kind[tileIndex(x, y)] as Terrain
   }
 
+  biome(x: number, y: number): BiomeId {
+    return this.gen.biome(x, y)
+  }
+
   rail(x: number, y: number): number {
     return this.#tile(x, y).rail?.[tileIndex(x, y)] ?? 0
   }
@@ -356,7 +361,7 @@ export class World implements TileView, LandView {
     const key = tileKey(x, y)
     // Najpierw kawałek: złoża i wsie pojawiają się dopiero z nim
     this.#tile(x, y)
-    return this.occupied.has(key) || this.deposits.has(key)
+    return this.occupied.has(key) || this.deposits.has(key) || this.gen.sightAt(x, y) !== null
   }
 
   bridgeInfo(x: number, y: number): Bridge | undefined {

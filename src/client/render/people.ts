@@ -77,6 +77,8 @@ export class People {
   gone: number | null = null
   /** Ktoś wpadł do wody; siła 0-1 */
   splashed: (x: number, y: number, force: number) => void = () => {}
+  /** Czyjaś ręka weszła w wodę */
+  stroked: (x: number, y: number, mine: boolean) => void = () => {}
   readonly #rings: Rings
   /** Miejsce w pociągu dla pasażera, licząc od czoła; podaje je ten, kto rysuje pociągi */
   ride: (train: number, behind: number) => Seat | null = () => null
@@ -226,7 +228,7 @@ export class People {
         if (hidden && !seat && !d.swims) actor.paws(cast, d)
         if (seat && !hidden && roof !== null) put(cast, hatch(), {x: seat.x, y: seat.z + roof, z: seat.y, yaw: actor.yaw, scale: BODY})
       }
-      this.#extras(p, dt, far)
+      this.#extras(p, dt, far, mine)
 
       // Z oczu nazwy zza domów robiłyby z ekranu książkę telefoniczną
       const open = this.#eyes < 0.5 || (far < 16 && this.#crowd.clear(d.x, d.z))
@@ -366,7 +368,7 @@ export class People {
 
   // --- Drobiazgi wokół postaci ---
 
-  #extras(p: Puppet, dt: number, far: number): void {
+  #extras(p: Puppet, dt: number, far: number, mine: boolean): void {
     const {actor, doing: d} = p
     if (actor.flashing) lamps.flash({x: d.x + sin(actor.yaw) * 0.8, z: d.z + cos(actor.yaw) * 0.8, r: 3.4, color: '#e8f2ff', power: 2.6})
     if (d.gear && d.gear !== 'sanki') {
@@ -387,6 +389,7 @@ export class People {
     const {top, eye} = actor
     switch (actor.doing) {
       case 'plynie':
+        if (actor.step) this.stroked(d.x, d.z, mine)
         if (p.puff < 0.5) break
         p.puff = 0
         this.#rings.add(d.x + sin(actor.yaw) * top * 0.4, d.z + cos(actor.yaw) * top * 0.4, 0.3)
