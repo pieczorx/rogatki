@@ -147,6 +147,8 @@ export interface TownInfo {
   ownerName: string | null
   /** Kto ma tu więcej niż burmistrz, o ile i kiedy zajmie jego miejsce; null = urzędu nie da się teraz przejąć */
   rival?: {id: number; name: string; gap: number; until: number | null}
+  /** Miejscowość, która czeka, aż tutejszy burmistrz odpowie na propozycję połączenia, i do kiedy czeka */
+  asked?: {id: number; name: string; until: number}
   /** Od czego zależy cena nowej nazwy (shared/nazwy.ts) */
   built?: number
   renamed?: number
@@ -196,8 +198,8 @@ export interface TownNeighbour {
   mayor?: {id: number; name: string}
   /** Osada jest dziś nie do przejęcia, a po połączeniu będzie można zabrać jej urząd jak każdy inny */
   exposed?: true
-  /** Nasza propozycja, która czeka na zgodę, i ich propozycja, która czeka na nas */
-  ours?: {name: string; cost: number}
+  /** Nasza propozycja, która czeka na zgodę, i ich propozycja, która czeka na nas. Widzi je tylko burmistrz. */
+  ours?: {name: string; cost: number; until: number}
   theirs?: {name: string; cost: number}
 }
 

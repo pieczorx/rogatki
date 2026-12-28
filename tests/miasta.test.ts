@@ -9,7 +9,7 @@ import type {Building, Player, Station, Town} from '../src/server/types.ts'
 import {fare, NEXT_VILLAGE, SETTLE_SHARE, townRank, WALK_TOWN} from '../src/shared/balance.ts'
 import {distance, DX, DY, SIDES, tileKey, tileOf, toChunk} from '../src/shared/geo.ts'
 import {nameCost, NAME_PAUSE} from '../src/shared/nazwy.ts'
-import {keenness, mergeCost, MIN_TRIP, type Rozeznanie, stopReach} from '../src/shared/miasta.ts'
+import {keenness, mergeCost, MIN_TRIP, OFFER_MS, type Rozeznanie, stopReach} from '../src/shared/miasta.ts'
 import {isBuildable} from '../src/shared/worldgen.ts'
 import {plotAt} from '../src/shared/ziemia.ts'
 import {buyFirst, firstLine, raise, TestGame} from './pomoc.ts'
@@ -389,7 +389,7 @@ describe('dwie miejscowości, które się zetkną', () => {
     expect(ala.money).toBe(mine)
     expect(g.world.towns.has(b.id)).toBe(true)
     expect(details(g.game, b.id).neighbours[0]!.theirs).toEqual({name: 'Zgoda', cost})
-    expect(details(g.game, a.id).neighbours[0]!.ours).toEqual({name: 'Zgoda', cost})
+    expect(details(g.game, a.id).neighbours[0]!.ours).toEqual({name: 'Zgoda', cost, until: g.game.time + OFFER_MS})
     expect(g.refusal(ala, {t: 'unia', town: a.id, ok: true})).toMatch(/burmistrz/)
     g.do(ola, {t: 'unia', town: a.id, ok: false})
     expect(details(g.game, b.id).neighbours[0]!.theirs).toBeUndefined()
@@ -412,6 +412,86 @@ describe('dwie miejscowości, które się zetkną', () => {
     expect(ola.money).toBe(hers)
     // Nikomu nic nie ubyło: domy stoją i mają swoich właścicieli
     for (const p of [ala, ola]) for (const id of g.world.estates.get(p.id)!) expect(g.world.buildings.get(id)!.town).toBe(left!.id)
+  })
+
+  describe('propozycja, która czeka', () => {
+    /** Ala właśnie zaproponowała oli połączenie, a obok stoi ktoś trzeci */
+    function proposed(): ReturnType<typeof pair> & {ewa: Player; cost: number} {
+      const all = pair('ola')
+      const {g, ala, a, b} = all
+      const {x, y} = [...g.world.buildings.values()].find(one => one.town === a.id)!
+      house(g, ala, x + 8, y)
+      const ewa = g.join('ewa')
+      const {cost} = details(g.game, a.id).neighbours[0]!
+      expect(join(g, ala, a, b, 'Zgoda', cost)).toBeNull()
+      return {...all, ewa, cost}
+    }
+    const heard = (g: TestGame, p: Player): string[] =>
+      g.sent.filter(s => s.to === `gracz:${p.id}` && s.event[0] === 'dymek').map(s => say((s.event[1] as {text: string}).text))
+
+    it('wisi na liście spraw, a jej treść zna tylko burmistrz', () => {
+      const {g, ala, ola, ewa, a, b, cost} = proposed()
+      const until = g.game.time + OFFER_MS
+      expect(g.game.townInfo(b).asked).toEqual({id: a.id, name: a.name, until})
+      expect(g.game.townInfo(a).asked).toBeUndefined()
+      const seen = (p: Player, t: Town): unknown => {
+        const {ours, theirs} = g.do(p, {t: 'miasto', town: t.id}).town!.neighbours[0]!
+        return {ours, theirs}
+      }
+      expect(seen(ola, b)).toEqual({ours: undefined, theirs: {name: 'Zgoda', cost}})
+      expect(seen(ala, a)).toEqual({ours: {name: 'Zgoda', cost, until}, theirs: undefined})
+      for (const t of [a, b]) expect(seen(ewa, t)).toEqual({ours: undefined, theirs: undefined})
+      for (const ok of [true, false]) expect(g.refusal(ewa, {t: 'unia', town: a.id, ok})).toMatch(/burmistrz/)
+    })
+
+    it('bez odpowiedzi wygasa: proponujący dostaje wiadomość, pieniądze zostają, a zgodzić się już nie da', () => {
+      const {g, ala, ola, a, b} = proposed()
+      const {money} = ala
+      g.now += OFFER_MS - 60_000
+      g.run(11)
+      expect(g.game.townInfo(b).asked).toBeDefined()
+      g.now += 60_000
+      g.run(0.1)
+      expect(g.refusal(ola, {t: 'unia', town: a.id, ok: true})).toMatch(/już nie ma/)
+      g.run(11)
+      expect(heard(g, ala).filter(text => text.includes('„Zgoda” wygasła'))).toHaveLength(1)
+      expect(heard(g, ola).some(text => text.includes('wygasła'))).toBe(false)
+      expect(g.game.townInfo(b).asked).toBeUndefined()
+      expect(a.offer).toBeUndefined()
+      expect(ala.money).toBeGreaterThanOrEqual(money)
+      expect(g.world.towns.has(a.id) && g.world.towns.has(b.id)).toBe(true)
+    })
+
+    it('przeżywa restart, a znika razem z miejscowością i po wycofaniu', () => {
+      const {g, ala, a, b} = proposed()
+      expect(g.world.proposing).toEqual(new Set([a]))
+      g.do(ala, {t: 'unia', town: a.id, ok: false})
+      expect(g.game.townInfo(b).asked).toBeUndefined()
+      expect(g.world.proposing.size).toBe(0)
+      g.now += 60_000
+      g.run(1)
+      expect(join(g, ala, a, b, 'Zgoda')).toBeNull()
+      g.world.save()
+      const next = new TestGame(g.world.store)
+      expect(next.game.townInfo(next.world.towns.get(b.id)!).asked).toMatchObject({id: a.id})
+      for (const id of g.world.townBuildings.get(a.id)!) g.do(ala, {t: 'zburz-budynek', id})
+      expect(g.world.towns.has(a.id)).toBe(false)
+      expect(g.game.townInfo(b).asked).toBeUndefined()
+    })
+
+    it('gdy proponują sobie nawzajem, wystarczy jedna zgoda, a płaci tylko ten, czyja propozycja przeszła', () => {
+      const {g, ala, ola, a, b, cost} = proposed()
+      const back = details(g.game, b.id).neighbours[0]!.cost
+      expect(join(g, ola, b, a, 'Jedność', back)).toBeNull()
+      const [mine, hers] = [ala.money, ola.money]
+      g.do(ola, {t: 'unia', town: a.id, ok: true})
+      expect([mine - ala.money, hers - ola.money]).toEqual([cost, 0])
+      const [left] = [a, b].filter(t => g.world.towns.has(t.id))
+      expect(left).toMatchObject({name: 'Zgoda'})
+      expect(left!.offer).toBeUndefined()
+      expect(g.world.proposing.size).toBe(0)
+      expect(g.refusal(ala, {t: 'unia', town: left!.id, ok: true})).toMatch(/już nie ma/)
+    })
   })
 
   it('przystanki, kursy, pasażerowie i zapis przeżywają połączenie', () => {

@@ -3,7 +3,7 @@ import {distance, DX, DY, SIDES, tileKey, tileOf} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {howLong, MERGE_SLACK, mergeCost, OFFER_MS} from '../../shared/miasta.ts'
 import {NAME_LIMIT} from '../../shared/nazwy.ts'
-import type {TownNeighbour} from '../../shared/protocol.ts'
+import type {TownInfo, TownNeighbour} from '../../shared/protocol.ts'
 import {type Game, refuse} from '../game.ts'
 import {mergeMarkets} from '../sim/rynek.ts'
 import type {Player, Station, Town} from '../types.ts'
@@ -38,12 +38,59 @@ const priceOf = (a: Town, b: Town): number => mergeCost(Math.floor(a.population)
 const live = (g: Game, t: Town): Town['offer'] =>
   t.offer && t.offer.by === t.owner && g.time - t.offer.at < OFFER_MS ? t.offer : undefined
 
-export function neighboursOf(g: Game, t: Town): TownNeighbour[] {
+/** Kto czeka na odpowiedź tutejszego burmistrza. Gdy czeka kilku, ten, komu czas kończy się pierwszy. */
+export function askedBy(g: Game, t: Town): TownInfo['asked'] {
+  let first: TownInfo['asked']
+  for (const o of g.world.proposing) {
+    const offer = live(g, o)
+    if (offer?.with !== t.id) continue
+    const until = offer.at + OFFER_MS
+    if (!first || until < first.until) first = {id: o.id, name: o.name, until}
+  }
+  return first
+}
+
+/** Propozycja znika z obu paneli i z listy spraw tego, kto miał odpowiedzieć */
+function dropOffer(g: Game, t: Town): void {
+  const to = g.world.towns.get(t.offer?.with ?? -1)
+  delete t.offer
+  g.world.proposing.delete(t)
+  g.world.touch('miasto', t)
+  if (to) proclaim(g, to)
+}
+
+/** Zanim te miejscowości znikną albo się połączą: ich propozycje i te, które do nich przyszły */
+export function dropOffers(g: Game, ...ids: readonly number[]): void {
+  for (const o of g.world.proposing) if (ids.includes(o.id) || ids.includes(o.offer?.with ?? -1)) dropOffer(g, o)
+}
+
+/** Co kilka sekund: propozycje bez odpowiedzi i takie, których autor nie jest już burmistrzem */
+export function stepOffers(g: Game): void {
+  for (const t of g.world.proposing) {
+    if (live(g, t)) continue
+    const {offer, owner} = t
+    const by = offer && offer.by === owner ? g.world.players.get(offer.by) : undefined
+    const to = g.world.towns.get(offer?.with ?? -1)
+    dropOffer(g, t)
+    if (by && to)
+      tellLater(
+        g,
+        by,
+        msg('Propozycja „{nazwa}” wygasła bez odpowiedzi. {miasto} zostaje osobno, a pieniądze u ciebie.', {
+          nazwa: offer!.name,
+          miasto: to.name
+        })
+      )
+  }
+}
+
+/** `mine`: czy pyta burmistrz. Nikt inny nie ma po co wiedzieć, co i za ile mu proponują. */
+export function neighboursOf(g: Game, t: Town, mine: boolean): TownNeighbour[] {
   return [...touching(g, t)].flatMap(id => {
     const o = g.world.towns.get(id)
     if (!o) return []
-    const ours = live(g, t)
-    const theirs = live(g, o)
+    const ours = mine ? live(g, t) : undefined
+    const theirs = mine ? live(g, o) : undefined
     const next = mayorAfter(g, t, o)
     const mayor = t.owner !== null && o.owner !== null && t.owner !== o.owner ? next : null
     return [
@@ -56,7 +103,7 @@ export function neighboursOf(g: Game, t: Town): TownNeighbour[] {
         cost: priceOf(t, o),
         ...(mayor !== null && {mayor: {id: mayor, name: g.nameOf(mayor)}}),
         ...((t.homegrown || o.homegrown) && !keepsFounder(t, o, next) && {exposed: true as const}),
-        ...(ours?.with === id && {ours: {name: ours.name, cost: ours.cost}}),
+        ...(ours?.with === id && {ours: {name: ours.name, cost: ours.cost, until: ours.at + OFFER_MS}}),
         ...(theirs?.with === t.id && {theirs: {name: theirs.name, cost: theirs.cost}})
       }
     ]
@@ -89,8 +136,11 @@ function propose(g: Game, p: Player, id: number, withId: number, name: string, s
   }
   if (p.money < cost) refuse(msg('Brakuje {ile:zl}', {ile: cost - p.money}))
   if (!g.ready(p, 'unia', 15_000)) refuse('Poczta jeszcze niesie poprzednią propozycję')
+  // Poprzednia propozycja, choćby do kogoś innego, właśnie przestaje obowiązywać
+  dropOffer(g, t)
   t.offer = {with: o.id, by: p.id, name: clean, cost, at: g.time}
-  g.world.touch('miasto', t)
+  g.world.proposing.add(t)
+  proclaim(g, o)
   tellLater(
     g,
     g.world.players.get(o.owner!)!,
@@ -111,8 +161,7 @@ function answer(g: Game, p: Player, id: number, ok: boolean): void {
   if (o.owner !== p.id && (ok || offer.by !== p.id)) refuse('Odpowiada tylko burmistrz')
   const payer = g.world.players.get(offer.by)!
   if (!ok) {
-    delete t.offer
-    g.world.touch('miasto', t)
+    dropOffer(g, t)
     if (payer !== p) tellLater(g, payer, msg('{miasto} woli zostać osobno. Tablice stoją dalej.', {miasto: o.name}))
     return
   }
@@ -137,6 +186,7 @@ export function unite(g: Game, a: Town, b: Town, name: string, by: Player): Town
   const gone = t === a ? b : a
   const news = msg('{a} i {b} to od dziś jedno miasto: {nazwa}', {a: a.name, b: b.name, nazwa: name})
   const names = [a.name, b.name]
+  dropOffers(g, t.id, gone.id)
   joinOffices(g, t, gone, mayorAfter(g, a, b))
   readdress(g, t, gone)
 
@@ -162,12 +212,6 @@ export function unite(g: Game, a: Town, b: Town, name: string, by: Player): Town
   t.name = name
   // Nazwa z połączenia jest w jego cenie, a za każdą następną płaci się tak, jak za zmianę
   t.renamed = g.time
-  delete t.offer
-  for (const o of w.towns.values()) {
-    if (o.offer?.with !== gone.id && o.offer?.with !== t.id) continue
-    delete o.offer
-    w.touch('miasto', o)
-  }
   if (w.spawnTown === gone.id) w.setSpawn(t)
   if (g.event?.town === gone.id) g.event.town = t.id
   mergeMarkets(g, gone.id, t.id)

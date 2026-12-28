@@ -184,6 +184,8 @@ export class World implements TileView, LandView, PasyView {
   readonly towns = new Map<number, Town>()
   /** Miejscowości, w których ktoś ma więcej od burmistrza: tylko w nich czas może zmienić władzę */
   readonly contested = new Set<Town>()
+  /** Miejscowości, które proponują komuś połączenie i czekają na odpowiedź */
+  readonly proposing = new Set<Town>()
   readonly buildings = new Map<number, Building>()
   readonly stations = new Map<number, Station>()
   readonly trains = new Map<number, Train>()
@@ -793,6 +795,7 @@ export class World implements TileView, LandView, PasyView {
   #indexTown(t: Town): void {
     this.towns.set(t.id, t)
     if (t.rival) this.contested.add(t)
+    if (t.offer) this.proposing.add(t)
     this.townGrid.add(t.x, t.y, t.id)
     for (const site of [t.site, ...(t.sites ?? [])]) if (site !== null) this.#sites.add(site)
     for (const plot of t.plots) this.plots.set(plot, t.id)
@@ -814,6 +817,7 @@ export class World implements TileView, LandView, PasyView {
   removeTown(t: Town): void {
     this.towns.delete(t.id)
     this.contested.delete(t)
+    this.proposing.delete(t)
     this.townGrid.remove(t.x, t.y, t.id)
     for (const plot of t.plots) if (this.plots.get(plot) === t.id) this.plots.delete(plot)
     this.townBuildings.delete(t.id)

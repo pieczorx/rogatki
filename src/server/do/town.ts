@@ -15,7 +15,7 @@ import {totalIncome} from '../sim/ziemia.ts'
 import type {Building, Player, Town} from '../types.ts'
 import {annex} from './budynki.ts'
 import {properName, rename as giveName, spreadTownName} from './nazwy.ts'
-import {neighboursOf} from './unia.ts'
+import {dropOffers, neighboursOf} from './unia.ts'
 import {tellLater} from './ziemia.ts'
 
 const theTown = (g: Game, id: number): Town => g.world.towns.get(id) ?? refuse('Nie ma takiej miejscowości')
@@ -281,6 +281,7 @@ export function foundTown(g: Game, p: Player, name: string, x: number, y: number
 /** Osada założona przez gracza, z której zniknął ostatni dom, znika z mapy. Wsie z generatora zostają. */
 export function dissolve(g: Game, t: Town): void {
   if (t.site !== null || t.sites?.length || g.world.townBuildings.get(t.id)?.size) return
+  dropOffers(g, t.id)
   g.world.removeTown(t)
   g.townsChanged.delete(t)
   adoptStations(g, t.x, t.y, PLOT * 6)
@@ -310,7 +311,8 @@ export function rename(g: Game, p: Player, id: number, form: {name: unknown; pri
 
 // --- Opisy ---
 
-export function details(g: Game, id: number): TownDetails {
+/** Bez `viewer` tak, jak widzi to burmistrz */
+export function details(g: Game, id: number, viewer?: number): TownDetails {
   const t = theTown(g, id)
   const {housing, jobs, mood} = sumsOf(g, t)
   const shares = sharesOf(g, t)
@@ -330,7 +332,7 @@ export function details(g: Game, id: number): TownDetails {
     stock: t.stock,
     fees: Math.floor(t.fees ?? 0),
     districts: (t.districts ?? []).map(d => d.name),
-    neighbours: neighboursOf(g, t)
+    neighbours: neighboursOf(g, t, viewer === undefined || viewer === t.owner)
   }
 }
 

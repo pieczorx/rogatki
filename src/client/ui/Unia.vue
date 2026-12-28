@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import {computed, ref} from 'vue'
+import {howLong} from '../../shared/miasta.ts'
 import {NAME_LIMIT} from '../../shared/nazwy.ts'
 import {msg, tr} from '../../shared/i18n/tlumacz.ts'
 import type {TownNeighbour} from '../../shared/protocol.ts'
-import {act, actions, openPanel, ui} from '../state.ts'
+import {act, actions, openPanel, serverNow, ui} from '../state.ts'
 import {world} from '../world.ts'
 import Bilet from './Bilet.vue'
 import Ikona from './Ikona.vue'
@@ -75,7 +76,11 @@ const odpowiedz = (town: number, ok: boolean): Promise<void> => zrob({t: 'unia',
     </template>
 
     <template v-else-if="moje && s.ours">
-      <p>{{ tr('Propozycja „{nazwa}” czeka na odpowiedź.', {nazwa: s.ours.name}) }}</p>
+      <p>
+        {{
+          tr('Propozycja „{nazwa}” poczeka na odpowiedź jeszcze {czas}.', {nazwa: s.ours.name, czas: howLong(s.ours.until - serverNow())})
+        }}
+      </p>
       <button type="button" class="guzik" :disabled="czeka" @click="odpowiedz(town, false)">{{ tr('Wycofaj') }}</button>
     </template>
 

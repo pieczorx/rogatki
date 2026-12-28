@@ -108,7 +108,7 @@ export default {
     '{kto} proposes one town: {nazwa}. They pay {cena}, and the old names live on as districts.',
   Łączymy: 'Merge',
   'Zostajemy osobno': 'Stay separate',
-  'Propozycja „{nazwa}” czeka na odpowiedź.': 'The "{nazwa}" proposal is awaiting an answer.',
+  'Propozycja „{nazwa}” poczeka na odpowiedź jeszcze {czas}.': 'The "{nazwa}" proposal will wait another {czas} for an answer.',
   Wycofaj: 'Withdraw',
 
   // --- Kto rządzi ---
@@ -130,6 +130,8 @@ export default {
   'Oddaj urząd': 'Hand over the office',
   'Rządzi {kto}?': 'Let {kto} rule?',
   '{miasto}: brakuje {ile}': '{miasto}: {ile} behind',
+  'Łączymy? {miasto}': 'Merge? {miasto}',
+  '{miasto} proponuje połączenie. Odpowiedz w panelu miejscowości.': '{miasto} proposes a merger. Answer in the town panel.',
   'nowy urząd zmieni nazwę za {czas}': 'a new mayor can rename it in {czas}',
 
   // --- Tablica zleceń ---
@@ -162,6 +164,8 @@ export default {
     '{imie} wants to merge {a} and {b} into one town: {nazwa}. Answer in the town panel.',
   'Tej propozycji już nie ma': 'That proposal is gone',
   'Odpowiada tylko burmistrz': 'Only the mayor can answer',
+  'Propozycja „{nazwa}” wygasła bez odpowiedzi. {miasto} zostaje osobno, a pieniądze u ciebie.':
+    'The "{nazwa}" proposal ran out without an answer. {miasto} stays separate, and your money stays with you.',
   '{miasto} woli zostać osobno. Tablice stoją dalej.': '{miasto} would rather stay separate. The signs stay up.',
   '{imie} nie ma teraz {ile:zl} na połączenie': '{imie} does not have {ile:zl} for the merger right now',
   '{a} i {b} to od dziś jedno miasto: {nazwa}': '{a} and {b} are one town from today: {nazwa}'

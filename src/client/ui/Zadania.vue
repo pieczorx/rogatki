@@ -2,7 +2,7 @@
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 import {EVENTS, NOTICE_MS} from '../../shared/events.ts'
 import {locale, say, tr} from '../../shared/i18n/tlumacz.ts'
-import {howLong, LEAD_MS} from '../../shared/miasta.ts'
+import {howLong, LEAD_MS, OFFER_MS} from '../../shared/miasta.ts'
 import {krokTeraz, type Misja} from '../../shared/misje.ts'
 import type {Order} from '../../shared/orders.ts'
 import {celMisji, cieplo, kluczMisji, postepKroku, propozycje, sprawy, trescKroku, trwajace} from '../misje.ts'
@@ -97,6 +97,13 @@ const urzedy = computed(() =>
   )
 )
 
+/** Moje miejscowości, którym ktoś proponuje połączenie. Dymek znika po chwili, a odpowiedzieć trzeba. */
+const unie = computed(() =>
+  [...world.towns.values()].flatMap(t =>
+    t.owner === ui.me?.id && t.asked ? [{co: 'unia' as const, klucz: `unia:${t.id}`, id: t.id, z: t.asked.name, until: t.asked.until}] : []
+  )
+)
+
 /** Ta ze strzałką stoi pierwsza, bo o niej się teraz myśli. Na telefonie widać dwa paski, a reszta czeka pod liczbą. */
 const paski = computed(() => {
   const wToku = [...misje.value, ...bag().orders.map(o => ({co: 'zlecenie' as const, klucz: kluczZlecenia(o.id), o}))]
@@ -104,7 +111,7 @@ const paski = computed(() => {
   const przod = pierwsza ? [pierwsza] : []
   const w = wydarzenie.value ? [{co: 'wydarzenie' as const, klucz: 'wydarzenie', ...wydarzenie.value}] : []
   return [
-    ...(uklad.ciasno ? [...przod, ...urzedy.value, ...w] : [...w, ...przod, ...urzedy.value]),
+    ...(uklad.ciasno ? [...przod, ...urzedy.value, ...unie.value, ...w] : [...w, ...przod, ...urzedy.value, ...unie.value]),
     ...dalsze,
     ...(zaprasza.value ? [zaprasza.value] : [])
   ]
@@ -114,7 +121,7 @@ const reszta = computed(() => paski.value.slice(miejsca.value).filter(p => p.co 
 
 function pokazReszte(): void {
   const [pierwsza] = reszta.value
-  if (pierwsza?.co === 'urzad') return openPanel({kind: 'miasto', id: pierwsza.id})
+  if (pierwsza?.co === 'urzad' || pierwsza?.co === 'unia') return openPanel({kind: 'miasto', id: pierwsza.id})
   const co = pierwsza?.co
   openPanel({kind: co === 'misja' ? 'misje' : co === 'zlecenie' ? 'zlecenia' : 'kalendarz'})
 }
@@ -221,6 +228,18 @@ const wybierzZlecenie = (o: Order): void => wybierz(kluczZlecenia(o.id), 'zlecen
         <Ikona znak="miasto" />
         <strong>{{ tr('{miasto}: brakuje {ile}', {miasto: p.nazwa, ile: kwota(p.gap)}) }}</strong>
         <span class="liczba czas" :class="{malo: p.until - teraz < 3_600_000}">{{ say(howLong(p.until - teraz)) }}</span>
+      </button>
+      <button
+        v-else-if="p.co === 'unia'"
+        type="button"
+        class="pasek szklo"
+        :style="{'--czesc': 1 - (p.until - teraz) / OFFER_MS}"
+        :title="tr('{miasto} proponuje połączenie. Odpowiedz w panelu miejscowości.', {miasto: p.z})"
+        @click="openPanel({kind: 'miasto', id: p.id})"
+      >
+        <Ikona znak="miasto" />
+        <strong>{{ tr('Łączymy? {miasto}', {miasto: p.z}) }}</strong>
+        <span class="liczba czas">{{ say(howLong(p.until - teraz)) }}</span>
       </button>
       <button v-else type="button" class="pasek szklo" :style="{'--czesc': 0}" @click="openPanel({kind: 'misje'})">
         <Ikona znak="misja" />
