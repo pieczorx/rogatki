@@ -80,6 +80,12 @@ export function chodnikiPrzystankow(): ReadonlySet<number> {
   return out
 }
 
+/** Przystanek tramwajowy na wysepce w alei */
+export function wysepkaNa(x: number, y: number): StationInfo | undefined {
+  for (const s of world.stations.values()) if (s.waski && s.x === x && s.y === y) return s
+  return undefined
+}
+
 const near = (v: number): number => Math.round(v * 64)
 
 /** Szyny w asfalcie albo w kostce: zalewa, rowek na obrzeże koła i wypolerowana główka. Żadnych podkładów ani tłucznia. */

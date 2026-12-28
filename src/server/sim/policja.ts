@@ -192,10 +192,24 @@ function snapshot(g: Game, p: Player): void {
 /** Szansa na sekundę, że ktoś zauważy: rośnie z nadwyżką prędkości i bliskością miasta */
 export const noticeOdds = (excess: number, inTown: boolean): number => Math.min(0.5, (0.03 + excess * 0.16) * (inTown ? 1.6 : 0.6))
 
+/** Tyle sekund jazdy pod prąd to jeszcze pomyłka */
+const POD_PRAD = 4
+
 function watchRoads(g: Game): void {
   for (const w of fleetOf(g).wheels.values()) {
     const p = w.player
-    if (w.over < 3 || !drives(g, w) || chasesOf(g).has(p.id) || (g.sessions.get(p.id)?.ready.get('radar') ?? 0) > g.time) continue
+    if (
+      (w.over < 3 && w.prad < POD_PRAD) ||
+      !drives(g, w) ||
+      chasesOf(g).has(p.id) ||
+      (g.sessions.get(p.id)?.ready.get('radar') ?? 0) > g.time
+    )
+      continue
+    // Tego nie trzeba mierzyć radarem: z naprzeciwka dzwonią wszyscy naraz
+    if (w.prad >= POD_PRAD) {
+      accuse(g, p, 'podprad')
+      continue
+    }
     const [x, y] = [Math.floor(p.x), Math.floor(p.y)]
     // W śnieżycę i we mgle patrol widzi głównie własną maskę
     if (g.random() >= noticeOdds(w.excess, g.world.townAt(x, y) !== null) * skutek('policja', g.world.biome(x, y), g.time)) continue

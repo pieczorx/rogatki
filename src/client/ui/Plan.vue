@@ -5,7 +5,7 @@ import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import {TRACK_ERRORS, type TrackError} from '../../shared/rail.ts'
 import {NAME_LIMIT} from '../../shared/nazwy.ts'
 import {newName} from '../rozeznanie.ts'
-import {actions, facing, turnable, ui, useTool} from '../state.ts'
+import {actions, facing, roboty, turnable, ui, useTool} from '../state.ts'
 import type {NazwaBryly} from './bryly.ts'
 import Bryla from './Bryla.vue'
 import Ikona from './Ikona.vue'
@@ -31,10 +31,13 @@ const sklad = computed(() => {
     {n: p.length, ikona: '', napis: tr('{n} {n|pole|pola|pól}', {n: p.length})},
     {n: p.bridges, ikona: 'most', napis: tr('{n} {n|pole mostu|pola mostu|pól mostu}', {n: p.bridges})},
     {n: p.tunnels, ikona: 'tunel', napis: tr('{n} {n|pole tunelu|pola tunelu|pól tunelu}', {n: p.tunnels})},
-    {n: p.crossings, ikona: 'przejazd', napis: tr('{n} {n|przejazd|przejazdy|przejazdów}', {n: p.crossings})}
+    {n: p.crossings, ikona: 'przejazd', napis: tr('{n} {n|przejazd|przejazdy|przejazdów}', {n: p.crossings})},
+    {n: p.znika?.drogi ?? 0, ikona: 'burz', napis: tr('zniknie {n} {n|pole|pola|pól} drogi', {n: p.znika?.drogi ?? 0})},
+    {n: p.znika?.ozdoby ?? 0, ikona: 'kosz', napis: tr('zniknie {n} {n|drobiazg|drobiazgi|drobiazgów}', {n: p.znika?.ozdoby ?? 0})}
   ].filter(s => s.n > 0)
 })
 const tramwaj = computed(() => (ui.tool?.kind === 'tor' || ui.tool?.kind === 'stacja') && ui.tool.layer === 'tram')
+const cofanie = computed(() => roboty.cofnij && ['droga', 'wezel', 'burz'].includes(ui.tool?.kind ?? ''))
 const figurka = computed((): NazwaBryly => opis.value?.ikona as NazwaBryly)
 /** Ziemia jest w cenie, więc trzeba powiedzieć, ile z niej to sama ziemia */
 const ziemia = computed(() => {
@@ -94,6 +97,17 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
       {{ kwota(cena) }}
       <small v-if="brakuje">{{ tr('brakuje {n}', {n: Math.round(brakuje)}) }}</small>
     </div>
+    <button
+      v-if="cofanie"
+      type="button"
+      class="odloz"
+      :aria-label="tr('Cofnij ostatnią robotę')"
+      :title="tr('Cofnij')"
+      @click="actions.cofnij()"
+    >
+      <Ikona znak="wstecz" />
+      <Klawisz k="Z" />
+    </button>
     <button
       v-if="turnable(ui.tool) && !tramwaj"
       type="button"

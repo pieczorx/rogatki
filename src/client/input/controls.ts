@@ -1,4 +1,4 @@
-import {actions, ster, turnable, ui, wheel} from '../state.ts'
+import {actions, roboty, ster, turnable, ui, wheel} from '../state.ts'
 import './galka.css'
 import {Nawigacja} from './menu.ts'
 import {pad, type Przycisk} from './pad.ts'
@@ -186,6 +186,7 @@ export class Controls {
     else if (code === 'Space') h.honk()
     else if (code === 'KeyT') (wheel.auto ? h.honk : h.turnRound)()
     else if (code === 'KeyR' && turnable(ui.tool)) actions.turnTool()
+    else if (code === 'KeyZ' && ui.tool && roboty.cofnij) actions.cofnij()
     else if (code === 'KeyV') h.eyes()
     else if (code === 'KeyM') h.map()
     else if (code === 'Enter') h.chat()

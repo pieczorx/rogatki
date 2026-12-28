@@ -3,6 +3,7 @@ import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 import {autoType} from '../../shared/catalog/auta.ts'
 import {locale, tr} from '../../shared/i18n/tlumacz.ts'
 import {FUELS, overLimit, paceAt} from '../../shared/jazda.ts'
+import {podPrad} from '../../shared/pasy.ts'
 import {type Dziedzina, maPlug, powody, ZA_POLE, zasypane, zjawisko} from '../../shared/skutki.ts'
 import {actions, serverNow, ui, wheel} from '../state.ts'
 import {world} from '../world.ts'
@@ -53,14 +54,15 @@ const droga = computed((): {ikona: string; tekst: string; zysk?: boolean}[] => {
   void teraz.value
   const a = world.autos.get(jazda.value.id)
   if (!a || !typ.value) return []
+  const zle = jazda.value.speed > 1.5 && podPrad(world.mapa, a.x, a.y, a.z, a.angle) ? [{ikona: 'krzyk', tekst: tr('Jedziesz pod prąd!')}] : []
   const {sky} = paceAt(world, a.x, a.y)
-  if (!sky) return []
+  if (!sky) return zle
   const land = world.biome(Math.floor(a.x), Math.floor(a.y))
   const znakOf = (d: Dziedzina, zapas: string): string => {
     const id = powody([[d, 1]], land, serverNow())[0]?.id
     return id ? zjawisko(id).ikona : zapas
   }
-  const out: {ikona: string; tekst: string; zysk?: boolean}[] = []
+  const out: {ikona: string; tekst: string; zysk?: boolean}[] = [...zle]
   // Zaproszenie stoi w kolejce za innymi podpowiedziami, więc bez tego nikt by go nie znalazł
   if (!a.info.kulig && ui.prompts.some(p => p.id === 'kulig')) out.push({ikona: 'sanki', tekst: tr('Goście czekają na kulig'), zysk: true})
   if (jazda.value.driver && maPlug(typ.value.body) && zasypane(land, serverNow()))

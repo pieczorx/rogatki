@@ -150,7 +150,7 @@ describe('pomosty z krajobrazu', () => {
       for (const side of [-0.45, 0, 0.45]) {
         const start = along(pier, -0.6, side)
         if (!world.walkable(start.x, start.y)) continue
-        const [at, stroll] = [{...start}, new Stroll()]
+        const [at, stroll] = [{...start, z: 0}, new Stroll()]
         expect(stroll.start(at, end)).toBe(true)
         g.game.teleport(p, at.x, at.y)
         for (let i = 0; i < 400 && stroll.active; i++) {

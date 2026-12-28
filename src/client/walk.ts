@@ -9,16 +9,18 @@ const SIZE = 0.12
 /** Wpław jest wolniej, więc rzekę opłaca się przepłynąć dopiero, gdy most jest daleko */
 const WET = RUN_SPEED / SWIM_SPEED
 
-const open = (x: number, y: number): boolean => world.walkable(x, y) || world.swims(x, y)
+const open = (x: number, y: number, z = 0): boolean => world.walkable(x, y, z) || world.swims(x, y, z)
 
 /** Czy postać o swojej grubości zmieści się w tym punkcie */
-const fits = (x: number, y: number): boolean => open(x - SIZE, y) && open(x + SIZE, y) && open(x, y - SIZE) && open(x, y + SIZE)
+const fits = (x: number, y: number, z: number): boolean =>
+  open(x - SIZE, y, z) && open(x + SIZE, y, z) && open(x, y - SIZE, z) && open(x, y + SIZE, z)
 
 /** Krok w dowolną stronę; o ścianę postać się ślizga, zamiast stanąć */
-export function stepBy(at: {x: number; y: number}, dx: number, dy: number): void {
+export function stepBy(at: {x: number; y: number; z?: number}, dx: number, dy: number): void {
   // Ktoś mógł postawić dom tam, gdzie stoimy: wtedy wolno wyjść w każdą stronę
-  const free = !fits(at.x, at.y)
-  const ok = (x: number, y: number): boolean => fits(x, y) || (free && inWorld(Math.floor(x), Math.floor(y)))
+  const z = world.spis.poziom(at.x, at.y, at.z ?? 0)
+  const free = !fits(at.x, at.y, z)
+  const ok = (x: number, y: number): boolean => fits(x, y, z) || (free && inWorld(Math.floor(x), Math.floor(y)))
   const {x: x0, y: y0} = at
   if (ok(at.x + dx, at.y + dy)) {
     at.x += dx
@@ -26,12 +28,14 @@ export function stepBy(at: {x: number; y: number}, dx: number, dy: number): void
   } else if (ok(at.x + dx, at.y)) at.x += dx
   else if (ok(at.x, at.y + dy)) at.y += dy
   const {x, y} = at
-  omin(at, x0, y0, dx, dy)
+  // Drobiazgi stoją na ziemi, więc na estakadzie nikt się o nie nie potyka
+  if (!z) omin(at, x0, y0, dx, dy)
   // Drobiazg przy samej ścianie nie wypycha w ścianę
   if (!ok(at.x, at.y)) {
     at.x = x
     at.y = y
   }
+  at.z = world.spis.krok(x0, y0, z, at.x, at.y) ?? z
 }
 
 /** Czy krok na skos prowadzi po moście, a nie obok niego */
@@ -125,8 +129,9 @@ export class Stroll {
     return this.#path.at(-1) ?? null
   }
 
-  start(from: Point, to: Point): boolean {
-    this.#path = findPath(from, to) ?? []
+  start(from: Point & {z?: number}, to: Point): boolean {
+    // Na estakadzie są barierki, więc idzie się po prostu przed siebie
+    this.#path = from.z ? [{x: to.x, y: to.y}] : (findPath(from, to) ?? [])
     this.#stuck = 0
     return this.active
   }
@@ -136,13 +141,13 @@ export class Stroll {
   }
 
   /** Zwraca, czy biegnie; daleką drogę pokonuje biegiem */
-  step(at: {x: number; y: number}, dt: number, swim = SWIM_SPEED): boolean {
+  step(at: {x: number; y: number; z: number}, dt: number, swim = SWIM_SPEED): boolean {
     const goal = this.#path[0]
     if (!goal) return false
     const dx = goal.x - at.x
     const dy = goal.y - at.y
     const far = Math.hypot(dx, dy)
-    const wet = world.swims(at.x, at.y)
+    const wet = world.swims(at.x, at.y, at.z)
     const run = !wet && this.#path.length > 5
     const step = (wet ? swim : run ? RUN_SPEED : WALK_SPEED) * dt
     if (far < Math.max(0.12, step)) {

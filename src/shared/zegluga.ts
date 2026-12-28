@@ -22,6 +22,8 @@ export interface SeaView extends Pick<TileView, 'kind' | 'road' | 'rail' | 'tram
   pier(x: number, y: number): boolean
   /** Wysokość gruntu pod wodą i nad nią, w dowolnym punkcie */
   floor(px: number, py: number): number
+  /** Estakady: ile jest pod nimi miejsca, licząc od lądu */
+  spis?: {nad(x: number, y: number): number}
 }
 
 // --- Woda ---
@@ -47,8 +49,10 @@ export const airOf = (type: StatekType): number => 0.12 + type.length * (type.sa
 /** Ile miejsca jest między wodą a tym, co nad nią wisi */
 export function clearance(view: SeaView, px: number, py: number): number {
   const b = bridgeUnder(view, px, py)
+  const [x, y] = [Math.floor(px), Math.floor(py)]
+  const estakada = view.spis?.nad(x, y) ?? Infinity
+  if (estakada < Infinity) return estakada - WATERLINE
   if (!b) {
-    const [x, y] = [Math.floor(px), Math.floor(py)]
     return view.road(x, y) | view.rail(x, y) | view.tram(x, y) ? DECK - WATERLINE : Infinity
   }
   if (OPENS.has(b.type)) return Infinity

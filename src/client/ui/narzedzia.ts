@@ -4,6 +4,8 @@ import {ozdobaType} from '../../shared/catalog/ozdoby.ts'
 import {bridgeType} from '../../shared/catalog/mosty.ts'
 import {GOODS} from '../../shared/catalog/types.ts'
 import {roadType} from '../../shared/drogi.ts'
+import {przekroj} from '../../shared/pasy.ts'
+import {typWezla} from '../../shared/wezly.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {type BuildTool, openPanel, type Panel, toast, torowisko, ui, useTool} from '../state.ts'
 
@@ -47,6 +49,7 @@ export function wybrane(): string | null {
   if (!t) return ui.panel ? (NARZEDZIA.find(n => n.panel?.kind === ui.panel!.kind)?.id ?? null) : null
   if (t.kind === 'budynek') return 'budynki'
   if (t.kind === 'ozdoba') return 'ozdoby'
+  if (t.kind === 'wezel') return 'droga'
 
   if ((t.kind === 'tor' || t.kind === 'stacja') && t.layer === 'tram') return 'tramwaj'
   return t.kind === 'tor' ? 'tory' : t.kind
@@ -129,7 +132,21 @@ export function opisNarzedzia(t: BuildTool): Opis {
           ikona: 'droga',
           krok: linia(tr('Wskaż początek chodnika'), tr('Wskaż koniec chodnika'))
         }
-      return {nazwa: tr(roadType(t.road).name), ikona: 'droga', krok: linia(tr('Wskaż początek drogi'), tr('Wskaż koniec drogi'))}
+      return {
+        nazwa: tr((t.przekroj ? przekroj(t.przekroj) : undefined)?.name ?? roadType(t.road).name),
+        ikona: 'droga',
+        krok: linia(tr('Wskaż początek drogi'), tr('Wskaż koniec drogi'))
+      }
+    case 'wezel': {
+      const w = typWezla(t.type)!
+      const krok =
+        w.grupa === 'estakada'
+          ? linia(tr('Wskaż, gdzie zacznie się najazd'), tr('Wskaż, gdzie skończy się zjazd'))
+          : w.grupa === 'rondo'
+            ? tr('Wskaż skrzyżowanie albo puste pole')
+            : tr('Wskaż środek. Drogi obok podłączą się same.')
+      return {nazwa: tr(w.name), ikona: 'droga', krok}
+    }
     case 'most':
       return {
         nazwa: tr(bridgeType(t.type).name),

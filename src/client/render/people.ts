@@ -95,7 +95,7 @@ export class People {
   readonly #hired = new Map<number, {actor: Actor; doing: Doing}>()
   readonly #probe: Mesh
   /** Własna postać rusza się od razu, więc nie czeka na sieć */
-  readonly self = {x: 0, y: 0, moving: false, run: false}
+  readonly self = {x: 0, y: 0, z: 0, moving: false, run: false}
   /** 0 = widać całą postać, 1 = kamera siedzi w jej głowie */
   inside = 0
   #eyes = 0
@@ -353,11 +353,14 @@ export class People {
     if (mine) {
       w.x = this.self.x
       w.y = this.self.y
+      w.z = this.self.z
     } else {
       // Pociąg wyrzucił kogoś do domu albo fala na brzeg: bez przejazdu przez pół mapy
       const ease = hypot(w.tx - w.x, w.ty - w.y) > 5 ? 1 : 1 - exp(-dt * 11)
+      const {x, y} = w
       w.x += (w.tx - w.x) * ease
       w.y += (w.ty - w.y) * ease
+      w.z = world.spis.krok(x, y, w.z, w.x, w.y, 0.4, 0.2) ?? world.spis.osiadz(w.x, w.y, w.z)
       moving = hypot(w.tx - w.x, w.ty - w.y) > 0.03
     }
     const dx = w.x - p.lastX
@@ -386,9 +389,9 @@ export class People {
   /** Wysokość stóp, a u pływaka tafla wody. Przy brzegu, gdzie jest płytko, brodzi się po dnie. */
   #level(p: Puppet, w: Walker, dt: number): number {
     const {doing: d, actor} = p
-    let level = world.ground(w.x, w.y)
+    let level = world.ground(w.x, w.y, w.z)
     let footing: Puppet['footing'] = 'lad'
-    if (world.swims(w.x, w.y)) {
+    if (world.swims(w.x, w.y, w.z)) {
       const deep = depthAt(w.x, w.y)
       d.swims = deep > actor.top * 0.45
       footing = d.swims ? 'woda' : 'brod'

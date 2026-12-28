@@ -40,6 +40,7 @@ export const shortest = (a: number, b: number): number => {
 interface Walker {
   x: number
   y: number
+  z?: number
   moving: boolean
   run: boolean
 }
@@ -139,7 +140,7 @@ export class FirstPerson {
     }
     this.#last = this.#yaw
     // W wodzie wystaje sama głowa
-    const ground = world.swims(self.x, self.y) ? -0.1 : world.ground(self.x, self.y) + EYE_LEVEL
+    const ground = world.swims(self.x, self.y, self.z) ? -0.1 : world.ground(self.x, self.y, self.z) + EYE_LEVEL
     // Krawężnik i nasyp to dla oczu łagodny skłon, a nie schodek
     this.#height = this.#height === null ? ground : this.#height + (ground - this.#height) * Math.min(1, dt * 12)
     const pace = self.moving ? (self.run ? 1 : 0.62) : 0
