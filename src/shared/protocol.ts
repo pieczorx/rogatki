@@ -15,6 +15,7 @@ import type {Race} from './races.ts'
 import type {Around} from './czynsz.ts'
 import type {Rozeznanie, Trasa} from './miasta.ts'
 import type {Layer, Steer} from './rail.ts'
+import type {Wezel} from './wezly.ts'
 import type {EfektId, ScenaId} from './swiatlo.ts'
 import type {TitleId} from './titles.ts'
 import type {Konto} from './uslugi.ts'
@@ -43,6 +44,8 @@ export interface PlayerInfo extends Profile {
   level: number
   x: number
   y: number
+  /** Wysokość nad gruntem, gdy stoi na estakadzie */
+  z?: number
   /** Pociąg, w którym siedzi */
   riding: number | null
   /** Auto, w którym siedzi */
@@ -265,6 +268,8 @@ export interface AutoInfo {
   ownerName: string
   x: number
   y: number
+  /** Wysokość nad gruntem, gdy jest na estakadzie */
+  z?: number
   /** Kierunek w radianach: 0 to wschód, rośnie w stronę południa */
   angle: number
   driver: AutoDriver
@@ -434,7 +439,7 @@ export interface BuildingDetails {
 }
 
 /** Za co ściga policja */
-export type Crime = 'predkosc' | 'kradziez' | 'potracenie' | 'ucieczka' | 'wymuszenie'
+export type Crime = 'predkosc' | 'kradziez' | 'potracenie' | 'ucieczka' | 'wymuszenie' | 'podprad'
 export interface Wanted {
   crime: Crime
   since: number
@@ -467,6 +472,8 @@ export interface ChunkInfo {
   parcels: ParcelInfo[]
   /** Mosty, które choć jednym polem leżą w kawałku */
   bridges: BridgeInfo[]
+  /** Ronda i węzły, tak samo */
+  wezly?: Wezel[]
   signals: SignalInfo[]
   autos: AutoInfo[]
   statki: StatekInfo[]
@@ -601,7 +608,12 @@ export type Action =
   | {t: 'trakcja'; tiles: [number, number][]}
   /** `przekroj` to numer z pasy.ts; bez niego zwykła droga 1+1 */
   | {t: 'droga'; path: [number, number][]; kind?: number; przekroj?: number}
+  /** Ostatnia zmiana na drogach wraca do poprzedniego stanu, a pieniądze razem z nią */
+  | {t: 'cofnij-droge'}
   | {t: 'zburz-droge'; tiles: [number, number][]}
+  /** Rondo, estakada albo węzeł; `x, y` to lewy górny róg po obrocie */
+  | {t: 'wezel'; type: string; x: number; y: number; turn: number; kind: number; n?: number; przekroj?: number}
+  | {t: 'zburz-wezel'; id: number}
   | {t: 'most'; type: string; x: number; y: number; dir: Dir; n: number}
   | {t: 'zburz-most'; id: number}
   | {t: 'semafor'; x: number; y: number; dir: Dir}
@@ -885,6 +897,8 @@ export interface ServerEvents {
   ziemia: (parcels: ParcelInfo[]) => void
   most: (bridge: BridgeInfo) => void
   'bez-mostu': (id: number) => void
+  wezel: (wezel: Wezel) => void
+  'bez-wezla': (id: number) => void
   semafor: (signal: SignalInfo) => void
   'bez-semafora': (x: number, y: number, dir: Dir) => void
   auta: (autos: AutoInfo[]) => void

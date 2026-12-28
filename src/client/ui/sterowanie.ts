@@ -9,6 +9,7 @@ export const STEROWANIE: Record<'klawiatura' | 'dotyk' | 'pad', readonly (readon
     [['Shift'], tr('Bieg')],
     [['Q', 'R'], tr('Obrót widoku')],
     [['R'], tr('Obrót semafora, mostu albo budynku w ręku')],
+    [['Z'], tr('Cofnięcie ostatniej roboty drogowej')],
     [['+', '−'], tr('Zbliżenie')],
     [['V'], tr('Widok zza pleców, z oczu i z góry')],
     [['E'], tr('To, co podpowiada żółty przycisk')],

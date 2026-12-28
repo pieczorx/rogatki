@@ -1,0 +1,189 @@
+{
+  "tytul": "Cały dzień",
+  "testuje": "Kulminacja w pierwszej klatce, cofnięcie czasu i koniec, który zapętla się z początkiem",
+  "hooki": ["Na tę sekundę pan Zenek zbierał się cały dzień.", "Zapamiętajcie tę sekundę.", "To był najlepszy moment w życiu pana Zenka."],
+  "wybrany": 0,
+  "dlaczego": "Najpierw huk, potem zdanie, które obiecuje, że zaraz będzie wiadomo, skąd się wziął.",
+  "pora": "zachod",
+  "muzyka": {
+    "utwor": "start",
+    "db": -10
+  },
+  "kwestie": [
+    {
+      "tekst": "Na tę sekundę pan Zenek zbierał się cały dzień.",
+      "przed": 0.45,
+      "po": 0.25,
+      "ujecia": [
+        {
+          "u": "trzask",
+          "od": 0.19,
+          "opcje": {
+            "widzow": 4
+          },
+          "tempo": [
+            [0, 0.4],
+            [0.3, 0.25],
+            [2, 0.3],
+            [2.6, 0.6]
+          ]
+        }
+      ],
+      "stop": [0, 0.4]
+    },
+    {
+      "cisza": 0.75,
+      "ujecia": [
+        {
+          "u": "wylamanie",
+          "od": 0.75,
+          "wstecz": true,
+          "bezDzwieku": true,
+          "tempo": 2.4
+        }
+      ],
+      "plansze": [
+        {
+          "typ": "cofanie"
+        }
+      ],
+      "dzwieki": [
+        {
+          "d": "rzut-2",
+          "g": -8
+        }
+      ],
+      "stop": [0, 0.75]
+    },
+    {
+      "tekst": "Rano wjechał. Do południa trąbił.",
+      "po": 0.2,
+      "y": 620,
+      "ujecia": [
+        {
+          "u": "wjazd",
+          "opcje": {
+            "pora": "rano"
+          },
+          "zgraj": ["wjezdza", "wjechał"]
+        },
+        {
+          "u": "waha",
+          "na": "Do",
+          "opcje": {
+            "pora": "poludnie"
+          },
+          "zgraj": ["klakson", "trąbił"]
+        }
+      ],
+      "plansze": [
+        {
+          "typ": "godzina",
+          "tekst": "8:00",
+          "do": "Do"
+        },
+        {
+          "typ": "godzina",
+          "na": "Do",
+          "tekst": "12:00"
+        }
+      ]
+    },
+    {
+      "tekst": "Po południu dzwonił do szwagra. Wieczorem przeczytał tabliczkę.",
+      "po": 0.5,
+      "y": 620,
+      "ujecia": [
+        {
+          "u": "mina",
+          "od": 0,
+          "opcje": {
+            "gra": "telefon",
+            "pora": "poludnie",
+            "z": 1.1
+          }
+        },
+        {
+          "u": "tabliczka",
+          "na": "Wieczorem",
+          "od": 0.5,
+          "opcje": {
+            "gra": "patrzy"
+          }
+        }
+      ],
+      "plansze": [
+        {
+          "typ": "godzina",
+          "tekst": "16:00",
+          "do": "Wieczorem"
+        },
+        {
+          "typ": "godzina",
+          "na": "Wieczorem",
+          "tekst": "19:00"
+        }
+      ]
+    },
+    {
+      "tekst": "Podobno AI nie rozumie ludzi. Tego pana przejrzało na wylot.",
+      "po": 0.3,
+      "ujecia": [
+        {
+          "u": "oczy",
+          "od": 0.2,
+          "opcje": {
+            "gra": "patrzy"
+          }
+        },
+        {
+          "u": "swiatla",
+          "na": "Tego",
+          "od": 0.3
+        },
+        {
+          "u": "oczy",
+          "na": "wylot",
+          "od": 0.6
+        }
+      ]
+    },
+    {
+      "tekst": "Rogatki. Za darmo, w przeglądarce.",
+      "przed": 0.12,
+      "po": 1.25,
+      "napisy": false,
+      "ujecia": [
+        {
+          "u": "wylamanie",
+          "od": 0,
+          "tempo": 0.27,
+          "bezDzwieku": true,
+          "opcje": {
+            "widzow": 4
+          }
+        }
+      ],
+      "plansze": [
+        {
+          "typ": "final",
+          "do": "film",
+          "slowa": {
+            "nazwa": "Rogatki",
+            "adres": ["Rogatki", 0.42],
+            "dopisek": "Za"
+          }
+        }
+      ]
+    }
+  ],
+  "okladka": {
+    "u": "trzask",
+    "t": 0.35,
+    "opcje": {},
+    "tekst": "Zbierał się cały dzień",
+    "y": 380
+  },
+  "opis": "Obejrzyj drugi raz. On też musiał przeczytać tabliczkę dwa razy.",
+  "hashtagi": ["#rogatki", "#szlaban", "#gry", "#humor", "#ai"]
+}

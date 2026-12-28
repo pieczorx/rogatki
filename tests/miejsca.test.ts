@@ -49,7 +49,7 @@ describe('człowiek na każdym miejscu', () => {
           row(p, 1, 1, oars, 100 / BODY, helm.sit, fig)
           rig(bones, 0, fig.pivot, p, {x: 0, y: 0, z: 0, yaw: 0, scale: 1}, false, fig.parents)
           for (const [n, bone] of [B.HAND_L, B.HAND_R].entries()) {
-            const at = (k: number): number => fig.hold[k]! * (k || !n ? 1 : -1) - fig.pivot[bone * 3 + k]!
+            const at = (k: number): number => fig.grip[k]! * (k || !n ? 1 : -1) - fig.pivot[bone * 3 + k]!
             const [x, y, z] = pointOn(bone, at(0), at(1), at(2))
             const o = oars[n]!
             const gap = Math.hypot(x - o[0] / BODY, y - o[1] / BODY - (helm.sit ? fig.seat : 0), z - o[2] / BODY)

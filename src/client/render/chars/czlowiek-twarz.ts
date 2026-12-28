@@ -408,6 +408,7 @@ export function face(rig: HumanRig, skull: Part, k: number): void {
   const r: P2 = [f.eye.r[0] * k, f.eye.r[1] * k]
   if (f.blush) c.stain(skull, oval(6.3 * k, chin + 7.2 * k, 1.9 * k, 1.25 * k, 7), blend(tone.skin, '#e2483c', f.blush), 'przod', true)
   extras(rig, skull, k, at, r, f)
+  const before = c.facets.length
   const z = eyes(c, pivot, skull, {
     x: at[0],
     y: at[1],
@@ -420,6 +421,8 @@ export function face(rig: HumanRig, skull: Part, k: number): void {
   })
   rig.eye = {...rig.eye, x: at[0], y: at[1], z, r: Math.max(...r)}
   eyelid(rig, skull, at, r, f)
+  // Okulary potrzebują miar oka, ale samych oczu za ciemnym szkłem już nie
+  if (rig.hides('oczy')) c.facets.length = before
   brows(rig, skull, k, at, r, f)
   nose(rig, skull, k, f.nose)
   const lips = blend(tone.skin, '#8c2f38', 0.62)

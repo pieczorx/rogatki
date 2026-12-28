@@ -13,6 +13,7 @@ import {footAt, footMask, roadType} from '../../../shared/drogi.ts'
 import {countDirs, DX, DY} from '../../../shared/geo.ts'
 import {consistOf} from '../../../shared/consist.ts'
 import {poseAt} from '../../../shared/motion.ts'
+import {czytaj} from '../../../shared/pasy.ts'
 import type {TrainInfo} from '../../../shared/protocol.ts'
 import {hash, pick, sequence} from '../../../shared/random.ts'
 import {isWater} from '../../../shared/worldgen.ts'
@@ -26,7 +27,7 @@ import {known} from './figure.ts'
 import type {Wait} from './moves.ts'
 import {footing} from '../streets.ts'
 import {perony} from '../torowisko.ts'
-import {type Corner, exits, pointOf, same} from './pavement.ts'
+import {type Corner, exits, naChodniku, pointOf, same} from './pavement.ts'
 import {cases, put} from './things.ts'
 
 const {hypot, max, min, atan2, PI, exp, floor, abs, sin, cos} = Math
@@ -152,6 +153,8 @@ const streets = (x: number, y: number): number => {
   return footAt(world, x, y) ? footMask(world, x, y) : world.townAt(x, y) ? mask : 0
 }
 
+const zapis = (x: number, y: number): ReturnType<typeof czytaj> => czytaj(world.pasy(x, y))
+
 /** Po samym chodniku chodzi się bliżej środka niż przy krawężniku ulicy */
 const PATH = 0.17
 const spotOf = (c: Corner): [number, number] =>
@@ -195,6 +198,10 @@ export class Crowd {
   #slow = 1 / 60
   /** Odległość, od której bryły tracą drobiazgi; na słabej karcie prawie od razu */
   detail = 15
+  /** Tylu najbliższych graczy ma pełne szczegóły, choćby na jednym skrzyżowaniu stanęło ich stu */
+  rich = 24
+  /** Odległość, od której cień rzuca już prostsza bryła */
+  plain = 8
   /** Odległość, od której człowiek nie rzuca cienia */
   shade = 60
   readonly #frustum = new Frustum()
@@ -255,6 +262,8 @@ export class Crowd {
   watch(camera: Camera, high: boolean): void {
     this.#camera = camera
     this.detail = high ? 15 : 7
+    this.rich = high ? 24 : 10
+    this.plain = high ? 8 : 4
     this.shade = high ? 60 : 28
     this.#cast.shades = high ? Infinity : 40
   }
@@ -364,6 +373,7 @@ export class Crowd {
     d.scale = p.scale * (0.9 + (actor.seed % 7) * 0.025) * this.#big
     d.far = far > 32
     d.lite = far > this.detail
+    d.plain = far > this.plain
     this.#cast.dim = far > this.shade
     // Z daleka 20 póz na sekundę wygląda tak samo jak 60, a kosztuje trzy razy mniej
     const rest = far > 60 ? 4 : far > 24 ? 2 : 1
@@ -611,7 +621,7 @@ export class Crowd {
     if (this.#random() > tile.weight + 0.2) return null
     const at: Corner = {x: tile.x, y: tile.y, cx: this.#random() < 0.5 ? 1 : -1, cy: this.#random() < 0.5 ? 1 : -1}
     const mask = streets(at.x, at.y)
-    if (!mask) return null
+    if (!mask || !naChodniku(at, zapis)) return null
     const p = this.#person(floor(this.#random() * KINDS), cold) as Passer | null
     if (!p) return null
     p.at = p.from = at
@@ -632,7 +642,7 @@ export class Crowd {
   }
 
   #next(p: Passer): void {
-    const all = exits(p.at, streets, footAt(world, p.at.x, p.at.y))
+    const all = exits(p.at, streets, footAt(world, p.at.x, p.at.y), zapis)
     if (!all.length) {
       p.leaving = true
       return

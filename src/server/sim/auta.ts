@@ -21,6 +21,7 @@ import {
 } from '../../shared/jazda.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import type {AutoDriver} from '../../shared/protocol.ts'
+import {pasBlisko, podPrad} from '../../shared/pasy.ts'
 import {plotAt} from '../../shared/ziemia.ts'
 import type {Game} from '../game.ts'
 import type {Auto, Building, Player} from '../types.ts'
@@ -50,6 +51,8 @@ export interface Wheel {
   /** Ile sekund jedzie za szybko i o jaką część ograniczenia */
   over: number
   excess: number
+  /** Ile sekund jedzie pod prąd */
+  prad: number
   told: number
 }
 
@@ -133,7 +136,7 @@ export function own(f: Fleet, a: Auto): void {
 }
 
 /** Najszybciej, jak to auto pojedzie w tym miejscu */
-export const topSpeed = (g: Game, a: Auto): number => topAt(autoType(a.type), paceAt(g.world, a.x, a.y))
+export const topSpeed = (g: Game, a: Auto): number => topAt(autoType(a.type), paceAt(g.world, a.x, a.y, a.z))
 
 export const showAuto = (g: Game, a: Auto): void => g.out.chunk(chunkAt(a.x, a.y), 'auta', [g.autoInfo(a)])
 
@@ -212,7 +215,7 @@ export function getIn(g: Game, p: Player, a: Auto): void {
     a.driver = {kind: 'gracz', id: p.id}
     a.v = 0
     f.street.delete(a.id)
-    f.wheels.set(a.id, {player: p, at: g.time, stride: 0.5, most: 0, pace: 0, gone: 0, measured: g.time, over: 0, excess: 0, told: a.fuel})
+    f.wheels.set(a.id, {player: p, at: g.time, stride: 0.5, most: 0, pace: 0, gone: 0, measured: g.time, over: 0, excess: 0, prad: 0, told: a.fuel})
   }
   g.carry(p, a.x, a.y)
   g.tell(p, {auto: a.id})
@@ -283,7 +286,7 @@ export function hitPeople(g: Game, a: Auto, x: number, y: number, v: number, by:
   const long = dx * dx + dy * dy
   for (const p of walkersNear(g, a.x, a.y, 1.5)) {
     // Kto dopiero co wrócił ze szpitala, przez tego się przejeżdża, więc nie ma i za co ścigać
-    if (p === spare || p.auto !== null || g.sessions.get(p.id)!.safeUntil > g.time) continue
+    if (p === spare || p.auto !== null || Math.abs((p.z ?? 0) - (a.z ?? 0)) > 0.4 || g.sessions.get(p.id)!.safeUntil > g.time) continue
     const t = long ? clamp(((p.x - x) * dx + (p.y - y) * dy) / long, 0, 1) : 0
     if (Math.hypot(p.x - x - dx * t, p.y - y - dy * t) > AUTO_RADIUS + 0.12 || onZebra(g.world, p.x, p.y)) continue
     runOver(g, p, a.angle, v)
@@ -326,14 +329,17 @@ export function steerAuto(g: Game, p: Player, x: number, y: number, angle: numbe
   const dt = Math.min(1.5, (g.time - w.at) / 1000)
   w.at = g.time
   if (!inWorld(Math.floor(x), Math.floor(y))) return sendBack(g, p, a, w)
-  const pace = paceAt(g.world, x, y)
+  const z = g.world.spis.krok(a.x, a.y, a.z ?? 0, x, y, 0.5, 0.3)
+  const high = z !== null && Math.max(z, a.z ?? 0) > 0.03
+  const pace = paceAt(g.world, x, y, z ?? 0)
   const top = a.fuel > 0 ? Math.max(topAt(type, pace), topSpeed(g, a)) : 0
   // Auto zjeżdżające z autostrady w pole albo bez paliwa jeszcze się toczy, więc limit opada powoli
   w.most = Math.max(top, w.most - 0.9 * dt)
   w.stride = Math.min(w.most * 1.5 + 0.4, w.stride + w.most * 1.15 * dt)
   const move = Math.hypot(x - a.x, y - a.y)
   if (move > w.stride) return sendBack(g, p, a, w)
-  if (!clearWay(g.world, a, {x, y})) {
+  if (z === null) return sendBack(g, p, a, w)
+  if (!high && !clearWay(g.world, a, {x, y})) {
     // Do wody wjeżdża się naprawdę, a przez ścianę nie
     if (footing(g.world, x, y) === 'woda' && move < 1.6) splash(g, p, a, x, y)
     else sendBack(g, p, a, w)
@@ -366,6 +372,8 @@ export function steerAuto(g: Game, p: Player, x: number, y: number, angle: numbe
   const excess = pace.road ? overLimit(w.pace, pace.limit) : 0
   w.over = excess ? w.over + dt : Math.max(0, w.over - dt * 2)
   w.excess = excess / pace.limit
+  const zle = pace.road && a.v > 1.5 && podPrad(g.world.mapa, x, y, z ?? 0, a.angle)
+  w.prad = zle ? w.prad + dt : Math.max(0, w.prad - dt)
   if (move) hitPeople(g, a, ox, oy, Math.max(w.pace, Math.abs(a.v)), p)
 }
 
@@ -374,12 +382,15 @@ export function steerAuto(g: Game, p: Player, x: number, y: number, angle: numbe
 const bend = (from: number, to: number): number => Math.atan2(Math.sin(to - from), Math.cos(to - from))
 
 /** Miejsce na prawym pasie pola `i` trasy */
-function lane(t: Trip): Point {
+function lane(g: Game, t: Trip): Point {
   const p = t.path[t.i]!
   const q = t.path[t.i + 1]
   const o = t.path[t.i - 1]
   const [dx, dy] = q ? [q.x - p.x, q.y - p.y] : o ? [p.x - o.x, p.y - o.y] : [0, 0]
-  return {x: p.x + 0.5 - dy * LANE, y: p.y + 0.5 + dx * LANE}
+  const spot = {x: p.x + 0.5 - dy * LANE, y: p.y + 0.5 + dx * LANE}
+  // Na szerokiej drodze i na węźle pas leży gdzie indziej niż na zwykłej ulicy
+  if (!g.world.pasy(p.x, p.y) && !g.world.spis.na(p.x, p.y).length) return spot
+  return pasBlisko(g.world.mapa.na(p.x, p.y), spot, Math.atan2(dy, dx)) ?? spot
 }
 
 /** Tyle miejsca radiowóz zostawia ściganemu; bez tego spychałby go z drogi, zanim zacznie się ucieczka */
@@ -396,7 +407,7 @@ function rollTrip(g: Game, a: Auto, t: Trip, dt: number): void {
   const q = t.quarry
   const near = q ? Math.hypot(q.x - a.x, q.y - a.y) : Infinity
   // Z bliska radiowóz jedzie prosto na zderzak, a nie po pasie
-  const direct = q !== null && near < 7 && clearWay(g.world, a, q)
+  const direct = q !== null && near < 7 && Math.abs((q.z ?? 0) - (a.z ?? 0)) < 0.3 && clearWay(g.world, a, q)
   const ahead = q === null ? 0 : (g.world.autos.get(q.auto ?? -1)?.angle ?? 0)
   let goal: Point | null = null
   if (direct) {
@@ -412,8 +423,8 @@ function rollTrip(g: Game, a: Auto, t: Trip, dt: number): void {
     if (clearWay(g.world, a, spot)) goal = Math.hypot(spot.x - a.x, spot.y - a.y) > 0.08 ? spot : null
     else goal = near > 0.75 ? q : null
   } else {
-    while (t.i < t.path.length && Math.hypot(lane(t).x - a.x, lane(t).y - a.y) < Math.max(0.16, a.v * dt)) t.i++
-    if (t.i < t.path.length) goal = lane(t)
+    while (t.i < t.path.length && Math.hypot(lane(g, t).x - a.x, lane(g, t).y - a.y) < Math.max(0.16, a.v * dt)) t.i++
+    if (t.i < t.path.length) goal = lane(g, t)
   }
   if (!goal) {
     // Radiowóz na swoim miejscu trzyma tempo ściganego, inaczej co chwilę ruszałby od zera
@@ -427,7 +438,7 @@ function rollTrip(g: Game, a: Auto, t: Trip, dt: number): void {
   // Na swoim miejscu radiowóz jedzie równo ze ściganym, zamiast kręcić nosem za każdym jego ruchem
   const face = direct && left < 0.6 ? ahead : way
   const off = Math.abs(bend(a.angle, face))
-  const pace = paceAt(g.world, a.x, a.y)
+  const pace = paceAt(g.world, a.x, a.y, a.z)
   // Kurier zna przepisy, a radiowóz ma je w bagażniku
   const most = q ? t.speed : Math.min(topAt(autoType(a.type), pace), pace.limit)
   const want = off > 0.5 ? Math.min(most, q ? 5 : 1.8) : most
@@ -437,7 +448,7 @@ function rollTrip(g: Game, a: Auto, t: Trip, dt: number): void {
   const [ox, oy] = [a.x, a.y]
   const to = {x: ox + Math.cos(way) * step, y: oy + Math.sin(way) * step}
   const aside = q && !t.cutOff ? keepOff(to, q, ahead) : to
-  const free = [aside, to].find(p => footing(g.world, p.x, p.y) === 'jedzie')
+  const free = a.z ? to : [aside, to].find(p => footing(g.world, p.x, p.y) === 'jedzie')
   // Ściganego obchodzi bokiem, ale nie przez ścianę ani wodę
   if (!q) placeAuto(g, a, to.x, to.y)
   else if (free) placeAuto(g, a, free.x, free.y)

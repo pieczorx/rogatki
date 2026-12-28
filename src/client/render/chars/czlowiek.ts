@@ -179,6 +179,7 @@ export function hand(rig: HumanRig, color: string, grow = 0): void {
     })
     for (const [i, long] of [2, 2.4, 2.3, 1.8].entries()) {
       const fz = z + (1.32 - i * 0.84) * s
+      c.bone(B.FINGERS_L)
       // Palce lekko zgięte do środka, jak u kogoś, kto zaraz coś weźmie
       c.limb(
         [
@@ -190,7 +191,7 @@ export function hand(rig: HumanRig, color: string, grow = 0): void {
         {sides: 4, up: [0, 0, 1], turn: Math.PI / 4}
       )
     }
-    c.limb(
+    c.bone(B.HAND_L).limb(
       [
         {p: [x - 0.1, y - 0.9 * s, z + 1.3 * s], r: 0.62 * s + grow},
         {p: [x - 0.35 * s, y - 2.3 * s, z + 2.35 * s], r: 0.58 * s + grow},
@@ -368,6 +369,7 @@ export function human(look: HumanLook, hides: (piece: Piece) => boolean): HumanR
     HEAD: [0, chin + 0.6, -0.4],
     ARM_L: [sx, sy, 0],
     HAND_L: [sx, elbow, 0],
+    FINGERS_L: [sx - 0.25 * b.hand, wrist - 2.75 * b.hand, 0],
     LEG_L: [hx, hy, 0],
     HEM: [0, hy, 0],
     FOOT_L: [hx, ankle, 0]
@@ -405,6 +407,7 @@ export function human(look: HumanLook, hides: (piece: Piece) => boolean): HumanR
     chin,
     scalp: chin + TALL * k,
     hold: [sx - 0.3, wrist - 3.4 * b.hand, 1],
+    grip: [sx - 0.75 * b.hand - 1.2, wrist - 1.35 * b.hand, 0.05],
     crown: {at: [0, chin + 15.6 * k, -0.6], r: 10 * k, tilt: -0.1},
     eye: {x: 4.3 * k, y: chin + 11 * k, z: 0, r: 2.7 * k, side: 10.2 * k, back: -1},
     gait: b.gait

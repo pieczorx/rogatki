@@ -11,7 +11,7 @@ export const RUCH = {
   kolo: 1,
   /** a = promień korby, b = promień koła, c = 0 przy korbie, 1 przy krzyżulcu, który chodzi tylko w przód i w tył */
   drag: 2,
-  /** Waha się wokół punktu (a, b) o c radianów */
+  /** Waha się wokół punktu (a, b) o c radianów, w rytmie z wahacz.ts */
   wahacz: 3,
   /** Bęben o osi wzdłuż pojazdu, na wysokości b */
   beben: 4,
@@ -35,7 +35,11 @@ export const RUCH = {
   /** Ściany budki: znikają, gdy patrzymy z jej środka, a reszta pojazdu zostaje */
   budka: 14,
   /** Idzie za torem na łuku, a pudło nad nim zostaje proste */
-  wozek: 15
+  wozek: 15,
+  /** Obraca się wokół osi w punkcie (a, b) w rytmie wahacza; c = 1 wstecz, -1 w przód, jak pedały */
+  korba: 16,
+  /** Łączy belkę z korbą: a = odległość zaczepu od osi wahacza, b = promień korby, c = 0 przy korbie, 1 przy belce */
+  korbowod: 17
 } as const
 export type Ruch = keyof typeof RUCH
 

@@ -11,6 +11,7 @@ export type Kind =
   | 'przejazd'
   | 'dzialka'
   | 'most'
+  | 'wezel'
   | 'semafor'
   | 'auto'
   | 'przesylka'

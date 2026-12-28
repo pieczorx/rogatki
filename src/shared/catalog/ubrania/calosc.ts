@@ -97,7 +97,7 @@ export const CALOSC: readonly Wiersz[] = [
     'suk-retro',
     'Sukienka z dansingu w Ciechocinku',
     'sukienka',
-    'grazyna',
+    'imieniny',
     'fiolet zloto czarny',
     140,
     'uO',
@@ -566,13 +566,13 @@ export const CALOSC: readonly Wiersz[] = [
   ],
   [
     'kost-kosciotrup',
-    'Kostium kościotrupa po diecie',
+    'Kostium kościotrupa z sali biologicznej',
     'kostium',
     'mizernio',
     'czarny bialy bialy',
     95,
     'db',
-    'Dieta zadziałała aż za dobrze.',
+    'Nie wytrzymał jednego sprawdzianu za dużo.',
     {print: 'postac:kosci', warm: 0.2}
   ],
   [

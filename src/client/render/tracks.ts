@@ -37,8 +37,10 @@ import {
   WIRE_LEVEL
 } from './models/rails.ts'
 import {stick} from './models/tools.ts'
+import {pasyPrzezTory, PRZERWA} from './jezdnie.ts'
 import {obnizona, szynyWJezdni, ulica, wisiNadUlica, zawies, zwrotnicaWBruku} from './torowisko.ts'
 import {portalsAt, tunnelsOf} from './tunnel.ts'
+import {brukRonda} from './wezly.ts'
 
 export {levelAt, levelOf} from './line.ts'
 
@@ -270,11 +272,12 @@ function drawSlabs(s: Shape, line: readonly Knot[], street: 'przejazd' | 'tramwa
   s.look()
 }
 
-/** Zielone torowisko: trawnik między szynami i niski krawężnik */
-function drawLawn(pen: Pen, line: readonly Knot[], depth: number, lift: number): void {
+/** Zielone torowisko: trawnik między szynami i niski krawężnik. W alei jest węższe, żeby także na łuku zmieściło się między jezdniami. */
+function drawLawn(pen: Pen, line: readonly Knot[], depth: number, lift: number, aleja: boolean): void {
   const {s} = pen
   const knots = cut(line, line.length > 4 ? 6 : 4)
   const green = ['#7fae48', '#89b64f', '#76a543', '#83b04b']
+  const wezej = aleja ? 0.1 : 0
   const pick = (i: number, f: number): string => green[hash(near(knots[i]!.x + f), near(knots[i]!.z), 2) & 3]!
   s.look({season: 'trawa'})
   sweep(
@@ -290,17 +293,17 @@ function drawLawn(pen: Pen, line: readonly Knot[], depth: number, lift: number):
   for (const k of [-1, 1]) {
     const side: [number, number][] = [
       [k * (GAUGE + 0.03), 0.09 + lift],
-      [k * 0.35, 0.082 + lift]
+      [k * (0.35 - wezej), 0.082 + lift]
     ]
     sweep(s, knots, k > 0 ? side : side.reverse(), (i, f) => pick(i, f + 5))
   }
   s.look({season: 'odsniezany'})
   for (const k of [-1, 1]) {
     const kerb: [number, number][] = [
-      [0.35, 0.1],
-      [0.4, 0.1],
-      [0.415, -0.05],
-      [0.44 + depth * 0.2, -depth]
+      [0.35 - wezej, 0.1],
+      [0.4 - wezej, 0.1],
+      [0.415 - wezej, -0.05],
+      [0.44 - wezej + depth * 0.2, -depth]
     ]
     const side = kerb.map(([z, y]): [number, number] => [z * k, y + (y > 0 ? lift : 0)])
     sweep(s, knots, k > 0 ? side : side.reverse(), (i, f) => shade(i % 2 ? '#c9c3b6' : '#bfb9ac', (k > 0 ? f : 2 - f) ? 0.84 : 1))
@@ -416,8 +419,12 @@ const deckOf = (x: number, y: number): Deck | null => {
   return id === 'kratownica' ? 'krata' : id === 'kozlowy' || id === 'fort' ? 'belki' : 'plyta'
 }
 
+/** Słup przebiłby jezdnię nad torem */
+const podEstakada = (x: number, y: number): boolean => world.spis.nad(x, y) < Infinity
+
 /** Czy na tym polu stoi słup: na prostej co drugie, na łuku zawsze */
 function hasPost(x: number, y: number, mask: number): boolean {
+  if (podEstakada(x, y)) return false
   if (mask && world.tram(x, y) === mask && world.road(x, y) && ulica(x, y) !== 'wydzielone') return wisiNadUlica(x, y, mask)
   if (isRock(world.kind(x, y)) || (world.road(x, y) && !isWater(world.kind(x, y)) && !world.tram(x, y))) return false
   const dirs = dirsOf(mask)
@@ -538,11 +545,14 @@ function drawWire(pen: Pen, p: Post, deck: Deck | null, platform: readonly Platf
 
 /** Linia telegraficzna wzdłuż torów bez trakcji */
 function drawTelegraph(pen: Pen, p: Post, platform: readonly Platform[]): void {
+  // Pod estakadą kabel idzie w ziemi
+  if (podEstakada(p.x, p.y)) return
   const {s} = pen
   const [a, b] = p.way
   const from = a === null ? sideFor(DX[b], DY[b]) : sideFor(-DX[a], -DY[a])
   const to = sideFor(DX[b], DY[b])
-  const rock = (d: Dir | null): boolean => d !== null && isRock(world.kind(p.x + DX[d], p.y + DY[d]))
+  const rock = (d: Dir | null): boolean =>
+    d !== null && (isRock(world.kind(p.x + DX[d], p.y + DY[d])) || podEstakada(p.x + DX[d], p.y + DY[d]))
   const stop = rock(a) || rock(b)
   const here = hasPost(p.x, p.y, p.mask) || stop
   const wires = hanging(p)
@@ -697,7 +707,7 @@ function drawTram(pen: Pen, x: number, y: number, mask: number, platform: readon
     const ground = centreLine(x, y, a, b, levelOf)
     const line = obnizona(ground, x, y, a, b)
     const lift = -i * 0.0015
-    if (street) szynyWJezdni(s, ground, kostka, lift)
+    if (street) for (const [part, bruk] of brukRonda(ground, x, y) ?? [[ground, kostka] as const]) szynyWJezdni(s, part, bruk, lift)
     else if (bed && !deck) {
       const long = all.length === 1 && a === null ? stub(line) : line
       if (bed === 1) drawSlabs(s, long, 'tramwaj', lift, 0, lengthOf(long))
@@ -709,7 +719,12 @@ function drawTram(pen: Pen, x: number, y: number, mask: number, platform: readon
     } else if (deck) {
       drawSleepers(pen, line, true, hash(x, y, i))
       drawRails(s, line)
-    } else drawLawn(pen, all.length === 1 && a === null ? stub(line) : line, depthAt(x, y), lift)
+    } else if (pasyPrzezTory(x, y)) {
+      const [l, [from, to]] = [lengthOf(line), PRZERWA]
+      drawLawn(pen, cut(line, 2, 0, from * l), depthAt(x, y), lift, true)
+      drawSlabs(s, line, 'przejazd', lift, from * l, to * l)
+      drawLawn(pen, cut(line, 2, to * l, l), depthAt(x, y), lift, true)
+    } else drawLawn(pen, all.length === 1 && a === null ? stub(line) : line, depthAt(x, y), lift, odOsi(world, x, y) !== null)
     if (all.length === 1 && a === null && !street) on(pen, buffer(true), knotAt(line, 0))
     const hang = i === 0 && street && wisiNadUlica(x, y, mask)
     const glowna = i > 0 ? all[0] : undefined
