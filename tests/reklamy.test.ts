@@ -4,7 +4,8 @@ import {createServer, type Server} from 'node:http'
 import type {AddressInfo} from 'node:net'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {afterAll, beforeAll, describe, expect, it} from 'vitest'
+import {build, type Rolldown} from 'vite'
+import {afterAll, beforeAll, describe, expect, it, vi} from 'vitest'
 import {BILLBOARD_IDS, billboardShape} from '../src/client/render/models/billboardy.ts'
 import {api} from '../src/server/api/index.ts'
 import {runOver} from '../src/server/sim/wypadki.ts'
@@ -148,7 +149,7 @@ describe('serwer', () => {
 })
 
 describe('zgoda i strony', () => {
-  const WYDAWCA: Wydawca = {client: 'ca-pub-1234567890123456', strona: '7777777777', gra: true, proba: false}
+  const WYDAWCA: Wydawca = {client: 'ca-pub-1234567890123456', strona: '7777777777', gra: true}
   const TRESC = `<!DOCTYPE html><html><head><title>Wiki</title><script type="module" src="/a.js"></script></head><body><p>tory</p><!--wstaw:reklama--><footer><!--wstaw:zmien-zgode--></footer><!--wstaw:zgoda--></body></html>`
   const GRA = `<!DOCTYPE html><html><head><!--wstaw:reklamy-gra--><link rel="modulepreload" href="/b.js"><script type="module" src="/gra.js"></script></head><body></body></html>`
   const PRAWNE = `<!DOCTYPE html><html><head></head><body><h1>Regulamin</h1><footer><!--wstaw:zmien-zgode--></footer><!--wstaw:zgoda--></body></html>`
@@ -257,6 +258,23 @@ describe('zgoda i strony', () => {
     expect(zgodaZ('jezyk=pl; reklamy=tak')).toBe('tak')
     expect(zgodaZ(cookieZgody('ponow').split(';')[0])).toBe('ponow')
     for (const zle of [undefined, '', 'reklamy=moze', 'niereklamy=tak', 'reklamy=']) expect(zgodaZ(zle), String(zle)).toBeNull()
+  })
+
+  it('atrapy Google nie da się wbudować w wersję na serwer, choćby ktoś zostawił ją w ustawieniach', async () => {
+    vi.stubEnv('VITE_SKRYPT_REKLAM', '/atrapa-do-prob.js')
+    vi.stubEnv('NODE_ENV', 'production')
+    try {
+      const out = await build({
+        configFile: false,
+        logLevel: 'silent',
+        build: {write: false, lib: {entry: 'src/strona/klient/google.ts', formats: ['es'], fileName: 'google'}}
+      })
+      const code = (out as Rolldown.RolldownOutput[]).flatMap(o => o.output.map(f => ('code' in f ? f.code : ''))).join('')
+      expect(code).toContain('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js')
+      expect(code).not.toContain('atrapa')
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 
   it('odmowa w oknie Google znaczy to samo co nasza', () => {

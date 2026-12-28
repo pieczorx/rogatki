@@ -178,7 +178,9 @@ const RULES: Rules & Record<string, (a: Player, b: Player, pair: Pair) => unknow
   },
   // Wyłączone na zawsze, więc wystarczy, że zapłaciła jedna z postaci
   bezReklam: (a, b) => a.bezReklam ?? b.bezReklam,
-  cel: (a, b) => (a.goal >= b.goal ? a : b).cel
+  cel: (a, b) => (a.goal >= b.goal ? a : b).cel,
+  // Połączona postać ma już inne domy i przystanki, więc pierwszą linię szuka się jej od nowa
+  trasa: () => undefined
 }
 
 const unreadOf = (p: Player): number => p.asks.length + p.sms.filter(s => s.fresh).length

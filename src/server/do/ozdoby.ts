@@ -2,8 +2,9 @@ import {BUILD_RANGE, REFUND} from '../../shared/balance.ts'
 import {OZDOBY, type OzdobaType, ozdobaType} from '../../shared/catalog/ozdoby.ts'
 import {chunkAt, distance, inWorld, type Point, tileKey} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
-import {clash, cleanText, onLane, placeError, PLOT_TRINKETS, SCENE_REACH, SNAP, trinketLimit, wallOn} from '../../shared/ozdoby.ts'
+import {clash, cleanText, onLane, onTram, placeError, PLOT_TRINKETS, SCENE_REACH, SNAP, trinketLimit, wallOn} from '../../shared/ozdoby.ts'
 import type {OzdobaInfo} from '../../shared/protocol.ts'
+import {vulgar} from '../../shared/slownictwo.ts'
 import {cleanColor, isEfekt, isScena, SCENY} from '../../shared/swiatlo.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {plotAt} from '../../shared/ziemia.ts'
@@ -52,15 +53,21 @@ interface Zmiana {
   off?: unknown
 }
 
+/** Jedyna droga na tabliczkę, neon i każdą inną rzecz z napisem; undefined, gdy nikt nic nie pisze */
+function said(z: Zmiana, type: OzdobaType): string | undefined {
+  if (!type.text || z.text === undefined) return undefined
+  const words = cleanText(z.text, type)
+  return vulgar(words) ? refuse('Tego na tablicy nie napiszemy. Dzieci czytają.') : words
+}
+
 /** Bierze tylko to, na co rodzaj rzeczy pozwala; reszta wiadomości przepada */
 function dress(o: Ozdoba, type: OzdobaType, z: Zmiana): void {
+  // Odmowa musi paść, zanim cokolwiek się zmieni
+  const words = said(z, type)
   const color = type.tint && z.color !== undefined ? cleanColor(z.color) : null
   if (color) o.color = color
-  if (type.text && z.text !== undefined) {
-    const said = cleanText(z.text, type)
-    if (said) o.text = said
-    else delete o.text
-  }
+  if (words) o.text = words
+  else if (words === '') delete o.text
   if (!type.light) return
   if (isEfekt(z.effect)) {
     if (z.effect === (type.light.effect ?? 'brak')) delete o.effect
@@ -97,9 +104,11 @@ export function putOzdoba(g: Game, p: Player, a: Nowa): Ozdoba {
   if (here >= PLOT_TRINKETS) refuse('Na tej działce nie zmieści się już nawet krasnal')
   const limit = trinketLimit(p.level)
   if ((w.trinkets.get(p.id)?.size ?? 0) >= limit) refuse(msg('Masz już {n} drobiazgów. Więcej z wyższym poziomem.', {n: limit}))
-  g.charge(p, type.price)
-  const o: Ozdoba = {id: w.newId(), type: type.id, x, y, turn, owner: p.id}
+  // Ubrana przed kasą: za odrzucony napis nikt nie płaci
+  const o: Ozdoba = {id: 0, type: type.id, x, y, turn, owner: p.id}
   dress(o, type, a)
+  g.charge(p, type.price)
+  o.id = w.newId()
   w.addOzdoba(o)
   show(g, [o])
   // Baner jest już zapłacony, więc stawia się go za darmo; bez tego jeden baner uczyłby w kółko
@@ -138,7 +147,13 @@ function mood(g: Game, p: Player, id: number, a: Zmiana & {scene?: unknown}): vo
   const lit = [...around(g, middle.x, middle.y, SCENE_REACH)].filter(o => o.owner === p.id && ozdobaType(o.type).light)
   const scene = isScena(a.scene) ? SCENY[a.scene] : null
   for (const [i, o] of lit.toSorted((a, b) => a.id - b.id).entries())
-    dress(o, ozdobaType(o.type), scene ? {color: scene.colors[i % scene.colors.length], effect: scene.effect, off: false} : a)
+    dress(
+      o,
+      ozdobaType(o.type),
+      scene
+        ? {color: scene.colors[i % scene.colors.length], effect: scene.effect, off: false}
+        : {color: a.color, effect: a.effect, off: a.off}
+    )
   show(g, lit)
 }
 
@@ -162,7 +177,9 @@ export function sweepOzdoby(g: Game, tiles: Iterable<Point>): void {
       const bad = ozdobaType(o.type).mount
         ? !wallOn(w, x, y)
         : w.rail(x, y) !== 0 ||
-          (w.road(x, y) ? onLane(w, o.x, o.y) : w.blocked(x, y) || w.tram(x, y) !== 0) ||
+          (w.road(x, y)
+            ? onLane(w, o.x, o.y) || onTram(w, o.x, o.y) || w.stationAt.has(tileKey(x, y))
+            : w.blocked(x, y) || w.tram(x, y) !== 0) ||
           (isWater(w.kind(x, y)) && !w.bridge(x, y))
       if (bad) dropOzdoba(g, o)
     }

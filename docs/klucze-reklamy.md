@@ -40,7 +40,7 @@ W Unii, Wielkiej Brytanii i Szwajcarii Google wymaga okna zgody z certyfikatem. 
 
 1. W AdSense otwórz **Prywatność i wiadomości → Przepisy europejskie** i utwórz komunikat dla `rogatki.apkeo.pl`.
 2. Wybierz wersję z trzema przyciskami: **Zgadzam się**, **Nie zgadzam się**, **Zarządzaj opcjami**. Bez łatwej odmowy grożą kłopoty z urzędem.
-3. Dodaj języki polski i angielski, a jako politykę prywatności `https://rogatki.apkeo.pl/pl/prywatnosc`.
+3. Dodaj języki polski i angielski, a jako politykę prywatności `https://rogatki.apkeo.pl/prywatnosc`.
 4. Kliknij **Opublikuj**.
 
 Gra pyta najpierw sama i dopiero po „tak” wczytuje Google, które pokazuje swoje okno. Dwa pytania to nie pomyłka: dzięki pierwszemu ktoś, kto odmówi, nie łączy się z Google wcale.
@@ -63,7 +63,7 @@ ADSENSE_SLOT_STRONA=liczba z rogatki-strona
 
 ## 5. Przerwy na cały ekran
 
-1. Wypełnij zgłoszenie do H5 Games Ads: [adsense.google.com/start/h5-beta](https://adsense.google.com/start/h5-beta). Podaj adres `https://rogatki.apkeo.pl/play`.
+1. Wypełnij zgłoszenie do H5 Games Ads: [adsense.google.com/start/h5-beta](https://adsense.google.com/start/h5-beta). Podaj adres `https://rogatki.apkeo.pl/graj`.
 2. **Czekaj na odpowiedź.** Google pisze, że używanie tego bez zgody może skończyć się karą dla konta.
 3. Dopiero po „tak” dopisz na serwerze i uruchom grę od nowa:
 
@@ -75,7 +75,7 @@ Nowe osoby grają 20 minut bez przerw, a potem reklama trafia się najwyżej co 
 
 ## 6. Sprawdzenie
 
-Dopisz na chwilę `ADSENSE_PROBA=tak`: przerwy pokażą wtedy reklamy próbne. Zwykłe jednostki dostają prośbę o reklamę próbną, ale Google nie obiecuje w pomocy, że zawsze jej posłucha, więc **ich i tak nie klikaj**. Gdy wszystko widać, usuń ten wiersz, bo próbne nie zarabiają.
+Dopisz na chwilę `ADSENSE_PROBA=tak`: przerwy na cały ekran pokażą wtedy reklamy próbne. Gdy je widać, usuń ten wiersz, bo próbne nie zarabiają. Pasek obok gry i reklamy na stronach trybu próbnego nie mają: od pierwszej chwili są prawdziwe, więc **patrz, ale nie klikaj**.
 
 Nie widać reklam? Po kolei: czy strona ma stan **Gotowe**, czy masz kliknięte „tak” w pytaniu o zgodę, czy nie działa bloker, czy postać nie ma wyłączonych reklam. Nowa jednostka potrafi być pusta przez godzinę, a nowe konto przez kilka dni. Puste miejsce obok gry samo znika, a na stronach leży tam żart.
 

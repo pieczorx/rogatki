@@ -1,3 +1,4 @@
+import {distance, type Point} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import type {Zwierz} from '../../shared/misje.ts'
 import {Terrain} from '../../shared/worldgen.ts'
@@ -26,12 +27,15 @@ const prowadz = (
 function sledz(
   o: Okolica,
   kto: 'bobr' | 'kontroler' | 'sasiad',
-  od: {x: number; y: number},
+  /** Skąd patrzy gracz: trasa nie może wracać prosto na niego */
+  gracz: Point,
+  od: Point,
   text: Krok['text'],
   mowi: Krok['mowi']
-): {krok: Krok; koniec: {x: number; y: number}} {
+): {krok: Krok; koniec: Point} {
   for (let i = 0; i < 5; i++) {
     const koniec = o.plener(20, 34, od)
+    if (distance(koniec.x, koniec.y, gracz.x, gracz.y) < distance(od.x, od.y, gracz.x, gracz.y) + 8) continue
     const trasa = o.trasa(od, koniec)
     const rywal = postac(kto, od.x, od.y)
     if (trasa.length > 1)
@@ -124,8 +128,10 @@ export const TROPY = {
 
   kura: {
     rodzina: 'zwierzaki',
+    start: true,
+    pewna: true,
     zrob: o => {
-      const kto = o.osoba('gospodyni', 'wies')
+      const kto = o.osoba('gospodyni', 'przydomu')
       const punkty = o.rozrzuc(4, kto, 5, 17)
       return {
         title: msg('Kura z ambicjami'),
@@ -150,6 +156,8 @@ export const TROPY = {
 
   karma: {
     rodzina: 'zwierzaki',
+    start: true,
+    pewna: true,
     zrob: o => {
       const kto = o.osoba('lesniczy', 'plener')
       const punkty = o.rozrzuc(4, kto, 8, 26, undefined, 6)
@@ -259,6 +267,7 @@ export const TROPY = {
       const {krok} = sledz(
         o,
         'bobr',
+        kto,
         od,
         msg('Śledź bobra i nie podchodź za blisko'),
         msg('Bóbr spotkał się z drugim bobrem. Wymienili się deskami. Wszystko jasne.')
@@ -433,6 +442,8 @@ export const TROPY = {
 
   echo: {
     rodzina: 'tropiciel',
+    start: true,
+    pewna: true,
     zrob: o => {
       const kto = o.osoba('profesor', 'plener')
       const punkty = o.rozrzuc(3, kto, 10, 30, undefined, 8)
@@ -638,9 +649,10 @@ export const TROPY = {
 
   cisza: {
     rodzina: 'przyroda',
+    start: true,
     zrob: o => {
-      const las = o.las(6, o.R)
-      const kto = o.osoba('muzyk', 'plener', 10, 30, las)
+      const kto = o.osoba('muzyk', 'plener')
+      const las = o.las(6, 30, kto)
       return {
         title: msg('Nagranie ciszy'),
         prosba: o.jedna(
@@ -687,7 +699,7 @@ export const TROPY = {
             stoi: 'meta',
             mowi: msg('Widok po horyzont. W dole ktoś macha kanapką.')
           },
-          gadaj(kto, msg('Zejdź i opowiedz'), msg('Zdobyliśmy to razem! Ja w sensie duchowym.'))
+          gadaj(kto, msg('Zejdź i opowiedz'), msg('To nasza wspólna góra! Moja w sensie duchowym.'))
         ],
         puenta: o.jedna(msg('Wpis do księgi szczytów: „Byłam, widziałam z dołu”.'), msg('Góra zdobyta. Kanapka też.')),
         trud: 1

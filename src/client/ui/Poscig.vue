@@ -12,7 +12,8 @@ const ZA_CO: Record<Crime, string> = {
   predkosc: tr('Za prędkość'),
   kradziez: tr('Za kradzież auta'),
   potracenie: tr('Za potrącenie'),
-  ucieczka: tr('Za ucieczkę')
+  ucieczka: tr('Za ucieczkę'),
+  wymuszenie: tr('Za wymuszenie na tramwaju')
 }
 /** Od tylu pól pasek zaczyna się wypełniać */
 const DALEKO = 26

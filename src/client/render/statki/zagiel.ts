@@ -481,7 +481,7 @@ export const ZAGLOWE: Record<string, ProjektStatku> = {
     rys(a) {
       const {s} = a
       a.kadlub()
-      // Oczy, żeby statek widział drogę do paczkomatu
+      // Oczy, żeby statek widział drogę do punktu odbioru
       a.bliski(q => {
         for (const m of [1, -1]) {
           const p = a.skin(0.9, 0.26, 0.008)

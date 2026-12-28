@@ -6,7 +6,7 @@ import {unite} from '../src/server/do/unia.ts'
 import {areaAt, areaOf} from '../src/server/sim/okolica.ts'
 import {moveIn, paceOf, stepTowns, sumsOf, welcomeArrivals} from '../src/server/sim/towns.ts'
 import type {Building, Player, Station, Town} from '../src/server/types.ts'
-import {fare, SETTLE_SHARE, townRank, WALK_TOWN} from '../src/shared/balance.ts'
+import {fare, NEXT_VILLAGE, SETTLE_SHARE, townRank, WALK_TOWN} from '../src/shared/balance.ts'
 import {distance, DX, DY, SIDES, tileKey, tileOf, toChunk} from '../src/shared/geo.ts'
 import {nameCost, NAME_PAUSE} from '../src/shared/nazwy.ts'
 import {keenness, mergeCost, MIN_TRIP, type Rozeznanie, stopReach} from '../src/shared/miasta.ts'
@@ -403,9 +403,13 @@ describe('dwie miejscowości, które się zetkną', () => {
     ala.money = 5
     expect(g.refusal(ola, {t: 'unia', town: a.id, ok: true})).toMatch(/nie ma teraz/)
     ala.money = mine
+    // Kto odda urząd, wie to przed zgodą, i z obu stron granicy widać to samo
+    const {mayor} = details(g.game, b.id).neighbours[0]!
+    expect(details(g.game, a.id).neighbours[0]!.mayor).toEqual(mayor)
     g.do(ola, {t: 'unia', town: a.id, ok: true})
     const [left] = [a, b].filter(t => g.world.towns.has(t.id))
     expect(left!.name).toBe('Zgoda')
+    expect(left!.owner).toBe(mayor!.id)
     expect(ala.money).toBe(mine - cost)
     expect(ola.money).toBe(hers)
     // Nikomu nic nie ubyło: domy stoją i mają swoich właścicieli
@@ -513,12 +517,13 @@ describe('przystanek i jego okolica', () => {
   })
 
   it('za róg jeździ się za grosze, do sąsiedniej wsi za parę złotych, a na drugi koniec świata za fortunę', () => {
-    expect(fare(16, 1)).toBeLessThanOrEqual(2)
+    expect(fare(MIN_TRIP, 1)).toBeLessThanOrEqual(2)
+    expect(fare(NEXT_VILLAGE, 1)).toBeGreaterThanOrEqual(7)
     expect(fare(44, 1)).toBeGreaterThanOrEqual(9)
     expect(fare(600, 1)).toBeGreaterThan(100)
     expect(keenness(10)).toBe(0)
     expect(keenness(MIN_TRIP)).toBeGreaterThan(0)
-    expect(keenness(60)).toBe(1)
+    expect(keenness(NEXT_VILLAGE)).toBe(1)
   })
 
   it('w jednej małej wsi dwa przystanki stoją puste, a w dużym mieście tramwaj ma kogo wozić', () => {

@@ -25,7 +25,7 @@ export function levelFor(xp: number): number {
 export type Tool = 'tunel' | 'trakcja' | 'tramwaj' | 'maszynista' | 'przejazd' | 'droga'
 
 /** Od którego poziomu wolno używać narzędzia. Czego tu nie ma, działa od początku. */
-export const TOOL_LEVEL: Record<Tool, number> = {przejazd: 2, maszynista: 3, droga: 1, tunel: 4, tramwaj: 5, trakcja: 5}
+export const TOOL_LEVEL: Record<Tool, number> = {przejazd: 2, maszynista: 3, droga: 1, tunel: 4, tramwaj: 2, trakcja: 5}
 
 export const canUse = (tool: Tool, level: number): boolean => level >= TOOL_LEVEL[tool]
 export const trackLimits = (level: number): TrackLimits => ({tunnels: canUse('tunel', level)})
@@ -34,12 +34,14 @@ export const trackLimits = (level: number): TrackLimits => ({tunnels: canUse('tu
 
 /** Ilu mieszkańców na minutę wychodzi na stację, jako część ludności */
 export const TRAVEL_RATE = 0.28
+/** Tyle pól dzieli zwykle przystanki dwóch sąsiednich wsi. Same rynki leżą dalej, ale peron stoi od strony sąsiadów. */
+export const NEXT_VILLAGE = 30
 /**
  * Bilet. Przy dwa razy droższym tanie szynobusy zwracały się w minutę albo dwie, a dom potrzebuje pół godziny.
- * Do sąsiedniej ulicy jeździ się za grosze: pełna stawka zaczyna się od odległości między wsiami.
+ * Do sąsiedniej ulicy jeździ się za grosze: pełna stawka zaczyna się od `NEXT_VILLAGE`.
  */
 export const fare = (distance: number, comfort: number): number =>
-  Math.max(1, Math.round((2 + 0.18 * distance) * comfort * Math.min(1, distance / 44)))
+  Math.max(1, Math.round((2 + 0.18 * distance) * comfort * Math.min(1, distance / NEXT_VILLAGE)))
 /** Część biletu, którą dostaje właściciel stacji, gdy zatrzymuje się na niej cudzy pociąg */
 export const STATION_SHARE = 0.1
 /** Opłata za każde pole cudzego toru */

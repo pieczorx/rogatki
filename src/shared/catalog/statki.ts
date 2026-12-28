@@ -1053,7 +1053,7 @@ export const STATEK_LIST: readonly StatekType[] = [
   },
   {
     id: 'gawron',
-    name: 'Korweta „Gawron”',
+    name: 'Korweta „Gapa”',
     real: 'ORP Ślązak',
     group: 'wojenny',
     price: 1_100_000,
@@ -1148,7 +1148,7 @@ export const STATEK_LIST: readonly StatekType[] = [
   },
   {
     id: 'kontenerowiec',
-    name: 'Kontenerowiec Majersk Paczkomat',
+    name: 'Kontenerowiec Majersk Skrytkomat',
     real: 'Maersk Triple E',
     group: 'praca',
     price: 2_300_000,

@@ -38,13 +38,13 @@ Zasada jednym zdaniem: **dom należy do miejscowości, przy której stoi, a przy
 
 ### Pierwszy kwadrans od 0 zł
 
-Cele z `goals.ts` prowadzą strzałką (`cechy/cel.ts`) i każdy płaci na następny krok. Miejsce celu to pole `spot`, a znajduje je `client/doCelu.ts`. Przy nogach leży jedna strzałka: znacznik, sklep albo misja wybrane przez gracza wygrywają z celem.
+Cele z `goals.ts` prowadzą strzałką (`cechy/cel.ts`) i każdy płaci na następny krok. Miejsce celu to pole `spot`, a znajduje je `client/doCelu.ts`. Strzałkę bierze ostatni, gdy nikt inny jej nie potrzebuje (kolejność w rozdziale Misje).
 
 | Cel | Nagroda | Po co te pieniądze |
 |---|---|---|
 | pięć znalezisk z trawy | 40 zł | razem ze sprzedażą starczy na najtańszą działkę |
 | sprzedaż w kramie | 70 zł | starczy na najtańszy dach; zebranie samo nic nie płaci, płaci dopiero kram |
-| gacie z ciucholandu | 70 zł | cel pojawia się sam, gdy istnieją `ciucholand` i ubranie na nogi z ceną |
+| gacie z ciucholandu | 70 zł | kosztują 3 zł, reszta idzie na działkę pod dach |
 | pierwszy dach, potem czynsz | 50 i 40 zł | reszta na przystanek przychodzi z trawy i czynszu |
 | przystanek przy wsi i drugi u sąsiadów | 60 i 60 zł | gmina dopłaca 75% ceny toru, najwyżej 1500 zł |
 | 25 pól toru, potem cała linia | 200 i 150 zł | drezyna przyjeżdża z ostatnią szyną |
@@ -81,6 +81,8 @@ Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: prz
 ## Misje
 
 `Misja` z `shared/misje.ts` wisi w `Me.misje`. Serwer sam proponuje je z okolicy gracza (koło o promieniu zależnym od poziomu), tylko takie, które da się tu zrobić. Krok ma miejsce na mapie i strzałkę. Zlecenia ze stacji (`orders.ts`) zostają, jak były.
+
+**Strzałka przy nogach jest jedna.** Prowadzi kolejno do: mety trwającego wyścigu, własnego znacznika, tego, przy czym gracz ostatnio kliknął „Prowadź” (sprawa, zlecenie albo sklep), najbliższej trwającej sprawy, a na końcu do celu gry. Ustala to `ustalCel` w `client/prowadzenie.ts`. Kto dokłada nową strzałkę, dopisuje się do tej kolejności, a nie rysuje drugiej. Sklep ma klucz `DROGOWSKAZ`: późniejszy wybór sprawy zabiera mu strzałkę, ale znak nad sklepem zostaje, a gdy sprawa się skończy, strzałka do niego wraca.
 
 ## Konta
 

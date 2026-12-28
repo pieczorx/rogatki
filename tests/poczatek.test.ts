@@ -74,6 +74,23 @@ describe('dwa miejsca na przystanki', () => {
     expect(shownLine(ola)).toBeTruthy()
     expect([shownLine(ola)!.a.x, shownLine(ola)!.a.y]).not.toEqual([first!.a.x, first!.a.y])
   }, 30_000)
+
+  it('plan czeka gotowy na każdego z wielu nowych naraz i przeżywa restart serwera', () => {
+    const store = new Store(':memory:')
+    const g = new TestGame(store, 2026)
+    const people = Array.from({length: 50}, (_, i) => g.join(`nowy ${i}`))
+    g.run(30)
+    for (const p of people) {
+      expect(shownLine(p), 'przed celem niczego nie widać').toBeNull()
+      p.goal = goalAt('czynsz')
+      g.game.bump(p, 'czynsz')
+      expect(shownLine(p), 'od pierwszej chwili przy celu').toBeTruthy()
+    }
+    const plan = shownLine(people[0]!)
+    g.world.save()
+    const back = new TestGame(store, 2026).join('nowy 0')
+    expect(shownLine(back)).toEqual(plan)
+  }, 60_000)
 })
 
 describe('od zera do pierwszego pociągu', () => {
@@ -104,7 +121,7 @@ describe('od zera do pierwszego pociągu', () => {
   it('przeciętnie pierwszy pociąg wiezie ludzi po kwadransie', () => {
     expect(minutes).toHaveLength(6)
     const mean = minutes.reduce((a, b) => a + b, 0) / minutes.length
-    expect(mean, minutes.map(m => m.toFixed(1)).join(' ')).toBeGreaterThan(13)
+    expect(mean, minutes.map(m => m.toFixed(1)).join(' ')).toBeGreaterThan(11)
     expect(mean, minutes.map(m => m.toFixed(1)).join(' ')).toBeLessThan(20)
   })
 

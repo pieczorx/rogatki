@@ -1,9 +1,10 @@
 import {shallowReactive} from 'vue'
 import {chunkAt} from '../../shared/geo.ts'
 import {poseAt} from '../../shared/motion.ts'
-import type {StationInfo, TrainInfo, TrainSummary} from '../../shared/protocol.ts'
+import type {Place, StationInfo, TrainInfo, TrainSummary} from '../../shared/protocol.ts'
 import {REACH, stationReach} from '../../shared/balance.ts'
 import {consistOf} from '../../shared/consist.ts'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import {actions, ui} from '../state.ts'
 import {world} from '../world.ts'
 
@@ -54,13 +55,55 @@ world.on('station-gone', s => {
   zapisz()
 })
 
-/** Stacje spoza okolicy noszą nazwę miejscowości, a serwer o nich nie przypomni */
-world.on('renamed', (t, old) => {
+// --- Nazwy celów ---
+
+/** Miejsca, o których wiadomo tylko tyle, że ktoś tam jedzie; null = serwer mówi, że już ich nie ma */
+const miejsca = shallowReactive(new Map<number, Place | null>())
+/** O co już zapytano od wejścia do gry: zapamiętana stacja mogła dostać nową nazwę pod nieobecność gracza */
+const pytane = new Set<number>()
+let kolejka: number[] = []
+
+function zapamietaj(places: readonly Place[]): void {
   wczytaj()
-  for (const s of stacje.values())
-    if (s.town === t.id && s.name.startsWith(old)) stacje.set(s.id, {...s, name: t.name + s.name.slice(old.length)})
+  for (const p of places) {
+    const stara = stacje.get(p.id)
+    if (stara) stacje.set(p.id, {...stara, name: p.name})
+    else if (pytane.has(p.id)) miejsca.set(p.id, p)
+  }
   zapisz()
+}
+
+world.on('places', zapamietaj)
+world.on('reset', () => {
+  pytane.clear()
+  kolejka = []
 })
+
+async function zapytaj(): Promise<void> {
+  const ids = kolejka.splice(0, 100)
+  if (kolejka.length) setTimeout(() => void zapytaj())
+  const wynik = await actions.act({t: 'nazwy', ids})
+  if (!wynik.ok) {
+    // Bez odpowiedzi nic nie wiadomo, więc następny, kto spojrzy, zapyta znowu
+    for (const id of ids) pytane.delete(id)
+    return
+  }
+  const places = wynik.places ?? []
+  zapamietaj(places)
+  const sa = new Set(places.map(p => p.id))
+  for (const id of ids) {
+    if (sa.has(id)) continue
+    stacje.delete(id)
+    miejsca.set(id, null)
+  }
+}
+
+function sprawdz(id: number): void {
+  if (pytane.has(id)) return
+  pytane.add(id)
+  // Pulpit i panel pytają o wszystkie cele naraz, więc jedzie jedna wiadomość, a nie dziesięć
+  if (kolejka.push(id) === 1) setTimeout(() => void zapytaj())
+}
 
 export function znaneStacje(): ReadonlyMap<number, ZnanaStacja> {
   wczytaj()
@@ -70,8 +113,16 @@ export function znaneStacje(): ReadonlyMap<number, ZnanaStacja> {
 
 /** Dokąd ktoś chce jechać: przystanek, przy numerze ujemnym ten koło cudu, czyli cel turystów, a w zleceniach miejscowość */
 export function dokad(id: number): {name: string; x: number; y: number} | undefined {
-  return znaneStacje().get(Math.abs(id)) ?? world.towns.get(id)
+  const nr = Math.abs(id)
+  const tutaj = world.stations.get(nr) ?? world.towns.get(nr)
+  if (tutaj) return tutaj
+  sprawdz(nr)
+  return znaneStacje().get(nr) ?? miejsca.get(nr) ?? undefined
 }
+
+/** Zawsze jakaś nazwa: „Daleka stacja” tylko do czasu, aż serwer odpowie */
+export const nazwaCelu = (id: number): string =>
+  dokad(id)?.name ?? (miejsca.get(Math.abs(id)) === null ? tr('Zburzona stacja') : tr('Daleka stacja'))
 
 // --- Gdzie co jest ---
 

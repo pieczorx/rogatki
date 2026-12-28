@@ -1,9 +1,11 @@
 import {START_MONEY} from '../shared/balance.ts'
 import {wardrobeWith} from '../shared/catalog/rzeczy.ts'
+import {distance} from '../shared/geo.ts'
 import {goalAt, goalBefore, goalId} from '../shared/goals.ts'
 import {type Msg, msg} from '../shared/i18n/tlumacz.ts'
 import type {Store} from './store.ts'
-import {freshHobby, type Player} from './types.ts'
+import {freshHobby, type Player, type Station} from './types.ts'
+import type {World} from './world.ts'
 
 /** Podnosimy, gdy generator albo zasady zmienią się tak, że starej mapy nie da się już używać */
 export const WORLD_VERSION = 2
@@ -68,6 +70,43 @@ export function unfill(p: Player): void {
 export function findGoal(p: Player): void {
   p.cel ??= goalBefore(p.goal)
   p.goal = goalAt(p.cel)
+}
+
+/**
+ * Dawniej jechało się do miejscowości, a dziś do przystanku. Kto czeka albo już jedzie, dostaje przystanek w tej samej
+ * miejscowości, najchętniej na trasie swojego pociągu. Bez tego stałby na peronie na zawsze i zajmował miejsce następnym.
+ */
+export function aimAtStops(w: World): void {
+  // Zlecenie liczy gości według miejscowości, więc oni zostają przy swoim
+  const guests = new Set([...w.players.values()].flatMap(p => p.orders.filter(o => o.kind === 'goscie').map(o => o.town)))
+  const old = (to: number): boolean => w.towns.has(to) && !w.stations.has(to) && !guests.has(to)
+  const stopIn = (town: number, from: Station, course: ReadonlySet<number>): Station | undefined =>
+    [...w.stations.values()]
+      .filter(s => s.town === town && s.layer === from.layer && s !== from)
+      .toSorted(
+        (a, b) =>
+          Number(course.has(b.id)) - Number(course.has(a.id)) || distance(a.x, a.y, from.x, from.y) - distance(b.x, b.y, from.x, from.y)
+      )[0]
+  for (const s of w.stations.values()) {
+    const lost = Object.keys(s.waiting).filter(to => old(Number(to)))
+    if (!lost.length) continue
+    const course = new Set([...w.trains.values()].filter(t => t.stops.includes(s.id)).flatMap(t => t.stops))
+    for (const to of lost) {
+      const stop = stopIn(Number(to), s, course)
+      if (stop) s.waiting[stop.id] = (s.waiting[stop.id] ?? 0) + s.waiting[to]!
+      delete s.waiting[to]
+    }
+    w.touch('stacja', s)
+  }
+  for (const t of w.trains.values()) {
+    for (const group of t.groups) {
+      const from = w.stations.get(group.from)
+      const stop = from && old(group.to) ? stopIn(group.to, from, new Set(t.stops)) : undefined
+      if (!stop) continue
+      group.to = stop.id
+      w.touch('pociag', t)
+    }
+  }
 }
 
 /** Stary świat trafia do pliku obok, a w bazie zostają sami gracze. Zwraca true, gdy zaczęto od nowa. */

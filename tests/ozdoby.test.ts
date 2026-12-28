@@ -52,6 +52,26 @@ describe('drobiazgi', () => {
     expect(g.world.trinkets.get(p.id)!.size).toBe(0)
   })
 
+  it('brzydkie słowo nie trafia na żadną tablicę i nic nie kosztuje', () => {
+    const {g, p, at} = owner()
+    const no = 'Tego na tablicy nie napiszemy. Dzieci czytają.'
+    const before = p.money
+    const put = {t: 'postaw', type: 'tabliczka', x: at.x + 1.5, y: at.y + 1.5, turn: 0} as const
+    expect(g.refusal(p, {...put, text: 'ku.rwa mać'})).toBe(no)
+    expect(p.money).toBe(before)
+    expect(g.world.ozdoby.size).toBe(0)
+    const {id} = g.do(p, {...put, text: 'Pszczyna wita'})
+    expect(g.refusal(p, {t: 'zmien-ozdobe', id: id!, text: 'k u r w a'})).toBe(no)
+    expect(g.world.ozdoby.get(id!)!.text).toBe('Pszczyna wita')
+    // Każda rzecz z miejscem na napis idzie tą samą drogą: neon odmawia razem z kolorem, a nie po jego zmianie
+    const neon = g.do(p, {t: 'postaw', type: 'neon-stojak', x: at.x + 2.5, y: at.y + 2.5, turn: 0, color: '#112233', text: 'Bar'}).id!
+    expect(g.refusal(p, {t: 'zmien-ozdobe', id: neon, color: '#ffffff', text: 'fuck'})).toBe(no)
+    expect(g.world.ozdoby.get(neon)).toMatchObject({color: '#112233', text: 'Bar'})
+    // Zmiana całej okolicy nie jest tylnym wejściem dla napisów
+    g.do(p, {t: 'zmien-ozdoby', id: neon, color: '#445566', text: 'kurwa'} as never)
+    expect(g.world.ozdoby.get(neon)).toMatchObject({color: '#445566', text: 'Bar'})
+  })
+
   it('nie wchodzą na cudzą ziemię, poza siatkę ani na siebie', () => {
     const {g, p, at} = owner()
     const put = (x: number, y: number, more = {}): string => g.refusal(p, {t: 'postaw', type: 'latarnia', x, y, turn: 0, ...more})

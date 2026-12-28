@@ -81,15 +81,36 @@ describe('świat, w którym jechało się do miejscowości, a nie do przystanku'
     expect(GOALS[back.goal]!.id).toBe('pasazerowie')
     const train = g.world.trains.get(t.id)!
     const [from, to] = [g.world.stations.get(a.id)!, g.world.stations.get(b.id)!]
-    expect([from.waiting, to.waiting, train.groups]).toEqual([a.waiting, b.waiting, t.groups])
+    // Każdy dostaje przystanek w miejscowości, do której się wybierał, więc nikt nie zajmuje peronu na zawsze
+    expect([from.waiting, to.waiting]).toEqual([{[b.id]: 3}, {[a.id]: 2}])
+    expect(train.groups).toEqual([{from: a.id, to: b.id, count: 1}])
     expect(g.world.towns.get(b.town!)!.population).toBe(people)
     expect(g.world.townAt(b.x, b.y)?.id ?? null).toBe(old.world.townAt(b.x, b.y)?.id ?? null)
 
     const money = back.money
-    const gone = (): boolean =>
-      !(to.town! in from.waiting) && !(from.town! in to.waiting) && !train.groups.some(q => g.world.towns.has(q.to))
-    expect(g.run(400, gone), 'wszyscy z dawnego zapisu dojechali').toBe(true)
+    expect(
+      g.run(400, () => (back.stats.pasazerowie ?? 0) >= 6),
+      'wszyscy z dawnego zapisu dojechali'
+    ).toBe(true)
     expect(back.money).toBeGreaterThan(money)
-    expect(back.stats.pasazerowie ?? 0).toBeGreaterThanOrEqual(6)
+    // Drugi start niczego już nie rusza
+    g.world.save()
+    const waits = JSON.stringify([...g.world.stations.values()].map(s => s.waiting))
+    expect(JSON.stringify([...new TestGame(store, 5).world.stations.values()].map(s => s.waiting))).toBe(waits)
+  })
+
+  it('goście ze zlecenia dalej jadą do swojej miejscowości, bo zlecenie liczy według niej', () => {
+    const store = new Store(':memory:')
+    const old = new TestGame(store, 5)
+    const p = old.join('ala')
+    const {a, b} = firstLine(old, p)
+    a.waiting = {[b.town!]: 8}
+    p.orders = [
+      {id: 'x', kind: 'goscie', title: '', task: '', need: 8, done: 0, reward: 100, time: 1e6, until: old.now + 1e6, town: b.town!} as never
+    ]
+    old.world.touch('gracz', p)
+    old.world.touch('stacja', a)
+    old.world.save()
+    expect(new TestGame(store, 5).world.stations.get(a.id)!.waiting).toEqual({[b.town!]: 8})
   })
 })

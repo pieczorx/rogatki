@@ -92,7 +92,8 @@ describe('katalog pojazdów', () => {
   it('odblokowuje pojazdy na istniejących poziomach, a prądowe dopiero z trakcją', () => {
     for (const v of VEHICLE_LIST) {
       expect(Number.isInteger(v.level) && v.level >= 1 && v.level <= MAX_LEVEL, v.id).toBe(true)
-      if (v.traction === 'elektryczny') expect(v.level, v.id).toBeGreaterThanOrEqual(TOOL_LEVEL.trakcja)
+      // Tramwaj ma drut razem z torem, więc nie czeka na trakcję kolejową
+      if (v.traction === 'elektryczny' && v.class !== 'tramwaj') expect(v.level, v.id).toBeGreaterThanOrEqual(TOOL_LEVEL.trakcja)
       if (v.class === 'tramwaj') expect(v.level, v.id).toBeGreaterThanOrEqual(TOOL_LEVEL.tramwaj)
     }
   })

@@ -52,7 +52,7 @@ for (const {nazwa, o} of zadania) {
   const odpowiedz = await fetch(`http://127.0.0.1:${process.env.FOTO_PORT ?? 4790}`, {
     method: 'POST',
     body: JSON.stringify({
-      url: `${strona}/pl/kontakt`,
+      url: `${strona}/kontakt`,
       file: resolve('.podglad/landing-obrazy.png'),
       wait: '',
       js: `import('/studio/landing.ts').then(m => m.plik(${JSON.stringify(o)}))`
