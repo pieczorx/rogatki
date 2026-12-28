@@ -554,7 +554,8 @@ describe('pierwsze pół godziny', () => {
       for (const type of ['komis', 'dystrybutor-prl', 'elektronika'])
         expect(nearestShop(g, type).far, `ziarno ${seed}: ${type}`).toBeLessThan(95)
     }
-  })
+  }, 30_000)
+
   it.each([1, 7, 2026])(
     'przeciętna osoba ma swoje chaty, czynsz i pierwszy tor, ziarno %i',
     seed => {

@@ -2,7 +2,7 @@ import {stationReach} from '../../shared/balance.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {UPGRADES, upgradePrice} from '../../shared/catalog/upgrades.ts'
 import {chunkAt, type Dir, distance, DX, DY, type Point, tileKey} from '../../shared/geo.ts'
-import {headingAt, headTile, type Motion, poseAt, type Pose, segmentLength, tileAt, travel} from '../../shared/motion.ts'
+import {headingAt, headTile, type Motion, poseAt, type Pose, posesBehind, segmentLength, tileAt, travel} from '../../shared/motion.ts'
 import {BUMP_SPEED, repairCost, wreckMs} from '../../shared/semafory.ts'
 import {trainCrashed} from '../do/orders.ts'
 import type {Game} from '../game.ts'
@@ -22,21 +22,56 @@ const CAREFUL_MS = 4 * 60_000
 
 const wrap = (a: number): number => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)))
 
-/** Oś całego składu co ćwierć pola, od czoła */
-function spine(t: Train): Pose[] {
-  const out: Pose[] = []
-  const {length} = specOf(t)
-  for (let z = 0; z <= length; z += 0.25) out.push(poseAt(t.motion, z))
-  return out
+interface Spine {
+  x: number
+  y: number
+  seg: number
+  d: number
+  dirs: readonly Dir[]
+  /** Wyjazd z pola, na którym jest czoło: przełożona zwrotnica zmienia łuk pod pociągiem */
+  out: Dir | undefined
+  cars: number
+  length: number
+  line: Pose[]
 }
+const spines = new WeakMap<Train, Spine>()
 
-const near = (at: Pose, line: readonly Pose[]): number => line.findIndex(p => distance(p.x, p.y, at.x, at.y) < TOUCH)
+/** Oś składu co ćwierć pola, od czoła. O ten sam pociąg pytają wszyscy dookoła, więc liczy się raz na położenie. */
+function spineOf(t: Train): Spine {
+  const {x, y, seg, d, dirs} = t.motion
+  const old = spines.get(t)
+  if (
+    old &&
+    old.d === d &&
+    old.seg === seg &&
+    old.x === x &&
+    old.y === y &&
+    old.dirs === dirs &&
+    old.out === dirs[seg] &&
+    old.cars === t.cars.length
+  )
+    return old
+  const {length} = specOf(t)
+  const made = {x, y, seg, d, dirs, out: dirs[seg], cars: t.cars.length, length, line: posesBehind(t.motion, length, 0.25)}
+  spines.set(t, made)
+  return made
+}
+const spine = (t: Train): Pose[] => spineOf(t).line
+
+function near(at: Pose, line: readonly Pose[]): number {
+  for (let i = 0; i < line.length; i++) {
+    const [dx, dy] = [line[i]!.x - at.x, line[i]!.y - at.y]
+    if (dx * dx + dy * dy < TOUCH * TOUCH) return i
+  }
+  return -1
+}
 
 /** Pociągi kupione dawno temu na jednej stacji stoją w sobie. Zderzą się dopiero, gdy raz się rozjadą. */
 export function overlapped(t: Train, o: Train): boolean {
-  const [a, b] = [poseAt(t.motion), poseAt(o.motion)]
-  if (distance(a.x, a.y, b.x, b.y) > specOf(t).length + specOf(o).length + 1) return false
-  return near(a, spine(o)) >= 0 || near(b, spine(t)) >= 0
+  const [mine, his] = [spineOf(t), spineOf(o)]
+  const [a, b] = [mine.line[0]!, his.line[0]!]
+  if (distance(a.x, a.y, b.x, b.y) > mine.length + his.length + 1) return false
+  return near(a, his.line) >= 0 || near(b, mine.line) >= 0
 }
 
 export interface Touch {

@@ -120,6 +120,25 @@ export function poseAt(m: Motion, behind = 0): Pose {
   return poseIn(m, i, Math.max(0, d), tileAt(m, i))
 }
 
+/** Kolejne punkty składu od czoła do tyłu co `step` pól: to samo co `poseAt`, ale za jednym przejściem ścieżki */
+export function posesBehind(m: Motion, length: number, step: number): Pose[] {
+  const out: Pose[] = []
+  const tile = tileAt(m, m.seg)
+  let i = m.seg
+  let d = m.d
+  for (let z = 0; z <= length; z += step) {
+    while (d < 0 && i > 0) {
+      i--
+      tile.x -= DX[m.dirs[i]!]
+      tile.y -= DY[m.dirs[i]!]
+      d += segmentLength(m, i)
+    }
+    out.push(poseIn(m, i, Math.max(0, d), tile))
+    d -= step
+  }
+  return out
+}
+
 /** Droga od czoła do końca znanej ścieżki */
 export function roomAhead(m: Motion): number {
   let sum = segmentLength(m, m.seg) - m.d

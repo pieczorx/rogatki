@@ -102,27 +102,23 @@ async function players(address: string, first: number, count: number, seconds: n
 // --- Świat z ruchem na torach ---
 
 async function prepare(file: string, trains: number): Promise<void> {
-  const {TestGame, firstLine, buyFirst} = await import('../tests/pomoc.ts')
+  const {LINE, TestGame, layLine} = await import('../tests/pomoc.ts')
   const {Store} = await import('../src/server/store.ts')
   const {VEHICLE_LIST} = await import('../src/shared/catalog/vehicles.ts')
   const store = new Store(file)
   const g = new TestGame(store, 2026)
   const {world} = g
   g.now = Date.now()
-  const fast = VEHICLE_LIST.filter(v => v.class === 'zespol' && v.traction !== 'elektryczny')
+  const fast = VEHICLE_LIST.filter(v => v.class === 'zespol' && v.traction !== 'elektryczny' && v.traction !== 'reczny')
   const p = g.join('kolejarz')
-  const line = firstLine(g, p)
-  const t = buyFirst(g, p, line)
-  p.level = 30
-  p.money = 1e9
-  g.do(p, {t: 'zatrudnij', train: t.id, stops: [line.a.id, line.b.id]})
-  for (let i = 1; i < trains; i++) {
-    const copy = structuredClone(t)
-    copy.id = world.newId()
-    copy.cars = [{type: fast[i % fast.length]!.id}]
-    // Rozjeżdżają się po linii, zamiast jechać jednym stosem
-    copy.waitUntil = g.now + (i % 60) * 1000
-    world.addTrain(copy)
+  const home = world.towns.get(world.spawnTown!)!
+  // Po dwa pociągi na linii z mijanką i semaforami: na jednym torze setki pociągów stałyby w korku
+  const lines = Math.ceil(trains / 2)
+  const across = Math.max(1, Math.round(Math.sqrt((lines * 3) / LINE)))
+  for (let i = 0; i < lines; i++) {
+    const [col, row] = [(i % across) - across / 2, Math.floor(i / across) - lines / across / 2]
+    const types = [i * 2, i * 2 + 1].slice(0, trains - i * 2).map(n => fast[n % fast.length]!.id)
+    layLine(g, p.id, home.id, Math.round(home.x + col * (LINE + 4)), Math.round(home.y + row * 3), types)
   }
   world.save()
   store.close()

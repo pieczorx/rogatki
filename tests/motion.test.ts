@@ -8,6 +8,7 @@ import {
   headTile,
   type Motion,
   poseAt,
+  posesBehind,
   reverse,
   roomAhead,
   segmentLength,
@@ -45,6 +46,26 @@ describe('ruch pociągu', () => {
     expect(headTile(m)).toEqual({x: 9, y: 0})
     expect(m.v).toBe(0)
     expect(roomAhead(m)).toBeCloseTo(0)
+  })
+
+  it('cały skład za jednym przejściem ścieżki stoi tam, gdzie punkty liczone osobno', () => {
+    for (const [seg, d] of [
+      [0, 0.2],
+      [1, 0.5],
+      [6, 0.1],
+      [9, 0.7],
+      [14, 0.5]
+    ] as const) {
+      const m = motion(WINDING, {seg, d})
+      const line = posesBehind(m, 6, 0.25)
+      expect(line).toHaveLength(25)
+      line.forEach((pose, i) => {
+        const alone = poseAt(m, i * 0.25)
+        expect(pose.x).toBeCloseTo(alone.x)
+        expect(pose.y).toBeCloseTo(alone.y)
+        expect(pose.angle).toBeCloseTo(alone.angle)
+      })
+    }
   })
 
   it('łuk jest krótszy niż dwie proste, ale nie zerowy', () => {

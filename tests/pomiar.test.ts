@@ -1,64 +1,12 @@
 import {describe, expect, it} from 'vitest'
-import type {Station, Train} from '../src/server/types.ts'
-import {signalId} from '../src/server/world.ts'
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
-import {chunkAt, type Dir} from '../src/shared/geo.ts'
+import {chunkAt} from '../src/shared/geo.ts'
 import {TICK_MS} from '../src/shared/protocol.ts'
 import {joinWire} from '../src/shared/wire.ts'
-import {TestGame} from './pomoc.ts'
+import {layLine, LINE, TestGame} from './pomoc.ts'
 
 /** ILU=1000 npx vitest run tests/pomiar.test.ts; bez zmiennej to szybki test, że duży świat w ogóle chodzi */
 const PLAYERS = Number(process.env.ILU ?? 150)
-/** Tyle pól ma linia każdego gracza */
-const LINE = 56
-
-/** Linia z mijanką, czterema semaforami i dwoma pociągami, położona wprost na mapie, bez pytania o teren */
-function layLine(g: TestGame, owner: number, town: number, x: number, y: number, types: readonly string[]): void {
-  const w = g.world
-  for (let i = 0; i < LINE; i++) w.link('rail', x + i, y, 2)
-  w.link('rail', x + 20, y, 3)
-  for (let i = 21; i < 33; i++) w.link('rail', x + i, y + 1, 2)
-  w.link('rail', x + 33, y + 1, 1)
-  const tiles = Array.from({length: LINE + 1}, (_, i) => ({x: x + i, y}))
-  for (const q of tiles) w.setTrackOwner(q.x, q.y, owner)
-  g.game.network.joined('rail', tiles)
-  for (const [sx, sy, dir] of [
-    [19, 0, 2],
-    [33, 1, 1],
-    [35, 0, 6],
-    [21, 0, 6]
-  ] as const)
-    w.addSignal({id: signalId(x + sx, y + sy, dir), x: x + sx, y: y + sy, dir, owner, red: false})
-  const stations = [0, LINE].map((i): Station => {
-    const s = {id: w.newId(), name: 'Linia', layer: 'rail' as const, x: x + i, y, axis: 2 as Dir, side: 0 as Dir, level: 1, owner, town}
-    const full = {...s, waiting: {}, cargo: {}}
-    w.addStation(full)
-    return full
-  })
-  types.forEach((type, i) => {
-    const out: Dir = i ? 2 : 6
-    const t: Train = {
-      id: w.newId(),
-      name: 'Pomiar',
-      owner,
-      layer: 'rail',
-      cars: [{type}],
-      motion: {x: x + (i ? LINE - 6 : 6), y, dirs: Array(6).fill(out), seg: 6, d: 0.5, v: 0, target: 0, acc: 1, brake: 3},
-      groups: [],
-      driver: {kind: 'maszynista', name: 'Zdzisław'},
-      throttle: 1,
-      steer: 0,
-      stops: stations.map(s => s.id),
-      next: i ? 0 : 1,
-      route: [],
-      status: 'stacja',
-      waitUntil: 0,
-      earned: 0
-    }
-    w.addTrain(t)
-  })
-}
-
 describe('duży świat', () => {
   it(`${PLAYERS} chodzących graczy i ${PLAYERS * 2} pociągów na liniach z semaforami mieści się w takcie`, () => {
     const g = new TestGame()

@@ -210,9 +210,15 @@ export function nextTrain(g: Game, t: Train, brake: number): (Halt & {v: number}
   let {x, y} = tileAt(m, m.seg)
   let far = -m.d
   let bent = 0
+  // Skład na dziesięć pól pojawia się na dziesięciu polach, a pytać o niego wystarczy raz
+  const through = new Set<Train>()
   for (let i = m.seg; far < sight; i++) {
     for (const o of g.track.on.get(tileKey(x, y)) ?? []) {
-      if (o === t || overlapped(t, o)) continue
+      if (o === t || through.has(o)) continue
+      if (overlapped(t, o)) {
+        through.add(o)
+        continue
+      }
       const v = along(o, x, y, headingAt(m, i) ?? 0)
       const his = v ? 0 : brakingDistance(o.motion.v, brake)
       if (i > m.seg) return {room: Math.max(0, far - 0.3 - his), by: o, v}
