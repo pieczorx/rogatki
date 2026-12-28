@@ -1,4 +1,5 @@
 import {type BufferGeometry, Mesh, type Object3D} from 'three'
+import {PLOT} from '../../shared/balance.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {CHUNK, type Dir, DX, DY, SIDES, turn as swing} from '../../shared/geo.ts'
 import {hash} from '../../shared/random.ts'
@@ -111,55 +112,23 @@ export function townLayer(c: ClientChunk): Built {
   return {geometry: batch.pieces(), lamps, extra}
 }
 
-/** Granice miast: słupki w kolorze właściciela, sznur i chorągiewki wzdłuż krawędzi działek */
+/** Granica miejscowości: zielono-białe słupki na zakrętach. Czyja jest ziemia, mówią krawężniki działek. */
 export function borderLayer(c: ClientChunk): Built {
-  const s = new Shape()
-  const PLOT = 4
+  const s = new Shape().look({season: 'odsniezany'})
   const x0 = c.cx * CHUNK
   const y0 = c.cy * CHUNK
   for (let x = x0; x < x0 + CHUNK; x += PLOT) {
     for (let y = y0; y < y0 + CHUNK; y += PLOT) {
-      const town = world.townAt(x, y)
-      if (!town) continue
-      const color = ownerColor(town.owner)
-      for (const [dx, dy, ax, ay, bx, by] of [
-        [0, -1, 0, 0, 1, 0],
-        [0, 1, 0, 1, 1, 1],
-        [-1, 0, 0, 0, 0, 1],
-        [1, 0, 1, 0, 1, 1]
-      ] as const) {
-        if (world.townAt(x + dx * PLOT, y + dy * PLOT)?.id === town.id) continue
-        for (let i = 0; i < PLOT; i++) {
-          const px = x + ax * PLOT + (bx - ax) * i - dx * 0.06
-          const pz = y + ay * PLOT + (by - ay) * i - dy * 0.06
-          const qx = px + (bx - ax)
-          const qz = pz + (by - ay)
-          // Przez ulicę, tor i wodę granica jest otwarta
-          const tx = Math.floor(px + (bx - ax) * 0.5 - dx * 0.2)
-          const ty = Math.floor(pz + (by - ay) * 0.5 - dy * 0.2)
-          if (!isBuildable(world.kind(tx, ty)) || world.road(tx, ty) || world.rail(tx, ty) || world.tram(tx, ty)) continue
-          const h1 = world.ground(px, pz)
-          const h2 = world.ground(qx, qz)
-          if (i % 2 === 0) {
-            for (let k = 0; k < 4; k++) s.box(px, h1 + k * 0.07, pz, 0.045, 0.07, 0.045, k % 2 ? '#f7f5ee' : color)
-            s.box(px, h1 + 0.28, pz, 0.058, 0.018, 0.058, '#f7f5ee', {taper: 0.4, bottom: true})
-          }
-          const nx = (by - ay) * 0.007
-          const nz = (bx - ax) * 0.007
-          const middle = [(px + qx) / 2, (h1 + h2) / 2 + 0.2, (pz + qz) / 2] as const
-          s.tube([[px, h1 + 0.24, pz], middle, [qx, h2 + 0.24, qz]], 0.006, '#e6dfcf', {sides: 3, caps: false})
-          s.as({sway: 0.35, season: 'czysty'}, q => {
-            for (let k = 0; k < 4; k++) {
-              const t = (k + 0.5) / 4
-              const [fx, fy, fz] = [px + (qx - px) * t, h1 + (h2 - h1) * t + 0.238 - Math.sin(t * Math.PI) * 0.034, pz + (qz - pz) * t]
-              const [ux, uz] = [(bx - ax) * 0.045, (by - ay) * 0.045]
-              const tone = k % 2 ? '#f7f5ee' : color
-              q.tri([fx - ux + nx, fy, fz - uz - nz], [fx + nx, fy - 0.1, fz - nz], [fx + ux + nx, fy, fz + uz - nz], tone)
-              q.tri([fx + ux - nx, fy, fz + uz + nz], [fx - nx, fy - 0.1, fz + nz], [fx - ux - nx, fy, fz - uz + nz], tone)
-            }
-          })
-        }
-      }
+      const id = world.townAt(x, y)?.id
+      const west = world.townAt(x - PLOT, y)?.id
+      const north = world.townAt(x, y - PLOT)?.id
+      const across = world.townAt(x - PLOT, y - PLOT)?.id
+      // Narożnik czterech działek stoi na granicy tylko tam, gdzie ona skręca
+      if ((id === west && north === across) || (id === north && west === across)) continue
+      if (world.road(x, y) || world.rail(x, y) || world.tram(x, y) || !isBuildable(world.kind(x, y))) continue
+      const h = world.ground(x, y)
+      for (let k = 0; k < 4; k++) s.box(x, h + k * 0.09, y, 0.07, 0.09, 0.07, k % 2 ? '#1c7f55' : '#f7f5ee')
+      s.box(x, h + 0.36, y, 0.09, 0.025, 0.09, '#1c7f55', {taper: 0.5, bottom: true})
     }
   }
   return {geometry: s.vertices ? s.build() : null}

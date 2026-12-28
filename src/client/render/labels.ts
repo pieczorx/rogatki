@@ -41,9 +41,9 @@ const LOOKS: Record<LabelStyle, Look> = {
   gracz: {size: 24, weight: 700, color: '#fbf8ee', back: null, outline: '#1a2c4d', tall: 0.34, most: 0.03, far: 15},
   zarobek: {size: 34, weight: 800, color: '#ffd23f', back: null, outline: '#1a2c4d', tall: 0.66, most: 0.052, far: 40},
   /** Tabliczka na kołku: czyja ziemia, a żółta, gdy jest do kupienia */
-  dzialka: {size: 21, weight: 720, color: '#2a2118', back: '#ead7ae', frame: '#8a6a43', tall: 0.36, most: 0.03, far: 16},
-  oferta: {size: 23, weight: 800, color: '#2a2118', back: '#ffc83d', frame: '#8a5a10', tall: 0.44, most: 0.036, far: 24},
-  cena: {size: 22, weight: 760, color: '#1b2338', back: '#f0d49c', frame: '#c1965a', tall: 0.42, most: 0.03, far: 20},
+  dzialka: {size: 21, weight: 720, color: '#2a2118', back: '#ead7ae', frame: '#8a6a43', tall: 0.46, most: 0.034, far: 18},
+  oferta: {size: 23, weight: 800, color: '#2a2118', back: '#ffc83d', frame: '#8a5a10', tall: 0.56, most: 0.04, far: 26},
+  cena: {size: 22, weight: 760, color: '#1b2338', back: '#f0d49c', frame: '#c1965a', tall: 0.66, most: 0.038, far: 24},
   strata: {size: 34, weight: 800, color: '#ff7a6b', back: null, outline: '#3a0f14', tall: 0.66, most: 0.052, far: 60},
   krzyk: {size: 28, weight: 800, color: '#23304a', back: '#fffdf6', tall: 0.72, most: 0.07, far: 30}
 }
@@ -143,7 +143,7 @@ function draw(text: string, style: LabelStyle, accent: string): Drawn {
       }
       if (style === 'dzialka') {
         ctx.fillStyle = accent
-        ctx.fillRect(0, 0, 7 * SCALE, h)
+        ctx.fillRect(0, 0, 8 * SCALE, h)
       }
       ctx.restore()
       ctx.strokeStyle = look.frame!
@@ -153,7 +153,7 @@ function draw(text: string, style: LabelStyle, accent: string): Drawn {
       ctx.stroke()
     }
   }
-  let x = pad
+  let x = pad + (style === 'dzialka' ? 2 * SCALE : 0)
   const y = h / 2 + SCALE
   if (mark) {
     crest(ctx, x + mark * 0.4, h / 2, mark, accent)

@@ -45,7 +45,7 @@ export function landLayer(c: ClientChunk): Built {
           // Do środka działki jest w prawo od kierunku obchodzenia
           const [nx, ny] = [-uy, ux]
           if (!bare(Math.floor(px + ux * 0.5 + nx * 0.5), Math.floor(py + uy * 0.5 + ny * 0.5))) continue
-          const [near, far, up] = [0.045, 0.115, 0.045]
+          const [near, far, up] = [0.04, 0.14, 0.055]
           const tone = p.price !== null && i % 2 ? SALE : color
           const [a, b] = [0, 1].map(k => [px + ux * k, py + uy * k] as const)
           const edge = (q: readonly [number, number], side: number, h: number): Vec => at(q[0] + nx * side, q[1] + ny * side, h)

@@ -45,7 +45,7 @@ export const ziemia: NowaCecha = ({scene, self}) => {
     while (boards.length > signs.length) drop(boards.pop()!)
     for (const [i, sign] of signs.entries()) {
       const mine = sign.owner === ui.me?.id
-      const text = sign.price === null ? (mine ? 'Moje' : sign.ownerName) : `NA SPRZEDAŻ  ${zl(sign.price)}`
+      const text = sign.price === null ? (mine ? 'Moje' : sign.ownerName) : `NA SPRZEDAŻ ${zl(sign.price)}`
       const style: LabelStyle = sign.price === null ? 'dzialka' : 'oferta'
       const color = ownerColor(sign.owner)
       let b = boards[i]

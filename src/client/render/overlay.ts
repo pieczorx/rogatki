@@ -264,8 +264,8 @@ export class Overlay {
 
   #draw(s: Ink, d: Draft, tool: BuildTool['kind']): void {
     if (d.plots) {
-      for (const p of d.plots.free) this.#frame(s, p.x * PLOT, p.y * PLOT, PLOT, '#ffffff', 0.3, 0.05)
-      for (const p of d.plots.own) this.#frame(s, p.x * PLOT, p.y * PLOT, PLOT, '#4fe07a', 0.1, 0.16)
+      for (const p of d.plots.free) this.#frame(s, p.x * PLOT, p.y * PLOT, PLOT, PALE, 0.12, 0.07, STILL, 0.05)
+      for (const p of d.plots.own) this.#frame(s, p.x * PLOT, p.y * PLOT, PLOT, '#4fe07a', 0.12, 0.16, STILL, 0.08)
       if (d.plots.hover) this.#frame(s, d.plots.hover.x * PLOT, d.plots.hover.y * PLOT, PLOT, d.plots.bad ? BAD : OK, 0.03, 0.3, ANTS)
     }
     if (d.cursor) this.#frame(s, d.cursor.x, d.cursor.y, d.cursor.size, d.cursor.color, 0.03, 0.18, ANTS)
@@ -280,8 +280,17 @@ export class Overlay {
   }
 
   /** Ramka po ziemi, która układa się na wybojach, i lekko zabarwiony środek */
-  #frame(s: Ink, x: number, y: number, size: number, color: string, inset: number, fill: number, mode = STILL): void {
-    const w = size > 2 ? 0.14 : 0.085
+  #frame(
+    s: Ink,
+    x: number,
+    y: number,
+    size: number,
+    color: string,
+    inset: number,
+    fill: number,
+    mode = STILL,
+    w = size > 2 ? 0.14 : 0.085
+  ): void {
     const [a, b] = [inset, size - inset]
     const at = (px: number, py: number): Vec => [x + px, Math.max(-0.12, world.ground(x + px, y + py)) + 0.1, y + py]
     const cells = Math.max(1, Math.round(size))
