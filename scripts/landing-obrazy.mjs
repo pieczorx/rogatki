@@ -22,9 +22,10 @@ const kadry = {
   'opowiesc-wies-pl': krok(3.5, undefined, {nazwa: 'Gdzieś Dolne'}),
   'opowiesc-wies-en': krok(3.5, undefined, {nazwa: 'Little Faffing'}),
   'opowiesc-miasto': krok(4.5, miasto),
-  'opowiesc-pogoda': krok(5.5, miasto),
-  'opowiesc-port': krok(6.5, miasto),
-  'opowiesc-noc': krok(7.6, miasto),
+  'opowiesc-wezel': krok(5.5, miasto),
+  'opowiesc-pogoda': krok(6.5, miasto),
+  'opowiesc-port': krok(7.5, miasto),
+  'opowiesc-noc': krok(8.6, miasto),
   ...Object.fromEntries(EKSPONATY.map(id => [`garaz-${id}`, {scena: 'garaz', p: 0.5, wybor: id}])),
   'podroz-1': {scena: 'podroz', p: 0.125},
   'podroz-2': {scena: 'podroz', p: 0.375},
@@ -45,12 +46,12 @@ for (const id of EKSPONATY) zadania.push({nazwa: `ikona-${id}`, o: {ikona: id}})
 for (const id of STATKI) zadania.push({nazwa: `statek-${id}`, o: {ikona: id, szer: 256, wys: 128}})
 for (const id of ['jaskinia', 'szlaban', 'parowoz', 'pierog']) zadania.push({nazwa: `stroj-${id}`, o: {portret: id}})
 for (const nr of [1, 2, 3]) zadania.push({nazwa: `parada-${nr}`, o: {parada: nr, limit: 110}})
-// Zrzuty z prawdziwej gry, osobne dla każdego języka: docs/zrzuty/<plik>.jpg, 1280×800 i 520×1125
+// Zrzuty z prawdziwej gry, osobne dla każdego języka: docs/zrzuty/<plik>.jpg robi scripts/landing-gra.mjs
 const zrzuty = {en: {komputer: 'gra-en', telefon: 'telefon-en'}, pl: {komputer: 'gra-pl', telefon: 'telefon-pl'}}
 for (const [jezyk, {komputer, telefon}] of Object.entries(zrzuty))
   zadania.push(
     {nazwa: `gra-komputer-${jezyk}`, o: {zrzut: komputer, limit: 160}},
-    {nazwa: `gra-telefon-${jezyk}`, o: {zrzut: telefon, limit: 70}}
+    {nazwa: `gra-telefon-${jezyk}`, o: {zrzut: telefon, szer: 520, limit: 90}}
   )
 
 for (const {nazwa, o} of zadania) {

@@ -9,9 +9,10 @@ import {GOALS} from '../../shared/goals.ts'
 import type {LangId} from '../../shared/i18n/jezyki.ts'
 import {REKLAMY} from '../../shared/reklamy.ts'
 import {REPAIR_MOST} from '../../shared/semafory.ts'
+import {cenaWezla} from '../../shared/wezly.ts'
 import {sectionOf} from '../baza/dzialy.ts'
 import type {SectionId} from '../baza/typy.ts'
-import {type KrokId, type Pogoda, STATKI, type Swiatlo} from '../klient/landing/opowiesc.ts'
+import {type KrokId, type Pogoda, STATKI, type Swiatlo, WEZLY} from '../klient/landing/opowiesc.ts'
 
 const wBazie = (...dzialy: SectionId[]): number => dzialy.reduce((suma, id) => suma + sectionOf(id).items.length, 0)
 /** Liczby z działów bazy: kto kliknie „Obejrzyj wszystko”, ma tam zobaczyć dokładnie tyle samo */
@@ -52,6 +53,7 @@ interface Tresc {
     szlaban: {przycisk: string; ile: string; zdania: readonly string[]}
     wies: {pole: string; nazwa: string}
     pogoda: {wybierz: string; nazwy: Record<Pogoda, string>; zdania: Record<Pogoda, string>}
+    wezel: {wybierz: string; krotko: Record<string, string>}
     port: {wybierz: string; krotko: Record<string, string>}
     swiatlo: {wybierz: string; nazwy: Record<Swiatlo, string>}
   }
@@ -90,6 +92,7 @@ const PL: Tresc = {
       rogatki: {tytul: 'Nikt tu nie hamuje.', tekst: 'Czekają, aż szlaban pójdzie w dół. Wtedy ruszają.'},
       wies: {tytul: 'Masz wieś. Nazwij ją.', tekst: 'Burmistrzem zostajesz z braku innych chętnych.'},
       miasto: {tytul: 'Potem ktoś stawia rondo.', tekst: 'Wujek krąży po nim od wtorku. Tramwaj ma pierwszeństwo i o tym wie.'},
+      wezel: {tytul: 'Zjazd był 300 metrów temu.', tekst: ''},
       pogoda: {tytul: 'Pogoda też gra.', tekst: ''},
       port: {tytul: 'Potem kupujesz statek.', tekst: ''},
       noc: {tytul: 'Dobranoc, metropolio.', tekst: 'Wybierz kolor lampek. Rachunek za prąd i tak przyjdzie do burmistrza.'}
@@ -100,6 +103,7 @@ const PL: Tresc = {
       rogatki: 'Tor i droga przecinają się na przejeździe z biało-czerwonym szlabanem',
       wies: 'Zielona tablica z nazwą wsi, a za nią domki przy torze',
       miasto: 'Kamienice, ratusz i rondo przecięte szynami tramwaju',
+      wezel: 'Węzeł autostrad za miastem: estakady krzyżują się na kilku poziomach, a auta szukają wyjazdu',
       pogoda: 'Śnieżyca w mieście, traktor ciągnie sanki dookoła ronda',
       port: 'Titanik w porcie, a na dziobie postać z rozłożonymi rękami',
       noc: 'Wieżowce i Wieża Ajfla nocą nad wodą, wszystko w światełkach'
@@ -138,6 +142,10 @@ const PL: Tresc = {
         piasek: 'Auto stoi tam, gdzie stało. Podobno.',
         prad: 'Nagle wszyscy znają gwiazdozbiory.'
       }
+    },
+    wezel: {
+      wybierz: 'Wybierz węzeł',
+      krotko: {swindon: 'Swindon', 'bez-wyjscia': 'Bez wyjścia', koniczyna: 'Koniczyna', platanina: 'Plątanina'}
     },
     port: {
       wybierz: 'Wybierz statek',
@@ -321,6 +329,7 @@ const EN: Tresc = {
         tytul: 'Then comes a roundabout.',
         tekst: 'Your uncle has been going round it since Tuesday. The tram has priority and knows it.'
       },
+      wezel: {tytul: 'You missed your exit.', tekst: ''},
       pogoda: {tytul: 'The weather joins in.', tekst: ''},
       port: {tytul: 'Then you buy a boat.', tekst: ''},
       noc: {tytul: 'Good night, big city.', tekst: 'Pick a colour for the lights. The electricity bill goes to the mayor either way.'}
@@ -331,6 +340,7 @@ const EN: Tresc = {
       rogatki: 'A road and a railway meet at a crossing with red and white barriers',
       wies: 'A green village sign with cottages by the railway behind it',
       miasto: 'Tenements, a town hall and a roundabout with tram rails straight through it',
+      wezel: 'A motorway junction outside town, flyovers stacked several levels high and cars looking for the way out',
       pogoda: 'A blizzard in town, with a tractor towing sledges round the roundabout',
       port: 'The Titanick in harbour with someone on the bow, arms spread wide',
       noc: 'Skyscrapers and the Eyeful Tower by the water at night, all lit up'
@@ -369,6 +379,10 @@ const EN: Tresc = {
         piasek: 'Your car is right where you left it. Probably.',
         prad: 'Suddenly everyone’s an expert on constellations.'
       }
+    },
+    wezel: {
+      wybierz: 'Pick a junction',
+      krotko: {swindon: 'Swindon', 'bez-wyjscia': 'No return', koniczyna: 'Cloverleaf', platanina: 'The Tangle'}
     },
     port: {
       wybierz: 'Pick a boat',
@@ -544,14 +558,18 @@ export const TRESC: Readonly<Record<LangId, Tresc>> = {en: EN, pl: PL}
 const budynek = (id: string): number => BUILDINGS.get(id)!.price ?? 0
 /** Tyle dają razem wszystkie cele od pustych kieszeni do pierwszych pasażerów */
 const NA_START = GOALS.slice(0, GOALS.findIndex(g => g.id === 'pasazerowie') + 1).reduce((suma, g) => suma + g.reward, START_MONEY)
+const AUTOSTRADA = 6
+/** Węzeł od krawędzi do krawędzi w najlepszej nawierzchni */
+export const cenaNaMapie = (type: string): number => cenaWezla({type, turn: 0, n: 0, przekroj: 0, kind: AUTOSTRADA})
 const NAJDROZSZY = Math.max(...STATKI.map(id => statekType(id).price))
-/** Konto w każdym kroku opowieści, z cennika gry: na ratusz, na pałac, na każdy statek w porcie i jeszcze na wieżę */
+/** Konto w każdym kroku opowieści, z cennika gry: na ratusz, na każdy węzeł, na pałac, na każdy statek w porcie i jeszcze na wieżę */
 export const KONTO: Readonly<Record<KrokId, number>> = {
   laka: START_MONEY,
   przymierzalnia: START_MONEY,
   rogatki: START_MONEY + GOALS[0]!.reward,
   wies: NA_START,
   miasto: budynek('ratuszwielki'),
+  wezel: Math.max(...WEZLY.map(cenaNaMapie)),
   pogoda: budynek('palac'),
   port: NAJDROZSZY,
   noc: NAJDROZSZY + budynek('ajfel')

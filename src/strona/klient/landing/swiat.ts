@@ -1,5 +1,7 @@
-import {BufferAttribute, type BufferGeometry, Group, InstancedMesh, Matrix4, Mesh, Quaternion, Scene, Vector3} from 'three'
+import {BufferAttribute, type BufferGeometry, Group, InstancedMesh, Matrix4, Mesh, type Object3D, Quaternion, Scene, Vector3} from 'three'
 import {statekType} from '../../../shared/catalog/statki.ts'
+import {sequence} from '../../../shared/random.ts'
+import {typWezla} from '../../../shared/wezly.ts'
 import {DEFAULT_HUMAN, type HumanLook} from '../../../shared/ludzie.ts'
 import {Batch} from '../../../client/render/batch.ts'
 import {Actor, type Doing} from '../../../client/render/chars/actor.ts'
@@ -27,10 +29,11 @@ import {Puffs} from '../../../client/render/puffs.ts'
 import {sledge, SZNUREK} from '../../../client/render/sanki.ts'
 import {Sky} from '../../../client/render/sky.ts'
 import {statekParts, statekSeats, statekShape} from '../../../client/render/statki/index.ts'
-import {szynyWJezdni, ZANURZENIE} from '../../../client/render/torowisko.ts'
+import {ZANURZENIE} from '../../../client/render/torowisko.ts'
 import {Fleet} from '../../../client/render/vehicles/fleet.ts'
 import {WATER_LEVEL, WATER_MATERIAL} from '../../../client/render/water.ts'
 import {Swarm} from '../../../client/render/weather.ts'
+import {OBIEG, rondo, type Trasa, wezel} from './drogi.ts'
 import {Auto, bryla, chmura, droga, gladko, grunt, LAKA, linia, los, mix, Pociag, sprezyna, szum, tor, trasa} from './klocki.ts'
 import type {Pogoda, Swiatlo} from './opowiesc.ts'
 import type {Stan} from './rezyser.ts'
@@ -43,7 +46,12 @@ export const POSTAC = {x: 1.25, z: 1.55} as const
 const DOM = {x: 2.6, z: 1.15} as const
 /** Od wsi stoi już przy tablicy ze swoją nazwą */
 const PRZY_TABLICY = {x: 1.82, z: 2.36} as const
-const RONDO = {x: 0, z: 5, r: 1.5, wyspa: 0.72, tor: 1.12} as const
+const RONDO = {x: 0, z: 5, tor: typWezla('rondo')!.rondo!.r[0]} as const
+/** Do tego miejsca od środka ronda ulicę rysuje warstwa ulic z gry */
+const PRZY_RONDZIE = 2.5
+const RODZAJE_AUT = 8
+/** Węzeł leży na północ od miasta, a ulica z przejazdu dochodzi do niego jako jego południowy wylot */
+export const WEZEL = {z: -46, naPoludnie: 21, reszta: 22} as const
 /** Wieża staje okrakiem nad torem, bo na dole było już zajęte */
 const WIEZA = {x: 10, z: 0} as const
 const MIASTO = 27
@@ -57,7 +65,11 @@ const wysokosc = (x: number, z: number): number => {
   const wGlab = gladko(12, -6, z)
   const pagorki = gladko(MIASTO + 3, 46, d) * (0.9 + szum(x * 0.05, z * 0.05) * 3.4) * gladko(1.4, 9, abs(z)) * wGlab
   const gory = gladko(50, 108, d) * (9 + szum(x * 0.035 + 7, z * 0.035) * 16) * wGlab
-  const lad = max(-0.02, pagorki) + max(0, gory)
+  const odWezla = z - WEZEL.z
+  const zaWezlem = hypot(x, odWezla)
+  const podDrogami = min(gladko(15, 25, zaWezlem), gladko(1.6, 8, abs(odWezla)), gladko(1.6, 8, abs(x)))
+  const rowno = z < -24 ? max(podDrogami, gladko(33, 44, zaWezlem)) : 1
+  const lad = max(-0.02, pagorki * rowno) + max(0, gory * rowno)
   const morze = gladko(0, mix(0.5, 7, gladko(NABRZEZE, 26, abs(x))), z - brzeg(x))
   return mix(lad, -1.7, morze)
 }
@@ -132,11 +144,13 @@ export interface Swiat {
   readonly dalej: Iterator<void, void>
   doKad(): number
   /** Ustawia cały świat na miejsce `u` opowieści i zwraca lampy */
-  ustaw(s: Stan, u: number): readonly Lamp[]
+  ustaw(s: Stan, u: number, miejsce: number): readonly Lamp[]
   /** Jak bardzo działa teraz każda pogoda, 0-1 */
   readonly pogoda: Readonly<Record<Pogoda, number>>
   /** Długość wybranego statku, wygładzona: od niej zależy, jak daleko stoi kamera */
   readonly statek: {dlugosc: number}
+  /** Bok wybranego węzła w polach i jego środek na osi x, wygładzone tak samo */
+  readonly wezel: {bok: number; srodek: number}
 }
 
 /** Zielona tablica przy wjeździe: nazwę wpisuje gość */
@@ -228,49 +242,10 @@ function morze(): Mesh {
   return mesh
 }
 
-/** Rondo przecięte tramwajem, jak każe tradycja */
-function rondo(): Shape {
-  const s = new Shape().look({season: 'odsniezany'})
-  const n = 32
-  const {r, wyspa} = RONDO
-  const p = (a: number, ile: number, y: number): [number, number, number] => [cos(a) * ile, y, sin(a) * ile]
-  for (let i = 0; i < n; i++) {
-    const [a, b] = [(i / n) * PI * 2, ((i + 1) / n) * PI * 2]
-    s.quad(p(a, wyspa, 0.034), p(b, wyspa, 0.034), p(b, r, 0.034), p(a, r, 0.034), '#5f616d')
-    // Chodnik urywa się tam, gdzie wpada ulica
-    const srodek = (((a + b) / 2) % (PI / 2)) - PI / 4
-    if (abs(srodek) < PI / 4 - 0.26) {
-      s.quad(p(a, r, 0.055), p(b, r, 0.055), p(b, r + 0.2, 0.055), p(a, r + 0.2, 0.055), '#cdc6ba')
-      s.quad(p(b, r, 0.03), p(a, r, 0.03), p(a, r, 0.055), p(b, r, 0.055), '#a9a398')
-    }
-    if (i % 2) s.quad(p(a, 1.1, 0.037), p(b, 1.1, 0.037), p(b, 1.13, 0.037), p(a, 1.13, 0.037), '#f4f0e4')
-  }
-  for (const strona of [-1, 1]) {
-    for (let i = 0; i < 12; i++) {
-      const [a, b] = [(i / 12) * PI, ((i + 1) / 12) * PI].map(k => k * strona) as [number, number]
-      const q = (k: number, ile: number, y: number): [number, number, number] => [cos(k) * ile, y, sin(k) * ile * 0.8 + strona * 0.24]
-      const [c, d] = strona > 0 ? [a, b] : [b, a]
-      s.look({season: 'trawa'}).tri(q(d, 0, 0.11), q(d, wyspa, 0.085), q(c, wyspa, 0.085), i % 2 ? '#83b34a' : '#8aba4f')
-      s.look({season: 'odsniezany'}).quad(
-        q(d, wyspa, 0.03),
-        q(c, wyspa, 0.03),
-        q(c, wyspa, 0.085),
-        q(d, wyspa, 0.085),
-        i % 2 ? '#f7f5ee' : '#d8322a'
-      )
-    }
-    for (let i = 0; i < 7; i++) {
-      const [x, zz] = [(i - 3) * 0.16, strona * (0.36 + (i % 2) * 0.1)]
-      s.look({season: 'czysty', sway: 0.15}).ico(x, 0.13, zz, 0.05, ['#e8508a', '#f6c915', '#fbf8ee', '#c9466b'][i % 4]!, {seed: i})
-    }
-  }
-  return s.look()
-}
-
 let gotowy: Swiat | null = null
 
 /** Świat opowieści i finału jest jeden, więc ostatnia scena niczego nie buduje drugi raz */
-export function* swiat(pion: boolean): Generator<void, Swiat> {
+export function* swiat(pion: boolean, zWezlem = true): Generator<void, Swiat> {
   if (gotowy) return gotowy
   const scene = new Scene()
   new Sky(scene)
@@ -308,7 +283,7 @@ export function* swiat(pion: boolean): Generator<void, Swiat> {
     const zrob = (): void => {
       const mesh = new Mesh(zbuduj(shape()), WORLD)
       mesh.castShadow = mesh.receiveShadow = true
-      mesh.position.set(x, wysokosc(x, zz), zz)
+      mesh.position.set(x, zz > BRZEG ? 0 : wysokosc(x, zz), zz)
       mesh.rotation.y = turn
       mesh.visible = false
       scene.add(mesh)
@@ -347,6 +322,8 @@ export function* swiat(pion: boolean): Generator<void, Swiat> {
 
   const zajete = (x: number, zz: number): boolean =>
     (x > -3 && x < 5 && zz > -3 && zz < 5) ||
+    // Park przy rondzie zasłaniałby tramwaj i kulig
+    (x > 2 && x < 5 && zz > 5) ||
     hypot(x - RONDO.x, zz - RONDO.z) < 2.6 ||
     zz > 7.6 ||
     (x < -8.8 && zz > 5) ||
@@ -441,10 +418,12 @@ export function* swiat(pion: boolean): Generator<void, Swiat> {
     const d = 5.4 + los(i, 2) ** 0.8 * 58
     const [x, zz] = [sin(a) * d, cos(a) * d]
     if (abs(zz) < 1.3 || abs(x) < 0.9 || zz > brzeg(x) - 0.8) continue
+    const przyWezle = zz < -24 && (hypot(x, zz - WEZEL.z) < 15 || abs(zz - WEZEL.z) < 1.9 || abs(x) < 1.9)
+    if (przyWezle) continue
     const wMiescie = d < MIASTO + 1
     if (wMiescie && szum(x * 0.13, zz * 0.13) < -0.04) continue
     // Przed kamerą z pierwszych scen ma być pusto
-    if (zz > 2 && abs(x) < 5 && zz < 9) continue
+    if (zz > 2 && x > -5 && x < 8.5 && zz < (x > 2 ? 13 : 9)) continue
     const przyUlicy = abs((((x % 5) + 5) % 5) - 0.75) < 0.2 && abs(zz % 5) > 0.9 && zz < 4
     const port = zz > 7 && abs(x) < NABRZEZE + 1
     const dokad = port ? 5.55 : !wMiescie || przyUlicy ? 99 : d < 11 ? 2.7 + d * 0.035 : d < 19 ? 3.7 + d * 0.026 : 6.6 + d * 0.012
@@ -512,7 +491,7 @@ export function* swiat(pion: boolean): Generator<void, Swiat> {
   // --- Reszta świata dochodzi już w trakcie oglądania ---
 
   let szyny: {mesh: Mesh; od: number}[] = []
-  let ulice: {mesh: Mesh; od: number; dokad: number}[] = []
+  let ulice: {mesh: Object3D; od: number; dokad: number}[] = []
   let odlamki: Mesh[] = []
   let auta: {auto: Auto; glowa: Mesh; lapy: Mesh[]}[] = []
   let pociagi: Pociag[] = []
@@ -524,6 +503,32 @@ export function* swiat(pion: boolean): Generator<void, Swiat> {
   let miejski: Pociag | null = null
   let lod: Mesh | null = null
   let swiatelka: Lampka[] = []
+  let latarnieRonda: Lamp[] = []
+  const wezelek = {
+    id: '',
+    grupa: null as Group | null,
+    trasy: [] as Trasa[],
+    od: -99,
+    cel: [26, 0] as readonly [number, number],
+    bok: 26,
+    srodek: 0
+  }
+  /** Węzeł zamówiony przez gościa: dochodzi po kawałku na klatkę, żeby auta na starym nie stanęły */
+  let nowyWezel: {id: string; budowa: Generator<void, void>} | null = null
+  let autka: InstancedMesh[] = []
+
+  /** Inny węzeł staje w tym samym miejscu, a stary znika razem ze swoimi trasami */
+  function* postawWezel(id: string): Generator<void, void> {
+    const {grupa, trasy, bok, srodek} = yield* wezel(id, RODZAJE_AUT * (pion ? 5 : 9), WEZEL.naPoludnie, WEZEL.reszta, sequence(11))
+    if (wezelek.grupa) {
+      scene.remove(wezelek.grupa)
+      for (const m of wezelek.grupa.children) (m as Mesh).geometry.dispose()
+    }
+    grupa.position.z = WEZEL.z
+    grupa.visible = false
+    scene.add(grupa)
+    Object.assign(wezelek, {id, grupa, trasy, cel: [bok, srodek], od: czas})
+  }
   const roje: Partial<Record<'platki' | 'piach' | 'tuman', Swarm>> = {}
 
   const szlak = trasa(
@@ -583,10 +588,10 @@ export function* swiat(pion: boolean): Generator<void, Swiat> {
       ulice.push({mesh, od, dokad})
     }
     // Przy rondzie i przejeździe ulica kończy się wcześniej
-    ulica(0, 0, 'z', 1.7, [0.62, 3.52])
+    ulica(0, 0, 'z', 1.7, [0.62, RONDO.z - PRZY_RONDZIE])
     ulica(0, 0, 'z', 1.7, [-5, -0.62])
-    ulica(0, 0, 'z', 1.7, [3.52, 6.48], 3.9)
-    ulica(0, 0, 'z', 1.72, [6.48, 13.1])
+    ulica(0, 0, 'z', 1.7, [RONDO.z - PRZY_RONDZIE, RONDO.z + PRZY_RONDZIE], 3.9)
+    ulica(0, 0, 'z', 1.72, [RONDO.z + PRZY_RONDZIE, 13.1])
     for (let j = -5; j < -1; j++) ulica(0, 0, 'z', 1.74 - j * 0.03, [j * 5, j * 5 + 5])
     for (let i = -5; i <= 5; i++)
       for (let j = -5; j <= 1; j++) {
@@ -607,7 +612,7 @@ export function* swiat(pion: boolean): Generator<void, Swiat> {
         if (d > MIASTO) continue
         const od = d < 9 ? 3.68 + d * 0.02 : d < 18 ? 3.74 + d * 0.026 : 6.55 + d * 0.012
         const przyRondzie = j === 1 && (i === 0 || i === -1)
-        ulica(a, b, 'x', od, przyRondzie ? (i ? [-2.5, 1.02] : [-1.02, 2.5]) : [-2.5, 2.5])
+        if (!przyRondzie) ulica(a, b, 'x', od, [-2.5, 2.5])
       }
     yield
     const plyty = new Shape()
@@ -638,17 +643,17 @@ export function* swiat(pion: boolean): Generator<void, Swiat> {
       scene.add(m)
       ulice.push({mesh: m, od: 3.8, dokad: 99})
     }
-    const kolo = bryla(rondo(), false)
-    kolo.position.set(RONDO.x, -0.2, RONDO.z)
-    kolo.visible = false
-    scene.add(kolo)
-    ulice.push({mesh: kolo, od: 3.86, dokad: 99})
-    const wBruku = new Shape()
-    szynyWJezdni(wBruku, linia(tramwajowa.map(k => [k.x, 5])), false, 0.006)
-    const szynyTramwaju = bryla(wBruku, false)
-    szynyTramwaju.visible = false
-    scene.add(szynyTramwaju)
-    ulice.push({mesh: szynyTramwaju, od: 3.95, dokad: 99})
+    const okrezne = yield* rondo(MIASTO, 5)
+    okrezne.grupa.position.set(RONDO.x, -0.2, RONDO.z)
+    okrezne.grupa.visible = false
+    scene.add(okrezne.grupa)
+    ulice.push({mesh: okrezne.grupa, od: 3.86, dokad: 99})
+    latarnieRonda = okrezne.lampy.map(l => ({...l, x: l.x + RONDO.x, z: l.z + RONDO.z}))
+    // Asfalt miasta leży o włos wyżej niż w grze
+    okrezne.tory.position.set(RONDO.x, -0.194, RONDO.z)
+    okrezne.tory.visible = false
+    scene.add(okrezne.tory)
+    ulice.push({mesh: okrezne.tory, od: 3.95, dokad: 99})
     yield
 
     odlamki = [0, 1].map(() => {
@@ -704,6 +709,18 @@ export function* swiat(pion: boolean): Generator<void, Swiat> {
           const wzdluzX = i % 3 === 1
           const pas = wzdluzX ? -5 * (1 + (i % 3) + (i % 2)) : (i % 2 ? 5 : -5) * (1 + (floor(i / 2) % 3))
           return {mesh, wzdluzX, pas, tempo: 1.1 + los(i, 42) * 0.7, faza: los(i, 43) * 50, tam: i % 4 < 2 ? 1 : -1}
+        })
+        yield
+      }
+      if (zWezlem && od > 4.4 && !wezelek.grupa) {
+        yield* postawWezel('platanina')
+        autka = Array.from({length: RODZAJE_AUT}, (_, i) => {
+          const m = new InstancedMesh(carShape(i * 3 + 1).build(), WORLD, pion ? 5 : 9)
+          m.castShadow = m.receiveShadow = true
+          m.frustumCulled = false
+          m.visible = false
+          scene.add(m)
+          return m
         })
         yield
       }
@@ -968,6 +985,42 @@ export function* swiat(pion: boolean): Generator<void, Swiat> {
     }
   }
 
+  const naPasie = {x: 0, y: 0, z: 0, angle: 0}
+  /** Węzeł za miastem: każde auto jedzie pasami prawdziwej trasy z gry, od jednego wylotu do drugiego */
+  function naWezle(s: Stan, miejsce: number): void {
+    const jest = miejsce > 4.5 && miejsce < 6.45 && wezelek.grupa !== null
+    if (jest && s.gosc.wezel !== (nowyWezel ?? wezelek).id) nowyWezel = {id: s.gosc.wezel, budowa: postawWezel(s.gosc.wezel)}
+    if (jest && nowyWezel) {
+      let gotowy = nowyWezel.budowa.next().done
+      // Nieruchomy kadr nie ma następnej klatki, więc czeka na całość
+      while (!gotowy && !s.dt) gotowy = nowyWezel.budowa.next().done
+      if (gotowy) nowyWezel = null
+    }
+    const {grupa, trasy, od, cel} = wezelek
+    const podejscie = s.dt ? 1 - Math.exp(-s.dt * 3) : 1
+    wezelek.bok += (cel[0] - wezelek.bok) * podejscie
+    wezelek.srodek += (cel[1] - wezelek.srodek) * podejscie
+    if (grupa) {
+      grupa.visible = jest
+      if (s.dt || miejsce < 5) grupa.scale.y = max(0.01, min(sprezyna((miejsce - 4.52) / 0.2), s.dt ? sprezyna((czas - od) / 0.6) : 1))
+    }
+    autka.forEach((m, rodzaj) => {
+      m.visible = jest && trasy.length > 0
+      if (!m.visible) return
+      m.count = max(0, Math.ceil((trasy.length - rodzaj) / autka.length))
+      for (let i = 0; i < m.count; i++) {
+        const trasa = trasy[rodzaj + i * autka.length]!
+        const g = min((s.t * 2.1 + trasa.start) % OBIEG, trasa.dlugosc)
+        trasa.w(g, naPasie)
+        gdzie.set(naPasie.x, naPasie.z * grupa!.scale.y, naPasie.y + WEZEL.z)
+        obrot.setFromAxisAngle(pionowo, -naPasie.angle)
+        ile.setScalar(max(0.01, min(1, g / 1.2, (trasa.dlugosc - g) / 1.2) * grupa!.scale.y))
+        m.setMatrixAt(i, m4.compose(gdzie, obrot, ile))
+      }
+      m.instanceMatrix.needsUpdate = true
+    })
+  }
+
   function naMorzu(s: Stan, u: number): void {
     const {t, dt, gosc} = s
     const widac = u > 5.6 && lod !== null
@@ -1118,6 +1171,7 @@ export function* swiat(pion: boolean): Generator<void, Swiat> {
     }
     if (u < 6.55) return
     const wlaczone = gladko(6.6, 7.05, u)
+    lampy.push(...latarnieRonda)
     for (const [i, l] of swiatelka.entries()) {
       const zapal = max(0, min(1, wlaczone * 1.6 - l.kolejka * 0.6))
       if (!zapal) continue
@@ -1132,7 +1186,7 @@ export function* swiat(pion: boolean): Generator<void, Swiat> {
     }
   }
 
-  function ustaw(s: Stan, u: number): readonly Lamp[] {
+  function ustaw(s: Stan, u: number, miejsce: number): readonly Lamp[] {
     const {t, dt} = s
     czas += dt
     const lampy: Lamp[] = []
@@ -1196,6 +1250,7 @@ export function* swiat(pion: boolean): Generator<void, Swiat> {
     niebo(s, u, lampy)
     rogatki(s, u, lampy)
     namiescie(s, u, lampy)
+    naWezle(s, miejsce)
     naMorzu(s, u)
     port.mesh?.updateMatrixWorld()
     osoba(s, u)
@@ -1204,7 +1259,7 @@ export function* swiat(pion: boolean): Generator<void, Swiat> {
     return lampy
   }
 
-  gotowy = {scene, dalej: reszta(), doKad: () => doKad, ustaw, pogoda, statek}
+  gotowy = {scene, dalej: reszta(), doKad: () => doKad, ustaw, pogoda, statek, wezel: wezelek}
   return gotowy
 }
 

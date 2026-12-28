@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import {BRANDS} from '../../shared/catalog/marki.ts'
 import {statekType} from '../../shared/catalog/statki.ts'
-import {GOSC, KROKI, POGODY, STATKI, SWIATLA} from '../klient/landing/opowiesc.ts'
+import {naLinii} from '../../shared/pasy.ts'
+import {szkicWezla, typWezla} from '../../shared/wezly.ts'
+import {GOSC, KROKI, POGODY, STATKI, SWIATLA, WEZLY} from '../klient/landing/opowiesc.ts'
 import {cenaStroju, STROJE} from '../klient/landing/stroje.ts'
 import {useHere} from '../strona.ts'
-import {KONTO, TRESC} from '../tresc/landing.ts'
+import {cenaNaMapie, KONTO, TRESC} from '../tresc/landing.ts'
 import Wstawka from '../Wstawka.vue'
 import Plakat from './Plakat.vue'
 import ZnakMarki from './ZnakMarki.vue'
@@ -26,6 +28,25 @@ const stroje = STROJE.map(s => ({
 const statki = STATKI.map(id => {
   const s = statekType(id)
   return {id, nazwa: game(s.name), cena: s.price, zart: game(s.joke), krotko: o.port.krotko[id]!}
+})
+/** Plan węzła z lotu ptaka: te same pasy, po których w grze jeżdżą auta */
+function plan(id: string): string {
+  const {w, h, pasy} = szkicWezla(typWezla(id)!, 0, 0, 0)
+  const at = {x: 0, y: 0, z: 0, angle: 0}
+  return pasy
+    .map(({linia}) => {
+      const n = Math.max(1, Math.round((linia.long * 11) / w))
+      const punkty = Array.from({length: n + 1}, (_, i) => {
+        naLinii(linia, (i / n) * linia.long, at)
+        return `${Math.round((at.x * 480) / w) / 10} ${Math.round((at.y * 480) / h) / 10}`
+      })
+      return `M${punkty.join(' ')}`
+    })
+    .join('')
+}
+const wezly = WEZLY.map(id => {
+  const w = typWezla(id)!
+  return {id, nazwa: game(w.name), cena: cenaNaMapie(id), zart: game(w.joke), krotko: o.wezel.krotko[id]!, plan: plan(id)}
 })
 const obraz = (nazwa: string): string => `/obrazy/landing/${nazwa}.webp`
 // Tablica z nazwą wsi jest częścią obrazu, więc ten jeden kadr ma dwie wersje
@@ -116,6 +137,27 @@ const jasne = new Set(['noc'])
               />
             </label>
           </div>
+
+          <template v-else-if="k.id === 'wezel'">
+            <div class="podpisy" aria-live="polite">
+              <p v-for="w in wezly" :key="w.id" :class="{jest: w.id === GOSC.wezel}" :data-dla="`wezel:${w.id}`">
+                <b>{{ w.nazwa }}: {{ kwota.format(w.cena) }} zł.</b> {{ w.zart }}
+              </p>
+            </div>
+            <div class="stery przelacznik wezly" role="group" :aria-label="o.wezel.wybierz">
+              <button
+                v-for="w in wezly"
+                :key="w.id"
+                type="button"
+                data-gosc="wezel"
+                :data-wartosc="w.id"
+                :aria-pressed="w.id === GOSC.wezel"
+              >
+                <svg viewBox="-1 -1 50 50" aria-hidden="true"><path :d="w.plan" /></svg>
+                <span>{{ w.krotko }}</span>
+              </button>
+            </div>
+          </template>
 
           <template v-else-if="k.id === 'pogoda'">
             <p class="podpisy" aria-live="polite">

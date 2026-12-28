@@ -1,8 +1,8 @@
 import {gladko, mix} from './klocki.ts'
-import {miejsceW} from './opowiesc.ts'
+import {miejsceW, zegar, zZegara} from './opowiesc.ts'
 import {mieszaj, type Nastroj, NOC, ZLOTA} from './plan.ts'
 import type {Budowa, Klatka} from './rezyser.ts'
-import {type Swiat, swiat} from './swiat.ts'
+import {type Swiat, swiat, WEZEL} from './swiat.ts'
 import {BEZ_PRADU, type Klucz, kamera, okoZ, PIASKOWA, pora, SNIEZYCA} from './ujecia.ts'
 
 const aura = ({pogoda}: Swiat): Klatka['aura'] => ({
@@ -18,12 +18,13 @@ export const opowiesc: Budowa = function* (pion) {
     scene: w.scene,
     rozbieg: 0.4,
     dalej: w.dalej,
-    doKad: () => w.doKad(),
-    zdazyla: p => w.doKad() >= miejsceW(p),
+    doKad: () => zZegara(w.doKad()),
+    zdazyla: p => zZegara(w.doKad()) >= miejsceW(p),
     klatka(s) {
-      const u = miejsceW(s.p)
-      const lampy = w.ustaw(s, u)
-      let k = kamera(pion, u)
+      const miejsce = miejsceW(s.p)
+      const u = zegar(miejsce)
+      const lampy = w.ustaw(s, u, miejsce)
+      let k = kamera(pion, miejsce)
       // Mały statek ogląda się z bliska, a przy nocnym mieście i tak widać całą zatokę
       const wPorcie = gladko(5.7, 6.2, u) * (1 - gladko(6.7, 7.2, u))
       if (wPorcie) {
@@ -31,6 +32,13 @@ export const opowiesc: Budowa = function* (pion) {
         const [az, wzwyz, dal, x, y, z, kat] = k
         const cel: Klucz = [az, wzwyz, dal * blisko, mix(1.4, x, blisko), mix(0.35, y, blisko), mix(19.8, z, blisko), kat]
         k = k.map((v, i) => mix(v, cel[i]!, wPorcie)) as unknown as Klucz
+      }
+      // Do pięciu małych rond podchodzi się bliżej niż do trzydziestu dziewięciu filarów
+      const naWezle = gladko(4.7, 5.3, miejsce) * (1 - gladko(5.7, 6.3, miejsce))
+      if (naWezle) {
+        const blisko = mix(1, 0.32 + (0.68 * w.wezel.bok) / 26, naWezle)
+        const [az, wzwyz, dal, x, y, z, kat] = k
+        k = [az, wzwyz, dal * blisko, x * blisko + w.wezel.srodek * naWezle, y, mix(WEZEL.z, z, blisko), kat]
       }
       const [, , dal, x, y, z, kat] = k
       const {pogoda} = w
@@ -77,14 +85,14 @@ const PRZED_SWITEM: Nastroj = {
 
 /** Ten sam przejazd, co na początku, tylko dookoła stoi miasto, a szlaban jest w górze */
 export const final: Budowa = function* (pion) {
-  const w = yield* swiat(pion)
+  const w = yield* swiat(pion, false)
   while (!w.dalej.next().done) yield
   const klucz: Klucz = pion ? [6, 7, 7.6, 0.95, 1.05, 0.6, 44] : [6, 5, 7, 0.5, 1.12, 0.6, 34]
   return {
     scene: w.scene,
     rozbieg: 0.5,
     klatka(s) {
-      const lampy = w.ustaw(s, 8)
+      const lampy = w.ustaw(s, 8, 99)
       const [az, wzwyz, dal, x, y, z, kat] = klucz
       const k: Klucz = [az, wzwyz, dal * (1.16 - gladko(0.1, 0.8, s.p) * 0.16), x, y, z, kat]
       return {

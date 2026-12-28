@@ -11,6 +11,7 @@ import {PLOT} from '../src/shared/balance.ts'
 import {BUILDING_LIST, type BuildingType} from '../src/shared/catalog/buildings.ts'
 import {ANIMAL_IDS, type AnimalLook, FUR_COUNT, GLASSES, HATS, OUTFITS} from '../src/shared/characters.ts'
 import {chunkKey, type Dir, dirTo, DX, DY, hasDir, SIDES, tileKey} from '../src/shared/geo.ts'
+import {GOALS} from '../src/shared/goals.ts'
 import type {Action, CrossingCategory} from '../src/shared/protocol.ts'
 import {pick, sequence} from '../src/shared/random.ts'
 import {planLoop} from '../src/shared/semafory.ts'
@@ -53,6 +54,9 @@ const people = NAMES.map((name, i): Player => {
   const p = game.join(key, {name, look: look(i), country: ['pl', 'cz', 'jp', ''][i % 4]})
   p.money = 1e9
   p.level = 30
+  // Kto ma wieżowce, tego gra nie prosi już o zbieranie grzybów
+  p.goal = GOALS.findIndex(g => g.id === 'pasazerowie5000')
+  p.cel = GOALS[p.goal]!.id
   return p
 })
 const boss = people[0]!
@@ -457,8 +461,10 @@ const data = {
   chunks,
   motions: [...world.trains.values()].map(t => [t.id, t.motion])
 }
-mkdirSync('studio', {recursive: true})
-writeFileSync('studio/makieta.json', JSON.stringify(data, plain))
+if (!BAZA) {
+  mkdirSync('studio', {recursive: true})
+  writeFileSync('studio/makieta.json', JSON.stringify(data, plain))
+}
 const count = new Map<string, number>()
 for (const b of world.buildings.values()) if (b.town === town.id) count.set(b.type, (count.get(b.type) ?? 0) + 1)
 console.log('budynki:', [...count].map(([k, n]) => `${k} ${n}`).join(', '))

@@ -416,8 +416,11 @@ const rob = async (o: Record<string, unknown>): Promise<HTMLCanvasElement> => {
     const i = new Image()
     i.src = `/docs/zrzuty/${o.zrzut as string}.jpg`
     await i.decode()
-    const [obraz, c] = plotno(i.width, i.height)
-    c.drawImage(i, 0, 0)
+    // Zdjęcie z telefonu ma dwa razy więcej punktów, niż zajmuje ramka na stronie
+    const szer = (o.szer as number | undefined) ?? i.width
+    const [obraz, c] = plotno(szer, Math.round((i.height * szer) / i.width))
+    c.imageSmoothingQuality = 'high'
+    c.drawImage(i, 0, 0, obraz.width, obraz.height)
     return obraz
   }
   if (o.karta) return karta({nazwa: o.karta as string, szer: 960, wys: 720, ...o})
