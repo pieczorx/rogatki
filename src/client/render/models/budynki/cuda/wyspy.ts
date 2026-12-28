@@ -416,7 +416,7 @@ export const stolhendz = variants(1, () => {
       i + 3
     )
     const [c, n] = [Math.cos(lean), Math.sin(lean)]
-    const t = new Shape()
+    const t = new Shape().look({neon: 0.13})
     for (let k = 0; k < q.position.length; k += 9) {
       const v = [0, 3, 6].map((o): Vec => [
         q.position[k + o]!,

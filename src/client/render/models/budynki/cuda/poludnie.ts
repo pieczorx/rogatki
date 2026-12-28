@@ -140,7 +140,7 @@ export const kolosalneum = variants(1, (_v, random) => {
     // Widownia schodzi stopniami do areny
     const rings = [0.93, 0.87, 0.81, 0.75, 0.69, 0.63, 0.57, 0.52]
     const high = (r: number): number => 0.34 + ((r - 0.52) / 0.41) * 1.62
-    flood(s, 0.06, q => {
+    flood(s, 0.14, q => {
       for (let k = 0; k < rings.length - 1; k++) {
         const [o, n] = [rings[k]!, rings[k + 1]!]
         const [ao, an] = [row(o), row(n)]

@@ -780,7 +780,7 @@ export const giewont = variants(1, (_v, random) => {
     plate(s, f, 0, 1.5, 0.09, 0.13, '#c8372e', 0.054)
   }
   // Krzyż na szczycie
-  s.as({neon: 0.3, gloss: 0.4}, q => {
+  s.as({neon: 0.6, gloss: 0.4}, q => {
     crux(q, 0.25, 5.28, RZ, 0.92, '#d3d8dc', 0.07)
     for (const m of [-1, 1]) stick(q, [0.25 + m * 0.16, 5.2, RZ], [0.25, 5.62, RZ], 0.012, '#aab4be')
   })

@@ -5,7 +5,7 @@ import {globe, on, patch, plate, shine, slab, type Wall, wall} from '../../miast
 // Wspólne części słynnych budowli: łuki, kolumny, kopuły, blanki, skały i światło reflektorów
 
 /** Mury w świetle reflektorów: po zmroku świecą własnym kolorem, a w dzień prawie tego nie widać */
-export const flood = (s: Shape, power: number, draw: (s: Shape) => void): Shape => s.as({neon: power}, draw)
+export const flood = (s: Shape, power: number, draw: (s: Shape) => void): Shape => s.as({neon: power * 0.65}, draw)
 
 /** Punkt na okręgu; kąt 0 to przód (+Z), dalej w prawo */
 export const polar = (r: number, a: number, rz = r): [number, number] => [Math.sin(a) * r, Math.cos(a) * rz]

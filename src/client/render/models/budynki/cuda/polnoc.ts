@@ -299,7 +299,7 @@ export const syrenka = variants(1, () => {
   ] as const)
     s.ico(x, r * 0.35, z, r, ['#8f8a84', '#a39d94', '#7f7a75'], {jag: 0.18, squash: 0.7, flat: 0.55, seed: i})
   const rock = carved(
-    new Shape().lathe(
+    new Shape().look({neon: 0.08}).lathe(
       0,
       0,
       0,
@@ -321,7 +321,7 @@ export const syrenka = variants(1, () => {
   s.ico(-0.42, 0.1, 0.1, 0.24, ['#8f8a84', '#99938a'], {jag: 0.16, squash: 0.8, flat: 0.5, seed: 9})
   // Dziewczyna z brązu: siedzi bokiem, ogląda się przez ramię
   const [bronze, dark, light] = ['#5f8a78', '#4c7364', '#739c88']
-  s.as({gloss: 0.55, neon: 0.1, season: 'zwykly'}, q => {
+  s.as({gloss: 0.55, neon: 0.24}, q => {
     const y = 0.6
     // Nogi, które dopiero na końcu przypominają sobie, że są ogonem
     q.tube(
@@ -516,6 +516,7 @@ export const klepki = variants(1, () => {
     s.add(q, x, y, z, (m > 0 ? 0 : Math.PI) + turn)
   }
   // Krużganek dookoła
+  s.look({neon: 0.2})
   for (const m of [-1, 1]) {
     for (const z of spread(7, 1.9)) s.box(m * 0.88, 0.13, z, 0.045, 0.44, 0.045, wood)
     for (const x of spread(5, 1.6)) s.box(x, 0.13, m * 0.96, 0.045, 0.44, 0.045, wood)
@@ -569,6 +570,7 @@ export const klepki = variants(1, () => {
     Math.PI / 4
   )
   s.box(0, 3.52, 0, 0.016, 0.14, 0.016, '#c9a45a')
+  s.look({neon: 0})
   // Cmentarzyk, brzozy, kamień z runami i płot
   for (const [x, z, h] of [
     [-1.2, 0.9, 0.2],

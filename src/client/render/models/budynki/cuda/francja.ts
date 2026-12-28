@@ -961,7 +961,7 @@ export const kulkomium = variants(1, () => {
 // --- Wiatraki z Kinderdajka ---
 
 function mill(s: Shape, x: number, z: number, h: number, turn: number, brick: boolean): void {
-  const q = new Shape()
+  const q = new Shape().look({neon: 0.14})
   const body = brick ? '#a5644a' : '#7d6a4c'
   const k = h / 1.9
   q.cylinder(0, 0, 0, 0.5 * k, 0.05, '#8f8a84', {sides: 8, turn: Math.PI / 8})
@@ -988,7 +988,7 @@ function mill(s: Shape, x: number, z: number, h: number, turn: number, brick: bo
   ] as const) {
     const r = (0.46 - (y - 0.4) * 0.16) * k * Math.cos(Math.PI / 8)
     const w = wall(Math.sin((a * Math.PI) / 2) * r, Math.cos((a * Math.PI) / 2) * r, (a * Math.PI) / 2)
-    q.as({season: 'czysty', gloss: 0.6}, g =>
+    q.as({season: 'czysty', gloss: 0.6, neon: 0}, g =>
       plate(plate(g, w, 0, y * k - 0.015, 0.15 * k, 0.17 * k, '#f2eee4', 0.02), w, 0, y * k, 0.12 * k, 0.14 * k, '#4a6a80', 0.026, 1)
     )
   }
@@ -1014,7 +1014,7 @@ function mill(s: Shape, x: number, z: number, h: number, turn: number, brick: bo
   beam(q, [0, 1.6 * k, -0.3 * k], [0, 0.1, -0.8 * k], 0.045, 0.045, '#f2eee4')
   q.barrel(0, 1.62 * k, 0.36 * k, 0.05 * k, 0.22 * k, '#4a3a28', {along: 'z', sides: 6})
   s.add(q, x, 0, z, turn)
-  const sails = new Shape()
+  const sails = new Shape().look({neon: 0.14})
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2
     const [c, n] = [Math.cos(a), Math.sin(a)]
