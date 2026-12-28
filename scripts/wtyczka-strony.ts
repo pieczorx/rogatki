@@ -7,6 +7,7 @@ type Render = typeof import('../src/strona/render.ts')
 type Banner = typeof import('../src/strona/pasek.ts')
 type Site = typeof import('../src/strona/strona.ts')
 type GameDoc = typeof import('../src/strona/gra.ts')
+type Addresses = typeof import('../src/shared/i18n/adresy.ts')
 
 /** W pracy nad stroną składa dokumenty na żywo, tak samo jak na produkcji robi to `scripts/strona.ts` */
 export const strony = (game: string): Plugin => ({
@@ -40,8 +41,12 @@ export const strony = (game: string): Plugin => ({
         const {banner, fill, marksIn, offerFor} = await load<Banner>('/src/strona/pasek.ts')
         const path = url.replace(/\/+$/, '') || '/'
         const all = [...pages.values()].flatMap(page => LANGUAGES.map(l => ({page, lang: l.id as LangId, path: pathOf(page, l.id)})))
-        const lost = all.find(a => a.page.id === '404' && (a.lang === 'pl') === url.startsWith('/pl'))
-        const at = all.find(a => a.path === path) ?? lost
+        const found = all.find(a => a.path === path)
+        const {movedTo} = await load<Addresses>('/src/shared/i18n/adresy.ts')
+        const moved = found ? null : movedTo(path, p => all.some(a => a.path === p))
+        if (moved) return void res.writeHead(301, {location: moved + (req.url ?? '').slice(url.length)}).end()
+        const lost = all.find(a => a.page.id === '404' && (a.lang === 'en') === /^\/en(\/|$)/.test(url))
+        const at = found ?? lost
         if (!at) return next()
         let html: string
         if (at.page.component) {

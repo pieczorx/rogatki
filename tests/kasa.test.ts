@@ -143,8 +143,8 @@ it('zamawia stronę płatności z ceną z serwera, a nie z przeglądarki', async
     'metadata[gracz]': String(p.id),
     'payment_intent_data[metadata][nr]': z.nr,
     'adaptive_pricing[enabled]': 'false',
-    success_url: `https://gra.test/pl/graj?kasa=${z.nr}`,
-    cancel_url: 'https://gra.test/pl/graj?kasa=nie'
+    success_url: `https://gra.test/graj?kasa=${z.nr}`,
+    cancel_url: 'https://gra.test/graj?kasa=nie'
   })
   expect(key).toBe(z.nr)
   expect(had).toEqual([])
