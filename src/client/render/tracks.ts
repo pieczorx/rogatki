@@ -1,10 +1,10 @@
 import type {Object3D} from 'three'
 import {CHUNK, countDirs, type Dir, dirsOf, DX, DY, hasDir, isDiagonal, opposite} from '../../shared/geo.ts'
 import {hash} from '../../shared/random.ts'
+import {isCrossing} from '../../shared/rail.ts'
 import {isRock, isWater, Terrain} from '../../shared/worldgen.ts'
 import {type ClientChunk, world} from '../world.ts'
 import {Batch} from './batch.ts'
-import {bridge, type BridgeKind, bridgeKind} from './bridges.ts'
 import type {Built} from './ground.ts'
 import {Shape, shade, type Vec} from './kit.ts'
 import type {Lamp} from './lamps.ts'
@@ -405,9 +405,17 @@ function platforms(c: ClientChunk): Platform[] {
 const sideDir = (k: Knot, side: number): Dir =>
   ((((Math.round((Math.atan2(k.nz * side, k.nx * side) * 4) / Math.PI) + 2) % 8) + 8) % 8) as Dir
 
+/** Most pod torem: `belki` nie trzymają kamyków, a `krata` nad głową sama trzyma druty */
+type Deck = 'plyta' | 'belki' | 'krata'
+const deckOf = (x: number, y: number): Deck | null => {
+  if (!isWater(world.kind(x, y))) return null
+  const id = world.bridge(x, y)?.type.id
+  return id === 'kratownica' ? 'krata' : id === 'kozlowy' || id === 'fort' ? 'belki' : 'plyta'
+}
+
 /** Czy na tym polu stoi słup: na prostej co drugie, na łuku zawsze */
 function hasPost(x: number, y: number, mask: number): boolean {
-  if (isRock(world.kind(x, y)) || world.road(x, y)) return false
+  if (isRock(world.kind(x, y)) || (world.road(x, y) && !isWater(world.kind(x, y)))) return false
   const dirs = dirsOf(mask)
   if (dirs.length !== 2) return dirs.length > 0
   const [a, b] = dirs as [Dir, Dir]
@@ -453,7 +461,7 @@ const high = (f: number): number => CARRIER.low + (CARRIER.high - CARRIER.low) *
 const railAt = (x: number, y: number): number => world.rail(x, y)
 
 /** Trakcja: drut jezdny prosty jak po sznurku, nad nim lina nośna ze zwisem i wieszaki */
-function drawWire(pen: Pen, p: Post, deck: BridgeKind | null, platform: readonly Platform[], tram: boolean, post = true): void {
+function drawWire(pen: Pen, p: Post, deck: Deck | null, platform: readonly Platform[], tram: boolean, post = true): void {
   const {s} = pen
   const inside = isRock(world.kind(p.x, p.y))
   s.look({season: 'czysty'})
@@ -472,7 +480,7 @@ function drawWire(pen: Pen, p: Post, deck: BridgeKind | null, platform: readonly
   s.look()
   if (!post || !hasPost(p.x, p.y, p.mask)) return
   const k = knotAt(p.line, p.way[0] === null ? 0.04 : lengthOf(p.line) / 2)
-  if (deck === 'kratownica') {
+  if (deck === 'krata') {
     // Kratownica sama trzyma druty
     s.look({season: 'czysty'})
     stick(s, beside(k, 0, CARRIER.high), beside(k, 0, 1.4), 0.008, '#7d8794')
@@ -504,7 +512,7 @@ function drawWire(pen: Pen, p: Post, deck: BridgeKind | null, platform: readonly
   const side = free(want) ? want : free(-want) ? -want : 0
   if (!side) return
   const [px, , pz] = beside(k, side * 0.43, 0)
-  if (world.road(Math.floor(px), Math.floor(pz)) && world.road(p.x, p.y)) return
+  if (!deck && world.road(Math.floor(px), Math.floor(pz)) && world.road(p.x, p.y)) return
   const h = hash(p.x >> 4, p.y >> 4, 23)
   const kind = tram ? 3 : deck ? 2 : h % 3
   on(pen, mast(kind, !tram && hash(p.x, p.y, 51) % 7 === 0, true), k, 0, 0, side > 0 ? 0 : Math.PI)
@@ -622,10 +630,13 @@ export function drawTrack(pen: Pen, x: number, y: number, mask: number, main: bo
 function drawRail(pen: Pen, x: number, y: number, mask: number, wire: boolean, platform: readonly Platform[]): void {
   const {s} = pen
   const all = ways(mask)
-  const deck = isWater(world.kind(x, y)) ? bridgeKind(x, y, mask) : null
+  const deck = deckOf(x, y)
   const crossing = world.road(x, y) !== 0
   const lines = all.map(([a, b]) => centreLine(x, y, a, b, levelOf))
-  if (crossing) {
+  if (crossing && !isCrossing(mask, world.road(x, y))) {
+    // Na moście i na wjeździe na niego szyny leżą w jezdni jak tramwajowe
+    for (const line of lines) drawSlabs(s, line, 'tramwaj', 0, 0, lengthOf(line))
+  } else if (crossing) {
     for (const [i, line] of lines.entries()) {
       const l = lengthOf(line)
       const half = isDiagonal(all[i]![1]) ? 0.6 : 0.42
@@ -644,7 +655,7 @@ function drawRail(pen: Pen, x: number, y: number, mask: number, wire: boolean, p
     if (!deck)
       for (const [i, line] of lines.entries())
         drawBed(s, line.length < 4 && all[i]![0] === null ? stub(line) : line, depthAt(x, y), -i * 0.003)
-    drawTrack(pen, x, y, mask, wire, !deck || deck === 'kamienny')
+    drawTrack(pen, x, y, mask, wire, !deck || deck === 'plyta')
     if (wire && !deck && all.length === 1) drawCables(s, lines[0]!, -sideFor(DX[all[0]![1]], DY[all[0]![1]]) * 0.375, hash(x, y))
   }
   all.forEach((way, i) => {
@@ -658,7 +669,7 @@ function drawRail(pen: Pen, x: number, y: number, mask: number, wire: boolean, p
 function drawTram(pen: Pen, x: number, y: number, mask: number, platform: readonly Platform[]): void {
   const {s} = pen
   const street = world.road(x, y) !== 0
-  const deck = isWater(world.kind(x, y)) ? bridgeKind(x, y, mask) : null
+  const deck = deckOf(x, y)
   const all = ways(mask)
   for (const [i, way] of all.entries()) {
     const [a, b] = way
@@ -696,7 +707,6 @@ export function tracksLayer(c: ClientChunk): Built {
     if (isRock(kind)) continue
     if (rail) drawRail(pen, x, y, rail, c.wire[i] !== 0, platform)
     if (tram) drawTram(pen, x, y, tram, platform)
-    if (isWater(kind)) bridge(pen, lamps, x, y, rail || tram)
     portalsAt(pen, lamps, x, y, rail || tram)
   }
   const extra: Object3D[] = tunnelsOf(c, pen, lamps)
