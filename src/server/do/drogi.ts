@@ -3,12 +3,14 @@ import type {Point} from '../../shared/geo.ts'
 import {razeError, roadType} from '../../shared/drogi.ts'
 import {przekroj} from '../../shared/pasy.ts'
 import {isCrossing} from '../../shared/rail.ts'
+import {type Wezel, zasieg} from '../../shared/wezly.ts'
 import {calyKawalek, cenaPola, planujDroge, type Zmiana, zerwijDroge} from '../../shared/ukladanie.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Player} from '../types.ts'
 import {closeCrossing, openCrossing} from './build.ts'
 import {sweepOzdoby} from './ozdoby.ts'
 import {type Doer, int, needLevel, needNear, tiles} from './wejscie.ts'
+import {dodajWezel, usunWezel, zburzWezel} from './wezly.ts'
 import {needLand, takeLand} from './ziemia.ts'
 
 /** Ostatnia robota drogowa każdej osoby, żeby dało się ją cofnąć. Żyje do restartu serwera. */
@@ -19,6 +21,9 @@ interface Robota {
   /** Ile poszło z kieszeni; przy burzeniu mniej od zera */
   koszt: number
   nowych: number
+  /** Węzeł, który ta robota postawiła albo zburzyła */
+  stoi?: Wezel
+  padl?: Wezel
   do: number
 }
 const roboty = new WeakMap<Game, Map<number, Robota>>()
@@ -29,6 +34,7 @@ const robotyW = (g: Game): Map<number, Robota> => {
 }
 const COFNAC_MS = 10 * 60_000
 
+export const stanPol = (g: Game, list: readonly Point[]): Zmiana[] => list.map(q => stan(g, q))
 const stan = (g: Game, {x, y}: Point): Zmiana => ({
   x,
   y,
@@ -52,8 +58,8 @@ export function wpisz(g: Game, p: Player, zmiany: readonly Zmiana[]): void {
   g.sendTiles(zmiany)
 }
 
-function zapamietaj(g: Game, p: Player, przed: Zmiana[], koszt: number, nowych: number): void {
-  robotyW(g).set(p.id, {przed, po: przed.map(z => stan(g, z)), koszt, nowych, do: g.time + COFNAC_MS})
+export function zapamietaj(g: Game, p: Player, r: Omit<Robota, 'po' | 'do'>): void {
+  robotyW(g).set(p.id, {...r, po: stanPol(g, r.przed), do: g.time + COFNAC_MS})
 }
 
 /** Nowa droga, lepsza nawierzchnia na starej albo szerszy przekrój w jej miejscu */
@@ -67,21 +73,23 @@ export function layRoad(g: Game, p: Player, path: Point[], kind: number, id = 0)
   const plan = planujDroge(g.world, path, kind, id, p.id)
   if (plan.error) refuse(plan.error)
   const land = needLand(g, p, plan.pola)
-  const przed = plan.zmiany.map(z => stan(g, z))
+  const przed = stanPol(g, plan.zmiany)
   g.charge(p, plan.cost + land.cost)
   takeLand(g, p, land)
   wpisz(g, p, plan.zmiany)
   sweepOzdoby(g, plan.pola)
   g.bump(p, 'drogi', plan.nowych)
-  zapamietaj(g, p, przed, plan.cost, plan.nowych)
+  zapamietaj(g, p, {przed, koszt: plan.cost, nowych: plan.nowych})
 }
 
 /** Zrywa drogę z własnej ziemi i własnych mostów. Szeroka znika plastrami, a skrzyżowanie w całości. */
 export function removeRoad(g: Game, p: Player, list: Point[]): void {
   const w = g.world
+  const wezel = w.spis.ziemia(list[0]!.x, list[0]!.y)
+  if (wezel) return zburzWezel(g, p, wezel)
   const mine = calyKawalek(
     w,
-    list.filter(q => razeError(w, p.id, q.x, q.y) === null)
+    list.filter(q => razeError(w, p.id, q.x, q.y) === null && !w.spis.ziemia(q.x, q.y))
   )
   if (!mine.length) refuse(list[0] ? razeError(w, p.id, list[0].x, list[0].y)! : 'Tu nie ma drogi')
   needNear(p, mine[0]!.x, mine[0]!.y)
@@ -89,10 +97,10 @@ export function removeRoad(g: Game, p: Player, list: Point[]): void {
   if (cudze) refuse(razeError(w, p.id, cudze.x, cudze.y)!)
   const refund = Math.round(mine.reduce((sum, q) => sum + cenaPola(w.surface(q.x, q.y), w.pasy(q.x, q.y)) * REFUND, 0))
   const zmiany = zerwijDroge(w, mine)
-  const przed = zmiany.map(z => stan(g, z))
+  const przed = stanPol(g, zmiany)
   wpisz(g, p, zmiany)
   g.earn(p, refund)
-  zapamietaj(g, p, przed, -refund, 0)
+  zapamietaj(g, p, {przed, koszt: -refund, nowych: 0})
 }
 
 /** Cofa ostatnią robotę, jeśli nikt inny niczego tam już nie zmienił */
@@ -107,8 +115,13 @@ function undoRoad(g: Game, p: Player): void {
   })
   if (inaczej || last.przed.some(z => z.road && (w.blocked(z.x, z.y) || (w.rail(z.x, z.y) & z.road) !== 0)))
     refuse('Ktoś już coś tu zmienił, więc cofnąć się nie da')
+  if (last.stoi && !w.spis.all.has(last.stoi.id)) return refuse('Nie ma czego cofać')
+  if (last.padl && zasieg(last.padl).some(q => w.spis.na(q.x, q.y).length || (w.blocked(q.x, q.y) && !w.road(q.x, q.y))))
+    refuse('Ktoś już coś tu zmienił, więc cofnąć się nie da')
   if (last.koszt < 0) g.charge(p, -last.koszt)
   else g.earn(p, last.koszt)
+  if (last.stoi) usunWezel(g, last.stoi)
+  if (last.padl) dodajWezel(g, last.padl)
   wpisz(g, p, last.przed)
   // Droga zbudowana i cofnięta nie liczy się do celów
   if (last.nowych) g.bump(p, 'drogi', -last.nowych)

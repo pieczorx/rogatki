@@ -58,7 +58,7 @@ export class Kierowca {
     addEventListener('blur', () => (this.#space = false))
     world.on('moved', (x, y) => {
       if (this.#info === null || (Math.hypot(x - this.rig.x, y - this.rig.y) < 0.05 && !this.#sunkAt)) return
-      Object.assign(this.rig, {x, y, v: 0, side: 0})
+      Object.assign(this.rig, {x, y, z: world.spis.osiadz(x, y, this.rig.z ?? 0), v: 0, side: 0})
       const a = world.autos.get(this.#info.id)
       if (a) this.rig.angle = a.tangle
       this.#sent = {x, y, v: 0}
@@ -101,6 +101,7 @@ export class Kierowca {
     }
     this.#self.x = a.x
     this.#self.y = a.y
+    this.#self.z = a.z
     // Wieść, kto prowadzi, bywa późniejsza niż samo wsiadanie, więc kamera czeka na nią, a nie na pierwszą klatkę
     if (!this.#seated && this.drives) {
       this.#seated = true
@@ -131,7 +132,7 @@ export class Kierowca {
     const {rig} = this
     const {info} = a
     if (this.#info?.id !== info.id) {
-      Object.assign(rig, {x: a.tx, y: a.ty, angle: a.tangle, v: 0, side: 0, wheel: 0})
+      Object.assign(rig, {x: a.tx, y: a.ty, z: a.z, angle: a.tangle, v: 0, side: 0, wheel: 0})
       this.#lens = a.tangle
       this.#sent = {x: rig.x, y: rig.y, v: 0}
       this.#flota.mine = info.id
@@ -147,7 +148,7 @@ export class Kierowca {
     const pedals = this.#pedals(move, turned)
     for (let left = dt; left > 1e-4; left -= STEP) {
       const step = Math.min(STEP, left)
-      const pace = paceAt(world, rig.x, rig.y)
+      const pace = paceAt(world, rig.x, rig.y, rig.z)
       const out = roll(rig, pedals, type, world, step, this.#fuel <= 0)
       this.#fuel = Math.max(0, this.#fuel - burn(type, out.moved, rig.v, pace))
       this.last.hit = Math.max(this.last.hit, out.hit, this.#bump(info.id))
@@ -160,7 +161,7 @@ export class Kierowca {
     }
     this.#lens += shortTurn(this.#lens, rig.angle) * (1 - Math.exp(-dt * 6))
     this.#flota.steer = rig.wheel
-    Object.assign(a, {x: rig.x, y: rig.y, angle: rig.angle, tx: rig.x, ty: rig.y, tangle: rig.angle, v: rig.v})
+    Object.assign(a, {x: rig.x, y: rig.y, z: rig.z ?? 0, angle: rig.angle, tx: rig.x, ty: rig.y, tangle: rig.angle, v: rig.v})
     const now = performance.now()
     const {x, y, v} = this.#sent
     if (this.#sunkAt || now - this.#sentAt < SEND_MS || (x === rig.x && y === rig.y && v === rig.v)) return
@@ -215,15 +216,16 @@ export class Kierowca {
     for (const o of world.autos.values()) {
       if (o.info.id === me) continue
       // Radiowóz depcze po piętach, ale nie spycha; dopiero gdy zajeżdża drogę, jest w co uderzyć
-      if (!o.info.siren || ui.me?.wanted?.late) hit = Math.max(hit, this.#touch(o.x, o.y, o.angle, sizeOf(o.info.type)))
+      if (!o.info.siren || ui.me?.wanted?.late) hit = Math.max(hit, this.#touch(o.x, o.y, o.z, o.angle, sizeOf(o.info.type)))
     }
-    for (const o of this.#traffic.cars) hit = Math.max(hit, this.#touch(o.px, o.pz, o.angle, PLAIN))
+    for (const o of this.#traffic.cars) hit = Math.max(hit, this.#touch(o.px, o.pz, o.z, o.angle, PLAIN))
     return hit
   }
 
   /** Każde auto to dwa koła na osiach: przy tej wielkości lepiej ślizgać się po zderzaku, niż haczyć rogami */
-  #touch(x: number, y: number, angle: number, size: Size): number {
+  #touch(x: number, y: number, z: number, angle: number, size: Size): number {
     const {rig} = this
+    if (Math.abs((rig.z ?? 0) - z) > 0.4) return 0
     const own = sizeOf(this.#info!.type)
     if (Math.hypot(rig.x - x, rig.y - y) > own.front + size.front + 0.3) return 0
     let [far, dx, dy] = [Infinity, 0, 0]
@@ -239,7 +241,7 @@ export class Kierowca {
     if (far >= touch || far < 1e-3) return 0
     const [nx, ny] = [dx / far, dy / far]
     const [px, py] = [rig.x + nx * (touch - far) * 0.5, rig.y + ny * (touch - far) * 0.5]
-    if (shoveable(world, px, py)) {
+    if (shoveable(world, px, py, rig.z)) {
       rig.x = px
       rig.y = py
     }
@@ -254,7 +256,7 @@ export class Kierowca {
 
   #show(a: ParkedAuto): void {
     const type = autoType(a.info.type)
-    const pace = paceAt(world, a.x, a.y)
+    const pace = paceAt(world, a.x, a.y, a.z)
     // Zaokrąglone, żeby pulpit przeliczał się przy zmianie, a nie co klatkę
     const speed = Math.round(Math.abs(a.v) * 5) / 5
     const fuel = Math.round((this.drives ? this.#fuel : a.info.fuel) * 200) / 200

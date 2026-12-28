@@ -1,8 +1,23 @@
 import {type Dir, DX, DY, hasDir, opposite, type Point, SIDES, tileKey, tileOf} from '../../shared/geo.ts'
 import {MinHeap} from '../../shared/heap.ts'
 import {type DriveView, footing} from '../../shared/jazda.ts'
+import {czytaj} from '../../shared/pasy.ts'
 
 /** Dokąd auto bez kierowcy może pojechać: drogą, a gdy drogi nie ma, na przełaj */
+
+/** Czy na tym polu wolno jechać w tę stronę: szeroka droga ma na jednym polu pasy tylko w jedną */
+export function wolno(w: DriveView, x: number, y: number, d: Dir): boolean {
+  const z = czytaj(w.pasy?.(x, y) ?? 0)
+  if (z?.rola !== 'prosta' || (d & 3) !== (z.dir & 3)) return true
+  return z.przekroj.pasy.some(k => Math.floor(k.at) === z.kol && k.way === (d === z.dir ? 1 : -1))
+}
+
+/** Czy z pola da się pojechać drogą na sąsiednie: po ziemi albo estakadą */
+export const tedy = (w: DriveView, x: number, y: number, d: Dir): boolean => {
+  const [nx, ny] = [x + DX[d], y + DY[d]]
+  if (w.spis?.przejazd(x, y, d)) return true
+  return hasDir(w.road(x, y), d) && hasDir(w.road(nx, ny), opposite(d)) && wolno(w, x, y, d) && goes(w, nx, ny)
+}
 
 const goes = (w: DriveView, x: number, y: number): boolean => footing(w, x + 0.5, y + 0.5) === 'jedzie'
 
@@ -64,10 +79,7 @@ export function driveRoute(w: DriveView, from: Point, to: Point, most = 7000): P
   const a = nearestRoad(w, from, 6)
   const b = a && nearestRoad(w, to, 8)
   if (a && b) {
-    const linked = (p: Point, d: Dir): number =>
-      hasDir(w.road(p.x, p.y), d) && hasDir(w.road(p.x + DX[d], p.y + DY[d]), opposite(d)) && goes(w, p.x + DX[d], p.y + DY[d])
-        ? 1
-        : Infinity
+    const linked = (p: Point, d: Dir): number => (tedy(w, p.x, p.y, d) ? 1 : Infinity)
     const path = search(a, b, most, linked)
     if (path) return path
   }
@@ -101,7 +113,7 @@ export function roadAway(w: DriveView, from: Point, far: number, random: () => n
     for (const p of ring) {
       for (const d of SIDES) {
         const q = {x: p.x + DX[d], y: p.y + DY[d]}
-        if (!hasDir(w.road(p.x, p.y), d) || seen.has(tileKey(q.x, q.y)) || !goes(w, q.x, q.y)) continue
+        if (seen.has(tileKey(q.x, q.y)) || !tedy(w, p.x, p.y, d)) continue
         seen.add(tileKey(q.x, q.y))
         next.push(q)
       }

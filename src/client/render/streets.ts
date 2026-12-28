@@ -13,6 +13,7 @@ import {type Kartka, rysujLuk, rysujPlaster, rysujSkrzyzowanie, rysujZakret} fro
 import {Shape, shade, type Vec, WORLD} from './kit.ts'
 import type {Lamp} from './lamps.ts'
 import {levelOf} from './line.ts'
+import {rysujWezly} from './wezly.ts'
 import {parkedShape} from './models/cars.ts'
 import {nth} from './models/miasto/klocki.ts'
 import * as U from './models/miasto/ulica.ts'
@@ -574,6 +575,11 @@ function wideRoad(k: Kartka, x: number, y: number, mask: number, code: number): 
   if (!z) {
     if (countDirs(mask) < 3 || world.rail(x, y) || !world.mapa.ziemia(x, y)?.ramiona?.some(a => a.przekroj)) return false
     rysujSkrzyzowanie(k, x, y)
+  } else if (z.rola === 'wezel') {
+    // Minirondo to zwykłe skrzyżowanie z talerzem na środku; resztę maluje wezly.ts
+    if (world.spis.ziemia(x, y)?.type !== 'rondo-mini') return true
+    if (!world.mapa.ziemia(x, y)?.ramiona?.some(a => a.przekroj)) return false
+    rysujSkrzyzowanie(k, x, y)
   } else if (z.rola === 'luk') rysujLuk(k, x, y)
   else if (z.rola === 'skrzyzowanie') {
     if (!z.dx && !z.dy) rysujSkrzyzowanie(k, x, y)
@@ -616,6 +622,7 @@ export function streetsLayer(c: ClientChunk): Built {
     else openRoad(t)
   }
   s.look()
+  rysujWezly(wide, c)
   batch.add(s, 0, 0, 0)
   const extra: Object3D[] = []
   if (party.vertices) {

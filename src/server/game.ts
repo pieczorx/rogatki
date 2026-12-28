@@ -346,6 +346,7 @@ export class Game {
     const before = chunkAt(p.x, p.y)
     p.x = x
     p.y = y
+    p.z = this.world.spis.osiadz(x, y, p.z ?? 0)
     const s = this.sessions.get(p.id)
     if (s) {
       s.stride = 3
@@ -371,7 +372,8 @@ export class Game {
       return
     const p = s.player
     // Trafienie pomidorem klient liczy dokładnie, a serwer z zapasem, bo wieść o nim idzie przez sieć
-    const wet = this.canSwim(x, y)
+    const z = this.world.spis.krok(p.x, p.y, p.z ?? 0, x, y, 0.5, 0.2)
+    const wet = !z && this.canSwim(x, y)
     const fit = traitOf(p.items, s.buffs, 'bieg', this.time)
     // Kawa i trampki pomagają nogom, a nie pływaniu
     const legs = wet && this.canSwim(p.x, p.y) ? SWIM_SPEED : RUN_SPEED * (p.gear ? GEARS[p.gear].speed : 1) * fit
@@ -379,10 +381,12 @@ export class Game {
     s.stride = Math.min(pace * 1.5, s.stride + ((this.time - s.strideAt) / 1000) * pace * 1.15)
     s.strideAt = this.time
     const move = Math.hypot(x - p.x, y - p.y)
-    if (move > s.stride || !(wet || this.canStand(x, y))) {
+    if (move > s.stride || z === null || !(wet || z > 0.03 || this.canStand(x, y))) {
       this.tell(p, {x: p.x, y: p.y})
       return
     }
+    if (z > 0.03) p.z = z
+    else delete p.z
     s.stride -= move
     s.run = run
     p.x = x
@@ -808,6 +812,7 @@ export class Game {
       level,
       x,
       y,
+      ...(p.z && {z: p.z}),
       riding,
       ...(p.auto !== null && {auto: p.auto}),
       ...(p.statek !== null && {statek: p.statek}),
@@ -874,7 +879,7 @@ export class Game {
   autoInfo(a: Auto): AutoInfo {
     const {id, type, color, plate, owner, x, y, angle, driver, fuel, siren, alarm} = a
     const ownerName = owner ? this.nameOf(owner) : ''
-    return {id, type, color, plate, owner, ownerName, x, y, angle, driver, fuel, ...(siren && {siren}), ...(alarm && {alarm})}
+    return {id, type, color, plate, owner, ownerName, x, y, ...(a.z && {z: a.z}), angle, driver, fuel, ...(siren && {siren}), ...(alarm && {alarm})}
   }
 
   statekInfo(s: Statek): StatekInfo {
@@ -927,6 +932,7 @@ export class Game {
       plots: w.plotsIn(key),
       parcels: w.parcelsIn(key).map(plot => parcelInfo(this, plot)),
       bridges: w.bridgesIn(key).map(bridgeInfo),
+      wezly: w.wezlyIn(key),
       signals: [...w.signalGrid.in(key)].map(id => signalInfo(w.signals.get(id)!)),
       autos: [...w.autoGrid.in(key)].map(id => this.autoInfo(w.autos.get(id)!)),
       statki: [...w.statekGrid.in(key)].map(id => this.statekInfo(w.statki.get(id)!)),

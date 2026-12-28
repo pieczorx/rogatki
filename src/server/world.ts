@@ -24,9 +24,10 @@ import {APPEAL_REACH, type Around} from '../shared/czynsz.ts'
 import {MinHeap} from '../shared/heap.ts'
 import {cellsOf} from '../shared/obrys.ts'
 import {TRADERS} from '../shared/handel.ts'
-import {MapaPasow, type PasyView} from '../shared/pasy.ts'
+import {MapaPasow, type PasyView, type Plyta, type Przeciecie} from '../shared/pasy.ts'
 import type {Layer, TileView} from '../shared/rail.ts'
 import {type Deposit, type Terrain, type Village, VILLAGE_REACH, WorldGen} from '../shared/worldgen.ts'
+import {SpisWezlow, type Wezel, zasieg} from '../shared/wezly.ts'
 import {type LandView, plotsUnder} from '../shared/ziemia.ts'
 import {moveToNewWorld, unfill, WORLD_VERSION} from './migracja.ts'
 import type {Changes, Kind, Store} from './store.ts'
@@ -215,6 +216,8 @@ export class World implements TileView, LandView, PasyView {
   /** Policzone sumy budynków miasta; kasowane po każdej zmianie zabudowy */
   readonly townSums = new Map<number, TownSums>()
 
+  /** Ronda, estakady i węzły */
+  readonly spis = new SpisWezlow(this)
   /** Pasy ruchu policzone z warstw drogi */
   readonly mapa = new MapaPasow(this)
 
@@ -254,6 +257,7 @@ export class World implements TileView, LandView, PasyView {
     for (const c of store.all<Crossing>('przejazd')) this.#indexCrossing(c)
     for (const p of store.all<Parcel>('dzialka')) this.#indexParcel(p)
     for (const b of store.all<Bridge>('most')) this.#indexBridge(b)
+    for (const w of store.all<Wezel>('wezel')) this.spis.add(w)
     for (const s of store.all<Signal>('semafor')) this.#indexSignal(s)
     for (const a of store.all<Auto>('auto')) {
       a.driver = null
@@ -456,7 +460,7 @@ export class World implements TileView, LandView, PasyView {
     const layer = (c[name] ??= new Uint8Array(CHUNK_TILES))
     layer[tileIndex(x, y)] = value
     this.#dirtyChunks.add(c)
-    if (name === 'road' || name === 'surface') this.mapa.zapomnij()
+    if (name === 'road' || name === 'surface') this.#przebudowa(x, y)
   }
 
   setPasy(x: number, y: number, value: number): void {
@@ -465,7 +469,12 @@ export class World implements TileView, LandView, PasyView {
     c.pasy ??= new Uint16Array(CHUNK_TILES)
     c.pasy[tileIndex(x, y)] = value
     this.#dirtyChunks.add(c)
-    this.mapa.zapomnij()
+    this.#przebudowa(x, y)
+  }
+
+  #przebudowa(x: number, y: number): void {
+    this.mapa.zapomnij(x, y, x, y)
+    this.spis.zapomnij(x, y, x, y)
   }
 
   setTrackOwner(x: number, y: number, owner: number): void {
@@ -720,6 +729,33 @@ export class World implements TileView, LandView, PasyView {
     this.#forget('most', b.id)
   }
 
+  // --- Ronda i węzły ---
+
+  wezly(x: number, y: number): readonly Plyta[] {
+    return this.spis.plyty(x, y)
+  }
+
+  porty(x: number, y: number, d: Dir): readonly Przeciecie[] {
+    return this.spis.porty(x, y, d)
+  }
+
+  addWezel(w: Wezel): void {
+    this.spis.add(w)
+    this.mapa.zapomnij()
+    this.touch('wezel', w)
+  }
+
+  removeWezel(w: Wezel): void {
+    this.spis.remove(w.id)
+    this.mapa.zapomnij()
+    this.#forget('wezel', w.id)
+  }
+
+  /** Węzły, które choć jednym polem leżą w kawałku */
+  wezlyIn(key: number): Wezel[] {
+    return [...this.spis.all.values()].filter(w => zasieg(w).some(q => chunkAt(q.x, q.y) === key))
+  }
+
   // --- Semafory ---
 
   #indexSignal(s: Signal): void {
@@ -756,6 +792,9 @@ export class World implements TileView, LandView, PasyView {
       this.autoGrid.remove(a.x, a.y, a.id)
       this.autoGrid.add(x, y, a.id)
     }
+    const z = this.spis.krok(a.x, a.y, a.z ?? 0, x, y, 0.5, 0.3) ?? this.spis.osiadz(x, y, a.z ?? 0)
+    if (z > 0.03) a.z = z
+    else delete a.z
     a.x = x
     a.y = y
     if (a.owner) this.touch('auto', a)

@@ -70,6 +70,8 @@ interface Car {
   px: number
   py: number
   pz: number
+  /** Wysokość nad gruntem na estakadzie */
+  z: number
   angle: number
   pitch: number
   /** Rośnie od zera przy pojawianiu się, maleje przy znikaniu */
@@ -124,6 +126,7 @@ const poczatek = (o: Odcinek): [number, number] => [
   Math.floor(o.linia.p[0]! + DX[o.wjazd] * 0.02),
   Math.floor(o.linia.p[1]! + DY[o.wjazd] * 0.02)
 ]
+const plytaPod = (o: Odcinek): Plyta | undefined => world.mapa.na(...poczatek(o)).find(p => p.odcinki.includes(o))
 const za = (o: Odcinek): [number, number] => {
   const {p} = o.linia
   return [Math.floor(p.at(-4)! + DX[o.wyjazd] * 0.02), Math.floor(p.at(-3)! + DY[o.wyjazd] * 0.02)]
@@ -279,7 +282,7 @@ export class Traffic {
   readonly #scene: Scene
   readonly #cars: Car[] = []
   /** Auta z tła, żeby gracz za kierownicą nie przenikał przez nie jak duch */
-  readonly cars: readonly Readonly<Pick<Car, 'px' | 'pz' | 'angle'>>[] = this.#cars
+  readonly cars: readonly Readonly<Pick<Car, 'px' | 'pz' | 'z' | 'angle'>>[] = this.#cars
   readonly #fleets: (Fleet | undefined)[] = []
   readonly #dots: Dots
   readonly #signals: Dots
@@ -437,6 +440,7 @@ export class Traffic {
       px: 0,
       py: 0,
       pz: 0,
+      z: 0,
       angle: 0,
       pitch: 0,
       show: instant ? 1 : 0.02,
@@ -548,7 +552,7 @@ export class Traffic {
     for (const o of car.plan) {
       if (far > 2.6) break
       if (o.krzyz && !car.held.includes(o)) {
-        const p = world.mapa.ziemia(...poczatek(o))
+        const p = plytaPod(o)
         if (p) {
           const list = this.#near.get(p)
           if (list) list.push({car, odc: o, far})
@@ -587,6 +591,7 @@ export class Traffic {
         const his = plyta.ramiona?.find(a => a.d === opposite(e.odc.wjazd))
         const first =
           (mine?.znak === 'ustap' && his?.znak !== 'ustap') ||
+          (odc.slaby && !e.odc.slaby) ||
           (odc.skret === -1 && e.odc.wjazd === opposite(odc.wjazd) && e.odc.skret !== -1 && mine?.znak === his?.znak)
         if (first && przecina(odc, e.odc)) return false
       }
@@ -659,7 +664,7 @@ export class Traffic {
     if (!high && this.#trams.size && left > -0.1 && polaPod(next).some(key => this.#trams.has(key))) return true
     if (next.ustap && !car.held.includes(next)) return left > -0.25 && !this.#merge(car, next)
     if (!next.krzyz || car.held.includes(next) || left <= -0.25) return false
-    const plyta = world.mapa.ziemia(...poczatek(next))
+    const plyta = plytaPod(next)
     if (!plyta) return false
     const urgent = car.variant === V.siren
     const lit = plyta.ramiona?.some(a => a.znak === 'swiatla') && !urgent
@@ -672,7 +677,7 @@ export class Traffic {
   /** Włączenie się do ruchu, który ma pierwszeństwo: na rondzie i na węźle */
   #merge(car: Car, next: Odcinek): boolean {
     if (car.idle > 9) return true
-    const plyta = world.mapa.na(...poczatek(next)).find(p => p.odcinki.includes(next))
+    const plyta = plytaPod(next)
     if (!plyta) return true
     const wstecz = wchodzace(plyta)
     // Ktoś jadący do tego samego miejsca albo tuż przed nim zabiera przerwę
@@ -685,7 +690,7 @@ export class Traffic {
       if (depth <= 0) return false
       return (wstecz.get(key) ?? []).some(p => p !== next && p.linia.long < reach && busy(p.od, reach - p.linia.long, depth - 1))
     }
-    return !busy(next.do, 1.1, 2) && this.#room(car, next)
+    return !next.ustap!.some(key => busy(key, 1.1, 2)) && this.#room(car, next)
   }
 
   /** Zmiana pasa: w lewo, żeby wyprzedzić, w prawo, żeby wrócić, albo tam, gdzie pas się nie kończy */
@@ -770,14 +775,14 @@ export class Traffic {
     for (const w of world.players.values()) {
       const [dx, dz] = [w.x - car.px, w.y - car.pz]
       const ahead = dx * c + dz * n
-      if (ahead < 0 || ahead > 1.6 || Math.abs(dz * c - dx * n) > 0.24 || w.info.riding !== null) continue
+      if (ahead < 0 || ahead > 1.6 || Math.abs(dz * c - dx * n) > 0.24 || w.info.riding !== null || Math.abs(w.z - car.z) > 0.4) continue
       best = Math.min(best, ahead - car.size.front - 0.22)
     }
     for (const a of world.autos.values()) {
       const [dx, dz] = [a.x - car.px, a.y - car.pz]
       const ahead = dx * c + dz * n
       // Zaparkowane przy krawężniku nikomu nie przeszkadza, dlatego pas jest wąski
-      if (ahead > 0 && ahead < 1.8 && Math.abs(dz * c - dx * n) < 0.17) best = Math.min(best, ahead - car.size.front - 0.36)
+      if (ahead > 0 && ahead < 1.8 && Math.abs(dz * c - dx * n) < 0.17 && Math.abs(a.z - car.z) < 0.4) best = Math.min(best, ahead - car.size.front - 0.36)
     }
     return best
   }
@@ -845,8 +850,7 @@ export class Traffic {
       } else {
         car.s -= car.odc.linia.long
         car.odc = next
-        const [nx, ny] = poczatek(next)
-        car.plyta = world.mapa.na(nx, ny).find(p => p.odcinki.includes(next)) ?? car.plyta
+        car.plyta = plytaPod(next) ?? car.plyta
         car.rest--
         this.#extend(car)
         car.uneven = this.#unevenAt(next)
@@ -887,6 +891,7 @@ export class Traffic {
     car.px = x - Math.sin(angle) * side
     car.pz = y + Math.cos(angle) * side
     car.angle = angle + yaw
+    car.z = z
     if (!car.uneven) {
       car.py = levelOf(Math.floor(x), Math.floor(y)) + ASPHALT
       car.pitch = 0

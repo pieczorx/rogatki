@@ -130,8 +130,9 @@ const dot = (): BufferGeometry =>
 export const shortTurn = (from: number, to: number): number => Math.atan2(Math.sin(to - from), Math.cos(to - from))
 
 /** Wysokość jezdni albo trawy pod kołem */
-const under = (x: number, y: number, angle: number): number => {
+const under = (x: number, y: number, angle: number, z: number): number => {
   const [tx, ty] = [Math.floor(x), Math.floor(y)]
+  if (z > 0.03) return (world.spis.stopy(x, y, z, 0.4, 0.2) ?? z) + ASPHALT
   // Skośny most zahacza o rogi pól, na których samego mostu nie ma, więc na wodzie liczy się pomost, a nie pole
   if (isWater(world.kind(tx, ty))) return world.ground(x, y)
   if (world.road(tx, ty)) return levelAt(x, y, angle) + ASPHALT
@@ -262,7 +263,7 @@ export class Flota {
       // Kto jedzie, tego ludzik jedzie z nim, choć go nie widać
       if (a.info.driver?.kind === 'gracz') {
         const w = world.players.get(a.info.driver.id)
-        if (w) [w.x, w.y, w.tx, w.ty] = [a.x, a.y, a.x, a.y]
+        if (w) [w.x, w.y, w.z, w.tx, w.ty] = [a.x, a.y, a.z, a.x, a.y]
       }
       const far = Math.hypot(a.x - f.x, a.y - f.y)
       if (far > FAR) continue
@@ -294,8 +295,10 @@ export class Flota {
     l.tx = a.tx
     l.ty = a.ty
     const ease = 1 - Math.exp(-dt * 9)
+    const {x, y} = a
     a.x += (a.tx - a.x) * ease
     a.y += (a.ty - a.y) * ease
+    a.z = world.spis.krok(x, y, a.z, a.x, a.y, 0.4, 0.3) ?? world.spis.osiadz(a.x, a.y, a.z)
     a.angle += shortTurn(a.angle, a.tangle) * (1 - Math.exp(-dt * 8))
   }
 
@@ -306,8 +309,14 @@ export class Flota {
     const [c, s] = [Math.cos(a.angle), Math.sin(a.angle)]
     const {dt} = f
     if (l.y === null || a.v || a.info.driver || Math.abs(l.pitch) > 9) {
-      const [front, back] = [under(a.x + c * 0.18, a.y + s * 0.18, a.angle), under(a.x - c * 0.18, a.y - s * 0.18, a.angle)]
-      const [right, left] = [under(a.x - s * 0.1, a.y + c * 0.1, a.angle), under(a.x + s * 0.1, a.y - c * 0.1, a.angle)]
+      const [front, back] = [
+        under(a.x + c * 0.18, a.y + s * 0.18, a.angle, a.z),
+        under(a.x - c * 0.18, a.y - s * 0.18, a.angle, a.z)
+      ]
+      const [right, left] = [
+        under(a.x - s * 0.1, a.y + c * 0.1, a.angle, a.z),
+        under(a.x + s * 0.1, a.y - c * 0.1, a.angle, a.z)
+      ]
       const y = (front + back) / 2
       const pitch = Math.atan2(front - back, 0.36)
       const roll = Math.atan2(left - right, 0.2) * 0.7

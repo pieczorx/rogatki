@@ -102,6 +102,8 @@ export interface Player extends Hobby {
   country?: string
   x: number
   y: number
+  /** Wysokość nad gruntem na estakadzie; brak = stoi na ziemi */
+  z?: number
   money: number
   xp: number
   level: number
@@ -251,6 +253,8 @@ export interface Auto {
   owner: number
   x: number
   y: number
+  /** Jak u gracza */
+  z?: number
   angle: number
   v: number
   fuel: number

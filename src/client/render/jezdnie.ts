@@ -25,7 +25,6 @@ import {
 import {hash} from '../../shared/random.ts'
 import {type RoadType, roadType} from '../../shared/drogi.ts'
 import {world} from '../world.ts'
-import type {Batch} from './batch.ts'
 import {type Shape, shade, type Vec} from './kit.ts'
 import type {Lamp} from './lamps.ts'
 import {levelOf} from './line.ts'
@@ -35,14 +34,14 @@ import {ASPHALT, HALF, lookOf} from './models/nawierzchnie.ts'
 // Rysunek dróg szerszych niż zwykła ulica. Wszystko maluje się w układzie drogi: `o` to odległość od osi w prawo, a `t`
 // biegnie wzdłuż, więc ten sam przekrój wychodzi na prostej, na zwężeniu i na łuku, a linie schodzą się same.
 
-const WALK = 0.055
-const CURB = 0.026
-const PAINT = '#f6f3ea'
+export const WALK = 0.055
+export const CURB = 0.026
+export const PAINT = '#f6f3ea'
 const YELLOW = '#e9b93c'
-const PAINT_UP = ASPHALT + 0.005
-const STONE = '#e2dccf'
-const SLABS = '#d0c9bc'
-const VERGE = '#a99c84'
+export const PAINT_UP = ASPHALT + 0.005
+export const STONE = '#e2dccf'
+export const SLABS = '#d0c9bc'
+export const VERGE = '#a99c84'
 const GRASS = '#86b84a'
 const KOMUNA = '#86564f'
 
@@ -51,7 +50,8 @@ const w = (m: Miara, t: number): number => (typeof m === 'number' ? m : m(t))
 
 export interface Kartka {
   s: Shape
-  batch: Batch
+  /** Zbiera gotowe modele: latarnie, znaki, kosze */
+  batch: {add(shape: Shape, x: number, y: number, z: number, turn?: number, scale?: number): void}
   lamps: Lamp[]
   high: boolean
   /** Miasto daje krawężniki, chodniki, zebry i latarnie */
@@ -67,21 +67,22 @@ export function poziom(px: number, pz: number): number {
 }
 
 /** Pas drogi w trakcie malowania: gdzie leży punkt (o, t) i jak gęsto dzielić łuki */
-class Pedzel {
+export class Pedzel {
   readonly k: Kartka
-  readonly at: (o: number, t: number) => Point
+  /** `z` podaje estakada; bez niego droga leży na gruncie */
+  readonly at: (o: number, t: number) => Point & {z?: number}
   /** Na ile kawałków dzieli się cała długość; 1 = prosto i płasko */
   readonly n: number
 
-  constructor(k: Kartka, at: (o: number, t: number) => Point, n: number) {
+  constructor(k: Kartka, at: Pedzel['at'], n: number) {
     this.k = k
     this.at = at
     this.n = n
   }
 
   punkt(o: number, t: number, up: number): Vec {
-    const {x, y} = this.at(o, t)
-    return [x, poziom(x, y) + up, y]
+    const {x, y, z = poziom(x, y)} = this.at(o, t)
+    return [x, z + up, y]
   }
 
   #kroki(t0: number, t1: number): number {
@@ -136,9 +137,9 @@ class Pedzel {
 
   /** Model stojący przy drodze, przodem w stronę (fo, ft) */
   postaw(shape: Shape, o: number, t: number, fo: number, ft: number, up: number, scale = 1): void {
-    const {x, y} = this.at(o, t)
+    const {x, y, z = poziom(x, y)} = this.at(o, t)
     const [a, b] = [this.at(o + fo * 0.01, t + ft * 0.01), {x, y}]
-    this.k.batch.add(shape, x, poziom(x, y) + up, y, Math.atan2(a.x - b.x, a.y - b.y), scale)
+    this.k.batch.add(shape, x, z + up, y, Math.atan2(a.x - b.x, a.y - b.y), scale)
   }
 }
 const plus = (m: Miara, by: number): Miara => (typeof m === 'number' ? m + by : t => m(t) + by)
@@ -246,6 +247,8 @@ interface Rysunek {
   /** Numer plastra wzdłuż drogi: rytm latarni nie zależy od tego, kto stawiał */
   rytm: number
   prosta: boolean
+  /** Brzegi rysuje kto inny: węzeł, od którego odchodzą łącznice */
+  bezBrzegow?: boolean
 }
 interface Koniec {
   /** Ile plastrów stąd jest skrzyżowanie; 9 = daleko */
@@ -257,17 +260,17 @@ interface Koniec {
   zw: Zwezenie | null
   zebra: boolean
 }
-const DALEKO: Koniec = {far: 9, skrety: new Map(), slepy: false, zw: null, zebra: false}
+export const DALEKO: Koniec = {far: 9, skrety: new Map(), slepy: false, zw: null, zebra: false}
 
-const asphalt = (type: RoadType, street: boolean): string =>
+export const asphalt = (type: RoadType, street: boolean): string =>
   type.key === 'autostrada' ? '#4d505b' : type.key === 'ekspresowka' ? '#565964' : street ? '#686c79' : '#646671'
-const fast = (type: RoadType): boolean => type.key === 'autostrada' || type.key === 'ekspresowka'
+export const fast = (type: RoadType): boolean => type.key === 'autostrada' || type.key === 'ekspresowka'
 
 /** Zebra leży tyle przed krawędzią skrzyżowania, a za nią linia zatrzymania */
 const ZEBRA = [0.05, 0.21] as const
 const STOP = [LINIA - 0.045, LINIA - 0.015] as const
 
-function przekrojNa(b: Pedzel, r: Rysunek): void {
+export function przekrojNa(b: Pedzel, r: Rysunek): void {
   const {k} = b
   const {s} = k
   const {p, type, street, konce} = r
@@ -324,7 +327,7 @@ function przekrojNa(b: Pedzel, r: Rysunek): void {
   })
 
   // --- Krawędzie ---
-  for (const side of [-1, 1] as const) {
+  for (const side of r.bezBrzegow ? [] : ([-1, 1] as const)) {
     const edge = side < 0 ? lewa : prawa
     const outer = r.c(side < 0 ? 0 : p.pasy.length - 1)
     if (p.awaryjny) b.pas(plus(outer, side * PAS * 0.5 - 0.009), plus(outer, side * PAS * 0.5 + 0.009), 0, 1, PAINT_UP, PAINT)
@@ -386,7 +389,7 @@ function przekrojNa(b: Pedzel, r: Rysunek): void {
   }
 
   // --- Pobocze albo chodnik ---
-  for (const side of [-1, 1] as const) {
+  for (const side of r.bezBrzegow ? [] : ([-1, 1] as const)) {
     const edge = side < 0 ? lewa : prawa
     if (street) chodnik(b, r, edge, side, half)
     else pobocze(b, r, edge, side, half)
@@ -498,8 +501,8 @@ function srodek(b: Pedzel, r: Rysunek, mL: Miara, mR: Miara, szer: (t: number) =
 function latarnia(b: Pedzel, o: number, t: number, grand: 0 | 1, up: number, sides: readonly number[]): void {
   for (const side of sides) {
     b.postaw(U.streetLamp(grand), o, t, side, 0, up)
-    const {x, y} = b.at(o + side * (grand ? 0.05 : U.LAMP_REACH), t)
-    b.k.lamps.push({x, z: y, r: 2.1, color: '#ffb260', power: 1.5})
+    const {x, y, z} = b.at(o + side * (grand ? 0.05 : U.LAMP_REACH), t)
+    b.k.lamps.push({x, z: y, r: 2.1, color: '#ffb260', power: 1.5, ...(z && {y: z + 0.5})})
   }
 }
 
@@ -650,7 +653,7 @@ function koniec(q: Plaster, d: Dir, street: boolean): Koniec {
 }
 
 /** Pół jezdni zwykłej drogi, do której dochodzi szeroka */
-const zwykla = (x: number, y: number, street: boolean): number => (street ? HALF : lookOf(world.surface(x, y)).half)
+export const zwykla = (x: number, y: number, street: boolean): number => (street ? HALF : lookOf(world.surface(x, y)).half)
 
 function brzeg(q: Plaster, z: Zwezenie, front: boolean, side: -1 | 1, street: boolean): number {
   const d = front ? q.dir : opposite(q.dir)
@@ -763,7 +766,7 @@ export function rysujZakret(k: Kartka, p: Przekroj, x: number, y: number, dir: D
 
 // --- Skrzyżowanie ---
 
-interface Wylot {
+export interface Wylot {
   d: Dir
   /** Początek i koniec jezdni na krawędzi, zgodnie z ruchem wskazówek zegara */
   a: Point
@@ -777,7 +780,7 @@ const rog = (p: Plyta, d: Dir): Point => ({
   y: d === 2 || d === 4 ? p.y + p.h : p.y
 })
 
-function wyloty(p: Plyta, street: boolean): Wylot[] {
+export function wyloty(p: Plyta, street: boolean): Wylot[] {
   const list = (p.ramiona ?? ramiona(world, p.x, p.y, p.w, p.h)).map((r): Wylot => {
     const d = r.d
     const along = d === 0 || d === 4

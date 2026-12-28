@@ -38,9 +38,10 @@ import type {
   TrainInfo
 } from '../shared/protocol.ts'
 import {TILE_RECORD, VIEW} from '../shared/protocol.ts'
-import {MapaPasow, type PasyView, SWIATLA_OD} from '../shared/pasy.ts'
+import {MapaPasow, type PasyView, type Plyta, type Przeciecie, SWIATLA_OD} from '../shared/pasy.ts'
 import type {TileView} from '../shared/rail.ts'
 import {frozenIn, standable, swimmable} from '../shared/seasons.ts'
+import {SpisWezlow, type Wezel, zasieg} from '../shared/wezly.ts'
 import {type Deposit, isRock, isWater, Terrain, trackHeight, WorldGen} from '../shared/worldgen.ts'
 import {type LandView, plotAt, plotCorner, plotsUnder} from '../shared/ziemia.ts'
 import {serverNow} from './state.ts'
@@ -66,6 +67,8 @@ export interface Walker {
   /** Gdzie go rysujemy i dokąd zmierza */
   x: number
   y: number
+  /** Wysokość nad gruntem na estakadzie */
+  z: number
   tx: number
   ty: number
   run: boolean
@@ -84,6 +87,7 @@ export interface ParkedAuto {
   info: AutoInfo
   x: number
   y: number
+  z: number
   angle: number
   tx: number
   ty: number
@@ -92,7 +96,7 @@ export interface ParkedAuto {
 }
 
 /** Statek na wodzie; pola jak w `ParkedAuto` */
-export interface Boat extends Omit<ParkedAuto, 'info'> {
+export interface Boat extends Omit<ParkedAuto, 'info' | 'z'> {
   info: StatekInfo
 }
 
@@ -118,6 +122,8 @@ interface WorldEvents {
   parcels: (plots: number[]) => void
   bridge: (bridge: BridgeInfo) => void
   'bridge-gone': (bridge: BridgeInfo) => void
+  wezel: (wezel: Wezel) => void
+  'wezel-gone': (wezel: Wezel) => void
   signal: (signal: SignalInfo) => void
   'signal-gone': (signal: SignalInfo) => void
   auto: (auto: ParkedAuto) => void
@@ -133,6 +139,8 @@ interface WorldEvents {
 /** To, co klient wie o świecie. Teren liczy sam z ziarna, a resztę dostaje z serwera dla okolicy 5×5 kawałków. */
 export class ClientWorld implements TileView, LandView, PasyView {
   gen = new WorldGen(1)
+  /** Ronda, estakady i węzły */
+  readonly spis = new SpisWezlow(this)
   /** Pasy ruchu policzone z warstw drogi */
   readonly mapa = new MapaPasow(this)
   readonly chunks = new Map<number, ClientChunk>()
@@ -225,7 +233,8 @@ export class ClientWorld implements TileView, LandView, PasyView {
       deposits: this.gen.depositsIn(cx * CHUNK, cy * CHUNK, cx * CHUNK + CHUNK - 1, cy * CHUNK + CHUNK - 1)
     }
     this.chunks.set(key, chunk)
-    this.mapa.zapomnij(cx * CHUNK, cy * CHUNK, (cx + 1) * CHUNK, (cy + 1) * CHUNK)
+    for (const w of info.wezly ?? []) this.spis.add(w)
+    this.#przebudowa(cx * CHUNK, cy * CHUNK, (cx + 1) * CHUNK, (cy + 1) * CHUNK)
     for (const d of this.gen.depositsIn(cx * CHUNK - 1, cy * CHUNK - 1, cx * CHUNK + CHUNK, cy * CHUNK + CHUNK)) {
       for (const [dx, dy] of [
         [0, 0],
@@ -249,6 +258,7 @@ export class ClientWorld implements TileView, LandView, PasyView {
     for (const c of info.crossings) this.emit('crossing', c)
     for (const o of info.obstacles) this.emit('obstacle', o)
     for (const b of info.bridges) this.emit('bridge', b)
+    for (const w of info.wezly ?? []) this.emit('wezel', w)
     for (const s of info.signals) this.emit('signal', s)
     this.putAutos(info.autos)
     this.putStatki(info.statki)
@@ -297,6 +307,8 @@ export class ClientWorld implements TileView, LandView, PasyView {
     // Most leży często w dwóch kawałkach, więc znika dopiero z ostatnim
     for (const b of this.bridges.values())
       if (tilesOfBridge(b).every(q => inside(q.x, q.y) || !this.chunks.has(chunkAt(q.x, q.y)))) this.#loseBridge(b)
+    for (const w of this.spis.all.values())
+      if (zasieg(w).every(q => inside(q.x, q.y) || !this.chunks.has(chunkAt(q.x, q.y)))) this.removeWezel(w.id)
     for (const c of this.crossings.values()) {
       if (!inside(c.x, c.y)) continue
       this.crossings.delete(tileKey(c.x, c.y))
@@ -328,10 +340,16 @@ export class ClientWorld implements TileView, LandView, PasyView {
     }
     if (!tiles.length) return
     const [xs, ys] = [tiles.map(t => t.x), tiles.map(t => t.y)]
-    this.mapa.zapomnij(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys))
+    this.#przebudowa(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys))
     // Szersza droga dopasowuje się do zmiany z daleka, a sąsiad bywa w innym kawałku mapy
     const daleko = tiles.filter(t => this.road(t.x, t.y)).flatMap(t => SIDES.map(d => ({x: t.x + DX[d] * 7, y: t.y + DY[d] * 7})))
-    this.emit('tiles', [...tiles, ...daleko.filter(t => this.pasy(t.x, t.y))])
+    const wezly = this.spis.wokol(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)).flatMap(zasieg)
+    this.emit('tiles', [...tiles, ...daleko.filter(t => this.pasy(t.x, t.y)), ...wezly])
+  }
+
+  #przebudowa(x0: number, y0: number, x1: number, y1: number): void {
+    this.mapa.zapomnij(x0, y0, x1, y1)
+    this.spis.zapomnij(x0, y0, x1, y1)
   }
 
   setPlots(plots: [number, number][]): void {
@@ -470,8 +488,9 @@ export class ClientWorld implements TileView, LandView, PasyView {
     return c.height[(y - c.cy * CHUNK) * (CHUNK + 1) + x - c.cx * CHUNK]!
   }
 
-  /** Wysokość gruntu w dowolnym punkcie; na moście i w tunelu poziom toru */
-  ground(px: number, py: number): number {
+  /** Wysokość gruntu w dowolnym punkcie; na moście i w tunelu poziom toru, a na estakadzie (`z`) jej jezdnia */
+  ground(px: number, py: number, z = 0): number {
+    if (z > 0.03) return z + 0.03
     const x = Math.floor(px)
     const y = Math.floor(py)
     const kind = this.kind(x, y)
@@ -485,11 +504,14 @@ export class ClientWorld implements TileView, LandView, PasyView {
     return Math.max(0, deck ?? 0, top * (1 - v) + bottom * v)
   }
 
-  /** Czy ludek może tu stanąć */
-  walkable(px: number, py: number): boolean {
+  /** Czy ludek może tu stanąć; `z` to wysokość, na której już jest */
+  walkable(px: number, py: number, z = 0): boolean {
     const x = Math.floor(px)
     const y = Math.floor(py)
     if (!inWorld(x, y) || !this.#tile(x, y)) return false
+    const deck = z || this.spis.na(x, y).length ? this.spis.stopy(px, py, z) : 0
+    if (deck === null) return false
+    if (deck > 0.03) return true
     const track = this.rail(x, y) | this.tram(x, y)
     const road = this.road(x, y)
     const kind = this.kind(x, y)
@@ -505,10 +527,10 @@ export class ClientWorld implements TileView, LandView, PasyView {
   }
 
   /** Czy tu się płynie; ta sama reguła co `canSwim` na serwerze */
-  swims(px: number, py: number): boolean {
+  swims(px: number, py: number, z = 0): boolean {
     const x = Math.floor(px)
     const y = Math.floor(py)
-    if (!isWater(this.kind(x, y)) || !inWorld(x, y) || !this.#tile(x, y)) return false
+    if (z > 0.03 || !isWater(this.kind(x, y)) || !inWorld(x, y) || !this.#tile(x, y)) return false
     return swimmable(this.kind(x, y), this.rail(x, y) | this.tram(x, y), this.road(x, y), this.#frozen(x, y), this.#bridgeType(px, py))
   }
 
@@ -613,7 +635,10 @@ export class ClientWorld implements TileView, LandView, PasyView {
       if (before && before.population >= SWIATLA_OD !== t.population >= SWIATLA_OD) lit = true
       this.towns.set(t.id, t)
     }
-    if (lit) this.mapa.zapomnij()
+    if (lit) {
+      this.mapa.zapomnij()
+      this.spis.zapomnij()
+    }
     // Z rangą zmienia się wygląd ulic
     if (promoted) this.emit('plots')
   }
@@ -654,6 +679,30 @@ export class ClientWorld implements TileView, LandView, PasyView {
     if (b) this.#loseBridge(b)
   }
 
+  wezly(x: number, y: number): readonly Plyta[] {
+    return this.spis.plyty(x, y)
+  }
+
+  porty(x: number, y: number, d: Dir): readonly Przeciecie[] {
+    return this.spis.porty(x, y, d)
+  }
+
+  putWezel(w: Wezel): void {
+    this.spis.add(w)
+    this.mapa.zapomnij()
+    this.emit('wezel', w)
+    this.emit('tiles', zasieg(w))
+  }
+
+  removeWezel(id: number): void {
+    const w = this.spis.all.get(id)
+    if (!w) return
+    this.spis.remove(id)
+    this.mapa.zapomnij()
+    this.emit('wezel-gone', w)
+    this.emit('tiles', zasieg(w))
+  }
+
   putSignal(s: SignalInfo): void {
     this.signals.set(signalKey(s), s)
     this.emit('signal', s)
@@ -671,9 +720,9 @@ export class ClientWorld implements TileView, LandView, PasyView {
   putAutos(autos: AutoInfo[]): void {
     for (const info of autos) {
       const {id, x, y, angle} = info
-      const a: ParkedAuto = this.autos.get(id) ?? {info, x, y, angle, tx: x, ty: y, tangle: angle, v: 0}
+      const a: ParkedAuto = this.autos.get(id) ?? {info, x, y, z: info.z ?? 0, angle, tx: x, ty: y, tangle: angle, v: 0}
       a.info = info
-      if (Math.hypot(x - a.x, y - a.y) > 6) Object.assign(a, {x, y, angle})
+      if (Math.hypot(x - a.x, y - a.y) > 6) Object.assign(a, {x, y, z: info.z ?? 0, angle})
       Object.assign(a, {tx: x, ty: y, tangle: angle})
       this.autos.set(id, a)
       this.emit('auto', a)
@@ -734,11 +783,12 @@ export class ClientWorld implements TileView, LandView, PasyView {
   putPlayers(players: PlayerInfo[]): void {
     for (const info of players) {
       const known = this.players.get(info.id)
-      const w: Walker = known ?? {info, x: info.x, y: info.y, tx: info.x, ty: info.y, run: false, moving: false}
+      const w: Walker = known ?? {info, x: info.x, y: info.y, z: info.z ?? 0, tx: info.x, ty: info.y, run: false, moving: false}
       w.info = info
       if (Math.hypot(info.x - w.x, info.y - w.y) > 6 || info.riding !== null) {
         w.x = info.x
         w.y = info.y
+        w.z = info.z ?? 0
       }
       w.tx = info.x
       w.ty = info.y

@@ -1,10 +1,10 @@
 import type {BridgeType} from './catalog/mosty.ts'
-import {isShared} from './catalog/mosty.ts'
 import {type RoadView, roadType} from './drogi.ts'
 import {bit, countDirs, type Dir, dirsOf, dirTo, DX, DY, hasDir, isDiagonal, opposite, type Point, SIDES, tileKey, turn} from './geo.ts'
 import {type Msg, msg} from './i18n/tlumacz.ts'
-import {czytaj, type PasyView, type Plyta, type Przekroj, przekroj, ramiona, type Zapis, zapisz} from './pasy.ts'
+import {czytaj, type PasyView, type Plyta, type Przeciecie, type Przekroj, przekroj, ramiona, type Zapis, zapisz} from './pasy.ts'
 import {bridgeTakes, isCrossing, roadMeetsRail, TRACK_ERRORS} from './rail.ts'
+import {cenaWezla, nadPolami, NAD_TOREM, polaWezla, type SpisWezlow, szkicNaMapie, typWezla, type Wezel, wyspaRonda} from './wezly.ts'
 import {isBuildable, isWater} from './worldgen.ts'
 import {plotAt} from './ziemia.ts'
 
@@ -14,6 +14,8 @@ import {plotAt} from './ziemia.ts'
 export interface UkladView extends RoadView, PasyView {
   blocked(x: number, y: number): boolean
   bridge(x: number, y: number): {type: BridgeType; dir: Dir; owner: number} | undefined
+  readonly spis: SpisWezlow
+  readonly gen: {height(x: number, y: number): number}
 }
 
 export interface Zmiana extends Point {
@@ -78,6 +80,9 @@ export class Arkusz implements PasyView {
   }
   wezly(x: number, y: number): readonly Plyta[] {
     return this.base.wezly?.(x, y) ?? []
+  }
+  porty(x: number, y: number, d: Dir): readonly Przeciecie[] {
+    return this.base.porty?.(x, y, d) ?? []
   }
 
   set(x: number, y: number, what: Partial<Omit<Zmiana, 'x' | 'y'>>): void {
@@ -225,7 +230,7 @@ function wyprostuj(a: Arkusz, rect: Pole2): void {
 
 /** Pas jednokierunkowy zawsze gdzieś prowadzi, a skrzyżowanie nie ma własnego przekroju */
 function uporzadkuj(a: Arkusz): void {
-  for (const q of [...a.ruszone()]) {
+  for (const q of a.ruszone()) {
     const z = czytaj(q.pasy)
     if (z?.rola !== 'prosta' || z.przekroj.wide > 1) continue
     const dirs = dirsOf(q.road)
@@ -485,9 +490,8 @@ const prostokat = (list: readonly Point[]): Pole2 => list.map(q => ({...q, w: 1,
 
 const NAJPIERW_MOST = 'Najpierw most: ten musi utrzymać auto'
 
-/** Czy ten przekrój zmieści się na mostach obok siebie: każde pole musi mieć własną, całą jezdnię */
-export const naMostach = (p: Przekroj): boolean =>
-  p.wide === 1 || (p.srodek === 'torowisko' ? p.wide === 3 : p.wide === 2 && p.pasy.length === 4)
+/** Czy ten przekrój zmieści się na moście. Szersze drogi przechodzą nad wodą estakadą. */
+export const naMostach = (p: Przekroj): boolean => p.wide === 1 && p.half <= 0.29
 
 function sprawdz(a: Arkusz, tiles: readonly Point[], p: Przekroj | null): PlanDrogi['mokro'] {
   const v = a.base
@@ -620,8 +624,14 @@ export function zerwijDroge(v: UkladView, tiles: readonly Point[]): Zmiana[] {
   const a = new Arkusz(v)
   const gone = calyKawalek(v, tiles)
   for (const q of gone) a.zdejmij(q.x, q.y)
+  posprzataj(a)
+  return a.zmiany()
+}
+
+/** Skrzyżowania, które straciły ramię, prostują się, a jednokierunkowe znów gdzieś prowadzą */
+function posprzataj(a: Arkusz): void {
   const seen = new Set<number>()
-  for (const z of [...a.ruszone()]) {
+  for (const z of a.ruszone()) {
     if (!z.road || czytaj(z.pasy)?.rola !== 'skrzyzowanie') continue
     const k = kawalek(a, z.x, z.y)
     if (seen.has(tileKey(k.x, k.y))) continue
@@ -629,11 +639,147 @@ export function zerwijDroge(v: UkladView, tiles: readonly Point[]): Zmiana[] {
     wyprostuj(a, k)
   }
   uporzadkuj(a)
-  return a.zmiany()
 }
 
-/** Czy na moście trasa biegnie razem z torem: tam nie ma szlabanów */
-export const wspolnyMost = (v: Pick<UkladView, 'bridge'>, x: number, y: number): boolean => {
-  const b = v.bridge(x, y)
-  return b !== undefined && isShared(b.type)
+// --- Ronda i węzły ---
+
+export interface PlanWezla extends Pick<PlanDrogi, 'error' | 'zle' | 'zmiany' | 'pola' | 'cost'> {
+  /** Ile dróg podłączyło się samych */
+  dojazdy: number
+}
+
+const KRZYWO = 0.05
+const rowno = (v: UkladView, {x, y}: Point): boolean =>
+  [v.gen.height(x, y), v.gen.height(x + 1, y), v.gen.height(x, y + 1), v.gen.height(x + 1, y + 1)].every(h => h < KRZYWO)
+
+/** Co się stanie, gdy w tym miejscu stanie rondo albo węzeł */
+export function planujWezel(v: UkladView, w: Wezel, me: number): PlanWezla {
+  const zly = (error: Msg, zle: Point[] = []): PlanWezla => ({error, zle, zmiany: [], pola: [], cost: 0, dojazdy: 0})
+  const type = typWezla(w.type)
+  if (!type) return zly('Nie ma takiego węzła')
+  if (!type.roads.includes(roadType(w.kind).key)) return zly(msg('{co}: nie na takiej nawierzchni', {co: msg(type.name)}))
+  const [grunt, nad, wyspa] = [polaWezla(w), nadPolami(w), wyspaRonda(w)]
+  const wGruncie = new Set(grunt.map(q => tileKey(q.x, q.y)))
+  const wSrodku = new Set([...grunt, ...wyspa].map(q => tileKey(q.x, q.y)))
+  const jest = (list: readonly Point[], bad: (q: Point) => boolean, error: Msg): PlanWezla | null => {
+    const zle = list.filter(bad).map(({x, y}) => ({x, y}))
+    return zle.length ? zly(error, zle) : null
+  }
+  const wszystkie = [...grunt, ...nad]
+  const przeszkoda =
+    jest(wszystkie, q => v.spis.na(q.x, q.y).length > 0, 'Tu już jest rondo albo węzeł') ??
+    jest(
+      wszystkie,
+      q => v.blocked(q.x, q.y),
+      msg('Nie zmieści się: coś stoi na {n} {n|polu|polach|polach}', {n: wszystkie.filter(q => v.blocked(q.x, q.y)).length})
+    ) ??
+    jest(grunt, q => !isBuildable(v.kind(q.x, q.y)), 'Najazdy i ronda stoją tylko na lądzie') ??
+    jest(nad, q => !isBuildable(v.kind(q.x, q.y)) && !isWater(v.kind(q.x, q.y)), 'Tędy się nie da: skała') ??
+    jest([...wszystkie, ...wyspa], q => type.w !== 1 && !rowno(v, q), 'Za krzywo: tu trzeba płaskiego gruntu') ??
+    jest([...grunt, ...wyspa], q => v.rail(q.x, q.y) !== 0, 'Tu leży tor. Nad torem przejdzie dopiero estakada.') ??
+    jest([...grunt, ...wyspa], q => v.tram(q.x, q.y) !== 0, 'Tu leży tor tramwajowy') ??
+    jest(
+      nad,
+      q => (q as Point & {z: number}).z < NAD_TOREM && (v.rail(q.x, q.y) | v.tram(q.x, q.y)) !== 0,
+      'Pociąg zahaczy dachem. Tor musi iść pod środkiem estakady.'
+    )
+  if (przeszkoda) return przeszkoda
+
+  const a = new Arkusz(v)
+  /** Drogi, które wchodziły w to miejsce z zewnątrz */
+  const dawne: {x: number; y: number; d: Dir}[] = []
+  for (const q of [...grunt, ...wyspa]) {
+    const z = czytaj(v.pasy(q.x, q.y))
+    if (v.road(q.x, q.y) && szeroki(z)) {
+      const wystaje = pola(kawalek(v, q.x, q.y)).some(t => v.road(t.x, t.y) !== 0 && !wSrodku.has(tileKey(t.x, t.y)))
+      if (wystaje) return zly(z.rola === 'luk' ? NA_LUKU : 'Szeroka droga wystaje poza ten węzeł. Przesuń go albo obróć.', [q])
+    }
+    for (const d of SIDES)
+      if (hasDir(v.road(q.x, q.y), d) && !wSrodku.has(tileKey(q.x + DX[d], q.y + DY[d]))) dawne.push({x: q.x, y: q.y, d})
+  }
+  for (const q of [...grunt, ...wyspa]) a.zdejmij(q.x, q.y)
+  for (const q of grunt) {
+    let road = 0
+    for (const d of SIDES) if (wGruncie.has(tileKey(q.x + DX[d], q.y + DY[d]))) road |= bit(d)
+    a.set(q.x, q.y, {road, pasy: zapisz({rola: 'wezel'}), surface: w.kind})
+  }
+  const wpiete = new Set<string>()
+  const ramiona = new Set<string>()
+  for (const p of szkicNaMapie(w).porty) {
+    const along = p.d === 0 || p.d === 4
+    const [from, to] = along ? [w.x + p.x, w.x + p.x + p.wide] : [w.y + p.y, w.y + p.y + p.wide]
+    for (let i = 0; i < p.wide; i++) {
+      const [x, y] = [w.x + p.x + (along ? i : 0), w.y + p.y + (along ? 0 : i)]
+      const [nx, ny] = [x + DX[p.d], y + DY[p.d]]
+      const mask = a.road(nx, ny)
+      const z = czytaj(a.pasy(nx, ny))
+      if (z?.rola === 'wezel' && wPorcie(a, nx, ny, opposite(p.d))) {
+        a.lacz(x, y, p.d)
+        ramiona.add(`${p.d} ${i}`)
+        continue
+      }
+      if (!mask || z?.rola === 'wezel' || z?.rola === 'luk') continue
+      const stara = dawne.some(q => q.x === x && q.y === y && q.d === p.d)
+      // Sama podłącza się droga, która tu szła albo kończy się tuż przed węzłem
+      if (!stara && mask !== bit(p.d)) continue
+      if (z?.rola === 'prosta' && (z.dir & 3) !== (p.d & 3)) continue
+      const k = kawalek(a, nx, ny)
+      const [k0, k1] = along ? [k.x, k.x + k.w] : [k.y, k.y + k.h]
+      // Szersza od portu zwęzi się przed nim sama, ale przesunięta w bok nie trafi pasami
+      if (!((k0 >= from && k1 <= to) || (k0 <= from && k1 >= to))) continue
+      a.lacz(x, y, p.d)
+      wpiete.add(`${x} ${y} ${p.d}`)
+      ramiona.add(`${p.d} ${k0}`)
+    }
+  }
+  // Komuś, kto tędy jeździł, nie wolno zabrać drogi
+  const urwane = dawne.filter(q => !wpiete.has(`${q.x} ${q.y} ${q.d}`) && wlasciciel(v, q.x + DX[q.d], q.y + DY[q.d]) !== me)
+  if (urwane.length)
+    return zly(
+      'Ta droga nie trafia w żaden wjazd. Przesuń albo obróć.',
+      urwane.map(({x, y, d}) => ({x: x + DX[d], y: y + DY[d]}))
+    )
+  posprzataj(a)
+  return {
+    error: null,
+    zle: [],
+    zmiany: a.zmiany(),
+    pola: [...grunt, ...wyspa, ...nad.filter(q => !v.rail(q.x, q.y) && !v.tram(q.x, q.y))].map(({x, y}) => ({x, y})),
+    cost: cenaWezla(w),
+    dojazdy: ramiona.size
+  }
+}
+
+/** Miejsce węzła, który gracz trzyma nad polem: środkiem na nim, ale dosunięte tak, żeby trafić w drogi obok */
+export function przymierzWezel(v: UkladView, w: Wezel, at: Point, me: number): {wezel: Wezel; plan: PlanWezla} {
+  const s = szkicNaMapie(w)
+  const [x0, y0] = [at.x - Math.floor(s.w / 2), at.y - Math.floor(s.h / 2)]
+  let best: {wezel: Wezel; plan: PlanWezla; ile: number} | null = null
+  const reach = s.w * s.h > 1 ? 1 : 0
+  for (const [dx, dy] of [
+    [0, 0],
+    [1, 0],
+    [0, 1],
+    [-1, 0],
+    [0, -1],
+    [1, 1],
+    [-1, -1],
+    [1, -1],
+    [-1, 1]
+  ] as const) {
+    if (Math.abs(dx) > reach || Math.abs(dy) > reach) continue
+    const wezel = {...w, x: x0 + dx, y: y0 + dy}
+    const plan = planujWezel(v, wezel, me)
+    const ile = plan.error ? -1 : plan.dojazdy
+    if (!best || ile > best.ile) best = {wezel, plan, ile}
+  }
+  return best!
+}
+
+/** Zmiany po rozbiórce węzła */
+export function zerwijWezel(v: UkladView, w: Wezel): Zmiana[] {
+  const a = new Arkusz(v)
+  for (const q of polaWezla(w)) a.zdejmij(q.x, q.y)
+  posprzataj(a)
+  return a.zmiany()
 }

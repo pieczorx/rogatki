@@ -7,6 +7,7 @@ import {clamp, countDirs, inWorld} from './geo.ts'
 import {cellsOf} from './obrys.ts'
 import type {Crime} from './protocol.ts'
 import type {TileView} from './rail.ts'
+import type {SpisWezlow} from './wezly.ts'
 import {hash} from './random.ts'
 import {isRock, isWater, Terrain} from './worldgen.ts'
 
@@ -15,6 +16,9 @@ import {isRock, isWater, Terrain} from './worldgen.ts'
 export interface DriveView extends Pick<TileView, 'kind' | 'road' | 'blocked'> {
   surface(x: number, y: number): number
   bridgeInfo(x: number, y: number): Placed | undefined
+  pasy?(x: number, y: number): number
+  /** Estakady: bez nich świat jest płaski */
+  readonly spis?: SpisWezlow
 }
 
 function bridgeOn(view: DriveView, px: number, py: number): BridgeType | undefined {
@@ -34,8 +38,10 @@ export interface Pace {
 }
 const FIELD: Pace = {road: false, ...OFF_ROAD}
 
-export function paceAt(view: DriveView, px: number, py: number): Pace {
+export function paceAt(view: DriveView, px: number, py: number, z = 0): Pace {
   const [x, y] = [Math.floor(px), Math.floor(py)]
+  const deck = z > 0.03 ? view.spis?.na(x, y)[0] : undefined
+  if (deck) return {road: true, limit: roadType(deck.kind).limit, grip: roadType(deck.kind).grip}
   const bridge = bridgeOn(view, px, py)
   const road = view.road(x, y) !== 0
   if (!road && !bridge) return FIELD
@@ -51,8 +57,12 @@ export const topAt = (type: AutoType, pace: Pace): number =>
   (type.speed * pace.grip + (1 - pace.grip) * (pace.road ? BOOST.road : BOOST.field)) * (pace.slow ?? 1)
 
 /** Czy auto może tu wjechać. Woda go nie zatrzyma, ale i nie utrzyma, a przed kładką dla pieszych stoją słupki. */
-export function footing(view: DriveView, px: number, py: number): 'jedzie' | 'woda' | 'stop' {
+export function footing(view: DriveView, px: number, py: number, z = 0): 'jedzie' | 'woda' | 'stop' {
   const [x, y] = [Math.floor(px), Math.floor(py)]
+  // Pół auta wystaje poza oś pasa, dlatego jezdnia jest tu o tyle szersza
+  const h = z || view.spis?.na(x, y).length ? view.spis!.stopy(px, py, z, 0.3, 0.11) : 0
+  if (h === null) return 'stop'
+  if (h > 0.03) return 'jedzie'
   if (!inWorld(x, y) || view.blocked(x, y)) return 'stop'
   const kind = view.kind(x, y)
   if (isWater(kind)) {
@@ -79,6 +89,8 @@ export interface Rig {
   side: number
   /** Gdzie są koła, a nie gdzie chce ich kierowca */
   wheel: number
+  /** Wysokość nad gruntem na estakadzie */
+  z?: number
 }
 
 export interface Pedals {
@@ -112,20 +124,22 @@ const DODGE = [0.04, -0.04, 0.09, -0.09, 0.15, -0.15]
 
 const towards = (from: number, to: number, by: number): number => (from < to ? Math.min(to, from + by) : Math.max(to, from - by))
 
-const fits = (view: DriveView, x: number, y: number, rails: boolean): boolean => {
+const fits = (view: DriveView, x: number, y: number, rails: boolean, z = 0): boolean => {
   const open = (px: number, py: number): boolean => {
-    const on = footing(view, px, py)
+    const on = footing(view, px, py, z)
     return on === 'jedzie' || (on === 'woda' && !rails)
   }
   return open(x - AUTO_RADIUS, y) && open(x + AUTO_RADIUS, y) && open(x, y - AUTO_RADIUS) && open(x, y + AUTO_RADIUS)
 }
 
 /** Czy auto odepchnięte w to miejsce ma się na czym zatrzymać: balustrada mostu trzyma, a ściana nie wpuszcza */
-export const shoveable = (view: DriveView, x: number, y: number): boolean => fits(view, x, y, true)
+export const shoveable = (view: DriveView, x: number, y: number, z = 0): boolean => fits(view, x, y, true, z)
 
 /** Jedna klatka jazdy; zmienia `r` */
 export function roll(r: Rig, p: Pedals, type: AutoType, view: DriveView, dt: number, empty = false): Rolled {
-  const pace = paceAt(view, r.x, r.y)
+  // Zburzona estakada stawia auto na ziemi
+  const z = view.spis?.poziom(r.x, r.y, r.z ?? 0) ?? 0
+  const pace = paceAt(view, r.x, r.y, z)
   const top = topAt(type, pace)
   r.wheel = towards(r.wheel, p.wheel, dt * (Math.abs(p.wheel) < Math.abs(r.wheel) ? 9 : 5.5))
 
@@ -157,12 +171,12 @@ export function roll(r: Rig, p: Pedals, type: AutoType, view: DriveView, dt: num
   const out: Rolled = {moved: 0, hit: 0, water: false, skid: Math.abs(r.side) > 0.9 || (p.brake > 0.8 && r.v > 5)}
   const [x, y] = [r.x, r.y]
   // Z brzegu wjeżdża się do wody samemu, ale z mostu nie, bo ma balustradę
-  const rails = isWater(view.kind(Math.floor(x), Math.floor(y)))
+  const rails = z < 0.03 && isWater(view.kind(Math.floor(x), Math.floor(y)))
   // Ktoś mógł postawić dom na aucie: wtedy wolno wyjechać w każdą stronę
-  const free = !fits(view, x, y, rails)
+  const free = !fits(view, x, y, rails, z)
   const ok = (nx: number, ny: number): boolean => {
-    if (fits(view, nx, ny, rails)) return true
-    const on = free ? footing(view, nx, ny) : 'stop'
+    if (fits(view, nx, ny, rails, z)) return true
+    const on = free ? footing(view, nx, ny, z) : 'stop'
     return on === 'jedzie' || (on === 'woda' && !rails)
   }
   // Róg domu zahaczony lusterkiem odsuwa auto, zamiast stawiać je dęba
@@ -190,7 +204,8 @@ export function roll(r: Rig, p: Pedals, type: AutoType, view: DriveView, dt: num
     r.side *= 0.5
   }
   out.moved = Math.hypot(r.x - x, r.y - y)
-  out.water = footing(view, r.x, r.y) === 'woda'
+  r.z = view.spis?.krok(x, y, z, r.x, r.y, 0.3, 0.11) ?? z
+  out.water = footing(view, r.x, r.y, r.z) === 'woda'
   return out
 }
 

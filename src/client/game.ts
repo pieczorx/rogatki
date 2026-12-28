@@ -287,6 +287,7 @@ export class Play {
     if (far < 0.05) return
     this.#self.x = x
     this.#self.y = y
+    this.#self.z = world.spis.osiadz(x, y, this.#self.z)
     this.#sent = {x, y}
     this.#stroll.stop()
     if (far > 40) this.#jump = true
@@ -302,7 +303,7 @@ export class Play {
     }
     const len = Math.hypot(move.x, move.y)
     const {x, y} = this.#self
-    const wet = world.swims(x, y)
+    const wet = world.swims(x, y, this.#self.z)
     // Hulajnoga nie pływa, ale przyspieszałaby jeszcze przez chwilę, zanim serwer ją schowa
     if (!wet) dt *= this.#fun.pace
     if (len > 0.05) {
@@ -674,12 +675,12 @@ export class Play {
         this.#floats.add(w.x, 0, w.y, say(e.text), 'krzyk', {
           life: 1.7,
           rise: 0.15,
-          follow: () => ({x: w.x, y: world.ground(w.x, w.y) + 1.1, z: w.y})
+          follow: () => ({x: w.x, y: world.ground(w.x, w.y, w.z) + 1.1, z: w.y})
         })
     } else if (e.t === 'awans') {
       const w = world.players.get(e.player)
       if (!w) return
-      const h = world.ground(w.x, w.y)
+      const h = world.ground(w.x, w.y, w.z)
       this.#floats.add(w.x, h + 1.2, w.y, tr('POZIOM {n}!', {n: e.level}), 'zarobek', {size: 1.5, life: 3, rise: 1.3})
       this.#puffs.burst(w.x, h + 0.8, w.y, 34, 2.2, ['#d8322a', '#f7f5ee', '#f6c915', '#1f8f5f', '#3f9fc7'], {
         size: 0.12,
@@ -782,7 +783,7 @@ export class Play {
       ? {x: front.x + Math.cos(front.angle) * 2.6, y: front.y + Math.sin(front.angle) * 2.6}
       : {x: this.#self.x + Math.sin(this.#stage.turned) * 1.5, y: this.#self.y + Math.cos(this.#stage.turned) * 1.5}
     lamps.flash({x: lit.x, z: lit.y, r: front ? 7 : 4, color: '#ffd9a0', power: front ? 1.4 : 0.8})
-    this.#stage.follow(x, world.ground(x, y) + 0.4, y, this.#jump)
+    this.#stage.follow(x, world.ground(x, y, this.#self.z) + 0.4, y, this.#jump)
     this.#jump = false
     this.#inside(dt)
   }

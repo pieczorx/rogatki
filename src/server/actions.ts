@@ -20,6 +20,7 @@ import {doStatki} from './do/statki.ts'
 import {doPhone} from './do/telefon.ts'
 import * as town from './do/town.ts'
 import {type Doer, int, layer, text, tile, tiles} from './do/wejscie.ts'
+import {doWezly} from './do/wezly.ts'
 import {doLand} from './do/ziemia.ts'
 import {type Game, refuse} from './game.ts'
 import {shout} from './sim/crossings.ts'
@@ -32,6 +33,8 @@ const DRY_HANDS: ReadonlySet<Action['t']> = new Set([
   'trakcja',
   'droga',
   'zburz-droge',
+  'wezel',
+  'zburz-wezel',
   'most',
   'zburz-most',
   'semafor',
@@ -50,7 +53,7 @@ let doers: readonly Doer[] | null = null
 
 export function act(g: Game, p: Player, a: Action): ActionResult {
   if (DRY_HANDS.has(a.t) && p.riding === null && g.canSwim(p.x, p.y)) refuse('Najpierw na brzeg. Plany już zamokły.')
-  doers ??= [doLand, doBuildings, doRoads, doBridges, doSignals, doAutos, doShops, doPhone, doStatki, doOzdoby, doMisje, doKompas]
+  doers ??= [doLand, doBuildings, doRoads, doWezly, doBridges, doSignals, doAutos, doShops, doPhone, doStatki, doOzdoby, doMisje, doKompas]
   for (const run of doers) {
     const result = run(g, p, a)
     if (result) return result

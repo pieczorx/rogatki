@@ -158,7 +158,7 @@ export const PRZEKROJE: readonly Przekroj[] = [
     awaryjny: 0,
     luk: 1,
     level: 6,
-    roads: ['asfalt', 'kostka', 'ekspresowka'],
+    roads: ['asfalt', 'ekspresowka'],
     razy: 1.25,
     joke: 'Trawnik kosi się raz w roku, w godzinach szczytu.'
   }),
@@ -186,7 +186,7 @@ export const PRZEKROJE: readonly Przekroj[] = [
     awaryjny: 0,
     luk: 1,
     level: 8,
-    roads: ['asfalt', 'kostka'],
+    roads: ['asfalt'],
     razy: 1.2,
     joke: 'Tramwaj jedzie środkiem i patrzy na korek z góry.'
   }),
@@ -1210,6 +1210,23 @@ export class MapaPasow {
       }
     return best
   }
+}
+
+/** Najbliższy punkt pasa, który prowadzi mniej więcej w stronę `angle` */
+export function pasBlisko(plyty: readonly Plyta[], at: Point, angle: number): Point | null {
+  let best: Point | null = null
+  let near = 0.7
+  const q: Miejsce = {x: 0, y: 0, z: 0, angle: 0}
+  for (const p of plyty)
+    for (const o of p.odcinki) {
+      const hit = rzut(o.linia, at.x, at.y, 0, Infinity)
+      if (!hit || Math.abs(hit.bok) >= near) continue
+      naLinii(o.linia, hit.s, q)
+      if (Math.cos(q.angle - angle) < 0.6) continue
+      near = Math.abs(hit.bok)
+      best = {x: q.x, y: q.y}
+    }
+  return best
 }
 
 /** Najbliższe miejsce na linii; `z` odrzuca to, co biegnie nad głową albo pod mostem */
