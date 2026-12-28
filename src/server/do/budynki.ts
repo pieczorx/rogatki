@@ -2,7 +2,7 @@ import {MAX_MARGIN, PLOT, REFUND} from '../../shared/balance.ts'
 import {BUILDINGS, type BuildingType, buildingType} from '../../shared/catalog/buildings.ts'
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {appealOf} from '../../shared/czynsz.ts'
-import {chunkAt, distance, inWorld, tileKey} from '../../shared/geo.ts'
+import {chunkAt, distance, inWorld, type Point, tileKey} from '../../shared/geo.ts'
 import {msg, type Said} from '../../shared/i18n/tlumacz.ts'
 import {startMargin} from '../../shared/jazda.ts'
 import {cellsOf, fitsUnder} from '../../shared/obrys.ts'
@@ -15,6 +15,7 @@ import {stirStops} from '../sim/okolica.ts'
 import {adoptStations, moveIn} from '../sim/towns.ts'
 import {aroundOf, incomeOf, totalIncome} from '../sim/ziemia.ts'
 import type {Building, Player, Town} from '../types.ts'
+import {sweepOzdoby} from './ozdoby.ts'
 import {dissolve, electMayor, foundTown, nameForNew} from './town.ts'
 import {type Doer, int, needLevel, needNear, text, tile} from './wejscie.ts'
 import {agreed, landOf, needRoom, reprice, takeLand} from './ziemia.ts'
@@ -135,6 +136,8 @@ function clearSite(g: Game, b: Building): void {
   }
 }
 
+const tilesOf = (b: Building): Point[] => cellsOf(buildingType(b.type), b.turn).map(c => ({x: b.x + c.x, y: b.y + c.y}))
+
 /** `name` to nazwa nowej osady; przydaje się tylko domom stawianym z dala od innych */
 export function construct(g: Game, p: Player, id: string, x: number, y: number, turn = 0, name = ''): number {
   const w = g.world
@@ -181,11 +184,13 @@ export function construct(g: Game, p: Player, id: string, x: number, y: number, 
   }
   w.addBuilding(b)
   clearSite(g, b)
+  sweepOzdoby(g, tilesOf(b))
   g.out.chunk(chunkAt(x, y), 'budynek', g.buildingInfo(b))
   settled(g, p, plots, town)
   stirStops(g, x, y)
   count(g, p, type)
   g.experience(p, 10 + price / 150)
+  if (type.effect?.kind === 'mapa') g.reveal(p, x + type.size / 2, y + type.size / 2, type.effect.reach)
   return b.id
 }
 
@@ -210,6 +215,7 @@ export function demolish(g: Game, p: Player, id: number): undefined {
   const plots = plotsUnder(b)
   const town = g.world.towns.get(b.town ?? -1) ?? null
   g.world.removeBuilding(b)
+  sweepOzdoby(g, tilesOf(b))
   evict(g, town, b.people ?? 0)
   g.out.chunk(chunkAt(b.x, b.y), 'bez-budynku', b.id)
   g.earn(p, (type.price ?? 0) * REFUND)

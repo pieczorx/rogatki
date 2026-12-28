@@ -2,6 +2,7 @@ import {describe, expect, it} from 'vitest'
 import type {Shape} from '../src/client/render/kit.ts'
 import {bake, RUCH} from '../src/client/render/vehicles/bryla.ts'
 import {cabinFor, cabOf} from '../src/client/render/vehicles/cabs.ts'
+import {sectionSeats} from '../src/shared/zapelnienie.ts'
 import {cargoLoad, vehicleSections, vehicleWhole} from '../src/client/render/vehicles/index.ts'
 import {GOODS, type Goods} from '../src/shared/catalog/types.ts'
 import {VEHICLE_LIST, vehicle} from '../src/shared/catalog/vehicles.ts'
@@ -146,16 +147,29 @@ describe('ruch', () => {
     for (const {v} of built) if (v.look.body === 'parowoz') expect(kinds(v.id).has(RUCH.drag), v.id).toBe(true)
   })
 
-  it('sadza za sterami maszynistę, a w oknach pasażerów, tłumniej przy większym zapełnieniu', () => {
+  it('sadza maszynistę za sterami każdej lokomotywy', () => {
     for (const {v, sections} of built) {
       const seats = sections.flatMap(s => s.moves.filter(m => m.kind === RUCH.pasazer).map(m => m.c as number))
-      if (v.class === 'wagon' || v.look.body === 'kibel') expect(seats.filter(c => c < 1).length, v.id).toBeGreaterThan(3)
-      if (v.class === 'lokomotywa')
-        expect(
-          seats.some(c => c > 1.5),
-          v.id
-        ).toBe(true)
-      for (const c of seats) expect(c >= 0 && c <= 2, v.id).toBe(true)
+      if (v.class === 'lokomotywa') expect(seats, v.id).toContain(2)
+      for (const c of seats) expect(c, v.id).toBe(2)
+    }
+  })
+
+  it('każdy pojazd ma tyle miejsc na głowy, ile sprzedaje biletów, i nikt nie siedzi w dachu ani pod kołami', () => {
+    for (const {v, sections} of built) {
+      const room = sectionSeats([{type: v.id}])
+      sections.forEach((s, i) => {
+        expect(s.seats.length, `${v.id} ${i}`).toBe(room[i])
+        const top = Math.max(...s.position.filter((_, k) => k % 3 === 1))
+        for (const {right, left, pose} of s.seats) {
+          expect(right.y + right.r * 2.5, v.id).toBeLessThan(top + 0.02)
+          expect(right.y, v.id).toBeGreaterThan(0.12)
+          expect(Math.abs(right.x), v.id).toBeLessThanOrEqual(v.look.length / 2)
+          expect(right.r, v.id).toBeGreaterThanOrEqual(0.028)
+          // W oknie widać go z obu stron, a na wierzchu zewsząd
+          expect(left === undefined, v.id).toBe(pose !== undefined)
+        }
+      })
     }
   })
 
@@ -187,7 +201,10 @@ describe('zdjęcie do sklepu', SLOW, () => {
     expect(count(RUCH.oko)).toBeGreaterThan(0)
     expect(count(RUCH.powieka)).toBeGreaterThan(0)
     const all = vehicleSections(vehicle('en57')).reduce((n, o) => n + o.vertices, 0)
-    expect(vehicleWhole(vehicle('en57')).vertices).toBeLessThan(all)
+    // Do obrazka dosiadają się ludzie, a z pary oko i powieka zostaje jedno
+    const people = vehicleWhole(vehicle('en57')).fx.filter((n, k) => k % 4 === 0 && n === 140).length
+    expect(people).toBeGreaterThan(1000)
+    expect(vehicleWhole(vehicle('en57')).vertices - people).toBeLessThan(all)
   })
 })
 

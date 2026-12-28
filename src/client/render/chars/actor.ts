@@ -302,6 +302,7 @@ export class Actor {
     const {v} = pose
     const t = this.#age
     const g = figure.gait
+    const human = figure.species === 'czlowiek'
     const height = v[B.ROOT * CHANNELS + 4]! + d.y * 100
     const rise = dt > 0 ? (height - this.#height) / dt : 0
     // Skok wysokości przy wsiadaniu i na brzegu nie może wystrzelić czapki w kosmos
@@ -323,7 +324,8 @@ export class Actor {
       const k = 1 - exp(-dt * (15 - i * 4))
       s[i]! += ((i ? s[i - 1]! : wag) - s[i]!) * k
       s[i + 3]! += ((i ? s[i + 2]! : lift) - s[i + 3]!) * k
-      pose.add(B.TAIL1 + i, s[i + 3]! * (i ? 0.6 : 1), s[i]! * (i ? 1.25 : 1))
+      if (human) pose.add(B.TAIL1 + i, s[i + 3]! * (i ? 0.7 : 0.9), 0, s[i]! * 0.4)
+      else pose.add(B.TAIL1 + i, s[i + 3]! * (i ? 0.6 : 1), s[i]! * (i ? 1.25 : 1))
     }
 
     // Uszy kładą się w biegu i strzygą, gdy nic się nie dzieje
@@ -333,7 +335,9 @@ export class Actor {
       const u = t * 0.7 + side - slot
       return hash(slot, seed, side) % 3 === 0 && u < 0.22 ? sin((u / 0.22) * PI * 2) * 0.32 : 0
     }
-    pose.add(B.EAR_L, this.#flop, 0, twitch(1)).add(B.EAR_R, this.#flop, 0, -twitch(2))
+    // U człowieka na tych kościach wiszą kitki, warkocze i klapy uszanki: w biegu lecą do tyłu
+    if (human) pose.add(B.EAR_L, -this.#flop * 0.8, 0, -this.#flop * 0.4).add(B.EAR_R, -this.#flop * 0.8, 0, this.#flop * 0.4)
+    else pose.add(B.EAR_L, this.#flop, 0, twitch(1)).add(B.EAR_R, this.#flop, 0, -twitch(2))
 
     // Mruganie, czasem podwójne
     const slot = Math.floor(t / 3.1)
@@ -405,7 +409,7 @@ export class Actor {
     const model = d.lite ? figure.lite : figure.model
     const at = cast.put(model, d.ghost ?? false)
     if (d.trace) cast.trace(model, at)
-    rig(cast.data, at, figure.pivot, this.#pose, place, d.far ?? false)
+    rig(cast.data, at, figure.pivot, this.#pose, place, d.far ?? false, figure.parents)
     if (d.gear && !d.ghost) {
       const gear = gearOf(d.gear)
       put(cast, gear, place, gearTurns(d.gear, this.#wheels / gear.radius, this.#age, this.#steer, min(1, d.speed / 5)))
@@ -489,7 +493,7 @@ export class Actor {
     else {
       // Prawdziwe łapy wiszą poza kadrem, więc unosimy je bliżej oczu
       place.y += 0.1 * this.#size
-      rig(cast.data, at, figure.pivot, this.#pose, place)
+      rig(cast.data, at, figure.pivot, this.#pose, place, false, figure.parents)
     }
     ;[this.hand[0], this.hand[1], this.hand[2]] = this.palm()
     // Aparat zasłoniłby cały świat
@@ -533,7 +537,8 @@ export class Actor {
     put(
       cast,
       model,
-      {...place, y: place.y + MEET[gear] * size},
+      // Ludzka dłoń trafia w uchwyt z rachunku, więc nie ma czego podciągać
+      {...place, y: place.y + (figure.species === 'czlowiek' ? 0.008 : MEET[gear]) * size},
       gearTurns(gear, this.#wheels / model.radius, this.#age, this.#steer, min(1, speed / 5))
     )
   }

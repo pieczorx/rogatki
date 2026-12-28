@@ -1,7 +1,21 @@
 import {type Msg, msg} from '../i18n/tlumacz.ts'
 import {GEAR_PRICE} from '../balance.ts'
 import type {BiomeId} from '../biomy.ts'
-import {type GearId, GEARS, GLASSES, type GlassesId, type HatId, HATS, type Look, type OutfitId, OUTFITS} from '../characters.ts'
+import {
+  type AnimalLook,
+  type GearId,
+  GEARS,
+  GLASSES,
+  type GlassesId,
+  type HatId,
+  HATS,
+  isHuman,
+  type Look,
+  type OutfitId,
+  OUTFITS
+} from '../characters.ts'
+import {type HumanLook, putOn, SLOTS, type Wear} from '../ludzie.ts'
+import {garment} from './ubrania.ts'
 
 /** Co leży w sklepach. Ubrania mają `id` postaci `hat:korona`, żeby szafa wiedziała, gdzie je powiesić. */
 export type ItemKind = 'ubranie' | 'jedzenie' | 'sprzet' | 'pamiatka' | 'luksus' | 'zabawka' | 'pojazd'
@@ -343,7 +357,19 @@ const SOUVENIRS = LIST.filter(i => i.biome).map(i => i.id)
 /** Co sprzedaje dany budynek. Klucz to id budynku z katalogu. Pamiątki krain widać tylko w ich krainie. */
 export const SHELVES: Readonly<Record<string, readonly string[]>> = {
   // Wieś: to, bez czego nie da się ruszyć dalej
-  kram: ['kawa', 'pierogi-talerz', 'kompot', 'latarka', 'kompas', 'stelaz', 'zaneta', 'konfetti', 'hat:garnek', 'hat:wianek', 'outfit:ponczo'],
+  kram: [
+    'kawa',
+    'pierogi-talerz',
+    'kompot',
+    'latarka',
+    'kompas',
+    'stelaz',
+    'zaneta',
+    'konfetti',
+    'hat:garnek',
+    'hat:wianek',
+    'outfit:ponczo'
+  ],
   'targ-krainy': ['kompot', 'pierogi-talerz', 'kompas', 'stelaz', 'wozek', 'hat:goralski', 'hat:sloik', 'outfit:goralski', ...SOUVENIRS],
   'kiosk-stacja': ['kawa', 'paczek', 'zapiekanka', 'energetyk', 'kanister', 'powerbank', 'butla', 'latarka', 'kompas', 'magnes'],
 
@@ -397,29 +423,45 @@ export const shelfOf = (building: string, biome: BiomeId): ItemType[] =>
 
 // --- Szafa ---
 
-export const pieces = (look: Look): string[] => [`hat:${look.hat}`, `glasses:${look.glasses}`, `outfit:${look.outfit}`]
-/** Ubranie, którego nie ma w sprzedaży, należy do każdego */
-export const wearable = (piece: string, wardrobe: readonly string[]): boolean => !ITEMS.has(piece) || wardrobe.includes(piece)
+const pieces = (look: Look): string[] =>
+  isHuman(look) ? Object.values(look.wear) : [`hat:${look.hat}`, `glasses:${look.glasses}`, `outfit:${look.outfit}`]
+/** Nosi się to, co wisi w szafie, i to, co ma każdy: skórę mamuta */
+export const wearable = (piece: string, wardrobe: readonly string[]): boolean => wardrobe.includes(piece) || garment(piece)?.price === 0
 
 /** Szafa uzupełniona o to, co się ma na sobie: kto nosił koronę, zanim trafiła do sklepu, ma ją dalej */
 export const wardrobeWith = (wardrobe: readonly string[], look: Look): string[] => [
   ...new Set([...wardrobe, ...pieces(look).filter(p => ITEMS.has(p))])
 ]
 
+/** Szafa po zwierzęciu: kupione rzeczy, to, co było na grzbiecie, i cała reszta, którą zwierzęta nosiły za darmo */
+export const wardrobeOfAnimal = (wardrobe: readonly string[], look: AnimalLook): string[] => {
+  const free = [
+    ...Object.keys(HATS).map(id => `hat:${id}`),
+    ...Object.keys(GLASSES).map(id => `glasses:${id}`),
+    ...Object.keys(OUTFITS).map(id => `outfit:${id}`)
+  ].filter(id => !ITEMS.has(id))
+  return [...new Set([...wardrobe, ...pieces(look), ...free])].filter(id => garment(id))
+}
+
 /** Przebranie bez rzeczy, za które nikt nie zapłacił: zamiast nich zostaje to, co było */
-export const affordableLook = (look: Look, wardrobe: readonly string[], now: Look): Look => ({
-  ...look,
-  hat: wearable(`hat:${look.hat}`, wardrobe) ? look.hat : now.hat,
-  glasses: wearable(`glasses:${look.glasses}`, wardrobe) ? look.glasses : now.glasses,
-  outfit: wearable(`outfit:${look.outfit}`, wardrobe) ? look.outfit : now.outfit
-})
+export function affordableWear(wear: Wear, wardrobe: readonly string[], now: Wear): Wear {
+  let out: Wear = {}
+  for (const slot of SLOTS) {
+    const id = wear[slot]
+    // Komu odmówiono koszulki, ten zostaje w skórze, którą miał, a nie goły
+    const before = now[slot] ?? (slot === 'tors' || slot === 'nogi' ? now.calosc : undefined)
+    const g = garment(id !== undefined && !wearable(id, wardrobe) ? before : id)
+    if (g) out = putOn(out, g)
+  }
+  return out
+}
 
 /** Postać w tej jednej nowej rzeczy, do przymierzalni */
-export function tryOn(look: Look, item: string): Look {
-  const [slot, id] = item.split(':')
-  return slot === 'hat' || slot === 'glasses' || slot === 'outfit' ? ({...look, [slot]: id} as Look) : look
+export function tryOn(look: HumanLook, item: string): HumanLook {
+  const g = garment(item)
+  return g ? {...look, wear: putOn(look.wear, g)} : look
 }
-export const isWear = (item: string): boolean => /^(hat|glasses|outfit):/.test(item)
+export const isWear = (item: string): boolean => /^(u|hat|glasses|outfit):/.test(item)
 
 // --- Działanie ---
 

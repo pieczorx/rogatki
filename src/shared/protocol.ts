@@ -3,7 +3,8 @@ import type {Buffs} from './catalog/rzeczy.ts'
 import type {Goods} from './catalog/types.ts'
 import type {Activity, GearId, GestureId, Look} from './characters.ts'
 import type {Msg} from './i18n/tlumacz.ts'
-import type {Misja} from './misje.ts'
+import type {BodyLook} from './ludzie.ts'
+import type {KoniecMisji, Misja, Rzecz} from './misje.ts'
 import type {WorldEvent} from './events.ts'
 import type {FindId} from './finds.ts'
 import type {FishId} from './fish.ts'
@@ -13,6 +14,7 @@ import type {Race} from './races.ts'
 import type {Around} from './czynsz.ts'
 import type {Rozeznanie, Trasa} from './miasta.ts'
 import type {Layer, Steer} from './rail.ts'
+import type {EfektId, ScenaId} from './swiatlo.ts'
 import type {TitleId} from './titles.ts'
 import type {Konto} from './uslugi.ts'
 import type {ParcelInfo} from './ziemia.ts'
@@ -54,6 +56,8 @@ export interface PlayerInfo extends Profile {
   title?: TitleId | null
   /** Rzecz ze sklepu, którą się chwali */
   show?: string
+  /** Co niesie w misji */
+  niesie?: Rzecz
 }
 
 export interface CarInfo {
@@ -77,6 +81,8 @@ export interface TrainInfo {
   driver: {kind: 'gracz'; id: number} | {kind: 'maszynista'; name: string} | null
   /** Ilu ludzi dokąd jedzie: [cel, liczba, nazwa]. Cel to stacja, przy minusie stacja koło cudu, a w starych zleceniach miejscowość. */
   passengers: Heading[]
+  /** Ile mniej więcej zapłacą, w tych samych grupach: [cel, złotówki] */
+  due?: [number, number][]
   seats: number
   /** Kolejne stacje kursu */
   stops: number[]
@@ -266,6 +272,8 @@ export interface OzdobaInfo {
   turn: number
   owner: number
   color?: string
+  /** Efekt światła inny niż fabryczny; patrz swiatlo.ts */
+  effect?: EfektId
   /** Zgaszona ręcznie */
   off?: boolean
   text?: string
@@ -488,6 +496,33 @@ export interface TrainSummary {
   earned: number
   x: number
   y: number
+  /** Ile osób wiezie i na ile ma miejsc; brak miejsc = pociąg nie wozi ludzi */
+  people: number
+  seats: number
+  /** Towar na wagonach i ich ładowność */
+  cargo?: {amount: number; room: number}
+}
+
+/** Stacja, do której dany pociąg naprawdę dojedzie i z której wróci */
+export interface ReachStop {
+  id: number
+  name: string
+  x: number
+  y: number
+  owner: number
+  ownerName: string
+  /** Pola po torach od pociągu albo od ostatniego przystanku kursu */
+  far: number
+  waiting: number
+  /** Tyle zapłaci komplet pasażerów za ten odcinek, już po udziale maszynisty; 0 = pociąg nie wozi ludzi */
+  pay: number
+}
+
+export interface Reach {
+  /** Od najbliższej */
+  stops: ReachStop[]
+  /** Dlaczego nie ma z czego ułożyć kursu i w którym miejscu to widać */
+  why: {text: Msg; x: number; y: number} | null
 }
 
 // --- Czynności ---
@@ -525,6 +560,8 @@ export type Action =
   | {t: 'przywolaj'; train: number; station: number}
   | {t: 'zatrudnij'; train: number; stops: number[]}
   | {t: 'zwolnij'; train: number}
+  /** Dokąd dojedzie ten pociąg; `stops` to przystanki kursu wybrane do tej pory */
+  | {t: 'zasieg'; train: number; stops: number[]}
   | {t: 'nazwij-miasto'; town: number; name: string; price: number}
   /** Połączenie z sąsiadem; `cost` to kwota z ekranu, więcej nie bierzemy */
   | {t: 'polacz-miasta'; town: number; with: number; name: string; cost: number}
@@ -560,9 +597,11 @@ export type Action =
   | {t: 'laweta'; auto: number}
   | {t: 'ukradnij'; auto: number}
   | {t: 'auta'}
-  // Drobne rzeczy: lampy, ławki, tabliczki, banery
-  | {t: 'postaw'; type: string; x: number; y: number; turn: number; color?: string; text?: string}
-  | {t: 'zmien-ozdobe'; id: number; color?: string; text?: string; off?: boolean}
+  // Drobne rzeczy: lampy, ławki, tabliczki; `baner` to numer kupionego banera, bez niego nośnik na grafikę nie stanie
+  | {t: 'postaw'; type: string; x: number; y: number; turn: number; color?: string; text?: string; effect?: EfektId; baner?: number}
+  | {t: 'zmien-ozdobe'; id: number; color?: string; text?: string; effect?: EfektId; off?: boolean}
+  /** Wszystkie własne lampki wokół tej jednej: scena albo to samo ustawienie */
+  | {t: 'zmien-ozdoby'; id: number; scene?: ScenaId; color?: string; effect?: EfektId; off?: boolean}
   | {t: 'zabierz-ozdobe'; id: number}
   // Statki; `shop` to stocznia, a `to` pomost albo stocznia, pod którą ma przyjechać laweta
   | {t: 'kup-statek'; shop: number; type: string; color: string; name: string}
@@ -618,6 +657,8 @@ export type Action =
   | {t: 'zwin'}
   | {t: 'zdjecie'; stamp: StampId}
   | {t: 'tytul'; title: TitleId | null}
+  // Lustro: nowe ciało w tym samym ubraniu
+  | {t: 'cialo'; look: BodyLook}
 
 export type ActionResult =
   | {
@@ -643,6 +684,7 @@ export type ActionResult =
       statki?: StatekInfo[]
       rozeznanie?: Rozeznanie
       spot?: {x: number; y: number} | null
+      reach?: Reach
     }
   | {ok: false; error: Msg}
 
@@ -773,6 +815,8 @@ export interface ServerEvents {
   wydarzenie: (event: WorldEvent | null) => void
   wyscig: (race: Race) => void
   'koniec-wyscigu': (race: number) => void
+  /** Misja skończona, dobrze albo źle */
+  misja: (koniec: KoniecMisji) => void
   /** Ryba bierze: teraz albo nigdy */
   branie: () => void
   /** Wędka zwinięta przez serwer, razem z powodem */

@@ -658,9 +658,20 @@ if (lamp > 127.5) {
 }
 vec2 pool = (vSpot.xz - uGlowRect.xy) / uGlowRect.z;
 if (uGlowRect.w > 0.001 && pool.x > 0.0 && pool.y > 0.0 && pool.x < 1.0 && pool.y < 1.0) {
-  vec4 lit = texture2D(uGlowMap, pool);
-  float rise = exp(-max(0.0, vSpot.y - lit.a) * 0.9);
-  totalEmissiveRadiance += diffuseColor.rgb * lit.rgb * uGlowRect.w * rise * (0.45 + 0.55 * max(0.0, vUp));
+  // Ściana patrzy przed siebie: ta od strony lampy bierze światło spod niej, a odwrócona zostaje w cieniu
+  vec3 out_ = inverseTransformDirection(normal, viewMatrix);
+  vec4 lit = texture2D(uGlowMap, pool + out_.xz * 0.42 / uGlowRect.z);
+  float bulb = lit.a / max(0.0001, dot(lit.rgb, vec3(0.3334)));
+  float rise = exp(-max(0.0, vSpot.y - bulb - 0.25) * 1.15 - max(0.0, bulb - vSpot.y - 1.3) * 0.7);
+  totalEmissiveRadiance += diffuseColor.rgb * lit.rgb * uGlowRect.w * rise * (0.6 + 0.4 * max(0.0, vUp));
+  // Mokra ulica odbija lampy: smuga leży tam, gdzie promień odbity od kałuży trafia na wysokość żarówki
+  float slick = uWet * smoothstep(0.9, 0.98, vUp) * step(223.5, vFx.w * 255.0);
+  if (slick > 0.02) {
+    vec3 ray = reflect(-inverseTransformDirection(normalize(vViewPosition), viewMatrix), vec3(sin(vSpot.x * 41.0 + vSpot.z * 17.0) * 0.035, 1.0, 0.0));
+    vec2 there = pool + ray.xz / max(0.22, ray.y) * 0.85 / uGlowRect.z;
+    vec3 shine_ = texture2D(uGlowMap, there).rgb;
+    totalEmissiveRadiance += shine_ * shine_ * uGlowRect.w * slick * 0.3;
+  }
 }
 float shine = vFx.y;
 float puddle = uWet * smoothstep(0.7, 0.95, vUp);

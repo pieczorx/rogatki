@@ -5,7 +5,8 @@ import type {TrackLimits} from './rail.ts'
 
 /** Wszystkie liczby, którymi stroi się grę. Koszty torów są w rail.ts, ceny pojazdów i budynków w katalogach. */
 
-export const START_MONEY = 800
+/** Jaskinia nie miała bankomatu: pierwsze grosze leżą w trawie */
+export const START_MONEY = 0
 /** Taki pociąg dostaje na start każda nowa osoba */
 export const START_VEHICLE = 'drezyna'
 

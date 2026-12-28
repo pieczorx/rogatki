@@ -29,6 +29,29 @@ Trzecia duża wersja gry. Tu jest napisane, **co ma być prawdą po scaleniu** i
 - Dwie miejscowości, które się zetkną, zostają dwiema: dzieli je tablica. Połączyć je w jedno miasto może tylko burmistrz obu.
 - Cel „dwa przystanki” pokazuje dwa konkretne miejsca i drogę między nimi.
 
+Zasada jednym zdaniem: **dom należy do miejscowości, przy której stoi, a przystanek wozi ludzi ze swojej okolicy do okolic innych przystanków: im dalej, tym drożej.**
+
+- Czyj jest dom, mówi `townBy` w `shared/miasta.ts`, a czyj pasażer: `serves` w tym samym pliku. Klient rysuje, a serwer liczy tą samą funkcją.
+- Osady nie zakłada się osobnym narzędziem: robi to `budynek` z polem `name`, gdy stoi z dala od innych. Zajęta nazwa dostaje numer, jak wsie z generatora.
+- Cel pasażera (`waiting`, `groups`, `passengers`) to **numer przystanku**, przy minusie przystanku koło cudu. Dawne zapisy i zlecenia mogą mieć numer miejscowości, więc szuka się najpierw stacji, a potem miejscowości.
+- Połączenie dwóch miejscowości ogłasza `bez-miasta (która, w której)`. Kto trzyma u siebie numer miejscowości, ma go wtedy podmienić. Cena stoi w `mergeCost`, a nowa nazwa jest w niej.
+
+### Pierwszy kwadrans od 0 zł
+
+Cele z `goals.ts` prowadzą strzałką (`cechy/cel.ts`) i każdy płaci na następny krok. Miejsce celu to pole `spot`, a znajduje je `client/doCelu.ts`.
+
+| Cel | Nagroda | Po co te pieniądze |
+|---|---|---|
+| pięć znalezisk z trawy | 40 zł | razem ze sprzedażą starczy na najtańszą działkę |
+| sprzedaż w kramie | 70 zł | starczy na najtańszy dach; zebranie samo nic nie płaci, płaci dopiero kram |
+| gacie z ciucholandu | 70 zł | cel pojawia się sam, gdy istnieją `ciucholand` i ubranie na nogi z ceną |
+| pierwszy dach, potem czynsz | 50 i 40 zł | reszta na przystanek przychodzi z trawy i czynszu |
+| przystanek przy wsi i drugi u sąsiadów | 60 i 60 zł | gmina dopłaca 75% ceny toru, najwyżej 1500 zł |
+| 25 pól toru, potem cała linia | 200 i 150 zł | drezyna przyjeżdża z ostatnią szyną |
+| ośmiu pasażerów | 300 zł | |
+
+Pilnują tego dwa testy. `czlowiek.test.ts`: w każdej porze roku pięć najbliższych rzeczy i dwie nagrody starczają na działkę i dach. `poczatek.test.ts`: pierwsi pasażerowie przeciętnie po kwadransie i nigdy sześć minut bez nowego celu. Kto zmienia `START_MONEY`, znaleziska, ceny działek albo najtańszych domów, uruchamia oba.
+
 ## Woda i statki
 
 - Na wodę patrzy `kind(x, y)`: rzeka, jezioro, morze i ocean są już w terenie. `StatekType.water` mówi, na czym statek pływa.
@@ -66,7 +89,9 @@ Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: prz
 
 - Kasa to **Stripe Checkout** (`server/api/kasa.ts`): przekierowanie na stronę Stripe i webhook z podpisem. Kart nie dotykamy. Zakup zapisujemy jako `zakup`, a potem `deliver` woła tego, kto zgłosił się przez `onPaid`.
 - Dwa produkty: `baner` i `bez-reklam`. Ceny stoją w jednym miejscu, `shared/ceny.ts`. Przycisk kupna woła `kup(produkt, ref?)` z `client/kasa.ts`, a kasa sama pokazuje cenę, zgodę i podziękowanie.
-- Na serwerze (`zakupy.ts`): `onPaid` daje, `onBack` zabiera po zwrocie albo sporze, a po wygranym sporze `onPaid` woła się drugi raz. `owns(g, gracz, produkt)` mówi, czy rzecz jest opłacona, a `movePurchases` przenosi zakupy, gdy łączą się dwie postacie.
+- Na serwerze (`zakupy.ts`): `onPaid` daje, `onBack` zabiera po zwrocie albo sporze, a po wygranym sporze `onPaid` woła się drugi raz. `owns(g, gracz, produkt)` mówi, czy rzecz jest opłacona. Kto łączy dwie postacie, przepisuje `player` w `world.zakupy` i w `world.banery`.
+- Baner (`server/banery.ts`) powstaje jako szkic, potem jest kupiony, a na końcu zatwierdzony w `/admin`. Ma własny numer i sam pamięta, na której ozdobie wisi. `image` ozdoby ustawia tylko serwer i tylko na zatwierdzoną grafikę.
+- Nośniki z `catalog/tablice.ts` (każdy typ z `image`) nie kosztują złotówek z gry. Półka otwiera dla nich `openPanel({kind: 'baner', id: 0, type})`, a `postaw` wymaga pola `baner`. Kto stawia ozdoby w inny sposób, musi je pominąć.
 - Bez kluczy (`server/klucze.ts`) przyciski się nie pokazują. Nic nie udaje, że działa.
 - Kupno za prawdziwe pieniądze nigdy nie daje przewagi w grze.
 

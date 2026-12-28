@@ -69,6 +69,7 @@ describe('dwa miejsca na przystanki', () => {
 })
 
 describe('od zera do pierwszego pociągu', () => {
+  const minutes: number[] = []
   // Pora roku zmienia to, co leży w trawie, a zimą leży najmniej
   it.each([
     [1, 0],
@@ -82,13 +83,22 @@ describe('od zera do pierwszego pociągu', () => {
     (seed, season) => {
       const {log, at, waited} = onTheWay(seed, season * SEASON_MS)
       if (process.env.GADAJ) console.log(log.join('\n'))
-      expect(at.pasazerowie, log.join('\n')).toBeGreaterThan(12)
+      // Na bogatej łące wiosną idzie szybciej, ale nigdy tak, żeby pociąg spadł z nieba
+      expect(at.pasazerowie, log.join('\n')).toBeGreaterThan(10)
       expect(at.pasazerowie, log.join('\n')).toBeLessThan(25)
       // Nikt nie stoi bez celu dłużej niż parę minut
       expect(waited, log.join('\n')).toBeLessThan(6)
+      minutes.push(at.pasazerowie!)
     },
     60_000
   )
+
+  it('przeciętnie pierwszy pociąg wiezie ludzi po kwadransie', () => {
+    expect(minutes).toHaveLength(6)
+    const mean = minutes.reduce((a, b) => a + b, 0) / minutes.length
+    expect(mean, minutes.map(m => m.toFixed(1)).join(' ')).toBeGreaterThan(13)
+    expect(mean, minutes.map(m => m.toFixed(1)).join(' ')).toBeLessThan(20)
+  })
 
   it('na połączenie miejscowości zbiera się od kwadransa do godziny, tym czym się wtedy jeździ', () => {
     // Pociąg w połowie pełny, w kółko między przystankami oddalonymi o tyle, co sąsiednie wsie

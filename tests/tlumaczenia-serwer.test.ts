@@ -14,9 +14,9 @@ import {firstLine, TestGame} from './pomoc.ts'
 const ROOT = join(import.meta.dirname, '../src')
 const files = (path: string): string[] => (statSync(path).isDirectory() ? readdirSync(path).flatMap(f => files(join(path, f))) : [path])
 
-/** Baza, HTTP i strony nie mówią do gracza, a migracja składa klucze ze starych zdań */
-const SILENT = /(?:store|www|strona|raw|index|migracja)\.ts$/
-const RULES = ['rail', 'semafory', 'ziemia', 'obrys', 'balance', 'wypadek', 'czynsz', 'handel'].map(f => `shared/${f}.ts`)
+/** Baza, HTTP, strony i panel /admin nie mówią do gracza, a migracja składa klucze ze starych zdań */
+const SILENT = /(?:store|www|strona|raw|index|migracja|admin)\.ts$/
+const RULES = ['rail', 'semafory', 'ziemia', 'obrys', 'balance', 'wypadek', 'czynsz', 'handel', 'ozdoby'].map(f => `shared/${f}.ts`)
 /** Funkcje, przez które zdanie wychodzi do gracza: żadna nie dostaje napisu sklejonego na miejscu */
 const SAYS = new Set(['refuse', 'toast', 'msg', 'tellLater', 'cutLine', 'lose', 'sendBack', 'bringBack', 'tell', 'onFoot'])
 /** Nazwy własne zostają polskie: maszyniści, dopiski w nazwach stacji, domyślne imię i tablice rejestracyjne */
@@ -48,7 +48,7 @@ function spoken(list: string[]): {texts: Found[]; glued: Found[]} {
         const [key] = node.arguments ?? []
         if (nameOf(node) === 'msg' && key && ts.isStringLiteral(key) && !looksSpoken(key.text)) texts.push(at(node, key.text))
       }
-      if (ts.isVariableDeclaration(node) && node.name.getText() === 'DRIVERS') return
+      if (ts.isVariableDeclaration(node) && ['DRIVERS', 'PANIE', 'PANOWIE'].includes(node.name.getText())) return
       if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
         if (looksSpoken(node.text) && !NAMES.test(node.text)) texts.push(at(node, node.text))
       } else if (says && ts.isTemplateExpression(node)) glued.push(at(node, node.getText()))

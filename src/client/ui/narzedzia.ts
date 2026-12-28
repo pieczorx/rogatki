@@ -26,6 +26,7 @@ export const NARZEDZIA: readonly Narzedzie[] = [
   {id: 'dzialka', nazwa: tr('Ziemia'), ikona: 'granica', klawisz: '0', reka: {kind: 'dzialka'}},
   {id: 'droga', nazwa: tr('Droga'), ikona: 'droga', klawisz: '4', panel: {kind: 'drogi'}},
   {id: 'most', nazwa: tr('Most'), ikona: 'most', klawisz: '5', panel: {kind: 'mosty'}},
+  {id: 'ozdoby', nazwa: tr('Drobiazgi'), ikona: 'latarnia', panel: {kind: 'ozdoby'}},
   {id: 'semafor', nazwa: tr('Semafor'), ikona: 'semafor', reka: {kind: 'semafor'}},
   {id: 'mijanka', nazwa: tr('Mijanka', undefined, 'półka'), ikona: 'mijanka', reka: {kind: 'mijanka'}},
   {id: 'tramwaj', nazwa: tr('Tramwaj'), ikona: 'tramwaj', klawisz: '6', blokada: 'tramwaj', reka: {kind: 'tor', layer: 'tram'}},

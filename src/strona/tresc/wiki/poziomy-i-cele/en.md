@@ -15,9 +15,9 @@ A level in Rogatki is mostly a permission slip. It does not make you faster or s
 
 | Level | Experience | What you get                                                                                         |
 | ----- | ---------- | ---------------------------------------------------------------------------------------------------- |
-| 1     | 0          | Track, stations, roads, signals, passing loops, first homes                                          |
+| 1     | 0          | Track, stations, roads, signals, passing loops, first homes, your own settlement                     |
 | 2     | 40         | Better [level crossings](@wiki/przejazdy), the first [bridge for trains](@wiki/mosty), steam engines |
-| 3     | 149        | [Drivers](@wiki/maszynisci), founding your own town, railbuses                                       |
+| 3     | 149        | [Drivers](@wiki/maszynisci), railbuses                                                               |
 | 4     | 323        | [Tunnels](@wiki/tunele-i-trakcja)                                                                    |
 | 5     | 557        | [Trams](@wiki/tramwaje) and overhead wire, so electric trains too                                    |
 | 8     | 1,613      | The first skyscraper and the first landmarks                                                         |
@@ -43,7 +43,7 @@ When a comet flies over, all of it counts double. It is in the calendar (key **K
 
 ## How the goals work
 
-There are 39, always one at a time, and they come in an order that slowly introduces you to everything: grass, land, shack, railway, crossing, fish, bridge, first car, trade, landmark. Two things are worth knowing.
+There are over 40, always one at a time, and they come in an order that slowly introduces you to everything: grass, stall, roof, two stops, railway, crossing, fish, bridge, first car, trade, landmark. A yellow arrow looks after the first few. Two things are worth knowing.
 
 **Work done early counts.** If you have already laid 25 tiles of track when that goal arrives, it ticks itself off and pays. Nobody makes you do it again.
 

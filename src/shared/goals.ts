@@ -1,5 +1,6 @@
 import {BUILDINGS} from './catalog/buildings.ts'
 import {GARMENT_LIST} from './catalog/ubrania.ts'
+import type {Rodzina} from './misje.ts'
 
 /** Liczniki gracza. Cele i tytuły patrzą tylko na nie, więc nowy cel to jeden wiersz niżej. */
 export type Stat =
@@ -53,6 +54,8 @@ export type Stat =
   | 'plywanie'
   | 'czynsz'
   | 'wiezowce'
+  | 'misje'
+  | `misje:${Rodzina}`
   /** Sprzedaż znalezisk w kramie */
   | 'skup'
   /** Kupione spodnie */
@@ -92,8 +95,8 @@ export const GOALS: readonly Goal[] = [
     text: 'Pozbieraj, co leży',
     hint: 'Kieszenie są puste, a w trawie coś świeci. Podejdź i podnieś.',
     stat: 'znaleziska',
-    count: 8,
-    reward: 15,
+    count: 5,
+    reward: 40,
     spot: 'znalezisko'
   },
   {
@@ -102,7 +105,7 @@ export const GOALS: readonly Goal[] = [
     hint: 'Kram stoi we wsi i skupuje wszystko. Muchomory też.',
     stat: 'skup',
     count: 1,
-    reward: 40,
+    reward: 70,
     spot: 'kram'
   },
   ...(SELLS_TROUSERS
@@ -124,7 +127,7 @@ export const GOALS: readonly Goal[] = [
     hint: 'Byle jaki, byle własny: lokator zapłaci czynsz. Ziemia dolicza się sama.',
     stat: 'budynki',
     count: 1,
-    reward: 100,
+    reward: 50,
     spot: 'dzialka'
   },
   {
@@ -133,7 +136,7 @@ export const GOALS: readonly Goal[] = [
     hint: 'Ktoś się wprowadzi i zapłaci. Wpada sam, co chwilę.',
     stat: 'czynsz',
     count: 1,
-    reward: 80
+    reward: 40
   },
   {
     id: 'przystanek',
@@ -141,7 +144,7 @@ export const GOALS: readonly Goal[] = [
     hint: 'Przyjdą na niego ludzie z domów w kółku. Strzałka zna dobre miejsce.',
     stat: 'stacje',
     count: 1,
-    reward: 100,
+    reward: 60,
     spot: 'przystanek'
   },
   {
@@ -150,7 +153,7 @@ export const GOALS: readonly Goal[] = [
     hint: 'Za róg każdy dojdzie pieszo, a do sąsiadów już pojedzie.',
     stat: 'pary',
     count: 1,
-    reward: 100,
+    reward: 60,
     spot: 'przystanek',
     grant: true
   },
@@ -160,7 +163,7 @@ export const GOALS: readonly Goal[] = [
     hint: 'Od drugiego przystanku w stronę pierwszego. Strzałka idzie przodem.',
     stat: 'tory',
     count: 25,
-    reward: 100,
+    reward: 200,
     spot: 'tor'
   },
   {

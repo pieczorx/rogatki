@@ -2,6 +2,7 @@ import type {StampId} from '../shared/album.ts'
 import type {Action, ActionResult} from '../shared/protocol.ts'
 import {photograph} from './do/album.ts'
 import {doAutos} from './do/auta.ts'
+import {doBody} from './do/cialo.ts'
 import {doBuildings} from './do/budynki.ts'
 import * as build from './do/build.ts'
 import * as fishing from './do/fishing.ts'
@@ -66,7 +67,8 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     doMisje,
     doKompas,
     doReklamy,
-    doUnions
+    doUnions,
+    doBody
   ]
   for (const run of doers) {
     const result = run(g, p, a)
@@ -132,6 +134,8 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
       return done(rail.hire(g, p, int(a.train), Array.isArray(a.stops) ? a.stops.map(int) : refuse('Brak stacji')))
     case 'zwolnij':
       return done(rail.fire(g, p, int(a.train)))
+    case 'zasieg':
+      return {ok: true, reach: rail.reach(g, p, int(a.train), Array.isArray(a.stops) ? a.stops.slice(0, 12).map(int) : [])}
     case 'pociagi':
       return {ok: true, trains: rail.listTrains(g, p)}
 

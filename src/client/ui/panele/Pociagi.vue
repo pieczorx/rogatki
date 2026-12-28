@@ -10,6 +10,7 @@ import Model from '../Model.vue'
 import {mojePociagi} from '../pamiec.ts'
 import {kwota, STATUS} from '../slowa.ts'
 import Wjazd from '../Wjazd.vue'
+import Zapelnienie from '../Zapelnienie.vue'
 
 const lista = ref<TrainSummary[] | null>(null)
 const blad = ref(false)
@@ -54,10 +55,12 @@ const klopoty = computed(() => rzedy.value.filter(t => STATUS[t.status].ton === 
             :title="tr('Pokaż: {nazwa}', {nazwa: t.name})"
             @click="actions.lookAt(t.x, t.y)"
           >
-            <Model :pojazd="vehicle(t.type)" :szer="122" :wys="54" przytnij />
+            <Model :pojazd="vehicle(t.type)" :ludzie="t.seats ? t.people / t.seats : 0" :szer="122" :wys="54" przytnij />
             <span class="nazwa">
               {{ t.name }}
               <small :class="STATUS[t.status].ton">{{ opis(t) }}</small>
+              <Zapelnienie v-if="t.cargo && !t.people" class="pelnia" :ile="t.cargo.amount" :miejsc="t.cargo.room" towar maly />
+              <Zapelnienie v-else-if="t.seats" class="pelnia" :ile="t.people" :miejsc="t.seats" maly />
             </span>
             <b class="liczba">{{ kwota(t.earned) }}</b>
           </button>
@@ -120,6 +123,10 @@ small {
   margin-top: 4px;
   color: var(--szary);
   font: 600 18px/1.05 var(--napis);
+}
+
+.pelnia {
+  margin-top: 6px;
 }
 
 small.dobrze {

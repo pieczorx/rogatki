@@ -22,6 +22,7 @@ import {tilesUnder} from '../sim/trains.ts'
 import type {Crossing, Player, Station} from '../types.ts'
 import {signalId} from '../world.ts'
 import {rename} from './nazwy.ts'
+import {sweepOzdoby} from './ozdoby.ts'
 import {pairUp, showLine} from './pierwsza.ts'
 import {needLand, takeLand} from './ziemia.ts'
 
@@ -69,6 +70,7 @@ function putTrack(g: Game, p: Player, layer: Layer, path: readonly Point[], chec
   }
   g.network.joined(layer, path)
   g.sendTiles(path)
+  sweepOzdoby(g, fresh)
   g.bump(p, 'tory', check.added)
   if (check.tunnels) g.bump(p, 'tunele')
   g.experience(p, check.added * 0.3)
@@ -169,13 +171,7 @@ function stationName(g: Game, x: number, y: number): string {
     distance(b.x, b.y, x, y) < distance(a.x, a.y, x, y) ? b : a
   )
   const side =
-    Math.abs(x - middle.x) > Math.abs(y - middle.y)
-      ? x > middle.x
-        ? 'Wschodnia'
-        : 'Zachodnia'
-      : y > middle.y
-        ? 'Południowa'
-        : 'Północna'
+    Math.abs(x - middle.x) > Math.abs(y - middle.y) ? (x > middle.x ? 'Wschodnia' : 'Zachodnia') : y > middle.y ? 'Południowa' : 'Północna'
   const options = [name, `${name} Główna`, `${name} ${side}`, `${name} Osiedle`, `${name} Rogatki`]
   return options.find(one => !taken.has(one)) ?? `${name} ${taken.size + 1}`
 }
@@ -221,6 +217,7 @@ export function buildStation(g: Game, p: Player, layer: Layer, x: number, y: num
   w.addStation(s)
   stirStops(g, x, y)
   g.out.chunk(chunkAt(x, y), 'stacja', g.stationInfo(s))
+  sweepOzdoby(g, [{x: x + DX[side!], y: y + DY[side!]}])
   g.bump(p, 'stacje')
   g.experience(p, 5)
   pairUp(g, p)

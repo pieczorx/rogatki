@@ -8,6 +8,8 @@ const p = (d: string): string => `<path fill-rule="evenodd" d="${d}"/>`
 const o = (x: number, y: number, r: number): string => `M${x - r} ${y}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0z`
 
 export const IKONY = {
+  misja: p(`M8.800 1.500h6.400l-1.300 13h-3.800z${o(12, 19.300, 2.900)}`),
+
   // --- Narzędzia ---
   tory: k('M9 2 4.5 22M15 2l4.5 20', 2.4) + p('M7 5h10v2H7zM6 9.500h12v2.200H6zM4.800 14.300h14.400v2.400H4.800zM3 19h18v2.600H3z'),
   stacja: p('M1.500 9.500 12 2.500l10.500 7V12H20v7h2.500v3h-21v-3H4v-7H1.500zM7 12v7h3.500v-4.500h3V19H17v-7z'),
@@ -86,6 +88,9 @@ export const IKONY = {
   krzyzowka: p('M9 1h6v8h8v6h-8v8H9v-8H1V9h8z'),
 
   // --- Znaki ---
+  zarowka: p(
+    'M12 1.500a7.300 7.300 0 0 0-4.300 13.200V17h8.600v-2.300A7.300 7.300 0 0 0 12 1.500zM8 18.400h8v1.900H8zM9.800 21.500h4.400v1.500H9.800z'
+  ),
   klodka: p(`M7 10V7a5 5 0 0 1 10 0v3h2.500v12h-15V10zM9.800 10h4.400V7a2.200 2.200 0 0 0-4.400 0z${o(12, 15.5, 1.7)}`),
   zamknij: k('M4 4l16 16M20 4 4 20', 3.6),
   olowek: p('M16 1.800 22.200 8 8.500 21.700l-7 .8.800-7zM16 6l-9 9 2 2 9-9z'),

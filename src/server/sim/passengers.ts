@@ -21,6 +21,7 @@ import type {Station, Town, Train} from '../types.ts'
 import {bonus, eventNow} from './events.ts'
 import {exchangeCargo} from './industry.ts'
 import {areaOf, pullOf, sourceOf} from './okolica.ts'
+import {effectOf} from './skutki.ts'
 import {welcomeArrivals} from './towns.ts'
 import {specOf, tilesUnder} from './trains.ts'
 import {sightseers, wanderlust, wonders} from './turysci.ts'
@@ -150,7 +151,7 @@ export function payOut(g: Game, t: Train, s: Station, gross: number): number {
   const owner = g.world.players.get(t.owner)
   if (!owner) return 0
   let net = gross * bonus(g, owner.id, s.town, specOf(t).lead.traction === 'para')
-  if (t.driver?.kind === 'maszynista') net *= 1 - DRIVER_SHARE
+  if (t.driver?.kind === 'maszynista') net *= 1 - DRIVER_SHARE * (1 - effectOf(g, 'maszynisci', s.x + 0.5, s.y + 0.5, t.owner))
   // Bez nadzoru większość jedzie na gapę
   if (!g.isOnline(t.owner)) net *= OFFLINE_SHARE
   const host = s.owner === t.owner ? undefined : g.world.players.get(s.owner)

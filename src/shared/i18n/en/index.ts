@@ -22,6 +22,7 @@ import banery from './banery.ts'
 import konta from './konta.ts'
 import reklamy from './reklamy.ts'
 import miasta from './miasta.ts'
+import pasazerowie from './pasazerowie.ts'
 
 /** Angielski słownik gry. Żarty są przerobione, a nie przełożone słowo w słowo. */
 export default {
@@ -47,5 +48,6 @@ export default {
   ...banery,
   ...konta,
   ...reklamy,
-  ...miasta
+  ...miasta,
+  ...pasazerowie
 } satisfies Dict

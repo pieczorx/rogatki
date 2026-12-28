@@ -141,6 +141,22 @@ watch([() => ui.panel, () => ui.tool, () => ui.drive, () => ui.chatOpen], () => 
   height: 46px;
 }
 
+/* Dwa przyciski w rzędzie mają razem szerokość mapki */
+.ciasno:not(.lezy) .skroty {
+  flex-flow: row nowrap;
+}
+
+.ciasno:not(.lezy) .kafel {
+  width: 45px;
+}
+
+.ciasno:not(.lezy) .menu {
+  top: 54px;
+  right: 0;
+  max-height: calc(100dvh - var(--gora) - 256px);
+  transform-origin: 100% 0;
+}
+
 .obok {
   position: fixed;
   z-index: 7;

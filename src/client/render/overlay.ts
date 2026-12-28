@@ -26,7 +26,7 @@ export interface Draft {
   }
   /** Małe metki z ceną */
   tags?: readonly {x: number; y: number; text: string}[]
-  ghost?: {key: string; shape: () => Shape; x: number; y: number; z?: number; turn: number; bad: boolean}
+  ghost?: {key: string; shape: () => Shape; x: number; y: number; z?: number; turn: number; bad: boolean; ring?: number}
   text?: {x: number; y: number; text: string; bad: boolean}
   ways?: {x: number; y: number; options: readonly Dir[]; chosen: Dir | null}[]
   /** Z tylu pól ludzie przyjdą na przystanek */
@@ -292,7 +292,8 @@ export class Overlay {
       // Mały dom zasłania własny obrys, więc znajduje się go po kręgach
       if (d.ghost && d.area.cells.length < 5)
         this.#rings(s, d.ghost.x, world.ground(d.ghost.x, d.ghost.y) + 0.1, d.ghost.y, 1.7, d.area.color)
-    } else if (d.ghost) this.#rings(s, d.ghost.x, world.ground(d.ghost.x, d.ghost.y) + 0.1, d.ghost.y, 1.5, d.ghost.bad ? BAD : OK)
+    } else if (d.ghost)
+      this.#rings(s, d.ghost.x, world.ground(d.ghost.x, d.ghost.y) + 0.1, d.ghost.y, d.ghost.ring ?? 1.5, d.ghost.bad ? BAD : OK)
     if (d.path) this.#path(s, d.path, tool)
     for (const w of d.ways ?? []) {
       for (const o of w.options) if (o !== w.chosen) this.#arrow(s, w.x, w.y, o, '#ffffff', 0.72)
