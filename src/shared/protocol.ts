@@ -8,7 +8,7 @@ import type {KoniecMisji, Misja, Rzecz} from './misje.ts'
 import type {WorldEvent} from './events.ts'
 import type {FindId} from './finds.ts'
 import type {FishId} from './fish.ts'
-import type {Dir} from './geo.ts'
+import type {Dir, Point} from './geo.ts'
 import type {Address} from './handel.ts'
 import type {Order} from './orders.ts'
 import type {Race} from './races.ts'
@@ -59,6 +59,8 @@ export interface PlayerInfo extends Profile {
   show?: string
   /** Co niesie w misji */
   niesie?: Rzecz
+  /** Nosi parasol, który otwiera się w deszczu */
+  parasol?: boolean
 }
 
 export interface CarInfo {
@@ -817,7 +819,7 @@ export type Effect =
   /** Gość wypadł z kuligu; `index` to które sanki od auta */
   | {t: 'zaspa'; auto: number; x: number; y: number; index: number}
   /** Ktoś użył rzeczy ze sklepu, a widzą to wszyscy obok */
-  | {t: 'uzyto'; player: number; item: string; x: number; y: number}
+  | {t: 'uzyto'; player: number; item: string; x: number; y: number; cel?: Point}
 export interface Toast {
   text: Msg
   tone: 'info' | 'dobrze' | 'zle'

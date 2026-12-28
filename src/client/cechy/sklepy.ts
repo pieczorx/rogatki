@@ -16,6 +16,7 @@ import {hasShape, itemShape, parcelShape} from '../render/models/rzeczy.ts'
 import {act, acted, openPanel, phone, type Prompt, ui} from '../state.ts'
 import {world} from '../world.ts'
 import type {NowaCecha} from './cecha.ts'
+import {POKAZY} from './zabawki.ts'
 
 /** Tak blisko drzwi pojawia się zaproszenie do środka */
 const DOOR = 2.4
@@ -140,8 +141,17 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
     if (Math.hypot(dx, dy) > 0.02) Object.assign(last, {x: self.x, y: self.y, angle: Math.atan2(dy, dx)})
     const power = perkOf(ui.me?.items ?? {}, 'swiatlo')
     if (!power || ui.me?.riding != null || ui.me?.auto != null || ui.me?.statek != null) return
+    const violet = ITEMS.get('latarka-uv')!.perk!.k === power
     const angle = ui.eyes ? -turned - Math.PI / 2 : last.angle
-    lamps.flash({x: self.x, z: self.y, r: 6 + power * 4, color: '#fff2cf', power: 1.2 + power * 0.5, angle, cone: 0.55})
+    lamps.flash({
+      x: self.x,
+      z: self.y,
+      r: 6 + power * 4,
+      color: violet ? '#b48aff' : '#fff2cf',
+      power: 1.2 + power * 0.5,
+      angle,
+      cone: 0.55
+    })
   }
 
   function used(e: Extract<Effect, {t: 'uzyto'}>): void {
@@ -213,7 +223,7 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
     },
 
     effect(e) {
-      if (e.t === 'uzyto') used(e)
+      if (e.t === 'uzyto' && !Object.hasOwn(POKAZY, e.item)) used(e)
       if (e.t !== 'kurier') return
       const h = world.ground(e.x, e.y)
       audio.at('pukanie', e.x, e.y)

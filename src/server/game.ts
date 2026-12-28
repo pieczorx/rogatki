@@ -1,12 +1,13 @@
 import {SOURCE} from '../shared/i18n/jezyki.ts'
 import {type Msg, msg, translate} from '../shared/i18n/tlumacz.ts'
-import {EXPLORE_REWARD, levelFor, OFFLINE_MS, PLOT, RUN_SPEED, SIGHT, START_MONEY, SWIM_SPEED} from '../shared/balance.ts'
+import {EXPLORE_REWARD, levelFor, OFFLINE_MS, PLOT, RUN_SPEED, SIGHT, START_MONEY} from '../shared/balance.ts'
 import {affordableWear, type Buffs, perkOf, traitOf, wardrobeOfAnimal} from '../shared/catalog/rzeczy.ts'
 import {CHAT_LENGTH, cleanName, type GearId, gearPace, isHuman} from '../shared/characters.ts'
 import {cleanCountry} from '../shared/kraje.ts'
 import {townTint} from '../shared/miasta.ts'
 import {decentName} from '../shared/slownictwo.ts'
 import {bodyOf, bodyPrice, CAVE_WEAR, cleanHuman, DEFAULT_HUMAN} from '../shared/ludzie.ts'
+import {landPace, swimPace} from '../shared/dzialanie.ts'
 import type {WorldEvent} from '../shared/events.ts'
 import {
   CHUNK,
@@ -413,10 +414,10 @@ export class Game {
     const p = s.player
     // Trafienie pomidorem klient liczy dokładnie, a serwer z zapasem, bo wieść o nim idzie przez sieć
     const wet = this.canSwim(x, y)
-    const fit = traitOf(p.items, s.buffs, 'bieg', this.time)
+    const fit = landPace(p.items, s.buffs, this.time)
     // Kawa i trampki pomagają nogom, a nie pływaniu
     const ride = this.#gearPace(p, x, y)
-    const legs = wet && this.canSwim(p.x, p.y) ? SWIM_SPEED : RUN_SPEED * ride * fit * krokOf(this, p, ride)
+    const legs = wet && this.canSwim(p.x, p.y) ? swimPace(p.items) : RUN_SPEED * ride * fit * krokOf(this, p, ride)
     const pace = legs * (s.slowUntil > this.time ? 0.8 : 1)
     s.stride = Math.min(pace * 1.5, s.stride + ((this.time - s.strideAt) / 1000) * pace * 1.15)
     s.strideAt = this.time
@@ -931,6 +932,7 @@ export class Game {
       ...(title && {title}),
       ...(p.show && {show: p.show}),
       ...(rzecz && {niesie: rzecz}),
+      ...(p.items['parasol-groszki'] && {parasol: true}),
       ...(p.gear && riding === null && {gear: p.gear}),
       ...(activity && {activity})
     }

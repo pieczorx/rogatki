@@ -56,7 +56,22 @@ const MARKIZY: Record<string, string> = {
   zegarmistrz: '#2b2f45',
   'dom-mody': '#2b2f45',
   delikatesy: '#4a2f52',
-  'poczta-paczki': '#e0a21c'
+  'poczta-paczki': '#e0a21c',
+  paczkarnia: '#ef8a3a',
+  rozek: '#e58aa4',
+  kwiaciarnia: '#45a772',
+  ogrodniczy: '#45a772',
+  pasieka: '#e0a21c',
+  lemoniada: '#e0a21c',
+  wrozka: '#6a4aa8',
+  dyskoteka: '#6a4aa8',
+  sushi: '#2b2f45',
+  bank: '#2b2f45',
+  kasyno: '#8c3f5a',
+  winiarnia: '#8c3f5a',
+  serwistel: '#3f78c4',
+  biuropodrozy: '#2f9aa0',
+  kosmodrom: '#3f78c4'
 }
 
 const polka = computed(() => (sklep.value?.items ?? []).flatMap(({id, price}) => (ITEMS.has(id) ? [{...ITEMS.get(id)!, price}] : [])))
@@ -213,6 +228,7 @@ const uzyj = (): void => void act({t: 'uzyj', item: wybrane.value!})
             <button v-else-if="rzecz.show" type="button" class="guzik pelny" data-start @click="uzyj">
               {{ ui.me?.show === rzecz.id ? tr('Schowaj') : tr('Pokaż wszystkim') }}
             </button>
+            <button v-else-if="usable(rzecz)" type="button" class="guzik pelny" data-start @click="uzyj">{{ tr('Użyj') }}</button>
           </div>
           <template v-else>
             <Bilet :opis="tr('Kup')" :cena="rzecz.price" :poziom="rzecz.level" :czeka="zajete" data-start @kup="kup" />
