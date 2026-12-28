@@ -10,9 +10,13 @@ import * as orders from './do/orders.ts'
 import * as race from './do/race.ts'
 import * as rail from './do/rail.ts'
 import {doRoads} from './do/drogi.ts'
+import {doKompas} from './do/kompas.ts'
+import {doMisje} from './do/misje.ts'
 import {doBridges} from './do/mosty.ts'
+import {doOzdoby} from './do/ozdoby.ts'
 import {doSignals} from './do/semafory.ts'
 import {doShops} from './do/sklepy.ts'
+import {doStatki} from './do/statki.ts'
 import {doPhone} from './do/telefon.ts'
 import * as town from './do/town.ts'
 import {type Doer, int, layer, text, tile, tiles} from './do/wejscie.ts'
@@ -46,7 +50,7 @@ let doers: readonly Doer[] | null = null
 
 export function act(g: Game, p: Player, a: Action): ActionResult {
   if (DRY_HANDS.has(a.t) && p.riding === null && g.canSwim(p.x, p.y)) refuse('Najpierw na brzeg. Plany już zamokły.')
-  doers ??= [doLand, doBuildings, doRoads, doBridges, doSignals, doAutos, doShops, doPhone]
+  doers ??= [doLand, doBuildings, doRoads, doBridges, doSignals, doAutos, doShops, doPhone, doStatki, doOzdoby, doMisje, doKompas]
   for (const run of doers) {
     const result = run(g, p, a)
     if (result) return result

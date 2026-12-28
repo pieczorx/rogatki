@@ -20,6 +20,7 @@ import {
   type Me,
   type PlayerInfo,
   type Profile,
+  type StatekInfo,
   type StationInfo,
   TICK_MS,
   type Toast,
@@ -33,9 +34,11 @@ import {frozenIn, standable, swimmable} from '../shared/seasons.ts'
 import {WireWriter} from '../shared/wire.ts'
 import {isWater} from '../shared/worldgen.ts'
 import {act} from './actions.ts'
+import {accountOf} from './konta.ts'
 import {leaveAuto, stepPicks} from './do/auta.ts'
 import {type Cast, cutLine, stepFishing} from './do/fishing.ts'
 import {bridgeInfo, strainBridge} from './do/mosty.ts'
+import {leaveStatek, steerStatek} from './do/statki.ts'
 import {spawnVillage} from './do/town.ts'
 import {landOf, parcelInfo} from './do/ziemia.ts'
 import {awardTitles, stepGears} from './do/fun.ts'
@@ -47,12 +50,15 @@ import {honk, stepCrossings} from './sim/crossings.ts'
 import {eventNow, stepEvents} from './sim/events.ts'
 import {stepIndustry} from './sim/industry.ts'
 import {stepDeliveries} from './sim/kurier.ts'
+import {stepMisje} from './sim/misje.ts'
 import {Network} from './sim/network.ts'
 import {exchange, spawnPassengers} from './sim/passengers.ts'
 import {stepSwim, swim} from './sim/plywanie.ts'
+import {stepPogoda} from './sim/pogoda.ts'
 import {stepPolice} from './sim/policja.ts'
 import {type Climate, climateAt, shore, stepSeasons} from './sim/seasons.ts'
 import {signalInfo, stepSignals} from './sim/semafory.ts'
+import {stepStatki} from './sim/statki.ts'
 import {Occupancy} from './sim/zajetosc.ts'
 import {stepTowns} from './sim/towns.ts'
 import {specOf, stepTrain} from './sim/trains.ts'
@@ -65,6 +71,7 @@ import {
   freshHobby,
   type Outbox,
   type Player,
+  type Statek,
   type Station,
   type Town,
   type Train
@@ -135,6 +142,8 @@ export class Game {
   /** Auta, które ruszyły się w tym takcie, i te, w których zmieniło się coś innego */
   readonly autosMoved = new Set<Auto>()
   readonly autosChanged = new Set<Auto>()
+  readonly statkiMoved = new Set<Statek>()
+  readonly statkiChanged = new Set<Statek>()
   readonly stationsChanged = new Set<Station>()
   readonly townsChanged = new Set<Town>()
   readonly clock: () => number
@@ -204,6 +213,7 @@ export class Game {
         explored: [],
         riding: null,
         auto: null,
+        statek: null,
         wanted: null,
         seen: this.time,
         ...freshHobby()
@@ -267,6 +277,7 @@ export class Game {
     const {player} = session
     if (player.riding !== null) this.stepOff(player)
     if (player.auto !== null) leaveAuto(this, player)
+    if (player.statek !== null) leaveStatek(this, player)
     this.casts.delete(id)
     if (session.stowed) player.gear ??= session.stowed
     this.swimmers.delete(session)
@@ -356,7 +367,8 @@ export class Game {
 
   walk(id: number, x: number, y: number, run: boolean): void {
     const s = this.sessions.get(id)
-    if (!s || s.player.riding !== null || s.player.auto !== null || !Number.isFinite(x) || !Number.isFinite(y)) return
+    if (!s || s.player.riding !== null || s.player.auto !== null || s.player.statek !== null || !Number.isFinite(x) || !Number.isFinite(y))
+      return
     const p = s.player
     // Trafienie pomidorem klient liczy dokładnie, a serwer z zapasem, bo wieść o nim idzie przez sieć
     const wet = this.canSwim(x, y)
@@ -474,7 +486,9 @@ export class Game {
 
   steer(id: number, x: number, y: number, angle: number, v: number): void {
     const p = this.sessions.get(id)?.player
-    if (p && p.auto !== null && [x, y, angle, v].every(Number.isFinite)) steerAuto(this, p, x, y, angle, v)
+    if (!p || ![x, y, angle, v].every(Number.isFinite)) return
+    if (p.auto !== null) steerAuto(this, p, x, y, angle, v)
+    else if (p.statek !== null) steerStatek(this, p, x, y, angle, v)
   }
 
   honk(id: number): void {
@@ -602,6 +616,7 @@ export class Game {
     stepSignals(this)
     for (const t of this.world.trains.values()) stepTrain(this, t, dt)
     stepAutos(this, dt)
+    stepStatki(this, dt)
     if (this.tick % 5 === 0) stepPicks(this)
     stepAccidents(this)
     if (this.tick % 3 === 0) for (const t of this.world.trains.values()) exchange(this, t, dt * 3)
@@ -622,6 +637,8 @@ export class Game {
       stepRent(this, 1)
       stepPolice(this)
       stepDeliveries(this)
+      stepMisje(this)
+      stepPogoda(this)
     }
     this.#flush()
   }
@@ -646,6 +663,8 @@ export class Game {
       this.trainsChanged.clear()
       for (const a of this.autosChanged) this.out.chunk(chunkAt(a.x, a.y), 'auta', [this.autoInfo(a)])
       this.autosChanged.clear()
+      for (const s of this.statkiChanged) this.out.chunk(chunkAt(s.x, s.y), 'statki', [this.statekInfo(s)])
+      this.statkiChanged.clear()
     }
     if (this.tick % 10 === 0) {
       for (const s of this.stationsChanged) this.out.chunk(chunkAt(s.x, s.y), 'stacja', this.stationInfo(s))
@@ -690,6 +709,8 @@ export class Game {
     this.motionChanged.clear()
     for (const a of this.autosMoved) this.#writer(chunkAt(a.x, a.y)).auto(a)
     this.autosMoved.clear()
+    for (const s of this.statkiMoved) this.#writer(chunkAt(s.x, s.y)).statek(s)
+    this.statkiMoved.clear()
   }
 
   #writer(key: number): WireWriter {
@@ -762,6 +783,10 @@ export class Game {
       unread,
       wardrobe,
       wanted,
+      statek: p.statek,
+      misje: p.misje,
+      kompas: p.kompas,
+      konto: accountOf(this, p),
       phone: (items.telefon ?? 0) > 0,
       income: Math.round(totalIncome(this, id)),
       ...landOf(this, p),
@@ -785,6 +810,7 @@ export class Game {
       y,
       riding,
       ...(p.auto !== null && {auto: p.auto}),
+      ...(p.statek !== null && {statek: p.statek}),
       ...(title && {title}),
       ...(p.show && {show: p.show}),
       ...(p.gear && riding === null && {gear: p.gear}),
@@ -851,6 +877,25 @@ export class Game {
     return {id, type, color, plate, owner, ownerName, x, y, angle, driver, fuel, ...(siren && {siren}), ...(alarm && {alarm})}
   }
 
+  statekInfo(s: Statek): StatekInfo {
+    const {id, type, name, color, owner, x, y, angle, helm, fuel, sail, hauled} = s
+    return {
+      id,
+      type,
+      name,
+      color,
+      owner,
+      ownerName: this.nameOf(owner),
+      x,
+      y,
+      angle,
+      helm,
+      fuel,
+      sail,
+      ...(hauled && {hauled: hauled.until})
+    }
+  }
+
   crossingInfo(c: Crossing): CrossingInfo {
     return {...c}
   }
@@ -883,6 +928,8 @@ export class Game {
       bridges: w.bridgesIn(key).map(bridgeInfo),
       signals: [...w.signalGrid.in(key)].map(id => signalInfo(w.signals.get(id)!)),
       autos: [...w.autoGrid.in(key)].map(id => this.autoInfo(w.autos.get(id)!)),
+      statki: [...w.statekGrid.in(key)].map(id => this.statekInfo(w.statki.get(id)!)),
+      ozdoby: [...w.ozdobaGrid.in(key)].map(id => w.ozdoby.get(id)!),
       buildings: [...w.buildingGrid.in(key)].map(id => this.buildingInfo(w.buildings.get(id)!)),
       stations: [...w.stationGrid.in(key)].map(id => this.stationInfo(w.stations.get(id)!)),
       crossings: [...w.crossingGrid.in(key)].map(id => this.crossingInfo(w.crossings.get(id)!)),
@@ -924,7 +971,7 @@ export class Game {
     this.out.chunk(chunkAt(p.x, p.y), 'gracze', [this.playerInfo(p)])
   }
 
-  who(id: number, players: number[], trains: number[], autos: number[]): void {
+  who(id: number, players: number[], trains: number[], autos: number[], statki: number[]): void {
     const p = players.slice(0, 200).flatMap(n => (this.sessions.has(n) ? [this.playerInfo(this.world.players.get(n)!)] : []))
     const t = trains.slice(0, 200).flatMap(n => (this.world.trains.has(n) ? [this.world.trains.get(n)!] : []))
     if (p.length) this.out.player(id, 'gracze', p)
@@ -937,6 +984,8 @@ export class Game {
     for (const train of t) this.motionChanged.add(train)
     const a = autos.slice(0, 200).flatMap(n => (this.world.autos.has(n) ? [this.autoInfo(this.world.autos.get(n)!)] : []))
     if (a.length) this.out.player(id, 'auta', a)
+    const s = statki.slice(0, 200).flatMap(n => (this.world.statki.has(n) ? [this.statekInfo(this.world.statki.get(n)!)] : []))
+    if (s.length) this.out.player(id, 'statki', s)
   }
 
   mapOf(id: number, chunks: number[]): [number, Uint8Array][] {

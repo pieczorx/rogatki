@@ -40,6 +40,7 @@ export function carryOver(old: Player): Player {
     explored: [],
     riding: null,
     auto: null,
+    statek: null,
     wanted: null
   }
 }

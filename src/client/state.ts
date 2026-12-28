@@ -46,6 +46,22 @@ export type Panel =
   /** `with` otwiera od razu rozmowę ze znajomym */
   | {kind: 'telefon'; with?: number}
   | {kind: 'plecak'}
+  /** Półka z lampami, ławkami i tabliczkami, a `ozdoba` to jedna postawiona */
+  | {kind: 'ozdoby'}
+  | {kind: 'ozdoba'; id: number}
+  /** Baner z własną grafiką */
+  | {kind: 'baner'; id: number}
+  /** Statki na sprzedaż: `id` to budynek stoczni */
+  | {kind: 'stocznia'; id: number}
+  | {kind: 'statek'; id: number}
+  | {kind: 'statki'}
+  | {kind: 'misje'}
+  /** Logowanie i zakładanie konta */
+  | {kind: 'konto'}
+  /** Wyłączenie reklam za prawdziwe pieniądze */
+  | {kind: 'reklamy'}
+  /** Sklep z ubraniami i przymierzalnia: `id` budynku */
+  | {kind: 'butik'; id: number}
   | {kind: 'drogi'}
   /** `span`: rzeka, na której utknęła trasa, `back`: narzędzie, które po zbudowaniu mostu wraca do ręki */
   | {kind: 'mosty'; span?: Span; who?: Carry; back?: BuildTool}
@@ -63,6 +79,7 @@ export type BuildTool =
   | {kind: 'dzialka'}
   | {kind: 'burz'}
   | {kind: 'budynek'; type: string; turn?: number}
+  | {kind: 'ozdoba'; type: string; color?: string; text?: string}
   | {kind: 'miasto'}
   | {kind: 'krowa'}
 
@@ -164,7 +181,8 @@ export const phone = reactive({
 })
 
 /** Co ma przód i tył, to da się obrócić */
-export const turnable = (tool: BuildTool | null): boolean => tool?.kind === 'semafor' || tool?.kind === 'most' || tool?.kind === 'budynek'
+export const turnable = (tool: BuildTool | null): boolean =>
+  tool?.kind === 'semafor' || tool?.kind === 'most' || tool?.kind === 'budynek' || tool?.kind === 'ozdoba'
 
 /** Którędy patrzy semafor pod wskaźnikiem; zmienia go obrót */
 export const facing = reactive({dir: 0 as Dir, turn: 0})

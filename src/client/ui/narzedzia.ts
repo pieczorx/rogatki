@@ -1,5 +1,6 @@
 import {canUse, COW_COST, FOUND_COST, stationCost, type Tool, TOOL_LEVEL} from '../../shared/balance.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
+import {ozdobaType} from '../../shared/catalog/ozdoby.ts'
 import {bridgeType} from '../../shared/catalog/mosty.ts'
 import {GOODS} from '../../shared/catalog/types.ts'
 import {roadType} from '../../shared/drogi.ts'
@@ -45,6 +46,7 @@ export function wybrane(): string | null {
   const t = ui.tool
   if (!t) return ui.panel ? (NARZEDZIA.find(n => n.panel?.kind === ui.panel!.kind)?.id ?? null) : null
   if (t.kind === 'budynek') return 'budynki'
+  if (t.kind === 'ozdoba') return 'ozdoby'
 
   if ((t.kind === 'tor' || t.kind === 'stacja') && t.layer === 'tram') return 'tramwaj'
   return t.kind === 'tor' ? 'tory' : t.kind
@@ -108,6 +110,10 @@ export function opisNarzedzia(t: BuildTool): Opis {
     case 'miasto':
       return {nazwa: tr('Nowe miasto'), ikona: 'miasto', krok: tr('Wskaż miejsce na rynek, z dala od wsi'), cena: FOUND_COST}
 
+    case 'ozdoba': {
+      const o = ozdobaType(t.type)
+      return {nazwa: tr(o.name), ikona: 'budynki', krok: tr('Wskaż miejsce'), cena: o.price}
+    }
     case 'budynek': {
       const b = buildingType(t.type)
       const krok = b.deposit

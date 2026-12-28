@@ -33,7 +33,12 @@ export const POLKI: Partial<Record<BuildingGroup, readonly Polka[]>> = {
     usluga(tr('Handel'), 'handel'),
     usluga(tr('Urzędy'), 'urzedy'),
     usluga(tr('Rozrywka'), 'rozrywka'),
-    usluga(tr('Technika'), 'technika')
+    usluga(tr('Technika'), 'technika'),
+    usluga(tr('Nauka'), 'nauka'),
+    usluga(tr('Zdrowie'), 'zdrowie'),
+    usluga(tr('Moda'), 'moda'),
+    usluga(tr('Motoryzacja'), 'motoryzacja'),
+    usluga(tr('Port'), 'port')
   ],
   cud: [
     {nazwa: tr('Polska'), ma: b => polska.has(b.id)},

@@ -14,9 +14,11 @@ import type {
   CrossingInfo,
   Effect,
   ObstacleInfo,
+  OzdobaInfo,
   ParcelInfo,
   PlayerInfo,
   SignalInfo,
+  StatekInfo,
   StationInfo,
   TownInfo,
   TrainInfo
@@ -73,6 +75,11 @@ export interface ParkedAuto {
   v: number
 }
 
+/** Statek na wodzie; pola jak w `ParkedAuto` */
+export interface Boat extends Omit<ParkedAuto, 'info'> {
+  info: StatekInfo
+}
+
 interface WorldEvents {
   chunk: (chunk: ClientChunk) => void
   'chunk-gone': (key: number) => void
@@ -99,6 +106,10 @@ interface WorldEvents {
   'signal-gone': (signal: SignalInfo) => void
   auto: (auto: ParkedAuto) => void
   'auto-gone': (id: number) => void
+  statek: (boat: Boat) => void
+  'statek-gone': (id: number) => void
+  ozdoba: (ozdoba: OzdobaInfo) => void
+  'ozdoba-gone': (ozdoba: OzdobaInfo) => void
   /** Serwer postawił gracza gdzie indziej, niż pokazuje klient */
   moved: (x: number, y: number) => void
 }
@@ -127,6 +138,8 @@ export class ClientWorld implements TileView, LandView {
   /** Klucz: pole razy 8 plus kierunek */
   readonly signals = new Map<number, SignalInfo>()
   readonly autos = new Map<number, ParkedAuto>()
+  readonly statki = new Map<number, Boat>()
+  readonly ozdoby = new Map<number, OzdobaInfo>()
   readonly #bridgeAt = new Map<number, number>()
   /** Pole brzegu -> most, który się na nim opiera */
   readonly #bankOf = new Map<number, number>()
@@ -162,6 +175,7 @@ export class ClientWorld implements TileView, LandView {
     for (const id of this.trains.keys()) this.removeTrain(id)
     this.towns.clear()
     for (const id of this.autos.keys()) this.removeAuto(id)
+    for (const id of this.statki.keys()) this.removeStatek(id)
     this.plots.clear()
     this.parcels.clear()
     this.explored.clear()
@@ -217,6 +231,8 @@ export class ClientWorld implements TileView, LandView {
     for (const b of info.bridges) this.emit('bridge', b)
     for (const s of info.signals) this.emit('signal', s)
     this.putAutos(info.autos)
+    this.putStatki(info.statki)
+    this.putOzdoby(info.ozdoby)
     this.putTrains(info.trains)
     this.putPlayers(info.players)
   }
@@ -232,6 +248,7 @@ export class ClientWorld implements TileView, LandView {
     for (const c of this.chunks.values()) if (Math.abs(c.cx - cx) > VIEW || Math.abs(c.cy - cy) > VIEW) this.#drop(c.key)
     for (const w of this.players.values()) if (far(w.tx, w.ty)) this.removePlayer(w.info.id)
     for (const a of this.autos.values()) if (far(a.tx, a.ty)) this.removeAuto(a.info.id)
+    for (const s of this.statki.values()) if (far(s.tx, s.ty)) this.removeStatek(s.info.id)
     for (const t of this.moving.values()) {
       const {x: hx, y: hy} = headOf(t.motion)
       if (far(hx, hy)) this.removeTrain(t.id)
@@ -247,6 +264,7 @@ export class ClientWorld implements TileView, LandView {
       this.#loseStation(s)
       this.emit('station-gone', s)
     }
+    for (const o of this.ozdoby.values()) if (inside(o.x, o.y)) this.removeOzdoba(o.id)
     for (const p of this.parcels.keys()) {
       const o = plotCorner(p)
       if (inside(o.x, o.y)) this.parcels.delete(p)
@@ -626,6 +644,38 @@ export class ClientWorld implements TileView, LandView {
 
   removeAuto(id: number): void {
     if (this.autos.delete(id)) this.emit('auto-gone', id)
+  }
+
+  // --- Statki i ozdoby ---
+
+  putStatki(statki: StatekInfo[]): void {
+    for (const info of statki) {
+      const {id, x, y, angle} = info
+      const s: Boat = this.statki.get(id) ?? {info, x, y, angle, tx: x, ty: y, tangle: angle, v: 0}
+      s.info = info
+      if (Math.hypot(x - s.x, y - s.y) > 6) Object.assign(s, {x, y, angle})
+      Object.assign(s, {tx: x, ty: y, tangle: angle})
+      this.statki.set(id, s)
+      this.emit('statek', s)
+    }
+  }
+
+  removeStatek(id: number): void {
+    if (this.statki.delete(id)) this.emit('statek-gone', id)
+  }
+
+  putOzdoby(ozdoby: OzdobaInfo[]): void {
+    for (const o of ozdoby) {
+      this.ozdoby.set(o.id, o)
+      this.emit('ozdoba', o)
+    }
+  }
+
+  removeOzdoba(id: number): void {
+    const o = this.ozdoby.get(id)
+    if (!o) return
+    this.ozdoby.delete(id)
+    this.emit('ozdoba-gone', o)
   }
 
   // --- Pociągi i ludzie ---

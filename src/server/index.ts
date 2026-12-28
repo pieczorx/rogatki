@@ -1,6 +1,7 @@
 import {createServer} from 'node:http'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
+import {api} from './api/index.ts'
 import {Hub} from './hub.ts'
 import {Store} from './store.ts'
 import {inserts, siteApi} from './strona.ts'
@@ -26,6 +27,7 @@ const http = createServer((req, res) => {
     if (req.url.includes('od-nowa')) hub.resetLoad()
     return
   }
+  if (api(req, res, () => hub.game)) return
   if (siteApi(req, res, () => hub.game)) return
   void page(req, res)
 })

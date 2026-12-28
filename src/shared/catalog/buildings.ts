@@ -3,8 +3,14 @@ import {CHATY} from './budynki/chaty.ts'
 import {CUDA} from './budynki/cuda.ts'
 import {CUDA_SWIATA} from './budynki/cuda-swiata.ts'
 import {DOMY} from './budynki/domy.ts'
+import {MODA} from './budynki/moda.ts'
+import {NOWE_DOMY} from './budynki/nowe-domy.ts'
 import {PALIWA} from './budynki/paliwa.ts'
+import {PORTY} from './budynki/porty.ts'
+import {PUBLICZNE} from './budynki/publiczne.ts'
+import {SALONY} from './budynki/salony.ts'
 import {SKLEPY} from './budynki/sklepy.ts'
+import {USLUGI} from './budynki/uslugi.ts'
 import {WIEZOWCE} from './budynki/wiezowce.ts'
 import type {Fuel} from './auta.ts'
 import type {Goods} from './types.ts'
@@ -12,7 +18,7 @@ import type {Goods} from './types.ts'
 export type BuildingGroup = 'dom' | 'wiezowiec' | 'cud' | 'sklep' | 'uslugi' | 'fabryka' | 'kurort' | 'wydobycie' | 'paliwo'
 
 /** Usług jest kilkadziesiąt, więc w panelu leżą na osobnych półkach */
-export type Shelf = 'handel' | 'urzedy' | 'rozrywka' | 'technika'
+export type Shelf = 'handel' | 'urzedy' | 'nauka' | 'zdrowie' | 'rozrywka' | 'technika' | 'moda' | 'motoryzacja' | 'port'
 
 export interface BuildingType {
   id: string
@@ -958,6 +964,12 @@ export const BUILDING_LIST: readonly BuildingType[] = [
   ...CUDA_SWIATA,
   ...SKLEPY,
   ...PALIWA,
+  ...NOWE_DOMY,
+  ...PUBLICZNE,
+  ...USLUGI,
+  ...MODA,
+  ...SALONY,
+  ...PORTY,
   ...LIST
 ]
 export const BUILDINGS: ReadonlyMap<string, BuildingType> = new Map(BUILDING_LIST.map(b => [b.id, b]))

@@ -2,7 +2,23 @@ import {mkdirSync} from 'node:fs'
 import {dirname} from 'node:path'
 import {DatabaseSync, type StatementSync} from 'node:sqlite'
 
-export type Kind = 'gracz' | 'miasto' | 'budynek' | 'stacja' | 'pociag' | 'przejazd' | 'dzialka' | 'most' | 'semafor' | 'auto' | 'przesylka'
+export type Kind =
+  | 'gracz'
+  | 'miasto'
+  | 'budynek'
+  | 'stacja'
+  | 'pociag'
+  | 'przejazd'
+  | 'dzialka'
+  | 'most'
+  | 'semafor'
+  | 'auto'
+  | 'przesylka'
+  | 'statek'
+  | 'ozdoba'
+  | 'baner'
+  | 'konto'
+  | 'zakup'
 
 export interface Changes {
   meta: Record<string, string>

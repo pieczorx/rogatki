@@ -15,14 +15,16 @@ let socket: Socket<SocketEvents, ClientEvents> | null = null
 const unknownPlayers = new Set<number>()
 const unknownTrains = new Set<number>()
 const unknownAutos = new Set<number>()
+const unknownStatki = new Set<number>()
 let asking = 0
 
 /** Pyta o wszystkich nieznajomych naraz, żeby tłum na horyzoncie nie zamienił się w setkę pytań */
 function askWho(): void {
-  if (asking || (!unknownPlayers.size && !unknownTrains.size && !unknownAutos.size)) return
+  if (asking || (!unknownPlayers.size && !unknownTrains.size && !unknownAutos.size && !unknownStatki.size)) return
   asking = window.setTimeout(() => {
     asking = 0
-    socket?.emit('kto', [...unknownPlayers], [...unknownTrains], [...unknownAutos])
+    socket?.emit('kto', [...unknownPlayers], [...unknownTrains], [...unknownAutos], [...unknownStatki])
+    unknownStatki.clear()
     unknownAutos.clear()
     unknownPlayers.clear()
     unknownTrains.clear()
@@ -92,6 +94,10 @@ on('semafor', s => world.putSignal(s))
 on('bez-semafora', (x, y, dir) => world.removeSignal(x, y, dir))
 on('auta', autos => world.putAutos(autos))
 on('bez-auta', id => world.removeAuto(id))
+on('statki', statki => world.putStatki(statki))
+on('bez-statku', id => world.removeStatek(id))
+on('ozdoby', ozdoby => world.putOzdoby(ozdoby))
+on('bez-ozdoby', id => world.removeOzdoba(id))
 on('sms', (sms, from) => {
   phone.state?.sms.push(sms)
   phone.ring?.(sms, from)
@@ -116,6 +122,11 @@ function move(data: Uint8Array): void {
     const known = world.autos.get(a.id)
     if (known) Object.assign(known, {tx: a.x, ty: a.y, tangle: a.angle, v: a.v})
     else unknownAutos.add(a.id)
+  }
+  for (const s of steps.statki) {
+    const known = world.statki.get(s.id)
+    if (known) Object.assign(known, {tx: s.x, ty: s.y, tangle: s.angle, v: s.v})
+    else unknownStatki.add(s.id)
   }
   for (const t of steps.trains) updateTrain(t.id, t.motion)
   askWho()

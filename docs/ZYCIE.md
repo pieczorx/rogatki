@@ -1,0 +1,85 @@
+# Życie: ludzie, statki, światła, misje i konta
+
+Trzecia duża wersja gry. Tu jest napisane, **co ma być prawdą po scaleniu** i **kto za co odpowiada**. Zasady świata opisuje [WIELKI-SWIAT.md](WIELKI-SWIAT.md), wygląd [STYL.md](STYL.md), klienta [KLIENT.md](KLIENT.md), języki [JEZYKI.md](JEZYKI.md), stronę [STRONA.md](STRONA.md).
+
+Świat na serwerze już żyje. **Generator nie może zmienić ani jednego pola istniejącego terenu**, a zapisany gracz, budynek i auto muszą się wczytać. Nowe pole w zapisie dostaje wartość domyślną przy wczytaniu.
+
+## Człowiek i zwierzęta
+
+- Graczem jest **człowiek** (`HumanLook` w `shared/ludzie.ts`). Zwierzęta zostają mieszkańcami, maszynistami, policją i zleceniodawcami, i wyglądają tak jak dotąd.
+- `Look` to `AnimalLook | HumanLook`, a rozróżnia je `isHuman(look)`. Rysuje je ta sama `figureOf(look)`, na tych samych kościach.
+- Nowa osoba wygląda jak **jaskiniowiec**: skóra mamuta (`CAVE_WEAR`), bose stopy, 0 zł. Na ekranie startowym jest konfigurator **ciała**: gotowe postacie do wyboru, sylwetka, karnacja, twarz, włosy, kolor włosów, zarost. Ubrań tam nie ma, bo wszystko inne kupuje się w grze.
+- Kto miał zwierzę, przy wejściu wybiera człowieka, a kupione czapki, okulary i stroje dalej ma w szafie (krój `dawne`).
+- Ubranie to `Garment` z `shared/catalog/ubrania.ts`: **krój** (`CutId`, bryła z `render/chars/ubrania.ts`), kolory, nadruk (`render/chars/nadruki.ts`), marka, cena. Setki ubrań powstają z kilkudziesięciu krojów. `calosc` zdejmuje `tors` i `nogi` i odwrotnie.
+- Id ubrania ma przedrostek `u:` i jest zarazem id towaru w sklepie i wpisem w `Player.wardrobe`.
+- Marki to żarty słowne, które da się rozpoznać („Abibas”, „Majki”, „Luj Witą”). Znaki rysujemy własne: nigdy nie kopiujemy prawdziwego logo ani wzoru.
+
+## Drobiazgi (ozdoby)
+
+`Ozdoba` to mała rzecz w dowolnym miejscu pola: latarnia, świeca, lampka w zmiennym kolorze, ławka, tabliczka, baner. Katalog: `shared/catalog/ozdoby.ts`, model: `render/models/ozdoby/`, czynności: `server/do/ozdoby.ts`, obraz: `client/cechy/ozdoby.ts`, półka: panel `ozdoby`, edycja: panel `ozdoba`.
+
+- Stawia się na własnej działce albo na drodze przy własnej działce. Zabiera ją tylko właściciel i dostaje połowę ceny.
+- Światło idzie przez `lamps.put(klucz, …)` z `render/lamps.ts`. Kolor (`color`) właściciel zmienia za darmo.
+- `text` ma rodzaj z polem `text`, `image` rodzaj z polem `image`. Napis i grafikę widać z daleka i na telefonie.
+
+## Woda i statki
+
+- Na wodę patrzy `kind(x, y)`: rzeka, jezioro, morze i ocean są już w terenie. `StatekType.water` mówi, na czym statek pływa.
+- Po każdym **pomoście** się chodzi. Pytanie „czy da się stanąć na tym polu wody” ma jedno miejsce: `standable` w `shared/seasons.ts` z tym, co podają `world.walkable` i `Game.canStand`. Pomosty z krajobrazu liczy `shared/pomosty.ts` (`pierAt(gen, x, y)`), a budowane przez graczy dokładają się tam samo.
+- Statek kupuje się w **stoczni** (budynek z półki `port`, przy wodzie) i wodowany jest przy niej. Prowadzi go klient, a serwer sprawdza prędkość i wodę, tak jak przy autach (`kieruj` → `steerStatek`, ruch w `WireWriter.statek`).
+- `windAt(czas)` z `shared/wiatr.ts` to jeden wiatr dla całego świata: `angle` mówi, dokąd wieje, a `force` jak mocno.
+- **Przewóz**: statek na lawecie (`hauled`) nie pływa, a po czasie zależnym od drogi stoi pod wybranym pomostem albo stocznią. Płaci się za pole.
+- Titanic i spółka są w skali gry: długość najwyżej 14 pól.
+
+## Pojazdy
+
+Auta, hulajnogi, rowery, sanki i traktorki kupuje się w **salonach** (półka `motoryzacja`), a nie na stacji. Na stacji zostają pociągi i wagony. Każda wieś startowa ma w zasięgu spaceru skromny sklep z jednośladami i komis. Gminne sklepy dokłada `gen.shops`, a wsiom, które już stoją, brakujące dostawia serwer przy starcie.
+
+## Pogoda
+
+Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: przyczepność i widoczność aut, prędkość pieszych i jednośladów, czynsz i goście kurortów, popyt w sklepach (lody w upał, parasole w deszczu), zużycie paliwa, fale i wiatr na wodzie. Każdy skutek widać i da się go przeczytać w kalendarzu jednym zdaniem.
+
+## Misje
+
+`Misja` z `shared/misje.ts` wisi w `Me.misje`. Serwer sam proponuje je z okolicy gracza (koło o promieniu zależnym od poziomu), tylko takie, które da się tu zrobić. Krok ma miejsce na mapie i strzałkę. Zlecenia ze stacji (`orders.ts`) zostają, jak były.
+
+## Konta
+
+- Grać można bez konta. Gracza zna się po kluczu z przeglądarki (`secretKey()`), a w bazie leży jego skrót.
+- **Zalogować się = dopisać klucz tego urządzenia do konta.** `playersByKey` prowadzi wtedy wiele kluczy do jednej postaci, a reszta gry nic o kontach nie wie. Bez haseł: Google, Facebook albo kod wysłany mailem.
+- Kto ma postęp na dwóch postaciach, wybiera: połączyć albo wziąć jedną. Łączenie opisuje `server/konta.ts`.
+- Adres e-mail zna tylko serwer. Nie trafia do innych graczy, do dziennika ani do adresu strony.
+
+## Pieniądze prawdziwe
+
+- Kasa to **Stripe Checkout** (`server/api/kasa.ts`): przekierowanie na stronę Stripe i webhook z podpisem. Kart nie dotykamy. Zakup zapisujemy jako `zakup`, a potem `deliver` woła tego, kto zgłosił się przez `onPaid`.
+- Dwa produkty: `baner` i `bez-reklam`. Ceny stoją w jednym miejscu, `shared/ceny.ts`.
+- Bez kluczy (`server/klucze.ts`) przyciski się nie pokazują. Nic nie udaje, że działa.
+- Kupno za prawdziwe pieniądze nigdy nie daje przewagi w grze.
+
+## Reklamy
+
+- Reklama nigdy nie przerywa tego, co gracz robi. `przerwa('szlaban')` i inne chwile z `client/reklamy.ts` zgłasza ten, kto wie, że gracz i tak czeka: zamknięty szlaban, jazda pasażera, tankowanie, wypadek, laweta. O częstości decyduje moduł reklam.
+- Skrypty Google ładują się dopiero po zgodzie, a kto wyłączył reklamy, nie ładuje ich wcale.
+
+## Kto ma które pliki
+
+| Część | Pliki |
+|---|---|
+| `ruch` | znikająca postać, `shared/pomosty.ts`, `client/walk.ts`, `world.walkable`, `sim/plywanie.ts` |
+| `drobne` | współrzędne, nazwy wsi i stacji, `do/kompas.ts`, `cechy/kompas.ts` |
+| `ludzie` | `shared/ludzie.ts`, `render/chars/czlowiek*.ts`, `render/chars/ubrania.ts`, `ui/Start.vue`, `panele/Wyglad.vue`, `goals.ts` |
+| `ubrania` | `catalog/ubrania.ts`, `catalog/marki.ts`, `budynki/moda.ts`, `render/chars/nadruki.ts`, `panele/Butik.vue` |
+| `statki` | `do/statki.ts`, `sim/statki.ts`, `cechy/statki.ts`, `render/statki.ts`, panele `Stocznia`, `Statek`, `Statki` |
+| `flota` | `catalog/statki.ts`, `render/statki/`, `budynki/porty.ts` |
+| `salony` | `budynki/salony.ts`, `VILLAGE_SHOPS`, `panele/Salon.vue`, `panele/Garaz.vue` |
+| `swiatla` | ozdoby: katalog, modele, `do/ozdoby.ts`, `cechy/ozdoby.ts`, `plany/ozdoby.ts`, panele `Ozdoby`, `Ozdoba`, chodniki |
+| `publiczne` | `budynki/publiczne.ts` i modele |
+| `uslugi` | `budynki/uslugi.ts`, `budynki/nowe-domy.ts` i modele, nowe rzeczy w `catalog/rzeczy.ts` |
+| `misje` | `shared/misje.ts`, `do/misje.ts`, `sim/misje.ts`, `cechy/misje.ts`, `panele/Misje.vue` |
+| `pogoda` | `shared/skutki.ts`, `sim/pogoda.ts`, `shared/wiatr.ts`, `panele/Kalendarz.vue`, `ui/Zegar.vue` |
+| `kasa` | `api/kasa.ts`, `api/banery.ts`, `zakupy.ts`, `shared/ceny.ts`, `catalog/tablice.ts`, `panele/Baner.vue`, strona `/admin` |
+| `konta` | `api/konta.ts`, `konta.ts`, `panele/Konto.vue`, zachęta do konta |
+| `reklamy` | `client/reklamy.ts`, `panele/Reklamy.vue`, zgoda na reklamy, CSP w `www.ts` |
+
+Angielskie napisy każda część dopisuje do swojego pliku w `shared/i18n/en/`.

@@ -4,13 +4,23 @@ import {ui} from '../../state.ts'
 import type {Skrot} from '../skroty.ts'
 import Auta from './Auta.vue'
 import Auto from './Auto.vue'
+import Baner from './Baner.vue'
 import Budynek from './Budynek.vue'
+import Butik from './Butik.vue'
 import Drogi from './Drogi.vue'
 import Dzialka from './Dzialka.vue'
+import Konto from './Konto.vue'
 import Kram from './Kram.vue'
+import Misje from './Misje.vue'
 import Mosty from './Mosty.vue'
+import Ozdoba from './Ozdoba.vue'
+import Ozdoby from './Ozdoby.vue'
 import Plecak from './Plecak.vue'
+import Reklamy from './Reklamy.vue'
 import Salon from './Salon.vue'
+import Statek from './Statek.vue'
+import Statki from './Statki.vue'
+import Stocznia from './Stocznia.vue'
 import Telefon from './Telefon.vue'
 
 /** Panele ziemi, sklepów, aut i telefonu, do rozpakowania w PANELE w Interfejs.vue */
@@ -24,7 +34,17 @@ export const PANELE_NOWE = {
   telefon: Telefon,
   plecak: Plecak,
   drogi: Drogi,
-  mosty: Mosty
+  mosty: Mosty,
+  ozdoby: Ozdoby,
+  ozdoba: Ozdoba,
+  baner: Baner,
+  stocznia: Stocznia,
+  statek: Statek,
+  statki: Statki,
+  misje: Misje,
+  butik: Butik,
+  konto: Konto,
+  reklamy: Reklamy
 } satisfies Record<string, Component>
 
 export const skrotyNowe = (): Skrot[] => [

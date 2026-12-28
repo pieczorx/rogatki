@@ -16,7 +16,7 @@ export default defineConfig({
     strictPort: true,
     // Do zdjęć i testów: strona nie przeładowuje się w trakcie, gdy ktoś obok zmienia pliki
     ...(process.env.BEZ_HMR ? {hmr: false} : {}),
-    proxy: {'/socket.io': {target: SERVER, ws: true}, '/api': SERVER}
+    proxy: {'/socket.io': {target: SERVER, ws: true}, '/api': SERVER, '/banery': SERVER, '/admin': SERVER}
   },
   build: {
     outDir: 'dist/public',

@@ -37,10 +37,12 @@ import {
   type Delivery,
   freshHobby,
   type Obstacle,
+  type Ozdoba,
   type Parcel,
   type Player,
   type Signal,
   type Station,
+  type Statek,
   type Town,
   type Train
 } from './types.ts'
@@ -164,12 +166,16 @@ export class World implements TileView, LandView {
   readonly signals = new Map<number, Signal>()
   readonly autos = new Map<number, Auto>()
   readonly deliveries = new Map<number, Delivery>()
+  readonly statki = new Map<number, Statek>()
+  readonly ozdoby = new Map<number, Ozdoba>()
 
   readonly buildingGrid = new Grid()
   readonly stationGrid = new Grid()
   readonly crossingGrid = new Grid()
   readonly signalGrid = new Grid()
   readonly autoGrid = new Grid()
+  readonly statekGrid = new Grid()
+  readonly ozdobaGrid = new Grid()
   readonly townGrid = new Grid()
   readonly townBuildings = new Map<number, Set<number>>()
   readonly plots = new Map<number, number>()
@@ -221,7 +227,7 @@ export class World implements TileView, LandView {
     for (const saved of store.all<Player>('gracz')) {
       const p = {...saved, ...freshHobby(), ...saved}
       // Kto był w pociągu, gdy serwer padł, wraca na nogi obok niego
-      p.riding = p.auto = p.wanted = null
+      p.riding = p.auto = p.statek = p.wanted = null
       p.wardrobe = wardrobeWith(p.wardrobe, p.look)
       unfill(p)
       this.players.set(p.id, p)
@@ -241,6 +247,12 @@ export class World implements TileView, LandView {
       this.#indexAuto(a)
     }
     for (const d of store.all<Delivery>('przesylka')) this.deliveries.set(d.id, d)
+    for (const s of store.all<Statek>('statek')) {
+      s.helm = null
+      s.v = 0
+      this.#indexStatek(s)
+    }
+    for (const o of store.all<Ozdoba>('ozdoba')) this.#indexOzdoba(o)
     for (const t of store.all<Train>('pociag')) {
       if (t.driver?.kind === 'gracz') t.driver = null
       this.trains.set(t.id, t)
@@ -718,6 +730,52 @@ export class World implements TileView, LandView {
     this.autos.delete(a.id)
     this.autoGrid.remove(a.x, a.y, a.id)
     if (a.owner) this.#forget('auto', a.id)
+  }
+
+  // --- Statki ---
+
+  #indexStatek(s: Statek): void {
+    this.statki.set(s.id, s)
+    this.statekGrid.add(s.x, s.y, s.id)
+  }
+
+  addStatek(s: Statek): void {
+    this.#indexStatek(s)
+    this.touch('statek', s)
+  }
+
+  moveStatek(s: Statek, x: number, y: number): void {
+    if (chunkAt(x, y) !== chunkAt(s.x, s.y)) {
+      this.statekGrid.remove(s.x, s.y, s.id)
+      this.statekGrid.add(x, y, s.id)
+    }
+    s.x = x
+    s.y = y
+    this.touch('statek', s)
+  }
+
+  removeStatek(s: Statek): void {
+    this.statki.delete(s.id)
+    this.statekGrid.remove(s.x, s.y, s.id)
+    this.#forget('statek', s.id)
+  }
+
+  // --- Ozdoby ---
+
+  #indexOzdoba(o: Ozdoba): void {
+    this.ozdoby.set(o.id, o)
+    this.ozdobaGrid.add(o.x, o.y, o.id)
+  }
+
+  addOzdoba(o: Ozdoba): void {
+    this.#indexOzdoba(o)
+    this.touch('ozdoba', o)
+  }
+
+  removeOzdoba(o: Ozdoba): void {
+    this.ozdoby.delete(o.id)
+    this.ozdobaGrid.remove(o.x, o.y, o.id)
+    this.#forget('ozdoba', o.id)
   }
 
   // --- Przesyłki ---

@@ -8,6 +8,7 @@ import type {Motion} from './motion.ts'
 const PLAYER = 1
 const TRAIN = 2
 const AUTO = 3
+const STATEK = 4
 const POSITION = 64
 const DISTANCE = 1000
 const SPEED = 500
@@ -63,9 +64,17 @@ export class WireWriter {
   }
 
   auto(a: AutoStep): void {
+    this.#wheels(AUTO, a)
+  }
+
+  statek(s: AutoStep): void {
+    this.#wheels(STATEK, s)
+  }
+
+  #wheels(kind: number, a: AutoStep): void {
     this.#room(17)
     const v = this.#view
-    v.setUint8(this.#at, AUTO)
+    v.setUint8(this.#at, kind)
     v.setUint32(this.#at + 1, a.id)
     v.setInt32(this.#at + 5, Math.round(a.x * POSITION))
     v.setInt32(this.#at + 9, Math.round(a.y * POSITION))
@@ -110,6 +119,7 @@ export interface Steps {
   players: PlayerStep[]
   trains: TrainStep[]
   autos: AutoStep[]
+  statki: AutoStep[]
 }
 
 /** Skleja bufory kawałków w jedną wiadomość z czasem serwera na początku */
@@ -132,7 +142,7 @@ export const bytes = (data: Uint8Array | ArrayBuffer): Uint8Array => (data insta
 export function readWire(raw: Uint8Array | ArrayBuffer): Steps {
   const data = bytes(raw)
   const v = new DataView(data.buffer, data.byteOffset, data.byteLength)
-  const out: Steps = {time: v.getFloat64(0), players: [], trains: [], autos: []}
+  const out: Steps = {time: v.getFloat64(0), players: [], trains: [], autos: [], statki: []}
   let at = 8
   while (at < data.length) {
     const kind = v.getUint8(at)
@@ -142,8 +152,8 @@ export function readWire(raw: Uint8Array | ArrayBuffer): Steps {
       at += 14
       continue
     }
-    if (kind === AUTO) {
-      out.autos.push({
+    if (kind === AUTO || kind === STATEK) {
+      ;(kind === AUTO ? out.autos : out.statki).push({
         id,
         x: v.getInt32(at + 5) / POSITION,
         y: v.getInt32(at + 9) / POSITION,

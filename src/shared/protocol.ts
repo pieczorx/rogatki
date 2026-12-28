@@ -3,6 +3,7 @@ import type {Buffs} from './catalog/rzeczy.ts'
 import type {Goods} from './catalog/types.ts'
 import type {Activity, GearId, GestureId, Look} from './characters.ts'
 import type {Msg} from './i18n/tlumacz.ts'
+import type {Misja} from './misje.ts'
 import type {WorldEvent} from './events.ts'
 import type {FindId} from './finds.ts'
 import type {FishId} from './fish.ts'
@@ -12,6 +13,7 @@ import type {Race} from './races.ts'
 import type {Around} from './czynsz.ts'
 import type {Layer, Steer} from './rail.ts'
 import type {TitleId} from './titles.ts'
+import type {Konto} from './uslugi.ts'
 import type {ParcelInfo} from './ziemia.ts'
 
 export type {ParcelInfo} from './ziemia.ts'
@@ -41,6 +43,8 @@ export interface PlayerInfo extends Profile {
   riding: number | null
   /** Auto, w którym siedzi */
   auto?: number | null
+  /** Statek, na którym płynie */
+  statek?: number | null
   /** Osobisty pojazd, na którym właśnie jedzie */
   gear?: GearId | null
   /** Czynność, która trwa, np. łowienie */
@@ -222,6 +226,46 @@ export interface AutoInfo {
   alarm?: boolean
 }
 
+/** Drobna rzecz postawiona przez gracza; rodzaje w catalog/ozdoby.ts */
+export interface OzdobaInfo {
+  id: number
+  type: string
+  /** Dokładne miejsce, z dokładnością do ósmej części pola */
+  x: number
+  y: number
+  /** Obrót co 45°, 0-7 */
+  turn: number
+  owner: number
+  color?: string
+  /** Zgaszona ręcznie */
+  off?: boolean
+  text?: string
+  /** Grafika na banerze: adres pod /banery/ */
+  image?: string
+}
+
+/** Statek na wodzie albo przy pomoście; rodzaje w catalog/statki.ts */
+export interface StatekInfo {
+  id: number
+  type: string
+  name: string
+  color: string
+  owner: number
+  ownerName: string
+  x: number
+  y: number
+  /** Jak w autach: 0 to wschód, rośnie w stronę południa */
+  angle: number
+  /** Kto stoi za sterem */
+  helm: number | null
+  /** 0-1; statek bez silnika ma zawsze 1 */
+  fuel: number
+  /** Żagiel 0-1 */
+  sail?: number
+  /** Jedzie właśnie na lawecie: do kiedy */
+  hauled?: number
+}
+
 export interface Friend extends Profile {
   id: number
   online: boolean
@@ -329,6 +373,8 @@ export interface ChunkInfo {
   bridges: BridgeInfo[]
   signals: SignalInfo[]
   autos: AutoInfo[]
+  statki: StatekInfo[]
+  ozdoby: OzdobaInfo[]
   buildings: BuildingInfo[]
   stations: StationInfo[]
   crossings: CrossingInfo[]
@@ -364,6 +410,12 @@ export interface Me {
   titles: TitleId[]
   /** Auto, w którym siedzi */
   auto: number | null
+  /** Statek, na którym płynie */
+  statek: number | null
+  misje: Misja[]
+  /** Znajomy, na którego pokazuje kompas */
+  kompas: number | null
+  konto: Konto | null
   /** Rzeczy ze sklepów: ile sztuk */
   items: Record<string, number>
   /** Towary niesione na plecach */
@@ -466,6 +518,24 @@ export type Action =
   | {t: 'laweta'; auto: number}
   | {t: 'ukradnij'; auto: number}
   | {t: 'auta'}
+  // Drobne rzeczy: lampy, ławki, tabliczki, banery
+  | {t: 'postaw'; type: string; x: number; y: number; turn: number; color?: string; text?: string}
+  | {t: 'zmien-ozdobe'; id: number; color?: string; text?: string; off?: boolean}
+  | {t: 'zabierz-ozdobe'; id: number}
+  // Statki; `shop` to stocznia, a `to` pomost albo stocznia, pod którą ma przyjechać laweta
+  | {t: 'kup-statek'; shop: number; type: string; color: string; name: string}
+  | {t: 'wsiadz-statek'; statek: number}
+  | {t: 'wysiadz-statek'}
+  | {t: 'sprzedaj-statek'; statek: number}
+  | {t: 'nazwij-statek'; statek: number; name: string}
+  | {t: 'zagiel'; up: number}
+  | {t: 'przewiez-statek'; statek: number; to: number}
+  | {t: 'statki'}
+  // Misje: propozycje przychodzą same, zależnie od miejsca
+  | {t: 'wez-misje'; id: number}
+  | {t: 'porzuc-misje'; id: number}
+  | {t: 'misja-krok'; id: number}
+  | {t: 'kompas'; player: number | null}
   // Telefon; `read` to znajomy, którego wiadomości właśnie widać
   | {t: 'telefon'; read?: number}
   | {t: 'gdzie-znajomi'}
@@ -524,6 +594,7 @@ export type ActionResult =
       /** Ile wpadło ze sprzedaży */
       money?: number
       autos?: AutoInfo[]
+      statki?: StatekInfo[]
     }
   | {ok: false; error: Msg}
 
@@ -619,6 +690,10 @@ export interface ServerEvents {
   'bez-semafora': (x: number, y: number, dir: Dir) => void
   auta: (autos: AutoInfo[]) => void
   'bez-auta': (id: number) => void
+  statki: (statki: StatekInfo[]) => void
+  'bez-statku': (id: number) => void
+  ozdoby: (ozdoby: OzdobaInfo[]) => void
+  'bez-ozdoby': (id: number) => void
   sms: (sms: Sms, from: string) => void
   /** Coś się zmieniło w telefonie: znajomi, prośby, paczki */
   telefon: (phone: PhoneState) => void
@@ -663,12 +738,12 @@ export interface ClientEvents {
   /** Pozycja i to, czy biegnie */
   idz: (x: number, y: number, run: boolean) => void
   jedz: (drive: Drive) => void
-  /** Położenie prowadzonego auta */
+  /** Położenie prowadzonego auta albo statku */
   kieruj: (x: number, y: number, angle: number, v: number) => void
   trab: () => void
   zrob: (action: Action, done: (result: ActionResult) => void) => void
   /** Klient zobaczył w ruchu kogoś, kogo nie zna */
-  kto: (players: number[], trains: number[], autos: number[]) => void
+  kto: (players: number[], trains: number[], autos: number[], statki: number[]) => void
   /** Tory i drogi w odkrytych kawałkach, na minimapę: bit 0 kolej, 1 tramwaj, 2 droga */
   mapa: (chunks: number[], done: (chunks: [number, Uint8Array][]) => void) => void
   profil: (profile: Profile) => void

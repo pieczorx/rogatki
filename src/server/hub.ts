@@ -199,8 +199,9 @@ export class Hub {
     )
     socket.on(
       'kto',
-      safe((players, trains, autos) => {
-        if (Array.isArray(players) && Array.isArray(trains)) this.game.who(id(), players, trains, Array.isArray(autos) ? autos : [])
+      safe((players, trains, autos, statki) => {
+        const list = (v: unknown): number[] => (Array.isArray(v) ? v : [])
+        this.game.who(id(), list(players), list(trains), list(autos), list(statki))
       })
     )
     socket.on(

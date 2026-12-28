@@ -7,6 +7,43 @@ import rzeczy from './rzeczy.ts'
 import serwer from './serwer.ts'
 import start from './start.ts'
 import swiat from './swiat.ts'
+import ruch from './ruch.ts'
+import drobne from './drobne.ts'
+import ludzie from './ludzie.ts'
+import ubrania from './ubrania.ts'
+import statki from './statki.ts'
+import salony from './salony.ts'
+import ozdoby from './ozdoby.ts'
+import publiczne from './publiczne.ts'
+import uslugi from './uslugi.ts'
+import misje from './misje.ts'
+import pogoda from './pogoda.ts'
+import banery from './banery.ts'
+import konta from './konta.ts'
+import reklamy from './reklamy.ts'
 
 /** Angielski słownik gry. Żarty są przerobione, a nie przełożone słowo w słowo. */
-export default {...ekran, ...panele, ...serwer, ...pojazdy, ...budynki, ...rzeczy, ...swiat, ...start} satisfies Dict
+export default {
+  ...ekran,
+  ...panele,
+  ...serwer,
+  ...pojazdy,
+  ...budynki,
+  ...rzeczy,
+  ...swiat,
+  ...start,
+  ...ruch,
+  ...drobne,
+  ...ludzie,
+  ...ubrania,
+  ...statki,
+  ...salony,
+  ...ozdoby,
+  ...publiczne,
+  ...uslugi,
+  ...misje,
+  ...pogoda,
+  ...banery,
+  ...konta,
+  ...reklamy
+} satisfies Dict

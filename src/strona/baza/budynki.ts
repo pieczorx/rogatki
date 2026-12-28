@@ -29,7 +29,12 @@ const SHELF: Record<Shelf, Group> = {
   handel: {id: 'handel', name: {en: 'Trade', pl: 'Handel'}},
   urzedy: {id: 'urzedy', name: {en: 'Offices', pl: 'Urzędy'}},
   rozrywka: {id: 'rozrywka', name: {en: 'Fun', pl: 'Rozrywka'}},
-  technika: {id: 'technika', name: {en: 'Machinery', pl: 'Technika'}}
+  technika: {id: 'technika', name: {en: 'Machinery', pl: 'Technika'}},
+  nauka: {id: 'nauka', name: {en: 'Education', pl: 'Nauka'}},
+  zdrowie: {id: 'zdrowie', name: {en: 'Health', pl: 'Zdrowie'}},
+  moda: {id: 'moda', name: {en: 'Fashion', pl: 'Moda'}},
+  motoryzacja: {id: 'motoryzacja', name: {en: 'Motoring', pl: 'Motoryzacja'}},
+  port: {id: 'port', name: {en: 'Harbour', pl: 'Port'}}
 }
 
 function groupOf(b: BuildingType): string {
@@ -59,6 +64,11 @@ const KINDS: Record<string, Texts> = {
   urzedy: {en: 'public service', pl: 'instytucja'},
   rozrywka: {en: 'fun for the locals', pl: 'rozrywka dla mieszkańców'},
   technika: {en: 'machinery', pl: 'zaplecze techniczne'},
+  nauka: {en: 'education', pl: 'nauka'},
+  zdrowie: {en: 'health', pl: 'zdrowie'},
+  moda: {en: 'fashion', pl: 'moda'},
+  motoryzacja: {en: 'motoring', pl: 'motoryzacja'},
+  port: {en: 'harbour', pl: 'port'},
   sklep: {en: 'shop', pl: 'sklep'},
   paliwo: {en: 'part of a filling station', pl: 'część stacji paliw'},
   kurort: {en: 'holiday resort', pl: 'kurort'},

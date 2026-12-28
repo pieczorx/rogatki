@@ -6,6 +6,7 @@ import type {FishId} from '../shared/fish.ts'
 import type {Dir} from '../shared/geo.ts'
 import type {Stat} from '../shared/goals.ts'
 import type {Msg} from '../shared/i18n/tlumacz.ts'
+import type {Misja} from '../shared/misje.ts'
 import type {Motion} from '../shared/motion.ts'
 import type {Order} from '../shared/orders.ts'
 import type {AutoDriver, CarInfo, CrossingCategory, ObstacleKind, ServerEvents, Sms, TrainStatus, Wanted} from '../shared/protocol.ts'
@@ -53,6 +54,9 @@ export interface Hobby {
   show: string | null
   /** Kto ma zakaz proszenia o numer */
   blocked: number[]
+  misje: Misja[]
+  /** Znajomy, na którego pokazuje kompas */
+  kompas: number | null
 }
 
 /** Zapisy sprzed nowości nie mają tych pól */
@@ -82,7 +86,9 @@ export const freshHobby = (): Hobby => ({
   news: [],
   hoard: false,
   show: null,
-  blocked: []
+  blocked: [],
+  misje: [],
+  kompas: null
 })
 
 export interface Player extends Hobby {
@@ -104,6 +110,8 @@ export interface Player extends Hobby {
   riding: number | null
   /** Auto, w którym siedzi; po restarcie serwera wysiada */
   auto: number | null
+  /** Statek, na którym płynie; po restarcie serwera wysiada */
+  statek: number | null
   /** Za co goni policja; nie przeżywa restartu */
   wanted: Wanted | null
   seen: number
@@ -253,6 +261,36 @@ export interface Auto {
   stolen?: {by: number; at: number; x: number; y: number; angle: number; fuel: number}
   /** Kiedy ostatnio je ukradziono */
   robbed?: number
+}
+
+export interface Statek {
+  id: number
+  type: string
+  name: string
+  color: string
+  owner: number
+  x: number
+  y: number
+  angle: number
+  v: number
+  fuel: number
+  sail: number
+  helm: number | null
+  /** Laweta: kiedy dojedzie i dokąd */
+  hauled?: {until: number; to: number}
+}
+
+export interface Ozdoba {
+  id: number
+  type: string
+  x: number
+  y: number
+  turn: number
+  owner: number
+  color?: string
+  off?: boolean
+  text?: string
+  image?: string
 }
 
 /** Zamówienie z telefonu */
