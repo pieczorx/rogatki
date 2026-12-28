@@ -4,7 +4,8 @@ import {ITEMS} from '../../shared/catalog/rzeczy.ts'
 import {chunkAt, DIRS, distance, DX, DY, hasDir, opposite, type Point, SIDES, tileKey} from '../../shared/geo.ts'
 import {deliveryFee, deliveryMs, MAX_ORDERS, PARCEL_MS} from '../../shared/handel.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
-import {giveItem, needBuyable, owns, payOwner, priceIn, shelfAt, stepTills} from '../do/sklepy.ts'
+import {skutek} from '../../shared/skutki.ts'
+import {giveItem, needBuyable, owns, payOwner, priceIn, shelfAt, skyPrice, stepTills} from '../do/sklepy.ts'
 import {pushPhone} from '../do/telefon.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Building, Delivery, Player} from '../types.ts'
@@ -60,9 +61,9 @@ export function order(g: Game, p: Player, shop: number, id: string, count: numbe
   if (mine.length >= MAX_ORDERS) refuse(msg('Naraz najwyżej {n} {n|paczka|paczki|paczek}', {n: MAX_ORDERS}))
   if (!item.once && mine.some(d => d.item === id)) refuse('To już do ciebie jedzie')
   const far = distance(b.x, b.y, home.x, home.y)
-  const {base, cut} = priceIn(b, p, item)
+  const {base, cut} = priceIn(b, p, item, skyPrice(g, b, item))
   g.charge(p, (base + cut) * count + deliveryFee(far))
-  const ms = deliveryMs(far)
+  const ms = deliveryMs(far, skutek('kurier', g.world.biome(home.x, home.y), g.time))
   const d: Delivery = {
     id: g.world.newId(),
     player: p.id,

@@ -26,6 +26,7 @@ import type {
 import {TILE_RECORD, VIEW} from '../shared/protocol.ts'
 import type {TileView} from '../shared/rail.ts'
 import {frozenIn, standable, swimmable} from '../shared/seasons.ts'
+import {ODSNIEZONE_MS} from '../shared/skutki.ts'
 import {type Deposit, isRock, isWater, Terrain, trackHeight, WorldGen} from '../shared/worldgen.ts'
 import {type LandView, plotAt, plotCorner, plotsUnder} from '../shared/ziemia.ts'
 import {serverNow} from './state.ts'
@@ -140,6 +141,8 @@ export class ClientWorld implements TileView, LandView {
   readonly autos = new Map<number, ParkedAuto>()
   readonly statki = new Map<number, Boat>()
   readonly ozdoby = new Map<number, OzdobaInfo>()
+  /** Pole drogi -> do kiedy jest odśnieżone */
+  readonly plowed = new Map<number, number>()
   readonly #bridgeAt = new Map<number, number>()
   /** Pole brzegu -> most, który się na nim opiera */
   readonly #bankOf = new Map<number, number>()
@@ -317,6 +320,18 @@ export class ClientWorld implements TileView, LandView {
   }
 
   // --- Pola ---
+
+  /** Pług przejechał; stare wpisy sprzątają się przy okazji, bo na jednej mapie bywa ich kilkaset */
+  plow(tiles: readonly number[]): void {
+    const now = serverNow()
+    if (this.plowed.size > 600) for (const [key, until] of this.plowed) if (until < now) this.plowed.delete(key)
+    for (let i = 0; i < tiles.length; i += 2) this.plowed.set(tileKey(tiles[i]!, tiles[i + 1]!), now + ODSNIEZONE_MS)
+  }
+
+  /** Zegar serwera: z niego wynika pogoda pod kołami */
+  get now(): number {
+    return serverNow()
+  }
 
   #tile(x: number, y: number): ClientChunk | undefined {
     return this.chunks.get(chunkAt(x, y))

@@ -14,6 +14,7 @@ import {
 import {traitOf} from '../../shared/catalog/rzeczy.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
 import type {Catch} from '../../shared/protocol.ts'
+import {skutek} from '../../shared/skutki.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Player} from '../types.ts'
 import {addGear} from './fun.ts'
@@ -43,7 +44,7 @@ function bait(g: Game, c: Cast): void {
   c.fish = fish
   c.size = size
   c.bitten = false
-  c.biteAt = g.time + (2500 + g.random() * 5500) * c.wait
+  c.biteAt = g.time + ((2500 + g.random() * 5500) * c.wait) / skutek('ryby', g.world.biome(Math.floor(c.x), Math.floor(c.y)), g.time)
 }
 
 export function cast(g: Game, p: Player): {x: number; y: number} {

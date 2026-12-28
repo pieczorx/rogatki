@@ -51,7 +51,7 @@ export const swimmable = (kind: Terrain, track: number, road: number, frozen: bo
 
 // --- Tory ---
 
-export type RailTrouble = 'snieg' | 'zamiec' | 'stulecia' | 'liscie' | 'mokre-liscie' | 'upal' | 'brak'
+export type RailTrouble = 'snieg' | 'zamiec' | 'stulecia' | 'liscie' | 'mokre-liscie' | 'mgla' | 'upal' | 'brak'
 
 /** Mnożniki prędkości, ruszania i hamowania */
 export interface RailState {
@@ -67,6 +67,8 @@ const STATES: Record<RailTrouble, RailState> = {
   stulecia: {speed: 0.55, acc: 0.6, brake: 0.82},
   liscie: {speed: 1, acc: 0.88, brake: 0.74},
   'mokre-liscie': {speed: 1, acc: 0.8, brake: 0.62},
+  // Maszynista jedzie tak, żeby widzieć semafor, zanim go minie
+  mgla: {speed: 0.88, acc: 1, brake: 1},
   upal: {speed: 0.82, acc: 1, brake: 1}
 }
 const PLOWED: Partial<Record<RailTrouble, RailState>> = {
@@ -82,6 +84,7 @@ export const troubleAt = everySecond((time): RailTrouble => {
   const {season, autumn, snow} = yearAt(time)
   if (snow > 0.5) return weather.snowfall > 0.8 ? 'zamiec' : 'snieg'
   if (autumn > 0.5) return weather.rain > 0.35 ? 'mokre-liscie' : 'liscie'
+  if (weather.fog > 0.7) return 'mgla'
   const hour = hourAt(time)
   if (season === 'lato' && hour > 11.5 && hour < 15.5 && weather.clouds < 0.5) return 'upal'
   return 'brak'
@@ -112,6 +115,7 @@ export const TROUBLE_NEWS: Record<RailTrouble, readonly string[]> = {
   stulecia: [],
   liscie: ['Liście na torach. Prosimy hamować wcześniej.', 'Spadł liść. Kolej prosi o wyrozumiałość.'],
   'mokre-liscie': ['Mokre liście na torach. Hamujcie wczoraj.', 'Deszcz i liście. Pociągi przepraszają i jadą dalej.'],
+  mgla: ['Mgła. Pociąg zapewne jedzie.', 'Mgła na torach. Następna stacja: chyba ta sama.'],
   upal: ['Upał. Szyny dłuższe, cierpliwość krótsza.', 'W południe jedziemy wolniej. Szyny się opalają.']
 }
 export const SEASON_NEWS: Record<Season, string> = {

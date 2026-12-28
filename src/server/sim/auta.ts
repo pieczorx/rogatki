@@ -23,6 +23,7 @@ import type {AutoDriver} from '../../shared/protocol.ts'
 import {plotAt} from '../../shared/ziemia.ts'
 import type {Game} from '../game.ts'
 import type {Auto, Building, Player} from '../types.ts'
+import {plow} from './pogoda.ts'
 import {accuse} from './policja.ts'
 import {clearWay, driveRoute, nearestRoad, nearestTile} from './trasa.ts'
 import {runOver} from './wypadki.ts'
@@ -360,6 +361,7 @@ export function steerAuto(g: Game, p: Player, x: number, y: number, angle: numbe
     g.autosChanged.add(a)
   }
   if (move > 0.03) f.pumps.delete(p.id)
+  if (move) plow(g, p, a)
   const excess = pace.road ? overLimit(w.pace, pace.limit) : 0
   w.over = excess ? w.over + dt : Math.max(0, w.over - dt * 2)
   w.excess = excess / pace.limit

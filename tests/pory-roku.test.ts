@@ -28,7 +28,7 @@ describe('pory roku', () => {
   it('kłopoty na torach pasują do pory, a pług oddaje prędkość', () => {
     const seen = new Set<string>()
     for (let i = 0; i < 960; i++) seen.add(troubleAt(SPRING + (i / 960) * SEASON_MS * 4 * 12))
-    expect([...seen].sort()).toEqual(['brak', 'liscie', 'mokre-liscie', 'snieg', 'stulecia', 'upal', 'zamiec'])
+    expect([...seen].sort()).toEqual(['brak', 'liscie', 'mgla', 'mokre-liscie', 'snieg', 'stulecia', 'upal', 'zamiec'])
     expect(railState('snieg', false).speed).toBeLessThan(1)
     expect(railState('snieg', true).speed).toBe(1)
     expect(railState('liscie', true)).toEqual(railState('liscie', false))
