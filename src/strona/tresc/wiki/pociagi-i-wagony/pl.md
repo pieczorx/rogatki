@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/pociagi-i-wagony.webp
 zmiana: 2026-12-28
 ---
 
-Tabor kupuje się na każdej stacji: podejdź na 14 pól i otwórz sklep. Jest w nim ponad sto pojazdów, większość prawdziwa, a część nigdy nie powinna powstać. Oto jak się w tym nie zgubić.
+Tabor kupuje się na każdym przystanku: podejdź na {kasa-pol} pól i otwórz sklep. Jest w nim ponad sto pojazdów, większość prawdziwa, a część nigdy nie powinna powstać. Oto jak się w tym nie zgubić.
 
 ## Zespół czy lokomotywa?
 
@@ -19,38 +19,40 @@ Skład jedzie tak szybko, jak to, co go ciągnie. Wagony nie zmniejszają prędk
 
 ## Co kupić na którym poziomie
 
-| Poziom | Pociąg                                                    | Cena       | Miejsca | Prędkość |
-| ------ | --------------------------------------------------------- | ---------- | ------- | -------- |
-| 1      | [Drezyna Ręczna](@baza/pociagi/drezyna)                   | gratis     | 4       | 50 km/h  |
-| 1      | [Drezyna z Silnikiem od Kosiarki](@baza/pociagi/kosiarka) | 210 zł     | 7       | 65 km/h  |
-| 2      | [Maluch na Szynach](@baza/pociagi/maluch)                 | 150 zł     | 5       | 85 km/h  |
-| 2      | [Małe Żelazko, SA105](@baza/pociagi/sa105)                | 900 zł     | 11      | 90 km/h  |
-| 3      | [Regiovan, SA109](@baza/pociagi/sa109)                    | 2700 zł    | 22      | 90 km/h  |
-| 5      | [Kibelek, EN57](@baza/pociagi/en57)                       | 5800 zł    | 36      | 95 km/h  |
-| 8      | [Elf Kieszonkowy, EN96](@baza/pociagi/en96)               | 18 000 zł  | 22      | 140 km/h |
-| 26     | [Pędolino, ED250](@baza/pociagi/ed250)                    | 420 000 zł | 80      | 220 km/h |
+| Poziom                    | Pociąg                                              | Cena                    | Miejsca                    | Prędkość                    |
+| ------------------------- | --------------------------------------------------- | ----------------------- | -------------------------- | --------------------------- |
+| {poziom:pociagi/drezyna}  | [{nazwa:pociagi/drezyna}](@baza/pociagi/drezyna)    | {cena:pociagi/drezyna}  | {miejsca:pociagi/drezyna}  | {predkosc:pociagi/drezyna}  |
+| {poziom:pociagi/kosiarka} | [{nazwa:pociagi/kosiarka}](@baza/pociagi/kosiarka)  | {cena:pociagi/kosiarka} | {miejsca:pociagi/kosiarka} | {predkosc:pociagi/kosiarka} |
+| {poziom:pociagi/maluch}   | [{nazwa:pociagi/maluch}](@baza/pociagi/maluch)      | {cena:pociagi/maluch}   | {miejsca:pociagi/maluch}   | {predkosc:pociagi/maluch}   |
+| {poziom:pociagi/sa105}    | [{nazwa:pociagi/sa105}, SA105](@baza/pociagi/sa105) | {cena:pociagi/sa105}    | {miejsca:pociagi/sa105}    | {predkosc:pociagi/sa105}    |
+| {poziom:pociagi/sa109}    | [{nazwa:pociagi/sa109}, SA109](@baza/pociagi/sa109) | {cena:pociagi/sa109}    | {miejsca:pociagi/sa109}    | {predkosc:pociagi/sa109}    |
+| {poziom:pociagi/en57}     | [{nazwa:pociagi/en57}, EN57](@baza/pociagi/en57)    | {cena:pociagi/en57}     | {miejsca:pociagi/en57}     | {predkosc:pociagi/en57}     |
+| {poziom:pociagi/en96}     | [{nazwa:pociagi/en96}, EN96](@baza/pociagi/en96)    | {cena:pociagi/en96}     | {miejsca:pociagi/en96}     | {predkosc:pociagi/en96}     |
+| {poziom:pociagi/ed250}    | [{nazwa:pociagi/ed250}, ED250](@baza/pociagi/ed250) | {cena:pociagi/ed250}    | {miejsca:pociagi/ed250}    | {predkosc:pociagi/ed250}    |
 
-Wolisz lokomotywę z wagonami? [Wąska Ciuchcia](@baza/pociagi/px48) kosztuje 770 zł na drugim poziomie i uciągnie cztery wagony, a [Twarda Trzecia Klasa](@baza/pociagi/wagon-ci28) z dwunastoma miejscami to 270 zł. Razem 48 miejsc za 1850 zł. Na drugim poziomie nic się do tego nie zbliża, o ile nikomu nie spieszy się bardziej niż na 55 km/h.
+Wolisz lokomotywę z wagonami? [{nazwa:pociagi/px48}](@baza/pociagi/px48) kosztuje {cena:pociagi/px48} na drugim poziomie i ma uciąg na {uciag:pociagi/px48}, a [{nazwa:pociagi/wagon-ci28}](@baza/pociagi/wagon-ci28) to {cena:pociagi/wagon-ci28} za wagon, w którym siada {miejsca:pociagi/wagon-ci28} osób. Pełny skład mieści więcej ludzi niż cokolwiek innego na tym poziomie, o ile nikomu nie spieszy się bardziej niż na {predkosc:pociagi/px48}.
 
-> Elektryk potrzebuje [drutu](@wiki/tunele-i-trakcja) nad każdym polem trasy. Bez niego Kibelek to poczekalnia za 5800 zł.
+> Elektryk potrzebuje [drutu](@wiki/tunele-i-trakcja) nad każdym polem trasy. Bez niego Kibelek to poczekalnia za {cena:pociagi/en57}. Drut wchodzi na pasek razem z celem, który o niego prosi, a najpóźniej na {na-pasku:trakcja} poziomie, więc sprawdź, czy już go masz, zanim kupisz elektryka.
 
 ## Wygoda to pieniądze
 
-Wygoda mnoży cenę biletu: od 0,7 w drezynie do 2 w ekspresie. W mieszanym składzie liczy się średnia ze wszystkich miejsc. Dwadzieścia dwa wygodne fotele potrafią więc zarobić tyle, co trzydzieści sześć twardych, a łatwiej je zapełnić.
+Wygoda mnoży cenę biletu: od {bilet:pociagi/drezyna} w drezynie do {bilet:pociagi/ed250} w ekspresie. W mieszanym składzie liczy się średnia ze wszystkich miejsc. Elf Kieszonkowy ma tylko {miejsca:pociagi/en96} foteli, a pełny zarabia więcej niż pełny Kibelek, w którym mieści się {miejsca:pociagi/en57} osób. I łatwiej go zapełnić.
+
+Czy jest kogo wozić, widać od razu: nad każdym wagonem w oknie pociągu stoją ludziki, a im więcej ich świeci, tym większy tłok. Jeśli zawsze świecą wszystkie, dokup wagon.
 
 ## Które ulepszenia się opłacają?
 
-| Ulepszenie           | Co daje                              | Cena jako część ceny pojazdu |
-| -------------------- | ------------------------------------ | ---------------------------- |
-| Mocniejszy silnik    | szybciej o 15%                       | 35%, najmniej 600 zł         |
-| Miękkie fotele       | bilet droższy o 15%                  | 20%, najmniej 300 zł         |
-| Klimatyzacja         | bilet droższy o 10%                  | 15%, najmniej 300 zł         |
-| Pług śnieżny         | zimą prawie jak latem                | 12%, najmniej 350 zł         |
-| Zderzak z materaca   | tańsze i krótsze zderzenia           | 10%, najmniej 250 zł         |
-| Klakson z ciężarówki | kierowcy rozumieją dwa razy szybciej | 8%, najmniej 200 zł          |
+| Ulepszenie           | Co daje                                   | Cena jako część ceny pojazdu                                  |
+| -------------------- | ----------------------------------------- | ------------------------------------------------------------- |
+| Mocniejszy silnik    | szybciej o {ulepszenie-daje:silnik}%      | {ulepszenie:silnik}%, najmniej {ulepszenie-najmniej:silnik}   |
+| Miękkie fotele       | bilet droższy o {ulepszenie-daje:fotele}% | {ulepszenie:fotele}%, najmniej {ulepszenie-najmniej:fotele}   |
+| Klimatyzacja         | bilet droższy o {ulepszenie-daje:klima}%  | {ulepszenie:klima}%, najmniej {ulepszenie-najmniej:klima}     |
+| Pług śnieżny         | zimą prawie jak latem                     | {ulepszenie:plug}%, najmniej {ulepszenie-najmniej:plug}       |
+| Zderzak z materaca   | tańsze i krótsze zderzenia                | {ulepszenie:zderzak}%, najmniej {ulepszenie-najmniej:zderzak} |
+| Klakson z ciężarówki | kierowcy rozumieją dwa razy szybciej      | {ulepszenie:trabka}%, najmniej {ulepszenie-najmniej:trabka}   |
 
-Przy tanim pociągu bolą ceny minimalne, więc ulepszaj ten, który ma zostać na dłużej. Najpierw fotele, potem pług: bez niego śnieg zabiera 14% prędkości, a zamieć 30%.
+Przy tanim pociągu bolą ceny minimalne, więc ulepszaj ten, który ma zostać na dłużej. Najpierw fotele, potem pług: bez niego śnieg zabiera {tor-wolniej:snieg}% prędkości, a zamieć {tor-wolniej:zamiec}%.
 
 ## Warto wiedzieć
 
-Dwa takie same zespoły można spiąć w jeden skład, jeśli model na to pozwala. Malowanie jest za darmo. Sprzedaż oddaje połowę ceny razem z ulepszeniami. Jedna osoba może mieć 40 pociągów i mniej więcej wtedy bardzo przydają się [semafory](@wiki/semafory) i [mijanki](@wiki/mijanki).
+Dwa takie same zespoły można spiąć w jeden skład, jeśli model na to pozwala. Malowanie jest za darmo. Sprzedaż oddaje {odkup}% ceny razem z ulepszeniami. Wagony doczepia się i ulepsza tylko przy peronie, a pociąg, który utknął w polu, laweta odwiezie na przystanek. Jedna osoba może mieć 40 pociągów i mniej więcej wtedy bardzo przydają się [semafory](@wiki/semafory) i [mijanki](@wiki/mijanki).

@@ -2,14 +2,14 @@
 adres: semafory
 tytul: Jak działają semafory w Rogatkach i gdzie je stawiać
 nazwa: Semafory
-opis: Jeden semafor kosztuje 60 zł i pozwala kilku pociągom jeździć po jednej linii. Gdzie go postawić i czemu nagle wszędzie jest czerwone.
+opis: Jeden semafor kosztuje {semafor} i pozwala kilku pociągom jeździć po jednej linii. Gdzie go postawić i czemu nagle wszędzie jest czerwone.
 grupa: kolej
 kolejnosc: 6
 obrazek: /obrazy/wiki/semafory.webp
 zmiana: 2026-12-28
 ---
 
-Dopóki masz jeden pociąg, semafory są ozdobą. Przy drugim stają się najtańszym ubezpieczeniem w grze: 60 zł za sztukę to nic w porównaniu z rachunkiem za dwie lokomotywy, które chciały stać w tym samym miejscu.
+Dopóki masz jeden pociąg, semafory są ozdobą. Przy drugim stają się najtańszym ubezpieczeniem w grze: {semafor} za sztukę to nic w porównaniu z rachunkiem za dwie lokomotywy, które chciały stać w tym samym miejscu.
 
 ## Co robi semafor
 
@@ -19,18 +19,18 @@ Semafor mówi tylko do pociągów jadących w jego stronę. Od tyłu to zwykły 
 
 ## Jak go postawić
 
-1. Weź Tory (klawisz **1**) i wybierz semafor.
+1. Weź z paska Semafor. Trafia tam razem z celem, który o niego prosi, a najpóźniej na {na-pasku:semafor} poziomie. Komu spieszniej, ten kupuje [mijankę](@wiki/mijanki), bo ona przyjeżdża już z semaforami.
 2. Obracaj klawiszem **R**, aż stanie przodem do pociągów, które ma zatrzymywać.
 3. Kliknij pole swojego toru. Nie rozjazd i nie [przejazd](@wiki/przejazdy).
 4. Ma działać w obie strony? Postaw na tym samym polu drugi, odwrócony.
 
-Nie wymaga poziomu, daje 3 punkty doświadczenia, a po zburzeniu oddaje połowę ceny. Pierwszy semafor to też cel za 600 zł, więc akurat ten zarabia dziesięć razy tyle, ile kosztował.
+Nie wymaga poziomu, daje 3 punkty doświadczenia, a po zburzeniu oddaje {odkup}% ceny. Pierwszy semafor to też cel za {nagroda:semafor}, więc akurat ten zarabia dziesięć razy tyle, ile kosztował.
 
 ## Gdzie semafory mają sens
 
 - **Na obu końcach mijanki.** To najważniejsze miejsce ze wszystkich. [Mijanka](@wiki/mijanki) kupiona jednym kliknięciem ma już wszystkie cztery.
 - **Przed rozjazdem**, na każdym torze, który do niego prowadzi. Wtedy pociągi czekają przed nim, a nie na nim.
-- **Przed stacją** z kilkoma peronami, żeby pociąg czekał w polu, a nie w cudzym bagażu.
+- **Przed przystankiem** z kilkoma peronami, żeby pociąg czekał w polu, a nie w cudzym bagażu.
 - **Na długiej linii, po której kilka pociągów jeździ w tę samą stronę.** Każdy dodatkowy semafor to jeden odcinek więcej, czyli więcej pociągów jeden za drugim.
 
 > Zasada na oko: odcinek ma być dłuższy niż twój najdłuższy pociąg. Inaczej skład stoi grzecznie pod następnym semaforem, a ogon nadal blokuje poprzedni odcinek, więc za nim też wszyscy stoją.
