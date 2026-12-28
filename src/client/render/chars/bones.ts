@@ -31,12 +31,14 @@ export const B = {
   MOUTH: 26,
   /** Otwarta paszcza: normalnie ukryta */
   GAPE: 27,
+  /** Tył spódnicy: na siedząco kładzie się pod udami */
+  HEM: 28,
   /** Cztery palce naraz: zaciskają się na drążku. Kciuk zostaje na dłoni. */
-  FINGERS_L: 28,
-  FINGERS_R: 29
+  FINGERS_L: 29,
+  FINGERS_R: 30
 } as const
 
-export const BONES = 30
+export const BONES = 31
 
 export const PARENT: readonly number[] = [
   -1, // ROOT
@@ -67,6 +69,7 @@ export const PARENT: readonly number[] = [
   B.HEAD,
   B.HEAD,
   B.HEAD,
+  B.ROOT,
   B.HAND_L,
   B.HAND_R
 ]

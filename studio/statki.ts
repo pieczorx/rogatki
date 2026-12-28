@@ -2,16 +2,21 @@
 //   id=titanik,kuter     tylko te       porty=1  budynki z półki port       odmian=2   ile odmian budynku
 //   kat=55 pochyl=40     kamera         blisko=1 jeden na cały kadr         rzad=16 odstep=0.7   rozkład
 //   daleko=1  model z daleka   czesci=0  bez ruchomych   ludzie=1  pionki na miejscach   woda=0  widać dno
+//   zaloga=1   prawdziwi ludzie na miejscach, a sternik przy wiosłach
 //   kolor=2   który kolor z katalogu   godzina=22   podpis=0
 import {Mesh, type PerspectiveCamera, Vector3} from 'three'
+import {Actor, type Doing} from '../src/client/render/chars/actor.ts'
+import {Cast} from '../src/client/render/chars/cast.ts'
 import {Shape, WORLD} from '../src/client/render/kit.ts'
 import {peg} from '../src/client/render/models/bits.ts'
 import {buildingShape} from '../src/client/render/models/index.ts'
 import {grade} from '../src/client/render/post.ts'
 import {Stage} from '../src/client/render/stage.ts'
 import {STATKI_3D, statekModel, statekModelFar, statekSeats, statekShape} from '../src/client/render/statki/index.ts'
+import {oarsAt} from '../src/client/render/statki/wiosla.ts'
 import {BUILDING_LIST} from '../src/shared/catalog/buildings.ts'
 import {STATEK_LIST} from '../src/shared/catalog/statki.ts'
+import {BEARDS, BODIES, CAVE_WEAR, HAIRS} from '../src/shared/ludzie.ts'
 import {weatherOf, yearFrom} from '../src/shared/climate.ts'
 
 const q = new URLSearchParams(location.search)
@@ -150,6 +155,22 @@ target.x += num('dx', 0)
 target.z += num('dz', 0)
 target.y += num('dy', 0)
 
+const cast = new Cast(scene)
+const nth = <T extends string>(o: Record<T, unknown>, i: number): T => (Object.keys(o) as T[])[i % Object.keys(o).length]!
+const crew = (q.has('zaloga') ? places : []).flatMap((p, k) =>
+  p.port
+    ? []
+    : statekSeats(p.id).map((m, n) => {
+        const i = k * 5 + n
+        const look = {body: nth(BODIES, i), skin: (i * 5) % 12, face: i % 14, hair: nth(HAIRS, i * 3), hairColor: (i * 3) % 16, beard: nth(BEARDS, i * 7)}
+        const actor = new Actor({...look, wear: CAVE_WEAR}, i)
+        const doing: Doing = {x: p.x + m.x, y: m.y - (m.sit ? actor.seat : 0), z: p.z + m.z, speed: 0, seat: m.sit ? 'siedzi' : null}
+        actor.yaw = doing.yaw = Math.PI / 2 - m.angle
+        if (!n) doing.oars = oarsAt(p.id, m, num('faza', 0.2), 1)
+        return {actor, doing}
+      })
+)
+
 let frame = 0
 const draw = (now: number): void => {
   stage.follow(target.x, 0, target.z, true)
@@ -158,6 +179,12 @@ const draw = (now: number): void => {
   stage.sun.shadow.camera.far = distance + 40
   Object.assign(scene.fog!, {near: 700, far: 1200})
   grade.blur = 0
+  cast.begin()
+  for (const {actor, doing} of crew) {
+    actor.update(0.3, doing)
+    actor.draw(cast, doing)
+  }
+  cast.end(0.016)
   stage.render()
   if (++frame < 4) requestAnimationFrame(draw)
   else done()

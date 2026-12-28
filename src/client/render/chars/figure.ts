@@ -4,7 +4,7 @@ import type {Gait, Rig} from './anatomy.ts'
 import {ANIMAL_KIT} from './animals.ts'
 import {B, BONES, HUMAN_PARENT, PARENT} from './bones.ts'
 import type {Model} from './cast.ts'
-import {Clay, type P3, ringAt} from './clay.ts'
+import {Clay, type Facet, type P3, ringAt} from './clay.ts'
 import {movesOf, sculptHuman} from './ubrania.ts'
 import {putGlasses} from './glasses.ts'
 import {hatOf, type HatMove, putHat} from './hats.ts'
@@ -78,34 +78,102 @@ const TALLEST = 80
 /** Bok kostki, do której z daleka zbiegają się sąsiednie wierzchołki, w setnych pola */
 const CELL = 2.6
 
+const spot = ([x, y, z]: P3): number =>
+  (Math.round((x + 120) * 24) * 8192 + Math.round((y + 120) * 24)) * 8192 + Math.round((z + 120) * 24)
+
+/** W którym miejscu krawędzi a-b leży p; NaN, gdy obok niej */
+const along = (p: P3, a: P3, b: P3): number => {
+  const [x, y, z] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
+  const t = ((p[0] - a[0]) * x + (p[1] - a[1]) * y + (p[2] - a[2]) * z) / (x * x + y * y + z * z)
+  if (!(t > 0.02 && t < 0.98)) return NaN
+  return Math.abs(a[0] + x * t - p[0]) + Math.abs(a[1] + y * t - p[1]) + Math.abs(a[2] + z * t - p[2]) < 0.05 ? t : NaN
+}
+
+interface Piece {
+  f: Facet
+  /** Numer bryłki, do której należy */
+  r: number
+}
+
+/**
+ * Malowana łata tnie swoją ściankę, a sąsiadki nie, więc róg jednej wypada w połowie krawędzi drugiej.
+ * Gdy rogi zaczną się zlewać, zrobiłaby się tam szpara na wylot, dlatego sąsiadka też dostaje cięcie.
+ */
+function sew(pieces: readonly Piece[]): Piece[] {
+  const ids = new Map<number, number>()
+  const id = new Int32Array(pieces.length * 3)
+  pieces.forEach(({f}, i) =>
+    f.p.forEach((p, k) => {
+      const s = spot(p)
+      let n = ids.get(s)
+      if (n === undefined) ids.set(s, (n = ids.size))
+      id[i * 3 + k] = n
+    })
+  )
+  const next = (e: number): number => (e % 3 === 2 ? e - 2 : e + 1)
+  const edges = new Set<number>()
+  id.forEach((n, e) => edges.add(n * ids.size + id[next(e)]!))
+  const open = (e: number): boolean => !edges.has(id[next(e)]! * ids.size + id[e]!)
+  const corner = (e: number): P3 => pieces[Math.floor(e / 3)]!.f.p[e % 3]!
+  const loose = new Map<number, Map<number, P3>>()
+  id.forEach((n, e) => {
+    if (!open(e)) return
+    const {r} = pieces[Math.floor(e / 3)]!
+    let points = loose.get(r)
+    if (!points) loose.set(r, (points = new Map()))
+    points.set(n, corner(e)).set(id[next(e)]!, corner(next(e)))
+  })
+  const none: readonly P3[] = []
+  const on = (e: number): readonly P3[] => {
+    if (!open(e)) return none
+    const [a, b] = [corner(e), corner(next(e))]
+    const found: {p: P3; t: number}[] = []
+    for (const p of loose.get(pieces[Math.floor(e / 3)]!.r)!.values()) {
+      const t = along(p, a, b)
+      if (t > 0) found.push({p, t})
+    }
+    return found.length ? found.sort((p, q) => p.t - q.t).map(({p}) => p) : none
+  }
+  const out: Piece[] = []
+  type Edge = readonly P3[]
+  const cut = (o: Piece, a: P3, b: P3, c: P3, ab: Edge, bc: Edge, ca: Edge): void => {
+    if (ab.length) {
+      cut(o, a, ab[0]!, c, none, none, ca)
+      cut(o, ab[0]!, b, c, ab.slice(1), bc, none)
+    } else if (bc.length || ca.length) cut(o, b, c, a, bc, ca, ab)
+    else out.push({f: {...o.f, p: [a, b, c]}, r: o.r})
+  }
+  pieces.forEach((o, i) => cut(o, ...o.f.p, on(i * 3), on(i * 3 + 1), on(i * 3 + 2)))
+  return out
+}
+
 /**
  * Postać na daleki plan: znikają drobne bryłki (osobna bryłka to ścianki połączone wierzchołkami),
  * a w dużych sąsiednie wierzchołki zlewają się w jeden.
  */
 export function lighten(c: Clay): Clay {
-  const {facets} = c
-  const parent = Int32Array.from(facets, (_, i) => i)
+  const parent = Int32Array.from(c.facets, (_, i) => i)
   const root = (i: number): number => {
     while (parent[i] !== i) i = parent[i] = parent[parent[i]!]!
     return i
   }
   const seen = new Map<number, number>()
-  facets.forEach((f, i) => {
-    for (const [x, y, z] of f.p) {
-      const key = (Math.round((x + 120) * 24) * 8192 + Math.round((y + 120) * 24)) * 8192 + Math.round((z + 120) * 24)
+  c.facets.forEach((f, i) => {
+    for (const p of f.p) {
+      const key = spot(p)
       const other = seen.get(key)
       if (other === undefined) seen.set(key, i)
       else parent[root(i)] = root(other)
     }
   })
-  const area = new Float64Array(facets.length)
+  const area = new Float64Array(c.facets.length)
   const box = new Map<number, [number, number, number, number, number, number]>()
-  const eyes = new Uint8Array(facets.length)
-  facets.forEach((f, i) => {
+  const eyes = new Uint8Array(c.facets.length)
+  c.facets.forEach((f, i) => {
+    const r = root(i)
     const [a, b, d] = f.p
     const [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
     const [vx, vy, vz] = [d[0] - a[0], d[1] - a[1], d[2] - a[2]]
-    const r = root(i)
     area[r]! += Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2
     let q = box.get(r)
     if (!q) box.set(r, (q = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]))
@@ -119,17 +187,20 @@ export function lighten(c: Clay): Clay {
     if (bone === B.EYES || bone === B.PUPILS) eyes[r] = 1
   })
   const out = new Clay()
+  const solid: Piece[] = []
+  c.facets.forEach((f, i) => {
+    const r = root(i)
+    if (eyes[r] && area[r]! > 5) out.facets.push(f)
+    if (!eyes[r] && area[r]! >= 26) solid.push({f, r})
+  })
   // Cienkie rzeczy, np. nogi bociana, dostają drobniejszą kostkę, bo inaczej skleiłyby się w kreskę
   const cellOf = (r: number): number => {
     const q = box.get(r)!
     return Math.max(0.4, Math.min(CELL, Math.min(q[3] - q[0], q[4] - q[1], q[5] - q[2]) * 0.42))
   }
   const cells = new Map<string, {sum: P3; n: number; at: P3}>()
-  const big: {f: (typeof facets)[number]; skins: (readonly [number, number, number])[]; to: {at: P3}[]}[] = []
-  facets.forEach((f, i) => {
-    const r = root(i)
-    if (eyes[r] && area[r]! > 5) out.facets.push(f)
-    if (eyes[r] || area[r]! < 26) return
+  const big: {f: Facet; skins: (readonly [number, number, number])[]; to: {at: P3}[]}[] = []
+  for (const {f, r} of sew(solid)) {
     const skins = f.p.map(p => f.skin(p))
     const size = cellOf(r)
     const to = f.p.map((p, k) => {
@@ -142,7 +213,7 @@ export function lighten(c: Clay): Clay {
       return c
     })
     if (to[0] !== to[1] && to[1] !== to[2] && to[0] !== to[2]) big.push({f, skins, to})
-  })
+  }
   for (const c of cells.values()) c.at = [c.sum[0] / c.n, c.sum[1] / c.n, c.sum[2] / c.n]
   for (const {f, skins, to} of big) {
     const p = to.map(c => c.at) as [P3, P3, P3]

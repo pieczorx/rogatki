@@ -7,6 +7,7 @@ import {brandOf, type Garment, garment, zestawyW} from '../../../shared/catalog/
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import type {HumanLook, Slot, Wear} from '../../../shared/ludzie.ts'
 import type {ShopDetails} from '../../../shared/protocol.ts'
+import {goalSpot} from '../../doCelu.ts'
 import {sendProfile} from '../../net.ts'
 import {profile} from '../../profile.ts'
 import {lookKey} from '../../render/chars/figure.ts'
@@ -77,6 +78,13 @@ async function wejdz(): Promise<void> {
     return
   }
   sklep.value = wynik.shop
+  // Kto przyszedł po pierwsze gacie, widzi półkę z gaciami i najtańsze na wierzchu, bo musi jeszcze starczyć na dach
+  const gacie = goalSpot() === 'ciucholand' ? towar.value.find(t => t.g.slot === 'nogi') : undefined
+  if (gacie) {
+    dzial.value = DZIALY.find(d => d.slots.includes('nogi'))?.id ?? WSZYSTKO
+    przymierz(gacie.g.id)
+    return
+  }
   // Na dzień dobry coś, czego jeszcze nie ma i na co od razu stać, najlepiej najdroższe z tego
   const pierwsze = towar.value.findLast(t => !mam(t.g.id) && t.cena <= kasa.value && (t.g.level ?? 1) <= poziom.value) ?? towar.value[0]
   if (pierwsze) przymierz(pierwsze.g.id)

@@ -412,6 +412,11 @@ const odswiez = (): void => location.reload()
   bottom: calc(var(--dol) + 190px);
 }
 
+/* Długie podpowiedzi zasłaniały „Wyślij”, a przy pisaniu i tak nie działa ich klawisz */
+.interfejs:not(.ciasno):has(.czat.otwarty) .rece :deep(.podpowiedzi) {
+  visibility: hidden;
+}
+
 /* Mapkę i skróty zasłania panel, a duża mapa także pasek narzędzi */
 .interfejs.panel:not(.ciasno) .okolica,
 .interfejs.mapa:not(.ciasno) :is(.rece, .pulpit) {

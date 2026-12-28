@@ -132,7 +132,7 @@ export const DREWNIANE: Record<string, ProjektStatku> = {
         stick(q, [-0.32, 0.19, -0.2], [-0.1, 0.1, -0.24], 0.006, '#d8c8a0')
         beam(q, [-0.12, 0.1, 0.24], [0.14, 0.1, 0.25], 0.03, 0.012, '#8a5a33', {caps: true})
       })
-      wioslo(a, -0.2, 0.14, 0.27, 0.34)
+      wioslo(a, -0.18, 0.14, 0.27, 0.34, {inside: 0.19, up: 0.06, swing: 0.32})
       a.miejsce(-0.24, 0.095, 0, {sit: true}).miejsce(0.14, 0.095, 0.05, {sit: true})
     }
   },
@@ -273,7 +273,7 @@ export const DREWNIANE: Record<string, ProjektStatku> = {
         ball(q, 0.185, 0.08, -0.08, 0.017, '#f6c915', 5)
         q.box(0.205, 0.092, -0.08, 0.018, 0.008, 0.012, '#f07a2a')
       })
-      wioslo(a, 0.02, 0.18, 0.27, 0.26, {inside: 0.1, blade: '#d8c8a0'})
+      wioslo(a, 0.01, 0.18, 0.27, 0.26, {inside: 0.19, up: 0.02, blade: '#d8c8a0', swing: 0.32})
       a.miejsce(-0.03, 0.09, 0, {sit: true})
     }
   },
@@ -372,8 +372,8 @@ export const DREWNIANE: Record<string, ProjektStatku> = {
         lina(q, [0.28, 0.13, 0.05], [-0.1, 0.13, 0.3], 0.006, BIEL)
         lina(q, [0.28, 0.13, -0.05], [-0.1, 0.13, -0.3], 0.006, BIEL)
       })
-      wioslo(a, -0.02, 0.15, 0.3, 0.24, {inside: 0.1, color: BIEL, blade: '#2f78b7'})
-      a.miejsce(-0.08, 0.05, 0.05, {sit: true}).miejsce(0.12, 0.05, 0.08, {sit: true})
+      wioslo(a, -0.03, 0.15, 0.3, 0.24, {inside: 0.22, up: 0.01, swing: 0.3, color: BIEL, blade: '#2f78b7'})
+      a.miejsce(-0.08, 0.05, 0, {sit: true}).miejsce(0.12, 0.05, 0.08, {sit: true})
     }
   },
 
@@ -428,7 +428,7 @@ export const DREWNIANE: Record<string, ProjektStatku> = {
           q.box(a.x(0.95), 0.12, 0.045 * m, 0.03, 0.03, 0.012, BIEL).box(a.x(0.955), 0.127, 0.052 * m, 0.014, 0.014, 0.006, CZERN)
         q.ico(a.x(0.8), 0.05, 0, 0.04, ['#8fa3b0', '#b9c7cf'], {squash: 0.4, jag: 0.1})
       })
-      wioslo(a, a.x(0.42), 0.14, 0.13, 0.3, {color: '#9a6a3c'})
+      wioslo(a, a.x(0.28), 0.14, 0.13, 0.3, {inside: 0.07, color: '#9a6a3c'})
       s.box(a.x(0.03), 0.1, 0, 0.05, 0.05, 0.06, shade(a.color, 0.8), {taper: 0.7})
       a.miejsce(a.x(0.24), 0.105, 0, {sit: true}).miejsce(a.x(0.62), 0.093, 0, {sit: true})
     }
@@ -488,7 +488,7 @@ export const DREWNIANE: Record<string, ProjektStatku> = {
         for (const m of [1, -1]) lina(q, [a.x(0.7), 0.09, 0.07 * m], [a.x(0.88), 0.1, -0.03 * m], 0.004, CZERN)
         a.napis('7', 0.8, 0.055, 0.045, CZERN)
       })
-      wioslo(a, a.x(0.48), 0.2, 0.06, 0.34, {inside: 0.02, color: STAL_C, blade: '#f0bf2a', swing: 0.7})
+      wioslo(a, a.x(0.42), 0.17, 0.06, 0.34, {inside: 0.02, color: STAL_C, blade: '#f0bf2a', swing: 0.7})
       a.miejsce(a.x(0.36), 0.05, 0, {sit: true}).miejsce(a.x(0.62), 0.05, 0, {sit: true})
     }
   },
@@ -543,10 +543,11 @@ export const DREWNIANE: Record<string, ProjektStatku> = {
         q.box(a.x(0.99), 0.24, 0, 0.026, 0.01, 0.018, '#f0bf2a')
         lina(q, [a.x(0.99), 0.2, 0], [a.x(0.99) + 0.05, 0.04, 0.03], 0.006)
       })
-      wioslo(a, a.x(0.5), 0.16, 0.225, 0.36)
-      a.miejsce(a.x(0.4), 0.118, 0, {sit: true, angle: Math.PI})
+      wioslo(a, a.x(0.61), 0.16, 0.215, 0.36, {inside: 0.14, up: 0.05, swing: 0.4})
+      // Wioślarz siedzi tyłem do dziobu, z dulkami przed sobą
+      a.miejsce(a.x(0.66), 0.118, 0, {sit: true, angle: Math.PI})
         .miejsce(a.x(0.08), 0.118, 0.06, {sit: true})
-        .miejsce(a.x(0.66), 0.118, 0, {sit: true, angle: Math.PI})
+        .miejsce(a.x(0.4), 0.118, 0, {sit: true})
     }
   },
 
@@ -847,7 +848,7 @@ export const DREWNIANE: Record<string, ProjektStatku> = {
         q.box(a.x(0.64), 0.12, 0.06, 0.05, 0.08, 0.1, CZERWIEN).box(a.x(0.64), 0.12, 0.06, 0.052, 0.08, 0.05, BIEL)
         stick(q, [a.x(0.22), 0.14, 0.13], [a.x(0.21), 0.28, 0.15], 0.012, DREWNO)
       })
-      wioslo(a, a.x(0.2), 0.28, 0.13, 0.5, {inside: 0.24, color: '#e0b87c', swing: 0.4})
+      wioslo(a, a.x(0.18), 0.27, 0.13, 0.5, {inside: 0.09, color: '#e0b87c', swing: 0.4})
       a.miejsce(a.x(0.16), 0.2, 0)
         .miejsce(a.x(0.4), 0.14, 0.07, {sit: true})
         .miejsce(a.x(0.4), 0.14, -0.07, {sit: true})

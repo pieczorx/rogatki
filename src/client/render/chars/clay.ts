@@ -12,7 +12,7 @@ export type Loop = P3[]
 
 const SCALE = 0.01
 
-interface Facet {
+export interface Facet {
   p: [P3, P3, P3]
   color: string
   look: Partial<Look3D> | null

@@ -1,37 +1,57 @@
 ---
 adres: character-and-outfits
-tytul: Characters in Rogatki: animals, hats, outfits and titles
+tytul: Characters in Rogatki: cavemen, haircuts, clothes and titles
 nazwa: Character and outfits
-opis: Twelve animals, 23 hats and an outfit with a gold chain. How to change your look, where to buy the good stuff and how to earn a title.
+opis: How to sculpt your own human, where to get pants for 3 zł and a dress for 650,000 zł, what keeps you warm in winter and how to earn a title.
 grupa: ludzie
 kolejnosc: 10
 obrazek: /obrazy/wiki/postac-i-stroje.webp
 zmiana: 2026-12-28
 ---
 
-You are an animal in a hat. That's the most important thing to know about yourself in Rogatki, and the rest is detail. The detail is below.
+In Rogatki everybody starts in a cave. You have bare feet, a mammoth skin and 0 zł, and there's a charity shop waiting in your first village. How far the career goes from there, people can tell by your shoes.
 
-## Which animals can I be?
+## How do I make my character?
 
-There are twelve: raccoon, mole, beaver, hamster, fox, boar, stork, bison, badger, hedgehog, frog and lynx. Each comes in six shades of fur, feather or skin. The choice changes nothing except how you look and how people feel about sharing a compartment with you.
+A row of ready-made people stands on the start screen. Take the first one, roll the dice, or sculpt somebody from scratch:
 
-You can switch at any time in the character panel, as often as you like and for free. The name can be up to 18 characters.
+- **5 builds**, from slight to round.
+- **18 skin tones** and **14 faces**, from cheerful to the morning after a wedding.
+- **31 haircuts**, among them the hopeful comb-over, the mullet, curlers before a wedding and plain bald.
+- **16 kinds of facial hair**, from three-day stubble to the full prophet.
+- **16 hair colours**, some natural, some the kind your aunt asks about at Christmas.
+
+Everything goes with everything, on every build. That includes a lumberjack beard with pigtails. Nobody checks.
+
+Up to level 2 you can change your mind for free in the character panel. After that the surgeon charges 60 zł, which is still less than a decent umbrella. The name can be up to 18 characters.
+
+## What happened to the animals?
+
+They stayed. The raccoon, the stork and the boar still live in the towns, ride the trains, drive them and hand out jobs. If you used to play as one, you pick a human on your way in and keep every hat, pair of glasses and outfit you paid for. Not the fur, though. That was fitted.
 
 ## Where do I get clothes?
 
-Some things are free from the start:
+In shops, for in-game money. There are almost six hundred pieces by more than 170 brands from 46 countries. You know every one of those brands, though none of them will admit it.
 
-- **7 hats**, including the conductor's cap, a yellow hard hat and a baseball cap worn backwards.
-- **2 pairs of glasses:** driver's goggles and dark ones.
-- **5 outfits:** driver's dungarees, a hi-vis vest, a scarf, a tracksuit and a tourist's rucksack.
+| Shop                    | Prices                 | Who it's for                                 |
+| ----------------------- | ---------------------- | -------------------------------------------- |
+| Charity Shop            | 1 zł to 180 zł         | Your first pants, it's in your first village |
+| Open-Air Market         | 2 zł to 480 zł         | Fakes of fakes                               |
+| High Street Chain       | 8 zł to 940 zł         | Everybody is dressed like this               |
+| Last Chance Outlet      | 60 zł to 2,900 zł      | Posh label, one sleeve                       |
+| Galaxy Shopping Centre  | 40 zł to 29,900 zł     | You only came in for socks                   |
+| Chic by Jowl            | 780 zł to 52,000 zł    | It helps to own a train                      |
+| Louis Vuittin’ Boutique | 1,700 zł to 650,000 zł | A train, or a dress made of a chandelier     |
 
-Everything else you buy, once and for good. There are 16 hats for sale from 60 to 3,900 zł, 8 pairs of glasses from 90 to 3,200 zł and 11 outfits from 90 to 7,500 zł. In a [shop](@baza/sklepy) you can try things on in front of the mirror before paying, which has saved many a badger from a bee costume.
+There are separate [shops](@baza/sklepy) for shoes, sliders, berets, suits, dresses and underwear, and one that sells nothing but socks. All of them have a fitting room: the thing lands on you straight away and you only pay when you click the price. You buy it once and it's yours for good.
 
-The milliner sells most of the hats, the optician the glasses, the clothes shop the everyday outfits. For a suit, a cape or a top hat you go to the fashion house. The dearest thing to wear is a gold chain for 7,500 zł at level 10, with a clasp that used to belong to a cow.
+You can wear something on your head, eyes, neck, hands and back at the same time, plus a top, a bottom, a coat and shoes. A dress or a boiler suit takes the place of the top and the bottom. Favourite sets can hang in your wardrobe, up to twelve of them.
 
 ## Do clothes give any bonuses?
 
-No. A crown made from a sprat tin is worth exactly as much as no crown, only happier. If you want to be faster, look at shoes and wheels instead:
+They do when it rains or freezes. From level 3 a hard frost slows a bare human down by up to a fifth, and a downpour adds a bit more. Things marked **Warm** and **For rain** give that back. A sheepskin coat, a hat with ear flaps and wellies take care of most of the winter. Nobody dies of the cold, they just shuffle.
+
+The rest is pure vanity: a dress for 650,000 zł does exactly as much as pants for 3 zł. If you want to be faster, look at shoes and wheels instead:
 
 | Thing            | Price    | Effect                                        |
 | ---------------- | -------- | --------------------------------------------- |
@@ -51,6 +71,6 @@ Something they're showing off. Souvenirs, toys and jewels can be put on display,
 
 ## How do I get a title?
 
-A title is a line under your name, and you can't buy one. There are 18 and each wants something counted: 25 mushrooms picked, 20 drivers rescued from under a barrier, 5 mountains tunnelled through, 15 snowballs and tomatoes taken in the face. Once earned it's yours for good.
+A title is a line under your name, and you can't buy one. There are 31 and each wants something counted: 25 mushrooms picked, 20 drivers rescued from under a barrier, 5 mountains tunnelled through, 15 snowballs and tomatoes taken in the face. Once earned it's yours for good.
 
 > The titles page is in the album. It shows how much you're missing for each one, so it doubles as a list of things to do on a slow afternoon.
