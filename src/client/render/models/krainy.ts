@@ -1122,8 +1122,8 @@ const dynia = variants(4, (v, random) => {
     const [x, z] = [i ? Math.cos(i * 2.6 + v) * 0.26 : 0, i ? Math.sin(i * 2.6 + v) * 0.26 : 0]
     const r = (i ? 0.1 : 0.17) + random() * 0.04
     const tone = ['#ee7f22', '#f29a34', '#d9681c'][(v + i) % 3]!
-    for (let k = 0; k < 7; k++) {
-      const a = (k / 7) * 6.2832
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * 6.2832
       s.ico(x + Math.cos(a) * r * 0.5, r * 0.66, z + Math.sin(a) * r * 0.5, r * 0.62, k % 2 ? tone : shade(tone, 0.92), {squash: 1.05})
     }
     s.cylinder(x, r * 1.2, z, 0.022, 0.07, '#6f8a3a', {sides: 4, r2: 0.014})

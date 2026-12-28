@@ -100,7 +100,7 @@ const REGION_SALT = 1170
 const CONE_CELL = 54
 const SIGHT_CELL = 250
 /** Dobrana tak, żeby żaden cud nie stanął na pokazowym mieście */
-const SIGHT_SALT = 0x4e25
+const SIGHT_SALT = 0x4e32
 /** Odstęp cudu od krawędzi jego kwadratu: większy niż połowa największego, więc dwa nigdy na siebie nie wejdą */
 const SIGHT_PAD = 12
 /** Najszersza rzeka ma dziewięć pól */
@@ -863,14 +863,16 @@ export class WorldGen {
       const x = cx * SIGHT_CELL + SIGHT_PAD + Math.floor(random() * room)
       const y = cy * SIGHT_CELL + SIGHT_PAD + Math.floor(random() * room)
       const roll = random()
-      const word = random()
       // Tuż przy starcie jest miejsce na pierwsze tory, a nie na wulkan
       if (!inWorld(x, y) || Math.hypot(x, y) < 95) continue
       const list: readonly SightKind[] = this.kind(x, y) === Terrain.SEA ? ['rafa'] : SIGHTS_OF[this.#biomeAt(x, y)]!
       const kind = list[Math.floor(roll * list.length)]!
       const {size, names} = sightType(kind)
       if (!this.#clearFor(x, y, (size >> 1) + 1, kind === 'rafa')) continue
-      return {id: `${kind}:${cx},${cy}`, kind, name: names[Math.floor(word * names.length)]!, x, y, size}
+      // Imiona idą po kolei, a nie z losowania, żeby dwa sąsiednie cuda nie nazywały się tak samo
+      const n = names.length
+      const name = names[(((cx + 4 * cy) % n) + n) % n]!
+      return {id: `${kind}:${cx},${cy}`, kind, name, x, y, size}
     }
     return null
   }

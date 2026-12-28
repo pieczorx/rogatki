@@ -195,8 +195,8 @@ const LOCAL: Partial<Record<BiomeId, {open: readonly Share[]; wood?: readonly Sh
   },
   sakura: {
     open: [
-      ['wisnia', 0.3],
-      ['moneta', 0.1]
+      ['wisnia', 0.36],
+      ['moneta', 0.13]
     ],
     wood: [
       ['wisnia', 0.46],
@@ -255,7 +255,7 @@ const EXTRA: Partial<Record<BiomeId, readonly Share[]>> = {
   lawenda: [['lawenda', 0.2]],
   step: [['podkowa', 0.08]],
   tajga: [
-    ['poroze', 0.04],
+    ['poroze', 0.09],
     ['zurawina', 0.1]
   ]
 }
