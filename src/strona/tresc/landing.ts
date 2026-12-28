@@ -1,31 +1,31 @@
-import {COW_COST} from '../../shared/balance.ts'
-import {BIOME_IDS} from '../../shared/biomy.ts'
-import {AUTO_LIST} from '../../shared/catalog/auta.ts'
-import {BUILDING_LIST} from '../../shared/catalog/buildings.ts'
+import {COW_COST, START_MONEY} from '../../shared/balance.ts'
+import {BUILDINGS} from '../../shared/catalog/buildings.ts'
 import {BRAND_LIST} from '../../shared/catalog/marki.ts'
 import {OZDOBA_LIST} from '../../shared/catalog/ozdoby.ts'
-import {STATEK_LIST} from '../../shared/catalog/statki.ts'
-import {GARMENT_LIST} from '../../shared/catalog/ubrania.ts'
-import {VEHICLE_LIST} from '../../shared/catalog/vehicles.ts'
+import {statekType} from '../../shared/catalog/statki.ts'
 import {CENY, kwotaTekstem} from '../../shared/ceny.ts'
 import {GEARS} from '../../shared/characters.ts'
+import {GOALS} from '../../shared/goals.ts'
 import type {LangId} from '../../shared/i18n/jezyki.ts'
 import {REKLAMY} from '../../shared/reklamy.ts'
 import {REPAIR_MOST} from '../../shared/semafory.ts'
-import type {KrokId, Pogoda, Swiatlo} from '../klient/landing/opowiesc.ts'
+import {sectionOf} from '../baza/dzialy.ts'
+import type {SectionId} from '../baza/typy.ts'
+import {type KrokId, type Pogoda, STATKI, type Swiatlo} from '../klient/landing/opowiesc.ts'
 
-/** Liczby prosto z katalogów gry: przy nowym pociągu strona poprawia się sama */
+const wBazie = (...dzialy: SectionId[]): number => dzialy.reduce((suma, id) => suma + sectionOf(id).items.length, 0)
+/** Liczby z działów bazy: kto kliknie „Obejrzyj wszystko”, ma tam zobaczyć dokładnie tyle samo */
 export const ILE = {
-  ubrania: GARMENT_LIST.length,
+  ubrania: wBazie('stroje'),
   marki: BRAND_LIST.length,
-  pojazdy: VEHICLE_LIST.length,
-  auta: AUTO_LIST.length,
-  statki: STATEK_LIST.length,
+  pojazdy: wBazie('pociagi', 'tramwaje'),
+  auta: wBazie('auta'),
+  statki: wBazie('statki'),
   hulajnogi: Object.keys(GEARS).length,
-  budynki: BUILDING_LIST.length,
-  cuda: BUILDING_LIST.filter(b => b.group === 'cud').length,
+  budynki: wBazie('domy', 'sklepy', 'cuda'),
+  cuda: wBazie('cuda'),
   ozdoby: OZDOBA_LIST.length,
-  krainy: BIOME_IDS.length
+  krainy: wBazie('krainy')
 } as const
 
 const formy = new Intl.PluralRules('pl')
@@ -75,7 +75,7 @@ interface Tresc {
 const PL: Tresc = {
   hero: {
     tytul: ['Dziś jaskinia.', 'Jutro Titanik.'],
-    tekst: 'Darmowa gra w przeglądarce. Startujesz bez grosza, a kończysz z miastem, portem i korkiem na przejeździe.',
+    tekst: 'Darmowa gra w przeglądarce. Od zera do miasta, portu i korka na przejeździe.',
     przycisk: 'Graj za darmo',
     dopisek: 'bez pobierania i bez konta',
     przewin: 'Przewijaj. Czas płynie w dół.'
@@ -114,7 +114,7 @@ const PL: Tresc = {
       },
       los: 'Losuj',
       cena: 'Do zapłaty',
-      masz: 'Masz 0 zł, więc na zeszyt.',
+      masz: 'Na zeszyt.',
       obroc: 'Złap i obróć'
     },
     szlaban: {
@@ -302,8 +302,8 @@ const PL: Tresc = {
 
 const EN: Tresc = {
   hero: {
-    tytul: ['Cave today.', 'Titanik by Tuesday.'],
-    tekst: 'A free browser game. You start with nothing and end up with a city, a harbour and a queue at the level crossing.',
+    tytul: ['Cave today.', 'Titanick Tuesday.'],
+    tekst: 'A free browser game. From nothing to a city, a harbour and a queue at the crossing.',
     przycisk: 'Play free',
     dopisek: 'no download, no account',
     przewin: 'Scroll. Time runs downhill.'
@@ -332,7 +332,7 @@ const EN: Tresc = {
       wies: 'A green village sign with cottages by the railway behind it',
       miasto: 'Tenements, a town hall and a roundabout with tram rails straight through it',
       pogoda: 'A blizzard in town, with a tractor towing sledges round the roundabout',
-      port: 'Titanik in harbour with someone on the bow, arms spread wide',
+      port: 'The Titanick in harbour with someone on the bow, arms spread wide',
       noc: 'Skyscrapers and the Eyeful Tower by the water at night, all lit up'
     },
     stroj: {
@@ -345,7 +345,7 @@ const EN: Tresc = {
       },
       los: 'Shuffle',
       cena: 'To pay',
-      masz: 'You have 0 zł, so it’s on the slate.',
+      masz: 'On the slate.',
       obroc: 'Grab it and turn it'
     },
     szlaban: {
@@ -376,7 +376,7 @@ const EN: Tresc = {
         tratwa: 'Raft',
         zkw: 'Rail boat',
         perlowka: 'Pirates',
-        titanik: 'Titanik',
+        titanik: 'Titanick',
         zakleszczony: 'Ever Stuck',
         lotniskowiec: 'Carrier'
       }
@@ -541,14 +541,18 @@ const EN: Tresc = {
 
 export const TRESC: Readonly<Record<LangId, Tresc>> = {en: EN, pl: PL}
 
-/** Konto w każdym kroku opowieści. W porcie wystarcza na najdroższy statek i jeszcze zostaje na paliwo. */
+const budynek = (id: string): number => BUILDINGS.get(id)!.price ?? 0
+/** Tyle dają razem wszystkie cele od pustych kieszeni do pierwszych pasażerów */
+const NA_START = GOALS.slice(0, GOALS.findIndex(g => g.id === 'pasazerowie') + 1).reduce((suma, g) => suma + g.reward, START_MONEY)
+const NAJDROZSZY = Math.max(...STATKI.map(id => statekType(id).price))
+/** Konto w każdym kroku opowieści, z cennika gry: na ratusz, na pałac, na każdy statek w porcie i jeszcze na wieżę */
 export const KONTO: Readonly<Record<KrokId, number>> = {
-  laka: 0,
-  przymierzalnia: 0,
-  rogatki: 40,
-  wies: 1_250,
-  miasto: 640_000,
-  pogoda: 1_900_000,
-  port: 5_000_000,
-  noc: 12_000_000
+  laka: START_MONEY,
+  przymierzalnia: START_MONEY,
+  rogatki: START_MONEY + GOALS[0]!.reward,
+  wies: NA_START,
+  miasto: budynek('ratuszwielki'),
+  pogoda: budynek('palac'),
+  port: NAJDROZSZY,
+  noc: NAJDROZSZY + budynek('ajfel')
 }

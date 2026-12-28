@@ -4,6 +4,7 @@ import {type Gosc, KROKI, miejsceW, przewiniecieDo} from './landing/opowiesc.ts'
 import type {Wiesc} from './landing/rezyser.ts'
 
 const strona = document.documentElement
+strona.classList.add('skrypt')
 const spokojnie = matchMedia('(prefers-reduced-motion: reduce)').matches
 const oszczedza = (navigator as {connection?: {saveData?: boolean}}).connection?.saveData === true
 const {lang} = strona
@@ -195,7 +196,7 @@ function obracany(r: Rozdzial, wolno: () => boolean): void {
 if (opowiesc) obracany(opowiesc, () => Math.floor(opowiesc.miejsce) === 1)
 
 const garaz = rozdzialy.get('garaz')
-if (garaz && !spokojnie) {
+if (garaz) {
   const przyciski = wszystkie<HTMLButtonElement>('[data-wybor]', garaz.el)
   for (const b of przyciski)
     b.addEventListener('click', () => {

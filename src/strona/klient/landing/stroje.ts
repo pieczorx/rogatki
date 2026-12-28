@@ -1,5 +1,6 @@
 import {type Garment, garment, GARMENT_LIST} from '../../../shared/catalog/ubrania.ts'
-import {putOn, type Slot, type Wear} from '../../../shared/ludzie.ts'
+import {ZESTAWY} from '../../../shared/catalog/ubrania/zestawy.ts'
+import {type BodyLook, DEFAULT_HUMAN, type HumanLook, putOn, type Slot, type Wear} from '../../../shared/ludzie.ts'
 import {sequence} from '../../../shared/random.ts'
 
 export interface Stroj {
@@ -24,6 +25,13 @@ export const STROJE: readonly Stroj[] = [
 
 const rzeczy = (id: string): Garment[] => (STROJE.find(s => s.id === id) ?? STROJE[0]!).ubrania.map(u => garment(`u:${u}`)!)
 const ubierz = (lista: readonly Garment[]): Wear => lista.reduce<Wear>((w, g) => putOn(w, g), {})
+/** Ktoś z tłumu w gotowym zestawie ze sklepu */
+export const przechodzien = (zestaw: string, cialo: Partial<BodyLook>): HumanLook => ({
+  ...DEFAULT_HUMAN,
+  hair: 'krotkie',
+  ...cialo,
+  wear: ubierz(ZESTAWY.find(z => z.id === zestaw)!.items.map(u => garment(`u:${u}`)!))
+})
 export const cenaStroju = (id: string): number => rzeczy(id).reduce((suma, g) => suma + g.price, 0)
 
 /** Losowy strój: po jednej rzeczy na miejsce, a okulary, torba i czapka nie zawsze */

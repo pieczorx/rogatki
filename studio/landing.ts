@@ -14,11 +14,9 @@ import {
 } from 'three'
 import {AUTO_LIST} from '../src/shared/catalog/auta.ts'
 import {STATEK_LIST, statekType} from '../src/shared/catalog/statki.ts'
-import {ZESTAWY} from '../src/shared/catalog/ubrania/zestawy.ts'
-import {garment} from '../src/shared/catalog/ubrania.ts'
 import {vehicle} from '../src/shared/catalog/vehicles.ts'
 import {type AnimalLook, type GearId, GEARS, type Look} from '../src/shared/characters.ts'
-import {type BodyLook, DEFAULT_HUMAN, type HumanLook, putOn, type Wear} from '../src/shared/ludzie.ts'
+import {DEFAULT_HUMAN} from '../src/shared/ludzie.ts'
 import {sequence} from '../src/shared/random.ts'
 import {autoModel} from '../src/client/render/auta/index.ts'
 import {Batch} from '../src/client/render/batch.ts'
@@ -45,7 +43,7 @@ import {DZIEN, type Nastroj, NOC, Plan, RANEK, type Ujecie, ZLOTA} from '../src/
 import {type Gosc, przewiniecieDo} from '../src/strona/klient/landing/opowiesc.ts'
 import {Rezyser} from '../src/strona/klient/landing/rezyser.ts'
 import {SCENY} from '../src/strona/klient/landing/sceny.ts'
-import {stroj} from '../src/strona/klient/landing/stroje.ts'
+import {przechodzien, stroj} from '../src/strona/klient/landing/stroje.ts'
 import {tablica} from '../src/strona/klient/landing/swiat.ts'
 
 interface Kadr {
@@ -103,8 +101,6 @@ interface Makieta {
   kto: (look: Look, d: Omit<Doing, 'speed'>, co?: (a: Actor) => void, chwila?: number) => void
 }
 const l = (animal: AnimalLook['animal'], hat: AnimalLook['hat'], glasses: AnimalLook['glasses'], outfit: AnimalLook['outfit'], fur = 0): Look => ({animal, fur, hat, glasses, outfit})
-const ubior = (id: string): Wear => ZESTAWY.find(z => z.id === id)!.items.reduce<Wear>((w, u) => putOn(w, garment(`u:${u}`)!), {})
-const czlowiek = (zestaw: string, o: Partial<BodyLook> = {}): HumanLook => ({...DEFAULT_HUMAN, beard: 'brak', hair: 'krotkie', ...o, wear: ubior(zestaw)})
 const plasko = (): number => 0
 const TOR = [
   [-30, 0],
@@ -128,7 +124,7 @@ const KARTY: Record<string, (m: Makieta) => {ujecie: Ujecie; nastroj: Nastroj; l
     zielsko(m, 0, -1.3)
     m.put(propShape('krowa', 1), 0.98, 0.02, -2.65, 1.12, 0.1)
     new Pociag(['en57'], 3).rysuj(m.fleet, trasa(linia(TOR), 30), 0.05)
-    m.kto(czlowiek('parking', {face: 12, skin: 4, hair: 'krotkie', hairColor: 5, beard: 'wasik'}), {x: 1.75, y: 0, z: 0.72, yaw: -0.5}, a => a.gesture('smieje'))
+    m.kto(przechodzien('parking', {face: 12, skin: 4, hair: 'krotkie', hairColor: 5, beard: 'wasik'}), {x: 1.75, y: 0, z: 0.72, yaw: -0.5}, a => a.gesture('smieje'))
     return {
       ujecie: {oko: [2.7, 0.62, 2.35], cel: [0.62, 0.42, 0], kat: 31, przed: 1.6, za: 6, rozmycie: 0.8, mgla: [9, 34], cien: [0.5, 0, 0, 5]},
       nastroj: {...RANEK, azymut: 74, wysokosc: 32, gora: '#4a9fe8'}
@@ -141,8 +137,8 @@ const KARTY: Record<string, (m: Makieta) => {ujecie: Ujecie; nastroj: Nastroj; l
     for (let i = 0; i < 30; i++) m.put(treeShape(i % 2 ? 'lipa' : 'swierk', i), (los(i, 1) - 0.5) * 20, 3 + los(i, 2) * 9, i)
     new Pociag(['lodz-805na'], 3).rysuj(m.fleet, trasa(linia(TOR), 30), 1.95)
     m.kto(l('zaba', 'cylinder', 'monokl', 'muszka'), {x: 0.3, y: 0.17, z: 0.5, yaw: 2.6, carry: 'walizka'}, a => a.gesture('macha'))
-    m.kto(czlowiek('skarpeta', {face: 1, skin: 6, hair: 'afro', hairColor: 0, body: 'krepa'}), {x: -0.62, y: 0.17, z: 0.56, yaw: 2.7, wait: 'zegarek'})
-    m.kto(czlowiek('konduktor', {face: 9, skin: 1, hair: 'mullet', hairColor: 6, beard: 'sumiaste'}), {x: -0.16, y: 0.17, z: 0.6, yaw: 2.9, wait: 'gazeta'})
+    m.kto(przechodzien('skarpeta', {face: 1, skin: 6, hair: 'afro', hairColor: 0, body: 'krepa'}), {x: -0.62, y: 0.17, z: 0.56, yaw: 2.7, wait: 'zegarek'})
+    m.kto(przechodzien('konduktor', {face: 9, skin: 1, hair: 'mullet', hairColor: 6, beard: 'sumiaste'}), {x: -0.16, y: 0.17, z: 0.6, yaw: 2.9, wait: 'gazeta'})
     return {
       ujecie: {oko: [-0.7, 0.72, -2.7], cel: [0.28, 0.42, 0.2], kat: 32, przed: 2, za: 6, rozmycie: 0.7, mgla: [9, 34], cien: [0, 0, 0, 4]},
       nastroj: {...DZIEN, azymut: 150, wysokosc: 38}
@@ -163,8 +159,8 @@ const KARTY: Record<string, (m: Makieta) => {ujecie: Ujecie; nastroj: Nastroj; l
       m.put(treeShape('krzak', 1), x, z, x * 9, s)
     m.put(ZWIERZETA.koza(), 0.92, -0.35, 2.6, 0.95)
     m.scene.add(Object.assign(bryla(wykrzyknik(false), false), {name: 'znak'}).translateX(-0.36).translateY(0.52).translateZ(0.42))
-    m.kto(czlowiek('przychodnia', {face: 6, hair: 'trwala', hairColor: 10, skin: 1, body: 'okragla'}), {x: -0.36, y: 0, z: 0.42, yaw: 1.05, wait: 'gada'})
-    m.kto(czlowiek('parking', {face: 3, skin: 8, hair: 'jez', hairColor: 0}), {x: 0.24, y: 0, z: 0.46, yaw: -1.1, wait: 'slucha'})
+    m.kto(przechodzien('przychodnia', {face: 6, hair: 'trwala', hairColor: 10, skin: 1, body: 'okragla'}), {x: -0.36, y: 0, z: 0.42, yaw: 1.05, wait: 'gada'})
+    m.kto(przechodzien('parking', {face: 3, skin: 8, hair: 'jez', hairColor: 0}), {x: 0.24, y: 0, z: 0.46, yaw: -1.1, wait: 'slucha'})
     return {
       ujecie: {oko: [0.42, 0.52, 2.35], cel: [0.18, 0.36, 0], kat: 30, przed: 1.6, za: 5, rozmycie: 0.8, mgla: [9, 34], cien: [0, 0, 0, 4]},
       nastroj: {...RANEK, azymut: 52, wysokosc: 34, gora: '#4a9fe8'}
@@ -182,8 +178,8 @@ const KARTY: Record<string, (m: Makieta) => {ujecie: Ujecie; nastroj: Nastroj; l
       m.put(buildingShape(id, i + 3), (i % 2 ? 1 : -1) * (1.35 + (i % 3) * 0.2), -1.7 - i * 0.75, i % 2 ? -Math.PI / 2 : Math.PI / 2, 1.1)
     m.put(tablica('Górki Małe'), -0.64, -0.5, 0.16, 0.54)
     m.put(tablica('Górki Większe'), 0.64, -0.5, -0.16, 0.54)
-    m.kto(czlowiek('dzialka', {face: 2, beard: 'wasy', hair: 'wianuszek', hairColor: 4, body: 'krepa'}), {x: -0.24, y: 0.035, z: 0.72, yaw: 1.35, wait: 'gada'}, a => a.shout())
-    m.kto(czlowiek('krolowa', {face: 7, skin: 5, hair: 'kok', hairColor: 8}), {x: 0.26, y: 0.035, z: 0.72, yaw: -1.35, wait: 'gada'}, a => a.shout())
+    m.kto(przechodzien('dzialka', {face: 2, beard: 'wasy', hair: 'wianuszek', hairColor: 4, body: 'krepa'}), {x: -0.24, y: 0.035, z: 0.72, yaw: 1.35, wait: 'gada'}, a => a.shout())
+    m.kto(przechodzien('krolowa', {face: 7, skin: 5, hair: 'kok', hairColor: 8}), {x: 0.26, y: 0.035, z: 0.72, yaw: -1.35, wait: 'gada'}, a => a.shout())
     return {
       ujecie: {oko: [0.1, 0.56, 3.1], cel: [0, 0.46, 0], kat: 31, przed: 2, za: 6, rozmycie: 0.7, mgla: [9, 34], cien: [0, 0, 0, 5]},
       nastroj: {...DZIEN, azymut: 40, wysokosc: 42, gora: '#4a9fe8'}
@@ -202,7 +198,7 @@ const KARTY: Record<string, (m: Makieta) => {ujecie: Ujecie; nastroj: Nastroj; l
     obrazek(s, x, y, z + 0.004, w, h)
     m.put(s, 0.12, -0.62, -0.1, 1.18)
     new Auto(m.scene, 'multipla', '#5fb0c4').ustaw(-0.95, 0.035, 0.6, 0, 2)
-    m.kto(czlowiek('urlop', {face: 13, skin: 3, hair: 'czupryna', hairColor: 6}), {x: 0.98, y: 0.055, z: 0.34, yaw: -2.6}, a => a.gesture('kibicuje'))
+    m.kto(przechodzien('urlop', {face: 13, skin: 3, hair: 'czupryna', hairColor: 6}), {x: 0.98, y: 0.055, z: 0.34, yaw: -2.6}, a => a.gesture('kibicuje'))
     return {
       ujecie: {oko: [0.7, 0.5, 4.1], cel: [0.2, 0.86, -0.4], kat: 32, przed: 2.4, za: 6, rozmycie: 0.7, mgla: [10, 36], cien: [0, 0, 0, 4]},
       nastroj: {...ZLOTA, azymut: 48, wysokosc: 24, gora: '#4f8fd8', dol: '#ffdcae'}
