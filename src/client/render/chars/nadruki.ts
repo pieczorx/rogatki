@@ -139,13 +139,12 @@ function tenSam(color: string, main: string): boolean {
 }
 /** Kolor, który widać na tle; gdy żaden nie pasuje, wygrywa biel albo atrament */
 export const widoczny = (tlo: string, ...kolory: string[]): string =>
-  kolory.find(k => daleko(k, tlo) > 0.55 || Math.abs(jasnosc(k) - jasnosc(tlo)) > 0.32) ?? (jasnosc(tlo) > 0.5 ? '#26232e' : '#f7f5ee')
+  kolory.find(k => daleko(k, tlo) > 0.55 || Math.abs(jasnosc(k) - jasnosc(tlo)) > 0.4) ?? (jasnosc(tlo) > 0.5 ? '#26232e' : '#f7f5ee')
 
 // --- Napisy i znaki ---
 
 /** Kreska o stałej grubości w układzie siatki 4×6, z przyciętymi rogami */
-function kreski(znak: string): readonly (readonly P2[])[] {
-  const w = 0.46
+function kreski(znak: string, w: number): readonly (readonly P2[])[] {
   return linesOf(znak).flatMap(line =>
     line.slice(1).map((b, i): readonly P2[] => {
       const a = line[i]!
@@ -171,9 +170,11 @@ export function napis(tekst: string, at: Chest, kolor: string): Naklejka[] {
   const sy = Math.min(wys, sx * 1.75)
   return wiersze.flatMap((wiersz, k) => {
     const x0 = at.x - (szeroki(wiersz) * sx) / 2
+    // Długie słowo jest drobne, więc dostaje grubszą kreskę
+    const gruba = 0.44 + Math.max(0, 0.4 - sx) * 0.9
     const y0 = at.y + (wiersze.length * 8 - 2) * sy * 0.5 - 6 * sy - k * 8 * sy
     return [...wiersz].flatMap((litera, i) =>
-      kreski(litera).map(p => ({p: p.map(([x, y]): P2 => [x0 + (i * ODSTEP + x) * sx, y0 + y * sy]), kolor, nad: 0.12}))
+      kreski(litera, gruba).map(p => ({p: p.map(([x, y]): P2 => [x0 + (i * ODSTEP + x) * sx, y0 + y * sy]), kolor, nad: 0.12}))
     )
   })
 }
@@ -227,7 +228,12 @@ function godlo(g: Garment, at: Chest, tlo: string): Naklejka[] {
       ...napis(tekst, {...at, y: at.y - at.h * 0.68, h: at.h * 0.3}, kolor)
     ]
   if (z) return znak(markaZnaku(g, z), tlo, at.x, at.y, Math.min(at.w, at.h) * 1.05)
-  return n ? napis(tekst, at, kolor) : []
+  if (!n) return []
+  // Na kratce i skosach litery giną, więc dostają gładkie pole
+  const pole = list.some(s => s in WZORY)
+    ? [{p: prostokat(at.x - at.w * 1.12, at.y - at.h * 0.62, at.x + at.w * 1.12, at.y + at.h * 0.62), kolor: tlo, nad: 0.05}]
+    : []
+  return [...pole, ...napis(tekst, pole.length ? {...at, h: at.h * 0.5} : at, kolor)]
 }
 
 /** Nadruk na piersi. Kroje wołają to same, gdy ubranie ma `print`; `cloth` to pierwsze ścianki tkaniny, na której leży. */
