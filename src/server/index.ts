@@ -7,6 +7,7 @@ import {Store} from './store.ts'
 import {inserts, siteApi} from './strona.ts'
 import {pages} from './www.ts'
 import {World} from './world.ts'
+import {refundWaiting} from './zakupy.ts'
 
 const PORT = Number(process.env.SERVER_PORT ?? process.env.PORT ?? 4701)
 const DATA = process.env.DANE ?? 'dane/swiat.db'
@@ -34,6 +35,7 @@ const http = createServer((req, res) => {
 
 const hub = new Hub(http, world)
 hub.start()
+refundWaiting(() => hub.game)
 // Kolejka na tysiąc osób naraz, bo po restarcie serwera wszyscy wracają w tej samej sekundzie
 http.listen({port: PORT, host: process.env.HOST, backlog: 2048}, () =>
   console.log(

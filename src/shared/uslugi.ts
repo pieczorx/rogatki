@@ -4,6 +4,10 @@ export interface Uslugi {
   facebook: boolean
   mail: boolean
   kasa: boolean
+  /** Kasa ma klucze próbne: nikt naprawdę nie płaci */
+  kasaProbna: boolean
+  /** Banery sprzedajemy tylko wtedy, gdy ma je kto zatwierdzać */
+  banery: boolean
   adsense: string | null
 }
 

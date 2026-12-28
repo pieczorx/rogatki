@@ -60,7 +60,8 @@ Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: prz
 ## Pieniądze prawdziwe
 
 - Kasa to **Stripe Checkout** (`server/api/kasa.ts`): przekierowanie na stronę Stripe i webhook z podpisem. Kart nie dotykamy. Zakup zapisujemy jako `zakup`, a potem `deliver` woła tego, kto zgłosił się przez `onPaid`.
-- Dwa produkty: `baner` i `bez-reklam`. Ceny stoją w jednym miejscu, `shared/ceny.ts`.
+- Dwa produkty: `baner` i `bez-reklam`. Ceny stoją w jednym miejscu, `shared/ceny.ts`. Przycisk kupna woła `kup(produkt, ref?)` z `client/kasa.ts`, a kasa sama pokazuje cenę, zgodę i podziękowanie.
+- Na serwerze (`zakupy.ts`): `onPaid` daje, `onBack` zabiera po zwrocie albo sporze, a po wygranym sporze `onPaid` woła się drugi raz. `owns(g, gracz, produkt)` mówi, czy rzecz jest opłacona, a `movePurchases` przenosi zakupy, gdy łączą się dwie postacie.
 - Bez kluczy (`server/klucze.ts`) przyciski się nie pokazują. Nic nie udaje, że działa.
 - Kupno za prawdziwe pieniądze nigdy nie daje przewagi w grze.
 

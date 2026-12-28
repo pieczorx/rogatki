@@ -46,6 +46,7 @@ import {
   type Town,
   type Train
 } from './types.ts'
+import type {Zakup} from './zakupy.ts'
 
 type LayerName = 'rail' | 'tram' | 'road' | 'wire' | 'surface'
 const LAYERS: readonly LayerName[] = ['rail', 'tram', 'road', 'wire', 'surface']
@@ -168,6 +169,8 @@ export class World implements TileView, LandView {
   readonly deliveries = new Map<number, Delivery>()
   readonly statki = new Map<number, Statek>()
   readonly ozdoby = new Map<number, Ozdoba>()
+  /** Zapłacone prawdziwymi pieniędzmi i to, co jeszcze czeka na wpłatę */
+  readonly zakupy = new Map<number, Zakup>()
 
   readonly buildingGrid = new Grid()
   readonly stationGrid = new Grid()
@@ -253,6 +256,7 @@ export class World implements TileView, LandView {
       this.#indexStatek(s)
     }
     for (const o of store.all<Ozdoba>('ozdoba')) this.#indexOzdoba(o)
+    for (const z of store.all<Zakup>('zakup')) this.zakupy.set(z.id, z)
     for (const t of store.all<Train>('pociag')) {
       if (t.driver?.kind === 'gracz') t.driver = null
       this.trains.set(t.id, t)
@@ -284,6 +288,11 @@ export class World implements TileView, LandView {
 
   touch(kind: Kind, thing: {id: number}): void {
     this.#touch(kind, thing.id, thing)
+  }
+
+  /** Wykreśla z bazy rzecz, której nie ma w żadnym indeksie świata */
+  forget(kind: Kind, id: number): void {
+    this.#forget(kind, id)
   }
 
   #touch(kind: Kind, id: number, thing: object): void {
