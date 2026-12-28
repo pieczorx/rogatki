@@ -39,6 +39,7 @@ import {
 } from './models/rails.ts'
 import {stick} from './models/tools.ts'
 import {pasyPrzezTory, PRZERWA} from './jezdnie.ts'
+import {murawa} from './paleta.ts'
 import {obnizona, szynyWJezdni, ulica, wisiNadUlica, zawies, zwrotnicaWBruku} from './torowisko.ts'
 import {portalsAt, tunnelsOf} from './tunnel.ts'
 import {brukRonda} from './wezly.ts'
@@ -293,7 +294,10 @@ function drawLawn(pen: Pen, line: readonly Knot[], depth: number, lift: number, 
   const knots = cut(line, line.length > 4 ? 6 : 4)
   const green = ['#7fae48', '#89b64f', '#76a543', '#83b04b']
   const wezej = aleja ? 0.1 : 0
-  const pick = (i: number, f: number): string => green[hash(near(knots[i]!.x + f), near(knots[i]!.z), 2) & 3]!
+  const pick = (i: number, f: number): string => {
+    const {x, z} = knots[i]!
+    return murawa(green[hash(near(x + f), near(z), 2) & 3]!, Math.floor(x), Math.floor(z))
+  }
   s.look({season: 'trawa'})
   sweep(
     s,

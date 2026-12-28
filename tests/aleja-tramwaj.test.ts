@@ -6,11 +6,13 @@ import {world} from '../src/client/world.ts'
 import {naPeronie} from '../src/server/sim/tramwaje.ts'
 import type {Player, Station, Train} from '../src/server/types.ts'
 import {consistOf} from '../src/shared/consist.ts'
-import {CHUNK, chunkAt, tileKey} from '../src/shared/geo.ts'
+import {ROADS, roadType} from '../src/shared/drogi.ts'
+import {CHUNK, chunkAt, DX, DY, tileKey, turn} from '../src/shared/geo.ts'
 import {headTile, posesBehind} from '../src/shared/motion.ts'
 import {PRZEKROJE} from '../src/shared/pasy.ts'
 import {ukladAt, zeSwiatlami} from '../src/shared/pierwszenstwo.ts'
 import {sequence} from '../src/shared/random.ts'
+import {szkicNaMapie, typWezla, WEZLY} from '../src/shared/wezly.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {TestGame} from './pomoc.ts'
 
@@ -93,7 +95,8 @@ function podglad(): Traffic {
   vi.spyOn(world, 'kind').mockReturnValue(Terrain.GRASS)
   vi.spyOn(world, 'corner').mockReturnValue(0)
   vi.spyOn(world, 'ground').mockReturnValue(0)
-  vi.spyOn(world, 'townAt').mockReturnValue(g.game.townInfo(g.world.townAt(X, Y)!))
+  const town = g.world.townAt(X, Y)
+  vi.spyOn(world, 'townAt').mockReturnValue(town ? g.game.townInfo(town) : undefined)
   world.reset(g.world.gen.seed)
   for (const w of g.world.spis.all.values()) world.putWezel(w)
   for (let dx = -CHUNK; dx <= CHUNK * 2; dx += CHUNK)
@@ -162,6 +165,69 @@ describe.each([
     expect(zderzenia).toEqual([])
   }, 60_000)
 })
+
+/** Węzeł z drogami, które dochodzą do każdego portu, bez miasta i bez tramwaju */
+function wezel(type: string): Traffic {
+  const typ = typWezla(type)!
+  const kind = roadType(ROADS.filter(r => typ.roads.includes(r.key)).at(-1)!.id).id
+  const [x, y] = [X + 22 - (typ.w >> 1), TOR - (typ.h >> 1)]
+  g.put(p, X + 22, TOR)
+  const w = g.world.spis.all.get(g.do(p, {t: 'wezel', type, x, y, turn: 0, kind}).id!)!
+  for (const port of szkicNaMapie(w).porty) {
+    const r = turn(port.d, 2)
+    const wzdluz = DX[port.d] !== 0
+    const start = Array.from({length: port.wide}, (_, i) => ({x: x + port.x + (wzdluz ? 0 : i), y: y + port.y + (wzdluz ? i : 0)}))
+      .toSorted((a, b) => a.x * DX[r] + a.y * DY[r] - b.x * DX[r] - b.y * DY[r])
+      .at((port.wide - 1) >> 1)!
+    g.put(p, start.x, start.y)
+    const path = Array.from({length: 11}, (_, i): [number, number] => [start.x + DX[port.d] * i, start.y + DY[port.d] * i])
+    g.do(p, {
+      t: 'droga',
+      path,
+      kind,
+      przekroj: port.wide > 1 ? PRZEKROJE.find(q => q.wide === port.wide && q.roads.includes(roadType(kind).key))!.id : 0
+    })
+  }
+  g.world.mapa.zapomnij()
+  // Auta czekają na pieszego, a ten układał drogi, więc stoi na środku ostatniej
+  g.put(p, X - 30, TOR - 30)
+  return podglad()
+}
+
+it.each(WEZLY.filter(t => t.grupa === 'wezel' || t.id === 'rondo-turbo').map(t => t.id))(
+  '%s: ruch płynie i nikt w nikogo nie wjeżdża',
+  type => {
+    const random = sequence(5)
+    vi.spyOn(Math, 'random').mockImplementation(() => random())
+    const ruch = wezel(type)
+    const frame = {dt: 0.05, now: 0, time: 0, x: X + 22, y: TOR, grow: 1, riding: null, stage: {high: true}} as Frame
+    let [stoi, razem, aut] = [0, 0, 0]
+    const stluczki = new Set<string>()
+    for (let i = 0; i < 20 * 150; i++) {
+      frame.now += 50
+      frame.time += 50
+      ruch.update(frame)
+      if (i < 600 || i % 10) continue
+      aut = Math.max(aut, ruch.count)
+      for (const a of ruch.cars) {
+        razem++
+        if (a.v < 0.05) stoi++
+        for (const b of ruch.cars) {
+          if (a === b || Math.abs(a.z - b.z) > 0.3) continue
+          const [dx, dy] = [b.px - a.px, b.pz - a.pz]
+          const przod = Math.abs(dx * Math.cos(a.angle) + dy * Math.sin(a.angle))
+          if (przod < 0.26 && Math.abs(dy * Math.cos(a.angle) - dx * Math.sin(a.angle)) < 0.13)
+            stluczki.add(`${(a.px - X).toFixed(1)},${(a.pz - TOR).toFixed(1)}`)
+        }
+      }
+    }
+    expect(aut).toBeGreaterThan(0)
+    expect([...stluczki]).toEqual([])
+    // Korek bywa, ale węzeł, na którym stoi co trzeci, to parking
+    expect(stoi / razem).toBeLessThan(0.3)
+  },
+  60_000
+)
 
 describe('gdzie tor się nie zmieści', () => {
   const odmowa = (path: [number, number][]): string => {
