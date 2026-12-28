@@ -20,11 +20,11 @@ const flip = (v: -1 | 1): -1 | 1 => (v > 0 ? -1 : 1)
 /** Czy pole z taką maską ulicy ma zwykły chodnik po obu stronach */
 export const paved = (mask: number): boolean => mask !== 0 && (mask & ~STRAIGHT) === 0
 
-/** Dokąd można pójść z rogu. Przez jezdnię tylko na skrzyżowaniu, bo tam są pasy. */
-export function exits(c: Corner, streets: Streets): Corner[] {
+/** Dokąd można pójść z rogu. Przez jezdnię tylko na skrzyżowaniu, bo tam są pasy, a po polu `free` w każdą stronę. */
+export function exits(c: Corner, streets: Streets, free = false): Corner[] {
   const mask = streets(c.x, c.y)
   if (!paved(mask)) return []
-  const zebra = countDirs(mask) > 2
+  const zebra = free || countDirs(mask) > 2
   const out: Corner[] = []
   const across = (d: Dir): boolean => !hasDir(mask, d) || zebra
   if (across(c.cy < 0 ? 0 : 4)) out.push({...c, cx: flip(c.cx)})

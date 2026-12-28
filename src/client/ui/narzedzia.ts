@@ -95,6 +95,12 @@ export function opisNarzedzia(t: BuildTool): Opis {
     case 'trakcja':
       return {nazwa: tr('Trakcja'), ikona: 'trakcja', krok: linia(tr('Wskaż początek drutu nad torem'), tr('Wskaż koniec drutu nad torem'))}
     case 'droga':
+      if (roadType(t.road).foot)
+        return {
+          nazwa: tr(roadType(t.road).name),
+          ikona: 'droga',
+          krok: linia(tr('Wskaż początek chodnika'), tr('Wskaż koniec chodnika'))
+        }
       return {nazwa: tr(roadType(t.road).name), ikona: 'droga', krok: linia(tr('Wskaż początek drogi'), tr('Wskaż koniec drogi'))}
     case 'most':
       return {

@@ -1,7 +1,7 @@
 import {REFUND} from '../../shared/balance.ts'
 import {bit, dirsOf, dirTo, DX, DY, hasDir, opposite, type Point, tileKey} from '../../shared/geo.ts'
 import {bridgeTakes, isCrossing, roadMeetsRail, TRACK_ERRORS} from '../../shared/rail.ts'
-import {improves, paveCost, razeError, roadMasks, roadType} from '../../shared/drogi.ts'
+import {footAt, improves, paveCost, razeError, roadMasks, roadType} from '../../shared/drogi.ts'
 import {isBuildable, isWater} from '../../shared/worldgen.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Player} from '../types.ts'
@@ -24,13 +24,19 @@ export function layRoad(g: Game, p: Player, path: Point[], kind: number): void {
     const mask = masks.get(tileKey(q.x, q.y))!
     if (w.blocked(q.x, q.y)) refuse(TRACK_ERRORS.zajete)
     if (!isBuildable(ground) && !isWater(ground)) refuse('Tędy drogi się nie da')
-    if (isWater(ground) && !dirsOf(mask).every(d => bridgeTakes(w, q.x, q.y, d, 'auto'))) refuse('Najpierw most: ten musi utrzymać auto')
+    if (isWater(ground) && !dirsOf(mask).every(d => bridgeTakes(w, q.x, q.y, d, 'auto')))
+      refuse(type.foot && w.bridge(q.x, q.y) ? 'Kładka ma już swoje deski' : 'Najpierw most: ten musi utrzymać auto')
     if (!roadMeetsRail(w, q.x, q.y, w.rail(q.x, q.y), mask)) refuse('Droga może tor tylko przeciąć, i to na wprost')
   }
   const better = path.filter(q => improves(w, q.x, q.y, kind))
   const fresh = path.filter(q => !w.road(q.x, q.y))
   const joined = path.every((b, i) => i === 0 || hasDir(w.road(b.x, b.y), dirTo(b.x, b.y, path[i - 1]!.x, path[i - 1]!.y)!))
-  if (!better.length && joined) refuse('Lepszej nie trzeba: taka droga już tu jest')
+  if (!better.length && joined)
+    refuse(
+      type.foot && path.some(q => !footAt(w, q.x, q.y))
+        ? 'Tędy jeżdżą auta. Chodnik idzie obok.'
+        : 'Lepszej nie trzeba: taka droga już tu jest'
+    )
   const land = needLand(g, p, path)
   g.charge(
     p,
