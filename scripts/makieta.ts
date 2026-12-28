@@ -442,6 +442,8 @@ stuck.forEach((c, i) =>
 // --- Zapis ---
 
 if (BAZA) {
+  // Między dwoma identycznymi sklepikami gra pokazywałaby na zrzutach dwa razy ten sam przycisk
+  put(boss, 199.5, 368.5)
   world.setSpawn(town)
   world.save()
 }

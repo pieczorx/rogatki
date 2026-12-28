@@ -325,13 +325,11 @@
 }
 
 /* Bez żywej sceny przyciski nie miałyby czego zmieniać */
-.stery,
-.opowiesc .podpisy {
+.stery {
   display: none;
 }
 
-.zywy .stery,
-.zywy .podpisy {
+.zywy .stery {
   display: block;
 }
 

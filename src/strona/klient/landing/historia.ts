@@ -3,10 +3,11 @@ import {miejsceW, zegar, zZegara} from './opowiesc.ts'
 import {mieszaj, type Nastroj, NOC, ZLOTA} from './plan.ts'
 import type {Budowa, Klatka} from './rezyser.ts'
 import {FINAL, type Swiat, swiat, WEZEL} from './swiat.ts'
-import {BEZ_PRADU, type Klucz, kamera, okoZ, PIASKOWA, pora, SNIEZYCA} from './ujecia.ts'
+import {BEZ_PRADU, type Klucz, kamera, okoZ, PIASKOWA, pora, SNIEZYCA, ZIMOWA_NOC} from './ujecia.ts'
 
-const aura = ({pogoda}: Swiat): Klatka['aura'] => ({
-  snieg: pogoda.snieg,
+const aura = ({pogoda, wezel}: Swiat): Klatka['aura'] => ({
+  // Zanim ktoś znajdzie zjazd, zdąży spaść śnieg
+  snieg: Math.max(pogoda.snieg, wezel.noc * 0.86),
   wiatr: pogoda.snieg > pogoda.piasek ? [0.9, 0.5, mix(0.3, 0.8, pogoda.snieg)] : [0.9, 0.5, mix(0.3, 1, pogoda.piasek)],
   brak: pogoda.prad > 0.5
 })
@@ -46,6 +47,7 @@ export const opowiesc: Budowa = function* (pion) {
       if (pogoda.snieg) nastroj = mieszaj(nastroj, SNIEZYCA, pogoda.snieg)
       if (pogoda.piasek) nastroj = mieszaj(nastroj, PIASKOWA, pogoda.piasek)
       if (pogoda.prad) nastroj = mieszaj(nastroj, BEZ_PRADU, pogoda.prad)
+      if (w.wezel.noc) nastroj = mieszaj(nastroj, ZIMOWA_NOC, w.wezel.noc)
       const gesto = Math.max(pogoda.snieg * 0.55, pogoda.piasek * 0.85)
       return {
         ujecie: {

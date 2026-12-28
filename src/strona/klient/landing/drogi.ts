@@ -38,6 +38,17 @@ export interface Trasa {
   w(s: number, out: Miejsce): Miejsce
 }
 
+/** Lamp z gry i miejsc wolnych od asfaltu starcza na nocne zdjęcie z lotu ptaka */
+export interface Wezelek {
+  grupa: Group
+  lampy: Lamp[]
+  trasy: Trasa[]
+  bok: number
+  srodek: number
+  /** Czy na tym punkcie zmieści się drzewo */
+  wolne(x: number, z: number): boolean
+}
+
 export const OBIEG = 96
 const KROK = 0.6
 const TAKTY = OBIEG / KROK
@@ -250,13 +261,7 @@ export function* rondo(dokad: number, kwartal: number): Generator<void, {grupa: 
 }
 
 /** Węzeł z dojazdami aż po horyzont; początek układu leży na osi drogi, która wychodzi na południe */
-export function* wezel(
-  type: string,
-  ileAut: number,
-  naPoludnie: number,
-  reszta: number,
-  los: () => number
-): Generator<void, {grupa: Group; trasy: Trasa[]; bok: number; srodek: number}> {
+export function* wezel(type: string, ileAut: number, naPoludnie: number, reszta: number, los: () => number): Generator<void, Wezelek> {
   const m = new Laka(3, false)
   const s = szkicNaMapie({type, turn: 0, n: 0, przekroj: 0})
   const [x, y] = [-(s.w >> 1), -(s.h >> 1)]
@@ -274,8 +279,25 @@ export function* wezel(
   const poludnie = s.porty.find(p => p.d === 4)!
   const os = x + poludnie.x + poludnie.wide / 2
   const trasy = m.trasy(48, los, os, 0).filter(t => t.dlugosc < OBIEG)
-  const {grupa} = yield* m.narysuj([streetsLayer], os, 0)
+  const {grupa, lampy} = yield* m.narysuj([streetsLayer], os, 0)
   m.sprzatnij()
   yield
-  return {grupa, trasy: rozstaw(trasy, ileAut), bok: s.w, srodek: x + s.w / 2 - os}
+  const at = {x: 0, y: 0, z: 0, angle: 0}
+  const asfalt = new Set<string>()
+  const komorka = (x2: number, z2: number): string => `${Math.floor(x2 * 2)} ${Math.floor(z2 * 2)}`
+  const zajmij = (px: number, pz: number): void => {
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) asfalt.add(komorka(px + i * 0.4, pz + j * 0.4))
+  }
+  for (const {linia} of s.pasy)
+    for (let i = 0; i <= linia.long; i += 0.5) {
+      naLinii(linia, i, at)
+      zajmij(at.x + x - os, at.y + y)
+    }
+  for (const t of trasy)
+    for (let i = 0; i <= t.dlugosc; i += 0.5) {
+      t.w(i, at)
+      zajmij(at.x, at.y)
+    }
+  const wolne = (px: number, pz: number): boolean => !asfalt.has(komorka(px, pz))
+  return {grupa, lampy, wolne, trasy: rozstaw(trasy, ileAut), bok: s.w, srodek: x + s.w / 2 - os}
 }

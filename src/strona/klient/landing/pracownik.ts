@@ -10,7 +10,11 @@ export type DoWatku =
   | {co: 'mysz'; x: number; y: number}
   | {co: 'gosc'; zmiana: Partial<Gosc>}
   | {co: 'wiesci'; lista: Wiesc[]}
-export type ZWatku = {co: 'gotowe'; id: string; doKad: number} | {co: 'odpowiedz'; tresc: Odpowiedz} | {co: 'brak'}
+export type ZWatku =
+  | {co: 'gotowe'; id: string; doKad: number}
+  | {co: 'odpowiedz'; tresc: Odpowiedz}
+  | {co: 'webgl'; jest: boolean}
+  | {co: 'brak'}
 
 const odpowiedz = (w: ZWatku): void => (self as unknown as {postMessage: (w: ZWatku) => void}).postMessage(w)
 let rezyser: Rezyser | null = null
@@ -50,3 +54,8 @@ self.onmessage = ({data}: MessageEvent<DoWatku>) => {
       for (const w of data.lista) rezyser?.wiesc(w)
   }
 }
+
+// Sprawdzamy tutaj, bo na stronie samo pytanie o kartę graficzną zacinało przewijanie
+const proba = new OffscreenCanvas(1, 1).getContext('webgl2')
+odpowiedz({co: 'webgl', jest: proba !== null})
+proba?.getExtension('WEBGL_lose_context')?.loseContext()

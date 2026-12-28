@@ -11,7 +11,7 @@ Jedno miejsce, jedna osoba, jeden licznik pieniędzy. Przewijanie to czas: ta sa
 | 3. Rogatki | Tor układa się sam, droga też, z daleka pędzi maluch | Nikt nie umie się zatrzymać | opuszcza szlaban i liczy wyłamane |
 | 4. Wieś | Kamera cofa się przed zieloną tablicę | Burmistrz z przypadku | wpisuje nazwę wsi, a tablica w świecie zmienia się od razu |
 | 5. Miasto | Kamienice i prawdziwe rondo z gry, przecięte tramwajem | Wujek krąży po rondzie od wtorku | patrzy, jak rośnie |
-| 6. Węzeł | Za miastem krzyżują się autostrady, a auta jadą po pasach | Zjazd był 300 metrów temu | wybiera węzeł: od pięciu rond w jednym po plątaninę z Chongqingu |
+| 6. Węzeł | Za miastem zapada zimowa noc, a auta jadą po pasach w świetle latarni | Zjazd był 300 metrów temu | wybiera węzeł: od pięciu rond w jednym po plątaninę z Chongqingu |
 | 7. Pogoda | To samo miasto w śnieżycy z kuligiem dookoła ronda | Odśnieżarka nie dojechała, kulig owszem | przełącza słońce, śnieżycę, piasek i brak prądu |
 | 8. Port | Kamera przelatuje nad dachami nad morze | Titanik mówi ciszej, że jest niezatapialny | wybiera statek, a „Ever Zakleszczony” staje w poprzek |
 | 9. Noc | Metropolia odbija się w wodzie | Rachunek za prąd przyjdzie do burmistrza | zmienia kolor wszystkich lampek naraz |

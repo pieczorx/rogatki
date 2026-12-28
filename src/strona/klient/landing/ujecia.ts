@@ -120,5 +120,22 @@ export const PIASKOWA: Nastroj = {
   nasycenie: 1.05,
   ekspozycja: 1.02
 }
+/** Nad węzłem: granat z góry, a od dołu ciepłe latarnie */
+export const ZIMOWA_NOC: Nastroj = {
+  ...NOC,
+  azymut: 40,
+  wysokosc: 42,
+  slonce: '#8fb0ff',
+  moc: 1.05,
+  niebo: '#5672cc',
+  ziemia: '#3c3c74',
+  tlo: 0.95,
+  nasycenie: 0.94,
+  gora: '#081034',
+  dol: '#2a3a7a',
+  noc: 1,
+  ekspozycja: 1.16,
+  blask: 0.7
+}
 /** Miasto bez prądu: zostaje księżyc i telefony */
 export const BEZ_PRADU: Nastroj = {...NOC, moc: 1.35, tlo: 1.35, gora: '#070d2c', dol: '#1b2b63', ekspozycja: 1.12}

@@ -103,7 +103,7 @@ const PL: Tresc = {
       rogatki: 'Tor i droga przecinają się na przejeździe z biało-czerwonym szlabanem',
       wies: 'Zielona tablica z nazwą wsi, a za nią domki przy torze',
       miasto: 'Kamienice, ratusz i rondo przecięte szynami tramwaju',
-      wezel: 'Węzeł autostrad za miastem: estakady krzyżują się na kilku poziomach, a auta szukają wyjazdu',
+      wezel: 'Węzeł autostrad w zimową noc: estakady w świetle latarni krzyżują się na kilku poziomach, a auta szukają zjazdu',
       pogoda: 'Śnieżyca w mieście, traktor ciągnie sanki dookoła ronda',
       port: 'Titanik w porcie, a na dziobie postać z rozłożonymi rękami',
       noc: 'Wieżowce i Wieża Ajfla nocą nad wodą, wszystko w światełkach'
@@ -340,7 +340,7 @@ const EN: Tresc = {
       rogatki: 'A road and a railway meet at a crossing with red and white barriers',
       wies: 'A green village sign with cottages by the railway behind it',
       miasto: 'Tenements, a town hall and a roundabout with tram rails straight through it',
-      wezel: 'A motorway junction outside town, flyovers stacked several levels high and cars looking for the way out',
+      wezel: 'A motorway junction on a winter night: floodlit flyovers stacked several levels high and cars looking for the exit',
       pogoda: 'A blizzard in town, with a tractor towing sledges round the roundabout',
       port: 'The Titanick in harbour with someone on the bow, arms spread wide',
       noc: 'Skyscrapers and the Eyeful Tower by the water at night, all lit up'

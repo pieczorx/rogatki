@@ -30,37 +30,41 @@ export function film(rozdzialy: ReadonlyMap<string, HTMLElement>, sluchacz: Sluc
     gdzie.append(c)
     return [id, c]
   })
-  const wWatku = 'transferControlToOffscreen' in HTMLCanvasElement.prototype && new OffscreenCanvas(1, 1).getContext('webgl2') !== null
-  if (!wWatku)
-    return import('./tutaj.ts').then(({tutaj}) => {
-      const r = tutaj(ekran(), plotna, sluchacz)
-      return {
-        wiesci: lista => lista.forEach(w => r.wiesc(w)),
-        mysz: (x, y) => r.mysz(x, y),
-        gosc: zmiana => r.gosc(zmiana),
-        rozmiar: () => r.rozmiar(ekran())
-      }
-    })
+  const naStronie = async (): Promise<Film> => {
+    const {tutaj} = await import('./tutaj.ts')
+    const r = tutaj(ekran(), plotna, sluchacz)
+    return {
+      wiesci: lista => lista.forEach(w => r.wiesc(w)),
+      mysz: (x, y) => r.mysz(x, y),
+      gosc: zmiana => r.gosc(zmiana),
+      rozmiar: () => r.rozmiar(ekran())
+    }
+  }
+  if (!('transferControlToOffscreen' in HTMLCanvasElement.prototype)) return naStronie()
   return new Promise((ok, zle) => {
     const watek = new Worker(new URL('./pracownik.ts', import.meta.url), {type: 'module'})
     const wyslij = (w: DoWatku, oddaj: Transferable[] = []): void => watek.postMessage(w, oddaj)
+    const oddajPlotna = (): void => {
+      const gotowePlotna = plotna.map(([id, c]): [string, OffscreenCanvas] => [id, c.transferControlToOffscreen()])
+      wyslij(
+        {co: 'start', ekran: ekran(), plotna: gotowePlotna},
+        gotowePlotna.map(([, c]) => c)
+      )
+      ok({
+        wiesci: lista => wyslij({co: 'wiesci', lista}),
+        mysz: (x, y) => wyslij({co: 'mysz', x, y}),
+        gosc: zmiana => wyslij({co: 'gosc', zmiana}),
+        rozmiar: () => wyslij({co: 'ekran', ekran: ekran()})
+      })
+    }
     watek.onmessage = ({data}: MessageEvent<ZWatku>) => {
       if (data.co === 'gotowe') return sluchacz.gotowe(data.id, data.doKad)
       if (data.co === 'odpowiedz') return sluchacz.odpowiedz(data.tresc)
+      if (data.co === 'webgl' && data.jest) return oddajPlotna()
       watek.terminate()
-      zle(new Error('Karta graficzna tego nie udźwignie'))
+      if (data.co === 'webgl') ok(naStronie())
+      else zle(new Error('Karta graficzna tego nie udźwignie'))
     }
     watek.onerror = () => zle(new Error('Wątek z obrazem nie ruszył'))
-    const gotowePlotna = plotna.map(([id, c]): [string, OffscreenCanvas] => [id, c.transferControlToOffscreen()])
-    wyslij(
-      {co: 'start', ekran: ekran(), plotna: gotowePlotna},
-      gotowePlotna.map(([, c]) => c)
-    )
-    ok({
-      wiesci: lista => wyslij({co: 'wiesci', lista}),
-      mysz: (x, y) => wyslij({co: 'mysz', x, y}),
-      gosc: zmiana => wyslij({co: 'gosc', zmiana}),
-      rozmiar: () => wyslij({co: 'ekran', ekran: ekran()})
-    })
   })
 }

@@ -51,7 +51,7 @@ const wezly = WEZLY.map(id => {
 const obraz = (nazwa: string): string => `/obrazy/landing/${nazwa}.webp`
 // Tablica z nazwą wsi jest częścią obrazu, więc ten jeden kadr ma dwie wersje
 const plakat = (id: string): string => (id === 'wies' ? `opowiesc-wies-${lang}` : `opowiesc-${id}`)
-const jasne = new Set(['noc'])
+const jasne = new Set(['wezel', 'noc'])
 </script>
 
 <template>

@@ -152,7 +152,7 @@ export interface Swiat {
   /** Długość wybranego statku, wygładzona: od niej zależy, jak daleko stoi kamera */
   readonly statek: {dlugosc: number}
   /** Bok wybranego węzła w polach i jego środek na osi x, wygładzone tak samo */
-  readonly wezel: {bok: number; srodek: number}
+  readonly wezel: {bok: number; srodek: number; noc: number}
 }
 
 /** Zielona tablica przy wjeździe: nazwę wpisuje gość */
@@ -513,7 +513,10 @@ export function* swiat(pion: boolean): Generator<void, Swiat> {
     od: -99,
     cel: [26, 0] as readonly [number, number],
     bok: 26,
-    srodek: 0
+    srodek: 0,
+    noc: 0,
+    lampy: [] as Lamp[],
+    moce: [] as number[]
   }
   /** Węzeł zamówiony przez gościa: dochodzi po kawałku na klatkę, żeby auta na starym nie stanęły */
   let nowyWezel: {id: string; budowa: Generator<void, void>} | null = null
@@ -521,15 +524,42 @@ export function* swiat(pion: boolean): Generator<void, Swiat> {
 
   /** Inny węzeł staje w tym samym miejscu, a stary znika razem ze swoimi trasami */
   function* postawWezel(id: string): Generator<void, void> {
-    const {grupa, trasy, bok, srodek} = yield* wezel(id, RODZAJE_AUT * (pion ? 5 : 9), WEZEL.naPoludnie, WEZEL.reszta, sequence(11))
+    const {grupa, trasy, bok, srodek, lampy, wolne} = yield* wezel(
+      id,
+      RODZAJE_AUT * (pion ? 5 : 9),
+      WEZEL.naPoludnie,
+      WEZEL.reszta,
+      sequence(11)
+    )
     if (wezelek.grupa) {
       scene.remove(wezelek.grupa)
       for (const m of wezelek.grupa.children) (m as Mesh).geometry.dispose()
     }
+    for (const l of lampy) l.z += WEZEL.z
+    yield
+    const las: [number, number][] = []
+    for (let i = 0; i < (pion ? 460 : 940); i++) {
+      const a = los(i, 81) * PI * 2
+      const d = 2 + los(i, 82) ** 0.6 * 25
+      const [x, z] = [sin(a) * d, cos(a) * d]
+      // Dalej na południe stoi już miasto
+      if (z < 20 && wolne(x, z)) las.push([x, z])
+    }
+    for (const [k, gatunek] of (['swierk', 'swierk', 'sosna', 'brzoza'] as const).entries()) {
+      const moje = las.filter((_, i) => (i % 9 < 7 ? (i % 9) % 2 : (i % 9) - 5) === k)
+      const m = new InstancedMesh(treeShape(gatunek, k).build(), WORLD, moje.length)
+      m.castShadow = m.receiveShadow = true
+      m.frustumCulled = false
+      moje.forEach(([x, z], i) => {
+        obrot.setFromAxisAngle(pionowo, i * 2.4)
+        m.setMatrixAt(i, m4.compose(gdzie.set(x, 0, z), obrot, ile.setScalar(0.7 + los(i, 83) * 0.7)))
+      })
+      grupa.add(m)
+    }
     grupa.position.z = WEZEL.z
     grupa.visible = false
     scene.add(grupa)
-    Object.assign(wezelek, {id, grupa, trasy, cel: [bok, srodek], od: czas})
+    Object.assign(wezelek, {id, grupa, trasy, cel: [bok, srodek], od: czas, lampy, moce: lampy.map(l => l.power)})
   }
   const roje: Partial<Record<'platki' | 'piach' | 'tuman', Swarm>> = {}
 
@@ -995,8 +1025,11 @@ export function* swiat(pion: boolean): Generator<void, Swiat> {
   }
 
   const naPasie = {x: 0, y: 0, z: 0, angle: 0}
+  const reflektory: Lamp[] = []
   /** Węzeł za miastem: każde auto jedzie pasami prawdziwej trasy z gry, od jednego wylotu do drugiego */
-  function naWezle(s: Stan, miejsce: number): void {
+  function naWezle(s: Stan, miejsce: number, lampy: Lamp[]): void {
+    const noc = gladko(4.74, 5.06, miejsce) * (1 - gladko(5.82, 6.08, miejsce))
+    wezelek.noc = noc
     const jest = miejsce > 4.5 && miejsce < 6.45 && wezelek.grupa !== null
     if (jest && s.gosc.wezel !== (nowyWezel ?? wezelek).id) nowyWezel = {id: s.gosc.wezel, budowa: postawWezel(s.gosc.wezel)}
     if (jest && nowyWezel) {
@@ -1025,8 +1058,26 @@ export function* swiat(pion: boolean): Generator<void, Swiat> {
         obrot.setFromAxisAngle(pionowo, -naPasie.angle)
         ile.setScalar(max(0.01, min(1, g / 1.2, (trasa.dlugosc - g) / 1.2) * grupa!.scale.y))
         m.setMatrixAt(i, m4.compose(gdzie, obrot, ile))
+        if (noc < 0.1) continue
+        const l = (reflektory[rodzaj + i * autka.length] ??= {
+          x: 0,
+          z: 0,
+          r: 2.3,
+          color: '#ffe9b8',
+          power: 0,
+          own: true,
+          cone: 0.5,
+          halo: 0.2
+        })
+        Object.assign(l, {x: gdzie.x, z: gdzie.z, y: gdzie.y + 0.2, floor: gdzie.y, angle: naPasie.angle, power: 1.3 * noc * ile.x})
+        lampy.push(l)
       }
       m.instanceMatrix.needsUpdate = true
+    })
+    if (!jest || noc < 0.1) return
+    wezelek.lampy.forEach((l, i) => {
+      l.power = wezelek.moce[i]! * noc
+      lampy.push(l)
     })
   }
 
@@ -1259,7 +1310,7 @@ export function* swiat(pion: boolean): Generator<void, Swiat> {
     niebo(s, u, lampy)
     rogatki(s, u, lampy)
     namiescie(s, u, lampy)
-    naWezle(s, miejsce)
+    naWezle(s, miejsce, lampy)
     naMorzu(s, u)
     port.mesh?.updateMatrixWorld()
     osoba(s, u)
