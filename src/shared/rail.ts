@@ -65,7 +65,7 @@ export function tileCost(kind: Terrain, layer: Layer): number {
 }
 
 /** Dlaczego most tu nie stanie, albo null, gdy stanie */
-export function bridgeError(view: Pick<TileView, 'kind' | 'bridge' | 'blocked'>, type: BridgeType, b: Omit<Placed, 'type'>): Msg | null {
+export function bridgeError(view: Pick<TileView, 'kind' | 'bridge' | 'blocked' | 'podEstakada'>, type: BridgeType, b: Omit<Placed, 'type'>): Msg | null {
   if (b.n > type.max) return msg('Za szeroko: ten most sięga na {n} {n|pole|pola|pól}', {n: type.max})
   if (b.n < type.min) return msg('Za wąsko: ten most chce rzeki na {n} {n|pole|pola|pól}', {n: type.min})
   const at = (i: number, d: Dir = b.dir, k = 0): [number, number] => [b.x + DX[b.dir] * i + DX[d] * k, b.y + DY[b.dir] * i + DY[d] * k]
@@ -74,6 +74,7 @@ export function bridgeError(view: Pick<TileView, 'kind' | 'bridge' | 'blocked'>,
     if (!isWater(kind)) return 'Most stawia się nad wodą, od brzegu do brzegu'
     if (!isBridgeable(kind)) return TRACK_ERRORS['za-gleboko']
     if (view.bridge(...at(i))) return 'Tu już stoi most'
+    if (view.podEstakada?.(...at(i))) return 'Nad tą wodą wisi już estakada'
   }
   for (const end of [-1, b.n]) {
     if (structureAt(view.kind(...at(end))) !== 'ziemia') return 'Most musi dojść do brzegu'
@@ -256,6 +257,24 @@ export interface TrackTaste {
 
 /** Najtańszy tor między dwoma polami. Woli proste i łagodne łuki, chętnie korzysta z tego, co już leży. */
 export function planTrack(view: TileView, layer: Layer, from: Point, to: Point, limits: TrackLimits, taste?: TrackTaste): Point[] | null {
+  const steps = trackSteps(view, layer, from, to, limits, taste)
+  let step = steps.next()
+  while (!step.done) step = steps.next()
+  return step.value
+}
+
+/** Co tyle sprawdzonych pól szukanie toru daje się przerwać: to około milisekundy, więc nie wydłuża taktu serwera */
+const PAUSE = 500
+
+/** To samo co `planTrack`, ale po kawałku */
+export function* trackSteps(
+  view: TileView,
+  layer: Layer,
+  from: Point,
+  to: Point,
+  limits: TrackLimits,
+  taste?: TrackTaste
+): Generator<undefined, Point[] | null, undefined> {
   if (from.x === to.x && from.y === to.y) return null
   const pad = 10
   const x0 = Math.min(from.x, to.x) - pad
@@ -285,6 +304,7 @@ export function planTrack(view: TileView, layer: Layer, from: Point, to: Point, 
   }
   let visited = 0
   while (heap.size && visited++ < MAX_STATES) {
+    if (visited % PAUSE === 0) yield
     const state = heap.pop()
     const tile = state >> 3
     const heading = (state & 7) as Dir

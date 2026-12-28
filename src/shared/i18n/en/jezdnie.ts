@@ -2,6 +2,9 @@ import type {Dict} from '../tlumacz.ts'
 
 // Szerokie drogi, ronda, estakady i węzły
 export default {
+  'Nad tą wodą wisi już estakada': 'There is already a flyover above this water',
+  'Pod spodem stoi most i nie lubi, gdy coś wisi mu nad głową':
+    'There is a bridge underneath, and it dislikes things hanging over its head',
   'Za jazdę pod prąd': 'Driving the wrong way',
   'Jedziesz pod prąd!': 'You are going the wrong way!',
   // Panel i podgląd
@@ -101,8 +104,6 @@ export default {
   'Rondo tramwajowe': 'Tram roundabout',
   'Tramwaj jako jedyny jedzie prosto i nie pyta o drogę.': 'The tram is the only one going straight on, and it never asks the way.',
   'Tramwaj przejedzie tylko prosto przez środek ronda': 'A tram can only go straight through the middle of a roundabout',
-  'Tramwaj nie skręci razem z aleją. Zakręć na skrzyżowaniu albo rondzie.':
-    'The tram will not bend with the avenue. Turn at a crossroads or a roundabout.',
   'Wzdłuż pasów szerokiej drogi tor się nie zmieści. Aleja z torowiskiem ma na niego miejsce.':
     'No room for a track along the lanes of a wide road. An avenue with a tramway has a place for it.',
   'Przez węzeł nikt nie przejdzie na piechotę. Chodnik musi go obejść.': 'Nobody crosses a junction on foot. The path must go round it.',

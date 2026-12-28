@@ -12,6 +12,8 @@ Trzecia duża wersja gry. Tu jest napisane, **co ma być prawdą po scaleniu** i
 - Kto miał zwierzę, przy wejściu wybiera człowieka, a kupione czapki, okulary i stroje dalej ma w szafie (krój `dawne`).
 - Ubranie to `Garment` z `shared/catalog/ubrania.ts`: **krój** (`CutId`, bryła z `render/chars/ubrania.ts`), kolory, nadruk (`render/chars/nadruki.ts`), marka, cena. Setki ubrań powstają z kilkudziesięciu krojów. `calosc` zdejmuje `tors` i `nogi` i odwrotnie.
 - Id ubrania ma przedrostek `u:` i jest zarazem id towaru w sklepie i wpisem w `Player.wardrobe`.
+- Każde ubranie ma kartę w bazie na stronie (dział `stroje`), a obrazek robi mu `node scripts/obrazki-bazy.mjs stroje`; bez niego nie przejdzie `baza.test.ts`.
+- W pociągu każdy ma swój właz (`render/chars/seating.ts`): z dala od pantografu i od sąsiada. Wioseł, dachów i siedzeń pilnuje `miejsca.test.ts`.
 - Marki to żarty słowne, które da się rozpoznać („Abibas”, „Majki”, „Luj Witą”). Znaki rysujemy własne: nigdy nie kopiujemy prawdziwego logo ani wzoru.
 
 ## Drobiazgi (ozdoby)
@@ -38,13 +40,13 @@ Zasada jednym zdaniem: **dom należy do miejscowości, przy której stoi, a przy
 
 ### Pierwszy kwadrans od 0 zł
 
-Cele z `goals.ts` prowadzą strzałką (`cechy/cel.ts`) i każdy płaci na następny krok. Miejsce celu to pole `spot`, a znajduje je `client/doCelu.ts`. Przy nogach leży jedna strzałka: znacznik, sklep albo misja wybrane przez gracza wygrywają z celem.
+Cele z `goals.ts` prowadzą strzałką (`cechy/cel.ts`) i każdy płaci na następny krok. Miejsce celu to pole `spot`, a znajduje je `client/doCelu.ts`. Strzałkę bierze ostatni, gdy nikt inny jej nie potrzebuje (kolejność w rozdziale Misje). Gdy dwoje drzwi jest w zasięgu, pod E wchodzi się do tych, do których prowadzi cel, a ciucholand przy celu z gaciami otwiera się od razu na najtańszych.
 
 | Cel | Nagroda | Po co te pieniądze |
 |---|---|---|
 | pięć znalezisk z trawy | 40 zł | razem ze sprzedażą starczy na najtańszą działkę |
 | sprzedaż w kramie | 70 zł | starczy na najtańszy dach; zebranie samo nic nie płaci, płaci dopiero kram |
-| gacie z ciucholandu | 70 zł | cel pojawia się sam, gdy istnieją `ciucholand` i ubranie na nogi z ceną |
+| gacie z ciucholandu | 70 zł | kosztują 3 zł, reszta idzie na działkę pod dach |
 | pierwszy dach, potem czynsz | 50 i 40 zł | reszta na przystanek przychodzi z trawy i czynszu |
 | przystanek przy wsi i drugi u sąsiadów | 60 i 60 zł | gmina dopłaca 75% ceny toru, najwyżej 1500 zł |
 | 25 pól toru, potem cała linia | 200 i 150 zł | drezyna przyjeżdża z ostatnią szyną |
@@ -82,6 +84,8 @@ Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: prz
 
 `Misja` z `shared/misje.ts` wisi w `Me.misje`. Serwer sam proponuje je z okolicy gracza (koło o promieniu zależnym od poziomu), tylko takie, które da się tu zrobić. Krok ma miejsce na mapie i strzałkę. Zlecenia ze stacji (`orders.ts`) zostają, jak były.
 
+**Strzałka przy nogach jest jedna.** Prowadzi kolejno do: mety trwającego wyścigu, własnego znacznika, tego, przy czym gracz ostatnio kliknął „Prowadź” (sprawa, zlecenie albo sklep), najbliższej trwającej sprawy, a na końcu do celu gry. Ustala to `ustalCel` w `client/prowadzenie.ts`. Kto dokłada nową strzałkę, dopisuje się do tej kolejności, a nie rysuje drugiej. Sklep ma klucz `DROGOWSKAZ`: późniejszy wybór sprawy zabiera mu strzałkę, ale znak nad sklepem zostaje, a gdy sprawa się skończy, strzałka do niego wraca.
+
 ## Konta
 
 - Grać można bez konta. Gracza zna się po kluczu z przeglądarki (`secretKey()`), a w bazie leży jego skrót.
@@ -96,7 +100,7 @@ Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: prz
 
 - Kasa to **Stripe Checkout** (`server/api/kasa.ts`): przekierowanie na stronę Stripe i webhook z podpisem. Kart nie dotykamy. Zakup zapisujemy jako `zakup`, a potem `deliver` woła tego, kto zgłosił się przez `onPaid`.
 - Produkty: `baner` (pierwszy miesiąc), `baner-dalej` (każdy następny) i `bez-reklam`. Ceny stoją w jednym miejscu, `shared/ceny.ts`. Przycisk kupna woła `kup(produkt, ref?)` z `client/kasa.ts`, a kasa sama pokazuje cenę, zgodę i podziękowanie.
-- Na serwerze (`zakupy.ts`): `onPaid` daje, `onBack` zabiera po zwrocie albo sporze, a po wygranym sporze `onPaid` woła się drugi raz. `owns(g, gracz, produkt)` mówi, czy rzecz jest opłacona. Kto oddaje z `onPaid` napis, ten mówi, że nie ma już czego dać, i pieniądze wracają same. Kto łączy dwie postacie, przepisuje `player` w `world.zakupy` i w `world.banery` oraz numer w notatce `banery-blokady`. Kto kasuje postać, woła na jej banerach `finish(g, baner, 'zwrot')`.
+- Na serwerze (`zakupy.ts`): `onPaid` daje, `onBack` zabiera po zwrocie albo sporze, a po wygranym sporze `onPaid` woła się drugi raz. `owns(g, gracz, produkt)` mówi, czy rzecz jest opłacona. Kto oddaje z `onPaid` napis, ten mówi, że nie ma już czego dać, i pieniądze wracają same. Kto łączy dwie postacie, przepisuje `player` w `world.zakupy` i w `world.banery` oraz numer w notatce `banery-blokady`. Kto kasuje postać, woła `forgetBanery(g, gracz, skrót miejsca)`: oddaje za niewykorzystane dni i pilnuje, żeby usunięcie konta nie zerowało limitów. Zwrot to stan zakupu `do-zwrotu` w bazie, więc nic nie czeka na Stripe, a nieudany ponawia się co 5 minut, także po restarcie.
 - Baner (`server/banery.ts`) powstaje jako szkic, potem jest kupiony, a na końcu zatwierdzony w `/admin`. Ma własny numer i sam pamięta, na której ozdobie wisi. `image` ozdoby ustawia tylko serwer i tylko na zatwierdzoną grafikę.
 - Baner kupuje się na miesiąc, jednorazowo. Czas (`server/banery-czas.ts`) rusza, gdy baner jest i zatwierdzony, i postawiony, i liczy się od zapisanej chwili: `zaMiesiecy(start, liczba wpłat)` z `shared/terminy.ts`, do końca polskiego dnia. Po końcu `tick` zdejmuje baner ze świata, a grafika i miejsce czekają 60 dni na przedłużenie.
 - Zwrot zawsze kosztuje opłatę Stripe, więc sprzedaż banerów ma limity. Wszystkie liczby stoją w `server/limity-banerow.ts`.

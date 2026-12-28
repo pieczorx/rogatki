@@ -8,16 +8,19 @@ import {
   activity,
   BARS,
   carry,
+  drape,
   FLASH_EVERY,
   gesture,
   hitBy,
   idle,
   ride,
   pump,
+  row,
   run,
   SEATS,
   shout,
   sit,
+  steer,
   swim,
   THROW_AT,
   toss,
@@ -64,6 +67,9 @@ type Once = {
   draw: (p: Pose, t: number, a: Actor) => void
 }
 
+/** Uchwyty wioseł w lewej i prawej dłoni, w polach od miejsca wioślarza: w lewo, w górę, w przód */
+export type Oars = readonly [[number, number, number], [number, number, number]]
+
 /** Co postać robi w tej klatce */
 export interface Doing {
   x: number
@@ -78,7 +84,8 @@ export interface Doing {
   gear?: GearId | null
   activity?: Activity | null
   /** W pociągu, na ławce, przy wahaczu drezyny */
-  seat?: 'siedzi' | 'pompuje' | 'pedaluje' | null
+  seat?: 'siedzi' | 'pompuje' | 'pedaluje' | 'kieruje' | null
+  oars?: Oars | null
   /** Droga pociągu w polach na sekundę: pompuje się szybciej, gdy szybciej jedzie */
   haul?: number
   /** Stoi po drugiej stronie wahacza */
@@ -246,21 +253,23 @@ export class Actor {
       ? once.name
       : d.gear
         ? `jazda-${d.gear}`
-        : d.seat
-          ? d.seat
-          : d.swims
-            ? moving
-              ? 'plynie'
-              : 'unosi'
-            : moving
-              ? d.run
-                ? 'biegnie'
-                : 'idzie'
-              : d.activity
-                ? `robi-${d.activity}`
-                : d.wait
-                  ? `czeka-${d.wait}`
-                  : 'stoi'
+        : d.oars
+          ? 'wiosluje'
+          : d.seat
+            ? d.seat
+            : d.swims
+              ? moving
+                ? 'plynie'
+                : 'unosi'
+              : moving
+                ? d.run
+                  ? 'biegnie'
+                  : 'idzie'
+                : d.activity
+                  ? `robi-${d.activity}`
+                  : d.wait
+                    ? `czeka-${d.wait}`
+                    : 'stoi'
     const pose = this.#pose
     if (name !== this.#name) {
       this.#before.copy(pose)
@@ -276,7 +285,9 @@ export class Actor {
       if (d.swims) pose.shift(B.ROOT, 0, -figure.pivot[B.HEAD * 3 + 1]! * 100)
     } else if (d.swims) swim(pose, this.#phase, this.#age, figure, moving)
     else if (d.gear) ride(pose, d.gear, this.#age, this.#wheels / gearOf(d.gear).radius / CRANK, min(1, d.speed / 5), this.#steer, figure)
+    else if (d.oars) row(pose, this.#age, this.seed, d.oars, 100 / this.#size, d.seat !== null, figure)
     else if (d.seat === 'pompuje') pump(pose, this.#wheels * 1.1 + (d.half ? PI : 0))
+    else if (d.seat === 'kieruje') steer(pose, this.#age, this.seed, this.#steer)
     else if (d.seat) sit(pose, this.#age, this.seed)
     else if (moving) {
       if (d.run) run(pose, this.#phase, figure, 1)
@@ -304,6 +315,7 @@ export class Actor {
     const t = this.#age
     const g = figure.gait
     const human = figure.species === 'czlowiek'
+    if (human) drape(pose)
     const height = v[B.ROOT * CHANNELS + 4]! + d.y * 100
     const rise = dt > 0 ? (height - this.#height) / dt : 0
     // Skok wysokości przy wsiadaniu i na brzegu nie może wystrzelić czapki w kosmos

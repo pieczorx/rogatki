@@ -1,6 +1,7 @@
 import {bit, type Dir, DX, DY, hasDir, isDiagonal, opposite, type Point, SIDES, tileKey, turn} from './geo.ts'
 import type {TrackError} from './rail.ts'
 import {roadType} from './drogi.ts'
+import {odOsi} from './pierwszenstwo.ts'
 import {
   BOK,
   type Brama,
@@ -1526,8 +1527,8 @@ export function naOsiRonda(w: Pick<Wezel, 'type' | 'x' | 'y'>, x: number, y: num
 }
 
 /**
- * Tor nie przejdzie przez węzeł ani pod za niską estakadą. Kolej nie przetnie też łuku ani skrzyżowania szerokiej drogi,
- * a tramwaj jedzie przez nie prosto, wzdłuż alei tylko torowiskiem, a przez rondo tylko środkiem.
+ * Tor nie przejdzie przez węzeł ani pod za niską estakadą. Kolej nie przetnie też łuku ani skrzyżowania szerokiej drogi.
+ * Tramwaj jedzie przez skrzyżowanie prosto, wzdłuż alei i na jej łuku tylko torowiskiem, a przez rondo tylko środkiem.
  */
 export function bezToru(
   v: Pick<PasyView, 'pasy'> & {spis: SpisWezlow},
@@ -1544,11 +1545,11 @@ export function bezToru(
   }
   const z = czytaj(v.pasy(x, y))
   if (!z || z.rola === 'wezel') return null
-  if (z.rola === 'luk') return 'wezel'
+  if (z.rola === 'luk') return !kolej && (odOsi(v, x, y) ?? 1) < 0.5 ? null : 'wezel'
   if (z.rola === 'skrzyzowanie') return kolej || skos ? 'wezel' : null
   if (kolej || z.przekroj.wide < 2 || d === null) return null
   if (skos) return 'pasy'
-  return (d & 3) !== (z.dir & 3) || (z.przekroj.srodek === 'torowisko' && z.kol === (z.przekroj.wide - 1) / 2) ? null : 'pasy'
+  return (d & 3) !== (z.dir & 3) || (odOsi(v, x, y) ?? 1) < 0.5 ? null : 'pasy'
 }
 
 /** Ronda i węzły jednego świata według pól. Ten sam spis ma serwer i klient. */

@@ -73,7 +73,7 @@ const PARTS: readonly Part[] = [
   },
   HAT,
   {
-    bones: [B.ROOT, B.CHEST, B.CAPE1, B.CAPE2],
+    bones: [B.ROOT, B.CHEST, B.CAPE1, B.CAPE2, B.HEM],
     middle: (_, at) => [0, (at(B.ROOT)[1] + at(B.HEAD)[1]) / 2, 0],
     r: 0.08,
     torn: [

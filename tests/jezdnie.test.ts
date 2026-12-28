@@ -1,7 +1,9 @@
 import {beforeEach, describe, expect, it} from 'vitest'
-import type {Player} from '../src/server/types.ts'
+import {fleetOf, own, steerAuto} from '../src/server/sim/auta.ts'
+import type {Auto, Player} from '../src/server/types.ts'
+import {WALKWAYS} from '../src/shared/drogi.ts'
 import {bit, type Dir, DX, DY, opposite, type Point, SIDES, tileKey, turn} from '../src/shared/geo.ts'
-import {czytaj, type Odcinek, type Plyta, type Przekroj, PRZEKROJE} from '../src/shared/pasy.ts'
+import {czytaj, type Odcinek, type Plyta, podPrad, type Przekroj, PRZEKROJE} from '../src/shared/pasy.ts'
 import {czesci, kolumna, planujDroge, polaLuku} from '../src/shared/ukladanie.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {TestGame} from './pomoc.ts'
@@ -9,6 +11,7 @@ import {TestGame} from './pomoc.ts'
 let g: TestGame
 let p: Player
 const O = {x: 120, y: 80}
+const CHODNIK = WALKWAYS.find(r => r.key !== 'deptak')!.id
 const po = (key: string): Przekroj => PRZEKROJE.find(k => k.key === key)!
 const at = (x: number, y: number): [number, number] => [O.x + x, O.y + y]
 
@@ -114,11 +117,6 @@ describe('szeroka droga na mapie', () => {
       ] as [number, number][][]
     ).entries()) {
       const path = trasa(...rogi)
-      // Tor nie zna tak łagodnych łuków, więc aleja z tramwajem biegnie tylko prosto
-      if (k.srodek === 'torowisko' && rogi.length > 2) {
-        expect(odmowa(path, k.id, kind)).toContain('Tramwaj nie skręci')
-        continue
-      }
       droga(path, k.id, kind)
       zdrowe()
       // Lewe pasy ślepych końców zawracają; dalsze czekają na ciąg dalszy
@@ -271,6 +269,74 @@ describe('jednokierunkowa', () => {
     droga(trasa([0, 0], [6, 0]), po('jedno').id)
     droga(trasa([6, 0], [0, 0]), po('jedno').id)
     expect(czytaj(g.world.pasy(...at(3, 0)))).toMatchObject({dir: 6})
+  })
+})
+
+describe('chodnik i jezdnia', () => {
+  it('jednokierunkowa położona na dawnym chodniku dostaje swój pas', () => {
+    droga(trasa([0, 0], [6, 0]), 0, CHODNIK)
+    droga(trasa([0, 0], [6, 0]), po('jedno').id)
+    expect(czytaj(g.world.pasy(...at(3, 0)))).toMatchObject({rola: 'prosta', dir: 2})
+    expect(g.world.mapa.ziemia(...at(3, 0))!.odcinki).toHaveLength(1)
+  })
+
+  it('chodnik w poprzek alei nie robi z niej skrzyżowania i nie zrywa pasów', () => {
+    droga(trasa([-8, 0], [8, 0]), po('2+2').id)
+    droga(trasa([0, -6], [0, -1]), 0, CHODNIK)
+    droga(trasa([0, 2], [0, 7]), 0, CHODNIK)
+    zdrowe()
+    expect(czytaj(g.world.pasy(...at(0, 0)))).toMatchObject({rola: 'prosta'})
+    ciagle()
+  })
+})
+
+describe('przepisy', () => {
+  const kat = (x: number, y: number, angle: number): boolean => podPrad(g.world.mapa, O.x + x, O.y + y, 0, angle)
+
+  it('pod prąd jedzie się za wysepką i na jednokierunkowej, a na zwykłej ulicy tylko się wyprzedza', () => {
+    droga(trasa([-8, 0], [8, 0]), po('2+2').id)
+    // Ruch prawostronny: na wschód jedzie się południową jezdnią
+    expect(kat(0.5, 1.7, 0)).toBe(false)
+    expect(kat(0.5, 1.7, Math.PI)).toBe(true)
+    expect(kat(0.5, 0.3, 0)).toBe(true)
+    expect(kat(0.5, 0.3, Math.PI)).toBe(false)
+    droga(trasa([-8, 10], [8, 10]), po('jedno').id)
+    expect(kat(0.5, 10.5, 0)).toBe(false)
+    expect(kat(0.5, 10.5, Math.PI)).toBe(true)
+    droga(trasa([-8, 20], [8, 20]))
+    for (const y of [20.36, 20.64]) for (const a of [0, Math.PI]) expect(kat(0.5, y, a)).toBe(false)
+  })
+
+  it('kto długo jedzie pod prąd, tego ściga policja, a pomyłkę ma wybaczoną', () => {
+    droga(trasa([-8, 0], [30, 0]), po('2+2').id)
+    const auto: Auto = {
+      id: g.world.newId(),
+      type: 'maluch',
+      color: '#fff',
+      plate: 'OL EJ 1',
+      owner: p.id,
+      x: O.x + 28,
+      y: O.y + 1.7,
+      angle: Math.PI,
+      v: 0,
+      fuel: 1,
+      driver: null,
+      siren: false
+    }
+    g.world.addAuto(auto)
+    own(fleetOf(g.game), auto)
+    g.put(p, ...at(28, 1))
+    g.do(p, {t: 'wsiadz-auto', auto: auto.id})
+    let x = auto.x
+    const jedz = (sekund: number): void =>
+      void g.run(sekund, () => {
+        x -= 0.25
+        steerAuto(g.game, p, x, O.y + 1.7, Math.PI, 2.5)
+      })
+    jedz(2.5)
+    expect(p.wanted).toBeNull()
+    jedz(5)
+    expect(p.wanted).toMatchObject({crime: 'podprad'})
   })
 })
 

@@ -1,7 +1,10 @@
 import {describe, expect, it} from 'vitest'
 import {bit, type Dir, DX, DY, opposite, tileKey, turn} from '../src/shared/geo.ts'
-import {jezdnia, type MapaPasow, type Odcinek, PRZEKROJE, rzut} from '../src/shared/pasy.ts'
+import {jezdnia, type MapaPasow, naLinii, type Odcinek, PRZEKROJE, rzut} from '../src/shared/pasy.ts'
 import {roadType} from '../src/shared/drogi.ts'
+import {onLane} from '../src/shared/ozdoby.ts'
+import {clearance} from '../src/shared/zegluga.ts'
+import {DECK} from '../src/shared/catalog/mosty.ts'
 import {planujDroge, planujWezel, przymierzWezel} from '../src/shared/ukladanie.ts'
 import {
   cenaWezla,
@@ -21,6 +24,7 @@ import {Terrain} from '../src/shared/worldgen.ts'
 import {quoteLand} from '../src/shared/ziemia.ts'
 import type {Player} from '../src/server/types.ts'
 import {World} from '../src/server/world.ts'
+import {armadaOf} from '../src/server/sim/statki.ts'
 import {TestGame} from './pomoc.ts'
 
 const EKSPRESOWKA = roadKind('ekspresowka')
@@ -231,6 +235,46 @@ describe('ronda i węzły', () => {
     expect(p.money).toBe(money)
     expect(g.world.spis.all.size).toBe(0)
     expect(jezdnia(g.world, cx, cy)).toBe(0b01010101)
+  })
+
+  it('nad rzeką aleja idzie estakadą, a mały statek mieści się pod nią', () => {
+    const {g, p, x, y} = pustkowie()
+    const [cx, cy] = [x + 20, y + 20]
+    const [kind, woda] = [g.world.kind, (tx: number): boolean => tx >= cx && tx < cx + 4]
+    g.world.kind = (tx, ty) => (woda(tx) ? Terrain.RIVER : kind(tx, ty))
+    const aleja = PRZEKROJE.find(k => k.key === '2+2')!
+    expect(
+      planujDroge(
+        g.world,
+        Array.from({length: 15}, (_, i) => ({x: cx - 5 + i, y: cy})),
+        roadKind('asfalt'),
+        aleja.id,
+        p.id
+      ).error
+    ).toContain('po estakadzie')
+    const w = {...wezel(typWezla('estakada')!, cx - 5, cy), n: 15, przekroj: aleja.id, kind: roadKind('asfalt'), owner: p.id}
+    expect(planujWezel(g.world, w, p.id).error).toBeNull()
+    g.do(p, {t: 'wezel', type: 'estakada', x: w.x, y: w.y, turn: 0, n: 15, przekroj: aleja.id, kind: w.kind})
+    // Pod zwykłym mostem przejdzie tylko łódka, a pod estakadą także spory jacht
+    const nadWoda = clearance(armadaOf(g.game).view, cx + 2.5, cy + 0.5)
+    expect(nadWoda).toBeGreaterThan(DECK + 0.6)
+    expect(nadWoda).toBeLessThan(2)
+    // Pod wiszącą jezdnią mostu już się nie postawi, a nad mostem nie zawiśnie jezdnia
+    g.put(p, cx - 1, cy)
+    expect(g.refusal(p, {t: 'most', type: 'drewniany', x: cx, y: cy, dir: 2, n: 4})).toContain('estakada')
+    g.do(p, {t: 'most', type: 'drewniany', x: cx, y: cy + 8, dir: 2, n: 4})
+    expect(planujWezel(g.world, {...w, y: cy + 8}, p.id).error).toContain('stoi most')
+  })
+
+  it('latarnia nie stanie na pasie, na łącznicy ani pod wiszącą jezdnią', () => {
+    const {g, w} = postaw(typWezla('diament')!)
+    for (const o of g.world.spis.plyta(w).odcinki)
+      for (let s = 0; s < o.linia.long; s += 0.3) {
+        const q = {x: 0, y: 0, z: 0, angle: 0}
+        naLinii(o.linia, s, q)
+        const [tx, ty] = [Math.floor(q.x), Math.floor(q.y)]
+        expect(g.world.spis.nad(tx, ty) < Infinity || onLane(g.world, q.x, q.y), `${q.x} ${q.y}`).toBe(true)
+      }
   })
 
   it('rozbiórka zabiera cały węzeł, a cudzego nikt nie ruszy', () => {

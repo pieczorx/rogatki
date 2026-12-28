@@ -110,6 +110,7 @@ interface WorldEvents {
   plots: () => void
   building: (building: BuildingInfo) => void
   'building-gone': (building: BuildingInfo) => void
+  'town-gone': (id: number, into: number | null) => void
   station: (station: StationInfo) => void
   'station-gone': (station: StationInfo) => void
   crossing: (crossing: CrossingInfo) => void
@@ -706,6 +707,7 @@ export class ClientWorld implements TileView, LandView, PasyView {
     }
     for (const s of this.stations.values()) if (s.town === id) this.stations.set(s.id, {...s, town: into})
     this.emit('plots')
+    this.emit('town-gone', id, into)
   }
 
   // --- Ziemia, mosty, semafory ---

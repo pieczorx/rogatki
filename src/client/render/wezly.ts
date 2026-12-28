@@ -1,6 +1,6 @@
 import {CHUNK, chunkAt, type Dir, dirsOf, DX, DY, hasDir, opposite, type Point, SIDES} from '../../shared/geo.ts'
 import {type RoadType, roadType} from '../../shared/drogi.ts'
-import {BOK, lagodnie, type Linia, naLinii, PAS} from '../../shared/pasy.ts'
+import {BOK, czytaj, lagodnie, type Linia, naLinii, PAS} from '../../shared/pasy.ts'
 import {hash} from '../../shared/random.ts'
 import {
   type Filar,
@@ -369,8 +369,26 @@ class Malarz {
     const {z} = miejsce(w.l, s)
     const at = this.#punkt(w.l, s, side * w.bariera(side, s), 0)
     if (this.#siatka.szukaj(at[0], at[2], z, w, (o, bok, t) => Math.abs(bok) < o.bariera(strona(bok), t) - 0.002)) return 0
-    if (this.#naWyspie(at[0], at[2], z)) return 0
+    if (this.#naWyspie(at[0], at[2], z) || (z < 0.05 && this.#naTorowisku(at[0], at[2]))) return 0
     return z < 0.05 ? 1 : 2
+  }
+
+  /** Między jezdniami alei wjeżdża tramwaj, więc krawężnik ronda ma tam przerwę */
+  #naTorowisku(x: number, y: number): boolean {
+    const {x: x0, y: y0, w, h} = this.#plyta
+    const [dx, dy] = [x - x0 - w / 2, y - y0 - h / 2]
+    return this.#aleje().some(({d, half}) => dx * DX[d] + dy * DY[d] > 0 && Math.abs(dx * DY[d] - dy * DX[d]) < half)
+  }
+
+  #alejeMemo: {d: Dir; half: number}[] | null = null
+  /** Strony, z których dochodzi aleja z torowiskiem, i pół tego, co leży między jej jezdniami */
+  #aleje(): {d: Dir; half: number}[] {
+    if (this.#alejeMemo) return this.#alejeMemo
+    const {x, y, w, h} = this.#plyta
+    return (this.#alejeMemo = this.#tory().flatMap(d => {
+      const z = czytaj(world.pasy(Math.floor(x + w / 2 + (DX[d] * (w + 1)) / 2), Math.floor(y + h / 2 + (DY[d] * (h + 1)) / 2)))
+      return z?.rola === 'prosta' && z.przekroj.srodek === 'torowisko' ? [{d, half: z.przekroj.przerwa}] : []
+    }))
   }
 
   #naWyspie(x: number, y: number, z: number): boolean {
@@ -823,6 +841,12 @@ class Malarz {
     }
     const przyTorze = (x: number, y: number): boolean =>
       tory.some(d => (x - k.x) * DX[d] + (y - k.y) * DY[d] > 0 && Math.abs((y - k.y) * DX[d] - (x - k.x) * DY[d]) < BRUK + 0.14)
+    // Od końca torowiska do jezdni ronda auta też mają po czym skręcić
+    for (const {d, half} of this.#aleje()) {
+      const at = (far: number, o: number): Vec => [k.x + DX[d] * far - DY[d] * o, ASPHALT - 0.0015, k.y + DY[d] * far + DX[d] * o]
+      const far = this.#plyta.w / 2
+      this.#quad(at(far, half), at(far, -half), at(k.r, -half), at(k.r, half), asphalt(this.#type, this.#ulica))
+    }
     const mini = r < 0.5
     const top = mini ? 0.05 : WALK + 0.004
     ring(r, r, ASPHALT - 0.01, top, shade(STONE, 0.82))

@@ -1,4 +1,4 @@
-import {DEFAULT, type LangId, language, LANGUAGES} from '../shared/i18n/jezyki.ts'
+import {DEFAULT, type LangId, language, LANGUAGES, WORLD} from '../shared/i18n/jezyki.ts'
 import {NAME, ORIGIN, REPO} from './adres.ts'
 import {pathOf, shortTitle} from './strona.ts'
 import type {Page, Texts} from './typy.ts'
@@ -69,7 +69,7 @@ export function headOf(pages: ReadonlyMap<string, Page>, page: Page, lang: LangI
       : [
           `<link rel="canonical" href="${url(page, lang)}">`,
           ...LANGUAGES.map(l => `<link rel="alternate" hreflang="${l.id}" href="${url(page, l.id)}">`),
-          `<link rel="alternate" hreflang="x-default" href="${url(page, DEFAULT)}">`
+          `<link rel="alternate" hreflang="x-default" href="${url(page, WORLD)}">`
         ]),
     `<link rel="manifest" href="${manifestOf(lang)}">`,
     `<meta property="og:site_name" content="${NAME}">`,

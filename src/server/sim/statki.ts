@@ -87,7 +87,8 @@ const seaOf = (w: World): SeaView => ({
   bridgeInfo: (x, y) => w.bridgeInfo(x, y),
   biome: (x, y) => w.biome(x, y),
   pier: (x, y) => planksAt(w, x + 0.5, y + 0.5),
-  floor: (px, py) => w.gen.height(px, py)
+  floor: (px, py) => w.gen.height(px, py),
+  spis: w.spis
 })
 
 const armadas = new WeakMap<Game, Armada>()

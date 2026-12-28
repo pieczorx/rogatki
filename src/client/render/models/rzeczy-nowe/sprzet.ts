@@ -125,37 +125,74 @@ export const SPRZET: Record<string, () => Shape> = {
     )
   },
   sandaly: () => {
-    const s = nowy(0.15)
+    const s = nowy(0)
     for (const [z, a] of [
-      [-0.12, 0.08],
-      [0.12, -0.08]
+      [-0.13, 0.1],
+      [0.13, -0.08]
     ] as const) {
-      const b = nowy(0.1)
-      b.bevel(0.02, 0, 0, 0.42, 0.05, 0.17, '#7a5230', {r: 0.02, top: '#a8784a'})
-      // Skarpeta z paskami w środku sandała
-      b.bevel(0.04, 0.045, 0, 0.34, 0.09, 0.13, '#f2f2ec', {r: 0.04}).bevel(-0.08, 0.05, 0, 0.12, 0.27, 0.12, '#f2f2ec', {r: 0.03})
-      for (const y of [0.2, 0.25]) b.box(-0.08, y, 0, 0.126, 0.024, 0.126, y > 0.22 ? '#3f6fb0' : CZERWONY)
-      for (const x of [-0.02, 0.13]) b.box(x, 0.04, 0, 0.06, 0.105, 0.155, '#5a3a22')
-      b.box(-0.08, 0.1, 0, 0.14, 0.035, 0.14, '#5a3a22').box(0.13, 0.07, 0.08, 0.03, 0.04, 0.01, ZLOTO)
+      const b = nowy(0)
+      b.bevel(0.02, 0, 0, 0.46, 0.05, 0.2, '#a87c40', {r: 0.03, top: '#8a6230'})
+      b.bevel(0.12, 0.04, 0, 0.24, 0.085, 0.18, '#c49a56', {r: 0.045})
+      // Plecionka z łyka: co drugi pasek przechodzi górą
+      for (let i = 0; i < 4; i++)
+        for (let k = 0; k < 3; k++)
+          b.box(0.055 + i * 0.044, 0.118, -0.045 + k * 0.045, 0.04, (i + k) % 2 ? 0.02 : 0.01, 0.041, (i + k) % 2 ? '#eccb8a' : '#b98a4a')
+      for (const m of [-1, 1])
+        for (let i = 0; i < 3; i++)
+          b.box(-0.15 + i * 0.065, 0.045, m * 0.08, 0.06, 0.05 + (i % 2) * 0.012, 0.03, i % 2 ? '#eccb8a' : '#c49a56')
+      b.bevel(-0.185, 0.045, 0, 0.04, 0.11, 0.17, '#d4ab66', {r: 0.015})
+      // Rzemyk zawiązany nad kostką, której tu akurat nie ma
+      b.tube(
+        Array.from({length: 10}, (_, i): Vec => [
+          -0.09 + cos((i / 9) * TAU + PI) * 0.09,
+          0.15 - cos((i / 9) * TAU) * 0.012,
+          sin((i / 9) * TAU + PI) * 0.08
+        ]),
+        0.01,
+        '#6a4526',
+        {sides: 4}
+      )
+      for (const m of [-1, 1])
+        b.tube(
+          [
+            [0.0, 0.145, 0],
+            [0.045, 0.165, m * 0.04],
+            [0.07, 0.15, m * 0.055],
+            [0.0, 0.145, 0]
+          ],
+          0.008,
+          '#6a4526',
+          {sides: 4}
+        )
       s.add(b, 0, 0, z, a)
     }
     return s
   },
   rolki: () => {
-    const s = nowy(0.45)
-    for (const [z, x, a] of [
-      [-0.12, -0.05, 0.1],
-      [0.13, 0.04, -0.12]
+    const s = nowy(0.4)
+    for (const [z, y, a] of [
+      [-0.13, 0.2, 0.12],
+      [0.13, 0.13, -0.1]
     ] as const) {
-      const b = nowy(0.45)
-      b.bevel(-0.05, 0.12, 0, 0.18, 0.28, 0.15, '#2f9ab0', {r: 0.04, top: '#1f6a7a'}).bevel(0.09, 0.12, 0, 0.22, 0.13, 0.15, '#2f9ab0', {
-        r: 0.045
-      })
-      b.box(-0.05, 0.27, 0, 0.19, 0.04, 0.16, '#f0508a').box(0.03, 0.2, 0, 0.12, 0.03, 0.16, '#f7e84a')
-      b.box(0.02, 0.085, 0, 0.36, 0.045, 0.05, '#e4e8ee')
-      for (let i = 0; i < 4; i++)
-        b.barrel(-0.13 + i * 0.1, 0.045, 0, 0.045, 0.045, i % 2 ? '#f7e84a' : '#f0508a', {along: 'z', sides: 9, cap: '#ffffff'})
-      s.add(b, x, 0, z, a)
+      const b = but(nowy(0.4), 0, '#f0503a', '#ffffff', 0.2)
+      b.box(0.02, 0.1, 0, 0.09, 0.03, 0.146, '#ffd24a').box(0.08, 0.075, 0, 0.05, 0.03, 0.146, '#ffd24a')
+      b.box(-0.06, 0.21, 0, 0.166, 0.035, 0.146, '#33507a')
+      s.add(b, 0, y, z, a)
+      // Sprężyna, przez którą sąsiad z dołu zna rozkład dnia
+      const n = 4 * 8
+      s.as({gloss: 1}, q =>
+        q.tube(
+          Array.from({length: n + 1}, (_, i): Vec => [
+            0.02 + cos((i / 8) * TAU) * 0.07,
+            0.03 + (i / n) * (y - 0.035),
+            z + sin((i / 8) * TAU) * 0.055
+          ]),
+          0.013,
+          STAL,
+          {sides: 4}
+        )
+      )
+      s.cylinder(0.02, 0, z, 0.095, 0.03, GRAFIT, {sides: 10})
     }
     return s
   },

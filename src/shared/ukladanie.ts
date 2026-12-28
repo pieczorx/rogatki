@@ -16,6 +16,7 @@ import {
   type Wezel,
   wyspaRonda
 } from './wezly.ts'
+import {odOsi} from './pierwszenstwo.ts'
 import {isBuildable, isWater} from './worldgen.ts'
 import {plotAt} from './ziemia.ts'
 
@@ -416,8 +417,6 @@ function szeroka(a: Arkusz, all: readonly Point[], p: Przekroj, me: number): voi
   )
   if (path.length < 2) throw new Zgrzyt(NA_WEZLE, [all[0]!])
   const {plastry, luki} = czesci(path, p)
-  if (p.srodek === 'torowisko' && luki.length)
-    throw new Zgrzyt('Tramwaj nie skręci razem z aleją. Zakręć na skrzyżowaniu albo rondzie.', polaLuku(luki[0]!, p))
   const v = a.base
   const nowe = new Set<number>()
   for (const s of plastry) for (const q of s.pola) nowe.add(tileKey(q.x, q.y))
@@ -555,9 +554,9 @@ function sprawdz(a: Arkusz, tiles: readonly Point[], p: Przekroj | null, pieszo:
       if (!roadMeetsRail(v, x, y, v.rail(x, y), mask)) throw new Zgrzyt('Droga może tor tylko przeciąć, i to na wprost', [{x, y}])
     }
     const tram = v.tram(x, y)
-    if (tram && z?.rola === 'prosta' && z.przekroj.wide > 1 && tram & carMask(a, x, y)) {
-      const srodek = z.przekroj.srodek === 'torowisko' && z.kol === (z.przekroj.wide - 1) / 2
-      if (!srodek) throw new Zgrzyt('Pod jezdnią zostałby tor tramwajowy. Weź drogę z torowiskiem i postaw ją środkiem na torze.', [{x, y}])
+    if (tram && (z?.rola === 'luk' || (z?.rola === 'prosta' && z.przekroj.wide > 1 && tram & carMask(a, x, y)))) {
+      if ((odOsi({pasy: (px, py) => a.pasy(px, py)}, x, y) ?? 1) >= 0.5)
+        throw new Zgrzyt('Pod jezdnią zostałby tor tramwajowy. Weź drogę z torowiskiem i postaw ją środkiem na torze.', [{x, y}])
     }
   }
   return null
@@ -722,6 +721,7 @@ export function planujWezel(v: UkladView, w: Wezel, me: number): PlanWezla {
     ) ??
     jest(grunt, q => !isBuildable(v.kind(q.x, q.y)), 'Najazdy i ronda stoją tylko na lądzie') ??
     jest(nad, q => !isBuildable(v.kind(q.x, q.y)) && !isWater(v.kind(q.x, q.y)), 'Tędy się nie da: skała') ??
+    jest(nad, q => v.bridge(q.x, q.y) !== undefined, 'Pod spodem stoi most i nie lubi, gdy coś wisi mu nad głową') ??
     jest([...wszystkie, ...wyspa], q => type.w !== 1 && !rowno(v, q), 'Za krzywo: tu trzeba płaskiego gruntu') ??
     jest([...grunt, ...wyspa], q => v.rail(q.x, q.y) !== 0, 'Tu leży tor. Nad torem przejdzie dopiero estakada.') ??
     jest(

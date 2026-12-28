@@ -24,12 +24,14 @@ import {
 } from '../../shared/pasy.ts'
 import {hash} from '../../shared/random.ts'
 import {footAt, type RoadType, roadType} from '../../shared/drogi.ts'
+import {typWezla} from '../../shared/wezly.ts'
 import {world} from '../world.ts'
 import {type Shape, shade, type Vec} from './kit.ts'
 import type {Lamp} from './lamps.ts'
 import {levelOf} from './line.ts'
 import * as U from './models/miasto/ulica.ts'
 import {ASPHALT, HALF, lookOf} from './models/nawierzchnie.ts'
+import {wysepkaNa} from './torowisko.ts'
 
 // Rysunek dróg szerszych niż zwykła ulica. Wszystko maluje się w układzie drogi: `o` to odległość od osi w prawo, a `t`
 // biegnie wzdłuż, więc ten sam przekrój wychodzi na prostej, na zwężeniu i na łuku, a linie schodzą się same.
@@ -251,6 +253,8 @@ interface Rysunek {
   bezBrzegow?: boolean
   /** Strony, z których w połowie plastra dochodzi chodnik */
   chodniki?: readonly (1 | -1)[]
+  /** Z której strony torowiska jest wysepka i gdzie jej płotek ma przerwę na zebrę */
+  przystanek?: {side: 1 | -1; t: readonly [number, number]} | undefined
 }
 interface Koniec {
   /** Ile plastrów stąd jest skrzyżowanie; 9 = daleko */
@@ -261,8 +265,12 @@ interface Koniec {
   /** Na końcu pasy się schodzą */
   zw: Zwezenie | null
   zebra: boolean
+  /** Tuż za krawędzią jest rondo, na które wjeżdża tramwaj */
+  rondo: boolean
 }
-export const DALEKO: Koniec = {far: 9, skrety: new Map(), slepy: false, zw: null, zebra: false}
+export const DALEKO: Koniec = {far: 9, skrety: new Map(), slepy: false, zw: null, zebra: false, rondo: false}
+/** Torowisko kończy się przed skrzyżowaniem i rondem, żeby auta miały gdzie skręcić */
+const otwarty = (k: Koniec, p: Przekroj): boolean => k.far === 0 || (k.rondo && p.srodek === 'torowisko')
 
 export const asphalt = (type: RoadType, street: boolean): string =>
   type.key === 'autostrada' ? '#4d505b' : type.key === 'ekspresowka' ? '#565964' : street ? '#686c79' : '#646671'
@@ -289,6 +297,7 @@ export function przekrojNa(b: Pedzel, r: Rysunek): void {
 
   // Skrzyżowanie tuż obok ma już swoje pasy, a przez ekspresówkę nie maluje się ich wcale
   const przejscie = (r.chodniki?.length ?? 0) > 0 && od.far > 0 && po.far > 0 && !szybka && p.srodek !== 'bariera'
+  const dojscie = z0 || z1 < 1 ? undefined : r.przystanek
 
   // --- Środek ---
   const lewe = p.pasy.findLastIndex(q => q.way < 0)
@@ -302,7 +311,7 @@ export function przekrojNa(b: Pedzel, r: Rysunek): void {
   if (p.srodek === 'torowisko') {
     pas(lewa, mL, 0, 1)
     pas(mR, prawa, 0, 1)
-    const [t0, t1] = [od.far === 0 ? 0.24 : 0, po.far === 0 ? 0.76 : 1]
+    const [t0, t1] = [otwarty(od, p) ? 0.24 : 0, otwarty(po, p) ? 0.76 : 1]
     if (t0) pas(mL, mR, 0, t0)
     if (przejscie) pas(mL, mR, ...PRZERWA)
     if (t1 < 1) pas(mL, mR, t1, 1)
@@ -327,7 +336,7 @@ export function przekrojNa(b: Pedzel, r: Rysunek): void {
     else if (stop && r.prosta) {
       const [t0, t1] = q.way > 0 ? [1 - 0.95, 1 - LINIA + 0.02] : [LINIA - 0.02, 0.95]
       b.pas(plus(mid, -0.008), plus(mid, 0.008), t0, t1, PAINT_UP, PAINT)
-    } else if (!przejscie) {
+    } else if (!przejscie && !(dojscie && q.way === dojscie.side)) {
       const long = r.long(w(mid, 0.5))
       const n = Math.max(1, Math.round(long))
       const on = szybka ? 0.5 : 0.36
@@ -375,6 +384,11 @@ export function przekrojNa(b: Pedzel, r: Rysunek): void {
   })
 
   // --- Zebry z azylem ---
+  const szczeble = (a: number, c: number, t0: number, t1: number): void => {
+    const n = Math.max(2, Math.round((c - a - 0.05) / 0.112))
+    const step = (c - a - 0.05) / n
+    for (let i = 0; i < n; i++) b.pas(a + 0.025 + step * (i + 0.24), a + 0.025 + step * (i + 0.76), t0, t1, PAINT_UP, PAINT)
+  }
   const zebra = (a0: number, a1: number, wyspa: readonly [number, number]): void => {
     const at = (a0 + a1) / 2
     const azyl = dwie && szer(at) > 0.2
@@ -384,11 +398,7 @@ export function przekrojNa(b: Pedzel, r: Rysunek): void {
           [w(mR, at), w(prawa, at)]
         ]
       : [[w(lewa, at), w(prawa, at)]]
-    for (const [a, c] of parts) {
-      const n = Math.max(2, Math.round((c - a - 0.05) / 0.112))
-      const step = (c - a - 0.05) / n
-      for (let i = 0; i < n; i++) b.pas(a + 0.025 + step * (i + 0.24), a + 0.025 + step * (i + 0.76), a0, a1, PAINT_UP, PAINT)
-    }
+    for (const [a, c] of parts) szczeble(a, c, a0, a1)
     if (azyl && p.srodek !== 'torowisko') {
       const [t0, t1] = wyspa
       b.pas(mL, mR, t0, t1, ASPHALT + 0.009, SLABS)
@@ -399,6 +409,11 @@ export function przekrojNa(b: Pedzel, r: Rysunek): void {
   if (r.prosta && od.far === 0 && od.zebra) zebra(ZEBRA[0], ZEBRA[1], [0, ZEBRA[1] + 0.03])
   if (r.prosta && po.far === 0 && po.zebra) zebra(1 - ZEBRA[1], 1 - ZEBRA[0], [1 - ZEBRA[1] - 0.03, 1])
   if (przejscie) zebra(PASY[0], PASY[1], PRZERWA)
+  else if (dojscie) {
+    const [t0, t1] = dojscie.t
+    const at = (t0 + t1) / 2
+    szczeble(...(dojscie.side < 0 ? ([w(lewa, at), w(mL, at)] as const) : ([w(mR, at), w(prawa, at)] as const)), t0, t1)
+  }
 
   // --- Pobocze albo chodnik ---
   for (const side of r.bezBrzegow ? [] : ([-1, 1] as const)) {
@@ -418,7 +433,7 @@ function srodek(b: Pedzel, r: Rysunek, mL: Miara, mR: Miara, szer: (t: number) =
   const {k} = b
   const {s} = k
   const {p, rytm, seed} = r
-  const [t0, t1] = [z0 || (r.konce.tyl.far === 0 ? 0.24 : 0), z1 < 1 ? z1 : r.konce.przod.far === 0 ? 0.76 : 1]
+  const [t0, t1] = [z0 || (otwarty(r.konce.tyl, p) ? 0.24 : 0), z1 < 1 ? z1 : otwarty(r.konce.przod, p) ? 0.76 : 1]
   if (p.srodek === 'linia') {
     const [a, c] = r.chodniki?.length ? [z0, z1] : [0, 1]
     for (const m of [-0.016, 0.016]) b.pas(plus(mL, m - 0.007), plus(mL, m + 0.007), a, c, PAINT_UP, PAINT)
@@ -487,6 +502,12 @@ function srodek(b: Pedzel, r: Rysunek, mL: Miara, mR: Miara, szer: (t: number) =
     s.look({season: 'trawa'})
     b.pas(plus(mL, CURB), plus(mR, -CURB), a, c, 0.014, '#7da949')
     s.look({season: 'odsniezany'})
+    // Jezdnia na końcu torowiska leży wyżej niż trawa, więc widać jej brzeg
+    for (const [t, way] of [
+      [a, 1],
+      [c, -1]
+    ] as const)
+      if (t > 0.001 && t < 0.999) b.czolo(w(mL, t), w(mR, t), t, 0, ASPHALT, shade(asphalt(r.type, r.street), 0.8), way)
     return
   }
   s.look({season: 'trawa'})
@@ -535,6 +556,8 @@ function chodnik(b: Pedzel, r: Rysunek, edge: Miara, side: 1 | -1, half: number)
   else {
     b.pas(side > 0 ? inner : out, side > 0 ? out : inner, 0, 1, WALK - 0.005, shade(SLABS, 0.72))
     const g = 0.0035
+    // Wzdłuż mierzy się częścią plastra, a łuk jest dłuższy od prostej
+    const gt = g / r.long(out)
     for (let i = 0; i < n; i++)
       for (let j = 0; j < m; j++) {
         const h = hash(r.seed * 31 + i, j, side + 91)
@@ -543,14 +566,14 @@ function chodnik(b: Pedzel, r: Rysunek, edge: Miara, side: 1 | -1, half: number)
           t =>
             w(inner, t) + (out - w(inner, t)) * f + side * by
         const [p, q] = [o(j / m, g), o((j + 1) / m, -g)]
-        const [t0, t1] = [i / n + g, (i + 1) / n - g]
+        const [t0, t1] = [i / n + gt, (i + 1) / n - gt]
         const c = shade(SLABS, 0.93 + (h % 7) * 0.02)
         const up = h % 53 ? WALK : WALK - 0.004
         const [a, d] = side > 0 ? [p, q] : [q, p]
         s.quad(b.punkt(w(a, t0), t0, up), b.punkt(w(d, t0), t0, up), b.punkt(w(d, t1), t1, up), b.punkt(w(a, t1), t1, up), c)
       }
   }
-  if (!r.prosta || r.konce.tyl.far === 0 || r.konce.przod.far === 0 || r.chodniki?.includes(side)) return
+  if (!r.prosta || r.konce.tyl.far === 0 || r.konce.przod.far === 0 || r.chodniki?.includes(side) || r.przystanek?.side === side) return
   const {rytm} = r
   if ((rytm & 1) === (side > 0 ? 0 : 1)) latarnia(b, w(inner, 0.5) + side * 0.03, 0.5, 0, WALK, [-side])
   if (!k.high) return
@@ -661,7 +684,8 @@ function koniec(q: Plaster, d: Dir, street: boolean): Koniec {
     skrety,
     slepy: front ? q.slepy.przod : q.slepy.tyl,
     zw: front ? q.przod : q.tyl,
-    zebra: blok !== null && street
+    zebra: blok !== null && street,
+    rondo: typWezla(world.spis.ziemia(q.x + DX[d], q.y + DY[d])?.type ?? '')?.rondo !== undefined
   }
 }
 
@@ -687,9 +711,20 @@ function brzeg(q: Plaster, z: Zwezenie, front: boolean, side: -1 | 1, street: bo
   return list.length ? (side < 0 ? Math.min(...list) : Math.max(...list)) : own
 }
 
-/** Strony, z których do plastra dochodzi chodnik */
-function chodnikiPrzy({przekroj, dir, x, y}: Plaster): (1 | -1)[] {
+/** Wysepka w środku plastra. Przerwa w jej płotku leży zawsze po lewej ręce wysiadających. */
+function przystanekPrzy({przekroj, dir, x, y}: Pick<Plaster, 'przekroj' | 'dir' | 'x' | 'y'>): Rysunek['przystanek'] {
+  if (przekroj.srodek !== 'torowisko') return undefined
   const r = turn(dir, 2)
+  const os = (przekroj.wide - 1) / 2
+  const s = wysepkaNa(x + DX[r] * os, y + DY[r] * os)
+  if (!s) return undefined
+  return {side: s.side === r ? 1 : -1, t: turn(s.side, -2) === dir ? [0.65, 0.89] : [0.11, 0.35]}
+}
+
+/** Strony, z których do plastra dochodzi chodnik. Wysepka przystanku ma już własną zebrę. */
+function chodnikiPrzy({przekroj, dir, x, y}: Pick<Plaster, 'przekroj' | 'dir' | 'x' | 'y'>): (1 | -1)[] {
+  const r = turn(dir, 2)
+  if (przystanekPrzy({przekroj, dir, x, y})) return []
   return ([-1, 1] as const).filter(side => {
     const [n, d] = side < 0 ? [0, opposite(r)] : [przekroj.wide - 1, r]
     const [tx, ty] = [x + DX[r] * n, y + DY[r] * n]
@@ -738,7 +773,8 @@ export function rysujPlaster(k: Kartka, x: number, y: number): void {
     konce: {tyl: koniec(q, opposite(dir), street), przod: koniec(q, dir, street)},
     rytm: dir === 0 || dir === 4 ? q.y & 0xffff : q.x & 0xffff,
     prosta: true,
-    chodniki: chodnikiPrzy(q)
+    chodniki: chodnikiPrzy(q),
+    przystanek: przystanekPrzy(q)
   })
 }
 

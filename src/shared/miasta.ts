@@ -1,4 +1,4 @@
-import {TOWN_REACH} from './balance.ts'
+import {NEXT_VILLAGE, TOWN_REACH} from './balance.ts'
 import {clamp, type Dir, distance, DX, DY, opposite, type Point, tileKey, tileOf, turn} from './geo.ts'
 import {msg, type Msg} from './i18n/tlumacz.ts'
 import {checkTrack, type Layer, type TileView, type TrackLimits} from './rail.ts'
@@ -114,7 +114,7 @@ export const MIN_TRIP = 14
  * i nie trzeba na niego czekać z walizką, więc wsiada się do niego dużo wcześniej niż do pociągu.
  */
 const WALK: Record<Layer, {min: number; from: number; ride: number}> = {
-  rail: {min: MIN_TRIP, from: 10, ride: 44},
+  rail: {min: MIN_TRIP, from: 10, ride: NEXT_VILLAGE},
   tram: {min: 10, from: 7, ride: 26}
 }
 export const minTrip = (layer: Layer): number => WALK[layer].min

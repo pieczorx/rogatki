@@ -184,7 +184,8 @@ export const PRZEKROJE: readonly Przekroj[] = [
     srodek: 'torowisko',
     przerwa: 0.54,
     awaryjny: 0,
-    luk: 1,
+    // Na ciaśniejszym łuku tramwaj, który umie skręcać tylko po skosie, zjechałby z zieleńca na pas
+    luk: 2,
     level: 8,
     roads: ['asfalt'],
     razy: 1.2,

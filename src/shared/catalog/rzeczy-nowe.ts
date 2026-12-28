@@ -147,7 +147,7 @@ export const NOWE_RZECZY: readonly ItemType[] = [
   // --- Dla portfela, który nie boli ---
   jedzenie('szampan-butelka', 'Szampan', 160, 'nauka', 1.6, 300, 'Korek szuka szyby.', {level: 6}),
   jedzenie('ostrygi', 'Ostrygi', 320, 'branie', 0.4, 480, 'Drogi sposób na łyk morza.', {level: 7}),
-  jedzenie('wagyu', 'Stek z wagyu', 690, 'bieg', 1.5, 480, 'Krowa miała masaż. Ty masz rachunek.', {level: 9}),
+  jedzenie('wagyu', 'Wołowina po masażu', 690, 'bieg', 1.5, 480, 'Krowa wyszła odprężona. Portfel nie.', {level: 9}),
   jedzenie('fugu', 'Ryba fugu', 950, 'bieg', 1.7, 240, 'Kucharz zdawał egzamin. Dwa razy.', {level: 11}),
   jedzenie('zloty-burger', 'Burger w złocie', 2400, 'nauka', 2.2, 480, 'Jutro będzie widać, dokąd poszło złoto.', {level: 13}),
   {
@@ -163,7 +163,7 @@ export const NOWE_RZECZY: readonly ItemType[] = [
   // --- Sprzęt, który naprawdę coś robi ---
   sprzet('pochodnia', 'Pochodnia', 8, 'swiatlo', 0.4, 'Trochę światła za grosze', 'Pierwszy smartfon ludzkości.'),
   sprzet('lampa-naftowa', 'Lampa naftowa', 28, 'swiatlo', 0.7, 'Nocą widać, w co się wchodzi', 'Pachnie babciną piwnicą.'),
-  sprzet('czolowka-gornika', 'Czołówka górnika', 420, 'swiatlo', 1.5, 'Świeci dalej niż zwykła latarka', 'Pod ziemią to jest słońce.', {
+  sprzet('czolowka-gornika', 'Kask górnika z lampą', 420, 'swiatlo', 1.5, 'Świeci dalej niż zwykła latarka', 'Pod ziemią to jest słońce.', {
     level: 3
   }),
   sprzet(
@@ -178,8 +178,9 @@ export const NOWE_RZECZY: readonly ItemType[] = [
       level: 4
     }
   ),
-  sprzet('sandaly', 'Sandały ze skarpetami', 30, 'bieg', 1.03, 'Zawsze odrobinę szybciej', 'Styl, przed którym wszyscy się rozstępują.'),
-  sprzet('rolki', 'Rolki z garażu', 1200, 'bieg', 1.1, 'Zawsze wyraźnie szybciej', 'Hamulec to najbliższy żywopłot.', {level: 5}),
+  sprzet('sandaly', 'Łapcie z łyka', 30, 'bieg', 1.03, 'Zawsze odrobinę szybciej', 'Drzewo oddało korę, stopy oddały godność.'),
+  // Id zostało po rolkach, które sprzedają teraz salony: kto je miał, ma teraz sprężyny
+  sprzet('rolki', 'Buty na sprężynach', 1200, 'bieg', 1.1, 'Zawsze wyraźnie szybciej', 'Sąsiad z dołu prosi o litość.', {level: 5}),
   sprzet(
     'buty-odrzutowe',
     'Buty odrzutowe',
@@ -198,7 +199,7 @@ export const NOWE_RZECZY: readonly ItemType[] = [
     45,
     'slota',
     1.1,
-    'W deszczu i śniegu biega się szybciej',
+    'Błoto, deszcz i śnieg mniej spowalniają',
     'Każda kałuża jest teraz zaproszeniem.'
   ),
   sprzet(
@@ -207,10 +208,12 @@ export const NOWE_RZECZY: readonly ItemType[] = [
     75,
     'slota',
     1.16,
-    'Otwiera się nad głową, a ulewa mniej przeszkadza',
+    'Otwiera się w deszczu i oddaje ponad połowę prędkości',
     'Wywija się tylko przy ludziach.'
   ),
-  sprzet('raki', 'Raki na buty', 380, 'slota', 1.25, 'Deszcz i śnieg przestają się liczyć', 'Szczypią wyłącznie lód.', {level: 4}),
+  sprzet('raki', 'Raki na buty', 380, 'slota', 1.25, 'Błoto, deszcz i śnieg w ogóle nie spowalniają', 'Szczypią wyłącznie lód.', {
+    level: 4
+  }),
   sprzet('kolo-flaming', 'Koło ratunkowe Flaming', 65, 'plywanie', 1.2, 'Pływa się trochę szybciej', 'Patrzy na wszystkich z góry.'),
   sprzet('pletwy', 'Płetwy', 190, 'plywanie', 1.5, 'Pływa się o połowę szybciej', 'Na lądzie chód królewski.'),
   sprzet('silniczek', 'Silniczek do pływania', 2600, 'plywanie', 2.2, 'Pływa się ponad dwa razy szybciej', 'Foki proszą o autograf.', {
@@ -447,7 +450,8 @@ export const NOWE_RZECZY: readonly ItemType[] = [
 export const NOWE_POLKI: Readonly<Record<string, readonly string[]>> = {
   lemoniada: ['lemoniada-szklanka', 'jablko', 'guma'],
   foodtruck: ['kebab-rollo', 'taco', 'burrito', 'nachos', 'currywurst', 'falafel', 'oranzada'],
-  rozek: ['lody', 'wata', 'gofr', 'lizak'],
+  rozek: ['gofr', 'wata', 'lizak', 'nalesniki'],
+  czajnik: ['herbata', 'matcha', 'yerba', 'bubbletea', 'mochi', 'termos'],
   kebab: ['kebab-rollo', 'falafel', 'hummus', 'baklawa', 'szakszuka', 'papryczka'],
   kwiaciarnia: ['serduszkomat', 'miod', 'pocztowka'],
   pasieka: ['miod', 'hat:gniazdo', 'outfit:pszczola'],

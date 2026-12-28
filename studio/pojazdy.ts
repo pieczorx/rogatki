@@ -4,10 +4,15 @@
 //   rzad=14    szerokość rzędu w polach        od=0&ile=20   wycinek listy
 //   godzina=22 pora=zima pogoda=deszcz         jak w makiecie
 //   luk=3      człony na łuku o tym promieniu  ladunek=0.7   zapełnienie wagonów  towar=wegiel   kolor=%23ff0000,%23ffffff
+//   zaloga=4   tylu graczy na swoich miejscach: we włazach w dachu albo na drezynie
 //   podpis=0   bez nazw     czlony=1   tylko pierwsze człony      tyl=1   światła końca pociągu z przodu
 //   ludzie=0.7 zapełnienie pasażerami   stany=0,0.25,0.6,1   każdy pojazd kilka razy, coraz pełniejszy   drzwi=1   otwarte drzwi   kopec=1   po kraksie   droga=0.3   obrót kół   zgrubnie=1   bez drobiazgów
 //   kabina=en57  wnętrze kabiny z oczu maszynisty: gaz=-1..1, predkosc=0..1, glowa=obrót głowy, broda=pochylenie w stopniach
 import {Mesh, Matrix4, type PerspectiveCamera, Vector3} from 'three'
+import {Actor, BODY, type Doing} from '../src/client/render/chars/actor.ts'
+import {Cast} from '../src/client/render/chars/cast.ts'
+import {seatOf} from '../src/client/render/chars/seating.ts'
+import {hatch, put as putThing} from '../src/client/render/chars/things.ts'
 import {Shape, WORLD} from '../src/client/render/kit.ts'
 import {grade} from '../src/client/render/post.ts'
 import {Stage} from '../src/client/render/stage.ts'
@@ -16,6 +21,7 @@ import {Cabin, cabOf} from '../src/client/render/vehicles/cabs.ts'
 import {Fleet, STATE} from '../src/client/render/vehicles/fleet.ts'
 import {cargoLoad, vehicleSections} from '../src/client/render/vehicles/index.ts'
 import {Podrozni} from '../src/client/render/vehicles/podrozni.ts'
+import {BEARDS, BODIES, CAVE_WEAR, HAIRS} from '../src/shared/ludzie.ts'
 import {sectionSeats, spread} from '../src/shared/zapelnienie.ts'
 import type {Goods, Vehicle} from '../src/shared/catalog/types.ts'
 import {GOODS} from '../src/shared/catalog/types.ts'
@@ -150,6 +156,22 @@ for (const {v, x, z, crowd} of places) {
   scene.add(mesh(ground))
 }
 
+const cast = new Cast(scene)
+const nth = <T extends string>(o: Record<T, unknown>, i: number): T => (Object.keys(o) as T[])[i % Object.keys(o).length]!
+const crew = places.flatMap(({v, x, z}, k) =>
+  Array.from({length: num('zaloga', 0)}, (_, n) => {
+    const i = k * 5 + n
+    const look = {body: nth(BODIES, i), skin: (i * 5) % 12, face: i % 14, hair: nth(HAIRS, i * 3), hairColor: (i * 3) % 16, beard: nth(BEARDS, i * 7)}
+    const actor = new Actor({...look, wear: CAVE_WEAR}, i)
+    const seat = seatOf([{type: v.id}], n)
+    const roof = seat.how === 'dach'
+    const y = seat.floor - (seat.how === 'pompuje' ? 0 : actor.seat) - (roof ? 0.13 * BODY : 0)
+    const doing: Doing = {x: x + lengthOf(v) / 2 - seat.behind, y, z, speed: 0, seat: seat.how === 'dach' ? 'siedzi' : seat.how, half: seat.back}
+    actor.yaw = doing.yaw = Math.PI / 2 + (seat.back ? Math.PI : 0)
+    return {actor, doing, roof: roof ? seat.floor : null}
+  })
+)
+
 const target = new Vector3(wide / 2, 0.25, deep / 2)
 const yaw = (num('kat', 55) * Math.PI) / 180
 const pitch = (num('pochyl', 40) * Math.PI) / 180
@@ -253,6 +275,13 @@ const draw = (now: number): void => {
   }
   fleet.end()
   folk.end()
+  cast.begin()
+  for (const {actor, doing, roof} of crew) {
+    actor.update(0.3, doing)
+    actor.draw(cast, doing)
+    if (roof !== null) putThing(cast, hatch(), {x: doing.x, y: roof, z: doing.z, yaw: actor.yaw, scale: BODY})
+  }
+  cast.end(0.016)
   stage.render()
   if (++frame < (cabin ? 24 : 4)) requestAnimationFrame(draw)
   else done()

@@ -84,6 +84,7 @@ export class Diorama {
     this.finds = new Finds(scene)
     this.signs = new Signs(scene)
     this.skyfall = new Skyfall(scene)
+    this.people.drive = (id, n) => this.flota.head(id, n)
     this.people.ride = (id, behind) => {
       const spot = this.trains.spot(id, behind)
       return spot ? {...spot, roof: this.trains.roof(id)} : null

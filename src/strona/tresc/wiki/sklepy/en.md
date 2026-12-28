@@ -24,7 +24,7 @@ Buying anything at all completes a goal worth 200 zł.
 - **Market trainers, 220 zł.** You walk 6% faster, and nobody asks where they're from.
 - **Coffee, 12 zł.** A third faster for a minute. Handy when a train is leaving.
 
-Food works by itself for a while: some of it speeds up your feet, some of it raises the experience you earn. Hats and glasses do nothing at all and are therefore the most popular.
+Food works by itself for a while: some of it speeds up your feet, some of it raises the experience you earn. Clothes keep you warm or dry at best, and glasses do nothing at all, which is why they sell so well.
 
 ## How does the owner's commission work?
 

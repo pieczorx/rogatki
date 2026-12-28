@@ -252,9 +252,9 @@ export const BILLBOARD_LAMPS = [-0.55, 0, 0.55].map(x => ({x, z: 0.42}))
 
 const gotowe = new Map<string, Shape>()
 
-/** Billboard stoi środkiem w zerze i patrzy w stronę +Z; na plecach ma zaproszenie */
-export function billboardShape(id: string): Shape {
-  const old = gotowe.get(id)
+/** Billboard stoi środkiem w zerze i patrzy w stronę +Z; na plecach ma zaproszenie, jeśli jest gdzie kupić baner */
+export function billboardShape(id: string, sklep = true): Shape {
+  const old = gotowe.get(`${id} ${sklep}`)
   if (old) return old
   const {tlo, maluj} = BILLBOARDY[id]!
   const s = new Shape().look({season: 'odsniezany'})
@@ -267,8 +267,8 @@ export function billboardShape(id: string): Shape {
   s.bevel(0, DOL, 0, SZER, WYS, 0.064, '#e9e4d6', {r: 0.018, bottom: true})
   plansza(s, LICO - 0.003, tlo)
   plansza(s, -(LICO - 0.003), C.yellow)
-  write(s, 2, 0, DOL + 0.6, -LICO, 'TU MOŻE BYĆ', 0.16, C.navy, {fit: 1.45, bold: 1.35})
-  write(s, 2, 0, DOL + 0.3, -LICO, 'TWÓJ BANER', 0.2, '#b3261c', {fit: 1.45, bold: 1.35})
+  write(s, 2, 0, DOL + 0.6, -LICO, sklep ? 'TU MOŻE BYĆ' : 'TO JEST', 0.16, C.navy, {fit: 1.45, bold: 1.35})
+  write(s, 2, 0, DOL + 0.3, -LICO, sklep ? 'TWÓJ BANER' : 'TYŁ PLANSZY', 0.2, '#b3261c', {fit: 1.45, bold: 1.35})
   // Pomost dla tego, kto wiesza plakaty i co miesiąc zapomina drabiny
   s.box(0, 0.5, 0.15, SZER - 0.1, 0.022, 0.22, C.steel, {bottom: true})
   for (const x of [-0.58, 0.58]) beam(s, [x, 0.36, 0.03], [x, 0.5, 0.22], 0.03, 0.03, C.steelDark)
@@ -278,6 +278,6 @@ export function billboardShape(id: string): Shape {
     s.as({neon: 0.5}, q => q.box(x, DOL + WYS + 0.085, 0.24, 0.1, 0.016, 0.05, C.lamp, {bottom: true}))
   }
   maluj(s)
-  gotowe.set(id, s.look())
+  gotowe.set(`${id} ${sklep}`, s.look())
   return s
 }

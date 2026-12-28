@@ -893,8 +893,10 @@ export class Traffic {
     const tory = car.z < 0.3 && world.tram(x, y) !== 0
     const advice = tory ? ustepowanie.rada(x, y) : 'jedz'
     // Na krawężnik zjeżdża ten, za kim tramwaj jedzie. Kto przecina mu drogę, ten ma tylko zdążyć zjechać z torów.
-    const wzdluz = (world.tram(x, y) & (bit(car.odc.wjazd) | bit(opposite(car.odc.wjazd)))) !== 0 && car.plyta.rodzaj !== 'wezel'
-    const off = advice === 'zjedz' && wzdluz && !bend && !car.odc.krzyz
+    const wzdluz = (world.tram(x, y) & (bit(car.odc.wjazd) | bit(opposite(car.odc.wjazd)))) !== 0
+    // Kto skręcił i utknął za korkiem jeszcze na skrzyżowaniu, wjeżdża na jego róg
+    const utknal = car.idle > 0.1 && dirsOf(world.tram(x, y)).some(d => Math.cos(car.angle - kat(d)) > 0.94)
+    const off = advice === 'zjedz' && car.plyta.rodzaj !== 'wezel' && (utknal || (wzdluz && !bend && !car.odc.krzyz))
     car.kerb += ((off ? 1 : 0) - car.kerb) * Math.min(1, dt * (off ? 5 : 2))
     if (off) top *= car.kerb > 0.85 ? 0 : 0.6
     else if (advice !== 'jedz') top *= 1.5

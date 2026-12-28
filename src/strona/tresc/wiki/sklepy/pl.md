@@ -24,7 +24,7 @@ Za pierwszy zakup, choćby kubek kawy, cel wypłaca 200 zł.
 - **Trampki z bazaru, 220 zł.** Chodzi się o 6% szybciej i nikt nie pyta, skąd są.
 - **Kawa, 12 zł.** Przez minutę nogi niosą o jedną trzecią szybciej. Dobra na odjeżdżający pociąg.
 
-Jedzenie działa samo przez jakiś czas: jedno przyspiesza nogi, inne daje więcej doświadczenia. Czapki i okulary nie dają zupełnie nic, dlatego schodzą najlepiej.
+Jedzenie działa samo przez jakiś czas: jedno przyspiesza nogi, inne daje więcej doświadczenia. Ubrania najwyżej grzeją albo chronią od deszczu, a okulary nie dają zupełnie nic, dlatego schodzą najlepiej.
 
 ## Jak działa prowizja właściciela?
 

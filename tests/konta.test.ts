@@ -979,7 +979,7 @@ describe('łączenie', () => {
       vi.spyOn(console, 'error').mockImplementation(() => undefined)
       const o: Ozdoba = {id: g.world.newId(), type: 'baner-plot', x: 1, y: 1, turn: 0, owner: from.id}
       g.world.addOzdoba(o)
-      const b = putBaner(from.id, {bought: 'x', ozdoba: o.id})
+      const b = putBaner(from.id, {bought: 'x', used: true, ozdoba: o.id})
       const other = putBaner(third.id, {reports: [{player: from.id, from: 'x', why: 'inne' as never, at: 1}]})
       const z = order('bez-reklam')
       const old = from.id
@@ -1032,13 +1032,13 @@ Crossing.owner Parcel.owner Bridge.owner Signal.owner Auto.owner Auto.stolen.by 
 Obstacle.by AutoDriver.id Sms.with Zakup.player Baner.player Zgloszenie.player Account.player`
 const LICZBY = `
 Hobby.pocket Hobby.taken.epoch Hobby.taken.keys Hobby.fish Hobby.gave.day Hobby.gave.sum Hobby.items Hobby.bag Hobby.depot Hobby.unread
-Hobby.shops Hobby.owed Player.x Player.y Player.money Player.xp Player.level Player.goal Player.stats Player.explored Player.riding
+Hobby.shops Hobby.owed Player.x Player.y Player.z Player.money Player.xp Player.level Player.goal Player.stats Player.explored Player.riding
 Player.auto Player.statek Player.seen Player.crashes Player.bannedUntil Player.grane PassengerGroup.from PassengerGroup.to
 PassengerGroup.count Car.from Train.id Train.throttle Train.stops Train.next Train.waitUntil Train.earned Station.id Station.x Station.y
 Station.level Station.town Station.waiting Station.cargo Town.id Town.site Town.x Town.y Town.population Town.commuters Town.founded
 Town.plots Town.stock Building.id Building.x Building.y Building.turn Building.margin Building.town Building.stock Building.staff
 Building.people Crossing.x Crossing.y Crossing.accidents Parcel.id Parcel.until Parcel.price Bridge.id Bridge.x Bridge.y Bridge.n
-Signal.id Signal.x Signal.y Auto.id Auto.x Auto.y Auto.angle Auto.v Auto.fuel Auto.stolen.at Auto.stolen.x Auto.stolen.y
+Signal.id Signal.x Signal.y Auto.id Auto.x Auto.y Auto.z Auto.angle Auto.v Auto.fuel Auto.stolen.at Auto.stolen.x Auto.stolen.y
 Auto.stolen.angle Auto.stolen.fuel Auto.robbed Statek.id Statek.x Statek.y Statek.angle Statek.v Statek.fuel Statek.sail
 Statek.hauled.until Statek.hauled.to Ozdoba.id Ozdoba.x Ozdoba.y Ozdoba.turn Delivery.id Delivery.shop Delivery.count Delivery.to
 Delivery.arrives Delivery.leaves Delivery.x Delivery.y Delivery.paid Delivery.cut Obstacle.x Obstacle.y Obstacle.variant Obstacle.nerve
@@ -1058,6 +1058,7 @@ const W_SRODKU = `Player.sms:Sms Hobby.sms:Sms Baner.reports:Zgloszenie Baner.sp
 const NOTATKI: Record<string, string> = {
   BLOCKED: 'passBlock',
   EARLY: 'same numery płatności',
+  LEFT: 'skróty miejsc i logowań po usuniętych kontach',
   NOTE: 'same numery banerów',
   "'ryby'": 'by, w merge i forgetRecords',
   "'wyscigi'": 'by, w merge i forgetRecords'

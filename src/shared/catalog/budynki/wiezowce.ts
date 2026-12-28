@@ -367,7 +367,7 @@ export const WIEZOWCE: readonly BuildingType[] = [
     housing: 650,
     visitors: 10,
     materials: {stal: 150, szklo: 120},
-    joke: 'Windą po jednym i na wdechu.'
+    joke: 'Ma ucho, ale na skargi lokatorów jest głucha.'
   },
   {
     id: 'rakieta',

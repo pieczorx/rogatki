@@ -24,7 +24,7 @@ import {type Lamp, lamps} from '../lamps.ts'
 import {levelAt} from '../line.ts'
 import type {Puffs} from '../puffs.ts'
 import {ASPHALT} from '../streets.ts'
-import {autoModel, autoModelFar, autoOff, wheelModel, type WheelSpot, wheelSpots} from './index.ts'
+import {autoModel, autoModelFar, autoOff, headroom, isOpen, seatSpot, wheelModel, type WheelSpot, wheelSpots} from './index.ts'
 
 const FAR = 62
 const LIT = 34
@@ -227,6 +227,16 @@ export class Flota {
   /** Wysokość podwozia, do kamery i efektów */
   heightOf(id: number): number {
     return this.#looks.get(id)?.y ?? 0
+  }
+
+  /** Głowa kierowcy (`n` = 0) i osoby obok w aucie bez dachu; null, gdy z zewnątrz i tak nikogo nie widać */
+  head(id: number, n: number): {x: number; y: number; z: number; angle: number; roof: number} | null {
+    const a = world.autos.get(id)
+    const y = this.#looks.get(id)?.y
+    if (!a || y == null || n > 1 || !isOpen(a.info.type)) return null
+    const [along, up, side] = seatSpot(a.info.type)
+    const [c, s, z] = [Math.cos(a.angle), Math.sin(a.angle), n ? -side : side]
+    return {x: a.x + c * along - s * z, y: a.y + s * along + c * z, z: y + up, angle: a.angle, roof: y + headroom(a.info.type)}
   }
 
   #look(a: ParkedAuto): Look {
