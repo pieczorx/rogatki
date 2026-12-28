@@ -4,7 +4,7 @@ import {shade} from '../kit.ts'
 import {oval} from './anatomy.ts'
 import {B} from './bones.ts'
 import {add3, type P2, type P3, type Ring, ringAt, ringLoop, unit} from './clay.ts'
-import {type Cut, dye, type HumanRig} from './krawiec.ts'
+import {type Cut, dye, type HumanRig, type Piece} from './krawiec.ts'
 
 /** Kocie oko: zadarty róg na zewnątrz */
 const kocie = (r: number): P2[] => [
@@ -28,6 +28,8 @@ const kropla = (r: number): P2[] => [
 
 /** Szkło, którego nie widać */
 const PRZEZROCZYSTE = FARBY.bialy
+/** Za ciemnym szkłem białka wystawałyby tylko skrawkami nad i pod oprawką */
+const zaSzklem = (g: Garment): readonly Piece[] => (dye(g, 1) === PRZEZROCZYSTE ? [] : ['oczy'])
 
 interface Szklo {
   obrys: (r: number) => readonly P2[]
@@ -132,19 +134,19 @@ function tafla(rig: HumanRig, h: number, wyzej: number, grow: number, kolor: str
 
 export const OKULARY: Readonly<Partial<Record<CutId, Cut>>> = {
   okulary: {
-    covers: [],
+    covers: zaSzklem,
     make: (rig, g) => okulary(rig, g, {obrys: kropla, oprawka: dye(g), szkla: g.colors[1] === dye(g) ? shade(dye(g), 0.7) : dye(g, 1)})
   },
   'okulary-okragle': {
-    covers: [],
+    covers: zaSzklem,
     make: (rig, g) => okulary(rig, g, {obrys: r => oval(0, 0, r * 1.02, r * 1.02, 10), oprawka: dye(g), szkla: dye(g, 1), brzeg: 0.16})
   },
   'okulary-kocie': {
-    covers: [],
+    covers: zaSzklem,
     make: (rig, g) => okulary(rig, g, {obrys: kocie, oprawka: dye(g), szkla: dye(g, 1), brzeg: 0.24, most: 0.15})
   },
   'okulary-sport': {
-    covers: [],
+    covers: ['oczy'],
     make: (rig, g) => {
       const {c, eye} = rig
       c.as({gloss: 1}, () => tafla(rig, eye.r * 0.78, 0, 1.9, dye(g, 1)))
@@ -162,7 +164,7 @@ export const OKULARY: Readonly<Partial<Record<CutId, Cut>>> = {
     }
   },
   gogle: {
-    covers: [],
+    covers: ['oczy'],
     make: (rig, g) => {
       const {c, eye} = rig
       const pas = (y: number, grow: number): P3[] => {

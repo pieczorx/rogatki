@@ -100,6 +100,8 @@ export interface Doing {
   water?: {x: number; y: number; z: number; tug: boolean | null} | null
   /** Bryła bez drobiazgów */
   lite?: boolean
+  /** Cień rzuca bryła bez drobiazgów: na ziemi nikt nie policzy guzików */
+  plain?: boolean
   /** Niewidoczna, ale rzuca cień */
   ghost?: boolean
   /** 1 = dorosły ze `skala.ts` */
@@ -417,7 +419,7 @@ export class Actor {
     // Na zakręcie pojazd i jadący kładą się razem
     place.roll = d.gear ? -this.#steer * (SEATS[d.gear].bank ?? 0.3) : 0
     const model = d.lite ? figure.lite : figure.model
-    const at = cast.put(model, d.ghost ?? false)
+    const at = cast.put(model, d.ghost ?? false, d.plain ? figure.lite : model)
     if (d.trace) cast.trace(model, at)
     rig(cast.data, at, figure.pivot, this.#pose, place, d.far ?? false, figure.parents)
     if (d.gear === 'rolki' && !d.ghost) this.#skates(cast, at)

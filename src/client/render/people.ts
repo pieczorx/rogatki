@@ -214,6 +214,7 @@ export class People {
     const seats = new Map<number, number>()
     const seated = new Map<number, number>()
     let builds = 1
+    let {rich} = this.#crowd
     near.forEach(({w}, i) => {
       const {auto} = w.info
       const driver = auto == null ? null : world.autos.get(auto)?.info.driver
@@ -263,7 +264,10 @@ export class People {
       const visible = w.info.id !== this.gone && (mine || this.#crowd.sees(d.x, d.y, d.z))
       const far = this.#crowd.far(d.x, d.y, d.z)
       d.far = far > 40
-      d.lite = far > this.#crowd.detail * 1.7
+      // Zapas trzech miejsc, żeby dwie osoby idące obok siebie nie zamieniały się co klatkę na szczegóły
+      d.lite = !mine && (far > this.#crowd.detail * 1.7 || rich <= (d.lite ? 3 : 0))
+      if (visible && !d.lite) rich--
+      d.plain = far > this.#crowd.plain
       actor.update(dt, d)
       d.ghost = hidden
       d.trace = mine && !wheel && inside < 0.05 && this.#eyes < 0.4 && (w.info.riding === null || !buried(d.x, d.z))

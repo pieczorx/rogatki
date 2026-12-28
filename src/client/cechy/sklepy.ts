@@ -4,7 +4,7 @@ import {buildingType} from '../../shared/catalog/buildings.ts'
 import {isBoutique, ITEMS, perkOf, SHELVES} from '../../shared/catalog/rzeczy.ts'
 import {clamp} from '../../shared/geo.ts'
 import {loadOf, STORE, TRADERS} from '../../shared/handel.ts'
-import {tr} from '../../shared/i18n/tlumacz.ts'
+import {msg, tr} from '../../shared/i18n/tlumacz.ts'
 import {isSalon} from '../../shared/jazda.ts'
 import type {Action, BuildingInfo, Delivery, Effect} from '../../shared/protocol.ts'
 import type {NowyDzwiek} from '../audio/nowe.ts'
@@ -209,7 +209,7 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
       }
       if (shop) {
         const door = shop
-        const text = Object.hasOwn(TRADERS, door.type) ? tr('Wejdź na targ') : tr('Wejdź do sklepu')
+        const text = tr('Wejdź: {sklep}', {sklep: msg(buildingType(door.type).name)})
         out.push({id: `kram${door.id}`, icon: 'sklep', text, run: () => enter(door)})
       }
       if (store) {

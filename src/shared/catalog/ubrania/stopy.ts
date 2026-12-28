@@ -684,7 +684,7 @@ export const STOPY: readonly Wiersz[] = [
     'szpi-panter',
     'Szpilki w panterkę do kosza z promocją',
     'szpilki',
-    'grazyna',
+    'imieniny',
     'musztarda czarny zloto',
     75,
     'bu',
