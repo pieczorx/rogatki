@@ -1,6 +1,6 @@
 # Strona, wiki i baza: umowa między częściami
 
-Pod `/` stoi strona po angielsku, pod `/pl` po polsku, a gra pod `/play` i `/pl/graj`. Strony są statyczne: Vue składa je przy budowaniu, a w przeglądarce działa tylko mały skrypt danej strony. Bez hydracji, bez zewnętrznych skryptów, czcionek i liczników.
+Pod `/` stoi strona po polsku, pod `/en` po angielsku, a gra pod `/graj` i `/en/play`. Stare adresy (`/pl/…` i angielskie bez `/en`) serwer przekierowuje, patrz `movedTo` w `adresy.ts`. Strony są statyczne: Vue składa je przy budowaniu, a w przeglądarce działa tylko mały skrypt danej strony. Bez hydracji, bez zewnętrznych skryptów, czcionek i liczników.
 
 ## Gdzie co jest
 
