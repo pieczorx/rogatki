@@ -42,9 +42,11 @@ Tam, gdzie każdy drobiazg: na własnej ziemi albo na poboczu przy niej, byle ni
 
 ## A baner z własnym zdjęciem albo rysunkiem?
 
-To jedyna tablica za prawdziwe pieniądze. Wybierasz nośnik w „Drobiazgach”, wgrywasz obrazek, a zasady są takie:
+To jedyna tablica za prawdziwe pieniądze. Wybierasz nośnik w „Drobiazgach” i wgrywasz obrazek.
 
 <!--wstaw:kasa-->
+
+Zasady są krótkie:
 
 - **Cena.** Miesiąc kosztuje {baner-cena}, zależnie od waluty. To jednorazowa wpłata, a nie abonament, więc nic nie odnawia się samo.
 - **Wybór.** Nośników jest {baner-nosniki}: od stojaka przed sklep, przez flagę i balon, po ekran LED. Zdjęcie przycinasz w grze.

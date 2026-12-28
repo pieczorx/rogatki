@@ -76,7 +76,7 @@ Połóż kciuk w lewym dolnym rogu, a pojawi się pod nim gałka. Wychylona do k
 
 ## DualSense i inne pady
 
-Podłącz, naciśnij cokolwiek, graj. Lewa gałka chodzi, prawa patrzy, **×** robi to, co podpowiedź, **□** trąbi albo krzyczy, **△** otwiera narzędzia (a w pojeździe wysiada), a **L1** i **R1** je przerzucają. **○** cofa, krzyżak w górę otwiera gesty, a w dół następną podpowiedź. W pociągu **R2** to gaz, **L2** hamulec, a **←** **→** wybierają drogę na rozjeździe. **R3** zawraca pociąg albo obraca to, co masz w ręku. **Create** zmienia widok, płytka otwiera mapę, a **Options** pozwala chodzić po wszystkich przyciskach ekranu.
+Podłącz, naciśnij cokolwiek, graj. Lewa gałka chodzi, prawa patrzy, **×** robi to, co podpowiedź, **□** trąbi albo krzyczy, **△** otwiera narzędzia (a w pojeździe wysiada), a **L1** i **R1** je przerzucają. **○** cofa, krzyżak w górę otwiera gesty, a w dół następną podpowiedź. W pociągu **R2** to gaz, **L2** hamulec, a **←** **→** wybierają drogę na rozjeździe. **R3** zawraca pociąg albo obraca to, co masz w ręku. **Create** zmienia widok, płytka otwiera mapę, a **Options** pozwala chodzić po wszystkich przyciskach ekranu. Na padzie Xboxa **×** to **A**, **○** to **B**, **□** to **X**, a **△** to **Y**. Podpowiedzi w grze same o tym wiedzą.
 
 W Chrome, Edge i Operze na komputerze da się więcej: wejdź w ustawienia i połącz DualSense. Po jednej zgodzie dochodzą spusty, światło i porządne wibracje. Kraksę czuć wtedy dokładnie tak, jak będzie kosztowała.
 

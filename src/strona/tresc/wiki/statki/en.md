@@ -46,7 +46,7 @@ If somebody builds a bridge right over your moored ship, it can still get out, b
 
 ## My boat is frozen in. Now what?
 
-In cold regions the rivers and lakes freeze in winter, and a boat stays put until spring. The sea never freezes. Only the [{nazwa:statki/lodolamacz}](@baza/statki/lodolamacz) for {cena:statki/lodolamacz} gets through ice. Everyone else can have tea, or call a lorry.
+In cold regions the rivers and lakes freeze in winter, and a boat stays put until spring. The shipyard warns you before you pay. The sea never freezes. Only the [{nazwa:statki/lodolamacz}](@baza/statki/lodolamacz) for {cena:statki/lodolamacz} gets through ice. Everyone else can have tea, or call a lorry.
 
 ## Moving a boat over land
 

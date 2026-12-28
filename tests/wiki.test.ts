@@ -136,6 +136,7 @@ describe('liczby w poradnikach', () => {
     ['psikusy', 'do/wejscie.ts', 'needNear(p, x, y, REACH + 4)'],
     ['psikusy', 'sim/crossings.ts', "kind: 'krowa', variant: Math.floor(g.random() * 1000), nerve: 3, until: g.time + WAKE_MS"],
     ['psikusy', 'sim/crossings.ts', 'STUN_MS * (shield ? 0.4 : 1)'],
+    ['sterowanie', '../client/ui/guzikiPada.ts', "krzyzyk: 'A',\n  kolko: 'B'"],
     ['wedkowanie', 'do/fishing.ts', 'const PATIENCE = 4'],
     ['wedkowanie', 'do/fishing.ts', '(2500 + g.random() * 5500) * c.wait'],
     ['wedkowanie', '../shared/fish.ts', 'p.slack > 1400'],

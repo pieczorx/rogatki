@@ -76,7 +76,7 @@ Put your thumb in the bottom left corner and a stick appears under it. Push it a
 
 ## DualSense and other pads
 
-Plug it in, press anything, play. The left stick walks, the right one looks, **×** does the suggested thing, **□** honks or shouts, **△** opens the tools (or gets you off, if you are on board something) and **L1** / **R1** leaf through them. **○** goes back, up on the D-pad opens gestures and down gives you the next suggestion. On a train **R2** is the throttle, **L2** the brake, and **←** **→** choose the way at a junction. **R3** turns the train round, or the thing in your hand. **Create** changes the view, the touchpad opens the map, and **Options** lets you walk around every button on the screen.
+Plug it in, press anything, play. The left stick walks, the right one looks, **×** does the suggested thing, **□** honks or shouts, **△** opens the tools (or gets you off, if you are on board something) and **L1** / **R1** leaf through them. **○** goes back, up on the D-pad opens gestures and down gives you the next suggestion. On a train **R2** is the throttle, **L2** the brake, and **←** **→** choose the way at a junction. **R3** turns the train round, or the thing in your hand. **Create** changes the view, the touchpad opens the map, and **Options** lets you walk around every button on the screen. On an Xbox pad **×** is **A**, **○** is **B**, **□** is **X** and **△** is **Y**, and the hints in the game switch letters by themselves.
 
 In Chrome, Edge and Opera on a computer you can go one step further: open the settings and choose the DualSense button. After one permission you get the triggers, the light bar and proper rumble. A crash feels exactly as expensive as it is.
 

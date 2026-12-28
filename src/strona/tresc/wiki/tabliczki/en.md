@@ -42,9 +42,11 @@ Same as any trinket: on your own land or on the verge beside it, never on the ca
 
 ## Can I hang a banner with my own picture?
 
-You can. It's the one kind of board that costs real money: you pick it in Trinkets, upload a picture, and these are the rules:
+You can. It's the one kind of board that costs real money: you pick it in Trinkets and upload a picture.
 
 <!--wstaw:kasa-->
+
+The rules are short:
 
 - **Price.** A month costs {baner-cena}, depending on your currency. You pay once. It isn't a subscription and nothing renews by itself.
 - **Choice.** There are {baner-nosniki} kinds, from an A-board to a flag, a balloon and an LED screen. You crop the picture in the game.

@@ -46,7 +46,7 @@ Gdy ktoś zbuduje most nad stojącym statkiem, statek wypłynie, ale już nie wp
 
 ## Statek zamarzł. Co teraz?
 
-W zimnych krainach zimą rzeki i jeziora ścina lód, a statek stoi w nim do wiosny. Morze nie zamarza nigdy. Przez lód przejdzie tylko [{nazwa:statki/lodolamacz}](@baza/statki/lodolamacz) za {cena:statki/lodolamacz}. Reszcie zostaje herbata albo laweta.
+W zimnych krainach zimą rzeki i jeziora ścina lód, a statek stoi w nim do wiosny. Stocznia uprzedzi o tym, zanim zapłacisz. Morze nie zamarza nigdy. Przez lód przejdzie tylko [{nazwa:statki/lodolamacz}](@baza/statki/lodolamacz) za {cena:statki/lodolamacz}. Reszcie zostaje herbata albo laweta.
 
 ## Laweta: statek jedzie lądem
 
