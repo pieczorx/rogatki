@@ -695,12 +695,12 @@ const pictures = new Map<number, Shape>()
 const FLAT_RISE = [0, 0, 0, 0, 0, 0, 0, 0] as const
 
 /** Kawałek drogi na trawie, do obrazka w panelu i do arkusza: prosta wzdłuż osi X */
-export function roadPicture(kind: number, long = 3): Shape {
+export function roadPicture(kind: number, long = 2): Shape {
   const key = kind * 16 + long
   const known = pictures.get(key)
   if (known) return known
   const s = new Shape()
-  s.as({season: 'trawa'}, q => q.box(0, -0.16, 0, long, 0.16, 1.5, '#8fbd4c', {top: '#97c552'}))
+  s.as({season: 'trawa'}, q => q.box(0, -0.12, 0, long, 0.12, 1.16, '#8fbd4c', {top: '#97c552'}))
   const road = new Shape()
   for (let i = 0; i < long; i++) {
     const t: Field = {s: road, x: i + 3, y: 5, mask: 0b01000100, level: 0, rise: FLAT_RISE}

@@ -39,11 +39,11 @@ const CALM = matchMedia('(prefers-reduced-motion: reduce)')
 const fine = (quality: typeof profile.quality): boolean => (quality ? quality !== 'niska' : !matchMedia('(pointer: coarse)').matches)
 
 /** Kolejność na pasku narzędzi; klawisze 1-9 i L1/R1 na padzie */
-const BELT: readonly {tool: BuildTool | null; panel?: 'budynki'; needs?: Tool}[] = [
+const BELT: readonly {tool: BuildTool | null; panel?: 'budynki' | 'drogi'; needs?: Tool}[] = [
   {tool: {kind: 'tor', layer: 'rail'}},
   {tool: {kind: 'stacja', layer: 'rail'}},
   {tool: null, panel: 'budynki'},
-  {tool: {kind: 'droga', road: 0}, needs: 'droga'},
+  {tool: null, panel: 'drogi'},
   {tool: {kind: 'miasto'}, needs: 'miasto'},
   {tool: {kind: 'tor', layer: 'tram'}, needs: 'tramwaj'},
   {tool: {kind: 'stacja', layer: 'tram'}, needs: 'tramwaj'},
@@ -528,7 +528,7 @@ export class Play {
         life: 0.6
       })
     if (action.t === 'tor' || action.t === 'droga') for (const [x, y] of action.path.slice(0, 60)) dust(x, y, 2)
-    else if (action.t === 'zburz-tor') for (const [x, y] of action.tiles.slice(0, 40)) dust(x, y, 3)
+    else if (action.t === 'zburz-tor' || action.t === 'zburz-droge') for (const [x, y] of action.tiles.slice(0, 40)) dust(x, y, 3)
     else if (action.t === 'stacja' || action.t === 'budynek') dust(action.x, action.y, 12)
   }
 

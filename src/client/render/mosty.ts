@@ -16,6 +16,12 @@ function loadOf(b: BridgeInfo): Load {
 
 export const turnOfBridge = (b: Pick<BridgeInfo, 'dir'>): number => Math.atan2(-DY[b.dir], DX[b.dir])
 
+/** Środek przeprawy, bo tam jest zero modelu */
+export const centreOfBridge = (b: Pick<BridgeInfo, 'x' | 'y' | 'dir' | 'n'>): {x: number; y: number} => ({
+  x: b.x + 0.5 + (DX[b.dir] * (b.n - 1)) / 2,
+  y: b.y + 0.5 + (DY[b.dir] * (b.n - 1)) / 2
+})
+
 /** Mosty, które zaczynają się w tym kawałku: cała przeprawa jest jedną bryłą */
 export function bridgesLayer(c: ClientChunk): Built {
   const batch = new Batch()
@@ -28,7 +34,7 @@ export function bridgesLayer(c: ClientChunk): Built {
     if (home !== c.key) continue
     any = true
     const {shape, lamps: lit} = bridgeModel(b.type, b.n, isDiagonal(b.dir), loadOf(b))
-    const [x, y] = [b.x + 0.5 + (DX[b.dir] * (b.n - 1)) / 2, b.y + 0.5 + (DY[b.dir] * (b.n - 1)) / 2]
+    const {x, y} = centreOfBridge(b)
     const turn = turnOfBridge(b)
     batch.add(shape, x, 0, y, turn)
     const [cos, sin] = [Math.cos(turn), Math.sin(turn)]

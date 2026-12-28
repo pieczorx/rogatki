@@ -361,7 +361,10 @@ export class ClientWorld implements TileView, LandView {
     if (!b) return null
     const {at, side} = alongBridge(b, px, py)
     if (at < -1 || at > b.n || Math.abs(side) > 0.5) return null
-    return deckAt(bridgeType(b.type), b.n, at, ...this.banks(b)) + 0.03
+    // Między szynami idzie się po podkładach, a nie po samym pomoście
+    const [x, y] = [Math.floor(px), Math.floor(py)]
+    const sleepers = isWater(this.kind(x, y)) && (this.rail(x, y) | this.tram(x, y)) !== 0
+    return deckAt(bridgeType(b.type), b.n, at, ...this.banks(b)) + (sleepers ? 0.08 : 0.03)
   }
 
   parcel(plot: number): ParcelInfo | undefined {
