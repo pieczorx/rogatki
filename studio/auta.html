@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Auta</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+      }
+      canvas {
+        display: block;
+      }
+      .nazwa {
+        position: absolute;
+        transform: translate(-50%, 0);
+        font:
+          600 12px 'Segoe UI',
+          sans-serif;
+        color: #fff;
+        text-shadow: 0 0 3px #000, 0 0 3px #000;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <script type="module" src="./auta.ts"></script>
+  </body>
+</html>

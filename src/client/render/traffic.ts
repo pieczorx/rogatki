@@ -14,7 +14,6 @@ import {ASPHALT, busStopAt, detail, festive, type Light, lightFor, signalled, si
 
 /** Odległość toru jazdy auta od osi jezdni, w prawo */
 const LANE = 0.138
-const SCALE = 0.88
 const NEAR = 36
 const FAR = 44
 const BRAKE = 2.6
@@ -26,8 +25,11 @@ const PATIENCE = 24
 const V = {bus: 15, sub: 6, garbage: 16, siren: 17, police: 18, taxi: 14, tractor: 5, scooter: 7, ice: 20} as const
 
 /** Kto jeździ po mieście, a kto po wsi; powtórzenia to częstość */
-const CITY = [0, 1, 2, 3, 4, 8, 9, 10, 11, 12, 13, 14, 14, 14, 15, 15, 15, 7, 19, 19, 16, 17, 18, 20, 21, 1, 3, 9, 11]
-const VILLAGE = [0, 1, 2, 3, 5, 5, 6, 8, 9, 10, 11, 13, 7, 21, 4, 19]
+const CITY = [
+  0, 1, 2, 3, 4, 8, 9, 10, 11, 12, 13, 14, 14, 14, 15, 15, 15, 7, 19, 19, 16, 17, 18, 20, 21, 1, 3, 9, 11, 22, 24, 25, 25, 27, 28, 28, 29,
+  30, 31, 33
+]
+const VILLAGE = [0, 1, 2, 3, 5, 5, 6, 8, 9, 10, 11, 13, 7, 21, 4, 19, 22, 23, 23, 24, 25, 26, 30, 32, 32, 33, 34, 34]
 const PACE: Readonly<Record<number, number>> = {5: 0.7, 6: 1, 15: 1, 16: 0.8, 17: 1.75, 7: 1.15, 20: 0.85}
 
 interface Size {
@@ -76,10 +78,10 @@ function sizeOf(variant: number): Size {
   made = {front: 0, back: 0, half: 0, tall: 0}
   const {position} = carShape(variant)
   for (let i = 0; i < position.length; i += 3) {
-    made.front = Math.max(made.front, position[i]! * SCALE)
-    made.back = Math.min(made.back, position[i]! * SCALE)
-    made.tall = Math.max(made.tall, position[i + 1]! * SCALE)
-    if (position[i + 1]! < 0.15) made.half = Math.max(made.half, position[i + 2]! * SCALE)
+    made.front = Math.max(made.front, position[i]!)
+    made.back = Math.min(made.back, position[i]!)
+    made.tall = Math.max(made.tall, position[i + 1]!)
+    if (position[i + 1]! < 0.15) made.half = Math.max(made.half, position[i + 2]!)
   }
   sizes[variant] = made
   return made
@@ -671,7 +673,7 @@ export class Traffic {
     let shades = 0
     for (const car of this.#cars) {
       const fleet = this.#fleet(car.variant)
-      const k = Math.max(0.01, car.show) * SCALE
+      const k = Math.max(0.01, car.show)
       this.#q.setFromAxisAngle(UP, -car.angle)
       if (car.pitch) this.#q.multiply(this.#tilt.setFromAxisAngle(SIDE, car.pitch))
       this.#m.compose(this.#at.set(car.px, car.py, car.pz), this.#q, this.#size.set(k, k, k))
@@ -753,9 +755,9 @@ export class Traffic {
     if (blink && pulling) {
       const m = pulling === 2 ? 1 : -1
       for (const at of [size.front - 0.02, size.back + 0.02]) put(at, 0.13, m * (size.half - 0.008), 0.045, 0.026, 0.014, AMBER)
-      if (car.variant === V.garbage) put(0.3, 0.36, 0, 0.06, 0.045, 0.16, AMBER)
+      if (car.variant === V.garbage) put(0.337, 0.405, 0, 0.04, 0.03, 0.17, AMBER)
     }
     if (car.variant === V.siren)
-      for (const m of [-1, 1]) if (flash % 2 === (m > 0 ? 0 : 1)) put(0.14, 0.365, m * 0.044, 0.055, 0.045, 0.07, BLUE)
+      for (const m of [-1, 1]) if (flash % 2 === (m > 0 ? 0 : 1)) put(0.07, 0.412, m * 0.063, 0.04, 0.034, 0.08, BLUE)
   }
 }
