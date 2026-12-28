@@ -36,6 +36,8 @@ export interface Wskazania {
 
 export function rysujKompas(ctx: CanvasRenderingContext2D, szer: number, wys: number, {polnoc, igla, zywa}: Wskazania): void {
   const skala = szer * 0.44
+  /** Mały kompas z telefonu: cztery litery i drobna podziałka zlałyby się w kaszę */
+  const maly = szer < 70
   const sx = szer / 2
   const sy = wys * 0.6
   const rzut = ([x, y, h]: Punkt): [number, number] => [sx + x * skala, sy + y * skala * SIN - h * skala * COS]
@@ -119,7 +121,7 @@ export function rysujKompas(ctx: CanvasRenderingContext2D, szer: number, wys: nu
     sciana(farby[1], naTarczy(kat, r), [0, 0, T], naTarczy(kat + bok, 0.15))
   }
   for (let i = 0; i < 24; i++) {
-    if (i % 6 === 0) continue
+    if (i % 6 === 0 || (maly && i % 3)) continue
     const kat = polnoc + (i / 24) * Math.PI * 2
     const gruby = i % 3 === 0
     const [a, b] = [naTarczy(kat, gruby ? 0.6 : 0.68), naTarczy(kat, 0.77)]
@@ -132,12 +134,12 @@ export function rysujKompas(ctx: CanvasRenderingContext2D, szer: number, wys: nu
   }
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  for (const [i, litera] of ['N', 'E', 'S', 'W'].entries()) {
+  for (const [i, litera] of (maly ? ['N'] : ['N', 'E', 'S', 'W']).entries()) {
     const [x, y] = rzut(naTarczy(polnoc + (i * Math.PI) / 2, 0.67))
     ctx.save()
     ctx.translate(x, y)
     ctx.scale(1, SIN)
-    ctx.font = `840 ${skala * (i ? 0.34 : 0.42)}px 'Sofia Sans Extra Condensed Variable', sans-serif`
+    ctx.font = `840 ${skala * (i ? 0.34 : maly ? 0.58 : 0.42)}px 'Sofia Sans Extra Condensed Variable', sans-serif`
     ctx.fillStyle = i ? '#263252' : '#cf3420'
     ctx.fillText(litera, 0, skala * 0.02)
     ctx.restore()

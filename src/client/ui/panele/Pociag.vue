@@ -180,7 +180,7 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
     :podtytul="opisStanu"
     :zmiana="moj ? NAME_LIMIT.pociag : undefined"
     :nazywane="{co: {co: 'pociag'}, dzieje: {}}"
-    @nazwij="(name, price) => act({t: 'nazwij-pociag', train: id, name, price})"
+    @nazwij="(name, price, odmowa) => act({t: 'nazwij-pociag', train: id, name, price}, odmowa)"
   >
     <template v-if="t" #gora>
       <div class="szyny niebo" role="group" :aria-label="tr('Skład pociągu')">

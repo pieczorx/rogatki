@@ -6,25 +6,38 @@ import {postawZnacznik} from '../trop.ts'
 
 /** Czyjaś wypowiedź, w której współrzędne są przyciskiem: klik stawia znacznik i prowadzi tam strzałka */
 const props = defineProps<{t: string}>()
-const kawalki = computed(() => splitCoords(props.t))
+const ZNAKI = /^[.,;:!?)]+/
+/** Kropka albo przecinek zaraz po współrzędnych idzie z nimi, bo sama potrafi spaść do nowej linijki */
+const kawalki = computed(() =>
+  splitCoords(props.t).map(({at, text}, i, wszystkie) => ({
+    at,
+    text: wszystkie[i - 1]?.at ? text.replace(ZNAKI, '') : text,
+    ogon: at ? (ZNAKI.exec(wszystkie[i + 1]?.text ?? '')?.[0] ?? '') : ''
+  }))
+)
 </script>
 
 <template>
   <template v-for="(k, i) in kawalki" :key="i"
-    ><button
-      v-if="k.at"
-      type="button"
-      class="gdzie liczba"
-      :title="tr('Postaw tu znacznik')"
-      :aria-label="tr('Postaw znacznik: {gdzie}', {gdzie: k.text})"
-      @click.stop="postawZnacznik(k.at.x, k.at.y)"
-    >
-      {{ k.text }}</button
+    ><span v-if="k.at" class="razem"
+      ><button
+        type="button"
+        class="gdzie liczba"
+        :title="tr('Postaw tu znacznik')"
+        :aria-label="tr('Postaw znacznik: {gdzie}', {gdzie: k.text})"
+        @click.stop="postawZnacznik(k.at.x, k.at.y)"
+      >
+        {{ k.text }}</button
+      >{{ k.ogon }}</span
     ><template v-else>{{ k.text }}</template></template
   >
 </template>
 
 <style scoped>
+.razem {
+  white-space: nowrap;
+}
+
 .gdzie {
   display: inline-block;
   margin: 0 1px;
@@ -36,7 +49,6 @@ const kawalki = computed(() => splitCoords(props.t))
   box-shadow: 0 2px 0 var(--zolty-c);
   color: var(--druk);
   font: 760 18px/1.1 var(--napis);
-  white-space: nowrap;
   pointer-events: auto;
 }
 

@@ -6,7 +6,7 @@ import {distanceToTile, type Motion, poseAt, roomAhead} from '../shared/motion.t
 import type {ClientEvents, Drive, Profile, ServerEvents, SocketEvents} from '../shared/protocol.ts'
 import {bytes, readWire} from '../shared/wire.ts'
 import {announce, bite, endRace, lostRod, party, setRace} from './party.ts'
-import {actions, addChat, phone, serverNow, toast, ui} from './state.ts'
+import {actions, addChat, phone, toast, ui} from './state.ts'
 import {trop} from './trop.ts'
 import {profile, secretKey} from './profile.ts'
 import {type RailTrain, world} from './world.ts'
@@ -83,7 +83,7 @@ on('dymek', t => toast(t.text, t.tone))
 on('czat', addChat)
 on('online', n => (ui.online = n))
 on('megafon', announce)
-on('nazwij', town => (trop.nazwij = {town, until: serverNow() + 5 * 60_000}))
+on('nazwij', town => (trop.nazwij = {town, until: null}))
 on('kompas', at => (trop.znajomy = at))
 on('wydarzenie', event => (party.event = event))
 on('wyscig', setRace)
