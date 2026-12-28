@@ -14,8 +14,8 @@ import type {NowaCecha} from './cecha.ts'
 /** Dalej niż tyle pól świat już się nie rysuje i chorągiewka wisiałaby w pustce */
 const WIDAC = 80
 const NA_MIEJSCU = 3
-/** Tyle wisi propozycja nazwania miejscowości */
-const PROPOZYCJA_MS = 5 * 60_000
+/** Propozycja nazwania wsi pada raz i zaraz ustępuje miejsca. Potem nazwę zmienia się w panelu miejscowości. */
+const PROPOZYCJA_MS = 30_000
 
 /** Własny znacznik w świecie, obrót dla kompasu i propozycja nazwania pierwszej wsi */
 export const kompas: NowaCecha = ({scene}) => {
