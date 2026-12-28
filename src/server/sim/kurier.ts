@@ -64,8 +64,9 @@ export function order(g: Game, p: Player, shop: number, id: string, count: numbe
   const far = distance(b.x, b.y, home.x, home.y)
   const {base, cut} = priceIn(b, p, item, skyPrice(g, b, item))
   g.charge(p, (base + cut) * count + deliveryFee(far))
-  const sky = skutek('kurier', g.world.biome(home.x, home.y), g.time)
-  const ms = deliveryMs(far, sky) * (1 - effectOf(g, 'kurier', home.x + 0.5, home.y + 0.5))
+  // Pogoda zatrzymuje kuriera w drodze, a poczta główna w okolicy go pogania
+  const ms =
+    deliveryMs(far, skutek('kurier', g.world.biome(home.x, home.y), g.time)) * (1 - effectOf(g, 'kurier', home.x + 0.5, home.y + 0.5))
   const d: Delivery = {
     id: g.world.newId(),
     player: p.id,
