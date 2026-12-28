@@ -35,7 +35,7 @@ import {
   wallOf
 } from '../../miasto/klocki.ts'
 import {beam, stick, turned} from '../../tools.ts'
-import {beczka, krag, odmiany, opona, placek} from '../czesci.ts'
+import {beczka, krag, odmiany, opona} from '../czesci.ts'
 import {czesc, nutka, obwarzanek, okragla, plomien, wycinanka} from './klocki.ts'
 
 // Technika: prąd, woda, śmieci i internet. Front na +Z.
@@ -227,7 +227,7 @@ export const wysypisko = odmiany(2, (s, v) => {
     [0.6, 0.65, 0.26],
     [0.1, 0.2, 0.32]
   ] as const)
-    placek(s, x, z, r, '#7d6f52', v + Math.round(x * 9))
+    s.cylinder(x, 0, z, r, 0.014, '#7d6f52', {sides: 9, turn: v + x})
   const SMIECI = ['#c9574b', '#5f9ac0', '#e0b83a', '#6a7078', '#e9e4d6', '#6fa53c', '#8a6a4a', '#b9b4aa']
   // Hałda
   s.as({season: 'zwykly'}, q => {

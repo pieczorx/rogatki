@@ -97,7 +97,7 @@ export const escape = odmiany(3, (s, v, random) => {
   const [w, d, h, z] = [0.78, 0.5, 0.78, -0.16]
   s.as({gloss: 0.6}, q => {
     q.bevel(0, 0, z, w, h, d, c, {r: 0.09, top: shade(c, 1.12), edge: shade(c, 1.18)})
-    for (const y of [0.08, 0.64]) q.bevel(0, y, z, w + 0.03, 0.05, d + 0.03, shade(c, 0.8), {r: 0.09, bottom: true})
+    for (const y of [0.08, 0.64]) q.box(0, y, z, w + 0.012, 0.05, d + 0.012, shade(c, 0.8), {bottom: true})
     // Pałąk
     obwarzanek(q, 0, h + 0.2, z, 0.25, 0.066, () => '#b9c2cc', 9, 8, PI)
     for (const x of [-0.25, 0.25]) q.cylinder(x, h - 0.02, z, 0.066, 0.22, '#b9c2cc', {sides: 8})

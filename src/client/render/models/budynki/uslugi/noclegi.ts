@@ -162,7 +162,7 @@ export const motel = odmiany(2, (s, v, random) => {
   for (const x of [-0.24, 0.34, 0.92]) s.as({season: 'odsniezany'}, q => q.box(x, 0, 0.1, 0.02, 0.006, 0.44, '#f2eee4'))
   s.box(-0.88, 0, -0.18, 0.12, 0.3, 0.14, '#5fb0d8')
   neon(s, q => plate(q, wall(-0.88, -0.108, 0), 0, 0.12, 0.09, 0.14, '#d4f2ff', 0.004))
-  palma(s, -0.9, 0.82, 0.8, v)
+  palma(s, -0.74, 0.8, 0.8, v)
   figure(s, -0.2, 0.62, 0.33, '#8c6bb8', {hair: '#c98a3f'})
   figure(s, -0.12, -0.24, 0.33, '#f0bf2a', {y: 0.46, hair: '#33343c'})
   shine(s, sx, sz + 0.2, 1.3, c, 1)

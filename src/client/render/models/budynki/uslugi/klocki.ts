@@ -312,3 +312,18 @@ export const nutka = (k: number, color: string): Shape => {
     0
   )
 }
+
+const przyciete = new WeakSet<Shape>()
+/** Model przycięty do działki: liść drzewa nie wchodzi sąsiadowi w ścianę, a zakopany głaz nie sięga pod ziemię */
+export function przytnij(s: Shape, size: number): Shape {
+  if (przyciete.has(s)) return s
+  const max = size / 2 + 0.099
+  const p = s.position
+  for (let i = 0; i < p.length; i += 3) {
+    p[i] = Math.min(max, Math.max(-max, p[i]!))
+    p[i + 1] = Math.max(-0.05, p[i + 1]!)
+    p[i + 2] = Math.min(max, Math.max(-max, p[i + 2]!))
+  }
+  przyciete.add(s)
+  return s
+}
