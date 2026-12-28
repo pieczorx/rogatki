@@ -1,3 +1,4 @@
+import {existsSync, readFileSync} from 'node:fs'
 import {createServer} from 'node:http'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -19,6 +20,10 @@ const SEED = Number(process.env.ZIARNO ?? 2026)
 // Po zbudowaniu serwer leży w dist/server.mjs, a gra w dist/public
 const PUBLIC = join(fileURLToPath(new URL('.', import.meta.url)), 'public')
 
+/** Znacznik zbudowania z vite.config.ts; przy uruchomieniu ze źródeł go nie ma */
+const wersjaPlik = new URL('wersja.txt', import.meta.url)
+const WERSJA = existsSync(wersjaPlik) ? readFileSync(wersjaPlik, 'utf8').trim() : ''
+
 const store = new Store(DATA)
 const world = new World(store, SEED)
 
@@ -38,7 +43,7 @@ const http = createServer((req, res) => {
   void page(req, res)
 })
 
-const hub = new Hub(http, world)
+const hub = new Hub(http, world, WERSJA)
 hub.start()
 refundWaiting(() => hub.game)
 tidyOften(() => hub.game)

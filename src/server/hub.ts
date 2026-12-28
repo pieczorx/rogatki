@@ -54,6 +54,7 @@ export class Hub {
   readonly io: Server<ClientEvents, SocketEvents, Record<string, never>, SocketData>
   readonly #sockets = new Map<number, GameSocket>()
   readonly #world: World
+  readonly #wersja: string
   readonly #byChunk = new Map<number, Emit[]>()
   readonly #personal = new Map<number, Emit[]>()
   readonly #chunks = new Map<number, PackedChunk[]>()
@@ -69,8 +70,10 @@ export class Hub {
   readonly #lag = monitorEventLoopDelay({resolution: 10})
   #cpuFrom = {usage: process.cpuUsage(), at: performance.now()}
 
-  constructor(http: HttpServer, world: World) {
+  /** Bez `wersja` wpuszcza każdą kartę: tak działa wersja robocza i testy */
+  constructor(http: HttpServer, world: World, wersja = '') {
     this.#world = world
+    this.#wersja = wersja
     this.io = new Server(http, {
       parser,
       // Od razu WebSocket: odpytywanie HTTP dokłada opóźnienie na wejściu i drugą ścieżkę do pilnowania
@@ -144,6 +147,11 @@ export class Hub {
   }
 
   #connect(socket: GameSocket): void {
+    if (this.#wersja && socket.handshake.auth.wersja !== this.#wersja) {
+      socket.emit('nowa-wersja')
+      socket.disconnect()
+      return
+    }
     let tokens = BURST
     let at = Date.now()
     socket.use((_event, next) => {

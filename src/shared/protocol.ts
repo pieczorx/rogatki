@@ -954,6 +954,8 @@ export interface ServerEvents {
 
 /** To, co naprawdę idzie przez Socket.IO: jedna paczka na takt, bo tysiąc graczy to inaczej dziesiątki tysięcy wysyłek na sekundę */
 export interface SocketEvents {
+  /** Karta ma inną wersję gry niż serwer. Zaraz po tym serwer się rozłącza, więc stara karta, która tego nie zna, prosi o odświeżenie. */
+  'nowa-wersja': () => void
   witaj: ServerEvents['witaj']
   /** Nowa okolica i kawałek, który jest teraz jej środkiem */
   kawalki: (chunks: PackedChunk[], center: number) => void
