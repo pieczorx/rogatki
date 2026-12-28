@@ -33,6 +33,7 @@ import Podpowiedzi from './Podpowiedzi.vue'
 import Poscig from './Poscig.vue'
 import Pulpit from './Pulpit.vue'
 import PulpitAuta from './PulpitAuta.vue'
+import Rozmowa from './Rozmowa.vue'
 import Skroty from './Skroty.vue'
 import Stan from './Stan.vue'
 import {uklad} from './uklad.ts'
@@ -135,6 +136,7 @@ const odswiez = (): void => location.reload()
     <Nagrody />
     <Zabawa />
     <Wypadek />
+    <Rozmowa />
 
     <Poscig />
     <Pulpit v-if="ui.drive" />

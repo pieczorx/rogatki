@@ -383,7 +383,17 @@ function wygraj(g: Game, p: Player, m: Misja): void {
   g.showPlayer(p)
   const last = m.steps.at(-1)!
   const kto = last.kto ?? m.giver
-  g.out.player(p.id, 'misja', {id: m.id, ok: true, title: m.title, text: m.puenta, ...(kto && {kto}), money: m.money, xp: m.xp})
+  const mowi = last.mowi ?? last.punkty?.at(-1)?.mowi
+  g.out.player(p.id, 'misja', {
+    id: m.id,
+    ok: true,
+    title: m.title,
+    text: m.puenta,
+    ...(mowi && {mowi}),
+    ...(kto && {kto}),
+    money: m.money,
+    xp: m.xp
+  })
   g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'brawo', player: p.id, text: msg('Misja zrobiona!')})
   g.earn(p, m.money)
   g.experience(p, m.xp)

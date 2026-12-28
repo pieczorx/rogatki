@@ -1,5 +1,6 @@
 import type {Component} from 'vue'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
+import {propozycje} from '../../misje.ts'
 import {ui} from '../../state.ts'
 import type {Skrot} from '../skroty.ts'
 import Auta from './Auta.vue'
@@ -48,6 +49,7 @@ export const PANELE_NOWE = {
 } satisfies Record<string, Component>
 
 export const skrotyNowe = (): Skrot[] => [
+  {id: 'misje', nazwa: tr('Misje'), bryla: 'misja', panel: 'misje', licznik: () => propozycje().length},
   {id: 'telefon', nazwa: tr('Telefon'), bryla: 'telefon', panel: 'telefon', licznik: () => ui.me?.unread ?? 0},
   {id: 'plecak', nazwa: tr('Plecak'), bryla: 'plecak', panel: 'plecak', gdy: () => Object.keys(ui.me?.items ?? {}).length > 0},
   {id: 'auta', nazwa: tr('Moje auta'), bryla: 'auto', panel: 'auta', gdy: () => !!ui.me?.stats.auta}

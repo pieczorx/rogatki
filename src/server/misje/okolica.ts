@@ -18,7 +18,7 @@ import {postac, type RolaId} from './postacie.ts'
 
 /** Tu się tej misji nie da zrobić. Jeden wspólny wyjątek, bo leci często i nikt nie czyta jego śladu. */
 class Nie extends Error {}
-const NIE = new Nie('nie da się')
+const NIE = new Nie()
 export const nie = (): never => {
   throw NIE
 }

@@ -5,6 +5,7 @@ import {msg} from '../shared/i18n/tlumacz.ts'
 import {distanceToTile, type Motion, poseAt, roomAhead} from '../shared/motion.ts'
 import type {ClientEvents, Drive, Profile, ServerEvents, SocketEvents} from '../shared/protocol.ts'
 import {bytes, readWire} from '../shared/wire.ts'
+import {koniecMisji} from './misje.ts'
 import {announce, bite, endRace, lostRod, party, setRace} from './party.ts'
 import {actions, addChat, phone, toast, ui} from './state.ts'
 import {profile, secretKey} from './profile.ts'
@@ -85,6 +86,7 @@ on('megafon', announce)
 on('wydarzenie', event => (party.event = event))
 on('wyscig', setRace)
 on('koniec-wyscigu', endRace)
+on('misja', koniecMisji)
 on('branie', bite)
 on('bez-wedki', lostRod)
 on('ziemia', parcels => world.putParcels(parcels))

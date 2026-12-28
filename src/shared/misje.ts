@@ -216,6 +216,8 @@ export interface KoniecMisji {
   title: Msg
   /** Puenta albo powód porażki */
   text: Msg
+  /** Co powiedział ktoś z ostatniego kroku */
+  mowi?: Msg
   kto?: Postac
   money: number
   xp: number

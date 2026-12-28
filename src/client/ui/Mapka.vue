@@ -3,6 +3,7 @@ import {onBeforeUnmount, onMounted, ref} from 'vue'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {openPanel} from '../state.ts'
 import {atlas, rysujZnaki} from './mapa.ts'
+import {rysujMisje} from './misje.ts'
 import {mojeMiejsce} from './pamiec.ts'
 import {uklad} from './uklad.ts'
 
@@ -28,6 +29,7 @@ function klatka(teraz: number): void {
   const kadr = {...mojeMiejsce(), skala: uklad.ciasno ? 1.35 : 1.7, w, h, px}
   atlas.rysuj(ctx, kadr)
   rysujZnaki(ctx, kadr, {nazwy: false})
+  rysujMisje(ctx, kadr, uklad.ciasno ? 6 : 8)
 }
 
 onMounted(() => (petla = requestAnimationFrame(klatka)))

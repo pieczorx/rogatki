@@ -8,6 +8,7 @@ import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
 import {atlas, type Kadr, naSwiat, rysujZnaki} from '../mapa.ts'
+import {rysujMisje} from '../misje.ts'
 import {mojeMiejsce, mojePociagi} from '../pamiec.ts'
 import {rysujZnajomych} from '../znajomi.ts'
 
@@ -57,6 +58,7 @@ function klatka(teraz: number): void {
   const ctx = c.getContext('2d')!
   brudne = atlas.rysuj(ctx, kadr)
   rysujZnaki(ctx, kadr, {nazwy: true, pociagi, wskazane: wskazane.value})
+  rysujMisje(ctx, kadr, 11)
   rysujZnajomych(ctx, kadr)
 }
 
