@@ -148,6 +148,44 @@ describe('zderzenia', () => {
     expect(toasts(g, p).some(s => s.includes('wjazd w tył'))).toBe(true)
   })
 
+  // Przed jadącym z przeciwka hamuje się 1,6 raza mocniej (`most` w stepTrain), a za kimś, kto tak hamuje, zwykłym hamulcem.
+  // Gdy ktoś to wyrówna, ten test sam się upomni o zdjęcie `fails`.
+  it.fails('maszynista jadący za kimś hamuje tak samo mocno jak ten przed nim', () => {
+    const w = yard(90, [4, 85])
+    const {g, p} = w
+    const first = buy(w, p, w.stations[0]!, DIESEL)
+    send(w, first, 40, 2, 6.5)
+    const second = buy(w, p, w.stations[0]!, DIESEL)
+    send(w, second, 40 - Math.ceil(specOf(first).length) - 2, 2, 6.5)
+    const wrong = buy(w, p, w.stations[1]!, DIESEL)
+    send(w, wrong, 62, 6, 10)
+    for (const t of [first, second, wrong]) {
+      t.route = Array(30).fill(t === wrong ? 6 : 2)
+      t.driver = {kind: 'maszynista'} as Train['driver']
+      t.throttle = 1
+    }
+    g.run(6)
+    expect(crashes(g)).toEqual([])
+  })
+
+  it('przed składem, który po zmianie kabiny stoi czołem na krawędzi pola, maszynista staje bez stuknięcia', () => {
+    for (const v of [3, 6, 9]) {
+      const w = yard(60, [4, 55])
+      const {g, p} = w
+      const [a, b] = [buy(w, p, w.stations[0]!, DIESEL), buy(w, p, w.stations[1]!, DIESEL)]
+      send(w, a, 15, 2, v)
+      send(w, b, 38, 6, 0)
+      b.motion.d = 1
+      b.driver = null
+      a.driver = {kind: 'maszynista'} as Train['driver']
+      a.throttle = 1
+      a.route = Array(20).fill(2)
+      g.run(12)
+      expect(g.events('efekt').filter(([, e]) => e.t === 'czolowka')).toEqual([])
+      expect(headTile(a.motion).x).toBeGreaterThan(w.x + 33)
+    }
+  })
+
   it('stuknięcie zderzakami tylko zatrzymuje', () => {
     const w = yard(60, [4, 55])
     const {g, p} = w
