@@ -1,7 +1,8 @@
 import {reactive} from 'vue'
+import type {BiomeId} from '../shared/biomy.ts'
 import type {Carry} from '../shared/catalog/mosty.ts'
 import type {Dir} from '../shared/geo.ts'
-import type {Action, ActionResult, Effect, Me, PhoneState, Sms, Toast} from '../shared/protocol.ts'
+import type {Action, ActionResult, Crime, Effect, Me, PhoneState, Sms, Toast} from '../shared/protocol.ts'
 import type {Layer, TrackError} from '../shared/rail.ts'
 
 /** Przeskok nad wodą: pierwsze pole wody, kierunek i ile pól do drugiego brzegu */
@@ -38,6 +39,8 @@ export type Panel =
   | {kind: 'kram'; id: number}
   | {kind: 'auto'; id: number}
   | {kind: 'auta'}
+  /** Auta na sprzedaż: `id` to budynek salonu */
+  | {kind: 'salon'; id: number}
   /** `with` otwiera od razu rozmowę ze znajomym */
   | {kind: 'telefon'; with?: number}
   | {kind: 'plecak'}
@@ -120,6 +123,8 @@ export const ui = reactive({
   heading: 0,
   /** Godzina w świecie gry, 0-24 */
   hour: 10,
+  /** Kraina, w której stoi postać: od niej zależy śnieg pod nogami i to, co widać w okienku zegara */
+  land: 'laki' as BiomeId,
   /** Kamera jest w świecie (z oczu albo zza pleców), a nie nad nim */
   eyes: false,
   view: 'gora' as 'gora' | 'plecy' | 'oczy',
@@ -127,9 +132,21 @@ export const ui = reactive({
   grabbed: false
 })
 
-/** Prowadzone auto; null, gdy się idzie albo jedzie pociągiem */
+/** Auto, w którym się siedzi, i wszystko, co z niego wynika dla ekranu */
 export const wheel = reactive({
-  auto: null as {id: number; speed: number; fuel: number; limit: number} | null
+  /** Prędkości w polach na sekundę; `limit` 0 = poza drogą nikt nie patrzy */
+  auto: null as {id: number; speed: number; fuel: number; limit: number; top: number; range: number; driver: boolean} | null,
+  /** Pedały z ekranu dotykowego; gazem jest wychylenie gałki */
+  brake: 0,
+  hand: false,
+  /** Stanowisko, przy którym auto właśnie tankuje */
+  pump: null as number | null,
+  /** Do kiedy (performance.now) trwa majstrowanie przy cudzym zamku */
+  pick: null as number | null,
+  /** Ile pól do najbliższego radiowozu na sygnale */
+  near: null as number | null,
+  /** Jak skończyła się ostatnia rozmowa z policją */
+  verdict: null as {id: number; amount: number; crime: Crime; escaped: boolean; radar: boolean} | null
 })
 
 /** Telefon w kieszeni. `ring` ustawia ten, kto gra dzwonek. */

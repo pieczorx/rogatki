@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {type Component, computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
-import {act, openPanel, type Panel, ui} from '../state.ts'
+import {act, openPanel, type Panel, ui, wheel} from '../state.ts'
 import Bryla from './Bryla.vue'
 import Cel from './Cel.vue'
 import Celownik from './Celownik.vue'
@@ -28,7 +28,9 @@ import {PANELE_ZABAW} from './panele/zabawy.ts'
 import PanelZaloz from './panele/Zaloz.vue'
 import Plan from './Plan.vue'
 import Podpowiedzi from './Podpowiedzi.vue'
+import Poscig from './Poscig.vue'
 import Pulpit from './Pulpit.vue'
+import PulpitAuta from './PulpitAuta.vue'
 import Skroty from './Skroty.vue'
 import Stan from './Stan.vue'
 import {uklad} from './uklad.ts'
@@ -99,7 +101,8 @@ const odswiez = (): void => location.reload()
       lezy: uklad.lezy,
       panel: ui.panel,
       mapa: ui.panel?.kind === 'mapa',
-      jazda: ui.drive,
+      jazda: ui.drive || wheel.auto,
+      sciga: ui.me?.wanted || wheel.verdict,
       oczy: ui.eyes && !ui.tool,
       wybiera: siatka
     }"
@@ -130,7 +133,9 @@ const odswiez = (): void => location.reload()
     <Zabawa />
     <Wypadek />
 
+    <Poscig />
     <Pulpit v-if="ui.drive" />
+    <PulpitAuta v-else-if="wheel.auto" />
     <div v-else class="rece">
       <Podpowiedzi v-if="!siatka" />
       <button v-if="pasazer" type="button" class="guzik" @click="act({t: 'wysiadz'})">
@@ -219,6 +224,11 @@ const odswiez = (): void => location.reload()
   max-width: min(480px, var(--wolne) - 2 * 344px);
   min-width: 200px;
   translate: -50%;
+}
+
+/* W tym miejscu wisi pasek pościgu */
+.sciga .dymki {
+  margin-top: 100px;
 }
 
 .czat {

@@ -1,6 +1,8 @@
 import {describe, expect, it} from 'vitest'
 import {refit, specOf} from '../src/server/sim/trains.ts'
-import type {Player, Station, Train} from '../src/server/types.ts'
+import {getIn} from '../src/server/sim/auta.ts'
+import type {Auto, Player, Station, Train} from '../src/server/types.ts'
+import {AUTO_LIST} from '../src/shared/catalog/auta.ts'
 import {vehicle, VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {tileKey} from '../src/shared/geo.ts'
 import {headTile, poseAt} from '../src/shared/motion.ts'
@@ -408,6 +410,42 @@ describe('ludzie na torach', () => {
     drive(g, p, tram)
     g.run(3)
     expect(victim.stats.rozjechany).toBe(1)
+  })
+
+  it('auto na torze ląduje obok, a kto w nim siedział, budzi się u siebie; puste też nie zatrzyma pociągu', () => {
+    const w = yard(60, [4])
+    const {g, p, x, y} = w
+    const victim = g.join('olek')
+    const a = buy(w, p, w.stations[0]!, DIESEL)
+    const auto = (at: number): Auto => {
+      const car: Auto = {
+        id: g.world.newId(),
+        type: AUTO_LIST[0]!.id,
+        color: '#c33',
+        plate: 'WPI 1',
+        owner: victim.id,
+        x: x + at + 0.5,
+        y: y + 0.5,
+        angle: 0,
+        v: 0,
+        fuel: 1,
+        driver: null,
+        siren: false
+      }
+      g.world.addAuto(car)
+      return car
+    }
+    const [full, empty] = [auto(25), auto(35)]
+    g.put(victim, x + 25, y)
+    getIn(g.game, victim, full)
+    g.run(1)
+    send(w, a, 14, 2, 9)
+    drive(g, p, a)
+    g.run(3.5)
+    expect(victim.stats.rozjechany).toBe(1)
+    expect(victim.auto).toBeNull()
+    for (const car of [full, empty]) expect(Math.abs(car.y - y - 0.5)).toBeGreaterThan(1)
+    expect(a.motion.v).toBeGreaterThan(5)
   })
 
   it('czoło pociągu trafia przechodnia także wtedy, gdy między klatkami przejechało obok niego', () => {

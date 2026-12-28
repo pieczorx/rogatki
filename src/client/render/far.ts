@@ -1,10 +1,12 @@
 import {BufferAttribute, BufferGeometry, Mesh, MeshStandardMaterial, type Scene, Vector4} from 'three'
+import {BIOME_IDS} from '../../shared/biomy.ts'
 import {CHUNK, chunkKey, chunkOf, clamp, inChunks, smooth} from '../../shared/geo.ts'
 import {hash, noise2} from '../../shared/random.ts'
 import {isRock, isWater, Terrain} from '../../shared/worldgen.ts'
 import {world} from '../world.ts'
 import type {Frame} from './diorama.ts'
 import {dress, rgb} from './kit.ts'
+import {blendAt, PAINTS, type Tone} from './paleta.ts'
 import {WATER_LEVEL} from './water.ts'
 
 /** Bok płata w polach; trzy kawałki mapy */
@@ -15,18 +17,26 @@ const N = PATCH / STEP
 /** Dalej i tak wszystko znika we mgle */
 const SIGHT = 290
 
-type Tone = readonly [number, number, number]
-const TONES: Record<number, readonly [Tone, Tone]> = {
+type Pair = readonly [Tone, Tone]
+const SHEEN: Partial<Record<Terrain, Pair>> = {
   [Terrain.OCEAN]: [rgb('#3f7f9c'), rgb('#4a8ba6')],
+  [Terrain.SEA]: [rgb('#4f97ae'), rgb('#5aa3b8')],
   [Terrain.RIVER]: [rgb('#5a9bb0'), rgb('#66a6b8')],
-  [Terrain.LAKE]: [rgb('#4c8ea6'), rgb('#5698ae')],
-  [Terrain.BEACH]: [rgb('#dcc48c'), rgb('#d2b87e')],
-  [Terrain.GRASS]: [rgb('#8aa84e'), rgb('#7c9c48')],
-  [Terrain.FIELD]: [rgb('#c2a552'), rgb('#a98d55')],
-  [Terrain.FOREST]: [rgb('#4a6b34'), rgb('#3d5e33')],
-  [Terrain.HILL]: [rgb('#93a254'), rgb('#84964e')],
-  [Terrain.MOUNTAIN]: [rgb('#938779'), rgb('#a3947f')],
-  [Terrain.PEAK]: [rgb('#8b8078'), rgb('#9d8f80')]
+  [Terrain.LAKE]: [rgb('#4c8ea6'), rgb('#5698ae')]
+}
+const CORN: Pair = [rgb('#c2a552'), rgb('#a98d55')]
+const BLOSSOM: Pair = [rgb('#8f73d1'), rgb('#7a5cc0')]
+const LAVENDER = BIOME_IDS.indexOf('lawenda')
+
+/** Dwa odcienie, w których z daleka widać pole tej krainy */
+function toneOf(kind: Terrain, biome: number): Pair {
+  const p = PAINTS[biome]!
+  if (isWater(kind)) return SHEEN[kind]!
+  if (isRock(kind)) return [p.rock[0]!, p.rock[1]!]
+  if (kind === Terrain.FOREST) return p.trees
+  if (kind === Terrain.FIELD) return biome === LAVENDER ? BLOSSOM : CORN
+  const [a, b] = p.land[kind]
+  return [a, b]
 }
 const SNOW: Tone = rgb('#f1f4f9')
 const MIST: readonly Tone[] = [rgb('#f4f7fb'), rgb('#e6edf5'), rgb('#dbe5ef')]
@@ -81,6 +91,7 @@ export class Far {
     const zs = new Float32Array(side * side)
     const high = new Float32Array(side * side)
     const kinds = new Uint8Array(side * side)
+    const biomes = new Uint8Array(side * side)
     const mist = new Uint8Array(side * side)
     for (let j = 0; j < side; j++) {
       for (let i = 0; i < side; i++) {
@@ -101,6 +112,8 @@ export class Far {
         zs[at] = y - y0
         high[at] = Math.max(z, cloud)
         kinds[at] = kind
+        const m = blendAt(Math.floor(x), Math.floor(y))
+        biomes[at] = ((h >>> 24) & 255) / 255 < m.t ? m.b : m.a
       }
     }
     const count = N * N * 6
@@ -125,7 +138,9 @@ export class Far {
       } else {
         // O barwie decyduje większość, a przy remisie najwyższy
         const kind = (kinds[a] === kinds[b] || kinds[a] === kinds[c] ? kinds[a]! : kinds[b] === kinds[c] ? kinds[b]! : kinds[a]!) as Terrain
-        const pair = TONES[isRock(kind) || top < 1.4 ? kind : Terrain.MOUNTAIN]!
+        const biome = biomes[a]!
+        const {seasonal, capped} = PAINTS[biome]!
+        const pair = toneOf(isRock(kind) || top < 1.4 ? kind : Terrain.MOUNTAIN, biome)
         const k = (h & 255) / 255
         tone = [
           pair[0][0] + (pair[1][0] - pair[0][0]) * k,
@@ -135,14 +150,15 @@ export class Far {
         if (isWater(kind)) {
           gloss = 90
           code = 6 * 32
-        } else if (kind === Terrain.GRASS || kind === Terrain.HILL) code = 2 * 32
+        } else if (!seasonal) code = 6 * 32
+        else if (kind === Terrain.GRASS || kind === Terrain.HILL) code = 2 * 32
         else if (kind === Terrain.FOREST) code = (h & 3 ? 1 : 3) * 32 + ((h >>> 8) & 31)
         else if (kind === Terrain.FIELD) code = 4 * 32
         const white = smooth(5.2, 6.8, top + k) * smooth(0.3, 0.5, ny / l)
-        if (white > 0.5) tone = SNOW
+        if (white > 0.5 && capped) tone = SNOW
         else if (isRock(kind) && top < 2.6 && ny / l > 0.75) {
-          tone = TONES[Terrain.HILL]![1]
-          code = 2 * 32
+          tone = toneOf(Terrain.HILL, biome)[1]
+          code = seasonal ? 2 * 32 : 6 * 32
         }
       }
       for (const i of [a, b, c]) {

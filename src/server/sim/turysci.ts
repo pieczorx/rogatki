@@ -9,7 +9,7 @@ const STROLL = 14
 const NATURE = 18
 const FRESH_MS = 30_000
 /** Największy cud natury ma tyle pól */
-const WIDEST = 9
+const WIDEST = 15
 
 /** Cud natury z generatora. Dostarcza je świat, a stary świat ich nie ma. */
 interface Sight {

@@ -7,6 +7,7 @@ import {mount} from '../do/fun.ts'
 import {quitRace} from '../do/race.ts'
 import type {Game} from '../game.ts'
 import type {Auto, Building, Player, Train} from '../types.ts'
+import {crewOf, placeAuto} from './auta.ts'
 import {honk} from './crossings.ts'
 import {specOf} from './trains.ts'
 
@@ -165,18 +166,18 @@ function shove(g: Game, a: Auto): void {
   if (sheltered(g, x, y)) return
   const hit = hitBy(g, a.x, a.y, 0.6)
   if (!hit) return
-  const driver = a.driver?.kind === 'gracz' ? g.world.players.get(a.driver.id) : undefined
+  const inside = [...crewOf(g, a)]
   for (const side of [1, -1]) {
     const angle = hit.angle + (side * Math.PI) / 2
     const [nx, ny] = [a.x + Math.cos(angle) * 1.6, a.y + Math.sin(angle) * 1.6]
     if (!g.canStand(nx, ny) || g.world.blocked(Math.floor(nx), Math.floor(ny))) continue
-    g.world.moveAuto(a, nx, ny)
+    placeAuto(g, a, nx, ny)
     break
   }
   a.v = 0
   a.angle += 1.1
   g.autosMoved.add(a)
-  if (driver) runOver(g, driver, hit.angle, hit.t.motion.v)
+  for (const p of inside) runOver(g, p, hit.angle, hit.t.motion.v)
 }
 
 /** Maszynista trąbi na każdego, kto stoi mu na drodze */

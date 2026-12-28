@@ -36,10 +36,11 @@ import {
   type Welcome
 } from '../shared/protocol.ts'
 import type {Race} from '../shared/races.ts'
-import {frozenAt, standable, swimmable} from '../shared/seasons.ts'
-import {isWater} from '../shared/worldgen.ts'
+import {frozenIn, standable, swimmable} from '../shared/seasons.ts'
 import {WireWriter} from '../shared/wire.ts'
+import {isWater} from '../shared/worldgen.ts'
 import {act} from './actions.ts'
+import {leaveAuto, stepPicks} from './do/auta.ts'
 import {type Cast, cutLine, stepFishing} from './do/fishing.ts'
 import {bridgeInfo, strainBridge} from './do/mosty.ts'
 import {parcelInfo} from './do/ziemia.ts'
@@ -87,6 +88,8 @@ export const refuse = (reason: string): never => {
 
 export interface Session {
   player: Player
+  /** Kiedy wszedł do gry */
+  since: number
   /** Kawałki, które klient ma u siebie */
   chunks: Set<number>
   center: number
@@ -203,6 +206,7 @@ export class Game {
     player.seen = this.time
     const session: Session = {
       player,
+      since: this.time,
       chunks: new Set(),
       center: -1,
       explored: new Set(player.explored),
@@ -251,6 +255,7 @@ export class Game {
     if (!session) return
     const {player} = session
     if (player.riding !== null) this.stepOff(player)
+    if (player.auto !== null) leaveAuto(this, player)
     this.casts.delete(id)
     if (session.stowed) player.gear ??= session.stowed
     this.swimmers.delete(session)
@@ -287,7 +292,7 @@ export class Game {
     const x = Math.floor(px)
     const y = Math.floor(py)
     if (!inWorld(x, y)) return false
-    return standable(...this.#underfoot(px, py))
+    return !this.world.gen.sightWall(x, y) && standable(...this.#underfoot(px, py))
   }
 
   canSwim(px: number, py: number): boolean {
@@ -301,7 +306,9 @@ export class Game {
     const kind = this.world.kind(x, y)
     const bridge = isWater(kind) ? bridgeUnder(this.world, px, py) : undefined
     const track = this.world.rail(x, y) | this.world.tram(x, y)
-    return [kind, track, this.world.road(x, y), frozenAt(this.time), bridge && bridgeType(bridge.type)]
+    // Lód zależy od krainy: na lodowcu trzyma cały rok, na pustyni nigdy
+    const frozen = isWater(kind) && frozenIn(this.world.biome(x, y), this.time)
+    return [kind, track, this.world.road(x, y), frozen, bridge && bridgeType(bridge.type)]
   }
 
   /** Czy minęło dość czasu od poprzedniego razu; jeśli tak, zaczyna odliczać od nowa */
@@ -584,6 +591,7 @@ export class Game {
     stepSignals(this)
     for (const t of this.world.trains.values()) stepTrain(this, t, dt)
     stepAutos(this, dt)
+    if (this.tick % 5 === 0) stepPicks(this)
     stepAccidents(this)
     if (this.tick % 3 === 0) for (const t of this.world.trains.values()) exchange(this, t, dt * 3)
     if (this.tick % 5 === 0) this.#explorers()
@@ -824,7 +832,7 @@ export class Game {
   }
 
   buildingInfo(b: Building): BuildingInfo {
-    const {id, type, x, y, town, owner, turn} = b
+    const {id, type, x, y, town, owner, turn, margin} = b
     return {
       id,
       type,
@@ -833,14 +841,16 @@ export class Game {
       town,
       owner,
       ...(turn !== undefined && {turn}),
+      ...(margin !== undefined && {margin}),
       ...(b.staff ? {staff: b.staff} : {}),
       ...(Object.keys(b.stock).length ? {stock: b.stock} : {})
     }
   }
 
   autoInfo(a: Auto): AutoInfo {
-    const {id, type, color, plate, owner, x, y, angle, driver, fuel, siren} = a
-    return {id, type, color, plate, owner, ownerName: owner ? this.nameOf(owner) : '', x, y, angle, driver, fuel, ...(siren && {siren})}
+    const {id, type, color, plate, owner, x, y, angle, driver, fuel, siren, alarm} = a
+    const ownerName = owner ? this.nameOf(owner) : ''
+    return {id, type, color, plate, owner, ownerName, x, y, angle, driver, fuel, ...(siren && {siren}), ...(alarm && {alarm})}
   }
 
   crossingInfo(c: Crossing): CrossingInfo {

@@ -1,9 +1,97 @@
 <script setup lang="ts">
+import {autoType} from '../../../shared/catalog/auta.ts'
+import {MAX_AUTOS} from '../../../shared/jazda.ts'
+import {autoModel} from '../../render/auta/index.ts'
+import {openPanel} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
+import {gdzieAuto, kierowca, mojeAuta} from '../garaz.ts'
+import Ikona from '../Ikona.vue'
+import Obraz from '../Obraz.vue'
+import Rejestracja from '../Rejestracja.vue'
+
+const {auta} = mojeAuta()
 </script>
 
 <template>
-  <Arkusz tytul="Moje auta">
-    <p>Garaż jeszcze pusty.</p>
+  <Arkusz tytul="Moje auta" :podtytul="auta?.length ? `${auta.length} z ${MAX_AUTOS} miejsc` : undefined">
+    <p v-if="auta && !auta.length" class="pusto">
+      <Ikona znak="auto" />
+      Pusto. Auta stoją w komisach i salonach w większych miastach.
+    </p>
+    <ul v-else-if="auta" class="sekcja">
+      <li v-for="(a, i) in auta" :key="a.id">
+        <button type="button" class="wiersz" :data-start="i === 0 || undefined" @click="openPanel({kind: 'auto', id: a.id})">
+          <Obraz :klucz="`auto|${a.type}|${a.color}`" :ksztalt="() => autoModel(a.type, a.color)" :szer="104" :wys="62" widok="skos" />
+          <span class="co">
+            <span class="nazwa">{{ autoType(a.type).name }}</span>
+            <Rejestracja :numer="a.plate" />
+            <span class="gdzie"
+              ><Ikona znak="strzalka" :style="{rotate: `${gdzieAuto(a).kat}deg`}" /> {{ kierowca(a) ?? gdzieAuto(a).napis }}</span
+            >
+          </span>
+          <span class="bak" :class="{malo: a.fuel < 0.15}" role="img" :aria-label="`Paliwo ${Math.round(a.fuel * 100)}%`"
+            ><i :style="{height: `${Math.max(4, a.fuel * 100)}%`}"
+          /></span>
+        </button>
+      </li>
+    </ul>
   </Arkusz>
 </template>
+
+<style scoped>
+.pusto {
+  --ikona: 44px;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 30px 20px 34px;
+  color: var(--szary);
+  font-size: 18px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.wiersz {
+  padding-block: 9px;
+}
+
+.co {
+  display: grid;
+  flex: 1;
+  justify-items: start;
+  gap: 5px;
+  min-width: 0;
+}
+
+.nazwa {
+  font: 760 23px/1 var(--napis);
+}
+
+.gdzie {
+  --ikona: 15px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--szary);
+  font: 680 18px/1 var(--napis);
+}
+
+/* Bak stoi pionowo, jak rurka z poziomem */
+.bak {
+  display: flex;
+  flex: none;
+  align-items: end;
+  align-self: stretch;
+  width: 16px;
+  background: repeating-linear-gradient(0deg, #ddd2ba 0 9px, transparent 9px 12px);
+}
+
+.bak i {
+  width: 100%;
+  background: repeating-linear-gradient(0deg, var(--zielen) 0 9px, transparent 9px 12px);
+}
+
+.malo i {
+  background: repeating-linear-gradient(0deg, var(--czerwien) 0 9px, transparent 9px 12px);
+}
+</style>

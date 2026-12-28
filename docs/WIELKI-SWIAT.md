@@ -71,6 +71,13 @@ Prędkości w polach na sekundę: chód 2.2, bieg 3.6, pływanie 1.3, auta 4–1
 
 `world.biome(x, y)` i `gen.biome(x, y)` dają `BiomeId`. Kraina zmienia kolor ziemi, roślinność, zwierzęta, kamienie i pogodę, ale nie dodaje rodzajów pól (`Terrain` zostaje, jaki był). Start gry leży zawsze na łąkach.
 
+- `gen.blend(x, y)` mówi, jak bardzo pole należy do sąsiedniej krainy (`t` od 0 do 0,5). Kolory i rośliny mieszają się na granicy według tej liczby.
+- Rok i pogoda są miejscowe: `yearIn(kraina, yearAt(t))` i `weatherIn(kraina, weatherNow(t))`. Lód pyta `frozenIn`, śnieg `snowyIn`. Kto patrzy na sam kalendarz, ten posypie pustynię śniegiem. Interfejs ma krainę gracza w `ui.land`.
+- Rzeka ma od 1 do około 9 pól, a przy samym starcie wystarcza most na 2–5 pól.
+- Cuda natury: `gen.sightsIn(x0, y0, x1, y1)` daje `Sight {id, kind, name, x, y, size}`. `x, y` to środkowe pole, a `size` to nieparzysty bok zajętego kwadratu. Pas dookoła kwadratu jest wolny pod tor i stację. `gen.sightAt(x, y)` mówi, że pole jest zajęte, a `sightWall`, że nie da się na nie wejść.
+- Zwierzęta mają listę krain w `SPECIES` (`render/wildlife.ts`), znaleziska w `LOCAL` i `EXTRA` (`shared/finds.ts`), a rośliny w `render/flora.ts`.
+- Podgląd bez serwera: `/studio/krainy.html?kraina=sawanna` albo `?cud=gejzer`, arkusze modeli: `/studio/modele-krain.html?grupa=zwierzeta`.
+
 ## Kto rozstrzyga i co wolno zmieniać
 
 - Serwer rozstrzyga wszystko, co kosztuje albo daje pieniądze. Klient liczy ten sam kod z `src/shared`, żeby pokazać cenę przed kliknięciem.

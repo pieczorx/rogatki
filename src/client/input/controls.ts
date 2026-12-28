@@ -1,4 +1,4 @@
-import {actions, turnable, ui} from '../state.ts'
+import {actions, turnable, ui, wheel} from '../state.ts'
 import './galka.css'
 import {Nawigacja} from './menu.ts'
 import {pad, type Przycisk} from './pad.ts'
@@ -171,8 +171,10 @@ export class Controls {
       else if (code === 'KeyD' || code === 'ArrowRight') h.steer(ui.drive.steer === 1 ? 0 : 1)
     }
     if (code === 'KeyE') h.main()
+    // Za kierownicą spacja to hamulec ręczny, a obie ręce są zajęte, więc narzędzia czekają
+    else if (wheel.auto && (code === 'Space' || code === 'KeyB' || code.startsWith('Digit'))) return
     else if (code === 'Space') h.honk()
-    else if (code === 'KeyT') h.turnRound()
+    else if (code === 'KeyT') (wheel.auto ? h.honk : h.turnRound)()
     else if (code === 'KeyR' && turnable(ui.tool)) actions.turnTool()
     else if (code === 'KeyV') h.eyes()
     else if (code === 'KeyM') h.map()
@@ -324,7 +326,7 @@ export class Controls {
     if (ui.phase !== 'gra') return
     const h = this.#handlers
     if (b === 'l3' && !repeat) this.#keys.add('pad-bieg')
-    if (repeat) return
+    if (repeat || (wheel.auto && (b === 'l1' || b === 'r1' || b === 'trojkat'))) return
     if (b === 'krzyzyk') h.main()
     else if (b === 'kolko') h.back()
     else if (b === 'kwadrat') h.honk()
@@ -352,7 +354,7 @@ export class Controls {
     const held = (...codes: string[]): number => (codes.some(c => this.#keys.has(c)) ? 1 : 0)
     // Z góry obraca się świat, a z oczu głowa, więc w drugą stronę
     const side = this.#inside ? -1 : 1
-    const arrows = this.#inside && !ui.drive
+    const arrows = this.#inside && !ui.drive && !wheel.auto
     const spin = held(turnable(ui.tool) ? '' : 'KeyR', arrows ? 'ArrowRight' : '') - held('KeyQ', arrows ? 'ArrowLeft' : '')
     if (spin) h.rotate(spin * side * dt * 1.9)
     if (held('Equal', 'NumpadAdd')) h.zoom(Math.exp(-dt * 1.4))

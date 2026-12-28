@@ -17,7 +17,7 @@ import {type GearId, GEARS, type GestureId, GESTURES} from '../../shared/charact
 import {DAY_MS, yearAt} from '../../shared/climate.ts'
 import {FIND_REACH, findAt, findEpoch, type FindId, findOf, FINDS} from '../../shared/finds.ts'
 import {chunkAt, distance, tileKey} from '../../shared/geo.ts'
-import {frozenAt, snowyAt} from '../../shared/seasons.ts'
+import {frozenIn, snowyIn} from '../../shared/seasons.ts'
 import {type TitleId, TITLES} from '../../shared/titles.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {type Game, refuse, type Session} from '../game.ts'
@@ -88,7 +88,8 @@ export function throwAt(g: Game, p: Player, x: number, y: number): void {
   onFoot(p, 'Z pociągu nie rzucamy. Regulamin.')
   if (!Number.isFinite(x) || !Number.isFinite(y)) refuse('Źle rzucone')
   const {season} = yearAt(g.time)
-  const what = snowyAt(g.time) ? 'sniezka' : season === 'lato' || season === 'jesien' ? 'pomidor' : refuse('Pomidory dopiero wschodzą')
+  const snowy = snowyIn(g.world.biome(Math.floor(p.x), Math.floor(p.y)), g.time)
+  const what = snowy ? 'sniezka' : season === 'lato' || season === 'jesien' ? 'pomidor' : refuse('Pomidory dopiero wschodzą')
   if (!g.ready(p, 'rzut', THROW_MS)) return
   const far = distance(p.x, p.y, x, y)
   const k = far > THROW_RANGE ? THROW_RANGE / far : 1
@@ -172,8 +173,8 @@ export function addGear(g: Game, p: Player, id: GearId): void {
 
 const fits = (g: Game, p: Player, id: GearId): boolean => {
   if (id !== 'sanki') return true
-  const water = isWater(g.world.kind(Math.floor(p.x), Math.floor(p.y)))
-  return water ? frozenAt(g.time) : snowyAt(g.time)
+  const [x, y] = [Math.floor(p.x), Math.floor(p.y)]
+  return (isWater(g.world.kind(x, y)) ? frozenIn : snowyIn)(g.world.biome(x, y), g.time)
 }
 
 export function mount(g: Game, p: Player, id: GearId | null): void {
