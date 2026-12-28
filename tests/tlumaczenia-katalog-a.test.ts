@@ -12,13 +12,15 @@ import pojazdy from '../src/shared/i18n/en/pojazdy.ts'
 import type {Dict} from '../src/shared/i18n/tlumacz.ts'
 import {FUELS} from '../src/shared/jazda.ts'
 
+/** Sklepy z ubraniami mają własny słownik, en/ubrania.ts, i własny test */
+const BUILDINGS = BUILDING_LIST.filter(b => b.shelf !== 'moda')
 const names = (list: readonly {name: string}[]): string[] => list.map(x => x.name)
 const jokes = (list: readonly {joke: string}[]): string[] => list.map(x => x.joke)
 const given = (texts: readonly (string | undefined)[]): string[] => texts.filter(t => t !== undefined)
 
 /** Nazwy, które stoją obok siebie w jednym spisie, więc muszą się od siebie różnić */
 const VEHICLE_NAMES = [names(VEHICLE_LIST), names(AUTO_LIST), names(UPGRADES), names(Object.values(GEARS)), names(Object.values(FUELS))]
-const BUILDING_NAMES = [names(BUILDING_LIST), names(BRIDGE_LIST), names(ROADS), TOWN_RANKS.map(([, rank]) => rank)]
+const BUILDING_NAMES = [names(BUILDINGS), names(BRIDGE_LIST), names(ROADS), TOWN_RANKS.map(([, rank]) => rank)]
 
 const PARTS: readonly {dict: Dict; lists: string[][]; rest: string[]}[] = [
   {
@@ -34,7 +36,7 @@ const PARTS: readonly {dict: Dict; lists: string[][]; rest: string[]}[] = [
   {
     dict: budynki,
     lists: BUILDING_NAMES,
-    rest: [...jokes([...BUILDING_LIST, ...BRIDGE_LIST, ...ROADS]), ...given([...BUILDING_LIST, ...BRIDGE_LIST].map(b => b.real))]
+    rest: [...jokes([...BUILDINGS, ...BRIDGE_LIST, ...ROADS]), ...given([...BUILDINGS, ...BRIDGE_LIST].map(b => b.real))]
   }
 ]
 

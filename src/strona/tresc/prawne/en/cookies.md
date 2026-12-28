@@ -14,6 +14,7 @@ Our own cookies remember your language and your decision about adverts. Google's
 | `rogatki-ciastka`  | Browser storage. It remembers that you have closed the note about cookies.                                             | until you clear your browser                      |
 | `rogatki-klucz`    | Browser storage. The random key to your character; the game sends it when you join.                                    | until you clear your browser                      |
 | `rogatki-profil`   | Browser storage. Your character's name, looks and country, the volume, the picture quality and whether you want blood. | until you clear your browser                      |
+| `rogatki-stroje`   | Browser storage. The outfits you have saved in your wardrobe.                                                          | until you clear your browser                      |
 | `rogatki-album`    | Browser storage. Photos taken in the game. They never leave your browser.                                              | until you clear your browser                      |
 | `rogatki-waluta`   | Browser storage. Which currency to show at the till.                                                                   | until you clear your browser                      |
 | `rogatki-pad`      | Browser storage. Whether the gamepad should rumble.                                                                    | until you clear your browser                      |

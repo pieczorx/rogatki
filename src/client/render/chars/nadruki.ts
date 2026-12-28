@@ -274,6 +274,8 @@ interface Wzor {
 }
 
 const DUZO = 90
+/** Tyle ścianek wolno dołożyć jednemu wzorowi, bo takich osób bywa na ekranie setka */
+const NAJWIECEJ = 1000
 const prostokat = (x0: number, y0: number, x1: number, y1: number): P2[] => [
   [x0, y0],
   [x1, y0],
@@ -617,7 +619,8 @@ function przemaluj(slowo: string, list: readonly Facet[], t: Tlo): void {
   })
 }
 
-function rozloz(c: Clay, list: readonly Facet[], w: Wzor): void {
+/** `skala` powiększa cały wzór, a razem z nim oczka i kreski */
+function rozloz(c: Clay, list: readonly Facet[], w: Wzor, skala: number): void {
   const [cos, sin] = [Math.cos(w.obrot ?? 0), Math.sin(w.obrot ?? 0)]
   const v0 = w.v0 ?? 0
   const zapas = w.zapas ?? 0
@@ -640,7 +643,7 @@ function rozloz(c: Clay, list: readonly Facet[], w: Wzor): void {
             : p => [-p[0], p[1]]
     const flat = (p: P3): P2 => {
       const [x, y] = rzut(p)
-      return [x * cos + y * sin, y * cos - x * sin - v0]
+      return [(x * cos + y * sin) / skala, (y * cos - x * sin) / skala - v0]
     }
     const q = f.p.map(flat)
     const zakres = (k: 0 | 1, krok: number): [number, number] => {
@@ -719,6 +722,14 @@ export function finish(rig: HumanRig, made: readonly Facet[], g: Garment): void 
   for (const slowo of slowa(g)) {
     if (slowo === 'lampas' || slowo === 'lampas4') lampasy(rig, made, widoczny(main, t.drugi, t.trzeci), slowo === 'lampas4')
     if (['gradient', 'holo', 'cekiny', 'neon'].includes(slowo)) przemaluj(slowo, list, t)
-    for (const w of WZORY[slowo]?.(t) ?? []) rozloz(c, list, w)
+    const wzory = WZORY[slowo]?.(t)
+    if (!wzory) continue
+    // Szalik i futro mają dużo drobnych ścianek albo dużo miejsca: tam wzór rośnie, aż zmieści się w budżecie
+    const przed = c.facets.length
+    for (const skala of [1, 1.4, 1.9, 2.6]) {
+      c.facets.length = przed
+      for (const w of wzory) rozloz(c, list, w, skala)
+      if (c.facets.length - przed < NAJWIECEJ) break
+    }
   }
 }

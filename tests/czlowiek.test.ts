@@ -143,7 +143,9 @@ describe('postać człowieka', () => {
   })
 
   it('każdy krój, który już jest, leży na każdej sylwetce i nie ma dziur w liczbach', () => {
-    const wearable: Garment[] = [...GARMENT_LIST.filter(g => CUTS[g.cut]), ...keys(OUTFITS).flatMap(id => garment(`outfit:${id}`) ?? [])]
+    // Jedno ubranie na krój, bo wszystkie pięćset liczyłoby się minutę; nadruki sprawdza ubrania.test.ts
+    const cuts = [...new Map(GARMENT_LIST.filter(g => CUTS[g.cut]).map(g => [g.cut, g])).values()]
+    const wearable: Garment[] = [...cuts, ...keys(OUTFITS).flatMap(id => garment(`outfit:${id}`) ?? [])]
     for (const g of wearable)
       for (const body of keys(BODIES)) {
         const look = human({body: body as BodyId, wear: putOn({}, g)})

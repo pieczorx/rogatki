@@ -10,7 +10,7 @@ const kawalki = computed(() =>
 </script>
 
 <template>
-  <svg class="znak-marki" viewBox="-11 -11 22 22" aria-hidden="true">
+  <svg class="znak-marki" viewBox="-12 -12 24 24" aria-hidden="true">
     <polygon v-for="(k, i) in kawalki" :key="i" :points="k.p" :fill="k.kolor" />
   </svg>
 </template>
