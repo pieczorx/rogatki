@@ -39,11 +39,11 @@ export function nastepnaRanga(ludnosc: number): {prog: number; nazwa: string; od
 
 /** W dopełniaczu, do zdań „do miasteczka brakuje 30 osób”. Kluczem jest nazwa z `nastepnaRanga`, czyli już przetłumaczona. */
 export const DO_RANGI: Record<string, string> = {
-  [tr('wieś')]: tr('wsi'),
-  [tr('miasteczko')]: tr('miasteczka'),
-  [tr('miasto')]: tr('miasta', undefined, 'dopełniacz'),
-  [tr('duże miasto')]: tr('dużego miasta'),
-  [tr('metropolia')]: tr('metropolii')
+  [tr('wieś')]: tr('wsi', undefined, 'do'),
+  [tr('miasteczko')]: tr('miasteczka', undefined, 'do'),
+  [tr('miasto')]: tr('miasta', undefined, 'do'),
+  [tr('duże miasto')]: tr('dużego miasta', undefined, 'do'),
+  [tr('metropolia')]: tr('metropolii', undefined, 'do')
 }
 
 /** Kąt dla ikony `strzalka`, która na rysunku pokazuje północ */

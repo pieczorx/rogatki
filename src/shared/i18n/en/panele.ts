@@ -6,7 +6,6 @@ export default {
   'Nowa nazwa': 'New name',
   'Zapisz nazwę': 'Save name',
   'Zmień nazwę': 'Rename',
-  Zamknij: 'Close',
   'od poziomu {n}': 'from level {n}',
   'brakuje {ile:zl}': '{ile:zl} short',
   'brakuje {n}': '{n} short',
@@ -191,7 +190,6 @@ export default {
   'Tu będą naklejki. Pierwsza za tory do sąsiedniej wsi.': 'Stickers go here. The first one is for a track to the next village.',
 
   // --- Drogi i mosty ---
-  Drogi: 'Roads',
   'Po starej drodze: ulepszenie za dopłatą': 'Over an old road you only pay the difference',
   'Auto tu wlecze się': 'Cars crawl here',
   'Auto tu telepie się': 'Cars rattle along here',
@@ -285,7 +283,6 @@ export default {
   Półki: 'Shelves',
   'Towary krain': 'Regional goods',
   'Masz na sobie': 'You’re wearing it',
-  'To już masz': 'Already yours',
   Załóż: 'Put on',
   'Pokaż wszystkim': 'Show everyone',
   'Masz {n}': 'You have {n}',
@@ -296,7 +293,6 @@ export default {
   'Kup {n}': 'Buy {n}',
   'Kup {n} za {cena}': 'Buy {n} for {cena}',
   'Zaraz dowiozą': 'More on the way',
-  'Plecak pełny': 'Backpack full',
   'Plecak: {n} z {z}': 'Backpack: {n} of {z}',
   'Najdrożej w okolicy:': 'Best prices nearby:',
   'Im dalej stąd, tym drożej kupią. Najlepiej w innej krainie.': 'The further you carry it, the more they pay. Another region pays best.',
@@ -318,7 +314,6 @@ export default {
   'Sprzedaj na targu w innej krainie': 'Sell at a market in another region',
   'Materiały do budowy': 'Building materials',
   'Z telefonem zakupy przyjeżdżają same.': 'With a phone, the shopping comes to you.',
-  Telefon: 'Phone',
   Wiadomości: 'Messages',
   Wiadomość: 'Message',
   Znajomi: 'Friends',
@@ -368,7 +363,6 @@ export default {
   'Nic nie jedzie. Kurier gra w karty z listonoszem.': 'Nothing on its way. The courier’s playing cards with the postman.',
 
   // --- Mapa ---
-  Mapa: 'Map',
   '{n} {n|ułożona płytka|ułożone płytki|ułożonych płytek}, reszta czeka na odkrycie':
     '{n} {n|piece|pieces} in place, the rest still in the box',
   Przybliż: 'Zoom in',
@@ -430,7 +424,6 @@ export default {
 
   // --- Kasa z taborem ---
   'Kasa z taborem': 'Train counter',
-  Tramwaje: 'Trams',
   Składy: 'Trains',
   Lokomotywy: 'Locomotives',
   Wagony: 'Carriages',
@@ -474,23 +467,8 @@ export default {
   Węgry: 'Hungary',
   Austria: 'Austria',
   'Wielka Brytania': 'United Kingdom',
-  Hongkong: 'Hong Kong',
   Finlandia: 'Finland',
   // Miasta z tramwajami
-  Warszawa: 'Warsaw',
-  'Górny Śląsk': 'Upper Silesia',
-  Praga: 'Prague',
-  Ostrawa: 'Ostrava',
-  Bratysława: 'Bratislava',
-  Drezno: 'Dresden',
-  Lwów: 'Lviv',
-  Lizbona: 'Lisbon',
-  Mediolan: 'Milan',
-  'Nowy Orlean': 'New Orleans',
-  Stambuł: 'Istanbul',
-  Budapeszt: 'Budapest',
-  Wiedeń: 'Vienna',
-  Edynburg: 'Edinburgh',
 
   // --- Pociąg ---
   'Skład##pociągu': 'Train',
@@ -626,7 +604,6 @@ export default {
   'Tor albo droga zniknęły, a przejazd razem z nimi.': 'The track or the road is gone, and the crossing went with it.',
 
   // --- Prezent ---
-  Prezent: 'Present',
   'Dla: {kto}': 'For: {kto}',
   'kogoś, kto już poszedł': 'someone who has already left',
   'Z portfela': 'From your wallet',
@@ -634,14 +611,13 @@ export default {
   'Pusto. Są tylko okruszki.': 'Empty. There are only crumbs.',
 
   // --- Ranking ---
-  Ranking: 'Ranking',
+  Ranking: 'Leaderboard',
   'Twoje miejsce: {n}': 'Your place: {n}',
   Podium: 'Podium',
   'Według czego': 'Ranked by',
   Pasażerowie: 'Passengers',
   Majątek: 'Wealth',
   Czynsz: 'Rent',
-  Miasta: 'Towns',
   'poziom {n}, {ile} {ile|miasto|miasta|miast}': 'level {n}, {ile} {ile|town|towns}',
   'Liczymy bilety…': 'Counting the tickets…',
   'Reszta jeszcze szuka peronu.': 'Everyone else is still looking for the platform.',

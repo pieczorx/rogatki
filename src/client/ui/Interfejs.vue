@@ -153,7 +153,7 @@ const odswiez = (): void => location.reload()
           :aria-expanded="siatka"
           @click="siatka = !siatka"
         >
-          <Ikona v-if="siatka" znak="zamknij" /><Bryla v-else znak="burz" :wys="46" /> {{ siatka ? tr('Schowaj') : tr('Buduj') }}
+          <Ikona v-if="siatka" znak="zamknij" /><Bryla v-else znak="burz" :wys="46" /> {{ siatka ? tr('Schowaj', undefined, 'narzędzia') : tr('Buduj') }}
         </button>
       </template>
       <Narzedzia v-else />

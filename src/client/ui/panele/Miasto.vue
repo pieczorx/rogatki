@@ -67,7 +67,7 @@ const podpis = computed(() => {
 })
 const doRangi = computed(() => {
   if (!ranga.value) return tr('Większej rangi już nie ma.')
-  const co = {ranga: msg(DO_RANGI[ranga.value.nazwa]!, undefined, 'do'), n: ranga.value.prog - ludnosc.value}
+  const co = {ranga: DO_RANGI[ranga.value.nazwa]!, n: ranga.value.prog - ludnosc.value}
   return naGodzine.value
     ? tr('Do {ranga} brakuje {n} {n|osoby|osób|osób}, a przybywa {ile} {ile|osoba|osoby|osób} na godzinę.', {...co, ile: naGodzine.value})
     : tr('Do {ranga} brakuje {n} {n|osoby|osób|osób}.', co)
