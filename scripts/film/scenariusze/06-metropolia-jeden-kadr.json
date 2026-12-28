@@ -1,0 +1,152 @@
+{
+  "tytul": "Zaraz się podniesie",
+  "testuje": "Upływ czasu w jednym nieruchomym kadrze: czy ludzie zostają, żeby zobaczyć koniec",
+  "hooki": [
+    "„Zaraz się podniesie”, powiedział pan Zenek.",
+    "Kiedy pan Zenek wjechał na przejazd, była tu łąka.",
+    "Tu była łąka. I pan Zenek."
+  ],
+  "wybrany": 0,
+  "dlaczego": "Obietnica, której nikt nie wierzy, więc widz czeka, jak bardzo się nie spełni.",
+  "pora": "rano",
+  "muzyka": {
+    "utwor": "budowa",
+    "db": -9
+  },
+  "kwestie": [
+    {
+      "tekst": "„Zaraz się podniesie”, powiedział pan Zenek.",
+      "przed": 0.15,
+      "po": 0.25,
+      "ujecia": [
+        {
+          "u": "miasto",
+          "opcje": {
+            "czeka": 3.3,
+            "czas": 5
+          }
+        }
+      ]
+    },
+    {
+      "tekst": "Była tu wtedy łąka.",
+      "po": 0.3
+    },
+    {
+      "tekst": "Potem wieś. Potem kamienice. Potem ktoś postawił wieżowce.",
+      "po": 0.35
+    },
+    {
+      "tekst": "Pan Zenek uważa, że już niedługo.",
+      "po": 0.45,
+      "ujecia": [
+        {
+          "u": "mina",
+          "od": 0.2,
+          "opcje": {
+            "gra": "udaje",
+            "pora": "noc",
+            "awaryjne": 1,
+            "miasto": 1
+          }
+        }
+      ]
+    },
+    {
+      "tekst": "Podobno AI nie robi nic fajnego. A w tej grze gracze budują z łąki metropolię.",
+      "po": 0.15,
+      "ujecia": [
+        {
+          "u": "miasto",
+          "opcje": {
+            "od": 0.9,
+            "do": 1,
+            "czas": 5,
+            "gra": "mysli"
+          }
+        },
+        {
+          "u": "gra",
+          "na": "A",
+          "strona": "makieta.html?miejsce=miasto&godzina=20.6&napisy=0",
+          "kamera": [
+            [
+              0,
+              {
+                "distance": 24,
+                "yaw": 24
+              }
+            ],
+            [
+              3.4,
+              {
+                "distance": 40,
+                "yaw": 48
+              }
+            ]
+          ],
+          "dzwieki": [
+            {
+              "t": 0,
+              "d": "miasto",
+              "do": 4,
+              "g": -12
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tekst": "Szybciej, niż pan Zenek ruszy.",
+      "po": 0.35,
+      "ujecia": [
+        {
+          "u": "oczy",
+          "od": 0.9,
+          "opcje": {
+            "gra": "zamiera",
+            "pora": "noc",
+            "miasto": 1
+          }
+        }
+      ]
+    },
+    {
+      "tekst": "Rogatki. Za darmo, w przeglądarce.",
+      "przed": 0.12,
+      "po": 1.25,
+      "napisy": false,
+      "ujecia": [
+        {
+          "u": "miasto",
+          "opcje": {
+            "od": 0.98,
+            "do": 1,
+            "czas": 8,
+            "gra": "udaje"
+          }
+        }
+      ],
+      "plansze": [
+        {
+          "typ": "final",
+          "do": "film",
+          "slowa": {
+            "nazwa": "Rogatki",
+            "adres": ["Rogatki", 0.42],
+            "dopisek": "Za"
+          }
+        }
+      ]
+    }
+  ],
+  "okladka": {
+    "u": "miasto",
+    "t": 6.4,
+    "opcje": {},
+    "tekst": "Zaraz się podniesie",
+    "y": 420
+  },
+  "opis": "Dzień 4015. Nadal czerwone.",
+  "hashtagi": ["#rogatki", "#budowanie", "#gry", "#timelapse", "#ai"]
+}

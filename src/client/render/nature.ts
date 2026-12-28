@@ -205,7 +205,7 @@ class Grove {
 // --- Co gdzie rośnie ---
 
 const free = (x: number, y: number): boolean =>
-  !world.rail(x, y) && !world.tram(x, y) && !world.road(x, y) && !world.blocked(x, y) && !world.roofed(x, y)
+  !world.rail(x, y) && !world.tram(x, y) && !world.road(x, y) && !world.blocked(x, y) && !world.roofed(x, y) && world.spis.nad(x, y) === Infinity
 const around = (x: number, y: number, test: (x: number, y: number) => boolean): boolean => {
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && test(x + dx, y + dy)) return true
   return false

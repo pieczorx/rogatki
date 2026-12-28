@@ -1,17 +1,17 @@
 import {BufferAttribute, BufferGeometry, type Camera, DirectionalLight, Mesh, MeshBasicMaterial, type Scene, type Sprite} from 'three'
 import {RUN_SPEED, WALK_SPEED} from '../../shared/balance.ts'
-import type {Look} from '../../shared/characters.ts'
+import {ANIMAL_IDS, FUR_COUNT, type Look} from '../../shared/characters.ts'
 import {DX, DY} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {planksAt} from '../../shared/pomosty.ts'
-import type {Effect} from '../../shared/protocol.ts'
+import type {Effect, TrainInfo} from '../../shared/protocol.ts'
 import {PERSON_TALL} from '../../shared/skala.ts'
 import {titleOf} from '../../shared/titles.ts'
 import {isRock, isWater} from '../../shared/worldgen.ts'
 import {party} from '../party.ts'
 import {ui} from '../state.ts'
 import {type Walker, world} from '../world.ts'
-import {Actor, BODY, type Doing} from './chars/actor.ts'
+import {Actor, BODY, type Doing, holds} from './chars/actor.ts'
 import {Bits} from './chars/bits.ts'
 import {Cast} from './chars/cast.ts'
 import {Crowd} from './chars/crowd.ts'
@@ -23,6 +23,7 @@ import {Rings} from './chars/rings.ts'
 import type {Zaloga} from './chars/zaloga.ts'
 import {label, setLabel} from './labels.ts'
 import {lamps} from './lamps.ts'
+import type {Trains} from './trains.ts'
 import {ASPHALT, HALF} from './models/nawierzchnie.ts'
 import {depthAt, WATER_LEVEL} from './water.ts'
 
@@ -91,9 +92,11 @@ export class People {
   readonly #bits = new Bits()
   readonly #crowd: Crowd
   readonly #puppets = new Map<number, Puppet>()
+  /** Najęci maszyniści drezyn, według numeru pociągu */
+  readonly #hired = new Map<number, {actor: Actor; doing: Doing}>()
   readonly #probe: Mesh
   /** Własna postać rusza się od razu, więc nie czeka na sieć */
-  readonly self = {x: 0, y: 0, moving: false, run: false}
+  readonly self = {x: 0, y: 0, z: 0, moving: false, run: false}
   /** 0 = widać całą postać, 1 = kamera siedzi w jej głowie */
   inside = 0
   #eyes = 0
@@ -108,6 +111,10 @@ export class People {
   readonly #rings: Rings
   /** Miejsce w pociągu dla pasażera, licząc od czoła; podaje je ten, kto rysuje pociągi */
   ride: (train: number, behind: number) => Seat | null = () => null
+  /** Pierwszy człon pociągu, żeby załoga drezyny trzymała się tego, co naprawdę widać */
+  car: Trains['car'] = () => null
+  /** Własne miejsce na drezynie albo w pociągu, dla kamery w widoku z oczu */
+  place: Seating | null = null
   /** Głowa n-tej osoby w aucie bez dachu */
   drive: (auto: number, n: number) => Seat | null = () => null
   /** Miejsce na pokładzie; podaje je ten, kto rysuje statki */
@@ -244,9 +251,11 @@ export class People {
         // Kto prowadzi, ten siedzi z przodu, choćby wsiadł ostatni
         const train = world.trains.get(w.info.riding)
         const drives = train?.driver?.kind === 'gracz' ? train.driver.id : null
-        const at = w.info.id === drives ? 0 : drives === null ? n : n - (seated.get(w.info.riding) ?? 0) + 1
+        const free = drives === null && !(train && this.#pumped(train))
+        const at = w.info.id === drives ? 0 : free ? n : n - (seated.get(w.info.riding) ?? 0) + 1
         if (w.info.id === drives) seated.set(w.info.riding, 1)
         const place = train && at < 6 ? seatOf(train.cars, at) : null
+        if (mine) this.place = place
         seat = place && this.ride(w.info.riding, place.behind)
         if (!seat || !place) return
         roof = place.how === 'dach' ? place.floor : null
@@ -258,8 +267,9 @@ export class People {
 
       const inside = mine ? this.inside : 0
       const hidden = inside > HEAD
-      if (hidden) d.yaw = yaw + PI
-      if (hidden) actor.yaw = d.yaw!
+      // Na drezynie i za sterem głowa patrzy, gdzie chce, a ręce zostają na uchwytach
+      const busy = holds(d)
+      if (hidden && !busy) actor.yaw = d.yaw = yaw + PI
       // Kadr znamy z poprzedniej klatki, a własna postać nie może mrugnąć przy każdym przeskoku kamery
       const visible = w.info.id !== this.gone && (mine || this.#crowd.sees(d.x, d.y, d.z))
       const far = this.#crowd.far(d.x, d.y, d.z)
@@ -273,8 +283,8 @@ export class People {
       d.trace = mine && !wheel && inside < 0.05 && this.#eyes < 0.4 && (w.info.riding === null || !buried(d.x, d.z))
       cast.dim = far > this.#crowd.shade
       if (visible || hidden) {
-        if (!hidden || !seat) actor.draw(cast, d)
-        if (hidden && !seat && !d.swims) actor.paws(cast, d)
+        if (!hidden || !seat || busy) actor.draw(cast, d)
+        if (hidden && (busy || (!seat && !d.swims))) actor.paws(cast, d)
         if (seat && !hidden && roof !== null) put(cast, hatch(), {x: seat.x, y: seat.z + roof, z: seat.y, yaw: actor.yaw, scale: BODY})
       }
       this.#extras(p, dt, far, mine)
@@ -293,11 +303,44 @@ export class People {
       if (p.title) this.#write(p.title, d.x, top - tall * 0.05, d.z, tall * 0.62)
     })
     for (const id of this.#puppets.keys()) if (!shown.has(id)) this.#remove(id)
+    for (const id of this.#hired.keys()) if (!world.trains.has(id)) this.#hired.delete(id)
+    for (const [id, t] of world.trains) if (this.#pumped(t)) this.#hire(id, t, dt)
     this.#crowd.update(dt, focusX, focusY, big)
     this.#bits.update(dt)
     this.#bits.draw(cast, yaw)
     this.#rings.update(dt)
     cast.end(dt)
+  }
+
+  /** Czy na odkrytej drezynie pracuje najęty maszynista */
+  #pumped(t: TrainInfo): boolean {
+    return t.driver?.kind === 'maszynista' && !!seatOf(t.cars, 0).deck
+  }
+
+  /** W zwykłym pociągu maszynista jest częścią modelu, ale przy wahaczu musi się ruszać, bo inaczej belka pompowałaby się sama */
+  #hire(id: number, t: TrainInfo, dt: number): void {
+    const car = this.car(id)
+    if (!car) return
+    let h = this.#hired.get(id)
+    if (!h) {
+      const look: Look = {
+        animal: ANIMAL_IDS[id % ANIMAL_IDS.length]!,
+        fur: id % FUR_COUNT,
+        hat: 'konduktor',
+        glasses: 'brak',
+        outfit: 'maszynista'
+      }
+      this.#hired.set(id, (h = {actor: new Actor(look, id), doing: {x: 0, y: 0, z: 0, speed: 0}}))
+    }
+    const {actor, doing: d} = h
+    actor.board(d, seatOf(t.cars, 0), car.matrix, car.road, car.v)
+    const far = this.#crowd.far(d.x, d.y, d.z)
+    if (far > this.#crowd.shade * 2 || !this.#crowd.sees(d.x, d.y, d.z)) return
+    d.far = far > 40
+    d.lite = far > this.#crowd.detail * 1.7
+    actor.update(dt, d)
+    this.#cast.dim = far > this.#crowd.shade
+    actor.draw(this.#cast, d)
   }
 
   #write(sprite: Sprite, x: number, y: number, z: number, tall: number): void {
@@ -312,11 +355,14 @@ export class People {
     if (mine) {
       w.x = this.self.x
       w.y = this.self.y
+      w.z = this.self.z
     } else {
       // Pociąg wyrzucił kogoś do domu albo fala na brzeg: bez przejazdu przez pół mapy
       const ease = hypot(w.tx - w.x, w.ty - w.y) > 5 ? 1 : 1 - exp(-dt * 11)
+      const {x, y} = w
       w.x += (w.tx - w.x) * ease
       w.y += (w.ty - w.y) * ease
+      w.z = world.spis.krok(x, y, w.z, w.x, w.y, 0.4, 0.2) ?? world.spis.osiadz(w.x, w.y, w.z)
       moving = hypot(w.tx - w.x, w.ty - w.y) > 0.03
     }
     const dx = w.x - p.lastX
@@ -331,6 +377,7 @@ export class People {
     d.y = this.#level(p, w, dt)
     d.z = w.y
     d.seat = null
+    d.pitch = d.roll = 0
     d.speed = moving ? max(0.4, p.speed) : p.speed > 0.25 ? p.speed : 0
     d.run = !gear && !d.swims && ((mine ? this.self.run : w.run) || p.speed > (WALK_SPEED + RUN_SPEED) / 2) && p.speed > WALK_SPEED * 0.7
     d.gear = d.swims ? null : (gear ?? null)
@@ -343,9 +390,9 @@ export class People {
   /** Wysokość stóp, a u pływaka tafla wody. Przy brzegu, gdzie jest płytko, brodzi się po dnie. */
   #level(p: Puppet, w: Walker, dt: number): number {
     const {doing: d, actor} = p
-    let level = world.ground(w.x, w.y)
+    let level = world.ground(w.x, w.y, w.z)
     let footing: Puppet['footing'] = 'lad'
-    if (world.swims(w.x, w.y)) {
+    if (world.swims(w.x, w.y, w.z)) {
       const deep = depthAt(w.x, w.y)
       d.swims = deep > actor.top * 0.45
       footing = d.swims ? 'woda' : 'brod'
@@ -403,14 +450,15 @@ export class People {
   /** Jedzie w okrągłym włazie w dachu i widać go do pasa, a na drezynie jedzie na wierzchu */
   #sit(p: Puppet, w: Walker, s: Seat, place: Seating): void {
     const {doing: d, actor} = p
+    const car = place.deck && this.car(w.info.riding!)
+    d.pitch = d.roll = 0
     d.x = w.x = w.tx = p.lastX = s.x
     d.z = w.y = w.ty = p.lastY = s.y
-    d.y = s.z + place.floor - (place.how === 'pompuje' ? 0 : actor.seat) - (place.how === 'dach' ? 0.13 * BODY : 0)
+    d.y = s.z + place.floor - actor.seat - (place.how === 'dach' ? 0.13 * BODY : 0)
     d.yaw = PI / 2 - s.angle + (place.back ? PI : 0)
     d.speed = p.speed = 0
     d.seat = place.how === 'dach' ? 'siedzi' : place.how
-    d.half = place.back
-    d.haul = world.moving.get(w.info.riding!)?.motion.v ?? 0
+    if (car) actor.board(d, place, car.matrix, car.road, car.v)
     d.gear = d.activity = null
     d.run = false
     d.water = null

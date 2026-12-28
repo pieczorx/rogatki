@@ -4,8 +4,12 @@ import {bridgeModel, type Load} from '../src/client/render/models/mosty/index.ts
 import {HALF, pave, roadPicture} from '../src/client/render/models/nawierzchnie.ts'
 import {BRIDGE_LIST, type BridgeType, deckAt, deckLevel, isShared} from '../src/shared/catalog/mosty.ts'
 import {ROADS} from '../src/shared/drogi.ts'
+import {PRZEKROJE} from '../src/shared/pasy.ts'
+import {naMostach} from '../src/shared/ukladanie.ts'
 
 const LIMIT = 6000
+/** Pół autobusu z lusterkiem */
+const SZEROKIE_AUTO = 0.13
 /** Drut nad torem; pociąg z pantografem musi się pod nim zmieścić */
 const WIRE = 1.02
 
@@ -165,6 +169,16 @@ describe.each(BRIDGE_LIST.filter(b => b.carries.includes('auto')).map(b => [b.id
         }
       expect(worst, where).toBeGreaterThan(0.012)
     }
+  })
+})
+
+describe('przekroje na moście', () => {
+  it('na zwykły most wchodzi tylko taka droga, której wszystkie pasy leżą na jezdni mostu', () => {
+    const naMost = PRZEKROJE.filter(naMostach)
+    expect(naMost.map(p => p.key)).toEqual(['jedno', 'jedno-2'])
+    for (const p of naMost) for (const q of p.pasy) expect(Math.abs(q.at - p.wide / 2) + SZEROKIE_AUTO, p.key).toBeLessThanOrEqual(HALF)
+    // Reszta zahaczyłaby o barierki, więc idzie nad wodą estakadą
+    for (const p of PRZEKROJE.filter(k => !naMostach(k))) expect(p.wide > 1 || p.half > HALF, p.key).toBe(true)
   })
 })
 

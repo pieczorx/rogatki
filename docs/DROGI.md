@@ -32,3 +32,37 @@ Odcinki łączą się stykami: `do` jednego równa się `od` następnego. Kto do
 - Przekroje `2+t+2` i `4+t+4` mają `srodek: 'torowisko'`: środkowe pole jest całe dla tramwaju, a jego oś to środek pola, tak jak każdego toru. Tor kładzie się tam wzdłuż drogi zwykłą czynnością `tor` z warstwą `tram`.
 - Na zwykłej ulicy tor leży na osi jezdni, a oba pasy mają wtedy `szyny: true`.
 - Tramwaj przecinający szeroką drogę na wprost przecina każdy jej plaster osobno.
+- Aleja z torowiskiem może mieć łuk. Tor idzie środkiem zieleńca, a planista (`shared/rail.ts`, `bezToru`) wpuszcza go tylko tam, gdzie `odOsi < 0.5`, czyli z dala od pasów.
+- Przed skrzyżowaniem i rondem torowisko kończy się wcześniej (`otwarty` w `render/jezdnie.ts`), żeby auta miały gdzie skręcić.
+- Zebrę do wysepki przystankowej maluje jezdnia (`przystanekPrzy`), bo tylko ona wie, ile jest pasów. Model przystanku jej nie ma.
+
+## Układanie
+
+`shared/ukladanie.ts` liczy plan tak samo u klienta (podgląd) i na serwerze (budowa). Plan mówi, co się zmieni, ile kosztuje, co zniknie i na których polach się wykłada (`zle`).
+
+- `planujDroge(świat, ścieżka, nawierzchnia, przekrój, gracz)`: droga dowolnej szerokości, także poszerzanie w miejscu. Ścieżka biegnie kolumną `kolumna(przekrój)`.
+- `planujWezel` i `przymierzWezel` (dosuwa do najbliższej drogi): rondo, estakada albo węzeł, razem z dojazdami, które podpinają się same.
+- `zerwijDroge` i `zerwijWezel` zabierają zawsze cały plaster, łuk albo węzeł, nigdy jego część.
+- Szeroka droga nie wchodzi na mosty z katalogu: mieszczą się tam tylko przekroje, które przepuszcza `naMostach`. Aleja przechodzi nad wodą estakadą.
+
+## Ronda i węzły
+
+Węzeł to obiekt `Wezel` (typ, róg, obrót, długość, przekrój, nawierzchnia, właściciel), a jego kształt liczy `szkicNaMapie(w)` z listy `WEZLY` w `shared/wezly.ts`. Pasy węzła to te same `Odcinek`, tylko z wysokością w `linia`.
+
+`world.spis` (`SpisWezlow`, serwer i klient) odpowiada na pytania o pole:
+
+| Pytanie | Odpowiedź |
+|---|---|
+| `spis.ziemia(x, y)` | węzeł, który zajmuje to pole na ziemi |
+| `spis.nad(x, y)` | ile jest miejsca do spodu najniższej jezdni; `Infinity`, gdy nic nie wisi |
+| `spis.wyspa(x, y)` | czy to wyspa ronda, na której można coś postawić |
+| `spis.krok(...)`, `spis.poziom(...)` | na jakiej wysokości stoi gracz albo auto po tym kroku |
+
+- Kto stoi na estakadzie, ma `z` (gracz i auto). Brak `z` znaczy ziemię, więc stare zapisy działają bez zmian.
+- Kto stawia coś wysokiego, pyta o `spis.nad`. Pociąg pod drutem potrzebuje `NAD_TOREM`, auto `PRZESWIT`, a statek mierzy maszt w `clearance` (`shared/zegluga.ts`).
+- Most i estakada nie stają jedno nad drugim.
+- Nowy węzeł: dopisz go do `WEZLY`. `tests/wezly.test.ts` sam sprawdzi, że z każdego wjazdu da się dojechać do każdego wyjazdu.
+
+## Pod prąd
+
+`podPrad(mapa, x, y, z, kąt)` z `pasy.ts` mówi, czy auto jedzie pod prąd. Liczy się tylko droga, na której przeciwne pasy są osobno: jednokierunkowa, aleja, rondo i łącznica. Na zwykłej ulicy wolno wyprzedzać. Po kilku sekundach takiej jazdy policja uznaje to za wykroczenie `podprad`.

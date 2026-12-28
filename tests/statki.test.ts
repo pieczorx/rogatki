@@ -456,7 +456,7 @@ describe('długi rejs na ekranie', () => {
     ui.phase = 'gra'
     world.putPlayers([g.game.playerInfo(p), g.game.playerInfo(q)])
     world.putStatki([g.game.statekInfo(boat)])
-    const self = {x: 0.5, y: 0.5, moving: false, run: false}
+    const self = {x: 0.5, y: 0.5, z: 0, moving: false, run: false}
     const boats = new Flotylla(new Scene(), {} as Puffs)
     const helmsman = new Sternik(boats, self)
     for (let i = 0; i < 2400 && self.x < 300; i++) {
@@ -566,10 +566,10 @@ describe('ręce na pokładzie', () => {
     }
     for (let i = 0; i < 30; i++) actor.update(1 / 60, d)
     actor.draw({put: () => 0, trace: () => undefined, data: new Float32Array(BONES * 12)} as unknown as Cast, d)
-    const {hold, pivot} = actor.figure
+    const {grip: held, pivot} = actor.figure
     const palm = (bone: number, side: number): Point3 => {
       const h = bone * 3
-      return pointOn(bone, hold[0] * side - pivot[h]!, hold[1] - pivot[h + 1]!, hold[2] - pivot[h + 2]!)
+      return pointOn(bone, held[0] * side - pivot[h]!, held[1] - pivot[h + 1]!, held[2] - pivot[h + 2]!)
     }
     const {left, right, how} = at.crew
     const pairs = [

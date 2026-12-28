@@ -27,7 +27,7 @@ export interface Draft {
   }
   /** Małe metki z ceną */
   tags?: readonly {x: number; y: number; text: string}[]
-  ghost?: {key: string; shape: () => Shape; x: number; y: number; z?: number; turn: number; bad: boolean; ring?: number}
+  ghost?: {key: string; shape: () => Shape; x: number; y: number; z?: number; turn: number; bad: boolean; ring?: number; still?: boolean}
   text?: {x: number; y: number; text: string; bad: boolean}
   ways?: {x: number; y: number; options: readonly Dir[]; chosen: Dir | null}[]
   /** Z tylu pól ludzie przyjdą na przystanek */
@@ -270,12 +270,12 @@ export class Overlay {
     const mesh = this.#ghost
     mesh.visible = true
     mesh.material = g.bad ? GHOST_BAD : GHOST_OK
-    mesh.position.set(g.x, (g.z ?? world.ground(g.x, g.y)) + 0.05 + Math.abs(Math.sin(time / 300)) * 0.06, g.y)
+    mesh.position.set(g.x, (g.z ?? world.ground(g.x, g.y)) + 0.05 + (g.still ? 0 : Math.abs(Math.sin(time / 300)) * 0.06), g.y)
     // Nowy model wyskakuje z ziemi, a ten, którego nie wolno postawić, kręci głową
-    const t = Math.min(1, Math.max(0, (time - (mesh.userData.since as number)) / 320))
+    const t = g.still ? 1 : Math.min(1, Math.max(0, (time - (mesh.userData.since as number)) / 320))
     const pop = t < 1 ? 1 + Math.sin(t * Math.PI * 1.5) * (1 - t) * 0.6 - (1 - t) ** 2 : 1
     mesh.scale.set(pop, Math.max(0.01, pop), pop)
-    mesh.rotation.y = g.turn + (g.bad ? Math.sin(time / 70) * 0.025 : 0)
+    mesh.rotation.y = g.turn + (g.bad && !g.still ? Math.sin(time / 70) * 0.025 : 0)
   }
 
   #draw(s: Ink, d: Draft, tool: BuildTool['kind']): void {
@@ -291,7 +291,7 @@ export class Overlay {
     if (d.area) {
       this.#area(s, d.area)
       // Mały dom zasłania własny obrys, więc znajduje się go po kręgach
-      if (d.ghost && d.area.cells.length < 5)
+      if (d.ghost && !d.ghost.still && d.area.cells.length < 5)
         this.#rings(s, d.ghost.x, world.ground(d.ghost.x, d.ghost.y) + 0.1, d.ghost.y, 1.7, d.area.color)
     } else if (d.ghost)
       this.#rings(s, d.ghost.x, world.ground(d.ghost.x, d.ghost.y) + 0.1, d.ghost.y, d.ghost.ring ?? 1.5, d.ghost.bad ? BAD : OK)

@@ -97,7 +97,7 @@ const tablica = (w: Work, x: number, y: number, z: number, wide: number, h = 0.1
 
 const PLOT = '#d9a13a'
 
-/** Wysepka w alei: płotek od strony aut, pachołek ze strzałką na każdym końcu i zebra na drugą stronę pasów */
+/** Wysepka w alei: płotek od strony aut i pachołek ze strzałką na każdym końcu. Zebrę maluje jezdnia, bo wie, ile ma pasów. */
 function wysepka(w: Work): void {
   const {s} = w
   const z = 0.49
@@ -121,8 +121,6 @@ function wysepka(w: Work): void {
       decal(s, side, face, PERON + 0.33, 0.38, 0.018, 0.075, '#f6f3ea', 0, 0.006)
     }
   }
-  // Zebra przez dwa pasy aż do krawężnika, na wysokości jezdni
-  for (let i = 0; i < 9; i++) flat(s, 0.27, 0.0345, 0.58 + i * 0.1, 0.24, 0.05, '#f6f3ea')
   s.look()
 }
 

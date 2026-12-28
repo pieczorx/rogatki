@@ -113,6 +113,7 @@ const RULES: Rules & Record<string, (a: Player, b: Player, pair: Pair) => unknow
   // Zostaje tam, gdzie właśnie stoi ktoś, kto się loguje
   x: (_a, b) => b.x,
   y: (_a, b) => b.y,
+  z: (_a, b) => b.z,
   money,
   xp: (a, b) => Math.max(a.xp, b.xp),
   level: (a, b) => Math.max(a.level, b.level),
@@ -361,6 +362,17 @@ const MOVES: Record<Kind, (m: Move) => void> = {
       w.bridges.values(),
       b => w.removeBridge(b),
       b => w.addBridge(b),
+      here
+    )
+  },
+  wezel(m) {
+    const w = m.g.world
+    pass(
+      m,
+      'wezel',
+      [...w.spis.all.values()],
+      one => w.removeWezel(one),
+      one => w.addWezel(one),
       here
     )
   },

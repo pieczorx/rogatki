@@ -106,7 +106,8 @@ const seaOf = (w: World): SeaView => ({
     [...w.statekGrid.near(px, py, BREAKS + 1)].some(id => {
       const s = w.statki.get(id)!
       return afloat(s) && breaksIce(statekType(s.type)) && Math.hypot(s.x - px, s.y - py) < BREAKS + 1
-    })
+    }),
+  spis: w.spis
 })
 
 const armadas = new WeakMap<Game, Armada>()

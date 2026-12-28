@@ -17,9 +17,10 @@ import {signalOn, turnSignal} from './plany/kolej.ts'
 import {razeOzdoba} from './plany/ozdoby.ts'
 import {EMPTY, type Idea, notForSale, type PlanContext, type Planner} from './plany/plan.ts'
 import {chwyc, planTram, zamiastKolei} from './plany/tramwaj.ts'
+import {razeWezel} from './plany/wezly.ts'
 import {firstPlot} from './plany/ziemia.ts'
 import {onSurvey} from './rozeznanie.ts'
-import {act, type BuildPlan, type BuildTool, facing, toast, torowisko, ui, useTool} from './state.ts'
+import {act, type BuildPlan, type BuildTool, facing, roboty, toast, torowisko, ui, useTool} from './state.ts'
 import {ile, zl} from './ui/slowa.ts'
 import {world} from './world.ts'
 
@@ -63,6 +64,9 @@ function snapToTrack(layer: Layer, at: Point, reach: number): Point | null {
   }
   return best
 }
+
+/** Po tych czynnościach serwer pamięta, jak było przedtem */
+const DROGOWE: ReadonlySet<Action['t']> = new Set(['droga', 'zburz-droge', 'wezel', 'zburz-wezel'])
 
 /** Narzędzia budowlane: co pokazać pod wskaźnikiem i co wysłać po kliknięciu. Ostatnie słowo i tak ma serwer. */
 export class Build {
@@ -160,6 +164,7 @@ export class Build {
     else if (tool?.kind === 'budynek') tool.turn = (facing.turn + 1) % 4
     else if (tool?.kind === 'stacja') tool.axis = (((tool.axis ?? 2) + 1) % 4) as Dir
     else if (tool?.kind === 'ozdoba') facing.turn = (facing.turn + 1) % 8
+    else if (tool?.kind === 'wezel') facing.turn = (facing.turn + 1) % 4
     else if (tool?.kind === 'most') {
       const lies = (): string => JSON.stringify(this.#idea?.draft.ghost ?? null)
       this.update()
@@ -182,8 +187,10 @@ export class Build {
     this.update()
     const t = this.#tool
     if (!t || !this.#hover || this.#start) return false
-    if (t.kind !== 'tor' && t.kind !== 'droga' && t.kind !== 'trakcja' && t.kind !== 'burz') return false
+    const trasa = t.kind === 'tor' || t.kind === 'droga' || t.kind === 'trakcja' || (t.kind === 'wezel' && t.type === 'estakada')
+    if (!trasa && t.kind !== 'burz') return false
     if (t.kind === 'tor' && t.layer === 'tram' && torowisko.gotowe) return false
+    if (t.kind === 'burz' && world.spis.ziemia(this.#hover.x, this.#hover.y)) return false
     if (t.kind === 'burz' && !this.#trackUnder(this.#hover) && !world.road(this.#hover.x, this.#hover.y)) return false
     if (t.kind === 'burz' && (signalOn(this.#hover) || razeOzdoba(this.#exact))) return false
     if (this.#idea?.plan.error) return false
@@ -222,6 +229,7 @@ export class Build {
         break
       }
       this.#done(action)
+      if (DROGOWE.has(action.t)) roboty.cofnij = true
     }
     this.#busy = false
     this.#dirty = true
@@ -231,11 +239,21 @@ export class Build {
     // Domy stawia się seriami, a na drugi cud i tak zabraknie materiałów
     if (t?.kind === 'krowa' || (t?.kind === 'budynek' && buildingType(t.type).materials) || (t?.kind === 'ozdoba' && t.baner))
       ui.tool = null
-    else if (t?.kind === 'budynek' || t?.kind === 'ozdoba') this.#built = this.#hover
+    else if (t?.kind === 'budynek' || t?.kind === 'ozdoba' || t?.kind === 'wezel') this.#built = this.#hover
     // Następna osada dostanie nową nazwę, a nie tę samą
     if (idea.plan.found) facing.name = null
     // Most powstaje w połowie układania drogi albo toru, więc potem wraca to, co było w ręku
     if (this.#tool?.kind === 'most') useTool(this.#tool.back ?? null)
+  }
+
+  /** Cofa ostatnią robotę drogową, a trasę zaczyna od nowa */
+  async undo(): Promise<void> {
+    if (!roboty.cofnij || this.#busy) return
+    this.#busy = true
+    if (await act({t: 'cofnij-droge'})) this.#done({t: 'cofnij-droge'})
+    roboty.cofnij = this.#busy = false
+    this.#start = this.#built = null
+    this.#dirty = true
   }
 
   update(): void {
@@ -435,6 +453,8 @@ export class Build {
         actions: [{t: 'zburz-budynek', id: b.id}]
       }
     }
+    const wezel = world.spis.ziemia(hover.x, hover.y)
+    if (wezel) return razeWezel(wezel, hover, fail)
     const station = stationAt(hover)
     if (station) {
       return {
@@ -451,6 +471,8 @@ export class Build {
       }
     if (world.road(hover.x, hover.y)) return razeRoad(hover, hover, fail)
     if (world.bridge(hover.x, hover.y)) return razeBridge(hover, fail)
+    const nadGlowa = world.spis.na(hover.x, hover.y)[0]
+    if (nadGlowa) return razeWezel(nadGlowa, hover, fail)
     return {draft: {cursor: {x: hover.x, y: hover.y, size: 1, color: '#ffffff'}}, plan: EMPTY, actions: null}
   }
 

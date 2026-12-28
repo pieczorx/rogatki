@@ -79,7 +79,8 @@ export type BuildTool =
   /** `axis`: w którą stronę biegnie tor, gdy przystanek stawia się w polu */
   | {kind: 'stacja'; layer: Layer; axis?: Dir}
   | {kind: 'trakcja'}
-  | {kind: 'droga'; road: number}
+  | {kind: 'droga'; road: number; przekroj?: number}
+  | {kind: 'wezel'; type: string; road: number; przekroj?: number}
   | {kind: 'most'; type: string; span?: Span; back?: BuildTool}
   | {kind: 'semafor'}
   /** Tor do mijania razem z semaforami, jednym kliknięciem */
@@ -100,6 +101,8 @@ export interface BuildPlan {
   crossings: number
   /** Ile z ceny to dokupowana ziemia i ile to działek */
   land?: {cost: number; plots: number}
+  /** Ile starych pól drogi i drobiazgów zniknie pod budową */
+  znika?: {drogi: number; ozdoby: number}
   /** Czego i ile brakuje w składzie */
   lack?: {goods: Goods; n: number}[]
   /** Jedno zdanie o tym, co z tego będzie, i czy to dobry pomysł */
@@ -232,7 +235,11 @@ export const turnable = (tool: BuildTool | null): boolean =>
   tool?.kind === 'budynek' ||
   tool?.kind === 'ozdoba' ||
   (tool?.kind === 'tor' && tool.layer === 'tram') ||
+  (tool?.kind === 'wezel' && tool.type !== 'estakada') ||
   !!ui.plan?.turns
+
+/** Czy jest jeszcze świeża robota drogowa, którą da się cofnąć */
+export const roboty = reactive({cofnij: false})
 
 /** Którędy patrzy semafor pod wskaźnikiem; zmienia go obrót */
 export const facing = reactive({
@@ -263,6 +270,8 @@ export const actions = {
   rotate: (_by: number): void => undefined,
   /** Obraca to, co trzyma się w ręku */
   turnTool: (): void => undefined,
+  /** Cofa ostatnią robotę drogową */
+  cofnij: (): void => undefined,
   zoom: (_by: number): void => undefined,
   /** Widok z oczu i z powrotem */
   eyes: (): void => undefined,

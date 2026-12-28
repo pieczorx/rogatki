@@ -54,6 +54,8 @@ export interface Rig {
   leg: {at: P3; r: number}
   /** Miejsce w prawej łapie, w którym trzyma się rzeczy */
   hold: P3
+  /** Środek drążka zaciśniętego w lewej dłoni; bez tego środek łapy */
+  grip?: P3
   /** Czapka: środek jej dolnej krawędzi, promień głowy w tym miejscu, pochylenie do tyłu */
   crown: {at: P3; r: number; tilt: number}
   /** Oczy dla okularów: rozstaw, środek, promień szkła i pół szerokości głowy na tej wysokości */

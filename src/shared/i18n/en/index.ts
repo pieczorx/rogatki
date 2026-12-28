@@ -22,6 +22,7 @@ import pogoda from './pogoda.ts'
 import banery from './banery.ts'
 import konta from './konta.ts'
 import reklamy from './reklamy.ts'
+import jezdnie from './jezdnie.ts'
 import miasta from './miasta.ts'
 import pasazerowie from './pasazerowie.ts'
 import tramwaje from './tramwaje.ts'
@@ -51,6 +52,7 @@ export default {
   ...banery,
   ...konta,
   ...reklamy,
+  ...jezdnie,
   ...miasta,
   ...pasazerowie,
   ...tramwaje

@@ -14,6 +14,8 @@ export interface Seat {
   angle: number
   pitch: number
   roll: number
+  /** O ile głowa sama pochyla się nad tym, co trzymają ręce */
+  tilt?: number
   /** Jak daleko i jak wysoko staje kamera za plecami; bez tego tak, żeby zmieścił się pociąg */
   back?: readonly [number, number]
 }
@@ -38,6 +40,7 @@ export const shortest = (a: number, b: number): number => {
 interface Walker {
   x: number
   y: number
+  z?: number
   moving: boolean
   run: boolean
 }
@@ -126,11 +129,18 @@ export class FirstPerson {
       const yaw = facing(seat.angle) + this.#yaw
       this.#last = yaw
       // Głowa kołysze się z pudłem, ale mniej, bo szyja to łagodzi
-      return {x: seat.x, y: seat.z, z: seat.y, yaw, pitch: this.#pitch + seat.pitch * 0.6, roll: seat.roll * 0.5}
+      return {
+        x: seat.x,
+        y: seat.z,
+        z: seat.y,
+        yaw,
+        pitch: this.#pitch + seat.pitch * 0.6 + (this.behind ? 0 : (seat.tilt ?? 0)),
+        roll: seat.roll * 0.5
+      }
     }
     this.#last = this.#yaw
     // W wodzie wystaje sama głowa
-    const ground = world.swims(self.x, self.y) ? -0.1 : world.ground(self.x, self.y) + EYE_LEVEL
+    const ground = world.swims(self.x, self.y, self.z) ? -0.1 : world.ground(self.x, self.y, self.z) + EYE_LEVEL
     // Krawężnik i nasyp to dla oczu łagodny skłon, a nie schodek
     this.#height = this.#height === null ? ground : this.#height + (ground - this.#height) * Math.min(1, dt * 12)
     const pace = self.moving ? (self.run ? 1 : 0.62) : 0

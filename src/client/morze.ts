@@ -26,5 +26,8 @@ export const morze: SeaView = {
   biome: (x, y) => world.biome(x, y),
   pier: (x, y) => planksAt(world, x + 0.5, y + 0.5),
   floor: (px, py) => world.gen.height(px, py),
-  broken
+  broken,
+  get spis() {
+    return world.spis
+  }
 }
