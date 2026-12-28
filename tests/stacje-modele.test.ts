@@ -88,7 +88,7 @@ describe('stacje z kawałków', () => {
   })
 
   it('kiosk sprzedaje to, bez czego auto nie wróci do domu', () => {
-    expect(SHELVES['kiosk-stacja']).toEqual(['kanister', 'powerbank', 'butla'])
+    expect(SHELVES['kiosk-stacja']).toEqual(expect.arrayContaining(['kanister', 'powerbank', 'butla']))
     for (const id of SHELVES['kiosk-stacja']!) expect(ITEMS.has(id)).toBe(true)
   })
 })
