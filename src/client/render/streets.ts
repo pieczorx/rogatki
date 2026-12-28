@@ -4,10 +4,12 @@ import {CHUNK, countDirs, type Dir, dirsOf, DX, DY, hasDir, opposite, SIDES, til
 import {hash} from '../../shared/random.ts'
 import {type RoadType, roadType} from '../../shared/drogi.ts'
 import {isCrossing} from '../../shared/rail.ts'
+import {czytaj, toSkrzyzowanie} from '../../shared/pasy.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {type ClientChunk, world} from '../world.ts'
 import {Batch} from './batch.ts'
 import type {Built} from './ground.ts'
+import {type Kartka, rysujLuk, rysujPlaster, rysujSkrzyzowanie, rysujZakret} from './jezdnie.ts'
 import {Shape, shade, type Vec, WORLD} from './kit.ts'
 import type {Lamp} from './lamps.ts'
 import {levelOf} from './line.ts'
@@ -56,25 +58,25 @@ const isStreet = (x: number, y: number): boolean => typeAt(x, y).city === true &
 /** Na czym stoi przechodzień: na chodniku albo na poboczu */
 export const footing = (x: number, y: number): number => (isStreet(x, y) ? WALK : GRAVEL)
 
-/** Skrzyżowanie ze światłami: cztery ramiona w mieście, w którym jest komu na nich stać */
-export const signalled = (x: number, y: number): boolean =>
-  roads(x, y) === 0b01010101 && !world.rail(x, y) && people(x, y) >= 500 && isStreet(x, y) && !isWater(world.kind(x, y))
+/** Skrzyżowanie ze światłami */
+const signalled = (x: number, y: number): boolean => world.mapa.ziemia(x, y)?.ramiona?.some(a => a.znak === 'swiatla') ?? false
 
-export {type Swiatlo as Light, swiatloDla as lightFor} from '../../shared/pasy.ts'
-
-/** Gdzie stoją sygnalizatory: `d` to kierunek jazdy tych, którzy na nie patrzą */
-export const signalSpot = (d: Dir): {x: number; z: number} => {
+/** Gdzie stoją sygnalizatory i znaki: `d` to kierunek jazdy tych, którzy na nie patrzą */
+const signalSpot = (d: Dir): {x: number; z: number} => {
   const r = turn(d, 2)
   return {x: 0.5 - DX[d] * 0.41 + DX[r] * 0.37, z: 0.5 - DY[d] * 0.41 + DY[r] * 0.37}
 }
 
 const straight = (mask: number): boolean => mask === 0b00010001 || mask === 0b01000100
-const junction = (x: number, y: number): boolean => countDirs(roads(x, y)) > 2
+const junction = (x: number, y: number): boolean => toSkrzyzowanie(world, x, y)
+/** Dokąd wolno skręcić, wyjeżdżając z tego pola w stronę `d` */
+const waysOn = (x: number, y: number, d: Dir): Dir[] =>
+  (world.mapa.ziemia(x, y)?.odcinki ?? []).filter(o => o.wyjazd === d).flatMap(o => world.mapa.dalej(o).map(k => k.wyjazd))
 
 /** Przystanek: kierunek jazdy, po którego prawej stronie stoi wiata */
 export function busStopAt(x: number, y: number): Dir | null {
   const mask = roads(x, y)
-  if (!straight(mask) || !plain(x, y) || !isStreet(x, y) || isWater(world.kind(x, y))) return null
+  if (!straight(mask) || world.pasy(x, y) || !plain(x, y) || !isStreet(x, y) || isWater(world.kind(x, y))) return null
   const h = hash(x, y, 77)
   if (h % 19) return null
   const d = dirsOf(mask)[(h >>> 8) & 1]!
@@ -85,7 +87,16 @@ export function busStopAt(x: number, y: number): Dir | null {
 /** Czy pas przy krawężniku po stronie `d` jest zatoką do parkowania */
 function bayAt(x: number, y: number, d: Dir): boolean {
   const mask = roads(x, y)
-  if (!straight(mask) || hasDir(mask, d) || !plain(x, y) || people(x, y) < 300 || !isStreet(x, y) || isWater(world.kind(x, y))) return false
+  if (
+    !straight(mask) ||
+    world.pasy(x, y) ||
+    hasDir(mask, d) ||
+    !plain(x, y) ||
+    people(x, y) < 300 ||
+    !isStreet(x, y) ||
+    isWater(world.kind(x, y))
+  )
+    return false
   if (busStopAt(x, y) !== null || !world.occupied(x + DX[d], y + DY[d])) return false
   for (const k of dirsOf(mask)) if (junction(x + DX[k], y + DY[k]) || world.rail(x + DX[k], y + DY[k])) return false
   const run = mask & 1 ? y : x
@@ -177,11 +188,7 @@ function markings(t: Tile, kind: 'miasto' | 'szosa' | 'wies'): void {
         for (let i = 0; i < 5; i++) line(t, d, -0.253 + i * 0.112, -0.195 + i * 0.112, 0.29, 0.45)
         line(t, d, 0.015, 0.28, 0.205, 0.235)
         line(t, d, -0.011, 0.011, 0, 0.235)
-        arrow(
-          t,
-          d,
-          dirsOf(roads(nx, ny)).filter(k => k !== opposite(d))
-        )
+        arrow(t, d, waysOn(x, y, d))
       } else if (rails) {
         line(t, d, 0.015, 0.28, 0.36, 0.4)
         line(t, d, -0.011, 0.011, 0, 0.4)
@@ -561,6 +568,30 @@ function railRoad(t: Tile): void {
   for (const d of dirsOf(t.mask)) flat(t, sideRect(d, -w, w, 0, 0.5), 0.022, tone)
 }
 
+/** Droga z własnym przekrojem albo skrzyżowanie, na którym taka się kończy. False = zwykłe pole, które rysuje się jak zawsze. */
+function wideRoad(k: Kartka, x: number, y: number, mask: number, code: number): boolean {
+  const z = czytaj(code)
+  if (!z) {
+    if (countDirs(mask) < 3 || world.rail(x, y) || !world.mapa.ziemia(x, y)?.ramiona?.some(a => a.przekroj)) return false
+    rysujSkrzyzowanie(k, x, y)
+  } else if (z.rola === 'luk') rysujLuk(k, x, y)
+  else if (z.rola === 'skrzyzowanie') {
+    if (!z.dx && !z.dy) rysujSkrzyzowanie(k, x, y)
+  } else if (z.rola === 'prosta') {
+    if (z.przekroj.wide > 1) {
+      if (!z.kol) rysujPlaster(k, x, y)
+      return true
+    }
+    // Kostka i płyty mają własny rysunek, a na moście i na torze jezdnia jest zwykła
+    if (!ASPHALTS.has(typeAt(x, y).key) || isWater(world.kind(x, y)) || world.rail(x, y)) return false
+    const from = dirsOf(mask).find(d => d !== z.dir)
+    if (from === undefined || from === opposite(z.dir)) rysujPlaster(k, x, y)
+    else rysujZakret(k, z.przekroj, x, y, z.dir, from)
+  }
+  return true
+}
+const ASPHALTS: ReadonlySet<string> = new Set(['asfalt', 'ekspresowka', 'autostrada'])
+
 /** Ulice, szosy i mosty kawałka razem z latarniami i wszystkim, co stoi na chodniku */
 export function streetsLayer(c: ClientChunk): Built {
   const s = new Shape()
@@ -569,11 +600,13 @@ export function streetsLayer(c: ClientChunk): Built {
   const lamps: Lamp[] = []
   const x0 = c.cx * CHUNK
   const y0 = c.cy * CHUNK
+  const wide: Kartka = {s, batch, lamps, high: detail.high, street: isStreet}
   for (let i = 0; i < CHUNK * CHUNK; i++) {
     const mask = c.road[i]! & 0b01010101
     if (!c.road[i]) continue
     const x = x0 + (i % CHUNK)
     const y = y0 + Math.floor(i / CHUNK)
+    if (wideRoad(wide, x, y, mask, c.pasy[i]!)) continue
     const level = levelOf(x, y)
     const rise = [0, 0, 0, 0, 0, 0, 0, 0]
     for (const d of dirsOf(mask)) rise[d] = (levelOf(x + DX[d], y + DY[d]) - level) / 2

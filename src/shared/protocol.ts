@@ -470,6 +470,8 @@ export type Action =
   | {t: 'trakcja'; tiles: [number, number][]}
   /** `przekroj` to numer z pasy.ts; bez niego zwykła droga 1+1 */
   | {t: 'droga'; path: [number, number][]; kind?: number; przekroj?: number}
+  /** Ostatnia zmiana na drogach wraca do poprzedniego stanu, a pieniądze razem z nią */
+  | {t: 'cofnij-droge'}
   | {t: 'zburz-droge'; tiles: [number, number][]}
   | {t: 'most'; type: string; x: number; y: number; dir: Dir; n: number}
   | {t: 'zburz-most'; id: number}

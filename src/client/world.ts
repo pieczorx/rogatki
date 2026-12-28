@@ -3,7 +3,21 @@ import {townRank} from '../shared/balance.ts'
 import {buildingType} from '../shared/catalog/buildings.ts'
 import {alongBridge, type BridgeType, bridgeType, bridgeUnder, deckAt, deckLevel} from '../shared/catalog/mosty.ts'
 import {BIOME_IDS, type BiomeId} from '../shared/biomy.ts'
-import {CHUNK, CHUNK_TILES, chunkAt, chunkKey, chunkOf, type Dir, DX, DY, inWorld, tileIndex, tileKey, toChunk} from '../shared/geo.ts'
+import {
+  CHUNK,
+  CHUNK_TILES,
+  chunkAt,
+  chunkKey,
+  chunkOf,
+  type Dir,
+  DX,
+  DY,
+  inWorld,
+  SIDES,
+  tileIndex,
+  tileKey,
+  toChunk
+} from '../shared/geo.ts'
 import {advance, type Motion} from '../shared/motion.ts'
 import {cellsOf} from '../shared/obrys.ts'
 import type {
@@ -211,7 +225,7 @@ export class ClientWorld implements TileView, LandView, PasyView {
       deposits: this.gen.depositsIn(cx * CHUNK, cy * CHUNK, cx * CHUNK + CHUNK - 1, cy * CHUNK + CHUNK - 1)
     }
     this.chunks.set(key, chunk)
-    this.mapa.zapomnij()
+    this.mapa.zapomnij(cx * CHUNK, cy * CHUNK, (cx + 1) * CHUNK, (cy + 1) * CHUNK)
     for (const d of this.gen.depositsIn(cx * CHUNK - 1, cy * CHUNK - 1, cx * CHUNK + CHUNK, cy * CHUNK + CHUNK)) {
       for (const [dx, dy] of [
         [0, 0],
@@ -312,8 +326,12 @@ export class ClientWorld implements TileView, LandView, PasyView {
       c.pasy[at] = flat[i + 7]!
       tiles.push({x, y})
     }
-    this.mapa.zapomnij()
-    this.emit('tiles', tiles)
+    if (!tiles.length) return
+    const [xs, ys] = [tiles.map(t => t.x), tiles.map(t => t.y)]
+    this.mapa.zapomnij(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys))
+    // Szersza droga dopasowuje się do zmiany z daleka, a sąsiad bywa w innym kawałku mapy
+    const daleko = tiles.filter(t => this.road(t.x, t.y)).flatMap(t => SIDES.map(d => ({x: t.x + DX[d] * 7, y: t.y + DY[d] * 7})))
+    this.emit('tiles', [...tiles, ...daleko.filter(t => this.pasy(t.x, t.y))])
   }
 
   setPlots(plots: [number, number][]): void {

@@ -1,0 +1,639 @@
+import type {BridgeType} from './catalog/mosty.ts'
+import {isShared} from './catalog/mosty.ts'
+import {type RoadView, roadType} from './drogi.ts'
+import {bit, countDirs, type Dir, dirsOf, dirTo, DX, DY, hasDir, isDiagonal, opposite, type Point, SIDES, tileKey, turn} from './geo.ts'
+import {type Msg, msg} from './i18n/tlumacz.ts'
+import {czytaj, type PasyView, type Plyta, type Przekroj, przekroj, ramiona, type Zapis, zapisz} from './pasy.ts'
+import {bridgeTakes, isCrossing, roadMeetsRail, TRACK_ERRORS} from './rail.ts'
+import {isBuildable, isWater} from './worldgen.ts'
+import {plotAt} from './ziemia.ts'
+
+// Co zmieni się na mapie po poprowadzeniu albo zerwaniu drogi. Ten sam rachunek robi klient, żeby pokazać podgląd i cenę,
+// i serwer, żeby naprawdę zbudować.
+
+export interface UkladView extends RoadView, PasyView {
+  blocked(x: number, y: number): boolean
+  bridge(x: number, y: number): {type: BridgeType; dir: Dir; owner: number} | undefined
+}
+
+export interface Zmiana extends Point {
+  road: number
+  pasy: number
+  surface: number
+}
+
+export interface PlanDrogi {
+  error: Msg | null
+  /** Pola, na których plan się wykłada */
+  zle: Point[]
+  zmiany: Zmiana[]
+  /** Pola, które przestaną być drogą */
+  znika: Point[]
+  /** Wszystkie pola pod drogą z tego planu: za ich ziemię trzeba zapłacić */
+  pola: Point[]
+  cost: number
+  nowych: number
+  /** Nowe przejazdy przez tory */
+  przejazdy: Point[]
+  /** Woda bez mostu, na której trasa utknęła, i kierunek przeprawy */
+  mokro: {at: Point; dir: Dir} | null
+}
+
+/** Mapa z naniesionymi zmianami: czyta się ją tak samo jak świat */
+export class Arkusz implements PasyView {
+  readonly base: UkladView
+  readonly #now = new Map<number, Zmiana>()
+
+  constructor(base: UkladView) {
+    this.base = base
+  }
+
+  #put(x: number, y: number): Zmiana {
+    const key = tileKey(x, y)
+    let z = this.#now.get(key)
+    if (!z) {
+      z = {x, y, road: this.base.road(x, y), pasy: this.base.pasy(x, y), surface: this.base.surface(x, y)}
+      this.#now.set(key, z)
+    }
+    return z
+  }
+
+  road(x: number, y: number): number {
+    return this.#now.get(tileKey(x, y))?.road ?? this.base.road(x, y)
+  }
+  pasy(x: number, y: number): number {
+    return this.#now.get(tileKey(x, y))?.pasy ?? this.base.pasy(x, y)
+  }
+  surface(x: number, y: number): number {
+    return this.#now.get(tileKey(x, y))?.surface ?? this.base.surface(x, y)
+  }
+  rail(x: number, y: number): number {
+    return this.base.rail(x, y)
+  }
+  tram(x: number, y: number): number {
+    return this.base.tram(x, y)
+  }
+  people(x: number, y: number): number {
+    return this.base.people(x, y)
+  }
+  wezly(x: number, y: number): readonly Plyta[] {
+    return this.base.wezly?.(x, y) ?? []
+  }
+
+  set(x: number, y: number, what: Partial<Omit<Zmiana, 'x' | 'y'>>): void {
+    Object.assign(this.#put(x, y), what)
+  }
+
+  lacz(x: number, y: number, d: Dir): void {
+    const [nx, ny] = [x + DX[d], y + DY[d]]
+    this.set(x, y, {road: this.road(x, y) | bit(d)})
+    this.set(nx, ny, {road: this.road(nx, ny) | bit(opposite(d))})
+  }
+
+  /** Zdejmuje drogę z pola i odczepia sąsiadów */
+  zdejmij(x: number, y: number): void {
+    for (const d of dirsOf(this.road(x, y))) {
+      const [nx, ny] = [x + DX[d], y + DY[d]]
+      if (hasDir(this.road(nx, ny), opposite(d))) this.set(nx, ny, {road: this.road(nx, ny) & ~bit(opposite(d))})
+    }
+    this.set(x, y, {road: 0, pasy: 0, surface: 0})
+  }
+
+  zmiany(): Zmiana[] {
+    return [...this.#now.values()].filter(
+      z =>
+        z.road !== this.base.road(z.x, z.y) ||
+        z.pasy !== this.base.pasy(z.x, z.y) ||
+        (z.road !== 0 && z.surface !== this.base.surface(z.x, z.y))
+    )
+  }
+
+  ruszone(): Iterable<Zmiana> {
+    return this.#now.values()
+  }
+}
+
+interface Pole2 {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+const pola = ({x, y, w, h}: Pole2): Point[] => Array.from({length: w * h}, (_, i) => ({x: x + (i % w), y: y + Math.floor(i / w)}))
+const razem = (a: Pole2, b: Pole2): Pole2 => {
+  const [x, y] = [Math.min(a.x, b.x), Math.min(a.y, b.y)]
+  return {x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y}
+}
+const zawiera = (a: Pole2, b: Pole2): boolean => a.x <= b.x && a.y <= b.y && a.x + a.w >= b.x + b.w && a.y + a.h >= b.y + b.h
+
+/** Zapis pola, które należy do czegoś szerszego niż ono samo */
+const szeroki = (z: Zapis | null): z is Zapis => z !== null && (z.rola !== 'prosta' || z.przekroj.wide > 1)
+
+/** Kawałek drogi, który stoi albo znika cały: plaster, łuk albo skrzyżowanie */
+export function kawalek(v: Pick<PasyView, 'pasy'>, x: number, y: number): Pole2 {
+  const z = czytaj(v.pasy(x, y))
+  if (!z || z.rola === 'wezel') return {x, y, w: 1, h: 1}
+  if (z.rola === 'skrzyzowanie') return {x: x - z.dx, y: y - z.dy, w: z.w, h: z.h}
+  if (z.rola === 'luk') return {x: x - z.dx, y: y - z.dy, w: z.przekroj.wide + z.przekroj.luk, h: z.przekroj.wide + z.przekroj.luk}
+  const r = turn(z.dir, 2)
+  const a = {x: x - DX[r] * z.kol, y: y - DY[r] * z.kol, w: 1, h: 1}
+  return razem(a, {...a, x: a.x + DX[r] * (z.przekroj.wide - 1), y: a.y + DY[r] * (z.przekroj.wide - 1)})
+}
+
+const naWezle = (v: Pick<PasyView, 'pasy'>, x: number, y: number): boolean => czytaj(v.pasy(x, y))?.rola === 'wezel'
+
+/** Czy rondo albo węzeł przyjmie na tym polu drogę ze strony `d` */
+export const wPorcie = (v: Pick<PasyView, 'wezly'>, x: number, y: number, d: Dir): boolean =>
+  (v.wezly?.(x, y) ?? []).some(w =>
+    w.porty?.some(p => {
+      const along = p.d === 0 || p.d === 4 ? x - p.x : y - p.y
+      return p.d === d && along >= 0 && along < p.wide && (p.d === 0 || p.d === 4 ? y === p.y : x === p.x)
+    })
+  )
+
+const ZA_WIELKIE = 'Z tego wyszłoby za wielkie skrzyżowanie. Zostaw więcej miejsca.'
+const NA_LUKU = 'Tu jest łuk szerokiej drogi. Najpierw trzeba go zburzyć.'
+const NA_WEZLE = 'Tu jest rondo albo węzeł. Droga podłącza się do niego z boku.'
+
+/** Błąd planu: zdanie i pola, których dotyczy */
+class Zgrzyt extends Error {
+  readonly text: Msg
+  readonly at: Point[]
+  constructor(text: Msg, at: Point[]) {
+    super('plan')
+    this.text = text
+    this.at = at
+  }
+}
+
+/** Robi z prostokąta skrzyżowanie. Wciąga to, co by przeciął: całe plastry i sąsiednie skrzyżowania. */
+function skrzyzuj(a: Arkusz, start: Pole2): void {
+  let rect = start
+  for (let again = true; again;) {
+    again = false
+    const grow = (other: Pole2): void => {
+      if (zawiera(rect, other)) return
+      rect = razem(rect, other)
+      again = true
+    }
+    if (rect.w > 8 || rect.h > 8) throw new Zgrzyt(ZA_WIELKIE, [start])
+    for (const q of pola(rect)) {
+      const z = czytaj(a.pasy(q.x, q.y))
+      if (z?.rola === 'luk') throw new Zgrzyt(NA_LUKU, [q])
+      if (z?.rola === 'wezel') throw new Zgrzyt(NA_WEZLE, [q])
+      if (szeroki(z)) grow(kawalek(a, q.x, q.y))
+      if (again) break
+      for (const d of SIDES) {
+        const [nx, ny] = [q.x + DX[d], q.y + DY[d]]
+        if (hasDir(a.road(nx, ny), opposite(d)) && czytaj(a.pasy(nx, ny))?.rola === 'skrzyzowanie') grow(kawalek(a, nx, ny))
+      }
+      if (again) break
+    }
+  }
+  const {x, y, w, h} = rect
+  for (const q of pola(rect)) {
+    let road = 0
+    for (const d of SIDES) {
+      const [nx, ny] = [q.x + DX[d], q.y + DY[d]]
+      const inside = nx >= x && ny >= y && nx < x + w && ny < y + h
+      if (inside || hasDir(a.road(nx, ny), opposite(d))) road |= bit(d)
+    }
+    a.set(q.x, q.y, {road, pasy: w * h === 1 ? 0 : zapisz({rola: 'skrzyzowanie', dx: q.x - x, dy: q.y - y, w, h})})
+  }
+}
+
+/** Skrzyżowanie, od którego odpadły boczne drogi, znów jest zwykłym kawałkiem drogi */
+function wyprostuj(a: Arkusz, rect: Pole2): void {
+  const list = ramiona(a, rect.x, rect.y, rect.w, rect.h)
+  const [p, q] = list
+  if (!p || list.length > 2 || !p.przekroj || p.przekroj.wide < 2 || (q && (q.d !== opposite(p.d) || q.przekroj !== p.przekroj))) return
+  const along = p.d === 0 || p.d === 4
+  if ((along ? rect.w : rect.h) !== p.przekroj.wide) return
+  const row = (t: Point, d: Dir): Point =>
+    along ? {x: t.x, y: d === 0 ? rect.y - 1 : rect.y + rect.h} : {x: d === 6 ? rect.x - 1 : rect.x + rect.w, y: t.y}
+  const codes = pola(rect).map(t => {
+    const [m, n] = [row(t, p.d), row(t, opposite(p.d))]
+    const code = a.pasy(m.x, m.y)
+    return czytaj(code)?.rola === 'prosta' && (!q || a.pasy(n.x, n.y) === code) ? code : 0
+  })
+  if (codes.includes(0)) return
+  pola(rect).forEach((t, i) => {
+    const axis = along ? 0b00010001 : 0b01000100
+    a.set(t.x, t.y, {road: a.road(t.x, t.y) & axis, pasy: codes[i]!})
+  })
+}
+
+/** Pas jednokierunkowy zawsze gdzieś prowadzi, a skrzyżowanie nie ma własnego przekroju */
+function uporzadkuj(a: Arkusz): void {
+  for (const q of [...a.ruszone()]) {
+    const z = czytaj(q.pasy)
+    if (z?.rola !== 'prosta' || z.przekroj.wide > 1) continue
+    const dirs = dirsOf(q.road)
+    if (dirs.length > 2 || !dirs.length) q.pasy = 0
+    else if (!dirs.includes(z.dir))
+      q.pasy = zapisz({...z, dir: dirs.length === 1 ? opposite(dirs[0]!) : (dirs.find(d => d !== opposite(z.dir)) ?? dirs[0]!)})
+  }
+}
+
+const tamiz = (path: readonly Point[]): Dir[] =>
+  path.slice(1).map((b, i) => {
+    const d = dirTo(path[i]!.x, path[i]!.y, b.x, b.y)
+    if (d === null || isDiagonal(d)) throw new Zgrzyt('Drogi nie chodzą na skos', [b])
+    return d
+  })
+
+/** Ile pasów w każdą stronę; zwykła droga ma po jednym */
+const pasow = (z: Zapis | null): [number, number] => {
+  if (z?.rola !== 'prosta') return [1, 1]
+  const there = z.przekroj.pasy.filter(k => k.way === 1).length
+  return [there, z.przekroj.pasy.length - there]
+}
+
+// --- Droga na jedno pole ---
+
+function waska(a: Arkusz, all: readonly Point[], p: Przekroj | null, me: number): void {
+  // Końcówki na węźle to tylko wskazanie portu
+  const [from, to] = [all.findIndex(q => !naWezle(a, q.x, q.y)), all.findLastIndex(q => !naWezle(a, q.x, q.y))]
+  if (from < 0) throw new Zgrzyt(NA_WEZLE, [all[0]!])
+  const path = all.slice(Math.max(0, from - 1), to + 2)
+  const dirs = tamiz(path)
+  const krzyze: Pole2[] = []
+  for (const [i, d] of dirs.entries()) {
+    const [q, n] = [path[i]!, path[i + 1]!]
+    const [za, zb] = [czytaj(a.pasy(q.x, q.y)), czytaj(a.pasy(n.x, n.y))]
+    const [wa, wb] = [za?.rola === 'wezel', zb?.rola === 'wezel']
+    if (wa || wb) {
+      if ((wa && wb) || !(wa ? wPorcie(a, q.x, q.y, d) : wPorcie(a, n.x, n.y, opposite(d)))) throw new Zgrzyt(NA_WEZLE, [wa ? q : n])
+      if (!szeroki(wa ? zb : za)) {
+        a.lacz(q.x, q.y, d)
+        continue
+      }
+      throw new Zgrzyt(NA_WEZLE, [q, n])
+    }
+    if (szeroki(za) && szeroki(zb)) {
+      const same = zawiera(kawalek(a, q.x, q.y), {...n, w: 1, h: 1})
+      if (same || hasDir(a.road(q.x, q.y), d)) continue
+      throw new Zgrzyt('Te drogi leżą za blisko siebie. Połącz je tak samo szeroką.', [q, n])
+    }
+    if (!szeroki(za) && !szeroki(zb)) {
+      a.lacz(q.x, q.y, d)
+      continue
+    }
+    const [wide, at, out] = szeroki(za) ? [za, q, d] : [zb as Zapis, n, opposite(d)]
+    if (wide.rola === 'luk') throw new Zgrzyt(NA_LUKU, [at])
+    if (wide.rola === 'wezel') throw new Zgrzyt(NA_WEZLE, [at])
+    a.lacz(at.x, at.y, out)
+    // W przedłużeniu szeroka droga po prostu się zwęża, a z boku robi się skrzyżowanie
+    if (wide.rola === 'skrzyzowanie' || (wide.dir & 3) !== (out & 3)) krzyze.push(kawalek(a, at.x, at.y))
+  }
+  for (const [i, q] of path.entries()) {
+    const old: Zapis | null = czytaj(a.pasy(q.x, q.y))
+    if (old && (old.rola !== 'prosta' || old.przekroj.wide > 1)) continue
+    const dir = dirs[i] ?? dirs[i - 1]!
+    if ((old?.przekroj ?? null) === p && (!p || old?.dir === dir)) continue
+    if (a.base.road(q.x, q.y) && countDirs(a.base.road(q.x, q.y)) < 3) {
+      // Publicznej drogi nie wolno nikomu zwęzić ani odwrócić
+      const [was, now] = [pasow(old), p ? pasow({rola: 'prosta', przekroj: p, dir, kol: 0}) : [1, 1]]
+      const flip = old !== null && old.dir !== dir
+      const worse = now[0]! < was[flip ? 1 : 0]! || now[1]! < was[flip ? 0 : 1]!
+      if (worse && wlasciciel(a.base, q.x, q.y) !== me) {
+        if (!p) continue
+        throw new Zgrzyt('Z cudzej ani gminnej drogi nie wolno zabrać pasa', [q])
+      }
+    }
+    a.set(q.x, q.y, {pasy: p ? zapisz({rola: 'prosta', przekroj: p, dir, kol: 0}) : 0})
+  }
+  for (const k of krzyze) skrzyzuj(a, k)
+}
+
+export const wlasciciel = (v: Pick<RoadView, 'kind' | 'bridge' | 'parcel'>, x: number, y: number): number =>
+  (isWater(v.kind(x, y)) ? v.bridge(x, y)?.owner : v.parcel(plotAt(x, y))?.owner) ?? 0
+
+// --- Droga szeroka ---
+
+/** Pole ścieżki, którą rysuje gracz, leży na tej kolumnie drogi */
+export const kolumna = (p: Przekroj): number => Math.floor((p.wide - 1) / 2)
+
+export interface Czesci {
+  plastry: {pola: Point[]; dir: Dir}[]
+  luki: (Pole2 & {dir: Dir; prawo: boolean})[]
+}
+
+/** Rozkłada ścieżkę na plastry i łuki */
+export function czesci(path: readonly Point[], p: Przekroj): Czesci {
+  const dirs = tamiz(path)
+  const ref = kolumna(p)
+  const n = p.wide + p.luk
+  const out: Czesci = {plastry: [], luki: []}
+  /** Do którego pola ścieżki włącznie sięgnął poprzedni łuk */
+  let done = -1
+  let from = 0
+  const paski = (to: number, dir: Dir): void => {
+    const r = turn(dir, 2)
+    for (let i = from; i <= to; i++) {
+      const q = path[i]!
+      out.plastry.push({
+        dir,
+        pola: Array.from({length: p.wide}, (_, k) => ({x: q.x + DX[r] * (k - ref), y: q.y + DY[r] * (k - ref)}))
+      })
+    }
+  }
+  for (let i = 1; i < dirs.length; i++) {
+    const [d, e] = [dirs[i - 1]!, dirs[i]!]
+    if (d === e) continue
+    if (e === opposite(d)) throw new Zgrzyt('Droga nie może zawrócić w miejscu', [path[i]!])
+    const prawo = e === turn(d, 2)
+    const r = turn(d, 2)
+    // Rozpiętość kwadratu względem pola zakrętu: wzdłuż jazdy i w prawo
+    const [f0, f1] = prawo ? [ref - (p.wide - 1) - p.luk, ref] : [-ref - p.luk, -ref + p.wide - 1]
+    const [s0, s1] = prawo ? [-ref, -ref + n - 1] : [-ref - p.luk, -ref + p.wide - 1]
+    const first = i + f0
+    const after = i + (prawo ? s1 : -s0) + 1
+    let straight = i
+    while (straight + 1 < path.length && dirs[straight] === e) straight++
+    if (first <= done || first < 0 || after - 1 > straight)
+      throw new Zgrzyt(msg('Za ciasno na łuk: potrzeba {n} pól przed zakrętem i za nim', {n: Math.max(-f0, prawo ? s1 : -s0)}), [path[i]!])
+    paski(first - 1, d)
+    const c = path[i]!
+    const at = (f: number, s: number): Point => ({x: c.x + DX[d] * f + DX[r] * s, y: c.y + DY[d] * f + DY[r] * s})
+    const [a, b] = [at(f0, s0), at(f1, s1)]
+    out.luki.push({x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: n, h: n, dir: d, prawo})
+    done = after - 1
+    from = after
+  }
+  paski(path.length - 1, dirs.at(-1)!)
+  return out
+}
+
+/** Pola kwadratu, przez które naprawdę biegnie łuk */
+export function polaLuku(k: Czesci['luki'][number], p: Przekroj): Point[] {
+  const r = turn(k.dir, 2)
+  const side = k.prawo ? 1 : -1
+  const cx = k.x + k.w / 2 + (DX[r] * side - DX[k.dir]) * (k.w / 2)
+  const cy = k.y + k.h / 2 + (DY[r] * side - DY[k.dir]) * (k.h / 2)
+  const os = p.luk + p.wide / 2
+  const [low, high] = [os - p.half, os + p.half + 0.06]
+  return pola(k).filter(q => {
+    const near = Math.hypot(Math.max(0, q.x - cx, cx - q.x - 1), Math.max(0, q.y - cy, cy - q.y - 1))
+    const far = Math.hypot(Math.max(Math.abs(q.x - cx), Math.abs(q.x + 1 - cx)), Math.max(Math.abs(q.y - cy), Math.abs(q.y + 1 - cy)))
+    return near < high && far > low + 0.02
+  })
+}
+
+function szeroka(a: Arkusz, all: readonly Point[], p: Przekroj, me: number): void {
+  const path = all.slice(
+    Math.max(
+      0,
+      all.findIndex(q => !naWezle(a, q.x, q.y))
+    ),
+    all.findLastIndex(q => !naWezle(a, q.x, q.y)) + 1
+  )
+  if (path.length < 2) throw new Zgrzyt(NA_WEZLE, [all[0]!])
+  const {plastry, luki} = czesci(path, p)
+  const v = a.base
+  const nowe = new Set<number>()
+  for (const s of plastry) for (const q of s.pola) nowe.add(tileKey(q.x, q.y))
+  const lukowe = luki.map(k => polaLuku(k, p))
+  for (const list of lukowe) for (const q of list) nowe.add(tileKey(q.x, q.y))
+
+  // Stara droga ustępuje: szersze kawałki znikają w całości, a to, co dochodziło z boku, zostaje i zaraz się podłączy
+  const krzyze: Pole2[] = []
+  const usun = (q: Point, dir: Dir | null): void => {
+    const old = czytaj(v.pasy(q.x, q.y))
+    if (!v.road(q.x, q.y) || !szeroki(old)) return
+    if (old.rola === 'wezel') throw new Zgrzyt(NA_WEZLE, [q])
+    if (old.rola === 'luk') throw new Zgrzyt(NA_LUKU, [q])
+    const all = kawalek(v, q.x, q.y)
+    if (old.rola === 'skrzyzowanie' || dir === null || (old.dir & 3) !== (dir & 3)) {
+      if (dir === null) throw new Zgrzyt('Łuk nie może przejść przez inną szeroką drogę', [q])
+      krzyze.push(all)
+      return
+    }
+    if (old.przekroj.pasy.length > p.pasy.length && wlasciciel(v, q.x, q.y) !== me)
+      throw new Zgrzyt('Z cudzej ani gminnej drogi nie wolno zabrać pasa', [q])
+    for (const t of pola(all)) if (!nowe.has(tileKey(t.x, t.y)) && a.road(t.x, t.y)) a.zdejmij(t.x, t.y)
+  }
+  for (const s of plastry) for (const q of s.pola) usun(q, s.dir)
+  for (const list of lukowe) for (const q of list) usun(q, null)
+
+  // Nowe plastry
+  const doPary = new Map<number, {pola: Point[]; dir: Dir}>()
+  for (const s of plastry) {
+    const r = turn(s.dir, 2)
+    const axis = bit(s.dir) | bit(opposite(s.dir))
+    let bok = false
+    for (const [kol, q] of s.pola.entries()) {
+      doPary.set(tileKey(q.x, q.y), s)
+      const was = v.road(q.x, q.y)
+      for (const d of [r, opposite(r)]) {
+        const [nx, ny] = [q.x + DX[d], q.y + DY[d]]
+        if (hasDir(was, d) && !nowe.has(tileKey(nx, ny)) && hasDir(a.road(nx, ny), opposite(d))) bok = true
+      }
+      // Wzdłuż łączy się z sąsiednim plastrem i z tym, co już wcześniej tędy dojeżdżało
+      let road = 0
+      for (const d of [s.dir, opposite(s.dir)]) {
+        const [nx, ny] = [q.x + DX[d], q.y + DY[d]]
+        if (nowe.has(tileKey(nx, ny)) || (hasDir(was, d) && hasDir(a.road(nx, ny), opposite(d)))) road |= bit(d)
+      }
+      a.set(q.x, q.y, {road: road & axis, pasy: zapisz({rola: 'prosta', przekroj: p, dir: s.dir, kol})})
+    }
+    if (bok) krzyze.push(prostokat(s.pola))
+  }
+  // Szeroka droga dociągnięta do końca takiej samej łączy się wszystkimi polami, a nie tylko tym spod kursora
+  for (const s of plastry)
+    for (const d of [s.dir, opposite(s.dir)]) {
+      const next = s.pola.map(q => ({x: q.x + DX[d], y: q.y + DY[d]}))
+      const same = next.every((n, i) => !nowe.has(tileKey(n.x, n.y)) && a.pasy(n.x, n.y) === a.pasy(s.pola[i]!.x, s.pola[i]!.y))
+      if (same) for (const q of s.pola) a.lacz(q.x, q.y, d)
+      else for (const [i, n] of next.entries()) if (wPorcie(a, n.x, n.y, opposite(d))) a.lacz(s.pola[i]!.x, s.pola[i]!.y, d)
+    }
+
+  for (const [i, list] of lukowe.entries()) {
+    const k = luki[i]!
+    const mine = new Set(list.map(q => tileKey(q.x, q.y)))
+    for (const q of list) {
+      if (v.rail(q.x, q.y)) throw new Zgrzyt('Łuk szerokiej drogi nie przejdzie przez tor', [q])
+      let road = 0
+      for (const d of SIDES) {
+        const [nx, ny] = [q.x + DX[d], q.y + DY[d]]
+        const there = doPary.get(tileKey(nx, ny))
+        if (mine.has(tileKey(nx, ny)) || (there && (there.dir & 3) === (d & 3))) road |= bit(d)
+        else if (hasDir(v.road(q.x, q.y), d) && hasDir(a.road(nx, ny), opposite(d)))
+          a.set(nx, ny, {road: a.road(nx, ny) & ~bit(opposite(d))})
+      }
+      a.set(q.x, q.y, {
+        road,
+        pasy: zapisz({rola: 'luk', przekroj: p, dir: k.dir, prawo: k.prawo, dx: q.x - k.x, dy: q.y - k.y})
+      })
+    }
+  }
+
+  // Przecięcia: blok obejmuje oba kawałki na całej szerokości
+  for (const k of krzyze) {
+    let rect: Pole2 | null = null
+    for (const q of pola(k)) {
+      const s = doPary.get(tileKey(q.x, q.y))
+      if (s) rect = razem(rect ?? k, prostokat(s.pola))
+    }
+    if (rect) skrzyzuj(a, rect)
+  }
+}
+
+const prostokat = (list: readonly Point[]): Pole2 => list.map(q => ({...q, w: 1, h: 1})).reduce((a, b) => razem(a, b))
+
+// --- Sprawdzenie i cena ---
+
+const NAJPIERW_MOST = 'Najpierw most: ten musi utrzymać auto'
+
+/** Czy ten przekrój zmieści się na mostach obok siebie: każde pole musi mieć własną, całą jezdnię */
+export const naMostach = (p: Przekroj): boolean =>
+  p.wide === 1 || (p.srodek === 'torowisko' ? p.wide === 3 : p.wide === 2 && p.pasy.length === 4)
+
+function sprawdz(a: Arkusz, tiles: readonly Point[], p: Przekroj | null): PlanDrogi['mokro'] {
+  const v = a.base
+  const zajete: Point[] = []
+  for (const {x, y} of tiles) {
+    const kind = v.kind(x, y)
+    if (v.blocked(x, y)) {
+      zajete.push({x, y})
+      continue
+    }
+    if (!isBuildable(kind) && !isWater(kind)) throw new Zgrzyt('Tędy drogi się nie da', [{x, y}])
+  }
+  if (zajete.length)
+    throw new Zgrzyt(
+      p && p.wide > 1 ? msg('Nie zmieści się: coś stoi na {n} {n|polu|polach|polach}', {n: zajete.length}) : TRACK_ERRORS.zajete,
+      zajete
+    )
+  for (const {x, y} of tiles) {
+    const [kind, mask, z] = [v.kind(x, y), a.road(x, y), czytaj(a.pasy(x, y))]
+    if (isWater(kind)) {
+      if (z?.rola === 'skrzyzowanie' || z?.rola === 'luk') throw new Zgrzyt('Nad wodą szeroka droga biegnie tylko prosto', [{x, y}])
+      if (z?.rola === 'prosta' && !naMostach(z.przekroj))
+        throw new Zgrzyt('Ta droga jest za szeroka na mosty. Przejdzie nad wodą po estakadzie.', [{x, y}])
+      // Po torowisku pośrodku jedzie tramwaj, a auto nie, więc wystarczy mu każdy most
+      const dirs = dirsOf(mask)
+      if (!dirs.every(d => bridgeTakes(v, x, y, d, 'auto'))) {
+        const bridge = v.bridge(x, y)
+        if (!bridge) return {at: {x, y}, dir: dirs[0] ?? 2}
+        throw new Zgrzyt(bridge.type.carries.includes('auto') ? 'Z mostu zjeżdża się na końcu' : NAJPIERW_MOST, [{x, y}])
+      }
+    }
+    if (v.rail(x, y)) {
+      if (z?.rola === 'skrzyzowanie') throw new Zgrzyt('Skrzyżowanie nie może leżeć na torze', [{x, y}])
+      if (!roadMeetsRail(v, x, y, v.rail(x, y), mask)) throw new Zgrzyt('Droga może tor tylko przeciąć, i to na wprost', [{x, y}])
+    }
+    const tram = v.tram(x, y)
+    if (tram && z?.rola === 'prosta' && z.przekroj.wide > 1 && tram & mask) {
+      const srodek = z.przekroj.srodek === 'torowisko' && z.kol === (z.przekroj.wide - 1) / 2
+      if (!srodek) throw new Zgrzyt('Pod jezdnią zostałby tor tramwajowy. Weź drogę z torowiskiem i postaw ją środkiem na torze.', [{x, y}])
+    }
+  }
+  return null
+}
+
+/** Cena jednego pola: nawierzchnia razy to, ile roboty jest przy tym przekroju */
+export function cenaPola(kind: number, code: number, razy = 1): number {
+  const z = czytaj(code)
+  return Math.round(roadType(kind).cost * (z?.rola === 'prosta' || z?.rola === 'luk' ? z.przekroj.razy : razy))
+}
+
+function wycena(a: Arkusz, zmiany: readonly Zmiana[], razy: number): number {
+  let sum = 0
+  for (const z of zmiany) {
+    if (!z.road) continue
+    const now = cenaPola(z.surface, z.pasy, z.pasy ? razy : 1)
+    if (!a.base.road(z.x, z.y)) {
+      sum += now
+      continue
+    }
+    const [surface, pasy] = [a.base.surface(z.x, z.y), a.base.pasy(z.x, z.y)]
+    if (surface === z.surface && pasy === z.pasy) continue
+    const was = cenaPola(surface, pasy, pasy ? razy : 1)
+    if (surface !== z.surface || now > was) sum += Math.max(Math.ceil(now / 4), now - was)
+  }
+  return sum
+}
+
+const PUSTY = {zle: [], zmiany: [], znika: [], pola: [], cost: 0, nowych: 0, przejazdy: [], mokro: null} as const
+const nic = (error: Msg, zle: Point[] = []): PlanDrogi => ({...PUSTY, zmiany: [], znika: [], pola: [], przejazdy: [], error, zle})
+
+/** Plan drogi wzdłuż ścieżki; dla szerokiej ścieżka to kolumna `kolumna(p)`, licząc od lewej */
+export function planujDroge(v: UkladView, path: readonly Point[], kind: number, id: number, me: number): PlanDrogi {
+  const p = id ? przekroj(id) : null
+  if (p === undefined) return nic('Nie ma takiej drogi')
+  if (path.length < 2) return nic('Droga potrzebuje co najmniej dwóch pól')
+  if (p && !p.roads.includes(roadType(kind).key)) return nic(msg('{co}: nie na takiej nawierzchni', {co: msg(p.name)}), [path[0]!])
+  const a = new Arkusz(v)
+  try {
+    if (p && p.wide > 1) szeroka(a, path, p, me)
+    else waska(a, path, p, me)
+    uporzadkuj(a)
+    for (const z of a.ruszone()) {
+      if (!z.road) continue
+      const old = v.road(z.x, z.y) !== 0
+      const inside = z.pasy !== v.pasy(z.x, z.y) || !old || path.some(q => q.x === z.x && q.y === z.y)
+      if (inside && (!old || roadType(kind).grip > roadType(z.surface).grip)) z.surface = kind
+    }
+    const zmiany = a.zmiany()
+    const ruszone = zmiany.filter(z => z.road !== 0)
+    const mokro = sprawdz(a, ruszone, p)
+    if (mokro) return {...nic(NAJPIERW_MOST, [mokro.at]), mokro}
+    if (!zmiany.length) return nic('Lepszej nie trzeba: taka droga już tu jest')
+    return {
+      error: null,
+      zle: [],
+      zmiany,
+      znika: zmiany.filter(z => !z.road).map(({x, y}) => ({x, y})),
+      pola: ruszone.map(({x, y}) => ({x, y})),
+      cost: wycena(a, zmiany, p?.razy ?? 1),
+      nowych: ruszone.filter(z => !v.road(z.x, z.y)).length,
+      przejazdy: ruszone.filter(z => isCrossing(v.rail(z.x, z.y), z.road) && !isCrossing(v.rail(z.x, z.y), v.road(z.x, z.y))),
+      mokro: null
+    }
+  } catch (error) {
+    if (error instanceof Zgrzyt) return nic(error.text, error.at)
+    throw error
+  }
+}
+
+// --- Burzenie ---
+
+/** Wszystkie pola, które znikną razem z podanymi, bo należą do tego samego kawałka drogi */
+export function calyKawalek(v: Pick<PasyView, 'pasy' | 'road'>, tiles: readonly Point[]): Point[] {
+  const out = new Map<number, Point>()
+  for (const q of tiles) {
+    if (!v.road(q.x, q.y) || out.has(tileKey(q.x, q.y))) continue
+    const z = czytaj(v.pasy(q.x, q.y))
+    for (const t of pola(kawalek(v, q.x, q.y))) {
+      if (!v.road(t.x, t.y)) continue
+      // W kwadracie łuku leży czasem cudza droga
+      if (z?.rola === 'luk' && czytaj(v.pasy(t.x, t.y))?.rola !== 'luk') continue
+      out.set(tileKey(t.x, t.y), t)
+    }
+  }
+  return [...out.values()]
+}
+
+/** Zmiany po zerwaniu tych pól; skrzyżowania, które straciły ramię, prostują się */
+export function zerwijDroge(v: UkladView, tiles: readonly Point[]): Zmiana[] {
+  const a = new Arkusz(v)
+  const gone = calyKawalek(v, tiles)
+  for (const q of gone) a.zdejmij(q.x, q.y)
+  const seen = new Set<number>()
+  for (const z of [...a.ruszone()]) {
+    if (!z.road || czytaj(z.pasy)?.rola !== 'skrzyzowanie') continue
+    const k = kawalek(a, z.x, z.y)
+    if (seen.has(tileKey(k.x, k.y))) continue
+    seen.add(tileKey(k.x, k.y))
+    wyprostuj(a, k)
+  }
+  uporzadkuj(a)
+  return a.zmiany()
+}
+
+/** Czy na moście trasa biegnie razem z torem: tam nie ma szlabanów */
+export const wspolnyMost = (v: Pick<UkladView, 'bridge'>, x: number, y: number): boolean => {
+  const b = v.bridge(x, y)
+  return b !== undefined && isShared(b.type)
+}

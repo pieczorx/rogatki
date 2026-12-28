@@ -2,6 +2,7 @@ import {type Camera, Frustum, Matrix4, Sphere} from 'three'
 import {ANIMAL_IDS, FUR_COUNT, type GestureId, type GlassesId, type HatId, type Look, type OutfitId} from '../../../shared/characters.ts'
 import {countDirs, DX, DY} from '../../../shared/geo.ts'
 import {poseAt} from '../../../shared/motion.ts'
+import {czytaj} from '../../../shared/pasy.ts'
 import {hash, pick, sequence} from '../../../shared/random.ts'
 import {isWater} from '../../../shared/worldgen.ts'
 import {struck} from '../../../shared/wypadek.ts'
@@ -13,7 +14,7 @@ import type {Block, Cast} from './cast.ts'
 import {known} from './figure.ts'
 import type {Wait} from './moves.ts'
 import {footing} from '../streets.ts'
-import {type Corner, exits, pointOf, same} from './pavement.ts'
+import {type Corner, exits, naChodniku, pointOf, same} from './pavement.ts'
 import {cases, put} from './things.ts'
 
 const {hypot, max, min, atan2, PI, exp, floor, abs, sin, cos} = Math
@@ -121,6 +122,8 @@ const streets = (x: number, y: number): number => {
   if (!mask || world.tram(x, y) || isWater(world.kind(x, y)) || !world.townAt(x, y)) return 0
   return mask
 }
+
+const zapis = (x: number, y: number): ReturnType<typeof czytaj> => czytaj(world.pasy(x, y))
 
 /** Pociąg, który zaraz będzie na tym przejeździe */
 function rushing(x: number, y: number): boolean {
@@ -469,7 +472,7 @@ export class Crowd {
     if (this.#random() > tile.weight + 0.2) return null
     const at: Corner = {x: tile.x, y: tile.y, cx: this.#random() < 0.5 ? 1 : -1, cy: this.#random() < 0.5 ? 1 : -1}
     const mask = streets(at.x, at.y)
-    if (!mask) return null
+    if (!mask || !naChodniku(at, zapis)) return null
     const p = this.#person(floor(this.#random() * KINDS), cold) as Passer | null
     if (!p) return null
     p.at = p.from = at
@@ -489,7 +492,7 @@ export class Crowd {
   }
 
   #next(p: Passer): void {
-    const all = exits(p.at, streets)
+    const all = exits(p.at, streets, zapis)
     if (!all.length) {
       p.leaving = true
       return
