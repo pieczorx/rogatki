@@ -2,17 +2,15 @@ import {COW_COST, START_MONEY} from '../../shared/balance.ts'
 import {BUILDINGS} from '../../shared/catalog/buildings.ts'
 import {BRAND_LIST} from '../../shared/catalog/marki.ts'
 import {OZDOBA_LIST} from '../../shared/catalog/ozdoby.ts'
-import {statekType} from '../../shared/catalog/statki.ts'
 import {CENY, kwotaTekstem} from '../../shared/ceny.ts'
 import {GEARS} from '../../shared/characters.ts'
 import {GOALS} from '../../shared/goals.ts'
 import type {LangId} from '../../shared/i18n/jezyki.ts'
 import {REKLAMY} from '../../shared/reklamy.ts'
 import {REPAIR_MOST} from '../../shared/semafory.ts'
-import {cenaWezla} from '../../shared/wezly.ts'
 import {sectionOf} from '../baza/dzialy.ts'
 import type {SectionId} from '../baza/typy.ts'
-import {type KrokId, type Pogoda, STATKI, type Swiatlo, WEZLY} from '../klient/landing/opowiesc.ts'
+import type {StatekId} from '../klient/landing/gosc.ts'
 
 const wBazie = (...dzialy: SectionId[]): number => dzialy.reduce((suma, id) => suma + sectionOf(id).items.length, 0)
 /** Liczby z działów bazy: kto kliknie „Obejrzyj wszystko”, ma tam zobaczyć dokładnie tyle samo */
@@ -44,19 +42,7 @@ export interface Krok {
   tekst: string
 }
 interface Tresc {
-  hero: {tytul: readonly [string, string]; tekst: string; przycisk: string; dopisek: string; przewin: string}
-  opowiesc: {
-    konto: string
-    kroki: Record<Exclude<KrokId, 'laka'>, Krok>
-    obrazy: Record<KrokId, string>
-    stroj: {wybierz: string; nazwy: Record<string, string>; los: string; cena: string; masz: string; obroc: string}
-    szlaban: {przycisk: string; ile: string; zdania: readonly string[]}
-    wies: {pole: string; nazwa: string}
-    pogoda: {wybierz: string; nazwy: Record<Pogoda, string>; zdania: Record<Pogoda, string>}
-    wezel: {wybierz: string; krotko: Record<string, string>}
-    port: {wybierz: string; krotko: Record<string, string>}
-    swiatlo: {wybierz: string; nazwy: Record<Swiatlo, string>}
-  }
+  hero: {tytul: readonly [string, string]; tekst: string; przycisk: string; dopisek: string; obraz: string}
   paragon: {
     tytul: string
     naglowek: string
@@ -69,6 +55,19 @@ interface Tresc {
   podroz: {kroki: readonly Krok[]; obrazy: readonly string[]}
   ludzie: {tytul: string; tekst: string; obraz: string; naZywo: string; karty: readonly (Krok & {id: string; obraz: string})[]}
   kraksa: {kroki: readonly Krok[]; obrazy: readonly string[]; cofnij: string}
+  /** Miasto rośnie w pięciu krokach, a z nim konto z `KONTO` */
+  imperium: {konto: string; kroki: readonly Krok[]; obrazy: readonly string[]}
+  port: Krok & {
+    obraz: string
+    statek: string
+    wybierzStatek: string
+    statki: Record<StatekId, string>
+    stroj: string
+    wybierzStroj: string
+    /** Stroje bez marki; z marką nazywa je szyld sklepu */
+    stroje: Record<string, string>
+    los: string
+  }
   wszedzie: {tytul: string; tekst: string; komputer: string; telefon: string; pad: string}
   pytania: {tytul: string; lista: readonly (readonly [pytanie: string, odpowiedz: string, dopisek?: 'kasa' | 'konta'])[]; wiecej: string}
   final: {tytul: string; tekst: string; przycisk: string; obraz: string}
@@ -76,92 +75,11 @@ interface Tresc {
 
 const PL: Tresc = {
   hero: {
-    tytul: ['Dziś jaskinia.', 'Jutro Titanik.'],
-    tekst: 'Darmowa gra w przeglądarce. Od zera do miasta, portu i korka na przejeździe.',
+    tytul: ['Zbuduj kolej.', 'Tylko na niej nie parkuj.'],
+    tekst: 'Darmowa gra o pociągach. Kładziesz tory i patrzysz, kto znowu utknął między rogatkami.',
     przycisk: 'Graj za darmo',
     dopisek: 'bez pobierania i bez konta',
-    przewin: 'Przewijaj. Czas płynie w dół.'
-  },
-  opowiesc: {
-    konto: 'Stan konta',
-    kroki: {
-      przymierzalnia: {
-        tytul: 'Najpierw się ubierz.',
-        tekst: `${ILE.ubrania} ${odmien(ILE.ubrania, 'ciuch', 'ciuchy', 'ciuchów')}, ${ILE.marki} ${odmien(ILE.marki, 'marka', 'marki', 'marek')}. Skądś je znasz, ale prawnik mówi, że nie.`
-      },
-      rogatki: {tytul: 'Nikt tu nie hamuje.', tekst: 'Czekają, aż szlaban pójdzie w dół. Wtedy ruszają.'},
-      wies: {tytul: 'Masz wieś. Nazwij ją.', tekst: 'Burmistrzem zostajesz z braku innych chętnych.'},
-      miasto: {tytul: 'Potem ktoś stawia rondo.', tekst: 'Wujek krąży po nim od wtorku. Tramwaj ma pierwszeństwo i o tym wie.'},
-      wezel: {tytul: 'Zjazd był 300 metrów temu.', tekst: ''},
-      pogoda: {tytul: 'Pogoda też gra.', tekst: ''},
-      port: {tytul: 'Potem kupujesz statek.', tekst: ''},
-      noc: {tytul: 'Dobranoc, metropolio.', tekst: 'Wybierz kolor lampek. Rachunek za prąd i tak przyjdzie do burmistrza.'}
-    },
-    obrazy: {
-      laka: 'Postać w skórze mamuta macha na pustej łące, obok stoi zamknięty szlaban, a tablica mówi: tor będzie we wtorek',
-      przymierzalnia: 'Ta sama postać przed ciucholandem',
-      rogatki: 'Tor i droga przecinają się na przejeździe z biało-czerwonym szlabanem',
-      wies: 'Zielona tablica z nazwą wsi, a za nią domki przy torze',
-      miasto: 'Kamienice, ratusz i rondo przecięte szynami tramwaju',
-      wezel: 'Węzeł autostrad w zimową noc: estakady w świetle latarni krzyżują się na kilku poziomach, a auta szukają zjazdu',
-      pogoda: 'Śnieżyca w mieście, traktor ciągnie sanki dookoła ronda',
-      port: 'Titanik w porcie, a na dziobie postać z rozłożonymi rękami',
-      noc: 'Wieżowce i Wieża Ajfla nocą nad wodą, wszystko w światełkach'
-    },
-    stroj: {
-      wybierz: 'Wybierz strój',
-      nazwy: {
-        jaskinia: 'Mamut',
-        szlaban: 'Szlaban',
-        parowoz: 'Parowóz',
-        pierog: 'Pieróg'
-      },
-      los: 'Losuj',
-      cena: 'Do zapłaty',
-      masz: 'Na zeszyt.',
-      obroc: 'Złap i obróć'
-    },
-    szlaban: {
-      przycisk: 'Opuść szlaban',
-      ile: 'Wyłamane',
-      zdania: [
-        'Maluch. Szlaban był większy i nic mu to nie dało.',
-        'Kaczka. Wiezie jajka, więc się spieszy.',
-        'Garbus. Myślał, że zdąży, i prawie miał rację.',
-        'Autobus. Ma rozkład i nie ma wyrzutów sumienia.',
-        'Radiowóz. Mandat wypisał sam sobie.'
-      ]
-    },
-    wies: {pole: 'Nazwa wsi', nazwa: 'Gdzieś Dolne'},
-    pogoda: {
-      wybierz: 'Wybierz pogodę',
-      nazwy: {slonce: 'Słońce', snieg: 'Śnieżyca', piasek: 'Piasek', prad: 'Bez prądu'},
-      zdania: {
-        slonce: 'Wujek opuścił szybę i krąży dalej.',
-        snieg: 'Odśnieżarka nie dojechała. Kulig owszem.',
-        piasek: 'Auto stoi tam, gdzie stało. Podobno.',
-        prad: 'Nagle wszyscy znają gwiazdozbiory.'
-      }
-    },
-    wezel: {
-      wybierz: 'Wybierz węzeł',
-      krotko: {swindon: 'Swindon', 'bez-wyjscia': 'Bez wyjścia', koniczyna: 'Koniczyna', platanina: 'Plątanina'}
-    },
-    port: {
-      wybierz: 'Wybierz statek',
-      krotko: {
-        tratwa: 'Tratwa',
-        zkw: 'Zastępczy',
-        perlowka: 'Perłówka',
-        titanik: 'Titanik',
-        zakleszczony: 'Zakleszczony',
-        lotniskowiec: 'Lotniskowiec'
-      }
-    },
-    swiatlo: {
-      wybierz: 'Wybierz światła',
-      nazwy: {domowe: 'Domowe', roz: 'Różowe', zorza: 'Zorza', szlaban: 'Szlaban', impreza: 'Impreza'}
-    }
+    obraz: 'Czerwony maluch stoi na torach między zamkniętymi rogatkami, kierowca wymachuje rękami, a zza zakrętu jedzie parowóz'
   },
   paragon: {
     tytul: 'Wszystko w cenie zera.',
@@ -190,17 +108,17 @@ const PL: Tresc = {
     kroki: [
       {
         tytul: 'Przewijaj. Ty prowadzisz.',
-        tekst: `Za oknem ${ILE.krainy} ${odmien(ILE.krainy, 'kraina', 'krainy', 'krain')}. W tej płatki lecą cały rok i nikt nie zamiata.`
+        tekst: `Za oknem ${ILE.krainy} ${odmien(ILE.krainy, 'kraina', 'krainy', 'krain')} i w każdej inna pogoda. Tutaj pada, ale płatkami.`
       },
-      {tytul: 'Lew śpi. Nie trąb.', tekst: 'Ma zwolnienie do piątku. Żyrafa tylko zagląda do wagonu.'},
-      {tytul: 'Nad morze bez przesiadki.', tekst: 'Flamingi, kokosy i krowa, która nie umie wyjaśnić, skąd się tu wzięła.'},
-      {tytul: 'Pingwiny czekają od wtorku.', tekst: 'Zapada noc, świecą okna, a pociąg jest o czasie. To ostatnie to fikcja.'}
+      {tytul: 'Burza piaskowa. Lew śpi.', tekst: 'Ma zwolnienie do piątku, więc nie trąb. Żyrafa i tak już wszystko widziała.'},
+      {tytul: 'Nad morzem leje.', tekst: 'Czyli urlop jak zawsze. Na mokrych szynach hamuje się dłużej, a krowa stoi.'},
+      {tytul: 'Pingwiny czekają od wtorku.', tekst: 'Noc, śnieżyca, a pociąg jest o czasie. To ostatnie to fikcja.'}
     ],
     obrazy: [
-      'Parowóz mija kwitnące wiśnie, czerwoną bramę i pagodę',
-      'Parowóz na sawannie, obok lew z tabliczką „nie budzić”',
-      'Parowóz jedzie wzdłuż plaży o zachodzie słońca',
-      'Nocą w śniegu pingwiny czekają na przystanku, a obok jedzie oświetlony pociąg'
+      'Parowóz mija kwitnące wiśnie, czerwoną bramę i pagodę, w powietrzu lecą płatki',
+      'Parowóz w burzy piaskowej na sawannie, obok lew z tabliczką „nie budzić”',
+      'Parowóz jedzie w ulewie wzdłuż plaży z palmami',
+      'Nocą w śnieżycy pingwiny czekają na przystanku, a obok jedzie oświetlony pociąg'
     ]
   },
   ludzie: {
@@ -255,6 +173,42 @@ const PL: Tresc = {
     ],
     cofnij: 'Przewiń w górę, żeby cofnąć. W grze się nie da.'
   },
+  imperium: {
+    konto: 'Stan konta',
+    kroki: [
+      {tytul: 'A, i mały dodatek.', tekst: 'Możesz zbudować miasto. Na start masz trawę i krowę.'},
+      {tytul: 'Stawiasz papówkę.', tekst: 'Przecieka tylko wtedy, kiedy pada.'},
+      {tytul: 'Robi się wieś.', tekst: 'Dochodzi tor, drezyna i sąsiad, który zrobiłby to inaczej.'},
+      {tytul: 'Potem miasto.', tekst: 'Kamienice, targ i pierwsze korki. Papówka stoi dalej, teraz to zabytek.'},
+      {tytul: 'No dobra, to SimCity.', tekst: 'Taki mały dodatek do szlabanu. Pod Wieżą Ajfla jeździ pociąg, więc temat się zgadza.'}
+    ],
+    obrazy: [
+      'Pusta łąka z tabliczką „na sprzedaż”, bocianem i krową',
+      'Chata z papy, trzy ule i koza na kamieniu',
+      'Wieś przy torze, w środku ta sama chata z papy',
+      'Miasto z kamienicami, parowóz, a między blokami nadal chata z papy',
+      'Wieczorna metropolia, a pod Wieżą Ajfla przejeżdża pociąg'
+    ]
+  },
+  port: {
+    tytul: 'Są też statki i ciuchy.',
+    tekst: `${ILE.statki} ${odmien(ILE.statki, 'statek', 'statki', 'statków')} i ${ILE.ubrania} ${odmien(ILE.ubrania, 'ciuch', 'ciuchy', 'ciuchów')}. Nikt nie prosił, a i tak są.`,
+    obraz: 'Postać z rozłożonymi rękami na dziobie Titanika w porcie',
+    statek: 'Statek',
+    wybierzStatek: 'Wybierz statek',
+    statki: {
+      tratwa: 'Tratwa',
+      zkw: 'Zastępczy',
+      perlowka: 'Perłówka',
+      titanik: 'Titanik',
+      zakleszczony: 'Zakleszczony',
+      lotniskowiec: 'Lotniskowiec'
+    },
+    stroj: 'Strój',
+    wybierzStroj: 'Wybierz strój',
+    stroje: {jaskinia: 'Mamut', szlaban: 'Szlaban', parowoz: 'Parowóz'},
+    los: 'Losuj'
+  },
   wszedzie: {
     tytul: 'Komputer, telefon, pad.',
     tekst: 'Otwierasz stronę i jedziesz. Tostera nie sprawdzaliśmy.',
@@ -308,101 +262,18 @@ const PL: Tresc = {
     tytul: 'Droga wolna.',
     tekst: 'Szlaban w górze, jaskinia do wzięcia.',
     przycisk: 'Graj za darmo',
-    obraz: 'Ten sam przejazd nocą: szlaban jest w górze, dookoła stoi miasto, a postać z początku macha'
+    obraz: 'Przejazd przed świtem: szlaban jest w górze, dookoła stoi miasto, a przy tablicy ktoś macha'
   }
 }
 
 const EN: Tresc = {
   hero: {
-    tytul: ['Cave today.', 'Titanick Tuesday.'],
-    tekst: 'A free browser game. From nothing to a city, a harbour and a queue at the crossing.',
+    tytul: ['Build a railway.', 'Try not to park on it.'],
+    tekst: 'A free train game. Lay the track and see who’s stuck between the barriers this time.',
     przycisk: 'Play free',
     dopisek: 'no download, no account',
-    przewin: 'Scroll. Time runs downhill.'
-  },
-  opowiesc: {
-    konto: 'In the bank',
-    kroki: {
-      przymierzalnia: {
-        tytul: 'Get dressed first.',
-        tekst: `${ILE.ubrania} garments by ${ILE.marki} brands. Any resemblance is what we’re going for.`
-      },
-      rogatki: {tytul: 'Nobody here brakes.', tekst: 'They wait for the barrier to drop. Then they go.'},
-      wies: {tytul: 'You own a village. Name it.', tekst: 'You’re also the mayor. Nobody else turned up.'},
-      miasto: {
-        tytul: 'Then comes a roundabout.',
-        tekst: 'Your uncle has been going round it since Tuesday. The tram has priority and knows it.'
-      },
-      wezel: {tytul: 'You missed your exit.', tekst: ''},
-      pogoda: {tytul: 'The weather joins in.', tekst: ''},
-      port: {tytul: 'Then you buy a boat.', tekst: ''},
-      noc: {tytul: 'Good night, big city.', tekst: 'Pick a colour for the lights. The electricity bill goes to the mayor either way.'}
-    },
-    obrazy: {
-      laka: 'Someone in a mammoth skin waves from an empty meadow beside a closed level-crossing barrier and a sign promising track on Tuesday',
-      przymierzalnia: 'The same character outside a second-hand clothes shop',
-      rogatki: 'A road and a railway meet at a crossing with red and white barriers',
-      wies: 'A green village sign with cottages by the railway behind it',
-      miasto: 'Tenements, a town hall and a roundabout with tram rails straight through it',
-      wezel: 'A motorway junction on a winter night: floodlit flyovers stacked several levels high and cars looking for the exit',
-      pogoda: 'A blizzard in town, with a tractor towing sledges round the roundabout',
-      port: 'The Titanick in harbour with someone on the bow, arms spread wide',
-      noc: 'Skyscrapers and the Eyeful Tower by the water at night, all lit up'
-    },
-    stroj: {
-      wybierz: 'Pick an outfit',
-      nazwy: {
-        jaskinia: 'Mammoth',
-        szlaban: 'Barrier',
-        parowoz: 'Steam engine',
-        pierog: 'Dumpling'
-      },
-      los: 'Shuffle',
-      cena: 'To pay',
-      masz: 'On the slate.',
-      obroc: 'Grab it and turn it'
-    },
-    szlaban: {
-      przycisk: 'Drop the barrier',
-      ile: 'Barriers broken',
-      zdania: [
-        'Tiny red car. The barrier was bigger and it made no difference.',
-        'Old tin snail. Eggs on the back seat, hence the hurry.',
-        'Beetle. Thought it would make it, and was nearly right.',
-        'Bus. It has a timetable and no regrets.',
-        'Police car. Wrote itself a ticket.'
-      ]
-    },
-    wies: {pole: 'Village name', nazwa: 'Little Faffing'},
-    pogoda: {
-      wybierz: 'Pick the weather',
-      nazwy: {slonce: 'Sunshine', snieg: 'Blizzard', piasek: 'Sandstorm', prad: 'Power cut'},
-      zdania: {
-        slonce: 'Your uncle has wound the window down and carried on.',
-        snieg: 'The plough never made it. The sleigh party did.',
-        piasek: 'Your car is right where you left it. Probably.',
-        prad: 'Suddenly everyone’s an expert on constellations.'
-      }
-    },
-    wezel: {
-      wybierz: 'Pick a junction',
-      krotko: {swindon: 'Swindon', 'bez-wyjscia': 'No return', koniczyna: 'Cloverleaf', platanina: 'The Tangle'}
-    },
-    port: {
-      wybierz: 'Pick a boat',
-      krotko: {
-        tratwa: 'Raft',
-        zkw: 'Rail boat',
-        perlowka: 'Pirates',
-        titanik: 'Titanick',
-        zakleszczony: 'Ever Stuck',
-        lotniskowiec: 'Carrier'
-      }
-    },
-    swiatlo: {
-      wybierz: 'Pick the lights',
-      nazwy: {domowe: 'Homely', roz: 'Pink', zorza: 'Aurora', szlaban: 'Barrier', impreza: 'Party'}
-    }
+    obraz:
+      'A small red car is stuck on the track between closed barriers, its driver waving both arms, as a steam engine comes round the bend'
   },
   paragon: {
     tytul: 'All yours for nothing.',
@@ -431,20 +302,23 @@ const EN: Tresc = {
     kroki: [
       {
         tytul: 'Keep scrolling. You’re driving.',
-        tekst: `There are ${ILE.krainy} regions out of the window. In this one it rains petals all year and nobody sweeps up.`
+        tekst: `There are ${ILE.krainy} regions out of the window, each with its own weather. Here it rains petals.`
       },
-      {tytul: 'The lion’s asleep. Don’t toot.', tekst: 'He’s signed off until Friday. The giraffe is just being nosy.'},
-      {tytul: 'Straight to the seaside.', tekst: 'Flamingos, coconuts, and a cow who can’t explain how she got here.'},
+      {
+        tytul: 'Sandstorm. The lion’s asleep.',
+        tekst: 'He’s signed off until Friday, so don’t toot. The giraffe has seen it all before.'
+      },
+      {tytul: 'Pouring at the seaside.', tekst: 'A proper holiday, then. Wet rails mean longer braking, and the cow isn’t moving.'},
       {
         tytul: 'The penguins have been here since Tuesday.',
-        tekst: 'Night falls, the windows glow, and the train is on time. That last bit is fiction.'
+        tekst: 'It’s night, there’s a blizzard, and the train is on time. That last bit is fiction.'
       }
     ],
     obrazy: [
-      'A steam train passes cherry blossom, a red gate and a pagoda',
-      'A steam train crosses the savanna past a lion with a do-not-disturb sign',
-      'A steam train runs along a beach at sunset',
-      'At night in the snow, penguins queue at a halt as a lit-up train goes by'
+      'A steam train passes cherry blossom, a red gate and a pagoda as petals drift down',
+      'A steam train in a savanna sandstorm, passing a lion with a do-not-disturb sign',
+      'A steam train runs along a palm beach in pouring rain',
+      'At night in a blizzard, penguins queue at a halt as a lit-up train goes by'
     ]
   },
   ludzie: {
@@ -504,6 +378,45 @@ const EN: Tresc = {
     ],
     cofnij: 'Scroll up to undo it. The game won’t let you.'
   },
+  imperium: {
+    konto: 'In the bank',
+    kroki: [
+      {tytul: 'Oh, and a small extra.', tekst: 'You can build a city. You start with some grass and a cow.'},
+      {tytul: 'You put up a shack.', tekst: 'It only leaks when it rains.'},
+      {tytul: 'It turns into a village.', tekst: 'Now there’s a track, a handcar and a neighbour who’d have done it differently.'},
+      {tytul: 'Then a town.', tekst: 'Tenements, a market, the first traffic jam. The shack stays. It’s listed.'},
+      {
+        tytul: 'Fine, it’s SimCity.',
+        tekst: 'A small extra to go with the barrier. Trains run under the Eyeful Tower, so we’re still on topic.'
+      }
+    ],
+    obrazy: [
+      'An empty meadow with a for-sale sign, a stork and a cow',
+      'A tar-paper shack, three beehives and a goat on a rock',
+      'A village by the railway with the same shack in the middle',
+      'A town of tenements, a steam train, and still the same shack',
+      'A city at dusk with a train passing under the Eyeful Tower'
+    ]
+  },
+  port: {
+    tytul: 'Boats and clothes, too.',
+    tekst: `${ILE.statki} boats and ${ILE.ubrania} garments. Nobody asked.`,
+    obraz: 'Someone on the bow of the Titanick in harbour, arms spread wide',
+    statek: 'Boat',
+    wybierzStatek: 'Pick a boat',
+    statki: {
+      tratwa: 'Raft',
+      zkw: 'Rail boat',
+      perlowka: 'Pirates',
+      titanik: 'Titanick',
+      zakleszczony: 'Ever Stuck',
+      lotniskowiec: 'Carrier'
+    },
+    stroj: 'Outfit',
+    wybierzStroj: 'Pick an outfit',
+    stroje: {jaskinia: 'Mammoth', szlaban: 'Barrier', parowoz: 'Steam engine'},
+    los: 'Shuffle'
+  },
   wszedzie: {
     tytul: 'Computer, phone, gamepad.',
     tekst: 'Open the page and you’re off. We haven’t tried the toaster.',
@@ -557,7 +470,7 @@ const EN: Tresc = {
     tytul: 'All clear.',
     tekst: 'The barrier’s up and there’s a cave going spare.',
     przycisk: 'Play free',
-    obraz: 'The same crossing at night: the barrier is up, a city stands all around, and the character from the start waves'
+    obraz: 'A level crossing just before dawn: the barrier is up, a city stands all around, and someone waves by the sign'
   }
 }
 
@@ -566,19 +479,5 @@ export const TRESC: Readonly<Record<LangId, Tresc>> = {en: EN, pl: PL}
 const budynek = (id: string): number => BUILDINGS.get(id)!.price ?? 0
 /** Tyle dają razem wszystkie cele od pustych kieszeni do pierwszych pasażerów */
 const NA_START = GOALS.slice(0, GOALS.findIndex(g => g.id === 'pasazerowie') + 1).reduce((suma, g) => suma + g.reward, START_MONEY)
-const AUTOSTRADA = 6
-/** Węzeł od krawędzi do krawędzi w najlepszej nawierzchni */
-export const cenaNaMapie = (type: string): number => cenaWezla({type, turn: 0, n: 0, przekroj: 0, kind: AUTOSTRADA})
-const NAJDROZSZY = Math.max(...STATKI.map(id => statekType(id).price))
-/** Konto w każdym kroku opowieści, z cennika gry: na ratusz, na każdy węzeł, na pałac, na każdy statek w porcie i jeszcze na wieżę */
-export const KONTO: Readonly<Record<KrokId, number>> = {
-  laka: START_MONEY,
-  przymierzalnia: START_MONEY,
-  rogatki: START_MONEY + GOALS[0]!.reward,
-  wies: NA_START,
-  miasto: budynek('ratuszwielki'),
-  wezel: Math.max(...WEZLY.map(cenaNaMapie)),
-  pogoda: budynek('palac'),
-  port: NAJDROZSZY,
-  noc: NAJDROZSZY + budynek('ajfel')
-}
+/** Konto w każdym kroku od trawnika do metropolii, z cennika gry: najpierw nagrody za cele, potem ceny tego, co właśnie wyrosło */
+export const KONTO = [START_MONEY, NA_START, 12_000, budynek('ratuszwielki'), budynek('ajfel')] as const

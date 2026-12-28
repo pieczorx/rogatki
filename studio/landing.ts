@@ -38,7 +38,7 @@ import {Fleet} from '../src/client/render/vehicles/fleet.ts'
 import {vehicleWhole} from '../src/client/render/vehicles/index.ts'
 import {Auto, bryla, chmura, droga, grunt, LAKA, linia, los, Pociag, sklej, tor, trasa} from '../src/strona/klient/landing/klocki.ts'
 import {DZIEN, type Nastroj, NOC, Plan, RANEK, type Ujecie, ZLOTA} from '../src/strona/klient/landing/plan.ts'
-import {type Gosc, przewiniecieDo} from '../src/strona/klient/landing/opowiesc.ts'
+import type {Gosc} from '../src/strona/klient/landing/gosc.ts'
 import {Rezyser} from '../src/strona/klient/landing/rezyser.ts'
 import {SCENY} from '../src/strona/klient/landing/sceny.ts'
 import {przechodzien, stroj} from '../src/strona/klient/landing/stroje.ts'
@@ -57,8 +57,6 @@ interface Kadr {
   obrot?: number
   mx?: number
   gosc?: Partial<Gosc>
-  /** Miejsce opowieści zamiast przewinięcia */
-  u?: number
 }
 
 const plotno = (szer: number, wys: number): [HTMLCanvasElement, CanvasRenderingContext2D] => {
@@ -70,14 +68,14 @@ const plotno = (szer: number, wys: number): [HTMLCanvasElement, CanvasRenderingC
   return [obraz, c]
 }
 
-export async function kadr({scena, szer, wys, gestosc = 1, p = 0, t = 0, wybor = '', obrot = 0, mx = 0, gosc = {}, u}: Kadr): Promise<HTMLCanvasElement> {
+export async function kadr({scena, szer, wys, gestosc = 1, p = 0, t = 0, wybor = '', obrot = 0, mx = 0, gosc = {}}: Kadr): Promise<HTMLCanvasElement> {
   // Ten sam los w każdym zdjęciu, żeby dym nie zmieniał się przy każdym przebiegu
   Math.random = sequence(7)
   const [obraz, c] = plotno(szer, wys)
   const r = new Rezyser(document.createElement('canvas'), {szer, wys, gestosc}, () => undefined)
   r.dodaj(scena, SCENY[scena]!, {pokaz: z => c.drawImage(z, 0, 0, szer, wys)})
   r.gosc(gosc)
-  r.wiesc({id: scena, p: u === undefined ? p : przewiniecieDo(u), wybor, obrot})
+  r.wiesc({id: scena, p, wybor, obrot})
   r.mysz(mx, 0)
   const od = performance.now()
   r.zbuduj(scena)
@@ -378,11 +376,11 @@ export function parada({nr, szer, wys}: {nr: number; szer: number; wys: number})
   })
 }
 
-/** Popiersie w stroju z przymierzalni */
+/** Popiersie w stroju z portu */
 export function portret({id, szer, wys}: {id: string; szer: number; wys: number}): HTMLCanvasElement {
   return wytnij(szer, wys, scene => {
     const cast = new Cast(scene)
-    const a = new Actor({...DEFAULT_HUMAN, wear: stroj(id, 0).wear}, 3)
+    const a = new Actor({...DEFAULT_HUMAN, wear: stroj(id, 0)}, 3)
     a.yaw = 0.35
     a.jump(3)
     const d: Doing = {x: 0, y: 0, z: 0, yaw: 0.35, speed: 0}

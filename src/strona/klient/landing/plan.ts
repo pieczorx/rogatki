@@ -137,13 +137,13 @@ export interface Ujecie {
   cien: readonly [number, number, number, number]
 }
 
-/** Pogoda sceny. Bez niej jest sucho, ciepło i z prądem. */
+/** Pogoda sceny. Bez niej jest sucho i ciepło. */
 export interface Aura {
   snieg?: number
   /** Kierunek i siła wiatru: gnie drzewa i niesie dym */
   wiatr?: readonly [number, number, number]
-  /** Bez prądu gasną okna i latarnie */
-  brak?: boolean
+  /** Kałuże i ciemna, mokra ziemia, 0-1 */
+  mokro?: number
 }
 const WIATR = [0.8, 0.6, 0.3] as const
 
@@ -250,7 +250,7 @@ export class Plan {
     const [wx, wz, sila] = aura.wiatr ?? WIATR
     env.wind.value.set(wx, sila, wz)
     env.snow.value = aura.snieg ?? 0
-    env.brak.value = aura.brak ? 1 : 0
+    env.wet.value = aura.mokro ?? 0
     this.#kadruj(u)
     this.#oswietl(n, u.cien)
     // Wspólne światło przechodzi ze sceny do sceny, więc mapa cieni jest jedna

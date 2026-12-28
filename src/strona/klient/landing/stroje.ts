@@ -10,17 +10,13 @@ export interface Stroj {
   ubrania: readonly string[]
 }
 
-/** Wieszaki w przymierzalni: gotowe zestawy z prawdziwych sklepów gry */
+/** Wieszaki w porcie: gotowe zestawy z prawdziwych sklepów gry */
 export const STROJE: readonly Stroj[] = [
   {id: 'jaskinia', ubrania: ['skora-mamuta']},
   {id: 'abibas', marka: 'abibas', ubrania: ['dasz-abibas', 'ts-abibas2', 'dres-abibas', 'snea-abibas']},
-  {id: 'majki', marka: 'majki', ubrania: ['dasz-majki', 'ts-majki', 'dres-majki', 'snea-majki', 'nerk-majki']},
   {id: 'luj', marka: 'luj', ubrania: ['okul-guczi', 'ts-luj', 'szorty-luj', 'klap-luj', 'tore-luj']},
-  {id: 'guczi', marka: 'guczi', ubrania: ['ts-guczi', 'dres-guczi', 'snea-guczi', 'okul-guczi', 'nerk-guczi']},
-  {id: 'prochenko', marka: 'prochenko', ubrania: ['okul-poeta', 'golf-czarny', 'plaszcz-dziadek', 'ele-sztruks', 'polb-komis']},
   {id: 'szlaban', ubrania: ['kost-szlaban']},
-  {id: 'parowoz', ubrania: ['kost-parowoz']},
-  {id: 'pierog', ubrania: ['kost-pierog']}
+  {id: 'parowoz', ubrania: ['kost-parowoz']}
 ]
 
 const rzeczy = (id: string): Garment[] => (STROJE.find(s => s.id === id) ?? STROJE[0]!).ubrania.map(u => garment(`u:${u}`)!)
@@ -32,7 +28,13 @@ export const przechodzien = (zestaw: string, cialo: Partial<BodyLook>): HumanLoo
   ...cialo,
   wear: ubierz(ZESTAWY.find(z => z.id === zestaw)!.items.map(u => garment(`u:${u}`)!))
 })
-export const cenaStroju = (id: string): number => rzeczy(id).reduce((suma, g) => suma + g.price, 0)
+/** Ktoś ubrany w rzeczy wybrane po jednej, na przykład 'kasz-bulka jeans-marmurek' */
+export const czlowiek = (ubrania: string, cialo: Partial<BodyLook> = {}): HumanLook => ({
+  ...DEFAULT_HUMAN,
+  hair: 'krotkie',
+  ...cialo,
+  wear: ubierz(ubrania.split(' ').map(u => garment(`u:${u}`)!))
+})
 
 /** Losowy strój: po jednej rzeczy na miejsce, a okulary, torba i czapka nie zawsze */
 function wylosuj(numer: number): Garment[] {
@@ -54,7 +56,4 @@ function wylosuj(numer: number): Garment[] {
   })
 }
 
-export function stroj(id: string, los: number): {wear: Wear; cena: number} {
-  const lista = id === 'los' ? wylosuj(los) : rzeczy(id)
-  return {wear: ubierz(lista), cena: lista.reduce((suma, g) => suma + g.price, 0)}
-}
+export const stroj = (id: string, los: number): Wear => ubierz(id === 'los' ? wylosuj(los) : rzeczy(id))

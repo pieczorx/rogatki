@@ -3,12 +3,12 @@ import {Batch, settle} from '../../../client/render/batch.ts'
 import {Actor, type Doing} from '../../../client/render/chars/actor.ts'
 import {Cast} from '../../../client/render/chars/cast.ts'
 import {Shape, WORLD} from '../../../client/render/kit.ts'
-import {driver} from '../../../client/render/models/track.ts'
 import {Puffs} from '../../../client/render/puffs.ts'
 import {Sky} from '../../../client/render/sky.ts'
 import {Fleet} from '../../../client/render/vehicles/fleet.ts'
 import {DEFAULT_HUMAN} from '../../../shared/ludzie.ts'
 import {EKSPONATY, type Eksponat} from './eksponaty.ts'
+import {Kierowca, TOROWIEC, ZENEK} from './kierowca.ts'
 import {Auto, bryla, gladko, linia, los, mix, Pociag, tor, type Trasa} from './klocki.ts'
 import {DZIEN, type Nastroj} from './plan.ts'
 import type {Budowa, Scena} from './rezyser.ts'
@@ -55,27 +55,21 @@ export const garaz: Budowa = function* (pion) {
         grupa.add(m)
       }
       const szlak: Trasa = s => ({x: s, y: grupa.position.y, z: 0, kat: 0})
-      return {e, grupa, pociag, polowa, szlak, auto: null, glowa: null}
+      return {e, grupa, pociag, polowa, szlak, auto: null, kto: null}
     }
     const s = new Shape().look({season: 'czysty'})
     s.cylinder(0, 0, 0, 0.5, 0.035, '#6b6d79', {sides: 40, top: '#767884'})
     for (let i = -1; i <= 1; i++) s.box(i * 0.22, 0.035, 0.27, 0.12, 0.002, 0.014, '#f4f0e4')
     grupa.add(bryla(s))
-    if (e.jazda) return {e, grupa, pociag: null, polowa: 0, szlak: null, auto: null, glowa: null}
-    const auto = new Auto(scene, e.id, e.auto!)
-    let glowa: Mesh | null = null
-    if (e.id === 'maluch') {
-      glowa = bryla(driver(1))
-      glowa.position.set(-0.02, 0.2, 0)
-      glowa.scale.setScalar(0.92)
-      auto.mesh.add(glowa)
-    }
-    return {e, grupa, pociag: null, polowa: 0, szlak: null, auto, glowa}
+    if (e.jazda) return {e, grupa, pociag: null, polowa: 0, szlak: null, auto: null, kto: null}
+    // Maluch jest pana Zenka, więc razem z panem Zenkiem
+    const kto = e.id === 'maluch' ? new Kierowca(scene, e.id, e.auto!, ZENEK) : null
+    return {e, grupa, pociag: null, polowa: 0, szlak: null, auto: kto?.auto ?? new Auto(scene, e.id, e.auto!), kto}
   })
   yield
 
   const zaloga = [0, 1].map(i => {
-    const a = new Actor(i ? {animal: 'dzik', fur: 0, hat: 'kask', glasses: 'brak', outfit: 'kamizelka'} : DEFAULT_HUMAN, 4 + i)
+    const a = new Actor(i ? TOROWIEC : DEFAULT_HUMAN, 4 + i)
     const d: Doing = {x: 0, y: 0, z: 0, speed: 0}
     return {a, d}
   })
@@ -155,7 +149,7 @@ export const garaz: Budowa = function* (pion) {
         const klucz = `${s.gosc.stroj}${s.gosc.los}`
         if (klucz !== ubrany) {
           ubrany = klucz
-          jezdziec.dress({...DEFAULT_HUMAN, wear: stroj(s.gosc.stroj, s.gosc.los).wear})
+          jezdziec.dress({...DEFAULT_HUMAN, wear: stroj(s.gosc.stroj, s.gosc.los)})
         }
         const d: Doing = {x: 0, y: 0.036 + spadek, z: 0, yaw: PI / 2, speed: 1.8, gear: x.e.id as Doing['gear'], scale: 1.6}
         jezdziec.yaw = PI / 2
@@ -164,7 +158,7 @@ export const garaz: Budowa = function* (pion) {
       } else if (x.auto) {
         const wart = 38
         x.auto.ustaw(0, 0.037 + spadek + max(0, sin(t * wart)) * 0.0022, 0, 0, -t * 1.6, sin(t * wart * 0.7) * 0.004)
-        if (x.glowa) x.glowa.rotation.y = sin(t * 1.1) * 0.7
+        x.kto?.rysuj(cast, t, 0.9)
         if (dt && los(Math.floor(t * 30), 2) < 0.4)
           puffs.add(-0.26, 0.07 + spadek, 0.05, {color: '#efe9e0', size: 0.03, grow: 3, life: 0.7, vx: -0.4, vy: 0.12, vz: 0})
       }

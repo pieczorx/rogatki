@@ -1,4 +1,4 @@
-import {Group, Mesh, Scene} from 'three'
+import {Group, Mesh, Scene, Vector3} from 'three'
 import {Batch} from '../../../client/render/batch.ts'
 import {Actor, type Doing} from '../../../client/render/chars/actor.ts'
 import {Cast} from '../../../client/render/chars/cast.ts'
@@ -12,8 +12,9 @@ import {BODIES, type BodyKind, ZOO} from '../../../client/render/models/zwierzet
 import {Puffs} from '../../../client/render/puffs.ts'
 import {Sky} from '../../../client/render/sky.ts'
 import {Fleet} from '../../../client/render/vehicles/fleet.ts'
+import {Swarm} from '../../../client/render/weather.ts'
 import {bryla, chmura, gladko, grunt, type Kolory, linia, los, max0, mix, Pociag, sklej, szum, tor, trasa} from './klocki.ts'
-import {DZIEN, mieszaj, type Nastroj, NOC, RANEK, ZLOTA} from './plan.ts'
+import {DZIEN, mieszaj, type Nastroj, NOC, RANEK} from './plan.ts'
 import type {Budowa, Scena} from './rezyser.ts'
 
 const {sin, cos, abs, max, min, PI, hypot, floor} = Math
@@ -115,11 +116,78 @@ const PRZOD: readonly (readonly FloraKind[])[] = [
   ['zaspa', 'zaspa']
 ]
 
+const PIASKOWA: Nastroj = {
+  ...DZIEN,
+  azymut: -56,
+  wysokosc: 24,
+  slonce: '#ffb35c',
+  moc: 2.6,
+  niebo: '#e9a35a',
+  ziemia: '#b0713a',
+  tlo: 1.7,
+  gora: '#b0672c',
+  dol: '#dc9a52',
+  tarcza: '#ffd9a0',
+  nasycenie: 1.05,
+  ekspozycja: 1.02
+}
+const SNIEZYCA: Nastroj = {
+  ...DZIEN,
+  azymut: -50,
+  wysokosc: 26,
+  slonce: '#e8f0ff',
+  moc: 1.9,
+  niebo: '#dbe7fb',
+  ziemia: '#b9c6dc',
+  tlo: 2.1,
+  gora: '#8fa9c9',
+  dol: '#dbe6f2',
+  tarcza: '#f4f8ff',
+  nasycenie: 0.98,
+  ekspozycja: 1.02,
+  blask: 0.3
+}
 const SWITANIE: Nastroj = {...RANEK, azymut: -38, wysokosc: 26, gora: '#6aa6ea', dol: '#ffe4dc'}
 const POLUDNIE: Nastroj = {...DZIEN, azymut: -30, wysokosc: 48, gora: '#3f9be6', dol: '#fdebc4', slonce: '#fff0cf'}
-const WIECZOREM: Nastroj = {...ZLOTA, azymut: -62, wysokosc: 20, gora: '#6a74cc', dol: '#ffb98e'}
+/** Nad morzem leje: granatowa chmura i stalowe światło */
+const ULEWA: Nastroj = {
+  ...DZIEN,
+  azymut: -62,
+  wysokosc: 34,
+  slonce: '#dfe9ff',
+  moc: 1.7,
+  niebo: '#9fbbe6',
+  ziemia: '#6d86a0',
+  tlo: 1.8,
+  gora: '#2f4778',
+  dol: '#8fb0d0',
+  nasycenie: 1.12,
+  noc: 0.42,
+  blask: 0.5
+}
 const NOCA: Nastroj = {...NOC, azymut: -30, wysokosc: 38, gora: '#0d1b55', dol: '#3a63b4', moc: 2, tlo: 1.9}
-const PORY = [SWITANIE, POLUDNIE, WIECZOREM, NOCA] as const
+const PORY = [SWITANIE, mieszaj(POLUDNIE, PIASKOWA, 0.62), ULEWA, mieszaj(NOCA, SNIEZYCA, 0.16)] as const
+
+/** Łamana od chmury do morza; świeci tyle, ile trwa mrugnięcie */
+function piorun(seed: number): Shape {
+  const s = new Shape().look({neon: 1, season: 'czysty'})
+  const punkty: [number, number, number][] = [[0, 13, 0]]
+  for (let i = 1; i <= 7; i++) punkty.push([(los(seed, i) - 0.5) * 2.6 + i * 0.3, 13 - i * 1.86, (los(seed, i, 2) - 0.5) * 1.5])
+  s.tube(punkty, 0.075, '#ffffff', {sides: 3, r2: 0.03, caps: false})
+  const [x, y, z] = punkty[3]!
+  s.tube(
+    [
+      [x, y, z],
+      [x - 1.3, y - 1.4, z],
+      [x - 1.7, y - 3, z + 0.3],
+      [x - 2.9, y - 4.1, z]
+    ],
+    0.04,
+    '#ffffff',
+    {sides: 3, r2: 0.015, caps: false}
+  )
+  return s
+}
 
 export const podroz: Budowa = function* (pion) {
   const scene = new Scene()
@@ -311,6 +379,38 @@ export const podroz: Budowa = function* (pion) {
   const szlak = trasa(line, -lewy)
   let poprzednio = -1
 
+  const pioruny = [0, 1, 2].map(i => {
+    const m = bryla(piorun(i + 3), false)
+    m.position.set(T + [5.5, -4.5, 9][i]!, -0.2, [-22, -26, -30][i]!)
+    m.visible = false
+    scene.add(m)
+    return m
+  })
+  const roje: Partial<Record<'kwiecie' | 'piach' | 'tuman' | 'krople' | 'plusk' | 'platki', Swarm>> = {}
+  const srodek = new Vector3()
+  /** Pogoda jedzie razem z pociągiem i zmienia się na granicy krainy */
+  function pogoda(x: number, dt: number, sila: readonly number[]): void {
+    const pada = (
+      kind: keyof typeof roje,
+      ile: number,
+      box: readonly [number, number, number],
+      ruch: readonly [number, number, number],
+      rozmiar: number,
+      dlugo?: number
+    ): void => {
+      if (ile < 0.01 && !roje[kind]) return
+      ;(roje[kind] ??= new Swarm(scene, kind, !pion)).update(dt || 9, ile, srodek, box, ...ruch, rozmiar, dlugo)
+    }
+    srodek.set(x, 3.2, -1.5)
+    pada('kwiecie', sila[0]! * 0.8, [20, 7, 15], [0.9, -0.5, 0.4], 1)
+    pada('piach', sila[1]! * 0.75, [24, 8, 16], [-10, -0.4, 1.5], 1.5, 1.1)
+    pada('tuman', sila[1]! * 0.4, [26, 8, 18], [-4.4, 0, 0.6], 0.8)
+    pada('krople', sila[2]! * 0.9, [22, 8, 16], [-2.6, -14, 0.8], 1, 0.6)
+    pada('platki', sila[3]! * 0.95, [22, 8, 16], [-2.8, -1.7, 0.8], 0.95)
+    srodek.y = 0.06
+    pada('plusk', sila[2]! * 0.8, [20, 1, 12], [0, 0, 0], 1)
+  }
+
   const klatka: Scena['klatka'] = s => {
     const {t, dt, p} = s
     const lampy: Lamp[] = []
@@ -347,34 +447,17 @@ export const podroz: Budowa = function* (pion) {
       a.draw(cast, d)
     }
     cast.end(dt)
-    // Płatki z drzew przy torze
-    if (dt && x < 24 && Math.random() < 0.35)
-      puffs.add(x + (Math.random() - 0.5) * 12, 2.4 + Math.random(), -2.5 + Math.random() * 4, {
-        color: ['#ffc4d8', '#ffdbe7', '#ff9fc0'][floor(Math.random() * 3)]!,
-        size: 0.035,
-        grow: 1,
-        life: 4,
-        kind: 'lisc',
-        vx: 0.5,
-        vy: -0.5,
-        vz: 0.2,
-        fall: 0
-      })
-    if (dt && x > L - 20 && Math.random() < 0.8)
-      puffs.add(x + (Math.random() - 0.5) * 12, 3 + Math.random(), -3 + Math.random() * 6, {
-        color: '#ffffff',
-        size: 0.022,
-        grow: 1,
-        life: 4,
-        vx: -0.3,
-        vy: -0.7,
-        vz: 0.1,
-        fall: 0
-      })
 
     const poz = max(0, min(ILE - 1.001, p * ILE - 0.5))
     const nr = floor(poz)
-    const nastroj = mieszaj(PORY[nr]!, PORY[nr + 1]!, gladko(0.3, 0.75, poz - nr))
+    let nastroj = mieszaj(PORY[nr]!, PORY[nr + 1]!, gladko(0.3, 0.75, poz - nr))
+    const sila = PORY.map((_, i) => 1 - gladko(0.32, 0.66, abs(poz - i)))
+    pogoda(x, dt, sila)
+    // Błyska podwójnie i za każdym razem gdzie indziej
+    const f = (t + 1.2) % 5.3
+    const blysk = sila[2]! > 0.6 && dt ? max(1 - f / 0.12, f > 0.2 ? 1 - (f - 0.2) / 0.3 : 0, 0) : 0
+    pioruny.forEach((m, i) => (m.visible = blysk > 0.05 && floor((t + 1.2) / 5.3) % 3 === i))
+    if (blysk) nastroj = {...nastroj, ekspozycja: nastroj.ekspozycja * (1 + blysk * 0.55)}
     if (nastroj.noc > 0.3) {
       lampy.push(
         pociag.reflektor(),
@@ -393,11 +476,16 @@ export const podroz: Budowa = function* (pion) {
         przed: 4.4,
         za: 17,
         rozmycie: 0.7,
-        mgla: [15, mix(64, 52, gladko(0.6, 0.9, p))],
+        mgla: [mix(15, 7, max(sila[1]! * 0.8, sila[3]!)), 64 - sila[1]! * 26 - sila[2]! * 14 - sila[3]! * 20],
         cien: [x, 0, -1.5, 11]
       },
       nastroj,
-      lampy
+      lampy,
+      aura: {
+        mokro: sila[2]!,
+        snieg: sila[3]! * 0.5,
+        wiatr: [-0.9, 0.3, 0.25 + max(sila[1]!, sila[3]!) * 0.6 + sila[2]! * 0.35]
+      }
     }
   }
   return {scene, rozbieg: 2.2, klatka}

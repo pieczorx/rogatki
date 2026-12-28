@@ -1,4 +1,4 @@
-import type {Gosc, Odpowiedz} from './opowiesc.ts'
+import type {Gosc} from './gosc.ts'
 import type {DoWatku, ZWatku} from './pracownik.ts'
 import type {Ekran, Wiesc} from './rezyser.ts'
 
@@ -9,11 +9,8 @@ export interface Film {
   gosc(zmiana: Partial<Gosc>): void
   rozmiar(): void
 }
-export interface Sluchacz {
-  /** Scena ma już co pokazać aż do miejsca `doKad` */
-  gotowe(id: string, doKad: number): void
-  odpowiedz(w: Odpowiedz): void
-}
+/** Woła, gdy scena ma już co pokazać */
+export type Gotowe = (id: string) => void
 
 const ekran = (): Ekran => {
   const telefon = Math.min(innerWidth, innerHeight) < 600
@@ -23,7 +20,7 @@ const ekran = (): Ekran => {
   return {szer: Math.round(width), wys: Math.round(height), gestosc}
 }
 
-export function film(rozdzialy: ReadonlyMap<string, HTMLElement>, sluchacz: Sluchacz): Promise<Film> {
+export function film(rozdzialy: ReadonlyMap<string, HTMLElement>, gotowe: Gotowe): Promise<Film> {
   const plotna = [...rozdzialy].map(([id, gdzie]): [string, HTMLCanvasElement] => {
     const c = document.createElement('canvas')
     c.setAttribute('aria-hidden', 'true')
@@ -32,7 +29,7 @@ export function film(rozdzialy: ReadonlyMap<string, HTMLElement>, sluchacz: Sluc
   })
   const naStronie = async (): Promise<Film> => {
     const {tutaj} = await import('./tutaj.ts')
-    const r = tutaj(ekran(), plotna, sluchacz)
+    const r = tutaj(ekran(), plotna, gotowe)
     return {
       wiesci: lista => lista.forEach(w => r.wiesc(w)),
       mysz: (x, y) => r.mysz(x, y),
@@ -58,8 +55,7 @@ export function film(rozdzialy: ReadonlyMap<string, HTMLElement>, sluchacz: Sluc
       })
     }
     watek.onmessage = ({data}: MessageEvent<ZWatku>) => {
-      if (data.co === 'gotowe') return sluchacz.gotowe(data.id, data.doKad)
-      if (data.co === 'odpowiedz') return sluchacz.odpowiedz(data.tresc)
+      if (data.co === 'gotowe') return gotowe(data.id)
       if (data.co === 'webgl' && data.jest) return oddajPlotna()
       watek.terminate()
       if (data.co === 'webgl') ok(naStronie())

@@ -1,148 +1,32 @@
 <script setup lang="ts">
-import {AUTO_LIST} from '../shared/catalog/auta.ts'
-import {ITEMS} from '../shared/catalog/rzeczy.ts'
-import {vehicle} from '../shared/catalog/vehicles.ts'
-import {EKSPONATY} from './klient/landing/eksponaty.ts'
-import Opowiesc from './landing/Opowiesc.vue'
+import Final from './landing/Final.vue'
+import Garaz from './landing/Garaz.vue'
+import Hero from './landing/Hero.vue'
+import Imperium from './landing/Imperium.vue'
+import Kraksa from './landing/Kraksa.vue'
+import Ludzie from './landing/Ludzie.vue'
 import Paragon from './landing/Paragon.vue'
-import Plakat from './landing/Plakat.vue'
+import Port from './landing/Port.vue'
 import Przypiety from './landing/Przypiety.vue'
+import Pytania from './landing/Pytania.vue'
+import Wszedzie from './landing/Wszedzie.vue'
 import {useHere} from './strona.ts'
 import {TRESC} from './tresc/landing.ts'
-import Wstawka from './Wstawka.vue'
 
-const {lang, href, game} = useHere()
-const t = TRESC[lang]
-const garaz = EKSPONATY.map(e => {
-  const v = 'jazda' in e ? ITEMS.get(`gear:${e.id}`)! : 'auto' in e ? AUTO_LIST.find(a => a.id === e.id)! : vehicle(e.id)
-  return {id: e.id, nazwa: game(v.name), zart: game(v.joke)}
-})
-// Adres sklejony w kodzie, bo wpisany wprost Vite zabrałby do swoich plików i zmienił mu nazwę
-const obraz = (nazwa: string): string => `/obrazy/landing/${nazwa}.webp`
+/** Najpierw rogatki i pociągi, a miasto dopiero potem, jako mały dodatek */
+const {podroz} = TRESC[useHere().lang]
 </script>
 
 <template>
-  <Opowiesc />
-
+  <Hero />
+  <Garaz />
+  <Przypiety scena="podroz" :kroki="podroz.kroki" :obrazy="podroz.obrazy" :jasne="[3]" />
+  <Ludzie />
+  <Kraksa />
+  <Imperium />
+  <Port />
   <Paragon />
-
-  <section class="rozdzial garaz" data-scena="garaz">
-    <div class="ekran">
-      <div class="napis">
-        <h2>{{ t.garaz.tytul }}</h2>
-        <p>{{ t.garaz.tekst }}</p>
-      </div>
-      <div v-for="(e, i) in garaz" :key="e.id" class="eksponat" :class="{jest: i === 0}" :data-eksponat="e.id">
-        <Plakat :nazwa="`garaz-${e.id}`" :opis="e.nazwa" />
-        <div class="o-modelu">
-          <h3>{{ e.nazwa }}</h3>
-          <p>{{ e.zart }}</p>
-        </div>
-      </div>
-      <p class="obroc">{{ t.garaz.obroc }}</p>
-      <div class="przyciski" role="group" :aria-label="t.garaz.wybierz">
-        <button v-for="(e, i) in garaz" :key="e.id" type="button" :data-wybor="e.id" :aria-pressed="i === 0">
-          <img :src="obraz(`ikona-${e.id}`)" alt="" width="160" height="96" loading="lazy" />
-          <span>{{ e.nazwa }}</span>
-        </button>
-      </div>
-    </div>
-  </section>
-
-  <Przypiety scena="podroz" :kroki="t.podroz.kroki" :obrazy="t.podroz.obrazy" :jasne="[3]" />
-
-  <section class="rozdzial ludzie" data-scena="peron">
-    <div class="ekran">
-      <Plakat nazwa="peron" :opis="t.ludzie.obraz" />
-      <div class="napis">
-        <h2>{{ t.ludzie.tytul }}</h2>
-        <p>{{ t.ludzie.tekst }}</p>
-      </div>
-    </div>
-  </section>
-  <section class="znajomi">
-    <div class="srodek">
-      <div class="teraz">
-        <h2>{{ t.ludzie.naZywo }}</h2>
-        <Wstawka nazwa="na-zywo" />
-      </div>
-      <ul class="karty">
-        <li v-for="k in t.ludzie.karty" :key="k.id" :class="`karta-${k.id}`">
-          <img :src="obraz(`karta-${k.id}`)" :alt="k.obraz" width="960" height="720" loading="lazy" decoding="async" />
-          <div>
-            <h3>{{ k.tytul }}</h3>
-            <p>{{ k.tekst }}</p>
-          </div>
-        </li>
-      </ul>
-    </div>
-  </section>
-
-  <Przypiety scena="kraksa" :kroki="t.kraksa.kroki" :obrazy="t.kraksa.obrazy" :jasne="[0, 1, 2]">
-    <template #krok="{nr}">
-      <p v-if="nr === 2" class="cofnij">{{ t.kraksa.cofnij }}</p>
-    </template>
-  </Przypiety>
-
-  <section class="wszedzie">
-    <div class="srodek">
-      <h2>{{ t.wszedzie.tytul }}</h2>
-      <p>{{ t.wszedzie.tekst }}</p>
-      <div class="sprzet">
-        <figure class="laptop">
-          <img :src="obraz(`gra-komputer-${lang}`)" :alt="t.wszedzie.komputer" width="1280" height="800" loading="lazy" decoding="async" />
-        </figure>
-        <figure class="komorka">
-          <img :src="obraz(`gra-telefon-${lang}`)" :alt="t.wszedzie.telefon" width="520" height="1125" loading="lazy" decoding="async" />
-        </figure>
-        <figure class="pad">
-          <svg viewBox="0 0 240 160" role="img" :aria-label="t.wszedzie.pad">
-            <path
-              d="M58 18h34l8 10h40l8-10h34l24 20 26 84-14 24-26-4-32-38H80l-32 38-26 4-14-24 26-84z"
-              fill="#f7f4ec"
-              stroke="#d3c8b0"
-              stroke-width="3"
-            />
-            <path d="M58 18h34l8 10h40l8-10h34l24 20-6 8H40l-6-8z" fill="#fff" />
-            <path d="M52 52h12v-12h14v12h12v14H78v12H64V66H52z" fill="#1d3560" />
-            <path d="M168 38l9 9-9 9-9-9z" fill="#45a772" />
-            <path d="M168 66l9 9-9 9-9-9z" fill="#2f5190" />
-            <path d="M154 52l9 9-9 9-9-9z" fill="#e2543c" />
-            <path d="M182 52l9 9-9 9-9-9z" fill="#ffc83d" />
-            <path d="M94 74l10 4 4 10-4 10-10 4-10-4-4-10 4-10zM146 74l10 4 4 10-4 10-10 4-10-4-4-10 4-10z" fill="#1b2338" />
-            <path d="M94 80l6 2 2 6-2 6-6 2-6-2-2-6 2-6zM146 80l6 2 2 6-2 6-6 2-6-2-2-6 2-6z" fill="#3a4a74" />
-            <path d="M104 36h32v24h-32z" fill="#101f3c" />
-          </svg>
-        </figure>
-      </div>
-    </div>
-  </section>
-
-  <section class="pytania">
-    <div class="srodek">
-      <h2>{{ t.pytania.tytul }}</h2>
-      <div>
-        <details v-for="[pytanie, odpowiedz, dopisek] in t.pytania.lista" :key="pytanie" name="pytania">
-          <summary>{{ pytanie }}</summary>
-          <p>{{ odpowiedz }}</p>
-          <Wstawka v-if="dopisek" :nazwa="dopisek" />
-        </details>
-        <p>
-          <a :href="href('wiki')">{{ t.pytania.wiecej }}</a>
-        </p>
-      </div>
-    </div>
-  </section>
-
-  <section class="rozdzial final" data-scena="final">
-    <div class="ekran">
-      <Plakat nazwa="final" :opis="t.final.obraz" />
-      <div class="napis">
-        <h2>{{ t.final.tytul }}</h2>
-        <p class="zdanie">{{ t.final.tekst }}</p>
-        <a class="guzik wielki-guzik" :href="href('gra')">{{ t.final.przycisk }} <Wstawka nazwa="online" /></a>
-        <p class="dopisek">{{ t.hero.dopisek }}</p>
-      </div>
-    </div>
-  </section>
+  <Wszedzie />
+  <Pytania />
+  <Final />
 </template>

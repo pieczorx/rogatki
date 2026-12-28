@@ -91,14 +91,14 @@ Gra działa bez żadnego klucza, tylko te rzeczy się wtedy nie pokazują. Klucz
 
 | Adres                                          | Co tam jest                                                                                           |
 | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `/` i `/en`                                    | strona główna: droga od skóry mamuta do Titanika w scenach 3D z modeli gry, sterowanych przewijaniem |
+| `/` i `/en`                                    | strona główna: rogatki, pociągi, kraksa i miasto na deser, w scenach 3D z modeli gry, sterowanych przewijaniem |
 | `/graj` i `/en/play`                           | gra                                                                                                   |
 | `/wiki`                                        | 49 poradników z wyszukiwarką                                                                          |
 | `/przedmioty` i `/en/items`                    | 1961 rzeczy z gry z obrazkami i liczbami prosto z katalogów                                           |
 | `/ranking`                                     | najlepsi gracze, na żywo z serwera                                                                    |
 | `/prywatnosc`, `/regulamin`, `/cookies` i inne | polityki, regulamin, kontakt                                                                          |
 
-Strony powstają przy budowaniu jako zwykły HTML, po jednym dokumencie na język, z mapą strony, `hreflang` i danymi schema.org. Pasek na górze proponuje język z nagłówka przeglądarki. Lighthouse na telefonie, na tym komputerze: dostępność, dobre praktyki i SEO po 100, wydajność 99–100. Jak dodać stronę, poradnik albo rzecz do bazy: [docs/STRONA.md](docs/STRONA.md).
+Strony powstają przy budowaniu jako zwykły HTML, po jednym dokumencie na język, z mapą strony, `hreflang` i danymi schema.org. Pasek na górze proponuje język z nagłówka przeglądarki. Lighthouse na telefonie, na tym komputerze: dostępność, dobre praktyki i SEO po 100, wydajność 98–100. Jak dodać stronę, poradnik albo rzecz do bazy: [docs/STRONA.md](docs/STRONA.md).
 
 ## Zmierzone obciążenie
 

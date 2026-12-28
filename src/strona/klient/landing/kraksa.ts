@@ -11,6 +11,7 @@ import {debris} from '../../../client/render/models/track.ts'
 import {Sky} from '../../../client/render/sky.ts'
 import {RAIL_LEVEL} from '../../../client/render/tracks.ts'
 import {Fleet} from '../../../client/render/vehicles/fleet.ts'
+import {KONDUKTOR, MASZYNISTA} from './kierowca.ts'
 import {bryla, chmura, gladko, grunt, LAKA, linia, los, mix, Pociag, sklej, sprezyna, szum, tor, trasa} from './klocki.ts'
 import {mieszaj, type Nastroj, NOC, ZLOTA} from './plan.ts'
 import type {Budowa, Scena} from './rezyser.ts'
@@ -143,10 +144,7 @@ export const kraksa: Budowa = function* (pion) {
     scene.add(m)
     return {m, kat: los(i, 21) * PI * 2, r: 0.4 + los(i, 22) * 1.15, nr: i}
   })
-  const winni = [
-    new Actor({animal: 'dzik', fur: 0, hat: 'konduktor', glasses: 'brak', outfit: 'maszynista'}, 3),
-    new Actor({animal: 'lis', fur: 0, hat: 'konduktor', glasses: 'brak', outfit: 'mundur'}, 4)
-  ]
+  const winni = [new Actor(MASZYNISTA, 3), new Actor(KONDUKTOR, 4)]
   yield
 
   const [q, e, v] = [new Quaternion(), new Euler(), new Vector3()]

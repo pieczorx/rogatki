@@ -1,5 +1,5 @@
 import {sequence} from '../../../shared/random.ts'
-import type {Gosc, Odpowiedz} from './opowiesc.ts'
+import type {Gosc} from './gosc.ts'
 import {type Ekran, Rezyser, type Wiesc} from './rezyser.ts'
 import {SCENY} from './sceny.ts'
 
@@ -10,11 +10,7 @@ export type DoWatku =
   | {co: 'mysz'; x: number; y: number}
   | {co: 'gosc'; zmiana: Partial<Gosc>}
   | {co: 'wiesci'; lista: Wiesc[]}
-export type ZWatku =
-  | {co: 'gotowe'; id: string; doKad: number}
-  | {co: 'odpowiedz'; tresc: Odpowiedz}
-  | {co: 'webgl'; jest: boolean}
-  | {co: 'brak'}
+export type ZWatku = {co: 'gotowe'; id: string} | {co: 'webgl'; jest: boolean} | {co: 'brak'}
 
 const odpowiedz = (w: ZWatku): void => (self as unknown as {postMessage: (w: ZWatku) => void}).postMessage(w)
 let rezyser: Rezyser | null = null
@@ -25,12 +21,7 @@ self.onmessage = ({data}: MessageEvent<DoWatku>) => {
       try {
         // Ten sam los co przy robieniu plakatów: pierwsza klatka wygląda dokładnie jak obrazek pod nią
         Math.random = sequence(7)
-        rezyser = new Rezyser(
-          new OffscreenCanvas(1, 1),
-          data.ekran,
-          (id, doKad) => odpowiedz({co: 'gotowe', id, doKad}),
-          tresc => odpowiedz({co: 'odpowiedz', tresc})
-        )
+        rezyser = new Rezyser(new OffscreenCanvas(1, 1), data.ekran, id => odpowiedz({co: 'gotowe', id}))
         for (const [id, canvas] of data.plotna) {
           const obraz = canvas.getContext('bitmaprenderer')
           if (!obraz) throw new Error('Przeglądarka nie umie podać obrazu z wątku')

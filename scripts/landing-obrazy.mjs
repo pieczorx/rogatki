@@ -11,21 +11,14 @@ mkdirSync(DOKAD, {recursive: true})
 
 // W mieście jest tysiąc okien, więc przy zwykłej wadze zostaje z nich kasza
 const miasto = {poziom: 230, pion: 115}
-const krok = (u, limit, gosc) => ({scena: 'opowiesc', u, t: 2, limit, ...(gosc && {gosc})})
 const EKSPONATY = ['drezyna', 'kon', 'pm36', 'tandem', 'maluch', 'lodz-805na', 'motocykl', 'traktorek']
 const STATKI = ['tratwa', 'zkw', 'perlowka', 'titanik', 'zakleszczony', 'lotniskowiec']
 const kadry = {
-  'opowiesc-laka': krok(0.3, {poziom: 150, pion: 58}),
-  'opowiesc-przymierzalnia': krok(1.5),
-  'opowiesc-rogatki': krok(2.5),
-  // Tablica stoi w obrazie, więc każdy język ma swoją wieś; te same nazwy są w `tresc/landing.ts`
-  'opowiesc-wies-pl': krok(3.5, undefined, {nazwa: 'Gdzieś Dolne'}),
-  'opowiesc-wies-en': krok(3.5, undefined, {nazwa: 'Little Faffing'}),
-  'opowiesc-miasto': krok(4.5, miasto),
-  'opowiesc-wezel': krok(5.5, miasto),
-  'opowiesc-pogoda': krok(6.5, miasto),
-  'opowiesc-port': krok(7.5, miasto),
-  'opowiesc-noc': krok(8.6, miasto),
+  hero: {scena: 'hero', p: 0, t: 0, limit: {poziom: 190, pion: 58}},
+  ...Object.fromEntries(
+    [0.1, 0.3, 0.5, 0.7, 0.95].map((p, i) => [`imperium-${i + 1}`, {scena: 'imperium', p, t: 1, limit: i > 2 ? miasto : undefined}])
+  ),
+  port: {scena: 'port', p: 0.5, t: 1, limit: miasto},
   ...Object.fromEntries(EKSPONATY.map(id => [`garaz-${id}`, {scena: 'garaz', p: 0.5, wybor: id}])),
   'podroz-1': {scena: 'podroz', p: 0.125},
   'podroz-2': {scena: 'podroz', p: 0.375},
@@ -44,7 +37,7 @@ const zadania = Object.entries(kadry).flatMap(([nazwa, {limit, ...o}]) => [
 for (const id of ['krowa', 'misje', 'granica', 'baner', 'poscig', 'cudzy']) zadania.push({nazwa: `karta-${id}`, o: {karta: id, limit: 70}})
 for (const id of EKSPONATY) zadania.push({nazwa: `ikona-${id}`, o: {ikona: id}})
 for (const id of STATKI) zadania.push({nazwa: `statek-${id}`, o: {ikona: id, szer: 256, wys: 128}})
-for (const id of ['jaskinia', 'szlaban', 'parowoz', 'pierog']) zadania.push({nazwa: `stroj-${id}`, o: {portret: id}})
+for (const id of ['jaskinia', 'szlaban', 'parowoz']) zadania.push({nazwa: `stroj-${id}`, o: {portret: id}})
 for (const nr of [1, 2, 3]) zadania.push({nazwa: `parada-${nr}`, o: {parada: nr, limit: 110}})
 // Zrzuty z prawdziwej gry, osobne dla każdego języka: docs/zrzuty/<plik>.jpg robi scripts/landing-gra.mjs
 const zrzuty = {en: {komputer: 'gra-en', telefon: 'telefon-en'}, pl: {komputer: 'gra-pl', telefon: 'telefon-pl'}}
