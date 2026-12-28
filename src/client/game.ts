@@ -809,7 +809,7 @@ export class Play {
       me.y = y
     }
     // Własny wypadek ogląda się z daleka od domu, w którym postać już stoi
-    if (!crash.on) world.forgetFar(x, y)
+    if (!crash.on) world.forgetFar()
     const prompts = this.#offers()
     const key = (list: Prompt[]): string => list.map(p => p.id + p.text).join('|')
     if (key(prompts) !== key(ui.prompts)) {

@@ -107,6 +107,8 @@ interface WorldEvents {
 export class ClientWorld implements TileView, LandView {
   gen = new WorldGen(1)
   readonly chunks = new Map<number, ClientChunk>()
+  /** Środek okolicy, którą serwer trzyma dla gracza; null, zanim ją przyśle */
+  center: number | null = null
   /** Mapy reaktywne: panele Vue czytają je wprost */
   readonly towns = shallowReactive(new Map<number, TownInfo>())
   readonly stations = shallowReactive(new Map<number, StationInfo>())
@@ -154,6 +156,7 @@ export class ClientWorld implements TileView, LandView {
   /** Nowe połączenie zaczyna od czystej kartki: serwer przyśle okolicę od nowa */
   reset(seed: number): void {
     if (this.gen.seed !== seed) this.gen = new WorldGen(seed)
+    this.center = null
     for (const key of this.chunks.keys()) this.#drop(key)
     for (const id of this.players.keys()) this.removePlayer(id)
     for (const id of this.trains.keys()) this.removeTrain(id)
@@ -218,10 +221,13 @@ export class ClientWorld implements TileView, LandView {
     this.putPlayers(info.players)
   }
 
-  /** Wyrzuca kawałki, których serwer już nie odświeża */
-  forgetFar(x: number, y: number): void {
-    const cx = toChunk(x)
-    const cy = toChunk(y)
+  /**
+   * Wyrzuca kawałki, których serwer już nie odświeża. Liczy się środek podany przez serwer, a nie miejsce postaci:
+   * okolica po przeniesieniu albo przed pociągiem przychodzi, zanim postać u klienta tam dotrze.
+   */
+  forgetFar(): void {
+    if (this.center === null) return
+    const {x: cx, y: cy} = chunkOf(this.center)
     const far = (px: number, py: number): boolean => Math.abs(toChunk(px) - cx) > VIEW || Math.abs(toChunk(py) - cy) > VIEW
     for (const c of this.chunks.values()) if (Math.abs(c.cx - cx) > VIEW || Math.abs(c.cy - cy) > VIEW) this.#drop(c.key)
     for (const w of this.players.values()) if (far(w.tx, w.ty)) this.removePlayer(w.info.id)

@@ -6,7 +6,7 @@ import {world} from '../src/client/world.ts'
 import {specOf} from '../src/server/sim/trains.ts'
 import {RUN_SPEED, SWIM_SPEED} from '../src/shared/balance.ts'
 import {SEASON_MS} from '../src/shared/climate.ts'
-import {chunkAt, distance, type Point} from '../src/shared/geo.ts'
+import {CHUNK, chunkAt, distance, type Point} from '../src/shared/geo.ts'
 import {reverse} from '../src/shared/motion.ts'
 import {frozenAt} from '../src/shared/seasons.ts'
 import {buyFirst, firstLine, type Line, TestGame} from './pomoc.ts'
@@ -44,6 +44,18 @@ describe('świat u klienta', () => {
     }
     expect(world.stations.get(line.a.id)?.name).toBe(line.a.name)
     expect(world.stations.get(line.b.id)?.name).toBe(line.b.name)
+  })
+
+  it('sprząta okolicę dookoła środka z serwera, więc teren przysłany przed postacią nie znika', () => {
+    const [near, far] = [chunkAt(line.a.x, line.a.y), chunkAt(line.a.x + 40 * CHUNK, line.a.y)]
+    world.addChunk(g.game.chunkInfo(far))
+    // Zanim serwer poda środek, nie ma czego sprzątać
+    world.forgetFar()
+    expect(world.chunks.has(near)).toBe(true)
+    world.center = far
+    world.forgetFar()
+    expect(world.chunks.has(far)).toBe(true)
+    expect(world.chunks.has(near)).toBe(false)
   })
 })
 
