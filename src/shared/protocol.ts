@@ -445,6 +445,8 @@ export interface Me {
   /** Kupione ubrania, np. `hat:korona` */
   wardrobe: string[]
   wanted: Wanted | null
+  /** Jazda próbna: do kiedy i spod którego salonu */
+  trial?: {until: number; x: number; y: number} | null
   /** Ile zarabiają na minutę budynki gracza */
   income: number
   /** Klucze własnych działek */
@@ -556,7 +558,13 @@ export type Action =
   | {t: 'sprzedaj-towar'; shop: number; goods: Goods; count: number}
   | {t: 'do-skladu'; id: number}
   // Auta
-  | {t: 'kup-auto'; shop: number; type: string; color: string}
+  /** `trade` to własne auto oddawane w rozliczeniu */
+  | {t: 'kup-auto'; shop: number; type: string; color: string; trade?: number}
+  /** `what` to id auta albo `gear:` i pojazd osobisty */
+  | {t: 'probna'; shop: number; what: string; color?: string}
+  | {t: 'serwis'; shop: number; auto: number; color?: string}
+  /** Bez `what` jakikolwiek salon, a z nim taki, który to ma */
+  | {t: 'najblizszy-salon'; what?: string}
   | {t: 'wsiadz-auto'; auto: number}
   | {t: 'wysiadz-auto'}
   | {t: 'sprzedaj-auto'; auto: number}
@@ -609,7 +617,6 @@ export type Action =
   | {t: 'gest'; gesture: GestureId}
   | {t: 'rzuc'; x: number; y: number}
   | {t: 'daj'; player: number; money?: number; find?: FindId}
-  | {t: 'kup-pojazd'; gear: GearId}
   | {t: 'pojazd'; gear: GearId | null}
   | {t: 'wyscig'; to: number}
   | {t: 'dolacz'; race: number}
@@ -645,6 +652,7 @@ export type ActionResult =
       shop?: ShopDetails
       phone?: PhoneState
       friends?: Friend[]
+      place?: PlaceInfo
       /** Ile wpadło ze sprzedaży */
       money?: number
       autos?: AutoInfo[]
@@ -653,6 +661,14 @@ export type ActionResult =
       reach?: Reach
     }
   | {ok: false; error: Msg}
+
+/** Budynek, do którego prowadzi strzałka; `x` i `y` to jego środek */
+export interface PlaceInfo {
+  id: number
+  type: string
+  x: number
+  y: number
+}
 
 /** Co wyszło z wody */
 export interface Catch {

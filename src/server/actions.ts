@@ -15,6 +15,7 @@ import {doKompas} from './do/kompas.ts'
 import {doMisje} from './do/misje.ts'
 import {doBridges} from './do/mosty.ts'
 import {doOzdoby} from './do/ozdoby.ts'
+import {doSalony} from './do/salony.ts'
 import {doSignals} from './do/semafory.ts'
 import {doShops} from './do/sklepy.ts'
 import {doStatki} from './do/statki.ts'
@@ -66,7 +67,8 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     doMisje,
     doKompas,
     doReklamy,
-    doBody
+    doBody,
+    doSalony
   ]
   for (const run of doers) {
     const result = run(g, p, a)
@@ -156,9 +158,6 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
       return done()
     case 'daj':
       fun.give(g, p, int(a.player), a.money, a.find)
-      return done()
-    case 'kup-pojazd':
-      fun.buyGear(g, p, a.gear)
       return done()
     case 'pojazd':
       fun.mount(g, p, a.gear)

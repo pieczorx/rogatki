@@ -1,5 +1,4 @@
-import type {GearId} from '../../../shared/characters.ts'
-import {shade} from '../kit.ts'
+import {type Shape, shade} from '../kit.ts'
 import type {Cast, Model} from './cast.ts'
 import {Clay, type P2, type P3} from './clay.ts'
 import {matrix, multiply, type Place} from './pose.ts'
@@ -10,10 +9,15 @@ export interface Thing {
   pivot: readonly P3[]
 }
 
-type Joints = (at: P3) => number
-function thing(draw: (c: Clay, joint: Joints) => void): () => Thing {
+export type Joints = (at: P3) => number
+export interface Maker {
+  (): Thing
+  /** Ta sama rzecz bez kości, nieruchoma */
+  shape: () => Shape
+}
+export function thing(draw: (c: Clay, joint: Joints) => void): Maker {
   let made: Thing | null = null
-  return () => {
+  const make = (): Thing => {
     if (!made) {
       const c = new Clay()
       c.body = false
@@ -28,6 +32,13 @@ function thing(draw: (c: Clay, joint: Joints) => void): () => Thing {
     }
     return made
   }
+  const shape = (): Shape => {
+    const c = new Clay()
+    c.body = false
+    draw(c, () => 0)
+    return c.shape()
+  }
+  return Object.assign(make, {shape})
 }
 
 const frame = new Float32Array(12)
@@ -63,15 +74,15 @@ export function put(cast: Cast, t: Thing, place: Place, turns: readonly Turn[] =
   }
 }
 
-const RUBBER = '#26232c'
-const STEEL = '#aeb6c2'
-const DARK = '#39404d'
-const RED = '#d23a30'
-const CREAM = '#f7f1e2'
-const GOLD = '#f0b52e'
+export const RUBBER = '#26232c'
+export const STEEL = '#aeb6c2'
+export const DARK = '#39404d'
+export const RED = '#d23a30'
+export const CREAM = '#f7f1e2'
+export const GOLD = '#f0b52e'
 
 /** Koło ze szprychami, oś wzdłuż X */
-function wheel(c: Clay, at: P3, r: number, wide: number, color: string, spokes = 5, tyre = RUBBER): void {
+export function wheel(c: Clay, at: P3, r: number, wide: number, color: string, spokes = 5, tyre = RUBBER): void {
   const n = 12
   const p = (i: number, rr: number, x: number): P3 => {
     const a = (i / n) * Math.PI * 2
@@ -105,326 +116,6 @@ function wheel(c: Clay, at: P3, r: number, wide: number, color: string, spokes =
     color,
     {sides: 6}
   )
-}
-
-export interface Gear extends Thing {
-  /** Promień kół w polach: tyle drogi zamienia się w obrót */
-  radius: number
-}
-
-const GEAR: Record<GearId, () => Thing> = {
-  // Części: 1 kierownica z przednim kołem, 2 przednie koło, 3 tylne
-  hulajnoga: thing((c, joint) => {
-    const deck = '#2f6fb5'
-    c.slab([0, 4.6, -3], [6, 1.6, 21], deck, {r: 0.6})
-    c.slab([0, 5.5, -3], [4.8, 0.4, 18], '#2b2f3a', {r: 0.15})
-    c.slab([0, 3.4, -3], [4.4, 1.4, 15], DARK, {r: 0.4})
-    c.as({neon: 0.5}, () => c.slab([0, 4.2, -13.8], [3.4, 0.9, 0.5], '#ff4a3a', {r: 0.1}))
-    c.limb(
-      [
-        {p: [0, 5.4, 7], r: [1.8, 0.8]},
-        {p: [0, 9, 10.4], r: [1.3, 0.9]}
-      ],
-      deck,
-      {sides: 5}
-    )
-    joint([0, 9, 10.6])
-    c.limb(
-      [
-        {p: [0, 3, 13], r: 1},
-        {p: [0, 9, 11], r: 1.1},
-        {p: [0, 28.4, 8.8], r: 0.9}
-      ],
-      STEEL,
-      {sides: 6}
-    )
-    c.limb(
-      [
-        {p: [-8, 28.6, 8.4], r: 0.8},
-        {p: [8, 28.6, 8.4], r: 0.8}
-      ],
-      DARK,
-      {sides: 6}
-    )
-    c.pair(() =>
-      c.limb(
-        [
-          {p: [5, 28.6, 8.4], r: 1.15},
-          {p: [8.6, 28.6, 8.2], r: 1.15}
-        ],
-        RED,
-        {sides: 6}
-      )
-    )
-    c.slab([0, 28.8, 9.8], [3.4, 2.4, 1.6], DARK, {r: 0.4})
-    c.as({neon: 0.7}, () => c.disc([0, 28.4, 10.8], [0, 0, 1], 0.95, 0.3, '#fff3c4', {sides: 8}))
-    // Dzwonek i smutna chorągiewka z naklejką „do zwrotu”
-    c.ball([-3.4, 29.8, 8.6], [1, 0.8, 1], GOLD, {sides: 6, rings: 3})
-    joint([0, 2.6, 13.2])
-    wheel(c, [0, 2.6, 13.2], 2.6, 1.8, STEEL, 3)
-    joint([0, 2.6, -11.6])
-    wheel(c, [0, 2.6, -11.6], 2.6, 1.8, STEEL, 3)
-  }),
-  // Części: 1 kierownica, 2 przednie koło, 3 tylne, 4 korby
-  rower: thing((c, joint) => {
-    const paint = '#2f9f6f'
-    const tube = (a: P3, b: P3, r = 0.75, color = paint): void =>
-      void c.limb(
-        [
-          {p: a, r},
-          {p: b, r}
-        ],
-        color,
-        {sides: 6}
-      )
-    tube([0, 7, -1], [0, 15, -5.4])
-    tube([0, 15, -5.4], [0, 17, -6], 0.55, STEEL)
-    tube([0, 7, -1], [0, 11, 8.6], 1)
-    tube([0, 11, 8.6], [0, 17, 7.4], 1)
-    c.pair(() => {
-      tube([0.8, 7, -1], [1.3, 5.2, -11.6], 0.4)
-      tube([0.7, 13, -4.6], [1.3, 5.2, -11.6], 0.35)
-    })
-    c.slab([0, 17.6, -6.4], [5, 1.4, 6.4], RUBBER, {r: 0.6, taper: 0.8})
-    // Bagażnik z koszykiem na bułki
-    c.slab([0, 11.6, -12.4], [4.4, 0.5, 8], DARK, {r: 0.1})
-    c.slab([0, 14.4, -12.6], [6.6, 5, 7], '#b98a50', {r: 0.5, taper: 1.12, edge: '#8f6636'})
-    for (const [x, z, t] of [
-      [-1.4, -13.4, 0.3],
-      [1, -12.2, -0.4],
-      [0.2, -14, 0.1]
-    ] as const)
-      c.limb(
-        [
-          {p: [x, 15.4, z], r: 1},
-          {p: [x + t * 4, 20, z - t * 2], r: 0.8}
-        ],
-        '#d99a4a',
-        {sides: 6}
-      )
-    c.as({neon: 0.6}, () => c.disc([0, 11.4, -16.6], [0, 0, -1], 1, 0.3, '#ff4a3a', {sides: 6}))
-    // Błotniki
-    for (const [z, a0, a1] of [
-      [-11.6, -1.3, 1.1],
-      [12.4, -1.1, 1.3]
-    ] as const)
-      c.limb(
-        Array.from({length: 6}, (_, i) => {
-          const a = a0 + ((a1 - a0) * i) / 5
-          return {p: [0, 5.2 + Math.cos(a) * 6.2, z + Math.sin(a) * 6.2] as P3, r: [1.3, 0.3] as const}
-        }),
-        paint,
-        {sides: 4, up: [1, 0, 0], turn: Math.PI / 2}
-      )
-    joint([0, 17, 7.4])
-    tube([0, 17, 7.4], [0, 22.6, 6.4], 0.6, STEEL)
-    c.pair(() => {
-      tube([0, 11, 8.6], [1.2, 5.2, 12.4], 0.45)
-      c.limb(
-        [
-          {p: [0, 22.8, 6.4], r: 0.6},
-          {p: [5, 23.6, 5.6], r: 0.6},
-          {p: [7, 22.6, 1.8], r: 0.6}
-        ],
-        STEEL,
-        {sides: 5}
-      )
-      c.limb(
-        [
-          {p: [6.6, 22.9, 3], r: 0.95},
-          {p: [7.2, 22.5, 0], r: 0.95}
-        ],
-        '#7a4a30',
-        {sides: 6}
-      )
-    })
-    c.slab([0, 17.4, 9.6], [2.6, 2.6, 2.2], STEEL, {r: 0.5})
-    c.as({neon: 0.75}, () => c.disc([0, 17.4, 10.9], [0, 0, 1], 1.1, 0.3, '#fff3c4', {sides: 8}))
-    joint([0, 5.2, 12.4])
-    wheel(c, [0, 5.2, 12.4], 5.2, 1.3, STEEL, 7)
-    joint([0, 5.2, -11.6])
-    wheel(c, [0, 5.2, -11.6], 5.2, 1.3, STEEL, 7)
-    joint([0, 6, -1])
-    c.disc([0.9, 6, -1], [1, 0, 0], 1.8, 0.25, STEEL, {sides: 8, bevel: 0.1})
-    for (const s of [1, -1]) {
-      c.limb(
-        [
-          {p: [1.8 * s, 6, -1], r: 0.4},
-          {p: [2 * s, 6 + 3 * s, -1], r: 0.4}
-        ],
-        STEEL,
-        {sides: 4}
-      )
-      c.slab([3.6 * s, 6 + 3 * s, -1], [3, 0.7, 1.8], RUBBER, {r: 0.2})
-    }
-  }),
-  // Części: 1 kierownica, 2 silnik, 3 śmigło
-  sanki: thing((c, joint) => {
-    const wood = '#c98f4e'
-    // Płozy zawijają się z przodu jak wąsy
-    c.pair(() => {
-      c.limb(
-        [
-          {p: [5.4, 0.7, -15], r: [0.8, 0.6]},
-          {p: [5.4, 0.7, 10], r: [0.8, 0.6]},
-          {p: [5.4, 2.6, 15], r: [0.8, 0.6]},
-          {p: [5.4, 6.6, 16.6], r: [0.7, 0.6]},
-          {p: [5.4, 8.6, 14], r: [0.6, 0.5]}
-        ],
-        STEEL,
-        {sides: 5}
-      )
-      for (const z of [-11, -2, 7])
-        c.limb(
-          [
-            {p: [5.4, 0.8, z], r: 0.55},
-            {p: [4.8, 6.4, z], r: 0.55}
-          ],
-          DARK,
-          {sides: 5}
-        )
-    })
-    for (const x of [-4.6, -1.55, 1.55, 4.6]) c.slab([x, 7, -2.4], [2.7, 1.1, 25], x > 0 ? wood : shade(wood, 1.1), {r: 0.3})
-    c.slab([0, 8.3, -4], [10, 1.7, 11], RED, {r: 0.7})
-    // Silnik z kosiarki, bo z górki nie zawsze jest z górki
-    joint([0, 9, -14])
-    c.slab([0, 10, -13.6], [8, 5, 6], '#5d6674', {r: 0.8})
-    for (const y of [9, 10.2, 11.4]) c.slab([0, y, -13.6], [8.6, 0.5, 6.6], STEEL, {r: 0.1})
-    c.slab([0, 13.6, -13.4], [5.6, 2.4, 4.6], '#e8a42e', {r: 0.7})
-    c.limb(
-      [
-        {p: [3.6, 10, -14], r: 0.8},
-        {p: [6.6, 10.4, -15], r: 0.8},
-        {p: [6.8, 14.4, -16.6], r: 1.05}
-      ],
-      DARK,
-      {sides: 6}
-    )
-    joint([0, 10.6, -17.6])
-    c.ball([0, 10.6, -17.6], [1.1, 1.1, 1.3], RED, {sides: 6, rings: 3})
-    for (const s of [1, -1])
-      c.limb(
-        [
-          {p: [0, 10.6 + s * 0.8, -17.6], r: [0.9, 0.3]},
-          {p: [s * 0.4, 10.6 + s * 6.4, -17.6], r: [1.5, 0.3]}
-        ],
-        CREAM,
-        {sides: 4, up: [1, 0, 0.5 * s]}
-      )
-    // Kierownica na sznurku
-    c.bone(0)
-    joint([0, 7.6, 9])
-    c.limb(
-      [
-        {p: [0, 7.6, 9], r: 0.7},
-        {p: [0, 18.6, 7], r: 0.6}
-      ],
-      DARK,
-      {sides: 5}
-    )
-    c.limb(
-      [
-        {p: [-6.4, 19, 6.6], r: 0.7},
-        {p: [6.4, 19, 6.6], r: 0.7}
-      ],
-      DARK,
-      {sides: 6}
-    )
-    c.pair(() =>
-      c.limb(
-        [
-          {p: [4, 19, 6.6], r: 1.05},
-          {p: [7, 19, 6.6], r: 1.05}
-        ],
-        RED,
-        {sides: 6}
-      )
-    )
-    c.as({neon: 0.75}, () => c.disc([0, 17, 8.6], [0, 0.1, 1], 1.3, 0.4, '#fff3c4', {sides: 8}))
-  }),
-  // Części: 1 kierownica, 2 przednie koła, 3 tylne koła, 4 grzybek na kominie
-  traktorek: thing((c, joint) => {
-    const paint = '#d8452e'
-    // Rama, maska i błotniki
-    c.slab([0, 8, 3], [7, 4, 26], DARK, {r: 0.6})
-    c.slab([0, 12.4, 11], [9.4, 7.4, 13], paint, {r: 1.4, taper: 0.88})
-    c.slab([0, 11.6, 17.9], [7.4, 5.4, 0.8], '#2b2f3a', {r: 0.4})
-    for (const y of [10.2, 11.8, 13.4]) c.slab([0, y, 18.3], [6.4, 0.5, 0.5], STEEL, {r: 0.1})
-    c.as({neon: 0.75}, () => c.pair(() => c.disc([3.4, 14.6, 17.9], [0, 0, 1], 1, 0.4, '#fff3c4', {sides: 8})))
-    c.pair(() => {
-      c.slab([8.4, 14.8, -8], [4.8, 1.4, 14], paint, {r: 0.6})
-      c.slab([8.4, 11.6, -14.6], [4.8, 6, 1.4], paint, {r: 0.5})
-      c.slab([3.7, 9.8, 0], [3.4, 1, 8], '#4a5160', {r: 0.2})
-    })
-    // Siodełko z oparciem
-    c.slab([0, 12.6, -8], [7.4, 2.4, 7.4], '#2b2630', {r: 0.9})
-    c.slab([0, 17, -11.6], [7, 7, 1.8], '#2b2630', {r: 0.8, turn: [-0.12, 0, 0]})
-    c.slab([0, 9.4, -7], [5, 5, 5], DARK, {r: 0.5})
-    // Kosz na trawę z tyłu, a na nim rejestracja
-    c.slab([0, 10, -17.4], [11, 8.4, 5], '#6fae48', {r: 0.8, taper: 1.08})
-    c.slab([0, 9, -20.1], [5.4, 1.9, 0.4], CREAM, {r: 0.1})
-    c.limb(
-      [
-        {p: [3, 15.6, 13], r: 0.8},
-        {p: [3, 21.6, 13], r: 0.7}
-      ],
-      '#2b2f3a',
-      {sides: 6}
-    )
-    joint([0, 16, 4])
-    c.limb(
-      [
-        {p: [0, 14.6, 5.4], r: 0.6},
-        {p: [0, 20.4, 1.4], r: 0.55}
-      ],
-      DARK,
-      {sides: 5}
-    )
-    const ring = Array.from({length: 11}, (_, i) => {
-      const a = (i / 10) * Math.PI * 2
-      return {p: [Math.sin(a) * 4, 20.8 + Math.cos(a) * 3.2, 1.2 + Math.cos(a) * 2.4] as P3, r: 0.55}
-    })
-    c.limb(ring, RUBBER, {sides: 4, caps: 'brak', up: [1, 0, 0]})
-    c.limb(
-      [
-        {p: [-3.8, 20.8, 1.2], r: 0.4},
-        {p: [3.8, 20.8, 1.2], r: 0.4}
-      ],
-      STEEL,
-      {sides: 4}
-    )
-    joint([0, 4.2, 12.4])
-    c.pair(() => wheel(c, [6.6, 4.2, 12.4], 4.2, 3, GOLD, 5))
-    joint([0, 7, -8])
-    c.pair(() => {
-      wheel(c, [8.6, 7, -8], 7, 4.2, GOLD, 6)
-      // Bieżnik w jodełkę
-      for (let i = 0; i < 10; i++) {
-        const a = (i / 10) * Math.PI * 2
-        c.slab([8.6, 7 + Math.cos(a) * 7, -8 + Math.sin(a) * 7], [4.2, 0.9, 1.2], RUBBER, {r: 0.1, turn: [a, 0, 0]})
-      }
-    })
-    joint([3, 21.8, 11.8])
-    c.slab([3, 22, 12.8], [2, 0.5, 2.2], STEEL, {r: 0.1})
-  })
-}
-
-const RADIUS: Record<GearId, number> = {hulajnoga: 0.026, rower: 0.052, sanki: 0.05, traktorek: 0.07}
-export const gearOf = (id: GearId): Gear => ({...GEAR[id](), radius: RADIUS[id]})
-
-/** Obroty części pojazdu: `f` to przejechana droga w obrotach kół, `t` sekundy */
-export function gearTurns(id: GearId, f: number, t: number, steer: number, speed: number): Turn[] {
-  const jolt = Math.sin(t * 40) * 0.25
-  switch (id) {
-    case 'hulajnoga':
-      return [{y: steer * 0.5}, {x: f}, {x: f}]
-    case 'rower':
-      return [{y: steer * 0.45}, {x: f}, {x: f}, {x: f * 0.42}]
-    case 'sanki':
-      return [{up: jolt, z: jolt * 0.06}, {z: t * (9 + speed * 26), up: jolt}, {y: steer * 0.5}]
-    default:
-      return [{z: -steer * 0.8}, {x: f * 1.66}, {x: f}, {x: -Math.abs(Math.sin(t * 17)) * (0.3 + speed * 0.7), up: jolt}]
-  }
 }
 
 // --- Rekwizyty ---

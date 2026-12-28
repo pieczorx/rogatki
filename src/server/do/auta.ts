@@ -1,23 +1,26 @@
 import {type AutoType, autoType} from '../../shared/catalog/auta.ts'
 import {BUILDINGS, buildingType} from '../../shared/catalog/buildings.ts'
 import {ITEMS} from '../../shared/catalog/rzeczy.ts'
-import {chunkAt, distance} from '../../shared/geo.ts'
+import {chunkAt, distance, type Point} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {
   CAN_FILLS,
   carsAt,
   DOOR,
   farFrom,
+  fuelAt,
   FUELS,
   HOSE,
-  marginFor,
+  marketDay,
   MAX_AUTOS,
   PICK_MS,
   plateOf,
   resale,
   STOLEN_MS,
   THEFT_PAUSE_MS,
-  towPrice
+  towPrice,
+  TRADE_REACH,
+  tradeIn
 } from '../../shared/jazda.ts'
 import {type Game, refuse} from '../game.ts'
 import {bringBack, crewOf, dropAuto, finish, fleetOf, getIn, getOut, own, parkingNear, placeAuto, showAuto} from '../sim/auta.ts'
@@ -25,6 +28,7 @@ import {accuse} from '../sim/policja.ts'
 import {effectOf} from '../sim/skutki.ts'
 import {homeOf} from '../sim/wypadki.ts'
 import type {Auto, Building, Player} from '../types.ts'
+import {atSalon, settle} from './salony.ts'
 import {type Doer, int, needLevel, text} from './wejscie.ts'
 
 const autoOf = (g: Game, id: number): Auto => g.world.autos.get(id) ?? refuse('Nie ma takiego auta')
@@ -36,18 +40,27 @@ const needDoor = (p: Player, a: Auto): void => {
   if (distance(p.x, p.y, a.x, a.y) > DOOR + 0.5) refuse('Podejdź do auta')
 }
 
-function buy(g: Game, p: Player, shop: number, id: string, color: string): number {
-  const b = g.world.buildings.get(shop) ?? refuse('Nie ma takiego salonu')
-  const type = carsAt(b.type).find(a => a.id === id) ?? refuse('Tego tu nie sprzedają')
-  if (farFrom(buildingType(b.type), b, p.x, p.y) > 5) refuse('Podejdź do salonu')
+/** Własne auto, które można komuś oddać: nikt obcy nim nie jedzie, a policja go nie szuka */
+export function needSellable(g: Game, p: Player, id: number): Auto {
+  const a = mine(g, p, id)
+  if (a.stolen) refuse('Najpierw musi wrócić od złodzieja')
+  if (a.driver && p.auto !== a.id) refuse('Ktoś nim właśnie jedzie')
+  if (p.wanted) refuse('Najpierw załatw sprawę z policją')
+  return a
+}
+
+function buy(g: Game, p: Player, shop: number, id: string, color: string, trade: number | null): number {
+  const {b, type: salon} = atSalon(g, p, shop)
+  const type = carsAt(b.type, marketDay(b.id, g.time)).find(a => a.id === id) ?? refuse('Tego tu nie sprzedają')
   needLevel(p, type)
+  const old = trade === null ? null : needSellable(g, p, trade)
+  if (old && farFrom(salon, b, old.x, old.y) > TRADE_REACH) refuse('Stare auto musi stać przy salonie')
   const f = fleetOf(g)
-  if ((f.owned.get(p.id)?.size ?? 0) >= MAX_AUTOS) refuse(msg('Najwyżej {n} {n|auto|auta|aut}. Sprzedaj któreś.', {n: MAX_AUTOS}))
-  const spot = parkingNear(g, p.x, p.y, type.id) ?? refuse('Nie ma gdzie postawić auta')
-  const margin = marginFor(b, p.id)
-  g.charge(p, type.price * (1 + margin))
-  const seller = margin ? g.world.players.get(b.owner!) : undefined
-  if (seller) g.earn(seller, type.price * margin)
+  if ((f.owned.get(p.id)?.size ?? 0) - (old ? 1 : 0) >= MAX_AUTOS)
+    refuse(msg('Najwyżej {n} {n|auto|auta|aut}. Sprzedaj któreś.', {n: MAX_AUTOS}))
+  const spot = parkingNear(g, p.x, p.y, type.id, old) ?? refuse('Nie ma gdzie postawić auta')
+  settle(g, p, b, type.price, old ? tradeIn(autoType(old.type)) : 0)
+  if (old) dropAuto(g, old)
   const auto: Auto = {
     id: g.world.newId(),
     type: type.id,
@@ -56,8 +69,7 @@ function buy(g: Game, p: Player, shop: number, id: string, color: string): numbe
     owner: p.id,
     ...spot,
     v: 0,
-    // Handlarz też musi z czegoś żyć
-    fuel: 0.6,
+    fuel: fuelAt(b.type),
     driver: null,
     siren: false
   }
@@ -166,9 +178,13 @@ function tow(g: Game, p: Player, id: number): void {
   if (a.stolen) refuse('Auto jest skradzione. Samo wróci.')
   if (a.driver && p.auto !== a.id) refuse('Ktoś nim właśnie jedzie')
   if (!g.ready(p, 'laweta', 5000)) refuse('Laweta dopiero zawraca')
-  const to = towTo(g, a, autoType(a.type))
+  haul(g, a, towTo(g, a, autoType(a.type)), () => g.charge(p, towPrice(autoType(a.type))))
+}
+
+/** Stawia auto przy krawężniku najbliżej celu, razem z tymi, którzy w nim siedzą */
+export function haul(g: Game, a: Auto, to: Point, pay: () => void): void {
   const spot = parkingNear(g, to.x, to.y, a.type, a) ?? refuse('Nie ma gdzie odstawić auta')
-  g.charge(p, towPrice(autoType(a.type)))
+  pay()
   const crew = [...crewOf(g, a)]
   for (const q of crew) getOut(g, q)
   a.angle = spot.angle
@@ -237,10 +253,7 @@ export function stepPicks(g: Game): void {
 }
 
 function sell(g: Game, p: Player, id: number): void {
-  const a = mine(g, p, id)
-  if (a.stolen) refuse('Najpierw musi wrócić od złodzieja')
-  if (a.driver && p.auto !== a.id) refuse('Ktoś nim właśnie jedzie')
-  if (p.wanted) refuse('Najpierw załatw sprawę z policją')
+  const a = needSellable(g, p, id)
   const price = resale(autoType(a.type))
   dropAuto(g, a)
   g.earn(p, price)
@@ -251,7 +264,7 @@ function sell(g: Game, p: Player, id: number): void {
 export const doAutos: Doer = (g, p, a) => {
   switch (a.t) {
     case 'kup-auto':
-      return {ok: true, id: buy(g, p, int(a.shop), text(a.type), text(a.color))}
+      return {ok: true, id: buy(g, p, int(a.shop), text(a.type), text(a.color), a.trade === undefined ? null : int(a.trade))}
     case 'wsiadz-auto':
       board(g, p, int(a.auto))
       return {ok: true}

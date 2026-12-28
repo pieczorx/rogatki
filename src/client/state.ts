@@ -46,6 +46,8 @@ export type Panel =
   | {kind: 'auta'}
   /** Auta na sprzedaż: `id` to budynek salonu */
   | {kind: 'salon'; id: number}
+  /** Warsztat, lakiernia, przegląd albo myjnia */
+  | {kind: 'serwis'; id: number}
   /** `with` otwiera od razu rozmowę ze znajomym */
   | {kind: 'telefon'; with?: number}
   | {kind: 'plecak'}

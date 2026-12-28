@@ -280,13 +280,13 @@ export function pionowy(s: Shape, w: Wall, text: string, a: number, y: number, h
 
 // --- Graty z biednego podwórka ---
 
-/** Nierówny placek błota albo piasku */
-export function placek(s: Shape, x: number, z: number, r: number, color: string, seed = 1, y = 0.012): Shape {
+/** Nierówny placek błota albo piasku; `half` to połowa działki, za którą się nie wylewa */
+export function placek(s: Shape, x: number, z: number, r: number, color: string, seed = 1, y = 0.012, half = 0.49): Shape {
   const n = 8
   const at = (i: number): Vec => {
     const a = (i / n) * Math.PI * 2
     const k = r * (0.78 + ((hash(i % n, seed) & 255) / 255) * 0.36)
-    return [Math.max(-0.49, Math.min(0.49, x + Math.cos(a) * k)), y, Math.max(-0.49, Math.min(0.49, z - Math.sin(a) * k * 0.8))]
+    return [Math.max(-half, Math.min(half, x + Math.cos(a) * k)), y, Math.max(-half, Math.min(half, z - Math.sin(a) * k * 0.8))]
   }
   return s.as({season: 'odsniezany'}, q => {
     for (let i = 0; i < n; i++) q.tri([x, y, z], at(i), at(i + 1), color)

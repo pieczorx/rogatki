@@ -3,6 +3,7 @@ import {Shape} from '../kit.ts'
 import {kolo} from './kolo.ts'
 import {type Auto, type Detal, type Projekt, zbuduj, zgas} from './nadwozie.ts'
 import {PRAD} from './prad.ts'
+import {ROBOCZE} from './robocze.ts'
 import {SPORTOWE} from './sportowe.ts'
 import {SWOJSKIE} from './swojskie.ts'
 import {TERENOWE} from './terenowe.ts'
@@ -17,7 +18,8 @@ export const PROJEKTY: Readonly<Record<string, Projekt>> = {
   ...SPORTOWE,
   ...PRAD,
   ...UZYTKOWE,
-  ...ULICZNE
+  ...ULICZNE,
+  ...ROBOCZE
 }
 
 const made = new Map<string, Auto>()
@@ -62,13 +64,13 @@ const plain = (id: string): Auto => auto(id, autoType(id).colors[0]!, 2)
 export const wheelSpots = (id: string): readonly WheelSpot[] => plain(id).spots()
 
 const wheels = new Map<string, Shape>()
-/** Jedno koło o osi Z, licem w +Z; na lewą stronę obraca się je o 180° wokół pionu */
+/** Koło tylnej osi o osi Z, licem w +Z; na lewą stronę obraca się je o 180° wokół pionu, a na inne osie skaluje do ich `r` */
 export function wheelModel(id: string): Shape {
   let s = wheels.get(id)
   if (!s) {
-    const {r, k, spots} = {r: plain(id).r, k: PROJEKTY[id]!.k, spots: wheelSpots(id)}
+    const {r, wide} = wheelSpots(id)[0]!
     wheels.set(id, (s = new Shape()))
-    kolo(s, r, spots[0]!.wide, k.felga, 0)
+    kolo(s, r, wide, PROJEKTY[id]!.k.felga, 0)
   }
   return s
 }

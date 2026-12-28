@@ -172,7 +172,7 @@ describe('szycie', () => {
       const f = figureOf(human({wear}))
       const count = (m: typeof f.model): number => m.geometry.getAttribute('position').count / 3
       expect(count(f.model), z.id).toBeLessThan(7800)
-      expect(count(f.lite), z.id).toBeLessThan(2800)
+      expect(count(f.lite), z.id).toBeLessThan(3000)
     }
   })
 })

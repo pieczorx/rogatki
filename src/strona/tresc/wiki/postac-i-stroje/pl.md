@@ -41,8 +41,9 @@ Nie. Korona z puszki po szprotkach daje dokładnie tyle, co brak korony, tylko w
 | Składak               | 900 zł  | 40% szybciej                  |
 | Sanki z silnikiem     | 1400 zł | 50% szybciej, tylko śnieg     |
 | Traktorek ogrodowy    | 1800 zł | 15% szybciej, zbiera z daleka |
+| Skuter „Wespa”        | 8800 zł | 70% szybciej na drodze        |
 
-Osobiste pojazdy sprzedaje każda stacja, a także sklep sportowy. Składak da się też złowić na [wędkę](@wiki/wedkowanie), jeśli ma się cierpliwość albo pecha.
+To tylko początek listy: osobistych pojazdów jest dziewiętnaście, od rolek po motocykl. Sprzedają je salony, a nie stacja. W pierwszej wsi stoi szopa z wielkim kołem na dachu, większy wybór ma Salon Dwa Koła Wystarczą, sanki sprzedaje Zaspa i Synowie, a traktorek Dżon Dir i Szwagier. Klawisz H pokazuje, co już masz, i prowadzi strzałką do najbliższego salonu. Na każdym można się najpierw przejechać za darmo. Składak da się też złowić na [wędkę](@wiki/wedkowanie), jeśli ma się cierpliwość albo pecha.
 
 ## Co temu komuś lata wokół głowy?
 

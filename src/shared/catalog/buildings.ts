@@ -79,6 +79,10 @@ export interface BuildingType {
   rate?: number
   /** Musi stać najwyżej tyle pól od jeziora albo morza */
   nearWater?: number
+  /** Do `nearWater` wystarczy rzeka */
+  river?: true
+  /** Pomost: pierwszy rząd od frontu dotyka brzegu, a reszta stoi w wodzie. Reguła w `shared/brzeg.ts`. */
+  onWater?: true
   /** Pola `.` to deski, po których się chodzi */
   deck?: true
   /** Stawia się tylko na złożu */
@@ -250,7 +254,7 @@ const LIST: readonly BuildingType[] = [
     id: 'myjnia',
     name: 'Myjnia',
     group: 'uslugi',
-    shelf: 'handel',
+    shelf: 'motoryzacja',
     size: 1,
     price: 1100,
     level: 3,
@@ -262,7 +266,7 @@ const LIST: readonly BuildingType[] = [
     id: 'stacjapaliw',
     name: 'Stacja paliw',
     group: 'uslugi',
-    shelf: 'handel',
+    shelf: 'motoryzacja',
     size: 2,
     price: 2600,
     level: 3,
