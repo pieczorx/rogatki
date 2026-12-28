@@ -26,6 +26,7 @@ import {
   topAt
 } from '../src/shared/jazda.ts'
 import {sequence} from '../src/shared/random.ts'
+import {Terrain} from '../src/shared/worldgen.ts'
 import {TestGame} from './pomoc.ts'
 
 const CAR = 'maluch'
@@ -164,6 +165,26 @@ describe('jazda', () => {
     go(2, {brake: 1})
     expect(r.v).toBeLessThan(0)
     expect(r.v).toBeGreaterThan(-3)
+  })
+
+  it('z mostu nie spada się bokiem, ale z brzegu do wody wjechać można', () => {
+    // Rzeka od x = 100, a przez nią most wzdłuż y = 100
+    const view = {
+      kind: (x: number) => (x >= 100 ? Terrain.RIVER : Terrain.GRASS),
+      road: (_x: number, y: number) => (y === 100 ? 0b1000100 : 0),
+      blocked: () => false,
+      bridge: (x: number, y: number) => (x >= 100 && y === 100 ? {type: {carries: ['auto'], speed: 1}} : undefined),
+      surface: () => 4
+    } as never
+    const go = (r: Rig, wheel: number): boolean => {
+      let wet = false
+      for (let i = 0; i < 240; i++) wet ||= roll(r, {gas: 1, brake: 0, wheel, hand: false}, maluch, view, 1 / 60).water
+      return wet
+    }
+    const onBridge: Rig = {x: 103.5, y: 100.5, angle: 0.7, v: 4, side: 0, wheel: 0}
+    expect(go(onBridge, 0.2)).toBe(false)
+    expect(Math.floor(onBridge.y)).toBe(100)
+    expect(go({x: 98.5, y: 104.5, angle: 0, v: 2, side: 0, wheel: 0}, 0)).toBe(true)
   })
 
   it('spala tyle, ile obiecuje zasięg, a ostra jazda więcej', () => {
@@ -563,6 +584,22 @@ describe('policja', () => {
     // Po robocie radiowóz odjeżdża i znika
     g.run(30)
     expect(g.world.autos.has(car.id)).toBe(false)
+  })
+
+  it('radiowozy stają wokół ściganego, a nie jeden na drugim', () => {
+    const {g, p, road} = start()
+    const a = put(g, p.id, road)
+    seat(g, p, a)
+    accuse(g.game, p, 'kradziez')
+    const chase = chasesOf(g.game).get(p.id)!
+    chase.fate = {seconds: 90, escapes: false}
+    // Zmierzona prędkość nie spada, więc nikt go nie zatrzyma
+    g.run(45, () => {
+      fleetOf(g.game).wheels.get(a.id)!.pace = 3
+    })
+    expect(chase.cars.length).toBeGreaterThan(2)
+    for (const [i, one] of chase.cars.entries())
+      for (const other of chase.cars.slice(i + 1)) expect(Math.hypot(one.x - other.x, one.y - other.y)).toBeGreaterThan(0.3)
   })
 
   it('potrącenie: pieszy budzi się u siebie, a kierowca ma kłopot', () => {

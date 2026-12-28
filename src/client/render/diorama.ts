@@ -1,4 +1,5 @@
 import type {Scene} from 'three'
+import {Flota} from './auta/flota.ts'
 import {Clouds} from './clouds.ts'
 import {Crossings, type Cue} from './crossings.ts'
 import {Far} from './far.ts'
@@ -57,6 +58,7 @@ export class Diorama {
   readonly trains: Trains
   readonly crossings: Crossings
   readonly traffic: Traffic
+  readonly flota: Flota
   readonly wildlife: Wildlife
   readonly finds: Finds
   readonly signs: Signs
@@ -77,6 +79,7 @@ export class Diorama {
     this.traffic = new Traffic(scene)
     this.traffic.closed = (x, y) => this.crossings.closed(x, y)
     this.traffic.rise = (x, z) => this.crossings.rise(x, z)
+    this.flota = new Flota(scene, this.puffs)
     this.wildlife = new Wildlife(scene)
     this.finds = new Finds(scene)
     this.signs = new Signs(scene)
@@ -98,6 +101,7 @@ export class Diorama {
     safely('pociągi', () => this.trains.update(dt, x, y, grow, f.riding))
     safely('przejazdy', () => this.crossings.update(dt, x, y, this.people.self, grow))
     safely('auta', () => this.traffic.update(f))
+    safely('flota', () => this.flota.update(f))
     safely('ludzie', () => this.people.update(dt, stage.turned, x, y, grow))
     safely('zwierzęta', () => this.wildlife.update(f))
     safely('znaleziska', () => this.finds.update(f))

@@ -1,0 +1,272 @@
+<script setup lang="ts">
+import {computed, onBeforeUnmount, ref, watch} from 'vue'
+import {PICK_MS} from '../../shared/jazda.ts'
+import type {Crime} from '../../shared/protocol.ts'
+import {serverNow, ui, wheel} from '../state.ts'
+import Ikona from './Ikona.vue'
+import {ile, kwota} from './slowa.ts'
+
+/** Pościg: za co, ile radiowozów i jak blisko. Potem mandat albo dwa procent szczęścia. */
+const ZA_CO: Record<Crime, string> = {
+  predkosc: 'Za prędkość',
+  kradziez: 'Za kradzież auta',
+  potracenie: 'Za potrącenie',
+  ucieczka: 'Za ucieczkę'
+}
+/** Od tylu pól pasek zaczyna się wypełniać */
+const DALEKO = 26
+
+const pogon = computed(() => ui.me?.wanted ?? null)
+const blisko = computed(() => (wheel.near === null ? 0 : Math.max(0.04, 1 - Math.max(0, wheel.near - 1) / DALEKO)))
+const slowami = computed(() =>
+  wheel.near === null ? 'Jeszcze ich nie widać' : wheel.near < 3 ? 'Siedzą na zderzaku' : `${wheel.near * 10} m za tobą`
+)
+
+const teraz = ref(serverNow())
+let zegar = 0
+watch(
+  pogon,
+  p => {
+    clearInterval(zegar)
+    teraz.value = serverNow()
+    if (p) zegar = window.setInterval(() => (teraz.value = serverNow()), 500)
+  },
+  {immediate: true}
+)
+onBeforeUnmount(() => clearInterval(zegar))
+const trwa = computed(() => {
+  const s = Math.max(0, Math.floor((teraz.value - (pogon.value?.since ?? teraz.value)) / 1000))
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+})
+</script>
+
+<template>
+  <div class="poscig" role="status" aria-live="polite">
+    <Transition name="spad" mode="out-in">
+      <div v-if="wheel.verdict" :key="`w${wheel.verdict.id}`" class="wyrok" :class="{ucieczka: wheel.verdict.escaped}">
+        <template v-if="wheel.verdict.escaped">
+          <b>I tyle cię widzieli</b>
+          <span>Udaje się to dwóm osobom na sto</span>
+        </template>
+        <template v-else>
+          <span>{{ wheel.verdict.radar ? 'Fotoradar. Ładne zdjęcie.' : ZA_CO[wheel.verdict.crime] }}</span>
+          <b class="liczba">{{ wheel.verdict.amount ? `Mandat ${kwota(wheel.verdict.amount)}` : 'Pouczenie' }}</b>
+        </template>
+      </div>
+
+      <div v-else-if="pogon" key="pogon" class="pogon szklo" :class="{tuz: blisko > 0.8}">
+        <span class="kogut" aria-hidden="true"><i /><i /></span>
+        <div class="tresc">
+          <span class="gora"><b>{{ ZA_CO[pogon.crime] }}</b> <span class="liczba">{{ trwa }}</span></span>
+          <span class="miara"><i :style="{width: `${blisko * 100}%`}" /></span>
+          <span class="dol"
+            ><span class="liczba">{{ slowami }}</span>
+            <span class="auta" :aria-label="ile(pogon.cars, 'radiowóz', 'radiowozy', 'radiowozów')">
+              <Ikona v-for="n in Math.max(1, pogon.cars)" :key="n" znak="auto" /></span
+          ></span>
+        </div>
+      </div>
+
+      <div v-else-if="wheel.pick !== null" key="zamek" class="zamek szklo">
+        <Ikona znak="klodka" />
+        <div class="tresc">
+          <b>Zamek puszcza. Nie odchodź.</b>
+          <span class="miara"><i class="otwiera" :style="{animationDuration: `${PICK_MS}ms`}" /></span>
+        </div>
+      </div>
+    </Transition>
+  </div>
+</template>
+
+<style scoped>
+.poscig {
+  position: absolute;
+  z-index: 2;
+  top: var(--gora);
+  left: calc(var(--wolne) / 2);
+  display: grid;
+  justify-items: center;
+  width: max-content;
+  max-width: calc(var(--wolne) - 24px);
+  translate: -50%;
+}
+
+.pogon,
+.zamek {
+  --faza: 12px;
+  --ikona: 30px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 348px;
+  padding: 10px 18px 11px 12px;
+}
+
+.tresc {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+}
+
+.gora,
+.dol {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font: 700 18px/1 var(--napis);
+}
+
+.gora b,
+.zamek b {
+  font: 800 25px/1 var(--napis);
+}
+
+.auta {
+  --ikona: 20px;
+  display: flex;
+  gap: 4px;
+  color: #a9c4ff;
+}
+
+.miara {
+  height: 13px;
+  background: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.17) 0 9px, transparent 9px 12px);
+}
+
+.miara i {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, var(--zolty) 0 9px, transparent 9px 12px);
+  transition: width 0.4s linear;
+}
+
+.tuz .miara i {
+  background: repeating-linear-gradient(90deg, #ff6f55 0 9px, transparent 9px 12px);
+}
+
+.miara .otwiera {
+  animation: otwieraj linear both;
+}
+
+@keyframes otwieraj {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+/* Kogut z dachu radiowozu, w tym samym rytmie co w świecie */
+.kogut {
+  display: flex;
+  flex: none;
+  gap: 3px;
+}
+
+.kogut i {
+  width: 21px;
+  height: 46px;
+  border-radius: 6px;
+  corner-shape: bevel;
+  background: #ff3b28;
+  animation: kogut 0.26s steps(2, jump-none) infinite alternate;
+}
+
+.kogut i + i {
+  background: #3f7dff;
+  animation-delay: -0.26s;
+}
+
+@keyframes kogut {
+  from {
+    opacity: 0.22;
+  }
+  to {
+    box-shadow: 0 0 18px 3px rgb(255 255 255 / 0.35);
+  }
+}
+
+/* Mandat wygląda jak mandat: żółty świstek wsunięty za wycieraczkę */
+.wyrok {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding: 14px 30px 16px;
+  border-radius: 12px;
+  corner-shape: bevel;
+  background:
+    var(--scianki) center / 100% 100%,
+    var(--zolty);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.5),
+    0 5px 0 var(--zolty-c),
+    var(--cien);
+  color: var(--druk);
+  font: 700 20px/1 var(--napis);
+  rotate: -1.6deg;
+}
+
+.wyrok b {
+  font: 850 44px/0.95 var(--napis);
+}
+
+.ucieczka {
+  background:
+    var(--scianki) center / 100% 100%,
+    var(--zielen);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.4),
+    0 5px 0 var(--zielen-c),
+    var(--cien);
+  color: #fff;
+}
+
+.spad-enter-active {
+  transition:
+    translate 0.5s var(--sprezyna),
+    opacity 0.15s;
+}
+
+.spad-leave-active {
+  transition:
+    translate 0.2s ease-in,
+    opacity 0.2s;
+}
+
+.spad-enter-from,
+.spad-leave-to {
+  translate: 0 -70px;
+  opacity: 0;
+}
+
+/* Na telefonie u góry stoją pieniądze i mapka, więc pościg idzie pod nie */
+.ciasno .poscig {
+  top: calc(var(--gora) + 206px);
+  left: var(--lewo);
+  justify-items: start;
+  max-width: calc(100vw - var(--lewo) - var(--prawo));
+  translate: none;
+}
+
+.ciasno .pogon,
+.ciasno .zamek {
+  width: min(316px, 80vw);
+}
+
+.ciasno .wyrok b {
+  font-size: 34px;
+}
+
+.lezy .poscig {
+  top: var(--gora);
+  left: 50%;
+  translate: -50%;
+}
+
+.ciasno.panel .poscig {
+  visibility: hidden;
+}
+</style>

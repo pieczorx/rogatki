@@ -1,6 +1,7 @@
 import type {Scene} from 'three'
 import type {Point} from '../../shared/geo.ts'
 import type {Effect} from '../../shared/protocol.ts'
+import type {Seat} from '../eyes.ts'
 import type {Diorama, Frame} from '../render/diorama.ts'
 import type {People} from '../render/people.ts'
 import type {Prompt} from '../state.ts'
@@ -34,6 +35,8 @@ export interface Cecha {
   select?(at: Point): boolean
   /** Przejmuje sterowanie (kierownica); true = postać nie idzie sama. `turned` to obrót kamery. */
   move?(dt: number, move: Ruch, turned: number): boolean
+  /** Miejsce na głowę, gdy część posadziła w czymś gracza; `v` wysuwa obraz przed maskę */
+  seat?(): (Seat & {v: number}) | null
 }
 
 export type NowaCecha = (m: Miejsce) => Cecha

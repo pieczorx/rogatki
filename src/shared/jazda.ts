@@ -96,11 +96,16 @@ const SPIN = 3.4
 
 const towards = (from: number, to: number, by: number): number => (from < to ? Math.min(to, from + by) : Math.max(to, from - by))
 
-const fits = (view: DriveView, x: number, y: number): boolean =>
-  footing(view, x - AUTO_RADIUS, y) !== 'stop' &&
-  footing(view, x + AUTO_RADIUS, y) !== 'stop' &&
-  footing(view, x, y - AUTO_RADIUS) !== 'stop' &&
-  footing(view, x, y + AUTO_RADIUS) !== 'stop'
+const fits = (view: DriveView, x: number, y: number, rails: boolean): boolean => {
+  const open = (px: number, py: number): boolean => {
+    const on = footing(view, px, py)
+    return on === 'jedzie' || (on === 'woda' && !rails)
+  }
+  return open(x - AUTO_RADIUS, y) && open(x + AUTO_RADIUS, y) && open(x, y - AUTO_RADIUS) && open(x, y + AUTO_RADIUS)
+}
+
+/** Czy auto odepchnięte w to miejsce ma się na czym zatrzymać: balustrada mostu trzyma, a ściana nie wpuszcza */
+export const shoveable = (view: DriveView, x: number, y: number): boolean => fits(view, x, y, true)
 
 /** Jedna klatka jazdy; zmienia `r` */
 export function roll(r: Rig, p: Pedals, type: AutoType, view: DriveView, dt: number, empty = false): Rolled {
@@ -135,9 +140,15 @@ export function roll(r: Rig, p: Pedals, type: AutoType, view: DriveView, dt: num
   const dy = (fy * r.v + fx * r.side) * dt
   const out: Rolled = {moved: 0, hit: 0, water: false, skid: Math.abs(r.side) > 0.9 || (p.brake > 0.8 && r.v > 5)}
   const [x, y] = [r.x, r.y]
+  // Z brzegu wjeżdża się do wody samemu, ale z mostu nie, bo ma balustradę
+  const rails = isWater(view.kind(Math.floor(x), Math.floor(y)))
   // Ktoś mógł postawić dom na aucie: wtedy wolno wyjechać w każdą stronę
-  const free = !fits(view, x, y)
-  const ok = (nx: number, ny: number): boolean => fits(view, nx, ny) || (free && footing(view, nx, ny) !== 'stop')
+  const free = !fits(view, x, y, rails)
+  const ok = (nx: number, ny: number): boolean => {
+    if (fits(view, nx, ny, rails)) return true
+    const on = free ? footing(view, nx, ny) : 'stop'
+    return on === 'jedzie' || (on === 'woda' && !rails)
+  }
   if (ok(x + dx, y + dy)) {
     r.x += dx
     r.y += dy
@@ -211,7 +222,8 @@ export function carsAt(building: string): (AutoType & {price: number})[] {
 }
 
 export const resale = (type: AutoType): number => Math.round((type.price ?? 0) * 0.5)
-export const towPrice = (far: number): number => Math.round(Math.min(600, 40 + far * 0.6))
+/** Bez względu na odległość, żeby cenę dało się pokazać przed wezwaniem */
+export const towPrice = (type: AutoType): number => Math.round(Math.min(600, 50 + (type.price ?? 0) * 0.02))
 
 /** Od środka auta do ściany budynku; 0 = auto stoi pod jego dachem */
 export function farFrom(type: BuildingType, b: {x: number; y: number; turn?: number}, px: number, py: number): number {

@@ -1,11 +1,125 @@
 <script setup lang="ts">
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue'
+import {autoType} from '../../../shared/catalog/auta.ts'
+import {ITEMS} from '../../../shared/catalog/rzeczy.ts'
+import {DOOR, FUELS, resale, towPrice} from '../../../shared/jazda.ts'
+import type {AutoInfo} from '../../../shared/protocol.ts'
+import {autoModel} from '../../render/auta/index.ts'
+import {act, openPanel, ui} from '../../state.ts'
+import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
+import Bilet from '../Bilet.vue'
+import {gdzieAuto, kierowca} from '../garaz.ts'
+import Ikona from '../Ikona.vue'
+import Obraz from '../Obraz.vue'
+import Pasek from '../Pasek.vue'
+import Pewne from '../Pewne.vue'
+import Rejestracja from '../Rejestracja.vue'
+import {kwota, liczba} from '../slowa.ts'
 
-defineProps<{id: number}>()
+const props = defineProps<{id: number}>()
+
+/** Auta z okolicy zna przeglądarka, a o swoje z drugiego końca kraju trzeba zapytać serwer */
+const info = shallowRef<AutoInfo | null>(null)
+const tyk = ref(0)
+async function odswiez(): Promise<void> {
+  const blisko = world.autos.get(props.id)?.info
+  info.value = blisko ?? (await act({t: 'auta'}))?.autos?.find(a => a.id === props.id) ?? null
+  tyk.value++
+}
+let zegar = 0
+onMounted(() => {
+  void odswiez()
+  zegar = window.setInterval(odswiez, 1000)
+})
+onBeforeUnmount(() => clearInterval(zegar))
+
+const typ = computed(() => (info.value ? autoType(info.value.type) : null))
+const moje = computed(() => info.value?.owner === ui.me?.id)
+const gdzie = computed(() => (void tyk.value, info.value ? gdzieAuto(info.value) : null))
+const zajete = computed(() => (info.value ? kierowca(info.value) : null))
+const siedze = computed(() => ui.me?.auto === props.id)
+const paliwo = computed(() => (typ.value ? FUELS[typ.value.fuel] : null))
+const zapas = computed(() => (paliwo.value ? (ui.me?.items[paliwo.value.can] ?? 0) : 0))
+const przyDrzwiach = computed(() => (gdzie.value?.far ?? 99) <= DOOR)
+
+async function wsiadz(): Promise<void> {
+  if (await act({t: 'wsiadz-auto', auto: props.id})) openPanel(null)
+}
+async function sprzedaj(): Promise<void> {
+  if (await act({t: 'sprzedaj-auto', auto: props.id})) openPanel(null)
+}
+const laweta = async (): Promise<void> => void ((await act({t: 'laweta', auto: props.id})) && odswiez())
+const dolej = async (): Promise<void> => void ((await act({t: 'uzyj', item: paliwo.value!.can})) && odswiez())
 </script>
 
 <template>
-  <Arkusz tytul="Auto">
-    <p>Kluczyki w stacyjce.</p>
+  <Arkusz v-if="info && typ && paliwo" :tytul="typ.name" :podtytul="moje ? typ.joke : `Właściciel: ${info.ownerName}`">
+    <template #gora>
+      <div class="niebo">
+        <Obraz
+          :klucz="`auto|${info.type}|${info.color}`"
+          :ksztalt="() => autoModel(info!.type, info!.color)"
+          :szer="270"
+          :wys="130"
+          widok="skos"
+          :opis="typ.name"
+        />
+        <Rejestracja :numer="info.plate" />
+      </div>
+    </template>
+
+    <section class="sekcja">
+      <Pasek :nazwa="paliwo.name" :ile="info.fuel" :maks="1" :napis="info.fuel ? `${liczba((info.fuel * typ.range) / 100)} km` : 'pusto'" />
+      <p class="gdzie">
+        <Ikona v-if="!siedze && gdzie" znak="strzalka" :style="{rotate: `${gdzie.kat}deg`}" />
+        {{ zajete ?? gdzie?.napis }}
+      </p>
+      <div v-if="moje && !siedze" class="rzad">
+        <button v-if="przyDrzwiach && !zajete" type="button" class="guzik pelny" data-start @click="wsiadz">
+          <Ikona znak="auto" /> Wsiądź
+        </button>
+        <button v-if="zapas && przyDrzwiach && info.fuel < 0.99" type="button" class="guzik" @click="dolej">
+          <Ikona znak="plus" /> {{ ITEMS.get(paliwo.can)?.name }} ({{ zapas }})
+        </button>
+      </div>
+    </section>
+
+    <section v-if="moje" class="sekcja">
+      <Bilet
+        :opis="info.fuel > 0.08 ? 'Laweta pod dom' : 'Laweta na stację'"
+        :cena="towPrice(typ)"
+        :powod="ui.me?.wanted ? 'nie w trakcie pościgu' : zajete && !siedze ? 'ktoś nim jeździ' : undefined"
+        @kup="laweta"
+      />
+    </section>
+
+    <template v-if="moje" #dol>
+      <Pewne
+        ikona="kosz"
+        :opis="`Sprzedaj za ${kwota(resale(typ))}`"
+        pytanie="Na pewno sprzedać?"
+        :disabled="!!zajete && !siedze"
+        @tak="sprzedaj"
+      />
+    </template>
   </Arkusz>
 </template>
+
+<style scoped>
+.niebo {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 14px 12px 12px;
+}
+
+.gdzie {
+  --ikona: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 10px;
+  font: 720 21px/1 var(--napis);
+}
+</style>

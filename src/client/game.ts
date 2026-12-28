@@ -26,7 +26,7 @@ import type {Puffs} from './render/puffs.ts'
 import {hourAt, Stage} from './render/stage.ts'
 import type {Trains} from './render/trains.ts'
 import {Sounds} from './sounds.ts'
-import {act, actions, type BuildTool, openPanel, type Prompt, serverNow, toast, ui, useTool} from './state.ts'
+import {act, actions, type BuildTool, openPanel, type Prompt, serverNow, toast, ui, useTool, wheel} from './state.ts'
 import {stepBy, Stroll} from './walk.ts'
 import {world} from './world.ts'
 
@@ -242,13 +242,22 @@ export class Play {
       this.#eyes.behind = behind
       return
     }
-    if (inside) this.#eyes.enter(this.#stage.turned, ui.me?.riding != null, behind)
+    if (inside) this.#eyes.enter(this.#stage.turned, ui.me?.riding != null || ui.me?.auto != null, behind)
     else {
       // Kamera z góry staje za plecami, więc kierunki się nie zmieniają
       this.#stage.yaw += shortest(this.#stage.yaw, this.#stage.turned)
       this.#eyes.leave()
     }
     this.#controls.inside(inside)
+  }
+
+  /** Miejsce w czymś, co prowadzi któraś z nowych części, na przykład w aucie */
+  #ownSeat(): ReturnType<NonNullable<Cecha['seat']>> {
+    for (const c of this.#cechy) {
+      const seat = c.seat?.()
+      if (seat) return seat
+    }
+    return null
   }
 
   /** Fotel maszynisty albo miejsce przy oknie */
@@ -467,7 +476,7 @@ export class Play {
       return
     }
     if (ui.panel) openPanel(null)
-    if (ui.me?.riding != null) return
+    if (ui.me?.riding != null || ui.me?.auto != null) return
     this.#look = null
     if (this.#stroll.start(this.#self, at))
       this.#puffs.add(at.x, world.ground(at.x, at.y) + 0.12, at.y, {color: '#ffffff', size: 0.34, grow: 0.3, life: 0.45, vy: 0.2})
@@ -549,7 +558,7 @@ export class Play {
       if (this.#build.ready && mode !== 'mysz') add('buduj', 'buduj', this.#build.offer, () => void this.#build.confirm())
       return out
     }
-    if (me.auto !== null) return fun
+    if (me.auto !== null) return fun.toSorted((a, b) => urgency(a) - urgency(b))
     if (me.riding !== null) {
       const drive = ui.drive
       const stuck = this.#crossings.stuckNear(x, y, hornRange(world.moving.get(me.riding)?.motion.v ?? 0))
@@ -743,6 +752,11 @@ export class Play {
           y += Math.sin(spot.angle) * train.motion.v * 0.55
         }
       }
+      const seat = this.#look ? null : this.#ownSeat()
+      if (seat) {
+        x += Math.cos(seat.angle) * seat.v * 0.45
+        y += Math.sin(seat.angle) * seat.v * 0.45
+      }
       if (ui.tool && this.#pointer.inside && this.#controls.mode === 'mysz') this.#hover(this.#pointer.x, this.#pointer.y)
     }
     const front = ui.drive ? this.#trains.spot(ui.drive.train) : null
@@ -766,7 +780,7 @@ export class Play {
       this.#stage.eyes = null
       return
     }
-    const eyes = this.#eyes.look(dt, this.#self, riding === null ? null : this.#seat(riding), CALM.matches)
+    const eyes = this.#eyes.look(dt, this.#self, riding === null ? this.#ownSeat() : this.#seat(riding), CALM.matches)
     this.#stage.eyes = eyes
     this.#stage.cave = underRock(eyes.x, eyes.z) ? 1 : 0
   }
@@ -797,7 +811,7 @@ export class Play {
         : 0
       ui.prompts = prompts
     }
-    pad.spusty(ui.drive ? 'obrot' : 'brak')
+    pad.spusty(ui.drive || wheel.auto ? 'obrot' : 'brak')
   }
 
   /** Gdy karta graficzna nie wyrabia, gra sama schodzi z jakości, po trochu; wybór gracza ma pierwszeństwo */

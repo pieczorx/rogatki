@@ -227,6 +227,8 @@ interface Fleet {
 export class Traffic {
   readonly #scene: Scene
   readonly #cars: Car[] = []
+  /** Auta z tła, żeby gracz za kierownicą nie przenikał przez nie jak duch */
+  readonly cars: readonly Readonly<Pick<Car, 'px' | 'pz'>>[] = this.#cars
   readonly #fleets: (Fleet | undefined)[] = []
   readonly #dots: Dots
   readonly #signals: Dots
@@ -538,6 +540,12 @@ export class Traffic {
       const ahead = dx * c + dz * n
       if (ahead < 0 || ahead > 1.6 || Math.abs(dz * c - dx * n) > 0.24 || w.info.riding !== null) continue
       best = Math.min(best, ahead - car.size.front - 0.22)
+    }
+    for (const a of world.autos.values()) {
+      const [dx, dz] = [a.x - car.px, a.y - car.pz]
+      const ahead = dx * c + dz * n
+      // Zaparkowane przy krawężniku nikomu nie przeszkadza, dlatego pas jest wąski
+      if (ahead > 0 && ahead < 1.8 && Math.abs(dz * c - dx * n) < 0.17) best = Math.min(best, ahead - car.size.front - 0.36)
     }
     return best
   }

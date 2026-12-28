@@ -7,6 +7,7 @@ import Drogi from './Drogi.vue'
 import Dzialka from './Dzialka.vue'
 import Kram from './Kram.vue'
 import Mosty from './Mosty.vue'
+import Salon from './Salon.vue'
 import Telefon from './Telefon.vue'
 
 /** Panele ziemi, sklepów, aut i telefonu, do rozpakowania w PANELE w Interfejs.vue */
@@ -16,6 +17,7 @@ export const PANELE_NOWE = {
   kram: Kram,
   auto: Auto,
   auta: Auta,
+  salon: Salon,
   telefon: Telefon,
   drogi: Drogi,
   mosty: Mosty

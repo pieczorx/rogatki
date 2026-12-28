@@ -163,7 +163,7 @@ function tow(g: Game, p: Player, id: number): void {
   if (!g.ready(p, 'laweta', 5000)) refuse('Laweta dopiero zawraca')
   const to = towTo(g, a, autoType(a.type))
   const spot = parkingNear(g, to.x, to.y, a) ?? refuse('Nie ma gdzie odstawić auta')
-  g.charge(p, towPrice(distance(a.x, a.y, spot.x, spot.y)))
+  g.charge(p, towPrice(autoType(a.type)))
   const crew = [...crewOf(g, a)]
   for (const q of crew) getOut(g, q)
   a.angle = spot.angle

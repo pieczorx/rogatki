@@ -59,7 +59,19 @@ export interface Trip {
   done: ((a: Auto) => void) | null
   /** Kogo ściga radiowóz */
   quarry: Player | null
+  /** Które miejsce wokół ściganego jest jego, żeby radiowozy nie wjeżdżały jeden w drugi */
+  slot: number
+  /** Koniec zabawy: zajeżdża drogę */
+  cutOff: boolean
 }
+
+/** Miejsca radiowozów: wzdłuż i w bok od ściganego */
+const SLOTS: readonly (readonly [number, number])[] = [
+  [-0.75, 0],
+  [-0.6, 0.45],
+  [-0.6, -0.45],
+  [-1.4, 0.1]
+]
 
 export interface Pump {
   auto: Auto
@@ -130,7 +142,7 @@ export function placeAuto(g: Game, a: Auto, x: number, y: number): void {
 
 export function dropAuto(g: Game, a: Auto): void {
   const f = fleetOf(g)
-  for (const p of [...(f.crew.get(a.id) ?? [])]) getOut(g, p)
+  for (const p of f.crew.get(a.id) ?? []) getOut(g, p)
   f.trips.delete(a.id)
   f.street.delete(a.id)
   f.stolen.delete(a)
@@ -362,27 +374,39 @@ function rollTrip(g: Game, a: Auto, t: Trip, dt: number): void {
   const near = q ? Math.hypot(q.x - a.x, q.y - a.y) : Infinity
   // Z bliska radiowóz jedzie prosto na zderzak, a nie po pasie
   const direct = q !== null && near < 7 && clearWay(g.world, a, q)
+  const ahead = q === null ? 0 : (g.world.autos.get(q.auto ?? -1)?.angle ?? 0)
   let goal: Point | null = null
-  if (direct) goal = near > 0.75 ? q : null
-  else {
+  if (direct) {
+    const [along, side] = t.cutOff && t.slot === 0 ? [0.8, 0] : SLOTS[t.slot % SLOTS.length]!
+    const spot = {
+      x: q.x + Math.cos(ahead) * along - Math.sin(ahead) * side,
+      y: q.y + Math.sin(ahead) * along + Math.cos(ahead) * side
+    }
+    if (clearWay(g.world, a, spot)) goal = Math.hypot(spot.x - a.x, spot.y - a.y) > 0.08 ? spot : null
+    else goal = near > 0.75 ? q : null
+  } else {
     while (t.i < t.path.length && Math.hypot(lane(t).x - a.x, lane(t).y - a.y) < Math.max(0.16, a.v * dt)) t.i++
     if (t.i < t.path.length) goal = lane(t)
   }
   if (!goal) {
-    a.v = 0
+    // Radiowóz na swoim miejscu trzyma tempo ściganego, inaczej co chwilę ruszałby od zera
+    a.v = q ? Math.abs(g.world.autos.get(q.auto ?? -1)?.v ?? 0) : 0
     g.autosMoved.add(a)
     if (!q && t.state === 'jedzie') arrive(g, a, t)
     return
   }
   const way = Math.atan2(goal.y - a.y, goal.x - a.x)
-  const off = Math.abs(bend(a.angle, way))
+  const left = Math.hypot(goal.x - a.x, goal.y - a.y)
+  // Na swoim miejscu radiowóz jedzie równo ze ściganym, zamiast kręcić nosem za każdym jego ruchem
+  const face = direct && left < 0.6 ? ahead : way
+  const off = Math.abs(bend(a.angle, face))
   const pace = paceAt(g.world, a.x, a.y)
   // Kurier zna przepisy, a radiowóz ma je w bagażniku
   const most = q ? t.speed : Math.min(topAt(autoType(a.type), pace), pace.limit)
   const want = off > 0.5 ? Math.min(most, q ? 5 : 1.8) : most
   a.v += clamp(want - a.v, -9 * dt, autoType(a.type).acc * dt)
-  a.angle += bend(a.angle, way) * Math.min(1, dt * (q ? 9 : 7))
-  const step = Math.min(a.v * dt, Math.hypot(goal.x - a.x, goal.y - a.y))
+  a.angle += bend(a.angle, face) * Math.min(1, dt * (q ? 9 : 7))
+  const step = Math.min(a.v * dt, left)
   const [ox, oy] = [a.x, a.y]
   placeAuto(g, a, a.x + Math.cos(way) * step, a.y + Math.sin(way) * step)
   g.autosMoved.add(a)
@@ -434,7 +458,7 @@ export function putRobot(
     siren: kind === 'policja'
   }
   g.world.addAuto(a)
-  fleetOf(g).trips.set(a.id, {path, i: 1, speed: 6, state: 'jedzie', until: 0, done, quarry})
+  fleetOf(g).trips.set(a.id, {path, i: 1, speed: 6, state: 'jedzie', until: 0, done, quarry, slot: 0, cutOff: false})
   showAuto(g, a)
   return a
 }
@@ -538,7 +562,7 @@ export function finish(g: Game, p: Player, pump: Pump): void {
 export function bringBack(g: Game, a: Auto, extra = ''): void {
   const f = fleetOf(g)
   f.stolen.delete(a)
-  for (const p of [...crewOf(g, a)]) getOut(g, p)
+  for (const p of crewOf(g, a)) getOut(g, p)
   const was = a.stolen
   if (!was) return
   delete a.stolen
@@ -554,7 +578,7 @@ export function bringBack(g: Game, a: Auto, extra = ''): void {
 
 function stepStreet(g: Game): void {
   const {street, stolen} = fleetOf(g)
-  for (const a of [...stolen]) if (a.stolen!.at + STOLEN_MS < g.time) bringBack(g, a, ' Złodziejowi skończyły się pomysły.')
+  for (const a of stolen) if (a.stolen!.at + STOLEN_MS < g.time) bringBack(g, a, ' Złodziejowi skończyły się pomysły.')
   for (const [id, until] of street) {
     if (until > g.time) continue
     street.delete(id)

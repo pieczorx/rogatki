@@ -90,7 +90,7 @@ function stepChase(g: Game, c: Chase): void {
   const pace = paceOf(g, p)
   const late = passed > fate.seconds && !fate.escapes
   let near = Infinity
-  for (const a of [...c.cars]) {
+  for (const a of c.cars) {
     const t = trips.get(a.id)!
     const far = Math.hypot(a.x - p.x, a.y - p.y)
     // Kto został daleko z tyłu, ten nadjeżdża z innej strony
@@ -101,6 +101,8 @@ function stepChase(g: Game, c: Chase): void {
     near = Math.min(near, far)
     // Zawsze trochę szybciej niż ścigany, a pod koniec bez litości
     t.speed = Math.min(16, Math.max(3.4, pace * (late ? 1.7 : 1.12) + 0.7 + Math.max(0, far - 6) * 0.3))
+    t.slot = c.cars.indexOf(a)
+    t.cutOff = late
     const path = driveRoute(g.world, a, p, 2500)
     if (path) {
       t.path = path
@@ -134,7 +136,7 @@ function caught(g: Game, c: Chase, byPost: boolean): void {
   g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'mandat', player: p.id, x: p.x, y: p.y, amount, crime, escaped: false})
   if (byPost) g.toast(p, `Mandat przyszedł pocztą: ${amount.toLocaleString('pl-PL')} zł`, 'zle')
   g.bump(p, 'mandaty')
-  for (const a of [...fleetOf(g).stolen]) {
+  for (const a of fleetOf(g).stolen) {
     if (a.stolen?.by !== p.id) continue
     const owner = g.world.players.get(a.owner)
     const sorry = Math.min(Math.round(amount / 2), 100 + Math.round((autoType(a.type).price ?? 0) * 0.05))
@@ -189,5 +191,5 @@ function watchRoads(g: Game): void {
 /** Co sekundę: radiowozy, mandaty i te dwa procent, którym się udaje */
 export function stepPolice(g: Game): void {
   watchRoads(g)
-  for (const c of [...chasesOf(g).values()]) stepChase(g, c)
+  for (const c of chasesOf(g).values()) stepChase(g, c)
 }

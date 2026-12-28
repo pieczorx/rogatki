@@ -15,7 +15,7 @@ import {bag, castRod, joinable, keepPicture, myRace, nextId, party, play, pressR
 import type {Diorama, Frame} from './render/diorama.ts'
 import type {People} from './render/people.ts'
 import {Shows} from './render/shows.ts'
-import {act, openPanel, type Prompt, serverNow, toast, ui} from './state.ts'
+import {act, openPanel, type Prompt, serverNow, toast, ui, wheel} from './state.ts'
 import {type Walker, world} from './world.ts'
 
 const CHEERS = ['#d8322a', '#f7f5ee', '#f6c915', '#1f8f5f', '#3f9fc7'] as const
@@ -133,7 +133,7 @@ export class Fun {
       return true
     }
     this.#wanted = null
-    if (ui.me?.riding != null) return false
+    if (ui.me?.riding != null || ui.me?.auto != null) return false
     const spot = this.#view.finds.near(at.x, at.y, 1)
     if (spot) {
       if (Math.hypot(spot.x + 0.5 - this.#self.x, spot.y + 0.5 - this.#self.y) < this.#arm()) {
@@ -202,8 +202,9 @@ export class Fun {
     }
     const {x, y} = this.#self
     const photo = this.#stamps[0]
-    if (me.riding !== null) {
-      if (photo) add(`zdjecie-${photo}`, 'aparat', `Zdjęcie: ${STAMPS[photo].name}`, () => void this.photo(photo))
+    if (me.riding !== null || me.auto !== null) {
+      // Kierowca patrzy na drogę, a nie w obiektyw
+      if (photo && !((wheel.auto?.speed ?? 0) > 0.5)) add(`zdjecie-${photo}`, 'aparat', `Zdjęcie: ${STAMPS[photo].name}`, () => void this.photo(photo))
       return out
     }
     const time = serverNow()
@@ -241,7 +242,7 @@ export class Fun {
 
   /** Bez celu leci w najbliższą osobę, a gdy nikogo nie ma, tam, gdzie patrzy postać */
   throwIt(at?: {x: number; y: number}): void {
-    if (!ui.me || ui.me.riding !== null || party.rod) return
+    if (!ui.me || ui.me.riding !== null || ui.me.auto !== null || party.rod) return
     if (!this.#ammo()) {
       toast('Nie ma czym. Pomidory dopiero wschodzą.')
       return

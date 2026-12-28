@@ -160,6 +160,8 @@ export class People {
     const seated = new Map<number, number>()
     let builds = 1
     near.forEach(({w}, i) => {
+      // W aucie widać auto, a imię kierowcy wisi nad dachem
+      if (w.info.auto != null) return
       // Nowy wygląd to kilka milisekund pracy, więc tłum graczy wchodzi po dwie osoby na klatkę
       if (!known(w.info.look) && builds-- <= 0) return
       const mine = w.info.id === me
