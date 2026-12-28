@@ -28,7 +28,7 @@ Most services simply earn money and lift the [rent](@wiki/czynsz) next door. A f
 | [{nazwa:sklepy/obserwatorium}](@baza/sklepy/obserwatorium), {cena:sklepy/obserwatorium} | uncovers the map around it                                           | {siega:obserwatorium} tiles |
 | [{nazwa:sklepy/pocztaglowna}](@baza/sklepy/pocztaglowna), {cena:sklepy/pocztaglowna}    | [parcels](@wiki/telefon-i-kurier) take {moc:pocztaglowna}% less time | {siega:pocztaglowna} tiles  |
 
-The distance is measured from the wall of the building. There are sizes in between, too: an ambulance station, a county hospital, a secondary school, a fire brigade. All of them are in the [database](@baza/sklepy), and in the game you see the reach on the ground before you pay.
+The distance is measured from the wall of the building. There are sizes in between, too: an ambulance station, a county hospital, a secondary school, a fire brigade. All of them are in the [database](@baza/sklepy), and in the game the reach is written under the price, before you pay.
 
 ## Are two hospitals better than one?
 

@@ -28,7 +28,7 @@ Większość usług po prostu zarabia i podnosi [czynsz](@wiki/czynsz) sąsiadom
 | [{nazwa:sklepy/obserwatorium}](@baza/sklepy/obserwatorium), {cena:sklepy/obserwatorium} | odkrywa mapę dookoła                                               | {siega:obserwatorium} pól |
 | [{nazwa:sklepy/pocztaglowna}](@baza/sklepy/pocztaglowna), {cena:sklepy/pocztaglowna}    | [paczki](@wiki/telefon-i-kurier) jadą o {moc:pocztaglowna}% krócej | {siega:pocztaglowna} pól  |
 
-Zasięg liczy się od ściany budynku. Są też pośrednie rozmiary: pogotowie, szpital powiatowy, liceum, straż. Wszystko stoi w [bazie](@baza/sklepy), a w grze zasięg widać na ziemi, zanim zapłacisz.
+Zasięg liczy się od ściany budynku. Są też pośrednie rozmiary: pogotowie, szpital powiatowy, liceum, straż. Wszystko stoi w [bazie](@baza/sklepy), a w grze zasięg jest napisany pod ceną, zanim zapłacisz.
 
 ## Czy dwa szpitale leczą lepiej?
 
