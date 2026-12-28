@@ -1,14 +1,20 @@
 import {afterEach, describe, expect, it, type Mock, vi} from 'vitest'
 import {Controls, type Handlers} from '../src/client/input/controls.ts'
 import {pad} from '../src/client/input/pad.ts'
-import {ui} from '../src/client/state.ts'
+import {actions, ui} from '../src/client/state.ts'
+import {nazwaCelu} from '../src/client/ui/pamiec.ts'
+import {world} from '../src/client/world.ts'
 import {exitOf} from '../src/client/wysiadka.ts'
 import {dueOf} from '../src/server/sim/bilety.ts'
 import {payOut} from '../src/server/sim/passengers.ts'
+import {tilesUnder} from '../src/server/sim/trains.ts'
+import {rehearse} from '../src/server/sim/zasieg.ts'
 import type {Player, Station, Train} from '../src/server/types.ts'
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
-import type {Dir} from '../src/shared/geo.ts'
+import {type Dir, DX, DY, type Point, tileKey} from '../src/shared/geo.ts'
 import {say} from '../src/shared/i18n/tlumacz.ts'
+import {nameQuote} from '../src/shared/nazwy.ts'
+import {sequence} from '../src/shared/random.ts'
 import type {Me, Reach} from '../src/shared/protocol.ts'
 import type {Layer} from '../src/shared/rail.ts'
 import {carFills, cargoOf, fillOf, sectionSeats, spread} from '../src/shared/zapelnienie.ts'
@@ -312,6 +318,73 @@ describe('dokąd dojedzie pociąg', () => {
     drives(other, 'sa136', [other.west, other.middle, other.branch])
   })
 
+  describe('objazd zajętego toru', () => {
+    /** Pętla na wschodzie: na środkową stację da się wjechać od zachodu wprost albo od wschodu dookoła */
+    const lay = (type: string): {g: Yard; t: Train} => {
+      const g = new Yard()
+      g.line(0, 41)
+      const link = (from: [number, number], steps: [Dir, number][]): void => {
+        let [x, y] = from
+        const tiles = [{x: X + x, y: Y + y}]
+        for (const [d, n] of steps)
+          for (let i = 0; i < n; i++) {
+            g.world.link('rail', X + x, Y + y, d)
+            x += DX[d]
+            y += DY[d]
+            tiles.push({x: X + x, y: Y + y})
+          }
+        for (const q of tiles) g.world.setTrackOwner(q.x, q.y, g.p.id)
+        g.game.network.joined('rail', tiles)
+      }
+      link(
+        [12, 0],
+        [
+          [1, 6],
+          [2, 22],
+          [3, 3],
+          [5, 3]
+        ]
+      )
+      // Odnoga tuż za peronem, tylko dla jadących na wschód
+      link(
+        [24, 0],
+        [
+          [3, 8],
+          [2, 12]
+        ]
+      )
+      const [west, middle, branch] = [g.stop('Zachód', 8), g.stop('Środek', 22), g.stop('Bok', 40, 'rail', 8)]
+      const parked = g.train('sa136', 20)
+      g.game.track.stand(
+        parked,
+        tilesUnder(parked).map(q => tileKey(q.x, q.y))
+      )
+      const t = g.train(type, 7)
+      g.do(g.p, {t: 'zatrudnij', train: t.id, stops: [middle.id, branch.id, west.id]})
+      return {g, t}
+    }
+
+    it('długi skład nie da się wpuścić w objazd bez powrotu: czeka, a potem jedzie dalej', () => {
+      const {g, t} = lay('sa136')
+      g.run(15)
+      expect([t.next, t.status]).toEqual([0, 'postoj'])
+      // Stojącego w końcu ktoś odstawi na bok, a wtedy kurs ma iść w kółko
+      const visited: number[] = []
+      const stuck = g.run(150, () => {
+        if (visited.at(-1) !== t.next) visited.push(t.next)
+        return t.status === 'brak-trasy'
+      })
+      expect(stuck).toBe(false)
+      expect(visited.slice(0, 7)).toEqual([0, 1, 2, 0, 1, 2, 0])
+    })
+
+    it('krótki zawróci wszędzie, więc zajęty tor objeżdża', () => {
+      const {g, t} = lay('drezyna')
+      expect(g.run(150, () => t.next === 1)).toBe(true)
+      expect(g.run(150, () => t.next === 2)).toBe(true)
+    })
+  })
+
   it('kurs, który już jeździ, nie dostaje fałszywego alarmu w połowie drogi', () => {
     const g = new Yard()
     g.line(0, 80)
@@ -322,6 +395,80 @@ describe('dokąd dojedzie pociąg', () => {
       g.run(2)
       expect(g.reach(t, course).why).toBeNull()
     }
+  })
+
+  it('na wielkiej sieci lista kończy się na najbliższych, a dalsze znajduje się po nazwie', () => {
+    const g = new Yard()
+    g.line(0, 400)
+    const stops = Array.from({length: 60}, (_, i) => g.stop(`Przystanek ${i}`, 6 + i * 6))
+    const far = g.stop('Żółwia Łąka', 390)
+    g.line(0, 20, 'rail', 9)
+    g.stop('Żółwia Wyspa', 10, 'rail', 9)
+    const t = g.train(DIESEL, 12)
+    const near = g.reach(t)
+    expect(near.stops).toHaveLength(40)
+    expect(near.more).toBe(true)
+    expect(near.stops.map(s => s.far)).toEqual(near.stops.map(s => s.far).toSorted((a, b) => a - b))
+    expect(near.stops.map(s => s.name)).not.toContain('Żółwia Łąka')
+    // Bez ogonków i wielkich liter, a stacja na innym torze się nie wciśnie
+    const find = (name: string, course: Station[] = []): Reach =>
+      g.do(g.p, {t: 'zasieg', train: t.id, stops: course.map(s => s.id), name}).reach!
+    expect(find('zolwia').stops.map(s => [s.name, s.far])).toEqual([['Żółwia Łąka', 378]])
+    expect(find('zolwia', [stops[59]!]).stops.map(s => s.far)).toEqual([30])
+    expect(find('nibylandia').stops).toEqual([])
+    g.do(g.p, {t: 'zatrudnij', train: t.id, stops: [stops[0]!.id, far.id]})
+  })
+
+  it('długi kurs liczony na raty daje to samo co naraz', () => {
+    const g = new Yard()
+    g.line(0, 200)
+    const stops = [5, 150, 40, 180, 20, 90].map((x, i) => g.stop(`S${i}`, x))
+    const t = g.train(DIESEL, 12)
+    let asked = 1
+    while (!rehearse(g.game, t, stops, 0, 0).done) asked++
+    expect(asked).toBeGreaterThan(2)
+    expect(asked).toBeLessThan(8)
+    const other = g.train(DIESEL, 12)
+    expect(rehearse(g.game, t, stops, 0)).toEqual(rehearse(g.game, other, stops, 0))
+  })
+
+  it('szukanie od rozjazdu do rozjazdu widzi te same drogi co przegląd pole po polu', () => {
+    const r = sequence(5)
+    const g = new TestGame()
+    const tiles: Point[] = []
+    for (let k = 0; k < 70; k++) {
+      let [x, y] = [Math.floor(r() * 50), Math.floor(r() * 50)]
+      const d = Math.floor(r() * 8) as Dir
+      for (let i = 0; i < 6 + r() * 25 && x + DX[d] >= 0 && y + DY[d] >= 0; i++) {
+        g.world.link('rail', X + x, Y + y, d)
+        tiles.push({x: X + x, y: Y + y})
+        x += DX[d]
+        y += DY[d]
+      }
+    }
+    for (const q of tiles) if (r() < 0.98) g.world.setTile('wire', q.x, q.y, 1)
+    const closed = (x: number, y: number): boolean => x > X + 35 && y > Y + 20
+    const {network} = g.game
+    let found = 0
+    for (let k = 0; k < 40; k++) {
+      const from = tiles[Math.floor(r() * tiles.length)]!
+      const electric = k % 2 > 0
+      const {far} = network.survey('rail', [{...from, heading: null, far: 0}], new Set([-1]), electric, {closed})
+      for (let i = 0; i < 25; i++) {
+        const to = tiles[Math.floor(r() * tiles.length)]!
+        const route = network.route('rail', from, null, to, electric, {closed})
+        const least = far.get(tileKey(to.x, to.y))
+        expect(route === null).toBe(least === undefined)
+        if (!route) continue
+        found++
+        // Trasa woli mniej zakrętów, więc bywa odrobinę dłuższa od najkrótszej
+        expect(network.costOf(route)).toBeGreaterThan(least! - 0.01)
+        expect(network.costOf(route)).toBeLessThan(least! * 1.2 + 1)
+        const end = route.reduce((p, d) => ({x: p.x + DX[d], y: p.y + DY[d]}), from)
+        expect([end.x, end.y]).toEqual([to.x, to.y])
+      }
+    }
+    expect(found).toBeGreaterThan(100)
   })
 
   it('cudzego pociągu nie da się podejrzeć ani wysłać', () => {
@@ -457,6 +604,79 @@ describe('wysiadanie', () => {
       expect(leave).toHaveBeenCalledTimes(3)
       expect(other).toHaveBeenCalledTimes(1)
     })
+  })
+})
+
+describe('nazwy celów', () => {
+  it('serwer zna nazwę każdego celu, a o nowej mówi wszystkim', () => {
+    const g = new Yard()
+    const s = g.stop('Stara', 10)
+    const town = [...g.world.towns.values()].at(-1)!
+    const guest = g.join('ola')
+    const ask = (ids: number[]): unknown => g.do(guest, {t: 'nazwy', ids}).places
+    expect(ask([town.id, s.id, 999_999])).toEqual([
+      {id: town.id, name: town.name, x: town.x, y: town.y},
+      {id: s.id, name: 'Stara', x: s.x, y: s.y}
+    ])
+    expect(g.game.act(guest.id, {t: 'nazwy', ids: ['x'] as unknown as number[]}).ok).toBe(false)
+    g.p.money = 1e9
+    g.p.level = 30
+    g.put(g.p, s.x, s.y)
+    const price = nameQuote({co: 'stacja', level: s.level, served: 0}, s, g.now).cost
+    g.do(g.p, {t: 'nazwij-stacje', id: s.id, name: 'Nowa', price})
+    expect(g.sent.filter(q => q.event[0] === 'nazwy')).toEqual([
+      {to: 'wszyscy', event: ['nazwy', [{id: s.id, name: 'Nowa', x: s.x, y: s.y}]]}
+    ])
+  })
+
+  it('nowa nazwa miasta zmienia u wszystkich także nazwy jego stacji', () => {
+    const g = new Yard()
+    const town = [...g.world.towns.values()].at(-1)!
+    const [main, own] = [g.stop(`${town.name} Główna`, 10), g.stop('Po swojemu', 20)]
+    for (const s of [main, own]) s.town = town.id
+    town.owner = g.p.id
+    g.p.money = 1e9
+    const price = nameQuote({co: 'miasto', population: Math.floor(town.population)}, {built: town.founded}, g.now).cost
+    g.do(g.p, {t: 'nazwij-miasto', town: town.id, name: 'Pierogowo', price})
+    expect(g.sent.filter(q => q.event[0] === 'nazwy')).toEqual([
+      {to: 'wszyscy', event: ['nazwy', [{id: main.id, name: 'Pierogowo Główna', x: main.x, y: main.y}]]}
+    ])
+    expect(own.name).toBe('Po swojemu')
+  })
+
+  it('przeglądarka pyta o każdy cel raz, a potem słucha zmian', async () => {
+    vi.stubGlobal('window', globalThis)
+    vi.useFakeTimers()
+    const names = new Map([
+      [7001, 'Pcim Dolny'],
+      [7002, 'Pod Smokiem']
+    ])
+    const act = vi.spyOn(actions, 'act').mockImplementation(async a => ({
+      ok: true,
+      places: a.t === 'nazwy' ? a.ids.flatMap(id => (names.has(id) ? [{id, name: names.get(id)!, x: 1, y: 2}] : [])) : []
+    }))
+    // Minus ma wycieczka do cudu, a to ta sama stacja co bez niego
+    const all = (): string[] => [7001, -7002, 7003].map(nazwaCelu)
+    expect(all()).toEqual(['Daleka stacja', 'Daleka stacja', 'Daleka stacja'])
+    await vi.advanceTimersByTimeAsync(50)
+    expect(all()).toEqual(['Pcim Dolny', 'Pod Smokiem', 'Zburzona stacja'])
+    await vi.advanceTimersByTimeAsync(50)
+    expect(act).toHaveBeenCalledTimes(1)
+    world.emit('places', [
+      {id: 7002, name: 'Pod Wawelem', x: 1, y: 2},
+      {id: 7999, name: 'Nikt nie pytał', x: 0, y: 0}
+    ])
+    expect(all()[1]).toBe('Pod Wawelem')
+    // Pod nieobecność gracza nazwa mogła się zmienić, więc po powrocie pyta jeszcze raz, a do tego czasu pokazuje starą
+    names.set(7001, 'Pcim Górny')
+    world.emit('reset')
+    expect(all()[0]).toBe('Pcim Dolny')
+    await vi.advanceTimersByTimeAsync(50)
+    expect(all()[0]).toBe('Pcim Górny')
+    expect(act).toHaveBeenCalledTimes(2)
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    act.mockRestore()
   })
 })
 
