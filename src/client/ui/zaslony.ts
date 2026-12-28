@@ -12,6 +12,26 @@ export interface Zaslona {
 /** Bez interfejsu (`szer` 0) napisy stoją tam, gdzie zawsze */
 export const zaslony = {lista: [] as Zaslona[], szer: 0, wys: 0}
 
+/** To samo z własną postacią: tablica drezyny stawała dokładnie na tym, kto z niej wysiadł */
+export const zPostacia = {lista: [] as Zaslona[], szer: 0, wys: 0}
+export function omijajPostac(postac: Zaslona | null): void {
+  zPostacia.lista = postac ? [...zaslony.lista, postac] : zaslony.lista
+  zPostacia.szer = zaslony.szer
+  zPostacia.wys = zaslony.wys
+}
+
+/** Otwarty panel: zabiera z ekranu cały bok albo cały dół */
+let panel: Zaslona | null = null
+
+/** Gdzie na ekranie ma stać postać, w ułamkach: na środku tego, co zostawił panel, a nie pod nim */
+export function srodekSwiata(): {x: number; y: number} {
+  const {szer, wys} = zaslony
+  if (!panel || !szer) return {x: 0.5, y: 0.5}
+  // Od góry leżą kartka z celem i mapka, więc nad arkuszem z dołu wolne jest raczej niżej niż wyżej
+  if (panel.lewo < szer * 0.1) return {x: 0.5, y: Math.min(0.5, Math.max(0.12, (panel.gora / wys) * 0.72))}
+  return {x: Math.min(0.5, Math.max(0.12, panel.lewo / szer / 2)), y: 0.5}
+}
+
 /** Dymki i czat przychodzą na chwilę, więc napisy przed nimi nie uciekają */
 const STALE = [
   '.ja > :is(.stan, .cel, .plakietka, .zacheta)',
@@ -49,11 +69,14 @@ export function mierzZaslony(korzen: HTMLElement): void {
     })
   }
   for (const [el, {do: koniec}] of pamiec) if (koniec < teraz) pamiec.delete(el)
+  panel = null
+  for (const [el, {z}] of pamiec) if (el.matches('.arkusz, .telefon')) panel = z
   zaslony.lista = [...pamiec.values()].map(({z}) => z)
 }
 
 export function zapomnijZaslony(): void {
   pamiec.clear()
+  panel = null
   zaslony.lista = []
   zaslony.szer = 0
 }

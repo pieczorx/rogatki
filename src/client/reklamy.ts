@@ -171,7 +171,7 @@ const PO: Record<Przerwa, string> = {
   szlaban: tr('Reklama przejechała. Pociąg też, choć nie zawsze w tej kolejności.'),
   podroz: tr('To była reklama. Za oknem dalej to samo pole.'),
   tankowanie: tr('Reklama skończona, bak pełniejszy, portfel jak zwykle.'),
-  postoj: tr('Reklama wysiadła na tej stacji.'),
+  postoj: tr('Reklama wysiadła na tym przystanku.'),
   szpital: tr('Reklama minęła szybciej niż kolejka do lekarza.'),
   laweta: tr('Reklama dojechała przed lawetą. Jak zawsze.')
 }

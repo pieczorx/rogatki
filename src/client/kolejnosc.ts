@@ -8,10 +8,12 @@ export const KOLEJNOSC = {
   /** Ktoś czeka na odpowiedź albo ręce są zajęte */
   zajete: ['misja-tak', 'misja-nie', 'wedka', 'zwin', 'buduj'],
   /** Zaraz przepadnie albo skończy się stratą */
-  strata: ['krzyk', 'trab', 'czerwone', 'wyscig', 'golebie', 'zdjecie-sensacja'],
+  strata: ['krzyk', 'trab', 'czerwone', 'wyscig', 'golebie'],
   misja: ['misja', 'cel', 'zdjecie-misja', 'nazwij'],
   // To, przed czym gracz stoi i po co tu przyszedł
   podReka: ['zbierz', 'paczka', 'tankuj', 'auto-laweta'],
+  /** Trwa parę minut, a cel i rozmowę ma się przed nosem tylko przez chwilę */
+  sensacja: ['zdjecie-sensacja'],
   jazda: ['auto', 'statek', 'wsiadz', 'stan', 'jedz', 'zawroc', 'wysiadz', 'oczy'],
   drzwi: ['kram', 'kram-salon', 'kramstatki', 'kram-sklad', 'statekport', 'statekogien'],
   /** Wysiadka ma też własny klawisz, więc ustępuje miejscu, do którego się dojechało */
@@ -19,7 +21,7 @@ export const KOLEJNOSC = {
   wlasne: ['stacja', 'budynek', 'ozdoba', 'sklep', 'zlecenia', 'pociag', 'autopanel', 'statekpanel'],
   okolica: ['lowisko', 'kradziez', 'przejazd'],
   /** Ludzie i ozdobniki: główne tylko wtedy, gdy nie ma nic innego */
-  przyOkazji: ['konto', 'telefon', 'prezent', 'zabawka', 'miasto', 'dzialka', 'billboard', 'reklamy', 'zdjecie', 'statekskok']
+  przyOkazji: ['konto', 'telefon', 'prezent', 'zabawka', 'miasto', 'stawiaj', 'dzialka', 'billboard', 'reklamy', 'zdjecie', 'statekskok']
 } as const
 
 /** Tego nikt nie chce zrobić odruchowo, więc nawet samotne nie trafia pod główny przycisk */
@@ -38,6 +40,15 @@ export function poKolei<P extends {id: string}>(lista: readonly P[]): P[] {
   const kolej = lista.toSorted((a, b) => ile(a) - ile(b))
   return kolej[0] && NIGDY_GLOWNE.has(kolej[0].id) ? [] : kolej
 }
+
+const ZOLTE: ReadonlySet<string> = new Set(
+  (['zajete', 'strata', 'misja', 'podReka', 'sensacja', 'jazda', 'drzwi', 'postoj', 'wlasne'] as const).flatMap(g => KOLEJNOSC[g])
+)
+/**
+ * Żółty przycisk mówi: to jest następny krok albo to, przed czym stoisz. Cała reszta ma ten sam klawisz E, ale ciemny przycisk,
+ * bo inaczej w drodze do celu gra co chwilę namawia na co innego.
+ */
+export const zolta = (p: {id: string; ciemna?: boolean}): boolean => !p.ciemna && ZOLTE.has(slowoZ(p.id))
 
 export const sensacja = (stamp: StampId): boolean => stampOf(stamp).page === 'wydarzenia'
 

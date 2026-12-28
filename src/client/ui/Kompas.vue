@@ -5,6 +5,7 @@ import {openPanel, ui} from '../state.ts'
 import {celKompasu, igla, maKompas, wzgledemKamery} from '../trop.ts'
 import {rysujKompas} from './kompas.ts'
 import {mojeMiejsce} from './pamiec.ts'
+import {odleglosc} from './slowa.ts'
 import {uklad} from './uklad.ts'
 
 /** Kompas w dłoni: igła idzie za celem jak na sprężynie, a tarcza za kamerą */
@@ -75,7 +76,7 @@ function klatka(teraz: number): void {
   const dy = (co.at?.y ?? tu.y) - tu.y
   const ile = Math.hypot(dx, dy)
   const blisko = ile < 2.5
-  opis.value = !co.at ? co.brak : blisko ? tr('Tuż obok') : tr('{n} {n|pole|pola|pól}', {n: Math.round(ile)})
+  opis.value = !co.at ? co.brak : blisko ? tr('Tuż obok') : odleglosc(ile)
   // Bez celu igła kiwa się na północ i czeka
   const zadany = co.at && !blisko ? wzgledemKamery(dx, dy, igla.turned) : igla.turned + Math.sin(teraz / 900) * 0.25
   wskazuje.krok(dt, zadany)

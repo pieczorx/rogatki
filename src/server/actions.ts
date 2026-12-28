@@ -137,7 +137,7 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     case 'przywolaj':
       return done(rail.recall(g, p, int(a.train), int(a.station)))
     case 'zatrudnij':
-      return done(rail.hire(g, p, int(a.train), Array.isArray(a.stops) ? a.stops.map(int) : refuse('Brak stacji')))
+      return done(rail.hire(g, p, int(a.train), Array.isArray(a.stops) ? a.stops.map(int) : refuse('Brak przystanków')))
     case 'zwolnij':
       return done(rail.fire(g, p, int(a.train)))
     case 'zasieg':
@@ -184,7 +184,7 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
       return done()
 
     case 'zlecenia': {
-      const s = g.world.stations.get(int(a.station)) ?? refuse('Nie ma takiej stacji')
+      const s = g.world.stations.get(int(a.station)) ?? refuse('Nie ma takiego przystanku')
       return {ok: true, orders: orders.ordersAt(g, p, s)}
     }
     case 'wez-zlecenie':

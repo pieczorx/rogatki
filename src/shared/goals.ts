@@ -190,7 +190,7 @@ export const GOALS: readonly Goal[] = [
   {
     id: 'trzy',
     text: 'Postaw trzy budynki',
-    hint: 'Domy przy stacji to pasażerowie, a pokoje to czynsz.',
+    hint: 'Domy przy przystanku to pasażerowie, a pokoje to czynsz.',
     stat: 'budynki',
     count: 3,
     reward: 200
@@ -214,7 +214,7 @@ export const GOALS: readonly Goal[] = [
   {
     id: 'zlecenie',
     text: 'Wykonaj zlecenie',
-    hint: 'Tablica zleceń wisi na każdej stacji.',
+    hint: 'Tablica zleceń wisi na każdym przystanku.',
     stat: 'zlecenia',
     count: 1,
     reward: 300,
@@ -223,7 +223,7 @@ export const GOALS: readonly Goal[] = [
   {
     id: 'pojazd',
     text: 'Kup drugi pojazd',
-    hint: 'Podejdź do stacji i otwórz sklep.',
+    hint: 'Podejdź do przystanku i otwórz sklep.',
     stat: 'pojazdy',
     count: 1,
     reward: 300,
@@ -294,7 +294,7 @@ export const GOALS: readonly Goal[] = [
   {
     id: 'towary',
     text: 'Przewieź 100 sztuk towaru',
-    hint: 'Tartak na złożu, stacja obok i węglarka.',
+    hint: 'Tartak na złożu, przystanek obok i węglarka.',
     stat: 'towary',
     count: 100,
     reward: 1500
@@ -303,7 +303,7 @@ export const GOALS: readonly Goal[] = [
   {
     id: 'czynsz10',
     text: 'Zbierz 10 000 zł czynszu',
-    hint: 'Park, sklep i stacja obok domów podnoszą czynsz.',
+    hint: 'Park, sklep i przystanek obok domów podnoszą czynsz.',
     stat: 'czynsz',
     count: 10_000,
     reward: 2000

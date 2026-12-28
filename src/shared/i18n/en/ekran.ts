@@ -30,7 +30,7 @@ export default {
 
   // --- Co robi pociąg ---
   'W drodze': 'On its way',
-  'Stoi na stacji': 'At a station',
+  'Stoi na przystanku': 'At a stop',
   'Stoi w polu': 'Stopped in a field',
   'Na bocznicy': 'On a siding',
   'Po zderzeniu': 'Just had a crash',
@@ -41,7 +41,6 @@ export default {
 
   // --- Półka z narzędziami ---
   Tory: 'Track',
-  Stacja: 'Station',
   Ziemia: 'Land',
   Droga: 'Road',
   Semafor: 'Signal',
@@ -183,6 +182,8 @@ export default {
   // --- Sklepy, paczki, telefon ---
   Paczka: 'Parcel',
   'Odbierz paczkę': 'Pick up the parcel',
+  'To narzędzie wejdzie na półkę, gdy będzie potrzebne.': 'This tool turns up on the shelf when you need it.',
+  'Nowe: {co}': 'New: {co}',
   'Wejdź: {sklep}': 'Enter: {sklep}',
   'Odłóż towar do składu': 'Put the goods in the depot',
   'Przyjmij numer: {kto}': "Take {kto}'s number",
@@ -267,7 +268,7 @@ export default {
   // --- Pulpit maszynisty ---
   'Pulpit maszynisty': "Driver's desk",
   'Koniec toru za {ile}': 'Track ends in {ile}',
-  'Szlak wolny, stacji nie widać': 'Line clear, no station in sight',
+  'Szlak wolny, przystanku nie widać': 'Line clear, no stop in sight',
   'Rozjazd! Dokąd?': 'Junction! Which way?',
   'W lewo': 'Left',
   Prosto: 'Straight on',

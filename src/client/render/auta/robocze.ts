@@ -1246,6 +1246,7 @@ export const ROBOCZE: Record<string, Projekt> = {
 
   bolid: {
     k: {
+      solo: true,
       glowa: 0.47,
       czubek: 0.98,
       long: 4.75,

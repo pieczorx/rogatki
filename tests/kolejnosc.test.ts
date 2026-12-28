@@ -1,6 +1,6 @@
 import {globSync, readFileSync} from 'node:fs'
 import {describe, expect, test} from 'vitest'
-import {idZdjecia, KOLEJNOSC, poKolei, slowoZ} from '../src/client/kolejnosc.ts'
+import {idZdjecia, KOLEJNOSC, poKolei, slowoZ, zolta} from '../src/client/kolejnosc.ts'
 
 const SLOWA = Object.values(KOLEJNOSC).flat() as string[]
 const kolej = (...ids: string[]): string[] => poKolei(ids.map(id => ({id}))).map(p => p.id)
@@ -46,10 +46,10 @@ describe('kolejność podpowiedzi', () => {
   test('zdjęcie jest główne podczas polowania na zdjęcia i podczas sensacji', () => {
     const jez = idZdjecia('jez', true)
     expect(kolej('kram12', 'zbierz3,4', jez)[0]).toBe(jez)
-    // Rozmowa o misji i tak ma pierwszeństwo przed jeżem, a sensacja przed rozmową, bo zaraz zniknie
+    // Rozmowa o misji ma pierwszeństwo także przed sensacją: ta wisi parę minut i zabierałaby przycisk krokom misji i celu
     expect(kolej(jez, 'misja5')[0]).toBe('misja5')
     const widmo = idZdjecia('widmo', false)
-    expect(kolej('misja5', 'kram12', widmo)[0]).toBe(widmo)
+    expect(kolej('jedz', 'kram12', widmo, 'cel', 'misja5')).toEqual(['misja5', 'cel', widmo, 'jedz', 'kram12'])
   })
 
   test('najpierw strata, potem misja, potem to, co przed nosem, a na końcu ozdobniki', () => {
@@ -64,6 +64,14 @@ describe('kolejność podpowiedzi', () => {
     expect(kolej('statekskok', idZdjecia('morze', false), 'statekogien')).toEqual(['statekogien', 'zdjecie:morze', 'statekskok'])
     // Przy brzegu zejście jest tym, po co się przypłynęło
     expect(kolej(idZdjecia('morze', false), 'statekwysiadz')[0]).toBe('statekwysiadz')
+  })
+
+  test('na żółto woła tylko następny krok i to, przed czym gracz stoi', () => {
+    for (const id of ['misja5', 'cel:tor', 'zbierz3,4', 'kram12', 'wsiadz3', 'stacja', 'kram-salon7', 'cel:lowisko'])
+      expect(zolta({id}), id).toBe(true)
+    for (const id of ['miasto', 'dzialka', 'lowisko', 'przejazd', 'zdjecie:zajac', 'reklamy']) expect(zolta({id}), id).toBe(false)
+    // Salon, w którym nie stać na nic
+    expect(zolta({id: 'kram-salon7', ciemna: true})).toBe(false)
   })
 
   test('nieznane słowo ląduje na końcu, a nie pod głównym przyciskiem', () => {

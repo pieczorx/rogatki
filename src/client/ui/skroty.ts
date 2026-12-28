@@ -1,4 +1,5 @@
 import {tr} from '../../shared/i18n/tlumacz.ts'
+import {odkryte} from '../odkrywanie.ts'
 import {actions, openPanel, type Panel, ui} from '../state.ts'
 import type {NazwaBryly} from './bryly.ts'
 import {skrotyNowe} from './panele/nowe.ts'
@@ -41,7 +42,8 @@ const wszystkie = (): Skrot[] => [
   {id: 'ustawienia', nazwa: tr('Ustawienia'), bryla: 'ustawienia', panel: 'ustawienia'}
 ]
 
-export const skroty = (): Skrot[] => wszystkie().filter(s => s.gdy?.() ?? true)
+/** Nieprzeczytana wiadomość pokazuje swój przycisk nawet komuś, kto do niego jeszcze nie dorósł */
+export const skroty = (): Skrot[] => wszystkie().filter(s => (s.gdy?.() ?? true) && (odkryte(s.id, ui.me) || !!s.licznik?.()))
 
 export function uzyj(s: Skrot): void {
   if (s.panel) openPanel({kind: s.panel} as Panel)

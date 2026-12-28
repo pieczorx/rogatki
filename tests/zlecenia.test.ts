@@ -3,6 +3,7 @@ import {beforeEach, describe, expect, it} from 'vitest'
 import {guestsArrived, ordersAt} from '../src/server/do/orders.ts'
 import {bump} from '../src/server/sim/crossings.ts'
 import type {Player} from '../src/server/types.ts'
+import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {DAY_MS} from '../src/shared/climate.ts'
 import {type Order, ORDER_SLOT_MS, type OrderKind} from '../src/shared/orders.ts'
 import {buyFirst, firstLine, type Line, TestGame} from './pomoc.ts'
@@ -47,11 +48,46 @@ describe('zlecenia', () => {
     expect(g.refusal(p, {t: 'wez-zlecenie', station: line.a.id, id: first[0]!.id})).toMatch(/już/)
   })
 
+  /** Rodzaje kartek, które przewinęły się przez tablicę w kilkanaście godzin */
+  const wisialo = (): Set<OrderKind> => {
+    const out = new Set<OrderKind>()
+    for (let i = 0; i < 60; i++) {
+      g.game.time = g.now += ORDER_SLOT_MS
+      for (const o of ordersAt(g.game, p, line.a)) out.add(o.kind)
+    }
+    return out
+  }
+
+  it('bez pociągu tablica nie prosi o wożenie, a bez wagonu towarowego o towar', () => {
+    line.b.cargo.meble = 200
+    // Pierwsza drezyna przyjeżdża sama razem z torem
+    g.world.trains.clear()
+    const pieszo = wisialo()
+    for (const kind of ['goscie', 'tesciowa', 'objazd', 'wspolne', 'towar'] as const) expect(pieszo.has(kind), kind).toBe(false)
+    expect(pieszo.size).toBeGreaterThanOrEqual(3)
+    buyFirst(g, p, line)
+    const drezyna = wisialo()
+    expect(drezyna.has('goscie')).toBe(true)
+    expect(drezyna.has('towar')).toBe(false)
+  })
+
+  it('zlecenie na towar mówi, na którym peronie on leży, i nie chce więcej, niż tam jest', () => {
+    const t = buyFirst(g, p, line)
+    t.cars.push({...t.cars[0]!, type: VEHICLE_LIST.find(v => v.cargo)!.id})
+    line.b.cargo.meble = 9
+    const order = waitFor('towar')
+    expect(order.place).toEqual({x: line.b.x, y: line.b.y, name: line.b.name})
+    expect(order.need).toBeLessThanOrEqual(Math.floor(line.b.cargo.meble))
+    // Mebli nikt tu nie kupi, gdy wszystkie przystanki stoją w jednej miejscowości
+    line.a.town = line.b.town
+    expect(wisialo().has('towar')).toBe(false)
+  })
+
   it('goście weselni czekają na peronie i dojeżdżają na miejsce', () => {
+    const t = buyFirst(g, p, line)
     const order = take('goscie')
     expect(line.a.waiting[order.town!]).toBeGreaterThanOrEqual(order.need)
     order.until = g.now + 60 * 60_000
-    const t = buyFirst(g, p, line)
     p.level = 3
     g.do(p, {t: 'zatrudnij', train: t.id, stops: [line.a.id, line.b.id]})
     const done = g.run(900, () => p.stats.zlecenia === 1)
@@ -79,8 +115,8 @@ describe('zlecenia', () => {
   })
 
   it('teściowa wsiada na swojej stacji, a po stłuczce wysiada', () => {
-    const order = take('tesciowa')
     const t = buyFirst(g, p, line)
+    const order = take('tesciowa')
     g.do(p, {t: 'wsiadz', train: t.id})
     g.run(1)
     expect(order.aboard).toBe(true)
@@ -91,6 +127,7 @@ describe('zlecenia', () => {
   })
 
   it('koncert robi się razem, a nagroda zależy od wkładu', () => {
+    buyFirst(g, p, line)
     const order = take('wspolne')
     const ola = g.join('ola')
     ola.orders.push({...order})

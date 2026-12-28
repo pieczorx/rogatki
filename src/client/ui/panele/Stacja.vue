@@ -97,7 +97,13 @@ const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, 
   <Arkusz
     v-if="s"
     :tytul="s.name"
-    :podtytul="s.layer === 'tram' ? tr('Przystanek tramwajowy poziomu {n}', {n: s.level}) : tr('Stacja poziomu {n}', {n: s.level})"
+    :podtytul="
+      s.layer === 'tram'
+        ? tr('Przystanek tramwajowy poziomu {n}', {n: s.level})
+        : s.level < MAX_STATION_LEVEL
+          ? tr('Przystanek poziomu {n}', {n: s.level})
+          : tr('Dworzec')
+    "
     :zmiana="moja ? NAME_LIMIT.stacja : undefined"
     :nazywane="{co: {co: 'stacja', level: s.level, served: s.served ?? 0}, dzieje: s}"
     @nazwij="(name, price, odmowa) => act({t: 'nazwij-stacje', id, name, price}, odmowa)"
@@ -183,11 +189,11 @@ const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, 
           {{ tr('Zmieści {n} {n|osobę|osoby|osób}, a pociąg może stanąć dalej od peronu.', {n: stationRoom(s.level + 1)}) }}
         </p>
       </template>
-      <p v-else>{{ tr('Większej stacji w tym świecie nie ma.') }}</p>
+      <p v-else>{{ tr('Większego dworca w tym świecie nie ma.') }}</p>
       <Wjazd class="wjazd" />
       <Pewne
         class="zburz"
-        :opis="tr('Zburz stację')"
+        :opis="tr('Zburz przystanek')"
         :pytanie="tr('Zburz, wróci {cena}', {cena: kwota(zwrot)})"
         ikona="burz"
         @tak="zburz"

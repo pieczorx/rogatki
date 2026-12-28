@@ -297,7 +297,7 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
       </section>
       <section v-if="moj && (uciag || wagon?.i || !stacja)" class="sekcja">
         <p v-if="!stacja" class="uwaga odstep">
-          <Ikona znak="stacja" /> {{ tr('Wagony i warsztat działają tylko na stacji, na postoju.') }}
+          <Ikona znak="stacja" /> {{ tr('Wagony i warsztat działają tylko na przystanku, na postoju.') }}
         </p>
         <div class="rzad">
           <button v-if="uciag" type="button" class="guzik pelny" data-start :disabled="!stacja || doczepione >= uciag" @click="poWagon">
@@ -316,8 +316,8 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
       </section>
       <section v-if="moj && (!stacja || STATUS[status].ton === 'zle')" class="sekcja">
         <h3>{{ tr('Pociąg utknął?') }}</h3>
-        <p v-if="najblizsze.length" class="cicho odstep">{{ tr('Laweta zawiezie go na stację. Pasażerowie wysiądą.') }}</p>
-        <p v-else class="cicho">{{ tr('Laweta potrzebuje innej stacji, a żadnej nie znasz.') }}</p>
+        <p v-if="najblizsze.length" class="cicho odstep">{{ tr('Laweta zawiezie go na przystanek. Pasażerowie wysiądą.') }}</p>
+        <p v-else class="cicho">{{ tr('Laweta potrzebuje innego przystanku, a żadnego nie znasz.') }}</p>
         <div class="rzad">
           <button v-for="s in najblizsze" :key="s.id" type="button" class="guzik" @click="act({t: 'przywolaj', train: id, station: s.id})">
             <Ikona znak="laweta" /> {{ nazwaCelu(s.id) }}
@@ -352,7 +352,7 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
             </button>
           </li>
         </ol>
-        <p v-else>{{ tr('Wskaż po kolei stacje, a maszynista będzie jeździł między nimi w kółko.') }}</p>
+        <p v-else>{{ tr('Wskaż po kolei przystanki, a maszynista będzie jeździł między nimi w kółko.') }}</p>
         <Bilet
           v-if="!maszynista"
           class="bilet"
@@ -388,19 +388,19 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
           </div>
           <MapaKursu :stacje="zasieg.stops" :kurs="naMapie" :pociag="gdziePociag" :urwane="zasieg.why" @wybierz="dodaj" />
           <template v-if="zasieg.more || szukane">
-            <p class="cicho">{{ tr('Lista pokazuje tylko najbliższe stacje. Dalszą wpisz z nazwy.') }}</p>
+            <p class="cicho">{{ tr('Lista pokazuje tylko najbliższe przystanki. Dalszy wpisz z nazwy.') }}</p>
             <input
               v-model="szukane"
               class="pole odstep"
               maxlength="40"
-              :placeholder="tr('Nazwa stacji')"
-              :aria-label="tr('Nazwa stacji')"
+              :placeholder="tr('Nazwa przystanku')"
+              :aria-label="tr('Nazwa przystanku')"
               autocomplete="off"
               enterkeyhint="search"
               @keydown.stop
               @keydown.esc="szukane = ''"
             />
-            <p v-if="znalezione && !znalezione.length" class="uwaga">{{ tr('Do stacji o takiej nazwie stąd nie dojedzie') }}</p>
+            <p v-if="znalezione && !znalezione.length" class="uwaga">{{ tr('Do przystanku o takiej nazwie stąd nie dojedzie') }}</p>
           </template>
           <button
             v-for="s in znalezione ?? zasieg.stops"
@@ -426,7 +426,7 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
     </template>
 
     <section v-else-if="tab === 'warsztat'" class="sekcja">
-      <p v-if="!stacja" class="uwaga odstep"><Ikona znak="stacja" /> {{ tr('Warsztat działa tylko na stacji, na postoju.') }}</p>
+      <p v-if="!stacja" class="uwaga odstep"><Ikona znak="stacja" /> {{ tr('Warsztat działa tylko na przystanku, na postoju.') }}</p>
       <ul>
         <li v-for="u in UPGRADES" :key="u.id" class="ulepszenie">
           <Ikona :znak="u.id" />
@@ -440,7 +440,7 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
             class="maly"
             :opis="tr('Zamontuj')"
             :cena="cenaUlepszenia(u)"
-            :powod="stacja ? undefined : tr('nie na stacji')"
+            :powod="stacja ? undefined : tr('nie na przystanku')"
             @kup="act({t: 'ulepsz-pociag', train: id, upgrade: u.id})"
           />
         </li>

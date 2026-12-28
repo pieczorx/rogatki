@@ -227,7 +227,7 @@ const LIST: readonly ItemType[] = [
     name: 'Kompas',
     kind: 'sprzet',
     price: 340,
-    what: 'Pokazuje drogę do znajomych, do domu i do stacji',
+    what: 'Pokazuje drogę do znajomych, do domu i na przystanek',
     joke: 'Północ też zna, ale kogo tam obchodzi północ.'
   },
   {
