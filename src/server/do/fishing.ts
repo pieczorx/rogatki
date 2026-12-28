@@ -12,6 +12,7 @@ import {
   waterNear
 } from '../../shared/fish.ts'
 import {traitOf} from '../../shared/catalog/rzeczy.ts'
+import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
 import type {Catch} from '../../shared/protocol.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Player} from '../types.ts'
@@ -63,7 +64,7 @@ export function reel(g: Game, p: Player): void {
 }
 
 /** Zwija wędkę z powodem, o którym klient jeszcze nie wie */
-export function cutLine(g: Game, p: Player, why: string): void {
+export function cutLine(g: Game, p: Player, why: Msg): void {
   reel(g, p)
   g.out.player(p.id, 'bez-wedki', why)
 }
@@ -136,7 +137,8 @@ export function land(g: Game, p: Player, taps: unknown): Catch | null {
     g.world.note('ryby', records)
     // Pierwsza płotka na serwerze to jeszcze nie sensacja
     const [small, big] = fishOf(fish).size
-    if (old && size > small + (big - small) * 0.45) g.out.all('megafon', `${p.name}: ${name}, ${size} cm. Nowy rekord!`)
+    if (old && size > small + (big - small) * 0.45)
+      g.out.all('megafon', msg('{imie}: {ryba}, {n} cm. Nowy rekord!', {imie: p.name, ryba: msg(name), n: size}))
   }
   g.earn(p, price)
   g.experience(p, junk ? 2 : 4 + Math.round(fight * 10))

@@ -1,5 +1,6 @@
 import {autoType} from '../../shared/catalog/auta.ts'
 import {chunkAt} from '../../shared/geo.ts'
+import {msg} from '../../shared/i18n/tlumacz.ts'
 import {CRIMES, fineFor} from '../../shared/jazda.ts'
 import type {Crime} from '../../shared/protocol.ts'
 import type {Random} from '../../shared/random.ts'
@@ -146,14 +147,14 @@ function caught(g: Game, c: Chase, byPost: boolean): void {
   if (amount) g.earn(p, -amount)
   const crime = CRIMES.find(one => c.crimes.has(one))!
   g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'mandat', player: p.id, x: p.x, y: p.y, amount, crime, escaped: false})
-  if (byPost) g.toast(p, `Mandat przyszedł pocztą: ${amount.toLocaleString('pl-PL')} zł`, 'zle')
+  if (byPost) g.toast(p, msg('Mandat przyszedł pocztą: {ile:zl}', {ile: amount}), 'zle')
   g.bump(p, 'mandaty')
   for (const a of fleetOf(g).stolen) {
     if (a.stolen?.by !== p.id) continue
     const owner = g.world.players.get(a.owner)
     const sorry = Math.min(Math.round(amount / 2), 100 + Math.round((autoType(a.type).price ?? 0) * 0.05))
     if (owner && sorry) g.earn(owner, sorry)
-    bringBack(g, a, sorry ? ` Zadośćuczynienie: ${sorry.toLocaleString('pl-PL')} zł.` : '')
+    bringBack(g, a, sorry ? 'Odzyskane: {auto}. Zadośćuczynienie: {ile:zl}.' : undefined, sorry)
   }
   const mine = p.auto === null ? undefined : g.world.autos.get(p.auto)
   const w = mine && fleetOf(g).wheels.get(mine.id)
@@ -173,7 +174,7 @@ function escaped(g: Game, c: Chase): void {
   g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'mandat', player: p.id, x: p.x, y: p.y, amount: 0, crime, escaped: true})
   g.bump(p, 'ucieczki')
   g.experience(p, 60)
-  g.out.all('megafon', `Policja przyznaje: ${p.name} przepada bez śladu. Radiowozy szukają teraz drogi do bazy.`)
+  g.out.all('megafon', msg('Policja przyznaje: {imie} przepada bez śladu. Radiowozy szukają teraz drogi do bazy.', {imie: p.name}))
   close(g, c)
   for (const a of c.cars) sendHome(g, a, 9000)
 }

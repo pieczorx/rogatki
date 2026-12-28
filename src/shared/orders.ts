@@ -1,4 +1,5 @@
 import type {FindGroup} from './finds.ts'
+import type {Msg} from './i18n/tlumacz.ts'
 
 /** Zlecenia z tablicy na stacji: krótkie zadania z nagrodą i licznikiem czasu */
 
@@ -18,9 +19,9 @@ export type OrderKind =
 export interface Order {
   id: string
   kind: OrderKind
-  title: string
+  title: Msg
   /** Co trzeba zrobić */
-  task: string
+  task: Msg
   joke: string
   need: number
   done: number
@@ -87,5 +88,3 @@ export const FLAVORS = {
   kurier: {title: 'List polecony: {miasto}', task: 'Zanieś go do celu', joke: 'Awizo zostawiono, zanim list powstał.'},
   wspolne: {title: 'Koncert: {miasto}', task: 'Razem dowieźcie {n} osób', joke: 'Zespół gra jeden przebój. Cztery godziny.'}
 } as const satisfies Record<string, Flavor>
-
-export const fill = (text: string, n: number, town = ''): string => text.replace('{n}', String(n)).replace('{miasto}', town)

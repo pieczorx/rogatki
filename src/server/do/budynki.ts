@@ -3,6 +3,7 @@ import {BUILDINGS, type BuildingType, buildingType} from '../../shared/catalog/b
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {appealOf} from '../../shared/czynsz.ts'
 import {chunkAt, distance, inWorld, tileKey, tileOf} from '../../shared/geo.ts'
+import {msg, type Said} from '../../shared/i18n/tlumacz.ts'
 import {cellsOf, fitsUnder} from '../../shared/obrys.ts'
 import type {BuildingDetails} from '../../shared/protocol.ts'
 import {isBuildable, isRock, isWater, Terrain} from '../../shared/worldgen.ts'
@@ -12,7 +13,7 @@ import {adoptStations, moveIn} from '../sim/towns.ts'
 import {aroundOf, incomeOf, totalIncome} from '../sim/ziemia.ts'
 import type {Building, Player, Town} from '../types.ts'
 import {electMayor} from './town.ts'
-import {type Doer, int, needNear, text, tile} from './wejscie.ts'
+import {type Doer, int, needLevel, needNear, text, tile} from './wejscie.ts'
 import {agreed, landOf, needRoom, reprice, takeLand} from './ziemia.ts'
 
 const known = (id: string): BuildingType => BUILDINGS.get(id) ?? refuse('Nie ma takiego budynku')
@@ -61,10 +62,10 @@ function needSpace(g: Game, type: BuildingType, x: number, y: number, turn: numb
   }
 }
 
-const missingGoods = (p: Player, type: BuildingType): string[] =>
+const missingGoods = (p: Player, type: BuildingType): Said[] =>
   Object.entries(type.materials ?? {}).flatMap(([goods, need]) => {
-    const lack = need - (p.depot[goods as Goods] ?? 0)
-    return lack > 0 ? [`${GOODS[goods as Goods].name} ${lack}`] : []
+    const n = need - (p.depot[goods as Goods] ?? 0)
+    return n > 0 ? [msg('{co} {n}', {co: msg(GOODS[goods as Goods].name), n})] : []
   })
 
 function useGoods(g: Game, p: Player, type: BuildingType): void {
@@ -78,7 +79,7 @@ function useGoods(g: Game, p: Player, type: BuildingType): void {
 
 const needGoods = (p: Player, type: BuildingType): void => {
   const missing = missingGoods(p, type)
-  if (missing.length) refuse(`W składzie brakuje: ${missing.join(', ')}`)
+  if (missing.length) refuse(msg('W składzie brakuje: {lista}', {lista: missing.reduce((lista, co) => msg('{lista}, {co}', {lista, co}))}))
 }
 
 // --- Miejscowość ---
@@ -165,7 +166,7 @@ export function construct(g: Game, p: Player, id: string, x: number, y: number, 
   const w = g.world
   const type = known(id)
   const price = type.price ?? refuse('Tego nie da się kupić')
-  if (type.level > p.level) refuse(`${type.name}: od poziomu ${type.level}`)
+  needLevel(p, type)
   if (!(turn >= 0 && turn < 4)) refuse('Źle obrócone')
   needNear(p, x + type.size / 2, y + type.size / 2)
   const deposit = type.deposit ? w.deposits.get(tileKey(x, y)) : undefined
@@ -257,7 +258,7 @@ function upgrade(g: Game, p: Player, id: number, to: string): void {
   const type = known(to)
   needNear(p, b.x + type.size / 2, b.y + type.size / 2)
   const {price} = upgradesOf(b).find(u => u.to === to) ?? refuse('Tego nie da się tak przebudować')
-  if (type.level > p.level) refuse(`${type.name}: od poziomu ${type.level}`)
+  needLevel(p, type)
   needGoods(p, type)
   g.charge(p, price)
   useGoods(g, p, type)
@@ -276,7 +277,7 @@ function upgrade(g: Game, p: Player, id: number, to: string): void {
 
 function setMargin(g: Game, p: Player, id: number, margin: number): void {
   const b = ownBuilding(g, p, id)
-  if (!(margin >= 0 && margin <= MAX_MARGIN)) refuse(`Prowizja może mieć najwyżej ${MAX_MARGIN * 100}%`)
+  if (!(margin >= 0 && margin <= MAX_MARGIN)) refuse(msg('Prowizja może mieć najwyżej {ile}%', {ile: MAX_MARGIN * 100}))
   b.margin = Math.round(margin * 100) / 100
   g.world.touch('budynek', b)
 }

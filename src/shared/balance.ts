@@ -1,4 +1,5 @@
 import type {GearId} from './characters.ts'
+import {lang, money} from './i18n/tlumacz.ts'
 import type {CrossingCategory} from './protocol.ts'
 import type {TrackLimits} from './rail.ts'
 
@@ -153,4 +154,4 @@ export const GIFT_REACH = 4
 /** Zwrot za wyburzenie */
 export const REFUND = 0.5
 
-export const zl = (value: number): string => `${Math.round(value).toLocaleString('pl-PL')} zł`
+export const zl = (value: number): string => money(lang(), value)

@@ -3,6 +3,7 @@ import {ITEMS} from '../../shared/catalog/rzeczy.ts'
 import {cleanName} from '../../shared/characters.ts'
 import {distance} from '../../shared/geo.ts'
 import {MAX_FRIENDS, MEET_REACH, SMS_A_MINUTE, SMS_ALL, SMS_KEPT, SMS_LENGTH} from '../../shared/handel.ts'
+import {msg} from '../../shared/i18n/tlumacz.ts'
 import type {Friend, PhoneState, Sms} from '../../shared/protocol.ts'
 import {type Game, refuse} from '../game.ts'
 import {order, ordersOf, pickUp} from '../sim/kurier.ts'
@@ -69,7 +70,7 @@ function phoneOf(g: Game, p: Player): PhoneState {
       const town = b.town === null ? undefined : g.world.towns.get(b.town)
       const {name} = buildingType(b.type)
       const far = Math.round(distance(b.x, b.y, p.x, p.y))
-      return [{id, name: town ? `${name}, ${town.name}` : name, type: b.type, far, x: b.x, y: b.y}]
+      return [{id, name: town ? msg('{co}, {miasto}', {co: msg(name), miasto: town.name}) : name, type: b.type, far, x: b.x, y: b.y}]
     }),
     homes: hasPhone(p) ? homesOf(g, p) : []
   }
@@ -108,7 +109,7 @@ function befriend(g: Game, a: Player, b: Player): void {
     p.asks = without(p.asks, other.id)
     // Usuwanie i dodawanie tej samej osoby nie robi z nikogo duszy towarzystwa
     if (p.friends.length > (p.stats.znajomi ?? 0)) g.bump(p, 'znajomi')
-    g.toast(p, `${other.name}: numer zapisany`, 'dobrze')
+    g.toast(p, msg('{imie}: numer zapisany', {imie: other.name}), 'dobrze')
     pushPhone(g, p)
   }
 }
@@ -123,7 +124,7 @@ function invite(g: Game, p: Player, id: number): void {
   if (other.blocked.includes(p.id) || other.asks.includes(p.id)) return
   p.blocked = without(p.blocked, id)
   other.asks = [...other.asks, p.id].slice(-MAX_ASKS)
-  g.toast(other, `${p.name} chce się wymienić numerem`)
+  g.toast(other, msg('{imie} chce się wymienić numerem', {imie: p.name}))
   pushPhone(g, other)
 }
 

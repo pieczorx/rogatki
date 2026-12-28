@@ -5,11 +5,12 @@ import {VEHICLES, vehicle} from '../../shared/catalog/vehicles.ts'
 import {cleanName} from '../../shared/characters.ts'
 import {consistOf} from '../../shared/consist.ts'
 import {chunkAt, distance, tileKey} from '../../shared/geo.ts'
+import {msg} from '../../shared/i18n/tlumacz.ts'
 import {headTile, type Motion, segmentLength} from '../../shared/motion.ts'
 import type {CarInfo, TrainSummary, Upgrade} from '../../shared/protocol.ts'
 import {pick} from '../../shared/random.ts'
 import {RIDE_FEE} from '../../shared/semafory.ts'
-import {needTool} from './wejscie.ts'
+import {needLevel, needTool} from './wejscie.ts'
 import {type Game, refuse} from '../game.ts'
 import {keysUnder, placeAt, refit, relocate, tilesUnder, turnAround} from '../sim/trains.ts'
 import {stationOf} from '../sim/passengers.ts'
@@ -62,10 +63,6 @@ const inWorkshop = (g: Game, t: Train): Station => {
   return stationOf(g, t) ?? refuse('Pociąg musi stać na stacji')
 }
 
-const affordable = (p: Player, v: Vehicle): void => {
-  if (v.level > p.level) refuse(`${v.name}: od poziomu ${v.level}`)
-}
-
 const changed = (g: Game, t: Train): void => {
   refit(t)
   g.track.stand(t, keysUnder(t))
@@ -80,10 +77,10 @@ export function buyTrain(g: Game, p: Player, type: string, stationId: number): n
   const layer = v.class === 'tramwaj' ? 'tram' : 'rail'
   if (layer !== s.layer) refuse(layer === 'tram' ? 'Tramwaj potrzebuje przystanku tramwajowego' : 'Pociąg potrzebuje stacji kolejowej')
   if (distance(p.x, p.y, s.x + 0.5, s.y + 0.5) > SHOP_RANGE) refuse('Trzeba podejść do stacji')
-  affordable(p, v)
+  needLevel(p, v)
   let owned = 0
   for (const t of g.world.trains.values()) if (t.owner === p.id) owned++
-  if (owned >= MAX_TRAINS) refuse(`Jedna osoba może mieć ${MAX_TRAINS} pociągów`)
+  if (owned >= MAX_TRAINS) refuse(msg('Jedna osoba może mieć {n} {n|pociąg|pociągi|pociągów}', {n: MAX_TRAINS}))
   if (v.price === 0 && [...g.world.trains.values()].some(t => t.owner === p.id && t.cars[0]!.type === type))
     refuse('Darmowy egzemplarz jest jeden na osobę')
   const motion = placeAt(g, s, vehicleLength(v), null) ?? refuse(CROWDED)
@@ -146,8 +143,8 @@ export function buyCar(g: Game, p: Player, id: number, type: string): undefined 
   const coupled = v.id === lead.id && lead.class !== 'lokomotywa' && lead.pull > 0
   if (v.traction && !coupled) refuse('Doczepiać można wagony')
   if (t.layer === 'tram' && !coupled) refuse('Do tramwaju doczepia się tylko taki sam wóz')
-  if (t.cars.length - 1 >= lead.pull) refuse(`${lead.name} nie uciągnie więcej`)
-  affordable(p, v)
+  if (t.cars.length - 1 >= lead.pull) refuse(msg('{pojazd} nie uciągnie więcej', {pojazd: msg(lead.name)}))
+  needLevel(p, v)
   const {length} = consistOf([...t.cars, {type}], t.layer)
   const motion = placeAt(g, s, length, t) ?? refuse('Dłuższy skład się tu nie zmieści: obok stoi inny pociąg')
   g.charge(p, v.price)
@@ -244,7 +241,8 @@ export function board(g: Game, p: Player, id: number): undefined {
   // Drezyna stała obok toru, a na szyny wróci tylko, gdy są puste
   if (t.owner === p.id && !t.driver && !keysUnder(t).every(key => g.track.free(key, t))) refuse('Tor pod spodem jest teraz zajęty')
   g.getIn(p, t)
-  if (t.owner !== p.id && g.ready(p, 'bilet', 60_000)) g.toast(p, `Bilet u konduktora: 1 zł za każde ${Math.round(1 / RIDE_FEE)} pól.`)
+  if (t.owner !== p.id && g.ready(p, 'bilet', 60_000))
+    g.toast(p, msg('Bilet u konduktora: 1 zł za każde {n} {n|pole|pola|pól}.', {n: Math.round(1 / RIDE_FEE)}))
   // Właściciel siada za sterem, a gość jedzie jako pasażer
   if (t.driver === null && t.owner === p.id) {
     t.driver = {kind: 'gracz', id: p.id}
@@ -290,7 +288,7 @@ export function hire(g: Game, p: Player, id: number, stops: number[]): undefined
   const {x, y} = headTile(t.motion)
   const home = g.network.component(t.layer, x, y)
   const apart = stations.find(s => g.network.component(s.layer, s.x, s.y) !== home)
-  if (apart) refuse(`Brak torów do stacji ${apart.name}`)
+  if (apart) refuse(msg('Brak torów do stacji {stacja}', {stacja: apart.name}))
   const fresh = t.driver === null
   if (fresh) {
     g.charge(p, HIRE_COST)

@@ -14,6 +14,7 @@ import {
 import {buildingType} from '../shared/catalog/buildings.ts'
 import {type Dir, dirsOf, dirTo, DX, DY, type Point, tileKey, tileOf, turn} from '../shared/geo.ts'
 import type {Action, StationInfo} from '../shared/protocol.ts'
+import {say} from '../shared/i18n/tlumacz.ts'
 import {cellsOf} from '../shared/obrys.ts'
 import {checkTrack, type Layer, MAX_TILES, planTrack, straightAxis, TRACK_ERRORS, WIRE_COST} from '../shared/rail.ts'
 import {isBuildable, isWater, Terrain} from '../shared/worldgen.ts'
@@ -266,7 +267,7 @@ export class Build {
   }
 
   #reason(error: string): string {
-    return error in TRACK_ERRORS ? TRACK_ERRORS[error as keyof typeof TRACK_ERRORS] : error
+    return error in TRACK_ERRORS ? say(TRACK_ERRORS[error as keyof typeof TRACK_ERRORS]) : error
   }
 
   #snap(p: Point): Point {

@@ -1,5 +1,6 @@
 import {EVENTS, type EventKind, nextPlan, NOTICE_MS, PIGEONS, PIGEON_REACH, type WorldEvent} from '../../shared/events.ts'
 import {chunkAt, distance} from '../../shared/geo.ts'
+import {msg, type Said} from '../../shared/i18n/tlumacz.ts'
 import {hash} from '../../shared/random.ts'
 import type {Game} from '../game.ts'
 import type {Player, Station, Town} from '../types.ts'
@@ -8,7 +9,7 @@ import type {Player, Station, Town} from '../types.ts'
 const helpers = new WeakMap<Game, Set<number>>()
 const late = new WeakMap<Game, Set<number>>()
 
-const say = (e: WorldEvent, text: string): string => text.replace('{miejsce}', e.place)
+const about = (e: WorldEvent, text: string): Said => msg(text, {miejsce: e.place})
 
 /** Miejsce blisko kogoś, kto gra, żeby było do kogo przyjść. Wybiera zegar, a nie los, więc testy są powtarzalne. */
 function placeFor(g: Game, kind: EventKind, day: number): {x: number; y: number; town: number | null; place: string} {
@@ -48,10 +49,10 @@ export function stepEvents(g: Game): void {
   if (event) {
     if (!g.eventOn && g.time >= event.from && g.time < event.until) {
       g.eventOn = true
-      g.out.all('megafon', say(event, EVENTS[event.kind].start))
+      g.out.all('megafon', about(event, EVENTS[event.kind].start))
     }
     if (g.time < event.until) return
-    if (event.kind !== 'golebie' || event.left) g.out.all('megafon', say(event, EVENTS[event.kind].end))
+    if (event.kind !== 'golebie' || event.left) g.out.all('megafon', about(event, EVENTS[event.kind].end))
     g.event = null
     g.eventOn = false
     helpers.delete(g)
@@ -63,7 +64,7 @@ export function stepEvents(g: Game): void {
   if (g.time < plan.from - NOTICE_MS) return
   g.event = {...plan, ...placeFor(g, plan.kind, plan.id), ...(plan.kind === 'golebie' ? {left: PIGEONS} : {})}
   announce(g)
-  if (g.time < plan.from) g.out.all('megafon', say(g.event, EVENTS[plan.kind].soon))
+  if (g.time < plan.from) g.out.all('megafon', about(g.event, EVENTS[plan.kind].soon))
 }
 
 /** Wydarzenie, które właśnie trwa */
@@ -101,7 +102,7 @@ export function calm(g: Game, p: Player, x: number, y: number, reach: number, by
   helpers.set(g, all.add(p.id))
   announce(g)
   if (e.left > 0) return true
-  g.out.all('megafon', say(e, '{miejsce}: gołębie podpisały porozumienie. Dostaną okruszki.'))
+  g.out.all('megafon', msg('{miejsce}: gołębie podpisały porozumienie. Dostaną okruszki.', {miejsce: e.place}))
   for (const id of all) {
     const helper = g.sessions.get(id)?.player
     if (!helper) continue

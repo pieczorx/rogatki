@@ -1,5 +1,5 @@
 import {SOURCE} from '../shared/i18n/jezyki.ts'
-import {type Msg, translate} from '../shared/i18n/tlumacz.ts'
+import {type Msg, msg, translate} from '../shared/i18n/tlumacz.ts'
 import {EXPLORE_REWARD, levelFor, OFFLINE_MS, RUN_SPEED, SIGHT, START_MONEY, SWIM_SPEED} from '../shared/balance.ts'
 import {affordableLook, type Buffs, perkOf, traitOf} from '../shared/catalog/rzeczy.ts'
 import {cleanLook, cleanName, DEFAULT_LOOK, type GearId, GEARS} from '../shared/characters.ts'
@@ -551,7 +551,7 @@ export class Game {
   /** Pobiera zapłatę albo odmawia. Wołać dopiero, gdy reszta warunków jest sprawdzona. */
   charge(p: Player, amount: number): void {
     const cost = Math.round(amount)
-    if (p.money < cost) refuse(`Brakuje ${(cost - p.money).toLocaleString('pl-PL')} zł`)
+    if (p.money < cost) refuse(msg('Brakuje {ile:zl}', {ile: cost - p.money}))
     p.money -= cost
     this.tell(p, {money: p.money})
     this.world.touch('gracz', p)
@@ -575,7 +575,7 @@ export class Game {
     for (let goal = GOALS[p.goal]; goal && (p.stats[goal.stat] ?? 0) >= goal.count; goal = GOALS[p.goal]) {
       p.goal++
       this.tell(p, {goal: p.goal})
-      this.toast(p, `Zrobione: ${goal.text}. Nagroda ${goal.reward} zł.`, 'dobrze')
+      this.toast(p, msg('Zrobione: {cel}. Nagroda {nagroda:zl}.', {cel: msg(goal.text), nagroda: goal.reward}), 'dobrze')
       this.earn(p, goal.reward)
       this.experience(p, 15 + p.goal * 5)
     }
@@ -782,7 +782,7 @@ export class Game {
   }
 
   nameOf(owner: number | null): string {
-    return (owner === null ? undefined : this.world.players.get(owner)?.name) ?? 'Nikt'
+    return (owner === null ? undefined : this.world.players.get(owner)?.name) ?? ''
   }
 
   trainInfo(t: Train): TrainInfo {

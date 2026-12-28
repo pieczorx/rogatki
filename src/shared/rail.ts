@@ -16,6 +16,7 @@ import {
 } from './geo.ts'
 import {type BridgeType, type Carry, isShared, type Placed} from './catalog/mosty.ts'
 import {MinHeap} from './heap.ts'
+import {type Msg, msg} from './i18n/tlumacz.ts'
 import {isRock, isWater, Terrain} from './worldgen.ts'
 
 export type Layer = 'rail' | 'tram'
@@ -60,9 +61,9 @@ export function tileCost(kind: Terrain, layer: Layer): number {
 }
 
 /** Dlaczego most tu nie stanie, albo null, gdy stanie */
-export function bridgeError(view: Pick<TileView, 'kind' | 'bridge' | 'blocked'>, type: BridgeType, b: Omit<Placed, 'type'>): string | null {
-  if (b.n > type.max) return `Za szeroko: ten most sięga na ${type.max} ${type.max === 1 ? 'pole' : type.max < 5 ? 'pola' : 'pól'}`
-  if (b.n < type.min) return `Za wąsko: ten most chce rzeki na ${type.min} ${type.min < 5 ? 'pola' : 'pól'}`
+export function bridgeError(view: Pick<TileView, 'kind' | 'bridge' | 'blocked'>, type: BridgeType, b: Omit<Placed, 'type'>): Msg | null {
+  if (b.n > type.max) return msg('Za szeroko: ten most sięga na {n} {n|pole|pola|pól}', {n: type.max})
+  if (b.n < type.min) return msg('Za wąsko: ten most chce rzeki na {n} {n|pole|pola|pól}', {n: type.min})
   const at = (i: number, d: Dir = b.dir, k = 0): [number, number] => [b.x + DX[b.dir] * i + DX[d] * k, b.y + DY[b.dir] * i + DY[d] * k]
   for (let i = 0; i < b.n; i++) {
     const kind = view.kind(...at(i))

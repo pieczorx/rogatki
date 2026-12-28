@@ -9,14 +9,14 @@ import {
   SLOW_MS,
   THROW_MS,
   THROW_RANGE,
-  TRACTOR_REACH,
-  zl
+  TRACTOR_REACH
 } from '../../shared/balance.ts'
 import {traitOf} from '../../shared/catalog/rzeczy.ts'
 import {type GearId, GEARS, type GestureId, GESTURES} from '../../shared/characters.ts'
 import {DAY_MS, yearAt} from '../../shared/climate.ts'
 import {FIND_REACH, findAt, findEpoch, type FindId, findOf, FINDS} from '../../shared/finds.ts'
 import {chunkAt, distance, tileKey} from '../../shared/geo.ts'
+import {msg} from '../../shared/i18n/tlumacz.ts'
 import {frozenIn, snowyIn} from '../../shared/seasons.ts'
 import {type TitleId, TITLES} from '../../shared/titles.ts'
 import {isWater} from '../../shared/worldgen.ts'
@@ -102,7 +102,7 @@ export function throwAt(g: Game, p: Player, x: number, y: number): void {
     hits.set(g, all)
     const pair = `${p.id}>${target.player.id}`
     const recent = (all.get(pair) ?? []).filter(at => g.time - at < 60_000)
-    if (recent.length >= HITS_A_MINUTE) refuse(`${target.player.name} ma dość. Daj chwilę spokoju.`)
+    if (recent.length >= HITS_A_MINUTE) refuse(msg('{imie} ma dość. Daj chwilę spokoju.', {imie: target.player.name}))
     all.set(pair, [...recent, g.time])
     hit = target.player
     target.slowUntil = g.time + SLOW_MS
@@ -145,7 +145,13 @@ export function give(g: Game, p: Player, to: number, money: number | undefined, 
   }
   g.bump(p, 'prezenty')
   g.experience(p, 3)
-  g.toast(other, `Prezent od ${p.name}: ${find ? findOf(find).name : zl(money!)}`, 'dobrze')
+  g.toast(
+    other,
+    find
+      ? msg('Prezent od {imie}: {co}', {imie: p.name, co: msg(findOf(find).name)})
+      : msg('Prezent od {imie}: {ile:zl}', {imie: p.name, ile: money!}),
+    'dobrze'
+  )
   g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'prezent', player: p.id, to, what: find ?? 'pieniadze'})
 }
 
@@ -212,7 +218,7 @@ export function awardTitles(g: Game, p: Player, stat: string): void {
     if ((p.stats[TITLES[id].stat] ?? 0) < count || p.titles.includes(id)) continue
     p.titles.push(id)
     g.tell(p, {titles: p.titles})
-    g.toast(p, `Nowy tytuł: ${name}`, 'dobrze')
+    g.toast(p, msg('Nowy tytuł: {tytul}', {tytul: msg(name)}), 'dobrze')
     // Pierwszy tytuł zakłada się sam, żeby było wiadomo, że w ogóle są
     if (p.title === null) wearTitle(g, p, id)
   }

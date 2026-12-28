@@ -1,8 +1,9 @@
-import {REACH, zl} from '../../shared/balance.ts'
+import {REACH} from '../../shared/balance.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {ITEMS} from '../../shared/catalog/rzeczy.ts'
 import {chunkAt, DIRS, distance, DX, DY, hasDir, opposite, type Point, SIDES, tileKey} from '../../shared/geo.ts'
 import {deliveryFee, deliveryMs, MAX_ORDERS, PARCEL_MS} from '../../shared/handel.ts'
+import {msg} from '../../shared/i18n/tlumacz.ts'
 import {giveItem, needBuyable, owns, payOwner, priceIn, shelfAt, stepTills} from '../do/sklepy.ts'
 import {pushPhone} from '../do/telefon.ts'
 import {type Game, refuse} from '../game.ts'
@@ -56,7 +57,7 @@ export function order(g: Game, p: Player, shop: number, id: string, count: numbe
   const item = shelfAt(g, b).find(i => i.id === id) ?? refuse('Tego tam nie mają')
   needBuyable(p, item, count)
   const mine = ordersOf(g, p)
-  if (mine.length >= MAX_ORDERS) refuse(`Naraz najwyżej ${MAX_ORDERS} paczki`)
+  if (mine.length >= MAX_ORDERS) refuse(msg('Naraz najwyżej {n} {n|paczka|paczki|paczek}', {n: MAX_ORDERS}))
   if (!item.once && mine.some(d => d.item === id)) refuse('To już do ciebie jedzie')
   const far = distance(b.x, b.y, home.x, home.y)
   const {base, cut} = priceIn(b, p, item)
@@ -84,14 +85,14 @@ export function order(g: Game, p: Player, shop: number, id: string, count: numbe
 // --- Odbiór i zwrot ---
 
 /** Towar wraca na półkę, a pieniądze za niego do gracza. Za kurs kurier już nie oddaje. */
-function sendBack(g: Game, d: Delivery, why: string): void {
+function sendBack(g: Game, d: Delivery, text: string): void {
   g.world.removeDelivery(d)
   vans.get(g)?.delete(d.id)
   const p = g.world.players.get(d.player)
   if (!p) return
   g.earn(p, d.paid + d.cut)
   if (!g.isOnline(p.id)) return
-  g.toast(p, `${why} Zwrot: ${zl(d.paid + d.cut)}.`)
+  g.toast(p, msg(text, {zwrot: d.paid + d.cut}))
   pushPhone(g, p)
 }
 
@@ -103,7 +104,7 @@ export function pickUp(g: Game, p: Player, id: number): void {
   if (distance(p.x, p.y, d.x, d.y) > REACH + 0.8) refuse('Paczka leży pod drzwiami, trzeba podejść')
   const item = ITEMS.get(d.item)
   if (!item || (!item.once && owns(p, item))) {
-    sendBack(g, d, 'To już masz, paczka wraca.')
+    sendBack(g, d, 'To już masz, paczka wraca. Zwrot: {zwrot:zl}.')
     return
   }
   g.world.removeDelivery(d)
@@ -161,7 +162,7 @@ function drop(g: Game, d: Delivery): void {
   g.out.chunk(chunkAt(d.x, d.y), 'efekt', {t: 'kurier', x: d.x, y: d.y, to: d.player})
   const p = g.sessions.get(d.player)?.player
   if (!p) return
-  g.toast(p, `Puk, puk! Paczka pod drzwiami, a w niej: ${ITEMS.get(d.item)?.name}`, 'dobrze')
+  g.toast(p, msg('Puk, puk! Paczka pod drzwiami, a w niej: {co}', {co: msg(ITEMS.get(d.item)?.name ?? d.item)}), 'dobrze')
   pushPhone(g, p)
 }
 
@@ -185,7 +186,7 @@ export function stepDeliveries(g: Game): void {
   if (g.tick % 600 === 0) stepMarket(g)
   for (const d of g.world.deliveries.values()) {
     // Kto sprzedał albo zburzył dom, temu kurier nie ma gdzie zapukać
-    if (g.world.buildings.get(d.to)?.owner !== d.player) sendBack(g, d, 'Nie było gdzie zapukać, paczka wraca.')
+    if (g.world.buildings.get(d.to)?.owner !== d.player) sendBack(g, d, 'Nie było gdzie zapukać, paczka wraca. Zwrot: {zwrot:zl}.')
     else if (d.state === 'pakowanie') {
       if (g.time < d.leaves) continue
       d.state = 'w-drodze'
@@ -193,6 +194,6 @@ export function stepDeliveries(g: Game): void {
       const p = g.sessions.get(d.player)?.player
       if (p) pushPhone(g, p)
     } else if (d.state === 'w-drodze') drive(g, d)
-    else if (g.time - d.arrives > PARCEL_MS) sendBack(g, d, 'Nikt nie odebrał paczki, więc wróciła.')
+    else if (g.time - d.arrives > PARCEL_MS) sendBack(g, d, 'Nikt nie odebrał paczki, więc wróciła. Zwrot: {zwrot:zl}.')
   }
 }

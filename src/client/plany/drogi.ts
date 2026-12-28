@@ -2,6 +2,7 @@ import {REFUND, zl} from '../../shared/balance.ts'
 import {bridgeCost, bridgeType, type Carry} from '../../shared/catalog/mosty.ts'
 import {cutOff, improves, paveCost, razeError, roadMasks, roadType} from '../../shared/drogi.ts'
 import {type Dir, dirsOf, dirTo, DX, DY, isDiagonal, type Point, SIDES, tileKey} from '../../shared/geo.ts'
+import {say} from '../../shared/i18n/tlumacz.ts'
 import {bridgeError, bridgeTakes, isCrossing, MAX_TILES, roadMeetsRail} from '../../shared/rail.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {isBuildable, isWater} from '../../shared/worldgen.ts'
@@ -149,7 +150,7 @@ export const planBridge: Planner<'most'> = (tool, {hover, near, fail}): Idea => 
   if (!span) return fail(square(hover, YELLOW), 'Wskaż wodę między dwoma brzegami')
   const error = bridgeError(world, type, span)
   if (span.n < type.min || span.n > type.max) {
-    const idea = fail({path: {tiles: tilesOfBridge(span), bad: true}}, error!)
+    const idea = fail({path: {tiles: tilesOfBridge(span), bad: true}}, say(error!))
     if (span.n > WIDEST) return idea
     const open = (): void => openPanel({kind: 'mosty', span, who: type.carries.at(-1), back: tool.back})
     return {...idea, label: 'Inny most', open}
@@ -162,7 +163,7 @@ export const planBridge: Planner<'most'> = (tool, {hover, near, fail}): Idea => 
     turn: turnOfBridge(span),
     bad: false
   }
-  if (error) return fail({ghost: {...ghost, bad: true}}, error)
+  if (error) return fail({ghost: {...ghost, bad: true}}, say(error))
   if (!near(span)) return fail({ghost: {...ghost, bad: true}}, FAR)
   const cost = bridgeCost(type, span.n)
   return {

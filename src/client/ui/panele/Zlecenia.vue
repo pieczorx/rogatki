@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {FIND_IDS, FINDS} from '../../../shared/finds.ts'
+import {say} from '../../../shared/i18n/tlumacz.ts'
 import {MAX_ORDERS, type Order, type OrderKind} from '../../../shared/orders.ts'
 import {RACE_MAX, RACE_MIN} from '../../../shared/races.ts'
 import {bag, party} from '../../party.ts'
@@ -87,9 +88,9 @@ const czas = (ms: number): string => {
           <Skarb v-if="skarb(o)" :find="skarb(o)" :wys="50" />
           <Bryla v-else :znak="ZNAKI[o.kind]" :wys="50" />
           <div class="co">
-            <strong>{{ o.title }}</strong>
-            <span>{{ o.task }}</span>
-            <Tor v-if="o.need > 1" :ile="o.done" :z="o.need" :opis="o.task" />
+            <strong>{{ say(o.title) }}</strong>
+            <span>{{ say(o.task) }}</span>
+            <Tor v-if="o.need > 1" :ile="o.done" :z="o.need" :opis="say(o.task)" />
             <span class="stan liczba">
               <span v-if="o.need > 1"><b>{{ liczba(o.done) }}</b> z {{ liczba(o.need) }}</span>
               <span class="czas" :class="{malo: o.until - teraz < 60_000}"><Ikona znak="zegar" /> {{ czas(o.until - teraz) }}</span>
@@ -109,9 +110,9 @@ const czas = (ms: number): string => {
           <i class="pinezka" aria-hidden="true" />
           <Skarb v-if="skarb(o)" class="obraz" :find="skarb(o)" :wys="64" />
           <Bryla v-else class="obraz" :znak="ZNAKI[o.kind]" :wys="64" />
-          <strong>{{ o.title }}</strong>
-          <span class="zadanie">{{ o.task }}</span>
-          <em>{{ o.joke }}</em>
+          <strong>{{ say(o.title) }}</strong>
+          <span class="zadanie">{{ say(o.task) }}</span>
+          <em>{{ say(o.joke) }}</em>
           <span class="stopka liczba">
             <span><Ikona znak="zegar" /> {{ Math.round(o.time / 60_000) }} min</span>
             <b>{{ liczba(o.reward) }} zł</b>

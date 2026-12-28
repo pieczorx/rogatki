@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 import {EVENTS, NOTICE_MS} from '../../shared/events.ts'
+import {say} from '../../shared/i18n/tlumacz.ts'
 import {bag, myRace, party} from '../party.ts'
 import {act, actions, openPanel, serverNow, ui} from '../state.ts'
 import Ikona from './Ikona.vue'
@@ -100,11 +101,11 @@ const zlecenia = computed(() => bag().orders.slice(0, uklad.lezy ? 1 : 3))
       type="button"
       class="pasek szklo"
       :style="{'--czesc': o.done / o.need}"
-      :title="o.task"
+      :title="say(o.task)"
       @click="o.place && uklad.ciasno === false ? actions.lookAt(o.place.x, o.place.y) : openPanel({kind: 'zlecenia'})"
     >
       <Ikona :znak="ZLECENIE[o.kind] ?? 'ludzie'" />
-      <strong>{{ o.kind === 'kurier' ? o.title : o.task }}</strong>
+      <strong>{{ say(o.kind === 'kurier' ? o.title : o.task) }}</strong>
       <span v-if="o.need > 1" class="liczba">{{ o.done }}/{{ o.need }}</span>
       <span class="liczba czas" :class="{malo: o.until - teraz < 60_000}">{{ minuty(o.until - teraz) }}</span>
     </button>

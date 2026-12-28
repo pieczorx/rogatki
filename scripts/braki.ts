@@ -2,6 +2,7 @@
  * Czego brakuje w tłumaczeniu gry:
  *   node scripts/braki.ts            klucze z tr() i msg(), których nie ma w słowniku
  *   node scripts/braki.ts client/ui  polskie napisy w tym katalogu, które nie przechodzą przez tr() ani msg()
+ *   node scripts/braki.ts server     to samo, ale bez zdań, które są w słowniku: serwer wysyła je bez msg()
  */
 import {readdirSync, readFileSync, statSync} from 'node:fs'
 import {join} from 'node:path'
@@ -32,16 +33,21 @@ export function keysInCode(): Map<string, string> {
 if (import.meta.main) {
   const where = process.argv[2]
   if (where) {
+    const plainIsFine = !where.startsWith('client')
     for (const file of files(join(ROOT, where))) {
+      if (file.includes('i18n')) continue
       const code = readFileSync(file, 'utf8')
         .replaceAll(/<style[\s\S]*?<\/style>/g, s => s.replaceAll(/[^\n]/g, ''))
         .replaceAll(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, s => s.replaceAll(/[^\n]/g, ''))
         .replaceAll(/^\s*\/\/.*$/gm, '')
         .replaceAll(new RegExp(String.raw`\b(?:tr|msg)\(\s*(?:${STRING})`, 'g'), '')
       code.split('\n').forEach((line, i) => {
+        // Tego, co idzie do dziennika serwera, gracz nie zobaczy
+        if (/\bconsole\.|new Error\(/.test(line)) return
         const text = [...line.matchAll(new RegExp(`${STRING}|\`([^\`]*)\`|>([^<>{}=]+)<|^\\s*([^<>{}=()'";]+)$`, 'g'))]
           .map(m => m.slice(1).find(Boolean) ?? '')
           .filter(s => /[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/.test(s) || /^[A-ZŁŚŻ][a-ząćęłńóśźż]+( [a-ząćęłńóśźż]+)*[.!?…]?$/.test(s.trim()))
+          .filter(s => !(plainIsFine && s in en))
         if (text.length) console.log(`${file.slice(ROOT.length + 1)}:${i + 1}  ${text.join(' | ')}`)
       })
     }

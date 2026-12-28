@@ -7,7 +7,7 @@ import {type Game, refuse} from '../game.ts'
 import {shore} from '../sim/seasons.ts'
 import type {Bridge, Player} from '../types.ts'
 import {bridgeTiles} from '../world.ts'
-import {dir, type Doer, int, needNear, text, tile} from './wejscie.ts'
+import {dir, type Doer, int, needLevel, needNear, text, tile} from './wejscie.ts'
 
 export const bridgeInfo = ({id, type, owner, x, y, dir: d, n}: Bridge): BridgeInfo => ({id, type, owner, x, y, dir: d, n})
 
@@ -18,7 +18,7 @@ const chunksOf = (b: Bridge): Set<number> => new Set(bridgeTiles(b).map(q => chu
 export function buildBridge(g: Game, p: Player, id: string, x: number, y: number, d: Dir, n: number): number {
   const w = g.world
   const type = BRIDGES.get(id) ?? refuse('Nie ma takiego mostu')
-  if (type.level > p.level) refuse(`${type.name}: od poziomu ${type.level}`)
+  needLevel(p, type)
   needNear(p, x, y)
   const b: Bridge = {id: 0, type: id, owner: p.id, x, y, dir: d, n}
   const error = bridgeError(w, type, b)

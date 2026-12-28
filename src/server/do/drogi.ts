@@ -6,7 +6,7 @@ import {isBuildable, isWater} from '../../shared/worldgen.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Player} from '../types.ts'
 import {closeCrossing, openCrossing} from './build.ts'
-import {type Doer, int, needNear, tiles} from './wejscie.ts'
+import {type Doer, int, needLevel, needNear, tiles} from './wejscie.ts'
 import {needLand, takeLand} from './ziemia.ts'
 
 /** Nowa droga albo lepsza nawierzchnia na starej */
@@ -14,7 +14,7 @@ export function layRoad(g: Game, p: Player, path: Point[], kind: number): void {
   const w = g.world
   const type = roadType(kind)
   if (type.id !== kind) refuse('Nie ma takiej drogi')
-  if (type.level > p.level) refuse(`${type.name}: od poziomu ${type.level}`)
+  needLevel(p, type)
   for (const end of [path[0]!, path.at(-1)!]) needNear(p, end.x, end.y)
   if (path.length < 2) refuse('Droga potrzebuje co najmniej dwóch pól')
   const masks = roadMasks(w, path) ?? refuse('Drogi nie chodzą na skos')

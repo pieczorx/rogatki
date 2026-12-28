@@ -2,6 +2,7 @@ import {stationReach} from '../../shared/balance.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {UPGRADES, upgradePrice} from '../../shared/catalog/upgrades.ts'
 import {chunkAt, type Dir, distance, DX, DY, type Point, tileKey} from '../../shared/geo.ts'
+import {msg, type Params} from '../../shared/i18n/tlumacz.ts'
 import {headingAt, headTile, type Motion, poseAt, type Pose, posesBehind, segmentLength, tileAt, travel} from '../../shared/motion.ts'
 import {BUMP_SPEED, repairCost, wreckMs} from '../../shared/semafory.ts'
 import {trainCrashed} from '../do/orders.ts'
@@ -211,12 +212,18 @@ function crash(g: Game, t: Train, touch: Touch): void {
     if (paid) g.earn(owner, -paid)
     // Kto rozbił dwa własne pociągi, temu wystarczy jeden napis
     if (guilty && guilty !== one && owners[0] === owners[1]) return
-    const cost = paid ? ` Naprawa: ${paid.toLocaleString('pl-PL')} zł.` : ''
-    if (guilty === one) g.toast(owner, `Kraksa. Winny pociąg: ${one.name}, ${why}.${cost}`, 'zle')
-    else if (guilty)
-      g.toast(owner, `Kraksa. Winny pociąg: ${guilty.name} (${g.nameOf(guilty.owner)}), ${why}. Za naprawę płaci winny.`, 'zle')
-    else if (owners[0] !== owners[1]) g.toast(owner, `Kraksa bez winnego: ${why}. Każdy płaci za swoje.${cost}`, 'zle')
-    else if (i) g.toast(owner, `Kraksa: ${t.name} i ${foe.name} na jednym torze. Pomogą mijanka i semafory.`, 'zle')
+    const tell = (text: string, more?: Params): void =>
+      g.toast(owner, msg(text, {pociag: (guilty ?? t).name, powod: msg(why), koszt: paid, ...more}), 'zle')
+    if (guilty === one)
+      tell(paid ? 'Kraksa. Winny pociąg: {pociag}, {powod}. Naprawa: {koszt:zl}.' : 'Kraksa. Winny pociąg: {pociag}, {powod}.')
+    else if (guilty) tell('Kraksa. Winny pociąg: {pociag} ({kto}), {powod}. Za naprawę płaci winny.', {kto: g.nameOf(guilty.owner)})
+    else if (owners[0] !== owners[1])
+      tell(
+        paid
+          ? 'Kraksa bez winnego: {powod}. Każdy płaci za swoje. Naprawa: {koszt:zl}.'
+          : 'Kraksa bez winnego: {powod}. Każdy płaci za swoje.'
+      )
+    else if (i) tell('Kraksa: {pociag} i {drugi} na jednym torze. Pomogą mijanka i semafory.', {drugi: foe.name})
   })
   // Dwa własne pociągi to jedna kraksa, a nie dwie
   for (const owner of new Set(owners)) if (owner) g.bump(owner, 'zderzenia')
@@ -288,7 +295,7 @@ export function tow(g: Game, t: Train, avoid: ReadonlySet<number>): boolean {
   for (const rider of g.riders(t)) g.stepOff(rider)
   relocate(g, t, motion)
   const owner = g.world.players.get(t.owner)
-  if (owner) g.toast(owner, `${t.name} zagradza tor, więc laweta przestawia go na bok.`)
+  if (owner) g.toast(owner, msg('{pociag} zagradza tor, więc laweta przestawia go na bok.', {pociag: t.name}))
   return true
 }
 
@@ -332,7 +339,7 @@ export function barred(g: Game, t: Train, at: Point, d: Dir): boolean {
         p,
         banned(g, t.owner)
           ? 'Cudze tory są na razie zamknięte. Trochę dużo kraks.'
-          : `Dalej tor prywatny: ${host} wpuszcza tylko swoje pociągi.`
+          : msg('Dalej tor prywatny: {kto} wpuszcza tylko swoje pociągi.', {kto: host})
       )
     }
   }

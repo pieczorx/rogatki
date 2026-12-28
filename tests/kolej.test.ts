@@ -81,7 +81,7 @@ const toasts = (g: TestGame, p: Player): string[] =>
 /** Mijanka taka, jaką stawia narzędzie: tor i cztery semafory */
 function loop({g, p, y}: Yard, x: number): void {
   const plan = planLoop(g.world, 'rail', x, y, ALL)
-  if (typeof plan === 'string') throw new Error(plan)
+  if (!('path' in plan)) throw new Error(say(plan))
   g.put(p, x, y)
   g.do(p, {t: 'tor', layer: 'rail', path: plan.path.map(q => [q.x, q.y])})
   for (const s of plan.signals) g.do(p, {t: 'semafor', ...s})
