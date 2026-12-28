@@ -94,7 +94,7 @@ export class Sounds {
   #stride = 0
   #flash = 0
   #hour = -1
-  #post = -Infinity
+  #before: Action['t'] | null = null
 
   constructor() {
     watch(
@@ -147,6 +147,9 @@ export class Sounds {
   }
 
   #done(action: Action): void {
+    // Mijanka stawia cztery semafory jeden po drugim, a to jedna budowa
+    const again = action.t === 'semafor' && this.#before === 'semafor' && ui.tool?.kind === 'mijanka'
+    this.#before = action.t
     if (action.t === 'tor') {
       const rock = action.path.some(([x, y]) => isRock(world.kind(x, y)))
       const water = action.path.some(([x, y]) => isWater(world.kind(x, y)))
@@ -156,12 +159,7 @@ export class Sounds {
       if (rock) audio.play('tunel', {delay: 260})
       return
     }
-    // Mijanka stawia cztery semafory jeden po drugim, a to jedna budowa
-    if (action.t === 'semafor') {
-      const now = performance.now()
-      if (now - this.#post < 1500) return
-      this.#post = now
-    }
+    if (again) return
     const name = ACTION_SOUNDS[action.t]
     if (name) audio.play(name, {volume: 0.8})
   }

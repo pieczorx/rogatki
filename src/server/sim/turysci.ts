@@ -8,11 +8,14 @@ const STROLL = 14
 /** Cud natury przyciąga tylu gości na minutę, jeśli sam nie mówi ilu */
 const NATURE = 18
 const FRESH_MS = 30_000
+/** Największy cud natury ma tyle pól */
+const WIDEST = 9
 
 /** Cud natury z generatora. Dostarcza je świat, a stary świat ich nie ma. */
 interface Sight {
   x: number
   y: number
+  size?: number
   visitors?: number
 }
 type Sights = {sightsIn?: (x0: number, y0: number, x1: number, y1: number) => readonly Sight[]}
@@ -29,8 +32,9 @@ export function wonders(g: Game, s: Station): number {
     const type = buildingType(b.type)
     if (type.group === 'cud' && distance(b.x, b.y, s.x, s.y) <= STROLL + type.size) pull += type.visitors ?? NATURE
   }
-  const sights = (g.world.gen as Sights).sightsIn?.(s.x - STROLL, s.y - STROLL, s.x + STROLL, s.y + STROLL) ?? []
-  for (const sight of sights) if (distance(sight.x, sight.y, s.x, s.y) <= STROLL) pull += sight.visitors ?? NATURE
+  const far = STROLL + WIDEST
+  const sights = (g.world.gen as Sights).sightsIn?.(s.x - far, s.y - far, s.x + far, s.y + far) ?? []
+  for (const q of sights) if (distance(q.x, q.y, s.x, s.y) <= STROLL + (q.size ?? 0)) pull += q.visitors ?? NATURE
   known.set(s, {until: g.time + FRESH_MS, pull})
   return pull
 }

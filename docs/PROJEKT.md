@@ -31,7 +31,9 @@ Zasady wzięte z poprzedniej gry: bawi humor i robienie czegoś innym, nudzi gra
 - **Semafor** (60 zł) dzieli tor na odcinki i obowiązuje jadących w jego kierunku. Pociąg rezerwuje odcinek do następnego semafora, a zwalnia go ostatni wagon. Na czerwonym staje też gracz, chyba że świadomie wybierze „Jedź na czerwonym”.
 - **Mijanka** jednym kliknięciem: równoległy tor, dwie zwrotnice i cztery semafory. Zwrotnice same prowadzą każdego jego stroną. Gdy dwa pociągi i tak na siebie czekają, jeden cofa się do mijanki albo stacji.
 - Maszyniści widzą przed sobą tylko kawałek toru, krótszy na łuku. Bez semaforów hamują na widok pociągu, ale nie zawsze zdążą. Drezynę bez załogi zdejmuje się z szyn, a inny porzucony pociąg na czyjejś trasie przestawia laweta.
-- Kto stoi na torze poza przejazdem i peronem, może zginąć pod pociągiem szybszym niż 1 pole/s.
+- Kto stoi na torze, wpada pod pociąg albo tramwaj szybszy niż 1 pole/s: płaci za składanie w całość i budzi się u siebie. Bezpiecznie jest na peronie i na przejeździe z rogatkami, a maszynista wcześniej trąbi. Przechodnie i zwierzęta giną tylko na ekranie, serwer o nich nie wie.
+- Na moście pociąg zwalnia do `BridgeType.speed` i rozpędza się dopiero, gdy zjedzie ostatni wagon.
+- Semafor, most i budynek obraca R (T, R3 na padzie, przycisk przy cenie).
 - Prędkości: drezyna 5 pól/s, zwykłe pociągi 7–14, najszybsze 22. Pole na sekundę to 10 km/h.
 - Turyści chcą jechać do cudów i cudów natury, płacą 1,8 raza więcej i wybierają dalekie stacje. Właściciel cudzego toru i pociągu dostaje opłaty zebrane w jeden napis co jakiś czas.
 
