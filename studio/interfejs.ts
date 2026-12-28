@@ -51,9 +51,7 @@ const towns: TownInfo[] = wsie.map((v, i) => ({
   y: v.y,
   population: duzo ? (LUDNOSC[i % 8]! * 7.3) | 0 : LUDNOSC[i % 8]!,
   owner: zero ? null : i === 0 || i === 3 ? JA : i % 5 === 2 ? 7 : null,
-  ownerName: zero ? null : i === 0 || i === 3 ? 'Zwrotniczy' : i % 5 === 2 ? 'Pani Halina z Kasy' : null,
-  price: i === 5 ? null : 1840 + i * 730,
-  protectedUntil: 0
+  ownerName: zero ? null : i === 0 || i === 3 ? 'Zwrotniczy' : i % 5 === 2 ? 'Pani Halina z Kasy' : null
 }))
 world.putTowns(towns)
 const tu = towns.toSorted((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))
@@ -211,14 +209,18 @@ ui.phase = (q.get('faza') as typeof ui.phase) ?? 'gra'
 
 const details = (t: TownInfo): TownDetails => ({
   ...t,
-  value: 600 + t.population * 22 + 3500,
-  priceFactor: 2,
+  shares: zero
+    ? []
+    : [
+        {id: 7, name: 'Pani Halina z Kasy', value: 28_400},
+        {id: JA, name: 'Zwrotniczy', value: 19_250}
+      ],
+  pace: zero ? 0 : 3.2,
   housing: zero ? t.population : Math.round(t.population * 1.2),
   jobs: zero ? 0 : 64,
   staff: zero ? 0 : 21,
   mood: zero ? 0 : 0.32,
   plots: 14,
-  nextPlot: 208,
   stock: zero ? {} : {meble: 12, drewno: 40}
 })
 const spis: TrainSummary[] = zero
@@ -268,16 +270,17 @@ const spis: TrainSummary[] = zero
 const ranking: RankingRow[] = zero
   ? []
   : [
-      {id: 7, name: 'Pani Halina z Kasy', level: 14, money: 88_400, passengers: 18_240, towns: 4},
-      {id: 8, name: 'Semafor', level: 11, money: 121_000, passengers: 9_120, towns: 2},
-      {id: JA, name: 'Zwrotniczy', level: 3, money: 1240, passengers: 312, towns: 1},
+      {id: 7, name: 'Pani Halina z Kasy', level: 14, money: 88_400, passengers: 18_240, towns: 4, income: 410},
+      {id: 8, name: 'Semafor', level: 11, money: 121_000, passengers: 9_120, towns: 2, income: 655},
+      {id: JA, name: 'Zwrotniczy', level: 3, money: 1240, passengers: 312, towns: 1, income: 22},
       ...Array.from({length: duzo ? 17 : 3}, (_, i) => ({
         id: 20 + i,
         name: `Gapowicz ${i + 1}`,
         level: 2,
         money: 900 - i * 40,
         passengers: 260 - i * 14,
-        towns: 0
+        towns: 0,
+        income: 6
       }))
     ]
 
@@ -325,7 +328,7 @@ const NARZEDZIA: Record<string, BuildTool> = {
   droga: {kind: 'droga'},
   burz: {kind: 'burz'},
   budynek: {kind: 'budynek', type: 'hotel'},
-  dzialki: {kind: 'dzialki', town: A.id},
+  dzialka: {kind: 'dzialka'},
   miasto: {kind: 'miasto'},
   krowa: {kind: 'krowa'}
 }

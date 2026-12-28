@@ -48,7 +48,7 @@ export const STAMPS = {
   krowa: {name: 'Krowa', page: 'zwierzeta', hint: 'Łąka albo tory'},
   jez: {name: 'Jeż', page: 'zwierzeta', hint: 'Jesienią, nocą, w trawie'},
 
-  kamienica: {name: 'Kamienica', page: 'miasto', hint: 'Rośnie w miasteczkach'},
+  kamienica: {name: 'Kamienica', page: 'miasto', hint: 'Ktoś ją musi najpierw postawić'},
   blok: {name: 'Blok w pastelach', page: 'miasto', hint: 'Większe miasto'},
   wiezowiec: {name: 'Wieżowiec', page: 'miasto', hint: 'Widać go z daleka'},
   park: {name: 'Park', page: 'miasto', hint: 'Tam, gdzie kaczki w cenie'},

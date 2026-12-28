@@ -124,7 +124,7 @@ const wskazniki = computed((): {id: NazwaBryly; nazwa: string; ile: string; slow
         <Tor :ile="ludnosc - ranga.od" :z="ranga.prog - ranga.od" :opis="`Droga do rangi ${ranga.nazwa}`" />
         <p class="cicho">
           Do {{ DO_RANGI[ranga.nazwa] }} brakuje {{ ile(ranga.prog - ludnosc, 'osoby', 'osób', 'osób')
-          }}<template v-if="naGodzine">, a przybywa {{ ile(naGodzine, 'osoba', 'osoby', 'osób') }} na godzinę</template>
+          }}<template v-if="naGodzine">, a przybywa {{ ile(naGodzine, 'osoba', 'osoby', 'osób') }} na godzinę</template>.
         </p>
       </template>
       <p v-else class="cicho">Większej rangi już nie ma.</p>
