@@ -76,5 +76,5 @@ export function stepSeasons(g: Game): void {
   // Kto pływa w morzu, ten robi to z własnej woli
   else
     for (const s of g.sessions.values())
-      if (s.player.riding === null && !g.swimmers.has(s) && !g.canStand(s.player.x, s.player.y)) rescue(g, s.player)
+      if (s.player.riding === null && s.player.statek === null && !g.swimmers.has(s) && !g.canStand(s.player.x, s.player.y)) rescue(g, s.player)
 }

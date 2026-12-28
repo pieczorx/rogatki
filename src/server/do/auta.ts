@@ -71,7 +71,7 @@ function buy(g: Game, p: Player, shop: number, id: string, color: string): numbe
 
 function board(g: Game, p: Player, id: number): void {
   const a = autoOf(g, id)
-  if (p.riding !== null || p.auto !== null) refuse('Najpierw trzeba wysiąść')
+  if (p.riding !== null || p.auto !== null || p.statek !== null) refuse('Najpierw trzeba wysiąść')
   if (g.casts.has(p.id)) refuse('Najpierw zwiń wędkę')
   needDoor(p, a)
   const type = autoType(a.type)
@@ -185,7 +185,7 @@ function tow(g: Game, p: Player, id: number): void {
 
 function steal(g: Game, p: Player, id: number): void {
   const a = autoOf(g, id)
-  if (p.riding !== null || p.auto !== null) refuse('Najpierw trzeba wysiąść')
+  if (p.riding !== null || p.auto !== null || p.statek !== null) refuse('Najpierw trzeba wysiąść')
   if (a.owner === p.id) refuse('Własnego auta nie da się ukraść. Prawnie.')
   if (!a.owner || a.driver) refuse('Ktoś w nim siedzi')
   needDoor(p, a)
@@ -208,7 +208,7 @@ export function stepPicks(g: Game): void {
   for (const [id, {auto: a, until}] of f.picks) {
     const p = g.sessions.get(id)?.player
     const off =
-      !p || p.auto !== null || p.riding !== null || a.driver || !g.world.autos.has(a.id) || distance(p.x, p.y, a.x, a.y) > DOOR + 0.8
+      !p || p.auto !== null || p.riding !== null || p.statek !== null || a.driver || !g.world.autos.has(a.id) || distance(p.x, p.y, a.x, a.y) > DOOR + 0.8
     if (!off && until > g.time) continue
     f.picks.delete(id)
     if (off) {

@@ -277,7 +277,11 @@ export interface Statek {
   sail: number
   helm: number | null
   /** Laweta: kiedy dojedzie i dokąd */
-  hauled?: {until: number; to: number}
+  hauled?: {until: number; to: number; since: number; at: [number, number]; rail: boolean}
+  /** Kiedy zaczął tonąć; wrak czeka w stoczni na naprawę */
+  sunk?: number
+  guests?: {n: number; from: number; to: number | null; x: number; y: number}
+  cargo?: {goods: Goods; n: number}
 }
 
 export interface Ozdoba {

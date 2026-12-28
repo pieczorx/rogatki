@@ -36,6 +36,7 @@ function atDoor(g: Game, p: Player, id: number): Building {
   const b = g.world.buildings.get(id) ?? refuse('Tego budynku już nie ma')
   if (p.riding !== null) refuse('Najpierw wysiądź z pociągu')
   if (p.auto !== null) refuse('Najpierw wysiądź z auta')
+  if (p.statek !== null) refuse('Najpierw zejdź na ląd')
   const {size} = buildingType(b.type)
   needReach(p, clamp(Math.floor(p.x), b.x, b.x + size - 1), clamp(Math.floor(p.y), b.y, b.y + size - 1))
   return b

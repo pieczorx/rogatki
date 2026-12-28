@@ -1,0 +1,377 @@
+import type {BiomeId} from './biomy.ts'
+import {type Akwen, STATEK_LIST, type StatekGroup, type StatekType} from './catalog/statki.ts'
+import {alongBridge, bridgeType, bridgeUnder, DECK, deckAt, type Placed} from './catalog/mosty.ts'
+import {fare} from './balance.ts'
+import {clamp, inWorld} from './geo.ts'
+import {FUELS} from './jazda.ts'
+import type {TileView} from './rail.ts'
+import {frozenIn} from './seasons.ts'
+import type {Wiatr} from './wiatr.ts'
+import {isRock, isWater, Terrain} from './worldgen.ts'
+
+/** Reguły żeglugi. Liczy je klient, który stoi za sterem, i serwer, który mu nie wierzy. */
+
+export interface SeaView extends Pick<TileView, 'kind' | 'road' | 'rail' | 'tram' | 'blocked'> {
+  bridgeInfo(x: number, y: number): Placed | undefined
+  biome(x: number, y: number): BiomeId
+  /** Deski na wodzie: pomost z krajobrazu albo postawiony przez gracza */
+  pier(x: number, y: number): boolean
+}
+
+// --- Woda ---
+
+const RANK: Readonly<Record<Akwen, number>> = {rzeka: 0, jezioro: 1, morze: 2}
+
+export const akwenOf = (kind: Terrain): Akwen | null =>
+  kind === Terrain.RIVER ? 'rzeka' : kind === Terrain.LAKE ? 'jezioro' : isWater(kind) ? 'morze' : null
+
+/** Czy statek mieści się na takiej wodzie; na większej mieści się zawsze */
+export const floatsOn = (type: StatekType, water: Akwen): boolean => RANK[water] >= RANK[type.water]
+
+/** Poziom wody w świecie; pokłady mostów liczą się od zera */
+const WATERLINE = -0.22
+/** Te mosty podnoszą się przed każdym */
+const OPENS: ReadonlySet<string> = new Set(['zwodzony', 'taler'])
+/** Mniejsze żaglówki kładą maszt i przechodzą na wiosłach */
+const FOLDS = 2.6
+
+/** Ile statek wystaje nad wodę, licząc od linii wodnej */
+export const airOf = (type: StatekType): number => 0.12 + type.length * (type.sail && type.length > FOLDS ? 0.35 : 0.15)
+
+/** Ile miejsca jest między wodą a tym, co nad nią wisi */
+export function clearance(view: SeaView, px: number, py: number): number {
+  const b = bridgeUnder(view, px, py)
+  if (!b) {
+    const [x, y] = [Math.floor(px), Math.floor(py)]
+    return view.road(x, y) | view.rail(x, y) | view.tram(x, y) ? DECK - WATERLINE : Infinity
+  }
+  if (OPENS.has(b.type)) return Infinity
+  return deckAt(bridgeType(b.type), b.n, clamp(alongBridge(b, px, py).at, 0, b.n - 1), DECK, DECK) - WATERLINE
+}
+
+/** Co zatrzymuje statek */
+export type Rafa = 'brzeg' | 'skala' | 'mielizna' | 'most' | 'pomost'
+
+export function reefAt(view: SeaView, type: StatekType, px: number, py: number): Rafa | null {
+  const [x, y] = [Math.floor(px), Math.floor(py)]
+  if (!inWorld(x, y)) return 'brzeg'
+  const kind = view.kind(x, y)
+  const water = akwenOf(kind)
+  if (!water) return isRock(kind) || kind === Terrain.HILL ? 'skala' : 'brzeg'
+  if (view.blocked(x, y) || view.pier(x, y)) return 'pomost'
+  if (!floatsOn(type, water)) return 'mielizna'
+  return clearance(view, px, py) < airOf(type) ? 'most' : null
+}
+
+export const iceAt = (view: SeaView, px: number, py: number, time: number): boolean => {
+  const [x, y] = [Math.floor(px), Math.floor(py)]
+  const kind = view.kind(x, y)
+  return (kind === Terrain.LAKE || kind === Terrain.RIVER) && frozenIn(view.biome(x, y), time)
+}
+
+// --- Kadłub ---
+
+const hulls = new Map<string, readonly (readonly [along: number, side: number])[]>()
+
+/** Punkty na burtach, które sprawdzamy: dziób, rufa i co kawałek obie strony */
+export function hullOf(type: StatekType): readonly (readonly [number, number])[] {
+  let out = hulls.get(type.id)
+  if (out) return out
+  const [l, w] = [type.length / 2, type.width / 2]
+  // Dziób się zwęża, więc jego rogi nie zawadzają o brzeg
+  const straight = l - w
+  const n = Math.max(1, Math.ceil((straight * 2) / 0.8))
+  const all: [number, number][] = [
+    [l, 0],
+    [-l, 0]
+  ]
+  for (let i = 0; i <= n; i++) {
+    const at = -straight + (straight * 2 * i) / n
+    all.push([at, w * 0.9], [at, -w * 0.9])
+  }
+  hulls.set(type.id, (out = all))
+  return out
+}
+
+export interface Pose {
+  x: number
+  y: number
+  angle: number
+}
+
+/** Ile punktów kadłuba nie ma pod sobą swojej wody i o co zawadzają najpierw */
+export function touches(view: SeaView, type: StatekType, p: Pose): {n: number; what: Rafa | null} {
+  const [c, s] = [Math.cos(p.angle), Math.sin(p.angle)]
+  let n = 0
+  let what: Rafa | null = null
+  for (const [a, b] of hullOf(type)) {
+    const hit = reefAt(view, type, p.x + c * a - s * b, p.y + s * a + c * b)
+    if (!hit) continue
+    n++
+    // Skała rozstrzyga o tym, czy statek przecieka, więc liczy się bardziej niż piasek obok
+    if (!what || hit === 'skala') what = hit
+  }
+  return {n, what}
+}
+
+/**
+ * Czy statek może przejść z jednego położenia w drugie. Kto już zawadza (ktoś postawił mu most nad masztem albo spadła
+ * woda w kanale), może się wycofać, ale nie wolno mu wjechać dalej na brzeg.
+ */
+export function mayMove(view: SeaView, type: StatekType, from: Pose, to: Pose): boolean {
+  const {n} = touches(view, type, to)
+  return !n || (isWater(view.kind(Math.floor(to.x), Math.floor(to.y))) && n <= touches(view, type, from).n)
+}
+
+/** Od punktu do burty; 0 = na pokładzie */
+export function farFromHull(type: StatekType, s: Pose, px: number, py: number): number {
+  const [c, n] = [Math.cos(s.angle), Math.sin(s.angle)]
+  const [dx, dy] = [px - s.x, py - s.y]
+  return Math.hypot(Math.max(0, Math.abs(dx * c + dy * n) - type.length / 2), Math.max(0, Math.abs(dy * c - dx * n) - type.width / 2))
+}
+
+/** Tak blisko burty trzeba stać albo płynąć, żeby wejść na pokład */
+export const GANGWAY = 1.7
+/** Tak blisko nabrzeża statek jest „w porcie”: goście schodzą, dźwig sięga, wąż też */
+export const HARBOUR = 2.6
+
+// --- Wiatr ---
+
+/** Bliżej niż tyle pod wiatr żagiel tylko łopocze */
+export const DEAD = 0.72
+/** Kąt od linii wiatru -> jaka część prędkości */
+const POLAR: readonly (readonly [number, number])[] = [
+  [DEAD, 0],
+  [0.95, 0.6],
+  [1.35, 0.9],
+  [1.8, 1],
+  [2.4, 0.88],
+  [Math.PI, 0.66]
+]
+
+const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
+
+/** Kąt między dziobem a miejscem, z którego wieje: 0 = prosto pod wiatr, π = z wiatrem */
+export const offWind = (heading: number, wind: Wiatr): number => Math.abs(wrap(heading - wind.angle - Math.PI))
+
+export function polar(off: number): number {
+  if (off <= DEAD) return 0
+  for (let i = 1; i < POLAR.length; i++) {
+    const [a, from] = POLAR[i - 1]!
+    const [b, to] = POLAR[i]!
+    if (off <= b) return from + ((to - from) * (off - a)) / (b - a)
+  }
+  return POLAR.at(-1)![1]
+}
+
+/** Od takiego naporu statek kładzie się na burtę i zwalnia zamiast przyspieszać */
+export const HEEL = 0.62
+/** Ile z wiatru bierze żagiel podniesiony do `up` */
+export function catchOf(up: number, force: number): number {
+  const load = clamp(up, 0, 1) * force
+  return load <= HEEL ? (load / HEEL) ** 0.6 : Math.max(0.35, 1 - (load - HEEL) * 1.7)
+}
+/** Tyle żagla stawia automat: całość, a w sztormie tyle, żeby nie położyło na burtę */
+export const bestSail = (force: number): number => Math.round(clamp(HEEL / Math.max(force, 0.01), 0.3, 1) * 20) / 20
+
+export const sailSpeed = (type: StatekType, up: number, off: number, wind: Wiatr): number =>
+  (type.sail ?? 0) * polar(off) * catchOf(up, wind.force)
+
+// --- Prędkość ---
+
+/** Bez paliwa zostaje pagaj ze schowka: wolno, ale do brzegu */
+export const PADDLE = 0.55
+/** Kto wiosłuje w rytm, płynie o tyle szybciej */
+export const RHYTHM = 1.3
+const ICE = 0.28
+
+/** Statek bez silnika idzie na wiosłach */
+export const rows = (type: StatekType): boolean => !type.fuel
+export const breaksIce = (type: StatekType): boolean => type.id.startsWith('lodolam')
+/** Dumny, wielki i niezatapialny */
+export const unsinkable = (type: StatekType): boolean => type.id.startsWith('titani') || type.id.startsWith('tytani')
+
+const engine = (type: StatekType, empty: boolean): number => (type.fuel && empty ? Math.min(PADDLE, type.speed) : type.speed)
+export const iceDrag = (type: StatekType, ice: boolean): number => (ice && !breaksIce(type) ? ICE : 1)
+
+/** Najszybciej, jak ten statek popłynie tym kursem */
+export const topAt = (type: StatekType, up: number, off: number, wind: Wiatr, empty: boolean, ice: boolean): number =>
+  (engine(type, empty) * (rows(type) ? RHYTHM : 1) + sailSpeed(type, up, off, wind)) * iceDrag(type, ice)
+
+// --- Prowadzenie ---
+
+export interface Kadlub extends Pose {
+  /** Wzdłuż dziobu; ujemna = wstecz */
+  v: number
+  /** Dryf w prawo */
+  side: number
+  /** Jak szybko się obraca, rad/s */
+  turn: number
+}
+
+export interface Ster {
+  /** -1..1, wstecz i naprzód */
+  gas: number
+  /** -1 w lewo, 1 w prawo */
+  wheel: number
+}
+
+export interface Warunki {
+  wind: Wiatr
+  /** Ile żagla stoi, 0-1 */
+  sail: number
+  empty: boolean
+  ice: boolean
+  /** Siła pociągnięcia wiosłem w tej chwili; średnio 1 */
+  stroke: number
+}
+
+export interface Fala {
+  moved: number
+  /** Z jaką prędkością kadłub w coś uderzył; 0 = w nic */
+  hit: number
+  what: Rafa | null
+}
+
+/** Jak wolno wielki statek nabiera pędu i jak wolno go traci */
+export const heavy = (type: StatekType): number => 0.65 + type.length * 0.42
+/** Rad/s przy pełnym sterze i pełnej prędkości */
+export const agility = (type: StatekType): number => 1.95 / (0.75 + type.length * 0.42)
+
+const ease = (dt: number, seconds: number): number => 1 - Math.exp(-dt / seconds)
+
+/** Jedna klatka żeglugi; zmienia `r` */
+export function sail(r: Kadlub, h: Ster, type: StatekType, view: SeaView, w: Warunki, dt: number): Fala {
+  const off = offWind(r.angle, w.wind)
+  const power = engine(type, w.empty)
+  const drag = iceDrag(type, w.ice)
+  const goal = ((h.gas > 0 ? h.gas * w.stroke : h.gas * 0.45) * power + (h.gas < 0 ? 0 : sailSpeed(type, w.sail, off, w.wind))) * drag
+  // Rozpędza silnik, a zatrzymuje dopiero opór wody, chyba że ktoś da wstecz
+  const slow = heavy(type) * (Math.abs(goal) > Math.abs(r.v) || h.gas < 0 ? 1 : 1.9)
+  r.v += (goal - r.v) * ease(dt, slow)
+
+  // Ster działa dopiero w ruchu; na postoju obracają wiosła albo ster strumieniowy
+  const flow = clamp(Math.abs(r.v) / Math.max(0.6, type.speed * 0.5), 0.36, 1)
+  const turn = h.wheel * agility(type) * flow * (r.v < -0.05 ? -1 : 1) * Math.max(drag, 0.5)
+  r.turn += (turn - r.turn) * ease(dt, 0.16 + type.length * 0.085)
+
+  const by = r.turn * dt
+  // Pęd zostaje tam, gdzie był, a woda dopiero po chwili ustawia go za dziobem
+  const [c, s] = [Math.cos(by), Math.sin(by)]
+  ;[r.v, r.side] = [r.v * c + r.side * s, r.side * c - r.v * s]
+  const push = Math.sin(w.wind.angle - r.angle) * w.wind.force * (0.12 + (type.sail ? w.sail * 0.42 : 0))
+  r.side += push * (dt / (0.5 + type.length * 0.2))
+  r.side *= Math.exp((-dt * 2.7) / (0.7 + type.length * 0.17))
+
+  const from = {x: r.x, y: r.y, angle: r.angle}
+  const [fx, fy] = [Math.cos(r.angle), Math.sin(r.angle)]
+  const dx = (fx * r.v - fy * r.side) * dt
+  const dy = (fy * r.v + fx * r.side) * dt
+  const out: Fala = {moved: 0, hit: 0, what: null}
+  const go = (x: number, y: number, angle: number): boolean => {
+    if (!mayMove(view, type, from, {x, y, angle})) return false
+    r.x = x
+    r.y = y
+    r.angle = angle
+    return true
+  }
+  const next = r.angle + by
+  if (!go(r.x + dx, r.y + dy, next)) {
+    out.what = touches(view, type, {x: r.x + dx, y: r.y + dy, angle: next}).what
+    if (go(r.x + dx, r.y + dy, r.angle)) r.turn *= -0.2
+    else {
+      const speed = Math.hypot(r.v, r.side)
+      const along = go(r.x + dx, r.y, r.angle) ? Math.abs(dx) : go(r.x, r.y + dy, r.angle) ? Math.abs(dy) : 0
+      const part = along / Math.max(1e-6, Math.hypot(dx, dy))
+      // O nabrzeże statek się ociera, a dziobem odbija
+      out.hit = speed * (1 - part)
+      if (part > 0.4) r.v *= Math.exp(-dt * 1.6)
+      else {
+        r.v *= -0.25
+        go(r.x, r.y, next)
+      }
+      r.side *= 0.3
+    }
+  }
+  out.moved = Math.hypot(r.x - from.x, r.y - from.y)
+  return out
+}
+
+// --- Paliwo ---
+
+/** Większy statek pali więcej na to samo pole */
+export const burnOf = (type: StatekType, moved: number, v: number): number =>
+  type.fuel ? (moved / (type.range ?? 1000)) * (0.7 + clamp(Math.abs(v) / type.speed, 0, 1) ** 2 * 0.6) : 0
+export const refuelCost = (type: StatekType, part: number, margin = 0): number =>
+  type.fuel ? (type.range ?? 1000) * FUELS[type.fuel].per * (0.8 + type.length * 0.35) * part * (1 + margin) : 0
+
+// --- Stocznie i nabrzeża ---
+
+export const MAX_STATKI = 8
+export const NAME_LENGTH = 24
+
+const YARDS: Readonly<Record<string, (t: StatekType) => boolean>> = {
+  'stocznia-mala': t => t.length <= 2.4 && t.price <= 60_000,
+  stocznia: t => t.length > 1.3 && t.length <= 6,
+  'stocznia-duza': t => t.length > 4
+}
+const QUAYS: ReadonlySet<string> = new Set(['pomost', 'molo', 'przystan'])
+
+export const isYard = (building: string): boolean => building in YARDS
+export const isQuay = (building: string): boolean => QUAYS.has(building)
+export const isPort = (building: string): boolean => isYard(building) || isQuay(building)
+
+/** Co buduje ta stocznia, od najtańszego */
+export const statkiAt = (building: string): StatekType[] =>
+  STATEK_LIST.filter(t => YARDS[building]?.(t)).toSorted((a, b) => a.price - b.price)
+
+export const resaleOf = (type: StatekType): number => Math.round(type.price * 0.5)
+/** Nic kupionego nie przepada: wrak stoi w stoczni, dopóki ktoś nie zapłaci za łatanie */
+export const repairOf = (type: StatekType): number => Math.round(clamp(type.price * 0.06, 40, 60_000))
+/** Tyle trwa godne tonięcie, z bisem orkiestry */
+export const SINK_MS = 26_000
+
+// --- Przewóz ---
+
+/** Ile laweta liczy sobie za rozmiar: ponton to przyczepka, a liniowiec to cały konwój */
+const bulk = (type: StatekType): number => 0.5 + type.length * type.width * 0.42
+/** Tyle samo wiezie pociąg po własnych torach */
+export const RAIL_PRICE = 0.2
+export const RAIL_TIME = 0.5
+/** Tak blisko portu musi stać własna stacja */
+export const RAIL_REACH = 16
+
+export const haulPrice = (type: StatekType, far: number, rail = false): number =>
+  Math.round((30 + far * 0.4) * bulk(type) * (rail ? RAIL_PRICE : 1))
+export const haulMs = (type: StatekType, far: number, rail = false): number =>
+  Math.round(clamp(20 + far * 0.22 * (1 + type.length * 0.06), 20, 480) * (rail ? RAIL_TIME : 1)) * 1000
+
+// --- Zarobek na wodzie ---
+
+/** Jak wygodnie się płynie: tratwą taniej, jachtem drożej */
+const COMFORT: Readonly<Record<StatekGroup, number>> = {
+  drewno: 0.75,
+  zagiel: 1.15,
+  motor: 0.95,
+  jacht: 1.7,
+  praca: 0.7,
+  pasazer: 1.25,
+  wojenny: 1,
+  mem: 1.4
+}
+/** Bliżej nikt nie zapłaci, bo widać już drugi brzeg */
+export const SHORT_TRIP = 14
+/** Mieszkańcy dopłacają tam, gdzie nie ma mostu */
+export const FERRY = 1.4
+export const tripFare = (type: StatekType, far: number, ferry = false): number =>
+  Math.round(fare(far, COMFORT[type.group] * (ferry ? FERRY : 1)))
+/** Za sternika nikt nie płaci */
+export const guestRoom = (type: StatekType): number => Math.max(0, type.seats - 1)
+/** Dźwig, celnik i mewa też chcą swoje, więc towar z ładowni jest wart trochę mniej niż z wagonu */
+export const PORT_CUT = 0.8
+
+// --- Salwa ---
+
+export const SALVO_MS = 2200
+export const SALVO_REACH = 9
+export const armed = (type: StatekType): boolean => type.group === 'wojenny'

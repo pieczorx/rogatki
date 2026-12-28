@@ -261,7 +261,7 @@ function walkersNear(g: Game, x: number, y: number, reach: number): Player[] {
     walkers.tick = g.tick
     walkers.near.clear()
     for (const {player: p, since} of g.sessions.values()) {
-      if (p.riding !== null || p.auto !== null || g.time - since < NEWCOMER_MS) continue
+      if (p.riding !== null || p.auto !== null || p.statek !== null || g.time - since < NEWCOMER_MS) continue
       const key = chunkAt(p.x, p.y)
       const list = walkers.near.get(key)
       if (list) list.push(p)

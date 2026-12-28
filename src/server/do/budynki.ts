@@ -151,7 +151,7 @@ function clearSite(g: Game, b: Building): void {
   )
   const {size} = buildingType(b.type)
   for (const {player: p} of g.sessions.values()) {
-    if (p.riding !== null || p.auto !== null || !solid.has(tileKey(Math.floor(p.x), Math.floor(p.y)))) continue
+    if (p.riding !== null || p.auto !== null || p.statek !== null || !solid.has(tileKey(Math.floor(p.x), Math.floor(p.y)))) continue
     let best: {x: number; y: number} | null = null
     for (let x = b.x - 1; x <= b.x + size; x++) {
       for (let y = b.y - 1; y <= b.y + size; y++) {
