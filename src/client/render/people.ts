@@ -15,6 +15,7 @@ import {Bits} from './chars/bits.ts'
 import {Cast} from './chars/cast.ts'
 import {Crowd} from './chars/crowd.ts'
 import {known, lookKey} from './chars/figure.ts'
+import {UNLIT} from './chars/jednoslady.ts'
 import {type Seating, seatOf} from './chars/seating.ts'
 import {hatch, put} from './chars/things.ts'
 import {Rings} from './chars/rings.ts'
@@ -372,7 +373,7 @@ export class People {
   #extras(p: Puppet, dt: number, far: number, mine: boolean): void {
     const {actor, doing: d} = p
     if (actor.flashing) lamps.flash({x: d.x + sin(actor.yaw) * 0.8, z: d.z + cos(actor.yaw) * 0.8, r: 3.4, color: '#e8f2ff', power: 2.6})
-    if (d.gear && d.gear !== 'sanki') {
+    if (d.gear && !UNLIT.has(d.gear)) {
       lamps.flash({
         x: d.x + sin(actor.yaw) * 0.2,
         z: d.z + cos(actor.yaw) * 0.2,

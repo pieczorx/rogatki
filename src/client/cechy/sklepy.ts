@@ -5,6 +5,7 @@ import {ITEMS, perkOf, SHELVES} from '../../shared/catalog/rzeczy.ts'
 import {clamp} from '../../shared/geo.ts'
 import {loadOf, STORE, TRADERS} from '../../shared/handel.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
+import {isSalon} from '../../shared/jazda.ts'
 import type {Action, BuildingInfo, Delivery, Effect} from '../../shared/protocol.ts'
 import type {NowyDzwiek} from '../audio/nowe.ts'
 import {audio, type SoundName} from '../audio/audio.ts'
@@ -31,7 +32,9 @@ const SOUNDS: Partial<Record<Action['t'], SoundName | NowyDzwiek>> = {
   odbierz: 'prezent'
 }
 
-export const isShop = (type: string): boolean => (SHELVES[type]?.length ?? 0) > 0 || Object.hasOwn(TRADERS, type)
+/** Salony też mają półki, ale własny panel */
+export const isShop = (type: string): boolean =>
+  ((SHELVES[type]?.length ?? 0) > 0 && !isSalon(buildingType(type))) || Object.hasOwn(TRADERS, type)
 
 /** Odległość od najbliższej ściany, bo do galerii handlowej wchodzi się z każdej strony */
 function farFrom(b: BuildingInfo, x: number, y: number): number {

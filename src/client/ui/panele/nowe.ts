@@ -18,6 +18,7 @@ import Ozdoby from './Ozdoby.vue'
 import Plecak from './Plecak.vue'
 import Reklamy from './Reklamy.vue'
 import Salon from './Salon.vue'
+import Serwis from './Serwis.vue'
 import Statek from './Statek.vue'
 import Statki from './Statki.vue'
 import Stocznia from './Stocznia.vue'
@@ -31,6 +32,7 @@ export const PANELE_NOWE = {
   auto: Auto,
   auta: Auta,
   salon: Salon,
+  serwis: Serwis,
   telefon: Telefon,
   plecak: Plecak,
   drogi: Drogi,

@@ -284,7 +284,7 @@ function setMargin(g: Game, p: Player, id: number, margin: number): void {
 }
 
 /** Czy właściciel dolicza tu coś do cen */
-const hasMargin = (type: BuildingType): boolean => type.group === 'sklep' || type.group === 'paliwo'
+const hasMargin = (type: BuildingType): boolean => type.group === 'sklep' || type.group === 'paliwo' || type.shelf === 'motoryzacja'
 
 export function details(g: Game, id: number): BuildingDetails {
   const b = g.world.buildings.get(id) ?? refuse('Nie ma takiego budynku')

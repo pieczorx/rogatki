@@ -389,7 +389,7 @@ export default {
   'Kup pierwsze auto': 'Buy your first car',
   'Komis na trawie stoi w którejś z sąsiednich wsi. Rdza jest w cenie.': 'A nearby village has a used car lot on the grass. Rust included.',
   'Wsiądź na coś własnego': 'Ride something you own',
-  'Hulajnogę kupuje się na stacji.': 'You can buy a scooter at a station.',
+  'Szopa z wielkim kołem na dachu ma hulajnogi i rowery.': 'The shed with a giant wheel on its roof sells scooters and bikes.',
   'Sprzedaj towar z innej krainy': 'Sell goods from another region',
   'Im dalej od domu, tym więcej za niego dają.': 'The further from home, the more they pay.',
   'Zbierz 10 stempli do albumu': 'Collect 10 album stamps',

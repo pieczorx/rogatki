@@ -133,7 +133,27 @@ export const REACH = 3.2
 
 // --- Zabawa ---
 
-export const GEAR_PRICE: Record<GearId, number> = {hulajnoga: 350, rower: 900, sanki: 1400, traktorek: 1800}
+export const GEAR_PRICE: Record<GearId, number> = {
+  rolki: 220,
+  deskorolka: 260,
+  hulajnoga: 350,
+  kon: 480,
+  monocykl: 620,
+  rower: 900,
+  miejski: 1250,
+  sanki: 1400,
+  traktorek: 1800,
+  tandem: 2100,
+  riksza: 2600,
+  'hulajnoga-pro': 3400,
+  segway: 4200,
+  kolarka: 4900,
+  komarek: 5600,
+  wespa: 8800,
+  quad: 14_500,
+  'skuter-sniezny': 17_000,
+  motocykl: 26_000
+}
 /** Traktorek zbiera szerzej, za to jedzie najwolniej */
 export const TRACTOR_REACH = 1.8
 

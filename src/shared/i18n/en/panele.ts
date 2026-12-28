@@ -55,8 +55,6 @@ export default {
   // --- Auta ---
   'Moje auta': 'My cars',
   '{n} z {z} miejsc': '{n} of {z} spaces',
-  'Pusto. Auta stoją w komisach i salonach w większych miastach.':
-    'Just an oil stain. Try the used car lots and showrooms in the bigger towns.',
   'Paliwo {n}%': 'Fuel {n}%',
   'tuż obok': 'right here',
   '{n} km stąd': '{n} km away',
@@ -249,14 +247,8 @@ export default {
   // --- Hulajnogi i reszta ---
   'Dwa kółka i inne': 'Two wheels and worse',
   'Szybciej niż na piechotę': 'Beats walking',
-  'Wolno nią startować w wyścigach.': 'Race legal. We checked twice.',
-  'Najszybszy na drodze. Dzwonek w zestawie.': 'Fastest thing on the road. Bell included.',
-  'Tylko śnieg i lód. Za to jak!': 'Snow and ice only. But oh, how it goes!',
-  'Zbiera wszystko z dwa razy większej okolicy.': 'Picks things up from twice as far.',
-  'tylko przy stacji': 'only at a station',
   '{n}% szybciej': '{n}% faster',
   Zejdź: 'Hop off',
-  'Czekają na śnieg': 'Waiting for snow',
   'Wsiądź##hulajnoga': 'Hop on',
 
   // --- Kalendarz ---

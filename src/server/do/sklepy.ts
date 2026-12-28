@@ -17,13 +17,14 @@ import {
   TRUNK_REACH
 } from '../../shared/handel.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
+import {startMargin} from '../../shared/jazda.ts'
 import type {ShopDetails} from '../../shared/protocol.ts'
 import {type Game, refuse} from '../game.ts'
 import {startle} from '../sim/crossings.ts'
 import {calm} from '../sim/events.ts'
 import {biomeAt, offerAt, sellAt} from '../sim/rynek.ts'
 import type {Building, Player} from '../types.ts'
-import {addGear} from './fun.ts'
+import {addGear, tryMount} from './fun.ts'
 import {amount, type Doer, int, needLevel, needReach, text} from './wejscie.ts'
 
 /** Tyle odwiedzonych sklepów pamięta telefon */
@@ -41,7 +42,7 @@ function atDoor(g: Game, p: Player, id: number): Building {
   return b
 }
 
-export const marginOf = (b: Building): number => (b.owner === null ? 0 : clamp(b.margin ?? 0, 0, 0.6))
+export const marginOf = (b: Building): number => (b.owner === null ? 0 : clamp(b.margin ?? startMargin(buildingType(b.type)), 0, 0.6))
 /** Prowizja, którą zapłaci ta osoba; u siebie nikt jej sobie nie nalicza */
 const cutFor = (b: Building, p: Player): number => (b.owner === p.id ? 0 : marginOf(b))
 
@@ -153,6 +154,7 @@ function buy(g: Game, p: Player, shop: number, id: string, count: number): void 
   g.charge(p, (base + cut) * count)
   payOwner(g, b, p, cut * count)
   giveItem(g, p, item, count)
+  if (item.kind === 'pojazd') tryMount(g, p, item.id.slice(5) as GearId)
   g.bump(p, 'zakupy')
   g.experience(p, Math.min(20, Math.ceil((base * count) / 150)))
 }

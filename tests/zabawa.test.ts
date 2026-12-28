@@ -146,12 +146,11 @@ describe('psikusy', () => {
 })
 
 describe('pojazdy osobiste', () => {
-  it('kupione przy stacji wozi szybciej, a serwer pilnuje prędkości', () => {
-    expect(g.refusal(p, {t: 'kup-pojazd', gear: 'rower'})).toMatch(/stacji/)
-    const line = firstLine(g, p)
+  it('kupione w szopie wozi szybciej, a serwer pilnuje prędkości', () => {
+    const shed = [...g.world.buildings.values()].find(b => b.type === 'szopa')!
     p.money = 5000
-    g.put(p, line.a.x, line.a.y)
-    g.do(p, {t: 'kup-pojazd', gear: 'rower'})
+    g.put(p, shed.x, shed.y + 1)
+    g.do(p, {t: 'kup', shop: shed.id, item: 'gear:rower', count: 1})
     expect(p.gear).toBe('rower')
     expect(g.refusal(p, {t: 'pojazd', gear: 'traktorek'})).toMatch(/nie masz/)
 
@@ -170,7 +169,7 @@ describe('pojazdy osobiste', () => {
       }
       return p.x - from
     }
-    const ride = RUN_SPEED * GEARS.rower.speed
+    const ride = RUN_SPEED * GEARS.rower.field
     const bike = walk(ride, 2.5)
     expect(bike).toBeCloseTo(ride * 2.5, 1)
     g.do(p, {t: 'pojazd', gear: null})

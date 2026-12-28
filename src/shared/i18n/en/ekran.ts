@@ -199,7 +199,6 @@ export default {
   'Prezent: {kto}': 'A present for {kto}',
   'Przekonaj gołębie': 'Reason with the pigeons',
   'Nie ma czym. Pomidory dopiero wschodzą.': 'Nothing to throw. The tomatoes have only just sprouted.',
-  'Hulajnoga czeka przy stacji, {cena:zl}': 'A scooter is waiting by the station, {cena:zl}',
   '{co}: „{nazwa}”. Warto było.': '{co}: ‘{nazwa}’. Worth the trip.',
   Śnieżka: 'Snowball',
   Pomidor: 'Tomato',

@@ -30,6 +30,7 @@ import {PANELE_ZABAW} from './panele/zabawy.ts'
 import PanelZaloz from './panele/Zaloz.vue'
 import Plan from './Plan.vue'
 import Podpowiedzi from './Podpowiedzi.vue'
+import Proba from './Proba.vue'
 import Poscig from './Poscig.vue'
 import Pulpit from './Pulpit.vue'
 import PulpitAuta from './PulpitAuta.vue'
@@ -137,6 +138,7 @@ const odswiez = (): void => location.reload()
     <Wypadek />
 
     <Poscig />
+    <Proba />
     <Pulpit v-if="ui.drive" />
     <PulpitAuta v-else-if="wheel.auto" />
     <div v-else class="rece">

@@ -61,6 +61,7 @@ const gear = (id: GearId, what: string, joke: string): ItemType => ({
   name: GEARS[id].name,
   kind: 'pojazd',
   price: GEAR_PRICE[id],
+  ...(GEARS[id].level && {level: GEARS[id].level}),
   what,
   joke
 })
@@ -277,10 +278,25 @@ const LIST: readonly ItemType[] = [
     joke: 'Legalizacja ważna do wczoraj.'
   },
 
-  gear('hulajnoga', 'O jedną trzecią szybciej', 'Zostaw na środku chodnika, jak wszyscy.'),
+  gear('rolki', 'Tylko po równym', 'Hamulec jest. Zwykle to czyjś płot.'),
+  gear('deskorolka', 'Tylko po równym', 'Trik nazywa się „karetka”.'),
+  gear('hulajnoga', 'Wolno nią startować w wyścigach', 'Zostaw na środku chodnika, jak wszyscy.'),
+  gear('kon', 'Nie boi się błota', 'Owsa nie je, za to skrzypi z głodu.'),
+  gear('monocykl', 'Szybki na drodze', 'Drugie koło kupisz, gdy dorośniesz.'),
   gear('rower', 'Dużo szybciej na drodze', 'Dzwonek działa lepiej od hamulców.'),
-  gear('sanki', 'Najszybsze, ale tylko na śniegu', 'Silnik z kosiarki, rozum z domu.'),
+  gear('miejski', 'Wszędzie da się dojechać', 'Pierwsze dwadzieścia minut gratis. Mija zawsze dwudzieste pierwsze.'),
+  gear('sanki', 'Szybkie, ale tylko na śniegu', 'Silnik z kosiarki, rozum z domu.'),
   gear('traktorek', 'Zbiera z dwa razy większej okolicy', 'Prawo jazdy: chęci.'),
+  gear('tandem', 'Szybki, bo ma cztery pedały', 'Ten z tyłu nigdy nie pedałuje.'),
+  gear('riksza', 'Szeroka i dostojna', 'Klient z tyłu zna skrót. Zawsze.'),
+  gear('hulajnoga-pro', 'Szybciej, niż wypada w kasku', 'Bije rekordy ciszy i ubezpieczalni.'),
+  gear('segway', 'Równy na drodze i na trawie', 'Po lewej ratusz, po prawej rozsądek.'),
+  gear('kolarka', 'Na drodze nie do dogonienia, na trawie do dopchania', 'Waży mniej niż paragon.'),
+  gear('komarek', 'Szybki, choć brzęczy', 'Dwa takty, z czego jeden na zachętę.'),
+  gear('wespa', 'Szybka i ładna', 'Rzymskie wakacje, radomski przegląd.'),
+  gear('quad', 'Na polu szybki tak samo jak na drodze', 'Sąsiad już dzwoni po leśniczego.'),
+  gear('skuter-sniezny', 'Najszybszy, ale tylko na śniegu', 'Bałwany schodzą z drogi same.'),
+  gear('motocykl', 'Najszybszy na dwóch kołach', 'Skóra w komplecie. Twoja.'),
 
   {id: 'konfetti', name: 'Tuba konfetti', kind: 'zabawka', price: 15, once: true, joke: 'Zamiata ten, kto stoi obok.'},
   {id: 'banki', name: 'Bańki mydlane', kind: 'zabawka', price: 12, once: true, joke: 'Jedna zawsze pęka na nosie.'},
@@ -331,6 +347,7 @@ export const ITEMS: ReadonlyMap<string, ItemType> = new Map(LIST.map(i => [i.id,
 
 const ids = (...kinds: ItemKind[]): string[] => LIST.filter(i => kinds.includes(i.kind)).map(i => i.id)
 const SOUVENIRS = LIST.filter(i => i.biome).map(i => i.id)
+const gearsOf = (...list: GearId[]): string[] => list.map(id => `gear:${id}`)
 
 /** Co sprzedaje dany budynek. Klucz to id budynku z katalogu. Pamiątki krain widać tylko w ich krainie. */
 export const SHELVES: Readonly<Record<string, readonly string[]>> = {
@@ -354,9 +371,9 @@ export const SHELVES: Readonly<Record<string, readonly string[]>> = {
   optyk: [...LIST.filter(i => i.id.startsWith('glasses:') && i.id !== 'glasses:monokl').map(i => i.id), 'lornetka', 'latarka'],
   elektronika: ['telefon', 'powerbank', 'latarka', 'reflektor', 'lornetka', 'energetyk'],
   cukiernia: ['paczek', 'kremowka', 'sernik', 'lody', 'kawa'],
-  sportowy: ['trampki', 'kolce', 'wedka', 'zaneta', 'stelaz', 'lornetka', 'glasses:nurek', 'outfit:kapok', ...ids('pojazd')],
+  sportowy: ['trampki', 'kolce', 'wedka', 'zaneta', 'stelaz', 'lornetka', 'glasses:nurek', 'outfit:kapok'],
   zabawki: [...ids('zabawka'), 'hat:smiglo', 'glasses:kino', 'outfit:pszczola'],
-  obuwniczy: ['trampki', 'kolce', 'gear:hulajnoga'],
+  obuwniczy: ['trampki', 'kolce'],
   ksiegarnia: ['glasses:drzemka', 'glasses:monokl', 'latarka', 'kawa', 'kula'],
   zoologiczny: ['pluszak', 'kaczka', 'zaneta', 'wedka', 'hat:gniazdo', 'outfit:pszczola'],
   muzyczny: ['konfetti', 'outfit:muszka', 'glasses:gwiazdy', 'hat:czako', 'zloty-gwizdek'],
@@ -369,6 +386,16 @@ export const SHELVES: Readonly<Record<string, readonly string[]>> = {
   zegarmistrz: ['zegar-kieszonkowy', 'zegarek', 'zloty-gwizdek', 'glasses:monokl'],
   'jubiler-lux': ['sygnet', 'zlota-rogatka', 'diament', 'jajo', 'korona-prawdziwa', 'outfit:lancuch', 'hat:korona'],
   'dom-mody': ['outfit:garnitur', 'outfit:peleryna', 'outfit:lancuch', 'hat:cylinder', 'glasses:monokl', 'glasses:gwiazdy', 'torebka'],
+
+  // Salony: tu stoi wszystko, na czym jeździ się samemu. Auta dobiera im `DEALERS` w jazda.ts.
+  komis: gearsOf('sanki', 'traktorek', 'komarek'),
+  szopa: gearsOf('rolki', 'deskorolka', 'hulajnoga', 'kon', 'rower', 'miejski'),
+  gielda: gearsOf('rower', 'riksza', 'komarek'),
+  'salon-zimowy': gearsOf('sanki', 'skuter-sniezny', 'quad'),
+  'salon-rolniczy': gearsOf('traktorek', 'quad'),
+  'salon-klasyk': gearsOf('komarek', 'wespa'),
+  'salon-teslunia': gearsOf('hulajnoga-pro', 'segway'),
+  jednoslady: LIST.filter(i => i.kind === 'pojazd').map(i => i.id),
 
   // Budynki z pierwszej wersji też dostają ladę
   sklepik: ['kawa', 'paczek', 'latarka', 'gasnica'],

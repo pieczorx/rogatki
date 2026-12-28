@@ -208,7 +208,8 @@ export class Flota {
       const flip = w.z < 0
       this.#q.setFromAxisAngle(UP, (w.x > 0 ? -l.steer : 0) + (flip ? Math.PI : 0))
       this.#q.multiply(this.#tilt.setFromAxisAngle(SIDE, (flip ? l.spin : -l.spin) / w.r))
-      this.#part.compose(this.#at.set(w.x, w.y, w.z), this.#q, this.#size.set(1, 1, 1)).premultiply(this.#m)
+      const k = w.r / b.spots[0]!.r
+      this.#part.compose(this.#at.set(w.x, w.y, w.z), this.#q, this.#size.set(k, k, k)).premultiply(this.#m)
       b.mesh.setMatrixAt(b.count++, this.#part)
     }
   }
