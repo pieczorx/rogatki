@@ -25,7 +25,7 @@ function zegar() {
 
 /** `czasy`: chwila świata dla każdej klatki; wynik idzie na `adres` jako surowe RGBA */
 export async function nagrajZGry(przegladarka, {strona, kamera = [], czasy, szer, wys, gestosc, adres, korzen}) {
-  const kontekst = await przegladarka.newContext({viewport: {width: szer / gestosc, height: wys / gestosc}, deviceScaleFactor: gestosc})
+  const kontekst = await przegladarka.newContext({viewport: {width: szer, height: wys}, deviceScaleFactor: gestosc})
   try {
     const page = await kontekst.newPage()
     page.on('pageerror', e => console.log('[błąd świata]', e.message))
@@ -44,7 +44,8 @@ export async function nagrajZGry(przegladarka, {strona, kamera = [], czasy, szer
     await page.evaluate(
       async ({kamera, czasy, szer, wys, adres}) => {
         const {stage} = window.makieta
-        const gl = stage.renderer.getContext()
+        const {czytnik} = await import('/studio/film/czytaj.ts')
+        const czytaj = czytnik(stage.renderer.getContext(), szer, wys)
         const w = (a, b, v) => {
           const k = b === a ? 1 : Math.max(0, Math.min(1, (v - a) / (b - a)))
           return k * k * (3 - 2 * k)
@@ -59,19 +60,14 @@ export async function nagrajZGry(przegladarka, {strona, kamera = [], czasy, szer
             stage[n] = n === 'distance' ? v : (v * Math.PI) / 180
           }
         }
-        if (gl.drawingBufferWidth !== szer || gl.drawingBufferHeight !== wys)
-          throw new Error(`Świat rysuje ${gl.drawingBufferWidth}x${gl.drawingBufferHeight}`)
         // Kamera dogania cel przez pół sekundy, więc pierwsza klatka nie może być jej początkiem
         ustaw(czasy[0])
         for (let i = 0; i < 60; i++) window.krok(1000 / 60)
-        const bufory = [new Uint8Array(szer * wys * 4), new Uint8Array(szer * wys * 4)]
         let droga = Promise.resolve()
         for (let i = 0; i < czasy.length; i++) {
           ustaw(czasy[i])
           window.krok(i ? (czasy[i] - czasy[i - 1]) * 1000 : 0)
-          const b = bufory[i % 2]
-          gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-          gl.readPixels(0, 0, szer, wys, gl.RGBA, gl.UNSIGNED_BYTE, b)
+          const b = czytaj()
           await droga
           droga = fetch(adres, {method: 'POST', body: b})
         }

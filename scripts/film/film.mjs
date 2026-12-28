@@ -26,6 +26,7 @@ const GESTOSC = szybko ? 1 : 1.5
 const PRZED_SLOWEM = 0.07
 const BT709 = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv']
 
+const argumentyFfmpeg = tekst => tekst.split(' ')
 const samo = s => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
 
 // --- Oś czasu ---
@@ -138,50 +139,14 @@ async function nagrajUjecie(u, atelier, baza) {
     .slice(0, 20)
   const plik = join(FOLDER, 'ujecia', `${u.u}-${klucz}.mkv`)
   if (existsSync(plik) && !jest('od-nowa')) return plik
-  const [szer, wys] = [SZER * GESTOSC, WYS * GESTOSC]
-  const filtr = [
-    'vflip',
-    `scale=${SZER}:${WYS}:flags=area:out_color_matrix=bt709:out_range=tv`,
-    'format=yuv420p',
-    ...(u.wstecz ? ['reverse'] : [])
-  ].join(',')
   const roboczy = `${plik}.tmp.mkv`
-  await atelier.tasma(
-    [
-      '-f',
-      'rawvideo',
-      '-pix_fmt',
-      'rgba',
-      '-s',
-      `${szer}x${wys}`,
-      '-r',
-      String(FPS),
-      '-i',
-      '-',
-      '-vf',
-      filtr,
-      '-c:v',
-      'libx264',
-      '-preset',
-      'veryfast',
-      '-crf',
-      '9',
-      ...BT709,
-      roboczy
-    ],
-    () =>
-      u.u === 'gra'
-        ? nagrajZGry(atelier.browser, {
-            strona: u.strona,
-            kamera: u.kamera,
-            czasy: u.czasy,
-            szer,
-            wys,
-            gestosc: GESTOSC,
-            adres: atelier.adres,
-            korzen: atelier.page.url()
-          })
-        : atelier.page.evaluate(z => window.film.nagraj(z), {ujecie: u.u, opcje: u.opcje, czasy: u.czasy, szer, wys, adres: atelier.adres})
+  const wejscie = argumentyFfmpeg(`-f rawvideo -pix_fmt rgba -s ${SZER}x${WYS} -r ${FPS} -i -`)
+  const filtr = `scale=out_color_matrix=bt709:out_range=tv,format=yuv420p${u.wstecz ? ',reverse' : ''}`
+  const klatki = {czasy: u.czasy, szer: SZER, wys: WYS, gestosc: GESTOSC, adres: atelier.adres}
+  await atelier.tasma([...wejscie, '-vf', filtr, ...argumentyFfmpeg('-c:v libx264 -preset veryfast -crf 9'), ...BT709, roboczy], () =>
+    u.u === 'gra'
+      ? nagrajZGry(atelier.browser, {strona: u.strona, kamera: u.kamera, korzen: atelier.page.url(), ...klatki})
+      : atelier.page.evaluate(z => window.film.nagraj(z), {ujecie: u.u, opcje: u.opcje, ...klatki})
   )
   renameSync(roboczy, plik)
   return plik
@@ -306,19 +271,18 @@ async function muzyka(os, atelier) {
 
 // --- Całość ---
 
-const opcje = tekst => tekst.trim().split(/\s+/)
 /** Wejścia i kodowanie filmu: ujęcia z listy, napisy surowe na standardowym wejściu, gotowy miks */
 const napisyNaObraz = (lista, dzwiek) => [
-  ...opcje('-f concat -safe 0 -i'),
+  ...argumentyFfmpeg('-f concat -safe 0 -i'),
   lista,
-  ...opcje(`-f rawvideo -pix_fmt rgba -s ${SZER}x${WYS} -r ${FPS} -i - -i`),
+  ...argumentyFfmpeg(`-f rawvideo -pix_fmt rgba -s ${SZER}x${WYS} -r ${FPS} -i - -i`),
   dzwiek,
   '-filter_complex',
   '[1:v]scale=out_color_matrix=bt709:out_range=tv,format=yuva420p[n];[0:v][n]overlay=format=yuv420:shortest=1[v]',
-  ...opcje(`-map [v] -map 2:a -r ${FPS} -c:v libx264 -preset ${szybko ? 'veryfast' : 'slow'} -crf 17 -maxrate 24M -bufsize 48M`),
-  ...opcje('-profile:v high -pix_fmt yuv420p'),
+  ...argumentyFfmpeg(`-map [v] -map 2:a -r ${FPS} -c:v libx264 -preset ${szybko ? 'veryfast' : 'slow'} -crf 17 -maxrate 24M -bufsize 48M`),
+  ...argumentyFfmpeg('-profile:v high -pix_fmt yuv420p'),
   ...BT709,
-  ...opcje('-c:a aac -b:a 256k -ar 48000 -movflags +faststart')
+  ...argumentyFfmpeg('-c:a aac -b:a 256k -ar 48000 -movflags +faststart')
 ]
 
 async function zrob(sc, atelier, baza) {

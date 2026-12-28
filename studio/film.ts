@@ -6,6 +6,7 @@ import {sequence} from '../src/shared/random.ts'
 import {musicBus, Player} from '../src/client/audio/music.ts'
 import {type Mood, TUNES} from '../src/client/audio/tunes.ts'
 import {Plan} from '../src/strona/klient/landing/plan.ts'
+import {czytnik} from './film/czytaj.ts'
 import {Napisy, type PlanNapisow} from './film/napisy.ts'
 import {Plac} from './film/plac.ts'
 import {type Opcje, pelny, UJECIA} from './film/ujecia.ts'
@@ -47,6 +48,8 @@ interface Zlecenie {
   czasy: readonly number[]
   szer: number
   wys: number
+  /** Ile pikseli rysuje się na jeden piksel filmu */
+  gestosc: number
   /** Dokąd posłać piksele */
   adres: string
 }
@@ -64,17 +67,13 @@ async function wyslij(adres: string, ile: number, klatka: (i: number) => Uint8Ar
   await droga
 }
 
-async function nagraj({ujecie, opcje = {}, czasy, szer, wys, adres}: Zlecenie): Promise<void> {
-  const [p] = gotuj(szer, wys)
+async function nagraj({ujecie, opcje = {}, czasy, szer, wys, gestosc, adres}: Zlecenie): Promise<void> {
+  const [p] = gotuj(szer * gestosc, wys * gestosc)
   rozpedz(ujecie, czasy[0]!, opcje)
-  const gl = p.renderer.getContext() as WebGL2RenderingContext
-  const bufory = [new Uint8Array(szer * wys * 4), new Uint8Array(szer * wys * 4)]
+  const czytaj = czytnik(p.renderer.getContext() as WebGL2RenderingContext, szer, wys)
   await wyslij(adres, czasy.length, i => {
     rysuj(ujecie, czasy[i]!, i ? czasy[i]! - czasy[i - 1]! : 0, opcje)
-    const b = bufory[i % 2]!
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-    gl.readPixels(0, 0, szer, wys, gl.RGBA, gl.UNSIGNED_BYTE, b)
-    return b
+    return czytaj()
   })
 }
 
