@@ -35,7 +35,7 @@ describe('katalog pojazdów', () => {
       traction: 'reczny',
       level: 1,
       price: 0,
-      speed: 3,
+      speed: 5,
       seats: 4,
       pull: 0
     })
@@ -79,12 +79,12 @@ describe('katalog pojazdów', () => {
     for (const v of VEHICLE_LIST) {
       const [least, most] = pull[v.class]
       expect(v.pull >= least && v.pull <= most, `${v.id}: uciąg`).toBe(true)
-      expect(v.speed >= 3 && v.speed <= 14, `${v.id}: prędkość`).toBe(true)
+      expect(v.speed >= 5 && v.speed <= 22, `${v.id}: prędkość`).toBe(true)
       expect(v.comfort >= 0.7 && v.comfort <= 2, `${v.id}: komfort`).toBe(true)
       expect(v.seats > 0, `${v.id}: miejsca`).toBe(v.class !== 'lokomotywa' && v.class !== 'towarowy')
     }
     for (const v of ofClass('tramwaj')) {
-      expect(v.speed >= 4 && v.speed <= 8, `${v.id}: prędkość`).toBe(true)
+      expect(v.speed >= 6 && v.speed <= 11, `${v.id}: prędkość`).toBe(true)
       expect(v.seats >= 8 && v.seats <= 40, `${v.id}: miejsca`).toBe(true)
     }
   })

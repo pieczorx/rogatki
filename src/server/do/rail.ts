@@ -3,14 +3,17 @@ import {UPGRADES, upgradePrice} from '../../shared/catalog/upgrades.ts'
 import {type Vehicle, vehicleLength} from '../../shared/catalog/types.ts'
 import {VEHICLES, vehicle} from '../../shared/catalog/vehicles.ts'
 import {cleanName} from '../../shared/characters.ts'
+import {consistOf} from '../../shared/consist.ts'
 import {chunkAt, distance, tileKey} from '../../shared/geo.ts'
-import {headTile, segmentLength} from '../../shared/motion.ts'
+import {headTile, type Motion, segmentLength} from '../../shared/motion.ts'
 import type {CarInfo, TrainSummary, Upgrade} from '../../shared/protocol.ts'
 import {pick} from '../../shared/random.ts'
+import {RIDE_FEE} from '../../shared/semafory.ts'
 import {needTool} from './wejscie.ts'
 import {type Game, refuse} from '../game.ts'
-import {placeAt, refit, tilesUnder, turnAround} from '../sim/trains.ts'
+import {keysUnder, placeAt, refit, relocate, tilesUnder, turnAround} from '../sim/trains.ts'
 import {stationOf} from '../sim/passengers.ts'
+import {releaseTrack} from '../sim/semafory.ts'
 import type {Player, Station, Train} from '../types.ts'
 
 const MAX_TRAINS = 40
@@ -43,7 +46,14 @@ const ownTrain = (g: Game, p: Player, id: number): Train => {
 }
 
 const stopped = (t: Train): void => {
+  stoppedForGood(t)
   if (t.motion.v > 0) refuse('Najpierw zatrzymaj pociąg')
+}
+
+const CROWDED = 'Przy stacji nie ma wolnego toru: odjedź stąd pociągiem albo dostaw bocznicę'
+
+const stoppedForGood = (t: Train): void => {
+  if (t.status === 'wykolejony') refuse('Ten pociąg leży obok torów i czeka na dźwig')
 }
 
 /** Stacja, na której stoi pociąg: tylko tam można go przebudować */
@@ -58,6 +68,7 @@ const affordable = (p: Player, v: Vehicle): void => {
 
 const changed = (g: Game, t: Train): void => {
   refit(t)
+  g.track.stand(t, keysUnder(t))
   g.trainsChanged.add(t)
   g.world.touch('pociag', t)
 }
@@ -75,8 +86,9 @@ export function buyTrain(g: Game, p: Player, type: string, stationId: number): n
   if (owned >= MAX_TRAINS) refuse(`Jedna osoba może mieć ${MAX_TRAINS} pociągów`)
   if (v.price === 0 && [...g.world.trains.values()].some(t => t.owner === p.id && t.cars[0]!.type === type))
     refuse('Darmowy egzemplarz jest jeden na osobę')
+  const motion = placeAt(g, s, vehicleLength(v), null) ?? refuse(CROWDED)
   g.charge(p, v.price)
-  const t = deliver(g, p, v, s)
+  const t = deliver(g, p, v, s, motion)
   if (v.price) g.bump(p, 'pojazdy')
   if (layer === 'tram') g.bump(p, 'tramwaje')
   g.experience(p, v.price ? 10 : 2)
@@ -86,18 +98,21 @@ export function buyTrain(g: Game, p: Player, type: string, stationId: number): n
 /** Pierwsza drezyna przyjeżdża sama, gdy ma już dokąd jeździć: samouczek każe do niej wsiąść */
 export function giveFirst(g: Game, p: Player, s: Station): void {
   if (s.layer !== 'rail' || [...g.world.trains.values()].some(t => t.owner === p.id)) return
-  deliver(g, p, vehicle(START_VEHICLE), s)
+  const v = vehicle(START_VEHICLE)
+  const motion = placeAt(g, s, vehicleLength(v), null)
+  if (!motion) return
+  deliver(g, p, v, s, motion)
   g.toast(p, 'Są dwie stacje, jest i drezyna. Czeka na torze!', 'dobrze')
 }
 
-function deliver(g: Game, p: Player, v: Vehicle, s: Station): Train {
+function deliver(g: Game, p: Player, v: Vehicle, s: Station, motion: Motion): Train {
   const t: Train = {
     id: g.world.newId(),
     name: v.name,
     owner: p.id,
     layer: s.layer,
     cars: [{type: v.id}],
-    motion: placeAt(g, s, vehicleLength(v)),
+    motion,
     groups: [],
     driver: null,
     throttle: 0,
@@ -110,6 +125,7 @@ function deliver(g: Game, p: Player, v: Vehicle, s: Station): Train {
     earned: 0
   }
   g.world.addTrain(t)
+  g.track.stand(t, keysUnder(t))
   announce(g, t)
   return t
 }
@@ -132,16 +148,12 @@ export function buyCar(g: Game, p: Player, id: number, type: string): undefined 
   if (t.layer === 'tram' && !coupled) refuse('Do tramwaju doczepia się tylko taki sam wóz')
   if (t.cars.length - 1 >= lead.pull) refuse(`${lead.name} nie uciągnie więcej`)
   affordable(p, v)
+  const {length} = consistOf([...t.cars, {type}], t.layer)
+  const motion = placeAt(g, s, length, t) ?? refuse('Dłuższy skład się tu nie zmieści: obok stoi inny pociąg')
   g.charge(p, v.price)
   t.cars.push({type})
-  changed(g, t)
-  t.motion = placeAt(
-    g,
-    s,
-    t.cars.reduce((sum, c) => sum + vehicleLength(vehicle(c.type)), 0)
-  )
-  t.route = []
-  g.motionChanged.add(t)
+  refit(t)
+  relocate(g, t, motion)
   g.bump(p, 'wagony')
 }
 
@@ -181,6 +193,7 @@ export function sellTrain(g: Game, p: Player, id: number): undefined {
   inWorkshop(g, t)
   for (const rider of g.riders(t)) g.stepOff(rider)
   g.world.removeTrain(t)
+  releaseTrack(g, t)
   const {x, y} = headTile(t.motion)
   g.motionChanged.delete(t)
   g.trainsChanged.delete(t)
@@ -224,9 +237,13 @@ export function renameTrain(g: Game, p: Player, id: number, name: string): undef
 export function board(g: Game, p: Player, id: number): undefined {
   const t = g.world.trains.get(id) ?? refuse('Nie ma takiego pociągu')
   if (p.riding !== null) refuse('Już siedzisz w pociągu')
+  stoppedForGood(t)
   if (t.motion.v > 0.6) refuse('Nie wskakuj w biegu')
   if (!tilesUnder(t).some(q => distance(q.x + 0.5, q.y + 0.5, p.x, p.y) <= REACH)) refuse('Trzeba podejść do pociągu')
+  // Drezyna stała obok toru, a na szyny wróci tylko, gdy są puste
+  if (t.owner === p.id && !t.driver && !keysUnder(t).every(key => g.track.free(key, t))) refuse('Tor pod spodem jest teraz zajęty')
   g.getIn(p, t)
+  if (t.owner !== p.id && g.ready(p, 'bilet', 60_000)) g.toast(p, `Bilet u konduktora: 1 zł za każde ${Math.round(1 / RIDE_FEE)} pól.`)
   // Właściciel siada za sterem, a gość jedzie jako pasażer
   if (t.driver === null && t.owner === p.id) {
     t.driver = {kind: 'gracz', id: p.id}
@@ -253,26 +270,18 @@ export function recall(g: Game, p: Player, id: number, stationId: number): undef
   stopped(t)
   const s = g.world.stations.get(stationId) ?? refuse('Nie ma takiej stacji')
   if (s.layer !== t.layer) refuse('Ten pociąg tam nie dojedzie')
+  const motion = placeAt(g, s, consistOf(t.cars, t.layer).length, t) ?? refuse(CROWDED)
   for (const rider of g.riders(t)) g.stepOff(rider)
-  const from = headTile(t.motion)
-  g.out.chunk(chunkAt(from.x, from.y), 'bez-pociagu', t.id)
   t.groups = []
-  t.route = []
-  t.motion = placeAt(
-    g,
-    s,
-    t.cars.reduce((sum, c) => sum + vehicleLength(vehicle(c.type)), 0)
-  )
-  t.status = 'stacja'
   t.waitUntil = 0
-  g.world.touch('pociag', t)
-  announce(g, t)
+  relocate(g, t, motion)
 }
 
 export function hire(g: Game, p: Player, id: number, stops: number[]): undefined {
   needTool(p, 'maszynista')
   const t = ownTrain(g, p, id)
   if (t.driver?.kind === 'gracz') refuse('Najpierw wysiądź z tego pociągu')
+  stoppedForGood(t)
   const unique = stops.filter((s, i) => s !== stops[i - 1])
   if (unique.length < 2 || unique.length > 12) refuse('Kurs potrzebuje od 2 do 12 stacji')
   const stations = unique.map(s => g.world.stations.get(s) ?? refuse('Nie ma takiej stacji'))
@@ -296,6 +305,7 @@ export function hire(g: Game, p: Player, id: number, stops: number[]): undefined
   t.waitUntil = 0
   // Zapomina plan poprzedniego maszynisty; nową trasę wybierze przy odjeździe
   t.route = []
+  g.track.letGo(t)
   if (t.motion.v === 0) {
     t.motion.dirs.length = t.motion.seg
     t.motion.d = Math.min(t.motion.d, segmentLength(t.motion, t.motion.seg))

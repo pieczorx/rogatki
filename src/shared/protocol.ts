@@ -66,6 +66,8 @@ export interface TrainInfo {
   stops: number[]
   next: number
   status: TrainStatus
+  /** Wykolejony: kiedy dźwig skończy sprzątać */
+  until?: number
 }
 
 export type TrainStatus =
@@ -347,6 +349,8 @@ export interface Me {
   wanted: Wanted | null
   /** Ile zarabiają na minutę budynki gracza */
   income: number
+  /** Tory tylko dla własnych pociągów */
+  closed: boolean
 }
 
 export interface TrainSummary {
@@ -374,6 +378,9 @@ export type Action =
   | {t: 'zburz-most'; id: number}
   | {t: 'semafor'; x: number; y: number; dir: Dir}
   | {t: 'zburz-semafor'; x: number; y: number; dir: Dir}
+  /** Prowadzący przejeżdża najbliższe czerwone i odpowiada za skutki */
+  | {t: 'na-czerwonym'}
+  | {t: 'tylko-moje'; on: boolean}
   | {t: 'stacja'; layer: Layer; x: number; y: number}
   | {t: 'ulepsz-stacje'; id: number}
   | {t: 'zburz-stacje'; id: number}

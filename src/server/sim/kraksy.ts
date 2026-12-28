@@ -1,0 +1,303 @@
+import {stationReach} from '../../shared/balance.ts'
+import {vehicle} from '../../shared/catalog/vehicles.ts'
+import {UPGRADES, upgradePrice} from '../../shared/catalog/upgrades.ts'
+import {chunkAt, type Dir, distance, DX, DY, type Point, tileKey} from '../../shared/geo.ts'
+import {headingAt, headTile, type Motion, poseAt, type Pose, segmentLength, tileAt, travel} from '../../shared/motion.ts'
+import {BUMP_SPEED, repairCost, wreckMs} from '../../shared/semafory.ts'
+import {trainCrashed} from '../do/orders.ts'
+import type {Game} from '../game.ts'
+import type {Player, Train} from '../types.ts'
+import {delayed} from './events.ts'
+import {freeSpot, relocate, specOf} from './trains.ts'
+
+/** Bliżej niż tyle od osi drugiego składu jest już blacha */
+const TOUCH = 0.42
+const STEP = 0.1
+/** Tyle kraks z cudzymi pociągami w takim czasie zamyka cudze tory na taki czas */
+const OFFENCES = 3
+const OFFENCE_MS = 10 * 60_000
+const BAN_MS = 15 * 60_000
+/** Tyle czasu po kraksie maszynista jedzie jak na egzaminie */
+const CAREFUL_MS = 4 * 60_000
+
+const wrap = (a: number): number => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)))
+
+/** Oś całego składu co ćwierć pola, od czoła */
+function spine(t: Train): Pose[] {
+  const out: Pose[] = []
+  const {length} = specOf(t)
+  for (let z = 0; z <= length; z += 0.25) out.push(poseAt(t.motion, z))
+  return out
+}
+
+const near = (at: Pose, line: readonly Pose[]): number => line.findIndex(p => distance(p.x, p.y, at.x, at.y) < TOUCH)
+
+/** Pociągi kupione dawno temu na jednej stacji stoją w sobie. Zderzą się dopiero, gdy raz się rozjadą. */
+export function overlapped(t: Train, o: Train): boolean {
+  const [a, b] = [poseAt(t.motion), poseAt(o.motion)]
+  if (distance(a.x, a.y, b.x, b.y) > specOf(t).length + specOf(o).length + 1) return false
+  return near(a, spine(o)) >= 0 || near(b, spine(t)) >= 0
+}
+
+export interface Touch {
+  foe: Train
+  /** Ile czoło może jeszcze przejechać */
+  at: number
+  /** Prędkość zetknięcia */
+  v: number
+  how: 'czolo' | 'tyl' | 'bok'
+  spot: Pose
+}
+
+/** W co wjedzie czoło pociągu, gdy przejedzie jeszcze `move` pól. Prawie zawsze kończy się na dwóch pytaniach do mapy. */
+export function firstTouch(g: Game, t: Train, move: number): Touch | null {
+  const m = t.motion
+  let {x, y} = tileAt(m, m.seg)
+  const foes: Train[] = []
+  let left = m.d + move + 0.6
+  for (let i = m.seg; left > 0; i++) {
+    for (const o of g.track.on.get(tileKey(x, y)) ?? []) if (o !== t && foes.length < 4 && !foes.includes(o)) foes.push(o)
+    const d = m.dirs[i]
+    if (d === undefined) break
+    left -= segmentLength(m, i)
+    x += DX[d]
+    y += DY[d]
+  }
+  if (!foes.length) return null
+  const head = poseAt(m)
+  const bodies = foes.map(o => ({o, line: spine(o)})).filter(({line}) => near(head, line) < 0)
+  // Zawsze krok na zapas, żeby po zatrzymaniu między zderzakami został prześwit
+  for (let i = 1; bodies.length && i <= Math.ceil(move / STEP) + 1; i++) {
+    const pose = poseAt(m, -i * STEP)
+    for (const {o, line} of bodies) {
+      const at = near(pose, line)
+      if (at < 0) continue
+      const other = line[at]!
+      const turn = wrap(pose.angle - other.angle)
+      const [vx, vy] = [m.v * Math.cos(pose.angle), m.v * Math.sin(pose.angle)]
+      const [ox, oy] = [o.motion.v * Math.cos(other.angle), o.motion.v * Math.sin(other.angle)]
+      return {
+        foe: o,
+        at: (i - 1) * STEP,
+        v: Math.hypot(vx - ox, vy - oy),
+        how: turn > 2 ? 'czolo' : turn < 0.9 ? 'tyl' : 'bok',
+        spot: pose
+      }
+    }
+  }
+  return null
+}
+
+const halt = (g: Game, t: Train): void => {
+  t.motion.v = 0
+  t.motion.target = 0
+  g.motionChanged.add(t)
+}
+
+/** Dwa pociągi w jednym miejscu: powoli to stuknięcie zderzakami, szybciej kraksa */
+export function collide(g: Game, t: Train, touch: Touch): void {
+  const {foe, spot, v} = touch
+  travel(t.motion, touch.at)
+  const key = chunkAt(Math.floor(spot.x), Math.floor(spot.y))
+  g.out.chunk(key, 'efekt', {t: 'czolowka', x: spot.x, y: spot.y, angle: spot.angle, v, trains: [t.id, foe.id]})
+  if (v < BUMP_SPEED) {
+    for (const one of touch.how === 'czolo' ? [t, foe] : [t]) {
+      halt(g, one)
+      if (one.status === 'wykolejony') continue
+      one.status = 'postoj'
+      one.waitUntil = Math.max(one.waitUntil, g.time + 1500)
+      g.trainsChanged.add(one)
+    }
+    return
+  }
+  crash(g, t, touch)
+}
+
+interface Verdict {
+  guilty: Train | null
+  why: string
+}
+
+/** Kto zawinił. Winny płaci za oba składy, a gdy nie da się go wskazać, każdy płaci za swój. */
+export function judge(g: Game, t: Train, {foe, how}: Touch): Verdict {
+  const [mine, his] = [g.track.trip(t).guilty, g.track.trip(foe).guilty]
+  if (mine !== his) return {guilty: mine ? t : foe, why: 'przejazd na czerwonym'}
+  if (foe.status === 'wykolejony') return {guilty: t, why: 'wjazd we wrak'}
+  if (how === 'tyl') return {guilty: t, why: 'wjazd w tył'}
+  const {x, y} = headTile(t.motion)
+  const host = g.world.trackOwner(x, y)
+  const [home, away] = [t.owner === host, foe.owner === host]
+  if (foe.motion.v < 0.3) {
+    // Kto zaparkował na cudzym torze, ten sam się prosił
+    if (home && !away) return {guilty: null, why: 'postój na cudzym torze'}
+    return {guilty: t, why: 'wjazd w stojący skład'}
+  }
+  if (how === 'bok') return {guilty: t, why: 'wjazd w bok'}
+  if (home !== away) return {guilty: home ? foe : t, why: 'jazda pod prąd cudzego toru'}
+  return {guilty: null, why: 'nikt nie ustąpił'}
+}
+
+/** Ile wart jest skład razem z ulepszeniami */
+const valueOf = (t: Train): number =>
+  t.cars.reduce((sum, c) => {
+    const {price} = vehicle(c.type)
+    return (
+      sum +
+      price +
+      (c.upgrades ?? []).reduce(
+        (all, id) =>
+          all +
+          upgradePrice(
+            UPGRADES.find(u => u.id === id)!,
+            price
+          ),
+        0
+      )
+    )
+  }, 0)
+
+const billOf = (t: Train, v: number): number =>
+  t.status === 'wykolejony' ? 0 : Math.round(repairCost(valueOf(t), v) * (t.cars[0]!.upgrades?.includes('zderzak') ? 0.5 : 1))
+
+function crash(g: Game, t: Train, touch: Touch): void {
+  const {foe, v} = touch
+  const {guilty, why} = judge(g, t, touch)
+  const {x, y} = headTile(t.motion)
+  const host = g.world.trackOwner(x, y)
+  const both = [t, foe]
+  const bills = both.map(one => billOf(one, v))
+  const owners = both.map(one => g.world.players.get(one.owner))
+  const sum = bills[0]! + bills[1]!
+  both.forEach((one, i) => {
+    const owner = owners[i]
+    if (!owner) return
+    const bill = guilty ? (guilty === one ? sum : 0) : bills[i]!
+    const paid = Math.min(bill, Math.max(0, owner.money))
+    if (paid) g.earn(owner, -paid)
+    const cost = paid ? ` Naprawa: ${paid.toLocaleString('pl-PL')} zł.` : ''
+    if (guilty === one) g.toast(owner, `Kraksa. Winny pociąg: ${one.name}, ${why}.${cost}`, 'zle')
+    else if (guilty)
+      g.toast(owner, `Kraksa. Winny pociąg: ${guilty.name} (${g.nameOf(guilty.owner)}), ${why}. Za naprawę płaci winny.`, 'zle')
+    else if (owners[0] !== owners[1]) g.toast(owner, `Kraksa bez winnego: ${why}. Każdy płaci za swoje.${cost}`, 'zle')
+    else if (i) g.toast(owner, `Kraksa: ${t.name} i ${foe.name} na jednym torze. Pomogą mijanka i semafory.`, 'zle')
+  })
+  // Dwa własne pociągi to jedna kraksa, a nie dwie
+  for (const owner of new Set(owners)) if (owner) g.bump(owner, 'zderzenia')
+  for (const one of both) if (one.status !== 'wykolejony') wreck(g, one, v)
+  if (t.owner === foe.owner) return
+  const culprit = guilty ? guilty.owner : t.owner === host ? foe.owner : foe.owner === host ? t.owner : null
+  const p = culprit === null ? undefined : g.world.players.get(culprit)
+  if (p) offence(g, p)
+}
+
+function wreck(g: Game, t: Train, v: number): void {
+  halt(g, t)
+  g.track.letGo(t)
+  g.track.waits(t, null, g.time)
+  trainCrashed(g, t)
+  const owner = g.world.players.get(t.owner)
+  if (owner) delayed(g, owner)
+  for (const rider of g.riders(t)) {
+    g.stepOff(rider)
+    g.toast(rider, 'Kraksa! Wychodzisz z otarciami. Bilet przepada na twoją korzyść.', 'zle')
+  }
+  t.status = 'wykolejony'
+  t.waitUntil = g.time + wreckMs(v)
+  // Bilety płaci się przy wysiadaniu, więc zwrot to po prostu puste wagony
+  t.groups = []
+  t.route = []
+  g.track.trip(t).yields = null
+  g.track.trip(t).guilty = false
+  g.trainsChanged.add(t)
+  g.world.touch('pociag', t)
+}
+
+/** Kto w kółko rozbija cudze pociągi, przez jakiś czas pojeździ tylko po swoich torach */
+function offence(g: Game, p: Player): void {
+  p.crashes = [...(p.crashes ?? []).filter(at => g.time - at < OFFENCE_MS), g.time]
+  if (p.crashes.length >= OFFENCES) {
+    p.crashes = []
+    p.bannedUntil = g.time + BAN_MS
+    g.toast(p, 'Za dużo kraks. Przez kwadrans cudze tory są dla ciebie zamknięte.', 'zle')
+  }
+  g.world.touch('gracz', p)
+}
+
+/** Wolne miejsce na najbliższej stacji właściciela, a gdy wszędzie tłok, na najbliższym wolnym torze */
+function berth(g: Game, t: Train, avoid?: ReadonlySet<number>): Motion | null {
+  const at = headTile(t.motion)
+  const {length} = specOf(t)
+  const stations = [...g.world.stations.values()]
+    .filter(s => s.owner === t.owner && s.layer === t.layer)
+    .toSorted((a, b) => distance(a.x, a.y, at.x, at.y) - distance(b.x, b.y, at.x, at.y))
+  for (const s of stations.slice(0, 12)) {
+    const motion = freeSpot(g, s.layer, s, s.axis, length, stationReach(s.level), {t, avoid})
+    if (motion) return motion
+  }
+  return freeSpot(g, t.layer, at, headingAt(t.motion, t.motion.seg) ?? 0, length, 60, {t, avoid})
+}
+
+/** Rozstawia pociągi, które stoją w jednym miejscu */
+export function spread(g: Game, t: Train): void {
+  const motion = berth(g, t)
+  if (motion) relocate(g, t, motion)
+}
+
+/** Pociąg bez maszynisty zagradza komuś drogę: laweta zabiera go tam, gdzie nikomu nie wadzi */
+export function tow(g: Game, t: Train, avoid: ReadonlySet<number>): boolean {
+  if (t.driver || t.motion.v > 0 || t.status === 'wykolejony') return false
+  const motion = berth(g, t, avoid)
+  if (!motion) return false
+  for (const rider of g.riders(t)) g.stepOff(rider)
+  relocate(g, t, motion)
+  const owner = g.world.players.get(t.owner)
+  if (owner) g.toast(owner, `${t.name} zagradza tor, więc laweta przestawia go na bok.`)
+  return true
+}
+
+/** Dźwig skończył: pociąg znowu stoi na szynach */
+export function rescue(g: Game, t: Train): void {
+  const motion = berth(g, t)
+  if (!motion) {
+    t.waitUntil = g.time + 5000
+    g.trainsChanged.add(t)
+    return
+  }
+  t.waitUntil = 0
+  t.throttle = t.driver ? 1 : 0
+  g.track.trip(t).careful = g.time + CAREFUL_MS
+  relocate(g, t, motion)
+}
+
+// --- Cudze tory ---
+
+const banned = (g: Game, owner: number): boolean => (g.world.players.get(owner)?.bannedUntil ?? 0) > g.time
+
+/** Pola, na które właściciel toru nie wpuści tego pociągu. Null, gdy nikt nikomu niczego nie zabrania. */
+export function closedTo(g: Game, t: Train): ((x: number, y: number) => boolean) | null {
+  const out = banned(g, t.owner)
+  if (!out && !g.track.closed.size) return null
+  return (x, y) => {
+    const host = g.world.trackOwner(x, y)
+    return host !== 0 && host !== t.owner && (out || g.track.closed.has(host))
+  }
+}
+
+/** Czy pociąg może wjechać na sąsiednie pole. Kto już stoi na zamkniętym torze, z niego wyjedzie. */
+export function barred(g: Game, t: Train, at: Point, d: Dir): boolean {
+  const closed = closedTo(g, t)
+  if (!closed?.(at.x + DX[d], at.y + DY[d]) || closed(at.x, at.y)) return false
+  if (t.driver?.kind === 'gracz') {
+    const p = g.world.players.get(t.driver.id)
+    if (p && g.ready(p, 'cudzy-tor', 8000)) {
+      const host = g.nameOf(g.world.trackOwner(at.x + DX[d], at.y + DY[d]))
+      g.toast(
+        p,
+        banned(g, t.owner)
+          ? 'Cudze tory są na razie zamknięte. Trochę dużo kraks.'
+          : `Dalej tor prywatny: ${host} wpuszcza tylko swoje pociągi.`
+      )
+    }
+  }
+  return true
+}

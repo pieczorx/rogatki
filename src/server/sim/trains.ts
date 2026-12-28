@@ -1,7 +1,7 @@
-import {TRACK_FEE} from '../../shared/balance.ts'
-import {BRAKE, COAST, type Consist, consistOf} from '../../shared/consist.ts'
+import {stationReach, TRACK_FEE} from '../../shared/balance.ts'
+import {BRAKE, COAST, type Consist, consistOf, liftedOff} from '../../shared/consist.ts'
 import {PIGEON_SPEED} from '../../shared/events.ts'
-import {type Dir, DX, DY, opposite, type Point, stepLength, tileKey} from '../../shared/geo.ts'
+import {chunkAt, type Dir, DX, DY, opposite, type Point, stepLength, tileKey} from '../../shared/geo.ts'
 import {
   advance,
   brakingDistance,
@@ -15,13 +15,16 @@ import {
   tilesIn,
   trimTail
 } from '../../shared/motion.ts'
-import {chooseExit, exits} from '../../shared/rail.ts'
+import {exits, type Layer} from '../../shared/rail.ts'
 import {railState, troubleAt} from '../../shared/seasons.ts'
+import {defaultExit, RIDE_FEE} from '../../shared/semafory.ts'
 import type {Game} from '../game.ts'
-import type {Station, Train} from '../types.ts'
+import type {Player, Station, Train} from '../types.ts'
 import {bump, forget, lookAhead} from './crossings.ts'
 import {flock} from './events.ts'
+import {barred, closedTo, collide, firstTouch, rescue} from './kraksy.ts'
 import {stationOf} from './passengers.ts'
+import {crowded, depart, nextRed, nextTrain, viewOf} from './semafory.ts'
 
 /** Pociąg stojący i jadący bez zmian też przypomina o sobie, żeby klient nie rozjechał się z serwerem */
 const RESYNC_TICKS = 30
@@ -49,8 +52,118 @@ export function tilesUnder(t: Train): Point[] {
   return out
 }
 
-/** Ustawia pociąg czołem przy peronie, a wagony cofa po torze za nim */
-export function placeAt(g: Game, s: Station, length: number): Motion {
+export const keysUnder = (t: Train): number[] => tilesUnder(t).map(p => tileKey(p.x, p.y))
+
+/** Dopisuje do mapy zajętych torów pociąg, który się pojawił, a zdejmuje z niej drezynę bez załogi */
+function settle(g: Game, t: Train): void {
+  const off = t.driver === null && t.motion.v === 0 && liftedOff(specOf(t).lead, false, 0)
+  if (!g.track.knows(t) || off !== !g.track.under(t).length) g.track.stand(t, off ? [] : keysUnder(t))
+}
+
+export interface Berth {
+  /** Ten pociąg sam sobie nie przeszkadza */
+  t: Train | null
+  /** Pola, na których ma nie stanąć, choć są wolne */
+  avoid?: ReadonlySet<number>
+}
+
+/**
+ * Wolne miejsce na cały skład najbliżej podanego pola: czoło stanie najdalej `reach` pól od niego.
+ * Null, gdy wszystko zajęte albo tor jest za krótki.
+ */
+export function freeSpot(g: Game, layer: Layer, at: Point, axis: Dir, length: number, reach: number, {t, avoid}: Berth): Motion | null {
+  const view = viewOf(g, layer)
+  const empty = (x: number, y: number): boolean => g.track.free(tileKey(x, y), t) && !avoid?.has(tileKey(x, y))
+  const way = (heading: Dir): Dir[] => {
+    const out: Dir[] = []
+    let {x, y} = at
+    let far = 0
+    for (let d: Dir | null = heading; far < reach + length + 2; d = defaultExit(view, x, y, d, 0)) {
+      if (d === null || !(view.mask(x, y) & (1 << d))) break
+      out.push(d)
+      x += DX[d]
+      y += DY[d]
+      far += stepLength(d)
+    }
+    return out
+  }
+  const fore = way(axis)
+  const back = way(opposite(axis))
+  // Ten sam odcinek toru w obie strony: czoło może patrzeć tu albo tam
+  const lines = [
+    {start: back, ahead: fore},
+    {start: fore, ahead: back}
+  ].map(({start, ahead}) => {
+    let {x, y} = at
+    for (const d of start) {
+      x += DX[d]
+      y += DY[d]
+    }
+    const dirs = [...start.toReversed().map(opposite), ...ahead]
+    const first = {x, y}
+    const free = [empty(x, y)]
+    for (const d of dirs) {
+      x += DX[d]
+      y += DY[d]
+      free.push(empty(x, y))
+    }
+    return {first, dirs, free, zero: start.length}
+  })
+  for (let k = 0; k <= reach; k++) {
+    for (const by of k ? [k, -k] : [0]) {
+      for (const {first, dirs, free, zero} of lines) {
+        const head = zero + by
+        if (head < 0 || head > dirs.length) continue
+        let tail = head
+        let covered = 0
+        while (tail > 0 && covered < length && free[tail]) covered += stepLength(dirs[--tail]!)
+        if (covered < length || !free[tail]) continue
+        const from = Math.max(0, tail - 1)
+        const m: Motion = {...first, dirs: dirs.slice(from, head), seg: head - from, d: 0, v: 0, target: 0, acc: 1, brake: BRAKE}
+        for (let i = 0; i < from; i++) {
+          m.x += DX[dirs[i]!]
+          m.y += DY[dirs[i]!]
+        }
+        m.d = segmentLength(m, m.seg)
+        return m
+      }
+    }
+  }
+  return null
+}
+
+/** Miejsce przy peronie: takie, żeby na nikim nie stanąć. Null, gdy przy stacji nie ma wolnego toru. */
+export function placeAt(g: Game, s: Station, length: number, t: Train | null): Motion | null {
+  const spot = freeSpot(g, s.layer, s, s.axis, length, stationReach(s.level), {t})
+  if (spot) return spot
+  // Tor krótszy niż skład też się liczy, byle był pusty
+  const m = squeezeIn(g, s, length)
+  for (let i = 0; i < tilesIn(m); i++) {
+    const p = tileAt(m, i)
+    if (!g.track.free(tileKey(p.x, p.y), t)) return null
+  }
+  return m
+}
+
+/** Przestawia pociąg w inne miejsce i mówi o tym okolicy starego i nowego */
+export function relocate(g: Game, t: Train, motion: Motion): void {
+  const from = headTile(t.motion)
+  const to = headTile(motion)
+  g.out.chunk(chunkAt(from.x, from.y), 'bez-pociagu', t.id)
+  g.track.letGo(t)
+  g.track.waits(t, null, g.time)
+  g.track.trip(t).yields = null
+  t.motion = motion
+  t.route = []
+  g.track.stand(t, keysUnder(t))
+  t.status = stationOf(g, t) ? 'stacja' : 'postoj'
+  g.world.touch('pociag', t)
+  g.out.chunk(chunkAt(to.x, to.y), 'pociagi', [g.trainInfo(t)])
+  g.motionChanged.add(t)
+}
+
+/** Ustawia pociąg czołem przy peronie, a wagony cofa po torze za nim, ile się da */
+function squeezeIn(g: Game, s: Station, length: number): Motion {
   const tryFrom = (back: Dir): {dirs: Dir[]; at: Point; covered: number} => {
     const dirs: Dir[] = []
     let at: Point = {x: s.x, y: s.y}
@@ -107,10 +220,9 @@ function extend(g: Game, t: Train): boolean {
       next = null
     }
   } else {
-    const mask = g.world.mask(t.layer, at.x, at.y)
-    next = heading === null ? null : chooseExit(exits(mask, heading), heading, t.steer)
+    next = heading === null ? null : defaultExit(viewOf(g, t.layer), at.x, at.y, heading, t.steer)
   }
-  if (next === null) return false
+  if (next === null || barred(g, t, at, next)) return false
   const to = {x: at.x + DX[next], y: at.y + DY[next]}
   if (specOf(t).electric && !g.world.wire(to.x, to.y)) return false
   if (t.driver?.kind === 'maszynista') t.route.shift()
@@ -120,7 +232,13 @@ function extend(g: Game, t: Train): boolean {
 }
 
 /** Tyle sekund przed pociągiem kierowca wjeżdża pod szlaban */
-const WARNING = 4.5
+const WARNING = 6.5
+
+/** Za ile sekund pociąg, który dalej się rozpędza, będzie o `far` pól stąd */
+function secondsTo(far: number, v: number, acc: number, top: number): number {
+  const ramp = Math.max(0, (top * top - v * v) / (2 * acc))
+  return far <= ramp ? (Math.sqrt(v * v + 2 * acc * far) - v) / acc : Math.max(0, top - v) / acc + (far - ramp) / top
+}
 
 /** Szuka przejazdów dalej, niż sięga ustalona trasa: zwrotnice zostają otwarte, a na trąbienie jest czas */
 function scout(g: Game, t: Train, speed: number): void {
@@ -132,57 +250,94 @@ function scout(g: Game, t: Train, speed: number): void {
   for (let i = m.seg, far = 0; far < reach; i++) {
     let next: Dir | null | undefined = m.dirs[i]
     if (next === undefined && t.driver?.kind === 'maszynista') next = t.route[planned++]
-    else if (next === undefined && heading !== null) next = chooseExit(exits(g.world.mask(t.layer, at.x, at.y), heading), heading, t.steer)
+    else if (next === undefined && heading !== null) next = defaultExit(viewOf(g, t.layer), at.x, at.y, heading, t.steer)
     if (next === undefined || next === null) return
     at = {x: at.x + DX[next], y: at.y + DY[next]}
     far += stepLength(next)
     heading = next
-    lookAhead(g, t, at, far)
+    lookAhead(g, t, at, far, secondsTo(far, m.v, m.acc, speed), speed)
   }
 }
 
 export function stepTrain(g: Game, t: Train, dt: number): void {
   const m = t.motion
+  settle(g, t)
+  if (t.status === 'wykolejony') {
+    if (t.waitUntil <= g.time) rescue(g, t)
+    return
+  }
   if (t.driver === null && m.v === 0) return
   if (t.waitUntil > g.time) return
 
-  if (t.driver?.kind === 'maszynista' && m.v === 0 && !dispatch(g, t)) return
+  const auto = t.driver?.kind === 'maszynista'
+  if (auto && m.v === 0 && !dispatch(g, t)) return
 
   const spec = specOf(t)
   const wants = t.driver !== null && t.throttle > 0
   // Śnieg, liście i upał zmieniają liczby w Motion, więc klient jedzie z nimi tak samo jak serwer
   const state = railState(troubleAt(g.time), spec.plow)
   const brake = BRAKE * state.brake
+  let speed = 0
+  let room = Infinity
+  let by: Train | null = null
+  let red = false
   if (wants) {
     m.acc = spec.acc * state.acc
     const head = headTile(m)
-    const speed = g.eventOn && flock(g, head.x, head.y) ? Math.min(PIGEON_SPEED, spec.speed) : spec.speed * state.speed
+    speed = g.eventOn && flock(g, head.x, head.y) ? Math.min(PIGEON_SPEED, spec.speed) : spec.speed * state.speed
+    if (auto && g.track.trip(t).careful > g.time) speed = Math.min(speed, CAREFUL)
     // Zapas, żeby zdążyć wyhamować i żeby klient znał drogę na kilka sekund naprzód
     const need = brakingDistance(spec.speed, brake) + 5
     let open = true
     while (open && roomAhead(m) < need) open = extend(g, t)
-    const room = roomAhead(m)
-    if (!open && room <= brakingDistance(m.v, brake) + m.v * dt + 0.05) {
-      // Hamulec dobrany tak, żeby stanąć równo na końcu znanego toru, a nie pół pola przed nim
-      if (m.v === 0 && room < 0.05) setTarget(g, t, 0, brake)
-      else if (m.target > 0) setTarget(g, t, 0, Math.max(0.5, (m.v * m.v) / (2 * Math.max(0.05, room))))
-    } else {
-      setTarget(g, t, speed, brake)
+    if (!open) room = roomAhead(m)
+  }
+  const stop = nextRed(g, t, brake)
+  if (stop && stop.room < room) {
+    ;({room, by} = stop)
+    red = true
+  }
+  const near = auto ? nextTrain(g, t, brake) : null
+  if (near) {
+    // Za kimś, kto odjeżdża, jedzie się w odstępie; przed kimś, kto stoi albo jedzie z przeciwka, trzeba stanąć
+    if (near.v > 1) speed = Math.min(speed, Math.max(1, Math.floor(Math.sqrt(near.v ** 2 + 1.6 * brake * near.room))))
+    else if (near.room < room) {
+      ;({room, by} = near)
+      red = false
     }
+  }
+  const slack = by && m.v === 0 ? 0.6 : 0.05
+  if (room <= brakingDistance(m.v, brake) + m.v * dt + slack) {
+    // Hamulec dobrany tak, żeby stanąć równo przed przeszkodą, a nie pół pola przed nią
+    const hard = Math.max(0.5, (m.v * m.v) / (2 * Math.max(0.05, room)))
+    const most = by ? Math.min(hard, brake * 1.6) : hard
+    if (m.v === 0) setTarget(g, t, 0, brake)
+    else if (m.target > 0 || most > m.brake + 0.4) setTarget(g, t, 0, most)
+  } else if (wants) {
+    setTarget(g, t, speed, brake)
   } else {
     setTarget(g, t, 0, t.throttle < 0 || t.driver === null ? brake : COAST)
   }
 
   if (m.v === 0 && m.target === 0) {
-    if (t.status === 'jazda') arrive(g, t)
+    g.track.waits(t, by, g.time)
+    if (by) halted(g, t, red)
+    else if (t.status === 'jazda') arrive(g, t)
     return
   }
+  if (m.v > 1) g.track.waits(t, null, g.time)
   if (t.status !== 'jazda') {
     t.status = 'jazda'
     g.trainsChanged.add(t)
   }
 
   const from = m.seg
+  const touch = firstTouch(g, t, (m.v + m.acc * dt) * dt)
+  if (touch) {
+    collide(g, t, touch)
+    g.track.stand(t, keysUnder(t))
+    return
+  }
   const passed = advance(m, dt)
   for (let i = from + 1; i <= from + passed; i++) {
     const tile = tileAt(m, i)
@@ -190,6 +345,7 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
     if (obstacle) {
       m.seg = i
       m.d = 0
+      g.track.stand(t, keysUnder(t))
       bump(g, t, obstacle)
       return
     }
@@ -198,21 +354,38 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
   }
   // Kilka razy na sekundę wystarczy, bo zapas jest dużo dłuższy
   if (wants && (g.tick + t.id) % 3 === 0) scout(g, t, spec.speed)
-  if (passed) trimTail(m, spec.length)
+  if (passed) {
+    trimTail(m, spec.length)
+    g.track.stand(t, keysUnder(t))
+  }
   if ((g.tick + t.id) % RESYNC_TICKS === 0) {
     g.motionChanged.add(t)
     g.world.touch('pociag', t)
   }
-  if (m.v === 0) arrive(g, t)
+  if (m.v === 0 && !by) arrive(g, t)
 
   const riders = g.riders(t)
   if (riders.length) {
     const spot = g.trainSpot(t)
     for (const p of riders) {
       g.carry(p, spot.x, spot.y)
-      if (passed) g.explore(p)
+      if (passed) {
+        g.explore(p)
+        if (p.id !== t.owner) payForRide(g, t, p, passed)
+      }
     }
   }
+}
+
+/** Stoi, bo ktoś zajmuje tor. Przy peronie i tak wymienia ludzi. */
+function halted(g: Game, t: Train, red: boolean): void {
+  if (t.status === 'stacja') return
+  const status = t.status === 'jazda' && t.driver?.kind === 'gracz' && stationOf(g, t) ? 'stacja' : red ? 'czerwone' : 'postoj'
+  if (t.status === status) return
+  t.status = status
+  g.trainsChanged.add(t)
+  g.motionChanged.add(t)
+  g.world.touch('pociag', t)
 }
 
 function arrive(g: Game, t: Train): void {
@@ -229,14 +402,20 @@ function arrive(g: Game, t: Train): void {
   g.world.touch('pociag', t)
 }
 
-/** Maszynista rusza ze stacji: szuka trasy, w razie potrzeby zmienia kabinę. False, gdy nie ma dokąd jechać. */
+const PLAN_TRIES = 6
+/** Przy tej prędkości maszynista zdąży stanąć nawet przed kimś, kto jedzie z przeciwka */
+const CAREFUL = 6
+
+/** Maszynista rusza ze stacji: szuka trasy, w razie potrzeby zmienia kabinę. False, gdy nie ma dokąd jechać albo tor jest zajęty. */
 function dispatch(g: Game, t: Train): boolean {
   if (t.route.length || roomAhead(t.motion) > 0.6) return true
+  const trip = g.track.trip(t)
   const idle = (status: Train['status']): false => {
     if (t.status !== status) {
       t.status = status
       g.trainsChanged.add(t)
     }
+    g.track.waits(t, null, g.time)
     t.waitUntil = g.time + 4000
     return false
   }
@@ -244,33 +423,74 @@ function dispatch(g: Game, t: Train): boolean {
   t.stops = t.stops.filter(id => g.world.stations.has(id))
   const goal = g.world.stations.get(t.stops[(t.next %= Math.max(1, t.stops.length))] ?? -1)
   if (!goal || t.stops.length < 2) return idle('brak-trasy')
-
-  const {electric, length} = specOf(t)
-  const m = t.motion
-  const head = headTile(m)
+  const head = headTile(t.motion)
   if (head.x === goal.x && head.y === goal.y) {
     t.next = (t.next + 1) % t.stops.length
     return false
   }
-  const flipped: Motion = {...m, dirs: [...m.dirs]}
-  reverse(flipped, length)
-  const ahead = g.network.route(t.layer, head, headingAt(m, m.seg), goal, electric)
-  const tail = tileAt(flipped, tilesIn(flipped) - 1)
-  const behind = g.network.route(t.layer, tail, headingAt(flipped, tilesIn(flipped) - 1), goal, electric)
-  if (!ahead && !behind) {
-    // Trasa bez drutu to inny kłopot niż brak torów i inaczej się go naprawia
-    const possible = electric && g.network.route(t.layer, head, null, goal, false)
-    return idle(possible ? 'brak-pradu' : 'brak-trasy')
+  // Plan z poprzedniej próby jest dobry, dopóki tory są te same; co kilka prób szukamy objazdu
+  let plan = trip.plan?.version === g.network.version && trip.plan.tries < PLAN_TRIES ? trip.plan : null
+  if (!plan) {
+    const found = findWay(g, t, goal)
+    if (typeof found === 'string') return idle(found)
+    plan = trip.plan = {...found, version: g.network.version, tries: 0}
   }
-  if (!ahead || (behind && behind.length + length < ahead.length)) {
-    t.motion = flipped
-    t.route = behind!
-  } else {
-    t.route = ahead
+  plan.tries++
+  const m = plan.motion ?? t.motion
+  const foe = depart(g, t, m, plan.route) ?? yielding(g, t, m, plan.route)
+  if (foe) {
+    trip.plan = plan
+    g.track.waits(t, foe, g.time)
+    halted(g, t, true)
+    t.waitUntil = g.time + 700
+    return false
   }
+  g.track.waits(t, null, g.time)
+  trip.plan = null
+  if (plan.motion) {
+    t.motion = plan.motion
+    g.track.stand(t, keysUnder(t))
+  }
+  t.route = plan.route
   t.throttle = 1
   g.motionChanged.add(t)
   return true
+}
+
+/** Najkrótsza droga do celu, przodem albo tyłem, z omijaniem zajętych torów */
+function findWay(g: Game, t: Train, goal: Station): {motion: Motion | null; route: Dir[]} | 'brak-trasy' | 'brak-pradu' {
+  const {electric, length} = specOf(t)
+  const m = t.motion
+  const head = headTile(m)
+  const how = {extra: crowded(g, t), closed: closedTo(g, t)}
+  const flipped: Motion = {...m, dirs: [...m.dirs]}
+  reverse(flipped, length)
+  const ahead = g.network.route(t.layer, head, headingAt(m, m.seg), goal, electric, how)
+  const tail = tileAt(flipped, tilesIn(flipped) - 1)
+  const behind = g.network.route(t.layer, tail, headingAt(flipped, tilesIn(flipped) - 1), goal, electric, how)
+  if (!ahead && !behind) {
+    // Trasa bez drutu to inny kłopot niż brak torów i inaczej się go naprawia
+    const possible = electric && g.network.route(t.layer, head, null, goal, false)
+    return possible ? 'brak-pradu' : 'brak-trasy'
+  }
+  if (!ahead || (behind && g.network.costOf(behind) + length < g.network.costOf(ahead))) return {motion: flipped, route: behind!}
+  return {motion: null, route: ahead}
+}
+
+/** Po zejściu komuś z drogi czeka, aż tamten naprawdę przejedzie */
+function yielding(g: Game, t: Train, m: Motion, route: readonly Dir[]): Train | null {
+  const {yields} = g.track.trip(t)
+  if (!yields) return null
+  if (g.time < yields.until && g.world.trains.has(yields.to.id)) {
+    let {x, y} = tileAt(m, m.seg)
+    for (const d of [...m.dirs.slice(m.seg), ...route.slice(0, 200)]) {
+      x += DX[d]
+      y += DY[d]
+      if (g.track.on.get(tileKey(x, y))?.includes(yields.to)) return yields.to
+    }
+  }
+  g.track.trip(t).yields = null
+  return null
 }
 
 /** Zmiana kabiny: tylko na postoju */
@@ -300,4 +520,19 @@ function payForTrack(g: Game, t: Train, tile: Point): void {
   if (!paid) return
   g.earn(payer, -paid)
   g.earn(taker, paid)
+  g.track.pay(owner, 'tory', paid)
+}
+
+const tickets = new WeakMap<Player, number>()
+
+/** Pasażer z innego konta płaci właścicielowi pociągu za każde pole; bez pieniędzy jedzie na gapę */
+function payForRide(g: Game, t: Train, p: Player, passed: number): void {
+  const sum = (tickets.get(p) ?? 0) + RIDE_FEE * passed
+  const whole = Math.floor(sum)
+  tickets.set(p, sum - whole)
+  const owner = g.world.players.get(t.owner)
+  if (!whole || !owner || p.money < whole) return
+  g.earn(p, -whole)
+  g.earn(owner, whole)
+  g.track.pay(owner.id, 'bilety', whole)
 }
