@@ -1,0 +1,110 @@
+{
+  "tytul": "Remont",
+  "testuje": "Zagadka: odpowiedź przychodzi dopiero na końcu jednego długiego ujęcia",
+  "hooki": ["Ostatni w kolejce myśli, że to remont.", "Nikt tu nie wie, czemu stoi.", "Dziewięć aut i jeden powód."],
+  "wybrany": 0,
+  "dlaczego": "Każdy kiedyś był ostatni w kolejce i zgadywał, a skoro to nie remont, trzeba dojechać do początku.",
+  "pora": "poludnie",
+  "muzyka": {
+    "utwor": "budowa",
+    "db": -11
+  },
+  "kwestie": [
+    {
+      "tekst": "Ostatni w kolejce myśli, że to remont.",
+      "przed": 0.2,
+      "po": 0.2,
+      "ujecia": [
+        {
+          "u": "koniec",
+          "od": 0.1
+        }
+      ]
+    },
+    {
+      "tekst": "Przedostatni, że kontrola. Reszta trąbi, bo inni trąbią.",
+      "po": 0.2,
+      "ujecia": [
+        {
+          "u": "korek",
+          "od": 0.7
+        }
+      ]
+    },
+    {
+      "tekst": "A na samym początku stoi pan Zenek.",
+      "po": 0.45,
+      "ujecia": [
+        {
+          "u": "korek",
+          "plus": 0,
+          "zgraj": ["pierwszy", "Zenek"]
+        }
+      ]
+    },
+    {
+      "tekst": "Szlaban da się wyłamać. Ale pan Zenek nie chce robić kłopotu.",
+      "po": 0.4,
+      "ujecia": [
+        {
+          "u": "tabliczka",
+          "od": 0.5,
+          "opcje": {
+            "stoi": 1
+          }
+        },
+        {
+          "u": "mina",
+          "na": "Ale",
+          "od": 0.3,
+          "opcje": {
+            "gra": "udaje",
+            "awaryjne": 1
+          }
+        }
+      ]
+    },
+    {
+      "tekst": "Podobno AI nie robi nic fajnego. Ale korek zrobiło jak prawdziwy.",
+      "po": 0.3,
+      "ujecia": [
+        {
+          "u": "zgory",
+          "od": 0.6,
+          "tempo": 1.1
+        }
+      ]
+    },
+    {
+      "tekst": "Rogatki. Za darmo, w przeglądarce.",
+      "przed": 0.12,
+      "po": 1.25,
+      "napisy": false,
+      "ujecia": [
+        {
+          "u": "final"
+        }
+      ],
+      "plansze": [
+        {
+          "typ": "final",
+          "do": "film",
+          "slowa": {
+            "nazwa": "Rogatki",
+            "adres": ["Rogatki", 0.42],
+            "dopisek": "Za"
+          }
+        }
+      ]
+    }
+  ],
+  "okladka": {
+    "u": "koniec",
+    "t": 1.2,
+    "opcje": {},
+    "tekst": "Pewnie remont",
+    "y": 500
+  },
+  "opis": "A ty co myślisz, kiedy stoisz ostatni?",
+  "hashtagi": ["#rogatki", "#korek", "#kierowcy", "#gry", "#ai"]
+}

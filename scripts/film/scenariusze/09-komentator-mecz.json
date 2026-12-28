@@ -1,0 +1,179 @@
+{
+  "tytul": "Dwa do zera",
+  "testuje": "Szybkie tempo i komentator sportowy: okrzyk w pierwszej sekundzie",
+  "hooki": ["Proszę państwa, on hamuje!", "Zero do zera i już prowadzi szlaban.", "Takiego finału na przejeździe jeszcze nie było."],
+  "wybrany": 0,
+  "dlaczego": "Głos z transmisji każe spojrzeć na ekran, a „hamuje” na torach od razu mówi, że będzie źle i śmiesznie.",
+  "pora": "poludnie",
+  "muzyka": {
+    "utwor": "jazda",
+    "db": -10
+  },
+  "ustawieniaGlosu": {
+    "stability": 0.3,
+    "style": 0.6,
+    "speed": 1.14
+  },
+  "kwestie": [
+    {
+      "tekst": "[excited] Proszę państwa, on hamuje! Na torach!",
+      "przed": 0.1,
+      "po": 0.1,
+      "y": 600,
+      "ujecia": [
+        {
+          "u": "wjazd",
+          "zgraj": ["wjezdza", "hamuje"]
+        }
+      ],
+      "plansze": [
+        {
+          "typ": "wynik",
+          "ciagla": true,
+          "lewy": "SZLABANY",
+          "prawy": "ZENEK",
+          "punkty": [[0, 0, 0]]
+        }
+      ]
+    },
+    {
+      "tekst": "[excited] Szlaban z przodu! Szlaban z tyłu! Dwa do zera!",
+      "po": 0.15,
+      "y": 600,
+      "ujecia": [
+        {
+          "u": "opada",
+          "zgraj": ["trzask", "przodu", 0.1]
+        },
+        {
+          "u": "oczamiszlabanu",
+          "na": "Szlaban#2",
+          "zgraj": ["trzask", "tyłu", 0.1]
+        },
+        {
+          "u": "oczy",
+          "na": "Dwa",
+          "od": 0.7
+        }
+      ],
+      "plansze": [
+        {
+          "typ": "wynik",
+          "ciagla": true,
+          "lewy": "SZLABANY",
+          "prawy": "ZENEK",
+          "punkty": [
+            [0, 0, 0],
+            ["przodu", 1, 0],
+            ["tyłu", 2, 0]
+          ]
+        }
+      ]
+    },
+    {
+      "tekst": "[excited] Zenek szuka! Zenek znalazł! Włącza… awaryjne.",
+      "po": 0.45,
+      "y": 600,
+      "ujecia": [
+        {
+          "u": "mina",
+          "od": 0.1,
+          "opcje": {
+            "gra": "panikuje"
+          }
+        },
+        {
+          "u": "waha",
+          "na": "Zenek#2",
+          "od": 1,
+          "opcje": {
+            "awaryjne": 1,
+            "widzow": 5
+          }
+        }
+      ],
+      "plansze": [
+        {
+          "typ": "wynik",
+          "ciagla": true,
+          "lewy": "SZLABANY",
+          "prawy": "ZENEK",
+          "punkty": [[0, 2, 0]]
+        }
+      ]
+    },
+    {
+      "tekst": "[excited] Rusza! Wyłamał!",
+      "po": 1,
+      "y": 600,
+      "ujecia": [
+        {
+          "u": "wylamanie",
+          "zgraj": ["trzask", "Wyłamał", 0.05],
+          "opcje": {
+            "widzow": 10
+          }
+        }
+      ],
+      "plansze": [
+        {
+          "typ": "wynik",
+          "ciagla": true,
+          "lewy": "SZLABANY",
+          "prawy": "ZENEK",
+          "punkty": [
+            [0, 2, 0],
+            ["Wyłamał", 2, 1]
+          ]
+        }
+      ]
+    },
+    {
+      "tekst": "A mówili, że AI nie dostarcza emocji.",
+      "po": 0.35,
+      "ujecia": [
+        {
+          "u": "mija",
+          "od": 0.4
+        }
+      ]
+    },
+    {
+      "tekst": "Rogatki. Za darmo, w przeglądarce.",
+      "przed": 0.12,
+      "po": 1.25,
+      "napisy": false,
+      "ujecia": [
+        {
+          "u": "final",
+          "opcje": {
+            "wolny": 1
+          }
+        }
+      ],
+      "plansze": [
+        {
+          "typ": "final",
+          "do": "film",
+          "slowa": {
+            "nazwa": "Rogatki",
+            "adres": ["Rogatki", 0.42],
+            "dopisek": "Za"
+          }
+        }
+      ]
+    }
+  ],
+  "okladka": {
+    "u": "waha",
+    "t": 2,
+    "opcje": {
+      "awaryjne": 1,
+      "widzow": 5
+    },
+    "tekst": "Szlabany 2:0 Zenek",
+    "y": 420
+  },
+  "opis": "Honorowa bramka w doliczonym czasie.",
+  "hashtagi": ["#rogatki", "#komentator", "#gry", "#humor", "#ai"]
+}
