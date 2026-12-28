@@ -113,7 +113,8 @@ export function pierced(
     const path: [number, number][] = [[l, y0], ...p, [r, y0]]
     for (let i = 1; i < path.length; i++) {
       const [q, e] = [path[i - 1]!, path[i]!]
-      if (Math.hypot(q[0] - e[0], q[1] - e[1]) > 0.001) s.quad(on(w, ...q, 0), on(w, ...q, -deep), on(w, ...e, -deep), on(w, ...e, 0), inner)
+      if (Math.hypot(q[0] - e[0], q[1] - e[1]) > 0.001)
+        s.quad(on(w, ...q, 0), on(w, ...q, -deep), on(w, ...e, -deep), on(w, ...e, 0), inner)
     }
     at = r
   }
@@ -273,6 +274,14 @@ export const pinnacle = (s: Shape, x: number, y: number, z: number, w: number, h
     4,
     Math.PI / 4
   )
+
+/** Lizena: pas na murze bez spodu i wierzchu, bo jedno i drugie ginie w gzymsach */
+export function rib(s: Shape, w: Wall, a: number, y: number, wide: number, h: number, out: number, color: string): Shape {
+  const [l, r, dark] = [a - wide / 2, a + wide / 2, shade(color, 0.95)]
+  s.quad(on(w, l, y, out), on(w, r, y, out), on(w, r, y + h, out), on(w, l, y + h, out), color)
+  s.quad(on(w, r, y, out), on(w, r, y, 0), on(w, r, y + h, 0), on(w, r, y + h, out), dark)
+  return s.quad(on(w, l, y, 0), on(w, l, y, out), on(w, l, y + h, out), on(w, l, y + h, 0), dark)
+}
 
 /** Posąg: tyle ciała, ile widać z ulicy */
 export function statue(s: Shape, x: number, y: number, z: number, h: number, color: string, o: {turn?: number; arms?: number} = {}): Shape {
@@ -510,7 +519,10 @@ export function spot(s: Shape, x: number, z: number, r = 1.3, color = '#ffcf8f',
 /** Schody wzdłuż ściany: coraz szersze ku dołowi */
 export function stairs(s: Shape, w: Wall, a: number, wide: number, h: number, n: number, step: number, color: string, side = step): Shape {
   for (let i = 0; i < n; i++)
-    slab(s, w, a, 0, wide + side * 2 * i, (h * (n - i)) / (n + 1), step, i % 2 ? shade(color, 0.95) : color, {from: step * i, bottom: false})
+    slab(s, w, a, 0, wide + side * 2 * i, (h * (n - i)) / (n + 1), step, i % 2 ? shade(color, 0.95) : color, {
+      from: step * i,
+      bottom: false
+    })
   return s
 }
 
@@ -527,7 +539,9 @@ export function tourist(s: Shape, x: number, z: number, seed = 1, y = 0.012): Sh
   const h = 0.31 + (hash(seed, 2) % 4) * 0.012
   q.box(0, 0, 0, h * 0.24, h * 0.36, h * 0.15, pick(['#3f4757', '#5b7f9c', '#c9b48a'], 3))
   q.box(0, h * 0.36, 0, h * 0.31, h * 0.34, h * 0.19, pick(['#d8453a', '#f0bf2a', '#2f78b0', '#2f8a5c', '#e98fa8'], 4), {taper: 0.85})
-  q.box(0, h * 0.7, 0, h * 0.21, h * 0.23, h * 0.21, pick(['#f0c39a', '#c98a5f', '#8a5a3c'], 5), {top: pick(['#4a3222', '#d9a441', '#2a2b33'], 6)})
+  q.box(0, h * 0.7, 0, h * 0.21, h * 0.23, h * 0.21, pick(['#f0c39a', '#c98a5f', '#8a5a3c'], 5), {
+    top: pick(['#4a3222', '#d9a441', '#2a2b33'], 6)
+  })
   q.box(0, h * 0.38, -h * 0.13, h * 0.2, h * 0.26, h * 0.1, pick(['#2f5f3a', '#6f4a2c', '#33343c'], 7))
   if (hash(seed, 8) % 3 === 0) q.box(0, h * 0.78, h * 0.14, h * 0.13, h * 0.08, h * 0.07, '#26262e')
   return s.add(q, x, y, z, (hash(seed, 9) % 628) / 100)
@@ -540,7 +554,14 @@ export function rose(s: Shape, w: Wall, a: number, y: number, r: number, frame: 
   for (let i = 0; i < n; i++) s.tri(on(w, a, y, 0.01), at(i, 1.16, 0.01), at(i + 1, 1.16, 0.01), frame)
   s.as({neon: 0, gloss: 0.6, season: 'czysty'}, q => {
     for (let i = 0; i < n; i++) {
-      q.quad(at(i + 0.08, 0.5, 0.016), at(i + 0.04, 0.96, 0.016), at(i + 0.96, 0.96, 0.016), at(i + 0.92, 0.5, 0.016), colors[i % colors.length]!, 1)
+      q.quad(
+        at(i + 0.08, 0.5, 0.016),
+        at(i + 0.04, 0.96, 0.016),
+        at(i + 0.96, 0.96, 0.016),
+        at(i + 0.92, 0.5, 0.016),
+        colors[i % colors.length]!,
+        1
+      )
       q.tri(on(w, a, y, 0.016), at(i + 0.1, 0.42, 0.016), at(i + 0.9, 0.42, 0.016), colors[(i + 1) % colors.length]!, 1)
     }
   })
@@ -563,7 +584,12 @@ export function buttresses(
     slab(s, w, a, y, wide, h * 0.62, deep, color, {bottom: false})
     const [l, r, m, t] = [a - wide / 2, a + wide / 2, y + h * 0.62, y + h]
     s.quad(on(w, l, m, deep), on(w, r, m, deep), on(w, r, t, deep * 0.35), on(w, l, t, deep * 0.35), shade(color, 1.05))
-    s.tri(on(w, r, m, deep), on(w, r, m, 0), on(w, r, t, deep * 0.35), color).tri(on(w, l, m, 0), on(w, l, m, deep), on(w, l, t, deep * 0.35), color)
+    s.tri(on(w, r, m, deep), on(w, r, m, 0), on(w, r, t, deep * 0.35), color).tri(
+      on(w, l, m, 0),
+      on(w, l, m, deep),
+      on(w, l, t, deep * 0.35),
+      color
+    )
     if (o.pin) {
       const [x, py, z] = on(w, a, t - 0.05, deep * 0.3)
       pinnacle(s, x, py, z, wide * 0.8, o.pin, color)
@@ -617,7 +643,13 @@ export function dial(s: Shape, w: Wall, a: number, y: number, r: number, frame =
     ] as const) {
       const [dx, dy] = [Math.sin(turn), Math.cos(turn)]
       const p = (u: number, v: number): Vec => on(w, a + dx * u * r + dy * v * r, y + dy * u * r - dx * v * r, 0.032)
-      q.quad(p(-0.14, t), p(l, t * 0.5), p(l, -t * 0.5), p(-0.14, -t), '#26262e').quad(p(-0.14, -t), p(l, -t * 0.5), p(l, t * 0.5), p(-0.14, t), '#26262e')
+      q.quad(p(-0.14, t), p(l, t * 0.5), p(l, -t * 0.5), p(-0.14, -t), '#26262e').quad(
+        p(-0.14, -t),
+        p(l, -t * 0.5),
+        p(l, t * 0.5),
+        p(-0.14, t),
+        '#26262e'
+      )
     }
   })
   return s
@@ -636,6 +668,7 @@ export function curtain(
 ): Shape {
   const mix = (p: Vec, q: Vec, k: number): Vec => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k, p[2] + (q[2] - p[2]) * k]
   const at = (u: number, v: number): Vec => mix(mix(a, b, u / cols), mix(d, c, u / cols), v / rows)
-  for (let v = 0; v < rows; v++) for (let u = 0; u < cols; u++) s.quad(at(u, v), at(u + 1, v), at(u + 1, v + 1), at(u, v + 1), ...paint(u, v))
+  for (let v = 0; v < rows; v++)
+    for (let u = 0; u < cols; u++) s.quad(at(u, v), at(u + 1, v), at(u + 1, v + 1), at(u, v + 1), ...paint(u, v))
   return s
 }
