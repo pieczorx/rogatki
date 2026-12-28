@@ -392,6 +392,25 @@ describe('paliwo', () => {
     expect(p.items.kanister).toBeUndefined()
   })
 
+  it('kanister z plecaka trafia do własnego auta, a nie do bliższego sąsiada ani do elektryka', () => {
+    const {g, p, road} = start()
+    const mine = put(g, p.id, road)
+    const other = put(g, g.join('sąsiad').id, road)
+    const electric = put(g, p.id, road, 'teslunia-3')
+    for (const a of [mine, other, electric]) a.fuel = 0
+    ;[p.x, p.y] = [mine.x, mine.y]
+    for (const [i, a] of [electric, other, mine].entries()) {
+      g.world.moveAuto(a, p.x + 0.2 + i * 0.3, p.y)
+    }
+    p.items.kanister = 1
+    g.do(p, {t: 'uzyj', item: 'kanister'})
+    expect([mine.fuel, other.fuel, electric.fuel]).toEqual([CAN_FILLS, 0, 0])
+    p.items.kanister = 1
+    g.put(p, road.x + 9, road.y)
+    expect(g.refusal(p, {t: 'uzyj', item: 'kanister'})).toMatch(/Nie ma tu auta/)
+    expect(p.items.kanister).toBe(1)
+  })
+
   it('tankowanie trwa, kosztuje za brakującą część i płaci właścicielowi stanowiska', () => {
     const {g, p, road} = start()
     const boss = g.join('nafciarz')
@@ -685,6 +704,24 @@ describe('auta bez gracza', () => {
     g.run(40)
     expect(done).toBe(1)
     expect(g.world.autos.has(a.id)).toBe(false)
+  })
+
+  it('zamówiona paczka przyjeżdża furgonetką, a nie pojawia się sama', () => {
+    const {g, p, road} = start()
+    const home = build(g, 'papowka', road, p.id)
+    const shop = build(g, 'dyskont', {x: road.x + 6, y: road.y}, null)
+    p.items.telefon = 1
+    p.shops.push(shop.id)
+    const id = g.do(p, {t: 'zamow', shop: shop.id, item: 'kawa', count: 1, to: home.id}).id!
+    const d = g.world.deliveries.get(id)!
+    const van = (): Auto | undefined => [...g.world.autos.values()].find(a => a.driver?.kind === 'kurier')
+    expect(g.run(90, () => van() !== undefined)).toBe(true)
+    expect(d.state).toBe('w-drodze')
+    expect(Math.hypot(van()!.x - d.x, van()!.y - d.y)).toBeGreaterThan(8)
+    // Dużo wcześniej niż minuta, po której paczka i tak trafiłaby pod drzwi
+    expect(g.run(40, () => d.state === 'czeka')).toBe(true)
+    expect(Math.hypot(van()!.x - d.x, van()!.y - d.y)).toBeLessThan(7)
+    expect(g.run(40, () => van() === undefined)).toBe(true)
   })
 
   it('porzucone na środku ulicy ląduje na poboczu', () => {

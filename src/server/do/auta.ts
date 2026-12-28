@@ -118,12 +118,15 @@ function pour(g: Game, p: Player, item: string): void {
   const fits = (a: Auto): boolean => FUELS[autoType(a.type).fuel].can === item
   let a = p.auto === null ? undefined : g.world.autos.get(p.auto)
   if (!a) {
-    let near = DOOR + 0.5
-    for (const id of g.world.autoGrid.near(p.x, p.y, near)) {
+    let best = Infinity
+    for (const id of g.world.autoGrid.near(p.x, p.y, DOOR + 0.5)) {
       const one = g.world.autos.get(id)!
       const far = distance(one.x, one.y, p.x, p.y)
-      if (!one.owner || !fits(one) || far >= near) continue
-      near = far
+      if (!one.owner || !fits(one) || far > DOOR + 0.5) continue
+      // Na parkingu swoje ma pierwszeństwo, bo kanistra szkoda na bak sąsiada
+      const rank = far + (one.owner === p.id ? 0 : 9)
+      if (rank >= best) continue
+      best = rank
       a = one
     }
   }

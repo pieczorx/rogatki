@@ -31,7 +31,9 @@ export type Panel =
   | {kind: 'auta'}
   /** Auta na sprzedaż: `id` to budynek salonu */
   | {kind: 'salon'; id: number}
-  | {kind: 'telefon'}
+  /** `with` otwiera od razu rozmowę ze znajomym */
+  | {kind: 'telefon'; with?: number}
+  | {kind: 'plecak'}
   | {kind: 'drogi'}
   | {kind: 'mosty'}
 

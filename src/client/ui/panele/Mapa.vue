@@ -9,6 +9,7 @@ import Ikona from '../Ikona.vue'
 import {atlas, type Kadr, naSwiat, rysujZnaki} from '../mapa.ts'
 import {mojeMiejsce, mojePociagi} from '../pamiec.ts'
 import {ile} from '../slowa.ts'
+import {rysujZnajomych} from '../znajomi.ts'
 
 const MIN = 0.25
 const MAKS = 9
@@ -56,6 +57,7 @@ function klatka(teraz: number): void {
   const ctx = c.getContext('2d')!
   brudne = atlas.rysuj(ctx, kadr)
   rysujZnaki(ctx, kadr, {nazwy: true, pociagi, wskazane: wskazane.value})
+  rysujZnajomych(ctx, kadr)
 }
 
 const spis = async (): Promise<void> => {

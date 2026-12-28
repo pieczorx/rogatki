@@ -139,6 +139,8 @@ export function connect(): void {
     world.putTowns(welcome.towns)
     ui.clockShift = welcome.time - Date.now()
     ui.me = welcome.me
+    // Serwer pamięta, co się naprawdę ma w szafie
+    Object.assign(profile, welcome.profile)
     ui.online = welcome.online
     party.event = welcome.event
     party.race = party.rod = null
