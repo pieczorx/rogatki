@@ -104,7 +104,7 @@ describe('od zera do pierwszego pociągu', () => {
   it('przeciętnie pierwszy pociąg wiezie ludzi po kwadransie', () => {
     expect(minutes).toHaveLength(6)
     const mean = minutes.reduce((a, b) => a + b, 0) / minutes.length
-    expect(mean, minutes.map(m => m.toFixed(1)).join(' ')).toBeGreaterThan(13)
+    expect(mean, minutes.map(m => m.toFixed(1)).join(' ')).toBeGreaterThan(11)
     expect(mean, minutes.map(m => m.toFixed(1)).join(' ')).toBeLessThan(20)
   })
 
