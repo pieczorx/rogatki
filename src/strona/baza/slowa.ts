@@ -1,12 +1,12 @@
 import type {LangId} from '../../shared/i18n/jezyki.ts'
-import {money, number, type Params, translate} from '../../shared/i18n/tlumacz.ts'
+import {money, type Msg, number, type Params, translate} from '../../shared/i18n/tlumacz.ts'
 import type {Texts} from '../typy.ts'
 
 /** Mówi w jednym języku: nasze napisy podaje się w obu, a nazwy z gry po polsku */
 export interface Say {
   (texts: Texts, params?: Params): string
   lang: LangId
-  game: (text: string) => string
+  game: (text: Msg) => string
   /** Nazwa z gry w środku zdania */
   low: (text: string) => string
   zl: (n: number) => string
@@ -19,7 +19,7 @@ export function sayIn(lang: LangId): Say {
   if (!say) {
     say = Object.assign((texts: Texts, params?: Params) => (params ? translate(lang, texts[lang], params) : texts[lang]), {
       lang,
-      game: (text: string) => translate(lang, text),
+      game: (m: Msg) => (typeof m === 'string' ? translate(lang, m) : translate(lang, m.t, m.p, m.c)),
       low: (text: string) => translate(lang, text).toLowerCase(),
       zl: (n: number) => money(lang, n),
       number: (n: number) => number(lang, n)

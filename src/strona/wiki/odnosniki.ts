@@ -1,4 +1,5 @@
 import {existsSync} from 'node:fs'
+import {SECTIONS} from '../baza/dzialy.ts'
 import type {Here} from '../strona.ts'
 import type {Address} from './markdown.ts'
 
@@ -16,11 +17,21 @@ function missing(what: string): null {
   return null
 }
 
+/** Drobne rzeczy nie mają własnych stron, tylko kartę na stronie działu: baza/ryby/karp to baza/ryby#karp */
+function split(id: string): [page: string, card: string] {
+  const [root, section, item] = id.split('/')
+  const found = root === 'baza' && item ? SECTIONS.find(s => s.id === section && !s.pages) : undefined
+  if (!found) return [id, '']
+  if (!found.items.some(i => i.id === item)) throw new Error(`Odnośnik do rzeczy, której nie ma: ${id}`)
+  return [`baza/${section}`, `#${item}`]
+}
+
 export const addressFrom =
   (here: Here): Address =>
   id => {
     try {
-      return here.href(id)
+      const [page, card] = split(id)
+      return here.href(page) + card
     } catch (error) {
       return missing((error as Error).message)
     }

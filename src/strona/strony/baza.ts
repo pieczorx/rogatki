@@ -3,12 +3,13 @@ import {translate} from '../../shared/i18n/tlumacz.ts'
 import Baza from '../Baza.vue'
 import BazaDzial from '../BazaDzial.vue'
 import BazaRzecz from '../BazaRzecz.vue'
-import {descriptionOf, nameOf, SECTIONS, slugOf, titleOf, TOTAL} from '../baza/dzialy.ts'
+import {descriptionOf, imageOf, nameOf, SECTIONS, slugOf, titleOf, TOTAL} from '../baza/dzialy.ts'
 import {sayIn} from '../baza/slowa.ts'
 import {DEPARTMENTS, LABELS} from '../tresc/baza.ts'
 import type {Page, Texts} from '../typy.ts'
 
 const ROOT: Texts = {en: '/items', pl: '/przedmioty'}
+const CARD: Texts = {en: '/og/baza-en.jpg', pl: '/og/baza-pl.jpg'}
 const inEach = (make: (lang: LangId) => string): Texts => Object.fromEntries(LANGUAGES.map(l => [l.id, make(l.id)])) as Texts
 const counted = (texts: Texts, n: number): Texts => inEach(lang => translate(lang, texts[lang], {n}))
 
@@ -27,6 +28,7 @@ export const baza = (): Page[] => [
     title: LABELS.title,
     name: {en: 'Item database', pl: 'Baza przedmiotów'},
     description: counted(LABELS.description, TOTAL),
+    image: CARD,
     assets: ['baza'],
     component: Baza,
     priority: 0.8,
@@ -48,6 +50,7 @@ export const baza = (): Page[] => [
         title,
         name,
         description: counted(description, section.items.length),
+        image: CARD,
         assets: ['baza'],
         component: BazaDzial,
         props: {section},
@@ -69,6 +72,7 @@ export const baza = (): Page[] => [
         title: inEach(lang => titleOf(sayIn(lang), section, item)),
         name: inEach(lang => nameOf(sayIn(lang), item)),
         description: inEach(lang => descriptionOf(sayIn(lang), section, item)),
+        image: imageOf(section, item),
         assets: ['baza'],
         component: BazaRzecz,
         props: {section, item},

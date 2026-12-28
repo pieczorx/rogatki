@@ -10,6 +10,7 @@ export const ranking = (): Page[] => [
     title: RANKING.title,
     name: RANKING.heading,
     description: RANKING.description,
+    image: {en: '/og/ranking-en.jpg', pl: '/og/ranking-pl.jpg'},
     assets: ['ranking'],
     component: Ranking,
     priority: 0.6
