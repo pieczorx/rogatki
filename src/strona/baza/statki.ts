@@ -82,6 +82,6 @@ export function ships(): Section {
     card: ['predkosc', 'miejsca'],
     pages: true,
     items: STATEK_LIST.map(s => ship(s, builders.get(s.id) ?? [])),
-    guides: []
+    guides: ['statki', 'porty']
   }
 }

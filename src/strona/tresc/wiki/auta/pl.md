@@ -9,52 +9,52 @@ obrazek: /obrazy/wiki/auta.webp
 zmiana: 2026-12-28
 ---
 
-W Rogatkach jest na sprzedaż 77 aut. Najtańsze kosztuje mniej niż porządna kanapa, najdroższe tyle co kolej w małym kraju, a każde z nich da się rozjechać tą samą drezyną.
+Auto kupuje się w salonie. Pierwsze, [Maluch](@baza/auta/maluch), kosztuje {cena:auta/maluch} i czeka od {poziom:auta/maluch} poziomu w gminnym komisie obok startu. Modeli jest w sumie {aut-ile}. Najtańszy kosztuje mniej niż porządna kanapa, najdroższy tyle co kolej w małym kraju, a każdy da się rozjechać tą samą drezyną.
 
 ## Gdzie kupić auto?
 
-Trzeba mieć 2 poziom i jakieś 1900 zł. Gminne komisy stoją w niektórych wsiach zaraz obok startu i nie doliczają prowizji. Panel „Moje auta” pokazuje najbliższy salon i prowadzi do niego strzałką. Na stacji są tylko pociągi. Placów jest kilkanaście, a każdy sprzedaje co innego:
+Gminne komisy stoją w niektórych wsiach zaraz obok startu i nie doliczają prowizji. Panel „Moje auta” pokazuje najbliższy salon i prowadzi do niego strzałką. Na przystanku kupuje się tylko pociągi. Placów jest kilkanaście, a każdy sprzedaje co innego:
 
-- **komis** i **Komis u Mietka**: benzynowe starocie. U Mietka taniej, za to z pustym bakiem,
-- **giełda na polu**: codziennie inne auta, raz taniej, raz drożej,
-- **salon** i **Folkswagon i Spółka**: zwykłe auta dla zwykłych ludzi,
-- **Lend Błoto**, **Skanija Wielkie Auta**, **Dżon Dir i Szwagier**: teren, ciężarówki i pole,
-- **salon elektryczny** i **Teslunia**: wszystko, co bzyczy,
-- **Klasyki z Duszą** i **Wynalazki na Kołach**: ogórek, wanna z napędem i bananowóz,
-- **Skuderia Zakręt**, **salon luksusowy** i **Bentliej i Reszta**: szybko, drogo i z wodą z bąbelkami na czas namysłu.
+- **[Komis na trawie](@baza/sklepy/komis)** i **[Szrot u Mietka](@baza/sklepy/komis-mietka)**: benzynowe starocie. U Mietka taniej, za to z prawie pustym bakiem,
+- **[Giełda na polu](@baza/sklepy/gielda)**: codziennie innych {gielda-aut} aut, raz taniej, raz drożej,
+- **[Folkswagon i Spółka](@baza/sklepy/salon-popularny)** i **[Fura po Prezesie](@baza/sklepy/salon)**: zwykłe auta dla zwykłych ludzi, w tym drugim po kimś, kto miał kierowcę,
+- **[Lend Błoto](@baza/sklepy/salon-teren)**, **[Skanija Wielkie Auta](@baza/sklepy/salon-dostawczy)**, **[Dżon Dir i Szwagier](@baza/sklepy/salon-rolniczy)**: teren, ciężarówki i pole,
+- **[Salon Bzyk](@baza/sklepy/salon-prad)** i **[Teslunia](@baza/sklepy/salon-teslunia)**: wszystko, co bzyczy,
+- **[Klasyki z Duszą](@baza/sklepy/salon-klasyk)** i **[Wynalazki na Kołach](@baza/sklepy/salon-dziwny)**: ogórek, wanna z napędem i bananowóz,
+- **[Skuderia Zakręt](@baza/sklepy/salon-sport)**, **[Salon Gablota](@baza/sklepy/salon-lux)** i **[Bentliej i Reszta](@baza/sklepy/salon-premium)**: szybko, drogo i z wodą z bąbelkami na czas namysłu.
 
-Każdym autem można się przejechać za darmo. Jazda próbna trwa minutę, a sprzedawca patrzy przez lornetkę, więc daleko się nie ucieknie. Stare auto postawione przed salonem idzie w rozliczenie za 60% ceny, czyli więcej niż z ogłoszenia.
+Każdym autem można się przejechać za darmo. Jazda próbna trwa {proba-sekund} sekund, a sprzedawca patrzy przez lornetkę, więc daleko się nie ucieknie. Stare auto postawione przed salonem idzie w rozliczenie za {auto-rozliczenie}% ceny, czyli drożej, niż gdyby je po prostu sprzedać.
 
-Gdy salon należy do innej osoby, do ceny dochodzi prowizja. Zwykle jest to 15%, a najwyżej 50%, więc przed kupnem czegoś ze spojlerem warto sprawdzić dwa miejsca.
+Gdy salon należy do innej osoby, do ceny dochodzi prowizja. Zwykle jest to {prowizja-zwykla}%, a najwyżej {prowizja-najwiecej}%, więc przed kupnem czegoś ze spojlerem warto sprawdzić dwa miejsca.
 
-Za pierwsze auto wpada cel wart 600 zł. Nowe ma zwykle bak pełny w 60%, bo ktoś musiał zrobić jazdę próbną.
+Za pierwsze auto wpada cel wart {nagroda:auto}. Bak jest zwykle pełny w {w-baku:komis}%, bo ktoś musiał zrobić jazdę próbną.
 
 ## Które na początek?
 
-[Maluch 126 Pe](@baza/auta/maluch) za 1900 zł. Ma cztery miejsca, w dobry dzień jedzie 94 km/h, a do bagażnika wchodzi 6 sztuk towaru albo jedna ambitna kanapka.
+Maluch. Ma {miejsca:auta/maluch} miejsca, w dobry dzień jedzie {predkosc:auta/maluch}, a do bagażnika wchodzi {bagaznik:auta/maluch} towaru albo jedna ambitna kanapka.
 
 Potem zależy, do czego ma służyć:
 
-| Auto                                        | Cena         | Poziom | Po co                        |
-| ------------------------------------------- | ------------ | ------ | ---------------------------- |
-| [Żuk z giełdy](@baza/auta/zuk)              | 5800 zł      | 3      | bagażnik na 60 sztuk         |
-| [Golfik Trójka w gazie](@baza/auta/golf)    | 7600 zł      | 4      | tani i żwawy                 |
-| [Passerati w tedeiku](@baza/auta/passerati) | 13 400 zł    | 6      | najdalej na benzynie         |
-| [Tir z pierogami](@baza/auta/tirowicz)      | 272 000 zł   | 20     | bagażnik na 260 sztuk        |
-| [Bugatka Wejronka](@baza/auta/bugatka)      | 3 600 000 zł | 30     | 204 km/h i zazdrość sąsiadów |
+| Auto                                           | Cena                  | Poziom                  | Po co                                       |
+| ---------------------------------------------- | --------------------- | ----------------------- | ------------------------------------------- |
+| [{nazwa:auta/zuk}](@baza/auta/zuk)             | {cena:auta/zuk}       | {poziom:auta/zuk}       | bagażnik na {bagaznik:auta/zuk}             |
+| [{nazwa:auta/golf}](@baza/auta/golf)           | {cena:auta/golf}      | {poziom:auta/golf}      | tani i żwawy                                |
+| [{nazwa:auta/passerati}](@baza/auta/passerati) | {cena:auta/passerati} | {poziom:auta/passerati} | najdalej na jednym baku                     |
+| [{nazwa:auta/tirowicz}](@baza/auta/tirowicz)   | {cena:auta/tirowicz}  | {poziom:auta/tirowicz}  | bagażnik na {bagaznik:auta/tirowicz}        |
+| [{nazwa:auta/bugatka}](@baza/auta/bugatka)     | {cena:auta/bugatka}   | {poziom:auta/bugatka}   | {predkosc:auta/bugatka} i zazdrość sąsiadów |
 
 Cichym bohaterem tej listy jest Żuk. Gdy stoi obok, [handel między krainami](@wiki/handel-miedzy-krainami) przestaje być spacerem z plecakiem, a robi się interesem.
 
 ## Jak się prowadzi?
 
-W, S, A i D sterują, spacja albo Shift to ręczny, a T klakson. Podejdź, wciśnij E i siedzisz. Przez las, skały i ściany auto nie przejedzie. Do jeziora wjedzie bez problemu, ale tylko raz: nurek wyciąga je za 80 zł i 1% ceny auta.
+W, S, A i D sterują, spacja albo Shift to ręczny, a T klakson. Podejdź, wciśnij E i siedzisz, a X wysadza. Przez las, skały i ściany auto nie przejedzie. Do jeziora wjedzie bez problemu, a potem nurek wyciąga je za 80 zł i 1% ceny auta. Zimą i w deszcz hamuje się dłużej, więc zajrzyj do [pogody](@wiki/pogoda), zanim ruszysz.
 
-Znajomi mogą się zabrać, jeśli jest wolne miejsce. Obcy nie, nawet bardzo grzeczni. Do autobusu wchodzi 60 osób, gdyby kogoś aż tak lubiano.
+Znajomi mogą się zabrać, jeśli jest wolne miejsce. Obcy nie, nawet bardzo grzeczni. Do [autobusu](@baza/auta/autobus) wchodzi {miejsca:auta/autobus} osób, gdyby kogoś aż tak lubiano.
 
 ## Dbanie o flotę
 
-Naraz można mieć 6 aut, a za sprzedane wraca połowa ceny. Auto zostawione na środku ulicy po 8 minutach ląduje przy krawężniku. Nie ma się czym martwić, ono nie zaparkowało samo, tylko ktoś się zdenerwował.
+Naraz można mieć {max-aut} aut, a za sprzedane wraca {auto-sprzedaz}% ceny. Auto zostawione na środku ulicy po 8 minutach ląduje przy krawężniku. Nie ma się czym martwić, ono nie zaparkowało samo, tylko ktoś się zdenerwował.
 
-Pociąg jest mniej delikatny. Na przejeździe spycha auto na bok, a [wszyscy ze środka budzą się w domu](@wiki/potracenia) z rachunkiem. Autu nic nie jest i to najlepsza recenzja, jaką kiedykolwiek dostało.
+Pociąg jest mniej delikatny. Na przejeździe spycha auto na bok, a [wszyscy ze środka budzą się gdzie indziej](@wiki/potracenia) z rachunkiem. Autu nic nie jest i to najlepsza recenzja, jaką kiedykolwiek dostało.
 
 > Najpierw znajdź paliwo, potem kupuj auto. Gdzie zatankować i co zrobić, gdy silnik zgaśnie w polu, jest w poradniku o [tankowaniu](@wiki/tankowanie).

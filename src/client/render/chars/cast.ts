@@ -65,17 +65,18 @@ const inject = (source: string): string =>
     .replace('#include <skinning_vertex>', 'transformed = (boneHere * vec4(transformed, 1.0)).xyz;')
 
 /**
- * Sylwetka za ścianą. Głębokość liczymy tak, jakby postać stała pół pola bliżej: wtedy zasłania ją dom,
+ * Sylwetka za ścianą. Głębokość liczymy tak, jakby postać stała trochę bliżej (`uAhead`): wtedy zasłania ją dom,
  * ale nie jej własna ręka. Pierwszy przebieg zapisuje głębokość, a drugi maluje dokładnie raz na piksel,
  * bo inaczej ręka na tle brzucha byłaby ciemniejsza od reszty.
  */
 const TRACE_VERTEX = /* glsl */ `
+uniform float uAhead;
 ${SKIN_HEAD}
 void main() {
   ${SKIN_BASE}
   vec4 seen = modelViewMatrix * vec4((boneHere * vec4(position, 1.0)).xyz, 1.0);
   gl_Position = projectionMatrix * seen;
-  vec4 closer = projectionMatrix * (seen + vec4(0.0, 0.0, 0.55, 0.0));
+  vec4 closer = projectionMatrix * (seen + vec4(0.0, 0.0, uAhead, 0.0));
   gl_Position.z = closer.z / closer.w * gl_Position.w;
 }
 `
@@ -87,6 +88,9 @@ void main() {
   #include <colorspace_fragment>
 }
 `
+
+/** O tyle pól bliżej musi być to, co zasłania: przy domu, i w stosie, w którym postać stoi po szyję */
+const AHEAD = {wall: 0.55, heap: 0.14}
 
 /** Zapamiętany występ: bryła i jej kości, do powtórzenia bez liczenia pozy */
 export interface Block {
@@ -136,6 +140,7 @@ export class Cast {
   readonly #mask: ShaderMaterial
   readonly #trace: ShaderMaterial
   readonly #bones: {value: DataTexture}
+  readonly #ahead = {value: AHEAD.wall}
   readonly #shadows: boolean
   /** Ile kopii w klatce może rzucać cień: na słabej karcie druga porcja trójkątów na każdą osobę to za dużo */
   shades = Infinity
@@ -176,7 +181,7 @@ export class Cast {
     this.#depth.customProgramCacheKey = () => 'cien-postaci'
     const trace = (paint: boolean): ShaderMaterial =>
       new ShaderMaterial({
-        uniforms: {uBones: this.#bones, tone: {value: new Color('#ffcf33').multiplyScalar(1.1)}},
+        uniforms: {uBones: this.#bones, uAhead: this.#ahead, tone: {value: new Color('#ffcf33').multiplyScalar(1.1)}},
         vertexShader: TRACE_VERTEX,
         fragmentShader: TRACE_FRAGMENT,
         transparent: true,
@@ -291,6 +296,11 @@ export class Cast {
     }
     if (this.#tape) this.#taped.push([model, shade])
     return this.#rows++ * STRIDE
+  }
+
+  /** Czy ten, kogo sylwetka prześwituje, stoi w środku stosu drewna, węgla albo snopów */
+  set heap(inside: boolean) {
+    this.#ahead.value = inside ? AHEAD.heap : AHEAD.wall
   }
 
   /** Prześwitująca przez ściany sylwetka kopii, której `put` dał miejsce `at` */

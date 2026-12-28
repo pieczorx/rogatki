@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/pociagi-i-wagony.webp
 zmiana: 2026-12-28
 ---
 
-Trains are sold at every station: walk up to one within 14 tiles and open the shop. There are more than a hundred of them, most are real and some should not be. Here is how not to get lost.
+Trains are sold at every stop: get within {kasa-pol} tiles of one and open the shop. There are more than a hundred of them, most are real and some should not be. Here is how not to get lost.
 
 ## Unit or locomotive?
 
@@ -19,38 +19,40 @@ A train goes as fast as whatever is pulling it. More carriages do not lower the 
 
 ## What to buy at which level
 
-| Level | Train                                                     | Price      | Seats | Speed    |
-| ----- | --------------------------------------------------------- | ---------- | ----- | -------- |
-| 1     | [Handcar](@baza/pociagi/drezyna)                          | free       | 4     | 50 km/h  |
-| 1     | [Handcar with a lawnmower engine](@baza/pociagi/kosiarka) | 210 zł     | 7     | 65 km/h  |
-| 2     | [Tiny Fiat on rails](@baza/pociagi/maluch)                | 150 zł     | 5     | 85 km/h  |
-| 2     | [SA105 railbus](@baza/pociagi/sa105)                      | 900 zł     | 11    | 90 km/h  |
-| 3     | [SA109 railbus](@baza/pociagi/sa109)                      | 2,700 zł   | 22    | 90 km/h  |
-| 5     | [EN57 electric unit](@baza/pociagi/en57)                  | 5,800 zł   | 36    | 95 km/h  |
-| 8     | [EN96 electric unit](@baza/pociagi/en96)                  | 18,000 zł  | 22    | 140 km/h |
-| 26    | [ED250 express](@baza/pociagi/ed250)                      | 420,000 zł | 80    | 220 km/h |
+| Level                     | Train                                                       | Price                   | Seats                      | Speed                       |
+| ------------------------- | ----------------------------------------------------------- | ----------------------- | -------------------------- | --------------------------- |
+| {poziom:pociagi/drezyna}  | [{nazwa:pociagi/drezyna}](@baza/pociagi/drezyna)            | {cena:pociagi/drezyna}  | {miejsca:pociagi/drezyna}  | {predkosc:pociagi/drezyna}  |
+| {poziom:pociagi/kosiarka} | [{nazwa:pociagi/kosiarka}](@baza/pociagi/kosiarka)          | {cena:pociagi/kosiarka} | {miejsca:pociagi/kosiarka} | {predkosc:pociagi/kosiarka} |
+| {poziom:pociagi/maluch}   | [{nazwa:pociagi/maluch}](@baza/pociagi/maluch)              | {cena:pociagi/maluch}   | {miejsca:pociagi/maluch}   | {predkosc:pociagi/maluch}   |
+| {poziom:pociagi/sa105}    | [{nazwa:pociagi/sa105}, SA105 railbus](@baza/pociagi/sa105) | {cena:pociagi/sa105}    | {miejsca:pociagi/sa105}    | {predkosc:pociagi/sa105}    |
+| {poziom:pociagi/sa109}    | [{nazwa:pociagi/sa109}, SA109 railbus](@baza/pociagi/sa109) | {cena:pociagi/sa109}    | {miejsca:pociagi/sa109}    | {predkosc:pociagi/sa109}    |
+| {poziom:pociagi/en57}     | [{nazwa:pociagi/en57}, EN57 electric](@baza/pociagi/en57)   | {cena:pociagi/en57}     | {miejsca:pociagi/en57}     | {predkosc:pociagi/en57}     |
+| {poziom:pociagi/en96}     | [{nazwa:pociagi/en96}, EN96 electric](@baza/pociagi/en96)   | {cena:pociagi/en96}     | {miejsca:pociagi/en96}     | {predkosc:pociagi/en96}     |
+| {poziom:pociagi/ed250}    | [{nazwa:pociagi/ed250}, ED250 express](@baza/pociagi/ed250) | {cena:pociagi/ed250}    | {miejsca:pociagi/ed250}    | {predkosc:pociagi/ed250}    |
 
-If you prefer an engine with carriages: the little [Px48 steam engine](@baza/pociagi/px48) costs 770 zł at level 2 and pulls four, and a wooden [third-class carriage](@baza/pociagi/wagon-ci28) with twelve hard seats is 270 zł. That is 48 seats for 1,850 zł. Nothing else at level 2 comes near, as long as nobody is in a hurry at 55 km/h.
+If you prefer an engine with carriages: the little steam engine called [{nazwa:pociagi/px48}](@baza/pociagi/px48) costs {cena:pociagi/px48} at level 2 and can pull {uciag:pociagi/px48}, and [{nazwa:pociagi/wagon-ci28}](@baza/pociagi/wagon-ci28) is {cena:pociagi/wagon-ci28} for a carriage with {miejsca:pociagi/wagon-ci28} hard seats. The full train carries more people than anything else at that level, as long as nobody is in a hurry at {predkosc:pociagi/px48}.
 
-> Electric trains need [overhead wire](@wiki/tunele-i-trakcja) over every single tile. Without it an EN57 is a 5,800 zł waiting room.
+> Electric trains need [overhead wire](@wiki/tunele-i-trakcja) over every single tile. Without it an EN57 is a waiting room for {cena:pociagi/en57}. The wire tool turns up with the goal that asks for it, or at level {na-pasku:trakcja} at the latest, so check that you have it before you buy anything electric.
 
 ## Comfort is money
 
-Comfort multiplies the ticket: from 0.7 in a handcar to 2 in the express. In a mixed train the seats are averaged. Twenty-two comfortable seats can therefore earn as much as thirty-six hard ones, and they are easier to fill.
+Comfort multiplies the ticket: from {bilet:pociagi/drezyna} in a handcar to {bilet:pociagi/ed250} in the express. In a mixed train the seats are averaged. An EN96 has only {miejsca:pociagi/en96} seats, but a full one earns more than a full EN57 with {miejsca:pociagi/en57}, and it is easier to fill.
+
+You can see at a glance whether there is anybody to carry: little people stand above every carriage in the train window, and the more of them are lit, the bigger the crowd. If all of them are always lit, buy another carriage.
 
 ## Which upgrades are worth it?
 
-| Upgrade          | Effect                             | Price, share of the vehicle |
-| ---------------- | ---------------------------------- | --------------------------- |
-| Stronger engine  | 15% faster                         | 35%, at least 600 zł        |
-| Soft seats       | tickets +15%                       | 20%, at least 300 zł        |
-| Air conditioning | tickets +10%                       | 15%, at least 300 zł        |
-| Snow plough      | winter almost like summer          | 12%, at least 350 zł        |
-| Mattress bumper  | cheaper and shorter collisions     | 10%, at least 250 zł        |
-| Lorry horn       | drivers get the hint twice as fast | 8%, at least 200 zł         |
+| Upgrade          | Effect                             | Price, share of the vehicle                                   |
+| ---------------- | ---------------------------------- | ------------------------------------------------------------- |
+| Stronger engine  | {ulepszenie-daje:silnik}% faster   | {ulepszenie:silnik}%, at least {ulepszenie-najmniej:silnik}   |
+| Soft seats       | tickets +{ulepszenie-daje:fotele}% | {ulepszenie:fotele}%, at least {ulepszenie-najmniej:fotele}   |
+| Air conditioning | tickets +{ulepszenie-daje:klima}%  | {ulepszenie:klima}%, at least {ulepszenie-najmniej:klima}     |
+| Snow plough      | winter almost like summer          | {ulepszenie:plug}%, at least {ulepszenie-najmniej:plug}       |
+| Mattress bumper  | cheaper and shorter collisions     | {ulepszenie:zderzak}%, at least {ulepszenie-najmniej:zderzak} |
+| Lorry horn       | drivers get the hint twice as fast | {ulepszenie:trabka}%, at least {ulepszenie-najmniej:trabka}   |
 
-On cheap trains the minimum price hurts, so upgrade the one you mean to keep. Seats first, then the plough: without it snow takes 14% of your speed and a blizzard 30%.
+On cheap trains the minimum price hurts, so upgrade the one you mean to keep. Seats first, then the plough: without it snow takes {tor-wolniej:snieg}% of your speed and a blizzard {tor-wolniej:zamiec}%.
 
 ## Good to know
 
-Two identical units can be coupled into one train, if the model allows it. Paint is free. Selling gives back half of the price, upgrades included. One person can own 40 trains, which is roughly when you start needing [signals](@wiki/semafory) and [passing loops](@wiki/mijanki).
+Two identical units can be coupled into one train, if the model allows it. Paint is free. Selling gives back {odkup}% of the price, upgrades included. Carriages and upgrades are fitted only at a platform, and a train stuck in a field can be towed to a stop. One person can own 40 trains, which is roughly when you start needing [signals](@wiki/semafory) and [passing loops](@wiki/mijanki).
