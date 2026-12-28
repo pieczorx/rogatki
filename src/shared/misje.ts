@@ -143,6 +143,8 @@ export interface MisjaKrok {
   co: KrokCo
   /** Co zrobić, jednym krótkim zdaniem */
   text: Msg
+  /** Miejscowość albo stacja z tekstu: właściciel może ją przemianować w trakcie misji */
+  nazwa?: {co: 'wies' | 'stacja'; id: number}
   /** Gdzie to jest; bez miejsca krok robi się gdziekolwiek */
   at?: {x: number; y: number; r: number}
   /** Licznik: ile już jest i ile trzeba */

@@ -21,12 +21,13 @@ import {play} from '../party.ts'
 import {Actor, type Doing} from '../render/chars/actor.ts'
 import {Cast} from '../render/chars/cast.ts'
 import type {Frame} from '../render/diorama.ts'
-import {Shape, WORLD} from '../render/kit.ts'
+import {Shape, WORLD, worldMaterial} from '../render/kit.ts'
 import {label, setLabel, sizeLabel} from '../render/labels.ts'
 import {lamps} from '../render/lamps.ts'
 import {MODELE, wykrzyknik, ZWIERZETA} from '../render/models/misje.ts'
 import {arrow, pin} from '../render/models/zabawy.ts'
 import {act, type Prompt, ui} from '../state.ts'
+import {trop} from '../trop.ts'
 import {world} from '../world.ts'
 import type {NowaCecha} from './cecha.ts'
 
@@ -50,8 +51,8 @@ class Stado {
   readonly #most: number
   #n = 0
 
-  constructor(scene: Scene, shape: Shape, most: number) {
-    this.#mesh = new InstancedMesh(shape.build(), WORLD, most)
+  constructor(scene: Scene, shape: Shape, most: number, material = WORLD) {
+    this.#mesh = new InstancedMesh(shape.build(), material, most)
     this.#mesh.frustumCulled = false
     this.#most = most
     scene.add(this.#mesh)
@@ -116,7 +117,10 @@ export const misje: NowaCecha = ({scene, view, self}) => {
   const sprawa = new Stado(scene, wykrzyknik(false), 8)
   const czeka = new Stado(scene, wykrzyknik(true), 8)
   const pinezki = new Stado(scene, pin(), 24)
-  const strzalki = new Stado(scene, arrow(), 1)
+  // W lesie strzałka ginęłaby pod koronami, więc widać ją przez wszystko
+  const przezWszystko = worldMaterial()
+  przezWszystko.depthTest = false
+  const strzalki = new Stado(scene, arrow(), 1, przezWszystko)
   const obraczka = new Stado(scene, kreska(), 96)
 
   const m4 = new Matrix4()
@@ -301,7 +305,8 @@ export const misje: NowaCecha = ({scene, view, self}) => {
         obraczka.put(uloz(x, world.ground(x, y) + 0.05, y, -a, Math.min(1.6, 0.7 + kolo.r * 0.12) * Math.max(1, f.grow * 0.8)))
       }
     }
-    if (ui.me?.riding != null || people.inside > 0.5 || cel.far < Math.max(2.4, k.ukryte ? cel.r : 0)) return
+    // Własny znacznik gracza ma swoją strzałkę, a dwie naraz tylko by się kłóciły
+    if (trop.znacznik || ui.me?.riding != null || people.inside > 0.5 || cel.far < Math.max(2.4, k.ukryte ? cel.r : 0)) return
     const a = Math.atan2(cel.y - self.y, cel.x - self.x)
     const r = (ui.me?.auto == null ? 0.78 : 1.7) + Math.sin(t * 5) * 0.06
     const x = self.x + Math.cos(a) * r

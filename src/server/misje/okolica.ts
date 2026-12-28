@@ -430,12 +430,12 @@ export class Okolica {
   }
 
   /** Ktoś w innej wsi, a gdy takiej nie ma, to przynajmniej w innym domu */
-  sasiednia(rola: RolaId, od: Point): {kto: Postac; wies: string | null} {
+  sasiednia(rola: RolaId, od: Point): {kto: Postac; wies: Town | null} {
     const other = this.miasta(16, this.R, this).filter(t => distance(t.x, t.y, od.x, od.y) > 14)
     for (const t of other.slice(0, 3)) {
       const [b] = this.domy(0, 9, t)
       const at = b && this.podDomem(b)
-      if (at) return {kto: postac(rola, at.x, at.y), wies: t.name}
+      if (at) return {kto: postac(rola, at.x, at.y), wies: t}
     }
     return {kto: this.osoba(rola, 'wies', 8, this.R, od), wies: null}
   }

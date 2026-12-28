@@ -6,6 +6,7 @@ import {atlas, rysujZnaki} from './mapa.ts'
 import {rysujMisje} from './misje.ts'
 import {mojeMiejsce} from './pamiec.ts'
 import {uklad} from './uklad.ts'
+import {rysujZnacznik} from './znacznik.ts'
 
 const plotno = ref<HTMLCanvasElement>()
 let petla = 0
@@ -30,6 +31,7 @@ function klatka(teraz: number): void {
   atlas.rysuj(ctx, kadr)
   rysujZnaki(ctx, kadr, {nazwy: false})
   rysujMisje(ctx, kadr, uklad.ciasno ? 6 : 8)
+  rysujZnacznik(ctx, kadr)
 }
 
 onMounted(() => (petla = requestAnimationFrame(klatka)))

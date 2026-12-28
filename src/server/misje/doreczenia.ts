@@ -9,7 +9,7 @@ export const DORECZENIA = {
     zrob: o => {
       const kto = o.osoba('babcia', 'wies')
       const {kto: do_, wies} = o.sasiednia('gospodyni', kto)
-      const dokad = wies ? msg('Zanieś garnek. Wieś: {wies}', {wies}) : msg('Zanieś garnek pod wskazany dom')
+      const dokad = wies ? msg('Zanieś garnek. Wieś: {wies}', {wies: wies.name}) : msg('Zanieś garnek pod wskazany dom')
       return {
         title: msg('Garnek babci'),
         prosba: o.jedna(
@@ -18,7 +18,10 @@ export const DORECZENIA = {
         ),
         kto,
         kroki: [
-          gadaj(do_, dokad, msg('Mój garnek! A gdzie pokrywka? Bez pokrywki to jest miska.'), {niesie: 'garnek'}),
+          gadaj(do_, dokad, msg('Mój garnek! A gdzie pokrywka? Bez pokrywki to jest miska.'), {
+            niesie: 'garnek',
+            ...(wies && {nazwa: {co: 'wies', id: wies.id}})
+          }),
           gadaj(kto, msg('Wróć po pokrywkę'), msg('Pokrywka? Aaa, ta! Leżała na kocie. Kot się obraził.')),
           gadaj(do_, msg('Zanieś pokrywkę'), msg('Pasuje jak ulał. Zupy z tego nie będzie, ale komplet jest.'), {niesie: 'pokrywka'})
         ],

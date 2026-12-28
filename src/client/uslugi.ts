@@ -2,7 +2,15 @@ import {reactive} from 'vue'
 import type {Uslugi} from '../shared/uslugi.ts'
 import {secretKey} from './profile.ts'
 
-export const uslugi = reactive<Uslugi>({google: false, facebook: false, mail: false, kasa: false, adsense: null})
+export const uslugi = reactive<Uslugi>({
+  google: false,
+  facebook: false,
+  mail: false,
+  kasa: false,
+  kasaProbna: false,
+  banery: false,
+  adsense: null
+})
 
 /** Pytanie do serwera poza Socket.IO; podpisuje się tym samym kluczem co gra */
 export async function pytaj<T>(path: string, init: RequestInit = {}): Promise<T> {

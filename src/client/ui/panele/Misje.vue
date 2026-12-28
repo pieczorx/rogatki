@@ -4,6 +4,7 @@ import {say, tr} from '../../../shared/i18n/tlumacz.ts'
 import {krokTeraz, MAX_MISJI, type Misja, RODZINY} from '../../../shared/misje.ts'
 import {biore, celMisji, glowna, postepKroku, propozycje, sprawy, trwajace} from '../../misje.ts'
 import {act, actions, openPanel, serverNow, ui} from '../../state.ts'
+import {trop, zdejmijZnacznik} from '../../trop.ts'
 import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
 import {metry, WYGLAD} from '../misje.ts'
@@ -43,6 +44,8 @@ const czas = (ms: number): string => {
 
 function pokaz(m: Misja): void {
   sprawy.wybrana = m.id
+  // Strzałka jest jedna, a gracz właśnie powiedział, dokąd chce
+  if (trop.znacznik) zdejmijZnacznik()
   const cel = celMisji(m, ja.value.x, ja.value.y)
   if (cel) actions.lookAt(cel.x, cel.y)
   if (uklad.ciasno) openPanel(null)

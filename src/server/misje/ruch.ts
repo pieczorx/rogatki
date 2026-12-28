@@ -764,6 +764,7 @@ export const RUCH = {
         kroki: [
           idz(b, msg('Dojedź pociągiem na stację: {stacja}', {stacja: b.name}), {
             r: 9,
+            nazwa: {co: 'stacja', id: b.id},
             warunek: 'pociag',
             kto,
             mowi: msg('Dojechał! Do protokołu: „Kołysało, ale czule”.')

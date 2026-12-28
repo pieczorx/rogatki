@@ -8,7 +8,9 @@ import Celownik from './Celownik.vue'
 import Czat from './Czat.vue'
 import Dopalacze from './Dopalacze.vue'
 import Dymki from './Dymki.vue'
+import Gdzie from './Gdzie.vue'
 import Ikona from './Ikona.vue'
+import Kompas from './Kompas.vue'
 import Mapka from './Mapka.vue'
 import Nagrody from './Nagrody.vue'
 import Narzedzia from './Narzedzia.vue'
@@ -36,6 +38,7 @@ import PulpitAuta from './PulpitAuta.vue'
 import Rozmowa from './Rozmowa.vue'
 import Skroty from './Skroty.vue'
 import Stan from './Stan.vue'
+import SzybaAuta from './SzybaAuta.vue'
 import {uklad} from './uklad.ts'
 import Wypadek from './Wypadek.vue'
 import Zabawa from './Zabawa.vue'
@@ -110,6 +113,7 @@ const odswiez = (): void => location.reload()
       wybiera: siatka
     }"
   >
+    <SzybaAuta v-if="wheel.auto" />
     <Celownik v-if="ui.eyes && !ui.tool && !ui.panel" />
 
     <div class="ja">
@@ -125,10 +129,12 @@ const odswiez = (): void => location.reload()
       <div class="wieza">
         <Mapka />
         <Online />
+        <Gdzie />
         <Zegar klikalny @otworz="openPanel({kind: 'kalendarz'})" />
       </div>
       <!-- Przyciski nowych paneli dopisuje się w skroty.ts -->
       <Skroty />
+      <Kompas />
     </div>
 
     <Dymki v-if="!uklad.ciasno || uklad.lezy" />
@@ -180,15 +186,15 @@ const odswiez = (): void => location.reload()
 .interfejs {
   position: absolute;
   z-index: 2;
-  inset: 0;
+  inset: 0 var(--reklama, 0px) 0 0;
   overflow: hidden;
   pointer-events: none;
-  --wolne: 100vw;
+  --wolne: calc(100vw - var(--reklama, 0px));
 }
 
 /* Panel zabiera prawą stronę, więc wszystko na dole przesuwa się na środek tego, co zostało */
 .interfejs.panel:not(.ciasno) {
-  --wolne: calc(100vw - 440px);
+  --wolne: calc(100vw - var(--reklama, 0px) - 440px);
 }
 
 .interfejs :deep(:is(button, input, select, a)) {
@@ -231,6 +237,13 @@ const odswiez = (): void => location.reload()
 
 .oczy .wieza .online {
   margin: 0;
+}
+
+/* Kompas stoi obok mapki, a na telefonie na końcu kolumny */
+.okolica > :deep(.kompas) {
+  position: absolute;
+  top: -4px;
+  right: calc(100% + 10px);
 }
 
 .dymki {
@@ -418,6 +431,23 @@ const odswiez = (): void => location.reload()
   justify-items: end;
 }
 
+.ciasno .okolica > :deep(.kompas) {
+  position: static;
+}
+
+/* Na niskim telefonie kolumna z kompasem weszłaby na podpowiedzi, więc staje on obok przycisków */
+@media (max-height: 760px) {
+  .ciasno:not(.lezy) .okolica > :deep(.kompas) {
+    position: absolute;
+    top: 214px;
+    right: 56px;
+  }
+
+  .ciasno:not(.lezy):has(.kompas) .czat:not(.otwarty) {
+    right: calc(var(--prawo) + 158px);
+  }
+}
+
 .ciasno .wieza {
   width: 100%;
   gap: 9px;
@@ -498,7 +528,15 @@ const odswiez = (): void => location.reload()
 }
 
 .lezy .wieza {
+  position: relative;
   width: 92px;
+}
+
+/* Pod zegarem zaczynają się już podpowiedzi, więc współrzędne idą pod przyciski */
+.lezy .wieza > :deep(.gdzie) {
+  position: absolute;
+  top: 128px;
+  right: calc(100% + 6px);
 }
 
 .lezy .dymki {

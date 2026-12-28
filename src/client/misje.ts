@@ -46,13 +46,15 @@ function nastepna(): void {
   sprawy.plansza = p
   if (!p || p.oferta !== undefined) return
   // Tyle, żeby spokojnie doczytać; kliknięcie zamyka wcześniej
-  budzik = window.setTimeout(nastepna, (p.koniec ? 5200 : 2600) + say(p.text).length * 55)
+  budzik = window.setTimeout(nastepna, (p.koniec ? 5200 : 2600) + (say(p.text).length + say(p.koniec?.mowi ?? '').length) * 55)
 }
 export const zamknij = (): void => nastepna()
 
 /** Liczy się to, co dzieje się teraz, więc nowe zdanie zastępuje stare. Tylko finał zawsze da się doczytać. */
-function mow(p: Omit<Plansza, 'nr'>): void {
-  kolejka.push({...p, nr: ++numer})
+function mow(...zdania: Omit<Plansza, 'nr'>[]): void {
+  if (!zdania.length) return
+  kolejka.length = 0
+  kolejka.push(...zdania.map(p => ({...p, nr: ++numer})))
   if (!sprawy.plansza?.koniec) nastepna()
 }
 
@@ -70,7 +72,6 @@ export async function biore(id: number): Promise<boolean> {
 }
 
 export function koniecMisji(k: KoniecMisji): void {
-  kolejka.length = 0
   mow({kto: k.kto, text: k.text, koniec: k})
 }
 
@@ -95,8 +96,10 @@ watch(
       // Ostatni punkt zaliczył się razem z krokiem, więc nie ma go w starym stanie jako zrobionego
       const punkty = m.steps[old.step]?.punkty ?? []
       const swiezy = zrobione(m.steps[old.step]) > zrobione(k) ? punkty.find((q, i) => q.ok && !k.punkty?.[i]?.ok) : undefined
-      if (swiezy?.mowi) mow({kto: swiezy.kto, rzecz: k.stoi ?? k.niesie, text: swiezy.mowi})
-      if (dalej && k.mowi) mow({kto: k.kto ?? k.rywal, rzecz: nowe?.niesie ?? k.stoi ?? k.niesie, text: k.mowi})
+      mow(
+        ...(swiezy?.mowi ? [{kto: swiezy.kto, rzecz: k.stoi ?? k.niesie, text: swiezy.mowi}] : []),
+        ...(dalej && k.mowi ? [{kto: k.kto ?? k.rywal, rzecz: nowe?.niesie ?? k.stoi ?? k.niesie, text: k.mowi}] : [])
+      )
     }
   }
 )

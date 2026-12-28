@@ -5,6 +5,7 @@ import {promien} from '../src/server/misje/okolica.ts'
 import {OFERTA_MS, uloz} from '../src/server/misje/uklad.ts'
 import {fleetOf, own, parkingNear, placeAuto} from '../src/server/sim/auta.ts'
 import {stepMisje} from '../src/server/sim/misje.ts'
+import {krokOf} from '../src/server/sim/pogoda.ts'
 import {Store} from '../src/server/store.ts'
 import type {Auto, Player} from '../src/server/types.ts'
 import {PAGES, pageStamps, stampOfFamily} from '../src/shared/album.ts'
@@ -14,6 +15,7 @@ import {DAY_MS, SEASON_MS} from '../src/shared/climate.ts'
 import {findOf, findsIn} from '../src/shared/finds.ts'
 import {CALM, PULL_STEP, replayPull, startPull, stepPull, waterNear} from '../src/shared/fish.ts'
 import {distance, DX, DY, type Point, SIDES, tileKey, tileOf} from '../src/shared/geo.ts'
+import {msg} from '../src/shared/i18n/tlumacz.ts'
 import {celKroku, krokTeraz, MAX_MISJI, type Misja, type MisjaKrok, RODZINA_IDS, rywalTeraz} from '../src/shared/misje.ts'
 import {sequence} from '../src/shared/random.ts'
 import {layLine, TestGame} from './pomoc.ts'
@@ -205,7 +207,7 @@ function idzDo(
     if (distance(p.x, p.y, cel.x, cel.y) <= stop) return true
     const next = points[0]
     if (!next) return false
-    const speed = g.game.canSwim(p.x, p.y) ? SWIM_SPEED : bieg ? RUN_SPEED : WALK_SPEED
+    const speed = g.game.canSwim(p.x, p.y) ? SWIM_SPEED : (bieg ? RUN_SPEED : WALK_SPEED) * Math.min(1, krokOf(g.game, p))
     const far = distance(p.x, p.y, next[0], next[1])
     const step = Math.min(far, speed * 0.098)
     if (far <= 0.05) {
@@ -355,12 +357,18 @@ describe('każdy rodzaj od początku do końca', () => {
   let obca: Player
   let auto: Auto
   let tor: Point
+  let wyplaty: number[]
 
   beforeAll(() => {
     g = new TestGame()
     p = g.join('ala')
     drugi = g.join('ola')
     obca = g.join('ela')
+    const earn = g.game.earn.bind(g.game)
+    g.game.earn = (who, amount) => {
+      if (who === p) wyplaty.push(amount)
+      earn(who, amount)
+    }
     const home = g.world.towns.get(g.world.spawnTown!)!
     // Linia pośrodku łąki, z przejazdem i dwoma pociągami, które jeżdżą same
     const flat = [...g.world.towns.values()].sort((a, b) => distance(a.x, a.y, home.x, home.y) - distance(b.x, b.y, home.x, home.y))
@@ -401,6 +409,8 @@ describe('każdy rodzaj od początku do końca', () => {
         // Czas idzie tylko do przodu, jak na serwerze
         if (i) g.now += Math.floor(0.37 * DAY_MS)
         g.game.time = g.now
+        // Pociąg, który stoi na stacji, nie ma jeszcze trasy, więc trzeba dać mu ruszyć
+        if (RODZAJE[kind]!.rodzina === 'kolej') g.run(5)
         g.game.tick++
         if (podloga(g.game, at.x, at.y) !== 1) continue
         g.put(p, at.x, at.y)
@@ -421,6 +431,7 @@ describe('każdy rodzaj od początku do końca', () => {
   }
 
   it.each(RODZAJ_IDS)('%s', kind => {
+    wyplaty = []
     if (p.riding !== null) g.game.stepOff(p)
     Object.assign(p, {misje: [], riding: null, auto: null, statek: null, gear: null, money: 5000, level: 12, x: 0.5, y: 0.5})
     p.gears = ['hulajnoga', 'rower', 'sanki']
@@ -435,7 +446,7 @@ describe('każdy rodzaj od początku do końca', () => {
     const m = znajdz(kind)
     p.auto = null
     p.misje = [m]
-    const before = {money: p.money, misje: p.stats.misje ?? 0, rodzina: p.stats[`misje:${r.rodzina}`] ?? 0}
+    const before = {misje: p.stats.misje ?? 0, rodzina: p.stats[`misje:${r.rodzina}`] ?? 0}
     if (kind !== 'regaty') idzDo(g, p, m.giver!, {stop: 2})
     g.do(p, {t: 'wez-misje', id: m.id})
     expect(m.offer).toBeUndefined()
@@ -463,7 +474,8 @@ describe('każdy rodzaj od początku do końca', () => {
     }
     const koniec = g.events('misja').at(-1)![1]
     expect(koniec, `${kind}: krok ${m.step}`).toMatchObject({id: m.id, ok: true, money: m.money})
-    expect(p.money).toBeGreaterThanOrEqual(Math.min(before.money, before.money + m.money - 200))
+    // Sam stan portfela nic nie mówi, bo po drodze można zapłacić za potrącenie przez pociąg
+    expect(wyplaty, kind).toContain(m.money)
     expect(p.stats.misje).toBe(before.misje + 1)
     expect(p.stats[`misje:${r.rodzina}`]).toBe(before.rodzina + 1)
     expect(p.album).toContain(stampOfFamily(r.rodzina))
@@ -538,9 +550,23 @@ describe('zasady', () => {
     idzDo(g, p, rosol.giver!, {stop: 2})
     g.do(p, {t: 'wez-misje', id: rosol.id})
     const {money} = p
-    g.run(krokTeraz(rosol)!.czas! / 1000 + 3)
+    g.run((rosol.until! - g.now) / 1000 + 3)
     expect(p.misje).not.toContain(rosol)
     expect(p.money).toBe(money)
+  })
+
+  it('misja zna nową nazwę wsi, gdy ktoś ją przemianuje w trakcie', () => {
+    const g = new TestGame()
+    const p = g.join('ala')
+    const m = uloz(g.game, p, 'garnek')!
+    const [town] = [...g.world.towns.values()]
+    delete m.offer
+    m.steps[0]!.text = msg('Zanieś garnek. Wieś: {wies}', {wies: town!.name})
+    m.steps[0]!.nazwa = {co: 'wies', id: town!.id}
+    p.misje = [m]
+    town!.name = 'Nowe Kapcie'
+    g.run(7)
+    expect(m.steps[0]!.text).toMatchObject({p: {wies: 'Nowe Kapcie'}})
   })
 
   it('misje przeżywają restart, a zapis sprzed nich się wczytuje', () => {

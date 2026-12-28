@@ -17,6 +17,9 @@ const s = WIKI[lang]
 const {guide} = props
 needImage(guide.image, here.page.id)
 const {html, sections} = toArticle(guide.body[lang], addressFrom(here))
+// Reklama stoi w środku tekstu, przed trzecim rozdziałem: daleko od przycisków i dopiero po czymś do czytania
+const czesci = html.split(/(?=<h2)/)
+const tresc = czesci.length > 3 ? [...czesci.slice(0, 3), '<!--wstaw:reklama-->', ...czesci.slice(3)].join('') : html
 const next = nextOf(guide)
 const related = relatedTo(guide, lang)
 const updated = new Date(`${guide.updated}T12:00:00Z`).toLocaleDateString(language(lang).locale, {
@@ -51,7 +54,7 @@ const updated = new Date(`${guide.updated}T12:00:00Z`).toLocaleDateString(langua
       </aside>
       <article>
         <!-- eslint-disable-next-line vue/no-v-html -->
-        <div class="tresc" v-html="html" />
+        <div class="tresc" v-html="tresc" />
         <p class="zmiana">{{ s.updated }}: <time :datetime="guide.updated">{{ updated }}</time></p>
         <div class="zagraj">
           <div>

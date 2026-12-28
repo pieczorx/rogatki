@@ -9,6 +9,10 @@ services:
     # Czas na zapis świata przed wyłączeniem
     stop_grace_period: 20s
     volumes: ['./dane:/dane']
+    # Klucze do kasy, logowania i listów; opis w docs/klucze-*.md. Puste znaczy, że danej rzeczy w grze nie ma.
+    env_file: .env
+    environment:
+      ADRES: https://rogatki.apkeo.pl
     networks: [proxy]
     logging:
       options: {max-size: 5m, max-file: '3'}

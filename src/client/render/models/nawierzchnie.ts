@@ -16,7 +16,13 @@ export interface Field {
   level: number
   /** O ile krawędź pola w danym kierunku jest wyżej niż środek */
   rise: readonly number[]
+  /** Jak głęboko sięgają boki jezdni. Bez nich droga na moście i na podjeździe wisi jak kartka papieru. */
+  hem?: number
 }
+
+/** Na moście boki kończą się w korycie, a na zboczu wchodzą w ziemię; na płaskim ich nie widać */
+export const hemOf = (rise: readonly number[], deck: boolean): number | undefined =>
+  deck ? -0.03 : rise.some(r => Math.abs(r) > 0.004) ? -0.1 : undefined
 
 export type P2 = readonly [number, number]
 
@@ -124,6 +130,11 @@ export function plate(t: Field, half: number, up: number, color: string, jag = 0
       for (let i = 1; i < knots.length; i++) {
         const [p, q] = [knots[i - 1]!, knots[i]!]
         t.s.quad(edge(p, -1), edge(p, 1), edge(q, 1), edge(q, -1), color)
+        if (t.hem === undefined) continue
+        const drop = ([x, y, z]: Vec): Vec => [x, y - up + t.hem!, z]
+        const dark = shade(color, 0.78)
+        t.s.quad(drop(edge(p, 1)), drop(edge(q, 1)), edge(q, 1), edge(p, 1), dark)
+        t.s.quad(drop(edge(q, -1)), drop(edge(p, -1)), edge(p, -1), edge(q, -1), dark)
       }
     }
     if (n === 2) return
@@ -135,6 +146,11 @@ export function plate(t: Field, half: number, up: number, color: string, jag = 0
       return [Math.cos(a) * half, Math.sin(a) * half]
     })
     flat(t, round, up, color)
+    if (t.hem !== undefined)
+      for (let i = 1; i < round.length; i++) {
+        const [a, b] = [round[i - 1]!, round[i]!]
+        face(t, a, b, t.hem, up, shade(color, 0.78), a[0] + b[0], a[1] + b[1])
+      }
     return
   }
   flat(
@@ -380,7 +396,7 @@ const plyty: Draw = (t, half, high, deck) => {
 const bale: Draw = (t, half, high, deck) => {
   const {s} = t
   s.look({season: 'zwykly'})
-  if (countDirs(t.mask) !== 1) plate(t, half - 0.03, 0.01, '#5b4a33', deck ? 0 : 0.05)
+  if (countDirs(t.mask) !== 1 || deck) plate(t, deck ? half : half - 0.03, 0.01, '#5b4a33', deck ? 0 : 0.05)
   s.look({season: 'odsniezany'})
   const woods = ['#a67d50', '#95704a', '#b48b5c', '#8a6846'] as const
   for (const [i, line] of lanes(t).entries()) {
@@ -393,8 +409,8 @@ const bale: Draw = (t, half, high, deck) => {
       const k = knotAt(line, from + ((j + 0.5) * (l - from)) / n)
       const h = hash(near(k.x), near(k.z), 13)
       const color = shade(woods[h & 3]!, 0.94 + ((h >>> 2) & 7) * 0.018)
-      const a = -half + ((h >>> 5) & 7) * 0.006 - 0.02
-      const b = half - ((h >>> 8) & 7) * 0.006 + 0.02
+      // Na moście bale przycięto równo z deskami
+      const [a, b] = deck ? [-half, half] : [-half + ((h >>> 5) & 7) * 0.006 - 0.02, half - ((h >>> 8) & 7) * 0.006 + 0.02]
       const up = 0.03 + ((h >>> 11) & 3) * 0.0022
       const p = (side: number, y: number, ahead: number): Vec => beside(k, side, y, ahead)
       s.quad(p(a, up, -w * 0.45), p(b, up, -w * 0.45), p(b, up, w * 0.45), p(a, up, w * 0.45), color)
@@ -679,6 +695,7 @@ export const lookOf = (kind: number): Look => LOOKS[roadType(kind).key]!
 export function pave(t: Field, type: RoadType, o: {high: boolean; deck?: boolean; other?: (d: Dir) => number | null}): void {
   const look = LOOKS[type.key]!
   const half = o.deck ? HALF : look.half
+  t.hem = hemOf(t.rise, o.deck === true)
   look.draw(t, half, o.high, o.deck === true)
   if (look.soft || !o.other) return
   for (const d of dirsOf(t.mask)) {

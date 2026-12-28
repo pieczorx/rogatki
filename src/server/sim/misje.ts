@@ -30,6 +30,7 @@ import {promien} from '../misje/okolica.ts'
 import {gadaj} from '../misje/rodzaj.ts'
 import {uloz} from '../misje/uklad.ts'
 import type {Player, Train} from '../types.ts'
+import {krokOf} from './pogoda.ts'
 
 /** Tyle propozycji czeka naraz */
 const PROPOZYCJE = 3
@@ -66,7 +67,7 @@ export function stepMisje(g: Game): void {
   const second = Math.floor(g.time / 1000)
   for (const s of g.sessions.values()) {
     const p = s.player
-    if (p.misje.some(m => !m.offer)) for (const m of [...p.misje]) if (!m.offer) pilnuj(g, s, m)
+    if (p.misje.some(m => !m.offer)) for (const m of p.misje) if (!m.offer) pilnuj(g, s, m)
     if ((p.id + second) % CO_ILE === 0 || !p.misje.length) odswiez(g, p, mem)
   }
   let left = NA_SEKUNDE
@@ -91,11 +92,27 @@ function odswiez(g: Game, p: Player, mem: Pamiec): void {
   const stays = p.misje.filter(m =>
     m.offer ? m.kind in RODZAJE && (m.until ?? 0) > g.time && distance(m.giver!.x, m.giver!.y, p.x, p.y) < far : true
   )
-  if (stays.length !== p.misje.length) {
+  const nazwane = przemianuj(g, stays)
+  if (stays.length !== p.misje.length || nazwane) {
     p.misje = stays
     zapisz(g, p)
   }
   if (brakuje(p)) mem.kolejka.add(p)
+}
+
+/** Wsie i stacje zmieniają nazwy, a misja ma prowadzić tam, co stoi na tablicy. True, gdy coś się zmieniło. */
+function przemianuj(g: Game, list: readonly Misja[]): boolean {
+  let nowa = false
+  for (const m of list)
+    for (const k of m.steps) {
+      if (!k.nazwa || typeof k.text === 'string') continue
+      const {co, id} = k.nazwa
+      const name = (co === 'wies' ? g.world.towns : g.world.stations).get(id)?.name
+      if (!name || k.text.p?.[co] === name) continue
+      k.text = {...k.text, p: {...k.text.p, [co]: name}}
+      nowa = true
+    }
+  return nowa
 }
 
 function sprzatnij(g: Game, mem: Pamiec): void {
@@ -370,10 +387,15 @@ function dalej(g: Game, p: Player, m: Misja): void {
 
 function ruszKrok(g: Game, p: Player, m: Misja): void {
   const k = krokTeraz(m)!
-  if (k.czas) m.until = g.time + k.czas
+  // W śnieżycy nogi idą wolniej, więc zegar i rywal też
+  const nogi = Math.min(1, krokOf(g, p))
+  if (k.czas) m.until = g.time + k.czas / nogi
   else delete m.until
   if (k.warunek === 'wplaw') k.start = przeplyniete(g, p)
-  if (k.rywal && k.co === 'idz') k.start = g.time
+  if (k.rywal && k.co === 'idz') {
+    k.start = g.time
+    k.tempo! *= nogi
+  }
 }
 
 function wygraj(g: Game, p: Player, m: Misja): void {

@@ -6,6 +6,7 @@ import {GEARS} from '../src/shared/characters.ts'
 import {SEASON_MS, SEASONS, type Season} from '../src/shared/climate.ts'
 import {FIND_IDS, FIND_MS, findAt, findOf, findsIn, type FindGroup, type FindSpot} from '../src/shared/finds.ts'
 import {RACE_NOTICE_MS} from '../src/shared/races.ts'
+import {krokOf} from '../src/server/sim/pogoda.ts'
 import {firstLine, TestGame} from './pomoc.ts'
 
 const SPRING = 1_800_000_000_000
@@ -170,7 +171,8 @@ describe('pojazdy osobiste', () => {
       }
       return p.x - from
     }
-    const ride = RUN_SPEED * GEARS.rower.speed
+    // Serwer liczy krok razem z pogodą, więc uczciwy klient też
+    const ride = RUN_SPEED * GEARS.rower.speed * krokOf(g.game, p)
     const bike = walk(ride, 2.5)
     expect(bike).toBeCloseTo(ride * 2.5, 1)
     g.do(p, {t: 'pojazd', gear: null})
