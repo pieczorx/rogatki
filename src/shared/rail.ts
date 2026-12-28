@@ -244,6 +244,24 @@ export interface TrackTaste {
 
 /** Najtańszy tor między dwoma polami. Woli proste i łagodne łuki, chętnie korzysta z tego, co już leży. */
 export function planTrack(view: TileView, layer: Layer, from: Point, to: Point, limits: TrackLimits, taste?: TrackTaste): Point[] | null {
+  const steps = trackSteps(view, layer, from, to, limits, taste)
+  let step = steps.next()
+  while (!step.done) step = steps.next()
+  return step.value
+}
+
+/** Co tyle sprawdzonych pól szukanie toru daje się przerwać: to około milisekundy, więc nie wydłuża taktu serwera */
+const PAUSE = 500
+
+/** To samo co `planTrack`, ale po kawałku */
+export function* trackSteps(
+  view: TileView,
+  layer: Layer,
+  from: Point,
+  to: Point,
+  limits: TrackLimits,
+  taste?: TrackTaste
+): Generator<undefined, Point[] | null, undefined> {
   if (from.x === to.x && from.y === to.y) return null
   const pad = 10
   const x0 = Math.min(from.x, to.x) - pad
@@ -262,13 +280,18 @@ export function planTrack(view: TileView, layer: Layer, from: Point, to: Point, 
 
   for (const d of DIRS) {
     // Z istniejącego toru trzeba umieć wyjechać, a nie tylko go dotknąć
-    if (startMask && !hasDir(startMask, d) && !dirsOf(startMask).some(s => Math.abs(turnBetween(opposite(s), d)) <= (taste?.sharp?.(from.x, from.y) ? 2 : 1)))
+    if (
+      startMask &&
+      !hasDir(startMask, d) &&
+      !dirsOf(startMask).some(s => Math.abs(turnBetween(opposite(s), d)) <= (taste?.sharp?.(from.x, from.y) ? 2 : 1))
+    )
       continue
     best[start * 8 + d] = 0
     heap.push(start * 8 + d, 0)
   }
   let visited = 0
   while (heap.size && visited++ < MAX_STATES) {
+    if (visited % PAUSE === 0) yield
     const state = heap.pop()
     const tile = state >> 3
     const heading = (state & 7) as Dir

@@ -15,13 +15,14 @@ You arrive in a poor village with a mammoth skin, 0 zł, no account and no lugga
 
 1. Follow the yellow arrow. It lies at your feet and always points to the next step.
 2. Pick up five shiny things from the grass and sell them at the village stall. A toadstool is 3 zł, a mammoth tusk 48 zł. The two goals add 110 zł.
-3. Open the buildings (key **3**) and put up your first roof. A tarpaulin tent costs 60 zł, a tar-paper shack 160 zł. Land is added to the bill: an ordinary plot is around 75 zł, one by the village square nearly 400 zł.
-4. Wait for rent. Somebody walks in, unpacks and pays, and the money lands every 15 seconds.
-5. Build a stop by the village and another at the neighbours', then join them with track. The arrow shows the spots and the prices, and the council chips in for the rails. Details in [your first railway](@wiki/pierwszy-tor).
-6. Carry eight passengers. That is 300 zł, and from now on it is a real railway.
-7. Wave. It is a goal, it pays 60 zł, and it is the only business in the game with no running costs.
+3. Buy some pants at the second-hand shop. The cheapest cost 3 zł, the goal pays 70 zł, and people stop staring.
+4. Open the buildings (key **3**) and put up your first roof. A lean-to costs 6 zł, a tar-paper shack 160 zł, but that one sleeps six. Land is added to the bill: an ordinary plot is around 75 zł, one by the village square nearly 400 zł.
+5. Wait for rent. Somebody walks in, unpacks and pays, and the money lands every 15 seconds.
+6. Build a stop by the village and another at the neighbours', then join them with track. The arrow shows the spots and the prices, and the council chips in for the rails. Details in [your first railway](@wiki/pierwszy-tor).
+7. Carry eight passengers. That is 300 zł, and from now on it is a real railway.
+8. Wave. It is a goal, it pays 60 zł, and it is the only business in the game with no running costs.
 
-The first passengers usually ride after a quarter of an hour of unhurried play, and the goals on the way pay almost 1,000 zł, plus the help with the track. The whole list is in [levels and goals](@wiki/poziomy-i-cele).
+The first passengers usually ride after a quarter of an hour of unhurried play, and the goals on the way pay over 1,000 zł, plus the help with the track. The whole list is in [levels and goals](@wiki/poziomy-i-cele).
 
 ## What to spend the first money on
 

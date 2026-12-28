@@ -31,7 +31,7 @@ import {type Deposit, isBuildable, type Terrain, type Village, VILLAGE_REACH, VI
 import {type LandView, plotAt, plotsUnder} from '../shared/ziemia.ts'
 import type {Baner} from './banery.ts'
 import type {Account} from './konta.ts'
-import {findGoal, moveToNewWorld, unfill, WORLD_VERSION} from './migracja.ts'
+import {aimAtStops, findGoal, moveToNewWorld, unfill, WORLD_VERSION} from './migracja.ts'
 import type {Changes, Kind, Store} from './store.ts'
 import {
   type Auto,
@@ -299,6 +299,7 @@ export class World implements TileView, LandView, PasyView {
       if (t.driver?.kind === 'gracz') t.driver = null
       this.trains.set(t.id, t)
     }
+    aimAtStops(this)
     this.#addShops()
   }
 
