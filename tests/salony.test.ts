@@ -471,10 +471,11 @@ describe('prędkość', () => {
       return (p.x - from.x - 0.5) / weather
     }
     const at = row(true)
-    const fast = RUN_SPEED * gearPace('kolarka', paceAt(g.world, at.x + 0.5, at.y + 0.5))
+    // Uczciwy klient liczy też pogodę, bo inaczej serwer cofałby go co krok
+    const fast = RUN_SPEED * gearPace('kolarka', paceAt(g.world, at.x + 0.5, at.y + 0.5)) * krokOf(g.game, p)
     expect(go(true, fast)).toBeCloseTo(fast * 1.5, 1)
     expect(go(false, fast)).toBeLessThan(fast * 1.35)
-    const slow = RUN_SPEED * gearPace('kolarka', {road: false, ...OFF_ROAD})
+    const slow = RUN_SPEED * gearPace('kolarka', {road: false, ...OFF_ROAD}) * krokOf(g.game, p)
     expect(go(false, slow)).toBeCloseTo(slow * 1.5, 1)
   })
 })

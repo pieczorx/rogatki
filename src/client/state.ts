@@ -182,6 +182,34 @@ export const wheel = reactive({
   verdict: null as {id: number; amount: number; crime: Crime; escaped: boolean; radar: boolean} | null
 })
 
+/** Statek, na którego pokładzie się stoi, i to, co widać z niego na pulpicie */
+export const ster = reactive({
+  /** Prędkości w polach na sekundę. `wind` to miejsce, z którego wieje, licząc od dziobu; `off` to samo bez strony. */
+  statek: null as {
+    id: number
+    helm: boolean
+    speed: number
+    top: number
+    fuel: number
+    sail: number
+    force: number
+    wind: number
+    off: number
+    ice: boolean
+  } | null,
+  /** Żagiel stawia automat */
+  auto: true,
+  /** Wstecz z ekranu dotykowego */
+  back: false,
+  /** Nabrzeże, przy którym statek właśnie tankuje */
+  pump: null as number | null,
+  /** Jak równo się wiosłuje, 0-1, i w której chwili ruchu jest wiosło */
+  rytm: 0,
+  faza: 0,
+  /** Na tonącym liniowcu gra orkiestra */
+  orkiestra: false
+})
+
 /** Telefon w kieszeni. `ring` ustawia ten, kto gra dzwonek. */
 export const phone = reactive({
   state: null as PhoneState | null,
