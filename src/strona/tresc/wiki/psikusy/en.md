@@ -13,7 +13,7 @@ A railway simulator teaches patience, planning and responsibility. Rogatki teach
 
 ## How do I put a cow on the tracks?
 
-1. Save 80 zł.
+1. Save {krowa}.
 2. Stand within about 7 tiles of a piece of railway. The cow won't stand anywhere else, she's a professional.
 3. Put her down and walk away whistling.
 
@@ -28,13 +28,13 @@ A cow has three nerves, and you have to get on all of them:
 - the horn gets on one, a lorry horn on two,
 - shouting, close up, on two,
 - a well-aimed snowball or tomato on one,
-- a fire extinguisher for 85 zł on all three at once.
+- a fire extinguisher for {cena:przedmioty/gasnica} on all three at once.
 
 So shout and honk, and she's gone before you've finished being angry. It works on [pigeons on strike](@wiki/pory-roku-i-wydarzenia) as well, there are just more of them.
 
 ## Snowballs in winter, tomatoes in summer
 
-The key is F, the range 9 tiles, and you can throw every 1.2 seconds. What you throw depends on the season:
+The key is **F**, the range {rzut-pol} tiles, and you can throw every {rzut-co} seconds. What you throw depends on the season:
 
 | When                | Ammunition                              |
 | ------------------- | --------------------------------------- |
@@ -42,20 +42,20 @@ The key is F, the range 9 tiles, and you can throw every 1.2 seconds. What you t
 | Summer and autumn   | tomatoes                                |
 | Spring without snow | nothing, the tomatoes are still growing |
 
-A hit slows the victim to about half speed for 3 seconds, which is plenty if they were running for a train. Then they have 9 seconds of peace. You can hit the same person three times a minute at most, and you can't throw from a train. Regulations.
+A hit slows the victim to about half speed for {rzut-wolno} seconds, which is plenty if they were running for a train. Then they have {rzut-spokoj} seconds of peace. You can hit the same person three times a minute at most, and you can't throw from a train. Regulations.
 
-Aim matters for the history books too. 25 hits earn you a title, and so do 15 hits taken with your own face. Some people collect the second one by accident in a single evening.
+Aim matters for the history books too. {tytul:sniezki} hits earn you a title, and so do {tytul:tarcza} taken with your own face. Some people collect the second one by accident in a single evening.
 
 A throw can also wake up a driver dozing at the [barrier](@wiki/przejazdy). It's the only form of road safety that leaves a stain.
 
 ## Gestures: the peaceful weapon
 
-Key G opens the wheel with eight of them: wave, dance, laugh, cry, sit down, nap, salute, cheer. The first wave completes a goal worth 60 zł. Later they count only if somebody is within 12 tiles to see it, and 60 of them make you the soul of the platform, officially.
+Key **G** opens the wheel with {gestow} of them: wave, dance, laugh, cry, sit down, nap, salute, cheer. The first wave completes a goal worth {nagroda:gest}. Later they count only if somebody is within 12 tiles to see it, and {tytul:dusza} of them make you the soul of the platform, officially.
 
 Laughing at someone who's just been hit by a tomato isn't kind. It is, however, on the wheel.
 
 ## Toys for a party
 
-The toy shop sells a confetti tube for 15 zł, bubbles for 12 zł and a firework rocket for 45 zł. They do nothing useful whatsoever. Buy ten.
+The toy shop sells a confetti cannon for {cena:przedmioty/konfetti}, bubbles for {cena:przedmioty/banki} and a firework rocket for {cena:przedmioty/fajerwerk}. They do nothing useful whatsoever. Buy ten.
 
 > The best prank still costs nothing: found a [town](@wiki/miasta-i-burmistrz), become its mayor, and name it after your friend's worst crash.

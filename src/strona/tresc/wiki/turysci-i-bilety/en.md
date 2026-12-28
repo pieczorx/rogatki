@@ -49,7 +49,7 @@ A natural wonder brings about 18 tourists a minute all by itself, with no town i
 
 At 200 tiles one tourist on an [EN96](@baza/pociagi/en96) pays {turysta-za:200/en96}. A handcar in the same time collects enough for a sandwich.
 
-> Look into the calendar next to the little map. During a fair, tickets to that town cost double. On a rally day steam engines earn double, and on the Day Without Delays everybody earns 1.5 times more, provided nobody crashes.
+> Look into the calendar (key **K**). During a fair, tickets to that town cost double. On a rally day steam engines earn double, and on the Day Without Delays everybody earns 1.5 times more, provided nobody crashes.
 
 ## Seasons
 

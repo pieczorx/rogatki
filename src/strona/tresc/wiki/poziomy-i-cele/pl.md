@@ -45,7 +45,7 @@ Z poziomem rośnie też liczba działek: {dzialek:1} na pierwszym, {dzialek:5} n
 - **Budowanie** też się liczy: 0,3 za pole toru, 5 za przystanek, 15 za ulepszenie przejazdu, od 20 za rozbudowę przystanku.
 - **Uratowanie kierowcy** z przejazdu: 6 punktów i ciepło na sercu.
 
-Gdy leci kometa, wszystko liczy się podwójnie. Kalendarz przy mapce mówi kiedy, więc da się zaplanować pracowitą noc.
+Gdy leci kometa, wszystko liczy się podwójnie. Kalendarz (klawisz **K**) mówi kiedy, więc da się zaplanować pracowitą noc.
 
 ## Jak działają cele
 

@@ -45,7 +45,7 @@ Every level also lets you own more land: {dzialek:1} plots at level 1, {dzialek:
 - **Building** pays too: 0.3 for a tile of track, 5 for a stop, 15 for upgrading a level crossing, 20 and up for a bigger stop.
 - **Rescuing a driver** stuck on a crossing: 6 points and a warm feeling.
 
-When a comet flies over, all of it counts double. The calendar next to the little map says when, so you can plan to be busy.
+When a comet flies over, all of it counts double. The calendar (key **K**) says when, so you can plan to be busy.
 
 ## How the goals work
 

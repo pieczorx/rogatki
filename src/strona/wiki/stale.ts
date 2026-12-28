@@ -7,8 +7,13 @@ import {
   DRIVER_SHARE,
   EXPLORE_REWARD,
   fare,
+  GEAR_PRICE,
+  GIFT_REACH,
+  GIFTS,
+  GIFTS_A_DAY,
   HIRE_COST,
   hornRange,
+  IMMUNE_MS,
   MAX_MARGIN,
   MAYOR_VALUE,
   NEXT_VILLAGE,
@@ -19,9 +24,12 @@ import {
   SHOP_RANGE,
   SHOUT_RANGE,
   SIGN_COST,
+  SLOW_MS,
   STATION_SHARE,
   STATION_SPACING,
   SWIM_SPEED,
+  THROW_MS,
+  THROW_RANGE,
   stationCost,
   stationReach,
   stationRoom,
@@ -36,7 +44,9 @@ import {
 } from '../../shared/balance.ts'
 import {GRAFIKA_CZEKA_DNI, MIESIECY_MAX} from '../../shared/banery.ts'
 import {AUTO_LIST, autoType, type Fuel} from '../../shared/catalog/auta.ts'
+import {BRAND_LIST} from '../../shared/catalog/marki.ts'
 import {BUILDINGS, buildingType} from '../../shared/catalog/buildings.ts'
+import {ITEMS} from '../../shared/catalog/rzeczy.ts'
 import {bridgeType} from '../../shared/catalog/mosty.ts'
 import {statekType, statkiIn} from '../../shared/catalog/statki.ts'
 import {TABLICE} from '../../shared/catalog/tablice.ts'
@@ -45,12 +55,33 @@ import {GARMENT_LIST} from '../../shared/catalog/ubrania.ts'
 import {CENY, kwotaTekstem, WALUTY} from '../../shared/ceny.ts'
 import {type UpgradeType, UPGRADES} from '../../shared/catalog/upgrades.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
-import type {Season} from '../../shared/climate.ts'
+import {CHAT_LENGTH, type GearId, GEARS, GESTURES, NAME_LENGTH} from '../../shared/characters.ts'
+import {DAY_MS, type Season} from '../../shared/climate.ts'
 import {BRAKE, consistOf, TOP_SPEED} from '../../shared/consist.ts'
 import {APPEAL_REACH, appealOf, customersOf, RENT_SECONDS} from '../../shared/czynsz.ts'
 import {LIMIT} from '../../shared/geo.ts'
 import {GOALS} from '../../shared/goals.ts'
-import {DEPOT_ROOM, FAR_AWAY, tradePrice} from '../../shared/handel.ts'
+import {
+  appetite,
+  BAG,
+  deliveryFee,
+  deliveryMs,
+  demand,
+  DEPOT_ROOM,
+  FAR_AWAY,
+  HUNGER_MS,
+  MAX_FRIENDS,
+  MAX_ORDERS as MAX_PARCELS,
+  MEET_REACH,
+  PARCEL_MS,
+  POOR,
+  SMS_A_MINUTE,
+  SMS_KEPT,
+  SMS_LENGTH,
+  tradePrice,
+  TRADERS,
+  TRUNK_REACH
+} from '../../shared/handel.ts'
 import {language} from '../../shared/i18n/jezyki.ts'
 import {OFF_ROAD, ROADS} from '../../shared/drogi.ts'
 import {
@@ -77,6 +108,7 @@ import {
 } from '../../shared/jazda.ts'
 import {KOD_CYFR} from '../../shared/konto.ts'
 import {grantFor, MAYOR_FEE, mergeCost, MIN_TRIP, minTrip, OFFER_MS, stopReach} from '../../shared/miasta.ts'
+import {BEARDS, BODY_FREE_LEVEL, bodyPrice, FACES, HAIR_COLORS, HAIRS, SKINS} from '../../shared/ludzie.ts'
 import {MAX_MISJI, MAX_WPADEK, RODZINA_IDS} from '../../shared/misje.ts'
 import {brakingDistance} from '../../shared/motion.ts'
 import {NAME_FREE_MS, NAME_LIMIT, nameCost} from '../../shared/nazwy.ts'
@@ -100,6 +132,7 @@ import {
 } from '../../shared/semafory.ts'
 import {HART, KULIG_LUDZI, KULIG_MS, KULIG_ZA_POLE, ODSNIEZONE_MS, ZA_POLE} from '../../shared/skutki.ts'
 import {EFEKTY, SCENY} from '../../shared/swiatlo.ts'
+import {type TitleId, TITLES} from '../../shared/titles.ts'
 import {ESTAKADA} from '../../shared/wezly.ts'
 import {hospitalBill, SAFE_MS, SCENE_MS} from '../../shared/wypadek.ts'
 import {
@@ -131,6 +164,11 @@ const zl =
   (n: number): Value =>
   say =>
     say.zl(n)
+/** „10, 50, 100” */
+const list =
+  (numbers: readonly number[]): Value =>
+  say =>
+    numbers.map(n => say.number(n)).join(', ')
 /** `zl` zaokrągla do złotówki, a niektóre stawki to grosze */
 const grosze =
   (n: number): Value =>
@@ -139,6 +177,13 @@ const grosze =
 /** Część jako procent: 0.175 to 17,5 */
 const percent = (part: number): Value => count(Math.round(part * 1000) / 10)
 const minutes = (ms: number): Value => count(ms / 60_000)
+/** „56 s” albo „3 min 20 s”, jednakowo w obu językach */
+const time =
+  (ms: number): Value =>
+  () => {
+    const [min, s] = [Math.floor(ms / 60_000), Math.round((ms % 60_000) / 1000)]
+    return [min && `${min} min`, s && `${s} s`].filter(Boolean).join(' ')
+  }
 
 const DAY = 24 * 60 * 60_000
 
@@ -173,6 +218,49 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
   'szpital-najwiecej': zl(hospitalBill(1e9)),
   'bez-ciebie': percent(OFFLINE_SHARE),
   'bez-ciebie-godzin': count(OFFLINE_MS / 3_600_000),
+
+  // Handel, telefon i kurier
+  plecak: count(BAG),
+  'bagaznik-pol': count(TRUNK_REACH),
+  'cena-do-pol': count(FAR_AWAY),
+  apetyt: count(appetite(0)),
+  'apetyt-osoba': count((appetite(1000) - appetite(0)) / 1000),
+  'apetyt-minut': minutes(HUNGER_MS),
+  'apetyt-dno': percent(POOR),
+  'paczek-naraz': count(MAX_PARCELS),
+  'paczka-godzin': count(PARCEL_MS / 3_600_000),
+  'dostawa-najwiecej': zl(deliveryFee(1e6)),
+  'dostawa-start': zl(deliveryFee(0)),
+  'sms-znakow': count(SMS_LENGTH),
+  'sms-minuta': count(SMS_A_MINUTE),
+  'sms-zostaje': count(SMS_KEPT),
+  znajomych: count(MAX_FRIENDS),
+  'spotkanie-pol': count(MEET_REACH),
+
+  // Postać i zabawy
+  karnacji: count(SKINS.length),
+  twarzy: count(FACES.length),
+  fryzur: count(Object.keys(HAIRS).length),
+  zarostow: count(Object.keys(BEARDS).length),
+  'kolory-wlosow': count(HAIR_COLORS.length),
+  operacja: zl(bodyPrice(99)),
+  'operacja-gratis': count(BODY_FREE_LEVEL),
+  'imie-znakow': count(NAME_LENGTH),
+  marek: count(BRAND_LIST.length),
+  'marek-kraje': count(new Set(BRAND_LIST.map(b => b.country)).size),
+  'ubran-setek': count(Math.floor(GARMENT_LIST.length / 100)),
+  'osobiste-ile': count(Object.keys(GEARS).length),
+  tytulow: count(Object.keys(TITLES).length),
+  gestow: count(Object.keys(GESTURES).length),
+  'czat-znakow': count(CHAT_LENGTH),
+  prezenty: list(GIFTS),
+  'prezenty-doba': zl(GIFTS_A_DAY),
+  'prezenty-pol': count(GIFT_REACH),
+  'doba-minut': minutes(DAY_MS),
+  'rzut-pol': count(THROW_RANGE),
+  'rzut-co': count(THROW_MS / 1000),
+  'rzut-wolno': count(SLOW_MS / 1000),
+  'rzut-spokoj': count(IMMUNE_MS / 1000),
 
   // Auta
   'aut-ile': count(CARS.length),
@@ -351,6 +439,31 @@ export const PARAMS: Readonly<Record<string, (of: string) => Value>> = {
   /** Ile sztuk każe zrobić cel */
   'cel-ile': id => count(goal(id).count),
   doswiadczenie: level => count(xpForLevel(Number(level))),
+  /** Ile trzeba zrobić, żeby dostać tytuł */
+  tytul: id => count(TITLES[id as TitleId]?.count ?? Number.NaN),
+  /** Pojazd osobisty: cena i o ile procent szybciej niesie po drodze */
+  osobisty: id => zl(GEAR_PRICE[id as GearId]),
+  'osobisty-szybciej': id => percent(GEARS[id as GearId].speed - 1),
+  /** Ile razy drożej niż w domu płacą tak daleko od krainy towaru */
+  drozej: far => count(tradePrice('miod', Number(far)) / tradePrice('miod', 110)),
+  dostawa: far => zl(deliveryFee(Number(far))),
+  'dostawa-czas': far => time(deliveryMs(Number(far))),
+  'lada-miesci': shop => count(TRADERS[shop]?.shelf ?? Number.NaN),
+  'lada-dowoz': shop => count(TRADERS[shop]?.rate ?? Number.NaN),
+  /** Średnia część ceny za tyle sztuk sprzedanych naraz w miejscowości z tylu mieszkańcami: {srednio:30/100} */
+  srednio(of) {
+    const [n, people] = of.split('/').map(Number) as [number, number]
+    let sum = 0
+    for (let i = 0; i < n; i++) sum += demand(i, appetite(people))
+    return count(Math.round((sum / n) * 100))
+  },
+  /** Co daje rzecz noszona przy sobie: miejsce w plecaku w sztukach, a reszta w procentach */
+  daje(id) {
+    const {perk, buff} = ITEMS.get(id)!
+    const {trait, k} = (perk ?? buff)!
+    return trait === 'worek' ? count(k) : percent(k - 1)
+  },
+  'dziala-sekund': id => count(ITEMS.get(id)?.buff?.s ?? Number.NaN),
   rachunek: money => zl(hospitalBill(Number(money))),
   /** Ile km/h naprawdę wyciągnie auto na tej nawierzchni: {jedzie:maluch/asfalt}, a poza drogą {jedzie:maluch/pole} */
   jedzie(of) {

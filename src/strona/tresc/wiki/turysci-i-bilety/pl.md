@@ -49,7 +49,7 @@ Cud natury sam z siebie ściąga około 18 turystów na minutę, nawet gdy w oko
 
 Przy 200 polach jeden turysta płaci w [Elfie](@baza/pociagi/en96) {turysta-za:200/en96}. Drezyna w tym samym czasie zarobi na kanapkę.
 
-> Zaglądaj do kalendarza przy mapce. W czasie festynu bilety do tego miasta są dwa razy droższe. W dzień zlotu podwójnie zarabiają parowozy, a w Dzień Bez Opóźnień każdy dostaje 1,5 raza więcej, o ile nie ma kraksy.
+> Zaglądaj do kalendarza (klawisz **K**). W czasie festynu bilety do tego miasta są dwa razy droższe. W dzień zlotu podwójnie zarabiają parowozy, a w Dzień Bez Opóźnień każdy dostaje 1,5 raza więcej, o ile nie ma kraksy.
 
 ## Pory roku
 

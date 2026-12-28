@@ -13,7 +13,7 @@ Gry o kolei uczą cierpliwości, planowania i odpowiedzialności. Rogatki uczą,
 
 ## Jak postawić krowę na torach?
 
-1. Uzbieraj 80 zł.
+1. Uzbieraj {krowa}.
 2. Stań najdalej jakieś 7 pól od torów kolejowych. Gdzie indziej krowa nie stanie, bo ma swoje zasady.
 3. Postaw ją i odejdź, pogwizdując.
 
@@ -25,16 +25,16 @@ Pociąg, który w nią wjedzie, stoi 6 sekund, a ze zderzakiem z materaca 2,4. N
 
 Krowa ma trzy nerwy i trzeba zagrać na wszystkich:
 
-- trąbienie działa na jeden, a klakson z ciężarówki na dwa,
+- trąbienie działa na jeden, a trąba z ciężarówki na dwa,
 - krzyk z bliska na dwa,
 - celna śnieżka albo pomidor na jeden,
-- gaśnica za 85 zł na wszystkie trzy naraz.
+- gaśnica za {cena:przedmioty/gasnica} na wszystkie trzy naraz.
 
 Wystarczy więc krzyknąć i zatrąbić, a krowa schodzi, zanim skończysz się złościć. To samo działa na [gołębie w trakcie strajku](@wiki/pory-roku-i-wydarzenia), tylko że ich jest więcej.
 
 ## Śnieżki zimą, pomidory latem
 
-Rzuca się klawiszem F, na 9 pól i co 1,2 sekundy. Amunicja zależy od pory roku:
+Rzuca się klawiszem **F**, na {rzut-pol} pól i co {rzut-co} sekundy. Amunicja zależy od pory roku:
 
 | Kiedy             | Czym                           |
 | ----------------- | ------------------------------ |
@@ -42,20 +42,20 @@ Rzuca się klawiszem F, na 9 pól i co 1,2 sekundy. Amunicja zależy od pory rok
 | Lato i jesień     | pomidory                       |
 | Wiosna bez śniegu | niczym, pomidory dopiero rosną |
 
-Trafiona osoba przez 3 sekundy chodzi prawie dwa razy wolniej, a to dużo, jeśli właśnie biegła na pociąg. Potem ma 9 sekund spokoju. Tę samą osobę da się trafić najwyżej trzy razy na minutę, a z pociągu nie rzuca się wcale. Regulamin.
+Trafiona osoba przez {rzut-wolno} sekundy chodzi prawie dwa razy wolniej, a to dużo, jeśli właśnie biegła na pociąg. Potem ma {rzut-spokoj} sekund spokoju. Tę samą osobę da się trafić najwyżej trzy razy na minutę, a z pociągu nie rzuca się wcale. Regulamin.
 
-Celność zapisuje się w historii. 25 trafień daje tytuł Pewna Ręka, a 15 przyjętych na siebie Ruchomy Cel. Niektórzy zdobywają ten drugi niechcący, w jeden wieczór.
+Celność zapisuje się w historii. {tytul:sniezki} trafień daje tytuł Pewna Ręka, a {tytul:tarcza} przyjętych na siebie Ruchomy Cel. Niektórzy zdobywają ten drugi niechcący, w jeden wieczór.
 
 Rzut budzi też kierowcę, który drzemie pod [szlabanem](@wiki/przejazdy). To jedyne pouczenie drogowe, po którym zostaje plama.
 
 ## Gesty, czyli broń pokojowa
 
-Klawisz G otwiera koło z ośmioma: machanie, taniec, śmiech, płacz, siadanie, drzemka, salut i kibicowanie. Za pierwsze pomachanie jest cel wart 60 zł. Potem gesty liczą się tylko wtedy, gdy ktoś stoi do 12 pól od ciebie, a za 60 takich dostaje się tytuł Dusza Peronu.
+Klawisz **G** otwiera koło, a na nim {gestow} gestów: machanie, taniec, śmiech, płacz, siadanie, drzemka, salut i kibicowanie. Za pierwsze pomachanie jest cel wart {nagroda:gest}. Potem gesty liczą się tylko wtedy, gdy ktoś stoi do 12 pól od ciebie, a za {tytul:dusza} takich dostaje się tytuł Dusza Peronu.
 
 Śmianie się z kogoś, kto właśnie dostał pomidorem, nie jest miłe. Ale jest na kole.
 
 ## Zabawki na imprezę
 
-W sklepie z zabawkami leży tuba konfetti za 15 zł, bańki mydlane za 12 zł i rakieta „Hukowa” za 45 zł. Nie służą zupełnie do niczego. Kup dziesięć.
+W sklepie z zabawkami leży tuba konfetti za {cena:przedmioty/konfetti}, bańki mydlane za {cena:przedmioty/banki} i rakieta „Hukowa” za {cena:przedmioty/fajerwerk}. Nie służą zupełnie do niczego. Kup dziesięć.
 
 > Najlepszy psikus nic nie kosztuje. Załóż [miasto](@wiki/miasta-i-burmistrz), zostań burmistrzem i nazwij je na cześć najgorszej kraksy znajomego.
