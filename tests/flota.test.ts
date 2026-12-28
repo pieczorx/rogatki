@@ -2,12 +2,14 @@ import {describe, expect, it} from 'vitest'
 import {Terrain} from '../src/shared/worldgen.ts'
 import type {Shape} from '../src/client/render/kit.ts'
 import {STATKI_3D, statekModel, statekModelFar, statekParts, statekSeats, statekShape} from '../src/client/render/statki/index.ts'
+import {Store} from '../src/server/store.ts'
 import {shoreTrouble, waterNear} from '../src/shared/brzeg.ts'
 import {BUILDING_LIST, buildingType} from '../src/shared/catalog/buildings.ts'
 import {STATEK_LIST, statkiIn} from '../src/shared/catalog/statki.ts'
 import flota from '../src/shared/i18n/en/flota.ts'
 import type {Dict} from '../src/shared/i18n/tlumacz.ts'
 import {cellsOf} from '../src/shared/obrys.ts'
+import {TestGame} from './pomoc.ts'
 
 const triangles = (s: Shape): number => s.vertices / 3
 function bounds(s: Shape): {low: number[]; high: number[]} {
@@ -66,6 +68,14 @@ describe('katalog statków', () => {
     expect(STATEK_LIST.filter(s => !sold.has(s.id)).map(s => s.id)).toEqual([])
     expect(statkiIn('stocznia-mala')[0]!.id).toBe('tratwa')
     expect(statkiIn('dom')).toEqual([])
+    // Do każdej stoczni warto pójść po coś, czego nie ma w pozostałych, i da się to kupić niedługo po jej budowie
+    const yards = ['stocznia-mala', 'stocznia', 'stocznia-duza']
+    for (const id of yards) {
+      const other = new Set(yards.filter(y => y !== id).flatMap(y => statkiIn(y).map(s => s.id)))
+      const only = statkiIn(id).filter(s => !other.has(s.id))
+      expect(only.length, id).toBeGreaterThanOrEqual(10)
+      expect(only[0]!.level, id).toBeLessThanOrEqual(buildingType(id).level + 3)
+    }
   })
 })
 
@@ -142,6 +152,32 @@ describe('port', () => {
     expect(waterNear(buildingType('latarnia'), 9, 0, river)).toBe(false)
   })
 
+  it('na półce jest z czego wybierać, a cena idzie w parze z poziomem', () => {
+    const port = BUILDING_LIST.filter(b => b.shelf === 'port').sort((a, b) => a.price! - b.price!)
+    expect(port.length).toBeGreaterThanOrEqual(16)
+    expect(port[0]!.level).toBe(1)
+    for (let i = 1; i < port.length; i++) expect(port[i]!.level - port[i - 1]!.level, port[i]!.id).toBeGreaterThanOrEqual(-1)
+  })
+
+  it('każde molo da się postawić na prostym brzegu, a na każdą deskę da się dojść z lądu', () => {
+    for (const b of BUILDING_LIST.filter(b => b.shelf === 'port' && b.onWater)) {
+      expect(shoreTrouble(b, 5, 10 - b.size, 0, beach), b.id).toBeNull()
+      const boards = new Set(
+        cellsOf(b)
+          .filter(c => !c.solid)
+          .map(c => `${c.x},${c.y}`)
+      )
+      const reached = [...boards].filter(at => at.endsWith(`,${b.size - 1}`))
+      expect(reached.length, b.id).toBeGreaterThan(0)
+      for (const at of reached) {
+        boards.delete(at)
+        const [x, y] = at.split(',').map(Number) as [number, number]
+        for (const next of [`${x + 1},${y}`, `${x - 1},${y}`, `${x},${y + 1}`, `${x},${y - 1}`]) if (boards.delete(next)) reached.push(next)
+      }
+      expect([...boards], b.id).toEqual([])
+    }
+  })
+
   it('każdy budynek na wodzie ma deski, po których się chodzi, i woda albo brzeg pod sobą', () => {
     const port = BUILDING_LIST.filter(b => b.shelf === 'port')
     for (const b of port) {
@@ -154,6 +190,39 @@ describe('port', () => {
       ).toBe(true)
     }
   })
+})
+
+it('w prawdziwym świecie da się postawić pomost, molo i stocznię, a wszystko naraz się nie mieści', () => {
+  const g = new TestGame(new Store(':memory:'), 1)
+  const p = g.join('bosman')
+  Object.assign(p, {money: 1e8, level: 30, depot: {drewno: 999, stal: 999, szklo: 999}})
+  const {x: hx, y: hy} = g.world.towns.get(g.world.spawnTown!)!
+  /** Pierwsze miejsce w okolicy, które przyjmie serwer; brzegi szuka ta sama reguła, której używa podgląd */
+  const settle = (id: string): string | null => {
+    const type = buildingType(id)
+    const kind = (x: number, y: number): Terrain => g.world.kind(x, y)
+    for (let r = 4; r < 200; r += 2) {
+      for (let i = -r; i <= r; i += 2) {
+        for (const [x, y] of [
+          [hx + i, hy - r],
+          [hx + i, hy + r],
+          [hx - r, hy + i],
+          [hx + r, hy + i]
+        ] as [number, number][]) {
+          for (let turn = 0; turn < 4; turn++) {
+            if (type.onWater ? shoreTrouble(type, x, y, turn, kind) : !waterNear(type, x, y, kind)) continue
+            g.put(p, x, y)
+            const done = g.game.act(p.id, {t: 'budynek', type: id, x, y, turn})
+            if (!done.ok) continue
+            expect(g.refusal(p, {t: 'budynek', type: id, x, y, turn})).toBeTruthy()
+            return null
+          }
+        }
+      }
+    }
+    return id
+  }
+  for (const id of ['pomost', 'molo', 'marina-jachtowa', 'stocznia-mala', 'stocznia', 'latarnia-rozewie']) expect(settle(id), id).toBeNull()
 })
 
 it('port i statki mówią też po angielsku', () => {
