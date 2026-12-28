@@ -1,3 +1,4 @@
+import {planksAt} from '../shared/pomosty.ts'
 import type {SeaView} from '../shared/zegluga.ts'
 import {world} from './world.ts'
 
@@ -10,5 +11,5 @@ export const morze: SeaView = {
   blocked: (x, y) => world.blocked(x, y),
   bridgeInfo: (x, y) => world.bridgeInfo(x, y),
   biome: (x, y) => world.biome(x, y),
-  pier: (x, y) => world.roofed(x, y)
+  pier: (x, y) => planksAt(world, x + 0.5, y + 0.5)
 }

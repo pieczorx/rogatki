@@ -23,6 +23,7 @@ import {EYE_LEVEL, type Seat} from '../eyes.ts'
 import {pad} from '../input/pad.ts'
 import {morze} from '../morze.ts'
 import {sendAuto} from '../net.ts'
+import {reklama} from '../reklamy.ts'
 import {miaraOf, PULL, type Statki, turnTo} from '../render/statki.ts'
 import {act, serverNow, ster, ui} from '../state.ts'
 import {type Boat, world} from '../world.ts'
@@ -179,7 +180,7 @@ export class Sternik {
 
   /** Klawisze i gałka pada kręcą sterem, a kciuk na ekranie pokazuje, dokąd płynąć */
   #hands(move: Ruch, turned: number, type: StatekType): Ster {
-    if (ui.panel || ui.chatOpen || ui.hud || ui.phase !== 'gra') return {gas: 0, wheel: 0}
+    if (ui.panel || ui.chatOpen || ui.hud || reklama.trwa || ui.phase !== 'gra') return {gas: 0, wheel: 0}
     const mode = pad.ostatnieWejscie.wartosc
     const {stan} = pad
     if (mode === 'pad' && stan.polaczony) {

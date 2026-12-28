@@ -416,7 +416,10 @@ export class Statki {
       const id = w.info.statek
       if (id == null) continue
       const crew = this.#crews.get(id)
-      const helm = world.statki.get(id)?.info.helm === w.info.id
+      const b = world.statki.get(id)
+      const helm = b?.info.helm === w.info.id
+      // Kroków na pokładzie nikt nie wysyła, a bez nich świat uznałby załogę za zgubioną daleko za rufą
+      if (b) [w.tx, w.ty] = [b.tx, b.ty]
       if (!crew) this.#crews.set(id, [w.info.id])
       else if (helm) crew.unshift(w.info.id)
       else crew.push(w.info.id)

@@ -1,9 +1,10 @@
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {statekType, type StatekType} from '../../shared/catalog/statki.ts'
 import {yearAt} from '../../shared/climate.ts'
-import {chunkAt, clamp, distance, inWorld, type Point, tileKey} from '../../shared/geo.ts'
+import {chunkAt, clamp, distance, inWorld, type Point} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {farFrom, marginFor} from '../../shared/jazda.ts'
+import {planksAt} from '../../shared/pomosty.ts'
 import {WANDERLUST} from '../../shared/seasons.ts'
 import {skutek} from '../../shared/skutki.ts'
 import {windAt} from '../../shared/wiatr.ts'
@@ -84,7 +85,7 @@ const seaOf = (w: World): SeaView => ({
   blocked: (x, y) => w.blocked(x, y),
   bridgeInfo: (x, y) => w.bridgeInfo(x, y),
   biome: (x, y) => w.biome(x, y),
-  pier: (x, y) => w.roofed.has(tileKey(x, y))
+  pier: (x, y) => planksAt(w, x + 0.5, y + 0.5)
 })
 
 const armadas = new WeakMap<Game, Armada>()

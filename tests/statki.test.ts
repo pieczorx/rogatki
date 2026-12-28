@@ -1,4 +1,10 @@
-import {beforeAll, describe, expect, it} from 'vitest'
+import {Scene} from 'three'
+import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest'
+import {Sternik} from '../src/client/cechy/sternik.ts'
+import type {Puffs} from '../src/client/render/puffs.ts'
+import {Statki as Flotylla} from '../src/client/render/statki.ts'
+import {ui} from '../src/client/state.ts'
+import {world} from '../src/client/world.ts'
 import {armadaOf, berthAt, crewOn, docked, pool, railLink} from '../src/server/sim/statki.ts'
 import {shore} from '../src/server/sim/seasons.ts'
 import {Store} from '../src/server/store.ts'
@@ -40,6 +46,9 @@ import {
 import {Terrain} from '../src/shared/worldgen.ts'
 import {TestGame} from './pomoc.ts'
 
+// Reklamy czytają ciasteczka strony, a tutaj strony nie ma
+vi.mock('../src/client/reklamy.ts', () => ({reklama: {trwa: false}}))
+
 const plain: Omit<StatekType, 'id' | 'name'> = {
   group: 'motor',
   price: 1000,
@@ -74,6 +83,9 @@ beforeAll(() => {
   }
   for (const id of ['stocznia-mala', 'stocznia', 'stocznia-duza', 'pomost', 'molo', 'przystan']) fake(id, {})
 })
+
+const SUMMER = 1.5 * SEASON_MS
+const WINTER = 3.6 * SEASON_MS
 
 interface Setup {
   g: TestGame
@@ -112,6 +124,8 @@ const ANY = [Terrain.LAKE, Terrain.SEA, Terrain.OCEAN]
 
 function start(type = 'stocznia-mala', kinds: readonly Terrain[] = ANY): Setup {
   const g = new TestGame(new Store(':memory:'), 1)
+  // Świat testów budzi się na przednówku, a wtedy jeziora trzyma jeszcze lód
+  g.now += SUMMER
   const p = g.join('kapitan')
   p.level = 30
   const {land, water} = coast(g, {x: p.x, y: p.y}, kinds)
@@ -135,7 +149,8 @@ function helm(g: TestGame, p: Player, s: Statek, seconds: number, hands: (r: Kad
   const type = statekType(s.type)
   const {view} = armadaOf(g.game)
   g.run(seconds, () => {
-    const w = {wind: windAt(g.now), sail: s.sail, empty: s.fuel === 0, pace: 1, time: g.now, stroke: 1}
+    const {pace} = seaAt(view, type, r.x, r.y, g.now)
+    const w = {wind: windAt(g.now), sail: s.sail, empty: s.fuel === 0, pace, time: g.now, stroke: 1}
     for (let i = 0; i < 6; i++) sail(r, {gas: 0, wheel: 0, ...hands(r)}, type, view, w, 1 / 60)
     g.game.steer(p.id, r.x, r.y, r.angle, r.v)
   })
@@ -186,9 +201,6 @@ describe('wiatr i żagle', () => {
     expect(topAt(type, 1, 1.8, wind, false, 1)).toBeGreaterThan(topAt(type, 0, 1.8, wind, false, 1))
   })
 })
-
-const SUMMER = 1.5 * SEASON_MS
-const WINTER = 3.6 * SEASON_MS
 
 describe('kadłub', () => {
   const flat = (more: Partial<SeaView> = {}): SeaView => ({
@@ -293,6 +305,55 @@ describe('kadłub', () => {
   })
 })
 
+describe('długi rejs na ekranie', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    ui.me = null
+    ui.phase = 'start'
+  })
+
+  it('po trzystu polach statek, sternik i pasażer dalej są w świecie', () => {
+    const g = new TestGame(new Store(':memory:'), 1)
+    const [p, q] = [g.join('kapitan'), g.join('pasazer')]
+    const boat: Statek = {
+      id: 77,
+      type: 'motorowka',
+      name: 'Rejs',
+      color: '#fff',
+      owner: p.id,
+      x: 0.5,
+      y: 0.5,
+      angle: 0,
+      v: 0,
+      fuel: 1,
+      sail: 0,
+      helm: p.id
+    }
+    g.put(p, 0, 0)
+    g.put(q, 0, 0)
+    p.statek = q.statek = boat.id
+    world.reset(1)
+    vi.spyOn(world, 'kind').mockReturnValue(Terrain.SEA)
+    ui.me = g.game.meOf(p)
+    ui.phase = 'gra'
+    world.putPlayers([g.game.playerInfo(p), g.game.playerInfo(q)])
+    world.putStatki([g.game.statekInfo(boat)])
+    const self = {x: 0.5, y: 0.5, moving: false, run: false}
+    const boats = new Flotylla(new Scene(), {} as Puffs)
+    const helmsman = new Sternik(boats, self)
+    for (let i = 0; i < 2400 && self.x < 300; i++) {
+      helmsman.move(0.05, {x: 0, y: -1, run: false}, 0)
+      boats.tick(0.05)
+      world.center = chunkAt(self.x, self.y)
+      world.forgetFar()
+    }
+    expect(self.x).toBeGreaterThan(300)
+    expect(world.statki.get(boat.id)!.tx).toBeCloseTo(self.x)
+    expect(world.players.has(p.id)).toBe(true)
+    expect(world.players.has(q.id)).toBe(true)
+  })
+})
+
 describe('stocznia', () => {
   it('woduje kupiony statek na wolnej wodzie i zabiera pieniądze', () => {
     const s = start()
@@ -323,6 +384,7 @@ describe('stocznia', () => {
     s.g.do(s.p, ask('proba-surowce'))
     expect(s.p.depot.stal).toBe(2)
     s.yard.type = 'stocznia'
+    ;(statkiIn('stocznia') as StatekType[]).push(statekType('proba-morski'))
     if (!berthAt(s.g.game, s.yard, statekType('proba-morski'))) expect(s.g.refusal(s.p, ask('proba-morski'))).toMatch(/zwodować/)
     s.yard.type = 'stocznia-mala'
     s.g.put(s.p, s.yard.x + 30, s.yard.y)
