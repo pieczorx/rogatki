@@ -31,6 +31,7 @@ import type {Lamp} from './lamps.ts'
 import {levelOf} from './line.ts'
 import * as U from './models/miasto/ulica.ts'
 import {ASPHALT, HALF, lookOf} from './models/nawierzchnie.ts'
+import {murawa, zimno} from './paleta.ts'
 import {wysepkaNa} from './torowisko.ts'
 
 // Rysunek dróg szerszych niż zwykła ulica. Wszystko maluje się w układzie drogi: `o` to odległość od osi w prawo, a `t`
@@ -489,6 +490,10 @@ function srodek(b: Pedzel, r: Rysunek, mL: Miara, mR: Miara, szer: (t: number) =
   }
   const tor = p.srodek === 'torowisko'
   const up = tor ? 0.05 : WALK
+  const zielen = (color: string): string => {
+    const {x, y} = b.at((w(mL, 0.5) + w(mR, 0.5)) / 2, 0.5)
+    return murawa(color, Math.floor(x), Math.floor(y))
+  }
   // Krawężnik dookoła wyspy
   b.pas(mL, plus(mL, CURB), a, c, up + 0.004, STONE)
   b.pas(plus(mR, -CURB), mR, a, c, up + 0.004, STONE)
@@ -500,7 +505,7 @@ function srodek(b: Pedzel, r: Rysunek, mL: Miara, mR: Miara, szer: (t: number) =
     b.sciana(plus(mL, CURB), a, c, 0.012, up + 0.004, shade(STONE, 0.7), 1)
     b.sciana(plus(mR, -CURB), a, c, 0.012, up + 0.004, shade(STONE, 0.7), -1)
     s.look({season: 'trawa'})
-    b.pas(plus(mL, CURB), plus(mR, -CURB), a, c, 0.014, '#7da949')
+    b.pas(plus(mL, CURB), plus(mR, -CURB), a, c, 0.014, zielen('#7da949'))
     s.look({season: 'odsniezany'})
     // Jezdnia na końcu torowiska leży wyżej niż trawa, więc widać jej brzeg
     for (const [t, way] of [
@@ -511,19 +516,19 @@ function srodek(b: Pedzel, r: Rysunek, mL: Miara, mR: Miara, szer: (t: number) =
     return
   }
   s.look({season: 'trawa'})
-  b.pas(plus(mL, CURB), plus(mR, -CURB), a, c, up, GRASS)
+  b.pas(plus(mL, CURB), plus(mR, -CURB), a, c, up, zielen(GRASS))
   s.look({season: 'odsniezany'})
   if (!k.high || !r.prosta || r.chodniki?.length || szer(0.5) < 0.2) return
   const mid = (w(mL, 0.5) + w(mR, 0.5)) / 2
   if (rytm % 4 === 2 && r.konce.tyl.far && r.konce.przod.far) latarnia(b, mid, 0.5, 0, up, [-1, 1])
   else if (r.konce.tyl.far > 0 && r.konce.przod.far > 0) {
     const v = hash(seed, 5)
-    if (szer(0.5) > 0.36 && v % 3 === 0) b.postaw(U.grateTree(v >>> 4), mid, 0.5, 1, 0, up - 0.004, 0.95)
+    if (szer(0.5) > 0.36 && v % 3 === 0) b.postaw(drzewko(v >>> 4, b.at(mid, 0.5)), mid, 0.5, 1, 0, up - 0.004, 0.95)
     else if (v % 5 < 3)
       for (const t of [0.25, 0.75]) {
         const {x, y} = b.at(mid + (((v >>> 3) % 5) - 2) * 0.012, t)
         s.look({season: 'trawa', sway: 0.15, hue: (v + (t > 0.5 ? 7 : 0)) & 31})
-        s.ico(x, poziom(x, y) + up + 0.05, y, 0.07 + ((v >>> 6) % 4) * 0.008, ['#5f9a3f', '#6fa845', '#7fb24b'][(v >>> 9) % 3]!, {
+        s.ico(x, poziom(x, y) + up + 0.05, y, 0.07 + ((v >>> 6) % 4) * 0.008, zielen(['#5f9a3f', '#6fa845', '#7fb24b'][(v >>> 9) % 3]!), {
           squash: 0.85
         })
         s.look({season: 'odsniezany', sway: 0})
@@ -539,6 +544,9 @@ function latarnia(b: Pedzel, o: number, t: number, grand: 0 | 1, up: number, sid
     b.k.lamps.push({x, z: y, r: 2.1, color: '#ffb260', power: 1.5, ...(z && {y: z + 0.5})})
   }
 }
+
+/** Uliczne drzewko, które w tym miejscu miałoby szansę urosnąć */
+export const drzewko = (v: number, {x, y}: Point): Shape => (zimno(Math.floor(x), Math.floor(y)) ? U.grateSpruce(v) : U.grateTree(v))
 
 function chodnik(b: Pedzel, r: Rysunek, edge: Miara, side: 1 | -1, half: number): void {
   const {k} = b
@@ -582,7 +590,7 @@ function chodnik(b: Pedzel, r: Rysunek, edge: Miara, side: 1 | -1, half: number)
   const far = w(inner, 0.5) + side * Math.min(0.13, wide(0.5) * 0.55)
   const what = h % 100
   // Na szerokim chodniku rośnie szpaler, a na wąskim stoi to, co się zmieści
-  if (wide(0.5) > 0.3 && (rytm & 1) !== (side > 0 ? 0 : 1)) b.postaw(U.grateTree(v), far, 0.5, -side, 0, WALK)
+  if (wide(0.5) > 0.3 && (rytm & 1) !== (side > 0 ? 0 : 1)) b.postaw(drzewko(v, b.at(far, 0.5)), far, 0.5, -side, 0, WALK)
   else if (what < 12) b.postaw(U.benchAndBin(v), far, 0.22, -side, 0, WALK)
   else if (what < 22) b.postaw(U.planter(v), far, 0.22, -side, 0, WALK)
   else if (what < 28) b.postaw(U.adPillar(v), far, 0.78, -side, 0, WALK)

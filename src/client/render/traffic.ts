@@ -21,6 +21,11 @@ import {rysujKreske, ustepowanie} from './ustepowanie.ts'
 
 /** O tyle dalej w prawo stoi auto, które wpuściło tramwaj: jednym bokiem na chodniku */
 const KERB = 0.262
+interface Pas {
+  plyta: Plyta
+  odc: Odcinek
+}
+const mid: Miejsce = {x: 0, y: 0, z: 0, angle: 0}
 const NEAR = 36
 const FAR = 44
 const BRAKE = 2.6
@@ -424,7 +429,7 @@ export class Traffic {
 
   #populate(all: boolean): void {
     let want = 0
-    const near: {x: number; y: number; town: boolean}[] = []
+    const near: {x: number; y: number; town: boolean; na?: Pas}[] = []
     for (const c of world.chunks.values()) {
       const [dx, dy] = [(c.cx + 0.5) * CHUNK - this.#fx, (c.cy + 0.5) * CHUNK - this.#fy]
       if (Math.abs(dx) > NEAR + CHUNK / 2 || Math.abs(dy) > NEAR + CHUNK / 2) continue
@@ -436,6 +441,19 @@ export class Traffic {
         if (all || far > 17) near.push({...p, town: town !== undefined})
       }
     }
+    // Na węźle nie ma prostych pól, a jeździ po nim więcej aut niż gdziekolwiek
+    for (const w of world.spis.wokol(this.#fx - NEAR, this.#fy - NEAR, this.#fx + NEAR, this.#fy + NEAR)) {
+      const plyta = world.spis.plyta(w)
+      for (const odc of plyta.odcinki) {
+        const {long} = odc.linia
+        if (long < 2 || odc.krzyz) continue
+        const {x, y} = naLinii(odc.linia, long / 2, mid)
+        const far = Math.hypot(x - this.#fx, y - this.#fy)
+        if (far > NEAR) continue
+        want += long * 0.08
+        if (all || far > 17) near.push({x: Math.floor(x), y: Math.floor(y), town: false, na: {plyta, odc}})
+      }
+    }
     // Nocą na ulicach jest luźniej
     this.#target = Math.min(detail.high ? 130 : 40, Math.round(want * (1 - env.night.value * 0.25)))
     if (!near.length) return
@@ -443,14 +461,14 @@ export class Traffic {
     const tries = all ? this.#target * 2 : 3
     for (let i = 0; i < tries && this.#cars.length < this.#target; i++) {
       const p = near[Math.floor(Math.random() * near.length)]!
-      this.#spawn(p.x, p.y, p.town, all)
+      this.#spawn(p.x, p.y, p.town, all, p.na)
     }
   }
 
-  #spawn(x: number, y: number, town: boolean, instant: boolean): void {
-    const plyta = world.mapa.ziemia(x, y)
+  #spawn(x: number, y: number, town: boolean, instant: boolean, na?: Pas): void {
+    const plyta = na?.plyta ?? world.mapa.ziemia(x, y)
     const list = plyta?.odcinki.filter(o => o.skret === 0) ?? []
-    const odc = list[Math.floor(Math.random() * list.length)]
+    const odc = na?.odc ?? list[Math.floor(Math.random() * list.length)]
     if (!plyta || !odc || ustepowanie.zajete(x, y)) return
     const people = world.townAt(x, y)?.population ?? 0
     const kinds = town && people >= 400 ? CITY : VILLAGE
