@@ -19,7 +19,7 @@ import {
   refusal,
   type Zakup
 } from '../zakupy.ts'
-import {Hamulec, skad} from './hamulec.ts'
+import {Hamulec, skad, skrotMiejsca} from './hamulec.ts'
 import {body, json, type Prosba, type Trasa} from './index.ts'
 
 /** Na wspólnym koncie Stripe bywają też inne sklepy właściciela; ich zdarzenia nas nie obchodzą */
@@ -62,25 +62,25 @@ async function buy(ask: Prosba): Promise<true> {
   // Bez tej zgody po zapłacie zostawałoby 14 dni na zwrot rzeczy, której nie da się oddać
   if (agree !== true) return no(ask, 400, 'Zaznacz zgodę, bez niej nie możemy nic sprzedać')
   if (owns(g, p.id, product, ref)) return no(ask, 409, 'To już jest kupione')
-  const why = refusal(g, p, product, ref)
+  const from = skrotMiejsca(req)
+  const why = refusal(g, p, product, ref, from)
   if (why) return no(ask, 409, why)
   if (buying.has(p.id)) return no(ask, 429, 'Kasa już liczy, chwila')
   buying.add(p.id)
   try {
     const now = Date.now()
-    const open = [...g.world.zakupy.values()].filter(
-      z => z.status === 'czeka' && z.player === p.id && z.product === product && z.ref === ref && z.url && z.until! > now
-    )
+    const open = [...g.world.zakupy.values()].filter(z => z.status === 'czeka' && z.player === p.id && z.product === product && z.session)
     // Drugi raz ta sama strona płatności: jedną sesję da się zapłacić tylko raz
-    const same = open.find(z => z.currency === currency && z.until! > now + SPARE_MS)
+    const same = open.find(z => z.ref === ref && z.currency === currency && z.url && z.until! > now + SPARE_MS)
     if (same) {
       json(res, 200, {url: same.url, nr: same.nr})
       return true
     }
     if (!perPlace.bierz(skad(req)) || !perPlayer.bierz(String(p.id))) return no(ask, 429, 'Za dużo prób naraz. Spróbuj za godzinę.')
-    // Gdy to się nie uda, druga wpłata i tak wróci sama
-    await Promise.allSettled(open.map(z => stripe(`checkout/sessions/${z.session}/expire`)))
+    // Najwyżej jedna otwarta kasa na osobę: inaczej dałoby się zapłacić za kilka rzeczy, z których wolno mieć jedną
+    for (const z of open) if (!(await closed(g, z))) return no(ask, 409, 'Poprzednia wpłata jest jeszcze w drodze. Daj jej chwilę.')
     const made = await session(p, product, ref, currency, lang)
+    if (typeof made === 'string') return no(ask, 409, made)
     g.world.save()
     json(res, 200, {url: made.url, nr: made.nr})
   } catch (error) {
@@ -91,11 +91,17 @@ async function buy(ask: Prosba): Promise<true> {
   }
   return true
 
-  async function session(who: Player, what: Produkt, about: string | undefined, money: Zakup['currency'], tongue: LangId): Promise<Zakup> {
+  async function session(
+    who: Player,
+    what: Produkt,
+    about: string | undefined,
+    money: Zakup['currency'],
+    tongue: LangId
+  ): Promise<Zakup | string> {
     const nr = randomUUID()
     const amount = CENY[what][money]
     const until = Date.now() + OPEN_MS
-    const [name, description] = RACHUNEK[tongue][what]
+    const [name, description, agreed] = RACHUNEK[tongue][what]
     const back = `${ORIGIN}${addressOf('gra', tongue)}?kasa=`
     // Te same dane przy sesji i przy płatności, bo zwroty przychodzą już bez numeru sesji
     const meta = {gra: OURS, nr, gracz: who.id, produkt: what, ref: about}
@@ -114,7 +120,7 @@ async function buy(ask: Prosba): Promise<true> {
         'line_items[0][price_data][product_data][description]': description,
         ...tagged('metadata'),
         ...tagged('payment_intent_data[metadata]'),
-        'payment_intent_data[description]': `${name}. ${RACHUNEK[tongue].agreed}`,
+        'payment_intent_data[description]': `${name}. ${agreed}`,
         // Walutę wybrało się u nas, a przeliczona kwota nie zgadzałaby się z ceną
         'adaptive_pricing[enabled]': false,
         expires_at: Math.floor(until / 1000),
@@ -126,6 +132,9 @@ async function buy(ask: Prosba): Promise<true> {
     const id = napis(made.id)
     const url = napis(made.url)
     if (!id || !url) throw new Error('Stripe nie oddał adresu płatności')
+    // Zanim Stripe odpowiedział, ktoś mógł zająć ostatnie miejsce. Adresu tej strony nikt już nie pozna.
+    const late = refusal(g, who, what, about, from)
+    if (late) return late
     return addPurchase(g, {
       nr,
       session: id,
@@ -137,9 +146,19 @@ async function buy(ask: Prosba): Promise<true> {
       status: 'czeka',
       at: Date.now(),
       url,
-      until
+      until,
+      from
     })
   }
+}
+
+/** Zamyka stronę płatności, której już nikt nie zapłaci. False znaczy, że ktoś zdążył. */
+async function closed(g: Game, z: Zakup): Promise<boolean> {
+  const path = `checkout/sessions/${z.session}`
+  const {status} = await stripe(`${path}/expire`).catch(() => stripe(path, null))
+  if (status !== 'expired') return false
+  forgotten(g, z)
+  return true
 }
 
 /** Po powrocie z kasy gra pyta, czy pieniądze już doszły. Adres powrotu sam niczego nie daje. */

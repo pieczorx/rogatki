@@ -17,6 +17,7 @@ import {
 import {hourAt} from '../../shared/climate.ts'
 import {clamp, smooth} from '../../shared/geo.ts'
 import {chance, sequence} from '../../shared/random.ts'
+import {silaOf} from '../../shared/skutki.ts'
 import {HighClouds} from './clouds.ts'
 import type {Frame} from './diorama.ts'
 import {env} from './env.ts'
@@ -25,7 +26,7 @@ import {rain} from './water.ts'
 import {world} from '../world.ts'
 
 /** Co leci z nieba. Każda drobina jest kopią liczoną w całości na karcie: procesor zmienia tylko kilka liczb na klatkę. */
-type Kind = 'krople' | 'plusk' | 'platki' | 'liscie' | 'kwiecie' | 'puch' | 'mgla' | 'swietliki'
+type Kind = 'krople' | 'plusk' | 'platki' | 'liscie' | 'kwiecie' | 'puch' | 'mgla' | 'swietliki' | 'piach' | 'tuman' | 'opar'
 
 const HEAD = /* glsl */ `
 #include <common>
@@ -63,12 +64,22 @@ const TAIL = /* glsl */ `
   #include <fog_vertex>
 }
 `
-/** Jak z drobiny zrobić bryłę: smuga wzdłuż lotu, płatek zwrócony do oka albo koziołkujący liść */
-const SHAPES: Record<Kind, string> = {
-  krople: /* glsl */ `
+const STREAK = /* glsl */ `
     vec3 way = normalize(uDrift + vec3(0.0001));
     vec3 across = normalize(cross(way, toCam));
-    at = p - way * position.y * uLong * (0.7 + seed.w * 0.6) + across * position.x * max(0.006, far * 0.0011) * uSize;`,
+    at = p - way * position.y * uLong * (0.7 + seed.w * 0.6) + across * position.x * max(0.006, far * 0.0011) * uSize;`
+/** Kłąb pyłu albo mgły: miękka plama zwrócona do oka, rozciągnięta z wiatrem */
+const CLOUD = /* glsl */ `
+    vec2 q = position.xy * max(2.0 + seed.x * 3.0, far * 0.09) * uSize;
+    at = p + side * q.x * 1.7 + up * q.y;
+    // Z góry kłęby nakładają się na siebie, a gracz ma nadal widzieć, gdzie stoi
+    vFade *= smoothstep(1.0, 5.0, far) * (0.6 + 0.4 * sin(uTime * 0.8 + seed.z * 30.0)) * (1.0 - 0.8 * smoothstep(0.4, 0.75, toCam.y / far));`
+/** Jak z drobiny zrobić bryłę: smuga wzdłuż lotu, płatek zwrócony do oka albo koziołkujący liść */
+const SHAPES: Record<Kind, string> = {
+  krople: STREAK,
+  piach: STREAK,
+  tuman: CLOUD,
+  opar: CLOUD,
   plusk: /* glsl */ `
     float beat = fract(uTime * 1.9 + seed.y * 9.0);
     p.y = uMid.y;
@@ -112,6 +123,9 @@ const SHAPES: Record<Kind, string> = {
 }
 const COLORS: Record<Kind, string> = {
   krople: `c = mix(uSkyLow, vec3(1.0), 0.45) * 1.05; a = 0.34 * (1.0 - vAt.y * 0.75);`,
+  piach: `c = mix(vec3(0.5, 0.28, 0.1), vec3(1.0, 0.9, 0.68), step(0.45, vSeed.x)); a = 0.75 * (1.0 - vAt.y * 0.75);`,
+  tuman: `float soft = max(0.0, 1.0 - dot(vAt, vAt)); c = mix(vec3(0.62, 0.36, 0.13), vec3(0.86, 0.6, 0.3), vSeed.y); a = soft * soft * 0.6;`,
+  opar: `float soft = max(0.0, 1.0 - dot(vAt, vAt)); c = mix(uSkyLow, vec3(1.0), 0.35 + vSeed.y * 0.3); a = soft * soft * 0.55;`,
   plusk: `c = mix(uSkyLow, vec3(1.0), 0.6); a = 0.55;`,
   platki: `c = mix(uSkyLow, vec3(1.0), 0.75) * 1.1; a = 0.95;`,
   liscie: `c = seedColor(vSeed.x) * shade; a = 1.0;`,
@@ -188,8 +202,13 @@ const fan = (n: number, star = 1): number[] => {
   return out
 }
 const LEAF = [-1, 0, 0, 0, 0.55, 0.16, 1, 0, 0, -1, 0, 0, 1, 0, 0, 0, -0.55, 0.16]
+const DROP = [-1, 0, 0, 1, 0, 0, 0, 1, 0]
+const SHEET = [-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0]
 const MESHES: Record<Kind, readonly number[]> = {
-  krople: [-1, 0, 0, 1, 0, 0, 0, 1, 0],
+  krople: DROP,
+  piach: DROP,
+  tuman: SHEET,
+  opar: SHEET,
   // Korona z trzech ząbków
   plusk: [0, 1, 2.093].flatMap((_, i) => {
     const [a, b] = [i * 2.094, i * 2.094 + 1.5]
@@ -200,9 +219,21 @@ const MESHES: Record<Kind, readonly number[]> = {
   kwiecie: LEAF,
   puch: fan(5),
   swietliki: fan(8),
-  mgla: [-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0]
+  mgla: SHEET
 }
-const MOST: Record<Kind, number> = {krople: 2600, plusk: 700, platki: 4200, liscie: 300, kwiecie: 260, puch: 130, mgla: 60, swietliki: 150}
+const MOST: Record<Kind, number> = {
+  krople: 2600,
+  plusk: 700,
+  platki: 4200,
+  liscie: 300,
+  kwiecie: 260,
+  puch: 130,
+  mgla: 60,
+  swietliki: 150,
+  piach: 1500,
+  tuman: 110,
+  opar: 110
+}
 
 class Swarm {
   readonly mesh: Mesh<InstancedBufferGeometry, ShaderMaterial>
@@ -381,6 +412,14 @@ export class Skyfall {
       wz * (0.5 + gale * 8),
       1 + w.snowfall * 0.25
     )
+    // Burza piaskowa leci poziomo i zasłania widok kłębami, także z góry
+    const sand = silaOf('piasek', world.biome(Math.floor(f.x), Math.floor(f.y)), f.time)
+    this.#run('piach', f, sand * 0.9, mid, box, wx * (5 + blow * 8), -0.4, wz * (5 + blow * 8), 1.5, 1.1)
+    this.#run('tuman', f, sand, mid, box, wx * (2 + blow * 3), 0, wz * (2 + blow * 3), inside ? 0.8 : 1.2)
+    // Pionowe płaty mgły giną widziane z góry, więc tam idą kłęby
+    const mist = inside ? 0 : smooth(0.4, 0.95, w.fog) * (1 - sand) * (1 - w.snowfall)
+    this.#run('opar', f, mist, mid, box, wx * (0.3 + blow), 0, wz * (0.3 + blow), 1.2)
+
     const fallen = smooth(0.25, 0.9, year.autumn) * (1 - year.snow) * (1 - year.bare * 0.6) * calm
     this.#run('liscie', f, fallen * (0.35 + blow * 0.65), mid, box, wx * (0.5 + blow * 3), -0.75, wz * (0.5 + blow * 3))
     this.#run('kwiecie', f, smooth(0.5, 1, year.bloom) * calm * 0.8, mid, box, wx * (0.4 + blow * 1.6), -0.42, wz * (0.4 + blow * 1.6))

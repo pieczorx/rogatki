@@ -637,6 +637,9 @@ vSpot = spot.xyz;
 
 const FRAGMENT_HEAD = /* glsl */ `
 uniform float uNight, uLate, uWet;
+#ifdef SIEC
+  uniform float uBrak, uTime;
+#endif
 uniform vec3 uSkyTop, uSkyLow;
 uniform sampler2D uGlowMap;
 uniform vec4 uGlowRect;
@@ -648,6 +651,14 @@ varying float vUp;
 
 const FRAGMENT_GLOW = /* glsl */ `
 float lamp = vFx.x * 255.0;
+#ifdef SIEC
+  if (uBrak > 0.5 && (lamp < 127.5 || vHue < 0.98)) {
+    // W co piątym oknie ktoś znalazł świeczkę; neon nie znalazł niczego
+    float candle = lamp < 127.5 ? step(0.8, fract(vHue * 5.7)) * lamp / 127.0 : 0.0;
+    totalEmissiveRadiance += vec3(1.0, 0.45, 0.04) * candle * uNight * (0.85 + 0.2 * sin(uTime * 9.0 + vHue * 60.0));
+    lamp = 0.0;
+  }
+#endif
 if (lamp > 127.5) {
   totalEmissiveRadiance += diffuseColor.rgb * ((lamp - 128.0) / 127.0) * mix(0.55, 3.2, uNight);
 } else if (lamp > 0.5) {
@@ -690,6 +701,7 @@ export function dress(material: MeshStandardMaterial): MeshStandardMaterial {
       uWind: env.wind,
       uNight: env.night,
       uLate: env.late,
+      uBrak: env.brak,
       uWet: env.wet,
       uSkyTop: env.skyTop,
       uSkyLow: env.skyLow,
@@ -730,3 +742,10 @@ export function worldMaterial(options: {doubleSide?: boolean; transparent?: bool
 }
 
 export const WORLD = worldMaterial()
+
+/**
+ * To samo dla rzeczy podłączonych do gniazdka: ulic, domów i stacji. Gdy burza zabierze prąd, ich okna i neony gasną.
+ * Świeci dalej to, co ma `hue: 31`, na przykład ognisko, oraz wszystko z `WORLD`: auta, sygnalizatory i ludzie.
+ */
+export const SIEC = worldMaterial()
+SIEC.defines = {...SIEC.defines, SIEC: ''}

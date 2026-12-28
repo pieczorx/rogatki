@@ -125,6 +125,8 @@ export class Finds {
     const size = new Vector3()
     const counts = new Map<FindId, number>()
     const dark = env.night.value
+    // W świetle latarki UV znaleziska świecą na pół ekranu
+    const uv = (ui.me?.items['latarka-uv'] ?? 0) > 0
     // Z góry rzeczy są większe niż naprawdę, a z oczu walizka nie może być wielkości postaci
     const real = 1.05 - f.stage.inside * 0.42
     let n = 0
@@ -163,7 +165,8 @@ export class Finds {
           size.setScalar((1 + Math.sin(t * 2.2 + phase) * 0.12) * real)
         )
       )
-      if (dark > 0.15) lamps.flash({x, z: y, r: 1.7, color: LIGHT[findOf(s.find).group], power: 0.75})
+      if (dark > 0.15)
+        lamps.flash({x, z: y, r: uv ? 3.2 : 1.7, color: uv ? '#a86bff' : LIGHT[findOf(s.find).group], power: uv ? 2.2 : 0.75})
     }
     for (let i = this.#popped.length - 1; i >= 0; i--) {
       const p = this.#popped[i]!

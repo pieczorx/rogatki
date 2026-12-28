@@ -32,7 +32,7 @@ const kasa = computed(() => ui.me?.money ?? 0)
 const wolno = (o: OzdobaType): boolean => (o.level ?? 1) <= poziom.value && o.price <= kasa.value
 /** Nośniki na własną grafikę kupuje się w kasie, więc mają inną cenę i najpierw pytają o grafikę */
 const naPolce = (o: OzdobaType): boolean => !o.image || uslugi.banery
-const cenaBanera = kwotaTekstem(CENY.baner[mojaWaluta()], mojaWaluta(), locale())
+const cenaBanera = tr('{cena} za miesiąc', {cena: kwotaTekstem(CENY.baner[mojaWaluta()], mojaWaluta(), locale())})
 const cena = (o: OzdobaType): string => (o.image ? cenaBanera : kwota(o.price))
 
 const poKolei = OZDOBA_LIST.toSorted((a, b) => +!!a.image - +!!b.image || (a.level ?? 1) - (b.level ?? 1) || a.price - b.price)

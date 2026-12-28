@@ -13,12 +13,15 @@ A railway needs three things: two villages, some track between them and somebody
 
 ## How to do it
 
-1. Walk to the next village and look around. They are usually 40 to 60 tiles apart, and a dirt road tends to lead there.
-2. Take the track tool (key **1**). Click the start by the first village, then the end by the second. The game finds the cheapest route and shows the price before you pay.
-3. Take the station tool (key **2**) and put one on a straight piece of track in each village. A station costs 90 zł.
-4. When the second station stands, a [handcar](@baza/pociagi/drezyna) turns up on the track. Free, four seats, 50 km/h, powered by you.
-5. Walk up to it, press **E**, wait for passengers and set off with **W**.
-6. Brake with **S** early enough to stop at the other platform. People get off, money arrives.
+1. Follow the yellow arrow. The game has already picked two spots, one by your village and one by the neighbours, and the goal card shows the price of both stops and the track.
+2. Press **E** at the first marker. A stop costs 90 zł, plus three tiles of rails and the land.
+3. Walk to the second one and do the same. The council then covers three quarters of the track, up to 1,500 zł.
+4. Come back along the arrows on the ground and lay track with the same key, as much at a time as you can afford.
+5. With the last rail a [handcar](@baza/pociagi/drezyna) turns up. Free, four seats, 50 km/h, powered by you.
+6. Walk up to it, press **E**, wait for passengers and set off with **W**.
+7. Brake with **S** early enough to stop at the other platform. People get off, money arrives.
+
+It is a hint, not an order. If you prefer another spot, take the station tool (key **2**) and the track tool (key **1**), and the arrow will adapt.
 
 ## What the first line really costs
 
@@ -30,13 +33,14 @@ Rails are 10 zł a tile on flat ground, 14 zł in a forest and 22 zł on a hill.
 | 11 or 12 plots    | about 850 zł |
 | 2 stations        | 180 zł       |
 
-The good news: the goals for the first track, the two stations and the first eight passengers give 800 zł back. The better news: the land stays yours, and you can build on it.
+The good news: the council pays back three quarters of the track and its land, and the goals from the first stop to the eighth passenger add 770 zł. The better news: the land stays yours, and you can build on it.
 
 > Roads, water and rock belong to nobody, so you pay nothing for the land there. But track may only cross a road, straight on. It cannot run along it. Trams can, see [trams](@wiki/tramwaje).
 
 ## Mistakes everybody makes once
 
-- **The station is too far from the houses.** It serves a village only within 5 tiles of its edge. Further out it is a very nice bench.
+- **The station is too far from the houses.** People will walk 12 tiles at most. Further out it is a very nice bench.
+- **Both stations are in one village.** Nobody takes a train round the corner.
 - **The station is on a bend.** A platform needs a straight tile, with a free tile next to it.
 - **There is only one station.** Passengers do not come out for a walk. They appear once the track joins their village to another one.
 - **The track goes through the middle of the village.** Plots by the square cost up to five times as much. Go round the edge.

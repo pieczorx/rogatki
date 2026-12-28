@@ -33,6 +33,8 @@ export interface Lamp {
   angle?: number
   /** Pół kąta stożka w radianach, domyślnie 0.5 */
   cone?: number
+  /** Nie wisi na słupie energetycznym: świeca, ognisko, agregat. Świeci, gdy burza zabierze prąd. */
+  own?: boolean
   /** Wysokość żarówki nad poziomem zera; bez niej kawałek nad gruntem. Światło gaśnie, im dalej od niej w pionie. */
   y?: number
   /** Średnica poświaty wokół żarówki; bez niej widać tylko plamę na ziemi */
@@ -164,7 +166,7 @@ class Lamps {
       this.#tone.setXYZW(n++, c.r * l.power, c.g * l.power, c.b * l.power, l.angle ?? 0)
     }
     for (const l of this.#moving) add(l)
-    for (const list of this.#fixed.values()) for (const l of list) add(l)
+    for (const list of this.#fixed.values()) for (const l of list) if (l.own || !env.brak.value) add(l)
     this.#moving.length = 0
     this.#geometry.instanceCount = n
     this.#place.needsUpdate = this.#tone.needsUpdate = this.#height.needsUpdate = true

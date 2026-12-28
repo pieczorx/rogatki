@@ -3,7 +3,7 @@ import {dirsOf, DX, DY} from '../../shared/geo.ts'
 import {odsniezone} from '../../shared/jazda.ts'
 import {hash} from '../../shared/random.ts'
 import {type Podloze, silaOf} from '../../shared/skutki.ts'
-import {isWater} from '../../shared/worldgen.ts'
+import {isWater, Terrain} from '../../shared/worldgen.ts'
 import {world} from '../world.ts'
 import {Shape, type Vec, WORLD} from './kit.ts'
 import {levelAt, levelOf} from './line.ts'
@@ -102,11 +102,11 @@ export class Slady {
   readonly #last = new WeakMap<object, {x: number; y: number; left: boolean}>()
 
   constructor(scene: Scene) {
-    this.#mesh = pool(
-      scene,
-      new Shape().look({season: 'czysty'}).quad([-0.5, 0, 0.5], [0.5, 0, 0.5], [0.5, 0, -0.5], [-0.5, 0, -0.5], '#ffffff'),
-      MARKS
-    )
+    // Ścięte końce: z bliska but jest butem, a nie deską, a ślady kół i tak zachodzą na siebie
+    const s = new Shape().look({season: 'czysty'})
+    s.quad([-0.3, 0, 0.5], [0.3, 0, 0.5], [0.3, 0, -0.5], [-0.3, 0, -0.5], '#ffffff')
+    for (const k of [-1, 1]) s.quad([k * 0.3, 0, k * 0.5], [k * 0.5, 0, k * 0.2], [k * 0.5, 0, k * -0.2], [k * 0.3, 0, k * -0.5], '#ffffff')
+    this.#mesh = pool(scene, s, MARKS)
     this.#mesh.setColorAt(0, tone.set('#ffffff'))
     this.#mesh.count = MARKS
     m.makeScale(0, 0, 0)
@@ -149,7 +149,7 @@ export class Slady {
     const h = world.road(floor(x), floor(y)) ? levelOf(floor(x), floor(y)) + ASPHALT + 0.02 : world.ground(x, y)
     const put = (side: number, long: number, wide: number): void =>
       this.#mark(x - sin(angle) * side, y + cos(angle) * side, angle, long, wide, h, kind)
-    if (how === 'buty') put(l.left ? 0.045 : -0.045, 0.085, 0.045)
+    if (how === 'buty') put(l.left ? 0.034 : -0.034, 0.075, 0.036)
     else if (how === 'kolo') put(0, 0.2, 0.025)
     else for (const side of [-0.06, 0.06]) put(side, 0.2, 0.025)
   }
@@ -167,7 +167,10 @@ export class Slady {
       size.set(long, 1, wide)
     )
     this.#mesh.setMatrixAt(i, m)
-    this.#mesh.setColorAt(i, tone.set(kind === 'snieg' ? '#a9b9cc' : '#5b4128'))
+    this.#mesh.setColorAt(
+      i,
+      tone.set(kind === 'snieg' ? '#a9b9cc' : world.kind(floor(x), floor(y)) === Terrain.BEACH ? '#a3834f' : '#5b4128')
+    )
     this.#age[i] = 0
     this.#mesh.instanceMatrix.needsUpdate = true
     this.#mesh.instanceColor!.needsUpdate = true

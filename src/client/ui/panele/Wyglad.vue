@@ -172,6 +172,15 @@ label {
   font-size: 23px;
 }
 
+/* Lustro zabiera dużo miejsca, a pod nim ma się zmieścić choć dwa rzędy wieszaków */
+.ciasno .arkusz.wyglad {
+  max-height: 86dvh;
+}
+
+.lezy .arkusz.wyglad {
+  max-height: none;
+}
+
 .ciasno .podglad {
   width: 136px;
   height: 164px;

@@ -1,4 +1,4 @@
-import {type GearId, GEARS} from './characters.ts'
+import {type GearId, gearPace, GEARS} from './characters.ts'
 import {bit, type Dir, dirTo, DX, DY, hasDir, isDiagonal, opposite, type Point, SIDES, tileKey, turn} from './geo.ts'
 import {isWater, type Terrain} from './worldgen.ts'
 import {plotAt} from './ziemia.ts'
@@ -217,7 +217,7 @@ export function footMask(view: Paths, x: number, y: number): number {
 export const plazaAt = (view: Paths, x: number, y: number, d: Dir): boolean =>
   merges(view, x, y, d) && merges(view, x, y, turn(d, 1)) && merges(view, x, y, turn(d, -1))
 
-/** Pojazdy, które wolno wziąć na chodnik i które coś z niego mają. Motorom, sankom i traktorkowi wszystko jedno. */
+/** Pojazdy na małych kółkach: na chodniku zyskują tyle co buty. Reszta jedzie tam tak, jak po trawie. */
 const LEKKIE: ReadonlySet<GearId> = new Set([
   'rolki',
   'deskorolka',
@@ -232,13 +232,16 @@ const LEKKIE: ReadonlySet<GearId> = new Set([
   'kolarka'
 ])
 
-/** Ile razy szybciej się tędy idzie albo jedzie na małych kółkach. Mnoży `gearPace`, który chodnik liczy jak pole. */
+/** Ile razy szybciej się tędy idzie albo jedzie. Mnoży `gearPace`, który chodnik liczy jak najgorszą drogę. */
 export function strideAt(view: Paths, x: number, y: number, gear: GearId | null | undefined): number {
   if (!view.road(x, y)) return 1
-  const {krok = 1, kolka} = roadType(view.surface(x, y))
+  const {foot, krok = 1, kolka} = roadType(view.surface(x, y))
   if (!gear) return krok
-  if (!LEKKIE.has(gear)) return 1
-  return kolka ? (kolka * GEARS[gear].speed) / GEARS[gear].field : krok
+  if (!foot) return 1
+  const base = gearPace(gear, {road: true, grip: 0})
+  // Nawet motor na deptaku nie może przegrać z butami
+  if (!LEKKIE.has(gear)) return Math.max(1, (1.05 * krok) / base)
+  return kolka ? (kolka * GEARS[gear].speed) / base : krok
 }
 
 /** Czyja jest ziemia pod drogą, a na wodzie: czyj jest most. 0 = gminy. */

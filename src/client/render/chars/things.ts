@@ -57,6 +57,22 @@ export interface Turn {
   tall?: number
 }
 
+/** Macierz ruchomej części względem całej rzeczy */
+function turned(p: P3, q: Turn | undefined): void {
+  const s = q?.size ?? 1
+  matrix(local, 0, p[0], p[1] + (q?.up ?? 0) / 100, p[2], q?.x ?? 0, q?.y ?? 0, q?.z ?? 0, s, s * (q?.tall ?? 1), s)
+}
+
+/** Gdzie jest teraz punkt części `part`, gdy ta się obróci; wszystko w setnych pola */
+export function pointAt(t: Thing, part: number, turns: readonly Turn[], [x, y, z]: P3): P3 {
+  if (!part) return [x, y, z]
+  const p = t.pivot[part]!
+  turned(p, turns[part - 1])
+  const [a, b, c] = [x - p[0] * 100, y - p[1] * 100, z - p[2] * 100]
+  const at = (r: number): number => local[r]! * a + local[r + 1]! * b + local[r + 2]! * c + local[r + 3]! * 100
+  return [at(0), at(4), at(8)]
+}
+
 /** Ustawia rzecz w świecie; `turns[i]` rusza częścią i + 1 */
 export function put(cast: Cast, t: Thing, place: Place, turns: readonly Turn[] = []): void {
   const at = cast.put(t.model)
@@ -65,9 +81,7 @@ export function put(cast: Cast, t: Thing, place: Place, turns: readonly Turn[] =
   data.set(frame, at)
   for (let i = 1; i < t.pivot.length; i++) {
     const p = t.pivot[i]!
-    const q = turns[i - 1]
-    const s = q?.size ?? 1
-    matrix(local, 0, p[0], p[1] + (q?.up ?? 0) / 100, p[2], q?.x ?? 0, q?.y ?? 0, q?.z ?? 0, s, s * (q?.tall ?? 1), s)
+    turned(p, turns[i - 1])
     multiply(world, 0, frame, 0, local, 0)
     for (let r = 0; r < 12; r += 4) world[r + 3]! -= world[r]! * p[0] + world[r + 1]! * p[1] + world[r + 2]! * p[2]
     data.set(world, at + i * 12)

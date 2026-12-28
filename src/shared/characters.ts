@@ -171,10 +171,10 @@ export const GEARS = gears({
 })
 export type GearId = keyof typeof GEARS
 
-/** Pełną prędkość pojazd ma na asfalcie, a im gorsza droga, tym bliżej mu do jazdy polem; `grip` jak w drogi.ts */
+/** Pełną prędkość pojazd ma na asfalcie, a im gorsza droga, tym bliżej mu do jazdy polem; `grip` jak w drogi.ts. Na każdej drodze wygrywa z butami. */
 export const gearPace = (id: GearId, {road, grip}: {road: boolean; grip: number}): number => {
   const {speed, field} = GEARS[id]
-  return road ? field + (speed - field) * Math.max(0, Math.min(1, (grip - 0.2) / 0.6)) : field
+  return road ? Math.max(1.05, field + (speed - field) * Math.max(0, Math.min(1, (grip - 0.2) / 0.6))) : field
 }
 
 /** Co postać trzyma w łapie, gdy coś robi */

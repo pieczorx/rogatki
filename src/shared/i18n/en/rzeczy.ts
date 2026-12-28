@@ -418,6 +418,8 @@ export default {
   'Pięć ramion, a machać nie umie.': "Five arms and it still can't wave.",
   Perła: 'Pearl',
   'Ostryga nie złożyła zażalenia.': 'The oyster filed no complaint.',
+  'List w butelce': 'Message in a bottle',
+  'Ktoś prosi o zwrot butelki.': 'Somebody would like the bottle back.',
   Dynia: 'Pumpkin',
   'Karoca w promocji.': 'Carriage, reduced to clear.',
 

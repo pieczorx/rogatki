@@ -8,6 +8,7 @@ export const PATHS = {
   start: {en: '', pl: ''},
   gra: {en: '/play', pl: '/graj'},
   regulamin: {en: '/terms', pl: '/regulamin'},
+  prywatnosc: {en: '/privacy', pl: '/prywatnosc'},
   cookies: {en: '/cookies', pl: '/cookies'}
 } as const satisfies Record<string, Record<LangId, string>>
 

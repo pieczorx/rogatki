@@ -4,7 +4,8 @@ import {join} from 'node:path'
 import {afterEach, describe, expect, it} from 'vitest'
 import {carriedMoney, WORLD_VERSION} from '../src/server/migracja.ts'
 import {Store} from '../src/server/store.ts'
-import {TestGame} from './pomoc.ts'
+import {GOALS} from '../src/shared/goals.ts'
+import {buyFirst, firstLine, TestGame} from './pomoc.ts'
 
 const folders: string[] = []
 afterEach(() => {
@@ -50,5 +51,45 @@ describe('nowa mapa', () => {
     g.world.touch('gracz', p)
     g.world.save()
     expect(new TestGame(store, 5).join('ala').money).toBe(77)
+  })
+})
+
+describe('świat, w którym jechało się do miejscowości, a nie do przystanku', () => {
+  it('czekający, jadący, kurs i cel działają dalej, a nikt nie ginie po drodze', () => {
+    const store = new Store(':memory:')
+    const old = new TestGame(store, 5)
+    const p = old.join('ala')
+    const line = firstLine(old, p)
+    const {a, b} = line
+    const t = buyFirst(old, p, line)
+    p.level = 30
+    old.do(p, {t: 'zatrudnij', train: t.id, stops: [a.id, b.id]})
+    // Dawny zapis: celem jest numer miejscowości, a cel gry to sam numer na starej liście
+    a.waiting = {[b.town!]: 3}
+    b.waiting = {[a.town!]: 2}
+    t.groups = [{from: a.id, to: b.town!, count: 1}]
+    p.goal = 10
+    delete p.cel
+    const people = old.world.towns.get(b.town!)!.population
+    old.world.touch('gracz', p)
+    old.world.touch('pociag', t)
+    for (const s of [a, b]) old.world.touch('stacja', s)
+    old.world.save()
+
+    const g = new TestGame(store, 5)
+    const back = g.join('ala')
+    expect(GOALS[back.goal]!.id).toBe('pasazerowie')
+    const train = g.world.trains.get(t.id)!
+    const [from, to] = [g.world.stations.get(a.id)!, g.world.stations.get(b.id)!]
+    expect([from.waiting, to.waiting, train.groups]).toEqual([a.waiting, b.waiting, t.groups])
+    expect(g.world.towns.get(b.town!)!.population).toBe(people)
+    expect(g.world.townAt(b.x, b.y)?.id ?? null).toBe(old.world.townAt(b.x, b.y)?.id ?? null)
+
+    const money = back.money
+    const gone = (): boolean =>
+      !(to.town! in from.waiting) && !(from.town! in to.waiting) && !train.groups.some(q => g.world.towns.has(q.to))
+    expect(g.run(400, gone), 'wszyscy z dawnego zapisu dojechali').toBe(true)
+    expect(back.money).toBeGreaterThan(money)
+    expect(back.stats.pasazerowie ?? 0).toBeGreaterThanOrEqual(6)
   })
 })

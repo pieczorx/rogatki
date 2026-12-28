@@ -29,6 +29,29 @@ Trzecia duża wersja gry. Tu jest napisane, **co ma być prawdą po scaleniu** i
 - Dwie miejscowości, które się zetkną, zostają dwiema: dzieli je tablica. Połączyć je w jedno miasto może tylko burmistrz obu.
 - Cel „dwa przystanki” pokazuje dwa konkretne miejsca i drogę między nimi.
 
+Zasada jednym zdaniem: **dom należy do miejscowości, przy której stoi, a przystanek wozi ludzi ze swojej okolicy do okolic innych przystanków: im dalej, tym drożej.**
+
+- Czyj jest dom, mówi `townBy` w `shared/miasta.ts`, a czyj pasażer: `serves` w tym samym pliku. Klient rysuje, a serwer liczy tą samą funkcją.
+- Osady nie zakłada się osobnym narzędziem: robi to `budynek` z polem `name`, gdy stoi z dala od innych. Zajęta nazwa dostaje numer, jak wsie z generatora.
+- Cel pasażera (`waiting`, `groups`, `passengers`) to **numer przystanku**, przy minusie przystanku koło cudu. Dawne zapisy i zlecenia mogą mieć numer miejscowości, więc szuka się najpierw stacji, a potem miejscowości.
+- Połączenie dwóch miejscowości ogłasza `bez-miasta (która, w której)`. Kto trzyma u siebie numer miejscowości, ma go wtedy podmienić. Cena stoi w `mergeCost`, a nowa nazwa jest w niej.
+
+### Pierwszy kwadrans od 0 zł
+
+Cele z `goals.ts` prowadzą strzałką (`cechy/cel.ts`) i każdy płaci na następny krok. Miejsce celu to pole `spot`, a znajduje je `client/doCelu.ts`. Przy nogach leży jedna strzałka: znacznik, sklep albo misja wybrane przez gracza wygrywają z celem.
+
+| Cel | Nagroda | Po co te pieniądze |
+|---|---|---|
+| pięć znalezisk z trawy | 40 zł | razem ze sprzedażą starczy na najtańszą działkę |
+| sprzedaż w kramie | 70 zł | starczy na najtańszy dach; zebranie samo nic nie płaci, płaci dopiero kram |
+| gacie z ciucholandu | 70 zł | cel pojawia się sam, gdy istnieją `ciucholand` i ubranie na nogi z ceną |
+| pierwszy dach, potem czynsz | 50 i 40 zł | reszta na przystanek przychodzi z trawy i czynszu |
+| przystanek przy wsi i drugi u sąsiadów | 60 i 60 zł | gmina dopłaca 75% ceny toru, najwyżej 1500 zł |
+| 25 pól toru, potem cała linia | 200 i 150 zł | drezyna przyjeżdża z ostatnią szyną |
+| ośmiu pasażerów | 300 zł | |
+
+Pilnują tego dwa testy. `czlowiek.test.ts`: w każdej porze roku pięć najbliższych rzeczy i dwie nagrody starczają na działkę i dach. `poczatek.test.ts`: pierwsi pasażerowie przeciętnie po kwadransie, a na sprawdzanych ziarnach mniej niż sześć minut bez nowego celu (na innych bywa trochę ponad sześć). Kto zmienia `START_MONEY`, znaleziska, ceny działek albo najtańszych domów, uruchamia oba.
+
 ## Woda i statki
 
 - Na wodę patrzy `kind(x, y)`: rzeka, jezioro, morze i ocean są już w terenie. `StatekType.water` mówi, na czym statek pływa.
@@ -48,8 +71,12 @@ Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: prz
 
 - `skutek(dziedzina, kraina, czas)` daje mnożnik (1 = zwykły dzień). Nowe zjawisko to jeden wiersz w `ZJAWISKA`, a nowy budynek trafia do właściwej dziedziny sam, po grupie, albo przez wpis w `WPROST`.
 - Statki biorą `skutek('statek', …)` i `waves(kraina, czas)` (0 = lustro, 1 = sztorm, pod lodem zawsze 0).
-- Ubranie może mieć `warm` i `wet` od 0 do 1. Bez nich decyduje krój. Komu zimno, ten idzie najwyżej o jedną piątą wolniej.
-- Prędkość zależna od pogody musi być liczona tą samą funkcją u klienta i na serwerze: `krok` dla nóg, `jazdaPo` dla aut.
+- Ubranie może mieć `warm` i `wet` od 0 do 1. Bez nich decyduje krój. Komu zimno, ten idzie najwyżej o jedną piątą wolniej, a przed poziomem `HART` prawie wcale.
+- Prędkość zależna od pogody musi być liczona tą samą funkcją u klienta i na serwerze: `krok` dla nóg i pojazdów osobistych, `jazdaPo` dla aut. `krok` dostaje prędkość pojazdu na tym polu (`gearPace`) i zabiera część przewagi nad pieszym, nigdy całą. Testy prędkości dzielą przez `krokOf`.
+- Sklep żyje z półki: rzecz, na którą popyt robi pogoda (`popytOf`: krój ubrania, lody, kawa, id od `parasol`), zmienia cenę i ruch w każdym sklepie, który ją ma. Nic nie trzeba dopisywać.
+- Zdanie dla gracza bierze się z `opisOf(zjawisko, kraina, czas)`, a nie wprost z `ZJAWISKA`: mówi tylko o tym, co w tej krainie i porze naprawdę działa. Znalezisko po burzy wybiera `fromSea(kraina)`.
+- Bez prądu (`env.brak`) gaśnie wszystko, co jest rysowane materiałem `SIEC`, i każda lampa bez `own: true`. Ogień w modelu to `ogien()`, a ozdoba z efektem `swieca` świeci sama.
+- Kulig: `sim/kulig.ts` liczy trasę i zapłatę, `render/sanki.ts` ciągnie sanki za każdym autem, które ma `AutoInfo.kulig`.
 
 ## Misje
 
@@ -59,15 +86,21 @@ Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: prz
 
 - Grać można bez konta. Gracza zna się po kluczu z przeglądarki (`secretKey()`), a w bazie leży jego skrót.
 - **Zalogować się = dopisać klucz tego urządzenia do konta.** `playersByKey` prowadzi wtedy wiele kluczy do jednej postaci, a reszta gry nic o kontach nie wie. Bez haseł: Google, Facebook albo kod wysłany mailem.
-- Kto ma postęp na dwóch postaciach, wybiera: połączyć albo wziąć jedną. Łączenie opisuje `server/konta.ts`.
+- Kto ma postęp na dwóch postaciach, wybiera: połączyć albo wziąć jedną. Łączenie opisuje `server/laczenie.ts`, a kasowanie wszystkich danych `server/usuwanie.ts`.
+- **Nowe pole w `Player` albo nowy rodzaj zapisu w bazie trzeba dopisać do `RULES` i `MOVES` w `server/laczenie.ts`** (pilnują typy). Numer gracza schowany w środku innej rzeczy, na przykład `Baner.player`, trafia do spisu w `tests/konta.test.ts`: test mówi, czego brakuje.
+- Klucze do Google, Facebooka i Resend: `docs/klucze-logowanie.md`. Bez kluczy: `node scripts/atrapy.ts`.
 - Adres e-mail zna tylko serwer. Nie trafia do innych graczy, do dziennika ani do adresu strony.
+- Listy wysyła jedna funkcja: `sendLetter(to, {subject, html, text}, key)` z `server/poczta.ts`. Liczy też, ile ich dziś wyszło.
 
 ## Pieniądze prawdziwe
 
 - Kasa to **Stripe Checkout** (`server/api/kasa.ts`): przekierowanie na stronę Stripe i webhook z podpisem. Kart nie dotykamy. Zakup zapisujemy jako `zakup`, a potem `deliver` woła tego, kto zgłosił się przez `onPaid`.
-- Dwa produkty: `baner` i `bez-reklam`. Ceny stoją w jednym miejscu, `shared/ceny.ts`. Przycisk kupna woła `kup(produkt, ref?)` z `client/kasa.ts`, a kasa sama pokazuje cenę, zgodę i podziękowanie.
-- Na serwerze (`zakupy.ts`): `onPaid` daje, `onBack` zabiera po zwrocie albo sporze, a po wygranym sporze `onPaid` woła się drugi raz. `owns(g, gracz, produkt)` mówi, czy rzecz jest opłacona. Kto łączy dwie postacie, przepisuje `player` w `world.zakupy` i w `world.banery`.
+- Produkty: `baner` (pierwszy miesiąc), `baner-dalej` (każdy następny) i `bez-reklam`. Ceny stoją w jednym miejscu, `shared/ceny.ts`. Przycisk kupna woła `kup(produkt, ref?)` z `client/kasa.ts`, a kasa sama pokazuje cenę, zgodę i podziękowanie.
+- Na serwerze (`zakupy.ts`): `onPaid` daje, `onBack` zabiera po zwrocie albo sporze, a po wygranym sporze `onPaid` woła się drugi raz. `owns(g, gracz, produkt)` mówi, czy rzecz jest opłacona. Kto oddaje z `onPaid` napis, ten mówi, że nie ma już czego dać, i pieniądze wracają same. Kto łączy dwie postacie, przepisuje `player` w `world.zakupy` i w `world.banery` oraz numer w notatce `banery-blokady`. Kto kasuje postać, woła na jej banerach `finish(g, baner, 'zwrot')`.
 - Baner (`server/banery.ts`) powstaje jako szkic, potem jest kupiony, a na końcu zatwierdzony w `/admin`. Ma własny numer i sam pamięta, na której ozdobie wisi. `image` ozdoby ustawia tylko serwer i tylko na zatwierdzoną grafikę.
+- Baner kupuje się na miesiąc, jednorazowo. Czas (`server/banery-czas.ts`) rusza, gdy baner jest i zatwierdzony, i postawiony, i liczy się od zapisanej chwili: `zaMiesiecy(start, liczba wpłat)` z `shared/terminy.ts`, do końca polskiego dnia. Po końcu `tick` zdejmuje baner ze świata, a grafika i miejsce czekają 60 dni na przedłużenie.
+- Zwrot zawsze kosztuje opłatę Stripe, więc sprzedaż banerów ma limity. Wszystkie liczby stoją w `server/limity-banerow.ts`.
+- Listy do właściciela wysyła `server/banery-listy.ts`, przez `sendLetter` z `server/poczta.ts`.
 - Nośniki z `catalog/tablice.ts` (każdy typ z `image`) nie kosztują złotówek z gry. Półka otwiera dla nich `openPanel({kind: 'baner', id: 0, type})`, a `postaw` wymaga pola `baner`. Kto stawia ozdoby w inny sposób, musi je pominąć.
 - Bez kluczy (`server/klucze.ts`) przyciski się nie pokazują. Nic nie udaje, że działa.
 - Kupno za prawdziwe pieniądze nigdy nie daje przewagi w grze.
@@ -96,8 +129,8 @@ Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: prz
 | `uslugi` | `budynki/uslugi.ts`, `budynki/nowe-domy.ts` i modele, nowe rzeczy w `catalog/rzeczy.ts` |
 | `misje` | `shared/misje.ts`, `do/misje.ts`, `sim/misje.ts`, `cechy/misje.ts`, `panele/Misje.vue` |
 | `miasta` | granice, łączenie miejscowości, zasięg przystanków, `goals.ts`, `ui/Cel.vue`, `sim/towns.ts`, `sim/passengers.ts`, `do/town.ts` |
-| `pogoda` | `shared/skutki.ts`, `sim/pogoda.ts`, `shared/wiatr.ts`, `panele/Kalendarz.vue`, `ui/Zegar.vue` |
-| `kasa` | `api/kasa.ts`, `api/banery.ts`, `zakupy.ts`, `shared/ceny.ts`, `catalog/tablice.ts`, `panele/Baner.vue`, strona `/admin` |
+| `pogoda` | `shared/skutki.ts`, `sim/pogoda.ts`, `sim/kulig.ts`, `cechy/pogoda.ts`, `render/slady.ts`, `render/sanki.ts`, `shared/wiatr.ts`, `panele/Kalendarz.vue`, `ui/Zegar.vue` |
+| `kasa` | `api/kasa.ts`, `api/banery.ts`, `banery*.ts`, `zakupy.ts`, `client/grafika.ts`, `shared/ceny.ts`, `catalog/tablice.ts`, `panele/Baner.vue`, strona `/admin` |
 | `konta` | `api/konta.ts`, `konta.ts`, `panele/Konto.vue`, zachęta do konta |
 | `reklamy` | `shared/reklamy.ts`, `client/reklamy.ts`, `cechy/reklamy.ts`, `do/reklamy.ts`, `strona/reklamy.ts`, `strona/klient/google.ts`, `render/billboardy.ts`, `panele/Reklamy.vue`, `ui/PasekReklam.vue`, zgoda na reklamy, CSP w `www.ts` |
 

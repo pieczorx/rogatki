@@ -101,7 +101,7 @@ export function giveFirst(g: Game, p: Player, s: Station): void {
   const motion = placeAt(g, s, vehicleLength(v), null)
   if (!motion) return
   deliver(g, p, v, s, motion)
-  g.toast(p, 'Są dwie stacje, jest i drezyna. Czeka na torze!', 'dobrze')
+  g.toast(p, 'Tor dochodzi, więc i drezyna doszła. Czeka na peronie!', 'dobrze')
 }
 
 function deliver(g: Game, p: Player, v: Vehicle, s: Station, motion: Motion): Train {
@@ -190,6 +190,15 @@ export function sellCar(g: Game, p: Player, id: number, index: number): undefine
 export function sellTrain(g: Game, p: Player, id: number): undefined {
   const t = ownTrain(g, p, id)
   inWorkshop(g, t)
+  scrapTrain(g, t)
+  g.earn(
+    p,
+    t.cars.reduce((sum, c) => sum + worth(c), 0)
+  )
+}
+
+/** Pociąg znika z toru, choćby był w biegu */
+export function scrapTrain(g: Game, t: Train): void {
   for (const rider of g.riders(t)) g.stepOff(rider)
   g.world.removeTrain(t)
   releaseTrack(g, t)
@@ -197,10 +206,6 @@ export function sellTrain(g: Game, p: Player, id: number): undefined {
   g.motionChanged.delete(t)
   g.trainsChanged.delete(t)
   g.out.chunk(chunkAt(x, y), 'bez-pociagu', t.id)
-  g.earn(
-    p,
-    t.cars.reduce((sum, c) => sum + worth(c), 0)
-  )
 }
 
 export function upgradeTrain(g: Game, p: Player, id: number, upgrade: Upgrade): undefined {

@@ -106,13 +106,21 @@ describe('chodnik', () => {
       expect(pace(id, at.y + 4), id).toBe(GEARS[id].field)
     }
     for (const id of ['sanki', 'motocykl', 'quad'] as const) expect(pace(id), id).toBe(GEARS[id].field)
+    // Nikt nie zsiada z roweru, żeby iść szybciej
+    for (const w of WALKWAYS) {
+      g.do(p, {t: 'droga', path: line(1, 0, 3, 0, 8 + w.id * 2), kind: w.id})
+      const y = at.y + 8 + w.id * 2
+      expect(footAt(g.world, at.x, y), w.key).toBe(true)
+      for (const id of Object.keys(GEARS) as GearId[]) expect(pace(id, y), `${w.key} ${id}`).toBeGreaterThan(w.krok!)
+    }
     expect(strideAt(g.world, at.x, at.y, null)).toBe(1.1)
     expect(strideAt(g.world, at.x, at.y + 4, null)).toBe(1)
   })
 
   it('żaden chodnik nie jest dla kółek gorszy od trawy', () => {
     for (const w of WALKWAYS)
-      for (const id of Object.keys(GEARS) as GearId[]) expect(gearPace(id, {road: true, ...w}), `${w.key} ${id}`).toBe(GEARS[id].field)
+      for (const id of Object.keys(GEARS) as GearId[])
+        expect(gearPace(id, {road: true, ...w}), `${w.key} ${id}`).toBe(Math.max(1.05, GEARS[id].field))
   })
 
   it('dwa pasy obok siebie robią plac, a dwie ścieżki rowerowe zostają dwiema ścieżkami', () => {

@@ -6,6 +6,9 @@ import {CREAM, DARK, GOLD, type Joints, type Maker, RED, RUBBER, STEEL, type Thi
 // Osobiste pojazdy. Ten sam model jedzie pod postacią, stoi na wystawie salonu i pozuje do obrazka w panelu.
 // Jak się na nich siedzi, mówi `SEATS` w moves.ts.
 
+/** Ile razy wolniej od kół kręcą się korby, a z nimi nogi */
+export const CRANK = 2.4
+
 /** Tak daleko od osi ciała wyrzeźbione są rolki; na postaci przesuwają się pod jej stopy */
 export const SKATE = 4.6
 
@@ -33,22 +36,29 @@ const blotnik = (c: Clay, y: number, z: number, r: number, color: string, x = 0,
     {sides: 4, up: [1, 0, 0], turn: Math.PI / 2}
   )
 
-/** Wygięta kierownica roweru z rączkami, w tym samym miejscu co w składaku, żeby trafiały w nią łapy */
+/** Wygięta kierownica roweru z rączkami; każdy rower ma ją w tym samym miejscu, więc i łapy sięgają tak samo */
 const kierownik = (c: Clay, grip: string): void =>
   void c.pair(() => {
     c.limb(
       [
-        {p: [0, 22.8, 6.4], r: 0.6},
-        {p: [5, 23.6, 5.6], r: 0.6},
-        {p: [7, 22.6, 1.8], r: 0.6}
+        {p: [0, 21.8, 6.4], r: 0.6},
+        {p: [5, 22.6, 6.4], r: 0.6},
+        {p: [7.5, 21.6, 3], r: 0.6}
       ],
       STEEL,
       {sides: 5}
     )
-    tube(c, [6.6, 22.9, 3], [7.2, 22.5, 0], 0.95, grip)
+    tube(c, [7, 21.9, 5.2], [7.8, 21.5, 2.2], 0.95, grip)
   })
 
-const korby = (c: Clay, joint: Joints, at: P3, x = 1.8, long = 3): void => {
+/** Podnóżek na poprzeczce */
+const podnozek = (c: Clay, [x, y, z]: P3): void =>
+  void c.pair(() => {
+    tube(c, [x * 0.3, y - 0.5, z], [x, y - 0.5, z], 0.5, STEEL, 4)
+    c.slab([x, y - 0.4, z], [3.6, 0.8, 2.6], RUBBER, {r: 0.2})
+  })
+
+const korby = (c: Clay, joint: Joints, at: P3, x = 1.8, long = 2): void => {
   joint(at)
   c.disc([x * 0.5, at[1], at[2]], [1, 0, 0], 1.8, 0.25, STEEL, {sides: 8, bevel: 0.1})
   for (const s of [1, -1]) {
@@ -132,32 +142,32 @@ const GEAR: Record<GearId, Maker> = {
         color,
         {sides: 6}
       )
-    tube([0, 7, -1], [0, 15, -5.4])
-    tube([0, 15, -5.4], [0, 17, -6], 0.55, STEEL)
-    tube([0, 7, -1], [0, 11, 8.6], 1)
+    tube([0, 7, 1.4], [0, 12.6, -5])
+    tube([0, 12.6, -5], [0, 14.2, -5.8], 0.55, STEEL)
+    tube([0, 7, 1.4], [0, 11, 8.6], 1)
     tube([0, 11, 8.6], [0, 17, 7.4], 1)
     c.pair(() => {
-      tube([0.8, 7, -1], [1.3, 5.2, -11.6], 0.4)
-      tube([0.7, 13, -4.6], [1.3, 5.2, -11.6], 0.35)
+      tube([0.8, 7, 1.4], [1.3, 5.2, -11.6], 0.4)
+      tube([0.7, 11.4, -4.2], [1.3, 5.2, -11.6], 0.35)
     })
-    c.slab([0, 17.6, -6.4], [5, 1.4, 6.4], RUBBER, {r: 0.6, taper: 0.8})
+    c.slab([0, 14.6, -6.2], [5, 1.4, 6.4], RUBBER, {r: 0.6, taper: 0.8})
     // Bagażnik z koszykiem na bułki
-    c.slab([0, 11.6, -12.4], [4.4, 0.5, 8], DARK, {r: 0.1})
-    c.slab([0, 14.4, -12.6], [6.6, 5, 7], '#b98a50', {r: 0.5, taper: 1.12, edge: '#8f6636'})
+    c.slab([0, 11.2, -13.4], [4.4, 0.5, 8], DARK, {r: 0.1})
+    c.slab([0, 13.6, -14.8], [6.6, 4.4, 6], '#b98a50', {r: 0.5, taper: 1.12, edge: '#8f6636'})
     for (const [x, z, t] of [
-      [-1.4, -13.4, 0.3],
-      [1, -12.2, -0.4],
-      [0.2, -14, 0.1]
+      [-1.4, -15.2, 0.3],
+      [1, -14, -0.4],
+      [0.2, -15.8, 0.1]
     ] as const)
       c.limb(
         [
-          {p: [x, 15.4, z], r: 1},
-          {p: [x + t * 4, 20, z - t * 2], r: 0.8}
+          {p: [x, 14.4, z], r: 1},
+          {p: [x + t * 4, 18.6, z - 1 - t * 2], r: 0.8}
         ],
         '#d99a4a',
         {sides: 6}
       )
-    c.as({neon: 0.6}, () => c.disc([0, 11.4, -16.6], [0, 0, -1], 1, 0.3, '#ff4a3a', {sides: 6}))
+    c.as({neon: 0.6}, () => c.disc([0, 11, -17.6], [0, 0, -1], 1, 0.3, '#ff4a3a', {sides: 6}))
     // Błotniki
     for (const [z, a0, a1] of [
       [-11.6, -1.3, 1.1],
@@ -172,46 +182,16 @@ const GEAR: Record<GearId, Maker> = {
         {sides: 4, up: [1, 0, 0], turn: Math.PI / 2}
       )
     joint([0, 17, 7.4])
-    tube([0, 17, 7.4], [0, 22.6, 6.4], 0.6, STEEL)
-    c.pair(() => {
-      tube([0, 11, 8.6], [1.2, 5.2, 12.4], 0.45)
-      c.limb(
-        [
-          {p: [0, 22.8, 6.4], r: 0.6},
-          {p: [5, 23.6, 5.6], r: 0.6},
-          {p: [7, 22.6, 1.8], r: 0.6}
-        ],
-        STEEL,
-        {sides: 5}
-      )
-      c.limb(
-        [
-          {p: [6.6, 22.9, 3], r: 0.95},
-          {p: [7.2, 22.5, 0], r: 0.95}
-        ],
-        '#7a4a30',
-        {sides: 6}
-      )
-    })
+    tube([0, 17, 7.4], [0, 21.8, 6.4], 0.6, STEEL)
+    c.pair(() => tube([0, 11, 8.6], [1.2, 5.2, 12.4], 0.45))
+    kierownik(c, '#7a4a30')
     c.slab([0, 17.4, 9.6], [2.6, 2.6, 2.2], STEEL, {r: 0.5})
     c.as({neon: 0.75}, () => c.disc([0, 17.4, 10.9], [0, 0, 1], 1.1, 0.3, '#fff3c4', {sides: 8}))
     joint([0, 5.2, 12.4])
     wheel(c, [0, 5.2, 12.4], 5.2, 1.3, STEEL, 7)
     joint([0, 5.2, -11.6])
     wheel(c, [0, 5.2, -11.6], 5.2, 1.3, STEEL, 7)
-    joint([0, 6, -1])
-    c.disc([0.9, 6, -1], [1, 0, 0], 1.8, 0.25, STEEL, {sides: 8, bevel: 0.1})
-    for (const s of [1, -1]) {
-      c.limb(
-        [
-          {p: [1.8 * s, 6, -1], r: 0.4},
-          {p: [2 * s, 6 + 3 * s, -1], r: 0.4}
-        ],
-        STEEL,
-        {sides: 4}
-      )
-      c.slab([3.6 * s, 6 + 3 * s, -1], [3, 0.7, 1.8], RUBBER, {r: 0.2})
-    }
+    korby(c, joint, [0, 7, 1.4])
   }),
   // Części: 1 kierownica, 2 silnik, 3 śmigło
   sanki: thing((c, joint) => {
@@ -309,7 +289,7 @@ const GEAR: Record<GearId, Maker> = {
     c.pair(() => {
       c.slab([8.4, 14.8, -8], [4.8, 1.4, 14], paint, {r: 0.6})
       c.slab([8.4, 11.6, -14.6], [4.8, 6, 1.4], paint, {r: 0.5})
-      c.slab([3.7, 9.8, 0], [3.4, 1, 8], '#4a5160', {r: 0.2})
+      c.slab([5.4, 8.4, 3], [7, 1, 8], '#4a5160', {r: 0.2})
     })
     // Siodełko z oparciem
     c.slab([0, 12.6, -8], [7.4, 2.4, 7.4], '#2b2630', {r: 0.9})
@@ -326,24 +306,24 @@ const GEAR: Record<GearId, Maker> = {
       '#2b2f3a',
       {sides: 6}
     )
-    joint([0, 16, 4])
+    joint([0, 20.8, 5.2])
     c.limb(
       [
-        {p: [0, 14.6, 5.4], r: 0.6},
-        {p: [0, 20.4, 1.4], r: 0.55}
+        {p: [0, 15, 8.6], r: 0.6},
+        {p: [0, 20.4, 5.4], r: 0.55}
       ],
       DARK,
       {sides: 5}
     )
     const ring = Array.from({length: 11}, (_, i) => {
       const a = (i / 10) * Math.PI * 2
-      return {p: [Math.sin(a) * 4, 20.8 + Math.cos(a) * 3.2, 1.2 + Math.cos(a) * 2.4] as P3, r: 0.55}
+      return {p: [Math.sin(a) * 4, 20.8 + Math.cos(a) * 3.2, 5.2 + Math.cos(a) * 2.4] as P3, r: 0.55}
     })
     c.limb(ring, RUBBER, {sides: 4, caps: 'brak', up: [1, 0, 0]})
     c.limb(
       [
-        {p: [-3.8, 20.8, 1.2], r: 0.4},
-        {p: [3.8, 20.8, 1.2], r: 0.4}
+        {p: [-3.8, 20.8, 5.2], r: 0.4},
+        {p: [3.8, 20.8, 5.2], r: 0.4}
       ],
       STEEL,
       {sides: 4}
@@ -370,9 +350,11 @@ const GEAR: Record<GearId, Maker> = {
     for (const s of [1, -1]) {
       joint([0, 0, 0])
       const x = s * SKATE
-      c.slab([x, 0.2, 1.6], [5.8, 1.5, 11.4], '#e85a8a', {r: 0.5})
-      c.slab([x, 2.6, -2.6], [6.2, 4.6, 3.2], '#e85a8a', {r: 0.9, taper: 0.92})
-      c.slab([x, 3.4, 2], [6.6, 1.2, 2.2], CREAM, {r: 0.4})
+      // But zakrywa całą stopę i kostkę, bo boso w rolkach nikt nie dojechał daleko
+      c.slab([x, 1.4, 1.6], [6, 3.4, 12], '#e85a8a', {r: 1.2, taper: 0.9})
+      c.slab([x, 4.4, -1.4], [6.2, 5.6, 6], '#e85a8a', {r: 1.2, taper: 0.96})
+      c.slab([x, 3, 3.4], [6.3, 1.1, 2], CREAM, {r: 0.3})
+      c.slab([x, -0.2, 1.6], [6.2, 0.7, 12.2], '#8f2f52', {r: 0.2})
       c.slab([x, -1.2, 1.4], [1.8, 1.8, 10.6], STEEL, {r: 0.3})
       for (const z of [-2.8, 0, 2.8, 5.6])
         c.limb(
@@ -419,27 +401,27 @@ const GEAR: Record<GearId, Maker> = {
   monocykl: thing((c, joint) => {
     const paint = '#8f3fa0'
     c.pair(() => {
-      tube(c, [2, 8.6, 0], [1.6, 17.6, 0], 0.7, paint)
-      c.ball([2, 8.6, 0], [0.9, 1.2, 1.2], STEEL, {sides: 6, rings: 3})
+      tube(c, [2, 6.6, 0], [1.6, 13.9, 0], 0.7, paint)
+      c.ball([2, 6.6, 0], [0.9, 1.2, 1.2], STEEL, {sides: 6, rings: 3})
     })
-    c.slab([0, 18, 0], [4.6, 1.6, 2.4], paint, {r: 0.6})
-    tube(c, [0, 18, 0], [0, 21, -0.4], 0.8, STEEL)
+    c.slab([0, 14.2, 0], [4.6, 1.4, 2.4], paint, {r: 0.6})
+    tube(c, [0, 14.2, 0], [0, 15.6, -0.2], 0.8, STEEL)
     // Siodełko w kształcie banana, bo i tak nic już nie jest poważne
     c.limb(
       [
-        {p: [0, 22.9, -4.6], r: [1.8, 0.8]},
-        {p: [0, 21.7, -1], r: [2.2, 1]},
-        {p: [0, 22.4, 3.4], r: [1.2, 0.9]}
+        {p: [0, 17.1, -4.4], r: [1.8, 0.8]},
+        {p: [0, 15.9, -0.8], r: [2.2, 1]},
+        {p: [0, 16.6, 3.6], r: [1.2, 0.9]}
       ],
       '#f4cf2e',
       {sides: 6}
     )
-    // Klakson z cyrku
-    c.ball([3, 19.4, 1.4], [1.2, 1.2, 1.2], RED, {sides: 6, rings: 4})
-    c.spike([3, 19.6, 6], [3, 19.4, 1.6], 1.5, GOLD, 7)
-    joint([0, 8.6, 0])
-    wheel(c, [0, 8.6, 0], 8.6, 1.9, STEEL, 9)
-    korby(c, joint, [0, 8.6, 0], 2.6)
+    // Klakson z cyrku, dla tych z tyłu
+    c.ball([0, 14.4, -2.6], [1.2, 1.2, 1.2], RED, {sides: 6, rings: 4})
+    c.spike([0, 14, -7.4], [0, 14.4, -2.8], 1.6, GOLD, 7)
+    joint([0, 6.6, 0])
+    wheel(c, [0, 6.6, 0], 6.6, 1.9, STEEL, 9)
+    korby(c, joint, [0, 6.6, 0], 2.6, 1.8)
   }),
 
   // Części: 1 kierownica, 2 przednie koło, 3 tylne, 4 korby
@@ -448,26 +430,26 @@ const GEAR: Record<GearId, Maker> = {
     // Rama opuszczona tak nisko, że wsiada się w sukience i w zbroi
     c.limb(
       [
-        {p: [0, 15, -5.4], r: 1},
-        {p: [0, 7.2, -1.6], r: 1.2},
-        {p: [0, 6.8, 3], r: 1.4},
+        {p: [0, 12.8, -5.4], r: 1},
+        {p: [0, 7.2, 0], r: 1.2},
+        {p: [0, 6.8, 3.6], r: 1.4},
         {p: [0, 10, 7.4], r: 1.4},
         {p: [0, 17, 7.6], r: 1.1}
       ],
       paint,
       {sides: 6}
     )
-    c.pair(() => tube(c, [0.8, 7, -1], [1.4, 5.4, -11.8], 0.5, paint))
-    c.slab([1.9, 6.4, -5.4], [0.8, 2.8, 12], CREAM, {r: 0.4})
-    c.slab([0, 17.6, -6.4], [5.6, 1.6, 6.8], '#2b2f3a', {r: 0.7, taper: 0.8})
+    c.pair(() => tube(c, [0.8, 7, 1.4], [1.4, 5.4, -11.8], 0.5, paint))
+    c.slab([1.9, 6.6, -4.6], [0.8, 2.8, 13], CREAM, {r: 0.4})
+    c.slab([0, 14.6, -6.2], [5.6, 1.6, 6.8], '#2b2f3a', {r: 0.7, taper: 0.8})
     // Reklama na tylnym kole płaci za cały rower
     c.pair(() => c.disc([1, 6.4, -12.6], [1, 0, 0], [5, 4.4], 0.35, '#3f8fd0', {sides: 7, edge: CREAM}))
-    c.slab([0, 12.6, -12.4], [5, 0.6, 8], '#2b2f3a', {r: 0.1})
+    c.slab([0, 12.2, -13.4], [5, 0.6, 8], '#2b2f3a', {r: 0.1})
     blotnik(c, 5.4, -11.8, 6.5, paint)
     blotnik(c, 5.4, 12.6, 6.5, paint)
     lampka(c, [0, 11, -18.4], 1, -1)
     joint([0, 17, 7.4])
-    tube(c, [0, 17, 7.4], [0, 22.6, 6.4], 0.7, STEEL)
+    tube(c, [0, 17, 7.4], [0, 21.8, 6.4], 0.7, STEEL)
     c.pair(() => tube(c, [0.5, 11, 8.6], [1.3, 5.4, 12.6], 0.5, paint))
     kierownik(c, '#2b2f3a')
     // Kosz, a w nim ktoś, kto nie płacił za przejazd
@@ -480,90 +462,90 @@ const GEAR: Record<GearId, Maker> = {
     wheel(c, [0, 5.4, 12.6], 5.4, 1.6, STEEL, 6)
     joint([0, 5.4, -11.8])
     wheel(c, [0, 5.4, -11.8], 5.4, 1.6, STEEL, 6)
-    korby(c, joint, [0, 6, -1])
+    korby(c, joint, [0, 7, 1.4])
   }),
 
   // Części: 1 kierownica, 2 przednie koło, 3 tylne, 4 korby
   kolarka: thing((c, joint) => {
     const [paint, dark] = ['#d8322a', '#23262f']
-    tube(c, [0, 7, -0.6], [0, 17.4, -5.6], 0.9, dark)
-    tube(c, [0, 17.4, -5.6], [0, 20, -6.6], 0.55, STEEL)
-    tube(c, [0, 7, -0.6], [0, 15, 8], 1.3, paint)
-    tube(c, [0, 17.4, -5.4], [0, 18.4, 7.4], 0.9, CREAM)
-    tube(c, [0, 14.4, 8.2], [0, 19.4, 7.2], 1.2, paint)
+    tube(c, [0, 7.4, 0.8], [0, 13.4, -5], 0.9, dark)
+    tube(c, [0, 13.4, -5], [0, 15.6, -6.4], 0.55, STEEL)
+    tube(c, [0, 7.4, 0.8], [0, 13, 8.2], 1.3, paint)
+    tube(c, [0, 13.4, -4.8], [0, 15, 7.6], 0.9, CREAM)
+    tube(c, [0, 12.6, 8.3], [0, 16.4, 7.4], 1.2, paint)
     c.pair(() => {
-      tube(c, [0.8, 7, -0.6], [1.2, 6.4, -12], 0.45, paint)
-      tube(c, [0.6, 16.4, -5.2], [1.2, 6.4, -12], 0.4, dark)
+      tube(c, [0.8, 7.4, 0.8], [1.2, 6.4, -12], 0.45, paint)
+      tube(c, [0.6, 12.8, -4.8], [1.2, 6.4, -12], 0.4, dark)
     })
-    c.slab([0, 20.6, -7], [3.4, 0.9, 7.6], dark, {r: 0.4, taper: 0.7})
+    c.slab([0, 16.2, -6.6], [3.4, 0.9, 7.6], dark, {r: 0.4, taper: 0.7})
     // Bidon z napisem, że w środku jest woda
     c.limb(
       [
-        {p: [0, 9.6, 3], r: 1.2},
-        {p: [0, 13, 6.4], r: 1.2}
+        {p: [0, 10.2, 2], r: 1.2},
+        {p: [0, 13, 5.4], r: 1.2}
       ],
       '#f4d35e',
       {sides: 6}
     )
-    c.slab([0, 16, -7.6], [3.6, 3.2, 0.4], CREAM, {r: 0.1, turn: [-0.3, 0, 0]})
-    joint([0, 18, 7.4])
+    c.slab([0, 12.6, -8], [3.6, 3.2, 0.4], CREAM, {r: 0.1, turn: [-0.3, 0, 0]})
+    joint([0, 16, 7.4])
     c.pair(() => {
-      tube(c, [0.4, 14.4, 8.4], [1, 6.4, 13.2], 0.5, dark)
+      tube(c, [0.4, 12.6, 8.5], [1, 6.4, 13.2], 0.5, dark)
       c.limb(
         [
-          {p: [0, 20, 9], r: 0.6},
-          {p: [5.4, 20, 8.8], r: 0.65},
-          {p: [5.8, 19.8, 12], r: 0.75},
-          {p: [5.8, 17, 13], r: 0.8},
-          {p: [5.8, 15.6, 10.6], r: 0.8}
+          {p: [0, 18, 8.4], r: 0.6},
+          {p: [5.6, 18, 8.2], r: 0.65},
+          {p: [6, 17.8, 11.4], r: 0.75},
+          {p: [6, 15, 12.4], r: 0.8},
+          {p: [6, 13.6, 10], r: 0.8}
         ],
         dark,
         {sides: 5}
       )
-      c.slab([5.8, 20.4, 12.8], [0.9, 2.4, 1.2], STEEL, {r: 0.3})
+      c.slab([6, 18.4, 12.2], [0.9, 2.4, 1.2], STEEL, {r: 0.3})
     })
-    tube(c, [0, 18, 7.4], [0, 20, 9], 0.8, dark)
+    tube(c, [0, 16, 7.4], [0, 18, 8.4], 0.8, dark)
     joint([0, 6.4, 13.2])
     wheel(c, [0, 6.4, 13.2], 6.4, 1.1, CREAM, 4, dark)
     joint([0, 6.4, -12])
     wheel(c, [0, 6.4, -12], 6.4, 1.1, CREAM, 4, dark)
-    korby(c, joint, [0, 7, -0.6], 1.6, 3.4)
+    korby(c, joint, [0, 7.4, 0.8], 1.8, 2.2)
   }),
 
   // Części: 1 kierownica, 2 przednie koło, 3 tylne, 4 korby; drugie korby stoją, bo pasażer odpoczywa
   tandem: thing((c, joint) => {
     const paint = '#3f7fc0'
-    tube(c, [0, 7, -1], [0, 15.6, -5.4], 0.9, paint)
-    tube(c, [0, 7, -1], [0, 13, 13], 1.1, paint)
-    tube(c, [0, 14.6, -4], [0, 15.4, 12.6], 0.8, CREAM)
-    tube(c, [0, 7, -1], [0, 7, -12], 1.1, paint)
-    tube(c, [0, 7, -12], [0, 15.6, -17], 0.9, paint)
-    tube(c, [0, 7.4, -11.4], [0, 14.4, -4.4], 0.8, paint)
-    tube(c, [0, 14.4, -16], [0, 14.4, -4.4], 0.7, CREAM)
-    c.pair(() => tube(c, [0.8, 7, -12], [1.3, 5.4, -22], 0.5, paint))
-    c.pair(() => tube(c, [0.7, 13, -16.4], [1.3, 5.4, -22], 0.4, paint))
-    for (const z of [-6, -18.4]) {
-      tube(c, [0, 14.6, z + 0.8], [0, 17, z], 0.55, STEEL)
-      c.slab([0, 17.6, z - 0.4], [5, 1.4, 6.2], '#7a4a30', {r: 0.6, taper: 0.8})
+    tube(c, [0, 7, 1.4], [0, 12.6, -5], 0.9, paint)
+    tube(c, [0, 7, 1.4], [0, 12.4, 13], 1.1, paint)
+    tube(c, [0, 11.8, -4], [0, 14.4, 12.6], 0.8, CREAM)
+    tube(c, [0, 7, 1.4], [0, 7, -13], 1.1, paint)
+    tube(c, [0, 7, -13], [0, 12.6, -18.4], 0.9, paint)
+    tube(c, [0, 7.4, -12.4], [0, 11.6, -4.4], 0.8, paint)
+    tube(c, [0, 11.6, -17.4], [0, 11.6, -4.4], 0.7, CREAM)
+    c.pair(() => tube(c, [0.8, 7, -13], [1.3, 5.4, -22], 0.5, paint))
+    c.pair(() => tube(c, [0.7, 11.2, -17.8], [1.3, 5.4, -22], 0.4, paint))
+    for (const z of [-5.8, -19.2]) {
+      tube(c, [0, 12.2, z + 0.8], [0, 14, z], 0.55, STEEL)
+      c.slab([0, 14.6, z - 0.4], [5, 1.4, 6.2], '#7a4a30', {r: 0.6, taper: 0.8})
     }
-    // Druga kierownica trzyma się pierwszego siodełka
-    tube(c, [0, 16, -6], [0, 20.6, -9], 0.5, STEEL)
-    tube(c, [-5, 21, -9.4], [5, 21, -9.4], 0.6, STEEL)
+    // Druga kierownica trzyma się ramy za plecami pierwszego
+    tube(c, [0, 11.6, -10], [0, 17, -13.4], 0.5, STEEL)
+    tube(c, [-5, 17.4, -13.6], [5, 17.4, -13.6], 0.6, STEEL)
     // Krasnal: waży tyle co nic i tyle samo pomaga
-    c.ball([0, 21.6, -18.4], [4, 4.6, 3.6], '#2f8a5c', {sides: 8, rings: 5})
-    c.ball([0, 27.8, -18], [2.9, 2.8, 2.7], '#f2c9a2', {sides: 8, rings: 5})
-    c.ball([0, 26, -16.4], [2.5, 3, 1.6], '#f7f5ee', {sides: 7, rings: 4})
-    c.ball([0, 28, -15.2], [0.7, 0.7, 0.7], '#e89a80', {sides: 5, rings: 3})
-    c.spike([0, 29, -18.2], [0, 37.6, -19.4], 3.3, RED, 8)
+    c.ball([0, 18.6, -19.4], [4, 4.6, 3.6], '#2f8a5c', {sides: 8, rings: 5})
+    c.ball([0, 24.8, -19], [2.9, 2.8, 2.7], '#f2c9a2', {sides: 8, rings: 5})
+    c.ball([0, 23, -17.4], [2.5, 3, 1.6], '#f7f5ee', {sides: 7, rings: 4})
+    c.ball([0, 25, -16.2], [0.7, 0.7, 0.7], '#e89a80', {sides: 5, rings: 3})
+    c.spike([0, 26, -19.2], [0, 34.6, -20.4], 3.3, RED, 8)
     c.pair(() => {
-      c.ball([1.1, 28.6, -15.7], [0.4, 0.5, 0.3], '#23262f', {sides: 5, rings: 3})
-      tube(c, [3.4, 23.4, -17.6], [4, 21.2, -10], 1, '#2f8a5c')
-      tube(c, [2, 18.4, -16.4], [2.6, 11.6, -12.4], 1.3, '#4a5160')
-      c.slab([2.8, 10.8, -11.4], [2.2, 1.8, 4], '#2b2f3a', {r: 0.6})
+      c.ball([1.1, 25.6, -16.7], [0.4, 0.5, 0.3], '#23262f', {sides: 5, rings: 3})
+      tube(c, [3.4, 20.4, -18.6], [4, 17.8, -14], 1, '#2f8a5c')
+      tube(c, [2, 15.6, -17.4], [2.8, 10.4, -13.6], 1.3, '#4a5160')
+      c.slab([3, 9.6, -12.6], [2.2, 1.8, 4], '#2b2f3a', {r: 0.6})
     })
-    c.disc([0.9, 6, -12], [1, 0, 0], 1.8, 0.25, STEEL, {sides: 8, bevel: 0.1})
+    c.disc([0.9, 7, -13], [1, 0, 0], 1.8, 0.25, STEEL, {sides: 8, bevel: 0.1})
     joint([0, 15.4, 12.8])
-    tube(c, [0, 14, 13], [0, 22.6, 6.4], 0.7, STEEL)
+    tube(c, [0, 14, 13], [0, 21.8, 6.4], 0.7, STEEL)
     c.pair(() => tube(c, [0.4, 13, 13], [1.2, 5.4, 18], 0.5, paint))
     kierownik(c, '#7a4a30')
     lampka(c, [0, 17.4, 13.4], 1.1)
@@ -571,17 +553,17 @@ const GEAR: Record<GearId, Maker> = {
     wheel(c, [0, 5.4, 18], 5.4, 1.3, STEEL, 7)
     joint([0, 5.4, -22])
     wheel(c, [0, 5.4, -22], 5.4, 1.3, STEEL, 7)
-    korby(c, joint, [0, 7, -1])
+    korby(c, joint, [0, 7, 1.4])
   }),
 
   // Części: 1 kierownica, 2 przednie koło, 3 tylne koła, 4 korby
   riksza: thing((c, joint) => {
     const [paint, cloth] = ['#c8322e', '#f0b52e']
-    tube(c, [0, 7, -0.6], [0, 15.6, -5], 0.9, paint)
-    tube(c, [0, 7, -0.6], [0, 14, 11], 1.2, paint)
-    tube(c, [0, 7.4, -1], [0, 8, -12], 1.1, paint)
-    tube(c, [0, 15.4, -5], [0, 17, -5.6], 0.55, STEEL)
-    c.slab([0, 17.6, -6], [5, 1.4, 6], RUBBER, {r: 0.6, taper: 0.8})
+    tube(c, [0, 7, 1.4], [0, 12.6, -5], 0.9, paint)
+    tube(c, [0, 7, 1.4], [0, 13, 11.4], 1.2, paint)
+    tube(c, [0, 7.4, 1], [0, 8, -12], 1.1, paint)
+    tube(c, [0, 12.6, -5], [0, 14.2, -5.6], 0.55, STEEL)
+    c.slab([0, 14.6, -6], [5, 1.4, 6], RUBBER, {r: 0.6, taper: 0.8})
     // Kanapa dla dwojga, którym się nie spieszy
     c.slab([0, 8.6, -20], [17, 1.6, 15], paint, {r: 0.5})
     c.slab([0, 11.4, -20.6], [15, 4, 9.6], '#7a2330', {r: 1.4})
@@ -601,7 +583,7 @@ const GEAR: Record<GearId, Maker> = {
     c.as({neon: 0.75}, () => c.pair(() => c.ball([8.6, 33.4, -11.8], [1.5, 1.8, 1.5], '#ff8a3a', {sides: 7, rings: 5})))
     lampka(c, [0, 10, -28.4], 1.1, -1)
     joint([0, 15.4, 11])
-    tube(c, [0, 12.6, 11.6], [0, 22.6, 6.4], 0.8, STEEL)
+    tube(c, [0, 12.6, 11.6], [0, 21.8, 6.4], 0.8, STEEL)
     c.pair(() => tube(c, [0.5, 12.6, 11.6], [1.4, 5.6, 16.4], 0.6, paint))
     kierownik(c, '#7a4a30')
     lampka(c, [0, 16, 12.6], 1.4)
@@ -609,7 +591,7 @@ const GEAR: Record<GearId, Maker> = {
     wheel(c, [0, 5.6, 16.4], 5.6, 1.5, STEEL, 7)
     joint([0, 6.6, -20])
     c.pair(() => wheel(c, [10.4, 6.6, -20], 6.6, 1.5, GOLD, 8))
-    korby(c, joint, [0, 6, -1])
+    korby(c, joint, [0, 7, 1.4])
   }),
 
   // Części: 1 kierownica z przednim kołem, 2 przednie koło, 3 tylne
@@ -657,20 +639,20 @@ const GEAR: Record<GearId, Maker> = {
     })
     c.as({neon: 0.6}, () => c.pair(() => c.slab([4, 4.8, -5.4], [2.6, 0.9, 0.5], '#ff4a3a', {r: 0.1})))
     joint([0, 5, 3.6])
-    tube(c, [0, 5, 4], [0, 28, 8], 1.1, STEEL)
-    tube(c, [-7.4, 28.6, 7.8], [7.4, 28.6, 7.8], 0.8, '#3a3f4c')
-    c.pair(() => tube(c, [4.4, 28.6, 7.8], [8, 28.6, 7.6], 1.2, '#23262f'))
-    lampka(c, [0, 25.6, 9], 1.3)
-    c.slab([0, 18.6, 8.8], [6, 7, 3], '#d8322a', {r: 0.8})
+    tube(c, [0, 5, 4], [0, 28, 10], 1.1, STEEL)
+    tube(c, [-7.4, 28.6, 9.8], [7.4, 28.6, 9.8], 0.8, '#3a3f4c')
+    c.pair(() => tube(c, [4.4, 28.6, 9.8], [8, 28.6, 9.6], 1.2, '#23262f'))
+    lampka(c, [0, 25.6, 11], 1.3)
+    c.slab([0, 18.6, 9.6], [6, 7, 3], '#d8322a', {r: 0.8})
     // Chorągiewka przewodnika: grupa idzie za nią nawet do kiosku
-    tube(c, [-5.4, 28, 8.4], [-6, 47, 8.4], 0.35, STEEL, 4)
+    tube(c, [-5.4, 28, 10.4], [-6, 47, 10.4], 0.35, STEEL, 4)
     c.plate(
       [
         [0, 0],
         [0, 6.4],
         [-9, 3.2]
       ],
-      [-6, 40.4, 8.4],
+      [-6, 40.4, 10.4],
       [0, 0, 1],
       [0, 1, 0],
       0.4,
@@ -737,8 +719,12 @@ const GEAR: Record<GearId, Maker> = {
     )
     c.slab([0, 17.4, -2.4], [7.6, 1.6, 8.4], '#2f6fb5', {r: 0.7, taper: 0.9})
     c.slab([0, 15.4, -2.4], [9.8, 2.6, 6.4], GOLD, {r: 0.6})
-    // Uchwyty przechodzą przez głowę na wylot. Koń się przyzwyczaił.
-    tube(c, [-7, 25, 9.6], [7, 25, 9.6], 0.8, wood)
+    // Uchwyty przechodzą przez szyję na wylot. Koń się przyzwyczaił.
+    tube(c, [-7.4, 22.6, 8.6], [7.4, 22.6, 8.6], 0.8, wood)
+    c.pair(() => {
+      tube(c, [4.6, 15.4, -1], [6.2, 9.2, 1], 0.35, '#3a2f2a', 4)
+      c.slab([6.4, 9, 1], [3.4, 0.7, 2.4], GOLD, {r: 0.2})
+    })
     joint([0, 2.4, 10])
     c.pair(() => wheel(c, [6.6, 2.4, 10], 2.4, 1.4, GOLD, 3))
     joint([0, 2.4, -9])
@@ -765,7 +751,8 @@ const GEAR: Record<GearId, Maker> = {
       STEEL,
       {sides: 6}
     )
-    c.slab([0, 17.4, -5.6], [5.4, 2.2, 10], RUBBER, {r: 0.9, taper: 0.88})
+    c.slab([0, 15.4, -5.6], [5.4, 2.2, 10], RUBBER, {r: 0.9, taper: 0.88})
+    podnozek(c, [5, 7.8, 2.8])
     c.pair(() => {
       tube(c, [1, 6.6, -1], [1.6, 5.6, -12], 0.7, paint)
       tube(c, [1.4, 14.4, -7], [1.8, 6.4, -12], 0.6, STEEL)
@@ -786,7 +773,7 @@ const GEAR: Record<GearId, Maker> = {
     c.slab([0, 10.6, -18.8], [3.8, 2.8, 0.4], CREAM, {r: 0.1})
     lampka(c, [0, 13.2, -18.6], 1, -1)
     joint([0, 16, 8])
-    tube(c, [0, 14, 8.6], [0, 22.6, 6.4], 0.8, STEEL)
+    tube(c, [0, 14, 8.6], [0, 21.8, 6.4], 0.8, STEEL)
     c.pair(() => tube(c, [1.4, 15, 9], [1.6, 5.6, 13.4], 0.7, paint))
     blotnik(c, 5.6, 13.4, 6.8, CREAM)
     kierownik(c, dark)
@@ -801,13 +788,13 @@ const GEAR: Record<GearId, Maker> = {
   // Części: 1 kierownica, 2 przednie koło, 3 tylne
   wespa: thing((c, joint) => {
     const [paint, seat] = ['#8fd0c0', '#8a4f2a']
-    c.slab([0, 4.6, 3], [8.6, 1.4, 11], paint, {r: 0.5})
-    for (const x of [-2, 0, 2]) c.slab([x, 5.4, 3], [0.7, 0.4, 9], '#3a3f4c', {r: 0.1})
+    c.slab([0, 5.4, 3], [10.4, 1.4, 11], paint, {r: 0.5})
+    for (const x of [-3.4, -1.7, 0, 1.7, 3.4]) c.slab([x, 6.2, 3], [0.7, 0.4, 9], '#3a3f4c', {r: 0.1})
     // Tył jak dwie bułki, przód jak fartuch kelnera
     c.pair(() => c.ball([3, 8.8, -8.6], [3.4, 4.6, 7.6], paint, {sides: 9, rings: 6}))
     c.slab([0, 10, -8], [6, 6.4, 12], paint, {r: 1.6, taper: 0.86})
     c.pair(() => c.slab([6.2, 9, -8.4], [0.5, 0.8, 7], CREAM, {r: 0.2}))
-    c.slab([0, 14.4, -6.6], [6.8, 2.4, 13], seat, {r: 1, taper: 0.92})
+    c.slab([0, 13.8, -6.6], [6.8, 2.4, 13], seat, {r: 1, taper: 0.92})
     c.slab([0, 11.6, 9.4], [11.6, 13.6, 1.5], paint, {r: 1.6, turn: [-0.2, 0, 0], taper: 0.8})
     c.slab([0, 11.6, 10.3], [2, 12, 0.6], CREAM, {r: 0.4, turn: [-0.2, 0, 0]})
     c.slab([0, 9.6, -16.6], [3.8, 2.6, 0.5], CREAM, {r: 0.1})
@@ -876,7 +863,8 @@ const GEAR: Record<GearId, Maker> = {
       c.slab([5.1, 10.8, -11.4], [0.4, 1, 4], GOLD, {r: 0.1})
     })
     c.slab([0, 13.4, -5.4], [6.6, 2.2, 9], '#7a4a30', {r: 1})
-    c.slab([0, 14.8, -12], [5.2, 1.8, 6], '#7a4a30', {r: 0.8})
+    c.slab([0, 14.8, -12.8], [5.2, 1.8, 6], '#7a4a30', {r: 0.8})
+    podnozek(c, [6.4, 8, 3.6])
     c.pair(() => tube(c, [2.2, 13, -14], [1.8, 24, -16.4], 0.5, STEEL))
     c.slab([0, 21.6, -15.8], [4.4, 5, 1.4], '#7a4a30', {r: 0.6, turn: [-0.2, 0, 0]})
     blotnik(c, 6.6, -12, 8, paint, 0, 2.6)
@@ -919,12 +907,12 @@ const GEAR: Record<GearId, Maker> = {
     const [paint, dark] = ['#4f9a3a', '#2b2f3a']
     c.slab([0, 7.4, 0], [7, 4, 24], dark, {r: 0.8})
     c.slab([0, 13, 9.6], [8.4, 5.6, 11], paint, {r: 1.6, taper: 0.8})
-    c.slab([0, 15.4, -6], [7.6, 3, 15], dark, {r: 1.2, taper: 0.9})
+    c.slab([0, 14.4, -6], [7.6, 3, 15], dark, {r: 1.2, taper: 0.9})
     c.pair(() => {
       c.slab([8, 12.6, 11.6], [7, 1.4, 11.4], paint, {r: 0.6})
       c.slab([8, 11.4, 5.6], [7, 1.3, 4.6], paint, {r: 0.5, turn: [-0.7, 0, 0]})
       c.slab([8, 12.8, -10.6], [7, 1.4, 11.4], paint, {r: 0.6})
-      c.slab([7.6, 6.2, 0], [5, 1.2, 9], dark, {r: 0.4})
+      c.slab([7, 7.2, 0.4], [7, 1.2, 9], dark, {r: 0.4})
       c.as({neon: 0.75}, () => c.disc([3, 13.6, 15.4], [0.1, 0.1, 1], 1.4, 0.4, '#fff3c4', {sides: 8}))
       c.as({neon: 0.5}, () => c.slab([6.4, 12.4, -16.5], [3, 1, 0.5], '#ff4a3a', {r: 0.1}))
     })
@@ -936,8 +924,8 @@ const GEAR: Record<GearId, Maker> = {
       for (const dz of [-3, 0, 3]) tube(c, [-6.6, y, z + dz], [6.6, y, z + dz], 0.45, STEEL, 4)
       c.pair(() => tube(c, [6.6, y, z - 3.6], [6.6, y, z + 3.6], 0.5, STEEL, 4))
     }
-    c.slab([0, 19.4, -13.4], [10, 5, 6.6], '#d8322a', {r: 0.6})
-    c.slab([0, 22.4, -13.4], [10.4, 1.4, 7], CREAM, {r: 0.4})
+    c.slab([0, 19.4, -14.4], [10, 5, 6], '#d8322a', {r: 0.6})
+    c.slab([0, 22.4, -14.4], [10.4, 1.4, 6.4], CREAM, {r: 0.4})
     tube(c, [-3.6, 8.4, -12], [-3.6, 8.4, -18.6], 1.4, STEEL)
     c.slab([0, 9, 17.4], [8, 1.2, 1.4], STEEL, {r: 0.4})
     joint([0, 16, 6.4])
@@ -1033,7 +1021,7 @@ const RADIUS: Record<GearId, number> = {
   deskorolka: 0.017,
   hulajnoga: 0.026,
   kon: 0.024,
-  monocykl: 0.086,
+  monocykl: 0.066,
   rower: 0.052,
   miejski: 0.054,
   sanki: 0.05,
@@ -1076,7 +1064,6 @@ export function gearTurns(id: GearId, f: number, t: number, steer: number, speed
     case 'rolki':
       return []
     case 'deskorolka':
-      return [{x: f}, {x: f}]
     case 'monocykl':
       return [{x: f}, {x: f}]
     case 'hulajnoga':
@@ -1093,6 +1080,6 @@ export function gearTurns(id: GearId, f: number, t: number, steer: number, speed
     case 'skuter-sniezny':
       return [{y: steer * 0.5}, {y: steer * 0.35}, {up: jolt * 0.5}]
     default:
-      return [{y: steer * 0.45}, {x: f}, {x: f}, {x: f * 0.42}]
+      return [{y: steer * 0.45}, {x: f}, {x: f}, {x: f / CRANK}]
   }
 }

@@ -185,7 +185,7 @@ export const zlobek = variants(3, (v, random) => {
   }
   door(s, f, 0, a, {wide: 0.16, h: 0.34, frame: T.biel, step: true})
   ganek(s, f, 0, 0.4, 0.28, 0.14, b)
-  sign(s, f, 'ŻŁOBEK', 0, 0.5, 0.07, null, shade(a, 0.7), {neon: 0.6})
+  sign(s, f, 'ŻŁOBEK', 0, 0.55, 0.075, T.biel, shade(a, 0.7), {neon: 0.6})
   for (const k of [1, 2, 3] as const)
     panes(s, wallOf(0, z, w, d, k), k === 2 ? [-0.24, 0, 0.24] : [-0.14, 0.14], [0.2], 0.13, 0.2, random, {
       frame: k === 2 ? a : b,
@@ -637,7 +637,7 @@ export const gastronomik = variants(2, (v, random) => {
   const f = wall(-0.06, -0.07, 0)
   for (const a of [-0.1, 0.1]) door(s, f, a, akcent, {wide: 0.17, h: 0.36, step: false, frame: T.biel})
   ganek(s, f, 0, 0.44, 0.56, 0.2, akcent)
-  sign(s, wall(-0.06, -0.07, 0), 'GASTRONOMIK', 0, 0.575, 0.1, akcent, '#fff0d0', {deep: 0.03, neon: 0.9, wide: 1.16})
+  sign(s, wall(-0.06, -0.07, 0), 'GASTRONOMIK', 0, 0.575, 0.1, akcent, '#fff0d0', {deep: 0.07, neon: 0.9, wide: 1.16})
   czapa(s, 0.2, h + 0.01, -0.5, 0.38)
   for (const x of [-0.72, -0.56])
     s.cylinder(x, h, -0.62, 0.05, 0.3, T.blacha, {sides: 7}).cylinder(x, h + 0.3, -0.62, 0.075, 0.04, T.stal, {sides: 7, r2: 0.03})

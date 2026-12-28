@@ -12,12 +12,13 @@ import {
 import {poseAt} from '../../shared/motion.ts'
 import {isRock} from '../../shared/worldgen.ts'
 import {type RailTrain, world} from '../world.ts'
-import {rgb, WORLD, worldMaterial} from './kit.ts'
+import {rgb, SIEC, WORLD, worldMaterial} from './kit.ts'
 import type {Puffs} from './puffs.ts'
 import {cutAway, cuts, CUTS, FUNNEL, LINKS, sites} from './tunnel.ts'
 
 // Szyb nad pociągiem wycina się też z drzew i skałek rosnących na górze, inaczej wisiałyby w powietrzu
 cutAway(WORLD)
+cutAway(SIEC)
 
 /** Ile punktów ma obrys szybu i ile warstw skały widać na jego ścianie */
 const AROUND = 44
