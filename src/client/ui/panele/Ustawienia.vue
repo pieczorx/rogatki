@@ -92,11 +92,13 @@ const jak = ref<keyof typeof STEROWANIE>(document.documentElement.dataset.wejsci
 
 <template>
   <Arkusz :tytul="tr('Ustawienia')" :podtytul="tr('Osoby w grze: {n}', {n: ui.online})">
-    <section v-if="mozna() || ui.me?.konto" class="sekcja">
+    <section class="sekcja">
       <h3>{{ tr('Konto') }}</h3>
       <button type="button" class="wiersz kraj" @click="openPanel({kind: 'konto'})">
         <Ikona :znak="ui.me?.konto ? 'gotowe' : 'klodka'" />
-        <span>{{ ui.me?.konto ? (ui.me.konto.mail ?? tr('Bezpieczna na koncie')) : tr('Zapisz postać na koncie') }}</span>
+        <span>{{
+          ui.me?.konto ? (ui.me.konto.mail ?? tr('Bezpieczna na koncie')) : mozna() ? tr('Zapisz postać na koncie') : tr('Usuń postać')
+        }}</span>
         <Ikona znak="dalej" />
       </button>
     </section>

@@ -50,9 +50,9 @@ A person reads them, not a machine. Depending on how serious it is, we may chang
 
 The złoty in the game only pretends to be the real one. You can't buy it, cash it in or swap it for anything outside the game. The same goes for plots, trains and wonders of the world. Your deed to the Eyeful Tower will not impress a solicitor.
 
-## Your character code {#kod}
+## Your character code and account {#kod}
 
-There are no accounts. Your character is opened by a key kept in your browser, which the game calls a code. Lose it and you lose the character. We can't recover it, because we don't know it either. Copy it from the game's settings, where it says how to play on another device, and don't give it to anyone.
+Your character is opened by a key kept in your browser, which the game calls a code. Lose it without having an account and you lose the character: we can't recover the code, because we don't know it either. The easiest way out is an account, because then you only need to sign in. If you would rather not have one, copy the code from the game's settings, where it says how to play on another device. Don't give your character code, or a code from an email, to anyone.
 
 ## What we are not responsible for {#odpowiedzialnosc}
 

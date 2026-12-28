@@ -59,7 +59,7 @@ const razem = computed(() => [
         @click="twarz = id"
       >
         <span class="podpis">{{ podpis }}</span>
-        <span class="obraz niebo"><Miniatura :look="k.look" /></span>
+        <span class="obraz"><Miniatura :look="k.look" /></span>
         <b class="imie"><Flaga :kraj="k.country" /> {{ k.name }}</b>
         <span class="liczba poziom">{{ tr('Poziom {n}', {n: k.level}) }}</span>
         <span class="liczba kasa">{{ kwota(k.money) }}</span>
@@ -147,6 +147,7 @@ const razem = computed(() => [
   height: 148px;
   overflow: hidden;
   border-radius: 9px;
+  background: #cfe4ea;
   corner-shape: bevel;
 }
 

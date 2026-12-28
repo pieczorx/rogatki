@@ -275,10 +275,13 @@ describe('ktoś chce wejść na cudze konto', () => {
   it('nie zasypie skrzynki listami', async () => {
     const before = atrapy.listy.length
     const answers = []
-    for (let i = 0; i < 8; i++) answers.push((await zly.ask('/mail', {mail: 'inna@example.com'})).status)
-    expect(answers.filter(s => s === 200)).toHaveLength(5)
+    for (let i = 0; i < 10; i++) {
+      const next = Object.assign(new Urzadzenie(), {place: zly.place})
+      answers.push((await next.ask('/mail', {mail: 'inna@example.com'})).status)
+    }
+    expect(answers.filter(s => s === 200)).toHaveLength(8)
     expect(answers.at(-1)).toBe(429)
-    expect(atrapy.listy.length - before).toBe(5)
+    expect(atrapy.listy.length - before).toBe(8)
     // Z innego miejsca właścicielka dalej się zaloguje
     expect((await ola.ask('/mail', {mail: 'inna@example.com'})).status).toBe(200)
   })

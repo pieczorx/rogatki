@@ -87,8 +87,9 @@ export class Atrapy {
     for await (const part of req as AsyncIterable<Buffer>) parts.push(part)
     const text = Buffer.concat(parts).toString()
     const json = (body: unknown, status = 200): void =>
-      void res.writeHead(status, {'content-type': 'application/json'}).end(JSON.stringify(body))
-    const html = (body: string): void => void res.writeHead(200, {'content-type': 'text/html; charset=utf-8'}).end(body)
+      void res.writeHead(status, {'content-type': 'application/json', 'access-control-allow-origin': '*'}).end(JSON.stringify(body))
+    const html = (body: string): void =>
+      void res.writeHead(200, {'content-type': 'text/html; charset=utf-8', 'access-control-allow-origin': '*'}).end(body)
 
     switch (url.pathname) {
       case '/google/auth':

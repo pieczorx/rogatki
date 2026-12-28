@@ -95,6 +95,7 @@ export class Hub {
       kick: (id, key) => {
         const socket = this.#sockets.get(id)
         if (!socket || (key !== undefined && socket.data.key !== key)) return
+        if (key !== undefined) socket.emit('takt', null, [pack([['wylogowano']])])
         // Rozłączenie samo wyprowadza gracza z gry
         socket.disconnect()
       }

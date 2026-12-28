@@ -106,6 +106,7 @@ on('sms', (sms, from) => {
   phone.ring?.(sms, from)
 })
 on('telefon', state => (phone.state = state))
+on('wylogowano', () => enterAgain())
 
 function move(data: Uint8Array): void {
   const steps = readWire(data)
@@ -180,8 +181,11 @@ export function connect(): void {
 /** Wchodzi do gry jeszcze raz tym samym kluczem. Bez `always` tylko wtedy, gdy po drodze zerwało połączenie. */
 export function enterAgain(always = true): void {
   if (!socket || (!always && socket.connected)) return
-  // Ubranie z tej karty należało do poprzedniej postaci
-  if (always) profile.edited = false
+  if (always) {
+    // Ubranie z tej karty należało do poprzedniej postaci, a poziom i cel nowej to nie jest awans
+    profile.edited = false
+    ui.me = null
+  }
   socket.disconnect().connect()
 }
 

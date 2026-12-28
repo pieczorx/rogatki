@@ -63,8 +63,8 @@ export default {
   'Teraz gra tylko ta przeglądarka': 'Living in this browser only',
   'Z kontem twoja postać przeżyje czyszczenie ciasteczek, nowy telefon i kota na klawiaturze.':
     'With an account, your character survives cleared cookies, a new phone and a cat on the keyboard.',
-  'Ktoś wylogował to urządzenie z konta. Twoja postać jest cała, wystarczy się zalogować.':
-    'This device was signed out from elsewhere. Your character is safe and sound: just sign back in.',
+  'To urządzenie zostało wylogowane. Zaloguj się, żeby wrócić do swojej postaci.':
+    'This device has been signed out. Sign back in to return to your character.',
   'Na tym serwerze nie ma logowania. Postać mieszka w tej przeglądarce, a przeniesiesz ją kodem.':
     'This server has no sign-in. Your character lives in this browser, and you can move it with a code.',
   'Bezpieczna na koncie': 'Safe in your account',

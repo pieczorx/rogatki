@@ -21,7 +21,11 @@ const tytul = computed(() =>
 
 async function pokaz(): Promise<void> {
   await nextTick()
-  if (konto.okno && !okno.value?.open) okno.value?.showModal()
+  if (konto.okno && !okno.value?.open) {
+    okno.value?.showModal()
+    // Przeglądarka stawia fokus na pierwszym przycisku, czyli na krzyżyku
+    okno.value?.querySelector<HTMLElement>('button[data-start]')?.focus()
+  }
   if (!konto.okno) okno.value?.close()
 }
 watch(() => konto.okno, pokaz)
@@ -69,6 +73,13 @@ onMounted(pokaz)
   text-decoration: underline;
   text-decoration-thickness: 1.5px;
   text-underline-offset: 4px;
+}
+
+/* Na dole telefonu stoją „Losuj” i „Graj”, więc odnośnik idzie nad szafę */
+.ciasno .mam {
+  order: -1;
+  min-height: 38px;
+  margin-bottom: -6px;
 }
 
 .mam:hover {

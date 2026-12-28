@@ -1,7 +1,7 @@
 Ta gra wie o tobie mniej niż konduktor. Poniżej cała lista, bez gwiazdek.
 
-> - Bez kont, haseł, reklam, śledzenia i liczników odwiedzin.
-> - Nie pytamy o nazwisko, adres e-mail ani telefon.
+> - Bez haseł, reklam, śledzenia i liczników odwiedzin.
+> - Konto jest dla chętnych. Adres e-mail zna wtedy tylko serwer, a o nazwisko i telefon nie pytamy nigdy.
 > - Serwer pamięta postać: jak się nazywa, jak wygląda i co ma.
 > - Danych nie sprzedajemy ani nie wymieniamy na nic, nawet na węgiel.
 
@@ -14,6 +14,8 @@ Administrator danych: {kto}. Piszesz do nas przez [zgłoszenia na GitHubie]({zgl
 | Co                               | Po co                                                                                                                                                                         | Jak długo                                                                                                       |
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | **Klucz postaci**                | Losowy ciąg znaków w twojej przeglądarce. Po nim gra poznaje, że to ty. Serwer trzyma tylko jego skrót SHA-256, a ze skrótu klucza nie da się odtworzyć.                      | dopóki jest postać                                                                                              |
+| **Konto**, jeśli je założysz | Adres e-mail albo numer, pod którym zna cię Google lub Facebook: po nim poznajemy cię na innym urządzeniu. Do tego lista zalogowanych urządzeń: przeglądarka, system i dzień ostatniej wizyty. | dopóki jest konto |
+| **Kopia przy łączeniu postaci** | Gdy łączysz dwie postacie w jedną, odkładamy obie sprzed połączenia, żeby dało się naprawić pomyłkę. | 30 dni |
 | **Imię, wygląd i kraj postaci**  | Żeby inni widzieli, kto im zajął tor. Kraj zgadujemy z języka przeglądarki, nie z adresu IP. Zmienisz go na liście albo wcale nie podasz.                                     | dopóki jest postać                                                                                              |
 | **Postępy**                      | Miejsce, pieniądze, poziom, ziemia, budynki, pojazdy, stemple w albumie, znajomi, zablokowani i data ostatniej wizyty. To po prostu zapis gry.                                | dopóki jest postać                                                                                              |
 | **Wiadomości z telefonu w grze** | Żeby dotarły także do kogoś, kogo akurat nie ma.                                                                                                                              | ostatnie {sms-rozmowa} w rozmowie i {sms-razem} w telefonie; usunięcie znajomego kasuje rozmowę po obu stronach |
@@ -23,9 +25,21 @@ Administrator danych: {kto}. Piszesz do nas przez [zgłoszenia na GitHubie]({zgl
 
 Co gra zapisuje w samej przeglądarce, mówi strona [Pliki cookie](@cookies). Gdy podłączysz pada, przeglądarka może zapytać o zgodę. To, co naciskasz na padzie, zostaje w przeglądarce.
 
+## Konto i logowanie {#konto}
+
+Do gry konto nie jest potrzebne. Przydaje się, gdy postać ma przeżyć czyszczenie przeglądarki albo zagrać z tobą na innym urządzeniu. Są trzy sposoby i z każdego bierzemy tylko tyle, ile trzeba:
+
+- **Kod na e-mail.** List z kodem roznosi w naszym imieniu firma Resend (Plus Five Five, Inc. ze Stanów Zjednoczonych). Widzi adres i treść listu i trzyma je 30 dni.
+- **Google.** Dostajemy numer twojego konta, adres e-mail i wiadomość, czy jest potwierdzony. Imienia, zdjęcia ani kontaktów nie dostajemy.
+- **Facebook.** Bierzemy tylko numer, pod którym Facebook zna cię w tej grze. Okno Facebooka wspomni o imieniu i zdjęciu, bo zawsze tak robi, ale my ich nie pobieramy.
+
+Przycisk przenosi cię na stronę Google albo Facebooka i z powrotem. Dopóki go nie wciśniesz, żadna z tych firm nic od nas nie dostaje. Gdy wciśniesz, wie, że logujesz się do Rogatek, i stosuje własne zasady: [Google](https://policies.google.com/privacy), [Facebook](https://www.facebook.com/privacy/policy/).
+
+Adresu e-mail nie zobaczy nikt inny, a nawet tobie pokazujemy go zasłoniętego. Piszemy tylko z kodem i tylko wtedy, gdy ktoś o niego poprosi. Kod pamiętamy przez 10 minut.
+
 ## Na jakiej podstawie {#podstawa}
 
-- **Postać, wiadomości i czat:** bez nich nie ma gry, o którą prosisz, wciskając „Graj”. To wykonanie umowy, czyli [regulaminu](@regulamin) (art. 6 ust. 1 lit. b RODO).
+- **Postać, konto, wiadomości i czat:** bez nich nie ma gry, o którą prosisz, wciskając „Graj”. To wykonanie umowy, czyli [regulaminu](@regulamin) (art. 6 ust. 1 lit. b RODO).
 - **Adres IP, dzienniki, kopie zapasowe i zgłoszenia:** zależy nam, żeby serwer działał i żeby nikt go nie psuł. To prawnie uzasadniony interes (art. 6 ust. 1 lit. f RODO).
 
 Danych nie musisz podawać, ale bez klucza i imienia gra nie wie, kogo wpuścić. Nikogo nie profilujemy i nie podejmujemy o nikim zautomatyzowanych decyzji. Mandaty w grze wystawia automat, ale płaci się je walutą, której nie ma.
@@ -44,19 +58,21 @@ Wiadomości z telefonu w grze **nie są szyfrowane od końca do końca**. Leżą
 
 Serwer stoi we Francji, w firmie OVHcloud, czyli w Unii Europejskiej. OVHcloud daje nam maszynę i przetwarza dane na niej w naszym imieniu. Połączenie jest szyfrowane. Na stronach i w grze nie ma skryptów, czcionek ani wtyczek innych firm.
 
-Danych z gry nie wysyłamy poza Europejski Obszar Gospodarczy. Kto pisze do nas przez GitHuba, korzysta z usług amerykańskiej firmy, która ma własną politykę prywatności. Poza tym dane wydamy tylko temu, komu każe je wydać prawo.
+Danych z gry nie wysyłamy poza Europejski Obszar Gospodarczy. Wyjątkiem jest [logowanie](#konto): Resend, Google i Facebook działają także w Stanach Zjednoczonych. Resend przystąpił do umowy Data Privacy Framework między Unią a USA i stosuje standardowe klauzule umowne. Kto pisze do nas przez GitHuba, korzysta z usług amerykańskiej firmy, która ma własną politykę prywatności. Poza tym dane wydamy tylko temu, komu każe je wydać prawo.
 
 ## Jak długo {#dlugo}
 
-Postać czeka tak długo, jak działa gra, albo do chwili, gdy poprosisz o jej usunięcie. Nikt nie lubi wracać do pustej działki.
+Postać i konto czekają tak długo, jak działa gra, albo do chwili, gdy je usuniesz. Nikt nie lubi wracać do pustej działki.
 
 Przed każdą nową wersją powstaje kopia zapasowa świata i zostaje siedem ostatnich. Gdy mapa zmienia się tak bardzo, że świat zaczyna się od nowa, stary trafia do archiwum.
 
-## Jak usunąć postać {#usun}
+## Jak usunąć postać i konto {#usun}
 
-**Tylko z przeglądarki.** Wyczyść dane tej strony w ustawieniach przeglądarki. Klucz znika, a bez niego nikt, nawet my, nie wejdzie już tą postacią. Sama postać zostaje w świecie. Tego nie da się cofnąć, chyba że masz gdzieś skopiowany kod postaci.
+**W grze, od ręki.** Otwórz ustawienia, potem „Konto” i na dole wciśnij „Usuń konto i postać”. Co dokładnie znika, a co zostaje, mówi strona [Jak usunąć konto i dane](@usuwanie).
 
-**Z serwera.**
+**Tylko z przeglądarki.** Wyczyść dane tej strony w ustawieniach przeglądarki. Klucz znika, a sama postać zostaje w świecie. Wrócisz do niej tylko przez konto albo ze skopiowanym kodem postaci.
+
+**Gdy nie możesz już wejść do gry.**
 
 1. [Napisz zgłoszenie]({zgloszenia}) z imieniem postaci i dowolnym wymyślonym słowem.
 2. W grze zmień imię postaci na to słowo. Po tym poznamy, że to twoja postać, a nie sąsiada, którego nie lubisz.

@@ -85,10 +85,10 @@ const skrot = (key: string, code: string): Buffer => createHmac('sha256', pieprz
 /** Tyle listów na dobę wysyła cały serwer. Darmowy Resend daje sto. */
 const LISTOW = Number(process.env.MAIL_NA_DOBE) || 95
 const listyRazem = new Hamulec(LISTOW, DAY)
-/** Dziesięć listów po pięć prób to na dobę pięćdziesiąt strzałów w milion: tyle ma ktoś, kto zgaduje kod do jednego adresu */
-const listyAdres = new Hamulec(10, DAY)
+/** Piętnaście listów po pięć prób to na dobę 75 strzałów w milion: tyle ma ktoś, kto zgaduje kod do jednego adresu */
+const listyAdres = new Hamulec(15, DAY)
 /** Mniej niż wyżej, żeby jedna złośliwa osoba nie zabrała komuś wszystkich listów na dziś */
-const listyAdresSkad = new Hamulec(5, DAY)
+const listyAdresSkad = new Hamulec(8, DAY)
 const listyKlucz = new Hamulec(6, HOUR)
 const listySkad = new Hamulec(12, HOUR)
 /** Żeby z jednego miejsca nie dało się próbować wszystkich adresów po kolei */

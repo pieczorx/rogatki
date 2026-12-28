@@ -29,6 +29,7 @@ import {hourAt, Stage} from './render/stage.ts'
 import type {Trains} from './render/trains.ts'
 import {Sounds} from './sounds.ts'
 import {act, actions, type BuildTool, openPanel, type Prompt, serverNow, toast, ui, useTool, wheel} from './state.ts'
+import {wywolaj} from './ui/portrety.ts'
 import {zl} from './ui/slowa.ts'
 import {stepBy, Stroll} from './walk.ts'
 import {world} from './world.ts'
@@ -733,7 +734,10 @@ export class Play {
     this.#sounds.update(dt, {stage: this.#stage, trains: this.#trains, ringing: this.#crossings.ringing, self: this.#self})
     this.#stage.update(dt, serverNow())
     // Ekran startowy ma własną scenę na cały ekran, więc świat pod nim rysowałby się na darmo
-    if (playing) this.#stage.render()
+    if (playing) {
+      wywolaj(this.#stage.renderer)
+      this.#stage.render()
+    }
     this.#tune(dt)
   }
 

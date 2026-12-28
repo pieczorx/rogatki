@@ -50,9 +50,9 @@ Czyta je człowiek, a nie automat. W zależności od wagi sprawy możemy zmieni�
 
 Złotówki w grze tylko udają prawdziwe. Nie da się ich kupić, wypłacić ani wymienić na nic poza grą. To samo dotyczy działek, pociągów i cudów świata. Z aktem własności Wieży Ajfla nie ma po co iść do notariusza.
 
-## Kod postaci {#kod}
+## Kod postaci i konto {#kod}
 
-Kont nie ma. Postać otwiera klucz zapisany w przeglądarce, który gra nazywa kodem. Kto go zgubi, traci postać, a my go nie odtworzymy, bo sami go nie znamy. Skopiuj go w ustawieniach gry, w dziale „Gra na innym urządzeniu”, i nikomu nie dawaj.
+Postać otwiera klucz zapisany w przeglądarce, który gra nazywa kodem. Kto go zgubi, a nie ma konta, traci postać: my kodu nie odtworzymy, bo sami go nie znamy. Najprościej założyć konto, bo wtedy wystarczy się zalogować. Kto woli bez konta, niech skopiuje kod w ustawieniach gry, w dziale „Gra na innym urządzeniu”. Kodu postaci ani kodu z listu nie dawaj nikomu.
 
 ## Za co nie odpowiadamy {#odpowiedzialnosc}
 

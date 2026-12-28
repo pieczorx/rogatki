@@ -48,9 +48,12 @@ onBeforeUnmount(() => konto.krok !== 'wybor' && konto.krok !== 'kod' && odNowa()
   >
     <section v-if="wybiera" class="sekcja"><Logowanie /></section>
 
+    <!-- Między jedną postacią a drugą -->
+    <template v-else-if="!ui.me" />
+
     <template v-else-if="moje">
       <section class="sekcja kto">
-        <span class="obraz niebo"><Miniatura :look="profile.look" glowa /></span>
+        <span class="obraz"><Miniatura :look="profile.look" glowa /></span>
         <div>
           <b>{{ profile.name }}</b>
           <span v-if="moje.mail" class="cicho">{{ moje.mail }}</span>
@@ -99,7 +102,7 @@ onBeforeUnmount(() => konto.krok !== 'wybor' && konto.krok !== 'kod' && odNowa()
 
     <section v-else-if="mozna()" class="sekcja gosc">
       <p v-if="konto.wylogowano" class="uwaga" role="status">
-        <Ikona znak="klodka" /> {{ tr('Ktoś wylogował to urządzenie z konta. Twoja postać jest cała, wystarczy się zalogować.') }}
+        <Ikona znak="klodka" /> {{ tr('To urządzenie zostało wylogowane. Zaloguj się, żeby wrócić do swojej postaci.') }}
       </p>
       <p v-else-if="konto.krok === 'sposoby'">
         {{ tr('Z kontem twoja postać przeżyje czyszczenie ciasteczek, nowy telefon i kota na klawiaturze.') }}
@@ -141,6 +144,7 @@ onBeforeUnmount(() => konto.krok !== 'wybor' && konto.krok !== 'kod' && odNowa()
   height: 92px;
   overflow: hidden;
   border-radius: 12px;
+  background: #cfe4ea;
   corner-shape: bevel;
 }
 
