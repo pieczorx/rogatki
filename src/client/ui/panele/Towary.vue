@@ -4,13 +4,15 @@ import {autoType} from '../../../shared/catalog/auta.ts'
 import {BIOMES} from '../../../shared/biomy.ts'
 import {GOODS, type RegionGoods} from '../../../shared/catalog/types.ts'
 import {bagRoom, farFrom, homeOf, loadOf, nearestLands, tradePrice, TRUNK_REACH} from '../../../shared/handel.ts'
+import {msg, tr} from '../../../shared/i18n/tlumacz.ts'
 import type {ShopDetails} from '../../../shared/protocol.ts'
 import {act, toast, ui} from '../../state.ts'
 import {world} from '../../world.ts'
 import Ikona from '../Ikona.vue'
 import {mojeMiejsce} from '../pamiec.ts'
 import Rzecz from '../Rzecz.vue'
-import {kat, kwota, liczba} from '../slowa.ts'
+import {kat, kwota} from '../slowa.ts'
+import Zdanie from '../Zdanie.ts'
 
 /** Targ: tani towar tej krainy, skup wszystkich innych i podpowiedź, dokąd wieźć */
 const props = defineProps<{sklep: ShopDetails}>()
@@ -42,7 +44,7 @@ async function kup(count: number): Promise<void> {
 async function sprzedaj(g: (typeof skup.value)[number]): Promise<void> {
   const wynik = await act({t: 'sprzedaj-towar', shop: props.sklep.id, goods: g.goods, count: plecak.value[g.goods]!})
   if (!wynik) return
-  toast(`${GOODS[g.goods].name}: +${kwota(wynik.money ?? 0)}`, 'dobrze')
+  toast(`${tr(GOODS[g.goods].name)}: +${kwota(wynik.money ?? 0)}`, 'dobrze')
   emit('zmiana')
 }
 
@@ -91,50 +93,62 @@ onBeforeUnmount(() => {
     <div class="tutejszy">
       <Rzecz :towar="tutejszy.goods" :wys="128" />
       <div class="opis">
-        <h3>{{ GOODS[tutejszy.goods].name }}</h3>
-        <p>Tutejszy towar, <b class="liczba">{{ kwota(tutejszy.sell!) }}</b> za sztukę. Na ladzie: {{ liczba(tutejszy.stock) }}.</p>
+        <h3>{{ tr(GOODS[tutejszy.goods].name) }}</h3>
+        <p>
+          <Zdanie
+            v-slot="{t}"
+            :t="tr('Tutejszy towar, [{cena:zl}] za sztukę. Na ladzie: {n}.', {cena: tutejszy.sell!, n: Math.round(tutejszy.stock)})"
+            ><b class="liczba">{{ t }}</b></Zdanie
+          >
+        </p>
         <div class="rzad">
-          <button type="button" class="guzik" :disabled="wejdzie < 1" @click="kup(1)">Kup 1</button>
+          <button type="button" class="guzik" :disabled="wejdzie < 1" @click="kup(1)">{{ tr('Kup {n}', {n: 1}) }}</button>
           <button type="button" class="guzik pelny" data-start :disabled="wejdzie < 1" @click="kup(wejdzie)">
-            {{ wejdzie > 1 ? `Kup ${wejdzie} za ${kwota(wejdzie * tutejszy.sell!)}` : wolne ? 'Zaraz dowiozą' : 'Plecak pełny' }}
+            {{
+              wejdzie > 1
+                ? tr('Kup {n} za {cena}', {n: wejdzie, cena: kwota(wejdzie * tutejszy.sell!)})
+                : wolne
+                  ? tr('Zaraz dowiozą')
+                  : tr('Plecak pełny')
+            }}
           </button>
         </div>
       </div>
-      <div class="plecak" :title="`Plecak: ${loadOf(plecak)} z ${miejsce}`">
+      <div class="plecak" :title="tr('Plecak: {n} z {z}', {n: loadOf(plecak), z: miejsce})">
         <Rzecz id="stelaz" :wys="54" />
         <b class="liczba">{{ loadOf(plecak) }} / {{ miejsce }}</b>
       </div>
     </div>
     <p v-if="najlepsze.length" class="dokad">
-      Najdrożej w okolicy:
+      {{ tr('Najdrożej w okolicy:') }}
       <span v-for="m in najlepsze" :key="m.id">
         <Ikona znak="strzalka" :style="{rotate: `${m.obrot}deg`}" /> {{ m.name }} <b class="liczba">{{ kwota(m.cena) }}</b>
       </span>
     </p>
-    <p v-else class="cicho">Im dalej stąd, tym drożej kupią. Najlepiej w innej krainie.</p>
+    <p v-else class="cicho">{{ tr('Im dalej stąd, tym drożej kupią. Najlepiej w innej krainie.') }}</p>
   </section>
 
   <section v-if="moje.length" class="sekcja">
-    <h3>Z twojego plecaka</h3>
+    <h3>{{ tr('Z twojego plecaka') }}</h3>
     <ul class="moje">
       <li v-for="g in moje" :key="g.goods" class="wiersz">
         <Rzecz :towar="g.goods" :wys="58" />
         <span class="kto"
-          ><strong>{{ GOODS[g.goods].name }}, {{ plecak[g.goods] }} szt.</strong>
-          <span class="cicho">{{ kwota(g.buy) }} za pierwszą, każda następna trochę taniej</span></span
+          ><strong>{{ tr('{nazwa}, {n} szt.', {nazwa: msg(GOODS[g.goods].name), n: plecak[g.goods]!}) }}</strong>
+          <span class="cicho">{{ tr('{cena:zl} za pierwszą, każda następna trochę taniej', {cena: g.buy}) }}</span></span
         >
-        <button type="button" class="guzik pelny" @click="sprzedaj(g)">Sprzedaj</button>
+        <button type="button" class="guzik pelny" @click="sprzedaj(g)">{{ tr('Sprzedaj') }}</button>
       </li>
     </ul>
   </section>
 
   <section class="sekcja">
-    <h3>Tu skupują z innych krain</h3>
+    <h3>{{ tr('Tu skupują z innych krain') }}</h3>
     <ul class="skup">
       <li v-for="g in reszta" :key="g.goods">
         <Rzecz :towar="g.goods" :wys="58" />
-        <strong>{{ GOODS[g.goods].name }}</strong>
-        <span class="cicho">{{ skad(g.goods) }}</span>
+        <strong>{{ tr(GOODS[g.goods].name) }}</strong>
+        <span class="cicho">{{ tr(skad(g.goods)) }}</span>
         <b class="liczba">{{ kwota(g.buy) }}</b>
       </li>
     </ul>

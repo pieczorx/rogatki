@@ -3,6 +3,7 @@ import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 import {canUse, HIRE_COST, REFUND, TOOL_LEVEL} from '../../../shared/balance.ts'
 import {UPGRADES, upgradePrice, type UpgradeType} from '../../../shared/catalog/upgrades.ts'
 import {vehicle} from '../../../shared/catalog/vehicles.ts'
+import {tr} from '../../../shared/i18n/tlumacz.ts'
 import type {CarInfo, TrainSummary} from '../../../shared/protocol.ts'
 import {act, actions, openPanel, ui} from '../../state.ts'
 import {world} from '../../world.ts'
@@ -13,7 +14,7 @@ import Model from '../Model.vue'
 import {dokad, miejscePociagu, mojeMiejsce, mojePociagi, przyPociagu, stacjaPociagu, znaneStacje} from '../pamiec.ts'
 import Pewne from '../Pewne.vue'
 import {sklepik} from '../sklepik.ts'
-import {ile, kwota, liczba, odmien, STATUS} from '../slowa.ts'
+import {kwota, STATUS} from '../slowa.ts'
 import Stempel from '../Stempel.vue'
 
 const props = defineProps<{id: number}>()
@@ -21,10 +22,10 @@ const props = defineProps<{id: number}>()
 type Tab = 'sklad' | 'kurs' | 'warsztat' | 'lakier'
 const tab = ref<Tab>('sklad')
 const TABS: readonly (readonly [Tab, string])[] = [
-  ['sklad', 'Skład'],
-  ['kurs', 'Kurs'],
-  ['warsztat', 'Warsztat'],
-  ['lakier', 'Lakier']
+  ['sklad', tr('Skład', undefined, 'pociągu')],
+  ['kurs', tr('Kurs')],
+  ['warsztat', tr('Warsztat')],
+  ['lakier', tr('Lakier')]
 ]
 
 const t = computed(() => world.trains.get(props.id))
@@ -50,9 +51,9 @@ const status = computed(() => t.value?.status ?? spis.value?.status ?? 'postoj')
 const opisStanu = computed(() => {
   const s = STATUS[status.value]
   const cel = t.value?.driver?.kind === 'maszynista' ? znaneStacje().get(t.value.stops[t.value.next] ?? -1)?.name : undefined
-  if (status.value === 'jazda' && cel) return `Jedzie do: ${cel}`
-  if (stacja.value && s.ton === 'stoi') return `Stoi: ${stacja.value.name}`
-  return s.tekst
+  if (status.value === 'jazda' && cel) return tr('Jedzie do: {cel}', {cel})
+  if (stacja.value && s.ton === 'stoi') return tr('Stoi: {stacja}', {stacja: stacja.value.name})
+  return tr(s.tekst)
 })
 const ludzie = computed(() => (t.value?.passengers ?? []).toSorted((a, b) => b[1] - a[1]))
 const ludzi = computed(() => ludzie.value.reduce((s, p) => s + p[1], 0))
@@ -64,6 +65,12 @@ const wagony = computed(() => (t.value?.cars ?? []).map((c, i) => ({c, i, v: veh
 const wagon = computed(() => wagony.value[Math.min(wybrany.value, wagony.value.length - 1)])
 const uciag = computed(() => wagony.value[0]?.v.pull ?? 0)
 const doczepione = computed(() => Math.max(0, wagony.value.length - 1))
+const opisSkladu = computed(() => {
+  const seats = t.value?.seats
+  const siedza = seats ? tr('Jedzie {n} {n|osoba|osoby|osób}, miejsc jest {z}.', {n: ludzi.value, z: seats}) : tr('Bez miejsc dla ludzi.')
+  if (!uciag.value) return siedza
+  return `${siedza} ${tr('Doczepione {n} z {z} {z|wagonu|wagonów|wagonów}.', {n: doczepione.value, z: uciag.value})}`
+})
 
 const wartosc = (c: CarInfo): number => {
   const cena = vehicle(c.type).price
@@ -109,7 +116,7 @@ const dostepne = computed(() => {
     .map(s => ({...s, d: Math.hypot(s.x - tu.x, s.y - tu.y)}))
     .sort((a, b) => a.d - b.d)
 })
-const nazwaStacji = (id: number): string => znaneStacje().get(id)?.name ?? 'Daleka stacja'
+const nazwaStacji = (id: number): string => znaneStacje().get(id)?.name ?? tr('Daleka stacja')
 function dodaj(id: number): void {
   if (kurs.value.at(-1) !== id && kurs.value.length < 12) przystanki.value = [...kurs.value, id]
 }
@@ -134,18 +141,18 @@ const cenaUlepszenia = (u: UpgradeType): number => {
 }
 
 const KOLORY: readonly (readonly [string, string])[] = [
-  ['#f3f1ec', 'kość słoniowa'],
-  ['#c9ccce', 'szary'],
-  ['#1d1d20', 'czarny'],
-  ['#c8202d', 'czerwony'],
-  ['#f08019', 'pomarańczowy'],
-  ['#f6c915', 'żółty'],
-  ['#2e8b3d', 'zielony'],
-  ['#3c6b3f', 'oliwkowy'],
-  ['#1c5fa8', 'niebieski'],
-  ['#14284b', 'granatowy'],
-  ['#7a3b6b', 'śliwkowy'],
-  ['#f0a9a0', 'łososiowy']
+  ['#f3f1ec', tr('kość słoniowa')],
+  ['#c9ccce', tr('szary')],
+  ['#1d1d20', tr('czarny')],
+  ['#c8202d', tr('czerwony')],
+  ['#f08019', tr('pomarańczowy')],
+  ['#f6c915', tr('żółty')],
+  ['#2e8b3d', tr('zielony')],
+  ['#3c6b3f', tr('oliwkowy')],
+  ['#1c5fa8', tr('niebieski')],
+  ['#14284b', tr('granatowy')],
+  ['#7a3b6b', tr('śliwkowy')],
+  ['#f0a9a0', tr('łososiowy')]
 ]
 const barwy = computed(() => {
   const w = wagon.value
@@ -174,22 +181,29 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
     @nazwij="name => act({t: 'nazwij-pociag', train: id, name})"
   >
     <template v-if="t" #gora>
-      <div class="szyny niebo" role="group" aria-label="Skład pociągu">
+      <div class="szyny niebo" role="group" :aria-label="tr('Skład pociągu')">
         <button
           v-for="w in wagony"
           :key="w.i"
           type="button"
           :aria-pressed="wagon?.i === w.i"
-          :aria-label="`${w.i + 1}. ${w.v.name}`"
+          :aria-label="`${w.i + 1}. ${tr(w.v.name)}`"
           @click="wybrany = w.i"
         >
           <Model :pojazd="w.v" :malowanie="w.c.paint" widok="bok" :skala="72" :wys="74" />
         </button>
-        <button v-if="moj && doczepione < uciag" type="button" class="nowy" :disabled="!stacja" aria-label="Dodaj wagon" @click="poWagon">
+        <button
+          v-if="moj && doczepione < uciag"
+          type="button"
+          class="nowy"
+          :disabled="!stacja"
+          :aria-label="tr('Dodaj wagon')"
+          @click="poWagon"
+        >
           <Ikona znak="plus" />
         </button>
       </div>
-      <nav v-if="moj" class="zakladki" data-zakladki role="tablist" aria-label="Pociąg">
+      <nav v-if="moj" class="zakladki" data-zakladki role="tablist" :aria-label="tr('Pociąg')">
         <button v-for="[k, nazwa] in TABS" :key="k" type="button" role="tab" :aria-selected="tab === k" @click="tab = k">
           {{ nazwa }}
         </button>
@@ -198,37 +212,35 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
 
     <!-- Obcy albo daleki pociąg: tylko to, co wiadomo -->
     <section v-if="!t" class="sekcja">
-      <p>Jest za daleko, żeby zajrzeć do środka. Zarobił {{ kwota(spis!.earned) }}.</p>
+      <p>{{ tr('Jest za daleko, żeby zajrzeć do środka. Zarobił {cena}.', {cena: kwota(spis!.earned)}) }}</p>
       <div class="rzad">
-        <button type="button" class="guzik" data-start @click="pokaz"><Ikona znak="oko" /> Pokaż, gdzie jest</button>
+        <button type="button" class="guzik" data-start @click="pokaz"><Ikona znak="oko" /> {{ tr('Pokaż, gdzie jest') }}</button>
       </div>
     </section>
 
     <template v-else-if="tab === 'sklad' || !moj">
       <section class="sekcja">
-        <h3>{{ wagon?.v.name }} <span class="cicho">{{ wagon?.v.model }}</span></h3>
-        <p class="stan">
-          <template v-if="t.seats">Jedzie {{ ile(ludzi, 'osoba', 'osoby', 'osób') }}, miejsc jest {{ liczba(t.seats) }}.</template>
-          <template v-else>Bez miejsc dla ludzi.</template>
-          <template v-if="uciag"> Doczepione {{ doczepione }} z {{ uciag }} {{ odmien(uciag, 'wagonu', 'wagonów', 'wagonów') }}.</template>
-        </p>
+        <h3>{{ wagon && tr(wagon.v.name) }} <span class="cicho">{{ wagon?.v.model && tr(wagon.v.model) }}</span></h3>
+        <p class="stan">{{ opisSkladu }}</p>
         <ul v-if="ludzie.length" class="dokad">
           <li v-for="[miasto, n] in ludzie.slice(0, 5)" :key="miasto">
-            {{ dokad(miasto)?.name ?? 'Daleka stacja' }} <b class="liczba">{{ n }}</b>
+            {{ dokad(miasto)?.name ?? tr('Daleka stacja') }} <b class="liczba">{{ n }}</b>
           </li>
         </ul>
       </section>
       <section v-if="moj && (uciag || wagon?.i || !stacja)" class="sekcja">
-        <p v-if="!stacja" class="uwaga odstep"><Ikona znak="stacja" /> Wagony i warsztat działają tylko na stacji, na postoju.</p>
+        <p v-if="!stacja" class="uwaga odstep">
+          <Ikona znak="stacja" /> {{ tr('Wagony i warsztat działają tylko na stacji, na postoju.') }}
+        </p>
         <div class="rzad">
           <button v-if="uciag" type="button" class="guzik pelny" data-start :disabled="!stacja || doczepione >= uciag" @click="poWagon">
-            <Ikona znak="plus" /> Dodaj wagon
+            <Ikona znak="plus" /> {{ tr('Dodaj wagon') }}
           </button>
           <Pewne
             v-if="wagon?.i"
             :key="wagon.i"
-            opis="Odczep ten wagon"
-            :pytanie="`Sprzedaj za ${kwota(wartosc(wagon.c))}`"
+            :opis="tr('Odczep ten wagon')"
+            :pytanie="tr('Sprzedaj za {cena}', {cena: kwota(wartosc(wagon.c))})"
             ikona="minus"
             :disabled="!stacja"
             @tak="odczep"
@@ -236,9 +248,9 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
         </div>
       </section>
       <section v-if="moj && (!stacja || STATUS[status].ton === 'zle')" class="sekcja">
-        <h3>Pociąg utknął?</h3>
-        <p v-if="najblizsze.length" class="cicho odstep">Laweta zawiezie go na stację. Pasażerowie wysiądą.</p>
-        <p v-else class="cicho">Laweta potrzebuje innej stacji, a żadnej nie znasz.</p>
+        <h3>{{ tr('Pociąg utknął?') }}</h3>
+        <p v-if="najblizsze.length" class="cicho odstep">{{ tr('Laweta zawiezie go na stację. Pasażerowie wysiądą.') }}</p>
+        <p v-else class="cicho">{{ tr('Laweta potrzebuje innej stacji, a żadnej nie znasz.') }}</p>
         <div class="rzad">
           <button v-for="s in najblizsze" :key="s.id" type="button" class="guzik" @click="act({t: 'przywolaj', train: id, station: s.id})">
             <Ikona znak="laweta" /> {{ s.name }}
@@ -247,45 +259,58 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
       </section>
       <section v-if="moj" class="sekcja">
         <div class="rzad">
-          <button type="button" class="guzik" @click="pokaz"><Ikona znak="oko" /> Pokaż</button>
+          <button type="button" class="guzik" @click="pokaz"><Ikona znak="oko" /> {{ tr('Pokaż') }}</button>
           <button v-if="!wSrodku && !maszynista" type="button" class="guzik" :disabled="!blisko" @click="act({t: 'wsiadz', train: id})">
-            <Ikona znak="wsiadz" /> {{ blisko ? 'Wsiądź' : 'Podejdź, żeby wsiąść' }}
+            <Ikona znak="wsiadz" /> {{ blisko ? tr('Wsiądź', undefined, 'pociąg') : tr('Podejdź, żeby wsiąść') }}
           </button>
-          <Pewne opis="Sprzedaj" :pytanie="`Sprzedaj za ${kwota(zaCalosc)}`" ikona="sklep" :disabled="!stacja" @tak="sprzedaj" />
+          <Pewne
+            :opis="tr('Sprzedaj')"
+            :pytanie="tr('Sprzedaj za {cena}', {cena: kwota(zaCalosc)})"
+            ikona="sklep"
+            :disabled="!stacja"
+            @tak="sprzedaj"
+          />
         </div>
       </section>
     </template>
 
     <template v-else-if="tab === 'kurs'">
       <section class="sekcja">
-        <h3 v-if="maszynista">Prowadzi {{ maszynista }}</h3>
-        <h3 v-else>Kto ma prowadzić?</h3>
+        <h3>{{ maszynista ? tr('Prowadzi {kto}', {kto: maszynista}) : tr('Kto ma prowadzić?') }}</h3>
         <ol v-if="kurs.length" class="linia">
           <li v-for="(s, i) in kurs" :key="`${i}-${s}`" :class="{teraz: !przystanki && i === t.next}">
             <span>{{ nazwaStacji(s) }}</span>
-            <button type="button" :aria-label="`Usuń przystanek ${nazwaStacji(s)}`" @click="usun(i)"><Ikona znak="zamknij" /></button>
+            <button type="button" :aria-label="tr('Usuń przystanek {nazwa}', {nazwa: nazwaStacji(s)})" @click="usun(i)">
+              <Ikona znak="zamknij" />
+            </button>
           </li>
         </ol>
-        <p v-else>Wskaż po kolei stacje, a maszynista będzie jeździł między nimi w kółko.</p>
+        <p v-else>{{ tr('Wskaż po kolei stacje, a maszynista będzie jeździł między nimi w kółko.') }}</p>
         <Bilet
           v-if="!maszynista"
           class="bilet"
-          opis="Zatrudnij"
+          :opis="tr('Zatrudnij')"
           :cena="HIRE_COST"
           :poziom="TOOL_LEVEL.maszynista"
-          :powod="kurs.length < 2 ? `wybierz jeszcze ${2 - kurs.length}` : wSrodku ? 'najpierw wysiądź' : undefined"
+          :powod="kurs.length < 2 ? tr('wybierz jeszcze {n}', {n: 2 - kurs.length}) : wSrodku ? tr('najpierw wysiądź') : undefined"
           @kup="zatrudnij"
         />
         <div v-else class="rzad bilet">
           <button v-if="zmieniony" type="button" class="guzik pelny" :disabled="kurs.length < 2" @click="zatrudnij">
-            <Ikona znak="gotowe" /> Zapisz kurs
+            <Ikona znak="gotowe" /> {{ tr('Zapisz kurs') }}
           </button>
-          <button v-if="zmieniony" type="button" class="guzik" @click="przystanki = null">Cofnij zmiany</button>
-          <Pewne v-else opis="Zwolnij" :pytanie="`Zwolnij: ${maszynista}`" ikona="wysiadz" @tak="act({t: 'zwolnij', train: id})" />
+          <button v-if="zmieniony" type="button" class="guzik" @click="przystanki = null">{{ tr('Cofnij zmiany') }}</button>
+          <Pewne
+            v-else
+            :opis="tr('Zwolnij', undefined, 'maszynistę')"
+            :pytanie="tr('Zwolnij: {kto}', {kto: maszynista})"
+            ikona="wysiadz"
+            @tak="act({t: 'zwolnij', train: id})"
+          />
         </div>
       </section>
       <section v-if="mozeZatrudnic" class="sekcja">
-        <h3>Dodaj przystanek</h3>
+        <h3>{{ tr('Dodaj przystanek') }}</h3>
         <button
           v-for="s in dostepne.slice(0, 40)"
           :key="s.id"
@@ -295,31 +320,31 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
           @click="dodaj(s.id)"
         >
           <Ikona znak="plus" /> <span class="rosnie">{{ s.name }}</span> <span class="cicho liczba">{{
-            ile(Math.round(s.d), 'pole', 'pola', 'pól')
+            tr('{n} {n|pole|pola|pól}', {n: Math.round(s.d)})
           }}</span>
         </button>
         <p v-if="dostepne.length < 2" class="cicho">
-          Potrzebne są dwie stacje na tym samym torze. Postaw drugą albo podejdź do niej, żeby ją poznać.
+          {{ tr('Potrzebne są dwie stacje na tym samym torze. Postaw drugą albo podejdź do niej, żeby ją poznać.') }}
         </p>
       </section>
     </template>
 
     <section v-else-if="tab === 'warsztat'" class="sekcja">
-      <p v-if="!stacja" class="uwaga odstep"><Ikona znak="stacja" /> Warsztat działa tylko na stacji, na postoju.</p>
+      <p v-if="!stacja" class="uwaga odstep"><Ikona znak="stacja" /> {{ tr('Warsztat działa tylko na stacji, na postoju.') }}</p>
       <ul>
         <li v-for="u in UPGRADES" :key="u.id" class="ulepszenie">
           <Ikona :znak="u.id" />
           <div>
-            <h4>{{ u.name }}</h4>
-            <p>{{ u.what }}. <span class="cicho">{{ u.joke }}</span></p>
+            <h4>{{ tr(u.name) }}</h4>
+            <p>{{ tr(u.what) }}. <span class="cicho">{{ tr(u.joke) }}</span></p>
           </div>
-          <Stempel v-if="ma(u)" napis="Jest" maly />
+          <Stempel v-if="ma(u)" :napis="tr('Jest')" maly />
           <Bilet
             v-else
             class="maly"
-            opis="Zamontuj"
+            :opis="tr('Zamontuj')"
             :cena="cenaUlepszenia(u)"
-            :powod="stacja ? undefined : 'nie na stacji'"
+            :powod="stacja ? undefined : tr('nie na stacji')"
             @kup="act({t: 'ulepsz-pociag', train: id, upgrade: u.id})"
           />
         </li>
@@ -327,10 +352,10 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
     </section>
 
     <section v-else class="sekcja">
-      <h3>{{ wagon?.v.name }} <span class="cicho">za darmo</span></h3>
+      <h3>{{ wagon && tr(wagon.v.name) }} <span class="cicho">{{ tr('za darmo') }}</span></h3>
       <template v-for="czesc in ['body', 'accent'] as const" :key="czesc">
-        <p class="ktory">{{ czesc === 'body' ? 'Pudło' : 'Pas' }}</p>
-        <div class="kolory" role="group" :aria-label="czesc === 'body' ? 'Kolor pudła' : 'Kolor pasa'">
+        <p class="ktory">{{ czesc === 'body' ? tr('Pudło') : tr('Pas') }}</p>
+        <div class="kolory" role="group" :aria-label="czesc === 'body' ? tr('Kolor pudła') : tr('Kolor pasa')">
           <button
             v-for="[k, nazwa] in KOLORY"
             :key="k"
@@ -344,9 +369,9 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
         </div>
       </template>
       <div class="rzad fabryka">
-        <button type="button" class="guzik" :disabled="!wagon?.c.paint" @click="maluj(null)">Wróć do fabrycznego</button>
+        <button type="button" class="guzik" :disabled="!wagon?.c.paint" @click="maluj(null)">{{ tr('Wróć do fabrycznego') }}</button>
       </div>
-      <p v-if="wagony.length > 1" class="cicho">Stuknij wagon u góry, żeby malować właśnie jego.</p>
+      <p v-if="wagony.length > 1" class="cicho">{{ tr('Stuknij wagon u góry, żeby malować właśnie jego.') }}</p>
     </section>
   </Arkusz>
 </template>

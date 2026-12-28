@@ -2,6 +2,7 @@
 import {computed, ref, watch} from 'vue'
 import {AUTO_LIST, type AutoType} from '../../../shared/catalog/auta.ts'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
+import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {carsAt, FUELS, marginFor} from '../../../shared/jazda.ts'
 import {autoModel} from '../../render/auta/index.ts'
 import {act, openPanel, toast, ui} from '../../state.ts'
@@ -41,7 +42,7 @@ const maks = {
 
 /** Do setki liczy się tylko tym, które w ogóle ją osiągają */
 const zryw = ({speed, acc}: AutoType): string =>
-  naKmh(speed) < 100 ? `${liczba(speed / acc)} s do pełnej` : `${liczba(10 / acc)} s do setki`
+  naKmh(speed) < 100 ? tr('{n} s do pełnej', {n: Math.round(speed / acc)}) : tr('{n} s do setki', {n: Math.round(10 / acc)})
 
 const czeka = ref(false)
 async function kup(): Promise<void> {
@@ -50,13 +51,17 @@ async function kup(): Promise<void> {
   const wynik = await act({t: 'kup-auto', shop: props.id, type: auto.value.id, color: kolor.value})
   czeka.value = false
   if (!wynik) return
-  toast('Kluczyki twoje. Auto stoi przy najbliższej drodze.', 'dobrze')
+  toast(tr('Kluczyki twoje. Auto stoi przy najbliższej drodze.'), 'dobrze')
   openPanel(wynik.id === undefined ? null : {kind: 'auto', id: wynik.id})
 }
 </script>
 
 <template>
-  <Arkusz v-if="typ" :tytul="typ.name" :podtytul="prowizja ? `Z prowizją ${Math.round(prowizja * 100)}%` : 'Bez prowizji'">
+  <Arkusz
+    v-if="typ"
+    :tytul="tr(typ.name)"
+    :podtytul="prowizja ? tr('Z prowizją {n}%', {n: Math.round(prowizja * 100)}) : tr('Bez prowizji')"
+  >
     <template #gora>
       <section v-if="auto" class="okaz">
         <div class="niebo">
@@ -66,30 +71,30 @@ async function kup(): Promise<void> {
             :szer="uklad.ciasno ? 210 : 300"
             :wys="uklad.ciasno ? 100 : 150"
             widok="skos"
-            :opis="auto.name"
+            :opis="tr(auto.name)"
           />
-          <div class="lakiery" role="group" aria-label="Lakier">
+          <div class="lakiery" role="group" :aria-label="tr('Lakier')">
             <button
               v-for="(k, i) in auto.colors"
               :key="k"
               type="button"
               :aria-pressed="kolor === k"
-              :aria-label="`Lakier ${i + 1}`"
+              :aria-label="tr('Lakier {n}', {n: i + 1})"
               :style="{'--lakier': k}"
               @click="kolor = k"
             />
           </div>
         </div>
         <div class="opis">
-          <h3>{{ auto.name }}</h3>
-          <p>{{ auto.joke }}</p>
-          <Pasek nazwa="Prędkość" :ile="auto.speed" :maks="maks.speed" :napis="`${naKmh(auto.speed)} km/h`" />
-          <Pasek nazwa="Zryw" :ile="auto.acc" :maks="maks.acc" :napis="zryw(auto)" />
-          <Pasek nazwa="Zasięg" :ile="auto.range" :maks="maks.range" :napis="`${liczba(auto.range / 100)} km`" />
+          <h3>{{ tr(auto.name) }}</h3>
+          <p>{{ tr(auto.joke) }}</p>
+          <Pasek :nazwa="tr('Prędkość')" :ile="auto.speed" :maks="maks.speed" :napis="`${naKmh(auto.speed)} km/h`" />
+          <Pasek :nazwa="tr('Zryw')" :ile="auto.acc" :maks="maks.acc" :napis="zryw(auto)" />
+          <Pasek :nazwa="tr('Zasięg')" :ile="auto.range" :maks="maks.range" :napis="`${liczba(auto.range / 100)} km`" />
           <span class="drobne">
             <span><Ikona znak="osoba" /> {{ auto.seats }}</span>
-            <span>Bagażnik {{ auto.trunk }}</span>
-            <span>{{ FUELS[auto.fuel].name }}</span>
+            <span>{{ tr('Bagażnik {n}', {n: auto.trunk}) }}</span>
+            <span>{{ tr(FUELS[auto.fuel].name) }}</span>
           </span>
         </div>
       </section>
@@ -99,15 +104,15 @@ async function kup(): Promise<void> {
       <li v-for="a in lista" :key="a.id">
         <button type="button" class="karta" :class="{zamkniety: a.level > poziom}" :aria-pressed="wybrane === a.id" @click="wybrane = a.id">
           <Obraz :klucz="`auto|${a.id}|${a.colors[0]}`" :ksztalt="() => autoModel(a.id, a.colors[0]!)" :szer="150" :wys="70" widok="skos" />
-          <span class="nazwa">{{ a.name }}</span>
-          <span v-if="a.level > poziom" class="poziom"><Ikona znak="klodka" /> poz. {{ a.level }}</span>
+          <span class="nazwa">{{ tr(a.name) }}</span>
+          <span v-if="a.level > poziom" class="poziom"><Ikona znak="klodka" /> {{ tr('poz. {n}', {n: a.level}) }}</span>
           <b v-else class="liczba" :class="{drogi: cena(a.price) > (ui.me?.money ?? 0)}">{{ kwota(cena(a.price)) }}</b>
         </button>
       </li>
     </ul>
 
     <template v-if="auto" #dol>
-      <Bilet data-start opis="Biorę to" :cena="cena(auto.price)" :poziom="auto.level" :czeka="czeka" @kup="kup" />
+      <Bilet data-start :opis="tr('Biorę to')" :cena="cena(auto.price)" :poziom="auto.level" :czeka="czeka" @kup="kup" />
     </template>
   </Arkusz>
 </template>

@@ -2,6 +2,7 @@
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue'
 import {autoType} from '../../../shared/catalog/auta.ts'
 import {ITEMS} from '../../../shared/catalog/rzeczy.ts'
+import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {DOOR, FUELS, resale, towPrice} from '../../../shared/jazda.ts'
 import type {AutoInfo} from '../../../shared/protocol.ts'
 import {autoModel} from '../../render/auta/index.ts'
@@ -57,7 +58,11 @@ const dolej = async (): Promise<void> => void ((await act({t: 'uzyj', item: pali
 </script>
 
 <template>
-  <Arkusz v-if="info && typ && paliwo" :tytul="typ.name" :podtytul="moje ? typ.joke : `Właściciel: ${info.ownerName}`">
+  <Arkusz
+    v-if="info && typ && paliwo"
+    :tytul="tr(typ.name)"
+    :podtytul="moje ? tr(typ.joke) : tr('Właściciel: {kto}', {kto: info.ownerName})"
+  >
     <template #gora>
       <div class="niebo">
         <Obraz
@@ -66,37 +71,42 @@ const dolej = async (): Promise<void> => void ((await act({t: 'uzyj', item: pali
           :szer="270"
           :wys="130"
           widok="skos"
-          :opis="typ.name"
+          :opis="tr(typ.name)"
         />
         <Rejestracja :numer="info.plate" />
       </div>
     </template>
 
     <section class="sekcja">
-      <Pasek :nazwa="paliwo.name" :ile="info.fuel" :maks="1" :napis="info.fuel ? `${liczba((info.fuel * typ.range) / 100)} km` : 'pusto'" />
+      <Pasek
+        :nazwa="tr(paliwo.name)"
+        :ile="info.fuel"
+        :maks="1"
+        :napis="info.fuel ? `${liczba((info.fuel * typ.range) / 100)} km` : tr('pusto')"
+      />
       <p class="gdzie">
         <Ikona v-if="!siedze && gdzie" znak="strzalka" :style="{rotate: `${gdzie.kat}deg`}" />
         {{ zajete ?? gdzie?.napis }}
       </p>
       <div v-if="moje && !siedze" class="rzad">
         <button v-if="przyDrzwiach && !zajete" type="button" class="guzik pelny" data-start @click="wsiadz">
-          <Ikona znak="auto" /> Wsiądź
+          <Ikona znak="auto" /> {{ tr('Wsiądź', undefined, 'auto') }}
         </button>
         <button v-if="zapas && przyDrzwiach && info.fuel < 0.99" type="button" class="guzik" @click="dolej">
-          <Ikona znak="plus" /> {{ ITEMS.get(paliwo.can)?.name }} ({{ zapas }})
+          <Ikona znak="plus" /> {{ tr(ITEMS.get(paliwo.can)!.name) }} ({{ zapas }})
         </button>
       </div>
     </section>
 
     <section v-if="!moje && przyDrzwiach && !zajete && info.owner" class="sekcja">
-      <Pewne ikona="klodka" opis="Ukradnij" pytanie="Policja goni od razu. Na pewno?" @tak="kradnij" />
+      <Pewne ikona="klodka" :opis="tr('Ukradnij')" :pytanie="tr('Policja goni od razu. Na pewno?')" @tak="kradnij" />
     </section>
 
     <section v-if="moje" class="sekcja">
       <Bilet
-        :opis="info.fuel > 0.08 ? 'Laweta pod dom' : 'Laweta na stację'"
+        :opis="info.fuel > 0.08 ? tr('Laweta pod dom') : tr('Laweta na stację')"
         :cena="towPrice(typ)"
-        :powod="ui.me?.wanted ? 'nie w trakcie pościgu' : zajete && !siedze ? 'ktoś nim jeździ' : undefined"
+        :powod="ui.me?.wanted ? tr('nie w trakcie pościgu') : zajete && !siedze ? tr('ktoś nim jeździ') : undefined"
         @kup="laweta"
       />
     </section>
@@ -104,8 +114,8 @@ const dolej = async (): Promise<void> => void ((await act({t: 'uzyj', item: pali
     <template v-if="moje" #dol>
       <Pewne
         ikona="kosz"
-        :opis="`Sprzedaj za ${kwota(resale(typ))}`"
-        pytanie="Na pewno sprzedać?"
+        :opis="tr('Sprzedaj za {cena}', {cena: kwota(resale(typ))})"
+        :pytanie="tr('Na pewno sprzedać?')"
         :disabled="!!zajete && !siedze"
         @tak="sprzedaj"
       />

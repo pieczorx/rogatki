@@ -8,6 +8,7 @@ Kluczem tłumaczenia jest polski napis z kodu. Bez słownika gra mówi po polsku
 | klient, nazwa z katalogu | `tr(typ.name)` |
 | serwer i wspólne reguły | `refuse(msg('Brakuje {ile:zl}', {ile}))`, `g.toast(p, msg('...'))`; sam napis bez wstawek może iść bez `msg` |
 | klient, zdanie z serwera albo z reguły | `say(wiadomosc)` |
+| zdanie z pogrubionym kawałkiem | `<Zdanie v-slot="{t}" :t="tr('Dostawa: [{cena}]', {cena})"><b>{{ t }}</b></Zdanie>` |
 | ten sam napis w dwóch znaczeniach | trzeci argument: `tr('Zamek', undefined, 'drzwi')`, klucz w słowniku `Zamek##drzwi` |
 
 - Zdania nie skleja się z kawałków: szyk i odmiana są w każdym języku inne. Całe zdanie to jeden klucz ze wstawkami.

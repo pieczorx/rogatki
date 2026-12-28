@@ -1,22 +1,23 @@
 <script setup lang="ts">
 import {computed, onMounted, ref} from 'vue'
+import {tr} from '../../../shared/i18n/tlumacz.ts'
 import type {RankingRow} from '../../../shared/protocol.ts'
 import {act, ui} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
 import Flaga from '../Flaga.vue'
 import Bryla from '../Bryla.vue'
 import {zlNaMinute} from '../budynki.ts'
-import {ile, kwota, liczba} from '../slowa.ts'
+import {kwota, liczba} from '../slowa.ts'
 
 const rzedy = ref<RankingRow[] | null>(null)
 onMounted(async () => (rzedy.value = (await act({t: 'ranking'}))?.ranking ?? []))
 
 type Co = 'passengers' | 'money' | 'income' | 'towns'
 const CO: readonly (readonly [Co, string])[] = [
-  ['passengers', 'Pasażerowie'],
-  ['money', 'Majątek'],
-  ['income', 'Czynsz'],
-  ['towns', 'Miasta']
+  ['passengers', tr('Pasażerowie')],
+  ['money', tr('Majątek')],
+  ['income', tr('Czynsz')],
+  ['towns', tr('Miasta')]
 ]
 const co = ref<Co>('passengers')
 const lista = computed(() => (rzedy.value ?? []).toSorted((a, b) => b[co.value] - a[co.value]).map((r, i) => ({r, nr: i + 1})))
@@ -29,9 +30,9 @@ const podium = computed(() => [lista.value[1], lista.value[0], lista.value[2]].f
 </script>
 
 <template>
-  <Arkusz tytul="Ranking" :podtytul="mojeMiejsce ? `Twoje miejsce: ${mojeMiejsce}` : undefined">
+  <Arkusz :tytul="tr('Ranking')" :podtytul="mojeMiejsce ? tr('Twoje miejsce: {n}', {n: mojeMiejsce}) : undefined">
     <template #gora>
-      <ol v-if="podium.length" class="podium niebo" aria-label="Podium">
+      <ol v-if="podium.length" class="podium niebo" :aria-label="tr('Podium')">
         <li v-for="{r, nr} in podium" :key="r.id" :class="[`m${nr}`, {ja: r.id === ui.me?.id}]">
           <Bryla v-if="nr === 1" znak="ranking" :wys="58" />
           <span class="kto"><Flaga :kraj="r.country" /> {{ r.name }}</span>
@@ -39,7 +40,7 @@ const podium = computed(() => [lista.value[1], lista.value[0], lista.value[2]].f
           <span class="stopien liczba">{{ nr }}</span>
         </li>
       </ol>
-      <nav class="zakladki" data-zakladki role="tablist" aria-label="Według czego">
+      <nav class="zakladki" data-zakladki role="tablist" :aria-label="tr('Według czego')">
         <button v-for="[id, nazwa] in CO" :key="id" type="button" role="tab" :aria-selected="co === id" @click="co = id">
           {{ nazwa }}
         </button>
@@ -50,14 +51,24 @@ const podium = computed(() => [lista.value[1], lista.value[0], lista.value[2]].f
         <b class="nr liczba">{{ nr }}</b>
         <span class="osoba"
           ><Flaga :kraj="r.country" /> {{ r.name }}
-          <small>poziom {{ r.level }}{{ r.towns && co !== 'towns' ? `, ${ile(r.towns, 'miasto', 'miasta', 'miast')}` : '' }}</small></span
+          <small>{{
+            r.towns && co !== 'towns'
+              ? tr('poziom {n}, {ile} {ile|miasto|miasta|miast}', {n: r.level, ile: r.towns})
+              : tr('poziom {n}', {n: r.level})
+          }}</small></span
         >
         <b class="liczba">{{ napis(r) }}</b>
         <i :style="{width: `${(r[co] / maks) * 100}%`}" />
       </li>
     </ol>
     <p v-else class="sekcja">
-      {{ !rzedy ? 'Liczymy bilety…' : lista.length ? 'Reszta jeszcze szuka peronu.' : 'Na razie pusto. Pierwszy pasażer ustawia tabelę.' }}
+      {{
+        !rzedy
+          ? tr('Liczymy bilety…')
+          : lista.length
+            ? tr('Reszta jeszcze szuka peronu.')
+            : tr('Na razie pusto. Pierwszy pasażer ustawia tabelę.')
+      }}
     </p>
   </Arkusz>
 </template>

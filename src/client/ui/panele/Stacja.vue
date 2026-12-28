@@ -3,6 +3,7 @@ import {computed, ref} from 'vue'
 import {MAX_STATION_LEVEL, REFUND, STATION_TOWN_REACH, stationCost, stationRoom} from '../../../shared/balance.ts'
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {vehicle} from '../../../shared/catalog/vehicles.ts'
+import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {hash} from '../../../shared/random.ts'
 import {Shape} from '../../render/kit.ts'
 import {stationShape} from '../../render/models/index.ts'
@@ -17,7 +18,7 @@ import Pewne from '../Pewne.vue'
 import Scena from '../Scena.vue'
 import {dworzec, skrzynia} from '../sceny.ts'
 import {dokad, stacjaPociagu} from '../pamiec.ts'
-import {ile, kat, kwota, liczba, STATUS} from '../slowa.ts'
+import {kat, kwota, liczba, STATUS} from '../slowa.ts'
 import Wjazd from '../Wjazd.vue'
 
 const props = defineProps<{id: number}>()
@@ -38,7 +39,7 @@ const czekaja = computed(() => {
         id,
         n,
         t,
-        nazwa: t?.name ?? 'Daleka stacja',
+        nazwa: t?.name ?? tr('Daleka stacja'),
         kat: t ? kat(t.x - st.x, t.y - st.y) : 0,
         daleko: t ? Math.round(Math.hypot(t.x - st.x, t.y - st.y)) : 0
       }
@@ -77,7 +78,7 @@ const czekaNaDrezyne = computed(() => moja.value && s.value?.layer === 'rail' &&
   <Arkusz
     v-if="s"
     :tytul="s.name"
-    :podtytul="`${s.layer === 'tram' ? 'Przystanek tramwajowy' : 'Stacja'} poziomu ${s.level}`"
+    :podtytul="s.layer === 'tram' ? tr('Przystanek tramwajowy poziomu {n}', {n: s.level}) : tr('Stacja poziomu {n}', {n: s.level})"
     :zmiana="moja ? 28 : undefined"
     @nazwij="name => act({t: 'nazwij-stacje', id, name})"
   >
@@ -86,7 +87,11 @@ const czekaNaDrezyne = computed(() => moja.value && s.value?.layer === 'rail' &&
         :klucz="`stacja:${s.layer}${s.level}:${ziarno}:${s.name}:${naPeronie}`"
         :ksztalt="kadr => dworzec(s!.level, s!.layer, ziarno, s!.name, naPeronie, kadr)"
       >
-        <p class="ilu szklo liczba" :title="`Czeka ${razem}, zmieści się ${miejsce}`" :aria-label="`Czeka ${razem} z ${miejsce} miejsc`">
+        <p
+          class="ilu szklo liczba"
+          :title="tr('Czeka {n}, zmieści się {z}', {n: razem, z: miejsce})"
+          :aria-label="tr('Czeka {n} z {z} miejsc', {n: razem, z: miejsce})"
+        >
           <Ikona znak="ludzie" /> <b>{{ liczba(razem) }}</b>/{{ liczba(miejsce) }}
         </p>
       </Scena>
@@ -99,7 +104,7 @@ const czekaNaDrezyne = computed(() => moja.value && s.value?.layer === 'rail' &&
             type="button"
             class="drogowskaz"
             :disabled="!w.t"
-            :title="w.id < 0 ? `Turyści do: ${w.nazwa}` : `Pokaż ${w.nazwa}`"
+            :title="w.id < 0 ? tr('Turyści do: {nazwa}', {nazwa: w.nazwa}) : tr('Pokaż {nazwa}', {nazwa: w.nazwa})"
             :style="{'--czesc': w.n / czekaja[0]!.n}"
             @click="w.t && actions.lookAt(w.t.x, w.t.y)"
           >
@@ -110,39 +115,46 @@ const czekaNaDrezyne = computed(() => moja.value && s.value?.layer === 'rail' &&
           </button>
         </li>
       </ul>
-      <p v-else-if="miasto">Peron jest pusty. Ludzie z miejscowości {{ miasto.name }} przyjdą, gdy tory połączą ją z inną.</p>
+      <p v-else-if="miasto">
+        {{ tr('Peron jest pusty. Ludzie z miejscowości {nazwa} przyjdą, gdy tory połączą ją z inną.', {nazwa: miasto.name}) }}
+      </p>
       <p v-else class="uwaga">
-        <Ikona znak="dom" /> Za daleko od domów. Stacja działa najdalej {{ STATION_TOWN_REACH }} pól od miejscowości.
+        <Ikona znak="dom" /> {{ tr('Za daleko od domów. Stacja działa najdalej {n} pól od miejscowości.', {n: STATION_TOWN_REACH}) }}
       </p>
       <button v-if="czekaja.length > 6" type="button" class="guzik wiecej" @click="wszystkie = !wszystkie">
-        {{ wszystkie ? 'Pokaż mniej' : `Pokaż jeszcze ${czekaja.length - 6}` }}
+        {{ wszystkie ? tr('Pokaż mniej') : tr('Pokaż jeszcze {n}', {n: czekaja.length - 6}) }}
       </button>
     </section>
 
     <section v-if="towary.length" class="sekcja">
-      <h3>Na rampie</h3>
+      <h3>{{ tr('Na rampie') }}</h3>
       <ul class="towary">
         <li v-for="t in towary" :key="t.g">
-          <Obraz :klucz="`towar:${t.color}`" :ksztalt="() => skrzynia(t.color)" :szer="38" :wys="36" /> {{ t.name }}
+          <Obraz :klucz="`towar:${t.color}`" :ksztalt="() => skrzynia(t.color)" :szer="38" :wys="36" /> {{ tr(t.name) }}
           <b class="liczba">{{ liczba(t.n) }}</b>
         </li>
       </ul>
     </section>
 
     <section v-if="pociagi.length" class="sekcja">
-      <h3>Przy peronie</h3>
+      <h3>{{ tr('Przy peronie') }}</h3>
       <button v-for="t in pociagi" :key="t.id" type="button" class="wiersz" @click="openPanel({kind: 'pociag', id: t.id})">
         <Model :pojazd="vehicle(t.cars[0]!.type)" :malowanie="t.cars[0]!.paint" :szer="84" :wys="38" przytnij />
         <span class="dokad">{{ t.name }}</span>
-        <span class="cicho">{{ t.owner === ui.me?.id ? STATUS[t.status].tekst : t.ownerName }}</span>
+        <span class="cicho">{{ t.owner === ui.me?.id ? tr(STATUS[t.status].tekst) : t.ownerName }}</span>
         <Ikona znak="dalej" class="maly" />
       </button>
     </section>
 
     <section v-if="moja" class="sekcja">
-      <h3>Rozbudowa</h3>
+      <h3>{{ tr('Rozbudowa') }}</h3>
       <template v-if="s.level < MAX_STATION_LEVEL">
-        <Bilet class="wyzej" :opis="`Poziom ${s.level + 1}`" :cena="stationCost(s.level + 1)" @kup="act({t: 'ulepsz-stacje', id})">
+        <Bilet
+          class="wyzej"
+          :opis="tr('Poziom {n}', {n: s.level + 1})"
+          :cena="stationCost(s.level + 1)"
+          @kup="act({t: 'ulepsz-stacje', id})"
+        >
           <Obraz
             :klucz="`dworzec:${s.layer}${s.level + 1}:${ziarno}`"
             :ksztalt="() => new Shape().add(stationShape(s!.level + 1, s!.layer, ziarno), 0, 0, 0, Math.PI)"
@@ -151,15 +163,23 @@ const czekaNaDrezyne = computed(() => moja.value && s.value?.layer === 'rail' &&
             :wys="78"
           />
         </Bilet>
-        <p class="cicho">Zmieści {{ ile(stationRoom(s.level + 1), 'osobę', 'osoby', 'osób') }}, a pociąg może stanąć dalej od peronu.</p>
+        <p class="cicho">
+          {{ tr('Zmieści {n} {n|osobę|osoby|osób}, a pociąg może stanąć dalej od peronu.', {n: stationRoom(s.level + 1)}) }}
+        </p>
       </template>
-      <p v-else>Większej stacji w tym świecie nie ma.</p>
+      <p v-else>{{ tr('Większej stacji w tym świecie nie ma.') }}</p>
       <Wjazd class="wjazd" />
-      <Pewne class="zburz" opis="Zburz stację" :pytanie="`Zburz, wróci ${kwota(zwrot)}`" ikona="burz" @tak="zburz" />
+      <Pewne
+        class="zburz"
+        :opis="tr('Zburz stację')"
+        :pytanie="tr('Zburz, wróci {cena}', {cena: kwota(zwrot)})"
+        ikona="burz"
+        @tak="zburz"
+      />
     </section>
 
     <template #dol>
-      <p v-if="czekaNaDrezyne" class="gratis">Postaw drugą stację, a pierwsza drezyna przyjedzie sama i za darmo.</p>
+      <p v-if="czekaNaDrezyne" class="gratis">{{ tr('Postaw drugą stację, a pierwsza drezyna przyjedzie sama i za darmo.') }}</p>
       <button
         type="button"
         class="guzik sklep"
@@ -167,7 +187,7 @@ const czekaNaDrezyne = computed(() => moja.value && s.value?.layer === 'rail' &&
         data-start
         @click="openPanel({kind: 'sklep', station: id})"
       >
-        <Ikona znak="sklep" /> {{ s.layer === 'tram' ? 'Kup tramwaj' : 'Kup pociąg albo wagony' }}
+        <Ikona znak="sklep" /> {{ s.layer === 'tram' ? tr('Kup tramwaj') : tr('Kup pociąg albo wagony') }}
       </button>
     </template>
   </Arkusz>

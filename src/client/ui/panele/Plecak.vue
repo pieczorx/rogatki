@@ -3,6 +3,7 @@ import {computed} from 'vue'
 import {type ItemType, ITEMS, usable, whatFor} from '../../../shared/catalog/rzeczy.ts'
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {bagRoom, loadOf} from '../../../shared/handel.ts'
+import {msg, say, tr} from '../../../shared/i18n/tlumacz.ts'
 import {act, ui} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
@@ -28,52 +29,52 @@ const uzyj = (id: string): void => void act({t: 'uzyj', item: id})
 </script>
 
 <template>
-  <Arkusz tytul="Plecak" :podtytul="`Towar: ${loadOf(ui.me?.bag ?? {})} z ${bagRoom(ui.me?.items ?? {})} sztuk`">
-    <p v-if="pusto" class="pusto">Same okruszki. Sklepy stoją w miasteczkach, wystarczy podejść do drzwi.</p>
+  <Arkusz :tytul="tr('Plecak')" :podtytul="tr('Towar: {n} z {z} sztuk', {n: loadOf(ui.me?.bag ?? {}), z: bagRoom(ui.me?.items ?? {})})">
+    <p v-if="pusto" class="pusto">{{ tr('Same okruszki. Sklepy stoją w miasteczkach, wystarczy podejść do drzwi.') }}</p>
 
     <section v-if="doUzycia.length" class="sekcja">
-      <h3>Do użycia</h3>
+      <h3>{{ tr('Do użycia') }}</h3>
       <ul>
         <li v-for="i in doUzycia" :key="i.id" class="wiersz">
           <Rzecz :id="i.id" :wys="56" />
           <span class="co"
-            ><strong>{{ i.name }}<template v-if="i.ile > 1">, {{ i.ile }} szt.</template></strong>
-            <span class="cicho">{{ whatFor(i) }}</span></span
+            ><strong>{{ i.ile > 1 ? tr('{nazwa}, {n} szt.', {nazwa: msg(i.name), n: i.ile}) : tr(i.name) }}</strong>
+            <span class="cicho">{{ say(whatFor(i) ?? '') }}</span></span
           >
           <button v-if="usable(i)" type="button" class="guzik" :data-start="i === doUzycia[0] || undefined" @click="uzyj(i.id)">
-            {{ PICIE.has(i.id) ? 'Wypij' : i.kind === 'jedzenie' ? 'Zjedz' : 'Użyj' }}
+            {{ PICIE.has(i.id) ? tr('Wypij') : i.kind === 'jedzenie' ? tr('Zjedz') : tr('Użyj') }}
           </button>
         </li>
       </ul>
     </section>
 
     <section v-if="naPokaz.length" class="sekcja">
-      <h3>Na pokaz</h3>
+      <h3>{{ tr('Na pokaz') }}</h3>
       <ul class="gablota">
         <li v-for="i in naPokaz" :key="i.id">
           <button type="button" :aria-pressed="ui.me?.show === i.id" @click="uzyj(i.id)">
             <Rzecz :id="i.id" :wys="78" />
-            <strong>{{ i.name }}</strong>
-            <span>{{ ui.me?.show === i.id ? 'Schowaj' : 'Pokaż' }}</span>
+            <strong>{{ tr(i.name) }}</strong>
+            <span>{{ ui.me?.show === i.id ? tr('Schowaj') : tr('Pokaż', undefined, 'innym') }}</span>
           </button>
         </li>
       </ul>
     </section>
 
     <section v-if="sprzet.length" class="sekcja">
-      <h3>Sprzęt, działa sam</h3>
+      <h3>{{ tr('Sprzęt, działa sam') }}</h3>
       <ul>
         <li v-for="i in sprzet" :key="i.id" class="wiersz">
           <Rzecz :id="i.id" :wys="50" />
-          <span class="co"><strong>{{ i.name }}</strong> <span class="cicho">{{ whatFor(i) }}</span></span>
+          <span class="co"><strong>{{ tr(i.name) }}</strong> <span class="cicho">{{ say(whatFor(i) ?? '') }}</span></span>
         </li>
       </ul>
     </section>
 
     <template
       v-for="[tytul, lista, opis] in [
-        ['Towar na sprzedaż', wPlecaku, 'Sprzedaj na targu w innej krainie'],
-        ['Skład', wSkladzie, 'Materiały do budowy']
+        [tr('Towar na sprzedaż'), wPlecaku, tr('Sprzedaj na targu w innej krainie')],
+        [tr('Skład'), wSkladzie, tr('Materiały do budowy')]
       ] as const"
       :key="tytul"
     >
@@ -82,13 +83,15 @@ const uzyj = (id: string): void => void act({t: 'uzyj', item: id})
         <ul class="towary">
           <li v-for="[g, n] in lista" :key="g">
             <Rzecz :towar="g" :wys="56" />
-            <strong>{{ GOODS[g].name }}</strong>
+            <strong>{{ tr(GOODS[g].name) }}</strong>
             <b class="liczba">{{ Math.floor(n) }}</b>
           </li>
         </ul>
       </section>
     </template>
-    <p v-if="ui.me && !ui.me.phone && !pusto" class="cicho dol"><Ikona znak="telefon" /> Z telefonem zakupy przyjeżdżają same.</p>
+    <p v-if="ui.me && !ui.me.phone && !pusto" class="cicho dol">
+      <Ikona znak="telefon" /> {{ tr('Z telefonem zakupy przyjeżdżają same.') }}
+    </p>
   </Arkusz>
 </template>
 

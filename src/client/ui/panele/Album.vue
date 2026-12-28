@@ -3,6 +3,7 @@ import {computed, ref} from 'vue'
 import {PAGE_IDS, PAGES, type PageId, pageStamps, STAMP_IDS, type StampId, stampOf} from '../../../shared/album.ts'
 import {vehicle} from '../../../shared/catalog/vehicles.ts'
 import {FISH_IDS, type FishId, fishOf} from '../../../shared/fish.ts'
+import {msg, tr} from '../../../shared/i18n/tlumacz.ts'
 import {type TitleId, TITLE_IDS, titleOf} from '../../../shared/titles.ts'
 import {bag, pictureOf} from '../../party.ts'
 import {act, ui} from '../../state.ts'
@@ -10,7 +11,6 @@ import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
 import Skarb from '../Skarb.vue'
-import {liczba} from '../slowa.ts'
 import Stempel from '../Stempel.vue'
 import Tor from '../Tor.vue'
 import {STRONY, SYLWETKI} from './sylwetki.ts'
@@ -25,13 +25,15 @@ const ileNa = (p: PageId): number => pageStamps(p).filter(id => mam.value.has(id
 const nagroda = computed(() => (strona.value === 'ryby' || strona.value === 'tytuly' ? null : PAGES[strona.value]))
 const pelna = computed(() => strona.value !== 'ryby' && strona.value !== 'tytuly' && bag().pages.includes(strona.value))
 
+const WODY = {rzeka: tr('rzeka'), jezioro: tr('jezioro'), morze: tr('morze')}
+const PORY = {wiosna: tr('wiosną'), lato: tr('latem'), jesien: tr('jesienią'), zima: tr('zimą')}
 const okazy = computed(() => bag().fish)
 const podpowiedz = (id: FishId): string => {
   const f = fishOf(id)
-  if (f.junk) return 'Samo się znajdzie'
-  const pory = f.seasons ? f.seasons.map(s => ({wiosna: 'wiosną', lato: 'latem', jesien: 'jesienią', zima: 'zimą'})[s]).join(', ') : ''
-  const kiedy = f.day ? (f.day.includes('dzien') ? '' : f.day.includes('zmierzch') ? 'o zmierzchu' : 'nocą') : ''
-  return [f.water.length > 2 ? 'wszędzie' : f.water.join(', '), pory, kiedy].filter(Boolean).join(', ')
+  if (f.junk) return tr('Samo się znajdzie')
+  const pory = f.seasons ? f.seasons.map(s => PORY[s]).join(', ') : ''
+  const kiedy = f.day ? (f.day.includes('dzien') ? '' : f.day.includes('zmierzch') ? tr('o zmierzchu') : tr('nocą')) : ''
+  return [f.water.length > 2 ? tr('wszędzie') : f.water.map(w => WODY[w]).join(', '), pory, kiedy].filter(Boolean).join(', ')
 }
 
 const tytuly = computed(() =>
@@ -44,7 +46,7 @@ const zaloz = (id: TitleId): void => void act({t: 'tytul', title: noszony.value 
 </script>
 
 <template>
-  <Arkusz tytul="Album" :podtytul="`${mam.size} z ${STAMP_IDS.length} zdjęć`" szeroki>
+  <Arkusz :tytul="tr('Album')" :podtytul="tr('{n} z {z} zdjęć', {n: mam.size, z: STAMP_IDS.length})" szeroki>
     <template #gora>
       <div class="zakladki" role="tablist" data-zakladki>
         <button
@@ -56,15 +58,19 @@ const zaloz = (id: TitleId): void => void act({t: 'tytul', title: noszony.value 
           :data-start="strona === p || undefined"
           @click="strona = p"
         >
-          <Ikona :znak="STRONY[p]" /> <span>{{ PAGES[p].name }}</span> <small class="liczba"
+          <Ikona :znak="STRONY[p]" /> <span>{{ tr(PAGES[p].name) }}</span> <small class="liczba"
             >{{ ileNa(p) }}/{{ pageStamps(p).length }}</small
           >
         </button>
         <button type="button" role="tab" :aria-selected="strona === 'ryby'" @click="strona = 'ryby'">
-          <Ikona znak="ryba" /> <span>Ryby</span> <small class="liczba">{{ Object.keys(okazy).length }}/{{ FISH_IDS.length }}</small>
+          <Ikona znak="ryba" /> <span>{{ tr('Ryby') }}</span> <small class="liczba"
+            >{{ Object.keys(okazy).length }}/{{ FISH_IDS.length }}</small
+          >
         </button>
         <button type="button" role="tab" :aria-selected="strona === 'tytuly'" @click="strona = 'tytuly'">
-          <Ikona znak="ranking" /> <span>Tytuły</span> <small class="liczba">{{ bag().titles.length }}/{{ TITLE_IDS.length }}</small>
+          <Ikona znak="ranking" /> <span>{{ tr('Tytuły') }}</span> <small class="liczba"
+            >{{ bag().titles.length }}/{{ TITLE_IDS.length }}</small
+          >
         </button>
       </div>
     </template>
@@ -79,7 +85,7 @@ const zaloz = (id: TitleId): void => void act({t: 'tytul', title: noszony.value 
           :tabindex="mam.has(id) ? undefined : 0"
         >
           <span class="kadr">
-            <img v-if="mam.has(id) && pictureOf(id)" :src="pictureOf(id)" :alt="stampOf(id).name" />
+            <img v-if="mam.has(id) && pictureOf(id)" :src="pictureOf(id)" :alt="tr(stampOf(id).name)" />
             <template v-else>
               <Model
                 v-if="SYLWETKI[id]?.pojazd"
@@ -99,14 +105,14 @@ const zaloz = (id: TitleId): void => void act({t: 'tytul', title: noszony.value 
               <Ikona v-else :znak="SYLWETKI[id]?.znak ?? 'aparat'" :class="{cien: !mam.has(id)}" />
             </template>
           </span>
-          <strong>{{ stampOf(id).name }}</strong>
-          <span v-if="!mam.has(id)" class="gdzie">{{ stampOf(id).hint }}</span>
+          <strong>{{ tr(stampOf(id).name) }}</strong>
+          <span v-if="!mam.has(id)" class="gdzie">{{ tr(stampOf(id).hint) }}</span>
         </li>
       </ul>
       <div class="za-strone">
-        <Tor :ile="ileNa(strona as PageId)" :z="stemple.length" :opis="nagroda.name" />
-        <Stempel v-if="pelna" napis="Komplet" maly />
-        <b v-else class="liczba">{{ liczba(nagroda.reward) }} zł za komplet</b>
+        <Tor :ile="ileNa(strona as PageId)" :z="stemple.length" :opis="tr(nagroda.name)" />
+        <Stempel v-if="pelna" :napis="tr('Komplet')" maly />
+        <b v-else class="liczba">{{ tr('{ile:zl} za komplet', {ile: nagroda.reward}) }}</b>
       </div>
     </section>
 
@@ -114,7 +120,7 @@ const zaloz = (id: TitleId): void => void act({t: 'tytul', title: noszony.value 
       <ul class="siatka ryby">
         <li v-for="id in FISH_IDS" :key="id" class="ryba" :class="{puste: !okazy[id]}">
           <Skarb :ryba="id" :szer="132" :wys="70" :cien="!okazy[id]" />
-          <strong>{{ okazy[id] ? fishOf(id).name : '?' }}</strong>
+          <strong>{{ okazy[id] ? tr(fishOf(id).name) : '?' }}</strong>
           <span v-if="okazy[id]" class="liczba okaz">{{ okazy[id] }} cm</span>
           <span v-else class="gdzie">{{ podpowiedz(id) }}</span>
         </li>
@@ -125,12 +131,12 @@ const zaloz = (id: TitleId): void => void act({t: 'tytul', title: noszony.value 
       <ul class="tytuly">
         <li v-for="t in tytuly" :key="t.id" class="wiersz" :class="{puste: !t.mam}">
           <div class="kto">
-            <strong>{{ t.name }}</strong>
-            <Tor v-if="!t.mam" :ile="t.jest" :z="t.count" :opis="t.what" />
-            <span class="cicho liczba">{{ t.what }}<template v-if="!t.mam">: {{ liczba(t.jest) }} z {{ liczba(t.count) }}</template></span>
+            <strong>{{ tr(t.name) }}</strong>
+            <Tor v-if="!t.mam" :ile="t.jest" :z="t.count" :opis="tr(t.what)" />
+            <span class="cicho liczba">{{ t.mam ? tr(t.what) : tr('{co}: {n} z {z}', {co: msg(t.what), n: t.jest, z: t.count}) }}</span>
           </div>
           <button v-if="t.mam" type="button" class="guzik" :class="{pelny: noszony !== t.id}" @click="zaloz(t.id)">
-            {{ noszony === t.id ? 'Zdejmij' : 'Noś' }}
+            {{ noszony === t.id ? tr('Zdejmij') : tr('Noś') }}
           </button>
         </li>
       </ul>

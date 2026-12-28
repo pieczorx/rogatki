@@ -2,6 +2,7 @@
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 import {GEAR_PRICE, SHOP_RANGE} from '../../../shared/balance.ts'
 import {type GearId, GEARS} from '../../../shared/characters.ts'
+import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {snowyIn} from '../../../shared/seasons.ts'
 import {bag} from '../../party.ts'
 import {act, serverNow, ui} from '../../state.ts'
@@ -12,10 +13,10 @@ import Skarb from '../Skarb.vue'
 
 /** Osobiste pojazdy: kupuje się raz, a potem wsiada, kiedy się chce */
 const OPISY: Record<GearId, string> = {
-  hulajnoga: 'Wolno nią startować w wyścigach.',
-  rower: 'Najszybszy na drodze. Dzwonek w zestawie.',
-  sanki: 'Tylko śnieg i lód. Za to jak!',
-  traktorek: 'Zbiera wszystko z dwa razy większej okolicy.'
+  hulajnoga: tr('Wolno nią startować w wyścigach.'),
+  rower: tr('Najszybszy na drodze. Dzwonek w zestawie.'),
+  sanki: tr('Tylko śnieg i lód. Za to jak!'),
+  traktorek: tr('Zbiera wszystko z dwa razy większej okolicy.')
 }
 const LISTA = Object.keys(GEARS) as GearId[]
 const NAJ = Math.max(...LISTA.map(g => GEARS[g].speed))
@@ -31,18 +32,18 @@ const przyStacji = computed(() => {
   void teraz.value
   return [...world.stations.values()].some(s => Math.hypot(s.x + 0.5 - x, s.y + 0.5 - y) <= SHOP_RANGE)
 })
-const powod = computed(() => (przyStacji.value ? undefined : 'tylko przy stacji'))
+const powod = computed(() => (przyStacji.value ? undefined : tr('tylko przy stacji')))
 </script>
 
 <template>
-  <Arkusz tytul="Dwa kółka i inne" podtytul="Szybciej niż na piechotę">
+  <Arkusz :tytul="tr('Dwa kółka i inne')" :podtytul="tr('Szybciej niż na piechotę')">
     <ul class="sekcja">
       <li v-for="(id, i) in LISTA" :key="id" class="pojazd sciete" :class="{jade: bag().gear === id}">
         <Skarb :pojazd="id" :szer="116" :wys="88" />
         <div class="co">
-          <h3>{{ GEARS[id].name }}</h3>
+          <h3>{{ tr(GEARS[id].name) }}</h3>
           <p>{{ OPISY[id] }}</p>
-          <span class="predkosc" role="img" :aria-label="`${Math.round((GEARS[id].speed - 1) * 100)}% szybciej`">
+          <span class="predkosc" role="img" :aria-label="tr('{n}% szybciej', {n: Math.round((GEARS[id].speed - 1) * 100)})">
             <i v-for="n in 8" :key="n" :class="{pelna: n <= Math.round(((GEARS[id].speed - 1) / (NAJ - 1)) * 8)}" />
           </span>
         </div>
@@ -55,12 +56,12 @@ const powod = computed(() => (przyStacji.value ? undefined : 'tylko przy stacji'
           :disabled="id === 'sanki' && !snieg && bag().gear !== id"
           @click="act({t: 'pojazd', gear: bag().gear === id ? null : id})"
         >
-          {{ bag().gear === id ? 'Zejdź' : id === 'sanki' && !snieg ? 'Czekają na śnieg' : 'Wsiądź' }}
+          {{ bag().gear === id ? tr('Zejdź') : id === 'sanki' && !snieg ? tr('Czekają na śnieg') : tr('Wsiądź', undefined, 'hulajnoga') }}
         </button>
         <Bilet
           v-else
           class="kup"
-          opis="Kup"
+          :opis="tr('Kup')"
           :cena="GEAR_PRICE[id]"
           :powod="powod"
           :data-start="i === 0 || undefined"

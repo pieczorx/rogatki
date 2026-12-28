@@ -2,6 +2,7 @@
 import {computed} from 'vue'
 import {CATEGORIES, SIGN_COST, TOOL_LEVEL, upgradeCost} from '../../../shared/balance.ts'
 import {tileKey} from '../../../shared/geo.ts'
+import {tr} from '../../../shared/i18n/tlumacz.ts'
 import type {CrossingCategory} from '../../../shared/protocol.ts'
 import {act} from '../../state.ts'
 import {world} from '../../world.ts'
@@ -10,28 +11,32 @@ import Bilet from '../Bilet.vue'
 import Obraz from '../Obraz.vue'
 import Scena from '../Scena.vue'
 import {przejazd} from '../sceny.ts'
-import {odmien} from '../slowa.ts'
 import Stempel from '../Stempel.vue'
 
 const props = defineProps<{x: number; y: number}>()
 
 /** `ryzyko` to tylko długość paska: ma pokazać, że każdy szczebel naprawdę coś zmienia */
 const OPISY: Record<CrossingCategory, {nazwa: string; opis: string; ryzyko: number}> = {
-  D: {nazwa: 'Krzyż św. Andrzeja', opis: 'Kierowca sam ma się domyślić.', ryzyko: 1},
-  C: {nazwa: 'Światła i dzwonek', opis: 'Miga na czerwono, więc część przyspiesza.', ryzyko: 0.65},
-  B: {nazwa: 'Półrogatki', opis: 'Da się objechać i każdy o tym wie.', ryzyko: 0.5},
-  A: {nazwa: 'Pełne rogatki i dróżnik', opis: 'Dróżnik widział już wszystko.', ryzyko: 0.18},
-  W: {nazwa: 'Wiadukt', opis: 'Auta górą, pociąg dołem, święty spokój.', ryzyko: 0}
+  D: {nazwa: tr('Krzyż św. Andrzeja'), opis: tr('Kierowca sam ma się domyślić.'), ryzyko: 1},
+  C: {nazwa: tr('Światła i dzwonek'), opis: tr('Miga na czerwono, więc część przyspiesza.'), ryzyko: 0.65},
+  B: {nazwa: tr('Półrogatki'), opis: tr('Da się objechać i każdy o tym wie.'), ryzyko: 0.5},
+  A: {nazwa: tr('Pełne rogatki i dróżnik'), opis: tr('Dróżnik widział już wszystko.'), ryzyko: 0.18},
+  W: {nazwa: tr('Wiadukt', undefined, 'przejazd'), opis: tr('Auta górą, pociąg dołem, święty spokój.'), ryzyko: 0}
 }
 
 const c = computed(() => world.crossings.get(tileKey(props.x, props.y)))
 const teraz = computed(() => (c.value ? CATEGORIES.indexOf(c.value.category) : 0))
 const dalej = computed(() => (c.value ? upgradeCost(c.value.category) : null))
 const nastepna = computed(() => (dalej.value ? CATEGORIES[teraz.value + 1] : undefined))
+const naTablicy = computed(() => {
+  if (!c.value) return tr('Już go nie ma')
+  return c.value.accidents ? tr('Wypadki: {n}', {n: c.value.accidents}) : tr('Bez wypadku, na razie')
+})
+const procent = (k: CrossingCategory): number => Math.round(OPISY[k].ryzyko * 100)
 </script>
 
 <template>
-  <Arkusz tytul="Przejazd" :podtytul="c ? (c.accidents ? `Wypadki: ${c.accidents}` : 'Bez wypadku, na razie') : 'Już go nie ma'">
+  <Arkusz :tytul="tr('Przejazd')" :podtytul="naTablicy">
     <template v-if="c" #gora>
       <Scena
         :klucz="`przejazd:${c.category}${c.sign}`"
@@ -47,7 +52,7 @@ const nastepna = computed(() => (dalej.value ? CATEGORIES[teraz.value + 1] : und
         <h2>{{ OPISY[c.category].nazwa }}</h2>
         <p>{{ OPISY[c.category].opis }}</p>
         <!-- Pięć kategorii od krzyża do wiaduktu, jak przystanki na jednej linii -->
-        <ol class="szczeble" aria-label="Kategorie przejazdów">
+        <ol class="szczeble" :aria-label="tr('Kategorie przejazdów')">
           <li v-for="(k, i) in CATEGORIES" :key="k" :class="{minione: i < teraz, teraz: i === teraz}" :title="OPISY[k].nazwa">
             <Obraz :klucz="`przejazd:${k}false`" :ksztalt="() => przejazd(k, false)" :szer="70" :wys="62" :opis="OPISY[k].nazwa" />
             <b>{{ k }}</b>
@@ -61,9 +66,9 @@ const nastepna = computed(() => (dalej.value ? CATEGORIES[teraz.value + 1] : und
         <div
           class="ryzyko"
           role="img"
-          :aria-label="`Ryzyko spadnie z ${Math.round(OPISY[c.category].ryzyko * 100)} do ${Math.round(OPISY[nastepna].ryzyko * 100)} na 100`"
+          :aria-label="tr('Ryzyko spadnie z {od} do {do} na 100', {od: procent(c.category), do: procent(nastepna)})"
         >
-          <span>Ryzyko</span>
+          <span>{{ tr('Ryzyko') }}</span>
           <span class="skala">
             <i :style="{width: `${OPISY[c.category].ryzyko * 100}%`}" /><i
               class="potem"
@@ -73,7 +78,7 @@ const nastepna = computed(() => (dalej.value ? CATEGORIES[teraz.value + 1] : und
         </div>
         <Bilet
           data-start
-          :opis="nastepna === 'W' ? 'Zbuduj wiadukt' : `Przebuduj na ${nastepna}`"
+          :opis="nastepna === 'W' ? tr('Zbuduj wiadukt') : tr('Przebuduj na {kategoria}', {kategoria: nastepna})"
           :cena="dalej.cost"
           :poziom="TOOL_LEVEL.przejazd"
           @kup="act({t: 'ulepsz-przejazd', x, y})"
@@ -84,23 +89,29 @@ const nastepna = computed(() => (dalej.value ? CATEGORIES[teraz.value + 1] : und
 
       <section v-if="c.category !== 'W'" class="sekcja">
         <div class="tabliczka">
-          <span class="wylam" aria-hidden="true">WYŁAM<br />MNIE</span>
+          <span class="wylam" aria-hidden="true">{{ tr('WYŁAM MNIE') }}</span>
           <p>
             {{
               c.sign
-                ? 'Tabliczka wisi. Kierowcy rzadziej stoją pod szlabanem i myślą.'
-                : 'Kierowca zamknięty na torach zwykle nie wie, że szlaban wolno wyłamać. Tabliczka mu powie.'
+                ? tr('Tabliczka wisi. Kierowcy rzadziej stoją pod szlabanem i myślą.')
+                : tr('Kierowca zamknięty na torach zwykle nie wie, że szlaban wolno wyłamać. Tabliczka mu powie.')
             }}
           </p>
-          <Stempel v-if="c.sign" napis="Wisi" maly />
+          <Stempel v-if="c.sign" :napis="tr('Wisi')" maly />
         </div>
-        <Bilet v-if="!c.sign" opis="Powieś tabliczkę" :cena="SIGN_COST" :poziom="TOOL_LEVEL.przejazd" @kup="act({t: 'tabliczka', x, y})" />
+        <Bilet
+          v-if="!c.sign"
+          :opis="tr('Powieś tabliczkę')"
+          :cena="SIGN_COST"
+          :poziom="TOOL_LEVEL.przejazd"
+          @kup="act({t: 'tabliczka', x, y})"
+        />
         <p v-if="c.accidents" class="cicho licznik">
-          {{ c.accidents }} {{ odmien(c.accidents, 'auto wylądowało', 'auta wylądowały', 'aut wylądowało') }} tu w stogu siana.
+          {{ tr('{n} {n|auto wylądowało|auta wylądowały|aut wylądowało} tu w stogu siana.', {n: c.accidents}) }}
         </p>
       </section>
     </template>
-    <p v-else class="sekcja">Tor albo droga zniknęły, a przejazd razem z nimi.</p>
+    <p v-else class="sekcja">{{ tr('Tor albo droga zniknęły, a przejazd razem z nimi.') }}</p>
   </Arkusz>
 </template>
 
@@ -209,6 +220,7 @@ li b {
 
 .wylam {
   flex: none;
+  width: min-content;
   padding: 8px 11px 6px;
   border-radius: 6px;
   corner-shape: bevel;

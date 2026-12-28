@@ -3,6 +3,7 @@ import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} 
 import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {isWear, type ItemType, ITEMS, tryOn, usable, wearable, whatFor} from '../../../shared/catalog/rzeczy.ts'
 import type {GearId} from '../../../shared/characters.ts'
+import {say, tr} from '../../../shared/i18n/tlumacz.ts'
 import type {ShopDetails} from '../../../shared/protocol.ts'
 import {sendProfile} from '../../net.ts'
 import {profile} from '../../profile.ts'
@@ -27,9 +28,11 @@ const wybrane = ref<string | null>(null)
 const typ = computed(() => (sklep.value ? buildingType(sklep.value.type) : null))
 const czyj = computed(() => {
   const s = sklep.value
-  if (!s || s.owner === null) return 'Sklep miejski, bez prowizji'
-  if (s.owner === ui.me?.id) return 'Twój sklep, kupujesz bez prowizji'
-  return `Prowadzi: ${s.ownerName}${s.margin ? `, prowizja ${Math.round(s.margin * 100)}%` : ''}`
+  if (!s || s.owner === null) return tr('Sklep miejski, bez prowizji')
+  if (s.owner === ui.me?.id) return tr('Twój sklep, kupujesz bez prowizji')
+  return s.margin
+    ? tr('Prowadzi: {kto}, prowizja {n}%', {kto: s.ownerName, n: Math.round(s.margin * 100)})
+    : tr('Prowadzi: {kto}', {kto: s.ownerName})
 })
 
 /** Każda branża ma własny kolor markizy, jak na prawdziwej ulicy */
@@ -154,7 +157,7 @@ const uzyj = (): void => void act({t: 'uzyj', item: wybrane.value!})
 
 <template>
   <Arkusz
-    :tytul="typ?.name ?? 'Sklep'"
+    :tytul="tr(typ?.name ?? 'Sklep')"
     :podtytul="sklep ? czyj : ''"
     szeroki
     class="kram"
@@ -163,9 +166,11 @@ const uzyj = (): void => void act({t: 'uzyj', item: wybrane.value!})
     <template #gora>
       <div class="markiza" aria-hidden="true" />
       <div v-if="sklep?.goods && polka.length" class="zakladki" role="tablist" data-zakladki>
-        <button type="button" role="tab" :aria-selected="strona === 'polki'" @click="strona = 'polki'"><Ikona znak="sklep" /> Półki</button>
+        <button type="button" role="tab" :aria-selected="strona === 'polki'" @click="strona = 'polki'">
+          <Ikona znak="sklep" /> {{ tr('Półki') }}
+        </button>
         <button type="button" role="tab" :aria-selected="strona === 'towary'" @click="strona = 'towary'">
-          <Ikona znak="zbierz" /> Towary krain
+          <Ikona znak="zbierz" /> {{ tr('Towary krain') }}
         </button>
       </div>
 
@@ -185,21 +190,21 @@ const uzyj = (): void => void act({t: 'uzyj', item: wybrane.value!})
           <Rzecz v-if="!ubranie" :id="rzecz.id" :key="rzecz.id" class="duza" :wys="uklad.ciasno ? 116 : 178" />
         </div>
         <div class="opis">
-          <h3>{{ rzecz.name }}</h3>
-          <p v-if="whatFor(rzecz)" class="daje"><Ikona znak="gotowe" /> {{ whatFor(rzecz) }}</p>
-          <p class="zart">{{ rzecz.joke }}</p>
+          <h3>{{ tr(rzecz.name) }}</h3>
+          <p v-if="whatFor(rzecz)" class="daje"><Ikona znak="gotowe" /> {{ say(whatFor(rzecz)!) }}</p>
+          <p class="zart">{{ tr(rzecz.joke) }}</p>
           <div v-if="komplet(rzecz)" class="rzad">
-            <span class="masz"><Ikona znak="gotowe" /> {{ naSobie ? 'Masz na sobie' : 'To już masz' }}</span>
-            <button v-if="ubranie && !naSobie" type="button" class="guzik pelny" data-start @click="zaloz">Załóż</button>
+            <span class="masz"><Ikona znak="gotowe" /> {{ naSobie ? tr('Masz na sobie') : tr('To już masz') }}</span>
+            <button v-if="ubranie && !naSobie" type="button" class="guzik pelny" data-start @click="zaloz">{{ tr('Załóż') }}</button>
             <button v-else-if="rzecz.show" type="button" class="guzik pelny" data-start @click="uzyj">
-              {{ ui.me?.show === rzecz.id ? 'Schowaj' : 'Pokaż wszystkim' }}
+              {{ ui.me?.show === rzecz.id ? tr('Schowaj') : tr('Pokaż wszystkim') }}
             </button>
           </div>
           <template v-else>
-            <Bilet opis="Kup" :cena="rzecz.price" :poziom="rzecz.level" :czeka="zajete" data-start @kup="kup" />
+            <Bilet :opis="tr('Kup')" :cena="rzecz.price" :poziom="rzecz.level" :czeka="zajete" data-start @kup="kup" />
             <div v-if="ileMam(rzecz)" class="rzad">
-              <span class="masz">Masz {{ ileMam(rzecz) }}</span>
-              <button v-if="usable(rzecz)" type="button" class="guzik" @click="uzyj">Użyj</button>
+              <span class="masz">{{ tr('Masz {n}', {n: ileMam(rzecz)}) }}</span>
+              <button v-if="usable(rzecz)" type="button" class="guzik" @click="uzyj">{{ tr('Użyj') }}</button>
             </div>
           </template>
         </div>
@@ -210,9 +215,9 @@ const uzyj = (): void => void act({t: 'uzyj', item: wybrane.value!})
       <li v-for="i in polka" :key="i.id">
         <button type="button" :aria-pressed="wybrane === i.id" :class="{mam: komplet(i), zamkniete: zamkniete(i)}" @click="wybrane = i.id">
           <span class="stoi"><Rzecz :id="i.id" :wys="uklad.ciasno ? 74 : 88" /></span>
-          <span class="nazwa">{{ i.name }}</span>
-          <span v-if="komplet(i)" class="metka ok"><Ikona znak="gotowe" /> Masz</span>
-          <span v-else-if="zamkniete(i)" class="metka brak"><Ikona znak="klodka" /> Poziom {{ i.level }}</span>
+          <span class="nazwa">{{ tr(i.name) }}</span>
+          <span v-if="komplet(i)" class="metka ok"><Ikona znak="gotowe" /> {{ tr('Masz') }}</span>
+          <span v-else-if="zamkniete(i)" class="metka brak"><Ikona znak="klodka" /> {{ tr('Poziom {n}', {n: i.level!}) }}</span>
           <span v-else class="metka liczba" :class="{brak: i.price > (ui.me?.money ?? 0)}">{{ kwota(i.price) }}</span>
           <b v-if="i.once && ileMam(i)" class="ile liczba">{{ ileMam(i) }}</b>
         </button>

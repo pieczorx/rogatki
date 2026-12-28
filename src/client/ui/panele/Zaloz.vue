@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {ref} from 'vue'
 import {FOUND_COST, TOOL_LEVEL} from '../../../shared/balance.ts'
+import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {villageName} from '../../../shared/names.ts'
 import {plotAt, quotePlots} from '../../../shared/ziemia.ts'
 import {act, openPanel, ui} from '../../state.ts'
@@ -29,14 +30,14 @@ async function zaloz(): Promise<void> {
 </script>
 
 <template>
-  <Arkusz rodzaj="miasto" tytul="Nowe miasto" podtytul="Rynek stanie tam, gdzie wskazuje znacznik">
+  <Arkusz rodzaj="miasto" :tytul="tr('Nowe miasto')" :podtytul="tr('Rynek stanie tam, gdzie wskazuje znacznik')">
     <template #gora>
       <Scena klucz="nowe-miasto" :ksztalt="kadr => panorama(45, 11, kadr)" :wys="190">
         <p class="nazwa">{{ nazwa.trim() || '?' }}</p>
       </Scena>
     </template>
     <form class="sekcja" @submit.prevent="nazwa.trim() && zaloz()">
-      <label for="nazwa-miasta">Jak się nazywa?</label>
+      <label for="nazwa-miasta">{{ tr('Jak się nazywa?') }}</label>
       <div class="para">
         <input
           id="nazwa-miasta"
@@ -48,20 +49,20 @@ async function zaloz(): Promise<void> {
           enterkeyhint="done"
           data-start
         />
-        <button type="button" class="guzik" aria-label="Wylosuj nazwę" @click="nazwa = villageName(Math.random)">
+        <button type="button" class="guzik" :aria-label="tr('Wylosuj nazwę')" @click="nazwa = villageName(Math.random)">
           <Ikona znak="kostka" />
         </button>
       </div>
-      <p>W cenie rynek, tablica i kawałek drogi. Domów nie ma, bo te postawisz już po swojemu.</p>
+      <p>{{ tr('W cenie rynek, tablica i kawałek drogi. Domów nie ma, bo te postawisz już po swojemu.') }}</p>
       <Bilet
-        opis="Załóż miasto"
+        :opis="tr('Załóż miasto')"
         :cena="FOUND_COST + ziemia"
         :poziom="TOOL_LEVEL.miasto"
-        :powod="nazwa.trim() ? undefined : 'wpisz nazwę'"
+        :powod="nazwa.trim() ? undefined : tr('wpisz nazwę')"
         :czeka="czeka"
         @kup="zaloz"
       />
-      <p v-if="ziemia" class="cicho">W tym ziemia pod rynek za {{ kwota(ziemia) }}.</p>
+      <p v-if="ziemia" class="cicho">{{ tr('W tym ziemia pod rynek za {cena}.', {cena: kwota(ziemia)}) }}</p>
     </form>
   </Arkusz>
 </template>

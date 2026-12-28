@@ -2,6 +2,7 @@
 import {computed} from 'vue'
 import {GIFTS} from '../../../shared/balance.ts'
 import {type FindId, findOf} from '../../../shared/finds.ts'
+import {msg, tr} from '../../../shared/i18n/tlumacz.ts'
 import {bag} from '../../party.ts'
 import {act, openPanel, ui} from '../../state.ts'
 import {world} from '../../world.ts'
@@ -11,7 +12,7 @@ import Skarb from '../Skarb.vue'
 /** Prezent dla kogoś obok: pieniądze albo coś z kieszeni */
 const props = defineProps<{player: number}>()
 
-const komu = computed(() => world.players.get(props.player)?.info.name ?? 'kogoś, kto już poszedł')
+const komu = computed(() => world.players.get(props.player)?.info.name ?? msg('kogoś, kto już poszedł'))
 const kieszen = computed(() => (Object.entries(bag().pocket) as [FindId, number][]).filter(([, n]) => n > 0))
 
 async function daj(co: {money: number} | {find: FindId}): Promise<void> {
@@ -20,9 +21,9 @@ async function daj(co: {money: number} | {find: FindId}): Promise<void> {
 </script>
 
 <template>
-  <Arkusz tytul="Prezent" :podtytul="`Dla: ${komu}`" :kraj="world.players.get(player)?.info.country">
+  <Arkusz :tytul="tr('Prezent')" :podtytul="tr('Dla: {kto}', {kto: komu})" :kraj="world.players.get(player)?.info.country">
     <section class="sekcja">
-      <h3>Z portfela</h3>
+      <h3>{{ tr('Z portfela') }}</h3>
       <div class="kwoty">
         <button
           v-for="(kwota, i) in GIFTS"
@@ -39,17 +40,17 @@ async function daj(co: {money: number} | {find: FindId}): Promise<void> {
       </div>
     </section>
     <section class="sekcja">
-      <h3>Z kieszeni</h3>
+      <h3>{{ tr('Z kieszeni') }}</h3>
       <ul v-if="kieszen.length" class="rzeczy">
         <li v-for="[id, n] in kieszen" :key="id">
           <button type="button" class="sciete" @click="daj({find: id})">
             <Skarb :find="id" :wys="62" />
-            <span>{{ findOf(id).name }}</span>
+            <span>{{ tr(findOf(id).name) }}</span>
             <b v-if="n > 1" class="liczba">{{ n }}</b>
           </button>
         </li>
       </ul>
-      <p v-else class="cicho">Pusto. Są tylko okruszki.</p>
+      <p v-else class="cicho">{{ tr('Pusto. Są tylko okruszki.') }}</p>
     </section>
   </Arkusz>
 </template>

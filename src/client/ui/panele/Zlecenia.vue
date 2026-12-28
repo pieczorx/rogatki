@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {FIND_IDS, FINDS} from '../../../shared/finds.ts'
-import {say} from '../../../shared/i18n/tlumacz.ts'
+import {say, tr} from '../../../shared/i18n/tlumacz.ts'
 import {MAX_ORDERS, type Order, type OrderKind} from '../../../shared/orders.ts'
 import {RACE_MAX, RACE_MIN} from '../../../shared/races.ts'
 import {bag, party} from '../../party.ts'
@@ -15,6 +15,7 @@ import Pewne from '../Pewne.vue'
 import Skarb from '../Skarb.vue'
 import {liczba} from '../slowa.ts'
 import Tor from '../Tor.vue'
+import Zdanie from '../Zdanie.ts'
 
 /** Tablica ogłoszeń: u góry to, co już wzięte, a pod spodem kartki przypięte pinezkami */
 const props = defineProps<{station?: number}>()
@@ -80,9 +81,9 @@ const czas = (ms: number): string => {
 </script>
 
 <template>
-  <Arkusz tytul="Zlecenia" :podtytul="stacja?.name ?? `Wzięte ${moje.length} z ${MAX_ORDERS}`">
+  <Arkusz :tytul="tr('Zlecenia')" :podtytul="stacja?.name ?? tr('Wzięte {n} z {z}', {n: moje.length, z: MAX_ORDERS})">
     <section v-if="moje.length" class="sekcja">
-      <h3>Robię <span class="cicho liczba">{{ moje.length }} z {{ MAX_ORDERS }}</span></h3>
+      <h3>{{ tr('Robię') }} <span class="cicho liczba">{{ tr('{n} z {z}', {n: moje.length, z: MAX_ORDERS}) }}</span></h3>
       <ul>
         <li v-for="o in moje" :key="o.id" class="moje sciete">
           <Skarb v-if="skarb(o)" :find="skarb(o)" :wys="50" />
@@ -92,19 +93,21 @@ const czas = (ms: number): string => {
             <span>{{ say(o.task) }}</span>
             <Tor v-if="o.need > 1" :ile="o.done" :z="o.need" :opis="say(o.task)" />
             <span class="stan liczba">
-              <span v-if="o.need > 1"><b>{{ liczba(o.done) }}</b> z {{ liczba(o.need) }}</span>
+              <span v-if="o.need > 1"
+                ><Zdanie v-slot="{t}" :t="tr('[{n}] z {z}', {n: Math.round(o.done), z: Math.round(o.need)})"><b>{{ t }}</b></Zdanie></span
+              >
               <span class="czas" :class="{malo: o.until - teraz < 60_000}"><Ikona znak="zegar" /> {{ czas(o.until - teraz) }}</span>
               <span>{{ liczba(o.reward) }} zł</span>
             </span>
           </div>
-          <Pewne class="oddaj" opis="Oddaj" ikona="kosz" pytanie="Na pewno?" @tak="act({t: 'porzuc-zlecenie', id: o.id})" />
+          <Pewne class="oddaj" :opis="tr('Oddaj')" ikona="kosz" :pytanie="tr('Na pewno?')" @tak="act({t: 'porzuc-zlecenie', id: o.id})" />
         </li>
       </ul>
     </section>
 
     <section v-if="station !== undefined" class="sekcja tablica-korkowa">
-      <p v-if="!oferty" class="cicho">Szukamy pinezek…</p>
-      <p v-else-if="!wolne.length" class="cicho">Pusto. Za chwilę ktoś coś przypnie.</p>
+      <p v-if="!oferty" class="cicho">{{ tr('Szukamy pinezek…') }}</p>
+      <p v-else-if="!wolne.length" class="cicho">{{ tr('Pusto. Za chwilę ktoś coś przypnie.') }}</p>
       <TransitionGroup v-else tag="ul" name="kartka" class="kartki">
         <li v-for="(o, i) in wolne" :key="o.id" class="kartka" :class="`k${i % 3}`">
           <i class="pinezka" aria-hidden="true" />
@@ -118,20 +121,20 @@ const czas = (ms: number): string => {
             <b>{{ liczba(o.reward) }} zł</b>
           </span>
           <button type="button" class="guzik pelny" :disabled="pelno" :data-start="i === 0 || undefined" @click="wez(o)">
-            {{ pelno ? 'Ręce zajęte' : 'Biorę' }}
+            {{ pelno ? tr('Ręce zajęte') : tr('Biorę') }}
           </button>
         </li>
       </TransitionGroup>
     </section>
     <section v-if="mety.length" class="sekcja">
-      <h3>Wyścig na nogach</h3>
+      <h3>{{ tr('Wyścig na nogach') }}</h3>
       <div class="mety">
         <button v-for="m in mety" :key="m.id" type="button" class="guzik" @click="scigaj(m.id)">
           <Ikona znak="meta" /> {{ m.name }} <span class="cicho liczba">{{ m.pol * 10 }} m</span>
         </button>
       </div>
     </section>
-    <p v-else-if="station === undefined && !moje.length" class="sekcja">Kartki z zadaniami wiszą na każdej stacji.</p>
+    <p v-else-if="station === undefined && !moje.length" class="sekcja">{{ tr('Kartki z zadaniami wiszą na każdej stacji.') }}</p>
   </Arkusz>
 </template>
 

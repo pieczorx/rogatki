@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {nextTick, ref} from 'vue'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 import {openPanel} from '../state.ts'
 import Flaga from './Flaga.vue'
 import Ikona from './Ikona.vue'
@@ -45,21 +46,21 @@ function zapisz(): void {
           ref="pole"
           v-model="nowa"
           class="pole"
-          aria-label="Nowa nazwa"
+          :aria-label="tr('Nowa nazwa')"
           :maxlength="zmiana"
           enterkeyhint="done"
           @keydown.esc.stop.prevent="nowa = null"
         />
-        <button type="submit" class="znak" aria-label="Zapisz nazwę"><Ikona znak="gotowe" /></button>
+        <button type="submit" class="znak" :aria-label="tr('Zapisz nazwę')"><Ikona znak="gotowe" /></button>
       </form>
       <template v-else>
         <div class="nazwa">
           <h2 :class="{dluga: tytul.length > 18}">{{ tytul }}</h2>
           <p v-if="podtytul">{{ podtytul }} <Flaga :kraj="kraj" za /></p>
         </div>
-        <button v-if="zmiana" type="button" class="znak" aria-label="Zmień nazwę" @click="pisz"><Ikona znak="olowek" /></button>
+        <button v-if="zmiana" type="button" class="znak" :aria-label="tr('Zmień nazwę')" @click="pisz"><Ikona znak="olowek" /></button>
       </template>
-      <button type="button" class="znak" aria-label="Zamknij" @click="openPanel(null)"><Ikona znak="zamknij" /></button>
+      <button type="button" class="znak" :aria-label="tr('Zamknij')" @click="openPanel(null)"><Ikona znak="zamknij" /></button>
     </header>
     <div class="papier">
       <slot name="gora" />

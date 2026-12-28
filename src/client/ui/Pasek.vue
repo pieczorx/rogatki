@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import {tr} from '../../shared/i18n/tlumacz.ts'
+
 /** Porównanie dwóch rzeczy bez tabelki: pasek to oglądany pojazd, a kreska to najlepszy z moich */
 defineProps<{nazwa: string; ile: number; maks: number; moj?: number | null; napis: string}>()
 </script>
@@ -8,7 +10,7 @@ defineProps<{nazwa: string; ile: number; maks: number; moj?: number | null; napi
     <span class="nazwa">{{ nazwa }}</span>
     <span class="miara" :class="{lepszy: moj != null && ile > moj, gorszy: moj != null && ile < moj}">
       <i :style="{width: `${Math.min(100, Math.max(2, (ile / maks) * 100))}%`}" />
-      <b v-if="moj != null && moj > 0" :style="{left: `${Math.min(100, (moj / maks) * 100)}%`}" title="Mój najlepszy" />
+      <b v-if="moj != null && moj > 0" :style="{left: `${Math.min(100, (moj / maks) * 100)}%`}" :title="tr('Mój najlepszy')" />
     </span>
     <span class="napis liczba">{{ napis }}</span>
   </div>

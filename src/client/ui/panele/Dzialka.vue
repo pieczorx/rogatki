@@ -2,6 +2,7 @@
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {BUILD_RANGE, PLOT} from '../../../shared/balance.ts'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
+import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {canRenew, daysLeft, estateOf, landPrice, MAX_ASK, plotLimit, priceOf, renewFee, sellable} from '../../../shared/ziemia.ts'
 import {middleOf} from '../../plany/budynki.ts'
 import {ownerColor} from '../../render/town.ts'
@@ -12,7 +13,7 @@ import Flaga from '../Flaga.vue'
 import Bilet from '../Bilet.vue'
 import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
-import {ile, kwota, liczba, odmien} from '../slowa.ts'
+import {kwota} from '../slowa.ts'
 
 const props = defineProps<{plot: number}>()
 
@@ -49,8 +50,8 @@ const limit = computed(() => plotLimit(ui.me?.level ?? 1))
 const powod = computed(() => {
   const {x, y, plots} = ui.me ?? {x: 0, y: 0, plots: 0}
   const srodek = middleOf(props.plot)
-  if (Math.hypot(srodek.x - x, srodek.y - y) > BUILD_RANGE) return 'podejdź bliżej'
-  if (plots + zestaw.value.plots.length > limit.value) return `masz ${plots} z ${limit.value} działek`
+  if (Math.hypot(srodek.x - x, srodek.y - y) > BUILD_RANGE) return tr('podejdź bliżej')
+  if (plots + zestaw.value.plots.length > limit.value) return tr('masz {n} z {z} działek', {n: plots, z: limit.value})
   return undefined
 })
 
@@ -72,23 +73,29 @@ async function zrob(co: Parameters<typeof act>[0]): Promise<void> {
 const kup = (): Promise<void> => zrob({t: 'kup-dzialke', plot: props.plot, price: cena.value ?? 0})
 const wystaw = (price: number | null): Promise<void> => zrob({t: 'wystaw', plot: props.plot, price})
 
-const tytul = computed(() => (zestaw.value.plots.length > 1 ? ile(zestaw.value.plots.length, 'działka', 'działki', 'działek') : 'Działka'))
-const czyja = computed(() => (!kupna.value ? 'Niczyja' : moja.value ? 'Twoja' : akt.value ? akt.value.ownerName : 'Ziemia gminy'))
+const tytul = computed(() =>
+  zestaw.value.plots.length > 1 ? tr('{n} {n|działka|działki|działek}', {n: zestaw.value.plots.length}) : tr('Działka')
+)
+const czyja = computed(() =>
+  !kupna.value ? tr('Niczyja') : moja.value ? tr('Twoja') : akt.value ? akt.value.ownerName : tr('Ziemia gminy')
+)
 </script>
 
 <template>
-  <Arkusz :tytul="tytul" :podtytul="miejscowosc ? miejscowosc.name : 'szczere pole'">
+  <Arkusz :tytul="tytul" :podtytul="miejscowosc ? miejscowosc.name : tr('szczere pole')">
     <section class="sekcja">
       <div class="kto">
         <i class="herb" :style="{background: akt ? ownerColor(akt.owner) : '#b9b2a0'}" />
         <p>
           <strong>{{ czyja }} <Flaga v-if="!moja" :kraj="akt?.ownerCountry" za /></strong>
-          <span v-if="akt && wygasl" class="zle">Akt stracił ważność, więc jest na sprzedaż.</span>
-          <span v-else-if="akt"
-            >Akt ważny jeszcze {{ ile(dni, 'dzień', 'dni', 'dni') }}{{ akt.price === null ? '' : ', a działka czeka na kupca' }}.</span
-          >
-          <span v-else-if="kupna">{{ PLOT }} na {{ PLOT }} pola, goła ziemia za {{ kwota(naZiemi) }}.</span>
-          <span v-else>Drogi, wody i skał nikt nie kupuje.</span>
+          <span v-if="akt && wygasl" class="zle">{{ tr('Akt stracił ważność, więc jest na sprzedaż.') }}</span>
+          <span v-else-if="akt">{{
+            akt.price === null
+              ? tr('Akt ważny jeszcze {n} {n|dzień|dni|dni}.', {n: dni})
+              : tr('Akt ważny jeszcze {n} {n|dzień|dni|dni}, a działka czeka na kupca.', {n: dni})
+          }}</span>
+          <span v-else-if="kupna">{{ tr('{n} na {n} pola, goła ziemia za {cena}.', {n: PLOT, cena: kwota(naZiemi)}) }}</span>
+          <span v-else>{{ tr('Drogi, wody i skał nikt nie kupuje.') }}</span>
         </p>
       </div>
 
@@ -96,7 +103,7 @@ const czyja = computed(() => (!kupna.value ? 'Niczyja' : moja.value ? 'Twoja' : 
         <li v-for="{b, typ} in budynki" :key="b.id">
           <button type="button" class="wiersz" @click="openPanel({kind: 'budynek', id: b.id})">
             <Model :budynek="b.type" :szer="62" :wys="52" />
-            <span>{{ typ.name }}</span>
+            <span>{{ tr(typ.name) }}</span>
             <b v-if="typ.price" class="liczba">{{ kwota(typ.price) }}</b>
           </button>
         </li>
@@ -106,12 +113,15 @@ const czyja = computed(() => (!kupna.value ? 'Niczyja' : moja.value ? 'Twoja' : 
     <template v-if="moja && akt">
       <section class="sekcja">
         <button v-if="!budynki.length" type="button" class="guzik pelny szeroko" data-start @click="openPanel({kind: 'budynki'})">
-          <Ikona znak="budynki" /> Postaw tu coś
+          <Ikona znak="budynki" /> {{ tr('Postaw tu coś') }}
         </button>
-        <h3>{{ akt.price === null ? 'Wystaw na sprzedaż' : 'Na sprzedaż' }} <small>warta {{ kwota(zestaw.value) }}</small></h3>
+        <h3>
+          {{ akt.price === null ? tr('Wystaw na sprzedaż') : tr('Na sprzedaż') }}
+          <small>{{ tr('warta {cena}', {cena: kwota(zestaw.value)}) }}</small>
+        </h3>
         <form class="para" @submit.prevent="dobraCena && wystaw(Math.round(kwotaWystawienia))">
           <label>
-            <span class="ukryte">Cena w złotych</span>
+            <span class="ukryte">{{ tr('Cena w złotych') }}</span>
             <input
               class="pole liczba"
               type="number"
@@ -124,23 +134,23 @@ const czyja = computed(() => (!kupna.value ? 'Niczyja' : moja.value ? 'Twoja' : 
             />
           </label>
           <button type="submit" class="guzik" :disabled="!dobraCena || czeka || wygasl || kwotaWystawienia === akt.price">
-            {{ akt.price === null ? 'Wystaw' : 'Zmień cenę' }}
+            {{ akt.price === null ? tr('Wystaw') : tr('Zmień cenę') }}
           </button>
         </form>
         <button v-if="akt.price !== null && !wygasl" type="button" class="guzik szeroko" :disabled="czeka" @click="wystaw(null)">
-          Zdejmij ze sprzedaży
+          {{ tr('Zdejmij ze sprzedaży') }}
         </button>
-        <p v-if="budynki.length" class="cicho">Kupiec dostaje ziemię razem z tym, co na niej stoi.</p>
+        <p v-if="budynki.length" class="cicho">{{ tr('Kupiec dostaje ziemię razem z tym, co na niej stoi.') }}</p>
       </section>
       <section class="sekcja">
         <Bilet
-          opis="Przedłuż o 30 dni"
+          :opis="tr('Przedłuż o 30 dni')"
           :cena="oplata"
-          :powod="przedluzac ? undefined : `możliwe za ${ile(dni - 7, 'dzień', 'dni', 'dni')}`"
+          :powod="przedluzac ? undefined : tr('możliwe za {n} {n|dzień|dni|dni}', {n: dni - 7})"
           :czeka="czeka"
           @kup="zrob({t: 'przedluz', plot})"
         />
-        <p class="cicho">Bez przedłużenia każdy będzie mógł ją odkupić, a pieniądze trafią do ciebie.</p>
+        <p class="cicho">{{ tr('Bez przedłużenia każdy będzie mógł ją odkupić, a pieniądze trafią do ciebie.') }}</p>
       </section>
     </template>
 
@@ -148,16 +158,20 @@ const czyja = computed(() => (!kupna.value ? 'Niczyja' : moja.value ? 'Twoja' : 
       <Bilet
         v-if="cena !== null"
         data-start
-        :opis="zestaw.plots.length > 1 ? 'Kup wszystko razem' : budynki.length ? 'Kup z budynkiem' : 'Kup działkę'"
+        :opis="zestaw.plots.length > 1 ? tr('Kup wszystko razem') : budynki.length ? tr('Kup z budynkiem') : tr('Kup działkę')"
         :cena="cena"
         :powod="powod"
         :czeka="czeka"
         @kup="kup"
       />
-      <p v-else class="plakat rada">{{ akt?.ownerName }} nie sprzedaje. Spytać zawsze można.</p>
+      <p v-else class="plakat rada">{{ tr('{kto} nie sprzedaje. Spytać zawsze można.', {kto: akt?.ownerName ?? ''}) }}</p>
       <p class="cicho">
-        Masz {{ liczba(ui.me?.plots ?? 0) }} z {{ limit }} {{ odmien(limit, 'działki', 'działek', 'działek') }}. Każdy poziom dokłada
-        kolejne, a ziemia pod torami się nie liczy.
+        {{
+          tr('Masz {n} z {z} {z|działki|działek|działek}. Każdy poziom dokłada kolejne, a ziemia pod torami się nie liczy.', {
+            n: ui.me?.plots ?? 0,
+            z: limit
+          })
+        }}
       </p>
     </section>
   </Arkusz>
