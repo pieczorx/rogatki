@@ -24,10 +24,10 @@ export type TreeKind =
   | 'owocowe'
 
 /** Odcienie od cienia do słońca */
-type Leaves = readonly string[]
+export type Leaves = readonly string[]
 
 /** Pięć odcieni między ciemnym a jasnym, z ciepłym czubkiem: tak wygląda korona, na którą pada słońce */
-function range(dark: string, light: string): Leaves {
+export function range(dark: string, light: string): Leaves {
   const part = (c: string, i: number): number => Number.parseInt(c.slice(1 + i * 2, 3 + i * 2), 16)
   return [0, 0.25, 0.5, 0.75, 1].map(t => {
     const v = [0, 1, 2].map(i => Math.round(part(dark, i) + (part(light, i) - part(dark, i)) * t))
@@ -127,9 +127,10 @@ export class Plant extends Shape {
         z - Math.sin(a) * r * wide * j
       ]
     }
-    if (o.season !== 'igly') this.twig(x, y, z, r, tall, r > 0.24 ? 7 : r > 0.14 ? 5 : 3, seed)
+    const {season = 'lisc'} = o
+    if (season === 'lisc' || season === 'kwiat') this.twig(x, y, z, r, tall, r > 0.24 ? 7 : r > 0.14 ? 5 : 3, seed)
     return this.toward(x, y, z, () =>
-      this.as({season: o.season ?? 'lisc'}, () => {
+      this.as({season}, () => {
         const face = (a: Vec, b: Vec, c: Vec, k: number, i: number): void => {
           const mid = (a[1] + b[1] + c[1]) / 3
           const t = ((mid - y) / tall) * 0.5 + 0.5 + ((hash(seed, i, k + 9) & 255) / 255 - 0.5) * 0.34
@@ -304,18 +305,19 @@ const wierzba = variants(6, (v, random) => {
     // Witki sięgają prawie trawy
     s.toward(0.02, 1.02, 0, () =>
       s.as({season: 'lisc'}, () => {
-        for (let i = 0; i < 13; i++) {
-          const a = (i / 13) * Math.PI * 2
+        for (let i = 0; i < 14; i++) {
+          const a = (i / 14) * Math.PI * 2
           const r = 0.36 + (i % 3) * 0.05
           const low = 0.16 + random() * 0.26
-          const w = 0.085
+          const w = 0.1
           const [c, n] = [Math.cos(a), Math.sin(a)]
           const top: Vec = [c * r * 0.72, 1.06, n * r * 0.72]
           const side = (k: number, y: number, out: number): Vec => [c * r * out - n * w * k, y, n * r * out + c * w * k]
-          const end: Vec = [c * r * 1.06, low, n * r * 1.06]
           const color = WILLOW[1 + (i % 3)]!
-          s.tri(side(-1, 0.78, 1.1), top, side(1, 0.78, 1.1), color).tri(side(-1, 0.78, 1.1), side(1, 0.78, 1.1), end, WILLOW[i % 3]!)
-          s.tri(side(1, 0.78, 1.1), side(-1, 0.78, 1.1), end, WILLOW[0]!)
+          const [l, m, p, q] = [side(-1, 0.78, 1.1), side(1, 0.78, 1.1), side(0.85, low, 1.06), side(-0.85, low, 1.06)]
+          s.tri(l, top, m, color)
+            .quad(l, m, p, q, WILLOW[i % 3]!)
+            .quad(m, l, q, p, WILLOW[0]!)
         }
       })
     )
@@ -380,7 +382,7 @@ const SPRUCE = [
   ['#214034', '#2d5846', '#3c6d55']
 ] as const
 /** Piętro świerka: gwiazda z opadającymi czubkami, z ciemnym spodem */
-function skirt(
+export function skirt(
   s: Shape,
   y: number,
   r: number,

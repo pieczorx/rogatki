@@ -3,7 +3,7 @@ import {DAY_MS, SEASON_MS, SEASONS, type Season} from '../src/shared/climate.ts'
 import {BRAKE, consistOf} from '../src/shared/consist.ts'
 import {planNow} from '../src/shared/events.ts'
 import {brakingDistance} from '../src/shared/motion.ts'
-import {brakeOf, frozenAt, railState, snowyAt, standable, troubleAt, WANDERLUST} from '../src/shared/seasons.ts'
+import {brakeOf, frozenAt, railState, snowyIn, standable, troubleAt, WANDERLUST} from '../src/shared/seasons.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {buyFirst, firstLine, TestGame} from './pomoc.ts'
 
@@ -21,7 +21,7 @@ describe('pory roku', () => {
     expect(standable(Terrain.RIVER, 0, 4, false)).toBe(true)
     expect(standable(Terrain.MOUNTAIN, 0, 4, false)).toBe(false)
     expect(standable(Terrain.MOUNTAIN, 4, 0, false)).toBe(true)
-    expect(snowyAt(when('zima', 0.5))).toBe(true)
+    expect(snowyIn('laki', when('zima', 0.5))).toBe(true)
   })
 
   it('kłopoty na torach pasują do pory, a pług oddaje prędkość', () => {

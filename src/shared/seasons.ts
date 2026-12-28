@@ -1,3 +1,4 @@
+import {type BiomeId, yearIn} from './biomy.ts'
 import {hourAt, type Season, yearAt} from './climate.ts'
 import {BRAKE} from './consist.ts'
 import {planNow, weatherNow} from './events.ts'
@@ -30,8 +31,10 @@ function everySecond<T>(make: (time: number) => T): (time: number) => T {
 /** Jeziora i rzeki zamarzają, morze nie */
 export const frozenAt = everySecond(time => yearAt(time).ice >= ICE_HOLDS)
 
+/** To samo w konkretnej krainie: na lodowcu trzyma zawsze, a na pustyni nigdy */
+export const frozenIn = (biome: BiomeId, time: number): boolean => yearIn(biome, yearAt(time)).ice >= ICE_HOLDS
 /** Śnieg leży na tyle gruby, że da się z niego lepić i po nim zjeżdżać */
-export const snowyAt = everySecond(time => yearAt(time).snow > 0.45)
+export const snowyIn = (biome: BiomeId, time: number): boolean => yearIn(biome, yearAt(time)).snow > 0.45
 
 /** Czy na polu da się stanąć suchą nogą. Jedna reguła dla serwera (`canStand`) i klienta (`walkable`). */
 export function standable(kind: Terrain, track: number, road: number, frozen: boolean, bridge?: BridgeType): boolean {
