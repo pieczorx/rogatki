@@ -14,6 +14,7 @@ import Bryla from '../Bryla.vue'
 import type {NazwaBryly} from '../bryly.ts'
 import Flaga from '../Flaga.vue'
 import Ikona from '../Ikona.vue'
+import {dzialyZ, wDziale, WSZYSTKO} from '../moda.ts'
 import Pewne from '../Pewne.vue'
 import Rzecz from '../Rzecz.vue'
 import Tekst from '../Tekst.vue'
@@ -153,14 +154,21 @@ const usun = async (id: number, blokada = false): Promise<void> => {
 const sklep = shallowRef<ShopDetails | null>(null)
 const wybrana = ref<string | null>(null)
 const dom = ref<number | null>(null)
-const polka = computed(() =>
+const dzial = ref(WSZYSTKO)
+const towar = computed(() =>
   (sklep.value?.items ?? []).flatMap(({id, price}): ItemType[] => {
     const i = ITEMS.get(id)
     const juz = !i?.once && ((ui.me?.items[id] ?? 0) > 0 || ui.me?.wardrobe.includes(id) || ui.me?.gears?.includes(id.slice(5) as never))
     return i && !juz ? [{...i, price}] : []
   })
 )
-const rzecz = computed(() => polka.value.find(i => i.id === wybrana.value) ?? null)
+/** Ciucholand ma prawie dwieście rzeczy, więc półki dzielą się tak samo jak w butiku, a najtańsze stoją z przodu */
+const dzialy = computed(() => dzialyZ(towar.value.map(i => i.id)))
+const polka = computed(() => {
+  const jest = dzialy.value.length > 2 ? towar.value.filter(i => wDziale(i.id, dzial.value)) : towar.value
+  return dzialy.value.length > 1 ? jest.toSorted((a, b) => a.price - b.price) : jest
+})
+const rzecz = computed(() => towar.value.find(i => i.id === wybrana.value) ?? null)
 const adres = computed(() => stan.value?.homes.find(h => h.id === dom.value) ?? stan.value?.homes[0] ?? null)
 const kurs = computed(() => {
   const s = stan.value?.shops.find(x => x.id === sklep.value?.id)
@@ -174,6 +182,7 @@ async function wejdz(id: number): Promise<void> {
   if (!wynik?.shop) return
   sklep.value = wynik.shop
   wybrana.value = null
+  dzial.value = WSZYSTKO
   ekran.value = 'sklep'
 }
 async function zamow(): Promise<void> {
@@ -395,7 +404,12 @@ const tytul = computed(() => {
 
         <!-- Jeden sklep -->
         <template v-else-if="ekran === 'sklep'">
-          <ul class="ekran oferta przewijane">
+          <div v-if="dzialy.length > 2" class="zakladki" role="tablist" data-zakladki :aria-label="tr('Działy')">
+            <button v-for="d in dzialy" :key="d.id" type="button" role="tab" :aria-selected="dzial === d.id" @click="dzial = d.id">
+              {{ d.nazwa }}
+            </button>
+          </div>
+          <ul :key="dzial" class="ekran oferta przewijane">
             <li v-for="(i, n) in polka" :key="i.id">
               <button
                 type="button"

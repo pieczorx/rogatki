@@ -14,6 +14,8 @@ export interface Seat {
   angle: number
   pitch: number
   roll: number
+  /** O ile głowa sama pochyla się nad tym, co trzymają ręce */
+  tilt?: number
   /** Jak daleko i jak wysoko staje kamera za plecami; bez tego tak, żeby zmieścił się pociąg */
   back?: readonly [number, number]
 }
@@ -127,7 +129,14 @@ export class FirstPerson {
       const yaw = facing(seat.angle) + this.#yaw
       this.#last = yaw
       // Głowa kołysze się z pudłem, ale mniej, bo szyja to łagodzi
-      return {x: seat.x, y: seat.z, z: seat.y, yaw, pitch: this.#pitch + seat.pitch * 0.6, roll: seat.roll * 0.5}
+      return {
+        x: seat.x,
+        y: seat.z,
+        z: seat.y,
+        yaw,
+        pitch: this.#pitch + seat.pitch * 0.6 + (this.behind ? 0 : (seat.tilt ?? 0)),
+        roll: seat.roll * 0.5
+      }
     }
     this.#last = this.#yaw
     // W wodzie wystaje sama głowa

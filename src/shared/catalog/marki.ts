@@ -159,10 +159,10 @@ const WIERSZE: readonly Wiersz[] = [
   ],
   [
     'klops',
-    'Klopp',
+    'Klops',
     'pl',
     'ulica',
-    'KLOPP',
+    'KLOPS',
     '#7a4426 #f7f5ee #6a9a4a',
     'r2 0 0 9 1.6;o1 0 0 4.4;l3 1.4 -3 5 0 6.4 3 5',
     'Kolekcja jesień i zima. Obie wyszły tak samo.'
@@ -215,7 +215,7 @@ const WIERSZE: readonly Wiersz[] = [
     'BYCZOM',
     '#8a2f2a #2b2734 #e8c15a',
     'l3 2.4 -9 8 -6 3 0 2 6 3 9 8;p1 0 -3 -7 1 -7 -8;p1 0 -3 7 1 7 -8;o2 0 -3 1.8',
-    'Garnitur, w którym kark wchodzi pierwszy.'
+    'Garnitur, który na widok czerwonego dywanu rusza z kopyta.'
   ],
   [
     'wilczanka',
@@ -235,7 +235,7 @@ const WIERSZE: readonly Wiersz[] = [
     '4UFF',
     '#2a6fb0 #f7f5ee #e2453c',
     'p1 -2 10 3 1 2 -4 -2 -6 -6 -4 -7 1;l3 1.7 4 6 9 8;l3 1.7 5 2 10 2;l3 1.7 4 -2 9 -5',
-    'Odzież dla kibiców, którzy już stoją zdyszani.'
+    'Dla kibica, któremu ulżyło dopiero po gwizdku.'
   ],
   [
     'wittkuchen',
@@ -475,17 +475,17 @@ const WIERSZE: readonly Wiersz[] = [
     'JANUSZEX',
     '#f7f5ee #8a5a33 #c4283a',
     'p1 -4 10 2 10 2 -1 9 -4 9 -8 -4 -8;l2 2 -4 1 3 -1;l2 2 3 -2 6 -7;l2 2 -4 -8 9 -8;l3 1.2 -4 7 2 7',
-    'Umowa ustna, skarpeta biała, sandał zawsze.'
+    'Umowa ustna, faktura ustna, paragon do uzgodnienia.'
   ],
   [
-    'grazyna',
-    'Grażyna Couture',
+    'imieniny',
+    'Imieniny Couture',
     'pl',
     'elegancja',
-    'GRAŻYNA',
+    'IMIENINY',
     '#c9478a #e8b62c #2b2734',
     'o1 -5 5 3.4;o1 0 7 3.4;o1 5 5 3.4;o1 -7 0 3.4;o1 7 0 3.4;o1 -6 -5 3;o1 6 -5 3;o2 0 -1 5;l3 1.3 -2.4 -3 0 -4.2 2.4 -3',
-    'Trwała, panterka i cekin na każdą okazję.'
+    'Cekiny na wesele, na imieniny i do wyrzucania śmieci.'
   ],
   [
     'zakopianex',
@@ -851,7 +851,7 @@ const WIERSZE: readonly Wiersz[] = [
     'KERMES',
     '#e8762c #6b3b22 #f7f0dc',
     'p1 -9 3 9 3 0 9;p2 -7 -8 7 -8 7 2 -7 2;l1 2 -3.5 2 -3.5 -8;l3 2 0 2 0 -8;l1 2 3.5 2 3.5 -8',
-    'Apaszka z odpustu, cena z katedry.'
+    'Apaszka z kiermaszu, cena z muzeum.'
   ],
   [
     'lakosc',
@@ -1056,13 +1056,13 @@ const WIERSZE: readonly Wiersz[] = [
     'Wszystkie kolory świata, byle szare.'
   ],
   [
-    'niebiale',
-    'Nie-Białe',
+    'cudzyslow',
+    'Cudzy Słów',
     'it',
     'ulica',
     'BLUZA',
     '#1f2024 #f7f5ee #f2a51a',
-    'l1 2.2 -9 4 -9 8 -6 8;l1 2.2 9 -4 9 -8 6 -8;p3 -6 -5 5 -6 6 4 -5 5;l1 1.8 -7 -7 7 7',
+    'l1 2.4 -6 -3 -8 -8;l1 2.4 -2 -3 -4 -8;l1 2.4 4 8 2 3;l1 2.4 8 8 6 3;p3 -5 -0.5 6 -1.5 6 1 -5 2',
     'Napis „BLUZA”, żeby nikt nie wziął jej za zupę.'
   ],
   [
@@ -1262,14 +1262,14 @@ const WIERSZE: readonly Wiersz[] = [
     'Mały, kwadratowy i podnosi nóżkę.'
   ],
   [
-    'tradzik',
-    'Trądzik Studio',
+    'acme',
+    'Acme Studio',
     'se',
     'ulica',
-    'TRĄDZIK',
+    'ACME',
     '#f0b0a8 #c4483a #2b2734',
-    'o1 0 0 9;o2 -3 3 1.5;o2 4 4 1;o2 2 -1 1.7;o2 -5 -2 1;l3 1.4 -3 -5 0 -4 3 -5',
-    'Szalik za tysiąc wyskakuje przed ważnym spotkaniem.'
+    'p3 -9 1 -5 3 8 3 8 0 4 -1 3 -5 6 -9 -6 -9 -3 -5 -4 -1;l2 1.6 -4 5.5 -4 9;l2 1.6 1 5.5 1 10;l2 1.6 6 5.5 6 9',
+    'Szalik chwilę wisi w powietrzu, a potem przypomina sobie o grawitacji.'
   ],
   [
     'hopsen',
@@ -1351,7 +1351,7 @@ const WIERSZE: readonly Wiersz[] = [
     'ZWŁOCZ',
     '#d8342c #f7f5ee #2b2734',
     'o1 0 0 6.4;o2 0 0 4.8;l3 1.4 0 0 -3 3;l3 1.4 0 0 -1 -3;l1 3 0 6 0 10;l1 3 0 -6 0 -10',
-    'Szwajcarska precyzja, polskie „zaraz”.'
+    'Pokazuje z dokładnością do sekundy, o ile już za późno.'
   ],
   [
     'swarzedzki',
@@ -1395,13 +1395,13 @@ const WIERSZE: readonly Wiersz[] = [
   ],
   [
     'wowk',
-    'Wowk i Zając',
+    'Wowk w Owczej',
     'ua',
     'codzienne',
-    'NU, POCZEKAJ',
-    '#6f7f92 #f2c21a #2f5fa8',
-    'p1 -8 -8 -8 3 -5 9 -4 3 -2 9 0 3 0 -8;p2 2 -8 2 0 3 9 5 2 7 9 8 0 8 -8;o3 -5 -1 1.1;o3 5 -3 1.1',
-    'Jeden ucieka w dresie, drugi goni w promocji.'
+    'WOWK',
+    '#6f7f92 #f7f5ee #f2c21a',
+    'o2 -5 4 4;o2 5 4 4;o2 -6 -3 4;o2 6 -3 4;o2 0 5.5 4.5;o2 0 -6 4;p1 0 -8 -4.6 -2 -4.6 7.5 -1.6 3.6 1.6 3.6 4.6 7.5 4.6 -2;o3 -2 0 1.1;o3 2 0 1.1',
+    'Wilk w owczej skórze. Prać w trzydziestu stopniach.'
   ],
   [
     'peklo',
@@ -1421,7 +1421,7 @@ const WIERSZE: readonly Wiersz[] = [
     'KRAWATA',
     '#c4283a #f7f5ee #24345c',
     'p1 -3 9 3 9 2 5 -2 5;p1 -2 5 2 5 5 -5 0 -10 -5 -5;l2 1.6 -3 1 2 3;l2 1.6 -4 -4 4 0',
-    'Wymyślili krawat i do dziś nie przeprosili.'
+    'Ktoś wymyślił krawat i do dziś nie przeprosił.'
   ],
   [
     'baltman',
@@ -1513,7 +1513,7 @@ const WIERSZE: readonly Wiersz[] = [
     'MIZERNIO',
     '#7a94a8 #2b2734 #f7f5ee',
     'l1 1.4 0 7 0 -4;o1 0 8 2;l1 1.3 -5 2 5 2;l1 1.3 0 -4 -3 -10;l1 1.3 0 -4 3 -10;l2 1.2 5 2 8 -1;o2 9 -2 1.6',
-    'Rozmiar S. Za duży.'
+    'Dla sportowca, który po rozgrzewce idzie do domu.'
   ],
   [
     'kedzior',
@@ -1523,7 +1523,7 @@ const WIERSZE: readonly Wiersz[] = [
     'KĘDZIOR',
     '#c4283a #2b2734 #f2a51a',
     'l1 2.4 -9 -5 -4 -7 3 -6 6 -1 3 4 -2 4 -4 0 -1 -3 2 0;l2 1.8 5 7 8 9',
-    'Dziki nadruk na dzikiej głowie.'
+    'Dziki nadruk. Grzywka też nie słucha.'
   ],
   [
     'kasjo',
@@ -1603,7 +1603,7 @@ const WIERSZE: readonly Wiersz[] = [
     'TEMU',
     '#f2843a #f7f5ee #8a5a33',
     'p3 -8 -8 8 -8 8 3 -8 3;p1 -8 3 0 3 -4 8 -10 7;p1 8 3 0 3 4 8 10 7;l2 1.4 0 3 0 -8',
-    'Idzie z Chin osiem tygodni, przychodzi inne.'
+    'Idzie osiem tygodni, przychodzi inne.'
   ],
   [
     'soli',
@@ -1695,7 +1695,7 @@ const WIERSZE: readonly Wiersz[] = [
     'A PAN NAM?',
     '#3f9a5a #f2ead6 #d8342c',
     'p1 -10 -2 -6 -4 6 -4 10 -2 5 -1 3 6 -3 6 -5 -1;l3 1.6 -4 0 4 0;l2 1.4 -8 -7 8 -7',
-    'Sombrero i trampki. Reszta stroju po sjeście.'
+    '„A pan nam powie, gdzie tu przymierzalnia?”'
   ],
   [
     'hawanany',
@@ -1787,7 +1787,7 @@ const WIERSZE: readonly Wiersz[] = [
     'MARCHWA',
     '#e8762c #4f8a3a #f2dfae',
     'p1 -4 4 4 4 1 -9 -1 -9;l2 1.8 0 4 -4 10;l2 1.8 0 4 0 10;l2 1.8 0 4 4 9;l3 1.2 -2 1 1 1;l3 1.2 -1 -3 1 -3',
-    'Dobra na wzrok. Zwłaszcza cudzy.'
+    'Dobra na wzrok. Widać ją z drugiego końca miasta.'
   ]
 ]
 

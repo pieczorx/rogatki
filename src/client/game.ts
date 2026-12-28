@@ -252,7 +252,7 @@ export class Play {
   /** Fotel maszynisty albo miejsce przy oknie */
   #seat(id: number): Seat | null {
     const mine = ui.drive?.train === id
-    const seat = mine ? this.#trains.cab(id) : this.#trains.seat(id, ui.me?.id ?? 0)
+    const seat = mine ? this.#trains.cab(id) : this.#trains.seat(id, ui.me?.id ?? 0, this.#eyes.behind ? null : this.#view.people.place)
     if (seat) return seat
     const spot = this.#trains.spot(id)
     return spot && {x: spot.x, y: spot.y, z: spot.z + 0.5, angle: spot.angle, pitch: 0, roll: 0}
