@@ -13,6 +13,8 @@ import Model from './Model.vue'
 /** Najbliższy budynek, w którym kupi się to, czego ktoś szuka. Bez `co` wystarczy jakikolwiek salon. */
 const props = defineProps<{
   co?: string
+  /** Gdy szuka się czegoś innego niż pojazd */
+  tytul?: string
   /** Jeden wiersz do stopki, gdy panel ma ważniejszą treść */
   waski?: boolean
 }>()
@@ -37,7 +39,7 @@ const prowadzi = computed(() => drogowskaz.cel?.id === miejsce.value?.id && miej
 
 <template>
   <section v-if="miejsce || nigdzie" :class="waski ? 'waski' : 'sekcja'">
-    <h3 v-if="!waski">{{ tr('Najbliższy salon') }}</h3>
+    <h3 v-if="!waski">{{ tytul ?? tr('Najbliższy salon') }}</h3>
     <div v-if="miejsce && droga" class="karta" :class="{sciete: !waski}">
       <Model v-if="!waski" :budynek="miejsce.type" :szer="112" :wys="88" />
       <div class="co">

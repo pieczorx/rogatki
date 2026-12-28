@@ -175,6 +175,7 @@ export default {
   'Kup pojazd': 'Buy a ride',
   'Strzałka prowadzi: {co}. Na mapie też jest.': "Follow the arrow: {co}. It's on the map too.",
   'Najbliższy salon': 'Nearest showroom',
+  'Najbliżej mają go tutaj': 'The nearest one is here',
   'Zwiń strzałkę': 'Put the arrow away',
   Prowadź: 'Show me the way',
   'Pusto. Auta stoją w salonach i komisach, a nie na przystanku.':

@@ -14,6 +14,7 @@ import Bryla from '../Bryla.vue'
 import type {NazwaBryly} from '../bryly.ts'
 import Flaga from '../Flaga.vue'
 import Ikona from '../Ikona.vue'
+import Najblizszy from '../Najblizszy.vue'
 import {dzialyZ, wDziale, WSZYSTKO} from '../moda.ts'
 import Pewne from '../Pewne.vue'
 import Rzecz from '../Rzecz.vue'
@@ -233,6 +234,7 @@ const tytul = computed(() => {
         <p>
           {{ tr('Znajomi, wiadomości i zakupy z dostawą. Leży w sklepie z elektroniką, {cena:zl}.', {cena: ITEMS.get('telefon')!.price}) }}
         </p>
+        <Najblizszy class="gdzie" co="telefon" :tytul="tr('Najbliżej mają go tutaj')" />
         <template v-if="stan?.asks.length">
           <h3>{{ tr('Ktoś zostawia numer') }}</h3>
           <ul>
@@ -609,6 +611,12 @@ const tytul = computed(() => {
   gap: 10px;
   padding: 40px 26px 20px;
   text-align: center;
+}
+
+.gdzie {
+  width: 100%;
+  padding: 0 6px;
+  text-align: left;
 }
 
 .bez h2 {

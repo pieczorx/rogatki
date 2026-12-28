@@ -7,6 +7,7 @@ import {nearestRoad} from '../src/server/sim/trasa.ts'
 import {GEAR_PRICE, RUN_SPEED} from '../src/shared/balance.ts'
 import {AUTO_LIST, autoType} from '../src/shared/catalog/auta.ts'
 import {BUILDING_LIST, BUILDINGS, type BuildingType, buildingType} from '../src/shared/catalog/buildings.ts'
+import {SHELVES} from '../src/shared/catalog/rzeczy.ts'
 import {type GearId, gearPace, GEARS} from '../src/shared/characters.ts'
 import {distance, type Point, SIDES, DX, DY, tileKey} from '../src/shared/geo.ts'
 import {carsAt, gearsAt, isDealer, marketDay, paceAt, resale, topAt, tradeIn, TRIAL_MS, TRIAL_REACH} from '../src/shared/jazda.ts'
@@ -364,6 +365,10 @@ describe('gdzie najbliżej', () => {
     const car = g.do(p, {t: 'najblizszy-salon', what: 'maluch'}).place!
     expect(car.type).toBe('komis')
     expect(distance(car.x, car.y, p.x, p.y)).toBeLessThan(150)
+    g.run(1)
+    const phone = g.do(p, {t: 'najblizszy-salon', what: 'telefon'}).place!
+    expect(SHELVES[phone.type]).toContain('telefon')
+    expect(distance(phone.x, phone.y, p.x, p.y)).toBeLessThan(200)
     g.run(1)
     expect(g.refusal(p, {t: 'najblizszy-salon', what: 'nie-ma-takiego'})).toMatch(/nikt tego nie sprzedaje/)
   })

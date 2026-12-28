@@ -19,9 +19,22 @@ export const KOLEJNOSC = {
   /** Wysiadka ma też własny klawisz, więc ustępuje miejscu, do którego się dojechało */
   postoj: ['auto-wysiadz', 'statekwysiadz', 'kulig', 'wagon'],
   wlasne: ['stacja', 'budynek', 'ozdoba', 'sklep', 'zlecenia', 'pociag', 'autopanel', 'statekpanel'],
-  okolica: ['lowisko', 'kradziez', 'przejazd'],
-  /** Ludzie i ozdobniki: główne tylko wtedy, gdy nie ma nic innego */
-  przyOkazji: ['konto', 'telefon', 'prezent', 'zabawka', 'miasto', 'stawiaj', 'dzialka', 'billboard', 'reklamy', 'zdjecie', 'statekskok']
+  okolica: ['lowisko', 'przejazd'],
+  /** Ludzie i ozdobniki: główne tylko wtedy, gdy nie ma nic innego. Kradzież kończy się policją, więc czeka na końcu. */
+  przyOkazji: [
+    'konto',
+    'telefon',
+    'prezent',
+    'zabawka',
+    'miasto',
+    'stawiaj',
+    'dzialka',
+    'billboard',
+    'reklamy',
+    'zdjecie',
+    'kradziez',
+    'statekskok'
+  ]
 } as const
 
 /** Tego nikt nie chce zrobić odruchowo, więc nawet samotne nie trafia pod główny przycisk */
