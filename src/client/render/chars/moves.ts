@@ -337,18 +337,6 @@ export function sit(p: Pose, t: number, seed: number, legs: 'proste' | 'zwisaja'
   glance(p, t, seed, 0.75)
 }
 
-/** Pompowanie wahacza: jeden w górę, drugi w dół */
-export function pump(p: Pose, f: number): void {
-  const s = sin(f)
-  p.shift(B.ROOT, 0, -1.6 + s * 1.6).turn(B.ROOT, 0.12 - s * 0.1)
-  p.turn(B.CHEST, 0.3 - s * 0.34).turn(B.HEAD, -0.3 + s * 0.2)
-  both(side => {
-    p.arm(side, 1.15 + s * 0.42, 0.02, 0.5 - s * 0.35, 0, 0.3)
-    p.leg(side, side * 0.22 + 0.1 - s * 0.1, 0.1, 0)
-  })
-  mood(p, s > 0.2 ? 'radosc' : 'wysilek', 0.8)
-}
-
 export function gesture(p: Pose, kind: GestureId, t: number, fig: Figure, seed: number): void {
   idle(p, t * 0.8, seed)
   switch (kind) {

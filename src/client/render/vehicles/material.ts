@@ -1,6 +1,7 @@
 import {MeshStandardMaterial} from 'three'
 import {dress} from '../kit.ts'
 import {RUCH, RUCH_SCALE} from './bryla.ts'
+import {PHASE_GLSL, WAHACZ} from './wahacz.ts'
 
 /**
  * Materiał świata, który umie jeszcze toczyć koła, zapalać lampy i sadzać pasażerów. Każdy człon to jedna kopia
@@ -33,18 +34,25 @@ float stan = rp.x > 0.0 ? mod(lampy, 4.0) : floor(lampy / 4.0);
 // Korby po obu stronach są przestawione o ćwierć obrotu, inaczej parowóz nie ruszyłby z martwego punktu
 float bok = position.z < 0.0 ? 1.5708 : 0.0;
 vec2 cs = vec2(1.0, 0.0);
+float faza = ${PHASE_GLSL};
+bool dookola = ${is('kolo')} || ${is('wahacz')} || ${is('korba')};
 if (${is('kolo')}) { float a = -(run.x / rp.y + bok); cs = vec2(cos(a), sin(a)); }
-else if (${is('wahacz')}) { float a = rp.z * sin(run.x * 2.1); cs = vec2(cos(a), sin(a)); }
+else if (${is('wahacz')}) { float a = rp.z * sin(faza); cs = vec2(cos(a), sin(a)); }
+else if (${is('korba')}) { float a = rp.z * faza; cs = vec2(cos(a), sin(a)); }
 else if (${is('beben')}) { float a = run.x * 2.4 + uTime * 0.7; cs = vec2(cos(a), sin(a)); }
 else if (${is('wiatrak')}) { float a = mod(uTime * 5.0, 6.28318); cs = vec2(cos(a), sin(a)); }
-if (${is('kolo')} || ${is('wahacz')}) objectNormal.xy = obrot(objectNormal.xy, cs);
+if (dookola) objectNormal.xy = obrot(objectNormal.xy, cs);
 else if (${is('beben')}) objectNormal.yz = obrot(objectNormal.yz, cs);
 else if (${is('wiatrak')}) objectNormal.xz = obrot(objectNormal.xz, cs);
 `
 
 const PLACE = /* glsl */ `
 bool schowane = ${is('budka')} && run.z > 0.5;
-if (${is('kolo')} || ${is('wahacz')}) transformed.xy = rp.xy + obrot(transformed.xy - rp.xy, cs);
+if (dookola) transformed.xy = rp.xy + obrot(transformed.xy - rp.xy, cs);
+else if (${is('korbowod')}) {
+  float a = ${WAHACZ.swing} * sin(faza);
+  transformed.xy += mix(rp.y * vec2(cos(faza) - 1.0, sin(faza)), rp.x * vec2(cos(a) - 1.0, sin(a)), rp.z);
+}
 else if (${is('drag')}) {
   float a = run.x / rp.y + bok;
   transformed.x += rp.x * (cos(a) - 1.0);
@@ -81,9 +89,9 @@ if (${is('biala')}) {
   vColor.rgb = stan == 2.0 ? vec3(1.0, 0.07, 0.03) : vec3(0.24, 0.015, 0.015);
   vFx.x = stan == 2.0 ? 0.95 : 0.0;
 } else if (${is('lampka')}) {
-  float faza = fract(rp.z * 0.27 + floor(uTime * 2.2) * 0.25);
-  vFx.x = faza < 0.55 ? 0.95 : 0.0;
-  if (faza >= 0.55) vColor.rgb *= 0.35;
+  float mig = fract(rp.z * 0.27 + floor(uTime * 2.2) * 0.25);
+  vFx.x = mig < 0.55 ? 0.95 : 0.0;
+  if (mig >= 0.55) vColor.rgb *= 0.35;
 } else if (${is('duch')}) {
   vFx.x = 0.61 + 0.06 * sin(uTime * 1.3 + position.x * 5.0);
 } else if (vFx.x > 0.0 && vFx.x < 0.501) {

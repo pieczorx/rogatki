@@ -25,7 +25,7 @@ export interface Model {
   triangles: number
 }
 
-/** Tyle liczb zajmuje jedna postać: 28 kości po trzy wiersze macierzy */
+/** Tyle liczb zajmuje jedna postać: każda kość ma trzy wiersze macierzy */
 export const STRIDE = BONES * 12
 const WIDTH = BONES * 3
 

@@ -1,8 +1,10 @@
+import type {Matrix4} from 'three'
 import type {Activity, GearId, GestureId, Look} from '../../../shared/characters.ts'
 import {hash} from '../../../shared/random.ts'
 import {PERSON_TALL} from '../../../shared/skala.ts'
 import {B} from './bones.ts'
 import type {Cast} from './cast.ts'
+import {board, mow, pedalCar, pump} from './drezyna.ts'
 import {type Figure, figureOf} from './figure.ts'
 import {
   activity,
@@ -13,7 +15,6 @@ import {
   hitBy,
   idle,
   ride,
-  pump,
   run,
   SEATS,
   shout,
@@ -31,6 +32,7 @@ import {
 } from './moves.ts'
 import {gearOf, gearTurns, SKATE} from './jednoslady.ts'
 import {CHANNELS, type Place, pointOn, Pose, rig} from './pose.ts'
+import type {Seating} from './seating.ts'
 import {bobber, camera, coffee, fish, paper, phone, put, rod, umbrellas} from './things.ts'
 
 const {sin, cos, abs, max, min, PI, exp} = Math
@@ -78,9 +80,11 @@ export interface Doing {
   gear?: GearId | null
   activity?: Activity | null
   /** W pociągu, na ławce, przy wahaczu drezyny */
-  seat?: 'siedzi' | 'pompuje' | 'pedaluje' | null
-  /** Droga pociągu w polach na sekundę: pompuje się szybciej, gdy szybciej jedzie */
+  seat?: 'siedzi' | 'pompuje' | 'pedaluje' | 'steruje' | null
+  /** Prędkość pociągu w polach na sekundę */
   haul?: number
+  /** Droga drezyny, od której zależy kąt wahacza: ta sama liczba, którą dostaje jej shader */
+  road?: number
   /** Stoi po drugiej stronie wahacza */
   half?: boolean
   wait?: Wait
@@ -97,6 +101,9 @@ export interface Doing {
   lite?: boolean
   /** Niewidoczna, ale rzuca cień */
   ghost?: boolean
+  /** Pochylenie i przechył tego, na czym stoi */
+  pitch?: number
+  roll?: number
   /** 1 = dorosły ze `skala.ts` */
   scale?: number
   /** Żółta sylwetka tam, gdzie postać zasłania dom */
@@ -108,6 +115,12 @@ const scratch = new Pose()
 /** Uchwyty kierownicy w widoku z oczu, licząc od stóp */
 const BAR = {up: 0.21, ahead: 0.42} as const
 const LOOSE = [B.TAIL1, B.TAIL2, B.TAIL3, B.EAR_L, B.EAR_R, B.CAPE1, B.CAPE2, B.SPIN, B.SPIN2]
+
+/** Trzyma się czegoś na drezynie, więc rękami rządzi wóz */
+const works = (d: Doing): boolean => d.seat !== undefined && d.seat !== null && d.seat !== 'siedzi'
+/** Czym wolno wtedy ruszać i w ile sekund ręka wraca na drążek */
+const FREE = [B.HEAD, B.EYES, B.PUPILS, B.LIDS, B.BROW_L, B.BROW_R, B.MOUTH, B.GAPE, B.ARM_R, B.HAND_R, B.FINGERS_R]
+const GRAB = 0.15
 
 /** Jedna postać: pamięta, co robiła przed chwilą, więc przechodzi z ruchu w ruch bez szarpnięć */
 export class Actor {
@@ -203,6 +216,11 @@ export class Actor {
     this.#once = null
   }
 
+  /** Zajmuje miejsce na drezynie; `car` to macierz członu, a `road` droga, którą dostaje jego shader */
+  board(d: Doing, place: Seating, car: Matrix4, road: number, v: number): void {
+    board(d, this.figure, place, car, road, v, (d.scale ?? 1) * BODY)
+  }
+
   // --- Klatka ---
 
   /** Ustawia czas animacji, żeby zdjęcia arkusza wychodziły zawsze tak samo */
@@ -222,7 +240,8 @@ export class Actor {
     // Obrót najkrótszą drogą, szybszy przy dużym odchyleniu
     if (d.yaw !== undefined) {
       const gap = ((((d.yaw - this.yaw) % TAU) + TAU * 1.5) % TAU) - PI
-      const by = gap * (1 - exp(-dt * (d.speed < 1 ? 7 : 13)))
+      // Kto trzyma się wahacza, ten skręca razem z wozem, bo ręce zostałyby w tyle
+      const by = works(d) ? gap : gap * (1 - exp(-dt * (d.speed < 1 ? 7 : 13)))
       this.yaw += by
       this.#turning += (by / max(dt, 0.001) - this.#turning) * min(1, dt * 10)
     } else this.#turning *= exp(-dt * 8)
@@ -234,7 +253,7 @@ export class Actor {
       this.#phase += dt * TAU * pace * g.pace
     }
     this.step = moving && Math.floor(this.#phase / PI) !== Math.floor(before / PI)
-    this.#wheels += dt * (d.seat ? min(9, d.haul ?? 0) : d.speed / BODY)
+    this.#wheels += (dt * d.speed) / BODY
 
     // Wybór ruchu
     if (this.#once) {
@@ -266,17 +285,18 @@ export class Actor {
       this.#before.copy(pose)
       for (const b of LOOSE) this.#before.turn(b, 0).size(b, 1)
       this.#name = name
-      this.#blend = 0
+      // Na drezynie łapie się drążka od razu, bo mieszanie póz odrywałoby od niego dłonie
+      this.#blend = works(d) ? 1 : 0
       this.#t = 0
     }
 
     pose.reset(figure.rest)
-    if (once) {
+    if (works(d)) this.#work(pose, d)
+    else if (once) {
       once.draw(pose, this.#onceAt, this)
       if (d.swims) pose.shift(B.ROOT, 0, -figure.pivot[B.HEAD * 3 + 1]! * 100)
     } else if (d.swims) swim(pose, this.#phase, this.#age, figure, moving)
     else if (d.gear) ride(pose, d.gear, this.#age, this.#wheels / gearOf(d.gear).radius / CRANK, min(1, d.speed / 5), this.#steer, figure)
-    else if (d.seat === 'pompuje') pump(pose, this.#wheels * 1.1 + (d.half ? PI : 0))
     else if (d.seat) sit(pose, this.#age, this.seed)
     else if (moving) {
       if (d.run) run(pose, this.#phase, figure, 1)
@@ -294,6 +314,21 @@ export class Actor {
       pose.from(this.#before, k * k * (3 - 2 * k))
     }
     this.#loose(dt, d)
+  }
+
+  /** Praca na drezynie: dłonie trzymają drewno także wtedy, gdy wóz stoi */
+  #work(pose: Pose, d: Doing): void {
+    const {figure, seed} = this
+    const [road, calm, t] = [d.road ?? 0, max(0, 1 - (d.haul ?? 0) * 2), this.#age]
+    if (d.seat === 'pompuje') pump(pose, figure, road, d.half ?? false, this.#size, calm, t, seed)
+    else if (d.seat === 'pedaluje') pedalCar(pose, figure, road, this.#size, calm, t, seed)
+    else mow(pose, figure, this.#size, calm, t, seed)
+    const once = this.#once
+    if (!once) return
+    // Krzyczy i rzuca jedną ręką, a drugą dalej trzyma
+    scratch.reset(figure.rest)
+    once.draw(scratch, this.#onceAt, this)
+    pose.take(scratch, FREE, min(1, this.#onceAt / GRAB, (once.time - this.#onceAt) / GRAB))
   }
 
   /** Ogon, uszy, czapka i peleryna reagują z opóźnieniem na to, co zrobiło ciało */
@@ -404,9 +439,9 @@ export class Actor {
     place.z = d.z
     place.yaw = this.yaw
     place.scale = this.#size
-    place.pitch = 0
+    place.pitch = d.pitch ?? 0
     // Na zakręcie pojazd i jadący kładą się razem
-    place.roll = d.gear ? -this.#steer * (SEATS[d.gear].bank ?? 0.3) : 0
+    place.roll = d.gear ? -this.#steer * (SEATS[d.gear].bank ?? 0.3) : (d.roll ?? 0)
     const model = d.lite ? figure.lite : figure.model
     const at = cast.put(model, d.ghost ?? false)
     if (d.trace) cast.trace(model, at)
@@ -505,8 +540,8 @@ export class Actor {
     const at = cast.put(figure.paws())
     if (d.gear && SEATS[d.gear].grip !== undefined) this.#steering(cast, at, d.gear, d.speed)
     else {
-      // Prawdziwe łapy wiszą poza kadrem, więc unosimy je bliżej oczu
-      place.y += 0.1 * this.#size
+      // Prawdziwe łapy wiszą poza kadrem, więc unosimy je bliżej oczu, chyba że trzymają się drezyny
+      if (!works(d)) place.y += 0.1 * this.#size
       rig(cast.data, at, figure.pivot, this.#pose, place, false, figure.parents)
     }
     ;[this.hand[0], this.hand[1], this.hand[2]] = this.palm()

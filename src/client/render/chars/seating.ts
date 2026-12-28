@@ -2,17 +2,20 @@ import type {Vehicle} from '../../../shared/catalog/types.ts'
 import {vehicle} from '../../../shared/catalog/vehicles.ts'
 import {COUPLING} from '../../../shared/consist.ts'
 import {cabOf} from '../vehicles/cabs.ts'
+import {ROWER, STER, WAHACZ} from '../vehicles/wahacz.ts'
 
-const {max, min} = Math
+const {min, PI} = Math
 
 export interface Seating {
   /** Odległość od czoła pociągu */
   behind: number
   /** Siedzi tyłem do kierunku jazdy */
   back: boolean
-  how: 'dach' | 'siedzi' | 'pompuje' | 'pedaluje'
+  how: 'dach' | 'siedzi' | 'pompuje' | 'pedaluje' | 'steruje'
   /** Wysokość podłogi albo dachu nad główką szyny */
   floor: number
+  /** Na odkrytej drezynie: punkt w układzie członu i obrót względem jazdy (0 = przodem, π/2 = w prawo, π = tyłem) */
+  deck?: {x: number; y: number; z: number; turn: number}
 }
 
 /** Gdzie kończy się blacha dachu; modele bywają wyższe o pantograf i komin */
@@ -25,7 +28,38 @@ export function roofOf(v: Vehicle): number {
   return 0.61
 }
 
-const DECK = 0.2
+/** Miejsca na drezynach: jak siedzi, punkt członu i obrót. Najpierw ci, którzy pracują, a po nich pasażerowie. */
+type Spot = readonly [Exclude<Seating['how'], 'dach'>, number, number, number, number]
+const {deck: DECK, arm: ARM} = WAHACZ
+const RIGHT = PI / 2
+const [SX, SY] = ROWER.saddle
+const DECKS: Readonly<Record<'reczna' | 'rowerowa' | 'kosiarka', readonly Spot[]>> = {
+  // Wahacz ma dwa końce, a reszta siada bokiem na brzegu desek, bo nad środkiem chodzi belka
+  reczna: [
+    ['pompuje', -ARM, DECK, 0, 0],
+    ['pompuje', ARM, DECK, 0, PI],
+    ['siedzi', -0.1, DECK, 0.19, RIGHT],
+    ['siedzi', 0.1, DECK, -0.19, -RIGHT],
+    ['siedzi', 0.12, DECK, 0.19, RIGHT],
+    ['siedzi', -0.12, DECK, -0.19, -RIGHT]
+  ],
+  rowerowa: [
+    ['pedaluje', SX, SY, ROWER.z, 0],
+    ['pedaluje', SX, SY, -ROWER.z, 0],
+    ['siedzi', -0.08, 0.27, 0, 0],
+    ['siedzi', 0.17, 0.295, 0, 0],
+    ['siedzi', -0.36, 0.16, 0, PI],
+    ['siedzi', 0.38, 0.16, 0, 0]
+  ],
+  kosiarka: [
+    ['steruje', STER.bench[0], STER.bench[1], 0, 0],
+    ['siedzi', -0.06, DECK + 0.098, 0.1, 0],
+    ['siedzi', -0.06, DECK + 0.098, -0.1, 0],
+    ['siedzi', 0.4, DECK, 0.18, RIGHT],
+    ['siedzi', 0.4, DECK, -0.18, -RIGHT],
+    ['siedzi', -0.33, DECK + 0.16, 0, PI]
+  ]
+}
 
 /**
  * Miejsce `n`-tej osoby w pociągu. Na drezynie jadą na wierzchu i pompują, a gdzie indziej wystają z włazu
@@ -35,16 +69,9 @@ export function seatOf(cars: readonly {type: string}[], n: number): Seating {
   const first = vehicle(cars[0]!.type)
   const long = first.look.length * first.look.sections
   if (first.look.body === 'drezyna') {
-    // Kto się nie mieści za kierowcą, siada przed nim, ale nikt nie wisi za ostatnią osią
-    const spot = (from: number, gap: number): number => {
-      const step = Math.ceil(n / 2) * gap * (n % 2 ? 1 : -1)
-      return max(0.12, min(long - 0.12, from + step))
-    }
-    if (first.traction === 'spalinowy') return {behind: spot(long / 2 + 0.02, 0.3), back: false, how: 'siedzi', floor: DECK + 0.12}
-    if (first.id === 'drezyna-rowerowa') return {behind: spot(long / 2 + 0.12, 0.25), back: false, how: 'pedaluje', floor: DECK + 0.1}
-    // Wahacz ma dwa końce, a reszta siada między nimi
-    if (n < 2) return {behind: n ? 0.1 : long - 0.1, back: n === 1, how: 'pompuje', floor: DECK}
-    return {behind: long * (0.3 + (n % 3) * 0.2), back: n % 2 === 1, how: 'siedzi', floor: DECK}
+    const kind = first.traction === 'spalinowy' ? 'kosiarka' : first.id === 'drezyna-rowerowa' ? 'rowerowa' : 'reczna'
+    const [how, x, y, z, turn] = DECKS[kind][n % 6]!
+    return {behind: long / 2 - x, back: turn === PI, how, floor: y, deck: {x, y, z, turn}}
   }
   const loco = first.class === 'lokomotywa'
   // Maszynista parowozu siedzi w budce z tyłu, a elektrowozu z przodu

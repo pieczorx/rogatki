@@ -28,6 +28,10 @@ export interface Figure {
   /** Wysokość oczu i miejsce w łapie, gdzie trzyma się rzeczy */
   eye: number
   hold: readonly [number, number, number]
+  /** Środek drążka zaciśniętego w lewej dłoni */
+  grip: readonly [number, number, number]
+  /** Jak daleko w przód sięga na każdej wysokości, wszystko w setnych pola: drążek nie może wejść w brzuch ani w brodę */
+  front: {body: Float32Array; head: Float32Array}
   hatMove: HatMove | null
   /** Skrzydła pszczoły bzyczą, a peleryna faluje */
   flaps: 'peleryna' | 'skrzydla' | null
@@ -67,6 +71,9 @@ export function figureOf(look: Look): Figure {
   }
   return made
 }
+
+/** Tyle poziomów ma zarys z profilu; wyżej sięgają już tylko czubki czapek */
+const TALLEST = 80
 
 /** Bok kostki, do której z daleka zbiegają się sąsiednie wierzchołki, w setnych pola */
 const CELL = 2.6
@@ -199,9 +206,32 @@ function trimmings(look: Look): Pick<Figure, 'hatMove' | 'flaps' | 'species'> {
   return {hatMove: hatOf(look.hat)?.move ?? null, flaps, species: look.animal}
 }
 
+/** Zarys z profilu, osobno tułów i głowa razem z brodą i czapką */
+function frontOf(c: Clay, parents: readonly number[]): Figure['front'] {
+  const headed = (bone: number): boolean => bone === B.HEAD || (bone > 0 && headed(parents[bone]!))
+  const out = {body: new Float32Array(TALLEST).fill(-99), head: new Float32Array(TALLEST).fill(-99)}
+  for (const f of c.facets) {
+    const [bone] = f.skin(f.p[0])
+    const line = headed(bone) ? out.head : bone <= B.CHEST ? out.body : null
+    if (!line || bone === B.LIDS || bone === B.GAPE) continue
+    for (let i = 0; i < 3; i++) {
+      const [a, b] = [f.p[i]!, f.p[(i + 1) % 3]!]
+      const [low, high] = a[1] < b[1] ? [a, b] : [b, a]
+      for (let y = Math.max(0, Math.floor(low[1])); y <= Math.min(TALLEST - 1, Math.ceil(high[1])); y++) {
+        const t = high[1] - low[1] > 0.01 ? Math.max(0, Math.min(1, (y - low[1]) / (high[1] - low[1]))) : 1
+        line[y] = Math.max(line[y]!, low[2] + (high[2] - low[2]) * t)
+      }
+    }
+  }
+  return out
+}
+
 function build(look: Look): Figure {
   const rig = sculpt(look)
   const {c, torso, gait} = rig
+  // Okrągła łapa trzyma drążek w samym środku
+  const grip = rig.grip ?? [rig.hold[0] - 0.4, rig.hold[1], rig.hold[2] - 1.2]
+  const parents = isHuman(look) ? HUMAN_PARENT : PARENT
   let paws: Model | null = null
   return {
     model: modelOf(c),
@@ -212,7 +242,7 @@ function build(look: Look): Figure {
         const only = new Clay()
         for (const f of sculpt(look).c.facets) {
           const [bone] = f.skin(f.p[0])
-          if (bone >= B.ARM_L && bone <= B.HAND_R) only.facets.push(f)
+          if ((bone >= B.ARM_L && bone <= B.HAND_R) || bone >= B.FINGERS_L) only.facets.push(f)
         }
         paws = modelOf(only)
       }
@@ -224,7 +254,9 @@ function build(look: Look): Figure {
     seat: torso[0]!.y / 100,
     eye: rig.eye.y / 100,
     hold: [rig.hold[0] / 100, rig.hold[1] / 100, rig.hold[2] / 100],
+    grip: [grip[0] / 100, grip[1] / 100, grip[2] / 100],
+    front: frontOf(c, parents),
     ...trimmings(look),
-    parents: isHuman(look) ? HUMAN_PARENT : PARENT
+    parents
   }
 }

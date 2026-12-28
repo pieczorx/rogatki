@@ -19,6 +19,7 @@ import {Cabin, cabOf, seatEye, seatRoom} from './vehicles/cabs.ts'
 import {Fleet, STATE} from './vehicles/fleet.ts'
 import {cargoLoad, vehicleSection} from './vehicles/index.ts'
 import {Podrozni} from './vehicles/podrozni.ts'
+import {LOOP} from './vehicles/wahacz.ts'
 import {craneShift, hoisted, lying, type Lying} from './wrak.ts'
 
 interface Section {
@@ -325,6 +326,12 @@ export class Trains {
     return {...p, z: levelAt(p.x, p.y, p.angle) + RAIL_LEVEL}
   }
 
+  /** Pierwszy człon dokładnie tak, jak go widać: załoga drezyny trzyma się jego części */
+  car(id: number): {matrix: Matrix4; road: number; v: number} | null {
+    const d = this.#drawn.get(id)
+    return d ? {matrix: d.sections[0]!.matrix, road: d.travel, v: world.moving.get(id)?.motion.v ?? 0} : null
+  }
+
   roof(id: number): number {
     const d = this.#drawn.get(id)
     return d ? tall(d) : 0.7
@@ -353,8 +360,9 @@ export class Trains {
     if (!d || !t) return null
     const s = d.sections[0]!
     this.#place(d, t, s, performance.now())
-    const {eye} = cabOf(s.type)
-    return this.#eyes(s, eye[0], eye[1], eye[2])
+    const {eye, tilt = 0} = cabOf(s.type)
+    const spot = this.#eyes(s, eye[0], eye[1], eye[2])
+    return {...spot, pitch: spot.pitch + tilt}
   }
 
   /** Miejsce pasażera przy oknie; `n` rozsadza ludzi po wagonach i po obu stronach */
@@ -555,7 +563,7 @@ export class Trains {
     if (!aside && d.aside < 0.02) d.aside = d.verge = 0
     else d.aside += (aside - d.aside) * Math.min(1, dt * 5)
     const gain = dt > 0 ? (v - d.speed) / dt : 0
-    d.travel = (d.travel + v * dt) % 5000
+    d.travel = (d.travel + v * dt) % LOOP
     d.pull += ((gain > 0.05 ? 1 : 0) - d.pull) * Math.min(1, dt * 4)
     d.doors += ((status === 'stacja' && v < 0.05 ? 1 : 0) - d.doors) * Math.min(1, dt * 3.2)
     if (d.doors < 0.004) d.doors = 0

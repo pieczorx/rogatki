@@ -22,6 +22,7 @@ import {hatch, put} from './chars/things.ts'
 import {Rings} from './chars/rings.ts'
 import {label, setLabel} from './labels.ts'
 import {lamps} from './lamps.ts'
+import type {Trains} from './trains.ts'
 import {depthAt, WATER_LEVEL} from './water.ts'
 
 const {hypot, atan2, abs, sin, cos, min, max, exp, PI} = Math
@@ -85,6 +86,8 @@ export class People {
   readonly #rings: Rings
   /** Miejsce w pociągu dla pasażera, licząc od czoła; podaje je ten, kto rysuje pociągi */
   ride: (train: number, behind: number) => Seat | null = () => null
+  /** Pierwszy człon pociągu, żeby załoga drezyny trzymała się tego, co naprawdę widać */
+  car: Trains['car'] = () => null
 
   constructor(scene: Scene) {
     this.#scene = scene
@@ -216,8 +219,9 @@ export class People {
 
       const inside = mine ? this.inside : 0
       const hidden = inside > HEAD
-      if (hidden) d.yaw = yaw + PI
-      if (hidden) actor.yaw = d.yaw!
+      // Na drezynie głowa patrzy, gdzie chce, a ręce zostają na drążku
+      const holds = seat !== null && d.seat !== 'siedzi'
+      if (hidden && !holds) actor.yaw = d.yaw = yaw + PI
       // Kadr znamy z poprzedniej klatki, a własna postać nie może mrugnąć przy każdym przeskoku kamery
       const visible = w.info.id !== this.gone && (mine || this.#crowd.sees(d.x, d.y, d.z))
       const far = this.#crowd.far(d.x, d.y, d.z)
@@ -228,8 +232,8 @@ export class People {
       d.trace = mine && inside < 0.05 && this.#eyes < 0.4 && (w.info.riding === null || !buried(d.x, d.z))
       cast.dim = far > this.#crowd.shade
       if (visible || hidden) {
-        if (!hidden || !seat) actor.draw(cast, d)
-        if (hidden && !seat && !d.swims) actor.paws(cast, d)
+        if (!hidden || !seat || holds) actor.draw(cast, d)
+        if (hidden && (holds || (!seat && !d.swims))) actor.paws(cast, d)
         if (seat && !hidden && roof !== null) put(cast, hatch(), {x: seat.x, y: seat.z + roof, z: seat.y, yaw: actor.yaw, scale: BODY})
       }
       this.#extras(p, dt, far, mine)
@@ -286,6 +290,7 @@ export class People {
     d.y = this.#level(p, w, dt)
     d.z = w.y
     d.seat = null
+    d.pitch = d.roll = 0
     d.speed = moving ? max(0.4, p.speed) : p.speed > 0.25 ? p.speed : 0
     d.run = !gear && !d.swims && ((mine ? this.self.run : w.run) || p.speed > (WALK_SPEED + RUN_SPEED) / 2) && p.speed > WALK_SPEED * 0.7
     d.gear = d.swims ? null : (gear ?? null)
@@ -357,14 +362,15 @@ export class People {
   /** Jedzie w okrągłym włazie w dachu i widać go do pasa, a na drezynie jedzie na wierzchu */
   #sit(p: Puppet, w: Walker, s: Seat, place: Seating): void {
     const {doing: d, actor} = p
+    const car = place.deck && this.car(w.info.riding!)
+    d.pitch = d.roll = 0
     d.x = w.x = w.tx = p.lastX = s.x
     d.z = w.y = w.ty = p.lastY = s.y
-    d.y = s.z + place.floor - (place.how === 'pompuje' ? 0 : actor.seat) - (place.how === 'dach' ? 0.13 * BODY : 0)
+    d.y = s.z + place.floor - actor.seat - (place.how === 'dach' ? 0.13 * BODY : 0)
     d.yaw = PI / 2 - s.angle + (place.back ? PI : 0)
     d.speed = p.speed = 0
     d.seat = place.how === 'dach' ? 'siedzi' : place.how
-    d.half = place.back
-    d.haul = world.moving.get(w.info.riding!)?.motion.v ?? 0
+    if (car) actor.board(d, place, car.matrix, car.road, car.v)
     d.gear = d.activity = null
     d.run = false
     d.water = null

@@ -32,6 +32,7 @@ import {
   wire
 } from './parts.ts'
 import {lineNumber} from './trams.ts'
+import {ROWER, STER, WAHACZ} from './wahacz.ts'
 
 /** Drezyna ręczna: deski, cztery koła i wahacz, przy którym stoi się twarzą w twarz */
 export function handcar(p: Part): Bryla {
@@ -40,7 +41,7 @@ export function handcar(p: Part): Bryla {
   s.look({gloss: 0.12, season: 'czysty'})
   const {c} = p
   const l = p.h - (p.v.traction === 'spalinowy' ? 0.02 : 0.008)
-  const deck = 0.2
+  const {deck, pivot, arm, swing, wood, half} = WAHACZ
   for (const x of [0.25, -0.25]) {
     axle(s, x, {r: 0.085, n: 12, spokes: 6, face: '#c9352a', tread: '#b7bdc6'})
     s.box(x, 0.075, 0, 0.022, 0.022, 0.3, IRON, {bottom: true})
@@ -61,47 +62,98 @@ export function handcar(p: Part): Bryla {
     })
   }
   if (p.v.traction === 'spalinowy') return mower(s, p, l, deck)
-  // Przy wahaczu stoją ci, co pompują, a reszta siedzi na brzegu desek i macha nogami
-  for (const side of [1, -1]) for (const x of [0.15, -0.15]) sit(s, x * side, deck + 0.012, side * 0.19, side > 0 ? 0 : Math.PI, 0.05)
+  // Przy wahaczu stoją ci, co pompują, a reszta siedzi na brzegu desek i macha nogami. Dalej od środka siadają gracze.
+  for (const side of [1, -1]) for (const x of [0.075, -0.075]) sit(s, x * side, deck + 0.012, side * 0.19, side > 0 ? 0 : Math.PI, 0.05)
 
   // Kozioł w kształcie litery A, na nim wahacz, który naprawdę się waha
-  const pivot = 0.5
-  for (const z of [0.07, -0.07]) for (const x of [0.13, -0.13]) beam(s, [x, deck, z * 1.3], [0, pivot, z * 0.6], 0.034, c.accent, 4)
-  s.bevel(0, deck, 0, 0.32, 0.03, 0.22, c.accent, {r: 0.008})
+  s.bevel(0, deck, 0, 0.21, 0.018, 0.2, c.accent, {r: 0.006})
+  for (const z of [0.082, -0.082]) {
+    for (const x of [0.088, -0.088]) beam(s, [x, deck, z], [0, pivot, z * 0.5], 0.026, c.accent, 4)
+    s.box(0, deck + 0.045, z * 0.82, 0.12, 0.016, 0.014, shade(c.accent, 0.85), {bottom: true})
+  }
   s.look({gloss: 0.7})
-  for (const e of [1, -1]) drum(s, frame([0, pivot, e * 0.03], [0, 0, e]), 0.042, 0.03, 8, STEEL, GOLD)
-  s.ruch('wahacz', 0, pivot, 0.26, () => {
+  for (const e of [1, -1]) drum(s, frame([0, pivot, e * 0.018], [0, 0, e]), 0.03, 0.042, 8, STEEL, GOLD)
+  s.ruch('wahacz', 0, pivot, swing, () => {
     s.look({gloss: 0.4})
-    s.box(0, pivot - 0.022, 0, 0.68, 0.044, 0.044, '#c23b2a', {top: '#e0553f', bottom: true})
-    s.look({gloss: 0.7})
+    s.bevel(0, pivot - 0.014, 0, 2 * arm + 0.016, 0.028, 0.03, '#c23b2a', {r: 0.005, top: '#e0553f', bottom: true})
+    s.bevel(0, pivot - 0.021, 0, 0.24, 0.042, 0.034, '#c23b2a', {r: 0.006, top: '#e0553f', bottom: true})
     for (const e of [1, -1]) {
-      beam(s, [e * 0.33, pivot, 0], [e * 0.33, pivot + 0.075, 0], 0.028, STEEL, 4)
-      beam(s, [e * 0.33, pivot + 0.075, -0.17], [e * 0.33, pivot + 0.075, 0.17], 0.032, GOLD, 6)
-      s.drobne(() => {
-        for (const z of [0.12, -0.12])
-          beam(s, [e * 0.33, pivot + 0.075, z - 0.045], [e * 0.33, pivot + 0.075, z + 0.045], 0.04, '#7a4a24', 6)
-      })
+      const x = e * arm
+      s.look({gloss: 0.7})
+      for (const side of [1, -1]) drum(s, frame([x, pivot, side * 0.015], [0, 0, side]), wood * 1.75, 0.007, 8, STEEL, '#dfe4ea')
+      s.look({gloss: 0.2})
+      // Drążek z toczonego drewna, tam gdzie dłonie, wytarty do ciemnego połysku
+      beam(s, [x, pivot, -half], [x, pivot, half], wood * 1.86, GOLD, 8)
+      for (const side of [1, -1]) {
+        beam(s, [x, pivot, side * 0.034], [x, pivot, side * (half - 0.012)], wood * 2, '#8a5a30', 8)
+        drum(s, frame([x, pivot, side * (half - 0.012)], [0, 0, side]), wood * 1.25, 0.013, 8, GOLD, '#f0c987', 0, wood * 0.95)
+      }
     }
   })
-  // Korba do osi i koło zębate
-  beam(s, [0.13, pivot - 0.035, 0.02], [0.2, 0.12, 0.02], 0.02, STEEL)
-  s.ruch('kolo', 0.25, 0.085, 0, () => drum(s, frame([0.25, 0.085, 0.02], [0, 0, 1]), 0.05, 0.02, 8, '#8b919b', '#b7bdc6'))
+  gears(s, deck, pivot, swing)
   bell(s, l - 0.06, deck, 0.17, 0.95)
   lantern(s, [l - 0.06, deck + 0.062, -0.17], 1, 0.036, '#c9352a')
   lantern(s, [-l + 0.05, deck + 0.05, 0.17], -1, 0.028, '#3a3c42', {red: true})
   // Skrzynka ze śniadaniem: termos, kanapka i koc
   s.look({gloss: 0.1})
-  s.bevel(-l + 0.09, deck, -0.14, 0.13, 0.07, 0.12, '#6d8a4a', {r: 0.012, top: '#87a85c'})
+  // Stoi w samym rogu, żeby nie zawadzać łokciom
+  const [bx, bz] = [-l + 0.068, -0.172]
+  s.bevel(bx, deck, bz, 0.115, 0.05, 0.095, '#6d8a4a', {r: 0.01, top: '#87a85c'})
   s.drobne(() => {
     s.as({gloss: 0.7}, () => {
-      s.cylinder(-l + 0.07, deck + 0.07, -0.13, 0.017, 0.055, '#c9352a', {sides: 7})
-      s.cylinder(-l + 0.07, deck + 0.125, -0.13, 0.014, 0.018, STEEL, {sides: 7})
+      s.cylinder(bx - 0.028, deck + 0.05, bz - 0.018, 0.014, 0.045, '#c9352a', {sides: 7})
+      s.cylinder(bx - 0.028, deck + 0.095, bz - 0.018, 0.0115, 0.015, STEEL, {sides: 7})
     })
-    s.box(-l + 0.115, deck + 0.07, -0.15, 0.045, 0.012, 0.035, '#f0d9a8', {top: '#d9a860'})
-    s.box(-l + 0.115, deck + 0.082, -0.15, 0.047, 0.005, 0.037, '#6fae4a')
-    s.box(-l + 0.115, deck + 0.087, -0.15, 0.045, 0.012, 0.035, '#d9a860', {top: '#e8c080'})
+    const slice = (y: number, h: number, color: string, top = color): void =>
+      void s.box(bx + 0.02, deck + y, bz, 0.04, h, 0.034, color, {top})
+    slice(0.05, 0.01, '#f0d9a8', '#d9a860')
+    slice(0.06, 0.004, '#6fae4a')
+    slice(0.064, 0.01, '#d9a860', '#e8c080')
   })
   return s
+}
+
+/** Napęd: belka ciągnie korbowód, korbowód kręci kołem zębatym w szczelinie między deskami, a łańcuch oddaje to osi */
+function gears(s: Bryla, deck: number, pivot: number, swing: number): void {
+  const [x, y, z] = [0.17, deck + 0.004, 0.026]
+  // Tyle samo chodzi w górę i w dół zaczep na belce
+  const crank = x * Math.sin(swing)
+  s.look({gloss: 0.1})
+  s.box(x, deck - 0.004, 0, 0.13, 0.006, 0.04, '#33241a')
+  s.look({gloss: 0.7})
+  for (const e of [1, -1]) s.bevel(x, deck, e * 0.045, 0.036, 0.024, 0.02, IRON, {r: 0.004})
+  beam(s, [x, y, -0.05], [x, y, 0.05], 0.012, STEEL, 6)
+  s.ruch('korba', x, y, 1, () => {
+    for (const e of [1, -1]) drum(s, frame([x, y, 0], [0, 0, e]), 0.046, 0.009, 12, '#8b919b', '#aab1bb')
+    for (let i = 0; i < 12; i++) {
+      const a = ((i + 0.5) / 12) * Math.PI * 2
+      const at = (r: number): Vec => [x + Math.cos(a) * r, y + Math.sin(a) * r, 0]
+      beam(s, at(0.042), at(0.055), 0.014, '#8b919b', 4)
+    }
+    drum(s, frame([x, y, 0.009], [0, 0, 1]), 0.016, 0.006, 8, GOLD)
+    beam(s, [x + crank, y, 0.005], [x + crank, y, z + 0.012], 0.013, GOLD, 6)
+    drum(s, frame([x + crank, y, z + 0.009], [0, 0, 1]), 0.0095, 0.005, 6, GOLD)
+  })
+  const from: Vec = [x + crank, y, z]
+  const to: Vec = [x, pivot, z]
+  s.ruch(
+    'korbowod',
+    x,
+    crank,
+    (_, h) => (h - y) / (pivot - y),
+    () => {
+      beam(s, from, to, 0.013, STEEL, 4)
+      for (const p of [from, to]) drum(s, frame([p[0], p[1], z - 0.0055], [0, 0, 1]), 0.012, 0.012, 8, STEEL, '#dfe4ea')
+    }
+  )
+  s.ruch('wahacz', 0, pivot, swing, () => {
+    beam(s, [x, pivot, 0.014], [x, pivot, z + 0.012], 0.013, GOLD, 6)
+    drum(s, frame([x, pivot, z + 0.009], [0, 0, 1]), 0.0095, 0.005, 6, GOLD)
+  })
+  s.ruch('kolo', 0.25, 0.085, 0, () => drum(s, frame([0.25, 0.085, -0.01], [0, 0, 1]), 0.034, 0.02, 8, '#8b919b', '#b7bdc6'))
+  s.drobne(() => {
+    for (const k of [1, -1]) beam(s, [x + k * 0.034, y - 0.02, 0], [0.25 + k * 0.026, 0.085 + k * 0.022, 0], 0.007, '#3a3d45')
+  })
 }
 
 const AHEAD = Math.PI / 2
@@ -152,9 +204,9 @@ function mower(s: Bryla, p: Part, l: number, deck: number): Bryla {
     for (const k of [0.13, 0.175, 0.22])
       s.box(x - 0.062 - k * 0.09, deck + k, 0, 0.012, 0.036, 0.42, '#c98a4b', {top: '#e0ad74', bottom: true})
   }
-  // Środek tylnej ławki zostaje dla prowadzącego
-  for (const z of [-0.135, 0, 0.135]) sit(s, 0.2, deck + 0.1, z, AHEAD)
-  for (const z of [-0.135, 0.135]) sit(s, -0.06, deck + 0.1, z, AHEAD)
+  // Środek przedniej ławki, przy drążku, zostaje dla prowadzącego
+  for (const z of [-0.135, 0, 0.135]) sit(s, -0.06, deck + 0.1, z, AHEAD)
+  for (const z of [-0.145, 0.145]) sit(s, 0.2, deck + 0.1, z, AHEAD)
   for (const side of [1, -1]) sit(s, 0.4, deck + 0.01, side * 0.19, side > 0 ? 0 : Math.PI)
   // Zaczep z tyłu, żeby pojazd kończył się tam, gdzie jego człon
   s.box(-l - 0.005, 0.15, 0, 0.03, 0.035, 0.06, STEEL, {bottom: true})
@@ -173,9 +225,12 @@ function mower(s: Bryla, p: Part, l: number, deck: number): Bryla {
     }
   })
   for (const k of [-0.15, -0.05, 0.05, 0.15]) s.tri([l - 0.012, 0.09, k + 0.04], [l - 0.012, 0.09, k - 0.04], [l + 0.012, 0.035, k], STEEL)
-  beam(s, [0.33, deck, 0], [0.38, deck + 0.24, 0], 0.022, DARK, 4)
-  beam(s, [0.38, deck + 0.24, -0.09], [0.38, deck + 0.24, 0.09], 0.024, DARK, 5)
-  for (const z of [0.075, -0.075]) beam(s, [0.38, deck + 0.24, z - 0.025], [0.38, deck + 0.24, z + 0.025], 0.034, RED, 6)
+  // Drążek sięga do ławki, bo prowadzący nie ma metrowych rąk
+  const [bx, by] = STER.bar
+  beam(s, [0.34, deck, 0], [0.31, by - 0.02, 0], 0.02, DARK, 5)
+  beam(s, [0.31, by - 0.02, 0], [bx, by, 0], 0.016, DARK, 5)
+  beam(s, [bx, by, -0.112], [bx, by, 0.112], 0.013, DARK, 6)
+  for (const e of [1, -1]) drum(s, frame([bx, by, 0], [0, 0, e]), 0.0083, 0.114, 7, RED, shade(RED, 1.2), 0, 0.0083, 0.03)
   lantern(s, [l - 0.1, deck + 0.065, 0.14], 1, 0.036, c.body)
   headlight(s, [-l + 0.004, deck - 0.01, 0.17], [-1, 0, 0], 0.017, -1, {red: true, rim: DARK})
   flag(s, -l + 0.04, deck, -0.18, {h: 0.42, way: 1})
@@ -188,69 +243,63 @@ function pedalCar(p: Part): Bryla {
   s.look({gloss: 0.7, season: 'czysty'})
   const {c} = p
   for (const x of [0.28, -0.28]) axle(s, x, {r: 0.12, z: 0.165, spokes: 12, n: 14, face: '#d9dde2', tread: '#26272c'})
+  const {saddle, bar, crank, long, pedal} = ROWER
   both(side => {
-    const z = side * 0.165
-    const [bb, seat, head]: Vec[] = [
-      [-0.03, 0.15, z],
-      [-0.1, 0.34, z],
-      [0.2, 0.33, z]
+    const z = side * ROWER.z
+    const color = side > 0 ? c.body : c.accent
+    const at = ([x, y]: readonly [number, number], dy = 0): Vec => [x, y + dy, z]
+    // Długa rama od osi do osi, a na niej siodełko, korby i kierownica na miarę tych, którzy pojadą
+    const spine: Vec[] = [
+      [-0.28, 0.12, z],
+      [-0.13, 0.205, z],
+      [0.13, 0.205, z],
+      [0.28, 0.12, z]
     ]
-    // Rama: trójkąt, widelec i bagażnik
-    for (const [a, b] of [
-      [bb!, seat!],
-      [bb!, head!],
-      [seat!, head!],
-      [bb!, [-0.28, 0.12, z] as Vec],
-      [seat!, [-0.28, 0.12, z] as Vec],
-      [head!, [0.28, 0.12, z] as Vec]
-    ] as const)
-      beam(s, a, b, 0.024, side > 0 ? c.body : c.accent, 5)
-    beam(s, [-0.1, 0.34, z], [-0.115, 0.39, z], 0.016, STEEL, 4)
-    s.bevel(-0.115, 0.385, z, 0.11, 0.026, 0.07, '#3a2a20', {r: 0.012, bottom: true})
-    beam(s, [0.2, 0.33, z], [0.175, 0.44, z], 0.018, STEEL, 4)
-    beam(s, [0.175, 0.44, z - 0.075], [0.175, 0.44, z + 0.075], 0.018, STEEL, 5)
-    for (const e of [1, -1]) beam(s, [0.175, 0.44, z + e * 0.075], [0.13, 0.435, z + e * 0.08], 0.024, '#26272c', 5)
-    s.ruch('kolo', -0.03, 0.15, 0, () => {
-      drum(s, frame([-0.03, 0.15, z + side * 0.012], [0, 0, side]), 0.042, 0.008, 9, GOLD, '#c9a23a')
-      beam(s, [-0.03, 0.15, z + side * 0.024], [0.045, 0.15, z + side * 0.024], 0.012, STEEL)
-      beam(s, [-0.03, 0.15, z - side * 0.024], [-0.105, 0.15, z - side * 0.024], 0.012, STEEL)
-      s.box(0.045, 0.144, z + side * 0.042, 0.045, 0.012, 0.034, '#26272c', {bottom: true})
-      s.box(-0.105, 0.144, z - side * 0.042, 0.045, 0.012, 0.034, '#26272c', {bottom: true})
+    for (let i = 1; i < spine.length; i++) beam(s, spine[i - 1]!, spine[i]!, 0.026, color, 5)
+    beam(s, [-0.09, 0.205, z], at(crank), 0.018, color, 5)
+    beam(s, [0.05, 0.205, z], at(crank), 0.018, color, 5)
+    beam(s, [-0.1, 0.205, z], at(saddle, -0.02), 0.016, STEEL, 5)
+    s.bevel(saddle[0] - 0.008, saddle[1] - 0.022, z, 0.074, 0.022, 0.06, '#3a2a20', {r: 0.01, bottom: true})
+    beam(s, [0.04, 0.205, z], at(bar), 0.016, STEEL, 5)
+    beam(s, [bar[0], bar[1], z - 0.098], [bar[0], bar[1], z + 0.098], 0.013, STEEL, 6)
+    for (const e of [1, -1]) drum(s, frame([bar[0], bar[1], z], [0, 0, e]), 0.0083, 0.1, 7, '#26272c', '#3a3c44', 0, 0.0083, 0.032)
+    s.ruch('korba', crank[0], crank[1], -1, () => {
+      drum(s, frame([crank[0], crank[1], z + side * 0.012], [0, 0, side]), 0.026, 0.006, 9, GOLD, '#c9a23a')
+      for (const e of [1, -1]) {
+        const x = crank[0] + e * long
+        beam(s, [crank[0], crank[1], z + e * 0.02], [x, crank[1], z + e * 0.02], 0.008, STEEL, 4)
+        // Okrągły, bo kręci się razem z korbą, a stopa ma na nim leżeć płasko
+        drum(s, frame([x, crank[1], z], [0, 0, e]), 0.0065, pedal + 0.018, 6, '#26272c', '#3a3c44', 0, 0.0065, pedal - 0.018)
+      }
     })
     s.drobne(() => {
-      wire(
-        s,
-        [
-          [-0.03, 0.19, z + side * 0.018],
-          [-0.28, 0.14, z + side * 0.018]
-        ],
-        0.007,
-        '#3a3d45'
-      )
-      wire(
-        s,
-        [
-          [-0.03, 0.11, z + side * 0.018],
-          [-0.28, 0.1, z + side * 0.018]
-        ],
-        0.007,
-        '#3a3d45'
-      )
-      drum(s, frame([0.16, 0.455, z + 0.045], [0, 1, 0], [1, 0, 0]), 0.016, 0.014, 7, '#dfe4ea')
+      // Łańcuch do tylnej osi i dzwonek
+      for (const k of [1, -1])
+        beam(
+          s,
+          [crank[0] - 0.012, crank[1] + k * 0.022, z + side * 0.016],
+          [-0.28, 0.12 + k * 0.022, z + side * 0.016],
+          0.006,
+          '#3a3d45',
+          4
+        )
+      drum(s, frame([bar[0], bar[1] + 0.01, z + 0.02], [0, 1, 0], [1, 0, 0]), 0.011, 0.01, 7, '#dfe4ea')
     })
-    headlight(s, [0.23, 0.36, z], [1, 0, 0], 0.026, 1)
-    headlight(s, [-0.36, 0.27, z], [-1, 0, 0], 0.018, -1, {red: true})
-    beam(s, [-0.24, 0.27, z], [-0.36, 0.27, z], 0.014, STEEL)
+    beam(s, [0.13, 0.205, z], [0.16, 0.262, z], 0.012, STEEL, 4)
+    headlight(s, [0.165, 0.27, z], [1, 0, 0], 0.024, 1)
+    beam(s, [-0.2, 0.17, z], [-0.33, 0.2, z], 0.012, STEEL, 4)
+    headlight(s, [-0.335, 0.2, z], [-1, 0, 0], 0.018, -1, {red: true})
   })
-  for (const x of [-0.24, 0.12]) beam(s, [x, 0.2, -0.165], [x, 0.2, 0.165], 0.022, STEEL, 5)
+  for (const x of [-0.13, -0.03, 0.13]) beam(s, [x, 0.202, -ROWER.z], [x, 0.202, ROWER.z], 0.02, STEEL, 5)
   for (const x of [0.28, -0.28]) beam(s, [x, 0.12, -0.16], [x, 0.12, 0.16], 0.016, STEEL, 4)
-  for (const z of [0.165, -0.165]) sit(s, -0.11, 0.412, z, AHEAD, 0.05)
+  // Na siodełkach pedałują gracze, a pasażerowie jadą na kanapie
+  for (const z of [0.052, -0.052]) sit(s, -0.09, 0.278, z, AHEAD, 0.042)
   // Kanapa z działki i parasol
   s.look({gloss: 0.05})
   s.bevel(-0.1, 0.21, 0, 0.18, 0.06, 0.21, '#d98a3a', {r: 0.018, top: '#eaa656', bottom: true})
   s.bevel(-0.19, 0.25, 0, 0.05, 0.14, 0.21, '#d98a3a', {r: 0.018, top: '#eaa656'})
   s.look({gloss: 0.4})
-  s.bevel(0.33, 0.27, 0, 0.12, 0.09, 0.16, '#a86c3a', {r: 0.012, top: '#6fae4a', bottom: true})
+  s.bevel(0.17, 0.21, 0, 0.1, 0.085, 0.16, '#a86c3a', {r: 0.012, top: '#6fae4a', bottom: true})
   beam(s, [-0.24, 0.24, 0], [-0.24, 0.62, 0], 0.016, WHITE, 5)
   const edge = circle(0.2, 8, -0.24).map(([x, z]): Vec => [x, 0.585, -z])
   for (let i = 0; i < 8; i++) {
