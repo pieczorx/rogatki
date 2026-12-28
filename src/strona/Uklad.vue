@@ -67,6 +67,7 @@ const current = (id: string): 'page' | undefined => (page.id === id || page.id.s
       <nav :aria-label="s.groups.legal">
         <h2>{{ s.groups.legal }}</h2>
         <a v-for="[id, text] in legal" :key="id" :href="href(id)">{{ text }}</a>
+        <div v-html="'<!--wstaw:zmien-zgode-->'" />
       </nav>
     </div>
   </footer>
@@ -74,4 +75,5 @@ const current = (id: string): 'page' | undefined => (page.id === id || page.id.s
     <p>{{ s.cookies.text }} <a :href="href('cookies')">{{ s.cookies.more }}</a></p>
     <button type="button" class="guzik">{{ s.cookies.ok }}</button>
   </aside>
+  <div v-html="'<!--wstaw:zgoda-->'" />
 </template>

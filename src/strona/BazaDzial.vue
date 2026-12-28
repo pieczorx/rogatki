@@ -5,6 +5,7 @@ import {glue} from './baza/slowa.ts'
 import type {Section} from './baza/typy.ts'
 import {useBaza} from './baza/uzyj.ts'
 import BazaKarta from './BazaKarta.vue'
+import Ogloszenie from './Ogloszenie.vue'
 import Okruszki from './Okruszki.vue'
 import {DEPARTMENTS, LABELS} from './tresc/baza.ts'
 
@@ -60,6 +61,7 @@ const reading = guides(section.guides)
       <BazaKarta v-for="(item, at) in section.items" :key="item.id" :section="section" :item="item" :first="at < 2" />
     </ul>
     <p class="pusto" data-pusto role="status" hidden>{{ say(LABELS.none) }}</p>
+    <Ogloszenie />
 
     <section v-if="reading.length" class="czytaj">
       <h2>{{ say(LABELS.guides) }}</h2>

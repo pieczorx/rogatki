@@ -100,7 +100,7 @@ export const DEPOT_ROOM = 2500
 
 export const MAX_ORDERS = 3
 export const deliveryFee = (far: number): number => Math.round(clamp(18 + far * 0.22, 18, 450))
-export const deliveryMs = (far: number): number => Math.round(clamp(40 + far * 0.32, 40, 360)) * 1000
+export const deliveryMs = (far: number, sky = 1): number => Math.round(clamp(40 + far * 0.32, 40, 360) / sky) * 1000
 /** Tak długo paczka czeka pod drzwiami, zanim wróci do sklepu */
 export const PARCEL_MS = 24 * 60 * 60_000
 

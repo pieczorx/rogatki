@@ -94,6 +94,7 @@ on('semafor', s => world.putSignal(s))
 on('bez-semafora', (x, y, dir) => world.removeSignal(x, y, dir))
 on('auta', autos => world.putAutos(autos))
 on('bez-auta', id => world.removeAuto(id))
+on('odsniezone', tiles => world.plow(tiles))
 on('statki', statki => world.putStatki(statki))
 on('bez-statku', id => world.removeStatek(id))
 on('ozdoby', ozdoby => world.putOzdoby(ozdoby))
@@ -107,12 +108,13 @@ on('telefon', state => (phone.state = state))
 function move(data: Uint8Array): void {
   const steps = readWire(data)
   for (const p of steps.players) {
-    if (p.id === ui.me?.id) continue
     const w = world.players.get(p.id)
     if (!w) {
       unknownPlayers.add(p.id)
       continue
     }
+    // Własną postać prowadzi klawiatura
+    if (p.id === ui.me?.id) continue
     w.tx = p.x
     w.ty = p.y
     w.run = p.run

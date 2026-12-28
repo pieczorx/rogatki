@@ -18,6 +18,7 @@ Pod `/` stoi strona po angielsku, pod `/pl` po polsku, a gra pod `/play` i `/pl/
 | `src/strona/mapa.ts` | mapa strony, `robots.txt` i `llms.txt` |
 | `src/strona/tresc/prawne/kto.ts` | kto odpowiada za grę i gdzie pisać; zmiana tutaj zmienia wszystkie regulaminy |
 | `src/strona/pasek.ts` | pasek z propozycją języka przeglądarki; wstawia go serwer |
+| `src/strona/reklamy.ts` + `Ogloszenie.vue` | reklamy i pytanie o zgodę: znacznik wypełnia `www.ts` według cookie `reklamy`; bez zgody nie zostaje po nim ślad |
 | `src/strona/Wstawka.vue` + `PARTS` w `src/server/strona.ts` | HTML, który zna tylko działający serwer: `ranking`, `na-zywo` |
 | `src/strona/pliki.ts` | dodatkowe pliki obok stron, na przykład spis do wyszukiwarki |
 | `scripts/strona.ts` | składa dokumenty po `vite build`, robi mapę strony i `dist/strony.json` |

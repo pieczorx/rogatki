@@ -35,6 +35,7 @@ import Pulpit from './Pulpit.vue'
 import PulpitAuta from './PulpitAuta.vue'
 import Skroty from './Skroty.vue'
 import Stan from './Stan.vue'
+import SzybaAuta from './SzybaAuta.vue'
 import {uklad} from './uklad.ts'
 import Wypadek from './Wypadek.vue'
 import Zabawa from './Zabawa.vue'
@@ -109,6 +110,7 @@ const odswiez = (): void => location.reload()
       wybiera: siatka
     }"
   >
+    <SzybaAuta v-if="wheel.auto" />
     <Celownik v-if="ui.eyes && !ui.tool && !ui.panel" />
 
     <div class="ja">
@@ -178,15 +180,15 @@ const odswiez = (): void => location.reload()
 .interfejs {
   position: absolute;
   z-index: 2;
-  inset: 0;
+  inset: 0 var(--reklama, 0px) 0 0;
   overflow: hidden;
   pointer-events: none;
-  --wolne: 100vw;
+  --wolne: calc(100vw - var(--reklama, 0px));
 }
 
 /* Panel zabiera prawą stronę, więc wszystko na dole przesuwa się na środek tego, co zostało */
 .interfejs.panel:not(.ciasno) {
-  --wolne: calc(100vw - 440px);
+  --wolne: calc(100vw - var(--reklama, 0px) - 440px);
 }
 
 .interfejs :deep(:is(button, input, select, a)) {

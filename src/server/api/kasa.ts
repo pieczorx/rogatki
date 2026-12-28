@@ -1,4 +1,259 @@
-import type {Trasa} from './index.ts'
+import {randomUUID} from 'node:crypto'
+import {CENY, jestProduktem, jestWaluta, type Produkt, RACHUNEK} from '../../shared/ceny.ts'
+import {addressOf} from '../../shared/i18n/adresy.ts'
+import {isLang, type LangId} from '../../shared/i18n/jezyki.ts'
+import type {Game} from '../game.ts'
+import {KLUCZE, ORIGIN} from '../klucze.ts'
+import {napis, podpisane, stripe} from '../stripe.ts'
+import type {Player} from '../types.ts'
+import {
+  addPurchase,
+  disputeClosed,
+  disputed,
+  findPurchase,
+  forgotten,
+  owns,
+  paid,
+  refundFailed,
+  refunded,
+  refusal,
+  type Zakup
+} from '../zakupy.ts'
+import {Hamulec, skad} from './hamulec.ts'
+import {body, json, type Prosba, type Trasa} from './index.ts'
+
+/** Na wspólnym koncie Stripe bywają też inne sklepy właściciela; ich zdarzenia nas nie obchodzą */
+const OURS = 'rogatki'
+const HOUR = 60 * 60_000
+/** Stripe pozwala od 30 minut do doby. Tyle ma gracz na znalezienie karty. */
+const OPEN_MS = HOUR
+/** Zostawia czas na dokończenie płatności na stronie, którą otwieramy drugi raz */
+const SPARE_MS = 10 * 60_000
+
+const perPlayer = new Hamulec(12, HOUR)
+const perPlace = new Hamulec(60, HOUR)
+const buying = new Set<number>()
 
 /** /api/kasa/… : Stripe Checkout i jego webhook */
-export const kasa: Trasa = () => false
+export const kasa: Trasa = ask => {
+  const [, what] = /^\/api\/kasa\/([a-z]+)$/.exec(ask.url.pathname) ?? []
+  if (!what || !KLUCZE.stripe || !KLUCZE.stripeWebhook) return false
+  const {method} = ask.req
+  if (what === 'webhook' && method === 'POST') return webhook(ask, KLUCZE.stripeWebhook)
+  if (what === 'kup' && method === 'POST') return buy(ask)
+  if (what === 'stan' && method === 'GET') return state(ask)
+  return false
+}
+
+const no = ({res}: Prosba, status: number, error: string): true => {
+  json(res, status, {error})
+  return true
+}
+
+// --- Zakup ---
+
+async function buy(ask: Prosba): Promise<true> {
+  const {req, res, game: g, player: p} = ask
+  if (!p) return no(ask, 401, 'Najpierw wejdź do gry')
+  const wish = JSON.parse(String(await body(req, 2048))) as Record<string, unknown> | null
+  const {product, currency, lang, agree, ref} = wish ?? {}
+  if (!jestProduktem(product) || !jestWaluta(currency) || !isLang(lang)) return no(ask, 400, 'Nie ma takiej rzeczy')
+  if (ref !== undefined && (typeof ref !== 'string' || !/^[\w-]{1,40}$/.test(ref))) return no(ask, 400, 'Nie ma takiej rzeczy')
+  // Bez tej zgody po zapłacie zostawałoby 14 dni na zwrot rzeczy, której nie da się oddać
+  if (agree !== true) return no(ask, 400, 'Zaznacz zgodę, bez niej nie możemy nic sprzedać')
+  if (owns(g, p.id, product, ref)) return no(ask, 409, 'To już jest kupione')
+  const why = refusal(g, p, product, ref)
+  if (why) return no(ask, 409, why)
+  if (buying.has(p.id)) return no(ask, 429, 'Kasa już liczy, chwila')
+  buying.add(p.id)
+  try {
+    const now = Date.now()
+    const open = [...g.world.zakupy.values()].filter(
+      z => z.status === 'czeka' && z.player === p.id && z.product === product && z.ref === ref && z.url && z.until! > now
+    )
+    // Drugi raz ta sama strona płatności: jedną sesję da się zapłacić tylko raz
+    const same = open.find(z => z.currency === currency && z.until! > now + SPARE_MS)
+    if (same) {
+      json(res, 200, {url: same.url, nr: same.nr})
+      return true
+    }
+    if (!perPlace.bierz(skad(req)) || !perPlayer.bierz(String(p.id))) return no(ask, 429, 'Za dużo prób naraz. Spróbuj za godzinę.')
+    // Gdy to się nie uda, druga wpłata i tak wróci sama
+    await Promise.allSettled(open.map(z => stripe(`checkout/sessions/${z.session}/expire`)))
+    const made = await session(p, product, ref, currency, lang)
+    g.world.save()
+    json(res, 200, {url: made.url, nr: made.nr})
+  } catch (error) {
+    console.error('[kasa] sesja', error instanceof Error ? error.message : error)
+    no(ask, 502, 'Kasa nie odpowiada. Spróbuj za chwilę.')
+  } finally {
+    buying.delete(p.id)
+  }
+  return true
+
+  async function session(who: Player, what: Produkt, about: string | undefined, money: Zakup['currency'], tongue: LangId): Promise<Zakup> {
+    const nr = randomUUID()
+    const amount = CENY[what][money]
+    const until = Date.now() + OPEN_MS
+    const [name, description] = RACHUNEK[tongue][what]
+    const back = `${ORIGIN}${addressOf('gra', tongue)}?kasa=`
+    // Te same dane przy sesji i przy płatności, bo zwroty przychodzą już bez numeru sesji
+    const meta = {gra: OURS, nr, gracz: who.id, produkt: what, ref: about}
+    const tagged = (prefix: string): Record<string, string | number | undefined> =>
+      Object.fromEntries(Object.entries(meta).map(([k, v]) => [`${prefix}[${k}]`, v]))
+    const made = await stripe(
+      'checkout/sessions',
+      {
+        mode: 'payment',
+        locale: tongue === 'pl' ? 'pl' : 'en-GB',
+        client_reference_id: nr,
+        'line_items[0][quantity]': 1,
+        'line_items[0][price_data][currency]': money,
+        'line_items[0][price_data][unit_amount]': amount,
+        'line_items[0][price_data][product_data][name]': name,
+        'line_items[0][price_data][product_data][description]': description,
+        ...tagged('metadata'),
+        ...tagged('payment_intent_data[metadata]'),
+        'payment_intent_data[description]': `${name}. ${RACHUNEK[tongue].agreed}`,
+        // Walutę wybrało się u nas, a przeliczona kwota nie zgadzałaby się z ceną
+        'adaptive_pricing[enabled]': false,
+        expires_at: Math.floor(until / 1000),
+        success_url: back + nr,
+        cancel_url: `${back}nie`
+      },
+      nr
+    )
+    const id = napis(made.id)
+    const url = napis(made.url)
+    if (!id || !url) throw new Error('Stripe nie oddał adresu płatności')
+    return addPurchase(g, {
+      nr,
+      session: id,
+      product: what,
+      player: who.id,
+      ...(about !== undefined && {ref: about}),
+      amount,
+      currency: money,
+      status: 'czeka',
+      at: Date.now(),
+      url,
+      until
+    })
+  }
+}
+
+/** Po powrocie z kasy gra pyta, czy pieniądze już doszły. Adres powrotu sam niczego nie daje. */
+function state(ask: Prosba): true {
+  const nr = ask.url.searchParams.get('nr')
+  const z = ask.player && findPurchase(ask.game, one => one.nr === nr && one.player === ask.player!.id)
+  if (!z) return no(ask, 404, 'Nie ma takiego zakupu')
+  json(ask.res, 200, {status: z.status, product: z.product, ref: z.ref ?? null})
+  return true
+}
+
+// --- Webhook: jedyne miejsce, w którym zapłata staje się rzeczą ---
+
+type Thing = Record<string, unknown>
+const inside = (v: unknown): Thing => (typeof v === 'object' && v !== null ? (v as Thing) : {})
+
+async function webhook(ask: Prosba, secret: string): Promise<true> {
+  const {req, res, game: g} = ask
+  const raw = await body(req, 512 * 1024)
+  if (!podpisane(raw, req.headers['stripe-signature'], secret)) return no(ask, 400, 'podpis')
+  const event = inside(JSON.parse(String(raw)))
+  apply(g, napis(event.type) ?? '', inside(inside(event.data).object), event.livemode === false)
+  // Dopiero zapisane jest przyjęte: po każdej innej odpowiedzi Stripe przyśle to samo jeszcze raz
+  g.world.save()
+  json(res, 200, {ok: true})
+  return true
+}
+
+/** Zakup z danych, które sami wysłaliśmy do Stripe; nieznany odtwarza, bo pieniądze już wpłynęły */
+function known(g: Game, meta: Thing, session: string, amount: unknown, currency: unknown, test: boolean): Zakup | null {
+  const nr = napis(meta.nr)
+  if (meta.gra !== OURS || !nr) return null
+  const old = findPurchase(g, z => z.nr === nr)
+  if (old) return old
+  const player = Number(meta.gracz)
+  if (!Number.isSafeInteger(player) || !jestProduktem(meta.produkt) || !jestWaluta(currency) || typeof amount !== 'number') return null
+  const ref = napis(meta.ref)
+  return addPurchase(g, {
+    nr,
+    session,
+    product: meta.produkt,
+    player,
+    ...(ref && {ref}),
+    amount,
+    currency,
+    status: 'czeka',
+    at: Date.now(),
+    ...(test && {test})
+  })
+}
+
+/** Spory sprzed wiadomości o zapłacie: przychodzą tylko z numerem płatności, więc trzeba je zapamiętać */
+const EARLY = 'kasa-spory'
+const EARLY_KEPT = 100
+
+export function apply(g: Game, type: string, o: Thing, test: boolean): void {
+  const intent = napis(o.payment_intent)
+  const byPayment = (): Zakup | undefined => (intent ? findPurchase(g, z => z.intent === intent) : undefined)
+
+  switch (type) {
+    case 'checkout.session.completed':
+    case 'checkout.session.async_payment_succeeded': {
+      // BLIK i karta płacą od razu, a zwykły przelew dopiero za parę dni i wtedy przyjdzie druga wiadomość
+      if (o.payment_status !== 'paid') return
+      const z = known(g, inside(o.metadata), napis(o.id) ?? '', o.amount_total, o.currency, test)
+      if (!z) return
+      if (o.amount_total !== z.amount || o.currency !== z.currency) {
+        z.trouble = `Kwota się nie zgadza: ${String(o.amount_total)} ${String(o.currency)}`
+        g.world.touch('zakup', z)
+        console.error('[kasa]', z.nr, z.trouble)
+        return
+      }
+      if (test) z.test = true
+      const early = intent ? g.world.noted<Record<string, string>>(EARLY, {})[intent] : undefined
+      if (early) {
+        z.intent = intent!
+        disputed(g, z, early)
+      }
+      const fresh = z.status === 'czeka'
+      paid(g, z, intent)
+      if (fresh) console.log('[kasa] wpłata', z.nr, z.product, z.amount, z.currency, 'gracz', z.player, test ? '(próbna)' : '')
+      return
+    }
+    case 'checkout.session.expired':
+    case 'checkout.session.async_payment_failed': {
+      const z = findPurchase(g, one => one.session === o.id)
+      if (z) forgotten(g, z)
+      return
+    }
+    case 'charge.refunded': {
+      // Część kwoty oddaje się z panelu Stripe z grzeczności i rzecz zostaje
+      if (o.refunded !== true) return
+      const z = byPayment() ?? known(g, inside(o.metadata), '', o.amount, o.currency, test)
+      if (z) refunded(g, z, intent)
+      return
+    }
+    case 'refund.failed': {
+      const z = byPayment()
+      if (z) refundFailed(g, z, napis(o.failure_reason) ?? '?')
+      return
+    }
+    case 'charge.dispute.created':
+    case 'charge.dispute.closed': {
+      const id = napis(o.id)
+      const status = napis(o.status) ?? ''
+      // `warning_…` to pytanie banku, a nie zabrane pieniądze
+      if (!id || !intent || status.startsWith('warning')) return
+      const z = byPayment()
+      if (z && type.endsWith('created')) disputed(g, z, id)
+      else if (z) disputeClosed(g, z, id, status === 'won')
+      else if (status !== 'won') {
+        const list = Object.entries({...g.world.noted<Record<string, string>>(EARLY, {}), [intent]: id})
+        g.world.note(EARLY, Object.fromEntries(list.slice(-EARLY_KEPT)))
+      }
+    }
+  }
+}

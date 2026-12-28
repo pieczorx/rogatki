@@ -1,0 +1,277 @@
+import {describe, expect, it} from 'vitest'
+import {IKONY} from '../src/client/ui/ikony.ts'
+import {krokOf, plow, SPOZNIENIE_MS} from '../src/server/sim/pogoda.ts'
+import {incomeOf, usualIncome} from '../src/server/sim/ziemia.ts'
+import {BIOMES, type BiomeId} from '../src/shared/biomy.ts'
+import {AUTO_LIST, autoType} from '../src/shared/catalog/auta.ts'
+import {buildingType} from '../src/shared/catalog/buildings.ts'
+import {DAY_MS, SEASON_MS} from '../src/shared/climate.ts'
+import {tileKey} from '../src/shared/geo.ts'
+import EN from '../src/shared/i18n/en/index.ts'
+import {burn, type Pace, topAt} from '../src/shared/jazda.ts'
+import {
+  auraAt,
+  bezPradu,
+  budynekPogoda,
+  cenaPogoda,
+  DZIEDZINY,
+  jazdaPo,
+  krok,
+  maPlug,
+  marznie,
+  nadchodzi,
+  ochrona,
+  type Podloze,
+  powody,
+  SIERSC,
+  silaOf,
+  skutek,
+  trwa,
+  waves,
+  WIDAC,
+  ZJAWISKA,
+  type ZjawiskoId,
+  zjawisko
+} from '../src/shared/skutki.ts'
+import {raise, TestGame} from './pomoc.ts'
+
+const SPRING = 1_800_000_000_000
+const LANDS = Object.keys(BIOMES) as BiomeId[]
+const YEAR = SEASON_MS * 4
+/** Trzy lata co niecałe dwie minuty: w tym czasie każda kraina pokazuje wszystko, na co ją stać */
+const CHWILE = Array.from({length: 1500}, (_, i) => SPRING + Math.floor((i / 1500) * YEAR * 3))
+const SKORA = ochrona([{cut: 'skora'}])
+const PUCHOWKA = ochrona([{cut: 'puchowka'}, {cut: 'czapka'}, {cut: 'rekawiczki'}, {cut: 'kozaki'}])
+
+/** Chwila, w której to zjawisko jest w tej krainie najmocniejsze */
+function szczyt(id: ZjawiskoId, land: BiomeId): number {
+  let best = CHWILE[0]!
+  for (const t of CHWILE) if (silaOf(id, land, t) > silaOf(id, land, best)) best = t
+  return best
+}
+
+describe('skutki pogody', () => {
+  it('w żadnej krainie i w żadnej chwili nie rujnują gry', () => {
+    for (const land of LANDS) {
+      for (const t of CHWILE) {
+        for (const d of DZIEDZINY) {
+          const k = skutek(d, land, t)
+          if (!(k >= 0.05 && k <= 3)) throw new Error(`${land} ${d}: ${k}`)
+          if (!['slonce', 'policja', 'wiatrak'].includes(d) && k < 0.5) throw new Error(`${land} ${d}: ${k}`)
+        }
+        for (const under of [0, 1, 2] as Podloze[]) {
+          const j = jazdaPo(land, t, under, false)
+          if (!(j.predkosc >= 0.4 && j.predkosc <= 1.05)) throw new Error(`${land} predkosc ${j.predkosc}`)
+          if (!(j.hamulec >= 0.45 && j.hamulec <= 1)) throw new Error(`${land} hamulec ${j.hamulec}`)
+          for (const s of Object.values(j.spalanie)) if (!(s >= 0.95 && s <= 2.3)) throw new Error(`${land} spalanie ${s}`)
+        }
+        for (const o of [SKORA, PUCHOWKA, SIERSC]) {
+          const k = krok(land, t, null, o)
+          if (!(k >= 0.55 && k <= 1.05)) throw new Error(`${land} krok ${k}`)
+        }
+        const w = waves(land, t)
+        if (!(w >= 0 && w <= 1)) throw new Error(`${land} fala ${w}`)
+      }
+    }
+  })
+
+  it('przez cały rok wychodzą mniej więcej na zero: pogoda przesuwa zarobek, a nie go zabiera', () => {
+    for (const d of ['dom', 'hotel', 'handel', 'turysci', 'kawa'] as const) {
+      let sum = 0
+      for (const land of LANDS) for (const t of CHWILE) sum += skutek(d, land, t)
+      const mean = sum / LANDS.length / CHWILE.length
+      expect(mean, d).toBeGreaterThan(0.85)
+      expect(mean, d).toBeLessThan(1.2)
+    }
+  })
+
+  it('zegar klienta może się spóźnić o dwie sekundy, a serwer i tak nie uzna go za oszusta', () => {
+    // Serwer daje piętnaście procent zapasu, a dla nóg bierze jeszcze krok sprzed trzech sekund
+    let legs = 1
+    let wheels = 1
+    for (const land of LANDS)
+      for (const t of CHWILE) {
+        const allowed = Math.max(krok(land, t, 'rower', SKORA), krok(land, t - SPOZNIENIE_MS, 'rower', SKORA))
+        legs = Math.max(legs, krok(land, t - 2000, 'rower', SKORA) / allowed)
+        for (const under of [0, 1, 2] as Podloze[])
+          wheels = Math.max(wheels, jazdaPo(land, t - 2000, under, false).predkosc / jazdaPo(land, t, under, false).predkosc)
+      }
+    expect(legs).toBeLessThan(1.05)
+    expect(wheels).toBeLessThan(1.1)
+  })
+
+  it('gracz z zegarem spóźnionym o dwie sekundy idzie przez początek zamieci bez odbijania', () => {
+    const g = new TestGame()
+    const p = g.join('ala')
+    p.gear = null
+    const land = g.world.biome(Math.floor(p.x), Math.floor(p.y))
+    const o = ochrona([])
+    // Najgorsza chwila całego roku: tu krok spada najszybciej
+    let worst = CHWILE[0]!
+    const drop = (t: number): number => krok(land, t - 2000, null, o) / krok(land, t, null, o)
+    for (const t of CHWILE) if (drop(t) > drop(worst)) worst = t
+    g.now = worst
+    g.run(0.2)
+    expect(krokOf(g.game, p) * 1.15).toBeGreaterThan(krok(land, g.now - 2000, null, SIERSC))
+  })
+
+  it('każde zjawisko ma rysunek, zdanie i tłumaczenie', () => {
+    for (const id of Object.keys(ZJAWISKA) as ZjawiskoId[]) {
+      const {nazwa, ikona, zdanie, szansa, cicho} = zjawisko(id)
+      expect(Object.keys(IKONY), id).toContain(ikona)
+      for (const text of [nazwa, zdanie, szansa]) if (text && !cicho) expect(Object.keys(EN), text).toContain(text)
+    }
+  })
+
+  it('zapowiedź zawsze się sprawdza', () => {
+    let checked = 0
+    for (const land of ['laki', 'tajga', 'pustynia'] as BiomeId[])
+      for (let i = 0; i < 120; i++)
+        for (const {id, at} of nadchodzi(land, SPRING + i * 7 * 60_000)) {
+          checked++
+          expect(trwa(land, at)).toContain(id)
+        }
+    expect(checked).toBeGreaterThan(60)
+  })
+
+  it('w gołoledzi auto hamuje dłużej, po odśnieżeniu jest lepiej, a na polu najgorzej', () => {
+    const ice = szczyt('gololedz', 'laki')
+    expect(silaOf('gololedz', 'laki', ice)).toBeGreaterThan(0.5)
+    expect(jazdaPo('laki', ice, 0, false).hamulec).toBeLessThan(0.8)
+    const snow = szczyt('zaspy', 'laki')
+    const [main, side, clean] = [jazdaPo('laki', snow, 0, false), jazdaPo('laki', snow, 1, false), jazdaPo('laki', snow, 1, true)]
+    expect(side.predkosc).toBeLessThan(main.predkosc)
+    expect(clean.predkosc).toBeGreaterThan(side.predkosc)
+    expect(clean.hamulec).toBeGreaterThan(side.hamulec)
+  })
+
+  it('mróz zjada baterię bardziej niż benzynę', () => {
+    const t = szczyt('mroz', 'laki')
+    const pace: Pace = {road: true, limit: 4, grip: 1, sky: jazdaPo('laki', t, 0, false)}
+    const more = (fuel: string): number => {
+      const type = AUTO_LIST.find(a => a.fuel === fuel)!
+      return burn(type, 1, 3, pace) / burn(type, 1, 3, {...pace, sky: undefined})
+    }
+    expect(more('prad')).toBeGreaterThan(more('benzyna') * 1.1)
+    expect(topAt(AUTO_LIST[0]!, pace)).toBeLessThanOrEqual(topAt(AUTO_LIST[0]!, {...pace, sky: undefined}))
+  })
+
+  it('jaskiniowiec w skórze marznie i zwalnia, puchówka pomaga, a futro ma swoje', () => {
+    const t = szczyt('zamiec', 'tajga')
+    const [skora, puch, futro] = [SKORA, PUCHOWKA, SIERSC].map(o => krok('tajga', t, null, o))
+    expect(marznie('tajga', t, SKORA)).toBeGreaterThan(0.5)
+    expect(skora).toBeLessThan(puch! * 0.93)
+    expect(futro).toBeGreaterThan(skora!)
+    // Ubranie z innej części gry może powiedzieć samo, jak grzeje
+    expect(ochrona([{cut: 'cokolwiek', warm: 0.6, wet: 0.3}])).toEqual({warm: 0.6, wet: 0.3})
+  })
+
+  it('namiot w śnieżycy tanieje, blok trzyma cenę, a domy nad wodą lubią upał', () => {
+    const blizzard = szczyt('zamiec', 'laki')
+    const [tent, block] = ['namiot', 'blok'].map(id => budynekPogoda(buildingType(id), 'laki', blizzard, false))
+    expect(tent).toBeLessThan(0.85)
+    expect(block).toBeGreaterThan(0.95)
+    const heat = szczyt('upal', 'laki')
+    expect(budynekPogoda(buildingType('blok'), 'laki', heat, true)).toBeGreaterThan(
+      budynekPogoda(buildingType('blok'), 'laki', heat, false)
+    )
+    expect(cenaPogoda('lody', 'laki', heat)).toBeGreaterThan(1.1)
+    expect(cenaPogoda('mlotek', 'laki', heat)).toBe(1)
+  })
+
+  it('panel budynku mówi prawdę: powody pomnożone przez siebie dają to, co płaci serwer', () => {
+    for (const land of LANDS)
+      for (const t of CHWILE.filter((_, i) => i % 40 === 0)) {
+        const shown = powody(['handel'], land, t).reduce((all, p) => all * p.ile, 1)
+        expect(Math.abs(shown - skutek('handel', land, t))).toBeLessThan(0.08)
+      }
+  })
+
+  it('burza gasi miejscowość czasem, najwyżej na minutę i nigdy bez burzy', () => {
+    let outages = 0
+    let storms = 0
+    let run = 0
+    let longest = 0
+    let stormy = false
+    for (let t = SPRING; t < SPRING + YEAR * 20; t += 5000) {
+      const storm = silaOf('burza', 'laki', t) > 0.5
+      if (storm && !stormy) storms++
+      stormy = storm
+      if (!bezPradu(7, 'laki', t)) {
+        run = 0
+        continue
+      }
+      expect(storm).toBe(true)
+      if (!run) outages++
+      longest = Math.max(longest, (run += 5))
+    }
+    expect(outages).toBeGreaterThan(storms * 0.25)
+    expect(outages).toBeLessThan(storms)
+    expect(longest).toBeLessThanOrEqual(65)
+  })
+})
+
+describe('pogoda w grze', () => {
+  it('czynsz idzie za pogodą, a po powrocie liczy się zwykły', () => {
+    const g = new TestGame()
+    const p = g.join('ala')
+    const home = g.world.towns.get(g.world.spawnTown!)!
+    const b = raise(g, p, 'namiot', home)
+    b.people = buildingType('namiot').housing ?? 1
+    const land = g.world.biome(b.x, b.y)
+    g.now = szczyt('zamiec', land)
+    g.run(0.2)
+    const usual = usualIncome(g.game, b)
+    expect(usual).toBeGreaterThan(0)
+    expect(incomeOf(g.game, b)).toBeLessThan(usual)
+  })
+
+  it('pikap odśnieża drogę, gmina płaci za pole tylko raz, a po kilku minutach zasypuje znowu', () => {
+    const g = new TestGame()
+    const p = g.join('ala')
+    const home = g.world.towns.get(g.world.spawnTown!)!
+    const land = g.world.biome(home.x, home.y)
+    g.now = szczyt('zaspy', land)
+    g.run(0.2)
+    let spot: {x: number; y: number} | null = null
+    for (let r = 0; r < 30 && !spot; r++)
+      for (let dx = -r; dx <= r && !spot; dx++)
+        for (let dy = -r; dy <= r && !spot; dy++)
+          if (g.world.road(home.x + dx, home.y + dy) && g.world.biome(home.x + dx, home.y + dy) === land)
+            spot = {x: home.x + dx, y: home.y + dy}
+    const pickup = AUTO_LIST.find(a => maPlug(a.body))!
+    const small = AUTO_LIST.find(a => !maPlug(a.body))!
+    const at = (type: string): Parameters<typeof plow>[2] => ({type, x: spot!.x + 0.5, y: spot!.y + 0.5}) as Parameters<typeof plow>[2]
+    plow(g.game, p, at(small.id))
+    expect(g.world.plowed.size).toBe(0)
+    const money = p.money
+    for (let i = 0; i < 5; i++) plow(g.game, p, at(pickup.id))
+    expect(g.world.plowed.has(tileKey(spot!.x, spot!.y))).toBe(true)
+    g.run(10)
+    expect(p.money - money).toBeLessThan(5)
+    expect(g.events('odsniezone').length).toBe(1)
+    g.now += 5 * 60_000
+    g.run(32)
+    expect(g.world.plowed.size).toBe(0)
+    expect(autoType(pickup.id).body).toMatch(/ciezarowka|pickup/)
+  })
+
+  it('megafon mówi o pogodzie rzadko', () => {
+    const g = new TestGame()
+    const p = g.join('ala')
+    const from = g.now
+    g.run(DAY_MS / 1000)
+    const said = g.sent.filter(s => s.event[0] === 'megafon' && s.to === `gracz:${p.id}`).length
+    expect(said).toBeLessThanOrEqual(Math.ceil((g.now - from) / (6 * 60_000)) + 1)
+  })
+
+  it('zegar i kalendarz mówią tylko o tym, co naprawdę czuć', () => {
+    for (const land of LANDS)
+      for (const t of CHWILE.filter((_, i) => i % 25 === 0))
+        for (const id of trwa(land, t)) {
+          expect(silaOf(id, land, t)).toBeGreaterThanOrEqual(WIDAC)
+          expect(zjawisko(id).cicho).toBeUndefined()
+        }
+    expect(auraAt('lodowiec' in BIOMES ? ('lodowiec' as BiomeId) : LANDS[0]!, SPRING).temp).toBeLessThan(10)
+  })
+})

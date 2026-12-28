@@ -169,8 +169,13 @@ export const fishOf = (id: FishId): FishSpec => FISH[id]
 export const waterOf = (kind: Terrain): WaterKind | null =>
   kind === Terrain.RIVER ? 'rzeka' : kind === Terrain.LAKE ? 'jezioro' : kind === Terrain.SEA || kind === Terrain.OCEAN ? 'morze' : null
 
-/** Woda na tyle blisko, żeby dorzucić; najbliższe pole albo null */
-export function waterNear(kind: (x: number, y: number) => Terrain, x: number, y: number): {x: number; y: number; water: WaterKind} | null {
+/** Woda na tyle blisko, żeby dorzucić; najbliższe pole albo null. Na deskach pomostu spławik by leżał, więc `covered` je omija. */
+export function waterNear(
+  kind: (x: number, y: number) => Terrain,
+  x: number,
+  y: number,
+  covered: (x: number, y: number) => boolean = () => false
+): {x: number; y: number; water: WaterKind} | null {
   let best: {x: number; y: number; water: WaterKind} | null = null
   let near = 2.4
   for (let tx = Math.floor(x) - 2; tx <= Math.floor(x) + 2; tx++) {
@@ -178,7 +183,7 @@ export function waterNear(kind: (x: number, y: number) => Terrain, x: number, y:
       const water = waterOf(kind(tx, ty))
       // Pod własnymi nogami przerębla się nie kuje
       const far = Math.hypot(tx + 0.5 - x, ty + 0.5 - y)
-      if (!water || far >= near || far < 0.75) continue
+      if (!water || far >= near || far < 0.75 || covered(tx, ty)) continue
       near = far
       best = {x: tx, y: ty, water}
     }

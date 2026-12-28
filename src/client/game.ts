@@ -18,6 +18,7 @@ import {pad} from './input/pad.ts'
 import {sendDrive, sendWalk} from './net.ts'
 import {party} from './party.ts'
 import {profile} from './profile.ts'
+import {reklama} from './reklamy.ts'
 import type {Crossings} from './render/crossings.ts'
 import {Diorama, type Frame} from './render/diorama.ts'
 import type {Floats} from './render/floats.ts'
@@ -187,7 +188,7 @@ export class Play {
     world.on('moved', (x, y) => this.#moved(x, y))
     world.on('effect', e => this.#effect(e))
     watch(
-      () => [ui.panel !== null || ui.chatOpen || ui.hud, ui.phase] as const,
+      () => [ui.panel !== null || ui.chatOpen || ui.hud || reklama.trwa, ui.phase] as const,
       ([open, phase]) => this.#controls.menu(open || phase === 'start'),
       {immediate: true}
     )
