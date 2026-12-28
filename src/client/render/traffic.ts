@@ -5,6 +5,7 @@ import {carMask, OFF_ROAD, roadType} from '../../shared/drogi.ts'
 import {kat, type Miejsce, naLinii, type Odcinek, type Plyta, rzut, type Swiatlo, toSkrzyzowanie, wchodzace} from '../../shared/pasy.ts'
 import {bridgeTakes} from '../../shared/rail.ts'
 import {ograniczenie} from '../../shared/jazda.ts'
+import type {PlytaWezla} from '../../shared/wezly.ts'
 import {hash} from '../../shared/random.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {aloft} from '../../shared/zwodzone.ts'
@@ -48,7 +49,7 @@ const ZAPAS = 0.5
 const PATIENCE = 24
 const SIREN_REACH = 7
 
-const V = {bus: 15, sub: 6, garbage: 16, siren: 17, police: 18, taxi: 14, tractor: 5, scooter: 7, ice: 20} as const
+export const V = {bus: 15, sub: 6, garbage: 16, siren: 17, police: 18, taxi: 14, tractor: 5, scooter: 7, ice: 20} as const
 
 /** Kto jeździ po mieście, a kto po wsi; powtórzenia to częstość */
 const CITY = [
@@ -275,14 +276,17 @@ const TRACK_SLAB = 0.07
 const YIELD = 14
 
 /** Szybciej auta z tła nie jeżdżą nigdzie, bo nikt by ich nie zobaczył */
-const NAJSZYBCIEJ = 3.4
+const NAJSZYBCIEJ = 5
+/** Tak daleko przed siebie musi patrzeć, kto chce zdążyć zahamować */
+const widzi = (v: number): number => 1 + (v * v) / (2 * BRAKE)
 /** Tempo przeciętnego kierowcy */
 const TEMPO = 1.25
 /** Ile w tym miejscu pojedzie auto: na alei i na węźle tyle, ile na znaku, a na zwykłej ulicy tyle, ile pozwalają bramy i psy */
 function predkosc(car: Car, x: number, y: number): number {
   const deck = car.z > 0.1 ? world.spis.na(x, y)[0]?.kind : undefined
   const kind = deck ?? (world.road(x, y) ? world.surface(x, y) : undefined)
-  const limit = kind === undefined ? OFF_ROAD.limit : ograniczenie(world, x, y, kind)
+  const naWezle = car.plyta.rodzaj === 'wezel' ? !(car.odc as PlytaWezla['pasy'][number]).trasa : null
+  const limit = kind === undefined ? OFF_ROAD.limit : ograniczenie(world, x, y, kind, naWezle)
   if (deck !== undefined || world.pasy(x, y)) {
     const most = Math.min(NAJSZYBCIEJ, limit) * (deck === undefined ? (world.bridge(x, y)?.type.speed ?? 1) : 1)
     return car.variant === V.siren ? NAJSZYBCIEJ : Math.min(most, (most * car.pace) / TEMPO)
@@ -363,7 +367,7 @@ export class Traffic {
   readonly #scene: Scene
   readonly #cars: Car[] = []
   /** Auta z tła, żeby gracz za kierownicą nie przenikał przez nie jak duch */
-  readonly cars: readonly Readonly<Pick<Car, 'px' | 'pz' | 'z' | 'angle' | 'v'>>[] = this.#cars
+  readonly cars: readonly Readonly<Pick<Car, 'px' | 'pz' | 'z' | 'v' | 'angle' | 'variant' | 'plyta' | 'odc' | 's'>>[] = this.#cars
   readonly #fleets: (Fleet | undefined)[] = []
   readonly #dots: Dots
   readonly #signals: Dots
@@ -580,7 +584,7 @@ export class Traffic {
     let last = car.plan.at(-1) ?? car.odc
     let long = car.odc.linia.long - car.s
     for (const o of car.plan) long += o.linia.long
-    while (long < 5 && car.plan.length < 9) {
+    while (long < 5 + car.v && car.plan.length < 12) {
       const ways = world.mapa.dalej(last).filter(o => passable(o, bus))
       if (!ways.length) return
       let next = ways[0]!
@@ -745,7 +749,8 @@ export class Traffic {
       if (other !== car && ahead > 0.05 && ahead < 2 && Math.abs(dz * c - dx * n) < 0.22 && Math.abs(other.z - car.z) < 0.3)
         licz(other, ahead)
     }
-    for (let i = 0; before < 3.4; i++) {
+    const daleko = Math.max(3.4, widzi(car.v))
+    for (let i = 0; before < daleko; i++) {
       for (const other of this.#lanes.get(o) ?? []) {
         if (other === car) continue
         const at = before + other.s
@@ -977,11 +982,12 @@ export class Traffic {
     const w = car.size.half + LUZ
     let [lo, hi, lewo, prawo, best] = [Infinity, -Infinity, Infinity, -Infinity, Infinity]
     let before = -car.s
-    for (let i = -1; before < 3.4 && this.#auta.length; i++) {
+    const daleko = Math.max(3.4, widzi(car.v))
+    for (let i = -1; before < daleko && this.#auta.length; i++) {
       const o = i < 0 ? car.odc : car.plan[i]
       if (!o) break
       for (const a of this.#auta) {
-        if (Math.abs(a.x - car.px) > 4 || Math.abs(a.y - car.pz) > 4) continue
+        if (Math.abs(a.x - car.px) > daleko + 1 || Math.abs(a.y - car.pz) > daleko + 1) continue
         const hit = rzut(o.linia, a.x, a.y, a.z, 0.4)
         if (!hit || Math.abs(hit.bok) > 0.9) continue
         naLinii(o.linia, hit.s, pose)
@@ -997,7 +1003,7 @@ export class Traffic {
         const side = dz * c - dx * n
         const [l, r] = [side + Math.min(size.front * q, size.back * q) - wszerz, side + Math.max(size.front * q, size.back * q) + wszerz]
         // Kto stoi obok pasa, nie przeszkadza, a kogo już minął zderzak, ten nie istnieje
-        if (l > w || r < -w || po < car.size.back - 0.04 || od > car.size.front + 2.6) continue
+        if (l > w || r < -w || po < car.size.back - 0.04 || od > car.size.front + daleko - 0.8) continue
         if (Math.abs(a.v) > 0.25) {
           if (od > 0) best = Math.min(best, od - car.size.front - 0.12)
           continue
@@ -1108,7 +1114,7 @@ export class Traffic {
     // Przed zakrętem zwalnia się zawczasu
     let ahead = long - car.s
     for (const o of car.plan) {
-      if (ahead > 1.6) break
+      if (ahead > 1.6 + (car.v * car.v) / (2 * BRAKE * 0.6)) break
       const v = zakret(o)
       if (v < top) top = Math.min(top, Math.sqrt(v * v + 2 * BRAKE * 0.6 * Math.max(0, ahead)))
       ahead += o.linia.long

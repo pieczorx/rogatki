@@ -13,7 +13,7 @@ Na początek najlepsza jest szutrówka: tańsza od kocich łbów, a i tak szybsz
 
 ## Jaką nawierzchnię wybrać?
 
-Ceny są za jedno pole, a ograniczenie takie, jak na znaku.
+Ceny są za jedno pole, a ograniczenie takie, jak na znaku poza miejscowością. Od białej tablicy z nazwą wolno najwyżej 50 km/h, choćby przez środek wsi biegła autostrada.
 
 | Nawierzchnia                                         | Za pole                       | Poziom                     | Ograniczenie              |
 | ---------------------------------------------------- | ----------------------------- | -------------------------- | ------------------------- |

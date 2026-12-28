@@ -2,7 +2,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {Scene} from 'three'
 import type {Frame} from '../src/client/render/diorama.ts'
 import {streetsLayer} from '../src/client/render/streets.ts'
-import {Traffic} from '../src/client/render/traffic.ts'
+import {Traffic, V} from '../src/client/render/traffic.ts'
 import {sizeOf} from '../src/client/render/auta/flota.ts'
 import {type ParkedAuto, world} from '../src/client/world.ts'
 import {naPeronie} from '../src/server/sim/tramwaje.ts'
@@ -14,7 +14,7 @@ import {headTile, posesBehind} from '../src/shared/motion.ts'
 import {PRZEKROJE} from '../src/shared/pasy.ts'
 import {ukladAt, zeSwiatlami} from '../src/shared/pierwszenstwo.ts'
 import {sequence} from '../src/shared/random.ts'
-import {szkicNaMapie, typWezla, WEZLY} from '../src/shared/wezly.ts'
+import {type PlytaWezla, szkicNaMapie, typWezla, WEZLY} from '../src/shared/wezly.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {TestGame} from './pomoc.ts'
 
@@ -266,6 +266,35 @@ it('w miejscowości auta jadą aleją do pięćdziesiątki, a poza nią szybciej
   expect(wies[wies.length >> 1]).toBeGreaterThan(38)
   expect(pole.at(-1)).toBeGreaterThan(51)
 })
+
+it.each(['koniczyna', 'spaghetti'])(
+  '%s: łącznicą auta jadą do sześćdziesiątki, a na wprost szybciej',
+  type => {
+    const random = sequence(5)
+    vi.spyOn(Math, 'random').mockImplementation(() => random())
+    const ruch = wezel(type)
+    const frame = {dt: 0.05, now: 0, time: 0, x: X + 22, y: TOR, grow: 1, riding: null, stage: {high: true}} as Frame
+    const [lacznica, wprost]: [number[], number[]] = [[], []]
+    for (let i = 0; i < 20 * 120; i++) {
+      frame.now += 50
+      frame.time += 50
+      ruch.update(frame)
+      // Radiowóz na sygnale nie czyta znaków, a na początku łącznicy jeszcze się hamuje
+      if (i > 200 && i % 10 === 0)
+        for (const c of ruch.cars)
+          if (c.plyta.rodzaj === 'wezel' && c.variant !== V.siren) {
+            const {trasa} = c.odc as PlytaWezla['pasy'][number]
+            if (trasa) wprost.push((c.v * 110) / 7)
+            else if (c.s > 1.5) lacznica.push((c.v * 110) / 7)
+          }
+    }
+    expect(lacznica.length).toBeGreaterThan(30)
+    expect(Math.max(...lacznica)).toBeLessThanOrEqual(60.01)
+    expect(Math.max(...wprost)).toBeGreaterThan(65)
+    expect(Math.max(...wprost)).toBeLessThanOrEqual(110)
+  },
+  60_000
+)
 
 /** Obrys auta: środek, kąt, przód, tył i pół szerokości */
 type Obrys = readonly [x: number, y: number, angle: number, front: number, back: number, half: number]

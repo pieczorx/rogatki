@@ -62,16 +62,33 @@ function skyAt(view: DriveView, x: number, y: number, surface: number | null): J
   return jazdaPo(view.biome(x, y), view.now, surface === null ? 2 : GRUNTOWE.has(surface) ? 1 : 0, odsniezone(view, x, y))
 }
 
-/** Pięćdziesiąt na liczniku, na którym 7 pól na sekundę to 110 */
-export const W_MIEJSCOWOSCI = (50 * 7) / 110
-/** Ile tu wolno: od tablicy z nazwą miejscowości pięćdziesiąt, choćby droga była nowa i równa */
-export const ograniczenie = (view: Pick<DriveView, 'townAt'>, x: number, y: number, surface: number): number =>
-  view.townAt?.(x, y) ? Math.min(W_MIEJSCOWOSCI, roadType(surface).limit) : roadType(surface).limit
+/** Na liczniku 7 pól na sekundę to 110 */
+const zLicznika = (kmh: number): number => (kmh * 7) / 110
+export const W_MIEJSCOWOSCI = zLicznika(50)
+const NA_LACZNICY = zLicznika(60)
+const NA_WEZLE = zLicznika(110)
+/**
+ * Ile tu wolno: od tablicy z nazwą miejscowości pięćdziesiąt, choćby droga była nowa i równa. `lacznica` mówi, czy na węźle
+ * jedzie się łącznicą, czy na wprost; poza węzłem null.
+ */
+export const ograniczenie = (
+  view: Pick<DriveView, 'townAt'>,
+  x: number,
+  y: number,
+  surface: number,
+  lacznica: boolean | null = null
+): number =>
+  Math.min(
+    roadType(surface).limit,
+    view.townAt?.(x, y) ? W_MIEJSCOWOSCI : Infinity,
+    lacznica === null ? Infinity : lacznica ? NA_LACZNICY : NA_WEZLE
+  )
 
 export function paceAt(view: DriveView, px: number, py: number, z = 0): Pace {
   const [x, y] = [Math.floor(px), Math.floor(py)]
   const deck = z > 0.03 ? view.spis?.na(x, y)[0] : undefined
-  if (deck) return {road: true, limit: ograniczenie(view, x, y, deck.kind), grip: roadType(deck.kind).grip}
+  const lacznica = view.spis?.lacznica(px, py, z) ?? null
+  if (deck) return {road: true, limit: ograniczenie(view, x, y, deck.kind, lacznica), grip: roadType(deck.kind).grip}
   const bridge = bridgeOn(view, px, py)
   const road = view.road(x, y) !== 0
   if (!road && !bridge) {
@@ -81,7 +98,7 @@ export function paceAt(view: DriveView, px: number, py: number, z = 0): Pace {
   const surface = road ? view.surface(x, y) : FIELD_ROAD
   return {
     road: true,
-    limit: ograniczenie(view, x, y, surface),
+    limit: ograniczenie(view, x, y, surface, lacznica),
     grip: roadType(surface).grip,
     slow: bridge?.speed ?? 1,
     sky: skyAt(view, x, y, surface)
@@ -210,10 +227,22 @@ export function roll(r: Rig, p: Pedals, type: AutoType, view: DriveView, dt: num
   r.side *= Math.exp(-dt * (p.hand ? 2.2 : pace.road ? 13 : 7) * hold ** 1.6)
 
   const [fx, fy] = [Math.cos(r.angle), Math.sin(r.angle)]
-  const dx = (fx * r.v - fy * r.side) * dt
-  const dy = (fy * r.v + fx * r.side) * dt
+  let dx = (fx * r.v - fy * r.side) * dt
+  let dy = (fy * r.v + fx * r.side) * dt
   const out: Rolled = {moved: 0, hit: 0, water: false, skid: Math.abs(r.side) > 0.9 || (p.brake > 0.8 && r.v > 5)}
   const [x, y] = [r.x, r.y]
+  const mur = view.spis?.barierka(x, y, x + dx, y + dy, z, !!view.townAt?.(Math.floor(x), Math.floor(y)))
+  if (mur) {
+    // Barierka jest po to, żeby po niej jechać dalej: auto szoruje bokiem, a maska sama ustawia się wzdłuż
+    const wzdluz = Math.cos(mur.angle - r.angle) < 0 ? mur.angle + Math.PI : mur.angle
+    const skos = Math.sin(wzdluz - r.angle)
+    ;[dx, dy] = [mur.x - x, mur.y - y]
+    out.hit = Math.abs(r.v * skos) > 1 ? Math.abs(r.v * skos) : 0
+    out.skid = true
+    r.angle += skos * Math.min(1, dt * 7)
+    r.v *= Math.max(0, 1 - (0.5 + 5 * Math.abs(skos)) * dt)
+    r.side *= 0.5
+  }
   // Z brzegu wjeżdża się do wody samemu, ale z mostu nie, bo ma balustradę
   const rails = z < 0.03 && isWater(view.kind(Math.floor(x), Math.floor(y)))
   // Ktoś mógł postawić dom na aucie: wtedy wolno wyjechać w każdą stronę

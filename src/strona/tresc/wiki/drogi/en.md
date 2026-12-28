@@ -13,7 +13,7 @@ Start with gravel: it's cheaper than cobbles and quicker too. A road only does t
 
 ## Which surface should I pick?
 
-Prices are per tile. The limit is what the sign says.
+Prices are per tile. The limit is what the sign says outside towns. Past the white board with a place name it's 50 km/h at most, even if somebody ran a motorway through the middle of the village.
 
 | Surface                                              | Per tile                      | Level                      | Limit                     |
 | ---------------------------------------------------- | ----------------------------- | -------------------------- | ------------------------- |

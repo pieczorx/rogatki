@@ -1126,7 +1126,7 @@ export const WEZLY: readonly TypWezla[] = [
     w: 9,
     h: 9,
     roads: ASFALTOWE,
-    extra: 15_000,
+    extra: 18_000,
     rysuj: magiczne
   },
   {
@@ -1508,17 +1508,14 @@ function pasyPola(s: Szkic, x: number, y: number): readonly PasSzkicu[] {
     for (const k of s.pasy)
       for (let i = 0, n = Math.ceil(k.linia.long / 0.2); i <= n; i++) {
         const q = punkt(k.linia, (k.linia.long * i) / n)
-        for (const [dx, dy] of [
-          [-0.6, -0.6],
-          [0.6, -0.6],
-          [-0.6, 0.6],
-          [0.6, 0.6]
-        ] as const) {
-          const key = Math.floor(q.y + dy) * 64 + Math.floor(q.x + dx)
-          const list = map.get(key)
-          if (!list) map.set(key, [k])
-          else if (list.at(-1) !== k) list.push(k)
-        }
+        // Razem ze środkiem: pas biegnący dokładnie środkiem pola nie dotyka rogami jego samego, tylko sąsiadów
+        for (const dx of [-0.6, 0, 0.6])
+          for (const dy of [-0.6, 0, 0.6]) {
+            const key = Math.floor(q.y + dy) * 64 + Math.floor(q.x + dx)
+            const list = map.get(key)
+            if (!list) map.set(key, [k])
+            else if (list.at(-1) !== k) list.push(k)
+          }
       }
   }
   return map.get(y * 64 + x) ?? BEZ_PASOW
@@ -1550,6 +1547,16 @@ const ZADNE: readonly PlytaWezla[] = []
 /** Od osi pasa do barierki: na łącznicy i dodatek na pobocze szybkiej drogi */
 export const SZEROKO = 0.25
 export const POBOCZE = 0.09
+/** Odległość do barierki przy najbliższym pasie: `brzeg` to miejsce barierki, a `bok` punktu, oba od osi pasa */
+interface Luz {
+  luz: number
+  linia: Linia
+  s: number
+  bok: number
+  brzeg: number
+}
+/** Od środka auta do boku, którym ociera się o barierkę */
+const POL_AUTA = 0.12
 /** Najwyższy stopień, na jaki da się wejść jednym krokiem; różnica pięter jest dużo większa */
 const PROG = 0.12
 
@@ -1714,6 +1721,63 @@ export class SpisWezlow {
   krok(x0: number, y0: number, z0: number, x: number, y: number, prog?: number, zapas?: number): number | null {
     if (!z0 && !this.na(Math.floor(x), Math.floor(y)).length) return 0
     return this.stopy(x, y, this.poziom(x0, y0, z0), prog, zapas)
+  }
+
+  /** Czy pod kołami jest łącznica albo rondo, czy droga, która idzie przez węzeł na wprost; null poza węzłem */
+  lacznica(px: number, py: number, z: number): boolean | null {
+    let near = SZEROKO + POBOCZE
+    let out: boolean | null = null
+    for (const w of this.na(Math.floor(px), Math.floor(py)))
+      for (const k of pasyPola(szkicNaMapie(w), Math.floor(px) - w.x, Math.floor(py) - w.y)) {
+        const hit = rzut(k.linia, px - w.x, py - w.y, z, 0.3)
+        // Tam, gdzie łącznica dopiero się odrywa, obowiązuje jeszcze znak z głównej drogi
+        const far = hit ? Math.abs(hit.bok) - (k.trasa ? 0.08 : 0) : Infinity
+        if (far < near) [near, out] = [far, !k.trasa]
+      }
+    return out
+  }
+
+  /** Ile jest od punktu do najbliższej barierki: dodatnie na jezdni, ujemne za nią. null, gdy barierki tu nie ma. */
+  #luz(px: number, py: number, z: number, miasto: boolean): Luz | null {
+    let best: Luz | null = null
+    for (const w of this.na(Math.floor(px), Math.floor(py))) {
+      const type = typWezla(w.type)!
+      if (type.grupa === 'rondo') continue
+      const szkic = szkicNaMapie(w)
+      const {pasy} = this.plyta(w)
+      // W mieście wzdłuż zwykłej ulicy jest chodnik, więc barierki stoją dopiero na wysokości
+      const naZiemi = type.grupa === 'estakada' || !miasto || SZYBKIE.some(key => key === roadType(w.kind).key)
+      if (z < 0.05 && szkic.kola.some(k => k.z < 0.05 && Math.hypot(px - w.x - k.x, py - w.y - k.y) < k.r - SZEROKO + 0.1)) return null
+      for (const k of pasyPola(szkic, Math.floor(px) - w.x, Math.floor(py) - w.y)) {
+        const {linia} = pasy[szkic.pasy.indexOf(k)]!
+        const hit = rzut(linia, px, py, z, 0.3)
+        if (!hit) continue
+        const brzeg = SZEROKO + 0.005 + (k.trasa ? POBOCZE : 0)
+        const luz = brzeg - Math.abs(hit.bok)
+        if (k.krzyz && luz > -0.2) return null
+        if ((z < 0.05 && !naZiemi) || (best && best.luz >= luz)) continue
+        best = {luz, linia, ...hit, brzeg}
+      }
+    }
+    return best
+  }
+
+  /**
+   * Auto jedzie z (x0, y0) na (x, y) i ociera się o barierkę węzła: gdzie się o nią opiera i pod jakim kątem ona biegnie.
+   * null, gdy żadnej nie dotyka.
+   */
+  barierka(x0: number, y0: number, x: number, y: number, z: number, miasto: boolean): {x: number; y: number; angle: number} | null {
+    if (!z && !this.na(Math.floor(x), Math.floor(y)).length) return null
+    const tam = this.#luz(x, y, z, miasto)
+    if (!tam || Math.abs(tam.luz) >= POL_AUTA + 0.2) return null
+    const tu = this.#luz(x0, y0, z, miasto)?.luz ?? tam.luz
+    const side = tu < 0 ? -1 : 1
+    // Kto już się o nią ociera, tego powoli od niej odsuwa, zamiast trzymać w środku
+    const chce = Math.min(POL_AUTA, tu * side + 0.02)
+    if (tam.luz * side >= chce) return null
+    const q = naLinii(tam.linia, tam.s, {x: 0, y: 0, z: 0, angle: 0})
+    const bok = (Math.sign(tam.bok) || 1) * (tam.brzeg - side * chce)
+    return {x: q.x - Math.sin(q.angle) * bok, y: q.y + Math.cos(q.angle) * bok, angle: q.angle}
   }
 
   /**

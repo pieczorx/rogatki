@@ -560,14 +560,6 @@ function openRoad(t: Tile): void {
       }
     }
   }
-  // Tablica miejscowości tam, gdzie zaczyna się miasto
-  for (const d of dirsOf(mask)) {
-    const town = world.townAt(x + DX[d], y + DY[d])
-    if (!town || !straight(mask)) continue
-    const r = turn(d, 2)
-    put(t, U.townSign(town.name), DX[r] * 0.62, DY[r] * 0.62, -DX[d], -DY[d], 0)
-    t.posts.push(x + 0.5 + DX[r] * 0.62, y + 0.5 + DY[r] * 0.62, 0.25)
-  }
 }
 
 /** Droga, która kończy się na brzegu: z polnej robi się bród, a na lepszej stoi zapora */

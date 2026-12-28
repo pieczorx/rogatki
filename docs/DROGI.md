@@ -61,6 +61,7 @@ Węzeł to obiekt `Wezel` (typ, róg, obrót, długość, przekrój, nawierzchni
 - Kto stoi na estakadzie, ma `z` (gracz i auto). Brak `z` znaczy ziemię, więc stare zapisy działają bez zmian.
 - Kto stawia coś wysokiego, pyta o `spis.nad`. Pociąg pod drutem potrzebuje `NAD_TOREM`, auto `PRZESWIT`, a statek mierzy maszt w `clearance` (`shared/zegluga.ts`).
 - Most i estakada nie stają jedno nad drugim.
+- Barierkę widać na łącznicy i zatrzymuje ona auto gracza: `spis.barierka(...)` mówi `roll` z `jazda.ts`, gdzie auto się o nią opiera i pod jakim kątem ona biegnie. Barierek nie ma na rondach, na skrzyżowaniach pasów (`krzyz`) ani na ziemi przy zwykłej ulicy w mieście, i tak samo rysuje je `render/wezly.ts`. Zmieniasz jedno, zmień drugie.
 - Nowy węzeł: dopisz go do `WEZLY`. `tests/wezly.test.ts` sam sprawdzi, że z każdego wjazdu da się dojechać do każdego wyjazdu.
 
 ## Pod prąd
@@ -69,7 +70,8 @@ Węzeł to obiekt `Wezel` (typ, róg, obrót, długość, przekrój, nawierzchni
 
 ## Prędkość i ruch z tła
 
-- Ile wolno, mówi `ograniczenie(świat, x, y, nawierzchnia)` z `jazda.ts`. W granicach miejscowości jest to 50 km/h (`W_MIEJSCOWOSCI`) na każdej drodze, także na ekspresowej i na autostradzie. Z tej liczby korzystają znak na pulpicie, policja, kurierzy i auta z tła.
-- Na liczniku 7 pól na sekundę to 110 km/h. Auta z tła na drodze z przekrojem jadą blisko ograniczenia, a na zwykłej ulicy wolniej.
+- Ile wolno, mówi `ograniczenie(świat, x, y, nawierzchnia)` z `jazda.ts`. W granicach miejscowości jest to 50 km/h (`W_MIEJSCOWOSCI`) na każdej drodze, także na ekspresowej i na autostradzie. Na węźle jest to 110 na jezdni głównej i estakadzie (`NA_WEZLE`) oraz 60 na łącznicy (`NA_LACZNICY`), o ile sama nawierzchnia nie każe wolniej; które z nich, mówi `spis.lacznica`. Z tej liczby korzystają znak na pulpicie, policja, kurierzy i auta z tła.
+- Na liczniku 7 pól na sekundę to 110 km/h. Auta z tła na drodze z przekrojem jadą blisko ograniczenia, ale najwyżej 5 pól na sekundę (`NAJSZYBCIEJ`, 79 km/h), a na zwykłej ulicy wolniej. Im szybciej auto jedzie, tym dalej patrzy (`widzi`).
 - Auto gracza stojące na jezdni jest przeszkodą (`#przeszkoda` w `render/traffic.ts`). Omija się je w swoim pasie albo sąsiednim, gdy jest pusty, a gdy nie jest, czeka się za nim. Na skrzyżowaniu, zakręcie i torach nikt nie omija.
+- Na wjeździe do miejscowości stoi jedna tablica (`tablice` w `render/signs.ts`): biała przy drodze, a zielona tylko tam, gdzie granicę przecina tor albo ścieżka z dala od drogi.
 - Pasy, które się schodzą albo rozchodzą pod ostrym kątem, długo leżą tuż obok siebie. `razem(a, b)` mówi, jak długo auta na nich by się otarły.

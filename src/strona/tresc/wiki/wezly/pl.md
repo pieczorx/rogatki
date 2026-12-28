@@ -53,7 +53,7 @@ Na alei, rondzie i zjeździe kierunki są rozdzielone, więc kilka sekund jazdy 
 
 Estakada ma od {estakada-od} do {estakada-do} pól i przechodzi nad drogą, rzeką oraz torem. Najkrótsza kosztuje {cena:wezly/estakada}. Tor musi iść pod jej środkiem, inaczej pociąg zahaczy dachem. To najdroższy, ale i najpewniejszy sposób na [przejazd](@wiki/przejazdy) bez czekania.
 
-Węzły buduje się na ekspresówce i autostradzie:
+Węzły buduje się na ekspresówce i autostradzie, a {nazwa:wezly/swindon} także na zwykłym asfalcie. Na jezdni głównej i na estakadzie wolno jechać 110 km/h, na łącznicy 60, a barierki naprawdę trzymają:
 
 | Węzeł                   | Cena na ekspresówce    | Poziom                   |
 | ----------------------- | ---------------------- | ------------------------ |
@@ -63,12 +63,12 @@ Węzły buduje się na ekspresówce i autostradzie:
 | {nazwa:wezly/turbina}   | {cena:wezly/turbina}   | {poziom:wezly/turbina}   |
 | {nazwa:wezly/spaghetti} | {cena:wezly/spaghetti} | {poziom:wezly/spaghetti} |
 
-Trąbka łączy trzy drogi, koniczyna cztery. Spaghetti łączy wszystko ze wszystkim i nikt, kto w nie wjechał, nie potrafi tego potwierdzić.
+{nazwa:wezly/diament} jest z nich wszystkich najtańszy i stąd ma nazwę. Trąbka łączy trzy drogi, koniczyna cztery. Spaghetti łączy wszystko ze wszystkim i nikt, kto w nie wjechał, nie potrafi tego potwierdzić.
 
 ## Dlaczego nie da się tu postawić ronda?
 
-Najczęściej z jednego z tych powodów: teren jest krzywy, coś już tu stoi, na ziemi leży tor albo czyjaś droga nie trafia w żaden wjazd. Wtedy przesuń je o pole albo obróć klawiszem R.
+Najczęściej z jednego z tych powodów: teren jest krzywy, coś już tu stoi, na ziemi leży tor albo czyjaś droga nie trafia w żaden wjazd. Gra powie wtedy, o ile pól i w którą stronę je przesunąć albo jak obrócić klawiszem R. Szeroką aleję możesz doprowadzić nawet do zwykłego ronda, bo przed wjazdem zwęzi się sama.
 
-> Pomyłka? Zanim odłożysz narzędzie, naciśnij Z. Wraca cała kwota i stara droga. Przy późniejszym burzeniu wraca już tylko {odkup}%.
+> Pomyłka? Zanim odłożysz narzędzie, naciśnij Z. Wraca cała cena budowy i stara droga, a ziemia kupiona przy okazji zostaje twoja. Przy późniejszym burzeniu wraca już tylko {odkup}%.
 
 Samą nawierzchnię, ceny za pole i ograniczenia opisuje poradnik o [drogach](@wiki/drogi).

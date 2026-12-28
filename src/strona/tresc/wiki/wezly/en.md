@@ -53,7 +53,7 @@ Avenues, roundabouts and slip roads keep the two directions apart, so a few seco
 
 A flyover is {estakada-od} to {estakada-do} tiles long and passes over roads, rivers and railways. The shortest costs {cena:wezly/estakada}. Rails have to run under the middle of it, or the train loses its roof. It's the dearest way to get rid of a [level crossing](@wiki/przejazdy), and the surest.
 
-Junctions are for expressways and motorways:
+Junctions are for expressways and motorways, though {nazwa:wezly/swindon} will settle for plain tarmac. The limit is 110 km/h on the main road and on flyovers, 60 on slip roads, and the crash barriers really do hold:
 
 | Junction                | Price on an expressway | Level                    |
 | ----------------------- | ---------------------- | ------------------------ |
@@ -63,12 +63,12 @@ Junctions are for expressways and motorways:
 | {nazwa:wezly/turbina}   | {cena:wezly/turbina}   | {poziom:wezly/turbina}   |
 | {nazwa:wezly/spaghetti} | {cena:wezly/spaghetti} | {poziom:wezly/spaghetti} |
 
-A trumpet joins three roads, a cloverleaf four. Spaghetti joins everything to everything, though nobody who has driven into it has been able to confirm this.
+The {nazwa:wezly/diament} is the cheapest of the lot, hence the name. A trumpet joins three roads, a cloverleaf four. Spaghetti joins everything to everything, though nobody who has driven into it has been able to confirm this.
 
 ## Why can't I put a roundabout here?
 
-It's nearly always one of four things: the ground isn't flat, something is standing there, there's track on the ground, or somebody's road doesn't line up with any entrance. Move it a tile, or turn it with R.
+It's nearly always one of four things: the ground isn't flat, something is standing there, there's track on the ground, or somebody's road doesn't line up with any entrance. The game then tells you how far to move it and which way, or how to turn it with R. A wide avenue can run into even an ordinary roundabout, because it narrows by itself just before the entrance.
 
-> Made a mistake? Press Z before you put the tool away. You get all your money and the old road back. If you knock it down later, it's only {odkup}%.
+> Made a mistake? Press Z before you put the tool away. You get the whole building price and the old road back, and any land you bought along the way stays yours. If you knock it down later, it's only {odkup}%.
 
 For the surfaces themselves, prices per tile and speed limits, see [roads](@wiki/drogi).

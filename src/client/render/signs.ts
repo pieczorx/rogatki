@@ -1,5 +1,6 @@
 import {BoxGeometry, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, Quaternion, type Scene, type Sprite, Vector3} from 'three'
 import {PLOT} from '../../shared/balance.ts'
+import {roadType} from '../../shared/drogi.ts'
 import {countDirs, type Dir, dirsOf, DX, DY, hasDir, isDiagonal, opposite, SIDES, tileKey, tileOf} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {naWysepce} from '../../shared/pierwszenstwo.ts'
@@ -13,6 +14,7 @@ import {env} from './env.ts'
 import {Shape, SIEC, WORLD} from './kit.ts'
 import {label, setLabel, sizeLabel} from './labels.ts'
 import {lamps} from './lamps.ts'
+import {townSign} from './models/miasto/ulica.ts'
 import {write} from './models/napisy.ts'
 import {DACHY} from './models/przystanki-tram.ts'
 import {type Dial, nameBoards, stationModel, stationShape} from './models/stations.ts'
@@ -34,17 +36,21 @@ interface Station {
 
 interface Town {
   sprite: Sprite
-  /** Tablice przy każdej drodze, która przecina granicę; wszystkie mają jedną geometrię */
+  /** Tablice przy każdej drodze, która przecina granicę; białe mają jedną geometrię, a zielone drugą */
   gates: Mesh[]
   key: string
   checked: number
 }
 
-interface Entry {
+export interface Entry {
   x: number
   y: number
   /** Kierunek na zewnątrz miejscowości */
   d: Dir
+  /** Stoi po prawej ręce wjeżdżających (1) albo wyjeżdżających (-1) */
+  strona: 1 | -1
+  /** Przy drodze biała, przy torze i ścieżce zielona */
+  droga: boolean
 }
 
 /** Tylu wjazdów wystarczy nawet metropolii */
@@ -62,7 +68,7 @@ function hourNow(): number {
   return night.value > 0.5 ? (21 + way * 8) % 24 : 5 + way * 16
 }
 
-/** Zielona tablica przy wjeździe do miasta, jak przy prawdziwej drodze */
+/** Zielona tablica dla tych, którzy wchodzą do miejscowości ścieżką albo wjeżdżają pociągiem */
 function gateShape(name: string, color: string): Shape {
   const s = new Shape().look({season: 'odsniezany'})
   for (const x of [-0.2, 0.2]) stick(s, [x, 0, 0], [x, 0.6, 0], 0.013, C.steel)
@@ -269,37 +275,39 @@ export class Signs {
 
   #dropGates(t: Town): void {
     for (const mesh of t.gates) this.#scene.remove(mesh)
-    t.gates[0]?.geometry.dispose()
+    for (const geometry of new Set(t.gates.map(m => m.geometry))) geometry.dispose()
     t.gates = []
     t.key = ''
   }
 
-  /** Stawia tablice z nazwą przy drogach, dokładnie tam, gdzie biegnie granica */
+  /** Stawia tablice z nazwą dokładnie tam, gdzie biegnie granica: jedną na każdy wjazd */
   #putGates(made: Town, t: TownInfo, color: string): void {
-    const found = crossings(t)
+    const found = tablice(t)
     // Wieś, której droga kończy się przed granicą, dostaje tablicę na jej końcu
     const lone = found.length ? null : entry(t)
     const spots = lone ? [lone] : found
-    const key = `${spots.map(s => `${s.x},${s.y},${s.d}`).join(' ')}|${t.name}|${color}`
+    const key = `${spots.map(s => `${s.x},${s.y},${s.d},${s.strona},${s.droga}`).join(' ')}|${t.name}|${color}`
     if (made.key === key) return
     this.#dropGates(made)
     stoi.delete(`tablice${t.id}`)
     made.key = key
     if (!spots.length) return
-    const geometry = gateShape(t.name, color).build()
+    const biala = spots.some(s => s.droga) ? townSign(t.name).build() : null
+    const zielona = spots.every(s => s.droga) ? null : gateShape(t.name, color).build()
     const boards: number[] = []
     stoi.set(`tablice${t.id}`, boards)
     for (const spot of spots) {
-      const mesh = new Mesh(geometry, WORLD)
+      const mesh = new Mesh((spot.droga ? biala : zielona)!, WORLD)
       mesh.castShadow = mesh.receiveShadow = true
-      // Na prawym poboczu dla wjeżdżających, licem do nich
+      // Zawsze licem do wjeżdżających, a wyjeżdżający widzą tył, na którym nazwa jest przekreślona
       const [ux, uy] = [DX[spot.d], DY[spot.d]]
-      const [x, z] = [spot.x + 0.5 + uy * 0.86, spot.y + 0.5 - ux * 0.86]
+      const bok = (spot.droga ? 0.66 : 0.86) * spot.strona
+      const [x, z] = [spot.x + 0.5 + uy * bok, spot.y + 0.5 - ux * bok]
       mesh.position.set(x, world.ground(x, z) - 0.01, z)
       mesh.rotation.y = Math.atan2(ux, uy)
       this.#scene.add(mesh)
       made.gates.push(mesh)
-      boards.push(x, z, 0.32)
+      boards.push(x, z, spot.droga ? 0.25 : 0.32)
     }
   }
 }
@@ -313,9 +321,15 @@ function built(x: number, y: number): boolean {
   return false
 }
 
-/** Każde miejsce, w którym droga przecina granicę. Na styku dwóch miejscowości swoją tablicę stawia i jedna, i druga. */
-function crossings(t: TownInfo): Entry[] {
-  const out: Entry[] = []
+/** Tor i ścieżka dostają własną tablicę tylko tam, gdzie z daleka nie widać tej przy drodze */
+const DALEKO_OD_DROGI = 5
+
+/** Każde miejsce, w którym coś przecina granicę. Na styku dwóch miejscowości swoją tablicę stawia i jedna, i druga. */
+export function tablice(t: TownInfo): Entry[] {
+  const drogi: Entry[] = []
+  const inne: Entry[] = []
+  const wolne = (x: number, y: number): boolean =>
+    isBuildable(world.kind(x, y)) && !world.road(x, y) && !world.rail(x, y) && !world.tram(x, y) && !world.blocked(x, y)
   for (const [plot, town] of world.plots) {
     if (town !== t.id) continue
     const p = tileOf(plot)
@@ -324,15 +338,22 @@ function crossings(t: TownInfo): Entry[] {
       for (let i = 0; i < PLOT; i++) {
         const x = p.x * PLOT + (DX[d] ? (DX[d] > 0 ? PLOT - 1 : 0) : i)
         const y = p.y * PLOT + (DY[d] ? (DY[d] > 0 ? PLOT - 1 : 0) : i)
-        if (!hasDir(world.road(x, y), d)) continue
-        const [sx, sy] = [x + DY[d], y - DX[d]]
-        if (!isBuildable(world.kind(sx, sy)) || world.road(sx, sy) || world.rail(sx, sy) || world.tram(sx, sy) || world.blocked(sx, sy))
-          continue
-        out.push({x, y, d})
+        const jezdnia = hasDir(world.road(x, y), d)
+        if (!jezdnia && !hasDir(world.rail(x, y), d) && !hasDir(world.tram(x, y), d)) continue
+        const droga = jezdnia && !roadType(world.surface(x, y)).foot
+        const [prawa, lewa] = [wolne(x + DY[d], y - DX[d]), wolne(x - DY[d], y + DX[d])]
+        const list = droga ? drogi : inne
+        if (prawa) list.push({x, y, d, strona: 1, droga})
+        // Po lewej staje dopiero, gdy po prawej coś przeszkadza, a nie gdy biegnie tam druga jezdnia tej samej alei
+        else if (lewa && !world.road(x + DY[d], y - DX[d])) list.push({x, y, d, strona: -1, droga})
       }
     }
   }
-  return out.sort((a, b) => Math.hypot(a.x - t.x, a.y - t.y) - Math.hypot(b.x - t.x, b.y - t.y)).slice(0, MOST_GATES)
+  const osobne = inne.filter(
+    (q, i) =>
+      ![...drogi, ...inne.slice(0, i)].some(o => o.d === q.d && Math.max(Math.abs(o.x - q.x), Math.abs(o.y - q.y)) < DALEKO_OD_DROGI)
+  )
+  return [...drogi, ...osobne].sort((a, b) => Math.hypot(a.x - t.x, a.y - t.y) - Math.hypot(b.x - t.x, b.y - t.y)).slice(0, MOST_GATES)
 }
 
 /** Najbliższe centrum miejsce, w którym droga wychodzi z miasta w pole; `d` prowadzi na zewnątrz */
@@ -351,7 +372,7 @@ function entry(t: TownInfo): Entry | null {
       const [sx, sy] = [x + DY[d], y - DX[d]]
       if (!isBuildable(world.kind(sx, sy)) || world.road(sx, sy) || world.rail(sx, sy)) continue
       near = far
-      best = {x, y, d}
+      best = {x, y, d, strona: 1, droga: !roadType(world.surface(x, y)).foot}
     }
   return best
 }
