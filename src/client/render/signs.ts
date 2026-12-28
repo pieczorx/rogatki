@@ -97,6 +97,10 @@ export class Signs {
         if (keys.has(tileKey(s.x, s.y)) || (s.layer === 'tram' && SIDES.some(d => keys.has(tileKey(s.x + DX[d], s.y + DY[d]))))) this.#put(s)
       for (const t of this.#towns.values()) t.checked = 0
     })
+    world.on('renamed', ({id}) => {
+      const made = this.#towns.get(id)
+      if (made) made.checked = 0
+    })
   }
 
   #remove(id: number): void {

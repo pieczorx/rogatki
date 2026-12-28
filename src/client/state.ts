@@ -2,6 +2,7 @@ import {reactive} from 'vue'
 import type {BiomeId} from '../shared/biomy.ts'
 import type {Carry} from '../shared/catalog/mosty.ts'
 import type {Goods} from '../shared/catalog/types.ts'
+import type {Produkt} from '../shared/ceny.ts'
 import type {Dir} from '../shared/geo.ts'
 import {msg, type Msg, say} from '../shared/i18n/tlumacz.ts'
 import type {Action, ActionResult, Crime, Effect, Me, PhoneState, Sms, Toast} from '../shared/protocol.ts'
@@ -22,7 +23,8 @@ export type Panel =
   | {kind: 'sklep'; station: number}
   | {kind: 'pociag'; id: number}
   | {kind: 'pociagi'}
-  | {kind: 'miasto'; id: number}
+  /** `pisz`: od razu z polem na nową nazwę */
+  | {kind: 'miasto'; id: number; pisz?: boolean}
   | {kind: 'przejazd'; x: number; y: number}
   | {kind: 'budynki'}
   | {kind: 'zaloz'; x: number; y: number}
@@ -47,11 +49,12 @@ export type Panel =
   /** `with` otwiera od razu rozmowę ze znajomym */
   | {kind: 'telefon'; with?: number}
   | {kind: 'plecak'}
+  | {kind: 'kompas'}
   /** Półka z lampami, ławkami i tabliczkami, a `ozdoba` to jedna postawiona */
   | {kind: 'ozdoby'}
   | {kind: 'ozdoba'; id: number}
   /** Baner z własną grafiką */
-  | {kind: 'baner'; id: number}
+  | {kind: 'baner'; id: number; type?: string}
   /** Statki na sprzedaż: `id` to budynek stoczni */
   | {kind: 'stocznia'; id: number}
   | {kind: 'statek'; id: number}
@@ -61,6 +64,8 @@ export type Panel =
   | {kind: 'konto'}
   /** Wyłączenie reklam za prawdziwe pieniądze */
   | {kind: 'reklamy'}
+  /** Kasa na prawdziwe pieniądze: `what` to numer kupowanej rzeczy, a `nr` to zakup, z którego się właśnie wraca */
+  | {kind: 'kasa'; product?: Produkt; what?: string; nr?: string}
   /** Sklep z ubraniami i przymierzalnia: `id` budynku */
   | {kind: 'butik'; id: number}
   | {kind: 'drogi'}
@@ -80,7 +85,7 @@ export type BuildTool =
   | {kind: 'dzialka'}
   | {kind: 'burz'}
   | {kind: 'budynek'; type: string; turn?: number}
-  | {kind: 'ozdoba'; type: string; color?: string; text?: string; effect?: EfektId}
+  | {kind: 'ozdoba'; type: string; color?: string; text?: string; effect?: EfektId; baner?: number}
   | {kind: 'miasto'}
   | {kind: 'krowa'}
 
@@ -234,14 +239,15 @@ const listeners = new Set<(action: Action) => void>()
 /** Dowiaduje się o każdej udanej czynności, na przykład żeby zagrać dźwięk */
 export const acted = (run: (action: Action) => void): void => void listeners.add(run)
 
-/** Czynność z komunikatem o odmowie. Zwraca wynik, gdy się udała, albo null. */
-export async function act(action: Action): Promise<Extract<ActionResult, {ok: true}> | null> {
+/** Czynność z komunikatem o odmowie: w dymku albo tam, gdzie pokaże go `odmowa`. Zwraca wynik, gdy się udała, albo null. */
+export async function act(action: Action, odmowa?: (powod: Msg) => void): Promise<Extract<ActionResult, {ok: true}> | null> {
   const result = await actions.act(action)
   if (result.ok) {
     for (const run of listeners) run(action)
     return result
   }
-  toast(result.error, 'zle')
+  if (odmowa) odmowa(result.error)
+  else toast(result.error, 'zle')
   return null
 }
 

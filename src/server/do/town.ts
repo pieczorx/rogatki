@@ -1,10 +1,11 @@
 import {FOUND_COST, FOUND_SPACING, MAYOR_VALUE, PLOT} from '../../shared/balance.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
-import {cleanName} from '../../shared/characters.ts'
-import {distance, DX, DY, SIDES} from '../../shared/geo.ts'
+import {chunkAt, distance, DX, DY, SIDES} from '../../shared/geo.ts'
 import {COBBLES, improves} from '../../shared/drogi.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
+import {NAME_LIMIT} from '../../shared/nazwy.ts'
 import type {RankingRow, TownDetails} from '../../shared/protocol.ts'
+import {fold} from '../../shared/slownictwo.ts'
 import {isBuildable, Terrain} from '../../shared/worldgen.ts'
 import {landPrice, plotAt, quotePlots} from '../../shared/ziemia.ts'
 import {type Game, refuse} from '../game.ts'
@@ -12,10 +13,9 @@ import {paceOf, staffOf, sumsOf} from '../sim/towns.ts'
 import {totalIncome} from '../sim/ziemia.ts'
 import type {Player, Town} from '../types.ts'
 import {widen} from './budynki.ts'
+import {properName, rename as giveName, spreadTownName} from './nazwy.ts'
 import {needNear, needTool} from './wejscie.ts'
 import {agreed, needRoom, takeLand} from './ziemia.ts'
-
-const TOWN_NAME = 24
 
 const theTown = (g: Game, id: number): Town => g.world.towns.get(id) ?? refuse('Nie ma takiej miejscowości')
 
@@ -61,6 +61,7 @@ export function electMayor(g: Game, t: Town): void {
   const mayor = best === null ? undefined : g.world.players.get(best)
   if (!mayor) return
   g.toast(mayor, msg('{miasto}: urząd burmistrza jest twój', {miasto: t.name}), 'dobrze')
+  if (!mayor.stats.miasta) g.out.player(mayor.id, 'nazwij', t.id)
   let ruled = 0
   for (const other of g.world.towns.values()) if (other.owner === mayor.id) ruled++
   // Licznik pamięta najlepszy wynik, więc oddawanie i odbieranie jednej wsi niczego nie nabija
@@ -74,10 +75,10 @@ export function found(g: Game, p: Player, x: number, y: number, name: string): n
   needTool(p, 'miasto')
   needNear(p, x, y, 20)
   const w = g.world
-  const clean = cleanName(name, '', TOWN_NAME) || refuse('Osada potrzebuje nazwy')
+  const clean = properName(name, NAME_LIMIT.miasto)
   for (const t of w.towns.values()) {
     if (distance(t.x, t.y, x, y) < FOUND_SPACING) refuse(msg('Za blisko: {miasto}', {miasto: t.name}))
-    if (t.name.toLowerCase() === clean.toLowerCase()) refuse('Taka nazwa już jest na mapie')
+    if (fold(t.name) === fold(clean)) refuse('Ta nazwa jest już zajęta')
   }
   const market = new Set<number>()
   for (let dx = -2; dx <= 2; dx++) {
@@ -120,21 +121,22 @@ export function found(g: Game, p: Player, x: number, y: number, name: string): n
   return t.id
 }
 
-export function rename(g: Game, p: Player, id: number, name: string): undefined {
+export function rename(g: Game, p: Player, id: number, form: {name: unknown; price: unknown}): undefined {
   const t = theTown(g, id)
   if (t.owner !== p.id) refuse('Nazwę zmienia tylko burmistrz')
-  const clean = cleanName(name, '', TOWN_NAME) || refuse('Miejscowość potrzebuje nazwy')
-  for (const other of g.world.towns.values())
-    if (other !== t && other.name.toLowerCase() === clean.toLowerCase()) refuse('Taka nazwa już jest na mapie')
-  const old = t.name
-  t.name = clean
+  const taken = (name: string): boolean => [...g.world.towns.values()].some(other => other !== t && fold(other.name) === fold(name))
+  // Cena rośnie z ludnością, więc ekran mógł pamiętać starą; po odmowie ma już nową
+  g.out.player(p.id, 'miasta', [g.townInfo(t)])
+  const old = giveName(g, p, t, {co: 'miasto', population: Math.floor(t.population)}, form, {built: t.founded, taken})
   for (const s of g.world.stations.values()) {
     if (s.town !== t.id || !s.name.startsWith(old)) continue
-    s.name = clean + s.name.slice(old.length)
+    s.name = t.name + s.name.slice(old.length)
     g.world.touch('stacja', s)
     g.stationsChanged.add(s)
   }
   proclaim(g, t)
+  spreadTownName(g, t, old)
+  g.out.chunk(chunkAt(t.x, t.y), 'megafon', msg('Uwaga, uwaga! {stara} to od dziś {nowa}. Pieczątki już jadą.', {stara: old, nowa: t.name}))
 }
 
 // --- Opisy ---

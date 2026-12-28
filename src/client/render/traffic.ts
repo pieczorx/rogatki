@@ -600,7 +600,12 @@ export class Traffic {
     if (off) top *= car.kerb > 0.85 ? 0 : 0.6
     else if (advice !== 'jedz') top *= 1.5
     let gap = Math.min(this.#gap(car), this.#walker(car))
-    if (car.kerb < 0.8 && world.tram(car.x, car.y)) gap = Math.min(gap, ustepowanie.miejsce(car.px, car.pz, car.angle) - car.size.front)
+    if (car.kerb < 0.8 && world.tram(car.x, car.y)) {
+      const left = ustepowanie.miejsce(car.px, car.pz, car.angle) - car.size.front
+      gap = Math.min(gap, left)
+      // Na zakręcie i skrzyżowaniu nie ma krawężnika, a tramwaj nie zaczeka na auto z tła
+      if (left < 0.1 && !off) car.leaving = true
+    }
     if (car.wait > 0) {
       car.wait -= dt
       top = 0

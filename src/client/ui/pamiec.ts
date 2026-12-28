@@ -54,13 +54,21 @@ world.on('station-gone', s => {
   zapisz()
 })
 
+/** Stacje spoza okolicy noszą nazwę miejscowości, a serwer o nich nie przypomni */
+world.on('renamed', (t, old) => {
+  wczytaj()
+  for (const s of stacje.values())
+    if (s.town === t.id && s.name.startsWith(old)) stacje.set(s.id, {...s, name: t.name + s.name.slice(old.length)})
+  zapisz()
+})
+
 export function znaneStacje(): ReadonlyMap<number, ZnanaStacja> {
   wczytaj()
   for (const s of world.stations.values()) if (!stacje.has(s.id)) stacje.set(s.id, s)
   return stacje
 }
 
-/** Dokąd ktoś chce jechać: miasto, a przy numerze ujemnym stacja przy cudzie, czyli cel turystów */
+/** Dokąd ktoś chce jechać: miasto, a przy numerze ujemnym stacja: cud dla turystów albo przystanek w tym samym mieście */
 export function dokad(id: number): {name: string; x: number; y: number} | undefined {
   return id < 0 ? znaneStacje().get(-id) : world.towns.get(id)
 }

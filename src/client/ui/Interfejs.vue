@@ -1,14 +1,18 @@
 <script setup lang="ts">
 import {type Component, computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import {act, openPanel, type Panel, ui, wheel} from '../state.ts'
+import {openPanel, type Panel, ui, wheel} from '../state.ts'
+import {getOff} from '../wysiadka.ts'
 import Bryla from './Bryla.vue'
 import Cel from './Cel.vue'
 import Celownik from './Celownik.vue'
 import Czat from './Czat.vue'
 import Dopalacze from './Dopalacze.vue'
 import Dymki from './Dymki.vue'
+import Gdzie from './Gdzie.vue'
 import Ikona from './Ikona.vue'
+import Kompas from './Kompas.vue'
+import Klawisz from './Klawisz.vue'
 import Mapka from './Mapka.vue'
 import Nagrody from './Nagrody.vue'
 import Narzedzia from './Narzedzia.vue'
@@ -35,6 +39,7 @@ import Pulpit from './Pulpit.vue'
 import PulpitAuta from './PulpitAuta.vue'
 import Skroty from './Skroty.vue'
 import Stan from './Stan.vue'
+import SzybaAuta from './SzybaAuta.vue'
 import {uklad} from './uklad.ts'
 import Wypadek from './Wypadek.vue'
 import Zabawa from './Zabawa.vue'
@@ -75,7 +80,16 @@ const doPanelu = computed(() => {
 const siatka = ref(false)
 watch([() => ui.tool, () => ui.panel, () => ui.drive], () => (siatka.value = false))
 
-const pasazer = computed(() => ui.me?.riding != null && !ui.drive && !ui.prompts.some(p => p.icon === 'wysiadz'))
+/** Obok panelu i na wąskim telefonie nie ma środka: komunikaty idą pod kartę celu, bo ona ma różną wysokość */
+const wKolumnie = computed(() => !!ui.panel || (uklad.ciasno && !uklad.lezy))
+
+/** Wysiąść da się zawsze, więc gdy podpowiedź mówi akurat o czym innym, przycisk stoi obok niej */
+const pasazer = computed(() => {
+  const me = ui.me
+  if (!me || ((me.riding === null || ui.drive) && me.statek === null)) return false
+  const widoczne = ui.eyes ? ui.prompts.slice(ui.pick, ui.pick + 1) : ui.prompts.slice(0, 4)
+  return !widoczne.some(p => p.icon === 'wysiadz')
+})
 
 /** Panele, czat i narzędzie zamyka input/controls.ts. Tu zostaje tylko to, o czym ono nie wie. */
 function klawisz(e: KeyboardEvent): void {
@@ -109,6 +123,7 @@ const odswiez = (): void => location.reload()
       wybiera: siatka
     }"
   >
+    <SzybaAuta v-if="wheel.auto" />
     <Celownik v-if="ui.eyes && !ui.tool && !ui.panel" />
 
     <div class="ja">
@@ -116,21 +131,22 @@ const odswiez = (): void => location.reload()
       <Dopalacze />
       <Cel />
       <Zadania />
-      <!-- Cel ma na telefonie różną wysokość, więc komunikaty idą zaraz pod nim -->
-      <Dymki v-if="uklad.ciasno && !uklad.lezy" />
+      <Dymki v-if="wKolumnie" />
     </div>
 
     <div class="okolica" :inert="!!ui.panel && !uklad.ciasno">
       <div class="wieza">
         <Mapka />
         <Online />
+        <Gdzie />
         <Zegar klikalny @otworz="openPanel({kind: 'kalendarz'})" />
       </div>
       <!-- Przyciski nowych paneli dopisuje się w skroty.ts -->
       <Skroty />
+      <Kompas />
     </div>
 
-    <Dymki v-if="!uklad.ciasno || uklad.lezy" />
+    <Dymki v-if="!wKolumnie" />
     <Czat />
     <Nagrody />
     <Zabawa />
@@ -141,8 +157,9 @@ const odswiez = (): void => location.reload()
     <PulpitAuta v-else-if="wheel.auto" />
     <div v-else class="rece">
       <Podpowiedzi v-if="!siatka" />
-      <button v-if="pasazer" type="button" class="guzik" @click="act({t: 'wysiadz'})">
-        <Ikona znak="wysiadz" /> {{ tr('Jedziesz jako pasażer. Wysiądź') }}
+      <button v-if="pasazer" type="button" class="guzik" @click="getOff()">
+        <Ikona znak="wysiadz" /> {{ ui.me?.statek === null ? tr('Jedziesz jako pasażer. Wysiądź') : tr('Wysiądź') }}
+        <Klawisz k="X" pad="△" />
       </button>
       <Plan v-if="ui.tool" />
       <template v-if="uklad.ciasno">
@@ -178,15 +195,19 @@ const odswiez = (): void => location.reload()
 .interfejs {
   position: absolute;
   z-index: 2;
-  inset: 0;
+  inset: 0 var(--reklama, 0px) 0 0;
   overflow: hidden;
   pointer-events: none;
-  --wolne: 100vw;
+  --wolne: calc(100vw - var(--reklama, 0px));
 }
 
 /* Panel zabiera prawą stronę, więc wszystko na dole przesuwa się na środek tego, co zostało */
 .interfejs.panel:not(.ciasno) {
-  --wolne: calc(100vw - 440px);
+  --wolne: calc(100vw - var(--reklama, 0px) - 440px);
+}
+
+.interfejs.panel:not(.ciasno):has(.arkusz.szeroki) {
+  --wolne: calc(100vw - var(--reklama, 0px) - min(860px, 100vw - var(--reklama, 0px) - 400px) - 8px);
 }
 
 .interfejs :deep(:is(button, input, select, a)) {
@@ -231,6 +252,13 @@ const odswiez = (): void => location.reload()
   margin: 0;
 }
 
+/* Kompas stoi obok mapki, a na telefonie na końcu kolumny */
+.okolica > :deep(.kompas) {
+  position: absolute;
+  top: -4px;
+  right: calc(100% + 10px);
+}
+
 .dymki {
   position: absolute;
   top: var(--gora);
@@ -241,8 +269,19 @@ const odswiez = (): void => location.reload()
   translate: -50%;
 }
 
+.ja .dymki {
+  position: relative;
+  top: 0;
+  left: 0;
+  width: 100%;
+  max-width: none;
+  margin-top: 8px;
+  justify-items: start;
+  translate: none;
+}
+
 /* W tym miejscu wisi pasek pościgu */
-.sciga .dymki {
+.sciga > .dymki {
   margin-top: 100px;
 }
 
@@ -367,6 +406,13 @@ const odswiez = (): void => location.reload()
   }
 }
 
+/* Obok szerokiego panelu podpowiedzi i półka mieszczą się dopiero na dużym monitorze */
+@media (max-width: 1900px) {
+  .interfejs:not(.ciasno):has(.arkusz.szeroki) :is(.rece, .pulpit) {
+    visibility: hidden;
+  }
+}
+
 /* --- Widok ze świata: zostaje to, bez czego nie da się grać, a reszta odsuwa się za krawędź --- */
 
 .ja :deep(.cel),
@@ -416,36 +462,76 @@ const odswiez = (): void => location.reload()
   justify-items: end;
 }
 
+.ciasno .okolica > :deep(.kompas) {
+  position: static;
+}
+
+/* Mapka zbiera na swojej ramce to, co na komputerze stoi pod nią: w rogu osoby w grze, na dole współrzędne */
 .ciasno .wieza {
+  position: relative;
   width: 100%;
-  gap: 9px;
+  gap: 8px;
 }
 
 .ciasno .wieza .online {
-  gap: 5px;
-  margin: -21px 0 -3px;
-  padding: 3px 8px 4px 7px;
+  position: absolute;
+  z-index: 1;
+  top: -4px;
+  left: -8px;
+  gap: 4px;
+  margin: 0;
+  padding: 3px 7px 4px 6px;
   font-size: 16px;
 }
 
+.ciasno .wieza > :deep(.gdzie) {
+  margin: -22px 0 -1px;
+}
+
 .ciasno.oczy .wieza .online {
+  position: static;
+  justify-self: end;
+}
+
+.ciasno.oczy .wieza > :deep(.gdzie) {
+  justify-self: end;
   margin: 0;
 }
 
-.ciasno .ja .dymki {
-  position: static;
-  width: 100%;
-  max-width: none;
-  margin-top: 8px;
-  justify-items: start;
-  translate: none;
+/* Otwarty panel zabiera pół ekranu, więc cel oddaje swoją podpowiedź komunikatom, a one leżą nad panelem */
+.ciasno.panel .ja {
+  z-index: auto;
 }
 
+.ciasno.panel .ja .dymki {
+  z-index: 6;
+}
+
+.ciasno.panel .ja :deep(.rozwijane) {
+  grid-template-rows: 0fr;
+}
+
+.ciasno.panel .okolica > :deep(.kompas) {
+  visibility: hidden;
+}
+
+.ciasno .ja {
+  anchor-name: --ja;
+}
+
+/* Rozmowa zaczyna się tam, gdzie kończą się cel i komunikaty, i trzyma się tej samej kolumny */
 .ciasno .czat {
-  right: calc(var(--prawo) + 60px);
+  right: calc(var(--prawo) + 104px);
   bottom: auto;
-  top: calc(var(--gora) + 214px);
+  top: calc(var(--gora) + 226px);
   width: auto;
+}
+
+@supports (anchor-name: --ja) {
+  .ciasno .czat:not(.otwarty) {
+    position-anchor: --ja;
+    top: calc(anchor(bottom) + 8px);
+  }
 }
 
 .ciasno .czat.otwarty {
@@ -499,7 +585,7 @@ const odswiez = (): void => location.reload()
   width: 92px;
 }
 
-.lezy .dymki {
+.lezy > .dymki {
   top: var(--gora);
   left: calc(var(--lewo) + 312px);
   width: calc(100vw - var(--lewo) - var(--prawo) - 312px - 160px);
@@ -507,8 +593,11 @@ const odswiez = (): void => location.reload()
   translate: none;
 }
 
+.lezy:has(.kompas) > .dymki {
+  width: calc(100vw - var(--lewo) - var(--prawo) - 312px - 260px);
+}
+
 .lezy .czat {
-  top: calc(var(--gora) + 130px);
   right: auto;
   width: 300px;
 }

@@ -1,9 +1,10 @@
 import {Color} from 'three'
 import {consistOf} from '../../shared/consist.ts'
-import {type Dir, DX, DY, hasDir, opposite, type Point, SIDES, tileKey} from '../../shared/geo.ts'
+import {countDirs, type Dir, DX, DY, hasDir, opposite, type Point, SIDES, tileKey} from '../../shared/geo.ts'
 import {posesBehind, segmentLength} from '../../shared/motion.ts'
 import type {Swiatlo} from '../../shared/pasy.ts'
-import {type Kreska, kreska, PETLA, skrzyzowania, swiatlo, Wezwania, zeSwiatlami} from '../../shared/pierwszenstwo.ts'
+import {type Kreska, kreska, PETLA, skrzyzowania, stajePrzyPrzystanku, swiatlo, Wezwania, zeSwiatlami} from '../../shared/pierwszenstwo.ts'
+import {blizniak} from '../../shared/tramwaj.ts'
 import {world} from '../world.ts'
 
 /**
@@ -33,6 +34,17 @@ interface Skladzik {
   y: number
 }
 
+function przystanki(fx: number, fy: number): Set<number> {
+  const out = new Set<number>()
+  for (const s of world.stations.values()) {
+    if (!s.waski || Math.abs(s.x - fx) > DALEKO || Math.abs(s.y - fy) > DALEKO) continue
+    out.add(tileKey(s.x, s.y))
+    const twin = blizniak(world, s)
+    if (twin) out.add(tileKey(twin.x, twin.y))
+  }
+  return out
+}
+
 class Ustepowanie {
   readonly #calls = new Wezwania()
   /** Za ile sekund tramwaj wjedzie na pole; zero, gdy już na nim jest */
@@ -40,6 +52,11 @@ class Ustepowanie {
   readonly #bells = new Map<number, number>()
   readonly #loud = new Set<number>()
   readonly #near: Skladzik[] = []
+  /** Pola, na których tramwaj właśnie stoi */
+  readonly #stands = new Set<number>()
+  /** Pola przystanków na chodniku: ludzie wsiadają prosto z krawężnika, więc nikt na niego nie wjeżdża */
+  #stops: ReadonlySet<number> = new Set()
+  #stopsAt = 0
   #next = 0
   #time = 0
 
@@ -50,7 +67,12 @@ class Ustepowanie {
     this.#next = clock + CO_ILE
     this.#eta.clear()
     this.#loud.clear()
+    this.#stands.clear()
     this.#near.length = 0
+    if (Math.abs(clock - this.#stopsAt) > 1) {
+      this.#stopsAt = clock
+      this.#stops = przystanki(fx, fy)
+    }
     for (const {id, motion: m} of world.moving.values()) {
       const info = world.trains.get(id)
       if (info?.layer !== 'tram' || Math.abs(m.x - fx) > DALEKO * 3 || Math.abs(m.y - fy) > DALEKO * 3) continue
@@ -60,7 +82,10 @@ class Ustepowanie {
       if (Math.hypot(head.x - fx, head.y - fy) > DALEKO) continue
       const bell = (this.#bells.get(id) ?? 0) > performance.now()
       this.#near.push({id, length, body: poses.flatMap(p => [p.x, p.y]), x: head.x, y: head.y})
-      for (const p of poses) this.#note(Math.floor(p.x), Math.floor(p.y), 0, bell)
+      for (const p of poses) {
+        this.#note(Math.floor(p.x), Math.floor(p.y), 0, bell)
+        if (m.v < 0.05) this.#stands.add(tileKey(Math.floor(p.x), Math.floor(p.y)))
+      }
       const lit = (x: number, y: number): Point | null => zeSwiatlami(world.mapa, x, y)
       for (const s of skrzyzowania(m, length, PETLA, lit)) this.#calls.prosi(s.x, s.y, id, s.z, s.na, time)
       if (m.v <= 0 && m.target <= 0) continue
@@ -101,10 +126,17 @@ class Ustepowanie {
 
   /** Czy auto z pola (x, y) ma poczekać, zanim wjedzie na (nx, ny). `smialy` to 0-1, najśmielsi jadą na styk. */
   czeka(x: number, y: number, nx: number, ny: number, smialy: number): boolean {
-    const eta = this.#eta.get(tileKey(nx, ny))
+    const key = tileKey(nx, ny)
+    const eta = this.#eta.get(key)
     if (eta === undefined) return false
-    // Kto już jedzie przed tramwajem, ten nie staje mu na środku, tylko ucieka albo zjeżdża na bok
-    if (this.#eta.has(tileKey(x, y)) && world.tram(x, y)) return false
+    const here = world.tram(x, y) ? this.#eta.get(tileKey(x, y)) : undefined
+    if (this.#stops.has(key) && (here === undefined || eta < here)) {
+      const stoi = this.#stands.has(key)
+      if (stajePrzyPrzystanku({wyspa: false, tramwaj: stoi ? 'stoi' : 'dojezdza', ludzie: stoi}) === 'stoi') return true
+    }
+    // Kto już jedzie przed tramwajem, ten nie staje mu na środku, tylko ucieka albo zjeżdża na bok.
+    // Jadący z przeciwka zjeżdża jeszcze przed skrzyżowaniem, bo na nim nie ma krawężnika.
+    if (here !== undefined) return eta < here && eta < ZAPAS && countDirs(world.road(nx, ny)) > 2
     return eta < (smialy > 0.86 ? NA_STYK : ZAPAS)
   }
 
@@ -113,6 +145,7 @@ class Ustepowanie {
     const key = tileKey(x, y)
     const eta = this.#eta.get(key)
     if (eta === undefined || !world.tram(x, y)) return 'jedz'
+    if (this.#stops.has(key)) return 'uciekaj'
     return eta < (this.#loud.has(key) ? ZJEZDZA + 1 : ZJEZDZA) ? 'zjedz' : 'uciekaj'
   }
 

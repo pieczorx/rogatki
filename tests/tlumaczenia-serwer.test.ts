@@ -14,8 +14,8 @@ import {firstLine, TestGame} from './pomoc.ts'
 const ROOT = join(import.meta.dirname, '../src')
 const files = (path: string): string[] => (statSync(path).isDirectory() ? readdirSync(path).flatMap(f => files(join(path, f))) : [path])
 
-/** Baza, HTTP i strony nie mówią do gracza, a migracja składa klucze ze starych zdań */
-const SILENT = /(?:store|www|strona|raw|index|migracja)\.ts$/
+/** Baza, HTTP, strony i panel /admin nie mówią do gracza, a migracja składa klucze ze starych zdań */
+const SILENT = /(?:store|www|strona|raw|index|migracja|admin)\.ts$/
 const RULES = ['rail', 'semafory', 'ziemia', 'obrys', 'balance', 'wypadek', 'czynsz', 'handel', 'ozdoby'].map(f => `shared/${f}.ts`)
 /** Funkcje, przez które zdanie wychodzi do gracza: żadna nie dostaje napisu sklejonego na miejscu */
 const SAYS = new Set(['refuse', 'toast', 'msg', 'tellLater', 'cutLine', 'lose', 'sendBack', 'bringBack', 'tell', 'onFoot'])

@@ -387,7 +387,8 @@ wait(5)
 train('en57', south, [], [south, east])
 train('et22', far, ['towarowy-eaos', 'towarowy-eaos', 'towarowy-cysterna', 'towarowy-res', 'towarowy-pierogi'], [far, south])
 for (const t of world.trains.values()) for (const c of t.cars) if (c.type.startsWith('towarowy')) c.load = {goods: 'wegiel', amount: 20}
-train('lodz-122n', t3, [], [t3, t1])
+// Przy t1 stanąłby ogonem za zwrotnicą i już by nie wrócił
+train('lodz-122n', t3, [], [t3, t2])
 wait(8)
 wait(6)
 

@@ -61,6 +61,8 @@ export function handcar(p: Part): Bryla {
     })
   }
   if (p.v.traction === 'spalinowy') return mower(s, p, l, deck)
+  // Przy wahaczu stoją ci, co pompują, a reszta siedzi na brzegu desek i macha nogami
+  for (const side of [1, -1]) for (const x of [0.15, -0.15]) sit(s, x * side, deck + 0.012, side * 0.19, side > 0 ? 0 : Math.PI, 0.05)
 
   // Kozioł w kształcie litery A, na nim wahacz, który naprawdę się waha
   const pivot = 0.5
@@ -101,6 +103,11 @@ export function handcar(p: Part): Bryla {
   })
   return s
 }
+
+const AHEAD = Math.PI / 2
+/** Ktoś na wierzchu: siedzi w tym miejscu i patrzy w stronę `turn` */
+const sit = (s: Bryla, x: number, y: number, z: number, turn: number, r = 0.045): void =>
+  void s.open.push({right: {x, y, z, turn, r}, pose: 0})
 
 /** Silnik od kosiarki, ławka z parku i nóż na przedzie */
 function mower(s: Bryla, p: Part, l: number, deck: number): Bryla {
@@ -145,6 +152,10 @@ function mower(s: Bryla, p: Part, l: number, deck: number): Bryla {
     for (const k of [0.13, 0.175, 0.22])
       s.box(x - 0.062 - k * 0.09, deck + k, 0, 0.012, 0.036, 0.42, '#c98a4b', {top: '#e0ad74', bottom: true})
   }
+  // Środek tylnej ławki zostaje dla prowadzącego
+  for (const z of [-0.135, 0, 0.135]) sit(s, 0.2, deck + 0.1, z, AHEAD)
+  for (const z of [-0.135, 0.135]) sit(s, -0.06, deck + 0.1, z, AHEAD)
+  for (const side of [1, -1]) sit(s, 0.4, deck + 0.01, side * 0.19, side > 0 ? 0 : Math.PI)
   // Zaczep z tyłu, żeby pojazd kończył się tam, gdzie jego człon
   s.box(-l - 0.005, 0.15, 0, 0.03, 0.035, 0.06, STEEL, {bottom: true})
   // Kosz na trawę i nóż
@@ -233,6 +244,7 @@ function pedalCar(p: Part): Bryla {
   })
   for (const x of [-0.24, 0.12]) beam(s, [x, 0.2, -0.165], [x, 0.2, 0.165], 0.022, STEEL, 5)
   for (const x of [0.28, -0.28]) beam(s, [x, 0.12, -0.16], [x, 0.12, 0.16], 0.016, STEEL, 4)
+  for (const z of [0.165, -0.165]) sit(s, -0.11, 0.412, z, AHEAD, 0.05)
   // Kanapa z działki i parasol
   s.look({gloss: 0.05})
   s.bevel(-0.1, 0.21, 0, 0.18, 0.06, 0.21, '#d98a3a', {r: 0.018, top: '#eaa656', bottom: true})
@@ -327,6 +339,10 @@ export function tinyCar(p: Part): Bryla {
     [-0.11, 0.535, 0.187],
     [-0.26, 0.535, 0.187]
   ])
+  s.openings.push(
+    {x: 0.03, y: 0.45, z: 0.205, w: 0.18, h: 0.15, door: false, key: 1},
+    {x: -0.23, y: 0.45, z: 0.205, w: 0.2, h: 0.15, door: false, key: 2}
+  )
   s.as({gloss: 0.95}, () => {
     s.quad([0.234, 0.37, 0.185], [0.234, 0.37, -0.185], [0.092, 0.54, -0.155], [0.092, 0.54, 0.155], GLASS, 1)
     s.quad([-0.448, 0.37, -0.185], [-0.448, 0.37, 0.185], [-0.302, 0.54, 0.155], [-0.302, 0.54, -0.155], GLASS, 1)
@@ -427,6 +443,7 @@ export function cableCar(p: Part): Bryla {
     const g = frame([mid, floor + 0.238, side * 0.185], [0, 0, side])
     for (let i = 0; i < 3; i++) {
       const x = long * ((i + 0.5) / 3 - 0.5)
+      if (side > 0) s.openings.push({x: mid + x, y: floor + 0.238, z: 0.187, w: 0.09, h: 0.14, door: false, key: i})
       s.as({gloss: 0.92}, () => pane(s, g, x, 0, 0.09, 0.14, GLASS, 0.0015, 1))
       s.drobne(() => rim(s, g, x, 0, 0.09, 0.14, 0.01, 0.01, '#9a6a3c'))
     }
@@ -455,6 +472,8 @@ export function cableCar(p: Part): Bryla {
       for (const x of [seatFrom + 0.01, seat, l - 0.03]) beam(s, [x, 0.1, side * 0.21], [x, roof, side * 0.19], 0.018, GOLD, 5)
     })
   })
+  for (const side of [1, -1])
+    for (const k of [0.17, 0.5, 0.83]) sit(s, seatFrom + seatLong * k, floor + 0.09, side * 0.15, side > 0 ? 0 : Math.PI, 0.042)
   // Motorniczy przy dźwigniach, bo ktoś musi złapać linę
   crew(s, seatTo + 0.02, floor + 0.08, 0, 1, {coat: '#1f4a7a', cap: '#14284b', k: 0.92})
   s.box(l - 0.03, floor, 0, 0.03, 0.15, 0.36, c.body, {top: GOLD})

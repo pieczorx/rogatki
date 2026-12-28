@@ -4,6 +4,7 @@ import {MAX_STATION_LEVEL, REFUND, STATION_TOWN_REACH, stationCost, stationRoom}
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {vehicle} from '../../../shared/catalog/vehicles.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
+import {NAME_LIMIT} from '../../../shared/nazwy.ts'
 import {hash} from '../../../shared/random.ts'
 import {Shape} from '../../render/kit.ts'
 import {stationShape} from '../../render/models/index.ts'
@@ -17,7 +18,7 @@ import Obraz from '../Obraz.vue'
 import Pewne from '../Pewne.vue'
 import Scena from '../Scena.vue'
 import {dworzec, skrzynia} from '../sceny.ts'
-import {dokad, stacjaPociagu} from '../pamiec.ts'
+import {dokad, stacjaPociagu, znaneStacje} from '../pamiec.ts'
 import {kat, kwota, liczba, STATUS} from '../slowa.ts'
 import Wjazd from '../Wjazd.vue'
 
@@ -39,6 +40,8 @@ const czekaja = computed(() => {
         id,
         n,
         t,
+        // Na drugi przystanek w tym samym mieście jadą sąsiedzi, a nie turyści
+        turysci: id < 0 && (st.town === null || znaneStacje().get(-id)?.town !== st.town),
         nazwa: t?.name ?? tr('Daleka stacja'),
         kat: t ? kat(t.x - st.x, t.y - st.y) : 0,
         daleko: t ? Math.round(Math.hypot(t.x - st.x, t.y - st.y)) : 0
@@ -79,8 +82,9 @@ const czekaNaDrezyne = computed(() => moja.value && s.value?.layer === 'rail' &&
     v-if="s"
     :tytul="s.name"
     :podtytul="s.layer === 'tram' ? tr('Przystanek tramwajowy poziomu {n}', {n: s.level}) : tr('Stacja poziomu {n}', {n: s.level})"
-    :zmiana="moja ? 28 : undefined"
-    @nazwij="name => act({t: 'nazwij-stacje', id, name})"
+    :zmiana="moja ? NAME_LIMIT.stacja : undefined"
+    :nazywane="{co: {co: 'stacja', level: s.level, served: s.served ?? 0}, dzieje: s}"
+    @nazwij="(name, price, odmowa) => act({t: 'nazwij-stacje', id, name, price}, odmowa)"
   >
     <template #gora>
       <Scena
@@ -104,14 +108,14 @@ const czekaNaDrezyne = computed(() => moja.value && s.value?.layer === 'rail' &&
             type="button"
             class="drogowskaz"
             :disabled="!w.t"
-            :title="w.id < 0 ? tr('Turyści do: {nazwa}', {nazwa: w.nazwa}) : tr('Pokaż {nazwa}', {nazwa: w.nazwa})"
+            :title="w.turysci ? tr('Turyści do: {nazwa}', {nazwa: w.nazwa}) : tr('Pokaż {nazwa}', {nazwa: w.nazwa})"
             :style="{'--czesc': w.n / czekaja[0]!.n}"
             @click="w.t && actions.lookAt(w.t.x, w.t.y)"
           >
             <Ikona znak="strzalka" :style="{rotate: `${w.kat}deg`}" />
             <span class="dokad">{{ w.nazwa }}</span>
             <b class="liczba">{{ liczba(w.n) }}</b>
-            <Ikona :znak="w.id < 0 ? 'aparat' : 'osoba'" class="maly" />
+            <Ikona :znak="w.turysci ? 'aparat' : 'osoba'" class="maly" />
           </button>
         </li>
       </ul>

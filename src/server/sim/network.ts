@@ -87,6 +87,8 @@ class Components {
 }
 
 const MAX_VISITED = 400_000
+/** Przegląd okolicy nie musi sięgać dalej: i tak pokazuje najbliższe stacje, a serwer nie może przez niego przystanąć */
+const MAX_SURVEY = 80_000
 /** O tyle pól dłuższą drogę warto wybrać, żeby nie jechać pod prąd semaforów */
 const WRONG_WAY = 25
 
@@ -98,6 +100,14 @@ export interface RouteRules {
   closed?: ((x: number, y: number) => boolean) | null
   /** Dopłata za jazdę w tę stronę: tramwaj trzyma się prawego toru */
   against?: (x: number, y: number, d: Dir) => number
+}
+
+/** Skąd można ruszyć: pole, kierunek jazdy (null = w dowolną stronę) i pola do przejechania, zanim się tam dotrze */
+export interface Start {
+  x: number
+  y: number
+  heading: Dir | null
+  far: number
 }
 
 export class Network {
@@ -135,6 +145,54 @@ export class Network {
   /** Długość trasy, taka sama, jaką liczy `route` bez kar */
   costOf(route: readonly Dir[]): number {
     return route.reduce<number>((sum, d) => sum + stepLength(d), 0)
+  }
+
+  /**
+   * Odległość po torach do każdego osiągalnego pola, według tych samych reguł co `route`. Kończy, gdy zna drogę
+   * do wszystkich pól z `wanted`. `back` liczy w drugą stronę: skąd da się dojechać do startu, także z zawracaniem
+   * na stacjach z `wanted` po drodze.
+   */
+  survey(
+    layer: Layer,
+    starts: readonly Start[],
+    wanted: ReadonlySet<number>,
+    electric: boolean,
+    {closed, back = false}: {closed?: RouteRules['closed']; back?: boolean} = {}
+  ): Map<number, number> {
+    const far = new Map<number, number>()
+    const best = new Map<number, number>()
+    const heap = new MinHeap()
+    let left = wanted.size
+    const reach = (key: number, cost: number): void => {
+      if (far.has(key)) return
+      far.set(key, cost)
+      if (wanted.has(key)) left--
+    }
+    const step = (x: number, y: number, d: Dir, cost: number): void => {
+      const nx = x + DX[d]
+      const ny = y + DY[d]
+      if (electric && !this.#world.wire(nx, ny)) return
+      if (closed && (back ? closed(x, y) && !closed(nx, ny) : closed(nx, ny) && !closed(x, y))) return
+      const s = tileKey(nx, ny) * 8 + d
+      if (cost + stepLength(d) >= (best.get(s) ?? Infinity)) return
+      best.set(s, cost + stepLength(d))
+      heap.push(s, cost + stepLength(d))
+    }
+    for (const {x, y, heading, far: cost} of starts.toSorted((a, b) => a.far - b.far)) {
+      reach(tileKey(x, y), cost)
+      const mask = this.#world.mask(layer, x, y)
+      for (const d of heading === null ? dirsOf(mask) : exits(mask, heading)) step(x, y, d, cost)
+    }
+    for (let visited = 0; heap.size && left > 0 && visited < MAX_SURVEY; visited++) {
+      const s = heap.pop()
+      const p = tileOf(Math.floor(s / 8))
+      const d = (s % 8) as Dir
+      const cost = best.get(s)!
+      reach(tileKey(p.x, p.y), cost)
+      const mask = this.#world.mask(layer, p.x, p.y)
+      for (const next of back && wanted.has(tileKey(p.x, p.y)) ? dirsOf(mask) : exits(mask, d)) step(p.x, p.y, next, cost)
+    }
+    return far
   }
 
   /**

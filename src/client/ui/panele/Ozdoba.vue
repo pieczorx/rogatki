@@ -18,9 +18,6 @@ onBeforeUnmount(() => stop.forEach(s => s()))
 <template>
   <Arkusz v-if="o" :tytul="tr(ozdobaType(o.type).name)">
     <section class="sekcja">
-      <button v-if="ozdobaType(o.type).image" type="button" class="guzik" @click="openPanel({kind: 'baner', id: o.id})">
-        {{ tr('Własna grafika') }}
-      </button>
       <button type="button" class="guzik" @click="act({t: 'zabierz-ozdobe', id: o.id})">{{ tr('Zabierz') }}</button>
     </section>
   </Arkusz>

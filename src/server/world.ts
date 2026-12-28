@@ -28,6 +28,7 @@ import {MapaPasow, type PasyView} from '../shared/pasy.ts'
 import type {Layer, TileView} from '../shared/rail.ts'
 import {type Deposit, type Terrain, type Village, VILLAGE_REACH, WorldGen} from '../shared/worldgen.ts'
 import {type LandView, plotsUnder} from '../shared/ziemia.ts'
+import type {Baner} from './banery.ts'
 import {moveToNewWorld, unfill, WORLD_VERSION} from './migracja.ts'
 import type {Changes, Kind, Store} from './store.ts'
 import {
@@ -47,6 +48,7 @@ import {
   type Town,
   type Train
 } from './types.ts'
+import type {Zakup} from './zakupy.ts'
 
 type LayerName = 'rail' | 'tram' | 'road' | 'wire' | 'surface'
 const LAYERS: readonly LayerName[] = ['rail', 'tram', 'road', 'wire', 'surface']
@@ -178,6 +180,9 @@ export class World implements TileView, LandView, PasyView {
   readonly deliveries = new Map<number, Delivery>()
   readonly statki = new Map<number, Statek>()
   readonly ozdoby = new Map<number, Ozdoba>()
+  /** Zapłacone prawdziwymi pieniędzmi i to, co jeszcze czeka na wpłatę */
+  readonly zakupy = new Map<number, Zakup>()
+  readonly banery = new Map<number, Baner>()
 
   readonly buildingGrid = new Grid()
   readonly stationGrid = new Grid()
@@ -212,11 +217,19 @@ export class World implements TileView, LandView, PasyView {
   readonly playersByKey = new Map<string, number>()
   /** Fabryki i kopalnie, żeby co sekundę nie przeglądać wszystkich domów */
   readonly industry = new Set<number>()
+  /** Budynki, które coś robią dla okolicy */
+  readonly effectGrid = new Grid()
   /** Policzone sumy budynków miasta; kasowane po każdej zmianie zabudowy */
   readonly townSums = new Map<number, TownSums>()
 
   /** Pasy ruchu policzone z warstw drogi */
   readonly mapa = new MapaPasow(this)
+  /** Pole drogi -> do kiedy jest odśnieżone; nie trafia do bazy, bo śnieg i tak spadnie znowu */
+  readonly plowed = new Map<number, number>()
+  /** Dom -> czy stoi blisko wody; woda się nie zmienia, więc liczymy raz */
+  readonly shores = new Map<number, boolean>()
+  /** Zegar gry; bez niego auta jeżdżą jak w zwykły, suchy dzień */
+  now: number | undefined
 
   readonly #chunks = new Map<number, Chunk>()
   readonly #sites = new Set<number>()
@@ -268,6 +281,8 @@ export class World implements TileView, LandView, PasyView {
       this.#indexStatek(s)
     }
     for (const o of store.all<Ozdoba>('ozdoba')) this.#indexOzdoba(o)
+    for (const z of store.all<Zakup>('zakup')) this.zakupy.set(z.id, z)
+    for (const b of store.all<Baner>('baner')) this.banery.set(b.id, b)
     for (const t of store.all<Train>('pociag')) {
       if (t.driver?.kind === 'gracz') t.driver = null
       this.trains.set(t.id, t)
@@ -299,6 +314,11 @@ export class World implements TileView, LandView, PasyView {
 
   touch(kind: Kind, thing: {id: number}): void {
     this.#touch(kind, thing.id, thing)
+  }
+
+  /** Wykreśla z bazy rzecz, której nie ma w żadnym indeksie świata */
+  forget(kind: Kind, id: number): void {
+    this.#forget(kind, id)
   }
 
   #touch(kind: Kind, id: number, thing: object): void {
@@ -436,6 +456,11 @@ export class World implements TileView, LandView, PasyView {
     // Najpierw kawałek: złoża i wsie pojawiają się dopiero z nim
     this.#tile(x, y)
     return this.occupied.has(key) || this.deposits.has(key) || this.gen.sightAt(x, y) !== null
+  }
+
+  under(x: number, y: number): BuildingType | undefined {
+    const b = this.buildings.get(this.roofed.get(tileKey(x, y)) ?? -1)
+    return b && buildingType(b.type)
   }
 
   bridgeInfo(x: number, y: number): Bridge | undefined {
@@ -579,7 +604,8 @@ export class World implements TileView, LandView, PasyView {
     const type = buildingType(b.type)
     for (const c of cellsOf(type, b.turn)) (c.solid ? this.occupied : this.roofed).set(tileKey(b.x + c.x, b.y + c.y), b.id)
     for (const plot of plotsUnder(b)) addTo(this.plotBuildings, plot, b.id)
-    if (type.makes || Object.hasOwn(TRADERS, b.type)) this.industry.add(b.id)
+    if (type.makes || type.needs || Object.hasOwn(TRADERS, b.type)) this.industry.add(b.id)
+    if (type.effect) this.effectGrid.add(b.x, b.y, b.id)
     if (b.owner !== null) addTo(this.estates, b.owner, b.id)
     this.stir(b.x, b.y)
     if (b.town === null) return
@@ -620,6 +646,7 @@ export class World implements TileView, LandView, PasyView {
     for (const c of cellsOf(buildingType(b.type), b.turn)) (c.solid ? this.occupied : this.roofed).delete(tileKey(b.x + c.x, b.y + c.y))
     for (const plot of plotsUnder(b)) this.plotBuildings.get(plot)?.delete(b.id)
     this.industry.delete(b.id)
+    this.effectGrid.remove(b.x, b.y, b.id)
     if (b.owner !== null) this.estates.get(b.owner)?.delete(b.id)
     this.appeals.delete(b.id)
     this.stir(b.x, b.y)

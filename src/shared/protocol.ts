@@ -77,6 +77,8 @@ export interface TrainInfo {
   driver: {kind: 'gracz'; id: number} | {kind: 'maszynista'; name: string} | null
   /** Ilu ludzi dokąd jedzie: [id miasta, liczba] */
   passengers: [number, number][]
+  /** Ile mniej więcej zapłacą, w tych samych grupach: [id miasta, złotówki] */
+  due?: [number, number][]
   seats: number
   /** Kolejne stacje kursu */
   stops: number[]
@@ -116,6 +118,10 @@ export interface StationInfo {
   town: number | null
   waiting: [number, number][]
   cargo: Partial<Record<Goods, number>>
+  /** Od czego zależy cena nowej nazwy (shared/nazwy.ts) */
+  built?: number
+  renamed?: number
+  served?: number
 }
 
 export interface TownInfo {
@@ -127,6 +133,9 @@ export interface TownInfo {
   /** Burmistrz: ma tu najwięcej wartości w ziemi i budynkach */
   owner: number | null
   ownerName: string | null
+  /** Od czego zależy cena nowej nazwy (shared/nazwy.ts) */
+  built?: number
+  renamed?: number
 }
 
 /** Pełny opis miasta do jego panelu */
@@ -423,6 +432,8 @@ export interface Me {
   /** Znajomy, na którego pokazuje kompas */
   kompas: number | null
   konto: Konto | null
+  /** Reklamy wyłączone na zawsze */
+  bezReklam: boolean
   /** Rzeczy ze sklepów: ile sztuk */
   items: Record<string, number>
   /** Towary niesione na plecach */
@@ -462,6 +473,33 @@ export interface TrainSummary {
   earned: number
   x: number
   y: number
+  /** Ile osób wiezie i na ile ma miejsc; brak miejsc = pociąg nie wozi ludzi */
+  people: number
+  seats: number
+  /** Towar na wagonach i ich ładowność */
+  cargo?: {amount: number; room: number}
+}
+
+/** Stacja, do której dany pociąg naprawdę dojedzie i z której wróci */
+export interface ReachStop {
+  id: number
+  name: string
+  x: number
+  y: number
+  owner: number
+  ownerName: string
+  /** Pola po torach od pociągu albo od ostatniego przystanku kursu */
+  far: number
+  waiting: number
+  /** Tyle zapłaci komplet pasażerów za ten odcinek, już po udziale maszynisty; 0 = pociąg nie wozi ludzi */
+  pay: number
+}
+
+export interface Reach {
+  /** Od najbliższej */
+  stops: ReachStop[]
+  /** Dlaczego nie ma z czego ułożyć kursu i w którym miejscu to widać */
+  why: {text: Msg; x: number; y: number} | null
 }
 
 // --- Czynności ---
@@ -484,22 +522,24 @@ export type Action =
   | {t: 'stacja'; layer: Layer; x: number; y: number}
   | {t: 'ulepsz-stacje'; id: number}
   | {t: 'zburz-stacje'; id: number}
-  | {t: 'nazwij-stacje'; id: number; name: string}
+  | {t: 'nazwij-stacje'; id: number; name: string; price: number}
   | {t: 'kup-pociag'; vehicle: string; station: number}
   | {t: 'kup-wagon'; train: number; vehicle: string}
   | {t: 'odczep-wagon'; train: number; index: number}
   | {t: 'sprzedaj-pociag'; train: number}
   | {t: 'ulepsz-pociag'; train: number; upgrade: Upgrade}
   | {t: 'maluj'; train: number; index: number; paint: {body: string; accent: string} | null}
-  | {t: 'nazwij-pociag'; train: number; name: string}
+  | {t: 'nazwij-pociag'; train: number; name: string; price: number}
   | {t: 'wsiadz'; train: number}
   | {t: 'wysiadz'}
   | {t: 'zawroc'}
   | {t: 'przywolaj'; train: number; station: number}
   | {t: 'zatrudnij'; train: number; stops: number[]}
   | {t: 'zwolnij'; train: number}
+  /** Dokąd dojedzie ten pociąg; `stops` to przystanki kursu wybrane do tej pory */
+  | {t: 'zasieg'; train: number; stops: number[]}
   | {t: 'zaloz-miasto'; x: number; y: number; name: string}
-  | {t: 'nazwij-miasto'; town: number; name: string}
+  | {t: 'nazwij-miasto'; town: number; name: string; price: number}
   | {t: 'budynek'; type: string; x: number; y: number; turn?: number}
   | {t: 'zburz-budynek'; id: number}
   | {t: 'ulepsz-budynek'; id: number; to: string}
@@ -527,8 +567,8 @@ export type Action =
   | {t: 'laweta'; auto: number}
   | {t: 'ukradnij'; auto: number}
   | {t: 'auta'}
-  // Drobne rzeczy: lampy, ławki, tabliczki, banery
-  | {t: 'postaw'; type: string; x: number; y: number; turn: number; color?: string; text?: string; effect?: EfektId}
+  // Drobne rzeczy: lampy, ławki, tabliczki; `baner` to numer kupionego banera, bez niego nośnik na grafikę nie stanie
+  | {t: 'postaw'; type: string; x: number; y: number; turn: number; color?: string; text?: string; effect?: EfektId; baner?: number}
   | {t: 'zmien-ozdobe'; id: number; color?: string; text?: string; effect?: EfektId; off?: boolean}
   /** Wszystkie własne lampki wokół tej jednej: scena albo to samo ustawienie */
   | {t: 'zmien-ozdoby'; id: number; scene?: ScenaId; color?: string; effect?: EfektId; off?: boolean}
@@ -547,6 +587,10 @@ export type Action =
   | {t: 'porzuc-misje'; id: number}
   | {t: 'misja-krok'; id: number}
   | {t: 'kompas'; player: number | null}
+  /** Zaczęła się albo skończyła reklama na cały ekran: przez ten czas nic się graczowi nie stanie */
+  | {t: 'reklama'; on: boolean}
+  /** Najbliższy własny dom, dla kompasu */
+  | {t: 'gdzie-dom'}
   // Telefon; `read` to znajomy, którego wiadomości właśnie widać
   | {t: 'telefon'; read?: number}
   | {t: 'gdzie-znajomi'}
@@ -606,6 +650,8 @@ export type ActionResult =
       money?: number
       autos?: AutoInfo[]
       statki?: StatekInfo[]
+      spot?: {x: number; y: number} | null
+      reach?: Reach
     }
   | {ok: false; error: Msg}
 
@@ -701,6 +747,8 @@ export interface ServerEvents {
   'bez-semafora': (x: number, y: number, dir: Dir) => void
   auta: (autos: AutoInfo[]) => void
   'bez-auta': (id: number) => void
+  /** Pola, po których przejechał pług: x, y, x, y… */
+  odsniezone: (tiles: number[]) => void
   statki: (statki: StatekInfo[]) => void
   'bez-statku': (id: number) => void
   ozdoby: (ozdoby: OzdobaInfo[]) => void
@@ -725,6 +773,10 @@ export interface ServerEvents {
   online: (count: number) => void
   /** Zapowiedź z megafonu */
   megafon: (text: Msg) => void
+  /** Pierwszy urząd burmistrza w życiu: tej miejscowości można nadać nazwę */
+  nazwij: (town: number) => void
+  /** Gdzie jest znajomy z kompasu; null, gdy nie ma go w grze */
+  kompas: (at: {x: number; y: number} | null) => void
   wydarzenie: (event: WorldEvent | null) => void
   wyscig: (race: Race) => void
   'koniec-wyscigu': (race: number) => void

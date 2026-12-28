@@ -14,11 +14,13 @@ import {yearAt} from '../../shared/climate.ts'
 import {chunkAt, distance} from '../../shared/geo.ts'
 import {RESORT_PULL, WANDERLUST} from '../../shared/seasons.ts'
 import {TOURIST_FARE} from '../../shared/semafory.ts'
+import {skutek} from '../../shared/skutki.ts'
 import {guestsArrived, trainStopped} from '../do/orders.ts'
 import type {Game} from '../game.ts'
 import type {Station, Town, Train} from '../types.ts'
 import {bonus, eventNow} from './events.ts'
 import {exchangeCargo} from './industry.ts'
+import {effectOf} from './skutki.ts'
 import {welcomeArrivals} from './towns.ts'
 import {specOf, tilesUnder} from './trains.ts'
 import {kursyMiejskie} from './tramwaje.ts'
@@ -90,7 +92,7 @@ export function spawnPassengers(g: Game, dt: number): void {
   }
   const pull = new Map<number, number>()
   const festival = eventNow(g, 'festyn')?.town ?? null
-  const mood = WANDERLUST[yearAt(g.time).season]
+  const season = WANDERLUST[yearAt(g.time).season]
   const pullOf = (id: number): number => {
     let p = pull.get(id)
     if (p === undefined) {
@@ -112,6 +114,8 @@ export function spawnPassengers(g: Game, dt: number): void {
     })
     // Pod cudem świata stoją ci, którzy już go widzieli i chcą do domu, najlepiej daleko
     const guests = wonders(g, s)
+    // W zamieć z domu wychodzą tylko ci, którzy muszą
+    const mood = season * skutek('turysci', w.biome(s.x, s.y), g.time)
     if (guests)
       targets.forEach((id, i) => (weights[i] = weights[i]! * wanderlust(distance(s.x, s.y, w.towns.get(id)!.x, w.towns.get(id)!.y))))
     else {
@@ -158,7 +162,7 @@ export function payOut(g: Game, t: Train, s: Station, gross: number): number {
   const owner = g.world.players.get(t.owner)
   if (!owner) return 0
   let net = gross * bonus(g, owner.id, s.town, specOf(t).lead.traction === 'para')
-  if (t.driver?.kind === 'maszynista') net *= 1 - DRIVER_SHARE
+  if (t.driver?.kind === 'maszynista') net *= 1 - DRIVER_SHARE * (1 - effectOf(g, 'maszynisci', s.x + 0.5, s.y + 0.5, t.owner))
   // Bez nadzoru większość jedzie na gapę
   if (!g.isOnline(t.owner)) net *= OFFLINE_SHARE
   const host = s.owner === t.owner ? undefined : g.world.players.get(s.owner)
@@ -255,6 +259,7 @@ export function exchange(g: Game, t: Train, dt: number): void {
   if (t.driver.kind === 'maszynista') t.waitUntil = Math.max(t.waitUntil, g.time + 900)
   g.trainsChanged.add(t)
   g.world.touch('pociag', t)
+  s.served = (s.served ?? 0) + moved
   g.world.touch('stacja', s)
 }
 

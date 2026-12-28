@@ -210,7 +210,8 @@ describe('katalog', () => {
     expect(new Set(OZDOBA_LIST.map(o => o.id)).size).toBe(OZDOBA_LIST.length)
     expect(new Set(OZDOBA_LIST.map(o => o.name)).size).toBe(OZDOBA_LIST.length)
     for (const o of OZDOBA_LIST) {
-      expect(o.price, o.id).toBeGreaterThan(0)
+      // Nośnik na grafikę jest już opłacony w kasie na prawdziwe pieniądze
+      expect(o.price > 0, o.id).toBe(!o.image)
       expect(o.joke, o.id).toMatch(/[.?!”]$/)
       if (o.light) expect(o.light.color, o.id).toMatch(/^#[0-9a-f]{6}$/)
     }

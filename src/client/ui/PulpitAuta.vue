@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import {computed} from 'vue'
+import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 import {autoType} from '../../shared/catalog/auta.ts'
 import {locale, tr} from '../../shared/i18n/tlumacz.ts'
-import {FUELS, overLimit} from '../../shared/jazda.ts'
-import {act, actions, ui, wheel} from '../state.ts'
+import {FUELS, overLimit, paceAt} from '../../shared/jazda.ts'
+import {maPlug, powody, ZA_POLE, zasypane, zjawisko} from '../../shared/skutki.ts'
+import {actions, serverNow, ui, wheel} from '../state.ts'
 import {world} from '../world.ts'
+import {getOff} from '../wysiadka.ts'
 import Ikona from './Ikona.vue'
+import Klawisz from './Klawisz.vue'
 import Podpowiedzi from './Podpowiedzi.vue'
-import {liczba} from './slowa.ts'
+import {liczba, zl} from './slowa.ts'
 import {uklad} from './uklad.ts'
 
 /** Deska rozdzielcza: zegar, znak z ograniczeniem i bak. Reszta drogi jest za szybą. */
@@ -41,6 +44,38 @@ const zostalo = computed(() => {
 })
 const malo = computed(() => jazda.value.fuel < 0.15)
 
+const teraz = ref(0)
+let zegar = 0
+onMounted(() => (zegar = window.setInterval(() => teraz.value++, 1000)))
+onBeforeUnmount(() => clearInterval(zegar))
+/** Co pogoda robi z autem dokładnie w tym miejscu: na odśnieżonej drodze naprawdę jest lepiej */
+const droga = computed((): {ikona: string; tekst: string; zysk?: boolean}[] => {
+  void teraz.value
+  const a = world.autos.get(jazda.value.id)
+  if (!a || !typ.value) return []
+  const {sky} = paceAt(world, a.x, a.y)
+  if (!sky) return []
+  const land = world.biome(Math.floor(a.x), Math.floor(a.y))
+  const znakOf = (d: Parameters<typeof powody>[0], zapas: string): string => {
+    const id = powody(d, land, serverNow())[0]?.id
+    return id ? zjawisko(id).ikona : zapas
+  }
+  const out: {ikona: string; tekst: string; zysk?: boolean}[] = []
+  if (jazda.value.driver && maPlug(typ.value.body) && zasypane(land, serverNow()))
+    out.push({ikona: 'plug', tekst: tr('Pług: gmina płaci {ile} za pole', {ile: zl(ZA_POLE)}), zysk: true})
+  const dluzej = Math.round((1 / sky.hamulec - 1) * 100)
+  if (dluzej >= 10) out.push({ikona: znakOf(['hamulec'], 'poslizg'), tekst: tr('Ślisko: hamujesz {n}% dłużej', {n: dluzej})})
+  const wolniej = Math.round((1 - sky.predkosc) * 100)
+  if (wolniej >= 8) out.push({ikona: znakOf(['predkosc'], 'plug'), tekst: tr('Wolniej o {n}%', {n: wolniej})})
+  const wiecej = Math.round((sky.spalanie[typ.value.fuel] - 1) * 100)
+  if (wiecej >= 12)
+    out.push({
+      ikona: znakOf([typ.value.fuel === 'prad' ? 'prad' : 'paliwo'], 'mroz'),
+      tekst: typ.value.fuel === 'prad' ? tr('Bateria schodzi {n}% szybciej', {n: wiecej}) : tr('Bak schodzi {n}% szybciej', {n: wiecej})
+    })
+  return out.slice(0, uklad.ciasno ? 1 : 2)
+})
+
 /** Pedał działa, dopóki trzyma go palec, i puszcza także wtedy, gdy palec zjedzie z przycisku */
 function wcisnij(co: 'brake' | 'hand', e: PointerEvent): void {
   ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
@@ -56,6 +91,9 @@ function pusc(co: 'brake' | 'hand'): void {
 <template>
   <section class="pulpit auto" :class="{pasazer: !jazda.driver}" :aria-label="tr('Deska rozdzielcza')">
     <Podpowiedzi class="teraz-mozna" :bez="['auto-wysiadz']" :nigdy="uklad.ciasno ? ['auto-wysiadz'] : []" />
+    <ul v-if="droga.length && !ui.panel" class="droga">
+      <li v-for="s in droga" :key="s.tekst" class="szklo" :class="{zysk: s.zysk}"><Ikona :znak="s.ikona" /> {{ s.tekst }}</li>
+    </ul>
     <div class="blat">
       <div class="predkosc" role="img" :aria-label="tr('Prędkość {n} kilometrów na godzinę', {n: predkosc})">
         <svg viewBox="-60 -60 120 112" aria-hidden="true">
@@ -102,11 +140,12 @@ function pusc(co: 'brake' | 'hand'): void {
         </button>
         <button
           type="button"
+          class="wysiadka"
           :title="tr('Wysiądź', undefined, 'z auta')"
           :aria-label="tr('Wysiądź', undefined, 'z auta')"
-          @click="act({t: 'wysiadz-auto'})"
+          @click="getOff()"
         >
-          <Ikona znak="wysiadz" />
+          <Ikona znak="wysiadz" /> <Klawisz k="X" pad="△" />
         </button>
       </div>
 
@@ -155,6 +194,34 @@ function pusc(co: 'brake' | 'hand'): void {
 
 .teraz-mozna {
   max-width: 100%;
+}
+
+/* Zegar wystaje z deski, więc kartki o pogodzie stoją nad nim */
+.droga {
+  --ikona: 19px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 38px;
+}
+
+.droga li {
+  --faza: 7px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px 6px 9px;
+  font: 690 17px/1 var(--napis);
+}
+
+.droga .zysk {
+  color: var(--zolty);
+}
+
+.ciasno .droga {
+  justify-content: end;
+  margin-bottom: 0;
 }
 
 .blat {
@@ -343,6 +410,17 @@ function pusc(co: 'brake' | 'hand'): void {
   height: 48px;
   background: rgb(255 255 255 / 0.13);
   box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.22);
+}
+
+.wysiadka {
+  grid-auto-flow: column;
+  gap: 5px;
+}
+
+.reszta .wysiadka {
+  width: auto;
+  min-width: 48px;
+  padding: 0 9px;
 }
 
 .reszta button:hover {

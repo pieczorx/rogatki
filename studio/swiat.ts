@@ -15,6 +15,7 @@ import {BUILDING_LIST} from '../src/shared/catalog/buildings.ts'
 import {hash} from '../src/shared/random.ts'
 import {night, Shape, WORLD} from '../src/client/render/kit.ts'
 import * as M from '../src/client/render/models/index.ts'
+import {BILLBOARD_IDS, billboardShape} from '../src/client/render/models/billboardy.ts'
 
 interface Item {
   name: string
@@ -108,6 +109,7 @@ const GROUPS: Record<string, () => Item[]> = {
   stacje: () => stations('rail'),
   tramwaje: () => stations('tram'),
   przejazdy: () => crossings(),
+  billboardy: () => BILLBOARD_IDS.map(id => item(id, 2, billboardShape(id))),
   auta: () => Array.from({length: M.CAR_VARIANTS}, (_, i) => item(M.carName(i), 1, M.carShape(i), '#777480')),
   tory: () => {
     const hill = new Shape().box(0.55, 0, 0, 1, 1.1, 0.78, '#8a8093', {taper: 0.92}).add(M.portalShape()).add(track(1), -0.5, -0.05, 0)

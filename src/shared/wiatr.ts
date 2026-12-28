@@ -1,4 +1,4 @@
-import {weatherAt} from './climate.ts'
+import {weatherNow} from './events.ts'
 import {smooth} from './geo.ts'
 import {chance, hash} from './random.ts'
 
@@ -21,5 +21,5 @@ export function windAt(time: number): Wiatr {
   const to = heading(slot + 1)
   const bend = Math.atan2(Math.sin(to - from), Math.cos(to - from))
   const angle = from + bend * smooth(0, TURN_MS, time - slot * TURN_MS)
-  return {angle: Math.atan2(Math.sin(angle), Math.cos(angle)), force: weatherAt(time).wind}
+  return {angle: Math.atan2(Math.sin(angle), Math.cos(angle)), force: weatherNow(time).wind}
 }

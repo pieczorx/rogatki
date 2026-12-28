@@ -1,5 +1,7 @@
 import {describe, expect, it} from 'vitest'
-import {peronyAt, wezwaniaOf} from '../src/server/sim/tramwaje.ts'
+import {relocate} from '../src/server/sim/trains.ts'
+import {naPeronie, peronyAt, wezwaniaOf} from '../src/server/sim/tramwaje.ts'
+import {reachOf} from '../src/server/sim/zasieg.ts'
 import {trackLimits} from '../src/shared/balance.ts'
 import {type Dir, DX, DY, type Point, tileKey} from '../src/shared/geo.ts'
 import {headTile} from '../src/shared/motion.ts'
@@ -389,5 +391,85 @@ describe('jazda w ulicy', () => {
     m.g.run(120)
     expect(m.t.earned).toBeGreaterThan(50)
     expect(Object.keys(m.a.waiting).some(id => Number(id) === -m.b.id)).toBe(true)
+  })
+})
+
+/** Motorniczy przejeżdża kurs na sucho, zanim go przyjmie: ma widzieć te same tory i perony, po których potem jeździ */
+describe('zatrudnianie motorniczego', () => {
+  const buy = (m: Miasto, s: Station): Train => {
+    m.g.put(m.p, s.x, s.y + 1)
+    return m.g.world.trains.get(m.g.do(m.p, {t: 'kup-pociag', vehicle: 'lodz-5n', station: s.id}).id!)!
+  }
+  const hire = (m: Miasto, t: Train, stops: Station[]): void => void m.g.do(m.p, {t: 'zatrudnij', train: t.id, stops: stops.map(s => s.id)})
+  /** Ile razy każdy tramwaj stanął na każdym przystanku kursu */
+  const visits = (m: Miasto, trams: Train[], stops: Station[], seconds: number): number[][] => {
+    const seen = trams.map(() => stops.map(() => 0))
+    const last = trams.map(() => -1)
+    m.g.run(seconds, () => {
+      for (const [i, t] of trams.entries()) {
+        expect(['wykolejony', 'brak-trasy', 'brak-pradu']).not.toContain(t.status)
+        const at = t.status === 'stacja' ? stops.findIndex(s => naPeronie(m.g.game, s, headTile(t.motion))) : -1
+        if (at >= 0 && at !== last[i]) seen[i]![(last[i] = at)]!++
+      }
+    })
+    return seen
+  }
+
+  it('przyjmuje kurs z pętlą, zawracaniem na końcówce i przystankiem po każdej stronie jezdni', () => {
+    const m = miasto()
+    for (const y of [15, 16]) m.street({x: 1, y}, {x: 24, y})
+    lay(m, plan(m, at(m, 2, 16), at(m, 24, 16)))
+    const loop = planujPetle(m.g.world, at(m, 24, 16), trackLimits(20))
+    if (!('path' in loop)) throw new Error(String(loop.error))
+    lay(m, [loop.path])
+    const [a, b, c] = [stop(m, 4, 16), stop(m, 12, 15), stop(m, 20, 16)]
+    expect([a.side, b.side, c.side]).toEqual([4, 0, 4])
+    expect([a, b, c].every(s => s.waski)).toBe(true)
+    const t = buy(m, a)
+    const known = reachOf(m.g.game, t, [a])
+    expect(known.why).toBeNull()
+    expect(new Set(known.stops.map(s => s.id))).toEqual(new Set([b.id, c.id]))
+    hire(m, t, [a, b, c])
+    for (const n of visits(m, [t], [a, b, c], 150)[0]!) expect(n).toBeGreaterThan(1)
+  })
+
+  it('zna drugi tor przystanku także wtedy, gdy oba tory nigdzie się nie łączą', () => {
+    const m = miasto()
+    for (const y of [15, 16]) m.street({x: 1, y}, {x: 32, y})
+    for (const y of [15, 16]) lay(m, [Array.from({length: 30}, (_, i) => at(m, 2 + i, y))])
+    const {network} = m.g.game
+    expect(network.component('tram', m.x + 9, m.y + 15)).not.toBe(network.component('tram', m.x + 9, m.y + 16))
+    const [a, b] = [stop(m, 5, 16), stop(m, 28, 16)]
+    const t = buy(m, a)
+    relocate(m.g.game, t, {...t.motion, y: t.motion.y - 1})
+    expect(headTile(t.motion).y).toBe(m.y + 15)
+    expect(reachOf(m.g.game, t, [a]).stops.map(s => s.id)).toEqual([b.id])
+    hire(m, t, [a, b])
+    for (const n of visits(m, [t], [a, b], 90)[0]!) expect(n).toBeGreaterThan(0)
+  })
+
+  it('dwa tramwaje mijają się na mijance jednotorowej ulicy', () => {
+    const m = miasto()
+    m.street({x: 1, y: 16}, {x: 32, y: 16})
+    lay(m, plan(m, at(m, 2, 16), at(m, 31, 16), false))
+    const side = [at(m, 10, 16), at(m, 11, 15)]
+    for (let x = 12; x <= 21; x++) side.push(at(m, x, 15))
+    lay(m, [[...side, at(m, 22, 16)]])
+    const [a, b] = [stop(m, 4, 16), stop(m, 29, 16)]
+    const trams = [buy(m, a), buy(m, b)]
+    hire(m, trams[0]!, [a, b])
+    hire(m, trams[1]!, [b, a])
+    for (const row of visits(m, trams, [a, b], 240)) for (const n of row) expect(n).toBeGreaterThan(1)
+  })
+
+  it('odmawia, gdy tor urywa się przed przystankiem', () => {
+    const m = miasto()
+    m.street({x: 1, y: 16}, {x: 32, y: 16})
+    lay(m, plan(m, at(m, 2, 16), at(m, 14, 16), false))
+    lay(m, plan(m, at(m, 18, 16), at(m, 31, 16), false))
+    const [a, b] = [stop(m, 4, 16), stop(m, 29, 16)]
+    const t = buy(m, a)
+    expect(m.g.refusal(m.p, {t: 'zatrudnij', train: t.id, stops: [a.id, b.id]})).toContain(b.name)
+    expect(reachOf(m.g.game, t, []).why).not.toBeNull()
   })
 })

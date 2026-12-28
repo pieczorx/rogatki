@@ -3,8 +3,8 @@ import {PLOT} from '../../shared/balance.ts'
 import {type BuildingType, buildingType} from '../../shared/catalog/buildings.ts'
 import {CHUNK, type Dir, DX, DY, SIDES, turn as swing} from '../../shared/geo.ts'
 import {angleOf, cellsOf} from '../../shared/obrys.ts'
-import {hash} from '../../shared/random.ts'
 import type {BuildingInfo} from '../../shared/protocol.ts'
+import {hash} from '../../shared/random.ts'
 import {isBuildable} from '../../shared/worldgen.ts'
 import {type ClientChunk, world} from '../world.ts'
 import {Batch} from './batch.ts'
@@ -13,6 +13,7 @@ import type {Built} from './ground.ts'
 import {Shape, WORLD} from './kit.ts'
 import type {Lamp} from './lamps.ts'
 import {buildingModel, kamienicaRog, type Part, partsOf, spotsOf} from './models/index.ts'
+import {chimneysOf} from './models/miasto/klocki.ts'
 
 const TOWN_COLORS = ['#d8322a', '#14284b', '#1f8f5f', '#e08a1c', '#7a4fa3', '#1f7fa8', '#b0386f']
 export const ownerColor = (owner: number | null): string => (owner === null ? '#8a8a86' : TOWN_COLORS[owner % TOWN_COLORS.length]!)
@@ -99,6 +100,18 @@ export function poseOf(b: BuildingInfo): {shape: Shape; x: number; y: number; z:
   const d = corner ?? facing(b.x, b.y, size, seed)
   const {low, high} = footing(type, b.x, b.y, b.turn)
   return {shape, x: b.x + size / 2, y: high, z: b.y + size / 2, turn: free ? Math.atan2(DX[d], DY[d]) : angleOf(b.turn ?? 0), low}
+}
+
+export interface Komin {
+  x: number
+  y: number
+  h: number
+}
+/** Skąd z tego budynku leci dym */
+export function kominyOf(b: BuildingInfo): Komin[] {
+  const {shape, x, y, z, turn} = poseOf(b)
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
+  return chimneysOf(shape).map(([cx, h, cz]) => ({x: x + cx * cos + cz * sin, y: z - cx * sin + cz * cos, h: y + h}))
 }
 
 /** Budynki kawałka razem ze światłem witryn i ruchomymi częściami */

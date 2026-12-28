@@ -1,22 +1,34 @@
 <script setup lang="ts">
 import {OZDOBA_LIST} from '../../../shared/catalog/ozdoby.ts'
-import {tr} from '../../../shared/i18n/tlumacz.ts'
+import {CENY, kwotaTekstem} from '../../../shared/ceny.ts'
+import {locale, tr} from '../../../shared/i18n/tlumacz.ts'
+import {mojaWaluta} from '../../kasa.ts'
 import {ozdobaModel} from '../../render/models/ozdoby/index.ts'
-import {useTool} from '../../state.ts'
+import {openPanel, useTool} from '../../state.ts'
+import {uslugi} from '../../uslugi.ts'
 import Arkusz from '../Arkusz.vue'
 import Obraz from '../Obraz.vue'
 import {kwota} from '../slowa.ts'
+
+/** Nośniki na własną grafikę kupuje się w kasie, więc mają inną cenę i najpierw pytają o grafikę */
+const polka = OZDOBA_LIST.filter(o => !o.image || uslugi.banery)
+const cenaBanera = kwotaTekstem(CENY.baner[mojaWaluta()], mojaWaluta(), locale())
 </script>
 
 <template>
   <Arkusz :tytul="tr('Drobiazgi')" szeroki>
     <section class="sekcja">
       <ul>
-        <li v-for="o in OZDOBA_LIST" :key="o.id">
-          <button type="button" class="wiersz" data-start @click="useTool({kind: 'ozdoba', type: o.id})">
+        <li v-for="o in polka" :key="o.id">
+          <button
+            type="button"
+            class="wiersz"
+            data-start
+            @click="o.image ? openPanel({kind: 'baner', id: 0, type: o.id}) : useTool({kind: 'ozdoba', type: o.id})"
+          >
             <Obraz :klucz="`ozdoba ${o.id}`" :ksztalt="() => ozdobaModel(o.id).shape" :szer="110" :wys="92" />
             <strong>{{ tr(o.name) }}</strong>
-            <span class="liczba">{{ kwota(o.price) }}</span>
+            <span class="liczba">{{ o.image ? cenaBanera : kwota(o.price) }}</span>
           </button>
         </li>
       </ul>

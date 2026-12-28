@@ -18,6 +18,7 @@ import {pad} from './input/pad.ts'
 import {sendDrive, sendWalk} from './net.ts'
 import {party} from './party.ts'
 import {profile} from './profile.ts'
+import {reklama} from './reklamy.ts'
 import type {Crossings} from './render/crossings.ts'
 import {Diorama, type Frame} from './render/diorama.ts'
 import type {Floats} from './render/floats.ts'
@@ -34,6 +35,7 @@ import {zl} from './ui/slowa.ts'
 import {stepBy, Stroll} from './walk.ts'
 import {world} from './world.ts'
 import {crash} from './wypadek.ts'
+import {getOff} from './wysiadka.ts'
 
 const HORNS = [tr('TUUU!'), tr('TUT TUT!'), tr('TRĄBIĘ!'), tr('ZJEŻDŻAJ!'), tr('TU-TUUU!')]
 
@@ -61,9 +63,11 @@ const BELT: readonly {tool: BuildTool | null; panel?: 'budynki' | 'drogi'; needs
 const URGENT: Record<string, number> = {
   krzyk: 0,
   czerwone: 0,
+  nazwij: 1,
   auto: 2,
   tankuj: 2,
   paczka: 2,
+  wagon: 4,
   kram: 3,
   kradziez: 5,
   budynek: 7,
@@ -173,7 +177,8 @@ export class Play {
       hud: () => (ui.hud = true),
       gestures: () => (party.wheel = true),
       throttle: v => this.#setThrottle(v),
-      steer: v => this.#setSteer(v)
+      steer: v => this.#setSteer(v),
+      leave: () => void getOff()
     })
     actions.throttle = v => this.#setThrottle(v)
     actions.steer = v => this.#setSteer(v)
@@ -189,7 +194,7 @@ export class Play {
     world.on('moved', (x, y) => this.#moved(x, y))
     world.on('effect', e => this.#effect(e))
     watch(
-      () => [ui.panel !== null || ui.chatOpen || ui.hud, ui.phase] as const,
+      () => [ui.panel !== null || ui.chatOpen || ui.hud || reklama.trwa, ui.phase] as const,
       ([open, phase]) => this.#controls.menu(open || phase === 'start'),
       {immediate: true}
     )
@@ -590,7 +595,7 @@ export class Play {
         if (!wrong && this.#throttle <= 0) add('jedz', 'jedz', tr('Jedź!'), () => this.#setThrottle(1))
         add('zawroc', 'zawroc', tr('Zmień kierunek'), () => void this.#turnRound())
       }
-      if (!drive || drive.speed < 0.04) add('wysiadz', 'wysiadz', tr('Wysiądź'), () => void act({t: 'wysiadz'}))
+      if (!drive || drive.speed < 0.04) add('wysiadz', 'wysiadz', tr('Wysiądź'), () => void getOff())
       if (this.#want !== 'oczy') add('oczy', 'oko', drive ? tr('Widok z kabiny') : tr('Widok z okna'), () => this.#setView('oczy'))
       return [...fun.filter(p => p.id === 'czerwone'), ...out, ...fun.filter(p => p.id !== 'czerwone')]
     }
@@ -818,6 +823,9 @@ export class Play {
     }
     // Własny wypadek ogląda się z daleka od domu, w którym postać już stoi
     if (!crash.on) world.forgetFar()
+    const {x: px, y: py, inside} = this.#pointer
+    const at = inside && !ui.tool && !this.#eyes.on && this.#controls.mode === 'mysz' ? this.#stage.pick(px, py, this.#level) : null
+    this.#trains.pointed = at && this.#trains.at(at.x, at.y, 0.8)
     const prompts = this.#offers()
     const key = (list: Prompt[]): string => list.map(p => p.id + p.text).join('|')
     if (key(prompts) !== key(ui.prompts)) {

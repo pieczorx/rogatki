@@ -12,6 +12,7 @@ export const STEROWANIE: Record<'klawiatura' | 'dotyk' | 'pad', readonly (readon
     [['+', '−'], tr('Zbliżenie')],
     [['V'], tr('Widok zza pleców, z oczu i z góry')],
     [['E'], tr('To, co podpowiada żółty przycisk')],
+    [['X'], tr('Wysiadanie: z pociągu także w biegu, z auta i statku na postoju')],
     [['Tab'], tr('Następna podpowiedź')],
     [[tr('Spacja')], tr('Trąbienie albo krzyk')],
     [['T'], tr('Zawracanie, a w aucie klakson')],
@@ -22,12 +23,14 @@ export const STEROWANIE: Record<'klawiatura' | 'dotyk' | 'pad', readonly (readon
     [['P'], tr('Zdjęcie do albumu')],
     [['H', 'J', 'K', 'L'], tr('Pojazdy, zlecenia, kalendarz, album')],
     [['M'], tr('Mapa')],
+    [['C'], tr('Kompas, kto go ma')],
     [['Enter'], tr('Czat')],
     [['Esc'], tr('Cofnij, odłóż, zamknij')]
   ],
   dotyk: [
     [[tr('lewy dół ekranu')], tr('Gałka do chodzenia; w aucie pokazuje, dokąd jechać')],
     [[tr('stuknięcie')], tr('Wybór i budowa')],
+    [[tr('przycisk „Wysiądź”')], tr('Wysiadanie: z pociągu także w biegu, z auta i statku na postoju')],
     [[tr('jeden palec')], tr('Obrót widoku')],
     [[tr('dwa palce')], tr('Zbliżenie, a na końcu widok zza pleców i z oczu')]
   ],
@@ -44,6 +47,7 @@ export const STEROWANIE: Record<'klawiatura' | 'dotyk' | 'pad', readonly (readon
     [['↑'], tr('Gesty')],
     [['Options'], tr('Wszystkie przyciski ekranu')],
     [[tr('touchpad')], tr('Mapa')],
+    [['△'], tr('W pojeździe: wysiadanie')],
     [['△', 'L1', 'R1'], tr('Narzędzia')],
     [['R3'], tr('Zawracanie albo obrót tego, co w ręku')],
     [['○'], tr('Cofnij, odłóż, zamknij')]

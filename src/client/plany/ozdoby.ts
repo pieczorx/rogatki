@@ -100,7 +100,7 @@ export const planOzdoba: Planner<'ozdoba'> = (tool, c) => {
   const label = {x: poza.x - 0.5, y: poza.z - 0.5}
   if (reason) return c.fail({ghost, text: {...label, text: reason, bad: true}}, reason)
   return {
-    draft: {ghost, text: {...label, text: zl(type.price), bad: false}},
+    draft: {ghost, text: {...label, text: type.price ? zl(type.price) : tr('Postaw'), bad: false}},
     plan: {...EMPTY, cost: type.price},
     actions: [
       {
@@ -111,7 +111,8 @@ export const planOzdoba: Planner<'ozdoba'> = (tool, c) => {
         turn,
         ...(tool.color && {color: tool.color}),
         ...(tool.text && {text: tool.text}),
-        ...(tool.effect && {effect: tool.effect})
+        ...(tool.effect && {effect: tool.effect}),
+        ...(tool.baner && {baner: tool.baner})
       }
     ]
   }
@@ -131,7 +132,7 @@ export function razeOzdoba(at: Point): Idea | null {
   if (!best) return null
   const type = ozdobaType(best.type)
   const size = 0.5
-  const text = best.owner === me ? `${tr(type.name)} · +${zl(type.price * REFUND)}` : tr(type.name)
+  const text = best.owner === me && type.price ? `${tr(type.name)} · +${zl(type.price * REFUND)}` : tr(type.name)
   return {
     draft: {
       cursor: {x: best.x - size / 2, y: best.y - size / 2, size, color: '#ff4b3e'},

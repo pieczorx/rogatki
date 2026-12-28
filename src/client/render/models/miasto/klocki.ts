@@ -664,8 +664,14 @@ export function spire(
 export function chimney(s: Shape, x: number, y: number, pz: number, h: number, color: string = T.cegla, w = 0.09): Shape {
   s.box(x, y, pz, w, h, w * 0.8, color)
   s.box(x, y + h, pz, w + 0.03, 0.025, w * 0.8 + 0.03, shade(color, 0.8), {bottom: true})
+  const list = chimneys.get(s)
+  if (list) list.push([x, y + h + 0.06, pz])
+  else chimneys.set(s, [[x, y + h + 0.06, pz]])
   return s.box(x, y + h + 0.025, pz, w * 0.5, 0.03, w * 0.4, T.czern)
 }
+const chimneys = new WeakMap<Shape, Vec[]>()
+/** Wyloty kominów modelu; zimą leci z nich dym */
+export const chimneysOf = (s: Shape): readonly Vec[] => chimneys.get(s) ?? []
 
 /** Lukarna: ściana z oknem i dwuspadowym daszkiem, frontem do +Z */
 export function dormer(
