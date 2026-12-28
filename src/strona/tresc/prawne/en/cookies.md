@@ -16,6 +16,7 @@ We have one cookie. It remembers your language and has never met anyone in adver
 | `rogatki-pad`      | Browser storage. Whether the gamepad should rumble.                                                                    | until you clear your browser |
 | `rogatki-krainy-…` | Browser storage. Regions and natural wonders you already know, so that the game doesn't introduce them twice.          | until you clear your browser |
 | `rogatki-stacje-…` | Browser storage. Stations your character has already walked past.                                                      | until you clear your browser |
+| `rogatki-trop-…`   | Browser storage. Your marker on the map and where your compass points.                                                 | until you clear your browser |
 
 The names are Polish because the game is. The browser attaches a cookie to every request for a page. An entry in storage (`localStorage`) sits on your disk and goes nowhere by itself.
 
