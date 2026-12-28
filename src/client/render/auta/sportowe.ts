@@ -175,14 +175,16 @@ export const SPORTOWE: Record<string, Projekt> = {
     },
     detale: a => {
       // Klin z lampami jak złe brwi
-      a.look({neon: 0.75, gloss: 0.9}, () => {
-        for (const m of [1, -1]) {
-          const p = (f: number, y: number, z: number): readonly [number, number, number] => [a.x(f), y * MY, m * z * MZ]
-          const [q, r, u, v] = [p(0.985, 0.42, 0.5), p(0.945, 0.5, 0.74), p(0.905, 0.6, 0.8), p(0.945, 0.535, 0.52)]
-          if (m > 0) a.s.quad(q, r, u, v, '#f4f7ff')
-          else a.s.quad(r, q, v, u, '#f4f7ff')
-        }
-      })
+      a.skos(
+        [
+          [0.985, 0.42, 0.5],
+          [0.945, 0.5, 0.74],
+          [0.905, 0.6, 0.8],
+          [0.945, 0.535, 0.52]
+        ],
+        '#d3e2f6',
+        0.75
+      )
       a.srednie(() => a.naklejka(1, 0.15, 0.4, 0.56, 0.13, '#17181c'))
       wlot(a, [
         [0.3, 0.32],
@@ -433,14 +435,16 @@ export const SPORTOWE: Record<string, Projekt> = {
     },
     detale: a => {
       // Uśmiechnięte lampy
-      a.look({neon: 0.8, gloss: 0.9}, () => {
-        for (const m of [1, -1]) {
-          const p = (f: number, y: number, z: number): readonly [number, number, number] => [a.x(f), y * MY, m * z * MZ]
-          const [q, r, u, v] = [p(0.99, 0.35, 0.4), p(0.945, 0.43, 0.72), p(0.89, 0.66, 0.78), p(0.945, 0.51, 0.6)]
-          if (m > 0) a.s.quad(q, r, u, v, '#f4f7ff')
-          else a.s.quad(r, q, v, u, '#f4f7ff')
-        }
-      })
+      a.skos(
+        [
+          [0.99, 0.35, 0.4],
+          [0.945, 0.43, 0.72],
+          [0.89, 0.66, 0.78],
+          [0.945, 0.51, 0.6]
+        ],
+        '#d3e2f6',
+        0.8
+      )
       a.naklejka(1, 0.13, 0, 1.0, 0.12, '#17181c')
       wlot(a, [
         [0.31, 0.26],

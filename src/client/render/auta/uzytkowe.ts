@@ -227,7 +227,12 @@ export const UZYTKOWE: Record<string, Projekt> = {
     detale: a => {
       const blue = '#1f56a8'
       a.naklejka(1, 0.46, 0, 0.8, 0.16, DARK)
-      skosna(a)
+      a.skos([
+        [0.985, 0.6, 0.5],
+        [0.945, 0.64, 0.8],
+        [0.92, 0.8, 0.8],
+        [0.96, 0.72, 0.52]
+      ])
       a.lampa(-1, 0.7, 0.68, 0.3, 0.18, {deep: 0.3})
       a.zderzaki(shade(a.color, 0.95), 0.24, 0.22, {out: 0.06})
       a.tablice(0.28, {out: 0.1, tyl: 0.62})
@@ -519,13 +524,5 @@ export const ULICZNE: Record<string, Projekt> = {
 function bloto(a: Auto, fs: readonly number[]): void {
   a.srednie(() => {
     for (const f of fs) a.box(f, 1.0, 0.9, 1.1, 0.05, 0.34, DARK, {para: true, taper: 0.9, gloss: 0.1})
-  })
-}
-
-/** Skośne lampy radiowozu */
-function skosna(a: Auto): void {
-  a.look({neon: 0.75, gloss: 0.9}, () => {
-    const p = (f: number, y: number, z: number): Vec => [a.x(f), y * MY, z * MZ]
-    a.both(p(0.985, 0.6, 0.5), p(0.945, 0.64, 0.8), p(0.92, 0.8, 0.8), p(0.96, 0.72, 0.52), '#f4f7ff')
   })
 }

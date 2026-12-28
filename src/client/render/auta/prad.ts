@@ -7,14 +7,6 @@ import {type Auto, CHROM, DARK, MX, MY, MZ, type Nadwozie, type Projekt} from '.
 const listwa = (a: Auto, dir: 1 | -1, y: number, w: number, h = 0.05, color?: string): Auto =>
   a.lampa(dir, y, 0, w, h, {moc: 0.8, out: 0.04, deep: 0.2, ...(color ? {color} : {})})
 
-/** Skośne lampy na zaokrąglonych rogach maski: cztery punkty [f, y, z w metrach] */
-const skos = (a: Auto, pts: readonly [Vec, Vec, Vec, Vec], color = '#f4f7ff', neon = 0.75): Auto =>
-  a.look({neon, gloss: 0.9}, () => {
-    const p = ([f, y, z]: Vec): Vec => [a.x(f), y * MY, z * MZ]
-    const [q, r, u, v] = pts
-    a.both(p(q), p(r), p(u), p(v), color)
-  })
-
 /** Gładki nos bez grilla: wszystkie Teslunie mają tę samą minę */
 const teslunia = (long: number, wide: number, tall: number, o: Partial<Nadwozie>): Nadwozie => ({
   long,
@@ -59,7 +51,7 @@ const teslunia = (long: number, wide: number, tall: number, o: Partial<Nadwozie>
 })
 
 const teslowe = (a: Auto, y = 0.6): void => {
-  skos(a, [
+  a.skos([
     [0.985, y - 0.06, 0.5],
     [0.945, y - 0.01, 0.8],
     [0.9, y + 0.16, 0.85],
@@ -356,7 +348,7 @@ export const PRAD: Record<string, Projekt> = {
       tint: '#22303b'
     },
     detale: a => {
-      skos(a, [
+      a.skos([
         [0.965, 0.5, 0.56],
         [0.935, 0.54, 0.84],
         [0.905, 0.71, 0.82],
@@ -364,8 +356,7 @@ export const PRAD: Record<string, Projekt> = {
       ])
       // Łzy pod lampami
       a.srednie(() =>
-        skos(
-          a,
+        a.skos(
           [
             [1.0, 0.22, 0.6],
             [0.965, 0.24, 0.8],
@@ -434,7 +425,7 @@ export const PRAD: Record<string, Projekt> = {
       under: '#1b1c21'
     },
     detale: a => {
-      skos(a, [
+      a.skos([
         [0.97, 0.45, 0.42],
         [0.935, 0.52, 0.78],
         [0.91, 0.6, 0.8],
@@ -691,7 +682,7 @@ export const PRAD: Record<string, Projekt> = {
         )
       }
       wide(0.22, 0.5, 0.72, 0.4, '#17181c', 0.004)
-      skos(a, [
+      a.skos([
         [0.985, 0.56, 0.46],
         [0.945, 0.6, 0.82],
         [0.93, 0.68, 0.82],
@@ -815,12 +806,9 @@ export const PRAD: Record<string, Projekt> = {
         ] as const)
           a.walec(f, y, 0, r, 0.05, CHROM, {sides: 7})
       })
-      // Zakryte tylne koła i ogon, który trzyma prosto
-      a.srednie(() => a.pas(0.17, 0.33, 0.2, 0.62, '#dfeaf0', {lift: 0.05}))
       a.box(0.03, 0.4, 0, 0.6, 0.78, 0.03, '#7fd8f0', {taper: 0.45})
       listwa(a, 1, 0.24, 0.6, 0.05, '#9feaff')
-      skos(
-        a,
+      a.skos(
         [
           [0.985, 0.34, 0.36],
           [0.945, 0.4, 0.62],

@@ -555,6 +555,34 @@ export class Auto {
     return this
   }
 
+  /** Skośne lampy na zaokrąglonych rogach maski: cztery punkty [f, y, z w metrach] dosunięte do blachy od zewnątrz */
+  skos(pts: readonly [Vec, Vec, Vec, Vec], color = '#d3e2f6', neon = 0.75): this {
+    const at = ([f, y, z]: Vec): Vec => [this.x(f), y * MY, z * MZ]
+    const [a, c] = [at(pts[0]), at(pts[2])]
+    let [b, d] = [at(pts[1]), at(pts[3])]
+    const u: Vec = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]
+    const w: Vec = [d[0] - b[0], d[1] - b[1], d[2] - b[2]]
+    let n: Vec = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]
+    const size = Math.hypot(...n) * (n[0] < 0 ? -1 : 1)
+    if (size < 0) [b, d] = [d, b]
+    n = [n[0] / size, n[1] / size, n[2] / size]
+    const range = (i: 0 | 1 | 2): [number, number] => [Math.min(...pts.map(p => p[i])), Math.max(...pts.map(p => p[i]))]
+    const [[f0, f1], [y0, y1], [z0, z1]] = [range(0), range(1), range(2)]
+    let push = -Infinity
+    for (let i = 0; i <= 6; i++) {
+      const ring = this.ring(f0 + ((f1 - f0) * i) / 6)
+      for (let j = 0; j < 16; j++) {
+        const [p, q, t] = [ring[j >> 2]!, ring[(j >> 2) + 1]!, (j % 4) / 4]
+        const v: Vec = [p[0], p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t]
+        if (v[1] < y0 * MY || v[1] > y1 * MY || v[2] < z0 * MZ || v[2] > z1 * MZ) continue
+        push = Math.max(push, (v[0] - a[0]) * n[0] + (v[1] - a[1]) * n[1] + (v[2] - a[2]) * n[2])
+      }
+    }
+    const out = (Number.isFinite(push) ? push : 0) + 0.003
+    const o = (p: Vec): Vec => [p[0] + n[0] * out, p[1] + n[1] * out, p[2] + n[2] * out]
+    return this.look({neon, gloss: 0.9}, () => this.both(o(a), o(b), o(c), o(d), color))
+  }
+
   /** Pas po obu bokach od f0 do f1 między wysokościami y0 i y1 w metrach */
   pas(f0: number, f1: number, y0: number, y1: number, color: string, o: {lift?: number; neon?: number; gloss?: number} = {}): this {
     const lift = (o.lift ?? 0.02) * MZ
