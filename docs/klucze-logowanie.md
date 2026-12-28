@@ -31,7 +31,7 @@ Darmowy plan daje 100 listów dziennie. Gra pilnuje, żeby nie wysłać więcej 
 
 1. Otwórz [console.cloud.google.com/auth](https://console.cloud.google.com/auth/overview), u góry załóż nowy projekt `Rogatki` i kliknij **Get started**.
 2. Wpisz nazwę `Rogatki` i swój e-mail do kontaktu. W **Audience** wybierz **External**.
-3. **Branding**: strona `https://rogatki.apkeo.pl`, prywatność `https://rogatki.apkeo.pl/privacy`, regulamin `https://rogatki.apkeo.pl/terms`, domena `apkeo.pl`. Logo na razie pomiń, bo z logo Google każe czekać na sprawdzenie.
+3. **Branding**: strona `https://rogatki.apkeo.pl`, prywatność `https://rogatki.apkeo.pl/en/privacy`, regulamin `https://rogatki.apkeo.pl/en/terms`, domena `apkeo.pl`. Logo na razie pomiń, bo z logo Google każe czekać na sprawdzenie.
 4. **Clients → Create client → Web application**, nazwa `Rogatki`. W **Authorized redirect URIs** dodaj dokładnie:
 
    ```
@@ -46,9 +46,9 @@ Darmowy plan daje 100 listów dziennie. Gra pilnuje, żeby nie wysłać więcej 
 1. Otwórz [developers.facebook.com/apps](https://developers.facebook.com/apps) i kliknij **Create app**. Nazwa `Rogatki`, zastosowanie (use case) **Authenticate and request data from users with Facebook Login**.
 2. **App settings → Basic**:
    - App domains: `rogatki.apkeo.pl`
-   - Privacy Policy URL: `https://rogatki.apkeo.pl/privacy`
-   - Terms of Service URL: `https://rogatki.apkeo.pl/terms`
-   - User data deletion: wybierz **Data deletion instructions URL** i wpisz `https://rogatki.apkeo.pl/delete-account`
+   - Privacy Policy URL: `https://rogatki.apkeo.pl/en/privacy`
+   - Terms of Service URL: `https://rogatki.apkeo.pl/en/terms`
+   - User data deletion: wybierz **Data deletion instructions URL** i wpisz `https://rogatki.apkeo.pl/en/delete-account`
    - Kategoria: gry. Ikona 1024×1024 też jest wymagana.
    - Skopiuj **App ID** i **App secret**.
 3. **Use cases → Customize → Settings** (Facebook Login): w **Valid OAuth Redirect URIs** wpisz dokładnie:

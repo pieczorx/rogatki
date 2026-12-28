@@ -362,7 +362,7 @@ const LIST: readonly ItemType[] = [
   luxury('sygnet', 'Sygnet rodowy', 18_000, 8, 'Ród założony w zeszły wtorek.'),
   luxury('zegarek', 'Zegarek „Rolechs”', 28_000, 10, 'Dwa ch, żeby było drożej.'),
   luxury('zloty-ziemniak', 'Złoty ziemniak', 33_000, 10, 'Ugotowany nie był. Na szczęście.'),
-  luxury('torebka', 'Torebka na jedną monetę', 45_000, 12, 'Moneta nie weszła.'),
+  luxury('torebka', 'Torebka mniejsza od paragonu', 45_000, 12, 'Paragon nie wszedł.'),
   luxury('zlota-rogatka', 'Złota rogatka', 75_000, 14, 'Nikt jej nie wyłamie. Szkoda.'),
   luxury('diament', 'Diament „Węgielek”', 90_000, 16, 'Kiedyś jechał w węglarce.'),
   luxury('jajo', 'Jajo Fabrykanta', 140_000, 18, 'W środku mniejsze jajo i faktura.'),
@@ -553,7 +553,7 @@ const WHAT: Record<Trait, string> = {
   swiatlo: 'Światło',
   glos: 'Donośniejszy głos',
   plywanie: 'Szybsze pływanie',
-  slota: 'Szybszy bieg w słotę',
+  slota: 'Pewny krok w słotę',
   sytosc: 'Dłuższe działanie jedzenia'
 }
 export const traitName = (trait: Trait): string => WHAT[trait]

@@ -1,3 +1,4 @@
+import {TOOL_LEVEL} from '../src/shared/balance.ts'
 import {readdirSync, readFileSync, statSync} from 'node:fs'
 import {join} from 'node:path'
 import ts from 'typescript'
@@ -106,8 +107,8 @@ describe('zdanie z serwera w obu językach', () => {
     p.level = 1
     const result = g.game.act(p.id, {t: 'stacja', layer: 'tram', x: Math.floor(p.x), y: Math.floor(p.y)})
     if (result.ok) throw new Error('miało się nie udać')
-    expect(result.error).toEqual({t: '{co} od poziomu {poziom}', p: {co: {t: 'Tramwaje'}, poziom: 5}})
-    expect(both(result.error)).toEqual(['Tramwaje od poziomu 5', 'Trams from level 5'])
+    expect(result.error).toEqual({t: '{co} od poziomu {poziom}', p: {co: {t: 'Tramwaje'}, poziom: TOOL_LEVEL.tramwaj}})
+    expect(both(result.error)).toEqual([`Tramwaje od poziomu ${TOOL_LEVEL.tramwaj}`, `Trams from level ${TOOL_LEVEL.tramwaj}`])
   })
 
   it('zlecenie wozi wzór i miasto, a stary zapis z gotowym zdaniem do niego wraca', () => {

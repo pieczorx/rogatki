@@ -18,7 +18,7 @@ const PRZED_SZLABANEM = 4.5
 export const reklamy: NowaCecha = ({scene, view, self}) => {
   const billboardy = new Billboardy(scene)
   if (import.meta.env.DEV) Object.assign(window, {billboardy})
-  const miejsceNaBaner = (): void => openPanel({kind: 'ozdoby'})
+  const miejsceNaBaner = (): void => openPanel({kind: 'baner', id: 0, type: 'baner-tablica'})
   let nastepne = 0
   let jechal = false
   /** Prowadzony pociąg już ruszył: kto dopiero usiadł za sterem, chce jechać, a nie oglądać */
@@ -58,7 +58,7 @@ export const reklamy: NowaCecha = ({scene, view, self}) => {
         return [{id: 'billboard', icon: 'olowek', text: tr('Tu może być twój baner'), run: miejsceNaBaner}]
       if (ui.me?.bezReklam)
         return reklama.konto > teraz && bezKonta()
-          ? [{id: 'reklamy', icon: 'klodka', text: tr('Załóż konto, a zakup nie przepadnie'), run: () => openPanel({kind: 'konto'})}]
+          ? [{id: 'konto', icon: 'klodka', text: tr('Załóż konto, a zakup nie przepadnie'), run: () => openPanel({kind: 'konto'})}]
           : []
       return reklama.propozycja > teraz
         ? [{id: 'reklamy', icon: 'zamknij', text: tr('Wyłącz reklamy na zawsze'), run: () => openPanel({kind: 'reklamy'})}]

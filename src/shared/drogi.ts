@@ -1,4 +1,5 @@
-import {bit, dirTo, DX, DY, isDiagonal, opposite, type Point, SIDES, tileKey} from './geo.ts'
+import {type GearId, gearPace, GEARS} from './characters.ts'
+import {bit, type Dir, dirTo, DX, DY, hasDir, isDiagonal, opposite, type Point, SIDES, tileKey, turn} from './geo.ts'
 import {isWater, type Terrain} from './worldgen.ts'
 import {plotAt} from './ziemia.ts'
 
@@ -19,6 +20,10 @@ export interface RoadType {
   city?: boolean
   /** Dla pieszych: auta się tu tylko wleką, a chodzi się szybciej niż po trawie */
   foot?: boolean
+  /** Ile razy szybciej się tu idzie */
+  krok?: number
+  /** Ile razy szybciej niż po asfalcie jedzie tu rower i hulajnoga; bez tego tyle co po trawie razy `krok` */
+  kolka?: number
   joke: string
 }
 
@@ -52,8 +57,120 @@ export const ROADS: readonly RoadType[] = [
     city: true,
     joke: 'Była potrzebna szkoła. Jest kostka.'
   },
-  {id: 9, key: 'trylinka', name: 'Trylinka', cost: 20, level: 3, limit: 5.8, grip: 0.65, city: true, joke: 'Sześć boków, każdy krzywo.'}
+  {id: 9, key: 'trylinka', name: 'Trylinka', cost: 20, level: 3, limit: 5.8, grip: 0.65, city: true, joke: 'Sześć boków, każdy krzywo.'},
+  {
+    id: 10,
+    key: 'zwirek',
+    name: 'Ścieżka żwirowa',
+    cost: 2,
+    level: 1,
+    limit: 1.6,
+    grip: 0.1,
+    foot: true,
+    krok: 1.1,
+    joke: 'Kamyk w bucie w cenie.'
+  },
+  {
+    id: 11,
+    key: 'kamyki',
+    name: 'Kamienie w trawie',
+    cost: 4,
+    level: 1,
+    limit: 1.6,
+    grip: 0.11,
+    foot: true,
+    krok: 1.12,
+    joke: 'Odstępy mierzył ktoś bardzo wysoki.'
+  },
+  {
+    id: 12,
+    key: 'deski',
+    name: 'Drewniany podest',
+    cost: 6,
+    level: 1,
+    limit: 1.6,
+    grip: 0.12,
+    foot: true,
+    krok: 1.15,
+    joke: 'Skrzypi, więc nikt nie wróci po cichu.'
+  },
+  {
+    id: 13,
+    key: 'plytki',
+    name: 'Płyty chodnikowe',
+    cost: 9,
+    level: 1,
+    limit: 1.6,
+    grip: 0.13,
+    foot: true,
+    krok: 1.2,
+    joke: 'Jedna zawsze chlapie. Nie powiemy która.'
+  },
+  {
+    id: 14,
+    key: 'klasy',
+    name: 'Chodnik do gry w klasy',
+    cost: 11,
+    level: 2,
+    limit: 1.6,
+    grip: 0.14,
+    foot: true,
+    krok: 1.22,
+    joke: 'Dorośli tylko sprawdzają, czy równo.'
+  },
+  {
+    id: 15,
+    key: 'szara',
+    name: 'Szara kostka',
+    cost: 13,
+    level: 2,
+    limit: 1.6,
+    grip: 0.15,
+    foot: true,
+    krok: 1.22,
+    joke: 'Kiedyś tu rosło drzewo.'
+  },
+  {
+    id: 16,
+    key: 'bruk',
+    name: 'Bruk ze starówki',
+    cost: 17,
+    level: 3,
+    limit: 1.6,
+    grip: 0.16,
+    foot: true,
+    krok: 1.2,
+    joke: 'Obcas zostaje między kamieniami na pamiątkę.'
+  },
+  {
+    id: 17,
+    key: 'rowerowa',
+    name: 'Ścieżka rowerowa',
+    cost: 20,
+    level: 3,
+    limit: 1.6,
+    grip: 0.17,
+    foot: true,
+    krok: 1.1,
+    kolka: 1.25,
+    joke: 'Kończy się nagle, jak każda.'
+  },
+  {
+    id: 18,
+    key: 'deptak',
+    name: 'Deptak',
+    cost: 28,
+    level: 4,
+    limit: 1.6,
+    grip: 0.18,
+    foot: true,
+    krok: 1.3,
+    joke: 'Kawa dwa razy droższa niż ulicę dalej.'
+  }
 ]
+/** Dla kół i osobno dla butów */
+export const CAR_ROADS: readonly RoadType[] = ROADS.filter(r => !r.foot)
+export const WALKWAYS: readonly RoadType[] = ROADS.filter(r => r.foot)
 /** Generator zna tylko dwie: polną między wsiami i kocie łby we wsi */
 export const FIELD_ROAD = 0
 export const COBBLES = 1
@@ -71,11 +188,73 @@ export interface RoadView {
   bridge(x: number, y: number): {owner: number} | undefined
 }
 
+type Paths = Pick<RoadView, 'road' | 'surface'>
+
+/** Czy to chodnik, deptak albo ścieżka, a nie jezdnia */
+export const footAt = (view: Paths, x: number, y: number): boolean => view.road(x, y) !== 0 && roadType(view.surface(x, y)).foot === true
+
+/** Czy tędy jeżdżą auta */
+export const carAt = (view: Paths, x: number, y: number): boolean => view.road(x, y) !== 0 && !footAt(view, x, y)
+
+/** Ramiona jezdni na tym polu. Chodnik, który dochodzi do ulicy, nie robi z niej skrzyżowania. */
+export function carMask(view: Paths, x: number, y: number): number {
+  let mask = view.road(x, y) & 0b01010101
+  if (!mask || footAt(view, x, y)) return 0
+  for (const d of SIDES) if (hasDir(mask, d) && footAt(view, x + DX[d], y + DY[d])) mask &= ~bit(d)
+  return mask
+}
+
+/** Chodnik, który z sąsiednim zrasta się w plac. Ścieżka rowerowa nie, bo ma swój kierunek. */
+const slab = (view: Paths, x: number, y: number): boolean => footAt(view, x, y) && !roadType(view.surface(x, y)).kolka
+/** Dwa pola chodnika obok siebie są jednym placem, choć nikt ich nie łączył i choć jedno jest z bruku, a drugie z płyt */
+const merges = (view: Paths, x: number, y: number, d: Dir): boolean => slab(view, x, y) && slab(view, x + DX[d], y + DY[d])
+
+/** Dokąd sięga chodnik z tego pola: łączniki i sąsiednie pola placu */
+export function footMask(view: Paths, x: number, y: number): number {
+  let mask = view.road(x, y) & 0b01010101
+  for (const d of SIDES) if (merges(view, x, y, d)) mask |= bit(d)
+  return mask
+}
+
+/** Czy róg pola w skośnym kierunku `d` jest środkiem placu, czyli cztery pola schodzą się tu bez szpary */
+export const plazaAt = (view: Paths, x: number, y: number, d: Dir): boolean =>
+  merges(view, x, y, d) && merges(view, x, y, turn(d, 1)) && merges(view, x, y, turn(d, -1))
+
+/** Pojazdy na małych kółkach: na chodniku zyskują tyle co buty. Reszta jedzie tam tak, jak po trawie. */
+const LEKKIE: ReadonlySet<GearId> = new Set([
+  'rolki',
+  'deskorolka',
+  'hulajnoga',
+  'monocykl',
+  'rower',
+  'miejski',
+  'tandem',
+  'riksza',
+  'hulajnoga-pro',
+  'segway',
+  'kolarka'
+])
+
+/** Ile razy szybciej się tędy idzie albo jedzie. Mnoży `gearPace`, który chodnik liczy jak najgorszą drogę. */
+export function strideAt(view: Paths, x: number, y: number, gear: GearId | null | undefined): number {
+  if (!view.road(x, y)) return 1
+  const {foot, krok = 1, kolka} = roadType(view.surface(x, y))
+  if (!gear) return krok
+  if (!foot) return 1
+  const base = gearPace(gear, {road: true, grip: 0})
+  // Nawet motor na deptaku nie może przegrać z butami
+  if (!LEKKIE.has(gear)) return Math.max(1, (1.05 * krok) / base)
+  return kolka ? (kolka * GEARS[gear].speed) / base : krok
+}
+
 /** Czyja jest ziemia pod drogą, a na wodzie: czyj jest most. 0 = gminy. */
 const holderOf = (view: RoadView, x: number, y: number): number =>
   (isWater(view.kind(x, y)) ? view.bridge(x, y)?.owner : view.parcel(plotAt(x, y))?.owner) ?? 0
 
-/** Czy nowa nawierzchnia jest lepsza od tego, co tu leży. Gorsza nigdy nie przykrywa lepszej, więc drogi nie da się popsuć. */
+/**
+ * Czy nowa nawierzchnia jest lepsza od tego, co tu leży. Gorsza nigdy nie przykrywa lepszej, więc drogi nie da się popsuć.
+ * Każdy chodnik jest dla aut gorszy od każdej drogi, więc chodnik przez ulicę kładzie na niej pasy, a nie zamyka jej.
+ */
 export const improves = (view: Pick<RoadView, 'road' | 'surface'>, x: number, y: number, kind: number): boolean =>
   !view.road(x, y) || roadType(kind).grip > roadType(view.surface(x, y)).grip
 

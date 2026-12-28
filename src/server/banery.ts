@@ -6,10 +6,12 @@ import {GRAFIKA_MAX, NOSNIKI, rozmiarGrafiki} from '../shared/catalog/tablice.ts
 import {chunkAt} from '../shared/geo.ts'
 import {type Msg, msg} from '../shared/i18n/tlumacz.ts'
 import {zaDni, zaMiesiecy} from '../shared/terminy.ts'
+import {skrot} from './api/hamulec.ts'
 import {dropOzdoba} from './do/ozdoby.ts'
 import {tellLater} from './do/ziemia.ts'
 import type {Game} from './game.ts'
 import {KLUCZE} from './klucze.ts'
+import {accountWith} from './konta.ts'
 import {LIMITY} from './limity-banerow.ts'
 import type {Ozdoba, Player} from './types.ts'
 import {readWebp} from './webp.ts'
@@ -123,17 +125,23 @@ export const endOf = (b: Baner): number | null =>
 const unspent = (b: Baner): string[] =>
   b.ended ? [] : b.paid.filter((_, i) => b.start === undefined || zaMiesiecy(b.start, i + 1) > Date.now())
 
-/** Ostatnia wpłata, jeśli można jeszcze od niej odstąpić, i ile z niej wraca: za dni, które minęły, płaci się po równo */
+/** Ile wraca z `i`-tej wpłaty: za dni, które minęły, płaci się po równo, a miesiąc, który nie ruszył, wraca cały */
+function unused(b: Baner, i: number, amount: number): number {
+  if (b.ended) return 0
+  if (b.start === undefined) return amount
+  const from = i ? zaMiesiecy(b.start, i) : b.start
+  const used = Math.max(0, (Date.now() - from) / (zaMiesiecy(b.start, i + 1) - from))
+  return used < 1 ? Math.ceil(amount * (1 - used)) : 0
+}
+
+/** Ostatnia wpłata, jeśli można jeszcze od niej odstąpić, i ile z niej wraca */
 export function undoable(g: Game, b: Baner): {z: Zakup; until: number; back: number} | null {
   const nr = b.paid.at(-1)
   const z = nr !== undefined && !b.gone && !b.ended ? findPurchase(g, one => one.nr === nr) : undefined
   if (z?.status !== 'zaplacone') return null
-  const [now, until, last] = [Date.now(), zaDni(z.at, ODSTAPIENIE_DNI), b.paid.length - 1]
-  if (now > until) return null
-  if (b.start === undefined) return {z, until, back: z.amount}
-  const from = last ? zaMiesiecy(b.start, last) : b.start
-  const used = Math.max(0, (now - from) / (zaMiesiecy(b.start, last + 1) - from))
-  return used < 1 ? {z, until, back: Math.ceil(z.amount * (1 - used))} : null
+  const until = zaDni(z.at, ODSTAPIENIE_DNI)
+  const back = Date.now() > until ? 0 : unused(b, b.paid.length - 1, z.amount)
+  return back ? {z, until, back} : null
 }
 
 export function infoOf(g: Game, b: Baner): BanerInfo {
@@ -230,7 +238,7 @@ function drop(g: Game, b: Baner): void {
 export function tidy(g: Game, now = Date.now()): void {
   const used = new Set<string>()
   for (const b of g.world.banery.values()) {
-    if (b.gone ? b.at < now - 90 * DAY : !b.bought && b.at < now - DRAFT_MS && !paying(g, b)) {
+    if (b.gone ? b.at < now - (b.player ? 90 : 1) * DAY : !b.bought && b.at < now - DRAFT_MS && !paying(g, b)) {
       drop(g, b)
       continue
     }
@@ -240,6 +248,9 @@ export function tidy(g: Game, now = Date.now()): void {
       save(g, b)
     }
   }
+  const left = g.world.noted<Slad[]>(LEFT, [])
+  const fresh = left.filter(s => s.at > now - PAUSE_MS)
+  if (fresh.length < left.length) g.world.note(LEFT, fresh)
   let files: string[]
   try {
     files = readdirSync(FOLDER)
@@ -264,10 +275,29 @@ const BLOCKED = 'banery-blokady'
 /** Osoby, którym nie sprzedajemy banerów, dopóki ktoś nie odblokuje ich w panelu */
 export const blocked = (g: Game): number[] => g.world.noted<number[]>(BLOCKED, [])
 const LOCKED = 'Twoje banery nie przeszły, więc kasa z banerami jest dla ciebie na razie zamknięta.'
-/** Kto kupuje i odstępuje w kółko, kosztuje przy każdym obrocie */
-const wavering = (g: Game, player: number): boolean =>
-  [...g.world.zakupy.values()].filter(z => z.player === player && z.why === 'odstapienie' && z.at > Date.now() - 30 * DAY).length >=
-  LIMITY.odstapien
+const PAUSE_MS = 30 * DAY
+/** Zwroty po usuniętych kontach, po jednym wpisie na zwrot. Same skróty: miejsca i sposobów logowania, bez numeru gracza. */
+const LEFT = 'banery-po-kontach'
+interface Slad {
+  who: string[]
+  at: number
+}
+const signsOf = (g: Game, p: Player, from?: string): string[] => [
+  ...(accountWith(g.world, p)?.ways ?? []).map(w => skrot(`konto ${w.kind} ${w.id}`)),
+  ...(from ? [from] : [])
+]
+
+/** Kto kupuje i odstępuje w kółko, kosztuje przy każdym obrocie. Usunięcie konta tego nie zeruje. */
+function wavering(g: Game, player: number, from?: string): string | null {
+  const recent = Date.now() - PAUSE_MS
+  const own = [...g.world.zakupy.values()].filter(z => z.player === player && z.why === 'odstapienie' && z.at > recent).length
+  if (own >= LIMITY.odstapien) return WAVERS
+  const p = g.world.players.get(player)
+  const who = p ? signsOf(g, p, from) : []
+  const left = g.world.noted<Slad[]>(LEFT, []).filter(s => s.at > recent && s.who.some(w => who.includes(w))).length
+  // Z tego samego domu może kupować ktoś zupełnie inny, więc bez wypominania
+  return own + left >= LIMITY.odstapien ? 'Kasa z banerami ma teraz przerwę. Zapraszamy za parę tygodni.' : null
+}
 const WAVERS = 'Dwa razy zmieniasz zdanie, więc kasa z banerami ma przerwę. Zapraszamy za parę tygodni.'
 
 function lock(g: Game, b: Baner, hash: string): void {
@@ -292,14 +322,17 @@ export function unlock(g: Game, player: number): void {
  */
 export function unproven(g: Game, now = Date.now()): {player: number; from?: string}[] {
   const banners = [...g.world.banery.values()].filter(b => b.bought && !b.used && (!b.gone || b.at > now - DAY))
-  const orders = [...g.world.zakupy.values()].filter(z => z.product === 'baner' && z.status === 'czeka' && z.at > now - DAY)
+  const orders = [...g.world.zakupy.values()].filter(
+    z => z.product === 'baner' && (z.status === 'czeka' || z.why === 'bez-gracza') && z.at > now - DAY
+  )
   return [...banners, ...orders]
 }
 
 /** Dlaczego ta osoba nie kupi teraz nowego banera; null = może. `from` to skrót miejsca, z którego pyta. */
 export function notNow(g: Game, p: Player, from: string): string | null {
   if (blocked(g).includes(p.id)) return LOCKED
-  if (wavering(g, p.id)) return WAVERS
+  const pause = wavering(g, p.id, from)
+  if (pause) return pause
   const mine = [...g.world.banery.values()].filter(b => b.player === p.id && b.bought)
   const current = mine.filter(b => !b.gone && !b.ended)
   if (current.length >= MOST) return 'Masz już tyle banerów, że starczy na całe województwo'
@@ -319,7 +352,8 @@ export function notLonger(g: Game, b: Baner): string | null {
   if (b.frozen) return 'Bank sprawdza płatność za ten baner'
   if (b.hidden) return 'Ktoś zgłosił ten baner. Przedłużysz go, gdy go sprawdzimy.'
   if (!b.used) return 'Przedłużysz go, gdy ktoś go zatwierdzi'
-  if (wavering(g, b.player)) return WAVERS
+  const pause = wavering(g, b.player)
+  if (pause) return pause
   const months = b.ended ? 1 : b.paid.length + 1
   const far = b.ended || b.start === undefined ? months > MIESIECY_MAX : zaMiesiecy(b.start, months) > zaMiesiecy(Date.now(), MIESIECY_MAX)
   return far ? 'Dalej niż na rok naprzód się nie da' : null
@@ -489,17 +523,53 @@ export function passBlock(g: Game, from: number, to: number): () => void {
   return () => g.world.note(BLOCKED, all)
 }
 
-/** Usunięta postać zabiera swoje banery i zgłoszenia. Pliki po nich sprzątnie `tidy`. */
-export function forgetBanery(g: Game, player: number): void {
+/**
+ * Usunięta postać zabiera swoje banery i zgłoszenia, a pieniądze za niewykorzystane dni wracają. Zwroty czekają w zakupach,
+ * więc niczego tu nie wstrzymuje ani nie gubi Stripe, który akurat milczy. `from` to skrót miejsca, z którego ktoś usuwa konto.
+ * Pliki po banerach sprzątnie `tidy`.
+ */
+export function forgetBanery(g: Game, p: Player, from?: string): void {
+  const bought = [...g.world.zakupy.values()].filter(z => z.player === p.id && z.product !== 'bez-reklam')
   for (const b of g.world.banery.values()) {
-    if (b.player === player) {
-      takeDown(g, g.world.players.get(player)!, b.id)
-      drop(g, b)
-    } else if (b.reports.some(r => r.player === player)) {
-      b.reports = b.reports.filter(r => r.player !== player)
+    if (b.player !== p.id) {
+      if (!b.reports.some(r => r.player === p.id)) continue
+      b.reports = b.reports.filter(r => r.player !== p.id)
       save(g, b)
+      continue
     }
+    if (b.bought && !b.gone) {
+      // Przed `finish`, bo ono oddaje cały miesiąc, który trwa
+      for (const z of bought) {
+        const i = b.paid.indexOf(z.nr)
+        const back = i < 0 ? 0 : unused(b, i, z.amount)
+        if (back && z.status === 'zaplacone') giveBack(g, z, 'usuniete-konto', back)
+        if (back && z.status === 'spor') z.back = back
+      }
+      log('wycofany', b)
+      finish(g, b, 'zwrot')
+    }
+    if (!b.bought || b.used) {
+      drop(g, b)
+      continue
+    }
+    // Bezimienny zostaje jeszcze dobę: inaczej usunięcie konta zwalniałoby miejsce w dziennym limicie
+    b.player = 0
+    delete b.why
+    delete b.note
+    save(g, b)
   }
+  const recent = Date.now() - PAUSE_MS
+  const refunds = bought.filter(z => (z.status === 'do-zwrotu' || z.status === 'zwrot') && z.at > recent).length
+  const locked = blocked(g).includes(p.id)
+  const count = locked ? Math.max(refunds, LIMITY.odstapien) : refunds
+  const who = signsOf(g, p, from)
+  if (count && who.length)
+    g.world.note(LEFT, [...g.world.noted<Slad[]>(LEFT, []), ...Array.from({length: count}, (): Slad => ({who, at: Date.now()}))])
+  if (locked)
+    g.world.note(
+      BLOCKED,
+      blocked(g).filter(id => id !== p.id)
+    )
 }
 
 // --- Zgłoszenia ---

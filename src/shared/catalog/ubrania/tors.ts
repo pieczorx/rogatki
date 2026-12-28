@@ -971,7 +971,7 @@ export const TORS: readonly Wiersz[] = [
   ['swet-gryzacy', 'Sweter gryzący', 'sweter', '', 'oliwka khaki krem', 11, 'cw', 'Szczepiony. Podobno.', {warm: 0.35}],
   [
     'swet-renifer',
-    'Sweter w renifery',
+    'Sweter z firmowej wigilii',
     'sweter',
     'kuna',
     'czerwien bialy zielen',

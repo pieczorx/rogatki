@@ -25,12 +25,13 @@ import {APPEAL_REACH, type Around} from '../shared/czynsz.ts'
 import {MinHeap} from '../shared/heap.ts'
 import {cellsOf} from '../shared/obrys.ts'
 import {TRADERS} from '../shared/handel.ts'
+import {MapaPasow, type PasyView} from '../shared/pasy.ts'
 import type {Layer, TileView} from '../shared/rail.ts'
 import {type Deposit, isBuildable, type Terrain, type Village, VILLAGE_REACH, VILLAGE_SHOP_TYPES, WorldGen} from '../shared/worldgen.ts'
 import {type LandView, plotAt, plotsUnder} from '../shared/ziemia.ts'
 import type {Baner} from './banery.ts'
 import type {Account} from './konta.ts'
-import {findGoal, moveToNewWorld, unfill, WORLD_VERSION} from './migracja.ts'
+import {aimAtStops, findGoal, moveToNewWorld, unfill, WORLD_VERSION} from './migracja.ts'
 import type {Changes, Kind, Store} from './store.ts'
 import {
   type Auto,
@@ -53,6 +54,8 @@ import type {Zakup} from './zakupy.ts'
 
 type LayerName = 'rail' | 'tram' | 'road' | 'wire' | 'surface'
 const LAYERS: readonly LayerName[] = ['rail', 'tram', 'road', 'wire', 'surface']
+/** Znacznik warstwy `pasy`. Leży za właścicielem toru, więc kawałki zapisane, zanim powstała, czytają się bez zmian. */
+const PASY_FLAG = 1 << (LAYERS.length + 1)
 
 export interface Chunk {
   key: number
@@ -67,6 +70,8 @@ export interface Chunk {
   surface: Uint8Array | null
   /** Kto położył tor na polu; kolej i tramwaj na jednym polu mają wspólnego właściciela */
   owner: Uint32Array | null
+  /** Przekrój drogi i miejsce pola w nim, patrz pasy.ts; zero to zwykła droga */
+  pasy: Uint16Array | null
 }
 
 /** Co razem dają budynki miejscowości */
@@ -131,6 +136,10 @@ const packChunk = (c: Chunk): Uint8Array => {
     flags |= 1 << LAYERS.length
     parts.push(new Uint8Array(c.owner.buffer, c.owner.byteOffset, c.owner.byteLength))
   }
+  if (c.pasy) {
+    flags |= PASY_FLAG
+    parts.push(new Uint8Array(c.pasy.buffer, c.pasy.byteOffset, c.pasy.byteLength))
+  }
   const out = new Uint8Array(1 + parts.reduce((sum, p) => sum + p.length, 0))
   out[0] = flags
   let at = 1
@@ -147,7 +156,8 @@ const unpackChunk = (c: Chunk, data: Uint8Array): void => {
     c[name] = data[0]! & (1 << i) ? data.slice(at, (at += CHUNK_TILES)) : null
   })
   // slice, bo tablica 32-bitowa musi zaczynać się na granicy czterech bajtów
-  if (data[0]! & (1 << LAYERS.length)) c.owner = new Uint32Array(data.slice(at, at + CHUNK_TILES * 4).buffer)
+  if (data[0]! & (1 << LAYERS.length)) c.owner = new Uint32Array(data.slice(at, (at += CHUNK_TILES * 4)).buffer)
+  if (data[0]! & PASY_FLAG) c.pasy = new Uint16Array(data.slice(at, at + CHUNK_TILES * 2).buffer)
 }
 
 /** Tylu ludzi mieszka na start w każdej chacie wsi z generatora */
@@ -156,7 +166,7 @@ const VILLAGERS = 5
 const SHOP_REACH = 12
 
 /** Cały stan gry w pamięci. Pilnuje spójności indeksów i tego, co trzeba dopisać do bazy, ale nie zna zasad gry. */
-export class World implements TileView, LandView {
+export class World implements TileView, LandView, PasyView {
   readonly gen: WorldGen
   readonly store: Store
   readonly players = new Map<number, Player>()
@@ -219,6 +229,8 @@ export class World implements TileView, LandView {
   /** Policzone sumy budynków miasta; kasowane po każdej zmianie zabudowy */
   readonly townSums = new Map<number, TownSums>()
 
+  /** Pasy ruchu policzone z warstw drogi */
+  readonly mapa = new MapaPasow(this)
   /** Pole drogi -> do kiedy jest odśnieżone; nie trafia do bazy, bo śnieg i tak spadnie znowu */
   readonly plowed = new Map<number, number>()
   /** Dom -> czy stoi blisko wody; woda się nie zmienia, więc liczymy raz */
@@ -287,6 +299,7 @@ export class World implements TileView, LandView {
       if (t.driver?.kind === 'gracz') t.driver = null
       this.trains.set(t.id, t)
     }
+    aimAtStops(this)
     this.#addShops()
   }
 
@@ -378,7 +391,8 @@ export class World implements TileView, LandView {
       road: null,
       wire: null,
       surface: null,
-      owner: null
+      owner: null,
+      pasy: null
     }
     this.#chunks.set(key, c)
     const saved = this.store.chunk(key)
@@ -460,6 +474,15 @@ export class World implements TileView, LandView {
     return this.#tile(x, y).surface?.[tileIndex(x, y)] ?? 0
   }
 
+  /** Zapis przekroju drogi, z pasy.ts */
+  pasy(x: number, y: number): number {
+    return this.#tile(x, y).pasy?.[tileIndex(x, y)] ?? 0
+  }
+
+  people(x: number, y: number): number {
+    return this.townAt(x, y)?.population ?? 0
+  }
+
   mask(layer: Layer, x: number, y: number): number {
     return layer === 'rail' ? this.rail(x, y) : this.tram(x, y)
   }
@@ -494,6 +517,16 @@ export class World implements TileView, LandView {
     const layer = (c[name] ??= new Uint8Array(CHUNK_TILES))
     layer[tileIndex(x, y)] = value
     this.#dirtyChunks.add(c)
+    if (name === 'road' || name === 'surface') this.mapa.zapomnij()
+  }
+
+  setPasy(x: number, y: number, value: number): void {
+    const c = this.#tile(x, y)
+    if (!c.pasy && !value) return
+    c.pasy ??= new Uint16Array(CHUNK_TILES)
+    c.pasy[tileIndex(x, y)] = value
+    this.#dirtyChunks.add(c)
+    this.mapa.zapomnij()
   }
 
   setTrackOwner(x: number, y: number, owner: number): void {
@@ -529,7 +562,7 @@ export class World implements TileView, LandView {
 
   /** TILE_RECORD liczb na pole, tak jak w wiadomości „pola” */
   tileRecord(x: number, y: number): number[] {
-    return [x, y, this.rail(x, y), this.tram(x, y), this.road(x, y), this.wire(x, y), this.surface(x, y)]
+    return [x, y, this.rail(x, y), this.tram(x, y), this.road(x, y), this.wire(x, y), this.surface(x, y), this.pasy(x, y)]
   }
 
   // --- Miasta ---
@@ -568,13 +601,14 @@ export class World implements TileView, LandView {
 
   /**
    * Gminne sklepy, które doszły do gry później niż ten świat. Każdy rodzaj trafia do starych wsi raz, przy pierwszym starcie,
-   * na wolną i niczyją ziemię przy drodze. Gdzie jej nie ma, tam wieś obywa się bez sklepu.
+   * na wolną i niczyją ziemię przy drodze. Gdzie jej nie ma, tam wieś obywa się bez sklepu, chyba że ktoś w niej zaczyna:
+   * o tę dba `openShops` w do/town.ts.
    */
   #addShops(): void {
     const done = this.noted<string[]>('gminne', [])
     const old = [...this.towns.values()].filter(t => t.site !== null)
     const wanted = new Map(old.map(t => [t, this.gen.shopTypes(t).filter(([type]) => BUILDINGS.has(type) && !done.includes(type))]))
-    const people = new Set([...this.players.values()].map(p => tileKey(Math.floor(p.x), Math.floor(p.y))))
+    const people = this.crowd()
     for (const [t, shops] of wanted) {
       for (const [type, size] of shops) {
         if ([...this.townBuildings.get(t.id)!].some(id => this.buildings.get(id)!.type === type)) continue
@@ -586,31 +620,40 @@ export class World implements TileView, LandView {
     if (known.some(type => !done.includes(type))) this.note('gminne', known)
   }
 
+  /** Pola, na których ktoś stoi albo stał, gdy wychodził z gry */
+  crowd(): Set<number> {
+    return new Set([...this.players.values()].map(p => tileKey(Math.floor(p.x), Math.floor(p.y))))
+  }
+
+  /** Sucha, niczyja ziemia, na której nic nie stoi ani nie leży */
+  vacant(x: number, y: number): boolean {
+    const here = (q: Point): boolean => Math.abs(q.x - x - 0.5) < 1 && Math.abs(q.y - y - 0.5) < 1
+    return (
+      isBuildable(this.kind(x, y)) &&
+      !this.parcels.has(plotAt(x, y)) &&
+      !this.blocked(x, y) &&
+      !this.roofed.has(tileKey(x, y)) &&
+      !(this.rail(x, y) || this.tram(x, y) || this.road(x, y)) &&
+      ![...this.ozdobaGrid.near(x, y, 1)].some(id => here(this.ozdoby.get(id)!)) &&
+      ![...this.autoGrid.near(x, y, 1)].some(id => here(this.autos.get(id)!))
+    )
+  }
+
+  byRoad(x: number, y: number): boolean {
+    return SIDES.some(d => this.road(x + DX[d], y + DY[d]) !== 0)
+  }
+
   /** Najbliższy środka wsi kawałek ziemi przy drodze, na którym nikt niczego nie ma */
   #emptyLot(t: Town, size: number, people: ReadonlySet<number>): Point | null {
-    const free = (x: number, y: number): boolean => {
-      const key = tileKey(x, y)
-      const here = (q: Point): boolean => Math.abs(q.x - x - 0.5) < 1 && Math.abs(q.y - y - 0.5) < 1
-      return (
-        isBuildable(this.kind(x, y)) &&
-        this.townAt(x, y) === t &&
-        !this.parcels.has(plotAt(x, y)) &&
-        !this.blocked(x, y) &&
-        !this.roofed.has(key) &&
-        !(this.rail(x, y) || this.tram(x, y) || this.road(x, y)) &&
-        !people.has(key) &&
-        ![...this.ozdobaGrid.near(x, y, 1)].some(id => here(this.ozdoby.get(id)!)) &&
-        ![...this.autoGrid.near(x, y, 1)].some(id => here(this.autos.get(id)!))
-      )
-    }
+    const free = (x: number, y: number): boolean => this.townAt(x, y) === t && !people.has(tileKey(x, y)) && this.vacant(x, y)
     let best: Point | null = null
-    let near = Infinity
+    let near = SHOP_REACH
     for (let x = t.x - SHOP_REACH; x <= t.x + SHOP_REACH; x++) {
       for (let y = t.y - SHOP_REACH; y <= t.y + SHOP_REACH; y++) {
         const far = Math.hypot(x + size / 2 - t.x - 0.5, y + size / 2 - t.y - 0.5)
         if (far >= near) continue
         const cells = Array.from({length: size * size}, (_, i) => ({x: x + (i % size), y: y + Math.floor(i / size)}))
-        if (!cells.some(c => SIDES.some(d => this.road(c.x + DX[d], c.y + DY[d]))) || !cells.every(c => free(c.x, c.y))) continue
+        if (!cells.some(c => this.byRoad(c.x, c.y)) || !cells.every(c => free(c.x, c.y))) continue
         near = far
         best = {x, y}
       }
@@ -745,7 +788,7 @@ export class World implements TileView, LandView {
     this.stations.set(s.id, s)
     this.stationGrid.add(s.x, s.y, s.id)
     this.stationAt.set(tileKey(s.x, s.y), s.id)
-    this.occupied.set(tileKey(s.x + DX[s.side], s.y + DY[s.side]), -s.id)
+    if (!s.waski) this.occupied.set(tileKey(s.x + DX[s.side], s.y + DY[s.side]), -s.id)
   }
 
   addStation(s: Station): void {
@@ -759,7 +802,7 @@ export class World implements TileView, LandView {
     this.stir(s.x, s.y)
     this.stationGrid.remove(s.x, s.y, s.id)
     this.stationAt.delete(tileKey(s.x, s.y))
-    this.occupied.delete(tileKey(s.x + DX[s.side], s.y + DY[s.side]))
+    if (!s.waski) this.occupied.delete(tileKey(s.x + DX[s.side], s.y + DY[s.side]))
     this.#forget('stacja', s.id)
   }
 

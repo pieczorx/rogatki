@@ -16,8 +16,10 @@ import {planksAt} from '../shared/pomosty.ts'
 import type {Effect} from '../shared/protocol.ts'
 import {frozenIn, snowyIn} from '../shared/seasons.ts'
 import {krok, ochronaOf} from '../shared/skutki.ts'
+import {GOALS} from '../shared/goals.ts'
 import {audio, type LoopHandle, type SoundName} from './audio/audio.ts'
 import {pad} from './input/pad.ts'
+import {idZdjecia, sensacja} from './kolejnosc.ts'
 import {bag, castRod, joinable, keepPicture, myRace, nextId, party, play, pressRod, reelIn, stepRod} from './party.ts'
 import type {Diorama, Frame} from './render/diorama.ts'
 import type {People} from './render/people.ts'
@@ -46,6 +48,8 @@ interface Subject {
   y: number
   size: number
 }
+/** Po błysku zabawkowym aparatem gracz jeszcze przez chwilę ma go w ręku */
+const APARAT_MS = 90_000
 const VOICES: Record<string, SoundName> = {bocian: 'bocian', kaczka: 'kaczka', dzik: 'dzik', krowa: 'krowa'}
 
 /**
@@ -65,6 +69,7 @@ export class Fun {
   #shotAt = 0
   #lookAt = 0
   #stamps: StampId[] = []
+  #aparatDo = 0
   #voiceAt = 0
   #reel: LoopHandle | null = null
 
@@ -168,6 +173,7 @@ export class Fun {
     const me = ui.me?.id
     const {floats, puffs, stage} = this.#view
     const now = performance.now()
+    if (e.t === 'uzyto' && e.item === 'aparat' && e.player === me) this.#aparatDo = now + APARAT_MS
     if (e.t === 'rzut') {
       const target = e.hit === null ? null : this.#where(e.hit)
       this.#shows.toss(e.what, {x: e.x, y: e.y}, () => target?.() ?? {x: e.tx, y: e.ty}, target !== null, now)
@@ -219,7 +225,7 @@ export class Fun {
     if (me.riding !== null || me.auto !== null || me.statek !== null) {
       // Kierowca patrzy na drogę, a nie w obiektyw
       if (photo && !((wheel.auto?.speed ?? 0) > 0.5))
-        add(`zdjecie-${photo}`, 'aparat', tr('Zdjęcie: {co}', {co: tr(STAMPS[photo].name)}), () => void this.photo(photo))
+        add(`zdjecie:${photo}`, 'aparat', tr('Zdjęcie: {co}', {co: tr(STAMPS[photo].name)}), () => void this.photo(photo))
       return out
     }
     const time = serverNow()
@@ -231,7 +237,8 @@ export class Fun {
     const {event} = party
     if (event?.kind === 'golebie' && event.left && time >= event.from && Math.hypot(event.x - x, event.y - y) < PIGEON_REACH + 3)
       add('golebie', 'krzyk', tr('Przekonaj gołębie'), () => void act({t: 'krzyknij'}))
-    if (photo) add(`zdjecie-${photo}`, 'aparat', tr('Zdjęcie: {co}', {co: tr(STAMPS[photo].name)}), () => void this.photo(photo))
+    if (photo)
+      add(idZdjecia(photo, this.#poluje()), 'aparat', tr('Zdjęcie: {co}', {co: tr(STAMPS[photo].name)}), () => void this.photo(photo))
     const other = this.#other(x, y, GIFT_REACH - 0.4)
     if (other)
       add(`prezent${other.info.id}`, 'prezent', tr('Prezent: {kto}', {kto: other.info.name}), () =>
@@ -249,6 +256,15 @@ export class Fun {
       break
     }
     return out
+  }
+
+  /** Zdjęć chce cel albo zlecenie, albo gracz ma aparat w ręku */
+  #poluje(): boolean {
+    return (
+      GOALS[ui.me?.goal ?? -1]?.stat === 'zdjecia' ||
+      bag().orders.some(o => o.kind === 'zdjecia' && o.done < o.need) ||
+      performance.now() < this.#aparatDo
+    )
   }
 
   // --- Czynności ---
@@ -492,7 +508,10 @@ export class Fun {
         (k): k is (typeof ANIMAL_STAMPS)[number] =>
           isAnimal(k as StampId) && couldLive(k as (typeof ANIMAL_STAMPS)[number], world, x, y, time)
       )
-    return [...new Set<StampId>([...animals, ...stampsHere(this.#scene(), x, y, time)])].filter(id => !have.has(id))
+    // Sensacja zaraz zniknie, a jeż poczeka
+    return [...new Set<StampId>([...animals, ...stampsHere(this.#scene(), x, y, time)])]
+      .filter(id => !have.has(id))
+      .toSorted((a, b) => Number(sensacja(b)) - Number(sensacja(a)))
   }
 
   // --- Tło ---

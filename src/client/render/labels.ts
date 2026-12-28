@@ -13,6 +13,7 @@ import {flagOf} from '../../shared/kraje.ts'
 import {isRock} from '../../shared/worldgen.ts'
 import {fillOf} from '../../shared/zapelnienie.ts'
 import {OSOBA, SKRZYNIA, STOPNIE} from '../ui/zapelnienie.ts'
+import {odKrawedzi, odsun, STRONY, zaslony} from '../ui/zaslony.ts'
 import {world} from '../world.ts'
 
 export type LabelStyle = 'tablica' | 'gracz' | 'miasto' | 'zarobek' | 'krzyk' | 'strata' | 'dzialka' | 'oferta' | 'cena' | 'pociag'
@@ -375,10 +376,111 @@ interface Spot {
   weight: number
 }
 const WEIGHT: Partial<Record<LabelStyle, number>> = {miasto: 2000, tablica: 1000, pociag: 700, gracz: 500, oferta: 300, dzialka: 200}
-const crowd = new WeakMap<Sprite, {shown: number; hidden: boolean}>()
+interface Place {
+  shown: number
+  /** Ustąpił ważniejszej nazwie */
+  hidden: boolean
+  /** Leży pod przyciskami i nie ma dokąd się odsunąć */
+  covered: boolean
+  /** Kiedy ostatnio brakowało miejsca */
+  blocked: number
+  /** Przesunięcie w pikselach i strona, w którą uciekł */
+  dx: number
+  dy: number
+  side: number
+  seen: number
+}
+const crowd = new WeakMap<Sprite, Place>()
 let spots: Spot[] = []
 let frame = -1
+let clock = 0
+let step = 0
 const at = new Vector3()
+
+/** O ile własnych wysokości napis może odejść od swojego miejsca. Imię ma zostać przy głowie, a cena musi być widoczna. */
+const DRIFT: Partial<Record<LabelStyle, number>> = {
+  miasto: 5,
+  tablica: 3,
+  cena: 5,
+  pociag: 2.5,
+  oferta: 2,
+  dzialka: 2,
+  gracz: 1.6,
+  krzyk: 1.2
+}
+/** Najszybszy zwykły ruch napisu w pikselach na sekundę. Za krawędzią przycisku idzie dokładnie, a dalszą drogę płynie. */
+const GLIDE = 420
+
+/**
+ * Odsuwa napis spod stałych elementów ekranu, najkrótszą drogą. `tall` i `wide` to jego wielkość w świecie.
+ * Gdy za daleko, napis gaśnie. Zmienia tylko macierz do rysowania, prawdziwe miejsce zostaje.
+ */
+function dodge(place: Place, sprite: Sprite, style: LabelStyle, camera: PerspectiveCamera, wide: number, tall: number): void {
+  const drift = DRIFT[style]
+  const {szer, wys} = zaslony
+  if (!drift || !tall || !szer) {
+    place.covered = false
+    return
+  }
+  at.setFromMatrixPosition(sprite.matrixWorld).applyMatrix4(camera.matrixWorldInverse)
+  const deep = -at.z
+  if (deep <= camera.near) return
+  /** Ile świata mieści się w jednym pikselu na tej głębokości */
+  const pixel = (2 * deep * Math.tan((camera.fov * Math.PI) / 360)) / wys
+  at.applyMatrix4(camera.projectionMatrix)
+  let x = ((at.x + 1) / 2) * szer
+  let y = ((1 - at.y) / 2) * wys
+  const w = wide / 2 / pixel
+  const h = tall / 2 / pixel
+  // Szerokie tablice z nazwami zostają na ekranie w całości, dopóki widać miejsce, o którym mówią
+  const edge = style === 'miasto' || style === 'tablica'
+  const ex = edge ? odKrawedzi(x, w, szer) : 0
+  const ey = edge ? odKrawedzi(y, h, wys) : 0
+  x += ex
+  y += ey
+  let long = Infinity
+  let best = Infinity
+  let side = 0
+  for (let i = 0; i < STRONY.length; i++) {
+    const ile = odsun(x, y, w, h, STRONY[i]!)
+    // Raz wybrana strona zostaje, dopóki inna nie jest wyraźnie bliżej
+    const cost = ile * (i === place.side ? 0.7 : 1)
+    if (cost < best) {
+      long = ile
+      best = cost
+      side = i
+    }
+    if (!ile) break
+  }
+  const away = long > h * 2 * drift
+  if (away) place.blocked = clock
+  // Po zgaśnięciu wraca dopiero, gdy miejsce jest od chwili, żeby nie migał na granicy
+  place.covered = away || (place.covered && clock - place.blocked < 500)
+  // Nowy albo niewidoczny napis pojawia się od razu na swoim miejscu, a nie w drodze do niego
+  const fresh = clock - place.seen > 300 || place.shown < 0.05
+  if (!place.covered) {
+    const tx = STRONY[side]![0] * long
+    const ty = STRONY[side]![1] * long
+    const gx = tx - place.dx
+    const gy = ty - place.dy
+    const gap = Math.hypot(gx, gy)
+    const move = fresh ? gap : Math.min(gap, Math.max(GLIDE * step, gap * (1 - Math.exp(-9 * step))))
+    if (gap > 0.01) {
+      place.dx += (gx / gap) * move
+      place.dy += (gy / gap) * move
+    } else {
+      place.dx = tx
+      place.dy = ty
+    }
+    place.side = long ? side : -1
+  } else if (fresh) place.shown = 0
+  if (!place.dx && !place.dy && !ex && !ey) return
+  const m = sprite.matrixWorld.elements
+  const c = camera.matrixWorld.elements
+  const right = (place.dx + ex) * pixel
+  const up = -(place.dy + ey) * pixel
+  for (let i = 0; i < 3; i++) m[12 + i]! += c[i]! * right + c[4 + i]! * up
+}
 
 function settle(): void {
   const taken: Spot[] = []
@@ -393,13 +495,22 @@ function settle(): void {
 /** Ile z napisu widać, 0-1. O tym, kto ustępuje, decyduje poprzednia klatka, bo w trakcie rysowania nie znamy jeszcze reszty. */
 function room(sprite: Sprite, style: LabelStyle, camera: PerspectiveCamera, now: number, far: number, wide: number, tall: number): number {
   const weight = WEIGHT[style]
-  if (!weight) return 1
+  if (!weight && !DRIFT[style]) return 1
   if (now !== frame) {
     settle()
     frame = now
+    const time = performance.now()
+    step = Math.min(0.05, (time - clock) / 1000)
+    clock = time
   }
   let state = crowd.get(sprite)
-  if (!state) crowd.set(sprite, (state = {shown: 1, hidden: false}))
+  if (!state) crowd.set(sprite, (state = {shown: 1, hidden: false, covered: false, blocked: 0, dx: 0, dy: 0, side: -1, seen: 0}))
+  dodge(state, sprite, style, camera, wide, tall)
+  state.seen = clock
+  if (!weight || state.covered) {
+    state.shown += ((state.covered ? 0 : 1) - state.shown) * 0.2
+    return state.shown < 0.02 ? 0 : state.shown
+  }
   at.setFromMatrixPosition(sprite.matrixWorld).project(camera)
   const unit = far * Math.tan((camera.fov * Math.PI) / 360)
   // Nazwa, która już jest na ekranie, ma pierwszeństwo, inaczej dwie równe migałyby na zmianę

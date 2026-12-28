@@ -1,22 +1,26 @@
 import {RUN_SPEED} from '../../shared/balance.ts'
 import {distance, type Point} from '../../shared/geo.ts'
 import {type Misja, type MisjaKrok, type Postac, RODZINA_IDS} from '../../shared/misje.ts'
-import {hash, sequence} from '../../shared/random.ts'
+import {hash, type Random, sequence} from '../../shared/random.ts'
 import type {Game} from '../game.ts'
 import type {Player} from '../types.ts'
 import {droga} from './droga.ts'
-import {RODZAJ_IDS, RODZAJE} from './katalog.ts'
-import {czyNie, Okolica} from './okolica.ts'
+import {PEWNE, RODZAJ_IDS, RODZAJE} from './katalog.ts'
+import {czyNie, nowicjusz, Okolica} from './okolica.ts'
 import type {Krok, Szkic} from './rodzaj.ts'
 
 /** Układanie propozycji: który rodzaj, gdzie, ile to drogi i ile za to dać */
 
 /** Tyle prób na jedną propozycję; każda to kilka tanich pytań i parę krótkich dróg */
 const PROBY = 8
+/** Ile razy próbuje się tych rodzajów, które układają się wszędzie, gdy żaden inny nie wyszedł */
+const PEWNE_PROBY = 3
 /** Propozycja sama się dezaktualizuje, żeby na mapie coś się działo */
 export const OFERTA_MS = 12 * 60_000
 /** A taka, która zależy od pory, pogody albo ludzi obok, dużo szybciej */
 const CHWILOWA_MS = 3 * 60_000
+/** Całe chodzenie w jednej z pierwszych spraw, razem z dojściem do zleceniodawcy */
+const BLISKO = 110
 /** Ostatnie misje, których już się nie proponuje */
 const ODPOCZYNEK = 14
 
@@ -25,7 +29,7 @@ const stoja = (p: Player): Postac[] =>
 
 function waga(p: Player, kind: string, zajete: ReadonlySet<string>): number {
   const r = RODZAJE[kind]!
-  if ((r.poziom ?? 1) > p.level || p.misje.some(m => m.kind === kind)) return 0
+  if ((r.poziom ?? 1) > p.level || p.misje.some(m => m.kind === kind) || (nowicjusz(p) && !r.start)) return 0
   if (r.watek) {
     // Historia idzie po kolei i tylko jedna część naraz
     if ((p.watki[r.watek.id] ?? 0) !== r.watek.czesc - 1 || p.misje.some(m => m.watek?.id === r.watek!.id)) return 0
@@ -44,19 +48,31 @@ export function uloz(g: Game, p: Player, tylko?: string): Misja | null {
   const wagi = new Map((tylko ? [tylko] : RODZAJ_IDS).map(k => [k, tylko ? 1 : waga(p, k, zajete)]))
   for (let i = 0; i < PROBY; i++) {
     const kind = losuj(wagi, los())
-    if (!kind) return null
-    const o = new Okolica(g, p, los, stoja(p))
-    try {
-      const r = RODZAJE[kind]!
-      const szkic = r.gdy?.(o) === false ? null : r.zrob(o)
-      const m = szkic && zmierz(g, p, kind, szkic)
-      if (m) return m
-    } catch (error) {
-      if (!czyNie(error)) console.error('[misja]', kind, error)
-    }
+    if (!kind) break
+    const m = sprobuj(g, p, los, kind)
+    if (m) return m
     if (!tylko) wagi.set(kind, 0)
   }
+  if (tylko) return null
+  // W głuszy i w małym przysiółku prawie nic się nie układa, a propozycje mają być zawsze trzy
+  const od = Math.floor(los() * PEWNE.length)
+  for (let i = 0; i < PEWNE.length * PEWNE_PROBY; i++) {
+    const kind = PEWNE[(od + i) % PEWNE.length]!
+    const m = p.misje.some(q => q.kind === kind) ? null : sprobuj(g, p, los, kind)
+    if (m) return m
+  }
   return null
+}
+
+function sprobuj(g: Game, p: Player, los: Random, kind: string): Misja | null {
+  const r = RODZAJE[kind]!
+  const o = new Okolica(g, p, los, stoja(p))
+  try {
+    return r.gdy?.(o) === false ? null : zmierz(g, p, kind, r.zrob(o))
+  } catch (error) {
+    if (!czyNie(error)) console.error('[misja]', kind, error)
+    return null
+  }
 }
 
 function losuj(wagi: ReadonlyMap<string, number>, roll: number): string | null {
@@ -113,7 +129,8 @@ function zmierz(g: Game, p: Player, kind: string, s: Szkic): Misja | null {
     }
     steps.push(k)
   }
-  const wysilek = 30 + Math.min(pola, 220) * 1.2 + Math.min(dojscie.pola, 60) * 0.5 + s.trud * 36
+  if (nowicjusz(p) && pola + dojscie.pola > BLISKO) return null
+  const wysilek = 15 + Math.min(pola, 220) * 0.65 + Math.min(dojscie.pola, 60) * 0.3 + s.trud * 18
   const r = RODZAJE[kind]!
   return {
     id: nowyId(g, p),
@@ -125,7 +142,7 @@ function zmierz(g: Game, p: Player, kind: string, s: Szkic): Misja | null {
     giver: s.kto,
     steps,
     step: 0,
-    money: Math.round((wysilek * (naCzas ? 1.2 : 1) * (1 + p.level * 0.12)) / 10) * 10,
+    money: Math.round((wysilek * (naCzas ? 1.2 : 1) * (0.8 + p.level * 0.2)) / 10) * 10,
     xp: Math.round(8 + pola / 15 + s.trud * 3),
     droga: Math.round(pola),
     offer: true,

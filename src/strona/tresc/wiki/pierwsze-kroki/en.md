@@ -15,8 +15,8 @@ First you choose [who to be](@wiki/postac-i-stroje): take a ready-made person or
 
 1. Follow the yellow arrow. It lies at your feet and always points to the next step.
 2. Pick up five shiny things from the grass and sell them at the village stall. A toadstool is 3 zł, a mammoth tusk 48 zł. The two goals add 110 zł.
-3. Buy some pants. The charity shop is in the same village, the cheapest pair costs 3 zł and the goal pays 70 zł for it. Nobody will ever do better business in underwear.
-4. Put up your first roof where the arrow takes you. Once you are there, the game suggests something you can afford. A lean-to costs 6 zł, a tarpaulin tent 60 zł, a tar-paper shack 160 zł. The rest is under buildings (key **3**). Land is added to the bill: an ordinary plot is around 75 zł, one by the village square nearly 400 zł.
+3. Buy some pants at the charity shop. The cheapest cost 3 zł, the goal pays 70 zł, and people stop staring.
+4. Put up your first roof where the arrow takes you; once you are there, the game suggests something you can afford. A lean-to costs 6 zł, a tar-paper shack 160 zł, but that one sleeps six. The rest is under buildings (key **3**). Land is added to the bill: an ordinary plot is around 75 zł, one by the village square nearly 400 zł.
 5. Wait for rent. Somebody walks in, unpacks and pays. The first złoty from a lean-to takes a few minutes to drip through, so go and pick some more mushrooms.
 6. Build a stop by the village and another at the neighbours', then join them with track. The arrow shows the spots and the prices, and the council chips in for the rails. Details in [your first railway](@wiki/pierwszy-tor).
 7. Carry eight passengers. That is 300 zł, and from now on it is a real railway.

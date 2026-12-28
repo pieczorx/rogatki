@@ -93,7 +93,7 @@ export const PORTY: readonly BuildingType[] = [
   },
   {
     id: 'smazalnia-ryb',
-    name: 'Smażalnia „Pod Flądrą”',
+    name: 'Wędzarnia „Pod Flądrą”',
     group: 'uslugi',
     shelf: 'port',
     size: 2,
@@ -104,7 +104,7 @@ export const PORTY: readonly BuildingType[] = [
     visitors: 13,
     nearWater: 3,
     river: true,
-    joke: 'Cena za sto gramów. Ryba waży, ile chce.'
+    joke: 'Po jednej wizycie kurtka pachnie makrelą do świąt.'
   },
   {
     id: 'tawerna',

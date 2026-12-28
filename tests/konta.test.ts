@@ -979,7 +979,7 @@ describe('łączenie', () => {
       vi.spyOn(console, 'error').mockImplementation(() => undefined)
       const o: Ozdoba = {id: g.world.newId(), type: 'baner-plot', x: 1, y: 1, turn: 0, owner: from.id}
       g.world.addOzdoba(o)
-      const b = putBaner(from.id, {bought: 'x', ozdoba: o.id})
+      const b = putBaner(from.id, {bought: 'x', used: true, ozdoba: o.id})
       const other = putBaner(third.id, {reports: [{player: from.id, from: 'x', why: 'inne' as never, at: 1}]})
       const z = order('bez-reklam')
       const old = from.id
@@ -1043,7 +1043,7 @@ Auto.stolen.angle Auto.stolen.fuel Auto.robbed Statek.id Statek.x Statek.y State
 Statek.hauled.until Statek.hauled.to Ozdoba.id Ozdoba.x Ozdoba.y Ozdoba.turn Delivery.id Delivery.shop Delivery.count Delivery.to
 Delivery.arrives Delivery.leaves Delivery.x Delivery.y Delivery.paid Delivery.cut Obstacle.x Obstacle.y Obstacle.variant Obstacle.nerve
 Obstacle.until Sms.at Wanted.since Wanted.cars Order.need Order.done Order.reward Order.time Order.until Order.place.x Order.place.y
-Order.town Order.from Order.seen Order.mine Misja.id Misja.giver.x Misja.giver.y Misja.step Misja.money Misja.xp Misja.until
+Order.town Order.from Order.seen Order.mine Misja.lodka Misja.id Misja.giver.x Misja.giver.y Misja.step Misja.money Misja.xp Misja.until
 MisjaKrok.at.x MisjaKrok.at.y MisjaKrok.at.r MisjaKrok.have MisjaKrok.need Zakup.id Zakup.amount Zakup.at Zakup.until Account.id
 Account.created Account.melded Device.since Device.seen Grafika.bytes Zgloszenie.at Baner.id Baner.ozdoba Baner.at
 Baner.start Baner.ended Zakup.back
@@ -1058,6 +1058,7 @@ const W_SRODKU = `Player.sms:Sms Hobby.sms:Sms Baner.reports:Zgloszenie Baner.sp
 const NOTATKI: Record<string, string> = {
   BLOCKED: 'passBlock',
   EARLY: 'same numery płatności',
+  LEFT: 'skróty miejsc i logowań po usuniętych kontach',
   NOTE: 'same numery banerów',
   "'ryby'": 'by, w merge i forgetRecords',
   "'wyscigi'": 'by, w merge i forgetRecords'

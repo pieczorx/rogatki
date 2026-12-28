@@ -15,9 +15,9 @@ Najpierw wybierasz [kim być](@wiki/postac-i-stroje): bierzesz gotową osobę al
 
 1. Idź za żółtą strzałką. Leży przy nogach i zawsze wskazuje następny krok.
 2. Podnieś pięć rzeczy, które świecą w trawie, i sprzedaj je w kramie we wsi. Muchomor to 3 zł, borowik 14 zł, a kieł mamuta 48 zł. Oba cele dokładają razem 110 zł.
-3. Kup gacie. Ciucholand stoi w tej samej wsi, najtańsze kosztują 3 zł, a cel oddaje za nie 70 zł. Lepszego interesu na bieliźnie nikt już nie zrobi.
-4. Postaw pierwszy dach tam, gdzie prowadzi strzałka. Na miejscu gra sama podsunie, na co cię stać. Szałas kosztuje 6 zł, namiot z plandeki 60 zł, a chata z papy 160 zł. Reszta czeka w Budynkach (klawisz **3**). Ziemia doliczy się sama: zwykła działka to koło 75 zł, a taka przy samym rynku prawie 400 zł.
-5. Poczekaj na czynsz. Ktoś przyjdzie, rozpakuje się i zapłaci. Z szałasu pierwsza złotówka kapie parę minut, więc w tym czasie pozbieraj jeszcze trochę grzybów.
+3. Kup gacie w ciucholandzie. Najtańsze kosztują 3 zł, cel oddaje 70 zł, a ludzie przestają patrzeć.
+4. Postaw pierwszy dach tam, gdzie prowadzi strzałka; na miejscu gra podsunie, na co cię stać. Szałas kosztuje 6 zł, a chata z papy 160 zł, ale mieści sześć osób. Reszta czeka w Budynkach (klawisz **3**). Ziemia doliczy się sama: zwykła działka to koło 75 zł, a taka przy samym rynku prawie 400 zł.
+5. Poczekaj na czynsz. Ktoś przyjdzie, rozpakuje się i zapłaci. Z szałasu pierwsza złotówka kapie parę minut, więc w tym czasie dozbieraj grzybów.
 6. Postaw przystanek przy wsi i drugi u sąsiadów, a potem połącz je torem. Miejsca i ceny pokaże strzałka, a gmina dopłaci do szyn. Szczegóły są w poradniku [pierwszy tor](@wiki/pierwszy-tor).
 7. Przewieź ośmioro pasażerów. To 300 zł i od tej chwili prawdziwa kolej.
 8. Pomachaj. To cel za 60 zł i jedyny interes w tej grze bez kosztów stałych.

@@ -3,6 +3,7 @@ import {chunkAt, type Dir, hasDir} from '../../shared/geo.ts'
 import {SIGNAL_COST} from '../../shared/semafory.ts'
 import {type Game, refuse} from '../game.ts'
 import {defy, dropSignal, isSwitch, signalInfo, signalsChanged} from '../sim/semafory.ts'
+import {ruszNaCzerwonym} from '../sim/tramwaje.ts'
 import type {Player} from '../types.ts'
 import {signalId} from '../world.ts'
 import {dir, type Doer, needNear, tile} from './wejscie.ts'
@@ -50,7 +51,7 @@ export const doSignals: Doer = (g, p, a) => {
     case 'na-czerwonym': {
       const t = p.riding === null ? undefined : g.world.trains.get(p.riding)
       if (!t || t.driver?.kind !== 'gracz' || t.driver.id !== p.id) return refuse('Nie prowadzisz pociągu')
-      if (!defy(g, t)) refuse('Przed pociągiem nie ma czerwonego')
+      if (!defy(g, t) && !ruszNaCzerwonym(g, t)) refuse('Przed pociągiem nie ma czerwonego')
       return {ok: true}
     }
     case 'tylko-moje':

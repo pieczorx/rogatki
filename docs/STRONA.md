@@ -1,6 +1,6 @@
 # Strona, wiki i baza: umowa między częściami
 
-Pod `/` stoi strona po angielsku, pod `/pl` po polsku, a gra pod `/play` i `/pl/graj`. Strony są statyczne: Vue składa je przy budowaniu, a w przeglądarce działa tylko mały skrypt danej strony. Bez hydracji, bez zewnętrznych skryptów, czcionek i liczników.
+Pod `/` stoi strona po polsku, pod `/en` po angielsku, a gra pod `/graj` i `/en/play`. Stare adresy (`/pl/…` i angielskie bez `/en`) serwer przekierowuje, patrz `movedTo` w `adresy.ts`. Strony są statyczne: Vue składa je przy budowaniu, a w przeglądarce działa tylko mały skrypt danej strony. Bez hydracji, bez zewnętrznych skryptów, czcionek i liczników.
 
 ## Gdzie co jest
 
@@ -42,7 +42,7 @@ Działy bazy: `pociagi`, `tramwaje`, `auta`, `domy`, `cuda`, `sklepy`, `mosty`, 
 adres: first-steps
 tytul: First steps in Rogatki: from zero to your first rent
 nazwa: First steps
-opis: What to do in your first ten minutes, how to earn the first 800 zł and why you should not stand on the track.
+opis: What to do in your first fifteen minutes, how to earn the first złoty and why you should not stand on the track.
 grupa: start
 kolejnosc: 1
 obrazek: /obrazy/wiki/pierwsze-kroki.webp

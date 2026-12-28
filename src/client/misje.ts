@@ -1,7 +1,9 @@
 import {reactive, watch} from 'vue'
-import {type Msg, say} from '../shared/i18n/tlumacz.ts'
+import {type Msg, say, tr} from '../shared/i18n/tlumacz.ts'
 import {celKroku, type KoniecMisji, krokTeraz, type Misja, type MisjaKrok, type Postac, rywalTeraz, type Rzecz} from '../shared/misje.ts'
+import {chunkAt} from '../shared/geo.ts'
 import {act, serverNow, ui} from './state.ts'
+import {type Boat, world} from './world.ts'
 
 /** Misje poza serwerem: kto właśnie mówi i którą sprawę pokazuje strzałka. Czytają to panele i obraz 3D. */
 
@@ -18,8 +20,10 @@ export interface Plansza {
 
 export const sprawy = reactive({
   plansza: null as Plansza | null,
-  /** Sprawa, którą pokazuje strzałka; bez wyboru ostatnio wzięta */
-  wybrana: null as number | null
+  /** Klucz sprawy, do której gracz kazał się prowadzić; kolejność rozstrzyga `prowadzenie.ts` */
+  wybrana: null as string | null,
+  /** Klucz tego, co teraz pokazuje jedyna strzałka */
+  cel: null as string | null
 })
 
 /** Wołane, gdy krok jest zrobiony; obraz 3D dokłada iskry i dźwięk */
@@ -32,10 +36,19 @@ let budzik = 0
 export const trwajace = (): Misja[] => (ui.me?.misje ?? []).filter(m => !m.offer)
 export const propozycje = (): Misja[] => (ui.me?.misje ?? []).filter(m => m.offer)
 
-/** Sprawa ze strzałką */
-export function glowna(): Misja | null {
-  const all = trwajace()
-  return all.find(m => m.id === sprawy.wybrana) ?? all.at(-1) ?? null
+export const kluczMisji = (id: number): string => `misja:${id}`
+
+/** Pożyczona łódka, do której trzeba najpierw dojść */
+const lodka = (m: Misja): Boat | undefined =>
+  krokTeraz(m)?.warunek === 'statek' && ui.me?.statek === null ? world.statki.get(m.lodka ?? -1) : undefined
+
+/** Nazwa wsi albo stacji prosto z tablicy, bo właściciel mógł ją właśnie zmienić. Czego nie widać, to zna z serwera. */
+export function trescKroku(m: Misja): string {
+  if (lodka(m)) return tr('Wsiądź do pożyczonej łódki')
+  const {text, nazwa} = krokTeraz(m)!
+  const it = nazwa && (nazwa.co === 'wies' ? world.towns : world.stations).get(nazwa.id)
+  if (!it || typeof text === 'string' || !world.chunks.has(chunkAt(it.x, it.y))) return say(text)
+  return say({...text, p: {...text.p, [nazwa.co]: it.name}})
 }
 
 // --- Plansza rozmowy ---
@@ -66,7 +79,7 @@ export function zapytaj(m: Misja): void {
 
 export async function biore(id: number): Promise<boolean> {
   if (!(await act({t: 'wez-misje', id}))) return false
-  sprawy.wybrana = id
+  sprawy.wybrana = kluczMisji(id)
   if (sprawy.plansza?.oferta === id) nastepna()
   return true
 }
@@ -118,6 +131,8 @@ export interface Cel {
 export function celMisji(m: Misja, x: number, y: number): Cel | null {
   if (m.offer) return m.giver ? {x: m.giver.x, y: m.giver.y, r: 1, szuka: false, far: Math.hypot(m.giver.x - x, m.giver.y - y)} : null
   const k = krokTeraz(m)
+  const l = lodka(m)
+  if (l) return {x: l.x, y: l.y, r: 1.4, szuka: false, far: Math.hypot(l.x - x, l.y - y)}
   const c = k && celKroku(k, x, y, serverNow())
   if (!c) return null
   return {...c, szuka: !!k.ukryte, far: Math.max(0, Math.hypot(c.x - x, c.y - y))}

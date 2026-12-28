@@ -16,7 +16,7 @@ export const SALONY: readonly BuildingType[] = [
   }),
   salon({
     id: 'komis-mietka',
-    name: 'Komis u Mietka',
+    name: 'Szrot u Mietka',
     size: 2,
     price: 9400,
     level: 5,

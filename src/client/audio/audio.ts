@@ -274,7 +274,7 @@ export class Sound {
     source.connect(gain).connect(pan).connect(this.#soundBus)
     const aim = (o: LoopOptions, slow: number): void => {
       const at = place(this.#ear, o.x ?? x, o.y ?? y)
-      gain.gain.setTargetAtTime(at.volume * (o.volume ?? 0.6), ctx.currentTime, slow)
+      gain.gain.setTargetAtTime(at.volume * (o.volume ?? 0.5), ctx.currentTime, slow)
       pan.pan.setTargetAtTime(clamp(at.pan, -1, 1), ctx.currentTime, slow)
       this.#duck.gain.setTargetAtTime(1 - at.volume * 0.9, ctx.currentTime, 0.2)
     }

@@ -34,7 +34,7 @@ import {
   wallOf
 } from '../../miasto/klocki.ts'
 import {beam, stick, turned} from '../../tools.ts'
-import {kepa, krag, odmiany, opona, palma, placek, szczapy} from '../czesci.ts'
+import {kepa, krag, odmiany, opona, palma, placek} from '../czesci.ts'
 import {czesc, elipsy, gwiazda, kolejka, lokal, moneta, nutka, obwarzanek, smuzka, wycinanka} from './klocki.ts'
 
 // Rozrywka: im głośniej, tym większa rzecz na dachu. Front na +Z.
@@ -239,78 +239,69 @@ export const salongier = odmiany(3, (s, v) => {
   shine(s, 0, 0.3, 1.2, b, 1)
 })
 
-/** Bania: beczka z piecem, balia z parą i brzozowe witki */
+/** Kapibara w gorącej wodzie: głowa nad taflą, pomarańcza na głowie */
+function kapibara(s: Shape, x: number, y: number, z: number, turn: number, owoc: boolean): void {
+  const q = czesc()
+  q.ico(0, 0.01, -0.05, 0.1, ['#8a5f3a', '#946845', '#7f5633'], {detail: 1, squash: 0.62})
+  q.bevel(0, 0.02, 0.06, 0.1, 0.1, 0.13, '#94683f', {r: 0.025})
+  q.box(0, 0.035, 0.135, 0.08, 0.06, 0.03, '#6a4529', {taper: 0.85})
+  for (const m of [-1, 1])
+    q.box(m * 0.038, 0.115, 0.01, 0.022, 0.03, 0.014, '#6a4529').box(m * 0.051, 0.082, 0.085, 0.006, 0.008, 0.022, '#1f1a18')
+  if (owoc) q.ico(0, 0.15, 0.045, 0.036, '#f08a24', {detail: 1}).box(0.008, 0.18, 0.045, 0.03, 0.008, 0.014, '#4f9a3a')
+  s.add(q, x, y, z, turn)
+}
+
+/** Gorące źródło: kamienie, para i kapibara, która była tu przed kasą */
 export const bania = odmiany(3, (s, v) => {
-  const c = nth(['#b9834a', '#a06a3c', '#c99a62'], v)
+  const c = nth(['#7a4a2c', '#5a3a2a', '#8f5a34'], v)
   lawn(s, 0, 0, 0.99, 0.99, '#83a74a')
-  placek(s, 0.05, 0.28, 0.32, '#cdb98f', v + 3)
-  // Beczka na kozłach, front do +Z
-  const [x, y, z, r, l] = [-0.13, 0.33, -0.14, 0.31, 0.6]
+  placek(s, 0, 0.12, 0.47, '#cdbf9c', v + 3)
+  const [px, pz, rx, rz] = [0.02, 0.1, 0.36, 0.28]
   const n = 14
-  const at = (i: number, k: number): Vec => [x + cos((i / n) * TAU) * r, y + sin((i / n) * TAU) * r, z + k]
-  for (let i = 0; i < n; i++) s.quad(at(i, l / 2), at(i, -l / 2), at(i + 1, -l / 2), at(i + 1, l / 2), shade(c, i % 2 ? 0.94 : 1.06))
-  for (const k of [-0.2, 0.2]) s.barrel(x, y, z + k, r + 0.012, 0.035, '#4b4f58', {along: 'z', sides: n})
-  for (const k of [-0.2, 0.2]) s.box(x, 0, z + k, 0.44, 0.1, 0.05, T.drewnoC)
-  const f = wall(x, z + l / 2 - 0.03, 0)
-  krag(s, f, 0, y, r - 0.012, shade(c, 1.15), 0, 0, n)
-  krag(s, wall(x, z - l / 2 + 0.03, PI), 0, y, r - 0.012, shade(c, 0.9), 0, 0, n)
-  // Szklane drzwi i ławka w progu
-  s.as({season: 'czysty', gloss: 0.8}, q => plate(q, f, 0, 0.13, 0.19, 0.38, '#ffb870', 0.012, 1))
-  for (const a of [-0.1, 0.1]) plate(s, f, a, 0.12, 0.02, 0.4, T.drewnoC, 0.016)
-  plate(s, f, 0, 0.5, 0.22, 0.02, T.drewnoC, 0.016)
-  s.box(x, 0, z + l / 2 + 0.07, 0.24, 0.06, 0.12, T.drewno).box(x, 0.06, z + l / 2 + 0.03, 0.24, 0.05, 0.05, T.drewno)
-  s.cylinder(x + 0.02, y + r - 0.03, z - 0.17, 0.038, 0.24, '#33343c', {sides: 7}).cylinder(
-    x + 0.02,
-    y + r + 0.21,
-    z - 0.17,
-    0.06,
-    0.03,
-    '#33343c',
-    {sides: 7, r2: 0.02}
-  )
-  smuzka(s, x + 0.02, y + r + 0.26, z - 0.17, 0.32, '#ffffff', 0.03)
-  // Balia z gorącą wodą i dwiema głowami
-  const [bx, bz] = [0.29, 0.2]
-  s.lathe(
-    bx,
-    0,
-    bz,
-    [
-      [0.17, 0],
-      [0.185, 0.17],
-      [0.16, 0.17],
-      [0.155, 0.13]
-    ],
-    [T.drewno, T.drewnoJ, T.drewno],
-    12
-  )
-  for (const k of [0.04, 0.12]) s.cylinder(bx, k, bz, 0.187, 0.014, '#4b4f58', {sides: 12})
-  s.as({gloss: 1, season: 'czysty'}, q => q.cylinder(bx, 0.12, bz, 0.158, 0.02, '#5fc0d8', {sides: 12, top: '#7fd4e4'}))
-  for (const [px, pz, h] of [
-    [bx - 0.07, bz - 0.04, '#c98a3f'],
-    [bx + 0.07, bz + 0.03, '#33343c']
-  ] as const)
-    figure(s, px, pz, 0.26, '#e8b48a', {y: 0.03, hair: h})
-  smuzka(s, bx, 0.24, bz - 0.09, 0.24, '#ffffff', 0.024)
-  smuzka(s, bx + 0.1, 0.2, bz - 0.02, 0.18, '#ffffff', 0.02)
-  // Przerębel: ktoś tam musi wejść pierwszy
-  s.as({season: 'czysty', gloss: 0.8}, q => {
-    q.cylinder(0.31, 0.005, -0.27, 0.15, 0.03, '#e6f3f8', {sides: 9})
-    q.cylinder(0.31, 0.03, -0.27, 0.085, 0.008, '#2f6f96', {sides: 8, top: '#2f6f96'})
+  const na = (i: number, k: number): Vec => [px + cos((i / n) * TAU) * rx * k, 0.075, pz - sin((i / n) * TAU) * rz * k]
+  s.as({gloss: 1, season: 'czysty'}, q => {
+    for (let i = 0; i < n; i++) q.tri([px, 0.075, pz], na(i, 1), na(i + 1, 1), i % 2 ? '#58b9c4' : '#66c6cf')
   })
-  s.box(0.31, 0.03, -0.16, 0.05, 0.13, 0.014, T.drewnoJ)
-  figure(s, 0.14, -0.2, 0.33, '#e8b48a', {hair: '#f7f5ee'})
-  szczapy(s, -0.4, 0.33, 0.2, 0.1)
-  sign(s, wall(-0.16, 0.42, 0), 'BANIA', 0, 0.2, 0.06, T.drewno, '#fff1c9', {deep: 0.02})
-  for (const m of [-0.12, 0.12]) s.box(-0.16 + m, 0, 0.41, 0.018, 0.17, 0.018, T.drewnoC)
-  for (const [px, pz, h] of [
-    [-0.42, -0.4, 0.62],
-    [0.05, -0.43, 0.7]
-  ] as const) {
-    s.cylinder(px, 0, pz, 0.022, h * 0.6, '#ece8de', {sides: 5})
-    kepa(s, px, h * 0.72, pz, h * 0.22, v)
+  for (let i = 0; i < n; i++) {
+    const [x, , z] = na(i, 1.08)
+    s.ico(x, 0.05, z, 0.075 + ((i * 5 + v) % 4) * 0.012, nth(['#8f8a86', '#a39c94', '#77726e'], i + v), {
+      squash: 0.85,
+      jag: 0.16,
+      seed: i + v
+    })
   }
-  return void shine(s, -0.1, 0.22, 0.9, '#ffb060', 0.9)
+  // Skałka, z której leci wrzątek
+  for (const [x, y, z, r] of [
+    [-0.32, 0.08, -0.24, 0.15],
+    [-0.2, 0.1, -0.33, 0.14],
+    [-0.28, 0.26, -0.3, 0.12]
+  ] as const)
+    s.ico(x, y, z, r, ['#8a8580', '#9b958e', '#6f6a66'], {jag: 0.16, seed: v + 4})
+  s.as({gloss: 1, season: 'czysty'}, q => {
+    q.quad([-0.28, 0.07, -0.08], [-0.18, 0.07, -0.11], [-0.19, 0.3, -0.21], [-0.25, 0.3, -0.19], '#a6e4e8')
+    q.quad([-0.25, 0.3, -0.19], [-0.19, 0.3, -0.21], [-0.21, 0.33, -0.27], [-0.26, 0.33, -0.26], '#c8f0f2')
+  })
+  // Wiata z zasłonką
+  const [wx, wz] = [0.2, -0.32]
+  for (const x of [-0.2, 0.2]) for (const z of [-0.09, 0.09]) s.box(wx + x, 0, wz + z, 0.03, 0.42, 0.03, c)
+  gableRoof(s, wx, 0.42, wz, 0.46, 0.17, 0.24, shade(c, 0.7), {along: 'x', wall: c, eave: 0.07, verge: 0.05})
+  const f = wall(wx, wz + 0.1, 0)
+  for (const [i, a] of [-0.12, 0, 0.12].entries()) plate(s, f, a, 0.24, 0.11, 0.17, nth(['#35507f', '#3f5f94'], i), 0.004)
+  sign(s, wall(wx, wz + 0.2, 0), 'UKROP', 0, 0.47, 0.075, '#f3e3c0', '#b8302a', {deep: 0.025, neon: 0.8})
+  s.box(wx, 0, wz - 0.02, 0.32, 0.09, 0.12, T.drewno)
+  s.cylinder(wx - 0.08, 0.09, wz, 0.035, 0.05, T.drewnoJ, {sides: 8}).box(wx + 0.07, 0.09, wz, 0.1, 0.035, 0.07, T.biel)
+  kapibara(s, 0.1, 0.1, 0.16, 0.35, true)
+  kapibara(s, -0.14, 0.095, 0.08, 0.7, false)
+  figure(s, 0.24, 0.02, 0.28, '#e8b48a', {y: 0.0, hair: '#f7f5ee'})
+  for (const [x, z, h] of [
+    [-0.26, 0.14, 0.26],
+    [0, -0.08, 0.34]
+  ] as const)
+    smuzka(s, x, 0.1, z, h, '#ffffff', 0.011)
+  s.cylinder(-0.42, 0, 0.42, 0.02, 0.3, '#5a5f55', {sides: 5})
+  neon(s, q => q.box(-0.42, 0.28, 0.42, 0.08, 0.08, 0.08, '#ffcf7a', {taper: 0.8}), 0.8)
+  s.box(-0.42, 0.36, 0.42, 0.12, 0.025, 0.12, c, {taper: 0.6, bottom: true})
+  return void shine(s, 0, 0.2, 1, '#ffcf8a', 0.9)
 })
 
 /** Studio nagrań: dom w słuchawkach, żeby nie słyszał sąsiadów */
