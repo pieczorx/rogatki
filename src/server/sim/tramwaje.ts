@@ -104,7 +104,7 @@ function przedSwiatlami(g: Game, t: Train, brake: number): number {
   const w = g.world
   const calls = wezwaniaOf(g)
   let room = Infinity
-  const lit = (x: number, y: number): boolean => zeSwiatlami(w, (px, py) => w.townAt(px, py)?.population ?? 0, x, y)
+  const lit = (x: number, y: number): Point | null => zeSwiatlami(w.mapa, x, y)
   for (const s of skrzyzowania(m, specOf(t).length, PETLA, lit)) {
     calls.prosi(s.x, s.y, t.id, s.z, s.na, g.time)
     const left = s.far - LINIA

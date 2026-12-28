@@ -177,9 +177,9 @@ const main = station('rail', 206, 357, 5)
 const south = station('rail', 211, 389, 3)
 const east = station('rail', 247, 370, 2)
 const far = station('rail', 168, 389, 1)
-const t1 = station('tram', 203, 368, 3)
+const t1 = station('tram', 203, 368, 5)
 const t2 = station('tram', 226, 368, 2)
-const t3 = station('tram', 208, 378, 1)
+const t3 = station('tram', 208, 378, 3)
 
 // --- Zabudowa ---
 

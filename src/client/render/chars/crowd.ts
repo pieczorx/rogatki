@@ -13,13 +13,12 @@ import type {Block, Cast} from './cast.ts'
 import {known} from './figure.ts'
 import type {Wait} from './moves.ts'
 import {footing} from '../streets.ts'
+import {perony} from '../torowisko.ts'
 import {type Corner, exits, pointOf, same} from './pavement.ts'
 import {cases, put} from './things.ts'
 
 const {hypot, max, min, atan2, PI, exp, floor, abs, sin, cos} = Math
 
-/** Wysokość peronu nad torem */
-const PLATFORM = 0.17
 /** Rozmówcy stoją o tyle od siebie */
 const CHAT = 0.46 * BODY
 
@@ -322,7 +321,8 @@ export class Crowd {
       const bx = DX[s.side] / hypot(DX[s.side], DY[s.side])
       const by = DY[s.side] / hypot(DX[s.side], DY[s.side])
       const reach = s.level === 1 ? 0.4 : 0.4 + min(1, s.level * 0.25)
-      const y = levelOf(s.x, s.y) + PLATFORM
+      const p0 = perony(s)
+      const y = levelOf(s.x, s.y) + p0.up
       const facing = atan2(-bx, -by)
       const here = list.filter(p => !p.leaving).length
       // Kto wsiadł, ten schodzi z peronu od końca listy, a na jego miejsce nikt nie wskakuje
@@ -344,10 +344,12 @@ export class Crowd {
         } else {
           if (wait === 'slucha') wait = 'wyglada'
           const u = (((i * 0.618) % 1) * 2 - 1) * reach
-          const v = 0.42 + ((i * 0.381) % 1) * 0.3
+          // Przy dwóch torach połowa ludzi czeka po drugiej stronie, przodem do swojego tramwaju
+          const across = p0.drugi && i % 5 > 2
+          const v = (p0.od + ((i * 0.381) % 1) * p0.gleb) * (across ? -1 : 1) - (across ? 1 : 0)
           p.doing.x = s.x + 0.5 + ax * u + bx * v
           p.doing.z = s.y + 0.5 + ay * u + by * v
-          p.doing.yaw = facing + ((hash(i, s.id) % 100) / 100 - 0.5) * 0.9
+          p.doing.yaw = facing + (across ? PI : 0) + ((hash(i, s.id) % 100) / 100 - 0.5) * 0.9
           p.actor.yaw = p.doing.yaw
         }
         p.doing.wait = wait

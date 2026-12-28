@@ -1,3 +1,4 @@
+import {watch} from 'vue'
 import {
   BUILD_RANGE,
   COW_COST,
@@ -27,8 +28,9 @@ import {PLANNERS} from './plany/index.ts'
 import {signalOn, turnSignal} from './plany/kolej.ts'
 import {razeOzdoba} from './plany/ozdoby.ts'
 import {EMPTY, type Idea, noRoom, notForSale, type PlanContext, type Planner} from './plany/plan.ts'
+import {chwyc, planTram, planTramStop, zamiastKolei} from './plany/tramwaj.ts'
 import {firstPlot} from './plany/ziemia.ts'
-import {act, type BuildPlan, type BuildTool, facing, openPanel, toast, ui, useTool} from './state.ts'
+import {act, type BuildPlan, type BuildTool, facing, openPanel, toast, torowisko, ui, useTool} from './state.ts'
 import {ile, zl} from './ui/slowa.ts'
 import {world} from './world.ts'
 
@@ -108,6 +110,7 @@ export class Build {
       'ozdoba-gone'
     ] as const)
       world.on(name, () => (this.#dirty = true))
+    watch(torowisko, () => (this.#dirty = true), {flush: 'sync'})
     // Semafory zmieniają światła bez przerwy, a podglądu obchodzi to tylko wtedy, gdy trzyma się właśnie je
     world.on('signal', () => (this.#dirty ||= this.#tool?.kind === 'semafor' || this.#tool?.kind === 'burz'))
   }
@@ -164,6 +167,7 @@ export class Build {
   turn(): void {
     const {tool} = ui
     if (tool?.kind === 'semafor') turnSignal(this.#hover)
+    else if (tool?.kind === 'tor') torowisko.para = !torowisko.para
     else if (tool?.kind === 'budynek') tool.turn = (facing.turn + 1) % 4
     else if (tool?.kind === 'ozdoba') facing.turn = (facing.turn + 1) % 8
     else if (tool?.kind === 'most') {
@@ -189,6 +193,7 @@ export class Build {
     const t = this.#tool
     if (!t || !this.#hover || this.#start) return false
     if (t.kind !== 'tor' && t.kind !== 'droga' && t.kind !== 'trakcja' && t.kind !== 'burz') return false
+    if (t.kind === 'tor' && t.layer === 'tram' && torowisko.petla) return false
     if (t.kind === 'burz' && !this.#trackUnder(this.#hover) && !world.road(this.#hover.x, this.#hover.y)) return false
     if (t.kind === 'burz' && (signalOn(this.#hover) || razeOzdoba(this.#exact))) return false
     if (this.#idea?.plan.error) return false
@@ -281,6 +286,7 @@ export class Build {
 
   #snap(p: Point): Point {
     const t = this.#tool
+    if (t?.kind === 'tor' && t.layer === 'tram') return chwyc(p)
     if (t?.kind === 'tor') return maskOf(t.layer, p) ? p : (snapToTrack(t.layer, p, 1) ?? p)
     if (t?.kind === 'trakcja') return snapToTrack('rail', p, 2) ?? p
     return p
@@ -296,25 +302,24 @@ export class Build {
 
   #think(tool: BuildTool, hover: Point): Idea {
     const plan = PLANNERS[tool.kind] as Planner<BuildTool['kind']> | undefined
-    if (plan) {
-      const context: PlanContext = {
-        start: this.#start,
-        hover,
-        exact: this.#exact,
-        near: (p, range) => this.#near(p, range),
-        fail: (draft, error, more) => this.#fail(draft, error, more)
-      }
-      return plan(tool, context)
+    const context: PlanContext = {
+      start: this.#start,
+      hover,
+      exact: this.#exact,
+      near: (p, range) => this.#near(p, range),
+      fail: (draft, error, more) => this.#fail(draft, error, more)
     }
+    if (plan) return plan(tool, context)
     switch (tool.kind) {
       case 'tor':
-        return this.#track(tool.layer, this.#snap(hover))
+        if (tool.layer === 'tram') return planTram(context)
+        return zamiastKolei(this.#track(tool.layer, this.#snap(hover)), this.#start, hover)
       case 'trakcja':
         return this.#wire(this.#snap(hover))
       case 'burz':
         return this.#raze(hover)
       case 'stacja':
-        return this.#station(tool.layer, hover)
+        return tool.layer === 'tram' ? planTramStop(context, townNear) : this.#station(tool.layer, hover)
 
       case 'miasto':
         return this.#town(hover)
@@ -552,7 +557,7 @@ function straight(from: Point, to: Point): Point[] {
   return out
 }
 
-export const platformOf = (s: StationInfo): Point => ({x: s.x + DX[s.side], y: s.y + DY[s.side]})
+export const platformOf = (s: StationInfo): Point => (s.waski ? {x: s.x, y: s.y} : {x: s.x + DX[s.side], y: s.y + DY[s.side]})
 
 export function stationAt(p: Point): StationInfo | null {
   for (const s of world.stations.values()) if (same(platformOf(s), p)) return s

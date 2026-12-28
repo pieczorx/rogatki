@@ -5,7 +5,7 @@ import {bridgeType} from '../../shared/catalog/mosty.ts'
 import {GOODS} from '../../shared/catalog/types.ts'
 import {roadType} from '../../shared/drogi.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import {type BuildTool, openPanel, type Panel, ui, useTool} from '../state.ts'
+import {type BuildTool, openPanel, type Panel, toast, torowisko, ui, useTool} from '../state.ts'
 
 /** Narzędzie z paska: albo trafia do ręki, albo otwiera panel */
 export interface Narzedzie {
@@ -54,7 +54,11 @@ export function wybrane(): string | null {
 }
 
 export function wez(n: Narzedzie): void {
-  if (zamkniete(n)) return
+  const poziom = zamkniete(n)
+  if (poziom) {
+    toast(tr('Od poziomu {n}', {n: poziom}))
+    return
+  }
   if (wybrane() === n.id) {
     if (ui.tool) useTool(null)
     else openPanel(null)
@@ -82,11 +86,22 @@ export function opisNarzedzia(t: BuildTool): Opis {
   switch (t.kind) {
     case 'tor':
       return t.layer === 'tram'
-        ? {nazwa: tr('Tory tramwajowe'), ikona: 'tramwaj', krok: linia(tr('Wskaż początek torów'), tr('Wskaż koniec torów'))}
+        ? {
+            nazwa: torowisko.petla ? tr('Pętla tramwajowa') : tr('Tory tramwajowe'),
+            ikona: 'tramwaj',
+            krok: torowisko.petla
+              ? tr('Wskaż ślepy koniec toru. Tramwaj zawróci tu bez przesiadki motorniczego.')
+              : linia(tr('Wskaż początek na ulicy albo w polu'), tr('Prowadź ulicą, tory same trzymają się jezdni'))
+          }
         : {nazwa: tr('Tory'), ikona: 'tory', krok: linia(tr('Wskaż początek torów'), tr('Wskaż koniec torów'))}
     case 'stacja':
       return t.layer === 'tram'
-        ? {nazwa: tr('Przystanek tramwajowy'), ikona: 'tramwaj', krok: tr('Wskaż prosty tor blisko domów'), cena: stationCost(1)}
+        ? {
+            nazwa: tr('Przystanek tramwajowy'),
+            ikona: 'tramwaj',
+            krok: tr('Wskaż prosty tor. Na ulicy przystanek mieści się na chodniku.'),
+            cena: stationCost(1)
+          }
         : {nazwa: tr('Stacja'), ikona: 'stacja', krok: tr('Wskaż prosty tor blisko domów'), cena: stationCost(1)}
     case 'trakcja':
       return {nazwa: tr('Trakcja'), ikona: 'trakcja', krok: linia(tr('Wskaż początek drutu nad torem'), tr('Wskaż koniec drutu nad torem'))}

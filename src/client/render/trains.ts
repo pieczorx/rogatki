@@ -12,6 +12,7 @@ import {env} from './env.ts'
 import {label, setLabel, sizeLabel} from './labels.ts'
 import {type Lamp, lamps} from './lamps.ts'
 import type {Puffs} from './puffs.ts'
+import {obnizenieW} from './torowisko.ts'
 import {levelAt, RAIL_LEVEL} from './tracks.ts'
 import {type Baked, bake, type Mark} from './vehicles/bryla.ts'
 import {Cabin, cabOf, seatEye, seatRoom} from './vehicles/cabs.ts'
@@ -263,7 +264,8 @@ export class Trains {
     const t = world.moving.get(id)
     if (!t) return null
     const p = poseAt(t.motion, behind + t.lag)
-    return {...p, z: levelAt(p.x, p.y, p.angle) + RAIL_LEVEL}
+    const low = this.#drawn.get(id)?.info.layer === 'tram' ? obnizenieW(p.x, p.y, p.angle) : 0
+    return {...p, z: levelAt(p.x, p.y, p.angle) + low + RAIL_LEVEL}
   }
 
   roof(id: number): number {
@@ -408,8 +410,9 @@ export class Trains {
     const bogie = s.length * 0.31
     const a = poseAt(t.motion, s.behind - bogie + t.lag)
     const b = poseAt(t.motion, s.behind + bogie + t.lag)
-    const ha = levelAt(a.x, a.y, a.angle)
-    const hb = levelAt(b.x, b.y, b.angle)
+    const tram = d.info.layer === 'tram'
+    const ha = levelAt(a.x, a.y, a.angle) + (tram ? obnizenieW(a.x, a.y, a.angle) : 0)
+    const hb = levelAt(b.x, b.y, b.angle) + (tram ? obnizenieW(b.x, b.y, b.angle) : 0)
     const dx = a.x - b.x
     const dz = a.y - b.y
     const flat = Math.hypot(dx, dz)

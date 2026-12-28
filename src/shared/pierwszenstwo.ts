@@ -1,10 +1,7 @@
-import {townRank} from './balance.ts'
-import {countDirs, type Dir, dirsOf, DX, DY, hasDir, opposite, tileKey, tileOf, turnBetween} from './geo.ts'
+import {countDirs, type Dir, dirsOf, DX, DY, hasDir, opposite, type Point, tileKey, tileOf, turnBetween} from './geo.ts'
 import {type Motion, segmentLength} from './motion.ts'
-import {hash} from './random.ts'
-import {roadType} from './drogi.ts'
+import {czytaj, type MapaPasow, type Swiatlo, swiatloDla} from './pasy.ts'
 import {crossesCleanly} from './rail.ts'
-import {isWater, type Terrain} from './worldgen.ts'
 
 /**
  * Kto komu ustępuje, gdy po ulicy jedzie tramwaj. Reguły z ustawy Prawo o ruchu drogowym, stan po zmianach z 2021 roku:
@@ -27,13 +24,25 @@ export type Uklad =
 interface TramView {
   tram(x: number, y: number): number
   road(x: number, y: number): number
+  pasy?(x: number, y: number): number
+}
+
+/** Środek alei z torowiskiem: droga niby tu jest, ale żadne auto na nią nie wjedzie */
+function srodekAlei(view: TramView, x: number, y: number, tram: number): boolean {
+  const z = czytaj(view.pasy?.(x, y) ?? 0)
+  return (
+    z?.rola === 'prosta' &&
+    z.przekroj.srodek === 'torowisko' &&
+    z.kol === (z.przekroj.wide - 1) / 2 &&
+    dirsOf(tram).every(d => (d & 3) === (z.dir & 3))
+  )
 }
 
 export function ukladAt(view: TramView, x: number, y: number): Uklad | null {
   const tram = view.tram(x, y)
   if (!tram) return null
   const road = view.road(x, y)
-  if (!road) return 'wydzielone'
+  if (!road || srodekAlei(view, x, y, tram)) return 'wydzielone'
   return crossesCleanly(tram, road) ? 'przejazd' : 'jezdnia'
 }
 
@@ -136,38 +145,20 @@ export const stajePrzyPrzystanku = (p: Postoj): 'stoi' | 'powoli' | 'jedzie' =>
 
 // --- Światła ---
 
-export type Swiatlo = 'czerwone' | 'zolte' | 'zielone'
 /** Sygnalizator dla tramwaju: białe kreski zamiast kolorów. Pionowa znaczy jazdę, pozioma stój. */
 export type Kreska = 'jedz' | 'zaraz-stoj' | 'stoj' | 'zaraz-jedz'
 
-export const CYKL = 15_000
-const ZIELONE = 5400
 export const ZOLTE = 1100
 /** Tyle wszyscy mają czerwone, żeby ostatni zdążył zjechać */
 const PUSTE = 600
 
-interface LightView {
-  road(x: number, y: number): number
-  rail(x: number, y: number): number
-  kind(x: number, y: number): Terrain
-  surface(x: number, y: number): number
-}
-
-/** Skrzyżowanie ze światłami: cztery ramiona w mieście, w którym jest komu na nich stać */
-export const zeSwiatlami = (view: LightView, people: (x: number, y: number) => number, x: number, y: number): boolean => {
-  if ((view.road(x, y) & 0b01010101) !== 0b01010101 || view.rail(x, y) || isWater(view.kind(x, y))) return false
-  if (roadType(view.surface(x, y)).city !== true) return false
-  const n = people(x, y)
-  return n >= 500 && townRank(n) >= 2
+/** Róg skrzyżowania ze światłami, do którego należy pole; po nim rozpoznaje się całe skrzyżowanie. Null, gdy świateł nie ma. */
+export function zeSwiatlami(mapa: MapaPasow, x: number, y: number): Point | null {
+  const p = mapa.ziemia(x, y)
+  return p?.ramiona?.some(a => a.znak === 'swiatla') ? p : null
 }
 
 const pionowo = (d: Dir): boolean => (d & 3) === 0
-
-/** Światło według zwykłego planu, bez tramwaju. Liczone z zegara serwera, więc u wszystkich jest takie samo. */
-export function planSwiatel(x: number, y: number, d: Dir, time: number): Swiatlo {
-  const at = (((time + hash(x, y, 71)) % CYKL) + CYKL + (pionowo(d) ? 0 : CYKL / 2)) % CYKL
-  return at < ZIELONE ? 'zielone' : at < ZIELONE + ZOLTE ? 'zolte' : 'czerwone'
-}
 
 /** Tramwaj zgłosił się pętlą w torze i światła zmieniają się dla niego */
 export interface Wezwanie {
@@ -184,17 +175,17 @@ export interface Wezwanie {
 
 /** Od kiedy tramwaj ma wolną drogę: od razu, gdy trafił na zielone, a jak nie, to po zdjęciu ruchu z poprzecznej */
 export function gotowe(w: Wezwanie, x: number, y: number): number {
-  const mine = planSwiatel(x, y, w.d, w.od)
+  const mine = swiatloDla(x, y, w.d, w.od)
   if (mine === 'zielone' && !w.skret) return w.od
   return w.od + ZOLTE + PUSTE
 }
 
 /** Światło dla aut jadących w stronę `d` */
 export function swiatlo(x: number, y: number, d: Dir, time: number, w?: Wezwanie | null): Swiatlo {
-  const plan = planSwiatel(x, y, d, time)
+  const plan = swiatloDla(x, y, d, time)
   if (!w || time < w.od) return plan
   const along = pionowo(d) === pionowo(w.d)
-  const before = planSwiatel(x, y, d, w.od)
+  const before = swiatloDla(x, y, d, w.od)
   const koniec = w.do ?? Infinity
   if (time >= koniec) {
     if (time >= koniec + ZOLTE + PUSTE) return plan
@@ -281,29 +272,38 @@ export class Wezwania {
 }
 
 export interface Napotkane {
+  /** Róg skrzyżowania */
   x: number
   y: number
   z: Dir
   na: Dir
-  /** Droga od czoła do krawędzi pola; ujemna, gdy czoło już na nim jest albo za nim */
+  /** Droga od czoła do krawędzi skrzyżowania; ujemna, gdy czoło już na nim jest albo za nim */
   far: number
 }
 
-/** Skrzyżowania ze światłami pod składem i do `reach` pól przed nim */
-export function* skrzyzowania(m: Motion, length: number, reach: number, lit: (x: number, y: number) => boolean): Generator<Napotkane> {
+/** Skrzyżowania ze światłami pod składem i do `reach` pól przed nim. Szerokie zajmuje kilka pól, ale staje się przed nim raz. */
+export function* skrzyzowania(m: Motion, length: number, reach: number, lit: (x: number, y: number) => Point | null): Generator<Napotkane> {
   let {x, y} = m
   let far = -m.d
   for (let i = 0; i < m.seg; i++) far -= segmentLength(m, i)
-  for (let i = 0; i <= m.dirs.length && far < reach; i++) {
+  let now: Napotkane | null = null
+  for (let i = 0; i <= m.dirs.length && (far < reach || now); i++) {
     const size = segmentLength(m, i)
     const z = m.dirs[i - 1] ?? m.dirs[i]
-    if (z !== undefined && far + size > -length && lit(x, y)) yield {x, y, z, na: m.dirs[i] ?? z, far}
+    const at = z !== undefined && far + size > -length ? lit(x, y) : null
+    if (now && (!at || at.x !== now.x || at.y !== now.y)) {
+      yield now
+      now = null
+    }
+    if (at && now) now.na = m.dirs[i] ?? now.na
+    else if (at && far < reach) now = {x: at.x, y: at.y, z: z!, na: m.dirs[i] ?? z!, far}
     far += size
     const d = m.dirs[i]
-    if (d === undefined) return
+    if (d === undefined) break
     x += DX[d]
     y += DY[d]
   }
+  if (now) yield now
 }
 
 // --- Tory obok siebie ---

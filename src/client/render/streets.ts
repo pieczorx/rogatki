@@ -31,6 +31,8 @@ import {
   sideRect
 } from './models/nawierzchnie.ts'
 
+import {chodnikiPrzystankow} from './torowisko.ts'
+
 export {ASPHALT, HALF} from './models/nawierzchnie.ts'
 
 const WALK = 0.055
@@ -126,6 +128,9 @@ function slabs(t: Tile, d: Dir, a0: number, a1: number, o0: number, o1: number, 
       flat(t, sideRect(d, p, q, m, n), h % 53 ? WALK : WALK - 0.004, shade(color, 0.93 + (h % 7) * 0.02))
     }
 }
+
+/** Chodniki zajęte przez przystanki tramwajowe */
+let perony: ReadonlySet<number> = new Set()
 
 /** Kształt na polu: (u, v) od środka, lokalne +Z w stronę (fu, fv) */
 function put(t: Tile, shape: Shape, u: number, v: number, fu: number, fv: number, up = WALK, scale = 1): void {
@@ -403,9 +408,9 @@ function townRoad(t: Tile): void {
     slabs(t, d, -HALF, HALF, HALF + CURB, 0.5, color)
     const [a0, a1] = [-HALF + trim(-HALF), HALF - trim(HALF)]
     if (a1 > a0) curb(t, [sideAt(d, a0, HALF), sideAt(d, a1, HALF)], [sideAt(d, a0, HALF + CURB), sideAt(d, a1, HALF + CURB)])
-    if (straight(mask) && !near) dress(t, d, side, pop, central)
+    if (straight(mask) && !near && !perony.has(tileKey(x, y))) dress(t, d, side, pop, central)
   }
-  if (!world.tram(x, y) && t.type.key === 'asfalt') markings(t, 'miasto')
+  if (t.type.key === 'asfalt') markings(t, 'miasto')
   if (near) return
   const n = countDirs(mask)
   if (signalled(x, y)) {
@@ -567,6 +572,7 @@ export function streetsLayer(c: ClientChunk): Built {
   const party = new Shape()
   const batch = new Batch()
   const lamps: Lamp[] = []
+  perony = chodnikiPrzystankow()
   const x0 = c.cx * CHUNK
   const y0 = c.cy * CHUNK
   for (let i = 0; i < CHUNK * CHUNK; i++) {

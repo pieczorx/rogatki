@@ -4,10 +4,8 @@ import {trackLimits} from '../src/shared/balance.ts'
 import {type Dir, DX, DY, type Point, tileKey} from '../src/shared/geo.ts'
 import {headTile} from '../src/shared/motion.ts'
 import {
-  CYKL,
   gotowe,
   kreska,
-  planSwiatel,
   podPrad,
   przepuszczaPieszego,
   stajePrzyPrzystanku,
@@ -19,6 +17,7 @@ import {
   type Wezwanie,
   Wezwania
 } from '../src/shared/pierwszenstwo.ts'
+import {swiatloDla, zapisz, PRZEKROJE} from '../src/shared/pasy.ts'
 import {checkTrack} from '../src/shared/rail.ts'
 import {planujPetle, planujTramwaj} from '../src/shared/tramwaj.ts'
 import type {Auto, Player, Station, Train} from '../src/server/types.ts'
@@ -83,11 +82,13 @@ describe('pierwszeństwo', () => {
   })
 })
 
+const CYKL = 15_000
+
 describe('światła', () => {
   const [x, y] = [10, 20]
   /** Chwila, w której jadący w stronę 0 mają takie światło */
   const moment = (color: string): number => {
-    for (let t = 1e12; t < 1e12 + CYKL; t += 50) if (planSwiatel(x, y, 0, t) === color && planSwiatel(x, y, 0, t - 50) !== color) return t
+    for (let t = 1e12; t < 1e12 + CYKL; t += 50) if (swiatloDla(x, y, 0, t) === color && swiatloDla(x, y, 0, t - 50) !== color) return t
     throw new Error(color)
   }
   const call = (od: number, more: Partial<Wezwanie> = {}): Wezwanie => ({kto: 1, d: 0, skret: false, od, do: null, ostatnio: od, ...more})
@@ -313,6 +314,10 @@ describe('jazda w ulicy', () => {
     const w = m.g.world
     expect(tempoAt(w, m.x + 10, m.y + 16, 2, 2)).toBeLessThan(4)
     expect(tempoAt(w, m.x + 10, m.y + 22, 2, 2)).toBe(Infinity)
+    // Środek alei z torowiskiem też jest tylko dla tramwaju, chociaż droga niby na nim leży
+    const aleja = PRZEKROJE.find(p => p.srodek === 'torowisko')!
+    w.setPasy(m.x + 10, m.y + 16, zapisz({rola: 'prosta', przekroj: aleja, dir: 2, kol: 1}))
+    expect(ukladAt(w, m.x + 10, m.y + 16)).toBe('wydzielone')
   })
 
   /** Auto gracza na środku torów przed jadącym tramwajem */
