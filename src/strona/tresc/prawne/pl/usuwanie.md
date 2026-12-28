@@ -18,14 +18,17 @@ Kto gra bez konta, w tym samym miejscu ma przycisk „Usuń postać”.
 - imię, wygląd i kraj postaci, pieniądze, poziom, album i ubrania,
 - znajomi i wiadomości, także w telefonach drugiej strony,
 - pociągi, auta, statki i ozdoby,
-- banery razem z grafikami i wyłączone reklamy, także opłacone (o zwrotach mówi [regulamin](@regulamin#zakupy)),
+- banery razem z grafikami i wyłączone reklamy, także opłacone,
 - kopie sprzed łączenia postaci.
+
+**Pieniądze za banery wracają same:** za niewykorzystane dni, a za baner, który czeka na zatwierdzenie, w całości. Idą tą samą drogą, którą przyszły, zwykle w 5 do 10 dni roboczych. Za wyłączone reklamy nie oddajemy. Resztę mówi [regulamin](@regulamin#odstapienie).
 
 ## Co zostaje {#zostaje}
 
 - **Tory, stacje i budynki**, ale bez podpisu. Jeżdżą po nich i mieszkają w nich inni, a ziemia trafia na sprzedaż.
 - **Kopie zapasowe serwera.** Jest ich siedem i znikają, gdy wyprą je nowsze.
 - **Zapis wpłaty**, jeśli coś zostało kupione za prawdziwe pieniądze. Każą go trzymać przepisy o rachunkach. Nie ma w nim imienia postaci.
+- **Skrót miejsca i sposobu logowania**, tylko po zwrocie za baner i tylko przez 30 dni. Pilnuje limitu odstąpień, a adresu nie da się z niego odczytać.
 - **Listy z kodami** w firmie Resend, która je roznosi. Same znikają po 30 dniach.
 
 ## Google i Facebook {#dostawcy}

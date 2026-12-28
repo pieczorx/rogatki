@@ -103,9 +103,13 @@ const paint = (c: string): Color => {
 
 const AXIS = new Vector3(0.5, 0.8, 0.3).normalize()
 const EAST = new Vector3(1, 0, 0)
+/** Średnica kłębu najwyżej taka część odległości od kamery */
+const NAJBLIZEJ = 0.2
 
 /** Kłęby dymu, kurz, iskry, liście i konfetti: wszystko, co się na chwilę pojawia i znika */
 export class Puffs {
+  /** Skąd patrzy kamera: z oczu i zza pleców jeden kłąb potrafiłby zasłonić cały świat */
+  readonly eye = new Vector3(0, 1e4, 0)
   readonly #big: Pool
   readonly #small: Pool
   readonly #sparks: Pool
@@ -208,21 +212,22 @@ export class Puffs {
       const t = p.age / p.life
       let s = p.size
       this.#at.set(p.x, p.y, p.z)
+      const most = Math.max(0, this.#at.distanceTo(this.eye) - 0.15) * NAJBLIZEJ
       if (p.kind === 'iskra') {
-        s *= 1 - t * 0.7
+        s = Math.min(s * (1 - t * 0.7), most)
         this.#way.set(p.vx, p.vy, p.vz)
         const v = this.#way.length()
         if (v > 0.01) this.#turn.setFromUnitVectors(EAST, this.#way.divideScalar(v))
         this.#size.set(s * (1 + v * 0.35), s, s)
       } else if (p.kind === 'lisc') {
-        s *= Math.min(1, (1 - t) * 5)
+        s = Math.min(s * Math.min(1, (1 - t) * 5), most)
         this.#at.x += Math.sin(time * 3 + p.turn) * 0.05
         this.#turn.setFromAxisAngle(AXIS, p.turn + p.age * 5)
         this.#size.setScalar(s)
       } else {
         // Szybko puchnie, potem wolniej. Znika kurcząc się, bo przezroczystość setek brył kosztowałaby sortowanie.
         const swell = 1 + (p.grow - 1) * (1 - (1 - t) ** 2.2)
-        s *= swell * Math.min(1, (1 - t) * 2.6) * Math.min(1, 0.35 + p.age * 9)
+        s = Math.min(s * swell * Math.min(1, (1 - t) * 2.6) * Math.min(1, 0.35 + p.age * 9), most)
         this.#turn.setFromAxisAngle(AXIS, p.turn + p.age * 0.9)
         this.#size.setScalar(s)
       }

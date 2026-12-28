@@ -24,7 +24,8 @@ export type Piece =
   | 'udo'
   | 'lydka'
   | 'stopa'
-  // głowa: włosy powyżej czapki, wszystkie włosy, uszy
+  // głowa: oczy za ciemnym szkłem, włosy powyżej czapki, wszystkie włosy, uszy
+  | 'oczy'
   | 'wlosy-gora'
   | 'wlosy'
   | 'uszy'
@@ -156,13 +157,16 @@ export function wrap(rig: HumanRig, o: WrapPlan): ReturnType<typeof shell> {
   })
 }
 
-/** Dół spódnicy idzie za nogami: lewa połowa za lewą, prawa za prawą, a środek pomiędzy */
+/** Przód spódnicy idzie za nogami: lewa połowa za lewą, prawa za prawą, a środek pomiędzy. Tył ma własną kość. */
 export function skirtSkin(rig: HumanRig): Skin {
-  const hip = rig.leg.at[1]
-  const mid = rig.leg.at[0] * 0.75
+  const [out, hip, middle] = rig.leg.at
+  const mid = out * 0.75
   return p => {
+    const side = p[0] >= 0 ? B.LEG_L : B.LEG_R
+    const back = middle - p[2]
     const down = Math.min(1, Math.max(0, (hip + 1.6 - p[1]) / 3.4))
-    if (down < 1) return [B.ROOT, p[0] >= 0 ? B.LEG_L : B.LEG_R, down * 0.9]
+    if (down < 1) return [B.ROOT, back > 0 ? B.HEM : side, down * 0.9]
+    if (back > 0) return [side, B.HEM, Math.min(1, (back * 1.6) / (Math.abs(p[0]) + back))]
     const t = Math.min(1, Math.max(0, (p[0] + mid) / (mid * 2)))
     return [B.LEG_R, B.LEG_L, t]
   }

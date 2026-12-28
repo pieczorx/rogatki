@@ -619,6 +619,8 @@ export interface Ochrona {
   warm: number
   wet: number
 }
+/** Tyle rzecz musi dawać, żeby napisać to na metce. Bluza też trochę grzeje, ale znaczek przy wszystkim nic by nie mówił. */
+export const NA_METCE: Ochrona = {warm: 0.12, wet: 0.15}
 /** Futro własne: zwierzę nie marznie, najwyżej moknie */
 export const SIERSC: Ochrona = {warm: 1, wet: 0.6}
 

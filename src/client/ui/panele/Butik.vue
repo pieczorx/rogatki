@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import {computed, onMounted, ref, shallowRef} from 'vue'
+import {computed, nextTick, onMounted, ref, shallowRef} from 'vue'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {type Brand, STYLE_MAREK, type StylMarki} from '../../../shared/catalog/marki.ts'
 import {isWear, wearable} from '../../../shared/catalog/rzeczy.ts'
 import {brandOf, type Garment, garment, zestawyW} from '../../../shared/catalog/ubrania.ts'
-import {GOALS} from '../../../shared/goals.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import type {HumanLook, Slot, Wear} from '../../../shared/ludzie.ts'
 import type {ShopDetails} from '../../../shared/protocol.ts'
+import {goalSpot} from '../../doCelu.ts'
 import {sendProfile} from '../../net.ts'
 import {profile} from '../../profile.ts'
 import {lookKey} from '../../render/chars/figure.ts'
@@ -19,7 +19,7 @@ import Bilet from '../Bilet.vue'
 import Flaga from '../Flaga.vue'
 import Ikona from '../Ikona.vue'
 import Manekin from '../Manekin.vue'
-import {DZIALY, prowadzi, ruch, ubior, znaczki} from '../moda.ts'
+import {DZIALY, dzialyZ, prowadzi, ruch, ubior, wDziale, WSZYSTKO, znaczki} from '../moda.ts'
 import Obraz from '../Obraz.vue'
 import {kwota} from '../slowa.ts'
 import Ubranie from '../Ubranie.vue'
@@ -78,30 +78,30 @@ async function wejdz(): Promise<void> {
     return
   }
   sklep.value = wynik.shop
-  // Na dzień dobry coś, czego jeszcze nie ma i na co od razu stać, najlepiej najdroższe z tego
-  const pierwsze = towar.value.findLast(t => !mam(t.g.id) && t.cena <= kasa.value && (t.g.level ?? 1) <= poziom.value) ?? towar.value[0]
-  // Kto przyszedł po pierwsze gacie, nie ma wyjść w śniegowcach za całą kasę
-  const gacie = GOALS[ui.me?.goal ?? -1]?.id === 'gacie' ? towar.value.find(t => t.g.slot === 'nogi') : undefined
-  if (gacie) dzial.value = DZIALY.find(d => d.slots.includes('nogi'))?.id ?? WSZYSTKO
-  const od = gacie ?? pierwsze
-  if (od) przymierz(od.g.id)
+  // Kto przyszedł po pierwsze gacie, widzi półkę z gaciami i najtańsze na wierzchu, bo musi jeszcze starczyć na dach
+  const gacie = goalSpot() === 'ciucholand' ? towar.value.find(t => t.g.slot === 'nogi') : undefined
+  if (gacie) {
+    dzial.value = DZIALY.find(d => d.slots.includes('nogi'))?.id ?? WSZYSTKO
+    przymierz(gacie.g.id)
+    return
+  }
+  // Na dzień dobry coś ładnego, czego jeszcze nie ma, ale za najwyżej pół portfela: jedno dotknięcie nie może go opróżnić
+  const pierwsze = towar.value.findLast(t => !mam(t.g.id) && t.cena * 2 <= kasa.value && (t.g.level ?? 1) <= poziom.value) ?? towar.value[0]
+  if (pierwsze) przymierz(pierwsze.g.id)
 }
 onMounted(wejdz)
 
 // --- Półki ---
 
-const WSZYSTKO = 'wszystko'
 const dzial = ref(WSZYSTKO)
 const marka = ref('')
 const doIlu = ref(0)
 const stacMnie = ref(false)
 const CENY = [50, 500, 5000, 50_000] as const
 
-const dzialy = computed(() => [
-  {id: WSZYSTKO, nazwa: tr('Wszystko')},
-  ...(zestawy.value.length ? [{id: 'zestawy', nazwa: tr('Zestawy')}] : []),
-  ...DZIALY.filter(d => towar.value.some(t => d.slots.includes(t.g.slot)))
-])
+const dzialy = computed(() =>
+  dzialyZ(towar.value.map(t => t.g.id)).toSpliced(1, 0, ...(zestawy.value.length ? [{id: 'zestawy', nazwa: tr('Zestawy')}] : []))
+)
 /** Marki z tego sklepu poukładane stylami, jak piętra w galerii */
 const marki = computed(() => {
   const tutaj = new Map(towar.value.flatMap(t => (t.marka ? [[t.marka.id, t.marka] as const] : [])))
@@ -118,10 +118,7 @@ const przefiltrowane = computed(() =>
       (!stacMnie.value || (t.cena <= kasa.value && (t.g.level ?? 1) <= poziom.value))
   )
 )
-const lista = computed(() => {
-  const slots = DZIALY.find(d => d.id === dzial.value)?.slots
-  return slots ? przefiltrowane.value.filter(t => slots.includes(t.g.slot)) : przefiltrowane.value
-})
+const lista = computed(() => przefiltrowane.value.filter(t => wDziale(t.g.id, dzial.value)))
 const listaZestawow = computed(() =>
   zestawy.value.filter(z => {
     const ile = cenaRazem(brakujace(z.items))
@@ -198,6 +195,7 @@ function rzucKostka(): void {
 // --- Kasa ---
 
 const zajete = ref(false)
+const polki = ref<HTMLElement>()
 
 function zaloz(ids: readonly string[]): void {
   jak.value = 'taniec'
@@ -217,6 +215,9 @@ async function kup(ids: readonly string[]): Promise<void> {
   }
   zajete.value = false
   zaloz(ids.filter(id => jest.includes(id)))
+  // Bilet właśnie zniknął spod pada, więc zaznaczenie wraca na wieszak, a nie na początek sklepu
+  await nextTick()
+  polki.value?.querySelector<HTMLElement>(komplet.value ? '[aria-pressed="true"]' : '.wybrane')?.focus({preventScroll: true})
 }
 
 const doZaplaty = computed(() => brakujace(komplet.value?.items ?? []))
@@ -373,7 +374,7 @@ const wysKafla = computed(() => (uklad.ciasno ? 84 : 104))
       </div>
     </div>
 
-    <ul v-if="dzial === 'zestawy'" class="zestawy">
+    <ul v-if="dzial === 'zestawy'" ref="polki" class="zestawy">
       <li v-for="z in listaZestawow" :key="z.id">
         <button type="button" :aria-pressed="komplet?.id === z.id" @click="przymierzKomplet(z)">
           <span class="kadr">
@@ -393,7 +394,7 @@ const wysKafla = computed(() => (uklad.ciasno ? 84 : 104))
         </button>
       </li>
     </ul>
-    <ul v-else class="wieszaki">
+    <ul v-else ref="polki" class="wieszaki">
       <li v-for="t in lista" :key="t.g.id">
         <button
           type="button"

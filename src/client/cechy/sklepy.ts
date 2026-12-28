@@ -4,7 +4,7 @@ import {buildingType} from '../../shared/catalog/buildings.ts'
 import {isBoutique, ITEMS, perkOf, SHELVES} from '../../shared/catalog/rzeczy.ts'
 import {clamp} from '../../shared/geo.ts'
 import {loadOf, STORE, TRADERS} from '../../shared/handel.ts'
-import {tr} from '../../shared/i18n/tlumacz.ts'
+import {msg, tr} from '../../shared/i18n/tlumacz.ts'
 import {isSalon} from '../../shared/jazda.ts'
 import type {Action, BuildingInfo, Delivery, Effect} from '../../shared/protocol.ts'
 import type {NowyDzwiek} from '../audio/nowe.ts'
@@ -195,20 +195,21 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
       let store: BuildingInfo | null = null
       let close = DOOR
       const loaded = loadOf(me.bag) > 0
+      const wanted = goalSpot()
       for (const b of world.buildings.values()) {
         const sells = isShop(b.type)
         const keeps = loaded && (b.type === STORE || b.owner === me.id)
         if (!sells && !keeps) continue
         const far = farFrom(b, x, y)
-        // Cel gry prowadzi do konkretnych drzwi, a obok stoją inne
-        if (sells && far < DOOR) shops.push({b, far: b.type === goalSpot() ? far - DOOR : far})
+        // Kram i ciucholand stoją drzwi w drzwi, więc pierwszy jest ten, do którego prowadzi strzałka
+        if (sells && far < DOOR) shops.push({b, far: b.type === wanted ? far - DOOR : far})
         if (keeps && far < close) [store, close] = [b, far]
       }
       for (const {b} of shops.sort((a, c) => a.far - c.far).slice(0, 2))
         out.push({
           id: `kram${b.id}`,
           icon: 'sklep',
-          text: tr('Wejdź: {sklep}', {sklep: tr(buildingType(b.type).name)}),
+          text: tr('Wejdź: {sklep}', {sklep: msg(buildingType(b.type).name)}),
           run: () => enter(b)
         })
       if (store) {

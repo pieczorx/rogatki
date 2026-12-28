@@ -34,6 +34,20 @@ export default {
   'Tu pojedzie tylko tramwaj': 'Trams only here',
   'Weź tory tramwajowe': 'Take the tram track',
 
+  'Obok ulicy': 'Beside the street',
+  Zajezdnia: 'Depot',
+  'Zajezdnia tramwajowa': 'Tram depot',
+  'Zajezdnia Chocianowice, Łódź': 'Chocianowice depot, Łódź',
+  'Zajezdnia od poziomu {n}': 'The depot opens at level {n}',
+  'Pierwszy tramwaj wyjeżdża o czwartej. Kawa o trzeciej.': 'The first tram leaves at four. The tea goes on at three.',
+  'Wskaż ślepy koniec toru. Trzy tory pod dachem i tańsi motorniczowie w okolicy.':
+    'Pick a dead end. Three tracks under one roof, and cheaper drivers nearby.',
+  'Wskaż ślepy koniec toru: tam stanie zajezdnia': 'Pick a dead end: that is where the depot goes',
+  'Zajezdnia potrzebuje wolnego placu pięć na pięć, dwa pola za końcem toru':
+    'A depot needs clear ground, five by five, two tiles past the end of the track',
+  'Prowadź wzdłuż ulicy. Własne torowisko omija korki.': 'Run it along the street. A track of its own skips the traffic.',
+  'Obok ulicy nie ma tu miejsca. Szyny w jezdni zmieszczą się zawsze.': 'No room beside the street here. Rails in the road always fit.',
+
   // Pierwszeństwo
   'Za wymuszenie na tramwaju': 'Cutting up a tram',
   'Stoisz na torach. Tramwaj nie ma jak cię ominąć.': 'You are parked on the track. A tram cannot steer round you.',

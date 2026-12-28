@@ -622,12 +622,7 @@ export function hipRoof(
       corner(k, 0.45, lift(0.45)),
       shade(color, 0.95)
     )
-    const [a, b, c, e] = [
-      corner(k, 0.45, lift(0.45) + 0.006),
-      corner(k + 1, 0.45, lift(0.45) + 0.006),
-      corner(k + 1, 1, lift(1)),
-      corner(k, 1, lift(1))
-    ]
+    const [a, b, c, e] = [corner(k, 0.45, lift(0.45)), corner(k + 1, 0.45, lift(0.45)), corner(k + 1, 1, lift(1)), corner(k, 1, lift(1))]
     if (Math.hypot(c[0] - e[0], c[2] - e[2]) < 0.001) s.tri(a, b, c, shade(color, 1.06))
     else s.quad(a, b, c, e, shade(color, 1.06))
   }

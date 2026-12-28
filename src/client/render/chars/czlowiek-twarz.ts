@@ -251,7 +251,8 @@ function eyelid(rig: HumanRig, skull: Part, at: P2, r: P2, f: Face): void {
 function brows(rig: HumanRig, skull: Part, k: number, at: P2, r: P2, f: Face): void {
   const {c, pivot, tone} = rig
   const {w, r: thick, up, tilt = 0, inner} = f.brow
-  const y = at[1] + r[1] + up * k
+  // Czapka wciśnięta na czoło spycha uniesione brwi nad same oczy
+  const y = Math.min(at[1] + r[1] + up * k, rig.hides('wlosy-gora') ? rig.chin + 14.5 * k : Infinity)
   const from = inner ?? at[0] - w * 0.92 * k
   const to = at[0] + w * k
   const p = (t: number, dy: number): P3 => {
@@ -407,6 +408,7 @@ export function face(rig: HumanRig, skull: Part, k: number): void {
   const r: P2 = [f.eye.r[0] * k, f.eye.r[1] * k]
   if (f.blush) c.stain(skull, oval(6.3 * k, chin + 7.2 * k, 1.9 * k, 1.25 * k, 7), blend(tone.skin, '#e2483c', f.blush), 'przod', true)
   extras(rig, skull, k, at, r, f)
+  const before = c.facets.length
   const z = eyes(c, pivot, skull, {
     x: at[0],
     y: at[1],
@@ -419,6 +421,8 @@ export function face(rig: HumanRig, skull: Part, k: number): void {
   })
   rig.eye = {...rig.eye, x: at[0], y: at[1], z, r: Math.max(...r)}
   eyelid(rig, skull, at, r, f)
+  // Okulary potrzebują miar oka, ale samych oczu za ciemnym szkłem już nie
+  if (rig.hides('oczy')) c.facets.length = before
   brows(rig, skull, k, at, r, f)
   nose(rig, skull, k, f.nose)
   const lips = blend(tone.skin, '#8c2f38', 0.62)

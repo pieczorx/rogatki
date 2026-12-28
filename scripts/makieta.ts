@@ -13,6 +13,7 @@ import {ANIMAL_IDS, type AnimalLook, FUR_COUNT, GLASSES, HATS, OUTFITS} from '..
 import {chunkKey, type Dir, dirTo, DX, DY, hasDir, SIDES, tileKey} from '../src/shared/geo.ts'
 import type {Action, CrossingCategory} from '../src/shared/protocol.ts'
 import {pick, sequence} from '../src/shared/random.ts'
+import {planLoop} from '../src/shared/semafory.ts'
 import {isBuildable, isWater, Terrain} from '../src/shared/worldgen.ts'
 
 const SEED = 7
@@ -158,6 +159,24 @@ lay('rail', line([244, 357], [247, 360], [247, 382], [240, 389], [160, 389], [15
 lay('rail', line([240, 358], [212, 358]))
 lay('rail', line([243, 357], [242, 358], [240, 358]))
 lay('rail', line([213, 358], [211, 358], [210, 357]))
+// Na jednym torze bez semaforów pociągi spotkałyby się nos w nos. Dwie pary mają po mijance, a między nimi stoi semafor.
+const signal = (x: number, y: number, dir: Dir): void => {
+  put(boss, x, y)
+  act({t: 'semafor', x, y, dir})
+}
+signal(209, 357, 2)
+signal(242, 358, 1)
+signal(245, 358, 7)
+signal(211, 357, 6)
+signal(230, 389, 2)
+const loop = planLoop(world, 'rail', 188, 389, {tunnels: true})
+if ('path' in loop) {
+  lay(
+    'rail',
+    loop.path.map((q): [number, number] => [q.x, q.y])
+  )
+  for (const s of loop.signals) signal(s.x, s.y, s.dir)
+}
 for (let x = 132; x <= 252; x++) for (let y = 350; y <= 392; y++) if (world.rail(x, y)) world.setTile('wire', x, y, 1)
 lay('tram', line([197, 368], [234, 368]))
 lay('tram', line([208, 368], [208, 381]))
@@ -379,12 +398,12 @@ const wait = (seconds: number): void => {
     game.takeMotion()
   }
 }
-train('ty2', main, ['wagon-ryflak', 'wagon-ryflak', 'wagon-bonanza'], [main, far])
+train('ty2', main, ['wagon-ryflak', 'wagon-ryflak', 'wagon-bonanza'], [main, east])
 wait(9)
 train('ed250', main, [], [main, east])
 train('lodz-805na', t1, [], [t1, t2])
 wait(5)
-train('en57', south, [], [south, east])
+train('en57', south, [], [south, far])
 train('et22', far, ['towarowy-eaos', 'towarowy-eaos', 'towarowy-cysterna', 'towarowy-res', 'towarowy-pierogi'], [far, south])
 for (const t of world.trains.values()) for (const c of t.cars) if (c.type.startsWith('towarowy')) c.load = {goods: 'wegiel', amount: 20}
 // Przy t1 stanąłby ogonem za zwrotnicą i już by nie wrócił

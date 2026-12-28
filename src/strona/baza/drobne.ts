@@ -1,11 +1,14 @@
 import {BIOMES} from '../../shared/biomy.ts'
 import {BUILDING_LIST, type BuildingType} from '../../shared/catalog/buildings.ts'
-import {isWear, ITEM_LIST, ITEMS, type ItemKind, type ItemType, SHELVES, traitName, whatFor} from '../../shared/catalog/rzeczy.ts'
+import {isWear, ITEM_LIST, type ItemKind, type ItemType, SHELVES, traitName, whatFor} from '../../shared/catalog/rzeczy.ts'
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
-import {ANIMAL_IDS, ANIMALS, FUR_COUNT, GLASSES, HATS, OUTFITS} from '../../shared/characters.ts'
+import {brandOf, type Garment, garment, GARMENT_LIST} from '../../shared/catalog/ubrania.ts'
+import {ANIMAL_IDS, ANIMALS, FUR_COUNT} from '../../shared/characters.ts'
 import {FIND_IDS, type FindGroup, findOf} from '../../shared/finds.ts'
 import {FISH_IDS, fishOf} from '../../shared/fish.ts'
 import {homeOf, isRegional, tradePrice} from '../../shared/handel.ts'
+import type {Slot} from '../../shared/ludzie.ts'
+import {NA_METCE, ochrona} from '../../shared/skutki.ts'
 import {CITIZENS, WILD} from './opisy-zwierzat.ts'
 import type {Texts} from '../typy.ts'
 import {sectionOfBuilding} from './budynki.ts'
@@ -80,44 +83,67 @@ export const things = (): Section => ({
 
 // --- Stroje ---
 
-const WEAR = {
-  hat: {names: HATS as Record<string, string>, kind: {en: 'hat', pl: 'nakrycie głowy'}},
-  glasses: {names: GLASSES as Record<string, string>, kind: {en: 'glasses', pl: 'okulary'}},
-  outfit: {names: OUTFITS as Record<string, string>, kind: {en: 'outfit', pl: 'ubranie'}}
+const WEAR: Record<string, Group & {slots: Partial<Record<Slot, Texts>>}> = {
+  glowa: {
+    id: 'glowa',
+    name: {en: 'Head', pl: 'Głowa'},
+    slots: {glowa: {en: 'headwear', pl: 'nakrycie głowy'}, oczy: {en: 'glasses', pl: 'okulary'}}
+  },
+  gora: {
+    id: 'gora',
+    name: {en: 'Tops', pl: 'Góra'},
+    slots: {tors: {en: 'top', pl: 'góra'}, wierzch: {en: 'coat or jacket', pl: 'okrycie'}}
+  },
+  dol: {id: 'dol', name: {en: 'Bottoms', pl: 'Dół'}, slots: {nogi: {en: 'bottoms', pl: 'dół'}}},
+  calosc: {id: 'calosc', name: {en: 'Whole outfits', pl: 'Całość'}, slots: {calosc: {en: 'whole outfit', pl: 'cały strój'}}},
+  buty: {id: 'buty', name: {en: 'Footwear', pl: 'Buty'}, slots: {stopy: {en: 'footwear', pl: 'buty'}}},
+  dodatki: {
+    id: 'dodatki',
+    name: {en: 'Accessories', pl: 'Dodatki'},
+    slots: {
+      szyja: {en: 'something for the neck', pl: 'coś na szyję'},
+      rece: {en: 'something for the hands', pl: 'coś na ręce'},
+      plecy: {en: 'something for the back', pl: 'coś na plecy'}
+    }
+  }
+}
+
+function clothing(g: Garment, price: number, joke: string, biome = g.biome): Item {
+  const group = Object.values(WEAR).find(w => w.slots[g.slot])!
+  const brand = brandOf(g)
+  const {warm, wet} = ochrona([g])
+  return {
+    id: plainId(g.id),
+    name: g.name,
+    group: group.id,
+    joke,
+    measures: {cena: price, ...(g.level && {poziom: g.level})},
+    kind: say => say(group.slots[g.slot]!),
+    ...(brand && {real: brand.name, flag: brand.country}),
+    facts: say => [
+      ...(price ? [] : [{name: say({en: 'You start the game in it', pl: 'W tym zaczyna się grę'})}]),
+      ...(biome ? [{name: say({en: 'Only in', pl: 'Tylko tu:'}), refs: [`krainy/${biome}` as const]}] : []),
+      ...where(say, g.id)
+    ],
+    marks: say => [
+      ...(warm >= NA_METCE.warm ? [{text: say({en: 'Warm', pl: 'Ciepłe'}), ok: true}] : []),
+      ...(wet >= NA_METCE.wet ? [{text: say({en: 'For rain', pl: 'Na deszcz'}), ok: true}] : [])
+    ]
+  }
 }
 
 export const outfits = (): Section => ({
   id: 'stroje',
   slug: {en: 'outfits', pl: 'stroje'},
-  groups: [
-    {id: 'hat', name: {en: 'Hats', pl: 'Czapki i kapelusze'}},
-    {id: 'glasses', name: {en: 'Glasses', pl: 'Okulary'}},
-    {id: 'outfit', name: {en: 'Clothes', pl: 'Ubrania'}}
-  ],
+  groups: Object.values(WEAR),
   measures: ['cena'],
   card: [],
   pages: false,
-  items: Object.entries(WEAR).flatMap(([slot, {names, kind}]) =>
-    Object.entries(names)
-      .filter(([id]) => id !== 'brak')
-      .map(([id, name]): Item => {
-        const sold = ITEMS.get(`${slot}:${id}`)
-        return {
-          id: `${slot}-${id}`,
-          name,
-          group: slot,
-          measures: {cena: sold?.price ?? 0},
-          kind: say => say(kind),
-          ...(sold
-            ? {joke: sold.joke}
-            : {about: {en: 'Hangs in everyone’s wardrobe from day one.', pl: 'Wisi w szafie od pierwszego dnia, u każdego.'}}),
-          facts: say => [
-            ...(sold?.biome ? [{name: say({en: 'Only in', pl: 'Tylko tu:'}), refs: [`krainy/${sold.biome}` as const]}] : []),
-            ...where(say, `${slot}:${id}`)
-          ]
-        }
-      })
-  ),
+  items: [
+    ...GARMENT_LIST.map(g => clothing(g, g.price, g.joke)),
+    // Czapki i stroje z pierwszej wersji gry; tych, których żaden sklep już nie ma, nikt nowy nie zdobędzie
+    ...ITEM_LIST.filter(i => isWear(i.id)).map(i => clothing(garment(i.id)!, i.price, i.joke, i.biome))
+  ],
   guides: ['postac-i-stroje', 'sklepy']
 })
 
@@ -186,7 +212,7 @@ export const animals = (): Section => ({
   id: 'zwierzeta',
   slug: {en: 'animals', pl: 'zwierzeta'},
   groups: [
-    {id: 'postacie', name: {en: 'You can be one', pl: 'Do grania'}},
+    {id: 'postacie', name: {en: 'Townsfolk', pl: 'Mieszkańcy'}},
     {id: 'dzikie', name: {en: 'Out in the wild', pl: 'Na wolności'}}
   ],
   measures: [],
@@ -198,9 +224,9 @@ export const animals = (): Section => ({
       name: ANIMALS[id].name,
       group: 'postacie',
       measures: {},
-      kind: say => say({en: 'playable character', pl: 'postać gracza'}),
+      kind: say => say({en: 'one of the townsfolk', pl: 'zwierzę z miasta'}),
       about: CITIZENS[id],
-      facts: say => [{name: say({en: 'Fur colours', pl: 'Kolory futra'}), value: say.number(FUR_COUNT)}]
+      facts: say => [{name: say({en: 'Colours', pl: 'Umaszczenia'}), value: say.number(FUR_COUNT)}]
     })),
     ...SPECIES.map((s): Item => ({
       id: `dzikie-${s.kind}`,

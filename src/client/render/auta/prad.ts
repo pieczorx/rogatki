@@ -510,6 +510,7 @@ export const PRAD: Record<string, Projekt> = {
 
   meleks: {
     k: {
+      dach: 1.65,
       glowa: 0.33,
       long: 2.5,
       wide: 1.24,

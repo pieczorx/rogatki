@@ -1,18 +1,23 @@
 import {bit, countDirs, type Dir, dirsOf, dirTo, DX, DY, hasDir, isDiagonal, opposite, type Point, tileKey, turn} from './geo.ts'
+import {buildingType} from './catalog/buildings.ts'
 import {carAt, carMask, footAt} from './drogi.ts'
 import {type Msg} from './i18n/tlumacz.ts'
 import {platformSide, stubFor} from './miasta.ts'
-import {drugiTor, slepyKoniec} from './pierwszenstwo.ts'
+import {cellsOf, type Turn} from './obrys.ts'
+import {czytaj} from './pasy.ts'
+import {drugiTor, odOsi, slepyKoniec} from './pierwszenstwo.ts'
 import {
   checkTrack,
   crossesCleanly,
   planTrack,
   straightAxis,
+  tileCost,
   TRACK_ERRORS,
   type TileView as Pola,
   type TrackLimits,
   type TrackTaste
 } from './rail.ts'
+import {isBuildable} from './worldgen.ts'
 
 /** Planowanie torów tramwajowych: ulicą, parą, z pętlą na końcu. Klient tym pokazuje podgląd, a serwer sprawdza każdy tor osobno. */
 
@@ -24,11 +29,39 @@ export const PODKLADY = [
 ] as const
 
 /** Jezdnia to nie to samo co chodnik, dlatego tramwaj pyta też o nawierzchnię */
-type TileView = Pola & {surface(x: number, y: number): number}
+type TileView = Pola & {surface(x: number, y: number): number; pasy?(x: number, y: number): number}
 
 /** Pole obok w kierunku `d`, `n` pól dalej */
 const krok = (p: Point, d: Dir, n = 1): Point => ({x: p.x + DX[d] * n, y: p.y + DY[d] * n})
 const same = (a: Point, b: Point): boolean => a.x === b.x && a.y === b.y
+
+/** Wskazany pas alei z torowiskiem znaczy jej środek: tam czeka miejsce na szyny */
+export function naSrodek(view: Pick<TileView, 'pasy'>, p: Point): Point {
+  const z = czytaj(view.pasy?.(p.x, p.y) ?? 0)
+  if (z?.rola !== 'prosta' || z.przekroj.srodek !== 'torowisko') return p
+  return krok(p, turn(z.dir, 2), (z.przekroj.wide - 1) / 2 - z.kol)
+}
+
+/** Jazda pasem dla aut, chociaż obok jest gotowe torowisko */
+const pasAlei = (view: TileView, x: number, y: number, d: Dir): boolean => {
+  const far = odOsi(view, x, y)
+  return far !== null && far >= 0.5 && (isDiagonal(d) || hasDir(carMask(view, x, y), opposite(d)))
+}
+
+/** Osobne torowisko wzdłuż ulicy: tuż obok jezdni, a przez boczne ulice na wprost */
+function obokUlicy(view: TileView): TrackTaste {
+  return {
+    cost: (x, y, d) => {
+      if (carAt(view, x, y)) return 14
+      if (isDiagonal(d)) return 3
+      const along = (by: number, n: number): boolean => {
+        const q = krok({x, y}, turn(d, by), n)
+        return hasDir(carMask(view, q.x, q.y), d) || hasDir(carMask(view, q.x, q.y), opposite(d))
+      }
+      return along(2, 1) || along(-2, 1) ? 0 : along(2, 2) || along(-2, 2) ? 2 : 5
+    }
+  }
+}
 
 /** Tor przyklejony do ulicy: zjedzie z niej dopiero wtedy, gdy ulicą się nie da */
 function trzymajUlicy(view: TileView, from: Point, to: Point): TrackTaste {
@@ -37,15 +70,18 @@ function trzymajUlicy(view: TileView, from: Point, to: Point): TrackTaste {
     cost: (x, y, d) => {
       if (!street) return 0
       if (!carAt(view, x, y)) return 16
-      return hasDir(carMask(view, x, y), opposite(d)) ? 0 : 9
+      if (pasAlei(view, x, y, d)) return 16
+      return hasDir(carMask(view, x, y), opposite(d)) || odOsi(view, x, y) !== null ? 0 : 9
     },
     // Między domami łagodny łuk ściąłby narożnik kamienicy, więc tor skręca na samym skrzyżowaniu
     sharp: (x, y) => view.road(x, y) !== 0
   }
 }
 
-export const planujTor = (view: TileView, from: Point, to: Point, limits: TrackLimits): Point[] | null =>
-  planTrack(view, 'tram', from, to, limits, trzymajUlicy(view, from, to))
+const gust = (view: TileView, from: Point, to: Point, obok: boolean): TrackTaste => (obok ? obokUlicy(view) : trzymajUlicy(view, from, to))
+
+export const planujTor = (view: TileView, from: Point, to: Point, limits: TrackLimits, obok = false): Point[] | null =>
+  planTrack(view, 'tram', from, to, limits, gust(view, from, to, obok))
 
 const headings = (path: readonly Point[]): Dir[] => path.slice(1).map((q, i) => dirTo(path[i]!.x, path[i]!.y, q.x, q.y)!)
 
@@ -53,7 +89,7 @@ const headings = (path: readonly Point[]): Dir[] => path.slice(1).map((q, i) => 
 const wBok = (d: Dir, side: 1 | -1): Dir => (isDiagonal(d) ? turn(d, side) : turn(d, 2 * side))
 
 /** Drugi tor pary, po stronie `side` pierwszego. Null, gdy gdzieś po drodze się nie mieści. */
-function obok(view: TileView, path: readonly Point[], side: 1 | -1, limits: TrackLimits): Point[] | null {
+function drugi(view: TileView, path: readonly Point[], side: 1 | -1, limits: TrackLimits, obok: boolean): Point[] | null {
   const dirs = headings(path)
   const taken = new Set(path.map(p => tileKey(p.x, p.y)))
   const free = new Set<number>()
@@ -68,9 +104,9 @@ function obok(view: TileView, path: readonly Point[], side: 1 | -1, limits: Trac
   const from = krok(path[0]!, wBok(dirs[0]!, side))
   const to = krok(path.at(-1)!, wBok(dirs.at(-1)!, side))
   if (!free.has(tileKey(from.x, from.y)) || !free.has(tileKey(to.x, to.y)) || same(from, to)) return null
-  const street = trzymajUlicy(view, from, to)
+  const street = gust(view, from, to, obok)
   const out = planTrack(view, 'tram', from, to, limits, {
-    cost: (x, y, d) => (free.has(tileKey(x, y)) ? street.cost(x, y, d) : Infinity),
+    cost: (x, y, d) => (free.has(tileKey(x, y)) && !pasAlei(view, x, y, d) ? street.cost(x, y, d) : Infinity),
     sharp: () => true
   })
   return out && !checkTrack(view, 'tram', out, limits).error ? out : null
@@ -89,8 +125,8 @@ function stronaPary(view: TileView, path: readonly Point[], dirs: readonly Dir[]
   return null
 }
 
-const cena = (view: TileView, path: readonly Point[], limits: TrackLimits): number => {
-  const street = path.reduce((n, p) => n + (carAt(view, p.x, p.y) ? 0 : 6), 0)
+const cena = (view: TileView, path: readonly Point[], limits: TrackLimits, obok: boolean): number => {
+  const street = path.reduce((n, p) => n + (carAt(view, p.x, p.y) === obok ? 6 : 0), 0)
   return checkTrack(view, 'tram', path, limits).cost + street
 }
 
@@ -142,15 +178,22 @@ export interface PlanTramwaju {
 }
 
 /** Tor ulicą z jednego pola na drugie, a jeśli gracz tego chce i jest gdzie, od razu z drugim torem w przeciwną stronę */
-export function planujTramwaj(view: TileView, from: Point, to: Point, limits: TrackLimits, para: boolean): PlanTramwaju | null {
-  const path = planujTor(view, from, to, limits)
+export function planujTramwaj(
+  view: TileView,
+  from: Point,
+  to: Point,
+  limits: TrackLimits,
+  para: boolean,
+  obok = false
+): PlanTramwaju | null {
+  const path = planujTor(view, from, to, limits, obok)
   if (!path) return null
   if (!para || path.length < 2 || checkTrack(view, 'tram', path, limits).error) return {tory: [path], ciasno: false}
   const dirs = headings(path)
   const known = stronaPary(view, path, dirs)
   const options = (known ? [known] : ([-1, 1] as const)).flatMap(side => {
-    const twin = obok(view, path, side, limits)
-    return twin ? [{side, twin, cost: cena(view, twin, limits)}] : []
+    const twin = drugi(view, path, side, limits, obok)
+    return twin ? [{side, twin, cost: cena(view, twin, limits, obok)}] : []
   })
   const best = options.toSorted((a, b) => a.cost - b.cost)[0]
   if (!best) return {tory: [path], ciasno: true}
@@ -192,6 +235,55 @@ export function planujPetle(view: TileView, at: Point, limits: TrackLimits): {pa
       if (check.error && check.error !== 'zajete') why = TRACK_ERRORS[check.error]
     }
   return {error: why}
+}
+
+// --- Zajezdnia ---
+
+export const ZAJEZDNIA = 'zajezdnia'
+
+export interface PlanZajezdni {
+  /** Wjazd i trzy tory pod dachem */
+  tory: Point[][]
+  /** Cena samych torów */
+  cost: number
+  x: number
+  y: number
+  turn: Turn
+}
+
+/** Zajezdnia za ślepym końcem toru: zwrotnica rozdziela wjazd na trzy tory, a przy parze schodzą się na niej oba */
+export function planujZajezdnie(view: TileView, at: Point, limits: TrackLimits): PlanZajezdni | {error: Msg} {
+  const d = slepyKoniec(view.tram(at.x, at.y))
+  if (d === null || isDiagonal(d)) return {error: 'Wskaż ślepy koniec toru: tam stanie zajezdnia'}
+  const ends = (p: Point): boolean => slepyKoniec(view.tram(p.x, p.y)) === d
+  const [r, l] = [turn(d, 2), turn(d, -2)]
+  const start = ends(krok(at, r)) ? krok(at, r) : at
+  const left = krok(start, l)
+  const split = krok(start, d)
+  const lane = (side: Dir | null): Point[] => {
+    const from = side === null ? split : krok(split, side)
+    return [split, ...[1, 2, 3, 4, 5].map(n => krok(from, d, n))]
+  }
+  const tory = [[start, ...lane(null)], lane(r), lane(l), ...(ends(left) ? [[left, split]] : [])]
+  const front = krok(split, d, 2)
+  const corners = [r, l].flatMap(side => [krok(front, side, 2), krok(krok(front, side, 2), d, 4)])
+  const [x, y] = [Math.min(...corners.map(p => p.x)), Math.min(...corners.map(p => p.y))]
+  const turned = (d / 2) as Turn
+  const busy = cellsOf(buildingType(ZAJEZDNIA), turned).some(c => {
+    const p = {x: x + c.x, y: y + c.y}
+    const rails = view.rail(p.x, p.y) || view.tram(p.x, p.y) || view.road(p.x, p.y)
+    return view.blocked(p.x, p.y) || !isBuildable(view.kind(p.x, p.y)) || rails !== 0
+  })
+  if (busy) return {error: 'Zajezdnia potrzebuje wolnego placu pięć na pięć, dwa pola za końcem toru'}
+  // Zwrotnica należy do każdego z torów, a płaci się za nią raz
+  const shared = view.tram(split.x, split.y) ? 0 : tileCost(view.kind(split.x, split.y), 'tram')
+  let cost = shared
+  for (const path of tory) {
+    const check = checkTrack(view, 'tram', path, limits)
+    if (check.error) return {error: TRACK_ERRORS[check.error]}
+    cost += check.cost - shared
+  }
+  return {tory, cost, x, y, turn: turned}
 }
 
 // --- Przystanki ---

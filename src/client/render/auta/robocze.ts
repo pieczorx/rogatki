@@ -148,6 +148,7 @@ export const ROBOCZE: Record<string, Projekt> = {
 
   widlak: {
     k: {
+      dach: 1.98,
       glowa: 0.4,
       long: 2.3,
       wide: 1.16,
@@ -293,6 +294,7 @@ export const ROBOCZE: Record<string, Projekt> = {
 
   walec: {
     k: {
+      dach: 2.34,
       glowa: 0.42,
       long: 3.7,
       wide: 1.5,
@@ -360,6 +362,7 @@ export const ROBOCZE: Record<string, Projekt> = {
   koparka: {
     k: {
       glowa: 0.52,
+      budka: true,
       long: 3.1,
       wide: 1.86,
       axles: [0.14, 0.5, 0.86],
@@ -447,6 +450,7 @@ export const ROBOCZE: Record<string, Projekt> = {
 
   buggy: {
     k: {
+      dach: 1.55,
       glowa: 0.42,
       long: 3.3,
       wide: 1.36,

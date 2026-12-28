@@ -153,6 +153,7 @@ export const TERENOWE: Record<string, Projekt> = {
 
   wrangler: {
     k: {
+      dach: 1.77,
       long: 4.1,
       wide: 1.6,
       axles: [0.2, 0.815],

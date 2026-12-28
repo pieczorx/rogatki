@@ -13,7 +13,7 @@ W Rogatkach są trzy rodzaje pieniędzy: takie, które się podnosi, takie, któ
 
 ## Pierwszy tysiąc
 
-- **Cele.** Na liście w rogu jest ich 39 i razem płacą 74 140 zł. Na początku nic innego się do tego nie zbliża, więc rób je po kolei.
+- **Cele.** Na liście w rogu jest ich 42 i razem płacą 76 700 zł. Na początku nic innego się do tego nie zbliża, więc rób je po kolei.
 - **Rzeczy z trawy.** Od 3 do 48 zł za sztukę. Co kilka minut leżą nowe, a każda pora roku ma swoje.
 - **Zwiedzanie.** 6 zł za każdy nowy kawałek mapy. Butów nikt nie zwraca.
 - **Zlecenia.** Tablica wisi na każdej stacji, naraz można mieć trzy. Za dowiezienie wesela do sąsiedniej wsi dają często więcej, niż warte są same bilety.
