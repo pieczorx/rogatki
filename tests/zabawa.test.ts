@@ -170,7 +170,8 @@ describe('pojazdy osobiste', () => {
       }
       return p.x - from
     }
-    // Serwer liczy krok razem z pogodą, więc uczciwy klient też
+    // Latem, bo w zaspie przewaga roweru mieści się w zapasie, jaki serwer daje nogom. Serwer liczy krok razem z pogodą, więc uczciwy klient też.
+    at('lato', 0.5)
     const ride = RUN_SPEED * GEARS.rower.field * krokOf(g.game, p)
     const bike = walk(ride, 2.5)
     expect(bike).toBeCloseTo(ride * 2.5, 1)

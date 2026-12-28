@@ -44,7 +44,6 @@ import {type Cast, cutLine, stepFishing} from './do/fishing.ts'
 import {stepKompas} from './do/kompas.ts'
 import {bridgeInfo, strainBridge} from './do/mosty.ts'
 import {leaveTrial, stepTrials} from './do/salony.ts'
-import {leaveStatek, steerStatek} from './do/statki.ts'
 import {dueOf} from './sim/bilety.ts'
 import {spawnVillage} from './do/town.ts'
 import {landOf, parcelInfo} from './do/ziemia.ts'
@@ -66,7 +65,7 @@ import {krokOf, stepPogoda} from './sim/pogoda.ts'
 import {stepPolice} from './sim/policja.ts'
 import {type Climate, climateAt, shore, stepSeasons} from './sim/seasons.ts'
 import {signalInfo, stepSignals} from './sim/semafory.ts'
-import {stepStatki} from './sim/statki.ts'
+import {hornStatek, leaveStatek, steerStatek, stepStatki} from './sim/statki.ts'
 import {Occupancy} from './sim/zajetosc.ts'
 import {stepTowns} from './sim/towns.ts'
 import {specOf, stepTrain} from './sim/trains.ts'
@@ -545,6 +544,7 @@ export class Game {
 
   honk(id: number): void {
     const s = this.sessions.get(id)
+    if (s && s.player.statek !== null) return hornStatek(this, s.player)
     const t = s?.player.riding == null ? undefined : this.world.trains.get(s.player.riding)
     if (!s || !t || t.driver?.kind !== 'gracz' || t.driver.id !== id || this.time - s.honkedAt < HORN_MS) return
     s.honkedAt = this.time
@@ -952,7 +952,7 @@ export class Game {
   }
 
   statekInfo(s: Statek): StatekInfo {
-    const {id, type, name, color, owner, x, y, angle, helm, fuel, sail, hauled} = s
+    const {id, type, name, color, owner, x, y, angle, helm, fuel, sail, hauled, sunk, guests, cargo} = s
     return {
       id,
       type,
@@ -966,7 +966,10 @@ export class Game {
       helm,
       fuel,
       sail,
-      ...(hauled && {hauled: hauled.until})
+      ...(hauled && {hauled: hauled.until, haul: {since: hauled.since, from: [x, y], to: hauled.at, rail: hauled.rail}}),
+      ...(sunk !== undefined && {sunk}),
+      ...(guests && {guests}),
+      ...(cargo && {cargo})
     }
   }
 

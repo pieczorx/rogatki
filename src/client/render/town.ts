@@ -69,6 +69,8 @@ function moving(p: Part, x: number, y: number, z: number, turn: number): Mesh {
 
 /** Najniższy i najwyższy punkt gruntu pod ścianami: na stoku budynek stoi na podmurówce równej z najwyższym rogiem */
 export function footing(type: BuildingType, x: number, y: number, turn = 0): {low: number; high: number} {
+  // Pomost stoi na palach: deski są równo z brzegiem, a nie z dnem
+  if (type.onWater) return {low: 0, high: 0}
   const cells = cellsOf(type, turn)
   const walls = cells.filter(c => c.solid)
   let [low, high] = [Infinity, -Infinity]

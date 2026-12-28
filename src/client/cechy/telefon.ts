@@ -58,7 +58,7 @@ export const telefon: NowaCecha = ({self}) => {
     offers() {
       const {me} = ui
       const state = phone.state
-      if (!me || !state || ui.tool || me.riding !== null || me.auto !== null) return []
+      if (!me || !state || ui.tool || me.riding !== null || me.auto !== null || me.statek !== null) return []
       const out: Prompt[] = []
       for (const w of world.players.values()) {
         const {id, name} = w.info
