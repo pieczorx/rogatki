@@ -1079,8 +1079,9 @@
     font-size: clamp(36px, 12.1vw, 100px);
   }
 
+  /* Nad guzik wystaje plakietka z liczbą graczy i nie może wejść na zdanie */
   .hero .start {
-    margin-top: 18px;
+    margin-top: 28px;
   }
 
   .port .stery {
@@ -1172,10 +1173,6 @@
 
 /* Krótki telefon: napisy nie mogą zasłonić ani pana Zenka, ani statku */
 @media (max-aspect-ratio: 4/5) and (height < 740px) {
-  .hero .start {
-    margin-top: 12px;
-  }
-
   .hero .dopisek {
     display: none;
   }
