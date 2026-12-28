@@ -55,10 +55,10 @@ export function bridgePicture(id: string, n: number): Shape {
   if (known) return known
   const {carries} = bridgeType(id)
   const s = new Shape()
-  s.as({season: 'czysty', gloss: 0.6}, q => q.box(0, -0.42, 0, n + 0.3, 0.2, 1.7, '#3f93ad', {top: '#58b0c4'}))
+  s.as({season: 'czysty', gloss: 0.6}, q => q.box(0, -0.92, 0, n + 0.3, 0.7, 1.7, '#3f93ad', {top: '#58b0c4'}))
   for (const m of [-1, 1]) {
-    s.box(m * (n / 2 + 0.55), -0.42, 0, 0.9, 0.42, 1.7, '#a9835a', {top: '#93c24f'})
-    s.box(m * (n / 2 + 0.06), -0.42, 0, 0.14, 0.3, 1.7, '#dcc48e')
+    s.box(m * (n / 2 + 0.55), -0.92, 0, 0.9, 0.92, 1.7, '#a9835a', {top: '#93c24f'})
+    s.box(m * (n / 2 + 0.06), -0.92, 0, 0.14, 0.8, 1.7, '#dcc48e')
   }
   s.add(bridgeModel(id, n, false, carries.includes('auto') ? 'droga' : 'goly').shape)
   pictures.set(key, s)

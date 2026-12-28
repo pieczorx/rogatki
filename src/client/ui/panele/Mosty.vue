@@ -79,9 +79,8 @@ const ktory = (b: BridgeType): string => {
             </span>
             <span v-if="b.level > poziom" class="poziom"><Ikona znak="klodka" /> poz. {{ b.level }}</span>
             <span v-else class="cena liczba" :class="{drogi: span && cena(b) > kasa}">
-              {{ kwota(span ? cena(b) : b.base + b.cost * b.min) }}
+              {{ span ? kwota(cena(b)) : `od ${kwota(bridgeCost(b, b.min))}` }}
               <small v-if="span && cena(b) > kasa" class="brak">brakuje {{ liczba(cena(b) - kasa) }}</small>
-              <small v-else-if="!span && b.max > b.min">i w górę</small>
             </span>
             <em>{{ b.joke }}</em>
           </button>

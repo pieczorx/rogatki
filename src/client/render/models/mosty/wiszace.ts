@@ -414,10 +414,11 @@ export function mijo(b: Span): void {
     for (const m of [-1, 1]) beam(s, [x + m * 0.05, y - 0.46, 0], [x + m * 0.1, y - 0.12, 0], 0.32, 0.07, white)
     // Nogi masztu obejmują jezdnię, wyżej jest już jedna igła
     const join = y + 1.02
-    b.twin([x, y, 0.4], [x, join, 0.05], 0.075, 0.075, white)
+    b.twin([x, y, 0.42], [x, y + 0.52, 0.31], 0.075, 0.075, white)
+    b.twin([x, y + 0.5, 0.315], [x, join, 0.05], 0.075, 0.075, white)
     const top = y + 1.75 + b.long * 0.03
     s.box(x, join - 0.06, 0, 0.09, top - join + 0.06, 0.14, white, {taper: 0.6})
-    stays(b, x, top - 0.06, [far, far], 0.34, {color: '#f7f6f2', gap: 0.26, r: 0.0085, harp: 0.52, from: 0.02})
+    stays(b, x, top - 0.06, [far, far], 0.41, {color: '#f7f6f2', gap: 0.26, r: 0.0085, harp: 0.52, from: 0.02})
     // Chmury mają tu przystanek
     s.as({season: 'czysty', sway: 0.04}, q => {
       for (const [k, dx, dy, dz, r] of [

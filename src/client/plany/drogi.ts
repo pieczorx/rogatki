@@ -54,7 +54,7 @@ export function wantBridge(fail: Fail, at: Point, dir: Dir | null, who: Carry, d
   const back = ui.tool ? {...ui.tool} : undefined
   const text = `Potrzebny most na ${fields(span.n)}`
   return {
-    ...fail({...draft, text: {x: at.x, y: at.y, text, bad: true}}, text),
+    ...fail({...draft, text: {x: at.x, y: at.y, text, bad: true}}, `${text}. Kliknij, jest z czego wybrać.`),
     label: 'Wybierz most',
     open: () => openPanel({kind: 'mosty', span, who, back})
   }
