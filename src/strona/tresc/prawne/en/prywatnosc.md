@@ -1,6 +1,7 @@
 This game knows less about you than a ticket inspector does. Here is the full list, with no asterisks.
 
-> - No accounts, passwords, adverts, tracking or visitor counters.
+> - No accounts, passwords or visitor counters.
+> - Google adverts only with your consent. Without it, Google never learns you were here.
 > - We never ask for your surname, email or phone number.
 > - The server remembers your character: its name, its looks and its belongings.
 > - We don't sell data or swap it for anything, not even coal.
@@ -28,7 +29,21 @@ What the game keeps in the browser itself is covered on the [Cookies](@cookies) 
 - **Character, messages and chat:** without them there is no game to give you when you press Play. That is performance of a contract, namely the [terms](@regulamin) (Article 6(1)(b) GDPR).
 - **IP address, logs, backups and issues:** we want the server to work and nobody to break it. That is a legitimate interest (Article 6(1)(f) GDPR).
 
-You don't have to give us any of it, but without a key and a name the game doesn't know who to let in. We do no profiling and make no automated decisions about anyone. Fines in the game are automatic, but you pay them in a currency that does not exist.
+- **Google adverts:** your consent (Article 6(1)(a) GDPR). You can withdraw it at any time; whatever happened before that stays lawful.
+
+You don't have to give us any of it, but without a key and a name the game doesn't know who to let in. We do no profiling ourselves and make no automated decisions about anyone. Fines in the game are automatic, but you pay them in a currency that does not exist.
+
+## Google adverts {#reklamy}
+
+Part of the server bill is paid by adverts from Google AdSense. We ask you about them outright. Until you agree, no Google script runs on the website or in the game.
+
+If you agree, Google and the companies it works with use cookies and similar identifiers. They receive your IP address, details of your browser and device, and which page you are looking at. Cookies let them choose adverts based on your visits here and to other websites, count how often adverts are shown and catch fraud. A separate Google window asks about the details and lists the companies.
+
+**Google gets nothing from the game itself:** not your character's name, not your messages, not your key.
+
+Google Ireland Limited decides for itself what it does with this data, so it is a separate controller. The data may also reach Google in the United States, which has joined the EU-US Data Privacy Framework. Google's own pages say more: [how Google uses information from its partners' sites](https://policies.google.com/technologies/partner-sites) and its [privacy policy](https://policies.google.com/privacy).
+
+To change your mind, use the "Change advert consent" link in the footer or in the game's settings. You can also turn off personalised adverts for your whole Google account in [My Ad Center](https://myadcenter.google.com). Or you can switch adverts off for good with a single payment in the game, in which case we note next to your character that it has none.
 
 ## What others can see {#inni}
 
@@ -42,7 +57,7 @@ Messages on the in-game phone are **not end-to-end encrypted**. They sit in the 
 
 ## Where the data lives {#gdzie}
 
-The server is in France, with OVHcloud, so inside the European Union. OVHcloud provides the machine and processes the data on it on our behalf. The connection is encrypted. There are no scripts, fonts or widgets from other companies, either on the website or in the game.
+The server is in France, with OVHcloud, so inside the European Union. OVHcloud provides the machine and processes the data on it on our behalf. The connection is encrypted. Unless you agree to [Google adverts](#reklamy), there are no scripts, fonts or widgets from other companies, either on the website or in the game.
 
 We don't send game data outside the European Economic Area. If you write to us through GitHub, you are using an American company with a privacy policy of its own. Beyond that, we only hand data over to those the law tells us to.
 
@@ -74,7 +89,7 @@ If we get something wrong, you can also complain to the Polish data protection a
 
 ## Children {#dzieci}
 
-The game is not meant for anyone under 13. If you are under 16, show this page to a parent or guardian first. We don't ask for your age and don't record it anywhere. If a child has written something private in the game, tell us and we will remove it.
+The game is not meant for anyone under 13. If you are under 16, show this page to a parent or guardian first. We don't ask for your age and don't record it anywhere, which is why we ask anyone under 16 to decline Google adverts. If a child has written something private in the game, tell us and we will remove it.
 
 ## Changes {#zmiany}
 

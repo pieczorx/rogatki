@@ -416,6 +416,8 @@ export interface Me {
   /** Znajomy, na którego pokazuje kompas */
   kompas: number | null
   konto: Konto | null
+  /** Reklamy wyłączone na zawsze */
+  bezReklam: boolean
   /** Rzeczy ze sklepów: ile sztuk */
   items: Record<string, number>
   /** Towary niesione na plecach */
@@ -536,6 +538,8 @@ export type Action =
   | {t: 'porzuc-misje'; id: number}
   | {t: 'misja-krok'; id: number}
   | {t: 'kompas'; player: number | null}
+  /** Zaczęła się albo skończyła reklama na cały ekran: przez ten czas nic się graczowi nie stanie */
+  | {t: 'reklama'; on: boolean}
   // Telefon; `read` to znajomy, którego wiadomości właśnie widać
   | {t: 'telefon'; read?: number}
   | {t: 'gdzie-znajomi'}

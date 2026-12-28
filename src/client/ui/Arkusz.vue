@@ -87,7 +87,7 @@ function zapisz(): void {
 }
 
 .arkusz.szeroki {
-  width: min(860px, 100vw - 400px);
+  width: min(860px, 100vw - var(--reklama, 0px) - 400px);
 }
 
 @keyframes wsun {
