@@ -155,6 +155,11 @@ describe('skutki w grze', () => {
     const before = ala.explored.length
     g.sent.length = 0
     raise(g, ala, 'obserwatorium', {x: town.x + 6, y: town.y})
+    // Mapa rozwija się od środka, po kawałku na takt
+    g.run(1)
+    const soon = ala.explored.length
+    g.run(15)
+    expect(ala.explored.length).toBeGreaterThan(soon)
     const {reach} = buildingType('obserwatorium').effect!
     expect(ala.explored.length - before).toBeGreaterThan((Math.PI * reach ** 2) / 32 ** 2 / 2)
     expect(toasts(ala).some(t => t.startsWith('Nowe kawałki na mapie'))).toBe(true)

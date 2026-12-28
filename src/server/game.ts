@@ -124,6 +124,8 @@ export interface Session {
 }
 
 const HORN_MS = 400
+/** O tyle pól na takt rozwija się mapa z obserwatorium: to najwyżej kilka nowych kawałków naraz */
+const SURVEY_STEP = 1
 
 /** Co o sobie mówi przeglądarka; każde pole może być czymkolwiek albo może go nie być */
 export type Claims = Partial<Record<keyof Profile, unknown>>
@@ -456,13 +458,25 @@ export class Game {
     return fresh.length
   }
 
-  /** Mapa z biblioteki albo obserwatorium. Za cudze oczy nie ma nagrody. */
+  readonly #surveys: {p: Player; x: number; y: number; reach: number; sight: number; n: number}[] = []
+
+  /** Mapa z biblioteki albo obserwatorium. Rozwija się od środka, bo całe koło naraz zatrzymałoby grę wszystkim. */
   reveal(p: Player, x: number, y: number, reach: number): void {
-    const explored = this.sessions.get(p.id)?.explored
-    const n = explored ? this.#uncover(p, explored, x, y, reach) : 0
-    if (!n) return
-    this.toast(p, msg('Nowe kawałki na mapie: {n}. Nogi nawet nie bolą.', {n}), 'dobrze')
-    this.world.touch('gracz', p)
+    this.#surveys.push({p, x, y, reach, sight: 0, n: 0})
+  }
+
+  #survey(): void {
+    const s = this.#surveys.shift()
+    if (!s) return
+    const {p} = s
+    s.sight = Math.min(s.reach, s.sight + SURVEY_STEP)
+    s.n += this.#uncover(p, this.sessions.get(p.id)?.explored ?? new Set(p.explored), s.x, s.y, s.sight)
+    if (s.sight < s.reach) this.#surveys.push(s)
+    // Za cudze oczy nie ma nagrody, jest tylko mapa
+    else if (s.n) {
+      this.toast(p, msg('Nowe kawałki na mapie: {n}. Nogi nawet nie bolą.', {n: s.n}), 'dobrze')
+      this.world.touch('gracz', p)
+    }
   }
 
   explore(p: Player): void {
@@ -636,6 +650,7 @@ export class Game {
     stepAccidents(this)
     if (this.tick % 3 === 0) for (const t of this.world.trains.values()) exchange(this, t, dt * 3)
     if (this.tick % 5 === 0) this.#explorers()
+    this.#survey()
     if (this.casts.size) stepFishing(this)
     if (this.tick % 10 === 0) {
       stepSeasons(this)
