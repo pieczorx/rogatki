@@ -38,7 +38,7 @@ export const SHARED: Record<LangId, Shared> = {
     joke: 'Stuck between the barriers? Drive through. A barrier is cheaper than you are.',
     cookies: {
       text: 'Our cookies remember your language and your character. That is their whole career.',
-      more: 'Read more',
+      more: 'About our cookies',
       ok: 'Let them live'
     }
   },
@@ -64,7 +64,7 @@ export const SHARED: Record<LangId, Shared> = {
     joke: 'Szlaban zamknął się z obu stron? Wyłam go. Jest tańszy od ciebie.',
     cookies: {
       text: 'Nasze ciasteczka pamiętają twój język i twoją postać. To cała ich kariera.',
-      more: 'Więcej',
+      more: 'O ciasteczkach',
       ok: 'Niech żyją'
     }
   }
