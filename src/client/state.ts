@@ -52,7 +52,7 @@ export type Panel =
   | {kind: 'ozdoby'}
   | {kind: 'ozdoba'; id: number}
   /** Baner z własną grafiką */
-  | {kind: 'baner'; id: number}
+  | {kind: 'baner'; id: number; type?: string}
   /** Statki na sprzedaż: `id` to budynek stoczni */
   | {kind: 'stocznia'; id: number}
   | {kind: 'statek'; id: number}
