@@ -10,10 +10,23 @@ import {bridgeTiles} from '../world.ts'
 import {sweepOzdoby} from './ozdoby.ts'
 import {dir, type Doer, int, needLevel, needNear, text, tile} from './wejscie.ts'
 
-export const bridgeInfo = ({id, type, owner, x, y, dir: d, n}: Bridge): BridgeInfo => ({id, type, owner, x, y, dir: d, n})
+export const bridgeInfo = ({id, type, owner, x, y, dir: d, n, lift}: Bridge): BridgeInfo => ({
+  id,
+  type,
+  owner,
+  x,
+  y,
+  dir: d,
+  n,
+  ...(lift && {lift})
+})
 
 /** Wszystkie kawałki, których dotyka most razem z przyczółkami */
 const chunksOf = (b: Bridge): Set<number> => new Set(bridgeTiles(b).map(q => chunkAt(q.x, q.y)))
+
+export function showBridge(g: Game, b: Bridge): void {
+  for (const key of chunksOf(b)) g.out.chunk(key, 'most', bridgeInfo(b))
+}
 
 /** Most od brzegu do brzegu: `x, y` to pierwsze pole wody, a pola przed nim i za ostatnim muszą być lądem */
 export function buildBridge(g: Game, p: Player, id: string, x: number, y: number, d: Dir, n: number): number {
@@ -27,7 +40,7 @@ export function buildBridge(g: Game, p: Player, id: string, x: number, y: number
   g.charge(p, bridgeCost(type, n))
   b.id = w.newId()
   w.addBridge(b)
-  for (const key of chunksOf(b)) g.out.chunk(key, 'most', bridgeInfo(b))
+  showBridge(g, b)
   g.bump(p, 'mosty')
   g.experience(p, 5 + n * 2)
   return b.id

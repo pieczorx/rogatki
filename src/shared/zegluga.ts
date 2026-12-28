@@ -12,6 +12,7 @@ import {frozenIn} from './seasons.ts'
 import {skutek, waves} from './skutki.ts'
 import type {Wiatr} from './wiatr.ts'
 import {isRock, isWater, Terrain} from './worldgen.ts'
+import {leafOf, opens, raised, underLeaf} from './zwodzone.ts'
 
 /** Reguły żeglugi. Liczy je klient, który stoi za sterem, i serwer, który mu nie wierzy. */
 
@@ -26,6 +27,8 @@ export interface SeaView extends Pick<TileView, 'kind' | 'road' | 'rail' | 'tram
   broken(px: number, py: number): boolean
   /** Estakady: ile jest pod nimi miejsca, licząc od lądu */
   spis?: {nad(x: number, y: number): number}
+  /** Zegar serwera; bez niego każdy zwodzony leży */
+  readonly now?: number
 }
 
 /** Tak daleko od lodołamacza kra jest już drobna. Serwer dolicza zapas, bo widzi go o ułamek sekundy wcześniej. */
@@ -43,8 +46,6 @@ export const floatsOn = (type: StatekType, water: Akwen): boolean => RANK[water]
 
 /** Poziom wody w świecie; pokłady mostów liczą się od zera */
 const WATERLINE = -0.22
-/** Te mosty podnoszą się przed każdym */
-const OPENS: ReadonlySet<string> = new Set(['zwodzony', 'taler'])
 /** Mniejsze łodzie kładą przed mostem maszt i antenę */
 const FOLDS = 2.6
 export const folds = (type: StatekType): boolean => type.length <= FOLDS
@@ -138,8 +139,40 @@ export function clearance(view: SeaView, px: number, py: number): number {
   if (!b) {
     return view.road(x, y) | view.rail(x, y) | view.tram(x, y) ? DECK - WATERLINE : Infinity
   }
-  if (OPENS.has(b.type)) return Infinity
+  if (underLeaf(b, px, py)) return raised(b, view.now ?? 0) === 1 ? Infinity : leafOf(bridgeType(b.type), b.n).low - WATERLINE
   return deckAt(bridgeType(b.type), b.n, clamp(alongBridge(b, px, py).at, 0, b.n - 1), DECK, DECK) - WATERLINE
+}
+
+/** Tyle sięga schylona załoga najmniejszych łodzi. Pod przęsło nikt nie wsadza głowy, skoro może ono wstać. */
+const CREW: Readonly<Record<string, number>> = {
+  tratwa: 0.28,
+  kloda: 0.34,
+  balia: 0.31,
+  dlubanka: 0.29,
+  kajak: 0.25,
+  lodka: 0.35,
+  deska: 0.35,
+  optymist: 0.29,
+  omega: 0.29,
+  banan: 0.4,
+  skuter: 0.36,
+  motorowka: 0.33,
+  nalesnik: 0.43
+}
+export const headOf = (type: StatekType): number => Math.max(airOf(type), CREW[type.id] ?? 0)
+
+/** Czy most musi się przed tym statkiem podnieść: leżący jest za niski, a otwarty dość szeroki */
+export function needsLift(type: StatekType, b: Placed): boolean {
+  if (!opens(b.type)) return false
+  const {half, low} = leafOf(bridgeType(b.type), b.n)
+  return headOf(type) > low - WATERLINE && type.width * 0.9 <= half * 2
+}
+
+function tooTall(view: SeaView, type: StatekType, px: number, py: number): boolean {
+  const room = clearance(view, px, py)
+  if (room === Infinity) return false
+  const b = bridgeUnder(view, px, py)
+  return b && underLeaf(b, px, py) ? headOf(type) > room : room + SCRAPE < airOf(type)
 }
 
 /** Co zatrzymuje statek */
@@ -162,19 +195,33 @@ export function reefAt(view: SeaView, type: StatekType, px: number, py: number, 
   if (view.blocked(x, y) || view.pier(x, y)) return 'pomost'
   if (!floatsOn(type, water)) return 'mielizna'
   if (time !== null && !breaksIce(type) && iceAt(view, px, py, time) && !view.broken(px, py)) return 'lod'
-  return clearance(view, px, py) + SCRAPE < airOf(type) ? 'most' : null
+  return tooTall(view, type, px, py) ? 'most' : null
+}
+
+/** Burty i kawałek wody przed nimi */
+function* around(type: StatekType, p: Pose): Generator<Point> {
+  const [c, s] = [Math.cos(p.angle), Math.sin(p.angle)]
+  for (const [a, b] of hullOf(type))
+    for (const far of [0, 0.3, 0.6]) {
+      const along = a + Math.sign(a) * far
+      yield {x: p.x + c * along - s * b, y: p.y + s * along + c * b}
+    }
 }
 
 /** Najniższy most nad statkiem albo tuż przed nim; Infinity = samo niebo */
 export function lowestAt(view: SeaView, type: StatekType, p: Pose): number {
-  const [c, s] = [Math.cos(p.angle), Math.sin(p.angle)]
   let low = Infinity
-  for (const [a, b] of hullOf(type))
-    for (const far of [0, 0.3, 0.6]) {
-      const along = a + Math.sign(a) * far
-      low = Math.min(low, clearance(view, p.x + c * along - s * b, p.y + s * along + c * b))
-    }
+  for (const q of around(type, p)) low = Math.min(low, clearance(view, q.x, q.y))
   return low
+}
+
+/** Zwodzony, przed którym statek stoi i czeka, aż się podniesie */
+export function liftAhead(view: SeaView, type: StatekType, p: Pose): Placed | null {
+  for (const q of around(type, p)) {
+    const b = bridgeUnder(view, q.x, q.y)
+    if (b && needsLift(type, b)) return b
+  }
+  return null
 }
 
 export const iceAt = (view: SeaView, px: number, py: number, time: number): boolean => {

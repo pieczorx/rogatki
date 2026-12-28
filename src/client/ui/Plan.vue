@@ -20,6 +20,8 @@ const opis = computed(() => (ui.tool ? opisNarzedzia(ui.tool) : null))
 const plan = computed(() => ui.plan)
 const cena = computed(() => plan.value?.cost ?? opis.value?.cena ?? null)
 const brakuje = computed(() => Math.max(0, (cena.value ?? 0) - (ui.me?.money ?? 0)))
+/** Na telefonie cena stoi już na przycisku „Buduj”, a dwa razy ta sama zabierała miejsce mapie */
+const naPrzycisku = computed(() => uklad.ciasno && !brakuje.value && ui.prompts.some(p => p.id === 'buduj'))
 const blad = computed(() => {
   const e = plan.value?.error
   return e ? say(TRACK_ERRORS[e as TrackError] ?? e) : null
@@ -88,12 +90,13 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
       <ul v-if="braki.length" class="braki">
         <li v-for="b in braki" :key="b.goods" class="liczba"><i :style="{background: b.color}" /> {{ tr(b.name) }} {{ liczba(b.n) }}</li>
       </ul>
-      <ul v-if="sklad.length && !blad">
+      <!-- Karta tramwaju jest najwyższa: ze zdaniem i liczbą pól naraz wepchnęłaby przycisk pod mapkę -->
+      <ul v-if="sklad.length && !blad && !(tramwaj && wrozba && uklad.lezy)">
         <li v-for="s in sklad" :key="s.ikona" class="liczba"><Ikona v-if="s.ikona" :znak="s.ikona" /> {{ s.napis }}</li>
       </ul>
       <TramwajOpcje v-if="tramwaj && !uklad.ciasno" />
     </div>
-    <div v-if="cena" class="cena liczba sciete" :class="{brak: brakuje}">
+    <div v-if="cena && !naPrzycisku" class="cena liczba sciete" :class="{brak: brakuje}">
       {{ kwota(cena) }}
       <small v-if="brakuje">{{ tr('brakuje {n}', {n: Math.round(brakuje)}) }}</small>
     </div>
@@ -367,5 +370,10 @@ li {
 
 .lezy .plan {
   width: 330px;
+}
+
+/* Niski ekran: cena ziemi i liczba pól stoją w jednym wierszu */
+.lezy .tekst > :is(.ziemia, ul) {
+  flex: 0 1 auto;
 }
 </style>

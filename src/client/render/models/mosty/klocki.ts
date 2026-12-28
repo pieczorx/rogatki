@@ -26,12 +26,27 @@ const TROUGH = -0.035
 /** Poprzeczki nad torem wiszą wyżej niż lina nośna */
 export const OVERHEAD = 1.4
 
+/** Część, która się podnosi: obie połowy przęsła wstają tym końcem, który leży nad środkiem rzeki */
+export interface Part {
+  s: Shape
+  /** Zawias i strona mostu, po której jest */
+  x: number
+  y: number
+  side: 1 | -1
+  /** Łańcuch się nie obraca, tylko jedzie za punktem przęsła, tak odległym od zawiasu */
+  at?: readonly [number, number]
+  /** Na tej części leży jezdnia */
+  road?: true
+}
+
 type Ring = readonly (readonly [number, number])[]
 type Paint = string | ((i: number, face: number) => string)
 
 export class Span {
-  readonly s = new Shape()
+  s = new Shape()
   readonly lamps: Glim[] = []
+  /** Ruchome części osobno albo null, gdy cały most ma być jedną bryłą */
+  readonly parts: Part[] | null
   readonly type: BridgeType
   readonly n: number
   readonly load: Load
@@ -40,7 +55,8 @@ export class Span {
   readonly long: number
   readonly random: Random
 
-  constructor(type: BridgeType, n: number, diagonal: boolean, load: Load) {
+  constructor(type: BridgeType, n: number, diagonal: boolean, load: Load, loose = false) {
+    this.parts = loose ? [] : null
     this.type = type
     this.n = n
     this.load = load
@@ -128,6 +144,16 @@ export class Span {
     )
   }
 
+  /** Rysuje część, która się podnosi. W całym moście leży na swoim miejscu, a w grze jest osobną bryłą. */
+  part(o: Omit<Part, 's'>, draw: () => void): void {
+    if (!this.parts) return draw()
+    const rest = this.s
+    this.s = new Shape()
+    draw()
+    this.parts.push({...o, s: this.s})
+    this.s = rest
+  }
+
   /** Obie strony naraz */
   both(draw: (side: 1 | -1) => void): this {
     draw(1)
@@ -153,7 +179,7 @@ export class Span {
   }
 
   /** Płyta pomostu od brzegu do brzegu, trochę wpuszczona w ląd */
-  slab(half: number, thick: number, side: string, o: {top?: string; under?: string; lap?: number} = {}): this {
+  slab(half: number, thick: number, side: string, o: {top?: string; under?: string; lap?: number; from?: number; to?: number} = {}): this {
     const lap = o.lap ?? 0.16
     const top = this.top(half)
     // Cienka płyta pod korytem jest grubsza, żeby dno nie wyszło od spodu
@@ -161,7 +187,7 @@ export class Span {
     return this.run(
       [[half, low], ...top, [-half, low]],
       (_, f) => (f > 0 && f < top.length ? (o.top ?? side) : f === top.length + 1 ? (o.under ?? shade(side, 0.62)) : side),
-      {from: -this.end - lap, to: this.end + lap, loop: true}
+      {from: o.from ?? -this.end - lap, to: o.to ?? this.end + lap, loop: true}
     )
   }
 
@@ -210,8 +236,8 @@ export class Span {
   }
 
   /** To, po czym się idzie, gdy nic jeszcze nie leży, i podsypka, gdy leży tor. Jezdnię kładzie ulica. */
-  floor(cover: Paint, o: {half?: number; bed?: string; walk?: string; edge?: number; max?: number} = {}): this {
-    const lap = {from: -this.end - 0.3, to: this.end + 0.3}
+  floor(cover: Paint, o: {half?: number; bed?: string; walk?: string; edge?: number; max?: number; from?: number; to?: number} = {}): this {
+    const lap = {from: o.from ?? -this.end - 0.3, to: o.to ?? this.end + 0.3}
     const edge = o.edge ?? 0.42
     if (this.load === 'goly') this.strip(o.half ?? LANE, 0.03, cover, {...lap, max: o.max ?? 0.25})
     if (this.load === 'tor') this.strip(0.27, 0.05, (i, f) => shade(o.bed ?? '#a49b92', 0.96 + ((i * 7 + f) % 3) * 0.04), {max: 0.3})
@@ -222,7 +248,11 @@ export class Span {
           [side * LANE, 0.05],
           [side * edge, 0.05]
         ]
-        this.run(side > 0 ? ring.toReversed() : ring, (i, f) => shade(o.walk!, (f ? 1 : 0.86) * (0.97 + (i % 2) * 0.05)), {max: 0.5})
+        this.run(side > 0 ? ring.toReversed() : ring, (i, f) => shade(o.walk!, (f ? 1 : 0.86) * (0.97 + (i % 2) * 0.05)), {
+          max: 0.5,
+          from: o.from,
+          to: o.to
+        })
       })
     return this
   }

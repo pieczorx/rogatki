@@ -83,5 +83,8 @@ describe('półka rośnie razem z graczem', () => {
   it('kto coś już robił na własną rękę, ma to pod ręką bez względu na cel i poziom', () => {
     expect(naPolce(ktos({stats: {tory: 40, stacje: 2, semafory: 1}}))).toEqual(expect.arrayContaining(['tory', 'stacja', 'semafor']))
     expect(odkryte('telefon', ktos({phone: true}))).toBe(true)
+    // Od tego poziomu da się kupić pociąg na prąd, więc drut musi być pod ręką
+    expect(odkryte('trakcja', ktos({level: 5, stats: {tory: 40}}))).toBe(true)
+    expect(odkryte('trakcja', ktos({level: 5}))).toBe(false)
   })
 })

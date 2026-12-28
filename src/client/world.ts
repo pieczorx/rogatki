@@ -737,6 +737,12 @@ export class ClientWorld implements TileView, LandView, PasyView {
   }
 
   putBridge(b: BridgeInfo): void {
+    const known = this.bridges.get(b.id)
+    // Przęsło rusza się co chwilę, a brzegi, droga i cała reszta mostu zostają na miejscu
+    if (known && known.type === b.type && known.owner === b.owner) {
+      known.lift = b.lift
+      return
+    }
     this.#keepBridge(b)
     this.emit('bridge', b)
   }

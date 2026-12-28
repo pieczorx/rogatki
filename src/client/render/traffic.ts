@@ -6,6 +6,7 @@ import {kat, type Miejsce, naLinii, type Odcinek, type Plyta, rzut, type Swiatlo
 import {bridgeTakes} from '../../shared/rail.ts'
 import {hash} from '../../shared/random.ts'
 import {isWater} from '../../shared/worldgen.ts'
+import {aloft} from '../../shared/zwodzone.ts'
 import {trainNear} from '../net.ts'
 import {type ClientChunk, world} from '../world.ts'
 import type {Frame} from './diorama.ts'
@@ -471,7 +472,7 @@ export class Traffic {
     const plyta = na?.plyta ?? world.mapa.ziemia(x, y)
     const list = plyta?.odcinki.filter(o => o.skret === 0) ?? []
     const odc = na?.odc ?? list[Math.floor(Math.random() * list.length)]
-    if (!plyta || !odc || ustepowanie.zajete(x, y)) return
+    if (!plyta || !odc || ustepowanie.zajete(x, y) || (!na && world.bridgeInfo(x, y)?.lift)) return
     const people = world.townAt(x, y)?.population ?? 0
     const kinds = town && people >= 400 ? CITY : VILLAGE
     const variant = odc.rodzaj === 'bus' ? V.bus : kinds[Math.floor(Math.random() * kinds.length)]! % CAR_VARIANTS
@@ -755,6 +756,9 @@ export class Traffic {
     const line = edge - (o.stop === undefined ? 0.31 : o.linia.long - o.stop)
     const left = line - car.size.front
     const high = next.linia.p[2]! > 0.5
+    // Zwodzony w ruchu: rogatka leży już na brzegu, więc na most nie wjeżdża nikt nowy
+    const most = high ? undefined : world.bridgeInfo(nx, ny)
+    if (most?.lift && world.bridgeInfo(...koniecPola(o)) !== most) return left > -0.12
     if (!high && sharedAt(nx, ny)) {
       const [x, y] = poczatek(o)
       return !sharedAt(x, y) && left > -0.1 && trainNear(nx, ny) < YIELD
@@ -915,6 +919,8 @@ export class Traffic {
     car.show = car.leaving ? car.show - dt * 2.4 : Math.min(1, car.show + dt * 2.4)
     if (!world.chunks.size) car.leaving = true
     const [x, y] = [Math.floor(car.px), Math.floor(car.pz)]
+    // Kto utknął na przęśle, ten nie jedzie z nim do góry
+    if (car.z < 0.3 && aloft(world, x, y)) car.leaving = true
     const long = car.odc.linia.long
     // Łącznica bywa dłuższa niż cały plan, więc trasę dopisuje się też w jej trakcie
     if (long > 2) this.#extend(car)

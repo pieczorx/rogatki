@@ -1,4 +1,5 @@
 import {type Dir, DX, DY, isDiagonal, SIDES} from '../geo.ts'
+import type {Lift} from '../zwodzone.ts'
 
 /** Kto przejdzie po moście */
 export type Carry = 'pieszo' | 'auto' | 'pociag'
@@ -463,6 +464,8 @@ export interface Placed {
   y: number
   dir: Dir
   n: number
+  /** Zwodzony w ruchu albo w górze; bez tego leży i wpuszcza wszystkich */
+  lift?: Lift
 }
 
 /** Miejsce punktu względem mostu: `at` pól od środka pierwszego pola i `side` w bok od osi */

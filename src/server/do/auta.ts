@@ -202,11 +202,14 @@ export function haul(g: Game, a: Auto, to: Point, pay: () => void): void {
   }
 }
 
+/** Czy ktoś siedzi w środku, za kierownicą albo obok */
+const taken = (g: Game, a: Auto): boolean => a.driver !== null || crewOf(g, a).size > 0
+
 function steal(g: Game, p: Player, id: number): void {
   const a = autoOf(g, id)
   if (p.riding !== null || p.auto !== null || p.statek !== null) refuse('Najpierw trzeba wysiąść')
   if (a.owner === p.id) refuse('Własnego auta nie da się ukraść. Prawnie.')
-  if (!a.owner || a.driver) refuse('Ktoś w nim siedzi')
+  if (!a.owner || taken(g, a)) refuse('Ktoś w nim siedzi')
   needDoor(p, a)
   if (p.wanted) refuse('Jedno przestępstwo naraz')
   const ban = theftBan(a.x, a.y, around(g, 'ochrona', a.x, a.y))
@@ -233,7 +236,7 @@ export function stepPicks(g: Game): void {
       p.auto !== null ||
       p.riding !== null ||
       p.statek !== null ||
-      a.driver ||
+      taken(g, a) ||
       !g.world.autos.has(a.id) ||
       distance(p.x, p.y, a.x, a.y) > DOOR + 0.8
     if (!off && until > g.time) continue

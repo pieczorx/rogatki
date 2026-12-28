@@ -183,7 +183,8 @@ export function wireTrack(g: Game, p: Player, tiles: Point[]): undefined {
 
 function stationName(g: Game, x: number, y: number): string {
   const town = g.world.townNear(x, y)
-  if (!town) return `Przystanek ${g.world.stations.size + 1}`
+  // Słowo „Przystanek” gra dopisuje sama, więc nazwa nie może się od niego zaczynać
+  if (!town) return `Szczere Pole ${g.world.stations.size + 1}`
   const taken = new Set([...g.world.stations.values()].filter(s => s.town === town.id).map(s => s.name))
   // W połączonym mieście przystanek nosi nazwę najbliższej dzielnicy, czyli dawnej wsi
   const {name, ...middle} = [town, ...(town.districts ?? [])].reduce((a, b) =>

@@ -1,4 +1,6 @@
 import {writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
 import vue from '@vitejs/plugin-vue'
 import type {Plugin} from 'vite'
 import {defineConfig} from 'vitest/config'
@@ -41,5 +43,11 @@ export default defineConfig({
     }
   },
   // Limit łapie tylko zawieszenie: na zajętym komputerze uczciwy test trwa i 7 sekund, a czas taktu mierzy pomiar.test.ts
-  test: {include: ['tests/**/*.test.ts'], environment: 'node', testTimeout: 30_000}
+  test: {
+    include: ['tests/**/*.test.ts'],
+    environment: 'node',
+    testTimeout: 30_000,
+    // Obrazki i dziennik banerów leżą obok bazy, a testy nie mają czego szukać w prawdziwym świecie
+    env: {DANE: join(tmpdir(), 'rogatki-testy', 'swiat.db')}
+  }
 })

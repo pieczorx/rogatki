@@ -9,36 +9,40 @@ obrazek: /obrazy/wiki/pierwsze-kroki.webp
 zmiana: 2026-12-28
 ---
 
-First you choose [who to be](@wiki/postac-i-stroje): take a ready-made person or sculpt your own. Then you arrive in a poor village with a mammoth skin, 0 zł, no account and no luggage. Nobody is going to rush you. The current goal always sits in the top left corner, and it pays when you finish it, so the shortest answer to “what now?” is: look up and to the left.
+First you choose [who to be](@wiki/postac-i-stroje): take a ready-made person or sculpt your own. Then you arrive in a poor village with a mammoth skin, 0 zł and no luggage. Nobody makes you sign up and nobody is going to rush you. The current goal always sits in the top left corner, and it pays when you finish it, so the shortest answer to “what now?” is: look up and to the left.
 
 ## Your first fifteen minutes, step by step
 
 1. Follow the yellow arrow. It lies at your feet and always points to the next step.
-2. Pick up five shiny things from the grass and sell them at the village stall. A toadstool is 3 zł, a mammoth tusk 48 zł. The two goals add 110 zł.
-3. Buy some pants at the charity shop. The cheapest cost 3 zł, the goal pays 70 zł, and people stop staring.
-4. Put up your first roof where the arrow takes you; once you are there, the game suggests something you can afford. A lean-to costs 6 zł, a tar-paper shack 160 zł, but that one sleeps six. The rest is under buildings (key **3**). Land is added to the bill: an ordinary plot is around 75 zł, one by the village square nearly 400 zł.
+2. Pick up five shiny things from the grass and sell them at the village stall. A toadstool is {cena:znaleziska/muchomor}, a mammoth tusk {cena:znaleziska/kiel}. The two goals add {nagroda:znaleziska+kram}.
+3. Buy some pants at the charity shop. The cheapest cost {gacie}, the goal pays {nagroda:gacie}, and people stop staring.
+4. Put up your first roof where the arrow takes you; once you are there, the game suggests something you can afford. A lean-to costs {cena:domy/szalas}, a tar-paper shack {cena:domy/papowka}, but that one sleeps {lokatorzy:domy/papowka}. The rest is under buildings (key **3**). Land is added to the bill: an ordinary plot is around 75 zł, one by the village square nearly 400 zł.
 5. Wait for rent. Somebody walks in, unpacks and pays. The first złoty from a lean-to takes a few minutes to drip through, so go and pick some more mushrooms.
 6. Build a stop by the village and another at the neighbours', then join them with track. The arrow shows the spots and the prices, and the council chips in for the rails. Details in [your first railway](@wiki/pierwszy-tor).
-7. Carry eight passengers. That is 300 zł, and from now on it is a real railway.
-8. Wave. It is a goal, it pays 60 zł, and it is the only business in the game with no running costs.
+7. Carry your first {pierwsi-pasazerowie} passengers. That pays {nagroda:pasazerowie}, and from now on it is a real railway.
+8. Wave. It is a goal, it pays {nagroda:gest}, and it is the only business in the game with no running costs.
 
-The first passengers usually ride after a quarter of an hour of unhurried play, and the goals on the way pay over 1,000 zł, plus the help with the track. The whole list is in [levels and goals](@wiki/poziomy-i-cele).
+The first passengers usually ride after a quarter of an hour of unhurried play, and the goals on the way pay {cele-kwadrans}, plus the help with the track. The whole list is in [levels and goals](@wiki/poziomy-i-cele).
+
+## Why are there only three tools on the toolbar?
+
+Because Buildings, Land and Map are all you need to begin with. Stops, tracks and trains join them when a goal asks for one, and signals, cows and everything else come later, each with a “New” label. The icons next to the little map do the same. Nothing is broken and there is no setting to look for.
 
 ## What to spend the first money on
 
-Land and roofs, not gadgets. A full shack brings in about 5 zł a minute and pays for itself in roughly half an hour. A park, a shop or a station nearby makes that faster. You can hold three plots at level 1 and more with every level, so do not buy a field at the end of the world just because it was 35 zł.
+Land and roofs, not gadgets. A full shack brings in about {czynsz:domy/papowka} and pays for itself in {zwrot:domy/papowka}. A park, a shop or a stop nearby makes that faster. You can hold {dzialek:1} plots at level 1 and more with every level, so do not buy a field at the end of the world just because it was 35 zł.
 
 > Building on land you do not own is fine: the price of the plot is simply added to the bill. That also goes for track. Track laid across a meadow is cheap. The meadow is what costs you.
 
 ## How not to die on day one
 
-Well, you will. It costs 8% of the cash you are carrying (20 zł at least, 5,000 zł at most) and you wake up outside your nearest building. Anything faster than a slow walk counts as a train, so:
+Well, you will. It costs {szpital-procent}% of the cash you are carrying ({szpital-najmniej} at least, {szpital-najwiecej} at most) and you wake up outside your nearest building. To make it happen less often:
 
 - wait on the platform, where nothing can hit you,
 - cross where there are barriers, not where there is a view,
 - if you hear a horn, it is for you.
 
-Save it all? No need. The world saves itself, and your character lives in your browser. To play on another device, [move your character](@wiki/przeniesienie-postaci) first.
+There is nothing to save, the world does it by itself. The key to your character sits only in this browser, though, so once you own something you would miss, make an [account](@wiki/konto). For playing on a second device, see [moving your character](@wiki/przeniesienie-postaci).
 
 ## Where next
 

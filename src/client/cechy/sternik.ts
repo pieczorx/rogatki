@@ -10,6 +10,7 @@ import {
   hullGap,
   iceAt,
   type Kadlub,
+  liftAhead,
   lowestAt,
   mayMove,
   offWind,
@@ -157,7 +158,9 @@ export class Sternik {
     const now = performance.now()
     const s = this.#sent
     const same = s.x === rig.x && s.y === rig.y && s.angle === rig.angle && s.v === rig.v
-    if (now - this.#sentAt < SEND_MS || (same && !(this.#leans && hands.gas))) return
+    // Mostowy podnosi przęsło tylko temu, kto napiera, a nie temu, kto przysnął przed mostem
+    const waits = this.#leans || ster.stop?.what === 'zwodzony'
+    if (now - this.#sentAt < SEND_MS || (same && !(waits && hands.gas))) return
     this.#sentAt = now
     this.#sent = {x: rig.x, y: rig.y, angle: rig.angle, v: rig.v}
     sendAuto(rig.x, rig.y, rig.angle, rig.v)
@@ -167,7 +170,8 @@ export class Sternik {
   #why(what: Rafa, type: StatekType): void {
     if (what !== 'most' && what !== 'mielizna' && what !== 'lod') return
     this.#stopAt = performance.now() + STOP_MS
-    if (ster.stop?.what !== what) ster.stop = {what, room: what === 'most' ? lowestAt(morze, type, this.rig) : 0}
+    const why = what === 'most' && liftAhead(morze, type, this.rig) ? 'zwodzony' : what
+    if (ster.stop?.what !== why) ster.stop = {what: why, room: why === 'most' ? lowestAt(morze, type, this.rig) : 0}
   }
 
   /** Automat stawia tyle żagla, ile dziś można; kto woli sam, ten rusza dźwignią */

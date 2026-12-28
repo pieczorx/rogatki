@@ -1,3 +1,4 @@
+import {TOOL_LEVEL} from '../shared/balance.ts'
 import {goalAt} from '../shared/goals.ts'
 import type {Me} from '../shared/protocol.ts'
 
@@ -5,7 +6,7 @@ import type {Me} from '../shared/protocol.ts'
 interface Kiedy {
   cel?: string
   poziom?: number
-  juz?: (me: Pick<Me, 'stats' | 'phone' | 'orders' | 'misje' | 'gears'>) => unknown
+  juz?: (me: Pick<Me, 'level' | 'stats' | 'phone' | 'orders' | 'misje' | 'gears'>) => unknown
 }
 
 /**
@@ -27,7 +28,8 @@ export const OD_KIEDY: Readonly<Record<string, Kiedy>> = {
   mijanka: {cel: 'maszynista', poziom: 8, juz: me => me.stats.maszynisci},
   tramwaj: {cel: 'tramwaj', poziom: 9, juz: me => me.stats.tramwaje},
   semafor: {cel: 'semafor', poziom: 10, juz: me => me.stats.semafory},
-  trakcja: {cel: 'trakcja', poziom: 11, juz: me => me.stats.trakcja},
+  // Kto ma tory, ten od tego poziomu może kupić pociąg na prąd, a bez drutu stałby w miejscu
+  trakcja: {cel: 'trakcja', poziom: 11, juz: me => me.stats.trakcja || (me.level >= TOOL_LEVEL.trakcja && me.stats.tory)},
   krowa: {cel: 'ryba', poziom: 12},
   // Ikony obok mapki i menu telefonu
   widok: {},

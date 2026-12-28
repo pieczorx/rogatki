@@ -7,12 +7,16 @@ import type {Lamp} from './lamps.ts'
 import {bridgeModel, type Load} from './models/mosty/index.ts'
 
 /** Co leży na moście: goły dostaje własne deski, a pod torem podsypkę */
-function loadOf(b: BridgeInfo): Load {
+export function loadOf(b: BridgeInfo): Load {
   const tiles = tilesOfBridge(b)
   const road = tiles.some(q => world.road(q.x, q.y) !== 0)
   const rail = tiles.some(q => world.rail(q.x, q.y) !== 0 || world.tram(q.x, q.y) !== 0)
   return road ? (rail ? 'oba' : 'droga') : rail ? 'tor' : 'goly'
 }
+
+/** Jak daleko od środka zwodzonego są zawiasy: tu kończą się dojazdy, a zaczyna przęsło */
+export const hingeOf = (b: BridgeInfo): number =>
+  Math.abs(bridgeModel(b.type, b.n, isDiagonal(b.dir), loadOf(b), true).parts.find(p => p.road)!.x)
 
 export const turnOfBridge = (b: Pick<BridgeInfo, 'dir'>): number => Math.atan2(-DY[b.dir], DX[b.dir])
 
@@ -33,7 +37,8 @@ export function bridgesLayer(c: ClientChunk): Built {
       .find(key => world.chunks.has(key))
     if (home !== c.key) continue
     any = true
-    const {shape, lamps: lit} = bridgeModel(b.type, b.n, isDiagonal(b.dir), loadOf(b))
+    // Przęsła zwodzonego rysuje `Zwodzone`, bo ta bryła już się nie ruszy
+    const {shape, lamps: lit} = bridgeModel(b.type, b.n, isDiagonal(b.dir), loadOf(b), true)
     const {x, y} = centreOfBridge(b)
     const turn = turnOfBridge(b)
     batch.add(shape, x, 0, y, turn)
