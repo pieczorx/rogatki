@@ -113,7 +113,7 @@ describe('ludzie na pojazdach', {timeout: 40_000}, () => {
       const fig = figureOf({animal, fur: 0, hat: 'brak', glasses: 'brak', outfit: 'brak'})
       for (const id of IDS) {
         const bars = BARS[id]
-        if (bars) riding(id, fig, at => expect(gap(palm(fig, 1), at(bars.part, bars.at)), `${animal}, ${id}`).toBeLessThan(3.5))
+        if (bars) riding(id, fig, at => expect(gap(palm(fig, 1), at(bars.part, bars.at)), `${animal}, ${id}`).toBeLessThan(1.5))
       }
     }
   })

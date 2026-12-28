@@ -15,7 +15,7 @@ import {plotAt} from '../src/shared/ziemia.ts'
 import {DAY_MS} from '../src/shared/climate.ts'
 import {cellsOf} from '../src/shared/obrys.ts'
 import {PAINTS, SERVICES, VERDICTS} from '../src/shared/serwis.ts'
-import {firstLine, TestGame} from './pomoc.ts'
+import {buyFirst, firstLine, TestGame} from './pomoc.ts'
 
 const DEALERS = BUILDING_LIST.filter(b => isDealer(b.id))
 const gearIds = Object.keys(GEARS) as GearId[]
@@ -249,7 +249,7 @@ describe('jazda próbna', () => {
     p.money = 1e7
     p.level = 30
     const line = firstLine(g, p)
-    const train = g.world.trains.get(g.do(p, {t: 'kup-pociag', vehicle: 'drezyna', station: line.a.id}).id!)!
+    const train = buyFirst(g, p, line)
     road = {x: line.a.x, y: line.a.y}
     const shop = build('jednoslady')
     g.do(p, {t: 'probna', shop: shop.id, what: 'gear:wespa'})
@@ -462,13 +462,11 @@ describe('prędkość', () => {
       g.put(p, from.x, from.y)
       g.run(3)
       Object.assign(g.game.sessions.get(p.id)!, {stride: 0, strideAt: g.now})
-      // Serwer liczy krok razem z pogodą, więc uczciwy klient też
-      const weather = krokOf(g.game, p) * 0.995
       for (let i = 1; i <= 15; i++) {
         g.run(0.1)
-        g.game.walk(p.id, from.x + 0.5 + ((speed * weather) / 10) * i, p.y, true)
+        g.game.walk(p.id, from.x + 0.5 + (speed / 10) * i, p.y, true)
       }
-      return (p.x - from.x - 0.5) / weather
+      return p.x - from.x - 0.5
     }
     const at = row(true)
     // Uczciwy klient liczy też pogodę, bo inaczej serwer cofałby go co krok

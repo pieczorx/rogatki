@@ -719,16 +719,27 @@ function armTo(p: Pose, fig: Figure, trunk: Float32Array, s: Side, grip: P3): nu
   return far - upper - lower + 0.1
 }
 
-/** Obie ręce na uchwytach. Wołać, gdy tułów już stoi w swojej pozie; kto ma za krótkie ręce, ten się pochyla, a chomik jeszcze podchodzi bliżej. */
+/** Wysokość (1) albo wysunięcie (2) lewego barku, gdy klatka piersiowa stoi tak jak `trunk` */
+const along = (trunk: Float32Array, {pivot}: Figure, axis: 1 | 2): number => {
+  const at = (k: number): number => (pivot[B.ARM_L * 3 + k]! - pivot[B.CHEST * 3 + k]!) * 100
+  const r = axis * 4
+  return trunk[r]! * at(0) + trunk[r + 1]! * at(1) + trunk[r + 2]! * at(2) + trunk[r + 3]!
+}
+
+/** Obie ręce na uchwytach. Wołać, gdy tułów już stoi w swojej pozie; kto ma za krótkie ręce, ten się pochyla, a chomik jeszcze się przysuwa. */
 export function holdOn(p: Pose, fig: Figure, left: P3, right: P3): void {
   boneOn(hips, p, fig, B.ROOT)
   for (let tries = 0; ; tries++) {
     boneOn(chest, p, fig, B.CHEST, hips)
     const short = max(armTo(p, fig, chest, 1, left), armTo(p, fig, chest, -1, right))
-    if (short < 0.02 || tries === 6) return
-    if (tries < 4) p.add(B.CHEST, short * 0.09).add(B.HEAD, short * -0.09)
-    else {
-      p.shift(B.ROOT, 0, 0, short)
+    if (short < 0.02 || tries === 8) return
+    if (tries < 4) {
+      const lean = min(0.2, short * 0.09)
+      p.add(B.CHEST, lean).add(B.HEAD, -lean)
+    } else {
+      const [dy, dz] = [left[1] - along(chest, fig, 1), left[2] - along(chest, fig, 2)]
+      const far = Math.hypot(dy, dz)
+      p.shift(B.ROOT, 0, (short * dy) / far, (short * dz) / far)
       boneOn(hips, p, fig, B.ROOT)
     }
   }
