@@ -210,6 +210,8 @@ export interface Building {
   staff: number
   /** Kto naprawdę tu mieszka; ludność miejscowości to suma tych liczb */
   people?: number
+  /** Obserwatorium albo biblioteka: mapa okolicy już u właściciela */
+  surveyed?: true
 }
 
 export interface Crossing {

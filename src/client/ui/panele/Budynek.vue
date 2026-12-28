@@ -6,7 +6,7 @@ import {fullIncome, tradeOf} from '../../../shared/czynsz.ts'
 import {locale, say, tr} from '../../../shared/i18n/tlumacz.ts'
 import type {BuildingDetails} from '../../../shared/protocol.ts'
 import {budynekPogoda, dziedzinyOf, nadWoda, powody, zjawisko} from '../../../shared/skutki.ts'
-import {effectText} from '../../../shared/skutki-budynkow.ts'
+import {effectText, isOpen} from '../../../shared/skutki-budynkow.ts'
 import {isWater} from '../../../shared/worldgen.ts'
 import {plotAt} from '../../../shared/ziemia.ts'
 import {lackOf} from '../../plany/budynki.ts'
@@ -99,6 +99,7 @@ const rada = computed(() => {
 })
 
 const skutek = computed(() => typ.value?.effect && say(effectText(typ.value.effect)))
+const zamkniete = computed(() => !!skutek.value && !!b.value && !isOpen(b.value))
 
 const marza = ref<number | null>(null)
 const pokazana = computed(() => marza.value ?? d.value?.margin ?? 0)
@@ -177,8 +178,9 @@ const powodPrzebudowy = (to: string): string | undefined => {
           <Ikona :znak="z.ikona" /> {{ tr(z.nazwa) }} <b class="liczba">{{ z.procent > 0 ? '+' : '−' }}{{ Math.abs(z.procent) }}%</b>
         </li>
       </ul>
-      <p v-if="skutek" class="skutek">{{ skutek }}</p>
-      <p v-if="rada" class="rada plakat">{{ rada }}</p>
+      <p v-if="skutek" class="skutek" :class="{zamkniete}">{{ skutek }}</p>
+      <p v-if="zamkniete" class="rada plakat">{{ tr('Zamknięte, bo nikt tu nie pracuje. Dowieź ludzi albo postaw im domy.') }}</p>
+      <p v-else-if="rada" class="rada plakat">{{ rada }}</p>
       <p class="zart">{{ tr(typ.joke) }}</p>
     </section>
 
@@ -317,6 +319,10 @@ small {
   margin-top: 10px;
   color: var(--granat);
   font-weight: 600;
+}
+
+.skutek.zamkniete {
+  color: var(--szary);
 }
 
 .pogoda {
