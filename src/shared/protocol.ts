@@ -635,7 +635,8 @@ export interface ServerEvents {
 /** To, co naprawdę idzie przez Socket.IO: jedna paczka na takt, bo tysiąc graczy to inaczej dziesiątki tysięcy wysyłek na sekundę */
 export interface SocketEvents {
   witaj: ServerEvents['witaj']
-  kawalki: (chunks: ChunkInfo[]) => void
+  /** Nowa okolica i kawałek, który jest teraz jej środkiem */
+  kawalki: (chunks: ChunkInfo[], center: number) => void
   /** Ruch w okolicy (format w wire.ts) i zdarzenia: listy [nazwa, ...argumenty] zapisane jako JSON w bajtach */
   takt: (motion: Uint8Array | null, events: Uint8Array[]) => void
 }

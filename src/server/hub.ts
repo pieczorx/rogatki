@@ -254,7 +254,10 @@ export class Hub {
   }
 
   #sendChunks(): void {
-    for (const [id, chunks] of this.#chunks) this.#sockets.get(id)?.emit('kawalki', chunks)
+    for (const [id, chunks] of this.#chunks) {
+      const session = this.game.sessions.get(id)
+      if (session) this.#sockets.get(id)?.emit('kawalki', chunks, session.center)
+    }
     this.#chunks.clear()
   }
 

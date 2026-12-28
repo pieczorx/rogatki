@@ -147,7 +147,8 @@ export function connect(): void {
     ui.phase = 'gra'
     world.emit('moved', welcome.me.x, welcome.me.y)
   })
-  s.on('kawalki', chunks => {
+  s.on('kawalki', (chunks, center) => {
+    world.center = center
     for (const chunk of chunks) world.addChunk(chunk)
   })
   s.on('takt', (motion, packs) => {
