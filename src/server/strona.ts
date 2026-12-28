@@ -2,7 +2,9 @@ import type {IncomingMessage, ServerResponse} from 'node:http'
 import {isLang, type LangId, language} from '../shared/i18n/jezyki.ts'
 import {number, translate} from '../shared/i18n/tlumacz.ts'
 import {type Board, BOARDS, LIVE, type Live, RANKING} from '../strona/tresc/ranking.ts'
+import {ZAMKNIETE} from '../strona/tresc/zamkniete.ts'
 import type {Game} from './game.ts'
+import {otwarte} from './klucze.ts'
 import {totalIncome} from './sim/ziemia.ts'
 import type {Player} from './types.ts'
 import type {Inserts} from './www.ts'
@@ -114,8 +116,19 @@ function live(g: Game, lang: LangId): string {
 const online = (g: Game, lang: LangId): string =>
   g.sessions.size ? `<span class="online">${number(lang, g.sessions.size)} online</span>` : ''
 
+const note = (what: keyof typeof ZAMKNIETE, open: boolean, lang: LangId): string => (open ? '' : `<p>${ZAMKNIETE[what][lang]}</p>`)
+
 /** Kawałki stron, które zna tylko działający świat. Nazwy odpowiadają znacznikom `<!--wstaw:nazwa-->`. */
-const PARTS: Readonly<Record<string, (g: Game, lang: LangId) => string>> = {ranking, online, 'na-zywo': live}
+const PARTS: Readonly<Record<string, (g: Game, lang: LangId) => string>> = {
+  ranking,
+  online,
+  'na-zywo': live,
+  kasa: (_, lang) => note('kasa', otwarte().kasa, lang),
+  konta: (_, lang) => {
+    const {google, facebook, mail} = otwarte()
+    return note('konta', google || facebook || mail, lang)
+  }
+}
 
 export const inserts = (game: () => Game): Inserts =>
   Object.fromEntries(Object.entries(PARTS).map(([name, make]) => [name, (lang: LangId) => make(game(), lang)]))

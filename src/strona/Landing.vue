@@ -122,9 +122,10 @@ const obraz = (nazwa: string): string => `/obrazy/landing/${nazwa}.webp`
     <div class="srodek">
       <h2>{{ t.pytania.tytul }}</h2>
       <div>
-        <details v-for="[pytanie, odpowiedz] in t.pytania.lista" :key="pytanie" name="pytania">
+        <details v-for="[pytanie, odpowiedz, dopisek] in t.pytania.lista" :key="pytanie" name="pytania">
           <summary>{{ pytanie }}</summary>
           <p>{{ odpowiedz }}</p>
+          <Wstawka v-if="dopisek" :nazwa="dopisek" />
         </details>
         <p>
           <a :href="href('wiki')">{{ t.pytania.wiecej }}</a>

@@ -70,7 +70,7 @@ interface Tresc {
   ludzie: {tytul: string; tekst: string; obraz: string; naZywo: string; karty: readonly (Krok & {id: string; obraz: string})[]}
   kraksa: {kroki: readonly Krok[]; obrazy: readonly string[]; cofnij: string}
   wszedzie: {tytul: string; tekst: string; komputer: string; telefon: string; pad: string}
-  pytania: {tytul: string; lista: readonly (readonly [pytanie: string, odpowiedz: string])[]; wiecej: string}
+  pytania: {tytul: string; lista: readonly (readonly [pytanie: string, odpowiedz: string, dopisek?: 'kasa' | 'konta'])[]; wiecej: string}
   final: {tytul: string; tekst: string; przycisk: string; obraz: string}
 }
 
@@ -267,15 +267,18 @@ const PL: Tresc = {
     lista: [
       [
         'Czy to naprawdę jest za darmo?',
-        `Tak, cała gra. Prawdziwe pieniądze kosztują tylko dwie rzeczy: baner z własną grafiką (${cena('baner', 'pln', 'pl-PL')} za miesiąc) i wyłączenie reklam na zawsze (${cena('bez-reklam', 'pln', 'pl-PL')}). Żadna nie daje przewagi i nic nie odnawia się samo.`
+        `Tak, cała gra. Prawdziwe pieniądze kosztują tylko dwie rzeczy: baner z własną grafiką (${cena('baner', 'pln', 'pl-PL')} za miesiąc) i wyłączenie reklam na zawsze (${cena('bez-reklam', 'pln', 'pl-PL')}). Żadna nie daje przewagi i nic nie odnawia się samo.`,
+        'kasa'
       ],
       [
         'Czy są reklamy?',
-        `Czasem jedna, i tylko wtedy, gdy i tak czekasz, na przykład pod szlabanem. Przez pierwsze ${PRZERWA} minut gry nie ma żadnej, a reklamy Google działają dopiero po twojej zgodzie. Można je też wyłączyć na zawsze.`
+        `Czasem jedna, i tylko wtedy, gdy i tak czekasz, na przykład pod szlabanem. Przez pierwsze ${PRZERWA} minut gry nie ma żadnej, a reklamy Google działają dopiero po twojej zgodzie. Można je też wyłączyć na zawsze.`,
+        'kasa'
       ],
       [
         'Czy muszę coś pobrać albo założyć konto?',
-        'Nie i nie. Klikasz „Graj” i stoisz na łące. Konto przez e-mail, Google albo Facebooka przydaje się dopiero wtedy, gdy postać ma przeżyć czyszczenie przeglądarki albo zagrać z tobą na innym urządzeniu.'
+        'Nie i nie. Klikasz „Graj” i stoisz na łące. Konto przez e-mail, Google albo Facebooka przydaje się dopiero wtedy, gdy postać ma przeżyć czyszczenie przeglądarki albo zagrać z tobą na innym urządzeniu.',
+        'konta'
       ],
       [
         'Dlaczego zaczynam bez grosza?',
@@ -287,7 +290,8 @@ const PL: Tresc = {
       ],
       [
         'Jak działa baner z własną grafiką?',
-        `Wgrywasz obrazek i stawiasz tablicę, a widzą ją wszyscy. Grafikę najpierw ogląda człowiek, a jeśli odpadnie, pieniądze wracają w całości. Miesiąc za ${cena('baner', 'pln', 'pl-PL')} pomaga opłacić serwer.`
+        `Wgrywasz obrazek i stawiasz tablicę, a widzą ją wszyscy. Grafikę najpierw ogląda człowiek, a jeśli odpadnie, pieniądze wracają w całości. Miesiąc za ${cena('baner', 'pln', 'pl-PL')} pomaga opłacić serwer.`,
+        'kasa'
       ],
       [
         'Czy pójdzie na telefonie?',
@@ -512,15 +516,18 @@ const EN: Tresc = {
     lista: [
       [
         'Is it really free?',
-        `Yes, all of it. Only two things cost real money: a banner with your own picture (${cena('baner', 'eur', 'en-GB')} or ${cena('baner', 'usd', 'en-GB')} a month) and switching the adverts off for good (${cena('bez-reklam', 'eur', 'en-GB')} or ${cena('bez-reklam', 'usd', 'en-GB')}). Neither gives you an edge, and nothing renews by itself.`
+        `Yes, all of it. Only two things cost real money: a banner with your own picture (${cena('baner', 'eur', 'en-GB')} or ${cena('baner', 'usd', 'en-GB')} a month) and switching the adverts off for good (${cena('bez-reklam', 'eur', 'en-GB')} or ${cena('bez-reklam', 'usd', 'en-GB')}). Neither gives you an edge, and nothing renews by itself.`,
+        'kasa'
       ],
       [
         'Are there adverts?',
-        `Now and then one, and only when you’re waiting anyway, say at a barrier. There are none in your first ${PRZERWA} minutes of play, and Google’s ads stay off until you agree to them. You can also switch them off for good.`
+        `Now and then one, and only when you’re waiting anyway, say at a barrier. There are none in your first ${PRZERWA} minutes of play, and Google’s ads stay off until you agree to them. You can also switch them off for good.`,
+        'kasa'
       ],
       [
         'Do I need to download anything or sign up?',
-        'Neither. Click “Play” and you’re standing in a field. An account by e-mail, Google or Facebook only matters once your character has to survive a browser clear-out or follow you to another device.'
+        'Neither. Click “Play” and you’re standing in a field. An account by e-mail, Google or Facebook only matters once your character has to survive a browser clear-out or follow you to another device.',
+        'konta'
       ],
       [
         'Why do I start with no money?',
@@ -532,7 +539,8 @@ const EN: Tresc = {
       ],
       [
         'How do the banners work?',
-        `You upload a picture, put up the board, and everyone sees it. A person checks each picture first, and if it’s turned down you get all your money back. The ${cena('baner', 'eur', 'en-GB')} or ${cena('baner', 'usd', 'en-GB')} a month helps pay for the server.`
+        `You upload a picture, put up the board, and everyone sees it. A person checks each picture first, and if it’s turned down you get all your money back. The ${cena('baner', 'eur', 'en-GB')} or ${cena('baner', 'usd', 'en-GB')} a month helps pay for the server.`,
+        'kasa'
       ],
       [
         'Will it run on my phone?',

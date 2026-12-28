@@ -51,6 +51,14 @@ export const KLUCZE = {
   admin: admin && admin.length >= ADMIN_SHORTEST ? admin : null
 } as const
 
+/** Do czego serwer ma komplet kluczy; o resztę nikt nie zapyta ani w grze, ani na stronie */
+export const otwarte = () => ({
+  google: !!(KLUCZE.googleId && KLUCZE.googleSecret),
+  facebook: !!(KLUCZE.facebookId && KLUCZE.facebookSecret),
+  mail: !!(KLUCZE.resend && KLUCZE.mail),
+  kasa: !!(KLUCZE.stripe && KLUCZE.stripeWebhook)
+})
+
 /** Adres gry widziany z zewnątrz, do powrotów z logowania i z kasy */
 export const ORIGIN = env('ADRES') ?? `http://localhost:${process.env.VITE_PORT ?? process.env.SERVER_PORT ?? 4701}`
 

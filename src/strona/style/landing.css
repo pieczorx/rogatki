@@ -1199,6 +1199,11 @@
   padding: 0 60px 26px 0;
 }
 
+.pytania .wstawka p {
+  margin-top: -12px;
+  font-weight: 650;
+}
+
 .pytania details + p {
   padding-top: 22px;
   border-top: 2px solid var(--linia);
