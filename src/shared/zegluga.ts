@@ -114,7 +114,7 @@ const AIR: Readonly<Record<string, number>> = {
   bizmarek: 2.19,
   kontenerowiec: 2.29,
   pancernik: 2.35,
-  wycieczkowiec: 2.68,
+  wycieczkowiec: 2.96,
   titanik: 3.32,
   zakleszczony: 2.53,
   lotniskowiec: 2.63,

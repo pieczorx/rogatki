@@ -186,8 +186,11 @@ function board(g: Game, p: Player, id: number): void {
 
 function leave(g: Game, p: Player): void {
   const s = g.world.statki.get(p.statek ?? -1) ?? refuse('Nie jesteś na statku')
-  if (Math.abs(s.v) > 1.2 && s.sunk === undefined) refuse('Najpierw zwolnij')
+  const fast = Math.abs(s.v) > 1.2 && s.sunk === undefined
+  if (fast && s.helm === p.id) refuse('Najpierw zwolnij')
   getOff(g, p)
+  // Pasażer nie ma hamulca, więc wolno mu wyskoczyć w biegu
+  if (fast && g.canSwim(p.x, p.y)) g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'chlup', x: p.x, y: p.y})
 }
 
 function hoist(g: Game, p: Player, up: unknown): void {

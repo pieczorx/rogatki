@@ -28,15 +28,23 @@ import {label, setLabel, sizeLabel} from './labels.ts'
 import {type Lamp, lamps} from './lamps.ts'
 import {peg} from './models/bits.ts'
 import type {Puffs} from './puffs.ts'
-import {statekModel, statekModelFar, type StatekPart, statekParts, type StatekSeat, statekSeats} from './statki/index.ts'
+import {statekModel, statekLights, statekModelFar, type StatekPart, statekParts, type StatekSeat, statekSeats} from './statki/index.ts'
 import {WATER_LEVEL} from './water.ts'
 
 const {abs, atan2, cos, exp, hypot, max, min, PI, sin} = Math
 
 const FAR = 90
 const LIT = 44
-/** Nowy model to kilka milisekund pracy, więc port pełen różnych statków wchodzi po jednym na klatkę */
-const BUILDS = 1
+/** Tyle statków naraz ma pełny model: na słabym sprzęcie i na dobrym */
+const CLOSE = [8, 20] as const
+/** O tyle pól bliżej musi być sąsiad, żeby odebrać komuś pełny model; bez tego w porcie by migało */
+const STICKY = 3
+/** Sylwetki powstają po kilka na klatkę, a na nie pełny model (10-30 ms) czeka, aż gra odetchnie */
+const SKETCH_MS = 3
+/** Śruba jest pod wodą, więc widać ją tylko z bliska */
+const SCREW = 8
+/** Za małe albo za nisko, żeby ich cień cokolwiek zmieniał */
+const SHADELESS: ReadonlySet<string> = new Set(['radar', 'sruba', 'bandera'])
 const NAMES = 8
 const FOAM = 1400
 /** Część ruchu wiosła, w której pióro ciągnie wodę */
@@ -78,19 +86,24 @@ export interface Miara {
 
 const miary = new Map<string, Miara>()
 
+/** Na początku z katalogu: szkoda budować cały statek tylko po to, żeby wiedzieć, jaki jest długi. Dokładne przychodzą razem z modelem. */
 export function miaraOf(type: string): Miara {
   let m = miary.get(type)
   if (m) return m
-  const {position: p} = statekModel(type, statekType(type).colors[0]!)
-  m = {front: 0.1, back: -0.1, half: 0.05, tall: 0.1}
+  const t = statekType(type)
+  m = {front: t.length / 2, back: -t.length / 2, half: t.width / 2, tall: airOf(t)}
+  miary.set(type, m)
+  return m
+}
+
+function measure(type: string, {position: p}: Shape): void {
+  const m = miaraOf(type)
   for (let i = 0; i < p.length; i += 3) {
     m.front = max(m.front, p[i]!)
     m.back = min(m.back, p[i]!)
     m.tall = max(m.tall, p[i + 1]!)
     m.half = max(m.half, abs(p[i + 2]!))
   }
-  miary.set(type, m)
-  return m
 }
 
 /** Odbicie przez oś statku. Sama skala -1 odwróciłaby też ścianki, a z nimi światło na żaglu. */
@@ -177,20 +190,20 @@ function handleOf(part: StatekPart): Punkt {
   return [0, p[end + 1]!, p[end + 2]!]
 }
 
-function chwytOf(type: string, n: number): Chwyt {
+function chwytOf(type: string, color: string, n: number): Chwyt {
   const key = `${type}|${n}`
   let c = chwyty.get(key)
-  if (!c) chwyty.set(key, (c = findChwyt(type, n)))
+  if (!c) chwyty.set(key, (c = findChwyt(type, color, n)))
   return c
 }
 
-function findChwyt(type: string, n: number): Chwyt {
+function findChwyt(type: string, color: string, n: number): Chwyt {
   const seat = statekSeats(type)[n]
   if (!seat) return FREE
   const [c, s] = [cos(seat.angle), sin(seat.angle)]
   /** Punkt statku w układzie siedzącego: w lewo i w przód */
   const seen = (x: number, z: number): [number, number] => [(x - seat.x) * s - (z - seat.z) * c, (x - seat.x) * c + (z - seat.z) * s]
-  const oars = statekParts(type, statekType(type).colors[0]!).filter(p => {
+  const oars = statekParts(type, color).filter(p => {
     const [aside, ahead] = seen(p.x, p.z)
     return p.kind === 'wioslo' && ahead > 0.02 && ahead < 0.16 && abs(aside) < 0.5
   })
@@ -214,17 +227,16 @@ function findChwyt(type: string, n: number): Chwyt {
     const [left, right] = oars.sort((a, b) => seen(b.x, b.z)[0] - seen(a.x, a.z)[0]) as [StatekPart, StatekPart]
     return {how: 'wiosluje', left: on(left, 0.012), right: on(right, 0.012), parts: [left, right], ahead: 0}
   }
-  return n ? FREE : wheelOf(type, seat, seen)
+  return n ? FREE : wheelOf(statekModel(type, color), seat, seen)
 }
 
 /** Koło sterowe, rumpel albo pulpit: pierwsza rzecz przed sternikiem, której może się złapać obiema rękami */
-function wheelOf(type: string, seat: StatekSeat, seen: (x: number, z: number) => [number, number]): Chwyt {
+function wheelOf({position: p}: Shape, seat: StatekSeat, seen: (x: number, z: number) => [number, number]): Chwyt {
   const [one, two] = seat.trzyma ?? []
   if (one) {
     const left = two !== undefined || seen(one[0], one[2])[0] > 0
     return {...FREE, how: 'steruje', left: left ? one : null, right: two ?? (left ? null : one)}
   }
-  const {position: p} = statekModel(type, statekType(type).colors[0]!)
   const chest = seat.y + (seat.sit ? 0.05 : 0.115)
   for (let ahead = 0; ahead < (seat.sit ? 0.05 : 0.13); ahead += 0.02) {
     const hands = [1, -1].map(side => {
@@ -412,11 +424,21 @@ interface Wyglad {
   foam: number
   smoke: number
   far: number
+  /** Czy ma pełny model i jak pilnie go potrzebuje: im mniej, tym pilniej */
+  close: boolean
+  rank: number
+  boat: Boat
+  /** Pod czym leży pełny model i sylwetka */
+  key: string
+  farKey: string
+  color: string
+  sails: boolean
   matrix: Matrix4
   deck: Lamp
   beam: Lamp
   left: Lamp
   right: Lamp
+  lantern: Lamp
 }
 
 interface Czesc {
@@ -449,6 +471,8 @@ const TOURISTS = [
   ['#8f5aa8', '#f3d2b0']
 ] as const
 const TOURIST_TALL = 0.27
+/** Wysokość latarni na rufie małej łodzi */
+const LANTERN = 0.36
 
 /** Statki na wodzie: własny, cudze i te na kotwicy */
 export class Statki {
@@ -462,10 +486,13 @@ export class Statki {
   readonly #bow: readonly [Kopie, Kopie]
   readonly #people: readonly Kopie[]
   readonly #ice: readonly Kopie[]
+  readonly #lantern: Kopie
   #floes: Gora[] = []
   #floesAt = 0
   readonly #names: Sprite[] = []
-  #builds = 0
+  readonly #queue: Wyglad[] = []
+  /** Do kiedy odpocząć po budowie pełnego modelu */
+  #rest = 0
   #ticked = false
   #x = 0
   #z = 0
@@ -494,6 +521,10 @@ export class Statki {
       return new Kopie(scene, s.build(), 8)
     })
     this.#ice = [0, 1, 2].map(i => new Kopie(scene, gora(i * 20).build(), 8))
+    const lamp = new Shape().look({season: 'czysty'})
+    lamp.box(0, 0, 0, 0.014, LANTERN - 0.02, 0.014, '#7a5230').box(0, LANTERN + 0.022, 0, 0.05, 0.014, 0.05, '#33343c')
+    lamp.as({neon: 1}, s => s.box(0, LANTERN - 0.02, 0, 0.034, 0.042, 0.034, '#ffdf9a'))
+    this.#lantern = new Kopie(scene, lamp.build(), 8, false)
     world.on('statek-gone', id => this.#looks.delete(id))
   }
 
@@ -525,11 +556,19 @@ export class Statki {
       foam: 0,
       smoke: 0,
       far: Infinity,
+      close: false,
+      rank: 0,
+      boat: b,
+      key: '',
+      farKey: '',
+      color: '',
+      sails: false,
       matrix: new Matrix4(),
       deck: {x: 0, z: 0, r: 2, color: '#ffd9a0', power: 0.7},
       beam: {x: 0, z: 0, r: 6, color: '#fff1d0', power: 1, angle: 0, cone: 0.36},
-      left: {x: 0, z: 0, r: 1.3, color: '#ff3b28', power: 0.9},
-      right: {x: 0, z: 0, r: 1.3, color: '#35ff7d', power: 0.8}
+      left: {x: 0, z: 0, r: 1.3, color: '#ff3b28', power: 0.9, halo: 0.55, floor: WATER_LEVEL},
+      right: {x: 0, z: 0, r: 1.3, color: '#35ff7d', power: 0.8, halo: 0.55, floor: WATER_LEVEL},
+      lantern: {x: 0, z: 0, r: 1.8, color: '#ffcf87', power: 0.9, halo: 0.6, floor: WATER_LEVEL, own: true}
     }
     this.#looks.set(b.info.id, l)
     return l
@@ -661,7 +700,8 @@ export class Statki {
     this.#ticked = false
     this.#x = f.x
     this.#z = f.y
-    this.#builds = 0
+    this.#choose(f.stage.high)
+    this.#build()
     const wind = windAt(f.time)
     const near: {b: Boat; far: number; top: number}[] = []
     for (const b of world.statki.values()) {
@@ -686,7 +726,7 @@ export class Statki {
       p.other?.flush()
     }
     this.#floating(f)
-    for (const c of [...this.#bow, ...this.#people, ...this.#ice]) c.flush()
+    for (const c of [...this.#bow, ...this.#people, ...this.#ice, this.#lantern]) c.flush()
     this.#foam.update(f.dt)
     this.#tags(near, f)
   }
@@ -706,18 +746,65 @@ export class Statki {
     }
   }
 
-  /** Z daleka sama sylwetka, a z bliska kadłub i jego ruchome części; `null` = jeszcze w budowie */
-  #szkutnia(type: string, color: string): Szkutnia | null {
-    const key = `${type}|${color}`
-    const old = this.#yard.get(key)
-    if (old || this.#builds >= BUILDS) return old ?? null
-    this.#builds++
+  /** Pełny model dostają najbliżsi, a ci z załogą przed pustymi */
+  #choose(high: boolean): void {
+    const q = this.#queue
+    q.length = 0
+    for (const b of world.statki.values()) {
+      const l = this.#look(b)
+      if (l.far > FAR) {
+        l.close = false
+        continue
+      }
+      const {type, color, sail} = b.info
+      const sails = statekType(type).sail !== undefined && (sail ?? 0) > 0.3
+      if (l.color !== color || l.sails !== sails) {
+        Object.assign(l, {color, sails})
+        l.key = `${type}|${color}`
+        l.farKey = `${l.key}|${sails}`
+      }
+      l.boat = b
+      l.rank = l.far - (l.close ? STICKY : 0) - (this.#crews.has(b.info.id) ? 10 : 0) - (b.info.id === ui.me?.statek ? 1000 : 0)
+      q.push(l)
+    }
+    q.sort((m, n) => m.rank - n.rank)
+    const most = CLOSE[high ? 1 : 0]
+    let n = 0
+    for (const l of q) {
+      l.close = n < most && l.far < 20 + statekType(l.boat.info.type).length * 1.5 + (l.close ? STICKY : 0)
+      if (l.close) n++
+    }
+  }
+
+  /** Najpierw każdy ma sylwetkę, a dopiero potem najbliżsi po kolei dostają pełny model, najwyżej jeden na klatkę */
+  #build(): void {
+    const from = performance.now()
+    let sketched = false
+    for (const l of this.#queue) {
+      if (this.#small.has(l.farKey)) continue
+      if (sketched && performance.now() - from > SKETCH_MS) return
+      sketched = true
+      const {type, color} = l.boat.info
+      const shape = statekModelFar(type, color, l.sails)
+      measure(type, shape)
+      this.#small.set(l.farKey, new Kopie(this.#scene, shape.build()))
+    }
+    if (sketched || from < this.#rest) return
+    const next = this.#queue.find(l => l.close && !this.#yard.has(l.key))
+    if (!next) return
+    this.#szkutnia(next.boat.info.type, next.color, next.key)
+    const now = performance.now()
+    this.#rest = now + (now - from) * 4
+  }
+
+  #szkutnia(type: string, color: string, key: string): void {
+    measure(type, statekModel(type, color))
     const parts = statekParts(type, color).flatMap((part): Czesc[] => {
       if (!part.shape) return []
       let made = this.#parts.get(part.shape)
       if (!made) {
         made = {
-          copies: new Kopie(this.#scene, part.shape.build()),
+          copies: new Kopie(this.#scene, part.shape.build(), 4, !SHADELESS.has(part.kind)),
           other: part.belly ? new Kopie(this.#scene, mirrored(part.shape).build()) : null
         }
         this.#parts.set(part.shape, made)
@@ -736,23 +823,12 @@ export class Statki {
       }
     }
     this.#yard.set(key, made)
-    return made
   }
 
   #draw(b: Boat, l: Wyglad, wind: Wiatr, dt: number): void {
-    const {type, color} = b.info
-    const kind = statekType(type)
-    const close = l.far < 20 + kind.length * 1.5
-    const made = close ? this.#szkutnia(type, color) : null
+    const made = l.close ? this.#yard.get(l.key) : undefined
     if (!made) {
-      const key = `${type}|${color}`
-      let far = this.#small.get(key)
-      if (!far) {
-        if (this.#builds >= BUILDS) return
-        this.#builds++
-        this.#small.set(key, (far = new Kopie(this.#scene, statekModelFar(type, color).build())))
-      }
-      far.add(l.matrix)
+      this.#small.get(l.farKey)?.add(l.matrix)
       return
     }
     made.near.add(l.matrix)
@@ -766,6 +842,7 @@ export class Statki {
       if (l.fold < 0.1) mast.ropes.add(l.matrix)
     }
     for (const {part, copies, other} of made.parts) {
+      if ((part.kind === 'sruba' && l.far > SCREW) || (part.kind === 'zagiel' && l.fold > 0.35)) continue
       const flip = other !== null && l.boom < 0
       this.#pose(part, l, wind, b.angle)
       const up = mast && (part.kind === 'zagiel' || part.y > mast.y + 0.1)
@@ -880,22 +957,32 @@ export class Statki {
     const [c, s] = [cos(b.angle), sin(b.angle)]
     const sinking = b.info.sunk !== undefined
     if (env.night.value > 0.12 && l.far < 34 && !(sinking && l.matrix.elements[13]! < WATER_LEVEL - m.tall)) {
-      const glow = (lamp: Lamp, along: number, side: number): void => {
-        lamp.x = b.x + c * along - s * side
-        lamp.z = b.y + s * along + c * side
+      const glow = (lamp: Lamp, x: number, y: number, z: number): void => {
+        this.#at.set(x, y, z).applyMatrix4(l.matrix)
+        lamp.x = this.#at.x
+        lamp.y = this.#at.y
+        lamp.z = this.#at.z
         lamps.flash(lamp)
       }
       l.deck.r = 1.6 + type.length * 0.42
       l.deck.power = 0.5 + min(0.6, type.length * 0.06)
-      glow(l.deck, 0, 0)
-      if (l.far < 20) {
-        glow(l.left, m.front * 0.5, -m.half - 0.25)
-        glow(l.right, m.front * 0.5, m.half + 0.25)
+      glow(l.deck, 0, 0.35, 0)
+      const sails = b.info.helm !== null && !sinking
+      if (sails && this.#yard.has(l.key)) {
+        const [right, left] = statekLights(b.info.type)
+        if (right && left) {
+          glow(l.right, right.x, right.y, right.z + 0.02)
+          glow(l.left, left.x, left.y, left.z - 0.02)
+        } else if (l.close) {
+          // Łódka nie ma instalacji, więc na rufie świeci latarnia na kiju
+          this.#lantern.add(this.#part.makeTranslation(m.back * 0.84, 0, 0).premultiply(l.matrix))
+          glow(l.lantern, m.back * 0.84, LANTERN, 0)
+        }
       }
-      if (b.info.helm !== null && type.fuel && !sinking) {
+      if (sails && type.fuel) {
         l.beam.angle = b.angle
         l.beam.r = 5 + type.length * 0.4
-        glow(l.beam, m.front * 0.8, 0)
+        glow(l.beam, m.front * 0.8, 0.3, 0)
       }
     }
     if ((b.info.helm === null && !sinking) || b.info.fuel <= 0 || l.far > 38) return
@@ -969,8 +1056,9 @@ export class Statki {
   #spot(id: number, n: number, ahead = 0): Omit<Miejscowka, 'crew'> | null {
     const b = world.statki.get(id)
     const l = this.#looks.get(id)
-    const seat = b && statekSeats(b.info.type)[n]
-    if (!b || !l || !seat || l.far > FAR) return null
+    if (!b || !l || l.far > FAR || !this.#yard.has(l.key)) return null
+    const seat = statekSeats(b.info.type)[n]
+    if (!seat) return null
     this.#at.set(seat.x + cos(seat.angle) * ahead, seat.y, seat.z + sin(seat.angle) * ahead).applyMatrix4(l.matrix)
     return {x: this.#at.x, y: this.#at.y, z: this.#at.z, yaw: PI / 2 - b.angle - seat.angle, sits: seat.sit}
   }
@@ -979,11 +1067,11 @@ export class Statki {
   spotOf(id: number, player: number): Miejscowka | null {
     const b = world.statki.get(id)
     const l = this.#looks.get(id)
-    if (!b || !l) return null
+    if (!b || !l || !this.#yard.has(l.key)) return null
     const seats = statekSeats(b.info.type).length
     // Miejsce sternika czeka na kapitana, choćby pasażer siedział sam
     const n = max(0, this.#crews.get(id)?.indexOf(player) ?? 0) + (b.info.helm === null && seats > 1 ? 1 : 0)
-    const hold = chwytOf(b.info.type, n)
+    const hold = chwytOf(b.info.type, b.info.color, n)
     const spot = this.#spot(id, n, hold.ahead)
     if (!spot) return null
     const hand = (at: Punkt | null, part: StatekPart | null): Punkt | null => {

@@ -319,6 +319,7 @@ export class Game {
     const session = this.sessions.get(id)
     if (!session) return
     const {player} = session
+    const from = chunkAt(player.x, player.y)
     leaveTrial(this, player)
     if (player.riding !== null) this.stepOff(player)
     if (player.auto !== null) leaveAuto(this, player)
@@ -331,7 +332,8 @@ export class Game {
     for (const key of session.chunks) this.#unwatch(key)
     this.sessions.delete(id)
     this.#me.delete(id)
-    this.out.chunk(chunkAt(player.x, player.y), 'bez-gracza', id)
+    // Zejście z pokładu mogło go przenieść do sąsiedniego kawałka mapy, a w starym zostałby duch
+    for (const key of new Set([from, chunkAt(player.x, player.y)])) this.out.chunk(key, 'bez-gracza', id)
   }
 
   isOnline(id: number): boolean {

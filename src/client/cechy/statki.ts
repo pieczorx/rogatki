@@ -360,7 +360,8 @@ class Statki implements Cecha {
       let loop = this.#engines.get(b.info.id)
       if (!loop) this.#engines.set(b.info.id, (loop = audio.loop(name, {volume: 0, x: b.x, y: b.y})))
       // Im większy statek, tym niżej mruczy
-      loop.set({volume: 0.14 + share * 0.2, rate: (0.62 + share * 0.5) / (0.8 + type.length * 0.05), x: b.x, y: b.y})
+      const loud = b.info.id === mine ? 0.22 + share * 0.26 : 0.14 + share * 0.2
+      loop.set({volume: loud, rate: (0.62 + share * 0.5) / (0.8 + type.length * 0.05), x: b.x, y: b.y})
     }
     const own = mine === null ? undefined : world.statki.get(mine)
     if (own && !this.#water) this.#water = audio.loop('woda', {volume: 0})
@@ -407,7 +408,10 @@ class Statki implements Cecha {
       if (!b) return
       const type = statekType(b.info.type)
       const [name, rate] = HORNS[type.group]
-      audio.at(name, e.x, e.y, {volume: rows(type) ? 0.6 : 0.9, rate: rate * (1.15 - Math.min(0.35, type.length * 0.025))})
+      audio.at(name, e.x, e.y, {
+        volume: rows(type) ? 0.6 : name === 'dzwon' ? 1.4 : 0.9,
+        rate: rate * (1.15 - Math.min(0.35, type.length * 0.025))
+      })
     } else if (e.t === 'salwa') this.#salvo(e)
     else if (e.t === 'tonie') {
       audio.at('gwizd-parowy', e.x, e.y, {volume: 0.9, rate: 0.42})

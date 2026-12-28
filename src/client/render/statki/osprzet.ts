@@ -331,6 +331,7 @@ export function polery(s: Shape, x: number, y: number, z: number, r = 0.018, tur
 
 /** Światła pozycyjne: zielone na prawej burcie, czerwone na lewej */
 export function pozycyjne(a: Lodz, x: number, y: number, z: number, r = 0.02): void {
+  a.lights.push({x, y: y + r, z, color: '#35ff7d'}, {x, y: y + r, z: -z, color: '#ff3b28'})
   a.s.as({neon: 1}, s => {
     s.box(x, y, z, r * 1.6, r * 1.4, r, '#2fd06a')
     s.box(x, y, -z, r * 1.6, r * 1.4, r, '#ff3b2e')

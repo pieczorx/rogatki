@@ -107,6 +107,8 @@ export class Lodz {
   readonly s = new Shape()
   readonly parts: StatekPart[] = []
   readonly seats: StatekSeat[] = []
+  /** Żarówki świateł pozycyjnych */
+  readonly lights: {x: number; y: number; z: number; color: string}[] = []
   readonly k: Kadlub
   readonly color: string
   /** Sama sylwetka, bez drobiazgów */

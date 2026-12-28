@@ -123,6 +123,7 @@ const RULES: Rules & Record<string, (a: Player, b: Player, pair: Pair) => unknow
   riding: () => null,
   auto: () => null,
   statek: () => null,
+  deck: () => undefined,
   wanted: () => null,
   seen: (a, b) => Math.max(a.seen, b.seen),
   closed: (a, b) => a.closed || b.closed,

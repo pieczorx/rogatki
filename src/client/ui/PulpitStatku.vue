@@ -734,6 +734,25 @@ svg {
   grid-template-columns: repeat(4, auto);
 }
 
+/* W poziomie nad zegarami nie ma już miejsca, więc podpowiedzi stają obok */
+.lezy .pulpit.statek {
+  grid-template-columns: minmax(0, auto) auto;
+  align-items: end;
+}
+
+.lezy .pulpit.statek > .teraz-mozna {
+  grid-area: 2 / 1;
+}
+
+.lezy .pulpit.statek > .nad {
+  grid-area: 1 / 1;
+  align-self: end;
+}
+
+.lezy .pulpit.statek > .blat {
+  grid-area: 1 / 2 / span 2;
+}
+
 .ciasno.panel .pulpit,
 .ciasno:has(.czat.otwarty) .pulpit {
   visibility: hidden;

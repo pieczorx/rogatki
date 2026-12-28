@@ -1,10 +1,11 @@
-import {Scene} from 'three'
+import {InstancedMesh, Scene} from 'three'
 import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest'
 import {Sternik} from '../src/client/cechy/sternik.ts'
 import {Actor} from '../src/client/render/chars/actor.ts'
 import {B, BONES} from '../src/client/render/chars/bones.ts'
 import type {Cast} from '../src/client/render/chars/cast.ts'
 import {pointOn} from '../src/client/render/chars/pose.ts'
+import type {Frame} from '../src/client/render/diorama.ts'
 import type {Puffs} from '../src/client/render/puffs.ts'
 import {statekModel, statekParts} from '../src/client/render/statki/index.ts'
 import {Statki as Flotylla} from '../src/client/render/statki.ts'
@@ -467,6 +468,59 @@ describe('długi rejs na ekranie', () => {
   })
 })
 
+/** Tyle z klatki, ile czytają statki */
+const frame = (x: number, y: number, high = true): Frame =>
+  ({dt: 0, now: 0, time: SUMMER, x, y, grow: 1, riding: null, stage: {high}}) as unknown as Frame
+
+describe('port pełen statków', () => {
+  it('najpierw są same sylwetki, potem pełne modele po jednym, a na słabym sprzęcie najwyżej osiem', () => {
+    world.reset(1)
+    ui.me = null
+    const big = STATEK_LIST.filter(t => !t.id.includes('proba') && t.length > 3).slice(0, 24)
+    const info = (type: StatekType, i: number): StatekInfo => ({
+      id: 100 + i,
+      type: type.id,
+      name: '',
+      color: type.colors[0]!,
+      owner: 1,
+      ownerName: '',
+      x: 50 + (i % 6) * 3,
+      y: 64 + i * 0.4,
+      angle: 0,
+      fuel: 1,
+      sail: 0,
+      helm: null
+    })
+    world.putStatki(big.map(info))
+    const sizes = new Set(big.map(t => statekModel(t.id, t.colors[0]!).vertices))
+    const scene = new Scene()
+    const boats = new Flotylla(scene, {add: () => undefined} as unknown as Puffs)
+    const drawn = (): string[] => scene.children.flatMap(o => (o instanceof InstancedMesh && o.visible && o.count > 0 ? [o.uuid] : []))
+    const full = (): number =>
+      scene.children.filter(
+        o => o instanceof InstancedMesh && drawn().includes(o.uuid) && sizes.has(o.geometry.getAttribute('position').count)
+      ).length
+    let now = 1000
+    vi.spyOn(performance, 'now').mockImplementation(() => now)
+    boats.update(frame(50, 50, false))
+    expect(full()).toBe(0)
+    for (let i = 0; i < 80; i++) {
+      now += 100
+      const before = full()
+      boats.update(frame(50, 50, false))
+      expect(full() - before).toBeLessThanOrEqual(1)
+    }
+    expect(full()).toBe(8)
+    // Krok w tę i z powrotem nikomu nie zabiera modelu
+    const calm = drawn()
+    for (let i = 0; i < 20; i++) {
+      boats.update(frame(50 + (i % 2), 50, false))
+      expect(drawn()).toEqual(calm)
+    }
+    vi.restoreAllMocks()
+  })
+})
+
 describe('ręce na pokładzie', () => {
   /** Dłonie postaci po narysowaniu i miejsca, których miały się trzymać */
   function grip(type: string, body: BodyId, phase: number, pull: number): {far: number[]; how: string} {
@@ -493,7 +547,7 @@ describe('ręce na pokładzie', () => {
     const boats = new Flotylla(new Scene(), {add: () => undefined, burst: () => undefined} as unknown as Puffs)
     boats.mine = 5
     Object.assign(boats.oar, {phase, pull})
-    boats.tick(0)
+    for (let i = 0; i < 3; i++) boats.update(frame(50.5, 50.5))
     const at = boats.spotOf(5, 7)!
     const actor = new Actor(look, 7)
     actor.yaw = at.yaw
@@ -727,9 +781,18 @@ describe('rozłączenie na morzu', () => {
     // Środek wody, daleko od brzegu na długość trapu
     s.g.world.moveStatek(boat, s.lake.x + 0.5, s.lake.y + 0.5)
     for (const q of [s.p, friend]) s.g.game.carry(q, boat.x, boat.y)
+    s.g.sent.length = 0
     s.g.game.leave(s.p.id)
     expect(boat.helm).toBe(null)
     expect(friend.statek).toBe(boat.id)
+    // Kto wyszedł, ten znika u wszystkich, także w kawałku mapy, z którego przeniosło go zejście
+    for (const to of new Set(s.g.sent.map(e => e.to)))
+      expect(
+        s.g.sent.findLast(
+          ({to: at, event: [name, about]}) =>
+            at === to && ((name === 'gracze' && about.some(q => q.id === s.p.id)) || (name === 'bez-gracza' && about === s.p.id))
+        )?.event[0] ?? 'bez-gracza'
+      ).toBe('bez-gracza')
     s.g.run(5)
     expect(friend.statek).toBe(boat.id)
     expect(distance(friend.x, friend.y, boat.x, boat.y)).toBeLessThan(1)
@@ -741,6 +804,21 @@ describe('rozłączenie na morzu', () => {
     s.g.do(friend, {t: 'wysiadz-statek'})
     expect(s.g.game.canStand(friend.x, friend.y)).toBe(true)
     expect(crewOn(s.g.game, boat)).toHaveLength(0)
+  })
+
+  it('w biegu wyskakuje pasażer, ale nie sternik', () => {
+    const s = start()
+    const boat = buy(s, 'proba-prom')
+    const friend = s.g.join('kumpel')
+    s.p.friends.push(friend.id)
+    board(s.g, s.p, boat)
+    board(s.g, friend, boat)
+    boat.v = 3
+    expect(s.g.refusal(s.p, {t: 'wysiadz-statek'})).toBe('Najpierw zwolnij')
+    s.g.do(friend, {t: 'wysiadz-statek'})
+    expect(friend.statek).toBe(null)
+    expect(boat.helm).toBe(s.p.id)
+    expect(farFromHull(statekType(boat.type), boat, friend.x, friend.y)).toBeLessThan(3)
   })
 
   it('po restarcie serwera załoga wraca na swój pokład, a obcy już nie', () => {
