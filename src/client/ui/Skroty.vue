@@ -10,6 +10,7 @@ import {uklad} from './uklad.ts'
 const menu = ref(false)
 const lista = computed(() => skroty().filter(s => (uklad.ciasno ? s.zawsze : !s.tylkoTelefon)))
 const reszta = computed(() => skroty().filter(s => !s.zawsze))
+const nowe = computed(() => reszta.value.reduce((ile, s) => ile + (s.licznik?.() ?? 0), 0))
 
 function wybierz(s: Skrot): void {
   menu.value = false
@@ -31,16 +32,19 @@ watch([() => ui.panel, () => ui.tool, () => ui.drive, () => ui.chatOpen], () => 
       @click="wybierz(s)"
     >
       <Bryla :znak="s.bryla" :wys="uklad.ciasno ? 34 : 36" />
+      <b v-if="s.licznik?.()" class="licznik liczba">{{ s.licznik() }}</b>
     </button>
     <template v-if="uklad.ciasno">
       <button type="button" class="kafel szklo" aria-label="Menu" :aria-expanded="menu" @click="menu = !menu">
         <Ikona :znak="menu ? 'zamknij' : 'menu'" />
+        <b v-if="!menu && nowe" class="licznik liczba">{{ nowe }}</b>
       </button>
       <template v-if="menu">
         <button type="button" class="obok" tabindex="-1" aria-label="Zamknij menu" @click="menu = false" />
         <nav class="menu szklo" aria-label="Menu" data-nawigacja>
           <button v-for="s in reszta" :key="s.id" type="button" @click="wybierz(s)">
             <Bryla :znak="s.bryla" :wys="46" /> {{ s.nazwa }}
+            <b v-if="s.licznik?.()" class="licznik liczba">{{ s.licznik() }}</b>
           </button>
         </nav>
       </template>
@@ -56,8 +60,34 @@ watch([() => ui.panel, () => ui.tool, () => ui.drive, () => ui.chatOpen], () => 
   gap: 6px;
 }
 
+.licznik {
+  position: absolute;
+  top: -5px;
+  right: -4px;
+  min-width: 22px;
+  padding: 4px 5px 3px;
+  border-radius: 6px;
+  corner-shape: bevel;
+  background: var(--czerwien);
+  color: #fff;
+  font: 780 16px/1 var(--napis);
+  animation: licznik 0.5s var(--sprezyna);
+}
+
+@keyframes licznik {
+  from {
+    scale: 0;
+  }
+}
+
+.menu .licznik {
+  top: 3px;
+  right: 12px;
+}
+
 .kafel {
   --faza: 9px;
+  position: relative;
   display: grid;
   place-items: center;
   flex: 1 0 52px;
@@ -143,6 +173,7 @@ watch([() => ui.panel, () => ui.tool, () => ui.drive, () => ui.chatOpen], () => 
 }
 
 .menu button {
+  position: relative;
   display: grid;
   justify-items: center;
   gap: 4px;

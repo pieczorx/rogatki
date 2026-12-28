@@ -439,6 +439,11 @@ const WHAT: Record<Trait, string> = {
 }
 export const traitName = (trait: Trait): string => WHAT[trait]
 
+/** Paliwo na drogę: używa się go przy aucie, a nie z ręki */
+export const FUELS: ReadonlySet<string> = new Set(['kanister', 'powerbank', 'butla'])
+/** Czy da się tego użyć od razu, w dowolnym miejscu */
+export const usable = (i: ItemType): boolean => i.once === true && !FUELS.has(i.id)
+
 /** Co daje rzecz, jednym krótkim zdaniem; null, gdy służy tylko do noszenia */
 export function whatFor(i: ItemType): string | null {
   if (i.what) return i.what
@@ -446,6 +451,6 @@ export function whatFor(i: ItemType): string | null {
     const {trait, s} = i.buff
     return `${WHAT[trait]} przez ${s < 60 ? `${s} s` : s % 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s / 60} min`}`
   }
-  if (i.show) return 'Krąży nad głową, żeby każdy widział'
+  if (i.show) return 'Krąży dookoła głowy, żeby każdy widział'
   return i.once ? 'Dla wszystkich w okolicy' : null
 }

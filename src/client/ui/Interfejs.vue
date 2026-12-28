@@ -5,6 +5,7 @@ import Bryla from './Bryla.vue'
 import Cel from './Cel.vue'
 import Celownik from './Celownik.vue'
 import Czat from './Czat.vue'
+import Dopalacze from './Dopalacze.vue'
 import Dymki from './Dymki.vue'
 import Ikona from './Ikona.vue'
 import Mapka from './Mapka.vue'
@@ -106,6 +107,7 @@ const odswiez = (): void => location.reload()
 
     <div class="ja">
       <Stan />
+      <Dopalacze />
       <Cel />
       <Zadania />
       <!-- Cel ma na telefonie różną wysokość, więc komunikaty idą zaraz pod nim -->

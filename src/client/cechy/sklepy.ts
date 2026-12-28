@@ -1,4 +1,224 @@
+import {type BufferGeometry, Mesh} from 'three'
+import {watch} from 'vue'
+import {buildingType} from '../../shared/catalog/buildings.ts'
+import {ITEMS, perkOf, SHELVES} from '../../shared/catalog/rzeczy.ts'
+import {clamp} from '../../shared/geo.ts'
+import {loadOf, STORE, TRADERS} from '../../shared/handel.ts'
+import type {Action, BuildingInfo, Delivery, Effect} from '../../shared/protocol.ts'
+import type {NowyDzwiek} from '../audio/nowe.ts'
+import {audio, type SoundName} from '../audio/audio.ts'
+import {WORLD} from '../render/kit.ts'
+import {lamps} from '../render/lamps.ts'
+import {hasShape, itemShape, parcelShape} from '../render/models/rzeczy.ts'
+import {act, acted, openPanel, phone, type Prompt, ui} from '../state.ts'
+import {world} from '../world.ts'
 import type {NowaCecha} from './cecha.ts'
 
+/** Tak blisko drzwi pojawia się zaproszenie do środka */
+const DOOR = 2.4
+const PARCEL_REACH = 3.6
+const TINTS = ['#e2453c', '#ffc83d', '#45a772', '#3f9fc7', '#ef8f9f', '#8c4fc0'] as const
+const BUBBLES = ['#d8f3ff', '#f0dcff', '#dcffe9', '#fff1d6'] as const
+
+const SOUNDS: Partial<Record<Action['t'], SoundName | NowyDzwiek>> = {
+  kup: 'kasa',
+  'kup-towar': 'kasa',
+  'sprzedaj-towar': 'kasa',
+  zamow: 'zakup',
+  'do-skladu': 'zbierz',
+  odbierz: 'prezent'
+}
+
+export const isShop = (type: string): boolean => (SHELVES[type]?.length ?? 0) > 0 || Object.hasOwn(TRADERS, type)
+
+/** Odległość od najbliższej ściany, bo do galerii handlowej wchodzi się z każdej strony */
+function farFrom(b: BuildingInfo, x: number, y: number): number {
+  const {size} = buildingType(b.type)
+  return Math.hypot(clamp(x, b.x, b.x + size) - x, clamp(y, b.y, b.y + size) - y)
+}
+
 /** Sklepy, targi i paczki pod drzwiami */
-export const sklepy: NowaCecha = () => ({})
+export const sklepy: NowaCecha = ({scene, view, self}) => {
+  const {puffs, floats} = view
+  /** Jedna geometria na rodzaj rzeczy, choćby chwaliło się nią pół miasta */
+  const shapes = new Map<string, BufferGeometry>()
+  const shapeOf = (id: string): BufferGeometry => {
+    let g = shapes.get(id)
+    if (!g) shapes.set(id, (g = (id === 'paczka' ? parcelShape() : itemShape(id)).build()))
+    return g
+  }
+  const flaunted = new Map<number, {mesh: Mesh; item: string}>()
+  const parcels = new Map<number, Mesh>()
+  const place = (mesh: Mesh, x: number, y: number, h: number, turn: number, size: number): void => {
+    mesh.position.set(x, h, y)
+    mesh.rotation.y = turn
+    mesh.scale.setScalar(size)
+  }
+  const added = (id: string): Mesh => {
+    const mesh = new Mesh(shapeOf(id), WORLD)
+    mesh.castShadow = true
+    scene.add(mesh)
+    return mesh
+  }
+
+  /** Dokąd patrzy postać: tam świeci latarka */
+  const last = {x: 0, y: 0, angle: Math.PI / 2}
+  const waiting = (): Delivery[] => phone.state?.deliveries.filter(d => d.state === 'czeka') ?? []
+
+  watch(
+    () => ui.panel?.kind === 'kram' && ui.panel.id,
+    id => {
+      if (id !== false) audio.play('dzwonek-sklepu')
+    }
+  )
+  acted(a => {
+    const name = SOUNDS[a.t]
+    if (name) audio.play(name)
+  })
+
+  function flaunt(t: number): void {
+    for (const [id, f] of flaunted) {
+      if (world.players.get(id)?.info.show === f.item) continue
+      scene.remove(f.mesh)
+      flaunted.delete(id)
+    }
+    const me = ui.me?.id
+    for (const [id, w] of world.players) {
+      const item = w.info.show
+      if (!item || !hasShape(item)) continue
+      let f = flaunted.get(id)
+      if (!f) flaunted.set(id, (f = {mesh: added(item), item}))
+      // W pociągu, w aucie i z własnych oczu krążąca korona tylko by przeszkadzała
+      f.mesh.visible = w.info.riding === null && !(id === me && (view.people.inside > 0.5 || ui.me?.auto !== null))
+      const a = t * 1.1 + id
+      place(
+        f.mesh,
+        w.x + Math.cos(a) * 0.5,
+        w.y + Math.sin(a) * 0.5,
+        world.ground(w.x, w.y) + 0.62 + Math.sin(t * 2.3 + id) * 0.06,
+        -a * 1.6,
+        0.62
+      )
+    }
+  }
+
+  function doorsteps(t: number): void {
+    const list = waiting()
+    for (const [id, mesh] of parcels) {
+      if (list.some(d => d.id === id)) continue
+      scene.remove(mesh)
+      parcels.delete(id)
+    }
+    for (const d of list) {
+      let mesh = parcels.get(d.id)
+      if (!mesh) parcels.set(d.id, (mesh = added('paczka')))
+      // Z bliska podskakuje, jakby sama chciała się otworzyć
+      const near = Math.max(0, 1 - Math.hypot(d.x - self.x, d.y - self.y) / 4)
+      place(mesh, d.x, d.y, world.ground(d.x, d.y) + Math.abs(Math.sin(t * 5)) * 0.1 * near, d.id * 0.7, 1 + near * 0.1)
+    }
+  }
+
+  function torch(turned: number): void {
+    const dx = self.x - last.x
+    const dy = self.y - last.y
+    if (Math.hypot(dx, dy) > 0.02) Object.assign(last, {x: self.x, y: self.y, angle: Math.atan2(dy, dx)})
+    const power = perkOf(ui.me?.items ?? {}, 'swiatlo')
+    if (!power || ui.me?.riding != null || ui.me?.auto != null) return
+    const angle = ui.eyes ? -turned - Math.PI / 2 : last.angle
+    lamps.flash({x: self.x, z: self.y, r: 6 + power * 4, color: '#fff2cf', power: 1.2 + power * 0.5, angle, cone: 0.55})
+  }
+
+  function used(e: Extract<Effect, {t: 'uzyto'}>): void {
+    const h = world.ground(e.x, e.y)
+    const {id} = ITEMS.get(e.item) ?? {id: ''}
+    if (id === 'konfetti') {
+      puffs.burst(e.x, h + 1, e.y, 46, 2.4, TINTS, {size: 0.09, grow: 1, vy: 4.8, fall: 5, life: 2})
+      audio.at('oklaski', e.x, e.y, {volume: 0.7})
+    } else if (id === 'banki') {
+      puffs.burst(e.x, h + 0.7, e.y, 26, 0.7, BUBBLES, {size: 0.16, grow: 1.3, vy: 0.7, life: 3.4})
+    } else if (id === 'fajerwerk') {
+      for (let i = 0; i < 9; i++)
+        setTimeout(() => puffs.add(e.x, h + 0.6 + i * 0.5, e.y, {color: '#ffd98a', size: 0.12, grow: 1.6, vy: 0.2, life: 0.5}), i * 45)
+      setTimeout(() => {
+        audio.at('fajerwerk', e.x, e.y)
+        for (const tone of [TINTS.slice(0, 2), TINTS.slice(2, 4), TINTS.slice(4)])
+          puffs.burst(e.x, h + 5.2, e.y, 26, 4.4, tone, {size: 0.13, grow: 0.8, vy: 2.6, fall: 4, life: 1.5})
+      }, 440)
+    } else if (id === 'gasnica') {
+      puffs.burst(e.x, h + 0.4, e.y, 40, 4.2, ['#ffffff', '#eef4f8'], {size: 0.34, grow: 2.6, vy: 0.9, life: 1.5})
+      audio.at('sniezka', e.x, e.y)
+    } else {
+      puffs.burst(e.x, h + 0.9, e.y, 9, 0.7, ['#fff3b0', '#ffc83d'], {size: 0.07, grow: 1, vy: 1.6, life: 0.8})
+      if (e.player === ui.me?.id) audio.play('zbierz')
+    }
+  }
+
+  return {
+    offers() {
+      const {me} = ui
+      if (!me || ui.tool || me.riding !== null || me.auto !== null) return []
+      const out: Prompt[] = []
+      const {x, y} = self
+      for (const d of waiting()) {
+        if (Math.hypot(d.x - x, d.y - y) > PARCEL_REACH) continue
+        out.push({id: `paczka${d.id}`, icon: 'prezent', text: 'Odbierz paczkę', run: () => void act({t: 'odbierz', id: d.id})})
+        break
+      }
+      let shop: BuildingInfo | null = null
+      let store: BuildingInfo | null = null
+      let near = DOOR
+      let close = DOOR
+      const loaded = loadOf(me.bag) > 0
+      for (const b of world.buildings.values()) {
+        const sells = isShop(b.type)
+        const keeps = loaded && (b.type === STORE || b.owner === me.id)
+        if (!sells && !keeps) continue
+        const far = farFrom(b, x, y)
+        if (sells && far < near) [shop, near] = [b, far]
+        if (keeps && far < close) [store, close] = [b, far]
+      }
+      if (shop) {
+        const {id, type} = shop
+        const text = Object.hasOwn(TRADERS, type) ? 'Wejdź na targ' : 'Wejdź do sklepu'
+        out.push({id: `kram${id}`, icon: 'sklep', text, run: () => openPanel({kind: 'kram', id})})
+      }
+      if (store) {
+        const {id} = store
+        out.push({id: 'kram-sklad', icon: 'zbierz', text: 'Odłóż towar do składu', run: () => void act({t: 'do-skladu', id})})
+      }
+      return out
+    },
+
+    update(f) {
+      const t = f.now / 1000
+      flaunt(t)
+      doorsteps(t)
+      torch(f.stage.turned)
+    },
+
+    effect(e) {
+      if (e.t === 'uzyto') used(e)
+      if (e.t !== 'kurier') return
+      const h = world.ground(e.x, e.y)
+      audio.at('pukanie', e.x, e.y)
+      floats.add(e.x, h + 1.3, e.y, 'PUK, PUK!', 'krzyk', {life: 1.6, rise: 0.4})
+      puffs.burst(e.x, h + 0.2, e.y, 12, 0.9, ['#d9c9a8', '#efe5cf'], {size: 0.16, vy: 0.8, life: 0.7})
+    },
+
+    /** Kliknięcie w paczkę albo w drzwi sklepu, przy którym się stoi, działa jak podpowiedź */
+    select(at) {
+      const d = waiting().find(p => Math.hypot(p.x - at.x, p.y - at.y) < 0.6)
+      if (d && Math.hypot(d.x - self.x, d.y - self.y) <= PARCEL_REACH) {
+        void act({t: 'odbierz', id: d.id})
+        return true
+      }
+      if (ui.me?.riding != null || ui.me?.auto != null) return false
+      for (const b of world.buildings.values()) {
+        if (!isShop(b.type) || farFrom(b, at.x, at.y) > 0 || farFrom(b, self.x, self.y) > DOOR) continue
+        openPanel({kind: 'kram', id: b.id})
+        return true
+      }
+      return false
+    }
+  }
+}

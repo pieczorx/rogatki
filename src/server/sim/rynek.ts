@@ -2,7 +2,19 @@ import type {BiomeId} from '../../shared/biomy.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import type {RegionGoods} from '../../shared/catalog/types.ts'
 import {distance, tileKey} from '../../shared/geo.ts'
-import {appetite, demand, DEPOT_ROOM, FAR_AWAY, farFrom, homeOf, HUNGER_MS, nearestLands, POOR, STORE, tradePrice} from '../../shared/handel.ts'
+import {
+  appetite,
+  demand,
+  DEPOT_ROOM,
+  FAR_AWAY,
+  farFrom,
+  homeOf,
+  HUNGER_MS,
+  nearestLands,
+  POOR,
+  STORE,
+  tradePrice
+} from '../../shared/handel.ts'
 import type {Game} from '../game.ts'
 import type {Building, Player, Station} from '../types.ts'
 

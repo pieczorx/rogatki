@@ -139,7 +139,7 @@ export class Scena {
   readonly #lights: Mesh[] = []
   readonly #clouds: {mesh: Object3D; speed: number}[] = []
   readonly #trains = new Map<string, Group>()
-  readonly #crew = [0, 1].map(i => ({actor: new Actor(randomLook(), 50 + i), doing: {x: 0, y: 0, z: 0, speed: 0} as Doing}))
+  readonly #crew = [0, 1].map(i => ({actor: new Actor(randomLook(true), 50 + i), doing: {x: 0, y: 0, z: 0, speed: 0} as Doing}))
   #run = 0
   #pokes = 0
   #train: {group: Group; long: number; speed: number; cars: Consist} | null = null

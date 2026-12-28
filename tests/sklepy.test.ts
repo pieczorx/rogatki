@@ -85,7 +85,8 @@ describe('sklep', () => {
     g.do(ala, {t: 'kup', shop: shop.id, item: 'kawa', count: 1})
     expect(ola.money).toBe(12)
     g.run(10)
-    const said = (): string[] => g.sent.filter(s => s.to === `gracz:${ola.id}` && s.event[0] === 'dymek').map(s => JSON.stringify(s.event[1]))
+    const said = (): string[] =>
+      g.sent.filter(s => s.to === `gracz:${ola.id}` && s.event[0] === 'dymek').map(s => JSON.stringify(s.event[1]))
     expect(said().filter(t => t.includes('Prowizja'))).toHaveLength(0)
     g.game.join('ola', {name: 'ola', look: null})
     g.run(2)

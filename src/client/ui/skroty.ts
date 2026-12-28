@@ -15,6 +15,8 @@ export interface Skrot {
   panel?: Panel['kind']
   run?: () => void
   wcisniety?: () => boolean
+  /** Czerwony znaczek z liczbą, na przykład nieprzeczytanych wiadomości */
+  licznik?: () => number
   /** Na telefonie stoi na wierzchu, a nie w menu */
   zawsze?: boolean
   /** Na komputerze jest już gdzie indziej, więc widać go tylko w menu telefonu */

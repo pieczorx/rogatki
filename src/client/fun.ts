@@ -1,5 +1,6 @@
 import {Vector3} from 'three'
 import {ANIMAL_STAMPS, couldLive, isAnimal, PHOTO_RANGE, type PhotoScene, type StampId, STAMPS, stampsHere} from '../shared/album.ts'
+import {traitOf} from '../shared/catalog/rzeczy.ts'
 import {GEAR_PRICE, GIFT_REACH, REACH, SHOP_RANGE, SLOW, SLOW_MS, THROW_MS, THROW_RANGE} from '../shared/balance.ts'
 import {type GearId, GEARS, type GestureId} from '../shared/characters.ts'
 import {yearAt} from '../shared/climate.ts'
@@ -95,8 +96,10 @@ export class Fun {
 
   /** Mnożnik prędkości chodzenia: hulajnoga przyspiesza, pomidor w twarz zwalnia */
   get pace(): number {
-    const gear = ui.me?.gear
-    return (gear ? GEARS[gear].speed : 1) * (performance.now() < party.slowUntil ? SLOW : 1)
+    const {me} = ui
+    const gear = me?.gear
+    const fit = me ? traitOf(me.items, me.buffs, 'bieg', serverNow()) : 1
+    return (gear ? GEARS[gear].speed : 1) * (performance.now() < party.slowUntil ? SLOW : 1) * fit
   }
 
   update(f: Frame): void {

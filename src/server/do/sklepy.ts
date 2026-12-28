@@ -1,7 +1,7 @@
 import {zl} from '../../shared/balance.ts'
 import {autoType} from '../../shared/catalog/auta.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
-import {isWear, type ItemType, ITEMS, shelfOf} from '../../shared/catalog/rzeczy.ts'
+import {FUELS, isWear, type ItemType, ITEMS, shelfOf} from '../../shared/catalog/rzeczy.ts'
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import type {GearId} from '../../shared/characters.ts'
 import {chunkAt, clamp, distance} from '../../shared/geo.ts'
@@ -239,7 +239,7 @@ function use(g: Game, p: Player, id: string): void {
   }
   if (!item.once) refuse('To działa samo, wystarczy mieć')
   // Paliwo przelewa do baku moduł aut, który dostaje tę czynność pierwszy
-  if (id === 'kanister' || id === 'powerbank' || id === 'butla') refuse('Podejdź z tym do auta, które stanęło')
+  if (FUELS.has(id)) refuse('Podejdź z tym do auta, które stanęło')
   if (!g.ready(p, 'uzyj', 500)) return
   if (item.buff) {
     const {trait, k, s} = item.buff
