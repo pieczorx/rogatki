@@ -31,7 +31,7 @@ export type Przerwa =
   /** Jazda jako pasażer, zaraz po odjeździe */
   | 'podroz'
   | 'tankowanie'
-  /** Ludzie wsiadają do pociągu, który się prowadzi */
+  /** Pociąg, który się prowadzi, dojechał na stację i ludzie wsiadają */
   | 'postoj'
   /** Po wypadku, gdy postać wstaje już u siebie */
   | 'szpital'

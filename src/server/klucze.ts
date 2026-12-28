@@ -26,7 +26,7 @@ export const KLUCZE = {
   adsenseStrona: only(env('ADSENSE_SLOT_STRONA'), /^\d{6,16}$/),
   /** Przerwy na cały ekran: dopiero gdy Google wpuści konto do H5 Games Ads, bo bez tego narusza się zasady */
   adsensePrzerwy: env('ADSENSE_PRZERWY') === 'tak',
-  /** Reklamy próbne, bez pieniędzy i bez ryzyka, że ktoś kliknie własną */
+  /** Przerwy z reklamami próbnymi. Zwykłe jednostki takiego trybu nie mają, więc zawsze są prawdziwe. */
   adsenseProba: env('ADSENSE_PROBA') === 'tak',
   /** Hasło do panelu, w którym zatwierdza się banery */
   admin: env('ADMIN_KLUCZ')
@@ -40,7 +40,6 @@ export const WYDAWCA: Wydawca | null = KLUCZE.adsense
   ? {
       client: KLUCZE.adsense,
       strona: KLUCZE.adsenseStrona,
-      gra: KLUCZE.adsenseGra !== null || KLUCZE.adsensePrzerwy,
-      proba: KLUCZE.adsenseProba
+      gra: KLUCZE.adsenseGra !== null || KLUCZE.adsensePrzerwy
     }
   : null
