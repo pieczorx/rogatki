@@ -93,8 +93,8 @@ const billboard: Model = f => {
   const [w, h, low] = [1.8, 0.9, 0.86]
   s.box(0, 0, 0, 0.42, 0.05, 0.42, CONCRETE, {taper: 0.85})
   s.look({gloss: 0.25})
-  s.cylinder(0, 0.04, 0, 0.075, low + 0.3, STEEL, {r2: 0.06, sides: 10})
-  s.box(0, low + 0.06, -0.001, w * 0.8, 0.07, 0.1, shade(STEEL, 0.8), {bottom: true})
+  s.cylinder(0, 0.04, 0, 0.075, low - 0.08, STEEL, {r2: 0.06, sides: 10})
+  s.box(0, low - 0.1, 0, w * 0.8, 0.07, 0.1, shade(STEEL, 0.8), {bottom: true})
   s.look()
   s.box(0, low - 0.03, 0, w + 0.08, h + 0.08, 0.09, DARK, {bottom: true, top: shade(DARK, 1.3)})
   // Pomost dla kogoś, kto to wszystko przykleja
@@ -154,6 +154,7 @@ const sciana: Model = f => {
   face(f, 0, 0.0165, w - 0.01)
 }
 
+/** Bez żarówek: poświata przed ekranem zasłoniłaby grafikę, a świeci i tak cała tablica */
 const ekran: Model = f => {
   const {s} = f
   const w = 1.36
@@ -166,8 +167,7 @@ const ekran: Model = f => {
   s.look()
   for (let i = 0; i < 7; i++) s.box(-0.45 + i * 0.15, low + h * 0.25, -0.067, 0.09, h * 0.5, 0.006, '#10141a', {bottom: true})
   s.box(0, low + h + 0.09, 0, w * 0.3, 0.03, 0.08, '#1e232c')
-  f.bulb(0, low + h / 2, 0.1, 1.5)
-  face(f, low + 0.045 + h / 2, 0.0665, w, {neon: 0.5, paper: '#0d1117', ink: '#8fb7ff', font: 'led'})
+  face(f, low + 0.045 + h / 2, 0.0665, w, {neon: 0.36, paper: '#0d1117', ink: '#8fb7ff', font: 'led'})
 }
 
 const balon: Model = f => {
@@ -301,7 +301,6 @@ const gablota: Model = f => {
   s.bevel(0, low, 0, w + 0.075, h + 0.09, 0.1, DARK, {r: 0.025, bottom: true})
   s.box(0, low + h + 0.09, 0, w * 0.7, 0.02, 0.06, STEEL)
   s.look()
-  f.bulb(0, low + h / 2, 0.08, 0.95)
   face(f, low + 0.045 + h / 2, 0.0515, w, {neon: 0.32, back: true})
 }
 
@@ -355,17 +354,8 @@ const przyczepka: Model = f => {
     s.barrel(-0.12, 0.105, z, 0.05, 0.062, ZINC, {along: 'z', sides: 8})
     s.box(-0.12, 0.215, z, 0.27, 0.018, 0.075, DARK, {bottom: true})
   }
-  for (const x of [-0.42, 0.42])
-    for (const z of [-1, 1])
-      s.tube(
-        [
-          [x, 0.2, z * 0.18],
-          [x, low + 0.3, z * 0.02]
-        ],
-        0.012,
-        STEEL,
-        {sides: 4}
-      )
+  // Podpórki kończą się pod ramą, bo wyżej zasłaniałyby grafikę
+  for (const x of [-0.42, 0, 0.42]) s.box(x, 0.2, 0, 0.05, 0.06, 0.3, STEEL, {taperZ: 0.3})
   s.box(0, low, 0, w + 0.06, h + 0.06, 0.05, DARK, {bottom: true})
   for (const z of [-0.2, 0.2]) s.box(-0.54, 0.165, z, 0.012, 0.035, 0.06, '#d8402f')
   face(f, low + 0.03 + h / 2, 0.0265, w, {back: true})

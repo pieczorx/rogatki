@@ -47,7 +47,7 @@ onBeforeUnmount(() => stop.forEach(s => s()))
 
 const cena = kwotaTekstem(CENY.baner[mojaWaluta()], mojaWaluta(), locale())
 const szer = computed(() => (uklad.lezy ? 330 : 400))
-const wys = computed(() => (uklad.lezy ? 150 : uklad.ciasno ? 186 : 268))
+const wys = computed(() => (uklad.lezy ? 150 : uklad.ciasno ? 168 : 268))
 const zajety = ref(false)
 async function zrob(co: () => Promise<unknown>): Promise<void> {
   if (zajety.value) return
@@ -65,6 +65,9 @@ async function zrob(co: () => Promise<unknown>): Promise<void> {
 
 const typ = ref(props.type ?? 'baner-billboard')
 const plik = useTemplateRef('plik')
+const polka = useTemplateRef('polka')
+/** Wybrany nośnik ma być widać na półce, a nie dopiero po przewinięciu */
+watch(polka, p => p?.querySelector('[aria-pressed=true]')?.scrollIntoView({block: 'nearest', inline: 'center'}))
 /** Wgrany obrazek, pomniejszony tylko raz, żeby przesuwanie nie szarpało */
 const zrodlo = shallowRef<HTMLCanvasElement | null>(null)
 const kadr = document.createElement('canvas')
@@ -241,7 +244,7 @@ const tytul = computed(() => {
 </script>
 
 <template>
-  <Arkusz :tytul="tytul">
+  <Arkusz :tytul="tytul" :class="{kadruje: tryb === 'kadr'}">
     <template v-if="tryb === 'kadr'">
       <section class="scena niebo" @dragover.prevent @drop.prevent="wez($event.dataTransfer?.files[0])">
         <PodgladBanera
@@ -279,7 +282,7 @@ const tytul = computed(() => {
       <section v-if="baner?.ozdoba == null" class="sekcja">
         <h3>{{ nazwa(typ) }}</h3>
         <p class="zart">{{ tr(NOSNIKI.get(typ)!.joke) }}</p>
-        <ul class="nosniki" :aria-label="tr('Na czym ma wisieć')">
+        <ul ref="polka" class="nosniki" :aria-label="tr('Na czym ma wisieć')">
           <li v-for="t in TABLICE" :key="t.id">
             <button type="button" :aria-pressed="typ === t.id" :aria-label="tr(t.name)" :title="tr(t.name)" @click="typ = t.id">
               <Obraz :klucz="`baner ${t.id}`" :ksztalt="() => ozdobaModel(t.id).shape" widok="skos" :szer="92" :wys="78" />
@@ -498,6 +501,20 @@ footer .cicho {
 }
 
 .ciasno .scena {
-  padding: 8px 16px 2px;
+  padding: 6px 16px 0;
+}
+
+/* Na telefonie nośniki mają być widoczne od razu, a ich nazwę mówi obrazek */
+.ciasno .plik {
+  padding: 10px 0 8px;
+}
+
+.ciasno .plik + .sekcja {
+  padding: 0;
+  border: 0;
+}
+
+.ciasno .plik + .sekcja > :is(h3, .zart) {
+  display: none;
 }
 </style>

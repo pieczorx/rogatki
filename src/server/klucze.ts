@@ -1,3 +1,5 @@
+import {SELLER} from '../strona/tresc/prawne/kto.ts'
+
 /**
  * Klucze do cudzych usług, tylko z otoczenia serwera (plik .env obok compose.yml). Bez klucza dana rzecz znika z gry,
  * a reszta działa dalej. Nigdy nie trafiają do przeglądarki ani do dziennika.
@@ -10,8 +12,13 @@ const ADMIN_SHORTEST = 12
 if (admin && admin.length < ADMIN_SHORTEST)
   console.warn(`ADMIN_KLUCZ jest za krótki (najmniej ${ADMIN_SHORTEST} znaków), więc panel /admin nie działa`)
 
+const stripe = env('STRIPE_SECRET_KEY')
+/** Bez sprzedawcy w regulaminie wolno tylko próbować */
+const nameless = !!stripe && !SELLER && !/^[rs]k_test_/.test(stripe)
+if (nameless) console.warn('Kasa nie działa: brakuje sprzedawcy (SELLER) w src/strona/tresc/prawne/kto.ts')
+
 export const KLUCZE = {
-  stripe: env('STRIPE_SECRET_KEY'),
+  stripe: nameless ? null : stripe,
   stripeWebhook: env('STRIPE_WEBHOOK_SECRET'),
   /** Inny adres niż prawdziwy tylko w testach, z udawanym Stripe */
   stripeApi: env('STRIPE_API') ?? 'https://api.stripe.com',

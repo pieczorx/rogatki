@@ -24,7 +24,7 @@ const FOLDER = vi.hoisted(() => {
 })
 
 import {api} from '../src/server/api/index.ts'
-import {type Baner, banersOf, diary, moveBaners, REPORT_LEVEL, REPORTS, STRIKES, tidy} from '../src/server/banery.ts'
+import {type Baner, banersOf, diary, REPORT_LEVEL, REPORTS, STRIKES, tidy} from '../src/server/banery.ts'
 import {giveOzdoby} from '../src/server/do/ozdoby.ts'
 import {KLUCZE} from '../src/server/klucze.ts'
 import {Store} from '../src/server/store.ts'
@@ -380,8 +380,6 @@ describe('banery', () => {
       (await fetch(`${base}/api/banery/zglos`, {method: 'POST', headers: from.auth, body: JSON.stringify({ozdoba, why})})).status
     expect(await report(player())).toBe(409)
     await decide(b, {co: 'tak'})
-    // `checked` pilnuje tylko grafik, na które ktoś już zerknął po zgłoszeniu
-    delete b.checked
     expect(await report(k)).toBe(409)
     expect(await report(player(), 'bo tak')).toBe(400)
     const first = player()
@@ -451,18 +449,17 @@ describe('banery', () => {
     expect(g.world.banery.size).toBe(1)
   })
 
-  it('przeżywają zapis, nowy świat i połączenie postaci', async () => {
+  it('przeżywają zapis i nowy świat', async () => {
     const folder = mkdtempSync(join(tmpdir(), 'rogatki-swiat-'))
     const store = new Store(join(folder, 'swiat.db'))
     g = new TestGame(store)
     const k = player()
     const b = await draft(k)
     buy(b)
-    moveBaners(g.game, k.p.id, 777)
     g.world.save()
-    expect(new TestGame(store).world.banery.get(b.id)).toMatchObject({player: 777, bought: b.bought})
+    expect(new TestGame(store).world.banery.get(b.id)).toMatchObject({player: k.p.id, bought: b.bought})
     store.startOver([], 99)
-    expect(new TestGame(store).world.banery.get(b.id)).toMatchObject({player: 777})
+    expect(new TestGame(store).world.banery.get(b.id)).toMatchObject({player: k.p.id})
     store.close()
     rmSync(folder, {recursive: true, force: true})
   })

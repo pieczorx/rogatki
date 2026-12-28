@@ -13,6 +13,7 @@ Mamy jedno ciasteczko. Pamięta język i nie zna nikogo z branży reklamowej.
 | `rogatki-klucz`    | Wpis w pamięci. Losowy klucz do twojej postaci; gra wysyła go przy wejściu.                      | do wyczyszczenia przeglądarki |
 | `rogatki-profil`   | Wpis w pamięci. Imię, wygląd i kraj postaci, głośność, jakość obrazu i to, czy ma lecieć krew.   | do wyczyszczenia przeglądarki |
 | `rogatki-album`    | Wpis w pamięci. Zdjęcia zrobione w grze. Nie opuszczają przeglądarki.                            | do wyczyszczenia przeglądarki |
+| `rogatki-waluta`   | Wpis w pamięci. W jakiej walucie pokazać ceny w kasie.                                           | do wyczyszczenia przeglądarki |
 | `rogatki-pad`      | Wpis w pamięci. Czy pad ma wibrować.                                                             | do wyczyszczenia przeglądarki |
 | `rogatki-krainy-…` | Wpis w pamięci. Krainy i cuda natury, które już znasz, żeby gra nie witała cię w nich drugi raz. | do wyczyszczenia przeglądarki |
 | `rogatki-stacje-…` | Wpis w pamięci. Stacje, obok których już przechodziła twoja postać.                              | do wyczyszczenia przeglądarki |

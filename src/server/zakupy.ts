@@ -74,15 +74,6 @@ export function findPurchase(g: Game, fits: (z: Zakup) => boolean): Zakup | unde
 export const owns = (g: Game, player: number, product: Produkt, ref?: string): boolean =>
   !!findPurchase(g, z => z.player === player && z.product === product && z.ref === ref && z.status === 'zaplacone')
 
-/** Zakupy idą za graczem, gdy dwie postacie łączą się w jedną */
-export function movePurchases(g: Game, from: number, to: number): void {
-  for (const z of g.world.zakupy.values()) {
-    if (z.player !== from) continue
-    z.player = to
-    save(g, z)
-  }
-}
-
 /** Pieniądze doszły. Drugi raz ta sama wiadomość nic nie robi, a drugi raz zapłacona ta sama rzecz wraca do gracza. */
 export function paid(g: Game, z: Zakup, intent: string | null): void {
   if (z.status !== 'czeka') return

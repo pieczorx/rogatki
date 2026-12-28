@@ -80,9 +80,21 @@ Kasa mówi, że nie odpowiada? Powód zapisuje dziennik: `docker logs --tail 50 
 
 ## 6. Na poważnie
 
-Najpierw uzupełnij dane sprzedawcy w `src/strona/tresc/prawne/kto.ts`, bo bez nich w regulaminie zieje dziura, a sprzedaż bez podania, kto sprzedaje, jest niezgodna z prawem. Zapytaj też księgowego, jak rozliczyć te wpłaty (sprzedaż usług cyfrowych do innych krajów Unii ma własne zasady VAT).
+Najpierw wpisz w `src/strona/tresc/prawne/kto.ts`, w miejscu `SELLER`, kto sprzedaje: imię i nazwisko albo firmę, adres i e-mail, a przy firmie także NIP, po polsku i po angielsku. Pokaże się to w regulaminie na stronie i w publicznym repozytorium. Bez tego gra nie przyjmie prawdziwych kluczy, bo sprzedaż bez podania sprzedawcy jest niezgodna z prawem. Potem wdróż grę jeszcze raz. Zapytaj też księgowego, jak rozliczyć te wpłaty (sprzedaż usług cyfrowych do innych krajów Unii ma własne zasady VAT).
 
-Potem wyłącz w Stripe tryb próbny, powtórz punkty 2 i 3, bo prawdziwe klucze są inne, i podmień dwa wiersze w `.env`. **Nie zostawiaj na serwerze kluczy próbnych**: każdy kupi wtedy wszystko za darmo kartą 4242.
+Na koniec wyłącz w Stripe tryb próbny, powtórz punkty 2 i 3, bo prawdziwe klucze są inne, i podmień dwa wiersze w `.env`. **Nie zostawiaj na serwerze kluczy próbnych**: każdy kupi wtedy wszystko za darmo kartą 4242.
+
+## Zatwierdzanie banerów
+
+Panel `https://rogatki.apkeo.pl/admin` działa też na telefonie i pamięta cię przez 12 godzin. Nikt cię nie powiadomi o nowym banerze, więc zaglądaj tam raz dziennie.
+
+- **Zatwierdź**: od tej chwili baner widzą wszyscy.
+- **Odrzuć i oddaj pieniądze**: gracz widzi powód, a pieniądze wracają same. Przy zmianie grafiki zostaje stara i nic nie oddajesz.
+- **Nie sprzedawaj tej osobie więcej banerów**: dla kogoś, kto robi to złośliwie. Po trzech odrzuconych banerach gra robi to sama.
+- Baner zgłoszony przez trzy osoby z różnych miejsc chowa się sam i czeka na górze listy.
+- **Pieniądze, które czekają**: zwroty, które się nie udały, i spory w banku. Gra ponawia zwroty co 5 minut, najczęściej brakuje pieniędzy na koncie Stripe.
+
+Hasło trafiło w niepowołane ręce? Zmień `ADMIN_KLUCZ` w `.env` i uruchom `docker compose up -d`. Wszyscy zostaną wylogowani.
 
 ## Ile z tego zostaje
 

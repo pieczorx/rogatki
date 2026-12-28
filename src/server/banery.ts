@@ -8,6 +8,7 @@ import {type Msg, msg} from '../shared/i18n/tlumacz.ts'
 import {dropOzdoba} from './do/ozdoby.ts'
 import {tellLater} from './do/ziemia.ts'
 import type {Game} from './game.ts'
+import {KLUCZE} from './klucze.ts'
 import type {Ozdoba, Player} from './types.ts'
 import {readWebp} from './webp.ts'
 import {findPurchase, giveBack, onAsk, onBack, onPaid} from './zakupy.ts'
@@ -61,7 +62,7 @@ const HOUR = 60 * 60_000
 const DRAFT_MS = 48 * HOUR
 const DRAFTS = 2
 /** Zapłaconych na jedną osobę */
-export const MOST = 40
+const MOST = 40
 /** Tylu różnych graczy musi zgłosić baner, żeby zniknął do ponownej oceny */
 export const REPORTS = 3
 /** Od tego poziomu zgłoszenie liczy się do zniknięcia; świeżą postać robi się w sekundę */
@@ -80,7 +81,7 @@ const fileName = (hash: string): string => `${hash}.webp`
 /** Czy ten baner widzą teraz wszyscy */
 const shown = (b: Baner): boolean => !!(b.live && b.bought && !b.hidden && !b.frozen && !b.gone)
 
-export function standing(g: Game, b: Baner): Ozdoba | null {
+function standing(g: Game, b: Baner): Ozdoba | null {
   const o = b.ozdoba === null ? undefined : g.world.ozdoby.get(b.ozdoba)
   return o?.type === b.type ? o : null
 }
@@ -278,8 +279,10 @@ export function ownPicture(g: Game, p: Player, id: number): Buffer | null {
 // --- Kasa ---
 
 onAsk('baner', (g, p, ref) => {
+  if (!KLUCZE.admin) return 'Banerów na razie nie sprzedajemy'
   const b = g.world.banery.get(Number(ref))
-  if (!b || b.player !== p.id || b.gone || !b.next) return 'Wgraj grafikę jeszcze raz'
+  // „1e2” to też liczba, ale zakup musi mieć zawsze ten sam numer
+  if (!b || String(b.id) !== ref || b.player !== p.id || b.gone || !b.next) return 'Wgraj grafikę jeszcze raz'
   if (b.bought) return 'Ten baner jest już opłacony'
   if (isBlocked(g, p.id)) return 'Za dużo odrzuconych banerów. Więcej już nie przyjmiemy.'
   if (minePaid(g, p.id).length >= MOST) return 'Masz już tyle banerów, że starczy na całe województwo'
@@ -320,15 +323,6 @@ function finish(g: Game, b: Baner, how: 'odrzucony' | 'zwrot'): void {
   delete b.hidden
   delete b.frozen
   save(g, b)
-}
-
-/** Banery idą za graczem, gdy dwie postacie łączą się w jedną. Ozdoby przepisuje ten, kto łączy. */
-export function moveBaners(g: Game, from: number, to: number): void {
-  for (const b of g.world.banery.values()) {
-    if (b.player !== from) continue
-    b.player = to
-    save(g, b)
-  }
 }
 
 // --- Stawianie ---
@@ -395,7 +389,9 @@ export function approve(g: Game, b: Baner, hash: string): boolean {
   if (!picture || picture.hash !== hash || b.gone) return false
   const fresh = !!b.next
   b.live = picture
-  b.checked = picture.hash
+  // Pierwsza akceptacja nie chroni przed zgłoszeniami: dopiero grafika obejrzana po nich jest naprawdę sprawdzona
+  if (fresh) delete b.checked
+  else b.checked = picture.hash
   b.reports = []
   delete b.next
   delete b.hidden

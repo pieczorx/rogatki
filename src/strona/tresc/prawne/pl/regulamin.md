@@ -1,6 +1,6 @@
 Zasad jest mało, bo i tak wszyscy pamiętają tylko jedną: nie stój na torach.
 
-> - Gra jest za darmo i niczego w niej nie sprzedajemy.
+> - Gra się za darmo. Prawdziwe pieniądze kosztują tylko dwie rzeczy: baner z własną grafiką i wyłączenie reklam.
 > - Pociąg wolno wykoleić. Człowieka obrażać nie wolno.
 > - Złotówki w grze to nie są pieniądze.
 > - Pilnuj kodu postaci, bo drugiego nie wydajemy.
@@ -9,7 +9,7 @@ Zasad jest mało, bo i tak wszyscy pamiętają tylko jedną: nie stój na torach
 
 Rogatki to gra w przeglądarce, w której wszyscy budują w jednym wspólnym świecie. Udostępnia ją: {kto}.
 
-Umowa zaczyna się, gdy wciskasz „Graj”, a kończy, gdy przestajesz grać. Nic nie kosztuje, nie ma okresu wypowiedzenia ani ankiety, dlaczego odchodzisz. Postać możesz też [usunąć](@prywatnosc#usun).
+Umowa zaczyna się, gdy wciskasz „Graj”, a kończy, gdy przestajesz grać. Samo granie nic nie kosztuje, nie ma okresu wypowiedzenia ani ankiety, dlaczego odchodzisz. Postać możesz też [usunąć](@prywatnosc#usun).
 
 ## Czego potrzebujesz {#sprzet}
 
@@ -46,6 +46,41 @@ Ktoś łamie prawo albo te zasady? [Napisz zgłoszenie]({zgloszenia}): co się s
 
 Czyta je człowiek, a nie automat. W zależności od wagi sprawy możemy zmienić imię albo nazwę, skasować wiadomość, usunąć postać lub zablokować dostęp do gry. Jeśli da się z tobą skontaktować, powiemy, co i dlaczego robimy. Nie zgadzasz się? Odpisz w tym samym miejscu, a sprawdzimy jeszcze raz.
 
+## Zakupy za prawdziwe pieniądze {#zakupy}
+
+Sprzedawca: {sprzedawca}.
+
+Do kupienia są dwie rzeczy i żadna nie daje przewagi w grze. Płacąc, pomagasz utrzymać serwer.
+
+- **Baner z własną grafiką:** {cena-banera}. Jeden baner na zawsze. Możesz go zdjąć, postawić gdzie indziej i zmienić na nim grafikę bez dopłaty.
+- **Gra bez reklam:** {cena-reklam}. Płacisz raz, bez abonamentu.
+
+To ceny końcowe. Płacisz na stronie Stripe, a numeru karty nie widzimy. Potwierdzenie przychodzi na e-mail podany przy płatności.
+
+Zakup dostajesz od razu, gdy Stripe potwierdzi wpłatę. Zwykle trwa to kilka sekund, a przy przelewie czasem dłużej. „Na zawsze” znaczy: tak długo, jak działa gra. Zakup należy do postaci, więc kto ją straci, traci też zakup. Kto nie ma 18 lat, niech najpierw zapyta rodzica albo opiekuna.
+
+**Zmiana zdania.** Przy zakupach w sieci masz zwykle 14 dni na odstąpienie od umowy bez podania powodu. Tutaj w kasie prosisz o dostarczenie zakupu od razu i potwierdzasz, że tracisz przez to to prawo. Bez tej zgody nic nie sprzedamy.
+
+**Zwroty.** Jeśli zakup nie działa tak, jak tu napisano, [daj znać]({zgloszenia}). Naprawimy go, a jeśli się nie da, oddamy pieniądze. Wracają w całości, tą samą drogą, zwykle w 5 do 10 dni roboczych, a kupiona rzecz wtedy znika. Gdy ktoś zakwestionuje płatność w banku, rzecz znika na czas sprawdzania.
+
+## Banery graczy {#banery}
+
+Na baner wgrywasz tylko to, do czego masz prawo: własny rysunek, swoje zdjęcie, szyld swojej pierogarni. Obowiązują zasady z rozdziału [Czat, imiona i nazwy](#czat), z jedną różnicą: własną reklamę możesz powiesić. Do tego:
+
+- Bez nagości, przemocy i nienawiści.
+- Bez cudzych zdjęć, znaków firmowych i rysunków, na które nie masz zgody.
+- Bez rzeczy, których prawo nie pozwala reklamować.
+
+**Każdą grafikę ogląda człowiek, zanim zobaczą ją inni.** Robi to jedna osoba, więc czasem trzeba poczekać. Tak samo jest po zmianie grafiki, a do tego czasu wisi stara.
+
+- Odrzucimy pierwszą grafikę: baner znika, a pieniądze wracają w całości.
+- Odrzucimy tylko zmianę: zostaje stara grafika, a pieniędzy nie oddajemy, bo baner dalej wisi.
+- Odrzucimy trzy banery tej samej osoby: następnych już jej nie sprzedamy.
+
+Coś paskudnego na cudzym banerze? Kliknij go w grze i wybierz „Zgłoś”. Po kilku zgłoszeniach baner znika, dopóki nie obejrzymy go jeszcze raz. Powód każdej odmowy pokazujemy w grze. Kto się z nią nie zgadza, niech [napisze]({zgloszenia}), a sprawdzimy ponownie.
+
+Baner stoi na twojej działce. Gdy ziemia zmieni właściciela, nowy może go zdjąć, a baner wraca wtedy do twojego magazynu.
+
 ## Pieniądze, których nie ma {#pieniadze}
 
 Złotówki w grze tylko udają prawdziwe. Nie da się ich kupić, wypłacić ani wymienić na nic poza grą. To samo dotyczy działek, pociągów i cudów świata. Z aktem własności Wieży Ajfla nie ma po co iść do notariusza.
@@ -56,7 +91,7 @@ Kont nie ma. Postać otwiera klucz zapisany w przeglądarce, który gra nazywa k
 
 ## Za co nie odpowiadamy {#odpowiedzialnosc}
 
-Gra jest darmowa, ciągle powstaje i jest taka, jaka jest. Może się zawiesić, zapomnieć ostatnie sekundy, a po dużej zmianie mapy zacząć świat od nowa. Możemy ją też kiedyś wyłączyć; wtedy uprzedzimy na tej stronie.
+Gra ciągle powstaje i jest taka, jaka jest. Może się zawiesić, zapomnieć ostatnie sekundy, a po dużej zmianie mapy zacząć świat od nowa. Możemy ją też kiedyś wyłączyć; wtedy uprzedzimy na tej stronie.
 
 W granicach, na które pozwala prawo, nie odpowiadamy za straty w grze, przerwy w działaniu ani za to, co piszą inni. Nic w tym regulaminie nie odbiera praw, które konsumentom daje ustawa, i nie wyłącza odpowiedzialności za szkody wyrządzone umyślnie.
 
@@ -68,7 +103,7 @@ Coś nie działa? [Zgłoś to]({zgloszenia}) i napisz, co się stało i na czym 
 
 Kod, modele, rysunki i teksty należą do autora gry, a flagi, czcionki i nagrania do osób wymienionych w [repozytorium]({repo}). Zrzuty ekranu, filmy i transmisje rób i publikuj śmiało, także zarabiając na reklamach. O resztę najpierw zapytaj.
 
-To, co piszesz w grze, jest twoje. Pozwalasz nam tylko pokazywać to w grze i na tej stronie, na przykład imię postaci w rankingu.
+To, co piszesz i wgrywasz do gry, jest twoje. Pozwalasz nam tylko to przechowywać i pokazywać w grze, na jej zrzutach ekranu i na tej stronie, na przykład imię postaci w rankingu albo baner przy drodze.
 
 Rogatki nie są związane z żadnym przewoźnikiem ani producentem pociągów i aut. Podobieństwo pojazdów do prawdziwych jest zamierzone, a opóźnienia przypadkowe.
 
