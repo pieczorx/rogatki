@@ -14,7 +14,7 @@ import {
   turn,
   turnBetween
 } from './geo.ts'
-import type {BridgeType, Carry} from './catalog/mosty.ts'
+import {type BridgeType, type Carry, isShared, type Placed} from './catalog/mosty.ts'
 import {MinHeap} from './heap.ts'
 import {isRock, isWater, Terrain} from './worldgen.ts'
 
@@ -57,6 +57,31 @@ export function tileCost(kind: Terrain, layer: Layer): number {
   if (kind === Terrain.HILL) return base + 12
   if (kind === Terrain.PEAK) return base * 2
   return base
+}
+
+/** Dlaczego most tu nie stanie, albo null, gdy stanie */
+export function bridgeError(view: Pick<TileView, 'kind' | 'bridge' | 'blocked'>, type: BridgeType, b: Omit<Placed, 'type'>): string | null {
+  if (b.n > type.max) return `Za szeroko: ten most sięga na ${type.max} ${type.max === 1 ? 'pole' : type.max < 5 ? 'pola' : 'pól'}`
+  if (b.n < type.min) return `Za wąsko: ten most chce rzeki na ${type.min} ${type.min < 5 ? 'pola' : 'pól'}`
+  const at = (i: number, d: Dir = b.dir, k = 0): [number, number] => [b.x + DX[b.dir] * i + DX[d] * k, b.y + DY[b.dir] * i + DY[d] * k]
+  for (let i = 0; i < b.n; i++) {
+    const kind = view.kind(...at(i))
+    if (!isWater(kind)) return 'Most stawia się nad wodą, od brzegu do brzegu'
+    if (!isBridgeable(kind)) return TRACK_ERRORS['za-gleboko']
+    if (view.bridge(...at(i))) return 'Tu już stoi most'
+  }
+  for (const end of [-1, b.n]) {
+    if (structureAt(view.kind(...at(end))) !== 'ziemia') return 'Most musi dojść do brzegu'
+    if (view.blocked(...at(end))) return 'Na brzegu coś stoi i nie da się zejść'
+  }
+  // Dwa skosy krzyżują się między polami, więc żadne pole tego nie zauważy
+  if (isDiagonal(b.dir))
+    for (let i = 0; i <= b.n; i++) {
+      const [p, q] = [view.bridge(...at(i, turn(b.dir, 3), 1)), view.bridge(...at(i, turn(b.dir, -3), 1))]
+      for (const other of [p, q])
+        if (other && isDiagonal(other.dir) && (other.dir & 3) !== (b.dir & 3)) return 'Dwa mosty nie mogą się przeciąć'
+    }
+  return null
 }
 
 export type TrackError =
@@ -104,9 +129,29 @@ const isStraight = (mask: number): boolean => countDirs(mask) === 2 && hasDir(ma
 export const crossesCleanly = (mask: number, other: number): boolean =>
   !mask || !other || (isStraight(mask) && isStraight(other) && !(mask & other))
 
+/**
+ * Czy tor i droga o takich maskach zmieszczą się na jednym polu. Na lądzie tylko na krzyż, na moście dla wszystkich
+ * biegną razem, a na jego przyczółku rozchodzą się: jedno prosto, drugie w bok.
+ */
+export function roadMeetsRail(view: Pick<TileView, 'bridge'>, x: number, y: number, rail: number, road: number): boolean {
+  if (crossesCleanly(rail, road)) return true
+  const here = view.bridge(x, y)
+  if (here) return isShared(here.type)
+  const common = rail & road
+  if (countDirs(common) !== 1 || countDirs(rail) > 2 || countDirs(road) > 2) return false
+  const d = dirsOf(common)[0]!
+  const next = view.bridge(x + DX[d], y + DY[d])
+  return next !== undefined && isShared(next.type) && (next.dir & 3) === (d & 3)
+}
+
+/** Przejazd ze szlabanem jest tylko tam, gdzie tor i droga się krzyżują, a nie tam, gdzie razem idą przez most */
+export const isCrossing = (rail: number, road: number): boolean => rail !== 0 && road !== 0 && crossesCleanly(rail, road)
+
 /** Kolej może ulicę i tramwaj tylko przeciąć. Tramwaj jeździ ulicą, jak chce, ale kolej też tylko przecina. */
 const fits = (view: TileView, layer: Layer, x: number, y: number, mask: number): boolean =>
-  layer === 'rail' ? crossesCleanly(mask, view.road(x, y)) && crossesCleanly(mask, view.tram(x, y)) : crossesCleanly(mask, view.rail(x, y))
+  layer === 'rail'
+    ? roadMeetsRail(view, x, y, mask, view.road(x, y)) && crossesCleanly(mask, view.tram(x, y))
+    : crossesCleanly(mask, view.rail(x, y))
 
 /** Dlaczego nie da się połączyć pola z sąsiadem, albo null, gdy się da */
 export function linkError(view: TileView, layer: Layer, x: number, y: number, d: Dir, limits: TrackLimits): TrackError | null {
@@ -178,7 +223,7 @@ export function checkTrack(view: TileView, layer: Layer, path: readonly Point[],
     out.added++
     if (isWater(kind)) out.bridges++
     if (isRock(kind)) out.tunnels++
-    if (layer === 'rail' && view.road(p.x, p.y)) out.crossings.push(p)
+    if (layer === 'rail' && isCrossing(maskAt(p), view.road(p.x, p.y))) out.crossings.push(p)
   }
   return out
 }
@@ -225,19 +270,19 @@ export function planTrack(view: TileView, layer: Layer, from: Point, to: Point, 
     }
     const x = x0 + (tile % w)
     const y = y0 + Math.floor(tile / w)
-    // Na przejeździe nie ma skrętu, bo tor musi przeciąć drogę prosto
     const crossing = layer === 'rail' ? view.road(x, y) || view.tram(x, y) : view.rail(x, y)
     for (let by = tile === start ? 0 : -1; by <= (tile === start ? 0 : 1); by++) {
-      if (crossing && by !== 0) continue
       const d = turn(heading, by)
       const nx = x + DX[d]
       const ny = y + DY[d]
       if (nx < x0 || ny < y0 || nx >= x0 + w || ny >= y0 + h) continue
       const mask = maskOf(view, layer, x, y)
       const exists = hasDir(mask, d)
+      // Na przejeździe tor idzie prosto, a skręcić może tylko tam, gdzie wjeżdża na most obok drogi
+      if (crossing && tile !== start && !fits(view, layer, x, y, mask | (1 << opposite(heading)) | (1 << d))) continue
       if (!exists && linkError(view, layer, x, y, d, limits)) continue
-      const line = (1 << d) | (1 << opposite(d))
-      if (!fits(view, layer, nx, ny, maskOf(view, layer, nx, ny) | line)) continue
+      const there = maskOf(view, layer, nx, ny) | (1 << opposite(d))
+      if (!fits(view, layer, nx, ny, there | (1 << d)) && !fits(view, layer, nx, ny, there)) continue
       const road = layer === 'rail' && view.road(nx, ny)
       const step = isDiagonal(d) ? Math.SQRT2 : 1
       const price = exists ? 1 : maskOf(view, layer, nx, ny) ? straight * 0.6 : tileCost(view.kind(nx, ny), layer)

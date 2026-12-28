@@ -1,7 +1,16 @@
 import {reactive} from 'vue'
+import type {Carry} from '../shared/catalog/mosty.ts'
 import type {Dir} from '../shared/geo.ts'
 import type {Action, ActionResult, Effect, Me, PhoneState, Sms, Toast} from '../shared/protocol.ts'
 import type {Layer, TrackError} from '../shared/rail.ts'
+
+/** Przeskok nad wodą: pierwsze pole wody, kierunek i ile pól do drugiego brzegu */
+export interface Span {
+  x: number
+  y: number
+  dir: Dir
+  n: number
+}
 
 /** Otwarty panel. Naraz jest najwyżej jeden, bo na telefonie drugi by się nie zmieścił. */
 export type Panel =
@@ -33,7 +42,8 @@ export type Panel =
   | {kind: 'telefon'; with?: number}
   | {kind: 'plecak'}
   | {kind: 'drogi'}
-  | {kind: 'mosty'}
+  /** `span`: rzeka, na której utknęła trasa, `back`: narzędzie, które po zbudowaniu mostu wraca do ręki */
+  | {kind: 'mosty'; span?: Span; who?: Carry; back?: BuildTool}
 
 /** Narzędzie w ręku. Null = zwykłe chodzenie. */
 export type BuildTool =
@@ -41,7 +51,7 @@ export type BuildTool =
   | {kind: 'stacja'; layer: Layer}
   | {kind: 'trakcja'}
   | {kind: 'droga'; road: number}
-  | {kind: 'most'; type: string}
+  | {kind: 'most'; type: string; span?: Span; back?: BuildTool}
   | {kind: 'semafor'}
   /** Tor do mijania razem z semaforami, jednym kliknięciem */
   | {kind: 'mijanka'}

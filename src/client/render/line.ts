@@ -1,15 +1,11 @@
 import {type Dir, dirsOf, DX, DY, opposite, turnBetween} from '../../shared/geo.ts'
-import {trackHeight} from '../../shared/worldgen.ts'
 import {world} from '../world.ts'
 import type {Shape, Vec} from './kit.ts'
 
 // Wspólna geometria wszystkiego, co biegnie przez pola: torów, ulic i drutów
 
-/** Poziom podtorza na polu; most i tunel trzymają równy poziom */
-export function levelOf(x: number, y: number): number {
-  const corner = Math.max(world.corner(x, y), world.corner(x + 1, y), world.corner(x, y + 1), world.corner(x + 1, y + 1))
-  return trackHeight(world.kind(x, y), corner)
-}
+/** Poziom podtorza na polu; tunel trzyma równy poziom, a most taki, jaki ma jego pomost */
+export const levelOf = (x: number, y: number): number => world.level(x, y)
 
 /** Poziom podtorza w dowolnym punkcie trasy, gdy znany jest kierunek jazdy */
 export function levelAt(px: number, py: number, angle: number): number {
