@@ -2,7 +2,7 @@
 //   co=gatunki|futra|czapki|okulary|stroje|miny|pojazdy|klatki|pasuje|obrot
 //   zwierze=lis, futro=0..5, czapka=, okulary=, stroj=   wygląd bazowy (domyślnie zmienia się po kolei)
 //   Ludzie: co=sylwetki|karnacje|twarze|fryzury|kolory|zarosty|zestawy albo czlowiek=1 przy każdym innym; cialo=, skora=, twarz=, wlosy=, kolor=, broda=,
-//   ubior=u:tshirt,u:jeansy (dowolne id ubrań), wszyscy=ubior pokazuje zestaw na każdej sylwetce
+//   ubior=u:tshirt,u:jeansy (dowolne id ubrań, a k:koszula to próbka kroju), wszyscy=ubior pokazuje zestaw na każdej sylwetce
 //   ruch=idzie|biegnie|siedzi|macha|...   co robią; klatki=8 rozkłada ruch na osie czasu; od=, do= w sekundach
 //   srodek=0.42 na jakiej wysokości patrzy kamera, wysokosc=0.3 odstęp rzędów (małe wartości pokazują same głowy)
 //   obrot=stopnie, kolumny=, noc=1, stoi=1 (zatrzymany czas), blisko=1.3
@@ -38,6 +38,7 @@ import {
   OUTFITS,
   type OutfitId
 } from '../src/shared/characters.ts'
+import './probki.ts'
 import {garment} from '../src/shared/catalog/ubrania.ts'
 import {
   BEARDS,
