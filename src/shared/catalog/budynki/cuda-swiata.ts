@@ -484,7 +484,7 @@ export const CUDA_SWIATA: readonly BuildingType[] = [
     real: 'Tokyo Tower, Japonia',
     group: 'cud',
     size: 5,
-    plan: ['##.##', '#...#', '.....', '#...#', '##.##'],
+    plan: ['#...#', '.....', '.....', '.....', '#...#'],
     price: 3_300_000,
     level: 25,
     jobs: 120,

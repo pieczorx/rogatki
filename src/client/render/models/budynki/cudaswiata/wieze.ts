@@ -23,8 +23,17 @@ import {
 
 // Wieże i wieżowce z całego świata: tu liczy się sylwetka, bo widać je zza trzech krain
 
+/** Dwie odmiany z reflektorami na całej elewacji; zieleń, woda i ludzie na dole zostają w cieniu */
+const floodlit = (power: number, make: (v: number) => Shape): ((seed: number) => Shape) =>
+  variants(2, v => {
+    const s = make(v)
+    for (let i = 0; i < s.vertices; i++)
+      if (!s.fx[i * 4] && s.fx[i * 4 + 1]! < 128 && s.position[i * 3 + 1]! > 1.2) s.fx[i * 4] = 128 + Math.round(power * 127)
+    return s
+  })
+
 /** Bliźniaki z gwiaździstym rzutem, mostek nad torem i jeszcze jeden powód, żeby podnieść głowę */
-export const petronas = variants(2, v => {
+export const petronas = floodlit(0.09, v => {
   const s = new Shape()
   const [steel, glass] = ['#dfe5e8', '#7d9fae']
   for (const m of [-1, 1]) paving(s, m * 2, 0, 2.94, 6.94, 0.7, '#d2cbbf')
@@ -162,7 +171,7 @@ export const petronas = variants(2, v => {
 })
 
 /** Osiem kielichów jeden na drugim, każdy szerszy u góry */
-export const tajpej = variants(2, v => {
+export const tajpej = floodlit(0.07, v => {
   const s = new Shape()
   const [glass, frame, gold] = ['#5f9e94', '#a9c4bb', '#d9b24a']
   paving(s, 0, 0, 3.94, 3.94, 0.66, '#cdc6b8')
@@ -270,7 +279,7 @@ export const tajpej = variants(2, v => {
 })
 
 /** Trzy wieżowce niosą statek z basenem; dwa tory przejeżdżają między nimi */
-export const marina = variants(2, v => {
+export const marina = floodlit(0.07, v => {
   const s = new Shape()
   const [glass, white] = ['#5b93b5', '#eceeec']
   for (const [x, w] of [
@@ -437,8 +446,8 @@ export const tokio = variants(2, v => {
       paving(s, a * 1.98, b * 1.98, 0.94, 0.94, 0.47, '#c9c1b3')
       s.box(a * 1.92, 0, b * 1.92, 0.78, 0.12, 0.78, '#b3aa9c', {top: '#cfc7b9'})
     }
-  patch(s, 0, 0, 0.98, 4.9, '#cfc8bb', 0)
-  patch(s, 0, 0, 4.9, 0.98, '#cfc8bb', 0)
+  patch(s, 0, 0, 2.98, 4.9, '#cfc8bb', 0)
+  patch(s, 0, 0, 4.9, 2.98, '#cfc8bb', 0)
   const half = (y: number): number => 0.3 + 1.95 * Math.max(0, 1 - y / 9.6) ** 1.75 - (y > 9 ? (y - 9) * 0.09 : 0)
   const leg = (y: number): number => 0.31 - y * 0.035
   s.look({neon: 0.13})
@@ -526,15 +535,14 @@ export const tokio = variants(2, v => {
   beacon(s, 0, 9.76, 0.24)
   for (const a of [-1, 1])
     for (const b of [-1, 1]) {
-      bush(s, a * 2.28, b * 1.68, 0.12, 5 + a * 2 + b)
+      if (a * b > 0) bush(s, a * 2.3, b * 1.66, 0.12, 5 + a * 2 + b)
       if (a + b || v) tree(s, a * 2.25, b * 2.25, 0.55, 3 + a + b, 'owoc')
     }
   tourists(
     s,
     [
-      [-0.75, 0.75],
-      [0.8, -0.7],
-      [0.72, 0.9]
+      [-2.34, 1.62],
+      [2.34, -1.62]
     ],
     240 + v
   )
@@ -542,7 +550,7 @@ export const tokio = variants(2, v => {
 })
 
 /** Różowe kule nabite na beton; pod największą przejeżdża pociąg */
-export const perla = variants(2, v => {
+export const perla = floodlit(0.08, v => {
   const s = new Shape()
   const [pink, concrete] = [['#c4527f', '#b3466f', '#d2648f', '#a83d66', '#cf5a86'] as const, '#d9d4cc']
   for (const m of [-1, 1]) {
@@ -632,7 +640,7 @@ export const perla = variants(2, v => {
 })
 
 /** Proste pręty, a wieża i tak skręcona: dlatego nie ma ani jednego kantu */
-export const kanton = variants(2, v => {
+export const kanton = floodlit(0.05, v => {
   const s = new Shape()
   paving(s, 0, 0, 3.94, 3.94, 0.66, '#cdc6ba')
   const [H, n, twist] = [15.1, 18, 1.95]
@@ -794,7 +802,7 @@ function gorilla(s: Shape, x: number, y: number, z: number, turn: number, banana
   s.add(g, x, y, z, turn)
 }
 
-export const empir = variants(2, v => {
+export const empir = floodlit(0.07, v => {
   const s = new Shape()
   const [lime, glass, metal] = ['#d5cab4', '#5f7482', '#aab1b6']
   paving(s, 0, 0, 3.94, 3.94, 0.56, '#c9c2b5')
@@ -884,7 +892,7 @@ export const empir = variants(2, v => {
 })
 
 /** Stalowe łuki jedne na drugich, a w nich trójkątne okna: z daleka wygląda jak piła tarczowa */
-export const krajzler = variants(2, v => {
+export const krajzler = floodlit(0.08, v => {
   const s = new Shape()
   const [brick, dark, steel, glass] = ['#dcdad2', '#8f949b', '#d3dade', '#566a78']
   paving(s, 0, 0, 2.94, 2.94, 0.58, '#c9c2b5')
@@ -1163,7 +1171,7 @@ export const szpilka = variants(2, v => {
 })
 
 /** Betonowa świeca z obwarzankiem; im wyżej, tym drożej */
-export const cenowa = variants(2, v => {
+export const cenowa = floodlit(0.07, v => {
   const s = new Shape()
   const [concrete, pale, dark] = ['#c9c5bc', '#dcd8cf', '#4d5a66']
   paving(s, 0, 0, 3.94, 3.94, 0.66, '#cbc4b7')

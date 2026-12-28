@@ -1,5 +1,5 @@
 import {hash} from '../../../../../shared/random.ts'
-import {Shape, shade} from '../../../kit.ts'
+import {Shape, shade, type Vec} from '../../../kit.ts'
 import {bush, lawn, on, patch, paving, plate, shine, slab, thuja, wall, wallOf} from '../../miasto/klocki.ts'
 import {beam, flat, stick, variants, warp} from '../../tools.ts'
 import {
@@ -106,6 +106,11 @@ export const burdzHalina = variants(2, (v, random) => {
   )
   beacon(s, 0, 23.9, cz, 0.07)
   beacon(s, 0, 20.2, cz + 0.3, 0.06)
+  // Stal świeci słabo, a iglica mocno: tak ją widać z sąsiedniej krainy
+  for (let i = 0; i < s.vertices; i++) {
+    const y = s.position[i * 3 + 1]!
+    if (y > 0.3 && !s.fx[i * 4] && s.fx[i * 4 + 1]! < 128) s.fx[i * 4] = 128 + Math.round((y > 20 ? 0.2 : 0.07) * 127)
+  }
   // Szklany kołnierz wejścia między dwoma przednimi skrzydłami
   s.as({gloss: 0.8, season: 'czysty'}, q =>
     q.lathe(
@@ -488,15 +493,14 @@ export const piramidy = variants(2, v => {
 function pharaoh(skin: string, cloth: readonly [string, string], nose: boolean): Shape {
   const h = new Shape()
   const rows: [number, number, number, number][] = [
-    [-0.34, 1.12, 0.3, 0.12],
-    [-0.16, 1.26, 0.4, 0.09],
-    [0.02, 1.3, 0.5, 0.04],
-    [0.2, 1.24, 0.56, 0],
-    [0.38, 1.14, 0.62, -0.01],
-    [0.56, 1.02, 0.66, -0.02],
-    [0.72, 0.9, 0.66, -0.02],
-    [0.86, 0.72, 0.56, -0.03],
-    [0.95, 0.4, 0.36, -0.04]
+    [-0.12, 1.36, 0.3, 0],
+    [0.04, 1.3, 0.4, 0],
+    [0.2, 1.21, 0.5, 0],
+    [0.36, 1.11, 0.58, -0.01],
+    [0.52, 1, 0.64, -0.02],
+    [0.68, 0.88, 0.66, -0.02],
+    [0.8, 0.76, 0.6, -0.03],
+    [0.88, 0.56, 0.44, -0.04]
   ]
   loft(
     h,
@@ -504,6 +508,9 @@ function pharaoh(skin: string, cloth: readonly [string, string], nose: boolean):
     k => cloth[k % 2]!,
     cloth[0]
   )
+  // Poły chusty opadają na pierś, a warkocz na kark
+  for (const m of [-1, 1]) h.box(m * 0.37, -0.4, 0.1, 0.26, 0.42, 0.2, cloth[0], {taper: 1.1, bottom: true})
+  h.box(0, -0.4, -0.2, 0.3, 0.5, 0.2, cloth[1], {bottom: true})
   h.bevel(0, 0.02, 0.2, 0.58, 0.68, 0.34, skin, {r: 0.09, bottom: true})
   h.box(0, 0.66, 0.24, 0.66, 0.09, 0.3, shade(cloth[0], 1.08))
   const f = wall(0, 0.37, 0)
@@ -1138,7 +1145,10 @@ export const zajid = variants(2, v => {
   // Sala modlitwy
   s.box(0, 0, -2.3, 5.4, 1.05, 2.5, white, {top: soft})
   s.box(0, 1.05, -2.3, 5.5, 0.06, 2.6, soft, {bottom: true})
-  s.box(0, 0, -1.02, 1.5, 1.45, 0.34, white)
+  // Brama do sali: w ścianie zostaje wnęka na wysoki łuk
+  s.box(0, 0, -1.1, 1.5, 1.45, 0.18, white)
+  for (const m of [-1, 1]) s.box(m * 0.56, 0, -0.935, 0.38, 1.45, 0.17, white)
+  s.box(0, 1.24, -0.935, 0.74, 0.21, 0.17, white, {bottom: true})
   for (const [x, r] of [
     [0, 0.98],
     [-1.75, 0.7],
@@ -1225,21 +1235,28 @@ export const zajid = variants(2, v => {
         )
     for (const [x, z] of ngon(14, 1.05, 0.11, 0, -2.3)) q.box(x, 1.14, z, 0.09, 0.2, 0.09, '#5a93ad', {glow: 1})
   })
-  // Marmurowy dywan: łodygi i kwiaty na posadzce dziedzińca
+  // Marmurowy dywan: dwa pnącza wyrastają spod bramy i rozchodzą się po dziedzińcu
   patch(s, 0, 0.7, 4.1, 3, '#fbfaf6', 2)
-  for (let i = 0; i < 10; i++) {
-    const [t, m] = [i / 9, i % 2 ? 1 : -1]
-    const [x, z] = [-1.7 + t * 3.4, 0.7 + Math.sin(t * 7 + v) * 0.95]
-    for (const [k, c] of ['#c25b6b', '#5f8f5a', '#6f7fc0'].entries()) {
-      const [px, pz] = [x + Math.cos(k * 2.1 + i) * 0.13, z + Math.sin(k * 2.1 + i) * 0.13]
-      s.as({season: 'odsniezany'}, q =>
-        q.quad([px - 0.09, 0.02, pz], [px, 0.02, pz + 0.09 * m], [px + 0.09, 0.02, pz], [px, 0.02, pz - 0.09 * m], c)
-      )
-      s.as({season: 'odsniezany'}, q =>
-        q.quad([px - 0.09, 0.021, pz], [px, 0.021, pz - 0.09 * m], [px + 0.09, 0.021, pz], [px, 0.021, pz + 0.09 * m], c)
-      )
+  s.as({season: 'odsniezany'}, q => {
+    for (const m of [-1, 1]) {
+      const at = (t: number): Pt => [m * (0.2 + 1.3 * t + 0.3 * Math.sin(t * 8)), 2.05 - 2.5 * t + 0.25 * Math.sin(t * 5 + v)]
+      for (let i = 0; i < 14; i++) {
+        const [[x0, z0], [x1, z1]] = [at(i / 14), at((i + 1) / 14)]
+        const l = Math.hypot(x1 - x0, z1 - z0) / 0.022
+        const [nx, nz] = [(z1 - z0) / l, (x0 - x1) / l]
+        q.quad([x0 - nx, 0.02, z0 - nz], [x1 - nx, 0.02, z1 - nz], [x1 + nx, 0.02, z1 + nz], [x0 + nx, 0.02, z0 + nz], '#5f8f5a')
+      }
+      for (const [i, k] of [0.12, 0.36, 0.6, 0.98].entries()) {
+        const [x, z] = at(k)
+        const r = 0.2 + (i % 2) * 0.07
+        const p = (a: number, far: number): Vec => [x + Math.cos(a) * far, 0.024, z - Math.sin(a) * far]
+        for (let j = 0; j < 6; j++) {
+          const a = (j / 6) * Math.PI * 2 + i
+          q.quad(p(0, 0), p(a - 0.4, r * 0.6), p(a, r), p(a + 0.4, r * 0.6), ['#c25b6b', '#6f7fc0', '#d99a3f'][(i + (m > 0 ? v : 0)) % 3]!)
+        }
+      }
     }
-  }
+  })
   for (const [i, x] of [-1.9, -1.2, 1.2, 1.9].entries()) palm(s, x, 3.6, 0.85 + (i % 2) * 0.12, i + v)
   tourists(
     s,

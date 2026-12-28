@@ -137,7 +137,13 @@ export function tower(s: Shape, from: readonly Pt[], to: readonly Pt[], y0: numb
 }
 
 /** Światło reflektorów na murze: w dzień prawie go nie ma, a nocą budowla wychodzi z ciemności */
-export const flood = (s: Shape, draw: (s: Shape) => void, power = 0.1): Shape => s.as({neon: power}, draw)
+export function flood(s: Shape, draw: (s: Shape) => void, power = 0.1): Shape {
+  const from = s.fx.length
+  draw(s)
+  // Dopiero po fakcie, bo części doklejone przez `add` mają własne cechy. Szyby i lampy świecą po swojemu.
+  for (let i = from; i < s.fx.length; i += 4) if (!s.fx[i] && s.fx[i + 1]! < 128) s.fx[i] = 128 + Math.round(power * 127)
+  return s
+}
 
 export const lit = (s: Shape, draw: (s: Shape) => void, power = 1): Shape => s.as({neon: power, season: 'czysty'}, draw)
 
@@ -212,7 +218,7 @@ export function finial(s: Shape, x: number, y: number, z: number, h: number, col
   return s
 }
 
-export interface Hole {
+interface Hole {
   a: number
   wide: number
   /** Do tej wysokości ściany otworu są pionowe */
@@ -223,7 +229,7 @@ export interface Hole {
 }
 
 /** Górny brzeg otworu od lewej do prawej, jako (wzdłuż ściany, w górę) */
-export function outline(h: Hole): Pt[] {
+function outline(h: Hole): Pt[] {
   const r = h.wide / 2
   if (h.kind === 'prosty')
     return [
