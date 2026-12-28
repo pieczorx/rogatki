@@ -318,6 +318,9 @@ export function balcony(
 }
 
 export const neon = (s: Shape, draw: (s: Shape) => void, power = 1): Shape => s.as({neon: power, season: 'czysty'}, draw)
+/** Żywy ogień: jak neon, ale świeci też wtedy, gdy burza zabierze prąd. `shine` w kolorze `OGIEN` robi to samo na ziemi. */
+export const ogien = (s: Shape, draw: (s: Shape) => void, power = 1): Shape => s.as({neon: power, season: 'czysty', hue: 31}, draw)
+export const OGIEN = '#ff9a4a'
 
 // --- Napisy ---
 

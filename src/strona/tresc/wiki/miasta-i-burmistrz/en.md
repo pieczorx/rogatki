@@ -2,7 +2,7 @@
 adres: towns-and-mayors
 tytul: Towns in Rogatki: how to found one and become mayor
 nazwa: Towns and mayors
-opis: How to become mayor of a village without shaking a single hand, what founding your own town costs, and why the place stops growing at 120 people.
+opis: How to become mayor without shaking a single hand, how to found your own settlement, and what happens when two towns meet.
 grupa: ziemia
 kolejnosc: 12
 obrazek: /obrazy/wiki/miasta-i-burmistrz.webp
@@ -19,18 +19,33 @@ If somebody draws level with you, you keep the chain. If they get ahead by a sin
 
 ## What does the mayor actually do?
 
-Renames things. The mayor may change the name of the town, and stations named after it change along with it. That's the whole job, and honestly it's plenty: nothing hurts a rival like commuting through a town you've named after your cat. Names go up to 24 characters and can't repeat.
+Merges the town with the one next door (more on that below) and renames things. A new name costs money, more in a bigger town, and stations named after it change along with it. That's the whole job, and honestly it's plenty: nothing hurts a rival like commuting through a town you've named after your cat. Names go up to 24 characters and can't repeat.
 
-There's no salary. The mayor's money comes from the same place as everybody's: [rent](@wiki/czynsz).
+There is a salary, too: 10% of every ticket to the place. The council pays it, so the railway loses nothing. The rest comes from [rent](@wiki/czynsz).
 
 ## How to found your own town
 
-1. Reach level 3 and pick the town tool (key 5).
-2. Find flat, dry land at least 24 tiles from the middle of any other town and no more than 20 tiles from you.
-3. Pay 1,500 zł plus the price of the ground under the market square.
-4. Type in a name you won't regret.
+Put up a home far from everyone else. That's it. The card then says you will found a new settlement, with a box for the name next to it. You pay for the house and the land, and nothing more.
 
-For that you get a market, a crossroads paved with cobbles and a name on the map. No houses. The founder builds those, or persuades someone else to. Anything put up within two plots of the border joins the town and pushes the border out, so a town spreads wherever people build.
+A home within two plots of a border belongs to that village and pushes the border out. You can see whose it will be before you pay. Both ways make sense:
+
+- **A home in someone else's village** has tenants and shops from day one, because the people are already there.
+- **Your own settlement** gives you the job, the name and 10% of the tickets, but you have to bring the people in yourself.
+
+## What happens when two towns meet?
+
+Nothing, until somebody wants it to. Every plot belongs to one of them, and two signs stand by the road.
+
+The mayor of both can merge them into one town. Homes, jobs and rank are then shared, and the old name lives on as a district and on its stops. With two mayors, one proposes and pays, and the other has to agree.
+
+| Residents together | Merging costs |
+| ------------------ | ------------- |
+| 60                 | 3,500 zł      |
+| 200                | 7,000 zł      |
+| 800                | 22,000 zł     |
+| 3,000              | 77,000 zł     |
+
+The new name is included. Nobody loses a home, and the trains carry on as if nothing had happened.
 
 ## Why has my town stopped growing?
 

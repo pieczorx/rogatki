@@ -27,6 +27,7 @@ ciemno.needsUpdate = true
 const POLUDNIE: Partial<Record<keyof typeof env, unknown>> = {
   night: 0,
   late: 0,
+  brak: 0,
   snow: 0,
   ice: 0,
   wet: 0,

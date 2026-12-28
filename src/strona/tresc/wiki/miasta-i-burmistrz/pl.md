@@ -2,7 +2,7 @@
 adres: miasta-i-burmistrz
 tytul: Miasta w Rogatkach: jak założyć własne i zostać burmistrzem
 nazwa: Miasta i burmistrz
-opis: Jak zostać burmistrzem bez wyborów i kiełbasy, ile kosztuje założenie własnego miasta i czemu wieś przestaje rosnąć przy 120 osobach.
+opis: Jak zostać burmistrzem bez wyborów i kiełbasy, jak założyć własną osadę i co się dzieje, gdy dwie miejscowości się zetkną.
 grupa: ziemia
 kolejnosc: 12
 obrazek: /obrazy/wiki/miasta-i-burmistrz.webp
@@ -19,18 +19,33 @@ Gdy ktoś zrówna się z tobą co do złotówki, łańcuch zostaje u ciebie. Gdy
 
 ## Co właściwie może burmistrz?
 
-Zmieniać nazwę. Miejscowość dostaje nową, a stacje nazwane po staremu przechrzczą się razem z nią. To cały urząd i naprawdę wystarczy: nic tak nie boli konkurencji, jak codzienny dojazd przez miasto nazwane imieniem twojego kota. Nazwa ma najwyżej 24 znaki i nie może się powtarzać.
+Łączyć swoją miejscowość z sąsiednią (o tym niżej) i zmieniać nazwę. Miejscowość dostaje nową za pieniądze, tym większe, im więcej ma mieszkańców, a stacje nazwane po staremu przechrzczą się razem z nią. To cały urząd i naprawdę wystarczy: nic tak nie boli konkurencji, jak codzienny dojazd przez miasto nazwane imieniem twojego kota. Nazwa ma najwyżej 24 znaki i nie może się powtarzać.
 
-Pensji nie ma. Burmistrz żyje z tego, z czego wszyscy: z [czynszu](@wiki/czynsz).
+Jest też pensja: 10% z każdego biletu do tej miejscowości. Dopłaca gmina, więc przewoźnik nic nie traci. Resztę przynosi [czynsz](@wiki/czynsz).
 
 ## Jak założyć własne miasto
 
-1. Dobij do 3 poziomu i weź narzędzie Miasto (klawisz 5).
-2. Znajdź płaski i suchy teren, co najmniej 24 pola od środka każdej innej miejscowości i najwyżej 20 pól od siebie.
-3. Zapłać 1500 zł i dolicz ziemię pod rynkiem.
-4. Wpisz nazwę, której nie będzie potem wstyd.
+Postaw dom z dala od innych. To wszystko. Karta domu mówi wtedy „Założysz nową osadę”, a obok jest pole na nazwę. Płacisz za dom i ziemię, za nic więcej.
 
-W tej cenie jest rynek, skrzyżowanie z kocich łbów i kropka na mapie. Domów nie ma. Stawia je ten, kto miasto założył, albo ktoś, kto dał się namówić. Każdy budynek do dwóch działek od granicy dołącza do miasta i przesuwa granicę dalej, więc miasto rośnie tam, gdzie się buduje.
+Dom postawiony do dwóch działek od granicy należy do tej miejscowości i przesuwa jej granicę. Zanim zapłacisz, widać, do kogo trafi. Obie drogi mają sens:
+
+- **Dom w cudzej wsi** od pierwszego dnia ma lokatorów i sklepy, bo ludzie już tam są.
+- **Własna osada** daje urząd, nazwę i 10% z biletów, ale ludzi trzeba do niej dopiero przywieźć.
+
+## Co się stanie, gdy dwie miejscowości się zetkną?
+
+Nic, dopóki ktoś tego nie zechce. Każda działka należy do jednej z nich, a na drodze stoją dwie tablice.
+
+Burmistrz obu może je połączyć w jedno miasto. Wspólne są wtedy mieszkania, praca i ranga, a dawna nazwa zostaje dzielnicą i dalej wisi na przystankach. Gdy burmistrzów jest dwóch, jeden proponuje i płaci, a drugi musi się zgodzić.
+
+| Razem mieszkańców | Połączenie kosztuje |
+| ----------------- | ------------------- |
+| 60                | 3500 zł             |
+| 200               | 7000 zł             |
+| 800               | 22 000 zł           |
+| 3000              | 77 000 zł           |
+
+Nowa nazwa jest w cenie. Nikt nie traci domu, a pociągi jadą dalej, jakby nic się nie stało.
 
 ## Czemu miasto przestało rosnąć?
 

@@ -1,13 +1,16 @@
 import {autoType} from '../../shared/catalog/auta.ts'
-import {auraAt, bezPradu, maPlug, silaOf, zasypane} from '../../shared/skutki.ts'
+import {tr} from '../../shared/i18n/tlumacz.ts'
+import type {Effect} from '../../shared/protocol.ts'
+import {auraAt, bezPradu, KULIG_MS, maPlug, silaOf, zasypane} from '../../shared/skutki.ts'
 import {audio} from '../audio/audio.ts'
 import {sizeOf} from '../render/auta/flota.ts'
 import type {Frame} from '../render/diorama.ts'
-import {gasnie} from '../render/klimat.ts'
+import {env} from '../render/env.ts'
 import {Plugi} from '../render/plug.ts'
-import {kaluzaAt, Laty, podKolem, Slady, zaspaAt} from '../render/slady.ts'
+import {Sanki} from '../render/sanki.ts'
+import {kaluzaAt, Laty, podKolem, Slady} from '../render/slady.ts'
 import {type Komin, kominyOf} from '../render/town.ts'
-import {serverNow, ui} from '../state.ts'
+import {act, type Prompt, serverNow, ui} from '../state.ts'
 import {type ParkedAuto, world} from '../world.ts'
 import type {Cecha, Miejsce, NowaCecha} from './cecha.ts'
 
@@ -24,6 +27,7 @@ class Pogoda implements Cecha {
   readonly #slady: Slady
   readonly #laty: Laty
   readonly #plugi: Plugi
+  readonly #sanki: Sanki
   #kominy: Komin[] = []
   #kominyAt = 0
   #smoke = 0
@@ -31,6 +35,8 @@ class Pogoda implements Cecha {
   #splashAt = 0
   #darkAt = 0
   #plowed = 0
+  /** Goście wrócą na sanki dopiero po tej chwili */
+  #kuligAt = 0
   /** Ile drogi minęło od ostatniej bryzgi, osobno dla każdego auta */
   readonly #sprayed = new WeakMap<object, number>()
 
@@ -40,6 +46,33 @@ class Pogoda implements Cecha {
     this.#slady = new Slady(scene)
     this.#laty = new Laty(scene)
     this.#plugi = new Plugi(scene)
+    this.#sanki = new Sanki(scene)
+    world.on('auto-gone', id => this.#sanki.forget(id))
+  }
+
+  /** Zimą w miejscowości za każdym autem da się pociągnąć sanki */
+  offers = (): Prompt[] => {
+    const a = world.autos.get(ui.me?.auto ?? -1)
+    if (!a || a.info.driver?.kind !== 'gracz' || a.info.driver.id !== ui.me?.id || Math.abs(a.v) > 0.4 || ui.tool) return []
+    const {kulig} = a.info
+    const [x, y] = [Math.floor(a.x), Math.floor(a.y)]
+    if (!kulig && (serverNow() < this.#kuligAt || !world.townAt(x, y) || !zasypane(world.biome(x, y), serverNow()))) return []
+    return [{id: 'kulig', icon: 'sanki', text: kulig ? tr('Zakończ kulig') : tr('Weź gości na kulig'), run: () => void this.#kulig(!kulig)}]
+  }
+
+  async #kulig(start: boolean): Promise<void> {
+    if ((await act({t: 'kulig'})) && start) this.#kuligAt = serverNow() + KULIG_MS
+  }
+
+  effect = (e: Effect): void => {
+    if (e.t !== 'zaspa') return
+    const {x, y} = this.#sanki.lose(e.auto, e.index, e)
+    const {puffs, floats} = this.#view
+    const h = world.ground(x, y)
+    puffs.burst(x, h + 0.1, y, 26, 1.5, ['#ffffff', '#eef4fb', '#d5e3f2'], {size: 0.12, grow: 1.3, vy: 2.6, fall: 7, life: 0.9})
+    floats.add(x, h + 0.8, y, tr('HOPSA!'), 'krzyk', {life: 1.6, rise: 0.8})
+    audio.at('sniezka', x, y)
+    audio.at('smiech', x, y, {delay: 250, volume: 0.8})
   }
 
   update = (f: Frame): void => {
@@ -58,6 +91,7 @@ class Pogoda implements Cecha {
       this.#walkers(f)
     }
     this.#plugi.show()
+    this.#sanki.show(dt)
     this.#chimneys(f, dt)
     this.#breath(f)
     this.#blackout(f)
@@ -74,6 +108,7 @@ class Pogoda implements Cecha {
       const h = flota.heightOf(a.info.id)
       if (maPlug(type.body) && a.info.driver && zasypane(world.biome(Math.floor(a.x), Math.floor(a.y)), world.now))
         this.#plugi.put(a.x, h, a.y, a.angle, size.front, size.half)
+      if (a.info.kulig) this.#sanki.pull(a, size.back, f.now / 1000, this.#runners)
       if (Math.abs(a.v) < 0.15) continue
       const [c, s] = [Math.cos(a.angle), Math.sin(a.angle)]
       const [bx, by] = [a.x + c * size.back * 0.6, a.y + s * size.back * 0.6]
@@ -89,6 +124,8 @@ class Pogoda implements Cecha {
       if (this.#slady.wheels(car, car.px, car.pz, car.angle, 0.1, h)) this.#slady.wake()
     }
   }
+
+  readonly #runners = (who: object, x: number, y: number): void => this.#slady.feet(who, x, y, 'plozy')
 
   /** Woda, śnieg albo błoto spod kół: im szybciej, tym wyżej */
   #spray(who: object, x: number, y: number, angle: number, v: number, h: number, dt: number, half: number, plow: boolean): void {
@@ -146,13 +183,27 @@ class Pogoda implements Cecha {
     if (!p || Math.hypot(p.x - a.x, p.y - a.y) > p.r + 0.16) return
     this.#splashAt = now + 260
     const force = Math.min(1, Math.abs(a.v) / 7)
-    this.#view.puffs.burst(a.x, world.ground(a.x, a.y) + 0.06, a.y, 10 + Math.round(force * 10), 1.2 + force, SPRAY, {
-      size: 0.045 + force * 0.04,
-      grow: 1.1,
-      vy: 1.6 + force * 1.6,
-      fall: 7,
-      life: 0.6
-    })
+    const {half} = sizeOf(a.info.type)
+    const [c, s] = [Math.cos(a.angle), Math.sin(a.angle)]
+    const h = world.ground(a.x, a.y) + 0.05
+    // Kurtyna wody na oba chodniki, jak wtedy, gdy ktoś stoi na przystanku w jasnych spodniach
+    const n = 18 + Math.round(force * 16)
+    for (let i = 0; i < n; i++) {
+      const side = i % 2 ? 1 : -1
+      const push = side * (0.7 + Math.random() * (1.2 + force))
+      const along = Math.random() * 0.4 - 0.1
+      this.#view.puffs.add(a.x + c * along - s * side * half, h, a.y + s * along + c * side * half, {
+        color: SPRAY[i % 3]!,
+        size: 0.018 + Math.random() * 0.026,
+        grow: 1.2,
+        life: 0.45 + Math.random() * 0.25,
+        vx: -s * push + c * a.v * 0.25,
+        vz: c * push + s * a.v * 0.25,
+        vy: 1 + Math.random() * (1.2 + force),
+        fall: 7,
+        drift: 0.05
+      })
+    }
     audio.at('plusk', a.x, a.y, {volume: 0.25 + force * 0.4})
   }
 
@@ -160,7 +211,7 @@ class Pogoda implements Cecha {
 
   #walkers(f: Frame): void {
     for (const w of world.players.values()) {
-      if (w.info.auto !== null || w.info.riding !== null || Math.hypot(w.x - f.x, w.y - f.y) > 15 || world.swims(w.x, w.y)) continue
+      if (w.info.auto != null || w.info.riding !== null || Math.hypot(w.x - f.x, w.y - f.y) > 15 || world.swims(w.x, w.y)) continue
       const {gear} = w.info
       this.#slady.feet(w, w.x, w.y, gear === 'sanki' || gear === 'traktorek' ? 'plozy' : gear ? 'kolo' : 'buty')
       if (w.info.id === ui.me?.id && this.#self.moving && podKolem(w.x, w.y)) this.#slady.wake()
@@ -217,18 +268,15 @@ class Pogoda implements Cecha {
     }
   }
 
-  /** Burza wyłączyła prąd: okna i latarnie mrugają dwa razy i gasną, a po minucie wracają */
+  /** Burza wyłączyła prąd: okna, neony i latarnie mrugają dwa razy i gasną, a po minucie wracają */
   #blackout(f: Frame): void {
     const town = world.townAt(Math.floor(f.x), Math.floor(f.y))
     const out = town !== undefined && bezPradu(town.id, world.biome(town.x, town.y), serverNow())
     if (!out) this.#darkAt = 0
     else if (!this.#darkAt) this.#darkAt = f.now
     const since = f.now - this.#darkAt
-    gasnie.value = out ? (since < 900 && Math.floor(since / 130) % 2 ? 0 : 1) : 0
+    env.brak.value = out ? (since < 900 && Math.floor(since / 130) % 2 ? 0 : 1) : 0
   }
 }
 
 export const pogoda: NowaCecha = m => new Pogoda(m)
-
-/** Czy na tym polu jest co odgarniać; do podpowiedzi na pulpicie auta */
-export const doOdsniezenia = (x: number, y: number): boolean => world.road(x, y) !== 0 && zaspaAt(x, y) > 0.2

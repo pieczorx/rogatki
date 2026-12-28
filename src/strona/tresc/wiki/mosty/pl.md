@@ -13,7 +13,7 @@ Każda rzeka w Rogatkach płynie dokładnie między tobą a czymś fajniejszym. 
 
 ## Jak zbudować most
 
-1. Otwórz narzędzie Miasto (klawisz **5**) i wybierz most.
+1. Weź narzędzie Most (klawisz **5**) i wybierz, jaki ma być.
 2. Obróć go klawiszem **R**, żeby stał od brzegu do brzegu. Tylko na wprost, bez zakrętów.
 3. Gra pokaże cenę i powie, czy most sięgnie. Kliknij.
 4. Poprowadź po nim tor albo drogę. Szyny kosztują jak zwykle 10 zł za pole.

@@ -29,6 +29,29 @@ Trzecia duża wersja gry. Tu jest napisane, **co ma być prawdą po scaleniu** i
 - Dwie miejscowości, które się zetkną, zostają dwiema: dzieli je tablica. Połączyć je w jedno miasto może tylko burmistrz obu.
 - Cel „dwa przystanki” pokazuje dwa konkretne miejsca i drogę między nimi.
 
+Zasada jednym zdaniem: **dom należy do miejscowości, przy której stoi, a przystanek wozi ludzi ze swojej okolicy do okolic innych przystanków: im dalej, tym drożej.**
+
+- Czyj jest dom, mówi `townBy` w `shared/miasta.ts`, a czyj pasażer: `serves` w tym samym pliku. Klient rysuje, a serwer liczy tą samą funkcją.
+- Osady nie zakłada się osobnym narzędziem: robi to `budynek` z polem `name`, gdy stoi z dala od innych. Zajęta nazwa dostaje numer, jak wsie z generatora.
+- Cel pasażera (`waiting`, `groups`, `passengers`) to **numer przystanku**, przy minusie przystanku koło cudu. Dawne zapisy i zlecenia mogą mieć numer miejscowości, więc szuka się najpierw stacji, a potem miejscowości.
+- Połączenie dwóch miejscowości ogłasza `bez-miasta (która, w której)`. Kto trzyma u siebie numer miejscowości, ma go wtedy podmienić. Cena stoi w `mergeCost`, a nowa nazwa jest w niej.
+
+### Pierwszy kwadrans od 0 zł
+
+Cele z `goals.ts` prowadzą strzałką (`cechy/cel.ts`) i każdy płaci na następny krok. Miejsce celu to pole `spot`, a znajduje je `client/doCelu.ts`. Przy nogach leży jedna strzałka: znacznik, sklep albo misja wybrane przez gracza wygrywają z celem.
+
+| Cel | Nagroda | Po co te pieniądze |
+|---|---|---|
+| pięć znalezisk z trawy | 40 zł | razem ze sprzedażą starczy na najtańszą działkę |
+| sprzedaż w kramie | 70 zł | starczy na najtańszy dach; zebranie samo nic nie płaci, płaci dopiero kram |
+| gacie z ciucholandu | 70 zł | cel pojawia się sam, gdy istnieją `ciucholand` i ubranie na nogi z ceną |
+| pierwszy dach, potem czynsz | 50 i 40 zł | reszta na przystanek przychodzi z trawy i czynszu |
+| przystanek przy wsi i drugi u sąsiadów | 60 i 60 zł | gmina dopłaca 75% ceny toru, najwyżej 1500 zł |
+| 25 pól toru, potem cała linia | 200 i 150 zł | drezyna przyjeżdża z ostatnią szyną |
+| ośmiu pasażerów | 300 zł | |
+
+Pilnują tego dwa testy. `czlowiek.test.ts`: w każdej porze roku pięć najbliższych rzeczy i dwie nagrody starczają na działkę i dach. `poczatek.test.ts`: pierwsi pasażerowie przeciętnie po kwadransie, a na sprawdzanych ziarnach mniej niż sześć minut bez nowego celu (na innych bywa trochę ponad sześć). Kto zmienia `START_MONEY`, znaleziska, ceny działek albo najtańszych domów, uruchamia oba.
+
 ## Woda i statki
 
 - Na wodę patrzy `kind(x, y)`: rzeka, jezioro, morze i ocean są już w terenie. `StatekType.water` mówi, na czym statek pływa.
@@ -48,8 +71,12 @@ Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: prz
 
 - `skutek(dziedzina, kraina, czas)` daje mnożnik (1 = zwykły dzień). Nowe zjawisko to jeden wiersz w `ZJAWISKA`, a nowy budynek trafia do właściwej dziedziny sam, po grupie, albo przez wpis w `WPROST`.
 - Statki biorą `skutek('statek', …)` i `waves(kraina, czas)` (0 = lustro, 1 = sztorm, pod lodem zawsze 0).
-- Ubranie może mieć `warm` i `wet` od 0 do 1. Bez nich decyduje krój. Komu zimno, ten idzie najwyżej o jedną piątą wolniej.
-- Prędkość zależna od pogody musi być liczona tą samą funkcją u klienta i na serwerze: `krok` dla nóg, `jazdaPo` dla aut.
+- Ubranie może mieć `warm` i `wet` od 0 do 1. Bez nich decyduje krój. Komu zimno, ten idzie najwyżej o jedną piątą wolniej, a przed poziomem `HART` prawie wcale.
+- Prędkość zależna od pogody musi być liczona tą samą funkcją u klienta i na serwerze: `krok` dla nóg i pojazdów osobistych, `jazdaPo` dla aut. `krok` dostaje prędkość pojazdu na tym polu (`gearPace`) i zabiera część przewagi nad pieszym, nigdy całą. Testy prędkości dzielą przez `krokOf`.
+- Sklep żyje z półki: rzecz, na którą popyt robi pogoda (`popytOf`: krój ubrania, lody, kawa, id od `parasol`), zmienia cenę i ruch w każdym sklepie, który ją ma. Nic nie trzeba dopisywać.
+- Zdanie dla gracza bierze się z `opisOf(zjawisko, kraina, czas)`, a nie wprost z `ZJAWISKA`: mówi tylko o tym, co w tej krainie i porze naprawdę działa. Znalezisko po burzy wybiera `fromSea(kraina)`.
+- Bez prądu (`env.brak`) gaśnie wszystko, co jest rysowane materiałem `SIEC`, i każda lampa bez `own: true`. Ogień w modelu to `ogien()`, a ozdoba z efektem `swieca` świeci sama.
+- Kulig: `sim/kulig.ts` liczy trasę i zapłatę, `render/sanki.ts` ciągnie sanki za każdym autem, które ma `AutoInfo.kulig`.
 
 ## Misje
 
@@ -99,7 +126,7 @@ Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: prz
 | `uslugi` | `budynki/uslugi.ts`, `budynki/nowe-domy.ts` i modele, nowe rzeczy w `catalog/rzeczy.ts` |
 | `misje` | `shared/misje.ts`, `do/misje.ts`, `sim/misje.ts`, `cechy/misje.ts`, `panele/Misje.vue` |
 | `miasta` | granice, łączenie miejscowości, zasięg przystanków, `goals.ts`, `ui/Cel.vue`, `sim/towns.ts`, `sim/passengers.ts`, `do/town.ts` |
-| `pogoda` | `shared/skutki.ts`, `sim/pogoda.ts`, `shared/wiatr.ts`, `panele/Kalendarz.vue`, `ui/Zegar.vue` |
+| `pogoda` | `shared/skutki.ts`, `sim/pogoda.ts`, `sim/kulig.ts`, `cechy/pogoda.ts`, `render/slady.ts`, `render/sanki.ts`, `shared/wiatr.ts`, `panele/Kalendarz.vue`, `ui/Zegar.vue` |
 | `kasa` | `api/kasa.ts`, `api/banery.ts`, `banery*.ts`, `zakupy.ts`, `client/grafika.ts`, `shared/ceny.ts`, `catalog/tablice.ts`, `panele/Baner.vue`, strona `/admin` |
 | `konta` | `api/konta.ts`, `konta.ts`, `panele/Konto.vue`, zachęta do konta |
 | `reklamy` | `shared/reklamy.ts`, `client/reklamy.ts`, `cechy/reklamy.ts`, `do/reklamy.ts`, `strona/reklamy.ts`, `strona/klient/google.ts`, `render/billboardy.ts`, `panele/Reklamy.vue`, `ui/PasekReklam.vue`, zgoda na reklamy, CSP w `www.ts` |

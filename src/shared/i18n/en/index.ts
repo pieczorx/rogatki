@@ -22,6 +22,7 @@ import pogoda from './pogoda.ts'
 import banery from './banery.ts'
 import konta from './konta.ts'
 import reklamy from './reklamy.ts'
+import miasta from './miasta.ts'
 import pasazerowie from './pasazerowie.ts'
 
 /** Angielski słownik gry. Żarty są przerobione, a nie przełożone słowo w słowo. */
@@ -49,5 +50,6 @@ export default {
   ...banery,
   ...konta,
   ...reklamy,
+  ...miasta,
   ...pasazerowie
 } satisfies Dict
