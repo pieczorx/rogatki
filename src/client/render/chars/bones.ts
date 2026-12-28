@@ -30,10 +30,12 @@ export const B = {
   BROW_R: 25,
   MOUTH: 26,
   /** Otwarta paszcza: normalnie ukryta */
-  GAPE: 27
+  GAPE: 27,
+  /** Tył spódnicy: na siedząco kładzie się pod udami */
+  HEM: 28
 } as const
 
-export const BONES = 28
+export const BONES = 29
 
 export const PARENT: readonly number[] = [
   -1, // ROOT
@@ -63,7 +65,8 @@ export const PARENT: readonly number[] = [
   B.HEAD,
   B.HEAD,
   B.HEAD,
-  B.HEAD
+  B.HEAD,
+  B.ROOT
 ]
 
 /** U człowieka kości ogona trzymają kucyk albo warkocz, więc wiszą na głowie */

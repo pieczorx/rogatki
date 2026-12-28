@@ -61,6 +61,10 @@ export interface Nadwozie {
   front?: string
   /** Gdzie siedzi kierowca, gdy nie zaraz za przednią szybą */
   glowa?: number
+  /** Kabinę dorysowują detale, więc nie widać, kto siedzi */
+  budka?: boolean
+  /** Daszek albo pałąk nad otwartym autem, w metrach: wyższy musi się pod nim schylić */
+  dach?: number
   /** Na jakiej wysokości ma głowę w aucie bez dachu, w metrach */
   czubek?: number
   /** Koła różne na różnych osiach: promień i odległość lica od środka auta w metrach */

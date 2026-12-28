@@ -2,6 +2,7 @@ import type {Dict} from '../tlumacz.ts'
 
 /** Pasażerowie w wagonach, wysiadanie i układanie kursu */
 export default {
+  'Zburzona stacja': 'A demolished station',
   'KOMPLET!': 'FULL HOUSE!',
   'PEŁNO!': 'PACKED!',
   'Ani szpilki!': 'Sardines, the lot of us!',
@@ -13,6 +14,10 @@ export default {
   'Dokąd dojedzie': 'Where it can get to',
   'Sprawdzamy tory…': 'Walking the line…',
   'Pokaż to miejsce': 'Show me the spot',
+  'Lista pokazuje tylko najbliższe stacje. Dalszą wpisz z nazwy.':
+    'Only the nearest stations are listed. Type the name of one further off.',
+  'Nazwa stacji': 'Station name',
+  'Do stacji o takiej nazwie stąd nie dojedzie': 'It can’t get to any station by that name from here',
   'komplet da ok. {cena}': 'a full load pays approx. {cena}',
   'Skład i pasażerowie': 'Carriages and passengers',
   'Wysiądź (X)': 'Get off (X)',

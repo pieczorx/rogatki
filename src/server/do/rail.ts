@@ -9,6 +9,7 @@ import {headTile, type Motion, segmentLength} from '../../shared/motion.ts'
 import type {CarInfo, Reach, TrainSummary, Upgrade} from '../../shared/protocol.ts'
 import {pick} from '../../shared/random.ts'
 import {RIDE_FEE} from '../../shared/semafory.ts'
+import {fold} from '../../shared/slownictwo.ts'
 import {rename} from './nazwy.ts'
 import {cargoOf} from '../../shared/zapelnienie.ts'
 import {needLevel, needTool} from './wejscie.ts'
@@ -316,11 +317,12 @@ export function hire(g: Game, p: Player, id: number, stops: number[]): undefined
   changed(g, t)
 }
 
-export const reach = (g: Game, p: Player, id: number, stops: readonly number[]): Reach =>
+export const reach = (g: Game, p: Player, id: number, stops: readonly number[], name: unknown): Reach =>
   reachOf(
     g,
     ownTrain(g, p, id),
-    stops.flatMap(s => g.world.stations.get(s) ?? [])
+    stops.flatMap(s => g.world.stations.get(s) ?? []),
+    typeof name === 'string' ? fold(name.slice(0, 40)) : ''
   )
 
 export function fire(g: Game, p: Player, id: number): undefined {

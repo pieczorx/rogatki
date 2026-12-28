@@ -229,7 +229,7 @@ export default {
   'Dar Młodzieży': 'Dar Mlodziezy',
   'Trzy maszty, dwadzieścia sześć żagli i jeden kadet z lękiem wysokości.':
     'Three masts, twenty-six sails and one cadet afraid of heights.',
-  'Korweta „Gawron”': 'Corvette "Rook"',
+  'Korweta „Gapa”': 'Corvette "Rookie"',
   'ORP Ślązak': 'ORP Slazak',
   'Budowana osiemnaście lat. Farba zdążyła wyjść z mody.': 'Eighteen years in the building. The paint went out of fashion.',
   'Gazowiec „Bąbelek”': 'Gas carrier "Bubble"',
@@ -244,7 +244,7 @@ export default {
   'Pancernik „Bizmarek”': 'Battleship "Bizmuck"',
   Bismarck: 'Bismarck',
   'Zatopiony w rosole. Prosimy nie szukać na dnie.': 'Sunk in chicken soup. Please do not search the bottom.',
-  'Kontenerowiec Majersk Paczkomat': 'Mearsk Parcel Locker',
+  'Kontenerowiec Majersk Skrytkomat': 'Mearsk Parcel Locker',
   'Maersk Triple E': 'Maersk Triple E',
   'Skrytka otwiera się kodem. Jest ich dwanaście tysięcy, powodzenia.':
     'Your locker opens with a code. There are twelve thousand, good luck.',

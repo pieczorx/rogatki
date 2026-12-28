@@ -635,7 +635,7 @@ export function fok(a: Lodz, x: number, y: number, h: number, back: number, top:
   )
 }
 
-/** Prosty znak na płótnie z obu stron: koło, krzyż maltański, czaszka, litera jako klocki */
+/** Prosty znak na płótnie z obu stron: słońce, smoczek, czaszka, kotwica */
 function znakNaZaglu(s: Shape, skin: (x: number, y: number) => Vec, cx: number, cy: number, r: number, kind: string): void {
   // Płótno jest wybrzuszone, więc znak trzeba pociąć, żeby się na nim ułożył
   const face = (pts: readonly P2[], color: string, lift: number): void => {
@@ -669,9 +669,18 @@ function znakNaZaglu(s: Shape, skin: (x: number, y: number) => Vec, cx: number, 
   if (kind === 'slonce') {
     face(okrag(0, 0, 1, 10), '#e8a52c', 0.008)
     face(okrag(0, 0, 0.6, 8), '#f4cf4a', 0.012)
-  } else if (kind === 'krzyz') {
-    face(box(-0.25, -1.1, 0.25, 1.1), CZERWIEN, 0.008)
-    face(box(-0.9, -0.05, 0.9, 0.45), CZERWIEN, 0.009)
+  } else if (kind === 'smoczek') {
+    face(okrag(0, 0.72, 0.36, 8), '#e8a52c', 0.008)
+    face(box(-0.2, 0.2, 0.2, 0.7), '#e8a52c', 0.008)
+    face(
+      okrag(0, 0, 1, 10).map(([x, y]): P2 => [x, y * 0.4 + 0.12]),
+      CZERWIEN,
+      0.011
+    )
+    for (let i = 0; i < 10; i++) {
+      const at = (j: number, k: number): P2 => [Math.cos((j / 10) * Math.PI * 2) * k, Math.sin((j / 10) * Math.PI * 2) * k - 0.55]
+      face([at(i, 0.34), at(i, 0.52), at(i + 1, 0.52), at(i + 1, 0.34)], CZERWIEN, 0.014)
+    }
   } else if (kind === 'czaszka') {
     face(okrag(0, 0.2, 0.75, 8), BIEL, 0.008)
     face(box(-0.42, -0.75, 0.42, -0.3), BIEL, 0.009)
@@ -767,11 +776,21 @@ export function rejowy(
       if (o.znak && !a.far) {
         const flat = new Shape().look({season: 'czysty'})
         znakNaZaglu(flat, (px, py) => [px, py, 0], 0, 0, Math.min(h, w) * 0.32, o.znak)
-        // Znak powstaje na płasko, a potem układa się na wybrzuszeniu
+        // Znak powstaje na płasko, a potem układa się na płótnie. Płótno to kilka płaskich łat, więc liczy się po nich, a nie po
+        // gładkim łuku: inaczej od rufy znak tonąłby w żaglu.
         s.add(
           warp(flat, ([px, py, pz]) => {
-            const p = skin(-px, py - h * 0.52)
-            return [p[0] + pz * 1.6, p[1], p[2]]
+            const v = Math.min(0.999, Math.max(0, 0.52 - py / h)) * 4
+            const row = Math.floor(v)
+            const edge = (r: number): number => {
+              const half = (w / 2) * (1 + ((low - 1) * r) / 4)
+              const u = Math.min(3.999, Math.max(0, (1 - px / half) * 2))
+              const at = (c: number): number => skin((c / 2 - 1) * half, (-r / 4) * h)[0]
+              const col = Math.floor(u)
+              return at(col) + (at(col + 1) - at(col)) * (u - col)
+            }
+            const [up, down] = [edge(row), edge(row + 1)]
+            return [up + (down - up) * (v - row) + pz * 1.9, py - h * 0.52, -px]
           })
         )
       }
@@ -804,32 +823,34 @@ export function wanty(a: Lodz, x: number, top: number, f: number, spread = 0.12,
 
 // --- Wiosła, śruby, działa ---
 
-/** Wiosło: oś w dulce, pióro na zewnątrz burty i w wodzie */
+/** Wiosło: oś w dulce, pióro na zewnątrz burty i w wodzie. `up` prostuje trzonek, który z wysokiej burty celowałby w twarz. */
 export function wioslo(
   a: Lodz,
   x: number,
   y: number,
   z: number,
   out: number,
-  o: {inside?: number; color?: string; blade?: string; swing?: number} = {}
+  o: {inside?: number; up?: number; color?: string; blade?: string; swing?: number} = {}
 ): void {
   const inside = o.inside ?? out * 0.35
   const drop = y + 0.07
+  const up = o.up ?? (drop * inside) / out
   for (const side of [1, -1] as const) {
     a.czesc(
       'wioslo',
-      wspolna(`wioslo${out}${inside}${drop}${side}${o.color}${o.blade}`, () => {
+      wspolna(`wioslo${out}${inside}${up}${drop}${side}${o.color}${o.blade}`, () => {
         const s = nowy()
         const at = (t: number): Vec => [0, -drop * t, out * t * side]
-        const k = inside / out
-        stick(s, [0, drop * k, -inside * side], at(0.8), 0.011, o.color ?? DREWNO_J)
+        const hand: Vec = [0, up, -inside * side]
+        if (o.up === undefined) stick(s, hand, at(0.8), 0.011, o.color ?? DREWNO_J)
+        else (stick(s, hand, at(0.02), 0.011, o.color ?? DREWNO_J), stick(s, at(-0.02), at(0.8), 0.011, o.color ?? DREWNO_J))
         beam(s, at(0.72), at(1), 0.05, 0.012, o.blade ?? o.color ?? DREWNO_J, {caps: true})
         return s
       }),
       x,
       y,
       z * side,
-      {swing: o.swing ?? 0.5, side}
+      {swing: o.swing ?? 0.5, side, grip: [up, inside]}
     )
   }
 }

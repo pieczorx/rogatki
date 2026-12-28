@@ -7,6 +7,7 @@ import {brandOf, type Garment, garment, zestawyW} from '../../../shared/catalog/
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import type {HumanLook, Slot, Wear} from '../../../shared/ludzie.ts'
 import type {ShopDetails} from '../../../shared/protocol.ts'
+import {goalSpot} from '../../doCelu.ts'
 import {sendProfile} from '../../net.ts'
 import {profile} from '../../profile.ts'
 import {lookKey} from '../../render/chars/figure.ts'
@@ -18,7 +19,7 @@ import Bilet from '../Bilet.vue'
 import Flaga from '../Flaga.vue'
 import Ikona from '../Ikona.vue'
 import Manekin from '../Manekin.vue'
-import {dzialyZ, prowadzi, ruch, ubior, wDziale, WSZYSTKO, znaczki} from '../moda.ts'
+import {DZIALY, dzialyZ, prowadzi, ruch, ubior, wDziale, WSZYSTKO, znaczki} from '../moda.ts'
 import Obraz from '../Obraz.vue'
 import {kwota} from '../slowa.ts'
 import Ubranie from '../Ubranie.vue'
@@ -77,6 +78,13 @@ async function wejdz(): Promise<void> {
     return
   }
   sklep.value = wynik.shop
+  // Kto przyszedł po pierwsze gacie, widzi półkę z gaciami i najtańsze na wierzchu, bo musi jeszcze starczyć na dach
+  const gacie = goalSpot() === 'ciucholand' ? towar.value.find(t => t.g.slot === 'nogi') : undefined
+  if (gacie) {
+    dzial.value = DZIALY.find(d => d.slots.includes('nogi'))?.id ?? WSZYSTKO
+    przymierz(gacie.g.id)
+    return
+  }
   // Na dzień dobry coś ładnego, czego jeszcze nie ma, ale za najwyżej pół portfela: jedno dotknięcie nie może go opróżnić
   const pierwsze = towar.value.findLast(t => !mam(t.g.id) && t.cena * 2 <= kasa.value && (t.g.level ?? 1) <= poziom.value) ?? towar.value[0]
   if (pierwsze) przymierz(pierwsze.g.id)

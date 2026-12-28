@@ -37,8 +37,8 @@ import {
   type ChunkInfo,
   type CrossingInfo,
   type Drive,
-  type Heading,
   type Me,
+  type Place,
   type PlayerInfo,
   type Profile,
   type StatekInfo,
@@ -960,7 +960,7 @@ export class Game {
       ownerName: this.nameOf(t.owner),
       cars: t.cars,
       driver: t.driver,
-      passengers: [...passengers].map(([to, n]) => this.#heading(to, n)),
+      passengers: [...passengers],
       ...(t.groups.length > 0 && {due: dueOf(this, t)}),
       seats: specOf(t).seats,
       stops: t.stops,
@@ -971,13 +971,13 @@ export class Game {
   }
 
   stationInfo(s: Station): StationInfo {
-    return {...s, waiting: Object.entries(s.waiting).map(([to, n]) => this.#heading(Number(to), n))}
+    return {...s, waiting: Object.entries(s.waiting).map(([to, n]) => [Number(to), n])}
   }
 
-  /** Cel podróży z nazwą, bo stacji na drugim końcu mapy klient jeszcze nie widział */
-  #heading(to: number, n: number): Heading {
-    const name = (this.world.stations.get(Math.abs(to)) ?? this.world.towns.get(to))?.name
-    return name === undefined ? [to, n] : [to, n, name]
+  /** Stacja albo miejscowość o tym numerze. Brak, gdy znikła. */
+  placeOf(id: number): Place | undefined {
+    const at = this.world.stations.get(id) ?? this.world.towns.get(id)
+    return at && {id, name: at.name, x: at.x, y: at.y}
   }
 
   townInfo(t: Town): TownInfo {

@@ -1,7 +1,7 @@
 import {autoType} from '../../../shared/catalog/auta.ts'
 import {Shape} from '../kit.ts'
 import {kolo} from './kolo.ts'
-import {type Auto, type Detal, type Projekt, zbuduj, zgas} from './nadwozie.ts'
+import {type Auto, type Detal, MY, type Projekt, zbuduj, zgas} from './nadwozie.ts'
 import {PRAD} from './prad.ts'
 import {ROBOCZE} from './robocze.ts'
 import {SPORTOWE} from './sportowe.ts'
@@ -74,6 +74,12 @@ export function wheelModel(id: string): Shape {
   }
   return s
 }
+
+/** W aucie bez dachu widać, kto siedzi za kierownicą */
+export const isOpen = (id: string): boolean => !PROJEKTY[id]!.k.cab && !PROJEKTY[id]!.k.budka
+
+/** Jak wysoko sięga głowa w aucie bez dachu */
+export const headroom = (id: string): number => (PROJEKTY[id]!.k.dach ?? Infinity) * MY
 
 /** Gdzie jest głowa kierowcy */
 export const seatSpot = (id: string): readonly [number, number, number] => plain(id).glowa()

@@ -13,7 +13,7 @@ There are three kinds of money in Rogatki: the kind you pick up, the kind that c
 
 ## The first thousand
 
-- **Goals.** The list in the corner has 39 of them and pays 74,140 zł in total. Nothing else at the start comes close, so do them in order.
+- **Goals.** The list in the corner has 42 of them and pays 76,700 zł in total. Nothing else at the start comes close, so do them in order.
 - **Things in the grass.** From 3 to 48 zł each, new ones every few minutes, different in every season.
 - **Exploring.** 6 zł for every new piece of map. Shoes not refunded.
 - **Jobs.** A board hangs at every station. You can carry three jobs at once, and a job for driving a wedding party to the next village often pays more than the tickets themselves.

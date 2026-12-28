@@ -369,6 +369,7 @@ export function human(look: HumanLook, hides: (piece: Piece) => boolean): HumanR
     ARM_L: [sx, sy, 0],
     HAND_L: [sx, elbow, 0],
     LEG_L: [hx, hy, 0],
+    HEM: [0, hy, 0],
     FOOT_L: [hx, ankle, 0]
   })
   const rig: HumanRig = {
