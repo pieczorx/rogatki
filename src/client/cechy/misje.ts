@@ -101,6 +101,8 @@ interface Zwierzak {
   /** Droga dookoła domu i kiedy wolno szukać następnej */
   trasa: Point[]
   szuka: number
+  /** Ostatnia wiadomość z serwera, na którą już patrzyliśmy */
+  wiesc: Point
 }
 
 /** Zleceniodawcy, rekwizyty i strzałki misji */
@@ -252,7 +254,7 @@ export const misje: NowaCecha = ({scene, view, self}) => {
     }
     if (!it) {
       const mesh = nowa(ksztalt(`zwierz-${z.typ}`, ZWIERZETA[z.typ]))
-      it = {typ: z.typ, x: home.x, y: home.y, angle: 0, mesh, used: true, trasa: [], szuka: 0}
+      it = {typ: z.typ, x: home.x, y: home.y, angle: 0, mesh, used: true, trasa: [], szuka: 0, wiesc: z}
       zwierzaki.set(m.id, it)
     }
     it.used = true
@@ -261,7 +263,9 @@ export const misje: NowaCecha = ({scene, view, self}) => {
       // Zgubione stoi dokładnie tam, gdzie widzi je serwer
       if (z.zgubiony) idzie(it, z, 0, 6, f)
       else if (!idzie(it, self, ODSTEP, TEMPO_ZWIERZA[z.typ], f)) zaKadrem(it)
-      if (Math.hypot(it.x - z.x, it.y - z.y) > 14) [it.x, it.y] = [z.x, z.y]
+      // Serwer mówi, gdzie jest zwierzę, tylko przy zmianie kroku, więc stara wiadomość nie może go cofać
+      if (it.wiesc !== z && Math.hypot(it.x - z.x, it.y - z.y) > 14) [it.x, it.y] = [z.x, z.y]
+      it.wiesc = z
     } else if (!idzie(it, home, 0, 6, f)) [it.x, it.y] = [home.x, home.y]
     const moved = Math.hypot(it.x - ox, it.y - oy)
     const walks = moved > f.dt * 0.4
@@ -297,7 +301,7 @@ export const misje: NowaCecha = ({scene, view, self}) => {
         it.s = went
       }
     }
-    if (k.zwierz && blisko(k.zwierz)) zwierz(m, k, f)
+    if (k.zwierz && (k.co === 'prowadz' || blisko(k.zwierz))) zwierz(m, k, f)
 
     const grow = Math.max(1, f.grow)
     // Sprawa bez strzałki przypomina o sobie dopiero z bliska
@@ -346,8 +350,7 @@ export const misje: NowaCecha = ({scene, view, self}) => {
     }
     if (ui.me?.riding != null || cel.far < Math.max(2.4, k.ukryte ? cel.r : 0)) return
     const a = Math.atan2(cel.y - self.y, cel.x - self.x)
-    const {x, y} = przyNogach(self, a, (ui.me?.auto == null ? 0.78 : 1.7) + Math.sin(t * 5) * 0.06)
-    strzalki.put(uloz(x, world.ground(x, y) + 0.1, y, -a, 0.8))
+    strzalki.put(przyNogach(self, a, (ui.me?.auto == null ? 0.78 : 1.7) + Math.sin(t * 5) * 0.06, 0.1, 0.8))
   }
 
   // --- Co kto niesie ---
