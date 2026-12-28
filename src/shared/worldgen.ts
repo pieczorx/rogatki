@@ -394,6 +394,20 @@ export class WorldGen {
     return 1 - Math.hypot(x - ox, y - oy) / r - this.#peaks(x / 7, y / 7) * 0.06
   }
 
+  /** Żar w kraterze i języki lawy na zboczu */
+  lava(x: number, y: number): boolean {
+    const k = this.#coneAt(x, y)
+    if (k < 0.1) return false
+    if (k > 0.89) return true
+    const cx = Math.floor(x / CONE_CELL)
+    const cy = Math.floor(y / CONE_CELL)
+    const h = hash(cx, cy, this.seed ^ 0x7ac)
+    const dx = x - (cx + 0.5 + (chance(h, 1) - 0.5) * 0.4) * CONE_CELL
+    const dy = y - (cy + 0.5 + (chance(h, 2) - 0.5) * 0.4) * CONE_CELL
+    const bend = Math.atan2(dy, dx) + this.#peaks(x / 6, y / 6) * 0.3
+    return [6, 7].some(n => Math.abs(Math.sin((bend - chance(h, n) * 6.28) / 2)) * 2 * Math.hypot(dx, dy) < 0.62)
+  }
+
   /**
    * Rzeka płynie tam, gdzie szum przechodzi przez zero, a im bliżej morza, tym jest szersza.
    * Zwraca, ile pól w głąb nurtu leży punkt. Przy okazji liczy dopływy: strumienie istnieją osobno po każdej stronie
