@@ -19,6 +19,14 @@ const otwarte = ref(false)
 const czeka = ref(false)
 /** Większa miejscowość daje nazwę, chyba że ktoś woli inaczej */
 const nowa = ref(props.ludnosc >= props.sasiad.population ? props.nazwa : props.sasiad.name)
+/** Połączone miasto ma jednego burmistrza, więc ktoś właśnie oddaje urząd */
+const rzadzi = computed(() => {
+  const m = s.value.mayor
+  if (!m) return ''
+  return m.id === ui.me?.id
+    ? tr('Burmistrzem będziesz ty, bo masz tu najwięcej.')
+    : tr('Burmistrzem będzie {kto}, bo ma tu najwięcej.', {kto: m.name})
+})
 const ranga = computed(() => msg(rangaMiasta(props.ludnosc + s.value.population)))
 
 async function zrob(a: Parameters<typeof act>[0]): Promise<void> {
@@ -28,8 +36,6 @@ async function zrob(a: Parameters<typeof act>[0]): Promise<void> {
   czeka.value = false
   if (!wynik) return
   otwarte.value = false
-  // Po połączeniu zostaje tylko jedna z dwóch, a panel tej drugiej nie miałby już czego pokazać
-  if (!world.towns.has(props.town) && world.towns.has(s.value.id)) openPanel({kind: 'miasto', id: s.value.id})
   emit('zmiana')
 }
 const polacz = (): Promise<void> => zrob({t: 'polacz-miasta', town: props.town, with: s.value.id, name: nowa.value, cost: s.value.cost})
@@ -57,6 +63,7 @@ const odpowiedz = (town: number, ok: boolean): Promise<void> => zrob({t: 'unia',
             cena: kwota(s.theirs.cost)
           })
         }}
+        <b v-if="rzadzi">{{ rzadzi }}</b>
       </p>
       <div class="rzad">
         <button type="button" class="guzik pelny" :disabled="czeka" @click="odpowiedz(s.id, true)">
@@ -104,7 +111,9 @@ const odpowiedz = (town: number, ok: boolean): Promise<void> => zrob({t: 'unia',
           :czeka="czeka"
           @kup="polacz"
         />
-        <p v-if="!swoj" class="cicho">{{ tr('Zapłacisz dopiero, gdy {kto} się zgodzi.', {kto: s.ownerName}) }}</p>
+        <p v-if="!swoj" class="cicho">
+          {{ tr('Zapłacisz dopiero, gdy {kto} się zgodzi.', {kto: s.ownerName}) }} <b v-if="rzadzi">{{ rzadzi }}</b>
+        </p>
       </form>
     </template>
 

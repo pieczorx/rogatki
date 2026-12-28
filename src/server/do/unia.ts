@@ -8,7 +8,7 @@ import {type Game, refuse} from '../game.ts'
 import {mergeMarkets} from '../sim/rynek.ts'
 import type {Player, Station, Town} from '../types.ts'
 import {properName, spreadTownName} from './nazwy.ts'
-import {electMayor, needFreeName, proclaim} from './town.ts'
+import {electMayor, mayorAfter, needFreeName, proclaim} from './town.ts'
 import {type Doer, int, text} from './wejscie.ts'
 import {tellLater} from './ziemia.ts'
 
@@ -44,6 +44,7 @@ export function neighboursOf(g: Game, t: Town): TownNeighbour[] {
     if (!o) return []
     const ours = live(g, t)
     const theirs = live(g, o)
+    const mayor = t.owner !== null && o.owner !== null && t.owner !== o.owner ? mayorAfter(g, t, o) : null
     return [
       {
         id,
@@ -52,6 +53,7 @@ export function neighboursOf(g: Game, t: Town): TownNeighbour[] {
         owner: o.owner,
         ownerName: g.nameOf(o.owner),
         cost: priceOf(t, o),
+        ...(mayor !== null && {mayor: {id: mayor, name: g.nameOf(mayor)}}),
         ...(ours?.with === id && {ours: {name: ours.name, cost: ours.cost}}),
         ...(theirs?.with === t.id && {theirs: {name: theirs.name, cost: theirs.cost}})
       }

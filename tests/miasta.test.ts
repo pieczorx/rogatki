@@ -403,9 +403,13 @@ describe('dwie miejscowości, które się zetkną', () => {
     ala.money = 5
     expect(g.refusal(ola, {t: 'unia', town: a.id, ok: true})).toMatch(/nie ma teraz/)
     ala.money = mine
+    // Kto odda urząd, wie to przed zgodą, i z obu stron granicy widać to samo
+    const {mayor} = details(g.game, b.id).neighbours[0]!
+    expect(details(g.game, a.id).neighbours[0]!.mayor).toEqual(mayor)
     g.do(ola, {t: 'unia', town: a.id, ok: true})
     const [left] = [a, b].filter(t => g.world.towns.has(t.id))
     expect(left!.name).toBe('Zgoda')
+    expect(left!.owner).toBe(mayor!.id)
     expect(ala.money).toBe(mine - cost)
     expect(ola.money).toBe(hers)
     // Nikomu nic nie ubyło: domy stoją i mają swoich właścicieli

@@ -182,6 +182,8 @@ export interface TownNeighbour {
   ownerName: string
   /** Ile kosztuje połączenie dzisiaj, razem z nazwą */
   cost: number
+  /** Kto rządziłby po połączeniu, gdy dziś burmistrzów jest dwóch */
+  mayor?: {id: number; name: string}
   /** Nasza propozycja, która czeka na zgodę, i ich propozycja, która czeka na nas */
   ours?: {name: string; cost: number}
   theirs?: {name: string; cost: number}
