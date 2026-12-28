@@ -247,7 +247,7 @@ export function buildStation(g: Game, p: Player, layer: Layer, x: number, y: num
   w.addStation(s)
   stirStops(g, x, y)
   g.out.chunk(chunkAt(x, y), 'stacja', g.stationInfo(s))
-  sweepOzdoby(g, [{x: x + DX[side!], y: y + DY[side!]}])
+  sweepOzdoby(g, [spot?.waski ? {x, y} : {x: x + DX[side!], y: y + DY[side!]}])
   g.bump(p, 'stacje')
   g.experience(p, 5)
   pairUp(g, p)

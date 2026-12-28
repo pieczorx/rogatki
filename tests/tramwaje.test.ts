@@ -4,7 +4,9 @@ import {relocate} from '../src/server/sim/trains.ts'
 import {naPeronie, peronyAt, wezwaniaOf} from '../src/server/sim/tramwaje.ts'
 import {reachOf} from '../src/server/sim/zasieg.ts'
 import {trackLimits} from '../src/shared/balance.ts'
-import {type Dir, DX, DY, type Point, tileKey} from '../src/shared/geo.ts'
+import {ozdobaType} from '../src/shared/catalog/ozdoby.ts'
+import {ROADS, WALKWAYS} from '../src/shared/drogi.ts'
+import {countDirs, type Dir, DX, DY, type Point, tileKey} from '../src/shared/geo.ts'
 import {headTile, poseAt} from '../src/shared/motion.ts'
 import {
   gotowe,
@@ -20,10 +22,11 @@ import {
   type Wezwanie,
   Wezwania
 } from '../src/shared/pierwszenstwo.ts'
-import {swiatloDla, zapisz, PRZEKROJE} from '../src/shared/pasy.ts'
+import {onTram, placeError} from '../src/shared/ozdoby.ts'
+import {swiatloDla, toSkrzyzowanie, zapisz, PRZEKROJE} from '../src/shared/pasy.ts'
 import {checkTrack} from '../src/shared/rail.ts'
 import {planujPetle, planujTramwaj} from '../src/shared/tramwaj.ts'
-import type {Auto, Player, Station, Train} from '../src/server/types.ts'
+import type {Auto, Ozdoba, Player, Station, Train} from '../src/server/types.ts'
 import {isBuildable} from '../src/shared/worldgen.ts'
 import {TestGame} from './pomoc.ts'
 
@@ -437,6 +440,62 @@ describe('jazda w ulicy', () => {
 })
 
 /** Motorniczy przejeżdża kurs na sucho, zanim go przyjmie: ma widzieć te same tory i perony, po których potem jeździ */
+describe('tramwaj i chodnik', () => {
+  const chodnik = (m: Miasto, from: Point, to: Point): void => {
+    m.g.put(m.p, m.x + (from.x + to.x) / 2, m.y + (from.y + to.y) / 2)
+    const n = Math.max(Math.abs(to.x - from.x), Math.abs(to.y - from.y))
+    const path = Array.from({length: n + 1}, (_, i): [number, number] => [
+      m.x + from.x + Math.sign(to.x - from.x) * i,
+      m.y + from.y + Math.sign(to.y - from.y) * i
+    ])
+    m.g.do(m.p, {t: 'droga', path, kind: ROADS.indexOf(WALKWAYS[0]!)})
+  }
+
+  it('tor woli jezdnię, a chodnik zostawia pieszym', () => {
+    const m = miasto()
+    m.street({x: 2, y: 10}, {x: 30, y: 10})
+    chodnik(m, {x: 2, y: 13}, {x: 30, y: 13})
+    chodnik(m, {x: 2, y: 13}, {x: 2, y: 11})
+    chodnik(m, {x: 30, y: 13}, {x: 30, y: 11})
+    const [path] = plan(m, at(m, 3, 10), at(m, 29, 10), false)
+    expect(path!.every(p => p.y === m.y + 10)).toBe(true)
+  })
+
+  it('chodnik, który dochodzi do ulicy, nie robi z niej skrzyżowania, a przystanek staje po jego stronie', () => {
+    const m = miasto()
+    m.street({x: 2, y: 10}, {x: 30, y: 10})
+    for (const x of [15, 22]) chodnik(m, {x, y: 11}, {x, y: 15})
+    chodnik(m, {x: 15, y: 11}, {x: 15, y: 10})
+    chodnik(m, {x: 10, y: 9}, {x: 20, y: 9})
+    expect(countDirs(m.g.world.road(m.x + 15, m.y + 10))).toBe(3)
+    expect(toSkrzyzowanie(m.g.world, m.x + 15, m.y + 10)).toBe(false)
+    lay(m, plan(m, at(m, 3, 10), at(m, 29, 10), false))
+    expect(stop(m, 15, 10)).toMatchObject({waski: true, axis: 2})
+    // Peron nie zabiera pola chodnika, więc ludzie dalej tędy chodzą
+    expect(m.g.world.blocked(m.x + 15, m.y + 9)).toBe(false)
+    expect(stop(m, 22, 10)).toMatchObject({waski: true, side: 4})
+  })
+
+  it('na szynach nie stanie ani lampa, ani ławka, także w deptaku', () => {
+    const m = miasto()
+    chodnik(m, {x: 2, y: 10}, {x: 30, y: 10})
+    lay(m, [Array.from({length: 20}, (_, i) => at(m, 5 + i, 10))])
+    const at0 = {x: m.x + 10.5, y: m.y + 10.5}
+    expect(onTram(m.g.world, at0.x, at0.y)).toBe(true)
+    expect(onTram(m.g.world, at0.x, at0.y + 0.375)).toBe(false)
+    const lampa = ozdobaType('latarnia')
+    expect(placeError(m.g.world, m.p.id, lampa, at0.x, at0.y)).toContain('Tędy jeździ pociąg')
+    // Co stało na trasie nowego toru, znika, a co przy krawędzi, zostaje
+    const second = miasto()
+    chodnik(second, {x: 2, y: 10}, {x: 30, y: 10})
+    const w = second.g.world
+    for (const dy of [0, 0.375])
+      w.addOzdoba({id: w.newId(), type: 'latarnia', x: second.x + 10.5, y: second.y + 10.5 + dy, turn: 0, owner: second.p.id} as Ozdoba)
+    lay(second, [Array.from({length: 20}, (_, i) => at(second, 5 + i, 10))])
+    expect([...w.ozdoby.values()].map(o => o.y - second.y)).toEqual([10.875])
+  })
+})
+
 describe('zatrudnianie motorniczego', () => {
   const buy = (m: Miasto, s: Station): Train => {
     m.g.put(m.p, s.x, s.y + 1)

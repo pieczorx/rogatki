@@ -1,4 +1,5 @@
 import {countDirs, type Dir, dirsOf, DX, DY, isDiagonal, opposite, tileKey, turnBetween} from '../../shared/geo.ts'
+import {carAt, carMask} from '../../shared/drogi.ts'
 import {hash} from '../../shared/random.ts'
 import {type Uklad, ukladAt} from '../../shared/pierwszenstwo.ts'
 import type {StationInfo} from '../../shared/protocol.ts'
@@ -160,7 +161,7 @@ export function zwrotnicaWBruku(s: Shape, line: readonly Knot[], fromEnd: boolea
 /** Poprzeczna lina: na niej wisi drut, gdy na środku ulicy nie ma gdzie wkopać słupa */
 export function wisiNadUlica(x: number, y: number, mask: number): boolean {
   if (!world.road(x, y) || isWater(world.kind(x, y)) || world.rail(x, y) || ulica(x, y) === 'wydzielone') return false
-  if (countDirs(world.road(x, y)) > 2) return false
+  if (countDirs(carMask(world, x, y)) > 2) return false
   const dirs = dirsOf(mask)
   if (dirs.length !== 2) return false
   const [a, b] = dirs as [Dir, Dir]
@@ -210,7 +211,7 @@ export function zawies(pen: Pen, x: number, y: number, line: readonly Knot[]): v
   for (const side of [-1, 1]) {
     let far = 0
     // W szerokiej alei lina sięga aż do chodnika
-    while (straight && far < 4 && world.road(x + dx * side * (far + 1), y + dy * side * (far + 1))) {
+    while (straight && far < 4 && carAt(world, x + dx * side * (far + 1), y + dy * side * (far + 1))) {
       if (world.tram(x + dx * side * (far + 1), y + dy * side * (far + 1))) {
         far = -far - 1
         break

@@ -1,4 +1,5 @@
 import {canUse, trackLimits} from '../../shared/balance.ts'
+import {carAt} from '../../shared/drogi.ts'
 import type {Point} from '../../shared/geo.ts'
 import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import {slepyKoniec} from '../../shared/pierwszenstwo.ts'
@@ -41,7 +42,7 @@ export const chwyc = (p: Point): Point =>
   world.tram(p.x, p.y)
     ? p
     : (najblizej(p, 1, (x, y) => slepyKoniec(world.tram(x, y)) !== null) ??
-      (world.road(p.x, p.y) ? p : (najblizej(p, 1, (x, y) => world.road(x, y) !== 0 && !world.blocked(x, y)) ?? p)))
+      (carAt(world, p.x, p.y) ? p : (najblizej(p, 1, (x, y) => carAt(world, x, y) && !world.blocked(x, y)) ?? p)))
 
 const plan = (more: Partial<BuildPlan>): BuildPlan => ({...EMPTY, ...more})
 
@@ -124,9 +125,9 @@ export function planTram(context: PlanContext): Idea {
 /** Ktoś ciągnie kolej wzdłuż ulicy. Pociągu tam nie wpuszczą, za to tramwaj jak najbardziej. */
 export function zamiastKolei(idea: Idea, from: Point | null, to: Point): Idea {
   if (!from || !idea.plan.error || !canUse('tramwaj', ui.me?.level ?? 1)) return idea
-  if (!world.road(from.x, from.y) && !world.road(to.x, to.y)) return idea
+  if (!carAt(world, from.x, from.y) && !carAt(world, to.x, to.y)) return idea
   const street = planujTramwaj(world, from, to, trackLimits(ui.me?.level ?? 1), false)?.tory[0]
-  if (!street || street.length < 3 || street.filter(p => world.road(p.x, p.y)).length < street.length * 0.7) return idea
+  if (!street || street.length < 3 || street.filter(p => carAt(world, p.x, p.y)).length < street.length * 0.7) return idea
   return {
     ...idea,
     plan: {...idea.plan, error: tr('Kolej ulicą nie pojedzie, ale tramwaj tak. Kliknij, a weźmiesz tory tramwajowe.')},

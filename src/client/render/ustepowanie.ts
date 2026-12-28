@@ -1,5 +1,6 @@
 import {Color} from 'three'
 import {consistOf} from '../../shared/consist.ts'
+import {carAt, carMask} from '../../shared/drogi.ts'
 import {countDirs, type Dir, DX, DY, hasDir, opposite, type Point, SIDES, tileKey} from '../../shared/geo.ts'
 import {posesBehind, segmentLength} from '../../shared/motion.ts'
 import type {Swiatlo} from '../../shared/pasy.ts'
@@ -136,7 +137,7 @@ class Ustepowanie {
     }
     // Kto już jedzie przed tramwajem, ten nie staje mu na środku, tylko ucieka albo zjeżdża na bok.
     // Jadący z przeciwka zjeżdża jeszcze przed skrzyżowaniem, bo na nim nie ma krawężnika.
-    if (here !== undefined) return eta < here && eta < ZAPAS && countDirs(world.road(nx, ny)) > 2
+    if (here !== undefined) return eta < here && eta < ZAPAS && countDirs(carMask(world, nx, ny)) > 2
     return eta < (smialy > 0.86 ? NA_STYK : ZAPAS)
   }
 
@@ -176,7 +177,7 @@ class Ustepowanie {
     if (!world.tram(x, y)) return
     for (const d of SIDES) {
       const from = opposite(d)
-      if (!hasDir(world.tram(x, y), from) || !world.road(x + DX[from], y + DY[from])) continue
+      if (!hasDir(world.tram(x, y), from) || !carAt(world, x + DX[from], y + DY[from])) continue
       const at = zeSwiatlami(world.mapa, x, y)
       if (at) yield {d, stan: kreska(at.x, at.y, d, this.#time, this.#calls.at(at.x, at.y, this.#time))}
     }

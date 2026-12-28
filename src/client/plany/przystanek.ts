@@ -1,5 +1,6 @@
 import {STATION_SPACING, stationCost, trackLimits} from '../../shared/balance.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
+import {carAt} from '../../shared/drogi.ts'
 import {type Dir, dirTo, DX, DY, type Point} from '../../shared/geo.ts'
 import {say as powiedz, tr} from '../../shared/i18n/tlumacz.ts'
 import {platformSide, priceUnder, serves, stopReach, stubFor} from '../../shared/miasta.ts'
@@ -95,7 +96,7 @@ export const planStop: Planner<'stacja'> = ({layer, axis: want}, c: PlanContext)
     ...(stub && {path: {tiles: stub, bad}}),
     reach: {...reach, good}
   })
-  const turns = {turns: stub !== null && !world.road(at.x, at.y)}
+  const turns = {turns: stub !== null && !carAt(world, at.x, at.y)}
   const twin = tram ? blizniak(world, {...at, axis}) : null
   for (const s of world.stations.values())
     if (tram && s.layer === layer && twin && s.x === twin.x && s.y === twin.y)

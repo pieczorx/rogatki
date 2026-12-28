@@ -1,4 +1,5 @@
 import {bit, countDirs, type Dir, dirsOf, dirTo, DX, DY, hasDir, isDiagonal, opposite, type Point, tileKey, turn} from './geo.ts'
+import {carAt, carMask, footAt} from './drogi.ts'
 import {type Msg} from './i18n/tlumacz.ts'
 import {platformSide, stubFor} from './miasta.ts'
 import {drugiTor, slepyKoniec} from './pierwszenstwo.ts'
@@ -8,7 +9,7 @@ import {
   planTrack,
   straightAxis,
   TRACK_ERRORS,
-  type TileView,
+  type TileView as Pola,
   type TrackLimits,
   type TrackTaste
 } from './rail.ts'
@@ -22,18 +23,21 @@ export const PODKLADY = [
   {id: 2, name: 'Tłuczeń'}
 ] as const
 
+/** Jezdnia to nie to samo co chodnik, dlatego tramwaj pyta też o nawierzchnię */
+type TileView = Pola & {surface(x: number, y: number): number}
+
 /** Pole obok w kierunku `d`, `n` pól dalej */
 const krok = (p: Point, d: Dir, n = 1): Point => ({x: p.x + DX[d] * n, y: p.y + DY[d] * n})
 const same = (a: Point, b: Point): boolean => a.x === b.x && a.y === b.y
 
 /** Tor przyklejony do ulicy: zjedzie z niej dopiero wtedy, gdy ulicą się nie da */
 function trzymajUlicy(view: TileView, from: Point, to: Point): TrackTaste {
-  const street = view.road(from.x, from.y) !== 0 || view.road(to.x, to.y) !== 0
+  const street = carAt(view, from.x, from.y) || carAt(view, to.x, to.y)
   return {
     cost: (x, y, d) => {
       if (!street) return 0
-      if (!view.road(x, y)) return 16
-      return hasDir(view.road(x, y), opposite(d)) ? 0 : 9
+      if (!carAt(view, x, y)) return 16
+      return hasDir(carMask(view, x, y), opposite(d)) ? 0 : 9
     },
     // Między domami łagodny łuk ściąłby narożnik kamienicy, więc tor skręca na samym skrzyżowaniu
     sharp: (x, y) => view.road(x, y) !== 0
@@ -86,7 +90,7 @@ function stronaPary(view: TileView, path: readonly Point[], dirs: readonly Dir[]
 }
 
 const cena = (view: TileView, path: readonly Point[], limits: TrackLimits): number => {
-  const street = path.reduce((n, p) => n + (view.road(p.x, p.y) ? 0 : 6), 0)
+  const street = path.reduce((n, p) => n + (carAt(view, p.x, p.y) ? 0 : 6), 0)
   return checkTrack(view, 'tram', path, limits).cost + street
 }
 
@@ -201,7 +205,7 @@ export interface Miejsce {
 
 /** Trzy pola toru pod przystanek, który staje, zanim ktokolwiek położył tory: w ulicy wzdłuż jezdni, w polu tak jak przy kolei */
 export function zaczatek(view: TileView, x: number, y: number, want: Dir | undefined, limits: TrackLimits): Point[] | null {
-  const road = view.road(x, y)
+  const road = carMask(view, x, y)
   if (!road) return stubFor(view, 'tram', x, y, want, limits)
   const axis = straightAxis(road)
   if (axis === null) return null
@@ -224,11 +228,14 @@ export function miejsceNaPrzystanek(view: TileView, x: number, y: number, {stub,
   const axis = straightAxis(mask)
   if (axis === null) return TRACK_ERRORS['zla-stacja']
   if (view.rail(x, y)) return 'Na skrzyżowaniu z koleją nikt nie chce czekać'
-  const road = view.road(x, y)
+  const road = carMask(view, x, y)
   if (countDirs(road) > 2 || (road && crossesCleanly(mask, road))) return 'Na skrzyżowaniu przystanek się nie zmieści. Pole dalej już tak.'
   const sides: Dir[] = [turn(axis, 2), turn(axis, -2)]
   const beside = (d: Dir): Point => krok({x, y}, d)
-  const taken = (p: Point): boolean => view.tram(p.x, p.y) !== 0 || view.rail(p.x, p.y) !== 0 || view.road(p.x, p.y) !== 0
+  const taken = (p: Point): boolean => view.tram(p.x, p.y) !== 0 || view.rail(p.x, p.y) !== 0 || carAt(view, p.x, p.y)
+  // Zbudowany chodnik to gotowy peron: ludzie już tu chodzą
+  const paved = isDiagonal(axis) ? undefined : sides.find(d => footAt(view, beside(d).x, beside(d).y) && !taken(beside(d)))
+  if (paved !== undefined) return {axis, side: paved, waski: true}
   if (!road) {
     const wide = platformSide(view, x, y, axis, price)
     if (wide !== null) return {axis, side: wide, waski: false}

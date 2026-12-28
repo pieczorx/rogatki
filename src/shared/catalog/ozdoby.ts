@@ -2,6 +2,11 @@ import type {EfektId} from '../swiatlo.ts'
 import {LAMPKI} from './ozdoby/lampki.ts'
 import {LATARNIE} from './ozdoby/latarnie.ts'
 import {NAPISY} from './ozdoby/napisy.ts'
+import {NEONY} from './ozdoby/neony.ts'
+import {OGIEN} from './ozdoby/ogien.ts'
+import {OGROD} from './ozdoby/ogrod.ts'
+import {SWIETA} from './ozdoby/swieta.ts'
+import {ULICA} from './ozdoby/ulica.ts'
 import {TABLICE} from './tablice.ts'
 
 /**
@@ -28,6 +33,8 @@ export interface OzdobaType {
   image?: number
   /** Promień, w którym nie da się postawić drugiej rzeczy i przez który się nie przechodzi, w polach */
   solid?: number
+  /** Przechodzi się pod tym albo przez to */
+  gap?: true
   /** Połowa długości wzdłuż frontu, gdy rzecz jest długa jak ławka albo płot: `solid` to wtedy połowa jej grubości */
   wide?: number
   /** Wisi na ścianie własnego budynku albo stoi na jego dachu, zamiast na ziemi */
@@ -37,7 +44,17 @@ export interface OzdobaType {
   joke: string
 }
 
-export const OZDOBA_LIST: readonly OzdobaType[] = [...LATARNIE, ...LAMPKI, ...NAPISY, ...TABLICE]
+export const OZDOBA_LIST: readonly OzdobaType[] = [
+  ...LATARNIE,
+  ...LAMPKI,
+  ...OGIEN,
+  ...NEONY,
+  ...ULICA,
+  ...OGROD,
+  ...SWIETA,
+  ...NAPISY,
+  ...TABLICE
+]
 export const OZDOBY: ReadonlyMap<string, OzdobaType> = new Map(OZDOBA_LIST.map(o => [o.id, o]))
 export function ozdobaType(id: string): OzdobaType {
   const type = OZDOBY.get(id)
