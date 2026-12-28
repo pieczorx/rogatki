@@ -1,4 +1,4 @@
-import {bestLanguage, isLang, type LangId, language} from '../shared/i18n/jezyki.ts'
+import {bestLanguage, isLang, type LangId, language, WORLD} from '../shared/i18n/jezyki.ts'
 
 /** Pasek nad stroną mówi językiem przeglądarki, a nie strony, bo jest dla kogoś, kto właśnie jej nie rozumie */
 export const TEXT: Record<LangId, {here: string; go: string; close: string}> = {
@@ -6,7 +6,7 @@ export const TEXT: Record<LangId, {here: string; go: string; close: string}> = {
   pl: {here: 'Rogatki mówią też po polsku.', go: 'Przejdź na polski', close: 'Zostań przy tej wersji'}
 }
 
-/** Cookie z wybranym językiem: po wyborze pasek już nie wraca */
+/** Cookie z wybranym językiem: na stronach w tym języku pasek już nie wraca */
 export const COOKIE = 'jezyk'
 
 const chosen = (cookies: string | undefined): LangId | null => {
@@ -14,11 +14,14 @@ const chosen = (cookies: string | undefined): LangId | null => {
   return isLang(value) ? value : null
 }
 
-/** Język, w którym warto zaproponować tę stronę; null, gdy wszystko się zgadza albo ktoś już wybrał */
+/**
+ * Język, w którym warto zaproponować tę stronę; null, gdy wszystko się zgadza. Wybór jest ważniejszy od przeglądarki,
+ * a kto nie zna żadnego z naszych języków, prędzej poradzi sobie z angielskim.
+ */
 export function offerFor(page: LangId, headers: {cookie?: string | undefined; 'accept-language'?: string | undefined}): LangId | null {
-  if (chosen(headers.cookie)) return null
-  const best = bestLanguage(headers['accept-language'])
-  return best && best !== page ? best : null
+  const wanted = headers['accept-language']
+  const best = chosen(headers.cookie) ?? (wanted ? (bestLanguage(wanted) ?? WORLD) : page)
+  return best === page ? null : best
 }
 
 export function banner(to: LangId, href: string): string {

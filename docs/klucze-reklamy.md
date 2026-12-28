@@ -40,7 +40,7 @@ W Unii, Wielkiej Brytanii i Szwajcarii Google wymaga okna zgody z certyfikatem. 
 
 1. W AdSense otwórz **Prywatność i wiadomości → Przepisy europejskie** i utwórz komunikat dla `rogatki.apkeo.pl`.
 2. Wybierz wersję z trzema przyciskami: **Zgadzam się**, **Nie zgadzam się**, **Zarządzaj opcjami**. Bez łatwej odmowy grożą kłopoty z urzędem.
-3. Dodaj języki polski i angielski, a jako politykę prywatności `https://rogatki.apkeo.pl/pl/prywatnosc`.
+3. Dodaj języki polski i angielski, a jako politykę prywatności `https://rogatki.apkeo.pl/prywatnosc`.
 4. Kliknij **Opublikuj**.
 
 Gra pyta najpierw sama i dopiero po „tak” wczytuje Google, które pokazuje swoje okno. Dwa pytania to nie pomyłka: dzięki pierwszemu ktoś, kto odmówi, nie łączy się z Google wcale.
@@ -63,7 +63,7 @@ ADSENSE_SLOT_STRONA=liczba z rogatki-strona
 
 ## 5. Przerwy na cały ekran
 
-1. Wypełnij zgłoszenie do H5 Games Ads: [adsense.google.com/start/h5-beta](https://adsense.google.com/start/h5-beta). Podaj adres `https://rogatki.apkeo.pl/play`.
+1. Wypełnij zgłoszenie do H5 Games Ads: [adsense.google.com/start/h5-beta](https://adsense.google.com/start/h5-beta). Podaj adres `https://rogatki.apkeo.pl/graj`.
 2. **Czekaj na odpowiedź.** Google pisze, że używanie tego bez zgody może skończyć się karą dla konta.
 3. Dopiero po „tak” dopisz na serwerze i uruchom grę od nowa:
 
