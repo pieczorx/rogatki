@@ -85,7 +85,7 @@ OPISY = {
     'silnik-sportowy': ['a sports car engine revving', 'a powerful race car engine', 'a motorcycle engine running'],
     'silnik-elektryczny': ['an electric car driving', 'an electric motor humming', 'electrical hum'],
     'syrena': ['a police siren', 'a two-tone emergency siren', 'an ambulance siren'],
-    'plywanie': ['someone swimming', 'splashing in water', 'swimming strokes in a lake'],
+    'plywanie': ['a hand splashing in water', 'splashing in water', 'a swimming stroke'],
     'tankowanie': ['fuel pouring into a tank', 'a petrol pump running', 'liquid poured into a metal container'],
     'ladowanie': ['an electric charger humming', 'electrical hum of a transformer', 'a soft electronic pulse and a hum'],
     'dzwig': ['a construction crane working', 'a motorised winch lifting a load', 'heavy machinery with a chain'],

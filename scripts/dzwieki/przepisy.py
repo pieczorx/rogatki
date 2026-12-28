@@ -159,6 +159,9 @@ d('kolowrotek', [w('ratchet/wrench', 0, stale=0, cut=[0, 0.9], pitch=2, lowpass=
 d('ryba', [w('splash/small', 0, stale=[0, 1]), w('splash/chip', -4, 0.22, events=seria(4, 0.11, loose=0.4, softer=-1.5)), w('clap/hands', -14, 0.3, pitch=-5, events=seria(3, 0.12))],
   n=2, lufs=-20, dl=1.2)
 d('plusk', [w('splash/plunge', 0, stale=[0, 1], pitch=(2, 0))], n=2, lufs=-22, dl=0.9)
+# jedna ręka wchodzi w wodę i ją odgarnia; gra na każde pociągnięcie, więc krótko i cicho
+d('plywanie', [w('splash/plunge', 0, stale=[0, 1, 2, 1], pitch=(-3, -2, -3, -4)), w('splash/small', -7, 0.03, pitch=(-2, -1, -3, 0)),
+               w('faucet/run', -10, 0.05, stale=0, cut=[1, 1.45], pitch=(-3, -4, -2, -3), fade_in=0.05, decay=0.3)], n=4, lufs=-28, dl=0.5)
 d('aparat', [w('shutter/mirror', 0), w('camera/shutter', -3, 0.02, stale=0), w('ratchet/wrench', -16, 0.3, stale=0, cut=[0, 0.3], pitch=8)], n=2, lufs=-20, dl=0.7)
 d('rzut', [w('swish/flick', 0), w('swish/cane', -5, pitch=3, cut=[0, 0.3])], n=3, lufs=-24, dl=0.35)
 d('sniezka', [w('step/snow', 0, pitch=(-3, -5, -1)), w('land/dirt', -3, 0.0, pitch=1, cut=[0, 0.2]), w('step/snow', -7, 0.06, pitch=4)], n=3, lufs=-19, dl=0.45)
@@ -226,8 +229,6 @@ d('silnik-sportowy', [w('car_engine/start', 0, stale=0, cut=[1.5, 3.1], pitch=9,
   okno=0.22)
 d('silnik-elektryczny', [kod('buczenie', 0, 0, dl=9, hz=82, gwizd=880), szum(9, 'pink', -13, highpass=250, lowpass=1600)], lufs=-31, petla=(0.8, 2.4, 3.8))
 d('syrena', [kod('syrena', 0, 0, dl=9)], lufs=-24, petla=(1.1, 2.1, 3.4), rowno=False, sala='room')
-d('plywanie', [w('waves/sand', 0, dur=12), w('step/puddle', -1, 0, pitch=-3, events=seria(9, 1.15, loose=0.05)),
-               w('splash/plunge', -6, 0.55, pitch=-5, events=seria(9, 1.15, loose=0.06))], lufs=-28, petla=(1.1, 2.2, 5.0), rowno=False)
 d('tankowanie', [w('drink/pour', 0, stale=0, cut=[0.8, 3.2], pitch=-8, fade_in=0.5, fade_out=0.5, events=seria(4, 2.6)), w('hose/spray', -9, stale=0, cut=[1, 5], lowpass=2200, pitch=-4),
                  kod('buczenie', 0, -7, dl=10, hz=50, gwizd=310), w('tick/key', -14, 0.1, pitch=4, events=seria(40, 0.25))], lufs=-29, petla=(0.8, 2.2, 4.5))
 d('ladowanie', [w('fridge/hum', 0, dur=9, pitch=5), kod('ladowarka', 0, -6, dl=9)], lufs=-31, petla=(0.8, 1.5, 4.9), rowno=False)
