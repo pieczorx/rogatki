@@ -499,7 +499,8 @@ export class Statki {
       this.#wake(b, l, m, f.dt)
       if (l.far < LIT) this.#shine(b, l, m, f.dt)
       if (l.far < 24) this.#guests(b)
-      if (l.far < 7 && (b.info.id !== ui.me?.statek || !ui.eyes)) near.push({b, far: l.far, top: l.y + min(m.tall, 1.6)})
+      // Własną nazwę widać na tabliczce pulpitu
+      if (l.far < 7 && b.info.id !== ui.me?.statek) near.push({b, far: l.far, top: l.y + min(m.tall, 1.6)})
     }
     for (const c of this.#small.values()) c.flush()
     for (const y of this.#yard.values()) y.near.flush()
@@ -712,9 +713,9 @@ export class Statki {
       this.#at.set(x, y + 0.04, z).applyMatrix4(l.matrix)
       if (this.#at.y < WATER_LEVEL) continue
       this.#puffs.add(this.#at.x, this.#at.y, this.#at.z, {
-        color: rate > 0.6 ? '#5a5c66' : '#8d9099',
-        size: 0.05 + rate * 0.08 + type.length * 0.01,
-        grow: 3.2,
+        color: rate > 0.6 ? '#8b8e97' : '#c3c7ce',
+        size: 0.04 + rate * 0.06 + type.length * 0.004,
+        grow: 2.6,
         life: 1.5 + type.length * 0.12,
         vy: 0.55,
         vx: c * l.v * 0.3,

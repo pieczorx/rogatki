@@ -337,7 +337,11 @@ export function sail(r: Kadlub, h: Ster, type: StatekType, view: SeaView, w: War
   const next = r.angle + by
   if (!go(r.x + dx, r.y + dy, next)) {
     out.what = touches(view, type, {x: r.x + dx, y: r.y + dy, angle: next}, w.time).what
-    if (go(r.x + dx, r.y + dy, r.angle)) r.turn *= -0.2
+    // Przy samym nabrzeżu statek obraca się na dziobie albo na rufie, inaczej długi nigdy by nie odbił od brzegu
+    const swing = (Math.abs(by) * type.length) / 2
+    const pivot = (k: number): boolean => go(r.x + dx - fy * swing * k, r.y + dy + fx * swing * k, next)
+    if (swing && (pivot(1) || pivot(-1))) out.what = null
+    else if (go(r.x + dx, r.y + dy, r.angle)) r.turn *= -0.2
     else {
       const speed = Math.hypot(r.v, r.side)
       const along = go(r.x + dx, r.y, r.angle) ? Math.abs(dx) : go(r.x, r.y + dy, r.angle) ? Math.abs(dy) : 0

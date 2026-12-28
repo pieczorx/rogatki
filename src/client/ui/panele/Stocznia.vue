@@ -246,6 +246,15 @@ async function napraw(id: number): Promise<void> {
   scale: 1.12;
 }
 
+/* Na telefonie obrazek jest niski i czwarty kolor wypadałby za burtę */
+@media (width < 620px) {
+  .lakiery {
+    grid-auto-flow: column;
+    grid-template-rows: repeat(3, auto);
+    direction: rtl;
+  }
+}
+
 .opis {
   display: grid;
   gap: 2px;

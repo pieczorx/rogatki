@@ -251,6 +251,19 @@ describe('kadłub', () => {
     expect(r.x).toBeLessThan(103)
   })
 
+  it('długi statek odbija od brzegu, choć rufą dotyka pomostu, a dziobem skały', () => {
+    const type: StatekType = {...statekType('proba-motor'), id: 'proba-dlugi', length: 6, width: 1}
+    const view = flat({
+      kind: (x, y) => (y >= 101 ? Terrain.BEACH : x >= 104 ? Terrain.MOUNTAIN : Terrain.SEA),
+      pier: (x, y) => x < 97 && y > 98
+    })
+    const r: Kadlub = {x: 100.4, y: 100.45, angle: 0, v: 0, side: 0, turn: 0}
+    expect(touches(view, type, r).n).toBe(0)
+    for (let i = 0; i < 60 * 12; i++) sail(r, {gas: 0, wheel: -1}, type, view, calm, 1 / 60)
+    expect(r.angle).toBeLessThan(-0.6)
+    expect(touches(view, type, r).n).toBe(0)
+  })
+
   it('lód zatrzymuje wszystko poza lodołamaczem, a kto podpłynął do kry, ten się wycofa', () => {
     const type = statekType('proba-motor')
     // Po lewej morze, które nie zamarza, a po prawej jezioro pod lodem

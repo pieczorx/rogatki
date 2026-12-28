@@ -171,7 +171,7 @@ class Statki implements Cecha {
         add('tankuj', 'plus', tr('Dolej: {co}', {co: tr(ITEMS.get(can)!.name)}), () => void act({t: 'uzyj', item: can}))
       }
       if (quay) add('statekport', 'towary', tr('Nabrzeże: ludzie i towar'), () => openPanel({kind: 'statek', id: b.info.id}))
-      if (armed(type)) add('statekogien', 'cel', tr('Ognia! Na niby.'), () => this.#fire(this.#target(b)))
+      if (armed(type)) add('statekogien', 'armata', tr('Ognia! Na niby.'), () => this.#fire(this.#target(b)))
     }
     if (slow && ster.pump === null) add('statekwysiadz', 'wysiadz', tr('Zejdź z pokładu'), () => void act({t: 'wysiadz-statek'}))
   }

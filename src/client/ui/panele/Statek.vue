@@ -143,7 +143,9 @@ async function wiez(): Promise<void> {
   <Arkusz
     v-if="info && typ"
     :tytul="info.name"
-    :podtytul="moj ? tr(typ.name) : tr('{co}, armator: {kto}', {co: tr(typ.name), kto: info.ownerName})"
+    :podtytul="
+      moj ? (info.name === tr(typ.name) ? undefined : tr(typ.name)) : tr('{co}, armator: {kto}', {co: tr(typ.name), kto: info.ownerName})
+    "
     :zmiana="moj ? NAME_LENGTH : undefined"
     @nazwij="nazwij"
   >
