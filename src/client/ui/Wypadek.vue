@@ -48,36 +48,44 @@ const reszta = computed(() => (profile.blood ? 'Reszta wsiąkła w podsypkę' : 
 .wypadek {
   position: absolute;
   z-index: 13;
-  top: 17%;
+  top: calc(var(--gora) + 4px);
   right: 16px;
   left: 16px;
   display: grid;
   justify-items: center;
-  gap: 12px;
+  gap: 10px;
   text-align: center;
 }
 
 .wypadek h2 {
-  padding: 12px 30px 14px;
+  padding: 9px 26px 11px;
   background: #c8141f;
   color: #fff;
   clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
-  font: 800 clamp(34px, 6.4vw, 68px) / 1 var(--napis);
+  font: 800 clamp(34px, 4.6vw, 58px) / 1 var(--napis);
   text-wrap: balance;
   rotate: -2deg;
 }
 
 .wypadek ul {
-  display: grid;
-  gap: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 18px;
+  max-width: 620px;
   margin: 0;
-  padding: 9px 22px 11px;
+  padding: 7px 20px 9px;
   border-radius: 10px;
   corner-shape: bevel;
   background: rgb(12 26 51 / 0.86);
   color: #fff;
   list-style: none;
-  font: 680 21px/1.2 var(--napis);
+  font: 680 20px/1.2 var(--napis);
+}
+
+/* Na telefonie u góry stoją pieniądze i cel, więc podpis schodzi pod nie */
+.ciasno:not(.lezy) .wypadek {
+  top: 26%;
 }
 
 .podpis-enter-active {

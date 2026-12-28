@@ -53,7 +53,9 @@ export const ludzie: NowaCecha = ({scene, view, self}) => {
       bill: e.bill,
       dropped: e.dropped
     })
-    actions.lookAt(e.x, e.y)
+    // Tam, dokąd lecą kawałki
+    const ahead = Math.min(e.v, 12) * 0.11
+    actions.lookAt(e.x + Math.cos(e.angle) * ahead, e.y + Math.sin(e.angle) * ahead)
     stage.distance = Math.min(stage.distance, 9)
     stage.shake(1.1)
     pad.wzor('eksplozja')
@@ -78,7 +80,7 @@ export const ludzie: NowaCecha = ({scene, view, self}) => {
   const play = (now: number): void => {
     if (!mine) return
     const t = now - mine.from
-    krew.pace = t < 700 ? 0.2 : Math.min(1, 0.2 + (t - 700) / 900)
+    krew.pace = t < 550 ? 0.32 : Math.min(1, 0.32 + (t - 550) / 800)
     if (t > SCENE_MS - 420) crash.dark = true
     if (t < SCENE_MS) return
     if (people.gone !== null) {

@@ -235,7 +235,7 @@ export class People {
       // Z góry napis rośnie z odległością kamery, a z bliska trzyma stały rozmiar na ekranie
       const eyes = this.#eyes
       const tall = 0.25 * grow * (1 - eyes) + max(0.05, min(0.5, far * 0.034)) * eyes
-      const top = d.y + actor.top + (d.gear ? 0.12 * BODY * big : 0) + 0.03 + tall * 0.55
+      const top = d.y + actor.top * (d.swims ? 0.6 : 1) + (d.gear ? 0.12 * BODY * big : 0) + 0.03 + tall * 0.55
       this.#write(p.name, d.x, top + (p.title ? tall * 0.55 : 0), d.z, tall)
       if (p.title) this.#write(p.title, d.x, top - tall * 0.05, d.z, tall * 0.62)
     })
@@ -385,7 +385,7 @@ export class People {
     const {top, eye} = actor
     switch (actor.doing) {
       case 'plynie':
-        if (p.puff < 0.34) break
+        if (p.puff < 0.5) break
         p.puff = 0
         this.#rings.add(d.x + sin(actor.yaw) * top * 0.4, d.z + cos(actor.yaw) * top * 0.4, 0.3)
         if (far < 30)

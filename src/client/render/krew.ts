@@ -147,8 +147,8 @@ function blot(): Shape {
   return s
 }
 
-const FRESH = new Color('#cf1420')
-const DRIED = new Color('#651016')
+const FRESH = new Color('#b90d17')
+const DRIED = new Color('#5a0d12')
 const UP = new Vector3(0, 1, 0)
 
 /** Na czym leży plama: na podsypce, na chodniku, na wodzie albo na trawie */
@@ -258,8 +258,9 @@ export class Krew {
     const throwOff = (part: Part, model: Model): void => {
       if (this.#pieces.length >= PIECES) this.#pieces.shift()
       const middle = new Vector3(...part.middle(figure, joint))
-      const along = part.stays ? push * 0.03 : push * 0.27 * (0.4 + random() * 0.95)
-      const side = (random() * 2 - 1) * (part.stays ? 0.15 : 0.5 + push * 0.07)
+      const along = part.stays ? push * 0.03 : push * 0.21 * (0.35 + random() * 0.95)
+      // Zawsze choć trochę w bok, bo inaczej pociąg połknąłby kawałki, zanim ktokolwiek je zobaczy
+      const side = (random() < 0.5 ? -1 : 1) * (part.stays ? 0.8 : 0.9 + random() * (0.4 + push * 0.07))
       this.#pieces.push({
         part,
         model,
