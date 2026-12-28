@@ -1446,6 +1446,17 @@
     border-radius: 12px;
   }
 
+  /* Lampki w jednym rzędzie, bo drugi zasłoniłby statek */
+  .barwy {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .barwy button {
+    min-width: 0;
+    padding-inline: 0;
+  }
+
   .zywy .statki {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -1492,6 +1503,14 @@
 
   .przyciski img {
     height: 58px;
+  }
+}
+
+/* Najwęższe telefony: „Domowe” ma się zmieścić na swoim guziku */
+@media (width < 380px) {
+  .barwy {
+    gap: 4px;
+    margin-inline: -8px;
   }
 }
 
