@@ -104,7 +104,7 @@ export function pickUp(g: Game, p: Player, id: number): void {
   const d = g.world.deliveries.get(id)
   if (!d || d.player !== p.id) return refuse('Nie ma takiej paczki')
   if (d.state !== 'czeka') refuse('Kurier jeszcze jedzie')
-  if (p.riding !== null || p.auto !== null) refuse('Najpierw wysiądź')
+  if (p.riding !== null || p.auto !== null || p.statek !== null) refuse('Najpierw wysiądź')
   if (distance(p.x, p.y, d.x, d.y) > REACH + 0.8) refuse('Paczka leży pod drzwiami, trzeba podejść')
   const item = ITEMS.get(d.item)
   if (!item || (!item.once && owns(p, item))) {
