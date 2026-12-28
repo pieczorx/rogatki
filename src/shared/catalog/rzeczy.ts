@@ -1,3 +1,4 @@
+import {type Msg, msg} from '../i18n/tlumacz.ts'
 import {GEAR_PRICE} from '../balance.ts'
 import type {BiomeId} from '../biomy.ts'
 import {type GearId, GEARS, GLASSES, type GlassesId, type HatId, HATS, type Look, type OutfitId, OUTFITS} from '../characters.ts'
@@ -445,11 +446,14 @@ export const FUELS: ReadonlySet<string> = new Set(['kanister', 'powerbank', 'but
 export const usable = (i: ItemType): boolean => i.once === true && !FUELS.has(i.id)
 
 /** Co daje rzecz, jednym krótkim zdaniem; null, gdy służy tylko do noszenia */
-export function whatFor(i: ItemType): string | null {
+export function whatFor(i: ItemType): Msg | null {
   if (i.what) return i.what
   if (i.buff) {
     const {trait, s} = i.buff
-    return `${WHAT[trait]} przez ${s < 60 ? `${s} s` : s % 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s / 60} min`}`
+    const co = msg(WHAT[trait])
+    if (s < 60) return msg('{co} przez {s} s', {co, s})
+    const m = Math.floor(s / 60)
+    return s % 60 ? msg('{co} przez {m} min {s} s', {co, m, s: s % 60}) : msg('{co} przez {m} min', {co, m})
   }
   if (i.show) return 'Krąży dookoła głowy, żeby każdy widział'
   return i.once ? 'Dla wszystkich w okolicy' : null

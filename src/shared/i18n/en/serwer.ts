@@ -2,6 +2,9 @@ import type {Dict} from '../tlumacz.ts'
 
 /** Odmowy, dymki i zapowiedzi, które wysyła serwer, oraz komunikaty z reguł w `src/shared` */
 export default {
+  '{co} przez {s} s': '{co} for {s} s',
+  '{co} przez {m} min': '{co} for {m} min',
+  '{co} przez {m} min {s} s': '{co} for {m} min {s} s',
   // --- Wspólne ---
   'Brakuje {ile:zl}': "You're {ile:zl} short",
   'Zrobione: {cel}. Nagroda {nagroda:zl}.': 'Done: {cel}. Reward {nagroda:zl}.',
