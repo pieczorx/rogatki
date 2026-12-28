@@ -79,7 +79,7 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
   const done = (id?: number): ActionResult => (id === undefined ? {ok: true} : {ok: true, id})
   switch (a.t) {
     case 'tor':
-      return done(build.layTrack(g, p, layer(a.layer), tiles(a.path)))
+      return done(build.layTrack(g, p, layer(a.layer), tiles(a.path), int(a.bed ?? 0)))
     case 'zburz-tor':
       return done(build.removeTrack(g, p, layer(a.layer), tiles(a.tiles)))
     case 'trakcja':

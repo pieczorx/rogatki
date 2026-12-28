@@ -57,7 +57,7 @@ export const SKLEPY: readonly BuildingType[] = [
   },
   {
     id: 'odziezowy',
-    name: 'Odzieżowy',
+    name: 'Odzieżowy u Krysi',
     group: 'sklep',
     size: 1,
     price: 5200,
@@ -211,7 +211,7 @@ export const SKLEPY: readonly BuildingType[] = [
   },
   {
     id: 'salon',
-    name: 'Salon Fura',
+    name: 'Fura po Prezesie',
     group: 'sklep',
     shelf: 'motoryzacja',
     size: 3,
@@ -219,7 +219,7 @@ export const SKLEPY: readonly BuildingType[] = [
     level: 12,
     jobs: 20,
     materials: {stal: 40, szklo: 40},
-    joke: 'Zapach nowości w cenie. Dywaniki osobno.'
+    joke: 'Jeden właściciel, trzydziestu kierowców.'
   },
   {
     id: 'salon-prad',

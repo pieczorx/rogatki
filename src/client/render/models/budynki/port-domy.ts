@@ -18,6 +18,7 @@ import {
   hipRoof,
   neon,
   nth,
+  on,
   pane,
   panes,
   parasol,
@@ -35,11 +36,12 @@ import {
   wall,
   wallOf
 } from '../miasto/klocki.ts'
-import {beam, stick, variants} from '../tools.ts'
+import {beam, stick, turned, variants} from '../tools.ts'
 import {lampaMorska, mewa, zwoj, szyld} from './port-klocki.ts'
 
 // Domy przy nabrzeżu: jedzenie, papiery i skrzynie. Front na +Z, woda zwykle z tyłu.
 
+const {PI} = Math
 const rybka = (color: string): Shape => fish(0.06, [color, shade(color, 1.2), color])
 
 /** Wieża ratownika: krzesło, które jest wyższe od rozsądku */
@@ -125,20 +127,20 @@ const wiezaRatownika = variants(4, (v, random) => {
   return shine(s, 0, 0.3, 0.8, '#ffd9a0', 0.4)
 })
 
-/** Smażalnia: patelnia na dachu jest większa niż porcja */
-const smazalnia = variants(3, (v, random) => {
+/** Wędzarnia: dym wchodzi w rybę, w deski i w sąsiadów */
+const wedzarnia = variants(3, (v, random) => {
   const s = new Shape()
   const [paint, accent] = nth(
     [
-      ['#2f78b0', '#f0bf2a'],
-      ['#3f8f6f', '#e5822c'],
-      ['#c9574b', '#f0bf2a']
+      ['#6a4630', '#f0bf2a'],
+      ['#4f4038', '#e5822c'],
+      ['#7a5238', '#cf3a2e']
     ] as const,
     v
   )
   paving(s, 0, 0, 1.98, 1.98, 0.33, '#d9c79a')
   const [x, z, w, d, h] = [-0.3, -0.42, 1.3, 1.0, 0.62]
-  s.box(x, 0, z, w, h, d, T.biel)
+  s.box(x, 0, z, w, h, d, '#8f6844')
   for (const k of [0, 1, 2, 3] as const) {
     const q = wallOf(x, z, w, d, k)
     const l = k % 2 ? d : w
@@ -152,62 +154,51 @@ const smazalnia = variants(3, (v, random) => {
   awning(s, f, -0.2, 0.58, 0.8, accent, T.biel, 0.2, 7)
   door(s, f, 0.44, accent, {wide: 0.2, h: 0.42, frame: T.biel, step: false})
   pane(s, wallOf(x, z, w, d, 1), 0, 0.2, 0.4, 0.22, random, {frame: T.biel, lit: 1, bars: [1, 0]})
-  gableRoof(s, x, h, z, w, 0.3, d, shade(paint, 0.8), {along: 'x', wall: T.biel, eave: 0.08, verge: 0.06})
-  // Patelnia ze znakomitą flądrą
-  s.box(x, h + 0.22, z, 0.08, 0.2, 0.08, T.stal)
-  const pan = new Shape().look({season: 'czysty', gloss: 0.6})
-  pan
-    .cylinder(0, 0, 0, 0.42, 0.07, '#33343c', {sides: 14, r2: 0.47, top: '#26262e'})
-    .cylinder(0, 0.045, 0, 0.4, 0.028, '#e8b23a', {sides: 14})
-  beam(pan, [0.44, 0.05, 0], [0.92, 0.12, 0], 0.09, 0.045, '#5a3a24', {caps: true})
-  for (let i = 0; i < 10; i++) {
-    const [g, k] = [(i / 10) * Math.PI * 2, ((i + 1) / 10) * Math.PI * 2]
-    pan.tri(
-      [0, 0.13, 0],
-      [Math.cos(k) * 0.29, 0.078, -Math.sin(k) * 0.19],
-      [Math.cos(g) * 0.29, 0.078, -Math.sin(g) * 0.19],
-      i % 2 ? '#c98a4b' : '#b9783a'
-    )
-    pan.tri(
-      [0, 0.13, 0],
-      [Math.cos(g) * 0.29, 0.078, -Math.sin(g) * 0.19],
-      [Math.cos(k) * 0.29, 0.078, -Math.sin(k) * 0.19],
-      i % 2 ? '#c98a4b' : '#b9783a'
-    )
+  gableRoof(s, x, h, z, w, 0.3, d, '#454a52', {along: 'x', wall: '#8f6844', eave: 0.08, verge: 0.06})
+  // Ryby na żerdzi nad dachem: złote, znaczy gotowe
+  const [ry, rz] = [h + 1.0, z + 0.16]
+  for (const m of [-1, 1]) {
+    beam(s, [x + m * 0.58, h + 0.12, rz - 0.14], [x + m * 0.52, ry + 0.06, rz], 0.045, 0.045, T.drewnoC)
+    beam(s, [x + m * 0.58, h + 0.08, rz + 0.16], [x + m * 0.52, ry + 0.06, rz], 0.045, 0.045, T.drewnoC)
   }
-  pan.box(-0.32, 0.076, 0, 0.12, 0.02, 0.18, '#a86a30', {taper: 0.7})
-  for (const m of [1, -1])
-    pan.box(0.17, 0.115, 0.045 * m, 0.03, 0.026, 0.03, T.biel).box(0.176, 0.139, 0.045 * m, 0.014, 0.006, 0.014, T.czern)
-  pan.lathe(
-    -0.1,
-    0.12,
-    0.05,
-    [
-      [0.07, 0],
-      [0.02, 0.02]
-    ],
-    '#f0dc50',
-    7
-  )
-  s.add(pan, x, h + 0.41, z, -0.5)
-  szyld(s, x, z + d / 2 + 0.09, nth(['POD FLĄDRĄ', 'SMAŻALNIA', 'DORSZ DNIA'], v), 0, h + 0.13, 0.1, shade(paint, 0.7), '#fff4d6', {
+  s.barrel(x, ry, rz, 0.026, 1.2, T.drewno, {along: 'x', sides: 6})
+  const zlota = turned(fish(0.21, ['#8f5524', '#d9963a', '#c07a2c']).look({season: 'czysty'}), 0, 0, -PI / 2)
+  for (let i = 0; i < 4; i++) {
+    const px = x - 0.39 + i * 0.26
+    stick(s, [px, ry, rz], [px, ry - 0.1, rz], 0.008, T.biel)
+    s.add(zlota, px, ry - 0.3, rz, (i % 2 ? 0.3 : -0.25) + v * 0.1)
+  }
+  // Piec wędzarniczy z ceglanym kominem
+  const [kx, kz] = [0.62, -0.66]
+  s.box(kx, 0, kz, 0.44, 0.52, 0.5, '#a5563f', {taper: 0.92}).box(kx, 0.52, kz, 0.3, 0.2, 0.34, '#94493a', {taper: 0.7})
+  chimney(s, kx, 0.7, kz, 0.72, '#a5563f', 0.2)
+  neon(s, q => plate(q, wallOf(kx, kz, 0.44, 0.5, 0), 0, 0.08, 0.2, 0.14, '#ff8a3a', 0.012), 0.9)
+  s.as({season: 'czysty'}, q => {
+    for (let i = 0; i < 4; i++)
+      q.ico(kx + i * 0.06, 1.56 + i * 0.13, kz - i * 0.02, 0.08 + i * 0.026, ['#dcdad4', '#eceae4', '#cfccc6'], {jag: 0.1, seed: i + v})
+  })
+  for (let i = 0; i < 6; i++)
+    s.barrel(kx - 0.12 + (i % 3) * 0.12 + (i > 2 ? 0.05 : 0), 0.06 + (i > 2 ? 0.1 : 0), kz + 0.42, 0.055, 0.24, T.drewno, {
+      along: 'z',
+      sides: 6,
+      cap: '#d9b27a'
+    })
+  szyld(s, x, z + d / 2 + 0.09, nth(['POD FLĄDRĄ', 'WĘDZARNIA', 'Z DYMEM'], v), 0, h + 0.13, 0.1, shade(paint, 0.7), '#fff4d6', {
     deep: 0.025,
     pad: 0.025,
     neon: 0.9
   })
-  chimney(s, x - 0.5, h + 0.08, z - 0.2, 0.34, T.stal, 0.08)
   // Stoliki, parasole i mewa, która je zna
   for (const [i, [tx, tz]] of (
     [
-      [0.68, -0.5],
       [0.68, 0.1],
       [0.3, 0.66],
       [-0.36, 0.7]
     ] as const
   ).entries()) {
     table(s, tx, tz, T.drewnoJ)
-    if (i < 3) parasol(s, tx, tz, 0.27, i % 2 ? T.biel : accent, i % 2 ? paint : T.biel, 0.44)
-    s.box(tx - 0.03, 0.17, tz, 0.1, 0.012, 0.06, T.biel).add(rybka('#c98a4b'), tx - 0.03, 0.2, tz, i, 0.6)
+    if (i < 2) parasol(s, tx, tz, 0.27, i % 2 ? T.biel : accent, i % 2 ? paint : T.biel, 0.44)
+    s.box(tx - 0.03, 0.17, tz, 0.1, 0.012, 0.06, T.biel).add(rybka('#d9963a'), tx - 0.03, 0.2, tz, i, 0.6)
   }
   s.box(-0.84, 0, 0.42, 0.03, 0.42, 0.24, T.drewnoC)
   for (let i = 0; i < 5; i++) s.box(-0.822, 0.12 + i * 0.05, 0.42, 0.006, 0.012, 0.18 - (i % 3) * 0.03, i ? T.biel : accent)
@@ -215,7 +206,7 @@ const smazalnia = variants(3, (v, random) => {
     figure(s, px, 0.34 + i * 0.14, 0.3 + i * 0.02, nth(['#8a6fb0', '#c9574b', '#2f8a5c'], i + v))
   s.box(0.9, 0, 0.84, 0.12, 0.2, 0.12, '#2f8a5c')
   mewa(s, 0.68, 0.2, 0.18, 1)
-  mewa(s, x + 0.55, h + 0.32, z, random() * 6)
+  mewa(s, x + 0.3, ry + 0.03, rz, random() * 6)
   lampaMorska(s, -0.92, 0.88, 0)
   return shine(s, x - 0.2, 0.3, 1.2, '#ffcf8a', 0.9)
 })
@@ -417,8 +408,8 @@ const latarnia = variants(2, (v, random) => {
   const s = new Shape()
   const [A, B] = nth(
     [
-      ['#c4392c', T.biel],
-      ['#2f6f9c', T.biel]
+      ['#3f6f9f', T.biel],
+      ['#7a5a9a', T.biel]
     ] as const,
     v
   )
@@ -511,8 +502,42 @@ const latarnia = variants(2, (v, random) => {
     ['#33343c', A, A],
     10
   )
-  s.ico(tx, y + 0.76, tz, 0.05, T.zolty)
-  s.box(tx, y + 0.78, tz, 0.012, 0.24, 0.012, '#33343c')
+  // Szlafmyca w paski, z pomponem opadającym na bok
+  const czapka: readonly (readonly [number, number, number])[] = [
+    [0, 0.5, 0.31],
+    [0.01, 0.64, 0.27],
+    [0.06, 0.79, 0.21],
+    [0.17, 0.89, 0.15],
+    [0.31, 0.89, 0.1],
+    [0.42, 0.79, 0.055]
+  ]
+  s.as({season: 'odsniezany'}, q => {
+    q.cylinder(tx, y + 0.44, tz, 0.34, 0.1, T.biel, {sides: 12})
+    const n = 10
+    const at = (i: number, k: number): Vec => {
+      const [px, py, r] = czapka[k]!
+      // Pierścienie kładą się razem z czapką, inaczej czubek byłby spłaszczony
+      const lean = k * 0.32
+      const [c, w] = [Math.cos((i / n) * Math.PI * 2) * r, -Math.sin((i / n) * Math.PI * 2) * r]
+      return [tx + px + c * Math.cos(lean), y + py - c * Math.sin(lean), tz + w]
+    }
+    for (let k = 0; k < czapka.length - 1; k++)
+      for (let i = 0; i < n; i++) q.quad(at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k + 1), k % 2 ? T.biel : A)
+    q.ico(tx + 0.46, y + 0.7, tz, 0.085, T.biel, {detail: 1, jag: 0.08})
+  })
+  // Zamknięte oczy: na dyżurze się nie śpi, tylko odpoczywa
+  const twarz = wall(tx, tz + 0.31, 0, 1.74)
+  for (const m of [-1, 1]) {
+    const luk = Array.from({length: 5}, (_, i): Vec =>
+      on(
+        twarz,
+        m * 0.12 + (i / 4 - 0.5) * 0.17,
+        0.03 - Math.sin((i / 4) * Math.PI) * 0.06,
+        0.012 - Math.abs(m * 0.12 + (i / 4 - 0.5) * 0.17) ** 2 * 1.5
+      )
+    )
+    s.tube(luk, 0.02, '#23242b', {sides: 4})
+  }
   // Soczewka: dwa jasne snopy, a między nimi ciemno
   const lampa = new Shape().look({season: 'czysty'})
   lampa.box(0, 0, 0, 0.07, 0.24, 0.16, '#33343c')
@@ -1069,7 +1094,7 @@ const terminal = variants(3, (v, random) => {
 
 export const PORT_DOMY: Record<string, (seed: number) => Shape> = {
   'wieza-ratownika': wiezaRatownika,
-  'smazalnia-ryb': smazalnia,
+  'smazalnia-ryb': wedzarnia,
   tawerna,
   'hala-rybna': halaRybna,
   'latarnia-rozewie': latarnia,

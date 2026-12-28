@@ -4,20 +4,24 @@ import {GESTURES} from '../../shared/characters.ts'
 import type {Point} from '../../shared/geo.ts'
 import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import {
+  idzPo,
   krokTeraz,
-  krokZwierza,
   type Misja,
   type MisjaKrok,
   naTrasie,
+  ODSTEP,
   type Postac,
+  prosto,
   type Rzecz,
+  TEMPO_ZWIERZA,
   ZASIEG_ROZMOWY,
   type Zwierz
 } from '../../shared/misje.ts'
 import {audio} from '../audio/audio.ts'
 import {pad} from '../input/pad.ts'
-import {biore, celMisji, cieplo, glowna, naKrok, propozycje, sprawy, trwajace, zamknij, zapytaj} from '../misje.ts'
+import {biore, celMisji, cieplo, kluczMisji, naKrok, propozycje, sprawy, trwajace, zamknij, zapytaj} from '../misje.ts'
 import {play} from '../party.ts'
+import {przyNogach, ustalCel} from '../prowadzenie.ts'
 import {Actor, type Doing} from '../render/chars/actor.ts'
 import {Cast} from '../render/chars/cast.ts'
 import type {Frame} from '../render/diorama.ts'
@@ -27,7 +31,7 @@ import {lamps} from '../render/lamps.ts'
 import {MODELE, wykrzyknik, ZWIERZETA} from '../render/models/misje.ts'
 import {arrow, pin} from '../render/models/zabawy.ts'
 import {act, type Prompt, ui} from '../state.ts'
-import {trop} from '../trop.ts'
+import {findPath} from '../walk.ts'
 import {world} from '../world.ts'
 import type {NowaCecha} from './cecha.ts'
 
@@ -35,6 +39,8 @@ import type {NowaCecha} from './cecha.ts'
 const WIDAC = 70
 /** Z tylu pól ukryte miejsce przestaje się ukrywać */
 const ODKRYTE = 5
+/** Z tylu pól widać pinezki spraw, do których teraz nie prowadzi strzałka */
+const Z_BLISKA = 8
 const UP = new Vector3(0, 1, 0)
 const ISKRY = ['#ffd23f', '#fff6dc', '#7ed957'] as const
 /** Te rzeczy nosi się nad głową, bo w łapach by się nie zmieściły */
@@ -92,6 +98,11 @@ interface Zwierzak {
   angle: number
   mesh: Mesh
   used: boolean
+  /** Droga dookoła domu i kiedy wolno szukać następnej */
+  trasa: Point[]
+  szuka: number
+  /** Ostatnia wiadomość z serwera, na którą już patrzyliśmy */
+  wiesc: Point
 }
 
 /** Zleceniodawcy, rekwizyty i strzałki misji */
@@ -197,6 +208,40 @@ export const misje: NowaCecha = ({scene, view, self}) => {
     if (s && Math.hypot(x - f.x, y - f.y) < 40) lamps.flash({x, z: y, r: s.r, color: s.color, power: 1.2 + Math.sin(f.now / 90) * 0.08})
   }
 
+  /** Prosto do celu, a gdy stoi na nim dom, dookoła. False, gdy drogi nie ma. */
+  function idzie(it: Zwierzak, cel: Point, odstep: number, tempo: number, f: Frame): boolean {
+    const far = Math.hypot(cel.x - it.x, cel.y - it.y)
+    if (far <= odstep) return true
+    const ile = Math.min(tempo * f.dt, far - odstep)
+    if (prosto(it, cel, (x, y) => world.walkable(x, y))) {
+      it.trasa.length = 0
+      idzPo(it, [cel], ile)
+      return true
+    }
+    if (f.now > it.szuka) {
+      it.szuka = f.now + 400
+      const trasa = findPath(it, cel, 3000)
+      if (!trasa) return false
+      it.trasa = trasa
+    }
+    idzPo(it, it.trasa, ile)
+    return true
+  }
+
+  /** Nie ma którędy przyjść: wychodzi spoza kadru, tak jakby cały czas szło z tyłu */
+  function zaKadrem(it: Zwierzak): void {
+    const tyl = Math.PI / 2 - people.yawOf(ui.me?.id ?? 0) + Math.PI
+    for (let r = 4; r <= 24; r += 2)
+      for (const bok of [0, 0.5, -0.5, 1, -1]) {
+        const x = Math.floor(self.x + Math.cos(tyl + bok) * r) + 0.5
+        const y = Math.floor(self.y + Math.sin(tyl + bok) * r) + 0.5
+        if (!world.walkable(x, y) || people.crowd.sees(x, world.ground(x, y), y) || !findPath({x, y}, self, 800)) continue
+        ;[it.x, it.y] = [x, y]
+        return
+      }
+    ;[it.x, it.y] = [self.x, self.y]
+  }
+
   function zwierz(m: Misja, k: MisjaKrok, f: Frame): void {
     const z = k.zwierz!
     // Kura czeka zawsze w następnym miejscu
@@ -208,25 +253,20 @@ export const misje: NowaCecha = ({scene, view, self}) => {
       it = undefined
     }
     if (!it) {
-      it = {typ: z.typ, x: home.x, y: home.y, angle: 0, mesh: nowa(ksztalt(`zwierz-${z.typ}`, ZWIERZETA[z.typ])), used: true}
+      const mesh = nowa(ksztalt(`zwierz-${z.typ}`, ZWIERZETA[z.typ]))
+      it = {typ: z.typ, x: home.x, y: home.y, angle: 0, mesh, used: true, trasa: [], szuka: 0, wiesc: z}
       zwierzaki.set(m.id, it)
     }
     it.used = true
     const [ox, oy] = [it.x, it.y]
     if (k.co === 'prowadz') {
-      krokZwierza(it, self.x, self.y, f.dt)
       // Zgubione stoi dokładnie tam, gdzie widzi je serwer
-      if (z.zgubiony || Math.hypot(it.x - z.x, it.y - z.y) > 14) {
-        const ease = 1 - Math.exp(-f.dt * 3)
-        it.x += (z.x - it.x) * ease
-        it.y += (z.y - it.y) * ease
-      }
-    } else {
-      const far = Math.hypot(home.x - it.x, home.y - it.y)
-      const by = Math.min(1, (f.dt * 6) / Math.max(far, 0.01))
-      it.x += (home.x - it.x) * by
-      it.y += (home.y - it.y) * by
-    }
+      if (z.zgubiony) idzie(it, z, 0, 6, f)
+      else if (!idzie(it, self, ODSTEP, TEMPO_ZWIERZA[z.typ], f)) zaKadrem(it)
+      // Serwer mówi, gdzie jest zwierzę, tylko przy zmianie kroku, więc stara wiadomość nie może go cofać
+      if (it.wiesc !== z && Math.hypot(it.x - z.x, it.y - z.y) > 14) [it.x, it.y] = [z.x, z.y]
+      it.wiesc = z
+    } else if (!idzie(it, home, 0, 6, f)) [it.x, it.y] = [home.x, home.y]
     const moved = Math.hypot(it.x - ox, it.y - oy)
     const walks = moved > f.dt * 0.4
     if (walks) it.angle = -Math.atan2(it.y - oy, it.x - ox)
@@ -261,11 +301,14 @@ export const misje: NowaCecha = ({scene, view, self}) => {
         it.s = went
       }
     }
-    if (k.zwierz && blisko(k.zwierz)) zwierz(m, k, f)
+    if (k.zwierz && (k.co === 'prowadz' || blisko(k.zwierz))) zwierz(m, k, f)
 
     const grow = Math.max(1, f.grow)
-    const szpilka = (x: number, y: number, i: number, up = 0.9): void =>
-      void pinezki.put(uloz(x, world.ground(x, y) + up + Math.abs(Math.sin(t * 2.6 + i)) * 0.2, y, t * 1.4, (main ? 0.62 : 0.46) * grow))
+    // Sprawa bez strzałki przypomina o sobie dopiero z bliska
+    const szpilka = (x: number, y: number, i: number, up = 0.9): void => {
+      if (!main && Math.hypot(x - self.x, y - self.y) > Z_BLISKA) return
+      pinezki.put(uloz(x, world.ground(x, y) + up + Math.abs(Math.sin(t * 2.6 + i)) * 0.2, y, t * 1.4, (main ? 0.62 : 0.46) * grow))
+    }
 
     if (k.punkty) {
       for (const [i, q] of k.punkty.entries()) {
@@ -305,13 +348,9 @@ export const misje: NowaCecha = ({scene, view, self}) => {
         obraczka.put(uloz(x, world.ground(x, y) + 0.05, y, -a, Math.min(1.6, 0.7 + kolo.r * 0.12) * Math.max(1, f.grow * 0.8)))
       }
     }
-    // Własny znacznik gracza ma swoją strzałkę, a dwie naraz tylko by się kłóciły
-    if (trop.znacznik || ui.me?.riding != null || people.inside > 0.5 || cel.far < Math.max(2.4, k.ukryte ? cel.r : 0)) return
+    if (ui.me?.riding != null || cel.far < Math.max(2.4, k.ukryte ? cel.r : 0)) return
     const a = Math.atan2(cel.y - self.y, cel.x - self.x)
-    const r = (ui.me?.auto == null ? 0.78 : 1.7) + Math.sin(t * 5) * 0.06
-    const x = self.x + Math.cos(a) * r
-    const y = self.y + Math.sin(a) * r
-    strzalki.put(uloz(x, world.ground(x, y) + 0.1, y, -a, 0.8))
+    strzalki.put(przyNogach(self, a, (ui.me?.auto == null ? 0.78 : 1.7) + Math.sin(t * 5) * 0.06, 0.1, 0.8))
   }
 
   // --- Co kto niesie ---
@@ -428,7 +467,7 @@ export const misje: NowaCecha = ({scene, view, self}) => {
       const oferta = sprawy.plansza?.oferta
       if (oferta !== undefined)
         return [
-          {id: 'misja', icon: 'gotowe', text: tr('Biorę'), run: () => void biore(oferta)},
+          {id: 'misja-tak', icon: 'gotowe', text: tr('Biorę'), run: () => void biore(oferta)},
           {id: 'misja-nie', icon: 'zamknij', text: tr('Nie teraz'), run: zamknij}
         ]
       const out: Prompt[] = []
@@ -449,10 +488,14 @@ export const misje: NowaCecha = ({scene, view, self}) => {
         const g = m.giver!
         if (Math.hypot(g.x - f.x, g.y - f.y) < WIDAC) znak(sprawa, osoba(g, f, g.x, g.y, {big}), f)
       }
-      const main = glowna()
+      ustalCel(self.x, self.y)
+      // Coraz cieplej: pad drży, gdy skarb jest pod nogami
+      let teraz = 0
       for (const m of trwajace()) {
         const k = krokTeraz(m)
-        if (k) krok(m, k, m === main, f, big)
+        if (!k) continue
+        krok(m, k, kluczMisji(m.id) === sprawy.cel, f, big)
+        if (k.ukryte) teraz = Math.max(teraz, cieplo(k, self.x, self.y))
       }
       cast.end(f.dt)
       wLapach(f, big)
@@ -464,9 +507,6 @@ export const misje: NowaCecha = ({scene, view, self}) => {
         const g = propozycje().find(m => m.id === pytanie)?.giver
         if (!g || Math.hypot(g.x - self.x, g.y - self.y) > ZASIEG_ROZMOWY + 3) zamknij()
       }
-      // Coraz cieplej: pad drży, gdy skarb jest pod nogami
-      const k = main && krokTeraz(main)
-      const teraz = k?.ukryte ? cieplo(k, self.x, self.y) : 0
       if (teraz > grzeje) {
         audio.play('ui-klik', {volume: 0.4 + teraz * 0.15})
         if (teraz === 3) pad.wzor('moneta')

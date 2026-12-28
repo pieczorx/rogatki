@@ -42,7 +42,7 @@ import {
   wall,
   wallOf
 } from '../miasto/klocki.ts'
-import {beam, variants} from '../tools.ts'
+import {beam, turned, variants} from '../tools.ts'
 import {cut, loft, part, store} from './sklepy.ts'
 
 // Sklepy z ubraniami stawiają na dachu to, co wisi w środku: te same swetry, klapki i berety, które potem ma się na sobie.
@@ -202,33 +202,64 @@ const ciucholand = variants(3, (v, random) => {
   return s
 })
 
+/** Biuro rzeczy znalezionych: parasol i walizka czekają na dachu, bo w środku nie ma już miejsca */
 const naWage = variants(2, (v, random) => {
   const s = new Shape()
-  const kolor = nth(['#3f8a6a', '#8a4f7a'], v)
+  const [rama, plotno, walizka] = nth(
+    [
+      ['#35507f', '#d8453a', '#8a5a33'],
+      ['#6a3f5a', '#2f8a7a', '#a0482f']
+    ] as const,
+    v
+  )
   const top = store(s, random, {
-    text: 'NA WAGĘ',
+    text: 'ZGUBY',
     wall: '#e6dcc4',
-    trim: kolor,
-    letters: BIEL,
+    trim: rama,
+    letters: '#ffe35a',
     goods: ['#e07fa4', '#efe6d2', '#2f6fb0'],
-    size: 0.085,
-    awning: [kolor, T.biel]
+    size: 0.1,
+    awning: [rama, T.biel]
   })
-  // Waga sklepowa z tarczą: wskazówka pokazuje tyle, ile kto uniesie
-  const [x, z] = [0, -0.14]
-  s.box(x, top, z, 0.5, 0.1, 0.36, '#c8372d', {taper: 0.9}).box(x, top + 0.1, z, 0.12, 0.09, 0.12, '#8f2a22')
-  s.barrel(x, top + 0.32, z + 0.03, 0.16, 0.09, '#c8372d', {along: 'z', sides: 14, cap: BIEL})
-  const tarcza = wall(x, z + 0.076, 0)
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2
-    plate(s, tarcza, Math.cos(a) * 0.125, top + 0.31 + Math.sin(a) * 0.125, 0.016, 0.022, T.czern, 0.004)
+  // Walizka, po którą nikt nie wrócił
+  const w = part()
+  w.bevel(0, 0, 0, 0.46, 0.36, 0.17, walizka, {r: 0.03, edge: shade(walizka, 0.85)})
+  for (const x of [-0.13, 0.13])
+    w.box(x, 0, 0, 0.045, 0.366, 0.178, shade(walizka, 0.62)).box(x, 0.24, 0.092, 0.05, 0.04, 0.012, ZLOTO, {bottom: true})
+  w.box(-0.05, 0.36, 0, 0.018, 0.05, 0.03, shade(walizka, 0.5)).box(0.05, 0.36, 0, 0.018, 0.05, 0.03, shade(walizka, 0.5))
+  w.box(0, 0.41, 0, 0.118, 0.022, 0.03, shade(walizka, 0.5), {bottom: true})
+  const bok = wall(0, 0.087, 0)
+  plate(w, bok, 0, 0.09, 0.13, 0.09, BIEL, 0.004)
+  letters(w, bok, '?', 0, 0.135, 0.07, '#b8302a', {out: 0.008, bold: 1.6})
+  s.add(w, 0.17, top, -0.12, -0.2)
+  // Otwarty parasol leży na boku, jak zwykle na peronie
+  const p = part()
+  const n = 8
+  const at = (i: number, r: number, y: number): Vec => [Math.cos((i / n) * Math.PI * 2) * r, y, -Math.sin((i / n) * Math.PI * 2) * r]
+  for (let i = 0; i < n; i++) {
+    const c = i % 2 ? BIEL : plotno
+    p.quad(at(i, 0.34, 0.4), at(i + 1, 0.34, 0.4), at(i + 1, 0.2, 0.52), at(i, 0.2, 0.52), c)
+    p.tri(at(i, 0.2, 0.52), at(i + 1, 0.2, 0.52), [0, 0.57, 0], shade(c, 1.05))
+    p.quad(at(i + 1, 0.34, 0.4), at(i, 0.34, 0.4), at(i, 0.2, 0.505), at(i + 1, 0.2, 0.505), shade(c, 0.66))
+    p.tri(at(i + 1, 0.2, 0.505), at(i, 0.2, 0.505), [0, 0.55, 0], shade(c, 0.6))
   }
-  beam(s, [x, top + 0.32, z + 0.085], [x + 0.08, top + 0.39, z + 0.085], 0.016, 0.01, '#c8372d')
-  s.cylinder(x, top + 0.46, z, 0.03, 0.07, T.stal, {sides: 6})
-  s.cylinder(x, top + 0.53, z, 0.18, 0.04, '#c9d0d6', {r2: 0.3, sides: 12, top: '#9aa4ae'})
-  heap(s, x, top + 0.55, z, 0.24, 0.26, v + 9, 12)
-  cena(s, 0.32, 0.4, '9.99', kolor)
-  rack(s, -0.26, 0.37, 0.3, v + 6)
+  p.box(0, 0, 0, 0.022, 0.64, 0.022, T.stal)
+  p.tube(
+    [
+      [0, 0.02, 0],
+      [0.01, -0.04, 0],
+      [0.06, -0.05, 0],
+      [0.08, 0, 0]
+    ],
+    0.02,
+    T.drewnoC,
+    {sides: 5}
+  )
+  s.add(turned(p, 0.55, 0, 0.62), -0.04, top + 0.12, -0.2)
+  // Drobiazgi przed wejściem, każdy z karteczką
+  heap(s, -0.3, 0.02, 0.37, 0.11, 0.1, v + 9, 7)
+  s.box(-0.1, 0, 0.42, 0.12, 0.1, 0.08, '#3f6f5a').box(-0.1, 0.1, 0.42, 0.05, 0.02, 0.014, T.czern)
+  cena(s, 0.32, 0.4, '???', '#b8302a')
   return s
 })
 

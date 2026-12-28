@@ -65,8 +65,8 @@ export const RANKING = {
   },
   joinTitle: {en: 'Your name would look good here', pl: 'Twój nick by tu pasował'},
   join: {
-    en: 'No account, no download. You get a handcar and 800 zł, the rest is up to you.',
-    pl: 'Bez konta i bez instalowania. Dostajesz drezynę i 800 zł, a dalej to już twoja sprawa.'
+    en: 'No account, no download. You get a mammoth skin and 0 zł, the rest is up to you.',
+    pl: 'Bez konta i bez instalowania. Dostajesz skórę mamuta i 0 zł, a dalej to już twoja sprawa.'
   },
   guides: {en: 'How to climb', pl: 'Jak się tu dostać'}
 } as const satisfies Record<string, Texts>

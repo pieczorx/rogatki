@@ -100,6 +100,8 @@ export interface RouteRules {
   extra?: (key: number) => number
   /** Pola, na które właściciel nie wpuszcza */
   closed?: ((x: number, y: number) => boolean) | null
+  /** Dopłata za jazdę w tę stronę: tramwaj trzyma się prawego toru */
+  against?: (x: number, y: number, d: Dir) => number
 }
 
 /** Skąd można ruszyć: pole, kierunek jazdy (null = w dowolną stronę) i pola do przejechania, zanim się tam dotrze */
@@ -223,7 +225,7 @@ export class Network {
     heading: Dir | null,
     to: {x: number; y: number},
     electric: boolean,
-    {extra, closed}: RouteRules = {},
+    {extra, closed, against}: RouteRules = {},
     most = Infinity
   ): Dir[] | null | 'dalej' {
     const {signals} = this.#world
@@ -249,6 +251,7 @@ export class Network {
         if (closed?.(nx, ny) && !closed(x, y)) return
         g += (d & 1 ? Math.SQRT2 : 1) + bend * 0.1
         if (extra) g += extra(tileKey(nx, ny))
+        if (against) g += against(nx, ny, d)
         if (signals.size && signals.has(signalKey(nx, ny, opposite(d))) && !signals.has(signalKey(x, y, d))) g += WRONG_WAY
         x = nx
         y = ny

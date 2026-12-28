@@ -1,7 +1,6 @@
 import {Shape, shade, type Vec} from '../../../kit.ts'
 import {
   awning,
-  bench,
   bin,
   bush,
   chimney,
@@ -34,7 +33,7 @@ import {
 } from '../../miasto/klocki.ts'
 import {beam, stick, turned} from '../../tools.ts'
 import {krag, lukowe, odmiany, placek} from '../czesci.ts'
-import {antalek, beka, czesc, elipsy, kolejka, lokal, obwarzanek, okragla, smuzka, zarowki} from './klocki.ts'
+import {antalek, beka, czesc, elipsy, kolejka, lokal, obwarzanek, smuzka, zarowki} from './klocki.ts'
 
 // Jedzenie i picie. Każdy lokal poznaje się z góry po tym, co podaje, tylko sto razy większym. Front na +Z.
 
@@ -196,110 +195,71 @@ export const foodtruck = odmiany(3, (s, v) => {
   return void shine(s, -0.05, 0.25, 1.2, '#ffc27a', 1)
 })
 
-/** Budka w rożku: cały lokal jest wafelkiem, a dach śmietankowy */
-export const rozek = odmiany(3, (s, v) => {
-  const [a, b] = nth(
+/** Gofry: na dachu leży porcja dla jednej osoby i trzech mew */
+export const rozek = odmiany(3, (s, v, random) => {
+  const [rama, polewa] = nth(
     [
-      ['#fff1d6', '#f7e2bd'],
-      ['#f6b3c4', '#f9c9d5'],
-      ['#7d4b33', '#8f5a3f']
+      ['#b8405a', '#6a3a24'],
+      ['#2f7a8a', '#c0304a'],
+      ['#7a4a9a', '#e8a02c']
     ] as const,
     v
   )
-  paving(s, 0, 0, 0.99, 0.99, 0.165, '#e6d9c4')
-  const z = -0.08
-  const n = 12
-  const wafel = (i: number, k: number): Vec => {
-    const r = [0.25, 0.29, 0.33, 0.37][k]!
-    const t = (i / n) * TAU - PI / 2 - PI / n
-    return [cos(t) * r, 0.02 + k * 0.2, z - sin(t) * r]
-  }
-  s.as({season: 'odsniezany'}, q => {
-    for (let i = 0; i < n; i++)
-      for (let k = 0; k < 3; k++)
-        q.quad(wafel(i, k), wafel(i + 1, k), wafel(i + 1, k + 1), wafel(i, k + 1), (i + k) % 2 ? '#d8a25a' : '#c98f49')
-    // Listwy wafla po skosie, żeby z bliska nie był szachownicą
-    for (let i = 0; i < n; i += 1)
-      q.tube([wafel(i, 0), wafel(i + 1, 1), wafel(i + 2, 2), wafel(i + 3, 3)], 0.009, '#a8713a', {sides: 3, caps: false})
-    q.lathe(
-      0,
-      0.6,
-      z,
-      [
-        [0.37, 0],
-        [0.42, 0.02],
-        [0.42, 0.09],
-        [0.3, 0.09]
-      ],
-      ['#a8713a', '#d8a25a', '#c98f49'],
-      n,
-      PI / n
-    )
-    // Śmietankowy zawijas
-    const rolka: [number, number][] = [
-      [0.28, 0.66],
-      [0.38, 0.72],
-      [0.34, 0.8],
-      [0.22, 0.84],
-      [0.31, 0.9],
-      [0.27, 0.98],
-      [0.16, 1.02],
-      [0.22, 1.07],
-      [0.17, 1.15],
-      [0.08, 1.2],
-      [0.11, 1.24],
-      [0, 1.4]
-    ]
-    q.lathe(
-      0,
-      0,
-      z,
-      rolka.map(([r, y]) => [r, y] as const),
-      rolka.map((_, i) => (i % 3 === 1 ? shade(a, 0.95) : i % 3 ? a : b)),
-      11
-    )
-    q.add(
-      turned(
-        new Shape()
-          .box(0, 0, 0, 0.06, 0.42, 0.06, '#b57c3a')
-          .box(0, 0.1, 0, 0.066, 0.02, 0.066, '#8f5a28')
-          .box(0, 0.24, 0, 0.066, 0.02, 0.066, '#8f5a28'),
-        -0.2,
-        0,
-        -0.45
-      ),
-      0.13,
-      0.98,
-      z
-    )
-    q.ico(-0.02, 1.4, z, 0.055, '#cf2f3a', {detail: 1})
-    for (let i = 0; i < 12; i++) {
-      const [t, k] = [i * 2.4, i % 3]
-      const [r, y] = [
-        [0.36, 0.76],
-        [0.29, 0.94],
-        [0.2, 1.11]
-      ][k] as [number, number]
-      q.add(
-        new Shape().box(0, 0, 0, 0.05, 0.016, 0.016, nth(['#e0452f', '#3f9fc7', '#ffd02a', '#6fb045'], i)),
-        cos(t) * r,
-        y,
-        z + sin(t) * r,
-        t
-      )
-    }
+  const y = lokal(s, random, {
+    napis: 'GOFRY',
+    mur: '#f3e3c0',
+    rama,
+    litery: '#fff1c9',
+    towar: ['#d8a25a', '#f7efe0', '#cf3a4a'],
+    litera: 0.09,
+    markiza: [rama, T.biel]
   })
-  const f = okragla(0, z, 0.3)
-  s.box(0, 0, z + 0.27, 0.36, 0.25, 0.12, T.biel, {top: '#cf5a7a'})
-  s.as({season: 'czysty'}, q => plate(q, f, 0, 0.27, 0.32, 0.2, '#5a3a46', 0.06, 0.9))
-  for (const x of [-0.17, 0.17]) slab(s, f, x, 0.25, 0.022, 0.25, 0.08, T.biel, {bottom: false})
-  awning(s, f, 0, 0.55, 0.42, '#cf5a7a', T.biel, 0.17, 7)
-  figure(s, 0, z + 0.25, 0.24, T.biel, {y: 0.2, hair: '#cf5a7a'})
-  sign(s, wall(0, z + 0.33, 0), 'LODY', 0, 0.13, 0.085, null, '#cf3a5a', {neon: 0.8})
-  kolejka(s, -0.34, 0.36, 3, v)
-  bench(s, 0.32, 0.36, 0)
-  s.box(0.4, 0, -0.32, 0.12, 0.17, 0.12, T.biel).cylinder(0.4, 0.17, -0.32, 0.055, 0.02, '#cf5a7a', {sides: 8})
-  return void shine(s, 0, 0.28, 1.2, '#ffd0c0', 1)
+  const g = czesc()
+  const [w, d] = [0.78, 0.66]
+  g.box(0, 0, 0, w, 0.07, d, '#b9793a', {bottom: true, top: '#a86a2e'})
+  // Krata gofra: dołki trzymają bitą śmietanę
+  for (let i = 0; i < 6; i++) g.box((i / 5 - 0.5) * (w - 0.05), 0.07, 0, 0.05, 0.045, d, '#d99c50')
+  for (let i = 0; i < 5; i++) g.box(0, 0.072, (i / 4 - 0.5) * (d - 0.05), w, 0.045, 0.05, '#e0a65a')
+  g.lathe(
+    0,
+    0.1,
+    0.02,
+    [
+      [0.2, 0],
+      [0.25, 0.05],
+      [0.17, 0.1],
+      [0.19, 0.14],
+      [0.1, 0.19],
+      [0.11, 0.22],
+      [0, 0.31]
+    ],
+    ['#fffaf0', '#ffffff', '#f1e8d8', '#ffffff', '#f1e8d8', '#ffffff'],
+    10
+  )
+  for (let i = 0; i < 7; i++) {
+    const t = i * 2.4
+    if (i % 2) g.ico(cos(t) * 0.27, 0.15, sin(t) * 0.22, 0.045, '#33407a', {seed: i})
+    else
+      g.ico(cos(t) * 0.25, 0.17, sin(t) * 0.21, 0.07, '#d8283a', {squash: 1.15, seed: i}).box(
+        cos(t) * 0.25,
+        0.23,
+        sin(t) * 0.21,
+        0.05,
+        0.02,
+        0.05,
+        '#4f9a3a'
+      )
+  }
+  g.tube(
+    Array.from({length: 9}, (_, i): Vec => [-0.36 + i * 0.09, 0.13 + (i > 2 && i < 6 ? 0.13 : 0), i % 2 ? 0.24 : -0.2]),
+    0.018,
+    polewa,
+    {sides: 4}
+  )
+  for (const x of [-0.24, 0.24]) s.box(x, y, -0.36, 0.05, 0.34, 0.05, T.drewnoC)
+  s.add(turned(g, 0.55), 0, y + 0.18, -0.13)
+  kolejka(s, -0.32, 0.36, 3, v)
+  table(s, 0.33, 0.38, T.biel)
 })
 
 /** Kebab: rożen na dachu kręci się dzień i noc, tak jak żołądek po nim */

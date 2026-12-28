@@ -9,6 +9,7 @@ import {
   type Look,
   type OutfitId
 } from '../../../shared/characters.ts'
+import {footAt, footMask, roadType} from '../../../shared/drogi.ts'
 import {countDirs, DX, DY} from '../../../shared/geo.ts'
 import {consistOf} from '../../../shared/consist.ts'
 import {poseAt} from '../../../shared/motion.ts'
@@ -24,13 +25,12 @@ import type {Block, Cast} from './cast.ts'
 import {known} from './figure.ts'
 import type {Wait} from './moves.ts'
 import {footing} from '../streets.ts'
+import {perony} from '../torowisko.ts'
 import {type Corner, exits, pointOf, same} from './pavement.ts'
 import {cases, put} from './things.ts'
 
 const {hypot, max, min, atan2, PI, exp, floor, abs, sin, cos} = Math
 
-/** Wysokość peronu nad torem */
-const PLATFORM = 0.17
 /** Tempo, w jakim idzie się do pociągu, który nie będzie czekał wiecznie */
 const HURRY = 1.15
 /** Tylu wysiadających naraz widać na jednym peronie */
@@ -123,6 +123,8 @@ interface Passer extends Person {
   heights: number[]
   /** Stoi przed torami i patrzy, czy coś jedzie */
   wary: boolean
+  /** Jedzie po ścieżce rowerowej, a nie idzie */
+  bike: boolean
 }
 
 const PLAN: Wait[] = [
@@ -145,9 +147,16 @@ const PAUSES: Wait[] = ['telefon', 'zegarek', 'stoi', 'kawa', 'wyglada']
 
 const streets = (x: number, y: number): number => {
   const mask = world.road(x, y)
-  if (!mask || world.tram(x, y) || isWater(world.kind(x, y)) || !world.townAt(x, y)) return 0
-  return mask
+  if (!mask || world.tram(x, y) || isWater(world.kind(x, y))) return 0
+  // Po chodniku ludzie chodzą wszędzie, a wzdłuż jezdni tylko we wsi i w mieście
+  return footAt(world, x, y) ? footMask(world, x, y) : world.townAt(x, y) ? mask : 0
 }
+
+/** Po samym chodniku chodzi się bliżej środka niż przy krawężniku ulicy */
+const PATH = 0.17
+const spotOf = (c: Corner): [number, number] =>
+  footAt(world, c.x, c.y) ? [c.x + 0.5 + c.cx * PATH, c.y + 0.5 + c.cy * PATH] : pointOf(c, streets(c.x, c.y))
+const bikeway = (x: number, y: number): boolean => footAt(world, x, y) && roadType(world.surface(x, y)).kolka !== undefined
 
 /** Pociąg, który zaraz będzie na tym przejeździe */
 function rushing(x: number, y: number): boolean {
@@ -409,16 +418,20 @@ export class Crowd {
       const bx = DX[s.side] / hypot(DX[s.side], DY[s.side])
       const by = DY[s.side] / hypot(DX[s.side], DY[s.side])
       const reach = s.level === 1 ? 0.4 : 0.4 + min(1, s.level * 0.25)
-      const y = levelOf(s.x, s.y) + PLATFORM
+      const p0 = perony(s)
+      const y = levelOf(s.x, s.y) + p0.up
       const facing = atan2(-bx, -by)
       const here = list.filter(p => !p.leaving).length
       // Kto wsiadł, ten schodzi z peronu od końca listy, a na jego miejsce nikt nie wskakuje
       const halt = this.#halts.get(s.id)
+      // Z drugiego toru wysiada się na drugi chodnik, a nie pod koła tramwaju z przeciwka
+      const first = halt?.doors[0]
+      const bok = p0.drugi && first && (first[0] - s.x - 0.5) * bx + (first[1] - s.y - 0.5) * by < -0.5 ? -1 : 1
       /** Najbliższe drzwi, od strony peronu */
       const door = (x: number, z: number): Spot | null => {
         if (!halt) return null
         const [dx, dz] = halt.doors.reduce((a, b) => (hypot(b[0] - x, b[1] - z) < hypot(a[0] - x, a[1] - z) ? b : a))
-        return [dx + bx * 0.22, dz + by * 0.22]
+        return [dx + bx * 0.22 * bok, dz + by * 0.22 * bok]
       }
       for (let i = here; i > shown; i--) {
         const p = list[i - 1]!
@@ -442,10 +455,12 @@ export class Crowd {
         } else {
           if (wait === 'slucha') wait = 'wyglada'
           const u = (((i * 0.618) % 1) * 2 - 1) * reach
-          const v = 0.42 + ((i * 0.381) % 1) * 0.3
+          // Przy dwóch torach połowa ludzi czeka po drugiej stronie, przodem do swojego tramwaju
+          const across = p0.drugi && i % 5 > 2
+          const v = (p0.od + ((i * 0.381) % 1) * p0.gleb) * (across ? -1 : 1) - (across ? 1 : 0)
           p.doing.x = s.x + 0.5 + ax * u + bx * v
           p.doing.z = s.y + 0.5 + ay * u + by * v
-          p.doing.yaw = facing + ((hash(i, s.id) % 100) / 100 - 0.5) * 0.9
+          p.doing.yaw = facing + (across ? PI : 0) + ((hash(i, s.id) % 100) / 100 - 0.5) * 0.9
           p.actor.yaw = p.doing.yaw
         }
         p.doing.wait = wait
@@ -465,9 +480,10 @@ export class Crowd {
         if (p) {
           this.#out.set(s.id, out - 1)
           ;[p.doing.x, p.doing.z] = from
-          const v = 0.8 + this.#random() * 0.5
+          const deep = s.waski ? p0.od + this.#random() * p0.gleb : 0.8 + this.#random() * 0.5
+          const v = deep * bok - (bok < 0 ? 1 : 0)
           p.goal = [s.x + 0.5 + ax * u + bx * v, s.y + 0.5 + ay * u + by * v]
-          p.actor.yaw = p.doing.yaw = atan2(bx, by)
+          p.actor.yaw = p.doing.yaw = atan2(bx * bok, by * bok)
           p.leaving = p.out = true
           p.case = this.#random() < 0.3 ? floor(this.#random() * cases.length) : null
           list.push(p)
@@ -489,8 +505,10 @@ export class Crowd {
           p.doing.speed = HURRY
         } else if (p.leaving) {
           const way = p.out ? 1 : -1
-          p.doing.x += bx * dt * 0.7 * way
-          p.doing.z += by * dt * 0.7 * way
+          // Na chodniku przy kamienicach odchodzi się wzdłuż ulicy, bo dalej jest ściana
+          const [gx, gz] = s.waski ? [i % 2 ? ax : -ax, i % 2 ? ay : -ay] : [bx * way, by * way]
+          p.doing.x += gx * dt * 0.7
+          p.doing.z += gz * dt * 0.7
           p.doing.speed = 0.7
           if (p.scale <= 0) {
             list.splice(i, 1)
@@ -536,8 +554,10 @@ export class Crowd {
       for (let dy = -reach; dy <= reach; dy++) {
         const mask = streets(x0 + dx, y0 + dy)
         if (!mask || !this.sees(x0 + dx + 0.5, 0, y0 + dy + 0.5, 3)) continue
-        const town = world.townAt(x0 + dx, y0 + dy)!
-        const weight = 0.22 + min(1.3, town.population / 4000)
+        const people = world.townAt(x0 + dx, y0 + dy)?.population
+        // Na chodnik wychodzi więcej ludzi niż na pobocze, a za miastem ktoś czasem idzie na spacer
+        const path = footAt(world, x0 + dx, y0 + dy)
+        const weight = (people === undefined ? 0.1 : 0.22 + min(1.3, people / 4000)) * (path ? 1.8 : 1)
         this.#tiles.push({x: x0 + dx, y: y0 + dy, weight})
         sum += weight
       }
@@ -602,7 +622,8 @@ export class Crowd {
     const p = this.#person(floor(this.#random() * KINDS), cold) as Passer | null
     if (!p) return null
     p.at = p.from = at
-    p.to = pointOf(at, mask)
+    p.to = spotOf(at)
+    p.bike = bikeway(at.x, at.y) && p.actor.seed % 3 !== 0
     p.pace = 0.34 + this.#random() * 0.28
     p.pause = 0
     p.wary = false
@@ -618,7 +639,7 @@ export class Crowd {
   }
 
   #next(p: Passer): void {
-    const all = exits(p.at, streets)
+    const all = exits(p.at, streets, footAt(world, p.at.x, p.at.y))
     if (!all.length) {
       p.leaving = true
       return
@@ -626,23 +647,26 @@ export class Crowd {
     const onward = all.filter(c => !same(c, p.from))
     const from = onward.length ? onward : all
     // Najchętniej prosto: ten sam kierunek co ostatni krok
-    const [px, py] = [p.to[0] - pointOf(p.from, streets(p.from.x, p.from.y))[0], p.to[1] - pointOf(p.from, streets(p.from.x, p.from.y))[1]]
+    const [bx, by] = spotOf(p.from)
+    const [px, py] = [p.to[0] - bx, p.to[1] - by]
     let best = from[0]!
     let score = -Infinity
     for (const c of from) {
-      const q = pointOf(c, streets(c.x, c.y))
+      const q = spotOf(c)
       const [dx, dy] = [q[0] - p.to[0], q[1] - p.to[1]]
       const straight = (dx * px + dy * py) / (hypot(dx, dy) * hypot(px, py) + 0.001)
-      const s = straight + this.#random() * 1.5
+      // Kto ma do wyboru chodnik i pobocze, ten wybiera chodnik, a rowerzysta nie zjeżdża ze swojej ścieżki
+      const path = p.bike ? (bikeway(c.x, c.y) ? 4 : 0) : footAt(world, c.x, c.y) && (c.x !== p.at.x || c.y !== p.at.y) ? 1.1 : 0
+      const s = straight + path + this.#random() * 1.5
       if (s > score) [best, score] = [c, s]
     }
     p.from = p.at
     p.at = best
     p.wary = world.rail(best.x, best.y) !== 0 && world.rail(p.from.x, p.from.y) === 0 && p.actor.seed % 9 !== 0
-    const mask = streets(best.x, best.y)
-    // Każdy trzyma się trochę innego pasa chodnika
-    const lane = ((p.actor.seed % 5) - 2) * 0.012
-    const q = pointOf(best, mask)
+    if (p.bike) p.bike = bikeway(best.x, best.y)
+    // Każdy trzyma się trochę innego pasa chodnika, a na samym chodniku jest na to więcej miejsca
+    const lane = ((p.actor.seed % 5) - 2) * (footAt(world, best.x, best.y) ? 0.03 : 0.012)
+    const q = spotOf(best)
     p.to = [q[0] + best.cx * lane, q[1] + best.cy * lane]
     if (best.x !== p.from.x || best.y !== p.from.y) p.heights = this.#height(best)
   }
@@ -673,13 +697,14 @@ export class Crowd {
       const dx = p.to[0] - d.x
       const dz = p.to[1] - d.z
       const left = hypot(dx, dz)
-      const go = p.pace * dt
+      const pace = p.bike ? p.pace * 3.2 : p.pace
+      const go = pace * dt
       if (left <= go + 0.004) {
         const zebra = countDirs(streets(p.at.x, p.at.y)) > 2
         this.#next(p)
         delete d.wait
         // Na rogu ktoś czasem przystaje: sprawdza telefon albo zapomina, dokąd szedł
-        if (!zebra && this.#random() < 0.07) {
+        if (!zebra && !p.bike && this.#random() < 0.07) {
           p.pause = 2 + this.#random() * 5
           d.wait = pick(PAUSES, this.#random)
           d.yaw = atan2(p.at.x + 0.5 - d.x, p.at.y + 0.5 - d.z) + (this.#random() - 0.5)
@@ -690,8 +715,9 @@ export class Crowd {
         d.z += (dz / left) * go
         d.yaw = atan2(dx, dz)
       }
-      d.speed = p.pace
+      d.speed = pace
     }
+    d.gear = p.bike ? 'rower' : null
     const tx = floor(d.x)
     const ty = floor(d.z)
     if (world.rail(tx, ty)) this.#dodge(p)

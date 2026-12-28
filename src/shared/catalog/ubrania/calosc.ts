@@ -431,7 +431,7 @@ export const CALOSC: readonly Wiersz[] = [
   // Do spania i po spaniu
   [
     'piz-paski',
-    'Piżama w paski pana z sanatorium',
+    'Piżama kuracjusza',
     'pizama',
     '',
     'blekit bialy granat',
@@ -588,13 +588,13 @@ export const CALOSC: readonly Wiersz[] = [
   ],
   [
     'kost-pszczola',
-    'Kostium pszczoły na nadgodzinach',
+    'Kostium osy przy piwie',
     'kostium',
     'moskito',
     'zolty czarny bialy',
     185,
     'd',
-    'Miód wypłacany do dziesiątego.',
+    'Nic nie zbiera, za to na wszystkim siada.',
     {print: 'postac:pszczola', warm: 0.3}
   ],
   [

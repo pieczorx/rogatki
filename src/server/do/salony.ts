@@ -10,7 +10,7 @@ import {type Game, refuse} from '../game.ts'
 import {dropAuto, getIn, parkingNear, showAuto} from '../sim/auta.ts'
 import type {Auto, Building, Player} from '../types.ts'
 import {haul, needSellable} from './auta.ts'
-import {fits, mount} from './fun.ts'
+import {fits, mount, tryMount} from './fun.ts'
 import {raceOf} from './race.ts'
 import {payOwner} from './sklepy.ts'
 import {type Doer, int, text} from './wejscie.ts'
@@ -101,7 +101,8 @@ function giveBack(g: Game, p: Player, t: Trial, back: boolean): void {
   if (t.auto && g.world.autos.has(t.auto.id)) dropAuto(g, t.auto)
   if (t.gear && p.gear === t.gear && !p.gears.includes(t.gear)) {
     mount(g, p, null)
-    if (t.before && fits(g, p, t.before)) mount(g, p, t.before)
+    // Na wyścigu, w pociągu i w wodzie swojego pojazdu się nie dosiądzie
+    if (t.before) tryMount(g, p, t.before)
   }
   g.tell(p, {trial: null})
   if (back) g.teleport(p, t.x, t.y)

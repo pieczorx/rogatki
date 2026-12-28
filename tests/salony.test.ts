@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, it} from 'vitest'
 import {Store} from '../src/server/store.ts'
-import type {Auto, Building, Player} from '../src/server/types.ts'
+import type {Auto, Building, Player, Town} from '../src/server/types.ts'
 import {fleetOf, own, parkingNear} from '../src/server/sim/auta.ts'
 import {krokOf} from '../src/server/sim/pogoda.ts'
 import {nearestRoad} from '../src/server/sim/trasa.ts'
@@ -272,6 +272,49 @@ describe('jazda próbna', () => {
     expect(again.auto).toBeNull()
   })
 
+  it('start wyścigu kończy próbę, a na mecie nikt nie ląduje z powrotem pod salonem', () => {
+    const line = firstLine(g, p)
+    road = {x: line.a.x, y: line.a.y}
+    const shop = build('jednoslady')
+    for (const [tried, ...own] of [
+      ['hulajnoga'],
+      ['hulajnoga', 'rower'],
+      ['hulajnoga-pro', 'rower'],
+      ['hulajnoga-pro', 'hulajnoga']
+    ] as GearId[][]) {
+      p.gears = [...own]
+      p.gear = own[0] ?? null
+      g.put(p, shop.x - 1, shop.y)
+      g.run(25)
+      g.do(p, {t: 'probna', shop: shop.id, what: `gear:${tried}`})
+      g.put(p, line.a.x, line.a.y + 1)
+      g.do(p, {t: 'wyscig', to: line.b.id})
+      g.run(1)
+      // Na trasę jedzie się swoim albo biegnie; żadnej próby już nie ma
+      expect(p.gear === null || own.includes(p.gear), `próba: ${tried}`).toBe(true)
+      expect(p.gears).toEqual(own)
+      const {x, y} = p
+      g.run(TRIAL_MS / 1000 + 1)
+      expect([p.x, p.y]).toEqual([x, y])
+      g.do(p, {t: 'poddaj'})
+    }
+  })
+
+  it('pociąg nie sadza z powrotem na własnym rowerze', () => {
+    const line = firstLine(g, p)
+    const train = buyFirst(g, p, line)
+    road = {x: line.a.x, y: line.a.y}
+    const shop = build('jednoslady')
+    p.gears = ['rower']
+    p.gear = 'rower'
+    g.do(p, {t: 'probna', shop: shop.id, what: 'gear:wespa'})
+    g.put(p, line.a.x, line.a.y)
+    g.do(p, {t: 'wsiadz', train: train.id})
+    g.run(1)
+    expect([p.riding, p.gears]).toEqual([train.id, ['rower']])
+    expect(p.gear).not.toBe('wespa')
+  })
+
   it('salon nie da niczego, czego nie ma, ani komuś, kogo goni policja', () => {
     const shop = build('szopa')
     for (const what of ['maluch', 'gear:motocykl', 'gear:', 'gear:__proto__', '', 'constructor'])
@@ -380,12 +423,60 @@ describe('gminne sklepy', () => {
       now.world.save()
       const {size} = now.world.buildings
 
-      // Drugi start niczego nie dokłada, nawet gdy ktoś szopę wyburzył
-      now.world.removeBuilding(sheds(now, home)[0]!)
+      // Drugi start niczego nie dokłada, nawet gdy szopa gdzieś zniknęła; wraca tylko tam, gdzie ktoś zaczyna
+      expect(new TestGame(store, seed).world.buildings.size).toBe(size)
+      const all = [...now.world.buildings.values()].filter(b => b.type === 'szopa')
+      for (const b of all) now.world.removeBuilding(b)
       now.world.save()
       const again = new TestGame(store, seed)
-      expect(sheds(again, home)).toEqual([])
-      expect(again.world.buildings.size).toBe(size - 1)
+      expect(sheds(again, home)).toHaveLength(1)
+      expect(again.world.buildings.size).toBe(size - all.length + 1)
+    }
+  })
+
+  const START: readonly string[] = ['kram', 'szopa', 'ciucholand']
+  /** Czego brakuje najdalej 15 pól od rynku */
+  const missing = (game: TestGame, t: Town): string[] =>
+    START.filter(type => ![...game.world.buildings.values()].some(b => b.type === type && distance(b.x, b.y, t.x, t.y) <= 15))
+  /** Zajmuje domami każde wolne pole przy drodze w granicach miejscowości, a potem resztę jej działek kupuje jedna osoba */
+  function crowd(old: TestGame, owner: number, land: boolean): void {
+    const w = old.world
+    const t = w.towns.get(w.spawnTown!)!
+    for (const b of w.buildings.values()) if (START.includes(b.type)) w.removeBuilding(b)
+    for (let x = t.x - 20; x <= t.x + 20; x++)
+      for (let y = t.y - 20; y <= t.y + 20; y++)
+        if (w.townAt(x, y) === t && w.byRoad(x, y) && w.vacant(x, y))
+          w.addBuilding({id: w.newId(), type: 'blaszak', x, y, town: t.id, owner: null, stock: {}, staff: 0, people: 0})
+    if (land) for (const plot of t.plots) if (!w.parcel(plot)) w.setParcel({id: plot, owner, until: old.now + 1e9, price: null})
+  }
+
+  it('gdzie ktoś zaczyna, tam są kram, szopa i ciucholand, choćby wieś była zabudowana co do pola', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      for (const land of [false, true]) {
+        const {store, home} = oldWorld(seed, old => crowd(old, old.join('ala').id, land))
+        const now = new TestGame(store, seed)
+        const w = now.world
+        const t = w.towns.get(home)!
+        expect(missing(now, t), `ziarno ${seed}`).toEqual([])
+        expect(clashes(now)).toEqual([])
+        for (const b of w.buildings.values()) {
+          if (!START.includes(b.type) || distance(b.x, b.y, t.x, t.y) > 15) continue
+          expect(b.owner).toBeNull()
+          expect(w.parcel(plotAt(b.x, b.y)), `ziarno ${seed}, ${b.type}`).toBeUndefined()
+          expect(w.road(b.x, b.y) + w.rail(b.x, b.y)).toBe(0)
+          expect(w.townAt(b.x, b.y)?.id).toBe(b.town)
+        }
+        w.save()
+        expect(new TestGame(store, seed).world.buildings.size).toBe(w.buildings.size)
+
+        // Bez wolnych działek następna osoba zaczyna w innej wsi, a tam gmina mogła mieć tylko komis
+        const fresh = now.join('nowy')
+        const start = w.towns.get(w.spawnTown!)!
+        expect(start.id === home).toBe(!land)
+        expect(distance(fresh.x, fresh.y, start.x, start.y)).toBeLessThan(15)
+        expect(missing(now, start), `ziarno ${seed}, następna wieś`).toEqual([])
+        expect(clashes(now)).toEqual([])
+      }
     }
   })
 

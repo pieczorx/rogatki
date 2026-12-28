@@ -37,7 +37,14 @@ onMounted(() => {
   void odswiez(true)
   zegar = window.setInterval(() => void odswiez(), 4000)
 })
-onBeforeUnmount(() => clearInterval(zegar))
+// Po połączeniu zostaje jedna z dwóch miejscowości, a panel idzie za nią, ktokolwiek połączenie kliknął
+const znikla = world.on('town-gone', (id, into) => {
+  if (id === props.id) openPanel(into === null ? null : {kind: 'miasto', id: into})
+})
+onBeforeUnmount(() => {
+  clearInterval(zegar)
+  znikla()
+})
 
 const moje = computed(() => info.value != null && info.value.owner === ui.me?.id)
 const ludnosc = computed(() => Math.floor(d.value?.population ?? info.value?.population ?? 0))

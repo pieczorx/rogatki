@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {type Component, computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
+import {type Component, computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch} from 'vue'
 import {GOALS} from '../../shared/goals.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {openPanel, type Panel, ster, ui, wheel} from '../state.ts'
@@ -46,6 +46,7 @@ import Stan from './Stan.vue'
 import SzybaAuta from './SzybaAuta.vue'
 import {uklad} from './uklad.ts'
 import Wypadek from './Wypadek.vue'
+import {mierzZaslony, zapomnijZaslony} from './zaslony.ts'
 import Zabawa from './Zabawa.vue'
 import Zadania from './Zadania.vue'
 import Zegar from './Zegar.vue'
@@ -108,11 +109,21 @@ function klawisz(e: KeyboardEvent): void {
 onMounted(() => addEventListener('keydown', klawisz))
 onBeforeUnmount(() => removeEventListener('keydown', klawisz))
 
+// Napisy świata omijają to, co stoi na ekranie
+const korzen = useTemplateRef('korzen')
+let miernik = 0
+onMounted(() => (miernik = window.setInterval(() => korzen.value && mierzZaslony(korzen.value), 150)))
+onBeforeUnmount(() => {
+  clearInterval(miernik)
+  zapomnijZaslony()
+})
+
 const odswiez = (): void => location.reload()
 </script>
 
 <template>
   <div
+    ref="korzen"
     class="interfejs"
     :data-nawigacja="ui.hud || undefined"
     :class="{

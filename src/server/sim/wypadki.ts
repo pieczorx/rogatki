@@ -13,6 +13,7 @@ import {crewOf, placeAuto} from './auta.ts'
 import {honk} from './crossings.ts'
 import {helperAt} from './skutki.ts'
 import {specOf} from './trains.ts'
+import {stluczka, wRuchu} from './tramwaje.ts'
 
 /** Własny budynek najbliżej miejsca, w którym gracz jest teraz */
 function nearestOwn(g: Game, p: Player): Building | null {
@@ -145,6 +146,8 @@ function sheltered(g: Game, x: number, y: number): boolean {
 }
 
 const walkers = new Map<number, Player>()
+/** Kto stoi na którym polu toru */
+export const naTorach: ReadonlyMap<number, Player> = walkers
 
 /** Co takt: kto stoi na torze przed jadącym pociągiem, ten właśnie przestaje */
 export function stepAccidents(g: Game): void {
@@ -183,6 +186,10 @@ function shove(g: Game, a: Auto): void {
   if (sheltered(g, x, y)) return
   const hit = hitBy(g, a.x, a.y, 0.6)
   if (!hit) return
+  if (wRuchu(g, hit.t, x, y)) {
+    if (hitBy(g, a.x, a.y, 0.34)) stluczka(g, hit.t, a)
+    return
+  }
   const inside = [...crewOf(g, a)]
   for (const side of [1, -1]) {
     const angle = hit.angle + (side * Math.PI) / 2

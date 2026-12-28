@@ -43,7 +43,7 @@ When a comet flies over, all of it counts double. It is in the calendar (key **K
 
 ## How the goals work
 
-There are over 40, always one at a time, and they come in an order that slowly introduces you to everything: grass, stall, roof, two stops, railway, crossing, fish, bridge, first car, trade, landmark. A yellow arrow looks after the first few. Two things are worth knowing.
+There are over 40, always one at a time, and they come in an order that slowly introduces you to everything: grass, stall, pants, roof, two stops, railway, crossing, fish, bridge, first car, trade, landmark. A yellow arrow looks after the first few. Two things are worth knowing.
 
 **Work done early counts.** If you have already laid 25 tiles of track when that goal arrives, it ticks itself off and pays. Nobody makes you do it again.
 

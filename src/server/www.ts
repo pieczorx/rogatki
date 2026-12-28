@@ -5,7 +5,7 @@ import type {IncomingMessage, ServerResponse} from 'node:http'
 import {extname, join, resolve, sep} from 'node:path'
 import {promisify} from 'node:util'
 import {brotliCompress, constants, gzip} from 'node:zlib'
-import {addressOf} from '../shared/i18n/adresy.ts'
+import {addressOf, movedTo} from '../shared/i18n/adresy.ts'
 import {DEFAULT, type LangId, language, LANGUAGES} from '../shared/i18n/jezyki.ts'
 import {banner, fill, marksIn, offerFor} from '../strona/pasek.ts'
 import {pozwala, WSTAWKI_REKLAM, wstawkiReklam, type Wydawca, zgodaZ} from '../strona/reklamy.ts'
@@ -248,6 +248,11 @@ export function pages(
     }
     if (path === '/ads.txt' && wydawca) {
       res.writeHead(200, {'content-type': TYPES['.txt'], 'cache-control': 'public, max-age=3600'}).end(adsTxt(wydawca))
+      return
+    }
+    const moved = movedTo(clean, p => site.has(p))
+    if (moved) {
+      res.writeHead(301, {location: encodeURI(moved) + (query ? `?${query}` : '')}).end()
       return
     }
     const file = resolve(root, `.${path}`)

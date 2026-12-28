@@ -2,6 +2,7 @@ import {say, tr} from '../shared/i18n/tlumacz.ts'
 import {watch} from 'vue'
 import {canUse, hornRange, REACH, RUN_SPEED, type Tool, TOOL_LEVEL, WALK_SPEED} from '../shared/balance.ts'
 import {buildingType} from '../shared/catalog/buildings.ts'
+import {strideAt} from '../shared/drogi.ts'
 import {shoutRange, swimPace} from '../shared/dzialanie.ts'
 import {chunkAt, DX, DY, type Point, tileKey} from '../shared/geo.ts'
 import {brakingDistance, headTile, type Motion} from '../shared/motion.ts'
@@ -29,7 +30,9 @@ import type {People} from './render/people.ts'
 import type {Puffs} from './render/puffs.ts'
 import {hourAt, Stage} from './render/stage.ts'
 import type {Trains} from './render/trains.ts'
+import {ustepowanie} from './render/ustepowanie.ts'
 import {Sounds} from './sounds.ts'
+import {poKolei} from './kolejnosc.ts'
 import {act, actions, type BuildTool, openPanel, type Prompt, serverNow, ster, toast, ui, useTool, wheel} from './state.ts'
 import {wywolaj} from './ui/portrety.ts'
 import {zl} from './ui/slowa.ts'
@@ -59,41 +62,6 @@ const BELT: readonly {tool: BuildTool | null; panel?: 'budynki' | 'drogi' | 'mos
   {tool: {kind: 'burz'}},
   {tool: {kind: 'dzialka'}}
 ]
-
-/** Podpowiedzi z kolei i z zabaw mieszają się, a na ekran wchodzi tylko kilka. Mniejsza liczba jest pilniejsza. */
-const URGENT: Record<string, number> = {
-  krzyk: 0,
-  czerwone: 0,
-  misja: 1,
-  nazwij: 1,
-  auto: 2,
-  statek: 2,
-  tankuj: 2,
-  paczka: 2,
-  wagon: 4,
-  kram: 3,
-  kradziez: 5,
-  budynek: 7,
-  telefon: 9,
-  dzialka: 12,
-  ozdoba: 13,
-  wyscig: 1,
-  golebie: 1,
-  zbierz: 2,
-  cel: 1,
-  wsiadz: 3,
-  jedz: 3,
-  zdjecie: 4,
-  lowisko: 5,
-  stacja: 6,
-  zlecenia: 7,
-  sklep: 8,
-  pociag: 9,
-  prezent: 10,
-  przejazd: 11,
-  miasto: 12
-}
-const urgency = (p: Prompt): number => URGENT[/^[a-z]+/.exec(p.id)?.[0] ?? ''] ?? 9
 
 /** Spina wejście, sieć i obraz: jedna klatka gry to jedno `#frame` */
 export class Play {
@@ -314,7 +282,7 @@ export class Play {
     const {x, y} = this.#self
     const wet = world.swims(x, y)
     // Hulajnoga nie pływa, ale przyspieszałaby jeszcze przez chwilę, zanim serwer ją schowa
-    if (!wet) dt *= this.#fun.pace
+    if (!wet) dt *= this.#fun.pace * strideAt(world, Math.floor(x), Math.floor(y), ui.me?.gear)
     if (len > 0.05) {
       this.#stroll.stop()
       const cos = Math.cos(this.#stage.turned)
@@ -569,7 +537,7 @@ export class Play {
 
   // --- Podpowiedzi ---
 
-  /** Co da się zrobić tu, gdzie się stoi. Kolejność mówi, co jest najpilniejsze. */
+  /** Co da się zrobić tu, gdzie się stoi. O kolejności decyduje kolejnosc.ts. */
   #offers(): Prompt[] {
     const me = ui.me
     if (!me || ui.phase !== 'gra') return []
@@ -584,7 +552,7 @@ export class Play {
       if (this.#build.ready && mode !== 'mysz') add('buduj', 'buduj', this.#build.offer, () => void this.#build.confirm())
       return out
     }
-    if (me.auto !== null || me.statek !== null) return fun.toSorted((a, b) => urgency(a) - urgency(b))
+    if (me.auto !== null || me.statek !== null) return poKolei(fun)
     if (me.riding !== null) {
       const drive = ui.drive
       const stuck = this.#crossings.stuckNear(x, y, hornRange(world.moving.get(me.riding)?.motion.v ?? 0))
@@ -601,7 +569,7 @@ export class Play {
       }
       if (!drive || drive.speed < 0.04) add('wysiadz', 'wysiadz', tr('Wysiądź'), () => void getOff())
       if (this.#want !== 'oczy') add('oczy', 'oko', drive ? tr('Widok z kabiny') : tr('Widok z okna'), () => this.#setView('oczy'))
-      return [...fun.filter(p => p.id === 'czerwone'), ...out, ...fun.filter(p => p.id !== 'czerwone')]
+      return poKolei([...out, ...fun])
     }
     const scared = this.#crossings.stuckNear(x, y, shoutRange(me.items))
     if (scared) add('krzyk', 'krzyk', scared.kind === 'krowa' ? tr('Przegoń krowę') : tr('Krzyknij: wyłam szlaban!'), () => this.#honk())
@@ -630,7 +598,7 @@ export class Play {
     if (crossing) add('przejazd', 'przejazd', tr('Przejazd'), () => openPanel({kind: 'przejazd', x: crossing.x, y: crossing.y}))
     const town = world.townAt(Math.floor(x), Math.floor(y))
     if (town) add('miasto', 'miasto', town.name, () => openPanel({kind: 'miasto', id: town.id}))
-    return [...out, ...fun].toSorted((a, b) => urgency(a) - urgency(b)).slice(0, 4)
+    return poKolei([...out, ...fun]).slice(0, 4)
   }
 
   // --- Zdarzenia ze świata ---
@@ -651,6 +619,7 @@ export class Play {
         pad.wzor('moneta')
       }
     } else if (e.t === 'trabi') {
+      ustepowanie.dzwonek(e.train)
       const spot = this.#trains.spot(e.train)
       if (!spot) return
       this.#floats.add(spot.x, spot.z + 1.2, spot.y, HORNS[Math.floor(Math.random() * HORNS.length)]!, 'krzyk', {

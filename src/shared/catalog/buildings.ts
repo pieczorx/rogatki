@@ -733,7 +733,7 @@ const LIST: readonly BuildingType[] = [
     mood: 0.1,
     jobs: 8,
     visitors: 5,
-    joke: 'Skarpetki, trzy pary za dychę.'
+    joke: 'Pomidory z własnej działki. Naklejka z Holandii.'
   },
   {
     id: 'szkola',

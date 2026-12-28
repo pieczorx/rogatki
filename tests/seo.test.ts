@@ -1,7 +1,7 @@
 import {existsSync, globSync, readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {beforeAll, describe, expect, it} from 'vitest'
-import {DEFAULT, type LangId, LANGUAGES} from '../src/shared/i18n/jezyki.ts'
+import {DEFAULT, type LangId, LANGUAGES, WORLD} from '../src/shared/i18n/jezyki.ts'
 import {ORIGIN} from '../src/strona/adres.ts'
 import {fullTitle, headOf, manifestOf} from '../src/strona/glowa.ts'
 import {llms, robots, sitemap} from '../src/strona/mapa.ts'
@@ -157,7 +157,7 @@ it('każda strona wskazuje siebie i swoje wersje językowe', () => {
         continue
       }
       expect(head).toContain(`<link rel="canonical" href="${url(lang)}">`)
-      expect(alternates).toEqual([...LANGS.map(l => [l, url(l)]), ['x-default', url(DEFAULT)]])
+      expect(alternates).toEqual([...LANGS.map(l => [l, url(l)]), ['x-default', url(WORLD)]])
     }
 })
 
@@ -182,8 +182,7 @@ describe('pliki dla robotów', () => {
     expect(robots()).toContain(`Sitemap: ${ORIGIN}/sitemap.xml`)
     const text = llms(pages.values())
     expect(text.startsWith('# Rogatki\n\n> ')).toBe(true)
-    for (const id of ['gra', 'wiki', 'baza', 'ranking', 'prywatnosc'])
-      expect(text).toContain(`${ORIGIN}${pathOf(pages.get(id)!, DEFAULT)})`)
+    for (const id of ['gra', 'wiki', 'baza', 'ranking', 'prywatnosc']) expect(text).toContain(`${ORIGIN}${pathOf(pages.get(id)!, WORLD)})`)
   })
 
   it('manifest w każdym języku otwiera grę w tym języku i ma wszystkie ikony', () => {

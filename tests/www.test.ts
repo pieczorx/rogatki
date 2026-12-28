@@ -11,25 +11,27 @@ let base = ''
 const folder = mkdtempSync(join(tmpdir(), 'rogatki-www-'))
 const page = (text: string): string => `<!--wstaw:pasek--><h1>${text}</h1>`.repeat(1) + '<p>tory</p>'.repeat(80)
 
-const home = {en: '/', pl: '/pl'}
-const lost = {en: '/404', pl: '/pl/404'}
+const home = {en: '/en', pl: '/'}
+const lost = {en: '/en/404', pl: '/404'}
 const site: Record<string, Site> = {
-  '/': {file: 'index.html', lang: 'en', paths: home},
-  '/pl': {file: 'pl.html', lang: 'pl', paths: home},
-  '/ranking': {file: 'ranking.html', lang: 'en', paths: {en: '/ranking', pl: '/pl/ranking'}},
-  '/404': {file: '404.html', lang: 'en', paths: lost},
-  '/pl/404': {file: 'pl/404.html', lang: 'pl', paths: lost}
+  '/': {file: 'index.html', lang: 'pl', paths: home},
+  '/en': {file: 'en.html', lang: 'en', paths: home},
+  '/ranking': {file: 'ranking.html', lang: 'pl', paths: {en: '/en/ranking', pl: '/ranking'}},
+  '/en/items': {file: 'en/items.html', lang: 'en', paths: {en: '/en/items', pl: '/przedmioty'}},
+  '/404': {file: '404.html', lang: 'pl', paths: lost},
+  '/en/404': {file: 'en/404.html', lang: 'en', paths: lost}
 }
 
 beforeAll(async () => {
   const root = join(folder, 'public')
-  mkdirSync(join(root, 'pl'), {recursive: true})
+  mkdirSync(join(root, 'en'), {recursive: true})
   writeFileSync(join(folder, 'strony.json'), JSON.stringify(site))
-  writeFileSync(join(root, 'index.html'), page('Home'))
-  writeFileSync(join(root, 'pl.html'), page('Dom'))
+  writeFileSync(join(root, 'index.html'), page('Dom'))
+  writeFileSync(join(root, 'en.html'), page('Home'))
+  writeFileSync(join(root, 'en/items.html'), page('Items'))
   writeFileSync(join(root, 'ranking.html'), page('Top') + '<!--wstaw:gracze-->')
-  writeFileSync(join(root, '404.html'), page('Lost'))
-  writeFileSync(join(root, 'pl/404.html'), page('Zguba'))
+  writeFileSync(join(root, '404.html'), page('Zguba'))
+  writeFileSync(join(root, 'en/404.html'), page('Lost'))
   writeFileSync(join(root, 'ikona.svg'), '<svg/>')
   const answer = pages(root, {gracze: lang => `<b>${lang}</b>`})
   server = createServer((req, res) => void answer(req, res))
@@ -49,7 +51,7 @@ it('oddaje stronę spakowaną, a popsuty adres nie gasi serwera', async () => {
   const home = await get('/', {'accept-encoding': 'gzip'})
   expect(home.status).toBe(200)
   expect(home.headers.get('content-encoding')).toBe('gzip')
-  expect(await home.text()).toContain('Home')
+  expect(await home.text()).toContain('Dom')
   expect((await get('/', {'if-none-match': home.headers.get('etag')!})).status).toBe(304)
 })
 
@@ -82,33 +84,51 @@ it('na HEAD odpowiada samymi nagłówkami, a innych metod nie zna', async () => 
 })
 
 it('strony mają język i nagłówki bezpieczeństwa, a HSTS tylko za szyfrowanym nginx', async () => {
-  const pl = await get('/pl')
+  const pl = await get('/')
   expect(pl.headers.get('content-language')).toBe('pl')
-  expect((await get('/nie-ma')).headers.get('content-language')).toBe('en')
+  expect((await get('/en')).headers.get('content-language')).toBe('en')
+  expect((await get('/nie-ma')).headers.get('content-language')).toBe('pl')
   expect(pl.headers.get('content-security-policy')).toContain("default-src 'self'")
   expect(pl.headers.get('permissions-policy')).toContain('hid=(self)')
   expect(pl.headers.get('strict-transport-security')).toBeNull()
-  expect((await get('/pl', {'x-forwarded-proto': 'https'})).headers.get('strict-transport-security')).toBe('max-age=31536000')
+  expect((await get('/', {'x-forwarded-proto': 'https'})).headers.get('strict-transport-security')).toBe('max-age=31536000')
 })
 
 it('proponuje język przeglądarki, dopóki ktoś nie wybierze', async () => {
   const text = async (path: string, headers: Record<string, string>): Promise<string> => (await get(path, headers)).text()
-  const offered = await text('/', {'accept-language': 'pl-PL,pl;q=0.9,en;q=0.5'})
+  const offered = await text('/en', {'accept-language': 'pl-PL,pl;q=0.9,en;q=0.5'})
   expect(offered).toContain('lang="pl"')
-  expect(offered).toContain('href="/pl"')
-  expect(await text('/pl', {'accept-language': 'en-US'})).toContain('href="/"')
-  expect(await text('/pl', {'accept-language': 'pl'})).not.toContain('data-pasek')
-  expect(await text('/', {'accept-language': 'de,fr;q=0.8'})).not.toContain('data-pasek')
-  expect(await text('/', {'accept-language': 'pl', cookie: 'a=1; jezyk=en'})).not.toContain('data-pasek')
+  expect(offered).toContain('href="/"')
+  expect(await text('/', {'accept-language': 'en-US'})).toContain('href="/en"')
+  expect(await text('/', {'accept-language': 'pl'})).not.toContain('data-pasek')
+  // Kto nie zna ani polskiego, ani angielskiego, dostaje na polskiej stronie angielski
+  expect(await text('/', {'accept-language': 'de,fr;q=0.8'})).toContain('href="/en"')
+  expect(await text('/en', {'accept-language': 'de,fr;q=0.8'})).not.toContain('data-pasek')
+  // Wybór wygrywa z przeglądarką: na swojej wersji cisza, a na drugiej droga powrotna
+  expect(await text('/en', {'accept-language': 'pl', cookie: 'a=1; jezyk=en'})).not.toContain('data-pasek')
+  expect(await text('/', {'accept-language': 'pl', cookie: 'a=1; jezyk=en'})).toContain('href="/en"')
+  // Robot bez nagłówka widzi samą stronę
+  expect(await text('/', {'accept-language': ''})).not.toContain('data-pasek')
   expect(await text('/', {'accept-language': 'pl'})).not.toContain('<!--wstaw')
 })
 
+it('stare adresy, z czasów angielskiego pod ukośnikiem, prowadzą na nowe miejsca', async () => {
+  const to = async (path: string): Promise<[number, string | null]> => {
+    const {status, headers} = await get(path)
+    return [status, headers.get('location')]
+  }
+  expect(await to('/pl')).toEqual([301, '/'])
+  expect(await to('/pl/ranking?a=1')).toEqual([301, '/ranking?a=1'])
+  expect(await to('/items')).toEqual([301, '/en/items'])
+  expect((await get('/pl/nic')).status).toBe(404)
+})
+
 it('wkleja świeże liczby i prowadzi pod jeden adres', async () => {
-  expect(await (await get('/ranking')).text()).toContain('<b>en</b>')
+  expect(await (await get('/ranking')).text()).toContain('<b>pl</b>')
   const slash = await get('/ranking/?a=1')
   expect(slash.status).toBe(301)
   expect(slash.headers.get('location')).toBe('/ranking?a=1')
-  expect(await (await get('/pl/nic')).text()).toContain('Zguba')
-  expect(await (await get('/nic')).text()).toContain('Lost')
+  expect(await (await get('/nic')).text()).toContain('Zguba')
+  expect(await (await get('/en/nic')).text()).toContain('Lost')
   expect((await get('/ikona.svg')).headers.get('content-type')).toBe('image/svg+xml')
 })

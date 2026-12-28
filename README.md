@@ -73,12 +73,12 @@ W konsoli pojawi się adres, zwykle http://localhost:4700. Druga osoba to drugie
 
 | Adres | Co tam jest |
 |---|---|
-| `/` i `/pl` | strona główna: siedem scen 3D z modeli gry, sterowanych przewijaniem |
-| `/play` i `/pl/graj` | gra |
+| `/` i `/en` | strona główna: siedem scen 3D z modeli gry, sterowanych przewijaniem |
+| `/graj` i `/en/play` | gra |
 | `/wiki` | 39 poradników z wyszukiwarką |
-| `/items` i `/pl/przedmioty` | 872 rzeczy z gry, każda z obrazkiem i liczbami prosto z katalogów |
+| `/przedmioty` i `/en/items` | 872 rzeczy z gry, każda z obrazkiem i liczbami prosto z katalogów |
 | `/ranking` | najlepsi gracze, na żywo z serwera |
-| `/privacy`, `/terms`, `/cookies` i inne | polityki, regulamin, kontakt |
+| `/prywatnosc`, `/regulamin`, `/cookies` i inne | polityki, regulamin, kontakt |
 
 Strony powstają przy budowaniu jako zwykły HTML, po jednym dokumencie na język, z mapą strony, `hreflang` i danymi schema.org. Pasek na górze proponuje język z nagłówka przeglądarki. Lighthouse na telefonie, na tym komputerze: dostępność, dobre praktyki i SEO po 100, wydajność 99–100. Jak dodać stronę, poradnik albo rzecz do bazy: [docs/STRONA.md](docs/STRONA.md).
 

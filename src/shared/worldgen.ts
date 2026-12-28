@@ -89,6 +89,8 @@ const VILLAGE_SHOPS: readonly (readonly (readonly [type: string, size: number])[
   [['kram', 1]]
 ]
 export const VILLAGE_SHOP_TYPES: readonly string[] = [...new Set(VILLAGE_SHOPS.flat().map(([type]) => type))]
+/** Bez tych nie da się zrobić pierwszych celów, więc stoją w każdej wsi, w której ktoś zaczyna. Każdy na jednym polu. */
+export const START_SHOPS: readonly string[] = VILLAGE_SHOPS[0]!.map(([type]) => type)
 const DEPOSIT_CELL = 34
 const ROAD_PAD = 14
 /** Do których sąsiadów wieś prowadzi szosę; pozostali prowadzą do niej */
