@@ -3,6 +3,7 @@ import {townRank} from '../../shared/balance.ts'
 import {CHUNK, countDirs, type Dir, dirsOf, DX, DY, hasDir, opposite, SIDES, tileKey, turn} from '../../shared/geo.ts'
 import {hash} from '../../shared/random.ts'
 import {type RoadType, roadType} from '../../shared/drogi.ts'
+import {zeSwiatlami} from '../../shared/pierwszenstwo.ts'
 import {isCrossing} from '../../shared/rail.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {type ClientChunk, world} from '../world.ts'
@@ -59,8 +60,7 @@ const isStreet = (x: number, y: number): boolean => typeAt(x, y).city === true &
 export const footing = (x: number, y: number): number => (isStreet(x, y) ? WALK : GRAVEL)
 
 /** Skrzyżowanie ze światłami: cztery ramiona w mieście, w którym jest komu na nich stać */
-export const signalled = (x: number, y: number): boolean =>
-  roads(x, y) === 0b01010101 && !world.rail(x, y) && people(x, y) >= 500 && isStreet(x, y) && !isWater(world.kind(x, y))
+export const signalled = (x: number, y: number): boolean => zeSwiatlami(world.mapa, x, y) !== null
 
 export {type Swiatlo as Light, swiatloDla as lightFor} from '../../shared/pasy.ts'
 
@@ -317,9 +317,11 @@ function dress(t: Tile, d: Dir, side: number, pop: number, central: boolean): vo
   const {x, y} = t
   const h = hash(x * 2 + side, y * 2, 67)
   if (((x + y) & 1) === 0 && (((x + y) >> 1) & 1) === side) {
-    const [u, v] = sideAt(d, 0.42, 0.335)
+    const [u, v] = sideAt(d, 0.42, world.tram(x, y) ? 0.47 : 0.335)
     lamp(t, u, v, -DX[d], -DY[d], central)
   }
+  // Przed tramwajem auta uciekają na chodnik, więc na ulicy z torami nic na nim nie rośnie
+  if (world.tram(x, y)) return
   const stop = busStopAt(x, y)
   if (stop !== null && turn(stop, 2) === d) {
     furniture(t, d, U.busStop(h), -0.06, 0.415)

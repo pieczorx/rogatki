@@ -1,6 +1,7 @@
 // Buduje pokazowe miasto prawdziwym serwerem gry i zapisuje je dla studia: node scripts/makieta.ts
 // Z adresem pliku w BAZA to samo miasto trafia do bazy świata, w którym da się grać: BAZA=dane/pokaz.db node scripts/makieta.ts
 // Potem studio/makieta.html pokazuje je bez serwera. Uruchom ponownie, gdy dojdą budynki albo zmieni się protokół.
+import {createHash} from 'node:crypto'
 import {mkdirSync, writeFileSync} from 'node:fs'
 import {Game} from '../src/server/game.ts'
 import {Store} from '../src/server/store.ts'
@@ -46,7 +47,9 @@ const NAMES = [
   'Ciocia'
 ]
 const people = NAMES.map((name, i): Player => {
-  const p = game.join(`makieta-${i}`, {name, look: look(i), country: ['pl', 'cz', 'jp', ''][i % 4]})
+  // Klucz „makieta-postac-0” wpisany w ustawieniach wpuszcza do gry jako właściciel miasta
+  const key = createHash('sha256').update(`makieta-postac-${i}`).digest('hex')
+  const p = game.join(key, {name, look: look(i), country: ['pl', 'cz', 'jp', ''][i % 4]})
   p.money = 1e9
   p.level = 30
   return p

@@ -27,6 +27,7 @@ import type {People} from './render/people.ts'
 import type {Puffs} from './render/puffs.ts'
 import {hourAt, Stage} from './render/stage.ts'
 import type {Trains} from './render/trains.ts'
+import {ustepowanie} from './render/ustepowanie.ts'
 import {Sounds} from './sounds.ts'
 import {act, actions, type BuildTool, openPanel, type Prompt, serverNow, toast, ui, useTool, wheel} from './state.ts'
 import {zl} from './ui/slowa.ts'
@@ -641,6 +642,7 @@ export class Play {
         pad.wzor('moneta')
       }
     } else if (e.t === 'trabi') {
+      ustepowanie.dzwonek(e.train)
       const spot = this.#trains.spot(e.train)
       if (!spot) return
       this.#floats.add(spot.x, spot.z + 1.2, spot.y, HORNS[Math.floor(Math.random() * HORNS.length)]!, 'krzyk', {
