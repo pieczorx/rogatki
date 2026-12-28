@@ -4,7 +4,7 @@ import type {Player} from '../src/server/types.ts'
 import {GIFTS_A_DAY, RUN_SPEED} from '../src/shared/balance.ts'
 import {GEARS} from '../src/shared/characters.ts'
 import {SEASON_MS, SEASONS, type Season} from '../src/shared/climate.ts'
-import {FIND_IDS, FIND_MS, findAt, findOf, findsIn, type FindGroup, type FindSpot} from '../src/shared/finds.ts'
+import {FIND_IDS, FIND_MS, findAt, findOf, findsIn, type FindGroup, type FindSpot, pocketWorth} from '../src/shared/finds.ts'
 import {RACE_NOTICE_MS} from '../src/shared/races.ts'
 import {krokOf} from '../src/server/sim/pogoda.ts'
 import {firstLine, TestGame} from './pomoc.ts'
@@ -66,7 +66,8 @@ describe('znaleziska', () => {
     g.put(p, spot.x, spot.y)
     const money = p.money
     expect(g.do(p, {t: 'zbierz', x: spot.x, y: spot.y}).find).toBe(spot.find)
-    expect(p.money).toBe(money + findOf(spot.find).price)
+    // Pieniądze daje dopiero kram, i to za wszystko naraz
+    expect(p.money).toBe(money)
     expect(p.pocket[spot.find]).toBe(1)
     expect(g.refusal(p, {t: 'zbierz', x: spot.x, y: spot.y})).toMatch(/masz/)
     expect(g.refusal(p, {t: 'zbierz', x: spot.x + 1, y: spot.y})).toMatch(/nic/)
@@ -74,6 +75,23 @@ describe('znaleziska', () => {
     const ola = g.join('ola')
     g.put(ola, spot.x, spot.y)
     g.do(ola, {t: 'zbierz', x: spot.x, y: spot.y})
+  })
+
+  it('kram skupuje całą kieszeń, a pustej nie', () => {
+    const kram = [...g.world.buildings.values()].find(b => b.type === 'kram')!
+    p.pocket = {borowik: 2, szyszka: 1}
+    p.goal = 999
+    const worth = pocketWorth(p.pocket)
+    expect(worth).toBe(2 * findOf('borowik').price + findOf('szyszka').price)
+    g.put(p, kram.x + 30, kram.y)
+    expect(() => g.do(p, {t: 'sprzedaj-znaleziska', shop: kram.id})).toThrow()
+    g.put(p, kram.x, kram.y + 2)
+    const {money} = p
+    expect(g.do(p, {t: 'sprzedaj-znaleziska', shop: kram.id}).money).toBe(worth)
+    expect(p.money).toBe(money + worth)
+    expect(p.pocket).toEqual({})
+    expect(p.stats.skup).toBe(1)
+    expect(g.refusal(p, {t: 'sprzedaj-znaleziska', shop: kram.id})).toMatch(/puste/)
   })
 })
 

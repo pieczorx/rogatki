@@ -22,7 +22,6 @@ import type {Diorama, Frame} from './render/diorama.ts'
 import type {People} from './render/people.ts'
 import {Shows} from './render/shows.ts'
 import {act, openPanel, type Prompt, serverNow, toast, ui, wheel} from './state.ts'
-import {zl} from './ui/slowa.ts'
 import {type Walker, world} from './world.ts'
 
 const CHEERS = ['#d8322a', '#f7f5ee', '#f6c915', '#1f8f5f', '#3f9fc7'] as const
@@ -399,7 +398,8 @@ export class Fun {
     const y = spot.y + 0.5
     const h = world.ground(x, y)
     puffs.burst(x, h + 0.4, y, 9, 0.9, ['#fff3b0', '#ffd24a'], {size: 0.09, grow: 0.8, vy: 2.4, fall: 6, life: 0.7})
-    floats.add(x, h + 1, y, `${tr(name)} +${zl(price)}`, 'zarobek', {size: 0.95, life: 1.8, rise: 1.1})
+    // Pieniądze da dopiero kram, więc tu widać wartość, a nie zarobek
+    floats.add(x, h + 1, y, tr('{co}, warte {cena:zl}', {co: tr(name), cena: price}), 'krzyk', {size: 0.8, life: 1.8, rise: 1.1})
     // Żart tylko przy pierwszej sztuce: za dziesiątym razem przestaje bawić
     if ((bag().pocket[spot.find] ?? 0) <= 1) toast(joke, 'dobrze')
   }

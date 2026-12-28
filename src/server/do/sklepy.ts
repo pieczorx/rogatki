@@ -2,7 +2,9 @@ import {autoType} from '../../shared/catalog/auta.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {FUELS, isWear, type ItemType, ITEMS, shelfOf} from '../../shared/catalog/rzeczy.ts'
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
+import {garment} from '../../shared/catalog/ubrania.ts'
 import type {GearId} from '../../shared/characters.ts'
+import {pocketWorth} from '../../shared/finds.ts'
 import {chunkAt, clamp, distance} from '../../shared/geo.ts'
 import {
   bagRoom,
@@ -162,6 +164,7 @@ function buy(g: Game, p: Player, shop: number, id: string, count: number): void 
   giveItem(g, p, item, count)
   if (item.kind === 'pojazd') tryMount(g, p, item.id.slice(5) as GearId)
   g.bump(p, 'zakupy')
+  if (garment(item.id)?.slot === 'nogi') g.bump(p, 'gacie')
   g.experience(p, Math.min(20, Math.ceil((base * count) / 150)))
 }
 
@@ -211,6 +214,18 @@ function sellGoods(g: Game, p: Player, id: number, goods: Goods, count: number):
   g.earn(p, money)
   g.bump(p, 'handel', count)
   g.experience(p, count)
+  return money
+}
+
+/** Kram bierze z kieszeni wszystko naraz: targowanie się o jedną szyszkę nikogo nie bawi */
+function sellFinds(g: Game, p: Player, id: number): number {
+  atTrader(g, p, id)
+  const money = pocketWorth(p.pocket)
+  if (!money) refuse('Kieszenie są puste. W trawie coś świeci.')
+  p.pocket = {}
+  g.tell(p, {pocket: p.pocket})
+  g.earn(p, money)
+  g.bump(p, 'skup')
   return money
 }
 
@@ -280,6 +295,8 @@ export const doShops: Doer = (g, p, a) => {
       return {ok: true}
     case 'sprzedaj-towar':
       return {ok: true, money: sellGoods(g, p, int(a.shop), theGoods(a.goods), amount(a.count))}
+    case 'sprzedaj-znaleziska':
+      return {ok: true, money: sellFinds(g, p, int(a.shop))}
     case 'do-skladu':
       store(g, p, int(a.id))
       return {ok: true}

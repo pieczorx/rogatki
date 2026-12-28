@@ -74,6 +74,9 @@ export const FINDS = {
 export type FindId = keyof typeof FINDS
 export const FIND_IDS = Object.keys(FINDS) as FindId[]
 export const findOf = (id: FindId): FindSpec => FINDS[id]
+/** Ile kram da za wszystko z kieszeni */
+export const pocketWorth = (pocket: Partial<Record<FindId, number>>): number =>
+  (Object.entries(pocket) as [FindId, number][]).reduce((sum, [id, n]) => sum + (Object.hasOwn(FINDS, id) ? FINDS[id].price * n : 0), 0)
 
 /** Co tyle rosną nowe: cztery razy w ciągu pory roku */
 export const FIND_MS = SEASON_MS / 4

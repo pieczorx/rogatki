@@ -15,9 +15,9 @@ Poziom w Rogatkach to głównie pozwolenie na piśmie. Nie robi się od niego sz
 
 | Poziom | Doświadczenie | Co dostajesz                                                                            |
 | ------ | ------------- | --------------------------------------------------------------------------------------- |
-| 1      | 0             | Tory, stacje, drogi, semafory, mijanki, pierwsze domy                                   |
+| 1      | 0             | Tory, stacje, drogi, semafory, mijanki, pierwsze domy, własna osada                     |
 | 2      | 40            | Lepsze [przejazdy](@wiki/przejazdy), pierwszy [most dla pociągu](@wiki/mosty), parowozy |
-| 3      | 149           | [Maszyniści](@wiki/maszynisci), własna miejscowość, szynobusy                           |
+| 3      | 149           | [Maszyniści](@wiki/maszynisci), szynobusy                                               |
 | 4      | 323           | [Tunele](@wiki/tunele-i-trakcja)                                                        |
 | 5      | 557           | [Tramwaje](@wiki/tramwaje) i trakcja, czyli także elektryki                             |
 | 8      | 1613          | Pierwszy wieżowiec i pierwsze cuda                                                      |
@@ -43,7 +43,7 @@ Gdy leci kometa, wszystko liczy się podwójnie. Kalendarz (klawisz **K**) mówi
 
 ## Jak działają cele
 
-Jest ich 39, zawsze jeden naraz, i układają się tak, żeby po kolei pokazać całą grę: trawa, ziemia, chata, tor, przejazd, ryba, most, pierwsze auto, handel, cud. Warto wiedzieć dwie rzeczy.
+Jest ich ponad 40, zawsze jeden naraz, i układają się tak, żeby po kolei pokazać całą grę: trawa, kram, dach, dwa przystanki, tor, przejazd, ryba, most, pierwsze auto, handel, cud. Pierwszych pilnuje żółta strzałka. Warto wiedzieć dwie rzeczy.
 
 **Robota zrobiona wcześniej się liczy.** Jeśli 25 pól toru leży już, gdy przychodzi taki cel, zaliczy się sam i zapłaci. Nikt nie każe kłaść od nowa.
 

@@ -29,6 +29,29 @@ Trzecia duża wersja gry. Tu jest napisane, **co ma być prawdą po scaleniu** i
 - Dwie miejscowości, które się zetkną, zostają dwiema: dzieli je tablica. Połączyć je w jedno miasto może tylko burmistrz obu.
 - Cel „dwa przystanki” pokazuje dwa konkretne miejsca i drogę między nimi.
 
+Zasada jednym zdaniem: **dom należy do miejscowości, przy której stoi, a przystanek wozi ludzi ze swojej okolicy do okolic innych przystanków: im dalej, tym drożej.**
+
+- Czyj jest dom, mówi `townBy` w `shared/miasta.ts`, a czyj pasażer: `serves` w tym samym pliku. Klient rysuje, a serwer liczy tą samą funkcją.
+- Osady nie zakłada się osobnym narzędziem: robi to `budynek` z polem `name`, gdy stoi z dala od innych. Zajęta nazwa dostaje numer, jak wsie z generatora.
+- Cel pasażera (`waiting`, `groups`, `passengers`) to **numer przystanku**, przy minusie przystanku koło cudu. Dawne zapisy i zlecenia mogą mieć numer miejscowości, więc szuka się najpierw stacji, a potem miejscowości.
+- Połączenie dwóch miejscowości ogłasza `bez-miasta (która, w której)`. Kto trzyma u siebie numer miejscowości, ma go wtedy podmienić. Cena stoi w `mergeCost`, a nowa nazwa jest w niej.
+
+### Pierwszy kwadrans od 0 zł
+
+Cele z `goals.ts` prowadzą strzałką (`cechy/cel.ts`) i każdy płaci na następny krok. Miejsce celu to pole `spot`, a znajduje je `client/doCelu.ts`. Przy nogach leży jedna strzałka: znacznik, sklep albo misja wybrane przez gracza wygrywają z celem.
+
+| Cel | Nagroda | Po co te pieniądze |
+|---|---|---|
+| pięć znalezisk z trawy | 40 zł | razem ze sprzedażą starczy na najtańszą działkę |
+| sprzedaż w kramie | 70 zł | starczy na najtańszy dach; zebranie samo nic nie płaci, płaci dopiero kram |
+| gacie z ciucholandu | 70 zł | cel pojawia się sam, gdy istnieją `ciucholand` i ubranie na nogi z ceną |
+| pierwszy dach, potem czynsz | 50 i 40 zł | reszta na przystanek przychodzi z trawy i czynszu |
+| przystanek przy wsi i drugi u sąsiadów | 60 i 60 zł | gmina dopłaca 75% ceny toru, najwyżej 1500 zł |
+| 25 pól toru, potem cała linia | 200 i 150 zł | drezyna przyjeżdża z ostatnią szyną |
+| ośmiu pasażerów | 300 zł | |
+
+Pilnują tego dwa testy. `czlowiek.test.ts`: w każdej porze roku pięć najbliższych rzeczy i dwie nagrody starczają na działkę i dach. `poczatek.test.ts`: pierwsi pasażerowie przeciętnie po kwadransie, a na sprawdzanych ziarnach mniej niż sześć minut bez nowego celu (na innych bywa trochę ponad sześć). Kto zmienia `START_MONEY`, znaleziska, ceny działek albo najtańszych domów, uruchamia oba.
+
 ## Woda i statki
 
 - Na wodę patrzy `kind(x, y)`: rzeka, jezioro, morze i ocean są już w terenie. `StatekType.water` mówi, na czym statek pływa.
