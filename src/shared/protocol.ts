@@ -676,6 +676,8 @@ export type Effect =
 export interface Toast {
   text: Msg
   tone: 'info' | 'dobrze' | 'zle'
+  /** Przy dymku stoi przycisk, który otwiera ten baner, a zero wszystkie własne */
+  baner?: number
 }
 
 export interface Welcome {

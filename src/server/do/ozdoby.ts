@@ -70,14 +70,21 @@ function dress(o: Ozdoba, type: OzdobaType, z: Zmiana): void {
   else if (z.off === false) delete o.off
 }
 
-export function placeOzdoba(g: Game, p: Player, a: Zmiana & {type: string; x: number; y: number; turn: number}): Ozdoba {
+type Nowa = Zmiana & {type: string; x: number; y: number; turn: number}
+
+export function placeOzdoba(g: Game, p: Player, a: Nowa): Ozdoba {
+  nearEnough(p, a.x, a.y)
+  return putOzdoba(g, p, a)
+}
+
+/** Stawia z dowolnej odległości: przedłużony baner wraca na miejsce, choć jego właściciel stoi przy kasie */
+export function putOzdoba(g: Game, p: Player, a: Nowa): Ozdoba {
   const w = g.world
   const type = OZDOBY.get(a.type) ?? refuse('Nie ma takiej rzeczy')
   const {x, y, turn} = a
   needLevel(p, type)
   if (!inWorld(Math.floor(x), Math.floor(y))) refuse('Tam kończy się świat')
   if (!(turn >= 0 && turn < 8)) refuse('Źle obrócone')
-  nearEnough(p, x, y)
   const error = placeError(w, p.id, type, x, y)
   if (error) refuse(error)
   for (const o of around(g, x, y, 1.2)) if (clash(type, a, ozdobaType(o.type), o)) refuse('Tu już coś stoi. Kawałek dalej wejdzie.')

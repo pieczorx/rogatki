@@ -2,9 +2,11 @@ import {createServer} from 'node:http'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {api} from './api/index.ts'
+import {tickOften} from './banery-czas.ts'
 import {tidyOften} from './banery.ts'
 import {Hub} from './hub.ts'
 import {WYDAWCA} from './klucze.ts'
+import {remindOften} from './powiadomienia.ts'
 import {Store} from './store.ts'
 import {inserts, siteApi} from './strona.ts'
 import {pages} from './www.ts'
@@ -40,6 +42,8 @@ const hub = new Hub(http, world)
 hub.start()
 refundWaiting(() => hub.game)
 tidyOften(() => hub.game)
+tickOften(() => hub.game)
+remindOften(() => hub.game)
 // Kolejka na tysiąc osób naraz, bo po restarcie serwera wszyscy wracają w tej samej sekundzie
 http.listen({port: PORT, host: process.env.HOST, backlog: 2048}, () =>
   console.log(

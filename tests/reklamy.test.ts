@@ -135,13 +135,13 @@ describe('serwer', () => {
         ).json()) as {bezReklam: boolean}
       ).bezReklam
     expect(await pytaj(key)).toBe(false)
-    expect(refusal(g.game, p, 'bez-reklam', undefined)).toBeNull()
+    expect(refusal(g.game, p, 'bez-reklam', undefined, '')).toBeNull()
     deliver(g.game, p, zakup(p))
     expect(g.game.meOf(p).bezReklam).toBe(true)
     expect(await pytaj(key)).toBe(true)
     expect(await pytaj('inny-klucz-bez-zakupu')).toBe(false)
     // Drugi raz się nie sprzedaje, a osłony już nie potrzeba
-    expect(refusal(g.game, p, 'bez-reklam', undefined)).toBeTruthy()
+    expect(refusal(g.game, p, 'bez-reklam', undefined, '')).toBeTruthy()
     g.refusal(p, {t: 'reklama', on: true})
     server.close()
   })

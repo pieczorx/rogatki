@@ -20,6 +20,10 @@ const stripe = env('STRIPE_SECRET_KEY')
 const nameless = !!stripe && !SELLER && !/^[rs]k_test_/.test(stripe)
 if (nameless) console.warn('Kasa nie działa: brakuje sprzedawcy (SELLER) w src/strona/tresc/prawne/kto.ts')
 
+const adminMail = only(env('ADMIN_MAIL'), /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/)
+// Bez samej wartości: dziennik czyta więcej osób niż ustawienia
+if (env('ADMIN_MAIL') && !adminMail) console.warn('ADMIN_MAIL nie wygląda na adres, więc listy o banerach nie wyjdą')
+
 export const KLUCZE = {
   stripe: nameless ? null : stripe,
   stripeWebhook: env('STRIPE_WEBHOOK_SECRET'),
@@ -28,6 +32,8 @@ export const KLUCZE = {
   resend: env('RESEND_API_KEY'),
   /** Nadawca listów, na przykład „Rogatki <gra@rogatki.apkeo.pl>” */
   mail: env('MAIL_FROM'),
+  /** Dokąd idą listy o czekających banerach. Tylko tutaj: nie ma go w repozytorium, w bazie ani w dzienniku. */
+  adminMail,
   googleId: env('GOOGLE_CLIENT_ID'),
   googleSecret: env('GOOGLE_CLIENT_SECRET'),
   facebookId: env('FACEBOOK_APP_ID'),

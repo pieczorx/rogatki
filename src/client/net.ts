@@ -79,7 +79,7 @@ on('ja', patch => {
   if (patch.x !== undefined && patch.y !== undefined) world.emit('moved', patch.x, patch.y)
 })
 on('efekt', effect => world.emit('effect', effect))
-on('dymek', t => toast(t.text, t.tone))
+on('dymek', t => toast(t.text, t.tone, t.baner))
 on('czat', addChat)
 on('online', n => (ui.online = n))
 on('megafon', announce)

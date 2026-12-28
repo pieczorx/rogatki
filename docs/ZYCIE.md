@@ -65,9 +65,12 @@ Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: prz
 ## Pieniądze prawdziwe
 
 - Kasa to **Stripe Checkout** (`server/api/kasa.ts`): przekierowanie na stronę Stripe i webhook z podpisem. Kart nie dotykamy. Zakup zapisujemy jako `zakup`, a potem `deliver` woła tego, kto zgłosił się przez `onPaid`.
-- Dwa produkty: `baner` i `bez-reklam`. Ceny stoją w jednym miejscu, `shared/ceny.ts`. Przycisk kupna woła `kup(produkt, ref?)` z `client/kasa.ts`, a kasa sama pokazuje cenę, zgodę i podziękowanie.
-- Na serwerze (`zakupy.ts`): `onPaid` daje, `onBack` zabiera po zwrocie albo sporze, a po wygranym sporze `onPaid` woła się drugi raz. `owns(g, gracz, produkt)` mówi, czy rzecz jest opłacona. Kto łączy dwie postacie, przepisuje `player` w `world.zakupy` i w `world.banery`.
+- Produkty: `baner` (pierwszy miesiąc), `baner-dalej` (każdy następny) i `bez-reklam`. Ceny stoją w jednym miejscu, `shared/ceny.ts`. Przycisk kupna woła `kup(produkt, ref?)` z `client/kasa.ts`, a kasa sama pokazuje cenę, zgodę i podziękowanie.
+- Na serwerze (`zakupy.ts`): `onPaid` daje, `onBack` zabiera po zwrocie albo sporze, a po wygranym sporze `onPaid` woła się drugi raz. `owns(g, gracz, produkt)` mówi, czy rzecz jest opłacona. Kto oddaje z `onPaid` napis, ten mówi, że nie ma już czego dać, i pieniądze wracają same. Kto łączy dwie postacie, przepisuje `player` w `world.zakupy` i w `world.banery` oraz numer w notatce `banery-blokady`. Kto kasuje postać, woła na jej banerach `finish(g, baner, 'zwrot')`.
 - Baner (`server/banery.ts`) powstaje jako szkic, potem jest kupiony, a na końcu zatwierdzony w `/admin`. Ma własny numer i sam pamięta, na której ozdobie wisi. `image` ozdoby ustawia tylko serwer i tylko na zatwierdzoną grafikę.
+- Baner kupuje się na miesiąc, jednorazowo. Czas (`server/banery-czas.ts`) rusza, gdy baner jest i zatwierdzony, i postawiony, i liczy się od zapisanej chwili: `zaMiesiecy(start, liczba wpłat)` z `shared/terminy.ts`, do końca polskiego dnia. Po końcu `tick` zdejmuje baner ze świata, a grafika i miejsce czekają 60 dni na przedłużenie.
+- Zwrot zawsze kosztuje opłatę Stripe, więc sprzedaż banerów ma limity. Wszystkie liczby stoją w `server/limity-banerow.ts`.
+- Listy do właściciela wysyła `server/powiadomienia.ts`, przez `sendLetter` z `server/poczta.ts`.
 - Nośniki z `catalog/tablice.ts` (każdy typ z `image`) nie kosztują złotówek z gry. Półka otwiera dla nich `openPanel({kind: 'baner', id: 0, type})`, a `postaw` wymaga pola `baner`. Kto stawia ozdoby w inny sposób, musi je pominąć.
 - Bez kluczy (`server/klucze.ts`) przyciski się nie pokazują. Nic nie udaje, że działa.
 - Kupno za prawdziwe pieniądze nigdy nie daje przewagi w grze.
@@ -97,7 +100,7 @@ Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: prz
 | `misje` | `shared/misje.ts`, `do/misje.ts`, `sim/misje.ts`, `cechy/misje.ts`, `panele/Misje.vue` |
 | `miasta` | granice, łączenie miejscowości, zasięg przystanków, `goals.ts`, `ui/Cel.vue`, `sim/towns.ts`, `sim/passengers.ts`, `do/town.ts` |
 | `pogoda` | `shared/skutki.ts`, `sim/pogoda.ts`, `shared/wiatr.ts`, `panele/Kalendarz.vue`, `ui/Zegar.vue` |
-| `kasa` | `api/kasa.ts`, `api/banery.ts`, `zakupy.ts`, `shared/ceny.ts`, `catalog/tablice.ts`, `panele/Baner.vue`, strona `/admin` |
+| `kasa` | `api/kasa.ts`, `api/banery.ts`, `banery*.ts`, `poczta.ts`, `powiadomienia.ts`, `zakupy.ts`, `client/grafika.ts`, `shared/ceny.ts`, `catalog/tablice.ts`, `panele/Baner.vue`, strona `/admin` |
 | `konta` | `api/konta.ts`, `konta.ts`, `panele/Konto.vue`, zachęta do konta |
 | `reklamy` | `shared/reklamy.ts`, `client/reklamy.ts`, `cechy/reklamy.ts`, `do/reklamy.ts`, `strona/reklamy.ts`, `strona/klient/google.ts`, `render/billboardy.ts`, `panele/Reklamy.vue`, `ui/PasekReklam.vue`, zgoda na reklamy, CSP w `www.ts` |
 
