@@ -37,7 +37,7 @@ A small boat at sea in a storm barely moves. A big one just sighs.
 
 A kayak, a rowing boat and a small speedboat fit under every bridge. Anything larger has masts and funnels, and an ordinary flat [bridge](@wiki/mosty) hangs low over the water. A taller ship needs one of these:
 
-- the [{nazwa:mosty/zwodzony}](@baza/mosty/zwodzony) or the [{nazwa:mosty/taler}](@baza/mosty/taler), which open for everybody,
+- the [{nazwa:mosty/zwodzony}](@baza/mosty/zwodzony) or the [{nazwa:mosty/taler}](@baza/mosty/taler), which open for anyone who fits between the piers,
 - a high crossing such as the [{nazwa:mosty/golden}](@baza/mosty/golden), and only through the middle.
 
 If somebody builds a bridge right over your moored ship, it can still get out, but not back in.

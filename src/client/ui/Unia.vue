@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import {computed, ref} from 'vue'
+import {howLong} from '../../shared/miasta.ts'
 import {NAME_LIMIT} from '../../shared/nazwy.ts'
 import {msg, tr} from '../../shared/i18n/tlumacz.ts'
 import type {TownNeighbour} from '../../shared/protocol.ts'
-import {act, actions, openPanel, ui} from '../state.ts'
+import {act, actions, openPanel, serverNow, ui} from '../state.ts'
 import {world} from '../world.ts'
 import Bilet from './Bilet.vue'
 import Ikona from './Ikona.vue'
@@ -22,10 +23,11 @@ const nowa = ref(props.ludnosc >= props.sasiad.population ? props.nazwa : props.
 /** Połączone miasto ma jednego burmistrza, więc ktoś właśnie oddaje urząd */
 const rzadzi = computed(() => {
   const m = s.value.mayor
-  if (!m) return ''
-  return m.id === ui.me?.id
-    ? tr('Burmistrzem będziesz ty, bo masz tu najwięcej.')
-    : tr('Burmistrzem będzie {kto}, bo ma tu najwięcej.', {kto: m.name})
+  const ryzyko = s.value.exposed ? tr('Urzędu nie będzie już chronić to, że osadę założył jej burmistrz.') : ''
+  if (!m) return ryzyko
+  const kto =
+    m.id === ui.me?.id ? tr('Burmistrzem będziesz ty, bo masz więcej.') : tr('Burmistrzem będzie {kto}, bo ma więcej.', {kto: m.name})
+  return ryzyko ? `${kto} ${ryzyko}` : kto
 })
 const ranga = computed(() => msg(rangaMiasta(props.ludnosc + s.value.population)))
 
@@ -74,7 +76,11 @@ const odpowiedz = (town: number, ok: boolean): Promise<void> => zrob({t: 'unia',
     </template>
 
     <template v-else-if="moje && s.ours">
-      <p>{{ tr('Propozycja „{nazwa}” czeka na odpowiedź.', {nazwa: s.ours.name}) }}</p>
+      <p>
+        {{
+          tr('Propozycja „{nazwa}” poczeka na odpowiedź jeszcze {czas}.', {nazwa: s.ours.name, czas: howLong(s.ours.until - serverNow())})
+        }}
+      </p>
       <button type="button" class="guzik" :disabled="czeka" @click="odpowiedz(town, false)">{{ tr('Wycofaj') }}</button>
     </template>
 
@@ -111,8 +117,9 @@ const odpowiedz = (town: number, ok: boolean): Promise<void> => zrob({t: 'unia',
           :czeka="czeka"
           @kup="polacz"
         />
-        <p v-if="!swoj" class="cicho">
-          {{ tr('Zapłacisz dopiero, gdy {kto} się zgodzi.', {kto: s.ownerName}) }} <b v-if="rzadzi">{{ rzadzi }}</b>
+        <p v-if="!swoj || rzadzi" class="cicho">
+          <template v-if="!swoj">{{ tr('Zapłacisz dopiero, gdy {kto} się zgodzi.', {kto: s.ownerName}) }}{{ ' ' }}</template>
+          <b v-if="rzadzi">{{ rzadzi }}</b>
         </p>
       </form>
     </template>

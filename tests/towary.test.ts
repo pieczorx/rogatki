@@ -1,9 +1,15 @@
 import {describe, expect, it} from 'vitest'
+import {ordersAt} from '../src/server/do/orders.ts'
+import {exchangeCargo} from '../src/server/sim/industry.ts'
+import {sellFor, stocksUp} from '../src/server/sim/rynek.ts'
+import type {Building, Player, Station, Train} from '../src/server/types.ts'
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {distance, type Point} from '../src/shared/geo.ts'
+import {say} from '../src/shared/i18n/tlumacz.ts'
+import {ORDER_SLOT_MS} from '../src/shared/orders.ts'
 import {checkTrack, planTrack} from '../src/shared/rail.ts'
 import type {Deposit} from '../src/shared/worldgen.ts'
-import {buyFirst, firstLine, raise, TestGame} from './pomoc.ts'
+import {buyFirst, firstLine, type Line, raise, TestGame} from './pomoc.ts'
 
 const ALL = {tunnels: true}
 const ring = (x: number, y: number, r: number): Point[] => {
@@ -23,13 +29,103 @@ describe('towary', () => {
     p.money = 50_000
     t.cars = [
       {type: 'drezyna'},
-      {type: VEHICLE_LIST.find(v => v.class === 'towarowy')!.id, load: {goods: 'wegiel', amount: 12}, from: line.a.id}
+      {type: VEHICLE_LIST.find(v => v.class === 'towarowy')!.id, load: {goods: 'ruda', amount: 12}, from: line.a.id}
     ]
     g.do(p, {t: 'zatrudnij', train: t.id, stops: [line.a.id, line.b.id]})
     g.run(150)
-    expect(p.depot.wegiel).toBeUndefined()
+    expect(p.depot.ruda).toBeUndefined()
     raise(g, p, 'papowka', line.to)
-    expect(g.run(300, () => p.depot.wegiel === 12)).toBe(true)
+    expect(g.run(300, () => p.depot.ruda === 12)).toBe(true)
+  })
+
+  describe('opał i ziarno', () => {
+    /** Tartak przy pierwszym przystanku i maszynista z wagonem, a w żadnej wsi ani jednego zakładu */
+    function sawmill(): {g: TestGame; p: Player; line: Line; t: Train} {
+      const g = new TestGame()
+      const p = g.join('ala')
+      const line = firstLine(g, p)
+      const t = buyFirst(g, p, line)
+      p.level = 9
+      p.money = 50_000
+      t.cars.push({type: VEHICLE_LIST.find(v => v.class === 'towarowy')!.id})
+      put(g, 'wyrab', line.a)
+      g.do(p, {t: 'zatrudnij', train: t.id, stops: [line.a.id, line.b.id]})
+      return {g, p, line, t}
+    }
+    /** Budynek postawiony wprost przy przystanku, bez pytania o złoże i miejsce */
+    const put = (g: TestGame, type: string, s: Station): Building => {
+      const b: Building = {id: g.world.newId(), type, x: s.x + 2, y: s.y + 2, town: null, owner: null, stock: {}, staff: 1}
+      g.world.addBuilding(b)
+      return b
+    }
+
+    it('drewno z tartaku kupuje sąsiednia wieś, coraz taniej, a zlecenie na towar wisi co kilka minut', () => {
+      const {g, p, line, t} = sawmill()
+      const windows = new Map<number, boolean>()
+      g.run(48 * 60, () => {
+        if (g.game.tick % 300) return
+        const slot = Math.floor(g.game.time / ORDER_SLOT_MS)
+        const card = ordersAt(g.game, p, line.a).find(o => o.kind === 'towar')
+        // Zaraz po odjeździe peron bywa pusty i wtedy tablica proponuje towar od okolicznych
+        if (card) expect(say(card.task)).toContain(card.goods ? `kupi ${line.b.name}` : `Drewno kupi ${line.b.name}`)
+        windows.set(slot, windows.get(slot) || card !== undefined)
+      })
+      expect([...windows.values()].filter(Boolean).length).toBeGreaterThanOrEqual(windows.size - 1)
+      expect(p.stats.towary).toBeGreaterThan(100)
+      expect(t.earned).toBeGreaterThan(100)
+      expect(p.depot.drewno).toBeUndefined()
+
+      const town = {town: line.b.town, x: line.b.x, y: line.b.y}
+      const sell = (): number => sellFor(g.game, town, 'zboze', 40, 10)
+      const [first, second] = [sell(), sell()]
+      expect(first).toBeLessThan(400)
+      expect(second).toBeLessThan(first)
+      while (stocksUp(g.game, town, 'zboze')) sell()
+      g.now += 10 * 60_000
+      g.run(0.1)
+      expect(stocksUp(g.game, town, 'zboze')).toBe(true)
+      expect(stocksUp(g.game, town, 'ruda')).toBe(false)
+    })
+
+    it('zlecenie da się wziąć i zrobić od początku do końca', () => {
+      const {g, p, line} = sawmill()
+      g.run(120)
+      g.put(p, line.a.x, line.a.y)
+      const card = ordersAt(g.game, p, line.a).find(o => o.kind === 'towar')!
+      g.do(p, {t: 'wez-zlecenie', station: line.a.id, id: card.id})
+      const [order] = p.orders
+      expect(g.run((order!.until - g.now) / 1000 - 1, () => !p.orders.length)).toBe(true)
+      expect(p.stats.zlecenia).toBe(1)
+    })
+
+    it('gdy przy tych torach stoi zakład, wieś po drodze nie zabiera mu surowca', () => {
+      const {g, line, t} = sawmill()
+      // Stolarnia przy pierwszym przystanku, więc jedyne, co mogłoby drewno kupić po drodze, to wieś przy drugim
+      const plant = put(g, 'stolarnia', line.a)
+      g.run(6)
+      t.cars[1]!.load = {goods: 'drewno', amount: 10}
+      t.cars[1]!.from = line.a.id
+      g.run(240)
+      expect(t.cars[1]!.load).toEqual({goods: 'drewno', amount: 10})
+      g.world.removeBuilding(plant)
+      expect(g.run(240, () => t.cars[1]!.from !== line.a.id || t.cars[1]!.load?.amount !== 10)).toBe(true)
+    })
+
+    it('kto prowadzi sam i ma we wsi dom, zwozi drewno do składu jak dotąd', () => {
+      const {g, p, line, t} = sawmill()
+      raise(g, p, 'papowka', line.to)
+      const wagon = t.cars[1]!
+      Object.assign(wagon, {load: {goods: 'drewno', amount: 10}, from: line.a.id})
+      t.driver = null
+      exchangeCargo(g.game, t, line.b, 10)
+      expect(p.depot.drewno).toBe(10)
+      Object.assign(wagon, {load: {goods: 'drewno', amount: 10}, from: line.a.id})
+      t.driver = {kind: 'maszynista'} as Train['driver']
+      const {money} = p
+      exchangeCargo(g.game, t, line.b, 10)
+      expect(p.depot.drewno).toBe(10)
+      expect(p.money).toBeGreaterThan(money)
+    })
   })
 
   it('materiał z dalekiej krainy pociąg sprzedaje, a po przestawieniu zwozi do składu', () => {

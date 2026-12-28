@@ -46,7 +46,7 @@ What helps is a good destination. A resort, a fair or a monument at the end of t
 
 - Within {kasa-pol} tiles of it you can buy trains and carriages, use the workshop and take [jobs](@wiki/jak-zarobic) from the board.
 - Homes within {okolica-pol} tiles pay {okolica-przystanek}% more rent, because everybody likes to live near a railway and complain about the noise.
-- Mines and factories a few tiles away load their goods here.
+- Mines and factories a few tiles away load their goods here. Any neighbouring village buys wood, coal and grain until it has had enough. A factory on the same line comes first, and hardly ever has enough.
 - When someone else’s train calls at your stop, you get {cudzy-pociag}% of its tickets.
 - Nobody can be run over on a platform. It is the only place in the world with that guarantee.
 

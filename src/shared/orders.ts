@@ -1,3 +1,4 @@
+import type {Goods} from './catalog/types.ts'
 import type {FindGroup} from './finds.ts'
 import type {Msg} from './i18n/tlumacz.ts'
 
@@ -33,6 +34,8 @@ export interface Order {
   place?: {x: number; y: number; name: string}
   town?: number
   group?: FindGroup
+  /** Towar, który okoliczni przywiozą na peron, gdy ktoś weźmie kartkę */
+  goods?: Goods
   /** Stacja, na której czeka teściowa */
   from?: number
   /** Teściowa już siedzi w pociągu */
@@ -46,6 +49,15 @@ export interface Order {
 export const MAX_ORDERS = 3
 /** Co pół doby na tablicy wiszą nowe kartki */
 export const ORDER_SLOT_MS = 8 * 60_000
+
+/** Tyle razy więcej płacą zlecenia, im wyższy poziom */
+export const growth = (level: number): number => 1 + level * 0.14
+
+/**
+ * Za zlecenie na towar. Rośnie jak pozostałe, ale odległość liczy się tylko do pewnego miejsca: jeden wagon, który przez to samo
+ * osiem minut wozi towar do jednej wsi, ma zawsze zarobić więcej, niż wynosi ta nagroda.
+ */
+export const haulReward = (level: number, far: number): number => (130 + Math.min(150, far)) * growth(level)
 
 interface Flavor {
   title: string

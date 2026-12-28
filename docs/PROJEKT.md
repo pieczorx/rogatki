@@ -18,7 +18,7 @@ Zasady wzięte z poprzedniej gry: bawi humor i robienie czegoś innym, nudzi gra
 - Teren wynika tylko z ziarna (`src/shared/worldgen.ts`), więc klient liczy go sam, a serwer wysyła wyłącznie to, co ktoś zbudował.
 - Rodzaje pól: ocean, morze, jezioro, rzeka, plaża, łąka, pole, las, wzgórze, góra, szczyt.
 - Wsie i drogi między nimi też są z ziarna. Dzięki drogom przejazdy powstają same, gdy ktoś poprowadzi tory.
-- 20 krain z własną pogodą, roślinami, zwierzętami i towarem. Złoża: drewno, węgiel, ruda, zboże, bursztyn i inne.
+- 20 krain z własną pogodą, roślinami, zwierzętami i towarem. Złoża: drewno, węgiel, ruda, zboże, bursztyn i inne. Drewno, węgiel i zboże bierze każda wieś, dopóki przy tych samych torach nie ma zakładu, który ich potrzebuje.
 - Odkrywanie jest osobne dla każdego gracza. Nieodkryte kawałki przykrywają chmury, odkryte widać na minimapie.
 
 ### Tory
@@ -61,6 +61,7 @@ Zderzenie to slapstick bez krwi: auto robi fikołka i ląduje w stogu siana, kie
 - Cały świat jest podzielony na działki 4×4 pola. Każdą można kupić, wystawić na sprzedaż i zabudować. Akt jest ważny 30 dni.
 - **Nic nie buduje się samo.** Domy, sklepy, wieżowce i cuda stawiają gracze, płacą za nie lokatorzy i goście. Ludzi przybywa tylko do liczby miejsc i tylko wtedy, gdy ktoś przyjeżdża.
 - Burmistrzem zostaje ten, czyje domy i ziemia są w miejscowości najwięcej warte. Można też założyć własną osadę.
+- Zajęty urząd przejmuje się po dobie prowadzenia, a osady jej założycielowi nie zabierze nikt, dopóki ten gra (był w ostatnich 7 dniach) i coś w niej ma. Nowy burmistrz zmienia nazwę i łączy miejscowości po trzech dniach.
 - Najdroższe budynki wymagają materiałów z innych krain, więc bez dalekiej kolei się ich nie postawi.
 - Szczegóły umów między częściami są w [WIELKI-SWIAT.md](WIELKI-SWIAT.md).
 

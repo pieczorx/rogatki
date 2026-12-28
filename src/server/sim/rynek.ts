@@ -1,6 +1,6 @@
 import type {BiomeId} from '../../shared/biomy.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
-import type {RegionGoods} from '../../shared/catalog/types.ts'
+import type {Goods, RegionGoods} from '../../shared/catalog/types.ts'
 import {distance, tileKey} from '../../shared/geo.ts'
 import {
   appetite,
@@ -13,7 +13,8 @@ import {
   nearestLands,
   POOR,
   STORE,
-  tradePrice
+  tradePrice,
+  VILLAGE_GOODS
 } from '../../shared/handel.ts'
 import type {Game} from '../game.ts'
 import type {Building, Player, Station} from '../types.ts'
@@ -60,7 +61,7 @@ export const farAt = (g: Game, x: number, y: number, goods: RegionGoods): number
 
 const roomAt = (g: Game, p: Place): number => appetite(p.town === null ? 0 : (g.world.towns.get(p.town)?.population ?? 0))
 
-function soldAt(g: Game, p: Place, goods: RegionGoods): number {
+function soldAt(g: Game, p: Place, goods: Goods): number {
   const s = marketOf(g).sold.get(`${placeKey(p)}|${goods}`)
   const left = s ? s.n * 0.5 ** ((g.time - s.at) / HUNGER_MS) : 0
   return left < 1 ? 0 : left
@@ -74,9 +75,16 @@ export const offerAt = (g: Game, p: Place, goods: RegionGoods): number =>
 export const hungry = (g: Game, p: Place, goods: RegionGoods): boolean =>
   biomeAt(g, p.x, p.y) !== homeOf(goods) && demand(soldAt(g, p, goods), roomAt(g, p)) > POOR + 0.02
 
+/** Czy w tej miejscowości jest jeszcze gdzie wsypać węgiel, drewno albo ziarno */
+export const stocksUp = (g: Game, p: Place, goods: Goods): boolean =>
+  p.town !== null && VILLAGE_GOODS.has(goods) && demand(soldAt(g, p, goods), roomAt(g, p)) > POOR + 0.02
+
 /** Ile zapłacą tu za `n` sztuk naraz. Każda następna jest trochę tańsza, więc hurt nie omija nasycenia. */
 export function quoteAt(g: Game, p: Place, goods: RegionGoods, n: number): number {
-  const base = tradePrice(goods, farAt(g, p.x, p.y, goods))
+  return priceOf(g, p, goods, n, tradePrice(goods, farAt(g, p.x, p.y, goods)))
+}
+
+function priceOf(g: Game, p: Place, goods: Goods, n: number, base: number): number {
   const room = roomAt(g, p)
   const before = soldAt(g, p, goods)
   let sum = 0
@@ -84,8 +92,12 @@ export function quoteAt(g: Game, p: Place, goods: RegionGoods, n: number): numbe
   return sum
 }
 
-export function sellAt(g: Game, p: Place, goods: RegionGoods, n: number): number {
-  const sum = quoteAt(g, p, goods, n)
+export const sellAt = (g: Game, p: Place, goods: RegionGoods, n: number): number =>
+  sellFor(g, p, goods, n, tradePrice(goods, farAt(g, p.x, p.y, goods)))
+
+/** `base` to cena pierwszej sztuki w miejscu, w którym nikt jeszcze nie ma dość */
+export function sellFor(g: Game, p: Place, goods: Goods, n: number, base: number): number {
+  const sum = priceOf(g, p, goods, n, base)
   marketOf(g).sold.set(`${placeKey(p)}|${goods}`, {n: soldAt(g, p, goods) + n, at: g.time})
   return sum
 }

@@ -73,6 +73,24 @@ export const townTint = (town: number): number => (town % 31) + 1
 /** Tyle dostaje burmistrz od każdego biletu do swojej miejscowości. Dopłaca gmina, więc nikt inny na tym nie traci. */
 export const MAYOR_FEE = 0.1
 
+// --- Kto rządzi ---
+
+const DAY = 24 * 60 * 60_000
+/** Tyle trzeba bez przerwy mieć w miejscowości najwięcej, żeby przejąć urząd od kogoś, kto go już ma */
+export const LEAD_MS = DAY
+/** Osady nie da się przejąć, dopóki jej założyciel zagląda do gry choć raz na tyle */
+export const FOUNDER_MS = 7 * DAY
+/** Tyle nowy burmistrz czeka, zanim zmieni nazwę po poprzednim */
+export const OFFICE_MS = 3 * DAY
+
+/** Ile to potrwa, w bierniku: „za 3 godziny” i „masz 2 dni” */
+export function howLong(ms: number): Msg {
+  const minutes = Math.max(1, Math.ceil(ms / 60_000))
+  if (minutes < 100) return msg('{n} {n|minutę|minuty|minut}', {n: minutes})
+  const hours = Math.round(minutes / 60)
+  return hours < 48 ? msg('{n} {n|godzinę|godziny|godzin}', {n: hours}) : msg('{n} {n|dzień|dni|dni}', {n: Math.round(hours / 24)})
+}
+
 // --- Łączenie dwóch miejscowości ---
 
 /** Ile kosztuje połączenie, razem z nową nazwą; `people` to mieszkańcy obu */
@@ -80,7 +98,7 @@ export const mergeCost = (people: number): number => Math.round((2000 + people *
 /** Mieszkańców przybywa co chwilę, więc cena z ekranu może być trochę starsza niż ta na serwerze */
 export const MERGE_SLACK = 0.9
 /** Tyle czeka propozycja na odpowiedź drugiego burmistrza */
-export const OFFER_MS = 3 * 24 * 60 * 60_000
+export const OFFER_MS = 3 * DAY
 
 // --- Przystanki ---
 

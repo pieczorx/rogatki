@@ -37,7 +37,7 @@ Mała łódka na morzu w sztorm prawie stoi. Wielki statek tylko wzdycha.
 
 Kajak, łódka i mała motorówka przejdą pod każdym. Większe mają maszty i kominy, a zwykły płaski [most](@wiki/mosty) wisi nisko nad wodą. Wyższy statek potrzebuje jednego z tych:
 
-- [{nazwa:mosty/zwodzony}](@baza/mosty/zwodzony) albo [{nazwa:mosty/taler}](@baza/mosty/taler), bo podnoszą się każdemu,
+- [{nazwa:mosty/zwodzony}](@baza/mosty/zwodzony) albo [{nazwa:mosty/taler}](@baza/mosty/taler), bo podnoszą się każdemu, kto zmieści się między filarami,
 - wysokiego wiaduktu, na przykład [{nazwa:mosty/golden}](@baza/mosty/golden), i tylko środkiem.
 
 Gdy ktoś zbuduje most nad stojącym statkiem, statek wypłynie, ale już nie wpłynie z powrotem.

@@ -149,8 +149,10 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
 
     case 'nazwij-miasto':
       return done(town.rename(g, p, int(a.town), a))
+    case 'oddaj-urzad':
+      return done(town.resign(g, p, int(a.town)))
     case 'miasto':
-      return {ok: true, town: town.details(g, int(a.town))}
+      return {ok: true, town: town.details(g, int(a.town), p.id)}
     case 'ranking':
       return {ok: true, ranking: town.ranking(g)}
 

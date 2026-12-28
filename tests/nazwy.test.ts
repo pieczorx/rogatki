@@ -1,4 +1,5 @@
 import {expect, test} from 'vitest'
+import {OFFICE_MS} from '../src/shared/miasta.ts'
 import {nameCost, nameQuote, NAME_FREE_MS} from '../src/shared/nazwy.ts'
 import {decentName, vulgar} from '../src/shared/slownictwo.ts'
 
@@ -113,7 +114,9 @@ test('pierwsza nazwa po postawieniu jest w cenie, ale tylko raz i tylko przez ch
   const built = 1_000_000
   expect(nameQuote(what, {built}, built + 1000).cost).toBe(0)
   expect(nameQuote(what, {built}, built + NAME_FREE_MS).cost).toBe(250)
-  expect(nameQuote(what, {built, renamed: built + 1000}, built + 2000)).toEqual({cost: 250, wait: 299_000})
+  expect(nameQuote(what, {built, renamed: built + 1000}, built + 2000)).toEqual({cost: 250, wait: 299_000, office: 0})
+  // Nowy burmistrz czeka dłużej, choćby farba dawno wyschła
+  expect(nameQuote({co: 'miasto', population: 40}, {built: 0, took: built}, built + 1000).office).toBe(OFFICE_MS - 1000)
   // Wsie, które stały od początku świata, nie mają daty budowy
   expect(nameQuote({co: 'miasto', population: 40}, {built: 0}, built).cost).toBe(2000)
 })

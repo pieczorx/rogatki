@@ -13,7 +13,7 @@
     "start": "node dist/server.mjs",
     "test": "vitest run",
     "ts": "vue-tsc --noEmit",
-    "lint": "oxlint src scripts tests",
+    "lint": "oxlint src scripts tests studio",
     "fmt": "oxfmt src scripts tests",
     "obciazenie": "node scripts/obciazenie.ts",
     "takt": "node scripts/takt.ts"

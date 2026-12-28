@@ -3,14 +3,14 @@ import {buildingType} from '../../shared/catalog/buildings.ts'
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {distance} from '../../shared/geo.ts'
-import {DEPOT_ROOM, isRegional, REGION_GOODS, TRADERS} from '../../shared/handel.ts'
+import {DEPOT_ROOM, homeOf, isRegional, REGION_GOODS, TRADERS, VILLAGE_GOODS} from '../../shared/handel.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {budynekPogoda} from '../../shared/skutki.ts'
 import type {Game} from '../game.ts'
 import {advanceOrders} from '../do/orders.ts'
 import type {Building, Player, Station, Train} from '../types.ts'
 import {payOut} from './passengers.ts'
-import {biomeAt, hungry, sellAt, storeAt} from './rynek.ts'
+import {biomeAt, hungry, sellAt, sellFor, stocksUp, storeAt} from './rynek.ts'
 import {boost} from './towns.ts'
 
 /** Z tylu pól stacja obsługuje fabryki, kopalnie i kurorty */
@@ -36,15 +36,58 @@ export function nearestStation(g: Game, b: Building): Station | null {
   return best
 }
 
+const reaches = (b: Building, s: Station): boolean => {
+  const half = buildingType(b.type).size / 2
+  return distance(b.x + half, b.y + half, s.x + 0.5, s.y + 0.5) <= CATCHMENT + half
+}
+
 /** Budynek koło stacji, który przyjmie ten surowiec */
 function consumerAt(g: Game, s: Station, goods: Goods): Building | null {
   for (const id of g.world.buildingGrid.near(s.x, s.y, CATCHMENT + 2)) {
     const b = g.world.buildings.get(id)!
-    const type = buildingType(b.type)
-    if (!type.needs?.includes(goods) || (b.stock[goods] ?? 0) >= STORE) continue
-    if (distance(b.x + type.size / 2, b.y + type.size / 2, s.x + 0.5, s.y + 0.5) <= CATCHMENT + type.size / 2) return b
+    if (!buildingType(b.type).needs?.includes(goods) || (b.stock[goods] ?? 0) >= STORE) continue
+    if (reaches(b, s)) return b
   }
   return null
+}
+
+/** Spis sieci torów, przy których stoi zakład na dany surowiec. Liczy się dla wszystkich naraz, więc starcza na chwilę. */
+const PLANTS_MS = 5000
+const plants = new WeakMap<Game, Map<Goods, {at: number; nets: Set<string>}>>()
+const netOf = (g: Game, s: Station): string => `${s.layer}|${g.network.component(s.layer, s.x, s.y)}`
+
+/** Czy przy tych samych torach stoi zakład, który bierze ten surowiec, choćby teraz miał pełno */
+function plantOn(g: Game, s: Station, goods: Goods): boolean {
+  const {world: w} = g
+  let known = plants.get(g)
+  if (!known) plants.set(g, (known = new Map()))
+  let list = known.get(goods)
+  if (!list || g.time - list.at >= PLANTS_MS) {
+    known.set(goods, (list = {at: g.time, nets: new Set()}))
+    for (const id of w.industry) {
+      const b = w.buildings.get(id)!
+      if (!buildingType(b.type).needs?.includes(goods)) continue
+      for (const near of w.stationGrid.near(b.x, b.y, CATCHMENT + 2)) {
+        const o = w.stations.get(near)!
+        if (reaches(b, o)) list.nets.add(netOf(g, o))
+      }
+    }
+  }
+  return list.nets.has(netOf(g, s))
+}
+
+/** Czy miejscowość weźmie to do pieca albo dla kur. Gdzie na ten surowiec czeka zakład, tam wieś nie wchodzi mu w drogę. */
+const fuels = (g: Game, s: Station, goods: Goods, from: Station | undefined): boolean =>
+  stocksUp(g, s, goods) && s.town !== from?.town && !plantOn(g, s, goods)
+
+/**
+ * Czy opłaca się tu wysłać kogoś z towarem na kwadrans. Miejscowość, która akurat ma dość, za parę minut znowu kupi,
+ * a pełny zakład może stać bez ludzi, więc na niego się nie liczy.
+ */
+export function willBuy(g: Game, s: Station, goods: Goods, from: Station, owner: Player): boolean {
+  if (wants(g, s, goods, from, owner.id)) return true
+  if (s.town === null || s.town === from.town) return false
+  return isRegional(goods) ? biomeAt(g, s.x, s.y) !== homeOf(goods) : VILLAGE_GOODS.has(goods) && !plantOn(g, s, goods)
 }
 
 /** Czy na tej stacji ktoś kupi towar przywieziony ze stacji `from`. Towar krain bierze miejscowość albo własny skład. */
@@ -129,19 +172,23 @@ export function exchangeCargo(g: Game, t: Train, s: Station, dt: number): {earne
       const from = g.world.stations.get(car.from ?? -1)
       const n = Math.min(pace, car.load.amount)
       const sale = wants(g, s, goods, from)
-      if (owner && keeps(g, owner, s, goods, sale)) store(g, owner, goods, n, n === car.load.amount)
-      else if (!sale) continue
+      const fuel = !sale && fuels(g, s, goods, from)
+      // Kto prowadzi sam, zwozi surowce do swojego składu jak dotąd; maszynista jedzie po pieniądze
+      const paid = sale || (fuel && t.driver?.kind === 'maszynista')
+      if (owner && keeps(g, owner, s, goods, paid)) store(g, owner, goods, n, n === car.load.amount)
+      else if (!sale && !fuel) continue
       else if (isRegional(goods)) {
         earned += payOut(g, t, s, sellAt(g, s, goods, n))
         if (owner) g.bump(owner, 'handel', n)
       } else {
         const far = from ? distance(from.x, from.y, s.x, s.y) : 10
-        earned += payOut(g, t, s, GOODS[goods].price * n * (0.5 + far / 80))
+        const price = GOODS[goods].price * (0.5 + far / 80)
+        earned += payOut(g, t, s, fuel ? sellFor(g, s, goods, n, price) : price * n)
         const buyer = FINISHED.has(goods) ? null : consumerAt(g, s, goods)
         if (buyer) {
           buyer.stock[goods] = (buyer.stock[goods] ?? 0) + n
           g.world.touch('budynek', buyer)
-        } else if (s.town !== null) {
+        } else if (!fuel && s.town !== null) {
           boost(g, g.world.towns.get(s.town)!, goods, n)
         }
       }
@@ -179,8 +226,9 @@ function bestCargo(g: Game, t: Train, s: Station): Goods | null {
     if (t.driver?.kind === 'maszynista') {
       const stops = t.stops.map(id => g.world.stations.get(id))
       const hoard = g.world.players.get(t.owner)?.hoard
-      if (!stops.some(stop => stop && stop.id !== s.id && (wants(g, stop, goods, s, t.owner) || (hoard && hasDepot(g, t.owner, stop)))))
-        continue
+      const takes = (stop: Station): boolean =>
+        wants(g, stop, goods, s, t.owner) || fuels(g, stop, goods, s) || (hoard === true && hasDepot(g, t.owner, stop))
+      if (!stops.some(stop => stop && stop.id !== s.id && takes(stop))) continue
     }
     best = goods
   }

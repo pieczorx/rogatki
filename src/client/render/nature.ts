@@ -205,7 +205,12 @@ class Grove {
 // --- Co gdzie rośnie ---
 
 const free = (x: number, y: number): boolean =>
-  !world.rail(x, y) && !world.tram(x, y) && !world.road(x, y) && !world.blocked(x, y) && !world.roofed(x, y) && world.spis.nad(x, y) === Infinity
+  !world.rail(x, y) &&
+  !world.tram(x, y) &&
+  !world.road(x, y) &&
+  !world.blocked(x, y) &&
+  !world.roofed(x, y) &&
+  world.spis.nad(x, y) === Infinity
 const around = (x: number, y: number, test: (x: number, y: number) => boolean): boolean => {
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && test(x + dx, y + dy)) return true
   return false
@@ -539,7 +544,10 @@ export function natureLayer(c: ClientChunk): Built {
   ): void {
     const depth = depthAt(px, pz)
     if (depth < 0.02) return
-    const bridge = around(x, y, (tx, ty) => railed(tx, ty) || world.road(tx, ty) !== 0)
+    // Trzcina przebiłaby deski, także na kładce, po której nie jeździ nic
+    const spanned = (tx: number, ty: number): boolean =>
+      railed(tx, ty) || world.road(tx, ty) !== 0 || world.bridgeInfo(tx, ty) !== undefined
+    const bridge = spanned(x, y) || around(x, y, spanned)
     const floor = WATER_LEVEL - depth
     const calm = kind === Terrain.LAKE || kind === Terrain.RIVER
     if (depth < 1.5 && kind !== Terrain.OCEAN && roll < 0.62)

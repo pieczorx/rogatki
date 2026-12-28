@@ -467,6 +467,11 @@ const MOVES: Record<Kind, (m: Move) => void> = {
         change(m, t.offer, {by: m.to.id})
         w.touch('miasto', t)
       }
+      if (t.rival?.id === m.from.id) {
+        change(m, t, {rival: {...t.rival, id: m.to.id}})
+        w.touch('miasto', t)
+        m.towns.add(t)
+      }
       if (t.owner !== m.from.id) continue
       change(m, t, {owner: m.to.id})
       w.touch('miasto', t)
@@ -618,6 +623,10 @@ export function merge(g: Game, to: Player, from: Player, face: Player): void {
     if (old.length) w.note(note, records)
   }
 
+  // Dwa majątki w jednej miejscowości to teraz jeden, więc i tam, gdzie nikt z tych dwojga nie rządził, prowadzić może ktoś inny
+  const shared = new Set([...(w.estates.get(to.id) ?? [])].map(id => w.buildings.get(id)!.town))
+  for (const plot of w.land.get(to.id) ?? []) shared.add(w.plots.get(plot) ?? null)
+  for (const id of shared) if (id !== null) electMayor(g, w.towns.get(id)!)
   for (const t of m.towns) electMayor(g, t)
   if (m.towns.size)
     g.out.all(

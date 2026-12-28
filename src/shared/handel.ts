@@ -73,6 +73,9 @@ export const HUNGER_MS = 5 * 60_000
 /** Jaką część pełnej ceny płacą za następną sztukę, gdy tyle już kupiono */
 export const demand = (sold: number, room: number): number => clamp(1 - (1 - POOR) * (sold / room), POOR, 1)
 
+/** Czym wieś pali w piecu i co sypie kurom. Weźmie to każda, ale szybko ma dość: na dłuższą metę lepiej płaci zakład. */
+export const VILLAGE_GOODS: ReadonlySet<Goods> = new Set<Goods>(['drewno', 'wegiel', 'zboze'])
+
 // --- Targi ---
 
 /** Kto handluje towarem krainy: ile sztuk trzyma na ladzie i ile na minutę dowożą okoliczni */

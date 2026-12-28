@@ -46,7 +46,7 @@ Pomaga dobry cel podróży. Kurort, targ albo pomnik na końcu linii potrafi wyc
 
 - Do {kasa-pol} pól od niego kupisz pociągi i wagony, zajrzysz do warsztatu i weźmiesz [zlecenie](@wiki/jak-zarobic) z tablicy.
 - Domy w promieniu {okolica-pol} pól płacą o {okolica-przystanek}% wyższy czynsz, bo każdy lubi mieszkać przy kolei i narzekać na hałas.
-- Kopalnie i fabryki stojące kilka pól dalej ładują tu towar.
+- Kopalnie i fabryki stojące kilka pól dalej ładują tu towar. Drewno, węgiel i zboże kupi każda sąsiednia wieś, dopóki nie ma dość. Fabryka przy tej samej linii ma pierwszeństwo i dość nie ma prawie nigdy.
 - Gdy na twoim przystanku staje cudzy pociąg, dostajesz {cudzy-pociag}% jego biletów.
 - Na peronie nikogo nie da się przejechać. To jedyne miejsce na świecie z taką gwarancją.
 

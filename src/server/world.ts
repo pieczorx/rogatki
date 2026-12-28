@@ -57,6 +57,9 @@ import type {Zakup} from './zakupy.ts'
 import {MOST, PRZEJAZD, semaforNa, Znaki} from './znaki.ts'
 
 type LayerName = 'rail' | 'tram' | 'road' | 'wire' | 'surface'
+/** Początek klucza postaci, którą ktoś usunął razem z kontem */
+export const ERASED = 'usunieta-'
+
 const LAYERS: readonly LayerName[] = ['rail', 'tram', 'road', 'wire', 'surface']
 /** Znacznik warstwy `pasy`. Leży za właścicielem toru, więc kawałki zapisane, zanim powstała, czytają się bez zmian. */
 const PASY_FLAG = 1 << (LAYERS.length + 1)
@@ -179,6 +182,10 @@ export class World implements TileView, LandView, PasyView {
   readonly store: Store
   readonly players = new Map<number, Player>()
   readonly towns = new Map<number, Town>()
+  /** Miejscowości, w których ktoś ma więcej od burmistrza: tylko w nich czas może zmienić władzę */
+  readonly contested = new Set<Town>()
+  /** Miejscowości, które proponują komuś połączenie i czekają na odpowiedź */
+  readonly proposing = new Set<Town>()
   readonly buildings = new Map<number, Building>()
   readonly stations = new Map<number, Station>()
   readonly trains = new Map<number, Train>()
@@ -787,6 +794,8 @@ export class World implements TileView, LandView, PasyView {
 
   #indexTown(t: Town): void {
     this.towns.set(t.id, t)
+    if (t.rival) this.contested.add(t)
+    if (t.offer) this.proposing.add(t)
     this.townGrid.add(t.x, t.y, t.id)
     for (const site of [t.site, ...(t.sites ?? [])]) if (site !== null) this.#sites.add(site)
     for (const plot of t.plots) this.plots.set(plot, t.id)
@@ -807,6 +816,8 @@ export class World implements TileView, LandView, PasyView {
   /** Skreśla miejscowość ze wszystkich spisów. Kto ją łączy z inną, przepisuje domy i działki, zanim to zrobi. */
   removeTown(t: Town): void {
     this.towns.delete(t.id)
+    this.contested.delete(t)
+    this.proposing.delete(t)
     this.townGrid.remove(t.x, t.y, t.id)
     for (const plot of t.plots) if (this.plots.get(plot) === t.id) this.plots.delete(plot)
     this.townBuildings.delete(t.id)
@@ -1192,6 +1203,12 @@ export class World implements TileView, LandView, PasyView {
     this.players.set(p.id, p)
     this.playersByKey.set(p.key, p.id)
     this.touch('gracz', p)
+  }
+
+  /** Czy za tym numerem stoi jeszcze osoba, a nie sam wpis po usuniętej postaci */
+  plays(id: number): boolean {
+    const p = this.players.get(id)
+    return p !== undefined && !p.key.startsWith(ERASED)
   }
 
   removePlayer(p: Player): void {

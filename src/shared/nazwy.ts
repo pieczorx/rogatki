@@ -1,3 +1,5 @@
+import {OFFICE_MS} from './miasta.ts'
+
 /** Nazwy własne: ile kosztuje nowa, jak długa może być i jak często wolno ją zmieniać */
 
 /** Co dostaje nową nazwę i od czego zależy jej cena */
@@ -51,10 +53,13 @@ export function nameCost(what: Named): number {
 export interface NameLog {
   built?: number | undefined
   renamed?: number | undefined
+  /** Kiedy obecny burmistrz przejął urząd od poprzedniego */
+  took?: number | undefined
 }
 
-/** Cena nowej nazwy teraz i ile trzeba jeszcze na nią poczekać */
-export const nameQuote = (what: Named, {built, renamed}: NameLog, now: number): {cost: number; wait: number} => ({
+/** Cena nowej nazwy teraz i ile trzeba jeszcze na nią poczekać: aż wyschnie farba albo aż minie początek urzędowania */
+export const nameQuote = (what: Named, {built, renamed, took}: NameLog, now: number): {cost: number; wait: number; office: number} => ({
   cost: renamed === undefined && built && now - built < NAME_FREE_MS ? 0 : nameCost(what),
-  wait: renamed === undefined ? 0 : Math.max(0, renamed + NAME_PAUSE[what.co] - now)
+  wait: renamed === undefined ? 0 : Math.max(0, renamed + NAME_PAUSE[what.co] - now),
+  office: took === undefined ? 0 : Math.max(0, took + OFFICE_MS - now)
 })

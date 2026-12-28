@@ -3,6 +3,7 @@ import {forgetBanery} from './banery.ts'
 import {dropOzdoba} from './do/ozdoby.ts'
 import {scrapTrain} from './do/rail.ts'
 import {pushPhone} from './do/telefon.ts'
+import {electMayor} from './do/town.ts'
 import {expire, showParcels} from './do/ziemia.ts'
 import type {Game} from './game.ts'
 import {accountWith} from './konta.ts'
@@ -10,6 +11,7 @@ import {type Kopia, retire} from './laczenie.ts'
 import {dropAuto, fleetOf} from './sim/auta.ts'
 import {armadaOf, dropStatek} from './sim/statki.ts'
 import {freshHobby, type Player} from './types.ts'
+import {ERASED} from './world.ts'
 import {closeTill} from './zakupy.ts'
 
 /** Imię, które zostaje w papierach; to samo w każdym języku */
@@ -81,7 +83,7 @@ export function eraseEverything(g: Game, p: Player, from?: string): void {
   Object.assign(p, {
     ...freshHobby(),
     id,
-    key: `usunieta-${id}`,
+    key: `${ERASED}${id}`,
     name: NOBODY,
     look: DEFAULT_LOOK,
     country: '',
@@ -106,6 +108,7 @@ export function eraseEverything(g: Game, p: Player, from?: string): void {
   for (const plot of land) w.setParcel({...w.parcel(plot)!, until: g.time, price: null})
   for (const plot of land) expire(g, plot)
   showParcels(g, land)
+  for (const t of w.towns.values()) if (t.owner === id || t.rival?.id === id) electMayor(g, t)
   // Ostatnie słowo mówi baza: po odpowiedzi „usunięte” nie może już nic zostać na dysku
   w.save()
 }

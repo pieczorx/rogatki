@@ -1,4 +1,5 @@
 import {tr} from '../../shared/i18n/tlumacz.ts'
+import {howLong} from '../../shared/miasta.ts'
 import {type Named, type NameLog, nameQuote} from '../../shared/nazwy.ts'
 import {serverNow} from '../state.ts'
 
@@ -30,11 +31,15 @@ export interface CenaNazwy {
 }
 
 export function cenaNazwy({co, dzieje}: Nazywane): CenaNazwy {
-  const {cost, wait} = nameQuote(co, dzieje, serverNow())
+  const {cost, wait, office} = nameQuote(co, dzieje, serverNow())
   const n = Math.ceil(wait / 60_000)
   return {
     cena: cost,
     opis: cost ? ZART[co.co] : PIERWSZA[co.co],
-    powod: wait ? tr('farba schnie jeszcze {n} {n|minutę|minuty|minut}', {n}) : undefined
+    powod: office
+      ? tr('nowy urząd zmieni nazwę za {czas}', {czas: howLong(office)})
+      : wait
+        ? tr('farba schnie jeszcze {n} {n|minutę|minuty|minut}', {n})
+        : undefined
   }
 }

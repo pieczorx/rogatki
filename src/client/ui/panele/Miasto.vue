@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 import {MAYOR_VALUE, WALK_TOWN} from '../../../shared/balance.ts'
-import {MAYOR_FEE} from '../../../shared/miasta.ts'
+import {howLong, MAYOR_FEE, OFFICE_MS} from '../../../shared/miasta.ts'
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {msg, tr} from '../../../shared/i18n/tlumacz.ts'
 import {NAME_LIMIT} from '../../../shared/nazwy.ts'
 import type {TownDetails} from '../../../shared/protocol.ts'
 import {ownerColor} from '../../render/town.ts'
-import {act, actions, openPanel, ui, useTool} from '../../state.ts'
+import {act, actions, openPanel, serverNow, ui, useTool} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Flaga from '../Flaga.vue'
@@ -17,6 +17,7 @@ import Ikona from '../Ikona.vue'
 import Obraz from '../Obraz.vue'
 import Scena from '../Scena.vue'
 import {panorama, skrzynia} from '../sceny.ts'
+import Pewne from '../Pewne.vue'
 import {DO_RANGI, kwota, liczba, nastepnaRanga, rangaMiasta} from '../slowa.ts'
 import Tor from '../Tor.vue'
 import Unia from '../Unia.vue'
@@ -92,6 +93,33 @@ const najwiecej = computed(() => Math.max(MAYOR_VALUE, udzialy.value[0]?.value ?
 const moj = computed(() => d.value?.shares.find(s => s.id === ui.me?.id)?.value ?? 0)
 const doWladzy = computed(() => Math.max(MAYOR_VALUE, (udzialy.value.find(s => s.id !== ui.me?.id)?.value ?? 0) + 1) - moj.value)
 const czesc = (a: number, b: number): number => (b > 0 ? Math.min(1, a / b) : 0)
+
+/** Tyle jeszcze świeży burmistrz nie rusza nazwy */
+const nauka = computed(() => (void d.value, (info.value?.took ?? -Infinity) + OFFICE_MS - serverNow()))
+/** Jedno zdanie o urzędzie: czy ktoś go zabiera, czy da się go zabrać i ile do tego brakuje */
+const urzad = computed((): string => {
+  const [m, t] = [d.value, info.value]
+  if (!m || !t) return ''
+  const {rival} = t
+  const kto = rival?.name ?? t.ownerName ?? ''
+  const czas = howLong((rival?.until ?? 0) - serverNow())
+  if (moje.value) {
+    if (rival && rival.until !== null)
+      return tr('{kto} ma tu więcej o {ile}. Nadrób to w {czas}, bo stracisz urząd.', {kto, ile: kwota(rival.gap), czas})
+    if (rival) return tr('{kto} ma tu więcej, ale to twoja osada i urząd zostaje przy tobie, dopóki grasz.', {kto})
+    if (nauka.value > 0) return tr('Urząd jest twój, a nazwę zmienisz za {czas}.', {czas: howLong(nauka.value)})
+    return tr('Z każdego biletu do tej miejscowości masz {n}%. Do tej pory {cena}.', {n: MAYOR_FEE * 100, cena: kwota(m.fees)})
+  }
+  if (m.safe) return tr('To osada, którą założył jej burmistrz. Dopóki {kto} gra, urzędu nie da się przejąć.', {kto: t.ownerName ?? ''})
+  if (rival?.until != null)
+    return rival.id === ui.me?.id
+      ? tr('Masz tu najwięcej. Utrzymaj to przez {czas}, a urząd będzie twój.', {czas})
+      : tr('{kto} ma tu najwięcej i przejmie urząd za {czas}.', {kto, czas})
+  const cena = kwota(Math.max(1, doWladzy.value))
+  return t.owner === null
+    ? tr('Burmistrzem zostaje ten, czyja ziemia i domy są najwięcej warte. Brakuje ci {cena}.', {cena})
+    : tr('Urząd przejmuje ten, kto przez całą dobę ma tu najwięcej. Brakuje ci {cena}.', {cena})
+})
 
 /** Trzy rzeczy, od których miasto rośnie: figurka, jedno słowo i słupek */
 const wskazniki = computed((): {id: NazwaBryly; nazwa: string; ile: string; slowo: string; czesc: number; zle: boolean}[] => {
@@ -195,26 +223,27 @@ const wskazniki = computed((): {id: NazwaBryly; nazwa: string; ile: string; slow
     <section v-if="d" class="sekcja">
       <h3>{{ tr('Kto tu rządzi') }}</h3>
       <ol v-if="udzialy.length" class="udzialy">
-        <li v-for="(s, i) in udzialy" :key="s.id" :class="{ja: s.id === ui.me?.id}">
+        <li v-for="s in udzialy" :key="s.id" :class="{ja: s.id === ui.me?.id}">
           <i :style="{background: ownerColor(s.id)}" />
           <span
             ><Flaga :kraj="s.country" /> {{ s.id === ui.me?.id ? tr('Ty') : s.name
-            }}<small v-if="!i && info.owner === s.id">{{ ` ${tr('burmistrz')}` }}</small></span
+            }}<small v-if="info.owner === s.id">{{ ` ${tr('burmistrz')}` }}</small></span
           >
           <b class="liczba">{{ kwota(s.value) }}</b>
           <u :style="{'--czesc': s.value / najwiecej, background: ownerColor(s.id)}" />
         </li>
       </ol>
       <p class="cicho">
-        {{
-          moje
-            ? tr('Z każdego biletu do tej miejscowości masz {n}%. Do tej pory {cena}.', {n: MAYOR_FEE * 100, cena: kwota(d.fees)})
-            : tr('Burmistrzem zostaje ten, czyja ziemia i domy są najwięcej warte. Brakuje ci {cena}.', {
-                cena: kwota(Math.max(1, doWladzy))
-              })
-        }}
-        <template v-if="moje">{{ tr('Nazwa też zależy od ciebie: ołówek jest na tablicy.') }}</template>
+        {{ urzad }}
+        <template v-if="moje && !info.rival && nauka <= 0">{{ tr('Nazwa też zależy od ciebie: ołówek jest na tablicy.') }}</template>
       </p>
+      <Pewne
+        v-if="moje && info.rival"
+        :opis="tr('Oddaj urząd')"
+        ikona="osoba"
+        :pytanie="tr('Rządzi {kto}?', {kto: info.rival.name})"
+        @tak="act({t: 'oddaj-urzad', town: id})"
+      />
       <div class="rzad">
         <button type="button" class="guzik pelny" data-start @click="openPanel({kind: 'budynki'})">
           <Ikona znak="budynki" /> {{ tr('Postaw budynek') }}

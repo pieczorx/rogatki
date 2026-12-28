@@ -67,7 +67,8 @@ import {stepKompas} from './do/kompas.ts'
 import {bridgeInfo, strainBridge} from './do/mosty.ts'
 import {leaveTrial, stepTrials} from './do/salony.ts'
 import {dueOf} from './sim/bilety.ts'
-import {openShops, spawnVillage} from './do/town.ts'
+import {openOffices, openShops, spawnVillage, stepOffices} from './do/town.ts'
+import {askedBy, stepOffers} from './do/unia.ts'
 import {landOf, parcelInfo} from './do/ziemia.ts'
 import {awardTitles, stepGears} from './do/fun.ts'
 import {advanceOrders, stepOrders} from './do/orders.ts'
@@ -220,6 +221,7 @@ export class Game {
     this.climate = climateAt(this.time)
     this.network = new Network(world)
     this.#ensureSpawn()
+    openOffices(this)
   }
 
   #ensureSpawn(): void {
@@ -839,6 +841,10 @@ export class Game {
       spawnPassengers(this, 1)
       stepIndustry(this, 1)
       stepTowns(this, 1)
+      if (this.tick % 100 === 0) {
+        stepOffices(this)
+        stepOffers(this)
+      }
       stepLand(this)
       stepRent(this, 1)
       stepPolice(this)
@@ -1079,7 +1085,8 @@ export class Game {
   }
 
   townInfo(t: Town): TownInfo {
-    const {id, name, x, y, owner, founded, renamed} = t
+    const {id, name, x, y, owner, founded, renamed, took, rival} = t
+    const asked = askedBy(this, t)
     return {
       id,
       name,
@@ -1088,8 +1095,11 @@ export class Game {
       owner,
       population: Math.floor(t.population),
       ownerName: owner === null ? null : this.nameOf(owner),
+      ...(rival && {rival: {...rival, name: this.nameOf(rival.id)}}),
+      ...(asked && {asked}),
       ...(founded && {built: founded}),
-      ...(renamed && {renamed})
+      ...(renamed && {renamed}),
+      ...(took && {took})
     }
   }
 

@@ -23,8 +23,8 @@ export default {
   'Idź do pierwszego i kładź po drodze. Drezyna czeka na ostatnią szynę.':
     'Walk to the first one and lay as you go. The handcar is waiting for the last rail.',
   'Domy przy przystanku to pasażerowie, a pokoje to czynsz.': 'Homes by a stop mean passengers, and rooms mean rent.',
-  'Miej w miejscowości najwięcej albo postaw dom z dala od innych i załóż własną.':
-    'Own the biggest share of a place, or build a home far from everyone and found your own.',
+  'Postaw dom z dala od innych i załóż własną osadę albo miej najwięcej tam, gdzie urząd jest wolny.':
+    'Build a home far from everyone and found your own place, or own the most where nobody is mayor yet.',
   'Połącz dwie miejscowości': 'Merge two towns',
   'Gdy zetkną się granicami, burmistrz robi z nich jedno miasto. Zgodę daje się w panelu miejscowości.':
     'Once their borders meet, the mayor can make them one. Consent is given in the town panel.',
@@ -99,17 +99,60 @@ export default {
     '{n} {n|resident|residents} together, so: {ranga}. Homes, trains and people all stay where they are.',
   Zaproponuj: 'Propose',
   'Zapłacisz dopiero, gdy {kto} się zgodzi.': 'You only pay once {kto} agrees.',
-  'Burmistrzem będziesz ty, bo masz tu najwięcej.': 'You will be the mayor, because you own the most here.',
-  'Burmistrzem będzie {kto}, bo ma tu najwięcej.': '{kto} will be the mayor, because they own the most here.',
+  'Burmistrzem będziesz ty, bo masz więcej.': 'You will be the mayor, because you own more.',
+  'Burmistrzem będzie {kto}, bo ma więcej.': '{kto} will be the mayor, because they own more.',
+  'Urzędu nie będzie już chronić to, że osadę założył jej burmistrz.':
+    'The office will no longer be protected just because its mayor founded the place.',
   'Połączysz je, gdy zostaniesz burmistrzem i tam.': 'You can merge them once you are mayor over there too.',
   '{kto} proponuje jedno miasto: {nazwa}. Zapłaci {cena}, dawne nazwy zostaną dzielnicami.':
     '{kto} proposes one town: {nazwa}. They pay {cena}, and the old names live on as districts.',
   Łączymy: 'Merge',
   'Zostajemy osobno': 'Stay separate',
-  'Propozycja „{nazwa}” czeka na odpowiedź.': 'The "{nazwa}" proposal is awaiting an answer.',
+  'Propozycja „{nazwa}” poczeka na odpowiedź jeszcze {czas}.': 'The "{nazwa}" proposal will wait another {czas} for an answer.',
   Wycofaj: 'Withdraw',
 
+  // --- Kto rządzi ---
+  '{n} {n|minutę|minuty|minut}': '{n} {n|minute|minutes}',
+  '{n} {n|godzinę|godziny|godzin}': '{n} {n|hour|hours}',
+  '{n} {n|dzień|dni|dni}': '{n} {n|day|days}',
+  '{kto} ma tu więcej o {ile}. Nadrób to w {czas}, bo stracisz urząd.':
+    '{kto} owns {ile} more here. Catch up within {czas} or lose the office.',
+  '{kto} ma tu więcej, ale to twoja osada i urząd zostaje przy tobie, dopóki grasz.':
+    '{kto} owns more here, but you founded the place, so the office stays yours as long as you play.',
+  'Urząd jest twój, a nazwę zmienisz za {czas}.': 'The office is yours. You can change the name in {czas}.',
+  'To osada, którą założył jej burmistrz. Dopóki {kto} gra, urzędu nie da się przejąć.':
+    'The mayor founded this place. As long as {kto} plays, nobody can take the office.',
+  'Masz tu najwięcej. Utrzymaj to przez {czas}, a urząd będzie twój.':
+    'You own the most here. Keep it up for {czas} and the office is yours.',
+  '{kto} ma tu najwięcej i przejmie urząd za {czas}.': '{kto} owns the most here and takes the office in {czas}.',
+  'Urząd przejmuje ten, kto przez całą dobę ma tu najwięcej. Brakuje ci {cena}.':
+    'Own the most here for a full day and the office is yours. You are {cena} short.',
+  'Oddaj urząd': 'Hand over the office',
+  'Rządzi {kto}?': 'Let {kto} rule?',
+  '{miasto}: brakuje {ile}': '{miasto}: {ile} behind',
+  'Łączymy? {miasto}': 'Merge? {miasto}',
+  '{miasto} proponuje połączenie. Odpowiedz w panelu miejscowości.': '{miasto} proposes a merger. Answer in the town panel.',
+  'nowy urząd zmieni nazwę za {czas}': 'a new mayor can rename it in {czas}',
+
+  // --- Tablica zleceń ---
+  'Dostarcz {n} sztuk towaru. {towar} kupi {stacja}.': 'Deliver {n} units of goods. {towar}: {stacja} is buying.',
+  'Weź kartkę, a towar przywiozą na peron: {gdzie}. Do wagonu towarowego załaduje się sam.':
+    'Take the job and the goods will be brought to the platform: {gdzie}. They load themselves into a freight wagon.',
+
   // --- Odpowiedzi serwera ---
+  'Nowy burmistrz najpierw uczy się starej nazwy. Zmienisz ją za {czas}.':
+    'A new mayor learns the old name first. You can change it in {czas}.',
+  '{miasto}: {kto} ma tu więcej o {ile:zl}. Nadrób to w {czas}, bo stracisz urząd.':
+    '{miasto}: {kto} owns {ile:zl} more here. Catch up within {czas} or lose the office.',
+  '{miasto}: masz tu najwięcej. Utrzymaj to przez {czas}, a urząd będzie twój.':
+    '{miasto}: you own the most here. Keep it up for {czas} and the office is yours.',
+  '{miasto}: znowu masz tu najwięcej, urząd zostaje przy tobie': '{miasto}: you own the most again, so the office stays yours',
+  '{miasto}: {kto} znowu ma tu więcej': '{miasto}: {kto} is ahead again',
+  '{miasto}: urząd burmistrza jest znowu do wzięcia': "{miasto}: the mayor's office is up for grabs again",
+  '{miasto}: urząd przejmuje {kto}': '{miasto}: {kto} takes over as mayor',
+  'Urząd oddaje tylko burmistrz': 'Only the mayor can hand over the office',
+  'Nikt nie ma tu więcej od ciebie, więc nie ma komu go oddać': 'Nobody owns more here than you, so there is no one to hand it to',
+  '{miasto} ma nowego burmistrza. Łączyć będzie można za {czas}.': '{miasto} has a new mayor. It can be merged in {czas}.',
   'Tor dochodzi, więc i drezyna doszła. Czeka na peronie!': 'The track is through, and so is the handcar. It is waiting at the platform!',
   'Kieszenie są puste. W trawie coś świeci.': 'Your pockets are empty. Something in the grass is glowing.',
   'Miejscowości łączy burmistrz': 'Only the mayor can merge towns',
@@ -121,6 +164,8 @@ export default {
     '{imie} wants to merge {a} and {b} into one town: {nazwa}. Answer in the town panel.',
   'Tej propozycji już nie ma': 'That proposal is gone',
   'Odpowiada tylko burmistrz': 'Only the mayor can answer',
+  'Propozycja „{nazwa}” wygasła bez odpowiedzi. {miasto} zostaje osobno, a pieniądze u ciebie.':
+    'The "{nazwa}" proposal ran out without an answer. {miasto} stays separate, and your money stays with you.',
   '{miasto} woli zostać osobno. Tablice stoją dalej.': '{miasto} would rather stay separate. The signs stay up.',
   '{imie} nie ma teraz {ile:zl} na połączenie': '{imie} does not have {ile:zl} for the merger right now',
   '{a} i {b} to od dziś jedno miasto: {nazwa}': '{a} and {b} are one town from today: {nazwa}'
