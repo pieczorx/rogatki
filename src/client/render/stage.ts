@@ -309,7 +309,8 @@ export class Stage {
 
     this.sun.color = mix('#fff0d9', '#ffc08c', golden).lerp(new Color('#86a8ff'), dark)
     this.sun.intensity = (3.7 - golden * 0.6) * (1 - dark) * (1 - grey * 0.66) + dark * 1.9 * (1 - grey * 0.5) + this.flash * 5
-    this.sun.shadow.intensity = 1 - grey * 0.45
+    this.sun.intensity *= 1 - weather.fog * 0.35
+    this.sun.shadow.intensity = 1 - Math.max(grey * 0.45, weather.fog * 0.6)
     this.sky.color = mix('#d6e8ff', '#e8d3e6', golden * 0.7)
       .lerp(new Color('#c3cdd8'), grey * 0.8)
       .lerp(new Color('#5b8df2'), dark)
@@ -324,6 +325,8 @@ export class Stage {
     const low = mix('#cbe8f5', '#ffc48a', golden)
       .lerp(new Color('#bcc7cf'), grey * 0.8)
       .lerp(new Color('#2a4694'), dark)
+    // We mgle nie widać nieba, tylko to samo mleko, co między domami
+    top.lerp(low, weather.fog * 0.9)
     env.skyTop.value.copy(top)
     env.skyLow.value.copy(low)
     env.sunColor.value.copy(this.sun.color)

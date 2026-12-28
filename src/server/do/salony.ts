@@ -111,7 +111,8 @@ function giveBack(g: Game, p: Player, t: Trial, back: boolean): void {
 export function stepTrials(g: Game): void {
   for (const [p, t] of trialsOf(g)) {
     const on = t.auto ? p.auto === t.auto.id : p.gear === t.gear && p.riding === null && p.auto === null && p.statek === null
-    if (!on || (t.gear && p.gears.includes(t.gear))) {
+    // Na wyścig jedzie się własną hulajnogą, bo koniec próby odstawiłby zawodnika pod salon
+    if (!on || raceOf(g, p) || (t.gear && p.gears.includes(t.gear))) {
       giveBack(g, p, t, false)
       continue
     }

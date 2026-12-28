@@ -7,8 +7,13 @@ export default {
   Kasa: 'Till',
   'Tu płaci się naprawdę': 'Real money, for once',
   'Baner z twoją grafiką': 'Banner with your own picture',
-  'Jeden baner na zawsze. Możesz go przestawiać i zmieniać na nim grafikę.':
-    'One banner, yours for good. Move it about and change the picture whenever you like.',
+  'Miesiąc liczy się, odkąd baner zobaczą inni. Możesz go przestawiać i zmieniać grafikę.':
+    'The month starts once others can see the banner. Move it about and change the picture whenever you like.',
+  'Następny miesiąc banera': 'Another month for your banner',
+  'Ten sam baner, ta sama grafika, miesiąc dłużej.': 'Same banner, same picture, one month longer.',
+  'za miesiąc': 'per month',
+  '{cena} za miesiąc': '{cena} per month',
+  'Płacisz raz. Nic nie pobierze się samo.': 'You pay once. Nothing renews by itself.',
   'Gra bez reklam': 'The game without adverts',
   'Płacisz raz i reklamy znikają na zawsze.': 'Pay once and the adverts are gone for good.',
   Waluta: 'Currency',
@@ -19,12 +24,15 @@ export default {
   'Najpierw konto': 'Account first',
   'Chcę dostać to od razu i wiem, że przez to tracę prawo do odstąpienia od umowy w 14 dni.':
     'I want this straight away, and I understand that this ends my 14-day right to cancel.',
+  'Chcę, żeby baner zawisł, zanim minie 14 dni na odstąpienie od umowy. Odstępując, płacę tylko za wykorzystane dni, a po całym miesiącu odstąpić już nie można.':
+    'I want the banner to go up before my 14-day cancellation period ends. If I cancel, I pay only for the days used, and once the whole month is over I can no longer cancel.',
   'Regulamin zakupów': 'Terms of sale',
   'Otwieramy Stripe': 'Opening Stripe',
   Zapłać: 'Pay',
   'Kasa działa na próbę: nikt nie pobierze pieniędzy.': 'The till is in test mode: nobody will be charged.',
   'Dzięki, serwer żyje dzięki tobie': 'Thank you. The server lives another day',
   'Baner czeka na akceptację. U siebie widzisz go od razu.': 'Your banner is waiting to be approved. You can already see it yourself.',
+  'Baner dostaje następny miesiąc.': 'Your banner has another month.',
   'Reklamy już się nie pokażą.': 'You won’t see another advert.',
   'Pieniądze wracają do ciebie': 'Your money is on its way back',
   'Zwrot dociera zwykle w 5 do 10 dni roboczych.': 'Refunds usually take 5 to 10 working days.',
@@ -90,12 +98,18 @@ export default {
   'Zdjęcie albo rysunek, z telefonu lub z dysku.': 'A photo or a drawing, from your phone or your computer.',
   'To mała grafika, z bliska będzie nieostra.': 'This picture is small, so it will look blurry up close.',
   'Tego pliku nie da się otworzyć. Najpewniejszy jest JPG albo PNG.': 'This file won’t open. JPG or PNG is the safest bet.',
-  'Ta przeglądarka nie umie zapisać grafiki. Spróbuj w innej.': 'This browser can’t save the picture. Try a different one.',
+  'Ta przeglądarka nie otwiera zdjęć HEIC. Zapisz je jako JPG i spróbuj jeszcze raz.':
+    'This browser can’t open HEIC photos. Save it as a JPG and try again.',
+  'Ta grafika jest za duża nawet na billboard. Zmniejsz ją i spróbuj jeszcze raz.':
+    'This picture is too big even for a billboard. Shrink it and try again.',
+  'Ta grafika ma za dużo szczegółów. Wybierz spokojniejszą.': 'This picture has too much detail. Try a calmer one.',
+  'Ta przeglądarka nie umie zapisać grafiki. Zaktualizuj ją albo spróbuj na innym urządzeniu.':
+    'This browser can’t save the picture. Update it or try another device.',
   'Na czym ma wisieć': 'What to hang it on',
-  'Do kasy · {cena}': 'To the till · {cena}',
-  'Nowy baner · {cena}': 'New banner · {cena}',
-  'Prawdziwe pieniądze, które utrzymują serwer. Bez akceptacji wracają do ciebie.':
-    'Real money that keeps the server running. If the banner isn’t approved, you get it back.',
+  'Do kasy · {cena} za miesiąc': 'To the till · {cena} per month',
+  'Nowy baner · {cena} za miesiąc': 'New banner · {cena} per month',
+  'Płacisz raz, nic nie pobierze się samo. Bez akceptacji pieniądze wracają do ciebie.':
+    'You pay once and nothing renews by itself. If the banner isn’t approved, you get your money back.',
   'Wyślij do akceptacji': 'Send for approval',
   'Bez dopłaty. Inni zobaczą ją, gdy ktoś ją zatwierdzi.': 'No extra charge. Others will see it once it’s approved.',
   'Nowa grafika czeka na akceptację': 'The new picture is waiting for approval',
@@ -121,6 +135,44 @@ export default {
   'Zdejmij do magazynu': 'Put into storage',
   Wyrzuć: 'Throw away',
   'Postaw na swojej działce': 'Put it up on your land',
+
+  // --- Czas banera ---
+  'Opłacony na {n} {n|miesiąc|miesiące|miesięcy}. Czas ruszy, gdy zobaczą go inni.':
+    'Paid for {n} {n|month|months}. The clock starts once others can see it.',
+  'Do {data}, {n|został|zostały|zostało} {n} {n|dzień|dni|dni}.': 'Until {data}, {n} {n|day|days} left.',
+  'Wisi do {data}': 'Up until {data}',
+  Przedłuż: 'Extend',
+  'Przedłuż · {cena} za miesiąc': 'Extend · {cena} per month',
+  'Za {dni} {dni|dzień|dni|dni} {n|znika twój baner|znikają twoje banery|znikają twoje banery}':
+    'Your {n|banner comes|banners come} down in {dni} {dni|day|days}',
+  '{n|Twój baner zniknął, bo minął jego czas|Twoje banery zniknęły, bo minął ich czas|Twoje banery zniknęły, bo minął ich czas}':
+    'Time’s up: your {n|banner is|banners are} down',
+  'Jego czas minął': 'Its time is up',
+  'Przedłuż go, a wróci na swoje miejsce z tą samą grafiką.': 'Extend it and it goes back where it was, with the same picture.',
+  'Grafika poczeka do {data}.': 'The picture will wait until {data}.',
+  'Jego czas minął, a grafika nie doczekała się przedłużenia.':
+    'Its time ran out, and nobody extended it before the picture was cleared away.',
+  'Czas tego banera minął. Najpierw go przedłuż.': 'This banner’s time is up. Extend it first.',
+  'Tego banera nie ma już jak przedłużyć': 'This banner can’t be extended any more',
+  'Ktoś zgłosił ten baner. Przedłużysz go, gdy go sprawdzimy.': 'Somebody reported this banner. You can extend it once we’ve checked it.',
+  'Przedłużysz go, gdy ktoś go zatwierdzi': 'You can extend it once it’s been approved',
+  'Dalej niż na rok naprzód się nie da': 'A year ahead is as far as it goes',
+  'Baner przedłużony, ale jego dawne miejsce jest już zajęte. Postaw go od nowa.':
+    'Banner extended, but its old spot is taken. Put it up somewhere else.',
+
+  // --- Odstąpienie od umowy ---
+  'Odstąp od umowy': 'Cancel the contract',
+  'Odstąpić od umowy możesz do {data}.': 'You can cancel the contract until {data}.',
+  'Odstępujesz od umowy?': 'Cancel the contract?',
+  'Z ostatniej wpłaty wraca {kwota}.': 'You get back {kwota} of your last payment.',
+  'Baner będzie wisiał o miesiąc krócej.': 'Your banner will stay up one month less.',
+  'Baner zniknie od razu.': 'The banner will disappear straight away.',
+  'Potwierdź odstąpienie': 'Confirm cancellation',
+  Zostaje: 'Keep it',
+  'Umowa cofnięta. Pieniądze wracają do ciebie.': 'Contract cancelled. Your money is on its way back.',
+  'Od tej wpłaty nie da się już odstąpić': 'This payment can no longer be cancelled',
+  'Dwa razy zmieniasz zdanie, więc kasa z banerami ma przerwę. Zapraszamy za parę tygodni.':
+    'You’ve changed your mind twice, so the banner till is taking a break. Do come back in a few weeks.',
 
   // --- Cudzy baner ---
   'Obejrzyj: {co}': 'Look at: {co}',
@@ -148,7 +200,16 @@ export default {
   'Ten baner nigdzie teraz nie stoi': 'This banner isn’t up anywhere at the moment',
   'Tego banera nie da się teraz usunąć': 'This banner can’t be deleted right now',
   'Wybierz, co jest nie tak': 'Choose what’s wrong',
-  'Za dużo odrzuconych banerów. Więcej już nie przyjmiemy.': 'Too many rejected banners. We won’t be taking any more.',
+  'Twój baner czeka jeszcze na akceptację. Następny kupisz, gdy ktoś go obejrzy.':
+    'Your banner is still waiting for approval. You can buy another once somebody has had a look.',
+  'Kolejka banerów do obejrzenia jest na dziś pełna. Zapraszamy jutro.':
+    'The queue of banners to look at is full for today. Do come back tomorrow.',
+  'Z twojej okolicy mamy na dziś dość nowych banerów. Zapraszamy jutro.':
+    'We’ve had enough new banners from your neck of the woods for today. Do come back tomorrow.',
+  'Twoje banery nie przeszły, więc kasa z banerami jest dla ciebie na razie zamknięta.':
+    'Your banners didn’t make it through, so the banner till is closed to you for now.',
+  'Możesz znowu kupować banery. Niech ten następny przejdzie.': 'You can buy banners again. Fingers crossed for the next one.',
+  'Poprzednia wpłata jest jeszcze w drodze. Daj jej chwilę.': 'Your previous payment is still on its way. Give it a moment.',
   'Magazyn banerów jest pełny. Spróbuj za parę dni.': 'The banner store is full. Try again in a few days.',
   'Bank sprawdza płatność za ten baner': 'The bank is checking the payment for this banner',
   'Najpierw zdejmij baner, potem zmień nośnik': 'Take the banner down first, then change what it hangs on',
@@ -162,5 +223,6 @@ export default {
   'Baner zatwierdzony. Widzą go już wszyscy.': 'Banner approved. Everyone can see it now.',
   'Nowa grafika na baner odrzucona: {powod}. Zostaje stara.': 'New banner picture rejected: {powod}. The old one stays.',
   'Nowa grafika na baner odrzucona: {powod}. Wgraj inną.': 'New banner picture rejected: {powod}. Please upload another.',
-  'Baner odrzucony: {powod}. Pieniądze wracają do ciebie.': 'Banner rejected: {powod}. Your money is on its way back.'
+  'Baner odrzucony: {powod}. Pieniądze wracają do ciebie.': 'Banner rejected: {powod}. Your money is on its way back.',
+  'Baner odrzucony: {powod}. Czas i tak już minął.': 'Banner rejected: {powod}. Its time was up anyway.'
 } satisfies Dict

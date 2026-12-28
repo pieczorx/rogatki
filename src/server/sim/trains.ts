@@ -23,6 +23,7 @@ import type {Player, Station, Train} from '../types.ts'
 import {bump, forget, lookAhead} from './crossings.ts'
 import {flock} from './events.ts'
 import {barred, closedTo, collide, firstTouch, rescue} from './kraksy.ts'
+import {safest, trips} from './objazd.ts'
 import {stationOf} from './passengers.ts'
 import {crowded, depart, nextRed, nextTrain, viewOf} from './semafory.ts'
 
@@ -489,22 +490,21 @@ function dispatch(g: Game, t: Train): boolean {
 
 /** Najkrótsza droga do celu, przodem albo tyłem, z omijaniem zajętych torów */
 function findWay(g: Game, t: Train, goal: Station): {motion: Motion | null; route: Dir[]} | 'brak-trasy' | 'brak-pradu' {
-  const {electric, length} = specOf(t)
-  const m = t.motion
-  const head = headTile(m)
-  const how = {extra: crowded(g, t), closed: closedTo(g, t)}
-  const flipped: Motion = {...m, dirs: [...m.dirs]}
-  reverse(flipped, length)
-  const ahead = g.network.route(t.layer, head, headingAt(m, m.seg), goal, electric, how)
-  const tail = tileAt(flipped, tilesIn(flipped) - 1)
-  const behind = g.network.route(t.layer, tail, headingAt(flipped, tilesIn(flipped) - 1), goal, electric, how)
-  if (!ahead && !behind) {
+  const cost = crowded(g, t)
+  let blocked = false
+  const extra = (key: number): number => {
+    const more = cost(key)
+    blocked ||= more > 0
+    return more
+  }
+  const found = trips(g, t, t.motion, goal, {extra, closed: closedTo(g, t)})
+  if (!found.length) {
     // Trasa bez drutu to inny kłopot niż brak torów i inaczej się go naprawia
-    const possible = electric && g.network.route(t.layer, head, null, goal, false)
+    const possible = specOf(t).electric && g.network.route(t.layer, headTile(t.motion), null, goal, false)
     return possible ? 'brak-pradu' : 'brak-trasy'
   }
-  if (!ahead || (behind && g.network.costOf(behind) + length < g.network.costOf(ahead))) return {motion: flipped, route: behind!}
-  return {motion: null, route: ahead}
+  const {turned, way, route} = blocked ? safest(g, t, goal, found) : found[0]!
+  return {motion: turned ? way : null, route}
 }
 
 /** Po zejściu komuś z drogi czeka, aż tamten naprawdę przejedzie */

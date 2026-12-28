@@ -14,7 +14,7 @@ export const zaslony = {lista: [] as Zaslona[], szer: 0, wys: 0}
 
 /** Dymki i czat przychodzą na chwilę, więc napisy przed nimi nie uciekają */
 const STALE = [
-  '.ja > :is(.stan, .cel)',
+  '.ja > :is(.stan, .cel, .plakietka, .zacheta)',
   '.dopalacze > *',
   '.zadania > *',
   '.wieza > *',

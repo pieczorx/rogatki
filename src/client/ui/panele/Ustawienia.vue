@@ -7,6 +7,7 @@ import {pad, type WynikHid} from '../../input/pad.ts'
 import {gameIn, rememberLang} from '../../jezyk.ts'
 import {sendProfile} from '../../net.ts'
 import {profile, secretKey, useKey} from '../../profile.ts'
+import {mozna} from '../../konto.ts'
 import {reklama, wydawca, zmienZgode} from '../../reklamy.ts'
 import {openPanel, toast, ui} from '../../state.ts'
 import {uslugi} from '../../uslugi.ts'
@@ -93,6 +94,17 @@ const jak = ref<keyof typeof STEROWANIE>(document.documentElement.dataset.wejsci
 
 <template>
   <Arkusz :tytul="tr('Ustawienia')" :podtytul="tr('Osoby w grze: {n}', {n: ui.online})">
+    <section class="sekcja">
+      <h3>{{ tr('Konto') }}</h3>
+      <button type="button" class="wiersz kraj" @click="openPanel({kind: 'konto'})">
+        <Ikona :znak="ui.me?.konto ? 'gotowe' : 'klodka'" />
+        <span>{{
+          ui.me?.konto ? (ui.me.konto.mail ?? tr('Bezpieczna na koncie')) : mozna() ? tr('Zapisz postać na koncie') : tr('Usuń postać')
+        }}</span>
+        <Ikona znak="dalej" />
+      </button>
+    </section>
+
     <section class="sekcja">
       <h3>{{ tr('Kraj') }}</h3>
       <button type="button" class="wiersz kraj" @click="kraje?.otworz()">

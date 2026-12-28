@@ -9,6 +9,7 @@ import {headTile, type Motion, segmentLength} from '../../shared/motion.ts'
 import type {CarInfo, Reach, TrainSummary, Upgrade} from '../../shared/protocol.ts'
 import {pick} from '../../shared/random.ts'
 import {RIDE_FEE} from '../../shared/semafory.ts'
+import {fold} from '../../shared/slownictwo.ts'
 import {rename} from './nazwy.ts'
 import {cargoOf} from '../../shared/zapelnienie.ts'
 import {needLevel, needTool} from './wejscie.ts'
@@ -101,7 +102,7 @@ export function giveFirst(g: Game, p: Player, s: Station): void {
   const motion = placeAt(g, s, vehicleLength(v), null)
   if (!motion) return
   deliver(g, p, v, s, motion)
-  g.toast(p, 'Są dwie stacje, jest i drezyna. Czeka na torze!', 'dobrze')
+  g.toast(p, 'Tor dochodzi, więc i drezyna doszła. Czeka na peronie!', 'dobrze')
 }
 
 function deliver(g: Game, p: Player, v: Vehicle, s: Station, motion: Motion): Train {
@@ -190,6 +191,15 @@ export function sellCar(g: Game, p: Player, id: number, index: number): undefine
 export function sellTrain(g: Game, p: Player, id: number): undefined {
   const t = ownTrain(g, p, id)
   inWorkshop(g, t)
+  scrapTrain(g, t)
+  g.earn(
+    p,
+    t.cars.reduce((sum, c) => sum + worth(c), 0)
+  )
+}
+
+/** Pociąg znika z toru, choćby był w biegu */
+export function scrapTrain(g: Game, t: Train): void {
   for (const rider of g.riders(t)) g.stepOff(rider)
   g.world.removeTrain(t)
   releaseTrack(g, t)
@@ -197,10 +207,6 @@ export function sellTrain(g: Game, p: Player, id: number): undefined {
   g.motionChanged.delete(t)
   g.trainsChanged.delete(t)
   g.out.chunk(chunkAt(x, y), 'bez-pociagu', t.id)
-  g.earn(
-    p,
-    t.cars.reduce((sum, c) => sum + worth(c), 0)
-  )
 }
 
 export function upgradeTrain(g: Game, p: Player, id: number, upgrade: Upgrade): undefined {
@@ -311,11 +317,12 @@ export function hire(g: Game, p: Player, id: number, stops: number[]): undefined
   changed(g, t)
 }
 
-export const reach = (g: Game, p: Player, id: number, stops: readonly number[]): Reach =>
+export const reach = (g: Game, p: Player, id: number, stops: readonly number[], name: unknown): Reach =>
   reachOf(
     g,
     ownTrain(g, p, id),
-    stops.flatMap(s => g.world.stations.get(s) ?? [])
+    stops.flatMap(s => g.world.stations.get(s) ?? []),
+    typeof name === 'string' ? fold(name.slice(0, 40)) : ''
   )
 
 export function fire(g: Game, p: Player, id: number): undefined {

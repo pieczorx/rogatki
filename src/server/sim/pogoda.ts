@@ -1,16 +1,21 @@
 import type {BiomeId} from '../../shared/biomy.ts'
 import {autoType} from '../../shared/catalog/auta.ts'
+import {perkOf} from '../../shared/catalog/rzeczy.ts'
+import {gearPace} from '../../shared/characters.ts'
 import {chunkAt, tileKey} from '../../shared/geo.ts'
+import {fromSea} from '../../shared/finds.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
-import {odsniezone} from '../../shared/jazda.ts'
+import {odsniezone, paceAt} from '../../shared/jazda.ts'
 import {hash} from '../../shared/random.ts'
 import {
   bezPradu,
+  HART,
   krok,
   marznie,
   maPlug,
   ochronaOf,
   ODSNIEZONE_MS,
+  PO_BURZY,
   silaOf,
   trwa,
   WIDAC,
@@ -20,6 +25,7 @@ import {
 } from '../../shared/skutki.ts'
 import type {Game} from '../game.ts'
 import type {Auto, Player} from '../types.ts'
+import {stepKuligi} from './kulig.ts'
 
 const landOf = (g: Game, at: {x: number; y: number}): BiomeId => g.world.biome(Math.floor(at.x), Math.floor(at.y))
 
@@ -29,9 +35,10 @@ export const SPOZNIENIE_MS = 3000
  * Jak szybko wolno iść w tę pogodę i w tym ubraniu. Zamieć stulecia potrafi w dwie sekundy zabrać siódmą część kroku,
  * więc liczy się szybszy z dwóch: ten teraz i ten sprzed chwili. Inaczej uczciwy gracz odbijałby się od serwera.
  */
-export function krokOf(g: Game, p: Player): number {
-  const [land, o] = [landOf(g, p), ochronaOf(p.look)]
-  return Math.max(krok(land, g.time, p.gear, o), krok(land, g.time - SPOZNIENIE_MS, p.gear, o))
+export function krokOf(g: Game, p: Player, ride = p.gear ? gearPace(p.gear, paceAt(g.world, p.x, p.y)) : 1): number {
+  const [land, o, slota] = [landOf(g, p), ochronaOf(p.look), perkOf(p.items, 'slota')]
+  const at = (time: number): number => krok(land, time, p.gear, o, p.level, ride, slota)
+  return Math.max(at(g.time), at(g.time - SPOZNIENIE_MS))
 }
 
 // --- Pług ---
@@ -97,7 +104,7 @@ const WIESCI: Partial<Record<ZjawiskoId, readonly string[]>> = {
   gololedz: ['Gołoledź. Stowarzyszenie Blacharzy pozdrawia kierowców.', 'Gołoledź. Prosimy hamować z wczorajszą datą.'],
   przymrozek: ['Przymrozek. Skrobaczki do szyb znowu zginęły.'],
   zamiec: ['Śnieżyca. Gmina ma jeden pług i dwie opinie, gdzie on jest.', 'Śnieżyca. Wyprzedaje się wszystko oprócz namiotów.'],
-  burza: ['Burza. Prosimy nie stać pod drzewem, pod słupem ani pod wrażeniem.', 'Burza idzie. Po niej morze odda trochę bursztynu.'],
+  burza: ['Burza. Prosimy nie stać pod drzewem, pod słupem ani pod wrażeniem.'],
   wichura: ['Wichura. Wiatraki pracują, parasole składają wypowiedzenia.'],
   piasek: ['Burza piaskowa. Mycie auta odwołane do odwołania.'],
   mgla: ['Mgła. Kto widzi ten komunikat, stoi za blisko.'],
@@ -126,7 +133,7 @@ function announce(g: Game): void {
     if (!id || silaOf(id, land, g.time - 40_000) >= WIDAC) continue
     said.set(land, g.time)
     said.set(land + id, g.time)
-    const lines = WIESCI[id]!
+    const lines = id === 'burza' ? [...WIESCI.burza!, PO_BURZY[fromSea(land)].wiesc] : WIESCI[id]!
     const text: Msg = lines[hash(Math.floor(g.time / SAME_MS), 5) % lines.length]!
     for (const p of people) g.out.player(p.id, 'megafon', text)
   }
@@ -157,9 +164,12 @@ function stepPrad(g: Game): void {
   for (const id of dark) if (!near.has(id)) dark.delete(id)
 }
 
+/** Zaraz po wejściu gracz ma co czytać i bez nas */
+const POWITANIE_MS = 2 * 60_000
 /** Komu zimno, ten dowiaduje się dlaczego idzie wolniej, najwyżej raz na dobę */
 function shiver(g: Game): void {
-  for (const {player: p} of g.sessions.values()) {
+  for (const {player: p, since} of g.sessions.values()) {
+    if (p.level < HART || g.time - since < POWITANIE_MS) continue
     if (p.auto !== null || p.riding !== null || marznie(landOf(g, p), g.time, ochronaOf(p.look)) < 0.5) continue
     if (g.ready(p, 'marznie', 16 * 60_000)) g.toast(p, 'Zęby dzwonią, nogi zwalniają. Coś cieplejszego kupisz w sklepie z ubraniami.')
   }
@@ -168,6 +178,7 @@ function shiver(g: Game): void {
 /** Raz na sekundę */
 export function stepPogoda(g: Game): void {
   stepPlugi(g)
+  stepKuligi(g)
   const second = Math.floor(g.tick / 10)
   if (second % 5 === 0) announce(g)
   if (second % 5 === 1) shiver(g)

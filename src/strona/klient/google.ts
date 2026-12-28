@@ -23,9 +23,8 @@ declare global {
 
 export interface Zamowienie {
   client: string
-  proba: boolean
-  /** Najmniej sekund między przerwami na cały ekran; bez tego przerw nie ma */
-  przerwyCo?: number
+  /** Przerwy na cały ekran: najmniej sekund między nimi i czy pokazać reklamy próbne; bez tego przerw nie ma */
+  przerwy?: {co: number; proba: boolean}
 }
 
 export const zapomnij = (): void => void (document.cookie = 'reklamy=; max-age=0; path=/; samesite=lax')
@@ -65,8 +64,9 @@ export function zapytajJeszczeRaz(): boolean {
   return true
 }
 
-/** Do prób na localhost podstawia się tu atrapę, żeby nie zaczepiać Google */
-const SKRYPT: string = import.meta.env.VITE_SKRYPT_REKLAM ?? 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js'
+/** Do prób na localhost podstawia się tu atrapę, żeby nie zaczepiać Google. Wersja na serwer nie słucha tej zmiennej, nawet ustawionej. */
+const SKRYPT: string =
+  (import.meta.env.DEV && import.meta.env.VITE_SKRYPT_REKLAM) || 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js'
 
 /** Spełnia się, gdy skrypt już działa, a odrzuca, gdy zatrzymał go bloker albo sieć */
 export function wczytajGoogle(z: Zamowienie): Promise<void> {
@@ -77,9 +77,9 @@ export function wczytajGoogle(z: Zamowienie): Promise<void> {
     s.crossOrigin = 'anonymous'
     s.src = `${SKRYPT}?client=${z.client}`
     s.dataset.adClient = z.client
-    if (z.przerwyCo) s.dataset.adFrequencyHint = `${z.przerwyCo}s`
+    if (z.przerwy) s.dataset.adFrequencyHint = `${z.przerwy.co}s`
     // Atrybut z myślnikami pisze się wprost, bo `dataset` zapisałby go inaczej, niż czyta Google
-    if (z.proba && z.przerwyCo) s.setAttribute('data-adbreak-test', 'on')
+    if (z.przerwy?.proba) s.setAttribute('data-adbreak-test', 'on')
     s.addEventListener('load', () => resolve())
     s.addEventListener('error', () => reject(new Error('Skrypt reklam się nie wczytał')))
     document.head.append(s)

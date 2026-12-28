@@ -13,9 +13,17 @@ export interface Standing {
   y: number
   turn?: number
   owner: number | null
+  /** Obsada 0-1; przeglądarka nie dostaje zera, więc brak znaczy to samo */
+  staff?: number
 }
 
-/** Najmocniejszy budynek z tym skutkiem, którego zasięg obejmuje punkt; `owner` zostawia tylko budynki tej osoby */
+/** Gdzie ktoś powinien pracować, a nie pracuje nikt, tam drzwi są zamknięte. Liczy tak samo jak panel budynku. */
+export const isOpen = (b: Pick<Standing, 'type' | 'staff'>): boolean => {
+  const {jobs} = buildingType(b.type)
+  return !jobs || Math.round(jobs * (b.staff ?? 0)) > 0
+}
+
+/** Najmocniejszy czynny budynek z tym skutkiem, którego zasięg obejmuje punkt; `owner` zostawia tylko budynki tej osoby */
 export function strongest<B extends Standing>(kind: EffectKind, x: number, y: number, near: Iterable<B>, owner?: number): B | null {
   let best: B | null = null
   let power = 0
@@ -23,7 +31,7 @@ export function strongest<B extends Standing>(kind: EffectKind, x: number, y: nu
     if (owner !== undefined && b.owner !== owner) continue
     const type = buildingType(b.type)
     const e = type.effect
-    if (e?.kind === kind && e.power > power && farFrom(type, b, x, y) <= e.reach) {
+    if (e?.kind === kind && e.power > power && isOpen(b) && farFrom(type, b, x, y) <= e.reach) {
       best = b
       power = e.power
     }
@@ -35,6 +43,10 @@ export const effectAt = (kind: EffectKind, x: number, y: number, near: Iterable<
   const b = strongest(kind, x, y, near, owner)
   return b ? buildingType(b.type).effect!.power : 0
 }
+
+/** Dlaczego tego auta nie da się teraz ukraść; to samo słyszy klikający i widzi przycisk */
+export const theftBan = (x: number, y: number, near: Iterable<Standing>): string | null =>
+  strongest('ochrona', x, y, near) && 'Za blisko komisariatu. Dyżurny właśnie macha.'
 
 const percent = (power: number): number => Math.round(power * 100)
 

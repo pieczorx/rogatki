@@ -11,11 +11,13 @@ import budynki from '../src/shared/i18n/en/budynki.ts'
 import en from '../src/shared/i18n/en/index.ts'
 import pojazdy from '../src/shared/i18n/en/pojazdy.ts'
 import publiczne from '../src/shared/i18n/en/publiczne.ts'
+import uslugi from '../src/shared/i18n/en/uslugi.ts'
 import type {Dict} from '../src/shared/i18n/tlumacz.ts'
 import {FUELS} from '../src/shared/jazda.ts'
 
 /** Port ma własny słownik, en/flota.ts, i własny test */
 const BUILDINGS = BUILDING_LIST.filter(b => b.shelf !== 'port')
+
 const names = (list: readonly {name: string}[]): string[] => list.map(x => x.name)
 const jokes = (list: readonly {joke: string}[]): string[] => list.map(x => x.joke)
 const given = (texts: readonly (string | undefined)[]): string[] => texts.filter(t => t !== undefined)
@@ -67,7 +69,7 @@ it('angielskie nazwy w jednym spisie się nie powtarzają', () => {
 it('polskie litery zostają tylko w nazwach własnych', () => {
   const PROPER =
     /Łódź|Kraków|Gdańsk|Poznań|Wrocław|Toruń|Częstochowa|Gorzów Wielkopolski|Grudziądz|Elbląg|Mińsk|Świebodzin|Świętokrzyski|Kościuszko|Stańczyki/g
-  for (const {dict, more} of PARTS) {
+  for (const {dict, more} of [...PARTS, {dict: uslugi, more: undefined}]) {
     for (const [key, text] of Object.entries({...dict, ...more})) expect(text.replaceAll(PROPER, ''), key).not.toMatch(/[ąćęłńóśźż]/i)
   }
 })

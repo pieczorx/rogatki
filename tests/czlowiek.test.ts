@@ -158,7 +158,8 @@ describe('postać człowieka', () => {
       expect(Object.keys(CLOTHES_CUTS).filter(cut => !garment(`k:${cut}`))).toEqual([])
       const wearable: Garment[] = [
         ...probki,
-        ...GARMENT_LIST.filter(g => CUTS[g.cut]),
+        // Jedno ubranie na krój, bo cały katalog z nadrukami sprawdza ubrania.test.ts
+        ...new Map(GARMENT_LIST.filter(g => CUTS[g.cut]).map(g => [g.cut, g])).values(),
         ...keys(OUTFITS).flatMap(id => garment(`outfit:${id}`) ?? [])
       ]
       for (const g of wearable)

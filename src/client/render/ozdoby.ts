@@ -22,6 +22,7 @@ import {type Blask, blaskAt, type EfektId} from '../../shared/swiatlo.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {world} from '../world.ts'
 import type {Frame} from './diorama.ts'
+import {env} from './env.ts'
 import {dress, worldMaterial} from './kit.ts'
 import {type Lamp, lamps} from './lamps.ts'
 import {levelOf} from './line.ts'
@@ -211,6 +212,9 @@ export interface Postawiona {
   tall: number
 }
 
+/** Gaz i knot świecą, choćby burza zabrała prąd całej wsi */
+const flame = (type: OzdobaType): boolean => type.light?.effect === 'swieca'
+
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
 const matrix = new Matrix4()
 const spot = new Vector3()
@@ -229,6 +233,8 @@ export class Ozdoby {
   #dirty = true
   #x = Infinity
   #y = Infinity
+  /** Czy w okolicy nie ma prądu */
+  #out = false
   /** To, co stoi w pobliżu, w kolejności z mapy */
   shown: Postawiona[] = []
 
@@ -268,6 +274,11 @@ export class Ozdoby {
 
   update(f: Frame): void {
     if (Math.hypot(f.x - this.#x, f.y - this.#y) > 5) this.#dirty = true
+    const out = env.brak.value > 0
+    if (out !== this.#out) {
+      this.#out = out
+      this.#dirty = true
+    }
     if (this.#dirty) this.#lay(f)
     this.#shine(f.time / 1000)
   }
@@ -317,25 +328,26 @@ export class Ozdoby {
     this.#live = []
     this.shown = []
     const light: Lamp[] = []
-    const boards: {o: OzdobaInfo; e: Ekran; p: Poza; far: number; live: Zywa | null}[] = []
+    const boards: {o: OzdobaInfo; e: Ekran; p: Poza; far: number; live: Zywa | null; off: boolean}[] = []
     for (const o of list) {
       const type = ozdobaType(o.type)
       const kind = this.#kinds.get(o.type)!
       const p = this.pozaOf(o)
       const at = kind.n++
+      const off = o.off || (this.#out && !flame(type))
       kind.mesh.setMatrixAt(at, matrix.compose(spot.set(p.x, p.y, p.z), quaternion.setFromAxisAngle(UP, p.turn), ONE))
       const base = new Color((type.tint ? o.color : undefined) ?? colorOf(type))
-      kind.tint.setXYZW(at, base.r, base.g, base.b, o.off ? 0 : 1)
+      kind.tint.setXYZW(at, base.r, base.g, base.b, off ? 0 : 1)
       this.shown.push({o, type, poza: p, tall: kind.model.tall})
       const effect = o.effect ?? type.light?.effect ?? 'brak'
-      const shining = type.light && !o.off ? this.#lights(type, kind.model, p, base) : []
+      const shining = type.light && !off ? this.#lights(type, kind.model, p, base) : []
       light.push(...shining)
       const live: Zywa | null =
         shining.length && effect !== 'brak'
           ? {o, effect, phase: phaseOf(o, effect), base, kind, at, lamps: shining, power: type.light!.power, boards: []}
           : null
       if (live) this.#live.push(live)
-      if (far.get(o.id)! < READ) for (const e of kind.model.screens) boards.push({o, e, p, far: far.get(o.id)!, live})
+      if (far.get(o.id)! < READ) for (const e of kind.model.screens) boards.push({o, e, p, far: far.get(o.id)!, live, off})
     }
     for (const k of this.#kinds.values()) {
       k.mesh.count = k.n
@@ -361,19 +373,19 @@ export class Ozdoby {
       mx += x / n
       my += y / n
       mz += z / n
-      out.push({x, y, z, r: 0, color: b.color ?? color, power: light.power, halo: b.halo})
+      out.push({x, y, z, r: 0, color: b.color ?? color, power: light.power, halo: b.halo, own: flame(type)})
     }
     if (!model.bulbs.length) [mx, my, mz] = [p.x, p.y + 0.3, p.z]
-    const pool: Lamp = {x: mx, y: my, z: mz, r: light.r, color, power: light.power}
+    const pool: Lamp = {x: mx, y: my, z: mz, r: light.r, color, power: light.power, own: flame(type)}
     // Reflektor świeci przed siebie: kąt lampy liczy się od osi X, a model patrzy na +Z
     if (light.cone) Object.assign(pool, {angle: Math.atan2(cos, sin), cone: light.cone})
     if (out.length === 1 && !light.cone) return [{...out[0]!, r: light.r}]
     return [pool, ...out]
   }
 
-  #read(list: readonly {o: OzdobaInfo; e: Ekran; p: Poza; live: Zywa | null}[]): void {
+  #read(list: readonly {o: OzdobaInfo; e: Ekran; p: Poza; live: Zywa | null; off: boolean}[]): void {
     for (const b of this.#boards) b.mesh.visible = false
-    for (const {o, e, p, live} of list) {
+    for (const {o, e, p, live, off} of list) {
       const clear = !e.paper
       let board = this.#boards.find(b => !b.mesh.visible && b.clear === clear)
       if (!board) {
@@ -389,9 +401,9 @@ export class Ozdoby {
       const map: CanvasTexture = powierzchnia(live && live.effect === 'tecza' ? {...o, color: '#ffffff'} : o, e)
       if (!material.map) material.needsUpdate = true
       material.map = map
-      material.color.setScalar(o.off ? 0.35 : 1)
+      material.color.setScalar(off ? 0.35 : 1)
       if (live && e.ink === 'kolor') live.boards.push(material)
-      mesh.geometry = this.#sheet(o.off ? 0 : (e.neon ?? 0))
+      mesh.geometry = this.#sheet(off ? 0 : (e.neon ?? 0))
       const [cos, sin] = [Math.cos(p.turn), Math.sin(p.turn)]
       mesh.position.set(p.x + e.x * cos + e.z * sin, p.y + e.y, p.z - e.x * sin + e.z * cos)
       mesh.rotation.set(-(e.lean ?? 0), p.turn + (e.turn ?? 0), 0)
