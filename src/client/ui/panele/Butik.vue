@@ -290,6 +290,9 @@ const wysKafla = computed(() => (uklad.ciasno ? 84 : 104))
             data-start
             @kup="kup(komplet.items)"
           />
+          <div v-else-if="komplet.items.every(i => noszone.has(i))" class="rzad">
+            <span class="masz"><Ikona znak="gotowe" /> {{ tr('Masz na sobie') }}</span>
+          </div>
           <button v-else type="button" class="guzik pelny" data-start @click="zaloz(komplet.items)">{{ tr('Załóż') }}</button>
         </div>
 
