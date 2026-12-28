@@ -1,5 +1,6 @@
 import {say} from '../src/shared/i18n/tlumacz.ts'
 import {beforeAll, describe, expect, it} from 'vitest'
+import {details} from '../src/server/do/budynki.ts'
 import {accuse, chasesOf, drawFate, ESCAPE_ODDS, noticeOdds, stepPolice} from '../src/server/sim/policja.ts'
 import {dispatchAuto, fleetOf, getIn, hitPeople, own, parkingNear, steerAuto} from '../src/server/sim/auta.ts'
 import {clearWay, driveRoute, nearestRoad} from '../src/server/sim/trasa.ts'
@@ -27,6 +28,7 @@ import {
   type Rig,
   roll,
   STOLEN_MS,
+  marginFor,
   topAt
 } from '../src/shared/jazda.ts'
 import {sequence} from '../src/shared/random.ts'
@@ -467,6 +469,34 @@ describe('paliwo', () => {
     expect(had[0] - p.money).toBeGreaterThan(cost - 2)
     expect(had[0] - p.money).toBeLessThan(cost + 1)
     expect(boss.money - had[1]).toBeCloseTo(fillCost(autoType(CAR), 0.5) * 0.3, -1)
+  })
+
+  it('droższe stanowisko leje szybciej, a pełny bak kosztuje tyle samo', () => {
+    const paid = ['dystrybutor-prl', 'szybki-slupek'].map(type => {
+      const {g, p, road} = start()
+      const a = put(g, p.id, road)
+      seat(g, p, a)
+      a.fuel = 0
+      const b = build(g, type, a, p.id)
+      const {money} = p
+      g.do(p, {t: 'tankuj', stand: b.id})
+      g.run(4)
+      const early = a.fuel
+      g.run(12)
+      return {early, cost: money - p.money}
+    })
+    expect(paid[0]!.early).toBeLessThan(0.5)
+    expect(paid[1]!.early).toBe(1)
+    expect(Math.abs(paid[0]!.cost - paid[1]!.cost)).toBeLessThanOrEqual(2)
+  })
+
+  it('panel budynku pokazuje prowizję, którą naprawdę dolicza', () => {
+    const {g, p, road} = start()
+    const me = g.join('klient')
+    for (const type of ['dystrybutor', 'komis']) {
+      const b = build(g, type, road, p.id)
+      expect(details(g.game, b.id).margin, type).toBe(marginFor(b, me.id))
+    }
   })
 
   it('u siebie taniej, a bez pieniędzy wcale', () => {

@@ -25,14 +25,14 @@ Na hol są 24 sekundy. Po czterech przegapionych braniach przynęta jest zjedzon
 
 Im większa sztuka, tym więcej płacą: od połowy do ponad dwóch zwykłych cen.
 
-| Ryba | Zwykła cena | Gdzie i kiedy |
-|---|---|---|
-| [Płotka](@baza/ryby/plotka) | 14 zł | rzeka i jezioro, zawsze |
-| [Karp](@baza/ryby/karp) | 48 zł | jezioro, nie wiosną |
-| [Szczupak](@baza/ryby/szczupak) | 62 zł | nie latem |
-| [Węgorz](@baza/ryby/wegorz) | 74 zł | latem i jesienią, nocą |
-| [Sum](@baza/ryby/sum) | 120 zł | latem i jesienią, o zmierzchu i nocą |
-| [Złota rybka](@baza/ryby/zlota) | 500 zł | wszędzie, jak się poszczęści |
+| Ryba                            | Zwykła cena | Gdzie i kiedy                        |
+| ------------------------------- | ----------- | ------------------------------------ |
+| [Płotka](@baza/ryby/plotka)     | 14 zł       | rzeka i jezioro, zawsze              |
+| [Karp](@baza/ryby/karp)         | 48 zł       | jezioro, nie wiosną                  |
+| [Szczupak](@baza/ryby/szczupak) | 62 zł       | nie latem                            |
+| [Węgorz](@baza/ryby/wegorz)     | 74 zł       | latem i jesienią, nocą               |
+| [Sum](@baza/ryby/sum)           | 120 zł      | latem i jesienią, o zmierzchu i nocą |
+| [Złota rybka](@baza/ryby/zlota) | 500 zł      | wszędzie, jak się poszczęści         |
 
 Złota rybka daje od 300 do 1100 zł. Spełnia jedno życzenie i zawsze okazuje się, że chodziło o pieniądze. Śledzie, flądry i dorsze pływają w morzu, pstrągi w rzekach. Miętus bierze tylko zimą, bo ktoś musi.
 

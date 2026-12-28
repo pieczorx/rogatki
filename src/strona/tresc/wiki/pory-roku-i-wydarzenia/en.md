@@ -13,12 +13,12 @@ Time in Rogatki doesn't hang about. A day takes 16 minutes, a season two days, a
 
 ## What does each season change?
 
-| Season | What happens |
-|---|---|
-| Spring | people travel 25% more, painted eggs in the grass |
+| Season | What happens                                                      |
+| ------ | ----------------------------------------------------------------- |
+| Spring | people travel 25% more, painted eggs in the grass                 |
 | Summer | seaside resorts draw over twice the crowd, rails overheat at noon |
-| Autumn | mushrooms in the woods, leaves on the line |
-| Winter | snow on the tracks, ice on the lakes, presents under trees |
+| Autumn | mushrooms in the woods, leaves on the line                        |
+| Winter | snow on the tracks, ice on the lakes, presents under trees        |
 
 Nights are quick: 9 in the evening to 5 in the morning passes in 4 minutes. The weather changes every 4 minutes too, so if you don't like it, finish your tea.
 

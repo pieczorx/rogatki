@@ -13,18 +13,18 @@ A level in Rogatki is mostly a permission slip. It does not make you faster or s
 
 ## What unlocks at which level
 
-| Level | Experience | What you get |
-|---|---|---|
-| 1 | 0 | Track, stations, roads, signals, passing loops, first homes |
-| 2 | 40 | Better [level crossings](@wiki/przejazdy), the first [bridge for trains](@wiki/mosty), steam engines |
-| 3 | 149 | [Drivers](@wiki/maszynisci), founding your own town, railbuses |
-| 4 | 323 | [Tunnels](@wiki/tunele-i-trakcja) |
-| 5 | 557 | [Trams](@wiki/tramwaje) and overhead wire, so electric trains too |
-| 8 | 1,613 | The first skyscraper and the first landmarks |
-| 12 | 3,808 | Hydrogen pumps, a car showroom, the nicer trams |
-| 20 | 10,757 | Landmarks for a million |
-| 26 | 18,119 | A 220 km/h express for 420,000 zł |
-| 30 | 24,022 | Everything, including the tallest thing you will ever overpay for |
+| Level | Experience | What you get                                                                                         |
+| ----- | ---------- | ---------------------------------------------------------------------------------------------------- |
+| 1     | 0          | Track, stations, roads, signals, passing loops, first homes                                          |
+| 2     | 40         | Better [level crossings](@wiki/przejazdy), the first [bridge for trains](@wiki/mosty), steam engines |
+| 3     | 149        | [Drivers](@wiki/maszynisci), founding your own town, railbuses                                       |
+| 4     | 323        | [Tunnels](@wiki/tunele-i-trakcja)                                                                    |
+| 5     | 557        | [Trams](@wiki/tramwaje) and overhead wire, so electric trains too                                    |
+| 8     | 1,613      | The first skyscraper and the first landmarks                                                         |
+| 12    | 3,808      | Hydrogen pumps, a car showroom, the nicer trams                                                      |
+| 20    | 10,757     | Landmarks for a million                                                                              |
+| 26    | 18,119     | A 220 km/h express for 420,000 zł                                                                    |
+| 30    | 24,022     | Everything, including the tallest thing you will ever overpay for                                    |
 
 Every level also lets you own more land: 3 plots at level 1, 12 at level 5, 29 at level 10 and 145 at level 30. Land bought for track, roads and stations does not count towards that.
 

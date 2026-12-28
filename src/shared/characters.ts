@@ -133,6 +133,8 @@ export type GearId = keyof typeof GEARS
 /** Co postać trzyma w łapie, gdy coś robi */
 export type Activity = 'lowi' | 'zdjecie' | 'zbiera' | 'rzuca'
 
+/** Najdłuższa wiadomość na czacie */
+export const CHAT_LENGTH = 140
 export const NAME_LENGTH = 18
 
 /** Imię bez znaków sterujących i podwójnych odstępów, najwyżej `limit` znaków */

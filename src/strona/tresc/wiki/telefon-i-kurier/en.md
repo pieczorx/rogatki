@@ -32,12 +32,12 @@ You can have three parcels on the way at once.
 
 18 zł to start with and 0.22 zł for each tile, up to 450 zł. The distance between the shop and your house is what counts, not where you're standing.
 
-| Distance | Price | Time |
-|---|---|---|
-| 50 tiles | 29 zł | about 1 minute |
-| 200 tiles | 62 zł | under 2 minutes |
-| 500 tiles | 128 zł | 3 minutes 20 seconds |
-| 1,000 tiles or more | from 238 zł | 6 minutes |
+| Distance            | Price       | Time                 |
+| ------------------- | ----------- | -------------------- |
+| 50 tiles            | 29 zł       | about 1 minute       |
+| 200 tiles           | 62 zł       | under 2 minutes      |
+| 500 tiles           | 128 zł      | 3 minutes 20 seconds |
+| 1,000 tiles or more | from 238 zł | 6 minutes            |
 
 It never takes longer than 6 minutes, whatever the distance. Well, unless there's a barrier. Even then the parcel turns up in the end, because the courier is a professional.
 

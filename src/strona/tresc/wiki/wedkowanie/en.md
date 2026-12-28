@@ -25,14 +25,14 @@ You have 24 seconds per fight. After four missed bites the bait is gone and you 
 
 A fish pays more the bigger it is, from about half to over twice its usual price.
 
-| Fish | Usual price | Where and when |
-|---|---|---|
-| [Roach](@baza/ryby/plotka) | 14 zł | river and lake, always |
-| [Carp](@baza/ryby/karp) | 48 zł | lake, not in spring |
-| [Pike](@baza/ryby/szczupak) | 62 zł | not in summer |
-| [Eel](@baza/ryby/wegorz) | 74 zł | summer and autumn, at night |
-| [Catfish](@baza/ryby/sum) | 120 zł | summer and autumn, dusk and night |
-| [Goldfish](@baza/ryby/zlota) | 500 zł | anywhere, if you're lucky |
+| Fish                         | Usual price | Where and when                    |
+| ---------------------------- | ----------- | --------------------------------- |
+| [Roach](@baza/ryby/plotka)   | 14 zł       | river and lake, always            |
+| [Carp](@baza/ryby/karp)      | 48 zł       | lake, not in spring               |
+| [Pike](@baza/ryby/szczupak)  | 62 zł       | not in summer                     |
+| [Eel](@baza/ryby/wegorz)     | 74 zł       | summer and autumn, at night       |
+| [Catfish](@baza/ryby/sum)    | 120 zł      | summer and autumn, dusk and night |
+| [Goldfish](@baza/ryby/zlota) | 500 zł      | anywhere, if you're lucky         |
 
 The goldfish brings in between 300 and 1,100 zł. She grants one wish, and it always turns out to be about money. Herring, flounder and cod live in the sea, trout in rivers. Burbot bite only in winter, because somebody has to.
 

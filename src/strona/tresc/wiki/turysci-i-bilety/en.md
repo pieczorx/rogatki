@@ -18,11 +18,11 @@ Nobody in Rogatki dodges the fare. Everyone pays when they get off, the amount j
 The distance is measured in a straight line between the stations. Bends, detours and scenic mistakes are at your expense.
 
 | Distance | Handcar, comfort 0.7 | Ordinary train, 1 | Express, 2 |
-|---|---|---|---|
-| 40 tiles | 6 zł | 9 zł | 18 zł |
-| 100 | 14 zł | 20 zł | 40 zł |
-| 200 | 27 zł | 38 zł | 76 zł |
-| 500 | 64 zł | 92 zł | 184 zł |
+| -------- | -------------------- | ----------------- | ---------- |
+| 40 tiles | 6 zł                 | 9 zł              | 18 zł      |
+| 100      | 14 zł                | 20 zł             | 40 zł      |
+| 200      | 27 zł                | 38 zł             | 76 zł      |
+| 500      | 64 zł                | 92 zł             | 184 zł     |
 
 Two conclusions. First, two zlotys are paid just for getting on, so short hops make sense only when the platforms are full. Secondly, comfort multiplies everything, so [soft seats and air conditioning](@wiki/pociagi-i-wagony) pay back fastest on long lines.
 

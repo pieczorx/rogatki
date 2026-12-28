@@ -33,14 +33,14 @@ The milliner sells most of the hats, the optician the glasses, the clothes shop 
 
 No. A crown made from a sprat tin is worth exactly as much as no crown, only happier. If you want to be faster, look at shoes and wheels instead:
 
-| Thing | Price | Effect |
-|---|---|---|
-| Market trainers | 220 zł | 6% faster |
-| Champion's shoes | 2,800 zł | 14% faster |
-| Electric scooter | 350 zł | 25% faster |
-| Folding bike | 900 zł | 40% faster |
-| Motor sledge | 1,400 zł | 50% faster, snow only |
-| Garden tractor | 1,800 zł | 15% faster, picks things up from further away |
+| Thing            | Price    | Effect                                        |
+| ---------------- | -------- | --------------------------------------------- |
+| Market trainers  | 220 zł   | 6% faster                                     |
+| Champion's shoes | 2,800 zł | 14% faster                                    |
+| Electric scooter | 350 zł   | 25% faster                                    |
+| Folding bike     | 900 zł   | 40% faster                                    |
+| Motor sledge     | 1,400 zł | 50% faster, snow only                         |
+| Garden tractor   | 1,800 zł | 15% faster, picks things up from further away |
 
 Personal vehicles are sold at any station, and in the sports shop. The bike can also be caught with a [fishing rod](@wiki/wedkowanie), if you're patient or unlucky.
 

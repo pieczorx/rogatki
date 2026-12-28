@@ -22,12 +22,12 @@ There are three kinds of money in Rogatki: the kind you pick up, the kind that c
 
 Every home and shop pays its owner every 15 seconds. A tar-paper shack gives up to 5.5 zł a minute, a block of flats 177 zł, a skyscraper 739 zł. Cheap buildings pay back faster, expensive ones pay back more. Whatever you build, put something nice within 14 tiles:
 
-| Nearby | Rent |
-|---|---|
+| Nearby             | Rent       |
+| ------------------ | ---------- |
 | Parks and services | up to +55% |
-| A landmark | +25% |
-| A station | +15% |
-| A shop | +10% |
+| A landmark         | +25%       |
+| A station          | +15%       |
+| A shop             | +10%       |
 
 More about that in [rent](@wiki/czynsz).
 

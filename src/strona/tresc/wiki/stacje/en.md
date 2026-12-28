@@ -17,13 +17,13 @@ By a straight piece of track, with one free tile next to it for the platform. No
 
 ## Station levels
 
-| Level | Price | Platform holds | Trains stop within |
-|---|---|---|---|
-| 1 | 90 zł | 24 people | 2 tiles |
-| 2 | 450 zł | 70 | 3 |
-| 3 | 1,800 zł | 180 | 4 |
-| 4 | 7,000 zł | 450 | 5 |
-| 5 | 24,000 zł | 1,200 | 6 |
+| Level | Price     | Platform holds | Trains stop within |
+| ----- | --------- | -------------- | ------------------ |
+| 1     | 90 zł     | 24 people      | 2 tiles            |
+| 2     | 450 zł    | 70             | 3                  |
+| 3     | 1,800 zł  | 180            | 4                  |
+| 4     | 7,000 zł  | 450            | 5                  |
+| 5     | 24,000 zł | 1,200          | 6                  |
 
 Anyone who does not fit on the platform goes home, so a full station is money walking away. If there are 24 people on a level 1 platform every time you arrive, upgrade it. If there are six, buy them a faster train instead.
 

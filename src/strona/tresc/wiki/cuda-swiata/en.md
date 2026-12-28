@@ -15,13 +15,13 @@ Sooner or later every village looks at its duck pond and thinks: what we need he
 
 At level 8 there are four within reach. The cheapest cost 60,000 zł:
 
-| Landmark | Price | Level | Materials |
-|---|---|---|---|
-| [Track Gate](@baza/cuda/torii) | 60,000 zł | 8 | 200 wood, 60 bamboo |
-| [Copenhagen Mermaid](@baza/cuda/syrenka) | 60,000 zł | 8 | 60 steel, 80 salt |
-| [Lost Saucer](@baza/cuda/spodek) | 450,000 zł | 16 | 700 steel, 800 coal, 200 glass |
-| [Eyeful Tower](@baza/cuda/ajfel) | 3,600,000 zł | 28 | 1,500 steel, 300 glass, 400 lavender, 300 bamboo |
-| [Burj Karen](@baza/cuda/burdz-halina) | 8,000,000 zł | 30 | 2,000 steel, 2,000 glass, 1,000 marble, 400 obsidian |
+| Landmark                                 | Price        | Level | Materials                                            |
+| ---------------------------------------- | ------------ | ----- | ---------------------------------------------------- |
+| [Track Gate](@baza/cuda/torii)           | 60,000 zł    | 8     | 200 wood, 60 bamboo                                  |
+| [Copenhagen Mermaid](@baza/cuda/syrenka) | 60,000 zł    | 8     | 60 steel, 80 salt                                    |
+| [Lost Saucer](@baza/cuda/spodek)         | 450,000 zł   | 16    | 700 steel, 800 coal, 200 glass                       |
+| [Eyeful Tower](@baza/cuda/ajfel)         | 3,600,000 zł | 28    | 1,500 steel, 300 glass, 400 lavender, 300 bamboo     |
+| [Burj Karen](@baza/cuda/burdz-halina)    | 8,000,000 zł | 30    | 2,000 steel, 2,000 glass, 1,000 marble, 400 obsidian |
 
 For a first one take the mermaid. It costs the same as the gate, but it pulls in 160 visitors a minute instead of 90, and steel you can make at home. Your very first landmark also completes a goal worth 25,000 zł.
 

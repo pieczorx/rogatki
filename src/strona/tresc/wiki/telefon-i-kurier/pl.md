@@ -32,12 +32,12 @@ W drodze mogą być naraz trzy paczki.
 
 Na początek 18 zł i do tego 0,22 zł za każde pole, najwyżej 450 zł. Liczy się odległość ze sklepu do budynku, a nie to, gdzie akurat stoisz.
 
-| Odległość | Cena | Czas |
-|---|---|---|
-| 50 pól | 29 zł | około minuty |
-| 200 pól | 62 zł | niecałe 2 minuty |
-| 500 pól | 128 zł | 3 minuty 20 sekund |
-| 1000 pól i dalej | od 238 zł | 6 minut |
+| Odległość        | Cena      | Czas               |
+| ---------------- | --------- | ------------------ |
+| 50 pól           | 29 zł     | około minuty       |
+| 200 pól          | 62 zł     | niecałe 2 minuty   |
+| 500 pól          | 128 zł    | 3 minuty 20 sekund |
+| 1000 pól i dalej | od 238 zł | 6 minut            |
 
 Dłużej niż 6 minut nie trwa, choćby sklep stał na końcu świata. Chyba że zamkną szlaban. Paczka i tak w końcu dojdzie, bo kurier ma swoją dumę.
 

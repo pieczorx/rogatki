@@ -15,13 +15,13 @@ Prędzej czy później każda wieś patrzy na swój staw z kaczkami i myśli: pr
 
 Pierwsze pojawiają się na 8 poziomie, a najtańsze kosztują 60 000 zł:
 
-| Cud | Cena | Poziom | Materiały |
-|---|---|---|---|
-| [Brama Torowa](@baza/cuda/torii) | 60 000 zł | 8 | drewno 200, bambus 60 |
-| [Kopenhaska Syrenka 105](@baza/cuda/syrenka) | 60 000 zł | 8 | stal 60, sól 80 |
-| [Spodek od Filiżanki](@baza/cuda/spodek) | 450 000 zł | 16 | stal 700, węgiel 800, szkło 200 |
-| [Wieża Ajfla](@baza/cuda/ajfel) | 3 600 000 zł | 28 | stal 1500, szkło 300, lawenda 400, bambus 300 |
-| [Burdż Halina](@baza/cuda/burdz-halina) | 8 000 000 zł | 30 | stal 2000, szkło 2000, marmur 1000, obsydian 400 |
+| Cud                                          | Cena         | Poziom | Materiały                                        |
+| -------------------------------------------- | ------------ | ------ | ------------------------------------------------ |
+| [Brama Torowa](@baza/cuda/torii)             | 60 000 zł    | 8      | drewno 200, bambus 60                            |
+| [Kopenhaska Syrenka 105](@baza/cuda/syrenka) | 60 000 zł    | 8      | stal 60, sól 80                                  |
+| [Spodek od Filiżanki](@baza/cuda/spodek)     | 450 000 zł   | 16     | stal 700, węgiel 800, szkło 200                  |
+| [Wieża Ajfla](@baza/cuda/ajfel)              | 3 600 000 zł | 28     | stal 1500, szkło 300, lawenda 400, bambus 300    |
+| [Burdż Halina](@baza/cuda/burdz-halina)      | 8 000 000 zł | 30     | stal 2000, szkło 2000, marmur 1000, obsydian 400 |
 
 Na pierwszy raz polecam Syrenkę. Kosztuje tyle co brama, ale ściąga 160 gości na minutę zamiast 90, a stal da się zrobić u siebie. Za pierwszy cud w życiu cel dorzuca 25 000 zł.
 

@@ -15,13 +15,13 @@ Każdy zaczyna od [chaty z papy](@baza/domy/papowka). Kosztuje 160 zł, mieści
 
 Jedną papówkę, od razu. Cel za pierwszy budynek daje 120 zł, więc chata wychodzi prawie za darmo, a przy trzecim budynku wpada kolejne 200 zł. Potem warto patrzeć, ile dom przynosi, kiedy jest pełny:
 
-| Dom | Cena | Poziom | Ludzie | Czynsz na minutę |
-|---|---|---|---|---|
-| Chata z papy | 160 zł | 1 | 6 | 5,5 zł |
-| Drewniana chałupa | 270 zł | 2 | 8 | 8,4 zł |
-| Zwykły dom | 420 zł | 2 | 10 | 13,1 zł |
-| Kamienica | 1700 zł | 4 | 22 | 44,7 zł |
-| Blok | 7800 zł | 6 | 120 | 177,3 zł |
+| Dom               | Cena    | Poziom | Ludzie | Czynsz na minutę |
+| ----------------- | ------- | ------ | ------ | ---------------- |
+| Chata z papy      | 160 zł  | 1      | 6      | 5,5 zł           |
+| Drewniana chałupa | 270 zł  | 2      | 8      | 8,4 zł           |
+| Zwykły dom        | 420 zł  | 2      | 10     | 13,1 zł          |
+| Kamienica         | 1700 zł | 4      | 22     | 44,7 zł          |
+| Blok              | 7800 zł | 6      | 120    | 177,3 zł         |
 
 Tanie zwracają się w 29 minut, drogie trochę dłużej. Duży dom ma jednak inną zaletę: z tego samego kawałka ziemi wyciska więcej, a [działek](@wiki/dzialki) nie można mieć bez końca.
 

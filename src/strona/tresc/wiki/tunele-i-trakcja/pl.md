@@ -15,13 +15,13 @@ Te dwie rzeczy łączy jedno: są na moment, w którym kolej przestaje być hobb
 
 Nie szukaj osobnego narzędzia. Od czwartego poziomu prowadź przez górę zwykły tor (klawisz **1**), a tunel zrobi się sam, razem z portalem. Cenę widać, zanim zapłacisz:
 
-| Teren | Pole toru |
-|---|---|
-| Płasko | 10 zł |
-| Las | 14 zł |
-| Wzgórze | 22 zł |
-| Tunel przez górę | 110 zł |
-| Tunel pod wysokim szczytem | 220 zł |
+| Teren                      | Pole toru |
+| -------------------------- | --------- |
+| Płasko                     | 10 zł     |
+| Las                        | 14 zł     |
+| Wzgórze                    | 22 zł     |
+| Tunel przez górę           | 110 zł    |
+| Tunel pod wysokim szczytem | 220 zł    |
 
 Przed czwartym poziomem tor po prostu omija górę. Bez pośpiechu: cel za pierwszy tunel płaci 1500 zł, a to jakieś trzynaście pól.
 

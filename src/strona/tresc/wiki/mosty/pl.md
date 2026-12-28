@@ -24,15 +24,15 @@ Kolejność jest ważna: najpierw most, potem tor. Morze odpada, most musi widzi
 
 To jedyna rzecz, której nie wolno pomylić. Kładka nie utrzyma auta, a most drogowy nie utrzyma pociągu.
 
-| Most | Dla kogo | Poziom | Długość | Cena |
-|---|---|---|---|---|
-| [Z patyków](@baza/mosty/patyki) | Dla nikogo, pęka | 1 | 1–3 | 5 zł + 5 za pole |
-| [Kładka](@baza/mosty/kladka) | Dla pieszych | 1 | 1–5 | 20 + 18 |
-| [Drewniany](@baza/mosty/drewniany) | Dla aut | 2 | 1–4 | 120 + 55 |
-| [Kozłowy](@baza/mosty/kozlowy) | Dla pociągów | 2 | 1–8 | 160 + 70 |
-| [Kamienny łuk](@baza/mosty/kamienny) | Dla wszystkich | 3 | 1–5 | 480 + 230 |
-| [Kratownica](@baza/mosty/kratownica) | Dla pociągów | 4 | 1–9 | 700 + 210 |
-| [Żelbet](@baza/mosty/zelbet) | Dla wszystkich | 5 | 1–6 | 900 + 320 |
+| Most                                 | Dla kogo         | Poziom | Długość | Cena             |
+| ------------------------------------ | ---------------- | ------ | ------- | ---------------- |
+| [Z patyków](@baza/mosty/patyki)      | Dla nikogo, pęka | 1      | 1–3     | 5 zł + 5 za pole |
+| [Kładka](@baza/mosty/kladka)         | Dla pieszych     | 1      | 1–5     | 20 + 18          |
+| [Drewniany](@baza/mosty/drewniany)   | Dla aut          | 2      | 1–4     | 120 + 55         |
+| [Kozłowy](@baza/mosty/kozlowy)       | Dla pociągów     | 2      | 1–8     | 160 + 70         |
+| [Kamienny łuk](@baza/mosty/kamienny) | Dla wszystkich   | 3      | 1–5     | 480 + 230        |
+| [Kratownica](@baza/mosty/kratownica) | Dla pociągów     | 4      | 1–9     | 700 + 210        |
+| [Żelbet](@baza/mosty/zelbet)         | Dla wszystkich   | 5      | 1–6     | 900 + 320        |
 
 Wyżej zaczynają się mosty znane z pocztówek: na dziesiątym poziomie Glenfajnal, po którym pociąg jedzie pełną prędkością, na czternastym Golden Gejt, na osiemnastym Akaszi. Wszystkie są na [liście mostów](@baza/mosty).
 

@@ -24,13 +24,13 @@ Each driver has a certain amount of nerve to get through, usually two or three p
 
 ## Categories A to D
 
-| Category | What stands there | Upgrade | Chance of a stuck car |
-|---|---|---|---|
-| D | A cross and good intentions | free, builds itself | 20% per train |
-| C | Lights | 300 zł | 13% |
-| B | Lights and half barriers | 900 zł | 10% |
-| A | Full barriers and a crossing keeper | 2,500 zł | 3.5% |
-| Viaduct | The road goes over the top | 9,000 zł | 0 |
+| Category | What stands there                   | Upgrade             | Chance of a stuck car |
+| -------- | ----------------------------------- | ------------------- | --------------------- |
+| D        | A cross and good intentions         | free, builds itself | 20% per train         |
+| C        | Lights                              | 300 zł              | 13%                   |
+| B        | Lights and half barriers            | 900 zł              | 10%                   |
+| A        | Full barriers and a crossing keeper | 2,500 zł            | 3.5%                  |
+| Viaduct  | The road goes over the top          | 9,000 zł            | 0                     |
 
 In a big, busy town the risk goes up by as much as 80%, on an empty country road it drops. You upgrade one step at a time, from level 2, and each step gives 15 experience points. Going all the way from a cross to a viaduct costs 12,700 zł.
 

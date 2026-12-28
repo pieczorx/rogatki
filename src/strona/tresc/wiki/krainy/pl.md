@@ -15,12 +15,12 @@ Zaczyna się wśród łąk, krów i błota, więc łatwo pomyśleć, że to już
 
 Dwadzieścia, a każda ma swoje drzewa, zwierzęta, pogodę i jeden towar na sprzedaż:
 
-| Pogoda | Krainy |
-|---|---|
-| Zwykłe cztery pory | Łąki, Puszcza, Bór sosnowy, Bagna, Wrzosowiska, Lawendowe pola, Step |
-| Wieczne lato | Sawanna, Pustynia, Czerwone kaniony, Dżungla, Bambusowy las, Wulkaniczne pola, Solnisko, Tropikalne wybrzeże |
-| Zimno | Tundra, Tajga, Lodowiec |
-| Jedna pora na okrągło | Wzgórza wiśni (wiosna), Wieczna jesień (zgadnij) |
+| Pogoda                | Krainy                                                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Zwykłe cztery pory    | Łąki, Puszcza, Bór sosnowy, Bagna, Wrzosowiska, Lawendowe pola, Step                                         |
+| Wieczne lato          | Sawanna, Pustynia, Czerwone kaniony, Dżungla, Bambusowy las, Wulkaniczne pola, Solnisko, Tropikalne wybrzeże |
+| Zimno                 | Tundra, Tajga, Lodowiec                                                                                      |
+| Jedna pora na okrągło | Wzgórza wiśni (wiosna), Wieczna jesień (zgadnij)                                                             |
 
 W tundrze i tajdze śnieg nigdy nie znika do końca, a na lodowcu zima jest także w lipcu. Szczegóły i obrazki są w [katalogu krain](@baza/krainy).
 

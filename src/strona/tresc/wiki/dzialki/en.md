@@ -32,12 +32,12 @@ Roads, water and bare rock belong to nobody, so you can't buy them and nobody ca
 It depends on your level, and it grows faster than you'd think:
 
 | Level | Plots |
-|---|---|
-| 1 | 3 |
-| 5 | 12 |
-| 10 | 29 |
-| 20 | 77 |
-| 30 | 145 |
+| ----- | ----- |
+| 1     | 3     |
+| 5     | 12    |
+| 10    | 29    |
+| 20    | 77    |
+| 30    | 145   |
 
 Land bought under tracks, roads and stations doesn't count towards the limit. You can own a railway from one end of the map to the other and still have room for a shed.
 

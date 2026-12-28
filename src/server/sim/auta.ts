@@ -549,7 +549,7 @@ function stepPumps(g: Game): void {
       continue
     }
     const margin = marginFor(b, p.id)
-    const part = Math.min(1 - a.fuel, PUMP_TICKS / 10 / FUELS[type.fuel].seconds)
+    const part = Math.min(1 - a.fuel, (PUMP_TICKS / 10 / FUELS[type.fuel].seconds) * (buildingType(b.type).fast ?? 1))
     const price = fillCost(type, part, margin)
     if (p.money < pump.owed + price) {
       pumps.delete(id)

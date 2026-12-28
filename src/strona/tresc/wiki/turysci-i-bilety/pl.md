@@ -18,11 +18,11 @@ W Rogatkach nikt nie jeździ na gapę. Każdy płaci przy wysiadaniu, kwota wysk
 Odległość mierzy się w linii prostej między stacjami. Łuki, objazdy i malownicze pomyłki idą na twój koszt.
 
 | Odległość | Drezyna, wygoda 0,7 | Zwykły pociąg, 1 | Ekspres, 2 |
-|---|---|---|---|
-| 40 pól | 6 zł | 9 zł | 18 zł |
-| 100 | 14 zł | 20 zł | 40 zł |
-| 200 | 27 zł | 38 zł | 76 zł |
-| 500 | 64 zł | 92 zł | 184 zł |
+| --------- | ------------------- | ---------------- | ---------- |
+| 40 pól    | 6 zł                | 9 zł             | 18 zł      |
+| 100       | 14 zł               | 20 zł            | 40 zł      |
+| 200       | 27 zł               | 38 zł            | 76 zł      |
+| 500       | 64 zł               | 92 zł            | 184 zł     |
 
 Wnioski są dwa. Po pierwsze, dwa złote wpadają za samo wejście, więc krótkie kursy mają sens tylko przy pełnych peronach. Po drugie, wygoda mnoży wszystko, więc [fotele i klimatyzacja](@wiki/pociagi-i-wagony) najszybciej zwracają się na długich trasach.
 

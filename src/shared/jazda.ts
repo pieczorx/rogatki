@@ -236,6 +236,8 @@ const DEALERS: Readonly<Record<string, (a: AutoType & {price: number}) => boolea
   'salon-lux': a => a.price > 60_000,
   'salon-prad': a => a.fuel !== 'benzyna'
 }
+/** Prowizja na start: przy autach i paliwie jakaś jest, zwykły sklep zaczyna bez niej */
+export const startMargin = (type: BuildingType): number => (type.fuel || type.id in DEALERS ? MARGIN : 0)
 
 /** Auta stojące na placu tego budynku, od najtańszego. Pusta lista = tu aut nie sprzedają. */
 export function carsAt(building: string): (AutoType & {price: number})[] {

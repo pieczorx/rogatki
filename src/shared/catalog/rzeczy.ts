@@ -356,6 +356,11 @@ export const SHELVES: Readonly<Record<string, readonly string[]>> = {
   cukiernia: ['paczek', 'kremowka', 'sernik', 'lody', 'kawa'],
   sportowy: ['trampki', 'kolce', 'wedka', 'zaneta', 'stelaz', 'lornetka', 'glasses:nurek', 'outfit:kapok', ...ids('pojazd')],
   zabawki: [...ids('zabawka'), 'hat:smiglo', 'glasses:kino', 'outfit:pszczola'],
+  obuwniczy: ['trampki', 'kolce', 'gear:hulajnoga'],
+  ksiegarnia: ['glasses:drzemka', 'glasses:monokl', 'latarka', 'kawa', 'kula'],
+  zoologiczny: ['pluszak', 'kaczka', 'zaneta', 'wedka', 'hat:gniazdo', 'outfit:pszczola'],
+  muzyczny: ['konfetti', 'outfit:muszka', 'glasses:gwiazdy', 'hat:czako', 'zloty-gwizdek'],
+  magazyn: ['zapiekanka', 'pluszak', 'latarka', 'wozek', 'outfit:pizama', 'glasses:drzemka'],
   pamiatki: ['magnes', 'kula', 'rogatka', ...SOUVENIRS],
   'poczta-paczki': ['telefon', 'magnes', 'wozek', 'gasnica'],
 

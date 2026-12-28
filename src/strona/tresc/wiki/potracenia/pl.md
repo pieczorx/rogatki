@@ -21,12 +21,12 @@ Nie musi to być ekspres. Liczy się wszystko, co jedzie szybciej niż spacerkie
 
 Rachunek to 8% gotówki, którą masz przy sobie, najmniej 20 zł, a najwięcej 5000 zł.
 
-| Gotówka w kieszeni | Rachunek |
-|---|---|
-| poniżej 20 zł | nic, składa gmina |
-| 1000 zł | 80 zł |
-| 20 000 zł | 1600 zł |
-| 62 500 zł i więcej | 5000 zł |
+| Gotówka w kieszeni | Rachunek          |
+| ------------------ | ----------------- |
+| poniżej 20 zł      | nic, składa gmina |
+| 1000 zł            | 80 zł             |
+| 20 000 zł          | 1600 zł           |
+| 62 500 zł i więcej | 5000 zł           |
 
 Przepadają też wszystkie [towary z innych krain](@wiki/handel-miedzy-krainami), które były w plecaku. Leżą wzdłuż torów, a tyle soli nikt nie będzie zbierał.
 

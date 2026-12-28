@@ -13,11 +13,11 @@ Auta w Rogatkach jeżdżą na jedno z trojga: benzynę, prąd albo wodór. Wszys
 
 ## Ile kosztuje pełny bak?
 
-| Paliwo | Za 100 pól | Do pełna | Przykład |
-|---|---|---|---|
-| Benzyna | 5 zł | 12 sekund | Maluch: 130 zł |
-| Prąd | 2 zł | 40 sekund | Teslunia Trójka: 76 zł |
-| Wodór | 9 zł | 5 sekund | Neksio na wodór: 468 zł |
+| Paliwo  | Za 100 pól | Do pełna  | Przykład                |
+| ------- | ---------- | --------- | ----------------------- |
+| Benzyna | 5 zł       | 12 sekund | Maluch: 130 zł          |
+| Prąd    | 2 zł       | 40 sekund | Teslunia Trójka: 76 zł  |
+| Wodór   | 9 zł       | 5 sekund  | Neksio na wodór: 468 zł |
 
 Prąd jest najtańszy i najwolniejszy, wodór odwrotnie, a benzyna stoi pośrodku i pachnie wakacjami. Gdy dystrybutor ma właściciela, dochodzi prowizja: 15%, jeśli nikt jej nie ruszał, a najwyżej 50%. Na gminnym i na własnym nie ma jej wcale.
 
@@ -43,7 +43,7 @@ Są dwa wyjścia.
 
 Na otwarcie wystarczy jedno stanowisko: dystrybutor z zegarem za 900 zł (2 poziom) albo gniazdko dla elektryków za 700 zł (3 poziom). Wodór zaczyna się od 24 000 zł i 12 poziomu.
 
-Droższe stanowiska ładniej wyglądają, ale nie leją szybciej, więc wybieraj oczami. Dołóż wiatę od 1100 zł, pod którą wjadą auta. Na koniec postaw [kiosk z hot dogami](@baza/domy) za 5400 zł. To jedyna część stacji, która płaci [czynsz](@wiki/czynsz), i to do 118 zł na minutę, a poza tym sprzedaje kawę, kanistry i wyrzuty sumienia w bułce.
+Droższe stanowiska leją szybciej: szybki słupek cztery razy, superładowajka pięć, a pasek megaładowarek osiem, czyli pełny bak prądu w 5 sekund. Ruchliwa trasa to doceni. Dołóż wiatę od 1100 zł, pod którą wjadą auta. Na koniec postaw [kiosk z hot dogami](@baza/domy) za 5400 zł. To jedyna część stacji, która płaci [czynsz](@wiki/czynsz), i to do 118 zł na minutę, a poza tym sprzedaje kawę, kanistry i wyrzuty sumienia w bułce.
 
 > Stawiaj przy trasie, a nie na końcu ślepej uliczki. Potem otwórz budynek i ustaw prowizję. Dystrybutory startują od 15%, a jeśli dasz 50, będzie o tym mówić pół miasta.
 

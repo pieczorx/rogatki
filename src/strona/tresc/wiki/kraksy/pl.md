@@ -29,15 +29,15 @@ Naprawa to najwyżej 12% wartości pociągu: mniej, gdy zderzenie było powolne,
 
 Gra szuka winnych w tej kolejności:
 
-| Co się stało | Kto płaci |
-|---|---|
-| Ktoś przejechał na czerwonym | On, za oba pociągi |
-| Ktoś wjechał w leżący wrak | Ten, kto wjechał |
-| Ktoś najechał na pociąg przed sobą | Ten z tyłu |
-| Ktoś uderzył w stojący pociąg | Ten, kto jechał |
-| Zderzenie z boku na rozjeździe | Ten, kto wjechał w bok |
-| Czołówka na torze jednego z was | Gość |
-| Nie widać, kto zawinił | Każdy za siebie |
+| Co się stało                       | Kto płaci              |
+| ---------------------------------- | ---------------------- |
+| Ktoś przejechał na czerwonym       | On, za oba pociągi     |
+| Ktoś wjechał w leżący wrak         | Ten, kto wjechał       |
+| Ktoś najechał na pociąg przed sobą | Ten z tyłu             |
+| Ktoś uderzył w stojący pociąg      | Ten, kto jechał        |
+| Zderzenie z boku na rozjeździe     | Ten, kto wjechał w bok |
+| Czołówka na torze jednego z was    | Gość                   |
+| Nie widać, kto zawinił             | Każdy za siebie        |
 
 Pociąg zaparkowany na cudzym torze nie może udawać niewiniątka: wtedy też każdy płaci za siebie.
 

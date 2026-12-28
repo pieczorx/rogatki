@@ -15,15 +15,15 @@ Droga w Rogatkach robi dwie rzeczy. Dzięki niej auto jedzie szybciej niż borsu
 
 Ceny są za jedno pole, a ograniczenie takie, jak na znaku.
 
-| Nawierzchnia | Za pole | Poziom | Ograniczenie |
-|---|---|---|---|
-| Droga polna | 3 zł | 1 | 60 km/h |
-| Szutrówka | 6 zł | 1 | 70 km/h |
-| Kocie łby | 8 zł | 1 | 60 km/h |
-| Betonowe płyty | 16 zł | 2 | 90 km/h |
-| Asfalt | 32 zł | 4 | 110 km/h |
-| Ekspresówka | 85 zł | 8 | 150 km/h |
-| Autostrada | 160 zł | 12 | 190 km/h |
+| Nawierzchnia   | Za pole | Poziom | Ograniczenie |
+| -------------- | ------- | ------ | ------------ |
+| Droga polna    | 3 zł    | 1      | 60 km/h      |
+| Szutrówka      | 6 zł    | 1      | 70 km/h      |
+| Kocie łby      | 8 zł    | 1      | 60 km/h      |
+| Betonowe płyty | 16 zł   | 2      | 90 km/h      |
+| Asfalt         | 32 zł   | 4      | 110 km/h     |
+| Ekspresówka    | 85 zł   | 8      | 150 km/h     |
+| Autostrada     | 160 zł  | 12     | 190 km/h     |
 
 Do tego jest dylówka z bali (5 zł, 60 km/h, masaż pleców gratis) i dwie nawierzchnie miejskie od 3 poziomu: trylinka po 20 zł i kostka z dotacji po 24 zł, obie do 90 km/h.
 

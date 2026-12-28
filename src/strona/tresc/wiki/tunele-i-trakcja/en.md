@@ -15,13 +15,13 @@ These two have one thing in common: they are for the moment when your railway st
 
 You do not look for a special tool. From level 4, lay ordinary track (key **1**) through a mountain and the tunnel makes itself, portal included. The price shows before you pay:
 
-| Ground | Track, a tile |
-|---|---|
-| Flat | 10 zł |
-| Forest | 14 zł |
-| Hill | 22 zł |
-| Tunnel through a mountain | 110 zł |
-| Tunnel under a high peak | 220 zł |
+| Ground                    | Track, a tile |
+| ------------------------- | ------------- |
+| Flat                      | 10 zł         |
+| Forest                    | 14 zł         |
+| Hill                      | 22 zł         |
+| Tunnel through a mountain | 110 zł        |
+| Tunnel under a high peak  | 220 zł        |
 
 Before level 4 the track simply goes around. There is no rush: the goal for the first tunnel pays 1,500 zł, which covers about thirteen tiles of it.
 

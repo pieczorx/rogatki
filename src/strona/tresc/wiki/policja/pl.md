@@ -23,12 +23,12 @@ Poza drogą ograniczeń nie ma. Przyczepności też nie, więc wychodzi na jedno
 
 Każdy to stała kwota i kawałek gotówki, żeby bogatych bolało tak samo:
 
-| Przewinienie | Mandat | Najwyżej |
-|---|---|---|
-| Prędkość | 100 zł + 1,5% | 1500 zł |
-| Ucieczka | 200 zł + 3% | 4000 zł |
-| Kradzież auta | 400 zł + 5% | 8000 zł |
-| Potrącenie | 600 zł + 6% | 10 000 zł |
+| Przewinienie  | Mandat        | Najwyżej  |
+| ------------- | ------------- | --------- |
+| Prędkość      | 100 zł + 1,5% | 1500 zł   |
+| Ucieczka      | 200 zł + 3%   | 4000 zł   |
+| Kradzież auta | 400 zł + 5%   | 8000 zł   |
+| Potrącenie    | 600 zł + 6%   | 10 000 zł |
 
 Mandaty się sumują. Mając 20 000 zł, za prędkość płaci się 400 zł, a za prędkość z próbą ucieczki już 1200 zł. Nikt nie weźmie więcej, niż jest w portfelu, więc z 40 zł przy duszy stoi się właściwie ponad prawem.
 

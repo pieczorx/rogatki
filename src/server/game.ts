@@ -2,7 +2,7 @@ import {SOURCE} from '../shared/i18n/jezyki.ts'
 import {type Msg, msg, translate} from '../shared/i18n/tlumacz.ts'
 import {EXPLORE_REWARD, levelFor, OFFLINE_MS, RUN_SPEED, SIGHT, START_MONEY, SWIM_SPEED} from '../shared/balance.ts'
 import {affordableLook, type Buffs, perkOf, traitOf} from '../shared/catalog/rzeczy.ts'
-import {cleanLook, cleanName, DEFAULT_LOOK, type GearId, GEARS} from '../shared/characters.ts'
+import {CHAT_LENGTH, cleanLook, cleanName, DEFAULT_LOOK, type GearId, GEARS} from '../shared/characters.ts'
 import {cleanCountry} from '../shared/kraje.ts'
 import type {WorldEvent} from '../shared/events.ts'
 import {CHUNK, chunkAt, chunkKey, chunkOf, clamp, DX, DY, hasDir, inChunks, inWorld, SIDES, tileKey, toChunk} from '../shared/geo.ts'
@@ -956,7 +956,7 @@ export class Game {
 
   say(id: number, text: unknown): void {
     const p = this.sessions.get(id)?.player
-    const clean = cleanName(text, '', 140)
+    const clean = cleanName(text, '', CHAT_LENGTH)
     if (p && clean) this.out.all('czat', p.id, p.name, clean, p.country ?? '')
   }
 

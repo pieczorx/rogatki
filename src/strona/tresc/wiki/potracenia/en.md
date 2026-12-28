@@ -21,12 +21,12 @@ It doesn't take an express. Anything rolling at more than a walking pace counts,
 
 The bill is 8% of the cash you carry, at least 20 zł and at most 5,000 zł.
 
-| Cash in your pocket | Bill |
-|---|---|
-| under 20 zł | nothing, the council pays |
-| 1,000 zł | 80 zł |
-| 20,000 zł | 1,600 zł |
-| 62,500 zł and more | 5,000 zł |
+| Cash in your pocket | Bill                      |
+| ------------------- | ------------------------- |
+| under 20 zł         | nothing, the council pays |
+| 1,000 zł            | 80 zł                     |
+| 20,000 zł           | 1,600 zł                  |
+| 62,500 zł and more  | 5,000 zł                  |
 
 You also lose all the [goods from other regions](@wiki/handel-miedzy-krainami) that were in your rucksack. They're spread along the line and nobody's going to pick up that much salt.
 

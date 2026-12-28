@@ -15,13 +15,13 @@ Everybody starts with the [tar-paper shack](@baza/domy/papowka). It costs 160 z
 
 One shack, straight away. A goal pays you 120 zł for putting it up, so it nearly costs nothing, and another 200 zł arrives with your third building. After that you compare what each house brings in when it's full:
 
-| House | Price | Level | People | Rent per minute |
-|---|---|---|---|---|
-| Tar-paper shack | 160 zł | 1 | 6 | 5.5 zł |
-| Wooden cottage | 270 zł | 2 | 8 | 8.4 zł |
-| Ordinary house | 420 zł | 2 | 10 | 13.1 zł |
-| Tenement | 1,700 zł | 4 | 22 | 44.7 zł |
-| Block of flats | 7,800 zł | 6 | 120 | 177.3 zł |
+| House           | Price    | Level | People | Rent per minute |
+| --------------- | -------- | ----- | ------ | --------------- |
+| Tar-paper shack | 160 zł   | 1     | 6      | 5.5 zł          |
+| Wooden cottage  | 270 zł   | 2     | 8      | 8.4 zł          |
+| Ordinary house  | 420 zł   | 2     | 10     | 13.1 zł         |
+| Tenement        | 1,700 zł | 4     | 22     | 44.7 zł         |
+| Block of flats  | 7,800 zł | 6     | 120    | 177.3 zł        |
 
 Cheap ones pay back in 29 minutes or so, big ones take longer. The point of a big house is that it earns more from the same bit of land, and your [plots](@wiki/dzialki) are limited.
 

@@ -33,14 +33,14 @@ Czapki ma głównie kapelusznik, okulary optyk, a codzienne stroje odzieżowy. P
 
 Nie. Korona z puszki po szprotkach daje dokładnie tyle, co brak korony, tylko weselej się w niej chodzi. Kto chce być szybszy, niech patrzy na buty i kółka:
 
-| Rzecz | Cena | Co daje |
-|---|---|---|
-| Trampki z bazaru | 220 zł | 6% szybciej |
-| Buty mistrza | 2800 zł | 14% szybciej |
-| Hulajnoga elektryczna | 350 zł | 25% szybciej |
-| Składak | 900 zł | 40% szybciej |
-| Sanki z silnikiem | 1400 zł | 50% szybciej, tylko śnieg |
-| Traktorek ogrodowy | 1800 zł | 15% szybciej, zbiera z daleka |
+| Rzecz                 | Cena    | Co daje                       |
+| --------------------- | ------- | ----------------------------- |
+| Trampki z bazaru      | 220 zł  | 6% szybciej                   |
+| Buty mistrza          | 2800 zł | 14% szybciej                  |
+| Hulajnoga elektryczna | 350 zł  | 25% szybciej                  |
+| Składak               | 900 zł  | 40% szybciej                  |
+| Sanki z silnikiem     | 1400 zł | 50% szybciej, tylko śnieg     |
+| Traktorek ogrodowy    | 1800 zł | 15% szybciej, zbiera z daleka |
 
 Osobiste pojazdy sprzedaje każda stacja, a także sklep sportowy. Składak da się też złowić na [wędkę](@wiki/wedkowanie), jeśli ma się cierpliwość albo pecha.
 

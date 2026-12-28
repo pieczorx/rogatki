@@ -24,15 +24,15 @@ Order matters: first the bridge, then the track. The sea is out of the question,
 
 This is the only thing you must not get wrong. A footbridge will not hold a car, and a road bridge will not hold a train.
 
-| Bridge | For whom | Level | Length | Price |
-|---|---|---|---|---|
-| [Twigs](@baza/mosty/patyki) | Nobody, it snaps | 1 | 1–3 | 5 zł + 5 a tile |
-| [Footbridge](@baza/mosty/kladka) | People | 1 | 1–5 | 20 + 18 |
-| [Wooden bridge](@baza/mosty/drewniany) | Cars | 2 | 1–4 | 120 + 55 |
-| [Trestle](@baza/mosty/kozlowy) | Trains | 2 | 1–8 | 160 + 70 |
-| [Stone arch](@baza/mosty/kamienny) | Everything | 3 | 1–5 | 480 + 230 |
-| [Steel truss](@baza/mosty/kratownica) | Trains | 4 | 1–9 | 700 + 210 |
-| [Concrete](@baza/mosty/zelbet) | Everything | 5 | 1–6 | 900 + 320 |
+| Bridge                                 | For whom         | Level | Length | Price           |
+| -------------------------------------- | ---------------- | ----- | ------ | --------------- |
+| [Twigs](@baza/mosty/patyki)            | Nobody, it snaps | 1     | 1–3    | 5 zł + 5 a tile |
+| [Footbridge](@baza/mosty/kladka)       | People           | 1     | 1–5    | 20 + 18         |
+| [Wooden bridge](@baza/mosty/drewniany) | Cars             | 2     | 1–4    | 120 + 55        |
+| [Trestle](@baza/mosty/kozlowy)         | Trains           | 2     | 1–8    | 160 + 70        |
+| [Stone arch](@baza/mosty/kamienny)     | Everything       | 3     | 1–5    | 480 + 230       |
+| [Steel truss](@baza/mosty/kratownica)  | Trains           | 4     | 1–9    | 700 + 210       |
+| [Concrete](@baza/mosty/zelbet)         | Everything       | 5     | 1–6    | 900 + 320       |
 
 Further up come the bridges you know from postcards: the Glenfajnal at level 10, where a train may go at full speed, the Golden Gejt at level 14, the Akaszi at level 18. They are all in the [bridge list](@baza/mosty).
 

@@ -13,18 +13,18 @@ Poziom w Rogatkach to głównie pozwolenie na piśmie. Nie robi się od niego sz
 
 ## Co odblokowuje który poziom
 
-| Poziom | Doświadczenie | Co dostajesz |
-|---|---|---|
-| 1 | 0 | Tory, stacje, drogi, semafory, mijanki, pierwsze domy |
-| 2 | 40 | Lepsze [przejazdy](@wiki/przejazdy), pierwszy [most dla pociągu](@wiki/mosty), parowozy |
-| 3 | 149 | [Maszyniści](@wiki/maszynisci), własna miejscowość, szynobusy |
-| 4 | 323 | [Tunele](@wiki/tunele-i-trakcja) |
-| 5 | 557 | [Tramwaje](@wiki/tramwaje) i trakcja, czyli także elektryki |
-| 8 | 1613 | Pierwszy wieżowiec i pierwsze cuda |
-| 12 | 3808 | Wodór, salon samochodowy, ładniejsze tramwaje |
-| 20 | 10 757 | Cuda za milion |
-| 26 | 18 119 | Ekspres 220 km/h za 420 000 zł |
-| 30 | 24 022 | Wszystko, razem z najwyższą rzeczą, na którą kiedykolwiek przepłacisz |
+| Poziom | Doświadczenie | Co dostajesz                                                                            |
+| ------ | ------------- | --------------------------------------------------------------------------------------- |
+| 1      | 0             | Tory, stacje, drogi, semafory, mijanki, pierwsze domy                                   |
+| 2      | 40            | Lepsze [przejazdy](@wiki/przejazdy), pierwszy [most dla pociągu](@wiki/mosty), parowozy |
+| 3      | 149           | [Maszyniści](@wiki/maszynisci), własna miejscowość, szynobusy                           |
+| 4      | 323           | [Tunele](@wiki/tunele-i-trakcja)                                                        |
+| 5      | 557           | [Tramwaje](@wiki/tramwaje) i trakcja, czyli także elektryki                             |
+| 8      | 1613          | Pierwszy wieżowiec i pierwsze cuda                                                      |
+| 12     | 3808          | Wodór, salon samochodowy, ładniejsze tramwaje                                           |
+| 20     | 10 757        | Cuda za milion                                                                          |
+| 26     | 18 119        | Ekspres 220 km/h za 420 000 zł                                                          |
+| 30     | 24 022        | Wszystko, razem z najwyższą rzeczą, na którą kiedykolwiek przepłacisz                   |
 
 Z poziomem rośnie też liczba działek: 3 na pierwszym, 12 na piątym, 29 na dziesiątym i 145 na trzydziestym. Ziemia kupiona pod tory, drogi i stacje się do tego nie liczy.
 

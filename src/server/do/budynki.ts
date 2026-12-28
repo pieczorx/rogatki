@@ -4,6 +4,7 @@ import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {appealOf} from '../../shared/czynsz.ts'
 import {chunkAt, distance, inWorld, tileKey, tileOf} from '../../shared/geo.ts'
 import {msg, type Said} from '../../shared/i18n/tlumacz.ts'
+import {startMargin} from '../../shared/jazda.ts'
 import {cellsOf, fitsUnder} from '../../shared/obrys.ts'
 import type {BuildingDetails} from '../../shared/protocol.ts'
 import {isBuildable, isRock, isWater, Terrain} from '../../shared/worldgen.ts'
@@ -298,7 +299,7 @@ export function details(g: Game, id: number): BuildingDetails {
     people: type.housing ? (b.people ?? 0) : Math.round((type.jobs ?? 0) * b.staff),
     room: type.housing ?? type.jobs ?? 0,
     income: Math.round(incomeOf(g, b) * 10) / 10,
-    margin: hasMargin(type) ? (b.margin ?? 0) : null,
+    margin: hasMargin(type) ? (b.margin ?? startMargin(type)) : null,
     upgrades: upgradesOf(b),
     around,
     appeal: appealOf(around)

@@ -80,6 +80,7 @@ export function daje(b: BuildingType): string[] {
     const zCzego = b.needs ? `${new Intl.ListFormat(locale()).format(b.needs.map(towarMalymi))} → ` : ''
     out.push(zCzego + towarMalymi(b.makes))
   }
+  if (b.fast) out.push(tr('Leje {n}× szybciej', {n: b.fast}))
   if (b.housing) out.push(tr('{n} {n|lokator|lokatorów|lokatorów}', {n: b.housing}))
   if (b.visitors) out.push(tr('{n} gości/min', {n: b.visitors}))
   if (b.mood) out.push(tr('okolica +{n}%', {n: Math.round(b.mood * 100)}))

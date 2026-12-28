@@ -29,15 +29,15 @@ A repair costs up to 12% of the value of the train: less when the collision was 
 
 The game looks for someone to blame in this order:
 
-| What happened | Who pays |
-|---|---|
-| Somebody ran a red signal | The one who ran it, for both trains |
-| Somebody drove into a wreck lying on the track | The one who drove in |
-| Somebody hit the train in front | The one behind |
-| Somebody hit a standing train | The one who was moving |
-| Side-on at a junction | The one who drove into the side |
-| Head on, on someone’s own track | The visitor |
-| Nobody is clearly at fault | Everyone pays for their own |
+| What happened                                  | Who pays                            |
+| ---------------------------------------------- | ----------------------------------- |
+| Somebody ran a red signal                      | The one who ran it, for both trains |
+| Somebody drove into a wreck lying on the track | The one who drove in                |
+| Somebody hit the train in front                | The one behind                      |
+| Somebody hit a standing train                  | The one who was moving              |
+| Side-on at a junction                          | The one who drove into the side     |
+| Head on, on someone’s own track                | The visitor                         |
+| Nobody is clearly at fault                     | Everyone pays for their own         |
 
 A train parked on somebody else’s track does not get to play the innocent: there, everyone pays for their own.
 

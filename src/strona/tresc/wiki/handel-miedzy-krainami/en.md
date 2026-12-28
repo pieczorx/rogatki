@@ -15,13 +15,13 @@ Each of the twenty [regions](@baza/krainy) has one thing it's proud of and heart
 
 The price depends on how far the buyer is from the nearest bit of the region the goods come from. Up to about 110 tiles you make nothing at all. Then it climbs in a straight line:
 
-| Distance | Price compared to home |
-|---|---|
-| 110 tiles | the same |
-| 330 tiles | 2 times |
-| 500 tiles | 2.8 times |
-| 1,000 tiles | 5 times |
-| 1,870 tiles and more | 9 times |
+| Distance             | Price compared to home |
+| -------------------- | ---------------------- |
+| 110 tiles            | the same               |
+| 330 tiles            | 2 times                |
+| 500 tiles            | 2.8 times              |
+| 1,000 tiles          | 5 times                |
+| 1,870 tiles and more | 9 times                |
 
 So [honey](@baza/towary/miod) bought for 14 zł sells for 39 zł at 500 tiles and for 126 zł at the far end. [Obsidian](@baza/towary/obsydian) from the volcanic lands starts at 34 zł and ends at 306 zł. The next village pays pennies, and that is the whole lesson: go far.
 

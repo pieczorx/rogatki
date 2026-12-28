@@ -27,13 +27,13 @@ Cel za pierwszy tramwaj płaci 3000 zł, więc spory kawałek początku linii fu
 
 ## Ile to kosztuje?
 
-| Co | Cena |
-|---|---|
+| Co                     | Cena                              |
+| ---------------------- | --------------------------------- |
 | Pole toru tramwajowego | 14 zł (w lesie 18, na wzgórzu 26) |
-| Pole tunelu | 130 zł |
-| Przystanek | 90 zł |
-| Najtańszy tramwaj | 1600 zł |
-| Najdroższy tramwaj | 385 000 zł |
+| Pole tunelu            | 130 zł                            |
+| Przystanek             | 90 zł                             |
+| Najtańszy tramwaj      | 1600 zł                           |
+| Najdroższy tramwaj     | 385 000 zł                        |
 
 Na papierze tor jest droższy niż kolejowy. W praktyce bywa tańszy, bo ulica jest niczyja i nie trzeba pod nią kupować ziemi. W środku miasta, gdzie działka potrafi kosztować prawie 400 zł, to załatwia sprawę.
 

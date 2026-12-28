@@ -64,7 +64,7 @@ Prędkości w polach na sekundę: chód 2.2, bieg 3.6, pływanie 1.3, auta 4–1
 
 ## Sklepy, telefon, kurier
 
-- Do sklepu trzeba podejść. Właściciel ustawia prowizję (0–60%) i ją dostaje. Kto kupuje u siebie, płaci bez prowizji.
+- Do sklepu trzeba podejść. Właściciel ustawia prowizję (0–50%) i ją dostaje. Kto kupuje u siebie, płaci bez prowizji.
 - `ITEMS` i `SHELVES` w `shared/catalog/rzeczy.ts` mówią, co leży na półkach którego budynku.
 - Telefon kupuje się w sklepie. Znajomych dodaje się po spotkaniu na żywo. Można pisać i zamawiać z odwiedzonych sklepów pod własny budynek: płaci się za dostawę i czeka na kuriera, który naprawdę przyjeżdża.
 

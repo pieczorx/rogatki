@@ -36,13 +36,13 @@ When you leave the game, drivers keep working for up to eight hours at a quarter
 
 ## Why is my train standing still?
 
-| What it says | What it means | What to do |
-|---|---|---|
-| Waiting for green | The section ahead is taken | Usually nothing, it is Tuesday |
-| Nowhere to go | The track is cut or a station has gone | Mend the track, check the route |
-| No wire | An electric train has reached a gap | Hang the [missing wire](@wiki/tunele-i-trakcja) |
-| In the siding | You were away for more than 8 hours | Nothing, it is already leaving |
-| Waiting for the crane | It crashed | Wait up to 40 seconds and read about [crashes](@wiki/kraksy) |
+| What it says          | What it means                          | What to do                                                   |
+| --------------------- | -------------------------------------- | ------------------------------------------------------------ |
+| Waiting for green     | The section ahead is taken             | Usually nothing, it is Tuesday                               |
+| Nowhere to go         | The track is cut or a station has gone | Mend the track, check the route                              |
+| No wire               | An electric train has reached a gap    | Hang the [missing wire](@wiki/tunele-i-trakcja)              |
+| In the siding         | You were away for more than 8 hours    | Nothing, it is already leaving                               |
+| Waiting for the crane | It crashed                             | Wait up to 40 seconds and read about [crashes](@wiki/kraksy) |
 
 > One train on one track needs nothing. Two trains on one track need [signals](@wiki/semafory) and a passing loop. A driver can only see a stretch of track ahead, even less round a bend, and does not always brake in time.
 

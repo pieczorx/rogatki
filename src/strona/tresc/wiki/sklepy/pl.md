@@ -34,17 +34,17 @@ Nowy sklep zaczyna od 0%, a przy autach i paliwie od 15%. U siebie kupuje się b
 
 ## Jaki sklep otworzyć jako pierwszy?
 
-| Sklep | Cena | Poziom |
-|---|---|---|
-| [Kram z desek](@baza/sklepy/kram) | 400 zł | 1 |
-| [Pamiątki](@baza/sklepy/pamiatki) | 1900 zł | 2 |
-| [Targ krainy](@baza/sklepy/targ-krainy) | 3200 zł | 3 |
-| [Komis](@baza/sklepy/komis) | 7800 zł | 5 |
-| [Elektronika](@baza/sklepy/elektronika) | 95 000 zł | 10 |
+| Sklep                                   | Cena      | Poziom |
+| --------------------------------------- | --------- | ------ |
+| [Kram z desek](@baza/sklepy/kram)       | 400 zł    | 1      |
+| [Pamiątki](@baza/sklepy/pamiatki)       | 1900 zł   | 2      |
+| [Targ krainy](@baza/sklepy/targ-krainy) | 3200 zł   | 3      |
+| [Komis](@baza/sklepy/komis)             | 7800 zł   | 5      |
+| [Elektronika](@baza/sklepy/elektronika) | 95 000 zł | 10     |
 
 Kram jest tani i sprzedaje to, czego każdy potrzebuje. Targ krainy handluje też [towarami z innych krain](@wiki/handel-miedzy-krainami), więc ludzie do niego wracają. Komis najlepiej zarabia na prowizji, bo 15% od auta to całkiem co innego niż 15% od kawy.
 
-Tylko najpierw warto spojrzeć na ladę. U szewca, w księgarni, w zoologicznym i w muzycznym nie ma na niej nic. Żyją z samego czynszu, więc traktuj je jak kamienicę z ładniejszą witryną.
+Tylko najpierw warto spojrzeć na ladę. W obuwniczym leżą trzy rzeczy na krzyż, za to buty mistrza kosztują 2800 zł za parę, więc jeden biegacz robi utarg całego dnia.
 
 ## Jak prowadzić sklep, żeby zarabiał
 

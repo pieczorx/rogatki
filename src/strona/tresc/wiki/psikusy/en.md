@@ -36,10 +36,10 @@ So shout and honk, and she's gone before you've finished being angry. It works o
 
 The key is F, the range 9 tiles, and you can throw every 1.2 seconds. What you throw depends on the season:
 
-| When | Ammunition |
-|---|---|
-| Snow on the ground | snowballs |
-| Summer and autumn | tomatoes |
+| When                | Ammunition                              |
+| ------------------- | --------------------------------------- |
+| Snow on the ground  | snowballs                               |
+| Summer and autumn   | tomatoes                                |
 | Spring without snow | nothing, the tomatoes are still growing |
 
 A hit slows the victim to about half speed for 3 seconds, which is plenty if they were running for a train. Then they have 9 seconds of peace. You can hit the same person three times a minute at most, and you can't throw from a train. Regulations.

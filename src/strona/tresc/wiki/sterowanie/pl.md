@@ -13,24 +13,24 @@ Jeśli masz zapamiętać jeden klawisz, niech to będzie **E**. Robi to, co akur
 
 ## Klawiatura i mysz
 
-| Klawisz | Co robi |
-|---|---|
-| **W A S D** albo strzałki | Chodzenie i jazda |
-| **Shift** | Bieg |
-| **E** | To, co podpowiada żółty przycisk |
-| **Tab** | Następna podpowiedź |
-| **V** | Widok z góry, zza pleców i z oczu |
-| **Q** / **R** | Obrót widoku |
-| **+** / **−** albo kółko | Zbliżenie |
-| **1**–**9**, **0** | Narzędzia: tory, stacja, budynki, droga, miasto, tor tramwajowy, przystanek tramwajowy, trakcja, burzenie, ziemia |
-| **R** | Obrót semafora, mostu albo budynku w ręku |
-| **M** | Mapa |
-| **H J K L** | Pojazdy, zlecenia, kalendarz, album |
-| **G** | Gesty |
-| **F** | Rzut śnieżką, a gdy ciepło, pomidorem |
-| **P** | Zdjęcie |
-| **Enter** | Czat |
-| **Esc** | Cofnij, odłóż, zamknij |
+| Klawisz                   | Co robi                                                                                                           |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **W A S D** albo strzałki | Chodzenie i jazda                                                                                                 |
+| **Shift**                 | Bieg                                                                                                              |
+| **E**                     | To, co podpowiada żółty przycisk                                                                                  |
+| **Tab**                   | Następna podpowiedź                                                                                               |
+| **V**                     | Widok z góry, zza pleców i z oczu                                                                                 |
+| **Q** / **R**             | Obrót widoku                                                                                                      |
+| **+** / **−** albo kółko  | Zbliżenie                                                                                                         |
+| **1**–**9**, **0**        | Narzędzia: tory, stacja, budynki, droga, miasto, tor tramwajowy, przystanek tramwajowy, trakcja, burzenie, ziemia |
+| **R**                     | Obrót semafora, mostu albo budynku w ręku                                                                         |
+| **M**                     | Mapa                                                                                                              |
+| **H J K L**               | Pojazdy, zlecenia, kalendarz, album                                                                               |
+| **G**                     | Gesty                                                                                                             |
+| **F**                     | Rzut śnieżką, a gdy ciepło, pomidorem                                                                             |
+| **P**                     | Zdjęcie                                                                                                           |
+| **Enter**                 | Czat                                                                                                              |
+| **Esc**                   | Cofnij, odłóż, zamknij                                                                                            |
 
 Przeciąganie myszą obraca widok. Gdy patrzysz z oczu, mysz kręci głową, lewy przycisk działa jak **E**, a prawy krzyczy.
 

@@ -2,11 +2,13 @@ import {beforeEach, describe, expect, it} from 'vitest'
 import {steps} from './sklepy-pomoc.ts'
 import {Store} from '../src/server/store.ts'
 import type {Building, Player} from '../src/server/types.ts'
+import {BUILDING_LIST} from '../src/shared/catalog/buildings.ts'
 import {ITEM_LIST, ITEMS, SHELVES, shelfOf, whatFor} from '../src/shared/catalog/rzeczy.ts'
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {DEFAULT_LOOK, GLASSES, HATS, OUTFITS} from '../src/shared/characters.ts'
 import {bagRoom, deliveryFee, deliveryMs, demand, PARCEL_MS, POOR, REGION_GOODS, SMS_KEPT, tradePrice} from '../src/shared/handel.ts'
 import {say} from '../src/shared/i18n/tlumacz.ts'
+import {carsAt} from '../src/shared/jazda.ts'
 import {TestGame} from './pomoc.ts'
 
 const {addShop, flatSpot, desertEast, visit} = steps
@@ -31,6 +33,11 @@ describe('katalog rzeczy', () => {
     expect(ITEM_LIST.filter(i => !sold.has(i.id)).map(i => i.id)).toEqual([])
     expect([...sold].filter(id => !ITEMS.has(id))).toEqual([])
     expect(new Set(ITEM_LIST.map(i => i.id)).size).toBe(ITEM_LIST.length)
+  })
+
+  it('w każdym sklepie da się coś kupić', () => {
+    const empty = BUILDING_LIST.filter(b => b.group === 'sklep' && !SHELVES[b.id] && !carsAt(b.id).length)
+    expect(empty.map(b => b.id)).toEqual([])
   })
 
   it('nie ma rzeczy, z których nic nie wynika', () => {

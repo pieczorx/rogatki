@@ -42,13 +42,13 @@ Jest tu też wieś o nazwie Rogatka, stempel z rogatką w [albumie](@wiki/album)
 
 ## Ludzie i miejsca
 
-| Słowo | Co znaczy |
-|---|---|
-| Maszynista | prowadzi pociąg, gdy ty robisz coś innego |
-| Zawiadowca | rządzi stacją, w grze został po nim [mundur](@wiki/postac-i-stroje) |
-| Przystanek, stacja, dworzec | to samo miejsce, tylko coraz droższe |
-| Gmina | właściciel wszystkiego, czego nikt jeszcze nie kupił |
-| Papówka | [chata z papy](@baza/domy/papowka), pierwszy dom prawie każdego |
+| Słowo                       | Co znaczy                                                           |
+| --------------------------- | ------------------------------------------------------------------- |
+| Maszynista                  | prowadzi pociąg, gdy ty robisz coś innego                           |
+| Zawiadowca                  | rządzi stacją, w grze został po nim [mundur](@wiki/postac-i-stroje) |
+| Przystanek, stacja, dworzec | to samo miejsce, tylko coraz droższe                                |
+| Gmina                       | właściciel wszystkiego, czego nikt jeszcze nie kupił                |
+| Papówka                     | [chata z papy](@baza/domy/papowka), pierwszy dom prawie każdego     |
 
 ## Skąd te nazwy wsi?
 

@@ -22,12 +22,12 @@ W Rogatkach są trzy rodzaje pieniędzy: takie, które się podnosi, takie, któ
 
 Każdy dom i sklep płaci właścicielowi co 15 sekund. Chata z papy daje do 5,5 zł na minutę, blok w pastelach 177 zł, wieżowiec 739 zł. Tanie szybciej się zwraca, drogie zwraca więcej. Cokolwiek stawiasz, dostaw w pobliżu (do 14 pól) coś miłego:
 
-| W pobliżu | Czynsz |
-|---|---|
+| W pobliżu      | Czynsz  |
+| -------------- | ------- |
 | Parki i usługi | do +55% |
-| Cud | +25% |
-| Stacja | +15% |
-| Sklep | +10% |
+| Cud            | +25%    |
+| Stacja         | +15%    |
+| Sklep          | +10%    |
 
 Więcej w poradniku [czynsz](@wiki/czynsz).
 

@@ -13,24 +13,24 @@ If you remember only one key, make it **E**. It does whatever the yellow button 
 
 ## Keyboard and mouse
 
-| Key | What it does |
-|---|---|
-| **W A S D** or arrows | Walk, and drive |
-| **Shift** | Run |
-| **E** | Whatever the yellow button suggests |
-| **Tab** | Next suggestion |
-| **V** | View: from above, over the shoulder, through your own eyes |
-| **Q** / **R** | Turn the view |
-| **+** / **−** or the wheel | Zoom |
-| **1**–**9**, **0** | Tools: track, station, buildings, road, town, tram track, tram stop, wire, demolition, land |
-| **R** | Turn the signal, bridge or building you are holding |
-| **M** | Map |
-| **H J K L** | Vehicles, jobs, calendar, album |
-| **G** | Gestures |
-| **F** | Throw a snowball, or a tomato when it is warm |
-| **P** | Photo |
-| **Enter** | Chat |
-| **Esc** | Undo, put away, close |
+| Key                        | What it does                                                                                |
+| -------------------------- | ------------------------------------------------------------------------------------------- |
+| **W A S D** or arrows      | Walk, and drive                                                                             |
+| **Shift**                  | Run                                                                                         |
+| **E**                      | Whatever the yellow button suggests                                                         |
+| **Tab**                    | Next suggestion                                                                             |
+| **V**                      | View: from above, over the shoulder, through your own eyes                                  |
+| **Q** / **R**              | Turn the view                                                                               |
+| **+** / **−** or the wheel | Zoom                                                                                        |
+| **1**–**9**, **0**         | Tools: track, station, buildings, road, town, tram track, tram stop, wire, demolition, land |
+| **R**                      | Turn the signal, bridge or building you are holding                                         |
+| **M**                      | Map                                                                                         |
+| **H J K L**                | Vehicles, jobs, calendar, album                                                             |
+| **G**                      | Gestures                                                                                    |
+| **F**                      | Throw a snowball, or a tomato when it is warm                                               |
+| **P**                      | Photo                                                                                       |
+| **Enter**                  | Chat                                                                                        |
+| **Esc**                    | Undo, put away, close                                                                       |
 
 Drag with the mouse to look around. In the first-person view the mouse turns your head, the left button does what **E** does and the right one shouts.
 

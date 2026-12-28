@@ -27,13 +27,13 @@ The goal for the first tram pays 3,000 zł, so the game buys you nearly the whol
 
 ## What does it cost?
 
-| Item | Price |
-|---|---|
-| Tram track, a tile | 14 zł (18 in a forest, 26 on a hill) |
-| Tunnel, a tile | 130 zł |
-| Tram stop | 90 zł |
-| Cheapest tram | 1,600 zł |
-| Most expensive tram | 385,000 zł |
+| Item                | Price                                |
+| ------------------- | ------------------------------------ |
+| Tram track, a tile  | 14 zł (18 in a forest, 26 on a hill) |
+| Tunnel, a tile      | 130 zł                               |
+| Tram stop           | 90 zł                                |
+| Cheapest tram       | 1,600 zł                             |
+| Most expensive tram | 385,000 zł                           |
 
 On paper the track is dearer than a railway. In practice it is often cheaper, because nobody owns the street and you do not have to buy land under it. In the middle of a town, where a plot can cost nearly 400 zł, that decides everything.
 

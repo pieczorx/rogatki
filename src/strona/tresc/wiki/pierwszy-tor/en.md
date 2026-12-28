@@ -24,11 +24,11 @@ A railway needs three things: two villages, some track between them and somebody
 
 Rails are 10 zł a tile on flat ground, 14 zł in a forest and 22 zł on a hill. The surprise is the land. Every plot of 4 × 4 tiles that you cross has to be yours, and the game buys it for you on the way at around 75 zł each. For a line of 45 tiles that comes to roughly:
 
-| Item | Cost |
-|---|---|
-| 45 tiles of track | 450 zł |
-| 11 or 12 plots | about 850 zł |
-| 2 stations | 180 zł |
+| Item              | Cost         |
+| ----------------- | ------------ |
+| 45 tiles of track | 450 zł       |
+| 11 or 12 plots    | about 850 zł |
+| 2 stations        | 180 zł       |
 
 The good news: the goals for the first track, the two stations and the first eight passengers give 800 zł back. The better news: the land stays yours, and you can build on it.
 

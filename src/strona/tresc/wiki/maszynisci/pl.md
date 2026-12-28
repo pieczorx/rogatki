@@ -36,13 +36,13 @@ Gdy wyjdziesz z gry, maszyniści jeżdżą jeszcze do ośmiu godzin za ćwierć 
 
 ## Czemu mój pociąg stoi?
 
-| Co widać | Co to znaczy | Co zrobić |
-|---|---|---|
-| Czeka na zielone | Odcinek przed nim jest zajęty | Zwykle nic, tak ma być |
-| Nie ma dokąd jechać | Tor jest przerwany albo zniknęła stacja | Napraw tor, sprawdź kurs |
-| Brakuje drutu | Elektryk dojechał do dziury w trakcji | Powieś [brakujący drut](@wiki/tunele-i-trakcja) |
-| Na bocznicy | Nie było cię ponad 8 godzin | Nic, już rusza |
-| Leży i czeka na dźwig | Była kraksa | Poczekaj do 40 sekund i przeczytaj o [kraksach](@wiki/kraksy) |
+| Co widać              | Co to znaczy                            | Co zrobić                                                     |
+| --------------------- | --------------------------------------- | ------------------------------------------------------------- |
+| Czeka na zielone      | Odcinek przed nim jest zajęty           | Zwykle nic, tak ma być                                        |
+| Nie ma dokąd jechać   | Tor jest przerwany albo zniknęła stacja | Napraw tor, sprawdź kurs                                      |
+| Brakuje drutu         | Elektryk dojechał do dziury w trakcji   | Powieś [brakujący drut](@wiki/tunele-i-trakcja)               |
+| Na bocznicy           | Nie było cię ponad 8 godzin             | Nic, już rusza                                                |
+| Leży i czeka na dźwig | Była kraksa                             | Poczekaj do 40 sekund i przeczytaj o [kraksach](@wiki/kraksy) |
 
 > Jeden pociąg na jednym torze nie potrzebuje niczego. Dwa potrzebują [semaforów](@wiki/semafory) i mijanki. Maszynista widzi tylko kawałek toru przed sobą, na łuku jeszcze krótszy, i nie zawsze zdąży wyhamować.
 

@@ -15,13 +15,13 @@ Każda z dwudziestu [krain](@baza/krainy) ma jedną rzecz, z której słynie i n
 
 Cena zależy od tego, jak daleko jest od kupującego do najbliższego kawałka krainy, z której pochodzi towar. Do jakichś 110 pól nie zarabia się nic. Potem rośnie równo:
 
-| Odległość | Cena w porównaniu z domem |
-|---|---|
-| 110 pól | taka sama |
-| 330 pól | 2 razy wyższa |
-| 500 pól | 2,8 raza wyższa |
-| 1000 pól | 5 razy wyższa |
-| 1870 pól i dalej | 9 razy wyższa |
+| Odległość        | Cena w porównaniu z domem |
+| ---------------- | ------------------------- |
+| 110 pól          | taka sama                 |
+| 330 pól          | 2 razy wyższa             |
+| 500 pól          | 2,8 raza wyższa           |
+| 1000 pól         | 5 razy wyższa             |
+| 1870 pól i dalej | 9 razy wyższa             |
 
 [Miód](@baza/towary/miod) kupiony za 14 zł sprzedaje się po 39 zł na 500 polach, a na końcu świata po 126 zł. [Obsydian](@baza/towary/obsydian) z wulkanicznych pól zaczyna od 34 zł i dochodzi do 306 zł. W sąsiedniej wsi zapłacą grosze i na tym polega cała nauka: jedź daleko.
 

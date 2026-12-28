@@ -13,12 +13,12 @@ W Rogatkach czas się nie ociąga. Doba trwa 16 minut, pora roku dwie doby, a ca
 
 ## Co zmienia każda pora roku?
 
-| Pora | Co się dzieje |
-|---|---|
-| Wiosna | ludzie jeżdżą o 25% chętniej, w trawie leżą pisanki |
-| Lato | kurorty ściągają ponad dwa razy więcej gości, w południe szyny się grzeją |
-| Jesień | w lesie grzyby, na torach liście |
-| Zima | śnieg na torach, lód na jeziorach, prezenty pod drzewami |
+| Pora   | Co się dzieje                                                             |
+| ------ | ------------------------------------------------------------------------- |
+| Wiosna | ludzie jeżdżą o 25% chętniej, w trawie leżą pisanki                       |
+| Lato   | kurorty ściągają ponad dwa razy więcej gości, w południe szyny się grzeją |
+| Jesień | w lesie grzyby, na torach liście                                          |
+| Zima   | śnieg na torach, lód na jeziorach, prezenty pod drzewami                  |
 
 Noce mijają szybko: od 21 do 5 rano są 4 minuty. Pogoda też zmienia się co 4 minuty, więc jeśli się nie podoba, wystarczy dopić herbatę.
 

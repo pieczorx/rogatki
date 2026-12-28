@@ -15,12 +15,12 @@ You start among meadows, cows and mud, and it's easy to think that's all there i
 
 Twenty, each with its own trees, animals, weather and one thing for sale:
 
-| Weather | Regions |
-|---|---|
-| Ordinary four seasons | Meadows, old forest, pine woods, marshes, heath, lavender fields, steppe |
-| Always summer | savannah, desert, red canyons, jungle, bamboo forest, volcanic lands, salt flats, tropical coast |
-| Cold | tundra, taiga, glacier |
-| Stuck on one season | cherry hills (spring), eternal autumn (guess) |
+| Weather               | Regions                                                                                          |
+| --------------------- | ------------------------------------------------------------------------------------------------ |
+| Ordinary four seasons | Meadows, old forest, pine woods, marshes, heath, lavender fields, steppe                         |
+| Always summer         | savannah, desert, red canyons, jungle, bamboo forest, volcanic lands, salt flats, tropical coast |
+| Cold                  | tundra, taiga, glacier                                                                           |
+| Stuck on one season   | cherry hills (spring), eternal autumn (guess)                                                    |
 
 Snow never entirely leaves the tundra and the taiga, and on the glacier it's winter in July. Details and pictures are in the [region catalogue](@baza/krainy).
 

@@ -35,7 +35,7 @@ Zasady wzięte z poprzedniej gry: bawi humor i robienie czegoś innym, nudzi gra
 - Na moście pociąg zwalnia do `BridgeType.speed` i rozpędza się dopiero, gdy zjedzie ostatni wagon.
 - Semafor, most i budynek obraca R (T, R3 na padzie, przycisk przy cenie).
 - Prędkości: drezyna 5 pól/s, zwykłe pociągi 7–14, najszybsze 22. Pole na sekundę to 10 km/h.
-- Turyści chcą jechać do cudów i cudów natury, płacą 1,8 raza więcej i wybierają dalekie stacje. Właściciel cudzego toru i pociągu dostaje opłaty zebrane w jeden napis co jakiś czas.
+- Turyści chcą jechać do cudów i cudów natury, płacą 1,4 raza więcej i wybierają dalekie stacje. Właściciel cudzego toru i pociągu dostaje opłaty zebrane w jeden napis co jakiś czas.
 
 ### Przejazdy (obowiązkowy motyw)
 

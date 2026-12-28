@@ -24,11 +24,11 @@ Do kolei potrzeba trzech rzeczy: dwóch wsi, toru między nimi i kogoś, kto bę
 
 Szyny to 10 zł za pole na płaskim, 14 zł w lesie i 22 zł na wzgórzu. Niespodzianką jest ziemia. Każda działka 4 na 4 pola, przez którą przechodzi tor, musi być twoja, więc gra dokupuje je po drodze, średnio po 75 zł. Linia na 45 pól wychodzi mniej więcej tak:
 
-| Co | Ile |
-|---|---|
-| 45 pól toru | 450 zł |
+| Co                 | Ile          |
+| ------------------ | ------------ |
+| 45 pól toru        | 450 zł       |
 | 11 albo 12 działek | około 850 zł |
-| 2 stacje | 180 zł |
+| 2 stacje           | 180 zł       |
 
 Dobra wiadomość: cele za pierwszy tor, dwa przystanki i ośmiu pasażerów oddają z tego 800 zł. Lepsza: ziemia zostaje twoja i można na niej budować.
 

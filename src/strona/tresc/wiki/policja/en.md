@@ -23,12 +23,12 @@ Off the road there are no limits at all. There's also no grip, so it evens out.
 
 Each one is a fixed sum plus a share of your cash, so it stings the rich as well:
 
-| Offence | Fine | At most |
-|---|---|---|
-| Speeding | 100 zł + 1.5% | 1,500 zł |
-| Running away | 200 zł + 3% | 4,000 zł |
-| Car theft | 400 zł + 5% | 8,000 zł |
-| Hitting a pedestrian | 600 zł + 6% | 10,000 zł |
+| Offence              | Fine          | At most   |
+| -------------------- | ------------- | --------- |
+| Speeding             | 100 zł + 1.5% | 1,500 zł  |
+| Running away         | 200 zł + 3%   | 4,000 zł  |
+| Car theft            | 400 zł + 5%   | 8,000 zł  |
+| Hitting a pedestrian | 600 zł + 6%   | 10,000 zł |
 
 They add up. With 20,000 zł in your pocket, speeding costs 400 zł, and speeding plus an attempt to escape 1,200 zł. The fine never takes more than you've got on you, so with 40 zł to your name you're practically above the law.
 

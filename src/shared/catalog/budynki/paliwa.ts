@@ -19,6 +19,7 @@ export const PALIWA: readonly BuildingType[] = [
     group: 'paliwo',
     size: 1,
     fuel: 'benzyna',
+    fast: 2,
     price: 3200,
     level: 4,
     joke: 'Zawsze wychodzi o grosz za dużo.'
@@ -29,6 +30,7 @@ export const PALIWA: readonly BuildingType[] = [
     group: 'paliwo',
     size: 1,
     fuel: 'benzyna',
+    fast: 4,
     price: 8800,
     level: 8,
     joke: 'Leje tak, że tir kończy przed kierowcą.'
@@ -50,6 +52,7 @@ export const PALIWA: readonly BuildingType[] = [
     group: 'paliwo',
     size: 1,
     fuel: 'prad',
+    fast: 2,
     price: 2600,
     level: 5,
     joke: 'Działa z aplikacją. Z tą drugą aplikacją.'
@@ -60,6 +63,7 @@ export const PALIWA: readonly BuildingType[] = [
     group: 'paliwo',
     size: 1,
     fuel: 'prad',
+    fast: 5,
     price: 12_500,
     level: 10,
     joke: 'Kawa stygnie wolniej, niż auto się ładuje.'
@@ -70,6 +74,7 @@ export const PALIWA: readonly BuildingType[] = [
     group: 'paliwo',
     size: 1,
     fuel: 'prad',
+    fast: 8,
     price: 31_000,
     level: 14,
     joke: 'Gdy rusza, w całej gminie przygasa światło.'
@@ -91,6 +96,7 @@ export const PALIWA: readonly BuildingType[] = [
     group: 'paliwo',
     size: 2,
     fuel: 'wodor',
+    fast: 2,
     price: 68_000,
     level: 16,
     joke: 'Tabliczka prosi, żeby nie grać tu w kręgle.'

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {computed, nextTick, ref, watch} from 'vue'
+import {CHAT_LENGTH} from '../../shared/characters.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {actions, ui} from '../state.ts'
 import Flaga from './Flaga.vue'
@@ -61,7 +62,7 @@ function wyslij(): void {
         data-start
         v-model="tekst"
         class="pole"
-        maxlength="160"
+        :maxlength="CHAT_LENGTH"
         :placeholder="tr('Napisz do wszystkich')"
         :aria-label="tr('Wiadomość')"
         autocomplete="off"

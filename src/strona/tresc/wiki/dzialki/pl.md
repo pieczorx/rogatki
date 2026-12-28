@@ -32,12 +32,12 @@ Droga, woda i skała są niczyje. Nie da się ich kupić i nikt nie weźmie za n
 Zależy od poziomu, a limit rośnie szybciej, niż się wydaje:
 
 | Poziom | Działki |
-|---|---|
-| 1 | 3 |
-| 5 | 12 |
-| 10 | 29 |
-| 20 | 77 |
-| 30 | 145 |
+| ------ | ------- |
+| 1      | 3       |
+| 5      | 12      |
+| 10     | 29      |
+| 20     | 77      |
+| 30     | 145     |
 
 Ziemia kupiona pod tory, drogi i stacje do limitu się nie liczy. Można mieć kolej przez pół mapy i dalej miejsce na kurnik.
 

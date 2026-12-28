@@ -36,10 +36,10 @@ Wystarczy więc krzyknąć i zatrąbić, a krowa schodzi, zanim skończysz się 
 
 Rzuca się klawiszem F, na 9 pól i co 1,2 sekundy. Amunicja zależy od pory roku:
 
-| Kiedy | Czym |
-|---|---|
-| Leży śnieg | śnieżki |
-| Lato i jesień | pomidory |
+| Kiedy             | Czym                           |
+| ----------------- | ------------------------------ |
+| Leży śnieg        | śnieżki                        |
+| Lato i jesień     | pomidory                       |
 | Wiosna bez śniegu | niczym, pomidory dopiero rosną |
 
 Trafiona osoba przez 3 sekundy chodzi prawie dwa razy wolniej, a to dużo, jeśli właśnie biegła na pociąg. Potem ma 9 sekund spokoju. Tę samą osobę da się trafić najwyżej trzy razy na minutę, a z pociągu nie rzuca się wcale. Regulamin.

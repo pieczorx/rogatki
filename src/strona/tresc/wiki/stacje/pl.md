@@ -17,13 +17,13 @@ Przy prostym torze, z jednym wolnym polem obok na peron. Nie na łuku, nie na pr
 
 ## Poziomy stacji
 
-| Poziom | Cena | Mieści | Pociąg staje do |
-|---|---|---|---|
-| 1 | 90 zł | 24 osoby | 2 pól |
-| 2 | 450 zł | 70 | 3 pól |
-| 3 | 1800 zł | 180 | 4 pól |
-| 4 | 7000 zł | 450 | 5 pól |
-| 5 | 24 000 zł | 1200 | 6 pól |
+| Poziom | Cena      | Mieści   | Pociąg staje do |
+| ------ | --------- | -------- | --------------- |
+| 1      | 90 zł     | 24 osoby | 2 pól           |
+| 2      | 450 zł    | 70       | 3 pól           |
+| 3      | 1800 zł   | 180      | 4 pól           |
+| 4      | 7000 zł   | 450      | 5 pól           |
+| 5      | 24 000 zł | 1200     | 6 pól           |
 
 Kto się nie mieści na peronie, ten wraca do domu, więc pełna stacja to uciekające pieniądze. Jeśli za każdym razem czeka komplet 24 osób, rozbuduj ją. Jeśli czeka sześć, kup im lepszy pociąg.
 

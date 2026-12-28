@@ -155,6 +155,7 @@ export default {
   'ze złoża': 'from a deposit',
   'kraina: {kraina}': 'region: {kraina}',
   'do {ile}': 'up to {ile}',
+  'Leje {n}× szybciej': 'Fills up {n}× faster',
   '{n} {n|lokator|lokatorów|lokatorów}': '{n} {n|tenant|tenants}',
   '{n} gości/min': '{n} guests/min',
   'okolica +{n}%': 'area +{n}%',

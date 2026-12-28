@@ -30,13 +30,13 @@ Your first car completes a goal worth 600 zł. New cars come with a tank 60% fu
 
 After that it depends what you want:
 
-| Car | Price | Level | Good for |
-|---|---|---|---|
-| [Market-day van](@baza/auta/zuk) | 5,800 zł | 3 | boot for 60 pieces |
-| [Third-gen hatchback](@baza/auta/golf) | 7,600 zł | 4 | cheap and lively |
-| [Diesel estate](@baza/auta/passerati) | 13,400 zł | 6 | longest range on petrol |
-| [Dumpling lorry](@baza/auta/tirowicz) | 272,000 zł | 20 | boot for 260 pieces |
-| [Fastest thing with a plate](@baza/auta/bugatka) | 3,600,000 zł | 30 | 204 km/h and envy |
+| Car                                              | Price        | Level | Good for                |
+| ------------------------------------------------ | ------------ | ----- | ----------------------- |
+| [Market-day van](@baza/auta/zuk)                 | 5,800 zł     | 3     | boot for 60 pieces      |
+| [Third-gen hatchback](@baza/auta/golf)           | 7,600 zł     | 4     | cheap and lively        |
+| [Diesel estate](@baza/auta/passerati)            | 13,400 zł    | 6     | longest range on petrol |
+| [Dumpling lorry](@baza/auta/tirowicz)            | 272,000 zł   | 20    | boot for 260 pieces     |
+| [Fastest thing with a plate](@baza/auta/bugatka) | 3,600,000 zł | 30    | 204 km/h and envy       |
 
 The van is the quiet star of that list. With one parked beside you, [trading between regions](@wiki/handel-miedzy-krainami) stops being a walk with a rucksack and becomes a business.
 

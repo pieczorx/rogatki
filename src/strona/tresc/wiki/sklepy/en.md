@@ -34,17 +34,17 @@ A new shop starts at 0%, while cars and fuel start at 15%. If you own the place,
 
 ## Which shop should I open first?
 
-| Shop | Price | Level |
-|---|---|---|
-| [Plank stall](@baza/sklepy/kram) | 400 zł | 1 |
-| [Souvenirs](@baza/sklepy/pamiatki) | 1,900 zł | 2 |
-| [Regional market](@baza/sklepy/targ-krainy) | 3,200 zł | 3 |
-| [Used car lot](@baza/sklepy/komis) | 7,800 zł | 5 |
-| [Electronics](@baza/sklepy/elektronika) | 95,000 zł | 10 |
+| Shop                                        | Price     | Level |
+| ------------------------------------------- | --------- | ----- |
+| [Plank stall](@baza/sklepy/kram)            | 400 zł    | 1     |
+| [Souvenirs](@baza/sklepy/pamiatki)          | 1,900 zł  | 2     |
+| [Regional market](@baza/sklepy/targ-krainy) | 3,200 zł  | 3     |
+| [Used car lot](@baza/sklepy/komis)          | 7,800 zł  | 5     |
+| [Electronics](@baza/sklepy/elektronika)     | 95,000 zł | 10    |
 
 A stall is cheap and sells something everybody needs. The regional market also trades [goods from other regions](@wiki/handel-miedzy-krainami), so people come back to it. A used car lot earns best with a good commission, because 15% of a car is quite a different thing from 15% of a coffee.
 
-Look before you build, though. The shoe shop, the bookshop, the pet shop and the music shop have nothing on the counter. They live off rent alone, so treat them as houses with a nicer window.
+Look at the counter before you build, though. The shoe shop stocks three things in total, but the champion's shoes cost 2,800 zł a pair, so one keen runner can make your whole day.
 
 ## How to run it so it earns
 

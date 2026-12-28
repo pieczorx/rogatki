@@ -34,6 +34,8 @@ export interface BuildingType {
   into?: readonly string[]
   /** Czym tu się tankuje */
   fuel?: Fuel
+  /** Ile razy szybciej niż najtańsze stanowisko na to samo paliwo */
+  fast?: number
   /** Null = nie da się go kupić */
   price: number | null
   /** Poziom gracza */

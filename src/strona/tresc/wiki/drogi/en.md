@@ -15,15 +15,15 @@ A road in Rogatki does two jobs. It lets a car go faster than a jogging badger, 
 
 Prices are per tile. The limit is what the sign says.
 
-| Surface | Per tile | Level | Limit |
-|---|---|---|---|
-| Dirt road | 3 zł | 1 | 60 km/h |
-| Gravel | 6 zł | 1 | 70 km/h |
-| Cobbles | 8 zł | 1 | 60 km/h |
-| Concrete slabs | 16 zł | 2 | 90 km/h |
-| Tarmac | 32 zł | 4 | 110 km/h |
-| Expressway | 85 zł | 8 | 150 km/h |
-| Motorway | 160 zł | 12 | 190 km/h |
+| Surface        | Per tile | Level | Limit    |
+| -------------- | -------- | ----- | -------- |
+| Dirt road      | 3 zł     | 1     | 60 km/h  |
+| Gravel         | 6 zł     | 1     | 70 km/h  |
+| Cobbles        | 8 zł     | 1     | 60 km/h  |
+| Concrete slabs | 16 zł    | 2     | 90 km/h  |
+| Tarmac         | 32 zł    | 4     | 110 km/h |
+| Expressway     | 85 zł    | 8     | 150 km/h |
+| Motorway       | 160 zł   | 12    | 190 km/h |
 
 There's also a road made of logs (5 zł, 60 km/h, free massage), and two town surfaces from level 3: hexagonal paving for 20 zł and grant-funded paving for 24 zł, both 90 km/h.
 

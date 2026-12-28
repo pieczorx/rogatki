@@ -24,13 +24,13 @@ Każdy kierowca ma pewien zapas wahania, zwykle dwa albo trzy punkty. Klakson za
 
 ## Kategorie od A do D
 
-| Kategoria | Co tam stoi | Ulepszenie | Szansa, że ktoś utknie |
-|---|---|---|---|
-| D | Krzyż i dobre chęci | gratis, robi się samo | 20% na pociąg |
-| C | Światła | 300 zł | 13% |
-| B | Światła i półrogatki | 900 zł | 10% |
-| A | Pełne rogatki i dróżnik | 2500 zł | 3,5% |
-| Wiadukt | Droga idzie górą | 9000 zł | 0 |
+| Kategoria | Co tam stoi             | Ulepszenie            | Szansa, że ktoś utknie |
+| --------- | ----------------------- | --------------------- | ---------------------- |
+| D         | Krzyż i dobre chęci     | gratis, robi się samo | 20% na pociąg          |
+| C         | Światła                 | 300 zł                | 13%                    |
+| B         | Światła i półrogatki    | 900 zł                | 10%                    |
+| A         | Pełne rogatki i dróżnik | 2500 zł               | 3,5%                   |
+| Wiadukt   | Droga idzie górą        | 9000 zł               | 0                      |
 
 W dużym, ruchliwym mieście ryzyko rośnie nawet o 80%, a na pustej wiejskiej drodze spada. Ulepsza się po jednym stopniu, od drugiego poziomu, i każdy stopień to 15 punktów doświadczenia. Cała droga od krzyża do wiaduktu kosztuje 12 700 zł.
 

@@ -30,13 +30,13 @@ Za pierwsze auto wpada cel wart 600 zł. Nowe ma bak pełny w 60%, bo ktoś mus
 
 Potem zależy, do czego ma służyć:
 
-| Auto | Cena | Poziom | Po co |
-|---|---|---|---|
-| [Żuk z giełdy](@baza/auta/zuk) | 5800 zł | 3 | bagażnik na 60 sztuk |
-| [Golfik Trójka w gazie](@baza/auta/golf) | 7600 zł | 4 | tani i żwawy |
-| [Passerati w tedeiku](@baza/auta/passerati) | 13 400 zł | 6 | najdalej na benzynie |
-| [Tir z pierogami](@baza/auta/tirowicz) | 272 000 zł | 20 | bagażnik na 260 sztuk |
-| [Bugatka Wejronka](@baza/auta/bugatka) | 3 600 000 zł | 30 | 204 km/h i zazdrość sąsiadów |
+| Auto                                        | Cena         | Poziom | Po co                        |
+| ------------------------------------------- | ------------ | ------ | ---------------------------- |
+| [Żuk z giełdy](@baza/auta/zuk)              | 5800 zł      | 3      | bagażnik na 60 sztuk         |
+| [Golfik Trójka w gazie](@baza/auta/golf)    | 7600 zł      | 4      | tani i żwawy                 |
+| [Passerati w tedeiku](@baza/auta/passerati) | 13 400 zł    | 6      | najdalej na benzynie         |
+| [Tir z pierogami](@baza/auta/tirowicz)      | 272 000 zł   | 20     | bagażnik na 260 sztuk        |
+| [Bugatka Wejronka](@baza/auta/bugatka)      | 3 600 000 zł | 30     | 204 km/h i zazdrość sąsiadów |
 
 Cichym bohaterem tej listy jest Żuk. Gdy stoi obok, [handel między krainami](@wiki/handel-miedzy-krainami) przestaje być spacerem z plecakiem, a robi się interesem.
 
