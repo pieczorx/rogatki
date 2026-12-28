@@ -1,6 +1,7 @@
-import type {Dir} from '../../shared/geo.ts'
+import {type Dir, tileOf} from '../../shared/geo.ts'
 import type {Motion} from '../../shared/motion.ts'
 import type {Train} from '../types.ts'
+import {POCIAG, TLOK, type Znaki} from '../znaki.ts'
 
 /** Na kogo pociąg czeka i od kiedy */
 export interface Wait {
@@ -25,6 +26,16 @@ export interface Trip {
   careful: number
 }
 
+/** Wszystko, co o jednym pociągu wie mapa, w jednym miejscu: pyta się o to kilka razy w każdym takcie */
+interface Ride extends Trip {
+  /** Położenie, które zna mapa; null, gdy jeszcze żadnego */
+  motion: Motion | null
+  keys: readonly number[]
+  holds: Set<number> | null
+  grants: Set<number> | null
+}
+const NONE: readonly number[] = []
+
 /** Kto stoi na którym polu toru i kto ma je zarezerwowane. Kolej i tramwaj mają wspólną mapę, bo się przecinają. */
 export class Occupancy {
   readonly on = new Map<number, Train[]>()
@@ -43,53 +54,92 @@ export class Occupancy {
   readonly income = new Map<number, {tory: number; bilety: number}>()
   started = false
 
-  readonly #under = new Map<Train, {motion: Motion; keys: readonly number[]}>()
-  readonly #holds = new Map<Train, Set<number>>()
-  readonly #grants = new Map<Train, Set<number>>()
-  readonly #trips = new WeakMap<Train, Trip>()
+  /** Te same pola co w `on`, dla tych, którzy tylko pytają, czy droga wolna */
+  readonly #marks: Znaki
+  readonly #rides = new WeakMap<Train, Ride>()
+  /** O ten sam pociąg pyta się wiele razy z rzędu */
+  #last: Train | null = null
+  #lastRide: Ride | null = null
+
+  constructor(marks: Znaki) {
+    this.#marks = marks
+  }
+
+  #ride(t: Train): Ride {
+    if (t === this.#last) return this.#lastRide!
+    let ride = this.#rides.get(t)
+    if (!ride) {
+      const trip: Trip = {wait: null, red: null, defy: null, guilty: false, plan: null, yields: null, careful: 0}
+      this.#rides.set(t, (ride = {...trip, motion: null, keys: NONE, holds: null, grants: null}))
+    }
+    this.#last = t
+    this.#lastRide = ride
+    return ride
+  }
 
   trip(t: Train): Trip {
-    let trip = this.#trips.get(t)
-    if (!trip) this.#trips.set(t, (trip = {wait: null, red: null, defy: null, guilty: false, plan: null, yields: null, careful: 0}))
-    return trip
+    return this.#ride(t)
   }
 
   /** False, gdy pociąg pojawił się albo został przestawiony, a mapa jeszcze o tym nie wie */
   knows(t: Train): boolean {
-    return this.#under.get(t)?.motion === t.motion
+    return this.#ride(t).motion === t.motion
+  }
+
+  /** Mapa zna jego położenie, a drezyna zdjęta z toru (`off`) niczego nie zajmuje */
+  fits(t: Train, off: boolean): boolean {
+    const {motion, keys} = this.#ride(t)
+    return motion === t.motion && off === !keys.length
   }
 
   under(t: Train): readonly number[] {
-    return this.#under.get(t)?.keys ?? []
+    return this.#ride(t).keys
   }
 
   /** Pociąg zajmuje teraz te pola. Z tych, które opuścił, znika także jego rezerwacja. */
   stand(t: Train, keys: readonly number[]): void {
-    const old = this.under(t)
-    for (const key of keys) {
-      if (old.includes(key)) continue
-      const here = this.on.get(key)
-      if (here) here.push(t)
-      else this.on.set(key, [t])
-      this.changed.add(key)
+    const ride = this.#ride(t)
+    const old = ride.keys
+    // Zwykle przybyło jedno pole z przodu, a ubyło z tyłu, więc nie trzeba porównywać każdego z każdym
+    const fresh = Math.max(0, keys.indexOf(old[0]!))
+    let same = 0
+    while (same < old.length && old[same] === keys[fresh + same]) same++
+    for (let i = 0; i < keys.length; i++) {
+      if (i === fresh) i += same
+      if (i >= keys.length) break
+      const key = keys[i]!
+      if (!old.includes(key)) this.#enter(t, key)
     }
-    for (const key of old) if (!keys.includes(key)) this.#leave(t, key)
-    this.#under.set(t, {motion: t.motion, keys})
+    for (let i = same; i < old.length; i++) if (!keys.includes(old[i]!)) this.#leave(t, ride, old[i]!)
+    ride.motion = t.motion
+    ride.keys = keys
   }
 
-  #leave(t: Train, key: number): void {
+  #enter(t: Train, key: number): void {
+    const here = this.on.get(key)
+    if (here) here.push(t)
+    else this.on.set(key, [t])
+    const {x, y} = tileOf(key)
+    this.#marks.put(x, y, here ? TLOK : POCIAG, true)
+    this.changed.add(key)
+  }
+
+  #leave(t: Train, ride: Ride, key: number): void {
     const here = this.on.get(key)
     const at = here?.indexOf(t) ?? -1
     if (at >= 0) here!.splice(at, 1)
-    if (here && !here.length) this.on.delete(key)
+    if (here && here.length < 2) {
+      if (!here.length) this.on.delete(key)
+      const {x, y} = tileOf(key)
+      this.#marks.put(x, y, here.length ? TLOK : POCIAG, false)
+    }
     if (this.held.get(key) === t) this.held.delete(key)
-    this.#holds.get(t)?.delete(key)
+    ride.holds?.delete(key)
     this.changed.add(key)
   }
 
   hold(t: Train, keys: Iterable<number>): void {
-    let mine = this.#holds.get(t)
-    if (!mine) this.#holds.set(t, (mine = new Set()))
+    const mine = (this.#ride(t).holds ??= new Set())
     for (const key of keys) {
       this.held.set(key, t)
       mine.add(key)
@@ -99,19 +149,17 @@ export class Occupancy {
 
   grant(t: Train, signal: number): void {
     this.granted.set(signal, t)
-    const mine = this.#grants.get(t)
-    if (mine) mine.add(signal)
-    else this.#grants.set(t, new Set([signal]))
+    ;(this.#ride(t).grants ??= new Set()).add(signal)
     this.refresh(signal)
   }
 
   grants(t: Train): Iterable<number> {
-    return this.#grants.get(t) ?? []
+    return this.#ride(t).grants ?? NONE
   }
 
   revoke(t: Train, signal: number): void {
     if (this.granted.get(signal) === t) this.granted.delete(signal)
-    this.#grants.get(t)?.delete(signal)
+    this.#ride(t).grants?.delete(signal)
     this.refresh(signal)
   }
 
@@ -122,14 +170,14 @@ export class Occupancy {
 
   /** Oddaje wszystko, co przed pociągiem: zmienił zdanie, kierunek albo właśnie leży obok torów */
   letGo(t: Train): void {
-    for (const key of this.#holds.get(t) ?? []) {
+    const ride = this.#ride(t)
+    for (const key of ride.holds ?? NONE) {
       if (this.held.get(key) === t) this.held.delete(key)
       this.changed.add(key)
     }
-    this.#holds.delete(t)
-    for (const signal of this.grants(t)) this.revoke(t, signal)
-    const trip = this.trip(t)
-    trip.red = trip.defy = trip.plan = null
+    ride.holds = null
+    for (const signal of ride.grants ?? NONE) this.revoke(t, signal)
+    ride.red = ride.defy = ride.plan = null
   }
 
   /** Kto inny stoi na polu */
@@ -157,9 +205,10 @@ export class Occupancy {
 
   forget(t: Train): void {
     this.letGo(t)
-    for (const key of this.under(t)) this.#leave(t, key)
-    this.#under.delete(t)
-    this.#grants.delete(t)
+    const ride = this.#ride(t)
+    for (const key of ride.keys) this.#leave(t, ride, key)
+    ride.motion = ride.grants = null
+    ride.keys = NONE
     this.waiting.delete(t)
     // Kto na niego czekał, za chwilę sam się przekona, że droga wolna
     for (const w of this.waiting) if (this.trip(w).wait?.by === t) this.waits(w, null, 0)

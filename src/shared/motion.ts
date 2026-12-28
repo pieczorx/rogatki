@@ -60,7 +60,9 @@ const ARCS: Arc[] = DIRS.flatMap(from =>
 
 const arcOf = (from: Dir, to: Dir): Arc => ARCS[from * 8 + to]!
 
-export const arcLength = (from: Dir, to: Dir): number => arcOf(from, to).length
+/** Same długości, obok siebie: pyta się o nie w każdym takcie dla każdego pola przed pociągiem */
+const LENGTHS = Float64Array.from(ARCS, a => a.length)
+export const arcLength = (from: Dir, to: Dir): number => LENGTHS[from * 8 + to]!
 
 /** Liczba pól ścieżki */
 export const tilesIn = (m: Motion): number => m.dirs.length + 1

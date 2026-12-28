@@ -23,6 +23,7 @@ import {
 } from '../shared/geo.ts'
 import {APPEAL_REACH, type Around} from '../shared/czynsz.ts'
 import {MinHeap} from '../shared/heap.ts'
+import {headTile} from '../shared/motion.ts'
 import {cellsOf} from '../shared/obrys.ts'
 import {TRADERS} from '../shared/handel.ts'
 import {MapaPasow, type PasyView} from '../shared/pasy.ts'
@@ -51,6 +52,7 @@ import {
   type Train
 } from './types.ts'
 import type {Zakup} from './zakupy.ts'
+import {MOST, PRZEJAZD, semaforNa, Znaki} from './znaki.ts'
 
 type LayerName = 'rail' | 'tram' | 'road' | 'wire' | 'surface'
 const LAYERS: readonly LayerName[] = ['rail', 'tram', 'road', 'wire', 'surface']
@@ -196,12 +198,17 @@ export class World implements TileView, LandView, PasyView {
   readonly statekGrid = new Grid()
   readonly ozdobaGrid = new Grid()
   readonly townGrid = new Grid()
+  /** Pociągi według pola, na którym jest czoło */
+  readonly trainGrid = new Grid()
+  readonly bridgeGrid = new Grid()
   readonly townBuildings = new Map<number, Set<number>>()
   readonly plots = new Map<number, number>()
   /** Pole zajęte przez budynek albo dworzec -> id; stacje mają numery ujemne */
   readonly occupied = new Map<number, number>()
   /** Pole pod budynkiem, którym da się przejechać (łuk wieży, brama) -> id budynku */
   readonly roofed = new Map<number, number>()
+  /** Przejazdy, mosty, semafory i pociągi na polach, dla tych, którzy pytają o nie co takt */
+  readonly znaki = new Znaki()
   /** Pole wody -> most nad nim */
   readonly bridgeAt = new Map<number, number>()
   /** Działka -> budynki, które choć jednym polem na niej stoją */
@@ -240,6 +247,7 @@ export class World implements TileView, LandView, PasyView {
 
   readonly #chunks = new Map<number, Chunk>()
   readonly #sites = new Set<number>()
+  readonly #heads = new Map<number, Point>()
   readonly #dirtyChunks = new Set<Chunk>()
   readonly #dirty = new Map<Kind, Map<number, object>>()
   readonly #removed = new Map<Kind, Set<number>>()
@@ -298,6 +306,7 @@ export class World implements TileView, LandView, PasyView {
     for (const t of store.all<Train>('pociag')) {
       if (t.driver?.kind === 'gracz') t.driver = null
       this.trains.set(t.id, t)
+      this.placeTrain(t)
     }
     aimAtStops(this)
     this.#addShops()
@@ -812,6 +821,7 @@ export class World implements TileView, LandView, PasyView {
     const key = tileKey(c.x, c.y)
     this.crossings.set(key, c)
     this.crossingGrid.add(c.x, c.y, key)
+    this.znaki.put(c.x, c.y, PRZEJAZD, true)
   }
 
   addCrossing(c: Crossing): void {
@@ -826,6 +836,7 @@ export class World implements TileView, LandView, PasyView {
   removeCrossing(c: Crossing): void {
     const key = tileKey(c.x, c.y)
     this.crossings.delete(key)
+    this.znaki.put(c.x, c.y, PRZEJAZD, false)
     this.crossingGrid.remove(c.x, c.y, key)
     this.#forget('przejazd', key)
   }
@@ -858,7 +869,11 @@ export class World implements TileView, LandView, PasyView {
 
   #indexBridge(b: Bridge): void {
     this.bridges.set(b.id, b)
-    for (const p of bridgeTiles(b)) this.bridgeAt.set(tileKey(p.x, p.y), b.id)
+    for (const p of bridgeTiles(b)) {
+      this.bridgeAt.set(tileKey(p.x, p.y), b.id)
+      this.bridgeGrid.add(p.x, p.y, b.id)
+      this.znaki.put(p.x, p.y, MOST, true)
+    }
   }
 
   addBridge(b: Bridge): void {
@@ -868,7 +883,11 @@ export class World implements TileView, LandView, PasyView {
 
   removeBridge(b: Bridge): void {
     this.bridges.delete(b.id)
-    for (const p of bridgeTiles(b)) this.bridgeAt.delete(tileKey(p.x, p.y))
+    for (const p of bridgeTiles(b)) {
+      this.bridgeAt.delete(tileKey(p.x, p.y))
+      this.bridgeGrid.remove(p.x, p.y, b.id)
+      this.znaki.put(p.x, p.y, MOST, false)
+    }
     this.#forget('most', b.id)
   }
 
@@ -877,6 +896,7 @@ export class World implements TileView, LandView, PasyView {
   #indexSignal(s: Signal): void {
     this.signals.set(s.id, s)
     this.signalGrid.add(s.x, s.y, s.id)
+    this.znaki.put(s.x, s.y, semaforNa(s.dir), true)
   }
 
   addSignal(s: Signal): void {
@@ -886,6 +906,7 @@ export class World implements TileView, LandView, PasyView {
 
   removeSignal(s: Signal): void {
     this.signals.delete(s.id)
+    this.znaki.put(s.x, s.y, semaforNa(s.dir), false)
     this.signalGrid.remove(s.x, s.y, s.id)
     this.#forget('semafor', s.id)
   }
@@ -990,11 +1011,27 @@ export class World implements TileView, LandView, PasyView {
 
   addTrain(t: Train): void {
     this.trains.set(t.id, t)
+    this.placeTrain(t)
     this.touch('pociag', t)
+  }
+
+  /** Pociąg przejechał na inne pole albo ktoś go przestawił */
+  placeTrain(t: Train): void {
+    const head = headTile(t.motion)
+    const was = this.#heads.get(t.id)
+    if (was) {
+      if (chunkAt(was.x, was.y) === chunkAt(head.x, head.y)) return
+      this.trainGrid.remove(was.x, was.y, t.id)
+    }
+    this.#heads.set(t.id, head)
+    this.trainGrid.add(head.x, head.y, t.id)
   }
 
   removeTrain(t: Train): void {
     this.trains.delete(t.id)
+    const was = this.#heads.get(t.id)
+    if (was) this.trainGrid.remove(was.x, was.y, t.id)
+    this.#heads.delete(t.id)
     this.#forget('pociag', t.id)
   }
 
@@ -1029,8 +1066,7 @@ export class World implements TileView, LandView, PasyView {
 
   /** Mosty, które choć jednym polem leżą w kawałku */
   bridgesIn(key: number): Bridge[] {
-    if (!this.bridges.size) return []
-    return [...this.bridges.values()].filter(b => bridgeTiles(b).some(q => chunkAt(q.x, q.y) === key))
+    return [...this.bridgeGrid.in(key)].map(id => this.bridges.get(id)!)
   }
 
   /** Działki w kawałku razem z ich miastami */

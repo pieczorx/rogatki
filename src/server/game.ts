@@ -72,7 +72,7 @@ import {awardTitles, stepGears} from './do/fun.ts'
 import {advanceOrders, stepOrders} from './do/orders.ts'
 import {lineOf, pairUp, showLine, shownLine, stepLines} from './do/pierwsza.ts'
 import {checkFinish, stepRaces} from './do/race.ts'
-import {raw} from './raw.ts'
+import {raw, rawLayer} from './raw.ts'
 import {stepAutos, steerAuto} from './sim/auta.ts'
 import {honk, stepCrossings} from './sim/crossings.ts'
 import {eventNow, stepEvents} from './sim/events.ts'
@@ -130,6 +130,8 @@ export interface Session {
   /** Kawałki, które klient ma u siebie */
   chunks: Set<number>
   center: number
+  /** Kawałek, na którym stoi teraz */
+  here: number
   explored: Set<number>
   /** Zapas drogi na chodzenie: rośnie z czasem, więc opóźnione paczki nie wyglądają jak oszustwo */
   stride: number
@@ -163,7 +165,7 @@ export type Claims = Partial<Record<keyof Profile, unknown>>
 export class Game {
   readonly world: World
   readonly network: Network
-  readonly track = new Occupancy()
+  readonly track: Occupancy
   readonly out: Outbox
   readonly sessions = new Map<number, Session>()
   /** Kawałek -> ilu graczy go ogląda */
@@ -195,9 +197,14 @@ export class Game {
   readonly #walked = new Set<Player>()
   readonly #me = new Map<number, Partial<Me>>()
   readonly #writers = new Map<number, WireWriter>()
+  /** Gracze według kawałka, na którym stoją */
+  readonly #around = new Map<number, Set<Session>>()
+  /** Opisy kawałków z jednej chwili: w tłumie kilka osób naraz wchodzi w to samo miejsce */
+  #still: Map<number, ChunkInfo> | null = null
 
   constructor(world: World, out: Outbox, clock: () => number = Date.now, random: () => number = Math.random) {
     this.world = world
+    this.track = new Occupancy(world.znaki)
     this.out = out
     this.clock = clock
     this.random = random
@@ -271,6 +278,7 @@ export class Game {
       since: this.time,
       chunks: new Set(),
       center: -1,
+      here: -1,
       explored: new Set(player.explored),
       stride: 3,
       strideAt: this.time,
@@ -286,6 +294,7 @@ export class Game {
       stowed: null
     }
     this.sessions.set(player.id, session)
+    this.#place(session)
     this.world.touch('gracz', player)
     return player
   }
@@ -330,6 +339,7 @@ export class Game {
     player.seen = this.time
     this.world.touch('gracz', player)
     for (const key of session.chunks) this.#unwatch(key)
+    this.#around.get(session.here)?.delete(session)
     this.sessions.delete(id)
     this.#me.delete(id)
     this.out.chunk(chunkAt(player.x, player.y), 'bez-gracza', id)
@@ -396,6 +406,7 @@ export class Game {
     const s = this.sessions.get(p.id)
     if (s) {
       s.stride = 3
+      this.#place(s)
       if (s.center !== chunkAt(x, y)) this.#look(s)
     }
     this.tell(p, {x, y})
@@ -439,6 +450,7 @@ export class Game {
     s.run = run
     p.x = x
     p.y = y
+    this.#place(s)
     this.#walked.add(p)
     const cast = this.casts.get(id)
     if (cast && Math.hypot(x - cast.x, y - cast.y) > 0.7) cutLine(this, p, 'Wędka zwinięta')
@@ -458,7 +470,20 @@ export class Game {
     p.x = x
     p.y = y
     const s = this.sessions.get(p.id)
-    if (s && s.center !== chunkAt(x, y)) this.#look(s)
+    if (!s) return
+    this.#place(s)
+    if (s.center !== s.here) this.#look(s)
+  }
+
+  /** Spis graczy na kawałkach */
+  #place(s: Session): void {
+    const here = chunkAt(s.player.x, s.player.y)
+    if (here === s.here) return
+    this.#around.get(s.here)?.delete(s)
+    s.here = here
+    const all = this.#around.get(here)
+    if (all) all.add(s)
+    else this.#around.set(here, new Set([s]))
   }
 
   #look(s: Session): void {
@@ -646,6 +671,7 @@ export class Game {
     const s = this.sessions.get(p.id)
     if (s) {
       s.stride = 3
+      this.#place(s)
       this.#look(s)
     }
     this.tell(p, {riding: null, x: p.x, y: p.y})
@@ -805,6 +831,7 @@ export class Game {
 
   #moves(): void {
     const sent = new Map<number, number>()
+    this.#still = new Map()
     for (const p of this.#walked) {
       const s = this.sessions.get(p.id)
       if (!s) {
@@ -826,6 +853,7 @@ export class Game {
         this.#look(s)
       }
     }
+    this.#still = null
 
     for (const t of this.motionChanged) {
       const {x, y} = headTile(t.motion)
@@ -853,6 +881,10 @@ export class Game {
   }
 
   readonly #riders = new Map<number, Set<Player>>()
+
+  hasRiders(t: Train): boolean {
+    return this.#riders.has(t.id)
+  }
 
   riders(t: Train): Player[] {
     return [...(this.#riders.get(t.id) ?? [])]
@@ -1055,29 +1087,36 @@ export class Game {
   }
 
   chunkInfo(key: number): ChunkInfo {
+    const known = this.#still?.get(key)
+    if (known) return known
+    const info = this.#describe(key)
+    this.#still?.set(key, info)
+    return info
+  }
+
+  #describe(key: number): ChunkInfo {
     const {x: cx, y: cy} = chunkOf(key)
     const w = this.world
     const c = w.chunk(cx, cy)
     const here = (x: number, y: number): boolean => chunkAt(x, y) === key
     const trains: TrainInfo[] = []
-    for (const t of w.trains.values()) {
-      const head = headTile(t.motion)
-      if (!here(head.x, head.y)) continue
+    for (const id of [...w.trainGrid.in(key)].sort((a, b) => a - b)) {
+      const t = w.trains.get(id)!
       trains.push(this.trainInfo(t))
       // Opis mówi, co to za pociąg, a gdzie jest, powie najbliższa paczka ruchu
       this.motionChanged.add(t)
     }
     const players: PlayerInfo[] = []
-    for (const s of this.sessions.values()) if (here(s.player.x, s.player.y)) players.push(this.playerInfo(s.player))
+    for (const s of this.#around.get(key) ?? []) players.push(this.playerInfo(s.player))
     return {
       cx,
       cy,
-      rail: raw(c.rail),
-      tram: raw(c.tram),
-      road: raw(c.road),
-      wire: raw(c.wire),
-      surface: raw(c.surface),
-      pasy: c.pasy && raw(new Uint8Array(c.pasy.buffer, c.pasy.byteOffset, c.pasy.byteLength)),
+      rail: rawLayer(c.rail),
+      tram: rawLayer(c.tram),
+      road: rawLayer(c.road),
+      wire: rawLayer(c.wire),
+      surface: rawLayer(c.surface),
+      pasy: rawLayer(c.pasy),
       plots: w.plotsIn(key),
       parcels: w.parcelsIn(key).map(plot => parcelInfo(this, plot)),
       bridges: w.bridgesIn(key).map(bridgeInfo),
