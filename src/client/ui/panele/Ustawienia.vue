@@ -99,6 +99,14 @@ const jak = ref<keyof typeof STEROWANIE>(document.documentElement.dataset.wejsci
     </section>
 
     <section class="sekcja">
+      <h3>Krew</h3>
+      <div class="wybor" role="group" aria-label="Krew">
+        <button type="button" :aria-pressed="profile.blood" @click="profile.blood = true">Niech leci</button>
+        <button type="button" :aria-pressed="!profile.blood" @click="profile.blood = false">Konfetti i pierze</button>
+      </div>
+    </section>
+
+    <section class="sekcja">
       <h3>Sterowanie</h3>
       <div class="wybor" role="group" aria-label="Czym sterujesz">
         <button type="button" :aria-pressed="jak === 'klawiatura'" @click="jak = 'klawiatura'">Klawiatura</button>

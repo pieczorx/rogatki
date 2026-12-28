@@ -1,4 +1,5 @@
 import type {PageId, StampId} from './album.ts'
+import type {Buffs} from './catalog/rzeczy.ts'
 import type {Goods} from './catalog/types.ts'
 import type {Activity, GearId, GestureId, Look} from './characters.ts'
 import type {WorldEvent} from './events.ts'
@@ -38,6 +39,8 @@ export interface PlayerInfo {
   activity?: Activity | null
   /** Tytuł pod imieniem */
   title?: TitleId | null
+  /** Rzecz ze sklepu, którą się chwali */
+  show?: string
 }
 
 export interface CarInfo {
@@ -215,6 +218,10 @@ export interface Friend {
   name: string
   look: Look
   online: boolean
+  /** Gdzie teraz jest; tylko znajomi w grze */
+  at?: {x: number; y: number}
+  /** Pamiątki i luksusy, które ma */
+  shelf?: string[]
 }
 
 export interface Sms {
@@ -223,6 +230,8 @@ export interface Sms {
   mine: boolean
   text: string
   at: number
+  /** Jeszcze nieprzeczytana */
+  fresh?: boolean
 }
 
 export interface Delivery {
@@ -234,6 +243,9 @@ export interface Delivery {
   toName: string
   arrives: number
   state: 'pakowanie' | 'w-drodze' | 'czeka'
+  /** Gdzie leży, gdy już czeka */
+  x: number
+  y: number
 }
 
 export interface PhoneState {
@@ -243,7 +255,10 @@ export interface PhoneState {
   sms: Sms[]
   deliveries: Delivery[]
   /** Sklepy, w których gracz już był: tylko z nich da się zamówić */
-  shops: {id: number; name: string; type: string; far: number}[]
+  shops: {id: number; name: string; type: string; far: number; x: number; y: number}[]
+  /** Własne budynki, pod które można zamawiać; najbliższe na początku */
+  homes: {id: number; name: string; x: number; y: number}[]
+  blocked: Friend[]
 }
 
 export interface ShopDetails {
@@ -351,6 +366,10 @@ export interface Me {
   income: number
   /** Tory tylko dla własnych pociągów */
   closed: boolean
+  /** Rzecz ze sklepu, którą się chwali */
+  show: string | null
+  /** Co jeszcze działa po jedzeniu i do kiedy */
+  buffs: Buffs
 }
 
 export interface TrainSummary {
@@ -428,8 +447,10 @@ export type Action =
   | {t: 'laweta'; auto: number}
   | {t: 'ukradnij'; auto: number}
   | {t: 'auta'}
-  // Telefon
-  | {t: 'telefon'}
+  // Telefon; `read` to znajomy, którego wiadomości właśnie widać
+  | {t: 'telefon'; read?: number}
+  | {t: 'gdzie-znajomi'}
+  | {t: 'zablokuj'; player: number; on: boolean}
   | {t: 'zapros'; player: number}
   | {t: 'przyjmij'; player: number; ok: boolean}
   | {t: 'usun-znajomego'; player: number}
@@ -480,6 +501,9 @@ export type ActionResult =
       building?: BuildingDetails
       shop?: ShopDetails
       phone?: PhoneState
+      friends?: Friend[]
+      /** Ile wpadło ze sprzedaży */
+      money?: number
       autos?: AutoInfo[]
     }
   | {ok: false; error: string}
@@ -525,13 +549,16 @@ export type Effect =
   | {t: 'prezent'; player: number; to: number; what: FindId | 'pieniadze'}
   /** Ktoś skończył zlecenie, stronę albumu albo wygrał wyścig */
   | {t: 'brawo'; player: number; text: string}
-  /** Ktoś wpadł pod pociąg albo auto. `angle` i `v` to pęd, z jakim lecą kawałki. */
-  | {t: 'rozjechany'; x: number; y: number; angle: number; v: number; player: number; look: Look}
+  /** Ktoś wpadł pod pociąg albo auto. `angle` i `v` to pęd, z jakim lecą kawałki, `bill` rachunek, a `dropped` zgubione towary. */
+  | {t: 'rozjechany'; x: number; y: number; angle: number; v: number; player: number; look: Look; bill: number; dropped: number}
   /** Dwa pociągi spotkały się na jednym torze */
   | {t: 'czolowka'; x: number; y: number; angle: number; v: number; trains: [number, number]}
   | {t: 'chlup'; x: number; y: number}
   | {t: 'mandat'; player: number; x: number; y: number; amount: number; crime: Crime; escaped: boolean}
+  /** Kurier zostawił paczkę; `to` to gracz, na którego czeka */
   | {t: 'kurier'; x: number; y: number; to: number}
+  /** Ktoś użył rzeczy ze sklepu, a widzą to wszyscy obok */
+  | {t: 'uzyto'; player: number; item: string; x: number; y: number}
 export interface Toast {
   text: string
   tone: 'info' | 'dobrze' | 'zle'

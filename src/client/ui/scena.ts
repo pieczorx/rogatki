@@ -6,7 +6,7 @@ import {clamp} from '../../shared/geo.ts'
 import {hash, noise2} from '../../shared/random.ts'
 import {randomLook} from '../profile.ts'
 import {Batch} from '../render/batch.ts'
-import {Actor, type Doing} from '../render/chars/actor.ts'
+import {Actor, BODY, type Doing} from '../render/chars/actor.ts'
 import {Cast} from '../render/chars/cast.ts'
 import type {Trick} from '../render/chars/moves.ts'
 import {Shape, WORLD} from '../render/kit.ts'
@@ -42,7 +42,7 @@ const NEAR = 11
 /** Dotąd dobiega postać po „Graj” */
 const FAR = TRACK - 2.6
 /** Tyle świata mieści się w kadrze na wysokość: postać z najwyższą czapką i trochę powietrza */
-const TALL = 0.95
+const TALL = 0.95 * BODY
 
 type Consist = readonly string[]
 const TRAINS: readonly Consist[] = [
@@ -139,7 +139,7 @@ export class Scena {
   readonly #lights: Mesh[] = []
   readonly #clouds: {mesh: Object3D; speed: number}[] = []
   readonly #trains = new Map<string, Group>()
-  readonly #crew = [0, 1].map(i => ({actor: new Actor(randomLook(), 50 + i), doing: {x: 0, y: 0, z: 0, speed: 0} as Doing}))
+  readonly #crew = [0, 1].map(i => ({actor: new Actor(randomLook(true), 50 + i), doing: {x: 0, y: 0, z: 0, speed: 0} as Doing}))
   #run = 0
   #pokes = 0
   #train: {group: Group; long: number; speed: number; cars: Consist} | null = null
@@ -320,7 +320,7 @@ export class Scena {
     s.shift.x += (1 - (x + width / 2) / (w / 2) - s.shift.x) * k
     s.shift.y += (1 - (y + height / 2) / (h / 2) - s.shift.y) * k
     const tall = min(height, width * 1.35)
-    s.distance = clamp((TALL * h) / (2 * tan((s.camera.fov * PI) / 360) * tall), 1.5, 9)
+    s.distance = clamp((TALL * h) / (2 * tan((s.camera.fov * PI) / 360) * tall), 1, 9)
     s.follow(0, TALL * 0.45, 0, true)
   }
 

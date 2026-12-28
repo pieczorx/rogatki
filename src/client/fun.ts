@@ -1,5 +1,6 @@
 import {Vector3} from 'three'
 import {ANIMAL_STAMPS, couldLive, isAnimal, PHOTO_RANGE, type PhotoScene, type StampId, STAMPS, stampsHere} from '../shared/album.ts'
+import {traitOf} from '../shared/catalog/rzeczy.ts'
 import {GEAR_PRICE, GIFT_REACH, REACH, SHOP_RANGE, SLOW, SLOW_MS, THROW_MS, THROW_RANGE} from '../shared/balance.ts'
 import {type GearId, GEARS, type GestureId} from '../shared/characters.ts'
 import {yearAt} from '../shared/climate.ts'
@@ -95,8 +96,10 @@ export class Fun {
 
   /** Mnożnik prędkości chodzenia: hulajnoga przyspiesza, pomidor w twarz zwalnia */
   get pace(): number {
-    const gear = ui.me?.gear
-    return (gear ? GEARS[gear].speed : 1) * (performance.now() < party.slowUntil ? SLOW : 1)
+    const {me} = ui
+    const gear = me?.gear
+    const fit = me ? traitOf(me.items, me.buffs, 'bieg', serverNow()) : 1
+    return (gear ? GEARS[gear].speed : 1) * (performance.now() < party.slowUntil ? SLOW : 1) * fit
   }
 
   update(f: Frame): void {
@@ -178,8 +181,8 @@ export class Fun {
       const at = this.#where(e.player)?.()
       if (!at) return
       const h = world.ground(at.x, at.y)
-      floats.add(at.x, h + 1.7, at.y, e.text, 'zarobek', {size: 1.2, life: 3, rise: 1.2})
-      puffs.burst(at.x, h + 1.3, at.y, 30, 2, CHEERS, {size: 0.12, grow: 1, vy: 4.4, fall: 6, life: 1.7})
+      floats.add(at.x, h + 1.3, at.y, e.text, 'zarobek', {size: 1.2, life: 3, rise: 1.2})
+      puffs.burst(at.x, h + 0.9, at.y, 30, 2, CHEERS, {size: 0.12, grow: 1, vy: 4.4, fall: 6, life: 1.7})
       if (e.player === me) pad.wzor('wygrana')
     }
   }
@@ -219,7 +222,7 @@ export class Fun {
     const other = this.#other(x, y, GIFT_REACH - 0.4)
     if (other)
       add(`prezent${other.info.id}`, 'prezent', `Prezent: ${other.info.name}`, () => openPanel({kind: 'prezent', player: other.info.id}))
-    const water = this.#self.moving ? null : waterNear((tx, ty) => world.kind(tx, ty), x, y)
+    const water = this.#self.moving || world.swims(x, y) ? null : waterNear((tx, ty) => world.kind(tx, ty), x, y)
     if (water) {
       const ice = frozenAt(time) && water.water !== 'morze'
       add('lowisko', 'wedka', ice ? 'Wykuj przerębel' : 'Zarzuć wędkę', () => void castRod(ice))
@@ -392,7 +395,8 @@ export class Fun {
 
   // --- Co jest w pobliżu ---
 
-  #arm = (): number => FIND_REACH * (ui.me?.gear === 'traktorek' ? 1.8 : 1)
+  #arm = (): number =>
+    FIND_REACH * (ui.me?.gear === 'traktorek' ? 1.8 : 1) * (ui.me ? traitOf(ui.me.items, ui.me.buffs, 'rece', serverNow()) : 1)
 
   #ammo(): boolean {
     const time = serverNow()

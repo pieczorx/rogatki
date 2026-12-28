@@ -5,6 +5,7 @@ import Bryla from './Bryla.vue'
 import Cel from './Cel.vue'
 import Celownik from './Celownik.vue'
 import Czat from './Czat.vue'
+import Dopalacze from './Dopalacze.vue'
 import Dymki from './Dymki.vue'
 import Ikona from './Ikona.vue'
 import Mapka from './Mapka.vue'
@@ -31,6 +32,7 @@ import Pulpit from './Pulpit.vue'
 import Skroty from './Skroty.vue'
 import Stan from './Stan.vue'
 import {uklad} from './uklad.ts'
+import Wypadek from './Wypadek.vue'
 import Zabawa from './Zabawa.vue'
 import Zadania from './Zadania.vue'
 import Zegar from './Zegar.vue'
@@ -106,6 +108,7 @@ const odswiez = (): void => location.reload()
 
     <div class="ja">
       <Stan />
+      <Dopalacze />
       <Cel />
       <Zadania />
       <!-- Cel ma na telefonie różną wysokość, więc komunikaty idą zaraz pod nim -->
@@ -125,6 +128,7 @@ const odswiez = (): void => location.reload()
     <Czat />
     <Nagrody />
     <Zabawa />
+    <Wypadek />
 
     <Pulpit v-if="ui.drive" />
     <div v-else class="rece">

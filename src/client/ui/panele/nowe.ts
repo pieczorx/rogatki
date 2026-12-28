@@ -1,4 +1,5 @@
 import type {Component} from 'vue'
+import {ui} from '../../state.ts'
 import type {Skrot} from '../skroty.ts'
 import Auta from './Auta.vue'
 import Auto from './Auto.vue'
@@ -7,6 +8,7 @@ import Drogi from './Drogi.vue'
 import Dzialka from './Dzialka.vue'
 import Kram from './Kram.vue'
 import Mosty from './Mosty.vue'
+import Plecak from './Plecak.vue'
 import Telefon from './Telefon.vue'
 
 /** Panele ziemi, sklepów, aut i telefonu, do rozpakowania w PANELE w Interfejs.vue */
@@ -17,11 +19,13 @@ export const PANELE_NOWE = {
   auto: Auto,
   auta: Auta,
   telefon: Telefon,
+  plecak: Plecak,
   drogi: Drogi,
   mosty: Mosty
 } satisfies Record<string, Component>
 
 export const skrotyNowe = (): Skrot[] => [
-  {id: 'telefon', nazwa: 'Telefon', bryla: 'czat', panel: 'telefon'},
+  {id: 'telefon', nazwa: 'Telefon', bryla: 'telefon', panel: 'telefon', licznik: () => ui.me?.unread ?? 0},
+  {id: 'plecak', nazwa: 'Plecak', bryla: 'plecak', panel: 'plecak'},
   {id: 'auta', nazwa: 'Moje auta', bryla: 'sklep', panel: 'auta'}
 ]

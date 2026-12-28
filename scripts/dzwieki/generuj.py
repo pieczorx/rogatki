@@ -260,12 +260,13 @@ def zrob(praca):
             od, najmniej, najwiecej = petla
             y = y[int(od * SR):]
             if p.get('rowno', True):
-                y = _wyrownaj(y)
+                y = _wyrownaj(y, p.get('okno', 0.9))
             if p.get('rytm'):
                 y = _wyostrz(y, p['rytm'])
             y, szew = _petla(y, najmniej, najwiecej, p.get('szew', 0.25))
-            y = master.finish(y, lufs=p['lufs'], loop=True)
             dl = len(y) / SR
+            # Filtr w finish rusza od zera i na szwie zostawiałby skok, więc bierzemy drugi obieg, już rozpędzony
+            y = master.finish(np.tile(y, (2, 1)), lufs=p['lufs'], loop=True)[len(y):]
             z = int(ZAKLADKA * SR)
             y = np.concatenate([y[-z:], y, y[:z]])
         else:

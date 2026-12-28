@@ -142,7 +142,20 @@ interface Creature {
   step: number
   head: number
   animal: Animal
+  /** Potrącone przez pociąg: skąd leci, z jakim pędem i od kiedy */
+  hit: {x: number; y: number; h: number; vx: number; vy: number; at: number} | null
 }
+
+/** Z czego składa się zwierzę, które właśnie przestało być w całości */
+const PIECES: Partial<Record<Kind, readonly FaunaPart[]>> = {
+  zajac: ['zajac'],
+  jez: ['jez'],
+  sarna: ['sarna', 'sarnaGlowa', 'sarnaNoga', 'sarnaNoga', 'sarnaNoga', 'sarnaNoga'],
+  lis: ['lis', 'lisNoga', 'lisNoga', 'lisNoga', 'lisNoga'],
+  dzik: ['dzik', 'dzikNoga', 'dzikNoga', 'dzikNoga', 'dzikNoga']
+}
+/** Po tylu sekundach z lasu wychodzi następne */
+const NEXT = 40
 
 const open = (x: number, y: number, on: readonly Terrain[]): boolean => {
   const tx = Math.floor(x)
@@ -158,6 +171,10 @@ const open = (x: number, y: number, on: readonly Terrain[]): boolean => {
   )
 }
 const WATERS: readonly Terrain[] = [RIVER, LAKE, Terrain.OCEAN]
+
+/** Przez tory zwierzę przebiega, ale nigdy na nich nie staje */
+const across = (x: number, y: number, on: readonly Terrain[]): boolean =>
+  open(x, y, on) || (world.rail(Math.floor(x), Math.floor(y)) !== 0 && !world.blocked(Math.floor(x), Math.floor(y)))
 
 const turnTo = (from: number, to: number, by: number): number => {
   const gap = ((to - from + Math.PI * 3) % (Math.PI * 2)) - Math.PI
@@ -248,6 +265,11 @@ export class Wildlife {
   readonly #seen: Animal[] = []
   /** Kogo się boją: x, y, promień */
   readonly #threats: [number, number, number][] = []
+  /** Czoła jadących pociągów */
+  readonly #fronts: {x: number; y: number; angle: number; v: number; id: number}[] = []
+  /** Pociąg trafił zwierzę; `gore` mówi, czy leci w kawałkach, czy w całości */
+  hit: (x: number, y: number, angle: number, v: number, train: number) => void = () => {}
+  gore = true
 
   constructor(scene: Scene) {
     this.#cast = new Cast(scene)
@@ -320,7 +342,8 @@ export class Wildlife {
           pace: 0,
           step: 0,
           head: 0,
-          animal: {kind: species.kind, x, y}
+          animal: {kind: species.kind, x, y},
+          hit: null
         })
       }
     }
@@ -343,7 +366,7 @@ export class Wildlife {
       c.tx = c.x + Math.cos(a) * r
       c.ty = c.y + Math.sin(a) * r
       c.out = true
-      for (let i = 1; i <= 8 && c.out; i++) c.out = open(c.x + ((c.tx - c.x) * i) / 8, c.y + ((c.ty - c.y) * i) / 8, on)
+      for (let i = 1; i <= 8 && c.out; i++) c.out = (i < 8 ? across : open)(c.x + ((c.tx - c.x) * i) / 8, c.y + ((c.ty - c.y) * i) / 8, on)
     }
     if (!c.out) return Object.assign(now, {x: c.x, y: c.y, going: false})
     const u = t - slot * half * 2
@@ -374,7 +397,7 @@ export class Wildlife {
       const way = Math.atan2(ay, ax)
       for (const bend of [0, 0.7, -0.7, 1.5, -1.5]) {
         const [nx, ny] = [x + Math.cos(way + bend) * stride, y + Math.sin(way + bend) * stride]
-        if (!open(nx + Math.cos(way + bend) * 0.25, ny + Math.sin(way + bend) * 0.25, on)) continue
+        if (!across(nx + Math.cos(way + bend) * 0.25, ny + Math.sin(way + bend) * 0.25, on)) continue
         c.fx = nx - s.x
         c.fy = ny - s.y
         break
@@ -402,6 +425,33 @@ export class Wildlife {
     if (d / dt > 0.04) c.yaw = turnTo(c.yaw, Math.atan2(-dy, dx), dt * 7)
   }
 
+  /** Lot po uderzeniu liczony z zegara: każdy kawałek po swoim łuku, a potem leży, aż zniknie */
+  #scatter(c: Creature, f: Frame): void {
+    const {x, y, h, vx, vy, at} = c.hit!
+    const t = (f.time - at) / 1000
+    if (t > NEXT || t < 0) c.hit = null
+    if (t > 9 || t < 0) return
+    const parts = PIECES[c.species.kind]!
+    for (const [i, part] of (this.gore ? parts : parts.slice(0, 1)).entries()) {
+      const up = 2 + chance(c.seed, i, 21) * 1.8
+      const air = Math.min(t, up / 3)
+      const [far, side] = [0.5 + chance(c.seed, i, 22) * 0.7, (chance(c.seed, i, 23) - 0.5) * 0.7]
+      const [px, py] = [x + (vx * far - vy * side) * air, y + (vy * far + vx * side) * air]
+      const turn = air * (6 + i * 2)
+      this.#cast
+        .at(
+          px,
+          Math.max(h, world.ground(px, py)) + 0.03 + up * air - 3 * air * air,
+          py,
+          c.yaw + turn * 0.3,
+          c.scale * Math.min(1, (9 - t) * 2),
+          turn,
+          t > up / 3 ? 1.5 : turn * 0.6
+        )
+        .part(part)
+    }
+  }
+
   #land(c: Creature, f: Frame): void {
     const {kind, shy} = c.species
     const cast = this.#cast
@@ -409,10 +459,22 @@ export class Wildlife {
     const asleep =
       kind === 'jez' ? env.night.value < 0.35 || f.stage.year.snow > 0.3 : kind === 'zajac' ? false : f.stage.weather.storm > 0.6
     if (asleep) return
+    if (c.hit) {
+      this.#scatter(c, f)
+      return
+    }
     const s = this.#stroll(c, f.time)
     if (shy) this.#flee(c, s, f.dt)
     const [x, y] = [s.x + c.fx, s.y + c.fy]
     this.#move(c, x, y, f.dt)
+    const train = this.#fronts.find(t => Math.hypot(t.x - x, t.y - y) < 0.34)
+    if (train) {
+      const force = 1 + Math.min(train.v, 12) * 0.32
+      c.hit = {x, y, h: world.ground(x, y), vx: Math.cos(train.angle) * force, vy: Math.sin(train.angle) * force, at: f.time}
+      c.fx = c.fy = 0
+      this.hit(x, y, train.angle, train.v, train.id)
+      return
+    }
     this.#show(c.animal, x, y)
     const run = clamp(c.pace / 2, 0, 1)
     const swing = Math.min(0.75, c.pace * 0.55) * (c.pace > 0.05 ? 1 : 0)
@@ -673,13 +735,14 @@ export class Wildlife {
     this.#cast.begin()
     this.#drift.update(f)
     const inside = stage.inside > 0.5
-    this.#threats.length = 0
+    this.#threats.length = this.#fronts.length = 0
     for (const p of world.players.values()) if (p.info.riding === null) this.#threats.push([p.x, p.y, p.run ? 1 : 0])
     if (inside && !world.players.size) this.#threats.push([f.x, f.y, 0])
     for (const t of world.moving.values()) {
       if (t.motion.v < 0.1) continue
       const p = poseAt(t.motion, t.lag)
       this.#threats.push([p.x, p.y, 0.8])
+      if (t.motion.v > 1.5) this.#fronts.push({x: p.x, y: p.y, angle: p.angle, v: t.motion.v, id: t.id})
     }
     const reach = inside ? 34 : Math.min(44, 12 + stage.distance * 0.85)
     // Z wysoka mały zwierzak ma dwa piksele

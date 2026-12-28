@@ -32,12 +32,16 @@ export const frozenAt = everySecond(time => yearAt(time).ice >= ICE_HOLDS)
 /** Śnieg leży na tyle gruby, że da się z niego lepić i po nim zjeżdżać */
 export const snowyAt = everySecond(time => yearAt(time).snow > 0.45)
 
-/** Czy na polu da się stanąć. Jedna reguła dla serwera (`canStand`) i klienta (`walkable`). */
+/** Czy na polu da się stanąć suchą nogą. Jedna reguła dla serwera (`canStand`) i klienta (`walkable`). */
 export function standable(kind: Terrain, track: number, road: number, frozen: boolean): boolean {
   if (isWater(kind)) return (track | road) !== 0 || (frozen && (kind === Terrain.LAKE || kind === Terrain.RIVER))
   // W górę wchodzi się tylko tunelem
   return !isRock(kind) || track !== 0
 }
+
+/** Woda bez toru, drogi, mostu i lodu: tu się płynie. Serwer ma `canSwim`, a klient `swims`. */
+export const swimmable = (kind: Terrain, track: number, road: number, frozen: boolean): boolean =>
+  isWater(kind) && !standable(kind, track, road, frozen)
 
 // --- Tory ---
 

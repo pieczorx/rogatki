@@ -1,13 +1,77 @@
 import {autoType} from '../../../shared/catalog/auta.ts'
-import {AUTO_LONG} from '../../../shared/skala.ts'
 import {Shape} from '../kit.ts'
+import {kolo} from './kolo.ts'
+import {type Auto, type Detal, type Projekt, zbuduj, zgas} from './nadwozie.ts'
+import {PRAD} from './prad.ts'
+import {SPORTOWE} from './sportowe.ts'
+import {SWOJSKIE} from './swojskie.ts'
+import {TERENOWE} from './terenowe.ts'
+import {ULICZNE, UZYTKOWE} from './uzytkowe.ts'
+import {ZAGRANICZNE} from './zagraniczne.ts'
 
-/** Model auta: przód w +X, koła na y = 0, środek w (0, 0). Po `id` widać, co to za auto. */
-export function autoModel(id: string, color: string): Shape {
-  const type = autoType(id)
-  const s = new Shape()
-  const long = type.body === 'van' ? AUTO_LONG * 1.15 : AUTO_LONG
-  s.box(0, 0.05, 0, long, 0.1, 0.24, color)
-  s.box(-0.02, 0.15, 0, long * 0.55, 0.09, 0.21, color)
+/** Klucz to id z katalogu */
+export const PROJEKTY: Readonly<Record<string, Projekt>> = {
+  ...SWOJSKIE,
+  ...ZAGRANICZNE,
+  ...TERENOWE,
+  ...SPORTOWE,
+  ...PRAD,
+  ...UZYTKOWE,
+  ...ULICZNE
+}
+
+const made = new Map<string, Auto>()
+function auto(id: string, color: string, detal: Detal, kola = true): Auto {
+  const key = `${id}|${color}|${detal}|${kola}`
+  let a = made.get(key)
+  if (!a) {
+    const p = PROJEKTY[id]
+    if (!p) throw new Error(`Auto bez modelu: ${autoType(id).name}`)
+    made.set(key, (a = zbuduj(p, color, detal, kola)))
+  }
+  return a
+}
+
+/**
+ * Model auta: przód w +X, koła na y = 0, środek w (0, 0). Wynik jest wspólny dla wszystkich aut tego koloru.
+ * Bez `kola` zostaje samo nadwozie, a koła z `wheelModel` rysuje się osobno w miejscach z `wheelSpots`, żeby się kręciły.
+ */
+export const autoModel = (id: string, color: string, kola = true): Shape => auto(id, color, 0, kola).s
+/** To samo auto do ruchu ulicznego: bez klamek i szczelin */
+export const autoModelMid = (id: string, color: string): Shape => auto(id, color, 1).s
+/** Z daleka: sama sylwetka, szyby i światła */
+export const autoModelFar = (id: string, color: string): Shape => auto(id, color, 2).s
+
+const dark = new WeakMap<Shape, Shape>()
+/** Każdy z powyższych modeli po zgaszeniu świateł, czyli zaparkowany */
+export function autoOff(lit: Shape): Shape {
+  let s = dark.get(lit)
+  if (!s) dark.set(lit, (s = zgas(lit)))
   return s
 }
+
+export interface WheelSpot {
+  x: number
+  y: number
+  z: number
+  r: number
+  wide: number
+}
+const plain = (id: string): Auto => auto(id, autoType(id).colors[0]!, 2)
+/** Środki lic kół; z > 0 to prawa strona */
+export const wheelSpots = (id: string): readonly WheelSpot[] => plain(id).spots()
+
+const wheels = new Map<string, Shape>()
+/** Jedno koło o osi Z, licem w +Z; na lewą stronę obraca się je o 180° wokół pionu */
+export function wheelModel(id: string): Shape {
+  let s = wheels.get(id)
+  if (!s) {
+    const {r, k, spots} = {r: plain(id).r, k: PROJEKTY[id]!.k, spots: wheelSpots(id)}
+    wheels.set(id, (s = new Shape()))
+    kolo(s, r, spots[0]!.wide, k.felga, 0)
+  }
+  return s
+}
+
+/** Gdzie jest głowa kierowcy */
+export const seatSpot = (id: string): readonly [number, number, number] => plain(id).glowa()

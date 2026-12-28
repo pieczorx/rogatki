@@ -1,4 +1,4 @@
-import {fare} from '../../shared/balance.ts'
+import {fare, RUN_SPEED} from '../../shared/balance.ts'
 import {DAY_MS, yearAt} from '../../shared/climate.ts'
 import type {FindGroup} from '../../shared/finds.ts'
 import {waterOf} from '../../shared/fish.ts'
@@ -130,7 +130,7 @@ export function ordersAt(g: Game, p: Player, s: Station): Order[] {
         need: 1,
         reward: (60 + far * 2.2) * more,
         // Pieszo zdąży tylko ten, kto biegnie
-        time: Math.max(1.5, far / 5 / 60) * 1.6 * MINUTE,
+        time: Math.max(1.5, far / (RUN_SPEED * 0.7) / 60) * 1.6 * MINUTE,
         place: {x: town.x, y: town.y, name: town.name}
       })
     }

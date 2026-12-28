@@ -149,6 +149,22 @@ export function sculpt(look: Look): Rig {
   return rig
 }
 
+const lenses = new Map<string, Model>()
+/** Same okulary z tej postaci, gdy muszą polecieć osobno */
+export function glassesOf(look: Look): Model {
+  const key = `${look.animal}|${look.glasses}`
+  let made = lenses.get(key)
+  if (!made) {
+    const bare = sculpt({...look, glasses: 'brak', hat: 'brak', outfit: 'brak'})
+    const from = bare.c.facets.length
+    putGlasses(bare, look.glasses)
+    const only = new Clay()
+    only.facets.push(...bare.c.facets.slice(from))
+    lenses.set(key, (made = modelOf(only)))
+  }
+  return made
+}
+
 /** Stawy w polach i kąt, pod którym ręka mija brzuch */
 export function jointsOf({pivot, torso, shoulder, arm}: Rig): {pivot: Float32Array; rest: number} {
   // Ręka zwisa z barku, a brzuch bywa szerszy niż bark
