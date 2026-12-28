@@ -1,5 +1,5 @@
-import {pozwala, zgodaZ} from '../reklamy.ts'
-import {pilnujZgody, wczytajGoogle, wykupione, zamow, zapamietaj} from './google.ts'
+import {pozwala, zapiszZgode, zgodaZ} from '../reklamy.ts'
+import {pilnujZgody, wczytajGoogle, wykupione, zamow} from './google.ts'
 
 /** Reklamy na stronach z treścią. Ten plik wczytuje się dopiero, gdy strona ma na nie miejsce, czyli po zgodzie. */
 const miejsca = [...document.querySelectorAll<HTMLElement>('[data-ogloszenie]')]
@@ -13,7 +13,7 @@ const klucz = (): string | null => {
   }
 }
 const sprzatnij = (z: 'nie' | 'brak'): void => {
-  zapamietaj(z)
+  zapiszZgode(z)
   for (const m of miejsca) m.remove()
 }
 

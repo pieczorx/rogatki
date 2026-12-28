@@ -7,7 +7,7 @@ import {pad, type WynikHid} from '../../input/pad.ts'
 import {gameIn, rememberLang} from '../../jezyk.ts'
 import {sendProfile} from '../../net.ts'
 import {profile, secretKey, useKey} from '../../profile.ts'
-import {reklama, zmienZgode} from '../../reklamy.ts'
+import {reklama, wydawca, zmienZgode} from '../../reklamy.ts'
 import {openPanel, toast, ui} from '../../state.ts'
 import {uslugi} from '../../uslugi.ts'
 import Arkusz from '../Arkusz.vue'
@@ -151,7 +151,7 @@ const jak = ref<keyof typeof STEROWANIE>(document.documentElement.dataset.wejsci
       </div>
     </section>
 
-    <section v-if="uslugi.adsense" class="sekcja">
+    <section v-if="wydawca()" class="sekcja">
       <h3>{{ tr('Reklamy') }}</h3>
       <p v-if="reklama.zgoda === 'brak'">{{ tr('Wyłączone na zawsze. Dzięki!') }}</p>
       <div v-else class="rzad">

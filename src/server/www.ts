@@ -160,7 +160,10 @@ export function pages(
       const file = await readFile(join(root, at.file), 'utf8')
       const marks = marksIn(file)
       const names = marks.filter(name => name !== 'pasek' && !WSTAWKI_REKLAM.has(name))
-      const open = wydawca !== null && pozwala(zgoda) && (marks.includes('reklamy-gra') || (marks.includes('reklama') && !!wydawca.strona))
+      const open =
+        wydawca !== null &&
+        pozwala(zgoda) &&
+        ((marks.includes('reklamy-gra') && wydawca.gra) || (marks.includes('reklama') && !!wydawca.strona))
       // Klucze dostaje sam szablon, zanim wejdzie do niego cokolwiek z zewnątrz, na przykład imię z rankingu
       const html = open ? zKluczami(file) : file
       const ads = wstawkiReklam(at.lang, zgoda, wydawca, addressOf('cookies', at.lang), marks.includes('reklama'))

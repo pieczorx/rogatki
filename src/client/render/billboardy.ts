@@ -1,5 +1,5 @@
 import {type BufferGeometry, Mesh, type Scene} from 'three'
-import {CHUNK, countDirs, dirsOf, DX, DY, hasDir, isDiagonal, opposite} from '../../shared/geo.ts'
+import {CHUNK, countDirs, dirsOf, DX, DY, hasDir, isDiagonal, opposite, type Point} from '../../shared/geo.ts'
 import {hash} from '../../shared/random.ts'
 import {isBuildable, Terrain} from '../../shared/worldgen.ts'
 import {type ClientChunk, world} from '../world.ts'
@@ -11,6 +11,8 @@ interface Stoi {
   mesh: Mesh
   x: number
   y: number
+  /** Dwa pola, nad którymi wisi plansza */
+  pola: readonly Point[]
 }
 
 /** Bliżej siebie dwa billboardy wyglądałyby jak wojna o klienta */
@@ -24,10 +26,15 @@ const siatka = (id: string): BufferGeometry => {
 
 const PRZY_TORACH = BILLBOARD_IDS.filter(id => BILLBOARDY[id]!.kolej)
 
-/** Czy na poboczu zmieści się noga billboardu */
-function wolne(x: number, y: number): boolean {
+/** Czy nad tym polem może wisieć plansza */
+function wolne({x, y}: Point): boolean {
   const kind = world.kind(x, y)
   return isBuildable(kind) && kind !== Terrain.FOREST && !world.road(x, y) && !world.rail(x, y) && !world.tram(x, y) && !world.blocked(x, y)
+}
+/** Latarnie, ławki i banery graczy stoją w dowolnym miejscu pola, więc patrzymy na odległość */
+function czysto(x: number, y: number): boolean {
+  for (const o of world.ozdoby.values()) if (Math.hypot(o.x - x, o.y - y) < 1.2) return false
+  return true
 }
 
 /** Najwyżej jeden na kawałek świata, przy prostej drodze, najchętniej tuż przed przejazdem. Serwer nic o nich nie wie. */
@@ -46,10 +53,11 @@ export class Billboardy {
     })
     // Kto coś buduje, ten ma pierwszeństwo: billboard schodzi mu z drogi
     const zmiana = (): void => {
-      for (const [key, b] of this.#stoja) if (!this.#mozeStac(b.x, b.y)) this.#sprawdz.add(key)
+      for (const [key, b] of this.#stoja) if (!b.pola.every(wolne) || !czysto(b.x, b.y)) this.#sprawdz.add(key)
     }
     world.on('tiles', zmiana)
     world.on('building', zmiana)
+    world.on('ozdoba', zmiana)
   }
 
   #zdejmij(key: number): void {
@@ -58,10 +66,6 @@ export class Billboardy {
     this.#scene.remove(b.mesh)
     lamps.drop(`billboard${key}`)
     this.#stoja.delete(key)
-  }
-
-  #mozeStac(x: number, y: number): boolean {
-    return wolne(Math.floor(x), Math.floor(y))
   }
 
   /** Raz na klatkę najwyżej jeden kawałek, bo przegląda się w nim każdą drogę */
@@ -75,7 +79,7 @@ export class Billboardy {
   }
 
   #postaw(c: ClientChunk): void {
-    let best: {x: number; y: number; d: number; tor: boolean} | null = null
+    let best: {x: number; y: number; d: number; tor: boolean; pola: Point[]} | null = null
     let najmniej = Infinity
     for (let y = c.cy * CHUNK; y < (c.cy + 1) * CHUNK; y++)
       for (let x = c.cx * CHUNK; x < (c.cx + 1) * CHUNK; x++) {
@@ -85,16 +89,18 @@ export class Billboardy {
         if (isDiagonal(d) || !hasDir(mask, opposite(d))) continue
         // Po prawej stronie jadącego w kierunku d, licem do niego
         const [px, py] = [-DY[d], DX[d]]
-        if (!wolne(x + px, y + py) || !wolne(x + px * 2, y + py * 2)) continue
+        const pola = [1, 2].map(k => ({x: x + px * k, y: y + py * k}))
+        if (!pola.every(wolne)) continue
         let tor = false
         for (let k = 2; k <= 5; k++) tor ||= world.rail(x + DX[d] * k, y + DY[d] * k) !== 0
         const cena = (hash(x, y, 17) % 1000) + (tor ? 0 : 1000)
-        if (cena >= najmniej) continue
+        const [bx, by] = [x + 0.5 + px * 1.45, y + 0.5 + py * 1.45]
+        if (cena >= najmniej || !czysto(bx, by)) continue
         najmniej = cena
-        best = {x: x + 0.5 + px * 1.45, y: y + 0.5 + py * 1.45, d, tor}
+        best = {x: bx, y: by, d, tor, pola}
       }
     if (!best) return
-    const {x, y, d, tor} = best
+    const {x, y, d, tor, pola} = best
     for (const b of this.#stoja.values()) if (Math.hypot(b.x - x, b.y - y) < OSOBNO) return
     const los = hash(Math.floor(x), Math.floor(y), 29)
     const lista = tor && los % 3 ? PRZY_TORACH : BILLBOARD_IDS
@@ -104,7 +110,7 @@ export class Billboardy {
     mesh.position.set(x, world.ground(x, y), y)
     mesh.rotation.y = turn
     this.#scene.add(mesh)
-    this.#stoja.set(c.key, {mesh, x, y})
+    this.#stoja.set(c.key, {mesh, x, y, pola})
     const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
     lamps.put(
       `billboard${c.key}`,

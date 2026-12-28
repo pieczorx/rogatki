@@ -148,7 +148,7 @@ describe('serwer', () => {
 })
 
 describe('zgoda i strony', () => {
-  const WYDAWCA: Wydawca = {client: 'ca-pub-1234567890123456', strona: '7777777777', proba: false}
+  const WYDAWCA: Wydawca = {client: 'ca-pub-1234567890123456', strona: '7777777777', gra: true, proba: false}
   const TRESC = `<!DOCTYPE html><html><head><title>Wiki</title><script type="module" src="/a.js"></script></head><body><p>tory</p><!--wstaw:reklama--><footer><!--wstaw:zmien-zgode--></footer><!--wstaw:zgoda--></body></html>`
   const GRA = `<!DOCTYPE html><html><head><!--wstaw:reklamy-gra--><link rel="modulepreload" href="/b.js"><script type="module" src="/gra.js"></script></head><body></body></html>`
   const PRAWNE = `<!DOCTYPE html><html><head></head><body><h1>Regulamin</h1><footer><!--wstaw:zmien-zgode--></footer><!--wstaw:zgoda--></body></html>`

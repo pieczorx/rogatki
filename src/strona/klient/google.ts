@@ -1,4 +1,4 @@
-import {cookieZgody, type Zgoda} from '../reklamy.ts'
+import {zapiszZgode} from '../reklamy.ts'
 
 /**
  * Jedyne miejsce, które wczytuje cokolwiek od Google. Woła się je dopiero po zgodzie, a okno zgody z certyfikatem
@@ -28,7 +28,6 @@ export interface Zamowienie {
   przerwyCo?: number
 }
 
-export const zapamietaj = (z: Zgoda): void => void (document.cookie = cookieZgody(z))
 export const zapomnij = (): void => void (document.cookie = 'reklamy=; max-age=0; path=/; samesite=lax')
 
 const kolejka = (): unknown[] => {
@@ -46,7 +45,7 @@ export function pilnujZgody(ponow: boolean, gdyOdmowa: () => void): void {
     CONSENT_API_READY: () => {
       if (!ponow) return
       // Google pamięta poprzednią odpowiedź i samo drugi raz nie zapyta
-      zapamietaj('tak')
+      zapiszZgode('tak')
       window.googlefc?.showRevocationMessage?.()
     }
   })

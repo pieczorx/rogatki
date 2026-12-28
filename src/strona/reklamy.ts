@@ -23,6 +23,14 @@ export const pozwala = (z: Zgoda | null): boolean => z === 'tak' || z === 'ponow
 export const cookieZgody = (z: Zgoda): string =>
   `${COOKIE_REKLAM}=${z}; max-age=${z === 'brak' ? 31_536_000 : 15_552_000}; path=/; samesite=lax`
 
+/** Zapisuje odpowiedź w przeglądarce. Kto wycofuje zgodę, ten pozbywa się też plików, które Google zdążyło tu zostawić. */
+export function zapiszZgode(z: Zgoda): void {
+  document.cookie = cookieZgody(z)
+  if (pozwala(z)) return
+  for (const name of ['__gads', '__gpi', '__eoi', 'FCCDCF', 'FCNEC'])
+    for (const domain of ['', `; domain=${location.hostname}`]) document.cookie = `${name}=; max-age=0; path=/${domain}`
+}
+
 export interface Pytanie {
   tytul: string
   tresc: string
@@ -68,6 +76,8 @@ export interface Wydawca {
   client: string
   /** Numer jednostki na strony z treścią; bez niego strony zostają puste */
   strona: string | null
+  /** Czy jest co pokazać w samej grze: pasek obok świata albo przerwy */
+  gra: boolean
   /** Reklamy próbne, za które nikt nie płaci i w które wolno klikać */
   proba: boolean
 }
@@ -85,7 +95,7 @@ export function wstawkiReklam(
   miejsce: boolean
 ): Partial<Record<WstawkaReklam, string>> {
   // Kto zapłacił, ten nie ma już o czym decydować
-  if (!wydawca || zgoda === 'brak') return {}
+  if (!wydawca || zgoda === 'brak' || (!wydawca.strona && !wydawca.gra)) return {}
   const t = PYTANIE[lang]
   // O zgodę pytamy tylko tam, gdzie od niej coś zależy; gdzie indziej okno czeka na odnośnik w stopce
   const pyta = miejsce && wydawca.strona !== null && zgoda === null

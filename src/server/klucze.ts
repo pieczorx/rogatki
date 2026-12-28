@@ -37,5 +37,10 @@ export const ORIGIN = env('ADRES') ?? `http://localhost:${process.env.VITE_PORT 
 
 /** Z czyjego konta idą reklamy; null = nie ma ich wcale */
 export const WYDAWCA: Wydawca | null = KLUCZE.adsense
-  ? {client: KLUCZE.adsense, strona: KLUCZE.adsenseStrona, proba: KLUCZE.adsenseProba}
+  ? {
+      client: KLUCZE.adsense,
+      strona: KLUCZE.adsenseStrona,
+      gra: KLUCZE.adsenseGra !== null || KLUCZE.adsensePrzerwy,
+      proba: KLUCZE.adsenseProba
+    }
   : null

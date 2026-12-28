@@ -1,8 +1,8 @@
 import {reactive, watch} from 'vue'
 import {tr} from '../shared/i18n/tlumacz.ts'
 import {type Licznik, pora, type Przerwa, REKLAMY, WAZNA, type Zajecie, zajety, ZAPAS_CZASU} from '../shared/reklamy.ts'
-import {pilnujZgody, wczytajGoogle, wykupione, zapamietaj, zapomnij, zapytajJeszczeRaz} from '../strona/klient/google.ts'
-import {pozwala, zgodaZ} from '../strona/reklamy.ts'
+import {pilnujZgody, wczytajGoogle, wykupione, zapomnij, zapytajJeszczeRaz} from '../strona/klient/google.ts'
+import {pozwala, zapiszZgode, zgodaZ} from '../strona/reklamy.ts'
 import {audio} from './audio/audio.ts'
 import {pad} from './input/pad.ts'
 import {myRace, party} from './party.ts'
@@ -53,8 +53,10 @@ setInterval(() => {
 /** Kto gra bez konta, traci zakup razem z pamięcią przeglądarki; pyta o to każdy, kto ma co stracić */
 export const bezKonta = (): boolean => !ui.me?.konto && (uslugi.google || uslugi.facebook || uslugi.mail)
 
+/** Numer wydawcy, gdy w samej grze jest co pokazać */
+export const wydawca = (): string | null => (uslugi.adsenseGra || uslugi.adsensePrzerwy ? uslugi.adsense : null)
 /** Nowej osoby o nic nie pytamy: najpierw niech zobaczy, w co gra */
-export const pytaOZgode = (): boolean => uslugi.adsense !== null && reklama.zgoda === null && licznik.grane >= REKLAMY.nowy
+export const pytaOZgode = (): boolean => wydawca() !== null && reklama.zgoda === null && licznik.grane >= REKLAMY.nowy
 
 // --- Skrypt Google ---
 
@@ -64,7 +66,7 @@ let przerwy = false
 
 /** Od tej chwili reklam nie ma; to, co już się wczytało, zniknie z pamięci razem z tą kartą */
 function wylacz(z: 'nie' | 'brak'): void {
-  zapamietaj(z)
+  zapiszZgode(z)
   reklama.zgoda = z
   reklama.gotowe = przerwy = false
   reklama.propozycja = 0
@@ -94,7 +96,7 @@ async function zacznij(client: string): Promise<void> {
 }
 
 watch(
-  () => uslugi.adsense,
+  wydawca,
   client => {
     // Bloker, brak sieci, błąd serwera: gra się bez reklam
     if (client) zacznij(client).catch(() => undefined)
@@ -125,7 +127,7 @@ export function zmienZgode(): void {
 /** Skrypty Google wpuszcza dopiero serwer, przy wczytaniu strony, więc po zgodzie gra otwiera się od nowa */
 export function odpowiedz(tak: boolean): void {
   if (!tak) return wylacz('nie')
-  zapamietaj(reklama.zgoda === null ? 'tak' : 'ponow')
+  zapiszZgode(reklama.zgoda === null ? 'tak' : 'ponow')
   location.reload()
 }
 

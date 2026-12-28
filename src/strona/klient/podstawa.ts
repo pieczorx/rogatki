@@ -1,6 +1,6 @@
 import '../style/podstawa.css'
 import {COOKIE} from '../pasek.ts'
-import {cookieZgody, type Zgoda} from '../reklamy.ts'
+import {zapiszZgode, type Zgoda} from '../reklamy.ts'
 
 /** Wybrany język pamięta cookie, więc pasek z propozycją już nie wraca */
 const remember = (lang: string): void => {
@@ -11,7 +11,8 @@ const remember = (lang: string): void => {
 const note = document.querySelector<HTMLElement>('[data-ciastka]')
 const SEEN = 'rogatki-ciastka'
 try {
-  if (note && !localStorage.getItem(SEEN)) note.hidden = false
+  // Nic nie może leżeć na reklamie, bo kto zamyka to okno, trafiłby w nią palcem
+  if (note && !localStorage.getItem(SEEN) && !document.querySelector('[data-ogloszenie]')) note.hidden = false
 } catch {
   // Przeglądarka bez pamięci nie zapamięta też odpowiedzi, więc nie ma o co pytać
 }
@@ -29,7 +30,7 @@ if (zgoda?.hasAttribute('data-pyta')) {
   if (note) note.hidden = true
 }
 function odpowiedz(wybor: Zgoda): void {
-  document.cookie = cookieZgody(wybor)
+  zapiszZgode(wybor)
   // Nowe odwiedziny, bo to serwer decyduje, czy na stronie wolno działać skryptom Google
   location.reload()
 }

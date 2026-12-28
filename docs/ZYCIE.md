@@ -67,8 +67,11 @@ Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: prz
 
 ## Reklamy
 
-- Reklama nigdy nie przerywa tego, co gracz robi. `przerwa('szlaban')` i inne chwile z `client/reklamy.ts` zgłasza ten, kto wie, że gracz i tak czeka: zamknięty szlaban, jazda pasażera, tankowanie, wypadek, laweta. O częstości decyduje moduł reklam.
-- Skrypty Google ładują się dopiero po zgodzie, a kto wyłączył reklamy, nie ładuje ich wcale.
+- Reklama nigdy nie przerywa tego, co gracz robi. `przerwa('szlaban')` i inne chwile z `client/reklamy.ts` zgłasza ten, kto wie, że gracz i tak czeka: zamknięty szlaban, jazda pasażera, tankowanie, postój na stacji, wypadek, laweta. O częstości i o tym, kiedy nie wolno, decyduje moduł reklam, a wszystkie liczby stoją w `shared/reklamy.ts`. Kto pisze zajęcie, którego nie wolno przerwać, dopisuje je do `zajecie()`.
+- Skrypty Google ładują się dopiero po zgodzie, a kto wyłączył reklamy, nie ładuje ich wcale. Pilnuje tego serwer: bez cookie `reklamy=tak` strona dostaje CSP, które nie wpuszcza nic cudzego.
+- Pasek reklam obok świata zwęża płótno i interfejs. Szerokość ekranu gry to `100vw - var(--reklama, 0px)`, a nie `100vw`.
+- `Player.bezReklam` ustawia zakup. Przy łączeniu dwóch postaci wystarczy, że miała je jedna.
+- Billboardy przy drogach (`render/billboardy.ts`) to żarty rysowane w kodzie. Serwer o nich nie wie, a schodzą z drogi każdemu, kto coś buduje.
 
 ## Kto ma które pliki
 
@@ -89,6 +92,6 @@ Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: prz
 | `pogoda` | `shared/skutki.ts`, `sim/pogoda.ts`, `shared/wiatr.ts`, `panele/Kalendarz.vue`, `ui/Zegar.vue` |
 | `kasa` | `api/kasa.ts`, `api/banery.ts`, `zakupy.ts`, `shared/ceny.ts`, `catalog/tablice.ts`, `panele/Baner.vue`, strona `/admin` |
 | `konta` | `api/konta.ts`, `konta.ts`, `panele/Konto.vue`, zachęta do konta |
-| `reklamy` | `client/reklamy.ts`, `panele/Reklamy.vue`, zgoda na reklamy, CSP w `www.ts` |
+| `reklamy` | `shared/reklamy.ts`, `client/reklamy.ts`, `cechy/reklamy.ts`, `do/reklamy.ts`, `strona/reklamy.ts`, `strona/klient/google.ts`, `render/billboardy.ts`, `panele/Reklamy.vue`, `ui/PasekReklam.vue`, zgoda na reklamy, CSP w `www.ts` |
 
 Angielskie napisy każda część dopisuje do swojego pliku w `shared/i18n/en/`.
