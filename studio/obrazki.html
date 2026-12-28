@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Obrazki do bazy</title>
+    <style>
+      body {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(var(--bok, 200px), 1fr));
+        gap: 6px;
+        margin: 6px;
+        background: #ebe3d0;
+        font: 600 12px/1.1 sans-serif;
+      }
+      figure {
+        margin: 0;
+        background: #fbf6ea;
+        text-align: center;
+      }
+      img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <script type="module" src="./obrazki.ts"></script>
+  </body>
+</html>

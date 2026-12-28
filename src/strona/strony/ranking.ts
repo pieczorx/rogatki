@@ -1,14 +1,17 @@
+import Ranking from '../Ranking.vue'
+import {RANKING} from '../tresc/ranking.ts'
 import type {Page} from '../typy.ts'
-import Zaslepka from '../Zaslepka.vue'
 
 /** Najlepsi gracze */
 export const ranking = (): Page[] => [
   {
     id: 'ranking',
     path: {en: '/ranking', pl: '/ranking'},
-    title: {en: 'Top players', pl: 'Najlepsi gracze'},
-    description: {en: 'Top players', pl: 'Najlepsi gracze'},
+    title: RANKING.title,
+    name: RANKING.heading,
+    description: RANKING.description,
     assets: ['ranking'],
-    component: Zaslepka
+    component: Ranking,
+    priority: 0.6
   }
 ]
