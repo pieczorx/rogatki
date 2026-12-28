@@ -48,7 +48,7 @@ function spoken(list: string[]): {texts: Found[]; glued: Found[]} {
         const [key] = node.arguments ?? []
         if (nameOf(node) === 'msg' && key && ts.isStringLiteral(key) && !looksSpoken(key.text)) texts.push(at(node, key.text))
       }
-      if (ts.isVariableDeclaration(node) && node.name.getText() === 'DRIVERS') return
+      if (ts.isVariableDeclaration(node) && ['DRIVERS', 'PANIE', 'PANOWIE'].includes(node.name.getText())) return
       if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
         if (looksSpoken(node.text) && !NAMES.test(node.text)) texts.push(at(node, node.text))
       } else if (says && ts.isTemplateExpression(node)) glued.push(at(node, node.getText()))

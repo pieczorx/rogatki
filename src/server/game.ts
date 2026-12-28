@@ -4,8 +4,8 @@ import {EXPLORE_REWARD, levelFor, OFFLINE_MS, RUN_SPEED, SIGHT, START_MONEY, SWI
 import {affordableWear, type Buffs, perkOf, traitOf, wardrobeOfAnimal} from '../shared/catalog/rzeczy.ts'
 import {CHAT_LENGTH, cleanName, type GearId, GEARS, isHuman} from '../shared/characters.ts'
 import {cleanCountry} from '../shared/kraje.ts'
-import {bodyOf, bodyPrice, CAVE_WEAR, cleanHuman, DEFAULT_HUMAN} from '../shared/ludzie.ts'
 import {decentName} from '../shared/slownictwo.ts'
+import {bodyOf, bodyPrice, CAVE_WEAR, cleanHuman, DEFAULT_HUMAN} from '../shared/ludzie.ts'
 import type {WorldEvent} from '../shared/events.ts'
 import {CHUNK, chunkAt, chunkKey, chunkOf, clamp, DX, DY, hasDir, inChunks, inWorld, SIDES, tileKey, toChunk} from '../shared/geo.ts'
 import {bridgeType, bridgeUnder} from '../shared/catalog/mosty.ts'
@@ -43,6 +43,7 @@ import {type Cast, cutLine, stepFishing} from './do/fishing.ts'
 import {stepKompas} from './do/kompas.ts'
 import {bridgeInfo, strainBridge} from './do/mosty.ts'
 import {leaveStatek, steerStatek} from './do/statki.ts'
+import {dueOf} from './sim/bilety.ts'
 import {spawnVillage} from './do/town.ts'
 import {landOf, parcelInfo} from './do/ziemia.ts'
 import {awardTitles, stepGears} from './do/fun.ts'
@@ -54,7 +55,7 @@ import {honk, stepCrossings} from './sim/crossings.ts'
 import {eventNow, stepEvents} from './sim/events.ts'
 import {stepIndustry} from './sim/industry.ts'
 import {stepDeliveries} from './sim/kurier.ts'
-import {stepMisje} from './sim/misje.ts'
+import {licznik, niesie, stepMisje} from './sim/misje.ts'
 import {Network} from './sim/network.ts'
 import {exchange, spawnPassengers} from './sim/passengers.ts'
 import {stepSwim, swim} from './sim/plywanie.ts'
@@ -643,6 +644,7 @@ export class Game {
       this.experience(p, 15 + p.goal * 5)
     }
     awardTitles(this, p, stat)
+    licznik(this, p, stat, amount)
     this.world.touch('gracz', p)
   }
 
@@ -842,6 +844,7 @@ export class Game {
   playerInfo(p: Player): PlayerInfo {
     const {id, name, look, level, x, y, riding, title} = p
     const activity = this.casts.has(id) ? 'lowi' : null
+    const rzecz = niesie(p)
     return {
       id,
       name,
@@ -855,6 +858,7 @@ export class Game {
       ...(p.statek !== null && {statek: p.statek}),
       ...(title && {title}),
       ...(p.show && {show: p.show}),
+      ...(rzecz && {niesie: rzecz}),
       ...(p.gear && riding === null && {gear: p.gear}),
       ...(activity && {activity})
     }
@@ -880,6 +884,7 @@ export class Game {
       cars: t.cars,
       driver: t.driver,
       passengers: [...passengers],
+      ...(t.groups.length > 0 && {due: dueOf(this, t)}),
       seats: specOf(t).seats,
       stops: t.stops,
       next: t.next,

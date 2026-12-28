@@ -127,6 +127,11 @@ export class Fleet {
     return this.#camera ? Math.hypot(x - this.#eye.x, y - this.#eye.y, z - this.#eye.z) : 0
   }
 
+  /** Skąd patrzy kamera względem tego miejsca, w poziomie: [x, z] */
+  from(x: number, z: number): readonly [number, number] {
+    return [this.#eye.x - x, this.#eye.z - z]
+  }
+
   put(model: Baked, matrix: Matrix4, state: Float32Array, away: number): void {
     model.used = performance.now()
     const geometry = away > this.far ? model.lite : model.full

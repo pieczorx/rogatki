@@ -8,6 +8,8 @@ const p = (d: string): string => `<path fill-rule="evenodd" d="${d}"/>`
 const o = (x: number, y: number, r: number): string => `M${x - r} ${y}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0z`
 
 export const IKONY = {
+  misja: p(`M8.800 1.500h6.400l-1.300 13h-3.800z${o(12, 19.300, 2.900)}`),
+
   // --- Narzędzia ---
   tory: k('M9 2 4.5 22M15 2l4.5 20', 2.4) + p('M7 5h10v2H7zM6 9.500h12v2.200H6zM4.800 14.300h14.400v2.400H4.800zM3 19h18v2.600H3z'),
   stacja: p('M1.500 9.500 12 2.500l10.500 7V12H20v7h2.500v3h-21v-3H4v-7H1.500zM7 12v7h3.500v-4.500h3V19H17v-7z'),

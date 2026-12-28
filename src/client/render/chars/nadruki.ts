@@ -274,8 +274,9 @@ interface Wzor {
 }
 
 const DUZO = 90
-/** Tyle ścianek wolno dołożyć jednemu wzorowi, bo takich osób bywa na ekranie setka */
-const NAJWIECEJ = 1000
+/** Tyle ścianek wolno dołożyć jednemu wzorowi, ubraniu razem ze wzorem i wszystkim wzorom na jednej osobie: takich osób bywa na ekranie setka */
+const [NA_WZOR, NA_UBRANIE, NA_OSOBE] = [1000, 2100, 1750]
+const wzorow = new WeakMap<Clay, number>()
 const prostokat = (x0: number, y0: number, x1: number, y1: number): P2[] => [
   [x0, y0],
   [x1, y0],
@@ -724,12 +725,21 @@ export function finish(rig: HumanRig, made: readonly Facet[], g: Garment): void 
     if (['gradient', 'holo', 'cekiny', 'neon'].includes(slowo)) przemaluj(slowo, list, t)
     const wzory = WZORY[slowo]?.(t)
     if (!wzory) continue
-    // Szalik i futro mają dużo drobnych ścianek albo dużo miejsca: tam wzór rośnie, aż zmieści się w budżecie
+    // Szalik i puchówka mają dużo drobnych ścianek: tam wzór rośnie, a w ostateczności gubi cienkie kreski z końca listy
     const przed = c.facets.length
-    for (const skala of [1, 1.4, 1.9, 2.6]) {
+    const mam = wzorow.get(c) ?? 0
+    const limit = Math.min(NA_WZOR, NA_UBRANIE - made.length, NA_OSOBE - mam)
+    for (const [skala, czesc] of [
+      [1, 1],
+      [1.4, 1],
+      [1.9, 1],
+      [2.6, 1],
+      [2.6, 0.5]
+    ] as const) {
       c.facets.length = przed
-      for (const w of wzory) rozloz(c, list, w, skala)
-      if (c.facets.length - przed < NAJWIECEJ) break
+      for (const w of wzory.slice(0, Math.ceil(wzory.length * czesc))) rozloz(c, list, w, skala)
+      if (c.facets.length - przed < limit) break
     }
+    wzorow.set(c, mam + c.facets.length - przed)
   }
 }

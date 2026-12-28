@@ -5,7 +5,7 @@
 //   godzina=22 pora=zima pogoda=deszcz         jak w makiecie
 //   luk=3      człony na łuku o tym promieniu  ladunek=0.7   zapełnienie wagonów  towar=wegiel   kolor=%23ff0000,%23ffffff
 //   podpis=0   bez nazw     czlony=1   tylko pierwsze człony      tyl=1   światła końca pociągu z przodu
-//   ludzie=0.7 zapełnienie pasażerami   drzwi=1   otwarte drzwi   kopec=1   po kraksie   droga=0.3   obrót kół   zgrubnie=1   bez drobiazgów
+//   ludzie=0.7 zapełnienie pasażerami   stany=0,0.25,0.6,1   każdy pojazd kilka razy, coraz pełniejszy   drzwi=1   otwarte drzwi   kopec=1   po kraksie   droga=0.3   obrót kół   zgrubnie=1   bez drobiazgów
 //   kabina=en57  wnętrze kabiny z oczu maszynisty: gaz=-1..1, predkosc=0..1, glowa=obrót głowy, broda=pochylenie w stopniach
 import {Mesh, Matrix4, type PerspectiveCamera, Vector3} from 'three'
 import {Shape, WORLD} from '../src/client/render/kit.ts'
@@ -15,6 +15,8 @@ import {type Baked, bake} from '../src/client/render/vehicles/bryla.ts'
 import {Cabin, cabOf} from '../src/client/render/vehicles/cabs.ts'
 import {Fleet, STATE} from '../src/client/render/vehicles/fleet.ts'
 import {cargoLoad, vehicleSections} from '../src/client/render/vehicles/index.ts'
+import {Podrozni} from '../src/client/render/vehicles/podrozni.ts'
+import {sectionSeats, spread} from '../src/shared/zapelnienie.ts'
 import type {Goods, Vehicle} from '../src/shared/catalog/types.ts'
 import {GOODS} from '../src/shared/catalog/types.ts'
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
@@ -56,25 +58,29 @@ stage.force.weather = weatherOf((q.get('pogoda') ?? 'slonce') as WeatherKind)
 const {scene} = stage
 const camera: PerspectiveCamera = stage.camera
 const fleet = new Fleet(scene)
+const folk = new Podrozni(scene)
+folk.grow = num('glowy', 1)
 fleet.far = q.has('zgrubnie') ? 0 : 1e6
 
 /** Rozkład w rzędach: długie pojazdy zajmują cały rząd */
 const longest = Math.max(...list.map(lengthOf))
 const rowWide = Math.max(num('rzad', close ? 1 : 13), longest)
 const rowHigh = num('odstep', 1.35)
-const places: {v: Vehicle; x: number; z: number}[] = []
+const crowds = q.get('stany')?.split(',').map(Number) ?? [num('ludzie', 0.65)]
+const places: {v: Vehicle; x: number; z: number; crowd: number}[] = []
 {
   let x = 0
   let z = 0
-  for (const v of list) {
-    const l = lengthOf(v)
-    if (x > 0 && x + l > rowWide + 0.01) {
-      x = 0
-      z += rowHigh
+  for (const v of list)
+    for (const crowd of crowds) {
+      const l = lengthOf(v)
+      if (x > 0 && x + l > rowWide + 0.01) {
+        x = 0
+        z += rowHigh
+      }
+      places.push({v, x: x + l / 2, z, crowd})
+      x += l + 0.45
     }
-    places.push({v, x: x + l / 2, z})
-    x += l + 0.45
-  }
 }
 const deep = Math.max(...places.map(p => p.z))
 const wide = Math.max(...places.map(p => p.x + lengthOf(p.v) / 2))
@@ -90,10 +96,15 @@ interface Put {
   model: Baked
   matrix: Matrix4
   state: Float32Array
+  people: number
+  room: number
+  seed: number
 }
 const puts: Put[] = []
-for (const {v, x, z} of places) {
+for (const {v, x, z, crowd} of places) {
   const all = vehicleSections(v, paint)
+  const room = sectionSeats([{type: v.id}])
+  const people = spread(v.id.length, room, Math.round(v.seats * crowd))
   const sections = all.slice(0, shown)
   const l = v.look.length
   const n = sections.length
@@ -109,7 +120,7 @@ for (const {v, x, z} of places) {
     const tail = q.has('tyl')
     const front = i === 0 ? (tail ? 2 : 1) : 0
     const rear = i === all.length - 1 ? (tail ? 1 : 2) : 0
-    state.set([num('droga', 0), front + rear * 4 + 16 * (v.id.length + 2), 0, num('ludzie', 0.65) + (i === 0 ? 2 : 0)], 0)
+    state.set([num('droga', 0), front + rear * 4 + 16 * (v.id.length + 2), 0, i === 0 ? 2 : 0], 0)
     state.set([num('kopec', 0), num('drzwi', 0), 1, 0], 4)
     if (r) {
       const a = along / r
@@ -117,12 +128,12 @@ for (const {v, x, z} of places) {
       state[8] = 1 / r
       state[9] = (0.31 * l) ** 2
     } else matrix.setPosition(x + along, 0, z)
-    puts.push({model, matrix, state})
+    puts.push({model, matrix, state, people: people[i]!, room: room[i]!, seed: v.price + i})
     if (fill > 0 && v.class === 'towarowy') {
       const goods = (q.get('towar') ?? Object.keys(GOODS)[(v.id.length + i) % 9]!) as Goods
       const load = cargoLoad(v, goods, fill)
       report[v.id]!.push(`+${load.vertices / 3}`)
-      puts.push({model: bake(load), matrix, state})
+      puts.push({model: bake(load), matrix, state, people: 0, room: 0, seed: 0})
     }
   }
   if (!r) {
@@ -219,9 +230,29 @@ const draw = (now: number): void => {
   Object.assign(scene.fog!, {near: 500, far: 900})
   grade.blur = 0
   fleet.begin()
+  folk.begin()
   const hidden = cabin && !cabOf(places[0]!.v).self ? puts[0] : null
-  for (const p of puts) if (p !== hidden) fleet.put(p.model, p.matrix, p.state, 1)
+  for (const p of puts) {
+    if (p === hidden) continue
+    fleet.put(p.model, p.matrix, p.state, 1)
+    const at = new Vector3().setFromMatrixPosition(p.matrix)
+    const side = camera.position.clone().sub(at).applyAxisAngle(new Vector3(0, 1, 0), Math.atan2(p.matrix.elements[2]!, p.matrix.elements[0]!)).z
+    folk.put(
+      {
+        matrix: p.matrix,
+        seats: p.model.seats,
+        people: p.people,
+        seed: p.seed,
+        press: p.people >= p.room ? 1 : 0,
+        cheer: 0,
+        power: 1,
+        away: q.has('daleko') ? num('daleko', 20) : camera.position.distanceTo(at) * (q.has('blisko') ? 0.5 : 1)
+      },
+      side >= 0 ? 1 : -1
+    )
+  }
   fleet.end()
+  folk.end()
   stage.render()
   if (++frame < (cabin ? 24 : 4)) requestAnimationFrame(draw)
   else done()

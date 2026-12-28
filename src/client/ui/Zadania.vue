@@ -2,10 +2,14 @@
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 import {EVENTS, NOTICE_MS} from '../../shared/events.ts'
 import {locale, say, tr} from '../../shared/i18n/tlumacz.ts'
+import {krokTeraz, type Misja} from '../../shared/misje.ts'
+import {celMisji, cieplo, glowna, postepKroku, propozycje, sprawy, trwajace} from '../misje.ts'
 import {bag, myRace, party} from '../party.ts'
 import {act, actions, openPanel, serverNow, ui} from '../state.ts'
 import Flaga from './Flaga.vue'
 import Ikona from './Ikona.vue'
+import {metry, WYGLAD} from './misje.ts'
+import {mojeMiejsce} from './pamiec.ts'
 import {uklad} from './uklad.ts'
 
 /** Wąskie paski pod celem: wyścig, trwające wydarzenie i wzięte zlecenia. Każdy z postępem w tle. */
@@ -49,6 +53,45 @@ const ZLECENIE: Record<string, string> = {
   towar: 'sklep'
 }
 const zlecenia = computed(() => bag().orders.slice(0, uklad.lezy ? 1 : 3))
+
+const CIEPLO = [tr('zimno'), tr('letnio'), tr('ciepło'), tr('gorąco!')]
+/** Ta ze strzałką stoi pierwsza, bo o niej się teraz myśli */
+const misje = computed(() => {
+  const {x, y} = teraz.value ? mojeMiejsce() : {x: 0, y: 0}
+  const main = glowna()
+  return trwajace()
+    .toSorted((a, b) => Number(b === main) - Number(a === main))
+    .slice(0, uklad.lezy ? 1 : 3)
+    .map(m => {
+      const k = krokTeraz(m)!
+      const cel = celMisji(m, x, y)
+      const wKole = !!cel?.szuka && cel.far <= cel.r
+      return {
+        m,
+        k,
+        main: m === main,
+        czesc: k.trwa || k.need ? postepKroku(k, teraz.value) : m.step / m.steps.length,
+        gdzie: wKole ? CIEPLO[cieplo(k, x, y)] : cel && cel.far > 3 ? metry(cel.far) : ''
+      }
+    })
+})
+/** Gdy nic się nie dzieje, pasek mówi, kto najbliżej ma sprawę */
+const zaprasza = computed(() => {
+  if (misje.value.length || !teraz.value) return null
+  const {x, y} = mojeMiejsce()
+  let best: {m: Misja; far: number} | null = null
+  for (const m of propozycje()) {
+    const far = Math.hypot(m.giver!.x - x, m.giver!.y - y)
+    if (!best || far < best.far) best = {m, far}
+  }
+  return best
+})
+function wybierz(m: Misja): void {
+  const cel = celMisji(m, mojeMiejsce().x, mojeMiejsce().y)
+  if (glowna() !== m) sprawy.wybrana = m.id
+  else if (cel && !uklad.ciasno) actions.lookAt(cel.x, cel.y)
+  else openPanel({kind: 'misje'})
+}
 </script>
 
 <template>
@@ -98,6 +141,28 @@ const zlecenia = computed(() => bag().orders.slice(0, uklad.lezy ? 1 : 3))
       <span class="liczba">{{
         wydarzenie.trwa ? minuty(wydarzenie.e.until - teraz) : tr('za {czas}', {czas: minuty(wydarzenie.e.from - teraz)})
       }}</span>
+    </button>
+
+    <button
+      v-for="{m, k, main, czesc, gdzie} in misje"
+      :key="`misja${m.id}`"
+      type="button"
+      class="pasek szklo misja"
+      :class="{main}"
+      :style="{'--czesc': czesc, '--kolor': WYGLAD[m.rodzina].kolor}"
+      :title="say(m.title)"
+      @click="wybierz(m)"
+    >
+      <i class="znaczek"><Ikona :znak="WYGLAD[m.rodzina].znak" /></i>
+      <strong>{{ say(k.text) }}</strong>
+      <span v-if="(k.need ?? 0) > 1" class="liczba">{{ k.have ?? 0 }}/{{ k.need }}</span>
+      <span v-if="m.until" class="liczba czas" :class="{malo: m.until - teraz < 30_000}">{{ minuty(m.until - teraz) }}</span>
+      <span v-if="gdzie" class="liczba gdzie">{{ gdzie }}</span>
+    </button>
+    <button v-if="zaprasza" key="zaprasza" type="button" class="pasek szklo" :style="{'--czesc': 0}" @click="openPanel({kind: 'misje'})">
+      <Ikona znak="misja" />
+      <strong>{{ tr('{imie} ma sprawę', {imie: zaprasza.m.giver!.name}) }}</strong>
+      <span class="liczba czas">{{ metry(zaprasza.far) }}</span>
     </button>
 
     <button
@@ -163,6 +228,37 @@ strong {
 
 .czas {
   opacity: 0.75;
+}
+
+/* Krok misji musi dać się przeczytać do końca, bo mówi, co teraz robić */
+.misja strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  line-height: 1.05;
+  white-space: normal;
+}
+
+.znaczek {
+  --ikona: 18px;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  corner-shape: bevel;
+  background: var(--kolor);
+}
+
+.main {
+  background: linear-gradient(90deg, color-mix(in oklab, var(--kolor), transparent 35%), var(--szklo) 70%);
+}
+
+.gdzie {
+  flex: none;
+  color: var(--zolty-j);
 }
 
 .malo {
@@ -273,5 +369,9 @@ small {
 
 .ciasno .pasek strong {
   max-width: 34vw;
+}
+
+.ciasno .misja strong {
+  max-width: 44vw;
 }
 </style>
