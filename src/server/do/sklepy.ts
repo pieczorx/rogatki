@@ -1,4 +1,283 @@
-import type {Doer} from './wejscie.ts'
+import {zl} from '../../shared/balance.ts'
+import {autoType} from '../../shared/catalog/auta.ts'
+import {buildingType} from '../../shared/catalog/buildings.ts'
+import {isWear, type ItemType, ITEMS, shelfOf} from '../../shared/catalog/rzeczy.ts'
+import {GOODS, type Goods} from '../../shared/catalog/types.ts'
+import type {GearId} from '../../shared/characters.ts'
+import {chunkAt, clamp, distance} from '../../shared/geo.ts'
+import {
+  bagRoom,
+  DEPOT_ROOM,
+  isRegional,
+  loadOf,
+  localPrice,
+  REGION_GOODS,
+  REGION_LIST,
+  STORE,
+  TRADERS,
+  TRUNK_REACH
+} from '../../shared/handel.ts'
+import type {ShopDetails} from '../../shared/protocol.ts'
+import {type Game, refuse} from '../game.ts'
+import {startle} from '../sim/crossings.ts'
+import {calm} from '../sim/events.ts'
+import {biomeAt, offerAt, sellAt} from '../sim/rynek.ts'
+import type {Building, Player} from '../types.ts'
+import {addGear} from './fun.ts'
+import {amount, type Doer, int, needReach, text} from './wejscie.ts'
+
+/** Tyle odwiedzonych sklepów pamięta telefon */
+const KNOWN_SHOPS = 40
+/** Najwyżej tyle sztuk jednej rzeczy na użycie mieści się w kieszeniach */
+const POCKET = 20
+
+/** Budynek, przy którym gracz stoi. Duży sklep ma wejście z każdej strony, więc liczy się najbliższa ściana. */
+function atDoor(g: Game, p: Player, id: number): Building {
+  const b = g.world.buildings.get(id) ?? refuse('Tego budynku już nie ma')
+  if (p.riding !== null) refuse('Najpierw wysiądź z pociągu')
+  if (p.auto !== null) refuse('Najpierw wysiądź z auta')
+  const {size} = buildingType(b.type)
+  needReach(p, clamp(Math.floor(p.x), b.x, b.x + size - 1), clamp(Math.floor(p.y), b.y, b.y + size - 1))
+  return b
+}
+
+export const marginOf = (b: Building): number => (b.owner === null ? 0 : clamp(b.margin ?? 0, 0, 0.6))
+/** Prowizja, którą zapłaci ta osoba; u siebie nikt jej sobie nie nalicza */
+const cutFor = (b: Building, p: Player): number => (b.owner === p.id ? 0 : marginOf(b))
+
+export const shelfAt = (g: Game, b: Building): ItemType[] => shelfOf(b.type, biomeAt(g, b.x, b.y))
+
+function details(g: Game, p: Player, b: Building): ShopDetails {
+  const cut = cutFor(b, p)
+  const trader = TRADERS[b.type]
+  const local = REGION_GOODS[biomeAt(g, b.x, b.y)]
+  return {
+    id: b.id,
+    type: b.type,
+    owner: b.owner,
+    ownerName: b.owner === null ? '' : g.nameOf(b.owner),
+    margin: marginOf(b),
+    items: shelfAt(g, b).map(i => ({id: i.id, price: Math.round(i.price * (1 + cut))})),
+    ...(trader && {
+      goods: [local, ...REGION_LIST.filter(r => r !== local)].map(goods =>
+        goods === local
+          ? {goods, buy: 0, sell: Math.round(localPrice(goods) * (1 + cut)), stock: Math.floor(b.stock[goods] ?? 0)}
+          : {goods, buy: Math.round(offerAt(g, b, goods)), sell: null, stock: 0}
+      )
+    })
+  }
+}
+
+function visit(g: Game, p: Player, id: number): ShopDetails {
+  const known = p.shops.includes(id)
+  // Z telefonu ogląda się półki sklepu, w którym już się było
+  if (known && p.items.telefon) {
+    const b = g.world.buildings.get(id) ?? refuse('Tego sklepu już nie ma')
+    return details(g, p, b)
+  }
+  const b = atDoor(g, p, id)
+  if (!shelfAt(g, b).length && !TRADERS[b.type]) refuse('Tu nic nie sprzedają')
+  p.shops = [id, ...p.shops.filter(s => s !== id)].slice(0, KNOWN_SHOPS)
+  g.world.touch('gracz', p)
+  return details(g, p, b)
+}
+
+// --- Prowizja ---
+
+/** Utarg czeka na jeden wspólny napis, bo w ruchliwym sklepie dymki zasłoniłyby grę */
+const tills = new WeakMap<Game, Map<number, {sum: number; clients: Set<number>; since: number}>>()
+const TILL_MS = 6000
+
+/** Pieniądze idą od razu, także do nieobecnego; czeka tylko napis */
+export function payOwner(g: Game, b: Building, buyer: Player, sum: number): void {
+  const owner = b.owner === null ? undefined : g.world.players.get(b.owner)
+  if (!owner || owner === buyer || sum <= 0) return
+  g.earn(owner, sum)
+  const all = tills.get(g) ?? new Map<number, {sum: number; clients: Set<number>; since: number}>()
+  tills.set(g, all)
+  const till = all.get(owner.id) ?? {sum: 0, clients: new Set<number>(), since: g.time}
+  till.sum += sum
+  till.clients.add(buyer.id)
+  all.set(owner.id, till)
+}
+
+/** Co sekundę: mówi właścicielom, ile wpadło. Kto był poza grą, dowie się zaraz po powrocie. */
+export function stepTills(g: Game): void {
+  for (const [id, till] of tills.get(g) ?? []) {
+    const owner = g.sessions.get(id)?.player
+    if (!owner || g.time - till.since < TILL_MS) continue
+    tills.get(g)!.delete(id)
+    const n = till.clients.size
+    g.toast(owner, `Prowizja ze sklepów: +${zl(till.sum)}${n > 1 ? `, klienci: ${n}` : ''}`, 'dobrze')
+  }
+}
+
+// --- Kupowanie ---
+
+export const owns = (p: Player, i: ItemType): boolean =>
+  isWear(i.id) ? p.wardrobe.includes(i.id) : i.kind === 'pojazd' ? p.gears.includes(i.id.slice(5) as GearId) : (p.items[i.id] ?? 0) > 0
+
+/** Czy ta osoba może to teraz kupić w tej liczbie; odmawia z powodem */
+export function needBuyable(p: Player, i: ItemType, count: number): void {
+  if ((i.level ?? 1) > p.level) refuse(`${i.name}: od poziomu ${i.level}`)
+  if (i.once) {
+    if ((p.items[i.id] ?? 0) + count > POCKET) refuse(`Kieszeń mieści ${POCKET} takich sztuk`)
+  } else if (owns(p, i)) refuse('To już masz')
+  else if (count > 1) refuse('Wystarczy jedna sztuka')
+}
+
+export function giveItem(g: Game, p: Player, i: ItemType, count: number): void {
+  if (isWear(i.id)) {
+    p.wardrobe.push(i.id)
+    g.tell(p, {wardrobe: p.wardrobe})
+  } else if (i.kind === 'pojazd') addGear(g, p, i.id.slice(5) as GearId)
+  else {
+    p.items[i.id] = (p.items[i.id] ?? 0) + count
+    g.tell(p, {items: p.items, ...(i.id === 'telefon' && {phone: true})})
+  }
+  g.world.touch('gracz', p)
+}
+
+/** Cena sztuki bez prowizji i sama prowizja, zaokrąglone tak, jak widać na ladzie */
+export function priceIn(b: Building, p: Player, i: ItemType): {base: number; cut: number} {
+  const price = Math.round(i.price * (1 + cutFor(b, p)))
+  return {base: i.price, cut: price - i.price}
+}
+
+function buy(g: Game, p: Player, shop: number, id: string, count: number): void {
+  const b = atDoor(g, p, shop)
+  const item = shelfAt(g, b).find(i => i.id === id) ?? refuse('Tego tu nie mają')
+  needBuyable(p, item, count)
+  const {base, cut} = priceIn(b, p, item)
+  g.charge(p, (base + cut) * count)
+  payOwner(g, b, p, cut * count)
+  giveItem(g, p, item, count)
+  g.bump(p, 'zakupy')
+  g.experience(p, Math.min(20, Math.ceil((base * count) / 150)))
+}
+
+// --- Towary krain ---
+
+/** Największy bagażnik wśród własnych aut, które stoją obok */
+function trunkNear(g: Game, p: Player): number {
+  let best = 0
+  for (const id of g.world.autoGrid.near(p.x, p.y, TRUNK_REACH)) {
+    const a = g.world.autos.get(id)!
+    if (a.owner === p.id && distance(a.x, a.y, p.x, p.y) <= TRUNK_REACH) best = Math.max(best, autoType(a.type).trunk)
+  }
+  return best
+}
+
+const theGoods = (v: unknown): Goods => (typeof v === 'string' && Object.hasOwn(GOODS, v) ? (v as Goods) : refuse('Nie ma takiego towaru'))
+
+function atTrader(g: Game, p: Player, id: number): Building {
+  const b = atDoor(g, p, id)
+  return TRADERS[b.type] ? b : refuse('Tu nie handlują towarem')
+}
+
+function buyGoods(g: Game, p: Player, id: number, goods: Goods, count: number): void {
+  const b = atTrader(g, p, id)
+  if (REGION_GOODS[biomeAt(g, b.x, b.y)] !== goods) refuse('Tego towaru tu nie mają')
+  if ((b.stock[goods] ?? 0) < count) refuse('Tyle nie mają. Zaraz dowiozą.')
+  const free = bagRoom(p.items, trunkNear(g, p)) - loadOf(p.bag)
+  if (count > free) refuse(free > 0 ? `W plecaku zostało miejsce na ${free}` : 'Plecak pełny')
+  const price = Math.round(localPrice(goods) * (1 + cutFor(b, p)))
+  g.charge(p, price * count)
+  payOwner(g, b, p, (price - localPrice(goods)) * count)
+  b.stock[goods]! -= count
+  g.world.touch('budynek', b)
+  p.bag[goods] = (p.bag[goods] ?? 0) + count
+  g.tell(p, {bag: p.bag})
+}
+
+function sellGoods(g: Game, p: Player, id: number, goods: Goods, count: number): number {
+  const b = atTrader(g, p, id)
+  if (!isRegional(goods)) return refuse('Tego targ nie skupuje')
+  if (REGION_GOODS[biomeAt(g, b.x, b.y)] === goods) refuse('Tego mają tu po uszy. Zawieź dalej.')
+  if ((p.bag[goods] ?? 0) < count) refuse('Tyle nie masz')
+  const money = Math.round(sellAt(g, b, goods, count))
+  p.bag[goods]! -= count
+  if (!p.bag[goods]) delete p.bag[goods]
+  g.tell(p, {bag: p.bag})
+  g.earn(p, money)
+  g.bump(p, 'handel', count)
+  g.experience(p, count)
+  return money
+}
+
+function store(g: Game, p: Player, id: number): void {
+  const b = atDoor(g, p, id)
+  if (b.owner !== p.id && b.type !== STORE) refuse('Towar odkłada się w swoim budynku albo w magazynie')
+  if (!loadOf(p.bag)) refuse('Plecak jest pusty')
+  let moved = 0
+  for (const goods of Object.keys(p.bag) as Goods[]) {
+    const n = Math.min(p.bag[goods]!, DEPOT_ROOM - (p.depot[goods] ?? 0))
+    if (n <= 0) continue
+    p.depot[goods] = (p.depot[goods] ?? 0) + n
+    p.bag[goods]! -= n
+    if (!p.bag[goods]) delete p.bag[goods]
+    moved += n
+  }
+  if (!moved) refuse('Skład jest pełny')
+  g.tell(p, {bag: p.bag, depot: p.depot})
+  g.world.touch('gracz', p)
+}
+
+// --- Używanie ---
+
+const FOAM_REACH = 6
+
+function use(g: Game, p: Player, id: string): void {
+  const item = ITEMS.get(id)
+  if (!item || !p.items[id]) return refuse('Tego nie masz')
+  if (item.show) {
+    p.show = p.show === id ? null : id
+    g.tell(p, {show: p.show})
+    g.showPlayer(p)
+    g.world.touch('gracz', p)
+    return
+  }
+  if (!item.once) refuse('To działa samo, wystarczy mieć')
+  // Paliwo przelewa do baku moduł aut, który dostaje tę czynność pierwszy
+  if (id === 'kanister' || id === 'powerbank' || id === 'butla') refuse('Podejdź z tym do auta, które stanęło')
+  if (!g.ready(p, 'uzyj', 500)) return
+  if (item.buff) {
+    const {trait, k, s} = item.buff
+    const {buffs} = g.sessions.get(p.id)!
+    buffs[trait] = {k, until: g.time + s * 1000}
+    g.tell(p, {buffs})
+  }
+  if (id === 'gasnica') {
+    for (const o of g.world.obstacles.values())
+      if (distance(o.x + 0.5, o.y + 0.5, p.x, p.y) < FOAM_REACH) for (let i = 0; i < 3; i++) startle(g, p, o.x + 0.5, o.y + 0.5)
+    calm(g, p, p.x, p.y, 4, 4)
+  }
+  if (!--p.items[id]!) delete p.items[id]
+  g.tell(p, {items: p.items})
+  g.world.touch('gracz', p)
+  g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'uzyto', player: p.id, item: id, x: p.x, y: p.y})
+}
 
 /** Zakupy, używanie rzeczy, targ z towarami krain i skład */
-export const doShops: Doer = () => undefined
+export const doShops: Doer = (g, p, a) => {
+  switch (a.t) {
+    case 'sklep':
+      return {ok: true, shop: visit(g, p, int(a.id))}
+    case 'kup':
+      buy(g, p, int(a.shop), text(a.item), amount(a.count, POCKET))
+      return {ok: true}
+    case 'kup-towar':
+      buyGoods(g, p, int(a.shop), theGoods(a.goods), amount(a.count))
+      return {ok: true}
+    case 'sprzedaj-towar':
+      return {ok: true, money: sellGoods(g, p, int(a.shop), theGoods(a.goods), amount(a.count))}
+    case 'do-skladu':
+      store(g, p, int(a.id))
+      return {ok: true}
+    case 'uzyj':
+      use(g, p, text(a.item))
+      return {ok: true}
+    default:
+      return undefined
+  }
+}

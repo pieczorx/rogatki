@@ -1,5 +1,6 @@
 import {EXPLORE_REWARD, levelFor, OFFLINE_MS, PRICE_MAX, PRICE_MIN, RUN_SPEED, SIGHT, START_MONEY, townValue} from '../shared/balance.ts'
-import {cleanLook, cleanName, DEFAULT_LOOK, GEARS, type Look} from '../shared/characters.ts'
+import {affordableLook, type Buffs, perkOf, traitOf} from '../shared/catalog/rzeczy.ts'
+import {cleanLook, cleanName, DEFAULT_LOOK, GEARS} from '../shared/characters.ts'
 import type {WorldEvent} from '../shared/events.ts'
 import {CHUNK, chunkAt, chunkKey, chunkOf, clamp, DX, DY, hasDir, inChunks, inWorld, SIDES, tileKey, toChunk} from '../shared/geo.ts'
 import {GOALS, type Stat} from '../shared/goals.ts'
@@ -85,6 +86,8 @@ export interface Session {
   /** Oberwanie pomidorem zwalnia do tej chwili, a do drugiej nikt już nie trafi */
   slowUntil: number
   immuneUntil: number
+  /** Kawa i spółka: co działa i do kiedy */
+  buffs: Buffs
 }
 
 const HORN_MS = 400
@@ -151,7 +154,7 @@ export class Game {
         id: this.world.newId(),
         key,
         name: cleanName(profile.name, 'Gapowicz'),
-        look: cleanLook(profile.look ?? DEFAULT_LOOK),
+        look: affordableLook(cleanLook(profile.look ?? DEFAULT_LOOK), [], DEFAULT_LOOK),
         x: spot.x,
         y: spot.y,
         money: START_MONEY,
@@ -182,7 +185,8 @@ export class Game {
       honkedAt: 0,
       ready: new Map(),
       slowUntil: 0,
-      immuneUntil: 0
+      immuneUntil: 0,
+      buffs: {}
     }
     this.sessions.set(player.id, session)
     this.world.touch('gracz', player)
@@ -287,7 +291,8 @@ export class Game {
     if (!s || s.player.riding !== null || s.player.auto !== null || !Number.isFinite(x) || !Number.isFinite(y)) return
     const p = s.player
     // Trafienie pomidorem klient liczy dokładnie, a serwer z zapasem, bo wieść o nim idzie przez sieć
-    const pace = RUN_SPEED * (p.gear ? GEARS[p.gear].speed : 1) * (s.slowUntil > this.time ? 0.8 : 1)
+    const fit = traitOf(p.items, s.buffs, 'bieg', this.time)
+    const pace = RUN_SPEED * (p.gear ? GEARS[p.gear].speed : 1) * (s.slowUntil > this.time ? 0.8 : 1) * fit
     s.stride = Math.min(pace * 1.5, s.stride + ((this.time - s.strideAt) / 1000) * pace * 1.15)
     s.strideAt = this.time
     const move = Math.hypot(x - p.x, y - p.y)
@@ -342,13 +347,14 @@ export class Game {
     const s = this.sessions.get(p.id)
     if (!s) return
     const fresh: number[] = []
-    for (let cx = toChunk(p.x - SIGHT); cx <= toChunk(p.x + SIGHT); cx++) {
-      for (let cy = toChunk(p.y - SIGHT); cy <= toChunk(p.y + SIGHT); cy++) {
+    const sight = SIGHT * perkOf(p.items, 'wzrok')
+    for (let cx = toChunk(p.x - sight); cx <= toChunk(p.x + sight); cx++) {
+      for (let cy = toChunk(p.y - sight); cy <= toChunk(p.y + sight); cy++) {
         const key = chunkKey(cx, cy)
         if (s.explored.has(key) || !inChunks(cx, cy)) continue
         const dx = clamp(p.x, cx * CHUNK, (cx + 1) * CHUNK) - p.x
         const dy = clamp(p.y, cy * CHUNK, (cy + 1) * CHUNK) - p.y
-        if (dx * dx + dy * dy > SIGHT * SIGHT) continue
+        if (dx * dx + dy * dy > sight * sight) continue
         this.world.chunk(cx, cy)
         s.explored.add(key)
         p.explored.push(key)
@@ -488,7 +494,7 @@ export class Game {
   }
 
   experience(p: Player, amount: number): void {
-    p.xp += eventNow(this, 'kometa') ? amount * 2 : amount
+    p.xp += amount * (eventNow(this, 'kometa') ? 2 : 1) * traitOf(p.items, this.sessions.get(p.id)?.buffs ?? {}, 'nauka', this.time)
     const level = levelFor(p.xp)
     this.tell(p, {xp: p.xp})
     if (level > p.level) {
@@ -651,7 +657,7 @@ export class Game {
 
   meOf(p: Player): Me {
     const {id, money, xp, level, x, y, riding, goal, gear, gears, pocket, taken, album, pages, fish, orders, title, titles} = p
-    const {auto, items, bag, depot, unread, wardrobe, wanted} = p
+    const {auto, items, bag, depot, unread, wardrobe, wanted, show} = p
     const stats = p.stats as Record<string, number>
     return {
       id,
@@ -681,7 +687,9 @@ export class Game {
       wardrobe,
       wanted,
       phone: (items.telefon ?? 0) > 0,
-      income: 0
+      income: 0,
+      show,
+      buffs: this.sessions.get(id)?.buffs ?? {}
     }
   }
 
@@ -698,6 +706,7 @@ export class Game {
       riding,
       ...(p.auto !== null && {auto: p.auto}),
       ...(title && {title}),
+      ...(p.show && {show: p.show}),
       ...(p.gear && riding === null && {gear: p.gear}),
       ...(activity && {activity})
     }
@@ -837,7 +846,7 @@ export class Game {
     const p = this.sessions.get(id)?.player
     if (!p) return
     p.name = cleanName(profile.name, p.name)
-    p.look = cleanLook(profile.look) as Look
+    p.look = affordableLook(cleanLook(profile.look), p.wardrobe, p.look)
     this.world.touch('gracz', p)
     this.out.chunk(chunkAt(p.x, p.y), 'gracze', [this.playerInfo(p)])
   }

@@ -1,6 +1,7 @@
 import {PLOT, STATION_TOWN_REACH} from '../shared/balance.ts'
 import {type BuildingType, buildingType} from '../shared/catalog/buildings.ts'
 import {type BridgeType, bridgeType} from '../shared/catalog/mosty.ts'
+import {wardrobeWith} from '../shared/catalog/rzeczy.ts'
 import {
   bit,
   chunkAt,
@@ -19,6 +20,7 @@ import {
   toChunk
 } from '../shared/geo.ts'
 import {cellsOf} from '../shared/obrys.ts'
+import {TRADERS} from '../shared/handel.ts'
 import type {Layer, TileView} from '../shared/rail.ts'
 import {type Deposit, type Terrain, type Village, VILLAGE_REACH, WorldGen} from '../shared/worldgen.ts'
 import {type LandView, plotAt} from '../shared/ziemia.ts'
@@ -183,6 +185,7 @@ export class World implements TileView, LandView {
       const p = {...saved, ...freshHobby(), ...saved}
       // Kto był w pociągu, gdy serwer padł, wraca na nogi obok niego
       p.riding = p.auto = p.wanted = null
+      p.wardrobe = wardrobeWith(p.wardrobe, p.look)
       this.players.set(p.id, p)
       this.playersByKey.set(p.key, p.id)
     }
@@ -491,7 +494,7 @@ export class World implements TileView, LandView {
     const here = this.plotBuildings.get(plot)
     if (here) here.add(b.id)
     else this.plotBuildings.set(plot, new Set([b.id]))
-    if (type.makes) this.industry.add(b.id)
+    if (type.makes || Object.hasOwn(TRADERS, b.type)) this.industry.add(b.id)
     if (b.town === null) return
     this.townSums.delete(b.town)
     const set = this.townBuildings.get(b.town)
