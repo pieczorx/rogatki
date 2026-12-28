@@ -1,6 +1,7 @@
 """
 Przepisy na wszystkie dźwięki gry.
 n = ile wariantów, lufs = głośność najgłośniejszych 400 ms, dl = najdłuższa długość, petla = (od, najkrócej, najdłużej).
+okno = co ile sekund wyrównywać głośność pętli (0.9): silnik na krótkim oknie nie pulsuje w rytmie sklejek.
 """
 from klocki import blacha, gwizd_parowy, kod, kolpak, nuta, para, przesun, rozsyp, seria, stuk_kol, szum, w
 
@@ -180,3 +181,69 @@ d('bocian', [w('knock/hollow', 0, 0, pitch=9, cut=[0, 0.08], events=seria(17, 0.
 d('wrona', [w('crow/caw', 0, stale=[0, 1], events=seria(3, 0.55, loose=0.2))], n=2, lufs=-26, dl=1.9)
 d('dzwon', [w('note/church_bell', 0, pitch=-3)], lufs=-23, dl=5)
 d('wycieraczki', [w('wipers/sweep', 0)], lufs=-31, petla=(0.3, 1.6, 4.6), rowno=False)
+
+# ---------------------------------------------------------------------------------------------- wypadki
+# najpierw uderzenie w środek ciała, potem zgniatana blacha i szkło, a na końcu coś się jeszcze turla
+d('czolowka', [w('impact/car', 0, pitch=(-7, -5, -8)), w('explosion/near', -3, 0, pitch=-3, lowpass=1600), w('boom/heavy', -4, 0.01, pitch=-2),
+               w('gate/metal', -2, 0.02, stale=0, pitch=(-7, -5, -8)), w('car_trunk/slam', -2, 0.09, pitch=(-6, -8, -5)),
+               w('metal/drop', -3, 0.12, pitch=(-9, -7, -11), events=seria(3, 0.19, loose=0.4)), w('glass/break', -4, (0.12, 0.18, 0.09), pitch=-2),
+               w('plate/break', -9, 0.4, pitch=2), w('can/drop', -9, 0.6, pitch=-7, scatter=rozsyp(6, 1.4, 2, pitch=4, gain=9)),
+               w('step/gravel', -13, 0.4, scatter=rozsyp(20, 1.6, 3, pitch=4, gain=12)), w('chain/rattle', -15, 0.8, pitch=-5)], n=3, lufs=-15, dl=3.1, sala='room')
+d('szczatki', [w('metal/drop', 0, cut=[0.02, 0.9], pitch=(-5, -3, -7), events=seria(3, 0.21, loose=0.4, softer=-2)), w('pot_lid/set', -4, (0.1, 0.16, 0.06), pitch=(-6, -4, -8)),
+               w('can/drop', -5, (0.3, 0.24, 0.36), pitch=(-3, -5, -1)), w('gate/metal', -13, 0, pitch=2, cut=[0, 0.7]), w('nail/drop', -11, 0.5, pitch=-3)],
+  n=3, lufs=-20, dl=1.5)
+# gumowa kaczka, mlask i kapanie: ma być śmiesznie, a nie strasznie
+d('rozjechany', [w('toy/squeak', -9, 0, pitch=(3, 5, 1), cut=[0, 0.16]), w('step/mud', 0, 0.07, pitch=(-3, -5, -1)), w('splash/small', -3, 0.08, pitch=(-5, -3, -7)), w('punch/body', -3, 0.06, pitch=-3), w('land/dirt', -7, 0.07, pitch=-4),
+                 w('step/mud', -7, 0.32, pitch=(4, 2, 6), scatter=rozsyp(8, 0.7, 3, pitch=5, gain=8)), w('drip/bloop', -11, (0.62, 0.7, 0.56), pitch=-3)],
+  n=3, lufs=-18, dl=1.35)
+d('burzenie', [w('break/crate', 0, pitch=(-5, -7), events=seria(2, 0.28)), w('explosion/far', -3, 0, pitch=-2, lowpass=900), w('heavy_drop/floor', -4, 0.3, pitch=(-5, -7)),
+               w('break/rock', -3, 0.25, pitch=-4, scatter=rozsyp(11, 1.5, 3, pitch=4, gain=9)), w('step/gravel', -10, 0.5, scatter=rozsyp(26, 1.4, 4, pitch=4, gain=12)),
+               w('glass/break', -13, 0.45), szum(1.9, 'pink', -19, 0.3, lowpass=[3500, 600], fade_in=0.15, decay=1.5)], n=2, lufs=-17, dl=2.5)
+
+# ---------------------------------------------------------------------------------------------- miasto i ludzie
+d('dzwonek-sklepu', [w('bell/shop', 0), w('door/opening', -9, 0, cut=[0.1, 0.8])], lufs=-23, dl=1.6)
+d('sms', [nuta('note/glockenspiel', 'G5', 0, 0, 0.4), nuta('note/glockenspiel', 'D6', 0.13, 0, 0.8), w('phone/vibrate', -10, 0, cut=[0.1, 0.4], fade_out=0.08)],
+  lufs=-23, dl=0.95)
+# dzwoni, a przy tym drepcze po stole
+d('telefon', [w('phone/ring', 0, 0, stale=0, cut=[0.04, 1.6]), w('phone/vibrate', -9, 0, stale=0)], lufs=-22, dl=2.0)
+d('drzwi-auta', [w('belt/buckle', -9, 0, pitch=2, cut=[0, 0.12]), w('car_door/slam', 0, 0.05, stale=[0, 1], pitch=(0, -1)), w('car_trunk/slam', -9, 0.05)],
+  n=2, lufs=-21, dl=0.75)
+# prawdziwy silnik zwalnia jak taśma, aż stanie
+d('zgasl', [w('car_engine/start', 0, stale=0, cut=[1.5, 3.2], halt=1.2)], lufs=-21, dl=2.0)
+d('mandat', [w('whistle/referee', -1, 0, stale=1, cut=[0, 0.16]), w('whistle/referee', 0, 0.2, stale=1, stretch=1.3), w('stamp/press', 0, 0.95, pitch=-2),
+             w('knock/table', -1, 0.95, pitch=-7), w('drop/sack', -7, 0.95, pitch=2)], lufs=-20, dl=1.4)
+d('mlotek', [w('hammer/nail', 0, stale=[0, 1, 2], cut=[0.565, 0.87], pitch=(-2, -3, -1), events=seria(2, 0.36, loose=0.1))], n=3, lufs=-22, dl=0.8, sala='room')
+d('semafor', [w('switch/panel', 0)], lufs=-29, dl=0.25)
+d('pukanie', [w('door/knock', 0, stale=[1, 2], pitch=(0, -1), events=seria(3, 0.19, loose=0.1)), w('knock/hollow', -8, pitch=-4, events=seria(3, 0.19, loose=0.1))],
+  n=2, lufs=-24, dl=0.95)
+
+# ---------------------------------------------------------------------------------------------- auta i maszyny: pętle
+# równa praca prawdziwego silnika, sklejona z zakładką
+d('silnik', [w('car_engine/start', 0, stale=0, cut=[1.5, 3.1], pitch=5, fade_in=0.25, fade_out=0.25, events=seria(9, 1.2))], lufs=-28, petla=(0.4, 1.8, 3.6), okno=0.22)
+# ten sam silnik wyżej, a pod nim kosiarka: dopiero razem brzmi jak sześć cylindrów i za głośny wydech
+d('silnik-sportowy', [w('car_engine/start', 0, stale=0, cut=[1.5, 3.1], pitch=9, fade_in=0.25, fade_out=0.25, events=seria(12, 1.2)),
+                      w('lawn_mower/run', -5, stale=0, cut=[2.7, 4.9], fade_in=0.25, fade_out=0.25, events=seria(6, 1.8))], lufs=-27, petla=(0.4, 1.8, 3.6),
+  okno=0.22)
+d('silnik-elektryczny', [kod('buczenie', 0, 0, dl=9, hz=82, gwizd=880), szum(9, 'pink', -13, highpass=250, lowpass=1600)], lufs=-31, petla=(0.8, 2.4, 3.8))
+d('syrena', [kod('syrena', 0, 0, dl=9)], lufs=-24, petla=(1.1, 2.1, 3.4), rowno=False, sala='room')
+d('plywanie', [w('waves/sand', 0, dur=12), w('step/puddle', -1, 0, pitch=-3, events=seria(9, 1.15, loose=0.05)),
+               w('splash/plunge', -6, 0.55, pitch=-5, events=seria(9, 1.15, loose=0.06))], lufs=-28, petla=(1.1, 2.2, 5.0), rowno=False)
+d('tankowanie', [w('drink/pour', 0, stale=0, cut=[0.8, 3.2], pitch=-8, fade_in=0.5, fade_out=0.5, events=seria(4, 2.6)), w('hose/spray', -9, stale=0, cut=[1, 5], lowpass=2200, pitch=-4),
+                 kod('buczenie', 0, -7, dl=10, hz=50, gwizd=310), w('tick/key', -14, 0.1, pitch=4, events=seria(40, 0.25))], lufs=-29, petla=(0.8, 2.2, 4.5))
+d('ladowanie', [w('fridge/hum', 0, dur=9, pitch=5), kod('ladowarka', 0, -6, dl=9)], lufs=-31, petla=(0.8, 1.5, 4.9), rowno=False)
+d('dzwig', [w('garage_door/open', 0, stale=0, cut=[2.0, 7.0], pitch=-1), w('ratchet/wrench', -9, stale=0, cut=[0.1, 2.1], pitch=-7, events=seria(4, 2.0))],
+  lufs=-27, petla=(0.5, 2.4, 4.6))
+
+# ---------------------------------------------------------------------------------------------- krainy: tło
+KRAINA = dict(lufs=-32, petla=(1.5, 12, 15), szew=1.5, rowno=False)
+d('dzungla', [w('jungle/night', 0, dur=22), w('forest/morning', -7, dur=22, pitch=-3), w('parrot/squawk', -15, 5, stale=0, lowpass=4000),
+              w('monkey/screech', -20, 9, stale=0, cut=[0.5, 3.5], lowpass=2600), w('drip/plink', -18, 3, events=seria(5, 2.9, loose=0.6))], **KRAINA)
+# suchy wiatr niesie piasek: mało dołu i trochę szelestu
+d('pustynia', [w('wind/mountain', 0, dur=22, pitch=2, highpass=150), w('wind/gale', -8, dur=22, lowpass=3000),
+               szum(22, 'pink', -24, highpass=3200, lowpass=9000)], **KRAINA)
+d('bagno', [w('jungle/night', -2, dur=22, lowpass=5000), w('frog/croak', -4, 2.5, pitch=-3, events=seria(5, 3.1, loose=0.5)), w('frog/croak', -11, 4, pitch=1, events=seria(9, 1.7, loose=0.6), lowpass=3000),
+            w('bubble/rise', -12, 3, pitch=-6, events=seria(5, 3.7, loose=0.5)), w('mosquito/buzz', -26, 7, stale=0)], **KRAINA)
+d('wulkan', [w('rumble/quake', 0, dur=22, lowpass=500), w('fire/large', -9, dur=22, pitch=-5, lowpass=1500), w('thunder/distant', -7, 4, stale=0, pitch=-3, lowpass=600),
+             w('pot/boil', -12, stale=0, cut=[0.5, 3.0], pitch=-14, lowpass=1500, fade_in=0.4, fade_out=0.4, events=seria(5, 4.4)), w('break/rock', -19, 9, pitch=-4, lowpass=1800)], **KRAINA)
+d('mewy', [w('waves/rocks', 0, dur=22), w('waves/sand', -7, dur=22), kod('mewa', 4, -11), kod('mewa', 8.6, -17, krzyki=3, ton=960), kod('mewa', 12.2, -14, krzyki=5, ton=830, tempo=0.3),
+           w('wind/open', -13, dur=22)], **KRAINA)

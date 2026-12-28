@@ -97,7 +97,7 @@ export const ziemia: NowaCecha = ({scene, self}) => {
       return true
     }
     const [x, y] = [Math.floor(at.x), Math.floor(at.y)]
-    const b = world.occupied(x, y) ? world.buildingAt(x, y) : undefined
+    const b = world.buildingsAt(x, y).find(q => q.solid)?.b
     if (b) {
       openPanel({kind: 'budynek', id: b.id})
       return true

@@ -27,4 +27,6 @@ export const ITEM_LIST = LIST
 export const ITEMS: ReadonlyMap<string, ItemType> = new Map(LIST.map(i => [i.id, i]))
 
 /** Co sprzedaje dany budynek. Klucz to id budynku z katalogu. */
-export const SHELVES: Readonly<Record<string, readonly string[]>> = {}
+export const SHELVES: Readonly<Record<string, readonly string[]>> = {
+  'kiosk-stacja': ['kanister', 'powerbank', 'butla']
+}

@@ -1,10 +1,12 @@
 import {watch} from 'vue'
+import type {BiomeId} from '../shared/biomy.ts'
 import {vehicle} from '../shared/catalog/vehicles.ts'
 import {yearAt} from '../shared/climate.ts'
 import {weatherNow} from '../shared/events.ts'
 import type {Action, CarInfo, Effect} from '../shared/protocol.ts'
 import {isRock, isWater, Terrain} from '../shared/worldgen.ts'
 import {audio, type LoopHandle, type LoopName, type SoundName} from './audio/audio.ts'
+import {landSounds} from './audio/kraina.ts'
 import {party} from './party.ts'
 import {profile} from './profile.ts'
 import type {Cue} from './render/crossings.ts'
@@ -310,6 +312,7 @@ export class Sounds {
     let water = 0
     let town = 0
     let high = 0
+    const lands = new Map<BiomeId, number>()
     const n = 48
     for (let i = 0; i < n; i++) {
       const a = i * 2.4
@@ -321,6 +324,8 @@ export class Sounds {
       else if (kind === Terrain.FOREST) forest++
       else if (kind >= Terrain.HILL) high++
       if (world.occupied(x, y)) town++
+      const land = world.biome(x, y)
+      lands.set(land, (lands.get(land) ?? 0) + 1 / n)
     }
     const dark = ui.hour > 20.5 || ui.hour < 5 ? 1 : 0
     const part = (v: number, full: number): number => Math.min(1, v / n / full)
@@ -329,6 +334,8 @@ export class Sounds {
     const weather = weatherNow(time)
     // Zimą i w deszczu ptaki milczą
     const birds = (1 - dark * 0.85) * (1 - year.snow * 0.75) * (1 - weather.rain * 0.7)
+    // W dżungli słychać papugi zamiast skowronków, a mewy tylko tam, gdzie widać wodę
+    const {homely, wind, ...beds} = landSounds(lands, part(water, 0.25))
     const hour = Math.floor(ui.hour)
     if (hour !== this.#hour) {
       // W mieście słychać pełne godziny, ale tylko te, o których się nie śpi
@@ -336,17 +343,18 @@ export class Sounds {
       this.#hour = hour
     }
     // Jesienią i zimą nad polami kraczą wrony
-    if (!dark && town < 6 && year.bloom < 0.2 && Math.max(year.autumn, year.snow) > 0.4 && Math.random() < 0.02)
+    if (!dark && homely > 0.5 && town < 6 && year.bloom < 0.2 && Math.max(year.autumn, year.snow) > 0.4 && Math.random() < 0.02)
       audio.at('wrona', fx + (Math.random() - 0.5) * 16, fy + (Math.random() - 0.5) * 16, {volume: 0.5})
     audio.ambience({
+      ...beds,
       rain: weather.rain * 0.9,
       blizzard: Math.max(0, weather.wind - 0.6) * 1.4 * (weather.snowfall > 0.4 ? 1 : 0.4),
-      summer: dark * Math.max(0, 1 - year.bloom - year.autumn - year.snow) * (1 - weather.rain) * 0.8,
-      forest: Math.max(0.12, part(forest, 0.5)) * birds,
-      water: part(water, 0.45),
+      summer: dark * Math.max(0, 1 - year.bloom - year.autumn - year.snow) * (1 - weather.rain) * 0.8 * homely,
+      forest: Math.max(0.12, part(forest, 0.5)) * birds * homely,
+      water: part(water, 0.45) * (1 - beds.coast),
       town: part(town, 0.3),
-      wind: 0.1 + part(high, 0.5) * 0.7,
-      night: dark * (1 - year.snow * 0.7)
+      wind: Math.min(1, 0.1 + part(high, 0.5) * 0.7 + wind),
+      night: dark * (1 - year.snow * 0.7) * homely
     })
   }
 }

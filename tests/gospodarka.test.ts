@@ -5,7 +5,7 @@ import type {Player, Town} from '../src/server/types.ts'
 import {REFUND} from '../src/shared/balance.ts'
 import {BUILDING_LIST, type BuildingType, buildingType, BUILDINGS} from '../src/shared/catalog/buildings.ts'
 import {fullIncome, paybackMinutes, tradeOf} from '../src/shared/czynsz.ts'
-import {type Point, tileKey, tileOf} from '../src/shared/geo.ts'
+import {DX, DY, type Point, tileKey, tileOf} from '../src/shared/geo.ts'
 import {GOALS} from '../src/shared/goals.ts'
 import {isBuildable} from '../src/shared/worldgen.ts'
 import {DEED_MS, landPrice, plotAt, plotCorner, plotLimit, plotsUnder, priceOf, RENEW_MS, sellable} from '../src/shared/ziemia.ts'
@@ -263,6 +263,44 @@ describe('budynki', () => {
     expect(p.stats.cuda).toBe(1)
   })
 
+  it('pod cudzym dachem nie stanie dom, za to stację paliw układa się z kawałków w dowolnej kolejności', () => {
+    const {g, p, t} = start()
+    const put = (type: string, x: number, y: number) => ({t: 'budynek', type, x, y}) as const
+    // Z dala od rynku, żeby pod dachem nie biegła ulica
+    const roof = raise(g, p, 'wiata-2', {x: t.x + 14, y: t.y + 14})
+    p.money = 1e9
+    p.level = 30
+    expect(g.refusal(p, put('dom', roof.x, roof.y))).toContain('dach')
+    expect(g.refusal(p, put('wiata-1', roof.x, roof.y))).toContain('dach')
+    g.do(p, put('dystrybutor', roof.x, roof.y))
+    g.do(p, put('kiosk-stacja', roof.x + 1, roof.y))
+    expect(g.refusal(p, put('gniazdko', roof.x, roof.y))).toContain('stoi')
+
+    const pump = raise(g, p, 'dystrybutor', {x: t.x + 12, y: t.y})
+    p.money = 1e9
+    p.level = 30
+    g.do(p, put('wiata-1', pump.x, pump.y))
+    const home = raise(g, p, 'papowka', t)
+    p.money = 1e9
+    p.level = 30
+    expect(g.refusal(p, put('wiata-1', home.x, home.y))).toContain('stoi')
+    // Po rozbiórce dachu dystrybutor zostaje i dalej zajmuje swoje pole
+    g.do(p, {t: 'zburz-budynek', id: g.world.roofed.get(tileKey(pump.x, pump.y))!})
+    expect(g.world.occupied.get(tileKey(pump.x, pump.y))).toBe(pump.id)
+    expect(g.world.roofed.has(tileKey(pump.x, pump.y))).toBe(false)
+  })
+
+  it('daszek może stanąć nad peronem, a dom nie', () => {
+    const {g, p} = start()
+    p.money = 1e6
+    const {a} = firstLine(g, p)
+    p.money = 1e9
+    p.level = 30
+    const [x, y] = [a.x + DX[a.side], a.y + DY[a.side]]
+    g.put(p, x, y)
+    expect(g.refusal(p, {t: 'budynek', type: 'papowka', x, y})).toContain('stoi')
+    g.do(p, {t: 'budynek', type: 'wiata-1', x, y})
+  })
   it('obrót decyduje, które pola są zajęte', () => {
     const {g, p, t} = start()
     add({...buildingType('proba-wieza'), id: 'proba-brama', size: 2, plan: ['##', '..']})

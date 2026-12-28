@@ -351,7 +351,7 @@ export class Build {
         actions: [{t: 'zburz-tor', layer, tiles: path.slice(0, MAX_TILES).map(p => [p.x, p.y])}]
       }
     }
-    const b = layer ? undefined : world.buildingAt(hover.x, hover.y)
+    const b = layer ? undefined : world.buildingsAt(hover.x, hover.y)[0]?.b
     if (b) {
       const type = buildingType(b.type)
       const cells = cellsOf(type, b.turn).map(c => ({x: b.x + c.x, y: b.y + c.y, solid: c.solid}))

@@ -139,3 +139,60 @@ def buczenie(ziarno, dl=8, hz=100, gwizd=640):
     for krotnosc, a in [(1, 0.34), (1.013, 0.2), (2, 0.12), (3.02, 0.05)]:
         y += a * np.sin(gwizd * krotnosc * faza + r.uniform(0, 6)) * (1 + 0.25 * np.sin(2 * np.pi * r.uniform(3, 7) * t))
     return y
+
+
+def syrena(ziarno, dl=9, niski=435, wysoki=580, krok=0.55):
+    """dwa tony na zmianę z głośnika tubowego: tuba nie gra dołu ani samej góry i trochę przesterowuje"""
+    n = int(dl * SR)
+    t = np.arange(n) / SR
+    ton = np.where((t / krok).astype(int) % 2, niski, wysoki).astype(float)
+    ton = signal.sosfiltfilt(signal.butter(1, 45, fs=SR, output='sos'), ton)
+    faza = 2 * np.pi * np.cumsum(ton) / SR
+    y = sum(np.sin(k * faza) / k ** 0.9 for k in range(1, 12))
+    y = np.tanh(1.6 * y)
+    y = signal.sosfilt(signal.butter(2, [420, 4200], 'band', fs=SR, output='sos'), y)
+    for hz, dobroc, sila in ((1150, 2.5, 0.8), (2300, 3, 0.5)):
+        b, a = signal.iirpeak(hz, dobroc, fs=SR)
+        y += sila * signal.lfilter(b, a, y)
+    # Przerwa między tonami jest krótsza od mrugnięcia, ale bez niej słychać jeden pływający ton
+    y *= 1 - 0.35 * np.exp(-((((t + krok / 2) % krok) - krok / 2) / 0.012) ** 2)
+    return y
+
+
+def mewa(ziarno, krzyki=4, ton=880, tempo=0.36):
+    """krzyk mewy: pierwszy długi, następne coraz krótsze, każdy szybko w górę i powoli w dół, z chrypą w środku"""
+    r = np.random.default_rng(970 + ziarno)
+    ton = ton * r.uniform(0.92, 1.1)
+    kawalki = []
+    for i in range(krzyki):
+        dl = tempo * (1.5 if i == 0 else 1 - 0.07 * i) * r.uniform(0.9, 1.1)
+        n = int(dl * SR)
+        x = np.linspace(0, 1, n)
+        t = np.arange(n) / SR
+        f = ton * np.interp(x, [0, 0.16, 0.45, 1], [0.78, 1.36, 1.22, 0.7]) * (1 + 0.012 * np.sin(2 * np.pi * 31 * t))
+        faza = 2 * np.pi * np.cumsum(f) / SR
+        y = np.zeros(n)
+        for k in range(1, 10):
+            srodek = f * k
+            barwa = 0.35 + 1.3 * np.exp(-((srodek - 2500) / 900) ** 2) + 0.5 * np.exp(-((srodek - 4600) / 900) ** 2)
+            y += barwa * np.sin(k * faza + r.uniform(0, 6)) / k ** 0.55 * (srodek < 9000)
+        chrypa = np.exp(-((x - 0.4) / 0.25) ** 2)
+        y *= 1 - 0.45 * chrypa * (0.5 + 0.5 * np.sin(faza / 2))
+        y += 0.5 * chrypa * signal.sosfilt(signal.butter(2, [1800, 5200], 'band', fs=SR, output='sos'), r.normal(size=n))
+        y *= np.sin(np.pi * x ** 0.6) ** 0.8 * (1 - 0.1 * i)
+        kawalki += [y, np.zeros(int(r.uniform(0.05, 0.1) * SR))]
+    return np.concatenate(kawalki)
+
+
+def ladowarka(ziarno, dl=9, krok=1.6):
+    """słupek z prądem: przydźwięk transformatora i cichy ton, który co chwilę podjeżdża w górę"""
+    r = np.random.default_rng(990 + ziarno)
+    n = int(dl * SR)
+    t = np.arange(n) / SR
+    y = sum(a * np.sin(2 * np.pi * 100 * k * t + r.uniform(0, 6)) for k, a in [(1, 0.5), (2, 0.8), (3, 0.35), (4, 0.3), (6, 0.16), (10, 0.07)])
+    x = (t % krok) / krok
+    # Całkowita liczba okresów w kroku, żeby następny podjazd zaczynał się tam, gdzie skończył poprzedni
+    f = 330 * 2 ** (np.clip(x / 0.75, 0, 1) * 7 / 12)
+    faza = 2 * np.pi * np.cumsum(f) / SR
+    y += 0.55 * np.sin(np.pi * np.clip(x / 0.92, 0, 1)) ** 1.5 * (np.sin(faza) + 0.3 * np.sin(2 * faza) + 0.12 * np.sin(3 * faza))
+    return y

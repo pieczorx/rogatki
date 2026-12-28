@@ -3,7 +3,7 @@
 Ten plik robi `scripts/dzwieki/zrodla.py`. Nagrania są w domenie publicznej (CC0 1.0), a podpis nie jest wymagany.
 W grze nie ma ani jednego z tych nagrań: earshot (licencja MIT) policzył z nich modele, a z modeli nowe wersje.
 
-Policzone w całości w kodzie albo złożone przez earshot z innych nagrań CC0: `bell/bike`, `bell/desk`, `bell/shop`, `break/crate`, `break/rock`, `coin/drop`, `coins/handful`, `drip/bloop`, `drip/drop`, `drop/sack`, `explosion/small`, `forest/morning`, `impact/car`, `jump/spring`, `knock/wood`, `note/church_bell`, `note/glass_pluck`, `note/glockenspiel`, `note/tubular_bell`, `note/vibraphone`, `paper/card`, `paper/crumple`, `pop/pluck`, `rain/leaves`, `rumble/quake`, `shutter/mirror`, `slide/paper`, `snare/brush`, `splash/chip`, `splash/small`, `stamp/press`, `step/gravel`, `step/snow`, `step/stone`, `step/wood`, `stream/trickle`, `swish/cane`, `swish/flick`, `thunder/distant`, `tick/key`, `wind/mountain`, `wind/open`, `wind/window`.
+Policzone w całości w kodzie albo złożone przez earshot z innych nagrań CC0: `bell/bike`, `bell/desk`, `bell/shop`, `break/crate`, `break/rock`, `bubble/rise`, `coin/drop`, `coins/handful`, `drip/bloop`, `drip/drop`, `drip/plink`, `drop/sack`, `explosion/small`, `fire/large`, `forest/morning`, `impact/car`, `jump/spring`, `knock/wood`, `note/church_bell`, `note/glass_pluck`, `note/glockenspiel`, `note/tubular_bell`, `note/vibraphone`, `paper/card`, `paper/crumple`, `pop/pluck`, `rain/leaves`, `rumble/quake`, `shutter/mirror`, `slide/paper`, `snare/brush`, `splash/chip`, `splash/small`, `stamp/press`, `step/gravel`, `step/snow`, `step/stone`, `step/wood`, `stream/trickle`, `swish/cane`, `swish/flick`, `thunder/distant`, `tick/key`, `wind/mountain`, `wind/open`, `wind/window`.
 
 ### `anvil/strike`
 
@@ -20,9 +20,16 @@ Słychać w: oklaski
 - "Applause Concert Bar #4" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/applause-concert-bar-4-s2482.html, CC0 1.0
 - "Applause concert bar #3" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/applause-concert-bar-3-s2481.html, CC0 1.0
 
+### `belt/buckle`
+
+Słychać w: drzwi-auta
+
+- "rpg-audio/beltHandle1" by Kenney (kenney.nl), https://kenney.nl/assets/rpg-audio, CC0 1.0
+- "rpg-audio/beltHandle2" by Kenney (kenney.nl), https://kenney.nl/assets/rpg-audio, CC0 1.0
+
 ### `boom/heavy`
 
-Słychać w: tunel
+Słychać w: czolowka, tunel
 
 - "[Boom SFX] air effect 1 (by waveplaySFX)" by waveplaySFX, https://freesound.org/people/waveplaySFX/sounds/264211, CC0 1.0
 - "BOOM IMPACT 2 (by XHALE303)" by XHALE303, https://freesound.org/people/XHALE303/sounds/535592, CC0 1.0
@@ -71,17 +78,25 @@ Słychać w: aparat
 
 ### `can/drop`
 
-Słychać w: bum
+Słychać w: bum, czolowka, szczatki
 
 - "Tin can #4" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/tin-can-4-s0249.html, CC0 1.0
 
 ### `car_door/slam`
 
-Słychać w: bum, drzwi-zamknij
+Słychać w: bum, drzwi-auta, drzwi-zamknij
 
 - "Car door #1" by Joseph Sardin, https://bigsoundbank.com/car-door-1-s0971.html, CC0 1.0
 - "Car door #3" by Joseph Sardin, https://bigsoundbank.com/car-door-3-s1524.html, CC0 1.0
 - "Car Door #4" by Joseph Sardin, https://bigsoundbank.com/car-door-4-s1526.html, CC0 1.0
+
+### `car_engine/start`
+
+Słychać w: silnik, silnik-sportowy, zgasl
+
+- "Big diesel engine" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/big-diesel-engine-s0967.html, CC0 1.0
+- "Car, Starting and Departure" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/car-starting-and-departure-s0189.html, CC0 1.0
+- "Small gasoline engine" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/small-gasoline-engine-s0966.html, CC0 1.0
 
 ### `car_horn/honk`
 
@@ -93,12 +108,27 @@ Słychać w: bum, klakson, trabka-elektryk, trabka-tir
 - "Car horn #4" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/car-horn-4-s0260.html, CC0 1.0
 - "Recent car horn #1" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/recent-car-horn-1-s0257.html, CC0 1.0
 
+### `car_trunk/slam`
+
+Słychać w: czolowka, drzwi-auta
+
+- "Car trunk #1" by Joseph Sardin, https://bigsoundbank.com/car-trunk-1-s1512.html, CC0 1.0
+- "Car trunk #2" by Joseph Sardin, https://bigsoundbank.com/car-trunk-2-s1525.html, CC0 1.0
+
 ### `cash_register/open`
 
 Słychać w: kasa
 
 - "Cash Register Purchase" by Zott820, https://freesound.org/people/Zott820/sounds/209578/, CC0 1.0
 - "old cash register open and close with a bing" by clubmydia+, https://freesound.org/people/clubmydia+/sounds/584168/, CC0 1.0
+
+### `chain/rattle`
+
+Słychać w: czolowka
+
+- "Medium chain #2" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/medium-chain-2-s0361.html, CC0 1.0
+- "Medium Chain #1" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/medium-chain-1-s0360.html, CC0 1.0
+- "Small chain #3" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/small-chain-3-s0357.html, CC0 1.0
 
 ### `chirp/robin`
 
@@ -179,6 +209,21 @@ Słychać w: drezyna
 - "Creaking Door #8" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/creaking-door-8-s3211.html, CC0 1.0
 - "rpg-audio/creak2" by Kenney (kenney.nl), https://kenney.nl/assets/rpg-audio, CC0 1.0
 
+### `door/knock`
+
+Słychać w: pukanie
+
+- "Door" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/door-s0015.html, CC0 1.0
+- "Door Knock" by Timmeh515, https://freesound.org/people/Timmeh515/sounds/413270/, CC0 1.0
+
+### `door/opening`
+
+Słychać w: dzwonek-sklepu
+
+- "Door, opening #1" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/door-opening-1-s2428.html, CC0 1.0
+- "Apartment door, opening #4" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/apartment-door-opening-4-s2419.html, CC0 1.0
+- "Apartment door, opening #3" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/apartment-door-opening-3-s2418.html, CC0 1.0
+
 ### `door/shut`
 
 Słychać w: drzwi-otworz
@@ -193,6 +238,14 @@ Słychać w: drzwi-otworz
 - "Wooden drawer #2" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/wooden-drawer-2-s1268.html, CC0 1.0
 - "Wooden drawer #1" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/wooden-drawer-1-s1267.html, CC0 1.0
 - "Wooden drawer, closing" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/wooden-drawer-closing-s1500.html, CC0 1.0
+
+### `drink/pour`
+
+Słychać w: tankowanie
+
+- "Glass of Soda" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/glass-of-soda-s0117.html, CC0 1.0
+- "Hot Water in Mug #2" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/hot-water-in-mug-2-s3312.html, CC0 1.0
+- "Cold water in mug #1" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/cold-water-in-mug-s1156.html, CC0 1.0
 
 ### `duck/quack`
 
@@ -209,7 +262,7 @@ Słychać w: hamulec, tory
 
 ### `explosion/far`
 
-Słychać w: fajerwerk
+Słychać w: burzenie, fajerwerk
 
 - "Distant Explosion (by BBQGiraffe)" by BBQGiraffe, https://freesound.org/people/BBQGiraffe/sounds/523224, CC0 1.0
 - "Explosion far Away #1" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/explosion-far-away-s1023.html, CC0 1.0
@@ -218,7 +271,7 @@ Słychać w: fajerwerk
 
 ### `explosion/near`
 
-Słychać w: tunel
+Słychać w: czolowka, tunel
 
 - "Small Explosion (by lorenzgillner)" by lorenzgillner, https://freesound.org/people/lorenzgillner/sounds/271979, CC0 1.0
 
@@ -230,15 +283,35 @@ Słychać w: fajerwerk
 
 ### `fridge/hum`
 
-Słychać w: elektryk
+Słychać w: elektryk, ladowanie
 
 - "Fridge" by Joseph Sardin (BigSoundBank.com), https://bigsoundbank.com/fridge-s1157.html, CC0 1.0
 
 ### `frog/croak`
 
-Słychać w: noc
+Słychać w: bagno, noc
 
 - "One frog" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/one-frog-s0819.html, CC0 1.0
+
+### `garage_door/open`
+
+Słychać w: dzwig
+
+- "Automatic Garage Roller Door Opening.wav" by freesoundjon01, https://freesound.org/people/freesoundjon01/sounds/202666/, CC0 1.0
+
+### `gate/metal`
+
+Słychać w: czolowka, szczatki
+
+- "Metal barrier: Closure #1" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/grinding-metal-barrier-closure-1-s2358.html, CC0 1.0
+- "Metal barrier: Opening #3" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/grinding-metal-barrier-opening-3-s2357.html, CC0 1.0
+
+### `glass/break`
+
+Słychać w: burzenie, czolowka
+
+- "Broken glass" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/broken-glass-s0771.html, CC0 1.0
+- "Glass breaking_northern87" by northern87, https://freesound.org/people/northern87/sounds/369987/, CC0 1.0
 
 ### `hammer/drop`
 
@@ -248,9 +321,24 @@ Słychać w: most, tor
 
 ### `hammer/nail`
 
-Słychać w: stacja
+Słychać w: mlotek, stacja
 
 - "Nail and Hammer #1" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/nail-and-hammer-1-s0005.html, CC0 1.0
+
+### `heavy_drop/floor`
+
+Słychać w: burzenie
+
+- "Wooden chair falling on carpet" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/wooden-chair-falling-on-carpet-s0516.html, CC0 1.0
+- "Plant a wooden picket" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/plant-a-wooden-picket-s1389.html, CC0 1.0
+- "Fall 2 sheet steel bars #1" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/fall-2-sheet-steel-bars-1-s1776.html, CC0 1.0
+- "Fall 2 sheet steel bars #3" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/fall-2-sheet-steel-bars-3-s1778.html, CC0 1.0
+
+### `hose/spray`
+
+Słychać w: tankowanie
+
+- "Garden Hose Spraying Hitting Pavement" by deleted_user_7146007, https://freesound.org/people/deleted_user_7146007/sounds/383714/, CC0 1.0
 
 ### `ice/crack`
 
@@ -258,6 +346,12 @@ Słychać w: lod
 
 - "Cracking ice #2" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/cracking-ice-2-s2206.html, CC0 1.0
 - "Cracking ice #3" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/cracking-ice-3-s2207.html, CC0 1.0
+
+### `jungle/night`
+
+Słychać w: bagno, dzungla
+
+- "Jungle nighttime" by SarahAGGross, https://freesound.org/people/SarahAGGross/sounds/737477/, CC0 1.0
 
 ### `kettle/whistle`
 
@@ -267,19 +361,19 @@ Słychać w: awans, fajerwerk, gwizd-parowy
 
 ### `knock/hollow`
 
-Słychać w: bocian, drezyna, krok-deski, stacja
+Słychać w: bocian, drezyna, krok-deski, pukanie, stacja
 
 - "Wood Knock" by Mrguff, https://freesound.org/people/Mrguff/sounds/369710, CC0 1.0
 
 ### `knock/table`
 
-Słychać w: pieczatka, tory
+Słychać w: mandat, pieczatka, tory
 
 - "Knock on Wood.wav" by thatkellytrna, https://freesound.org/people/thatkellytrna/sounds/425780/, CC0 1.0
 
 ### `land/dirt`
 
-Słychać w: krok-snieg, krok-zwir, pomidor, sniezka
+Słychać w: krok-snieg, krok-zwir, pomidor, rozjechany, sniezka
 
 - "Jumping on dirt road #1" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/jumping-on-dirt-road-1-s1837.html, CC0 1.0
 
@@ -310,6 +404,13 @@ Słychać w: smiech
 - "Laugh 01.wav" by ANARKYA, https://freesound.org/people/ANARKYA/sounds/388252/, CC0 1.0
 - "Laughter of Children" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/laughter-of-children-s1660.html, CC0 1.0
 
+### `lawn_mower/run`
+
+Słychać w: silnik-sportowy
+
+- "Mower" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/mower-s1071.html, CC0 1.0
+- "Mower: Start with starter" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/mower-start-with-starter-s0763.html, CC0 1.0
+
 ### `lock/latch`
 
 Słychać w: drezyna
@@ -318,15 +419,34 @@ Słychać w: drezyna
 
 ### `metal/drop`
 
-Słychać w: tor, zburz
+Słychać w: czolowka, szczatki, tor, zburz
 
 - "Falling sheet steel bar #1" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/falling-sheet-steel-bar-1-s1771.html, CC0 1.0
+
+### `monkey/screech`
+
+Słychać w: dzungla
+
+- "chimpanzee.wav" by Radio_fragola_gorizia, https://freesound.org/people/Radio_fragola_gorizia/sounds/400085/, CC0 1.0
+- "chimpanzee2.wav" by Radio_fragola_gorizia, https://freesound.org/people/Radio_fragola_gorizia/sounds/400084/, CC0 1.0
+
+### `mosquito/buzz`
+
+Słychać w: bagno
+
+- "MOSQUITO_01.wav" by hectorsoto19, https://freesound.org/people/hectorsoto19/sounds/462440/, CC0 1.0
 
 ### `motorboat/run`
 
 Słychać w: diesel
 
 - "210314_0042_outboard.mp3" by titi2, https://freesound.org/people/titi2/sounds/564422/, CC0 1.0
+
+### `nail/drop`
+
+Słychać w: szczatki
+
+- "Nail falling on tiled floor" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/clou-qui-tombe-sur-carrelage-s0461.html, CC0 1.0
 
 ### `night/crickets`
 
@@ -348,12 +468,31 @@ Słychać w: prezent
 - "Torn paper #4" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/torn-paper-4-s3241.html, CC0 1.0
 - "Torn paper #3" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/torn-paper-3-s3240.html, CC0 1.0
 
+### `parrot/squawk`
+
+Słychać w: dzungla
+
+- "Macaw Parrot screaming in a park" by felix.blume, https://freesound.org/people/felix.blume/sounds/504988/, CC0 1.0
+
 ### `pass/car`
 
 Słychać w: miasto
 
 - "Car passing 50km/h #2" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/car-passage-at-50km-h-s0388.html, CC0 1.0
 - "Scooter Passage" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/scooter-passage-s0533.html, CC0 1.0
+
+### `phone/ring`
+
+Słychać w: telefon
+
+- "Phone Old Landline Ringing" by robotjay, https://freesound.org/people/robotjay/sounds/275163/, CC0 1.0
+
+### `phone/vibrate`
+
+Słychać w: sms, telefon
+
+- "Cell phone vibrate, on table hard surface.wav" by SpliceSound, https://freesound.org/people/SpliceSound/sounds/369839/, CC0 1.0
+- "Phone vibration" by Breviceps, https://freesound.org/people/Breviceps/sounds/515295/, CC0 1.0
 
 ### `pig/oink`
 
@@ -362,11 +501,36 @@ Słychać w: dzik
 - "Pig Grunt" by qubodup, https://freesound.org/people/qubodup/sounds/442907/, CC0 1.0
 - "Pig Sound" by qubodup, https://freesound.org/people/qubodup/sounds/442905/, CC0 1.0
 
+### `plate/break`
+
+Słychać w: czolowka
+
+- "Broken plate #2" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/broken-plate-2-s1644.html, CC0 1.0
+- "Broken Plate #1" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/broken-plate-1-s1643.html, CC0 1.0
+
+### `pot/boil`
+
+Słychać w: wulkan
+
+- "Big broth in a pot" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/big-broth-in-a-pot-s0491.html, CC0 1.0
+- "Boiling water" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/boiling-water-s0149.html, CC0 1.0
+
 ### `pot_lid/set`
 
-Słychać w: bum
+Słychać w: bum, szczatki
 
 - "Aluminum lid 20 cm" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/couvercle-en-aluminium-20cm-sample-s0379.html, CC0 1.0
+
+### `punch/body`
+
+Słychać w: rozjechany
+
+- "Punch #2" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/punches-s0444.html, CC0 1.0
+- "Punch #5" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/punch-5-s2460.html, CC0 1.0
+- "Punch #4" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/punch-4-s2459.html, CC0 1.0
+- "Punch #6" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/punch-6-s2461.html, CC0 1.0
+- "Fist Punch or kick" by rcroller, https://freesound.org/people/rcroller/sounds/424144/, CC0 1.0
+- "Face Punch, Body Impact, 4x" by Kinoton, https://freesound.org/people/Kinoton/sounds/503277/, CC0 1.0
 
 ### `rain/street`
 
@@ -382,7 +546,7 @@ Słychać w: deszcz
 
 ### `ratchet/wrench`
 
-Słychać w: aparat, kolowrotek, trakcja, wedka-rzut
+Słychać w: aparat, dzwig, kolowrotek, trakcja, wedka-rzut
 
 - "Small ratchet" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/small-ratchet-s0794.html, CC0 1.0
 - "Large ratchet" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/large-ratchet-s0795.html, CC0 1.0
@@ -420,7 +584,7 @@ Słychać w: mamrot
 
 ### `splash/plunge`
 
-Słychać w: plusk
+Słychać w: plusk, plywanie
 
 - "Tiny Splash (by dslrguide)" by dslrguide, https://freesound.org/people/dslrguide/sounds/321490, CC0 1.0
 - "Splash-eau-goudron1.wav (by rombart)" by rombart, https://freesound.org/people/rombart/sounds/186748, CC0 1.0
@@ -473,9 +637,15 @@ Słychać w: krok-trawa, zbierz
 
 ### `step/mud`
 
-Słychać w: pomidor
+Słychać w: pomidor, rozjechany
 
 - "Steps in the Mud" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/steps-in-the-mud-s0495.html, CC0 1.0
+
+### `step/puddle`
+
+Słychać w: plywanie
+
+- "Shoes in the Water" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/shoes-in-the-water-s0690.html, CC0 1.0
 
 ### `step/twigs`
 
@@ -495,6 +665,12 @@ Słychać w: hamowanie, hamulec, tory, tramwaj
 Słychać w: drezyna
 
 - "Swing, very loaded" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/swing-very-loaded-s1093.html, CC0 1.0
+
+### `switch/panel`
+
+Słychać w: semafor
+
+- "Switch #5" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/switch-5-s0321.html, CC0 1.0
 
 ### `thunder/crack`
 
@@ -517,6 +693,13 @@ Słychać w: awans
 - "Timpani1D_hit_v5_rr1_main.wav" by Versilian Community Sample Library, https://github.com/sgossner/VCSL, CC0 1.0
 - "Timpani2_Hit_v4_rr1_Sum.wav" by Versilian Community Sample Library, https://github.com/sgossner/VCSL, CC0 1.0
 - "Timpani5_Hit_v4_rr1_Sum.wav" by Versilian Community Sample Library, https://github.com/sgossner/VCSL, CC0 1.0
+
+### `toy/squeak`
+
+Słychać w: rozjechany
+
+- "Squeaky Toy #1" by Breviceps, https://freesound.org/people/Breviceps/sounds/468443/, CC0 1.0
+- "Squeaky Toy 6" by qubodup, https://freesound.org/people/qubodup/sounds/861824/, CC0 1.0
 
 ### `tractor/idle`
 
@@ -567,17 +750,29 @@ Słychać w: trakcja
 
 - "Quenching, cooling #1" by BigSoundBank (bigsoundbank.com), https://bigsoundbank.com/quenching-cooling-1-s1694.html, CC0 1.0
 
+### `waves/rocks`
+
+Słychać w: mewy
+
+- "Sea of the beach of Dellec #4" by Joseph Sardin (BigSoundBank.com), https://bigsoundbank.com/sea-of-the-beach-of-dellec-4-s2567.html, CC0 1.0
+
 ### `waves/sand`
 
-Słychać w: woda
+Słychać w: mewy, plywanie, woda
 
 - "Small Waves, Froth and Beach" by Joseph Sardin (BigSoundBank.com), https://bigsoundbank.com/small-waves-froth-and-beach-s1447.html, CC0 1.0
 
 ### `whistle/referee`
 
-Słychać w: gwizdek
+Słychać w: gwizdek, mandat
 
 - "Referee whistle sound.wav" by Rosa-Orenes256, https://freesound.org/people/Rosa-Orenes256/sounds/538422/, CC0 1.0
+
+### `wind/gale`
+
+Słychać w: pustynia
+
+- "Strong Wind in a Village" by Joseph Sardin (BigSoundBank.com), https://bigsoundbank.com/strong-wind-in-a-village-s0625.html, CC0 1.0
 
 ### `wind/trees`
 

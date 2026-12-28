@@ -345,10 +345,15 @@ export class ClientWorld implements TileView, LandView {
     return [...(this.#plotBuildings.get(plot) ?? [])].map(id => this.buildings.get(id)!)
   }
 
-  /** Budynek, który ma na tym polu ścianę albo łuk */
-  buildingAt(x: number, y: number): BuildingInfo | undefined {
-    if (!this.occupied(x, y) && !this.roofed(x, y)) return undefined
-    return this.buildingsOn(plotAt(x, y)).find(b => cellsOf(buildingType(b.type), b.turn).some(c => b.x + c.x === x && b.y + c.y === y))
+  /** Budynki na tym polu: najpierw ten ze ścianą, a potem ten, który jest nad nim dachem */
+  buildingsAt(x: number, y: number): {b: BuildingInfo; solid: boolean}[] {
+    if (!this.occupied(x, y) && !this.roofed(x, y)) return []
+    return this.buildingsOn(plotAt(x, y))
+      .flatMap(b => {
+        const cell = cellsOf(buildingType(b.type), b.turn).find(c => b.x + c.x === x && b.y + c.y === y)
+        return cell ? [{b, solid: cell.solid}] : []
+      })
+      .sort((p, q) => Number(q.solid) - Number(p.solid))
   }
 
   /** Pole pod budynkiem, którym da się przejść i przejechać */

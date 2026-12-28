@@ -31,3 +31,10 @@ export function cellsOf(type: BuildingType, turn: number = 0): readonly Cell[] {
   cache.set(key, out)
   return out
 }
+
+/**
+ * Pod dach innego budynku niczego się nie wstawia, z jednym wyjątkiem: stację paliw układa się z kawałków, więc
+ * dystrybutor albo kiosk wchodzi pod daszek, a daszek nad dystrybutor.
+ */
+export const fitsUnder = (small: BuildingType, roof: BuildingType): boolean =>
+  small.group === 'paliwo' && small.size === 1 && !small.plan && roof.group === 'paliwo'

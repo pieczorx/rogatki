@@ -3,7 +3,7 @@ import {BUILDINGS, type BuildingType, buildingType} from '../../shared/catalog/b
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {appealOf} from '../../shared/czynsz.ts'
 import {chunkAt, distance, inWorld, tileKey, tileOf} from '../../shared/geo.ts'
-import {cellsOf} from '../../shared/obrys.ts'
+import {cellsOf, fitsUnder} from '../../shared/obrys.ts'
 import type {BuildingDetails} from '../../shared/protocol.ts'
 import {isBuildable, isRock, isWater, Terrain} from '../../shared/worldgen.ts'
 import {plotCorner, plotsUnder, quotePlots} from '../../shared/ziemia.ts'
@@ -44,7 +44,11 @@ function needSpace(g: Game, type: BuildingType, x: number, y: number, turn: numb
     if (!inWorld(tx, ty)) refuse('Tam kończy się świat')
     const kind = w.kind(tx, ty)
     const key = tileKey(tx, ty)
-    if (w.occupied.has(key) || w.roofed.has(key)) refuse('Coś tu stoi')
+    const roof = w.buildings.get(w.roofed.get(key) ?? 0)
+    if (roof && !(c.solid && fitsUnder(type, buildingType(roof.type)))) refuse('To miejsce ma już dach')
+    // Numer ujemny to peron, a ten pod dachem może stać
+    const wall = w.occupied.get(key) ?? 0
+    if (wall && (c.solid || (wall > 0 && !fitsUnder(buildingType(w.buildings.get(wall)!.type), type)))) refuse('Coś tu stoi')
     if (type.deposit) continue
     if (w.deposits.has(key)) refuse('Tu jest złoże, szkoda zabudować')
     if (!c.solid) {

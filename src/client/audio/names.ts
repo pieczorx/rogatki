@@ -8,11 +8,15 @@ export const SOUNDS = {
   'brak-pieniedzy': 1,
   branie: 2,
   bum: 3,
+  burzenie: 2,
+  czolowka: 3,
+  'drzwi-auta': 2,
   'drzwi-otworz': 1,
   'drzwi-zamknij': 1,
   dzik: 2,
   dzwon: 1,
   'dzwonek-drezyny': 2,
+  'dzwonek-sklepu': 1,
   'dzwonek-tramwaju': 2,
   fajerwerk: 3,
   grzmot: 3,
@@ -32,6 +36,8 @@ export const SOUNDS = {
   krowa: 3,
   lod: 2,
   mamrot: 4,
+  mandat: 1,
+  mlotek: 3,
   most: 2,
   oklaski: 1,
   pieczatka: 2,
@@ -39,12 +45,18 @@ export const SOUNDS = {
   pomidor: 3,
   poslizg: 2,
   prezent: 1,
+  pukanie: 2,
+  rozjechany: 3,
   ryba: 2,
   rzut: 3,
+  semafor: 1,
   smiech: 2,
+  sms: 1,
   sniezka: 3,
   stacja: 1,
+  szczatki: 3,
   'szlaban-trzask': 2,
+  telefon: 1,
   tor: 4,
   'trabka-diesel': 1,
   'trabka-elektryk': 1,
@@ -60,27 +72,41 @@ export const SOUNDS = {
   zakup: 1,
   zapowiedz: 1,
   zbierz: 3,
-  zburz: 2
+  zburz: 2,
+  zgasl: 1
 } as const
 
 /** Pętla i jej długość w sekundach. Plik ma jeszcze 0.1 s dźwięku przed pętlą i za nią */
 export const LOOPS = {
+  bagno: 12.6981,
   deszcz: 9.791,
   diesel: 3.075,
   drezyna: 4.8045,
+  dzungla: 14.6673,
+  dzwig: 4.3032,
   elektryk: 3.5638,
   hamowanie: 2.6,
   kolowrotek: 1.64,
+  ladowanie: 1.61,
   las: 18.3524,
   lato: 11.6965,
+  mewy: 13.8772,
   miasto: 19.1079,
   noc: 19.7323,
   para: 4.0125,
+  plywanie: 2.3181,
   przejazd: 3.6,
+  pustynia: 14.929,
+  silnik: 2.4,
+  'silnik-elektryczny': 2.5357,
+  'silnik-sportowy': 3.6,
+  syrena: 3.3006,
+  tankowanie: 2.6,
   tory: 2.3,
   tramwaj: 3,
   wiatr: 17.947,
   woda: 17.1649,
+  wulkan: 14.3605,
   wycieraczki: 1.6793,
   zamiec: 12.9464
 } as const
@@ -89,4 +115,4 @@ export type SoundName = keyof typeof SOUNDS
 export type LoopName = keyof typeof LOOPS
 
 /** Skrót zawartości plików: po zmianie dźwięków przeglądarka nie weźmie starych z pamięci */
-export const VERSION = 'efcfb364'
+export const VERSION = 'a3df480b'

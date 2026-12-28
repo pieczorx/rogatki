@@ -56,6 +56,16 @@ export interface Ambience {
   blizzard?: number
   /** Świerszcze w ciepłą noc */
   summer?: number
+  /** Dżungla: owady, papugi, daleka małpa */
+  jungle?: number
+  /** Suchy wiatr pustyni */
+  desert?: number
+  /** Żaby i bąble na bagnie */
+  swamp?: number
+  /** Pomruk wulkanu */
+  volcano?: number
+  /** Fale i mewy */
+  coast?: number
 }
 
 interface Voice {
@@ -93,7 +103,7 @@ const SAME_INSTANT = 0.03
 const RETRY_MS = 30_000
 
 export const MAX_VOICES = 24
-export const MAX_LOOPS = 12
+export const MAX_LOOPS = 16
 /** Ile naraz może grać jeden dźwięk; reszta: 3 */
 const PER_NAME: Partial<Record<SoundName, number>> = {
   dzwon: 1,
@@ -105,9 +115,18 @@ const PER_NAME: Partial<Record<SoundName, number>> = {
   zapowiedz: 1,
   awans: 1,
   'gwizd-parowy': 2,
-  mamrot: 2
+  mamrot: 2,
+  czolowka: 2,
+  szczatki: 5,
+  burzenie: 2,
+  mlotek: 5,
+  telefon: 1,
+  sms: 1,
+  'dzwonek-sklepu': 1
 }
-const LOOPS_PER_NAME = 3
+/** Ile naraz może grać jedna pętla; reszta: 3. Aut na ulicy bywa więcej niż pociągów, a trzy syreny to już tylko hałas */
+const LOOPS_PER_NAME: Partial<Record<LoopName, number>> = {silnik: 5, syrena: 2, dzwig: 2}
+const loopLimit = (name: string): number => LOOPS_PER_NAME[name as LoopName] ?? 3
 
 /** Dźwięki z melodią: losowa zmiana wysokości brzmiałaby jak fałsz */
 const TUNED = new Set<SoundName>([
@@ -119,7 +138,10 @@ const TUNED = new Set<SoundName>([
   'trabka-diesel',
   'trabka-elektryk',
   'trabka-tir',
-  'gwizd-parowy'
+  'gwizd-parowy',
+  'dzwonek-sklepu',
+  'sms',
+  'telefon'
 ])
 
 /** O ile decybeli i na ile sekund muzyka ustępuje */
@@ -128,6 +150,11 @@ const DUCK: Partial<Record<SoundName, [decibels: number, seconds: number]>> = {
   grzmot: [5, 2.5],
   prezent: [5, 1.4],
   bum: [8, 1.4],
+  czolowka: [14, 2.8],
+  rozjechany: [9, 1.3],
+  burzenie: [5, 1.8],
+  mandat: [5, 1.2],
+  telefon: [6, 1.8],
   pieczatka: [5, 0.8],
   tunel: [5, 1],
   zapowiedz: [7, 2],
@@ -137,6 +164,9 @@ const DUCK: Partial<Record<SoundName, [decibels: number, seconds: number]>> = {
   'gwizd-parowy': [3, 1.4]
 }
 
+/** O ile decybeli muzyka ustępuje, dopóki pętlę słychać z bliska */
+const DUCK_LOOPS: Partial<Record<LoopName, number>> = {syrena: 8}
+
 const BEDS: [keyof Ambience, LoopName][] = [
   ['forest', 'las'],
   ['water', 'woda'],
@@ -145,7 +175,12 @@ const BEDS: [keyof Ambience, LoopName][] = [
   ['night', 'noc'],
   ['rain', 'deszcz'],
   ['blizzard', 'zamiec'],
-  ['summer', 'lato']
+  ['summer', 'lato'],
+  ['jungle', 'dzungla'],
+  ['desert', 'pustynia'],
+  ['swamp', 'bagno'],
+  ['volcano', 'wulkan'],
+  ['coast', 'mewy']
 ]
 
 const GESTURES = ['pointerdown', 'pointerup', 'keydown', 'touchend'] as const
@@ -159,6 +194,7 @@ export class Sound {
   #soundBus!: GainNode
   #musicBus!: GainNode
   #duck!: GainNode
+  #loopDuck!: GainNode
   #music: Music | null = null
   #mood: Mood | null = null
   #soundLevel = 0.7
@@ -230,6 +266,7 @@ export class Sound {
         loop.stopped = true
         this.#loops.delete(loop)
         this.#silence(loop, fadeMs)
+        this.#refresh()
       }
     }
   }
@@ -341,7 +378,8 @@ export class Sound {
     const master = bus(1.8, limiter)
     this.#soundBus = bus(toGain(this.#soundLevel), master)
     this.#musicBus = bus(toGain(this.#musicLevel), master)
-    this.#duck = bus(1, this.#musicBus)
+    this.#loopDuck = bus(1, this.#musicBus)
+    this.#duck = bus(1, this.#loopDuck)
     // Przy domyślnych suwakach muzyka ma być tuż pod szumem okolicy, a nie znikać
     this.#music = new Music(ctx, bus(1.5, this.#duck))
     ctx.addEventListener('statechange', () => {
@@ -468,8 +506,11 @@ export class Sound {
     })
     // Tło ma swoje miejsca poza limitem, bo inaczej dworzec pełen pociągów uciszyłby las
     const candidates = all.map((l, i) => ({name: l.name, level: l.bed ? 0 : placed[i]!.volume, live: l.nodes !== null}))
-    const picked = pickLoops(candidates, LOOPS_PER_NAME, MAX_LOOPS)
+    const picked = pickLoops(candidates, loopLimit, MAX_LOOPS)
     const now = this.#ctx!.currentTime
+    let quieter = 0
+    for (const i of picked) quieter = Math.max(quieter, (DUCK_LOOPS[all[i]!.name] ?? 0) * Math.min(1, placed[i]!.volume * 1.5))
+    this.#loopDuck.gain.setTargetAtTime(10 ** (-quieter / 20), now, 0.3)
     all.forEach((loop, i) => {
       const p = placed[i]!
       if (loop.bed ? p.volume <= 0.012 : !picked.has(i)) return this.#silence(loop, loop.ease * 4000)

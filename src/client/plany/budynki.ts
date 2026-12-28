@@ -2,7 +2,7 @@ import {PLOT, TOWN_REACH, zl} from '../../shared/balance.ts'
 import {type BuildingType, buildingType} from '../../shared/catalog/buildings.ts'
 import type {Goods} from '../../shared/catalog/types.ts'
 import {type Dir, DX, DY, type Point, tileKey, tileOf} from '../../shared/geo.ts'
-import {cellsOf} from '../../shared/obrys.ts'
+import {cellsOf, fitsUnder} from '../../shared/obrys.ts'
 import {hash} from '../../shared/random.ts'
 import {isBuildable, isRock, isWater, Terrain} from '../../shared/worldgen.ts'
 import {plotsUnder, quotePlots} from '../../shared/ziemia.ts'
@@ -23,7 +23,14 @@ export const frontOf = (turn: number): Dir => ((4 + 2 * turn) % 8) as Dir
 function crowded(type: BuildingType, x: number, y: number, turn: number): string | null {
   for (const c of cellsOf(type, turn)) {
     const [tx, ty] = [x + c.x, y + c.y]
-    if (world.occupied(tx, ty) || world.roofed(tx, ty)) return 'Coś tu już stoi'
+    const here = world.buildingsAt(tx, ty)
+    for (const {b, solid} of here) {
+      const other = buildingType(b.type)
+      if (solid === c.solid || !(solid ? fitsUnder(other, type) : fitsUnder(type, other)))
+        return solid ? 'Coś tu już stoi' : 'To miejsce ma już dach'
+    }
+    // Zajęte bez budynku znaczy peron, a ten pod dachem może stać
+    if (c.solid && world.occupied(tx, ty)) return 'Coś tu już stoi'
     if (type.deposit) continue
     if (world.deposit(tx, ty)) return 'Tu jest złoże, szkoda zabudować'
     const kind = world.kind(tx, ty)
