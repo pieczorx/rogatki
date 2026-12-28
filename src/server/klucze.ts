@@ -4,6 +4,12 @@
  */
 const env = (name: string): string | null => process.env[name]?.trim() || null
 
+const admin = env('ADMIN_KLUCZ')
+/** Krótsze hasło da się odgadnąć, a za nim są cudze pieniądze i to, co widzą wszyscy */
+const ADMIN_SHORTEST = 12
+if (admin && admin.length < ADMIN_SHORTEST)
+  console.warn(`ADMIN_KLUCZ jest za krótki (najmniej ${ADMIN_SHORTEST} znaków), więc panel /admin nie działa`)
+
 export const KLUCZE = {
   stripe: env('STRIPE_SECRET_KEY'),
   stripeWebhook: env('STRIPE_WEBHOOK_SECRET'),
@@ -19,7 +25,7 @@ export const KLUCZE = {
   /** Numer wydawcy AdSense, „ca-pub-…”; jest jawny, bo i tak widać go na stronie */
   adsense: env('ADSENSE_CLIENT'),
   /** Hasło do panelu, w którym zatwierdza się banery */
-  admin: env('ADMIN_KLUCZ')
+  admin: admin && admin.length >= ADMIN_SHORTEST ? admin : null
 } as const
 
 /** Adres gry widziany z zewnątrz, do powrotów z logowania i z kasy */

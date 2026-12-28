@@ -2,6 +2,7 @@ import {createServer} from 'node:http'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {api} from './api/index.ts'
+import {tidyOften} from './banery.ts'
 import {Hub} from './hub.ts'
 import {Store} from './store.ts'
 import {inserts, siteApi} from './strona.ts'
@@ -36,6 +37,7 @@ const http = createServer((req, res) => {
 const hub = new Hub(http, world)
 hub.start()
 refundWaiting(() => hub.game)
+tidyOften(() => hub.game)
 // Kolejka na tysiąc osób naraz, bo po restarcie serwera wszyscy wracają w tej samej sekundzie
 http.listen({port: PORT, host: process.env.HOST, backlog: 2048}, () =>
   console.log(

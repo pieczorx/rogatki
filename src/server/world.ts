@@ -27,6 +27,7 @@ import {TRADERS} from '../shared/handel.ts'
 import type {Layer, TileView} from '../shared/rail.ts'
 import {type Deposit, type Terrain, type Village, VILLAGE_REACH, WorldGen} from '../shared/worldgen.ts'
 import {type LandView, plotsUnder} from '../shared/ziemia.ts'
+import type {Baner} from './banery.ts'
 import {moveToNewWorld, unfill, WORLD_VERSION} from './migracja.ts'
 import type {Changes, Kind, Store} from './store.ts'
 import {
@@ -171,6 +172,7 @@ export class World implements TileView, LandView {
   readonly ozdoby = new Map<number, Ozdoba>()
   /** Zapłacone prawdziwymi pieniędzmi i to, co jeszcze czeka na wpłatę */
   readonly zakupy = new Map<number, Zakup>()
+  readonly banery = new Map<number, Baner>()
 
   readonly buildingGrid = new Grid()
   readonly stationGrid = new Grid()
@@ -257,6 +259,7 @@ export class World implements TileView, LandView {
     }
     for (const o of store.all<Ozdoba>('ozdoba')) this.#indexOzdoba(o)
     for (const z of store.all<Zakup>('zakup')) this.zakupy.set(z.id, z)
+    for (const b of store.all<Baner>('baner')) this.banery.set(b.id, b)
     for (const t of store.all<Train>('pociag')) {
       if (t.driver?.kind === 'gracz') t.driver = null
       this.trains.set(t.id, t)
