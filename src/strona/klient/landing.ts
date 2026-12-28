@@ -133,15 +133,17 @@ if (!spokojnie) {
 /** Kto chodzi po stronie klawiszem Tab, tego opowieść sama dogania */
 for (const r of rozdzialy.values())
   r.el.addEventListener('focusin', e => {
-    const n = r.kroki.findIndex(k => k.contains(e.target as Node))
+    // W rzędzie, który na telefonie wystaje za ekran, przeglądarka nie dosuwa przycisku, gdy widać choć jego brzeg
+    const b = e.target as HTMLElement
+    const rzad = b.parentElement!
+    if (b.matches(':focus-visible') && rzad.scrollWidth > rzad.clientWidth) {
+      const [w, wokol] = [b.getBoundingClientRect(), rzad.getBoundingClientRect()]
+      rzad.scrollLeft += w.left + w.width / 2 - wokol.left - wokol.width / 2
+    }
+    const n = r.kroki.findIndex(k => k.contains(b))
     if (n < 0 || r.kroki[n]!.classList.contains('jest') || spokojnie) return
     const p = r === opowiesc ? przewiniecieDo(n + 0.5) : (n + 0.5) / r.kroki.length
     scrollTo({top: r.el.offsetTop + p * (r.el.offsetHeight - innerHeight)})
-    // Przewinięcie strony przerywa przeglądarce dosuwanie przycisku w rzędzie, który na telefonie wystaje za ekran
-    const b = e.target as HTMLElement
-    const rzad = b.parentElement!
-    const [w, wokol] = [b.getBoundingClientRect(), rzad.getBoundingClientRect()]
-    if (rzad.scrollWidth > rzad.clientWidth) rzad.scrollLeft += w.left + w.width / 2 - wokol.left - wokol.width / 2
   })
 
 // --- Rzeczy do klikania ---
