@@ -314,6 +314,14 @@ describe('kadłub', () => {
     expect(clearance(under('mijo'), 4, 5.5)).toBeGreaterThan(airOf(yacht))
   })
 
+  it('długi statek wciśnięty dziobem w brzeg zsuwa się z niego samym naprzód', () => {
+    const type: StatekType = {...statekType('proba-motor'), id: 'proba-dlugi', length: 6, width: 1}
+    const view = flat({kind: (x, y) => (x >= 103 && y < 101 ? Terrain.BEACH : Terrain.SEA)})
+    const r: Kadlub = {x: 99.9, y: 100.5, angle: 0, v: 0, side: 0, turn: 0}
+    for (let i = 0; i < 60 * 10; i++) sail(r, {gas: 1, wheel: 0}, type, view, calm, 1 / 60)
+    expect(r.x).toBeGreaterThan(105)
+  })
+
   it('po skosie ześlizguje się wzdłuż brzegu, zamiast stanąć', () => {
     const type = statekType('proba-motor')
     const view = flat({kind: (x, y) => (x + y >= 210 ? Terrain.BEACH : Terrain.SEA), floor: (px, py) => (px + py > 209 ? 0 : -1)})

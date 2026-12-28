@@ -142,19 +142,26 @@ export interface Pose {
   angle: number
 }
 
-/** Ile punktów kadłuba nie ma pod sobą swojej wody i o co zawadzają najpierw */
-export function touches(view: SeaView, type: StatekType, p: Pose, time: number | null = null): {n: number; what: Rafa | null} {
+/** Ile punktów kadłuba nie ma pod sobą swojej wody, o co zawadzają najpierw i którą burtą: ujemne `side` to lewa */
+export function touches(
+  view: SeaView,
+  type: StatekType,
+  p: Pose,
+  time: number | null = null
+): {n: number; what: Rafa | null; side: number} {
   const [c, s] = [Math.cos(p.angle), Math.sin(p.angle)]
   let n = 0
+  let side = 0
   let what: Rafa | null = null
   for (const [a, b] of hullOf(type)) {
     const hit = reefAt(view, type, p.x + c * a - s * b, p.y + s * a + c * b, time)
     if (!hit) continue
     n++
+    side += b
     // Skała rozstrzyga o tym, czy statek przecieka, więc liczy się bardziej niż piasek obok
     if (!what || hit === 'skala') what = hit
   }
-  return {n, what}
+  return {n, what, side}
 }
 
 /**
@@ -310,6 +317,8 @@ export const agility = (type: StatekType): number => 1.95 / (0.75 + type.length 
 
 const ease = (dt: number, seconds: number): number => 1 - Math.exp(-dt / seconds)
 
+/** Pól na sekundę */
+const FENDERS = 0.6
 const SLIDES = [0.4, -0.4, 0.8, -0.8, 1.2, -1.2] as const
 
 /** Jedna klatka żeglugi; zmienia `r` */
@@ -348,7 +357,8 @@ export function sail(r: Kadlub, h: Ster, type: StatekType, view: SeaView, w: War
   }
   const next = r.angle + by
   if (!go(r.x + dx, r.y + dy, next)) {
-    out.what = touches(view, type, {x: r.x + dx, y: r.y + dy, angle: next}, w.time).what
+    const {what, side} = touches(view, type, {x: r.x + dx, y: r.y + dy, angle: next}, w.time)
+    out.what = what
     // Przy samym nabrzeżu statek obraca się na dziobie albo na rufie, inaczej długi nigdy by nie odbił od brzegu
     const swing = (Math.abs(by) * type.length) / 2
     const pivot = (k: number): boolean => go(r.x + dx - fy * swing * k, r.y + dy + fx * swing * k, next)
@@ -366,7 +376,9 @@ export function sail(r: Kadlub, h: Ster, type: StatekType, view: SeaView, w: War
       if (part > 0.4) r.v *= Math.exp(-dt * 1.6)
       else {
         r.v *= -0.25
-        go(r.x, r.y, next)
+        // Kto napiera na brzeg, tego odbijacze powoli zsuwają bokiem na wodę, więc nikt nie utknie na dobre
+        const off = h.gas && Math.sign(-side || h.wheel || 1) * FENDERS * dt
+        if (!go(r.x - fy * off, r.y + fx * off, next)) go(r.x - fy * off, r.y + fx * off, r.angle)
       }
       r.side *= 0.3
     }

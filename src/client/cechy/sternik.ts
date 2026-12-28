@@ -136,7 +136,7 @@ export class Sternik {
       this.#fuel = Math.max(0, this.#fuel - burnOf(type, out.moved, rig.v))
       if (out.hit > this.last.hit) Object.assign(this.last, {hit: out.hit, what: out.what})
     }
-    this.#nudge(b, type)
+    this.#nudge(b, type, dt)
     this.#floe(type, time)
     this.#lens += turnTo(this.#lens, rig.angle) * (1 - Math.exp((-dt * 5) / (1 + type.length * 0.16)))
     Object.assign(b, {x: rig.x, y: rig.y, angle: rig.angle, tx: rig.x, ty: rig.y, tangle: rig.angle, v: rig.v})
@@ -199,7 +199,7 @@ export class Sternik {
   }
 
   /** Burta w burtę: statki odpychają się miękko, zamiast przez siebie przepływać */
-  #nudge(b: Boat, type: StatekType): void {
+  #nudge(b: Boat, type: StatekType, dt: number): void {
     const {rig} = this
     for (const o of world.statki.values()) {
       if (o === b || o.info.hauled || o.info.sunk !== undefined) continue
@@ -216,11 +216,19 @@ export class Sternik {
       const touch = (type.width + other.width) / 2
       if (far >= touch || far < 1e-3) continue
       const [nx, ny] = [dx / far, dy / far]
-      const next = {x: rig.x + nx * (touch - far) * 0.4, y: rig.y + ny * (touch - far) * 0.4, angle: rig.angle}
+      const [c, s] = [Math.cos(rig.angle), Math.sin(rig.angle)]
+      const [along, across] = [c * nx + s * ny, c * ny - s * nx]
+      // Pusty statek na kotwicy nie może nikomu zamknąć portu: ociera się i puszcza bokiem
+      const empty = o.info.helm === null
+      const push = empty ? Math.sign(across) * Math.min(touch - far, dt * 0.25) : (touch - far) * 0.4
+      const next = {x: rig.x + (empty ? -s : nx) * push, y: rig.y + (empty ? c : ny) * push, angle: rig.angle}
       if (mayMove(morze, type, rig, next, serverNow())) Object.assign(rig, next)
-      const [along, across] = [Math.cos(rig.angle) * nx + Math.sin(rig.angle) * ny, Math.cos(rig.angle) * ny - Math.sin(rig.angle) * nx]
       const speed = -(along * rig.v + across * rig.side)
       if (speed <= 0) continue
+      if (empty) {
+        rig.v *= Math.exp(-dt * 0.5)
+        continue
+      }
       rig.v += along * speed * 1.1
       rig.side += across * speed * 1.1
       if (speed > this.last.hit) Object.assign(this.last, {hit: speed, what: 'pomost'})
