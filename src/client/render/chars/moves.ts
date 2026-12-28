@@ -353,16 +353,6 @@ export function steer(p: Pose, t: number, seed: number, turn: number): void {
   p.add(B.CHEST, 0, 0, turn * 0.08).add(B.HEAD, 0, -turn * 0.3)
 }
 
-/** Wiosłowanie: tułów idzie za uchwytami, a dłonie trzymają je cały czas. `k` przelicza pola na setne rzeźby. */
-export function row(p: Pose, t: number, seed: number, oars: readonly [P3, P3], k: number, sits: boolean, fig: Figure): void {
-  if (sits) sit(p, t, seed, 'proste')
-  else idle(p, t, seed)
-  const ahead = ((oars[0][2] + oars[1][2]) / 2) * k
-  const up = sits ? fig.seat * 100 : 0
-  p.turn(B.CHEST, max(-0.3, min(0.5, (ahead - 9) * 0.045))).turn(B.HEAD, max(-0.35, min(0.2, (9 - ahead) * 0.03)))
-  holdOn(p, fig, [oars[0][0] * k, oars[0][1] * k + up, oars[0][2] * k], [oars[1][0] * k, oars[1][1] * k + up, oars[1][2] * k])
-}
-
 export function gesture(p: Pose, kind: GestureId, t: number, fig: Figure, seed: number): void {
   idle(p, t * 0.8, seed)
   switch (kind) {
@@ -691,19 +681,22 @@ function seen(m: Float32Array, fig: Figure, bone: number, joint: number, [x, y, 
   return [back(0), back(1), back(2)]
 }
 
-/** Obie ręce na uchwytach. Wołać, gdy tułów już stoi w swojej pozie; kto ma za krótkie ręce, ten się pochyla, a chomik jeszcze się przysuwa. */
-export function holdOn(p: Pose, fig: Figure, left: P3, right: P3): void {
+/** Ręce na uchwytach, a `null` zostawia rękę w spokoju. Wołać, gdy tułów już stoi w swojej pozie; kto ma za krótkie ręce, ten się pochyla, a chomik jeszcze się przysuwa. */
+export function holdOn(p: Pose, fig: Figure, left: P3 | null, right: P3 | null): void {
+  const goal = left ?? right
+  if (!goal) return
   // Łokcie idą na boki, bo inaczej przedramię chowa się w brzuchu
   const splay = min(0.9, 0.25 + fig.rest * 1.6)
   for (let tries = 0; ; tries++) {
     const body = trunk(p, fig)
-    const short = max(grasp(p, fig, body, 1, left, splay), grasp(p, fig, body, -1, right, splay)) + 0.1
+    const missing = (s: Side, grip: P3 | null): number => (grip ? grasp(p, fig, body, s, grip, splay) : -1)
+    const short = max(missing(1, left), missing(-1, right)) + 0.1
     if (short < 0.02 || tries === 8) return
     if (tries < 4) {
       const lean = min(0.2, short * 0.09)
       p.add(B.CHEST, lean).add(B.HEAD, -lean)
     } else {
-      const [, dy, dz] = sum(left, shoulderOf(fig, body, 1), -1)
+      const [, dy, dz] = sum(goal, shoulderOf(fig, body, left ? 1 : -1), -1)
       const far = Math.hypot(dy, dz)
       p.shift(B.ROOT, 0, (short * dy) / far, (short * dz) / far)
     }

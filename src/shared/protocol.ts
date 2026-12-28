@@ -356,6 +356,8 @@ export interface PortStop {
   /** Najbliższa miejscowość; pusta, gdy dookoła tylko mewy */
   town: string
   mine: boolean
+  /** Statki, które mają tam dość głęboko */
+  fits: number[]
   /** Statki, które dojadą tam po moich torach, czyli za ułamek ceny */
   rail: number[]
 }

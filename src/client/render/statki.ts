@@ -14,30 +14,38 @@ import {
 } from 'three'
 import {statekType} from '../../shared/catalog/statki.ts'
 import {clamp, smooth} from '../../shared/geo.ts'
-import {type Gora, goryNear, offWind, rows, seaAt, SINK_MS} from '../../shared/zegluga.ts'
+import {airOf, clearance, folds, type Gora, goryNear, offWind, rows, seaAt, SINK_MS} from '../../shared/zegluga.ts'
 import {type Wiatr, windAt} from '../../shared/wiatr.ts'
 import {Terrain} from '../../shared/worldgen.ts'
 import {morze} from '../morze.ts'
 import {serverNow, ui} from '../state.ts'
 import {type Boat, world} from '../world.ts'
 import type {Frame} from './diorama.ts'
+import type {Punkt, Zaloga} from './chars/zaloga.ts'
 import {env} from './env.ts'
 import {Shape, WORLD} from './kit.ts'
 import {label, setLabel, sizeLabel} from './labels.ts'
 import {type Lamp, lamps} from './lamps.ts'
-import type {Oars} from './chars/actor.ts'
 import {peg} from './models/bits.ts'
 import type {Puffs} from './puffs.ts'
-import {statekModel, statekModelFar, type StatekPart, statekParts, statekSeats} from './statki/index.ts'
-import {gripAt, hands, oarsOf, seenFrom, strokeOf} from './statki/wiosla.ts'
+import {statekModel, statekLights, statekModelFar, type StatekPart, statekParts, statekSeats} from './statki/index.ts'
+import {crewAt, strokeOf} from './statki/chwyty.ts'
 import {WATER_LEVEL} from './water.ts'
 
 const {abs, atan2, cos, exp, hypot, max, min, PI, sin} = Math
 
 const FAR = 90
 const LIT = 44
-/** Nowy model to kilka milisekund pracy, więc port pełen różnych statków wchodzi po jednym na klatkę */
-const BUILDS = 1
+/** Tyle statków naraz ma pełny model: na słabym sprzęcie i na dobrym */
+const CLOSE = [8, 20] as const
+/** O tyle pól bliżej musi być sąsiad, żeby odebrać komuś pełny model; bez tego w porcie by migało */
+const STICKY = 3
+/** Sylwetki powstają po kilka na klatkę, a na nie pełny model (10-30 ms) czeka, aż gra odetchnie */
+const SKETCH_MS = 3
+/** Śruba jest pod wodą, więc widać ją tylko z bliska */
+const SCREW = 8
+/** Za małe albo za nisko, żeby ich cień cokolwiek zmieniał */
+const SHADELESS: ReadonlySet<string> = new Set(['radar', 'sruba', 'bandera'])
 const NAMES = 8
 const FOAM = 1400
 const UP = new Vector3(0, 1, 0)
@@ -76,19 +84,24 @@ export interface Miara {
 
 const miary = new Map<string, Miara>()
 
+/** Na początku z katalogu: szkoda budować cały statek tylko po to, żeby wiedzieć, jaki jest długi. Dokładne przychodzą razem z modelem. */
 export function miaraOf(type: string): Miara {
   let m = miary.get(type)
   if (m) return m
-  const {position: p} = statekModel(type, statekType(type).colors[0]!)
-  m = {front: 0.1, back: -0.1, half: 0.05, tall: 0.1}
+  const t = statekType(type)
+  m = {front: t.length / 2, back: -t.length / 2, half: t.width / 2, tall: airOf(t)}
+  miary.set(type, m)
+  return m
+}
+
+function measure(type: string, {position: p}: Shape): void {
+  const m = miaraOf(type)
   for (let i = 0; i < p.length; i += 3) {
     m.front = max(m.front, p[i]!)
     m.back = min(m.back, p[i]!)
     m.tall = max(m.tall, p[i + 1]!)
     m.half = max(m.half, abs(p[i + 2]!))
   }
-  miary.set(type, m)
-  return m
 }
 
 /** Odbicie przez oś statku. Sama skala -1 odwróciłaby też ścianki, a z nimi światło na żaglu. */
@@ -103,6 +116,48 @@ function mirrored(src: Shape): Shape {
   flip(src.color, s.color, 3, 1)
   flip(src.fx, s.fx, 4, 1)
   return s
+}
+
+// --- Maszt do położenia ---
+
+/** Mała łódź przed mostem kładzie maszt na rufę. Kadłub stoi, maszt obraca się wokół stopy, a liny wtedy wiszą luzem, czyli ich nie ma. */
+interface Maszt {
+  hull: Shape
+  mast: Shape
+  ropes: Shape
+  x: number
+  y: number
+}
+
+const maszty = new Map<string, Maszt | null>()
+
+function masztOf(type: string, color: string): Maszt | null {
+  const key = `${type}|${color}`
+  let m = maszty.get(key)
+  if (m !== undefined) return m
+  m = null
+  const kind = statekType(type)
+  const s = statekModel(type, color)
+  const {position: p} = s
+  const air = airOf(kind) + 0.02
+  const top = {x: 0, y: 0, z: 0}
+  for (let i = 0; i < p.length; i += 3) if (p[i + 1]! > top.y) Object.assign(top, {x: p[i]!, y: p[i + 1]!, z: p[i + 2]!})
+  if (folds(kind) && top.y > air) {
+    const at = {x: top.x, y: top.y}
+    const [hull, mast, ropes] = [new Shape(), new Shape(), new Shape()]
+    for (let t = 0; t < p.length; t += 9) {
+      const corners = [t, t + 3, t + 6]
+      const high = corners.some(i => p[i + 1]! > air)
+      const loose = high && corners.some(i => p[i + 1]! < air && hypot(p[i]! - top.x, p[i + 2]! - top.z) > 0.08)
+      if (high && !loose) for (const i of corners) at.y = min(at.y, p[i + 1]!)
+      const to = high ? (loose ? ropes : mast) : hull
+      for (const what of ['position', 'normal', 'color'] as const) for (let i = t; i < t + 9; i++) to[what].push(s[what][i]!)
+      for (let i = (t / 9) * 12; i < (t / 9 + 1) * 12; i++) to.fx.push(s.fx[i]!)
+    }
+    m = {hull, mast, ropes, ...at}
+  }
+  maszty.set(key, m)
+  return m
 }
 
 // --- Kopie ---
@@ -264,6 +319,9 @@ interface Wyglad {
   /** Faza wiosła i to, czy ktoś teraz wiosłuje */
   oar: number
   pull: number
+  /** Położony maszt i schylona załoga pod mostem, 0-1 */
+  fold: number
+  duck: number
   spin: number
   /** Dokąd patrzą działa względem dziobu, do kiedy i jak bardzo już się obróciły, 0-1 */
   turret: number
@@ -272,11 +330,21 @@ interface Wyglad {
   foam: number
   smoke: number
   far: number
+  /** Czy ma pełny model i jak pilnie go potrzebuje: im mniej, tym pilniej */
+  close: boolean
+  rank: number
+  boat: Boat
+  /** Pod czym leży pełny model i sylwetka */
+  key: string
+  farKey: string
+  color: string
+  sails: boolean
   matrix: Matrix4
   deck: Lamp
   beam: Lamp
   left: Lamp
   right: Lamp
+  lantern: Lamp
 }
 
 interface Czesc {
@@ -289,6 +357,8 @@ interface Czesc {
 interface Szkutnia {
   near: Kopie
   parts: Czesc[]
+  /** Osobno tylko tam, gdzie da się go położyć */
+  mast: (Pick<Maszt, 'x' | 'y'> & {pole: Kopie; ropes: Kopie}) | null
 }
 
 export interface Miejscowka {
@@ -297,8 +367,7 @@ export interface Miejscowka {
   z: number
   yaw: number
   sits: boolean
-  /** Uchwyty wioseł dla tego, kto wiosłuje */
-  oars?: Oars
+  crew: Zaloga
 }
 
 const TOURISTS = [
@@ -308,6 +377,8 @@ const TOURISTS = [
   ['#8f5aa8', '#f3d2b0']
 ] as const
 const TOURIST_TALL = 0.27
+/** Wysokość latarni na rufie małej łodzi */
+const LANTERN = 0.36
 
 /** Statki na wodzie: własny, cudze i te na kotwicy */
 export class Statki {
@@ -321,10 +392,13 @@ export class Statki {
   readonly #bow: readonly [Kopie, Kopie]
   readonly #people: readonly Kopie[]
   readonly #ice: readonly Kopie[]
+  readonly #lantern: Kopie
   #floes: Gora[] = []
   #floesAt = 0
   readonly #names: Sprite[] = []
-  #builds = 0
+  readonly #queue: Wyglad[] = []
+  /** Do kiedy odpocząć po budowie pełnego modelu */
+  #rest = 0
   #ticked = false
   #x = 0
   #z = 0
@@ -335,6 +409,8 @@ export class Statki {
   /** Faza i siła moich wioseł, 0-1 */
   readonly oar = {phase: 0, pull: 0}
   readonly #part = new Matrix4()
+  /** Położenie masztu statku, który właśnie się rysuje */
+  readonly #down = new Matrix4()
   readonly #at = new Vector3()
   readonly #size = new Vector3()
   readonly #q = new Quaternion()
@@ -351,6 +427,10 @@ export class Statki {
       return new Kopie(scene, s.build(), 8)
     })
     this.#ice = [0, 1, 2].map(i => new Kopie(scene, gora(i * 20).build(), 8))
+    const lamp = new Shape().look({season: 'czysty'})
+    lamp.box(0, 0, 0, 0.014, LANTERN - 0.02, 0.014, '#7a5230').box(0, LANTERN + 0.022, 0, 0.05, 0.014, 0.05, '#33343c')
+    lamp.as({neon: 1}, s => s.box(0, LANTERN - 0.02, 0, 0.034, 0.042, 0.034, '#ffdf9a'))
+    this.#lantern = new Kopie(scene, lamp.build(), 8, false)
     world.on('statek-gone', id => this.#looks.delete(id))
   }
 
@@ -373,6 +453,8 @@ export class Statki {
       boom: 0.3,
       oar: 0,
       pull: 0,
+      fold: 0,
+      duck: 0,
       spin: 0,
       turret: 0,
       aimed: 0,
@@ -380,11 +462,19 @@ export class Statki {
       foam: 0,
       smoke: 0,
       far: Infinity,
+      close: false,
+      rank: 0,
+      boat: b,
+      key: '',
+      farKey: '',
+      color: '',
+      sails: false,
       matrix: new Matrix4(),
       deck: {x: 0, z: 0, r: 2, color: '#ffd9a0', power: 0.7},
       beam: {x: 0, z: 0, r: 6, color: '#fff1d0', power: 1, angle: 0, cone: 0.36},
-      left: {x: 0, z: 0, r: 1.3, color: '#ff3b28', power: 0.9},
-      right: {x: 0, z: 0, r: 1.3, color: '#35ff7d', power: 0.8}
+      left: {x: 0, z: 0, r: 1.3, color: '#ff3b28', power: 0.9, halo: 0.55, floor: WATER_LEVEL},
+      right: {x: 0, z: 0, r: 1.3, color: '#35ff7d', power: 0.8, halo: 0.55, floor: WATER_LEVEL},
+      lantern: {x: 0, z: 0, r: 1.8, color: '#ffcf87', power: 0.9, halo: 0.6, floor: WATER_LEVEL, own: true}
     }
     this.#looks.set(b.info.id, l)
     return l
@@ -438,9 +528,36 @@ export class Statki {
       if (far > FAR + 7) continue
       const m = miaraOf(b.info.type)
       l.far = max(0, far - m.front)
+      this.#row(b, l, dt)
+      if (l.far < LIT) this.#bridge(b, l, m, dt)
       this.#rock(b, l, m, dt, wind, time)
       if (sunk) this.#sink(l, m, sunk)
     }
+  }
+
+  /** Faza wioseł musi być znana przed ludźmi, bo to za nimi idą ręce */
+  #row(b: Boat, l: Wyglad, dt: number): void {
+    if (b.info.id === this.mine) {
+      l.oar = this.oar.phase
+      l.pull = this.oar.pull
+      return
+    }
+    const type = statekType(b.info.type)
+    l.pull += ((rows(type) && abs(l.v) > 0.25 && l.sail < 0.1 ? 1 : 0) - l.pull) * min(1, dt * 4)
+    l.oar = (l.oar + dt / 1.15) % 1
+  }
+
+  /** Zanim dziób wpłynie pod most, maszt leży, a załoga się schyla */
+  #bridge(b: Boat, l: Wyglad, m: Miara, dt: number): void {
+    const [c, s] = [cos(b.angle), sin(b.angle)]
+    let room = Infinity
+    const ahead = m.front + 0.7 + max(0, b.v) * 0.8
+    for (let u = m.back - max(0, -b.v) * 0.8; u <= ahead; u += 0.45) room = min(room, clearance(morze, b.x + c * u, b.y + s * u))
+    const low = folds(statekType(b.info.type)) && room < m.tall + 0.1
+    l.fold = clamp(l.fold + (low ? dt : -dt) / 0.8, 0, 1)
+    const over = min(clearance(morze, b.x, b.y), clearance(morze, b.x + c * 0.35, b.y + s * 0.35))
+    // Siedzący sięga 0,3 pola nad ławkę, a nad pokładem stojącym też brakuje mniej więcej tyle
+    l.duck += (clamp((0.46 - over) / 0.1, 0, 1) - l.duck) * min(1, dt * 7)
   }
 
   /** Fala podnosi dziób, zakręt kładzie na burtę, a wiatr w żaglach pochyla */
@@ -489,7 +606,8 @@ export class Statki {
     this.#ticked = false
     this.#x = f.x
     this.#z = f.y
-    this.#builds = 0
+    this.#choose(f.stage.high)
+    this.#build()
     const wind = windAt(f.time)
     const near: {b: Boat; far: number; top: number}[] = []
     for (const b of world.statki.values()) {
@@ -504,13 +622,17 @@ export class Statki {
       if (l.far < 7 && b.info.id !== ui.me?.statek) near.push({b, far: l.far, top: l.y + min(m.tall, 1.6)})
     }
     for (const c of this.#small.values()) c.flush()
-    for (const y of this.#yard.values()) y.near.flush()
+    for (const {near: hull, mast} of this.#yard.values()) {
+      hull.flush()
+      mast?.pole.flush()
+      mast?.ropes.flush()
+    }
     for (const p of this.#parts.values()) {
       p.copies.flush()
       p.other?.flush()
     }
     this.#floating(f)
-    for (const c of [...this.#bow, ...this.#people, ...this.#ice]) c.flush()
+    for (const c of [...this.#bow, ...this.#people, ...this.#ice, this.#lantern]) c.flush()
     this.#foam.update(f.dt)
     this.#tags(near, f)
   }
@@ -530,51 +652,107 @@ export class Statki {
     }
   }
 
-  /** Z daleka sama sylwetka, a z bliska kadłub i jego ruchome części; `null` = jeszcze w budowie */
-  #szkutnia(type: string, color: string): Szkutnia | null {
-    const key = `${type}|${color}`
-    const old = this.#yard.get(key)
-    if (old || this.#builds >= BUILDS) return old ?? null
-    this.#builds++
+  /** Pełny model dostają najbliżsi, a ci z załogą przed pustymi */
+  #choose(high: boolean): void {
+    const q = this.#queue
+    q.length = 0
+    for (const b of world.statki.values()) {
+      const l = this.#look(b)
+      if (l.far > FAR) {
+        l.close = false
+        continue
+      }
+      const {type, color, sail} = b.info
+      const sails = statekType(type).sail !== undefined && (sail ?? 0) > 0.3
+      if (l.color !== color || l.sails !== sails) {
+        Object.assign(l, {color, sails})
+        l.key = `${type}|${color}`
+        l.farKey = `${l.key}|${sails}`
+      }
+      l.boat = b
+      l.rank = l.far - (l.close ? STICKY : 0) - (this.#crews.has(b.info.id) ? 10 : 0) - (b.info.id === ui.me?.statek ? 1000 : 0)
+      q.push(l)
+    }
+    q.sort((m, n) => m.rank - n.rank)
+    const most = CLOSE[high ? 1 : 0]
+    let n = 0
+    for (const l of q) {
+      l.close = n < most && l.far < 20 + statekType(l.boat.info.type).length * 1.5 + (l.close ? STICKY : 0)
+      if (l.close) n++
+    }
+  }
+
+  /** Najpierw każdy ma sylwetkę, a dopiero potem najbliżsi po kolei dostają pełny model, najwyżej jeden na klatkę */
+  #build(): void {
+    const from = performance.now()
+    let sketched = false
+    for (const l of this.#queue) {
+      if (this.#small.has(l.farKey)) continue
+      if (sketched && performance.now() - from > SKETCH_MS) return
+      sketched = true
+      const {type, color} = l.boat.info
+      const shape = statekModelFar(type, color, l.sails)
+      measure(type, shape)
+      this.#small.set(l.farKey, new Kopie(this.#scene, shape.build()))
+    }
+    if (sketched || from < this.#rest) return
+    const next = this.#queue.find(l => l.close && !this.#yard.has(l.key))
+    if (!next) return
+    this.#szkutnia(next.boat.info.type, next.color, next.key)
+    const now = performance.now()
+    this.#rest = now + (now - from) * 4
+  }
+
+  #szkutnia(type: string, color: string, key: string): void {
+    measure(type, statekModel(type, color))
     const parts = statekParts(type, color).flatMap((part): Czesc[] => {
       if (!part.shape) return []
       let made = this.#parts.get(part.shape)
       if (!made) {
         made = {
-          copies: new Kopie(this.#scene, part.shape.build()),
+          copies: new Kopie(this.#scene, part.shape.build(), 4, !SHADELESS.has(part.kind)),
           other: part.belly ? new Kopie(this.#scene, mirrored(part.shape).build()) : null
         }
         this.#parts.set(part.shape, made)
       }
       return [{part, ...made}]
     })
-    const made = {near: new Kopie(this.#scene, statekModel(type, color).build()), parts}
+    const mast = masztOf(type, color)
+    const made: Szkutnia = {
+      near: new Kopie(this.#scene, (mast?.hull ?? statekModel(type, color)).build()),
+      parts,
+      mast: mast && {
+        x: mast.x,
+        y: mast.y,
+        pole: new Kopie(this.#scene, mast.mast.build()),
+        ropes: new Kopie(this.#scene, mast.ropes.build())
+      }
+    }
     this.#yard.set(key, made)
-    return made
   }
 
   #draw(b: Boat, l: Wyglad, wind: Wiatr, dt: number): void {
-    const {type, color} = b.info
-    const kind = statekType(type)
-    const close = l.far < 20 + kind.length * 1.5
-    const made = close ? this.#szkutnia(type, color) : null
+    const made = l.close ? this.#yard.get(l.key) : undefined
     if (!made) {
-      const key = `${type}|${color}`
-      let far = this.#small.get(key)
-      if (!far) {
-        if (this.#builds >= BUILDS) return
-        this.#builds++
-        this.#small.set(key, (far = new Kopie(this.#scene, statekModelFar(type, color).build())))
-      }
-      far.add(l.matrix)
+      this.#small.get(l.farKey)?.add(l.matrix)
       return
     }
     made.near.add(l.matrix)
     this.#animate(b, l, wind, dt)
+    const {mast} = made
+    if (mast) {
+      // Najpierw zjeżdża żagiel, a dopiero potem kładzie się maszt
+      const down = this.#down.makeTranslation(mast.x, mast.y, 0).multiply(this.#part.makeRotationZ(smooth(0.25, 1, l.fold) * 1.53))
+      down.multiply(this.#part.makeTranslation(-mast.x, -mast.y, 0)).premultiply(l.matrix)
+      mast.pole.add(down)
+      if (l.fold < 0.1) mast.ropes.add(l.matrix)
+    }
     for (const {part, copies, other} of made.parts) {
+      if ((part.kind === 'sruba' && l.far > SCREW) || (part.kind === 'zagiel' && l.fold > 0.35)) continue
       const flip = other !== null && l.boom < 0
       this.#pose(part, l, wind, b.angle)
-      this.#part.compose(this.#at.set(part.x, part.y, part.z), this.#q, this.#size).premultiply(l.matrix)
+      const up = mast && (part.kind === 'zagiel' || part.y > mast.y + 0.1)
+      this.#part.compose(this.#at.set(part.x, part.y, part.z), this.#q, this.#size).premultiply(up ? this.#down : l.matrix)
       ;(flip ? other : copies).add(this.#part)
     }
   }
@@ -588,13 +766,6 @@ export class Statki {
     const want = (sin(wind.angle - b.angle) >= 0 ? 1 : -1) * clamp((off - 0.5) * 0.42, 0.05, 1) + flap
     l.boom += (want - l.boom) * min(1, dt * 2.6)
     l.spin += dt * (l.v / max(1, type.speed)) * PI * 2
-    if (b.info.id === this.mine) {
-      l.oar = this.oar.phase
-      l.pull = this.oar.pull
-    } else {
-      l.pull += ((rows(type) && abs(l.v) > 0.25 && l.sail < 0.1 ? 1 : 0) - l.pull) * min(1, dt * 4)
-      l.oar = (l.oar + dt / 1.15) % 1
-    }
     l.ready += clamp((performance.now() < l.aimed ? 1 : 0) - l.ready, -dt * 0.7, dt * 5)
   }
 
@@ -603,9 +774,10 @@ export class Statki {
     const swing = part.swing ?? 0
     this.#size.set(1, 1, 1)
     if (part.kind === 'zagiel') {
+      const sail = l.sail * (1 - smooth(0, 0.35, l.fold))
       // Bom ucieka na zawietrzną, a reja ustawia się w poprzek wiatru, czyli odwrotnie
       this.#q.setFromAxisAngle(UP, part.turn + l.boom * swing * (part.belly ? 1 : -1))
-      this.#size.set(0.35 + 0.65 * l.sail, 0.1 + 0.9 * l.sail, part.belly ? 0.35 + 0.65 * l.sail : 1)
+      this.#size.set(0.35 + 0.65 * sail, 0.1 + 0.9 * sail, part.belly ? 0.35 + 0.65 * sail : 1)
     } else if (part.kind === 'wioslo') {
       const [turn, tilt] = strokeOf(part, l.oar, l.pull)
       this.#q.setFromAxisAngle(UP, turn).multiply(this.#tilt.setFromAxisAngle(LONG, tilt))
@@ -682,22 +854,32 @@ export class Statki {
     const [c, s] = [cos(b.angle), sin(b.angle)]
     const sinking = b.info.sunk !== undefined
     if (env.night.value > 0.12 && l.far < 34 && !(sinking && l.matrix.elements[13]! < WATER_LEVEL - m.tall)) {
-      const glow = (lamp: Lamp, along: number, side: number): void => {
-        lamp.x = b.x + c * along - s * side
-        lamp.z = b.y + s * along + c * side
+      const glow = (lamp: Lamp, x: number, y: number, z: number): void => {
+        this.#at.set(x, y, z).applyMatrix4(l.matrix)
+        lamp.x = this.#at.x
+        lamp.y = this.#at.y
+        lamp.z = this.#at.z
         lamps.flash(lamp)
       }
       l.deck.r = 1.6 + type.length * 0.42
       l.deck.power = 0.5 + min(0.6, type.length * 0.06)
-      glow(l.deck, 0, 0)
-      if (l.far < 20) {
-        glow(l.left, m.front * 0.5, -m.half - 0.25)
-        glow(l.right, m.front * 0.5, m.half + 0.25)
+      glow(l.deck, 0, 0.35, 0)
+      const sails = b.info.helm !== null && !sinking
+      if (sails && this.#yard.has(l.key)) {
+        const [right, left] = statekLights(b.info.type)
+        if (right && left) {
+          glow(l.right, right.x, right.y, right.z + 0.02)
+          glow(l.left, left.x, left.y, left.z - 0.02)
+        } else if (l.close) {
+          // Łódka nie ma instalacji, więc na rufie świeci latarnia na kiju
+          this.#lantern.add(this.#part.makeTranslation(m.back * 0.84, 0, 0).premultiply(l.matrix))
+          glow(l.lantern, m.back * 0.84, LANTERN, 0)
+        }
       }
-      if (b.info.helm !== null && type.fuel && !sinking) {
+      if (sails && type.fuel) {
         l.beam.angle = b.angle
         l.beam.r = 5 + type.length * 0.4
-        glow(l.beam, m.front * 0.8, 0)
+        glow(l.beam, m.front * 0.8, 0.3, 0)
       }
     }
     if ((b.info.helm === null && !sinking) || b.info.fuel <= 0 || l.far > 38) return
@@ -768,32 +950,34 @@ export class Statki {
     return this.#looks.get(id)?.far ?? Infinity
   }
 
-  #spot(id: number, n: number): Miejscowka | null {
+  #spot(id: number, n: number, ahead = 0): Omit<Miejscowka, 'crew'> | null {
     const b = world.statki.get(id)
     const l = this.#looks.get(id)
-    const seat = b && statekSeats(b.info.type)[n]
-    if (!b || !l || !seat || l.far > FAR) return null
-    this.#at.set(seat.x, seat.y, seat.z).applyMatrix4(l.matrix)
+    if (!b || !l || l.far > FAR || !this.#yard.has(l.key)) return null
+    const seat = statekSeats(b.info.type)[n]
+    if (!seat) return null
+    this.#at.set(seat.x + cos(seat.angle) * ahead, seat.y, seat.z + sin(seat.angle) * ahead).applyMatrix4(l.matrix)
     return {x: this.#at.x, y: this.#at.y, z: this.#at.z, yaw: PI / 2 - b.angle - seat.angle, sits: seat.sit}
   }
 
   /** Miejsce gracza na pokładzie, już rozkołysane razem ze statkiem; komu zabrakło miejsca, ten siedzi pod pokładem */
   spotOf(id: number, player: number): Miejscowka | null {
-    const n = max(0, this.#crews.get(id)?.indexOf(player) ?? 0)
-    const spot = this.#spot(id, n)
-    if (spot && !n) spot.oars = this.#oars(id, spot)
-    return spot
-  }
-
-  #oars(id: number, spot: Miejscowka): Oars | undefined {
-    const l = this.#looks.get(id)!
-    const [a, b] = oarsOf(world.statki.get(id)!.info.type)
-    if (!a || !b) return undefined
-    const seen = (part: StatekPart): [number, number, number] => {
-      const {x, y, z} = this.#at.set(...gripAt(part, l.oar, l.pull)).applyMatrix4(l.matrix)
-      return seenFrom(spot, spot.yaw, [x, y, z])
-    }
-    return hands(seen(a), seen(b))
+    const b = world.statki.get(id)
+    const l = this.#looks.get(id)
+    if (!b || !l || !this.#yard.has(l.key)) return null
+    const seats = statekSeats(b.info.type).length
+    // Miejsce sternika czeka na kapitana, choćby pasażer siedział sam
+    const n = max(0, this.#crews.get(id)?.indexOf(player) ?? 0) + (b.info.helm === null && seats > 1 ? 1 : 0)
+    const {ahead, left, right, ...hold} = crewAt(b.info.type, b.info.color, n, l.oar, l.pull)
+    const spot = this.#spot(id, n, ahead)
+    if (!spot) return null
+    const hand = (at: Punkt | null): Punkt | null =>
+      at &&
+      this.#at
+        .set(...at)
+        .applyMatrix4(l.matrix)
+        .toArray()
+    return {...spot, crew: {...hold, left: hand(left), right: hand(right), duck: l.duck}}
   }
 
   /** Wieże obracają się do celu; oddaje wyloty luf w świecie */

@@ -66,7 +66,7 @@ export function rehearse(
   const home = g.network.component(t.layer, head.x, head.y)
   const apart = stops.find(s => !peronyW(g, s, home).length)
   if (apart) {
-    const text = msg('Brak torów do stacji {stacja}', {stacja: apart.name})
+    const text = msg('Brak torów do przystanku {stacja}', {stacja: apart.name})
     return {last, fault: {text, at: {x: apart.x, y: apart.y}, closing: false}, done: true}
   }
   // Pociąg w ruchu co chwilę ma inny pierwszy odcinek, więc przerwa dopiero po drugim, inaczej nigdy by nie skończył
@@ -128,22 +128,22 @@ function describe(g: Game, t: Train, m: Motion, from: Station | null, to: Statio
   const block = blockade(g, t, startsOf(g, t, m), to)
   const at = {x: (block?.at ?? to).x, y: (block?.at ?? to).y}
   if (block?.kind === 'drut')
-    return {text: msg('Do stacji {stacja} brakuje drutu na {n} {n|polu|polach|polach}', {stacja: to.name, n: block.n}), at}
+    return {text: msg('Do przystanku {stacja} brakuje drutu na {n} {n|polu|polach|polach}', {stacja: to.name, n: block.n}), at}
   if (block?.kind === 'zamkniete') {
     const text = bannedFrom(g, t.owner)
-      ? msg('Droga do stacji {stacja} prowadzi cudzym torem, a te są dla ciebie zamknięte. Za dużo kraks.', {stacja: to.name})
-      : msg('Do stacji {stacja} prowadzi prywatny tor: {kto} wpuszcza tylko swoje pociągi', {
+      ? msg('Droga do przystanku {stacja} prowadzi cudzym torem, a te są dla ciebie zamknięte. Za dużo kraks.', {stacja: to.name})
+      : msg('Do przystanku {stacja} prowadzi prywatny tor: {kto} wpuszcza tylko swoje pociągi', {
           stacja: to.name,
           kto: g.nameOf(g.world.trackOwner(at.x, at.y))
         })
     return {text, at}
   }
   const text = from
-    ? msg('Ze stacji {skad} nie wjedzie się prosto na stację {stacja}. Dodaj między nimi taką, na której pociąg zawróci.', {
+    ? msg('Z przystanku {skad} nie wjedzie się prosto na przystanek {stacja}. Dodaj między nimi taki, na którym pociąg zawróci.', {
         skad: from.name,
         stacja: to.name
       })
-    : msg('Stąd zwrotnice nie puszczą do stacji {stacja}. Zacznij kurs od innej.', {stacja: to.name})
+    : msg('Stąd zwrotnice nie puszczą do przystanku {stacja}. Zacznij kurs od innego.', {stacja: to.name})
   return {text, at}
 }
 
@@ -273,7 +273,7 @@ function whyNot(
     const {n, kind} = block
     const at = {x: block.at.x, y: block.at.y}
     const where = {stacja: cut.name, n}
-    if (kind === 'drut') return {text: msg('Brakuje drutu na {n} {n|polu|polach|polach} przed stacją {stacja}.', where), ...at}
+    if (kind === 'drut') return {text: msg('Brakuje drutu na {n} {n|polu|polach|polach} przed przystankiem {stacja}.', where), ...at}
     if (kind === 'zamkniete')
       return {
         text: bannedFrom(g, t.owner)
@@ -281,7 +281,7 @@ function whyNot(
           : msg('Dalej tor prywatny: {kto} wpuszcza tylko swoje pociągi.', {kto: g.nameOf(g.world.trackOwner(at.x, at.y))}),
         ...at
       }
-    return {text: msg('Do stacji {stacja} jest tor, ale zwrotnice nie puszczają w tę stronę.', where), ...at}
+    return {text: msg('Do przystanku {stacja} jest tor, ale zwrotnice nie puszczają w tę stronę.', where), ...at}
   }
 
   const {electric} = specOf(t)
@@ -304,8 +304,8 @@ function whyNot(
   const lone = near(good, head)
   if (!best) {
     const text = lone
-      ? msg('Przy tym torze jest tylko stacja {stacja}. Postaw drugą i będzie dokąd jeździć.', {stacja: lone.name})
-      : 'Przy tym torze nie ma żadnej stacji. Postaw dwie i będzie dokąd jeździć.'
+      ? msg('Przy tym torze jest tylko przystanek {stacja}. Postaw drugi i będzie dokąd jeździć.', {stacja: lone.name})
+      : 'Przy tym torze nie ma żadnego przystanku. Postaw dwa i będzie dokąd jeździć.'
     return {text, ...((lone ? farthest(ends, lone) : undefined) ?? head)}
   }
   const {end, to, gap} = best
@@ -317,12 +317,12 @@ function whyNot(
   const anchor = near(good, end)
   const past = anchor ? Math.round(distance(anchor.x, anchor.y, end.x, end.y)) : 0
   const params = {stacja: anchor?.name ?? '', dalej: to!.name, n: past, m: Math.round(gap)}
-  if (!anchor) return {text: msg('Tor kończy się tutaj, a do stacji {dalej} brakuje {m} {m|pola|pól|pól}.', params), ...end}
+  if (!anchor) return {text: msg('Tor kończy się tutaj, a do przystanku {dalej} brakuje {m} {m|pola|pól|pól}.', params), ...end}
   return {
     text:
       past > 2
-        ? msg('Tor kończy się {n} {n|pole|pola|pól} za stacją {stacja}, a do stacji {dalej} brakuje {m}.', params)
-        : msg('Tor kończy się tuż za stacją {stacja}, a do stacji {dalej} brakuje {m} {m|pola|pól|pól}.', params),
+        ? msg('Tor kończy się {n} {n|pole|pola|pól} za przystankiem {stacja}, a do przystanku {dalej} brakuje {m}.', params)
+        : msg('Tor kończy się tuż za przystankiem {stacja}, a do przystanku {dalej} brakuje {m} {m|pola|pól|pól}.', params),
     ...end
   }
 }

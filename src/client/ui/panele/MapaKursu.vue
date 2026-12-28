@@ -135,7 +135,7 @@ watch(() => [props.stacje, props.kurs, props.urwane], rysuj)
 
 <template>
   <!-- Klawiatura i pad wybierają z listy pod mapą -->
-  <canvas ref="plotno" role="img" :aria-label="tr('Mapa stacji, do których dojedzie ten pociąg')" @click="stuk" />
+  <canvas ref="plotno" role="img" :aria-label="tr('Mapa przystanków, do których dojedzie ten pociąg')" @click="stuk" />
 </template>
 
 <style scoped>

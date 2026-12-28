@@ -43,7 +43,7 @@ export default {
   'Poziom {n}': 'Level {n}',
   '{n} {n|budynek|budynki|budynków}': '{n} {n|building|buildings}',
   '{n} {n|działka|działki|działek}': '{n} {n|plot|plots}',
-  '{n} {n|przystanek|przystanki|przystanków}': '{n} {n|station|stations}',
+  '{n} {n|przystanek|przystanki|przystanków}': '{n} {n|stop|stops}',
   '{n} {n|pociąg|pociągi|pociągów}': '{n} {n|train|trains}',
   '{n} {n|auto|auta|aut}': '{n} {n|car|cars}',
   '{n} {n|statek|statki|statków}': '{n} {n|boat|boats}',

@@ -13,6 +13,7 @@ import {type RailTrain, world} from '../world.ts'
 import {env} from './env.ts'
 import {label, setTrainLabel, sizeLabel, type TrainLoad} from './labels.ts'
 import {type Lamp, lamps} from './lamps.ts'
+import {type Berth, berth, berthAt} from './pobocze.ts'
 import type {Puffs} from './puffs.ts'
 import {obnizenieW} from './torowisko.ts'
 import {levelAt, RAIL_LEVEL} from './tracks.ts'
@@ -78,9 +79,9 @@ interface Drawn {
   wreck: number
   /** Jak gorący jest wrak: iskrzy i dymi coraz słabiej */
   heat: number
-  /** Drezynę bez załogi zdejmuje się z szyn: 0 na torze, 1 obok; po której stronie */
+  /** Drezynę bez załogi zdejmuje się z szyn: 0 na torze, 1 obok; i miejsce, w którym stanie */
   aside: number
-  verge: number
+  berth: Berth | null
   /** Od 1 do 0: radość z kompletu */
   joy: number
   cargo: {amount: number; room: number}
@@ -148,8 +149,8 @@ function tall(d: Drawn): number {
 const SMOKE = ['#2f2d33', '#4a4852', '#6f6b78'] as const
 /** Wrak trafiający na hak idzie w górę o tyle */
 const HOIST = 1.5
-/** Dalej od osi toru stoi drezyna zdjęta z szyn */
-const VERGE = 0.6
+/** Dopóki nie wiadomo, co stoi przy torze, drezyna schodzi z niego prosto w prawo */
+const HERE: Berth = {side: 1, along: 0}
 
 const LEAVES = ['#d9822b', '#c2442a', '#e0a92e', '#8f4a24'] as const
 const wild = (): number => (Math.random() - 0.5) * 0.24
@@ -278,7 +279,7 @@ export class Trains {
       wreck: info.status === 'wykolejony' ? 1 : 0,
       heat: 0.3,
       aside: liftedOff(consist.lead, info.driver !== null, 0) ? 1 : 0,
-      verge: 0,
+      berth: null,
       joy: 0,
       cargo: {amount: 0, room: 0}
     }
@@ -512,9 +513,11 @@ export class Trains {
     s.size = 1
     if (d.wreck > 0) this.#fall(d, s)
     else if (d.aside > 0.01) {
-      const off = VERGE * d.aside * (d.verge ||= this.#verge(s))
-      s.x -= Math.sin(s.angle) * off
-      s.z += Math.cos(s.angle) * off
+      d.berth ??= berth(s.x, s.z, s.angle, s.type.look.length / 2)
+      const [along, off] = berthAt(d.berth ?? HERE, d.aside)
+      const [c, q] = [Math.cos(s.angle), Math.sin(s.angle)]
+      s.x += c * along - q * off
+      s.z += q * along + c * off
       s.y += (world.ground(s.x, s.z) + 0.02 - s.y) * d.aside + Math.sin(d.aside * Math.PI) * 0.18
     }
     // Kolejność YZX: najpierw obrót wokół osi pojazdu, potem spadek toru, na końcu kierunek
@@ -548,16 +551,6 @@ export class Trains {
     s.size = size
   }
 
-  /** Po której stronie toru jest miejsce na drezynę: 1 prawa, -1 lewa */
-  #verge(s: Section): number {
-    const free = (side: number): boolean => {
-      const x = Math.floor(s.x - Math.sin(s.angle) * side * 0.9)
-      const y = Math.floor(s.z + Math.cos(s.angle) * side * 0.9)
-      return !world.rail(x, y) && !world.tram(x, y) && !world.occupied(x, y)
-    }
-    return free(1) || !free(-1) ? 1 : -1
-  }
-
   /** Drzwi, prąd, wstrząsy i droga kół */
   #live(id: number, d: Drawn, t: RailTrain, dt: number): void {
     const {v} = t.motion
@@ -569,8 +562,10 @@ export class Trains {
     }
     d.heat *= Math.exp(-dt / 14)
     const aside = liftedOff(d.consist.lead, d.info.driver !== null, v) ? 1 : 0
-    if (!aside && d.aside < 0.02) d.aside = d.verge = 0
-    else d.aside += (aside - d.aside) * Math.min(1, dt * 5)
+    if (!aside && d.aside < 0.02) {
+      d.aside = 0
+      d.berth = null
+    } else d.aside += Math.max(-dt * 1.4, Math.min(dt * 1.4, aside - d.aside))
     const gain = dt > 0 ? (v - d.speed) / dt : 0
     d.travel = (d.travel + v * dt) % LOOP
     d.pull += ((gain > 0.05 ? 1 : 0) - d.pull) * Math.min(1, dt * 4)

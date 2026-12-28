@@ -216,7 +216,9 @@ function* planLine(g: Game, p: Player): Search {
     .sort((a, b) => distance(a.x, a.y, p.x, p.y) - distance(b.x, b.y, p.x, p.y))
   for (const s of mine) {
     const other = mine.find(o => distance(o.x, o.y, s.x, s.y) >= MIN_TRIP)
-    const line = other && (yield* connect(g, p, placeOf(g, s), placeOf(g, other)))
+    // Numery 1 i 2 widać na kartce i mapie, więc nie mogą się zamienić, gdy gracz przejdzie do drugiego
+    const [a, b] = other && other.id < s.id ? [other, s] : [s, other]
+    const line = b && (yield* connect(g, p, placeOf(g, a), placeOf(g, b)))
     if (line) return line
   }
   const at = mine[0] ?? homeOf(g, p)

@@ -22,8 +22,6 @@ export const WYGLAD: Record<Rodzina, {znak: string; kolor: string}> = {
 /** Kartka z tablicy na stacji */
 export const ZLECENIE = '#c08e58'
 
-export const metry = (pola: number): string => (pola < 100 ? `${Math.round(pola) * 10} m` : `${(pola / 100).toFixed(1)} km`)
-
 function krazek(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, kolor: string): void {
   ctx.beginPath()
   for (let i = 0; i < 8; i++) {

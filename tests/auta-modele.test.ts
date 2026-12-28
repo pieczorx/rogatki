@@ -179,7 +179,8 @@ describe('auta', () => {
     expect(Math.abs(x)).toBeLessThan(long / 2)
     expect(y).toBeGreaterThan(0.13)
     expect(y).toBeLessThan(tall)
-    expect(Math.sign(z)).toBe(id === 'londyn' ? 1 : -1)
+    // W Londynie po prawej, w bolidzie pośrodku
+    expect(Math.sign(z)).toBe(id === 'londyn' ? 1 : id === 'bolid' ? 0 : -1)
   })
 
   it('zaparkowane auto ma zgaszone światła', () => {

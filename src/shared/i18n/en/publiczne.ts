@@ -14,8 +14,8 @@ export default {
   'Kraksy do {r} pól stąd znikają z torów o {n}% szybciej.': 'Pile-ups within {r} tiles of here are off the tracks {n}% sooner.',
   'Do {r} pól stąd nikt nie ukradnie auta.': 'Nobody nicks a car within {r} tiles of here.',
   'Po otwarciu odkrywa ci mapę do {r} pól dookoła.': 'Uncovers your map for {r} tiles around as soon as it opens.',
-  'Na stacjach do {r} pól stąd twoi maszyniści biorą o {n}% mniejszą dolę.':
-    'At stations within {r} tiles of here your drivers take a {n}% smaller cut.',
+  'Na przystankach do {r} pól stąd twoi maszyniści biorą o {n}% mniejszą dolę.':
+    'At stops within {r} tiles of here your drivers take a {n}% smaller cut.',
   'Paczki pod domy do {r} pól stąd jadą o {n}% krócej.': 'Parcels to homes within {r} tiles of here arrive {n}% sooner.',
   'Nowe kawałki na mapie: {n}. Nogi nawet nie bolą.': 'New bits on the map: {n}. Not a blister in sight.',
   'Karetka była szybsza: {co}. Rachunek niższy o {n}%.': 'The ambulance got there first: {co}. {n}% off the bill.',

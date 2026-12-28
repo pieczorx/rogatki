@@ -6,7 +6,7 @@ import {SINK_MS} from '../../shared/zegluga.ts'
 import {act, serverNow, ui} from '../state.ts'
 import {world} from '../world.ts'
 import {type Kadr, naEkran} from './mapa.ts'
-import {kat, liczba} from './slowa.ts'
+import {kat, stad} from './slowa.ts'
 
 /** Pole na sekundę to na oko 5,4 węzła; na wodzie nikt nie liczy w kilometrach */
 export const wezly = (v: number): number => Math.round(v * 5.4)
@@ -41,14 +41,7 @@ export function gdzieStatek(s: StatekInfo): {napis: string; kat: number; far: nu
   const me = ui.me ?? {x, y}
   const [dx, dy] = [x - me.x, y - me.y]
   const far = Math.hypot(dx, dy)
-  const napis =
-    ui.me?.statek === s.id
-      ? tr('Jesteś na pokładzie')
-      : far < 3
-        ? tr('tuż obok')
-        : far >= 100
-          ? tr('{n} km stąd', {n: Math.round(far / 100)})
-          : tr('{n} m stąd', {n: Math.round(far) * 10})
+  const napis = ui.me?.statek === s.id ? tr('Jesteś na pokładzie') : stad(far)
   return {far, kat: kat(dx, dy), napis}
 }
 
@@ -61,9 +54,6 @@ export const ileCzasu = (ms: number): string =>
 /** Jaką część drogi laweta ma już za sobą */
 export const drogaLawety = (s: StatekInfo): number =>
   s.hauled && s.haul ? Math.min(1, Math.max(0, (serverNow() - s.haul.since) / (s.hauled - s.haul.since))) : 0
-
-export const odleglosc = (pola: number): string =>
-  pola >= 100 ? tr('{n} km', {n: liczba(pola / 100)}) : tr('{n} m', {n: Math.round(pola) * 10})
 
 /** Statki na mapie: kotwica tam, gdzie stoją, a przewożone jadą po przerywanej kresce */
 export function rysujStatki(ctx: CanvasRenderingContext2D, k: Kadr, statki: readonly StatekInfo[]): void {

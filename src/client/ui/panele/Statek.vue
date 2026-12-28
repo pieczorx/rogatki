@@ -25,12 +25,12 @@ import {act, openPanel, toast, ui} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
-import {drogaLawety, gdzieStatek, ileCzasu, naDnie, odleglosc} from '../flotylla.ts'
+import {drogaLawety, gdzieStatek, ileCzasu, naDnie} from '../flotylla.ts'
 import Ikona from '../Ikona.vue'
 import Obraz from '../Obraz.vue'
 import Pasek from '../Pasek.vue'
 import Pewne from '../Pewne.vue'
-import {kwota, liczba, zl} from '../slowa.ts'
+import {kwota, liczba, odleglosc, zl} from '../slowa.ts'
 import {uklad} from '../uklad.ts'
 
 const props = defineProps<{id: number}>()
@@ -126,7 +126,7 @@ const cele = computed(() => {
       const rail = p.rail.includes(s.id)
       return {...p, far, tor: rail, cena: haulPrice(t, far, rail), czas: haulMs(t, far, rail), drogo: haulPrice(t, far)}
     })
-    .filter(p => p.far > 12)
+    .filter(p => p.far > 12 && p.fits.includes(s.id))
     .sort((a, b) => a.far - b.far)
 })
 const cel = ref<number | null>(null)
@@ -268,7 +268,7 @@ async function wiez(): Promise<void> {
           {{
             wybrany.tor
               ? tr('Własne tory łączą oba porty. Lawetą byłoby {cena}.', {cena: kwota(wybrany.drogo)})
-              : tr('Własna stacja przy obu portach i tor między nimi obniżą cenę do jednej piątej.')
+              : tr('Własny przystanek przy obu portach i tor między nimi obniżą cenę do jednej piątej.')
           }}
         </p>
       </template>

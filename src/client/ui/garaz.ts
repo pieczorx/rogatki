@@ -5,7 +5,7 @@ import type {AutoInfo} from '../../shared/protocol.ts'
 import {PICK_MS} from '../../shared/jazda.ts'
 import {act, ui, wheel} from '../state.ts'
 import {world} from '../world.ts'
-import {kat} from './slowa.ts'
+import {kat, stad} from './slowa.ts'
 
 /**
  * Moje auta stoją po całym kraju, a przeglądarka zna tylko te z okolicy.
@@ -37,14 +37,12 @@ export async function ukradnij(id: number): Promise<boolean> {
   return true
 }
 
-/** Gdzie coś jest względem mnie; pole ma na oko dziesięć metrów */
+/** Gdzie coś jest względem mnie */
 export function gdzie({x, y}: Point): {napis: string; kat: number; far: number} {
   const me = ui.me ?? {x, y}
   const [dx, dy] = [x - me.x, y - me.y]
   const far = Math.hypot(dx, dy)
-  const napis =
-    far < 2 ? tr('tuż obok') : far >= 100 ? tr('{n} km stąd', {n: Math.round(far / 100)}) : tr('{n} m stąd', {n: Math.round(far) * 10})
-  return {far, kat: kat(dx, dy), napis}
+  return {far, kat: kat(dx, dy), napis: stad(far)}
 }
 export const gdzieAuto = (a: AutoInfo): ReturnType<typeof gdzie> => gdzie(world.autos.get(a.id) ?? a)
 

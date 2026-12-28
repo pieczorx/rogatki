@@ -262,7 +262,7 @@ export const RUCH = {
         kroki: [
           {
             co: 'krzyk',
-            text: msg('Krzyknij trzy zapowiedzi na stacji'),
+            text: msg('Krzyknij trzy zapowiedzi na przystanku'),
             at: {x: s.x + 0.5, y: s.y + 0.5, r: 7},
             have: 0,
             need: 3,
@@ -825,7 +825,7 @@ export const RUCH = {
         ),
         kto,
         kroki: [
-          idz(b, msg('Dojedź pociągiem na stację: {stacja}', {stacja: b.name}), {
+          idz(b, msg('Dojedź pociągiem na przystanek: {stacja}', {stacja: b.name}), {
             r: 9,
             nazwa: {co: 'stacja', id: b.id},
             warunek: 'pociag',

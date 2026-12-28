@@ -20,6 +20,7 @@ import {
   STAL,
   STAL_C,
   wanty,
+  pagaj,
   wioslo,
   wspolna
 } from './osprzet.ts'
@@ -177,7 +178,7 @@ export const DREWNIANE: Record<string, ProjektStatku> = {
         q.as({season: 'lisc', sway: 0.3}, g => g.ico(-0.37, 0.27, 0.055, 0.05, ['#6fa53c', '#7fb347'], {jag: 0.2, seed: 2}))
         q.ico(-0.2, 0.11, -0.04, 0.03, ['#c9574b', '#b84a3f'], {squash: 0.6, flat: 0.2}).box(-0.2, 0.09, -0.04, 0.016, 0.03, 0.016, BIEL)
       })
-      wioslo(a, 0.06, 0.16, 0.1, 0.3, {swing: 0.6})
+      pagaj(a, 0.1, 0.21, 0.4)
       a.miejsce(0.02, 0.135, 0, {sit: true}).miejsce(-0.2, 0.11, 0, {sit: true})
     }
   },
@@ -428,7 +429,7 @@ export const DREWNIANE: Record<string, ProjektStatku> = {
           q.box(a.x(0.95), 0.12, 0.045 * m, 0.03, 0.03, 0.012, BIEL).box(a.x(0.955), 0.127, 0.052 * m, 0.014, 0.014, 0.006, CZERN)
         q.ico(a.x(0.8), 0.05, 0, 0.04, ['#8fa3b0', '#b9c7cf'], {squash: 0.4, jag: 0.1})
       })
-      wioslo(a, a.x(0.28), 0.14, 0.13, 0.3, {inside: 0.07, color: '#9a6a3c'})
+      pagaj(a, a.x(0.24) + 0.08, 0.18, 0.42, '#9a6a3c')
       s.box(a.x(0.03), 0.1, 0, 0.05, 0.05, 0.06, shade(a.color, 0.8), {taper: 0.7})
       a.miejsce(a.x(0.24), 0.105, 0, {sit: true}).miejsce(a.x(0.62), 0.093, 0, {sit: true})
     }
@@ -488,7 +489,7 @@ export const DREWNIANE: Record<string, ProjektStatku> = {
         for (const m of [1, -1]) lina(q, [a.x(0.7), 0.09, 0.07 * m], [a.x(0.88), 0.1, -0.03 * m], 0.004, CZERN)
         a.napis('7', 0.8, 0.055, 0.045, CZERN)
       })
-      wioslo(a, a.x(0.42), 0.17, 0.06, 0.34, {inside: 0.02, color: STAL_C, blade: '#f0bf2a', swing: 0.7})
+      pagaj(a, a.x(0.36) + 0.08, 0.135, 0.42, STAL_C, '#f0bf2a')
       a.miejsce(a.x(0.36), 0.05, 0, {sit: true}).miejsce(a.x(0.62), 0.05, 0, {sit: true})
     }
   },
@@ -804,10 +805,10 @@ export const DREWNIANE: Record<string, ProjektStatku> = {
       // Grzebień na dziobie: sześć zębów, sześć dzielnic i jeden parking
       s.as({gloss: 0.9}, q => {
         const x = a.x(1)
-        beam(q, [x - 0.06, 0.32, 0], [x + 0.03, 0.62, 0], 0.014, 0.09, '#c8d0d8', {caps: true})
-        beam(q, [x + 0.03, 0.62, 0], [x - 0.08, 0.7, 0], 0.014, 0.08, '#c8d0d8', {caps: true, tip: 0.5})
+        beam(q, [x - 0.06, 0.32, 0], [x + 0.03, 0.53, 0], 0.014, 0.09, '#c8d0d8', {caps: true})
+        beam(q, [x + 0.03, 0.53, 0], [x - 0.08, 0.59, 0], 0.014, 0.08, '#c8d0d8', {caps: true, tip: 0.5})
         for (let i = 0; i < 6; i++)
-          beam(q, [x - 0.03 + i * 0.012, 0.34 + i * 0.04, 0], [x + 0.08 + i * 0.012, 0.34 + i * 0.04, 0], 0.012, 0.024, '#c8d0d8', {
+          beam(q, [x - 0.03 + i * 0.012, 0.33 + i * 0.03, 0], [x + 0.08 + i * 0.012, 0.33 + i * 0.03, 0], 0.012, 0.018, '#c8d0d8', {
             caps: true
           })
         q.tube(
@@ -848,7 +849,7 @@ export const DREWNIANE: Record<string, ProjektStatku> = {
         q.box(a.x(0.64), 0.12, 0.06, 0.05, 0.08, 0.1, CZERWIEN).box(a.x(0.64), 0.12, 0.06, 0.052, 0.08, 0.05, BIEL)
         stick(q, [a.x(0.22), 0.14, 0.13], [a.x(0.21), 0.28, 0.15], 0.012, DREWNO)
       })
-      wioslo(a, a.x(0.18), 0.27, 0.13, 0.5, {inside: 0.09, color: '#e0b87c', swing: 0.4})
+      wioslo(a, a.x(0.2), 0.28, 0.13, 0.5, {inside: 0.16, up: 0.04, color: '#e0b87c', swing: 0.27, burty: [1]})
       a.miejsce(a.x(0.16), 0.2, 0)
         .miejsce(a.x(0.4), 0.14, 0.07, {sit: true})
         .miejsce(a.x(0.4), 0.14, -0.07, {sit: true})
@@ -971,7 +972,8 @@ export const DREWNIANE: Record<string, ProjektStatku> = {
       wanty(a, 0.05, 1.7, 0.5, 0.18, 0)
       rejowy(a, 0.1, 1.76, 1.7, 1.12, {stripe: '#1f5a9c', color: '#f3d13a', belly: 0.22})
       bandera(a, 0.05, 2.08, 0, 0.26, ['#1f5a9c', '#f0bf2a', '#1f5a9c'])
-      for (let i = 0; i < 5; i++) wioslo(a, a.x(0.3 + i * 0.1), 0.26, a.half(0.3 + i * 0.1) - 0.02, 0.62, {inside: 0.26})
+      for (let i = 0; i < 5; i++)
+        wioslo(a, a.x(0.3 + i * 0.1) - 0.11, 0.26, a.half(0.3 + i * 0.1) - 0.02, 0.62, {inside: 0.24, up: 0, swing: 0.27})
       stick(s, [a.x(0.1), 0.52, 0.26], [a.x(0.1), -0.1, 0.36], 0.026, DREWNO_C)
       a.miejsce(a.x(0.12), 0.24, 0)
       for (const [i, f] of [0.29, 0.39, 0.6, 0.69].entries())

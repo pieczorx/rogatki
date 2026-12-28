@@ -21,9 +21,9 @@ export interface StatekPart {
   turn: number
   /** Żagiel i wieża: najdalszy wychył w radianach. Wiosło: połowa zamachu. */
   swing?: number
-  /** Śruba, koło łopatkowe i radar: obroty na sekundę przy pełnej prędkości. Dym: gęstość 0-1. */
+  /** Śruba, koło łopatkowe i radar: obroty na sekundę przy pełnej prędkości. Dym: gęstość 0-1. Pagaj: przechył, przy którym pióro jest w wodzie. */
   rate?: number
-  /** Wiosło: 1 prawa burta (+Z), -1 lewa */
+  /** Wiosło: 1 prawa burta (+Z), -1 lewa, a bez strony to pagaj z dwoma piórami */
   side?: 1 | -1
   /** Wiosło: gdzie je złapać, w górę i do środka łodzi od dulki */
   grip?: readonly [number, number]
@@ -39,6 +39,8 @@ export interface StatekSeat {
   /** Dokąd patrzy: 0 to dziób, rośnie w stronę prawej burty */
   angle: number
   sit: boolean
+  /** Rumpel albo dźwignia dla bliższej ręki; dwa punkty to lewa i prawa */
+  trzyma?: readonly Vec[]
 }
 
 export interface Kadlub {
@@ -107,6 +109,8 @@ export class Lodz {
   readonly s = new Shape()
   readonly parts: StatekPart[] = []
   readonly seats: StatekSeat[] = []
+  /** Żarówki świateł pozycyjnych */
+  readonly lights: {x: number; y: number; z: number; color: string}[] = []
   readonly k: Kadlub
   readonly color: string
   /** Sama sylwetka, bez drobiazgów */
@@ -448,8 +452,8 @@ export class Lodz {
   }
 
   /** Kto tu stoi albo siedzi. Pierwszy jest sternik. */
-  miejsce(x: number, y: number, z: number, o: {angle?: number; sit?: boolean} = {}): this {
-    this.seats.push({x, y, z, angle: o.angle ?? 0, sit: o.sit ?? false})
+  miejsce(x: number, y: number, z: number, o: {angle?: number; sit?: boolean; trzyma?: readonly Vec[]} = {}): this {
+    this.seats.push({x, y, z, angle: o.angle ?? 0, sit: o.sit ?? false, ...(o.trzyma && {trzyma: o.trzyma})})
     return this
   }
 

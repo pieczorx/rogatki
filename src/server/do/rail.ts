@@ -54,7 +54,7 @@ const stopped = (t: Train): void => {
   if (t.motion.v > 0) refuse('Najpierw zatrzymaj pociąg')
 }
 
-const CROWDED = 'Przy stacji nie ma wolnego toru: odjedź stąd pociągiem albo dostaw bocznicę'
+const CROWDED = 'Przy przystanku nie ma wolnego toru: odjedź stąd pociągiem albo dostaw bocznicę'
 
 const stoppedForGood = (t: Train): void => {
   if (t.status === 'wykolejony') refuse('Ten pociąg leży obok torów i czeka na dźwig')
@@ -63,7 +63,7 @@ const stoppedForGood = (t: Train): void => {
 /** Stacja, na której stoi pociąg: tylko tam można go przebudować */
 const inWorkshop = (g: Game, t: Train): Station => {
   stopped(t)
-  return stationOf(g, t) ?? refuse('Pociąg musi stać na stacji')
+  return stationOf(g, t) ?? refuse('Pociąg musi stać na przystanku')
 }
 
 const changed = (g: Game, t: Train): void => {
@@ -75,11 +75,11 @@ const changed = (g: Game, t: Train): void => {
 
 export function buyTrain(g: Game, p: Player, type: string, stationId: number): number {
   const v = known(type)
-  const s = g.world.stations.get(stationId) ?? refuse('Nie ma takiej stacji')
+  const s = g.world.stations.get(stationId) ?? refuse('Nie ma takiego przystanku')
   if (!v.traction) refuse('Sam wagon nie pojedzie')
   const layer = v.class === 'tramwaj' ? 'tram' : 'rail'
-  if (layer !== s.layer) refuse(layer === 'tram' ? 'Tramwaj potrzebuje przystanku tramwajowego' : 'Pociąg potrzebuje stacji kolejowej')
-  if (distance(p.x, p.y, s.x + 0.5, s.y + 0.5) > SHOP_RANGE) refuse('Trzeba podejść do stacji')
+  if (layer !== s.layer) refuse(layer === 'tram' ? 'Tramwaj potrzebuje przystanku tramwajowego' : 'Pociąg potrzebuje przystanku kolejowego')
+  if (distance(p.x, p.y, s.x + 0.5, s.y + 0.5) > SHOP_RANGE) refuse('Trzeba podejść do przystanku')
   needLevel(p, v)
   let owned = 0
   for (const t of g.world.trains.values()) if (t.owner === p.id) owned++
@@ -276,7 +276,7 @@ export function turn(g: Game, p: Player): undefined {
 export function recall(g: Game, p: Player, id: number, stationId: number): undefined {
   const t = ownTrain(g, p, id)
   stopped(t)
-  const s = g.world.stations.get(stationId) ?? refuse('Nie ma takiej stacji')
+  const s = g.world.stations.get(stationId) ?? refuse('Nie ma takiego przystanku')
   if (s.layer !== t.layer) refuse('Ten pociąg tam nie dojedzie')
   const motion = placeAt(g, s, consistOf(t.cars, t.layer).length, t) ?? refuse(CROWDED)
   for (const rider of g.riders(t)) g.stepOff(rider)
@@ -291,8 +291,8 @@ export function hire(g: Game, p: Player, id: number, stops: number[]): undefined
   if (t.driver?.kind === 'gracz') refuse('Najpierw wysiądź z tego pociągu')
   stoppedForGood(t)
   const unique = stops.filter((s, i) => s !== stops[i - 1])
-  if (unique.length < 2 || unique.length > 12) refuse('Kurs potrzebuje od 2 do 12 stacji')
-  const stations = unique.map(s => g.world.stations.get(s) ?? refuse('Nie ma takiej stacji'))
+  if (unique.length < 2 || unique.length > 12) refuse('Kurs potrzebuje od 2 do 12 przystanków')
+  const stations = unique.map(s => g.world.stations.get(s) ?? refuse('Nie ma takiego przystanku'))
   if (stations.some(s => s.layer !== t.layer)) refuse('Ten pociąg tam nie dojedzie')
   const next = firstStop(g, t, stations)
   const {fault} = rehearse(g, t, stations, next)

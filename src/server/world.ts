@@ -286,6 +286,7 @@ export class World implements TileView, LandView, PasyView {
     for (const saved of store.all<Player>('gracz')) {
       const p = {...saved, ...freshHobby(), ...saved}
       // Kto był w pociągu, gdy serwer padł, wraca na nogi obok niego
+      if (p.statek != null) p.deck = p.statek
       p.riding = p.auto = p.statek = p.wanted = null
       p.wardrobe = wardrobeWith(p.wardrobe, p.look)
       unfill(p)

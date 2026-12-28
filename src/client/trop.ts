@@ -138,7 +138,7 @@ export function celKompasu(): CelKompasu | null {
   if (trop.cel === 'znacznik') return {nazwa: tr('Znacznik'), at: srodek(trop.znacznik), brak: tr('Znacznik stawia się na mapie.')}
   if (trop.cel !== 'stacja') return null
   const s = najblizszaStacja()
-  return {nazwa: s?.name ?? tr('Stacja'), at: srodek(s), brak: tr('Żadnej stacji jeszcze nie widać.')}
+  return {nazwa: s?.name ?? tr('Przystanek'), at: srodek(s), brak: tr('Żadnego przystanku jeszcze nie widać.')}
 }
 
 const srodek = (p: Point | null): Point | null => p && {x: p.x + 0.5, y: p.y + 0.5}
