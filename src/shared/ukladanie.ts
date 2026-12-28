@@ -4,7 +4,18 @@ import {bit, countDirs, type Dir, dirsOf, dirTo, DX, DY, hasDir, isDiagonal, opp
 import {type Msg, msg} from './i18n/tlumacz.ts'
 import {czytaj, type PasyView, type Plyta, type Przeciecie, type Przekroj, przekroj, ramiona, type Zapis, zapisz} from './pasy.ts'
 import {bridgeTakes, isCrossing, roadMeetsRail, TRACK_ERRORS} from './rail.ts'
-import {cenaWezla, nadPolami, NAD_TOREM, polaWezla, type SpisWezlow, szkicNaMapie, typWezla, type Wezel, wyspaRonda} from './wezly.ts'
+import {
+  cenaWezla,
+  nadPolami,
+  NAD_TOREM,
+  naOsiRonda,
+  polaWezla,
+  type SpisWezlow,
+  szkicNaMapie,
+  typWezla,
+  type Wezel,
+  wyspaRonda
+} from './wezly.ts'
 import {isBuildable, isWater} from './worldgen.ts'
 import {plotAt} from './ziemia.ts'
 
@@ -405,6 +416,8 @@ function szeroka(a: Arkusz, all: readonly Point[], p: Przekroj, me: number): voi
   )
   if (path.length < 2) throw new Zgrzyt(NA_WEZLE, [all[0]!])
   const {plastry, luki} = czesci(path, p)
+  if (p.srodek === 'torowisko' && luki.length)
+    throw new Zgrzyt('Tramwaj nie skręci razem z aleją. Zakręć na skrzyżowaniu albo rondzie.', polaLuku(luki[0]!, p))
   const v = a.base
   const nowe = new Set<number>()
   for (const s of plastry) for (const q of s.pola) nowe.add(tileKey(q.x, q.y))
@@ -668,6 +681,15 @@ export interface PlanWezla extends Pick<PlanDrogi, 'error' | 'zle' | 'zmiany' | 
   dojazdy: number
 }
 
+/** Czy tor na tym polu biegnie osią ronda, więc zostaje na miejscu */
+const prostoPrzezRondo = (v: UkladView, w: Wezel, {x, y}: Point): boolean =>
+  naOsiRonda(w, x, y) &&
+  dirsOf(v.tram(x, y)).every(d => !isDiagonal(d) && (!inWezel(w, x + DX[d], y + DY[d]) || naOsiRonda(w, x + DX[d], y + DY[d])))
+const inWezel = (w: Wezel, x: number, y: number): boolean => {
+  const s = szkicNaMapie(w)
+  return x >= w.x && y >= w.y && x < w.x + s.w && y < w.y + s.h
+}
+
 const KRZYWO = 0.05
 const rowno = (v: UkladView, {x, y}: Point): boolean =>
   [v.gen.height(x, y), v.gen.height(x + 1, y), v.gen.height(x, y + 1), v.gen.height(x + 1, y + 1)].every(h => h < KRZYWO)
@@ -697,7 +719,11 @@ export function planujWezel(v: UkladView, w: Wezel, me: number): PlanWezla {
     jest(nad, q => !isBuildable(v.kind(q.x, q.y)) && !isWater(v.kind(q.x, q.y)), 'Tędy się nie da: skała') ??
     jest([...wszystkie, ...wyspa], q => type.w !== 1 && !rowno(v, q), 'Za krzywo: tu trzeba płaskiego gruntu') ??
     jest([...grunt, ...wyspa], q => v.rail(q.x, q.y) !== 0, 'Tu leży tor. Nad torem przejdzie dopiero estakada.') ??
-    jest([...grunt, ...wyspa], q => v.tram(q.x, q.y) !== 0, 'Tu leży tor tramwajowy') ??
+    jest(
+      [...grunt, ...wyspa],
+      q => v.tram(q.x, q.y) !== 0 && !prostoPrzezRondo(v, w, q),
+      'Tramwaj przejedzie tylko prosto przez środek ronda'
+    ) ??
     jest(
       nad,
       q => (q as Point & {z: number}).z < NAD_TOREM && (v.rail(q.x, q.y) | v.tram(q.x, q.y)) !== 0,

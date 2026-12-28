@@ -96,6 +96,13 @@ export default {
   'Z tego wyszłoby za wielkie skrzyżowanie. Zostaw więcej miejsca.': 'That crossroads would be far too big. Leave more room.',
   'Tu jest łuk szerokiej drogi. Najpierw trzeba go zburzyć.': 'There is a wide bend here. Knock it down first.',
   Chodnik: 'Footpath',
+  'Rondo tramwajowe': 'Tram roundabout',
+  'Tramwaj jako jedyny jedzie prosto i nie pyta o drogę.': 'The tram is the only one going straight on, and it never asks the way.',
+  'Tramwaj przejedzie tylko prosto przez środek ronda': 'A tram can only go straight through the middle of a roundabout',
+  'Tramwaj nie skręci razem z aleją. Zakręć na skrzyżowaniu albo rondzie.':
+    'The tram will not bend with the avenue. Turn at a crossroads or a roundabout.',
+  'Wzdłuż pasów szerokiej drogi tor się nie zmieści. Aleja z torowiskiem ma na niego miejsce.':
+    'No room for a track along the lanes of a wide road. An avenue with a tramway has a place for it.',
   'Przez węzeł nikt nie przejdzie na piechotę. Chodnik musi go obejść.': 'Nobody crosses a junction on foot. The path must go round it.',
   'Tu jest rondo albo węzeł. Droga podłącza się do niego z boku.': 'There is a junction here. Roads join it from the side.',
   'Te drogi leżą za blisko siebie. Połącz je tak samo szeroką.': 'These roads are too close together. Join them with one just as wide.',
@@ -114,7 +121,6 @@ export default {
   'Tędy się nie da: skała': 'Not through here: solid rock',
   'Za krzywo: tu trzeba płaskiego gruntu': 'Too bumpy: this needs flat ground',
   'Tu leży tor. Nad torem przejdzie dopiero estakada.': 'There is a railway here. Only a flyover will get across it.',
-  'Tu leży tor tramwajowy': 'There is a tram track here',
   'Pociąg zahaczy dachem. Tor musi iść pod środkiem estakady.': 'The train would lose its roof. Tracks go under the middle of a flyover.',
   'Szeroka droga wystaje poza ten węzeł. Przesuń go albo obróć.': 'A wide road sticks out of this junction. Move it or turn it.',
   'Ta droga nie trafia w żaden wjazd. Przesuń albo obróć.': 'This road misses every entrance. Move it or turn it.',

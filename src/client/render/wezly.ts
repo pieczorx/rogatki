@@ -1,4 +1,4 @@
-import {CHUNK, chunkAt, type Dir, DX, DY, opposite, type Point} from '../../shared/geo.ts'
+import {CHUNK, chunkAt, type Dir, dirsOf, DX, DY, hasDir, opposite, type Point, SIDES} from '../../shared/geo.ts'
 import {type RoadType, roadType} from '../../shared/drogi.ts'
 import {BOK, lagodnie, type Linia, naLinii, PAS} from '../../shared/pasy.ts'
 import {hash} from '../../shared/random.ts'
@@ -7,6 +7,7 @@ import {
   nadPolami,
   type PlytaWezla,
   POBOCZE,
+  polaWezla,
   PRZESWIT,
   przenies,
   SZEROKO,
@@ -48,6 +49,8 @@ const SPOD = '#9b958a'
 const GRUBO = 0.05
 const DZWIGAR = 0.12
 const KOSTKA = '#a9756a'
+/** Pół bruku, w którym tramwaj przecina wyspę ronda */
+const BRUK = 0.26
 /** Na tylu polach od granicy węzła jego brzeg przechodzi w brzeg drogi za nim */
 const PRZEJSCIE = 1.4
 
@@ -744,17 +747,83 @@ class Malarz {
 
   // --- Rondo ---
 
+  /** Boki ronda, przez które wchodzi tor */
+  #tory(): Dir[] {
+    const {x, y, w, h} = this.#plyta
+    if (!typWezla(this.#w.type)!.rondo || w % 2 === 0) return []
+    const [mx, my] = [x + (w - 1) / 2, y + (h - 1) / 2]
+    return SIDES.filter(d => hasDir(world.tram(mx + (DX[d] * (w - 1)) / 2, my + (DY[d] * (h - 1)) / 2), d))
+  }
+
+  /** Tor przez wyspę leży w bruku między krawężnikami, od jezdni do środka */
+  #bruk(k: {x: number; y: number; r: number}, r: number, top: number, tory: readonly Dir[]): void {
+    const dirs = dirsOf(world.tram(Math.floor(k.x), Math.floor(k.y)))
+    const prosto = dirs.every(d => (d & 3) === (dirs[0]! & 3))
+    for (const d of tory) {
+      const at = (far: number, o: number, up: number): Vec => [k.x + DX[d] * far - DY[d] * o, up, k.y + DY[d] * far + DX[d] * o]
+      const from = Math.sqrt(r * r - BRUK * BRUK)
+      // Granicę asfaltu i bruku wyznacza pole, bo tak samo dzieli się tor
+      const wyspa = this.#plyta.w / 2 - 1
+      this.#quad(
+        at(r + 0.05, BRUK, ASPHALT - 0.001),
+        at(r + 0.05, -BRUK, ASPHALT - 0.001),
+        at(wyspa, -BRUK, ASPHALT - 0.001),
+        at(wyspa, BRUK, ASPHALT - 0.001),
+        asphalt(this.#type, this.#ulica)
+      )
+      const to = prosto ? 0 : 0.5
+      this.#quad(at(wyspa, BRUK, ASPHALT), at(wyspa, -BRUK, ASPHALT), at(to, -BRUK, ASPHALT), at(to, BRUK, ASPHALT), KOSTKA)
+      for (const side of [-1, 1]) {
+        const [a, b] = side > 0 ? [BRUK, BRUK + CURB] : [-BRUK - CURB, -BRUK]
+        this.#quad(at(from, b, top), at(from, a, top), at(to, a, top), at(to, b, top), STONE)
+        // Od strony toru i od strony trawnika
+        this.#quad(
+          at(from, side * BRUK, top),
+          at(from, side * BRUK, ASPHALT - 0.01),
+          at(to, side * BRUK, ASPHALT - 0.01),
+          at(to, side * BRUK, top),
+          shade(STONE, 0.82)
+        )
+        this.#quad(
+          at(to, side * (BRUK + CURB), top),
+          at(to, side * (BRUK + CURB), 0),
+          at(from, side * (BRUK + CURB), 0),
+          at(from, side * (BRUK + CURB), top),
+          shade(STONE, 0.82)
+        )
+      }
+    }
+    if (!prosto && tory.length) {
+      const c = (u: number, v: number): Vec => [k.x + u, ASPHALT, k.y + v]
+      this.#quad(c(0.5, 0.5), c(0.5, -0.5), c(-0.5, -0.5), c(-0.5, 0.5), KOSTKA)
+    }
+  }
+
   /** Wyspa na środku: krawężnik, najazd z kostki dla ciężarówek i trochę zieleni, jeśli nikt tam niczego nie postawił */
   #wyspa(k: {x: number; y: number; r: number}): void {
     const r = k.r - SZEROKO + 0.03
-    const n = Math.max(20, Math.round(r * 30))
+    const tory = this.#tory()
+    // Krawężnik przerywa się tam, gdzie przechodzi tor, i to równo z brzegiem bruku na każdym promieniu
+    const kat = (d: Dir): number => Math.atan2(DY[d], DX[d])
+    const luki = tory.length
+      ? tory.map((d, i): [number, number] => {
+          const next = tory[i + 1]
+          return [kat(d), next === undefined ? kat(tory[0]!) + Math.PI * 2 : kat(next) + (kat(next) < kat(d) ? Math.PI * 2 : 0)]
+        })
+      : [[0, Math.PI * 2] as [number, number]]
     const ring = (r0: number, r1: number, up0: number, up1: number, color: string): void => {
-      for (let i = 0; i < n; i++) {
-        const [a, b] = [(i / n) * Math.PI * 2, ((i + 1) / n) * Math.PI * 2]
-        const at = (angle: number, m: number, up: number): Vec => [k.x + Math.cos(angle) * m, up, k.y + Math.sin(angle) * m]
-        this.#quad(at(b, r1, up1), at(b, r0, up0), at(a, r0, up0), at(a, r1, up1), color)
+      const cut = (m: number): number => (tory.length ? Math.asin(Math.min(1, BRUK / m)) : 0)
+      for (const [from, to] of luki) {
+        const n = Math.max(tory.length ? 6 : 20, Math.round((r * 30 * (to - from)) / (Math.PI * 2)))
+        const at = (i: number, m: number, up: number): Vec => {
+          const angle = from + cut(m) + ((to - from - 2 * cut(m)) * i) / n
+          return [k.x + Math.cos(angle) * m, up, k.y + Math.sin(angle) * m]
+        }
+        for (let i = 0; i < n; i++) this.#quad(at(i + 1, r1, up1), at(i + 1, r0, up0), at(i, r0, up0), at(i, r1, up1), color)
       }
     }
+    const przyTorze = (x: number, y: number): boolean =>
+      tory.some(d => (x - k.x) * DX[d] + (y - k.y) * DY[d] > 0 && Math.abs((y - k.y) * DX[d] - (x - k.x) * DY[d]) < BRUK + 0.14)
     const mini = r < 0.5
     const top = mini ? 0.05 : WALK + 0.004
     ring(r, r, ASPHALT - 0.01, top, shade(STONE, 0.82))
@@ -767,6 +836,7 @@ class Malarz {
     }
     ring(r - CURB, r - 0.17, top, top - 0.012, KOSTKA)
     ring(r - 0.17, r - 0.19, top - 0.012, 0.004, shade(KOSTKA, 0.8))
+    this.#bruk(k, r, top, tory)
     // Ślimak do wyższego poziomu potrafi iść przez środek
     const wolne = (x: number, y: number): boolean => !this.#siatka.szukaj(x, y, 0, null, (_w, bok) => Math.abs(bok) < 0.35, 0.5)
     for (const o of this.#plyta.odcinki) {
@@ -776,7 +846,7 @@ class Malarz {
       // Kto dojeżdża, ten widzi strzałki; kto ich nie widzi, ten wjeżdża na trawnik
       const a = Math.atan2(p[1]! - k.y, p[0]! - k.x)
       const [x, y] = [k.x + Math.cos(a) * (r - 0.24), k.y + Math.sin(a) * (r - 0.24)]
-      if (wolne(x, y)) this.#model(U.chevron(0), x, 0, y, Math.atan2(Math.cos(a), Math.sin(a)))
+      if (wolne(x, y) && !przyTorze(x, y)) this.#model(U.chevron(0), x, 0, y, Math.atan2(Math.cos(a), Math.sin(a)))
     }
     if (!this.#high) return
     const zajete = (x: number, y: number): boolean =>
@@ -786,7 +856,7 @@ class Malarz {
       const a = ((i + 0.5) / m) * Math.PI * 2
       const far = r - 0.3 - (h % 7) * 0.012
       const [x, y] = [k.x + Math.cos(a) * far, k.y + Math.sin(a) * far]
-      if (zajete(x, y) || !wolne(x, y)) continue
+      if (zajete(x, y) || !wolne(x, y) || przyTorze(x, y)) continue
       const {s} = this.czesc(x, y)
       const color = ['#e0685f', '#f0c14b', '#d9d2ee', '#e58fb0'][(this.#w.id + (i >> 2)) % 4]!
       s.look({season: 'trawa', sway: 0.12, hue: h & 31})
@@ -820,7 +890,8 @@ class Malarz {
       }
     }
     if (!pasy.length) return
-    for (const {wjazd, wyjazd} of grupy.values()) {
+    const tory = this.#tory().map(d => `${d} `)
+    for (const [key, {wjazd, wyjazd}] of grupy) {
       const lewy = (list: Wstega[], start: boolean): Wstega | undefined => {
         const o = (w: Wstega): number => {
           const q = miejsce(w.l, start ? 0 : w.l.long)
@@ -858,7 +929,8 @@ class Malarz {
       const mid = lewe[lewe.length >> 1]!
       const {s} = this.czesc(mid.x, mid.y)
       plama(s, [...lewe, ...prawe.toReversed()], ASPHALT - 0.0005, asphalt(this.#type, this.#ulica), () => 0)
-      if (in0.length < 3) continue
+      // Środkiem jedzie tramwaj, więc wysepki nie ma
+      if (in0.length < 3 || tory.some(t => key.startsWith(t))) continue
       const obrys = [...in0, ...in1.toReversed()]
       plama(s, obrys, WALK, this.#ulica ? SLABS : '#86b84a', () => 0)
       obrys.forEach((p, i) => {
@@ -1092,7 +1164,7 @@ const gotowe = new WeakMap<PlytaWezla, {stan: string; czesci: Map<number, Czesc>
 /** Co pod węzłem i na jego wyspie zmienia rysunek: filary omijają tory, a zieleń ustępuje pomnikom */
 const stanPodloza = (w: Wezel): number => {
   let sum = 0
-  for (const {x, y} of [...nadPolami(w), ...wyspaRonda(w)])
+  for (const {x, y} of [...nadPolami(w), ...wyspaRonda(w), ...(typWezla(w.type)!.rondo ? polaWezla(w) : [])])
     sum = hash(sum, world.rail(x, y) | (world.tram(x, y) << 8) | (world.road(x, y) << 16), Number(world.occupied(x, y)))
   return sum
 }

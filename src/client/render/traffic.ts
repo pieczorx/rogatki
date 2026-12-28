@@ -1,8 +1,8 @@
 import {type BufferGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, type Scene, Vector3} from 'three'
-import {CHUNK, countDirs, DX, DY, opposite, SIDES, tileKey, tileOf} from '../../shared/geo.ts'
+import {bit, CHUNK, countDirs, dirsOf, DX, DY, opposite, SIDES, tileKey} from '../../shared/geo.ts'
 import {isShared} from '../../shared/catalog/mosty.ts'
 import {carMask, OFF_ROAD, roadType} from '../../shared/drogi.ts'
-import {type Miejsce, naLinii, type Odcinek, type Plyta, rzut, type Swiatlo, toSkrzyzowanie, wchodzace} from '../../shared/pasy.ts'
+import {kat, type Miejsce, naLinii, type Odcinek, type Plyta, rzut, type Swiatlo, toSkrzyzowanie, wchodzace} from '../../shared/pasy.ts'
 import {bridgeTakes} from '../../shared/rail.ts'
 import {hash} from '../../shared/random.ts'
 import {isWater} from '../../shared/worldgen.ts'
@@ -24,6 +24,9 @@ const KERB = 0.262
 const NEAR = 36
 const FAR = 44
 const BRAKE = 2.6
+const ROZPED = 1.5
+/** Tyle sekund przejeżdża się skrzyżowanie razem z hamowaniem za nim */
+const PRZEJAZD = 6
 /** Boczne przyspieszenie, przy którym kierowca jeszcze nie wylewa kawy */
 const BOCZNE = 1.5
 /** Tyle trwa zmiana pasa */
@@ -142,19 +145,48 @@ const passable = (o: Odcinek, bus: boolean): boolean => {
   return o.linia.p[2]! > 0.1 || !isWater(world.kind(x, y)) || bridgeTakes(world, x, y, o.wjazd, 'auto')
 }
 
-/** Pola, po których biegnie odcinek */
-const pola = new WeakMap<Odcinek, number[]>()
-function polaPod(o: Odcinek): number[] {
-  let list = pola.get(o)
-  if (list) return list
-  list = []
-  for (let s = 0.04; s < o.linia.long; s += 0.2) {
+/** Kawałek pasa, na którym auto zahaczyłoby o tramwaj. `wzdluz` = jedzie po szynach, a nie w poprzek. */
+interface Szyny {
+  pola: [number, number][]
+  from: number
+  to: number
+  wzdluz: boolean
+}
+/** Pół tramwaju i pół auta z zapasem */
+const OBOK = 0.3
+let szyny = new WeakMap<Odcinek, readonly Szyny[]>()
+function szynyNa(o: Odcinek): readonly Szyny[] {
+  const known = szyny.get(o)
+  if (known) return known
+  const list: Szyny[] = []
+  // Dokładnie na krawędzi nie wiadomo, które to pole
+  for (let s = 0.03; s < o.linia.long; s += 0.06) {
     naLinii(o.linia, s, pose)
-    const key = tileKey(Math.floor(pose.x), Math.floor(pose.y))
-    if (!list.includes(key)) list.push(key)
+    const [x, y] = [Math.floor(pose.x), Math.floor(pose.y)]
+    const dirs = pose.z < 0.3 ? dirsOf(world.tram(x, y)) : []
+    const d = dirs[0]
+    if (d === undefined) continue
+    const [dx, dy] = [pose.x - x - 0.5, pose.y - y - 0.5]
+    const prosto = dirs.every(k => (k & 3) === (d & 3))
+    const bok = prosto ? Math.abs(dx * DY[d] - dy * DX[d]) / Math.hypot(DX[d], DY[d]) : Math.hypot(dx, dy) - 0.15
+    if (bok > OBOK) continue
+    const last = list.at(-1)
+    // Na granicy pól nic się nie kończy: kto wjechał na tory, ten stoi na nich także na następnym polu
+    if (last && s - last.to < 0.1) {
+      last.to = s
+      const [px, py] = last.pola.at(-1)!
+      if (px !== x || py !== y) last.pola.push([x, y])
+    } else list.push({pola: [[x, y]], from: s, to: s, wzdluz: prosto && Math.abs(Math.cos(pose.angle - kat(d))) > 0.8})
   }
-  pola.set(o, list)
+  szyny.set(o, list)
   return list
+}
+
+/** Ile sekund zajmie przejechanie tylu pól, gdy rusza się z prędkości `v` i dochodzi do `most` */
+function czas(v: number, far: number, most: number): number {
+  const top = Math.max(v, most)
+  const rozped = ((v + top) / 2) * ((top - v) / ROZPED)
+  return far < rozped ? (Math.sqrt(v * v + 2 * ROZPED * Math.max(0, far)) - v) / ROZPED : (top - v) / ROZPED + (far - rozped) / top
 }
 
 /** Czy tory jazdy dwóch aut się przetną. Kto jedzie z tego samego pasa, ten po prostu jedzie z tyłu. */
@@ -333,7 +365,10 @@ export class Traffic {
     scene.add(this.#shade)
     world.on('chunk', c => this.#spots.delete(c.key))
     world.on('chunk-gone', key => this.#spots.delete(key))
-    world.on('tiles', () => this.#spots.clear())
+    world.on('tiles', () => {
+      this.#spots.clear()
+      szyny = new WeakMap()
+    })
     world.on('plots', () => this.#spots.clear())
   }
 
@@ -603,6 +638,10 @@ export class Traffic {
     let best = Infinity
     let before = -car.s
     let o = car.odc
+    const {cisza} = ustepowanie
+    /** Tył ostatniego auta w korku przed nami */
+    let korek = Infinity
+    const tory: {k: Szyny; at: number; end: number}[] = []
     const stop = (at: number): void => {
       const left = at - car.size.front
       if (left < best) best = left
@@ -611,8 +650,15 @@ export class Traffic {
       for (const other of this.#lanes.get(o) ?? []) {
         if (other === car) continue
         const at = before + other.s
-        if (at > 0.01 && (i > 0 || other.s > car.s)) stop(at + other.size.back - 0.09)
+        if (at <= 0.01 || (i === 0 && other.s <= car.s)) continue
+        stop(at + other.size.back - 0.09)
+        if (other.v < 0.5) korek = Math.min(korek, at + other.size.back)
       }
+      if (!cisza)
+        for (const k of szynyNa(o)) {
+          const at = before + k.from - 0.14
+          if (!k.wzdluz && at - car.size.front > -0.1) tory.push({k, at, end: before + k.to})
+        }
       const edge = before + o.linia.long
       // Suwak: kto jest bliżej miejsca, w którym pasy się schodzą, ten jedzie pierwszy
       for (const other of this.#ends.get(o.do) ?? []) {
@@ -633,7 +679,27 @@ export class Traffic {
       before = edge
       o = next
     }
+    // W poprzek torów: albo całe auto zdąży, albo czeka przed nimi. Na szynach nie staje się w korku.
+    for (const {k, at, end} of tory)
+      if (
+        !this.#zdazy(car, k, end) ||
+        (korek < end + car.size.front - car.size.back + 0.1 && k.pola.some(([x, y]) => ustepowanie.zajete(x, y)))
+      )
+        stop(at)
     return best
+  }
+
+  /** Czy ktoś już jest na pasie za skrzyżowaniem albo właśnie do niego jedzie */
+  #tlok(car: Car, next: Odcinek, after: Odcinek): boolean {
+    if ((this.#lanes.get(after)?.length ?? 0) > 0) return true
+    const plyta = plytaPod(next)
+    return plyta !== undefined && (this.#inside.get(plyta) ?? []).some(e => e.car !== car && e.odc.do === next.do)
+  }
+
+  /** Czy cały zjedzie z torów, które kończą się `end` pól przed nim, zanim przyjedzie tramwaj */
+  #zdazy(car: Car, k: Szyny, end: number): boolean {
+    const za = czas(car.v, end - car.size.back + 0.12, car.pace * 0.74)
+    return k.pola.every(([x, y]) => ustepowanie.zdazy(x, y, za, car.nerve))
   }
 
   /** Czy przed końcem odcinka `o` trzeba stanąć: pociąg, tramwaj, światło albo ktoś z pierwszeństwem */
@@ -648,7 +714,7 @@ export class Traffic {
     }
     if (!high && world.rail(nx, ny) && world.crossings.get(tileKey(nx, ny))?.category !== 'W')
       return left > (skewed(nx, ny) ? -0.3 : -0.12) && (this.closed(nx, ny) || !this.#room(car, after))
-    if (!high && left > -0.1 && this.#tram(car, o, next)) return true
+    if (!high && left > -0.1 && !ustepowanie.cisza && this.#tram(car, o, next, after, edge)) return true
     if (next.ustap && !car.held.includes(next)) return left > -0.25 && !this.#merge(car, next)
     if (!next.krzyz || car.held.includes(next) || left <= -0.25) return false
     const plyta = plytaPod(next)
@@ -662,11 +728,16 @@ export class Traffic {
   }
 
   /** Czy zaraz przejedzie tędy tramwaj, któremu trzeba zostawić tory */
-  #tram(car: Car, o: Odcinek, next: Odcinek): boolean {
+  #tram(car: Car, o: Odcinek, next: Odcinek, after: Odcinek | undefined, edge: number): boolean {
     const [x, y] = koniecPola(o)
-    return polaPod(next).some(key => {
-      const q = tileOf(key)
-      return world.tram(q.x, q.y) !== 0 && ustepowanie.czeka(x, y, q.x, q.y, car.nerve)
+    const wjezdza = next.krzyz && !car.held.includes(next)
+    return szynyNa(next).some(k => {
+      // Na skrzyżowanie wjeżdża się dopiero wtedy, gdy starczy czasu na całe, a nie żeby czekać na jego środku
+      if (!k.wzdluz) return wjezdza && !this.#zdazy(car, k, edge + k.to)
+      const [kx, ky] = k.pola[0]!
+      if (ustepowanie.czeka(x, y, kx, ky, car.nerve)) return true
+      // Kto jest za skrzyżowaniem, zaraz stanie przed tramwajem na krawężniku i zajmie tam jedyne miejsce
+      return wjezdza && after !== undefined && !ustepowanie.zdazy(kx, ky, PRZEJAZD, 1) && this.#tlok(car, next, after)
     })
   }
 
@@ -814,7 +885,9 @@ export class Traffic {
     // Tramwaj nie ominie: przed nim się ucieka, a gdy jest tuż za zderzakiem, wjeżdża się na krawężnik
     const tory = car.z < 0.3 && world.tram(x, y) !== 0
     const advice = tory ? ustepowanie.rada(x, y) : 'jedz'
-    const off = advice === 'zjedz' && !bend && !car.odc.krzyz
+    // Na krawężnik zjeżdża ten, za kim tramwaj jedzie. Kto przecina mu drogę, ten ma tylko zdążyć zjechać z torów.
+    const wzdluz = (world.tram(x, y) & (bit(car.odc.wjazd) | bit(opposite(car.odc.wjazd)))) !== 0 && car.plyta.rodzaj !== 'wezel'
+    const off = advice === 'zjedz' && wzdluz && !bend && !car.odc.krzyz
     car.kerb += ((off ? 1 : 0) - car.kerb) * Math.min(1, dt * (off ? 5 : 2))
     if (off) top *= car.kerb > 0.85 ? 0 : 0.6
     else if (advice !== 'jedz') top *= 1.5
@@ -840,7 +913,7 @@ export class Traffic {
     }
     top = Math.min(top, Math.sqrt(Math.max(0, 2 * BRAKE * (gap - 0.03))))
     const before = car.v
-    car.v = car.v < top ? Math.min(top, car.v + 1.5 * dt) : Math.max(top, car.v - BRAKE * 1.6 * dt)
+    car.v = car.v < top ? Math.min(top, car.v + ROZPED * dt) : Math.max(top, car.v - BRAKE * 1.6 * dt)
     if (gap < 0.02) car.v = 0
     car.braking = car.v < before - 0.004 || car.v < 0.05
     car.idle = car.v < 0.05 && car.wait <= 0 ? car.idle + dt : 0

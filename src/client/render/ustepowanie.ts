@@ -19,6 +19,8 @@ const DALEKO = 60
 const ZAPAS = 3.2
 /** A tyle zostawia sobie ten, kto „jeszcze zdąży” */
 const NA_STYK = 1.3
+/** Tyle sekund naprzód wiadomo, gdzie będzie; szerokie skrzyżowanie przejeżdża się właśnie tak długo */
+const PROGNOZA = 9
 /** Jadący przed tramwajem uciekają, a gdy jest tuż za nimi, zjeżdżają na krawężnik */
 const UCIEKA = 5
 const ZJEZDZA = 2.4
@@ -90,14 +92,15 @@ class Ustepowanie {
       const lit = (x: number, y: number): Point | null => zeSwiatlami(world.mapa, x, y)
       for (const s of skrzyzowania(m, length, PETLA, lit)) this.#calls.prosi(s.x, s.y, id, s.z, s.na, time)
       if (m.v <= 0 && m.target <= 0) continue
-      const v = Math.max(m.v, 1.2)
+      // Ruszający z przystanku rozpędza się, zanim dojedzie
+      const v = Math.max(m.v, Math.min(m.target, m.v + 1), 1.2)
       let {x, y} = m
       let far = -m.d
       for (let i = 0; i < m.seg; i++) {
         x += DX[m.dirs[i]!]
         y += DY[m.dirs[i]!]
       }
-      for (let i = m.seg; i <= m.dirs.length && far / v < UCIEKA; i++) {
+      for (let i = m.seg; i <= m.dirs.length && far / v < PROGNOZA; i++) {
         this.#note(x, y, Math.max(0, far) / v, bell)
         far += segmentLength(m, i)
         const d = m.dirs[i]
@@ -120,17 +123,34 @@ class Ustepowanie {
     this.#bells.set(train, performance.now() + DZWONEK_MS)
   }
 
+  /** Za ile sekund tramwaj tu będzie, jeśli już zaraz */
+  #zaraz(key: number): number | undefined {
+    const eta = this.#eta.get(key)
+    return eta !== undefined && eta < UCIEKA ? eta : undefined
+  }
+
+  /** W okolicy nie ma żadnego jadącego tramwaju */
+  get cisza(): boolean {
+    return this.#eta.size === 0
+  }
+
   /** Czy na tym polu za chwilę będzie tramwaj; nowe auto się tu nie pojawi */
   zajete(x: number, y: number): boolean {
-    return this.#eta.has(tileKey(x, y))
+    return this.#zaraz(tileKey(x, y)) !== undefined
+  }
+
+  /** Czy kto przecina tory na tym polu i zjedzie z nich za `za` sekund, zrobi to przed tramwajem */
+  zdazy(x: number, y: number, za: number, smialy: number): boolean {
+    const eta = this.#eta.get(tileKey(x, y))
+    return eta === undefined || eta > za + (smialy > 0.86 ? 0.5 : 1.5)
   }
 
   /** Czy auto z pola (x, y) ma poczekać, zanim wjedzie na (nx, ny). `smialy` to 0-1, najśmielsi jadą na styk. */
   czeka(x: number, y: number, nx: number, ny: number, smialy: number): boolean {
     const key = tileKey(nx, ny)
-    const eta = this.#eta.get(key)
+    const eta = this.#zaraz(key)
     if (eta === undefined) return false
-    const here = world.tram(x, y) ? this.#eta.get(tileKey(x, y)) : undefined
+    const here = world.tram(x, y) ? this.#zaraz(tileKey(x, y)) : undefined
     if (this.#stops.has(key) && (here === undefined || eta < here)) {
       const stoi = this.#stands.has(key)
       if (stajePrzyPrzystanku({wyspa: false, tramwaj: stoi ? 'stoi' : 'dojezdza', ludzie: stoi}) === 'stoi') return true
@@ -144,7 +164,7 @@ class Ustepowanie {
   /** Co ma zrobić auto, które jest na torach: nic, uciekać do przodu czy zjechać na krawężnik */
   rada(x: number, y: number): 'jedz' | 'uciekaj' | 'zjedz' {
     const key = tileKey(x, y)
-    const eta = this.#eta.get(key)
+    const eta = this.#zaraz(key)
     if (eta === undefined || !world.tram(x, y)) return 'jedz'
     if (this.#stops.has(key)) return 'uciekaj'
     return eta < (this.#loud.has(key) ? ZJEZDZA + 1 : ZJEZDZA) ? 'zjedz' : 'uciekaj'

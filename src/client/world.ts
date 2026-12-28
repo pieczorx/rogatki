@@ -41,7 +41,7 @@ import type {
 } from '../shared/protocol.ts'
 import {TILE_RECORD, VIEW} from '../shared/protocol.ts'
 import {MapaPasow, type PasyView, type Plyta, type Przeciecie, SWIATLA_OD} from '../shared/pasy.ts'
-import type {TileView} from '../shared/rail.ts'
+import type {TileView, TrackError} from '../shared/rail.ts'
 import {frozenIn, standable, swimmable} from '../shared/seasons.ts'
 import {bezToru, SpisWezlow, type Wezel, zasieg} from '../shared/wezly.ts'
 import {ODSNIEZONE_MS} from '../shared/skutki.ts'
@@ -499,8 +499,8 @@ export class ClientWorld implements TileView, LandView, PasyView {
     return this.#roofed.has(tileKey(x, y))
   }
 
-  bezToru(x: number, y: number, kolej: boolean): boolean {
-    return bezToru(this, x, y, kolej)
+  bezToru(x: number, y: number, kolej: boolean, d: Dir | null): TrackError | null {
+    return bezToru(this, x, y, kolej, d)
   }
 
   podEstakada(x: number, y: number): boolean {

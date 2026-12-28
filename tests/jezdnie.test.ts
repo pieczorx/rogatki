@@ -114,6 +114,11 @@ describe('szeroka droga na mapie', () => {
       ] as [number, number][][]
     ).entries()) {
       const path = trasa(...rogi)
+      // Tor nie zna tak łagodnych łuków, więc aleja z tramwajem biegnie tylko prosto
+      if (k.srodek === 'torowisko' && rogi.length > 2) {
+        expect(odmowa(path, k.id, kind)).toContain('Tramwaj nie skręci')
+        continue
+      }
       droga(path, k.id, kind)
       zdrowe()
       // Lewe pasy ślepych końców zawracają; dalsze czekają na ciąg dalszy

@@ -25,6 +25,7 @@ interface TramView {
   tram(x: number, y: number): number
   road(x: number, y: number): number
   pasy?(x: number, y: number): number
+  readonly spis?: {wyspa(x: number, y: number): boolean}
 }
 
 /** Środek alei z torowiskiem: droga niby tu jest, ale żadne auto na nią nie wjedzie */
@@ -42,6 +43,8 @@ export function ukladAt(view: TramView, x: number, y: number): Uklad | null {
   const tram = view.tram(x, y)
   if (!tram) return null
   const road = view.road(x, y)
+  // Przez wyspę ronda tor biegnie w bruku, bo dookoła jeżdżą auta
+  if (!road && view.spis?.wyspa(x, y)) return 'jezdnia'
   if (!road || srodekAlei(view, x, y, tram)) return 'wydzielone'
   return crossesCleanly(tram, road) ? 'przejazd' : 'jezdnia'
 }

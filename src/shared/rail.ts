@@ -32,8 +32,8 @@ export interface TileView {
   blocked(x: number, y: number): boolean
   /** Most nad tym polem wody */
   bridge(x: number, y: number): {type: BridgeType; dir: Dir} | undefined
-  /** Węzeł drogowy albo za niska estakada */
-  bezToru?(x: number, y: number, kolej: boolean): boolean
+  /** Dlaczego tor nie przejdzie tędy w stronę `d`: węzeł, za niska estakada albo pasy szerokiej drogi */
+  bezToru?(x: number, y: number, kolej: boolean, d: Dir | null): TrackError | null
   /** Nad polem wisi jezdnia: nic wysokiego tu nie stanie */
   podEstakada?(x: number, y: number): boolean
 }
@@ -101,6 +101,7 @@ export type TrackError =
   | 'potrzebny-most'
   | 'brak-tuneli'
   | 'wezel'
+  | 'pasy'
 
 export const TRACK_ERRORS: Record<TrackError, string> = {
   'za-krotki': 'Tor potrzebuje co najmniej dwóch pól',
@@ -113,7 +114,8 @@ export const TRACK_ERRORS: Record<TrackError, string> = {
   'zla-stacja': 'Przy peronie tor musi biec prosto',
   'potrzebny-most': 'Najpierw most: ten musi utrzymać pociąg',
   'brak-tuneli': 'Tunele odblokujesz na wyższym poziomie',
-  wezel: 'Tor zahaczy tu o węzeł drogowy'
+  wezel: 'Tor zahaczy tu o węzeł drogowy',
+  pasy: 'Wzdłuż pasów szerokiej drogi tor się nie zmieści. Aleja z torowiskiem ma na niego miejsce.'
 }
 
 export interface TrackLimits {
@@ -166,7 +168,8 @@ export function linkError(view: TileView, layer: Layer, x: number, y: number, d:
   const ny = y + DY[d]
   if (!inWorld(nx, ny)) return 'za-swiatem'
   if (view.blocked(nx, ny)) return 'zajete'
-  if (view.bezToru?.(nx, ny, layer === 'rail')) return 'wezel'
+  const wall = view.bezToru?.(nx, ny, layer === 'rail', d) ?? view.bezToru?.(x, y, layer === 'rail', d)
+  if (wall) return wall
   const kind = view.kind(nx, ny)
   if (isWater(kind) && !bridgeTakes(view, nx, ny, d, 'pociag')) return isBridgeable(kind) ? 'potrzebny-most' : 'za-gleboko'
   if (isWater(view.kind(x, y)) && !bridgeTakes(view, x, y, d, 'pociag')) return 'potrzebny-most'
@@ -201,7 +204,8 @@ export function checkTrack(view: TileView, layer: Layer, path: readonly Point[],
   const first = path[0]!
   if (!inWorld(first.x, first.y)) return fail('za-swiatem', 0)
   if (view.blocked(first.x, first.y)) return fail('zajete', 0)
-  if (view.bezToru?.(first.x, first.y, layer === 'rail')) return fail('wezel', 0)
+  const wall = view.bezToru?.(first.x, first.y, layer === 'rail', null)
+  if (wall) return fail(wall, 0)
   const firstKind = view.kind(first.x, first.y)
   if (isWater(firstKind) && !view.bridge(first.x, first.y)) return fail(isBridgeable(firstKind) ? 'potrzebny-most' : 'za-gleboko', 0)
   if (isRock(firstKind) && !limits.tunnels) return fail('brak-tuneli', 0)

@@ -1,4 +1,5 @@
-import {bit, type Dir, DX, DY, hasDir, opposite, type Point, SIDES, tileKey, turn} from './geo.ts'
+import {bit, type Dir, DX, DY, hasDir, isDiagonal, opposite, type Point, SIDES, tileKey, turn} from './geo.ts'
+import type {TrackError} from './rail.ts'
 import {roadType} from './drogi.ts'
 import {
   BOK,
@@ -993,6 +994,23 @@ export const WEZLY: readonly TypWezla[] = [
     extra: 1200
   },
   {
+    id: 'rondo-tramwajowe',
+    name: 'Rondo tramwajowe',
+    joke: 'Tramwaj jako jedyny jedzie prosto i nie pyta o drogę.',
+    grupa: 'rondo',
+    level: 8,
+    w: 7,
+    h: 7,
+    rondo: {
+      r: [3.12, 2.8],
+      wyspa: Array.from({length: 25}, (_, i): [number, number] => [1 + (i % 5), 1 + Math.floor(i / 5)]).filter(
+        ([x, y]) => x === 3 || y === 3 || (Math.abs(x - 3) < 2 && Math.abs(y - 3) < 2)
+      )
+    },
+    roads: ASFALTOWE,
+    extra: 1800
+  },
+  {
     id: 'rondo-turbo',
     name: 'Rondo turbinowe',
     joke: 'Pas wybiera się przed rondem. Potem już tylko żal.',
@@ -1501,11 +1519,36 @@ export const POBOCZE = 0.09
 /** Najwyższy stopień, na jaki da się wejść jednym krokiem; różnica pięter jest dużo większa */
 const PROG = 0.12
 
-/** Tor nie przejdzie przez węzeł ani pod za niską estakadą, a kolej także przez łuk i skrzyżowanie szerokiej drogi */
-export function bezToru(v: Pick<PasyView, 'pasy'> & {spis: SpisWezlow}, x: number, y: number, kolej: boolean): boolean {
-  if (v.spis.na(x, y).length && (v.spis.nad(x, y) < NAD_TOREM || v.spis.ziemia(x, y))) return true
-  const z = kolej ? czytaj(v.pasy(x, y)) : null
-  return z?.rola === 'luk' || z?.rola === 'skrzyzowanie'
+/** Czy pole leży na osi ronda, którą tramwaj przejedzie prosto przez wyspę. Rondo musi mieć pole dokładnie pośrodku. */
+export function naOsiRonda(w: Pick<Wezel, 'type' | 'x' | 'y'>, x: number, y: number): boolean {
+  const t = typWezla(w.type)
+  return t?.rondo !== undefined && t.w % 2 === 1 && (x - w.x === (t.w - 1) / 2 || y - w.y === (t.h - 1) / 2)
+}
+
+/**
+ * Tor nie przejdzie przez węzeł ani pod za niską estakadą. Kolej nie przetnie też łuku ani skrzyżowania szerokiej drogi,
+ * a tramwaj jedzie przez nie prosto, wzdłuż alei tylko torowiskiem, a przez rondo tylko środkiem.
+ */
+export function bezToru(
+  v: Pick<PasyView, 'pasy'> & {spis: SpisWezlow},
+  x: number,
+  y: number,
+  kolej: boolean,
+  d: Dir | null
+): TrackError | null {
+  const skos = d !== null && isDiagonal(d)
+  if (v.spis.na(x, y).length) {
+    if (v.spis.nad(x, y) < NAD_TOREM) return 'wezel'
+    const w = v.spis.ziemia(x, y)
+    if (w && (kolej || skos || !naOsiRonda(w, x, y))) return 'wezel'
+  }
+  const z = czytaj(v.pasy(x, y))
+  if (!z || z.rola === 'wezel') return null
+  if (z.rola === 'luk') return 'wezel'
+  if (z.rola === 'skrzyzowanie') return kolej || skos ? 'wezel' : null
+  if (kolej || z.przekroj.wide < 2 || d === null) return null
+  if (skos) return 'pasy'
+  return (d & 3) !== (z.dir & 3) || (z.przekroj.srodek === 'torowisko' && z.kol === (z.przekroj.wide - 1) / 2) ? null : 'pasy'
 }
 
 /** Ronda i węzły jednego świata według pól. Ten sam spis ma serwer i klient. */
@@ -1514,6 +1557,7 @@ export class SpisWezlow {
   readonly #view: PasyView
   readonly #at = new Map<number, Wezel[]>()
   readonly #nad = new Map<number, number>()
+  readonly #wyspy = new Set<number>()
   readonly #plyty = new Map<number, PlytaWezla>()
   readonly #lista = new Map<number, readonly PlytaWezla[]>()
 
@@ -1525,6 +1569,7 @@ export class SpisWezlow {
     if (!typWezla(w.type)) return
     this.remove(w.id)
     this.all.set(w.id, w)
+    for (const q of wyspaRonda(w)) this.#wyspy.add(tileKey(q.x, q.y))
     for (const q of zasieg(w)) {
       const key = tileKey(q.x, q.y)
       this.#at.set(key, [...(this.#at.get(key) ?? []), w])
@@ -1537,6 +1582,7 @@ export class SpisWezlow {
     if (!w) return
     this.all.delete(id)
     this.#plyty.delete(id)
+    for (const q of wyspaRonda(w)) this.#wyspy.delete(tileKey(q.x, q.y))
     for (const q of zasieg(w)) {
       const key = tileKey(q.x, q.y)
       const left = this.#at.get(key)!.filter(k => k.id !== id)
@@ -1575,6 +1621,11 @@ export class SpisWezlow {
   /** Węzeł, który stoi na tym polu ziemi */
   ziemia(x: number, y: number): Wezel | undefined {
     return this.na(x, y).find(w => polaWezla(w).some(q => q.x === x && q.y === y))
+  }
+
+  /** Czy to pole jest wyspą ronda */
+  wyspa(x: number, y: number): boolean {
+    return this.#wyspy.has(tileKey(x, y))
   }
 
   plyta(w: Wezel): PlytaWezla {
