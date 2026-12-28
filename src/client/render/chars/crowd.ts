@@ -4,6 +4,7 @@ import {countDirs, DX, DY} from '../../../shared/geo.ts'
 import {poseAt} from '../../../shared/motion.ts'
 import {hash, pick, sequence} from '../../../shared/random.ts'
 import {isWater} from '../../../shared/worldgen.ts'
+import {struck} from '../../../shared/wypadek.ts'
 import {world} from '../../world.ts'
 import {env} from '../env.ts'
 import {levelOf} from '../line.ts'
@@ -522,7 +523,7 @@ export class Crowd {
     for (const [id, t] of world.moving) {
       if (t.motion.v < 1.5) continue
       const at = poseAt(t.motion, t.lag)
-      if (hypot(at.x - d.x, at.y - d.z) > 0.3) continue
+      if (!struck(at, t.motion.v, d.x, d.z, 0.3)) continue
       this.hit((p.cold ? COLD : WARM)[p.kind]!, d, actor.yaw, at.angle, t.motion.v, id)
       p.leaving = true
       p.scale = 0

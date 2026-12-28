@@ -5,7 +5,9 @@ import type {Layer} from './rail.ts'
 
 /** Odstęp między wagonami */
 export const COUPLING = 0.12
-export const BRAKE = 3
+export const BRAKE = 4.5
+/** Szybciej nie pojedzie nikt, choćby miał najlepszy silnik */
+export const TOP_SPEED = 22
 /** Tyle zwalnia pociąg puszczony luzem */
 export const COAST = 0.4
 
@@ -23,6 +25,9 @@ export interface Consist {
   plow: boolean
 }
 
+/** Drezynę bez załogi zdejmuje się z szyn i stawia obok, więc nikomu nie zagradza toru. Klient rysuje ją z boku. */
+export const liftedOff = (lead: Vehicle, driven: boolean, v: number): boolean => !driven && v === 0 && lead.traction === 'reczny'
+
 /** Co potrafi skład. Liczą to tak samo serwer i klient. */
 export function consistOf(cars: readonly CarInfo[], layer: Layer): Consist {
   const all = cars.map(c => vehicle(c.type))
@@ -39,9 +44,9 @@ export function consistOf(cars: readonly CarInfo[], layer: Layer): Consist {
   return {
     lead,
     length: all.reduce((sum, v) => sum + vehicleLength(v), 0) + COUPLING * wagons,
-    speed: lead.speed * (has(cars[0]!, 'silnik') ? 1.15 : 1),
+    speed: Math.min(TOP_SPEED, lead.speed * (has(cars[0]!, 'silnik') ? 1.15 : 1)),
     // Im bliżej granicy uciągu, tym ospalej rusza
-    acc: 1.9 / (1 + wagons / Math.max(1, lead.pull)),
+    acc: (has(cars[0]!, 'silnik') ? 3 : 2.6) / (1 + wagons / Math.max(1, lead.pull)),
     seats,
     comfort: seats ? comfort / seats : 1,
     electric: lead.traction === 'elektryczny' && layer === 'rail',

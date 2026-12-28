@@ -147,7 +147,11 @@ export const speedToStop = (room: number, brake: number): number => Math.sqrt(Ma
 export function advance(m: Motion, dt: number): number {
   const from = m.v
   m.v = m.v < m.target ? Math.min(m.target, m.v + m.acc * dt) : Math.max(m.target, m.v - m.brake * dt)
-  let move = ((from + m.v) / 2) * dt
+  return travel(m, ((from + m.v) / 2) * dt)
+}
+
+/** Przesuwa czoło o podaną drogę. Zwraca, ile pól minęło. */
+export function travel(m: Motion, move: number): number {
   let passed = 0
   while (move > 0) {
     const left = segmentLength(m, m.seg) - m.d

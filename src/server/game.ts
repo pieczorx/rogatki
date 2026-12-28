@@ -49,6 +49,7 @@ import {stepSwim, swim} from './sim/plywanie.ts'
 import {stepPolice} from './sim/policja.ts'
 import {type Climate, climateAt, shore, stepSeasons} from './sim/seasons.ts'
 import {signalInfo, stepSignals} from './sim/semafory.ts'
+import {Occupancy} from './sim/zajetosc.ts'
 import {stepTowns} from './sim/towns.ts'
 import {specOf, stepTrain} from './sim/trains.ts'
 import {stepAccidents} from './sim/wypadki.ts'
@@ -110,6 +111,7 @@ const HORN_MS = 400
 export class Game {
   readonly world: World
   readonly network: Network
+  readonly track = new Occupancy()
   readonly out: Outbox
   readonly sessions = new Map<number, Session>()
   /** Kawałek -> ilu graczy go ogląda */
@@ -446,6 +448,7 @@ export class Game {
       t.steer = steer
       // Zwrotnica przed pociągiem ma posłuchać od razu, a nie dopiero za kilkanaście pól
       t.motion.dirs.length = Math.min(t.motion.dirs.length, t.motion.seg + 1)
+      this.track.letGo(t)
       this.motionChanged.add(t)
     }
     t.throttle = throttle
@@ -745,6 +748,7 @@ export class Game {
       income: Math.round(totalIncome(this, id)),
       ...landOf(this, p),
       hoard: p.hoard,
+      closed: p.closed ?? false,
       show,
       buffs: this.sessions.get(id)?.buffs ?? {}
     }
@@ -788,7 +792,8 @@ export class Game {
       seats: specOf(t).seats,
       stops: t.stops,
       next: t.next,
-      status: t.status
+      status: t.status,
+      ...(t.status === 'wykolejony' && {until: t.waitUntil})
     }
   }
 

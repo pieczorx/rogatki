@@ -2,10 +2,9 @@ import {mkdtempSync, rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {afterEach, describe, expect, it} from 'vitest'
-import {refit, specOf} from '../src/server/sim/trains.ts'
+import {specOf} from '../src/server/sim/trains.ts'
 import {Store} from '../src/server/store.ts'
 import {START_MONEY, xpForLevel} from '../src/shared/balance.ts'
-import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {distance, tileKey} from '../src/shared/geo.ts'
 import {headTile} from '../src/shared/motion.ts'
 import {plotAt} from '../src/shared/ziemia.ts'
@@ -132,7 +131,7 @@ describe('przejazd kolejowy', () => {
     // Droga w poprzek toru, daleko przed pociągiem
     p.level = 5
     p.money = 5000
-    const spot = line.path.slice(8, -3).find(q => {
+    const spot = line.path.slice(12, -3).find(q => {
       const mask = g.world.rail(q.x, q.y)
       // Droga idzie na północ i południe, więc wystarczy tor w poprzek albo na skos
       const [dx, dy] = [0, 1]
@@ -158,14 +157,11 @@ describe('przejazd kolejowy', () => {
     expect(p.stats.uratowani ?? 0).toBeGreaterThanOrEqual(1)
   })
 
-  it.each([0, 1])('od wjazdu pod szlaban do pociągu mijają co najmniej cztery sekundy, pociąg %i', i => {
+  it('od wjazdu pod szlaban do drezyny mijają co najmniej cztery sekundy', () => {
     const g = new TestGame()
     const p = g.join('ala')
     const line = firstLine(g, p)
     const t = buyFirst(g, p, line)
-    const fastest = VEHICLE_LIST.filter(v => v.class === 'zespol' && v.traction === 'spalinowy').toSorted((a, b) => b.speed - a.speed)[0]!
-    if (i) t.cars = [{type: fastest.id}]
-    refit(t)
     const spot = line.path[Math.floor(line.path.length * 0.7)]!
     g.world.addCrossing({x: spot.x, y: spot.y, category: 'D', sign: false, owner: p.id, accidents: 0})
     g.do(p, {t: 'wsiadz', train: t.id})

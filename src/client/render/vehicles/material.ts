@@ -6,7 +6,7 @@ import {RUCH, RUCH_SCALE} from './bryla.ts'
  * Materiał świata, który umie jeszcze toczyć koła, zapalać lampy i sadzać pasażerów. Każdy człon to jedna kopia
  * (InstancedMesh) z trzema wektorami:
  *   run  = droga w polach, lampy (przód + 4·tył + 16·numer), 1 = schowaj budkę, zapełnienie (+2, gdy jest maszynista)
- *   mood = wdech 0-1, otwarcie drzwi (znak to burta), zasilanie 0-1, siła wstrząsu
+ *   mood = okopcenie po kraksie 0-1, otwarcie drzwi (znak to burta), zasilanie 0-1, siła wstrząsu
  *   bend = krzywizna łuku, kwadrat połowy rozstawu wózków
  * Lampa: 0 zgaszona, 1 biała, 2 czerwona.
  */
@@ -69,12 +69,6 @@ else {
     float gdzie = ${is('kolo')} ? rp.x : transformed.x;
     transformed.z += bend.x * 0.5 * (gdzie * gdzie - bend.y);
   }
-  if (mood.x > 0.0) {
-    // Na wdechu: pudło ściska macierz, pasażerów wypycha przez okna, a dach podskakuje jak pokrywka.
-    // Ścian nie wolno wyginać, bo mają za rzadką siatkę i drzwi z oknami by w nich tonęły.
-    if (${is('pasazer')}) transformed.z += sign(position.z) * mood.x * (0.17 + 0.06 * sin(uTime * 19.0 + rp.z * 50.0));
-    transformed.y += mood.x * smoothstep(0.5, 0.57, position.y) * (0.15 + 0.03 * sin(uTime * 34.0));
-  }
   transformed.y += mood.w * sin(uTime * 41.0 + position.x * 3.0) * 0.012 * smoothstep(0.1, 0.4, position.y);
 }
 `
@@ -95,6 +89,7 @@ if (${is('biala')}) {
 } else if (vFx.x > 0.0 && vFx.x < 0.501) {
   vFx.x *= mood.z;
 }
+vColor.rgb *= 1.0 - mood.x * (0.45 + 0.3 * sin(position.x * 9.0 + position.y * 13.0 + numer));
 `
 
 function vehicleMaterial(): MeshStandardMaterial {

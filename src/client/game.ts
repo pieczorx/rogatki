@@ -27,7 +27,7 @@ import type {Puffs} from './render/puffs.ts'
 import {hourAt, Stage} from './render/stage.ts'
 import type {Trains} from './render/trains.ts'
 import {Sounds} from './sounds.ts'
-import {act, actions, type BuildTool, facing, openPanel, type Prompt, serverNow, toast, ui, useTool, wheel} from './state.ts'
+import {act, actions, type BuildTool, openPanel, type Prompt, serverNow, toast, ui, useTool, wheel} from './state.ts'
 import {stepBy, Stroll} from './walk.ts'
 import {world} from './world.ts'
 import {crash} from './wypadek.ts'
@@ -57,6 +57,7 @@ const BELT: readonly {tool: BuildTool | null; panel?: 'budynki' | 'drogi'; needs
 /** Podpowiedzi z kolei i z zabaw mieszają się, a na ekran wchodzi tylko kilka. Mniejsza liczba jest pilniejsza. */
 const URGENT: Record<string, number> = {
   krzyk: 0,
+  czerwone: 0,
   auto: 2,
   tankuj: 2,
   paczka: 2,
@@ -175,11 +176,7 @@ export class Play {
     actions.rotate = by => this.#rotate(by)
     actions.zoom = by => this.#zoom(by)
     actions.eyes = () => this.#nextView()
-    actions.turnTool = () => {
-      if (ui.tool?.kind !== 'budynek') return
-      ui.tool.turn = (facing.turn + 1) % 4
-      this.#build.refresh()
-    }
+    actions.turnTool = () => this.#build.turn()
     actions.lookAt = (x, y, ms = 6000) => {
       this.#look = {x, y, until: performance.now() + ms}
     }
@@ -590,13 +587,13 @@ export class Play {
       }
       if (!drive || drive.speed < 0.04) add('wysiadz', 'wysiadz', 'Wysiądź', () => void act({t: 'wysiadz'}))
       if (this.#want !== 'oczy') add('oczy', 'oko', drive ? 'Widok z kabiny' : 'Widok z okna', () => this.#setView('oczy'))
-      return [...out, ...fun]
+      return [...fun.filter(p => p.id === 'czerwone'), ...out, ...fun.filter(p => p.id !== 'czerwone')]
     }
     const scared = this.#crossings.stuckNear(x, y, SHOUT_RANGE)
     if (scared) add('krzyk', 'krzyk', scared.kind === 'krowa' ? 'Przegoń krowę' : 'Krzyknij: wyłam szlaban!', () => this.#honk())
     for (const id of this.#trains.near(x, y, REACH - 0.3).slice(0, 2)) {
       const t = world.trains.get(id)
-      if (!t) continue
+      if (!t || t.status === 'wykolejony') continue
       const mine = t.owner === me.id
       if (mine && !t.driver) add(`wsiadz${id}`, 'wsiadz', `Wsiądź: ${t.name}`, () => void act({t: 'wsiadz', train: id}))
       else if (t.driver)

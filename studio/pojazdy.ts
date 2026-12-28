@@ -5,7 +5,7 @@
 //   godzina=22 pora=zima pogoda=deszcz         jak w makiecie
 //   luk=3      człony na łuku o tym promieniu  ladunek=0.7   zapełnienie wagonów  towar=wegiel   kolor=%23ff0000,%23ffffff
 //   podpis=0   bez nazw     czlony=1   tylko pierwsze człony      tyl=1   światła końca pociągu z przodu
-//   ludzie=0.7 zapełnienie pasażerami   drzwi=1   otwarte drzwi   wdech=1   mijanka   droga=0.3   obrót kół   zgrubnie=1   bez drobiazgów
+//   ludzie=0.7 zapełnienie pasażerami   drzwi=1   otwarte drzwi   kopec=1   po kraksie   droga=0.3   obrót kół   zgrubnie=1   bez drobiazgów
 //   kabina=en57  wnętrze kabiny z oczu maszynisty: gaz=-1..1, predkosc=0..1, glowa=obrót głowy, broda=pochylenie w stopniach
 import {Mesh, Matrix4, type PerspectiveCamera, Vector3} from 'three'
 import {Shape, WORLD} from '../src/client/render/kit.ts'
@@ -110,14 +110,13 @@ for (const {v, x, z} of places) {
     const front = i === 0 ? (tail ? 2 : 1) : 0
     const rear = i === all.length - 1 ? (tail ? 1 : 2) : 0
     state.set([num('droga', 0), front + rear * 4 + 16 * (v.id.length + 2), 0, num('ludzie', 0.65) + (i === 0 ? 2 : 0)], 0)
-    state.set([num('wdech', 0), num('drzwi', 0), 1, 0], 4)
+    state.set([num('kopec', 0), num('drzwi', 0), 1, 0], 4)
     if (r) {
       const a = along / r
       matrix.makeRotationY(-a).setPosition(x + Math.sin(a) * r, 0, z + r - Math.cos(a) * r)
       state[8] = 1 / r
       state[9] = (0.31 * l) ** 2
     } else matrix.setPosition(x + along, 0, z)
-    if (num('wdech', 0)) matrix.multiply(new Matrix4().makeScale(1, 1 + 0.12 * num('wdech', 0), 1 - 0.7 * num('wdech', 0)))
     puts.push({model, matrix, state})
     if (fill > 0 && v.class === 'towarowy') {
       const goods = (q.get('towar') ?? Object.keys(GOODS)[(v.id.length + i) % 9]!) as Goods

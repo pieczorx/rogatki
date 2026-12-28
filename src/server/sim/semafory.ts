@@ -1,11 +1,512 @@
-import type {Signal, Train} from '../types.ts'
+import {chunkAt, countDirs, type Dir, DX, DY, hasDir, opposite, type Point, tileKey, turnBetween} from '../../shared/geo.ts'
+import {brakingDistance, headingAt, type Motion, reverse, segmentLength, tileAt} from '../../shared/motion.ts'
 import type {SignalInfo} from '../../shared/protocol.ts'
+import {exits, type Layer} from '../../shared/rail.ts'
+import {defaultExit, signalKey, type SignalView} from '../../shared/semafory.ts'
 import type {Game} from '../game.ts'
+import type {Signal, Train} from '../types.ts'
+import {firstTouch, overlapped, spread, tow} from './kraksy.ts'
+import {keysUnder, specOf} from './trains.ts'
 
 export const signalInfo = ({x, y, dir, owner, red}: Signal): SignalInfo => ({x, y, dir, owner, red})
 
-/** Co takt: który odcinek jest zajęty, a który semafor świeci na czerwono */
-export function stepSignals(_g: Game): void {}
+/** Dalej niż tyle pól nie sięga ani rezerwacja, ani odcinek jednego semafora */
+const FAR = 400
+/** Tyle pól za stacją końcową sprawdza maszynista: ktoś może stamtąd właśnie ruszać */
+const BEYOND = 500
+/** Po takim czekaniu ktoś z dwóch czekających na siebie ustępuje */
+const PATIENCE_MS = 5000
+const NAG_MS = 120_000
+/** Wolniej niż tyle to już właściwie postój */
+const BRISK = 0.5
+
+const views = new WeakMap<Game, Record<Layer, SignalView>>()
+export function viewOf(g: Game, layer: Layer): SignalView {
+  let both = views.get(g)
+  if (!both) {
+    const signal = (x: number, y: number, d: Dir): boolean => g.world.signals.has(signalKey(x, y, d))
+    both = {
+      rail: {mask: (x, y) => g.world.rail(x, y), signal},
+      tram: {mask: (x, y) => g.world.tram(x, y), signal}
+    }
+    views.set(g, both)
+  }
+  return both[layer]
+}
+
+// --- Rezerwacje ---
+
+/** Kto nie pozwala wjechać na pole: stoi na nim albo je zarezerwował */
+function blocker(g: Game, t: Train, key: number): Train | null {
+  for (const o of g.track.on.get(key) ?? []) if (o !== t && !overlapped(t, o)) return o
+  const holder = g.track.held.get(key)
+  return holder !== undefined && holder !== t ? holder : null
+}
+
+interface Way {
+  keys: number[]
+  /** Czy po drodze był choć jeden semafor. Bez semaforów jeździ się na wzrok. */
+  signalled: boolean
+  foe: Train | null
+}
+
+/** Droga od pola nr `from` do następnego semafora w tę stronę, a u maszynisty bez semafora także to, co za jego stacją */
+function wayFrom(g: Game, t: Train, m: Motion, route: readonly Dir[], from: number): Way {
+  const view = viewOf(g, t.layer)
+  const auto = t.driver?.kind === 'maszynista'
+  const way: Way = {keys: [], signalled: false, foe: null}
+  let {x, y} = tileAt(m, from)
+  let heading = headingAt(m, from)
+  for (let n = 0; n < FAR; n++) {
+    const known = m.dirs[from + n]
+    const d = known ?? (auto ? route[from + n - m.dirs.length] : heading === null ? undefined : defaultExit(view, x, y, heading, t.steer))
+    if (d === undefined || d === null) break
+    if (n > 0 && view.signal(x, y, d)) {
+      way.signalled = true
+      return way
+    }
+    x += DX[d]
+    y += DY[d]
+    if (view.signal(x, y, opposite(d))) way.signalled = true
+    const key = tileKey(x, y)
+    way.keys.push(key)
+    way.foe ??= blocker(g, t, key)
+    heading = d
+  }
+  if (auto && heading !== null) beyond(g, t, view, {x, y}, heading, way)
+  return way
+}
+
+/** Za stacją bez semafora może stać ktoś, kto zaraz ruszy z przeciwka, więc droga kończy się dopiero na semaforach */
+function beyond(g: Game, t: Train, view: SignalView, from: Point, heading: Dir, way: Way): void {
+  const seen = new Set<number>()
+  const stack: [number, number, Dir][] = [[from.x, from.y, heading]]
+  while (stack.length && seen.size < BEYOND) {
+    const [x, y, into] = stack.pop()!
+    for (const d of exits(view.mask(x, y), into)) {
+      if (view.signal(x, y, d)) {
+        way.signalled = true
+        continue
+      }
+      const [nx, ny] = [x + DX[d], y + DY[d]]
+      const id = signalKey(nx, ny, d)
+      if (seen.has(id)) continue
+      seen.add(id)
+      if (view.signal(nx, ny, opposite(d))) {
+        way.signalled = true
+        continue
+      }
+      const key = tileKey(nx, ny)
+      const foe = blocker(g, t, key)
+      // Odstawiony pociąg bez maszynisty nigdzie się nie wybiera
+      if (foe && (foe.driver || foe.motion.v > 0)) way.foe ??= foe
+      if (!foe) way.keys.push(key)
+      stack.push([nx, ny, d])
+    }
+  }
+}
+
+/** Odjazd ze stacji między semaforami: rezerwuje drogę do najbliższego z nich. Zwraca tego, kto ją zajmuje. */
+export function depart(g: Game, t: Train, m: Motion, route: readonly Dir[]): Train | null {
+  if (!g.world.signals.size) return null
+  const way = wayFrom(g, t, m, route, m.seg)
+  if (!way.signalled) return null
+  if (way.foe) return way.foe
+  g.track.letGo(t)
+  g.track.hold(t, way.keys)
+  return null
+}
+
+export interface Halt {
+  /** Ile wolno jeszcze przejechać */
+  room: number
+  by: Train
+}
+
+/** Najbliższy semafor, który nie wpuszcza pociągu dalej. Po drodze rezerwuje odcinki za tymi, które wpuszczają. */
+export function nextRed(g: Game, t: Train, brake: number): Halt | null {
+  const {signals} = g.world
+  const trip = g.track.trip(t)
+  if (!signals.size) return null
+  const m = t.motion
+  const reach = brakingDistance(m.v, brake) + m.v * 0.4 + 2
+  const ahead = new Set<number>()
+  let {x, y} = tileAt(m, m.seg)
+  let far = -m.d
+  let halt: Halt | null = null
+  for (let i = m.seg; i < m.dirs.length; i++) {
+    const d = m.dirs[i]!
+    const id = signalKey(x, y, d)
+    const length = segmentLength(m, i)
+    const room = far + (i === 0 ? 0 : length / 2)
+    if (signals.has(id) && room > -0.05) {
+      ahead.add(id)
+      if (!halt && room < reach && g.track.granted.get(id) !== t && trip.defy !== id) {
+        const by = ask(g, t, id, i)
+        if (by) halt = {room: Math.max(0, room - 0.1), by}
+      }
+    }
+    far += length
+    x += DX[d]
+    y += DY[d]
+  }
+  passed(g, t, ahead)
+  return halt
+}
+
+/** Semafory, które czoło właśnie minęło */
+function passed(g: Game, t: Train, ahead: ReadonlySet<number>): void {
+  const trip = g.track.trip(t)
+  for (const id of g.track.grants(t)) {
+    if (ahead.has(id)) continue
+    g.track.revoke(t, id)
+    trip.guilty = false
+  }
+  if (trip.defy === null || ahead.has(trip.defy)) return
+  trip.guilty = true
+  trip.defy = null
+}
+
+/** Prosi semafor o wolną drogę. Zwraca tego, kto ją zajmuje, albo null, gdy światło jest zielone. */
+function ask(g: Game, t: Train, id: number, at: number): Train | null {
+  const trip = g.track.trip(t)
+  // Odcinek rzadko zwalnia się co do dziesiątej części sekundy
+  if (trip.red?.id === id && (g.tick + t.id) % 4) return trip.red.by
+  const way = wayFrom(g, t, t.motion, t.route, at)
+  if (way.foe) {
+    if (trip.red?.id !== id) g.track.refresh(id)
+    trip.red = {id, by: way.foe}
+    return way.foe
+  }
+  trip.red = null
+  g.track.hold(t, way.keys)
+  g.track.grant(t, id)
+  return null
+}
+
+/** Prowadzący przejeżdża czerwone, przed którym stoi albo hamuje */
+export function defy(g: Game, t: Train): boolean {
+  const trip = g.track.trip(t)
+  if (!trip.red) return false
+  trip.defy = trip.red.id
+  trip.red = null
+  return true
+}
 
 /** Zapomina wszystko, co pociąg sobie zarezerwował */
-export function releaseTrack(_g: Game, _t: Train): void {}
+export function releaseTrack(g: Game, t: Train): void {
+  g.track.forget(t)
+}
+
+// --- Jazda na wzrok ---
+
+/**
+ * Pociąg przed maszynistą, o ile go widać: na łuku widać mało, a im szybciej, tym dalej trzeba patrzeć.
+ * Przed jadącym z przeciwka `room` zostawia miejsce także na jego hamowanie. Przy dużych prędkościach i tak go zabraknie.
+ */
+export function nextTrain(g: Game, t: Train, brake: number): (Halt & {v: number}) | null {
+  const m = t.motion
+  const sight = brakingDistance(m.v, brake) * 1.15 + 4
+  let {x, y} = tileAt(m, m.seg)
+  let far = -m.d
+  let bent = 0
+  for (let i = m.seg; far < sight; i++) {
+    for (const o of g.track.on.get(tileKey(x, y)) ?? []) {
+      if (o === t || overlapped(t, o)) continue
+      const v = along(o, x, y, headingAt(m, i) ?? 0)
+      const his = v ? 0 : brakingDistance(o.motion.v, brake)
+      if (i > m.seg) return {room: Math.max(0, far - 0.3 - his), by: o, v}
+      const touch = firstTouch(g, t, 1)
+      if (touch?.foe === o) return {room: Math.max(0, touch.at - 0.2 - his), by: o, v}
+    }
+    const d = m.dirs[i]
+    if (d === undefined) return null
+    const into = m.dirs[i - 1]
+    if (into !== undefined && i > m.seg) bent += Math.abs(turnBetween(into, d))
+    // Za zakrętem widać już tylko krzaki
+    if (bent >= 2 && far > 4) return null
+    far += segmentLength(m, i)
+    x += DX[d]
+    y += DY[d]
+  }
+  return null
+}
+
+/** Jak szybko pociąg `o` oddala się w kierunku `d`; stojący i jadący z przeciwka to 0 */
+function along(o: Train, x: number, y: number, d: Dir): number {
+  const m = o.motion
+  if (!m.v) return 0
+  let p = tileAt(m, 0)
+  for (let i = 0; i < m.dirs.length; i++) {
+    const out = m.dirs[i]!
+    if (p.x === x && p.y === y) return Math.abs(turnBetween(out, d)) <= 1 ? m.v : 0
+    p = {x: p.x + DX[out], y: p.y + DY[out]}
+  }
+  return Math.abs(turnBetween(headingAt(m, m.dirs.length) ?? d, d)) <= 1 ? m.v : 0
+}
+
+// --- Światła ---
+
+/** Pola, których pilnuje semafor: do następnego w tę samą stronę */
+function survey(g: Game, s: Signal): void {
+  forgetSection(g, s.id)
+  const view = viewOf(g, hasDir(g.world.rail(s.x, s.y), s.dir) ? 'rail' : 'tram')
+  const own = tileKey(s.x, s.y)
+  const keys: number[] = []
+  let {x, y} = s
+  let heading = s.dir
+  for (let n = 0; n < FAR && hasDir(view.mask(x, y), heading); n++) {
+    x += DX[heading]
+    y += DY[heading]
+    keys.push(tileKey(x, y))
+    const next = defaultExit(view, x, y, heading, 0)
+    if (next === null || view.signal(x, y, next)) break
+    heading = next
+  }
+  g.track.sections.set(s.id, keys)
+  for (const key of [own, ...keys]) {
+    const set = g.track.watch.get(key)
+    if (set) set.add(s.id)
+    else g.track.watch.set(key, new Set([s.id]))
+  }
+  g.track.changed.add(own)
+}
+
+function forgetSection(g: Game, id: number): void {
+  for (const key of [Math.floor(id / 8), ...(g.track.sections.get(id) ?? [])]) {
+    const set = g.track.watch.get(key)
+    set?.delete(id)
+    if (set && !set.size) g.track.watch.delete(key)
+  }
+  g.track.sections.delete(id)
+}
+
+function isRed(g: Game, id: number): boolean {
+  if (g.track.granted.has(id)) return false
+  for (const t of g.track.waiting) if (g.track.trip(t).red?.id === id) return true
+  return (g.track.sections.get(id) ?? []).some(key => g.track.on.has(key) || g.track.held.has(key))
+}
+
+function relight(g: Game): void {
+  const {changed, watch} = g.track
+  if (!changed.size) return
+  const dirty = new Set<number>()
+  for (const key of changed) for (const id of watch.get(key) ?? []) dirty.add(id)
+  changed.clear()
+  for (const id of dirty) {
+    const s = g.world.signals.get(id)
+    const red = isRed(g, id)
+    if (!s || s.red === red) continue
+    s.red = red
+    g.out.chunk(chunkAt(s.x, s.y), 'semafor', signalInfo(s))
+  }
+}
+
+/** Nowy albo zdjęty semafor zmienia też odcinki sąsiadów i to, jak układają się zwrotnice */
+export function signalsChanged(g: Game, x: number, y: number): void {
+  for (const id of g.world.signalGrid.near(x, y, 48)) survey(g, g.world.signals.get(id)!)
+}
+
+export function dropSignal(g: Game, s: Signal): void {
+  const t = g.track.granted.get(s.id)
+  if (t) g.track.revoke(t, s.id)
+  forgetSection(g, s.id)
+  g.world.removeSignal(s)
+  g.out.chunk(chunkAt(s.x, s.y), 'bez-semafora', s.x, s.y, s.dir)
+}
+
+function start(g: Game): void {
+  g.track.started = true
+  for (const p of g.world.players.values()) if (p.closed) g.track.closed.add(p.id)
+  for (const t of g.world.trains.values()) {
+    if (g.track.knows(t)) continue
+    const keys = keysUnder(t)
+    // Dawniej kilka pociągów mogło stać w sobie. Teraz drugi dostaje własny kawałek toru.
+    if (t.motion.v === 0 && keys.some(key => g.track.other(key, t))) spread(g, t)
+    if (!g.track.knows(t)) g.track.stand(t, keys)
+  }
+  for (const s of g.world.signals.values()) survey(g, s)
+  g.network.touched.clear()
+}
+
+// --- Zakleszczenia ---
+
+/** Droga, którą pociąg chce teraz jechać */
+function course(g: Game, t: Train, limit: number): number[] {
+  const plan = g.track.trip(t).plan
+  const m = plan?.motion ?? t.motion
+  const route = plan?.route ?? t.route
+  const auto = t.driver?.kind === 'maszynista'
+  const view = viewOf(g, t.layer)
+  let {x, y} = tileAt(m, m.seg)
+  let heading = headingAt(m, m.seg)
+  const out = [tileKey(x, y)]
+  for (let i = m.seg; out.length < limit; i++) {
+    const d = m.dirs[i] ?? (auto ? route[i - m.dirs.length] : heading === null ? undefined : defaultExit(view, x, y, heading, t.steer))
+    if (d === undefined || d === null) break
+    x += DX[d]
+    y += DY[d]
+    out.push(tileKey(x, y))
+    heading = d
+  }
+  return out
+}
+
+/** Czy `foe` sam z siebie nie ustąpi, dopóki `t` stoi mu na drodze */
+function locked(g: Game, t: Train, foe: Train): boolean {
+  let o: Train | undefined = foe
+  for (let i = 0; i < 8 && o; i++) {
+    const by: Train | undefined = g.track.trip(o).wait?.by
+    if (by === t) return true
+    if (!by) break
+    o = by
+  }
+  if (foe.driver?.kind === 'maszynista' || foe.motion.v > BRISK) return false
+  // Gracz stoi nos w nos z maszynistą: ktoś musi być mądrzejszy
+  const mine = new Set(g.track.under(t))
+  return foe.driver !== null && course(g, foe, 12).some(key => mine.has(key))
+}
+
+interface Node {
+  x: number
+  y: number
+  d: Dir
+  far: number
+  from: Node | null
+}
+
+/**
+ * Szuka za pociągiem miejsca, w którym zejdzie drugiemu z drogi: mijanki, bocznicy, innego toru stacji.
+ * Pociąg cofa się tam i czeka. False, gdy takiego miejsca nie ma.
+ */
+function retreat(g: Game, t: Train, foe: Train): boolean {
+  const {length, electric} = specOf(t)
+  const flipped: Motion = {...t.motion, dirs: [...t.motion.dirs]}
+  reverse(flipped, length)
+  flipped.dirs.length = Math.min(flipped.dirs.length, flipped.seg + 1)
+  const end = flipped.dirs.length
+  const avoid = new Set([...course(g, foe, FAR), ...g.track.under(foe)])
+  const at = tileAt(flipped, end)
+  const queue: Node[] = [{...at, d: headingAt(flipped, end) ?? 0, far: 0, from: null}]
+  const seen = new Set<number>()
+  for (let i = 0; i < queue.length && i < 3000; i++) {
+    const node = queue[i]!
+    if (clears(node, length, avoid)) {
+      const route: Dir[] = []
+      for (let n: Node = node; n.from; n = n.from) route.push(n.d)
+      g.track.letGo(t)
+      g.track.waits(t, null, g.time)
+      t.motion = flipped
+      t.route = route.reverse()
+      t.throttle = 1
+      t.waitUntil = 0
+      const keys: number[] = []
+      for (let n: Node = node; n.from; n = n.from) keys.push(tileKey(n.x, n.y))
+      g.track.stand(t, keysUnder(t))
+      g.track.hold(t, keys)
+      g.track.trip(t).yields = {to: foe, until: g.time + 90_000}
+      g.motionChanged.add(t)
+      return true
+    }
+    if (node.far > FAR) continue
+    for (const d of exits(g.world.mask(t.layer, node.x, node.y), node.d)) {
+      const [x, y] = [node.x + DX[d], node.y + DY[d]]
+      const id = signalKey(x, y, d)
+      if (seen.has(id) || (electric && !g.world.wire(x, y)) || !g.track.free(tileKey(x, y), t)) continue
+      seen.add(id)
+      queue.push({x, y, d, far: node.far + (d & 1 ? Math.SQRT2 : 1), from: node})
+    }
+  }
+  return false
+}
+
+/** Czy cały skład z czołem na tym polu stoi poza drogą drugiego pociągu */
+function clears(node: Node, length: number, avoid: ReadonlySet<number>): boolean {
+  let left = length + 0.3
+  for (let n: Node | null = node; n; n = n.from) {
+    if (avoid.has(tileKey(n.x, n.y))) return false
+    left -= n === node ? 0.5 : 1
+    if (left <= 0) return true
+  }
+  return false
+}
+
+/** Raz na sekundę: kto czeka na kogoś, kto czeka na niego, ten ustępuje */
+function untangle(g: Game): void {
+  for (const t of g.track.waiting) {
+    const trip = g.track.trip(t)
+    if (!trip.wait || !g.world.trains.has(t.id)) {
+      g.track.waiting.delete(t)
+      continue
+    }
+    const late = g.time - trip.wait.since
+    if (late < PATIENCE_MS || t.driver?.kind !== 'maszynista' || t.motion.v > 0) continue
+    const foe = trip.wait.by
+    const owner = g.world.players.get(t.owner)
+    if (locked(g, t, foe)) {
+      if (retreat(g, t, foe)) continue
+      if (late < PATIENCE_MS * 3) continue
+      // Nie ma gdzie się minąć: ten kurs przepada, a pociąg wraca do poprzedniej stacji z listy
+      t.next = (t.next + 1) % Math.max(1, t.stops.length)
+      redirect(g, t)
+      if (owner && g.ready(owner, 'mijanka', NAG_MS))
+        g.toast(owner, `${t.name} i ${foe.name} stoją nos w nos i nie mają gdzie się minąć. Pomoże mijanka.`, 'zle')
+    } else if (late > 4 * PATIENCE_MS && !foe.motion.v) {
+      // Ktoś po prostu tu zaparkował: laweta, a jak nie ma gdzie, to może da się objechać
+      if (tow(g, foe, new Set([...course(g, t, FAR), ...g.track.under(t)]))) continue
+      redirect(g, t)
+      if (owner && g.ready(owner, 'zawalidroga', NAG_MS))
+        g.toast(owner, `${t.name} czeka, bo tor zajmuje ${foe.name} (${g.nameOf(foe.owner)}).`)
+    }
+  }
+}
+
+/** Zapomina trasę, żeby przy odjeździe poszukać nowej */
+export function redirect(g: Game, t: Train): void {
+  const m = t.motion
+  m.dirs.length = Math.min(m.dirs.length, m.seg)
+  m.d = Math.min(m.d, segmentLength(m, m.seg))
+  t.route = []
+  g.track.letGo(t)
+  g.track.waits(t, null, g.time)
+  g.motionChanged.add(t)
+}
+
+/** Ile razy bardziej opłaca się trasie ominąć pole: stojące pociągi i jazda pod prąd kosztują */
+export const crowded =
+  (g: Game, t: Train) =>
+  (key: number): number => {
+    const o = g.track.other(key, t)
+    return o && o.motion.v === 0 ? 30 : 0
+  }
+
+/** Zwrotnica w tym miejscu? Semafor na niej nie stanie, bo nie wiadomo, którego toru by pilnował */
+export const isSwitch = (mask: number): boolean => countDirs(mask) > 2
+
+/** Napis „+120 zł za tory” co jakiś czas, a nie za każde pole */
+function payday(g: Game): void {
+  for (const [id, {tory, bilety}] of g.track.income) {
+    const p = g.world.players.get(id)
+    if (!p || !g.isOnline(id)) continue
+    if (tory >= 1) g.toast(p, `+${Math.round(tory)} zł za twoje tory`, 'dobrze')
+    if (bilety >= 1) g.toast(p, `+${Math.round(bilety)} zł z biletów innych graczy`, 'dobrze')
+  }
+  g.track.income.clear()
+}
+
+/** Co takt: który odcinek jest zajęty, a który semafor świeci na czerwono */
+export function stepSignals(g: Game): void {
+  if (!g.track.started) start(g)
+  if (g.network.touched.size) {
+    const stale = new Set<number>()
+    for (const key of g.network.touched) for (const id of g.track.watch.get(key) ?? []) stale.add(id)
+    g.network.touched.clear()
+    for (const id of stale) {
+      const s = g.world.signals.get(id)
+      if (s) survey(g, s)
+    }
+  }
+  if (g.tick % 2 === 0) relight(g)
+  if (g.tick % 10 === 0 && g.track.waiting.size) untangle(g)
+  if (g.tick % 250 === 0 && g.track.income.size) payday(g)
+}

@@ -2,7 +2,7 @@
 import {computed} from 'vue'
 import {GOODS} from '../../shared/catalog/types.ts'
 import {TRACK_ERRORS, type TrackError} from '../../shared/rail.ts'
-import {actions, ui, useTool} from '../state.ts'
+import {actions, turnable, ui, useTool} from '../state.ts'
 import type {NazwaBryly} from './bryly.ts'
 import Bryla from './Bryla.vue'
 import Ikona from './Ikona.vue'
@@ -67,15 +67,15 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
       <small v-if="brakuje">brakuje {{ liczba(brakuje) }}</small>
     </div>
     <button
-      v-if="ui.tool?.kind === 'budynek'"
+      v-if="turnable(ui.tool)"
       type="button"
       class="odloz"
-      aria-label="Obróć budynek"
+      aria-label="Obróć to, co stawiasz"
       title="Obróć"
       @click="actions.turnTool()"
     >
       <Ikona znak="zawroc" />
-      <Klawisz k="T" pad="R3" />
+      <Klawisz k="R" pad="R3" />
     </button>
     <button type="button" class="odloz" aria-label="Odłóż narzędzie" title="Odłóż" @click="useTool(null)">
       <Ikona znak="zamknij" />

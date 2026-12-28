@@ -56,6 +56,8 @@ const ACTION_SOUNDS: Partial<Record<Action['t'], SoundName>> = {
   droga: 'tor',
   most: 'most',
   stacja: 'stacja',
+  semafor: 'stacja',
+  'zburz-semafor': 'zburz',
   'zaloz-miasto': 'awans',
   'zburz-tor': 'zburz',
   'zburz-droge': 'zburz',
@@ -95,6 +97,7 @@ export class Sounds {
   #stride = 0
   #flash = 0
   #hour = -1
+  #before: Action['t'] | null = null
 
   constructor() {
     watch(
@@ -147,6 +150,9 @@ export class Sounds {
   }
 
   #done(action: Action): void {
+    // Mijanka stawia cztery semafory jeden po drugim, a to jedna budowa
+    const again = action.t === 'semafor' && this.#before === 'semafor' && ui.tool?.kind === 'mijanka'
+    this.#before = action.t
     if (action.t === 'tor') {
       const rock = action.path.some(([x, y]) => isRock(world.kind(x, y)))
       const water = action.path.some(([x, y]) => isWater(world.kind(x, y)))
@@ -164,6 +170,7 @@ export class Sounds {
       audio.play('stacja', {delay: hits * 190, volume: 0.8})
       return
     }
+    if (again) return
     const name = ACTION_SOUNDS[action.t]
     if (name) audio.play(name, {volume: 0.8})
   }
