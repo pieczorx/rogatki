@@ -15,6 +15,7 @@ import {type Dir, dirsOf, dirTo, DX, DY, type Point, tileKey, tileOf, turn} from
 import {say, tr} from '../shared/i18n/tlumacz.ts'
 import type {Action, StationInfo} from '../shared/protocol.ts'
 import {cellsOf} from '../shared/obrys.ts'
+import {snap} from '../shared/ozdoby.ts'
 import {checkTrack, type Layer, MAX_TILES, planTrack, straightAxis, TRACK_ERRORS, WIRE_COST} from '../shared/rail.ts'
 import {isBuildable, isWater, Terrain} from '../shared/worldgen.ts'
 import {buildingShape, propShape, stationShape} from './render/models/index.ts'
@@ -24,6 +25,7 @@ import {plotAt, quoteLand, quotePlots} from '../shared/ziemia.ts'
 import {razeBridge, razeRoad, wantBridge} from './plany/drogi.ts'
 import {PLANNERS} from './plany/index.ts'
 import {signalOn, turnSignal} from './plany/kolej.ts'
+import {razeOzdoba} from './plany/ozdoby.ts'
 import {EMPTY, type Idea, noRoom, notForSale, type PlanContext, type Planner} from './plany/plan.ts'
 import {firstPlot} from './plany/ziemia.ts'
 import {act, type BuildPlan, type BuildTool, facing, openPanel, toast, ui, useTool} from './state.ts'
@@ -76,6 +78,8 @@ export class Build {
   #tool: BuildTool | null = null
   #start: Point | null = null
   #hover: Point | null = null
+  /** Dokładniejsze miejsce dla rzeczy mniejszych niż pole */
+  #spot: Point | null = null
   /** Pole przed chwilą zabudowane: dopóki wskaźnik z niego nie zejdzie, nie ma co krzyczeć, że coś tu stoi */
   #built: Point | null = null
   #exact = {x: 0, y: 0}
@@ -99,7 +103,9 @@ export class Build {
       'plots',
       'parcels',
       'chunk',
-      'signal-gone'
+      'signal-gone',
+      'ozdoba',
+      'ozdoba-gone'
     ] as const)
       world.on(name, () => (this.#dirty = true))
     // Semafory zmieniają światła bez przerwy, a podglądu obchodzi to tylko wtedy, gdy trzyma się właśnie je
@@ -136,7 +142,7 @@ export class Build {
             ? tr('Tutaj')
             : this.#tool?.kind === 'dzialka'
               ? tr('Kup')
-              : this.#tool?.kind === 'semafor'
+              : this.#tool?.kind === 'semafor' || this.#tool?.kind === 'ozdoba'
                 ? tr('Postaw')
                 : tr('Buduj')
     return cost ? `${verb} · ${zl(cost)}` : verb
@@ -145,7 +151,10 @@ export class Build {
   hover(x: number, y: number): void {
     const p = {x: Math.floor(x), y: Math.floor(y)}
     this.#exact = {x, y}
-    if (same(p, this.#hover)) return
+    const kind = this.#tool?.kind
+    const spot = kind === 'ozdoba' || kind === 'burz' ? {x: snap(x), y: snap(y)} : p
+    if (same(spot, this.#spot)) return
+    this.#spot = spot
     this.#hover = p
     this.#built = null
     this.#dirty = true
@@ -156,6 +165,7 @@ export class Build {
     const {tool} = ui
     if (tool?.kind === 'semafor') turnSignal(this.#hover)
     else if (tool?.kind === 'budynek') tool.turn = (facing.turn + 1) % 4
+    else if (tool?.kind === 'ozdoba') facing.turn = (facing.turn + 1) % 8
     else if (tool?.kind === 'most') {
       const lies = (): string => JSON.stringify(this.#idea?.draft.ghost ?? null)
       this.update()
@@ -169,6 +179,7 @@ export class Build {
 
   /** Czy kliknięcie w to samo miejsce ma być potwierdzeniem */
   isHover(x: number, y: number): boolean {
+    if (this.#tool?.kind === 'ozdoba') return Math.hypot(x - this.#exact.x, y - this.#exact.y) <= 0.45
     return this.#hover !== null && Math.hypot(Math.floor(x) - this.#hover.x, Math.floor(y) - this.#hover.y) <= 1
   }
 
@@ -179,7 +190,7 @@ export class Build {
     if (!t || !this.#hover || this.#start) return false
     if (t.kind !== 'tor' && t.kind !== 'droga' && t.kind !== 'trakcja' && t.kind !== 'burz') return false
     if (t.kind === 'burz' && !this.#trackUnder(this.#hover) && !world.road(this.#hover.x, this.#hover.y)) return false
-    if (t.kind === 'burz' && signalOn(this.#hover)) return false
+    if (t.kind === 'burz' && (signalOn(this.#hover) || razeOzdoba(this.#exact))) return false
     if (this.#idea?.plan.error) return false
     this.#start = this.#snap(this.#hover)
     this.#dirty = true
@@ -223,8 +234,9 @@ export class Build {
     this.#start = idea.next ?? null
     const t = this.#tool
     // Domy stawia się seriami, a na drugi cud i tak zabraknie materiałów
-    if (t?.kind === 'krowa' || (t?.kind === 'budynek' && buildingType(t.type).materials)) ui.tool = null
-    else if (t?.kind === 'budynek') this.#built = this.#hover
+    if (t?.kind === 'krowa' || (t?.kind === 'budynek' && buildingType(t.type).materials) || (t?.kind === 'ozdoba' && t.baner))
+      ui.tool = null
+    else if (t?.kind === 'budynek' || t?.kind === 'ozdoba') this.#built = this.#hover
     // Most powstaje w połowie układania drogi albo toru, więc potem wraca to, co było w ręku
     if (this.#tool?.kind === 'most') useTool(this.#tool.back ?? null)
   }
@@ -409,6 +421,8 @@ export class Build {
         actions: [{t: 'zburz-tor', layer, tiles: path.slice(0, MAX_TILES).map(p => [p.x, p.y])}]
       }
     }
+    const trinket = from ? null : razeOzdoba(this.#exact)
+    if (trinket) return trinket
     const signal = signalOn(hover)
     if (signal)
       return {

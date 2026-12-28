@@ -7,6 +7,7 @@ import type {Dir} from '../shared/geo.ts'
 import {msg, type Msg, say} from '../shared/i18n/tlumacz.ts'
 import type {Action, ActionResult, Crime, Effect, Me, PhoneState, Sms, Toast} from '../shared/protocol.ts'
 import type {Layer, TrackError} from '../shared/rail.ts'
+import type {EfektId} from '../shared/swiatlo.ts'
 
 /** Przeskok nad wodą: pierwsze pole wody, kierunek i ile pól do drugiego brzegu */
 export interface Span {
@@ -53,7 +54,7 @@ export type Panel =
   | {kind: 'ozdoby'}
   | {kind: 'ozdoba'; id: number}
   /** Baner z własną grafiką */
-  | {kind: 'baner'; id: number}
+  | {kind: 'baner'; id: number; type?: string}
   /** Statki na sprzedaż: `id` to budynek stoczni */
   | {kind: 'stocznia'; id: number}
   | {kind: 'statek'; id: number}
@@ -84,7 +85,7 @@ export type BuildTool =
   | {kind: 'dzialka'}
   | {kind: 'burz'}
   | {kind: 'budynek'; type: string; turn?: number}
-  | {kind: 'ozdoba'; type: string; color?: string; text?: string}
+  | {kind: 'ozdoba'; type: string; color?: string; text?: string; effect?: EfektId; baner?: number}
   | {kind: 'miasto'}
   | {kind: 'krowa'}
 

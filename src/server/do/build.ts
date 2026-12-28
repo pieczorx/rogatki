@@ -21,6 +21,7 @@ import {tilesUnder} from '../sim/trains.ts'
 import type {Crossing, Player, Station} from '../types.ts'
 import {signalId} from '../world.ts'
 import {rename} from './nazwy.ts'
+import {sweepOzdoby} from './ozdoby.ts'
 import {giveFirst} from './rail.ts'
 import {needLand, takeLand} from './ziemia.ts'
 
@@ -61,6 +62,7 @@ export function layTrack(g: Game, p: Player, layer: Layer, path: Point[]): undef
   }
   g.network.joined(layer, path)
   g.sendTiles(path)
+  sweepOzdoby(g, fresh)
   g.bump(p, 'tory', check.added)
   if (check.tunnels) g.bump(p, 'tunele')
   g.experience(p, check.added * 0.3)
@@ -200,6 +202,7 @@ export function buildStation(g: Game, p: Player, layer: Layer, x: number, y: num
   }
   w.addStation(s)
   g.out.chunk(chunkAt(x, y), 'stacja', g.stationInfo(s))
+  sweepOzdoby(g, [{x: x + DX[side!], y: y + DY[side!]}])
   g.bump(p, 'stacje')
   g.experience(p, 5)
   if ((p.stats.stacje ?? 0) >= 2) giveFirst(g, p, s)

@@ -18,7 +18,7 @@ import {KLUCZE} from '../src/server/klucze.ts'
 import {Store} from '../src/server/store.ts'
 import {podpisane} from '../src/server/stripe.ts'
 import type {Player} from '../src/server/types.ts'
-import {deliver, giveBack, movePurchases, onAsk, onBack, onPaid, owns, refund, type Zakup} from '../src/server/zakupy.ts'
+import {deliver, giveBack, onAsk, onBack, onPaid, owns, refund, type Zakup} from '../src/server/zakupy.ts'
 import {CENY, kwotaTekstem, walutaKraju} from '../src/shared/ceny.ts'
 import {TestGame} from './pomoc.ts'
 
@@ -147,6 +147,18 @@ it('zamawia stronę płatności z ceną z serwera, a nie z przeglądarki', async
   expect(key).toBe(z.nr)
   expect(had).toEqual([])
   expect(owns(g.game, p.id, 'bez-reklam')).toBe(false)
+})
+
+it('bez sprzedawcy w regulaminie nie przyjmuje prawdziwych kluczy', async () => {
+  vi.resetModules()
+  vi.stubEnv('STRIPE_SECRET_KEY', 'rk_live_udawany')
+  const warn = vi.spyOn(console, 'warn').mockReturnValue()
+  const {SELLER} = await import('../src/strona/tresc/prawne/kto.ts')
+  const fresh = await import('../src/server/klucze.ts')
+  expect(fresh.KLUCZE.stripe).toBe(SELLER ? 'rk_live_udawany' : null)
+  expect(warn).toHaveBeenCalledTimes(SELLER ? 0 : 1)
+  warn.mockRestore()
+  vi.unstubAllEnvs()
 })
 
 it('bez postaci, zgody i prawdziwej rzeczy kasa niczego nie zamawia', async () => {
@@ -360,18 +372,16 @@ it('gdy wydanie rzeczy się wywróci, Stripe dostaje błąd i przysyła to jeszc
   expect(owns(g.game, p.id, 'bez-reklam')).toBe(true)
 })
 
-it('zakup przeżywa restart, nowy świat i połączenie postaci', async () => {
+it('zakup przeżywa restart i nowy świat', async () => {
   const {p, auth} = player()
   await buy(auth)
   await hook('checkout.session.completed', sessionOf(only()))
   const {store} = g.world
   g = new TestGame(store)
   expect(owns(g.game, p.id, 'bez-reklam')).toBe(true)
-  movePurchases(g.game, p.id, 999)
-  expect(owns(g.game, 999, 'bez-reklam')).toBe(true)
   g.world.save()
   store.startOver([], 99)
-  expect(store.all<Zakup>('zakup')).toMatchObject([{player: 999, status: 'zaplacone'}])
+  expect(store.all<Zakup>('zakup')).toMatchObject([{player: p.id, status: 'zaplacone'}])
 })
 
 it('hamulec puszcza tyle, ile ma, a sieć domowa IPv6 to jedno miejsce', () => {

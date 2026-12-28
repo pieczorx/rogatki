@@ -17,6 +17,7 @@ import {
 } from '../../shared/ziemia.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Parcel, Player} from '../types.ts'
+import {giveOzdoby} from './ozdoby.ts'
 import {electMayor} from './town.ts'
 import {type Doer, int, needNear} from './wejscie.ts'
 
@@ -103,6 +104,7 @@ export function takeLand(g: Game, p: Player, quote: LandQuote, rail = true): voi
   }
   const plots = quote.buy.map(b => b.plot)
   showParcels(g, plots)
+  giveOzdoby(g, plots, p.id)
   for (const [seller, price] of sold) {
     g.earn(seller, price)
     tellLater(g, seller, msg('{imie} kupuje twoją ziemię za {cena:zl}', {imie: p.name, cena: price}))

@@ -343,7 +343,19 @@ const SOUVENIRS = LIST.filter(i => i.biome).map(i => i.id)
 /** Co sprzedaje dany budynek. Klucz to id budynku z katalogu. Pamiątki krain widać tylko w ich krainie. */
 export const SHELVES: Readonly<Record<string, readonly string[]>> = {
   // Wieś: to, bez czego nie da się ruszyć dalej
-  kram: ['kawa', 'pierogi-talerz', 'kompot', 'latarka', 'kompas', 'stelaz', 'zaneta', 'konfetti', 'hat:garnek', 'hat:wianek', 'outfit:ponczo'],
+  kram: [
+    'kawa',
+    'pierogi-talerz',
+    'kompot',
+    'latarka',
+    'kompas',
+    'stelaz',
+    'zaneta',
+    'konfetti',
+    'hat:garnek',
+    'hat:wianek',
+    'outfit:ponczo'
+  ],
   'targ-krainy': ['kompot', 'pierogi-talerz', 'kompas', 'stelaz', 'wozek', 'hat:goralski', 'hat:sloik', 'outfit:goralski', ...SOUVENIRS],
   'kiosk-stacja': ['kawa', 'paczek', 'zapiekanka', 'energetyk', 'kanister', 'powerbank', 'butla', 'latarka', 'kompas', 'magnes'],
 

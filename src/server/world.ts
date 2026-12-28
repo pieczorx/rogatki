@@ -27,6 +27,7 @@ import {TRADERS} from '../shared/handel.ts'
 import type {Layer, TileView} from '../shared/rail.ts'
 import {type Deposit, type Terrain, type Village, VILLAGE_REACH, WorldGen} from '../shared/worldgen.ts'
 import {type LandView, plotsUnder} from '../shared/ziemia.ts'
+import type {Baner} from './banery.ts'
 import {moveToNewWorld, unfill, WORLD_VERSION} from './migracja.ts'
 import type {Changes, Kind, Store} from './store.ts'
 import {
@@ -171,6 +172,7 @@ export class World implements TileView, LandView {
   readonly ozdoby = new Map<number, Ozdoba>()
   /** Zapłacone prawdziwymi pieniędzmi i to, co jeszcze czeka na wpłatę */
   readonly zakupy = new Map<number, Zakup>()
+  readonly banery = new Map<number, Baner>()
 
   readonly buildingGrid = new Grid()
   readonly stationGrid = new Grid()
@@ -193,6 +195,8 @@ export class World implements TileView, LandView {
   /** Gracz -> jego budynki i jego działki */
   readonly estates = new Map<number, Set<number>>()
   readonly land = new Map<number, Set<number>>()
+  /** Gracz -> jego drobiazgi */
+  readonly trinkets = new Map<number, Set<number>>()
   /** Akty własności według terminu. Wpisy przedłużonych działek zostają i odpadają dopiero, gdy przyjdzie ich pora. */
   readonly deeds = new MinHeap()
   /** Policzona atrakcyjność okolicy budynku; kasowana, gdy obok coś się zmieni */
@@ -264,6 +268,7 @@ export class World implements TileView, LandView {
     }
     for (const o of store.all<Ozdoba>('ozdoba')) this.#indexOzdoba(o)
     for (const z of store.all<Zakup>('zakup')) this.zakupy.set(z.id, z)
+    for (const b of store.all<Baner>('baner')) this.banery.set(b.id, b)
     for (const t of store.all<Train>('pociag')) {
       if (t.driver?.kind === 'gracz') t.driver = null
       this.trains.set(t.id, t)
@@ -786,6 +791,7 @@ export class World implements TileView, LandView {
   #indexOzdoba(o: Ozdoba): void {
     this.ozdoby.set(o.id, o)
     this.ozdobaGrid.add(o.x, o.y, o.id)
+    addTo(this.trinkets, o.owner, o.id)
   }
 
   addOzdoba(o: Ozdoba): void {
@@ -796,7 +802,15 @@ export class World implements TileView, LandView {
   removeOzdoba(o: Ozdoba): void {
     this.ozdoby.delete(o.id)
     this.ozdobaGrid.remove(o.x, o.y, o.id)
+    this.trinkets.get(o.owner)?.delete(o.id)
     this.#forget('ozdoba', o.id)
+  }
+
+  giveOzdoba(o: Ozdoba, owner: number): void {
+    this.trinkets.get(o.owner)?.delete(o.id)
+    o.owner = owner
+    addTo(this.trinkets, owner, o.id)
+    this.touch('ozdoba', o)
   }
 
   // --- Przesyłki ---
@@ -827,6 +841,11 @@ export class World implements TileView, LandView {
     this.players.set(p.id, p)
     this.playersByKey.set(p.key, p.id)
     this.touch('gracz', p)
+  }
+
+  readonly chunkOfPlot = (plot: number): number => {
+    const o = plotOrigin(plot)
+    return chunkAt(o.x, o.y)
   }
 
   /** Kupione działki w kawałku */

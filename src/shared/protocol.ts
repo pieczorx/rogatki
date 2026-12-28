@@ -12,6 +12,7 @@ import type {Order} from './orders.ts'
 import type {Race} from './races.ts'
 import type {Around} from './czynsz.ts'
 import type {Layer, Steer} from './rail.ts'
+import type {EfektId, ScenaId} from './swiatlo.ts'
 import type {TitleId} from './titles.ts'
 import type {Konto} from './uslugi.ts'
 import type {ParcelInfo} from './ziemia.ts'
@@ -244,6 +245,8 @@ export interface OzdobaInfo {
   turn: number
   owner: number
   color?: string
+  /** Efekt światła inny niż fabryczny; patrz swiatlo.ts */
+  effect?: EfektId
   /** Zgaszona ręcznie */
   off?: boolean
   text?: string
@@ -527,9 +530,11 @@ export type Action =
   | {t: 'laweta'; auto: number}
   | {t: 'ukradnij'; auto: number}
   | {t: 'auta'}
-  // Drobne rzeczy: lampy, ławki, tabliczki, banery
-  | {t: 'postaw'; type: string; x: number; y: number; turn: number; color?: string; text?: string}
-  | {t: 'zmien-ozdobe'; id: number; color?: string; text?: string; off?: boolean}
+  // Drobne rzeczy: lampy, ławki, tabliczki; `baner` to numer kupionego banera, bez niego nośnik na grafikę nie stanie
+  | {t: 'postaw'; type: string; x: number; y: number; turn: number; color?: string; text?: string; effect?: EfektId; baner?: number}
+  | {t: 'zmien-ozdobe'; id: number; color?: string; text?: string; effect?: EfektId; off?: boolean}
+  /** Wszystkie własne lampki wokół tej jednej: scena albo to samo ustawienie */
+  | {t: 'zmien-ozdoby'; id: number; scene?: ScenaId; color?: string; effect?: EfektId; off?: boolean}
   | {t: 'zabierz-ozdobe'; id: number}
   // Statki; `shop` to stocznia, a `to` pomost albo stocznia, pod którą ma przyjechać laweta
   | {t: 'kup-statek'; shop: number; type: string; color: string; name: string}
