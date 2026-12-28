@@ -69,6 +69,8 @@ function moving(p: Part, x: number, y: number, z: number, turn: number): Mesh {
 
 /** Najniższy i najwyższy punkt gruntu pod ścianami: na stoku budynek stoi na podmurówce równej z najwyższym rogiem */
 export function footing(type: BuildingType, x: number, y: number, turn = 0): {low: number; high: number} {
+  // Pomost stoi na palach: deski są równo z brzegiem, a nie z dnem
+  if (type.onWater) return {low: 0, high: 0}
   const cells = cellsOf(type, turn)
   const walls = cells.filter(c => c.solid)
   let [low, high] = [Infinity, -Infinity]
@@ -107,13 +109,11 @@ export interface Komin {
   y: number
   h: number
 }
-/** Skąd z tego budynku leci dym. Obrót liczy się tak samo jak w `townLayer` poniżej. */
+/** Skąd z tego budynku leci dym */
 export function kominyOf(b: BuildingInfo): Komin[] {
-  const {shape, x: mx, y: base, z: mz, turn} = poseOf(b)
-  const tips = chimneysOf(shape)
-  if (!tips.length) return []
+  const {shape, x, y, z, turn} = poseOf(b)
   const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
-  return tips.map(([x, h, z]) => ({x: mx + x * cos + z * sin, y: mz - x * sin + z * cos, h: base + h}))
+  return chimneysOf(shape).map(([cx, h, cz]) => ({x: x + cx * cos + cz * sin, y: z - cx * sin + cz * cos, h: y + h}))
 }
 
 /** Budynki kawałka razem ze światłem witryn i ruchomymi częściami */

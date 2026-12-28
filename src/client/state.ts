@@ -46,6 +46,8 @@ export type Panel =
   | {kind: 'auta'}
   /** Auta na sprzedaż: `id` to budynek salonu */
   | {kind: 'salon'; id: number}
+  /** Warsztat, lakiernia, przegląd albo myjnia */
+  | {kind: 'serwis'; id: number}
   /** `with` otwiera od razu rozmowę ze znajomym */
   | {kind: 'telefon'; with?: number}
   | {kind: 'plecak'}
@@ -54,7 +56,7 @@ export type Panel =
   | {kind: 'ozdoby'}
   | {kind: 'ozdoba'; id: number}
   /** Baner z własną grafiką */
-  | {kind: 'baner'; id: number}
+  | {kind: 'baner'; id: number; type?: string}
   /** Statki na sprzedaż: `id` to budynek stoczni */
   | {kind: 'stocznia'; id: number}
   | {kind: 'statek'; id: number}
@@ -85,7 +87,7 @@ export type BuildTool =
   | {kind: 'dzialka'}
   | {kind: 'burz'}
   | {kind: 'budynek'; type: string; turn?: number}
-  | {kind: 'ozdoba'; type: string; color?: string; text?: string; effect?: EfektId}
+  | {kind: 'ozdoba'; type: string; color?: string; text?: string; effect?: EfektId; baner?: number}
   | {kind: 'miasto'}
   | {kind: 'krowa'}
 
@@ -180,6 +182,34 @@ export const wheel = reactive({
   verdict: null as {id: number; amount: number; crime: Crime; escaped: boolean; radar: boolean} | null
 })
 
+/** Statek, na którego pokładzie się stoi, i to, co widać z niego na pulpicie */
+export const ster = reactive({
+  /** Prędkości w polach na sekundę. `wind` to miejsce, z którego wieje, licząc od dziobu; `off` to samo bez strony. */
+  statek: null as {
+    id: number
+    helm: boolean
+    speed: number
+    top: number
+    fuel: number
+    sail: number
+    force: number
+    wind: number
+    off: number
+    ice: boolean
+  } | null,
+  /** Żagiel stawia automat */
+  auto: true,
+  /** Wstecz z ekranu dotykowego */
+  back: false,
+  /** Nabrzeże, przy którym statek właśnie tankuje */
+  pump: null as number | null,
+  /** Jak równo się wiosłuje, 0-1, i w której chwili ruchu jest wiosło */
+  rytm: 0,
+  faza: 0,
+  /** Na tonącym liniowcu gra orkiestra */
+  orkiestra: false
+})
+
 /** Telefon w kieszeni. `ring` ustawia ten, kto gra dzwonek. */
 export const phone = reactive({
   state: null as PhoneState | null,
@@ -232,14 +262,15 @@ const listeners = new Set<(action: Action) => void>()
 /** Dowiaduje się o każdej udanej czynności, na przykład żeby zagrać dźwięk */
 export const acted = (run: (action: Action) => void): void => void listeners.add(run)
 
-/** Czynność z komunikatem o odmowie. Zwraca wynik, gdy się udała, albo null. */
-export async function act(action: Action): Promise<Extract<ActionResult, {ok: true}> | null> {
+/** Czynność z komunikatem o odmowie: w dymku albo tam, gdzie pokaże go `odmowa`. Zwraca wynik, gdy się udała, albo null. */
+export async function act(action: Action, odmowa?: (powod: Msg) => void): Promise<Extract<ActionResult, {ok: true}> | null> {
   const result = await actions.act(action)
   if (result.ok) {
     for (const run of listeners) run(action)
     return result
   }
-  toast(result.error, 'zle')
+  if (odmowa) odmowa(result.error)
+  else toast(result.error, 'zle')
   return null
 }
 

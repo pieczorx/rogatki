@@ -24,7 +24,7 @@ export const ozdoby: NowaCecha = ({scene, view, self}) => {
   const layer = new Ozdoby(scene)
   const mine = (s: Postawiona): boolean => s.o.owner === ui.me?.id || onOwnLand(world, ui.me?.id ?? -1, s.o.x, s.o.y)
 
-  /** Własna rzecz na linii od oka do klikniętego miejsca: wysoką latarnię klika się w klosz, a nie w ziemię pod nią */
+  /** Własna rzecz albo dowolny baner na linii od oka do klikniętego miejsca: wysoką latarnię klika się w klosz, a nie w ziemię pod nią */
   const under = (at: Point): Postawiona | null => {
     const eye = view.stage.camera.position
     ray.origin.copy(eye)
@@ -34,7 +34,7 @@ export const ozdoby: NowaCecha = ({scene, view, self}) => {
     for (const s of layer.shown) {
       const reach = FINGER + Math.max(s.type.solid ?? 0, s.type.wide ?? 0)
       // Dalej niż kliknięty grunt o tyle, ile ma cień najwyższej latarni
-      if (Math.hypot(s.poza.x - at.x, s.poza.z - at.y) > 3 + reach || !mine(s)) continue
+      if (Math.hypot(s.poza.x - at.x, s.poza.z - at.y) > 3 + reach || !(mine(s) || s.o.image)) continue
       for (let k = 0; k <= 4; k++) {
         const off = ray.distanceToPoint(toThing.set(s.poza.x, s.poza.y + (s.tall * k) / 4, s.poza.z)) - reach
         if (off < 0 && off < near) {
@@ -75,7 +75,7 @@ export const ozdoby: NowaCecha = ({scene, view, self}) => {
     select(at) {
       const s = under(at)
       if (!s) return false
-      openPanel({kind: 'ozdoba', id: s.o.id})
+      openPanel({kind: s.type.image ? 'baner' : 'ozdoba', id: s.o.id})
       return true
     },
     offers() {
@@ -84,17 +84,18 @@ export const ozdoby: NowaCecha = ({scene, view, self}) => {
       let near = NEAR
       for (const s of layer.shown) {
         const d = Math.hypot(s.poza.x - self.x, s.poza.z - self.y)
-        if (d >= near || s.o.owner !== ui.me?.id) continue
+        if (d >= near || (s.o.owner !== ui.me?.id && !s.o.image)) continue
         near = d
         best = s
       }
       if (!best) return []
-      const {id, type} = best.o
+      const {id, type, owner} = best.o
+      const {image} = best.type
       const prompt: Prompt = {
         id: `ozdoba${id}`,
-        icon: best.type.light ? 'zarowka' : 'olowek',
-        text: tr('Zmień: {co}', {co: tr(ozdobaType(type).name)}),
-        run: () => openPanel({kind: 'ozdoba', id})
+        icon: image ? 'oko' : best.type.light ? 'zarowka' : 'olowek',
+        text: tr(owner === ui.me?.id ? 'Zmień: {co}' : 'Obejrzyj: {co}', {co: tr(ozdobaType(type).name)}),
+        run: () => openPanel({kind: image ? 'baner' : 'ozdoba', id})
       }
       return [prompt]
     }

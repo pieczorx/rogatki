@@ -1,8 +1,413 @@
 <script setup lang="ts">
+import {computed, ref, watch} from 'vue'
+import {STATEK_LIST, statekType, statkiIn} from '../../../shared/catalog/statki.ts'
+import {buildingType} from '../../../shared/catalog/buildings.ts'
+import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
+import {FUELS, marginFor} from '../../../shared/jazda.ts'
+import {floatsOn, NAME_LENGTH, repairOf} from '../../../shared/zegluga.ts'
+import {statekShape} from '../../render/statki/index.ts'
+import {act, openPanel, toast, ui} from '../../state.ts'
+import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
+import Bilet from '../Bilet.vue'
+import {mojeStatki, naDnie, wezly, WODY} from '../flotylla.ts'
+import Ikona from '../Ikona.vue'
+import Obraz from '../Obraz.vue'
+import Pasek from '../Pasek.vue'
+import {kwota, liczba} from '../slowa.ts'
+import {uklad} from '../uklad.ts'
+
+/** Nabrzeże stoczni: u góry statek w całej okazałości, a pod nim reszta floty */
+const props = defineProps<{id: number}>()
+
+const budynek = computed(() => world.buildings.get(props.id))
+const typ = computed(() => (budynek.value ? buildingType(budynek.value.type) : null))
+const lista = computed(() => statkiIn(budynek.value?.type ?? ''))
+const poziom = computed(() => ui.me?.level ?? 1)
+const prowizja = computed(() => (budynek.value ? marginFor(budynek.value, ui.me?.id ?? -1) : 0))
+const cena = (podstawa: number): number => Math.round(podstawa * (1 + prowizja.value))
+
+const {statki, odswiez} = mojeStatki(6000)
+const wraki = computed(() => statki.value?.filter(naDnie) ?? [])
+
+const wybrane = ref(
+  lista.value.findLast(s => s.level <= poziom.value && cena(s.price) <= (ui.me?.money ?? 0))?.id ?? lista.value[0]?.id ?? ''
+)
+const statek = computed(() => lista.value.find(s => s.id === wybrane.value) ?? null)
+const kolor = ref(statek.value?.colors[0] ?? '')
+const imie = ref('')
+watch(statek, s => (kolor.value = s?.colors[0] ?? ''))
+
+const maks = {
+  speed: Math.max(...STATEK_LIST.map(s => s.speed + (s.sail ?? 0))),
+  range: Math.max(...STATEK_LIST.map(s => s.range ?? 0)),
+  hold: Math.max(...STATEK_LIST.map(s => s.hold ?? 0))
+}
+
+const materialy = computed(() =>
+  (Object.entries(statek.value?.materials ?? {}) as [Goods, number][]).map(([co, n]) => ({
+    co: tr(GOODS[co].name),
+    n,
+    mam: Math.min(n, ui.me?.depot[co] ?? 0)
+  }))
+)
+const brak = computed(() => materialy.value.find(m => m.mam < m.n))
+
+const czeka = ref(false)
+async function kup(): Promise<void> {
+  if (!statek.value) return
+  czeka.value = true
+  const wynik = await act({
+    t: 'kup-statek',
+    shop: props.id,
+    type: statek.value.id,
+    color: kolor.value,
+    name: imie.value.trim() || tr(statek.value.name)
+  })
+  czeka.value = false
+  if (!wynik) return
+  toast(tr('Butelka pękła, statek nie. Czeka na wodzie obok.'), 'dobrze')
+  openPanel(wynik.id === undefined ? null : {kind: 'statek', id: wynik.id})
+}
+async function napraw(id: number): Promise<void> {
+  if (!(await act({t: 'napraw-statek', statek: id, shop: props.id}))) return
+  toast(tr('Jak nowy. O lodzie nie rozmawiamy.'), 'dobrze')
+  void odswiez()
+}
 </script>
 
 <template>
-  <Arkusz :tytul="tr('Stocznia')" />
+  <Arkusz
+    v-if="typ"
+    :tytul="tr(typ.name)"
+    :podtytul="prowizja ? tr('Z prowizją {n}%', {n: Math.round(prowizja * 100)}) : tr('Bez prowizji')"
+  >
+    <template #gora>
+      <section v-if="statek" class="okaz">
+        <div class="woda">
+          <Obraz
+            :klucz="`statek|${statek.id}|${kolor}`"
+            :ksztalt="() => statekShape(statek!.id, kolor)"
+            :szer="uklad.ciasno ? 270 : 350"
+            :wys="uklad.ciasno ? 120 : 190"
+            widok="skos"
+            :opis="tr(statek.name)"
+          />
+          <div class="lakiery" role="group" :aria-label="tr('Kolor kadłuba')">
+            <button
+              v-for="(k, i) in statek.colors"
+              :key="k"
+              type="button"
+              :aria-pressed="kolor === k"
+              :aria-label="tr('Kolor {n}', {n: i + 1})"
+              :style="{'--lakier': k}"
+              @click="kolor = k"
+            />
+          </div>
+        </div>
+        <div class="opis">
+          <h3>{{ tr(statek.name) }}</h3>
+          <p>{{ tr(statek.joke) }}</p>
+          <Pasek
+            :nazwa="statek.sail ? tr('Pod żaglem') : tr('Prędkość')"
+            :ile="statek.speed + (statek.sail ?? 0)"
+            :maks="maks.speed"
+            :napis="tr('{n} w.', {n: wezly(statek.speed + (statek.sail ?? 0))}, 'węzły')"
+          />
+          <Pasek
+            v-if="statek.range"
+            :nazwa="tr('Zasięg')"
+            :ile="statek.range"
+            :maks="maks.range"
+            :napis="`${liczba(statek.range / 100)} km`"
+          />
+          <Pasek
+            v-if="statek.hold"
+            :nazwa="tr('Ładownia')"
+            :ile="statek.hold"
+            :maks="maks.hold"
+            :napis="tr('{n} szt.', {n: statek.hold})"
+          />
+          <span class="drobne">
+            <span><Ikona znak="osoba" /> {{ statek.seats }}</span>
+            <span v-for="[w, nazwa] in WODY" :key="w" :class="{nie: !floatsOn(statek, w)}"><Ikona znak="woda" /> {{ tr(nazwa) }}</span>
+            <span>{{ statek.fuel ? tr(FUELS[statek.fuel].name) : statek.sail ? tr('Wiatr') : tr('Wiosła') }}</span>
+          </span>
+          <ul v-if="materialy.length" class="materialy">
+            <li v-for="m in materialy" :key="m.co" :class="{brak: m.mam < m.n}">
+              <Ikona :znak="m.mam < m.n ? 'towary' : 'gotowe'" /> {{ m.co }} <b class="liczba">{{ m.mam }}/{{ m.n }}</b>
+            </li>
+          </ul>
+        </div>
+      </section>
+    </template>
+
+    <section v-if="wraki.length" class="sekcja wraki">
+      <Bilet
+        v-for="w in wraki"
+        :key="w.id"
+        :opis="tr('Załataj: {co}', {co: w.name})"
+        :cena="repairOf(statekType(w.type))"
+        @kup="napraw(w.id)"
+      >
+        <Obraz :klucz="`statek|${w.type}|${w.color}`" :ksztalt="() => statekShape(w.type, w.color)" :szer="84" :wys="46" widok="skos" />
+      </Bilet>
+    </section>
+
+    <ul v-if="lista.length > 1" class="lista">
+      <li v-for="s in lista" :key="s.id">
+        <button type="button" class="karta" :class="{zamkniety: s.level > poziom}" :aria-pressed="wybrane === s.id" @click="wybrane = s.id">
+          <Obraz
+            :klucz="`statek|${s.id}|${s.colors[0]}`"
+            :ksztalt="() => statekShape(s.id, s.colors[0]!)"
+            :szer="162"
+            :wys="86"
+            widok="skos"
+          />
+          <span class="nazwa">{{ tr(s.name) }}</span>
+          <span v-if="s.level > poziom" class="poziom"><Ikona znak="klodka" /> {{ tr('poz. {n}', {n: s.level}) }}</span>
+          <b v-else class="liczba" :class="{drogi: cena(s.price) > (ui.me?.money ?? 0)}">{{ kwota(cena(s.price)) }}</b>
+        </button>
+      </li>
+    </ul>
+
+    <template v-if="statek" #dol>
+      <input
+        v-if="statek.level <= poziom"
+        v-model="imie"
+        class="pole imie"
+        :maxlength="NAME_LENGTH"
+        :placeholder="tr('Imię na burcie: {nazwa}', {nazwa: tr(statek.name)})"
+        :aria-label="tr('Imię na burcie')"
+        enterkeyhint="done"
+      />
+      <Bilet
+        data-start
+        :opis="tr('Woduj')"
+        :cena="cena(statek.price)"
+        :poziom="statek.level"
+        :powod="brak ? tr('w składzie brakuje: {co}', {co: brak.co}) : undefined"
+        :czeka="czeka"
+        @kup="kup"
+      />
+    </template>
+  </Arkusz>
 </template>
+
+<style scoped>
+.okaz {
+  flex: none;
+}
+
+.woda {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: clip;
+  padding: 14px 12px 2px;
+  background: linear-gradient(#d7eef7 58%, #7cc4e0 58% 62%, #4fa6cb 62%);
+}
+
+.lakiery {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  gap: 2px;
+}
+
+/* Kółko ma 26 px, ale trafia się w 40 */
+.lakiery button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.lakiery button::before {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  corner-shape: bevel;
+  background: var(--lakier);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.45),
+    0 2px 0 rgb(9 18 38 / 0.35);
+  content: '';
+  transition: scale 0.3s var(--sprezyna);
+}
+
+.lakiery [aria-pressed='true']::before {
+  outline: 3px solid #fff;
+  scale: 1.12;
+}
+
+/* Na telefonie obrazek jest niski i czwarty kolor wypadałby za burtę */
+@media (width < 620px) {
+  .lakiery {
+    grid-auto-flow: column;
+    grid-template-rows: repeat(3, auto);
+    direction: rtl;
+  }
+}
+
+.opis {
+  display: grid;
+  gap: 2px;
+  padding: 12px 16px;
+}
+
+.opis h3 {
+  font-size: 28px;
+}
+
+.opis p {
+  margin-bottom: 6px;
+  font-size: 16px;
+}
+
+.drobne {
+  --ikona: 17px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 6px;
+  font: 700 19px/1 var(--napis);
+}
+
+.drobne span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.drobne .nie {
+  color: var(--szary);
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.materialy {
+  --ikona: 15px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+  margin-top: 8px;
+  color: var(--zielen);
+  font: 700 18px/1 var(--napis);
+}
+
+.materialy li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.materialy .brak {
+  color: var(--czerwien);
+}
+
+.wraki {
+  display: grid;
+  gap: 10px;
+}
+
+.lista {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 10px;
+  padding: 12px 0 14px;
+  border-top: 2px solid var(--papier-c);
+}
+
+.karta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 6px 8px;
+  width: 100%;
+  height: 100%;
+  padding: 7px 11px 9px;
+  border: 0;
+  border-radius: 11px;
+  corner-shape: bevel;
+  background: #fff;
+  box-shadow: 0 4px 0 var(--linia);
+  text-align: left;
+  transition:
+    translate 0.35s var(--sprezyna),
+    box-shadow 0.12s;
+}
+
+.karta .obraz {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+
+.karta:hover {
+  translate: 0 -2px;
+  box-shadow: 0 6px 0 var(--linia);
+}
+
+.karta[aria-pressed='true'] {
+  background: var(--zolty);
+  box-shadow: 0 4px 0 var(--zolty-c);
+}
+
+.karta:focus-visible {
+  outline-offset: -4px;
+}
+
+.nazwa {
+  font: 730 20px/0.98 var(--napis);
+}
+
+.karta b {
+  font: 790 20px/1 var(--napis);
+  white-space: nowrap;
+}
+
+.drogi,
+.poziom {
+  color: var(--szary);
+}
+
+[aria-pressed='true'] :is(.drogi, .poziom) {
+  color: inherit;
+}
+
+.poziom {
+  --ikona: 13px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font: 680 18px/1 var(--napis);
+  white-space: nowrap;
+}
+
+.zamkniety .obraz {
+  opacity: 0.55;
+  filter: grayscale(0.75);
+}
+
+.imie {
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+.ciasno .opis p {
+  display: none;
+}
+
+.ciasno .woda {
+  padding-top: 8px;
+}
+
+.ciasno .opis {
+  padding-block: 8px;
+}
+</style>

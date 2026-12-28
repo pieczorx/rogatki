@@ -6,9 +6,10 @@ import {driveRoute} from '../src/server/sim/trasa.ts'
 import type {Player} from '../src/server/types.ts'
 import {RUN_SPEED} from '../src/shared/balance.ts'
 import {autoType} from '../src/shared/catalog/auta.ts'
+import {type GearId, gearPace, GEARS} from '../src/shared/characters.ts'
 import {CAR_ROADS, carMask, footAt, footMask, OFF_ROAD, plazaAt, ROADS, roadType, strideAt, WALKWAYS} from '../src/shared/drogi.ts'
 import {bit, DX, DY, type Point, SIDES} from '../src/shared/geo.ts'
-import {onZebra, topAt} from '../src/shared/jazda.ts'
+import {onZebra, paceAt, topAt} from '../src/shared/jazda.ts'
 import {onLane} from '../src/shared/ozdoby.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {TestGame} from './pomoc.ts'
@@ -99,12 +100,19 @@ describe('chodnik', () => {
 
   it('rower lubi ścieżkę rowerową, a sankom wszystko jedno', () => {
     g.do(p, {t: 'droga', path: line(1, 0, 3), kind: ROWEROWA})
-    const stride = (gear: 'rower' | 'hulajnoga' | 'sanki' | null): number => strideAt(g.world, at.x, at.y, gear)
-    expect(stride('rower')).toBe(1.45)
-    expect(stride('hulajnoga')).toBe(1.45)
-    expect(stride(null)).toBe(1.1)
-    expect(stride('sanki')).toBe(1)
+    const pace = (gear: GearId, y = at.y): number => gearPace(gear, paceAt(g.world, at.x + 0.5, y + 0.5)) * strideAt(g.world, at.x, y, gear)
+    for (const id of ['rower', 'hulajnoga', 'kolarka', 'rolki'] as const) {
+      expect(pace(id), id).toBeCloseTo(GEARS[id].speed * 1.25)
+      expect(pace(id, at.y + 4), id).toBe(GEARS[id].field)
+    }
+    for (const id of ['sanki', 'motocykl', 'quad'] as const) expect(pace(id), id).toBe(GEARS[id].field)
+    expect(strideAt(g.world, at.x, at.y, null)).toBe(1.1)
     expect(strideAt(g.world, at.x, at.y + 4, null)).toBe(1)
+  })
+
+  it('żaden chodnik nie jest dla kółek gorszy od trawy', () => {
+    for (const w of WALKWAYS)
+      for (const id of Object.keys(GEARS) as GearId[]) expect(gearPace(id, {road: true, ...w}), `${w.key} ${id}`).toBe(GEARS[id].field)
   })
 
   it('dwa pasy obok siebie robią plac, a dwie ścieżki rowerowe zostają dwiema ścieżkami', () => {

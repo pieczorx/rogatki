@@ -10,7 +10,8 @@ const pamiec = reactive({grupa: 'dom' as BuildingGroup | 'sklad', polki: {} as P
 import {computed, onMounted, useTemplateRef, watch} from 'vue'
 import {BUILDING_LIST, type BuildingType} from '../../../shared/catalog/buildings.ts'
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
-import {msg, tr} from '../../../shared/i18n/tlumacz.ts'
+import {msg, say, tr} from '../../../shared/i18n/tlumacz.ts'
+import {effectText} from '../../../shared/skutki-budynkow.ts'
 import {plotLimit} from '../../../shared/ziemia.ts'
 import {lackOf} from '../../plany/budynki.ts'
 import {act, ui, useTool} from '../../state.ts'
@@ -82,7 +83,15 @@ const powod = (b: BuildingType): string | undefined => {
   return uklad.ciasno ? `${tr(GOODS[brak.goods].name)}: ${skad(brak.goods, true)}` : tr('najpierw zwieź materiały')
 }
 const warunek = (b: BuildingType): string | null =>
-  b.nearWater ? tr('Tylko nad jeziorem albo morzem.') : b.deposit ? tr('Tylko na złożu: {co}.', {co: towarMalymi(b.deposit)}) : null
+  b.onWater
+    ? tr('Na wodzie, od brzegu.')
+    : b.nearWater
+      ? b.river
+        ? tr('Tylko nad wodą.')
+        : tr('Tylko nad jeziorem albo morzem.')
+      : b.deposit
+        ? tr('Tylko na złożu: {co}.', {co: towarMalymi(b.deposit)})
+        : null
 
 const wez = (b: BuildingType): void => useTool({kind: 'budynek', type: b.id})
 function kliknij(b: BuildingType): void {
@@ -195,6 +204,7 @@ const etykieta = (b: BuildingType): string => {
             </li>
           </ul>
           <p v-if="warunek(wybrany)" class="warunek">{{ warunek(wybrany) }}</p>
+          <p v-else-if="wybrany.effect" class="skutek">{{ say(effectText(wybrany.effect)) }}</p>
           <p v-else-if="!uklad.ciasno" class="zart">{{ tr(wybrany.joke) }} {{ wybrany.real && tr(wybrany.real) }}</p>
         </div>
         <Bilet
@@ -379,7 +389,8 @@ h3 small {
   font-style: italic;
 }
 
-.warunek {
+.warunek,
+.skutek {
   color: var(--granat);
   font-weight: 600;
 }

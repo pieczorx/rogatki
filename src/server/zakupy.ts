@@ -49,7 +49,7 @@ const MAY: Partial<Record<Produkt, Ask>> = {}
 
 /** Część gry, która sprzedaje, mówi tu, co się dzieje po zapłacie. Po wygranym sporze woła się to drugi raz. */
 export const onPaid = (product: Produkt, run: Paid): void => void (DELIVER[product] = run)
-/** Co zabrać, gdy pieniądze wracają do gracza albo bank się o nie spiera */
+/** Co zabrać, gdy pieniądze wracają do gracza albo bank się o nie spiera. Po przegranym sporze woła się to drugi raz. */
 export const onBack = (product: Produkt, run: Paid): void => void (TAKE[product] = run)
 /** Powód, dla którego tej rzeczy nie da się teraz kupić */
 export const onAsk = (product: Produkt, run: Ask): void => void (MAY[product] = run)
@@ -73,15 +73,6 @@ export function findPurchase(g: Game, fits: (z: Zakup) => boolean): Zakup | unde
 /** Czy gracz ma to kupione i opłacone */
 export const owns = (g: Game, player: number, product: Produkt, ref?: string): boolean =>
   !!findPurchase(g, z => z.player === player && z.product === product && z.ref === ref && z.status === 'zaplacone')
-
-/** Zakupy idą za graczem, gdy dwie postacie łączą się w jedną */
-export function movePurchases(g: Game, from: number, to: number): void {
-  for (const z of g.world.zakupy.values()) {
-    if (z.player !== from) continue
-    z.player = to
-    save(g, z)
-  }
-}
 
 /** Pieniądze doszły. Drugi raz ta sama wiadomość nic nie robi, a drugi raz zapłacona ta sama rzecz wraca do gracza. */
 export function paid(g: Game, z: Zakup, intent: string | null): void {
@@ -107,7 +98,7 @@ const take = (g: Game, z: Zakup): void => {
 /** Pieniądze wróciły do gracza. Może przyjść przed wiadomością o zapłacie i wtedy ta druga już niczego nie wyda. */
 export function refunded(g: Game, z: Zakup, intent: string | null): void {
   if (z.status === 'zwrot') return
-  const had = z.status === 'zaplacone'
+  const had = z.status === 'zaplacone' || z.status === 'spor'
   z.status = 'zwrot'
   if (intent) z.intent = intent
   delete z.url
@@ -127,10 +118,7 @@ export function disputed(g: Game, z: Zakup, dispute: string): void {
 
 export function disputeClosed(g: Game, z: Zakup, dispute: string, won: boolean): void {
   if (!won) {
-    if (z.status === 'zwrot') return
-    if (z.status === 'zaplacone') take(g, z)
-    z.status = 'zwrot'
-    save(g, z)
+    refunded(g, z, null)
     return
   }
   z.won = dispute
@@ -195,10 +183,15 @@ export function refundFailed(g: Game, z: Zakup, reason: string): void {
 }
 
 const RETRY_MS = 5 * 60_000
+/** Najwolniejszy przelew dochodzi w dwa tygodnie; dłużej nie ma na co czekać */
+const WAIT_MS = 30 * 24 * 60 * 60_000
 
-/** Zwroty, które się nie udały, ponawiają się same, także po restarcie */
+/** Zwroty, które się nie udały, ponawiają się same, także po restarcie, a porzucone zamówienia znikają */
 export function refundWaiting(game: () => Game): void {
   setInterval(() => {
-    for (const z of game().world.zakupy.values()) if (z.status === 'do-zwrotu') void refund(game(), z)
+    const g = game()
+    for (const z of g.world.zakupy.values())
+      if (z.status === 'do-zwrotu') void refund(g, z)
+      else if (z.at < Date.now() - WAIT_MS) forgotten(g, z)
   }, RETRY_MS).unref()
 }

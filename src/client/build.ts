@@ -234,7 +234,8 @@ export class Build {
     this.#start = idea.next ?? null
     const t = this.#tool
     // Domy stawia się seriami, a na drugi cud i tak zabraknie materiałów
-    if (t?.kind === 'krowa' || (t?.kind === 'budynek' && buildingType(t.type).materials)) ui.tool = null
+    if (t?.kind === 'krowa' || (t?.kind === 'budynek' && buildingType(t.type).materials) || (t?.kind === 'ozdoba' && t.baner))
+      ui.tool = null
     else if (t?.kind === 'budynek' || t?.kind === 'ozdoba') this.#built = this.#hover
     // Most powstaje w połowie układania drogi albo toru, więc potem wraca to, co było w ręku
     if (this.#tool?.kind === 'most') useTool(this.#tool.back ?? null)

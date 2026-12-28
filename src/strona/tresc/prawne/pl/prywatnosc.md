@@ -61,6 +61,15 @@ Serwer stoi we Francji, w firmie OVHcloud, czyli w Unii Europejskiej. OVHcloud d
 
 Danych z gry nie wysyłamy poza Europejski Obszar Gospodarczy. Kto pisze do nas przez GitHuba, korzysta z usług amerykańskiej firmy, która ma własną politykę prywatności. Poza tym dane wydamy tylko temu, komu każe je wydać prawo.
 
+## Zakupy i banery {#zakupy}
+
+- **Płatność.** Obsługuje ją Stripe, osobny administrator danych. Od nas dostaje numer zakupu i postaci, nazwę rzeczy i cenę, a od ciebie dane karty lub konta i e-mail. Może je przetwarzać także w Stanach Zjednoczonych; szczegóły ma [polityka prywatności Stripe](https://stripe.com/privacy).
+- **Zakup.** Zapisujemy, która postać co kupiła, za ile, kiedy i pod jakim numerem płatności. Numeru karty nie dostajemy, a e-mail i nazwisko widzimy tylko w panelu Stripe. Trzymamy to dopóki jest postać, a do rozliczeń tak długo, jak każe prawo podatkowe, zwykle 5 lat.
+- **Grafika na baner.** Przeglądarka rysuje ją od nowa, zanim cokolwiek wyśle, więc miejsce i czas zrobienia zdjęcia nie trafiają na serwer. Po zatwierdzeniu widzą ją wszyscy. Odrzucona znika z serwera w parę godzin, a z kopii zapasowych, gdy wyprą je nowsze.
+- **Zgłoszenia i decyzje.** Do czasu decyzji pamiętamy, kto zgłosił baner, dlaczego i skrót miejsca, z którego przyszło zgłoszenie. Dzięki temu jedna osoba nie udaje trzech. Autor banera nie widzi, kto go zgłosił. Dziennik decyzji z numerem postaci i powodem zostaje, żeby dało się rozpatrzyć odwołanie.
+
+Zakup to wykonanie umowy (art. 6 ust. 1 lit. b RODO), a rozliczenia to obowiązek z ustawy (lit. c). Sprawdzanie banerów i zgłoszeń to nasz uzasadniony interes: na wspólnej drodze nie może wisieć byle co (lit. f).
+
 ## Jak długo {#dlugo}
 
 Postać czeka tak długo, jak działa gra, albo do chwili, gdy poprosisz o jej usunięcie. Nikt nie lubi wracać do pustej działki.

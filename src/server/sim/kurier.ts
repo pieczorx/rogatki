@@ -12,6 +12,7 @@ import {type Game, refuse} from '../game.ts'
 import type {Building, Delivery, Player} from '../types.ts'
 import {dispatchAuto} from './auta.ts'
 import {stepMarket} from './rynek.ts'
+import {effectOf} from './skutki.ts'
 
 /** Na tyle przed czasem furgonetka wyjeżdża zza rogu, żeby było widać, że naprawdę ktoś przyjechał */
 const VAN_MS = 14_000
@@ -64,7 +65,9 @@ export function order(g: Game, p: Player, shop: number, id: string, count: numbe
   const far = distance(b.x, b.y, home.x, home.y)
   const {base, cut} = priceIn(b, p, item, skyPrice(g, b, item))
   g.charge(p, (base + cut) * count + deliveryFee(far))
-  const ms = deliveryMs(far, skutek('kurier', g.world.biome(home.x, home.y), g.time))
+  // Pogoda zatrzymuje kuriera w drodze, a poczta główna w okolicy go pogania
+  const ms =
+    deliveryMs(far, skutek('kurier', g.world.biome(home.x, home.y), g.time)) * (1 - effectOf(g, 'kurier', home.x + 0.5, home.y + 0.5))
   const d: Delivery = {
     id: g.world.newId(),
     player: p.id,
@@ -102,7 +105,7 @@ export function pickUp(g: Game, p: Player, id: number): void {
   const d = g.world.deliveries.get(id)
   if (!d || d.player !== p.id) return refuse('Nie ma takiej paczki')
   if (d.state !== 'czeka') refuse('Kurier jeszcze jedzie')
-  if (p.riding !== null || p.auto !== null) refuse('Najpierw wysiądź')
+  if (p.riding !== null || p.auto !== null || p.statek !== null) refuse('Najpierw wysiądź')
   if (distance(p.x, p.y, d.x, d.y) > REACH + 0.8) refuse('Paczka leży pod drzwiami, trzeba podejść')
   const item = ITEMS.get(d.item)
   if (!item || (!item.once && owns(p, item))) {

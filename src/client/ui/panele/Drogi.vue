@@ -26,7 +26,7 @@ const razniej = (r: RoadType): {znak: string; ile: number; opis: string}[] => {
   const kola = Math.round(((kolka ?? krok) - 1) * 100)
   return [
     {znak: 'osoba', ile: buty, opis: tr('Pieszo o {n}% szybciej', {n: buty})},
-    ...(kolka ? [{znak: 'rower', ile: kola, opis: tr('Rowerem i hulajnogą o {n}% szybciej', {n: kola})}] : [])
+    ...(kolka ? [{znak: 'rower', ile: kola, opis: tr('Na kółkach o {n}% szybciej niż po asfalcie', {n: kola})}] : [])
   ]
 }
 const poziom = computed(() => ui.me?.level ?? 1)

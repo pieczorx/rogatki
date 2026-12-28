@@ -8,6 +8,7 @@ import type {OzdobaInfo} from '../../../shared/protocol.ts'
 import {vulgar} from '../../../shared/slownictwo.ts'
 import {EFEKTY, type EfektId, SCENY, type ScenaId} from '../../../shared/swiatlo.ts'
 import {act, openPanel, ui, useTool} from '../../state.ts'
+import {uslugi} from '../../uslugi.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import {drobiazgi} from '../drobiazgi.ts'
@@ -101,6 +102,10 @@ const teczaZ = (kolory: readonly string[]): string =>
 function jeszczeJedna(): void {
   const x = o.value
   if (!x) return
+  if (typ.value?.image) {
+    openPanel({kind: 'baner', id: 0, type: x.type})
+    return
+  }
   useTool({
     kind: 'ozdoba',
     type: x.type,
@@ -200,11 +205,11 @@ function jeszczeJedna(): void {
 
     <template #dol>
       <div class="rzad koniec">
-        <button v-if="moja" type="button" class="guzik" @click="jeszczeJedna">
+        <button v-if="moja && (!typ.image || uslugi.banery)" type="button" class="guzik" @click="jeszczeJedna">
           <Ikona znak="kopiuj" /> {{ tr('Jeszcze jedna taka') }}
         </button>
         <button type="button" class="guzik grozny" @click="act({t: 'zabierz-ozdobe', id: o.id})">
-          <Ikona znak="kosz" /> {{ tr('Zabierz') }} <span v-if="moja" class="liczba">+{{ kwota(typ.price * REFUND) }}</span>
+          <Ikona znak="kosz" /> {{ tr('Zabierz') }} <span v-if="moja && typ.price" class="liczba">+{{ kwota(typ.price * REFUND) }}</span>
         </button>
       </div>
     </template>

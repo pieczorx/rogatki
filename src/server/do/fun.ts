@@ -1,16 +1,4 @@
-import {
-  GEAR_PRICE,
-  GIFT_REACH,
-  GIFTS,
-  GIFTS_A_DAY,
-  HIT_RADIUS,
-  IMMUNE_MS,
-  SHOP_RANGE,
-  SLOW_MS,
-  THROW_MS,
-  THROW_RANGE,
-  TRACTOR_REACH
-} from '../../shared/balance.ts'
+import {GIFT_REACH, GIFTS, GIFTS_A_DAY, HIT_RADIUS, IMMUNE_MS, SLOW_MS, THROW_MS, THROW_RANGE, TRACTOR_REACH} from '../../shared/balance.ts'
 import {traitOf} from '../../shared/catalog/rzeczy.ts'
 import {type GearId, GEARS, type GestureId, GESTURES} from '../../shared/characters.ts'
 import {DAY_MS, yearAt} from '../../shared/climate.ts'
@@ -23,6 +11,7 @@ import {isWater} from '../../shared/worldgen.ts'
 import {type Game, refuse, type Session} from '../game.ts'
 import {startle} from '../sim/crossings.ts'
 import {calm} from '../sim/events.ts'
+import * as misje from '../sim/misje.ts'
 import type {Player} from '../types.ts'
 import {advanceOrders} from './orders.ts'
 import {raceOf} from './race.ts'
@@ -54,6 +43,7 @@ export function collect(g: Game, p: Player, x: number, y: number): FindId {
   g.bump(p, 'znaleziska')
   if (group === 'grzyby' || group === 'zguby') g.bump(p, group)
   advanceOrders(g, p, o => o.kind === 'zbior' && o.group === group)
+  misje.znalezisko(g, p, group)
   return find
 }
 
@@ -65,6 +55,7 @@ export function gesture(g: Game, p: Player, id: GestureId): void {
   g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'gest', player: p.id, gesture: id})
   // Machanie do pustego pola liczy się tylko raz, na naukę
   if (!p.stats.gesty || nearest(g, p, p.x, p.y, 12)) g.bump(p, 'gesty')
+  misje.gest(g, p, id)
 }
 
 function nearest(g: Game, me: Player, x: number, y: number, reach: number): Session | null {
@@ -114,6 +105,7 @@ export function throwAt(g: Game, p: Player, x: number, y: number): void {
   if (!hit) {
     startle(g, p, tx, ty)
     calm(g, p, tx, ty, 2, 1)
+    misje.rzut(g, p, tx, ty)
   }
   g.out.chunk(chunkAt(p.x, p.y), 'efekt', {t: 'rzut', player: p.id, what, x: p.x, y: p.y, tx, ty, hit: hit?.id ?? null})
 }
@@ -157,28 +149,20 @@ export function give(g: Game, p: Player, to: number, money: number | undefined, 
 
 // --- Pojazdy osobiste ---
 
-export function buyGear(g: Game, p: Player, id: GearId): void {
-  if (!Object.hasOwn(GEARS, id)) refuse('Nie ma takiego pojazdu')
-  if (p.gears.includes(id)) refuse('To już masz')
-  const near = [...g.world.stationGrid.near(p.x, p.y, SHOP_RANGE)].some(s => {
-    const {x, y} = g.world.stations.get(s)!
-    return distance(p.x, p.y, x + 0.5, y + 0.5) <= SHOP_RANGE
-  })
-  if (!near) refuse('Kupuje się przy stacji')
-  g.charge(p, GEAR_PRICE[id])
-  addGear(g, p, id)
-  g.experience(p, 6)
-  if (p.riding === null && fits(g, p, id)) mount(g, p, id)
-}
-
 export function addGear(g: Game, p: Player, id: GearId): void {
   p.gears.push(id)
   g.tell(p, {gears: p.gears})
   g.bump(p, 'osobiste')
 }
 
-const fits = (g: Game, p: Player, id: GearId): boolean => {
-  if (id !== 'sanki') return true
+/** Nowy pojazd rusza od razu, jeśli ma po czym */
+export function tryMount(g: Game, p: Player, id: GearId): void {
+  if (p.riding === null && fits(g, p, id) && !g.canSwim(p.x, p.y) && !raceOf(g, p)) mount(g, p, id)
+}
+
+/** Sanki i skuter śnieżny jadą tylko po śniegu i lodzie */
+export const fits = (g: Game, p: Player, id: GearId): boolean => {
+  if (!GEARS[id].snow) return true
   const [x, y] = [Math.floor(p.x), Math.floor(p.y)]
   return (isWater(g.world.kind(x, y)) ? frozenIn : snowyIn)(g.world.biome(x, y), g.time)
 }
@@ -187,7 +171,7 @@ export function mount(g: Game, p: Player, id: GearId | null): void {
   if (id !== null) {
     if (!p.gears.includes(id)) refuse('Tego jeszcze nie masz')
     onFoot(p, 'Najpierw wysiądź z pociągu')
-    if (!fits(g, p, id)) refuse('Sanki bez śniegu to ławka')
+    if (!fits(g, p, id)) refuse('Bez śniegu to tylko ławka')
     if (g.canSwim(p.x, p.y)) refuse('W wodzie działa tylko pieseczek')
     if (raceOf(g, p) && id !== 'hulajnoga') refuse('Regulamin: nogi albo hulajnoga')
   }
@@ -198,12 +182,12 @@ export function mount(g: Game, p: Player, id: GearId | null): void {
   g.world.touch('gracz', p)
 }
 
-/** Co sekundę: śnieg się skończył, więc sanki stają */
+/** Co sekundę: śnieg się skończył, więc sanki i skuter stają */
 export function stepGears(g: Game): void {
   for (const {player: p} of g.sessions.values()) {
-    if (p.gear !== 'sanki' || p.riding !== null || fits(g, p, 'sanki')) continue
+    if (p.gear === null || p.riding !== null || fits(g, p, p.gear)) continue
     mount(g, p, null)
-    g.toast(p, 'Koniec śniegu, koniec sanek')
+    g.toast(p, 'Koniec śniegu, koniec jazdy')
   }
 }
 

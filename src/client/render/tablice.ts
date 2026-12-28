@@ -147,7 +147,8 @@ async function load(texture: CanvasTexture, ctx: CanvasRenderingContext2D, image
   const {width: w, height: h} = ctx.canvas
   try {
     const picture = new Image()
-    picture.src = `/banery/${encodeURIComponent(image)}`
+    // Własną grafikę, która dopiero czeka na akceptację, client/banery.ts podaje jako adres blob:
+    picture.src = image.startsWith('blob:') ? image : `/banery/${encodeURIComponent(image)}`
     await picture.decode()
     const k = Math.max(w / picture.naturalWidth, h / picture.naturalHeight)
     const [dw, dh] = [picture.naturalWidth * k, picture.naturalHeight * k]

@@ -128,7 +128,7 @@ const wskazniki = computed((): {id: NazwaBryly; nazwa: string; ile: string; slow
     :zmiana="moje ? NAME_LIMIT.miasto : undefined"
     :nazywane="{co: {co: 'miasto', population: ludnosc}, dzieje: info}"
     :pisz="pisz"
-    @nazwij="(name, price) => act({t: 'nazwij-miasto', town: id, name, price})"
+    @nazwij="(name, price, odmowa) => act({t: 'nazwij-miasto', town: id, name, price}, odmowa)"
   >
     <template #gora>
       <Scena :klucz="`miasto:${id}:${rangaMiasta(ludnosc)}`" :ksztalt="kadr => panorama(ludnosc, id, kadr)" :wys="186">

@@ -1,4 +1,4 @@
-import type {GearId} from './characters.ts'
+import {type GearId, GEARS} from './characters.ts'
 import {bit, type Dir, dirTo, DX, DY, hasDir, isDiagonal, opposite, type Point, SIDES, tileKey, turn} from './geo.ts'
 import {isWater, type Terrain} from './worldgen.ts'
 import {plotAt} from './ziemia.ts'
@@ -22,7 +22,7 @@ export interface RoadType {
   foot?: boolean
   /** Ile razy szybciej się tu idzie */
   krok?: number
-  /** Ile razy szybciej jedzie tu rower i hulajnoga; bez tego tyle co `krok` */
+  /** Ile razy szybciej niż po asfalcie jedzie tu rower i hulajnoga; bez tego tyle co po trawie razy `krok` */
   kolka?: number
   joke: string
 }
@@ -152,7 +152,7 @@ export const ROADS: readonly RoadType[] = [
     grip: 0.17,
     foot: true,
     krok: 1.1,
-    kolka: 1.45,
+    kolka: 1.25,
     joke: 'Kończy się nagle, jak każda.'
   },
   {
@@ -217,11 +217,28 @@ export function footMask(view: Paths, x: number, y: number): number {
 export const plazaAt = (view: Paths, x: number, y: number, d: Dir): boolean =>
   merges(view, x, y, d) && merges(view, x, y, turn(d, 1)) && merges(view, x, y, turn(d, -1))
 
-/** Ile razy szybciej się tędy idzie albo jedzie na dwóch kółkach. Sankom i traktorkowi wszystko jedno. */
+/** Pojazdy, które wolno wziąć na chodnik i które coś z niego mają. Motorom, sankom i traktorkowi wszystko jedno. */
+const LEKKIE: ReadonlySet<GearId> = new Set([
+  'rolki',
+  'deskorolka',
+  'hulajnoga',
+  'monocykl',
+  'rower',
+  'miejski',
+  'tandem',
+  'riksza',
+  'hulajnoga-pro',
+  'segway',
+  'kolarka'
+])
+
+/** Ile razy szybciej się tędy idzie albo jedzie na małych kółkach. Mnoży `gearPace`, który chodnik liczy jak pole. */
 export function strideAt(view: Paths, x: number, y: number, gear: GearId | null | undefined): number {
   if (!view.road(x, y)) return 1
-  const {krok = 1, kolka = krok} = roadType(view.surface(x, y))
-  return !gear ? krok : gear === 'rower' || gear === 'hulajnoga' ? kolka : 1
+  const {krok = 1, kolka} = roadType(view.surface(x, y))
+  if (!gear) return krok
+  if (!LEKKIE.has(gear)) return 1
+  return kolka ? (kolka * GEARS[gear].speed) / GEARS[gear].field : krok
 }
 
 /** Czyja jest ziemia pod drogą, a na wodzie: czyj jest most. 0 = gminy. */

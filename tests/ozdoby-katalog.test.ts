@@ -18,7 +18,9 @@ describe('katalog drobiazgów', () => {
 
   it('każda rzecz ma sensowne liczby', () => {
     for (const o of OZDOBA_LIST) {
-      expect(o.price, o.id).toBeGreaterThan(0)
+      // Baner jest zapłacony w kasie, więc w grze nie kosztuje już nic
+      if (o.image) expect(o.price, o.id).toBe(0)
+      else expect(o.price, o.id).toBeGreaterThan(0)
       if (o.light) {
         expect(o.light.color, o.id).toMatch(/^#[0-9a-f]{6}$/)
         // Dalej niż siedem pól światło zalewałoby pół miasta za cenę jednej latarni
@@ -28,7 +30,7 @@ describe('katalog drobiazgów', () => {
       if (o.color) expect(o.color, o.id).toMatch(/^#[0-9a-f]{6}$/)
       if (o.mount) expect(o.solid, o.id).toBeUndefined()
       // Przez resztę się przechodzi, więc musi być niska jak trawa
-      else if (!o.solid) expect(ozdobaModel(o.id).tall, o.id).toBeLessThan(0.2)
+      else if (!o.solid && !o.image) expect(ozdobaModel(o.id).tall, o.id).toBeLessThan(0.2)
     }
   })
 
@@ -51,7 +53,8 @@ describe('katalog drobiazgów', () => {
         expect(low, `${o.id}: wpada pod ziemię`).toBeGreaterThan(-0.12)
       }
       if (!o.image) expect(wide, `${o.id}: szerokość`).toBeLessThanOrEqual(0.56)
-      if (o.light) expect(bulbs.length, `${o.id}: żarówka`).toBeGreaterThan(0)
+      // Podświetlany baner świeci całą grafiką
+      if (o.light && !o.image) expect(bulbs.length, `${o.id}: żarówka`).toBeGreaterThan(0)
       if (o.text) expect(screens.length, `${o.id}: miejsce na napis`).toBeGreaterThan(0)
       expect(obrazOzdoby(o.id).vertices, o.id).toBeGreaterThanOrEqual(shape.vertices)
     }

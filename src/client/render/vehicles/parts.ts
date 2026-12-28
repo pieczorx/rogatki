@@ -929,6 +929,32 @@ export function ladder(s: Bryla, x: number, y0: number, y1: number, z0: number, 
   )
 }
 
+/** Oparcie fotela za szybą, na obu burtach */
+export function chair(s: Shape, o: {x: number; y: number; z: number; w: number; h: number}, color: string): void {
+  const cloth = shade(color, luminance(color) > 0.6 ? 0.62 : 0.8)
+  const low = o.y - o.h / 2
+  const [a, b] = [o.w / 2, o.w * 0.36]
+  both(side => {
+    const f = frame([o.x, low, side * o.z], [0, 0, side])
+    const h = o.h * 0.5
+    flat(
+      s,
+      f,
+      [
+        [-a, 0.002],
+        [a, 0.002],
+        [a, h * 0.8],
+        [b, h],
+        [-b, h],
+        [-a, h * 0.8]
+      ],
+      cloth,
+      0.0075
+    )
+    pane(s, f, 0, h * 0.86, o.w * 0.6, h * 0.24, '#e9e2d0', 0.009)
+  })
+}
+
 /** Futro, pyszczek i kształt uszu: lis, miś, kot, królik, pies, mysz */
 const FOLK = [
   {fur: '#d0702f', muzzle: '#f7e6cf', ear: 'szpic'},

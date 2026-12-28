@@ -142,7 +142,7 @@ export const ULICA: readonly OzdobaType[] = [
   },
   {
     id: 'slup-ogloszen',
-    name: 'Słup ogłoszeniowy',
+    name: 'Słup z plakatami',
     group,
     price: 60,
     level: 2,

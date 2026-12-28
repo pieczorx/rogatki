@@ -51,8 +51,11 @@ onBeforeUnmount(() => clearInterval(zegar))
 
 .ciasno .gdzie {
   min-width: 0;
-  padding: 4px 8px 5px;
-  font-size: 17px;
+  padding: 3px 9px 4px;
+  border: 2px solid #fff4d9;
+  background: var(--granat);
+  box-shadow: 0 3px 0 var(--granat-c);
+  font-size: 16px;
 }
 
 /* Tabliczka jest niska, więc na dotyk łapie też trochę wokół siebie */

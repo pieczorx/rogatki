@@ -86,7 +86,7 @@ export default {
   'Dla butów': 'For feet',
   'Przez ulicę: same malują się pasy': 'Across a street: the zebra paints itself',
   'Pieszo o {n}% szybciej': '{n}% faster on foot',
-  'Rowerem i hulajnogą o {n}% szybciej': '{n}% faster by bike or scooter',
+  'Na kółkach o {n}% szybciej niż po asfalcie': '{n}% faster on small wheels than on tarmac',
   'Chodniki, bruk i deptaki': 'Pavements, cobbles and promenades',
 
   // --- Efekty i sceny ---
@@ -329,7 +329,7 @@ export default {
   'Telefonu nie ma od lat. Kolejka jest.': 'No phone in it for years. There is still a queue.',
   'Automat na żetony': 'Token payphone',
   'Połknął żeton w 1994 roku i nadal przeżuwa.': 'Swallowed a token in 1994 and is still chewing.',
-  'Słup ogłoszeniowy': 'Advertising column',
+  'Słup z plakatami': 'Poster column',
   'Warstwa po warstwie: historia miasta i szkoły tańca.': 'Layer upon layer: the history of the town and its dance school.',
   'Prywatna wiata': 'Private bus shelter',
   'Autobus tu nie staje, ale czekać można.': 'No bus stops here, but you are welcome to wait.',

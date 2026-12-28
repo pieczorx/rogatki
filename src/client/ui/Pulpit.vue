@@ -3,13 +3,17 @@ import {computed, onBeforeUnmount, onMounted, shallowRef} from 'vue'
 import {consistOf} from '../../shared/consist.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {lookAhead} from '../ahead.ts'
+import {aboard, cargoOf} from '../../shared/zapelnienie.ts'
 import {act, actions, openPanel, ui} from '../state.ts'
 import {world} from '../world.ts'
+import {getOff} from '../wysiadka.ts'
 import Ikona from './Ikona.vue'
-import {stacjaPociagu} from './pamiec.ts'
+import Klawisz from './Klawisz.vue'
+import {dokad, stacjaPociagu} from './pamiec.ts'
 import Podpowiedzi from './Podpowiedzi.vue'
-import {liczba, naKmh} from './slowa.ts'
+import {kwota, liczba, naKmh} from './slowa.ts'
 import {uklad} from './uklad.ts'
+import Zapelnienie from './Zapelnienie.vue'
 
 /**
  * Pulpit maszynisty: lewa ręka wybiera kierunek na rozjeździe, prawa trzyma nastawnik, a nad nimi przesuwa się trasa.
@@ -21,7 +25,17 @@ const sklad = computed(() => (pociag.value ? consistOf(pociag.value.cars, pociag
 const vmax = computed(() => naKmh(sklad.value?.speed ?? 7))
 const kmh = computed(() => Math.round(drive.value.speed * vmax.value))
 const stoi = computed(() => drive.value.speed < 0.02)
-const ludzi = computed(() => (pociag.value?.passengers ?? []).reduce((s, g) => s + g[1], 0))
+const ludzi = computed(() => aboard(pociag.value?.passengers ?? []))
+const towar = computed(() => cargoOf(pociag.value?.cars ?? []))
+/** Skład mieszany pokazuje towar tylko wtedy, gdy nikt nie jedzie; tak samo robi tabliczka nad pociągiem */
+const towarowy = computed(() => towar.value.room > 0 && !ludzi.value)
+const razem = computed(() => (pociag.value?.due ?? []).reduce((s, d) => s + d[1], 0))
+const dokadJada = computed(() =>
+  (pociag.value?.passengers ?? [])
+    .toSorted((a, b) => b[1] - a[1])
+    .slice(0, uklad.ciasno ? 2 : 3)
+    .map(([to, n]) => ({to, n, nazwa: dokad(to)?.name ?? tr('Daleka stacja')}))
+)
 
 const KIERUNKI = [
   {v: -1, znak: 'lewo', nazwa: tr('W lewo')},
@@ -165,17 +179,16 @@ const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
         </button>
       </div>
 
-      <div class="reszta">
-        <button
-          v-if="sklad?.seats"
-          type="button"
-          class="podrozni"
-          :title="tr('Pasażerowie: {n} z {miejsc}', {n: ludzi, miejsc: pociag?.seats ?? 0})"
-          :aria-label="tr('Pasażerowie: {n} z {miejsc}', {n: ludzi, miejsc: pociag?.seats ?? 0})"
-          @click="openPanel({kind: 'pociag', id: drive.train})"
-        >
-          <Ikona znak="ludzie" /> <b class="liczba">{{ ludzi }}</b>
+      <div v-if="pociag && (sklad?.seats || towar.room)" class="wioza">
+        <button type="button" :title="tr('Skład i pasażerowie')" @click="openPanel({kind: 'pociag', id: drive.train})">
+          <Zapelnienie v-if="towarowy" :ile="towar.amount" :miejsc="towar.room" towar slowo />
+          <Zapelnienie v-else :ile="ludzi" :miejsc="pociag.seats" slowo />
         </button>
+        <span v-for="d in dokadJada" :key="d.to" class="cel"><i>{{ d.nazwa }}</i> <b class="liczba">{{ d.n }}</b></span>
+        <span v-if="razem" class="zaplata liczba">{{ tr('ok. {cena}', {cena: kwota(razem)}) }}</span>
+      </div>
+
+      <div class="reszta">
         <button type="button" class="trab" :title="tr('Trąb (Spacja)')" :aria-label="tr('Trąb')" @click="actions.honk()">
           <Ikona znak="trabka" />
         </button>
@@ -188,8 +201,8 @@ const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
         >
           <Ikona znak="zawroc" />
         </button>
-        <button type="button" :title="tr('Wysiądź')" :aria-label="tr('Wysiądź')" @click="act({t: 'wysiadz'})">
-          <Ikona znak="wysiadz" />
+        <button type="button" class="wysiadka" :title="tr('Wysiądź (X)')" :aria-label="tr('Wysiądź')" @click="getOff()">
+          <Ikona znak="wysiadz" /> <span class="napis">{{ tr('Wysiądź') }}</span> <Klawisz k="X" pad="△" />
         </button>
       </div>
     </div>
@@ -217,6 +230,7 @@ const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
   display: grid;
   grid-template-areas:
     'predkosc trasa trasa trasa'
+    'predkosc wioza wioza wioza'
     'predkosc rozjazd nastawnik reszta';
   align-items: center;
   gap: 7px 13px;
@@ -347,6 +361,56 @@ const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
   box-shadow: 0 2px 0 var(--zolty-c);
 }
 
+/* --- Kto jedzie, dokąd i za ile --- */
+
+.wioza {
+  display: flex;
+  grid-area: wioza;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  overflow: hidden;
+  color: #dbe5f6;
+  font: 680 19px/1.1 var(--napis);
+  white-space: nowrap;
+}
+
+.blat .wioza button {
+  flex: none;
+  height: auto;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  font: inherit;
+  translate: none;
+}
+
+.cel {
+  display: flex;
+  gap: 5px;
+  min-width: 0;
+}
+
+/* Skraca się nazwa, a liczba zostaje cała */
+.cel i {
+  overflow: hidden;
+  font-style: normal;
+  text-overflow: ellipsis;
+}
+
+.cel b {
+  color: #fff;
+  font-weight: 800;
+}
+
+.zaplata {
+  flex: none;
+  margin-left: auto;
+  color: var(--zolty);
+  font-weight: 780;
+}
+
 /* --- Klawisze --- */
 
 .rozjazd,
@@ -467,8 +531,8 @@ const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
   opacity: 0.45;
 }
 
-.podrozni b {
-  font-size: 22px;
+.wysiadka .napis {
+  display: none;
 }
 
 /* --- Zegar --- */
@@ -516,12 +580,17 @@ const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
 /* --- Kabina: zegary i manetki są w świecie --- */
 
 .kabina .blat {
-  grid-template-areas: 'trasa rozjazd';
-  padding: 6px 20px;
+  grid-template-areas: 'wioza trasa rozjazd reszta';
+  padding: 6px 14px;
 }
 
-.interfejs:not(.ciasno) .kabina .blat:has(.pusta) {
-  visibility: hidden;
+.interfejs:not(.ciasno) .kabina .pusta {
+  display: none;
+}
+
+/* W kabinie wisi licznik, a nie cała lista: resztę widać za szybą */
+.kabina .wioza > span {
+  display: none;
 }
 
 .kabina .blat::before {
@@ -536,7 +605,7 @@ const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
 
 .kabina .predkosc,
 .kabina .nastawnik,
-.kabina .reszta,
+.kabina .reszta > :not(.wysiadka),
 .kabina .rozjazd:not(.teraz) {
   display: none;
 }
@@ -555,9 +624,10 @@ const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
 .ciasno .blat {
   grid-template-areas:
     'predkosc reszta'
+    'wioza wioza'
     'trasa trasa'
     'rozjazd nastawnik';
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 8px 6px;
   padding: 0;
 }
@@ -619,8 +689,32 @@ const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
   background: var(--szklo);
 }
 
-.ciasno .podrozni {
+.ciasno .reszta {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* Na telefonie nie ma klawisza X, więc przycisk jest duży i podpisany */
+.ciasno .reszta .wysiadka {
+  order: -1;
   width: auto;
+  height: 54px;
+  padding: 0 18px;
+  background: #35588f;
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.3),
+    0 4px 0 #162a50;
+}
+
+.ciasno .wysiadka .napis {
+  display: inline;
+}
+
+.ciasno .wioza {
+  padding: 4px 10px 4px 4px;
+  border-radius: 10px;
+  corner-shape: bevel;
+  background: var(--szklo);
 }
 
 .ciasno .rozjazd button {
@@ -645,7 +739,7 @@ const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
 
 .lezy .blat {
   grid-template-areas:
-    'predkosc . reszta'
+    'predkosc wioza reszta'
     'rozjazd trasa nastawnik';
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: end;
@@ -665,9 +759,14 @@ const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
   justify-content: center;
 }
 
+.lezy .pulpit:has(.wioza) .teraz-mozna {
+  bottom: 120px;
+}
+
 /* Na dotyku nie ma klawiszy, więc manetki zostają także w kabinie, ale prześwitują */
 .ciasno .kabina .blat {
   grid-template-areas:
+    'wioza reszta'
     'trasa trasa'
     'rozjazd nastawnik';
 }
@@ -685,6 +784,8 @@ const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
 }
 
 .lezy .kabina .blat {
-  grid-template-areas: 'rozjazd trasa nastawnik';
+  grid-template-areas:
+    'wioza . reszta'
+    'rozjazd trasa nastawnik';
 }
 </style>

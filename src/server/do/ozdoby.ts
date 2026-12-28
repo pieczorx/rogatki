@@ -8,6 +8,7 @@ import {vulgar} from '../../shared/slownictwo.ts'
 import {cleanColor, isEfekt, isScena, SCENY} from '../../shared/swiatlo.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {plotAt} from '../../shared/ziemia.ts'
+import {hang, toHang} from '../banery.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Ozdoba, Player} from '../types.ts'
 import {type Doer, int, needLevel, text} from './wejscie.ts'
@@ -103,7 +104,8 @@ export function placeOzdoba(g: Game, p: Player, a: Zmiana & {type: string; x: nu
   o.id = w.newId()
   w.addOzdoba(o)
   show(g, [o])
-  g.experience(p, 1 + type.price / 200)
+  // Baner jest już zapłacony, więc stawia się go za darmo; bez tego jeden baner uczyłby w kółko
+  if (type.price) g.experience(p, 1 + type.price / 200)
   return o
 }
 
@@ -183,7 +185,7 @@ export function giveOzdoby(g: Game, plots: readonly number[], to: number): void 
   for (const key of new Set(plots.map(w.chunkOfPlot))) {
     for (const id of w.ozdobaGrid.in(key)) {
       const o = w.ozdoby.get(id)!
-      if (o.owner === to || o.image || !sold.has(plotAt(Math.floor(o.x), Math.floor(o.y)))) continue
+      if (o.owner === to || ozdobaType(o.type).image || !sold.has(plotAt(Math.floor(o.x), Math.floor(o.y)))) continue
       w.giveOzdoba(o, to)
       changed.push(o)
     }
@@ -193,8 +195,14 @@ export function giveOzdoby(g: Game, plots: readonly number[], to: number): void 
 
 export const doOzdoby: Doer = (g, p, a) => {
   switch (a.t) {
-    case 'postaw':
-      return {ok: true, id: placeOzdoba(g, p, {...a, type: text(a.type), x: eighth(a.x), y: eighth(a.y), turn: int(a.turn)}).id}
+    case 'postaw': {
+      const what = {...a, type: text(a.type), x: eighth(a.x), y: eighth(a.y), turn: int(a.turn)}
+      const baner = OZDOBY.get(what.type)?.image ? toHang(g, p, a.baner, what.type) : null
+      if (typeof baner === 'string') return refuse(baner)
+      const o = placeOzdoba(g, p, what)
+      if (baner) hang(g, baner, o)
+      return {ok: true, id: o.id}
+    }
     case 'zmien-ozdobe':
       changeOzdoba(g, own(g, p, int(a.id)), {color: a.color, text: a.text, effect: a.effect, off: a.off})
       return {ok: true}

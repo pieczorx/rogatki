@@ -19,7 +19,7 @@ import {Stage} from '../src/client/render/stage.ts'
 import {drawBed, drawRails, drawSleepers} from '../src/client/render/tracks.ts'
 import {vehicleWhole} from '../src/client/render/vehicles/index.ts'
 import {vehicle} from '../src/shared/catalog/vehicles.ts'
-import {DEFAULT_LOOK, type GestureId, type Look} from '../src/shared/characters.ts'
+import {type AnimalLook, DEFAULT_LOOK, type GestureId} from '../src/shared/characters.ts'
 import {weatherOf, yearFrom} from '../src/shared/climate.ts'
 import {hash, noise2} from '../src/shared/random.ts'
 import {Matrix4} from 'three'
@@ -201,7 +201,7 @@ function clouds(): void {
 }
 
 const actors: {actor: Actor; doing: Doing; gesture?: GestureId}[] = []
-const person = (look: Partial<Look>, x: number, z: number, yaw: number, more: Partial<Doing> & {gesture?: GestureId; seed?: number} = {}): void => {
+const person = (look: Partial<AnimalLook>, x: number, z: number, yaw: number, more: Partial<Doing> & {gesture?: GestureId; seed?: number} = {}): void => {
   const {gesture, seed = actors.length + 3, ...doing} = more
   const actor = new Actor({...DEFAULT_LOOK, hat: 'brak', outfit: 'brak', ...look}, seed)
   actor.yaw = yaw

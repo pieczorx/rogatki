@@ -9,10 +9,13 @@ const pamiec = reactive({polka: 'latarnie' as OzdobaGroup | 'moje' | 'szukaj', s
 <script setup lang="ts">
 import {computed, nextTick, onMounted, ref, useTemplateRef, watch} from 'vue'
 import {colorOf, OZDOBA_LIST, OZDOBY, type OzdobaType} from '../../../shared/catalog/ozdoby.ts'
-import {msg, tr} from '../../../shared/i18n/tlumacz.ts'
+import {CENY, kwotaTekstem} from '../../../shared/ceny.ts'
+import {locale, msg, tr} from '../../../shared/i18n/tlumacz.ts'
 import {vulgar} from '../../../shared/slownictwo.ts'
+import {mojaWaluta} from '../../kasa.ts'
 import {obrazOzdoby} from '../../render/models/ozdoby/index.ts'
 import {openPanel, ui, useTool} from '../../state.ts'
+import {uslugi} from '../../uslugi.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
 import {drobiazgi, GRUPY, pasuje, przelaczUlubione, zapamietaj} from '../drobiazgi.ts'
@@ -27,8 +30,12 @@ const dotyk = matchMedia('(pointer: coarse)').matches
 const poziom = computed(() => ui.me?.level ?? 1)
 const kasa = computed(() => ui.me?.money ?? 0)
 const wolno = (o: OzdobaType): boolean => (o.level ?? 1) <= poziom.value && o.price <= kasa.value
+/** Nośniki na własną grafikę kupuje się w kasie, więc mają inną cenę i najpierw pytają o grafikę */
+const naPolce = (o: OzdobaType): boolean => !o.image || uslugi.banery
+const cenaBanera = kwotaTekstem(CENY.baner[mojaWaluta()], mojaWaluta(), locale())
+const cena = (o: OzdobaType): string => (o.image ? cenaBanera : kwota(o.price))
 
-const poKolei = OZDOBA_LIST.toSorted((a, b) => (a.level ?? 1) - (b.level ?? 1) || a.price - b.price)
+const poKolei = OZDOBA_LIST.toSorted((a, b) => +!!a.image - +!!b.image || (a.level ?? 1) - (b.level ?? 1) || a.price - b.price)
 const moje = computed(() => {
   const ids = [...drobiazgi.ulubione, ...drobiazgi.ostatnie.filter(id => !drobiazgi.ulubione.includes(id))]
   return ids.map(id => OZDOBY.get(id)).filter(o => o !== undefined)
@@ -42,7 +49,12 @@ const znalezione = computed(() => {
     .map(x => x.o)
 })
 const lista = computed((): readonly OzdobaType[] =>
-  pamiec.polka === 'moje' ? moje.value : pamiec.polka === 'szukaj' ? znalezione.value : poKolei.filter(o => o.group === pamiec.polka)
+  (pamiec.polka === 'moje'
+    ? moje.value
+    : pamiec.polka === 'szukaj'
+      ? znalezione.value
+      : poKolei.filter(o => o.group === pamiec.polka)
+  ).filter(naPolce)
 )
 const wybrany = computed(() => lista.value.find(o => o.id === pamiec.id) ?? lista.value.find(wolno) ?? lista.value[0])
 
@@ -67,6 +79,10 @@ async function szukaj(): Promise<void> {
 }
 
 function wez(o: OzdobaType): void {
+  if (o.image) {
+    openPanel({kind: 'baner', id: 0, type: o.id})
+    return
+  }
   if (o.text && vulgar(napis.value)) return
   const kolor = o.tint ? kolorZ(o) : undefined
   zapamietaj(o.id)
@@ -79,7 +95,7 @@ function kliknij(o: OzdobaType): void {
 }
 
 const etykieta = (o: OzdobaType): string => {
-  const co = {nazwa: msg(o.name), cena: kwota(o.price)}
+  const co = {nazwa: msg(o.name), cena: cena(o)}
   return (o.level ?? 1) > poziom.value ? tr('{nazwa}, {cena}, od poziomu {n}', {...co, n: o.level!}) : tr('{nazwa}, {cena}', co)
 }
 const gdzie = (o: OzdobaType): string | null =>
@@ -176,7 +192,7 @@ const gdzie = (o: OzdobaType): string | null =>
             </span>
             <strong>{{ tr(o.name) }}</strong>
             <span v-if="(o.level ?? 1) > poziom" class="poziom"><Ikona znak="klodka" /> {{ tr('poziom {n}', {n: o.level!}) }}</span>
-            <span v-else class="cena liczba" :class="{drogi: o.price > kasa}">{{ kwota(o.price) }}</span>
+            <span v-else class="cena liczba" :class="{drogi: o.price > kasa}">{{ cena(o) }}</span>
           </button>
           <button
             type="button"
@@ -216,7 +232,11 @@ const gdzie = (o: OzdobaType): string | null =>
             @keydown.enter="wez(wybrany!)"
           />
         </div>
+        <button v-if="wybrany.image" type="button" class="guzik pelny bierz" @click="wez(wybrany!)">
+          {{ tr('Własna grafika') }}, {{ cenaBanera }}
+        </button>
         <Bilet
+          v-else
           class="bierz"
           :opis="uklad.ciasno ? tr(wybrany.name) : tr('Wskaż miejsce')"
           :cena="wybrany.price"

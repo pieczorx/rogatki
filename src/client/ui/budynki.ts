@@ -29,13 +29,19 @@ export const POLKI: Partial<Record<BuildingGroup, readonly Polka[]>> = {
     {nazwa: tr('Dwa na dwa'), ma: b => b.size === 2},
     {nazwa: tr('Olbrzymy'), ma: b => b.size > 2}
   ],
+  sklep: [
+    {nazwa: tr('Sklepy'), ma: b => b.shelf !== 'motoryzacja'},
+    {nazwa: tr('Salony'), ma: b => b.shelf === 'motoryzacja'}
+  ],
   uslugi: [
     usluga(tr('Handel'), 'handel'),
     usluga(tr('Urzędy'), 'urzedy'),
-    usluga(tr('Rozrywka'), 'rozrywka'),
-    usluga(tr('Technika'), 'technika'),
     usluga(tr('Nauka'), 'nauka'),
     usluga(tr('Zdrowie'), 'zdrowie'),
+    usluga(tr('Kultura i wiara'), 'kultura'),
+    usluga(tr('Sport'), 'sport'),
+    usluga(tr('Rozrywka'), 'rozrywka'),
+    usluga(tr('Technika'), 'technika'),
     usluga(tr('Moda'), 'moda'),
     usluga(tr('Motoryzacja'), 'motoryzacja'),
     usluga(tr('Port'), 'port')
