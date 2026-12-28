@@ -28,6 +28,7 @@ import {WATER_LEVEL} from '../render/water.ts'
 import {act, acted, openPanel, type Prompt, serverNow, ster, ui} from '../state.ts'
 import {zl} from '../ui/slowa.ts'
 import {type Boat, world} from '../world.ts'
+import {getOff} from '../wysiadka.ts'
 import type {Cecha, Miejsce, NowaCecha} from './cecha.ts'
 import {Sternik} from './sternik.ts'
 
@@ -173,7 +174,7 @@ class Statki implements Cecha {
       if (quay) add('statekport', 'towary', tr('Nabrzeże: ludzie i towar'), () => openPanel({kind: 'statek', id: b.info.id}))
       if (armed(type)) add('statekogien', 'armata', tr('Ognia! Na niby.'), () => this.#fire(this.#target(b)))
     }
-    if (slow && ster.pump === null) add('statekwysiadz', 'wysiadz', tr('Zejdź z pokładu'), () => void act({t: 'wysiadz-statek'}))
+    if (slow && ster.pump === null) add('statekwysiadz', 'wysiadz', tr('Zejdź z pokładu'), () => void getOff())
   }
 
   #ashore(add: (id: string, icon: string, text: string, run: () => void) => void): void {

@@ -4,15 +4,18 @@ import {statekType} from '../../shared/catalog/statki.ts'
 import {locale, tr} from '../../shared/i18n/tlumacz.ts'
 import {FUELS} from '../../shared/jazda.ts'
 import {powody, silaOf, zjawisko, type ZjawiskoId} from '../../shared/skutki.ts'
-import {breaksIce, DEAD, rows, seaAt} from '../../shared/zegluga.ts'
+import {breaksIce, DEAD, guestRoom, rows, seaAt} from '../../shared/zegluga.ts'
 import {morze} from '../morze.ts'
 import {act, actions, openPanel, serverNow, ster, ui} from '../state.ts'
 import {world} from '../world.ts'
+import {getOff} from '../wysiadka.ts'
 import {wezly} from './flotylla.ts'
 import Ikona from './Ikona.vue'
+import Klawisz from './Klawisz.vue'
 import Podpowiedzi from './Podpowiedzi.vue'
 import {liczba} from './slowa.ts'
 import {uklad} from './uklad.ts'
+import Zapelnienie from './Zapelnienie.vue'
 
 /** Mostek: prędkość, róża wiatrów, żagiel i bak. Nazwa wisi na mosiężnej tabliczce, bo statek to nie numer. */
 const rejs = computed(() => ster.statek!)
@@ -116,12 +119,14 @@ function wstecz(e: PointerEvent, trzyma: boolean): void {
 <template>
   <section v-if="typ && info" class="pulpit statek" :aria-label="tr('Mostek')">
     <Podpowiedzi class="teraz-mozna" :bez="['statekwysiadz']" :nigdy="uklad.ciasno ? ['statekwysiadz'] : []" />
-    <p v-if="komunikat && !ui.panel" class="komunikat szklo"><Ikona :znak="komunikat.ikona" /> {{ komunikat.tekst }}</p>
+    <div v-if="!ui.panel && (komunikat || info.guests || info.cargo)" class="nad">
+      <p v-if="komunikat" class="komunikat szklo"><Ikona :znak="komunikat.ikona" /> {{ komunikat.tekst }}</p>
+      <Zapelnienie v-if="info.guests" :ile="info.guests.n" :miejsc="guestRoom(typ)" slowo />
+      <Zapelnienie v-if="info.cargo" :ile="info.cargo.n" :miejsc="typ.hold ?? 0" towar />
+    </div>
     <div class="blat">
       <button type="button" class="tabliczka" :title="tr('Papiery statku')" @click="openPanel({kind: 'statek', id: rejs.id})">
         {{ info.name }}
-        <small v-if="info.guests"><Ikona znak="ludzie" /> {{ info.guests.n }}</small>
-        <small v-if="info.cargo"><Ikona znak="towary" /> {{ info.cargo.n }}</small>
       </button>
 
       <div class="predkosc" role="img" :aria-label="tr('Prędkość {n} {n|węzeł|węzły|węzłów}', {n: predkosc})">
@@ -219,8 +224,8 @@ function wstecz(e: PointerEvent, trzyma: boolean): void {
         >
           <Ikona znak="trabka" />
         </button>
-        <button type="button" :title="tr('Zejdź z pokładu')" :aria-label="tr('Zejdź z pokładu')" @click="act({t: 'wysiadz-statek'})">
-          <Ikona znak="wysiadz" />
+        <button type="button" class="wysiadka" :title="tr('Zejdź z pokładu')" :aria-label="tr('Zejdź z pokładu')" @click="getOff()">
+          <Ikona znak="wysiadz" /> <Klawisz k="X" pad="△" />
         </button>
         <button
           v-if="uklad.ciasno && rejs.helm && !ui.panel"
@@ -256,6 +261,13 @@ function wstecz(e: PointerEvent, trzyma: boolean): void {
 
 .teraz-mozna {
   max-width: 100%;
+}
+
+.nad {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
 }
 
 .komunikat {
@@ -322,13 +334,6 @@ function wstecz(e: PointerEvent, trzyma: boolean): void {
   text-overflow: ellipsis;
   white-space: nowrap;
   pointer-events: auto;
-}
-
-.tabliczka small {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font: 760 17px/1 var(--napis);
 }
 
 /* --- Zegary wystają z deski --- */
@@ -485,6 +490,11 @@ svg {
   background: var(--zielen);
 }
 
+.wysiadka {
+  grid-auto-flow: column;
+  gap: 5px;
+}
+
 .reszta button:hover {
   background: rgb(255 255 255 / 0.28);
 }
@@ -605,6 +615,10 @@ svg {
   position: static;
   grid-column: 1 / -1;
   max-width: 100%;
+}
+
+.ciasno .nad {
+  justify-content: end;
 }
 
 .ciasno .komunikat {

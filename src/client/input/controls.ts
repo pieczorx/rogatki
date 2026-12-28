@@ -2,6 +2,7 @@ import {actions, ster, turnable, ui, wheel} from '../state.ts'
 import './galka.css'
 import {Nawigacja} from './menu.ts'
 import {pad, type Przycisk} from './pad.ts'
+import {exitOf} from '../wysiadka.ts'
 
 /** Co gra robi z wejściem. Współrzędne wskaźnika są w pikselach okna. */
 export interface Handlers {
@@ -33,6 +34,8 @@ export interface Handlers {
   gestures: () => void
   throttle: (value: -1 | 0 | 1) => void
   steer: (value: -1 | 0 | 1) => void
+  /** Wysiadanie z pociągu, auta i statku */
+  leave: () => void
 }
 
 type Mode = 'mysz' | 'klawiatura' | 'dotyk' | 'pad'
@@ -156,7 +159,13 @@ export class Controls {
       this.#handlers.back()
       return
     }
-    if (ui.phase !== 'gra' || this.#menu.wlaczona) return
+    if (ui.phase !== 'gra') return
+    // Wysiąść da się zawsze, także z otwartym panelem i przy podpowiedzi czegoś innego
+    if (code === 'KeyX') {
+      if (!e.repeat) this.#handlers.leave()
+      return
+    }
+    if (this.#menu.wlaczona) return
     if (code === 'Space' || code.startsWith('Arrow') || code === 'Enter' || code === 'Tab') e.preventDefault()
     // Przycisk panelu, który został z fokusem, nie może kliknąć się drugi raz od spacji
     if (code === 'Space' && document.activeElement instanceof HTMLButtonElement) document.activeElement.blur()
@@ -327,6 +336,11 @@ export class Controls {
     if (ui.phase !== 'gra') return
     const h = this.#handlers
     if (b === 'l3' && !repeat) this.#keys.add('pad-bieg')
+    // Pieszo trójkąt sięga po narzędzia, a w środku pojazdu i tak nie ma czego nimi robić
+    if (b === 'trojkat' && !repeat && !ui.tool && exitOf(ui.me)) {
+      h.leave()
+      return
+    }
     if (repeat || ((wheel.auto || ster.statek) && (b === 'l1' || b === 'r1' || b === 'trojkat'))) return
     if (b === 'krzyzyk') h.main()
     else if (b === 'kolko') h.back()

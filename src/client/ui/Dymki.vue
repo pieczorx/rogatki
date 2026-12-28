@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {party} from '../party.ts'
 import {ui} from '../state.ts'
 import Ikona from './Ikona.vue'
 
@@ -7,7 +8,11 @@ const ZNAK = {info: 'cel', dobrze: 'gotowe', zle: 'zamknij'} as const
 
 <template>
   <TransitionGroup tag="ul" name="dymek" class="dymki" role="status" aria-live="polite">
-    <li v-for="t in ui.toasts" :key="t.id" class="sciete" :class="t.tone">
+    <!-- Megafon stoi w tym samym słupku co dymki, żeby nigdy na siebie nie wchodziły -->
+    <li v-if="party.megafon" :key="`megafon-${party.megafon.id}`" class="megafon tablica">
+      <Ikona znak="megafon" /> <span>{{ party.megafon.text }}</span>
+    </li>
+    <li v-for="t in ui.toasts" :key="t.id" class="dymek sciete" :class="t.tone">
       <span class="znak"><Ikona :znak="ZNAK[t.tone]" /></span> {{ t.text }}
     </li>
   </TransitionGroup>
@@ -21,21 +26,44 @@ const ZNAK = {info: 'cel', dobrze: 'gotowe', zle: 'zamknij'} as const
 }
 
 li {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  text-wrap: balance;
+}
+
+.megafon {
+  --faza: 14px;
+  --ikona: 30px;
+  gap: 14px;
+  padding: 13px 24px 13px 18px;
+  font: 700 23px/1.08 var(--napis);
+}
+
+.megafon .ikona {
+  color: var(--zolty);
+  animation: gada 0.5s ease-in-out 8 alternate;
+}
+
+@keyframes gada {
+  to {
+    rotate: -12deg;
+    scale: 1.16;
+  }
+}
+
+.dymek {
   --faza: 9px;
   --lico: var(--biel);
   --bok: var(--linia);
   --znak: var(--granat);
-  display: flex;
-  align-items: center;
   gap: 11px;
-  max-width: 100%;
   padding: 7px 18px 7px 8px;
   background: var(--lico);
   box-shadow:
     0 4px 0 var(--bok),
     var(--cien);
   font: 700 21px/1.06 var(--napis);
-  text-wrap: balance;
 }
 
 .znak {
@@ -95,7 +123,20 @@ li {
   opacity: 0;
 }
 
-.ciasno li {
+.ciasno .dymek {
   font-size: 19px;
+}
+
+/* Na telefonie mieszczą się dwa komunikaty, a megafon ma pierwszeństwo. Trzeci wszedłby już na panel albo na podpowiedzi. */
+.ciasno .dymek:nth-last-child(n + 3),
+.ciasno .megafon ~ .dymek:nth-last-child(n + 2) {
+  display: none;
+}
+
+.ciasno .megafon {
+  --ikona: 24px;
+  gap: 10px;
+  padding: 10px 16px 10px 13px;
+  font-size: 20px;
 }
 </style>

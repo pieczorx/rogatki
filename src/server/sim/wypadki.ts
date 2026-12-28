@@ -1,5 +1,6 @@
 import {chunkAt, distance, DX, DY, tileKey} from '../../shared/geo.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
+import {msg} from '../../shared/i18n/tlumacz.ts'
 import {poseAt, tileAt} from '../../shared/motion.ts'
 import {hospitalBill, SAFE_MS, SCENE_MS} from '../../shared/wypadek.ts'
 import {cutLine} from '../do/fishing.ts'
@@ -9,6 +10,7 @@ import type {Game} from '../game.ts'
 import type {Auto, Building, Player, Train} from '../types.ts'
 import {crewOf, placeAuto} from './auta.ts'
 import {honk} from './crossings.ts'
+import {helperAt} from './skutki.ts'
 import {specOf} from './trains.ts'
 
 /** Własny budynek najbliżej miejsca, w którym gracz jest teraz */
@@ -80,7 +82,8 @@ export function runOver(g: Game, p: Player, angle: number, v: number): void {
   }
   if (p.auto !== null) g.tell(p, {auto: (p.auto = null)})
 
-  const bill = hospitalBill(p.money)
+  const help = helperAt(g, 'leczenie', p.x, p.y)
+  const bill = Math.round(hospitalBill(p.money) * (1 - (help?.effect.power ?? 0)))
   if (bill) g.earn(p, -bill)
   const dropped = Object.values(p.bag).reduce((sum, n) => sum + n, 0)
   if (dropped) g.tell(p, {bag: (p.bag = {})})
@@ -89,7 +92,20 @@ export function runOver(g: Game, p: Player, angle: number, v: number): void {
   const effect = {t: 'rozjechany', x: p.x, y: p.y, angle, v, player: p.id, look: p.look, bill, dropped} as const
   g.out.chunk(key, 'efekt', effect)
   g.bump(p, 'rozjechany')
-  const home = homeOf(g, p)
+  // Karetka z bliska jest szybsza niż droga do domu, chyba że dom stoi tuż obok
+  const ward = help && doorstep(g, help.b)
+  let home = homeOf(g, p)
+  if (ward && distance(ward.x, ward.y, p.x, p.y) < distance(home.x, home.y, p.x, p.y)) {
+    home = ward
+    g.toast(
+      p,
+      msg('Karetka była szybsza: {co}. Rachunek niższy o {n}%.', {
+        co: msg(buildingType(help.b.type).name),
+        n: Math.round(help.effect.power * 100)
+      }),
+      'info'
+    )
+  }
   g.teleport(p, home.x, home.y)
   // Z domu nie widać już miejsca wypadku, a własny koniec chce się zobaczyć
   if (!s.chunks.has(key)) g.out.player(p.id, 'efekt', effect)

@@ -1,5 +1,7 @@
 import type {Wydawca} from '../strona/reklamy.ts'
 
+import {SELLER} from '../strona/tresc/prawne/kto.ts'
+
 /**
  * Klucze do cudzych usług, tylko z otoczenia serwera (plik .env obok compose.yml). Bez klucza dana rzecz znika z gry,
  * a reszta działa dalej. Nigdy nie trafiają do przeglądarki ani do dziennika.
@@ -7,8 +9,19 @@ import type {Wydawca} from '../strona/reklamy.ts'
 const env = (name: string): string | null => process.env[name]?.trim() || null
 const only = (value: string | null, shape: RegExp): string | null => (value && shape.test(value) ? value : null)
 
+const admin = env('ADMIN_KLUCZ')
+/** Krótsze hasło da się odgadnąć, a za nim są cudze pieniądze i to, co widzą wszyscy */
+const ADMIN_SHORTEST = 12
+if (admin && admin.length < ADMIN_SHORTEST)
+  console.warn(`ADMIN_KLUCZ jest za krótki (najmniej ${ADMIN_SHORTEST} znaków), więc panel /admin nie działa`)
+
+const stripe = env('STRIPE_SECRET_KEY')
+/** Bez sprzedawcy w regulaminie wolno tylko próbować */
+const nameless = !!stripe && !SELLER && !/^[rs]k_test_/.test(stripe)
+if (nameless) console.warn('Kasa nie działa: brakuje sprzedawcy (SELLER) w src/strona/tresc/prawne/kto.ts')
+
 export const KLUCZE = {
-  stripe: env('STRIPE_SECRET_KEY'),
+  stripe: nameless ? null : stripe,
   stripeWebhook: env('STRIPE_WEBHOOK_SECRET'),
   /** Inny adres niż prawdziwy tylko w testach, z udawanym Stripe */
   stripeApi: env('STRIPE_API') ?? 'https://api.stripe.com',
@@ -29,7 +42,7 @@ export const KLUCZE = {
   /** Reklamy próbne, bez pieniędzy i bez ryzyka, że ktoś kliknie własną */
   adsenseProba: env('ADSENSE_PROBA') === 'tak',
   /** Hasło do panelu, w którym zatwierdza się banery */
-  admin: env('ADMIN_KLUCZ')
+  admin: admin && admin.length >= ADMIN_SHORTEST ? admin : null
 } as const
 
 /** Adres gry widziany z zewnątrz, do powrotów z logowania i z kasy */

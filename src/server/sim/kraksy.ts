@@ -9,6 +9,7 @@ import {trainCrashed} from '../do/orders.ts'
 import type {Game} from '../game.ts'
 import type {Player, Train} from '../types.ts'
 import {delayed} from './events.ts'
+import {effectOf} from './skutki.ts'
 import {freeSpot, relocate, specOf} from './trains.ts'
 
 /** Bliżej niż tyle od osi drugiego składu jest już blacha */
@@ -20,6 +21,7 @@ const OFFENCE_MS = 10 * 60_000
 const BAN_MS = 15 * 60_000
 /** Tyle czasu po kraksie maszynista jedzie jak na egzaminie */
 const CAREFUL_MS = 4 * 60_000
+const LEAST_WRECK_MS = 12_000
 
 const wrap = (a: number): number => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)))
 
@@ -246,7 +248,9 @@ function wreck(g: Game, t: Train, v: number): void {
     g.toast(rider, 'Kraksa! Wychodzisz z otarciami. Bilet przepada na twoją korzyść.', 'zle')
   }
   t.status = 'wykolejony'
-  t.waitUntil = g.time + wreckMs(v)
+  const {x, y} = headTile(t.motion)
+  // Dźwig i tak musi dojechać i podnieść wagony, więc szybciej się nie da
+  t.waitUntil = g.time + Math.max(LEAST_WRECK_MS, wreckMs(v) * (1 - effectOf(g, 'sprzatanie', x + 0.5, y + 0.5)))
   // Bilety płaci się przy wysiadaniu, więc zwrot to po prostu puste wagony
   t.groups = []
   t.route = []
@@ -315,11 +319,11 @@ export function rescue(g: Game, t: Train): void {
 
 // --- Cudze tory ---
 
-const banned = (g: Game, owner: number): boolean => (g.world.players.get(owner)?.bannedUntil ?? 0) > g.time
+export const bannedFrom = (g: Game, owner: number): boolean => (g.world.players.get(owner)?.bannedUntil ?? 0) > g.time
 
 /** Pola, na które właściciel toru nie wpuści tego pociągu. Null, gdy nikt nikomu niczego nie zabrania. */
 export function closedTo(g: Game, t: Train): ((x: number, y: number) => boolean) | null {
-  const out = banned(g, t.owner)
+  const out = bannedFrom(g, t.owner)
   if (!out && !g.track.closed.size) return null
   return (x, y) => {
     const host = g.world.trackOwner(x, y)
@@ -337,7 +341,7 @@ export function barred(g: Game, t: Train, at: Point, d: Dir): boolean {
       const host = g.nameOf(g.world.trackOwner(at.x + DX[d], at.y + DY[d]))
       g.toast(
         p,
-        banned(g, t.owner)
+        bannedFrom(g, t.owner)
           ? 'Cudze tory są na razie zamknięte. Trochę dużo kraks.'
           : msg('Dalej tor prywatny: {kto} wpuszcza tylko swoje pociągi.', {kto: host})
       )

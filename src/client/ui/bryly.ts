@@ -82,6 +82,20 @@ const SKOS = 0.36
 
 // --- Narzędzia ---
 
+/** Latarnia z kolorową żarówką i krasnal pod nią: razem mówią „drobiazgi” wyraźniej niż każde z osobna */
+function latarnia(): Shape {
+  const s = podstawka(nowy(), B.trawa, 0.5, 0.5)
+  s.look({gloss: 0.4})
+  s.cylinder(-0.14, 0, -0.06, 0.13, 0.08, B.grafit, {r2: 0.07, sides: 8}).cylinder(-0.14, 0.08, -0.06, 0.045, 0.74, B.grafit, {sides: 8})
+  s.cylinder(-0.14, 0.8, -0.06, 0.09, 0.06, B.grafit, {r2: 0.2, sides: 8})
+  s.as({neon: 0.75}, q => q.cylinder(-0.14, 0.86, -0.06, 0.17, 0.3, B.zolty, {r2: 0.23, sides: 8}))
+  s.cylinder(-0.14, 1.16, -0.06, 0.29, 0.05, B.grafit, {sides: 8}).cylinder(-0.14, 1.21, -0.06, 0.24, 0.18, B.grafit, {r2: 0.03, sides: 8})
+  s.look({gloss: 0})
+  s.cylinder(0.24, 0, 0.18, 0.15, 0.24, B.niebo, {r2: 0.11, sides: 8})
+  s.ico(0.24, 0.32, 0.2, 0.115, B.skora, {detail: 1}).ico(0.24, 0.25, 0.25, 0.1, '#ffffff', {detail: 1})
+  return s.cylinder(0.24, 0.37, 0.18, 0.14, 0.32, B.czerwony, {r2: 0, sides: 8})
+}
+
 function tory(): Shape {
   const s = podstawka(nowy(), B.trawa, 0.62, 0.5)
   const bieg = nowy()
@@ -930,6 +944,7 @@ export const BRYLY = {
   maszynista,
   przejazd,
   semafor,
+  latarnia,
   mijanka,
   most,
   tunel,
@@ -947,6 +962,7 @@ export const BRYLY = {
   telefon: () => podstawka(nowy(), B.granat, 0.46, 0.46).add(itemShape('telefon'), 0, 0, 0, 0.35, 2),
   auto: () => podstawka(nowy(), B.asfalt, 0.46, 0.46).add(autoModel('maluch', B.czerwony), 0, 0, 0, 0.5, 1.7),
   statek: () => podstawka(nowy(), B.niebo, 0.46, 0.46).add(statekShape('motorowka', B.czerwony), 0, 0.02, 0, 0.5, 0.62),
+  kompas: () => podstawka(nowy(), B.czerwony, 0.46, 0.46).add(itemShape('kompas'), 0, 0, 0, 0.3, 1.8),
   plecak: () => podstawka(nowy(), B.trawa, 0.5, 0.5).add(itemShape('stelaz'), 0, 0, 0, 0.3, 1.5)
 } as const satisfies Record<string, () => Shape>
 

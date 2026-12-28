@@ -12,6 +12,8 @@ import {type Widok, type Zdjecie, zdjecie} from './model.ts'
 const props = defineProps<{
   pojazd?: Vehicle
   malowanie?: {body: string; accent: string}
+  /** Zapełnienie prawdziwego pociągu, 0-1; bez niego obrazek pokazuje pojazd jak z katalogu */
+  ludzie?: number
   budynek?: string
   szer?: number
   wys: number
@@ -31,7 +33,17 @@ function zamowienie(): Zdjecie | null {
   const widok = props.widok ?? (b ? 'dom' : 'skos')
   const rozmiar = [szer, wys, widok, skala, przytnij, Math.min(2, devicePixelRatio || 1)].join()
   if (v) {
-    return {klucz: `${v.id}|${m?.body}${m?.accent}|${rozmiar}`, ksztalt: () => vehicleWhole(v, m), widok, w: szer, h: wys, skala, przytnij}
+    // Pięć stopni starcza, a każda osoba osobno to byłby nowy obrazek co sekundę
+    const tlok = props.ludzie === undefined ? undefined : Math.ceil(props.ludzie * 4) / 4
+    return {
+      klucz: `${v.id}|${m?.body}${m?.accent}|${tlok}|${rozmiar}`,
+      ksztalt: () => vehicleWhole(v, m, tlok),
+      widok,
+      w: szer,
+      h: wys,
+      skala,
+      przytnij
+    }
   }
   if (b) return {klucz: `b:${b}|${rozmiar}`, ksztalt: () => buildingShape(b, 7), widok, w: szer, h: wys}
   return null

@@ -87,7 +87,7 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     case 'zburz-stacje':
       return done(build.removeStation(g, p, int(a.id)))
     case 'nazwij-stacje':
-      return done(build.renameStation(g, p, int(a.id), text(a.name)))
+      return done(build.renameStation(g, p, int(a.id), a))
     case 'ulepsz-przejazd':
       return done(build.upgradeCrossing(g, p, tile(a.x, a.y)))
     case 'tabliczka':
@@ -111,7 +111,7 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     case 'maluj':
       return done(rail.paint(g, p, int(a.train), int(a.index), a.paint))
     case 'nazwij-pociag':
-      return done(rail.renameTrain(g, p, int(a.train), text(a.name)))
+      return done(rail.renameTrain(g, p, int(a.train), a))
     case 'wsiadz':
       return done(rail.board(g, p, int(a.train)))
     case 'wysiadz':
@@ -126,6 +126,8 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
       return done(rail.hire(g, p, int(a.train), Array.isArray(a.stops) ? a.stops.map(int) : refuse('Brak stacji')))
     case 'zwolnij':
       return done(rail.fire(g, p, int(a.train)))
+    case 'zasieg':
+      return {ok: true, reach: rail.reach(g, p, int(a.train), Array.isArray(a.stops) ? a.stops.slice(0, 12).map(int) : [])}
     case 'pociagi':
       return {ok: true, trains: rail.listTrains(g, p)}
 
@@ -134,7 +136,7 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
       return done(town.found(g, p, at.x, at.y, text(a.name)))
     }
     case 'nazwij-miasto':
-      return done(town.rename(g, p, int(a.town), text(a.name)))
+      return done(town.rename(g, p, int(a.town), a))
     case 'miasto':
       return {ok: true, town: town.details(g, int(a.town))}
     case 'ranking':

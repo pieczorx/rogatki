@@ -89,24 +89,31 @@ export function footing(type: BuildingType, x: number, y: number, turn = 0): {lo
   }
   return {low, high}
 }
+
+/** Model budynku i jego miejsce w świecie; `low` to najniższy grunt pod ścianami */
+export function poseOf(b: BuildingInfo): {shape: Shape; x: number; y: number; z: number; turn: number; low: number} {
+  const type = buildingType(b.type)
+  const {size} = type
+  const seed = hash(b.x, b.y, 13)
+  const corner = b.type === 'kamienica' && b.turn === undefined ? cornerOf(b.x, b.y) : null
+  const shape = corner === null ? buildingModel(b.type, seed) : kamienicaRog(seed)
+  // Do ulicy obracają się tylko chaty z generatora. Reszta stoi dokładnie tak, jak jej pola, bo pod łukiem jedzie pociąg.
+  const free = b.turn === undefined && !type.plan
+  const d = corner ?? facing(b.x, b.y, size, seed)
+  const {low, high} = footing(type, b.x, b.y, b.turn)
+  return {shape, x: b.x + size / 2, y: high, z: b.y + size / 2, turn: free ? Math.atan2(DX[d], DY[d]) : angleOf(b.turn ?? 0), low}
+}
+
 export interface Komin {
   x: number
   y: number
   h: number
 }
-/** Skąd z tego budynku leci dym. Obrót liczy się tak samo jak w `townLayer` poniżej. */
+/** Skąd z tego budynku leci dym */
 export function kominyOf(b: BuildingInfo): Komin[] {
-  const type = buildingType(b.type)
-  const seed = hash(b.x, b.y, 13)
-  const corner = b.type === 'kamienica' && b.turn === undefined ? cornerOf(b.x, b.y) : null
-  const tips = chimneysOf(corner === null ? buildingModel(b.type, seed) : kamienicaRog(seed))
-  if (!tips.length) return []
-  const d = corner ?? facing(b.x, b.y, type.size, seed)
-  const turn = b.turn === undefined && !type.plan ? Math.atan2(DX[d], DY[d]) : angleOf(b.turn ?? 0)
-  const {high} = footing(type, b.x, b.y, b.turn)
+  const {shape, x, y, z, turn} = poseOf(b)
   const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
-  const mid = type.size / 2
-  return tips.map(([x, h, z]) => ({x: b.x + mid + x * cos + z * sin, y: b.y + mid - x * sin + z * cos, h: high + h}))
+  return chimneysOf(shape).map(([cx, h, cz]) => ({x: x + cx * cos + cz * sin, y: z - cx * sin + cz * cos, h: y + h}))
 }
 
 /** Budynki kawałka razem ze światłem witryn i ruchomymi częściami */
@@ -121,16 +128,8 @@ export function townLayer(c: ClientChunk): Built {
     if (b.x < x0 || b.y < y0 || b.x >= x0 + CHUNK || b.y >= y0 + CHUNK) continue
     const type = buildingType(b.type)
     const {size} = type
-    const seed = hash(b.x, b.y, 13)
-    const mid = size / 2
-    const corner = b.type === 'kamienica' && b.turn === undefined ? cornerOf(b.x, b.y) : null
-    const shape = corner === null ? buildingModel(b.type, seed) : kamienicaRog(seed)
-    // Do ulicy obracają się tylko chaty z generatora. Reszta stoi dokładnie tak, jak jej pola, bo pod łukiem jedzie pociąg.
-    const free = b.turn === undefined && !type.plan
-    const d = corner ?? facing(b.x, b.y, size, seed)
-    const turn = free ? Math.atan2(DX[d], DY[d]) : angleOf(b.turn ?? 0)
-    const {low, high} = footing(type, b.x, b.y, b.turn)
-    const [x, y, z] = [b.x + mid, high, b.y + mid]
+    const {shape, x, y, z, turn, low} = poseOf(b)
+    const high = y
     if (high - low > 0.03) {
       if (!type.plan) base.box(x, low - 0.08, z, size - 0.01, high - low + 0.082, size - 0.01, '#a39c90')
       else

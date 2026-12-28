@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {ui} from '../state.ts'
+import {uklad} from './uklad.ts'
 </script>
 
 <template>
-  <span class="online liczba" :title="tr('Osoby w grze: {n}', {n: ui.online})"><i /> {{ tr('{n} online', {n: ui.online}) }}</span>
+  <span class="online liczba" :title="tr('Osoby w grze: {n}', {n: ui.online})"
+    ><i /> {{ uklad.ciasno ? ui.online : tr('{n} online', {n: ui.online}) }}</span
+  >
 </template>
 
 <style scoped>

@@ -1,3 +1,71 @@
 import type {Dict} from '../tlumacz.ts'
 
-export default {} satisfies Dict
+export default {
+  // --- Nazwy ---
+  'Nazwij swoją wieś: {cena:zl}': 'Name your village: {cena:zl}',
+  'Nazwij swoje miasto: {cena:zl}': 'Name your town: {cena:zl}',
+  'Nazwij swoją wieś za darmo': 'Name your village for free',
+  'Nazwa też zależy od ciebie: ołówek jest na tablicy.': 'The name is up to you as well: the pencil is on the sign.',
+  'Zostaw starą nazwę': 'Keep the old name',
+  'Nowe tablice, pieczątki i tort dla urzędu': 'New signs, new stamps and a cake for the council',
+  'Nowe tablice, bilety i głos z megafonu': 'New signs, new tickets and a fresh tannoy recording',
+  'Puszka farby i szablon do liter': 'A tin of paint and a stencil',
+  'Farba, pędzel i butelka o burtę': 'Paint, a brush and a bottle for the hull',
+  'Pierwsza poprawka w cenie osady': 'First change of heart included with the settlement',
+  'Pierwsza nazwa w cenie przystanku': 'First name included with the stop',
+  'farba schnie jeszcze {n} {n|minutę|minuty|minut}': 'paint still wet, {n} {n|minute|minutes} to go',
+  'Farba na tablicach jeszcze schnie. Spróbuj za {n} {n|minutę|minuty|minut}.':
+    'The paint on the signs is still wet. Try again in {n} {n|minute|minutes}.',
+  'Pusta tablica nikomu nie pomoże': 'A blank sign helps nobody',
+  'Tego na tablicy nie napiszemy. Dzieci czytają.': "We're not putting that on a sign. Children can read.",
+  'Tak już się nazywa': "That's already its name",
+  'Ta nazwa jest już zajęta': 'That name is taken',
+  'Uwaga, uwaga! {stara} to od dziś {nowa}. Pieczątki już jadą.':
+    'Attention please! {stara} is now called {nowa}. The new stamps are in the post.',
+  'Stacja {nowa}. Dawniej {stara}, ale kto by to pamiętał.': 'This is {nowa}. Formerly {stara}, not that anyone remembers.',
+
+  // --- Współrzędne i znacznik ---
+  'Moje współrzędne. Kliknij, żeby skopiować.': 'Your coordinates. Click to copy.',
+  'Skopiuj współrzędne: {gdzie}': 'Copy coordinates: {gdzie}',
+  'Skopiowane: {gdzie}. Wklej je komuś na czacie.': 'Copied: {gdzie}. Paste it to someone in the chat.',
+  'Schowek zamknięty na klucz. Twoje miejsce: {gdzie}': 'The clipboard is locked. You are at {gdzie}',
+  'Kopiuj współrzędne': 'Copy coordinates',
+  'Postaw tu znacznik': 'Put a marker here',
+  'Postaw znacznik: {gdzie}': 'Put a marker at {gdzie}',
+  'Postaw znacznik': 'Put a marker',
+  'Zdejmij znacznik': 'Remove the marker',
+  'pod wskaźnikiem': 'under the pointer',
+  'wskazane pole': 'the tile you picked',
+  'tu stoisz': 'you are here',
+  'Znacznik stoi: {gdzie}. Strzałka już wie, dokąd.': 'Marker placed at {gdzie}. The arrow knows the way.',
+  'Na miejscu. Znacznik zwinięty.': "You've arrived. Marker packed away.",
+
+  // --- Kompas ---
+  Kompas: 'Compass',
+  'Kompas, kto go ma': 'Compass, if you own one',
+  'Pokazuje drogę do znajomych, do domu i do stacji': 'Points to friends, home and the station',
+  'Północ też zna, ale kogo tam obchodzi północ.': 'It knows where north is too, not that anyone asked.',
+  Znacznik: 'Marker',
+  'Mój dom': 'My home',
+  'Najbliższa stacja': 'Nearest station',
+  'Tuż obok': 'Right here',
+  'Teraz poza grą. Igła czeka.': 'Offline for now. The needle waits.',
+  'Najpierw trzeba mieć dom.': "You'll need a home first.",
+  'Znacznik stawia się na mapie.': 'Put a marker on the map first.',
+  'Żadnej stacji jeszcze nie widać.': 'No station in sight yet.',
+  'Znajomy z telefonu': 'A friend from your phone',
+  'Kompas: zmień cel': 'Compass: change target',
+  'Kompas: {cel}, {ile}': 'Compass: {cel}, {ile}',
+  'Jeszcze go nie ma. Kup coś z dachem.': 'Not yet. Buy something with a roof.',
+  'Żadnej jeszcze nie widać': 'None in sight yet',
+  'Postaw go na mapie': 'Put one on the map',
+  'Prowadzi: {cel}': 'Leading to: {cel}',
+  'Dokąd ma patrzeć igła?': 'Where should the needle point?',
+  'Oni też mogą tak znaleźć ciebie. Kto nie chce, usuwa numer.': 'They can find you the same way. If you mind, delete the number.',
+  'Schowaj kompas': 'Put the compass away',
+  'Prowadź kompasem': 'Follow with compass',
+  Ustaw: 'Set',
+  'Kompas pokazuje tylko znajomych': 'The compass only finds friends',
+  'Najpierw kompas. Mają go w każdym kramie.': 'You need a compass first. Any village stall has one.',
+  'Kompas zgubił trop. Tej osoby nie ma już w twoich kontaktach.': 'The compass lost the scent. That person is no longer in your contacts.'
+} satisfies Dict
