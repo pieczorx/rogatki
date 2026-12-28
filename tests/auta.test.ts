@@ -569,6 +569,7 @@ describe('policja', () => {
       p.money = 5000
       // Auto kręci się w kółko z pełną prędkością: radiowóz go nie zatrzyma, dopóki nie minie czas
       wheel.pace = 6
+      wheel.at = g.game.time
       accuse(g.game, p, 'predkosc')
       const {fate} = chasesOf(g.game).get(p.id)!
       const before = p.stats.ucieczki ?? 0
@@ -638,11 +639,43 @@ describe('policja', () => {
     chase.fate = {seconds: 90, escapes: false}
     // Zmierzona prędkość nie spada, więc nikt go nie zatrzyma
     g.run(45, () => {
-      fleetOf(g.game).wheels.get(a.id)!.pace = 3
+      Object.assign(fleetOf(g.game).wheels.get(a.id)!, {pace: 3, at: g.game.time})
     })
     expect(chase.cars.length).toBeGreaterThan(2)
     for (const [i, one] of chase.cars.entries())
       for (const other of chase.cars.slice(i + 1)) expect(Math.hypot(one.x - other.x, one.y - other.y)).toBeGreaterThan(0.3)
+  })
+
+  it('po stłuczce jest chwila, żeby ruszyć, ale kto stoi, ten dostaje mandat', () => {
+    const {g, p, road} = start()
+    const a = put(g, p.id, road)
+    seat(g, p, a)
+    accuse(g.game, p, 'kradziez')
+    const chase = chasesOf(g.game).get(p.id)!
+    chase.fate = {seconds: 90, escapes: false}
+    const wheel = fleetOf(g.game).wheels.get(a.id)!
+    expect(g.run(60, () => chase.held >= 2)).toBe(true)
+    // Rusza i pasek opada
+    g.run(5, () => {
+      wheel.pace = 4
+      wheel.at = g.game.time
+    })
+    expect(chase.held).toBe(0)
+    expect(p.wanted).not.toBeNull()
+    // Staje i milknie, a serwer nie może dalej wierzyć w ostatnią prędkość
+    expect(g.run(30, () => p.wanted === null)).toBe(true)
+    expect(p.stats.mandaty).toBe(1)
+  })
+
+  it('zaparkowane auto nie dostaje mandatu za prędkość sprzed chwili', () => {
+    const {g, p, road} = start()
+    const a = put(g, p.id, road)
+    seat(g, p, a)
+    const wheel = fleetOf(g.game).wheels.get(a.id)!
+    Object.assign(wheel, {over: 60, excess: 2, pace: 9})
+    g.run(60)
+    expect(p.wanted ?? null).toBeNull()
+    expect(p.stats.mandaty ?? 0).toBe(0)
   })
 
   it('potrącenie: pieszy budzi się u siebie, a kierowca ma kłopot', () => {

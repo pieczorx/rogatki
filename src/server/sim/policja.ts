@@ -5,13 +5,15 @@ import type {Crime} from '../../shared/protocol.ts'
 import type {Random} from '../../shared/random.ts'
 import type {Game} from '../game.ts'
 import type {Auto, Player} from '../types.ts'
-import {bringBack, dropAuto, fleetOf, placeAuto, putRobot, sendHome} from './auta.ts'
+import {type Wheel, bringBack, dropAuto, fleetOf, placeAuto, putRobot, sendHome} from './auta.ts'
 import {driveRoute, roadAway} from './trasa.ts'
 
 /** Tylu na stu ucieka. Reszcie radiowóz w końcu zajeżdża drogę. */
 export const ESCAPE_ODDS = 0.02
 const SHORTEST = 30
 const LONGEST = 90
+/** Tyle sekund trzeba stać przy radiowozie. Po stłuczce ma być czas wrzucić wsteczny. */
+const HELD = 4
 /** Po tylu sekundach nikt już nie uwierzy, że to była pomyłka */
 const RUNNING = 20
 const MOST_CARS = 4
@@ -79,8 +81,15 @@ function callCar(g: Game, c: Chase): void {
   if (path) c.cars.push(putRobot(g, 'radiowoz', 'policja', path, null, c.p))
 }
 
+/** Stojące auto milczy, więc ostatnia zmierzona prędkość szybko przestaje być prawdą */
+const drives = (g: Game, w: Wheel | undefined): w is Wheel => w !== undefined && g.time - w.at < 900
+
 /** Jak szybko ucieka: autem mierzy to serwer, a na piechotę wystarczy zgadnąć */
-const paceOf = (g: Game, p: Player): number => (p.auto === null ? 2.5 : (fleetOf(g).wheels.get(p.auto)?.pace ?? 0))
+function paceOf(g: Game, p: Player): number {
+  if (p.auto === null) return 2.5
+  const w = fleetOf(g).wheels.get(p.auto)
+  return drives(g, w) ? w.pace : 0
+}
 
 function stepChase(g: Game, c: Chase): void {
   const {p, fate} = c
@@ -115,7 +124,7 @@ function stepChase(g: Game, c: Chase): void {
   tellWanted(g, c)
   c.held = near < 1.4 && pace < 1 ? c.held + 1 : Math.max(0, c.held - 0.5)
   c.lost = near === Infinity || near > 60 ? c.lost + 1 : 0
-  if (c.held >= 2) return caught(g, c, false)
+  if (c.held >= HELD) return caught(g, c, false)
   if (passed < fate.seconds) return
   if (fate.escapes) escaped(g, c)
   else if (near < 3.2) caught(g, c, false)
@@ -184,7 +193,7 @@ export const noticeOdds = (excess: number, inTown: boolean): number => Math.min(
 function watchRoads(g: Game): void {
   for (const w of fleetOf(g).wheels.values()) {
     const p = w.player
-    if (w.over < 3 || chasesOf(g).has(p.id) || (g.sessions.get(p.id)?.ready.get('radar') ?? 0) > g.time) continue
+    if (w.over < 3 || !drives(g, w) || chasesOf(g).has(p.id) || (g.sessions.get(p.id)?.ready.get('radar') ?? 0) > g.time) continue
     if (g.random() >= noticeOdds(w.excess, g.world.townAt(Math.floor(p.x), Math.floor(p.y)) !== null)) continue
     if (w.excess < 0.4 && g.random() < 0.4) snapshot(g, p)
     else accuse(g, p, 'predkosc')

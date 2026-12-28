@@ -23,9 +23,11 @@ const slowami = computed(() =>
     ? 'Zajeżdżają ci drogę!'
     : wheel.near === null
       ? 'Jeszcze ich nie widać'
-      : wheel.near < 3
-        ? 'Siedzą na zderzaku'
-        : `${wheel.near * 10} m za tobą`
+      : wheel.near < 1.5 && wheel.auto && wheel.auto.speed < 1
+        ? 'Ruszaj, bo cię mają!'
+        : wheel.near < 3
+          ? 'Siedzą na zderzaku'
+          : `${wheel.near * 10} m za tobą`
 )
 
 const teraz = ref(serverNow())
