@@ -26,7 +26,14 @@ Zasady wzięte z poprzedniej gry: bawi humor i robienie czegoś innym, nudzi gra
 - Pole trzyma maskę 8 kierunków (N, NE, E, …). Tor jedzie po krzywej przez środki pól, skręt najwyżej 90°.
 - **Most i tunel nie są osobnymi obiektami**: tor na wodzie to most, tor w górze to tunel. Różnią się ceną i poziomem, od którego wolno je budować.
 - Osobne warstwy: kolej, tramwaj, droga, trakcja. Tor należy do tego, kto go położył. Jeździć może każdy, a właściciel dostaje opłatę za wjazd obcego pociągu.
-- Pociągi się nie zderzają. Mijanka na jednym torze odbywa się „na wdechu”: oba chudną i przesuwają się w bok. To ratuje wspólny świat przed zakleszczeniem i blokowaniem innych.
+- **Pociągi się zderzają**: czołowo, w tył i w bok na zwrotnicy. Poniżej 1,5 pola/s to tylko stuknięcie zderzakami, szybciej to kraksa: skład leży obok toru, po 20–40 s sprząta go dźwig, a pociąg staje na najbliższej własnej stacji. Nikt nie traci pociągu na zawsze.
+- Za naprawę (część wartości składu, najwyżej 4000 zł) płaci winny: kto minął czerwone, wjechał w tył albo jechał pod prąd cudzego toru. Bez winnego każdy płaci swoje. Trzy kraksy z cudzymi pociągami w 10 minut zamykają cudze tory na kwadrans. Właściciel może też wpuszczać na swoje tory tylko własne pociągi.
+- **Semafor** (60 zł) dzieli tor na odcinki i obowiązuje jadących w jego kierunku. Pociąg rezerwuje odcinek do następnego semafora, a zwalnia go ostatni wagon. Na czerwonym staje też gracz, chyba że świadomie wybierze „Jedź na czerwonym”.
+- **Mijanka** jednym kliknięciem: równoległy tor, dwie zwrotnice i cztery semafory. Zwrotnice same prowadzą każdego jego stroną. Gdy dwa pociągi i tak na siebie czekają, jeden cofa się do mijanki albo stacji.
+- Maszyniści widzą przed sobą tylko kawałek toru, krótszy na łuku. Bez semaforów hamują na widok pociągu, ale nie zawsze zdążą. Drezynę bez załogi zdejmuje się z szyn, a inny porzucony pociąg na czyjejś trasie przestawia laweta.
+- Kto stoi na torze poza przejazdem i peronem, może zginąć pod pociągiem szybszym niż 1 pole/s.
+- Prędkości: drezyna 5 pól/s, zwykłe pociągi 7–14, najszybsze 22. Pole na sekundę to 10 km/h.
+- Turyści chcą jechać do cudów i cudów natury, płacą 1,8 raza więcej i wybierają dalekie stacje. Właściciel cudzego toru i pociągu dostaje opłaty zebrane w jeden napis co jakiś czas.
 
 ### Przejazdy (obowiązkowy motyw)
 

@@ -10,7 +10,7 @@ import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
 import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
-import {miejscePociagu, mojeMiejsce, mojePociagi, przyPociagu, stacjaPociagu, znaneStacje} from '../pamiec.ts'
+import {dokad, miejscePociagu, mojeMiejsce, mojePociagi, przyPociagu, stacjaPociagu, znaneStacje} from '../pamiec.ts'
 import Pewne from '../Pewne.vue'
 import {sklepik} from '../sklepik.ts'
 import {ile, kwota, liczba, odmien, STATUS} from '../slowa.ts'
@@ -214,7 +214,7 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
         </p>
         <ul v-if="ludzie.length" class="dokad">
           <li v-for="[miasto, n] in ludzie.slice(0, 5)" :key="miasto">
-            {{ world.towns.get(miasto)?.name ?? 'Nieznane miejsce' }} <b class="liczba">{{ n }}</b>
+            {{ dokad(miasto)?.name ?? 'Daleka stacja' }} <b class="liczba">{{ n }}</b>
           </li>
         </ul>
       </section>

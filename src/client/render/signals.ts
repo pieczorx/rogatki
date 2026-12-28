@@ -1,47 +1,57 @@
 import {Color, Euler, InstancedMesh, Matrix4, Quaternion, type Scene, Vector3} from 'three'
-import {countDirs, type Dir, dirsOf, DX, DY, hasDir, isDiagonal, opposite, tileKey} from '../../shared/geo.ts'
-import {distanceToTile} from '../../shared/motion.ts'
-import {isBuildable} from '../../shared/worldgen.ts'
-import {type RailTrain, world} from '../world.ts'
+import {type Dir, DX, DY, isDiagonal} from '../../shared/geo.ts'
+import type {SignalInfo} from '../../shared/protocol.ts'
+import {signalKey} from '../../shared/semafory.ts'
+import {world} from '../world.ts'
+import {env} from './env.ts'
 import {WORLD} from './kit.ts'
+import {type Lamp, lamps} from './lamps.ts'
 import {levelOf} from './line.ts'
 import {ARM_AT, glowDot, LENS_AT, lightSignal, LIGHTS, semaphoreArm, semaphoreMast} from './models/signals.ts'
 
-/** Sygnalizatory widać z bliska, więc stawiamy je tylko w okolicy */
-const REACH = 26
-const MOST = 40
-/** Światło zmienia się, gdy pociąg jest tyle pól przed nim */
-const CLEAR_AT = 9
+/** Semafory widać z bliska, więc rysujemy je tylko w okolicy */
+const REACH = 38
+const MOST = 120
 const GO = new Color('#4dff9a')
 const STOP = new Color('#ff3d2e')
 
 interface Signal {
   x: number
   y: number
-  /** Dokąd jedzie pociąg, dla którego świeci */
-  d: Dir
+  /** Pod drutem stoi sygnalizator świetlny, na zwykłym torze stary semafor z ramieniem */
   wire: boolean
   spot: Vector3
   turn: number
   go: boolean
   /** 0 = ramię poziomo, 1 = podniesione */
   arm: number
+  lamp: Lamp
 }
 
-/** Semafory przy stacjach i rozjazdach. Istnieją tylko na ekranie: pociągi prowadzi serwer. */
+/** Gdzie przy polu stoi semafor i w którą stronę świeci: zawsze po prawej ręce nadjeżdżającego maszynisty */
+export function signalSpot(x: number, y: number, d: Dir): {x: number; y: number; z: number; turn: number} {
+  const l = Math.hypot(DX[d], DY[d])
+  const [ux, uy] = [DX[d] / l, DY[d] / l]
+  const side = isDiagonal(d) ? 0.44 : 0.46
+  // Trochę przed środkiem pola, bo na środku stoi słup trakcji
+  return {x: x + 0.5 - ux * 0.27 - uy * side, y: levelOf(x, y), z: y + 0.5 - uy * 0.27 + ux * side, turn: Math.atan2(-ux, -uy)}
+}
+
+/** Prawdziwe semafory z serwera: ramiona chodzą, a światła zmieniają się na żywo */
 export class Signals {
   readonly #masts: InstancedMesh
   readonly #lights: InstancedMesh
   readonly #arms: InstancedMesh
   readonly #dots: InstancedMesh
+  readonly #known = new Map<number, Signal>()
   #list: Signal[] = []
   #at = {x: Infinity, y: Infinity}
   #stale = true
-  #wait = 0
   readonly #matrix = new Matrix4()
   readonly #spin = new Quaternion()
   readonly #lean = new Euler()
   readonly #one = new Vector3(1, 1, 1)
+  readonly #big = new Vector3(1.5, 1.5, 1.5)
   readonly #point = new Vector3()
 
   constructor(scene: Scene) {
@@ -58,65 +68,69 @@ export class Signals {
     this.#arms = make(semaphoreArm().build())
     this.#dots = make(glowDot().build())
     this.#dots.castShadow = false
-    const stale = (): void => void (this.#stale = true)
-    for (const event of ['tiles', 'chunk', 'station', 'station-gone'] as const) world.on(event, stale)
+    world.on('signal', s => this.#put(s))
+    world.on('signal-gone', s => {
+      this.#stale = this.#known.delete(signalKey(s.x, s.y, s.dir)) || this.#stale
+    })
+    // Pod nowym drutem staje nowszy model
+    world.on('tiles', tiles => {
+      for (const p of tiles) for (let d: Dir = 0; d < 8; d++) this.#rewire(p.x, p.y, d as Dir)
+    })
+  }
+
+  #put(info: SignalInfo): void {
+    const key = signalKey(info.x, info.y, info.dir)
+    const old = this.#known.get(key)
+    if (old) {
+      old.go = !info.red
+      return
+    }
+    const {x, y, z, turn} = signalSpot(info.x, info.y, info.dir)
+    this.#known.set(key, {
+      x: info.x,
+      y: info.y,
+      wire: world.wire(info.x, info.y) !== 0,
+      spot: new Vector3(x, y, z),
+      turn,
+      go: !info.red,
+      arm: info.red ? 0 : 1,
+      lamp: {x: x + Math.sin(turn) * 0.45, z: z + Math.cos(turn) * 0.45, r: 1.15, color: '#ff3d2e', power: 1.5}
+    })
+    this.#stale = true
+  }
+
+  #rewire(x: number, y: number, d: Dir): void {
+    const s = this.#known.get(signalKey(x, y, d))
+    if (!s) return
+    s.wire = world.wire(x, y) !== 0
+    this.#stale = true
   }
 
   update(dt: number, focusX: number, focusY: number): void {
-    this.#wait -= dt
-    const look = this.#wait <= 0
-    if (look) {
-      this.#wait = 0.25
-      if (this.#stale || Math.hypot(focusX - this.#at.x, focusY - this.#at.y) > 8) this.#survey(Math.round(focusX), Math.round(focusY))
-      for (const s of this.#list) s.go = coming(s)
+    let moving = this.#stale
+    if (this.#stale || Math.hypot(focusX - this.#at.x, focusY - this.#at.y) > 6) {
+      this.#at = {x: focusX, y: focusY}
+      this.#stale = false
+      moving = true
+      const far = (s: Signal): number => Math.hypot(s.x - focusX, s.y - focusY)
+      this.#list = [...this.#known.values()]
+        .filter(s => far(s) < REACH)
+        .toSorted((a, b) => far(a) - far(b))
+        .slice(0, MOST)
     }
-    let moving = look
+    const night = env.night.value > 0.02
     for (const s of this.#list) {
       const target = s.go ? 1 : 0
-      if (s.arm === target) continue
-      moving = true
-      s.arm += Math.max(-dt * 3.2, Math.min(dt * 1.6, target - s.arm))
-      if (Math.abs(s.arm - target) < 0.004) s.arm = target
+      if (s.arm !== target) {
+        moving = true
+        s.arm += Math.max(-dt * 3.2, Math.min(dt * 1.6, target - s.arm))
+        if (Math.abs(s.arm - target) < 0.004) s.arm = target
+      }
+      if (!night) continue
+      s.lamp.color = s.arm > 0.5 ? '#3dff90' : '#ff3d2e'
+      lamps.flash(s.lamp)
     }
     if (moving) this.#draw()
-  }
-
-  /** Szuka rozjazdów i stacji i stawia przed nimi sygnalizatory po prawej stronie toru */
-  #survey(cx: number, cy: number): void {
-    this.#at = {x: cx, y: cy}
-    this.#stale = false
-    const old = new Map(this.#list.map(s => [tileKey(s.x, s.y) * 8 + s.d, s]))
-    const list: Signal[] = []
-    const guard = (x: number, y: number, steps: number): void => {
-      for (const d of dirsOf(world.rail(x, y))) {
-        // Idziemy od chronionego miejsca na zewnątrz, aż trafi się prosty kawałek toru
-        let [px, py, out] = [x, y, d]
-        for (let i = 1; i <= steps + 2; i++) {
-          px += DX[out]
-          py += DY[out]
-          const mask = world.rail(px, py)
-          if (countDirs(mask) !== 2 || !hasDir(mask, opposite(out))) break
-          const next = dirsOf(mask).find(o => o !== opposite(out))!
-          if (i >= steps && next === out && free(px, py, opposite(out))) {
-            const way = opposite(out)
-            if (!list.some(s => s.d === way && Math.hypot(s.x - px, s.y - py) < 5)) {
-              const s = old.get(tileKey(px, py) * 8 + way) ?? signal(px, py, way)
-              // Po elektryfikacji semafor ustępuje miejsca światłom, ale zachowuje swoje wskazanie
-              s.wire = world.wire(px, py) !== 0
-              list.push(s)
-            }
-            break
-          }
-          out = next
-        }
-      }
-    }
-    for (let y = cy - REACH; y <= cy + REACH; y++)
-      for (let x = cx - REACH; x <= cx + REACH; x++) if (countDirs(world.rail(x, y)) > 2 && list.length < MOST) guard(x, y, 2)
-    for (const s of world.stations.values())
-      if (s.layer === 'rail' && s.level > 1 && Math.abs(s.x - cx) < REACH && Math.abs(s.y - cy) < REACH && list.length < MOST)
-        guard(s.x, s.y, 3)
-    this.#list = list.slice(0, MOST)
   }
 
   #draw(): void {
@@ -137,7 +151,7 @@ export class Signals {
         )
       }
       const go = s.arm > 0.5
-      this.#dots.setMatrixAt(dots, this.#matrix.compose(at(s.wire ? (go ? LIGHTS.go : LIGHTS.stop) : LENS_AT), plain(), this.#one))
+      this.#dots.setMatrixAt(dots, this.#matrix.compose(at(s.wire ? (go ? LIGHTS.go : LIGHTS.stop) : LENS_AT), plain(), this.#big))
       this.#dots.setColorAt(dots++, go ? GO : STOP)
     }
     for (const [mesh, n] of [
@@ -151,46 +165,4 @@ export class Signals {
     }
     if (this.#dots.instanceColor) this.#dots.instanceColor.needsUpdate = true
   }
-}
-
-/** Czy obok toru zmieści się słup: bez drogi, wody, skały i peronu */
-function free(x: number, y: number, way: Dir): boolean {
-  if (!isBuildable(world.kind(x, y)) || world.road(x, y) || world.tram(x, y)) return false
-  const [sx, sy] = [x - Math.sign(DY[way]), y + Math.sign(DX[way])]
-  for (const s of world.stations.values()) if (Math.abs(s.x - x) < 3 && Math.abs(s.y - y) < 3) return false
-  return !world.rail(sx, sy) && !world.road(sx, sy)
-}
-
-function signal(x: number, y: number, d: Dir): Signal {
-  const l = Math.hypot(DX[d], DY[d])
-  const [ux, uy] = [DX[d] / l, DY[d] / l]
-  const side = isDiagonal(d) ? 0.44 : 0.46
-  // Trochę przed środkiem pola, bo na środku stoi słup trakcji
-  return {
-    x,
-    y,
-    d,
-    wire: world.wire(x, y) !== 0,
-    spot: new Vector3(x + 0.5 - ux * 0.27 - uy * side, levelOf(x, y), y + 0.5 - uy * 0.27 + ux * side),
-    turn: Math.atan2(-ux, -uy),
-    go: false,
-    arm: 0
-  }
-}
-
-/** Czy nadjeżdża pociąg, który minie sygnalizator we właściwą stronę */
-function coming(s: Signal): boolean {
-  for (const t of world.moving.values()) if (heads(t, s)) return true
-  return false
-}
-
-function heads({motion: m}: RailTrain, s: Signal): boolean {
-  if (Math.abs(m.x - s.x) > 60 || Math.abs(m.y - s.y) > 60 || (m.v <= 0 && m.target <= 0)) return false
-  let {x, y} = m
-  for (let i = 0; i < m.dirs.length; i++) {
-    if (x === s.x && y === s.y && m.dirs[i] === s.d) return i >= m.seg && distanceToTile(m, i) < CLEAR_AT
-    x += DX[m.dirs[i]!]
-    y += DY[m.dirs[i]!]
-  }
-  return false
 }

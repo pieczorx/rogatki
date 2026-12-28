@@ -23,6 +23,7 @@ import type {Draft} from './render/overlay.ts'
 import {levelOf} from './render/tracks.ts'
 import {quoteLand} from '../shared/ziemia.ts'
 import {PLANNERS} from './plany/index.ts'
+import {signalOn, turnSignal} from './plany/kolej.ts'
 import {EMPTY, type Idea, type PlanContext, type Planner} from './plany/plan.ts'
 import {act, type BuildPlan, type BuildTool, openPanel, ui} from './state.ts'
 import {world} from './world.ts'
@@ -86,8 +87,10 @@ export class Build {
   constructor(self: {x: number; y: number}, done: (action: Action) => void) {
     this.self = self
     this.#done = done
-    for (const name of ['tiles', 'building', 'building-gone', 'station', 'station-gone', 'plots', 'chunk'] as const)
+    for (const name of ['tiles', 'building', 'building-gone', 'station', 'station-gone', 'plots', 'chunk', 'signal-gone'] as const)
       world.on(name, () => (this.#dirty = true))
+    // Semafory zmieniają światła bez przerwy, a podglądu obchodzi to tylko wtedy, gdy trzyma się właśnie je
+    world.on('signal', () => (this.#dirty ||= this.#tool?.kind === 'semafor' || this.#tool?.kind === 'burz'))
   }
 
   get active(): boolean {
@@ -117,7 +120,9 @@ export class Build {
           ? 'Postaw krowę'
           : this.#tool?.kind === 'miasto'
             ? 'Tutaj'
-            : 'Buduj'
+            : this.#tool?.kind === 'semafor'
+              ? 'Postaw'
+              : 'Buduj'
     return cost ? `${verb} · ${zl(cost)}` : verb
   }
 
@@ -126,6 +131,17 @@ export class Build {
     this.#exact = {x, y}
     if (same(p, this.#hover)) return
     this.#hover = p
+    this.#dirty = true
+  }
+
+  /** Czy to, co jest w ręku, ma przód i tył */
+  get turns(): boolean {
+    return this.#tool?.kind === 'semafor'
+  }
+
+  turn(): void {
+    if (!this.turns) return
+    turnSignal(this.#hover)
     this.#dirty = true
   }
 
@@ -140,7 +156,7 @@ export class Build {
     const t = this.#tool
     if (!t || !this.#hover || this.#start) return false
     if (t.kind !== 'tor' && t.kind !== 'droga' && t.kind !== 'trakcja' && t.kind !== 'burz') return false
-    if (t.kind === 'burz' && !this.#trackUnder(this.#hover)) return false
+    if (t.kind === 'burz' && (!this.#trackUnder(this.#hover) || signalOn(this.#hover))) return false
     if (this.#idea?.plan.error) return false
     this.#start = this.#snap(this.#hover)
     this.#dirty = true
@@ -354,6 +370,13 @@ export class Build {
         actions: [{t: 'zburz-tor', layer, tiles: path.slice(0, MAX_TILES).map(p => [p.x, p.y])}]
       }
     }
+    const signal = signalOn(hover)
+    if (signal)
+      return {
+        draft: {tiles: {at: [hover], color: red}, text: {x: hover.x, y: hover.y, text: 'Semafor', bad: false}},
+        plan: EMPTY,
+        actions: [{t: 'zburz-semafor', x: signal.x, y: signal.y, dir: signal.dir}]
+      }
     for (const b of world.buildings.values()) {
       const {size, name} = buildingType(b.type)
       if (hover.x < b.x || hover.y < b.y || hover.x >= b.x + size || hover.y >= b.y + size) continue

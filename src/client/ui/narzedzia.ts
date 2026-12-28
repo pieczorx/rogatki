@@ -24,8 +24,8 @@ export const NARZEDZIA: readonly Narzedzie[] = [
   {id: 'droga', nazwa: 'Droga', ikona: 'droga', klawisz: '4', blokada: 'droga', panel: {kind: 'drogi'}},
   {id: 'most', nazwa: 'Most', ikona: 'most', panel: {kind: 'mosty'}},
   {id: 'dzialka', nazwa: 'Działka', ikona: 'granica', reka: {kind: 'dzialka'}},
-  {id: 'semafor', nazwa: 'Semafor', ikona: 'przejazd', reka: {kind: 'semafor'}},
-  {id: 'mijanka', nazwa: 'Mijanka', ikona: 'zawroc', reka: {kind: 'mijanka'}},
+  {id: 'semafor', nazwa: 'Semafor', ikona: 'semafor', reka: {kind: 'semafor'}},
+  {id: 'mijanka', nazwa: 'Mijanka', ikona: 'mijanka', reka: {kind: 'mijanka'}},
   {id: 'miasto', nazwa: 'Miasto', ikona: 'miasto', klawisz: '5', blokada: 'miasto', reka: {kind: 'miasto'}},
   {id: 'tramwaj', nazwa: 'Tramwaj', ikona: 'tramwaj', klawisz: '6', blokada: 'tramwaj', reka: {kind: 'tor', layer: 'tram'}},
   {id: 'trakcja', nazwa: 'Trakcja', ikona: 'trakcja', klawisz: '8', blokada: 'trakcja', reka: {kind: 'trakcja'}},
@@ -92,9 +92,9 @@ export function opisNarzedzia(t: BuildTool): Opis {
     case 'dzialka':
       return {nazwa: 'Kupno działki', ikona: 'granica', krok: 'Wskaż działkę'}
     case 'semafor':
-      return {nazwa: 'Semafor', ikona: 'przejazd', krok: 'Wskaż tor; obrót zmienia kierunek'}
+      return {nazwa: 'Semafor', ikona: 'semafor', krok: 'Wskaż tor. Patrzą na niego pociągi jadące zgodnie ze strzałką.'}
     case 'mijanka':
-      return {nazwa: 'Mijanka', ikona: 'zawroc', krok: 'Wskaż prosty kawałek toru'}
+      return {nazwa: 'Mijanka', ikona: 'mijanka', krok: 'Wskaż prosty kawałek toru. Pociągi miną się tu same.'}
     case 'burz':
       return {nazwa: 'Burzenie', ikona: 'burz', krok: 'Wskaż, co ma zniknąć. Połowa ceny wraca.'}
     case 'krowa':

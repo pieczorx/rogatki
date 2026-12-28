@@ -16,8 +16,9 @@ import Obraz from '../Obraz.vue'
 import Pewne from '../Pewne.vue'
 import Scena from '../Scena.vue'
 import {dworzec, skrzynia} from '../sceny.ts'
-import {stacjaPociagu} from '../pamiec.ts'
+import {dokad, stacjaPociagu} from '../pamiec.ts'
 import {ile, kat, kwota, liczba, STATUS} from '../slowa.ts'
+import Wjazd from '../Wjazd.vue'
 
 const props = defineProps<{id: number}>()
 
@@ -32,12 +33,12 @@ const czekaja = computed(() => {
   if (!st) return []
   return st.waiting
     .map(([id, n]) => {
-      const t = world.towns.get(id)
+      const t = dokad(id)
       return {
         id,
         n,
         t,
-        nazwa: t?.name ?? 'Nieznane miejsce',
+        nazwa: t?.name ?? 'Daleka stacja',
         kat: t ? kat(t.x - st.x, t.y - st.y) : 0,
         daleko: t ? Math.round(Math.hypot(t.x - st.x, t.y - st.y)) : 0
       }
@@ -98,14 +99,14 @@ const czekaNaDrezyne = computed(() => moja.value && s.value?.layer === 'rail' &&
             type="button"
             class="drogowskaz"
             :disabled="!w.t"
-            :title="`Pokaż ${w.nazwa}`"
+            :title="w.id < 0 ? `Turyści do: ${w.nazwa}` : `Pokaż ${w.nazwa}`"
             :style="{'--czesc': w.n / czekaja[0]!.n}"
             @click="w.t && actions.lookAt(w.t.x, w.t.y)"
           >
             <Ikona znak="strzalka" :style="{rotate: `${w.kat}deg`}" />
             <span class="dokad">{{ w.nazwa }}</span>
             <b class="liczba">{{ liczba(w.n) }}</b>
-            <Ikona znak="osoba" class="maly" />
+            <Ikona :znak="w.id < 0 ? 'aparat' : 'osoba'" class="maly" />
           </button>
         </li>
       </ul>
@@ -153,6 +154,7 @@ const czekaNaDrezyne = computed(() => moja.value && s.value?.layer === 'rail' &&
         <p class="cicho">Zmieści {{ ile(stationRoom(s.level + 1), 'osobę', 'osoby', 'osób') }}, a pociąg może stanąć dalej od peronu.</p>
       </template>
       <p v-else>Większej stacji w tym świecie nie ma.</p>
+      <Wjazd class="wjazd" />
       <Pewne class="zburz" opis="Zburz stację" :pytanie="`Zburz, wróci ${kwota(zwrot)}`" ikona="burz" @tak="zburz" />
     </section>
 
@@ -285,6 +287,10 @@ li + li > .drogowskaz {
 
 .cicho {
   margin-top: 10px;
+}
+
+.wjazd {
+  margin-top: 18px;
 }
 
 .zburz {

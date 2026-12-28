@@ -1,10 +1,11 @@
 import {Matrix4, type Mesh, Quaternion, type Scene, type Sprite, Vector3} from 'three'
 import type {Vehicle} from '../../shared/catalog/types.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
-import {type Consist, consistOf, COUPLING} from '../../shared/consist.ts'
+import {type Consist, consistOf, COUPLING, liftedOff} from '../../shared/consist.ts'
 import {DX, DY} from '../../shared/geo.ts'
 import {type Pose, poseAt} from '../../shared/motion.ts'
 import type {CarInfo, TrainInfo} from '../../shared/protocol.ts'
+import {serverNow} from '../state.ts'
 import {type RailTrain, world} from '../world.ts'
 import {env} from './env.ts'
 import {label, setLabel, sizeLabel} from './labels.ts'
@@ -15,6 +16,7 @@ import {type Baked, bake, type Mark} from './vehicles/bryla.ts'
 import {Cabin, cabOf, seatEye, seatRoom} from './vehicles/cabs.ts'
 import {Fleet, STATE} from './vehicles/fleet.ts'
 import {cargoLoad, vehicleSection} from './vehicles/index.ts'
+import {craneShift, hoisted, lying, type Lying} from './wrak.ts'
 
 interface Section {
   type: Vehicle
@@ -23,9 +25,11 @@ interface Section {
   /** Odległość środka członu od czoła pociągu */
   behind: number
   length: number
-  /** 0 = normalny, 1 = na wdechu */
-  squeeze: number
-  side: number
+  /** Który to człon, licząc od czoła, i jak leży po wykolejeniu */
+  n: number
+  lying: Lying
+  /** 0, gdy dźwig już go zabrał */
+  size: number
   x: number
   y: number
   z: number
@@ -60,6 +64,13 @@ interface Drawn {
   doors: number
   power: number
   jolt: number
+  /** Od 0 (na szynach) do 1 (leży) */
+  wreck: number
+  /** Jak gorący jest wrak: iskrzy i dymi coraz słabiej */
+  heat: number
+  /** Drezynę bez załogi zdejmuje się z szyn: 0 na torze, 1 obok; po której stronie */
+  aside: number
+  verge: number
 }
 
 /** Model budowany dopiero wtedy, gdy ktoś go zobaczy. Człon to kilka milisekund, a pociągów bywa sześćdziesiąt naraz. */
@@ -119,8 +130,11 @@ function tall(d: Drawn): number {
   return top ? Math.min(top, 1.1) : 0.7
 }
 
-/** Klucz pola jako liczba, bo sklejanie napisów co klatkę dla setek wagonów zostawia śmieci */
-const cellKey = (x: number, y: number): number => x * 0x10000 + y
+const SMOKE = ['#2f2d33', '#4a4852', '#6f6b78'] as const
+/** Wrak trafiający na hak idzie w górę o tyle */
+const HOIST = 1.5
+/** Dalej od osi toru stoi drezyna zdjęta z szyn */
+const VERGE = 0.6
 
 const LEAVES = ['#d9822b', '#c2442a', '#e0a92e', '#8f4a24'] as const
 const wild = (): number => (Math.random() - 0.5) * 0.24
@@ -132,11 +146,11 @@ export class Trains {
   readonly #drawn = new Map<number, Drawn>()
   /** Rysuje wszystkie pojazdy; `fleet.far` to odległość, od której znikają drobiazgi */
   readonly fleet: Fleet
-  readonly #cells = new Map<number, {id: number; s: Section}[]>()
   readonly #lamps: Lamp[] = []
   #lit = 0
   #built = 0
   #frame = 0
+  #time = 0
   readonly #spin = new Quaternion()
   readonly #at = new Vector3()
   readonly #size = new Vector3(1, 1, 1)
@@ -192,8 +206,9 @@ export class Trains {
           load,
           behind: behind + length / 2,
           length,
-          squeeze: 0,
-          side: 1,
+          n: sections.length,
+          lying: lying(info.id, sections.length, length),
+          size: 1,
           x: 0,
           y: 0,
           z: 0,
@@ -209,6 +224,7 @@ export class Trains {
         behind += length
       }
     })
+    const consist = consistOf(info.cars, info.layer)
     const name = old?.name ?? label(info.name, 'tablica')
     if (!old) {
       name.visible = false
@@ -217,7 +233,7 @@ export class Trains {
     this.#drawn.set(info.id, {
       info,
       key,
-      consist: consistOf(info.cars, info.layer),
+      consist,
       sections,
       name,
       shown: false,
@@ -229,7 +245,11 @@ export class Trains {
       pull: 0,
       doors: old?.doors ?? 0,
       power: 1,
-      jolt: 0
+      jolt: 0,
+      wreck: info.status === 'wykolejony' ? 1 : 0,
+      heat: 0.3,
+      aside: liftedOff(consist.lead, info.driver !== null, 0) ? 1 : 0,
+      verge: 0
     })
   }
 
@@ -250,6 +270,11 @@ export class Trains {
     return d ? tall(d) : 0.7
   }
 
+  /** Wraki czekające na dźwig, razem z miejscem każdego członu */
+  *wrecks(): Generator<{id: number; until: number; sections: readonly Readonly<Section>[]}> {
+    for (const [id, d] of this.#drawn) if (d.wreck > 0 && d.shown && d.info.until) yield {id, until: d.info.until, sections: d.sections}
+  }
+
   /** Punkt członu w świecie */
   #world(s: Section, x: number, y: number, z: number): Vector3 {
     return this.#point.set(x, y, z).applyMatrix4(s.matrix)
@@ -263,10 +288,11 @@ export class Trains {
 
   /** Oczy maszynisty; `y` w górę nazywa się tu `z`, jak w `Spot` */
   cab(id: number): EyeSpot | null {
-    const s = this.#drawn.get(id)?.sections[0]
+    const d = this.#drawn.get(id)
     const t = world.moving.get(id)
-    if (!s || !t) return null
-    this.#place(t, s, performance.now())
+    if (!d || !t) return null
+    const s = d.sections[0]!
+    this.#place(d, t, s, performance.now())
     const {eye} = cabOf(s.type)
     return this.#eyes(s, eye[0], eye[1], eye[2])
   }
@@ -280,7 +306,7 @@ export class Trains {
     if (!place) return this.cab(id)
     this.#sitting = {id, n, frame: this.#frame}
     const {s, side} = place
-    this.#place(t, s, performance.now())
+    this.#place(d, t, s, performance.now())
     const eye = seatEye(s.type, side)
     return this.#eyes(s, eye[0], eye[1], eye[2], side * 0.95)
   }
@@ -336,20 +362,13 @@ export class Trains {
     this.#frame++
     this.#lit = 0
     this.#built = 0
+    this.#time = serverNow()
     this.fleet.begin()
-    this.#cells.clear()
     for (const [id, d] of this.#drawn) {
       const t = world.moving.get(id)
       d.shown = t !== undefined
       if (!t) continue
-      for (const s of d.sections) {
-        this.#place(t, s, now)
-        s.squeeze *= Math.exp(-dt * 6)
-        const cell = cellKey(Math.floor(s.x), Math.floor(s.z))
-        const list = this.#cells.get(cell)
-        if (list) list.push({id, s})
-        else this.#cells.set(cell, [{id, s}])
-      }
+      for (const s of d.sections) this.#place(d, t, s, now)
     }
     const inside = this.#interior(dt)
     for (const [id, d] of this.#drawn) {
@@ -362,8 +381,7 @@ export class Trains {
       const head = d.sections[0]!
       const far = Math.hypot(head.x - focusX, head.z - focusY)
       for (const [i, s] of d.sections.entries()) {
-        this.#squeeze(id, s, dt)
-        s.visible = this.fleet.sees(s.x, s.y + 0.4, s.z, s.length / 2 + 1.2)
+        s.visible = s.size > 0.02 && this.fleet.sees(s.x, s.y + 0.4, s.z, s.length / 2 + 1.2)
         s.far = this.fleet.distance(s.x, s.y + 0.4, s.z)
         if (s.visible) this.#draw(d, s, i, inside)
       }
@@ -385,7 +403,7 @@ export class Trains {
   }
 
   /** Człon stoi na dwóch wózkach, więc na łuku ścina zakręt jak prawdziwy wagon */
-  #place(t: RailTrain, s: Section, now: number): void {
+  #place(d: Drawn, t: RailTrain, s: Section, now: number): void {
     const bogie = s.length * 0.31
     const a = poseAt(t.motion, s.behind - bogie + t.lag)
     const b = poseAt(t.motion, s.behind + bogie + t.lag)
@@ -407,66 +425,84 @@ export class Trains {
     // Leciutkie bujanie w biegu i wychylenie na zewnątrz łuku
     s.roll = Math.sin(now / 170 + s.behind * 2.2) * v * 0.018 - Math.max(-0.05, Math.min(0.05, s.curve * v * 0.09))
     const bob = Math.abs(Math.sin(now / 95 + s.behind * 3.1)) * v * 0.0035
+    s.size = 1
+    if (d.wreck > 0) this.#fall(d, s)
+    else if (d.aside > 0.01) {
+      const off = VERGE * d.aside * (d.verge ||= this.#verge(s))
+      s.x -= Math.sin(s.angle) * off
+      s.z += Math.cos(s.angle) * off
+      s.y += (world.ground(s.x, s.z) + 0.02 - s.y) * d.aside + Math.sin(d.aside * Math.PI) * 0.18
+    }
     // Kolejność YZX: najpierw obrót wokół osi pojazdu, potem spadek toru, na końcu kierunek
     const [cy, sy] = [Math.cos(-s.angle / 2), Math.sin(-s.angle / 2)]
     const [cz, sz] = [Math.cos(s.pitch / 2), Math.sin(s.pitch / 2)]
     const [cx, sx] = [Math.cos(s.roll / 2), Math.sin(s.roll / 2)]
     this.#spin.set(sx * cy * cz + cx * sy * sz, cx * sy * cz + sx * cy * sz, cx * cy * sz - sx * sy * cz, cx * cy * cz - sx * sy * sz)
-    const k = s.squeeze < 0.02 ? 0 : s.squeeze
-    const off = 0.2 * k * s.side
-    this.#at.set(s.x - Math.sin(s.angle) * off, s.y + bob, s.z + Math.cos(s.angle) * off)
-    // Na wdechu chudnie i rośnie
-    this.#size.set(1, 1 + 0.12 * k, 1 - 0.7 * k)
+    this.#at.set(s.x, s.y + bob, s.z)
+    this.#size.setScalar(s.size)
     s.matrix.compose(this.#at, this.#spin, this.#size)
   }
 
-  /** Dwa pociągi na jednym torze mijają się na wdechu: oba chudną i przytulają się do swojego boku */
-  #squeeze(id: number, s: Section, dt: number): void {
-    const cx = Math.floor(s.x)
-    const cy = Math.floor(s.z)
-    const before = s.squeeze
-    const cos = Math.cos(s.angle)
-    const sin = Math.sin(s.angle)
-    for (let x = cx - 1; x <= cx + 1; x++) {
-      for (let y = cy - 1; y <= cy + 1; y++) {
-        const near = this.#cells.get(cellKey(x, y))
-        if (!near) continue
-        for (const o of near) {
-          if (o.id === id) continue
-          const dx = o.s.x - s.x
-          const dz = o.s.z - s.z
-          if (Math.abs(dz * cos - dx * sin) > 0.42 || Math.abs(dx * cos + dz * sin) > (s.length + o.s.length) / 2 + 0.35) continue
-          s.squeeze += (1 - s.squeeze) * (1 - Math.exp(-dt * 16))
-          // Jadące z naprzeciwka trzymają się swojej prawej, a jadące w tę samą stronę dzielą się numerem
-          s.side = Math.cos(s.angle - o.s.angle) < 0 || id < o.id ? 1 : -1
-        }
-      }
+  /** Człon wyleciał z szyn: leży ukosem albo na boku, a na końcu wisi na haku dźwigu */
+  #fall(d: Drawn, s: Section): void {
+    const {side, along, yaw, roll, pitch} = s.lying
+    const w = 1 - (1 - d.wreck) ** 3
+    const shift = d.info.until ? craneShift(d.info.until - this.#time, d.sections.length) : null
+    const {up, size} = hoisted(shift, s.n)
+    const [c, q] = [Math.cos(s.angle), Math.sin(s.angle)]
+    s.x += (c * along - q * side) * w
+    s.z += (q * along + c * side) * w
+    // W tunelu grunt obok toru to wnętrze góry, więc tam wagon zostaje na podsypce
+    const ground = world.ground(s.x, s.z)
+    if (Math.abs(ground - s.y) < 0.6) s.y += (ground + 0.03 - s.y) * w * Math.min(1, Math.abs(side) / 0.3)
+    s.angle += yaw * w * (1 - up * 0.6)
+    s.roll = roll * w * (1 - up)
+    s.pitch += pitch * w * (1 - up)
+    // Leżący na boku opiera się o ziemię burtą, a nie środkiem; lecąc, podskakuje
+    s.y += 0.2 * Math.abs(Math.sin(s.roll)) + Math.sin(d.wreck * Math.PI) * 0.3 * Math.abs(yaw) + up * HOIST
+    if (up > 0) s.angle += Math.sin(this.#time / 420) * 0.09 * up
+    s.size = size
+  }
+
+  /** Po której stronie toru jest miejsce na drezynę: 1 prawa, -1 lewa */
+  #verge(s: Section): number {
+    const free = (side: number): boolean => {
+      const x = Math.floor(s.x - Math.sin(s.angle) * side * 0.9)
+      const y = Math.floor(s.z + Math.cos(s.angle) * side * 0.9)
+      return !world.rail(x, y) && !world.tram(x, y) && !world.occupied(x, y)
     }
-    // Ściśnięte powietrze uchodzi przez dach
-    if (before < 0.45 && s.squeeze >= 0.45 && s.visible && s.far < 40)
-      this.#puffs.burst(s.x, s.y + 0.78, s.z, 5, 0.7, ['#ffffff', '#eef4fa'], {size: 0.1, grow: 2.2, vy: 1.5, life: 0.7})
+    return free(1) || !free(-1) ? 1 : -1
   }
 
   /** Drzwi, prąd, wstrząsy i droga kół */
   #live(id: number, d: Drawn, t: RailTrain, dt: number): void {
     const {v} = t.motion
     const {status} = d.info
+    if (status !== 'wykolejony') d.wreck = 0
+    else if (d.wreck < 1) {
+      if (!d.wreck) d.heat = 1
+      d.wreck = Math.min(1, d.wreck + dt * 1.5)
+    }
+    d.heat *= Math.exp(-dt / 14)
+    const aside = liftedOff(d.consist.lead, d.info.driver !== null, v) ? 1 : 0
+    if (!aside && d.aside < 0.02) d.aside = d.verge = 0
+    else d.aside += (aside - d.aside) * Math.min(1, dt * 5)
     const gain = dt > 0 ? (v - d.speed) / dt : 0
     d.travel = (d.travel + v * dt) % 5000
     d.pull += ((gain > 0.05 ? 1 : 0) - d.pull) * Math.min(1, dt * 4)
     d.doors += ((status === 'stacja' && v < 0.05 ? 1 : 0) - d.doors) * Math.min(1, dt * 3.2)
     if (d.doors < 0.004) d.doors = 0
-    const dead = status === 'brak-pradu'
+    const dead = status === 'brak-pradu' || status === 'wykolejony'
     // Bez prądu światło jeszcze przez chwilę próbuje
     const flicker = Math.sin(env.time.value * 23 + id) * Math.sin(env.time.value * 7.1) > 0.55 ? 0.55 : 0.06
     const wish = dead ? flicker : d.info.driver || v > 0 ? 1 : 0.3
     d.power += (wish - d.power) * Math.min(1, dt * (dead ? 14 : 4))
-    d.jolt += ((status === 'zderzenie' ? 1 : 0) - d.jolt) * Math.min(1, dt * 5)
+    d.jolt += ((status === 'zderzenie' || (d.wreck > 0 && d.wreck < 1) ? 1 : 0) - d.jolt) * Math.min(1, dt * 5)
   }
 
   #draw(d: Drawn, s: Section, i: number, inside: Section | null): void {
     const last = d.sections.length - 1
-    const awake = d.info.driver !== null || d.speed > 0
+    const awake = (d.info.driver !== null || d.speed > 0) && !d.wreck
     const lamp = awake && d.info.status !== 'brak-pradu'
     const {state} = s
     state[0] = d.travel
@@ -478,7 +514,7 @@ export class Trains {
       ? Math.min(0.995, full > 0 ? Math.max(0.12, full * (0.9 + 0.2 * Math.sin(i * 2.4 + d.info.id))) : 0)
       : 0
     state[3] = crowd + (i === 0 && awake && inside !== s ? 2 : 0)
-    state[4] = s.squeeze < 0.02 ? 0 : s.squeeze
+    state[4] = d.wreck * (i < 2 ? 0.8 : 0.35)
     state[5] = d.doors > 0 ? d.doors * this.#platform(d, s) : 0
     state[6] = d.power
     state[7] = d.jolt + (d.info.cars.length && d.speed < 0.05 && awake && d.consist.lead.traction === 'spalinowy' && i === 0 ? 0.12 : 0)
@@ -534,7 +570,7 @@ export class Trains {
   /** Nocą: snop reflektora na torze i ciepłe plamy pod oknami */
   #shine(d: Drawn): void {
     const head = d.sections[0]!
-    const awake = (d.info.driver !== null || d.speed > 0) && d.info.status !== 'brak-pradu'
+    const awake = (d.info.driver !== null || d.speed > 0) && d.info.status !== 'brak-pradu' && !d.wreck
     if (awake) {
       const [c, q] = [Math.cos(head.angle), Math.sin(head.angle)]
       const reach = head.length / 2
@@ -567,6 +603,10 @@ export class Trains {
 
   /** Dym z komina, spaliny, para z cylindrów i kuchnia WARS-u */
   #breathe(d: Drawn, t: RailTrain, dt: number): void {
+    if (d.wreck) {
+      this.#smoulder(d, dt)
+      return
+    }
     const {lead} = d.consist
     const head = d.sections[0]!
     const {v} = t.motion
@@ -665,6 +705,31 @@ export class Trains {
         life: 1.6,
         vy: 0.9
       })
+  }
+
+  /** Wrak: czarny dym z czoła, a zaraz po kraksie jeszcze iskry */
+  #smoulder(d: Drawn, dt: number): void {
+    d.smoke += dt * (1.5 + d.heat * 9)
+    while (d.smoke >= 1) {
+      d.smoke -= 1
+      const s = d.sections[Math.random() < 0.7 ? 0 : Math.min(1, d.sections.length - 1)]!
+      if (!s.visible || s.size < 1) continue
+      const p = this.#world(s, (Math.random() - 0.2) * s.length * 0.8, 0.4, wild())
+      this.#puffs.add(p.x, p.y, p.z, {
+        color: SMOKE[Math.floor(Math.random() * SMOKE.length)]!,
+        size: 0.12 + d.heat * 0.12,
+        grow: 3.4 + Math.random() * 1.4,
+        life: 1.8 + d.heat * 1.6,
+        vx: wild() * 2,
+        vz: wild() * 2,
+        vy: 0.9 + d.heat * 0.8
+      })
+      if (d.heat < 0.35 || Math.random() > d.heat) continue
+      this.#puffs.burst(p.x, p.y - 0.1, p.z, 4, 1.5, ['#ffd070', '#ff9a3a'], {kind: 'iskra', size: 0.1, vy: 1.8, fall: 6, life: 0.6})
+    }
+    const head = d.sections[0]!
+    if (env.night.value > 0.05 && d.heat > 0.2 && head.size === 1)
+      this.#lamp(head.x, head.z, 2.6, '#ff7a2a', d.heat * (1.1 + Math.random() * 0.5))
   }
 
   /** To, co pociąg podnosi z ziemi i strąca z drutu: śnieg, liście, iskry */

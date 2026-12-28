@@ -54,6 +54,7 @@ const BELT: readonly {tool: BuildTool | null; panel?: 'budynki'; needs?: Tool}[]
 /** Podpowiedzi z kolei i z zabaw mieszają się, a na ekran wchodzi tylko kilka. Mniejsza liczba jest pilniejsza. */
 const URGENT: Record<string, number> = {
   krzyk: 0,
+  czerwone: 0,
   auto: 2,
   tankuj: 2,
   paczka: 2,
@@ -152,6 +153,7 @@ export class Play {
       honk: () => this.#honk(),
       turnRound: () => {
         if (ui.drive) void this.#turnRound()
+        else this.#build.turn()
       },
       map: () => openPanel(ui.panel?.kind === 'mapa' ? null : {kind: 'mapa'}),
       chat: () => (ui.chatOpen = true),
@@ -547,6 +549,7 @@ export class Play {
     if (ui.tool) {
       const {mode} = this.#controls
       if (this.#build.ready && mode !== 'mysz') add('buduj', 'buduj', this.#build.offer, () => void this.#build.confirm())
+      if (this.#build.turns) add('obroc', 'zawroc', 'Obróć', () => this.#build.turn())
       return out
     }
     if (me.auto !== null) return fun
@@ -566,7 +569,7 @@ export class Play {
       }
       if (!drive || drive.speed < 0.04) add('wysiadz', 'wysiadz', 'Wysiądź', () => void act({t: 'wysiadz'}))
       if (this.#want !== 'oczy') add('oczy', 'oko', drive ? 'Widok z kabiny' : 'Widok z okna', () => this.#setView('oczy'))
-      return [...out, ...fun]
+      return [...fun.filter(p => p.id === 'czerwone'), ...out, ...fun.filter(p => p.id !== 'czerwone')]
     }
     const scared = this.#crossings.stuckNear(x, y, SHOUT_RANGE)
     if (scared) add('krzyk', 'krzyk', scared.kind === 'krowa' ? 'Przegoń krowę' : 'Krzyknij: wyłam szlaban!', () => this.#honk())

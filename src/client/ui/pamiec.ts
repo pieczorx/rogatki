@@ -60,6 +60,11 @@ export function znaneStacje(): ReadonlyMap<number, ZnanaStacja> {
   return stacje
 }
 
+/** Dokąd ktoś chce jechać: miasto, a przy numerze ujemnym stacja przy cudzie, czyli cel turystów */
+export function dokad(id: number): {name: string; x: number; y: number} | undefined {
+  return id < 0 ? znaneStacje().get(-id) : world.towns.get(id)
+}
+
 // --- Gdzie co jest ---
 
 export const miejscePociagu = (id: number): {x: number; y: number} | null => {
