@@ -841,8 +841,16 @@ describe('miesiąc banera', () => {
     expect([b, spare].map(one => g.world.banery.has(one.id))).toEqual([false, false])
     // Bezimienny ślad trzyma miejsce w dziennym limicie jeszcze przez dobę
     expect(g.world.banery.get(fresh.id)).toEqual({
-      ...{id: fresh.id, player: 0, type: 'baner-plot', bought: waiting.nr, paid: [waiting.nr], from: 'dom'},
-      ...{ozdoba: null, gone: 'zwrot', reports: [], at: expect.any(Number)}
+      id: fresh.id,
+      player: 0,
+      type: 'baner-plot',
+      bought: waiting.nr,
+      paid: [waiting.nr],
+      from: 'dom',
+      ozdoba: null,
+      gone: 'zwrot',
+      reports: [],
+      at: expect.any(Number)
     })
     expect(unproven(g.game)).toHaveLength(1)
     vi.setSystemTime(Date.now() + DAY + 1)

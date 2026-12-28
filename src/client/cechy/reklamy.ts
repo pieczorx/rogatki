@@ -18,7 +18,7 @@ const PRZED_SZLABANEM = 4.5
 export const reklamy: NowaCecha = ({scene, view, self}) => {
   const billboardy = new Billboardy(scene)
   if (import.meta.env.DEV) Object.assign(window, {billboardy})
-  const miejsceNaBaner = (): void => openPanel({kind: 'ozdoby'})
+  const miejsceNaBaner = (): void => openPanel({kind: 'baner', id: 0, type: 'baner-tablica'})
   let nastepne = 0
   let jechal = false
   /** Prowadzony pociąg już ruszył: kto dopiero usiadł za sterem, chce jechać, a nie oglądać */
