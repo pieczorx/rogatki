@@ -19,7 +19,7 @@ import {type Dial, nameBoards, stationModel, stationShape} from './models/statio
 import {C, stick} from './models/tools.ts'
 import {perony, ulica, ZANURZENIE} from './torowisko.ts'
 import {ownerColor} from './town.ts'
-import {levelOf} from './tracks.ts'
+import {levelOf, stoi} from './tracks.ts'
 
 interface Station {
   body: Mesh
@@ -262,6 +262,7 @@ export class Signs {
       this.#scene.remove(t.sprite)
       t.sprite.material.dispose()
       this.#dropGates(t)
+      stoi.delete(`tablice${id}`)
       this.#towns.delete(id)
     }
   }
@@ -282,9 +283,12 @@ export class Signs {
     const key = `${spots.map(s => `${s.x},${s.y},${s.d}`).join(' ')}|${t.name}|${color}`
     if (made.key === key) return
     this.#dropGates(made)
+    stoi.delete(`tablice${t.id}`)
     made.key = key
     if (!spots.length) return
     const geometry = gateShape(t.name, color).build()
+    const boards: number[] = []
+    stoi.set(`tablice${t.id}`, boards)
     for (const spot of spots) {
       const mesh = new Mesh(geometry, WORLD)
       mesh.castShadow = mesh.receiveShadow = true
@@ -295,6 +299,7 @@ export class Signs {
       mesh.rotation.y = Math.atan2(ux, uy)
       this.#scene.add(mesh)
       made.gates.push(mesh)
+      boards.push(x, z, 0.32)
     }
   }
 }

@@ -16,7 +16,7 @@ import {barrierArm, BARRIER_HEIGHT, BARRIERS, carShape, CROSSING_LIGHTS, crossin
 import {approachSign, bell, BELLS, crossingHut, debris, type Debris, driver, paw, rampHeight, SKEW} from './models/track.ts'
 import type {Puffs} from './puffs.ts'
 import {Signals} from './signals.ts'
-import {levelOf} from './tracks.ts'
+import {levelOf, stoi} from './tracks.ts'
 
 /** Rogatki zamykają się, gdy pociąg jest tyle pól przed przejazdem */
 const CLOSE_AT = 9
@@ -226,6 +226,7 @@ export class Crossings {
     if (!p) return
     this.#scene.remove(p.root)
     if (p.hut) this.#scene.remove(p.hut.mesh)
+    stoi.delete(`budka${key}`)
     this.#posts.delete(key)
   }
 
@@ -308,6 +309,7 @@ export class Crossings {
       mesh.rotation.y = corner.turn
       this.#scene.add(mesh)
       hut = {mesh, x: corner.x, y: corner.y}
+      stoi.set(`budka${id}`, [corner.x + 0.5, corner.y + 0.5, 0.45])
     }
     this.#scene.add(root)
     this.#posts.set(id, {
