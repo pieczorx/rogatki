@@ -1,4 +1,4 @@
-import type {GearId, GestureId, Look} from './characters.ts'
+import {type GearId, GEARS, type GestureId, type Look} from './characters.ts'
 import type {FindGroup} from './finds.ts'
 import type {Point} from './geo.ts'
 import type {Msg} from './i18n/tlumacz.ts'
@@ -208,6 +208,8 @@ export interface Misja {
   /** Dopiero propozycja: czeka, aż ktoś ją weźmie */
   offer?: boolean
   until?: number
+  /** Numer łódki pożyczonej na czas misji */
+  lodka?: number
   /** Część dłuższej historii */
   watek?: {id: string; czesc: number; z: number}
 }
@@ -313,5 +315,5 @@ export function celKroku(k: MisjaKrok, x: number, y: number, time: number): {x: 
   return k.at ?? null
 }
 
-/** Pojazdy z bagażu, które liczą się jako kółka */
-export const KOLKA: readonly GearId[] = ['hulajnoga', 'rower', 'traktorek']
+/** Pojazdy z bagażu, które liczą się jako kółka: wszystko, co nie jeździ po śniegu */
+export const naKolkach = (id: GearId | null): boolean => id !== null && !GEARS[id].snow

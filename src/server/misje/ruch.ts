@@ -1,10 +1,12 @@
-import {distance, type Point} from '../../shared/geo.ts'
+import {DIRS, distance, DX, DY, type Point} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
-import {isWater, Terrain} from '../../shared/worldgen.ts'
+import {autoType} from '../../shared/catalog/auta.ts'
+import {Terrain} from '../../shared/worldgen.ts'
+import {cuma, czym, lod, przeplynie} from './lodka.ts'
 import {autoObok, nie, type Okolica} from './okolica.ts'
 import {droga} from './droga.ts'
 import {postac} from './postacie.ts'
-import {gadaj, idz, kolo, policz, type Rodzaj, wszedzie, zrob} from './rodzaj.ts'
+import {gadaj, idz, kolo, type Krok, policz, type Rodzaj, wszedzie, zrob} from './rodzaj.ts'
 
 /** Kolej, wyczyny na świeżym powietrzu i wszystko, co ma koła albo burty */
 
@@ -21,24 +23,42 @@ function przeprawa(o: Okolica): {a: Point; b: Point; pola: number} {
   return nie()
 }
 
-/** Pola na wodzie, między którymi nie ma lądu */
-function boje(o: Okolica, n: number): Point[] {
-  const w = o.g.world
-  const wet = (x: number, y: number): boolean => isWater(w.kind(Math.floor(x), Math.floor(y))) && !o.g.canStand(x, y)
-  const out: Point[] = []
-  let {x, y} = o
-  for (let i = 0; i < 120 && out.length < n; i++) {
+/** Tyle trwa pożyczka na jeden etap rejsu */
+const REJS_MS = 6 * 60_000
+
+/** Boje, między którymi nie ma lądu, mielizny ani za niskiego mostu dla tego, czym gracz popłynie, i cuma kapitana */
+function boje(o: Okolica, kto: Point, n: number, min: number, max: number): {punkty: Point[]; meta: Point} {
+  const {g, p} = o
+  const typ = czym(g, p)
+  const zamarza = (q: Point): boolean => lod(g, typ, q, REJS_MS * 2)
+  // Najpierw lód, bo szukanie miejsca na łódkę trwa najdłużej
+  if (DIRS.some(d => zamarza({x: kto.x + DX[d] * 2, y: kto.y + DY[d] * 2}))) return nie()
+  const meta = cuma(g, kto) ?? nie()
+  const punkty: Point[] = []
+  let last = meta
+  for (let i = 0; i < 70 && punkty.length < n; i++) {
     const a = o.los() * Math.PI * 2
-    const far = 9 + o.los() * 12
-    const [nx, ny] = [Math.floor(x + Math.cos(a) * far) + 0.5, Math.floor(y + Math.sin(a) * far) + 0.5]
-    let clear = true
-    for (let k = 1; k <= 12 && clear; k++) clear = wet(x + ((nx - x) * k) / 12, y + ((ny - y) * k) / 12)
-    if (!clear || out.some(q => distance(q.x, q.y, nx, ny) < 7)) continue
-    out.push({x: nx, y: ny})
-    ;[x, y] = [nx, ny]
+    const far = min + o.los() * (max - min)
+    const q = {x: Math.floor(last.x + Math.cos(a) * far) + 0.5, y: Math.floor(last.y + Math.sin(a) * far) + 0.5}
+    if ([meta, ...punkty].some(b => distance(q.x, q.y, b.x, b.y) < 7)) continue
+    if (zamarza(q) || !przeplynie(g, typ, last, q)) continue
+    // Z ostatniej boi strzałka prowadzi prosto do kapitana, więc po drodze nie może być lądu
+    if (punkty.length === n - 1 && !przeplynie(g, typ, q, meta)) continue
+    punkty.push(q)
+    last = q
   }
-  return out.length === n ? out : nie()
+  return punkty.length === n ? {punkty, meta} : nie()
 }
+
+/** Rejs kończy się tam, gdzie czeka właściciel łódki */
+const doBrzegu = (meta: Point, mowi: Krok['mowi']): Krok => ({
+  co: 'idz',
+  text: msg('Wróć do kapitana, na brzeg'),
+  at: {x: meta.x, y: meta.y, r: 3},
+  warunek: 'statek',
+  czas: REJS_MS,
+  ...(mowi && {mowi})
+})
 
 /** Kilka miejsc przy drodze, w które da się wjechać */
 function przystanki(o: Okolica, n: number, od: Point, min: number, max: number): Point[] {
@@ -57,7 +77,13 @@ function przystanki(o: Okolica, n: number, od: Point, min: number, max: number):
   return out.length === n ? out : nie()
 }
 
-const maAuto = (o: Okolica): boolean => o.p.auto !== null || autoObok(o.g, o.p, 45) !== null
+/** Własne auto, w którym zmieści się tyle osób: w salonach są też takie na dwa kółka */
+const maAuto =
+  (miejsc: number) =>
+  ({g, p}: Okolica): boolean => {
+    const a = g.world.autos.get(p.auto ?? -1) ?? autoObok(g, p, 45)
+    return a?.owner === p.id && autoType(a.type).seats >= miejsc
+  }
 
 export const RUCH = {
   pociagi: {
@@ -424,7 +450,7 @@ export const RUCH = {
         kroki: [
           {
             co: 'idz',
-            text: msg('Przejedź slalom na hulajnodze albo rowerze'),
+            text: msg('Przejedź slalom na czymś z kółkami'),
             at: kolo(punkty),
             punkty,
             kolejno: true,
@@ -534,7 +560,7 @@ export const RUCH = {
   prawko: {
     rodzina: 'kierowca',
     poziom: 2,
-    gdy: maAuto,
+    gdy: maAuto(1),
     zrob: o => {
       const punkty = przystanki(o, 5, o, 8, 26)
       const kto = o.osoba('instruktor', 'plener', 4, 20)
@@ -567,7 +593,7 @@ export const RUCH = {
   taksowka: {
     rodzina: 'kierowca',
     poziom: 2,
-    gdy: maAuto,
+    gdy: maAuto(3),
     zrob: o => {
       const [a, b] = przystanki(o, 2, o, 14, 60)
       const kto = postac('turystka', a!.x, a!.y)
@@ -602,7 +628,7 @@ export const RUCH = {
   wesele: {
     rodzina: 'kierowca',
     poziom: 3,
-    gdy: maAuto,
+    gdy: maAuto(4),
     zrob: o => {
       const punkty = przystanki(o, 4, o, 8, 40)
       const kto = o.osoba('narzeczony', 'plener', 4, 24)
@@ -655,7 +681,7 @@ export const RUCH = {
         kroki: [
           {
             co: 'idz',
-            text: msg('Rozwieź gazety na hulajnodze albo rowerze'),
+            text: msg('Rozwieź gazety na czymś z kółkami'),
             at: kolo(punkty),
             punkty,
             have: 0,
@@ -680,6 +706,7 @@ export const RUCH = {
     zrob: o => {
       const kto = o.osoba('sasiad', 'wies')
       const punkty = o.rozrzuc(4, kto, 10, 34, undefined, 8)
+      if (![kto, ...punkty].every(q => o.podSniegiem(q))) return nie()
       return {
         title: msg('Ekspres „Renifer”'),
         prosba: o.jedna(
@@ -710,10 +737,9 @@ export const RUCH = {
   regaty: {
     rodzina: 'kierowca',
     poziom: 2,
-    gdy: o => o.p.statek !== null,
     zrob: o => {
-      const punkty = boje(o, 4)
       const kto = o.osoba('kapitan', 'woda', 0, o.R)
+      const {punkty, meta} = boje(o, kto, 4, 8, 18)
       return {
         title: msg('Regaty o złotą dętkę'),
         prosba: o.jedna(
@@ -731,11 +757,48 @@ export const RUCH = {
             need: 4,
             stoi: 'pacholek',
             warunek: 'statek',
-            mowi: msg('Finisz! Mewy robią falę. Meksykańską.')
-          }
+            czas: REJS_MS
+          },
+          doBrzegu(meta, msg('Finisz! Mewy robią falę. Meksykańską.'))
         ],
         puenta: o.jedna(msg('Złota dętka wręczona. Trochę schodzi z niej powietrze.'), msg('Zwycięstwo o pół wiosła.')),
         trud: 3
+      }
+    }
+  },
+
+  rejs: {
+    rodzina: 'kierowca',
+    zrob: o => {
+      const kto = o.osoba('kapitan', 'woda', 0, o.R)
+      const {punkty, meta} = boje(o, kto, 1, 14, 34)
+      return {
+        title: msg('Rejs po horyzont'),
+        prosba: o.jedna(
+          msg('Od lat mówię, że sprawdzę, co jest za tamtą boją. Popłyń za mnie i opowiedz. Łódkę pożyczę.'),
+          msg('Łódka stęskniła się za wodą. Przewietrz ją, tylko oddaj przed kolacją.')
+        ),
+        kto,
+        kroki: [
+          {
+            co: 'idz',
+            text: msg('Dopłyń do dalekiej boi'),
+            at: kolo(punkty),
+            punkty,
+            have: 0,
+            need: 1,
+            stoi: 'pacholek',
+            warunek: 'statek',
+            czas: REJS_MS,
+            mowi: msg('Za boją jest druga strona boi. Bardzo podobna.')
+          },
+          doBrzegu(meta, msg('I co tam było? Woda? Wiedziałem. Tyle lat się wahałem.'))
+        ],
+        puenta: o.jedna(
+          msg('Horyzont sprawdzony. Stoi tam, gdzie stał.'),
+          msg('Łódka przewietrzona, kapitan wzruszony, kolacja jeszcze ciepła.')
+        ),
+        trud: 2
       }
     }
   },

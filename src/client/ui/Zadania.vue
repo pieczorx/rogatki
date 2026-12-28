@@ -67,7 +67,7 @@ const misje = computed(() => {
       klucz: kluczMisji(m.id),
       m,
       k,
-      tresc: trescKroku(k),
+      tresc: trescKroku(m),
       czesc: k.trwa || k.need ? postepKroku(k, teraz.value) : m.step / m.steps.length,
       gdzie: wKole ? CIEPLO[cieplo(k, x, y)] : cel && cel.far > 3 ? metry(cel.far) : ''
     }

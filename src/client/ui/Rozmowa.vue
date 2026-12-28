@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {computed, nextTick, useTemplateRef, watch} from 'vue'
 import {say, tr} from '../../shared/i18n/tlumacz.ts'
-import {krokTeraz} from '../../shared/misje.ts'
 import {audio} from '../audio/audio.ts'
 import {propozycje, sprawy, trescKroku, zamknij} from '../misje.ts'
 import {MODELE} from '../render/models/misje.ts'
@@ -57,7 +56,7 @@ watch(
         <p v-if="p.koniec?.mowi">{{ say(p.koniec.mowi) }}</p>
         <p :class="{puenta: p.koniec?.mowi}">{{ say(p.text) }}</p>
         <footer v-if="oferta" class="liczba">
-          <span class="zadanie"><Ikona :znak="WYGLAD[oferta.rodzina].znak" /> {{ trescKroku(krokTeraz(oferta)!) }}</span>
+          <span class="zadanie"><Ikona :znak="WYGLAD[oferta.rodzina].znak" /> {{ trescKroku(oferta) }}</span>
           <b>{{ liczba(oferta.money) }} zł</b>
         </footer>
         <footer v-else-if="p.koniec?.ok" class="liczba">

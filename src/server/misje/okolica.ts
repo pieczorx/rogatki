@@ -6,13 +6,13 @@ import {weatherNow} from '../../shared/events.ts'
 import {type FindGroup, FIND_MS, findOf, findsIn} from '../../shared/finds.ts'
 import {bitesNow, FISH_IDS, fishOf, type WaterKind, waterNear, waterOf} from '../../shared/fish.ts'
 import {clamp, distance, DIRS, DX, DY, type Point, SIDES, tileKey} from '../../shared/geo.ts'
-import {KOLKA, type Postac} from '../../shared/misje.ts'
+import {naKolkach, type Postac} from '../../shared/misje.ts'
 import {pick, type Random} from '../../shared/random.ts'
 import {snowyIn} from '../../shared/seasons.ts'
 import {isWater, type Resource, Terrain} from '../../shared/worldgen.ts'
 import {weatherIn, yearIn} from '../../shared/biomy.ts'
 import type {Game} from '../game.ts'
-import type {Building, Crossing, Player, Station, Town, Train} from '../types.ts'
+import type {Auto, Building, Crossing, Player, Station, Town, Train} from '../types.ts'
 import {droga, podloga} from './droga.ts'
 import {postac, type RolaId} from './postacie.ts'
 
@@ -45,7 +45,7 @@ export const promien = (g: Game, p: Player): number => {
 const maAuto = (g: Game, p: Player): boolean => autoObok(g, p, 60) !== null
 
 /** Własne auto, które stoi w pobliżu */
-export function autoObok(g: Game, p: Player, r: number): Point | null {
+export function autoObok(g: Game, p: Player, r: number): Auto | null {
   for (const id of g.world.autoGrid.near(p.x, p.y, r)) {
     const a = g.world.autos.get(id)
     if (a?.owner === p.id && distance(a.x, a.y, p.x, p.y) <= r) return a
@@ -108,7 +108,13 @@ export class Okolica {
   }
 
   get snieg(): boolean {
-    return snowyIn(this.kraina, this.g.time) && snowyIn(this.kraina, this.g.time + 5 * 60_000)
+    return this.podSniegiem(this)
+  }
+
+  /** Za granicą krainy może już nie być śniegu, chociaż u gracza jest */
+  podSniegiem(q: Point): boolean {
+    const kraina = this.g.world.biome(Math.floor(q.x), Math.floor(q.y))
+    return snowyIn(kraina, this.g.time) && snowyIn(kraina, this.g.time + 5 * 60_000)
   }
 
   /** Czym da się teraz rzucać */
@@ -128,7 +134,7 @@ export class Okolica {
   }
 
   get naKolkach(): boolean {
-    return this.p.gears.some(id => KOLKA.includes(id))
+    return this.p.gears.some(naKolkach)
   }
 
   get latarka(): boolean {
@@ -410,7 +416,8 @@ export class Okolica {
   #stanowisko(gdzie: Gdzie, min: number, max: number, od: Point): Point | null {
     switch (gdzie) {
       case 'wies':
-        return this.progi(1, od, max, min)[0]!
+        // W małym przysiółku wszystkie domy stoją bliżej niż `min`
+        return this.progi(1, od, max, this.domy(min, max, od).length ? min : 0)[0]!
       case 'stacja':
         for (const s of this.stacje(0, max)) {
           const at = this.obok(s.x, s.y, 3)

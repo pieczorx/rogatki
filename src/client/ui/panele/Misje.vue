@@ -68,7 +68,7 @@ function pokaz(m: Misja): void {
           <Twarz v-if="m.giver" :look="m.giver.look" :kolor="WYGLAD[m.rodzina].kolor" :wys="58" />
           <div class="co">
             <strong>{{ say(m.title) }}</strong>
-            <span>{{ trescKroku(krokTeraz(m)!) }}</span>
+            <span>{{ trescKroku(m) }}</span>
             <Tor :ile="m.step + postepKroku(krokTeraz(m)!, teraz)" :z="m.steps.length" :opis="say(m.title)" />
             <span class="stan liczba">
               <span v-if="m.until" class="czas" :class="{malo: m.until - teraz < 30_000}"

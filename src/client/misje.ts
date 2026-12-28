@@ -1,9 +1,9 @@
 import {reactive, watch} from 'vue'
-import {type Msg, say} from '../shared/i18n/tlumacz.ts'
+import {type Msg, say, tr} from '../shared/i18n/tlumacz.ts'
 import {celKroku, type KoniecMisji, krokTeraz, type Misja, type MisjaKrok, type Postac, rywalTeraz, type Rzecz} from '../shared/misje.ts'
 import {chunkAt} from '../shared/geo.ts'
 import {act, serverNow, ui} from './state.ts'
-import {world} from './world.ts'
+import {type Boat, world} from './world.ts'
 
 /** Misje poza serwerem: kto właśnie mówi i którą sprawę pokazuje strzałka. Czytają to panele i obraz 3D. */
 
@@ -38,8 +38,14 @@ export const propozycje = (): Misja[] => (ui.me?.misje ?? []).filter(m => m.offe
 
 export const kluczMisji = (id: number): string => `misja:${id}`
 
+/** Pożyczona łódka, do której trzeba najpierw dojść */
+const lodka = (m: Misja): Boat | undefined =>
+  krokTeraz(m)?.warunek === 'statek' && ui.me?.statek === null ? world.statki.get(m.lodka ?? -1) : undefined
+
 /** Nazwa wsi albo stacji prosto z tablicy, bo właściciel mógł ją właśnie zmienić. Czego nie widać, to zna z serwera. */
-export function trescKroku({text, nazwa}: MisjaKrok): string {
+export function trescKroku(m: Misja): string {
+  if (lodka(m)) return tr('Wsiądź do pożyczonej łódki')
+  const {text, nazwa} = krokTeraz(m)!
   const it = nazwa && (nazwa.co === 'wies' ? world.towns : world.stations).get(nazwa.id)
   if (!it || typeof text === 'string' || !world.chunks.has(chunkAt(it.x, it.y))) return say(text)
   return say({...text, p: {...text.p, [nazwa.co]: it.name}})
@@ -125,6 +131,8 @@ export interface Cel {
 export function celMisji(m: Misja, x: number, y: number): Cel | null {
   if (m.offer) return m.giver ? {x: m.giver.x, y: m.giver.y, r: 1, szuka: false, far: Math.hypot(m.giver.x - x, m.giver.y - y)} : null
   const k = krokTeraz(m)
+  const l = lodka(m)
+  if (l) return {x: l.x, y: l.y, r: 1.4, szuka: false, far: Math.hypot(l.x - x, l.y - y)}
   const c = k && celKroku(k, x, y, serverNow())
   if (!c) return null
   return {...c, szuka: !!k.ukryte, far: Math.max(0, Math.hypot(c.x - x, c.y - y))}

@@ -1,3 +1,4 @@
+import {distance} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {Terrain} from '../../shared/worldgen.ts'
 import {nie} from './okolica.ts'
@@ -585,7 +586,8 @@ export const LUDZIE = {
       for (let i = 0; i < 5; i++) {
         const koniec = o.plener(20, 32, od)
         const trasa = o.trasa(od, koniec)
-        if (trasa.length < 2) continue
+        // Trasa, która wraca pod nogi gracza, zdradziłaby go bez jego winy
+        if (trasa.length < 2 || distance(koniec.x, koniec.y, kto.x, kto.y) < distance(od.x, od.y, kto.x, kto.y) + 8) continue
         return {
           title: msg('Duch wychodzi na miasto'),
           prosba: o.jedna(

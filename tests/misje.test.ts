@@ -6,6 +6,7 @@ import {OFERTA_MS, uloz} from '../src/server/misje/uklad.ts'
 import {fleetOf, own, parkingNear, placeAuto} from '../src/server/sim/auta.ts'
 import {stepMisje} from '../src/server/sim/misje.ts'
 import {krokOf} from '../src/server/sim/pogoda.ts'
+import {placeStatek} from '../src/server/sim/statki.ts'
 import {Store} from '../src/server/store.ts'
 import type {Auto, Player} from '../src/server/types.ts'
 import {PAGES, pageStamps, stampOfFamily} from '../src/shared/album.ts'
@@ -19,6 +20,7 @@ import {GOALS} from '../src/shared/goals.ts'
 import {msg} from '../src/shared/i18n/tlumacz.ts'
 import {celKroku, krokTeraz, MAX_MISJI, type Misja, type MisjaKrok, RODZINA_IDS, rywalTeraz} from '../src/shared/misje.ts'
 import {sequence} from '../src/shared/random.ts'
+import {Terrain} from '../src/shared/worldgen.ts'
 import {landPrice, plotAt, plotCorner, priceOf, sellable} from '../src/shared/ziemia.ts'
 import {firstLine, layLine, TestGame} from './pomoc.ts'
 
@@ -343,7 +345,17 @@ function zrobKrok(g: TestGame, p: Player, drugi: Player, m: Misja, k: MisjaKrok)
         g.game.carry(p, q.x, q.y)
         g.run(1.1)
       } else if (k.warunek === 'statek') {
+        g.run(1.1)
+        const s = g.world.statki.get(m.lodka!)!
+        if (p.statek === null) {
+          expect(s.lent).toBe(true)
+          expect(g.refusal(p, {t: 'sprzedaj-statek', statek: s.id})).toMatch(/Pożyczone/)
+          idzDo(g, p, s, {stop: 1.2})
+          g.do(p, {t: 'wsiadz-statek', statek: s.id})
+        }
         const q = cel()
+        g.run(distance(s.x, s.y, q.x, q.y) / 2)
+        placeStatek(g.game, s, q.x, q.y)
         g.game.carry(p, q.x, q.y)
         g.run(1.1)
       } else if (k.warunek === 'pociag') {
@@ -356,6 +368,8 @@ function zrobKrok(g: TestGame, p: Player, drugi: Player, m: Misja, k: MisjaKrok)
         }
         g.run(120, () => !p.misje.includes(m))
       } else {
+        // Przy brodzie kółka lądują w bagażu, a sanek nikt sam nie wyjmie
+        if (k.warunek === 'sanki' && p.gear === null) g.do(p, {t: 'pojazd', gear: 'sanki'})
         idzDo(g, p, cel(), opcje)
         g.run(1.1)
       }
@@ -504,7 +518,6 @@ describe('każdy rodzaj od początku do końca', () => {
   /** Miejsce i pora, w których ten rodzaj da się ułożyć */
   function znajdz(kind: string): Misja {
     const vs = g.world.gen.villagesIn(-420, -420, 420, 420).sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))
-    const boats = kind === 'regaty'
     const places: Point[] = [{x: tor.x + 12, y: tor.y - 3}, ...vs]
     for (const at of places) {
       for (let i = 0; i < 26; i++) {
@@ -516,14 +529,6 @@ describe('każdy rodzaj od początku do końca', () => {
         g.game.tick++
         if (podloga(g.game, at.x, at.y) !== 1) continue
         g.put(p, at.x, at.y)
-        if (boats) {
-          // Łódka na najbliższej dużej wodzie
-          const w = Array.from({length: 900}, (_, n) => ({x: at.x + (n % 30) * 4 - 60, y: at.y + Math.floor(n / 30) * 4 - 60})).find(q =>
-            SIDES.every(d => podloga(g.game, q.x + DX[d] * 5, q.y + DY[d] * 5) === 2)
-          )
-          if (!w) continue
-          g.game.carry(p, w.x + 0.5, w.y + 0.5)
-        }
         g.game.carry(drugi, p.x + 2, p.y)
         const m = uloz(g.game, p, kind)
         if (m) return m
@@ -539,7 +544,6 @@ describe('każdy rodzaj od początku do końca', () => {
     p.gears = ['hulajnoga', 'rower', 'sanki']
     const r = RODZAJE[kind]!
     if (r.watek) p.watki[r.watek.id] = r.watek.czesc - 1
-    if (kind === 'regaty') p.statek = 1
     const trains = [...g.world.trains.values()]
     for (const t of trains) t.owner = kind === 'deszcz' ? p.id : obca.id
     const kolka = r.rodzina === 'kierowca' && ['prawko', 'taksowka', 'wesele'].includes(kind)
@@ -549,17 +553,9 @@ describe('każdy rodzaj od początku do końca', () => {
     p.auto = null
     p.misje = [m]
     const before = {misje: p.stats.misje ?? 0, rodzina: p.stats[`misje:${r.rodzina}`] ?? 0}
-    if (kind !== 'regaty') idzDo(g, p, m.giver!, {stop: 2})
+    idzDo(g, p, m.giver!, {stop: 2})
     g.do(p, {t: 'wez-misje', id: m.id})
     expect(m.offer).toBeUndefined()
-    if (kind === 'regaty') {
-      // Z łódki rozmawia się dopiero na brzegu
-      expect(krokTeraz(m)!.co).toBe('rozmowa')
-      p.statek = null
-      g.put(p, Math.floor(m.giver!.x), Math.floor(m.giver!.y))
-      g.do(p, {t: 'misja-krok', id: m.id})
-      p.statek = 1
-    }
     if (kolka) {
       const spot = parkingNear(g.game, p.x, p.y, auto.type)
       if (spot) placeAuto(g.game, auto, spot.x, spot.y)
@@ -582,6 +578,9 @@ describe('każdy rodzaj od początku do końca', () => {
     expect(p.stats[`misje:${r.rodzina}`]).toBe(before.rodzina + 1)
     expect(p.album).toContain(stampOfFamily(r.rodzina))
     if (r.watek) expect(p.watki[r.watek.id]).toBe(r.watek.czesc)
+    // Pożyczona łódka wróciła do kapitana, a gracz stoi na brzegu
+    expect([...g.world.statki.values()].filter(s => s.lent)).toEqual([])
+    expect(p.statek).toBeNull()
     if (p.auto !== null) g.do(p, {t: 'wysiadz-auto'})
     if (p.riding !== null) g.do(p, {t: 'wysiadz'})
   })
@@ -596,6 +595,7 @@ describe('zasady', () => {
   it('z daleka bierze się misję z listy, ale najpierw trzeba dojść do zleceniodawcy', () => {
     const g = new TestGame()
     const p = g.join('ala')
+    p.stats.misje = 5
     const m = uloz(g.game, p, 'garnek')!
     p.misje = [m]
     const steps = m.steps.length
@@ -607,6 +607,57 @@ describe('zasady', () => {
     expect(m.step).toBe(1)
     expect(g.game.playerInfo(p).niesie).toBe('garnek')
   })
+
+  it('łódka kapitana znika po rezygnacji, po wyjściu z gry i gdy chwyci mróz', () => {
+    const g = new TestGame()
+    const p = g.join('ala')
+    p.stats.misje = 5
+    p.level = 5
+    const vs = g.world.gen.villagesIn(-420, -420, 420, 420)
+    const nowa = (): Misja => {
+      for (let i = 0; i < 40; i++) {
+        for (const v of vs) {
+          g.put(p, v.x, v.y)
+          g.game.tick++
+          const m = uloz(g.game, p, 'rejs')
+          if (!m) continue
+          g.put(p, Math.floor(m.giver!.x), Math.floor(m.giver!.y))
+          p.misje = [m]
+          g.do(p, {t: 'wez-misje', id: m.id})
+          g.run(1.1)
+          expect(g.world.statki.get(m.lodka!)?.lent).toBe(true)
+          return m
+        }
+        g.now += DAY_MS
+        g.game.time = g.now
+      }
+      throw new Error('nie ma wody')
+    }
+    const lodki = (): number => [...g.world.statki.values()].filter(s => s.lent).length
+
+    const pierwsza = nowa()
+    const s = g.world.statki.get(pierwsza.lodka!)!
+    idzDo(g, p, s, {stop: 1.2})
+    g.do(p, {t: 'wsiadz-statek', statek: s.id})
+    placeStatek(g.game, s, pierwsza.steps[0]!.punkty![0]!.x, pierwsza.steps[0]!.punkty![0]!.y)
+    g.do(p, {t: 'porzuc-misje', id: pierwsza.id})
+    expect(lodki()).toBe(0)
+    expect(p.statek).toBeNull()
+    expect(podloga(g.game, Math.floor(p.x), Math.floor(p.y))).toBe(1)
+
+    const druga = nowa()
+    const {x, y} = g.world.statki.get(druga.lodka!)!
+    // Zima przychodzi w pół drogi, ale tylko na jezioro i rzekę
+    const woda = g.world.kind(Math.floor(x), Math.floor(y))
+    if (woda !== Terrain.LAKE && woda !== Terrain.RIVER) return
+    for (let i = 0; i < 40 && p.misje.includes(druga); i++) {
+      g.now += 0.1 * SEASON_MS
+      druga.until = g.now + 60_000
+      g.run(1.1)
+    }
+    expect(p.misje).not.toContain(druga)
+    expect(lodki()).toBe(0)
+  }, 60_000)
 
   it('najwyżej trzy naraz, a zmyślony numer nic nie daje', () => {
     const g = new TestGame()
@@ -641,6 +692,7 @@ describe('zasady', () => {
   it('bieg z tortem i spóźniony rosół kończą się źle, bez nagrody', () => {
     const g = new TestGame()
     const p = g.join('ala')
+    p.stats.misje = 5
     const tort = uloz(g.game, p, 'tort')!
     p.misje = [tort]
     idzDo(g, p, tort.giver!, {stop: 2})
@@ -660,6 +712,7 @@ describe('zasady', () => {
   it('zwierzę na sznurku obchodzi dom, a gdy nie ma którędy przyjść, staje przy graczu', () => {
     const g = new TestGame()
     const p = g.join('ala')
+    p.stats.misje = 5
     const m = uloz(g.game, p, 'krowa')!
     delete m.offer
     m.step = m.steps.findIndex(k => k.co === 'prowadz')
@@ -692,6 +745,7 @@ describe('zasady', () => {
   it('misja zna nową nazwę wsi, gdy ktoś ją przemianuje w trakcie', () => {
     const g = new TestGame()
     const p = g.join('ala')
+    p.stats.misje = 5
     const m = uloz(g.game, p, 'garnek')!
     const [town] = [...g.world.towns.values()]
     delete m.offer
