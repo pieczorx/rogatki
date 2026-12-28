@@ -23,7 +23,7 @@ import type {
 } from '../shared/protocol.ts'
 import {TILE_RECORD, VIEW} from '../shared/protocol.ts'
 import type {TileView} from '../shared/rail.ts'
-import {frozenAt, standable, swimmable} from '../shared/seasons.ts'
+import {frozenIn, standable, swimmable} from '../shared/seasons.ts'
 import {type Deposit, isRock, isWater, Terrain, trackHeight, WorldGen} from '../shared/worldgen.ts'
 import {type LandView, plotAt, plotCorner, plotsUnder} from '../shared/ziemia.ts'
 import {serverNow} from './state.ts'
@@ -393,7 +393,7 @@ export class ClientWorld implements TileView, LandView {
 
   blocked(x: number, y: number): boolean {
     const key = tileKey(x, y)
-    return this.#occupied.has(key) || this.#deposits.has(key)
+    return this.#occupied.has(key) || this.#deposits.has(key) || this.gen.sightAt(x, y) !== null
   }
 
   occupied(x: number, y: number): boolean {
@@ -436,7 +436,13 @@ export class ClientWorld implements TileView, LandView {
     const kind = this.kind(x, y)
     // Dom omija się bokiem, ale tor i droga są wolne nawet pod przystankiem
     if (this.#occupied.has(tileKey(x, y)) && !isWater(kind) && !isRock(kind)) return false
-    return standable(kind, track, road, frozenAt(serverNow()), this.#bridgeType(px, py))
+    if (this.gen.sightWall(x, y)) return false
+    return standable(kind, track, road, this.#frozen(x, y), this.#bridgeType(px, py))
+  }
+
+  /** Lód zależy od krainy: na lodowcu trzyma cały rok, na pustyni nigdy */
+  #frozen(x: number, y: number): boolean {
+    return isWater(this.kind(x, y)) && frozenIn(this.biome(x, y), serverNow())
   }
 
   /** Czy tu się płynie; ta sama reguła co `canSwim` na serwerze */
@@ -444,7 +450,7 @@ export class ClientWorld implements TileView, LandView {
     const x = Math.floor(px)
     const y = Math.floor(py)
     if (!isWater(this.kind(x, y)) || !inWorld(x, y) || !this.#tile(x, y)) return false
-    return swimmable(this.kind(x, y), this.rail(x, y) | this.tram(x, y), this.road(x, y), frozenAt(serverNow()), this.#bridgeType(px, py))
+    return swimmable(this.kind(x, y), this.rail(x, y) | this.tram(x, y), this.road(x, y), this.#frozen(x, y), this.#bridgeType(px, py))
   }
 
   #bridgeType(px: number, py: number): BridgeType | undefined {

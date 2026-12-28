@@ -1,9 +1,10 @@
+import {type BiomeView, weatherIn, yearIn} from './biomy.ts'
 import {vehicle} from './catalog/vehicles.ts'
 import {hourAt, yearAt} from './climate.ts'
 import {ghostAt, planNow, weatherNow, type WorldEvent} from './events.ts'
 import type {CarInfo} from './protocol.ts'
 import type {TileView} from './rail.ts'
-import {frozenAt} from './seasons.ts'
+import {frozenIn} from './seasons.ts'
 import {isRock, isWater, Terrain} from './worldgen.ts'
 /**
  * Album na zdjęcia. Stempel dostaje się raz, za pierwsze zdjęcie danej rzeczy.
@@ -94,7 +95,7 @@ export const PHOTO_REWARD = 25
 export const PHOTO_RANGE = 14
 /** Co widać z miejsca, w którym stoi fotograf. Klient i serwer wypełniają to swoimi danymi. */
 export interface PhotoScene {
-  view: TileView
+  view: BiomeView
   trains: readonly {x: number; y: number; v: number; cars: readonly CarInfo[]}[]
   /** Rodzaje budynków w zasięgu */
   buildings: ReadonlySet<string>
@@ -149,7 +150,8 @@ export function stampsHere(s: PhotoScene, x: number, y: number, time: number): S
   )
 
   const hour = hourAt(time)
-  const weather = weatherNow(time)
+  const land = s.view.biome(Math.floor(x), Math.floor(y))
+  const weather = weatherIn(land, weatherNow(time))
   const clear = weather.clouds < 0.5
   add('wschod', clear && hour > 5 && hour < 7)
   add('zachod', clear && hour > 18.5 && hour < 21)
@@ -176,14 +178,14 @@ export function stampsHere(s: PhotoScene, x: number, y: number, time: number): S
       else tunnel = true
     }
   }
-  const {season, autumn, snow} = yearAt(time)
+  const {season, autumn, snow} = yearIn(land, yearAt(time))
   add('szczyt', kinds.has(Terrain.PEAK))
   add('morze', kinds.has(Terrain.SEA) || kinds.has(Terrain.OCEAN))
   add('most', bridge)
   add('tunel', tunnel)
   add('rogatka', s.crossing)
   add('dworzec', s.station >= 3)
-  add('lodowisko', frozenAt(time) && s.view.kind(Math.floor(x), Math.floor(y)) === Terrain.LAKE)
+  add('lodowisko', frozenIn(land, time) && s.view.kind(Math.floor(x), Math.floor(y)) === Terrain.LAKE)
   add('rzepak', season === 'lato' && field > 60)
   add('zlotylas', autumn > 0.6 && snow < 0.2 && gold > 70)
   add('krowa', s.cow)

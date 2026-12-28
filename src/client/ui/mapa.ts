@@ -1,12 +1,15 @@
 import {PLOT} from '../../shared/balance.ts'
+import {BIOME_IDS} from '../../shared/biomy.ts'
 import {darkAt, type Year, yearAt} from '../../shared/climate.ts'
 import {CHUNK, chunkKey, chunkOf, clamp, type Dir, DX, DY, hasDir, tileIndex, toChunk} from '../../shared/geo.ts'
 import {poseAt} from '../../shared/motion.ts'
 import type {TownInfo} from '../../shared/protocol.ts'
+import type {Sight} from '../../shared/cudanatury.ts'
 import {hash} from '../../shared/random.ts'
 import {isWater, Terrain, type WorldGen} from '../../shared/worldgen.ts'
 import {plotCorner} from '../../shared/ziemia.ts'
 import {askMap} from '../net.ts'
+import {PAINTS} from '../render/paleta.ts'
 import {serverNow, ui} from '../state.ts'
 import {type ClientChunk, world} from '../world.ts'
 import {mojeMiejsce, znaneStacje} from './pamiec.ts'
@@ -42,6 +45,23 @@ const LAD: Partial<Record<Terrain, {lato: Barwa; wiosna: Barwa; jesien: Barwa; g
   [Terrain.MOUNTAIN]: {lato: [158, 148, 138], wiosna: [158, 148, 138], jesien: [160, 146, 132], gola: [150, 144, 140]},
   [Terrain.PEAK]: {lato: [206, 204, 206], wiosna: [206, 204, 206], jesien: [196, 192, 192], gola: [206, 206, 212]}
 }
+/** Krainy poza łąkami: ziemia jednego koloru, a las, wzgórza i skały to jej odcienie */
+const KRAINY: readonly Barwa[] = BIOME_IDS.map((_, i) => {
+  const n = Number.parseInt(PAINTS[i]!.map.slice(1), 16)
+  return [n >> 16, (n >> 8) & 255, n & 255]
+})
+const ODCIEN: Partial<Record<Terrain, number>> = {
+  [Terrain.FOREST]: 0.84,
+  [Terrain.HILL]: 0.92,
+  [Terrain.MOUNTAIN]: 0.74,
+  [Terrain.PEAK]: 0.86,
+  [Terrain.BEACH]: 1.12
+}
+/** Korony drzew w lesie danej krainy */
+const KORONY: readonly Barwa[] = PAINTS.map(p => {
+  const s = (v: number): number => Math.round(255 * Math.min(1, v) ** 0.4545)
+  return [s(p.trees[0][0]), s(p.trees[0][1]), s(p.trees[0][2])]
+})
 const SNIEG: Barwa = [236, 241, 247]
 const LOD: Barwa = [196, 220, 234]
 const WODA: Record<number, readonly [Barwa, Barwa]> = {
@@ -208,7 +228,7 @@ class Atlas {
   }
 
   /** Kolor pola bez światła: gatunek, pora roku i głębokość wody */
-  #farba(kind: Terrain, h: number, glebia: number): Barwa {
+  #farba(kind: Terrain, h: number, glebia: number, kraina: number): Barwa {
     const {bloom, autumn, bare, snow, ice} = this.#rok
     if (isWater(kind)) {
       const [plytko, gleboko] = WODA[kind]!
@@ -218,9 +238,15 @@ class Atlas {
         kind === Terrain.RIVER || kind === Terrain.LAKE ? ice * 0.85 : ice * 0.15
       )
     }
-    const f = LAD[kind]!
     // Wiosna, jesień i zima nie przychodzą na wszystkie pola tego samego dnia
     const inaczej = ((h >> 9) & 7) / 7
+    if (kraina) {
+      const [r, g, b] = KRAINY[kraina]!
+      const k = (ODCIEN[kind] ?? 1) * (kind === Terrain.FIELD ? 0.94 : 1)
+      const ziemia: Barwa = [Math.min(255, r * k), Math.min(255, g * k), Math.min(255, b * k)]
+      return PAINTS[kraina]!.seasonal ? mieszaj(ziemia, SNIEG, clamp(snow * 1.15 - inaczej * 0.15, 0, 1) * 0.8) : ziemia
+    }
+    const f = LAD[kind]!
     let c = mieszaj(f.lato, f.wiosna, bloom)
     c = mieszaj(c, f.jesien, clamp(autumn * 1.25 - inaczej * 0.25, 0, 1))
     c = mieszaj(c, f.gola, bare * 0.8)
@@ -229,7 +255,7 @@ class Atlas {
 
   #teren(key: number, cx: number, cy: number): void {
     const gotowe = world.chunks.get(key)
-    const {kind: rodzaj, height: wys} = gotowe ?? world.gen.chunk(cx, cy)
+    const {kind: rodzaj, height: wys, biome: krainy} = gotowe ?? world.gen.chunk(cx, cy)
     const obraz = new ImageData(KAWALEK, KAWALEK)
     const {data} = obraz
     const {autumn, bare, snow} = this.#rok
@@ -247,7 +273,8 @@ class Atlas {
         const woda = isWater(kind)
         const [a, b, d, e] = [H[y * W + x]!, H[y * W + x + 1]!, H[(y + 1) * W + x]!, H[(y + 1) * W + x + 1]!]
         const glebia = woda ? -(wys[y * W + x]! + wys[(y + 1) * W + x + 1]!) / 2 : 0
-        const baza = this.#farba(kind, h, glebia)
+        const kraina = krainy[y * CHUNK + x]!
+        const baza = this.#farba(kind, h, glebia, kraina)
         const ukos = (h & 1) === 1
         // Światło pada z lewej od góry, tak jak na wszystkich mapach z cieniowaniem
         const swiatlo = (gx: number, gy: number, i: number): number =>
@@ -260,7 +287,8 @@ class Atlas {
         let korona: Barwa = [74, 118, 58]
         if (drzewo) {
           const iglak = (h >> 16) % 3 === 0
-          if (iglak) korona = mieszaj([54, 96, 74], SNIEG, snow * 0.55)
+          if (kraina) korona = mieszaj(KORONY[kraina]!, SNIEG, PAINTS[kraina]!.seasonal ? snow * 0.55 : 0)
+          else if (iglak) korona = mieszaj([54, 96, 74], SNIEG, snow * 0.55)
           else {
             korona = mieszaj(korona, JESIEN[(h >> 18) & 3]!, autumn)
             korona = mieszaj(korona, [128, 108, 84], bare * 0.8)
@@ -300,7 +328,7 @@ class Atlas {
 
   /** To samo z bardzo daleka: jeden punkt na cztery pola, bez drzew i ukosów */
   #zDaleka(key: number, cx: number, cy: number): void {
-    const {kind: rodzaj, height: wys} = world.chunks.get(key) ?? world.gen.chunk(cx, cy)
+    const {kind: rodzaj, height: wys, biome: krainy} = world.chunks.get(key) ?? world.gen.chunk(cx, cy)
     const bok = CHUNK * D_MALE
     const obraz = new ImageData(bok, bok)
     const W = CHUNK + 1
@@ -310,7 +338,7 @@ class Atlas {
       const kind = rodzaj[y * CHUNK + x] as Terrain
       const h = wys[y * W + x]!
       const woda = isWater(kind)
-      const c = this.#farba(kind, hash(cx * CHUNK + x, cy * CHUNK + y, 77), -h)
+      const c = this.#farba(kind, hash(cx * CHUNK + x, cy * CHUNK + y, 77), -h, krainy[y * CHUNK + x]!)
       const stok = woda ? 0 : (Math.max(0, wys[y * W + x + 2]!) + Math.max(0, wys[(y + 2) * W + x]!) - 2 * Math.max(0, h)) * 0.1
       const k = (kind === Terrain.FOREST ? 0.86 : 1) * (1 + clamp(stok, -0.36, 0.3))
       obraz.data.set([c[0] * k, c[1] * k, c[2] * k, 255], i * 4)
@@ -546,6 +574,31 @@ function blok(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, h:
   for (let i = 1; i * s * 0.8 < h - s * 0.4; i++) ctx.fillRect(x - s * 0.72, y - i * s * 0.8 - s * 0.5, s * 0.42, s * 0.34)
 }
 
+/** Cud natury: kanciasta gwiazda, jak na mapach turystycznych */
+function gwiazda(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+  const obrys = (d: number): number[] =>
+    Array.from({length: 10}, (_, i) => {
+      const a = (i / 10) * Math.PI * 2 - Math.PI / 2
+      const p = d * (i % 2 ? 0.48 : 1)
+      return [x + Math.cos(a) * p, y + Math.sin(a) * p]
+    }).flat()
+  wielokat(ctx, '#3a224a', ...obrys(r * 1.42))
+  wielokat(ctx, '#ffc93d', ...obrys(r))
+  wielokat(ctx, '#ffe48a', x, y - r, x, y, x - r * 0.28, y - r * 0.39)
+}
+
+/** Odkryte cuda natury w kadrze. Pamiętane, bo minimapa pyta o nie co klatkę. */
+let cudaPamiec: {klucz: string; lista: Sight[]} = {klucz: '', lista: []}
+function cudaW({x, y, w, h, skala}: Kadr): readonly Sight[] {
+  const krok = 24
+  const [px, py] = [w / 2 / skala + krok, h / 2 / skala + krok]
+  const [sx, sy] = [Math.round(x / krok) * krok, Math.round(y / krok) * krok]
+  const klucz = `${world.gen.seed},${sx},${sy},${Math.round(px)},${Math.round(py)},${world.explored.size}`
+  if (cudaPamiec.klucz !== klucz)
+    cudaPamiec = {klucz, lista: world.gen.sightsIn(sx - px, sy - py, sx + px, sy + py).filter(s => odkryte(s.x, s.y))}
+  return cudaPamiec.lista
+}
+
 const DACHY = {
   moje: ['#ffd668', '#e2a11f'],
   cudze: ['#6fa3d6', '#3d6fa6'],
@@ -631,6 +684,12 @@ export function rysujZnaki(
     }
   }
 
+  const cuda = skala > 0.12 ? cudaW(k) : []
+  for (const c of cuda) {
+    const [x, y] = naEkran(k, c.x + 0.5, c.y + 0.5)
+    gwiazda(ctx, x, y, clamp(4.5 + skala * 1.1, 5, 10))
+  }
+
   const napisy: {t: TownInfo; x: number; y: number; gora: number; znane: boolean}[] = []
   for (const t of [...world.towns.values()].sort((a, b) => a.y - b.y)) {
     const [x, y] = naEkran(k, t.x + 0.5, t.y + 0.5)
@@ -674,6 +733,21 @@ export function rysujZnaki(
         ctx.fillStyle = '#b9cbe6'
       }
       ctx.fillText(n.t.name, n.x, y)
+    }
+    if (skala > 0.5) {
+      ctx.font = "italic 680 16px 'Sofia Sans Extra Condensed Variable', sans-serif"
+      for (const c of cuda) {
+        const [x, y] = naEkran(k, c.x + 0.5, c.y + 0.5)
+        const pol = ctx.measureText(c.name).width / 2 + 4
+        const dol = y + clamp(4.5 + skala * 1.1, 5, 10) + 17
+        if (zajete.some(z => x - pol < z[2] && x + pol > z[0] && dol - 15 < z[3] && dol + 4 > z[1])) continue
+        zajete.push([x - pol, dol - 15, x + pol, dol + 4])
+        ctx.strokeStyle = 'rgb(58 34 74 / 0.85)'
+        ctx.lineWidth = 4
+        ctx.strokeText(c.name, x, dol)
+        ctx.fillStyle = '#ffe9b0'
+        ctx.fillText(c.name, x, dol)
+      }
     }
   }
 

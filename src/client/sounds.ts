@@ -12,6 +12,7 @@ import {party} from './party.ts'
 import {profile} from './profile.ts'
 import {CADENCE} from './render/chars/actor.ts'
 import type {Cue} from './render/crossings.ts'
+import {weatherHere, yearHere} from './render/klimat.ts'
 import type {Stage} from './render/stage.ts'
 import type {Trains} from './render/trains.ts'
 import {acted, serverNow, ui} from './state.ts'
@@ -53,6 +54,7 @@ function hornOf(car: CarInfo): SoundName {
 const ACTION_SOUNDS: Partial<Record<Action['t'], SoundName>> = {
   trakcja: 'trakcja',
   droga: 'tor',
+  most: 'most',
   stacja: 'stacja',
   'zaloz-miasto': 'awans',
   'zburz-tor': 'zburz',
@@ -209,7 +211,7 @@ export class Sounds {
     const x = Math.floor(at.x)
     const y = Math.floor(at.y)
     const kind = world.kind(x, y)
-    const year = yearAt(serverNow())
+    const year = yearHere(x, y, yearAt(serverNow()))
     const street = world.road(x, y) !== 0
     const track = world.rail(x, y) !== 0 || world.tram(x, y) !== 0
     let name: SoundName = 'krok-trawa'
@@ -342,8 +344,8 @@ export class Sounds {
     const dark = ui.hour > 20.5 || ui.hour < 5 ? 1 : 0
     const part = (v: number, full: number): number => Math.min(1, v / n / full)
     const time = serverNow()
-    const year = yearAt(time)
-    const weather = weatherNow(time)
+    const year = yearHere(fx, fy, yearAt(time))
+    const weather = weatherHere(fx, fy, weatherNow(time))
     // Zimą i w deszczu ptaki milczą
     const birds = (1 - dark * 0.85) * (1 - year.snow * 0.75) * (1 - weather.rain * 0.7)
     // W dżungli słychać papugi zamiast skowronków, a mewy tylko tam, gdzie widać wodę

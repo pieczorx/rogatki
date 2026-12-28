@@ -1,3 +1,4 @@
+import type {BiomeId, BiomeView} from './biomy.ts'
 import {type Season, SEASON_MS, weatherAt, yearAt} from './climate.ts'
 import {type Dir, DX, DY, inWorld, SIDES, tileKey} from './geo.ts'
 import type {TileView} from './rail.ts'
@@ -39,7 +40,34 @@ export const FINDS = {
   walizka: {name: 'Walizka', group: 'zguby', price: 26, joke: 'W środku druga walizka.'},
   szczeka: {name: 'Sztuczna szczęka', group: 'zguby', price: 22, joke: 'Właściciel nic nie mówi.'},
   rekawiczka: {name: 'Rękawiczka', group: 'zguby', price: 9, joke: 'Lewa. Zawsze lewa.'},
-  kanapka: {name: 'Kanapka', group: 'zguby', price: 12, joke: 'Z jajkiem. Przedział był pusty nie bez powodu.'}
+  kanapka: {name: 'Kanapka', group: 'zguby', price: 12, joke: 'Z jajkiem. Przedział był pusty nie bez powodu.'},
+  zoladz: {name: 'Żołądź', group: 'las', price: 6, joke: 'Dąb w wersji demo.'},
+  zurawina: {name: 'Żurawina', group: 'owoce', price: 8, joke: 'Kwaśna jak mina kontrolera.'},
+  kalosz: {name: 'Kalosz', group: 'zguby', price: 11, joke: 'Bagno oddaje tylko połowę pary.'},
+  wrzos: {name: 'Wrzos', group: 'kwiaty', price: 8, joke: 'Jesień w wersji doniczkowej.'},
+  lawenda: {name: 'Bukiet lawendy', group: 'kwiaty', price: 9, joke: 'Mole już pakują walizki.'},
+  podkowa: {name: 'Podkowa', group: 'zguby', price: 13, joke: 'Szczęście w komplecie z gwoździem.'},
+  strusie: {name: 'Strusie jajo', group: 'plaza', price: 19, joke: 'Jajecznica dla całego wagonu.'},
+  maska: {name: 'Drewniana maska', group: 'zguby', price: 20, joke: 'Straszy tylko w poniedziałki.'},
+  daktyl: {name: 'Daktyle', group: 'owoce', price: 8, joke: 'Owoce, nie randka.'},
+  roza: {name: 'Róża pustyni', group: 'plaza', price: 24, joke: 'Nie podlewać. Ona naprawdę tak ma.'},
+  geoda: {name: 'Geoda', group: 'plaza', price: 22, joke: 'Z wierzchu ziemniak, w środku dyskoteka.'},
+  moroszka: {name: 'Moroszka', group: 'owoce', price: 10, joke: 'Złota malina, ale bez wstydu.'},
+  poroze: {name: 'Poroże', group: 'las', price: 18, joke: 'Renifer zrzucił. Nowe w drodze.'},
+  sopel: {name: 'Wieczny sopel', group: 'plaza', price: 12, joke: 'Nie liżemy.'},
+  kiel: {name: 'Kieł mamuta', group: 'plaza', price: 48, joke: 'Mamut już nie używa.'},
+  pioro: {name: 'Pióro papugi', group: 'las', price: 9, joke: 'Papuga prosi o zwrot.'},
+  mango: {name: 'Mango', group: 'owoce', price: 8, joke: 'Sok do łokci w cenie.'},
+  orchidea: {name: 'Orchidea', group: 'kwiaty', price: 14, joke: 'W domu by zwiędła. U każdego.'},
+  ped: {name: 'Pęd bambusa', group: 'las', price: 8, joke: 'Trzeba zdążyć, zanim urośnie.'},
+  wisnia: {name: 'Gałązka wiśni', group: 'kwiaty', price: 10, joke: 'Kwitnie, chociaż nikt nie prosił.'},
+  moneta: {name: 'Moneta z dziurką', group: 'plaza', price: 17, joke: 'Dziurka wliczona w cenę.'},
+  obsydian: {name: 'Obsydian', group: 'plaza', price: 21, joke: 'Lawa, która postanowiła się ogarnąć.'},
+  sol: {name: 'Kryształ soli', group: 'plaza', price: 12, joke: 'Do jajka wystarczy na sto lat.'},
+  kokos: {name: 'Kokos', group: 'owoce', price: 9, joke: 'Spadł sam. Na szczęście obok.'},
+  rozgwiazda: {name: 'Rozgwiazda', group: 'plaza', price: 9, joke: 'Pięć ramion, a machać nie umie.'},
+  perla: {name: 'Perła', group: 'plaza', price: 46, joke: 'Ostryga nie złożyła zażalenia.'},
+  dynia: {name: 'Dynia', group: 'owoce', price: 10, joke: 'Karoca w promocji.'}
 } as const satisfies Record<string, FindSpec>
 
 export type FindId = keyof typeof FINDS
@@ -107,6 +135,131 @@ function sharesFor(kind: Terrain, season: Season, quarter: number, afterStorm: b
   return []
 }
 
+/** Krainy, w których od pory roku nic nie zależy, mają stałą listę: w lesie i poza nim. Zarobek jest taki jak na łące. */
+const LOCAL: Partial<Record<BiomeId, {open: readonly Share[]; wood?: readonly Share[]; beach?: readonly Share[]}>> = {
+  sawanna: {
+    open: [
+      ['strusie', 0.14],
+      ['maska', 0.06],
+      ['mango', 0.18]
+    ]
+  },
+  pustynia: {
+    open: [
+      ['roza', 0.1],
+      ['daktyl', 0.24],
+      ['podkowa', 0.06]
+    ]
+  },
+  kanion: {
+    open: [
+      ['geoda', 0.12],
+      ['podkowa', 0.12],
+      ['roza', 0.04]
+    ]
+  },
+  tundra: {
+    open: [
+      ['moroszka', 0.3],
+      ['poroze', 0.12]
+    ]
+  },
+  lodowiec: {
+    open: [
+      ['sopel', 0.28],
+      ['kiel', 0.035]
+    ]
+  },
+  dzungla: {
+    open: [
+      ['orchidea', 0.18],
+      ['mango', 0.22],
+      ['pioro', 0.1]
+    ],
+    wood: [
+      ['pioro', 0.24],
+      ['orchidea', 0.14],
+      ['mango', 0.12],
+      ['maska', 0.05]
+    ]
+  },
+  bambus: {
+    open: [
+      ['ped', 0.3],
+      ['moneta', 0.13]
+    ],
+    wood: [
+      ['ped', 0.45],
+      ['moneta', 0.08]
+    ]
+  },
+  sakura: {
+    open: [
+      ['wisnia', 0.36],
+      ['moneta', 0.13]
+    ],
+    wood: [
+      ['wisnia', 0.46],
+      ['moneta', 0.05]
+    ]
+  },
+  wulkan: {
+    open: [
+      ['obsydian', 0.2],
+      ['geoda', 0.05]
+    ]
+  },
+  solnisko: {
+    open: [
+      ['sol', 0.32],
+      ['podkowa', 0.06],
+      ['roza', 0.03]
+    ]
+  },
+  tropiki: {
+    open: [
+      ['kokos', 0.3],
+      ['mango', 0.16],
+      ['pioro', 0.08]
+    ],
+    beach: [
+      ['rozgwiazda', 0.24],
+      ['muszla', 0.2],
+      ['kokos', 0.1],
+      ['perla', 0.03]
+    ]
+  },
+  jesienny: {
+    open: [
+      ['dynia', 0.24],
+      ['jablko', 0.16],
+      ['kasztan', 0.16]
+    ],
+    wood: [
+      ['borowik', 0.18],
+      ['kurka', 0.16],
+      ['zoladz', 0.16],
+      ['muchomor', 0.14],
+      ['kasztan', 0.12]
+    ]
+  }
+}
+/** Krainy ze zwykłym rokiem mają to, co łąki, i coś swojego */
+const EXTRA: Partial<Record<BiomeId, readonly Share[]>> = {
+  puszcza: [['zoladz', 0.12]],
+  bagna: [
+    ['zurawina', 0.18],
+    ['kalosz', 0.05]
+  ],
+  wrzosowiska: [['wrzos', 0.2]],
+  lawenda: [['lawenda', 0.2]],
+  step: [['podkowa', 0.08]],
+  tajga: [
+    ['poroze', 0.09],
+    ['zurawina', 0.1]
+  ]
+}
+
 /** Czy pole jest wolne: znalezisko nie leży pod domem ani na szynach */
 const free = (w: TileView, x: number, y: number): boolean =>
   inWorld(x, y) && !w.blocked(x, y) && !w.rail(x, y) && !w.tram(x, y) && !w.road(x, y)
@@ -121,14 +274,26 @@ function deal(epoch: number): NonNullable<typeof shared> {
   return (shared = {epoch, season, quarter: Math.floor(progress * 4), storm})
 }
 
+function sharesAt(w: BiomeView, x: number, y: number, epoch: number): readonly Share[] {
+  const kind = w.kind(x, y)
+  if (kind < Terrain.BEACH || kind > Terrain.HILL) return []
+  const biome = w.biome(x, y)
+  const own = LOCAL[biome]
+  if (own && (kind !== Terrain.BEACH || own.beach))
+    return (kind === Terrain.BEACH ? own.beach : kind === Terrain.FOREST ? own.wood : null) ?? own.open
+  const {season, quarter, storm} = deal(epoch)
+  const usual = sharesFor(kind, season, quarter, storm)
+  const extra = kind === Terrain.BEACH ? undefined : EXTRA[biome]
+  return extra ? [...extra, ...usual] : usual
+}
+
 /** Znalezisko w komórce siatki albo null */
-export function findInCell(w: TileView, seed: number, cellX: number, cellY: number, epoch: number): FindSpot | null {
+export function findInCell(w: BiomeView, seed: number, cellX: number, cellY: number, epoch: number): FindSpot | null {
   const h = hash(cellX, cellY, seed ^ Math.imul(epoch, 7919))
   const x = cellX * FIND_CELL + (h % FIND_CELL)
   const y = cellY * FIND_CELL + ((h >>> 8) % FIND_CELL)
   let roll = chance(h, 3, 5)
-  const {season, quarter, storm} = deal(epoch)
-  for (const [find, share] of sharesFor(w.kind(x, y), season, quarter, storm)) {
+  for (const [find, share] of sharesAt(w, x, y, epoch)) {
     roll -= share
     if (roll < 0) return free(w, x, y) ? {x, y, find} : null
   }
@@ -150,7 +315,7 @@ export function lostAt(w: TileView, seed: number, x: number, y: number, epoch: n
 }
 
 /** Co leży na tym polu. Tak serwer sprawdza, czy klient naprawdę coś znalazł. */
-export function findAt(w: TileView, seed: number, x: number, y: number, time: number): FindId | null {
+export function findAt(w: BiomeView, seed: number, x: number, y: number, time: number): FindId | null {
   const epoch = findEpoch(time)
   const grown = findInCell(w, seed, Math.floor(x / FIND_CELL), Math.floor(y / FIND_CELL), epoch)
   if (grown?.x === x && grown.y === y) return grown.find
@@ -162,7 +327,7 @@ export function findAt(w: TileView, seed: number, x: number, y: number, time: nu
 }
 
 /** Wszystko, co leży w prostokącie pól */
-export function findsIn(w: TileView, seed: number, x0: number, y0: number, x1: number, y1: number, time: number): FindSpot[] {
+export function findsIn(w: BiomeView, seed: number, x0: number, y0: number, x1: number, y1: number, time: number): FindSpot[] {
   const epoch = findEpoch(time)
   const out = new Map<number, FindSpot>()
   const add = (s: FindSpot | null): void => {

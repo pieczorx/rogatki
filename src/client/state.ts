@@ -1,4 +1,5 @@
 import {reactive} from 'vue'
+import type {BiomeId} from '../shared/biomy.ts'
 import type {Carry} from '../shared/catalog/mosty.ts'
 import type {Goods} from '../shared/catalog/types.ts'
 import type {Dir} from '../shared/geo.ts'
@@ -122,6 +123,8 @@ export const ui = reactive({
   heading: 0,
   /** Godzina w świecie gry, 0-24 */
   hour: 10,
+  /** Kraina, w której stoi postać: od niej zależy śnieg pod nogami i to, co widać w okienku zegara */
+  land: 'laki' as BiomeId,
   /** Kamera jest w świecie (z oczu albo zza pleców), a nie nad nim */
   eyes: false,
   view: 'gora' as 'gora' | 'plecy' | 'oczy',

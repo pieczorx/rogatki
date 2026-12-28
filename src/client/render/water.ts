@@ -1,9 +1,11 @@
 import {BufferAttribute, BufferGeometry, Mesh, type MeshStandardMaterial, ShaderMaterial, UniformsLib, UniformsUtils} from 'three'
+import {BIOME, BIOME_IDS} from '../../shared/biomy.ts'
+import type {Year} from '../../shared/climate.ts'
 import {CHUNK, chunkAt, smooth, tileIndex, toChunk} from '../../shared/geo.ts'
-import {hash, type Noise, noise2} from '../../shared/random.ts'
 import {isWater, Terrain} from '../../shared/worldgen.ts'
 import {type ClientChunk, world} from '../world.ts'
 import {env} from './env.ts'
+import {blendAt} from './paleta.ts'
 
 export const WATER_LEVEL = -0.22
 
@@ -17,43 +19,23 @@ export interface Flow {
 }
 
 /**
- * Rzeka z `worldgen.ts` płynie tam, gdzie szum przechodzi przez zero, więc nurt biegnie prostopadle do jego nachylenia.
+ * Oś rzeki to zero szumu, więc nurt biegnie prostopadle do jego nachylenia.
  * Po jednej stronie rzeki szum jest zawsze dodatni, dlatego kierunek nie odwraca się po drodze.
  */
-export class Current {
-  readonly #warpX: Noise
-  readonly #warpY: Noise
-  readonly #river: Noise
-
-  constructor(seed: number) {
-    const layer = (n: number): Noise => noise2(hash(seed | 0, n, 7))
-    this.#warpX = layer(2)
-    this.#warpY = layer(3)
-    this.#river = layer(4)
-  }
-
-  #level(x: number, y: number): number {
-    return this.#river((x + this.#warpX(x / 90, y / 90) * 26) / 240, (y + this.#warpY(x / 90, y / 90) * 26) / 240)
-  }
-
-  at(x: number, y: number): Flow {
-    const n = this.#level(x, y)
-    if (Math.abs(n) > 0.12) return {x: 0, y: 0, force: 0}
-    const gx = this.#level(x + 0.7, y) - this.#level(x - 0.7, y)
-    const gy = this.#level(x, y + 0.7) - this.#level(x, y - 0.7)
-    const l = Math.hypot(gx, gy) || 1
-    return {x: -gy / l, y: gx / l, force: 1 - smooth(1.5, 3, (Math.abs(n) * 1.4) / l)}
-  }
+function current(x: number, y: number): Flow {
+  const {gen} = world
+  const gx = gen.current(x + 0.7, y) - gen.current(x - 0.7, y)
+  const gy = gen.current(x, y + 0.7) - gen.current(x, y - 0.7)
+  const l = Math.hypot(gx, gy) || 1
+  return {x: -gy / l, y: gx / l, force: 1 - smooth(5, 7, (Math.abs(gen.current(x, y)) * 1.4) / l)}
 }
 
-let current = new Current(1)
 let currentSeed = 1
 const flows = new Map<number, Float32Array>()
 
 function sync(): void {
   if (world.gen.seed === currentSeed) return
   currentSeed = world.gen.seed
-  current = new Current(currentSeed)
   flows.clear()
 }
 
@@ -70,7 +52,7 @@ export function flowAt(x: number, y: number): Flow {
   }
   const at = tileIndex(tx, ty) * 3
   if (Number.isNaN(grid[at]!)) {
-    const f = current.at(tx + 0.5, ty + 0.5)
+    const f = current(tx + 0.5, ty + 0.5)
     grid[at] = f.x
     grid[at + 1] = f.y
     grid[at + 2] = f.force
@@ -126,11 +108,22 @@ export function sunkenLight(material: MeshStandardMaterial): MeshStandardMateria
 /** Deszcz robi kręgi na wodzie; ustawia go pogoda co klatkę */
 export const rain = {value: 0}
 
+/** Lód i śnieg według kalendarza: `env` ma je już zmienione przez krainę, w której stoi kamera, a tafla sięga do sąsiednich */
+const season = {ice: {value: 0}, snow: {value: 0}}
+export function freeze({ice, snow}: Year): void {
+  season.ice.value = ice
+  season.snow.value = snow
+}
+/** 1 = zawsze skute lodem, -1 = nigdy, 0 = zależy od pory roku */
+const CHILL = BIOME_IDS.map(id => ({mroz: 1, gorac: -1, wiosna: -1, jesien: -1, chlod: 0, zwykly: 0})[BIOME[id].climate])
+
 const VERTEX = /* glsl */ `
 #include <fog_pars_vertex>
 attribute float depth;
 attribute vec3 flow;
-uniform float uTime, uIce;
+attribute float chill;
+uniform float uTime, uIce, uSnow;
+varying vec2 vFrost;
 uniform vec3 uWind;
 varying vec3 vSpot;
 varying float vDepth;
@@ -139,6 +132,7 @@ void main() {
   vec4 spot = modelMatrix * vec4(position, 1.0);
   vDepth = depth;
   vFlow = flow;
+  vFrost = mix(vec2(uIce, uSnow), vec2(step(0.0, chill)), abs(chill));
   vec2 p = spot.xz;
   // Na rzece fala idzie z nurtem, na jeziorze z wiatrem
   vec2 way = normalize(mix(uWind.xz, flow.xy + vec2(0.0001), flow.z));
@@ -149,7 +143,7 @@ void main() {
     + sin(a * 1.3 + b * 2.9 - t * 1.25) * 0.32
     + sin(b * 4.1 - a * 3.3 + t * 2.1) * 0.18;
   float height = mix(0.014, 0.036, smoothstep(0.2, 1.8, depth)) * (0.6 + uWind.y * 1.3);
-  spot.y += wave * height * smoothstep(-0.02, 0.2, depth) * (1.0 - uIce);
+  spot.y += wave * height * smoothstep(-0.02, 0.2, depth) * (1.0 - vFrost.x);
   vSpot = spot.xyz;
   vec4 mvPosition = viewMatrix * spot;
   gl_Position = projectionMatrix * mvPosition;
@@ -160,7 +154,8 @@ void main() {
 const FRAGMENT = /* glsl */ `
 #include <common>
 #include <fog_pars_fragment>
-uniform float uTime, uNight, uIce, uSnow, uRain;
+uniform float uTime, uNight, uRain;
+varying vec2 vFrost;
 uniform vec3 uSkyTop, uSkyLow, uSun, uSunColor;
 uniform sampler2D uGlowMap;
 uniform vec4 uGlowRect;
@@ -260,8 +255,8 @@ void main() {
   }
 
   // Lód: jezioro zamarza całe, a na rzece zostaje czarny pas wody z krą
-  if (uIce > 0.01) {
-    float reach = uIce * 1.5 - vFlow.z * smoothstep(0.16, 0.42, depth) * 1.2 - (1.0 - vFlow.z) * smoothstep(0.4, 2.0, depth) * 0.35;
+  if (vFrost.x > 0.01) {
+    float reach = vFrost.x * 1.5 - vFlow.z * smoothstep(0.16, 0.42, depth) * 1.2 - (1.0 - vFlow.z) * smoothstep(0.4, 2.0, depth) * 0.35;
     vec2 cut = plates(vSpot.xz * mix(0.62, 0.95, vFlow.z));
     float solid = smoothstep(0.0, 0.06, reach - cut.y * 0.55 - 0.05);
     if (solid > 0.0) {
@@ -269,7 +264,7 @@ void main() {
       float gap = vFlow.z * smoothstep(0.075, 0.05, cut.x) * smoothstep(0.1, 0.3, depth);
       vec3 frost = mix(vec3(0.5, 0.71, 0.8), vec3(0.68, 0.84, 0.9), cut.y) * mix(1.0, 0.72, smoothstep(0.2, 1.7, depth));
       frost = mix(frost, vec3(0.93, 0.97, 1.0), crack * 0.8);
-      float drift = smoothstep(0.42, 0.5, soft(vSpot.xz * 0.75) * 0.75 + cut.y * 0.25 + (1.0 - smoothstep(0.0, 0.25, depth)) * 0.4) * uSnow;
+      float drift = smoothstep(0.42, 0.5, soft(vSpot.xz * 0.75) * 0.75 + cut.y * 0.25 + (1.0 - smoothstep(0.0, 0.25, depth)) * 0.4) * vFrost.y;
       frost = mix(frost, vec3(0.86, 0.91, 0.98), drift * 0.92);
       frost *= day * (0.92 + 0.12 * uSun.y);
       frost = mix(frost, sky, 0.5 * pow(grazing, 3.0) * (1.0 - drift));
@@ -296,8 +291,8 @@ export const WATER_MATERIAL = new ShaderMaterial({
     ...UniformsUtils.clone(UniformsLib.fog),
     uTime: env.time,
     uNight: env.night,
-    uIce: env.ice,
-    uSnow: env.snow,
+    uIce: season.ice,
+    uSnow: season.snow,
     uRain: rain,
     uWind: env.wind,
     uSkyTop: env.skyTop,
@@ -323,18 +318,22 @@ export function waterMesh(c: ClientChunk, sheet: WaterSheet): Mesh {
   const z0 = c.cy * CHUNK
   const n = sheet.depth.length
   const flow = new Float32Array(n * 3)
+  const chill = new Float32Array(n)
   for (let i = 0; i < n; i++) {
     const x = x0 + sheet.position[i * 3]!
     const z = z0 + sheet.position[i * 3 + 2]!
-    const f = current.at(x, z)
+    const f = current(x, z)
     const kind = sheet.kind[Math.floor(i / 3)]!
     const river = kind === Terrain.RIVER || !isWater(kind) ? f.force : f.force * 0.35
     flow.set([f.x, f.y, river], i * 3)
+    const {a, b, t} = blendAt(Math.floor(x), Math.floor(z))
+    chill[i] = CHILL[a]! * (1 - t) + CHILL[b]! * t
   }
   const g = new BufferGeometry()
   g.setAttribute('position', new BufferAttribute(new Float32Array(sheet.position), 3))
   g.setAttribute('depth', new BufferAttribute(new Float32Array(sheet.depth), 1))
   g.setAttribute('flow', new BufferAttribute(flow, 3))
+  g.setAttribute('chill', new BufferAttribute(chill, 1))
   g.computeBoundingSphere()
   const mesh = new Mesh(g, WATER_MATERIAL)
   mesh.position.y = WATER_LEVEL

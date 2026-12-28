@@ -5,8 +5,10 @@ import {isRock, isWater, Terrain} from '../../shared/worldgen.ts'
 import {type ClientChunk, world} from '../world.ts'
 import {Batch} from './batch.ts'
 import {env} from './env.ts'
+import {FLORA_OF, type Flora, growthShape, LINED, pickFrom} from './flora.ts'
 import type {Built} from './ground.ts'
 import {dress, type Shape} from './kit.ts'
+import {sightShape} from './models/cudanatury.ts'
 import {
   boatShape,
   cragShape,
@@ -24,6 +26,7 @@ import {
   treeShape
 } from './models/nature.ts'
 import {type PropKind, propShape} from './models/props.ts'
+import {mingled} from './paleta.ts'
 import {parcel} from './parcels.ts'
 import {GROUND_MATERIAL, refreshGround} from './terrain.ts'
 import {depthAt, WATER_LEVEL} from './water.ts'
@@ -257,8 +260,9 @@ export function natureLayer(c: ClientChunk): Built {
     const size = 0.86 + ((h >>> 12) & 63) / 200
     const tint = 0.93 + ((h >>> 6) & 31) / 230
 
+    const flora = FLORA_OF[mingled(x, y, (hash(x, y, 83) & 1023) / 1024)]
     if (isWater(kind)) {
-      waterside(x, y, px, pz, h, roll, turn, kind)
+      waterside(x, y, px, pz, h, roll, turn, kind, flora)
       continue
     }
     const ground = world.ground(px, pz)
@@ -272,6 +276,10 @@ export function natureLayer(c: ClientChunk): Built {
     const prop = (what: PropKind, spin = turn): void => batch.add(propShape(what, h), px, ground, pz, spin)
     const inTown = world.townAt(x, y) !== undefined
     const track = around(x, y, railed)
+    if (flora) {
+      foreign(flora, x, y, kind, h, roll, turn, size, tint, inTown, track)
+      continue
+    }
 
     switch (kind) {
       case Terrain.FOREST: {
@@ -380,6 +388,99 @@ export function natureLayer(c: ClientChunk): Built {
     }
   }
 
+  /** Pole w krainie innej niż łąki: wszystko bierze z jej tabeli */
+  function foreign(
+    f: Flora,
+    x: number,
+    y: number,
+    kind: Terrain,
+    h: number,
+    roll: number,
+    turn: number,
+    size: number,
+    tint: number,
+    inTown: boolean,
+    track: boolean
+  ): void {
+    const pick = hash(x, y, 89)
+    const p = (pick & 1023) / 1024
+    const [px, pz] = [x + 0.5 + ((h & 255) / 255 - 0.5) * 0.6, y + 0.5 + (((h >>> 8) & 255) / 255 - 0.5) * 0.6]
+    const put = (mix: Flora['trees'], choice: number, scale: number, shift = 0): void => {
+      const what = pickFrom(mix, choice)
+      const lined = LINED.has(what)
+      const [ox, oz] = lined ? [x + 0.5, y + 0.5] : [px + shift, pz - shift * 0.6]
+      plant(
+        growthShape(what, (h >>> 5) + (shift ? 77 : 0)),
+        ox,
+        world.ground(ox, oz),
+        oz,
+        lined ? 0 : turn + shift * 5,
+        lined ? 1 : scale,
+        tint
+      )
+    }
+    if (isRock(kind)) {
+      const corners = [world.corner(x, y), world.corner(x + 1, y), world.corner(x, y + 1), world.corner(x + 1, y + 1)]
+      const slope = Math.max(...corners) - Math.min(...corners)
+      if (slope > 1.3 || Math.min(...corners) < 1.8 || world.gen.lava(px, pz)) return
+      const high = world.ground(px, pz)
+      const mix = high < 5 ? (f.slope ?? f.crest ?? f.trees) : f.crest
+      if (mix && roll < (high < 5 ? 0.2 : 0.09))
+        plant(growthShape(pickFrom(mix, p), h >>> 5), px, high - 0.05 - slope * 0.12, pz, turn, size * 0.9, tint)
+      return
+    }
+    if (inTown) {
+      if (roll < 0.2) put(f.garden, p, size * 0.9)
+      return
+    }
+    // Przy torze zostaje tylko to, co niskie, żeby było go widać
+    if (track) {
+      if (roll < 0.12 && (kind === Terrain.FOREST || f.sparse > 0.3)) put(f.under, p, size * 0.7)
+      return
+    }
+    if (roll > 0.9975 && f.odd) return put(f.odd, p, 1)
+    if (f.bank && around(x, y, (tx, ty) => isWater(world.kind(tx, ty)))) {
+      if (roll < 0.34) put(f.bank, p, size)
+      return
+    }
+    if (kind === Terrain.BEACH) {
+      if (roll < 0.085) put(f.sand ?? f.open, p, size)
+      return
+    }
+    if (kind === Terrain.FIELD) {
+      if (!f.field) return cropField(x, y, h, roll, put, f)
+      // Wąska ścieżka co dziewięć rzędów, żeby było którędy wejść z sekatorem
+      if (x % 9) put(f.field, p, 1)
+      return
+    }
+    if (kind === Terrain.FOREST) {
+      const edge = around(x, y, (tx, ty) => world.kind(tx, ty) !== Terrain.FOREST)
+      if (roll < f.wood * (edge ? 0.75 : 1)) put(f.trees, p, size * (edge ? 0.88 : 1.04))
+      if (((pick >>> 10) & 1023) / 1024 < f.dense) put(f.under, ((pick >>> 20) & 1023) / 1024, size * 0.85, ((pick >>> 12) & 7) / 14 - 0.36)
+      return
+    }
+    // Rośliny trzymają się w kępach, a między nimi jest gdzie położyć tor
+    const lush = 0.45 + Math.max(0, 0.55 + groves(x / 8.5, y / 8.5) * 1.5)
+    if (roll < f.sparse * lush) put(kind === Terrain.HILL && f.slope ? f.slope : f.open, p, size)
+  }
+
+  /** Zwykłe działki poza łąkami: step i jesienne wzgórza też coś sieją */
+  function cropField(
+    x: number,
+    y: number,
+    h: number,
+    roll: number,
+    put: (mix: Flora['trees'], choice: number, scale: number) => void,
+    f: Flora
+  ): void {
+    const p = parcel(x, y)
+    if (p.balk || p.crop === 'laka' || p.crop === 'sad') {
+      if (roll < 0.14) put(f.open, (h & 255) / 256, 0.9)
+      return
+    }
+    plant(cropShape(p.crop, h), x + 0.5, world.ground(x + 0.5, y + 0.5), y + 0.5, p.along ? 0 : Math.PI / 2, 1, 0.97 + roll * 0.06)
+  }
+
   /** Kilka sztuk obok siebie, bo krowa nigdy nie jest sama */
   function herd(x: number, z: number, h: number, what: PropKind): void {
     const n = 2 + (h % 3)
@@ -393,7 +494,17 @@ export function natureLayer(c: ClientChunk): Built {
   }
 
   /** Woda: trzciny i lilie przy brzegu, głazy w nurcie, a na dnie kamienie i wodorosty */
-  function waterside(x: number, y: number, px: number, pz: number, h: number, roll: number, turn: number, kind: Terrain): void {
+  function waterside(
+    x: number,
+    y: number,
+    px: number,
+    pz: number,
+    h: number,
+    roll: number,
+    turn: number,
+    kind: Terrain,
+    flora: Flora | null | undefined
+  ): void {
     const depth = depthAt(px, pz)
     if (depth < 0.02) return
     const bridge = around(x, y, (tx, ty) => railed(tx, ty) || world.road(tx, ty) !== 0)
@@ -401,7 +512,11 @@ export function natureLayer(c: ClientChunk): Built {
     const calm = kind === Terrain.LAKE || kind === Terrain.RIVER
     if (depth < 1.5 && kind !== Terrain.OCEAN && roll < 0.62)
       sunken.add(seabedShape(h), px, floor, pz, turn, Math.min(0.8 + (h % 40) / 60, 0.28 + depth * 1.3))
-    if (!calm || bridge) return
+    if (flora?.afloat && !bridge && kind !== Terrain.OCEAN && depth < 1.1 && ((h >>> 3) & 1023) / 1024 < (flora.drift ?? 0)) {
+      plant(growthShape(pickFrom(flora.afloat, roll), h), px, WATER_LEVEL, pz, turn, 0.95, 1)
+      return
+    }
+    if (!calm || bridge || (flora && !flora.reeds)) return
     if (depth < 0.42 && groves(x / 4.3 + 80, y / 4.3) > -0.05) {
       for (let k = 0; k < 2; k++) {
         const q = hash(x, y, 300 + k)
@@ -453,6 +568,10 @@ export function natureLayer(c: ClientChunk): Built {
 
   for (const d of c.deposits)
     if (!world.occupied(d.x, d.y)) batch.add(depositShape(d.resource), d.x + 1, world.ground(d.x + 1, d.y + 1), d.y + 1)
+
+  // Cud natury rysuje ten kawałek, w którym jest jego środek
+  for (const s of world.gen.sightsIn(x0, y0, x0 + CHUNK - 1, y0 + CHUNK - 1))
+    batch.add(sightShape(s.kind, s.x), s.x + 0.5, s.kind === 'rafa' ? WATER_LEVEL : world.ground(s.x + 0.5, s.y + 0.5), s.y + 0.5)
 
   const extra: Mesh[] = []
   for (const grove of quarters.values()) {
