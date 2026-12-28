@@ -1,4 +1,4 @@
-import {type BufferGeometry, Mesh} from 'three'
+import {type BufferGeometry, Mesh, type Sprite} from 'three'
 import {watch} from 'vue'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {ITEMS, perkOf, SHELVES} from '../../shared/catalog/rzeczy.ts'
@@ -8,6 +8,7 @@ import type {Action, BuildingInfo, Delivery, Effect} from '../../shared/protocol
 import type {NowyDzwiek} from '../audio/nowe.ts'
 import {audio, type SoundName} from '../audio/audio.ts'
 import {WORLD} from '../render/kit.ts'
+import {label} from '../render/labels.ts'
 import {lamps} from '../render/lamps.ts'
 import {hasShape, itemShape, parcelShape} from '../render/models/rzeczy.ts'
 import {act, acted, openPanel, phone, type Prompt, ui} from '../state.ts'
@@ -48,7 +49,7 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
     return g
   }
   const flaunted = new Map<number, {mesh: Mesh; item: string}>()
-  const parcels = new Map<number, Mesh>()
+  const parcels = new Map<number, {mesh: Mesh; sign: Sprite}>()
   const place = (mesh: Mesh, x: number, y: number, h: number, turn: number, size: number): void => {
     mesh.position.set(x, h, y)
     mesh.rotation.y = turn
@@ -93,28 +94,35 @@ export const sklepy: NowaCecha = ({scene, view, self}) => {
       const a = t * 1.1 + id
       place(
         f.mesh,
-        w.x + Math.cos(a) * 0.5,
-        w.y + Math.sin(a) * 0.5,
-        world.ground(w.x, w.y) + 0.62 + Math.sin(t * 2.3 + id) * 0.06,
+        w.x + Math.cos(a) * 0.44,
+        w.y + Math.sin(a) * 0.44,
+        world.ground(w.x, w.y) + 0.6 + Math.sin(t * 2.3 + id) * 0.05,
         -a * 1.6,
-        0.62
+        0.34
       )
     }
   }
 
   function doorsteps(t: number): void {
     const list = waiting()
-    for (const [id, mesh] of parcels) {
+    for (const [id, p] of parcels) {
       if (list.some(d => d.id === id)) continue
-      scene.remove(mesh)
+      scene.remove(p.mesh, p.sign)
+      p.sign.material.dispose()
       parcels.delete(id)
     }
     for (const d of list) {
-      let mesh = parcels.get(d.id)
-      if (!mesh) parcels.set(d.id, (mesh = added('paczka')))
+      let p = parcels.get(d.id)
+      if (!p) {
+        // Napis widać przez ściany, bo drzwi bywają po drugiej stronie domu
+        parcels.set(d.id, (p = {mesh: added('paczka'), sign: label('Paczka', 'krzyk')}))
+        scene.add(p.sign)
+      }
       // Z bliska podskakuje, jakby sama chciała się otworzyć
       const near = Math.max(0, 1 - Math.hypot(d.x - self.x, d.y - self.y) / 4)
-      place(mesh, d.x, d.y, world.ground(d.x, d.y) + Math.abs(Math.sin(t * 5)) * 0.1 * near, d.id * 0.7, 1 + near * 0.1)
+      const h = world.ground(d.x, d.y)
+      place(p.mesh, d.x, d.y, h + Math.abs(Math.sin(t * 5)) * 0.1 * near, d.id * 0.7, 1 + near * 0.1)
+      p.sign.position.set(d.x, h + 0.95 + Math.sin(t * 3) * 0.05, d.y)
     }
   }
 

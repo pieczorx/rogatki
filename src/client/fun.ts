@@ -395,7 +395,8 @@ export class Fun {
 
   // --- Co jest w pobliżu ---
 
-  #arm = (): number => FIND_REACH * (ui.me?.gear === 'traktorek' ? 1.8 : 1)
+  #arm = (): number =>
+    FIND_REACH * (ui.me?.gear === 'traktorek' ? 1.8 : 1) * (ui.me ? traitOf(ui.me.items, ui.me.buffs, 'rece', serverNow()) : 1)
 
   #ammo(): boolean {
     const time = serverNow()

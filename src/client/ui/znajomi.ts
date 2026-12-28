@@ -7,6 +7,7 @@ export const kolorZnajomego = (id: number): string => KOLORY[id % KOLORY.length]
 
 /** Strzałki znajomych, którzy są w grze. Kto jest poza kadrem, tego strzałka trzyma się brzegu i pokazuje kierunek. */
 export function rysujZnajomych(ctx: CanvasRenderingContext2D, k: Kadr): void {
+  const podpisy: {x: number; y: number}[] = []
   for (const z of phone.state?.friends ?? []) {
     if (!z.at) continue
     const [px, py] = naEkran(k, z.at.x, z.at.y)
@@ -46,7 +47,11 @@ export function rysujZnajomych(ctx: CanvasRenderingContext2D, k: Kadr): void {
     ctx.lineJoin = 'round'
     ctx.lineWidth = 5
     ctx.strokeStyle = 'rgb(16 31 60 / 0.85)'
-    const nad = poza ? (y > k.h / 2 ? -24 : 24) : -34
+    let nad = poza ? (y > k.h / 2 ? -24 : 24) : -34
+    // Kto stoi razem, tego imiona układają się jedno nad drugim
+    const w = nad > 0 ? 19 : -19
+    for (const p of podpisy) if (Math.abs(p.x - x) < 90 && Math.abs(p.y - y - nad) < 18) nad = p.y - y + w
+    podpisy.push({x, y: y + nad})
     ctx.strokeText(z.name, 0, nad)
     ctx.fillStyle = '#fff'
     ctx.fillText(z.name, 0, nad)

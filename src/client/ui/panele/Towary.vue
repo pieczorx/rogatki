@@ -250,7 +250,9 @@ onBeforeUnmount(() => {
 .ciasno .plecak {
   display: flex;
   grid-column: 1 / -1;
+  align-items: center;
   justify-content: center;
+  gap: 12px;
   padding: 4px 12px;
 }
 </style>

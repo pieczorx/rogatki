@@ -1065,7 +1065,29 @@ button.osoba:hover {
   border-radius: 22px;
 }
 
-.lezy .duzy-zegar {
+/* Na boku mieszczą się same aplikacje, a o nowej wiadomości mówi licznik */
+.lezy .duzy-zegar,
+.lezy .powiadomienie {
   display: none;
+}
+
+.lezy .pulpit {
+  justify-content: center;
+  padding: 6px 18px;
+}
+
+.lezy .aplikacje {
+  gap: 10px 6px;
+  margin: 0;
+}
+
+.lezy .aplikacje button {
+  gap: 5px;
+}
+
+.lezy .kafel {
+  width: 74px;
+  height: 66px;
+  border-radius: 16px;
 }
 </style>

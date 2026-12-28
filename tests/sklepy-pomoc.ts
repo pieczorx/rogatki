@@ -3,7 +3,6 @@ import {BUILDINGS, type BuildingType} from '../src/shared/catalog/buildings.ts'
 import type {Vehicle} from '../src/shared/catalog/types.ts'
 import {type Point, tileKey} from '../src/shared/geo.ts'
 import type {ShopDetails} from '../src/shared/protocol.ts'
-import {quoteLand} from '../src/shared/ziemia.ts'
 import {isBuildable} from '../src/shared/worldgen.ts'
 import type {TestGame} from './pomoc.ts'
 
@@ -73,7 +72,6 @@ function railway(g: TestGame, p: Player, from: Building, vehicles: readonly Vehi
   g.do(p, {t: 'tor', layer: 'rail', path: best.map(q => [q.x, q.y])})
   const station = (list: Point[]): number => {
     for (const q of list) {
-      quoteLand(g.world, p.id, [q])
       const r = g.game.act(p.id, {t: 'stacja', layer: 'rail', x: q.x, y: q.y})
       if (r.ok) return r.id!
     }

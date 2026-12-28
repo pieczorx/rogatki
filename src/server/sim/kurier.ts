@@ -161,8 +161,7 @@ function drop(g: Game, d: Delivery): void {
   g.out.chunk(chunkAt(d.x, d.y), 'efekt', {t: 'kurier', x: d.x, y: d.y, to: d.player})
   const p = g.sessions.get(d.player)?.player
   if (!p) return
-  const home = g.world.buildings.get(d.to)
-  g.toast(p, `Puk, puk! ${ITEMS.get(d.item)?.name ?? 'Paczka'} czeka: ${home ? buildingType(home.type).name : 'pod drzwiami'}`, 'dobrze')
+  g.toast(p, `Puk, puk! Paczka pod drzwiami, a w niej: ${ITEMS.get(d.item)?.name}`, 'dobrze')
   pushPhone(g, p)
 }
 

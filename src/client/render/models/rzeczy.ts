@@ -1,5 +1,5 @@
 import {ITEMS} from '../../../shared/catalog/rzeczy.ts'
-import {GOODS, type RegionGoods} from '../../../shared/catalog/types.ts'
+import type {RegionGoods} from '../../../shared/catalog/types.ts'
 import type {GearId} from '../../../shared/characters.ts'
 import {Shape, shade, type Vec} from '../kit.ts'
 import {write} from './napisy.ts'
@@ -567,7 +567,7 @@ const RZECZY: Record<string, () => Shape> = {
     const s = nowy(0.8)
     but(s, 0.02, ZLOTO, '#ffffff', CZERWONY)
     for (let i = 0; i < 5; i++)
-      s.cylinder(-0.14 + i * 0.08, 0, 0.02, 0.001, 0.001, STAL).lathe(
+      s.lathe(
         -0.14 + i * 0.08,
         -0.05,
         0.02,
@@ -1161,17 +1161,7 @@ const RZECZY: Record<string, () => Shape> = {
     kula(s, 0, 0.21, 0.05, 0.14, '#ffffff', 1.2)
     kula(s, 0, 0.45, 0.01, 0.12, '#2c3446')
     for (const x of [-0.045, 0.045]) kula(s, x, 0.46, 0.09, 0.05, '#ffffff')
-    s.lathe(
-      0,
-      0,
-      0,
-      [
-        [0, 0],
-        [0, 0.001]
-      ],
-      '#ef8a3a',
-      3
-    ).box(0, 0.415, 0.14, 0.05, 0.03, 0.07, '#ef8a3a', {taperZ: 0.5})
+    s.box(0, 0.415, 0.14, 0.05, 0.03, 0.07, '#ef8a3a', {taperZ: 0.5})
     for (const x of [-0.07, 0.07]) s.bevel(x, 0, 0.08, 0.1, 0.035, 0.13, '#ef8a3a', {r: 0.012})
     beam(s, [-0.15, 0.32, 0], [-0.24, 0.15, 0.03], 0.035, 0.1, '#2c3446', {tip: 0.5, caps: true})
     beam(s, [0.15, 0.32, 0], [0.22, 0.2, 0.06], 0.035, 0.1, '#2c3446', {tip: 0.5, caps: true})
@@ -1990,4 +1980,3 @@ const raz = (klucz: string, zrob: () => Shape): Shape => {
 export const hasShape = (id: string): boolean => Object.hasOwn(RZECZY, id) || ITEMS.get(id)?.kind === 'pojazd'
 export const itemShape = (id: string): Shape => raz(id, () => (id.startsWith('gear:') ? gearShape(id.slice(5) as GearId) : RZECZY[id]!()))
 export const goodsShape = (id: RegionGoods): Shape => raz(`towar:${id}`, TOWARY[id])
-export const goodsColor = (id: RegionGoods): string => GOODS[id].color
