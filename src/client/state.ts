@@ -27,7 +27,6 @@ export type Panel =
   | {kind: 'miasto'; id: number; pisz?: boolean}
   | {kind: 'przejazd'; x: number; y: number}
   | {kind: 'budynki'}
-  | {kind: 'zaloz'; x: number; y: number}
   | {kind: 'mapa'}
   | {kind: 'postac'}
   | {kind: 'ranking'}
@@ -70,14 +69,15 @@ export type Panel =
   | {kind: 'kasa'; product?: Produkt; what?: string; nr?: string}
   /** Sklep z ubraniami i przymierzalnia: `id` budynku */
   | {kind: 'butik'; id: number}
-  | {kind: 'drogi'}
+  | {kind: 'drogi'; pieszo?: boolean}
   /** `span`: rzeka, na której utknęła trasa, `back`: narzędzie, które po zbudowaniu mostu wraca do ręki */
   | {kind: 'mosty'; span?: Span; who?: Carry; back?: BuildTool}
 
 /** Narzędzie w ręku. Null = zwykłe chodzenie. */
 export type BuildTool =
   | {kind: 'tor'; layer: Layer}
-  | {kind: 'stacja'; layer: Layer}
+  /** `axis`: w którą stronę biegnie tor, gdy przystanek stawia się w polu */
+  | {kind: 'stacja'; layer: Layer; axis?: Dir}
   | {kind: 'trakcja'}
   | {kind: 'droga'; road: number}
   | {kind: 'most'; type: string; span?: Span; back?: BuildTool}
@@ -88,7 +88,6 @@ export type BuildTool =
   | {kind: 'burz'}
   | {kind: 'budynek'; type: string; turn?: number}
   | {kind: 'ozdoba'; type: string; color?: string; text?: string; effect?: EfektId; baner?: number}
-  | {kind: 'miasto'}
   | {kind: 'krowa'}
 
 /** Podgląd tego, co stanie się po kliknięciu */
@@ -103,6 +102,12 @@ export interface BuildPlan {
   land?: {cost: number; plots: number}
   /** Czego i ile brakuje w składzie */
   lack?: {goods: Goods; n: number}[]
+  /** Jedno zdanie o tym, co z tego będzie, i czy to dobry pomysł */
+  say?: {text: string; good: boolean} | null
+  /** Dom stanie z dala od innych i założy osadę, więc trzeba ją nazwać */
+  found?: boolean
+  /** Da się obrócić, choć samo narzędzie zwykle nie ma przodu */
+  turns?: boolean
   error: TrackError | string | null
   /** Początek toru już wybrany, czekamy na koniec */
   started: boolean
@@ -123,6 +128,8 @@ export interface ToastItem {
   /** Napis z kodu, sprzed tłumaczenia: po nim poznaje się, o czym jest dymek */
   key: string
   tone: Toast['tone']
+  /** Baner, który otwiera przycisk przy dymku */
+  baner?: number
 }
 
 export interface ChatLine {
@@ -220,10 +227,15 @@ export const phone = reactive({
 
 /** Co ma przód i tył, to da się obrócić */
 export const turnable = (tool: BuildTool | null): boolean =>
-  tool?.kind === 'semafor' || tool?.kind === 'most' || tool?.kind === 'budynek' || tool?.kind === 'ozdoba'
+  tool?.kind === 'semafor' || tool?.kind === 'most' || tool?.kind === 'budynek' || tool?.kind === 'ozdoba' || !!ui.plan?.turns
 
 /** Którędy patrzy semafor pod wskaźnikiem; zmienia go obrót */
-export const facing = reactive({dir: 0 as Dir, turn: 0})
+export const facing = reactive({
+  dir: 0 as Dir,
+  turn: 0,
+  /** Nazwa nowej osady; null, zanim się ją wylosuje */
+  name: null as string | null
+})
 
 /** Wypełnia je net.ts i game.ts. Panele i wejście wołają tylko to, więc nie zależą od sieci ani od obrazu 3D. */
 export const actions = {
@@ -246,13 +258,14 @@ export const actions = {
 
 let counter = 0
 
-export function toast(message: Msg, tone: Toast['tone'] = 'info'): void {
+export function toast(message: Msg, tone: Toast['tone'] = 'info', baner?: number): void {
   const id = ++counter
   const text = say(message)
   // Ten sam napis kilka razy pod rząd to szum, nie informacja
   ui.toasts = ui.toasts.filter(t => t.text !== text).slice(-3)
-  ui.toasts.push({id, text, key: typeof message === 'string' ? message : message.t, tone})
-  setTimeout(() => (ui.toasts = ui.toasts.filter(t => t.id !== id)), tone === 'zle' ? 5200 : 3800)
+  ui.toasts.push({id, text, key: typeof message === 'string' ? message : message.t, tone, ...(baner !== undefined && {baner})})
+  // Dymek z przyciskiem musi poczekać, aż ktoś do niego trafi
+  setTimeout(() => (ui.toasts = ui.toasts.filter(t => t.id !== id)), baner !== undefined ? 14_000 : tone === 'zle' ? 5200 : 3800)
 }
 
 export function addChat(from: number, name: string, text: string, country = ''): void {

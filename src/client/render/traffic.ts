@@ -1,7 +1,7 @@
 import {type BufferGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, type Scene, Vector3} from 'three'
 import {CHUNK, countDirs, type Dir, dirsOf, DX, DY, hasDir, opposite, SIDES, tileKey, turn} from '../../shared/geo.ts'
 import {isShared} from '../../shared/catalog/mosty.ts'
-import {OFF_ROAD, roadType} from '../../shared/drogi.ts'
+import {carMask, OFF_ROAD, roadType} from '../../shared/drogi.ts'
 import {bridgeTakes} from '../../shared/rail.ts'
 import {hash} from '../../shared/random.ts'
 import {isWater} from '../../shared/worldgen.ts'
@@ -144,7 +144,7 @@ function place(x: number, y: number, a: Dir, b: Dir, s: number): void {
   }
 }
 
-const roads = (x: number, y: number): number => world.road(x, y) & 0b01010101
+const roads = (x: number, y: number): number => carMask(world, x, y)
 const laneKey = (x: number, y: number, d: Dir): number => tileKey(x, y) * 4 + (d >> 1)
 const skewed = (x: number, y: number): boolean => (world.rail(x, y) & 0b10101010) !== 0
 
@@ -345,9 +345,10 @@ export class Traffic {
     if (list) return list
     list = []
     for (let i = 0; i < CHUNK * CHUNK; i++) {
-      const mask = c.road[i]! & 0b01010101
-      if ((mask !== 0b00010001 && mask !== 0b01000100) || c.rail[i] || c.tram[i]) continue
-      list.push({x: c.cx * CHUNK + (i % CHUNK), y: c.cy * CHUNK + Math.floor(i / CHUNK)})
+      if (!c.road[i] || c.rail[i] || c.tram[i]) continue
+      const [x, y] = [c.cx * CHUNK + (i % CHUNK), c.cy * CHUNK + Math.floor(i / CHUNK)]
+      const mask = roads(x, y)
+      if (mask === 0b00010001 || mask === 0b01000100) list.push({x, y})
     }
     this.#spots.set(c.key, list)
     return list

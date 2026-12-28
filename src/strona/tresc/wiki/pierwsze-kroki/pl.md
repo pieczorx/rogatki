@@ -1,29 +1,29 @@
 ---
 adres: pierwsze-kroki
-tytul: Jak zacząć grać w Rogatki: pierwsze dziesięć minut
+tytul: Jak zacząć grać w Rogatki: pierwszy kwadrans
 nazwa: Pierwsze kroki
-opis: Co robić przez pierwsze dziesięć minut: gdzie leżą pierwsze pieniądze, jaką działkę kupić i czemu nie stać na torach.
+opis: Co robić przez pierwszy kwadrans: gdzie leżą pierwsze pieniądze, co za nie postawić i czemu nie stać na torach.
 grupa: start
 kolejnosc: 1
 obrazek: /obrazy/wiki/pierwsze-kroki.webp
 zmiana: 2026-12-28
 ---
 
-Lądujesz w biednej wsi. Masz 800 zł, zero bagażu i żadnego konta do założenia. Nikt cię nie goni. W lewym górnym rogu zawsze wisi bieżący cel i zawsze za niego płacą, więc na pytanie „co teraz?” najkrótsza odpowiedź brzmi: spójrz w lewy górny róg.
+Lądujesz w biednej wsi. Masz skórę mamuta, 0 zł, zero bagażu i żadnego konta do założenia. Nikt cię nie goni. W lewym górnym rogu zawsze wisi bieżący cel i zawsze za niego płacą, więc na pytanie „co teraz?” najkrótsza odpowiedź brzmi: spójrz w lewy górny róg.
 
-## Pierwsze dziesięć minut, krok po kroku
+## Pierwszy kwadrans, krok po kroku
 
-1. Podnieś trzy rzeczy, które świecą w trawie. Płacą od ręki: 3 zł za muchomora, 14 zł za borowika, a za kieł mamuta 48 zł. Za sam cel wpada jeszcze 80 zł.
-2. Weź narzędzie Ziemia (klawisz **0**) i kliknij kwadrat przy wsi. Zwykła działka kosztuje koło 75 zł, a taka przy samym rynku prawie 400 zł.
-3. Otwórz Budynki (klawisz **3**) i postaw chatę z papy za 160 zł. Zmieści się sześć osób i każda powie, że przytulnie.
+1. Idź za żółtą strzałką. Leży przy nogach i zawsze wskazuje następny krok.
+2. Podnieś pięć rzeczy, które świecą w trawie, i sprzedaj je w kramie we wsi. Muchomor to 3 zł, borowik 14 zł, a kieł mamuta 48 zł. Oba cele dokładają razem 110 zł.
+3. Otwórz Budynki (klawisz **3**) i postaw pierwszy dach. Namiot z plandeki kosztuje 60 zł, a chata z papy 160 zł. Ziemia doliczy się sama: zwykła działka to koło 75 zł, a taka przy samym rynku prawie 400 zł.
 4. Poczekaj na czynsz. Ktoś przyjdzie, rozpakuje się i zapłaci, a pieniądze wpadają co 15 sekund.
-5. Pomachaj. To cel za 60 zł i jedyny interes w tej grze bez kosztów stałych.
-6. Idź polną drogą. Każdy nowy kawałek mapy to 6 zł, a do sąsiedniej wsi jest zwykle od 40 do 60 pól.
-7. Postaw jeszcze dwa budynki, zrób czemuś zdjęcie i stać cię na [pierwszy tor](@wiki/pierwszy-tor).
+5. Postaw przystanek przy wsi i drugi u sąsiadów, a potem połącz je torem. Miejsca i ceny pokaże strzałka, a gmina dopłaci do szyn. Szczegóły są w poradniku [pierwszy tor](@wiki/pierwszy-tor).
+6. Przewieź ośmioro pasażerów. To 300 zł i od tej chwili prawdziwa kolej.
+7. Pomachaj. To cel za 60 zł i jedyny interes w tej grze bez kosztów stałych.
 
-Samo dziewięć pierwszych celów daje 1290 zł i czwarty poziom. Cała lista czeka w poradniku [poziomy i cele](@wiki/poziomy-i-cele).
+Do pierwszych pasażerów mija zwykle kwadrans spokojnej gry, a cele po drodze dają prawie 1000 zł i do tego dopłatę do toru. Cała lista czeka w poradniku [poziomy i cele](@wiki/poziomy-i-cele).
 
-## Na co wydać 800 zł
+## Na co wydać pierwsze pieniądze
 
 Na ziemię i dachy, nie na gadżety. Pełna chata daje około 5 zł na minutę i zwraca się mniej więcej w pół godziny, a z parkiem, sklepem albo stacją obok szybciej. Na pierwszym poziomie możesz mieć trzy działki, potem coraz więcej. Nie kupuj więc pola na końcu świata tylko dlatego, że było za 35 zł.
 

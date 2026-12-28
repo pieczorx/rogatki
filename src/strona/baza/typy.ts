@@ -6,6 +6,7 @@ export type SectionId =
   | 'pociagi'
   | 'tramwaje'
   | 'auta'
+  | 'statki'
   | 'domy'
   | 'cuda'
   | 'sklepy'

@@ -13,7 +13,7 @@ import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
 import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
-import {dokad, miejscePociagu, mojeMiejsce, mojePociagi, przyPociagu, stacjaPociagu, znaneStacje} from '../pamiec.ts'
+import {dokad, miejscePociagu, mojeMiejsce, mojePociagi, nazwaCelu, przyPociagu, stacjaPociagu, znaneStacje} from '../pamiec.ts'
 import Pewne from '../Pewne.vue'
 import {sklepik} from '../sklepik.ts'
 import {kwota, STATUS} from '../slowa.ts'
@@ -44,7 +44,10 @@ onMounted(() => {
   void odswiez()
   zegar = window.setInterval(() => ++tyk.value % 5 === 0 && void odswiez(), 1000)
 })
-onBeforeUnmount(() => clearInterval(zegar))
+onBeforeUnmount(() => {
+  clearInterval(zegar)
+  clearTimeout(pisanie)
+})
 
 const moj = computed(() => (t.value ? t.value.owner === ui.me?.id : !!spis.value))
 const stacja = computed(() => {
@@ -54,7 +57,8 @@ const stacja = computed(() => {
 const status = computed(() => t.value?.status ?? spis.value?.status ?? 'postoj')
 const opisStanu = computed(() => {
   const s = STATUS[status.value]
-  const cel = t.value?.driver?.kind === 'maszynista' ? znaneStacje().get(t.value.stops[t.value.next] ?? -1)?.name : undefined
+  const nastepna = t.value?.driver?.kind === 'maszynista' ? t.value.stops[t.value.next] : undefined
+  const cel = nastepna === undefined ? undefined : nazwaCelu(nastepna)
   if (status.value === 'jazda' && cel) return tr('Jedzie do: {cel}', {cel})
   if (stacja.value && s.ton === 'stoi') return tr('Stoi: {stacja}', {stacja: stacja.value.name})
   return tr(s.tekst)
@@ -131,27 +135,52 @@ async function zbadaj(): Promise<void> {
   if (tab.value !== 'kurs' || !moj.value || !t.value) return
   const nr = ++pytanie
   // Cicho, bo to odświeżanie w tle: odmowę zobaczy się przy zatrudnianiu
-  const wynik = await actions.act({t: 'zasieg', train: props.id, stops: [...kurs.value]})
-  if (nr === pytanie && wynik.ok && wynik.reach) zasieg.value = wynik.reach
+  const wynik = await zapytaj('')
+  if (nr === pytanie && wynik) zasieg.value = wynik
+}
+/** Długi kurs serwer sprawdza na raty, żeby nie zatrzymać gry innym, więc pyta się go do skutku */
+async function zapytaj(name: string): Promise<Reach | null> {
+  const stops = [...kurs.value]
+  for (let raz = 0; raz < 30; raz++) {
+    const wynik = await actions.act({t: 'zasieg', train: props.id, stops, ...(name && {name})})
+    if (!wynik.ok || !wynik.reach) return null
+    if (!wynik.reach.pending) return wynik.reach
+    await new Promise(dalej => setTimeout(dalej, 60))
+    if (stops.join() !== kurs.value.join()) return null
+  }
+  return null
 }
 watch([tab, () => kurs.value.join()], () => void zbadaj())
+
+const szukane = ref('')
+const znalezione = ref<ReachStop[] | null>(null)
+let pisanie = 0
+watch(szukane, napis => {
+  clearTimeout(pisanie)
+  if (!napis.trim()) {
+    znalezione.value = null
+    return
+  }
+  // Dopiero gdy palce na chwilę staną, bo każde pytanie to szukanie drogi
+  pisanie = window.setTimeout(async () => {
+    const wynik = await zapytaj(napis)
+    if (napis === szukane.value) znalezione.value = wynik?.stops ?? []
+  }, 300)
+})
 watch(tyk, n => n % 6 === 0 && void zbadaj())
-const poznane = new Map<number, ReachStop>()
-watch(zasieg, z => z?.stops.forEach(s => poznane.set(s.id, s)))
-const naMapie = computed(() => {
-  void zasieg.value
-  return kurs.value.flatMap(id => {
-    const s = znaneStacje().get(id) ?? poznane.get(id)
+const naMapie = computed(() =>
+  kurs.value.flatMap(id => {
+    const s = dokad(id)
     return s ? [{id, name: s.name, x: s.x, y: s.y}] : []
   })
-})
+)
 const gdziePociag = computed(() => {
   void tyk.value
   return miejscePociagu(props.id)
 })
-const nazwaStacji = (id: number): string => znaneStacje().get(id)?.name ?? poznane.get(id)?.name ?? tr('Daleka stacja')
 function dodaj(id: number): void {
   if (kurs.value.at(-1) !== id && kurs.value.length < 12) przystanki.value = [...kurs.value, id]
+  szukane.value = ''
 }
 const usun = (i: number): number[] => (przystanki.value = kurs.value.filter((_, k) => k !== i))
 const zmieniony = computed(() => przystanki.value !== null && przystanki.value.join() !== (t.value?.stops ?? []).join())
@@ -208,7 +237,7 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
 <template>
   <Arkusz
     v-if="t || spis"
-    :tytul="t?.name ?? spis!.name"
+    :tytul="tr(t?.name ?? spis!.name)"
     :podtytul="opisStanu"
     :zmiana="moj ? NAME_LIMIT.pociag : undefined"
     :nazywane="{co: {co: 'pociag'}, dzieje: {}}"
@@ -260,9 +289,9 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
         <Zapelnienie v-if="t.seats" class="calosc" :ile="ludzi" :miejsc="t.seats" slowo />
         <p class="stan">{{ opisSkladu }}</p>
         <ul v-if="ludzie.length" class="dokad">
-          <li v-for="[miasto, n] in ludzie.slice(0, 5)" :key="miasto">
-            {{ dokad(miasto)?.name ?? tr('Daleka stacja') }} <b class="liczba">{{ n }}</b>
-            <small v-if="zaplaca.get(miasto)" class="liczba">{{ tr('ok. {cena}', {cena: kwota(zaplaca.get(miasto)!)}) }}</small>
+          <li v-for="[cel, n] in ludzie.slice(0, 5)" :key="cel">
+            {{ nazwaCelu(cel) }} <b class="liczba">{{ n }}</b>
+            <small v-if="zaplaca.get(cel)" class="liczba">{{ tr('ok. {cena}', {cena: kwota(zaplaca.get(cel)!)}) }}</small>
           </li>
         </ul>
       </section>
@@ -291,7 +320,7 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
         <p v-else class="cicho">{{ tr('Laweta potrzebuje innej stacji, a żadnej nie znasz.') }}</p>
         <div class="rzad">
           <button v-for="s in najblizsze" :key="s.id" type="button" class="guzik" @click="act({t: 'przywolaj', train: id, station: s.id})">
-            <Ikona znak="laweta" /> {{ s.name }}
+            <Ikona znak="laweta" /> {{ nazwaCelu(s.id) }}
           </button>
         </div>
       </section>
@@ -317,8 +346,8 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
         <h3>{{ maszynista ? tr('Prowadzi {kto}', {kto: maszynista}) : tr('Kto ma prowadzić?') }}</h3>
         <ol v-if="kurs.length" class="linia">
           <li v-for="(s, i) in kurs" :key="`${i}-${s}`" :class="{teraz: !przystanki && i === t.next}">
-            <span>{{ nazwaStacji(s) }}</span>
-            <button type="button" :aria-label="tr('Usuń przystanek {nazwa}', {nazwa: nazwaStacji(s)})" @click="usun(i)">
+            <span>{{ nazwaCelu(s) }}</span>
+            <button type="button" :aria-label="tr('Usuń przystanek {nazwa}', {nazwa: nazwaCelu(s)})" @click="usun(i)">
               <Ikona znak="zamknij" />
             </button>
           </li>
@@ -358,8 +387,23 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
             </button>
           </div>
           <MapaKursu :stacje="zasieg.stops" :kurs="naMapie" :pociag="gdziePociag" :urwane="zasieg.why" @wybierz="dodaj" />
+          <template v-if="zasieg.more || szukane">
+            <p class="cicho">{{ tr('Lista pokazuje tylko najbliższe stacje. Dalszą wpisz z nazwy.') }}</p>
+            <input
+              v-model="szukane"
+              class="pole odstep"
+              maxlength="40"
+              :placeholder="tr('Nazwa stacji')"
+              :aria-label="tr('Nazwa stacji')"
+              autocomplete="off"
+              enterkeyhint="search"
+              @keydown.stop
+              @keydown.esc="szukane = ''"
+            />
+            <p v-if="znalezione && !znalezione.length" class="uwaga">{{ tr('Do stacji o takiej nazwie stąd nie dojedzie') }}</p>
+          </template>
           <button
-            v-for="s in zasieg.stops.slice(0, 40)"
+            v-for="s in znalezione ?? zasieg.stops"
             :key="s.id"
             type="button"
             class="wiersz"

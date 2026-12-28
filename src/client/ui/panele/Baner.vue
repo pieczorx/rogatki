@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, useTemplateRef, watch} from 'vue'
-import {type BanerInfo, POWODY, type Powod, type StanBanera} from '../../../shared/banery.ts'
+import {type BanerInfo, GRAFIKA_CZEKA_DNI, POWODY, type Powod, type StanBanera} from '../../../shared/banery.ts'
 import {NOSNIKI, rozmiarGrafiki, TABLICE} from '../../../shared/catalog/tablice.ts'
 import {CENY, kwotaTekstem} from '../../../shared/ceny.ts'
-import {locale, tr} from '../../../shared/i18n/tlumacz.ts'
+import {locale, say, tr} from '../../../shared/i18n/tlumacz.ts'
 import {onOwnLand} from '../../../shared/ozdoby.ts'
-import {moje, mojaGrafika, odswiez, wgraj, wyrzuc, zakoduj, zdejmij, zglos} from '../../banery.ts'
+import {zaDni} from '../../../shared/terminy.ts'
+import {moje, mojaGrafika, odmowa, odstap, odswiez, wgraj, wyrzuc, zdejmij, zglos} from '../../banery.ts'
+import {otworz, zakoduj} from '../../grafika.ts'
 import {kup, mojaWaluta, powod} from '../../kasa.ts'
 import {ozdobaModel} from '../../render/models/ozdoby/index.ts'
 import {act, openPanel, toast, ui, useTool} from '../../state.ts'
@@ -45,6 +47,9 @@ onMounted(async () => {
 })
 onBeforeUnmount(() => stop.forEach(s => s()))
 
+/** Powód, żeby nie iść teraz do kasy. Zapłacony baner dostaje nową grafikę bez pytania. */
+const nieTeraz = computed(() => (odmowa.value && (!baner.value || baner.value.state === 'szkic') ? say(odmowa.value) : null))
+
 const cena = kwotaTekstem(CENY.baner[mojaWaluta()], mojaWaluta(), locale())
 const szer = computed(() => (uklad.lezy ? 330 : 400))
 const wys = computed(() => (uklad.lezy ? 150 : uklad.ciasno ? 168 : 268))
@@ -80,7 +85,6 @@ const uloz = reactive({x: 0, y: 0, skala: 1})
 let tlo = '#ffffff'
 /** Tyle mieści obrazek w całości, z tłem po bokach; 1 wypełnia całą tablicę */
 const calosc = ref(1)
-const NAJWIEKSZY = 2048
 const ZBLIZENIE = 4
 
 const mieszcza = (wolne: number, v: number): number => Math.max(-wolne, Math.min(wolne, v))
@@ -118,29 +122,17 @@ function skaluj(ile: number): void {
 }
 
 async function wez(f: File | null | undefined): Promise<void> {
-  if (!f) return
-  const adres = URL.createObjectURL(f)
+  if (!f || nieTeraz.value) return
   try {
-    const img = new Image()
-    img.src = adres
-    await img.decode()
-    const k = Math.min(1, NAJWIEKSZY / Math.max(img.naturalWidth, img.naturalHeight))
-    const c = document.createElement('canvas')
-    c.width = Math.round(img.naturalWidth * k)
-    c.height = Math.round(img.naturalHeight * k)
-    const ctx = c.getContext('2d', {willReadFrequently: true})!
-    ctx.imageSmoothingQuality = 'high'
-    ctx.drawImage(img, 0, 0, c.width, c.height)
+    const c = await otworz(f)
     // Pasy po bokach biorą kolor z rogu obrazka, więc logo na granatowym tle nie dostaje białych uszu
-    const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data
+    const [r, g, b, a] = c.getContext('2d')!.getImageData(0, 0, 1, 1).data
     tlo = a === 255 ? `rgb(${r} ${g} ${b})` : '#ffffff'
     zrodlo.value = c
     Object.assign(uloz, {x: 0, y: 0, skala: 1})
     kadruj()
-  } catch {
-    toast(tr('Tego pliku nie da się otworzyć. Najpewniejszy jest JPG albo PNG.'), 'zle')
-  } finally {
-    URL.revokeObjectURL(adres)
+  } catch (error) {
+    toast(powod(error), 'zle')
   }
 }
 const nieostra = computed(() => {
@@ -189,10 +181,50 @@ const STAN: Record<StanBanera, {tytul: string; opis: string}> = {
   zmiana: {tytul: tr('Nowa grafika czeka na akceptację'), opis: tr('Do tego czasu inni widzą starą.')},
   sprawdzany: {tytul: tr('Schowany do sprawdzenia'), opis: tr('Zgłosiło go kilka osób. Wróci, jeśli nic w nim nie ma.')},
   odrzucony: {tytul: tr('Tego banera już nie ma'), opis: tr('Pieniądze wracają tą samą drogą, którą przyszły.')},
-  wstrzymany: {tytul: tr('Bank sprawdza płatność'), opis: tr('Do tego czasu baner nie wisi.')}
+  wstrzymany: {tytul: tr('Bank sprawdza płatność'), opis: tr('Do tego czasu baner nie wisi.')},
+  minal: {tytul: tr('Jego czas minął'), opis: tr('Przedłuż go, a wróci na swoje miejsce z tą samą grafiką.')},
+  koniec: {tytul: tr('Tego banera już nie ma'), opis: tr('Jego czas minął, a grafika nie doczekała się przedłużenia.')}
 }
 const stan = computed(() => (baner.value ? STAN[baner.value.state] : null))
 const lezyWmagazynie = tr('Gotowy, czeka w magazynie na swoje miejsce.')
+
+const DZIEN_MS = 24 * 60 * 60_000
+/** „28 stycznia”, a w innym roku z rokiem. Terminy kończą się o polskiej północy, więc i data jest polska. */
+function dzien(at: number): string {
+  const inny = new Date(at).getFullYear() !== new Date().getFullYear()
+  const format = new Intl.DateTimeFormat(locale(), {
+    day: 'numeric',
+    month: 'long',
+    ...(inny && {year: 'numeric'}),
+    timeZone: 'Europe/Warsaw'
+  })
+  return format.format(at)
+}
+/** Ile zostało albo ile grafika jeszcze poczeka */
+const czas = computed((): string | null => {
+  const b = baner.value
+  if (!b || ['szkic', 'odrzucony', 'koniec'].includes(b.state)) return null
+  if (b.state === 'minal') return tr('Grafika poczeka do {data}.', {data: dzien(zaDni(b.until!, GRAFIKA_CZEKA_DNI))})
+  if (b.until === null) return tr('Opłacony na {n} {n|miesiąc|miesiące|miesięcy}. Czas ruszy, gdy zobaczą go inni.', {n: b.months})
+  const n = Math.max(1, Math.ceil((b.until - Date.now()) / DZIEN_MS))
+  return tr('Do {data}, {n|został|zostały|zostało} {n} {n|dzień|dni|dni}.', {data: dzien(b.until), n})
+})
+/** O przedłużeniu mówi się dopiero wtedy, gdy jest co przedłużać */
+const doPrzedluzenia = computed(
+  () => uslugi.banery && !!baner.value && czas.value !== null && !['czeka', 'pusty'].includes(baner.value.state)
+)
+const odstepuje = ref(false)
+const zwrot = computed(() => {
+  const u = baner.value?.undo
+  return u && {kwota: kwotaTekstem(u.back, u.currency, locale()), data: dzien(u.until)}
+})
+const odstepujZa = (b: BanerInfo): Promise<void> =>
+  zrob(async () => {
+    await odstap(b.id)
+    odstepuje.value = false
+    toast(tr('Umowa cofnięta. Pieniądze wracają do ciebie.'), 'dobrze')
+    await odswiez()
+  })
 
 const grafika = shallowRef<HTMLImageElement | null>(null)
 const adresGrafiki = (): Promise<string> =>
@@ -218,7 +250,7 @@ watch(
 )
 
 const postaw = (b: BanerInfo): void => useTool({kind: 'ozdoba', type: b.type, baner: b.id})
-const naKadr = computed(() => !!baner.value && !['odrzucony', 'wstrzymany'].includes(baner.value.state))
+const naKadr = computed(() => !!baner.value && !['odrzucony', 'wstrzymany', 'minal', 'koniec'].includes(baner.value.state))
 const doMagazynu = (b: BanerInfo): Promise<void> => zrob(async () => (await zdejmij(b.id), await odswiez()))
 const doKosza = (b: BanerInfo): Promise<void> =>
   zrob(async () => {
@@ -263,7 +295,10 @@ const tytul = computed(() => {
           @skaluj="skaluj"
         />
       </section>
-      <section class="sekcja plik">
+      <section v-if="nieTeraz" class="sekcja mowi" role="status">
+        <p class="uwaga"><Ikona znak="zegar" /> {{ nieTeraz }}</p>
+      </section>
+      <section v-else class="sekcja plik">
         <input ref="plik" type="file" accept="image/*" hidden @change="wybrano" />
         <button type="button" class="guzik" :class="{pelny: !zrodlo}" data-start @click="plik?.click()">
           <Ikona znak="aparat" /> {{ zrodlo ? tr('Inna grafika') : tr('Wybierz grafikę') }}
@@ -302,7 +337,7 @@ const tytul = computed(() => {
           <Obraz :klucz="`baner ${b.type}`" :ksztalt="() => ozdobaModel(b.type).shape" widok="skos" :szer="78" :wys="62" />
           <span class="kto">
             <strong>{{ nazwa(b.type) }}</strong>
-            <small>{{ STAN[b.state].tytul }}</small>
+            <small>{{ b.state === 'wisi' && b.until ? tr('Wisi do {data}', {data: dzien(b.until)}) : STAN[b.state].tytul }}</small>
           </span>
           <Ikona znak="dalej" />
         </button>
@@ -316,21 +351,35 @@ const tytul = computed(() => {
       <section class="sekcja mowi" role="status">
         <h3>{{ stan.tytul }}</h3>
         <p>{{ baner.state === 'wisi' && baner.ozdoba === null ? lezyWmagazynie : stan.opis }}</p>
+        <p v-if="czas">{{ czas }}</p>
         <p v-if="baner.why" class="uwaga">
           <Ikona znak="krzyk" />
           <span>{{ tr('Odrzucona grafika: {powod}.', {powod: tr(POWODY[baner.why])}) }} {{ baner.note }}</span>
         </p>
       </section>
-      <section v-if="naKadr" class="sekcja rzad">
-        <button v-if="baner.state !== 'pusty'" type="button" class="guzik" @click="zmien">{{ tr('Zmień grafikę') }}</button>
+      <section v-if="!odstepuje" class="sekcja rzad">
+        <button v-if="naKadr && baner.state !== 'pusty' && !nieTeraz" type="button" class="guzik" @click="zmien">
+          {{ tr('Zmień grafikę') }}
+        </button>
         <button v-if="baner.ozdoba !== null" type="button" class="guzik" :disabled="zajety" @click="doMagazynu(baner)">
           {{ tr('Zdejmij do magazynu') }}
         </button>
         <button v-if="baner.state === 'szkic'" type="button" class="guzik grozny" :disabled="zajety" @click="doKosza(baner)">
           {{ tr('Wyrzuć') }}
         </button>
+        <button
+          v-if="doPrzedluzenia && !baner.stop && baner.ozdoba === null && baner.state !== 'minal'"
+          type="button"
+          class="guzik"
+          @click="kup('baner-dalej', String(baner.id))"
+        >
+          {{ tr('Przedłuż') }}
+        </button>
+        <button v-if="zwrot" type="button" class="guzik" @click="odstepuje = true">{{ tr('Odstąp od umowy') }}</button>
         <button type="button" class="guzik" @click="openPanel({kind: 'baner', id: 0})">{{ tr('Moje banery') }}</button>
       </section>
+      <p v-if="doPrzedluzenia && baner.stop" class="cicho">{{ say(baner.stop) }}</p>
+      <p v-else-if="zwrot && !odstepuje" class="cicho">{{ tr('Odstąpić od umowy możesz do {data}.', {data: zwrot.data}) }}</p>
     </template>
 
     <template v-else-if="tryb === 'cudzy' && ozdoba">
@@ -359,29 +408,56 @@ const tytul = computed(() => {
       </section>
     </template>
 
-    <template v-if="tryb === 'kadr'" #dol>
+    <template v-if="tryb === 'moj' && baner && odstepuje && zwrot" #dol>
+      <h3>{{ tr('Odstępujesz od umowy?') }}</h3>
+      <p>
+        {{ tr('Z ostatniej wpłaty wraca {kwota}.', {kwota: zwrot.kwota}) }}
+        {{ baner.months > 1 ? tr('Baner będzie wisiał o miesiąc krócej.') : tr('Baner zniknie od razu.') }}
+      </p>
+      <div class="rzad">
+        <button type="button" class="guzik grozny" :disabled="zajety" @click="odstepujZa(baner)">{{ tr('Potwierdź odstąpienie') }}</button>
+        <button type="button" class="guzik" data-start @click="odstepuje = false">{{ tr('Zostaje') }}</button>
+      </div>
+    </template>
+    <template v-else-if="tryb && tryb !== 'cudzy' && nieTeraz" #dol>
+      <p v-if="tryb !== 'kadr'" class="uwaga" role="status"><Ikona znak="zegar" /> {{ nieTeraz }}</p>
+      <button type="button" class="guzik pelny szeroki" data-start @click="openPanel(null)">{{ tr('Wracam do gry') }}</button>
+    </template>
+    <template v-else-if="tryb === 'kadr'" #dol>
       <button type="button" class="guzik pelny szeroki" :disabled="!zrodlo || zajety" @click="dalej">
-        {{ baner?.state && baner.state !== 'szkic' ? tr('Wyślij do akceptacji') : tr('Do kasy · {cena}', {cena}) }}
+        {{ baner?.state && baner.state !== 'szkic' ? tr('Wyślij do akceptacji') : tr('Do kasy · {cena} za miesiąc', {cena}) }}
       </button>
       <p class="cicho">
         {{
           baner?.state && baner.state !== 'szkic'
             ? tr('Bez dopłaty. Inni zobaczą ją, gdy ktoś ją zatwierdzi.')
-            : tr('Prawdziwe pieniądze, które utrzymują serwer. Bez akceptacji wracają do ciebie.')
+            : tr('Płacisz raz, nic nie pobierze się samo. Bez akceptacji pieniądze wracają do ciebie.')
         }}
       </p>
     </template>
     <template v-else-if="tryb === 'lista' && uslugi.banery" #dol>
-      <button type="button" class="guzik pelny szeroki" @click="kadruje = true">{{ tr('Nowy baner · {cena}', {cena}) }}</button>
+      <button type="button" class="guzik pelny szeroki" @click="kadruje = true">{{ tr('Nowy baner · {cena} za miesiąc', {cena}) }}</button>
     </template>
-    <template v-else-if="tryb === 'moj' && baner && naKadr" #dol>
+    <template v-else-if="tryb === 'moj' && baner && (naKadr || baner.state === 'minal')" #dol>
       <button v-if="baner.state === 'szkic'" type="button" class="guzik pelny szeroki" data-start @click="kup('baner', String(baner.id))">
-        {{ tr('Do kasy · {cena}', {cena}) }}
+        {{ tr('Do kasy · {cena} za miesiąc', {cena}) }}
       </button>
+      <template v-else-if="doPrzedluzenia && !baner.stop && (baner.ozdoba !== null || baner.state === 'minal')">
+        <button type="button" class="guzik pelny szeroki" data-start @click="kup('baner-dalej', String(baner.id))">
+          {{ tr('Przedłuż · {cena} za miesiąc', {cena}) }}
+        </button>
+        <p class="cicho">{{ tr('Płacisz raz. Nic nie pobierze się samo.') }}</p>
+      </template>
       <button v-else-if="baner.state === 'pusty'" type="button" class="guzik pelny szeroki" data-start @click="zmien">
         {{ tr('Wybierz grafikę') }}
       </button>
-      <button v-else-if="baner.ozdoba === null" type="button" class="guzik pelny szeroki" data-start @click="postaw(baner)">
+      <button
+        v-else-if="baner.ozdoba === null && baner.state !== 'minal'"
+        type="button"
+        class="guzik pelny szeroki"
+        data-start
+        @click="postaw(baner)"
+      >
         {{ tr('Postaw na swojej działce') }}
       </button>
       <button v-else type="button" class="guzik pelny szeroki" data-start @click="openPanel(null)">{{ tr('Wracam do gry') }}</button>
@@ -499,6 +575,10 @@ const tytul = computed(() => {
   width: 100%;
   min-height: 54px;
   font-size: 23px;
+}
+
+footer .uwaga {
+  margin-bottom: 11px;
 }
 
 footer .cicho {

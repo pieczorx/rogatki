@@ -1,17 +1,19 @@
 import {createHash} from 'node:crypto'
 import {appendFileSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync} from 'node:fs'
 import {dirname, join} from 'node:path'
-import {type BanerInfo, type Powod, POWODY} from '../shared/banery.ts'
+import {type BanerInfo, MIESIECY_MAX, ODSTAPIENIE_DNI, type Powod, POWODY} from '../shared/banery.ts'
 import {GRAFIKA_MAX, NOSNIKI, rozmiarGrafiki} from '../shared/catalog/tablice.ts'
 import {chunkAt} from '../shared/geo.ts'
 import {type Msg, msg} from '../shared/i18n/tlumacz.ts'
+import {zaDni, zaMiesiecy} from '../shared/terminy.ts'
 import {dropOzdoba} from './do/ozdoby.ts'
 import {tellLater} from './do/ziemia.ts'
 import type {Game} from './game.ts'
 import {KLUCZE} from './klucze.ts'
+import {LIMITY} from './limity-banerow.ts'
 import type {Ozdoba, Player} from './types.ts'
 import {readWebp} from './webp.ts'
-import {findPurchase, giveBack, onAsk, onBack, onPaid} from './zakupy.ts'
+import {findPurchase, giveBack, onAsk, onBack, onPaid, type Zakup} from './zakupy.ts'
 
 interface Grafika {
   /** SHA-256 treści i zarazem nazwa pliku */
@@ -28,7 +30,7 @@ interface Zgloszenie {
 
 /**
  * Baner z grafiką gracza. `next` czeka na decyzję i widzi go tylko właściciel, a `live` ktoś zatwierdził i tylko to widzą
- * inni. Numer banera jest w zakupie, więc zapłacony baner nie ginie, choćby zginęła grafika.
+ * inni. Numer banera jest w zakupie, więc zapłacony baner nie ginie, choćby zginęła grafika. Czas liczy banery-czas.ts.
  */
 export interface Baner {
   id: number
@@ -36,8 +38,20 @@ export interface Baner {
   type: string
   live?: Grafika
   next?: Grafika
-  /** Numer zapłaconego zakupu */
+  /** Numer pierwszego zakupu; bez niego to dopiero szkic */
   bought?: string
+  /** Numery zakupów, po jednym na miesiąc. Przedłużenie po wygaśnięciu zaczyna tę listę od nowa. */
+  paid: string[]
+  /** Kiedy pierwszy raz zobaczyli go inni: od tej chwili idzie opłacony czas */
+  start?: number
+  /** Kiedy opłacony czas minął. Od tej pory baneru nie ma w świecie, a grafika czeka na przedłużenie. */
+  ended?: number
+  /** Miejsce, z którego wtedy zniknął */
+  spot?: Ozdoba
+  /** O czym właściciel już usłyszał: że koniec jest blisko albo że już był */
+  told?: 'blisko' | 'koniec'
+  /** Skrót miejsca, z którego go kupiono; znika po akceptacji albo dobę po odrzuceniu */
+  from?: string
   /** Jakaś grafika już na nim wisiała, więc odrzucenie następnej nie oddaje pieniędzy: inaczej ktoś wisiałby za darmo */
   used?: boolean
   ozdoba: number | null
@@ -47,8 +61,8 @@ export interface Baner {
   checked?: string
   /** Spór w banku: nie wisi, dopóki się nie skończy */
   frozen?: boolean
-  /** Koniec: pieniądze wróciły albo wracają */
-  gone?: 'odrzucony' | 'zwrot'
+  /** Już go nie będzie: pieniądze wracają albo nikt go w porę nie przedłużył */
+  gone?: 'odrzucony' | 'zwrot' | 'koniec'
   why?: Powod
   note?: string
   reports: Zgloszenie[]
@@ -61,6 +75,7 @@ const FOLDER = join(dirname(process.env.DANE ?? 'dane/swiat.db'), 'banery')
 const DIARY = join(FOLDER, 'dziennik.jsonl')
 
 const HOUR = 60 * 60_000
+const DAY = 24 * HOUR
 const DRAFT_MS = 48 * HOUR
 const DRAFTS = 2
 /** Zapłaconych na jedną osobę */
@@ -69,29 +84,27 @@ const MOST = 40
 export const REPORTS = 3
 /** Od tego poziomu zgłoszenie liczy się do zniknięcia; świeżą postać robi się w sekundę */
 export const REPORT_LEVEL = 2
-/** Po tylu odrzuconych banerach nie sprzedajemy następnych, bo każdy zwrot kosztuje */
-export const STRIKES = 3
 /** Niezapłacone szkice i wszystko razem, w bajtach */
 const DRAFTS_ROOM = 60 * 1024 * 1024
 const ROOM = 600 * 1024 * 1024
 
-const save = (g: Game, b: Baner): void => g.world.touch('baner', b)
-const minePaid = (g: Game, player: number): Baner[] => [...g.world.banery.values()].filter(b => b.player === player && b.bought && !b.gone)
+export const save = (g: Game, b: Baner): void => g.world.touch('baner', b)
 
 /** Nazwa pod /banery/, w takiej postaci trzyma ją ozdoba */
 const fileName = (hash: string): string => `${hash}.webp`
 /** Czy ten baner widzą teraz wszyscy */
-const shown = (b: Baner): boolean => !!(b.live && b.bought && !b.hidden && !b.frozen && !b.gone)
+const shown = (b: Baner): boolean => !!(b.live && b.bought && !b.hidden && !b.frozen && !b.ended && !b.gone)
 
-function standing(g: Game, b: Baner): Ozdoba | null {
+export function standing(g: Game, b: Baner): Ozdoba | null {
   const o = b.ozdoba === null ? undefined : g.world.ozdoby.get(b.ozdoba)
   return o?.type === b.type ? o : null
 }
 
-/** Grafika na postawionym nośniku idzie za tym, co wolno pokazać */
-function sync(g: Game, b: Baner): void {
-  save(g, b)
+/** Grafika na postawionym nośniku idzie za tym, co wolno pokazać, a czas rusza, gdy pierwszy raz ją widać */
+export function sync(g: Game, b: Baner): void {
   const o = standing(g, b)
+  if (o && shown(b)) b.start ??= Date.now()
+  save(g, b)
   const image = shown(b) ? fileName(b.live!.hash) : undefined
   if (!o || o.image === image) return
   if (image) o.image = image
@@ -100,22 +113,50 @@ function sync(g: Game, b: Baner): void {
   g.out.chunk(chunkAt(o.x, o.y), 'ozdoby', [o])
 }
 
+// --- Czas ---
+
+/** Do kiedy jest opłacony; null, dopóki nikt inny go nie widział */
+export const endOf = (b: Baner): number | null =>
+  b.start === undefined ? null : b.paid.length ? zaMiesiecy(b.start, b.paid.length) : b.start
+
+/** Wpłaty za miesiące, które się jeszcze nie skończyły */
+const unspent = (b: Baner): string[] =>
+  b.ended ? [] : b.paid.filter((_, i) => b.start === undefined || zaMiesiecy(b.start, i + 1) > Date.now())
+
+/** Ostatnia wpłata, jeśli można jeszcze od niej odstąpić, i ile z niej wraca: za dni, które minęły, płaci się po równo */
+export function undoable(g: Game, b: Baner): {z: Zakup; until: number; back: number} | null {
+  const nr = b.paid.at(-1)
+  const z = nr !== undefined && !b.gone && !b.ended ? findPurchase(g, one => one.nr === nr) : undefined
+  if (z?.status !== 'zaplacone') return null
+  const [now, until, last] = [Date.now(), zaDni(z.at, ODSTAPIENIE_DNI), b.paid.length - 1]
+  if (now > until) return null
+  if (b.start === undefined) return {z, until, back: z.amount}
+  const from = last ? zaMiesiecy(b.start, last) : b.start
+  const used = Math.max(0, (now - from) / (zaMiesiecy(b.start, last + 1) - from))
+  return used < 1 ? {z, until, back: Math.ceil(z.amount * (1 - used))} : null
+}
+
 export function infoOf(g: Game, b: Baner): BanerInfo {
   const state = b.gone
-    ? 'odrzucony'
+    ? b.gone === 'koniec'
+      ? 'koniec'
+      : 'odrzucony'
     : b.frozen
       ? 'wstrzymany'
       : !b.bought
         ? 'szkic'
-        : b.hidden
-          ? 'sprawdzany'
-          : b.next
-            ? b.live
-              ? 'zmiana'
-              : 'czeka'
-            : b.live
-              ? 'wisi'
-              : 'pusty'
+        : b.ended
+          ? 'minal'
+          : b.hidden
+            ? 'sprawdzany'
+            : b.next
+              ? b.live
+                ? 'zmiana'
+                : 'czeka'
+              : b.live
+                ? 'wisi'
+                : 'pusty'
+  const undo = undoable(g, b)
   const {id, type, why, note} = b
   return {
     id,
@@ -124,15 +165,19 @@ export function infoOf(g: Game, b: Baner): BanerInfo {
     picture: (b.next ?? b.live)?.hash ?? null,
     ozdoba: standing(g, b)?.id ?? null,
     ...(why && {why}),
-    ...(note && {note})
+    ...(note && {note}),
+    until: b.ended ?? endOf(b),
+    months: b.paid.length,
+    stop: notLonger(g, b),
+    ...(undo && {undo: {until: undo.until, back: undo.back, currency: undo.z.currency}})
   }
 }
 
 export const banersOf = (g: Game, player: number): BanerInfo[] =>
   [...g.world.banery.values()].filter(b => b.player === player).map(b => infoOf(g, b))
 
-function tell(g: Game, b: Baner, text: Msg, tone: 'dobrze' | 'zle' | 'info'): void {
-  const p = g.world.players.get(b.player)
+export function tell(g: Game, player: number, text: Msg, tone: 'dobrze' | 'zle'): void {
+  const p = g.world.players.get(player)
   if (!p) return
   if (g.isOnline(p.id)) g.toast(p, text, tone)
   else tellLater(g, p, text)
@@ -173,8 +218,8 @@ const weight = (list: Iterable<Baner>): number => {
   return sum
 }
 
-/** Czy ktoś właśnie płaci za ten szkic */
-const paying = (g: Game, b: Baner): boolean => !!findPurchase(g, z => z.ref === String(b.id) && z.status === 'czeka')
+/** Czy ktoś właśnie płaci za ten baner */
+export const paying = (g: Game, b: Baner): boolean => !!findPurchase(g, z => z.ref === String(b.id) && z.status === 'czeka')
 
 function drop(g: Game, b: Baner): void {
   g.world.banery.delete(b.id)
@@ -185,8 +230,15 @@ function drop(g: Game, b: Baner): void {
 export function tidy(g: Game, now = Date.now()): void {
   const used = new Set<string>()
   for (const b of g.world.banery.values()) {
-    if (b.gone ? b.at < now - 90 * 24 * HOUR : !b.bought && b.at < now - DRAFT_MS && !paying(g, b)) drop(g, b)
-    else for (const p of [b.live, b.next]) if (p) used.add(fileName(p.hash))
+    if (b.gone ? b.at < now - 90 * DAY : !b.bought && b.at < now - DRAFT_MS && !paying(g, b)) {
+      drop(g, b)
+      continue
+    }
+    for (const p of [b.live, b.next]) if (p) used.add(fileName(p.hash))
+    if (b.from && b.gone && b.at < now - DAY) {
+      delete b.from
+      save(g, b)
+    }
   }
   let files: string[]
   try {
@@ -206,19 +258,83 @@ export function tidyOften(game: () => Game): void {
   setInterval(() => tidy(game()), HOUR).unref()
 }
 
-// --- Wgrywanie ---
+// --- Kto może kupić ---
 
 const BLOCKED = 'banery-blokady'
-const isBlocked = (g: Game, player: number): boolean => {
-  let strikes = 0
-  for (const b of g.world.banery.values()) if (b.player === player && b.gone === 'odrzucony') strikes++
-  return strikes >= STRIKES || g.world.noted<number[]>(BLOCKED, []).includes(player)
+/** Osoby, którym nie sprzedajemy banerów, dopóki ktoś nie odblokuje ich w panelu */
+export const blocked = (g: Game): number[] => g.world.noted<number[]>(BLOCKED, [])
+const LOCKED = 'Twoje banery nie przeszły, więc kasa z banerami jest dla ciebie na razie zamknięta.'
+/** Kto kupuje i odstępuje w kółko, kosztuje przy każdym obrocie */
+const wavering = (g: Game, player: number): boolean =>
+  [...g.world.zakupy.values()].filter(z => z.player === player && z.why === 'odstapienie' && z.at > Date.now() - 30 * DAY).length >=
+  LIMITY.odstapien
+const WAVERS = 'Dwa razy zmieniasz zdanie, więc kasa z banerami ma przerwę. Zapraszamy za parę tygodni.'
+
+function lock(g: Game, b: Baner, hash: string): void {
+  if (blocked(g).includes(b.player)) return
+  g.world.note(BLOCKED, [...blocked(g), b.player])
+  log('blokada', b, hash)
 }
 
+export function unlock(g: Game, player: number): void {
+  if (!blocked(g).includes(player)) return
+  g.world.note(
+    BLOCKED,
+    blocked(g).filter(id => id !== player)
+  )
+  log('odblokowanie', {player})
+  tell(g, player, 'Możesz znowu kupować banery. Niech ten następny przejdzie.', 'dobrze')
+}
+
+/**
+ * Wszystko, co zajmuje miejsce w dziennym limicie. Otwarta kasa też, bo da się ją zapłacić w każdej chwili, a po wpłacie
+ * odmowa kosztuje tyle samo co odrzucony baner.
+ */
+export function unproven(g: Game, now = Date.now()): {player: number; from?: string}[] {
+  const banners = [...g.world.banery.values()].filter(b => b.bought && !b.used && (!b.gone || b.at > now - DAY))
+  const orders = [...g.world.zakupy.values()].filter(z => z.product === 'baner' && z.status === 'czeka' && z.at > now - DAY)
+  return [...banners, ...orders]
+}
+
+/** Dlaczego ta osoba nie kupi teraz nowego banera; null = może. `from` to skrót miejsca, z którego pyta. */
+export function notNow(g: Game, p: Player, from: string): string | null {
+  if (blocked(g).includes(p.id)) return LOCKED
+  if (wavering(g, p.id)) return WAVERS
+  const mine = [...g.world.banery.values()].filter(b => b.player === p.id && b.bought)
+  const current = mine.filter(b => !b.gone && !b.ended)
+  if (current.length >= MOST) return 'Masz już tyle banerów, że starczy na całe województwo'
+  if (current.length && !mine.some(b => b.used)) return 'Twój baner czeka jeszcze na akceptację. Następny kupisz, gdy ktoś go obejrzy.'
+  // Własna otwarta kasa nie przeszkadza: zamknie się, zanim otworzy się następna
+  const taken = unproven(g).filter(one => one.player !== p.id || 'bought' in one)
+  if (taken.length >= LIMITY.naSerwerze) return 'Kolejka banerów do obejrzenia jest na dziś pełna. Zapraszamy jutro.'
+  if (taken.filter(one => one.from === from).length >= LIMITY.zMiejsca)
+    return 'Z twojej okolicy mamy na dziś dość nowych banerów. Zapraszamy jutro.'
+  return null
+}
+
+/** Dlaczego nie da się teraz dopłacić do tego banera następnego miesiąca; null = da się */
+export function notLonger(g: Game, b: Baner): string | null {
+  if (b.gone || !b.bought) return 'Tego banera nie ma już jak przedłużyć'
+  if (blocked(g).includes(b.player)) return LOCKED
+  if (b.frozen) return 'Bank sprawdza płatność za ten baner'
+  if (b.hidden) return 'Ktoś zgłosił ten baner. Przedłużysz go, gdy go sprawdzimy.'
+  if (!b.used) return 'Przedłużysz go, gdy ktoś go zatwierdzi'
+  if (wavering(g, b.player)) return WAVERS
+  const months = b.ended ? 1 : b.paid.length + 1
+  const far = b.ended || b.start === undefined ? months > MIESIECY_MAX : zaMiesiecy(b.start, months) > zaMiesiecy(Date.now(), MIESIECY_MAX)
+  return far ? 'Dalej niż na rok naprzód się nie da' : null
+}
+
+// --- Wgrywanie ---
+
+const ENDED = 'Czas tego banera minął. Najpierw go przedłuż.'
+
 /** Nowy szkic albo nowa grafika na zapłacony baner. Napis zamiast wyniku to powód odmowy. */
-export function upload(g: Game, p: Player, type: string, file: Buffer, id: number | null): Baner | string {
+export function upload(g: Game, p: Player, type: string, file: Buffer, id: number | null, from: string): Baner | string {
   if (!NOSNIKI.has(type)) return 'Nie ma takiego nośnika'
-  if (isBlocked(g, p.id)) return 'Za dużo odrzuconych banerów. Więcej już nie przyjmiemy.'
+  const paidFor = id !== null && !!g.world.banery.get(id)?.bought
+  const why = paidFor ? (blocked(g).includes(p.id) ? LOCKED : null) : notNow(g, p, from)
+  if (why) return why
   const picture = file.length > GRAFIKA_MAX ? null : readWebp(file)
   const size = rozmiarGrafiki(type)
   if (!picture || picture.w !== size.w || picture.h !== size.h) return 'Ta grafika nie pasuje. Wgraj ją jeszcze raz.'
@@ -229,6 +345,7 @@ export function upload(g: Game, p: Player, type: string, file: Buffer, id: numbe
     const b = g.world.banery.get(id)
     if (!b || b.player !== p.id || b.gone) return 'Nie ma takiego banera'
     if (b.frozen) return 'Bank sprawdza płatność za ten baner'
+    if (b.ended) return ENDED
     if (b.type !== type && standing(g, b)) return 'Najpierw zdejmij baner, potem zmień nośnik'
     // Inny nośnik ma inny kształt, więc stara grafika już na niego nie wejdzie
     if (b.type !== type) delete b.live
@@ -254,6 +371,7 @@ export function upload(g: Game, p: Player, type: string, file: Buffer, id: numbe
     player: p.id,
     type,
     next: store(picture.data),
+    paid: [],
     ozdoba: null,
     reports: [],
     at: Date.now()
@@ -280,42 +398,48 @@ export function ownPicture(g: Game, p: Player, id: number): Buffer | null {
 
 // --- Kasa ---
 
-onAsk('baner', (g, p, ref) => {
+onAsk('baner', (g, p, ref, from) => {
   if (!KLUCZE.admin) return 'Banerów na razie nie sprzedajemy'
   const b = g.world.banery.get(Number(ref))
   // „1e2” to też liczba, ale zakup musi mieć zawsze ten sam numer
   if (!b || String(b.id) !== ref || b.player !== p.id || b.gone || !b.next) return 'Wgraj grafikę jeszcze raz'
   if (b.bought) return 'Ten baner jest już opłacony'
-  if (isBlocked(g, p.id)) return 'Za dużo odrzuconych banerów. Więcej już nie przyjmiemy.'
-  if (minePaid(g, p.id).length >= MOST) return 'Masz już tyle banerów, że starczy na całe województwo'
-  return null
+  return notNow(g, p, from)
 })
 
 onPaid('baner', (g, p, z) => {
   const id = Number(z.ref)
+  // Odrzucony w trakcie sporu, który bank rozstrzygnął dla nas
+  if (g.world.banery.get(id)?.gone) return 'bez-banera'
   // Szkic mógł przepaść, zanim doszedł przelew. Zapłacony baner i tak się należy, tylko grafikę trzeba wgrać od nowa.
-  const b = g.world.banery.get(id) ?? {id, player: p.id, type: 'baner-plot', ozdoba: null, reports: [], at: Date.now()}
+  const b = g.world.banery.get(id) ?? {id, player: p.id, type: 'baner-plot', paid: [], ozdoba: null, reports: [], at: Date.now()}
   b.player = p.id
   b.bought = z.nr
+  // Ta sama wpłata wraca tu po wygranym sporze i nie jest drugim miesiącem
+  if (!b.paid.includes(z.nr)) b.paid.push(z.nr)
+  if (z.from) b.from = z.from
+  delete z.from
   delete b.frozen
-  delete b.gone
   g.world.banery.set(id, b)
   sync(g, b)
+  return
 })
 
 onBack('baner', (g, _p, z) => {
   const b = g.world.banery.get(Number(z.ref))
-  if (!b || b.bought !== z.nr || b.gone) return
+  // Miesiąc, który już minął i został przedłużony następnym, nie zabiera tego następnego
+  if (!b?.paid.includes(z.nr) || b.gone) return
   if (z.status === 'spor') {
     b.frozen = true
     sync(g, b)
   } else finish(g, b, 'zwrot')
 })
 
-/** Baner znika ze świata razem z nośnikiem. Zostaje po nim wpis, żeby właściciel widział dlaczego. */
-function finish(g: Game, b: Baner, how: 'odrzucony' | 'zwrot'): void {
+/** Baner znika ze świata razem z nośnikiem, a miesiące, których nikt już nie wykorzysta, wracają do gracza */
+export function finish(g: Game, b: Baner, how: NonNullable<Baner['gone']>): void {
   const o = standing(g, b)
   if (o) dropOzdoba(g, o)
+  const back = new Set(unspent(b))
   b.gone = how
   b.ozdoba = null
   b.at = Date.now()
@@ -324,7 +448,9 @@ function finish(g: Game, b: Baner, how: 'odrzucony' | 'zwrot'): void {
   delete b.next
   delete b.hidden
   delete b.frozen
+  delete b.spot
   save(g, b)
+  for (const z of g.world.zakupy.values()) if (back.has(z.nr) && z.status === 'zaplacone') giveBack(g, z, `${how}-baner`)
 }
 
 // --- Stawianie ---
@@ -333,6 +459,7 @@ function finish(g: Game, b: Baner, how: 'odrzucony' | 'zwrot'): void {
 export function toHang(g: Game, p: Player, id: unknown, type: string): Baner | string {
   const b = typeof id === 'number' ? g.world.banery.get(id) : undefined
   if (!b || b.player !== p.id || !b.bought || b.gone) return 'Nie ma takiego banera'
+  if (b.ended) return ENDED
   if (b.type !== type) return 'Ten baner ma inny nośnik'
   if (standing(g, b)) return 'Ten baner już gdzieś stoi. Najpierw go zdejmij.'
   return b
@@ -350,6 +477,29 @@ export function takeDown(g: Game, p: Player, id: number): boolean {
   const o = b?.player === p.id ? standing(g, b) : null
   if (o) dropOzdoba(g, o)
   return !!o
+}
+
+// --- Gdy właściciel się zmienia albo znika ---
+
+/** Blokada idzie za człowiekiem, gdy z dwóch jego postaci robi się jedna. Oddaje to, co ją cofa. */
+export function passBlock(g: Game, from: number, to: number): () => void {
+  const all = g.world.noted<number[]>(BLOCKED, [])
+  if (!all.includes(from)) return () => undefined
+  g.world.note(BLOCKED, [...new Set(all.map(id => (id === from ? to : id)))])
+  return () => g.world.note(BLOCKED, all)
+}
+
+/** Usunięta postać zabiera swoje banery i zgłoszenia. Pliki po nich sprzątnie `tidy`. */
+export function forgetBanery(g: Game, player: number): void {
+  for (const b of g.world.banery.values()) {
+    if (b.player === player) {
+      takeDown(g, g.world.players.get(player)!, b.id)
+      drop(g, b)
+    } else if (b.reports.some(r => r.player === player)) {
+      b.reports = b.reports.filter(r => r.player !== player)
+      save(g, b)
+    }
+  }
 }
 
 // --- Zgłoszenia ---
@@ -376,7 +526,7 @@ export function report(g: Game, p: Player, ozdoba: number, why: Powod, from: str
 /** To, na co trzeba spojrzeć: najpierw schowane i zgłoszone, potem od najstarszych */
 export const queue = (g: Game): Baner[] =>
   [...g.world.banery.values()]
-    .filter(b => b.bought && !b.gone && (b.next || b.hidden || b.reports.length))
+    .filter(b => b.bought && !b.gone && ((b.next && !b.ended) || b.hidden || b.reports.length))
     .sort((a, b) => b.reports.length - a.reports.length || a.at - b.at)
 
 /** Grafika, o której właśnie się decyduje */
@@ -392,6 +542,7 @@ export function approve(g: Game, b: Baner, hash: string): boolean {
   const fresh = !!b.next
   b.live = picture
   b.used = true
+  delete b.from
   // Pierwsza akceptacja nie chroni przed zgłoszeniami: dopiero grafika obejrzana po nich jest naprawdę sprawdzona
   if (fresh) delete b.checked
   else b.checked = picture.hash
@@ -402,7 +553,7 @@ export function approve(g: Game, b: Baner, hash: string): boolean {
   delete b.note
   sync(g, b)
   log('zatwierdzony', b, hash)
-  if (fresh) tell(g, b, 'Baner zatwierdzony. Widzą go już wszyscy.', 'dobrze')
+  if (fresh) tell(g, b.player, 'Baner zatwierdzony. Widzą go już wszyscy.', 'dobrze')
   return true
 }
 
@@ -413,10 +564,7 @@ export function reject(g: Game, b: Baner, hash: string, why: Powod, note: string
   if (note) b.note = note
   else delete b.note
   log('odrzucony', b, hash, why, note)
-  if (block && !isBlocked(g, b.player)) {
-    g.world.note(BLOCKED, [...g.world.noted<number[]>(BLOCKED, []), b.player])
-    log('blokada', b, hash)
-  }
+  if (block) lock(g, b, hash)
   const reason = msg(POWODY[why])
   if (b.next && b.used) {
     delete b.next
@@ -424,13 +572,14 @@ export function reject(g: Game, b: Baner, hash: string, why: Powod, note: string
     const text = b.live
       ? 'Nowa grafika na baner odrzucona: {powod}. Zostaje stara.'
       : 'Nowa grafika na baner odrzucona: {powod}. Wgraj inną.'
-    tell(g, b, msg(text, {powod: reason}), 'zle')
+    tell(g, b.player, msg(text, {powod: reason}), 'zle')
     return true
   }
-  const z = findPurchase(g, one => one.nr === b.bought)
   finish(g, b, 'odrzucony')
-  if (z) giveBack(g, z, 'odrzucony-baner')
-  tell(g, b, msg('Baner odrzucony: {powod}. Pieniądze wracają do ciebie.', {powod: reason}), 'zle')
+  const rejected = [...g.world.banery.values()].filter(one => one.player === b.player && one.gone === 'odrzucony')
+  if (rejected.length >= LIMITY.odrzuconych) lock(g, b, hash)
+  const text = b.ended ? 'Baner odrzucony: {powod}. Czas i tak już minął.' : 'Baner odrzucony: {powod}. Pieniądze wracają do ciebie.'
+  tell(g, b.player, msg(text, {powod: reason}), 'zle')
   return true
 }
 
@@ -439,16 +588,24 @@ export function reject(g: Game, b: Baner, hash: string, why: Powod, note: string
 export interface Wpis {
   at: string
   what: string
-  baner: number
+  baner?: number
   player: number
-  hash: string
+  hash?: string
   why?: string
   note?: string
 }
 
 /** Zwykły plik, do którego tylko się dopisuje: przeżywa nowy świat i da się go przeczytać bez gry */
-function log(what: string, b: Baner, hash: string, why?: string, note?: string): void {
-  const line: Wpis = {at: new Date().toISOString(), what, baner: b.id, player: b.player, hash, ...(why && {why}), ...(note && {note})}
+export function log(what: string, {id, player}: {id?: number; player: number}, hash?: string, why?: string, note?: string): void {
+  const line: Wpis = {
+    at: new Date().toISOString(),
+    what,
+    ...(id && {baner: id}),
+    player,
+    ...(hash && {hash}),
+    ...(why && {why}),
+    ...(note && {note})
+  }
   mkdirSync(FOLDER, {recursive: true})
   appendFileSync(DIARY, `${JSON.stringify(line)}\n`)
 }

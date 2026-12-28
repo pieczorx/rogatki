@@ -106,7 +106,7 @@ const komunikat = computed((): {ikona: string; tekst: string} | null => {
             : ''
   if (!zdanie) return null
   const wolniej = Math.round((1 - seaAt(morze, t, s.x, s.y, czas).pace) * 100)
-  const powod = powody(['statek'], land, czas)[0]?.id ?? 'wichura'
+  const powod = powody([['statek', 1]], land, czas)[0]?.id ?? 'wichura'
   return {ikona: zjawisko(powod).ikona, tekst: wolniej >= 5 ? `${zdanie}. ${tr('Wolniej o {n}%', {n: wolniej})}` : zdanie}
 })
 

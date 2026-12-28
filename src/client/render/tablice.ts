@@ -1,6 +1,7 @@
 import {CanvasTexture, LinearFilter, LinearMipmapLinearFilter, SRGBColorSpace} from 'three'
 import type {OzdobaInfo} from '../../shared/protocol.ts'
 import {colorOf, ozdobaType} from '../../shared/catalog/ozdoby.ts'
+import {tr} from '../../shared/i18n/tlumacz.ts'
 
 /** Miejsce na napis albo grafikę na modelu: środek, licem w stronę +Z obróconą o `turn` */
 export interface Ekran {
@@ -100,7 +101,8 @@ function write(ctx: CanvasRenderingContext2D, text: string, e: Ekran, ink: strin
   for (; size > 6; size *= 0.93) {
     ctx.font = face(size)
     lines = wrap(ctx, text, w - pad * 2)
-    const broken = lines.length > text.split(' ').length
+    // Słowo złamane w połowie czyta się gorzej niż mniejsze pismo
+    const broken = size > 13 && text.split(' ').some(word => ctx.measureText(word).width > w - pad * 2)
     if (lines.length * size * tall <= h - pad * 2 && !broken) break
   }
   ctx.textAlign = 'center'
@@ -166,7 +168,7 @@ export function powierzchnia(o: Pick<OzdobaInfo, 'type' | 'text' | 'image' | 'co
   const type = ozdobaType(o.type)
   const chosen = o.color ?? colorOf(type)
   const ink = e.ink === 'kolor' ? chosen : (e.ink ?? '#23283a')
-  const text = o.text || e.empty || ''
+  const text = o.text || (e.empty ? tr(e.empty) : '')
   const key = o.image ? `g|${o.image}|${e.w}x${e.h}` : `t|${text}|${ink}|${e.paper}|${e.font}|${e.w}x${e.h}`
   const known = kept.get(key)
   if (known) {

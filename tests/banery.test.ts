@@ -4,7 +4,7 @@ import {createServer, type Server} from 'node:http'
 import type {AddressInfo} from 'node:net'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {afterAll, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest'
+import {afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest'
 
 // Klucze i folder czyta się raz, przy wczytaniu pliku, więc muszą być wcześniej niż importy
 const PASSWORD = vi.hoisted(() => {
@@ -24,16 +24,19 @@ const FOLDER = vi.hoisted(() => {
 })
 
 import {api} from '../src/server/api/index.ts'
-import {type Baner, banersOf, diary, REPORT_LEVEL, REPORTS, STRIKES, tidy} from '../src/server/banery.ts'
+import {tick} from '../src/server/banery-czas.ts'
+import {type Baner, banersOf, blocked, diary, endOf, REPORT_LEVEL, REPORTS, tidy, unproven} from '../src/server/banery.ts'
 import {giveOzdoby} from '../src/server/do/ozdoby.ts'
 import {KLUCZE} from '../src/server/klucze.ts'
+import {LIMITY} from '../src/server/limity-banerow.ts'
 import {Store} from '../src/server/store.ts'
 import type {Player} from '../src/server/types.ts'
 import {readWebp} from '../src/server/webp.ts'
 import {addPurchase, disputeClosed, disputed, paid, refunded, type Zakup} from '../src/server/zakupy.ts'
-import type {BanerInfo} from '../src/shared/banery.ts'
+import {type BanerInfo, GRAFIKA_CZEKA_DNI, MIESIECY_MAX} from '../src/shared/banery.ts'
 import {GRAFIKA_MAX, rozmiarGrafiki, TABLICE} from '../src/shared/catalog/tablice.ts'
 import type {Point} from '../src/shared/geo.ts'
+import {zaDni, zaMiesiecy} from '../src/shared/terminy.ts'
 import {isBuildable} from '../src/shared/worldgen.ts'
 import {plotAt, plotCorner} from '../src/shared/ziemia.ts'
 import {TestGame} from './pomoc.ts'
@@ -64,6 +67,9 @@ let servers: Server[] = []
 let base = ''
 let g: TestGame
 let refunds = 0
+/** Ile kazano oddać przy każdym zwrocie; pusto znaczy wszystko */
+let amounts: (string | null)[] = []
+let sessions = 0
 
 const listen = async (run: Parameters<typeof createServer>[1]): Promise<string> => {
   const server = createServer(run!)
@@ -72,9 +78,22 @@ const listen = async (run: Parameters<typeof createServer>[1]): Promise<string> 
   return `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 }
 beforeAll(async () => {
-  ;(KLUCZE as {stripeApi: string}).stripeApi = await listen((_req, res) => {
-    refunds++
-    res.writeHead(200, {'content-type': 'application/json'}).end(JSON.stringify({id: 're_1', status: 'succeeded'}))
+  ;(KLUCZE as {stripeApi: string}).stripeApi = await listen((req, res) => {
+    let text = ''
+    req.on('data', part => (text += part))
+    req.on('end', () => {
+      const path = req.url!
+      if (path.endsWith('/refunds')) {
+        refunds++
+        amounts.push(new URLSearchParams(text).get('amount'))
+      }
+      const answer = path.endsWith('/expire')
+        ? {status: 'expired'}
+        : path.endsWith('/sessions')
+          ? {id: `cs_${++sessions}`, url: 'https://checkout.stripe.com/x'}
+          : {id: 're_1', status: 'succeeded'}
+      res.writeHead(200, {'content-type': 'application/json'}).end(JSON.stringify(answer))
+    })
   })
   base = await listen((req, res) => {
     if (!api(req, res, () => g.game)) res.writeHead(404).end('nie nasze')
@@ -88,7 +107,9 @@ afterAll(() => {
 beforeEach(() => {
   g = new TestGame(new Store(':memory:'))
   refunds = 0
+  amounts = []
 })
+afterEach(() => void vi.useRealTimers())
 
 let who = 0
 interface Ktos {
@@ -141,15 +162,16 @@ const draft = async (k: Ktos, type = 'baner-tablica', seed = 'a'): Promise<Baner
   return g.world.banery.get(((await answer.json()) as {baner: BanerInfo}).baner.id)!
 }
 let orders = 0
-function buy(b: Baner): Zakup {
+function buy(b: Baner, product: 'baner' | 'baner-dalej' = 'baner', from?: string): Zakup {
   const nr = `nr-${++orders}`
   const z = addPurchase(g.game, {
     nr,
     session: `cs_${nr}`,
-    product: 'baner',
+    product,
     player: b.player,
     ref: String(b.id),
-    amount: 200,
+    ...(from && {from}),
+    amount: 500,
     currency: 'pln',
     status: 'czeka',
     at: Date.now()
@@ -158,6 +180,14 @@ function buy(b: Baner): Zakup {
   return z
 }
 const seen = (b: Baner): BanerInfo => banersOf(g.game, b.player).find(i => i.id === b.id)!
+const mine = async (k: Ktos): Promise<{banery: BanerInfo[]; odmowa: string | null}> =>
+  (await (await fetch(`${base}/api/banery/moje`, {headers: k.auth})).json()) as {banery: BanerInfo[]; odmowa: string | null}
+const order = (k: Ktos, b: Baner, product = 'baner'): Promise<Response> =>
+  fetch(`${base}/api/kasa/kup`, {
+    method: 'POST',
+    headers: k.auth,
+    body: JSON.stringify({product, currency: 'pln', lang: 'pl', agree: true, ref: String(b.id)})
+  })
 const look = (hash: string): Promise<Response> => fetch(`${base}/banery/${hash}.webp`)
 
 /** Wchodzi do panelu i oddaje ciasteczko razem z żetonem z formularza */
@@ -372,14 +402,100 @@ describe('banery', () => {
     expect(b.live).toBeUndefined()
   })
 
-  it('po kilku odrzuconych banerach nie da się wgrać następnego', async () => {
+  it('po dwóch odrzuconych banerach kasa jest zamknięta, dopóki ktoś nie otworzy jej w panelu', async () => {
     const k = player()
-    for (let i = 0; i < STRIKES; i++) {
-      const b = await draft(k, 'baner-tablica', String(i))
+    const bad = async (seed: string): Promise<void> => {
+      const b = await draft(k, 'baner-tablica', seed)
       buy(b)
       await decide(b, {co: 'nie', powod: 'inne'})
     }
+    for (let i = 0; i < LIMITY.odrzuconych; i++) {
+      expect(blocked(g.game)).toEqual([])
+      await bad(String(i))
+    }
+    expect(blocked(g.game)).toEqual([k.p.id])
+    expect((await mine(k)).odmowa).toContain('nie przeszły')
     expect((await send(k, 'baner-tablica', picture('baner-tablica'))).status).toBe(409)
+    // Blokada nie mija sama, gdy po kwartale znikną wpisy o odrzuconych
+    for (const b of g.world.banery.values()) b.at = 0
+    tidy(g.game)
+    expect(g.world.banery.size).toBe(0)
+    expect((await mine(k)).odmowa).toContain('nie przeszły')
+
+    const {cookie, token, page} = await admin()
+    expect(page).toContain('Nie kupią banera')
+    const unlock = (zeton: string): Promise<Response> =>
+      fetch(`${base}/admin/odblokuj`, {
+        method: 'POST',
+        redirect: 'manual',
+        headers: {cookie},
+        body: new URLSearchParams({zeton, gracz: String(k.p.id)})
+      })
+    expect((await unlock('zly')).status).toBe(403)
+    expect((await unlock(token)).status).toBe(303)
+    expect(blocked(g.game)).toEqual([])
+    expect(diary(1)[0]).toMatchObject({what: 'odblokowanie', player: k.p.id})
+    await draft(k)
+  })
+
+  it('pierwszy baner musi przejść, zanim ktoś kupi następny, i wiadomo o tym przed wgraniem', async () => {
+    const k = player()
+    const b = await draft(k)
+    const spare = await draft(k, 'baner-plot')
+    expect((await mine(k)).odmowa).toBeNull()
+    buy(b)
+    expect((await mine(k)).odmowa).toContain('czeka jeszcze na akceptację')
+    expect((await send(k, 'baner-tablica', picture('baner-tablica', 'c'))).status).toBe(409)
+    expect((await send(k, 'baner-plot', picture('baner-plot', 'c'), spare.id)).status).toBe(409)
+    expect((await order(k, spare)).status).toBe(409)
+    // Grafikę na już zapłaconym zmienia się dalej
+    expect((await send(k, 'baner-tablica', picture('baner-tablica', 'd'), b.id)).status).toBe(200)
+    await decide(b, {co: 'tak'})
+    expect((await mine(k)).odmowa).toBeNull()
+    expect((await order(k, spare)).status).toBe(200)
+  })
+
+  it('z jednego miejsca czeka na raz tylko kilka nowych banerów, a otwarta kasa też zajmuje miejsce', async () => {
+    const neighbours = Array.from({length: LIMITY.zMiejsca + 2}, () => player())
+    for (const k of neighbours) k.auth['x-real-ip'] = '10.77.0.1'
+    const drafts: Baner[] = []
+    for (const k of neighbours) drafts.push(await draft(k))
+    // Wszyscy naraz: Stripe odpowiada każdemu, ale ostatnie miejsce dostaje tylko jeden
+    const answers = await Promise.all(neighbours.map((k, i) => order(k, drafts[i]!)))
+    expect(answers.map(a => a.status).sort()).toEqual([...Array(LIMITY.zMiejsca).fill(200), 409, 409])
+    const left = neighbours[answers.findIndex(a => a.status === 409)]!
+    expect((await mine(left)).odmowa).toContain('Z twojej okolicy')
+    expect((await mine(player())).odmowa).toBeNull()
+
+    vi.useFakeTimers({toFake: ['Date']})
+    const [z] = g.world.zakupy.values()
+    expect(z!.from).toMatch(/^[0-9a-f]{16}$/)
+    paid(g.game, z!, 'pi_1')
+    const b = g.world.banery.get(Number(z!.ref))!
+    expect([b.from, z!.from]).toEqual([expect.any(String), undefined])
+    await decide(b, {co: 'nie', powod: 'inne'})
+    // Odrzucenie niczego nie zwalnia przez dobę, bo opłata już przepadła
+    expect((await mine(left)).odmowa).toContain('Z twojej okolicy')
+    vi.setSystemTime(Date.now() + 25 * 3_600_000)
+    expect((await mine(left)).odmowa).toBeNull()
+    tidy(g.game)
+    expect(b.from).toBeUndefined()
+  })
+
+  it('cały serwer przyjmuje na dobę tyle nowych banerów, ile może kosztować ich odrzucenie', async () => {
+    const all: Baner[] = []
+    for (let i = 0; i < LIMITY.naSerwerze; i++) {
+      const b = await draft(player())
+      buy(b)
+      all.push(b)
+    }
+    const k = player()
+    expect((await mine(k)).odmowa).toContain('pełna')
+    expect(unproven(g.game)).toHaveLength(LIMITY.naSerwerze)
+    await decide(all[0]!, {co: 'nie', powod: 'inne'})
+    expect((await mine(k)).odmowa).toContain('pełna')
+    await decide(all[1]!, {co: 'tak'})
+    expect((await mine(k)).odmowa).toBeNull()
   })
 
   it('znika po zgłoszeniach z różnych miejsc, a uznany za dobry już nie', async () => {
@@ -474,6 +590,244 @@ describe('banery', () => {
     expect(new TestGame(store).world.banery.get(b.id)).toMatchObject({player: k.p.id})
     store.close()
     rmSync(folder, {recursive: true, force: true})
+  })
+})
+
+describe('miesiąc banera', () => {
+  const DAY = 24 * 60 * 60_000
+  const at = (iso: string): void => void vi.useFakeTimers({toFake: ['Date'], now: new Date(iso)})
+  /** Zatwierdzony baner, który stoi na własnej działce */
+  async function hung(): Promise<{
+    k: Ktos
+    b: Baner
+    z: Zakup
+    put: {t: 'postaw'; type: string; x: number; y: number; turn: number; baner: number}
+  }> {
+    const k = player()
+    const spot = land(k.p)
+    const b = await draft(k)
+    const z = buy(b)
+    const put = {t: 'postaw', type: b.type, x: spot.x + 1.5, y: spot.y + 1.5, turn: 2, baner: b.id} as const
+    g.do(k.p, put)
+    await decide(b, {co: 'tak'})
+    return {k, b, z, put}
+  }
+  const undo = (k: Ktos, b: Baner): Promise<Response> => fetch(`${base}/api/banery/${b.id}/odstap`, {method: 'POST', headers: k.auth})
+
+  it('rusza dopiero wtedy, gdy baner jest i zatwierdzony, i postawiony, a potem już się nie zatrzymuje', async () => {
+    at('2027-01-10T12:00:00Z')
+    const k = player()
+    const spot = land(k.p)
+    const b = await draft(k)
+    buy(b)
+    const put = {t: 'postaw', type: b.type, x: spot.x + 1.5, y: spot.y + 1.5, turn: 0, baner: b.id} as const
+    const {id} = g.do(k.p, put)
+    vi.setSystemTime(Date.now() + 5 * DAY)
+    tick(g.game)
+    expect(seen(b)).toMatchObject({state: 'czeka', until: null, months: 1})
+    g.do(k.p, {t: 'zabierz-ozdobe', id: id!})
+    await decide(b, {co: 'tak'})
+    expect(seen(b)).toMatchObject({state: 'wisi', until: null})
+    vi.setSystemTime(new Date('2027-01-31T09:00:00Z'))
+    const again = g.do(k.p, put).id!
+    const until = seen(b).until!
+    expect(new Date(until).toISOString()).toBe('2027-02-28T22:59:59.999Z')
+    g.do(k.p, {t: 'zabierz-ozdobe', id: again})
+    await send(k, b.type, picture(b.type, 'n'), b.id)
+    expect(seen(b).until).toBe(until)
+  })
+
+  it('po końcu znika u wszystkich razem z nośnikiem, także po restarcie i bez właściciela', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'rogatki-koniec-'))
+    const store = new Store(join(folder, 'swiat.db'))
+    g = new TestGame(store)
+    at('2027-03-05T12:00:00Z')
+    const {k, b} = await hung()
+    const {hash} = b.live!
+    const ozdoba = b.ozdoba!
+    vi.setSystemTime(endOf(b)! - 1000)
+    tick(g.game)
+    expect(b.ended).toBeUndefined()
+    g.world.save()
+    vi.setSystemTime(Date.now() + 1000)
+    g = new TestGame(store)
+    expect(g.game.isOnline(k.p.id)).toBe(false)
+    tick(g.game)
+    const after = g.world.banery.get(b.id)!
+    expect(g.world.ozdoby.has(ozdoba)).toBe(false)
+    expect((await look(hash)).status).toBe(404)
+    expect(infoState(after)).toMatchObject({state: 'minal', ozdoba: null, stop: null, picture: hash})
+    store.close()
+    rmSync(folder, {recursive: true, force: true})
+  })
+  const infoState = (b: Baner): BanerInfo => banersOf(g.game, b.player).find(i => i.id === b.id)!
+
+  it('przedłużenie dolicza miesiąc do obecnego końca, najdalej na rok, i nie pyta drugi raz o grafikę', async () => {
+    at('2027-01-31T12:00:00Z')
+    const {k, b} = await hung()
+    const start = Date.now()
+    vi.setSystemTime(Date.now() + 10 * DAY)
+    expect((await order(player(), b, 'baner-dalej')).status).toBe(409)
+    expect((await order(k, b, 'baner-dalej')).status).toBe(200)
+    const z = [...g.world.zakupy.values()].find(one => one.product === 'baner-dalej')!
+    paid(g.game, z, 'pi_dalej')
+    // Stripe przysyła to samo jeszcze raz
+    paid(g.game, z, 'pi_dalej')
+    expect(seen(b)).toMatchObject({state: 'wisi', months: 2, until: zaMiesiecy(start, 2)})
+    expect(new Date(seen(b).until!).toISOString()).toBe('2027-03-31T21:59:59.999Z')
+    while (b.paid.length < MIESIECY_MAX - 1) buy(b, 'baner-dalej')
+    expect(seen(b).stop).toBeNull()
+    buy(b, 'baner-dalej')
+    expect(seen(b).stop).toContain('na rok')
+    expect((await order(k, b, 'baner-dalej')).status).toBe(409)
+  })
+
+  it('przedłużony po końcu wraca na swoje miejsce, a z zajętego idzie do magazynu', async () => {
+    at('2027-03-05T12:00:00Z')
+    const {k, b, put} = await hung()
+    vi.setSystemTime(Date.now() + 50 * DAY)
+    tick(g.game)
+    expect(g.refusal(k.p, put)).toContain('minął')
+    expect((await send(k, b.type, picture(b.type, 'q'), b.id)).status).toBe(409)
+    // Właściciel jest daleko, a i tak wraca tam, gdzie stał
+    g.put(k.p, put.x + 60, put.y)
+    buy(b, 'baner-dalej')
+    const o = g.world.ozdoby.get(b.ozdoba!)!
+    expect(o).toMatchObject({x: put.x, y: put.y, turn: put.turn, owner: k.p.id, image: `${b.live!.hash}.webp`})
+    expect(seen(b)).toMatchObject({state: 'wisi', months: 1, until: zaMiesiecy(Date.now(), 1)})
+
+    vi.setSystemTime(Date.now() + 40 * DAY)
+    tick(g.game)
+    g.put(k.p, put.x, put.y)
+    g.do(k.p, {t: 'postaw', type: 'latarnia', x: put.x, y: put.y, turn: 0})
+    buy(b, 'baner-dalej')
+    expect(seen(b)).toMatchObject({state: 'wisi', ozdoba: null, until: null, months: 1})
+    g.do(k.p, {...put, x: put.x + 1.5})
+    expect(seen(b).until).toBe(zaMiesiecy(Date.now(), 1))
+  })
+
+  it('grafika czeka dwa miesiące, a potem nie ma już czego przedłużać', async () => {
+    at('2027-03-05T12:00:00Z')
+    const {k, b} = await hung()
+    vi.setSystemTime(endOf(b)! + 1)
+    tick(g.game)
+    vi.setSystemTime(zaDni(b.ended!, GRAFIKA_CZEKA_DNI))
+    tick(g.game)
+    expect(seen(b)).toMatchObject({state: 'minal', stop: null})
+    // Ktoś właśnie płaci, więc grafika poczeka
+    expect((await order(k, b, 'baner-dalej')).status).toBe(200)
+    vi.setSystemTime(Date.now() + 1)
+    tick(g.game)
+    expect(seen(b).state).toBe('minal')
+    const [late] = [...g.world.zakupy.values()].filter(z => z.product === 'baner-dalej')
+    g.world.zakupy.delete(late!.id)
+    tick(g.game)
+    expect(seen(b)).toMatchObject({state: 'koniec', picture: null, stop: expect.any(String)})
+    // Wpłata, która przyszła po wszystkim, wraca
+    const z = buy(b, 'baner-dalej')
+    await vi.waitFor(() => expect(z.status).toBe('zwrot'))
+    expect(amounts).toEqual([null])
+  })
+
+  it('zablokowany, zgłoszony i zdjęty w panelu nie da się przedłużyć, i wychodzi to przed zapłatą', async () => {
+    const {k, b} = await hung()
+    expect(seen(b).stop).toBeNull()
+    b.hidden = true
+    expect((await order(k, b, 'baner-dalej')).status).toBe(409)
+    delete b.hidden
+    g.world.note('banery-blokady', [k.p.id])
+    expect((await order(k, b, 'baner-dalej')).status).toBe(409)
+    g.world.note('banery-blokady', [])
+    const next = buy(b, 'baner-dalej')
+    await decide(b, {co: 'nie', powod: 'prawo'})
+    expect((await order(k, b, 'baner-dalej')).status).toBe(409)
+    // Wracają oba miesiące: ten, który trwa, i ten, który nie zdążył
+    await vi.waitFor(() => expect(next.status).toBe('zwrot'))
+    await vi.waitFor(() => expect(refunds).toBe(2))
+    const waiting = await draft(player())
+    buy(waiting)
+    expect(seen(waiting).stop).toContain('gdy ktoś go zatwierdzi')
+  })
+
+  it('zwrot przedłużenia zabiera dokładnie ten miesiąc, a zwrot pierwszej wpłaty cały baner', async () => {
+    at('2027-01-15T12:00:00Z')
+    const {b, z} = await hung()
+    const until = endOf(b)
+    const second = buy(b, 'baner-dalej')
+    const third = buy(b, 'baner-dalej')
+    refunded(g.game, second, null)
+    refunded(g.game, second, null)
+    expect(b.paid).toEqual([z.nr, third.nr])
+    disputed(g.game, third, 'dp_9')
+    expect(endOf(b)).toBe(until)
+    disputeClosed(g.game, third, 'dp_9', true)
+    disputeClosed(g.game, third, 'dp_9', true)
+    expect(b.paid).toEqual([z.nr, third.nr])
+    vi.setSystemTime(Date.now() + 5 * DAY)
+    refunded(g.game, z, null)
+    expect(seen(b)).toMatchObject({state: 'odrzucony', ozdoba: null})
+    // Miesiąc, który się nie zaczął, wraca razem z nim
+    await vi.waitFor(() => expect(third.status).toBe('zwrot'))
+  })
+
+  it('zwrot miesiąca, który już trwa, kończy baner od razu', async () => {
+    at('2027-01-15T12:00:00Z')
+    const {b} = await hung()
+    const second = buy(b, 'baner-dalej')
+    vi.setSystemTime(endOf(b)! - 3 * DAY)
+    refunded(g.game, second, null)
+    expect(seen(b)).toMatchObject({state: 'minal', ozdoba: null})
+  })
+
+  it('w 14 dni można odstąpić, a za wykorzystane dni płaci się po równo', async () => {
+    at('2027-04-01T00:00:00+02:00')
+    const {k, b, z} = await hung()
+    const second = buy(b, 'baner-dalej')
+    vi.setSystemTime(new Date('2027-04-11T00:00:00+02:00'))
+    expect((await undo(player(), b)).status).toBe(409)
+    expect(seen(b).undo).toMatchObject({back: 500, currency: 'pln'})
+    expect((await undo(k, b)).status).toBe(200)
+    await vi.waitFor(() => expect(second.status).toBe('zwrot'))
+    expect(seen(b)).toMatchObject({state: 'wisi', months: 1})
+    // 10 z 31 dni: od początku 1 kwietnia do końca 1 maja
+    expect(seen(b).undo).toMatchObject({back: 339})
+    expect((await undo(k, b)).status).toBe(200)
+    await vi.waitFor(() => expect(z.status).toBe('zwrot'))
+    expect(amounts).toEqual([null, '339'])
+    expect(seen(b)).toMatchObject({state: 'odrzucony', ozdoba: null})
+    // Kasa nie jest karuzelą
+    expect((await mine(k)).odmowa).toContain('zmieniasz zdanie')
+  })
+
+  it('po 14 dniach nie ma już od czego odstąpić', async () => {
+    at('2027-04-01T10:00:00Z')
+    const {k, b} = await hung()
+    vi.setSystemTime(new Date('2027-04-15T21:59:00Z'))
+    expect(seen(b).undo).toBeDefined()
+    vi.setSystemTime(new Date('2027-04-15T22:00:00Z'))
+    expect(seen(b).undo).toBeUndefined()
+    expect((await undo(k, b)).status).toBe(409)
+  })
+
+  it('uprzedza raz, trzy dni przed końcem, i raz mówi o końcu temu, kto wrócił', async () => {
+    at('2027-03-05T12:00:00Z')
+    const {k, b} = await hung()
+    const said = (): unknown[] => g.events('dymek').filter(e => (e[1] as {baner?: number}).baner !== undefined)
+    vi.setSystemTime(endOf(b)! - 3 * DAY - 1000)
+    tick(g.game)
+    expect(said()).toHaveLength(0)
+    vi.setSystemTime(endOf(b)! - 2.5 * DAY)
+    for (let i = 0; i < 3; i++) tick(g.game)
+    expect(said()).toHaveLength(1)
+    expect(said()[0]).toMatchObject([expect.anything(), {baner: b.id, text: {p: {dni: 3, n: 1}}}])
+    g.game.leave(k.p.id)
+    vi.setSystemTime(endOf(b)! + DAY)
+    tick(g.game)
+    expect(said()).toHaveLength(1)
+    expect(b.ended).toBeDefined()
+    g.join(k.p.key)
+    for (let i = 0; i < 3; i++) tick(g.game)
+    expect(said()).toHaveLength(2)
   })
 })
 

@@ -1,5 +1,6 @@
 import {BufferAttribute, BufferGeometry, Mesh, MeshStandardMaterial, type Object3D} from 'three'
 import {BIOME_IDS} from '../../shared/biomy.ts'
+import {footAt} from '../../shared/drogi.ts'
 import {CHUNK, clamp, dirsOf, DX, DY, smooth} from '../../shared/geo.ts'
 import {hash, noise2} from '../../shared/random.ts'
 import {type Blend, isRock, isWater, Terrain} from '../../shared/worldgen.ts'
@@ -57,6 +58,8 @@ function toLine(px: number, pz: number, mask: (x: number, y: number) => number):
 
 const rails = (x: number, y: number): number => world.rail(x, y) || world.tram(x, y)
 const roads = (x: number, y: number): number => world.road(x, y)
+/** Przy chodniku nikt nie rozjeżdża trawnika */
+const lanes = (x: number, y: number): number => (footAt(world, x, y) ? 0 : world.road(x, y))
 const built = (x: number, y: number): number => (rails(x, y) ? 1 : 0) | (roads(x, y) ? 2 : 0) | (world.occupied(x, y) ? 4 : 0)
 
 /** Rodzaj gruntu na polu: pod miastem, na miedzy, w sadzie i na łące rośnie trawa, choć mapa mówi „pole” */
@@ -347,7 +350,7 @@ function paint(x: number, z: number, high: number, flat: number, tile: Terrain, 
       if (worn > 0.5) code = worndown
     }
   }
-  const road = toLine(x, z, roads)
+  const road = toLine(x, z, lanes)
   if (road < 1) {
     const worn = 1 - smooth(0.4, 0.74, road + small * 0.3)
     if (worn > 0.15) {

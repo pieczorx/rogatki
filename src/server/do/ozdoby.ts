@@ -4,6 +4,7 @@ import {chunkAt, distance, inWorld, type Point, tileKey} from '../../shared/geo.
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {clash, cleanText, onLane, placeError, PLOT_TRINKETS, SCENE_REACH, SNAP, trinketLimit, wallOn} from '../../shared/ozdoby.ts'
 import type {OzdobaInfo} from '../../shared/protocol.ts'
+import {vulgar} from '../../shared/slownictwo.ts'
 import {cleanColor, isEfekt, isScena, SCENY} from '../../shared/swiatlo.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {plotAt} from '../../shared/ziemia.ts'
@@ -52,15 +53,21 @@ interface Zmiana {
   off?: unknown
 }
 
+/** Jedyna droga na tabliczkę, neon i każdą inną rzecz z napisem; undefined, gdy nikt nic nie pisze */
+function said(z: Zmiana, type: OzdobaType): string | undefined {
+  if (!type.text || z.text === undefined) return undefined
+  const words = cleanText(z.text, type)
+  return vulgar(words) ? refuse('Tego na tablicy nie napiszemy. Dzieci czytają.') : words
+}
+
 /** Bierze tylko to, na co rodzaj rzeczy pozwala; reszta wiadomości przepada */
 function dress(o: Ozdoba, type: OzdobaType, z: Zmiana): void {
+  // Odmowa musi paść, zanim cokolwiek się zmieni
+  const words = said(z, type)
   const color = type.tint && z.color !== undefined ? cleanColor(z.color) : null
   if (color) o.color = color
-  if (type.text && z.text !== undefined) {
-    const said = cleanText(z.text, type)
-    if (said) o.text = said
-    else delete o.text
-  }
+  if (words) o.text = words
+  else if (words === '') delete o.text
   if (!type.light) return
   if (isEfekt(z.effect)) {
     if (z.effect === (type.light.effect ?? 'brak')) delete o.effect
@@ -70,14 +77,21 @@ function dress(o: Ozdoba, type: OzdobaType, z: Zmiana): void {
   else if (z.off === false) delete o.off
 }
 
-export function placeOzdoba(g: Game, p: Player, a: Zmiana & {type: string; x: number; y: number; turn: number}): Ozdoba {
+type Nowa = Zmiana & {type: string; x: number; y: number; turn: number}
+
+export function placeOzdoba(g: Game, p: Player, a: Nowa): Ozdoba {
+  nearEnough(p, a.x, a.y)
+  return putOzdoba(g, p, a)
+}
+
+/** Stawia z dowolnej odległości: przedłużony baner wraca na miejsce, choć jego właściciel stoi przy kasie */
+export function putOzdoba(g: Game, p: Player, a: Nowa): Ozdoba {
   const w = g.world
   const type = OZDOBY.get(a.type) ?? refuse('Nie ma takiej rzeczy')
   const {x, y, turn} = a
   needLevel(p, type)
   if (!inWorld(Math.floor(x), Math.floor(y))) refuse('Tam kończy się świat')
   if (!(turn >= 0 && turn < 8)) refuse('Źle obrócone')
-  nearEnough(p, x, y)
   const error = placeError(w, p.id, type, x, y)
   if (error) refuse(error)
   for (const o of around(g, x, y, 1.2)) if (clash(type, a, ozdobaType(o.type), o)) refuse('Tu już coś stoi. Kawałek dalej wejdzie.')
@@ -90,9 +104,11 @@ export function placeOzdoba(g: Game, p: Player, a: Zmiana & {type: string; x: nu
   if (here >= PLOT_TRINKETS) refuse('Na tej działce nie zmieści się już nawet krasnal')
   const limit = trinketLimit(p.level)
   if ((w.trinkets.get(p.id)?.size ?? 0) >= limit) refuse(msg('Masz już {n} drobiazgów. Więcej z wyższym poziomem.', {n: limit}))
-  g.charge(p, type.price)
-  const o: Ozdoba = {id: w.newId(), type: type.id, x, y, turn, owner: p.id}
+  // Ubrana przed kasą: za odrzucony napis nikt nie płaci
+  const o: Ozdoba = {id: 0, type: type.id, x, y, turn, owner: p.id}
   dress(o, type, a)
+  g.charge(p, type.price)
+  o.id = w.newId()
   w.addOzdoba(o)
   show(g, [o])
   // Baner jest już zapłacony, więc stawia się go za darmo; bez tego jeden baner uczyłby w kółko
@@ -131,7 +147,13 @@ function mood(g: Game, p: Player, id: number, a: Zmiana & {scene?: unknown}): vo
   const lit = [...around(g, middle.x, middle.y, SCENE_REACH)].filter(o => o.owner === p.id && ozdobaType(o.type).light)
   const scene = isScena(a.scene) ? SCENY[a.scene] : null
   for (const [i, o] of lit.toSorted((a, b) => a.id - b.id).entries())
-    dress(o, ozdobaType(o.type), scene ? {color: scene.colors[i % scene.colors.length], effect: scene.effect, off: false} : a)
+    dress(
+      o,
+      ozdobaType(o.type),
+      scene
+        ? {color: scene.colors[i % scene.colors.length], effect: scene.effect, off: false}
+        : {color: a.color, effect: a.effect, off: a.off}
+    )
   show(g, lit)
 }
 

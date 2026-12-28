@@ -58,7 +58,7 @@ const ACTION_SOUNDS: Partial<Record<Action['t'], SoundName>> = {
   stacja: 'stacja',
   semafor: 'stacja',
   'zburz-semafor': 'zburz',
-  'zaloz-miasto': 'awans',
+  'polacz-miasta': 'awans',
   'zburz-tor': 'zburz',
   'zburz-droge': 'zburz',
   'zburz-most': 'zburz',

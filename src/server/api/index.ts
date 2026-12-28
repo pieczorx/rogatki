@@ -16,6 +16,8 @@ export interface Prosba {
   game: Game
   /** Kto pyta: klient przesyła swój klucz w nagłówku `authorization: Bearer …` */
   player: Player | null
+  /** Skrót tego klucza, także wtedy, gdy nikt jeszcze nim nie grał */
+  key: string | null
 }
 
 /** Zwraca true, gdy adres jest jej i odpowiedź już poszła albo pójdzie */
@@ -60,11 +62,13 @@ export async function body(req: IncomingMessage, limit = 64 * 1024): Promise<Buf
 
 export const keyHash = (key: string): string => createHash('sha256').update(key).digest('hex')
 
-function playerOf(req: IncomingMessage, game: Game): Player | null {
+function keyOf(req: IncomingMessage): string | null {
   const key = /^Bearer (.{16,200})$/.exec(req.headers.authorization ?? '')?.[1]
-  const id = key === undefined ? undefined : game.world.playersByKey.get(keyHash(key))
-  return (id === undefined ? undefined : game.world.players.get(id)) ?? null
+  return key === undefined ? null : keyHash(key)
 }
+
+const playerOf = (key: string | null, game: Game): Player | null =>
+  game.world.players.get(game.world.playersByKey.get(key ?? '') ?? -1) ?? null
 
 /** Konta, kasa i banery. False znaczy, że to adres kogoś innego. */
 export function api(req: IncomingMessage, res: ServerResponse, game: () => Game): boolean {
@@ -77,7 +81,8 @@ export function api(req: IncomingMessage, res: ServerResponse, game: () => Game)
   if (!OURS.test(url.pathname)) return false
   void (async () => {
     try {
-      const ask: Prosba = {req, res, url, game: game(), player: playerOf(req, game())}
+      const key = keyOf(req)
+      const ask: Prosba = {req, res, url, game: game(), player: playerOf(key, game()), key}
       for (const run of TRASY) if (await run(ask)) return
       json(res, 404, {error: 'Nie ma takiego adresu'})
     } catch (error) {

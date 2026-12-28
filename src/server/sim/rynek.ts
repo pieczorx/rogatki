@@ -90,6 +90,19 @@ export function sellAt(g: Game, p: Place, goods: RegionGoods, n: number): number
   return sum
 }
 
+/** Połączone miejscowości mają jeden apetyt: to, co zalegało w obu, zalega dalej */
+export function mergeMarkets(g: Game, from: number, to: number): void {
+  const {sold} = marketOf(g)
+  for (const [key, s] of sold) {
+    if (!key.startsWith(`m${from}|`)) continue
+    sold.delete(key)
+    const goods = key.slice(key.indexOf('|') + 1) as RegionGoods
+    const now = (one: {n: number; at: number}): number => one.n * 0.5 ** ((g.time - one.at) / HUNGER_MS)
+    const other = sold.get(`m${to}|${goods}`)
+    sold.set(`m${to}|${goods}`, {n: now(s) + (other ? now(other) : 0), at: g.time})
+  }
+}
+
 /** Co minutę: zapomina miejsca, w których popyt już odrósł */
 export function stepMarket(g: Game): void {
   const {sold} = marketOf(g)

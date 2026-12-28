@@ -29,10 +29,14 @@ export const igla = {turned: 0}
 let swiat = Number.NaN
 const klucz = (): string => `rogatki-trop-${swiat}`
 
-/** Woła klatka gry: świat potrafi się zmienić po ponownym połączeniu */
+/** Czyj dom pokazuje igła: po zalogowaniu ta sama karta prowadzi kogo innego */
+let kto = 0
+
+/** Woła klatka gry: świat i postać potrafią się zmienić po ponownym połączeniu */
 export function wczytajTrop(): void {
-  if (swiat === world.gen.seed) return
+  if (!ui.me || (swiat === world.gen.seed && kto === ui.me.id)) return
   swiat = world.gen.seed
+  kto = ui.me.id
   trop.znacznik = trop.cel = trop.dom = null
   try {
     const stare = JSON.parse(localStorage.getItem(klucz()) ?? '{}') as {znacznik?: Point; cel?: Miejsce}

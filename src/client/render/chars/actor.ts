@@ -6,8 +6,8 @@ import type {Cast} from './cast.ts'
 import {type Figure, figureOf} from './figure.ts'
 import {
   activity,
+  BARS,
   carry,
-  CRANK,
   FLASH_EVERY,
   gesture,
   hitBy,
@@ -29,7 +29,7 @@ import {
   wait,
   walk
 } from './moves.ts'
-import {gearOf, gearTurns, SKATE} from './jednoslady.ts'
+import {CRANK, gearOf, gearTurns, SKATE} from './jednoslady.ts'
 import {CHANNELS, type Place, pointOn, Pose, rig} from './pose.ts'
 import {bobber, camera, coffee, fish, paper, phone, put, rod, umbrellas} from './things.ts'
 import {aboard, type Zaloga} from './zaloga.ts'
@@ -107,9 +107,9 @@ export interface Doing {
 }
 
 const scratch = new Pose()
-/** Końcówki, które mają własną bezwładność; nie wolno ich mieszać dwa razy */
 /** Uchwyty kierownicy w widoku z oczu, licząc od stóp */
 const BAR = {up: 0.21, ahead: 0.42} as const
+/** Końcówki, które mają własną bezwładność; nie wolno ich mieszać dwa razy */
 const LOOSE = [B.TAIL1, B.TAIL2, B.TAIL3, B.EAR_L, B.EAR_R, B.CAPE1, B.CAPE2, B.SPIN, B.SPIN2]
 
 /** Jedna postać: pamięta, co robiła przed chwilą, więc przechodzi z ruchu w ruch bez szarpnięć */
@@ -508,7 +508,7 @@ export class Actor {
     const {figure, place} = this
     const {x, y, z} = place
     const at = cast.put(figure.paws())
-    if (d.gear && SEATS[d.gear].grip !== undefined) this.#steering(cast, at, d.gear, d.speed)
+    if (d.gear && BARS[d.gear]) this.#steering(cast, at, d.gear, d.speed)
     else {
       // Prawdziwe łapy wiszą poza kadrem, więc unosimy je bliżej oczu
       place.y += 0.1 * this.#size
@@ -553,13 +553,7 @@ export class Actor {
     place.z += c * ahead
     rig(cast.data, at, pivot, scratch, place)
     const model = gearOf(gear)
-    put(
-      cast,
-      model,
-      // Ludzka dłoń trafia w uchwyt z rachunku, więc nie ma czego podciągać
-      {...place, y: place.y + (figure.species === 'czlowiek' ? 0.008 : (SEATS[gear].meet ?? 0)) * size},
-      gearTurns(gear, this.#wheels / model.radius, this.#age, this.#steer, min(1, speed / 5))
-    )
+    put(cast, model, place, gearTurns(gear, this.#wheels / model.radius, this.#age, this.#steer, min(1, speed / 5)))
   }
   /** Kiedy śnieżka opuszcza łapę, w sekundach od początku zamachu */
   static readonly RELEASE = THROW_AT * 0.85

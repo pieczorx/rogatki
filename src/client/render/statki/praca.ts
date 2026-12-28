@@ -179,7 +179,7 @@ export const ROBOCZE: Record<string, ProjektStatku> = {
       relingBurt(a, 0.76, 0.985, 0.11, '#e6e2d6', {n: 3, step: 0.18, dziob: true})
       odbijacze(a, [0.16, 0.34, 0.52])
       kotwica(a, 0.9, 0.11)
-      a.napis('UST-12', 0.66, 0.15, 0.08, BIEL)
+      a.napis('ŁUS-12', 0.66, 0.15, 0.08, BIEL)
       pozycyjne(a, 0.45, top - 0.09, 0.225, 0.02)
       bandera(a, 0.3, top + 0.6, 0, 0.18)
       a.miejsce(0.4, 0.18, 0).miejsce(-0.5, 0.175, 0.24).miejsce(-0.1, 0.175, -0.05, {angle: 2.4}).miejsce(a.x(0.92), 0.39, 0)
@@ -467,7 +467,7 @@ export const ROBOCZE: Record<string, ProjektStatku> = {
     rys(a) {
       const {s} = a
       a.kadlub()
-      a.napis('SAR', 0.62, 0.15, 0.13, BIEL)
+      a.napis('ZARAZ', 0.6, 0.15, 0.12, BIEL)
       a.pas(0.14, 0.34, 0.05, [0.2, 0.205], BIEL, {n: 4, gap: 0.5})
       // Kabina jak łódź podwodna z oknami: przewróci się i wstanie
       const y1 = nadbudowka(a, {
@@ -1191,16 +1191,16 @@ export const ROBOCZE: Record<string, ProjektStatku> = {
       radar(a, 2.2, top + 0.14, 0, 0.36)
       s.box(2.2, top, 0, 0.07, 0.14, 0.07, BIEL)
       a.bliski(q => {
-        // Rufa jest wielkim paczkomatem: ekran, daszek i skrytki
+        // Rufa jest wielką szafą na paczki: ekran, daszek i skrytki
         const x = a.x(0) + 0.6 - 0.018
-        q.box(-5.395 - 0.02, 0.74, 0, 0.04, 0.84, 1.5, '#f0bf2a')
+        q.box(-5.395 - 0.02, 0.74, 0, 0.04, 0.84, 1.5, '#7a4b9a')
         for (let r = 0; r < 6; r++)
           for (let c = 0; c < 9; c++) {
             if (c > 3 && c < 5) continue
-            q.box(-5.44, 0.77 + r * 0.13, -0.66 + c * 0.165, 0.012, 0.11, 0.145, (r + c) % 5 ? '#4d5566' : '#6a7484')
+            q.box(-5.44, 0.77 + r * 0.13, -0.66 + c * 0.165, 0.012, 0.11, 0.145, (r + c) % 5 ? BIEL : '#cdb8e0')
           }
         q.as({neon: 0.8}, g => g.box(-5.445, 1.2, 0, 0.012, 0.16, 0.13, '#9fe8ff'))
-        q.box(-5.5, 1.58, 0, 0.2, 0.03, 1.56, CZERN)
+        q.box(-5.5, 1.58, 0, 0.2, 0.03, 1.56, '#5d3678')
         q.box(-5.6, 0.71, 0.3, 0.13, 0.1, 0.11, '#c98f54').box(x - 0.2, 0.71, -0.36, 0.1, 0.08, 0.1, '#d9a468')
         for (const m of [1, -1] as const) {
           szalupa(q, 2.16, 1.2, 0.8 * m, 0.42, POMARANCZ, POMARANCZ)

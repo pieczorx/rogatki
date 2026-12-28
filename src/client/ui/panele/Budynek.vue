@@ -5,9 +5,9 @@ import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {fullIncome, tradeOf} from '../../../shared/czynsz.ts'
 import {locale, say, tr} from '../../../shared/i18n/tlumacz.ts'
 import type {BuildingDetails} from '../../../shared/protocol.ts'
-import {budynekPogoda, dziedzinyOf, nadWoda, powody, zjawisko} from '../../../shared/skutki.ts'
+import {budynekPogoda, nadWoda, powody, wagiOf, zjawisko} from '../../../shared/skutki.ts'
+import {effectText, isOpen} from '../../../shared/skutki-budynkow.ts'
 import {isWater} from '../../../shared/worldgen.ts'
-import {effectText} from '../../../shared/skutki-budynkow.ts'
 import {plotAt} from '../../../shared/ziemia.ts'
 import {lackOf} from '../../plany/budynki.ts'
 import {ownerColor} from '../../render/town.ts'
@@ -69,7 +69,7 @@ const pogoda = computed(() => {
   const land = world.biome(o.x, o.y)
   return {
     mnoznik: budynekPogoda(typ.value, land, serverNow(), brzeg.value),
-    wiersze: powody(dziedzinyOf(typ.value, brzeg.value), land, serverNow())
+    wiersze: powody(wagiOf(typ.value, brzeg.value), land, serverNow())
       .slice(0, 3)
       .map(({id, ile}) => ({id, ...zjawisko(id), procent: Math.round((ile - 1) * 100)}))
   }
@@ -99,6 +99,7 @@ const rada = computed(() => {
 })
 
 const skutek = computed(() => typ.value?.effect && say(effectText(typ.value.effect)))
+const zamkniete = computed(() => !!skutek.value && !!b.value && !isOpen(b.value))
 
 const marza = ref<number | null>(null)
 const pokazana = computed(() => marza.value ?? d.value?.margin ?? 0)
@@ -177,8 +178,9 @@ const powodPrzebudowy = (to: string): string | undefined => {
           <Ikona :znak="z.ikona" /> {{ tr(z.nazwa) }} <b class="liczba">{{ z.procent > 0 ? '+' : '−' }}{{ Math.abs(z.procent) }}%</b>
         </li>
       </ul>
-      <p v-if="skutek" class="skutek">{{ skutek }}</p>
-      <p v-if="rada" class="rada plakat">{{ rada }}</p>
+      <p v-if="skutek" class="skutek" :class="{zamkniete}">{{ skutek }}</p>
+      <p v-if="zamkniete" class="rada plakat">{{ tr('Zamknięte, bo nikt tu nie pracuje. Dowieź ludzi albo postaw im domy.') }}</p>
+      <p v-else-if="rada" class="rada plakat">{{ rada }}</p>
       <p class="zart">{{ tr(typ.joke) }}</p>
     </section>
 
@@ -313,6 +315,16 @@ small {
   opacity: 0.6;
 }
 
+.skutek {
+  margin-top: 10px;
+  color: var(--granat);
+  font-weight: 600;
+}
+
+.skutek.zamkniete {
+  color: var(--szary);
+}
+
 .pogoda {
   --ikona: 20px;
   display: flex;
@@ -336,12 +348,6 @@ small {
 .pogoda .zle {
   background: #fbdcd4;
   color: #7c1f12;
-}
-
-.skutek {
-  margin-top: 10px;
-  color: var(--granat);
-  font-weight: 600;
 }
 
 .cicho {

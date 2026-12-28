@@ -1,4 +1,5 @@
-import {hornRange, SHOUT_RANGE} from '../../shared/balance.ts'
+import {hornRange} from '../../shared/balance.ts'
+import {shoutRange} from '../../shared/dzialanie.ts'
 import {chunkAt, clamp, distance, type Point, tileKey} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {headTile} from '../../shared/motion.ts'
@@ -105,8 +106,9 @@ export function honk(g: Game, t: Train, who: Player | null): void {
 /** Krzyk z pobocza działa mocniej niż trąbienie, bo ktoś wreszcie mówi, co zrobić */
 export function shout(g: Game, p: Player): boolean {
   let heard: Obstacle['kind'] | null = null
+  const reach = shoutRange(p.items)
   for (const o of g.world.obstacles.values()) {
-    if (distance(o.x + 0.5, o.y + 0.5, p.x, p.y) > SHOUT_RANGE) continue
+    if (distance(o.x + 0.5, o.y + 0.5, p.x, p.y) > reach) continue
     heard = o.kind
     frighten(g, o, 2, p)
   }

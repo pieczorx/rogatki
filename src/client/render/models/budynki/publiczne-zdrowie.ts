@@ -471,7 +471,7 @@ export const porodowka = variants(2, (v, random) => {
     for (const y of [0.18, 0.68]) slab(s, f, a, y + 0.31, 0.2, 0.04, 0.05, (i + (y > 0.5 ? 1 : 0)) % 2 ? roz : blekit)
   for (const a of [-0.09, 0.09]) door(s, f, a, a < 0 ? roz : blekit, {wide: 0.16, h: 0.36, step: false, frame: T.biel})
   ganek(s, f, 0, 0.44, 0.54, 0.24, roz)
-  sign(s, f, 'PORODÓWKA', 0, 0.84, 0.1, T.biel, '#c9506f', {neon: 0.7, wide: 0.78, deep: 0.03})
+  sign(s, f, 'PORODÓWKA', 0, 0.84, 0.1, T.biel, '#c9506f', {neon: 0.7, wide: 0.88, deep: 0.03})
   // Gniazdo na kominie; bocian dyżurny
   const [gx, gz] = [-0.55, -0.5]
   s.box(gx, h, gz, 0.18, 0.3, 0.18, '#b5654a')

@@ -12,6 +12,8 @@ export const env = {
   night: {value: 0},
   /** Jak późno w nocy: 0 wieczorem, 1 nad ranem. Gasi okna. */
   late: {value: 0},
+  /** 1 = burza wyłączyła prąd pod kamerą: gaśnie wszystko z materiału `SIEC` i latarnie bez `own` */
+  brak: {value: 0},
   /** Sekundy, zawija się po tysiącu */
   time: {value: 0},
   /** x, z = kierunek wiatru, y = siła 0-1 */

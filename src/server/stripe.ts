@@ -22,16 +22,16 @@ export const napis = (v: unknown): string | null => (typeof v === 'string' && v 
 
 /**
  * Zapytanie do API Stripe. `key` to klucz idempotencji: ten sam numer drugi raz nie zrobi drugiej sesji ani drugiego
- * zwrotu, więc po zerwanym połączeniu wolno po prostu zapytać jeszcze raz.
+ * zwrotu, więc po zerwanym połączeniu wolno po prostu zapytać jeszcze raz. Bez `params` (null) tylko czyta.
  */
-export async function stripe(path: string, params: Params = {}, key: string = randomUUID()): Promise<Record<string, unknown>> {
+export async function stripe(path: string, params: Params | null = {}, key: string = randomUUID()): Promise<Record<string, unknown>> {
   const form = new URLSearchParams()
-  for (const [name, value] of Object.entries(params)) if (value !== undefined) form.set(name, String(value))
+  for (const [name, value] of Object.entries(params ?? {})) if (value !== undefined) form.set(name, String(value))
   const ask = (): Promise<Response> =>
     fetch(`${KLUCZE.stripeApi}/v1/${path}`, {
-      method: 'POST',
+      method: params ? 'POST' : 'GET',
       headers: {authorization: `Bearer ${KLUCZE.stripe}`, 'stripe-version': VERSION, 'idempotency-key': key},
-      body: form,
+      ...(params && {body: form}),
       redirect: 'error',
       signal: AbortSignal.timeout(TIMEOUT_MS)
     })

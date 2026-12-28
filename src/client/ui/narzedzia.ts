@@ -1,4 +1,4 @@
-import {canUse, COW_COST, FOUND_COST, stationCost, type Tool, TOOL_LEVEL} from '../../shared/balance.ts'
+import {canUse, COW_COST, stationCost, type Tool, TOOL_LEVEL} from '../../shared/balance.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {ozdobaType} from '../../shared/catalog/ozdoby.ts'
 import {bridgeType} from '../../shared/catalog/mosty.ts'
@@ -25,11 +25,10 @@ export const NARZEDZIA: readonly Narzedzie[] = [
   {id: 'budynki', nazwa: tr('Budynki'), ikona: 'budynki', klawisz: '3', panel: {kind: 'budynki'}},
   {id: 'dzialka', nazwa: tr('Ziemia'), ikona: 'granica', klawisz: '0', reka: {kind: 'dzialka'}},
   {id: 'droga', nazwa: tr('Droga'), ikona: 'droga', klawisz: '4', panel: {kind: 'drogi'}},
-  {id: 'most', nazwa: tr('Most'), ikona: 'most', panel: {kind: 'mosty'}},
+  {id: 'most', nazwa: tr('Most'), ikona: 'most', klawisz: '5', panel: {kind: 'mosty'}},
   {id: 'ozdoby', nazwa: tr('Drobiazgi'), ikona: 'latarnia', panel: {kind: 'ozdoby'}},
   {id: 'semafor', nazwa: tr('Semafor'), ikona: 'semafor', reka: {kind: 'semafor'}},
   {id: 'mijanka', nazwa: tr('Mijanka', undefined, 'półka'), ikona: 'mijanka', reka: {kind: 'mijanka'}},
-  {id: 'miasto', nazwa: tr('Miasto'), ikona: 'miasto', klawisz: '5', blokada: 'miasto', reka: {kind: 'miasto'}},
   {id: 'tramwaj', nazwa: tr('Tramwaj'), ikona: 'tramwaj', klawisz: '6', blokada: 'tramwaj', reka: {kind: 'tor', layer: 'tram'}},
   {id: 'trakcja', nazwa: tr('Trakcja', undefined, 'półka'), ikona: 'trakcja', klawisz: '8', blokada: 'trakcja', reka: {kind: 'trakcja'}},
   {id: 'burz', nazwa: tr('Burzenie'), ikona: 'burz', klawisz: '9', reka: {kind: 'burz'}},
@@ -86,11 +85,22 @@ export function opisNarzedzia(t: BuildTool): Opis {
         : {nazwa: tr('Tory'), ikona: 'tory', krok: linia(tr('Wskaż początek torów'), tr('Wskaż koniec torów'))}
     case 'stacja':
       return t.layer === 'tram'
-        ? {nazwa: tr('Przystanek tramwajowy'), ikona: 'tramwaj', krok: tr('Wskaż prosty tor blisko domów'), cena: stationCost(1)}
-        : {nazwa: tr('Stacja'), ikona: 'stacja', krok: tr('Wskaż prosty tor blisko domów'), cena: stationCost(1)}
+        ? {nazwa: tr('Przystanek tramwajowy'), ikona: 'tramwaj', krok: tr('Wskaż miejsce blisko domów. Trzy pola toru są w zestawie.'), cena: stationCost(1)}
+        : {
+            nazwa: tr('Przystanek'),
+            ikona: 'stacja',
+            krok: tr('Wskaż miejsce blisko domów. Trzy pola toru są w zestawie.'),
+            cena: stationCost(1)
+          }
     case 'trakcja':
       return {nazwa: tr('Trakcja'), ikona: 'trakcja', krok: linia(tr('Wskaż początek drutu nad torem'), tr('Wskaż koniec drutu nad torem'))}
     case 'droga':
+      if (roadType(t.road).foot)
+        return {
+          nazwa: tr(roadType(t.road).name),
+          ikona: 'droga',
+          krok: linia(tr('Wskaż początek chodnika'), tr('Wskaż koniec chodnika'))
+        }
       return {nazwa: tr(roadType(t.road).name), ikona: 'droga', krok: linia(tr('Wskaż początek drogi'), tr('Wskaż koniec drogi'))}
     case 'most':
       return {
@@ -108,8 +118,6 @@ export function opisNarzedzia(t: BuildTool): Opis {
       return {nazwa: tr('Burzenie'), ikona: 'burz', krok: tr('Wskaż, co ma zniknąć. Połowa ceny wraca.')}
     case 'krowa':
       return {nazwa: tr('Krowa'), ikona: 'krowa', krok: tr('Wskaż tor, na którym stanie'), cena: COW_COST}
-    case 'miasto':
-      return {nazwa: tr('Nowe miasto'), ikona: 'miasto', krok: tr('Wskaż miejsce na rynek, z dala od wsi'), cena: FOUND_COST}
 
     case 'ozdoba': {
       const o = ozdobaType(t.type)

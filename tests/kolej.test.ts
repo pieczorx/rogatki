@@ -10,7 +10,7 @@ import {headTile, poseAt} from '../src/shared/motion.ts'
 import {planLoop, signalKey} from '../src/shared/semafory.ts'
 import {isRock, isWater} from '../src/shared/worldgen.ts'
 import {struck} from '../src/shared/wypadek.ts'
-import {TestGame} from './pomoc.ts'
+import {raise, TestGame} from './pomoc.ts'
 
 const ALL = {tunnels: true}
 
@@ -555,9 +555,8 @@ describe('prędkości i pieniądze', () => {
     const w = yard(90, [3, 86])
     const {g, p} = w
     const [near, far] = w.stations as [Station, Station]
-    near.town = g.world.spawnTown
     far.town = null
-    g.world.towns.get(near.town!)!.population = 400
+    raise(g, p, 'blok', near).people = 120
     // Cuda natury dostarcza generator świata; tu wystarczy jeden, tuż za drugą stacją
     const sight = {x: far.x, y: far.y + 5, visitors: 30}
     Object.assign(g.world.gen, {
@@ -567,7 +566,7 @@ describe('prędkości i pieniądze', () => {
     g.now += 60_000
     g.run(60)
     expect(Object.keys(near.waiting)).toContain(String(-far.id))
-    expect(far.waiting[near.town!]).toBeGreaterThan(0)
+    expect(far.waiting[near.id]).toBeGreaterThan(0)
     const a = buy(w, p, near, DIESEL)
     g.do(p, {t: 'zatrudnij', train: a.id, stops: w.stations.map(s => s.id)})
     g.run(120)

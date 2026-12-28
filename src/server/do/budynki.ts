@@ -1,21 +1,23 @@
-import {MAX_MARGIN, PLOT, REFUND, TOWN_REACH} from '../../shared/balance.ts'
+import {MAX_MARGIN, PLOT, REFUND} from '../../shared/balance.ts'
 import {shoreTrouble, waterNear} from '../../shared/brzeg.ts'
 import {BUILDINGS, type BuildingType, buildingType} from '../../shared/catalog/buildings.ts'
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {appealOf} from '../../shared/czynsz.ts'
-import {chunkAt, distance, inWorld, type Point, tileKey, tileOf} from '../../shared/geo.ts'
+import {chunkAt, distance, inWorld, type Point, tileKey} from '../../shared/geo.ts'
 import {msg, type Said} from '../../shared/i18n/tlumacz.ts'
 import {startMargin} from '../../shared/jazda.ts'
 import {cellsOf, fitsUnder} from '../../shared/obrys.ts'
 import type {BuildingDetails} from '../../shared/protocol.ts'
 import {isBuildable, isRock} from '../../shared/worldgen.ts'
+import {townBy, wideningPlots} from '../../shared/miasta.ts'
 import {plotCorner, plotsUnder, quotePlots} from '../../shared/ziemia.ts'
 import {type Game, refuse} from '../game.ts'
+import {stirStops} from '../sim/okolica.ts'
 import {adoptStations, moveIn} from '../sim/towns.ts'
 import {aroundOf, incomeOf, totalIncome} from '../sim/ziemia.ts'
 import type {Building, Player, Town} from '../types.ts'
 import {sweepOzdoby} from './ozdoby.ts'
-import {electMayor} from './town.ts'
+import {dissolve, electMayor, foundTown, nameForNew} from './town.ts'
 import {type Doer, int, needLevel, needNear, text, tile} from './wejscie.ts'
 import {agreed, landOf, needRoom, reprice, takeLand} from './ziemia.ts'
 
@@ -26,8 +28,8 @@ const ownBuilding = (g: Game, p: Player, id: number): Building => {
   return b.owner === p.id ? b : refuse('To nie twój budynek')
 }
 
-/** Dom i fabryka potrzebują sąsiadów; reszta poradzi sobie na pustkowiu */
-const needsTown = (type: BuildingType): boolean => !!type.housing || type.group === 'fabryka'
+/** Dom i fabryka to już miejscowość, choćby nowa; reszta poradzi sobie na pustkowiu */
+const makesTown = (type: BuildingType): boolean => !!type.housing || type.group === 'fabryka'
 
 /** Czy budynek zmieści się na tych polach. Pod łukiem wolno mieć tor, drogę i wodę, ściana potrzebuje gołej ziemi. */
 function needSpace(g: Game, type: BuildingType, x: number, y: number, turn: number): void {
@@ -78,47 +80,17 @@ const needGoods = (p: Player, type: BuildingType): void => {
 
 // --- Miejscowość ---
 
-/** Miejscowość, której działka leży najbliżej, najwyżej `reach` działek stąd */
-function townBy(g: Game, plots: readonly number[], reach: number): {town: Town; from: number; to: number} | null {
-  let best: {town: Town; from: number; to: number} | null = null
-  let near = Infinity
-  for (const from of plots) {
-    const {x, y} = tileOf(from)
-    for (let dx = -reach; dx <= reach; dx++) {
-      for (let dy = -reach; dy <= reach; dy++) {
-        const far = Math.abs(dx) + Math.abs(dy)
-        if (far >= near) continue
-        const to = tileKey(x + dx, y + dy)
-        const town = g.world.towns.get(g.world.plots.get(to) ?? -1)
-        if (!town) continue
-        near = far
-        best = {town, from, to}
-      }
-    }
-  }
-  return best
-}
-
-/** Poszerza granice o działki budynku i o te po drodze, żeby miejscowość była w jednym kawałku */
-export function widen(g: Game, town: Town, plots: readonly number[], from: number, to: number): void {
-  const w = g.world
-  const path = [...plots]
-  const end = tileOf(to)
-  const at = {...tileOf(from)}
-  while (at.x !== end.x || at.y !== end.y) {
-    if (Math.abs(end.x - at.x) >= Math.abs(end.y - at.y)) at.x += Math.sign(end.x - at.x)
-    else at.y += Math.sign(end.y - at.y)
-    path.push(tileKey(at.x, at.y))
-  }
-  const fresh = [...new Set(path)].filter(plot => !w.plots.has(plot))
+/** Przyłącza działki do miejscowości razem z tym, co już na nich stało */
+export function annex(g: Game, town: Town, fresh: readonly number[]): void {
   if (!fresh.length) return
+  const w = g.world
   for (const plot of fresh) {
     w.addPlot(town, plot)
     const o = plotCorner(plot)
     g.out.chunk(chunkAt(o.x, o.y), 'dzialki', [[plot, town.id]])
     for (const b of w.buildingsOn(plot)) if (b.town === null && !buildingType(b.type).deposit) w.joinTown(b, town)
   }
-  const o = plotCorner(plots[0]!)
+  const o = plotCorner(fresh[0]!)
   adoptStations(g, o.x, o.y, PLOT * 6)
 }
 
@@ -158,7 +130,8 @@ function clearSite(g: Game, b: Building): void {
 
 const tilesOf = (b: Building): Point[] => cellsOf(buildingType(b.type), b.turn).map(c => ({x: b.x + c.x, y: b.y + c.y}))
 
-export function construct(g: Game, p: Player, id: string, x: number, y: number, turn = 0): number {
+/** `name` to nazwa nowej osady; przydaje się tylko domom stawianym z dala od innych */
+export function construct(g: Game, p: Player, id: string, x: number, y: number, turn = 0, name = ''): number {
   const w = g.world
   const type = known(id)
   const price = type.price ?? refuse('Tego nie da się kupić')
@@ -177,8 +150,9 @@ export function construct(g: Game, p: Player, id: string, x: number, y: number, 
           : 'Musi stać nad jeziorem albo morzem'
     )
   const plots = plotsUnder({type: id, x, y, turn})
-  const home = type.deposit ? null : townBy(g, plots, TOWN_REACH)
-  if (!home && needsTown(type)) refuse('Za daleko od ludzi. Postaw bliżej wsi albo załóż osadę.')
+  const townOn = (plot: number): number | undefined => w.plots.get(plot)
+  const joins = type.deposit ? null : townBy(townOn, plots)
+  const founded = !joins && makesTown(type) ? nameForNew(g, name) : null
   needGoods(p, type)
   const land = agreed(g, quotePlots(w, p.id, plots))
   const rails = plots.map(plot => w.parcel(plot)).filter(d => d?.owner === p.id && d.rail)
@@ -189,27 +163,32 @@ export function construct(g: Game, p: Player, id: string, x: number, y: number, 
   // Ziemia spod torów, na której staje dom, to już zwykła działka
   for (const {rail: _, ...d} of rails.filter(d => d !== undefined)) w.setParcel(d)
 
-  if (home) widen(g, home.town, plots, home.from, home.to)
+  const town = joins
+    ? w.towns.get(joins.town)!
+    : founded === null
+      ? null
+      : foundTown(g, p, founded, x + Math.floor(type.size / 2), y + Math.floor(type.size / 2), plots)
+  if (joins) annex(g, town!, wideningPlots(townOn, plots, joins))
   const b: Building = {
     id: w.newId(),
     type: id,
     x,
     y,
     turn,
-    town: home?.town.id ?? null,
+    town: town?.id ?? null,
     owner: p.id,
     stock: {},
-    staff: home && type.jobs ? 0 : 1,
+    staff: town && type.jobs ? 0 : 1,
     ...(type.housing && {people: 0})
   }
   w.addBuilding(b)
   clearSite(g, b)
   sweepOzdoby(g, tilesOf(b))
   g.out.chunk(chunkAt(x, y), 'budynek', g.buildingInfo(b))
-  settled(g, p, plots, home?.town ?? null)
+  settled(g, p, plots, town)
+  stirStops(g, x, y)
   count(g, p, type)
   g.experience(p, 10 + price / 150)
-  if (type.effect?.kind === 'mapa') g.reveal(p, x + type.size / 2, y + type.size / 2, type.effect.reach)
   return b.id
 }
 
@@ -239,6 +218,8 @@ export function demolish(g: Game, p: Player, id: number): undefined {
   g.out.chunk(chunkAt(b.x, b.y), 'bez-budynku', b.id)
   g.earn(p, (type.price ?? 0) * REFUND)
   settled(g, p, plots, town)
+  stirStops(g, b.x, b.y)
+  if (town) dissolve(g, town)
 }
 
 /** Czy po przebudowie ściany staną dokładnie tam, gdzie stały */
@@ -316,7 +297,7 @@ export const doBuildings: Doer = (g, p, a) => {
   switch (a.t) {
     case 'budynek': {
       const at = tile(a.x, a.y)
-      return {ok: true, id: construct(g, p, text(a.type), at.x, at.y, a.turn === undefined ? undefined : int(a.turn))}
+      return {ok: true, id: construct(g, p, text(a.type), at.x, at.y, a.turn === undefined ? undefined : int(a.turn), text(a.name))}
     }
     case 'zburz-budynek':
       demolish(g, p, int(a.id))

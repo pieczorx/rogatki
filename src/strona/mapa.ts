@@ -41,7 +41,7 @@ export function llms(pages: Iterable<Page>): string {
   const versions = LANGUAGES.filter(l => l.id !== lang).map(l => `${l.name}: ${ORIGIN}${language(l.id).path}`)
   return [
     `# ${NAME}\n`,
-    '> A free multiplayer railway sandbox that runs in the browser. Everyone builds in one shared world: tracks, trains, cars, land and towns. No download, no account, nothing to buy. The game is named after the barriers at a Polish level crossing.\n',
+    '> A free multiplayer railway sandbox that runs in the browser. Everyone builds in one shared world: tracks, trains, cars, land and towns. No download, no account needed, nothing to buy. The game is named after the barriers at a Polish level crossing.\n',
     `Every page also exists in other languages. ${versions.join(', ')}\n`,
     group('Play', id => id === 'gra' || id === 'ranking'),
     group('Guides', id => /^wiki(\/|$)/.test(id)),
