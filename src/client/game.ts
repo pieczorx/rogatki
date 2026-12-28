@@ -577,7 +577,7 @@ export class Play {
     if (scared) add('krzyk', 'krzyk', scared.kind === 'krowa' ? 'Przegoń krowę' : 'Krzyknij: wyłam szlaban!', () => this.#honk())
     for (const id of this.#trains.near(x, y, REACH - 0.3).slice(0, 2)) {
       const t = world.trains.get(id)
-      if (!t) continue
+      if (!t || t.status === 'wykolejony') continue
       const mine = t.owner === me.id
       if (mine && !t.driver) add(`wsiadz${id}`, 'wsiadz', `Wsiądź: ${t.name}`, () => void act({t: 'wsiadz', train: id}))
       else if (t.driver)

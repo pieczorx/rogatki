@@ -385,7 +385,7 @@ export class Trains {
         s.far = this.fleet.distance(s.x, s.y + 0.4, s.z)
         if (s.visible) this.#draw(d, s, i, inside)
       }
-      d.name.visible = far < 13 && id !== riding
+      d.name.visible = far < 13 && id !== riding && head.size > 0.5
       if (d.name.visible) {
         setLabel(d.name, d.info.name, 'tablica')
         sizeLabel(d.name, 0.72 * grow)

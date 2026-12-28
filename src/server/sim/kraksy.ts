@@ -174,6 +174,8 @@ function crash(g: Game, t: Train, touch: Touch): void {
     const bill = guilty ? (guilty === one ? sum : 0) : bills[i]!
     const paid = Math.min(bill, Math.max(0, owner.money))
     if (paid) g.earn(owner, -paid)
+    // Kto rozbił dwa własne pociągi, temu wystarczy jeden napis
+    if (guilty && guilty !== one && owners[0] === owners[1]) return
     const cost = paid ? ` Naprawa: ${paid.toLocaleString('pl-PL')} zł.` : ''
     if (guilty === one) g.toast(owner, `Kraksa. Winny pociąg: ${one.name}, ${why}.${cost}`, 'zle')
     else if (guilty)
