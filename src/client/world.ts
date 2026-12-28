@@ -530,12 +530,12 @@ export class ClientWorld implements TileView, LandView {
 
   #keepStation(s: StationInfo): void {
     this.stations.set(s.id, s)
-    this.#occupied.add(tileKey(s.x + DX[s.side], s.y + DY[s.side]))
+    if (!s.waski) this.#occupied.add(tileKey(s.x + DX[s.side], s.y + DY[s.side]))
   }
 
   #loseStation(s: StationInfo): void {
     this.stations.delete(s.id)
-    this.#occupied.delete(tileKey(s.x + DX[s.side], s.y + DY[s.side]))
+    if (!s.waski) this.#occupied.delete(tileKey(s.x + DX[s.side], s.y + DY[s.side]))
   }
 
   putStation(s: StationInfo): void {

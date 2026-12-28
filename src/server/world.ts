@@ -601,7 +601,7 @@ export class World implements TileView, LandView {
     this.stations.set(s.id, s)
     this.stationGrid.add(s.x, s.y, s.id)
     this.stationAt.set(tileKey(s.x, s.y), s.id)
-    this.occupied.set(tileKey(s.x + DX[s.side], s.y + DY[s.side]), -s.id)
+    if (!s.waski) this.occupied.set(tileKey(s.x + DX[s.side], s.y + DY[s.side]), -s.id)
   }
 
   addStation(s: Station): void {
@@ -615,7 +615,7 @@ export class World implements TileView, LandView {
     this.stir(s.x, s.y)
     this.stationGrid.remove(s.x, s.y, s.id)
     this.stationAt.delete(tileKey(s.x, s.y))
-    this.occupied.delete(tileKey(s.x + DX[s.side], s.y + DY[s.side]))
+    if (!s.waski) this.occupied.delete(tileKey(s.x + DX[s.side], s.y + DY[s.side]))
     this.#forget('stacja', s.id)
   }
 

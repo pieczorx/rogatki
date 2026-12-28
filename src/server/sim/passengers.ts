@@ -21,6 +21,7 @@ import {bonus, eventNow} from './events.ts'
 import {exchangeCargo} from './industry.ts'
 import {welcomeArrivals} from './towns.ts'
 import {specOf, tilesUnder} from './trains.ts'
+import {kursyMiejskie} from './tramwaje.ts'
 import {sightseers, wanderlust, wonders} from './turysci.ts'
 
 /** Stacja, przy której stoi pociąg: ta, od której dzieli go najmniej pól */
@@ -64,6 +65,8 @@ export function spawnPassengers(g: Game, dt: number): void {
   const network = new Map<Station, string>()
   /** Stacje przy cudach w każdej sieci */
   const sights = new Map<string, Station[]>()
+  /** Przystanki tramwajowe jednej miejscowości w jednej sieci */
+  const city = new Map<string, Station[]>()
   for (const s of w.stations.values()) {
     const wonder = wonders(g, s) > 0
     if (!wonder && (s.town === null || !w.towns.has(s.town))) continue
@@ -75,6 +78,11 @@ export function spawnPassengers(g: Game, dt: number): void {
       else sights.set(key, [s])
     }
     if (s.town === null || !w.towns.has(s.town)) continue
+    if (s.layer === 'tram') {
+      const here = city.get(`${key} ${s.town}`)
+      if (here) here.push(s)
+      else city.set(`${key} ${s.town}`, [s])
+    }
     const towns = reachable.get(key)
     if (towns) towns.add(s.town)
     else reachable.set(key, new Set([s.town]))
@@ -111,6 +119,11 @@ export function spawnPassengers(g: Game, dt: number): void {
         targets.push(sightseers(to))
         weights.push(wonders(g, to) * 2.5 * wanderlust(distance(s.x, s.y, to.x, to.y)))
       }
+    }
+    for (const {to, weight} of kursyMiejskie(city.get(`${key} ${s.town}`) ?? [], s)) {
+      if (targets.includes(sightseers(to))) continue
+      targets.push(sightseers(to))
+      weights.push(weight)
     }
     if (!targets.length) continue
     const total = weights.reduce((a, b) => a + b, 0)
@@ -192,7 +205,8 @@ export function exchange(g: Game, t: Train, dt: number): void {
     const n = Math.min(group.count, doors)
     const from = g.world.stations.get(group.from)
     const far = from ? distance(from.x, from.y, s.x, s.y) : 10
-    const holiday = !lost && (tourist || (from !== undefined && wonders(g, from) > 0))
+    // Kto jedzie z przystanku na przystanek pod domem, ten nie jest turystą
+    const holiday = !lost && ((tourist && wonders(g, s) > 0) || (from !== undefined && wonders(g, from) > 0))
     stop.earned += lost ? 0 : payOut(g, t, s, fare(far, spec.comfort) * n * (holiday ? TOURIST_FARE : 1))
     group.count -= n
     doors -= n

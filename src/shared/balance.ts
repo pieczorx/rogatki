@@ -24,7 +24,7 @@ export function levelFor(xp: number): number {
 export type Tool = 'tunel' | 'trakcja' | 'tramwaj' | 'maszynista' | 'miasto' | 'przejazd' | 'droga'
 
 /** Od którego poziomu wolno używać narzędzia. Czego tu nie ma, działa od początku. */
-export const TOOL_LEVEL: Record<Tool, number> = {przejazd: 2, maszynista: 3, miasto: 3, droga: 1, tunel: 4, tramwaj: 5, trakcja: 5}
+export const TOOL_LEVEL: Record<Tool, number> = {przejazd: 2, maszynista: 3, miasto: 3, droga: 1, tunel: 4, tramwaj: 2, trakcja: 5}
 
 export const canUse = (tool: Tool, level: number): boolean => level >= TOOL_LEVEL[tool]
 export const trackLimits = (level: number): TrackLimits => ({tunnels: canUse('tunel', level)})

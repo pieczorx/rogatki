@@ -12,6 +12,8 @@ import {cleanName} from '../../shared/characters.ts'
 import {bit, chunkAt, DIRS, dirsOf, dirTo, DX, DY, hasDir, opposite, type Point, tileKey, turn} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {checkTrack, isCrossing, type Layer, straightAxis, tileCost, TRACK_ERRORS, WIRE_COST} from '../../shared/rail.ts'
+import {drugiTor} from '../../shared/pierwszenstwo.ts'
+import {miejsceNaPrzystanek, PODKLADY} from '../../shared/tramwaj.ts'
 import {isBuildable} from '../../shared/worldgen.ts'
 import {needNear, needReach, needTool} from './wejscie.ts'
 import {type Game, refuse} from '../game.ts'
@@ -25,7 +27,7 @@ import {needLand, takeLand} from './ziemia.ts'
 
 const MAX_STATIONS = 80
 
-export function layTrack(g: Game, p: Player, layer: Layer, path: Point[]): undefined {
+export function layTrack(g: Game, p: Player, layer: Layer, path: Point[], bed = 0): undefined {
   const w = g.world
   if (layer === 'tram') needTool(p, 'tramwaj')
   for (const end of [path[0]!, path.at(-1)!]) needNear(p, end.x, end.y)
@@ -53,6 +55,7 @@ export function layTrack(g: Game, p: Player, layer: Layer, path: Point[]): undef
   }
   for (const tile of fresh) {
     if (!w.trackOwner(tile.x, tile.y)) w.setTrackOwner(tile.x, tile.y, p.id)
+    if (layer === 'tram' && PODKLADY[bed] && !w.road(tile.x, tile.y)) w.setTile('surface', tile.x, tile.y, bed)
     // Tramwaj bez drutu to autobus zastępczy
     if (layer === 'rail' && w.road(tile.x, tile.y)) openCrossing(g, p, tile)
   }
@@ -113,6 +116,7 @@ export function removeTrack(g: Game, p: Player, layer: Layer, tiles: Point[]): u
     }
     w.setTile(layer, tile.x, tile.y, 0)
     if (layer === 'rail') w.setTile('wire', tile.x, tile.y, 0)
+    else if (!w.road(tile.x, tile.y)) w.setTile('surface', tile.x, tile.y, 0)
     changed.push(tile)
   }
   // Pole, od którego odcięto wszystkich sąsiadów, nie jest już torem
@@ -162,22 +166,27 @@ function stationName(g: Game, x: number, y: number): string {
 export function buildStation(g: Game, p: Player, layer: Layer, x: number, y: number): number {
   const w = g.world
   needNear(p, x, y)
-  const axis = straightAxis(w.mask(layer, x, y))
+  const found = layer === 'tram' ? miejsceNaPrzystanek(w, x, y) : null
+  const spot = typeof found === 'string' ? refuse(found) : found
+  const axis = spot?.axis ?? straightAxis(w.mask(layer, x, y))
   if (axis === null) refuse(w.mask(layer, x, y) ? TRACK_ERRORS['zla-stacja'] : 'Stację stawia się przy torze')
   if (w.road(x, y) && layer === 'rail') refuse('Na przejeździe stacja się nie zmieści')
+  const other = spot && drugiTor(w, x, y, spot.axis)
+  if (other && w.stationAt.has(tileKey(x + DX[turn(spot.axis, 2 * other)], y + DY[turn(spot.axis, 2 * other)])))
+    refuse('Ten przystanek obsługuje już oba tory')
   for (const id of w.stationGrid.near(x, y, STATION_SPACING)) {
     const s = w.stations.get(id)!
     if (s.layer === layer && Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) < STATION_SPACING) refuse('Za blisko innej stacji')
   }
   if ([...w.stations.values()].filter(s => s.owner === p.id).length >= MAX_STATIONS)
     refuse(msg('Jedna osoba może mieć {n} {n|stację|stacje|stacji}', {n: MAX_STATIONS}))
-  const side = ([turn(axis!, 2), turn(axis!, -2)] as const).find(d => {
+  const side = spot?.side ?? ([turn(axis!, 2), turn(axis!, -2)] as const).find(d => {
     const at = {x: x + DX[d], y: y + DY[d]}
     const kind = w.kind(at.x, at.y)
     return isBuildable(kind) && !w.blocked(at.x, at.y) && !w.rail(at.x, at.y) && !w.tram(at.x, at.y) && !w.road(at.x, at.y)
   })
   if (side === undefined) refuse('Obok toru nie ma miejsca na peron')
-  const land = needLand(g, p, [{x: x + DX[side!], y: y + DY[side!]}])
+  const land = needLand(g, p, [spot?.waski ? {x, y} : {x: x + DX[side!], y: y + DY[side!]}])
   g.charge(p, stationCost(1) + land.cost)
   takeLand(g, p, land)
   const s: Station = {
@@ -188,6 +197,7 @@ export function buildStation(g: Game, p: Player, layer: Layer, x: number, y: num
     y,
     axis: axis!,
     side: side!,
+    ...(spot?.waski && {waski: true}),
     level: 1,
     owner: p.id,
     town: w.townNear(x, y)?.id ?? null,

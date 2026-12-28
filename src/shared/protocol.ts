@@ -108,6 +108,8 @@ export interface StationInfo {
   /** Kierunek toru i strona, po której jest peron */
   axis: Dir
   side: Dir
+  /** Przystanek w polu toru: na chodniku, wysepce albo podniesionej jezdni, bez osobnego pola na peron */
+  waski?: true
   level: number
   owner: number
   town: number | null
@@ -345,7 +347,7 @@ export interface BuildingDetails {
 }
 
 /** Za co ściga policja */
-export type Crime = 'predkosc' | 'kradziez' | 'potracenie' | 'ucieczka'
+export type Crime = 'predkosc' | 'kradziez' | 'potracenie' | 'ucieczka' | 'wymuszenie'
 export interface Wanted {
   crime: Crime
   since: number
@@ -460,7 +462,8 @@ export interface TrainSummary {
 // --- Czynności ---
 
 export type Action =
-  | {t: 'tor'; layer: Layer; path: [number, number][]}
+  /** `bed`: podkład wydzielonego torowiska tramwajowego, numer z tramwaj.ts */
+  | {t: 'tor'; layer: Layer; path: [number, number][]; bed?: number}
   | {t: 'zburz-tor'; layer: Layer; tiles: [number, number][]}
   | {t: 'trakcja'; tiles: [number, number][]}
   | {t: 'droga'; path: [number, number][]; kind?: number}

@@ -62,6 +62,7 @@ import {stepStatki} from './sim/statki.ts'
 import {Occupancy} from './sim/zajetosc.ts'
 import {stepTowns} from './sim/towns.ts'
 import {specOf, stepTrain} from './sim/trains.ts'
+import {stepTramwaje} from './sim/tramwaje.ts'
 import {stepAccidents} from './sim/wypadki.ts'
 import {comeBack, greet, stepLand, stepRent, totalIncome} from './sim/ziemia.ts'
 import {
@@ -619,6 +620,7 @@ export class Game {
     stepStatki(this, dt)
     if (this.tick % 5 === 0) stepPicks(this)
     stepAccidents(this)
+    stepTramwaje(this)
     if (this.tick % 3 === 0) for (const t of this.world.trains.values()) exchange(this, t, dt * 3)
     if (this.tick % 5 === 0) this.#explorers()
     if (this.casts.size) stepFishing(this)

@@ -1,0 +1,388 @@
+import {describe, expect, it} from 'vitest'
+import {peronyAt, wezwaniaOf} from '../src/server/sim/tramwaje.ts'
+import {trackLimits} from '../src/shared/balance.ts'
+import {type Dir, DX, DY, type Point, tileKey} from '../src/shared/geo.ts'
+import {headTile} from '../src/shared/motion.ts'
+import {
+  CYKL,
+  gotowe,
+  kreska,
+  planSwiatel,
+  podPrad,
+  przepuszczaPieszego,
+  stajePrzyPrzystanku,
+  swiatlo,
+  tempoAt,
+  type Uczestnik,
+  ukladAt,
+  ustepuje,
+  type Wezwanie,
+  Wezwania
+} from '../src/shared/pierwszenstwo.ts'
+import {checkTrack} from '../src/shared/rail.ts'
+import {planujPetle, planujTramwaj} from '../src/shared/tramwaj.ts'
+import type {Auto, Player, Station, Train} from '../src/server/types.ts'
+import {isBuildable} from '../src/shared/worldgen.ts'
+import {TestGame} from './pomoc.ts'
+
+const auto = (z: Dir, na: Dir = z, more: Partial<Uczestnik> = {}): Uczestnik => ({kto: 'auto', z, do: na, ...more})
+const tram = (z: Dir, na: Dir = z, more: Partial<Uczestnik> = {}): Uczestnik => ({kto: 'tramwaj', z, do: na, ...more})
+
+/** Ta sama para z obu stron: dokładnie jeden ustępuje */
+function first(a: Uczestnik, b: Uczestnik): Uczestnik | null {
+  const [x, y] = [ustepuje(a, b), ustepuje(b, a)]
+  expect(x && y).toBe(false)
+  return x ? b : y ? a : null
+}
+
+describe('pierwszeństwo', () => {
+  it('na skrzyżowaniu równorzędnym tramwaj jedzie pierwszy, z której strony by nie nadjechał', () => {
+    for (const side of [2, 6] as const) expect(first(auto(0), tram(side))).toMatchObject({kto: 'tramwaj'})
+    // Auto z prawej wygrałoby z autem, ale nie z tramwajem
+    expect(first(auto(0), auto(6))).toMatchObject({z: 6})
+  })
+
+  it('auto skręcające przez torowisko czeka na tramwaj z tyłu i z przeciwka', () => {
+    expect(first(auto(0, 6), tram(0))).toMatchObject({kto: 'tramwaj'})
+    expect(first(auto(0, 2), tram(0))).toMatchObject({kto: 'tramwaj'})
+    expect(first(auto(0, 6), tram(4))).toMatchObject({kto: 'tramwaj'})
+    expect(first(auto(0), tram(0))).toBeNull()
+  })
+
+  it('znaki i światła są ważniejsze od szyn', () => {
+    expect(first(auto(0, 0, {znak: 'pierwszenstwo'}), tram(2, 2, {znak: 'ustap'}))).toMatchObject({kto: 'auto'})
+    expect(first(auto(0, 0, {znak: 'pierwszenstwo'}), tram(0, 2, {znak: 'pierwszenstwo'}))).toMatchObject({kto: 'tramwaj'})
+    expect(first(auto(0, 0, {swiatlo: 'zielone'}), tram(2, 2, {swiatlo: 'czerwone'}))).toMatchObject({kto: 'auto'})
+    // Przy zielonym dla obu skręcający tramwaj przepuszcza jadących prosto, a jadący prosto jest pierwszy
+    expect(first(auto(4, 4, {swiatlo: 'zielone'}), tram(0, 2, {swiatlo: 'zielone'}))).toMatchObject({kto: 'auto'})
+    expect(first(auto(4, 2, {swiatlo: 'zielone'}), tram(0, 0, {swiatlo: 'zielone'}))).toMatchObject({kto: 'tramwaj'})
+  })
+
+  it('na rondo tramwaj wjeżdża po ustąpieniu, a zjeżdża z pierwszeństwem', () => {
+    expect(first(tram(0, 0, {znak: 'ustap'}), auto(6, 6, {naRondzie: true}))).toMatchObject({kto: 'auto'})
+    expect(first(tram(0, 0, {naRondzie: true}), auto(6, 6, {naRondzie: true}))).toMatchObject({kto: 'tramwaj'})
+    expect(first(tram(0), auto(6, 6, {naRondzie: true}))).toMatchObject({kto: 'tramwaj'})
+  })
+
+  it('z pętli włącza się do ruchu', () => {
+    expect(first(tram(0, 2, {zPetli: true}), auto(2))).toMatchObject({kto: 'auto'})
+  })
+
+  it('pieszego, który dopiero wchodzi na pasy, przepuszcza auto, ale nie tramwaj', () => {
+    expect(przepuszczaPieszego('auto', 'wchodzi')).toBe(true)
+    expect(przepuszczaPieszego('tramwaj', 'wchodzi')).toBe(false)
+    expect(przepuszczaPieszego('tramwaj', 'na-pasach')).toBe(true)
+  })
+
+  it('przy przystanku bez wysepki auto czeka, aż wszyscy zejdą z jezdni', () => {
+    expect(stajePrzyPrzystanku({wyspa: true, tramwaj: 'stoi', ludzie: true})).toBe('jedzie')
+    expect(stajePrzyPrzystanku({wyspa: false, tramwaj: 'dojezdza', ludzie: false})).toBe('stoi')
+    expect(stajePrzyPrzystanku({wyspa: false, tramwaj: 'stoi', ludzie: true})).toBe('stoi')
+    expect(stajePrzyPrzystanku({wyspa: false, tramwaj: 'stoi', ludzie: false})).toBe('powoli')
+    expect(stajePrzyPrzystanku({wyspa: false, tramwaj: 'jedzie', ludzie: false})).toBe('jedzie')
+  })
+})
+
+describe('światła', () => {
+  const [x, y] = [10, 20]
+  /** Chwila, w której jadący w stronę 0 mają takie światło */
+  const moment = (color: string): number => {
+    for (let t = 1e12; t < 1e12 + CYKL; t += 50) if (planSwiatel(x, y, 0, t) === color && planSwiatel(x, y, 0, t - 50) !== color) return t
+    throw new Error(color)
+  }
+  const call = (od: number, more: Partial<Wezwanie> = {}): Wezwanie => ({kto: 1, d: 0, skret: false, od, do: null, ostatnio: od, ...more})
+
+  it('nigdy nie świecą na zielono w obie strony naraz, także gdy wtrąci się tramwaj', () => {
+    for (let od = 1e12; od < 1e12 + CYKL; od += 700)
+      for (const skret of [false, true])
+        for (let t = od; t < od + 30_000; t += 100) {
+          const w = call(od, {skret, do: od + 6000})
+          const [a, b] = [swiatlo(x, y, 0, t, w), swiatlo(x, y, 2, t, w)]
+          expect(a !== 'czerwone' && b !== 'czerwone').toBe(false)
+          if (skret && kreska(x, y, 0, t, w) === 'jedz' && t < od + 6000) expect([a, b]).toEqual(['czerwone', 'czerwone'])
+        }
+  })
+
+  it('tramwaj skraca sobie czekanie z pół minuty do dwóch sekund', () => {
+    const od = moment('czerwone')
+    expect(gotowe(call(od), x, y) - od).toBeLessThan(2000)
+    expect(kreska(x, y, 0, od + 100, call(od))).toBe('stoj')
+    expect(kreska(x, y, 0, od + 1800, call(od))).toBe('jedz')
+    const zielone = moment('zielone')
+    expect(gotowe(call(zielone), x, y)).toBe(zielone)
+    // Zielone czeka, aż tramwaj zjedzie, choćby plan mówił co innego
+    expect(swiatlo(x, y, 0, zielone + 9000, call(zielone))).toBe('zielone')
+  })
+
+  it('tramwaj, który utknął, w końcu oddaje skrzyżowanie innym', () => {
+    const all = new Wezwania()
+    let t = moment('czerwone')
+    const end = t + 40_000
+    let free = 0
+    for (; t < end; t += 100) {
+      all.prosi(x, y, 7, 0, 0, t)
+      if (!all.at(x, y, t)) free++
+    }
+    expect(free).toBeGreaterThan(20)
+  })
+})
+
+/** Płaska łąka z ulicami położonymi wprost na mapie */
+interface Miasto {
+  g: TestGame
+  p: Player
+  x: number
+  y: number
+  street(from: Point, to: Point): void
+}
+function miasto(size = 34): Miasto {
+  const g = new TestGame()
+  const p = g.join('motorniczy')
+  p.level = 20
+  p.money = 5e6
+  const w = g.world
+  const empty = (x0: number, y0: number): boolean => {
+    for (let x = x0; x < x0 + size; x++)
+      for (let y = y0; y < y0 + size; y++) if (!isBuildable(w.kind(x, y)) || w.blocked(x, y) || w.road(x, y) || w.townAt(x, y)) return false
+    return true
+  }
+  for (let r = 0; r < 60; r++)
+    for (let i = -r; i <= r; i++)
+      for (const [a, b] of [
+        [i, -r],
+        [i, r],
+        [-r, i],
+        [r, i]
+      ] as const) {
+        const [x, y] = [a * 12, b * 12]
+        if (!empty(x, y)) continue
+        g.put(p, x + size / 2, y + size / 2)
+        const street = (from: Point, to: Point): void => {
+          const d = ([0, 2, 4, 6] as const).find(k => Math.sign(to.x - from.x) === DX[k] && Math.sign(to.y - from.y) === DY[k])!
+          for (let {x: qx, y: qy} = from; qx !== to.x || qy !== to.y; qx += DX[d], qy += DY[d]) {
+            w.link('road', x + qx, y + qy, d)
+            w.setTile('surface', x + qx, y + qy, 4)
+            w.setTile('surface', x + qx + DX[d], y + qy + DY[d], 4)
+          }
+        }
+        return {g, p, x, y, street}
+      }
+  throw new Error('Nie ma łąki')
+}
+
+const lay = (m: Miasto, tory: readonly Point[][]): void => {
+  for (const path of tory) m.g.do(m.p, {t: 'tor', layer: 'tram', path: path.map(q => [q.x, q.y])})
+}
+const at = (m: Miasto, x: number, y: number): Point => ({x: m.x + x, y: m.y + y})
+const plan = (m: Miasto, from: Point, to: Point, para = true): Point[][] =>
+  planujTramwaj(m.g.world, from, to, trackLimits(m.p.level), para)!.tory
+const stop = (m: Miasto, x: number, y: number): Station =>
+  m.g.world.stations.get(m.g.do(m.p, {t: 'stacja', layer: 'tram', ...at(m, x, y)}).id!)!
+
+describe('tory w ulicy', () => {
+  it('trzymają się jezdni i skręcają na skrzyżowaniu, a nie przez podwórko', () => {
+    const m = miasto()
+    m.street({x: 2, y: 10}, {x: 30, y: 10})
+    m.street({x: 20, y: 10}, {x: 20, y: 30})
+    const [path] = plan(m, at(m, 3, 10), at(m, 20, 28), false)
+    expect(path!.every(q => m.g.world.road(q.x, q.y))).toBe(true)
+    expect(path!.length).toBe(17 + 18 + 1)
+    lay(m, [path!])
+    expect(ukladAt(m.g.world, m.x + 10, m.y + 10)).toBe('jezdnia')
+  })
+
+  it('kładą się parą: drugi tor obok, z przejazdami przy ślepych końcach', () => {
+    const m = miasto()
+    // Szeroka ulica: dwa pola jezdni obok siebie
+    for (const y of [10, 11]) m.street({x: 2, y}, {x: 30, y})
+    const tory = plan(m, at(m, 4, 11), at(m, 28, 11))
+    expect(tory).toHaveLength(4)
+    expect(tory[1]!.every(q => q.y === m.y + 10)).toBe(true)
+    lay(m, tory)
+    const w = m.g.world
+    expect(m.g.game.network.component('tram', m.x + 4, m.y + 10)).toBe(m.g.game.network.component('tram', m.x + 4, m.y + 11))
+    // Ruch prawostronny: na wschód dolnym torem, na zachód górnym
+    expect(podPrad(w, m.x + 15, m.y + 11, 2)).toBe(false)
+    expect(podPrad(w, m.x + 15, m.y + 11, 6)).toBe(true)
+    expect(podPrad(w, m.x + 15, m.y + 10, 6)).toBe(false)
+    // Dalszy ciąg nie zamienia torów miejscami, z której strony by go nie ciągnąć
+    for (const [from, to] of [
+      [at(m, 4, 11), at(m, 1, 11)],
+      [at(m, 4, 10), at(m, 1, 10)]
+    ] as const) {
+      const more = plan(m, from, to)
+      expect(new Set(more.slice(0, 2).map(t => t[0]!.y))).toEqual(new Set([m.y + 10, m.y + 11]))
+    }
+  })
+
+  it('para zakręca razem, a tory się nie dotykają', () => {
+    const m = miasto()
+    for (const turn of [8, 26]) {
+      const [a, b] = plan(m, at(m, 5, 17), at(m, 24, turn))
+      const mine = new Set(a!.map(q => tileKey(q.x, q.y)))
+      expect(b!.some(q => mine.has(tileKey(q.x, q.y)))).toBe(false)
+      expect(checkTrack(m.g.world, 'tram', b!, trackLimits(20)).error).toBeNull()
+    }
+  })
+
+  it('w wąskiej ulicy między domami zostaje jeden tor i gra to mówi', () => {
+    const m = miasto()
+    m.street({x: 2, y: 10}, {x: 30, y: 10})
+    const w = m.g.world
+    for (let x = 0; x < 34; x++) for (const y of [9, 11]) w.occupied.set(tileKey(m.x + x, m.y + y), -1)
+    const out = planujTramwaj(w, at(m, 4, 10), at(m, 28, 10), trackLimits(20), true)!
+    expect(out.ciasno).toBe(true)
+    expect(out.tory).toHaveLength(1)
+  })
+
+  it('ulicę da się położyć na gotowym torowisku i zerwać spod niego', () => {
+    const m = miasto()
+    const [path] = plan(m, at(m, 4, 10), at(m, 24, 10), false)
+    m.g.do(m.p, {t: 'tor', layer: 'tram', path: path!.map(q => [q.x, q.y]), bed: 2})
+    const w = m.g.world
+    expect(w.surface(m.x + 10, m.y + 10)).toBe(2)
+    const road = Array.from({length: 12}, (_, i): [number, number] => [m.x + 8 + i, m.y + 10])
+    m.g.do(m.p, {t: 'droga', path: road, kind: 4})
+    expect(ukladAt(w, m.x + 12, m.y + 10)).toBe('jezdnia')
+    expect(w.surface(m.x + 12, m.y + 10)).toBe(4)
+    expect(w.tram(m.x + 12, m.y + 10)).not.toBe(0)
+    m.g.do(m.p, {t: 'zburz-droge', tiles: road})
+    expect(ukladAt(w, m.x + 12, m.y + 10)).toBe('wydzielone')
+  })
+
+  it('pętla łączy oba tory i da się nią zawrócić', () => {
+    const m = miasto()
+    lay(m, plan(m, at(m, 4, 14), at(m, 20, 14)))
+    const loop = planujPetle(m.g.world, at(m, 20, 14), trackLimits(20))
+    if (!('path' in loop)) throw new Error(String(loop.error))
+    lay(m, [loop.path])
+    const route = m.g.game.network.route('tram', at(m, 18, 14), 2, at(m, 18, 13), false)
+    expect(route!.length).toBeLessThan(18)
+  })
+
+  it('przystanek w ulicy nie potrzebuje wolnego pola i obsługuje oba tory', () => {
+    const m = miasto()
+    for (const y of [10, 11]) m.street({x: 2, y}, {x: 30, y})
+    lay(m, plan(m, at(m, 4, 11), at(m, 28, 11)))
+    const w = m.g.world
+    for (let x = 0; x < 34; x++) for (const y of [9, 12]) w.occupied.set(tileKey(m.x + x, m.y + y), -1)
+    const s = stop(m, 15, 11)
+    expect(s.waski).toBe(true)
+    expect(s.side).toBe(4)
+    expect(peronyAt(m.g.game, s)).toEqual([expect.objectContaining(at(m, 15, 11)), at(m, 15, 10)])
+    expect(m.g.refusal(m.p, {t: 'stacja', layer: 'tram', ...at(m, 15, 10)})).toContain('oba tory')
+  })
+})
+
+/** Linia z dwoma przystankami i tramwajem z motorniczym */
+function linia(para: boolean, type = 'lodz-5n'): Miasto & {a: Station; b: Station; t: Train} {
+  const m = miasto()
+  const rows = para ? [15, 16] : [16]
+  for (const y of rows) m.street({x: 1, y}, {x: 32, y})
+  lay(m, plan(m, at(m, 2, 16), at(m, 31, 16), para))
+  const [a, b] = [stop(m, 3, 16), stop(m, 30, 16)]
+  m.g.put(m.p, a.x, a.y + 1)
+  const id = m.g.do(m.p, {t: 'kup-pociag', vehicle: type, station: a.id}).id!
+  const t = m.g.world.trains.get(id)!
+  m.g.do(m.p, {t: 'zatrudnij', train: id, stops: [a.id, b.id]})
+  return {...m, a, b, t}
+}
+
+describe('jazda w ulicy', () => {
+  it('po parze torów motorniczy jeździ prawą stroną w obie strony', () => {
+    const m = linia(true)
+    const rows = {tam: new Set<number>(), nazad: new Set<number>()}
+    let seen = 0
+    m.g.run(120, () => {
+      const d = m.t.motion.dirs[m.t.motion.seg]
+      const head = headTile(m.t.motion)
+      if (m.t.motion.v < 1 || head.x < m.x + 12 || head.x > m.x + 21 || (d !== 2 && d !== 6)) return
+      rows[d === 2 ? 'tam' : 'nazad'].add(head.y - m.y)
+      seen++
+    })
+    expect(seen).toBeGreaterThan(20)
+    expect([...rows.tam]).toEqual([16])
+    expect([...rows.nazad]).toEqual([15])
+  })
+
+  it('w jezdni jedzie wolniej niż po wydzielonym torowisku', () => {
+    const m = miasto()
+    m.street({x: 1, y: 16}, {x: 32, y: 16})
+    lay(m, plan(m, at(m, 2, 16), at(m, 31, 16), false))
+    lay(m, plan(m, at(m, 2, 22), at(m, 31, 22), false))
+    const w = m.g.world
+    expect(tempoAt(w, m.x + 10, m.y + 16, 2, 2)).toBeLessThan(4)
+    expect(tempoAt(w, m.x + 10, m.y + 22, 2, 2)).toBe(Infinity)
+  })
+
+  /** Auto gracza na środku torów przed jadącym tramwajem */
+  function zator(): ReturnType<typeof linia> & {auto: number; driver: Player} {
+    const m = linia(false)
+    m.g.run(6)
+    const driver = m.g.join('kierowca')
+    m.g.put(driver, m.x + 20, m.y + 18)
+    driver.money = 1000
+    const a: Auto = {
+      id: m.g.world.newId(),
+      type: 'maluch',
+      color: '#3f7fb5',
+      plate: 'LD 5N',
+      owner: driver.id,
+      x: m.x + 20.5,
+      y: m.y + 16.5,
+      angle: 0,
+      v: 0,
+      fuel: 1,
+      driver: null,
+      siren: false
+    }
+    m.g.world.addAuto(a)
+    return {...m, auto: a.id, driver}
+  }
+
+  it('zaparkowane auto zatrzymuje tramwaj tylko na chwilę, a właściciel płaci', () => {
+    const m = zator()
+    const fleet = m.g.world.autos
+    const stood = m.g.run(30, () => m.t.motion.v === 0 && m.t.status === 'postoj')
+    expect(stood).toBe(true)
+    expect(Math.abs(fleet.get(m.auto)!.y - m.y - 16.5)).toBeLessThan(0.3)
+    expect(m.g.run(60, () => headTile(m.t.motion).x > m.x + 24)).toBe(true)
+    expect(Math.abs(fleet.get(m.auto)!.y - m.y - 16.5)).toBeGreaterThan(0.36)
+    expect(m.driver.money).toBeLessThan(1000)
+    expect(m.g.events('efekt').some(([, e]) => e.t === 'rozjechany')).toBe(false)
+    expect(m.g.events('efekt').some(([, e]) => e.t === 'trabi')).toBe(true)
+  })
+
+  it('na skrzyżowaniu ze światłami staje na kresce i sam sobie skraca czekanie', () => {
+    const m = linia(false)
+    m.street({x: 18, y: 6}, {x: 18, y: 28})
+    const w = m.g.world
+    const town = [...w.towns.values()][0]!
+    town.population = 3000
+    const real = w.townAt.bind(w)
+    w.townAt = (x, y) => (Math.abs(x - m.x - 18) < 6 && Math.abs(y - m.y - 16) < 6 ? town : real(x, y))
+    let waited = 0
+    let called = false
+    let through = 0
+    m.g.run(150, () => {
+      if (m.t.status === 'czerwone') waited++
+      if (wezwaniaOf(m.g.game).size) called = true
+      if (headTile(m.t.motion).x === m.x + 18) through++
+    })
+    expect(called).toBe(true)
+    expect(through).toBeGreaterThan(5)
+    // Przez dwie i pół minuty postoje na czerwonym to kilka sekund
+    expect(waited).toBeLessThan(100)
+  })
+
+  it('między przystankami jednego miasta jeżdżą pasażerowie i płacą mało, ale jest ich dużo', () => {
+    const m = linia(true)
+    const w = m.g.world
+    const town = [...w.towns.values()][0]!
+    town.population = 4000
+    m.a.town = m.b.town = town.id
+    m.g.run(120)
+    expect(m.t.earned).toBeGreaterThan(50)
+    expect(Object.keys(m.a.waiting).some(id => Number(id) === -m.b.id)).toBe(true)
+  })
+})
