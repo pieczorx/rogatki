@@ -183,7 +183,7 @@ export class Build {
     const t = this.#tool
     if (!t || !this.#hover || this.#start) return false
     if (t.kind !== 'tor' && t.kind !== 'droga' && t.kind !== 'trakcja' && t.kind !== 'burz') return false
-    if (t.kind === 'tor' && t.layer === 'tram' && torowisko.petla) return false
+    if (t.kind === 'tor' && t.layer === 'tram' && torowisko.gotowe) return false
     if (t.kind === 'burz' && !this.#trackUnder(this.#hover) && !world.road(this.#hover.x, this.#hover.y)) return false
     if (t.kind === 'burz' && (signalOn(this.#hover) || razeOzdoba(this.#exact))) return false
     if (this.#idea?.plan.error) return false
