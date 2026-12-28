@@ -275,7 +275,7 @@ interface Wzor {
 
 const DUZO = 90
 /** Tyle ścianek wolno dołożyć jednemu wzorowi, ubraniu razem ze wzorem i wszystkim wzorom na jednej osobie: takich osób bywa na ekranie setka */
-const [NA_WZOR, NA_UBRANIE, NA_OSOBE] = [1000, 2100, 1750]
+const [NA_WZOR, NA_UBRANIE, NA_OSOBE] = [1250, 2000, 1750]
 const wzorow = new WeakMap<Clay, number>()
 const prostokat = (x0: number, y0: number, x1: number, y1: number): P2[] => [
   [x0, y0],
