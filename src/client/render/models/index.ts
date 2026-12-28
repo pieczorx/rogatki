@@ -22,7 +22,7 @@ export {type Part, partsOf, type Spot, spotsOf} from './miasto/klocki.ts'
 export {depositShape, fieldShape, rockShape, type TreeKind, treeShape} from './nature.ts'
 export {type PropKind, propShape} from './props.ts'
 export {stationShape} from './stations.ts'
-export {barrierArm, BARRIER_HEIGHT, BARRIERS, bridgeShape, CROSSING_LIGHTS, crossingShape, portalShape} from './track.ts'
+export {barrierArm, BARRIER_HEIGHT, BARRIERS, CROSSING_LIGHTS, crossingShape, portalShape} from './track.ts'
 
 /** Nazwa funkcji z modelem jest identyfikatorem budynku z katalogu */
 const {kamienicaRog: _corner, ...houses} = domy

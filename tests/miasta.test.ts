@@ -1,4 +1,5 @@
 import {describe, expect, it} from 'vitest'
+import {COBBLES} from '../src/shared/drogi.ts'
 import {VILLAGE_HOMES} from '../src/shared/catalog/budynki/chaty.ts'
 import {details} from '../src/server/do/town.ts'
 import {moveIn, paceOf, stepTowns, sumsOf, welcomeArrivals} from '../src/server/sim/towns.ts'
@@ -160,6 +161,8 @@ describe('burmistrz', () => {
     }
     const town = g.world.towns.get(id!)!
     expect(town).toMatchObject({name: 'Rogatkowo', owner: p.id, population: 0})
+    // Rynek jest brukowany od środka po końce ramion, a nie polny
+    expect([0, 1, 2].map(i => g.world.surface(town.x + i, town.y))).toEqual([COBBLES, COBBLES, COBBLES])
     expect([...g.world.buildings.values()].filter(b => b.town === town.id)).toHaveLength(0)
     expect(g.world.parcel(g.world.land.get(p.id)!.values().next().value!)?.owner).toBe(p.id)
     expect(g.world.buildings.size).toBeGreaterThanOrEqual(houses)

@@ -22,9 +22,8 @@ export const NARZEDZIA: readonly Narzedzie[] = [
   {id: 'stacja', nazwa: 'Stacja', ikona: 'stacja', klawisz: '2', reka: {kind: 'stacja', layer: 'rail'}},
   {id: 'budynki', nazwa: 'Budynki', ikona: 'budynki', klawisz: '3', panel: {kind: 'budynki'}},
   {id: 'dzialka', nazwa: 'Ziemia', ikona: 'granica', klawisz: '0', reka: {kind: 'dzialka'}},
-  {id: 'droga', nazwa: 'Droga', ikona: 'droga', klawisz: '4', blokada: 'droga', panel: {kind: 'drogi'}},
+  {id: 'droga', nazwa: 'Droga', ikona: 'droga', klawisz: '4', panel: {kind: 'drogi'}},
   {id: 'most', nazwa: 'Most', ikona: 'most', panel: {kind: 'mosty'}},
-
   {id: 'semafor', nazwa: 'Semafor', ikona: 'przejazd', reka: {kind: 'semafor'}},
   {id: 'mijanka', nazwa: 'Mijanka', ikona: 'zawroc', reka: {kind: 'mijanka'}},
   {id: 'miasto', nazwa: 'Miasto', ikona: 'miasto', klawisz: '5', blokada: 'miasto', reka: {kind: 'miasto'}},
@@ -89,7 +88,7 @@ export function opisNarzedzia(t: BuildTool): Opis {
     case 'droga':
       return {nazwa: roadType(t.road).name, ikona: 'droga', krok: linia('drogi')}
     case 'most':
-      return {nazwa: bridgeType(t.type).name, ikona: 'most', krok: 'Wskaż wodę między brzegami'}
+      return {nazwa: bridgeType(t.type).name, ikona: 'most', krok: t.span ? 'Tutaj albo wskaż inną wodę' : 'Wskaż wodę między brzegami'}
     case 'dzialka':
       return {nazwa: 'Kupno ziemi', ikona: 'granica', krok: 'Wskaż działkę. Przy rynku drożej, za to do ludzi bliżej.'}
     case 'semafor':

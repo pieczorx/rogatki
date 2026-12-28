@@ -2,6 +2,7 @@ import {FOUND_COST, FOUND_SPACING, MAYOR_VALUE, PLOT} from '../../shared/balance
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {cleanName} from '../../shared/characters.ts'
 import {distance, DX, DY, SIDES} from '../../shared/geo.ts'
+import {COBBLES, improves} from '../../shared/drogi.ts'
 import type {RankingRow, TownDetails} from '../../shared/protocol.ts'
 import {isBuildable, Terrain} from '../../shared/worldgen.ts'
 import {landPrice, plotAt, quotePlots} from '../../shared/ziemia.ts'
@@ -106,8 +107,11 @@ export function found(g: Game, p: Player, x: number, y: number, name: string): n
   const around: number[] = []
   for (let px = -1; px <= 1; px++) for (let py = -1; py <= 1; py++) around.push(plotAt(x + px * PLOT, y + py * PLOT))
   takeLand(g, p, land, false)
+  const cross = SIDES.flatMap(d => [0, 1, 2].map(i => ({x: x + DX[d] * i, y: y + DY[d] * i})))
+  // Kto już wcześniej położył tu coś lepszego, nie traci tego na rzecz bruku
+  for (const q of cross) if (improves(w, q.x, q.y, COBBLES)) w.setTile('surface', q.x, q.y, COBBLES)
   for (const d of SIDES) for (let i = 0; i < 2; i++) w.link('road', x + DX[d] * i, y + DY[d] * i, d)
-  g.sendTiles(SIDES.flatMap(d => [0, 1, 2].map(i => ({x: x + DX[d] * i, y: y + DY[d] * i}))))
+  g.sendTiles(cross)
   widen(g, t, around, around[0]!, around[0]!)
   proclaim(g, t)
   g.bump(p, 'miasta')

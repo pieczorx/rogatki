@@ -13,6 +13,8 @@ export interface Idea {
   actions: Action[] | null
   /** Zamiast wysyłać czynność, otwiera panel */
   open?: () => void
+  /** Podpis głównego przycisku, gdy samo „Buduj” wprowadza w błąd */
+  label?: string
   /** Gdzie stanie się początek następnego odcinka */
   next?: Point
 }

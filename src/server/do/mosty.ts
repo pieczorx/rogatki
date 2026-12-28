@@ -1,10 +1,10 @@
 import {REFUND} from '../../shared/balance.ts'
-import {BRIDGES, bridgeCost, bridgeType} from '../../shared/catalog/mosty.ts'
-import {chunkAt, type Dir, DX, DY, tileKey} from '../../shared/geo.ts'
+import {alongBridge, BRIDGES, bridgeCost, bridgeType, bridgeUnder} from '../../shared/catalog/mosty.ts'
+import {chunkAt, type Dir} from '../../shared/geo.ts'
 import type {BridgeInfo} from '../../shared/protocol.ts'
-import {isBridgeable, structureAt} from '../../shared/rail.ts'
-import {isWater} from '../../shared/worldgen.ts'
+import {bridgeError} from '../../shared/rail.ts'
 import {type Game, refuse} from '../game.ts'
+import {shore} from '../sim/seasons.ts'
 import type {Bridge, Player} from '../types.ts'
 import {bridgeTiles} from '../world.ts'
 import {dir, type Doer, int, needNear, text, tile} from './wejscie.ts'
@@ -19,16 +19,10 @@ export function buildBridge(g: Game, p: Player, id: string, x: number, y: number
   const w = g.world
   const type = BRIDGES.get(id) ?? refuse('Nie ma takiego mostu')
   if (type.level > p.level) refuse(`${type.name}: od poziomu ${type.level}`)
-  if (n < type.min || n > type.max) refuse(`${type.name}: od ${type.min} do ${type.max} pól wody`)
   needNear(p, x, y)
   const b: Bridge = {id: 0, type: id, owner: p.id, x, y, dir: d, n}
-  for (const q of bridgeTiles(b)) {
-    const kind = w.kind(q.x, q.y)
-    if (!isWater(kind)) refuse('Most stawia się nad wodą, od brzegu do brzegu')
-    if (!isBridgeable(kind)) refuse('Za głęboko na filary mostu')
-    if (w.bridgeAt.has(tileKey(q.x, q.y))) refuse('Tu już stoi most')
-  }
-  for (const end of [-1, n]) if (structureAt(w.kind(x + DX[d] * end, y + DY[d] * end)) !== 'ziemia') refuse('Most musi dojść do brzegu')
+  const error = bridgeError(w, type, b)
+  if (error) refuse(error)
   g.charge(p, bridgeCost(type, n))
   b.id = w.newId()
   w.addBridge(b)
@@ -45,9 +39,29 @@ export function removeBridge(g: Game, p: Player, id: number): void {
   needNear(p, b.x, b.y)
   for (const q of bridgeTiles(b))
     if (w.rail(q.x, q.y) || w.tram(q.x, q.y) || w.road(q.x, q.y)) refuse('Najpierw zdejmij z mostu tor albo drogę')
-  w.removeBridge(b)
-  for (const key of chunksOf(b)) g.out.chunk(key, 'bez-mostu', b.id)
+  drop(g, b)
   g.earn(p, bridgeCost(bridgeType(b.type), b.n) * REFUND)
+}
+
+function drop(g: Game, b: Bridge): void {
+  g.world.removeBridge(b)
+  for (const key of chunksOf(b)) g.out.chunk(key, 'bez-mostu', b.id)
+}
+
+/** Mostek z patyków nie utrzyma nikogo: trzaska pod pierwszą osobą, która zejdzie z brzegu */
+export function strainBridge(g: Game, p: Player): void {
+  const b = bridgeUnder(g.world, p.x, p.y)
+  if (!b || bridgeType(b.type).carries.length) return
+  const {at} = alongBridge(b, p.x, p.y)
+  if (at < -0.3 || at > b.n - 0.7) return
+  const here = chunkAt(p.x, p.y)
+  g.out.chunk(here, 'efekt', {t: 'trzask', x: b.x, y: b.y, dir: b.dir, n: b.n})
+  drop(g, b)
+  g.out.chunk(here, 'efekt', {t: 'chlup', x: p.x, y: p.y})
+  g.toast(p, 'Trzask! Mówiliśmy, że wytrzyma motyla.')
+  if (g.canStand(p.x, p.y)) return
+  const dry = shore(g, p.x, p.y)
+  if (dry) g.teleport(p, dry.x, dry.y)
 }
 
 export const doBridges: Doer = (g, p, a) => {

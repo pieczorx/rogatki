@@ -1,5 +1,6 @@
 import {watch} from 'vue'
 import type {BiomeId} from '../shared/biomy.ts'
+import {buildingType} from '../shared/catalog/buildings.ts'
 import {vehicle} from '../shared/catalog/vehicles.ts'
 import {yearAt} from '../shared/climate.ts'
 import {weatherNow} from '../shared/events.ts'
@@ -53,17 +54,18 @@ const ACTION_SOUNDS: Partial<Record<Action['t'], SoundName>> = {
   trakcja: 'trakcja',
   droga: 'tor',
   stacja: 'stacja',
-  budynek: 'stacja',
   'zaloz-miasto': 'awans',
   'zburz-tor': 'zburz',
+  'zburz-droge': 'zburz',
+  'zburz-most': 'zburz',
   'zburz-stacje': 'zburz',
-  'zburz-budynek': 'zburz',
+  'zburz-budynek': 'burzenie',
+  marza: 'ui-klik',
   'kup-pociag': 'zakup',
   'kup-wagon': 'zakup',
   'kup-dzialke': 'pieczatka',
   wystaw: 'pieczatka',
   przedluz: 'pieczatka',
-  'ulepsz-budynek': 'stacja',
   'ulepsz-pociag': 'zakup',
   'ulepsz-stacje': 'zakup',
   'ulepsz-przejazd': 'zakup',
@@ -150,6 +152,14 @@ export class Sounds {
       for (let i = 0; i < Math.min(5, 1 + action.path.length / 5); i++) audio.play('tor', {delay: i * 130, volume: 0.8})
       if (water) audio.play('most', {delay: 200})
       if (rock) audio.play('tunel', {delay: 260})
+      return
+    }
+    if (action.t === 'budynek' || action.t === 'ulepsz-budynek') {
+      const {size} = buildingType(action.t === 'budynek' ? action.type : action.to)
+      // Im większa budowa, tym dłużej stukają; na koniec coś ciężkiego siada na miejscu
+      const hits = Math.min(9, 3 + size)
+      for (let i = 0; i < hits; i++) audio.play('mlotek', {delay: i * 150, volume: 0.7})
+      audio.play('stacja', {delay: hits * 150, volume: 0.8})
       return
     }
     const name = ACTION_SOUNDS[action.t]

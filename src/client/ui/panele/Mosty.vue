@@ -1,9 +1,228 @@
 <script setup lang="ts">
+import {computed, ref} from 'vue'
+import {BRIDGE_LIST, type BridgeType, bridgeCost, type Carry, reaches} from '../../../shared/catalog/mosty.ts'
+import {bridgePicture} from '../../render/models/mosty/index.ts'
+import {type BuildTool, type Span, ui, useTool} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
+import Ikona from '../Ikona.vue'
+import Obraz from '../Obraz.vue'
+import {kwota, liczba, odmien} from '../slowa.ts'
+
+const props = defineProps<{
+  /** Rzeka, na której utknęła trasa */
+  span?: Span
+  who?: Carry
+  back?: BuildTool
+}>()
+
+const KTO: readonly {id: Carry; ikona: string; nazwa: string}[] = [
+  {id: 'pieszo', ikona: 'osoba', nazwa: 'Pieszo'},
+  {id: 'auto', ikona: 'auto', nazwa: 'Auto'},
+  {id: 'pociag', ikona: 'pociag', nazwa: 'Pociąg'}
+]
+const NAJDALEJ = 9
+
+const kto = ref<Carry | null>(props.who ?? null)
+const poziom = computed(() => ui.me?.level ?? 1)
+const kasa = computed(() => ui.me?.money ?? 0)
+const siega = (b: BridgeType): boolean => !props.span || reaches(b, props.span.n)
+const dlugosc = (b: BridgeType): number => Math.min(b.max, Math.max(b.min, props.span?.n ?? 3))
+const cena = (b: BridgeType): number => bridgeCost(b, dlugosc(b))
+
+const lista = computed(() =>
+  BRIDGE_LIST.filter(b => siega(b) && (kto.value === null || b.carries.includes(kto.value))).toSorted(
+    (a, b) => a.level - b.level || cena(a) - cena(b)
+  )
+)
+const ktory = (b: BridgeType): string => {
+  const nazwy = KTO.filter(k => b.carries.includes(k.id)).map(k => k.nazwa.toLowerCase())
+  return nazwy.length ? `Utrzyma: ${nazwy.join(', ')}` : 'Nie utrzyma nikogo'
+}
 </script>
 
 <template>
-  <Arkusz tytul="Mosty">
-    <p>Wybierz most.</p>
+  <Arkusz
+    tytul="Mosty"
+    :podtytul="span ? `Rzeka na ${span.n} ${odmien(span.n, 'pole', 'pola', 'pól')}: te sięgną` : 'Wybierz, a potem wskaż wodę'"
+  >
+    <template #gora>
+      <nav class="zakladki" data-zakladki role="tablist" aria-label="Kto ma przejechać">
+        <button type="button" role="tab" :aria-selected="kto === null" @click="kto = null">Wszystkie</button>
+        <button v-for="k in KTO" :key="k.id" type="button" role="tab" :aria-selected="kto === k.id" @click="kto = k.id">
+          <Ikona :znak="k.ikona" /> {{ k.nazwa }}
+        </button>
+      </nav>
+    </template>
+    <section class="sekcja">
+      <p v-if="!lista.length" class="uwaga"><Ikona znak="woda" /> Nic nie sięgnie. Rzeka gdzieś jest węższa.</p>
+      <ul>
+        <li v-for="b in lista" :key="b.id">
+          <button
+            type="button"
+            class="wiersz"
+            :class="{zamkniety: b.level > poziom}"
+            :disabled="b.level > poziom || (span !== undefined && cena(b) > kasa)"
+            data-start
+            @click="useTool({kind: 'most', type: b.id, span, back})"
+          >
+            <Obraz :klucz="`most ${b.id} ${dlugosc(b)}`" :ksztalt="() => bridgePicture(b.id, dlugosc(b))" :szer="396" :wys="150" />
+            <span class="opis">
+              <strong>{{ b.name }}</strong>
+              <span class="dane">
+                <span class="kto" role="img" :aria-label="ktory(b)">
+                  <Ikona v-for="k in KTO" :key="k.id" :znak="k.ikona" :class="{nie: !b.carries.includes(k.id)}" />
+                </span>
+                <span class="zasieg" role="img" :aria-label="`Sięga od ${b.min} do ${b.max} pól`">
+                  <i v-for="i in NAJDALEJ" :key="i" :class="{tak: i >= b.min && i <= b.max, tu: i === span?.n}" />
+                </span>
+              </span>
+            </span>
+            <span v-if="b.level > poziom" class="poziom"><Ikona znak="klodka" /> poz. {{ b.level }}</span>
+            <span v-else class="cena liczba" :class="{drogi: span && cena(b) > kasa}">
+              {{ span ? kwota(cena(b)) : `od ${kwota(bridgeCost(b, b.min))}` }}
+              <small v-if="span && cena(b) > kasa" class="brak">brakuje {{ liczba(cena(b) - kasa) }}</small>
+            </span>
+            <em>{{ b.joke }}</em>
+          </button>
+        </li>
+      </ul>
+    </section>
   </Arkusz>
 </template>
+
+<style scoped>
+.zakladki {
+  --ikona: 20px;
+  flex: none;
+  padding: 0 8px;
+}
+
+.zakladki button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* Most jest długi i niski, więc obrazek idzie na całą szerokość */
+.wiersz {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0 -8px;
+  width: calc(100% + 16px);
+  padding: 6px 8px 14px;
+}
+
+li:last-child .wiersz {
+  border: 0;
+}
+
+.obraz {
+  grid-column: 1 / -1;
+  justify-self: center;
+  height: auto !important;
+}
+
+.opis {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+
+strong {
+  font: 760 25px/0.95 var(--napis);
+}
+
+.dane {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+}
+
+.kto {
+  --ikona: 24px;
+  display: flex;
+  gap: 7px;
+  color: var(--granat);
+}
+
+.kto .nie {
+  color: var(--linia);
+}
+
+.zasieg {
+  display: flex;
+  gap: 3px;
+}
+
+.zasieg i {
+  width: 13px;
+  height: 13px;
+  border-radius: 2px;
+  background: var(--papier-c);
+  box-shadow: inset 0 0 0 1.5px var(--linia);
+}
+
+.zasieg .tak {
+  background: #4fa9c4;
+  box-shadow: none;
+}
+
+.zasieg .tu {
+  outline: 3px solid var(--zolty-c);
+  outline-offset: 1px;
+}
+
+em {
+  grid-column: 1 / -1;
+  color: var(--szary);
+  font: 450 15px/1.25 var(--tekst);
+}
+
+.cena {
+  display: grid;
+  justify-items: end;
+  padding: 7px 10px 5px;
+  border-radius: 3px;
+  background: var(--karton);
+  box-shadow: 0 2px 0 var(--karton-c);
+  font: 780 22px/1 var(--napis);
+  white-space: nowrap;
+}
+
+.cena.drogi {
+  background: var(--papier-c);
+  box-shadow: none;
+  color: var(--szary);
+}
+
+.cena small {
+  font: 600 16px/1 var(--napis);
+}
+
+.cena .brak {
+  color: var(--czerwien-c);
+}
+
+.poziom {
+  --ikona: 14px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--szary);
+  font: 650 19px/1 var(--napis);
+  white-space: nowrap;
+}
+
+.zamkniety {
+  color: var(--szary);
+}
+
+.zamkniety .obraz {
+  opacity: 0.45;
+  filter: grayscale(0.7);
+}
+</style>

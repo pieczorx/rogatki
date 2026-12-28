@@ -3,6 +3,7 @@ import {affordableLook, type Buffs, perkOf, traitOf} from '../shared/catalog/rze
 import {cleanLook, cleanName, DEFAULT_LOOK, type GearId, GEARS} from '../shared/characters.ts'
 import type {WorldEvent} from '../shared/events.ts'
 import {CHUNK, chunkAt, chunkKey, chunkOf, clamp, DX, DY, hasDir, inChunks, inWorld, SIDES, tileKey, toChunk} from '../shared/geo.ts'
+import {bridgeType, bridgeUnder} from '../shared/catalog/mosty.ts'
 import {GOALS, type Stat} from '../shared/goals.ts'
 import {cutAhead, headTile, poseAt, tileAt} from '../shared/motion.ts'
 import {
@@ -25,10 +26,11 @@ import {
 } from '../shared/protocol.ts'
 import type {Race} from '../shared/races.ts'
 import {frozenAt, standable, swimmable} from '../shared/seasons.ts'
+import {isWater} from '../shared/worldgen.ts'
 import {WireWriter} from '../shared/wire.ts'
 import {act} from './actions.ts'
 import {type Cast, cutLine, stepFishing} from './do/fishing.ts'
-import {bridgeInfo} from './do/mosty.ts'
+import {bridgeInfo, strainBridge} from './do/mosty.ts'
 import {spawnVillage} from './do/town.ts'
 import {landOf, parcelInfo} from './do/ziemia.ts'
 import {awardTitles, stepGears} from './do/fun.ts'
@@ -276,19 +278,21 @@ export class Game {
     const x = Math.floor(px)
     const y = Math.floor(py)
     if (!inWorld(x, y)) return false
-    return standable(this.world.kind(x, y), this.world.rail(x, y) | this.world.tram(x, y), this.#over(x, y), frozenAt(this.time))
+    return standable(...this.#underfoot(px, py))
   }
 
   canSwim(px: number, py: number): boolean {
-    const x = Math.floor(px)
-    const y = Math.floor(py)
-    if (!inWorld(x, y)) return false
-    return swimmable(this.world.kind(x, y), this.world.rail(x, y) | this.world.tram(x, y), this.#over(x, y), frozenAt(this.time))
+    return inWorld(Math.floor(px), Math.floor(py)) && swimmable(...this.#underfoot(px, py))
   }
 
-  /** Droga albo most: po jednym i drugim idzie się górą */
-  #over(x: number, y: number): number {
-    return this.world.road(x, y) || (this.world.bridge(x, y) ? 1 : 0)
+  /** Co jest pod nogami: teren, tor, droga, lód i most */
+  #underfoot(px: number, py: number): Parameters<typeof standable> {
+    const x = Math.floor(px)
+    const y = Math.floor(py)
+    const kind = this.world.kind(x, y)
+    const bridge = isWater(kind) ? bridgeUnder(this.world, px, py) : undefined
+    const track = this.world.rail(x, y) | this.world.tram(x, y)
+    return [kind, track, this.world.road(x, y), frozenAt(this.time), bridge && bridgeType(bridge.type)]
   }
 
   /** Czy minęło dość czasu od poprzedniego razu; jeśli tak, zaczyna odliczać od nowa */
@@ -349,6 +353,7 @@ export class Game {
     if (cast && Math.hypot(x - cast.x, y - cast.y) > 0.7) cutLine(this, p, 'Wędka zwinięta')
     checkFinish(this, p)
     if (wet || this.swimmers.has(s)) swim(this, s, move)
+    strainBridge(this, p)
   }
 
   /** Przenosi gracza razem z pociągiem */

@@ -1,7 +1,7 @@
 import {shallowReactive} from 'vue'
 import {townRank} from '../shared/balance.ts'
 import {buildingType} from '../shared/catalog/buildings.ts'
-import {type BridgeType, bridgeType} from '../shared/catalog/mosty.ts'
+import {alongBridge, type BridgeType, bridgeType, bridgeUnder, deckAt, deckLevel} from '../shared/catalog/mosty.ts'
 import {BIOME_IDS, type BiomeId} from '../shared/biomy.ts'
 import {CHUNK, CHUNK_TILES, chunkAt, chunkKey, chunkOf, type Dir, DX, DY, inWorld, tileIndex, tileKey, toChunk} from '../shared/geo.ts'
 import {advance, type Motion} from '../shared/motion.ts'
@@ -24,7 +24,7 @@ import type {
 import {TILE_RECORD, VIEW} from '../shared/protocol.ts'
 import type {TileView} from '../shared/rail.ts'
 import {frozenAt, standable, swimmable} from '../shared/seasons.ts'
-import {type Deposit, isRock, isWater, Terrain, WorldGen} from '../shared/worldgen.ts'
+import {type Deposit, isRock, isWater, Terrain, trackHeight, WorldGen} from '../shared/worldgen.ts'
 import {type LandView, plotAt, plotCorner, plotsUnder} from '../shared/ziemia.ts'
 import {serverNow} from './state.ts'
 
@@ -126,6 +126,8 @@ export class ClientWorld implements TileView, LandView {
   readonly signals = new Map<number, SignalInfo>()
   readonly autos = new Map<number, ParkedAuto>()
   readonly #bridgeAt = new Map<number, number>()
+  /** Pole brzegu -> most, który się na nim opiera */
+  readonly #bankOf = new Map<number, number>()
   readonly #roofed = new Set<number>()
   readonly #plotBuildings = new Map<number, Set<number>>()
   readonly #occupied = new Set<number>()
@@ -328,13 +330,41 @@ export class ClientWorld implements TileView, LandView {
     return c ? BIOME_IDS[c.biome[tileIndex(x, y)]!]! : this.gen.biome(x, y)
   }
 
-  bridge(x: number, y: number): {type: BridgeType; dir: Dir} | undefined {
-    const b = this.bridges.get(this.#bridgeAt.get(tileKey(x, y)) ?? -1)
-    return b && {type: bridgeType(b.type), dir: b.dir}
+  bridge(x: number, y: number): {type: BridgeType; dir: Dir; owner: number} | undefined {
+    const b = this.bridgeInfo(x, y)
+    return b && {type: bridgeType(b.type), dir: b.dir, owner: b.owner}
   }
 
   bridgeInfo(x: number, y: number): BridgeInfo | undefined {
     return this.bridges.get(this.#bridgeAt.get(tileKey(x, y)) ?? -1)
+  }
+
+  /** Poziom podtorza i jezdni na środku pola; na wodzie to poziom pomostu */
+  level(x: number, y: number): number {
+    const kind = this.kind(x, y)
+    if (isWater(kind)) {
+      const b = this.bridgeInfo(x, y)
+      if (b) return deckLevel(bridgeType(b.type), Math.max(Math.abs(x - b.x), Math.abs(y - b.y)), b.n)
+    }
+    const corner = Math.max(this.corner(x, y), this.corner(x + 1, y), this.corner(x, y + 1), this.corner(x + 1, y + 1))
+    return trackHeight(kind, corner)
+  }
+
+  /** Poziom obu brzegów, na których leży most */
+  banks(b: BridgeInfo): [number, number] {
+    return [this.level(b.x - DX[b.dir], b.y - DY[b.dir]), this.level(b.x + DX[b.dir] * b.n, b.y + DY[b.dir] * b.n)]
+  }
+
+  /** Wysokość desek pod stopami albo null, gdy to nie most ani wjazd na niego */
+  #deck(px: number, py: number): number | null {
+    const b = bridgeUnder(this, px, py) ?? this.bridges.get(this.#bankOf.get(tileKey(Math.floor(px), Math.floor(py))) ?? -1)
+    if (!b) return null
+    const {at, side} = alongBridge(b, px, py)
+    if (at < -1 || at > b.n || Math.abs(side) > 0.5) return null
+    // Między szynami idzie się po podkładach, a nie po samym pomoście
+    const [x, y] = [Math.floor(px), Math.floor(py)]
+    const sleepers = isWater(this.kind(x, y)) && (this.rail(x, y) | this.tram(x, y)) !== 0
+    return deckAt(bridgeType(b.type), b.n, at, ...this.banks(b)) + (sleepers ? 0.08 : 0.03)
   }
 
   parcel(plot: number): ParcelInfo | undefined {
@@ -386,13 +416,14 @@ export class ClientWorld implements TileView, LandView {
     const x = Math.floor(px)
     const y = Math.floor(py)
     const kind = this.kind(x, y)
-    if (isWater(kind)) return this.rail(x, y) || this.tram(x, y) || this.road(x, y) || this.bridge(x, y) ? 0.14 : -0.25
+    const deck = isRock(kind) ? null : this.#deck(px, py)
+    if (isWater(kind)) return deck ?? -0.25
     if (isRock(kind) && (this.rail(x, y) || this.tram(x, y))) return 0.7
     const u = px - x
     const v = py - y
     const top = this.corner(x, y) * (1 - u) + this.corner(x + 1, y) * u
     const bottom = this.corner(x, y + 1) * (1 - u) + this.corner(x + 1, y + 1) * u
-    return Math.max(0, top * (1 - v) + bottom * v)
+    return Math.max(0, deck ?? 0, top * (1 - v) + bottom * v)
   }
 
   /** Czy ludek może tu stanąć */
@@ -405,15 +436,20 @@ export class ClientWorld implements TileView, LandView {
     const kind = this.kind(x, y)
     // Dom omija się bokiem, ale tor i droga są wolne nawet pod przystankiem
     if (this.#occupied.has(tileKey(x, y)) && !isWater(kind) && !isRock(kind)) return false
-    return this.bridge(x, y) !== undefined || standable(kind, track, road, frozenAt(serverNow()))
+    return standable(kind, track, road, frozenAt(serverNow()), this.#bridgeType(px, py))
   }
 
   /** Czy tu się płynie; ta sama reguła co `canSwim` na serwerze */
   swims(px: number, py: number): boolean {
     const x = Math.floor(px)
     const y = Math.floor(py)
-    if (!isWater(this.kind(x, y)) || !inWorld(x, y) || !this.#tile(x, y) || this.bridge(x, y)) return false
-    return swimmable(this.kind(x, y), this.rail(x, y) | this.tram(x, y), this.road(x, y), frozenAt(serverNow()))
+    if (!isWater(this.kind(x, y)) || !inWorld(x, y) || !this.#tile(x, y)) return false
+    return swimmable(this.kind(x, y), this.rail(x, y) | this.tram(x, y), this.road(x, y), frozenAt(serverNow()), this.#bridgeType(px, py))
+  }
+
+  #bridgeType(px: number, py: number): BridgeType | undefined {
+    const bridge = isWater(this.kind(Math.floor(px), Math.floor(py))) ? bridgeUnder(this, px, py) : undefined
+    return bridge && bridgeType(bridge.type)
   }
 
   townAt(x: number, y: number): TownInfo | undefined {
@@ -530,11 +566,13 @@ export class ClientWorld implements TileView, LandView {
   #keepBridge(b: BridgeInfo): void {
     this.bridges.set(b.id, b)
     for (const q of tilesOfBridge(b)) this.#bridgeAt.set(tileKey(q.x, q.y), b.id)
+    for (const q of banksOf(b)) this.#bankOf.set(tileKey(q.x, q.y), b.id)
   }
 
   #loseBridge(b: BridgeInfo): void {
     this.bridges.delete(b.id)
     for (const q of tilesOfBridge(b)) this.#bridgeAt.delete(tileKey(q.x, q.y))
+    for (const q of banksOf(b)) if (this.#bankOf.get(tileKey(q.x, q.y)) === b.id) this.#bankOf.delete(tileKey(q.x, q.y))
     this.emit('bridge-gone', b)
   }
 
@@ -626,6 +664,10 @@ const signalKey = (s: {x: number; y: number; dir: Dir}): number => tileKey(s.x, 
 
 export const tilesOfBridge = (b: {x: number; y: number; dir: Dir; n: number}): {x: number; y: number}[] =>
   Array.from({length: b.n}, (_, i) => ({x: b.x + DX[b.dir] * i, y: b.y + DY[b.dir] * i}))
+
+/** Pola lądu przed mostem i za nim */
+export const banksOf = (b: {x: number; y: number; dir: Dir; n: number}): {x: number; y: number}[] =>
+  [-1, b.n].map(i => ({x: b.x + DX[b.dir] * i, y: b.y + DY[b.dir] * i}))
 
 const headOf = (m: Motion): {x: number; y: number} => {
   let {x, y} = m

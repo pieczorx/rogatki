@@ -1,5 +1,5 @@
 import {RUN_SPEED, SWIM_SPEED, WALK_SPEED} from '../shared/balance.ts'
-import {DIRS, DX, DY, isDiagonal, type Point, tileKey, tileOf, turn} from '../shared/geo.ts'
+import {type Dir, DIRS, DX, DY, isDiagonal, type Point, tileKey, tileOf, turn} from '../shared/geo.ts'
 import {MinHeap} from '../shared/heap.ts'
 import {isWater} from '../shared/worldgen.ts'
 import {world} from './world.ts'
@@ -24,6 +24,13 @@ export function stepBy(at: {x: number; y: number}, dx: number, dy: number): void
   } else if (ok(at.x + dx, at.y)) at.x += dx
   else if (ok(at.x, at.y + dy)) at.y += dy
 }
+
+/** Czy krok na skos prowadzi po moście, a nie obok niego */
+const bridged = (a: Point, b: Point, d: Dir): boolean =>
+  [a, b].some(q => {
+    const bridge = world.bridge(q.x, q.y)
+    return bridge !== undefined && bridge.dir % 4 === d % 4
+  })
 
 /** Droga piechotą albo wpław, żeby kliknięcie za domem nie kończyło się na ścianie */
 export function findPath(from: Point, to: Point): Point[] | null {
@@ -52,8 +59,9 @@ export function findPath(from: Point, to: Point): Point[] | null {
       const x = p.x + DX[d]
       const y = p.y + DY[d]
       if (!free(x, y)) continue
-      // Na skos tylko wtedy, gdy oba rogi są wolne, inaczej postać zahaczy o ścianę
-      if (isDiagonal(d) && [turn(d, 1), turn(d, -1)].some(s => !free(p.x + DX[s], p.y + DY[s]))) continue
+      // Na skos tylko wtedy, gdy oba rogi są wolne, inaczej postać zahaczy o ścianę. Skośny most ma pod rogiem deski.
+      const corner = [turn(d, 1), turn(d, -1)].every(s => free(p.x + DX[s], p.y + DY[s]))
+      if (isDiagonal(d) && !corner && !bridged(p, {x, y}, d)) continue
       const next = g + (isDiagonal(d) ? Math.SQRT2 : 1) * (world.swims(x + 0.5, y + 0.5) ? WET : 1)
       const n = tileKey(x, y)
       if (next >= (best.get(n) ?? Infinity)) continue

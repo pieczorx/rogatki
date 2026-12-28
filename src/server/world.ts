@@ -395,9 +395,13 @@ export class World implements TileView, LandView {
     return this.occupied.has(key) || this.deposits.has(key)
   }
 
-  bridge(x: number, y: number): {type: BridgeType; dir: Dir} | undefined {
-    const b = this.bridges.get(this.bridgeAt.get(tileKey(x, y)) ?? -1)
-    return b && {type: bridgeType(b.type), dir: b.dir}
+  bridgeInfo(x: number, y: number): Bridge | undefined {
+    return this.bridges.get(this.bridgeAt.get(tileKey(x, y)) ?? -1)
+  }
+
+  bridge(x: number, y: number): {type: BridgeType; dir: Dir; owner: number} | undefined {
+    const b = this.bridgeInfo(x, y)
+    return b && {type: bridgeType(b.type), dir: b.dir, owner: b.owner}
   }
 
   trackOwner(x: number, y: number): number {
