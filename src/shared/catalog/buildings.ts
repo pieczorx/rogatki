@@ -64,6 +64,7 @@ const LIST: readonly BuildingType[] = [
     price: null,
     level: 1,
     housing: 6,
+    into: ['blizniak', 'szeregowiec'],
     joke: 'Kostka z czasów, gdy wszyscy mieli ten sam projekt.'
   },
   {
@@ -74,6 +75,7 @@ const LIST: readonly BuildingType[] = [
     price: null,
     level: 1,
     housing: 22,
+    into: ['kamlodzka', 'plomba'],
     joke: 'Z frontu zabytek, od podwórka też.'
   },
   {
@@ -84,6 +86,7 @@ const LIST: readonly BuildingType[] = [
     price: 2400,
     level: 3,
     housing: 120,
+    into: ['plytak', 'ogrodowiec'],
     joke: 'Morela, seledyn i łosoś na jednej ścianie.'
   },
   {
@@ -96,9 +99,20 @@ const LIST: readonly BuildingType[] = [
     housing: 220,
     mood: 0.05,
     visitors: 6,
+    into: ['loftfabryka', 'ogrodowiec'],
     joke: 'Cisza nocna obowiązuje. Kogoś na pewno.'
   },
-  {id: 'wiezowiec', name: 'Wieżowiec', group: 'dom', size: 2, price: 16_000, level: 9, housing: 480, joke: 'Winda działa. W poniedziałki.'},
+  {
+    id: 'wiezowiec',
+    name: 'Wieżowiec',
+    group: 'dom',
+    size: 2,
+    price: 16_000,
+    level: 9,
+    housing: 480,
+    into: ['klockowiec', 'korkociag', 'artdeco'],
+    joke: 'Winda działa. W poniedziałki.'
+  },
 
   {
     id: 'sklepik',
