@@ -51,6 +51,8 @@ const PROPS: PropKind[] = [
 const RESOURCES: Resource[] = ['drewno', 'wegiel', 'ruda', 'zboze', 'bursztyn']
 const CATEGORIES: CrossingCategory[] = ['D', 'C', 'B', 'A', 'W']
 const HOUSES = new Set(['dom', 'kamienica'])
+/** Cudów stoi niewiele, a ogląda się je z bliska */
+const WONDERS = new Set(BUILDING_LIST.filter(b => b.group === 'cud').map(b => b.id))
 
 const triangles = (s: Shape): number => s.vertices / 3
 const distinct = (make: (seed: number) => Shape): Shape[] => [...new Set(SEEDS.map(make))]
@@ -97,7 +99,7 @@ describe('modele świata', () => {
     // Każda odmiana to osobna siatka w pamięci
     expect(all.length).toBeLessThanOrEqual(48)
     for (const s of all) {
-      sound(s, id === 'parking' ? 10_500 : HOUSES.has(id) || size === 1 ? 1800 : size === 2 ? 4700 : 6500, -0.05)
+      sound(s, id === 'parking' ? 10_500 : WONDERS.has(id) ? 9000 : HOUSES.has(id) || size === 1 ? 1800 : size === 2 ? 4700 : 6500, -0.05)
       // Markiza, szyld i korona drzewa mogą lekko wystawać nad chodnik, ale nic nie wchodzi sąsiadowi w ścianę
       const {x, z} = bounds(s)
       expect(Math.max(-x[0], x[1], -z[0], z[1])).toBeLessThanOrEqual(size / 2 + 0.1)
