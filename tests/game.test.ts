@@ -282,7 +282,7 @@ describe('zapis', () => {
     p.xp = xpForLevel(5)
     p.money = 50_000
     raise(g, p, 'kamienica', line.from)
-    g.do(p, {t: 'nazwij-miasto', town: line.from.id, name: 'Nowa Łódź'})
+    g.do(p, {t: 'nazwij-miasto', town: line.from.id, name: 'Nowa Łódź', price: 50_000})
     g.do(p, {t: 'zatrudnij', train: t.id, stops: [line.a.id, line.b.id]})
     g.run(33)
     g.world.touch('pociag', t)

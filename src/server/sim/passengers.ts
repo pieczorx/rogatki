@@ -241,6 +241,7 @@ export function exchange(g: Game, t: Train, dt: number): void {
   if (t.driver.kind === 'maszynista') t.waitUntil = Math.max(t.waitUntil, g.time + 900)
   g.trainsChanged.add(t)
   g.world.touch('pociag', t)
+  s.served = (s.served ?? 0) + moved
   g.world.touch('stacja', s)
 }
 

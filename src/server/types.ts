@@ -153,6 +153,7 @@ export interface Train {
   /** Do kiedy stoi po zderzeniu albo na stacji */
   waitUntil: number
   earned: number
+  renamed?: number
 }
 
 export interface Station {
@@ -168,6 +169,10 @@ export interface Station {
   town: number | null
   waiting: Record<string, number>
   cargo: Partial<Record<Goods, number>>
+  built?: number
+  renamed?: number
+  /** Ilu pasażerów się tu przewinęło: od tego zależy cena nowej nazwy */
+  served?: number
 }
 
 export interface Town {
@@ -183,6 +188,7 @@ export interface Town {
   /** Burmistrz */
   owner: number | null
   founded: number
+  renamed?: number
   plots: number[]
   stock: Partial<Record<Goods, number>>
 }
