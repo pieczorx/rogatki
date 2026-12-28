@@ -36,7 +36,7 @@ describe('ludność', () => {
       expect(tenants(g, t)).toBe(t.population)
     }
     // Do tego gminne sklepy: bez nich nikt nie kupiłby pierwszego auta ani telefonu
-    const shops = ['kram', 'szopa', 'komis', 'dystrybutor-prl', 'elektronika']
+    const shops = ['kram', 'szopa', 'ciucholand', 'komis', 'dystrybutor-prl', 'elektronika']
     for (const b of g.world.buildings.values()) expect([...VILLAGE_HOMES, ...shops]).toContain(b.type)
   })
 
@@ -80,8 +80,9 @@ describe('ludność', () => {
     live(g, t, 1.5, 0)
     expect(home.people).toBeGreaterThan(1)
     const mine = [...g.world.estates.get(p.id)!].map(id => g.world.buildings.get(id)!)
-    // Z ziemią mogła przyjść też chata gminy, w której mieszka już pięć osób
-    expect(mine.reduce((sum, b) => sum + b.people! - (b === home ? 0 : 5), 0)).toBe(t.population - before)
+    // Z ziemią mogła przyjść też chata gminy, w której mieszka już pięć osób, albo sklep, w którym nie mieszka nikt
+    const homes = mine.filter(b => b.people !== undefined)
+    expect(homes.reduce((sum, b) => sum + b.people! - (b === home ? 0 : 5), 0)).toBe(t.population - before)
   })
 
   it('po rozbiórce lokatorzy idą tam, gdzie jest miejsce, a reszta wyjeżdża', () => {
@@ -134,6 +135,9 @@ describe('burmistrz', () => {
   it('rządzi ten, kto ma w miejscowości najwięcej, i tylko ta osoba zmienia nazwę', () => {
     const {g, t} = start()
     const [ola, olek] = [g.join('ola'), g.join('olek')]
+    // Gminny sklep przechodzi razem z działką i sam wystarczyłby na urząd, a tu mają się liczyć tylko domy
+    for (const b of [...g.world.townBuildings.get(t.id)!].map(id => g.world.buildings.get(id)!))
+      if (!VILLAGE_HOMES.includes(b.type)) g.world.removeBuilding(b)
     expect(t.owner).toBeNull()
     raise(g, ola, 'papowka', t)
     // Jedna chata to jeszcze nie urząd
