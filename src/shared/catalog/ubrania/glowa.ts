@@ -560,7 +560,7 @@ export const GLOWA: readonly Wiersz[] = [
     135,
     'dK',
     'Dzik po drugiej stronie płotu wzruszył się.',
-    {warm: 0.5}
+    {print: 'postac:dzik', warm: 0.5}
   ],
   [
     'maska-zebra',
@@ -571,6 +571,6 @@ export const GLOWA: readonly Wiersz[] = [
     60,
     'db',
     'Zdjęcia sprzed dekady, kopyta aktualne.',
-    {warm: 0.4}
+    {print: 'postac:kon', warm: 0.4}
   ]
 ]
