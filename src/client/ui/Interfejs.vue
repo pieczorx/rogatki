@@ -22,6 +22,7 @@ import PanelSklep from './panele/Sklep.vue'
 import PanelStacja from './panele/Stacja.vue'
 import PanelUstawienia from './panele/Ustawienia.vue'
 import PanelWyglad from './panele/Wyglad.vue'
+import {PANELE_NOWE} from './panele/nowe.ts'
 import {PANELE_ZABAW} from './panele/zabawy.ts'
 import PanelZaloz from './panele/Zaloz.vue'
 import Plan from './Plan.vue'
@@ -49,7 +50,8 @@ const PANELE: Record<Panel['kind'], Component> = {
   ranking: PanelRanking,
   cele: PanelCele,
   ustawienia: PanelUstawienia,
-  ...PANELE_ZABAW
+  ...PANELE_ZABAW,
+  ...PANELE_NOWE
 }
 
 /** Inna stacja to nowy panel, a nie ten sam z podmienioną treścią: przewinięcie i wpisane nazwy zaczynają od zera */

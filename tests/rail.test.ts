@@ -1,20 +1,22 @@
 import {describe, expect, it} from 'vitest'
 import {bit, type Dir, dirTo, opposite, type Point, turnBetween} from '../src/shared/geo.ts'
 import {checkTrack, chooseExit, crossesCleanly, exits, planTrack, RAIL_COST, type TileView, type TrackLimits} from '../src/shared/rail.ts'
+import {bridgeType} from '../src/shared/catalog/mosty.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 
-const ALL: TrackLimits = {bridges: true, tunnels: true}
+const ALL: TrackLimits = {tunnels: true}
 const EW = bit(2) | bit(6)
 const NS = bit(0) | bit(4)
 
-/** Mała plansza: każdy znak to pole. ~ rzeka, O ocean, ^ góra, # dom, | droga na północ i południe */
+/** Mała plansza: każdy znak to pole. ~ rzeka, = most kolejowy ze wschodu na zachód, O ocean, ^ góra, # dom, | droga na północ i południe */
 function board(rows: string[]): TileView & {lay(path: Point[]): void} {
   const at = (x: number, y: number): string => rows[y]?.[x] ?? '.'
   const rail = new Map<string, number>()
   return {
-    kind: (x, y) => ({'~': Terrain.RIVER, O: Terrain.OCEAN, '^': Terrain.MOUNTAIN})[at(x, y)] ?? Terrain.GRASS,
+    kind: (x, y) => ({'~': Terrain.RIVER, '=': Terrain.RIVER, O: Terrain.OCEAN, '^': Terrain.MOUNTAIN})[at(x, y)] ?? Terrain.GRASS,
     rail: (x, y) => rail.get(`${x},${y}`) ?? 0,
     tram: () => 0,
+    bridge: (x, y) => (at(x, y) === '=' ? {type: bridgeType('kozlowy'), dir: 2} : undefined),
     road: (x, y) => (at(x, y) === '|' ? NS : 0),
     blocked: (x, y) => at(x, y) === '#',
     lay(path) {
@@ -32,16 +34,16 @@ function board(rows: string[]): TileView & {lay(path: Point[]): void} {
 const line = (n: number, y = 0): Point[] => Array.from({length: n}, (_, x) => ({x, y}))
 
 describe('budowa torów', () => {
-  it('wycenia ziemię, most i tunel osobno', () => {
-    const view = board(['..~^..'])
+  it('wycenia tunel osobno, a po moście kładzie jak po ziemi', () => {
+    const view = board(['..=^..'])
     const check = checkTrack(view, 'rail', line(6), ALL)
     expect(check).toMatchObject({error: null, added: 6, bridges: 1, tunnels: 1})
-    expect(check.cost).toBe(RAIL_COST.ziemia * 4 + RAIL_COST.most + RAIL_COST.tunel)
+    expect(check.cost).toBe(RAIL_COST.ziemia * 5 + RAIL_COST.tunel)
   })
 
   it('pilnuje poziomu gracza i głębokości', () => {
-    expect(checkTrack(board(['..~.']), 'rail', line(4), {bridges: false, tunnels: true})).toMatchObject({error: 'brak-mostow', at: 2})
-    expect(checkTrack(board(['..^.']), 'rail', line(4), {bridges: true, tunnels: false})).toMatchObject({error: 'brak-tuneli', at: 2})
+    expect(checkTrack(board(['..~.']), 'rail', line(4), ALL)).toMatchObject({error: 'potrzebny-most', at: 2})
+    expect(checkTrack(board(['..^.']), 'rail', line(4), {tunnels: false})).toMatchObject({error: 'brak-tuneli', at: 2})
     expect(checkTrack(board(['..O.']), 'rail', line(4), ALL)).toMatchObject({error: 'za-gleboko', at: 2})
   })
 
@@ -141,14 +143,15 @@ describe('planowanie trasy', () => {
     expect(checkTrack(view, 'rail', path, ALL).error).toBeNull()
   })
 
-  it('bez mostów szuka brodu, a gdy go nie ma, mówi, że się nie da', () => {
+  it('szuka brodu albo mostu, a gdy ich nie ma, mówi, że się nie da', () => {
     const wall = Array.from({length: 30}, () => '.....~....')
     const view = board([...wall.slice(0, 15), '..........', ...wall.slice(0, 14)])
-    const path = planTrack(view, 'rail', {x: 0, y: 12}, {x: 9, y: 12}, {bridges: false, tunnels: false})!
+    const path = planTrack(view, 'rail', {x: 0, y: 12}, {x: 9, y: 12}, ALL)!
     expect(path.some(p => p.x === 5 && p.y === 15)).toBe(true)
     const closed: TileView = {...view, kind: x => (x === 5 ? Terrain.RIVER : Terrain.GRASS)}
-    expect(planTrack(closed, 'rail', {x: 0, y: 12}, {x: 9, y: 12}, {bridges: false, tunnels: false})).toBeNull()
-    expect(planTrack(closed, 'rail', {x: 0, y: 12}, {x: 9, y: 12}, ALL)).not.toBeNull()
+    expect(planTrack(closed, 'rail', {x: 0, y: 12}, {x: 9, y: 12}, ALL)).toBeNull()
+    const crossed = board([...wall.slice(0, 15), '.....=....', ...wall.slice(0, 14)])
+    expect(planTrack(crossed, 'rail', {x: 0, y: 12}, {x: 9, y: 12}, ALL)?.some(p => p.x === 5 && p.y === 15)).toBe(true)
   })
 
   it('przez drogę przechodzi na wprost', () => {

@@ -9,7 +9,7 @@ import {World} from '../src/server/world.ts'
 import {PLOT} from '../src/shared/balance.ts'
 import {BUILDING_LIST, type BuildingType} from '../src/shared/catalog/buildings.ts'
 import {ANIMAL_IDS, FUR_COUNT, GLASSES, HATS, type Look, OUTFITS} from '../src/shared/characters.ts'
-import {chunkKey, type Dir, DX, DY, hasDir, SIDES, tileKey} from '../src/shared/geo.ts'
+import {chunkKey, type Dir, dirTo, DX, DY, hasDir, SIDES, tileKey} from '../src/shared/geo.ts'
 import type {Action, CrossingCategory} from '../src/shared/protocol.ts'
 import {pick, sequence} from '../src/shared/random.ts'
 import {isBuildable, isWater, Terrain} from '../src/shared/worldgen.ts'
@@ -82,8 +82,34 @@ for (let x = 190; x < 244; x += PLOT) {
 }
 for (const id of world.townBuildings.get(town.id) ?? []) world.removeBuilding(world.buildings.get(id)!)
 
+const line = (...points: [number, number][]): [number, number][] => {
+  const out: [number, number][] = [points[0]!]
+  for (let i = 1; i < points.length; i++) {
+    let [x, y] = points[i - 1]!
+    const [tx, ty] = points[i]!
+    while (x !== tx || y !== ty) {
+      x += Math.sign(tx - x)
+      y += Math.sign(ty - y)
+      out.push([x, y])
+    }
+  }
+  return out
+}
+/** Stawia most nad każdą wodą po drodze; makieta nie patrzy na cenę ani na długość */
+const spanWater = (path: [number, number][], type: string): void => {
+  for (let i = 0; i < path.length; i++) {
+    const [x, y] = path[i]!
+    if (!isWater(world.kind(x, y)) || world.bridgeAt.has(tileKey(x, y)) || !path[i + 1]) continue
+    const d = dirTo(x, y, path[i + 1]![0], path[i + 1]![1])!
+    let n = 1
+    while (path[i + n] && isWater(world.kind(...path[i + n]!)) && dirTo(...path[i + n - 1]!, ...path[i + n]!) === d) n++
+    world.addBridge({id: world.newId(), type, owner: boss.id, x, y, dir: d, n})
+  }
+}
+
 const roadLine = (x0: number, y0: number, x1: number, y1: number): void => {
   const d = (x1 > x0 ? 2 : x1 < x0 ? 6 : y1 > y0 ? 4 : 0) as Dir
+  spanWater(line([x0, y0], [x1, y1]), 'drewniany')
   for (let x = x0, y = y0; x !== x1 || y !== y1; x += DX[d], y += DY[d]) {
     if (isWater(world.kind(x + DX[d], y + DY[d])) && world.kind(x + DX[d], y + DY[d]) !== Terrain.RIVER) return
     world.link('road', x, y, d)
@@ -101,19 +127,6 @@ roadLine(194, 392, 222, 392)
 
 // --- Kolej ---
 
-const line = (...points: [number, number][]): [number, number][] => {
-  const out: [number, number][] = [points[0]!]
-  for (let i = 1; i < points.length; i++) {
-    let [x, y] = points[i - 1]!
-    const [tx, ty] = points[i]!
-    while (x !== tx || y !== ty) {
-      x += Math.sign(tx - x)
-      y += Math.sign(ty - y)
-      out.push([x, y])
-    }
-  }
-  return out
-}
 const lay = (layer: 'rail' | 'tram', path: [number, number][]): void => {
   for (const [x, y] of path) {
     // Dom albo złoże na trasie: w makiecie ustępuje kolei
@@ -121,6 +134,7 @@ const lay = (layer: 'rail' | 'tram', path: [number, number][]): void => {
     if (at !== undefined && world.buildings.has(at)) world.removeBuilding(world.buildings.get(at)!)
     if (world.blocked(x, y)) console.log('  zajęte pole', layer, x, y, world.deposits.has(tileKey(x, y)) ? 'złoże' : '')
   }
+  spanWater(path, 'kozlowy')
   for (let i = 0; i < path.length - 1; i += 40) {
     const part = path.slice(i, i + 41)
     put(boss, part[0]![0], part[0]![1])

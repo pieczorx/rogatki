@@ -183,6 +183,10 @@ export class Hub {
       safe(drive => this.game.drive(id(), drive))
     )
     socket.on(
+      'kieruj',
+      safe((x, y, angle, v) => this.game.steer(id(), x, y, angle, v))
+    )
+    socket.on(
       'trab',
       safe(() => this.game.honk(id()))
     )
@@ -195,8 +199,8 @@ export class Hub {
     )
     socket.on(
       'kto',
-      safe((players, trains) => {
-        if (Array.isArray(players) && Array.isArray(trains)) this.game.who(id(), players, trains)
+      safe((players, trains, autos) => {
+        if (Array.isArray(players) && Array.isArray(trains)) this.game.who(id(), players, trains, Array.isArray(autos) ? autos : [])
       })
     )
     socket.on(

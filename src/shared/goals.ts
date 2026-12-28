@@ -35,6 +35,19 @@ export type Stat =
   | 'wyscigi'
   | 'wygrane'
   | 'golebie'
+  | 'dzialki'
+  | 'drogi'
+  | 'zakupy'
+  | 'handel'
+  | 'auta'
+  | 'mandaty'
+  | 'ucieczki'
+  | 'rozjechany'
+  | 'zderzenia'
+  | 'semafory'
+  | 'znajomi'
+  | 'cuda'
+  | 'plywanie'
 
 export interface Goal {
   text: string

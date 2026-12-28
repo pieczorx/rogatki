@@ -1,23 +1,31 @@
 import {shallowReactive} from 'vue'
-import {PLOT, townRank} from '../shared/balance.ts'
+import {townRank} from '../shared/balance.ts'
 import {buildingType} from '../shared/catalog/buildings.ts'
-import {CHUNK, CHUNK_TILES, chunkAt, chunkKey, chunkOf, DX, DY, inWorld, tileIndex, tileKey, toChunk} from '../shared/geo.ts'
+import {type BridgeType, bridgeType} from '../shared/catalog/mosty.ts'
+import {BIOME_IDS, type BiomeId} from '../shared/biomy.ts'
+import {CHUNK, CHUNK_TILES, chunkAt, chunkKey, chunkOf, type Dir, DX, DY, inWorld, tileIndex, tileKey, toChunk} from '../shared/geo.ts'
 import {advance, type Motion} from '../shared/motion.ts'
+import {cellsOf} from '../shared/obrys.ts'
 import type {
+  AutoInfo,
+  BridgeInfo,
   BuildingInfo,
   ChunkInfo,
   CrossingInfo,
   Effect,
   ObstacleInfo,
+  ParcelInfo,
   PlayerInfo,
+  SignalInfo,
   StationInfo,
   TownInfo,
   TrainInfo
 } from '../shared/protocol.ts'
-import {VIEW} from '../shared/protocol.ts'
+import {TILE_RECORD, VIEW} from '../shared/protocol.ts'
 import type {TileView} from '../shared/rail.ts'
 import {frozenAt, standable} from '../shared/seasons.ts'
 import {type Deposit, isRock, isWater, Terrain, WorldGen} from '../shared/worldgen.ts'
+import {type LandView, plotAt, plotCorner} from '../shared/ziemia.ts'
 import {serverNow} from './state.ts'
 
 export interface ClientChunk {
@@ -26,10 +34,12 @@ export interface ClientChunk {
   cy: number
   kind: Uint8Array
   height: Float32Array
+  biome: Uint8Array
   rail: Uint8Array
   tram: Uint8Array
   road: Uint8Array
   wire: Uint8Array
+  surface: Uint8Array
   deposits: Deposit[]
 }
 
@@ -51,6 +61,18 @@ export interface RailTrain {
   lag: number
 }
 
+/** Auto na mapie. `x, y, angle` to miejsce rysowania, a `t*` to ostatnie wieści z serwera. */
+export interface ParkedAuto {
+  info: AutoInfo
+  x: number
+  y: number
+  angle: number
+  tx: number
+  ty: number
+  tangle: number
+  v: number
+}
+
 interface WorldEvents {
   chunk: (chunk: ClientChunk) => void
   'chunk-gone': (key: number) => void
@@ -69,12 +91,20 @@ interface WorldEvents {
   player: (player: Walker) => void
   'player-gone': (id: number) => void
   effect: (effect: Effect) => void
+  /** Zmienił się właściciel albo cena działek */
+  parcels: (plots: number[]) => void
+  bridge: (bridge: BridgeInfo) => void
+  'bridge-gone': (bridge: BridgeInfo) => void
+  signal: (signal: SignalInfo) => void
+  'signal-gone': (signal: SignalInfo) => void
+  auto: (auto: ParkedAuto) => void
+  'auto-gone': (id: number) => void
   /** Serwer postawił gracza gdzie indziej, niż pokazuje klient */
   moved: (x: number, y: number) => void
 }
 
 /** To, co klient wie o świecie. Teren liczy sam z ziarna, a resztę dostaje z serwera dla okolicy 5×5 kawałków. */
-export class ClientWorld implements TileView {
+export class ClientWorld implements TileView, LandView {
   gen = new WorldGen(1)
   readonly chunks = new Map<number, ClientChunk>()
   /** Mapy reaktywne: panele Vue czytają je wprost */
@@ -89,6 +119,15 @@ export class ClientWorld implements TileView {
   /** Działka -> miasto */
   readonly plots = new Map<number, number>()
   readonly explored = new Set<number>()
+  /** Kupione działki; ziemi gminy tu nie ma */
+  readonly parcels = shallowReactive(new Map<number, ParcelInfo>())
+  readonly bridges = new Map<number, BridgeInfo>()
+  /** Klucz: pole razy 8 plus kierunek */
+  readonly signals = new Map<number, SignalInfo>()
+  readonly autos = new Map<number, ParkedAuto>()
+  readonly #bridgeAt = new Map<number, number>()
+  readonly #roofed = new Set<number>()
+  readonly #plotBuildings = new Map<number, Set<number>>()
   readonly #occupied = new Set<number>()
   readonly #deposits = new Map<number, Deposit>()
   readonly #listeners: {[K in keyof WorldEvents]?: Set<WorldEvents[K]>} = {}
@@ -117,7 +156,9 @@ export class ClientWorld implements TileView {
     for (const id of this.players.keys()) this.removePlayer(id)
     for (const id of this.trains.keys()) this.removeTrain(id)
     this.towns.clear()
+    for (const id of this.autos.keys()) this.removeAuto(id)
     this.plots.clear()
+    this.parcels.clear()
     this.explored.clear()
   }
 
@@ -127,7 +168,7 @@ export class ClientWorld implements TileView {
     const {cx, cy} = info
     const key = chunkKey(cx, cy)
     if (this.chunks.has(key)) this.#drop(key)
-    const {kind, height} = this.gen.chunk(cx, cy)
+    const {kind, height, biome} = this.gen.chunk(cx, cy)
     const empty = (): Uint8Array => new Uint8Array(CHUNK_TILES)
     // Kopia, bo bajty z sieci są widokiem na bufor całej wiadomości
     const layer = (data: Uint8Array | null): Uint8Array => (data ? new Uint8Array(data) : empty())
@@ -137,10 +178,12 @@ export class ClientWorld implements TileView {
       cy,
       kind,
       height,
+      biome,
       rail: layer(info.rail),
       tram: layer(info.tram),
       road: layer(info.road),
       wire: layer(info.wire),
+      surface: layer(info.surface),
       deposits: this.gen.depositsIn(cx * CHUNK, cy * CHUNK, cx * CHUNK + CHUNK - 1, cy * CHUNK + CHUNK - 1)
     }
     this.chunks.set(key, chunk)
@@ -155,6 +198,9 @@ export class ClientWorld implements TileView {
       }
     }
     for (const [plot, town] of info.plots) this.plots.set(plot, town)
+    for (const p of info.parcels) this.parcels.set(p.plot, p)
+    for (const b of info.bridges) this.#keepBridge(b)
+    for (const s of info.signals) this.signals.set(signalKey(s), s)
     for (const b of info.buildings) this.#keepBuilding(b)
     for (const s of info.stations) this.#keepStation(s)
     for (const c of info.crossings) this.crossings.set(tileKey(c.x, c.y), c)
@@ -163,6 +209,9 @@ export class ClientWorld implements TileView {
     for (const s of info.stations) this.emit('station', s)
     for (const c of info.crossings) this.emit('crossing', c)
     for (const o of info.obstacles) this.emit('obstacle', o)
+    for (const b of info.bridges) this.emit('bridge', b)
+    for (const s of info.signals) this.emit('signal', s)
+    this.putAutos(info.autos)
     this.putTrains(info.trains)
     this.putPlayers(info.players)
   }
@@ -174,6 +223,7 @@ export class ClientWorld implements TileView {
     const far = (px: number, py: number): boolean => Math.abs(toChunk(px) - cx) > VIEW || Math.abs(toChunk(py) - cy) > VIEW
     for (const c of this.chunks.values()) if (Math.abs(c.cx - cx) > VIEW || Math.abs(c.cy - cy) > VIEW) this.#drop(c.key)
     for (const w of this.players.values()) if (far(w.tx, w.ty)) this.removePlayer(w.info.id)
+    for (const a of this.autos.values()) if (far(a.tx, a.ty)) this.removeAuto(a.info.id)
     for (const t of this.moving.values()) {
       const {x: hx, y: hy} = headOf(t.motion)
       if (far(hx, hy)) this.removeTrain(t.id)
@@ -189,6 +239,18 @@ export class ClientWorld implements TileView {
       this.#loseStation(s)
       this.emit('station-gone', s)
     }
+    for (const p of this.parcels.keys()) {
+      const o = plotCorner(p)
+      if (inside(o.x, o.y)) this.parcels.delete(p)
+    }
+    for (const s of this.signals.values()) {
+      if (!inside(s.x, s.y)) continue
+      this.signals.delete(signalKey(s))
+      this.emit('signal-gone', s)
+    }
+    // Most leży często w dwóch kawałkach, więc znika dopiero z ostatnim
+    for (const b of this.bridges.values())
+      if (tilesOfBridge(b).every(q => inside(q.x, q.y) || !this.chunks.has(chunkAt(q.x, q.y)))) this.#loseBridge(b)
     for (const c of this.crossings.values()) {
       if (!inside(c.x, c.y)) continue
       this.crossings.delete(tileKey(c.x, c.y))
@@ -204,7 +266,7 @@ export class ClientWorld implements TileView {
 
   setTiles(flat: number[]): void {
     const tiles: {x: number; y: number}[] = []
-    for (let i = 0; i < flat.length; i += 6) {
+    for (let i = 0; i < flat.length; i += TILE_RECORD) {
       const x = flat[i]!
       const y = flat[i + 1]!
       const c = this.chunks.get(chunkAt(x, y))
@@ -214,6 +276,7 @@ export class ClientWorld implements TileView {
       c.tram[at] = flat[i + 3]!
       c.road[at] = flat[i + 4]!
       c.wire[at] = flat[i + 5]!
+      c.surface[at] = flat[i + 6]!
       tiles.push({x, y})
     }
     this.emit('tiles', tiles)
@@ -253,6 +316,42 @@ export class ClientWorld implements TileView {
 
   wire(x: number, y: number): number {
     return this.#tile(x, y)?.wire[tileIndex(x, y)] ?? 0
+  }
+
+  /** Numer nawierzchni drogi, z drogi.ts */
+  surface(x: number, y: number): number {
+    return this.#tile(x, y)?.surface[tileIndex(x, y)] ?? 0
+  }
+
+  biome(x: number, y: number): BiomeId {
+    const c = this.#tile(x, y)
+    return c ? BIOME_IDS[c.biome[tileIndex(x, y)]!]! : this.gen.biome(x, y)
+  }
+
+  bridge(x: number, y: number): {type: BridgeType; dir: Dir} | undefined {
+    const b = this.bridges.get(this.#bridgeAt.get(tileKey(x, y)) ?? -1)
+    return b && {type: bridgeType(b.type), dir: b.dir}
+  }
+
+  bridgeInfo(x: number, y: number): BridgeInfo | undefined {
+    return this.bridges.get(this.#bridgeAt.get(tileKey(x, y)) ?? -1)
+  }
+
+  parcel(plot: number): ParcelInfo | undefined {
+    return this.parcels.get(plot)
+  }
+
+  buildingsOn(plot: number): BuildingInfo[] {
+    return [...(this.#plotBuildings.get(plot) ?? [])].map(id => this.buildings.get(id)!)
+  }
+
+  builtValue(plot: number): number {
+    return this.buildingsOn(plot).reduce((sum, b) => sum + (buildingType(b.type).price ?? 0), 0)
+  }
+
+  /** Pole pod budynkiem, którym da się przejść i przejechać */
+  roofed(x: number, y: number): boolean {
+    return this.#roofed.has(tileKey(x, y))
   }
 
   blocked(x: number, y: number): boolean {
@@ -303,7 +402,7 @@ export class ClientWorld implements TileView {
   }
 
   townAt(x: number, y: number): TownInfo | undefined {
-    return this.towns.get(this.plots.get(tileKey(Math.floor(x / PLOT), Math.floor(y / PLOT))) ?? -1)
+    return this.towns.get(this.plots.get(plotAt(x, y)) ?? -1)
   }
 
   // --- Rzeczy ---
@@ -311,25 +410,31 @@ export class ClientWorld implements TileView {
   #keepBuilding(b: BuildingInfo): void {
     this.buildings.set(b.id, b)
     this.#mark(b, true)
+    const plot = plotAt(b.x, b.y)
+    const here = this.#plotBuildings.get(plot)
+    if (here) here.add(b.id)
+    else this.#plotBuildings.set(plot, new Set([b.id]))
   }
 
   #mark(b: BuildingInfo, on: boolean): void {
-    const {size} = buildingType(b.type)
-    for (let dx = 0; dx < size; dx++) {
-      for (let dy = 0; dy < size; dy++) {
-        const key = tileKey(b.x + dx, b.y + dy)
-        if (on) this.#occupied.add(key)
-        else this.#occupied.delete(key)
-      }
+    for (const c of cellsOf(buildingType(b.type), b.turn)) {
+      const key = tileKey(b.x + c.x, b.y + c.y)
+      const set = c.solid ? this.#occupied : this.#roofed
+      if (on) set.add(key)
+      else set.delete(key)
     }
   }
 
   #loseBuilding(b: BuildingInfo): void {
     this.buildings.delete(b.id)
     this.#mark(b, false)
+    this.#plotBuildings.get(plotAt(b.x, b.y))?.delete(b.id)
   }
 
   putBuilding(b: BuildingInfo): void {
+    // Przebudowa zmienia obrys, więc stary musi zniknąć pierwszy
+    const old = this.buildings.get(b.id)
+    if (old) this.#loseBuilding(old)
     this.#keepBuilding(b)
     this.emit('building', b)
   }
@@ -393,6 +498,70 @@ export class ClientWorld implements TileView {
     if (promoted) this.emit('plots')
   }
 
+  // --- Ziemia, mosty, semafory ---
+
+  putParcels(parcels: ParcelInfo[]): void {
+    for (const p of parcels) {
+      if (p.owner) this.parcels.set(p.plot, p)
+      else this.parcels.delete(p.plot)
+    }
+    this.emit(
+      'parcels',
+      parcels.map(p => p.plot)
+    )
+  }
+
+  #keepBridge(b: BridgeInfo): void {
+    this.bridges.set(b.id, b)
+    for (const q of tilesOfBridge(b)) this.#bridgeAt.set(tileKey(q.x, q.y), b.id)
+  }
+
+  #loseBridge(b: BridgeInfo): void {
+    this.bridges.delete(b.id)
+    for (const q of tilesOfBridge(b)) this.#bridgeAt.delete(tileKey(q.x, q.y))
+    this.emit('bridge-gone', b)
+  }
+
+  putBridge(b: BridgeInfo): void {
+    this.#keepBridge(b)
+    this.emit('bridge', b)
+  }
+
+  removeBridge(id: number): void {
+    const b = this.bridges.get(id)
+    if (b) this.#loseBridge(b)
+  }
+
+  putSignal(s: SignalInfo): void {
+    this.signals.set(signalKey(s), s)
+    this.emit('signal', s)
+  }
+
+  removeSignal(x: number, y: number, dir: Dir): void {
+    const s = this.signals.get(signalKey({x, y, dir}))
+    if (!s) return
+    this.signals.delete(signalKey(s))
+    this.emit('signal-gone', s)
+  }
+
+  // --- Auta ---
+
+  putAutos(autos: AutoInfo[]): void {
+    for (const info of autos) {
+      const {id, x, y, angle} = info
+      const a: ParkedAuto = this.autos.get(id) ?? {info, x, y, angle, tx: x, ty: y, tangle: angle, v: 0}
+      a.info = info
+      if (Math.hypot(x - a.x, y - a.y) > 6) Object.assign(a, {x, y, angle})
+      Object.assign(a, {tx: x, ty: y, tangle: angle})
+      this.autos.set(id, a)
+      this.emit('auto', a)
+    }
+  }
+
+  removeAuto(id: number): void {
+    if (this.autos.delete(id)) this.emit('auto-gone', id)
+  }
+
   // --- Pociągi i ludzie ---
 
   putTrains(trains: TrainInfo[]): void {
@@ -436,6 +605,11 @@ export class ClientWorld implements TileView {
     }
   }
 }
+
+const signalKey = (s: {x: number; y: number; dir: Dir}): number => tileKey(s.x, s.y) * 8 + s.dir
+
+export const tilesOfBridge = (b: {x: number; y: number; dir: Dir; n: number}): {x: number; y: number}[] =>
+  Array.from({length: b.n}, (_, i) => ({x: b.x + DX[b.dir] * i, y: b.y + DY[b.dir] * i}))
 
 const headOf = (m: Motion): {x: number; y: number} => {
   let {x, y} = m

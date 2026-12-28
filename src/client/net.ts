@@ -5,7 +5,7 @@ import {distanceToTile, type Motion, poseAt, roomAhead} from '../shared/motion.t
 import type {ClientEvents, Drive, ServerEvents, SocketEvents} from '../shared/protocol.ts'
 import {bytes, readWire} from '../shared/wire.ts'
 import {announce, bite, endRace, lostRod, party, setRace} from './party.ts'
-import {actions, addChat, toast, ui} from './state.ts'
+import {actions, addChat, phone, toast, ui} from './state.ts'
 import {profile, secretKey} from './profile.ts'
 import {type RailTrain, world} from './world.ts'
 
@@ -13,14 +13,16 @@ let socket: Socket<SocketEvents, ClientEvents> | null = null
 
 const unknownPlayers = new Set<number>()
 const unknownTrains = new Set<number>()
+const unknownAutos = new Set<number>()
 let asking = 0
 
 /** Pyta o wszystkich nieznajomych naraz, żeby tłum na horyzoncie nie zamienił się w setkę pytań */
 function askWho(): void {
-  if (asking || (!unknownPlayers.size && !unknownTrains.size)) return
+  if (asking || (!unknownPlayers.size && !unknownTrains.size && !unknownAutos.size)) return
   asking = window.setTimeout(() => {
     asking = 0
-    socket?.emit('kto', [...unknownPlayers], [...unknownTrains])
+    socket?.emit('kto', [...unknownPlayers], [...unknownTrains], [...unknownAutos])
+    unknownAutos.clear()
     unknownPlayers.clear()
     unknownTrains.clear()
   }, 60)
@@ -82,6 +84,18 @@ on('wyscig', setRace)
 on('koniec-wyscigu', endRace)
 on('branie', bite)
 on('bez-wedki', lostRod)
+on('ziemia', parcels => world.putParcels(parcels))
+on('most', b => world.putBridge(b))
+on('bez-mostu', id => world.removeBridge(id))
+on('semafor', s => world.putSignal(s))
+on('bez-semafora', (x, y, dir) => world.removeSignal(x, y, dir))
+on('auta', autos => world.putAutos(autos))
+on('bez-auta', id => world.removeAuto(id))
+on('sms', (sms, from) => {
+  phone.state?.sms.push(sms)
+  phone.ring?.(sms, from)
+})
+on('telefon', state => (phone.state = state))
 
 function move(data: Uint8Array): void {
   const steps = readWire(data)
@@ -96,6 +110,11 @@ function move(data: Uint8Array): void {
     w.ty = p.y
     w.run = p.run
     w.moving = true
+  }
+  for (const a of steps.autos) {
+    const known = world.autos.get(a.id)
+    if (known) Object.assign(known, {tx: a.x, ty: a.y, tangle: a.angle, v: a.v})
+    else unknownAutos.add(a.id)
   }
   for (const t of steps.trains) updateTrain(t.id, t.motion)
   askWho()
@@ -149,6 +168,7 @@ actions.honk = () => void socket?.emit('trab')
 actions.chat = text => void socket?.emit('napisz', text)
 
 export const sendWalk = (x: number, y: number, run: boolean): void => void socket?.volatile.emit('idz', x, y, run)
+export const sendAuto = (x: number, y: number, angle: number, v: number): void => void socket?.volatile.emit('kieruj', x, y, angle, v)
 export const sendDrive = (drive: Drive): void => void socket?.emit('jedz', drive)
 export const sendProfile = (): void => void socket?.emit('profil', {name: profile.name, look: {...profile.look}})
 

@@ -1,5 +1,6 @@
 import {reactive} from 'vue'
-import type {Action, ActionResult, Effect, Me, Toast} from '../shared/protocol.ts'
+import type {Dir} from '../shared/geo.ts'
+import type {Action, ActionResult, Effect, Me, PhoneState, Sms, Toast} from '../shared/protocol.ts'
 import type {Layer, TrackError} from '../shared/rail.ts'
 
 /** Otwarty panel. Naraz jest najwyżej jeden, bo na telefonie drugi by się nie zmieścił. */
@@ -22,15 +23,29 @@ export type Panel =
   | {kind: 'garaz'}
   | {kind: 'kalendarz'}
   | {kind: 'prezent'; player: number}
+  | {kind: 'dzialka'; plot: number}
+  | {kind: 'budynek'; id: number}
+  /** Sklep, w którym się stoi: `id` budynku */
+  | {kind: 'kram'; id: number}
+  | {kind: 'auto'; id: number}
+  | {kind: 'auta'}
+  | {kind: 'telefon'}
+  | {kind: 'drogi'}
+  | {kind: 'mosty'}
 
 /** Narzędzie w ręku. Null = zwykłe chodzenie. */
 export type BuildTool =
   | {kind: 'tor'; layer: Layer}
   | {kind: 'stacja'; layer: Layer}
   | {kind: 'trakcja'}
-  | {kind: 'droga'}
+  | {kind: 'droga'; road: number}
+  | {kind: 'most'; type: string}
+  | {kind: 'semafor'}
+  /** Tor do mijania razem z semaforami, jednym kliknięciem */
+  | {kind: 'mijanka'}
+  | {kind: 'dzialka'}
   | {kind: 'burz'}
-  | {kind: 'budynek'; type: string}
+  | {kind: 'budynek'; type: string; turn?: number}
   | {kind: 'dzialki'; town: number}
   | {kind: 'miasto'}
   | {kind: 'krowa'}
@@ -43,6 +58,8 @@ export interface BuildPlan {
   bridges: number
   tunnels: number
   crossings: number
+  /** Ile z ceny to dokupowana ziemia i ile to działek */
+  land?: {cost: number; plots: number}
   error: TrackError | string | null
   /** Początek toru już wybrany, czekamy na koniec */
   started: boolean
@@ -97,6 +114,20 @@ export const ui = reactive({
   /** Mysz obraca głowę i jest schowana */
   grabbed: false
 })
+
+/** Prowadzone auto; null, gdy się idzie albo jedzie pociągiem */
+export const wheel = reactive({
+  auto: null as {id: number; speed: number; fuel: number; limit: number} | null
+})
+
+/** Telefon w kieszeni. `ring` ustawia ten, kto gra dzwonek. */
+export const phone = reactive({
+  state: null as PhoneState | null,
+  ring: null as ((sms: Sms, from: string) => void) | null
+})
+
+/** Którędy patrzy semafor pod wskaźnikiem; zmienia go obrót */
+export const facing = reactive({dir: 0 as Dir, turn: 0})
 
 /** Wypełnia je net.ts i game.ts. Panele i wejście wołają tylko to, więc nie zależą od sieci ani od obrazu 3D. */
 export const actions = {

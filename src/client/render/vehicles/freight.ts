@@ -951,7 +951,27 @@ const STUFF: Readonly<Record<Goods, readonly string[]>> = {
   meble: ['#c98a4b', '#a4602c', '#e0ad74'],
   stal: ['#8d9bb0', '#a9b6c8', '#74829a'],
   pierogi: ['#f4e3bd', '#fff0c4', '#e9cf98'],
-  bizuteria: ['#ffc72e', '#ffe07a', '#e0a520']
+  bizuteria: ['#ffc72e', '#ffe07a', '#e0a520'],
+  miod: ['#f0a81c', '#ffc34d', '#d98f10'],
+  borowiki: ['#8a5a33', '#a4713f', '#e8dcc3'],
+  jagody: ['#4a4f9c', '#3a3f83', '#6167b5'],
+  zurawina: ['#c4283a', '#e0475a', '#a31c2d'],
+  wrzos: ['#a8629c', '#c17fb5', '#8b4a80'],
+  lawenda: ['#8d78cf', '#a894e0', '#7461b5'],
+  slonecznik: ['#f2c21a', '#5a4326', '#ffd84d'],
+  kawa: ['#5a3a26', '#6e4a32', '#44291a'],
+  szklo: ['#9fd3df', '#c5e8ef', '#7fbccb'],
+  marmur: ['#e4dfe6', '#f5f2f6', '#c9c2cd'],
+  futra: ['#b59a78', '#cbb392', '#94795a'],
+  bale: ['#7a5230', '#8d6240', '#654224'],
+  lod: ['#bfe6f5', '#e0f4fb', '#9bd3ea'],
+  kakao: ['#6b3b22', '#854c2e', '#52290f'],
+  bambus: ['#8fbf4d', '#a8d466', '#74a336'],
+  herbata: ['#4f8a4a', '#6aa564', '#3b7037'],
+  obsydian: ['#2b2636', '#3d3650', '#1b1724'],
+  sol: ['#f2f0ea', '#ffffff', '#dcd9d0'],
+  kokosy: ['#8c6239', '#a4784b', '#6f4b28'],
+  dynie: ['#e8791e', '#f59440', '#c9600f']
 }
 
 /** Łagodny kopiec sypkiego towaru: siatka 6 na 4 pola, wyższa w środku */
@@ -1199,7 +1219,11 @@ function bulk(s: Bryla, goods: Goods, x: number, z: number, floor: number, y: nu
       const n = Math.max(1, Math.round(f * 3))
       for (let i = 0; i < n; i++) treasure(s, -x * 0.55 + i * x * 0.55, floor + depth * 0.4, 1.05)
       if (f > 0.7) crown(s, x * 0.82, floor + depth * 0.4, 0, 0.065)
+      return
     }
+    default:
+      heap(s, x, z, y, 0.06 + 0.04 * f, colors, 51)
+      lumps(s, 0, y, x * 1.7, z * 1.5, 0.05 + 0.03 * f, colors, {seed: 17, many: 12, size: 0.05})
   }
 }
 

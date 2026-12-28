@@ -2,7 +2,6 @@ import {
   COW_COST,
   MAX_STATION_LEVEL,
   REFUND,
-  ROAD_COST,
   SIGN_COST,
   STATION_SPACING,
   stationCost,
@@ -10,15 +9,16 @@ import {
   upgradeCost
 } from '../../shared/balance.ts'
 import {cleanName} from '../../shared/characters.ts'
-import {bit, chunkAt, dirsOf, dirTo, DX, DY, hasDir, opposite, type Point, SIDES, tileKey, turn} from '../../shared/geo.ts'
-import {checkTrack, crossesCleanly, type Layer, straightAxis, tileCost, TRACK_ERRORS, WIRE_COST} from '../../shared/rail.ts'
-import {isBuildable, isWater, Terrain} from '../../shared/worldgen.ts'
-import {needNear, needReach, needTool} from '../actions.ts'
+import {bit, chunkAt, dirsOf, dirTo, DX, DY, hasDir, opposite, type Point, tileKey, turn} from '../../shared/geo.ts'
+import {checkTrack, type Layer, straightAxis, tileCost, TRACK_ERRORS, WIRE_COST} from '../../shared/rail.ts'
+import {isBuildable} from '../../shared/worldgen.ts'
+import {needNear, needReach, needTool} from './wejscie.ts'
 import {type Game, refuse} from '../game.ts'
 import {placeCow} from '../sim/crossings.ts'
 import {tilesUnder} from '../sim/trains.ts'
 import type {Crossing, Player, Station} from '../types.ts'
 import {giveFirst} from './rail.ts'
+import {needLand, takeLand} from './ziemia.ts'
 
 const MAX_STATIONS = 80
 
@@ -38,7 +38,9 @@ export function layTrack(g: Game, p: Player, layer: Layer, path: Point[]): undef
     const station = w.stationAt.get(tileKey(tile.x, tile.y))
     if (station !== undefined && w.stations.get(station)!.layer === layer && bends(g, layer, path, tile)) refuse(TRACK_ERRORS['zla-stacja'])
   }
-  g.charge(p, check.cost)
+  const land = needLand(g, p, path)
+  g.charge(p, check.cost + land.cost)
+  takeLand(g, p, land)
 
   const fresh = path.filter(tile => !w.mask(layer, tile.x, tile.y))
   for (let i = 1; i < path.length; i++) {
@@ -54,7 +56,6 @@ export function layTrack(g: Game, p: Player, layer: Layer, path: Point[]): undef
   g.network.joined(layer, path)
   g.sendTiles(path)
   g.bump(p, 'tory', check.added)
-  if (check.bridges) g.bump(p, 'mosty')
   if (check.tunnels) g.bump(p, 'tunele')
   g.experience(p, check.added * 0.3)
 }
@@ -69,7 +70,7 @@ function bends(g: Game, layer: Layer, path: Point[], tile: Point): boolean {
   return straightAxis(mask) === null
 }
 
-function openCrossing(g: Game, p: Player, tile: Point): void {
+export function openCrossing(g: Game, p: Player, tile: Point): void {
   if (g.world.crossings.has(tileKey(tile.x, tile.y))) return
   const c: Crossing = {x: tile.x, y: tile.y, category: 'D', sign: false, owner: p.id, accidents: 0}
   g.world.addCrossing(c)
@@ -131,35 +132,6 @@ export function wireTrack(g: Game, p: Player, tiles: Point[]): undefined {
   g.bump(p, 'trakcja', fresh.length)
 }
 
-export function layRoad(g: Game, p: Player, path: Point[]): undefined {
-  needTool(p, 'droga')
-  const w = g.world
-  for (const end of [path[0]!, path.at(-1)!]) needNear(p, end.x, end.y)
-  if (path.length < 2) refuse('Droga potrzebuje co najmniej dwóch pól')
-  const masks = new Map<number, number>()
-  const maskAt = (q: Point): number => masks.get(tileKey(q.x, q.y)) ?? w.road(q.x, q.y)
-  let cost = 0
-  path.forEach((b, i) => {
-    const kind = w.kind(b.x, b.y)
-    if (w.blocked(b.x, b.y)) refuse(TRACK_ERRORS.zajete)
-    if (!isBuildable(kind) && kind !== Terrain.RIVER) refuse('Tędy drogi się nie da')
-    if (!w.road(b.x, b.y)) cost += isWater(kind) ? ROAD_COST * 6 : ROAD_COST
-    if (i === 0) return
-    const a = path[i - 1]!
-    const d = dirTo(a.x, a.y, b.x, b.y)
-    if (d === null || !SIDES.includes(d)) return refuse('Drogi nie chodzą na skos')
-    masks.set(tileKey(a.x, a.y), maskAt(a) | bit(d))
-    masks.set(tileKey(b.x, b.y), maskAt(b) | bit(opposite(d)))
-  })
-  for (const q of path) if (!crossesCleanly(w.rail(q.x, q.y), maskAt(q))) refuse('Droga może tor tylko przeciąć, i to na wprost')
-  if (!cost) refuse('Tu już jest droga')
-  g.charge(p, cost)
-  for (let i = 1; i < path.length; i++)
-    w.link('road', path[i - 1]!.x, path[i - 1]!.y, dirTo(path[i - 1]!.x, path[i - 1]!.y, path[i]!.x, path[i]!.y)!)
-  for (const q of path) if (w.rail(q.x, q.y)) openCrossing(g, p, q)
-  g.sendTiles(path)
-}
-
 // --- Stacje ---
 
 function stationName(g: Game, x: number, y: number): string {
@@ -189,7 +161,9 @@ export function buildStation(g: Game, p: Player, layer: Layer, x: number, y: num
     return isBuildable(kind) && !w.blocked(at.x, at.y) && !w.rail(at.x, at.y) && !w.tram(at.x, at.y) && !w.road(at.x, at.y)
   })
   if (side === undefined) refuse('Obok toru nie ma miejsca na peron')
-  g.charge(p, stationCost(1))
+  const land = needLand(g, p, [{x: x + DX[side!], y: y + DY[side!]}])
+  g.charge(p, stationCost(1) + land.cost)
+  takeLand(g, p, land)
   const s: Station = {
     id: w.newId(),
     name: stationName(g, x, y),

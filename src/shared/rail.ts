@@ -14,6 +14,7 @@ import {
   turn,
   turnBetween
 } from './geo.ts'
+import type {BridgeType, Carry} from './catalog/mosty.ts'
 import {MinHeap} from './heap.ts'
 import {isRock, isWater, Terrain} from './worldgen.ts'
 
@@ -28,14 +29,23 @@ export interface TileView {
   road(x: number, y: number): number
   /** Dom, fabryka, złoże albo inna rzecz, przez którą nie przejedzie pociąg */
   blocked(x: number, y: number): boolean
+  /** Most nad tym polem wody */
+  bridge(x: number, y: number): {type: BridgeType; dir: Dir} | undefined
+}
+
+/** Czy most na tym polu wpuści kogoś jadącego w kierunku `d`. Po moście jeździ się tylko wzdłuż. */
+export const bridgeTakes = (view: Pick<TileView, 'bridge'>, x: number, y: number, d: Dir, who: Carry): boolean => {
+  const b = view.bridge(x, y)
+  return b !== undefined && b.type.carries.includes(who) && (b.dir & 3) === (d & 3)
 }
 
 export type Structure = 'ziemia' | 'most' | 'tunel'
 
 export const structureAt = (kind: Terrain): Structure => (isWater(kind) ? 'most' : isRock(kind) ? 'tunel' : 'ziemia')
 
-export const RAIL_COST: Record<Structure, number> = {ziemia: 10, most: 60, tunel: 110}
-export const TRAM_COST: Record<Structure, number> = {ziemia: 14, most: 70, tunel: 130}
+/** Na moście płaci się tylko za szyny, bo sam most stoi już i swoje kosztował */
+export const RAIL_COST: Record<Structure, number> = {ziemia: 10, most: 10, tunel: 110}
+export const TRAM_COST: Record<Structure, number> = {ziemia: 14, most: 14, tunel: 130}
 export const WIRE_COST = 12
 /** Ocean jest za głęboki na filary */
 export const isBridgeable = (kind: Terrain): boolean => isWater(kind) && kind !== Terrain.OCEAN
@@ -58,7 +68,7 @@ export type TrackError =
   | 'wzdluz-drogi'
   | 'skos-na-skos'
   | 'zla-stacja'
-  | 'brak-mostow'
+  | 'potrzebny-most'
   | 'brak-tuneli'
 
 export const TRACK_ERRORS: Record<TrackError, string> = {
@@ -70,12 +80,11 @@ export const TRACK_ERRORS: Record<TrackError, string> = {
   'wzdluz-drogi': 'Tor może drogę tylko przeciąć, i to na wprost',
   'skos-na-skos': 'Dwa skosy nie mogą się tu przeciąć',
   'zla-stacja': 'Przy peronie tor musi biec prosto',
-  'brak-mostow': 'Mosty odblokujesz na wyższym poziomie',
+  'potrzebny-most': 'Najpierw most: ten musi utrzymać pociąg',
   'brak-tuneli': 'Tunele odblokujesz na wyższym poziomie'
 }
 
 export interface TrackLimits {
-  bridges: boolean
   tunnels: boolean
 }
 
@@ -106,10 +115,8 @@ export function linkError(view: TileView, layer: Layer, x: number, y: number, d:
   if (!inWorld(nx, ny)) return 'za-swiatem'
   if (view.blocked(nx, ny)) return 'zajete'
   const kind = view.kind(nx, ny)
-  if (isWater(kind)) {
-    if (!isBridgeable(kind)) return 'za-gleboko'
-    if (!limits.bridges) return 'brak-mostow'
-  }
+  if (isWater(kind) && !bridgeTakes(view, nx, ny, d, 'pociag')) return isBridgeable(kind) ? 'potrzebny-most' : 'za-gleboko'
+  if (isWater(view.kind(x, y)) && !bridgeTakes(view, x, y, d, 'pociag')) return 'potrzebny-most'
   if (isRock(kind) && !limits.tunnels) return 'brak-tuneli'
   if (isDiagonal(d)) {
     // Drugi skos łączyłby te same cztery pola na krzyż, a tam nie ma pola, na którym mogłaby stanąć zwrotnica
@@ -142,8 +149,7 @@ export function checkTrack(view: TileView, layer: Layer, path: readonly Point[],
   if (!inWorld(first.x, first.y)) return fail('za-swiatem', 0)
   if (view.blocked(first.x, first.y)) return fail('zajete', 0)
   const firstKind = view.kind(first.x, first.y)
-  if (isWater(firstKind) && !isBridgeable(firstKind)) return fail('za-gleboko', 0)
-  if (isWater(firstKind) && !limits.bridges) return fail('brak-mostow', 0)
+  if (isWater(firstKind) && !view.bridge(first.x, first.y)) return fail(isBridgeable(firstKind) ? 'potrzebny-most' : 'za-gleboko', 0)
   if (isRock(firstKind) && !limits.tunnels) return fail('brak-tuneli', 0)
 
   const masks = new Map<string, number>()

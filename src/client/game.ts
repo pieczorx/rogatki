@@ -6,6 +6,8 @@ import type {Action, Effect, StationInfo, TrainInfo} from '../shared/protocol.ts
 import type {Steer} from '../shared/rail.ts'
 import {brakeOf} from '../shared/seasons.ts'
 import {type Ahead, facesDeadEnd, lookAhead} from './ahead.ts'
+import type {Cecha} from './cechy/cecha.ts'
+import {noweCechy} from './cechy/index.ts'
 import {Build, stationAt} from './build.ts'
 import {FirstPerson, PACE, type Seat, shortest, underRock, type View} from './eyes.ts'
 import {Fun} from './fun.ts'
@@ -41,7 +43,7 @@ const BELT: readonly {tool: BuildTool | null; panel?: 'budynki'; needs?: Tool}[]
   {tool: {kind: 'tor', layer: 'rail'}},
   {tool: {kind: 'stacja', layer: 'rail'}},
   {tool: null, panel: 'budynki'},
-  {tool: {kind: 'droga'}, needs: 'droga'},
+  {tool: {kind: 'droga', road: 0}, needs: 'droga'},
   {tool: {kind: 'miasto'}, needs: 'miasto'},
   {tool: {kind: 'tor', layer: 'tram'}, needs: 'tramwaj'},
   {tool: {kind: 'stacja', layer: 'tram'}, needs: 'tramwaj'},
@@ -52,6 +54,13 @@ const BELT: readonly {tool: BuildTool | null; panel?: 'budynki'; needs?: Tool}[]
 /** Podpowiedzi z kolei i z zabaw mieszają się, a na ekran wchodzi tylko kilka. Mniejsza liczba jest pilniejsza. */
 const URGENT: Record<string, number> = {
   krzyk: 0,
+  auto: 2,
+  tankuj: 2,
+  paczka: 2,
+  kram: 3,
+  budynek: 7,
+  telefon: 9,
+  dzialka: 12,
   wyscig: 1,
   golebie: 1,
   zbierz: 2,
@@ -84,6 +93,7 @@ export class Play {
   readonly #stroll = new Stroll()
   readonly #eyes = new FirstPerson()
   readonly #fun: Fun
+  readonly #cechy: readonly Cecha[]
   /** Czego chce gracz; narzędzie w ręku i tak na chwilę podnosi kamerę */
   #want: View = 'gora'
   /** Dalsze przybliżanie na końcu skali wchodzi w widok z oczu, a oddalanie z niego wychodzi */
@@ -123,6 +133,7 @@ export class Play {
     this.#self = this.#view.people.self
     this.#overlay = new Overlay(scene)
     this.#fun = new Fun(this.#view, this.#self)
+    this.#cechy = noweCechy({scene, view: this.#view, self: this.#self})
     this.#build = new Build(this.#self, action => this.#built(action))
     this.#controls = new Controls(canvas, {
       tap: (x, y) => this.#tap(x, y),
@@ -264,6 +275,12 @@ export class Play {
 
   #walk(dt: number): void {
     const {move} = this.#controls
+    for (const c of this.#cechy) {
+      if (!c.move?.(dt, move, this.#stage.turned)) continue
+      this.#stroll.stop()
+      this.#self.moving = false
+      return
+    }
     dt *= this.#fun.pace
     const len = Math.hypot(move.x, move.y)
     const {x, y} = this.#self
@@ -417,7 +434,7 @@ export class Play {
       else if (ui.plan?.error && !this.#build.ready) this.#sounds.ui('ui-blad')
       return
     }
-    if (!this.#fun.tap(at)) this.#select(at)
+    if (!this.#fun.tap(at) && !this.#cechy.some(c => c.select?.(at))) this.#select(at)
   }
 
   /** Kliknięcie w świat: rzecz pod wskaźnikiem albo spacer w to miejsce */
@@ -523,6 +540,7 @@ export class Play {
     if (!me || ui.phase !== 'gra') return []
     const fun = this.#fun.offers()
     if (this.#fun.busy) return fun
+    fun.push(...this.#cechy.flatMap(c => c.offers?.() ?? []))
     const {x, y} = this.#self
     const out: Prompt[] = []
     const add = (id: string, icon: string, text: string, run: () => void): void => void out.push({id, icon, text, run})
@@ -531,6 +549,7 @@ export class Play {
       if (this.#build.ready && mode !== 'mysz') add('buduj', 'buduj', this.#build.offer, () => void this.#build.confirm())
       return out
     }
+    if (me.auto !== null) return fun
     if (me.riding !== null) {
       const drive = ui.drive
       const stuck = this.#crossings.stuckNear(x, y, hornRange(world.moving.get(me.riding)?.motion.v ?? 0))
@@ -582,6 +601,7 @@ export class Play {
   #effect(e: Effect): void {
     this.#sounds.effect(e)
     this.#fun.effect(e)
+    for (const c of this.#cechy) c.effect?.(e)
     const me = ui.me?.id
     if (e.t === 'zarobek') {
       const x = e.x + 0.5
@@ -677,7 +697,10 @@ export class Play {
     this.#overlay.show(this.#draft(), grow, now)
     const frame: Frame = {dt, now, time: serverNow(), x: focus.x, y: focus.z, grow, riding: me?.riding ?? null, stage: this.#stage}
     this.#view.update(frame, this.#jump ? 30 : 5)
-    if (playing && me) this.#fun.update(frame)
+    if (playing && me) {
+      this.#fun.update(frame)
+      for (const c of this.#cechy) c.update?.(frame)
+    }
     if (now > this.#slowAt) {
       this.#slowAt = now + 160
       this.#slowly()

@@ -1,55 +1,34 @@
 import type {StampId} from '../shared/album.ts'
-import {distance, inWorld, type Point} from '../shared/geo.ts'
-import {BUILD_RANGE, canUse, REACH, type Tool, TOOL_LEVEL} from '../shared/balance.ts'
 import type {Action, ActionResult} from '../shared/protocol.ts'
-import {MAX_TILES} from '../shared/rail.ts'
 import {photograph} from './do/album.ts'
+import {doAutos} from './do/auta.ts'
+import {doBuildings} from './do/budynki.ts'
 import * as build from './do/build.ts'
 import * as fishing from './do/fishing.ts'
 import * as fun from './do/fun.ts'
 import * as orders from './do/orders.ts'
 import * as race from './do/race.ts'
 import * as rail from './do/rail.ts'
+import {doRoads} from './do/drogi.ts'
+import {doBridges} from './do/mosty.ts'
+import {doSignals} from './do/semafory.ts'
+import {doShops} from './do/sklepy.ts'
+import {doPhone} from './do/telefon.ts'
 import * as town from './do/town.ts'
+import {type Doer, int, layer, text, tile, tiles} from './do/wejscie.ts'
+import {doLand} from './do/ziemia.ts'
 import {type Game, refuse} from './game.ts'
 import {shout} from './sim/crossings.ts'
 import type {Player} from './types.ts'
 
-const TOOL_NAMES: Record<Tool, string> = {
-  most: 'Mosty',
-  tunel: 'Tunele',
-  trakcja: 'Trakcja',
-  tramwaj: 'Tramwaje',
-  maszynista: 'Maszyniści',
-  miasto: 'Miasta',
-  przejazd: 'Lepsze przejazdy',
-  droga: 'Drogi'
-}
-
-export const needTool = (p: Player, tool: Tool): void => {
-  if (!canUse(tool, p.level)) refuse(`${TOOL_NAMES[tool]} od poziomu ${TOOL_LEVEL[tool]}`)
-}
-
-export const needNear = (p: Player, x: number, y: number, range = BUILD_RANGE): void => {
-  if (distance(p.x, p.y, x + 0.5, y + 0.5) > range) refuse('Za daleko, trzeba podejść bliżej')
-}
-
-export const needReach = (p: Player, x: number, y: number): void => needNear(p, x, y, REACH + 4)
-
-/** Wiadomość z sieci może zawierać cokolwiek, więc pola sprawdzamy, zanim trafią do reguł gry */
-const int = (v: unknown): number => (typeof v === 'number' && Number.isInteger(v) && Math.abs(v) < 2 ** 31 ? v : refuse('Zła liczba'))
-const tile = (x: unknown, y: unknown): Point => {
-  const p = {x: int(x), y: int(y)}
-  return inWorld(p.x, p.y) ? p : refuse('Tam kończy się świat')
-}
-const tiles = (v: unknown): Point[] => {
-  if (!Array.isArray(v) || !v.length || v.length > MAX_TILES) return refuse(`Naraz najwyżej ${MAX_TILES} pól`)
-  return v.map((p: unknown) => (Array.isArray(p) ? tile(p[0], p[1]) : refuse('Złe pole')))
-}
-const layer = (v: unknown): 'rail' | 'tram' => (v === 'tram' ? 'tram' : 'rail')
-const text = (v: unknown): string => (typeof v === 'string' ? v : '')
+/** Moduły pytane po kolei; pierwszy, który zna czynność, ją wykonuje */
+const DOERS: readonly Doer[] = [doLand, doBuildings, doRoads, doBridges, doSignals, doAutos, doShops, doPhone]
 
 export function act(g: Game, p: Player, a: Action): ActionResult {
+  for (const run of DOERS) {
+    const result = run(g, p, a)
+    if (result) return result
+  }
   const done = (id?: number): ActionResult => (id === undefined ? {ok: true} : {ok: true, id})
   switch (a.t) {
     case 'tor':
@@ -58,8 +37,6 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
       return done(build.removeTrack(g, p, layer(a.layer), tiles(a.tiles)))
     case 'trakcja':
       return done(build.wireTrack(g, p, tiles(a.tiles)))
-    case 'droga':
-      return done(build.layRoad(g, p, tiles(a.path)))
     case 'stacja': {
       const at = tile(a.x, a.y)
       return done(build.buildStation(g, p, layer(a.layer), at.x, at.y))

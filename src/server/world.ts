@@ -1,5 +1,6 @@
 import {PLOT, STATION_TOWN_REACH} from '../shared/balance.ts'
 import {type BuildingType, buildingType} from '../shared/catalog/buildings.ts'
+import {type BridgeType, bridgeType} from '../shared/catalog/mosty.ts'
 import {
   bit,
   chunkAt,
@@ -11,18 +12,35 @@ import {
   DX,
   DY,
   opposite,
+  type Point,
   tileIndex,
   tileKey,
   tileOf,
   toChunk
 } from '../shared/geo.ts'
+import {cellsOf} from '../shared/obrys.ts'
 import type {Layer, TileView} from '../shared/rail.ts'
 import {type Deposit, type Terrain, type Village, VILLAGE_REACH, WorldGen} from '../shared/worldgen.ts'
+import {type LandView, plotAt} from '../shared/ziemia.ts'
 import type {Changes, Kind, Store} from './store.ts'
-import {type Building, type Crossing, freshHobby, type Obstacle, type Player, type Station, type Town, type Train} from './types.ts'
+import {
+  type Auto,
+  type Bridge,
+  type Building,
+  type Crossing,
+  type Delivery,
+  freshHobby,
+  type Obstacle,
+  type Parcel,
+  type Player,
+  type Signal,
+  type Station,
+  type Town,
+  type Train
+} from './types.ts'
 
-type LayerName = 'rail' | 'tram' | 'road' | 'wire'
-const LAYERS: readonly LayerName[] = ['rail', 'tram', 'road', 'wire']
+type LayerName = 'rail' | 'tram' | 'road' | 'wire' | 'surface'
+const LAYERS: readonly LayerName[] = ['rail', 'tram', 'road', 'wire', 'surface']
 
 export interface Chunk {
   key: number
@@ -33,6 +51,8 @@ export interface Chunk {
   tram: Uint8Array | null
   road: Uint8Array | null
   wire: Uint8Array | null
+  /** Numer nawierzchni drogi */
+  surface: Uint8Array | null
   /** Kto położył tor na polu; kolej i tramwaj na jednym polu mają wspólnego właściciela */
   owner: Uint32Array | null
 }
@@ -97,7 +117,7 @@ const unpackChunk = (c: Chunk, data: Uint8Array): void => {
 }
 
 /** Cały stan gry w pamięci. Pilnuje spójności indeksów i tego, co trzeba dopisać do bazy, ale nie zna zasad gry. */
-export class World implements TileView {
+export class World implements TileView, LandView {
   readonly gen: WorldGen
   readonly store: Store
   readonly players = new Map<number, Player>()
@@ -107,15 +127,29 @@ export class World implements TileView {
   readonly trains = new Map<number, Train>()
   readonly crossings = new Map<number, Crossing>()
   readonly obstacles = new Map<number, Obstacle>()
+  /** Klucz działki -> akt własności */
+  readonly parcels = new Map<number, Parcel>()
+  readonly bridges = new Map<number, Bridge>()
+  readonly signals = new Map<number, Signal>()
+  readonly autos = new Map<number, Auto>()
+  readonly deliveries = new Map<number, Delivery>()
 
   readonly buildingGrid = new Grid()
   readonly stationGrid = new Grid()
   readonly crossingGrid = new Grid()
+  readonly signalGrid = new Grid()
+  readonly autoGrid = new Grid()
   readonly townGrid = new Grid()
   readonly townBuildings = new Map<number, Set<number>>()
   readonly plots = new Map<number, number>()
   /** Pole zajęte przez budynek albo dworzec -> id; stacje mają numery ujemne */
   readonly occupied = new Map<number, number>()
+  /** Pole pod budynkiem, którym da się przejechać (łuk wieży, brama) -> id budynku */
+  readonly roofed = new Map<number, number>()
+  /** Pole wody -> most nad nim */
+  readonly bridgeAt = new Map<number, number>()
+  /** Działka -> budynki, których lewy górny róg na niej leży */
+  readonly plotBuildings = new Map<number, Set<number>>()
   readonly deposits = new Map<number, Deposit>()
   /** Pole toru przy peronie -> stacja */
   readonly stationAt = new Map<number, number>()
@@ -148,7 +182,7 @@ export class World implements TileView {
     for (const saved of store.all<Player>('gracz')) {
       const p = {...saved, ...freshHobby(), ...saved}
       // Kto był w pociągu, gdy serwer padł, wraca na nogi obok niego
-      p.riding = null
+      p.riding = p.auto = p.wanted = null
       this.players.set(p.id, p)
       this.playersByKey.set(p.key, p.id)
     }
@@ -156,6 +190,16 @@ export class World implements TileView {
     for (const b of store.all<Building>('budynek')) this.#indexBuilding(b)
     for (const s of store.all<Station>('stacja')) this.#indexStation(s)
     for (const c of store.all<Crossing>('przejazd')) this.#indexCrossing(c)
+    for (const p of store.all<Parcel>('dzialka')) this.parcels.set(p.id, p)
+    for (const b of store.all<Bridge>('most')) this.#indexBridge(b)
+    for (const s of store.all<Signal>('semafor')) this.#indexSignal(s)
+    for (const a of store.all<Auto>('auto')) {
+      a.driver = null
+      a.v = 0
+      a.siren = false
+      this.#indexAuto(a)
+    }
+    for (const d of store.all<Delivery>('przesylka')) this.deliveries.set(d.id, d)
     for (const t of store.all<Train>('pociag')) {
       if (t.driver?.kind === 'gracz') t.driver = null
       this.trains.set(t.id, t)
@@ -231,11 +275,25 @@ export class World implements TileView {
     const key = chunkKey(cx, cy)
     const known = this.#chunks.get(key)
     if (known) return known
-    const c: Chunk = {key, cx, cy, kind: this.gen.chunk(cx, cy).kind, rail: null, tram: null, road: null, wire: null, owner: null}
+    const c: Chunk = {
+      key,
+      cx,
+      cy,
+      kind: this.gen.chunk(cx, cy).kind,
+      rail: null,
+      tram: null,
+      road: null,
+      wire: null,
+      surface: null,
+      owner: null
+    }
     this.#chunks.set(key, c)
     const saved = this.store.chunk(key)
     if (saved) unpackChunk(c, saved)
-    else c.road = this.gen.roads(cx, cy)
+    else {
+      c.road = this.gen.roads(cx, cy)
+      c.surface = this.gen.surface(cx, cy)
+    }
     const x0 = cx * CHUNK
     const y0 = cy * CHUNK
     for (const d of this.gen.depositsIn(x0 - 1, y0 - 1, x0 + CHUNK, y0 + CHUNK)) {
@@ -281,6 +339,10 @@ export class World implements TileView {
     return this.#tile(x, y).wire?.[tileIndex(x, y)] ?? 0
   }
 
+  surface(x: number, y: number): number {
+    return this.#tile(x, y).surface?.[tileIndex(x, y)] ?? 0
+  }
+
   mask(layer: Layer, x: number, y: number): number {
     return layer === 'rail' ? this.rail(x, y) : this.tram(x, y)
   }
@@ -290,6 +352,11 @@ export class World implements TileView {
     // Najpierw kawałek: złoża i wsie pojawiają się dopiero z nim
     this.#tile(x, y)
     return this.occupied.has(key) || this.deposits.has(key)
+  }
+
+  bridge(x: number, y: number): {type: BridgeType; dir: Dir} | undefined {
+    const b = this.bridges.get(this.bridgeAt.get(tileKey(x, y)) ?? -1)
+    return b && {type: bridgeType(b.type), dir: b.dir}
   }
 
   trackOwner(x: number, y: number): number {
@@ -319,9 +386,9 @@ export class World implements TileView {
     this.setTile(name, nx, ny, read.call(this, nx, ny) | bit(opposite(d)))
   }
 
-  /** Sześć liczb na pole, tak jak w wiadomości „pola” */
-  tileRecord(x: number, y: number): [number, number, number, number, number, number] {
-    return [x, y, this.rail(x, y), this.tram(x, y), this.road(x, y), this.wire(x, y)]
+  /** TILE_RECORD liczb na pole, tak jak w wiadomości „pola” */
+  tileRecord(x: number, y: number): number[] {
+    return [x, y, this.rail(x, y), this.tram(x, y), this.road(x, y), this.wire(x, y), this.surface(x, y)]
   }
 
   // --- Miasta ---
@@ -355,7 +422,7 @@ export class World implements TileView {
     }
     this.addTown(town)
     for (const h of v.houses) {
-      this.addBuilding({id: this.newId(), type: 'dom', x: h.x, y: h.y, town: town.id, owner: null, stock: {}, staff: 0})
+      this.addBuilding({id: this.newId(), type: h.type, x: h.x, y: h.y, town: town.id, owner: null, stock: {}, staff: 0})
     }
   }
 
@@ -410,17 +477,20 @@ export class World implements TileView {
 
   // --- Budynki ---
 
-  static footprint(type: BuildingType, x: number, y: number): [number, number][] {
-    const out: [number, number][] = []
-    for (let dx = 0; dx < type.size; dx++) for (let dy = 0; dy < type.size; dy++) out.push([x + dx, y + dy])
-    return out
+  /** Wszystkie pola budynku, także te, pod którymi da się przejechać */
+  static footprint(type: BuildingType, x: number, y: number, turn = 0): [number, number][] {
+    return cellsOf(type, turn).map(c => [x + c.x, y + c.y])
   }
 
   #indexBuilding(b: Building): void {
     this.buildings.set(b.id, b)
     this.buildingGrid.add(b.x, b.y, b.id)
     const type = buildingType(b.type)
-    for (const [x, y] of World.footprint(type, b.x, b.y)) this.occupied.set(tileKey(x, y), b.id)
+    for (const c of cellsOf(type, b.turn)) (c.solid ? this.occupied : this.roofed).set(tileKey(b.x + c.x, b.y + c.y), b.id)
+    const plot = plotAt(b.x, b.y)
+    const here = this.plotBuildings.get(plot)
+    if (here) here.add(b.id)
+    else this.plotBuildings.set(plot, new Set([b.id]))
     if (type.makes) this.industry.add(b.id)
     if (b.town === null) return
     this.townSums.delete(b.town)
@@ -437,7 +507,8 @@ export class World implements TileView {
   removeBuilding(b: Building): void {
     this.buildings.delete(b.id)
     this.buildingGrid.remove(b.x, b.y, b.id)
-    for (const [x, y] of World.footprint(buildingType(b.type), b.x, b.y)) this.occupied.delete(tileKey(x, y))
+    for (const c of cellsOf(buildingType(b.type), b.turn)) (c.solid ? this.occupied : this.roofed).delete(tileKey(b.x + c.x, b.y + c.y))
+    this.plotBuildings.get(plotAt(b.x, b.y))?.delete(b.id)
     this.industry.delete(b.id)
     if (b.town !== null) {
       this.townBuildings.get(b.town)?.delete(b.id)
@@ -492,6 +563,104 @@ export class World implements TileView {
     this.#forget('przejazd', key)
   }
 
+  // --- Ziemia ---
+
+  parcel(plot: number): Parcel | undefined {
+    return this.parcels.get(plot)
+  }
+
+  builtValue(plot: number): number {
+    let sum = 0
+    for (const id of this.plotBuildings.get(plot) ?? []) sum += buildingType(this.buildings.get(id)!.type).price ?? 0
+    return sum
+  }
+
+  setParcel(p: Parcel): void {
+    this.parcels.set(p.id, p)
+    this.touch('dzialka', p)
+  }
+
+  dropParcel(plot: number): void {
+    if (this.parcels.delete(plot)) this.#forget('dzialka', plot)
+  }
+
+  // --- Mosty ---
+
+  #indexBridge(b: Bridge): void {
+    this.bridges.set(b.id, b)
+    for (const p of bridgeTiles(b)) this.bridgeAt.set(tileKey(p.x, p.y), b.id)
+  }
+
+  addBridge(b: Bridge): void {
+    this.#indexBridge(b)
+    this.touch('most', b)
+  }
+
+  removeBridge(b: Bridge): void {
+    this.bridges.delete(b.id)
+    for (const p of bridgeTiles(b)) this.bridgeAt.delete(tileKey(p.x, p.y))
+    this.#forget('most', b.id)
+  }
+
+  // --- Semafory ---
+
+  #indexSignal(s: Signal): void {
+    this.signals.set(s.id, s)
+    this.signalGrid.add(s.x, s.y, s.id)
+  }
+
+  addSignal(s: Signal): void {
+    this.#indexSignal(s)
+    this.touch('semafor', s)
+  }
+
+  removeSignal(s: Signal): void {
+    this.signals.delete(s.id)
+    this.signalGrid.remove(s.x, s.y, s.id)
+    this.#forget('semafor', s.id)
+  }
+
+  // --- Auta ---
+
+  #indexAuto(a: Auto): void {
+    this.autos.set(a.id, a)
+    this.autoGrid.add(a.x, a.y, a.id)
+  }
+
+  addAuto(a: Auto): void {
+    this.#indexAuto(a)
+    // Radiowozy i kurierzy znikają razem z serwerem
+    if (a.owner) this.touch('auto', a)
+  }
+
+  moveAuto(a: Auto, x: number, y: number): void {
+    if (chunkAt(x, y) !== chunkAt(a.x, a.y)) {
+      this.autoGrid.remove(a.x, a.y, a.id)
+      this.autoGrid.add(x, y, a.id)
+    }
+    a.x = x
+    a.y = y
+    if (a.owner) this.touch('auto', a)
+  }
+
+  removeAuto(a: Auto): void {
+    this.autos.delete(a.id)
+    this.autoGrid.remove(a.x, a.y, a.id)
+    if (a.owner) this.#forget('auto', a.id)
+  }
+
+  // --- Przesyłki ---
+
+  addDelivery(d: Delivery): void {
+    this.deliveries.set(d.id, d)
+    this.touch('przesylka', d)
+  }
+
+  removeDelivery(d: Delivery): void {
+    this.deliveries.delete(d.id)
+    this.#forget('przesylka', d.id)
+  }
+
   // --- Pociągi i gracze ---
 
   addTrain(t: Train): void {
@@ -510,6 +679,24 @@ export class World implements TileView {
     this.touch('gracz', p)
   }
 
+  /** Kupione działki w kawałku */
+  parcelsIn(key: number): number[] {
+    const {x: cx, y: cy} = chunkOf(key)
+    const per = CHUNK / PLOT
+    const out: number[] = []
+    for (let i = 0; i < per * per; i++) {
+      const plot = tileKey(cx * per + (i % per), cy * per + Math.floor(i / per))
+      if (this.parcels.has(plot)) out.push(plot)
+    }
+    return out
+  }
+
+  /** Mosty, które choć jednym polem leżą w kawałku */
+  bridgesIn(key: number): Bridge[] {
+    if (!this.bridges.size) return []
+    return [...this.bridges.values()].filter(b => bridgeTiles(b).some(q => chunkAt(q.x, q.y) === key))
+  }
+
   /** Działki w kawałku razem z ich miastami */
   plotsIn(key: number): [number, number][] {
     const {x: cx, y: cy} = chunkOf(key)
@@ -525,6 +712,11 @@ export class World implements TileView {
     return out
   }
 }
+
+export const bridgeTiles = (b: {x: number; y: number; dir: Dir; n: number}): Point[] =>
+  Array.from({length: b.n}, (_, i) => ({x: b.x + DX[b.dir] * i, y: b.y + DY[b.dir] * i}))
+
+export const signalId = (x: number, y: number, dir: Dir): number => tileKey(x, y) * 8 + dir
 
 /** Pole, na którym zaczyna się działka */
 export const plotOrigin = (plot: number): {x: number; y: number} => {

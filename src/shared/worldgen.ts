@@ -16,6 +16,9 @@ import {
   tileKey,
   toChunk
 } from './geo.ts'
+import {BIOME_IDS, type BiomeId, biomeIndex} from './biomy.ts'
+import {VILLAGE_HOMES} from './catalog/budynki/chaty.ts'
+import {COBBLES} from './drogi.ts'
 import {MinHeap} from './heap.ts'
 import {villageName} from './names.ts'
 import {chance, fbm, hash, type Noise, noise2, sequence} from './random.ts'
@@ -46,8 +49,8 @@ export interface Village extends Point {
   /** Klucz komórki, z której pochodzi wieś. Po nim serwer poznaje, że już ją założył. */
   site: number
   name: string
-  /** Pola domów na start */
-  houses: Point[]
+  /** Pola domów na start i ich rodzaj */
+  houses: (Point & {type: string})[]
 }
 
 export interface Deposit extends Point {
@@ -59,6 +62,8 @@ export interface ChunkTerrain {
   kind: Uint8Array
   /** Wysokości narożników, (CHUNK + 1)² */
   height: Float32Array
+  /** Numer krainy na każdym polu, z BIOME_IDS */
+  biome: Uint8Array
 }
 
 export const VILLAGE_CELL = 56
@@ -177,6 +182,11 @@ export class WorldGen {
     return width - Math.abs(n) / Math.max(0.0022, Math.hypot(gx, gy))
   }
 
+  /** Kraina, w której leży pole */
+  biome(_x: number, _y: number): BiomeId {
+    return BIOME_IDS[0]!
+  }
+
   kind(x: number, y: number): Terrain {
     if (!inWorld(x, y)) return Terrain.OCEAN
     const s = this.#sample(x + 0.5, y + 0.5)
@@ -275,15 +285,18 @@ export class WorldGen {
   chunk(cx: number, cy: number): ChunkTerrain {
     const kind = new Uint8Array(CHUNK_TILES)
     const height = new Float32Array((CHUNK + 1) * (CHUNK + 1))
+    const biome = new Uint8Array(CHUNK_TILES)
     const x0 = cx * CHUNK
     const y0 = cy * CHUNK
     for (let y = 0; y <= CHUNK; y++) {
       for (let x = 0; x <= CHUNK; x++) {
         height[y * (CHUNK + 1) + x] = this.height(x0 + x, y0 + y)
-        if (x < CHUNK && y < CHUNK) kind[y * CHUNK + x] = this.kind(x0 + x, y0 + y)
+        if (x >= CHUNK || y >= CHUNK) continue
+        kind[y * CHUNK + x] = this.kind(x0 + x, y0 + y)
+        biome[y * CHUNK + x] = biomeIndex(this.biome(x0 + x, y0 + y))
       }
     }
-    return {kind, height}
+    return {kind, height, biome}
   }
 
   // --- Wsie ---
@@ -325,10 +338,10 @@ export class WorldGen {
     return null
   }
 
-  #houses(x: number, y: number, count: number, random: () => number): Point[] {
+  #houses(x: number, y: number, count: number, random: () => number): Village['houses'] {
     const streets = new Set(this.#streets(x, y).map(p => tileKey(p.x, p.y)))
     const taken = new Set<number>()
-    const houses: Point[] = []
+    const houses: Village['houses'] = []
     for (let i = 0; i < 90 && houses.length < count; i++) {
       const hx = x + Math.floor(random() * 11) - 5
       const hy = y + Math.floor(random() * 11) - 5
@@ -336,7 +349,7 @@ export class WorldGen {
       if (streets.has(key) || taken.has(key) || !isBuildable(this.kind(hx, hy))) continue
       if (!SIDES.some(d => streets.has(tileKey(hx + DX[d], hy + DY[d])))) continue
       taken.add(key)
-      houses.push({x: hx, y: hy})
+      houses.push({x: hx, y: hy, type: VILLAGE_HOMES[Math.floor(random() * VILLAGE_HOMES.length)]!})
     }
     return houses
   }
@@ -416,10 +429,9 @@ export class WorldGen {
         return 1.5
       case Terrain.HILL:
         return 3
+      // Droga kończy się na brzegu i czeka, aż ktoś postawi most
       case Terrain.RIVER:
-        return 7
-      case Terrain.LAKE:
-        return 16
+        return 9
       default:
         return Infinity
     }
@@ -503,6 +515,7 @@ export class WorldGen {
           for (let i = 1; i < path.length; i++) {
             const a = path[i - 1]!
             const b = path[i]!
+            if (isWater(this.kind(a.x, a.y)) || isWater(this.kind(b.x, b.y))) continue
             link(
               a,
               SIDES.find(s => a.x + DX[s] === b.x && a.y + DY[s] === b.y)!
@@ -516,6 +529,22 @@ export class WorldGen {
       }
     }
     return any ? out : null
+  }
+
+  /** Numery nawierzchni w kawałku: we wsiach kocie łby, wszędzie indziej droga polna */
+  surface(cx: number, cy: number): Uint8Array | null {
+    const x0 = cx * CHUNK
+    const y0 = cy * CHUNK
+    const reach = VILLAGE_REACH + 1
+    let out: Uint8Array | null = null
+    for (const v of this.villagesIn(x0 - reach, y0 - reach, x0 + CHUNK + reach, y0 + CHUNK + reach)) {
+      for (const p of this.#streets(v.x, v.y)) {
+        if (toChunk(p.x) !== cx || toChunk(p.y) !== cy) continue
+        out ??= new Uint8Array(CHUNK_TILES)
+        out[tileIndex(p.x, p.y)] = COBBLES
+      }
+    }
+    return out
   }
 
   // --- Złoża ---

@@ -1,5 +1,6 @@
 import {actions, openPanel, type Panel, ui} from '../state.ts'
 import type {NazwaBryly} from './bryly.ts'
+import {skrotyNowe} from './panele/nowe.ts'
 import {skrotyZabaw} from './panele/zabawy.ts'
 
 /**
@@ -25,6 +26,7 @@ const WIDOKI = {gora: 'Widok zza pleców', plecy: 'Widok z oczu', oczy: 'Widok z
 export const skroty = (): Skrot[] => [
   {id: 'widok', nazwa: WIDOKI[ui.view], bryla: 'oko', run: () => actions.eyes(), wcisniety: () => ui.eyes, zawsze: true},
   {id: 'postac', nazwa: 'Postać', bryla: 'osoba', panel: 'postac'},
+  ...skrotyNowe(),
   ...skrotyZabaw(),
   {id: 'ranking', nazwa: 'Ranking', bryla: 'ranking', panel: 'ranking'},
   {id: 'cele', nazwa: 'Cele', bryla: 'cel', panel: 'cele', tylkoTelefon: true},

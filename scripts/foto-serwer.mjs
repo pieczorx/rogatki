@@ -27,6 +27,8 @@ async function shoot({url, file, width = 1280, height = 800, phone = false, wait
   })
   const logs = []
   try {
+    // Pad podłączony do komputera sterowałby stroną, której robimy zdjęcie
+    await context.addInitScript(() => (navigator.getGamepads = () => []))
     const page = await context.newPage()
     page.on('console', m => (m.type() === 'error' || m.type() === 'warning') && logs.push(`[${m.type()}] ${m.text()}`.slice(0, 900)))
     page.on('pageerror', e => logs.push(`[błąd strony] ${e.stack ?? e.message}`.slice(0, 900)))
@@ -72,11 +74,11 @@ async function shoot({url, file, width = 1280, height = 800, phone = false, wait
   }
 }
 
-// Dwa zdjęcia naraz: karta graficzna wyrabia, a pamięć nie rośnie
+// Trzy zdjęcia naraz: karta graficzna wyrabia, a pamięć nie rośnie
 let running = 0
 const queue = []
 const next = () => {
-  while (running < 2 && queue.length) {
+  while (running < 3 && queue.length) {
     running++
     const {job, done} = queue.shift()
     void shoot(job)

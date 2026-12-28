@@ -1,0 +1,87 @@
+# Wielki świat: zasady i umowy między częściami
+
+Druga duża wersja gry. Ten plik mówi, **co ma być prawdą po scaleniu** i **kto za co odpowiada**, żeby części pisane równolegle do siebie pasowały. Wygląd opisuje [STYL.md](STYL.md), klienta [KLIENT.md](KLIENT.md), dźwięk [DZWIEKI.md](DZWIEKI.md).
+
+## Po co się gra
+
+Zaczynasz w biednej wsi z chatami krytymi papą, kocimi łbami i drezyną. Chodzisz, zbierasz, sprzedajesz, kupujesz pierwszą działkę, stawiasz pierwszą chatę. Potem pierwszy tor. Każda następna rzecz jest widoczna na mapie i ma podpisanego właściciela.
+
+**Powód, żeby budować kolej daleko:**
+1. Każda z 20 krain ma jeden towar, którego nie ma nigdzie indziej (`shared/handel.ts`). Im dalej go zawieziesz, tym więcej płacą, do 9× ceny.
+2. Wielkie budynki i cuda wymagają towarów z dalekich krain. Wieżowca nie postawisz bez szkła z pustyni i marmuru z kanionów.
+3. Cuda świata i cuda natury ściągają turystów: to pasażerowie, którzy jadą daleko i płacą dużo.
+4. Inni jeżdżą twoimi torami, mostami, tankują u ciebie i kupują w twoich sklepach, a ty dostajesz procent.
+5. Pociąg jest najszybszy i najtańszy. Auto jest wygodne, ale pali. Pieszo jest wolno.
+
+## Skala i prędkości
+
+Pole to około 8 m. Liczby są w `shared/skala.ts`: dorosły 0.34 pola, zwykłe auto 0.56, kondygnacja 0.42, nic nie jest wyższe niż 24. Postacie są mniejsze niż w pierwszej wersji, a domy wyraźnie większe od ludzi: drzwi mają około 0.42 wysokości.
+
+Prędkości w polach na sekundę: chód 2.2, bieg 3.6, pływanie 1.3, auta 4–12 zależnie od nawierzchni i modelu, zwykłe pociągi 7–14, szybkie do 22.
+
+## Ziemia
+
+- Działka to kwadrat 4×4 pola (`PLOT`), klucz `plotAt(x, y)`. Wszystko o cenach jest w `shared/ziemia.ts`.
+- Działka bez wpisu w `world.parcels` należy do gminy i **zawsze** jest na sprzedaż. Cena gołej ziemi wynika z ziarna świata i położenia, a budynek podnosi ją o swoją wartość.
+- Akt własności jest ważny 30 dni. Potem działka sama trafia na sprzedaż po uczciwej cenie, a właściciel ma ją dalej, dopóki ktoś jej nie kupi albo on nie zapłaci za przedłużenie.
+- Właściciel może wystawić działkę za własną cenę. Kto przyjdzie, może ją kupić od ręki.
+- Budować można na swojej ziemi. **Tor, droga i stacja na cudzej lub gminnej działce doliczają jej cenę** (`needLand` + `takeLand` w `server/do/ziemia.ts`). Kiedy właściciel nie sprzedaje, budowa się nie uda i widać, kto blokuje.
+- Pola z drogą, wodą i skałą są niczyje (`needsDeed`).
+- Na każdej działce widać, do kogo należy i czy jest na sprzedaż.
+
+## Budynki i miasta
+
+- Nic nie buduje się samo. Budynki stawiają, burzą i przebudowują gracze. Generator stawia tylko chaty z `VILLAGE_HOMES` we wsiach.
+- `BuildingType`: `size` to bok kwadratu, `plan` to rzędy znaków: `#` ściana, `.` da się przejść i przejechać pod spodem (tor, droga, przystanek), spacja poza budynkiem. Obrót `turn` 0–3 liczy `cellsOf` z `shared/obrys.ts`.
+- `into` to lista budynków, na które można przebudować ten. `materials` to towary ze składu gracza (`Me.depot`), które znikają przy budowie. `real` to prawdziwa nazwa budowli, na którą mruga śmieszna.
+- W domach mieszkają ludzie i płacą czynsz. Ludność rośnie tylko do liczby miejsc i tylko wtedy, gdy ktoś przyjeżdża.
+- Burmistrzem miejscowości jest ten, kto ma w niej najwięcej ziemi.
+
+## Drogi i mosty
+
+- Nawierzchnia pola to numer z `shared/drogi.ts`, w warstwie `surface`. `limit` to ograniczenie prędkości, `grip` to jaką część swojej prędkości auto tam osiągnie. Poza drogą obowiązuje `OFF_ROAD`.
+- **Most jest osobnym obiektem** (`world.bridges`), stawianym osobno i za pieniądze, prosto od brzegu do brzegu. `world.bridge(x, y)` mówi, co stoi nad polem wody, a `bridgeTakes(view, x, y, d, who)` z `shared/rail.ts`, czy pieszy, auto albo pociąg przejedzie nim w tym kierunku.
+- Rodzaj mostu ma najmniejszą i największą długość oraz listę tego, co utrzyma. Rzeki mają różną szerokość, więc nie każdy most sięga.
+
+## Pociągi
+
+- **Dwa pociągi na jednym torze się zderzają.** Czołówka albo wjechanie w tył: oba się wykolejają (`wykolejony`), leży złom, przyjeżdża dźwig, a płaci ten, kto zawinił.
+- Semafory dzielą tor na odcinki. Pociąg nie wjeżdża na zajęty odcinek za semaforem, tylko czeka (`czerwone`). Jeden tor wystarczy dla wielu pociągów, jeśli są mijanki i semafory.
+- Zatrudniony maszynista patrzy przed siebie na skończoną odległość, więc bez semaforów czasem nie zdąży.
+
+## Wypadki
+
+`runOver(g, p, angle, v)` w `server/sim/wypadki.ts` woła każdy, kto kogoś rozjechał: pociąg albo auto. Leci krew i kawałki, gracz traci część gotówki i budzi się przy swoim budynku. Jazda i kraksy nie zabierają nic, co kupiono na stałe.
+
+## Auta
+
+- `Auto` w `server/types.ts` to prawdziwy przedmiot na mapie z właścicielem, tablicą i paliwem. Ruch uliczny z `render/traffic.ts` jest tylko tłem.
+- Prowadzi klient, a serwer sprawdza prędkość, teren i mosty (`kieruj` → `steerAuto`). Reszta dostaje ruch w tej samej paczce co pieszych (`WireWriter.auto`).
+- Zasięg spada około 10× szybciej niż naprawdę. Pusty bak = auto stoi. Kanister kupuje się na stacji i przynosi na piechotę.
+- Stanowiska (`fuel` w `BuildingType`) stawia się po jednym, więc stację projektuje gracz. Benzyna, prąd i wodór wyglądają zupełnie inaczej.
+- Policja goni za prędkość, kradzież i potrącenie. Uciec się da, ale udaje się to mniej więcej dwa razy na sto.
+
+## Sklepy, telefon, kurier
+
+- Do sklepu trzeba podejść. Właściciel ustawia prowizję (0–60%) i ją dostaje. Kto kupuje u siebie, płaci bez prowizji.
+- `ITEMS` i `SHELVES` w `shared/catalog/rzeczy.ts` mówią, co leży na półkach którego budynku.
+- Telefon kupuje się w sklepie. Znajomych dodaje się po spotkaniu na żywo. Można pisać i zamawiać z odwiedzonych sklepów pod własny budynek: płaci się za dostawę i czeka na kuriera, który naprawdę przyjeżdża.
+
+## Biomy
+
+`world.biome(x, y)` i `gen.biome(x, y)` dają `BiomeId`. Kraina zmienia kolor ziemi, roślinność, zwierzęta, kamienie i pogodę, ale nie dodaje rodzajów pól (`Terrain` zostaje, jaki był). Start gry leży zawsze na łąkach.
+
+## Kto rozstrzyga i co wolno zmieniać
+
+- Serwer rozstrzyga wszystko, co kosztuje albo daje pieniądze. Klient liczy ten sam kod z `src/shared`, żeby pokazać cenę przed kliknięciem.
+- Czynności dopisuje się w `server/do/<moduł>.ts` (typ `Doer`), a nie w `actions.ts`.
+- Rzeczy dziejące się same: `server/sim/<moduł>.ts`, wołane już z `Game.step`.
+- W kliencie nowa część gry to `client/cechy/<moduł>.ts` (typ `Cecha`), podgląd narzędzia to `client/plany/` (typ `Planner`), a panel to plik wpisany w `ui/panele/nowe.ts`.
+- Stałe liczbowe swojej części trzyma się w jej własnym pliku w `src/shared`, a nie w `balance.ts`.
+- `protocol.ts`, `state.ts`, `types.ts` i oba `game.ts` należą do wszystkich: tylko małe dopiski, bez przestawiania i bez zmiany znaczenia tego, co już jest.
+- Modele: jeden budynek to jedna funkcja `(seed) => Shape`, wpisana w `render/models/budynki/<plik>.ts`. Front patrzy w +Z, środek kwadratu leży w (0, 0), a pola z planu trzeba naprawdę zostawić puste do wysokości co najmniej 0.75.
+- Model auta: `autoModel(id, color)` z `render/auta/index.ts`. Przód patrzy w +X, koła stoją na y = 0.
+
+## Nazwy
+
+Śmieszne, ale do rozpoznania w sekundę: „Wieża Ajfla”, „Burdż Halina”, „Porszak 9-jedenaście”. Po polsku, bez emoji, bez zdradzania płci gracza i bez wyzwisk. Żart mieści się w jednym krótkim zdaniu. Nie używamy prawdziwych znaków firmowych ani logotypów.

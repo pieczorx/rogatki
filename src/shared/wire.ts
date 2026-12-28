@@ -7,15 +7,26 @@ import type {Motion} from './motion.ts'
  */
 const PLAYER = 1
 const TRAIN = 2
+const AUTO = 3
 const POSITION = 64
 const DISTANCE = 1000
 const SPEED = 500
+const ANGLE = 10_000
 
 export interface PlayerStep {
   id: number
   x: number
   y: number
   run: boolean
+}
+
+export interface AutoStep {
+  id: number
+  x: number
+  y: number
+  /** -π..π */
+  angle: number
+  v: number
 }
 
 export interface TrainStep {
@@ -49,6 +60,18 @@ export class WireWriter {
     v.setInt32(this.#at + 9, Math.round(p.y * POSITION))
     v.setUint8(this.#at + 13, p.run ? 1 : 0)
     this.#at += 14
+  }
+
+  auto(a: AutoStep): void {
+    this.#room(17)
+    const v = this.#view
+    v.setUint8(this.#at, AUTO)
+    v.setUint32(this.#at + 1, a.id)
+    v.setInt32(this.#at + 5, Math.round(a.x * POSITION))
+    v.setInt32(this.#at + 9, Math.round(a.y * POSITION))
+    v.setInt16(this.#at + 13, Math.round(Math.atan2(Math.sin(a.angle), Math.cos(a.angle)) * ANGLE))
+    v.setInt16(this.#at + 15, Math.round(a.v * SPEED))
+    this.#at += 17
   }
 
   train(id: number, m: Motion): void {
@@ -86,6 +109,7 @@ export interface Steps {
   time: number
   players: PlayerStep[]
   trains: TrainStep[]
+  autos: AutoStep[]
 }
 
 /** Skleja bufory kawałków w jedną wiadomość z czasem serwera na początku */
@@ -108,7 +132,7 @@ export const bytes = (data: Uint8Array | ArrayBuffer): Uint8Array => (data insta
 export function readWire(raw: Uint8Array | ArrayBuffer): Steps {
   const data = bytes(raw)
   const v = new DataView(data.buffer, data.byteOffset, data.byteLength)
-  const out: Steps = {time: v.getFloat64(0), players: [], trains: []}
+  const out: Steps = {time: v.getFloat64(0), players: [], trains: [], autos: []}
   let at = 8
   while (at < data.length) {
     const kind = v.getUint8(at)
@@ -116,6 +140,17 @@ export function readWire(raw: Uint8Array | ArrayBuffer): Steps {
     if (kind === PLAYER) {
       out.players.push({id, x: v.getInt32(at + 5) / POSITION, y: v.getInt32(at + 9) / POSITION, run: v.getUint8(at + 13) === 1})
       at += 14
+      continue
+    }
+    if (kind === AUTO) {
+      out.autos.push({
+        id,
+        x: v.getInt32(at + 5) / POSITION,
+        y: v.getInt32(at + 9) / POSITION,
+        angle: v.getInt16(at + 13) / ANGLE,
+        v: v.getInt16(at + 15) / SPEED
+      })
+      at += 17
       continue
     }
     if (kind !== TRAIN) throw new Error(`Nieznany rekord ruchu: ${kind}`)

@@ -1,0 +1,53 @@
+import {BUILD_RANGE, canUse, REACH, type Tool, TOOL_LEVEL} from '../../shared/balance.ts'
+import {type Dir, distance, inWorld, type Point} from '../../shared/geo.ts'
+import type {Action, ActionResult} from '../../shared/protocol.ts'
+import {type Layer, MAX_TILES} from '../../shared/rail.ts'
+import {type Game, refuse} from '../game.ts'
+import type {Player} from '../types.ts'
+
+/** Moduł czynności: zwraca wynik dla swoich czynności, a dla cudzych undefined */
+export type Doer = (g: Game, p: Player, a: Action) => ActionResult | undefined
+
+const TOOL_NAMES: Record<Tool, string> = {
+  tunel: 'Tunele',
+  trakcja: 'Trakcja',
+  tramwaj: 'Tramwaje',
+  maszynista: 'Maszyniści',
+  miasto: 'Miasta',
+  przejazd: 'Lepsze przejazdy',
+  droga: 'Drogi'
+}
+
+export const needTool = (p: Player, tool: Tool): void => {
+  if (!canUse(tool, p.level)) refuse(`${TOOL_NAMES[tool]} od poziomu ${TOOL_LEVEL[tool]}`)
+}
+
+export const needNear = (p: Player, x: number, y: number, range = BUILD_RANGE): void => {
+  if (distance(p.x, p.y, x + 0.5, y + 0.5) > range) refuse('Za daleko, trzeba podejść bliżej')
+}
+
+export const needReach = (p: Player, x: number, y: number): void => needNear(p, x, y, REACH + 4)
+
+// Wiadomość z sieci może zawierać cokolwiek, więc pola sprawdzamy, zanim trafią do reguł gry
+
+export const int = (v: unknown): number =>
+  typeof v === 'number' && Number.isInteger(v) && Math.abs(v) < 2 ** 31 ? v : refuse('Zła liczba')
+/** Liczba sztuk do kupienia albo sprzedania */
+export const amount = (v: unknown, most = 999): number => {
+  const n = int(v)
+  return n >= 1 && n <= most ? n : refuse('Zła liczba')
+}
+export const tile = (x: unknown, y: unknown): Point => {
+  const p = {x: int(x), y: int(y)}
+  return inWorld(p.x, p.y) ? p : refuse('Tam kończy się świat')
+}
+export const tiles = (v: unknown): Point[] => {
+  if (!Array.isArray(v) || !v.length || v.length > MAX_TILES) return refuse(`Naraz najwyżej ${MAX_TILES} pól`)
+  return v.map((p: unknown) => (Array.isArray(p) ? tile(p[0], p[1]) : refuse('Złe pole')))
+}
+export const layer = (v: unknown): Layer => (v === 'tram' ? 'tram' : 'rail')
+export const text = (v: unknown): string => (typeof v === 'string' ? v : '')
+export const dir = (v: unknown): Dir => {
+  const d = int(v)
+  return d >= 0 && d < 8 ? (d as Dir) : refuse('Zły kierunek')
+}

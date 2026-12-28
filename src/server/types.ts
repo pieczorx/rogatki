@@ -7,7 +7,7 @@ import type {Dir} from '../shared/geo.ts'
 import type {Stat} from '../shared/goals.ts'
 import type {Motion} from '../shared/motion.ts'
 import type {Order} from '../shared/orders.ts'
-import type {CarInfo, CrossingCategory, ObstacleKind, ServerEvents, TrainStatus} from '../shared/protocol.ts'
+import type {AutoDriver, CarInfo, CrossingCategory, ObstacleKind, ServerEvents, Sms, TrainStatus, Wanted} from '../shared/protocol.ts'
 import type {Layer, Steer} from '../shared/rail.ts'
 import type {TitleId} from '../shared/titles.ts'
 
@@ -30,6 +30,20 @@ export interface Hobby {
   titles: TitleId[]
   /** Ile pieniędzy rozdano w tej dobie */
   gave: {day: number; sum: number}
+  items: Record<string, number>
+  bag: Partial<Record<Goods, number>>
+  depot: Partial<Record<Goods, number>>
+  /** Kupione ubrania, np. `hat:korona` */
+  wardrobe: string[]
+  friends: number[]
+  /** Kto poprosił o znajomość */
+  asks: number[]
+  sms: Sms[]
+  unread: number
+  /** Sklepy, w których już był */
+  shops: number[]
+  /** Ułamki złotówek z czynszu, które jeszcze się nie uzbierały */
+  owed: number
 }
 
 /** Zapisy sprzed nowości nie mają tych pól */
@@ -45,7 +59,17 @@ export const freshHobby = (): Hobby => ({
   orderLog: [],
   title: null,
   titles: [],
-  gave: {day: 0, sum: 0}
+  gave: {day: 0, sum: 0},
+  items: {},
+  bag: {},
+  depot: {},
+  wardrobe: [],
+  friends: [],
+  asks: [],
+  sms: [],
+  unread: 0,
+  shops: [],
+  owed: 0
 })
 
 export interface Player extends Hobby {
@@ -63,6 +87,10 @@ export interface Player extends Hobby {
   stats: Partial<Record<Stat, number>>
   explored: number[]
   riding: number | null
+  /** Auto, w którym siedzi; po restarcie serwera wysiada */
+  auto: number | null
+  /** Za co goni policja; nie przeżywa restartu */
+  wanted: Wanted | null
   seen: number
 }
 
@@ -138,6 +166,9 @@ export interface Building {
   type: string
   x: number
   y: number
+  turn?: number
+  /** Prowizja właściciela sklepu, 0.2 = 20% */
+  margin?: number
   town: number | null
   owner: number | null
   stock: Partial<Record<Goods, number>>
@@ -151,6 +182,61 @@ export interface Crossing {
   sign: boolean
   owner: number
   accidents: number
+}
+
+/** Akt własności działki; `id` to jej klucz. Działek gminy tu nie ma. */
+export interface Parcel {
+  id: number
+  owner: number
+  until: number
+  price: number | null
+}
+
+export interface Bridge {
+  id: number
+  type: string
+  owner: number
+  x: number
+  y: number
+  dir: Dir
+  n: number
+}
+
+export interface Signal {
+  /** Klucz pola razy 8 plus kierunek */
+  id: number
+  x: number
+  y: number
+  dir: Dir
+  owner: number
+  red: boolean
+}
+
+export interface Auto {
+  id: number
+  type: string
+  color: string
+  plate: string
+  owner: number
+  x: number
+  y: number
+  angle: number
+  v: number
+  fuel: number
+  driver: AutoDriver
+  siren: boolean
+}
+
+/** Zamówienie z telefonu */
+export interface Delivery {
+  id: number
+  player: number
+  shop: number
+  item: string
+  count: number
+  to: number
+  arrives: number
+  state: 'pakowanie' | 'w-drodze' | 'czeka'
 }
 
 /** Znika przy restarcie: kierowca przez ten czas zdąży się zorientować */

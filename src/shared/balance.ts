@@ -20,13 +20,13 @@ export function levelFor(xp: number): number {
   return level
 }
 
-export type Tool = 'most' | 'tunel' | 'trakcja' | 'tramwaj' | 'maszynista' | 'miasto' | 'przejazd' | 'droga'
+export type Tool = 'tunel' | 'trakcja' | 'tramwaj' | 'maszynista' | 'miasto' | 'przejazd' | 'droga'
 
 /** Od którego poziomu wolno używać narzędzia. Czego tu nie ma, działa od początku. */
-export const TOOL_LEVEL: Record<Tool, number> = {przejazd: 2, most: 2, maszynista: 3, miasto: 3, droga: 3, tunel: 4, tramwaj: 5, trakcja: 5}
+export const TOOL_LEVEL: Record<Tool, number> = {przejazd: 2, maszynista: 3, miasto: 3, droga: 1, tunel: 4, tramwaj: 5, trakcja: 5}
 
 export const canUse = (tool: Tool, level: number): boolean => level >= TOOL_LEVEL[tool]
-export const trackLimits = (level: number): TrackLimits => ({bridges: canUse('most', level), tunnels: canUse('tunel', level)})
+export const trackLimits = (level: number): TrackLimits => ({tunnels: canUse('tunel', level)})
 
 // --- Pasażerowie ---
 
@@ -55,8 +55,6 @@ export const STATION_TOWN_REACH = 5
 export const STATION_SPACING = 4
 /** Z tylu pól od stacji działa jej kasa i warsztat */
 export const SHOP_RANGE = 14
-/** Na wodzie sześć razy drożej */
-export const ROAD_COST = 6
 
 // --- Przejazdy ---
 
@@ -125,6 +123,7 @@ export const OFFLINE_MS = 8 * 60 * 60 * 1000
 /** Pola na sekundę */
 export const WALK_SPEED = 4.2
 export const RUN_SPEED = 7.5
+export const SWIM_SPEED = 1.3
 /** Odkrywają się wszystkie kawałki w tej odległości */
 export const SIGHT = 30
 export const EXPLORE_REWARD = 6

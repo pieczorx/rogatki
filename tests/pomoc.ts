@@ -7,6 +7,7 @@ import {distance, type Point} from '../src/shared/geo.ts'
 import type {Action, ActionResult} from '../src/shared/protocol.ts'
 import {checkTrack, planTrack} from '../src/shared/rail.ts'
 import {sequence} from '../src/shared/random.ts'
+import {quoteLand} from '../src/shared/ziemia.ts'
 
 export interface Sent {
   to: string
@@ -92,7 +93,7 @@ const starts = (g: TestGame, t: Town, toward: Town): Point[] => {
   return out.sort((a, b) => distance(a.x, a.y, toward.x, toward.y) - distance(b.x, b.y, toward.x, toward.y)).filter((_, i) => i % 9 === 0)
 }
 
-/** Najtańszy tor, na jaki stać nowego gracza, razem z dwiema stacjami */
+/** Najtańszy tor, na jaki stać nowego gracza, razem z dwiema stacjami. Ziemię dostaje w prezencie. */
 export function firstLine(g: TestGame, p: Player): Line {
   const home = g.world.towns.get(g.world.spawnTown!)!
   g.put(p, home.x, home.y)
@@ -114,9 +115,12 @@ export function firstLine(g: TestGame, p: Player): Line {
   if (!best) throw new Error('Nie ma dokąd położyć pierwszego toru')
   const middle = best.path[Math.floor(best.path.length / 2)]!
   g.put(p, middle.x, middle.y)
+  p.money += quoteLand(g.world, p.id, best.path).cost
   g.do(p, {t: 'tor', layer: 'rail', path: best.path.map(q => [q.x, q.y])})
   const station = (points: Point[]): Station => {
     for (const q of points) {
+      const side = [-1, 0, 1].flatMap(dx => [-1, 0, 1].map(dy => ({x: q.x + dx, y: q.y + dy})))
+      p.money += Math.max(...side.map(s => quoteLand(g.world, p.id, [s]).cost))
       const result = g.game.act(p.id, {t: 'stacja', layer: 'rail', x: q.x, y: q.y})
       if (result.ok) return g.world.stations.get(result.id!)!
     }

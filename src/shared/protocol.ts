@@ -9,10 +9,15 @@ import type {Order} from './orders.ts'
 import type {Race} from './races.ts'
 import type {Layer, Steer} from './rail.ts'
 import type {TitleId} from './titles.ts'
+import type {ParcelInfo} from './ziemia.ts'
+
+export type {ParcelInfo} from './ziemia.ts'
 
 /** Tyle kawałków w każdą stronę widzi klient */
 export const VIEW = 2
 export const TICK_MS = 100
+/** Tyle liczb opisuje jedno pole w wiadomości `pola` */
+export const TILE_RECORD = 7
 
 // --- Opisy rzeczy w świecie ---
 
@@ -25,6 +30,8 @@ export interface PlayerInfo {
   y: number
   /** Pociąg, w którym siedzi */
   riding: number | null
+  /** Auto, w którym siedzi */
+  auto?: number | null
   /** Osobisty pojazd, na którym właśnie jedzie */
   gear?: GearId | null
   /** Czynność, która trwa, np. łowienie */
@@ -61,7 +68,18 @@ export interface TrainInfo {
   status: TrainStatus
 }
 
-export type TrainStatus = 'postoj' | 'jazda' | 'stacja' | 'zderzenie' | 'brak-trasy' | 'bocznica' | 'brak-pradu'
+export type TrainStatus =
+  | 'postoj'
+  | 'jazda'
+  | 'stacja'
+  | 'zderzenie'
+  | 'brak-trasy'
+  | 'bocznica'
+  | 'brak-pradu'
+  /** Czeka pod semaforem, aż odcinek przed nim będzie wolny */
+  | 'czerwone'
+  /** Po zderzeniu dwóch pociągów: leży i czeka na dźwig */
+  | 'wykolejony'
 
 export interface StationInfo {
   id: number
@@ -114,6 +132,8 @@ export interface BuildingInfo {
   type: string
   x: number
   y: number
+  /** Obrót co 90°, patrz obrys.ts; brak = frontem do ulicy */
+  turn?: number
   town: number | null
   owner: number | null
   /** Obsada 0-1, dla fabryk i kopalń */
@@ -146,6 +166,120 @@ export interface ObstacleInfo {
   nerve: number
 }
 
+export interface BridgeInfo {
+  id: number
+  type: string
+  owner: number
+  /** Pierwsze pole wody, kierunek i liczba pól */
+  x: number
+  y: number
+  dir: Dir
+  n: number
+}
+
+/** Semafor przy polu toru. Patrzą na niego pociągi jadące w kierunku `dir`. */
+export interface SignalInfo {
+  x: number
+  y: number
+  dir: Dir
+  owner: number
+  red: boolean
+}
+
+export type AutoDriver = {kind: 'gracz'; id: number} | {kind: 'policja' | 'kurier'} | null
+
+/** Auto, które naprawdę stoi na mapie i do kogoś należy; ruch uliczny z tłem ulic to co innego */
+export interface AutoInfo {
+  id: number
+  type: string
+  color: string
+  plate: string
+  /** 0 = niczyje, na przykład radiowóz */
+  owner: number
+  ownerName: string
+  x: number
+  y: number
+  /** Kierunek w radianach: 0 to wschód, rośnie w stronę południa */
+  angle: number
+  driver: AutoDriver
+  /** 0-1 */
+  fuel: number
+  /** Kogut na dachu jest włączony */
+  siren?: boolean
+}
+
+export interface Friend {
+  id: number
+  name: string
+  look: Look
+  online: boolean
+}
+
+export interface Sms {
+  /** Z kim jest ta rozmowa */
+  with: number
+  mine: boolean
+  text: string
+  at: number
+}
+
+export interface Delivery {
+  id: number
+  item: string
+  count: number
+  /** Budynek, pod który jedzie */
+  to: number
+  toName: string
+  arrives: number
+  state: 'pakowanie' | 'w-drodze' | 'czeka'
+}
+
+export interface PhoneState {
+  friends: Friend[]
+  /** Kto chce się poznać */
+  asks: Friend[]
+  sms: Sms[]
+  deliveries: Delivery[]
+  /** Sklepy, w których gracz już był: tylko z nich da się zamówić */
+  shops: {id: number; name: string; type: string; far: number}[]
+}
+
+export interface ShopDetails {
+  id: number
+  type: string
+  owner: number | null
+  ownerName: string
+  /** Prowizja właściciela, 0.2 = 20% */
+  margin: number
+  /** Cena już z prowizją; kto kupuje u siebie, płaci bez niej */
+  items: {id: string; price: number}[]
+  /** Towary krainy na targu: ile płacą i za ile sprzedają */
+  goods?: {goods: Goods; buy: number; sell: number | null; stock: number}[]
+}
+
+export interface BuildingDetails {
+  id: number
+  type: string
+  owner: number | null
+  ownerName: string
+  /** Ilu ludzi tu mieszka albo pracuje */
+  people: number
+  /** Ile zarabia właścicielowi na minutę */
+  income: number
+  margin: number | null
+  /** Na co da się przebudować i za ile */
+  upgrades: {to: string; price: number}[]
+}
+
+/** Za co ściga policja */
+export type Crime = 'predkosc' | 'kradziez' | 'potracenie' | 'ucieczka'
+export interface Wanted {
+  crime: Crime
+  since: number
+  /** Ile radiowozów jedzie */
+  cars: number
+}
+
 /** Warstwy kawałka: null, gdy pusta */
 export interface ChunkInfo {
   cx: number
@@ -154,8 +288,16 @@ export interface ChunkInfo {
   tram: Uint8Array | null
   road: Uint8Array | null
   wire: Uint8Array | null
-  /** Działki miast w tym kawałku: [klucz działki, id miasta] */
+  /** Numer nawierzchni z drogi.ts; liczy się tylko tam, gdzie jest droga */
+  surface: Uint8Array | null
+  /** Do którego miasta należy działka: [klucz działki, id miasta] */
   plots: [number, number][]
+  /** Działki, które ktoś kupił */
+  parcels: ParcelInfo[]
+  /** Mosty, które choć jednym polem leżą w kawałku */
+  bridges: BridgeInfo[]
+  signals: SignalInfo[]
+  autos: AutoInfo[]
   buildings: BuildingInfo[]
   stations: StationInfo[]
   crossings: CrossingInfo[]
@@ -189,6 +331,22 @@ export interface Me {
   orders: Order[]
   title: TitleId | null
   titles: TitleId[]
+  /** Auto, w którym siedzi */
+  auto: number | null
+  /** Rzeczy ze sklepów: ile sztuk */
+  items: Record<string, number>
+  /** Towary niesione na plecach */
+  bag: Partial<Record<Goods, number>>
+  /** Towary w składach gracza: z nich buduje się wszędzie */
+  depot: Partial<Record<Goods, number>>
+  phone: boolean
+  /** Nieprzeczytane wiadomości i prośby */
+  unread: number
+  /** Kupione ubrania, np. `hat:korona` */
+  wardrobe: string[]
+  wanted: Wanted | null
+  /** Ile zarabiają na minutę budynki gracza */
+  income: number
 }
 
 export interface TrainSummary {
@@ -210,7 +368,12 @@ export type Action =
   | {t: 'tor'; layer: Layer; path: [number, number][]}
   | {t: 'zburz-tor'; layer: Layer; tiles: [number, number][]}
   | {t: 'trakcja'; tiles: [number, number][]}
-  | {t: 'droga'; path: [number, number][]}
+  | {t: 'droga'; path: [number, number][]; kind?: number}
+  | {t: 'zburz-droge'; tiles: [number, number][]}
+  | {t: 'most'; type: string; x: number; y: number; dir: Dir; n: number}
+  | {t: 'zburz-most'; id: number}
+  | {t: 'semafor'; x: number; y: number; dir: Dir}
+  | {t: 'zburz-semafor'; x: number; y: number; dir: Dir}
   | {t: 'stacja'; layer: Layer; x: number; y: number}
   | {t: 'ulepsz-stacje'; id: number}
   | {t: 'zburz-stacje'; id: number}
@@ -233,8 +396,39 @@ export type Action =
   | {t: 'kup-miasto'; town: number; price: number}
   | {t: 'cena-miasta'; town: number; factor: number}
   | {t: 'dzialka'; town: number; plot: number}
-  | {t: 'budynek'; type: string; x: number; y: number}
+  | {t: 'budynek'; type: string; x: number; y: number; turn?: number}
   | {t: 'zburz-budynek'; id: number}
+  | {t: 'ulepsz-budynek'; id: number; to: string}
+  | {t: 'marza'; id: number; margin: number}
+  | {t: 'budynek-info'; id: number}
+  // Ziemia; `price` to kwota z ekranu, nigdy nie bierzemy więcej bez pytania
+  | {t: 'kup-dzialke'; plot: number; price: number}
+  | {t: 'wystaw'; plot: number; price: number | null}
+  | {t: 'przedluz'; plot: number}
+  // Sklepy i towary krain
+  | {t: 'sklep'; id: number}
+  | {t: 'kup'; shop: number; item: string; count: number}
+  | {t: 'uzyj'; item: string}
+  | {t: 'kup-towar'; shop: number; goods: Goods; count: number}
+  | {t: 'sprzedaj-towar'; shop: number; goods: Goods; count: number}
+  | {t: 'do-skladu'; id: number}
+  // Auta
+  | {t: 'kup-auto'; shop: number; type: string; color: string}
+  | {t: 'wsiadz-auto'; auto: number}
+  | {t: 'wysiadz-auto'}
+  | {t: 'sprzedaj-auto'; auto: number}
+  | {t: 'tankuj'; stand: number}
+  | {t: 'laweta'; auto: number}
+  | {t: 'ukradnij'; auto: number}
+  | {t: 'auta'}
+  // Telefon
+  | {t: 'telefon'}
+  | {t: 'zapros'; player: number}
+  | {t: 'przyjmij'; player: number; ok: boolean}
+  | {t: 'usun-znajomego'; player: number}
+  | {t: 'sms'; to: number; text: string}
+  | {t: 'zamow'; shop: number; item: string; count: number; to: number}
+  | {t: 'odbierz'; id: number}
   | {t: 'ulepsz-przejazd'; x: number; y: number}
   | {t: 'tabliczka'; x: number; y: number}
   | {t: 'krzyknij'}
@@ -276,6 +470,10 @@ export type ActionResult =
       pull?: {seed: number; fight: number}
       catch?: Catch | null
       page?: PageId
+      building?: BuildingDetails
+      shop?: ShopDetails
+      phone?: PhoneState
+      autos?: AutoInfo[]
     }
   | {ok: false; error: string}
 
@@ -320,7 +518,13 @@ export type Effect =
   | {t: 'prezent'; player: number; to: number; what: FindId | 'pieniadze'}
   /** Ktoś skończył zlecenie, stronę albumu albo wygrał wyścig */
   | {t: 'brawo'; player: number; text: string}
-
+  /** Ktoś wpadł pod pociąg albo auto. `angle` i `v` to pęd, z jakim lecą kawałki. */
+  | {t: 'rozjechany'; x: number; y: number; angle: number; v: number; player: number; look: Look}
+  /** Dwa pociągi spotkały się na jednym torze */
+  | {t: 'czolowka'; x: number; y: number; angle: number; v: number; trains: [number, number]}
+  | {t: 'chlup'; x: number; y: number}
+  | {t: 'mandat'; player: number; x: number; y: number; amount: number; crime: Crime; escaped: boolean}
+  | {t: 'kurier'; x: number; y: number; to: number}
 export interface Toast {
   text: string
   tone: 'info' | 'dobrze' | 'zle'
@@ -342,13 +546,24 @@ export interface Welcome {
 export interface ServerEvents {
   witaj: (welcome: Welcome) => void
   kawalek: (chunk: ChunkInfo) => void
-  /** Zmienione pola po sześć liczb: x, y, kolej, tramwaj, droga, trakcja */
+  /** Zmienione pola po siedem liczb (TILE_RECORD): x, y, kolej, tramwaj, droga, trakcja, nawierzchnia */
   pola: (tiles: number[]) => void
   dzialki: (plots: [number, number][]) => void
   budynek: (building: BuildingInfo) => void
   'bez-budynku': (id: number) => void
   stacja: (station: StationInfo) => void
   'bez-stacji': (id: number) => void
+  /** Zmiany właścicieli i cen; `owner` 0 = ziemia wróciła do gminy */
+  ziemia: (parcels: ParcelInfo[]) => void
+  most: (bridge: BridgeInfo) => void
+  'bez-mostu': (id: number) => void
+  semafor: (signal: SignalInfo) => void
+  'bez-semafora': (x: number, y: number, dir: Dir) => void
+  auta: (autos: AutoInfo[]) => void
+  'bez-auta': (id: number) => void
+  sms: (sms: Sms, from: string) => void
+  /** Coś się zmieniło w telefonie: znajomi, prośby, paczki */
+  telefon: (phone: PhoneState) => void
   przejazd: (crossing: CrossingInfo) => void
   'bez-przejazdu': (x: number, y: number) => void
   przeszkoda: (obstacle: ObstacleInfo) => void
@@ -388,10 +603,12 @@ export interface ClientEvents {
   /** Pozycja i to, czy biegnie */
   idz: (x: number, y: number, run: boolean) => void
   jedz: (drive: Drive) => void
+  /** Położenie prowadzonego auta */
+  kieruj: (x: number, y: number, angle: number, v: number) => void
   trab: () => void
   zrob: (action: Action, done: (result: ActionResult) => void) => void
   /** Klient zobaczył w ruchu kogoś, kogo nie zna */
-  kto: (players: number[], trains: number[]) => void
+  kto: (players: number[], trains: number[], autos: number[]) => void
   /** Tory i drogi w odkrytych kawałkach, na minimapę: bit 0 kolej, 1 tramwaj, 2 droga */
   mapa: (chunks: number[], done: (chunks: [number, Uint8Array][]) => void) => void
   profil: (profile: {name: string; look: Look}) => void

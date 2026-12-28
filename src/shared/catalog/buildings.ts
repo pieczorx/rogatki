@@ -1,7 +1,15 @@
 import type {Resource} from '../worldgen.ts'
+import {CHATY} from './budynki/chaty.ts'
+import {CUDA} from './budynki/cuda.ts'
+import {CUDA_SWIATA} from './budynki/cuda-swiata.ts'
+import {DOMY} from './budynki/domy.ts'
+import {PALIWA} from './budynki/paliwa.ts'
+import {SKLEPY} from './budynki/sklepy.ts'
+import {WIEZOWCE} from './budynki/wiezowce.ts'
+import type {Fuel} from './auta.ts'
 import type {Goods} from './types.ts'
 
-export type BuildingGroup = 'dom' | 'uslugi' | 'fabryka' | 'kurort' | 'wydobycie'
+export type BuildingGroup = 'dom' | 'wiezowiec' | 'cud' | 'sklep' | 'uslugi' | 'fabryka' | 'kurort' | 'wydobycie' | 'paliwo'
 
 /** Usług jest kilkadziesiąt, więc w panelu leżą na osobnych półkach */
 export type Shelf = 'handel' | 'urzedy' | 'rozrywka' | 'technika'
@@ -12,8 +20,21 @@ export interface BuildingType {
   group: BuildingGroup
   shelf?: Shelf
   /** Bok kwadratu, w polach */
-  size: 1 | 2 | 3
-  /** Null = stawia się samo, nie da się go kupić */
+  size: number
+  /**
+   * Rzut budynku od północy, wiersz po wierszu: `#` to ściana, a `.` to miejsce pod spodem, którym przejdzie człowiek,
+   * droga, tor i przystanek. Bez planu cały kwadrat jest zajęty.
+   */
+  plan?: readonly string[]
+  /** Prawdziwa budowla, na którą mruga nazwa */
+  real?: string
+  /** Co trzeba najpierw zwieźć do swojego składu */
+  materials?: Partial<Record<Goods, number>>
+  /** Na co wolno to przebudować bez burzenia; ten sam rozmiar */
+  into?: readonly string[]
+  /** Czym tu się tankuje */
+  fuel?: Fuel
+  /** Null = nie da się go kupić */
   price: number | null
   /** Poziom gracza */
   level: number
@@ -911,8 +932,18 @@ const LIST: readonly BuildingType[] = [
   }
 ]
 
-export const BUILDINGS: ReadonlyMap<string, BuildingType> = new Map(LIST.map(b => [b.id, b]))
-export const BUILDING_LIST = LIST
+/** Wszystkie budynki gry. Nowe dopisuje się w `catalog/budynki/`, po jednym pliku na rodzaj. */
+export const BUILDING_LIST: readonly BuildingType[] = [
+  ...CHATY,
+  ...DOMY,
+  ...WIEZOWCE,
+  ...CUDA,
+  ...CUDA_SWIATA,
+  ...SKLEPY,
+  ...PALIWA,
+  ...LIST
+]
+export const BUILDINGS: ReadonlyMap<string, BuildingType> = new Map(BUILDING_LIST.map(b => [b.id, b]))
 export const buildingType = (id: string): BuildingType => {
   const type = BUILDINGS.get(id)
   if (!type) throw new Error(`Nieznany budynek: ${id}`)

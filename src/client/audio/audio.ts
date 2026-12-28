@@ -16,6 +16,7 @@ import {clamp, makeRoom, pickLoops, place, toGain, type Listener} from './space.
 
 export type {Mood} from './music.ts'
 export type {LoopName, SoundName} from './names.ts'
+import type {NowaPetla, NowyDzwiek} from './nowe.ts'
 
 export interface LoopOptions {
   /** 0..1, domyślnie 1 */
@@ -180,7 +181,9 @@ export class Sound {
     document.addEventListener('visibilitychange', this.#onVisibility)
   }
 
-  play(name: SoundName, o: SoundOptions = {}): void {
+  play(wanted: SoundName | NowyDzwiek, o: SoundOptions = {}): void {
+    if (!Object.hasOwn(SOUNDS, wanted)) return
+    const name = wanted as SoundName
     const ctx = this.#ctx
     const takes: number | undefined = SOUNDS[name]
     if (!ctx || !this.#awake || !takes) return
@@ -207,15 +210,16 @@ export class Sound {
   }
 
   /** Dźwięk z miejsca w świecie: ciszej z daleka, a dalej niż 45 pól wcale */
-  at(name: SoundName, x: number, y: number, o: SoundOptions = {}): void {
+  at(name: SoundName | NowyDzwiek, x: number, y: number, o: SoundOptions = {}): void {
     const p = place(this.#ear, x, y)
     if (p.volume < 0.012) return
     this.play(name, {...o, volume: (o.volume ?? 1) * p.volume, pan: clamp(p.pan + (o.pan ?? 0), -1, 1)})
   }
 
   /** Pętla, którą można zmieniać w trakcie. Cichych i nadmiarowych nie słychać, ale wracają, gdy się zbliżą */
-  loop(name: LoopName, o: LoopOptions = {}): LoopHandle {
-    if (!Object.hasOwn(LOOPS, name)) return SILENT
+  loop(wanted: LoopName | NowaPetla, o: LoopOptions = {}): LoopHandle {
+    if (!Object.hasOwn(LOOPS, wanted)) return SILENT
+    const name = wanted as LoopName
     const loop = this.#addLoop(name, o, 0.09, false)
     return {
       set: changes => {

@@ -1,6 +1,8 @@
 import {canUse, COW_COST, FOUND_COST, stationCost, type Tool, TOOL_LEVEL} from '../../shared/balance.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
+import {bridgeType} from '../../shared/catalog/mosty.ts'
 import {GOODS} from '../../shared/catalog/types.ts'
+import {roadType} from '../../shared/drogi.ts'
 import {type BuildTool, openPanel, type Panel, ui, useTool} from '../state.ts'
 
 /** Narzędzie z paska: albo trafia do ręki, albo otwiera panel */
@@ -19,7 +21,11 @@ export const NARZEDZIA: readonly Narzedzie[] = [
   {id: 'tory', nazwa: 'Tory', ikona: 'tory', klawisz: '1', reka: {kind: 'tor', layer: 'rail'}},
   {id: 'stacja', nazwa: 'Stacja', ikona: 'stacja', klawisz: '2', reka: {kind: 'stacja', layer: 'rail'}},
   {id: 'budynki', nazwa: 'Budynki', ikona: 'budynki', klawisz: '3', panel: {kind: 'budynki'}},
-  {id: 'droga', nazwa: 'Droga', ikona: 'droga', klawisz: '4', blokada: 'droga', reka: {kind: 'droga'}},
+  {id: 'droga', nazwa: 'Droga', ikona: 'droga', klawisz: '4', blokada: 'droga', panel: {kind: 'drogi'}},
+  {id: 'most', nazwa: 'Most', ikona: 'most', panel: {kind: 'mosty'}},
+  {id: 'dzialka', nazwa: 'Działka', ikona: 'granica', reka: {kind: 'dzialka'}},
+  {id: 'semafor', nazwa: 'Semafor', ikona: 'przejazd', reka: {kind: 'semafor'}},
+  {id: 'mijanka', nazwa: 'Mijanka', ikona: 'zawroc', reka: {kind: 'mijanka'}},
   {id: 'miasto', nazwa: 'Miasto', ikona: 'miasto', klawisz: '5', blokada: 'miasto', reka: {kind: 'miasto'}},
   {id: 'tramwaj', nazwa: 'Tramwaj', ikona: 'tramwaj', klawisz: '6', blokada: 'tramwaj', reka: {kind: 'tor', layer: 'tram'}},
   {id: 'trakcja', nazwa: 'Trakcja', ikona: 'trakcja', klawisz: '8', blokada: 'trakcja', reka: {kind: 'trakcja'}},
@@ -80,7 +86,15 @@ export function opisNarzedzia(t: BuildTool): Opis {
     case 'trakcja':
       return {nazwa: 'Trakcja', ikona: 'trakcja', krok: linia('drutu nad torem')}
     case 'droga':
-      return {nazwa: 'Droga', ikona: 'droga', krok: linia('drogi')}
+      return {nazwa: roadType(t.road).name, ikona: 'droga', krok: linia('drogi')}
+    case 'most':
+      return {nazwa: bridgeType(t.type).name, ikona: 'most', krok: 'Wskaż wodę między brzegami'}
+    case 'dzialka':
+      return {nazwa: 'Kupno działki', ikona: 'granica', krok: 'Wskaż działkę'}
+    case 'semafor':
+      return {nazwa: 'Semafor', ikona: 'przejazd', krok: 'Wskaż tor; obrót zmienia kierunek'}
+    case 'mijanka':
+      return {nazwa: 'Mijanka', ikona: 'zawroc', krok: 'Wskaż prosty kawałek toru'}
     case 'burz':
       return {nazwa: 'Burzenie', ikona: 'burz', krok: 'Wskaż, co ma zniknąć. Połowa ceny wraca.'}
     case 'krowa':

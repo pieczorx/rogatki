@@ -25,7 +25,9 @@ export const STATUS: Record<TrainStatus, {tekst: string; ton: 'dobrze' | 'stoi' 
   bocznica: {tekst: 'Na bocznicy', ton: 'stoi'},
   zderzenie: {tekst: 'Po zderzeniu', ton: 'zle'},
   'brak-trasy': {tekst: 'Nie ma dokąd jechać', ton: 'zle'},
-  'brak-pradu': {tekst: 'Brakuje drutu', ton: 'zle'}
+  'brak-pradu': {tekst: 'Brakuje drutu', ton: 'zle'},
+  czerwone: {tekst: 'Czeka na zielone', ton: 'stoi'},
+  wykolejony: {tekst: 'Leży i czeka na dźwig', ton: 'zle'}
 }
 
 export const rangaMiasta = (ludnosc: number): string => TOWN_RANKS[townRank(ludnosc)]![1]

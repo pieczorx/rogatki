@@ -5,7 +5,7 @@ import {checkTrack, planTrack} from '../src/shared/rail.ts'
 import type {Deposit} from '../src/shared/worldgen.ts'
 import {TestGame} from './pomoc.ts'
 
-const ALL = {bridges: true, tunnels: true}
+const ALL = {tunnels: true}
 const ring = (x: number, y: number, r: number): Point[] => {
   const out: Point[] = []
   for (let dx = -r; dx <= r; dx++)

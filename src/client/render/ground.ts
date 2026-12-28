@@ -1,14 +1,19 @@
 import {type BufferGeometry, type InstancedMesh, Mesh, type Object3D, type Scene} from 'three'
+import {PLOT} from '../../shared/balance.ts'
 import {CHUNK, chunkAt, chunkKey, chunkOf, tileKey} from '../../shared/geo.ts'
-import {type ClientChunk, world} from '../world.ts'
+import type {BridgeInfo} from '../../shared/protocol.ts'
+import {plotCorner} from '../../shared/ziemia.ts'
+import {type ClientChunk, tilesOfBridge, world} from '../world.ts'
 import {settle} from './batch.ts'
 import {WORLD} from './kit.ts'
 import {type Lamp, lamps} from './lamps.ts'
+import {bridgesLayer} from './mosty.ts'
 import {natureLayer} from './nature.ts'
 import {streetsLayer} from './streets.ts'
 import {terrainMeshes} from './terrain.ts'
 import {borderLayer, townLayer} from './town.ts'
 import {tracksLayer} from './tracks.ts'
+import {landLayer} from './ziemia.ts'
 
 /** Co warstwa kawałka dokłada do sceny */
 export interface Built {
@@ -23,7 +28,15 @@ export interface Built {
   extra?: Object3D[]
 }
 
-const LAYERS = {tracks: tracksLayer, streets: streetsLayer, nature: natureLayer, town: townLayer, border: borderLayer} as const
+const LAYERS = {
+  tracks: tracksLayer,
+  bridges: bridgesLayer,
+  streets: streetsLayer,
+  nature: natureLayer,
+  town: townLayer,
+  border: borderLayer,
+  land: landLayer
+} as const
 type Layer = keyof typeof LAYERS
 const LAYER_NAMES = Object.keys(LAYERS) as Layer[]
 
@@ -113,6 +126,25 @@ export class Ground {
     }
     world.on('crossing', c => lift(c.x, c.y, c.category === 'W'))
     world.on('crossing-gone', (x, y) => lift(x, y, false))
+    world.on('parcels', plots => {
+      for (const plot of plots) {
+        const o = plotCorner(plot)
+        // Granicę rysuje się razem z sąsiadem, a sąsiad bywa w innym kawałku
+        for (const [dx, dy] of [
+          [0, 0],
+          [-1, 0],
+          [PLOT, 0],
+          [0, -1],
+          [0, PLOT]
+        ] as const)
+          this.#ask(chunkAt(o.x + dx, o.y + dy), 'land')
+      }
+    })
+    const span = (b: BridgeInfo): void => {
+      for (const q of tilesOfBridge(b)) for (const layer of ['bridges', 'tracks', 'streets'] as const) this.#ask(chunkAt(q.x, q.y), layer)
+    }
+    world.on('bridge', span)
+    world.on('bridge-gone', span)
     world.on('plots', () => {
       for (const key of this.#tiles.keys()) for (const layer of ['border', 'streets', 'nature'] as const) this.#ask(key, layer)
     })

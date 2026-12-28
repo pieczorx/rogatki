@@ -1,5 +1,6 @@
 import {describe, expect, it} from 'vitest'
 import {buildingType} from '../src/shared/catalog/buildings.ts'
+import {VILLAGE_HOMES} from '../src/shared/catalog/budynki/chaty.ts'
 import {DX, DY, hasDir, opposite, SIDES, tileKey} from '../src/shared/geo.ts'
 import {details} from '../src/server/do/town.ts'
 import {growHouse, paceOf, stepTowns, sumsOf, welcomeArrivals} from '../src/server/sim/towns.ts'
@@ -42,7 +43,7 @@ describe('tempo wzrostu', () => {
     const {g} = start()
     expect(g.world.towns.size).toBeGreaterThan(1)
     for (const t of g.world.towns.values()) expect(townRank(t.population)).toBeLessThanOrEqual(1)
-    for (const b of g.world.buildings.values()) expect(b.type).toBe('dom')
+    for (const b of g.world.buildings.values()) expect(VILLAGE_HOMES).toContain(b.type)
   })
 
   it('bez przyjezdnych nie przybywa nikt, choćby stały puste domy', () => {

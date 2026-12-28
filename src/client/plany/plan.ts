@@ -1,0 +1,53 @@
+import type {Point} from '../../shared/geo.ts'
+import type {Action} from '../../shared/protocol.ts'
+import type {Draft} from '../render/overlay.ts'
+import type {BuildPlan, BuildTool} from '../state.ts'
+
+/** Wynik namysłu nad tym, co stanie się po kliknięciu */
+export interface Idea {
+  draft: Draft
+  plan: BuildPlan
+  /** Null, gdy nie ma czego zrobić: brakuje końca trasy albo coś przeszkadza */
+  actions: Action[] | null
+  /** Zamiast wysyłać czynność, otwiera panel */
+  open?: () => void
+  /** Gdzie stanie się początek następnego odcinka */
+  next?: Point
+}
+
+export const EMPTY: BuildPlan = {cost: null, length: 0, bridges: 0, tunnels: 0, crossings: 0, error: null, started: false}
+
+export interface PlanContext {
+  /** Początek przeciąganej trasy albo null */
+  start: Point | null
+  /** Pole pod wskaźnikiem i dokładne miejsce */
+  hover: Point
+  exact: {x: number; y: number}
+  /** Czy gracz jest dość blisko, żeby tu budować */
+  near(p: Point, range?: number): boolean
+  fail(draft: Draft, error: string, more?: Partial<BuildPlan>): Idea
+}
+
+/** Podgląd jednego narzędzia. Dopisany w plany/index.ts zastępuje ten z build.ts. */
+export type Planner<K extends BuildTool['kind']> = (tool: Extract<BuildTool, {kind: K}>, c: PlanContext) => Idea
+export type Planners = {[K in BuildTool['kind']]?: Planner<K>}
+
+/** Łamana po polach z jednym zakrętem */
+export function corner(from: Point, to: Point, xFirst: boolean): Point[] {
+  const out = [from]
+  let {x, y} = from
+  const goX = (): void => {
+    while (x !== to.x) out.push({x: (x += Math.sign(to.x - x)), y})
+  }
+  const goY = (): void => {
+    while (y !== to.y) out.push({x, y: (y += Math.sign(to.y - y))})
+  }
+  if (xFirst) {
+    goX()
+    goY()
+  } else {
+    goY()
+    goX()
+  }
+  return out
+}

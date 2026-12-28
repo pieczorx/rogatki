@@ -40,7 +40,6 @@ const DO_LICZNIKA: Partial<Record<Stat, NazwaBryly>> = {
 export const brylaCelu = (stat: string): NazwaBryly => DO_LICZNIKA[stat as Stat] ?? 'cel'
 
 const NARZEDZIA: Record<Tool, {nazwa: string; bryla: NazwaBryly}> = {
-  most: {nazwa: 'mosty', bryla: 'most'},
   tunel: {nazwa: 'tunele', bryla: 'tunel'},
   trakcja: {nazwa: 'trakcja', bryla: 'trakcja'},
   tramwaj: {nazwa: 'tramwaje', bryla: 'tramwaj'},

@@ -6,7 +6,6 @@ import {
   PLOT,
   plotCost,
   REACH,
-  ROAD_COST,
   STATION_SPACING,
   STATION_TOWN_REACH,
   stationCost,
@@ -14,30 +13,19 @@ import {
   zl
 } from '../shared/balance.ts'
 import {buildingType} from '../shared/catalog/buildings.ts'
-import {type Dir, dirsOf, dirTo, DX, DY, type Point, SIDES, tileKey, tileOf, turn} from '../shared/geo.ts'
+import {type Dir, dirsOf, DX, DY, type Point, SIDES, tileKey, tileOf, turn} from '../shared/geo.ts'
 import type {Action, StationInfo} from '../shared/protocol.ts'
 import {hash} from '../shared/random.ts'
-import {checkTrack, crossesCleanly, type Layer, MAX_TILES, planTrack, straightAxis, TRACK_ERRORS, WIRE_COST} from '../shared/rail.ts'
+import {checkTrack, type Layer, MAX_TILES, planTrack, straightAxis, TRACK_ERRORS, WIRE_COST} from '../shared/rail.ts'
 import {isBuildable, isWater, Terrain} from '../shared/worldgen.ts'
 import {buildingShape, propShape, stationShape} from './render/models/index.ts'
 import type {Draft} from './render/overlay.ts'
 import {levelOf} from './render/tracks.ts'
+import {quoteLand} from '../shared/ziemia.ts'
+import {PLANNERS} from './plany/index.ts'
+import {EMPTY, type Idea, type PlanContext, type Planner} from './plany/plan.ts'
 import {act, type BuildPlan, type BuildTool, openPanel, ui} from './state.ts'
 import {world} from './world.ts'
-
-/** Wynik namysłu nad tym, co stanie się po kliknięciu */
-interface Idea {
-  draft: Draft
-  plan: BuildPlan
-  /** Null, gdy nie ma czego zrobić: brakuje końca trasy albo coś przeszkadza */
-  actions: Action[] | null
-  /** Zamiast wysyłać czynność, otwiera panel */
-  open?: () => void
-  /** Gdzie stanie się początek następnego odcinka */
-  next?: Point
-}
-
-const EMPTY: BuildPlan = {cost: null, length: 0, bridges: 0, tunnels: 0, crossings: 0, error: null, started: false}
 
 const same = (a: Point | null, b: Point | null): boolean => a === b || (!!a && !!b && a.x === b.x && a.y === b.y)
 const maskOf = (layer: Layer, p: Point): number => (layer === 'rail' ? world.rail(p.x, p.y) : world.tram(p.x, p.y))
@@ -247,11 +235,20 @@ export class Build {
   }
 
   #think(tool: BuildTool, hover: Point): Idea {
+    const plan = PLANNERS[tool.kind] as Planner<BuildTool['kind']> | undefined
+    if (plan) {
+      const context: PlanContext = {
+        start: this.#start,
+        hover,
+        exact: this.#exact,
+        near: (p, range) => this.#near(p, range),
+        fail: (draft, error, more) => this.#fail(draft, error, more)
+      }
+      return plan(tool, context)
+    }
     switch (tool.kind) {
       case 'tor':
         return this.#track(tool.layer, this.#snap(hover))
-      case 'droga':
-        return this.#road(hover)
       case 'trakcja':
         return this.#wire(this.#snap(hover))
       case 'burz':
@@ -266,6 +263,8 @@ export class Build {
         return this.#town(hover)
       case 'krowa':
         return this.#cow(hover)
+      default:
+        return this.#fail({cursor: {x: hover.x, y: hover.y, size: 1, color: '#ff4b3e'}}, 'Tego narzędzia jeszcze nie ma')
     }
   }
 
@@ -281,7 +280,7 @@ export class Build {
     const cursor = (color: string): Draft => ({cursor: {x: to.x, y: to.y, size: 1, color}})
     if (!from || same(from, to)) {
       const kind = world.kind(to.x, to.y)
-      const blocked = world.blocked(to.x, to.y) || (isWater(kind) && !limits.bridges) || kind === Terrain.OCEAN
+      const blocked = world.blocked(to.x, to.y) || (isWater(kind) && !world.bridge(to.x, to.y))
       if (!this.#near(to)) return this.#fail(cursor('#ff4b3e'), 'Za daleko, trzeba podejść bliżej')
       return {
         draft: from ? {path: {tiles: [from], bad: false}} : cursor(blocked ? '#ff4b3e' : '#ffe14a'),
@@ -297,8 +296,11 @@ export class Build {
       return this.#fail({path: {tiles: line, bad: true, badAt: check.at}}, check.error ?? 'Tędy tor nie przejdzie')
     }
     const check = checkTrack(world, layer, path, limits)
+    const land = quoteLand(world, ui.me?.id ?? 0, path)
+    const cost = check.cost + land.cost
     const plan: BuildPlan = {
-      cost: check.cost,
+      cost,
+      land: {cost: land.cost, plots: land.buy.length},
       length: check.added,
       bridges: check.bridges,
       tunnels: check.tunnels,
@@ -310,51 +312,16 @@ export class Build {
     if (check.error) return {draft, plan, actions: null}
     if (!this.#near(to) || !this.#near(from))
       return this.#fail({path: {tiles: path, bad: true}}, 'Za daleko, trzeba podejść bliżej', {length: check.added})
+    if (land.blocked !== null)
+      return this.#fail({path: {tiles: path, bad: true, badAt: land.at}}, `Nie na sprzedaż: ${world.parcel(land.blocked)?.ownerName ?? ''}`)
     if (path.length > MAX_TILES) return this.#fail({path: {tiles: path, bad: true}}, 'Za długi odcinek naraz')
-    const text = check.added ? `${count(check.added, 'pole', 'pola', 'pól')} · ${zl(check.cost)}` : 'Połącz'
+    const text = check.added ? `${count(check.added, 'pole', 'pola', 'pól')} · ${zl(cost)}` : 'Połącz'
     return {
       draft: {...draft, text: {x: to.x, y: to.y, text, bad: false}},
       plan,
       actions: [{t: 'tor', layer, path: path.map(p => [p.x, p.y])}],
       next: to
     }
-  }
-
-  #road(to: Point): Idea {
-    const from = this.#start
-    if (!from || same(from, to))
-      return {draft: {cursor: {x: to.x, y: to.y, size: 1, color: '#ffe14a'}}, plan: {...EMPTY, started: from !== null}, actions: null}
-    const options = [corner(from, to, true), corner(from, to, false)].map(path => ({path, ...this.#roadCost(path)}))
-    const best = options.sort((a, b) => Number(a.error !== null) - Number(b.error !== null) || a.cost - b.cost)[0]!
-    const plan: BuildPlan = {
-      ...EMPTY,
-      cost: best.cost,
-      length: best.path.length,
-      crossings: best.crossings,
-      started: true,
-      error: best.error
-    }
-    const draft: Draft = {path: {tiles: best.path, bad: best.error !== null, badAt: best.at}}
-    if (best.error) return {draft, plan, actions: null}
-    return {draft, plan, actions: [{t: 'droga', path: best.path.map(p => [p.x, p.y])}], next: to}
-  }
-
-  #roadCost(path: Point[]): {cost: number; crossings: number; error: string | null; at: number} {
-    let cost = 0
-    let crossings = 0
-    for (let i = 0; i < path.length; i++) {
-      const p = path[i]!
-      const kind = world.kind(p.x, p.y)
-      if (world.blocked(p.x, p.y)) return {cost, crossings, error: 'zajete', at: i}
-      if (!isBuildable(kind) && kind !== Terrain.RIVER) return {cost, crossings, error: 'Tędy drogi się nie da', at: i}
-      let mask = world.road(p.x, p.y)
-      for (const q of [path[i - 1], path[i + 1]]) if (q) mask |= 1 << dirTo(p.x, p.y, q.x, q.y)!
-      const rail = world.rail(p.x, p.y)
-      if (!crossesCleanly(rail, mask)) return {cost, crossings, error: 'Droga może tor tylko przeciąć, i to na wprost', at: i}
-      if (rail && !world.road(p.x, p.y)) crossings++
-      if (!world.road(p.x, p.y)) cost += isWater(kind) ? ROAD_COST * 6 : ROAD_COST
-    }
-    return {cost, crossings, error: cost ? null : 'Tu już jest droga', at: 0}
   }
 
   #wire(to: Point): Idea {
@@ -553,25 +520,6 @@ function straight(from: Point, to: Point): Point[] {
     x += Math.sign(to.x - x)
     y += Math.sign(to.y - y)
     out.push({x, y})
-  }
-  return out
-}
-
-function corner(from: Point, to: Point, xFirst: boolean): Point[] {
-  const out = [from]
-  let {x, y} = from
-  const goX = (): void => {
-    while (x !== to.x) out.push({x: (x += Math.sign(to.x - x)), y})
-  }
-  const goY = (): void => {
-    while (y !== to.y) out.push({x, y: (y += Math.sign(to.y - y))})
-  }
-  if (xFirst) {
-    goX()
-    goY()
-  } else {
-    goY()
-    goX()
   }
   return out
 }

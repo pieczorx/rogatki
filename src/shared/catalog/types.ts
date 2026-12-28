@@ -1,6 +1,28 @@
 import type {Resource} from '../worldgen.ts'
 
-export type Goods = Resource | 'meble' | 'stal' | 'pierogi' | 'bizuteria'
+/** Jeden towar na krainę: nigdzie indziej się go nie dostanie, a im dalej od domu, tym więcej za niego płacą */
+export type RegionGoods =
+  | 'miod'
+  | 'borowiki'
+  | 'jagody'
+  | 'zurawina'
+  | 'wrzos'
+  | 'lawenda'
+  | 'slonecznik'
+  | 'kawa'
+  | 'szklo'
+  | 'marmur'
+  | 'futra'
+  | 'bale'
+  | 'lod'
+  | 'kakao'
+  | 'bambus'
+  | 'herbata'
+  | 'obsydian'
+  | 'sol'
+  | 'kokosy'
+  | 'dynie'
+export type Goods = Resource | 'meble' | 'stal' | 'pierogi' | 'bizuteria' | RegionGoods
 
 export const GOODS: Record<Goods, {name: string; price: number; color: string}> = {
   drewno: {name: 'Drewno', price: 9, color: '#a8703d'},
@@ -11,7 +33,27 @@ export const GOODS: Record<Goods, {name: string; price: number; color: string}> 
   meble: {name: 'Meble', price: 27, color: '#c98a4b'},
   stal: {name: 'Stal', price: 40, color: '#8d9bb0'},
   pierogi: {name: 'Pierogi', price: 24, color: '#f4e3bd'},
-  bizuteria: {name: 'Biżuteria', price: 70, color: '#ffc72e'}
+  bizuteria: {name: 'Biżuteria', price: 70, color: '#ffc72e'},
+  miod: {name: 'Miód', price: 14, color: '#f0a81c'},
+  borowiki: {name: 'Borowiki', price: 16, color: '#8a5a33'},
+  jagody: {name: 'Jagody', price: 13, color: '#4a4f9c'},
+  zurawina: {name: 'Żurawina', price: 15, color: '#c4283a'},
+  wrzos: {name: 'Wrzos', price: 14, color: '#a8629c'},
+  lawenda: {name: 'Lawenda', price: 18, color: '#8d78cf'},
+  slonecznik: {name: 'Słonecznik', price: 13, color: '#f2c21a'},
+  kawa: {name: 'Kawa', price: 22, color: '#5a3a26'},
+  szklo: {name: 'Szkło', price: 24, color: '#9fd3df'},
+  marmur: {name: 'Marmur', price: 30, color: '#e4dfe6'},
+  futra: {name: 'Kożuchy', price: 26, color: '#b59a78'},
+  bale: {name: 'Bale świerkowe', price: 17, color: '#7a5230'},
+  lod: {name: 'Lód z lodowca', price: 20, color: '#bfe6f5'},
+  kakao: {name: 'Kakao', price: 24, color: '#6b3b22'},
+  bambus: {name: 'Bambus', price: 19, color: '#8fbf4d'},
+  herbata: {name: 'Herbata', price: 23, color: '#4f8a4a'},
+  obsydian: {name: 'Obsydian', price: 34, color: '#2b2636'},
+  sol: {name: 'Sól', price: 16, color: '#f2f0ea'},
+  kokosy: {name: 'Kokosy', price: 21, color: '#8c6239'},
+  dynie: {name: 'Dynie', price: 14, color: '#e8791e'}
 }
 
 export type VehicleClass =
