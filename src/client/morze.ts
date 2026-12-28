@@ -1,6 +1,7 @@
 import {statekType} from '../shared/catalog/statki.ts'
 import {planksAt} from '../shared/pomosty.ts'
 import {BREAKS, breaksIce, type SeaView} from '../shared/zegluga.ts'
+import {serverNow} from './state.ts'
 import {type Boat, world} from './world.ts'
 
 let breakers: Boat[] = []
@@ -29,5 +30,8 @@ export const morze: SeaView = {
   broken,
   get spis() {
     return world.spis
+  },
+  get now() {
+    return serverNow()
   }
 }

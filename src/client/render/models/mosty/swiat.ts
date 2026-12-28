@@ -1,3 +1,4 @@
+import {leafOf} from '../../../../shared/zwodzone.ts'
 import {type Shape, shade, type Vec} from '../../kit.ts'
 import {write} from '../napisy.ts'
 import {beam, decal, roof, stick} from '../tools.ts'
@@ -349,18 +350,25 @@ export function taler(b: Span): void {
   const blue = '#6fb0cf'
   const slate = '#5f6f86'
   const z = 0.45
-  const towers = [-end * 0.4, end * 0.4]
+  const pier = 0.62
+  const towers = [-1, 1].map(side => side * (leafOf(b.type, b.n).half + pier / 2))
+  // Skrzydła zaczynają się w bramach wież
+  const leaf = towers[1]! - 0.25
   b.banks(0.52, '#b9a884', {long: 0.42, cap: '#cfbf9c'})
-  b.slab(0.46, 0.09, '#5f8fae')
-  b.floor((i, f) => shade('#a59c90', 0.95 + ((i + f) % 2) * 0.05), {walk: '#c3b79f', edge: 0.43})
-  b.both(side => {
-    b.fence(side * 0.445, blue, {h: 0.15, gap: 0.24, bars: 2, r: 0.012, y: 0.03, post: '#f2f0ea'})
-    b.bar(side * 0.465, -0.06, 0.02, 0.05, '#f2f0ea')
-  })
+  const deck = (o: {from?: number; to?: number}): void => {
+    b.slab(0.46, 0.09, '#5f8fae', o)
+    b.floor((i, f) => shade('#a59c90', 0.95 + ((i + f) % 2) * 0.05), {walk: '#c3b79f', edge: 0.43, ...o})
+    b.both(side => {
+      b.fence(side * 0.445, blue, {h: 0.15, gap: 0.24, bars: 2, r: 0.012, y: 0.03, post: '#f2f0ea', ...o})
+      b.bar(side * 0.465, -0.06, 0.02, 0.05, '#f2f0ea', o)
+    })
+  }
+  deck({to: -leaf})
+  deck({from: leaf})
   const low = 0.92
   for (const x of towers) {
     const y = b.deck(x)
-    b.pier(x, 0.62, 0.56, '#b9a884', {top: y - 0.06, nose: 0.24})
+    b.pier(x, pier, 0.56, '#b9a884', {top: y - 0.06, nose: 0.24})
     b.both(side => s.box(x, y - 0.08, side * 0.46, 0.5, low + 0.08, 0.2, stone))
     s.box(x, y + low - 0.1, 0, 0.5, 0.78, 1.12, stone, {bottom: true})
     for (const [up, h] of [
@@ -408,19 +416,30 @@ export function taler(b: Span): void {
     s.box(x, a + h - 0.01, 0, 0.08, 0.035, 0.34, '#e0b23c')
     b.lamps.push({x, z: 0, r: 2.4, color: '#ffc978', power: 0.9})
   }
-  // Górne pomosty między wieżami
-  const [x0, x1] = [towers[0]! + 0.25, towers[1]! - 0.25]
-  const up = Math.min(b.deck(x0), b.deck(x1)) + low + 0.32
-  b.both(side => {
-    s.box(0, up, side * 0.3, x1 - x0, 0.045, 0.16, blue, {bottom: true}).box(0, up + 0.2, side * 0.3, x1 - x0, 0.035, 0.18, '#f2f0ea', {
-      bottom: true
+  const up = b.deck(leaf) + low + 0.32
+  for (const side of [-1, 1] as const) {
+    const o = side < 0 ? {from: -leaf, to: 0} : {from: 0, to: leaf}
+    b.part({x: side * leaf, y: b.deck(side * leaf) - 0.06, side, road: true}, () => {
+      deck(o)
+      // Skrzydła nie domykają się o jeden palec
+      decal(b.s, side > 0 ? 3 : 1, side * 0.012, b.deck(0) + 0.03, 0, 0.9, 0.02, '#3a3d45')
     })
-    const cells = Math.max(3, Math.round((x1 - x0) / 0.17))
-    for (let i = 0; i < cells; i++) {
-      const [p, q] = [x0 + ((x1 - x0) * i) / cells, x0 + ((x1 - x0) * (i + 1)) / cells]
-      stick(s, [p, up + 0.04, side * 0.375], [q, up + 0.2, side * 0.375], 0.011, '#f2f0ea')
-      stick(s, [p, up + 0.2, side * 0.375], [q, up + 0.04, side * 0.375], 0.011, blue)
-    }
+    // Górne pomosty też wstają. W Londynie by się nie zgodzili, ale tam nie pływa galeon.
+    b.part({x: side * leaf, y: up, side}, () =>
+      b.both(m => {
+        const mid = (side * leaf) / 2
+        b.s.box(mid, up, m * 0.3, leaf, 0.045, 0.16, blue, {bottom: true})
+        b.s.box(mid, up + 0.2, m * 0.3, leaf, 0.035, 0.18, '#f2f0ea', {bottom: true})
+        const cells = Math.max(2, Math.round(leaf / 0.17))
+        for (let i = 0; i < cells; i++) {
+          const [p, q] = [o.from + (leaf * i) / cells, o.from + (leaf * (i + 1)) / cells]
+          stick(b.s, [p, up + 0.04, m * 0.375], [q, up + 0.2, m * 0.375], 0.011, '#f2f0ea')
+          stick(b.s, [p, up + 0.2, m * 0.375], [q, up + 0.04, m * 0.375], 0.011, blue)
+        }
+      })
+    )
+  }
+  b.both(side => {
     // Zwisające wstęgi do brzegów
     for (const [t, m] of [
       [towers[0]!, -1],
@@ -433,8 +452,6 @@ export function taler(b: Span): void {
         if (Math.abs(x) < end) stick(s, [x, b.deck(x), side * z], [x, y(x), side * z], 0.009, '#f2f0ea')
     }
   })
-  // Zwodzone skrzydła nie domykają się o jeden palec
-  for (const m of [-0.012, 0.012]) decal(s, 1, m, b.deck(0) + 0.03, 0, 0.9, 0.02, '#3a3d45')
   for (const side of [-1, 1]) {
     const x = side * (end + 0.1)
     b.both(m => {

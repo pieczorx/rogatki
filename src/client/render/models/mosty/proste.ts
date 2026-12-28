@@ -1,3 +1,4 @@
+import {leafOf} from '../../../../shared/zwodzone.ts'
 import {Shape, shade, type Vec} from '../../kit.ts'
 import {write} from '../napisy.ts'
 import {beam, C, decal, stick} from '../tools.ts'
@@ -270,36 +271,63 @@ export function zwodzony(b: Span): void {
   const {s, end} = b
   const beamC = '#d9973f'
   const blue = '#4f86a8'
-  // Skrzydło nad środkiem, murowane dojazdy po bokach
-  const leaf = Math.min(end, 0.5)
+  // Skrzydła nad środkiem, murowane dojazdy po bokach
+  const leaf = Math.min(end, leafOf(b.type, b.n).half)
   if (end > leaf + 0.05)
     for (const side of [-1, 1]) {
       const [from, to] = side < 0 ? [-end, -leaf] : [leaf, end]
       b.arcade([[from + (side < 0 ? 0 : 0.14), to - (side < 0 ? 0.14 : 0)]], 0.42, '#c9b79a', {ring: '#ded0b6', cover: 0.12, seg: 6})
-      b.run([[0.43, -0.09], ...b.top(0.43), [-0.43, -0.09]], '#d8c8ab', {from: from - 0.1, to, loop: true})
+      b.run([[0.43, -0.09], ...b.top(0.43), [-0.43, -0.09]], '#d8c8ab', {
+        from: side < 0 ? from - 0.1 : from,
+        to: side < 0 ? to : to + 0.1,
+        loop: true
+      })
       b.both(m => b.wall(m * 0.4, 0.17, '#cbb99c', {from, to, cap: '#e2d5bb'}))
       s.box(side * (leaf + 0.07), BOTTOM, 0, 0.16, 0.06 - BOTTOM, 0.94, '#b8a688')
     }
   b.banks(0.42, '#b8a688')
-  for (const z of [-0.3, 0.3]) b.joist(z, -0.07, 0.06, 0.08, '#7a5634', {from: -leaf - 0.06, to: leaf + 0.06})
-  b.planks(0.36, WOOD, {wide: 0.125, from: -leaf - 0.06, to: leaf + 0.06})
-  b.both(side => b.fence(side * 0.36, '#f2ead8', {h: 0.17, gap: 0.25, bars: 2, from: -leaf, to: leaf}))
-  for (const side of [-1, 1]) {
+  for (const side of [-1, 1] as const) {
     const x = side * (leaf + 0.05)
     const y = b.deck(x)
     const top = y + 1.02
+    const [hinge, pivot] = [
+      {x, y: y - 0.03, side},
+      {x, y: top + 0.03, side}
+    ]
+    // Skrzydło i wahacz mają to samo ramię, więc łańcuch między nimi zawsze wisi prosto
+    const reach = leaf - 0.05
+    const hook = [-side * reach, b.deck(side * 0.1) + 0.05 - y] as const
+    b.part({...hinge, road: true}, () => {
+      const [from, to] = side < 0 ? [-leaf - 0.06, 0] : [0, leaf + 0.06]
+      b.planks(0.36, WOOD, {wide: 0.125, from, to})
+      // Spód i czoło widać dopiero wtedy, gdy przęsło wstaje
+      b.run(
+        [
+          [-0.37, -0.045],
+          [0.37, -0.045]
+        ],
+        i => shade(WOOD[i % 4]!, 0.72),
+        {from, to, max: 0.125}
+      )
+      b.s.box(side * 0.012, b.deck(0) - 0.045, 0, 0.02, 0.02, 0.72, '#8a6440')
+      b.both(m => b.s.box(side * 0.012, b.deck(0) - 0.045, m * 0.33, 0.02, 0.07, 0.07, '#8a6440'))
+      b.both(m => b.bar(m * 0.375, -0.045, 0.035, 0.085, '#7a5634', {from, to}))
+      b.both(m => b.fence(m * 0.36, '#f2ead8', {h: 0.17, gap: 0.25, bars: 2, from: Math.max(from, -leaf), to: Math.min(to, leaf)}))
+    })
+    const tipAt = (m: number): Vec => [x + hook[0], pivot.y + hook[1], m * 0.4]
+    b.part(pivot, () => {
+      // Wahacz: z przodu łańcuch do skrzydła, z tyłu przeciwwaga
+      const tail = pivot.y - (hook[1] * 0.46) / reach
+      b.both(m => void beam(b.s, [x + side * 0.46, tail, m * 0.4], tipAt(m), 0.05, 0.06, blue, {caps: true}))
+      // Skrzynia z kamieniami, żeby dwie osoby dały radę podnieść most
+      b.s.box(x + side * 0.46, tail - 0.13, 0, 0.15, 0.15, 0.84, '#8a6440', {bottom: true, top: '#a9a5a8'})
+    })
+    b.part({...hinge, at: hook}, () => b.both(m => void stick(b.s, tipAt(m), [x + hook[0], hinge.y + hook[1], m * 0.37], 0.009, '#3a3d45')))
     b.both(m => {
       s.box(x, y - 0.2, m * 0.44, 0.08, 1.22, 0.08, beamC, {top: '#f0b45c'})
       beam(s, [x - side * 0.02, y + 0.42, m * 0.44], [x + side * 0.24, y - 0.05, m * 0.44], 0.05, 0.05, shade(beamC, 0.85))
-      // Wahacz: z przodu łańcuch do skrzydła, z tyłu przeciwwaga
-      const tip: Vec = [x - side * (leaf - 0.05), top + 0.12, m * 0.4]
-      const tail: Vec = [x + side * 0.46, top - 0.05, m * 0.4]
-      beam(s, tail, tip, 0.05, 0.06, blue, {caps: true})
-      stick(s, tip, [x - side * (leaf - 0.05), y + 0.02, m * 0.37], 0.009, '#3a3d45')
     })
     beam(s, [x, top + 0.02, -0.5], [x, top + 0.02, 0.5], 0.09, 0.08, '#e8a94c', {caps: true})
-    // Skrzynia z kamieniami, żeby dwie osoby dały radę podnieść most
-    s.box(x + side * 0.46, top - 0.18, 0, 0.15, 0.15, 0.84, '#8a6440', {bottom: true, top: '#a9a5a8'})
   }
   // Bocian uważa, że to dla niego
   const [x, y] = [-leaf - 0.05, b.deck(-leaf) + 1.12]

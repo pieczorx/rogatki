@@ -14,6 +14,7 @@ import type {SpisWezlow} from './wezly.ts'
 import {hash} from './random.ts'
 import {type Jazda, jazdaPo} from './skutki.ts'
 import {isRock, isWater, Terrain} from './worldgen.ts'
+import {barred} from './zwodzone.ts'
 
 /** Reguły jazdy autem. Liczy je klient, który prowadzi, i serwer, który mu nie wierzy. */
 
@@ -137,6 +138,8 @@ export interface Rolled {
 
 /** Koło, a nie prostokąt: auto obracające się przy ścianie nie może w niej utknąć */
 export const AUTO_RADIUS = 0.17
+/** Tyle od środka auta do rogatki, żeby zderzak został po dobrej stronie */
+export const BUMPER = 0.3
 const BRAKE = 8.5
 const REVERSE = 2.4
 /** Jak ciasno skręca powoli i jak mocno trzyma się w szybkim łuku */
@@ -203,6 +206,7 @@ export function roll(r: Rig, p: Pedals, type: AutoType, view: DriveView, dt: num
   // Ktoś mógł postawić dom na aucie: wtedy wolno wyjechać w każdą stronę
   const free = !fits(view, x, y, rails, z)
   const ok = (nx: number, ny: number): boolean => {
+    if (barred(view, {x, y}, {x: nx, y: ny}, view.now ?? 0, BUMPER)) return false
     if (fits(view, nx, ny, rails, z)) return true
     const on = free ? footing(view, nx, ny, z) : 'stop'
     return on === 'jedzie' || (on === 'woda' && !rails)

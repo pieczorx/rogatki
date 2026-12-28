@@ -167,6 +167,8 @@ export class Crossings {
   #checkAt = 0
   /** Przejazdy, na których teraz dzwoni dzwonek */
   ringing: {x: number; y: number}[] = []
+  /** Tak samo dzwonią mosty zwodzone */
+  bridges: readonly {x: number; y: number}[] = []
 
   constructor(scene: Scene, floats: Floats, puffs: Puffs, cue: Cue) {
     this.#scene = scene
@@ -571,7 +573,7 @@ export class Crossings {
     const check = this.#clock >= this.#checkAt
     if (check) {
       this.#checkAt = this.#clock + 0.15
-      this.ringing = []
+      this.ringing = [...this.bridges]
     }
     const blink = Math.floor(this.#clock * 2.6) % 2
     for (const p of this.#posts.values()) this.#animate(p, dt, check, blink)
