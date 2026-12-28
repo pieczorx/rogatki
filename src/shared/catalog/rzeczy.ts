@@ -1,6 +1,7 @@
 import {type Msg, msg} from '../i18n/tlumacz.ts'
 import {GEAR_PRICE} from '../balance.ts'
 import type {BiomeId} from '../biomy.ts'
+import {GARMENT_LIST, type Garment, WIESZAKI} from './ubrania.ts'
 import {type GearId, GEARS, GLASSES, type GlassesId, type HatId, HATS, type Look, type OutfitId, OUTFITS} from '../characters.ts'
 
 /** Co leży w sklepach. Ubrania mają `id` postaci `hat:korona`, żeby szafa wiedziała, gdzie je powiesić. */
@@ -327,13 +328,26 @@ const LIST: readonly ItemType[] = [
 ]
 
 export const ITEM_LIST = LIST
-export const ITEMS: ReadonlyMap<string, ItemType> = new Map(LIST.map(i => [i.id, i]))
+/** Ubranie z katalogu mody jako towar: kupuje się je i wysyła tak samo jak kawę */
+const wieszak = ({id, name, price, level, biome, joke}: Garment): ItemType => ({
+  id,
+  name,
+  kind: 'ubranie',
+  price,
+  ...(level && {level}),
+  ...(biome && {biome}),
+  joke
+})
+/** Wszystko, co da się kupić; darmowej skóry mamuta nikt nie sprzedaje */
+export const ITEMS: ReadonlyMap<string, ItemType> = new Map(
+  [...LIST, ...GARMENT_LIST.filter(g => g.price > 0).map(wieszak)].map(i => [i.id, i])
+)
 
 const ids = (...kinds: ItemKind[]): string[] => LIST.filter(i => kinds.includes(i.kind)).map(i => i.id)
 const SOUVENIRS = LIST.filter(i => i.biome).map(i => i.id)
 
 /** Co sprzedaje dany budynek. Klucz to id budynku z katalogu. Pamiątki krain widać tylko w ich krainie. */
-export const SHELVES: Readonly<Record<string, readonly string[]>> = {
+const POLKI: Readonly<Record<string, readonly string[]>> = {
   // Wieś: to, bez czego nie da się ruszyć dalej
   kram: ['kawa', 'pierogi-talerz', 'kompot', 'latarka', 'stelaz', 'zaneta', 'konfetti', 'hat:garnek', 'hat:wianek', 'outfit:ponczo'],
   'targ-krainy': ['kompot', 'pierogi-talerz', 'stelaz', 'wozek', 'hat:goralski', 'hat:sloik', 'outfit:goralski', ...SOUVENIRS],
@@ -383,6 +397,11 @@ export const SHELVES: Readonly<Record<string, readonly string[]>> = {
   galeria: ['telefon', 'trampki', 'lornetka', 'glasses:serca', 'glasses:gwiazdy', 'outfit:sweter', 'hat:rondo', 'hat:semafor']
 }
 
+/** Sklepy z rzeczami razem z tym, co wisi na wieszakach */
+export const SHELVES: Readonly<Record<string, readonly string[]>> = Object.fromEntries(
+  [...new Set([...Object.keys(POLKI), ...Object.keys(WIESZAKI)])].map(id => [id, [...(POLKI[id] ?? []), ...(WIESZAKI[id] ?? [])]])
+)
+
 /** Co leży na ladzie w tym miejscu świata */
 export const shelfOf = (building: string, biome: BiomeId): ItemType[] =>
   (SHELVES[building] ?? []).map(id => ITEMS.get(id)!).filter(i => !i.biome || i.biome === biome)
@@ -411,7 +430,7 @@ export function tryOn(look: Look, item: string): Look {
   const [slot, id] = item.split(':')
   return slot === 'hat' || slot === 'glasses' || slot === 'outfit' ? ({...look, [slot]: id} as Look) : look
 }
-export const isWear = (item: string): boolean => /^(hat|glasses|outfit):/.test(item)
+export const isWear = (item: string): boolean => /^(hat|glasses|outfit|u):/.test(item)
 
 // --- Działanie ---
 
