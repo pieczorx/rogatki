@@ -10,6 +10,7 @@ import {EVENTS} from '../src/shared/events.ts'
 import {FINDS} from '../src/shared/finds.ts'
 import {FISH} from '../src/shared/fish.ts'
 import {GOALS} from '../src/shared/goals.ts'
+import wszystko from '../src/shared/i18n/en/index.ts'
 import rzeczy from '../src/shared/i18n/en/rzeczy.ts'
 import swiat from '../src/shared/i18n/en/swiat.ts'
 import type {Msg} from '../src/shared/i18n/tlumacz.ts'
@@ -50,7 +51,8 @@ const dict: Record<string, string> = {...rzeczy, ...swiat}
 
 it('każdy napis z katalogów ma angielski wpis i żaden wpis nie jest zbędny', () => {
   expect(texts.size).toBeGreaterThan(700)
-  expect([...texts].filter(t => !(t in dict))).toEqual([])
+  // Nowsze części gry trzymają swoje wpisy we własnych plikach
+  expect([...texts].filter(t => !(t in wszystko))).toEqual([])
   expect(Object.keys(dict).filter(key => !texts.has(key.split('##')[0]!))).toEqual([])
   expect(Object.keys(rzeczy).filter(key => key in swiat)).toEqual([])
 })

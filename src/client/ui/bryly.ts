@@ -945,6 +945,7 @@ export const BRYLY = {
   megafon,
   telefon: () => podstawka(nowy(), B.granat, 0.46, 0.46).add(itemShape('telefon'), 0, 0, 0, 0.35, 2),
   auto: () => podstawka(nowy(), B.asfalt, 0.46, 0.46).add(autoModel('maluch', B.czerwony), 0, 0, 0, 0.5, 1.7),
+  kompas: () => podstawka(nowy(), B.czerwony, 0.46, 0.46).add(itemShape('kompas'), 0, 0, 0, 0.3, 1.8),
   plecak: () => podstawka(nowy(), B.trawa, 0.5, 0.5).add(itemShape('stelaz'), 0, 0, 0, 0.3, 1.5)
 } as const satisfies Record<string, () => Shape>
 

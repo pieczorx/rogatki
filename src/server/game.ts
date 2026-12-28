@@ -4,6 +4,7 @@ import {EXPLORE_REWARD, levelFor, OFFLINE_MS, RUN_SPEED, SIGHT, START_MONEY, SWI
 import {affordableLook, type Buffs, perkOf, traitOf} from '../shared/catalog/rzeczy.ts'
 import {CHAT_LENGTH, cleanLook, cleanName, DEFAULT_LOOK, type GearId, GEARS} from '../shared/characters.ts'
 import {cleanCountry} from '../shared/kraje.ts'
+import {decentName} from '../shared/slownictwo.ts'
 import type {WorldEvent} from '../shared/events.ts'
 import {CHUNK, chunkAt, chunkKey, chunkOf, clamp, DX, DY, hasDir, inChunks, inWorld, SIDES, tileKey, toChunk} from '../shared/geo.ts'
 import {bridgeType, bridgeUnder} from '../shared/catalog/mosty.ts'
@@ -38,6 +39,7 @@ import {act} from './actions.ts'
 import {accountOf} from './konta.ts'
 import {leaveAuto, stepPicks} from './do/auta.ts'
 import {type Cast, cutLine, stepFishing} from './do/fishing.ts'
+import {stepKompas} from './do/kompas.ts'
 import {bridgeInfo, strainBridge} from './do/mosty.ts'
 import {leaveStatek, steerStatek} from './do/statki.ts'
 import {spawnVillage} from './do/town.ts'
@@ -201,7 +203,7 @@ export class Game {
       player = {
         id: this.world.newId(),
         key,
-        name: cleanName(profile.name, 'Gapowicz'),
+        name: decentName(profile.name, 'Gapowicz'),
         look: affordableLook(cleanLook(profile.look ?? DEFAULT_LOOK), [], DEFAULT_LOOK),
         ...(profile.country !== undefined && {country: cleanCountry(profile.country)}),
         x: spot.x,
@@ -642,6 +644,7 @@ export class Game {
       stepMisje(this)
       stepPogoda(this)
     }
+    if (this.tick % 15 === 0) stepKompas(this)
     this.#flush()
   }
 
@@ -854,8 +857,18 @@ export class Game {
   }
 
   townInfo(t: Town): TownInfo {
-    const {id, name, x, y, owner} = t
-    return {id, name, x, y, owner, population: Math.floor(t.population), ownerName: owner === null ? null : this.nameOf(owner)}
+    const {id, name, x, y, owner, founded, renamed} = t
+    return {
+      id,
+      name,
+      x,
+      y,
+      owner,
+      population: Math.floor(t.population),
+      ownerName: owner === null ? null : this.nameOf(owner),
+      ...(founded && {built: founded}),
+      ...(renamed && {renamed})
+    }
   }
 
   buildingInfo(b: Building): BuildingInfo {
@@ -960,7 +973,7 @@ export class Game {
   }
 
   #dress(p: Player, {name, look, country}: Claims): void {
-    p.name = cleanName(name, p.name)
+    p.name = decentName(name, p.name)
     p.look = affordableLook(cleanLook(look), p.wardrobe, p.look)
     // Karta otwarta przed nowością nic nie wie o krajach, więc nie może go też skasować
     if (country !== undefined) p.country = cleanCountry(country)

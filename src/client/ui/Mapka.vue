@@ -5,6 +5,7 @@ import {openPanel} from '../state.ts'
 import {atlas, rysujZnaki} from './mapa.ts'
 import {mojeMiejsce} from './pamiec.ts'
 import {uklad} from './uklad.ts'
+import {rysujZnacznik} from './znacznik.ts'
 
 const plotno = ref<HTMLCanvasElement>()
 let petla = 0
@@ -28,6 +29,7 @@ function klatka(teraz: number): void {
   const kadr = {...mojeMiejsce(), skala: uklad.ciasno ? 1.35 : 1.7, w, h, px}
   atlas.rysuj(ctx, kadr)
   rysujZnaki(ctx, kadr, {nazwy: false})
+  rysujZnacznik(ctx, kadr)
 }
 
 onMounted(() => (petla = requestAnimationFrame(klatka)))

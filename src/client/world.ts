@@ -112,6 +112,8 @@ interface WorldEvents {
   'statek-gone': (id: number) => void
   ozdoba: (ozdoba: OzdobaInfo) => void
   'ozdoba-gone': (ozdoba: OzdobaInfo) => void
+  /** Miejscowość ma nową nazwę */
+  renamed: (town: TownInfo, old: string) => void
   /** Serwer postawił gracza gdzie indziej, niż pokazuje klient */
   moved: (x: number, y: number) => void
 }
@@ -604,8 +606,11 @@ export class ClientWorld implements TileView, LandView {
       const before = this.towns.get(t.id)
       if (before && townRank(before.population) !== townRank(t.population)) promoted = true
       this.towns.set(t.id, t)
+      if (!before || before.name === t.name) continue
+      promoted = true
+      this.emit('renamed', t, before.name)
     }
-    // Z rangą zmienia się wygląd ulic
+    // Z rangą zmienia się wygląd ulic, a z nazwą tablice przy wjeździe
     if (promoted) this.emit('plots')
   }
 

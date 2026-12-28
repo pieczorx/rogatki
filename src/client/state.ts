@@ -22,7 +22,8 @@ export type Panel =
   | {kind: 'sklep'; station: number}
   | {kind: 'pociag'; id: number}
   | {kind: 'pociagi'}
-  | {kind: 'miasto'; id: number}
+  /** `pisz`: od razu z polem na nową nazwę */
+  | {kind: 'miasto'; id: number; pisz?: boolean}
   | {kind: 'przejazd'; x: number; y: number}
   | {kind: 'budynki'}
   | {kind: 'zaloz'; x: number; y: number}
@@ -47,6 +48,7 @@ export type Panel =
   /** `with` otwiera od razu rozmowę ze znajomym */
   | {kind: 'telefon'; with?: number}
   | {kind: 'plecak'}
+  | {kind: 'kompas'}
   /** Półka z lampami, ławkami i tabliczkami, a `ozdoba` to jedna postawiona */
   | {kind: 'ozdoby'}
   | {kind: 'ozdoba'; id: number}
