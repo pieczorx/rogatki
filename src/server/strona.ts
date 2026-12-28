@@ -110,8 +110,12 @@ function live(g: Game, lang: LangId): string {
   return lines.length ? `<ul class="na-zywo">${lines.join('')}</ul>` : ''
 }
 
+/** Tabliczka na przycisku „Graj”: ile osób gra w tej chwili. W pustym świecie jej nie ma. */
+const online = (g: Game, lang: LangId): string =>
+  g.sessions.size ? `<span class="online">${number(lang, g.sessions.size)} online</span>` : ''
+
 /** Kawałki stron, które zna tylko działający świat. Nazwy odpowiadają znacznikom `<!--wstaw:nazwa-->`. */
-const PARTS: Readonly<Record<string, (g: Game, lang: LangId) => string>> = {ranking, 'na-zywo': live}
+const PARTS: Readonly<Record<string, (g: Game, lang: LangId) => string>> = {ranking, online, 'na-zywo': live}
 
 export const inserts = (game: () => Game): Inserts =>
   Object.fromEntries(Object.entries(PARTS).map(([name, make]) => [name, (lang: LangId) => make(game(), lang)]))

@@ -182,9 +182,9 @@ export class Rezyser {
     }
     gl.deleteSync(this.#plotek)
     this.#plotek = null
-    // Karta nie nadąża przez pół kadencji: rzadsze piksele widać mniej niż szarpanie
+    // Karta nie nadąża przez pół kadencji: rzadsze piksele widać mniej niż szarpanie, ale poniżej 0,64 robi się z nich kasza
     if (++this.#klatki >= 40) {
-      if (this.#spoznione > 44 && this.#oszczednie > 0.5) {
+      if (this.#spoznione > 44 && this.#oszczednie > 0.7) {
         this.#oszczednie *= 0.8
         this.rozmiar(this.#ekran)
       }

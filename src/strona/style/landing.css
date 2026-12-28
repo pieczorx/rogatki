@@ -45,6 +45,37 @@
   font-size: 46px;
 }
 
+.wielki-guzik {
+  position: relative;
+}
+
+/* Ta sama tabliczka wisi w grze pod mapką */
+.wielki-guzik .online {
+  position: absolute;
+  top: -21px;
+  right: -14px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px 6px 10px;
+  border: 2px solid #fff4d9;
+  border-radius: 9px;
+  corner-shape: bevel;
+  background: #1d3560;
+  color: #fff;
+  font-size: 18px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.wielki-guzik .online::before {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #7be08f;
+  content: '';
+}
+
 .s-start main .guzik.wielki-guzik:active {
   box-shadow: 0 2px 0 var(--zolty-c);
   translate: 0 5px;

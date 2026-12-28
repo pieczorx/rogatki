@@ -116,6 +116,7 @@ function building(b: BuildingType): Item {
     facts: say => [
       ...trade(b, say),
       ...(b.fuel ? [{name: say({en: 'Pumps', pl: 'Leje'}), value: say.low(FUELS[b.fuel].name)}] : []),
+      ...(b.fast ? [{name: say({en: 'Fills up', pl: 'Leje szybciej'}), value: say({en: '{n}× faster', pl: '{n}×'}, {n: b.fast})}] : []),
       ...(b.needs ? [{name: say({en: 'Needs delivered', pl: 'Trzeba dowieźć'}), refs: b.needs.map(g => `towary/${g}` as const)}] : []),
       ...(b.makes
         ? [

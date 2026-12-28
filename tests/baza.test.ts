@@ -125,7 +125,8 @@ it('nazwy odmieniają się przez liczby', () => {
 
 it('ranking pokazuje najlepszych, ucieka nicki i radzi sobie bez kraju', () => {
   const empty = new TestGame()
-  const {ranking, 'na-zywo': live} = inserts(() => empty.game)
+  const {ranking, online, 'na-zywo': live} = inserts(() => empty.game)
+  expect(online!('pl')).toBe('')
   // Ktoś zajrzał, ale nic jeszcze nie zrobił
   const guest = empty.join('gosc')
   expect(ranking!('pl')).toContain('Podium jest puste')
@@ -152,4 +153,5 @@ it('ranking pokazuje najlepszych, ucieka nicki i radzi sobie bez kraju', () => {
   expect(now['na-zywo']!('pl')).toContain('dowiezieni pasażerowie')
   expect(now.ranking!('en')).toContain('>1,234<')
   expect(now['na-zywo']!('en')).toContain('<b>2</b> <span>people playing now</span>')
+  expect(now.online!('pl')).toContain('2 online')
 })

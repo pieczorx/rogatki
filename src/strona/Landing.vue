@@ -26,7 +26,7 @@ const obraz = (nazwa: string): string => `/obrazy/landing/${nazwa}.webp`
       <div class="napis">
         <h1><span>{{ t.hero.tytul[0] }}</span>{{ ' ' }}<span>{{ t.hero.tytul[1] }}</span></h1>
         <p class="zdanie">{{ t.hero.tekst }}</p>
-        <a class="guzik wielki-guzik" :href="href('gra')">{{ t.hero.przycisk }}</a>
+        <a class="guzik wielki-guzik" :href="href('gra')">{{ t.hero.przycisk }} <Wstawka nazwa="online" /></a>
         <p class="dopisek">{{ t.hero.dopisek }}</p>
       </div>
     </div>
@@ -168,7 +168,7 @@ const obraz = (nazwa: string): string => `/obrazy/landing/${nazwa}.webp`
       <div class="napis">
         <h2>{{ t.final.tytul }}</h2>
         <p class="zdanie">{{ t.final.tekst }}</p>
-        <a class="guzik wielki-guzik" :href="href('gra')">{{ t.final.przycisk }}</a>
+        <a class="guzik wielki-guzik" :href="href('gra')">{{ t.final.przycisk }} <Wstawka nazwa="online" /></a>
         <p class="dopisek">{{ t.hero.dopisek }}</p>
       </div>
     </div>
