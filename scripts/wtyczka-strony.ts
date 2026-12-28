@@ -29,6 +29,11 @@ export const strony = (game: string): Plugin => ({
           const file = staticFiles().find(f => f.path === url)
           if (file) return void res.setHeader('content-type', 'application/json').end(file.body)
         }
+        // Bez index.html Vite nie podaje żadnych dokumentów, a studio ma własne
+        if (/^\/studio\/[\w-]+\.html$/.test(url)) {
+          res.setHeader('content-type', 'text/html; charset=utf-8')
+          return void res.end(await server.transformIndexHtml(url, await readFile(`.${url}`, 'utf8')))
+        }
         if (/\.\w+$/.test(url)) return next()
         const {pages, render} = await load<Render>('/src/strona/render.ts')
         const {LANGUAGES, pathOf} = await load<Site>('/src/strona/strona.ts')

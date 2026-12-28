@@ -18,6 +18,8 @@ export interface Page {
   name?: Texts
   /** Od 70 do 160 znaków */
   description: Texts
+  /** Dodatkowe słowa dla naszej wyszukiwarki, na przykład prawdziwa nazwa modelu */
+  keywords?: Texts
   /** Obrazek do udostępniania, 1200×630, ścieżka w `public`; bez niego idzie wspólny */
   image?: string | Texts
   kind?: 'website' | 'article'
