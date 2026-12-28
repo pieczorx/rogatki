@@ -81,7 +81,7 @@ const ADJECTIVES: readonly (readonly [string, string, string, string])[] = [
   ['Drugi', 'Druga', 'Drugie', 'Drugie']
 ]
 
-const TAILS = ['Kolonia', 'Parcele', 'Huby', 'Osada', 'Przystanek', 'Centralna', 'Towarowa', 'za Lasem', 'pod Górą', 'na Żądanie']
+const TAILS = ['Kolonia', 'Parcele', 'Huby', 'Osada', 'Zapiecek', 'Centralna', 'Towarowa', 'za Lasem', 'pod Górą', 'na Żądanie']
 
 export function villageName(random: Random): string {
   const [name, gender] = pick(PLACES, random)

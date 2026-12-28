@@ -193,8 +193,8 @@ export class People {
     }
     setLabel(p.name, w.info.name, 'gracz', undefined, w.info.country)
     const title = w.info.title ? tr(titleOf(w.info.title).name) : null
-    if (title && !p.title) this.#scene.add((p.title = label(title, 'gracz')))
-    else if (title) setLabel(p.title!, title, 'gracz')
+    if (title && !p.title) this.#scene.add((p.title = label(title, 'tytul')))
+    else if (title) setLabel(p.title!, title, 'tytul')
     else if (p.title) {
       this.#scene.remove(p.title)
       p.title.material.dispose()
@@ -299,7 +299,7 @@ export class People {
       const eyes = this.#eyes
       const tall = 0.25 * grow * (1 - eyes) + max(0.05, min(0.5, far * 0.034)) * eyes
       const top = d.y + actor.top * (d.swims ? 0.6 : 1) + (d.gear ? 0.12 * BODY * big : 0) + 0.03 + tall * 0.55
-      this.#write(p.name, d.x, top + (p.title ? tall * 0.55 : 0), d.z, tall)
+      this.#write(p.name, d.x, top + (p.title ? tall * 0.85 : 0), d.z, tall)
       if (p.title) this.#write(p.title, d.x, top - tall * 0.05, d.z, tall * 0.62)
     })
     for (const id of this.#puppets.keys()) if (!shown.has(id)) this.#remove(id)

@@ -28,6 +28,7 @@ export type LabelStyle =
   | 'cena'
   | 'pociag'
   | 'pojazd'
+  | 'tytul'
 
 const FONT = '"Sofia Sans Extra Condensed Variable", "Arial Narrow", sans-serif'
 const SCALE = 3
@@ -54,6 +55,8 @@ const LOOKS: Record<LabelStyle, Look> = {
   tablica: {size: 25, weight: 700, color: '#fbf8ee', back: '#1d3a66', frame: '#fbf8ee', tall: 0.5, most: 0.038, far: 22},
   miasto: {size: 32, weight: 800, color: '#fbf8ee', back: '#1c7f55', frame: '#fbf8ee', tall: 0.8, most: 0.056, far: 80},
   gracz: {size: 24, weight: 700, color: '#fbf8ee', back: null, outline: '#1a2c4d', tall: 0.34, most: 0.03, far: 15},
+  /** Tytuł pod imieniem. Waży mniej niż imię, bo przy tej samej wadze znikałoby raz jedno, raz drugie. */
+  tytul: {size: 24, weight: 700, color: '#fbf8ee', back: null, outline: '#1a2c4d', tall: 0.34, most: 0.03, far: 15},
   /** Imię łodzi albo właściciel auta: wygląda jak imię gracza, ale schodzi z drogi temu, kto stoi obok */
   pojazd: {size: 24, weight: 700, color: '#fbf8ee', back: null, outline: '#1a2c4d', tall: 0.34, most: 0.03, far: 15},
   zarobek: {size: 34, weight: 800, color: '#ffd23f', back: null, outline: '#1a2c4d', tall: 0.66, most: 0.052, far: 40},
@@ -393,6 +396,7 @@ const WEIGHT: Partial<Record<LabelStyle, number>> = {
   tablica: 1000,
   pociag: 700,
   gracz: 500,
+  tytul: 450,
   pojazd: 400,
   oferta: 300,
   dzialka: 200

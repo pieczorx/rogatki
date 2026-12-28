@@ -4,6 +4,7 @@ import {carAt} from '../../shared/drogi.ts'
 import type {Point} from '../../shared/geo.ts'
 import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import {angleOf, cellsOf} from '../../shared/obrys.ts'
+import {czytaj} from '../../shared/pasy.ts'
 import {slepyKoniec} from '../../shared/pierwszenstwo.ts'
 import {checkTrack, MAX_TILES, TRACK_ERRORS} from '../../shared/rail.ts'
 import {BRAK_KONCA, naSrodek, planujPetle, planujTramwaj, planujZajezdnie, ZAJEZDNIA} from '../../shared/tramwaj.ts'
@@ -27,6 +28,12 @@ const FAR = tr('Za daleko, trzeba podejść bliżej')
 
 const square = (p: Point, color: string): Draft => ({cursor: {x: p.x, y: p.y, size: 1, color}})
 const flat = (path: readonly Point[]): [number, number][] => path.map(p => [p.x, p.y])
+
+/** Pas szerokiej drogi, która nie ma na środku miejsca na szyny */
+const bezTorowiska = (p: Point): boolean => {
+  const z = czytaj(world.pasy(p.x, p.y))
+  return z?.rola === 'prosta' && z.przekroj.wide > 1 && z.przekroj.srodek !== 'torowisko'
+}
 
 /** Najbliższe pole, które spełnia warunek: palcem trudno trafić w jedno pole */
 export function najblizej(at: Point, reach: number, fits: (x: number, y: number) => boolean): Point | null {
@@ -163,6 +170,8 @@ export function planTram(context: PlanContext): Idea {
   if (land.blocked !== null) return bad(notForSale(land.blocked))
   if (path.length > MAX_TILES) return bad(tr('Za długi odcinek naraz'))
   const price = added ? tr('{n} {n|pole|pola|pól} · {cena:zl}', {n: added, cena: cost}) : tr('Połącz')
+  // Bez tego gracz ciągnie tor aleją, a on ucieka łukiem na trawnik i nie wiadomo czemu
+  const zjechal = !torowisko.obok && (bezTorowiska(start) || bezTorowiska(to)) && path.some(p => !carAt(world, p.x, p.y))
   const text = ciasno && torowisko.para ? `${price} · ${tr('na drugi tor za wąsko')}` : price
   return {
     draft: {path: {tiles: path, bad: false}, ...(twin && {tiles: {at: twin, color: YELLOW}}), text: {x: to.x, y: to.y, text, bad: false}},
@@ -172,6 +181,9 @@ export function planTram(context: PlanContext): Idea {
       length: added,
       bridges: check.bridges + (other?.bridges ?? 0),
       tunnels: check.tunnels + (other?.tunnels ?? 0),
+      say: zjechal
+        ? {text: tr('Tą drogą tramwaj nie pojedzie, więc tor idzie obok. Środkiem jeździ w alei z torowiskiem.'), good: false}
+        : null,
       started: true
     }),
     actions: tory.map(t => ({t: 'tor' as const, layer: 'tram' as const, path: flat(t), bed: torowisko.podklad})),

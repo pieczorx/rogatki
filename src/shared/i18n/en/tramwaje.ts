@@ -14,6 +14,8 @@ export default {
   Beton: 'Concrete',
   Tłuczeń: 'Ballast',
   'Wskaż początek na ulicy albo w polu': 'Pick a start, in the street or in a field',
+  'Tą drogą tramwaj nie pojedzie, więc tor idzie obok. Środkiem jeździ w alei z torowiskiem.':
+    'Trams cannot use this road, so the track goes alongside. They run down the middle of an avenue with a tram bed.',
   'Prowadź ulicą, tory same trzymają się jezdni': 'Follow the street, the rails will stick to the road by themselves',
   'Wskaż ślepy koniec toru. Tramwaj zawróci tu bez przesiadki motorniczego.':
     'Pick a dead end. The tram will turn round here and the driver can stay seated.',
