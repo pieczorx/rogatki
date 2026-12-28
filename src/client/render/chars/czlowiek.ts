@@ -299,7 +299,8 @@ function bodyParts(rig: HumanRig, b: Build): void {
           [-2.7, -1.5],
           [-1.5, -1.4]
         ],
-        [0, y - 1.7, (f.z ?? 0) + f.f + 0.5],
+        // Spod koszulki wystaje, zamiast ją przebijać
+        [0, y - (hides('tors') ? 4 : 1.7), (f.z ?? 0) + f.f + 0.5],
         [1, 0, 0],
         [0, 1, 0.1],
         0.5,

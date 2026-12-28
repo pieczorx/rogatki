@@ -297,6 +297,10 @@ export interface TrouserPlan {
   belt?: string
 }
 
+/** Dokąd sięga nogawka: w kozakach chowa się od kolana, a nad trampkami za kostkę kończy się tuż nad cholewką */
+export const legEnd = (rig: HumanRig): number =>
+  !rig.hides('nogawka-dol') ? rig.ankle + 0.2 : rig.hides('lydka') ? rig.knee : rig.ankle + 1.9
+
 /** Majtki, szorty i spodnie: biodra jednym kawałkiem i dwie nogawki, które chowają się w kozakach */
 export function trousers(rig: HumanRig, o: TrouserPlan): ReturnType<typeof shell> {
   const {c, torso} = rig
@@ -315,7 +319,7 @@ export function trousers(rig: HumanRig, o: TrouserPlan): ReturnType<typeof shell
     c.bone(waistSkin(c)).stack(rings, 10, o.color, {base: rings[0]!.y - 0.8})
     if (o.belt && !rig.hides('pas')) shell(rig, top - 1.7, top + 0.1, grow + 0.25, o.belt, {steps: 1})
     if (rig.hides('nogawka')) return
-    const low = Math.max(end, rig.hides('nogawka-dol') ? rig.knee : -Infinity)
+    const low = Math.max(end, rig.hides('nogawka-dol') ? legEnd(rig) : -Infinity)
     const long = y - low
     const heights = [y - 1.6, rig.knee + 1.2, (rig.knee + rig.ankle) / 2, low + Math.min(1.3, long * 0.25), low].filter(
       (h, i, all) => i === 0 || (h < all[i - 1]! - 0.3 && h >= low)
