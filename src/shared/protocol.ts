@@ -139,6 +139,8 @@ export interface BuildingInfo {
   /** Obsada 0-1, dla fabryk i kopalń */
   staff?: number
   stock?: Partial<Record<Goods, number>>
+  /** Prowizja właściciela, gdy ją ustawił */
+  margin?: number
 }
 
 /** Kategorie jak w prawdziwych przepisach, a W to wiadukt */
@@ -206,6 +208,8 @@ export interface AutoInfo {
   fuel: number
   /** Kogut na dachu jest włączony */
   siren?: boolean
+  /** Alarm: ktoś próbuje je ukraść */
+  alarm?: boolean
 }
 
 export interface Friend {
