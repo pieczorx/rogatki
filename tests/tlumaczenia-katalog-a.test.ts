@@ -14,6 +14,8 @@ import publiczne from '../src/shared/i18n/en/publiczne.ts'
 import type {Dict} from '../src/shared/i18n/tlumacz.ts'
 import {FUELS} from '../src/shared/jazda.ts'
 
+/** Port ma własny słownik, en/flota.ts, i własny test */
+const BUILDINGS = BUILDING_LIST.filter(b => b.shelf !== 'port')
 const names = (list: readonly {name: string}[]): string[] => list.map(x => x.name)
 const jokes = (list: readonly {joke: string}[]): string[] => list.map(x => x.joke)
 const given = (texts: readonly (string | undefined)[]): string[] => texts.filter(t => t !== undefined)
@@ -22,7 +24,7 @@ const given = (texts: readonly (string | undefined)[]): string[] => texts.filter
 const wszystko: Dict = en
 /** Nazwy, które stoją obok siebie w jednym spisie, więc muszą się od siebie różnić */
 const VEHICLE_NAMES = [names(VEHICLE_LIST), names(AUTO_LIST), names(UPGRADES), names(Object.values(GEARS)), names(Object.values(FUELS))]
-const BUILDING_NAMES = [names(BUILDING_LIST), names(BRIDGE_LIST), names(ROADS), TOWN_RANKS.map(([, rank]) => rank)]
+const BUILDING_NAMES = [names(BUILDINGS), names(BRIDGE_LIST), names(ROADS), TOWN_RANKS.map(([, rank]) => rank)]
 
 /** `more` to słowniki, w których obok katalogu leżą też napisy z paneli i z serwera, więc nie pyta się tam o zbędne */
 const PARTS: readonly {dict: Dict; more?: Dict; lists: string[][]; rest: string[]}[] = [
@@ -40,7 +42,7 @@ const PARTS: readonly {dict: Dict; more?: Dict; lists: string[][]; rest: string[
     dict: budynki,
     more: publiczne,
     lists: BUILDING_NAMES,
-    rest: [...jokes([...BUILDING_LIST, ...BRIDGE_LIST, ...ROADS]), ...given([...BUILDING_LIST, ...BRIDGE_LIST].map(b => b.real))]
+    rest: [...jokes([...BUILDINGS, ...BRIDGE_LIST, ...ROADS]), ...given([...BUILDINGS, ...BRIDGE_LIST].map(b => b.real))]
   }
 ]
 
