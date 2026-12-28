@@ -1,0 +1,60 @@
+import {type BuildingEffect, buildingType, type EffectKind} from './catalog/buildings.ts'
+import {msg, type Said} from './i18n/tlumacz.ts'
+import {farFrom} from './jazda.ts'
+
+/**
+ * Co budynek publiczny robi dla okolicy. Zasięg liczy się od ściany, a z kilku budynków o tym samym skutku działa jeden,
+ * najmocniejszy: drugi szpital za rogiem nie leczy podwójnie.
+ */
+
+export interface Standing {
+  type: string
+  x: number
+  y: number
+  turn?: number
+  owner: number | null
+}
+
+/** Najmocniejszy budynek z tym skutkiem, którego zasięg obejmuje punkt; `owner` zostawia tylko budynki tej osoby */
+export function strongest<B extends Standing>(kind: EffectKind, x: number, y: number, near: Iterable<B>, owner?: number): B | null {
+  let best: B | null = null
+  let power = 0
+  for (const b of near) {
+    if (owner !== undefined && b.owner !== owner) continue
+    const type = buildingType(b.type)
+    const e = type.effect
+    if (e?.kind === kind && e.power > power && farFrom(type, b, x, y) <= e.reach) {
+      best = b
+      power = e.power
+    }
+  }
+  return best
+}
+
+export const effectAt = (kind: EffectKind, x: number, y: number, near: Iterable<Standing>, owner?: number): number => {
+  const b = strongest(kind, x, y, near, owner)
+  return b ? buildingType(b.type).effect!.power : 0
+}
+
+const percent = (power: number): number => Math.round(power * 100)
+
+/** Jedno zdanie do panelu i do bazy na stronie */
+export function effectText({kind, power, reach}: BuildingEffect): Said {
+  const p = {n: percent(power), r: reach}
+  switch (kind) {
+    case 'leczenie':
+      return msg('Po wypadku do {r} pól stąd budzisz się pod drzwiami, a rachunek jest o {n}% niższy.', p)
+    case 'nauka':
+      return msg('Twoje domy do {r} pól stąd dają o {n}% więcej doświadczenia z czynszu.', p)
+    case 'sprzatanie':
+      return msg('Kraksy do {r} pól stąd znikają z torów o {n}% szybciej.', p)
+    case 'ochrona':
+      return msg('Do {r} pól stąd nikt nie ukradnie auta.', p)
+    case 'mapa':
+      return msg('Po otwarciu odkrywa ci mapę do {r} pól dookoła.', p)
+    case 'maszynisci':
+      return msg('Na stacjach do {r} pól stąd twoi maszyniści biorą o {n}% mniejszą dolę.', p)
+    case 'kurier':
+      return msg('Paczki pod domy do {r} pól stąd jadą o {n}% krócej.', p)
+  }
+}

@@ -127,6 +127,8 @@ export interface Session {
 }
 
 const HORN_MS = 400
+/** O tyle pól na takt rozwija się mapa z obserwatorium: to najwyżej kilka nowych kawałków naraz */
+const SURVEY_STEP = 1
 
 /** Co o sobie mówi przeglądarka; każde pole może być czymkolwiek albo może go nie być */
 export type Claims = Partial<Record<keyof Profile, unknown>>
@@ -432,27 +434,23 @@ export class Game {
     else this.watched.delete(key)
   }
 
-  explore(p: Player): void {
-    const s = this.sessions.get(p.id)
-    if (!s) return
+  /** Dopisuje do mapy gracza kawałki w promieniu i mówi, ile ich było */
+  #uncover(p: Player, explored: Set<number>, x: number, y: number, sight: number): number {
     const fresh: number[] = []
-    const sight = SIGHT * perkOf(p.items, 'wzrok')
-    for (let cx = toChunk(p.x - sight); cx <= toChunk(p.x + sight); cx++) {
-      for (let cy = toChunk(p.y - sight); cy <= toChunk(p.y + sight); cy++) {
+    for (let cx = toChunk(x - sight); cx <= toChunk(x + sight); cx++) {
+      for (let cy = toChunk(y - sight); cy <= toChunk(y + sight); cy++) {
         const key = chunkKey(cx, cy)
-        if (s.explored.has(key) || !inChunks(cx, cy)) continue
-        const dx = clamp(p.x, cx * CHUNK, (cx + 1) * CHUNK) - p.x
-        const dy = clamp(p.y, cy * CHUNK, (cy + 1) * CHUNK) - p.y
+        if (explored.has(key) || !inChunks(cx, cy)) continue
+        const dx = clamp(x, cx * CHUNK, (cx + 1) * CHUNK) - x
+        const dy = clamp(y, cy * CHUNK, (cy + 1) * CHUNK) - y
         if (dx * dx + dy * dy > sight * sight) continue
         this.world.chunk(cx, cy)
-        s.explored.add(key)
+        explored.add(key)
         p.explored.push(key)
         fresh.push(key)
       }
     }
-    if (!fresh.length) return
-    // Pierwsze rozejrzenie się po okolicy to nie wyprawa
-    const reward = p.explored.length === fresh.length ? 0 : fresh.length
+    if (!fresh.length) return 0
     this.out.player(p.id, 'odkryte', fresh)
     const towns = [...this.world.towns.values()].filter(t => fresh.includes(chunkAt(t.x, t.y)))
     if (towns.length)
@@ -461,6 +459,37 @@ export class Game {
         'miasta',
         towns.map(t => this.townInfo(t))
       )
+    return fresh.length
+  }
+
+  readonly #surveys: {p: Player; x: number; y: number; reach: number; sight: number; n: number}[] = []
+
+  /** Mapa z biblioteki albo obserwatorium. Rozwija się od środka, bo całe koło naraz zatrzymałoby grę wszystkim. */
+  reveal(p: Player, x: number, y: number, reach: number): void {
+    this.#surveys.push({p, x, y, reach, sight: 0, n: 0})
+  }
+
+  #survey(): void {
+    const s = this.#surveys.shift()
+    if (!s) return
+    const {p} = s
+    s.sight = Math.min(s.reach, s.sight + SURVEY_STEP)
+    s.n += this.#uncover(p, this.sessions.get(p.id)?.explored ?? new Set(p.explored), s.x, s.y, s.sight)
+    if (s.sight < s.reach) this.#surveys.push(s)
+    // Za cudze oczy nie ma nagrody, jest tylko mapa
+    else if (s.n) {
+      this.toast(p, msg('Nowe kawałki na mapie: {n}. Nogi nawet nie bolą.', {n: s.n}), 'dobrze')
+      this.world.touch('gracz', p)
+    }
+  }
+
+  explore(p: Player): void {
+    const s = this.sessions.get(p.id)
+    if (!s) return
+    const fresh = this.#uncover(p, s.explored, p.x, p.y, SIGHT * perkOf(p.items, 'wzrok'))
+    if (!fresh) return
+    // Pierwsze rozejrzenie się po okolicy to nie wyprawa
+    const reward = p.explored.length === fresh ? 0 : fresh
     if (reward) {
       this.earn(p, reward * EXPLORE_REWARD)
       this.experience(p, reward)
@@ -625,6 +654,7 @@ export class Game {
     stepAccidents(this)
     if (this.tick % 3 === 0) for (const t of this.world.trains.values()) exchange(this, t, dt * 3)
     if (this.tick % 5 === 0) this.#explorers()
+    this.#survey()
     if (this.casts.size) stepFishing(this)
     if (this.tick % 10 === 0) {
       stepSeasons(this)
