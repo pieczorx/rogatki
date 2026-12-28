@@ -20,6 +20,7 @@ import type {EfektId, ScenaId} from './swiatlo.ts'
 import type {TitleId} from './titles.ts'
 import type {Konto} from './uslugi.ts'
 import type {ParcelInfo} from './ziemia.ts'
+import type {Lift} from './zwodzone.ts'
 
 export type {ParcelInfo} from './ziemia.ts'
 
@@ -244,6 +245,7 @@ export interface BridgeInfo {
   y: number
   dir: Dir
   n: number
+  lift?: Lift
 }
 
 /** Semafor przy polu toru. Patrzą na niego pociągi jadące w kierunku `dir`. */

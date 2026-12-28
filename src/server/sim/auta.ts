@@ -4,6 +4,7 @@ import {carMask} from '../../shared/drogi.ts'
 import {chunkAt, chunkKey, clamp, type Dir, DX, DY, hasDir, inWorld, type Point, toChunk, turn} from '../../shared/geo.ts'
 import {
   AUTO_RADIUS,
+  BUMPER,
   burn,
   farFrom,
   fillCost,
@@ -23,6 +24,7 @@ import {msg} from '../../shared/i18n/tlumacz.ts'
 import type {AutoDriver} from '../../shared/protocol.ts'
 import {pasBlisko, podPrad} from '../../shared/pasy.ts'
 import {plotAt} from '../../shared/ziemia.ts'
+import {barred, opens} from '../../shared/zwodzone.ts'
 import type {Game} from '../game.ts'
 import type {Auto, Building, Player} from '../types.ts'
 import {plow} from './pogoda.ts'
@@ -181,7 +183,8 @@ export function parkingNear(
     }
     return true
   }
-  const open = (tx: number, ty: number): boolean => !w.rail(tx, ty) && !w.tram(tx, ty) && footing(w, tx + 0.5, ty + 0.5) === 'jedzie'
+  const open = (tx: number, ty: number): boolean =>
+    !w.rail(tx, ty) && !w.tram(tx, ty) && footing(w, tx + 0.5, ty + 0.5) === 'jedzie' && !opens(w.bridgeInfo(tx, ty)?.type ?? '')
   let spot: {x: number; y: number; angle: number} | null = null
   const curb = (tx: number, ty: number): boolean => {
     if (!open(tx, ty) || !carMask(w, tx, ty) || onZebra(w, tx, ty)) return false
@@ -215,7 +218,19 @@ export function getIn(g: Game, p: Player, a: Auto): void {
     a.driver = {kind: 'gracz', id: p.id}
     a.v = 0
     f.street.delete(a.id)
-    f.wheels.set(a.id, {player: p, at: g.time, stride: 0.5, most: 0, pace: 0, gone: 0, measured: g.time, over: 0, excess: 0, prad: 0, told: a.fuel})
+    f.wheels.set(a.id, {
+      player: p,
+      at: g.time,
+      stride: 0.5,
+      most: 0,
+      pace: 0,
+      gone: 0,
+      measured: g.time,
+      over: 0,
+      excess: 0,
+      prad: 0,
+      told: a.fuel
+    })
   }
   g.carry(p, a.x, a.y)
   g.tell(p, {auto: a.id})
@@ -302,20 +317,26 @@ function sendBack(g: Game, p: Player, a: Auto, w: Wheel): void {
   g.tell(p, {x: a.x, y: a.y})
 }
 
-/** Auto wjechało do wody: laweta wyciąga je na najbliższą drogę i wystawia rachunek */
-function splash(g: Game, p: Player, a: Auto, x: number, y: number): void {
-  g.out.chunk(chunkAt(x, y), 'efekt', {t: 'chlup', x, y})
-  const bill = Math.min(Math.max(0, p.money), 80 + Math.round((autoType(a.type).price ?? 0) * 0.01))
-  if (bill) g.earn(p, -bill)
-  const spot = parkingNear(g, a.x, a.y, a.type, a) ?? {x: a.x, y: a.y, angle: a.angle}
+/** Laweta stawia auto razem z załogą w innym miejscu */
+export function parkAt(g: Game, a: Auto, spot: {x: number; y: number; angle: number}): void {
   a.angle = spot.angle
+  a.v = 0
   placeAuto(g, a, spot.x, spot.y)
   for (const q of crewOf(g, a)) {
     g.carry(q, a.x, a.y)
     g.tell(q, {x: a.x, y: a.y})
   }
-  sendBack(g, p, a, fleetOf(g).wheels.get(a.id)!)
+  const w = fleetOf(g).wheels.get(a.id)
+  if (w) sendBack(g, w.player, a, w)
   showAuto(g, a)
+}
+
+/** Auto wjechało do wody: laweta wyciąga je na najbliższą drogę i wystawia rachunek */
+function splash(g: Game, p: Player, a: Auto, x: number, y: number): void {
+  g.out.chunk(chunkAt(x, y), 'efekt', {t: 'chlup', x, y})
+  const bill = Math.min(Math.max(0, p.money), 80 + Math.round((autoType(a.type).price ?? 0) * 0.01))
+  if (bill) g.earn(p, -bill)
+  parkAt(g, a, parkingNear(g, a.x, a.y, a.type, a) ?? {x: a.x, y: a.y, angle: a.angle})
   g.toast(p, msg('Laweta z nurkiem: {ile:zl}', {ile: bill}), 'zle')
 }
 
@@ -447,6 +468,12 @@ function rollTrip(g: Game, a: Auto, t: Trip, dt: number): void {
   const step = Math.min(a.v * dt, left)
   const [ox, oy] = [a.x, a.y]
   const to = {x: ox + Math.cos(way) * step, y: oy + Math.sin(way) * step}
+  // Przed zwodzonym czeka i kurier, i policja
+  if (!a.z && barred(g.world, a, to, g.time, BUMPER)) {
+    a.v = 0
+    g.autosMoved.add(a)
+    return
+  }
   const aside = q && !t.cutOff ? keepOff(to, q, ahead) : to
   const free = a.z ? to : [aside, to].find(p => footing(g.world, p.x, p.y) === 'jedzie')
   // Ściganego obchodzi bokiem, ale nie przez ścianę ani wodę

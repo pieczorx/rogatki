@@ -1,19 +1,23 @@
 import {Mesh, type Object3D} from 'three'
 import {townRank} from '../../shared/balance.ts'
-import {CHUNK, countDirs, type Dir, dirsOf, DX, DY, hasDir, opposite, SIDES, tileKey, turn} from '../../shared/geo.ts'
+import {CHUNK, countDirs, type Dir, dirsOf, DX, DY, hasDir, opposite, SIDES, stepLength, tileKey, turn} from '../../shared/geo.ts'
+import type {BridgeInfo} from '../../shared/protocol.ts'
 import {hash} from '../../shared/random.ts'
 import {carMask, footAt, footMask, plazaAt, type RoadType, roadType} from '../../shared/drogi.ts'
 import {zeSwiatlami} from '../../shared/pierwszenstwo.ts'
 import {isCrossing} from '../../shared/rail.ts'
 import {czytaj, toSkrzyzowanie} from '../../shared/pasy.ts'
 import {isWater} from '../../shared/worldgen.ts'
-import {type ClientChunk, world} from '../world.ts'
+import {opens} from '../../shared/zwodzone.ts'
+import {type ClientChunk, tilesOfBridge, world} from '../world.ts'
 import {Batch} from './batch.ts'
 import type {Built} from './ground.ts'
 import {drzewko, type Kartka, rysujLuk, rysujPlaster, rysujSkrzyzowanie, rysujZakret} from './jezdnie.ts'
 import {Shape, shade, type Vec, WORLD} from './kit.ts'
 import type {Lamp} from './lamps.ts'
 import {levelOf} from './line.ts'
+import {centreOfBridge, hingeOf, turnOfBridge} from './mosty.ts'
+import {slice} from './przetnij.ts'
 import {rysujWezly} from './wezly.ts'
 import {zebra} from './models/chodniki.ts'
 import {parkedShape} from './models/cars.ts'
@@ -647,6 +651,43 @@ function wideRoad(k: Kartka, x: number, y: number, mask: number, code: number): 
 }
 const ASPHALTS: ReadonlySet<string> = new Set(['asfalt', 'ekspresowka', 'autostrada'])
 
+type Sheet = Pick<Tile, 's' | 'batch' | 'lamps' | 'party' | 'posts'>
+
+/** Jedno pole ulicy, szosy, chodnika albo mostu */
+function drawTile(k: Sheet, x: number, y: number): void {
+  const path = typeAt(x, y).foot
+  const mask = path ? footMask(world, x, y) : roads(x, y)
+  if (!path && wideRoad({...k, high: detail.high, street: isStreet}, x, y, mask, world.pasy(x, y))) return
+  const level = levelOf(x, y)
+  const rise = [0, 0, 0, 0, 0, 0, 0, 0]
+  for (const d of dirsOf(path ? mask : world.road(x, y) & 0b01010101)) rise[d] = (levelOf(x + DX[d], y + DY[d]) - level) / 2
+  const t: Tile = {...k, x, y, mask, level, rise, type: typeAt(x, y)}
+  if (world.rail(x, y)) railRoad(t)
+  else if (!isWater(world.kind(x, y)) && isStreet(x, y)) townRoad(t)
+  else openRoad(t)
+}
+
+/** Jak daleko od środka mostu leży punkt, licząc wzdłuż niego */
+const alongOf = (b: BridgeInfo): ((x: number, z: number) => number) => {
+  const c = centreOfBridge(b)
+  const long = stepLength(b.dir)
+  return (x, z) => ((x - c.x) * DX[b.dir] + (z - c.y) * DY[b.dir]) / long
+}
+
+/** Kartka na bryłę, której nikt nie ustawi na ziemi: doniczka na przęśle spadłaby przy pierwszym statku */
+const loose = (s: Shape): Sheet => ({s, batch: new Batch(), lamps: [], party: new Shape(), posts: []})
+
+/** Jezdnia na przęśle zwodzonego, od `from` do `to` od środka mostu, w układzie jego modelu */
+export function cutRoad(b: BridgeInfo, from: number, to: number): Shape {
+  const s = new Shape()
+  for (const q of tilesOfBridge(b)) if (world.road(q.x, q.y)) drawTile(loose(s), q.x, q.y)
+  s.look()
+  const c = centreOfBridge(b)
+  const a = -turnOfBridge(b)
+  const part = slice(s, alongOf(b), from, to)
+  return new Shape().add(new Shape().add(part, -c.x, 0, -c.y), 0, 0, 0, a)
+}
+
 /** Ulice, szosy i mosty kawałka razem z latarniami i wszystkim, co stoi na chodniku */
 export function streetsLayer(c: ClientChunk): Built {
   const s = new Shape()
@@ -663,16 +704,16 @@ export function streetsLayer(c: ClientChunk): Built {
     if (!c.road[i]) continue
     const x = x0 + (i % CHUNK)
     const y = y0 + Math.floor(i / CHUNK)
-    const path = typeAt(x, y).foot
-    const mask = path ? footMask(world, x, y) : roads(x, y)
-    if (!path && wideRoad(wide, x, y, mask, c.pasy[i]!)) continue
-    const level = levelOf(x, y)
-    const rise = [0, 0, 0, 0, 0, 0, 0, 0]
-    for (const d of dirsOf(path ? mask : c.road[i]! & 0b01010101)) rise[d] = (levelOf(x + DX[d], y + DY[d]) - level) / 2
-    const t: Tile = {s, batch, lamps, party, x, y, mask, level, rise, type: typeAt(x, y), posts}
-    if (world.rail(x, y)) railRoad(t)
-    else if (!isWater(world.kind(x, y)) && isStreet(x, y)) townRoad(t)
-    else openRoad(t)
+    const most = world.bridgeInfo(x, y)
+    if (!most || !opens(most.type)) {
+      drawTile({s, batch, lamps, party, posts}, x, y)
+      continue
+    }
+    // Środek jezdni wstaje razem z przęsłem, więc tutaj zostają tylko dojazdy
+    const whole = loose(new Shape())
+    drawTile(whole, x, y)
+    const leaf = hingeOf(most)
+    s.add(slice(whole.s, alongOf(most), -Infinity, -leaf)).add(slice(whole.s, alongOf(most), leaf, Infinity))
   }
   s.look()
   rysujWezly(wide, c)

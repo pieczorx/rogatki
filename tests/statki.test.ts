@@ -60,6 +60,7 @@ import {
   touches
 } from '../src/shared/zegluga.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
+import type {Lift} from '../src/shared/zwodzone.ts'
 import {TestGame} from './pomoc.ts'
 
 // Reklamy czytają ciasteczka strony, a tutaj strony nie ma
@@ -332,10 +333,14 @@ describe('kadłub', () => {
     expect(reefAt(view, statekType('proba-motor'), 5.5, 5.5)).toBe(null)
   })
 
-  it('pod niskim mostem przejdzie tratwa, pod wysokim jacht, a zwodzony wpuści każdego', () => {
-    const under = (type: string): SeaView =>
-      flat({bridgeInfo: (x, y) => (y === 5 ? {type, x: 0, y: 5, dir: 2, n: bridgeType(type).max} : undefined)})
-    const at = (type: string, ship: StatekType): string | null => reefAt(under(type), ship, bridgeType(type).max / 2, 5.5)
+  it('pod niskim mostem przejdzie tratwa, pod wysokim jacht, a otwarty zwodzony wpuści każdego', () => {
+    const under = (type: string, lift?: Lift): SeaView =>
+      flat({
+        now: 9000,
+        bridgeInfo: (x, y) => (y === 5 ? {type, x: 0, y: 5, dir: 2, n: bridgeType(type).max, ...(lift && {lift})} : undefined)
+      })
+    const at = (type: string, ship: StatekType, lift?: Lift): string | null =>
+      reefAt(under(type, lift), ship, bridgeType(type).max / 2, 5.5)
     const low = BRIDGE_LIST.find(b => !b.rise && b.max >= 5)!.id
     const yacht = {...plain, id: 'j', name: 'j', length: 3}
     const mast = {...plain, id: 'm', name: 'm', length: 5, sail: 3}
@@ -343,7 +348,14 @@ describe('kadłub', () => {
     expect(at(low, yacht)).toBe('most')
     expect(at('mijo', yacht)).toBe(null)
     expect(at('mijo', mast)).toBe('most')
-    expect(at('zwodzony', mast)).toBe(null)
+    for (const most of ['zwodzony', 'taler']) {
+      expect(at(most, mast)).toBe('most')
+      expect(at(most, mast, {to: 'dzwoni', at: 0})).toBe('most')
+      expect(at(most, mast, {to: 'gora', at: 8000})).toBe('most')
+      expect(at(most, mast, {to: 'gora', at: 0})).toBe(null)
+      expect(at(most, mast, {to: 'dol', at: 8900})).toBe('most')
+      expect(at(most, statekType('kajak'))).toBe(null)
+    }
     expect(clearance(under('mijo'), 4, 5.5)).toBeGreaterThan(airOf(yacht))
   })
 

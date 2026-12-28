@@ -6,6 +6,7 @@ import {cellsOf} from './obrys.ts'
 import {roadType} from './drogi.ts'
 import {czytaj} from './pasy.ts'
 import {isBuildable, isWater, type Terrain} from './worldgen.ts'
+import {opens} from './zwodzone.ts'
 import {plotAt, type Standing} from './ziemia.ts'
 
 /** Na tyle części dzieli się bok pola: drobiazg staje dokładnie w jednej z nich */
@@ -30,7 +31,7 @@ export interface OzdobaView {
   road(x: number, y: number): number
   surface(x: number, y: number): number
   blocked(x: number, y: number): boolean
-  bridge(x: number, y: number): {owner: number} | undefined
+  bridge(x: number, y: number): {owner: number; type?: {id: string}} | undefined
   parcel(plot: number): {owner: number} | undefined
   buildingsOn(plot: number): Iterable<Standing>
   spis?: {nad(x: number, y: number): number}
@@ -83,8 +84,12 @@ export function placeError(view: OzdobaView, me: number, type: OzdobaType, x: nu
   const kind = view.kind(tx, ty)
   const road = view.road(tx, ty)
   if (view.rail(tx, ty) || (road ? onTram(view, x, y) : view.tram(tx, ty))) return 'Tędy jeździ pociąg. Zabrałby to ze sobą.'
-  if (isWater(kind))
-    return view.bridge(tx, ty)?.owner === me ? (onLane(view, x, y) ? LANE_ERROR : null) : 'Utonie. Spróbuj na brzegu albo na swoim moście.'
+  if (isWater(kind)) {
+    const bridge = view.bridge(tx, ty)
+    if (bridge?.owner !== me) return 'Utonie. Spróbuj na brzegu albo na swoim moście.'
+    if (opens(bridge.type?.id ?? '')) return 'Ten most się podnosi. Wszystko z niego zjedzie.'
+    return onLane(view, x, y) ? LANE_ERROR : null
+  }
   if (!isBuildable(kind)) return 'Za stromo, zaraz by się stoczyło'
   if ((view.spis?.nad(tx, ty) ?? Infinity) < Infinity) return 'Nad głową wisi jezdnia'
   if (!road) return view.blocked(tx, ty) ? 'Coś tu stoi' : mine(tx, ty) ? null : 'To nie twoja działka'

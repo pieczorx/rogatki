@@ -3,6 +3,7 @@ import {type Dir, DX, DY, hasDir, opposite, type Point, SIDES, tileKey, tileOf} 
 import {MinHeap} from '../../shared/heap.ts'
 import {type DriveView, footing} from '../../shared/jazda.ts'
 import {czytaj} from '../../shared/pasy.ts'
+import {barred, LAG} from '../../shared/zwodzone.ts'
 
 /** Dokąd auto bez kierowcy może pojechać: drogą, a gdy drogi nie ma, na przełaj */
 
@@ -93,11 +94,13 @@ export function driveRoute(w: DriveView, from: Point, to: Point, most = 7000): P
   })
 }
 
-/** Czy między dwoma punktami da się przejechać prosto */
+/** Czy między dwoma punktami da się przejechać prosto: bez ściany, wody i opuszczonej rogatki */
 export function clearWay(w: DriveView, from: Point, to: Point): boolean {
   const n = Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / 0.2)
-  for (let i = 1; i <= n; i++)
-    if (footing(w, from.x + ((to.x - from.x) * i) / n, from.y + ((to.y - from.y) * i) / n) !== 'jedzie') return false
+  for (let i = 1; i <= n; i++) {
+    const p = {x: from.x + ((to.x - from.x) * i) / n, y: from.y + ((to.y - from.y) * i) / n}
+    if (footing(w, p.x, p.y) !== 'jedzie' || barred(w, from, p, (w.now ?? 0) - LAG)) return false
+  }
   return true
 }
 

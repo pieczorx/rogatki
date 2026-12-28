@@ -14,6 +14,7 @@ import type {AutoDriver, CarInfo, CrossingCategory, ObstacleKind, ServerEvents, 
 import type {Layer, Steer} from '../shared/rail.ts'
 import type {EfektId} from '../shared/swiatlo.ts'
 import type {TitleId} from '../shared/titles.ts'
+import type {Lift} from '../shared/zwodzone.ts'
 
 // Rzeczy zapisywane do bazy to zwykłe obiekty bez Map i Set, żeby JSON oddał je bez strat.
 
@@ -268,6 +269,8 @@ export interface Bridge {
   y: number
   dir: Dir
   n: number
+  /** Tylko zwodzony i tylko do restartu, po którym przęsło znowu leży */
+  lift?: Lift
 }
 
 export interface Signal {
