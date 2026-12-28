@@ -1,0 +1,168 @@
+{
+  "tytul": "Jak prawdziwy",
+  "testuje": "Temat AI w pierwszym zdaniu, a świat składa się na oczach widza",
+  "hooki": ["Podobno AI nie robi nic fajnego.", "Ktoś poprosił AI o szlaban.", "To miała być zwykła gra o pociągach."],
+  "wybrany": 0,
+  "dlaczego": "Zdanie, z którym połowa widzów się zgadza, a druga chce się kłócić, więc obie zostają.",
+  "pora": "rano",
+  "muzyka": {
+    "utwor": "budowa",
+    "db": -9
+  },
+  "kwestie": [
+    {
+      "tekst": "Podobno AI | nie robi nic fajnego.",
+      "przed": 0.12,
+      "po": 0.2,
+      "ujecia": [
+        {
+          "u": "oczy",
+          "od": 0.75
+        }
+      ]
+    },
+    {
+      "tekst": "Ktoś poprosił je o grę.",
+      "po": 0.2,
+      "y": 620,
+      "ujecia": [
+        {
+          "u": "buduje",
+          "od": -0.9,
+          "tempo": 0.7
+        }
+      ],
+      "plansze": [
+        {
+          "typ": "prompt",
+          "tekst": "zrób grę o pociągach",
+          "pisze": 0.95
+        }
+      ],
+      "dzwieki": [
+        {
+          "d": "ui-klik-1",
+          "na": 1.05,
+          "g": -6
+        }
+      ]
+    },
+    {
+      "tekst": "Zrobiło tory. Zrobiło pociąg.",
+      "po": 0.25,
+      "ujecia": [
+        {
+          "u": "buduje",
+          "zgraj": ["tor", "tory"]
+        },
+        {
+          "u": "buduje",
+          "na": "Zrobiło#2",
+          "zgraj": ["pociag", "pociąg", -0.1]
+        }
+      ]
+    },
+    {
+      "tekst": "Zrobiło szlabany, | które da się wyłamać.",
+      "po": 0.3,
+      "ujecia": [
+        {
+          "u": "buduje",
+          "zgraj": ["szlaban", "szlabany"]
+        },
+        {
+          "u": "tabliczka",
+          "na": "wyłamać",
+          "od": 0.3,
+          "opcje": {
+            "pusto": 1,
+            "stoi": 1
+          }
+        }
+      ]
+    },
+    {
+      "tekst": "Na końcu zrobiło kierowcę.",
+      "po": 0.4,
+      "ujecia": [
+        {
+          "u": "buduje",
+          "zgraj": ["auto", "kierowcę"]
+        }
+      ]
+    },
+    {
+      "tekst": "I trzeba przyznać: | wyszedł jak prawdziwy.",
+      "po": 0.55,
+      "ujecia": [
+        {
+          "u": "buduje",
+          "zgraj": ["stoi", "przyznać"]
+        }
+      ]
+    },
+    {
+      "tekst": "Stoi do dziś.",
+      "po": 0.7,
+      "ujecia": [
+        {
+          "u": "zgory",
+          "od": 0.5,
+          "tempo": 1.2,
+          "opcje": {
+            "korek": 9
+          }
+        }
+      ],
+      "stop": [0, 0.3, -0.3]
+    },
+    {
+      "tekst": "Rogatki. Za darmo, w przeglądarce.",
+      "przed": 0.12,
+      "po": 1.25,
+      "napisy": false,
+      "ujecia": [
+        {
+          "u": "gra",
+          "strona": "makieta.html?miejsce=miasto&godzina=13&napisy=0",
+          "kamera": [
+            [
+              0,
+              {
+                "distance": 20,
+                "yaw": 22
+              }
+            ],
+            [
+              4,
+              {
+                "distance": 34,
+                "yaw": 44
+              }
+            ]
+          ]
+        }
+      ],
+      "plansze": [
+        {
+          "typ": "final",
+          "do": "film",
+          "slowa": {
+            "nazwa": "Rogatki",
+            "adres": ["Rogatki", 0.42],
+            "dopisek": "Za"
+          }
+        }
+      ]
+    }
+  ],
+  "okladka": {
+    "u": "oczy",
+    "t": 1,
+    "opcje": {},
+    "tekst": "AI nie robi nic fajnego?",
+    "y": 330
+  },
+  "opis": "Pociągi wyszły super. Kierowcy wyszli aż za dobrze.",
+  "hashtagi": ["#rogatki", "#ai", "#sztucznainteligencja", "#gry", "#humor"]
+}

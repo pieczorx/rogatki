@@ -1,0 +1,181 @@
+{
+  "tytul": "Marzenie szlabanu",
+  "testuje": "Bohaterem jest rzecz i kibicujemy jej: ciepło zamiast żartu z kierowcy",
+  "hooki": ["Ten szlaban ma jedno marzenie.", "Nikt nigdy nie zapytał szlabanu, czego chce.", "Szlaban też ma uczucia."],
+  "wybrany": 0,
+  "dlaczego": "Pięć słów, od razu wiadomo, komu kibicować, i od razu trzeba się dowiedzieć, o czym marzy szlaban.",
+  "pora": "rano",
+  "muzyka": {
+    "utwor": "start",
+    "db": -10
+  },
+  "kwestie": [
+    {
+      "tekst": "Ten szlaban ma jedno marzenie.",
+      "przed": 0.2,
+      "po": 0.3,
+      "ujecia": [
+        {
+          "u": "oczamiszlabanu",
+          "od": 1.12,
+          "tempo": [
+            [0, 0.25],
+            [0.5, 0.25],
+            [0.62, 1]
+          ]
+        }
+      ]
+    },
+    {
+      "tekst": "Chce, żeby ktoś | go wyłamał. | Ma to nawet na tabliczce.",
+      "po": 0.3,
+      "ujecia": [
+        {
+          "u": "opada",
+          "zgraj": ["trzask", "wyłamał", -0.1],
+          "opcje": {
+            "pusto": 1
+          }
+        },
+        {
+          "u": "tabliczka",
+          "na": "Ma",
+          "od": 0.2,
+          "opcje": {
+            "stoi": 1,
+            "pusto": 1
+          }
+        }
+      ]
+    },
+    {
+      "tekst": "Dziś trafił mu się pan Zenek. | Patrzy na szlaban. | Szlaban patrzy na niego.",
+      "po": 0.35,
+      "ujecia": [
+        {
+          "u": "wjazd",
+          "zgraj": ["wjezdza", "Zenek", 0.2]
+        },
+        {
+          "u": "mina",
+          "na": "Patrzy",
+          "od": 0.3,
+          "opcje": {
+            "gra": "patrzy"
+          }
+        },
+        {
+          "u": "swiatla",
+          "na": "Szlaban#2",
+          "od": 0.6
+        },
+        {
+          "u": "oczy",
+          "na": "niego",
+          "plus": -0.1,
+          "od": 0.62
+        }
+      ]
+    },
+    {
+      "tekst": "Pan Zenek włącza awaryjne.",
+      "po": 0.6,
+      "ujecia": [
+        {
+          "u": "mina",
+          "od": 0.3,
+          "opcje": {
+            "gra": "udaje",
+            "awaryjne": 1,
+            "z": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "tekst": "Aż w końcu…",
+      "po": 0.1,
+      "ujecia": [
+        {
+          "u": "dotyka",
+          "od": 0.2
+        }
+      ]
+    },
+    {
+      "cisza": 2.15,
+      "ujecia": [
+        {
+          "u": "wylamanie",
+          "od": 0.72,
+          "opcje": {
+            "widzow": 10
+          },
+          "tempo": [
+            [0, 1],
+            [0.44, 1],
+            [0.5, 0.22],
+            [1.25, 0.28],
+            [1.6, 1]
+          ]
+        }
+      ],
+      "stop": [0, 0.44],
+      "uderz": 0.5
+    },
+    {
+      "tekst": "Podobno to, co robi AI, | nie ma duszy. | A szlabanowi | kibicują wszyscy.",
+      "po": 0.35,
+      "ujecia": [
+        {
+          "u": "mija",
+          "od": 0.2
+        },
+        {
+          "u": "gapie",
+          "na": "szlabanowi",
+          "od": 0.05,
+          "opcje": {
+            "tlum": 1
+          }
+        }
+      ]
+    },
+    {
+      "tekst": "Rogatki. Za darmo, w przeglądarce.",
+      "przed": 0.12,
+      "po": 1.25,
+      "napisy": false,
+      "ujecia": [
+        {
+          "u": "final",
+          "opcje": {
+            "wolny": 1
+          }
+        }
+      ],
+      "plansze": [
+        {
+          "typ": "final",
+          "do": "film",
+          "slowa": {
+            "nazwa": "Rogatki",
+            "adres": ["Rogatki", 0.42],
+            "dopisek": "Za"
+          }
+        }
+      ]
+    }
+  ],
+  "okladka": {
+    "u": "tabliczka",
+    "t": 1,
+    "opcje": {
+      "stoi": 1
+    },
+    "tekst": "Marzenie szlabanu",
+    "y": 1330
+  },
+  "opis": "Niech się spełni każdemu szlabanowi.",
+  "hashtagi": ["#rogatki", "#szlaban", "#gry", "#humor", "#ai"]
+}

@@ -65,7 +65,8 @@ void document.fonts.load('700 24px "Sofia Sans Extra Condensed Variable"', 'ĄĆ
   for (const c of scene.chunks) {
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) world.explored.add(chunkKey(c.cx + dx, c.cy + dy))
   }
-  for (const c of scene.chunks) world.addChunk(c)
+  // Makieta jest starsza niż statki i drobiazgi
+  for (const c of scene.chunks) world.addChunk({...c, statki: c.statki ?? [], ozdoby: c.ozdoby ?? []})
   for (const [id, motion] of scene.motions) world.moving.set(id, {id, motion, lag: 0})
 
   const [px, py, far, turn] = PLACES[query.get('miejsce') ?? 'miasto'] ?? PLACES.miasto!
