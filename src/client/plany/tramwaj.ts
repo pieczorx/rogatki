@@ -6,7 +6,7 @@ import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import {angleOf, cellsOf} from '../../shared/obrys.ts'
 import {slepyKoniec} from '../../shared/pierwszenstwo.ts'
 import {checkTrack, MAX_TILES, TRACK_ERRORS} from '../../shared/rail.ts'
-import {BRAK_KONCA, planujPetle, planujTramwaj, planujZajezdnie, ZAJEZDNIA} from '../../shared/tramwaj.ts'
+import {BRAK_KONCA, naSrodek, planujPetle, planujTramwaj, planujZajezdnie, ZAJEZDNIA} from '../../shared/tramwaj.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {quoteLand} from '../../shared/ziemia.ts'
 import {buildingShape} from '../render/models/index.ts'
@@ -47,7 +47,7 @@ export const chwyc = (p: Point): Point =>
   world.tram(p.x, p.y)
     ? p
     : (najblizej(p, 1, (x, y) => slepyKoniec(world.tram(x, y)) !== null) ??
-      (carAt(world, p.x, p.y) ? p : (najblizej(p, 1, (x, y) => carAt(world, x, y) && !world.blocked(x, y)) ?? p)))
+      (carAt(world, p.x, p.y) ? naSrodek(world, p) : (najblizej(p, 1, (x, y) => carAt(world, x, y) && !world.blocked(x, y)) ?? p)))
 
 /** Osobne torowisko zaczyna się na wolnym polu przy jezdni, choćby ktoś wskazał samą jezdnię */
 const naPobocze = (p: Point): Point =>

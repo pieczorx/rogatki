@@ -1,6 +1,6 @@
-import {countDirs, type Dir, dirsOf, DX, DY, hasDir, opposite, type Point, tileKey, tileOf, turnBetween} from './geo.ts'
+import {countDirs, type Dir, dirsOf, DX, DY, hasDir, opposite, type Point, tileKey, tileOf, turn, turnBetween} from './geo.ts'
 import {type Motion, segmentLength} from './motion.ts'
-import {czytaj, type MapaPasow, type Swiatlo, swiatloDla} from './pasy.ts'
+import {czytaj, type MapaPasow, srodekLuku, type Swiatlo, swiatloDla} from './pasy.ts'
 import {crossesCleanly} from './rail.ts'
 
 /**
@@ -27,15 +27,32 @@ interface TramView {
   pasy?(x: number, y: number): number
 }
 
+/** Jak daleko od osi torowiska w alei leży punkt `px, py` pola `x, y`. Null, gdy to nie taka aleja. */
+export function odOsi(view: Pick<TramView, 'pasy'>, x: number, y: number, px = x + 0.5, py = y + 0.5): number | null {
+  const z = czytaj(view.pasy?.(x, y) ?? 0)
+  if ((z?.rola !== 'prosta' && z?.rola !== 'luk') || z.przekroj.srodek !== 'torowisko') return null
+  const half = z.przekroj.wide / 2
+  if (z.rola === 'luk') {
+    const c = srodekLuku(x - z.dx, y - z.dy, z.przekroj, z.dir, z.prawo)
+    return Math.abs(Math.hypot(px - c.x, py - c.y) - c.promien(half))
+  }
+  const r = turn(z.dir, 2)
+  return Math.abs(z.kol + 0.5 + (px - x - 0.5) * DX[r] + (py - y - 0.5) * DY[r] - half)
+}
+
+const naOsi = (view: TramView, x: number, y: number): boolean => (odOsi(view, x, y) ?? 1) < 0.5
+
 /** Środek alei z torowiskiem: droga niby tu jest, ale żadne auto na nią nie wjedzie */
 function srodekAlei(view: TramView, x: number, y: number, tram: number): boolean {
+  if (!naOsi(view, x, y)) return false
   const z = czytaj(view.pasy?.(x, y) ?? 0)
-  return (
-    z?.rola === 'prosta' &&
-    z.przekroj.srodek === 'torowisko' &&
-    z.kol === (z.przekroj.wide - 1) / 2 &&
-    dirsOf(tram).every(d => (d & 3) === (z.dir & 3))
-  )
+  if (z?.rola !== 'luk') return z?.rola === 'prosta' && dirsOf(tram).every(d => (d & 3) === (z.dir & 3))
+  // Na łuku tor biegnie po ćwiartce koła, a z kwadratu wychodzi już prosto
+  const n = z.przekroj.wide + z.przekroj.luk
+  return dirsOf(tram).every(d => {
+    const [dx, dy] = [z.dx + DX[d], z.dy + DY[d]]
+    return dx < 0 || dy < 0 || dx >= n || dy >= n || naOsi(view, x + DX[d], y + DY[d])
+  })
 }
 
 /** Przystanek w alei leży między torem a pasami, więc jest wysepką: auta jadą dalej, a ludzie dochodzą po zebrze */

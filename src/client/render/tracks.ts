@@ -1,6 +1,7 @@
 import type {Object3D} from 'three'
 import {CHUNK, countDirs, type Dir, dirsOf, DX, DY, hasDir, isDiagonal, opposite} from '../../shared/geo.ts'
 import {roadType} from '../../shared/drogi.ts'
+import {odOsi} from '../../shared/pierwszenstwo.ts'
 import {hash} from '../../shared/random.ts'
 import {isCrossing} from '../../shared/rail.ts'
 import {isRock, isWater, Terrain} from '../../shared/worldgen.ts'
@@ -505,7 +506,10 @@ function drawWire(pen: Pen, p: Post, deck: Deck | null, platform: readonly Platf
   const straight = a !== null && opposite(a) === b
   const free = (side: number): boolean => {
     const d = sideDir(k, side)
-    return !platform.some(o => o.x === p.x && o.y === p.y && o.side === d)
+    if (platform.some(o => o.x === p.x && o.y === p.y && o.side === d)) return false
+    // Na łuku alei tor zbliża się do pasów i z jednej strony słup stałby już w jezdni
+    const [mx, , mz] = beside(k, side * 0.43, 0)
+    return !tram || (odOsi(world, p.x, p.y, mx, mz) ?? 0) < 0.5
   }
   if (straight && !isDiagonal(b) && !tram && !deck) {
     // Równoległe tory pod drutem dostają wspólną bramkę; stawia ją skrajny

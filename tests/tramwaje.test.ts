@@ -4,6 +4,7 @@ import {relocate} from '../src/server/sim/trains.ts'
 import {naPeronie, peronyAt, wezwaniaOf} from '../src/server/sim/tramwaje.ts'
 import {reachOf} from '../src/server/sim/zasieg.ts'
 import {trackLimits} from '../src/shared/balance.ts'
+import {buildingType} from '../src/shared/catalog/buildings.ts'
 import {ozdobaType} from '../src/shared/catalog/ozdoby.ts'
 import {ROADS, WALKWAYS} from '../src/shared/drogi.ts'
 import {countDirs, type Dir, DX, DY, type Point, tileKey} from '../src/shared/geo.ts'
@@ -12,6 +13,7 @@ import {
   gotowe,
   kreska,
   naWysepce,
+  odOsi,
   podPrad,
   przepuszczaPieszego,
   slepyKoniec,
@@ -24,12 +26,11 @@ import {
   type Wezwanie,
   Wezwania
 } from '../src/shared/pierwszenstwo.ts'
-import {onTram, placeError} from '../src/shared/ozdoby.ts'
-import {swiatloDla, toSkrzyzowanie, zapisz, PRZEKROJE} from '../src/shared/pasy.ts'
-import {checkTrack} from '../src/shared/rail.ts'
-import {planujPetle, planujTramwaj, planujZajezdnie, type PlanZajezdni, ZAJEZDNIA} from '../src/shared/tramwaj.ts'
 import {cellsOf} from '../src/shared/obrys.ts'
-import {buildingType} from '../src/shared/catalog/buildings.ts'
+import {onTram, placeError} from '../src/shared/ozdoby.ts'
+import {PRZEKROJE, swiatloDla, toSkrzyzowanie, type Zapis, zapisz} from '../src/shared/pasy.ts'
+import {checkTrack} from '../src/shared/rail.ts'
+import {naSrodek, planujPetle, planujTramwaj, planujZajezdnie, type PlanZajezdni, ZAJEZDNIA} from '../src/shared/tramwaj.ts'
 import type {Auto, Ozdoba, Player, Station, Train} from '../src/server/types.ts'
 import {isBuildable} from '../src/shared/worldgen.ts'
 import {TestGame} from './pomoc.ts'
@@ -520,6 +521,48 @@ describe('gotowe elementy', () => {
     expect(naWysepce(w, s)).toBe(true)
     m.street({x: 2, y: 25}, {x: 30, y: 25})
     expect(naWysepce(w, stop(m, 12, 25))).toBe(false)
+  })
+})
+
+describe('aleja z torowiskiem', () => {
+  const aleja = PRZEKROJE.find(p => p.key === '2+t+2')!
+
+  /** Aleja w prawo i za łukiem w dół; pola leżą tak, jak układa je narzędzie drogowe */
+  function zakret(): Miasto {
+    const m = miasto()
+    const w = m.g.world
+    const n = aleja.wide + aleja.luk
+    const [x, y] = [18, 10]
+    const pole = (px: number, py: number, d: Dir, zapis: Zapis): void => {
+      w.setTile('surface', m.x + px, m.y + py, 4)
+      w.link('road', m.x + px, m.y + py, d)
+      w.setPasy(m.x + px, m.y + py, zapisz(zapis))
+    }
+    for (let kol = 0; kol < aleja.wide; kol++) {
+      for (let i = 2; i < x; i++) pole(i, y + kol, 2, {rola: 'prosta', przekroj: aleja, dir: 2, kol})
+      for (let i = y + n; i < 30; i++) pole(x + n - 1 - kol, i, 4, {rola: 'prosta', przekroj: aleja, dir: 4, kol})
+    }
+    for (let dx = 0; dx < n; dx++)
+      for (let dy = 0; dy < n; dy++) pole(x + dx, y + dy, dx < n - 1 ? 2 : 4, {rola: 'luk', przekroj: aleja, dir: 2, prawo: true, dx, dy})
+    return m
+  }
+
+  it('tor idzie środkiem także przez łuk i nigdzie nie wchodzi na pasy', () => {
+    const m = zakret()
+    const w = m.g.world
+    const {tory, ciasno} = planujTramwaj(w, at(m, 3, 11), at(m, 20, 28), trackLimits(20), true)!
+    expect(ciasno).toBe(true)
+    expect(tory).toHaveLength(1)
+    lay(m, tory)
+    expect(tory[0]!.map(p => ukladAt(w, p.x, p.y)).filter(u => u !== 'wydzielone')).toEqual([])
+    expect(tory[0]!.every(p => odOsi(w, p.x, p.y)! < 0.5)).toBe(true)
+  })
+
+  it('wskazany pas alei znaczy jej środek, a zwykła ulica zostaje sobą', () => {
+    const m = zakret()
+    for (const y of [10, 11, 12]) expect(naSrodek(m.g.world, at(m, 8, y))).toEqual(at(m, 8, 11))
+    m.street({x: 2, y: 25}, {x: 12, y: 25})
+    expect(naSrodek(m.g.world, at(m, 8, 25))).toEqual(at(m, 8, 25))
   })
 })
 

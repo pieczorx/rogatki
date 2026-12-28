@@ -4,7 +4,8 @@ import {carAt, carMask, footAt} from './drogi.ts'
 import {type Msg} from './i18n/tlumacz.ts'
 import {platformSide, stubFor} from './miasta.ts'
 import {cellsOf, type Turn} from './obrys.ts'
-import {drugiTor, slepyKoniec} from './pierwszenstwo.ts'
+import {czytaj} from './pasy.ts'
+import {drugiTor, odOsi, slepyKoniec} from './pierwszenstwo.ts'
 import {
   checkTrack,
   crossesCleanly,
@@ -28,11 +29,24 @@ export const PODKLADY = [
 ] as const
 
 /** Jezdnia to nie to samo co chodnik, dlatego tramwaj pyta też o nawierzchnię */
-type TileView = Pola & {surface(x: number, y: number): number}
+type TileView = Pola & {surface(x: number, y: number): number; pasy?(x: number, y: number): number}
 
 /** Pole obok w kierunku `d`, `n` pól dalej */
 const krok = (p: Point, d: Dir, n = 1): Point => ({x: p.x + DX[d] * n, y: p.y + DY[d] * n})
 const same = (a: Point, b: Point): boolean => a.x === b.x && a.y === b.y
+
+/** Wskazany pas alei z torowiskiem znaczy jej środek: tam czeka miejsce na szyny */
+export function naSrodek(view: Pick<TileView, 'pasy'>, p: Point): Point {
+  const z = czytaj(view.pasy?.(p.x, p.y) ?? 0)
+  if (z?.rola !== 'prosta' || z.przekroj.srodek !== 'torowisko') return p
+  return krok(p, turn(z.dir, 2), (z.przekroj.wide - 1) / 2 - z.kol)
+}
+
+/** Jazda pasem dla aut, chociaż obok jest gotowe torowisko */
+const pasAlei = (view: TileView, x: number, y: number, d: Dir): boolean => {
+  const far = odOsi(view, x, y)
+  return far !== null && far >= 0.5 && (isDiagonal(d) || hasDir(carMask(view, x, y), opposite(d)))
+}
 
 /** Osobne torowisko wzdłuż ulicy: tuż obok jezdni, a przez boczne ulice na wprost */
 function obokUlicy(view: TileView): TrackTaste {
@@ -56,7 +70,8 @@ function trzymajUlicy(view: TileView, from: Point, to: Point): TrackTaste {
     cost: (x, y, d) => {
       if (!street) return 0
       if (!carAt(view, x, y)) return 16
-      return hasDir(carMask(view, x, y), opposite(d)) ? 0 : 9
+      if (pasAlei(view, x, y, d)) return 16
+      return hasDir(carMask(view, x, y), opposite(d)) || odOsi(view, x, y) !== null ? 0 : 9
     },
     // Między domami łagodny łuk ściąłby narożnik kamienicy, więc tor skręca na samym skrzyżowaniu
     sharp: (x, y) => view.road(x, y) !== 0
@@ -91,7 +106,7 @@ function drugi(view: TileView, path: readonly Point[], side: 1 | -1, limits: Tra
   if (!free.has(tileKey(from.x, from.y)) || !free.has(tileKey(to.x, to.y)) || same(from, to)) return null
   const street = gust(view, from, to, obok)
   const out = planTrack(view, 'tram', from, to, limits, {
-    cost: (x, y, d) => (free.has(tileKey(x, y)) ? street.cost(x, y, d) : Infinity),
+    cost: (x, y, d) => (free.has(tileKey(x, y)) && !pasAlei(view, x, y, d) ? street.cost(x, y, d) : Infinity),
     sharp: () => true
   })
   return out && !checkTrack(view, 'tram', out, limits).error ? out : null

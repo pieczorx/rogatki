@@ -24,7 +24,8 @@ function wybierz(what: Rzecz): void {
 
 <template>
   <div class="opcje">
-    <div role="group" :aria-label="tr('Co stawiasz')">
+    <!-- Pad i strzałki zaczynają chodzenie po interfejsie właśnie tutaj -->
+    <div role="group" :aria-label="tr('Co stawiasz')" data-start>
       <button v-for="[id, nazwa] in RZECZY" :key="id" type="button" :aria-pressed="co === id" @click="wybierz(id)">{{ nazwa }}</button>
     </div>
     <div v-if="co === 'tor' || co === 'petla'" role="group" :aria-label="tr('Jak kłaść tory')">

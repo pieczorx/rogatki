@@ -37,6 +37,7 @@ export default {
   'Obok ulicy': 'Beside the street',
   Zajezdnia: 'Depot',
   'Zajezdnia tramwajowa': 'Tram depot',
+  'Zajezdnia Chocianowice, Łódź': 'Chocianowice depot, Łódź',
   'Zajezdnia od poziomu {n}': 'The depot opens at level {n}',
   'Pierwszy tramwaj wyjeżdża o czwartej. Kawa o trzeciej.': 'The first tram leaves at four. The tea goes on at three.',
   'Wskaż ślepy koniec toru. Trzy tory pod dachem i tańsi motorniczowie w okolicy.':
