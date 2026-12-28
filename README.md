@@ -1,8 +1,10 @@
 # Rogatki
 
+**Zagraj: https://rogatki.apkeo.pl** (za darmo, bez pobierania i bez konta, po polsku i angielsku)
+
 Wspólny sandbox w przeglądarce: jeden świat dla wszystkich, tory, pociągi, auta, własna ziemia i kierowcy, którzy utknęli między rogatkami i nie wiedzą, że szlaban wolno wyłamać. Zaczyna się od chaty z papy, a kończy na przystanku pod Wieżą Ajfla.
 
-![Przystanek pod Wieżą Ajfla](docs/zrzuty/ajfel.jpg)
+![Miasto w grze](docs/zrzuty/gra-pl.jpg)
 
 | | |
 |---|---|
@@ -48,7 +50,7 @@ W konsoli pojawi się adres, zwykle http://localhost:4700. Druga osoba to drugie
 
 - **Świat**: z ziarna, 8 tysięcy pól w każdą stronę i 20 krain, każda z własnymi roślinami, zwierzętami i towarem. Rzeki od 1 do 9 pól, jeziora, morza, 16 cudów natury, cztery pory roku i pogoda.
 - **Ziemia**: cały świat w działkach 4×4, wszystkie na sprzedaż. Cena z ziarna i położenia, akt na 30 dni, wystawianie za własną cenę, tabliczki właścicieli. Tor na cudzej ziemi dolicza jej cenę.
-- **Budynki**: stawia, burzy i przebudowuje je gracz. 81 domów i wieżowców, 82 budowle z całego świata pod śmiesznymi nazwami (pod 25 z nich przejedzie pociąg), 24 sklepy.
+- **Budynki**: stawia, burzy i przebudowuje je gracz. 86 domów i wieżowców, 82 budowle z całego świata pod śmiesznymi nazwami (pod 25 z nich przejedzie pociąg), 24 sklepy.
 - **Tory**: rozjazdy, tunele, trakcja, semafory i mijanka jednym kliknięciem. Dwa pociągi na jednym torze to kraksa, wrak i rachunek dla winnego.
 - **Mosty i drogi**: 29 mostów, od patyków po wielkie wiszące, dobieranych do szerokości rzeki, i 10 nawierzchni, od których zależy prędkość.
 - **Tabor**: 183 pojazdy, w tym 23 z działu POLREGIO i 74 tramwaje. Maszyniści na etacie, warsztat, lakiernia.
@@ -58,8 +60,27 @@ W konsoli pojawi się adres, zwykle http://localhost:4700. Druga osoba to drugie
 - **Potrącenia**: pociąg nie skręca. Krew można wyłączyć w ustawieniach, wtedy leci konfetti. Rachunek i pobudka na własnej działce.
 - **Przejazdy**: kategorie od D do wiaduktu. Kierowca utyka pod szlabanem, a ratuje go trąbienie albo krzyk.
 - **Poza koleją**: zlecenia, wędka, pływanie, aparat z albumem, znaleziska, śnieżki i pomidory, gesty, wyścigi, wydarzenia dla całego świata.
-- **Wszyscy razem**: jeden świat bez pokoi, czat, ranking, jazda cudzym pociągiem, krowa na torach.
+- **Wszyscy razem**: jeden świat bez pokoi, czat, ranking, flaga przy nicku, licznik osób online, jazda cudzym pociągiem, krowa na torach.
+- **Języki**: polski i angielski, razem z nazwami, żartami i komunikatami serwera. Następny język to jeden wpis na liście i słownik ([docs/JEZYKI.md](docs/JEZYKI.md)).
 - **Zapis**: co 2 sekundy. Postać przenosi się na inne urządzenie kodem z ustawień. Świat z pierwszej wersji nie pasuje do nowej mapy: gracze zachowują postać, poziom, album i część pieniędzy.
+
+## Strona
+
+| | |
+|---|---|
+| ![Strona główna](docs/zrzuty/strona-glowna.jpg) | ![Kraksa sterowana przewijaniem](docs/zrzuty/strona-kraksa.jpg) |
+| ![Baza przedmiotów](docs/zrzuty/strona-baza.jpg) | ![Wiki](docs/zrzuty/strona-wiki.jpg) |
+
+| Adres | Co tam jest |
+|---|---|
+| `/` i `/pl` | strona główna: siedem scen 3D z modeli gry, sterowanych przewijaniem |
+| `/play` i `/pl/graj` | gra |
+| `/wiki` | 39 poradników z wyszukiwarką |
+| `/items` i `/pl/przedmioty` | 872 rzeczy z gry, każda z obrazkiem i liczbami prosto z katalogów |
+| `/ranking` | najlepsi gracze, na żywo z serwera |
+| `/privacy`, `/terms`, `/cookies` i inne | polityki, regulamin, kontakt |
+
+Strony powstają przy budowaniu jako zwykły HTML, po jednym dokumencie na język, z mapą strony, `hreflang` i danymi schema.org. Pasek na górze proponuje język z nagłówka przeglądarki. Lighthouse na telefonie, na tym komputerze: dostępność, dobre praktyki i SEO po 100, wydajność 99–100. Jak dodać stronę, poradnik albo rzecz do bazy: [docs/STRONA.md](docs/STRONA.md).
 
 ## Zmierzone obciążenie
 
@@ -77,7 +98,7 @@ Limit taktu to 100 ms. Przy tysiącu osób w jednym miejscu serwer dochodzi do g
 - Kont i haseł: postacią jest kod w przeglądarce. Kto go zgubi, traci postać.
 - Rozkładów jazdy.
 - Statków i samolotów.
-- Moderacji czatu i narzędzi administratora. Są potrzebne, zanim gra trafi do obcych ludzi.
+- Moderacji czatu i narzędzi administratora. Zgłoszenia i usuwanie postaci załatwia się ręcznie.
 - Wielu procesów serwera. Świat mieści się w jednym, a powyżej tysiąca osób trzeba by go podzielić.
 
 ## Czego nie sprawdzono
@@ -85,7 +106,8 @@ Limit taktu to 100 ms. Przy tysiącu osób w jednym miejscu serwer dochodzi do g
 - **Prawdziwego DualSense**: przyciski, gałki i menu przeszły test na udawanym padzie. Wibracji, adaptacyjnych spustów, głośnika i światła nikt nie czuł.
 - **Dźwięku uchem**: nagrania ocenił program, a muzyka gra na żywo w przeglądarce. Człowiek jeszcze tego nie słyszał.
 - **Prawdziwego telefonu**: dotyk i układ sprawdzono w Chrome udającym telefon, bez płynności i zużycia baterii.
-- Safari i Firefoksa oraz trybu `--lan`.
+- Safari i Firefoksa oraz trybu `--lan`. To samo dotyczy strony głównej.
+- Polityk i regulaminu przez prawnika.
 - Ekonomii w długiej grze: pierwsze pół godziny jest przegrane, a ceny na wyższych poziomach są policzone na sucho.
 
 Projekt gry: [docs/PROJEKT.md](docs/PROJEKT.md). Dźwięki i ich źródła: [docs/DZWIEKI.md](docs/DZWIEKI.md), [scripts/dzwieki/ZRODLA.md](scripts/dzwieki/ZRODLA.md).
