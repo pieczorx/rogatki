@@ -260,6 +260,70 @@ describe('dokąd dojedzie pociąg', () => {
     expect(t.stops).toHaveLength(4)
   })
 
+  it('długi skład staje na peronie z ogonem za zwrotnicą i już z niej nie skorzysta, a krótki tak', () => {
+    const lay = (): {g: Yard; west: Station; middle: Station; east: Station; branch: Station} => {
+      const g = new Yard()
+      g.line(0, 60)
+      // Odnoga na ukos z pola 24, dwa pola za peronem, tylko dla jadących na wschód
+      for (let i = 0; i < 12; i++) g.world.link('rail', X + 24 + i, Y + i, 3)
+      for (let i = 0; i < 12; i++) g.world.link('rail', X + 36 + i, Y + 12, 2)
+      g.game.network.joined('rail', [
+        {x: X + 24, y: Y},
+        ...Array.from({length: 24}, (_, i) => ({x: X + 25 + i, y: Y + Math.min(12, i + 1)}))
+      ])
+      for (let i = 0; i < 24; i++) g.world.setTrackOwner(X + 25 + i, Y + Math.min(12, i + 1), g.p.id)
+      return {g, west: g.stop('Zachód', 8), middle: g.stop('Środek', 22), east: g.stop('Wschód', 50), branch: g.stop('Bok', 44, 'rail', 12)}
+    }
+    const long = lay()
+    const t = long.g.train('sa136', 40)
+    const bad = [long.east, long.middle, long.branch, long.west]
+    expect(long.g.names(t, [long.east, long.middle])).not.toContain('Bok')
+    const {stops, why} = long.g.reach(t, bad)
+    expect(stops).toEqual([])
+    expect(say(why!.text)).toContain('Ze stacji Środek nie wjedzie się prosto na stację Bok')
+    // Przeglądarka dostaje samo miejsce, a nie całą stację z cudzą kasą i poczekalnią
+    expect(Object.keys(why!).toSorted()).toEqual(['text', 'x', 'y'])
+    expect(long.g.refusal(long.g.p, {t: 'zatrudnij', train: t.id, stops: bad.map(s => s.id)})).toContain('na stację Bok')
+
+    // Odmowa nie jest na wyrost: puszczony tam na siłę naprawdę utknie
+    Object.assign(t, {driver: {kind: 'maszynista', name: 'Zdzisław'}, stops: bad.map(s => s.id), next: 0, throttle: 1})
+    expect(long.g.run(120, () => t.status === 'brak-trasy')).toBe(true)
+    expect(t.next).toBe(2)
+
+    // To, na co panel się zgadza, maszynista naprawdę objeżdża w kółko
+    const drives = (y: ReturnType<typeof lay>, type: string, course: Station[]): void => {
+      const one = y.g.train(type, 12)
+      y.g.do(y.g.p, {t: 'zatrudnij', train: one.id, stops: course.map(s => s.id)})
+      const seen = new Set<number>()
+      let laps = 0
+      const stuck = y.g.run(400, () => {
+        if (seen.size === course.length && one.next === 0) {
+          laps++
+          seen.clear()
+        }
+        seen.add(one.next)
+        return one.status === 'brak-trasy' || laps > 1
+      })
+      expect([stuck, one.status === 'brak-trasy', laps]).toEqual([true, false, 2])
+    }
+    const short = lay()
+    drives(short, 'drezyna', [short.east, short.middle, short.branch, short.west])
+    const other = lay()
+    drives(other, 'sa136', [other.west, other.middle, other.branch])
+  })
+
+  it('kurs, który już jeździ, nie dostaje fałszywego alarmu w połowie drogi', () => {
+    const g = new Yard()
+    g.line(0, 80)
+    const course = [g.stop('Bliska', 10), g.stop('Średnia', 40), g.stop('Daleka', 75)]
+    const t = g.train(DIESEL, 12)
+    g.do(g.p, {t: 'zatrudnij', train: t.id, stops: course.map(s => s.id)})
+    for (let i = 0; i < 40; i++) {
+      g.run(2)
+      expect(g.reach(t, course).why).toBeNull()
+    }
+  })
+
   it('cudzego pociągu nie da się podejrzeć ani wysłać', () => {
     const g = new Yard()
     g.line(0, 60)

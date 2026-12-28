@@ -4,7 +4,7 @@ import {type Vehicle, vehicleLength} from '../../shared/catalog/types.ts'
 import {VEHICLES, vehicle} from '../../shared/catalog/vehicles.ts'
 import {cleanName} from '../../shared/characters.ts'
 import {consistOf} from '../../shared/consist.ts'
-import {chunkAt, distance, tileKey} from '../../shared/geo.ts'
+import {chunkAt, distance} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {headTile, type Motion, segmentLength} from '../../shared/motion.ts'
 import type {CarInfo, Reach, TrainSummary, Upgrade} from '../../shared/protocol.ts'
@@ -15,7 +15,7 @@ import {needLevel, needTool} from './wejscie.ts'
 import {type Game, refuse} from '../game.ts'
 import {keysUnder, placeAt, refit, relocate, specOf, tilesUnder, turnAround} from '../sim/trains.ts'
 import {stationOf} from '../sim/passengers.ts'
-import {brokenLeg, reachOf} from '../sim/zasieg.ts'
+import {firstStop, reachOf, rehearse} from '../sim/zasieg.ts'
 import {releaseTrack} from '../sim/semafory.ts'
 import type {Player, Station, Train} from '../types.ts'
 
@@ -287,8 +287,9 @@ export function hire(g: Game, p: Player, id: number, stops: number[]): undefined
   if (unique.length < 2 || unique.length > 12) refuse('Kurs potrzebuje od 2 do 12 stacji')
   const stations = unique.map(s => g.world.stations.get(s) ?? refuse('Nie ma takiej stacji'))
   if (stations.some(s => s.layer !== t.layer)) refuse('Ten pociąg tam nie dojedzie')
-  const broken = brokenLeg(g, t, stations)
-  if (broken) refuse(broken)
+  const next = firstStop(t, stations)
+  const {fault} = rehearse(g, t, stations, next)
+  if (fault) refuse(fault.text)
   const fresh = t.driver === null
   if (fresh) {
     g.charge(p, HIRE_COST)
@@ -296,12 +297,7 @@ export function hire(g: Game, p: Player, id: number, stops: number[]): undefined
     g.bump(p, 'maszynisci')
   }
   t.stops = unique
-  // Kto stoi przy peronie, zaczyna od następnego: do stacji pod własnymi kołami nie da się dojechać
-  const under = new Set(keysUnder(t))
-  t.next = Math.max(
-    0,
-    stations.findIndex(s => !under.has(tileKey(s.x, s.y)))
-  )
+  t.next = next
   t.throttle = 1
   t.waitUntil = 0
   // Zapomina plan poprzedniego maszynisty; nową trasę wybierze przy odjeździe

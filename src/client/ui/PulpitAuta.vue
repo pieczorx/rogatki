@@ -104,6 +104,7 @@ function pusc(co: 'brake' | 'hand'): void {
         </button>
         <button
           type="button"
+          class="wysiadka"
           :title="tr('Wysiądź', undefined, 'z auta')"
           :aria-label="tr('Wysiądź', undefined, 'z auta')"
           @click="getOff()"
@@ -345,6 +346,17 @@ function pusc(co: 'brake' | 'hand'): void {
   height: 48px;
   background: rgb(255 255 255 / 0.13);
   box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.22);
+}
+
+.wysiadka {
+  grid-auto-flow: column;
+  gap: 5px;
+}
+
+.reszta .wysiadka {
+  width: auto;
+  min-width: 48px;
+  padding: 0 9px;
 }
 
 .reszta button:hover {
