@@ -4,9 +4,11 @@ import {autoType} from '../../shared/catalog/auta.ts'
 import {locale, tr} from '../../shared/i18n/tlumacz.ts'
 import {FUELS, overLimit, paceAt} from '../../shared/jazda.ts'
 import {maPlug, powody, ZA_POLE, zasypane, zjawisko} from '../../shared/skutki.ts'
-import {act, actions, serverNow, ui, wheel} from '../state.ts'
+import {actions, serverNow, ui, wheel} from '../state.ts'
 import {world} from '../world.ts'
+import {getOff} from '../wysiadka.ts'
 import Ikona from './Ikona.vue'
+import Klawisz from './Klawisz.vue'
 import Podpowiedzi from './Podpowiedzi.vue'
 import {liczba, zl} from './slowa.ts'
 import {uklad} from './uklad.ts'
@@ -138,11 +140,12 @@ function pusc(co: 'brake' | 'hand'): void {
         </button>
         <button
           type="button"
+          class="wysiadka"
           :title="tr('Wysiądź', undefined, 'z auta')"
           :aria-label="tr('Wysiądź', undefined, 'z auta')"
-          @click="act({t: 'wysiadz-auto'})"
+          @click="getOff()"
         >
-          <Ikona znak="wysiadz" />
+          <Ikona znak="wysiadz" /> <Klawisz k="X" pad="△" />
         </button>
       </div>
 
@@ -407,6 +410,17 @@ function pusc(co: 'brake' | 'hand'): void {
   height: 48px;
   background: rgb(255 255 255 / 0.13);
   box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.22);
+}
+
+.wysiadka {
+  grid-auto-flow: column;
+  gap: 5px;
+}
+
+.reszta .wysiadka {
+  width: auto;
+  min-width: 48px;
+  padding: 0 9px;
 }
 
 .reszta button:hover {

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import {type Component, computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import {act, openPanel, type Panel, ui, wheel} from '../state.ts'
+import {openPanel, type Panel, ui, wheel} from '../state.ts'
+import {getOff} from '../wysiadka.ts'
 import Bryla from './Bryla.vue'
 import Cel from './Cel.vue'
 import Celownik from './Celownik.vue'
@@ -11,6 +12,7 @@ import Dymki from './Dymki.vue'
 import Gdzie from './Gdzie.vue'
 import Ikona from './Ikona.vue'
 import Kompas from './Kompas.vue'
+import Klawisz from './Klawisz.vue'
 import Mapka from './Mapka.vue'
 import Nagrody from './Nagrody.vue'
 import Narzedzia from './Narzedzia.vue'
@@ -81,7 +83,13 @@ watch([() => ui.tool, () => ui.panel, () => ui.drive], () => (siatka.value = fal
 /** Obok panelu i na wąskim telefonie nie ma środka: komunikaty idą pod kartę celu, bo ona ma różną wysokość */
 const wKolumnie = computed(() => !!ui.panel || (uklad.ciasno && !uklad.lezy))
 
-const pasazer = computed(() => ui.me?.riding != null && !ui.drive && !ui.prompts.some(p => p.icon === 'wysiadz'))
+/** Wysiąść da się zawsze, więc gdy podpowiedź mówi akurat o czym innym, przycisk stoi obok niej */
+const pasazer = computed(() => {
+  const me = ui.me
+  if (!me || ((me.riding === null || ui.drive) && me.statek === null)) return false
+  const widoczne = ui.eyes ? ui.prompts.slice(ui.pick, ui.pick + 1) : ui.prompts.slice(0, 4)
+  return !widoczne.some(p => p.icon === 'wysiadz')
+})
 
 /** Panele, czat i narzędzie zamyka input/controls.ts. Tu zostaje tylko to, o czym ono nie wie. */
 function klawisz(e: KeyboardEvent): void {
@@ -149,8 +157,9 @@ const odswiez = (): void => location.reload()
     <PulpitAuta v-else-if="wheel.auto" />
     <div v-else class="rece">
       <Podpowiedzi v-if="!siatka" />
-      <button v-if="pasazer" type="button" class="guzik" @click="act({t: 'wysiadz'})">
-        <Ikona znak="wysiadz" /> {{ tr('Jedziesz jako pasażer. Wysiądź') }}
+      <button v-if="pasazer" type="button" class="guzik" @click="getOff()">
+        <Ikona znak="wysiadz" /> {{ ui.me?.statek === null ? tr('Jedziesz jako pasażer. Wysiądź') : tr('Wysiądź') }}
+        <Klawisz k="X" pad="△" />
       </button>
       <Plan v-if="ui.tool" />
       <template v-if="uklad.ciasno">

@@ -3,7 +3,7 @@ import {hash} from '../../../shared/random.ts'
 import {shade} from '../kit.ts'
 import type {Bryla} from './bryla.ts'
 import type {End, Hull, Skin} from './hull.ts'
-import {against, both, GLASS, GLASS_LIGHT, grab, luminance, pane, passenger, rim, RUBBER, slat, step} from './parts.ts'
+import {against, both, GLASS, GLASS_LIGHT, grab, luminance, pane, rim, RUBBER, slat, step} from './parts.ts'
 
 export type Colors = VehicleLook['colors']
 export interface Paint {
@@ -191,7 +191,23 @@ export interface WindowStyle {
   empty?: boolean
 }
 
-/** Jedno okno na obu burtach: szyba, błysk, ramka i ktoś w środku */
+/** Zapamiętuje, że w tym miejscu burty widać ludzi */
+function opening(hull: Hull, x: number, w: number, s0: number, s1: number, door: boolean): void {
+  const low = hull.sideAt(x, s0, 1)
+  const high = hull.sideAt(x, s1, 1)
+  hull.shape.openings.push({
+    x,
+    y: (low[1] + high[1]) / 2,
+    // Głowa jest w górnej połowie okna, a burta nad pasem bywa pochylona
+    z: hull.sideAt(x, s0 + (s1 - s0) * 0.62, 1)[2],
+    w,
+    h: high[1] - low[1],
+    door,
+    key: Math.round(x * 200) + Math.round(low[1] * 90) * 7
+  })
+}
+
+/** Jedno okno na obu burtach: szyba, błysk i ramka. Kto w nim siedzi, zależy od pociągu, patrz podrozni.ts. */
 export function sideWindow(hull: Hull, x0: number, x1: number, o: WindowStyle, seat = 0): void {
   const s = hull.shape
   const {belt, top} = hull.lv
@@ -199,6 +215,7 @@ export function sideWindow(hull: Hull, x0: number, x1: number, o: WindowStyle, s
   const s1 = o.s1 ?? top - 0.1
   const mid = (x0 + x1) / 2
   const w = x1 - x0
+  if (!o.empty) opening(hull, mid, w, s0, s1, false)
   both(side => {
     const f = hull.onSide(mid, (s0 + s1) / 2, side)
     const low = hull.sideAt(mid, s0, 1)
@@ -210,14 +227,6 @@ export function sideWindow(hull: Hull, x0: number, x1: number, o: WindowStyle, s
       const inner = {...f, o: [f.o[0] + f.n[0] * lift, f.o[1] + f.n[1] * lift, f.o[2] + f.n[2] * lift] as const}
       const key = hash(Math.round(mid * 50) + (o.seed ?? 0) * 13, side, seat)
       if (o.blind && key % 3 === 0) pane(s, inner, 0, h * 0.32, w, h * 0.36, o.blind, 0.001, 0.25)
-      if (!o.empty) {
-        const many = w > 0.17 ? 2 : 1
-        for (let i = 0; i < many; i++) {
-          const a = many > 1 ? (i - 0.5) * w * 0.5 : ((key % 5) - 2) * w * 0.05
-          const k = Math.min(1.35, h / 0.085, (w / many) * 13)
-          passenger(s, inner, a, -h / 2, k, key + i * 7, ((key >>> 3) % 100) / 104)
-        }
-      }
       if (o.frame) {
         rim(s, f, 0, 0, w, h, 0.011, 0.0085, o.frame)
         if (h > 0.1 && w > 0.09) pane(s, f, 0, h * 0.2, w, 0.006, o.frame, 0.003)
@@ -263,6 +272,7 @@ export function door(
   hull.rect(x - wide / 2, x + wide / 2, s0 + 0.1, s1, '#6b5238', {lift: 0.004, glow: 0.55})
   const leaves = o.leaves === 1 ? [0] : [-1, 1]
   const w = wide / leaves.length
+  opening(hull, x, wide * 0.8, low + 0.1, high, true)
   for (const e of leaves) {
     const cx = x + (e * w) / 2
     s.ruch('drzwi', e === 0 ? w * 0.95 : e * w * 0.92, 0, 0, () => {
