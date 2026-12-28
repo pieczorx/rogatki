@@ -217,7 +217,7 @@ export const ZWYKLY: Stan = {
   odlamki: [-0.4, 1]
 }
 
-/** Dymek w stylu gry: kremowa płytka z ogonkiem */
+/** Dymek w stylu gry: kremowa płytka z ogonkiem. Pisze głębię, bo inaczej głębia ostrości rozmywa go razem z tłem. */
 function dymek(tekst: string): Sprite {
   const S = 6
   const c = document.createElement('canvas')
@@ -248,7 +248,7 @@ function dymek(tekst: string): Sprite {
   map.colorSpace = SRGBColorSpace
   map.minFilter = LinearFilter
   map.generateMipmaps = false
-  const s = new Sprite(new SpriteMaterial({map, transparent: true, depthTest: false, depthWrite: false, fog: false}))
+  const s = new Sprite(new SpriteMaterial({map, transparent: true, alphaTest: 0.5, fog: false}))
   s.center.set(0.5, 0)
   s.renderOrder = 100
   s.userData.ratio = c.width / c.height
@@ -300,6 +300,9 @@ export class Plac {
     this.#fleet = new Fleet(scene)
     this.puffs = new Puffs(scene)
     this.#cast = new Cast(scene)
+    // Źrenice błyszczą jak szkło, więc z bliska słońce wybiela całe oko
+    const fx = this.#zenek.figure.model.geometry.getAttribute('fx').array
+    for (let i = 1; i < fx.length; i += 4) if (fx[i]! > 220) fx[i] = 60
 
     scene.add(
       bryla(
@@ -713,7 +716,7 @@ export class Plac {
 
 const puffs2 = (puffs: Puffs, x: number, z: number): void => {
   if (Math.random() < 0.55)
-    puffs.add(x + (Math.random() - 0.5) * 0.24, 0.07, z - 0.24, {color: '#d9d0c2', size: 0.07, grow: 3, life: 0.7, vy: 0.3, vz: -0.4})
+    puffs.add(x + (Math.random() - 0.5) * 0.24, 0.07, z - 0.24, {color: '#d9d0c2', size: 0.04, grow: 2.2, life: 0.5, vy: 0.22, vz: -0.4})
 }
 
 const DACHY = new Map<string, number>()

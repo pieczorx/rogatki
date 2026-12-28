@@ -31,34 +31,30 @@
       ]
     },
     {
-      "tekst": "[whispers] Kierowca nizinny wjechał na przejazd. Szlaban z przodu. Szlaban z tyłu.",
+      "tekst": "[whispers] Oto kierowca nizinny.",
+      "po": 0.75,
+      "napisy": false,
+      "plansze": [
+        {
+          "typ": "gatunek",
+          "tekst": "Kierowca nizinny",
+          "opis": "auriga stoicus",
+          "y": 500
+        }
+      ]
+    },
+    {
+      "tekst": "[whispers] Wjechał na przejazd. Szlaban z przodu. Szlaban z tyłu.",
       "po": 0.15,
       "ujecia": [
         {
-          "u": "mina",
-          "od": 2.2,
-          "opcje": {
-            "gra": "udaje",
-            "z": 1.25
-          }
-        },
-        {
           "u": "wjazd",
-          "na": "wjechał",
           "zgraj": ["przod", "przodu", 0.1]
         },
         {
           "u": "opada",
           "na": "Szlaban#2",
           "zgraj": ["trzask", "tyłu", 0.1]
-        }
-      ],
-      "plansze": [
-        {
-          "typ": "gatunek",
-          "do": ["wjechał", -0.07],
-          "tekst": "Kierowca nizinny",
-          "opis": "auriga stoicus"
         }
       ]
     },

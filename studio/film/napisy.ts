@@ -62,7 +62,7 @@ export class Napisy {
     this.#p = p
     this.plotno.width = p.szer
     this.plotno.height = p.wys
-    this.#c = this.plotno.getContext('2d', {willReadFrequently: true})!
+    this.#c = this.plotno.getContext('2d')!
   }
 
   klatka(t: number): Uint8Array<ArrayBuffer> {
@@ -203,11 +203,17 @@ export class Napisy {
     }
   }
 
-  #napis(s: string, x: number, y: number, font: string, kolor: string, gdzie: CanvasTextAlign = 'center'): void {
+  #napis(s: string, x: number, y: number, font: string, kolor: string, gdzie: CanvasTextAlign = 'center', obrys = 0): void {
     const c = this.#c
     c.font = font
     c.textAlign = gdzie
     c.textBaseline = 'middle'
+    if (obrys) {
+      c.strokeStyle = GRANAT_C
+      c.lineWidth = obrys
+      c.lineJoin = 'round'
+      c.strokeText(s, x, y)
+    }
     c.fillStyle = kolor
     c.fillText(s, x, y)
   }
@@ -299,8 +305,7 @@ export class Napisy {
       }
       case 'telefon': {
         const y = p.y ?? 330
-        const drzy = sin(t * 60) * 5 * max(0, sin(t * 6))
-        c.translate(540 + drzy, y - (1 - wchodzi) * 260)
+        c.translate(540, y - (1 - wchodzi) * 260)
         this.#plytka(-400, -95, 800, 190, {kolor: GRANAT, bok: GRANAT_C, faza: 34})
         c.fillStyle = ZOLTY
         c.beginPath()
@@ -309,22 +314,19 @@ export class Napisy {
         this.#napis(p.kto[0]!, -300, 6, `800 92px ${NAPIS}`, DRUK)
         this.#napis(p.kto, -205, -28, `800 88px ${NAPIS}`, '#ffffff', 'left')
         this.#napis(p.opis + '.'.repeat(1 + (floor(t * 2.5) % 3)), -205, 42, `560 42px ${TEKST}`, '#a9bbe0', 'left')
-        for (const [i, kolor] of ['#45a772', CZERWIEN].entries()) {
-          c.fillStyle = kolor
-          c.beginPath()
-          c.arc(230 + i * 112, 0, 46, 0, PI * 2)
-          c.fill()
-          c.save()
-          c.translate(230 + i * 112, 0)
-          c.rotate(i ? 2.36 : 0)
-          c.strokeStyle = '#fff'
-          c.lineWidth = 12
-          c.lineCap = 'round'
-          c.beginPath()
-          c.arc(12, -12, 26, 1.7, 3.05)
-          c.stroke()
-          c.restore()
-        }
+        // To pan Zenek dzwoni, więc może się tylko rozłączyć
+        c.fillStyle = CZERWIEN
+        c.beginPath()
+        c.arc(322, 0, 54, 0, PI * 2)
+        c.fill()
+        c.translate(322, 0)
+        c.rotate(2.36)
+        c.strokeStyle = '#fff'
+        c.lineWidth = 14
+        c.lineCap = 'round'
+        c.beginPath()
+        c.arc(14, -14, 30, 1.7, 3.05)
+        c.stroke()
         break
       }
       case 'prompt': {
@@ -384,11 +386,11 @@ export class Napisy {
         const k = gladko(0, 0.35, wiek)
         c.translate(-(1 - k) * 700, 0)
         c.fillStyle = ZOLTY
-        c.fillRect(70, y - 78, 12, 156)
-        c.shadowColor = 'rgba(9, 18, 38, 0.8)'
-        c.shadowBlur = 24
-        this.#napis(p.tekst, 112, y - 32, `800 100px ${NAPIS}`, '#ffffff', 'left')
-        this.#napis(p.opis, 112, y + 46, `italic 560 46px ${TEKST}`, '#ffe6a8', 'left')
+        c.fillRect(70, y - 96, 14, 200)
+        c.shadowColor = 'rgba(9, 18, 38, 0.95)'
+        c.shadowBlur = 30
+        this.#napis(p.tekst, 112, y - 32, `800 132px ${NAPIS}`, '#ffffff', 'left', 22)
+        this.#napis(p.opis, 112, y + 62, `italic 640 62px ${TEKST}`, '#ffe6a8', 'left', 16)
         break
       }
       case 'cofanie': {
