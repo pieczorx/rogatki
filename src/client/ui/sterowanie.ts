@@ -12,7 +12,8 @@ export const STEROWANIE: Record<'klawiatura' | 'dotyk' | 'pad', readonly (readon
     [['E'], 'To, co podpowiada żółty przycisk'],
     [['Tab'], 'Następna podpowiedź'],
     [['Spacja'], 'Trąbienie albo krzyk'],
-    [['T'], 'Zawracanie'],
+    [['T'], 'Zawracanie, a w aucie klakson'],
+    [['Spacja', 'Shift'], 'W aucie: hamulec ręczny'],
     [['1', '…', '9'], 'Narzędzia z paska'],
     [['G'], 'Gesty'],
     [['F'], 'Rzut śnieżką albo pomidorem'],
@@ -23,7 +24,7 @@ export const STEROWANIE: Record<'klawiatura' | 'dotyk' | 'pad', readonly (readon
     [['Esc'], 'Cofnij, odłóż, zamknij']
   ],
   dotyk: [
-    [['lewy dół ekranu'], 'Gałka do chodzenia'],
+    [['lewy dół ekranu'], 'Gałka do chodzenia; w aucie pokazuje, dokąd jechać'],
     [['stuknięcie'], 'Wybór i budowa'],
     [['jeden palec'], 'Obrót widoku'],
     [['dwa palce'], 'Zbliżenie, a na końcu widok zza pleców i z oczu']
@@ -33,6 +34,7 @@ export const STEROWANIE: Record<'klawiatura' | 'dotyk' | 'pad', readonly (readon
     [['prawa gałka'], 'Widok'],
     [['Create'], 'Widok zza pleców, z oczu i z góry'],
     [['L2', 'R2'], 'Hamulec i gaz'],
+    [['L1', 'R1'], 'W aucie: hamulec ręczny'],
     [['←', '→'], 'Kierunek na rozjeździe'],
     [['×'], 'To, co podpowiada żółty przycisk'],
     [['↓'], 'Następna podpowiedź'],

@@ -231,6 +231,12 @@ export interface Auto {
   fuel: number
   driver: AutoDriver
   siren: boolean
+  /** Wyje i miga, bo ktoś grzebie przy zamku */
+  alarm?: boolean
+  /** Kto je ukradł, kiedy i dokąd ma wrócić */
+  stolen?: {by: number; at: number; x: number; y: number; angle: number; fuel: number}
+  /** Kiedy ostatnio je ukradziono */
+  robbed?: number
 }
 
 /** Zamówienie z telefonu */

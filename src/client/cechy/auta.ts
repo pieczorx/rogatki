@@ -1,4 +1,296 @@
-import type {NowaCecha} from './cecha.ts'
+import {autoType} from '../../shared/catalog/auta.ts'
+import {buildingType} from '../../shared/catalog/buildings.ts'
+import {ITEMS} from '../../shared/catalog/rzeczy.ts'
+import {zl} from '../../shared/balance.ts'
+import type {Point} from '../../shared/geo.ts'
+import {CAN_FILLS, carsAt, DOOR, farFrom, fillCost, FUELS, HOSE, marginFor} from '../../shared/jazda.ts'
+import type {Action, BuildingInfo, Effect} from '../../shared/protocol.ts'
+import {audio, type LoopHandle, type SoundName} from '../audio/audio.ts'
+import {pad} from '../input/pad.ts'
+import type {Frame} from '../render/diorama.ts'
+import {act, acted, openPanel, type Prompt, ui, wheel} from '../state.ts'
+import {type ParkedAuto, world} from '../world.ts'
+import {ukradnij} from '../ui/garaz.ts'
+import type {Cecha, Miejsce, NowaCecha} from './cecha.ts'
+import {Kierowca} from './kierowca.ts'
+import {Silniki} from './silniki.ts'
+
+let verdicts = 0
+
+const SOUNDS: Partial<Record<Action['t'], SoundName>> = {
+  'kup-auto': 'zakup',
+  'sprzedaj-auto': 'kasa',
+  laweta: 'drzwi-auta',
+  ukradnij: 'drzwi-auta'
+}
 
 /** Auta na mapie i jazda nimi, tankowanie, policja */
-export const auta: NowaCecha = () => ({})
+class Auta implements Cecha {
+  readonly #place: Miejsce
+  readonly #driver: Kierowca
+  readonly #engines = new Silniki()
+  #squealAt = 0
+  #bangAt = 0
+  /** Kiedy ostatnio ktoś mnie gonił; mandat bez pościgu to fotoradar */
+  #chasedAt = 0
+  /** W czym siedziałem klatkę temu i czy silnik jeszcze pracował */
+  #seat: number | null = null
+  #runs = true
+  #pump: {stand: number; loop: LoopHandle} | null = null
+
+  constructor(place: Miejsce) {
+    this.#place = place
+    this.#driver = new Kierowca(place.view, place.self)
+    acted(a => {
+      const name = SOUNDS[a.t]
+      if (name) audio.play(name, {volume: 0.8})
+    })
+  }
+
+  move = (dt: number, move: Parameters<NonNullable<Cecha['move']>>[1], turned: number): boolean => {
+    const taken = this.#driver.move(dt, move, turned)
+    if (taken) this.#feel()
+    return taken
+  }
+
+  seat = (): ReturnType<Kierowca['seat']> => this.#driver.seat()
+
+  // --- Podpowiedzi ---
+
+  /** Budynki w zasięgu ręki; przegląda się je tylko wtedy, gdy odświeżają się podpowiedzi */
+  #near(reach: number, ok: (b: BuildingInfo) => boolean): BuildingInfo | null {
+    const {x, y} = this.#place.self
+    let best: BuildingInfo | null = null
+    let near = reach
+    for (const b of world.buildings.values()) {
+      if (Math.abs(b.x - x) > 12 || Math.abs(b.y - y) > 12 || !ok(b)) continue
+      const far = farFrom(buildingType(b.type), b, x, y)
+      if (far > near) continue
+      near = far
+      best = b
+    }
+    return best
+  }
+
+  offers = (): Prompt[] => {
+    const {me} = ui
+    if (!me || me.riding !== null || ui.tool) return []
+    return me.auto === null ? this.#onFoot() : this.#inCar()
+  }
+
+  #inCar(): Prompt[] {
+    const out: Prompt[] = []
+    const add = (id: string, icon: string, text: string, run: () => void): void => void out.push({id, icon, text, run})
+    const a = this.#driver.auto
+    if (!a || !wheel.auto) return out
+    const slow = Math.abs(a.v) < 0.4
+    if (this.#driver.drives) {
+      const type = autoType(a.info.type)
+      const {fuel} = wheel.auto
+      const fuels = FUELS[type.fuel]
+      const stand = slow ? this.#near(HOSE, b => buildingType(b.type).fuel === type.fuel) : null
+      if (wheel.pump !== null) add('tankuj', 'gotowe', type.fuel === 'prad' ? 'Odłącz' : 'Wystarczy', () => void this.#fill(wheel.pump!))
+      else if (stand && fuel < 0.98)
+        add(
+          'tankuj',
+          'dystrybutor',
+          `${fuels.verb}: ${zl(Math.ceil(fillCost(type, 1 - fuel, marginFor(stand, ui.me!.id))))}`,
+          () => void this.#fill(stand.id)
+        )
+      else if (slow && fuel <= 1 - CAN_FILLS && fuel < 0.2 && ui.me!.items[fuels.can])
+        add('tankuj', 'plus', `Dolej: ${ITEMS.get(fuels.can)!.name}`, () => void act({t: 'uzyj', item: fuels.can}))
+      if (slow && fuel === 0) add('auto-laweta', 'laweta', 'Wezwij lawetę', () => void act({t: 'laweta', auto: a.info.id}))
+    }
+    if (slow && wheel.pump === null) add('auto-wysiadz', 'wysiadz', 'Wysiądź', () => void act({t: 'wysiadz-auto'}))
+    return out
+  }
+
+  #closest(): ParkedAuto | null {
+    const {x, y} = this.#place.self
+    let best: ParkedAuto | null = null
+    let near = DOOR
+    for (const a of world.autos.values()) {
+      const far = Math.hypot(a.x - x, a.y - y)
+      if (far >= near || a.info.driver?.kind === 'policja' || a.info.driver?.kind === 'kurier') continue
+      near = far
+      best = a
+    }
+    return best
+  }
+
+  #onFoot(): Prompt[] {
+    const out: Prompt[] = []
+    const add = (id: string, icon: string, text: string, run: () => void): void => void out.push({id, icon, text, run})
+    const me = ui.me!
+    const a = this.#closest()
+    if (a) {
+      const {id, owner, ownerName, driver, fuel} = a.info
+      const type = autoType(a.info.type)
+      const get = (): void => void act({t: 'wsiadz-auto', auto: id})
+      if (owner === me.id && !driver) {
+        add(`auto${id}`, 'auto', `Wsiądź: ${type.name}`, get)
+        const {can} = FUELS[type.fuel]
+        if (fuel < 0.2 && me.items[can]) add('tankuj', 'plus', `Dolej: ${ITEMS.get(can)!.name}`, () => void act({t: 'uzyj', item: can}))
+        add('autopanel', 'narzedzia', type.name, () => openPanel({kind: 'auto', id}))
+      } else if (driver?.kind === 'gracz' && Math.abs(a.v) < 1)
+        add(`auto${id}`, 'wsiadz', `Zabierz się: ${world.players.get(driver.id)?.info.name ?? ownerName}`, get)
+      else if (!driver && wheel.pick === null) add(`kradziez${id}`, 'klodka', `Ukradnij auto: ${ownerName}`, () => void ukradnij(id))
+    }
+    const shop = this.#near(2.2, b => carsAt(b.type).length > 0)
+    if (shop) add('kram-auta', 'auto', 'Kup auto', () => openPanel({kind: 'salon', id: shop.id}))
+    return out
+  }
+
+  async #fill(stand: number): Promise<void> {
+    const stop = wheel.pump !== null
+    if (!(await act({t: 'tankuj', stand}))) return
+    wheel.pump = stop ? null : stand
+  }
+
+  select = (at: Point): boolean => {
+    let best: ParkedAuto | null = null
+    let near = 0.5
+    for (const a of world.autos.values()) {
+      const far = Math.hypot(a.x - at.x, a.y - at.y)
+      if (far >= near || !a.info.owner) continue
+      near = far
+      best = a
+    }
+    if (!best || best.info.id === ui.me?.auto) return false
+    openPanel({kind: 'auto', id: best.info.id})
+    return true
+  }
+
+  // --- Klatka ---
+
+  /** To, co kierowca czuje: pisk, dym i uderzenie */
+  #feel(): void {
+    const {hit, skid} = this.#driver.last
+    const a = this.#driver.auto
+    if (!a) return
+    const now = performance.now()
+    const {puffs, stage, flota} = this.#place.view
+    const h = flota.heightOf(a.info.id)
+    if (skid) {
+      for (const m of [-0.1, 0.1])
+        puffs.add(a.x - Math.cos(a.angle) * 0.2 - Math.sin(a.angle) * m, h + 0.04, a.y - Math.sin(a.angle) * 0.2 + Math.cos(a.angle) * m, {
+          color: '#e9e9ee',
+          size: 0.08,
+          grow: 2.2,
+          life: 0.6,
+          vy: 0.25
+        })
+      if (now > this.#squealAt) {
+        this.#squealAt = now + 900
+        audio.at('poslizg', a.x, a.y, {volume: 0.45})
+      }
+    }
+    if (hit < 1 || now < this.#bangAt) return
+    this.#bangAt = now + 350
+    const force = Math.min(1, hit / 7)
+    audio.at('bum', a.x, a.y, {volume: 0.2 + force * 0.5})
+    stage.shake(0.15 + force * 0.7)
+    pad.wibruj(0.3 + force * 0.7, 0.4, 90 + force * 160)
+    puffs.burst(
+      a.x + Math.cos(a.angle) * 0.25,
+      h + 0.15,
+      a.y + Math.sin(a.angle) * 0.25,
+      4 + Math.round(force * 8),
+      1.4,
+      ['#ffe27a', '#d6d9df'],
+      {
+        size: 0.06,
+        grow: 0.6,
+        vy: 1.2,
+        fall: 5,
+        life: 0.5
+      }
+    )
+  }
+
+  update = (f: Frame): void => {
+    const seat = ui.me?.auto ?? null
+    if (seat !== this.#seat) {
+      this.#seat = seat
+      this.#runs = true
+      audio.play('drzwi-auta', {volume: 0.7})
+    }
+    const runs = wheel.auto?.fuel !== 0
+    if (this.#runs && !runs) audio.play('zgasl', {volume: 0.8})
+    this.#runs = runs
+    this.#engines.update(f.x, f.y, seat)
+    this.#pumping()
+    if (wheel.pick !== null && ui.me?.auto != null) wheel.pick = null
+    let near: number | null = null
+    if (ui.me?.wanted) {
+      this.#chasedAt = performance.now()
+      const {x, y} = this.#place.self
+      for (const a of world.autos.values()) if (a.info.siren) near = Math.min(near ?? Infinity, Math.hypot(a.x - x, a.y - y))
+      if (near !== null) near = Math.round(near)
+    }
+    if (wheel.near !== near) wheel.near = near
+  }
+
+  /** Wąż wisi i dystrybutor szumi, dopóki serwer dolewa */
+  #pumping(): void {
+    const a = this.#driver.auto
+    const stand = wheel.pump === null ? undefined : world.buildings.get(wheel.pump)
+    if (wheel.pump !== null && (!a || !stand || a.info.fuel >= 1 || Math.abs(a.v) > 0.3)) wheel.pump = null
+    if (wheel.pump === null) {
+      if (!this.#pump) return
+      this.#pump.loop.stop(250)
+      this.#pump = null
+      this.#place.view.flota.hose(null, undefined)
+      audio.play('ui-zamknij', {volume: 0.5})
+      return
+    }
+    if (this.#pump) return
+    const {size, fuel} = buildingType(stand!.type)
+    const [x, y] = [stand!.x + size / 2, stand!.y + size / 2]
+    this.#pump = {stand: stand!.id, loop: audio.loop(fuel === 'prad' ? 'ladowanie' : 'tankowanie', {volume: 0.6, x, y})}
+    const color = fuel === 'prad' ? '#f08a1c' : fuel === 'wodor' ? '#3f9fc7' : '#23262e'
+    this.#place.view.flota.hose({x, y: world.ground(x, y) + 0.36, z: y}, a, color)
+  }
+
+  effect = (e: Effect): void => {
+    const {puffs, floats, stage, flota} = this.#place.view
+    const me = ui.me?.id
+    if (e.t === 'krzyk') {
+      const w = world.players.get(e.player)
+      if (w?.info.auto != null) audio.at('klakson', w.x, w.y)
+    } else if (e.t === 'chlup') {
+      audio.at('plusk', e.x, e.y)
+      puffs.burst(e.x, 0, e.y, 26, 1.9, ['#ffffff', '#bfe6f5', '#7cc4e0'], {size: 0.13, grow: 0.9, vy: 3.4, fall: 8, life: 1})
+      if (Math.hypot(e.x - this.#place.self.x, e.y - this.#place.self.y) < 3) stage.shake(0.6)
+    } else if (e.t === 'rozjechany') {
+      const a = this.#driver.auto
+      if (a && Math.hypot(a.x - e.x, a.y - e.y) < 1.5) stage.shake(0.8)
+    } else if (e.t === 'mandat') {
+      const h = world.ground(e.x, e.y) + 0.9
+      if (e.escaped) {
+        floats.add(e.x, h, e.y, 'I TYLE GO WIDZIELI', 'krzyk', {life: 3, rise: 0.6})
+        // Radiowozy zostają z tyłu w kłębach pary spod maski
+        for (const a of world.autos.values())
+          if (a.info.driver?.kind === 'policja')
+            puffs.burst(a.x, flota.heightOf(a.info.id) + 0.2, a.y, 14, 0.5, ['#ffffff', '#d9dde4'], {
+              size: 0.14,
+              grow: 1.6,
+              vy: 0.9,
+              life: 1.8
+            })
+      } else if (e.amount) floats.add(e.x, h, e.y, `-${zl(e.amount)}`, 'strata', {life: 2.6, rise: 1.4})
+      if (e.player !== me) return
+      const radar = !e.escaped && performance.now() - this.#chasedAt > 2500
+      wheel.verdict = {id: ++verdicts, amount: e.amount, crime: e.crime, escaped: e.escaped, radar}
+      if (radar) audio.play('aparat')
+      else audio.play(e.escaped ? 'oklaski' : 'mandat', {volume: 0.8})
+      pad.wzor(e.escaped ? 'wygrana' : 'blad')
+      const {id} = wheel.verdict
+      setTimeout(() => {
+        if (wheel.verdict?.id === id) wheel.verdict = null
+      }, 5500)
+    }
+  }
+}
+
+export const auta: NowaCecha = place => new Auta(place)

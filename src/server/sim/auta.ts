@@ -1,31 +1,649 @@
-import {OFF_ROAD, roadType} from '../../shared/drogi.ts'
-import type {Point} from '../../shared/geo.ts'
 import {autoType} from '../../shared/catalog/auta.ts'
+import {buildingType} from '../../shared/catalog/buildings.ts'
+import {chunkAt, chunkKey, clamp, type Dir, DX, DY, hasDir, inWorld, type Point, toChunk, turn} from '../../shared/geo.ts'
+import {
+  AUTO_RADIUS,
+  burn,
+  farFrom,
+  fillCost,
+  footing,
+  FUELS,
+  HOSE,
+  marginFor,
+  onZebra,
+  overLimit,
+  paceAt,
+  placeFor,
+  RUN_OVER,
+  STOLEN_MS,
+  topAt
+} from '../../shared/jazda.ts'
 import type {AutoDriver} from '../../shared/protocol.ts'
+import {plotAt} from '../../shared/ziemia.ts'
 import type {Game} from '../game.ts'
-import type {Auto, Player} from '../types.ts'
+import type {Auto, Building, Player} from '../types.ts'
+import {accuse} from './policja.ts'
+import {clearWay, driveRoute, nearestRoad, nearestTile} from './trasa.ts'
+import {runOver} from './wypadki.ts'
+
+/** Tyle stoi auto porzucone na środku ulicy, zanim ktoś je zepchnie na pobocze */
+const STREET_MS = 8 * 60_000
+/** Tyle po wejściu do gry nikt nie ginie, bo jeszcze nie widzi świata */
+const NEWCOMER_MS = 8000
+/** Odległość pasa od osi jezdni */
+const LANE = 0.138
+
+/** Auto prowadzone przez gracza: ile wolno mu przejechać i jak szybko naprawdę jedzie */
+export interface Wheel {
+  player: Player
+  at: number
+  stride: number
+  most: number
+  /** Zmierzona prędkość; tej z wiadomości nie wierzymy, bo decyduje o mandacie */
+  pace: number
+  /** Droga od ostatniego pomiaru: wiadomości przychodzą nierówno, czasem dwie w jednym takcie */
+  gone: number
+  measured: number
+  /** Ile sekund jedzie za szybko i o jaką część ograniczenia */
+  over: number
+  excess: number
+  told: number
+}
+
+/** Auto, które prowadzi serwer */
+export interface Trip {
+  path: Point[]
+  i: number
+  speed: number
+  state: 'jedzie' | 'stoi' | 'wraca'
+  until: number
+  done: ((a: Auto) => void) | null
+  /** Kogo ściga radiowóz */
+  quarry: Player | null
+  /** Które miejsce wokół ściganego jest jego, żeby radiowozy nie wjeżdżały jeden w drugi */
+  slot: number
+  /** Koniec zabawy: zajeżdża drogę */
+  cutOff: boolean
+}
+
+/** Miejsca radiowozów: wzdłuż i w bok od ściganego */
+const SLOTS: readonly (readonly [number, number])[] = [
+  [-0.75, 0],
+  [-0.6, 0.45],
+  [-0.6, -0.45],
+  [-1.4, 0.1]
+]
+
+export interface Pump {
+  auto: Auto
+  stand: Building
+  /** Ułamki złotówek, które jeszcze się nie uzbierały */
+  owed: number
+  share: number
+  paid: number
+}
+
+export interface Fleet {
+  crew: Map<number, Set<Player>>
+  wheels: Map<number, Wheel>
+  trips: Map<number, Trip>
+  owned: Map<number, Set<Auto>>
+  /** Auto na jezdni -> kiedy je zepchnąć */
+  street: Map<number, number>
+  stolen: Set<Auto>
+  picks: Map<number, {auto: Auto; until: number}>
+  pumps: Map<number, Pump>
+  walkers: {tick: number; near: Map<number, Player[]>}
+}
+
+const fleets = new WeakMap<Game, Fleet>()
+
+export function fleetOf(g: Game): Fleet {
+  let f = fleets.get(g)
+  if (f) return f
+  f = {
+    crew: new Map(),
+    wheels: new Map(),
+    trips: new Map(),
+    owned: new Map(),
+    street: new Map(),
+    stolen: new Set(),
+    picks: new Map(),
+    pumps: new Map(),
+    walkers: {tick: -1, near: new Map()}
+  }
+  fleets.set(g, f)
+  for (const a of g.world.autos.values()) {
+    a.alarm = false
+    own(f, a)
+    if (a.stolen) f.stolen.add(a)
+    if (g.world.road(Math.floor(a.x), Math.floor(a.y))) f.street.set(a.id, g.time + STREET_MS)
+  }
+  return f
+}
+
+export function own(f: Fleet, a: Auto): void {
+  if (!a.owner) return
+  const set = f.owned.get(a.owner)
+  if (set) set.add(a)
+  else f.owned.set(a.owner, new Set([a]))
+}
 
 /** Najszybciej, jak to auto pojedzie w tym miejscu */
-export function topSpeed(g: Game, a: Auto): number {
-  const [x, y] = [Math.floor(a.x), Math.floor(a.y)]
-  const {grip} = g.world.road(x, y) ? roadType(g.world.surface(x, y)) : OFF_ROAD
-  return autoType(a.type).speed * grip
+export const topSpeed = (g: Game, a: Auto): number => topAt(autoType(a.type), paceAt(g.world, a.x, a.y))
+
+export const showAuto = (g: Game, a: Auto): void => g.out.chunk(chunkAt(a.x, a.y), 'auta', [g.autoInfo(a)])
+
+/** Przestawia auto; sąsiedzi ze starego kawałka muszą zobaczyć, że odjechało, inaczej zostałby im duch na granicy */
+export function placeAuto(g: Game, a: Auto, x: number, y: number): void {
+  const before = chunkAt(a.x, a.y)
+  g.world.moveAuto(a, x, y)
+  if (before !== chunkAt(x, y)) g.out.chunk(before, 'auta', [g.autoInfo(a)])
+}
+
+export function dropAuto(g: Game, a: Auto): void {
+  const f = fleetOf(g)
+  for (const p of f.crew.get(a.id) ?? []) getOut(g, p)
+  f.trips.delete(a.id)
+  f.street.delete(a.id)
+  f.stolen.delete(a)
+  f.owned.get(a.owner)?.delete(a)
+  g.autosMoved.delete(a)
+  g.autosChanged.delete(a)
+  g.world.removeAuto(a)
+  g.out.chunk(chunkAt(a.x, a.y), 'bez-auta', a.id)
+}
+
+// --- Parkowanie ---
+
+const SPOTS: readonly Dir[] = [2, 6, 4, 0]
+
+/** Wolne miejsce przy krawężniku najbliższej drogi, a gdy drogi nie ma, kawałek trawy */
+export function parkingNear(
+  g: Game,
+  x: number,
+  y: number,
+  type: string,
+  me: Auto | null = null
+): {x: number; y: number; angle: number} | null {
+  const w = g.world
+  const long = placeFor(autoType(type))
+  const free = (px: number, py: number): boolean => {
+    for (const id of w.autoGrid.near(px, py, 1.5)) {
+      const a = w.autos.get(id)!
+      if (a !== me && Math.hypot(a.x - px, a.y - py) < (long + placeFor(autoType(a.type))) / 2) return false
+    }
+    return true
+  }
+  const open = (tx: number, ty: number): boolean => !w.rail(tx, ty) && !w.tram(tx, ty) && footing(w, tx + 0.5, ty + 0.5) === 'jedzie'
+  let spot: {x: number; y: number; angle: number} | null = null
+  const curb = (tx: number, ty: number): boolean => {
+    if (!open(tx, ty) || !w.road(tx, ty) || onZebra(w, tx, ty)) return false
+    for (const d of SPOTS) {
+      if (!hasDir(w.road(tx, ty), d)) continue
+      const side = turn(d, 2)
+      const [px, py] = [tx + 0.5 + DX[side] * 0.21, ty + 0.5 + DY[side] * 0.21]
+      if (!free(px, py)) continue
+      spot = {x: px, y: py, angle: Math.atan2(DY[d], DX[d])}
+      return true
+    }
+    return false
+  }
+  if (nearestTile({x, y}, 14, curb)) return spot
+  const grass = nearestTile({x, y}, 8, (tx, ty) => open(tx, ty) && free(tx + 0.5, ty + 0.5))
+  return grass && {x: grass.x + 0.5, y: grass.y + 0.5, angle: 0}
+}
+
+// --- Wsiadanie ---
+
+export const crewOf = (g: Game, a: Auto): ReadonlySet<Player> => fleetOf(g).crew.get(a.id) ?? new Set<Player>()
+
+export function getIn(g: Game, p: Player, a: Auto): void {
+  const f = fleetOf(g)
+  const crew = f.crew.get(a.id)
+  if (crew) crew.add(p)
+  else f.crew.set(a.id, new Set([p]))
+  p.auto = a.id
+  f.picks.delete(p.id)
+  if (!a.driver) {
+    a.driver = {kind: 'gracz', id: p.id}
+    a.v = 0
+    f.street.delete(a.id)
+    f.wheels.set(a.id, {player: p, at: g.time, stride: 0.5, most: 0, pace: 0, gone: 0, measured: g.time, over: 0, excess: 0, told: a.fuel})
+  }
+  g.carry(p, a.x, a.y)
+  g.tell(p, {auto: a.id})
+  g.showPlayer(p)
+  showAuto(g, a)
+}
+
+/** Wysiada kierowca albo pasażer; auto zostaje tam, gdzie stało */
+export function getOut(g: Game, p: Player): void {
+  const f = fleetOf(g)
+  const a = g.world.autos.get(p.auto ?? -1)
+  f.pumps.delete(p.id)
+  p.auto = null
+  g.tell(p, {auto: null})
+  if (!a) return
+  f.crew.get(a.id)?.delete(p)
+  if (a.driver?.kind === 'gracz' && a.driver.id === p.id) {
+    a.driver = null
+    a.v = 0
+    f.wheels.delete(a.id)
+    if (g.world.road(Math.floor(a.x), Math.floor(a.y))) f.street.set(a.id, g.time + STREET_MS)
+    showAuto(g, a)
+  }
+  let spot: Point = {x: a.x, y: a.y}
+  // Drzwi są z boku, a dopiero gdy tam ściana, wysiada się przez bagażnik
+  for (const [by, far] of [
+    [-Math.PI / 2, 0.42],
+    [Math.PI / 2, 0.42],
+    [Math.PI, 0.6],
+    [0, 0.6],
+    [-Math.PI / 2, 0.95],
+    [Math.PI / 2, 0.95]
+  ] as const) {
+    const q = {x: a.x + Math.cos(a.angle + by) * far, y: a.y + Math.sin(a.angle + by) * far}
+    if (!g.canStand(q.x, q.y) || g.world.blocked(Math.floor(q.x), Math.floor(q.y))) continue
+    spot = q
+    break
+  }
+  g.teleport(p, spot.x, spot.y)
+}
+
+// --- Kontrola kierowcy ---
+
+function walkersNear(g: Game, x: number, y: number, reach: number): Player[] {
+  const {walkers} = fleetOf(g)
+  // Raz na takt i tylko wtedy, gdy ktoś naprawdę jedzie szybko: inaczej każde auto pytałoby o każdego gracza
+  if (walkers.tick !== g.tick) {
+    walkers.tick = g.tick
+    walkers.near.clear()
+    for (const {player: p, since} of g.sessions.values()) {
+      if (p.riding !== null || p.auto !== null || g.time - since < NEWCOMER_MS) continue
+      const key = chunkAt(p.x, p.y)
+      const list = walkers.near.get(key)
+      if (list) list.push(p)
+      else walkers.near.set(key, [p])
+    }
+  }
+  const out: Player[] = []
+  for (let cx = toChunk(x - reach); cx <= toChunk(x + reach); cx++)
+    for (let cy = toChunk(y - reach); cy <= toChunk(y + reach); cy++) out.push(...(walkers.near.get(chunkKey(cx, cy)) ?? []))
+  return out
+}
+
+/** Kto stał między starym a nowym miejscem auta, ten już nie stoi */
+export function hitPeople(g: Game, a: Auto, x: number, y: number, v: number, by: Player | null, spare: Player | null = null): void {
+  if (v < RUN_OVER) return
+  const [dx, dy] = [a.x - x, a.y - y]
+  const long = dx * dx + dy * dy
+  for (const p of walkersNear(g, a.x, a.y, 1.5)) {
+    // Kto dopiero co wrócił ze szpitala, przez tego się przejeżdża, więc nie ma i za co ścigać
+    if (p === spare || p.auto !== null || g.sessions.get(p.id)!.safeUntil > g.time) continue
+    const t = long ? clamp(((p.x - x) * dx + (p.y - y) * dy) / long, 0, 1) : 0
+    if (Math.hypot(p.x - x - dx * t, p.y - y - dy * t) > AUTO_RADIUS + 0.12 || onZebra(g.world, p.x, p.y)) continue
+    runOver(g, p, a.angle, v)
+    if (by) accuse(g, by, 'potracenie')
+  }
+}
+
+function sendBack(g: Game, p: Player, a: Auto, w: Wheel): void {
+  a.v = 0
+  w.stride = 0.5
+  w.pace = w.gone = 0
+  w.measured = g.time
+  g.tell(p, {x: a.x, y: a.y})
+}
+
+/** Auto wjechało do wody: laweta wyciąga je na najbliższą drogę i wystawia rachunek */
+function splash(g: Game, p: Player, a: Auto, x: number, y: number): void {
+  g.out.chunk(chunkAt(x, y), 'efekt', {t: 'chlup', x, y})
+  const bill = Math.min(Math.max(0, p.money), 80 + Math.round((autoType(a.type).price ?? 0) * 0.01))
+  if (bill) g.earn(p, -bill)
+  const spot = parkingNear(g, a.x, a.y, a.type, a) ?? {x: a.x, y: a.y, angle: a.angle}
+  a.angle = spot.angle
+  placeAuto(g, a, spot.x, spot.y)
+  for (const q of crewOf(g, a)) {
+    g.carry(q, a.x, a.y)
+    g.tell(q, {x: a.x, y: a.y})
+  }
+  sendBack(g, p, a, fleetOf(g).wheels.get(a.id)!)
+  showAuto(g, a)
+  g.toast(p, `Laweta z nurkiem: ${bill.toLocaleString('pl-PL')} zł`, 'zle')
 }
 
 /** Położenie prowadzonego auta przysłane przez kierowcę */
-export function steerAuto(_g: Game, _p: Player, _x: number, _y: number, _angle: number, _v: number): void {}
+export function steerAuto(g: Game, p: Player, x: number, y: number, angle: number, v: number): void {
+  const f = fleetOf(g)
+  const a = g.world.autos.get(p.auto!)
+  const w = a && f.wheels.get(a.id)
+  if (!a || !w || w.player !== p) return
+  const type = autoType(a.type)
+  const dt = Math.min(1.5, (g.time - w.at) / 1000)
+  w.at = g.time
+  if (!inWorld(Math.floor(x), Math.floor(y))) return sendBack(g, p, a, w)
+  const pace = paceAt(g.world, x, y)
+  const top = a.fuel > 0 ? Math.max(topAt(type, pace), topSpeed(g, a)) : 0
+  // Auto zjeżdżające z autostrady w pole albo bez paliwa jeszcze się toczy, więc limit opada powoli
+  w.most = Math.max(top, w.most - 0.9 * dt)
+  w.stride = Math.min(w.most * 1.5 + 0.4, w.stride + w.most * 1.15 * dt)
+  const move = Math.hypot(x - a.x, y - a.y)
+  if (move > w.stride) return sendBack(g, p, a, w)
+  if (!clearWay(g.world, a, {x, y})) {
+    // Do wody wjeżdża się naprawdę, a przez ścianę nie
+    if (footing(g.world, x, y) === 'woda' && move < 1.6) splash(g, p, a, x, y)
+    else sendBack(g, p, a, w)
+    return
+  }
+  w.stride -= move
+  w.gone += move
+  const span = (g.time - w.measured) / 1000
+  if (span >= 0.3) {
+    w.pace += (w.gone / span - w.pace) * 0.6
+    w.gone = 0
+    w.measured = g.time
+  }
+  const [ox, oy] = [a.x, a.y]
+  placeAuto(g, a, x, y)
+  a.angle = Math.atan2(Math.sin(angle), Math.cos(angle))
+  a.v = clamp(v, -w.most, w.most)
+  a.fuel = Math.max(0, a.fuel - burn(type, move, w.pace, pace))
+  for (const q of crewOf(g, a)) {
+    g.carry(q, x, y)
+    if (plotAt(ox, oy) !== plotAt(x, y)) g.explore(q)
+  }
+  g.autosMoved.add(a)
+  if (Math.abs(w.told - a.fuel) > 0.02 || (a.fuel === 0 && w.told > 0)) {
+    w.told = a.fuel
+    g.autosChanged.add(a)
+  }
+  if (move > 0.03) f.pumps.delete(p.id)
+  const excess = pace.road ? overLimit(w.pace, pace.limit) : 0
+  w.over = excess ? w.over + dt : Math.max(0, w.over - dt * 2)
+  w.excess = excess / pace.limit
+  if (move) hitPeople(g, a, ox, oy, Math.max(w.pace, Math.abs(a.v)), p)
+}
+
+// --- Auta, które prowadzi serwer ---
+
+const bend = (from: number, to: number): number => Math.atan2(Math.sin(to - from), Math.cos(to - from))
+
+/** Miejsce na prawym pasie pola `i` trasy */
+function lane(t: Trip): Point {
+  const p = t.path[t.i]!
+  const q = t.path[t.i + 1]
+  const o = t.path[t.i - 1]
+  const [dx, dy] = q ? [q.x - p.x, q.y - p.y] : o ? [p.x - o.x, p.y - o.y] : [0, 0]
+  return {x: p.x + 0.5 - dy * LANE, y: p.y + 0.5 + dx * LANE}
+}
+
+/** Tyle miejsca radiowóz zostawia ściganemu; bez tego spychałby go z drogi, zanim zacznie się ucieczka */
+const ROOM = 0.52
+function keepOff(at: Point, q: Point, ahead: number): Point {
+  const far = Math.hypot(at.x - q.x, at.y - q.y)
+  if (far >= ROOM) return at
+  // Kto jedzie dokładnie na czołówkę, musi wybrać stronę
+  const way = far > 0.02 ? Math.atan2(at.y - q.y, at.x - q.x) : ahead - Math.PI / 2
+  return {x: q.x + Math.cos(way) * ROOM, y: q.y + Math.sin(way) * ROOM}
+}
+
+function rollTrip(g: Game, a: Auto, t: Trip, dt: number): void {
+  const q = t.quarry
+  const near = q ? Math.hypot(q.x - a.x, q.y - a.y) : Infinity
+  // Z bliska radiowóz jedzie prosto na zderzak, a nie po pasie
+  const direct = q !== null && near < 7 && clearWay(g.world, a, q)
+  const ahead = q === null ? 0 : (g.world.autos.get(q.auto ?? -1)?.angle ?? 0)
+  let goal: Point | null = null
+  if (direct) {
+    const by = (along: number, side: number): Point => ({
+      x: q.x + Math.cos(ahead) * along - Math.sin(ahead) * side,
+      y: q.y + Math.sin(ahead) * along + Math.cos(ahead) * side
+    })
+    const front = (a.x - q.x) * Math.cos(ahead) + (a.y - q.y) * Math.sin(ahead)
+    let spot = by(...(t.cutOff && t.slot === 0 ? ([0.8, 0] as const) : SLOTS[t.slot % SLOTS.length]!))
+    // Kto nadjeżdża z przodu, mija ściganego od osi ulicy i dopiero za nim zawraca
+    if (front > -0.3 && !t.cutOff)
+      spot = [by(front > 0.8 ? 0.2 : -0.7, -0.5), by(front > 0.8 ? 0.2 : -0.7, 0.5)].find(p => clearWay(g.world, a, p)) ?? spot
+    if (clearWay(g.world, a, spot)) goal = Math.hypot(spot.x - a.x, spot.y - a.y) > 0.08 ? spot : null
+    else goal = near > 0.75 ? q : null
+  } else {
+    while (t.i < t.path.length && Math.hypot(lane(t).x - a.x, lane(t).y - a.y) < Math.max(0.16, a.v * dt)) t.i++
+    if (t.i < t.path.length) goal = lane(t)
+  }
+  if (!goal) {
+    // Radiowóz na swoim miejscu trzyma tempo ściganego, inaczej co chwilę ruszałby od zera
+    a.v = q ? Math.abs(g.world.autos.get(q.auto ?? -1)?.v ?? 0) : 0
+    g.autosMoved.add(a)
+    if (!q && t.state === 'jedzie') arrive(g, a, t)
+    return
+  }
+  const way = Math.atan2(goal.y - a.y, goal.x - a.x)
+  const left = Math.hypot(goal.x - a.x, goal.y - a.y)
+  // Na swoim miejscu radiowóz jedzie równo ze ściganym, zamiast kręcić nosem za każdym jego ruchem
+  const face = direct && left < 0.6 ? ahead : way
+  const off = Math.abs(bend(a.angle, face))
+  const pace = paceAt(g.world, a.x, a.y)
+  // Kurier zna przepisy, a radiowóz ma je w bagażniku
+  const most = q ? t.speed : Math.min(topAt(autoType(a.type), pace), pace.limit)
+  const want = off > 0.5 ? Math.min(most, q ? 5 : 1.8) : most
+  a.v += clamp(want - a.v, -9 * dt, autoType(a.type).acc * dt)
+  a.angle += bend(a.angle, face) * Math.min(1, dt * (q ? 9 : 7))
+  const step = Math.min(a.v * dt, left)
+  const [ox, oy] = [a.x, a.y]
+  const to = {x: ox + Math.cos(way) * step, y: oy + Math.sin(way) * step}
+  const aside = q && !t.cutOff ? keepOff(to, q, ahead) : to
+  const free = [aside, to].find(p => footing(g.world, p.x, p.y) === 'jedzie')
+  // Ściganego obchodzi bokiem, ale nie przez ścianę ani wodę
+  if (!q) placeAuto(g, a, to.x, to.y)
+  else if (free) placeAuto(g, a, free.x, free.y)
+  g.autosMoved.add(a)
+  hitPeople(g, a, ox, oy, a.v, null, q)
+}
+
+function arrive(g: Game, a: Auto, t: Trip): void {
+  t.state = 'stoi'
+  t.until = g.time + 5000
+  a.siren = false
+  g.autosChanged.add(a)
+  t.done?.(a)
+  t.done = null
+}
+
+/** Zawraca i znika za rogiem, zamiast rozpłynąć się w powietrzu */
+export function sendHome(g: Game, a: Auto, wait: number): void {
+  const t = fleetOf(g).trips.get(a.id)
+  if (!t) return
+  t.quarry = null
+  t.state = 'stoi'
+  t.until = g.time + wait
+  t.path = t.path.slice(Math.max(0, t.i - 40), t.i)
+  a.siren = false
+  g.autosChanged.add(a)
+}
+
+export function putRobot(
+  g: Game,
+  type: string,
+  kind: NonNullable<AutoDriver>['kind'],
+  path: Point[],
+  done: Trip['done'],
+  quarry: Player | null = null
+): Auto {
+  const [p, q] = [path[0]!, path[1] ?? path[0]!]
+  const a: Auto = {
+    id: g.world.newId(),
+    type,
+    color: autoType(type).colors[0]!,
+    plate: kind === 'policja' ? 'HPA 112' : 'KU RIER',
+    owner: 0,
+    x: p.x + 0.5,
+    y: p.y + 0.5,
+    angle: Math.atan2(q.y - p.y, q.x - p.x),
+    v: 0,
+    fuel: 1,
+    driver: {kind} as AutoDriver,
+    siren: kind === 'policja'
+  }
+  g.world.addAuto(a)
+  fleetOf(g).trips.set(a.id, {path, i: 1, speed: 6, state: 'jedzie', until: 0, done, quarry, slot: 0, cutOff: false})
+  showAuto(g, a)
+  return a
+}
+
+/**
+ * Wysyła auto bez gracza drogami z miejsca na miejsce; `done` odpala się po dojechaniu, a auto potem samo znika.
+ * Null, gdy nie da się tam dojechać nawet polem, na przykład na wyspę bez mostu.
+ */
+export function dispatchAuto(
+  g: Game,
+  type: string,
+  kind: NonNullable<AutoDriver>['kind'],
+  from: Point,
+  to: Point,
+  done: (a: Auto) => void
+): Auto | null {
+  const path = driveRoute(g.world, from, to)
+  return path && putRobot(g, type, kind, path, done)
+}
+
+function stepTrips(g: Game, dt: number): void {
+  const {trips} = fleetOf(g)
+  for (const [id, t] of trips) {
+    const a = g.world.autos.get(id)
+    if (!a) {
+      trips.delete(id)
+      continue
+    }
+    if (t.state === 'stoi') {
+      if (a.v) {
+        a.v = 0
+        g.autosMoved.add(a)
+      }
+      if (t.until > g.time) continue
+      t.path = t.path.toReversed()
+      t.i = 0
+      t.state = 'wraca'
+      t.until = g.time + 14_000
+      a.angle += Math.PI
+    }
+    rollTrip(g, a, t, dt)
+    if (t.state === 'wraca' && (t.until < g.time || t.i >= t.path.length)) dropAuto(g, a)
+  }
+}
+
+// --- Tankowanie ---
+
+const PUMP_TICKS = 5
+
+function stepPumps(g: Game): void {
+  const {pumps} = fleetOf(g)
+  for (const [id, pump] of pumps) {
+    const {auto: a, stand: b} = pump
+    const p = g.sessions.get(id)?.player
+    const type = autoType(a.type)
+    if (!p || p.auto !== a.id || !g.world.buildings.has(b.id) || farFrom(buildingType(b.type), b, a.x, a.y) > HOSE) {
+      pumps.delete(id)
+      if (p) finish(g, p, pump)
+      continue
+    }
+    const margin = marginFor(b, p.id)
+    const part = Math.min(1 - a.fuel, PUMP_TICKS / 10 / FUELS[type.fuel].seconds)
+    const price = fillCost(type, part, margin)
+    if (p.money < pump.owed + price) {
+      pumps.delete(id)
+      g.toast(p, 'Karta odrzucona. Brakuje pieniędzy.', 'zle')
+      finish(g, p, pump)
+      continue
+    }
+    a.fuel = Math.min(1, a.fuel + part)
+    pump.owed += price
+    pump.share += price - fillCost(type, part)
+    const pay = Math.floor(pump.owed)
+    if (pay) {
+      pump.owed -= pay
+      pump.paid += pay
+      g.earn(p, -pay)
+    }
+    g.world.touch('auto', a)
+    showAuto(g, a)
+    if (a.fuel < 1) continue
+    pumps.delete(id)
+    g.toast(p, `Do pełna: ${pump.paid.toLocaleString('pl-PL')} zł`, 'dobrze')
+    finish(g, p, pump)
+  }
+}
+
+/** Koniec tankowania: właściciel stanowiska dostaje swoją część */
+export function finish(g: Game, p: Player, pump: Pump): void {
+  const {stand: b} = pump
+  const owner = b.owner === null || b.owner === p.id ? undefined : g.world.players.get(b.owner)
+  const share = Math.round(pump.share)
+  if (!owner || !share) return
+  g.earn(owner, share)
+  g.out.chunk(chunkAt(b.x, b.y), 'efekt', {t: 'zarobek', x: b.x, y: b.y, amount: share, people: 1, player: owner.id})
+}
+
+// --- Skradzione i porzucone ---
+
+/** Skradzione auto wraca pod dom właściciela, z tym samym bakiem co przed kradzieżą */
+export function bringBack(g: Game, a: Auto, extra = ''): void {
+  const f = fleetOf(g)
+  f.stolen.delete(a)
+  for (const p of crewOf(g, a)) getOut(g, p)
+  const was = a.stolen
+  if (!was) return
+  delete a.stolen
+  a.alarm = false
+  a.angle = was.angle
+  a.fuel = Math.max(a.fuel, was.fuel)
+  placeAuto(g, a, was.x, was.y)
+  g.world.touch('auto', a)
+  showAuto(g, a)
+  const owner = g.world.players.get(a.owner)
+  if (owner) g.toast(owner, `Odzyskane: ${autoType(a.type).name}.${extra}`, 'dobrze')
+}
+
+function stepStreet(g: Game): void {
+  const {street, stolen} = fleetOf(g)
+  for (const a of stolen) if (a.stolen!.at + STOLEN_MS < g.time) bringBack(g, a, ' Złodziejowi skończyły się pomysły.')
+  for (const [id, until] of street) {
+    if (until > g.time) continue
+    street.delete(id)
+    const a = g.world.autos.get(id)
+    if (!a || a.driver) continue
+    const side = nearestTile(
+      a,
+      4,
+      (x, y) => !g.world.road(x, y) && !g.world.rail(x, y) && !g.world.tram(x, y) && footing(g.world, x + 0.5, y + 0.5) === 'jedzie'
+    )
+    if (!side) continue
+    // Na skraj trawnika od strony ulicy, a nie na sam jego środek
+    const road = nearestRoad(g.world, {x: side.x + 0.5, y: side.y + 0.5}, 2)
+    const [dx, dy] = road ? [clamp(road.x - side.x, -1, 1), clamp(road.y - side.y, -1, 1)] : [0, 0]
+    placeAuto(g, a, side.x + 0.5 + dx * 0.24, side.y + 0.5 + dy * 0.24)
+    if (dx || dy) a.angle = dx ? Math.PI / 2 : 0
+    showAuto(g, a)
+  }
+}
+
+/** Kogo z auta wyrzucił wypadek, tego nie może ciągnąć za sobą następny kierowca */
+function stepCrews(g: Game): void {
+  const {crew, wheels, street} = fleetOf(g)
+  for (const [id, all] of crew) {
+    for (const p of all) if (p.auto !== id) all.delete(p)
+    if (!all.size) crew.delete(id)
+    if (wheels.get(id)?.player.auto === id) continue
+    const a = g.world.autos.get(id)
+    if (wheels.delete(id) && a && g.world.road(Math.floor(a.x), Math.floor(a.y))) street.set(id, g.time + STREET_MS)
+  }
+}
 
 /** Co takt: auta bez gracza (policja, kurierzy) jadą dalej */
-export function stepAutos(_g: Game, _dt: number): void {}
-
-/** Wysyła auto bez gracza drogami z miejsca na miejsce; `done` odpala się po dojechaniu, a auto potem samo znika */
-export function dispatchAuto(
-  _g: Game,
-  _type: string,
-  _kind: NonNullable<AutoDriver>['kind'],
-  _from: Point,
-  _to: Point,
-  _done: (a: Auto) => void
-): Auto | null {
-  return null
+export function stepAutos(g: Game, dt: number): void {
+  const f = fleetOf(g)
+  stepCrews(g)
+  if (f.trips.size) stepTrips(g, dt)
+  if (f.pumps.size && g.tick % PUMP_TICKS === 0) stepPumps(g)
+  if (g.tick % 50 === 0) stepStreet(g)
 }

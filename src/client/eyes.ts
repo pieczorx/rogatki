@@ -14,6 +14,8 @@ export interface Seat {
   angle: number
   pitch: number
   roll: number
+  /** Jak daleko i jak wysoko staje kamera za plecami; bez tego tak, żeby zmieścił się pociąg */
+  back?: readonly [number, number]
 }
 
 export type View = 'gora' | 'plecy' | 'oczy'
@@ -85,18 +87,18 @@ export class FirstPerson {
   /** Oczy w tej klatce */
   look(dt: number, self: Walker, seat: Seat | null, reduced: boolean): Eyes {
     const eyes = this.#head(dt, self, seat, reduced || this.behind)
-    return this.behind ? this.#stepBack(dt, eyes, seat !== null) : eyes
+    return this.behind ? this.#stepBack(dt, eyes, seat !== null, seat?.back) : eyes
   }
 
   /** Kamera cofa się od głowy, dopóki nie trafi na dom, i nigdy nie wchodzi w ziemię */
-  #stepBack(dt: number, e: Eyes, seated: boolean): Eyes {
-    const [far, up] = seated ? [4.6, 1.15] : [1.45, 0.24]
+  #stepBack(dt: number, e: Eyes, seated: boolean, own?: readonly [number, number]): Eyes {
+    const [far, up] = own ?? (seated ? [4.6, 1.15] : [1.45, 0.24])
     const back = Math.cos(e.pitch)
     const dx = Math.sin(e.yaw) * back
     const dz = Math.cos(e.yaw) * back
     const dy = -Math.sin(e.pitch)
     let free = far
-    if (!seated)
+    if (!seated || own)
       for (let d = 0.3; d < far; d += 0.12) {
         if (!world.occupied(Math.floor(e.x + dx * d), Math.floor(e.z + dz * d))) continue
         free = Math.max(0.35, d - 0.25)
@@ -119,6 +121,8 @@ export class FirstPerson {
       this.#height = null
     }
     if (seat) {
+      // Za kierownicą nie ma ręki do ustawiania kamery, więc po rozejrzeniu się wraca ona sama
+      if (seat.back) this.#yaw *= Math.exp(-dt * 0.7)
       const yaw = facing(seat.angle) + this.#yaw
       this.#last = yaw
       // Głowa kołysze się z pudłem, ale mniej, bo szyja to łagodzi
