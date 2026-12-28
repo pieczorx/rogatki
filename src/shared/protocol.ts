@@ -222,6 +222,8 @@ export interface AutoInfo {
   fuel: number
   /** Kogut na dachu jest włączony */
   siren?: boolean
+  /** Ilu gości jedzie za autem na sankach */
+  kulig?: number
   /** Alarm: ktoś próbuje je ukraść */
   alarm?: boolean
 }
@@ -517,6 +519,7 @@ export type Action =
   | {t: 'tankuj'; stand: number}
   | {t: 'laweta'; auto: number}
   | {t: 'ukradnij'; auto: number}
+  | {t: 'kulig'}
   | {t: 'auta'}
   // Drobne rzeczy: lampy, ławki, tabliczki, banery
   | {t: 'postaw'; type: string; x: number; y: number; turn: number; color?: string; text?: string}
@@ -652,6 +655,8 @@ export type Effect =
   | {t: 'mandat'; player: number; x: number; y: number; amount: number; crime: Crime; escaped: boolean}
   /** Kurier zostawił paczkę; `to` to gracz, na którego czeka */
   | {t: 'kurier'; x: number; y: number; to: number}
+  /** Gość wypadł z kuligu; `index` to które sanki od auta */
+  | {t: 'zaspa'; auto: number; x: number; y: number; index: number}
   /** Ktoś użył rzeczy ze sklepu, a widzą to wszyscy obok */
   | {t: 'uzyto'; player: number; item: string; x: number; y: number}
 export interface Toast {

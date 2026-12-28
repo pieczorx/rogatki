@@ -54,6 +54,7 @@ import {stepMisje} from './sim/misje.ts'
 import {Network} from './sim/network.ts'
 import {exchange, spawnPassengers} from './sim/passengers.ts'
 import {stepSwim, swim} from './sim/plywanie.ts'
+import {peopleOn} from './sim/kulig.ts'
 import {krokOf, stepPogoda} from './sim/pogoda.ts'
 import {stepPolice} from './sim/policja.ts'
 import {type Climate, climateAt, shore, stepSeasons} from './sim/seasons.ts'
@@ -874,7 +875,9 @@ export class Game {
   autoInfo(a: Auto): AutoInfo {
     const {id, type, color, plate, owner, x, y, angle, driver, fuel, siren, alarm} = a
     const ownerName = owner ? this.nameOf(owner) : ''
-    return {id, type, color, plate, owner, ownerName, x, y, angle, driver, fuel, ...(siren && {siren}), ...(alarm && {alarm})}
+    const kulig = peopleOn(this, a)
+    const extra = {...(siren && {siren}), ...(alarm && {alarm}), ...(kulig && {kulig})}
+    return {id, type, color, plate, owner, ownerName, x, y, angle, driver, fuel, ...extra}
   }
 
   statekInfo(s: Statek): StatekInfo {

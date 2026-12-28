@@ -5,7 +5,7 @@ import type {BridgeInfo} from '../../shared/protocol.ts'
 import {plotCorner} from '../../shared/ziemia.ts'
 import {type ClientChunk, tilesOfBridge, world} from '../world.ts'
 import {settle} from './batch.ts'
-import {WORLD} from './kit.ts'
+import {SIEC, WORLD} from './kit.ts'
 import {type Lamp, lamps} from './lamps.ts'
 import {bridgesLayer} from './mosty.ts'
 import {natureLayer} from './nature.ts'
@@ -17,7 +17,7 @@ import {landLayer} from './ziemia.ts'
 
 /** Co warstwa kawałka dokłada do sceny */
 export interface Built {
-  /** Siatki z materiałem `WORLD`, we współrzędnych świata */
+  /** Siatki z materiałem `WORLD` albo `SIEC`, we współrzędnych świata */
   geometry: BufferGeometry | readonly BufferGeometry[] | null
   /** Latarnie, okna wystaw, reflektory: światło na ziemi */
   lamps?: Lamp[]
@@ -205,7 +205,7 @@ export class Ground {
     lamps.put(`${key}${layer}`, lit)
     const things = [...extra]
     for (const g of Array.isArray(geometry) ? geometry : geometry ? [geometry] : []) {
-      const mesh = settle(new Mesh(g, WORLD))
+      const mesh = settle(new Mesh(g, layer === 'streets' || layer === 'town' ? SIEC : WORLD))
       mesh.castShadow = layer !== 'border'
       mesh.receiveShadow = true
       things.push(mesh)

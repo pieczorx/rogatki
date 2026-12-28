@@ -243,6 +243,12 @@ const odswiez = (): void => location.reload()
   translate: -50%;
 }
 
+/* Przy otwartym panelu zostaje im miejsce między kartą celu a panelem */
+.interfejs.panel:not(.ciasno) .dymki {
+  left: calc((var(--lewo) + 316px + var(--wolne)) / 2);
+  max-width: min(480px, var(--wolne) - var(--lewo) - 316px - 28px);
+}
+
 /* W tym miejscu wisi pasek pościgu */
 .sciga .dymki {
   margin-top: 100px;
@@ -367,6 +373,14 @@ const odswiez = (): void => location.reload()
   .interfejs.panel:not(.ciasno) .rece {
     visibility: hidden;
   }
+
+  /* Tu obok karty celu nie zmieści się nic, za to dół ekranu jest pusty */
+  .interfejs.panel:not(.ciasno):not(.jazda) .dymki {
+    top: auto;
+    bottom: calc(var(--dol) + 4px);
+    left: calc(var(--wolne) / 2);
+    max-width: calc(var(--wolne) - 24px);
+  }
 }
 
 /* --- Widok ze świata: zostaje to, bez czego nie da się grać, a reszta odsuwa się za krawędź --- */
@@ -441,6 +455,11 @@ const odswiez = (): void => location.reload()
   margin-top: 8px;
   justify-items: start;
   translate: none;
+}
+
+/* Megafon ma pierwszeństwo, dymki czekają pod nim */
+.ciasno:has(.megafon) .ja .dymki {
+  margin-top: 114px;
 }
 
 .ciasno .czat {

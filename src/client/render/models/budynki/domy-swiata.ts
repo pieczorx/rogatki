@@ -20,6 +20,8 @@ import {
   lawn,
   letters,
   neon,
+  ogien,
+  OGIEN,
   nth,
   on,
   type Pane,
@@ -541,7 +543,7 @@ export const jurta = odmiany(
     s.add(horse, 0.3, 0.01, 0.34, 0.5)
     for (let i = 0; i < 5; i++)
       s.box(-0.28 + Math.cos(i * 1.26) * 0.06, 0, 0.33 + Math.sin(i * 1.26) * 0.06, 0.034, 0.026, 0.034, '#8d877e', {taper: 0.7})
-    neon(
+    ogien(
       s,
       q =>
         q.lathe(
@@ -560,7 +562,7 @@ export const jurta = odmiany(
     )
     szczapy(s, -0.42, 0.14, 0.15, 1.5)
     figure(s, -0.12, 0.42, 0.31, band, {hair: '#5a3f2c'})
-    shine(s, -0.2, 0.33, 0.9, '#ff9a4a', 0.8)
+    shine(s, -0.2, 0.33, 0.9, OGIEN, 0.8)
   },
   true
 )

@@ -1,6 +1,7 @@
 import type {BiomeId} from '../../shared/biomy.ts'
 import {autoType} from '../../shared/catalog/auta.ts'
 import {chunkAt, tileKey} from '../../shared/geo.ts'
+import {fromSea} from '../../shared/finds.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
 import {odsniezone} from '../../shared/jazda.ts'
 import {hash} from '../../shared/random.ts'
@@ -11,6 +12,7 @@ import {
   maPlug,
   ochronaOf,
   ODSNIEZONE_MS,
+  PO_BURZY,
   silaOf,
   trwa,
   WIDAC,
@@ -20,6 +22,7 @@ import {
 } from '../../shared/skutki.ts'
 import type {Game} from '../game.ts'
 import type {Auto, Player} from '../types.ts'
+import {stepKuligi} from './kulig.ts'
 
 const landOf = (g: Game, at: {x: number; y: number}): BiomeId => g.world.biome(Math.floor(at.x), Math.floor(at.y))
 
@@ -97,7 +100,7 @@ const WIESCI: Partial<Record<ZjawiskoId, readonly string[]>> = {
   gololedz: ['Gołoledź. Stowarzyszenie Blacharzy pozdrawia kierowców.', 'Gołoledź. Prosimy hamować z wczorajszą datą.'],
   przymrozek: ['Przymrozek. Skrobaczki do szyb znowu zginęły.'],
   zamiec: ['Śnieżyca. Gmina ma jeden pług i dwie opinie, gdzie on jest.', 'Śnieżyca. Wyprzedaje się wszystko oprócz namiotów.'],
-  burza: ['Burza. Prosimy nie stać pod drzewem, pod słupem ani pod wrażeniem.', 'Burza idzie. Po niej morze odda trochę bursztynu.'],
+  burza: ['Burza. Prosimy nie stać pod drzewem, pod słupem ani pod wrażeniem.'],
   wichura: ['Wichura. Wiatraki pracują, parasole składają wypowiedzenia.'],
   piasek: ['Burza piaskowa. Mycie auta odwołane do odwołania.'],
   mgla: ['Mgła. Kto widzi ten komunikat, stoi za blisko.'],
@@ -126,7 +129,7 @@ function announce(g: Game): void {
     if (!id || silaOf(id, land, g.time - 40_000) >= WIDAC) continue
     said.set(land, g.time)
     said.set(land + id, g.time)
-    const lines = WIESCI[id]!
+    const lines = id === 'burza' ? [...WIESCI.burza!, PO_BURZY[fromSea(land)].wiesc] : WIESCI[id]!
     const text: Msg = lines[hash(Math.floor(g.time / SAME_MS), 5) % lines.length]!
     for (const p of people) g.out.player(p.id, 'megafon', text)
   }
@@ -168,6 +171,7 @@ function shiver(g: Game): void {
 /** Raz na sekundę */
 export function stepPogoda(g: Game): void {
   stepPlugi(g)
+  stepKuligi(g)
   const second = Math.floor(g.tick / 10)
   if (second % 5 === 0) announce(g)
   if (second % 5 === 1) shiver(g)

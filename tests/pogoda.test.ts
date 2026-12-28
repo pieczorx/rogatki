@@ -2,10 +2,11 @@ import {describe, expect, it} from 'vitest'
 import {IKONY} from '../src/client/ui/ikony.ts'
 import {krokOf, plow, SPOZNIENIE_MS} from '../src/server/sim/pogoda.ts'
 import {incomeOf, usualIncome} from '../src/server/sim/ziemia.ts'
-import {BIOMES, type BiomeId} from '../src/shared/biomy.ts'
+import {BIOMES, type BiomeId, type BiomeView} from '../src/shared/biomy.ts'
 import {AUTO_LIST, autoType} from '../src/shared/catalog/auta.ts'
 import {buildingType} from '../src/shared/catalog/buildings.ts'
 import {DAY_MS, SEASON_MS} from '../src/shared/climate.ts'
+import {type FindId, findEpoch, findInCell, findOf, growsNow} from '../src/shared/finds.ts'
 import {tileKey} from '../src/shared/geo.ts'
 import EN from '../src/shared/i18n/en/index.ts'
 import {burn, type Pace, topAt} from '../src/shared/jazda.ts'
@@ -21,18 +22,22 @@ import {
   marznie,
   nadchodzi,
   ochrona,
+  opisOf,
   type Podloze,
   powody,
   SIERSC,
   silaOf,
   skutek,
   trwa,
+  wagiOf,
   waves,
   WIDAC,
+  zasypane,
   ZJAWISKA,
   type ZjawiskoId,
   zjawisko
 } from '../src/shared/skutki.ts'
+import {Terrain} from '../src/shared/worldgen.ts'
 import {raise, TestGame} from './pomoc.ts'
 
 const SPRING = 1_800_000_000_000
@@ -76,13 +81,14 @@ describe('skutki pogody', () => {
   })
 
   it('przez cały rok wychodzą mniej więcej na zero: pogoda przesuwa zarobek, a nie go zabiera', () => {
-    for (const d of ['dom', 'hotel', 'handel', 'turysci', 'kawa'] as const) {
-      let sum = 0
-      for (const land of LANDS) for (const t of CHWILE) sum += skutek(d, land, t)
-      const mean = sum / LANDS.length / CHWILE.length
+    const all = ['dom', 'hotel', 'handel', 'turysci', 'kawa', 'cieple', 'mokre'] as const
+    const sum = all.map(() => 0)
+    for (const land of LANDS) for (const t of CHWILE) all.forEach((d, i) => (sum[i]! += skutek(d, land, t)))
+    all.forEach((d, i) => {
+      const mean = sum[i]! / LANDS.length / CHWILE.length
       expect(mean, d).toBeGreaterThan(0.85)
       expect(mean, d).toBeLessThan(1.2)
-    }
+    })
   })
 
   it('zegar klienta może się spóźnić o dwie sekundy, a serwer i tak nie uzna go za oszusta', () => {
@@ -180,11 +186,91 @@ describe('skutki pogody', () => {
   })
 
   it('panel budynku mówi prawdę: powody pomnożone przez siebie dają to, co płaci serwer', () => {
+    const shop = buildingType('supermarket')
     for (const land of LANDS)
       for (const t of CHWILE.filter((_, i) => i % 40 === 0)) {
-        const shown = powody(['handel'], land, t).reduce((all, p) => all * p.ile, 1)
-        expect(Math.abs(shown - skutek('handel', land, t))).toBeLessThan(0.08)
+        const shown = powody(wagiOf(shop, false), land, t).reduce((all, p) => all * p.ile, 1)
+        expect(Math.abs(shown - budynekPogoda(shop, land, t, false))).toBeLessThan(0.1)
       }
+  })
+
+  it('w deszcz drożeją kalosze, w mróz czapki, a sklep z nimi ma większy ruch', () => {
+    const [rain, frost, heat] = [szczyt('ulewa', 'laki'), szczyt('mroz', 'laki'), szczyt('upal', 'laki')]
+    expect(cenaPogoda('parasol', 'laki', rain)).toBeGreaterThan(1.1)
+    expect(cenaPogoda('hat:goralski', 'laki', frost)).toBeGreaterThan(1.1)
+    expect(cenaPogoda('hat:goralski', 'laki', heat)).toBeLessThanOrEqual(1)
+    expect(cenaPogoda('lody', 'laki', heat)).toBeGreaterThan(cenaPogoda('lody', 'laki', frost))
+    const traffic = (id: string, t: number): number => budynekPogoda(buildingType(id), 'laki', t, false)
+    // Supermarket ma parasole, a zegarmistrz nie ma niczego na pogodę
+    expect(traffic('supermarket', rain)).toBeGreaterThan(traffic('zegarmistrz', rain) * 1.05)
+    expect(traffic('zegarmistrz', heat)).toBe(1)
+    expect(traffic('lodziarnia', heat)).toBeGreaterThan(1.3)
+    expect(traffic('lodziarnia', frost)).toBeLessThan(0.7)
+    for (const t of [rain, frost]) expect(traffic('odziezowy', t)).toBeGreaterThan(1.2)
+    expect(traffic('odziezowy', heat)).toBeLessThan(0.9)
+    for (const land of LANDS)
+      for (const t of CHWILE)
+        for (const id of ['parasol', 'lody', 'kawa', 'hat:goralski']) {
+          const k = cenaPogoda(id, land, t)
+          if (!(k > 0.75 && k < 1.6)) throw new Error(`${land} ${id}: ${k}`)
+        }
+  })
+
+  it('po burzy i po deszczu leży dokładnie to, co gra obiecała, w każdej krainie', () => {
+    const shore = (land: BiomeId, kind: Terrain): BiomeView =>
+      ({kind: () => kind, biome: () => land, blocked: () => false, rail: () => 0, tram: () => 0, road: () => 0}) as unknown as BiomeView
+    const count = (land: BiomeId, kind: Terrain, epoch: number, ok: (id: FindId) => boolean): number => {
+      let n = 0
+      for (let x = 0; x < 20; x++)
+        for (let y = 0; y < 20; y++) {
+          const f = findInCell(shore(land, kind), 7, x, y, epoch)
+          if (f && ok(f.find)) n++
+        }
+      return n
+    }
+    const WHAT: Record<string, FindId> = {
+      'Bursztyn na plaży': 'bursztyn',
+      'Perły na plaży': 'perla',
+      'Kokosy na plaży': 'kokos',
+      'Listy w butelkach na plaży': 'butelka'
+    }
+    let [storms, rains, none] = [0, 0, 0]
+    for (const land of LANDS)
+      for (const t of CHWILE) {
+        const next = findEpoch(t) + 1
+        if (silaOf('burza', land, t) >= WIDAC && storms < 120) {
+          storms++
+          const {szansa, zdanie} = opisOf('burza', land, t)
+          expect(
+            count(land, Terrain.BEACH, next, id => id === WHAT[szansa!]),
+            `${land} ${szansa}`
+          ).toBeGreaterThan(200)
+          expect(Object.keys(EN)).toContain(zdanie)
+        }
+        if (silaOf('pogrzyby', land, t) < WIDAC || rains > 200) continue
+        rains++
+        const mushrooms = (epoch: number): number => count(land, Terrain.FOREST, epoch, id => findOf(id).group === 'grzyby')
+        if (opisOf('pogrzyby', land, t).zdanie.includes('grzyby'))
+          expect(Math.max(mushrooms(next), mushrooms(next - 1)), land).toBeGreaterThan(60)
+        else none++
+      }
+    expect(storms).toBeGreaterThan(10)
+    expect(none).toBeGreaterThan(0)
+    expect(none).toBeLessThan(rains)
+    // Kalendarz też nie wymienia rzeczy z innej krainy
+    expect(growsNow('pustynia', SPRING)).not.toContain('borowik')
+    expect(growsNow('pustynia', SPRING)).toContain('daktyl')
+  })
+
+  it('obietnica zarobku znaczy, że coś naprawdę płaci więcej', () => {
+    for (const land of LANDS)
+      for (const t of CHWILE)
+        for (const id of trwa(land, t)) {
+          const {szansa, zysk = []} = opisOf(id, land, t)
+          if (szansa) for (const d of zysk) if (!(skutek(d, land, t) > 1)) throw new Error(`${land} ${szansa}: ${skutek(d, land, t)}`)
+        }
+    // Kto widzi, że gmina płaci za odśnieżanie, ten naprawdę ma co odgarniać
+    for (const t of CHWILE) if (silaOf('zaspy', 'laki', t) >= WIDAC) expect(zasypane('laki', t)).toBe(true)
   })
 
   it('burza gasi miejscowość czasem, najwyżej na minutę i nigdy bez burzy', () => {

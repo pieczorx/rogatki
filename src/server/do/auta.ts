@@ -21,6 +21,7 @@ import {
 } from '../../shared/jazda.ts'
 import {type Game, refuse} from '../game.ts'
 import {bringBack, crewOf, dropAuto, finish, fleetOf, getIn, getOut, own, parkingNear, placeAuto, showAuto} from '../sim/auta.ts'
+import {kulig} from '../sim/kulig.ts'
 import {accuse} from '../sim/policja.ts'
 import {homeOf} from '../sim/wypadki.ts'
 import type {Auto, Building, Player} from '../types.ts'
@@ -270,6 +271,9 @@ export const doAutos: Doer = (g, p, a) => {
       return {ok: true}
     case 'ukradnij':
       steal(g, p, int(a.auto))
+      return {ok: true}
+    case 'kulig':
+      kulig(g, p)
       return {ok: true}
     case 'auta':
       return {ok: true, autos: [...(fleetOf(g).owned.get(p.id) ?? [])].map(one => g.autoInfo(one))}

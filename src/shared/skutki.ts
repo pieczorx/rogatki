@@ -1,10 +1,12 @@
 import {BIOME, type BiomeId, weatherIn, yearIn} from './biomy.ts'
 import type {Fuel} from './catalog/auta.ts'
 import type {BuildingType} from './catalog/buildings.ts'
+import {SHELVES} from './catalog/rzeczy.ts'
 import {garment} from './catalog/ubrania.ts'
 import type {GearId} from './characters.ts'
 import {DAY_MS, darkAt, hourAt, SEASONS, type Weather, type Year, yearAt} from './climate.ts'
 import {weatherNow} from './events.ts'
+import {fromSea, mushroomsAfterRain, type SeaFind} from './finds.ts'
 import {clamp, smooth} from './geo.ts'
 import type {Wear} from './ludzie.ts'
 import {chance, hash} from './random.ts'
@@ -145,6 +147,7 @@ export const DZIEDZINY = [
   'lody',
   'kawa',
   'cieple',
+  'mokre',
   'myjnia',
   'plony',
   'kopalnia',
@@ -167,6 +170,8 @@ interface Zjawisko {
   zdanie: string
   /** Na czym da się na tym zarobić; zapowiedź pokazuje to przed czasem */
   szansa?: string
+  /** Dziedziny, które muszą być na plusie, żeby `szansa` była prawdą: upał w ulewie lodów nie sprzeda */
+  zysk?: readonly Dziedzina[]
   /** 0 = nie ma, 1 = najmocniej. Próg jest w pierwszej liczbie `smooth`. */
   sila: (a: Aura) => number
   /** Mnożnik przy sile 1 */
@@ -184,19 +189,21 @@ export const ZJAWISKA = {
     ikona: 'slonce',
     zdanie: 'Wszyscy wyszli z domu i wydają pieniądze.',
     szansa: 'Kurorty i lody zarobią więcej',
+    zysk: ['plaza', 'hotel', 'lody'],
     sila: a =>
       day(a) *
       smooth(14, 18, a.temp) *
       (1 - smooth(27, 30, a.temp)) *
       (1 - smooth(0.3, 0.6, a.weather.clouds)) *
       (1 - smooth(0.15, 0.4, a.weather.fog)),
-    skutki: {turysci: 1.25, plaza: 1.35, hotel: 1.12, handel: 1.08, lody: 1.25, myjnia: 1.15, dom: 1.03, statek: 1.05}
+    skutki: {turysci: 1.25, plaza: 1.35, hotel: 1.12, handel: 1.08, lody: 1.25, mokre: 0.85, myjnia: 1.15, dom: 1.03, statek: 1.05}
   },
   upal: {
     nazwa: 'Upał',
     ikona: 'zar',
     zdanie: 'Domy nad wodą płacą więcej, a lody znikają z lady.',
     szansa: 'Lodziarnie i domy nad wodą zarobią więcej',
+    zysk: ['lody', 'nadwoda'],
     // Na pustyni trzydzieści stopni to jeszcze nie temat do rozmowy
     sila: a => smooth(26, 33, a.temp - Math.max(0, BIOME[a.land].warm) * 5),
     skutki: {
@@ -205,6 +212,7 @@ export const ZJAWISKA = {
       lody: 1.7,
       kawa: 0.8,
       cieple: 0.7,
+      mokre: 0.75,
       chata: 0.88,
       hotel: 1.08,
       paliwo: 1.1,
@@ -219,7 +227,7 @@ export const ZJAWISKA = {
     ikona: 'deszcz',
     zdanie: 'Ślisko: auta hamują dłużej.',
     sila: a => smooth(0.15, 0.7, a.wet) * (a.temp > 0 ? 1 : 0.4),
-    skutki: {hamulec: 0.84, przyczepnosc: 0.86, jednoslad: 0.94, turysci: 0.92, plaza: 0.75, lody: 0.85, handel: 0.97}
+    skutki: {hamulec: 0.84, przyczepnosc: 0.86, jednoslad: 0.94, turysci: 0.92, plaza: 0.75, lody: 0.85, handel: 0.97, mokre: 1.4}
   },
   ulewa: {
     nazwa: 'Ulewa',
@@ -238,6 +246,7 @@ export const ZJAWISKA = {
       turysci: 0.88,
       chata: 0.92,
       kawa: 1.12,
+      mokre: 1.35,
       plony: 1.12,
       kopalnia: 0.92,
       myjnia: 0.5
@@ -249,7 +258,7 @@ export const ZJAWISKA = {
     zdanie: 'Poza asfaltem grzęzną auta, rowery i dobre chęci.',
     sila: a => smooth(0.25, 0.8, a.wet) * smooth(0, 3, a.temp) * (sucho(a) ? 0 : 1),
     // Auta liczą błoto z nawierzchni, w `jazdaPo`
-    skutki: {jednoslad: 0.92, pieszo: 0.97, myjnia: 1.4}
+    skutki: {jednoslad: 0.92, pieszo: 0.97, mokre: 1.1, myjnia: 1.4}
   },
   pogrzyby: {
     nazwa: 'Po deszczu',
@@ -270,7 +279,8 @@ export const ZJAWISKA = {
     nazwa: 'Gołoledź',
     ikona: 'poslizg',
     zdanie: 'Szklanka: hamuj, zanim o tym pomyślisz.',
-    szansa: 'Wyścigi płacą o połowę więcej',
+    szansa: 'Wyścigi płacą więcej',
+    zysk: ['wyscig'],
     sila: a =>
       Math.max(
         smooth(0.1, 0.4, a.wet) * smooth(1, -2, a.temp),
@@ -291,16 +301,18 @@ export const ZJAWISKA = {
   bialo: {
     nazwa: 'Biało',
     ikona: 'snieg',
-    zdanie: 'Śnieg leży: sauny, narty i sanki w cenie, plaże na wyprzedaży.',
-    szansa: 'Sauny i hotele w górach zarobią więcej',
+    zdanie: 'Śnieg leży: sauny i góralskie chaty w cenie, plaże na wyprzedaży.',
+    szansa: 'Sauny i góralskie chaty zarobią więcej',
+    zysk: ['stok'],
     sila: a => smooth(0.4, 0.8, a.year.snow) * (1 - smooth(0.7, 0.95, a.weather.snowfall)),
-    skutki: {stok: 1.5, plaza: 0.7, lody: 0.75, kawa: 1.15, plony: 0.8, statek: 0.95}
+    skutki: {stok: 1.5, plaza: 0.7, lody: 0.75, kawa: 1.15, cieple: 1.15, plony: 0.8, statek: 0.95}
   },
   mroz: {
     nazwa: 'Mróz',
     ikona: 'mroz',
     zdanie: 'Auta na prąd chudną w oczach, a w namiocie nikt nie chce płacić.',
     szansa: 'Kawa i czapki idą jak świeże bułki',
+    zysk: ['kawa', 'cieple'],
     // Na lodowcu minus piętnaście to zwykły wtorek
     sila: a => smooth(-4, -14, a.temp + Math.max(0, -BIOME[a.land].warm) * 4),
     skutki: {prad: 1.4, paliwo: 1.08, chata: 0.78, kawa: 1.35, cieple: 1.45, lody: 0.6, ryby: 0.85, stok: 1.1, nadwoda: 0.95, turysci: 0.95}
@@ -365,6 +377,7 @@ export const ZJAWISKA = {
     ikona: 'wiatr',
     zdanie: 'Wiatraki zarabiają, a rower jedzie tam, gdzie wieje.',
     szansa: 'Wiatraki i turbiny zarobią więcej',
+    zysk: ['wiatrak'],
     sila: a => smooth(0.55, 0.9, a.weather.wind),
     skutki: {wiatrak: 1.6, jednoslad: 0.84, pieszo: 0.96, paliwo: 1.05, prad: 1.05, chata: 0.92, plaza: 0.85, statek: 0.92}
   },
@@ -404,6 +417,43 @@ export type ZjawiskoId = keyof typeof ZJAWISKA
 const ZJAWISKO_IDS = Object.keys(ZJAWISKA) as ZjawiskoId[]
 export const zjawisko = (id: ZjawiskoId): Zjawisko => ZJAWISKA[id]
 
+/** Każdy brzeg oddaje po burzy co innego; `wiesc` mówi o tym megafon */
+export const PO_BURZY: Readonly<Record<SeaFind, {zdanie: string; szansa: string; wiesc: string}>> = {
+  bursztyn: {
+    zdanie: ZJAWISKA.burza.zdanie,
+    szansa: ZJAWISKA.burza.szansa,
+    wiesc: 'Burza idzie. Po niej morze odda trochę bursztynu.'
+  },
+  perla: {
+    zdanie: 'Statki do portu, a po niej na plażę: ostrygi gubią perły.',
+    szansa: 'Perły na plaży',
+    wiesc: 'Burza idzie. Po niej ostrygi nie będą pamiętać, gdzie co położyły.'
+  },
+  kokos: {
+    zdanie: 'Statki do portu, a po niej na plażę: morze oddaje kokosy.',
+    szansa: 'Kokosy na plaży',
+    wiesc: 'Burza idzie. Po niej kokosy będą leżeć. W trakcie będą lecieć.'
+  },
+  butelka: {
+    zdanie: 'Statki do portu, a po niej na plażę: morze roznosi listy w butelkach.',
+    szansa: 'Listy w butelkach na plaży',
+    wiesc: 'Burza idzie. Po niej poczta przyjdzie na plażę, w butelkach.'
+  }
+}
+
+/** Zjawisko słowami tej krainy i tej pory. Gra obiecuje tylko to, co naprawdę potem leży na ziemi albo wpada do kasy. */
+export function opisOf(id: ZjawiskoId, land: BiomeId, time: number): Zjawisko {
+  const z = zjawisko(id)
+  if (id === 'burza') return {...z, ...PO_BURZY[fromSea(land)]}
+  if (id === 'pogrzyby' && !mushroomsAfterRain(land, time)) return {...z, ikona: 'wedka', zdanie: 'Biorą ryby.', szansa: 'Weź wędkę'}
+  if (id === 'ulewa') {
+    // Po zimnym deszczu nie bierze nic poza katarem
+    if (auraAt(land, time).temp < 9) return {...z, szansa: undefined}
+    return mushroomsAfterRain(land, time) ? z : {...z, szansa: 'Po deszczu biorą ryby'}
+  }
+  return z.zysk?.some(d => skutek(d, land, time) <= 1) ? {...z, szansa: undefined} : z
+}
+
 /** Od tej siły o zjawisku mówi zegar i kalendarz */
 export const WIDAC = 0.3
 
@@ -433,13 +483,16 @@ export function nadchodzi(land: BiomeId, time: number, ms = 8 * 60_000, step = 2
   return out
 }
 
+/** Dziedziny z wagami: 1 = idzie za nią w całości, 0.2 = tylko trochę */
+export type Wagi = readonly (readonly [Dziedzina, number])[]
+
 /** Które zjawiska ruszają te dziedziny i o ile razem: do panelu budynku i pulpitu auta */
-export function powody(dziedziny: readonly Dziedzina[], land: BiomeId, time: number): {id: ZjawiskoId; ile: number}[] {
+export function powody(wagi: Wagi, land: BiomeId, time: number): {id: ZjawiskoId; ile: number}[] {
   const {sily} = policz(land, time)
   const out: {id: ZjawiskoId; ile: number}[] = []
   for (const id of ZJAWISKO_IDS) {
     let ile = 1
-    for (const d of dziedziny) ile *= 1 + ((zjawisko(id).skutki[d] ?? 1) - 1) * sily[id]
+    for (const [d, waga] of wagi) ile *= (1 + ((zjawisko(id).skutki[d] ?? 1) - 1) * sily[id]) ** waga
     if (Math.abs(ile - 1) >= 0.02) out.push({id, ile})
   }
   return out.sort((a, b) => Math.abs(b.ile - 1) - Math.abs(a.ile - 1))
@@ -488,11 +541,16 @@ export function jazdaPo(land: BiomeId, time: number, podloze: Podloze, odsniezon
 /** Pługa nie widać po stopniu ani po umowie: zimą montuje go gmina każdemu, kto ma na czym */
 export const maPlug = (body: string): boolean => body === 'ciezarowka' || body === 'pickup'
 /** Od takiego śniegu jest co odgarniać */
-export const zasypane = (land: BiomeId, time: number): boolean => silaOf('zaspy', land, time) > 0.35
+export const zasypane = (land: BiomeId, time: number): boolean => silaOf('zaspy', land, time) >= WIDAC
 /** Tyle trzyma odśnieżona droga, zanim zasypie ją znowu */
 export const ODSNIEZONE_MS = 4 * 60_000
 /** Złotych za pole */
 export const ZA_POLE = 1
+
+/** Kulig: tylu gości siada na sanki, tyle płaci każdy za pole i co tyle czasu ma się na niego siłę */
+export const KULIG_LUDZI = 4
+export const KULIG_ZA_POLE = 0.5
+export const KULIG_MS = 4 * 60_000
 
 // --- Nogi ---
 
@@ -605,49 +663,96 @@ const PLENER: ReadonlySet<string> = new Set([
   'targ',
   'zamek'
 ])
-const WPROST: Readonly<Record<string, Dziedzina>> = {
-  lodziarnia: 'lody',
-  cukiernia: 'lody',
-  kwas: 'lody',
-  barmleczny: 'kawa',
-  ksiegarnia: 'kawa',
-  biblioteka: 'kawa',
-  kapelusznik: 'cieple',
-  odziezowy: 'cieple',
-  obuwniczy: 'cieple',
-  myjnia: 'myjnia',
-  'myjnia-zetony': 'myjnia',
-  wiatrak: 'wiatrak',
-  turbina: 'wiatrak',
-  farmasloneczna: 'slonce',
-  'wiata-solarna': 'slonce',
-  polawiacz: 'bursztyn',
-  dzialki: 'plony'
+const samo = (d: Dziedzina): Wagi => [[d, 1]]
+const SZAFA: Wagi = [
+  ['cieple', 0.6],
+  ['mokre', 0.4]
+]
+const WPROST: Readonly<Record<string, Wagi>> = {
+  lodziarnia: samo('lody'),
+  cukiernia: [
+    ['lody', 0.5],
+    ['kawa', 0.5]
+  ],
+  kwas: samo('lody'),
+  barmleczny: samo('kawa'),
+  ksiegarnia: samo('kawa'),
+  biblioteka: samo('kawa'),
+  kapelusznik: samo('cieple'),
+  odziezowy: SZAFA,
+  obuwniczy: SZAFA,
+  myjnia: samo('myjnia'),
+  'myjnia-zetony': samo('myjnia'),
+  wiatrak: samo('wiatrak'),
+  turbina: samo('wiatrak'),
+  farmasloneczna: samo('slonce'),
+  'wiata-solarna': samo('slonce'),
+  polawiacz: samo('bursztyn'),
+  dzialki: samo('plony')
 }
 
-/** Co z pogody dotyczy tego budynku. Nowy budynek trafia tu sam, po grupie i po tym, co wytwarza. */
-export function dziedzinyOf(type: BuildingType, nadWoda: boolean): readonly Dziedzina[] {
+/** Rzeczy z lady, na które popyt robi pogoda; ubrania z metką rozpoznaje krój */
+const CHODLIWE: Readonly<Record<string, Dziedzina>> = {
+  lody: 'lody',
+  kompot: 'lody',
+  kawa: 'kawa',
+  herbata: 'kawa',
+  'hat:goralski': 'cieple',
+  'hat:mikolaj': 'cieple',
+  'outfit:goralski': 'cieple',
+  'outfit:ponczo': 'cieple',
+  'outfit:sweter': 'cieple'
+}
+function popytOf(item: string): Dziedzina | undefined {
+  if (item.startsWith('parasol')) return 'mokre'
+  const g = garment(item)
+  if (!g) return CHODLIWE[item]
+  const {warm, wet} = ochrona([g])
+  return wet >= 0.4 && wet > warm ? 'mokre' : warm >= 0.12 ? 'cieple' : undefined
+}
+
+/** Tu w deszcz wchodzi się po parasol, choć nie ma go jeszcze w katalogu rzeczy. Gdy trafi na półkę, liczy się półka. */
+const NA_DESZCZ: ReadonlySet<string> = new Set(['kram', 'sklepik', 'kiosk-stacja', 'dyskont', 'supermarket', 'galeria', 'targ-krainy'])
+const polki = new Map<string, Wagi>()
+/** Sklep żyje z tego, co ma na półkach: im więcej na nich lodów, tym bardziej cieszy go upał */
+function polkaOf(building: string): Wagi {
+  const known = polki.get(building)
+  if (known) return known
+  const shelf = SHELVES[building] ?? []
+  const wagi = new Map<Dziedzina, number>([['handel', 1]])
+  for (const id of shelf) {
+    const d = popytOf(id)
+    if (d) wagi.set(d, (wagi.get(d) ?? 0) + 1 / shelf.length)
+  }
+  if (NA_DESZCZ.has(building) && !wagi.has('mokre')) wagi.set('mokre', 0.25)
+  const out = [...wagi]
+  polki.set(building, out)
+  return out
+}
+
+/** Co z pogody dotyczy tego budynku. Nowy budynek trafia tu sam, po grupie, po tym, co wytwarza, i po tym, co ma na półkach. */
+export function wagiOf(type: BuildingType, nadWoda: boolean): Wagi {
   const own = WPROST[type.id]
-  if (own) return [own]
+  if (own) return own
   if (type.housing) {
-    const out: Dziedzina[] = [DZIURAWE.has(type.id) ? 'chata' : 'dom']
-    if (nadWoda) out.push('nadwoda')
-    if (ZIMOWE.has(type.id)) out.push('stok')
+    const out: [Dziedzina, number][] = [[DZIURAWE.has(type.id) ? 'chata' : 'dom', 1]]
+    if (nadWoda) out.push(['nadwoda', 1])
+    if (ZIMOWE.has(type.id)) out.push(['stok', 1])
     return out
   }
-  if (ZIMOWE.has(type.id)) return ['stok']
-  if (PLAZOWE.has(type.id)) return ['plaza']
-  if (type.makes === 'zboze') return ['plony']
-  if (type.group === 'wydobycie') return ['kopalnia']
-  if (type.group === 'kurort') return type.nearWater ? ['plaza'] : ['hotel']
-  if (type.group === 'cud' || PLENER.has(type.id)) return ['turysci']
-  return type.group === 'sklep' || type.group === 'uslugi' ? ['handel'] : []
+  if (ZIMOWE.has(type.id)) return samo('stok')
+  if (PLAZOWE.has(type.id)) return samo('plaza')
+  if (type.makes === 'zboze') return samo('plony')
+  if (type.group === 'wydobycie') return samo('kopalnia')
+  if (type.group === 'kurort') return samo(type.nearWater ? 'plaza' : 'hotel')
+  if (type.group === 'cud' || PLENER.has(type.id)) return samo('turysci')
+  return type.group === 'sklep' || type.group === 'uslugi' ? polkaOf(type.id) : []
 }
 
 export function budynekPogoda(type: BuildingType, land: BiomeId, time: number, nadWoda: boolean): number {
   const {mnozniki} = policz(land, time)
   let out = 1
-  for (const d of dziedzinyOf(type, nadWoda)) out *= mnozniki[d]
+  for (const [d, waga] of wagiOf(type, nadWoda)) out *= mnozniki[d] ** waga
   return out
 }
 
@@ -660,11 +765,9 @@ export function nadWoda(water: (x: number, y: number) => boolean, x: number, y: 
   return false
 }
 
-/** Rzeczy z lady, na które popyt robi pogoda */
-const CHODLIWE: Readonly<Record<string, Dziedzina>> = {lody: 'lody', kompot: 'lody', kawa: 'kawa', herbata: 'kawa'}
 /** Dopiero prawdziwy upał albo mróz zmienia cenę, i to wolniej niż popyt: cennik nie ma skakać co minutę */
 export function cenaPogoda(item: string, land: BiomeId, time: number): number {
-  const d = CHODLIWE[item]
+  const d = popytOf(item)
   const off = d ? skutek(d, land, time) - 1 : 0
   return Math.abs(off) < 0.25 ? 1 : 1 + off * 0.4
 }

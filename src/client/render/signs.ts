@@ -7,7 +7,7 @@ import {isBuildable} from '../../shared/worldgen.ts'
 import {ui} from '../state.ts'
 import {world} from '../world.ts'
 import {env} from './env.ts'
-import {Shape, WORLD} from './kit.ts'
+import {Shape, SIEC, WORLD} from './kit.ts'
 import {label, setLabel, sizeLabel} from './labels.ts'
 import {lamps} from './lamps.ts'
 import {write} from './models/napisy.ts'
@@ -123,7 +123,7 @@ export class Signs {
     const [ox, oz] = [info.x + 0.5, info.y + 0.5]
     const at = (x: number, z: number): {x: number; z: number} => ({x: ox + x * cos + z * sin, z: oz - x * sin + z * cos})
     const all = new Shape().add(model.shape).add(nameBoards(info.level, info.layer, seed, info.name))
-    const body = new Mesh(all.build(), WORLD)
+    const body = new Mesh(all.build(), SIEC)
     body.castShadow = body.receiveShadow = true
     body.position.set(ox, level, oz)
     body.rotation.y = turn

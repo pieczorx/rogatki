@@ -148,6 +148,11 @@ watch(
   translate: -50%;
 }
 
+:global(.interfejs.panel:not(.ciasno) .megafon) {
+  left: calc((var(--lewo) + 316px + var(--wolne)) / 2);
+  max-width: min(520px, var(--wolne) - var(--lewo) - 316px - 28px);
+}
+
 .megafon .ikona {
   color: var(--zolty);
   animation: gada 0.5s ease-in-out 8 alternate;
@@ -297,8 +302,14 @@ watch(
     opacity 1.5s ease-in;
 }
 
-:global(.ciasno) .megafon {
-  top: calc(var(--gora) + 128px);
+:global(.ciasno .megafon) {
   font-size: 20px;
+}
+
+/* Pod kartą celu i na lewo od guzików */
+:global(.ciasno:not(.lezy) .megafon) {
+  top: calc(var(--gora) + 196px);
+  left: calc(50% - 30px);
+  max-width: calc(100% - 84px);
 }
 </style>

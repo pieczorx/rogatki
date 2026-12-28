@@ -10,10 +10,10 @@ import {type ClientChunk, world} from '../world.ts'
 import {Batch} from './batch.ts'
 import {env} from './env.ts'
 import type {Built} from './ground.ts'
-import {Shape, WORLD} from './kit.ts'
+import {Shape, SIEC} from './kit.ts'
 import type {Lamp} from './lamps.ts'
 import {buildingModel, kamienicaRog, type Part, partsOf, spotsOf} from './models/index.ts'
-import {chimneysOf} from './models/miasto/klocki.ts'
+import {chimneysOf, OGIEN} from './models/miasto/klocki.ts'
 
 const TOWN_COLORS = ['#d8322a', '#14284b', '#1f8f5f', '#e08a1c', '#7a4fa3', '#1f7fa8', '#b0386f']
 export const ownerColor = (owner: number | null): string => (owner === null ? '#8a8a86' : TOWN_COLORS[owner % TOWN_COLORS.length]!)
@@ -48,7 +48,7 @@ const geometryOf = (s: Shape): BufferGeometry => {
 
 /** Koło młyńskie, śmigła, karuzela: kręcą się same, bo kąt wynika z zegara świata */
 function moving(p: Part, x: number, y: number, z: number, turn: number): Mesh {
-  const mesh = new Mesh(geometryOf(p.shape), WORLD)
+  const mesh = new Mesh(geometryOf(p.shape), SIEC)
   mesh.userData.shared = true
   mesh.castShadow = mesh.receiveShadow = true
   mesh.position.set(x, y, z)
@@ -138,7 +138,14 @@ export function townLayer(c: ClientChunk): Built {
     batch.add(shape, x, y, z, turn)
     const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
     for (const p of spotsOf(shape))
-      lamps.push({x: x + p.x * cos + p.z * sin, z: z - p.x * sin + p.z * cos, r: p.r, color: p.color, power: p.power})
+      lamps.push({
+        x: x + p.x * cos + p.z * sin,
+        z: z - p.x * sin + p.z * cos,
+        r: p.r,
+        color: p.color,
+        power: p.power,
+        own: p.color === OGIEN
+      })
     for (const p of partsOf(shape)) extra.push(moving(p, x + p.x * cos + p.z * sin, y + p.y, z - p.x * sin + p.z * cos, turn + p.turn))
   }
   batch.add(base, 0, 0, 0)

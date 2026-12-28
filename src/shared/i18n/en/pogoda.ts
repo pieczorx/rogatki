@@ -20,19 +20,22 @@ export default {
   'Po deszczu': 'After the rain',
   'Biorą ryby i wyłażą grzyby.': 'The fish are biting and the mushrooms are out.',
   'Wędka i koszyk': 'Bring a rod and a basket',
+  'Biorą ryby.': 'The fish are biting.',
+  'Weź wędkę': 'Bring a rod',
+  'Po deszczu biorą ryby': 'After rain the fish bite',
   Przymrozek: 'Ground frost',
   'Rano ślisko, a szyby same się nie zeskrobią.': 'Slippery in the morning, and the windscreen won’t scrape itself.',
   Gołoledź: 'Black ice',
   'Szklanka: hamuj, zanim o tym pomyślisz.': 'Like glass: brake before you think of braking.',
-  'Wyścigi płacą o połowę więcej': 'Races pay half as much again',
+  'Wyścigi płacą więcej': 'Races pay more',
   'Śnieg na drogach': 'Snow on the roads',
   'Boczne drogi zasypane. Ciężarówka albo pikap z pługiem je odkopie.':
     'Side roads are buried. A lorry or pickup with a plough will dig them out.',
   'Gmina płaci za odśnieżanie': 'The council pays for ploughing',
   Biało: 'All white',
-  'Śnieg leży: sauny, narty i sanki w cenie, plaże na wyprzedaży.':
-    'Snow has settled: saunas, skis and sledges are in, beaches are on sale.',
-  'Sauny i hotele w górach zarobią więcej': 'Saunas and mountain hotels will earn more',
+  'Śnieg leży: sauny i góralskie chaty w cenie, plaże na wyprzedaży.':
+    'Snow has settled: saunas and mountain huts are in, beaches are on sale.',
+  'Sauny i góralskie chaty zarobią więcej': 'Saunas and mountain huts will earn more',
   Mróz: 'Hard frost',
   'Auta na prąd chudną w oczach, a w namiocie nikt nie chce płacić.':
     'Electric cars drain before your eyes, and nobody will pay for a tent.',
@@ -44,6 +47,15 @@ export default {
   'Piasek w silniku, w zębach i w kanapce.': 'Sand in the engine, in your teeth and in your sandwich.',
   'Statki do portu, a po niej na plażę: morze wyrzuca bursztyn.': 'Ships into port, then everyone to the beach: the sea throws up amber.',
   'Bursztyn na plaży': 'Amber on the beach',
+  'Statki do portu, a po niej na plażę: ostrygi gubią perły.':
+    'Ships into port, then everyone to the beach: the oysters are losing their pearls.',
+  'Perły na plaży': 'Pearls on the beach',
+  'Statki do portu, a po niej na plażę: morze oddaje kokosy.':
+    'Ships into port, then everyone to the beach: the sea is returning coconuts.',
+  'Kokosy na plaży': 'Coconuts on the beach',
+  'Statki do portu, a po niej na plażę: morze roznosi listy w butelkach.':
+    'Ships into port, then everyone to the beach: the sea is delivering letters in bottles.',
+  'Listy w butelkach na plaży': 'Letters in bottles on the beach',
   Wichura: 'Gale',
   'Wiatraki zarabiają, a rower jedzie tam, gdzie wieje.': 'Windmills are earning, and your bike goes wherever the wind does.',
   'Wiatraki i turbiny zarobią więcej': 'Windmills and turbines will earn more',
@@ -62,6 +74,11 @@ export default {
   'Burza. Prosimy nie stać pod drzewem, pod słupem ani pod wrażeniem.':
     'Thunderstorm. Please do not stand under a tree, under a pole or under any illusions.',
   'Burza idzie. Po niej morze odda trochę bursztynu.': 'Storm coming. Afterwards the sea will hand back a little amber.',
+  'Burza idzie. Po niej ostrygi nie będą pamiętać, gdzie co położyły.':
+    'Storm coming. Afterwards the oysters won’t remember where they put anything.',
+  'Burza idzie. Po niej kokosy będą leżeć. W trakcie będą lecieć.':
+    'Storm coming. Afterwards the coconuts will be lying about. During it, they will be flying about.',
+  'Burza idzie. Po niej poczta przyjdzie na plażę, w butelkach.': 'Storm coming. Afterwards the post will arrive on the beach, in bottles.',
   'Wichura. Wiatraki pracują, parasole składają wypowiedzenia.':
     'Gale. The windmills are working, the umbrellas are handing in their notice.',
   'Burza piaskowa. Mycie auta odwołane do odwołania.': 'Sandstorm. Car washing is cancelled until further notice.',
@@ -75,6 +92,21 @@ export default {
     '{miasto}: the power is back. The fridges are acting as if nothing happened.',
   'Zęby dzwonią, nogi zwalniają. Coś cieplejszego kupisz w sklepie z ubraniami.':
     'Teeth chattering, legs slowing down. The clothes shop sells something warmer.',
+
+  // Kulig
+  'Weź gości na kulig': 'Take guests on a sleigh ride',
+  'Zakończ kulig': 'End the sleigh ride',
+  'Kulig: gości {n}. W zakręcie powoli.': 'Sleigh ride: {n} aboard. Easy on the bends.',
+  'HOPSA!': 'WHEEE!',
+  'Nie prowadzisz auta': 'You’re not driving a car',
+  'Goście poszli do domu piechotą. Mówią, że tak jest bezpieczniej.': 'Your guests walked home. They say it’s safer.',
+  'Bez śniegu to nie kulig, tylko szorowanie': 'Without snow that’s not a sleigh ride, it’s sandpapering',
+  'Goście czekają w miejscowości': 'Your guests are waiting in town',
+  'Goście jeszcze wytrzepują śnieg z butów': 'Your guests are still shaking the snow out of their boots',
+  'Wszyscy goście w zaspach. Najlepszy kulig od lat.': 'Every guest is in a snowdrift. Best sleigh ride in years.',
+  'Koniec kuligu. Goście chcą herbaty i dają napiwek: {ile:zl}': 'End of the ride. Your guests want tea, and here’s a tip: {ile:zl}',
+  'Kulig stoi, więc goście poszli grzać się do domu.': 'The ride has stalled, so your guests went home to warm up.',
+  'Śnieg się skończył, sanki nie.': 'The snow has run out. The sledges haven’t.',
 
   // Kalendarz i zegar
   Pogoda: 'Weather',
