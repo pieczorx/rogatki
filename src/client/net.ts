@@ -2,11 +2,14 @@ import {io, type Socket} from 'socket.io-client'
 import * as parser from 'socket.io-msgpack-parser'
 import {tileKey} from '../shared/geo.ts'
 import {msg} from '../shared/i18n/tlumacz.ts'
+import {bodyPrice} from '../shared/ludzie.ts'
 import {distanceToTile, type Motion, poseAt, roomAhead} from '../shared/motion.ts'
 import type {ClientEvents, Drive, Profile, ServerEvents, SocketEvents} from '../shared/protocol.ts'
 import {bytes, readWire} from '../shared/wire.ts'
+import {koniecMisji} from './misje.ts'
 import {announce, bite, endRace, lostRod, party, setRace} from './party.ts'
 import {actions, addChat, phone, toast, ui} from './state.ts'
+import {trop} from './trop.ts'
 import {profile, secretKey} from './profile.ts'
 import {type RailTrain, world} from './world.ts'
 
@@ -82,9 +85,12 @@ on('dymek', t => toast(t.text, t.tone))
 on('czat', addChat)
 on('online', n => (ui.online = n))
 on('megafon', announce)
+on('nazwij', town => (trop.nazwij = {town, until: null}))
+on('kompas', at => (trop.znajomy = at))
 on('wydarzenie', event => (party.event = event))
 on('wyscig', setRace)
 on('koniec-wyscigu', endRace)
+on('misja', koniecMisji)
 on('branie', bite)
 on('bez-wedki', lostRod)
 on('ziemia', parcels => world.putParcels(parcels))
@@ -108,12 +114,13 @@ on('telefon', state => (phone.state = state))
 function move(data: Uint8Array): void {
   const steps = readWire(data)
   for (const p of steps.players) {
-    if (p.id === ui.me?.id) continue
     const w = world.players.get(p.id)
     if (!w) {
       unknownPlayers.add(p.id)
       continue
     }
+    // Własną postać prowadzi klawiatura
+    if (p.id === ui.me?.id) continue
     w.tx = p.x
     w.ty = p.y
     w.run = p.run
@@ -155,7 +162,7 @@ export function connect(): void {
     ui.clockShift = welcome.time - Date.now()
     ui.me = welcome.me
     // Serwer pamięta, co się naprawdę ma w szafie
-    Object.assign(profile, welcome.profile, {edited: false})
+    Object.assign(profile, welcome.profile, {edited: false, paid: bodyPrice(welcome.me.level) > 0})
     ui.online = welcome.online
     party.event = welcome.event
     party.race = party.rod = null

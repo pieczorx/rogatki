@@ -3,7 +3,8 @@ import type {Buffs} from './catalog/rzeczy.ts'
 import type {Goods} from './catalog/types.ts'
 import type {Activity, GearId, GestureId, Look} from './characters.ts'
 import type {Msg} from './i18n/tlumacz.ts'
-import type {Misja} from './misje.ts'
+import type {BodyLook} from './ludzie.ts'
+import type {KoniecMisji, Misja, Rzecz} from './misje.ts'
 import type {WorldEvent} from './events.ts'
 import type {FindId} from './finds.ts'
 import type {FishId} from './fish.ts'
@@ -12,6 +13,7 @@ import type {Order} from './orders.ts'
 import type {Race} from './races.ts'
 import type {Around} from './czynsz.ts'
 import type {Layer, Steer} from './rail.ts'
+import type {EfektId, ScenaId} from './swiatlo.ts'
 import type {TitleId} from './titles.ts'
 import type {Konto} from './uslugi.ts'
 import type {ParcelInfo} from './ziemia.ts'
@@ -53,6 +55,8 @@ export interface PlayerInfo extends Profile {
   title?: TitleId | null
   /** Rzecz ze sklepu, którą się chwali */
   show?: string
+  /** Co niesie w misji */
+  niesie?: Rzecz
 }
 
 export interface CarInfo {
@@ -76,6 +80,8 @@ export interface TrainInfo {
   driver: {kind: 'gracz'; id: number} | {kind: 'maszynista'; name: string} | null
   /** Ilu ludzi dokąd jedzie: [id miasta, liczba] */
   passengers: [number, number][]
+  /** Ile mniej więcej zapłacą, w tych samych grupach: [id miasta, złotówki] */
+  due?: [number, number][]
   seats: number
   /** Kolejne stacje kursu */
   stops: number[]
@@ -113,6 +119,10 @@ export interface StationInfo {
   town: number | null
   waiting: [number, number][]
   cargo: Partial<Record<Goods, number>>
+  /** Od czego zależy cena nowej nazwy (shared/nazwy.ts) */
+  built?: number
+  renamed?: number
+  served?: number
 }
 
 export interface TownInfo {
@@ -124,6 +134,9 @@ export interface TownInfo {
   /** Burmistrz: ma tu najwięcej wartości w ziemi i budynkach */
   owner: number | null
   ownerName: string | null
+  /** Od czego zależy cena nowej nazwy (shared/nazwy.ts) */
+  built?: number
+  renamed?: number
 }
 
 /** Pełny opis miasta do jego panelu */
@@ -239,6 +252,8 @@ export interface OzdobaInfo {
   turn: number
   owner: number
   color?: string
+  /** Efekt światła inny niż fabryczny; patrz swiatlo.ts */
+  effect?: EfektId
   /** Zgaszona ręcznie */
   off?: boolean
   text?: string
@@ -418,6 +433,8 @@ export interface Me {
   /** Znajomy, na którego pokazuje kompas */
   kompas: number | null
   konto: Konto | null
+  /** Reklamy wyłączone na zawsze */
+  bezReklam: boolean
   /** Rzeczy ze sklepów: ile sztuk */
   items: Record<string, number>
   /** Towary niesione na plecach */
@@ -430,6 +447,8 @@ export interface Me {
   /** Kupione ubrania, np. `hat:korona` */
   wardrobe: string[]
   wanted: Wanted | null
+  /** Jazda próbna: do kiedy i spod którego salonu */
+  trial?: {until: number; x: number; y: number} | null
   /** Ile zarabiają na minutę budynki gracza */
   income: number
   /** Klucze własnych działek */
@@ -457,6 +476,33 @@ export interface TrainSummary {
   earned: number
   x: number
   y: number
+  /** Ile osób wiezie i na ile ma miejsc; brak miejsc = pociąg nie wozi ludzi */
+  people: number
+  seats: number
+  /** Towar na wagonach i ich ładowność */
+  cargo?: {amount: number; room: number}
+}
+
+/** Stacja, do której dany pociąg naprawdę dojedzie i z której wróci */
+export interface ReachStop {
+  id: number
+  name: string
+  x: number
+  y: number
+  owner: number
+  ownerName: string
+  /** Pola po torach od pociągu albo od ostatniego przystanku kursu */
+  far: number
+  waiting: number
+  /** Tyle zapłaci komplet pasażerów za ten odcinek, już po udziale maszynisty; 0 = pociąg nie wozi ludzi */
+  pay: number
+}
+
+export interface Reach {
+  /** Od najbliższej */
+  stops: ReachStop[]
+  /** Dlaczego nie ma z czego ułożyć kursu i w którym miejscu to widać */
+  why: {text: Msg; x: number; y: number} | null
 }
 
 // --- Czynności ---
@@ -477,22 +523,24 @@ export type Action =
   | {t: 'stacja'; layer: Layer; x: number; y: number}
   | {t: 'ulepsz-stacje'; id: number}
   | {t: 'zburz-stacje'; id: number}
-  | {t: 'nazwij-stacje'; id: number; name: string}
+  | {t: 'nazwij-stacje'; id: number; name: string; price: number}
   | {t: 'kup-pociag'; vehicle: string; station: number}
   | {t: 'kup-wagon'; train: number; vehicle: string}
   | {t: 'odczep-wagon'; train: number; index: number}
   | {t: 'sprzedaj-pociag'; train: number}
   | {t: 'ulepsz-pociag'; train: number; upgrade: Upgrade}
   | {t: 'maluj'; train: number; index: number; paint: {body: string; accent: string} | null}
-  | {t: 'nazwij-pociag'; train: number; name: string}
+  | {t: 'nazwij-pociag'; train: number; name: string; price: number}
   | {t: 'wsiadz'; train: number}
   | {t: 'wysiadz'}
   | {t: 'zawroc'}
   | {t: 'przywolaj'; train: number; station: number}
   | {t: 'zatrudnij'; train: number; stops: number[]}
   | {t: 'zwolnij'; train: number}
+  /** Dokąd dojedzie ten pociąg; `stops` to przystanki kursu wybrane do tej pory */
+  | {t: 'zasieg'; train: number; stops: number[]}
   | {t: 'zaloz-miasto'; x: number; y: number; name: string}
-  | {t: 'nazwij-miasto'; town: number; name: string}
+  | {t: 'nazwij-miasto'; town: number; name: string; price: number}
   | {t: 'budynek'; type: string; x: number; y: number; turn?: number}
   | {t: 'zburz-budynek'; id: number}
   | {t: 'ulepsz-budynek'; id: number; to: string}
@@ -512,7 +560,13 @@ export type Action =
   | {t: 'sprzedaj-towar'; shop: number; goods: Goods; count: number}
   | {t: 'do-skladu'; id: number}
   // Auta
-  | {t: 'kup-auto'; shop: number; type: string; color: string}
+  /** `trade` to własne auto oddawane w rozliczeniu */
+  | {t: 'kup-auto'; shop: number; type: string; color: string; trade?: number}
+  /** `what` to id auta albo `gear:` i pojazd osobisty */
+  | {t: 'probna'; shop: number; what: string; color?: string}
+  | {t: 'serwis'; shop: number; auto: number; color?: string}
+  /** Bez `what` jakikolwiek salon, a z nim taki, który to ma */
+  | {t: 'najblizszy-salon'; what?: string}
   | {t: 'wsiadz-auto'; auto: number}
   | {t: 'wysiadz-auto'}
   | {t: 'sprzedaj-auto'; auto: number}
@@ -521,9 +575,11 @@ export type Action =
   | {t: 'ukradnij'; auto: number}
   | {t: 'kulig'}
   | {t: 'auta'}
-  // Drobne rzeczy: lampy, ławki, tabliczki, banery
-  | {t: 'postaw'; type: string; x: number; y: number; turn: number; color?: string; text?: string}
-  | {t: 'zmien-ozdobe'; id: number; color?: string; text?: string; off?: boolean}
+  // Drobne rzeczy: lampy, ławki, tabliczki; `baner` to numer kupionego banera, bez niego nośnik na grafikę nie stanie
+  | {t: 'postaw'; type: string; x: number; y: number; turn: number; color?: string; text?: string; effect?: EfektId; baner?: number}
+  | {t: 'zmien-ozdobe'; id: number; color?: string; text?: string; effect?: EfektId; off?: boolean}
+  /** Wszystkie własne lampki wokół tej jednej: scena albo to samo ustawienie */
+  | {t: 'zmien-ozdoby'; id: number; scene?: ScenaId; color?: string; effect?: EfektId; off?: boolean}
   | {t: 'zabierz-ozdobe'; id: number}
   // Statki; `shop` to stocznia, a `to` pomost albo stocznia, pod którą ma przyjechać laweta
   | {t: 'kup-statek'; shop: number; type: string; color: string; name: string}
@@ -539,6 +595,10 @@ export type Action =
   | {t: 'porzuc-misje'; id: number}
   | {t: 'misja-krok'; id: number}
   | {t: 'kompas'; player: number | null}
+  /** Zaczęła się albo skończyła reklama na cały ekran: przez ten czas nic się graczowi nie stanie */
+  | {t: 'reklama'; on: boolean}
+  /** Najbliższy własny dom, dla kompasu */
+  | {t: 'gdzie-dom'}
   // Telefon; `read` to znajomy, którego wiadomości właśnie widać
   | {t: 'telefon'; read?: number}
   | {t: 'gdzie-znajomi'}
@@ -560,7 +620,6 @@ export type Action =
   | {t: 'gest'; gesture: GestureId}
   | {t: 'rzuc'; x: number; y: number}
   | {t: 'daj'; player: number; money?: number; find?: FindId}
-  | {t: 'kup-pojazd'; gear: GearId}
   | {t: 'pojazd'; gear: GearId | null}
   | {t: 'wyscig'; to: number}
   | {t: 'dolacz'; race: number}
@@ -575,6 +634,8 @@ export type Action =
   | {t: 'zwin'}
   | {t: 'zdjecie'; stamp: StampId}
   | {t: 'tytul'; title: TitleId | null}
+  // Lustro: nowe ciało w tym samym ubraniu
+  | {t: 'cialo'; look: BodyLook}
 
 export type ActionResult =
   | {
@@ -594,12 +655,23 @@ export type ActionResult =
       shop?: ShopDetails
       phone?: PhoneState
       friends?: Friend[]
+      place?: PlaceInfo
       /** Ile wpadło ze sprzedaży */
       money?: number
       autos?: AutoInfo[]
       statki?: StatekInfo[]
+      spot?: {x: number; y: number} | null
+      reach?: Reach
     }
   | {ok: false; error: Msg}
+
+/** Budynek, do którego prowadzi strzałka; `x` i `y` to jego środek */
+export interface PlaceInfo {
+  id: number
+  type: string
+  x: number
+  y: number
+}
 
 /** Co wyszło z wody */
 export interface Catch {
@@ -721,9 +793,15 @@ export interface ServerEvents {
   online: (count: number) => void
   /** Zapowiedź z megafonu */
   megafon: (text: Msg) => void
+  /** Pierwszy urząd burmistrza w życiu: tej miejscowości można nadać nazwę */
+  nazwij: (town: number) => void
+  /** Gdzie jest znajomy z kompasu; null, gdy nie ma go w grze */
+  kompas: (at: {x: number; y: number} | null) => void
   wydarzenie: (event: WorldEvent | null) => void
   wyscig: (race: Race) => void
   'koniec-wyscigu': (race: number) => void
+  /** Misja skończona, dobrze albo źle */
+  misja: (koniec: KoniecMisji) => void
   /** Ryba bierze: teraz albo nigdy */
   branie: () => void
   /** Wędka zwinięta przez serwer, razem z powodem */

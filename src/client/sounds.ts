@@ -77,7 +77,6 @@ const ACTION_SOUNDS: Partial<Record<Action['t'], SoundName>> = {
   tabliczka: 'zakup',
   krowa: 'krowa',
   zbierz: 'zbierz',
-  'kup-pojazd': 'zakup',
   'wez-zlecenie': 'pieczatka',
   tytul: 'pieczatka',
   wyscig: 'gwizdek',

@@ -805,13 +805,23 @@ const HATS_3D: Record<Exclude<HatId, 'brak'>, Hat> = {
 
 export const hatOf = (id: HatId): Hat | null => (id === 'brak' ? null : HATS_3D[id])
 
-/** Zakłada czapkę: skaluje ją do głowy, kładzie na niej i pochyla razem ze stawami ruchomych części */
 export function putHat(rig: Rig, id: HatId): void {
   const hat = hatOf(id)
-  const {at, r, tilt} = rig.crown
+  const {at} = rig.crown
   rig.pivot[B.HAT] = at
   rig.pivot[B.SPIN] = rig.pivot[B.SPIN2] = at
-  if (!hat) return
+  if (hat) putCap(rig, hat.make)
+}
+
+/** Pierścień czapki: wysokość nad jej brzegiem, promień, spłaszczenie i przesunięcie w przód */
+export type Round = typeof round
+
+/**
+ * Zakłada czapkę narysowaną dla głowy o promieniu 9: skaluje ją, kładzie na niej i pochyla razem ze stawami ruchomych części.
+ * `wide` to połowa szerokości głowy poniżej czapki, dla klap i pasków.
+ */
+export function putCap(rig: Rig, make: (c: Clay, pin: Pin, wide: number, round: Round) => void): void {
+  const {at, r, tilt} = rig.crown
   const k = r / 9
   // Na małej głowie bociana czapka nie może zmaleć do naparstka
   const size: P3 = [k, k * 0.45 + 0.55, k]
@@ -823,7 +833,7 @@ export function putHat(rig: Rig, id: HatId): void {
   const {c} = rig
   const made = c.part(() => {
     c.bone(B.HAT)
-    hat.make(c, (bone, p) => (rig.pivot[bone] = go(p)), ringAt(c.skull, at[1] - 5).x / k)
+    make(c, (bone, p) => (rig.pivot[bone] = go(p)), ringAt(c.skull, at[1] - 5).x / k, round)
   })
   c.move(made, at, [tilt, 0, 0], size)
 }

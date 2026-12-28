@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {useBaza} from './baza/uzyj.ts'
 import {glue} from './baza/slowa.ts'
+import Ogloszenie from './Ogloszenie.vue'
 import {RANKING} from './tresc/ranking.ts'
 import {SHARED} from './tresc/wspolne.ts'
 import Wstawka from './Wstawka.vue'
@@ -16,6 +17,7 @@ const reading = guides(['jak-zarobic', 'poziomy-i-cele', 'czynsz', 'miasta-i-bur
     <p class="wstep">{{ glue(pick(RANKING.lead)) }}</p>
     <Wstawka nazwa="na-zywo" />
     <Wstawka nazwa="ranking" />
+    <Ogloszenie />
     <section class="dolacz">
       <div>
         <h2>{{ pick(RANKING.joinTitle) }}</h2>

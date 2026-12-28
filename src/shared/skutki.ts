@@ -3,7 +3,7 @@ import type {Fuel} from './catalog/auta.ts'
 import type {BuildingType} from './catalog/buildings.ts'
 import {SHELVES} from './catalog/rzeczy.ts'
 import {garment} from './catalog/ubrania.ts'
-import type {GearId} from './characters.ts'
+import {type GearId, GEARS} from './characters.ts'
 import {DAY_MS, darkAt, hourAt, SEASONS, type Weather, type Year, yearAt} from './climate.ts'
 import {weatherNow} from './events.ts'
 import {fromSea, mushroomsAfterRain, type SeaFind} from './finds.ts'
@@ -557,6 +557,8 @@ export const KULIG_MS = 4 * 60_000
 /** Ubranie, które grzeje i nie przemaka; `Garment` może mówić to wprost, a bez tego decyduje krój */
 export interface Okrycie {
   cut: string
+  /** Rzecz z pierwszej wersji gry: nie ma kroju, więc liczy się po nazwie */
+  old?: string
   /** 0-1, ile z całego marznięcia zabiera ta jedna rzecz */
   warm?: number
   /** 0-1, ile z przemakania */
@@ -584,7 +586,19 @@ const CIEPLE: Readonly<Record<string, number>> = {
   pizama: 0.1,
   jeansy: 0.08,
   dres: 0.1,
-  bojowki: 0.1
+  bojowki: 0.1,
+  'hat:goralski': 0.12,
+  'hat:mikolaj': 0.15,
+  'outfit:goralski': 0.35,
+  'outfit:sweter': 0.3,
+  'outfit:ponczo': 0.25,
+  'outfit:pszczola': 0.4,
+  'outfit:mundur': 0.25,
+  'outfit:maszynista': 0.15,
+  'outfit:garnitur': 0.15,
+  'outfit:szalik': 0.12,
+  'outfit:dres': 0.1,
+  'outfit:pizama': 0.1
 }
 const SUCHE: Readonly<Record<string, number>> = {
   peleryna: 0.8,
@@ -596,7 +610,9 @@ const SUCHE: Readonly<Record<string, number>> = {
   ramoneska: 0.4,
   kapelusz: 0.2,
   trapery: 0.2,
-  kozaki: 0.2
+  kozaki: 0.2,
+  'outfit:peleryna': 0.8,
+  'outfit:kapok': 0.3
 }
 
 export interface Ochrona {
@@ -610,8 +626,9 @@ export function ochrona(worn: Iterable<Okrycie>): Ochrona {
   let warm = 0
   let wet = 0
   for (const o of worn) {
-    warm += o.warm ?? CIEPLE[o.cut] ?? 0
-    wet += o.wet ?? SUCHE[o.cut] ?? 0
+    const what = o.old ?? o.cut
+    warm += o.warm ?? CIEPLE[what] ?? 0
+    wet += o.wet ?? SUCHE[what] ?? 0
   }
   return {warm: Math.min(1, warm), wet: Math.min(1, wet)}
 }
@@ -628,11 +645,44 @@ export function marznie(land: BiomeId, time: number, o: Ochrona): number {
   return smooth(3, -12, temp - weather.wind * 4) * (1 - o.warm)
 }
 
-/** Mnożnik prędkości na nogach i na dwóch kółkach. Tę samą liczbę bierze klient i serwer. */
-export function krok(land: BiomeId, time: number, gear: GearId | null | undefined, o: Ochrona): number {
+/** Cztery grube koła mają błoto i śnieg gdzieś */
+const TERENOWE: ReadonlySet<GearId> = new Set(['traktorek', 'quad'])
+/** Jak bardzo śnieg i błoto wchodzą w koła. Reszta ma 2: rolki, hulajnogi i cienkie opony. */
+const OPONY: Partial<Record<GearId, number>> = {
+  motocykl: 1,
+  komarek: 1,
+  wespa: 1,
+  riksza: 1,
+  segway: 1,
+  kon: 1,
+  rower: 1.5,
+  miejski: 1.5,
+  tandem: 1.5
+}
+
+/** Od tego poziomu pogoda działa na nogi w pełni. Wcześniej nie ma jeszcze za co kupić kurtki, więc najwyżej szczypie. */
+export const HART = 3
+const SZCZYPIE = 0.96
+
+/**
+ * Mnożnik prędkości na nogach i na pojeździe. Tę samą liczbę bierze klient i serwer. `ride` to prędkość pojazdu na tej
+ * nawierzchni z `gearPace`: pogoda zabiera mu część przewagi nad pieszym, ale nigdy całą, bo wtedy po co go kupować.
+ */
+export function krok(
+  land: BiomeId,
+  time: number,
+  gear: GearId | null | undefined,
+  o: Ochrona,
+  level: number,
+  ride = gear ? GEARS[gear].speed : 1
+): number {
   const {mnozniki, aura} = policz(land, time)
-  const way = !gear ? mnozniki.pieszo : gear === 'sanki' ? mnozniki.sanki : gear === 'traktorek' ? 1 : mnozniki.jednoslad
-  return way * (1 - 0.2 * marznie(land, time, o)) * (1 - 0.06 * smooth(0.4, 1, aura.weather.rain) * (1 - o.wet))
+  let way = mnozniki.pieszo
+  if (gear && GEARS[gear].snow) way = mnozniki.sanki
+  else if (gear && TERENOWE.has(gear)) way = 1
+  else if (gear && ride > 1) way *= (1 + (ride - 1) * mnozniki.jednoslad ** (OPONY[gear] ?? 2)) / ride
+  const out = way * (1 - 0.2 * marznie(land, time, o)) * (1 - 0.06 * smooth(0.4, 1, aura.weather.rain) * (1 - o.wet))
+  return level < HART ? Math.max(SZCZYPIE, out) : out
 }
 
 // --- Budynki ---
@@ -691,17 +741,12 @@ const WPROST: Readonly<Record<string, Wagi>> = {
   dzialki: samo('plony')
 }
 
-/** Rzeczy z lady, na które popyt robi pogoda; ubrania z metką rozpoznaje krój */
+/** Rzeczy z lady, na które popyt robi pogoda; ubrania rozpoznaje się po tym, jak grzeją */
 const CHODLIWE: Readonly<Record<string, Dziedzina>> = {
   lody: 'lody',
   kompot: 'lody',
   kawa: 'kawa',
-  herbata: 'kawa',
-  'hat:goralski': 'cieple',
-  'hat:mikolaj': 'cieple',
-  'outfit:goralski': 'cieple',
-  'outfit:ponczo': 'cieple',
-  'outfit:sweter': 'cieple'
+  herbata: 'kawa'
 }
 function popytOf(item: string): Dziedzina | undefined {
   if (item.startsWith('parasol')) return 'mokre'

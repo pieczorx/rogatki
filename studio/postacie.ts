@@ -1,7 +1,10 @@
 // Arkusz postaci. Parametry adresu:
 //   co=gatunki|futra|czapki|okulary|stroje|miny|pojazdy|klatki|pasuje|obrot
 //   zwierze=lis, futro=0..5, czapka=, okulary=, stroj=   wygląd bazowy (domyślnie zmienia się po kolei)
+//   Ludzie: co=sylwetki|karnacje|twarze|fryzury|kolory|zarosty|zestawy albo czlowiek=1 przy każdym innym; cialo=, skora=, twarz=, wlosy=, kolor=, broda=,
+//   ubior=u:tshirt,u:jeansy (dowolne id ubrań, a k:koszula to próbka kroju), wszyscy=ubior pokazuje zestaw na każdej sylwetce
 //   ruch=idzie|biegnie|siedzi|macha|...   co robią; klatki=8 rozkłada ruch na osie czasu; od=, do= w sekundach
+//   srodek=0.42 na jakiej wysokości patrzy kamera, wysokosc=0.3 odstęp rzędów (małe wartości pokazują same głowy)
 //   obrot=stopnie, kolumny=, noc=1, stoi=1 (zatrzymany czas), blisko=1.3
 import {
   AmbientLight,
@@ -22,6 +25,7 @@ import {
   ANIMAL_IDS,
   ANIMALS,
   type AnimalId,
+  type AnimalLook,
   GEARS,
   type GearId,
   GESTURES,
@@ -34,6 +38,23 @@ import {
   OUTFITS,
   type OutfitId
 } from '../src/shared/characters.ts'
+import './probki.ts'
+import {garment} from '../src/shared/catalog/ubrania.ts'
+import {
+  BEARDS,
+  type BeardId,
+  BODIES,
+  type BodyId,
+  CAVE_WEAR,
+  FACES,
+  HAIR_COLORS,
+  type HairId,
+  HAIRS,
+  type HumanLook,
+  putOn,
+  SKINS,
+  type Wear
+} from '../src/shared/ludzie.ts'
 import {Actor, BODY, type Doing} from '../src/client/render/chars/actor.ts'
 import {Cast} from '../src/client/render/chars/cast.ts'
 import {type Mood, mood, type Trick, type Wait} from '../src/client/render/chars/moves.ts'
@@ -76,14 +97,28 @@ interface Cell {
   at?: number
   start?: () => void
 }
-const base = (over: Partial<Look> = {}, i = 0): Look => ({
-  animal: text('zwierze', ANIMAL_IDS[i % ANIMAL_IDS.length]!) as AnimalId,
-  fur: number('futro', 0),
-  hat: text('czapka', 'brak') as HatId,
-  glasses: text('okulary', 'brak') as GlassesId,
-  outfit: text('stroj', 'brak') as OutfitId,
+const wear = (list: string): Wear => list.split(',').reduce<Wear>((w, id) => (garment(id) ? putOn(w, garment(id)!) : w), {})
+const person = (over: Partial<HumanLook> = {}, i = 0): HumanLook => ({
+  body: text('cialo', Object.keys(BODIES)[i % 5]!) as BodyId,
+  skin: number('skora', [2, 6, 0, 10, 4, 8, 1, 11, 3, 7][i % 10]!),
+  face: number('twarz', i % FACES.length),
+  hair: text('wlosy', Object.keys(HAIRS)[i % Object.keys(HAIRS).length]!) as HairId,
+  hairColor: number('kolor', (i * 5 + 2) % HAIR_COLORS.length),
+  beard: text('broda', 'brak') as BeardId,
+  wear: query.has('ubior') ? wear(text('ubior', '')) : CAVE_WEAR,
   ...over
 })
+const base = (over: Partial<AnimalLook> = {}, i = 0): Look =>
+  query.has('czlowiek')
+    ? person({}, i)
+    : {
+        animal: text('zwierze', ANIMAL_IDS[i % ANIMAL_IDS.length]!) as AnimalId,
+        fur: number('futro', 0),
+        hat: text('czapka', 'brak') as HatId,
+        glasses: text('okulary', 'brak') as GlassesId,
+        outfit: text('stroj', 'brak') as OutfitId,
+        ...over
+      }
 
 const motion = text('ruch', '')
 /** Zamienia nazwę ruchu z adresu na to, co robi postać */
@@ -95,6 +130,7 @@ function act(actor: Actor, name: string): Partial<Doing> {
   else if (name.startsWith('sztuczka-')) actor.trick(name.slice(9) as Trick)
   if (name === 'idzie') return {speed: number('szybkosc', 4.2)}
   if (name === 'spacer') return {speed: 0.7}
+  if (name === 'plywa' || name === 'unosi') return {swims: true, y: 0.3, speed: name === 'plywa' ? 2 : 0}
   if (name === 'biegnie') return {speed: 7.5, run: true}
   if (name === 'siedzi') return {seat: 'siedzi'}
   if (name in GEARS) return {gear: name as GearId, speed: 6}
@@ -115,8 +151,34 @@ const MOODS: Mood[] = ['zwykla', 'radosc', 'smiech', 'smutek', 'placz', 'szok', 
 
 switch (what) {
   case 'futra':
-    for (const id of query.has('zwierze') ? [base().animal] : ANIMAL_IDS)
+    for (const id of query.has('zwierze') ? [text('zwierze', 'lis') as AnimalId] : ANIMAL_IDS)
       for (let fur = 0; fur < 6; fur++) add(base({animal: id, fur}), `${ANIMALS[id].name} ${fur + 1}`)
+    break
+  case 'sylwetki':
+    keys(BODIES).forEach((body, i) => add(person({body}, i), BODIES[body]))
+    break
+  case 'karnacje':
+    SKINS.forEach((s, skin) => add(person({skin}, skin), s.name))
+    break
+  case 'twarze':
+    FACES.forEach((name, face) => add(person({face, body: 'zwykla'}, face), name))
+    break
+  case 'fryzury':
+    keys(HAIRS)
+      .slice(number('od', 0), number('do', 99))
+      .forEach((hair, i) => add(person({hair, body: 'zwykla'}, i), HAIRS[hair]))
+    break
+  case 'kolory':
+    HAIR_COLORS.forEach((s, hairColor) => add(person({hairColor, body: 'zwykla'}, hairColor), s.name))
+    break
+  case 'zarosty':
+    keys(BEARDS).forEach((beard, i) => add(person({beard, body: 'zwykla'}, i), BEARDS[beard]))
+    break
+  case 'zestawy':
+    // ubiory rozdzielone średnikiem, po jednym na osobę; nazwa po dwukropku nie jest potrzebna
+    text('ubiory', '')
+      .split(';')
+      .forEach((list, i) => add(person({wear: wear(list)}, i), list.replaceAll('u:', '')))
     break
   case 'czapki':
     keys(HATS).forEach((hat, i) => add(base({hat}, i), HATS[hat]))
@@ -179,7 +241,7 @@ for (let r = 0; r < rows; r++) {
   board.receiveShadow = true
   scene.add(board)
 }
-const middle = -((rows - 1) * tall) / 2 + tall * 0.42
+const middle = -((rows - 1) * tall) / 2 + number('srodek', tall * 0.42)
 const camera = new PerspectiveCamera(14, innerWidth / innerHeight, 1, 60)
 const fit = Math.max((rows * tall) / 2, (columns * wide) / 2 / camera.aspect) / Math.tan((7 * Math.PI) / 180) / number('blisko', 1)
 const pitch = (number('nachylenie', 9) * Math.PI) / 180

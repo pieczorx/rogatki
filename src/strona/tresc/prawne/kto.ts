@@ -1,9 +1,27 @@
+import {CENY, kwotaTekstem, type Produkt, WALUTY} from '../../../shared/ceny.ts'
+import {language} from '../../../shared/i18n/jezyki.ts'
 import {SMS_ALL, SMS_KEPT} from '../../../shared/handel.ts'
 import {ORIGIN, REPO} from '../../adres.ts'
 import type {Texts} from '../../typy.ts'
 
 /** Kto odpowiada za grę i za dane. Zmiana administratora to zmiana tego wiersza; w zdaniach stoi zawsze po dwukropku. */
 export const WHO: Texts = {en: 'the author of the game, pieczorx on GitHub', pl: 'autor gry, konto pieczorx na GitHubie'}
+
+/**
+ * Kto sprzedaje banery i grę bez reklam: imię i nazwisko albo firma, adres i e-mail, a przy firmie także NIP. Wpisuje to
+ * właściciel gry, w obu językach. Dopóki jest null, kasa działa tylko z próbnymi kluczami Stripe: sprzedaż bez podania
+ * sprzedawcy jest niezgodna z prawem.
+ */
+export const SELLER: Texts | null = null
+const NO_SELLER: Texts = {
+  en: 'nobody yet. The seller’s name, address and email will appear here before the first sale',
+  pl: 'na razie nikt. Nazwa, adres i e-mail sprzedawcy pojawią się tutaj przed pierwszą sprzedażą'
+}
+
+const price = (product: Produkt, lang: keyof Texts): string => {
+  const all = WALUTY.map(w => kwotaTekstem(CENY[product][w], w, language(lang).locale))
+  return `${all.slice(0, -1).join(', ')} ${lang === 'pl' ? 'albo' : 'or'} ${all.at(-1)}`
+}
 
 /** Gdzie się pisze we wszystkich sprawach */
 export const ISSUES = `${REPO}/issues`
@@ -17,6 +35,9 @@ const LOGS: Texts = {
 /** Wstawki w tekstach: `{kto}`, `{zgloszenia}` i liczby prosto z gry */
 export const facts = (lang: keyof Texts): Readonly<Record<string, string>> => ({
   kto: WHO[lang],
+  sprzedawca: (SELLER ?? NO_SELLER)[lang],
+  'cena-banera': price('baner', lang),
+  'cena-reklam': price('bez-reklam', lang),
   zgloszenia: ISSUES,
   repo: REPO,
   strona: ORIGIN.replace('https://', ''),

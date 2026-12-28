@@ -1,12 +1,14 @@
 import type {BiomeId} from '../../shared/biomy.ts'
 import {autoType} from '../../shared/catalog/auta.ts'
+import {gearPace} from '../../shared/characters.ts'
 import {chunkAt, tileKey} from '../../shared/geo.ts'
 import {fromSea} from '../../shared/finds.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
-import {odsniezone} from '../../shared/jazda.ts'
+import {odsniezone, paceAt} from '../../shared/jazda.ts'
 import {hash} from '../../shared/random.ts'
 import {
   bezPradu,
+  HART,
   krok,
   marznie,
   maPlug,
@@ -32,9 +34,9 @@ export const SPOZNIENIE_MS = 3000
  * Jak szybko wolno iść w tę pogodę i w tym ubraniu. Zamieć stulecia potrafi w dwie sekundy zabrać siódmą część kroku,
  * więc liczy się szybszy z dwóch: ten teraz i ten sprzed chwili. Inaczej uczciwy gracz odbijałby się od serwera.
  */
-export function krokOf(g: Game, p: Player): number {
+export function krokOf(g: Game, p: Player, ride = p.gear ? gearPace(p.gear, paceAt(g.world, p.x, p.y)) : 1): number {
   const [land, o] = [landOf(g, p), ochronaOf(p.look)]
-  return Math.max(krok(land, g.time, p.gear, o), krok(land, g.time - SPOZNIENIE_MS, p.gear, o))
+  return Math.max(krok(land, g.time, p.gear, o, p.level, ride), krok(land, g.time - SPOZNIENIE_MS, p.gear, o, p.level, ride))
 }
 
 // --- Pług ---
@@ -160,9 +162,12 @@ function stepPrad(g: Game): void {
   for (const id of dark) if (!near.has(id)) dark.delete(id)
 }
 
+/** Zaraz po wejściu gracz ma co czytać i bez nas */
+const POWITANIE_MS = 2 * 60_000
 /** Komu zimno, ten dowiaduje się dlaczego idzie wolniej, najwyżej raz na dobę */
 function shiver(g: Game): void {
-  for (const {player: p} of g.sessions.values()) {
+  for (const {player: p, since} of g.sessions.values()) {
+    if (p.level < HART || g.time - since < POWITANIE_MS) continue
     if (p.auto !== null || p.riding !== null || marznie(landOf(g, p), g.time, ochronaOf(p.look)) < 0.5) continue
     if (g.ready(p, 'marznie', 16 * 60_000)) g.toast(p, 'Zęby dzwonią, nogi zwalniają. Coś cieplejszego kupisz w sklepie z ubraniami.')
   }

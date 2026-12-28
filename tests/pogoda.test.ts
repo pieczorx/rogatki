@@ -5,17 +5,22 @@ import {incomeOf, usualIncome} from '../src/server/sim/ziemia.ts'
 import {BIOMES, type BiomeId, type BiomeView} from '../src/shared/biomy.ts'
 import {AUTO_LIST, autoType} from '../src/shared/catalog/auta.ts'
 import {buildingType} from '../src/shared/catalog/buildings.ts'
+import {garment} from '../src/shared/catalog/ubrania.ts'
+import {type GearId, gearPace, GEARS} from '../src/shared/characters.ts'
 import {DAY_MS, SEASON_MS} from '../src/shared/climate.ts'
+import {ROADS} from '../src/shared/drogi.ts'
 import {type FindId, findEpoch, findInCell, findOf, growsNow} from '../src/shared/finds.ts'
 import {tileKey} from '../src/shared/geo.ts'
 import EN from '../src/shared/i18n/en/index.ts'
 import {burn, type Pace, topAt} from '../src/shared/jazda.ts'
+import {DEFAULT_HUMAN} from '../src/shared/ludzie.ts'
 import {
   auraAt,
   bezPradu,
   budynekPogoda,
   cenaPogoda,
   DZIEDZINY,
+  HART,
   jazdaPo,
   krok,
   maPlug,
@@ -71,7 +76,7 @@ describe('skutki pogody', () => {
           for (const s of Object.values(j.spalanie)) if (!(s >= 0.95 && s <= 2.3)) throw new Error(`${land} spalanie ${s}`)
         }
         for (const o of [SKORA, PUCHOWKA, SIERSC]) {
-          const k = krok(land, t, null, o)
+          const k = krok(land, t, null, o, HART)
           if (!(k >= 0.55 && k <= 1.05)) throw new Error(`${land} krok ${k}`)
         }
         const w = waves(land, t)
@@ -97,8 +102,8 @@ describe('skutki pogody', () => {
     let wheels = 1
     for (const land of LANDS)
       for (const t of CHWILE) {
-        const allowed = Math.max(krok(land, t, 'rower', SKORA), krok(land, t - SPOZNIENIE_MS, 'rower', SKORA))
-        legs = Math.max(legs, krok(land, t - 2000, 'rower', SKORA) / allowed)
+        const allowed = Math.max(krok(land, t, 'rolki', SKORA, HART), krok(land, t - SPOZNIENIE_MS, 'rolki', SKORA, HART))
+        legs = Math.max(legs, krok(land, t - 2000, 'rolki', SKORA, HART) / allowed)
         for (const under of [0, 1, 2] as Podloze[])
           wheels = Math.max(wheels, jazdaPo(land, t - 2000, under, false).predkosc / jazdaPo(land, t, under, false).predkosc)
       }
@@ -110,15 +115,16 @@ describe('skutki pogody', () => {
     const g = new TestGame()
     const p = g.join('ala')
     p.gear = null
+    p.level = HART
     const land = g.world.biome(Math.floor(p.x), Math.floor(p.y))
     const o = ochrona([])
     // Najgorsza chwila całego roku: tu krok spada najszybciej
     let worst = CHWILE[0]!
-    const drop = (t: number): number => krok(land, t - 2000, null, o) / krok(land, t, null, o)
+    const drop = (t: number): number => krok(land, t - 2000, null, o, HART) / krok(land, t, null, o, HART)
     for (const t of CHWILE) if (drop(t) > drop(worst)) worst = t
     g.now = worst
     g.run(0.2)
-    expect(krokOf(g.game, p) * 1.15).toBeGreaterThan(krok(land, g.now - 2000, null, SIERSC))
+    expect(krokOf(g.game, p) * 1.15).toBeGreaterThan(krok(land, g.now - 2000, null, SIERSC, HART))
   })
 
   it('każde zjawisko ma rysunek, zdanie i tłumaczenie', () => {
@@ -164,12 +170,76 @@ describe('skutki pogody', () => {
 
   it('jaskiniowiec w skórze marznie i zwalnia, puchówka pomaga, a futro ma swoje', () => {
     const t = szczyt('zamiec', 'tajga')
-    const [skora, puch, futro] = [SKORA, PUCHOWKA, SIERSC].map(o => krok('tajga', t, null, o))
+    const [skora, puch, futro] = [SKORA, PUCHOWKA, SIERSC].map(o => krok('tajga', t, null, o, HART))
     expect(marznie('tajga', t, SKORA)).toBeGreaterThan(0.5)
     expect(skora).toBeLessThan(puch! * 0.93)
     expect(futro).toBeGreaterThan(skora!)
+    // Sweter z pierwszej wersji gry grzeje tak samo jak dzisiejszy
+    expect(ochrona([garment('outfit:sweter')!]).warm).toBeCloseTo(ochrona([{cut: 'sweter'}]).warm)
     // Ubranie z innej części gry może powiedzieć samo, jak grzeje
     expect(ochrona([{cut: 'cokolwiek', warm: 0.6, wet: 0.3}])).toEqual({warm: 0.6, wet: 0.3})
+  })
+
+  it('nowego gracza w skórze pogoda najwyżej szczypie, a o mrozie słyszy dopiero, gdy naprawdę go spowalnia', () => {
+    for (const land of LANDS)
+      for (const t of CHWILE)
+        for (const gear of [null, 'rolki', 'hulajnoga'] as const) {
+          const k = krok(land, t, gear, SKORA, HART - 1)
+          if (!(k >= 0.95)) throw new Error(`${land} ${gear}: ${k}`)
+        }
+
+    const g = new TestGame()
+    const p = g.join('jaskiniowiec')
+    p.look = {...DEFAULT_HUMAN, wear: {}}
+    const land = g.world.biome(Math.floor(p.x), Math.floor(p.y))
+    const cold = CHWILE.find(t => [0, 1, 2, 3, 4, 5].every(i => marznie(land, t + i * 60_000, SKORA) > 0.6))!
+    const teeth = (): number => g.events('dymek').filter(e => JSON.stringify(e).includes('Zęby')).length
+    g.now = cold
+    g.game.sessions.get(p.id)!.since = cold
+    p.level = HART - 1
+    g.run(150)
+    expect(teeth()).toBe(0)
+    p.level = HART
+    g.game.sessions.get(p.id)!.since = g.now
+    g.run(110)
+    expect(teeth()).toBe(0)
+    g.run(20)
+    expect(teeth()).toBe(1)
+  })
+
+  it('żaden pojazd nie przegrywa przez pogodę z butami: ani na drodze, ani na trawie, w żadnej krainie i porze', () => {
+    const roads = ROADS.map(r => ({road: true, grip: r.grip}))
+    for (const land of LANDS)
+      for (const t of CHWILE.filter((_, i) => i % 6 === 0))
+        for (const level of [1, HART]) {
+          const pieszo = krok(land, t, null, SKORA, level)
+          for (const gear of Object.keys(GEARS) as GearId[]) {
+            const na = (at: {road: boolean; grip: number}): number => {
+              const ride = gearPace(gear, at)
+              return ride * krok(land, t, gear, SKORA, level, ride)
+            }
+            for (const at of roads) if (!(na(at) > pieszo)) throw new Error(`${land} ${gear} droga ${at.grip}: ${na(at)} i ${pieszo}`)
+            if (GEARS[gear].field > 1 && !(na({road: false, grip: 0}) > pieszo)) throw new Error(`${land} ${gear} trawa`)
+          }
+        }
+  })
+
+  it('śnieg zabiera kołom część przewagi, a zimą wygrywają sanki, skuter śnieżny i quad', () => {
+    for (const land of ['laki', 'tajga'] as BiomeId[]) {
+      const t = szczyt('zaspy', land)
+      const pieszo = krok(land, t, null, SIERSC, HART)
+      const na = (gear: GearId, ride: number): number => ride * krok(land, t, gear, SIERSC, HART, ride)
+      const zimowe = ['sanki', 'skuter-sniezny', 'quad'] as GearId[]
+      for (const gear of Object.keys(GEARS) as GearId[]) {
+        if (zimowe.includes(gear) || gear === 'traktorek') continue
+        const {speed, field} = GEARS[gear]
+        expect(na(gear, speed) / pieszo - 1, gear).toBeLessThan((speed - 1) * 0.8)
+        for (const one of zimowe) {
+          expect(na(one, GEARS[one].speed), gear).toBeGreaterThan(na(gear, speed))
+          expect(na(one, GEARS[one].field), gear).toBeGreaterThan(na(gear, field))
+        }
+      }
+    }
   })
 
   it('namiot w śnieżycy tanieje, blok trzyma cenę, a domy nad wodą lubią upał', () => {

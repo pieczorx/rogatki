@@ -104,7 +104,7 @@ export class Stage {
     const {shadow} = this.sun
     const fit = shadow.updateMatrices.bind(shadow)
     shadow.updateMatrices = (light, camera) => fit(light, camera && this.#shaded())
-    this.scene.add(this.sun, this.sky)
+    this.scene.add(this.sun, this.sky, lamps.halos)
     this.#post = new Post(this.renderer)
     this.high = high
     this.setQuality(high)
@@ -121,6 +121,7 @@ export class Stage {
     return true
   }
 
+  #size = {w: 1, h: 1}
   readonly #shade = new PerspectiveCamera()
 
   /**
@@ -154,7 +155,10 @@ export class Stage {
   }
 
   resize(): void {
-    const {innerWidth: w, innerHeight: h} = window
+    // Obok świata bywa pasek reklam i wtedy płótno jest węższe od okna
+    const w = window.innerWidth - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--reklama')) || 0)
+    const h = window.innerHeight
+    this.#size = {w, h}
     this.renderer.setSize(w, h, false)
     this.camera.aspect = w / h
     this.#post.resize()
@@ -252,7 +256,7 @@ export class Stage {
     const out = clamp(30 * narrow, 30, 44)
     camera.fov = out + (clamp(66 * narrow, 66, 84) + this.#wide - out) * t
     camera.near = t > 0 ? 0.04 : Math.max(0.3, this.#distance * 0.3)
-    const {innerWidth: w, innerHeight: h} = window
+    const {w, h} = this.#size
     if ((this.shift.x || this.shift.y) && t < 1) {
       camera.setViewOffset(w, h, (this.shift.x * w * (1 - t)) / 2, (this.shift.y * h * (1 - t)) / 2, w, h)
     } else {
@@ -373,7 +377,7 @@ export class Stage {
 
   /** Punkt gruntu pod wskaźnikiem; `ground` podaje wysokość terenu */
   pick(px: number, py: number, ground: (x: number, y: number) => number): {x: number; y: number} | null {
-    const at = new Vector2((px / window.innerWidth) * 2 - 1, 1 - (py / window.innerHeight) * 2)
+    const at = new Vector2((px / this.#size.w) * 2 - 1, 1 - (py / this.#size.h) * 2)
     this.#ray.setFromCamera(at, this.camera)
     const {origin, direction} = this.#ray.ray
     if (direction.y > -0.05) return null
@@ -382,9 +386,10 @@ export class Stage {
     let near = Math.max(0, (origin.y - 12) / -direction.y)
     const end = (origin.y + 1.5) / -direction.y
     let far = near
-    while (far < end && above(far) > 0) {
+    for (let up = above(far); far < end && up > 0; up = above(far)) {
       near = far
-      far += 0.45
+      // Tuż nad ziemią drobniej, bo pomost ma pół pola szerokości i długi krok by go przeskoczył
+      far += up < 0.7 ? 0.12 : 0.45
     }
     for (let i = 0; i < 9; i++) {
       const middle = (near + far) / 2
@@ -400,6 +405,6 @@ export class Stage {
   toScreen(x: number, y: number, z: number): {x: number; y: number} | null {
     const p = new Vector3(x, y, z).project(this.camera)
     if (p.z > 1) return null
-    return {x: ((p.x + 1) / 2) * window.innerWidth, y: ((1 - p.y) / 2) * window.innerHeight}
+    return {x: ((p.x + 1) / 2) * this.#size.w, y: ((1 - p.y) / 2) * this.#size.h}
   }
 }

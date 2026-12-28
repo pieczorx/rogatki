@@ -11,6 +11,7 @@ import type {Motion} from '../shared/motion.ts'
 import type {Order} from '../shared/orders.ts'
 import type {AutoDriver, CarInfo, CrossingCategory, ObstacleKind, ServerEvents, Sms, TrainStatus, Wanted} from '../shared/protocol.ts'
 import type {Layer, Steer} from '../shared/rail.ts'
+import type {EfektId} from '../shared/swiatlo.ts'
 import type {TitleId} from '../shared/titles.ts'
 
 // Rzeczy zapisywane do bazy to zwykłe obiekty bez Map i Set, żeby JSON oddał je bez strat.
@@ -55,6 +56,10 @@ export interface Hobby {
   /** Kto ma zakaz proszenia o numer */
   blocked: number[]
   misje: Misja[]
+  /** Rodzaje ostatnich misji, żeby nie wracały w kółko te same */
+  misjeLog: string[]
+  /** Ile części każdej długiej historii już za graczem */
+  watki: Record<string, number>
   /** Znajomy, na którego pokazuje kompas */
   kompas: number | null
 }
@@ -88,6 +93,8 @@ export const freshHobby = (): Hobby => ({
   show: null,
   blocked: [],
   misje: [],
+  misjeLog: [],
+  watki: {},
   kompas: null
 })
 
@@ -117,6 +124,8 @@ export interface Player extends Hobby {
   seen: number
   /** Po jego torach jeżdżą tylko jego pociągi */
   closed?: boolean
+  /** Zapłacone za wyłączenie reklam; przy łączeniu postaci wystarczy, że miała je jedna */
+  bezReklam?: true
   /** Kiedy rozbił cudze pociągi i do kiedy nie wpuszczają go na cudze tory */
   crashes?: number[]
   bannedUntil?: number
@@ -153,6 +162,7 @@ export interface Train {
   /** Do kiedy stoi po zderzeniu albo na stacji */
   waitUntil: number
   earned: number
+  renamed?: number
 }
 
 export interface Station {
@@ -168,6 +178,10 @@ export interface Station {
   town: number | null
   waiting: Record<string, number>
   cargo: Partial<Record<Goods, number>>
+  built?: number
+  renamed?: number
+  /** Ilu pasażerów się tu przewinęło: od tego zależy cena nowej nazwy */
+  served?: number
 }
 
 export interface Town {
@@ -183,6 +197,7 @@ export interface Town {
   /** Burmistrz */
   owner: number | null
   founded: number
+  renamed?: number
   plots: number[]
   stock: Partial<Record<Goods, number>>
 }
@@ -288,6 +303,7 @@ export interface Ozdoba {
   turn: number
   owner: number
   color?: string
+  effect?: EfektId
   off?: boolean
   text?: string
   image?: string

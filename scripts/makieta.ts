@@ -8,7 +8,7 @@ import type {Player, Train} from '../src/server/types.ts'
 import {World} from '../src/server/world.ts'
 import {PLOT} from '../src/shared/balance.ts'
 import {BUILDING_LIST, type BuildingType} from '../src/shared/catalog/buildings.ts'
-import {ANIMAL_IDS, FUR_COUNT, GLASSES, HATS, type Look, OUTFITS} from '../src/shared/characters.ts'
+import {ANIMAL_IDS, type AnimalLook, FUR_COUNT, GLASSES, HATS, OUTFITS} from '../src/shared/characters.ts'
 import {chunkKey, type Dir, dirTo, DX, DY, hasDir, SIDES, tileKey} from '../src/shared/geo.ts'
 import type {Action, CrossingCategory} from '../src/shared/protocol.ts'
 import {pick, sequence} from '../src/shared/random.ts'
@@ -24,12 +24,12 @@ const world = new World(store, SEED)
 const quiet = (): void => undefined
 const game = new Game(world, {chunk: quiet, player: quiet, all: quiet}, () => now, sequence(9))
 
-const look = (i: number): Look => ({
+const look = (i: number): AnimalLook => ({
   animal: ANIMAL_IDS[i % ANIMAL_IDS.length]!,
   fur: Math.floor(random() * FUR_COUNT),
-  hat: pick(Object.keys(HATS), random) as Look['hat'],
-  glasses: random() < 0.5 ? 'brak' : (pick(Object.keys(GLASSES), random) as Look['glasses']),
-  outfit: pick(Object.keys(OUTFITS), random) as Look['outfit']
+  hat: pick(Object.keys(HATS), random) as AnimalLook['hat'],
+  glasses: random() < 0.5 ? 'brak' : (pick(Object.keys(GLASSES), random) as AnimalLook['glasses']),
+  outfit: pick(Object.keys(OUTFITS), random) as AnimalLook['outfit']
 })
 const NAMES = [
   'Zosia',

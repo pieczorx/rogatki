@@ -36,7 +36,7 @@ describe('ludność', () => {
       expect(tenants(g, t)).toBe(t.population)
     }
     // Do tego gminne sklepy: bez nich nikt nie kupiłby pierwszego auta ani telefonu
-    const shops = ['kram', 'komis', 'dystrybutor-prl', 'elektronika']
+    const shops = ['kram', 'szopa', 'komis', 'dystrybutor-prl', 'elektronika']
     for (const b of g.world.buildings.values()) expect([...VILLAGE_HOMES, ...shops]).toContain(b.type)
   })
 
@@ -141,10 +141,11 @@ describe('burmistrz', () => {
     raise(g, ola, 'kamienica', t)
     expect(t.owner).toBe(ola.id)
     expect(ola.stats.miasta).toBe(1)
-    expect(g.refusal(olek, {t: 'nazwij-miasto', town: t.id, name: 'Olkowo'})).toMatch(/burmistrz/)
+    expect(g.refusal(olek, {t: 'nazwij-miasto', town: t.id, name: 'Olkowo', price: 1e6})).toMatch(/burmistrz/)
     raise(g, olek, 'blok', t)
     expect(t.owner).toBe(olek.id)
-    g.do(olek, {t: 'nazwij-miasto', town: t.id, name: 'Olkowo'})
+    olek.money = 1e6
+    g.do(olek, {t: 'nazwij-miasto', town: t.id, name: 'Olkowo', price: 1e6})
     expect(t.name).toBe('Olkowo')
     expect(details(g.game, t.id).shares.map(s => s.id)).toEqual([olek.id, ola.id])
   })

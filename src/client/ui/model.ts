@@ -33,6 +33,18 @@ export interface Zdjecie {
   przytnij?: boolean
 }
 
+/** Jak zdjęcie zostało zrobione: z tego da się policzyć, gdzie na nim wypada dowolny punkt modelu */
+export interface Rzut {
+  kierunek: Vector3
+  prawo: Vector3
+  gora: Vector3
+  /** Środek kadru i pikseli na jednostkę świata */
+  cx: number
+  cy: number
+  skala: number
+}
+export const rzuty = new WeakMap<HTMLCanvasElement, Rzut>()
+
 const MAKS = 1400
 const MAKS_H = 512
 const PAMIEC = 220
@@ -108,7 +120,7 @@ const LATO: {[K in keyof typeof env]: (typeof env)[K]['value']} = {
 }
 
 /** W sklepie zawsze świeci słońce, nawet gdy w grze jest noc i zamieć. Zmienne wracają na miejsce przed klatką gry. */
-function wSloncu(rysuj: () => void): void {
+export function wSloncu(rysuj: () => void): void {
   const teraz = env as Record<string, {value: unknown}>
   const bylo = Object.entries(teraz).map(([k, v]) => [k, v.value] as const)
   for (const [k, v] of Object.entries(LATO)) teraz[k]!.value = v
@@ -166,6 +178,7 @@ function zrob(z: Zdjecie): HTMLCanvasElement | null {
   obraz.width = w
   obraz.height = h
   obraz.getContext('2d')?.drawImage(renderer.domElement, 0, MAKS_H - h, w, h, 0, 0, w, h)
+  rzuty.set(obraz, {kierunek, prawo, gora, cx, cy, skala})
   return obraz
 }
 

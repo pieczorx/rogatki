@@ -116,7 +116,7 @@ Gra ma dawać powód, żeby wysiąść z pociągu. Każda z tych rzeczy trwa naj
 - **Aparat i album**: zdjęcie to prawdziwa klatka z gry, 47 stempli na 6 stronach.
 - **Znaleziska** inne w każdej porze roku.
 - **Psikusy**: śnieżki, pomidory, gesty, prezenty, wyścigi. Trafienie spowalnia na chwilę, a limity chronią przed nękaniem.
-- **Własne pojazdy**: hulajnoga, składak, sanki, traktorek.
+- **Własne pojazdy**: dziewiętnaście, od rolek po motocykl. Sprzedają je salony, a nie stacja.
 
 ## Wygląd
 

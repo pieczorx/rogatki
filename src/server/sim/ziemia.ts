@@ -9,6 +9,7 @@ import {canRenew} from '../../shared/ziemia.ts'
 import {expire, tellLater} from '../do/ziemia.ts'
 import type {Game} from '../game.ts'
 import type {Building, Player} from '../types.ts'
+import {schooling} from './skutki.ts'
 import {COMMUTE_SECONDS, sumsOf} from './towns.ts'
 
 /** Co sekundę: akty, które straciły ważność, same trafiają na sprzedaż */
@@ -121,7 +122,7 @@ export function stepRent(g: Game, _dt: number): void {
     p.owed -= paid
     g.earn(p, paid)
     g.bump(p, 'czynsz', paid)
-    g.experience(p, paid / 25)
+    g.experience(p, (paid / 25) * schooling(g, p))
     g.out.player(p.id, 'efekt', {t: 'zarobek', ...rentSpot(g, p), amount: paid, people: 0, player: p.id})
   }
 }

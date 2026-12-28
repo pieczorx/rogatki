@@ -17,6 +17,8 @@ export interface RoadType {
   grip: number
   /** W mieście dostaje chodniki, latarnie, pasy i przystanki */
   city?: boolean
+  /** Dla pieszych: auta się tu tylko wleką, a chodzi się szybciej niż po trawie */
+  foot?: boolean
   joke: string
 }
 

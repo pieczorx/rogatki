@@ -1,6 +1,6 @@
 import {PLOT, STATION_TOWN_REACH} from '../shared/balance.ts'
 import type {BiomeId} from '../shared/biomy.ts'
-import {type BuildingType, buildingType} from '../shared/catalog/buildings.ts'
+import {BUILDINGS, type BuildingType, buildingType} from '../shared/catalog/buildings.ts'
 import {type BridgeType, bridgeType} from '../shared/catalog/mosty.ts'
 import {wardrobeWith} from '../shared/catalog/rzeczy.ts'
 import {
@@ -15,6 +15,7 @@ import {
   DY,
   opposite,
   type Point,
+  SIDES,
   tileIndex,
   tileKey,
   tileOf,
@@ -25,8 +26,9 @@ import {MinHeap} from '../shared/heap.ts'
 import {cellsOf} from '../shared/obrys.ts'
 import {TRADERS} from '../shared/handel.ts'
 import type {Layer, TileView} from '../shared/rail.ts'
-import {type Deposit, type Terrain, type Village, VILLAGE_REACH, WorldGen} from '../shared/worldgen.ts'
-import {type LandView, plotsUnder} from '../shared/ziemia.ts'
+import {type Deposit, isBuildable, type Terrain, type Village, VILLAGE_REACH, VILLAGE_SHOP_TYPES, WorldGen} from '../shared/worldgen.ts'
+import {type LandView, plotAt, plotsUnder} from '../shared/ziemia.ts'
+import type {Baner} from './banery.ts'
 import {moveToNewWorld, unfill, WORLD_VERSION} from './migracja.ts'
 import type {Changes, Kind, Store} from './store.ts'
 import {
@@ -46,6 +48,7 @@ import {
   type Town,
   type Train
 } from './types.ts'
+import type {Zakup} from './zakupy.ts'
 
 type LayerName = 'rail' | 'tram' | 'road' | 'wire' | 'surface'
 const LAYERS: readonly LayerName[] = ['rail', 'tram', 'road', 'wire', 'surface']
@@ -148,6 +151,8 @@ const unpackChunk = (c: Chunk, data: Uint8Array): void => {
 
 /** Tylu ludzi mieszka na start w każdej chacie wsi z generatora */
 const VILLAGERS = 5
+/** Tak daleko od środka wsi szuka się miejsca na sklep, którego przy jej zakładaniu jeszcze nie było w grze */
+const SHOP_REACH = 12
 
 /** Cały stan gry w pamięci. Pilnuje spójności indeksów i tego, co trzeba dopisać do bazy, ale nie zna zasad gry. */
 export class World implements TileView, LandView {
@@ -168,6 +173,9 @@ export class World implements TileView, LandView {
   readonly deliveries = new Map<number, Delivery>()
   readonly statki = new Map<number, Statek>()
   readonly ozdoby = new Map<number, Ozdoba>()
+  /** Zapłacone prawdziwymi pieniędzmi i to, co jeszcze czeka na wpłatę */
+  readonly zakupy = new Map<number, Zakup>()
+  readonly banery = new Map<number, Baner>()
 
   readonly buildingGrid = new Grid()
   readonly stationGrid = new Grid()
@@ -190,6 +198,8 @@ export class World implements TileView, LandView {
   /** Gracz -> jego budynki i jego działki */
   readonly estates = new Map<number, Set<number>>()
   readonly land = new Map<number, Set<number>>()
+  /** Gracz -> jego drobiazgi */
+  readonly trinkets = new Map<number, Set<number>>()
   /** Akty własności według terminu. Wpisy przedłużonych działek zostają i odpadają dopiero, gdy przyjdzie ich pora. */
   readonly deeds = new MinHeap()
   /** Policzona atrakcyjność okolicy budynku; kasowana, gdy obok coś się zmieni */
@@ -200,6 +210,8 @@ export class World implements TileView, LandView {
   readonly playersByKey = new Map<string, number>()
   /** Fabryki i kopalnie, żeby co sekundę nie przeglądać wszystkich domów */
   readonly industry = new Set<number>()
+  /** Budynki, które coś robią dla okolicy */
+  readonly effectGrid = new Grid()
   /** Policzone sumy budynków miasta; kasowane po każdej zmianie zabudowy */
   readonly townSums = new Map<number, TownSums>()
 
@@ -260,10 +272,13 @@ export class World implements TileView, LandView {
       this.#indexStatek(s)
     }
     for (const o of store.all<Ozdoba>('ozdoba')) this.#indexOzdoba(o)
+    for (const z of store.all<Zakup>('zakup')) this.zakupy.set(z.id, z)
+    for (const b of store.all<Baner>('baner')) this.banery.set(b.id, b)
     for (const t of store.all<Train>('pociag')) {
       if (t.driver?.kind === 'gracz') t.driver = null
       this.trains.set(t.id, t)
     }
+    this.#addShops()
   }
 
   newId(): number {
@@ -291,6 +306,11 @@ export class World implements TileView, LandView {
 
   touch(kind: Kind, thing: {id: number}): void {
     this.#touch(kind, thing.id, thing)
+  }
+
+  /** Wykreśla z bazy rzecz, której nie ma w żadnym indeksie świata */
+  forget(kind: Kind, id: number): void {
+    this.#forget(kind, id)
   }
 
   #touch(kind: Kind, id: number, thing: object): void {
@@ -420,6 +440,11 @@ export class World implements TileView, LandView {
     return this.occupied.has(key) || this.deposits.has(key) || this.gen.sightAt(x, y) !== null
   }
 
+  under(x: number, y: number): BuildingType | undefined {
+    const b = this.buildings.get(this.roofed.get(tileKey(x, y)) ?? -1)
+    return b && buildingType(b.type)
+  }
+
   bridgeInfo(x: number, y: number): Bridge | undefined {
     return this.bridges.get(this.bridgeAt.get(tileKey(x, y)) ?? -1)
   }
@@ -491,8 +516,60 @@ export class World implements TileView, LandView {
     for (const h of v.houses) {
       this.addBuilding({id: this.newId(), type: h.type, x: h.x, y: h.y, town: town.id, owner: null, stock: {}, staff: 0, people: VILLAGERS})
     }
-    for (const s of this.gen.shops(v))
+    for (const s of this.gen.shops(v).filter(one => BUILDINGS.has(one.type)))
       this.addBuilding({id: this.newId(), type: s.type, x: s.x, y: s.y, town: town.id, owner: null, stock: {}, staff: 0})
+  }
+
+  /**
+   * Gminne sklepy, które doszły do gry później niż ten świat. Każdy rodzaj trafia do starych wsi raz, przy pierwszym starcie,
+   * na wolną i niczyją ziemię przy drodze. Gdzie jej nie ma, tam wieś obywa się bez sklepu.
+   */
+  #addShops(): void {
+    const done = this.noted<string[]>('gminne', [])
+    const old = [...this.towns.values()].filter(t => t.site !== null)
+    const wanted = new Map(old.map(t => [t, this.gen.shopTypes(t).filter(([type]) => BUILDINGS.has(type) && !done.includes(type))]))
+    const people = new Set([...this.players.values()].map(p => tileKey(Math.floor(p.x), Math.floor(p.y))))
+    for (const [t, shops] of wanted) {
+      for (const [type, size] of shops) {
+        if ([...this.townBuildings.get(t.id)!].some(id => this.buildings.get(id)!.type === type)) continue
+        const at = this.#emptyLot(t, size, people)
+        if (at) this.addBuilding({id: this.newId(), type, ...at, town: t.id, owner: null, stock: {}, staff: 0})
+      }
+    }
+    const known = VILLAGE_SHOP_TYPES.filter(type => BUILDINGS.has(type))
+    if (known.some(type => !done.includes(type))) this.note('gminne', known)
+  }
+
+  /** Najbliższy środka wsi kawałek ziemi przy drodze, na którym nikt niczego nie ma */
+  #emptyLot(t: Town, size: number, people: ReadonlySet<number>): Point | null {
+    const free = (x: number, y: number): boolean => {
+      const key = tileKey(x, y)
+      const here = (q: Point): boolean => Math.abs(q.x - x - 0.5) < 1 && Math.abs(q.y - y - 0.5) < 1
+      return (
+        isBuildable(this.kind(x, y)) &&
+        this.townAt(x, y) === t &&
+        !this.parcels.has(plotAt(x, y)) &&
+        !this.blocked(x, y) &&
+        !this.roofed.has(key) &&
+        !(this.rail(x, y) || this.tram(x, y) || this.road(x, y)) &&
+        !people.has(key) &&
+        ![...this.ozdobaGrid.near(x, y, 1)].some(id => here(this.ozdoby.get(id)!)) &&
+        ![...this.autoGrid.near(x, y, 1)].some(id => here(this.autos.get(id)!))
+      )
+    }
+    let best: Point | null = null
+    let near = Infinity
+    for (let x = t.x - SHOP_REACH; x <= t.x + SHOP_REACH; x++) {
+      for (let y = t.y - SHOP_REACH; y <= t.y + SHOP_REACH; y++) {
+        const far = Math.hypot(x + size / 2 - t.x - 0.5, y + size / 2 - t.y - 0.5)
+        if (far >= near) continue
+        const cells = Array.from({length: size * size}, (_, i) => ({x: x + (i % size), y: y + Math.floor(i / size)}))
+        if (!cells.some(c => SIDES.some(d => this.road(c.x + DX[d], c.y + DY[d]))) || !cells.every(c => free(c.x, c.y))) continue
+        near = far
+        best = {x, y}
+      }
+    }
+    return best
   }
 
   #indexTown(t: Town): void {
@@ -551,7 +628,8 @@ export class World implements TileView, LandView {
     const type = buildingType(b.type)
     for (const c of cellsOf(type, b.turn)) (c.solid ? this.occupied : this.roofed).set(tileKey(b.x + c.x, b.y + c.y), b.id)
     for (const plot of plotsUnder(b)) addTo(this.plotBuildings, plot, b.id)
-    if (type.makes || Object.hasOwn(TRADERS, b.type)) this.industry.add(b.id)
+    if (type.makes || type.needs || Object.hasOwn(TRADERS, b.type)) this.industry.add(b.id)
+    if (type.effect) this.effectGrid.add(b.x, b.y, b.id)
     if (b.owner !== null) addTo(this.estates, b.owner, b.id)
     this.stir(b.x, b.y)
     if (b.town === null) return
@@ -592,6 +670,7 @@ export class World implements TileView, LandView {
     for (const c of cellsOf(buildingType(b.type), b.turn)) (c.solid ? this.occupied : this.roofed).delete(tileKey(b.x + c.x, b.y + c.y))
     for (const plot of plotsUnder(b)) this.plotBuildings.get(plot)?.delete(b.id)
     this.industry.delete(b.id)
+    this.effectGrid.remove(b.x, b.y, b.id)
     if (b.owner !== null) this.estates.get(b.owner)?.delete(b.id)
     this.appeals.delete(b.id)
     this.stir(b.x, b.y)
@@ -772,6 +851,7 @@ export class World implements TileView, LandView {
   #indexOzdoba(o: Ozdoba): void {
     this.ozdoby.set(o.id, o)
     this.ozdobaGrid.add(o.x, o.y, o.id)
+    addTo(this.trinkets, o.owner, o.id)
   }
 
   addOzdoba(o: Ozdoba): void {
@@ -782,7 +862,15 @@ export class World implements TileView, LandView {
   removeOzdoba(o: Ozdoba): void {
     this.ozdoby.delete(o.id)
     this.ozdobaGrid.remove(o.x, o.y, o.id)
+    this.trinkets.get(o.owner)?.delete(o.id)
     this.#forget('ozdoba', o.id)
+  }
+
+  giveOzdoba(o: Ozdoba, owner: number): void {
+    this.trinkets.get(o.owner)?.delete(o.id)
+    o.owner = owner
+    addTo(this.trinkets, owner, o.id)
+    this.touch('ozdoba', o)
   }
 
   // --- Przesyłki ---
@@ -813,6 +901,11 @@ export class World implements TileView, LandView {
     this.players.set(p.id, p)
     this.playersByKey.set(p.key, p.id)
     this.touch('gracz', p)
+  }
+
+  readonly chunkOfPlot = (plot: number): number => {
+    const o = plotOrigin(plot)
+    return chunkAt(o.x, o.y)
   }
 
   /** Kupione działki w kawałku */

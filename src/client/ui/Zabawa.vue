@@ -6,11 +6,10 @@ import {tr} from '../../shared/i18n/tlumacz.ts'
 import {party, play, pressRod, reelIn} from '../party.ts'
 import {openPanel, type Panel, ui} from '../state.ts'
 import Gesty from './Gesty.vue'
-import Ikona from './Ikona.vue'
 import Stempel from './Stempel.vue'
 import Wedka from './Wedka.vue'
 
-/** Wszystko, co zabawy rysują na wierzchu: megafon, wędka, koło gestów, świeże zdjęcie i plama po pomidorze */
+/** Wszystko, co zabawy rysują na wierzchu: wędka, koło gestów, świeże zdjęcie i plama po pomidorze */
 const PANELE: Partial<Record<string, Panel>> = {
   KeyJ: {kind: 'zlecenia'},
   KeyK: {kind: 'kalendarz'},
@@ -103,12 +102,6 @@ watch(
       </svg>
     </Transition>
 
-    <Transition name="megafon">
-      <div v-if="party.megafon" :key="party.megafon.id" class="megafon tablica" role="status">
-        <Ikona znak="megafon" /> <span>{{ party.megafon.text }}</span>
-      </div>
-    </Transition>
-
     <Transition name="odbitka">
       <button v-if="zdjecie" :key="zdjecie.id" type="button" class="odbitka" @click="openPanel({kind: 'album'})">
         <span class="kadr"><img :src="zdjecie.picture" alt="" /></span>
@@ -129,58 +122,6 @@ watch(
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-}
-
-.megafon {
-  --faza: 14px;
-  --ikona: 30px;
-  position: absolute;
-  top: calc(var(--gora) + 66px);
-  left: calc(var(--wolne, 100vw) / 2);
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: max-content;
-  max-width: min(520px, var(--wolne, 100vw) - 24px);
-  padding: 13px 24px 13px 18px;
-  font: 700 23px/1.08 var(--napis);
-  text-wrap: balance;
-  translate: -50%;
-}
-
-:global(.interfejs.panel:not(.ciasno) .megafon) {
-  left: calc((var(--lewo) + 316px + var(--wolne)) / 2);
-  max-width: min(520px, var(--wolne) - var(--lewo) - 316px - 28px);
-}
-
-.megafon .ikona {
-  color: var(--zolty);
-  animation: gada 0.5s ease-in-out 8 alternate;
-}
-
-@keyframes gada {
-  to {
-    rotate: -12deg;
-    scale: 1.16;
-  }
-}
-
-.megafon-enter-from,
-.megafon-leave-to {
-  opacity: 0;
-  translate: -50% -60px;
-}
-
-.megafon-enter-active {
-  transition:
-    translate 0.6s var(--sprezyna),
-    opacity 0.2s;
-}
-
-.megafon-leave-active {
-  transition:
-    translate 0.3s,
-    opacity 0.3s;
 }
 
 .odbitka {
@@ -300,16 +241,5 @@ watch(
   transition:
     translate 1.5s ease-in,
     opacity 1.5s ease-in;
-}
-
-:global(.ciasno .megafon) {
-  font-size: 20px;
-}
-
-/* Pod kartą celu i na lewo od guzików */
-:global(.ciasno:not(.lezy) .megafon) {
-  top: calc(var(--gora) + 196px);
-  left: calc(50% - 30px);
-  max-width: calc(100% - 84px);
 }
 </style>

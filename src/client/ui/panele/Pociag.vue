@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
+import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {canUse, HIRE_COST, REFUND, TOOL_LEVEL} from '../../../shared/balance.ts'
 import {UPGRADES, upgradePrice, type UpgradeType} from '../../../shared/catalog/upgrades.ts'
 import {vehicle} from '../../../shared/catalog/vehicles.ts'
-import {tr} from '../../../shared/i18n/tlumacz.ts'
-import type {CarInfo, TrainSummary} from '../../../shared/protocol.ts'
+import {say, tr} from '../../../shared/i18n/tlumacz.ts'
+import {NAME_LIMIT} from '../../../shared/nazwy.ts'
+import type {CarInfo, Reach, ReachStop, TrainSummary} from '../../../shared/protocol.ts'
+import {carFills} from '../../../shared/zapelnienie.ts'
 import {act, actions, openPanel, ui} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
@@ -16,6 +18,8 @@ import Pewne from '../Pewne.vue'
 import {sklepik} from '../sklepik.ts'
 import {kwota, STATUS} from '../slowa.ts'
 import Stempel from '../Stempel.vue'
+import Zapelnienie from '../Zapelnienie.vue'
+import MapaKursu from './MapaKursu.vue'
 
 const props = defineProps<{id: number}>()
 
@@ -57,11 +61,15 @@ const opisStanu = computed(() => {
 })
 const ludzie = computed(() => (t.value?.passengers ?? []).toSorted((a, b) => b[1] - a[1]))
 const ludzi = computed(() => ludzie.value.reduce((s, p) => s + p[1], 0))
+const zaplaca = computed(() => new Map(t.value?.due))
 
 // --- Skład ---
 
 const wybrany = ref(0)
-const wagony = computed(() => (t.value?.cars ?? []).map((c, i) => ({c, i, v: vehicle(c.type)})))
+const wagony = computed(() => {
+  const pelne = t.value ? carFills(t.value) : []
+  return (t.value?.cars ?? []).map((c, i) => ({c, i, v: vehicle(c.type), ...pelne[i]!}))
+})
 const wagon = computed(() => wagony.value[Math.min(wybrany.value, wagony.value.length - 1)])
 const uciag = computed(() => wagony.value[0]?.v.pull ?? 0)
 const doczepione = computed(() => Math.max(0, wagony.value.length - 1))
@@ -116,7 +124,32 @@ const dostepne = computed(() => {
     .map(s => ({...s, d: Math.hypot(s.x - tu.x, s.y - tu.y)}))
     .sort((a, b) => a.d - b.d)
 })
-const nazwaStacji = (id: number): string => znaneStacje().get(id)?.name ?? tr('Daleka stacja')
+/** Dokąd naprawdę da się dojechać i wrócić; liczy to serwer tym samym kodem, którym szuka drogi maszynista */
+const zasieg = ref<Reach | null>(null)
+let pytanie = 0
+async function zbadaj(): Promise<void> {
+  if (tab.value !== 'kurs' || !moj.value || !t.value) return
+  const nr = ++pytanie
+  // Cicho, bo to odświeżanie w tle: odmowę zobaczy się przy zatrudnianiu
+  const wynik = await actions.act({t: 'zasieg', train: props.id, stops: [...kurs.value]})
+  if (nr === pytanie && wynik.ok && wynik.reach) zasieg.value = wynik.reach
+}
+watch([tab, () => kurs.value.join()], () => void zbadaj())
+watch(tyk, n => n % 6 === 0 && void zbadaj())
+const poznane = new Map<number, ReachStop>()
+watch(zasieg, z => z?.stops.forEach(s => poznane.set(s.id, s)))
+const naMapie = computed(() => {
+  void zasieg.value
+  return kurs.value.flatMap(id => {
+    const s = znaneStacje().get(id) ?? poznane.get(id)
+    return s ? [{id, name: s.name, x: s.x, y: s.y}] : []
+  })
+})
+const gdziePociag = computed(() => {
+  void tyk.value
+  return miejscePociagu(props.id)
+})
+const nazwaStacji = (id: number): string => znaneStacje().get(id)?.name ?? poznane.get(id)?.name ?? tr('Daleka stacja')
 function dodaj(id: number): void {
   if (kurs.value.at(-1) !== id && kurs.value.length < 12) przystanki.value = [...kurs.value, id]
 }
@@ -177,8 +210,9 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
     v-if="t || spis"
     :tytul="t?.name ?? spis!.name"
     :podtytul="opisStanu"
-    :zmiana="moj ? 24 : undefined"
-    @nazwij="name => act({t: 'nazwij-pociag', train: id, name})"
+    :zmiana="moj ? NAME_LIMIT.pociag : undefined"
+    :nazywane="{co: {co: 'pociag'}, dzieje: {}}"
+    @nazwij="(name, price, odmowa) => act({t: 'nazwij-pociag', train: id, name, price}, odmowa)"
   >
     <template v-if="t" #gora>
       <div class="szyny niebo" role="group" :aria-label="tr('Skład pociągu')">
@@ -190,7 +224,9 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
           :aria-label="`${w.i + 1}. ${tr(w.v.name)}`"
           @click="wybrany = w.i"
         >
-          <Model :pojazd="w.v" :malowanie="w.c.paint" widok="bok" :skala="72" :wys="74" />
+          <Zapelnienie v-if="w.seats" :ile="w.people" :miejsc="w.seats" maly />
+          <Zapelnienie v-else-if="w.v.cargo" :ile="w.c.load?.amount ?? 0" :miejsc="w.v.cargo" towar maly />
+          <Model :pojazd="w.v" :malowanie="w.c.paint" :ludzie="w.seats ? w.people / w.seats : 0" widok="bok" :skala="72" :wys="74" />
         </button>
         <button
           v-if="moj && doczepione < uciag"
@@ -221,10 +257,12 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
     <template v-else-if="tab === 'sklad' || !moj">
       <section class="sekcja">
         <h3>{{ wagon && tr(wagon.v.name) }} <span class="cicho">{{ wagon?.v.model && tr(wagon.v.model) }}</span></h3>
+        <Zapelnienie v-if="t.seats" class="calosc" :ile="ludzi" :miejsc="t.seats" slowo />
         <p class="stan">{{ opisSkladu }}</p>
         <ul v-if="ludzie.length" class="dokad">
           <li v-for="[miasto, n] in ludzie.slice(0, 5)" :key="miasto">
             {{ dokad(miasto)?.name ?? tr('Daleka stacja') }} <b class="liczba">{{ n }}</b>
+            <small v-if="zaplaca.get(miasto)" class="liczba">{{ tr('ok. {cena}', {cena: kwota(zaplaca.get(miasto)!)}) }}</small>
           </li>
         </ul>
       </section>
@@ -310,22 +348,36 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
         </div>
       </section>
       <section v-if="mozeZatrudnic" class="sekcja">
-        <h3>{{ tr('Dodaj przystanek') }}</h3>
-        <button
-          v-for="s in dostepne.slice(0, 40)"
-          :key="s.id"
-          type="button"
-          class="wiersz"
-          :disabled="kurs.at(-1) === s.id || kurs.length >= 12"
-          @click="dodaj(s.id)"
-        >
-          <Ikona znak="plus" /> <span class="rosnie">{{ s.name }}</span> <span class="cicho liczba">{{
-            tr('{n} {n|pole|pola|pól}', {n: Math.round(s.d)})
-          }}</span>
-        </button>
-        <p v-if="dostepne.length < 2" class="cicho">
-          {{ tr('Potrzebne są dwie stacje na tym samym torze. Postaw drugą albo podejdź do niej, żeby ją poznać.') }}
-        </p>
+        <h3>{{ tr('Dokąd dojedzie') }}</h3>
+        <p v-if="!zasieg" class="cicho">{{ tr('Sprawdzamy tory…') }}</p>
+        <template v-else>
+          <div v-if="zasieg.why" class="odstep">
+            <p class="uwaga"><Ikona znak="narzedzia" /> {{ say(zasieg.why.text) }}</p>
+            <button type="button" class="guzik miejsce" @click="actions.lookAt(zasieg.why.x + 0.5, zasieg.why.y + 0.5)">
+              <Ikona znak="oko" /> {{ tr('Pokaż to miejsce') }}
+            </button>
+          </div>
+          <MapaKursu :stacje="zasieg.stops" :kurs="naMapie" :pociag="gdziePociag" :urwane="zasieg.why" @wybierz="dodaj" />
+          <button
+            v-for="s in zasieg.stops.slice(0, 40)"
+            :key="s.id"
+            type="button"
+            class="wiersz"
+            :disabled="kurs.at(-1) === s.id || kurs.length >= 12"
+            @click="dodaj(s.id)"
+          >
+            <Ikona znak="plus" />
+            <span class="rosnie">
+              {{ s.name }}
+              <small>
+                <template v-if="s.owner !== ui.me?.id">{{ s.ownerName }} · </template>
+                {{ tr('czeka {n}', {n: s.waiting}) }}
+                <template v-if="s.pay"> · {{ tr('komplet da ok. {cena}', {cena: kwota(s.pay)}) }}</template>
+              </small>
+            </span>
+            <span class="cicho liczba">{{ tr('{n} {n|pole|pola|pól}', {n: Math.round(s.far)}) }}</span>
+          </button>
+        </template>
       </section>
     </template>
 
@@ -385,7 +437,7 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
   align-items: flex-end;
   gap: 1px;
   overflow-x: auto;
-  min-height: 132px;
+  min-height: 154px;
   padding: 24px 16px 21px;
   scrollbar-width: none;
 }
@@ -409,7 +461,9 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
 
 .szyny button {
   position: relative;
+  display: grid;
   flex: none;
+  justify-items: center;
   min-width: 44px;
   padding: 6px 0 0;
   border: 0;
@@ -442,6 +496,13 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
   clip-path: polygon(0 0, 100% 0, 50% 100%);
   content: '';
   translate: -50%;
+}
+
+/* Pędolino jest szersze od panelu, a licznik ma być widać bez przewijania */
+.szyny .zapelnienie {
+  position: sticky;
+  right: 16px;
+  left: 16px;
 }
 
 .szyny :deep(.model) {
@@ -487,6 +548,26 @@ h3 {
   gap: 7px;
   margin-top: 8px;
   font: 700 20px/1.2 var(--napis);
+}
+
+.dokad small {
+  color: #46618f;
+  font-size: 0.85em;
+}
+
+.calosc {
+  margin: 2px 0 8px;
+}
+
+.miejsce {
+  margin-top: 8px;
+}
+
+.wiersz small {
+  display: block;
+  margin-top: 4px;
+  color: var(--szary);
+  font: 600 17px/1.05 var(--napis);
 }
 
 .dokad li {

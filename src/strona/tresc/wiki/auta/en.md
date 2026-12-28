@@ -9,20 +9,25 @@ obrazek: /obrazy/wiki/auta.webp
 zmiana: 2026-12-28
 ---
 
-There are 57 cars on sale in Rogatki. The cheapest costs less than a decent sofa and the dearest as much as a small country's railway, and every one of them can be flattened by the same handcar.
+There are 77 cars on sale in Rogatki. The cheapest costs less than a decent sofa and the dearest as much as a small country's railway, and every one of them can be flattened by the same handcar.
 
 ## Where do I buy a car?
 
-You need level 2 and about 1,900 zł. Council used car lots stand in some of the villages next to the start, and the council takes no commission. Later there are four kinds of dealer:
+You need level 2 and about 1,900 zł. Council used car lots stand in some of the villages next to the start, and the council takes no commission. The 'My cars' panel shows the nearest showroom and an arrow to it. Stations only sell trains. There are over a dozen dealers, and each one sells something different:
 
-- **Used car lot:** petrol cars up to 12,000 zł. Rust included.
-- **Showroom:** petrol cars above 8,000 zł and up to 80,000 zł.
-- **Electric showroom:** everything on electricity and hydrogen.
-- **Luxury showroom:** anything above 60,000 zł, plus a sparkling water while you think.
+- **Used car lot** and **Honest Mick's Used Cars:** elderly petrol cars. Mick is cheaper, but the tank is empty.
+- **Car Boot in a Field:** different cars every day, sometimes a bargain and sometimes not.
+- **Showroom** and **Folkswagon & Co.:** ordinary cars for ordinary people.
+- **Land Muddler**, **Skania Big Motors**, **Jon Dear & Brother-in-Law:** mud, lorries and fields.
+- **Electric showroom** and **Teslette:** everything that hums.
+- **Classics with Soul** and **Contraptions on Wheels:** old camper vans, a self-propelled bathtub and a bananamobile.
+- **Scuderia Chicane**, **Luxury showroom** and **Bentlier & the Rest:** fast, expensive and served with sparkling water while you think.
+
+You can take any car for a free spin. The test drive lasts a minute and the salesman has binoculars, so don't plan an escape. Park your old car outside and it goes in part exchange for 60% of its price, which beats selling it yourself.
 
 If another player owns the showroom, a commission is added to the price. It's 15% unless they've changed it, and it can be up to 50%, so look around before buying anything with a spoiler.
 
-Your first car completes a goal worth 600 zł. New cars come with a tank 60% full, because somebody has to test-drive them.
+Your first car completes a goal worth 600 zł. New cars usually come with a tank 60% full, because somebody has to test-drive them.
 
 ## Which one first?
 

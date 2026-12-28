@@ -2,18 +2,20 @@ import {HIRE_COST, REACH, REFUND, SHOP_RANGE, START_VEHICLE} from '../../shared/
 import {UPGRADES, upgradePrice} from '../../shared/catalog/upgrades.ts'
 import {type Vehicle, vehicleLength} from '../../shared/catalog/types.ts'
 import {VEHICLES, vehicle} from '../../shared/catalog/vehicles.ts'
-import {cleanName} from '../../shared/characters.ts'
 import {consistOf} from '../../shared/consist.ts'
-import {chunkAt, distance, tileKey} from '../../shared/geo.ts'
+import {chunkAt, distance} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {headTile, type Motion, segmentLength} from '../../shared/motion.ts'
-import type {CarInfo, TrainSummary, Upgrade} from '../../shared/protocol.ts'
+import type {CarInfo, Reach, TrainSummary, Upgrade} from '../../shared/protocol.ts'
 import {pick} from '../../shared/random.ts'
 import {RIDE_FEE} from '../../shared/semafory.ts'
+import {rename} from './nazwy.ts'
+import {cargoOf} from '../../shared/zapelnienie.ts'
 import {needLevel, needTool} from './wejscie.ts'
 import {type Game, refuse} from '../game.ts'
-import {keysUnder, placeAt, refit, relocate, tilesUnder, turnAround} from '../sim/trains.ts'
+import {keysUnder, placeAt, refit, relocate, specOf, tilesUnder, turnAround} from '../sim/trains.ts'
 import {stationOf} from '../sim/passengers.ts'
+import {firstStop, reachOf, rehearse} from '../sim/zasieg.ts'
 import {releaseTrack} from '../sim/semafory.ts'
 import type {Player, Station, Train} from '../types.ts'
 
@@ -225,9 +227,9 @@ export function paint(g: Game, p: Player, id: number, index: number, colors: {bo
   changed(g, t)
 }
 
-export function renameTrain(g: Game, p: Player, id: number, name: string): undefined {
+export function renameTrain(g: Game, p: Player, id: number, form: {name: unknown; price: unknown}): undefined {
   const t = ownTrain(g, p, id)
-  t.name = cleanName(name, t.name, 24)
+  rename(g, p, t, {co: 'pociag'}, form)
   changed(g, t)
 }
 
@@ -285,10 +287,9 @@ export function hire(g: Game, p: Player, id: number, stops: number[]): undefined
   if (unique.length < 2 || unique.length > 12) refuse('Kurs potrzebuje od 2 do 12 stacji')
   const stations = unique.map(s => g.world.stations.get(s) ?? refuse('Nie ma takiej stacji'))
   if (stations.some(s => s.layer !== t.layer)) refuse('Ten pociąg tam nie dojedzie')
-  const {x, y} = headTile(t.motion)
-  const home = g.network.component(t.layer, x, y)
-  const apart = stations.find(s => g.network.component(s.layer, s.x, s.y) !== home)
-  if (apart) refuse(msg('Brak torów do stacji {stacja}', {stacja: apart.name}))
+  const next = firstStop(t, stations)
+  const {fault} = rehearse(g, t, stations, next)
+  if (fault) refuse(fault.text)
   const fresh = t.driver === null
   if (fresh) {
     g.charge(p, HIRE_COST)
@@ -296,10 +297,7 @@ export function hire(g: Game, p: Player, id: number, stops: number[]): undefined
     g.bump(p, 'maszynisci')
   }
   t.stops = unique
-  t.next = Math.max(
-    0,
-    stations.findIndex(s => tileKey(s.x, s.y) !== tileKey(x, y))
-  )
+  t.next = next
   t.throttle = 1
   t.waitUntil = 0
   // Zapomina plan poprzedniego maszynisty; nową trasę wybierze przy odjeździe
@@ -311,6 +309,13 @@ export function hire(g: Game, p: Player, id: number, stops: number[]): undefined
   }
   changed(g, t)
 }
+
+export const reach = (g: Game, p: Player, id: number, stops: readonly number[]): Reach =>
+  reachOf(
+    g,
+    ownTrain(g, p, id),
+    stops.flatMap(s => g.world.stations.get(s) ?? [])
+  )
 
 export function fire(g: Game, p: Player, id: number): undefined {
   const t = ownTrain(g, p, id)
@@ -327,6 +332,7 @@ export function listTrains(g: Game, p: Player): TrainSummary[] {
   for (const t of g.world.trains.values()) {
     if (t.owner !== p.id) continue
     const spot = g.trainSpot(t)
+    const cargo = cargoOf(t.cars)
     out.push({
       id: t.id,
       name: t.name,
@@ -337,7 +343,10 @@ export function listTrains(g: Game, p: Player): TrainSummary[] {
       driver: t.driver?.kind === 'maszynista' ? t.driver.name : null,
       earned: t.earned,
       x: spot.x,
-      y: spot.y
+      y: spot.y,
+      people: t.groups.reduce((sum, group) => sum + group.count, 0),
+      seats: specOf(t).seats,
+      ...(cargo.room && {cargo})
     })
   }
   return out

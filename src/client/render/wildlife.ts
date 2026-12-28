@@ -14,6 +14,7 @@ import {
 import {BIOME_IDS, type BiomeId} from '../../shared/biomy.ts'
 import {clamp, smooth, toChunk, chunkKey} from '../../shared/geo.ts'
 import {poseAt} from '../../shared/motion.ts'
+import {pierOn} from '../../shared/pomosty.ts'
 import {chance, hash} from '../../shared/random.ts'
 import {isWater, Terrain} from '../../shared/worldgen.ts'
 import {struck} from '../../shared/wypadek.ts'
@@ -471,6 +472,8 @@ export class Wildlife {
             for (let s = 0; s < 8; s++) {
               const [wx, wy] = [x + Math.cos(s * 0.785) * r, y + Math.sin(s * 0.785) * r]
               if (!open(wx, wy, WATERS) || depthAt(wx, wy) < 0.12) return false
+              // Kaczki krążą w kółko i przepływałyby przez deski
+              if (pierOn(world.gen, Math.floor(wx), Math.floor(wy))) return false
             }
             return true
           }

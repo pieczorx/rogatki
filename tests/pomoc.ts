@@ -33,6 +33,8 @@ export class TestGame {
 
   join(key: string): Player {
     const p = this.game.join(key, {name: key, look: null})
+    // Gra zaczyna się od zera, a testy nie mają kiedy zbierać grzybów
+    if (!p.xp && !p.money) p.money = 800
     this.game.enter(p)
     return p
   }

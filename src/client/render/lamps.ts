@@ -13,7 +13,9 @@ import {
   type WebGLRenderer,
   WebGLRenderTarget
 } from 'three'
+import {world} from '../world.ts'
 import {env} from './env.ts'
+import {Halos} from './poswiata.ts'
 
 /**
  * Światło latarń bez świateł Three.js. Setki lamp malujemy z góry jako miękkie plamy na jednej małej teksturze,
@@ -22,7 +24,7 @@ import {env} from './env.ts'
 export interface Lamp {
   x: number
   z: number
-  /** Zasięg w polach */
+  /** Zasięg w polach; 0 to sama poświata bez plamy na ziemi */
   r: number
   color: string
   /** Zwykle 0.5-2 */
@@ -33,6 +35,12 @@ export interface Lamp {
   cone?: number
   /** Nie wisi na słupie energetycznym: świeca, ognisko, agregat. Świeci, gdy burza zabierze prąd. */
   own?: boolean
+  /** Wysokość żarówki nad poziomem zera; bez niej kawałek nad gruntem. Światło gaśnie, im dalej od niej w pionie. */
+  y?: number
+  /** Średnica poświaty wokół żarówki; bez niej widać tylko plamę na ziemi */
+  halo?: number
+  /** Kolor tej chwili, gdy lampka się mieni; ma pierwszeństwo przed `color` */
+  live?: Color
 }
 
 const SPAN = 104
@@ -46,6 +54,9 @@ const paint = (c: string): Color => {
   return made
 }
 
+/** Większość lamp wisi pół pola nad ziemią; na wzgórzu ziemia jest gdzie indziej niż zero */
+const bulb = (l: Lamp): number => world.ground(l.x, l.z) + 0.5
+
 class Lamps {
   readonly #fixed = new Map<string, readonly Lamp[]>()
   readonly #moving: Lamp[] = []
@@ -53,26 +64,32 @@ class Lamps {
   readonly #camera = new OrthographicCamera(-SPAN / 2, SPAN / 2, SPAN / 2, -SPAN / 2, 0, 2)
   readonly #place = new InstancedBufferAttribute(new Float32Array(MOST * 4), 4)
   readonly #tone = new InstancedBufferAttribute(new Float32Array(MOST * 4), 4)
+  /** Wysokość żarówki, do wyliczenia średniej w miejscu, gdzie spotyka się kilka świateł */
+  readonly #height = new InstancedBufferAttribute(new Float32Array(MOST), 1)
   readonly #geometry = new InstancedBufferGeometry()
   #target: WebGLRenderTarget | null = null
+  /** Poświaty wszystkich lamp naraz; `Stage` dokłada je do sceny */
+  readonly halos = new Halos()
 
   constructor() {
     const g = this.#geometry
     g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0]), 3))
     g.setAttribute('place', this.#place)
     g.setAttribute('tone', this.#tone)
+    g.setAttribute('height', this.#height)
     const material = new ShaderMaterial({
       vertexShader: `
         attribute vec4 place, tone;
-        varying vec2 vAt; varying vec4 vTone; varying float vCone;
+        attribute float height;
+        varying vec2 vAt; varying vec4 vTone; varying float vCone, vHeight;
         void main() {
-          vTone = tone; vCone = place.w;
+          vTone = tone; vCone = place.w; vHeight = height;
           float c = cos(tone.w), s = sin(tone.w);
           vAt = vec2(position.x * c + position.y * s, position.y * c - position.x * s);
           gl_Position = projectionMatrix * vec4(place.xy + position.xy * place.z, -1.0, 1.0);
         }`,
       fragmentShader: `
-        varying vec2 vAt; varying vec4 vTone; varying float vCone;
+        varying vec2 vAt; varying vec4 vTone; varying float vCone, vHeight;
         void main() {
           float d = length(vAt);
           float k = max(0.0, 1.0 - d * d);
@@ -81,8 +98,11 @@ class Lamps {
             float a = abs(atan(vAt.y, vAt.x));
             k *= smoothstep(vCone, vCone * 0.45, a) * smoothstep(0.0, 0.12, d) * 1.6;
           }
-          // Nocne niebo dokłada błękit, więc bez tego przesunięcia ciepła lampa wychodziłaby różowa
-          gl_FragColor = vec4(vTone.rgb * vec3(1.05, 0.88, 0.42) * k, 0.0);
+          // Nocne niebo dokłada błękit, więc bez tego przesunięcia ciepła lampa wychodziłaby różowa. Kolorowym tylko by szkodziło.
+          float warm = smoothstep(0.0, 0.45, (vTone.r - vTone.b) / max(0.001, vTone.r)) * step(vTone.b, vTone.g);
+          vec3 c = vTone.rgb * mix(vec3(1.0), vec3(1.05, 0.88, 0.5), warm) * k;
+          // Alfa zbiera wysokość ważoną jasnością: podzielona przez sumę jasności daje średnią
+          gl_FragColor = vec4(c, dot(c, vec3(0.3334)) * vHeight);
         }`,
       blending: AdditiveBlending,
       transparent: true,
@@ -101,6 +121,7 @@ class Lamps {
   put(key: string, lamps: readonly Lamp[]): void {
     if (lamps.length) this.#fixed.set(key, lamps)
     else this.#fixed.delete(key)
+    for (const l of lamps) l.y ??= bulb(l)
   }
 
   drop(key: string): void {
@@ -117,6 +138,7 @@ class Lamps {
     if (power < 0.02) {
       env.glowRect.value.w = 0
       this.#moving.length = 0
+      this.halos.visible = false
       return
     }
     if (!this.#target) {
@@ -128,19 +150,25 @@ class Lamps {
     const cx = Math.round(x / step) * step
     const cz = Math.round(z / step) * step
     let n = 0
+    this.halos.begin()
     const add = (l: Lamp): void => {
       const dx = l.x - cx
       const dz = l.z - cz
       if (n >= MOST || Math.abs(dx) > SPAN / 2 + l.r || Math.abs(dz) > SPAN / 2 + l.r) return
-      const c = paint(l.color)
+      const c = l.live ?? paint(l.color)
+      const y = l.y ?? bulb(l)
+      if (l.halo) this.halos.put(l.x, y, l.z, l.halo, c, Math.min(1.4, l.power))
+      if (!l.r) return
       this.#place.setXYZW(n, dx, dz, l.r, l.angle === undefined ? 0 : (l.cone ?? 0.5))
+      this.#height.setX(n, y)
       this.#tone.setXYZW(n++, c.r * l.power, c.g * l.power, c.b * l.power, l.angle ?? 0)
     }
     for (const l of this.#moving) add(l)
     for (const list of this.#fixed.values()) for (const l of list) if (l.own || !env.brak.value) add(l)
     this.#moving.length = 0
     this.#geometry.instanceCount = n
-    this.#place.needsUpdate = this.#tone.needsUpdate = true
+    this.#place.needsUpdate = this.#tone.needsUpdate = this.#height.needsUpdate = true
+    this.halos.end(power)
     const color = renderer.getClearColor(new Color())
     const alpha = renderer.getClearAlpha()
     renderer.setClearColor(0, 0)

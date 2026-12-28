@@ -13,9 +13,11 @@ import {
 } from '../../shared/fish.ts'
 import {traitOf} from '../../shared/catalog/rzeczy.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
+import {planksAt} from '../../shared/pomosty.ts'
 import type {Catch} from '../../shared/protocol.ts'
 import {skutek} from '../../shared/skutki.ts'
 import {type Game, refuse} from '../game.ts'
+import {ryba} from '../sim/misje.ts'
 import type {Player} from '../types.ts'
 import {addGear} from './fun.ts'
 import {advanceOrders} from './orders.ts'
@@ -50,7 +52,13 @@ function bait(g: Game, c: Cast): void {
 export function cast(g: Game, p: Player): {x: number; y: number} {
   if (p.riding !== null) refuse('Z pociągu ryby nie biorą')
   if (g.canSwim(p.x, p.y)) refuse('Najpierw na brzeg. Ryby już się śmieją.')
-  const spot = waterNear((x, y) => g.world.kind(x, y), p.x, p.y) ?? refuse('Tu nie ma wody')
+  const spot =
+    waterNear(
+      (x, y) => g.world.kind(x, y),
+      p.x,
+      p.y,
+      (x, y) => planksAt(g.world, x + 0.5, y + 0.5)
+    ) ?? refuse('Tu nie ma wody')
   if (g.casts.has(p.id)) reel(g, p)
   const wait = traitOf(p.items, g.sessions.get(p.id)?.buffs ?? {}, 'branie', g.time)
   const c: Cast = {x: p.x, y: p.y, water: spot.water, biteAt: 0, missed: 0, bitten: false, fish: 'plotka', size: 0, hooked: null, wait}
@@ -144,7 +152,10 @@ export function land(g: Game, p: Player, taps: unknown): Catch | null {
   g.earn(p, price)
   g.experience(p, junk ? 2 : 4 + Math.round(fight * 10))
   g.bump(p, junk ? 'smieci' : 'ryby')
-  if (!junk) advanceOrders(g, p, o => o.kind === 'ryby')
+  if (!junk) {
+    advanceOrders(g, p, o => o.kind === 'ryby')
+    ryba(g, p, size)
+  }
   if (fish === 'skladak' && !p.gears.includes('rower')) {
     addGear(g, p, 'rower')
     g.toast(p, 'Składak już twój. Mokre siodełko gratis.', 'dobrze')

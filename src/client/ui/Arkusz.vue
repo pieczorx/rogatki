@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import {nextTick, ref} from 'vue'
-import {tr} from '../../shared/i18n/tlumacz.ts'
-import {openPanel} from '../state.ts'
+import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue'
+import {type Msg, say, tr} from '../../shared/i18n/tlumacz.ts'
+import {audio} from '../audio/audio.ts'
+import {openPanel, ui} from '../state.ts'
+import Bilet from './Bilet.vue'
 import Flaga from './Flaga.vue'
 import Ikona from './Ikona.vue'
+import {cenaNazwy, type Nazywane} from './nazwy.ts'
 
 /**
  * Oprawa każdego panelu: emaliowana tablica z nazwą, a pod nią przyklejony arkusz rozkładu.
@@ -19,23 +22,65 @@ const props = defineProps<{
   szeroki?: boolean
   /** Najwyżej tyle znaków; bez tego nazwy nie da się zmienić */
   zmiana?: number
+  /** Od czego zależy cena nowej nazwy; bez tego zmiana jest za darmo */
+  nazywane?: Nazywane | undefined
+  /** Od razu otwarte pole na nową nazwę */
+  pisz?: boolean | undefined
 }>()
-const emit = defineEmits<{nazwij: [string]}>()
+/** Drugi parametr to cena, którą widać: więcej serwer nie weźmie. Trzeci pokazuje odmowę tuż pod polem, gdzie patrzy gracz. */
+const emit = defineEmits<{nazwij: [name: string, price: number, odmowa: (powod: Msg) => void]}>()
 
 const nowa = ref<string | null>(null)
 const pole = ref<HTMLInputElement>()
+const odmowa = ref('')
+const oplata = ref<HTMLElement>()
+const spokoj = matchMedia('(prefers-reduced-motion: reduce)')
+const teraz = ref(0)
+const cena = computed(() => (void teraz.value, props.nazywane && nowa.value !== null ? cenaNazwy(props.nazywane) : null))
+let zegar = 0
+let wyslano = 0
 
-async function pisz(): Promise<void> {
+async function zacznij(): Promise<void> {
+  odmowa.value = ''
   nowa.value = props.tytul
   await nextTick()
+  pole.value?.focus()
   pole.value?.select()
 }
 
+/** Kręci głową tam, gdzie właśnie stoi powód */
+function nie(dzwiek: 'ui-blad' | 'brak-pieniedzy'): void {
+  audio.play(dzwiek, {volume: 0.7})
+  if (!spokoj.matches) oplata.value?.animate({translate: ['0', '-6px', '6px', '-6px', '6px', '0']}, 400)
+}
+
+/** Pole znika dopiero, gdy nazwa naprawdę się zmieni: po odmowie nikt nie wpisuje jej drugi raz */
 function zapisz(): void {
   const tekst = nowa.value?.trim()
-  nowa.value = null
-  if (tekst && tekst !== props.tytul) emit('nazwij', tekst)
+  if (!tekst || tekst === props.tytul) return void (nowa.value = null)
+  // Bilet sam mówi, ile brakuje i ile schnie farba, więc nie ma o co pytać serwera
+  if (cena.value?.powod) return nie('ui-blad')
+  if ((cena.value?.cena ?? 0) > (ui.me?.money ?? 0)) return nie('brak-pieniedzy')
+  if (performance.now() - wyslano < 700) return
+  wyslano = performance.now()
+  odmowa.value = ''
+  emit('nazwij', tekst, cena.value?.cena ?? 0, async powod => {
+    odmowa.value = say(powod)
+    pole.value?.focus()
+    await nextTick()
+    nie('ui-blad')
+  })
 }
+watch(
+  () => props.tytul,
+  () => (nowa.value = null)
+)
+onMounted(() => {
+  zegar = window.setInterval(() => teraz.value++, 1000)
+  if (props.pisz && props.zmiana) void zacznij()
+})
+onBeforeUnmount(() => clearInterval(zegar))
+defineExpose({zacznij})
 </script>
 
 <template>
@@ -47,8 +92,10 @@ function zapisz(): void {
           v-model="nowa"
           class="pole"
           :aria-label="tr('Nowa nazwa')"
+          :aria-invalid="!!odmowa"
           :maxlength="zmiana"
           enterkeyhint="done"
+          @input="odmowa = ''"
           @keydown.esc.stop.prevent="nowa = null"
         />
         <button type="submit" class="znak" :aria-label="tr('Zapisz nazwę')"><Ikona znak="gotowe" /></button>
@@ -58,11 +105,20 @@ function zapisz(): void {
           <h2 :class="{dluga: tytul.length > 18}">{{ tytul }}</h2>
           <p v-if="podtytul">{{ podtytul }} <Flaga :kraj="kraj" za /></p>
         </div>
-        <button v-if="zmiana" type="button" class="znak" :aria-label="tr('Zmień nazwę')" @click="pisz"><Ikona znak="olowek" /></button>
+        <button v-if="zmiana" type="button" class="znak olowek" :title="tr('Zmień nazwę')" :aria-label="tr('Zmień nazwę')" @click="zacznij">
+          <Ikona znak="olowek" />
+        </button>
       </template>
-      <button type="button" class="znak" :aria-label="tr('Zamknij')" @click="openPanel(null)"><Ikona znak="zamknij" /></button>
+      <button v-if="nowa !== null" type="button" class="znak" :aria-label="tr('Zostaw starą nazwę')" @click="nowa = null">
+        <Ikona znak="zamknij" />
+      </button>
+      <button v-else type="button" class="znak" :aria-label="tr('Zamknij')" @click="openPanel(null)"><Ikona znak="zamknij" /></button>
     </header>
     <div class="papier">
+      <div v-if="nowa !== null && (cena || odmowa)" ref="oplata" class="oplata">
+        <p v-if="odmowa" class="odmowa sciete" role="alert"><Ikona znak="zamknij" /> {{ odmowa }}</p>
+        <Bilet v-if="cena" :opis="cena.opis" :cena="cena.cena" :powod="cena.powod" @kup="zapisz" />
+      </div>
       <slot name="gora" />
       <div class="tresc przewijane">
         <slot />
@@ -87,7 +143,7 @@ function zapisz(): void {
 }
 
 .arkusz.szeroki {
-  width: min(860px, 100vw - 400px);
+  width: min(860px, 100vw - var(--reklama, 0px) - 400px);
 }
 
 @keyframes wsun {
@@ -171,6 +227,45 @@ header p {
 
 .znak:active {
   scale: 0.85;
+}
+
+/* Kto może zmienić nazwę, ma to zobaczyć bez szukania */
+.znak.olowek {
+  --ikona: 21px;
+  height: 40px;
+  background: var(--zolty);
+  box-shadow: 0 3px 0 var(--zolty-c);
+  color: var(--druk);
+}
+
+.znak.olowek:hover {
+  background: var(--zolty-j);
+}
+
+.oplata {
+  flex: none;
+  padding: 14px 14px 16px;
+  background: var(--papier-c);
+  animation: wsun 0.3s var(--sprezyna);
+}
+
+/* Wygląda jak dymek z odmową, ale przychodzi tam, gdzie patrzy gracz */
+.odmowa {
+  --faza: 8px;
+  --ikona: 17px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 12px;
+  padding: 9px 14px 10px 12px;
+  background: #c43f2d;
+  box-shadow: 0 4px 0 #7f2116;
+  color: #fff;
+  font: 700 20px/1.1 var(--napis);
+}
+
+form .pole[aria-invalid='true'] {
+  border-color: var(--czerwien);
 }
 
 .znak:hover {
