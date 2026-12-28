@@ -54,7 +54,7 @@ export function accountOf(g: Game, p: Player): Konto | null {
   return {
     mail: mail ? maskMail(mail.id) : null,
     ways: [...new Set(a.ways.map(w => w.kind))],
-    bezReklam: (p as {bezReklam?: boolean}).bezReklam === true
+    bezReklam: p.bezReklam === true
   }
 }
 

@@ -1,17 +1,22 @@
 import {generateKeyPairSync, randomBytes} from 'node:crypto'
-import {readFileSync} from 'node:fs'
+import {readdirSync, readFileSync} from 'node:fs'
 import {createServer, type Server} from 'node:http'
 import type {AddressInfo} from 'node:net'
 import ts from 'typescript'
 import {afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest'
 import {Atrapy, token} from '../scripts/atrapy.ts'
 import {api, keyHash} from '../src/server/api/index.ts'
+import {apply} from '../src/server/api/kasa.ts'
+import type {Baner} from '../src/server/banery.ts'
 import {ADRESY, forgetKeys, readToken} from '../src/server/dostawcy.ts'
 import {KLUCZE} from '../src/server/klucze.ts'
 import {accountOf, accountWith, deviceName} from '../src/server/konta.ts'
-import {blend, cardOf, type Kopia, merge, whyNot} from '../src/server/laczenie.ts'
+import {blend, cardOf, handOverPurchases, type Kopia, merge, whyNot} from '../src/server/laczenie.ts'
+import {canSend, POCZTA, sendLetter} from '../src/server/poczta.ts'
 import {type Kind, Store} from '../src/server/store.ts'
 import type {Auto, Ozdoba, Player, Statek} from '../src/server/types.ts'
+import {eraseEverything} from '../src/server/usuwanie.ts'
+import {addPurchase, refunded, type Zakup} from '../src/server/zakupy.ts'
 import {PAGES, pageStamps} from '../src/shared/album.ts'
 import {START_MONEY} from '../src/shared/balance.ts'
 import {addressOf} from '../src/shared/i18n/adresy.ts'
@@ -35,14 +40,16 @@ beforeAll(async () => {
   const fake = await atrapy.open()
   Object.assign(ADRESY.google, {dialog: `${fake}/google/auth`, token: `${fake}/google/token`, klucze: `${fake}/google/certs`})
   Object.assign(ADRESY.facebook, {dialog: `${fake}/facebook/dialog`, token: `${fake}/facebook/token`, ja: `${fake}/facebook/me`})
-  ADRESY.resend = `${fake}/resend/emails`
+  POCZTA.resend = `${fake}/resend/emails`
   Object.assign(KLUCZE, {
     resend: 'proba',
     mail: 'Rogatki <gra@example.com>',
     googleId: 'proba',
     googleSecret: 'proba',
     facebookId: '1',
-    facebookSecret: 'proba'
+    facebookSecret: 'proba',
+    // Zwroty z tych testów nie mają prawa wyjść z tego komputera
+    stripeApi: 'http://127.0.0.1:1'
   })
   server = createServer((req, res) => void (api(req, res, () => g.game) || res.writeHead(404).end()))
   // Na zajętym komputerze serwer zamykałby bezczynne połączenie akurat wtedy, gdy test wysyła nim następne pytanie
@@ -544,6 +551,13 @@ describe('łączenie', () => {
     third = grown(g.join('klucz-third'))
   })
 
+  function putBaner(player: number, more: Partial<Baner> = {}): Baner {
+    const b: Baner = {id: g.world.newId(), player, type: 'baner-plot', ozdoba: null, reports: [], at: 1, ...more}
+    g.world.banery.set(b.id, b)
+    g.world.touch('baner', b)
+    return b
+  }
+
   /** Po jednej rzeczy każdego rodzaju, a numer gościa w każdym polu, w którym może się pojawić */
   function plant(): void {
     const w = g.world
@@ -607,6 +621,9 @@ describe('łączenie', () => {
     } as never
     w.zakupy.set((z as {id: number}).id, z)
     w.touch('zakup', z)
+    putBaner(from.id)
+    putBaner(third.id, {reports: [{player: from.id, from: 'x', why: 'inne', at: 1}] as never})
+    w.note('banery-blokady', [from.id])
     const second = [...w.towns.values()].find(t => t !== town)!
     second.owner = from.id
     w.touch('miasto', second)
@@ -652,12 +669,10 @@ describe('łączenie', () => {
     g.world.save()
     // Każde miejsce, w którym numer może być, naprawdę go ma: inaczej ten test niczego by nie sprawdzał
     const before = new Set(traces(from.id).map(path => path.replaceAll(/\.\d+/g, '')))
-    for (const place of [
-      ...['gracz.id', 'gracz.friends', 'gracz.asks', 'gracz.kompas', 'gracz.sms.with', 'miasto.owner', 'budynek.owner', 'stacja.owner'],
-      ...['pociag.owner', 'przejazd.owner', 'dzialka.owner', 'most.owner', 'semafor.owner', 'auto.owner', 'auto.stolen.by'],
-      ...['przesylka.player', 'statek.owner', 'ozdoba.owner', 'zakup.player', 'tory']
-    ])
-      expect([...before], place).toContain(place)
+    const places = `gracz.id gracz.friends gracz.asks gracz.kompas gracz.sms.with miasto.owner budynek.owner stacja.owner pociag.owner
+      przejazd.owner dzialka.owner most.owner semafor.owner auto.owner auto.stolen.by przesylka.player statek.owner ozdoba.owner
+      zakup.player baner.player baner.reports.player tory`
+    for (const place of places.split(/\s+/)) expect([...before], place).toContain(place)
     const [mine, his] = [cardOf(g.game, to), cardOf(g.game, from)]
 
     merge(g.game, to, from, to)
@@ -711,7 +726,10 @@ describe('łączenie', () => {
         ...[w.players, w.towns, w.buildings, w.stations, w.trains, w.crossings, w.parcels, w.bridges, w.signals, w.autos].map(m =>
           sorted((m as Map<number, unknown>).values())
         ),
-        ...[w.deliveries, w.statki, w.ozdoby, w.zakupy, w.obstacles, w.konta].map(m => sorted((m as Map<number, unknown>).values())),
+        ...[w.deliveries, w.statki, w.ozdoby, w.zakupy, w.banery, w.obstacles, w.konta].map(m =>
+          sorted((m as Map<number, unknown>).values())
+        ),
+        w.noted('banery-blokady', []),
         ...[w.land, w.estates].map(m => [to.id, from.id].map(id => [...(m.get(id) ?? [])].sort())),
         [...g.game.track.closed],
         Array.from({length: LINE}, (_, i) => w.trackOwner(200 + i, 200))
@@ -823,6 +841,143 @@ describe('łączenie', () => {
     expect(third).toMatchObject({friends: [], sms: []})
   })
 
+  describe('to, za co ktoś zapłacił prawdziwymi pieniędzmi', () => {
+    /** Zostaje jedna postać: z połączenia albo z wyboru jednej z dwóch */
+    const WAYS: [string, () => void][] = [
+      ['połączenie', () => merge(g.game, to, from, to)],
+      ['wybór jednej postaci', () => handOverPurchases(g.game, from, to)]
+    ]
+    const order = (product: Zakup['product'], more: Partial<Zakup> = {}): Zakup => {
+      const nr = randomBytes(8).toString('hex')
+      return addPurchase(g.game, {
+        nr,
+        session: `cs_${nr}`,
+        product,
+        player: from.id,
+        amount: 500,
+        currency: 'pln',
+        status: 'czeka',
+        at: Date.now(),
+        ...more
+      })
+    }
+    /** Stripe zna tylko numer postaci z chwili, w której otwarto kasę */
+    const pays = (z: Zakup, player: number): void =>
+      apply(
+        g.game,
+        'checkout.session.completed',
+        {
+          id: z.session,
+          payment_status: 'paid',
+          amount_total: z.amount,
+          currency: z.currency,
+          payment_intent: `pi_${z.nr}`,
+          metadata: {gra: 'rogatki', nr: z.nr, gracz: String(player), produkt: z.product, ...(z.ref && {ref: z.ref})}
+        },
+        true
+      )
+
+    it.each(WAYS)('%s: banery przechodzą co do joty, w każdym stanie', (_, run) => {
+      const w = g.world
+      const [live, next] = [
+        {hash: 'a', bytes: 1},
+        {hash: 'b', bytes: 1}
+      ]
+      const o: Ozdoba = {id: w.newId(), type: 'baner-plot', x: 1, y: 1, turn: 0, owner: from.id, image: 'a.webp'}
+      w.addOzdoba(o)
+      // Łączenie nie zna pól, które dopisze kasa, na przykład do kiedy baner jest opłacony, i ma ich nie ruszać
+      const month = {until: 1_800_000_000_000, months: 3} as object
+      const mine = [
+        putBaner(from.id, {next}),
+        putBaner(from.id, {next, bought: 'czekajacy', ...month}),
+        putBaner(from.id, {live, bought: 'zatwierdzony', used: true, ...month}),
+        putBaner(from.id, {live, bought: 'postawiony', used: true, ozdoba: o.id, ...month}),
+        putBaner(from.id, {live, bought: 'zdjety', used: true, hidden: true, ...month, until: 5} as object),
+        putBaner(from.id, {gone: 'odrzucony', why: 'inne'} as object)
+      ]
+      const [before, his] = [structuredClone(mine), structuredClone(putBaner(to.id, {live, bought: 'jego', ...month}))]
+      run()
+      w.save()
+      const again = new TestGame(store).world
+      for (const world of [w, again]) {
+        for (const b of before) expect(world.banery.get(b.id)).toEqual({...b, player: to.id})
+        expect(world.banery.get(his.id)).toEqual(his)
+        expect(world.ozdoby.get(o.id)).toMatchObject({owner: to.id, image: 'a.webp'})
+      }
+    })
+
+    it.each(WAYS)('%s: wpłata zaczęta przedtem trafia do postaci, która została', (_, run) => {
+      const b = putBaner(from.id, {next: {hash: 'b', bytes: 1}})
+      const [banner, quiet] = [order('baner', {ref: String(b.id)}), order('bez-reklam')]
+      const old = from.id
+      run()
+      pays(banner, old)
+      pays(quiet, old)
+      expect([banner, quiet]).toMatchObject([
+        {status: 'zaplacone', player: to.id},
+        {status: 'zaplacone', player: to.id}
+      ])
+      expect(b).toMatchObject({player: to.id, bought: banner.nr})
+      expect(to.bezReklam).toBe(true)
+    })
+
+    it.each(WAYS)('%s: blokada i odrzucone banery nie znikają', (_, run) => {
+      for (const id of [from.id, to.id]) putBaner(id, {gone: 'odrzucony'})
+      g.world.note('banery-blokady', [third.id, from.id])
+      run()
+      expect(g.world.noted('banery-blokady', [])).toEqual([third.id, to.id])
+      expect([...g.world.banery.values()].filter(b => b.player === to.id && b.gone === 'odrzucony')).toHaveLength(2)
+    })
+
+    it('założenie konta też niczego nie wymazuje, nawet gdy gość był pusty', async () => {
+      const [phone, desk] = [new Urzadzenie(), new Urzadzenie()]
+      const p = grown(phone.play())
+      await phone.mail(adres)
+      const guest = desk.play('Przelotem')
+      g.world.note('banery-blokady', [guest.id])
+      const b = putBaner(guest.id, {gone: 'odrzucony'})
+      expect(await desk.mail(adres)).toEqual({stan: 'gotowe', zmiana: true})
+      expect(b.player).toBe(p.id)
+      expect(g.world.noted('banery-blokady', [])).toEqual([p.id])
+    })
+
+    it('zgłoszenia od obu postaci to jedno zgłoszenie, a własnego banera zgłosić się nie da', () => {
+      const report = (player: number): Baner['reports'][number] => ({player, from: 'x', why: 'inne' as never, at: 1})
+      const [strange, own] = [
+        putBaner(third.id, {reports: [report(to.id), report(from.id)]}),
+        putBaner(to.id, {reports: [report(from.id), report(third.id)]})
+      ]
+      merge(g.game, to, from, to)
+      expect([strange, own].map(b => b.reports.map(r => r.player))).toEqual([[to.id], [third.id]])
+    })
+
+    it('zwrot jednego z dwóch wyłączeń reklam nie włącza ich z powrotem', () => {
+      const [first, second] = [order('bez-reklam'), order('bez-reklam', {player: to.id})]
+      pays(first, from.id)
+      pays(second, to.id)
+      merge(g.game, to, from, to)
+      refunded(g.game, first, null)
+      expect(to.bezReklam).toBe(true)
+      refunded(g.game, second, null)
+      expect(to.bezReklam).toBeUndefined()
+    })
+
+    it('usunięta postać zabiera banery, a spóźniona wpłata wraca do człowieka', () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      const o: Ozdoba = {id: g.world.newId(), type: 'baner-plot', x: 1, y: 1, turn: 0, owner: from.id}
+      g.world.addOzdoba(o)
+      const b = putBaner(from.id, {bought: 'x', ozdoba: o.id})
+      const other = putBaner(third.id, {reports: [{player: from.id, from: 'x', why: 'inne' as never, at: 1}]})
+      const z = order('bez-reklam')
+      const old = from.id
+      eraseEverything(g.game, from)
+      expect([g.world.banery.has(b.id), g.world.ozdoby.has(o.id), other.reports]).toEqual([false, false, []])
+      pays(z, old)
+      expect(z.status).toBe('do-zwrotu')
+      expect(g.world.players.get(old)!.bezReklam).toBeUndefined()
+    })
+  })
+
   it('następne łączenie dopiero po dobie', async () => {
     const phone = new Urzadzenie()
     const p = grown(phone.play())
@@ -845,7 +1000,7 @@ describe('łączenie', () => {
 const NUMERY = `
 Hobby.friends Hobby.asks Hobby.kompas Hobby.blocked Player.id Train.owner Train.driver.id Station.owner Town.owner Building.owner
 Crossing.owner Parcel.owner Bridge.owner Signal.owner Auto.owner Auto.stolen.by Statek.owner Statek.helm Ozdoba.owner Delivery.player
-Obstacle.by AutoDriver.id Sms.with Zakup.player Account.player`
+Obstacle.by AutoDriver.id Sms.with Zakup.player Baner.player Zgloszenie.player Account.player`
 const LICZBY = `
 Hobby.pocket Hobby.taken.epoch Hobby.taken.keys Hobby.fish Hobby.gave.day Hobby.gave.sum Hobby.items Hobby.bag Hobby.depot Hobby.unread
 Hobby.shops Hobby.owed Player.x Player.y Player.money Player.xp Player.level Player.goal Player.stats Player.explored Player.riding
@@ -861,7 +1016,19 @@ Delivery.arrives Delivery.leaves Delivery.x Delivery.y Delivery.paid Delivery.cu
 Obstacle.until Sms.at Wanted.since Wanted.cars Order.need Order.done Order.reward Order.time Order.until Order.place.x Order.place.y
 Order.town Order.from Order.seen Order.mine Misja.id Misja.giver.x Misja.giver.y Misja.step Misja.money Misja.xp Misja.until
 MisjaKrok.at.x MisjaKrok.at.y MisjaKrok.at.r MisjaKrok.have MisjaKrok.need Zakup.id Zakup.amount Zakup.at Zakup.until Account.id
-Account.created Account.melded Device.since Device.seen`
+Account.created Account.melded Device.since Device.seen Grafika.bytes Zgloszenie.at Baner.id Baner.ozdoba Baner.at
+Train.renamed Station.built Station.renamed Station.served Town.renamed
+Town.districts.x Town.districts.y Town.sites Town.offer.with Town.offer.cost Town.offer.at Town.fees Player.watki Hobby.watki
+Statek.hauled.since Statek.hauled.at Statek.sunk Statek.guests.n Statek.guests.from Statek.guests.to Statek.guests.x Statek.guests.y
+Statek.cargo.n`
+/** Notatki świata, czyli `world.note`, z powodem, dla którego łączenie postaci ich nie psuje */
+const NOTATKI: Record<string, string> = {
+  BLOCKED: 'passBlock',
+  EARLY: 'same numery płatności',
+  NOTE: 'same numery banerów',
+  "'ryby'": 'by, w merge i forgetRecords',
+  "'wyscigi'": 'by, w merge i forgetRecords'
+}
 
 /** Pola z liczbami we wszystkich typach z pliku albo tylko w wymienionych */
 function numbersIn(file: string, only?: readonly string[]): string[] {
@@ -887,6 +1054,7 @@ it('nikt nie dodał pola z numerem gracza i nie zapomniał o łączeniu', () => 
   const real = [
     ...numbersIn('src/server/types.ts').filter(path => !/^(Outbox|Emit)\b/.test(path)),
     ...numbersIn('src/server/zakupy.ts', ['Zakup']),
+    ...numbersIn('src/server/banery.ts', ['Baner', 'Grafika', 'Zgloszenie']),
     ...numbersIn('src/server/konta.ts', ['Account', 'Device']),
     ...numbersIn('src/shared/protocol.ts', ['Sms', 'Wanted', 'AutoDriver']),
     ...numbersIn('src/shared/orders.ts', ['Order']),
@@ -898,6 +1066,27 @@ it('nikt nie dodał pola z numerem gracza i nie zapomniał o łączeniu', () => 
     players.filter(path => !real.includes(path)),
     'Tych pól już nie ma'
   ).toEqual([])
+})
+
+it('nikt nie schował numeru gracza w notatkach świata', () => {
+  const files = readdirSync('src/server', {recursive: true, encoding: 'utf8'}).filter(
+    f => f.endsWith('.ts') && !/(laczenie|usuwanie|world)\.ts$/.test(f)
+  )
+  const used = files.flatMap(f => [...readFileSync(`src/server/${f}`, 'utf8').matchAll(/\.note(?:d<.*?>)?\(\s*([\w']+)/g)].map(m => m[1]!))
+  const forgotten = [...new Set(used)].filter(name => !(name in NOTATKI))
+  expect(forgotten, 'Nowa notatka. Jest w niej numer gracza? Obsłuż go w laczenie.ts i usuwanie.ts, a potem dopisz do NOTATKI').toEqual([])
+  expect(used).toContain('BLOCKED')
+})
+
+it('list wysyła jedna funkcja i ona liczy, ile ich dziś wyszło', async () => {
+  const letter = {subject: 'Temat', html: '<p>Treść</p>', text: 'Treść'}
+  await sendLetter(adres, letter, 'proba-1')
+  expect(canSend()).toBe(true)
+  atrapy.poczta = false
+  const lost = sendLetter(adres, letter, 'proba-2')
+  await expect(lost).rejects.toThrow('Resend odpowiada')
+  // Błąd idzie do dziennika, więc nie może być w nim adresu
+  await expect(lost).rejects.not.toThrow(adres)
 })
 
 it('list jest w każdym języku i ma kod, odnośnik i ostrzeżenie', async () => {

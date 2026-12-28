@@ -21,6 +21,7 @@ import {
   flat,
   HALF,
   heightAt,
+  hemOf,
   lay,
   lookOf,
   type P2,
@@ -559,6 +560,7 @@ function railRoad(t: Tile): void {
   const {tone} = lookOf(t.type.id)
   if (!isCrossing(world.rail(t.x, t.y), t.mask)) {
     // Na moście i przed nim szyny leżą w jezdni, a tor kładzie płyty sam
+    t.hem = hemOf(t.rise, isWater(world.kind(t.x, t.y)))
     plate(t, HALF, 0.019, tone)
     return
   }

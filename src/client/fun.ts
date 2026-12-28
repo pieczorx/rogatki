@@ -10,8 +10,10 @@ import {ghostAt, PIGEON_REACH} from '../shared/events.ts'
 import {FIND_REACH, findOf, type FindSpot} from '../shared/finds.ts'
 import {waterNear} from '../shared/fish.ts'
 import {isWater} from '../shared/worldgen.ts'
+import {planksAt} from '../shared/pomosty.ts'
 import type {Effect} from '../shared/protocol.ts'
 import {frozenIn, snowyIn} from '../shared/seasons.ts'
+import {krok, ochronaOf} from '../shared/skutki.ts'
 import {audio, type LoopHandle, type SoundName} from './audio/audio.ts'
 import {pad} from './input/pad.ts'
 import {bag, castRod, joinable, keepPicture, myRace, nextId, party, play, pressRod, reelIn, stepRod} from './party.ts'
@@ -101,7 +103,13 @@ export class Fun {
     const {me} = ui
     const gear = me?.gear
     const fit = me ? traitOf(me.items, me.buffs, 'bieg', serverNow()) : 1
-    return (gear ? GEARS[gear].speed : 1) * (performance.now() < party.slowUntil ? SLOW : 1) * fit
+    return (gear ? GEARS[gear].speed : 1) * (performance.now() < party.slowUntil ? SLOW : 1) * fit * this.#krok()
+  }
+
+  /** Śnieg, błoto i mróz; ta sama liczba co na serwerze */
+  #krok(): number {
+    const look = ui.me && world.players.get(ui.me.id)?.info.look
+    return look ? krok(this.#biome(), serverNow(), ui.me!.gear, ochronaOf(look)) : 1
   }
 
   update(f: Frame): void {
@@ -227,7 +235,8 @@ export class Fun {
       add(`prezent${other.info.id}`, 'prezent', tr('Prezent: {kto}', {kto: other.info.name}), () =>
         openPanel({kind: 'prezent', player: other.info.id})
       )
-    const water = this.#self.moving || world.swims(x, y) ? null : waterNear((tx, ty) => world.kind(tx, ty), x, y)
+    const decked = (tx: number, ty: number): boolean => planksAt(world, tx + 0.5, ty + 0.5)
+    const water = this.#self.moving || world.swims(x, y) ? null : waterNear((tx, ty) => world.kind(tx, ty), x, y, decked)
     if (water) {
       const ice = frozenIn(this.#biome(), time) && water.water !== 'morze'
       add('lowisko', 'wedka', ice ? tr('Wykuj przerębel') : tr('Zarzuć wędkę'), () => void castRod(ice))

@@ -18,6 +18,7 @@ If you play without an account, the same place has a "Delete character" button.
 - your character's name, looks and country, money, level, album and clothes,
 - friends and messages, on the other person's phone too,
 - trains, cars, boats and ornaments,
+- banners with their pictures and advert-free play, even if paid for; we don't refund those,
 - the copies made when joining characters.
 
 ## What stays {#zostaje}

@@ -27,6 +27,7 @@ import {TRADERS} from '../shared/handel.ts'
 import type {Layer, TileView} from '../shared/rail.ts'
 import {type Deposit, type Terrain, type Village, VILLAGE_REACH, WorldGen} from '../shared/worldgen.ts'
 import {type LandView, plotsUnder} from '../shared/ziemia.ts'
+import type {Baner} from './banery.ts'
 import type {Account} from './konta.ts'
 import {moveToNewWorld, unfill, WORLD_VERSION} from './migracja.ts'
 import type {Changes, Kind, Store} from './store.ts'
@@ -172,6 +173,7 @@ export class World implements TileView, LandView {
   readonly ozdoby = new Map<number, Ozdoba>()
   /** Zapłacone prawdziwymi pieniędzmi i to, co jeszcze czeka na wpłatę */
   readonly zakupy = new Map<number, Zakup>()
+  readonly banery = new Map<number, Baner>()
 
   readonly buildingGrid = new Grid()
   readonly stationGrid = new Grid()
@@ -194,6 +196,8 @@ export class World implements TileView, LandView {
   /** Gracz -> jego budynki i jego działki */
   readonly estates = new Map<number, Set<number>>()
   readonly land = new Map<number, Set<number>>()
+  /** Gracz -> jego drobiazgi */
+  readonly trinkets = new Map<number, Set<number>>()
   /** Akty własności według terminu. Wpisy przedłużonych działek zostają i odpadają dopiero, gdy przyjdzie ich pora. */
   readonly deeds = new MinHeap()
   /** Policzona atrakcyjność okolicy budynku; kasowana, gdy obok coś się zmieni */
@@ -207,6 +211,13 @@ export class World implements TileView, LandView {
   readonly industry = new Set<number>()
   /** Policzone sumy budynków miasta; kasowane po każdej zmianie zabudowy */
   readonly townSums = new Map<number, TownSums>()
+
+  /** Pole drogi -> do kiedy jest odśnieżone; nie trafia do bazy, bo śnieg i tak spadnie znowu */
+  readonly plowed = new Map<number, number>()
+  /** Dom -> czy stoi blisko wody; woda się nie zmienia, więc liczymy raz */
+  readonly shores = new Map<number, boolean>()
+  /** Zegar gry; bez niego auta jeżdżą jak w zwykły, suchy dzień */
+  now: number | undefined
 
   readonly #chunks = new Map<number, Chunk>()
   readonly #sites = new Set<number>()
@@ -263,6 +274,7 @@ export class World implements TileView, LandView {
     }
     for (const o of store.all<Ozdoba>('ozdoba')) this.#indexOzdoba(o)
     for (const z of store.all<Zakup>('zakup')) this.zakupy.set(z.id, z)
+    for (const b of store.all<Baner>('baner')) this.banery.set(b.id, b)
     for (const t of store.all<Train>('pociag')) {
       if (t.driver?.kind === 'gracz') t.driver = null
       this.trains.set(t.id, t)
@@ -428,6 +440,11 @@ export class World implements TileView, LandView {
     // Najpierw kawałek: złoża i wsie pojawiają się dopiero z nim
     this.#tile(x, y)
     return this.occupied.has(key) || this.deposits.has(key) || this.gen.sightAt(x, y) !== null
+  }
+
+  under(x: number, y: number): BuildingType | undefined {
+    const b = this.buildings.get(this.roofed.get(tileKey(x, y)) ?? -1)
+    return b && buildingType(b.type)
   }
 
   bridgeInfo(x: number, y: number): Bridge | undefined {
@@ -797,6 +814,7 @@ export class World implements TileView, LandView {
   #indexOzdoba(o: Ozdoba): void {
     this.ozdoby.set(o.id, o)
     this.ozdobaGrid.add(o.x, o.y, o.id)
+    addTo(this.trinkets, o.owner, o.id)
   }
 
   addOzdoba(o: Ozdoba): void {
@@ -807,7 +825,15 @@ export class World implements TileView, LandView {
   removeOzdoba(o: Ozdoba): void {
     this.ozdoby.delete(o.id)
     this.ozdobaGrid.remove(o.x, o.y, o.id)
+    this.trinkets.get(o.owner)?.delete(o.id)
     this.#forget('ozdoba', o.id)
+  }
+
+  giveOzdoba(o: Ozdoba, owner: number): void {
+    this.trinkets.get(o.owner)?.delete(o.id)
+    o.owner = owner
+    addTo(this.trinkets, owner, o.id)
+    this.touch('ozdoba', o)
   }
 
   // --- Przesyłki ---
@@ -844,6 +870,11 @@ export class World implements TileView, LandView {
     this.players.delete(p.id)
     if (this.playersByKey.get(p.key) === p.id) this.playersByKey.delete(p.key)
     this.#forget('gracz', p.id)
+  }
+
+  readonly chunkOfPlot = (plot: number): number => {
+    const o = plotOrigin(plot)
+    return chunkAt(o.x, o.y)
   }
 
   /** Kupione działki w kawałku */

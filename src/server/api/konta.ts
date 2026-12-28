@@ -23,6 +23,7 @@ import {
 } from '../konta.ts'
 import {blend, cardOf, emptyHanded, handOverPurchases, merge, retire, sweepCopies, whyNot} from '../laczenie.ts'
 import {sendCode} from '../listy.ts'
+import {canSend} from '../poczta.ts'
 import type {Player} from '../types.ts'
 import {eraseEverything} from '../usuwanie.ts'
 import {Hamulec, skad} from './hamulec.ts'
@@ -84,9 +85,6 @@ const dowody = new Schowek<Way[]>()
 const pieprz = randomBytes(32)
 const skrot = (key: string, code: string): Buffer => createHmac('sha256', pieprz).update(`${key}:${code}`).digest()
 
-/** Tyle listów na dobę wysyła cały serwer. Darmowy Resend daje sto. */
-const LISTOW = Number(process.env.MAIL_NA_DOBE) || 95
-const listyRazem = new Hamulec(LISTOW, DAY)
 /** Piętnaście listów po pięć prób to na dobę 75 strzałów w milion: tyle ma ktoś, kto zgaduje kod do jednego adresu */
 const listyAdres = new Hamulec(15, DAY)
 /** Mniej niż wyżej, żeby jedna złośliwa osoba nie zabrała komuś wszystkich listów na dziś */
@@ -175,7 +173,7 @@ const CZYNNOSCI: Record<string, (w: Wolanie) => unknown> = {
       [listyAdresSkad, `${place} ${mail}`]
     ]
     if (!brakes.every(([brake, who]) => brake.wolno(who))) nie(429, ZA_DUZO)
-    if (!listyRazem.bierz('')) nie(503, 'Poczta ma na dziś dość listów. Spróbuj inaczej albo jutro.')
+    if (!canSend()) nie(503, 'Poczta ma na dziś dość listów. Spróbuj inaczej albo jutro.')
     for (const [brake, who] of brakes) brake.bierz(who)
     const code = String(randomInt(10 ** KOD_CYFR)).padStart(KOD_CYFR, '0')
     const request = los(9)

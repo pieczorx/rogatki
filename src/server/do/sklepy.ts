@@ -18,6 +18,7 @@ import {
 } from '../../shared/handel.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import type {ShopDetails} from '../../shared/protocol.ts'
+import {cenaPogoda} from '../../shared/skutki.ts'
 import {type Game, refuse} from '../game.ts'
 import {startle} from '../sim/crossings.ts'
 import {calm} from '../sim/events.ts'
@@ -57,7 +58,7 @@ function details(g: Game, p: Player, b: Building): ShopDetails {
     owner: b.owner,
     ownerName: b.owner === null ? '' : g.nameOf(b.owner),
     margin: marginOf(b),
-    items: shelfAt(g, b).map(i => ({id: i.id, price: Math.round(i.price * (1 + cut))})),
+    items: shelfAt(g, b).map(i => ({id: i.id, price: Math.round(Math.round(i.price * skyPrice(g, b, i)) * (1 + cut))})),
     ...(trader && {
       goods: [local, ...REGION_LIST.filter(r => r !== local)].map(goods =>
         goods === local
@@ -140,16 +141,20 @@ export function giveItem(g: Game, p: Player, i: ItemType, count: number): void {
 }
 
 /** Cena sztuki bez prowizji i sama prowizja, zaokrąglone tak, jak widać na ladzie */
-export function priceIn(b: Building, p: Player, i: ItemType): {base: number; cut: number} {
-  const price = Math.round(i.price * (1 + cutFor(b, p)))
-  return {base: i.price, cut: price - i.price}
+export function priceIn(b: Building, p: Player, i: ItemType, sky = 1): {base: number; cut: number} {
+  const base = Math.round(i.price * sky)
+  const price = Math.round(base * (1 + cutFor(b, p)))
+  return {base, cut: price - base}
 }
+
+/** Lody w upał drożeją, a w mróz idą za pół darmo */
+export const skyPrice = (g: Game, b: Building, i: ItemType): number => cenaPogoda(i.id, biomeAt(g, b.x, b.y), g.time)
 
 function buy(g: Game, p: Player, shop: number, id: string, count: number): void {
   const b = atDoor(g, p, shop)
   const item = shelfAt(g, b).find(i => i.id === id) ?? refuse('Tego tu nie mają')
   needBuyable(p, item, count)
-  const {base, cut} = priceIn(b, p, item)
+  const {base, cut} = priceIn(b, p, item, skyPrice(g, b, item))
   g.charge(p, (base + cut) * count)
   payOwner(g, b, p, cut * count)
   giveItem(g, p, item, count)

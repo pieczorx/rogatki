@@ -13,8 +13,8 @@ export const prawne = (): Page[] => [
     path: {en: '/privacy', pl: '/prywatnosc'},
     title: {en: 'Privacy policy', pl: 'Polityka prywatności'},
     description: {
-      en: 'What Rogatki stores about you, why, where and for how long. No adverts, no tracking, an optional account, and how to delete it all.',
-      pl: 'Co gra Rogatki o tobie zapisuje, po co, gdzie i na jak długo. Bez reklam i śledzenia, konto dla chętnych. Jest też instrukcja, jak wszystko usunąć.'
+      en: 'What Rogatki stores about you, why, where and for how long. Google adverts only with your consent, an optional account, and how to delete it all.',
+      pl: 'Co gra Rogatki o tobie zapisuje, po co, gdzie i na jak długo. Reklamy Google tylko po zgodzie, konto dla chętnych. I jak to wszystko usunąć.'
     },
     assets: ['prawne'],
     updated: CHANGED,
@@ -39,8 +39,8 @@ export const prawne = (): Page[] => [
     path: {en: '/cookies', pl: '/cookies'},
     title: {en: 'Cookies', pl: 'Pliki cookie'},
     description: {
-      en: 'One cookie, no adverts and no tracking. A full list of what Rogatki keeps in your browser, what it is for and how to get rid of it.',
-      pl: 'Jedno ciasteczko, zero reklam i śledzenia. Cała lista tego, co Rogatki trzymają w przeglądarce, po co to jest i jak się tego pozbyć.'
+      en: 'A full list of what Rogatki keeps in your browser, what Google adds if you agree to adverts, and how to get rid of it all.',
+      pl: 'Cała lista tego, co Rogatki trzymają w przeglądarce, co dokłada Google po zgodzie na reklamy i jak się tego wszystkiego pozbyć.'
     },
     assets: ['prawne'],
     updated: CHANGED,

@@ -22,6 +22,7 @@ export const STEROWANIE: Record<'klawiatura' | 'dotyk' | 'pad', readonly (readon
     [['P'], tr('Zdjęcie do albumu')],
     [['H', 'J', 'K', 'L'], tr('Pojazdy, zlecenia, kalendarz, album')],
     [['M'], tr('Mapa')],
+    [['C'], tr('Kompas, kto go ma')],
     [['Enter'], tr('Czat')],
     [['Esc'], tr('Cofnij, odłóż, zamknij')]
   ],

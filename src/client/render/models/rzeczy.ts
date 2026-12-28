@@ -1,3 +1,4 @@
+import {Matrix4} from 'three'
 import {ITEMS} from '../../../shared/catalog/rzeczy.ts'
 import type {RegionGoods} from '../../../shared/catalog/types.ts'
 import type {GearId} from '../../../shared/characters.ts'
@@ -459,6 +460,37 @@ const RZECZY: Record<string, () => Shape> = {
     s.barrel(0, 0.3, -0.02, 0.19, 0.24, '#2c3242', {along: 'z', sides: 12}).barrel(0, 0.3, 0.11, 0.21, 0.05, ZLOTO, {along: 'z', sides: 12})
     s.cylinder(0, 0.47, -0.04, 0.06, 0.08, ZLOTO_C, {r2: 0.045, sides: 8})
     return s.look({neon: 0.9}).barrel(0, 0.3, 0.135, 0.165, 0.02, '#fff0a8', {along: 'z', sides: 12, cap: '#fff6cf'})
+  },
+  kompas: () => {
+    const s = nowy(0.75)
+    s.barrel(0, 0.25, 0, 0.23, 0.1, ZLOTO, {along: 'z', sides: 8, cap: ZLOTO_C})
+    s.barrel(0, 0.25, 0.05, 0.195, 0.02, ZLOTO_C, {along: 'z', sides: 8, cap: KREM})
+    obrecz(s, 0, 0.525, 0, 0.05, 0.016, ZLOTO_C, 8)
+    s.look({gloss: 0.1})
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * TAU
+      s.box(sin(a) * 0.155, 0.25 + cos(a) * 0.155 - 0.012, 0.062, 0.024, 0.024, 0.008, i % 2 ? '#c9bc9a' : GRAFIT)
+    }
+    const igla = nowy(0.3)
+    const szczyt: Vec = [0, 0, 0.035]
+    for (const [y, jasny, ciemny] of [
+      [0.15, '#e8483a', '#a8261c'],
+      [-0.15, '#48536b', '#2b3345']
+    ] as const) {
+      const [a, b]: [Vec, Vec] =
+        y > 0
+          ? [
+              [-0.045, 0, 0],
+              [0.045, 0, 0]
+            ]
+          : [
+              [0.045, 0, 0],
+              [-0.045, 0, 0]
+            ]
+      igla.tri([0, y, 0], a, szczyt, jasny).tri([0, y, 0], szczyt, b, ciemny)
+    }
+    s.place(igla, new Matrix4().makeRotationZ(-0.6).setPosition(0, 0.25, 0.064))
+    return turned(s, -0.12, 0.3)
   },
   lornetka: () => {
     const s = nowy(0.35)

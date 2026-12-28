@@ -539,6 +539,126 @@ details[data-lista] li a:hover {
   }
 }
 
+/* --- Reklamy: miejsce czeka od początku, więc nic nie skacze, gdy reklama w końcu przyjedzie --- */
+
+.ogloszenie {
+  container-type: inline-size;
+  margin: 72px 0;
+}
+
+.tresc > .ogloszenie.ogloszenie {
+  margin: 56px 0;
+}
+
+.ogloszenie > p {
+  margin: 0 0 6px;
+  text-align: center;
+  color: var(--szary);
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+.ogloszenie > div {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 300px;
+  height: 250px;
+  margin: 0 auto;
+}
+
+.ogloszenie ins {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 300px;
+  height: 250px;
+  text-decoration: none;
+}
+
+.ogloszenie span {
+  max-width: 30ch;
+  color: var(--szary);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.ogloszenie ins[data-ad-status='unfilled'],
+.ogloszenie div:has([data-ad-status='filled']) span {
+  display: none;
+}
+
+@container (width >= 728px) {
+  .ogloszenie > div,
+  .ogloszenie ins {
+    width: 728px;
+    height: 90px;
+  }
+
+  .ogloszenie span {
+    max-width: none;
+  }
+}
+
+.stopka nav button {
+  padding: 7px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stopka nav button:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+/* Obie odpowiedzi są tak samo duże i tak samo ważne */
+.zgoda {
+  position: fixed;
+  z-index: 61;
+  right: 16px;
+  bottom: 16px;
+  left: 16px;
+  max-width: 600px;
+  margin-left: auto;
+  padding: 18px 20px 20px;
+  border-radius: 16px;
+  corner-shape: bevel;
+  background: #fff;
+  box-shadow: 0 18px 44px -12px rgb(9 18 38 / 0.5);
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.zgoda b {
+  font: 780 28px/1.05 var(--napis);
+}
+
+.zgoda p + p {
+  margin-top: 8px;
+}
+
+.zgoda div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.zgoda .guzik {
+  padding-inline: 10px;
+  font-size: 22px;
+}
+
+@media (width < 860px) {
+  .stopka nav button {
+    padding: 10px 0;
+  }
+}
+
 /* --- Ciasteczka --- */
 
 .ciastka {

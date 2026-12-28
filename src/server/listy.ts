@@ -1,7 +1,7 @@
 import {addressOf} from '../shared/i18n/adresy.ts'
 import type {LangId} from '../shared/i18n/jezyki.ts'
-import {ADRESY} from './dostawcy.ts'
-import {KLUCZE, ORIGIN} from './klucze.ts'
+import {ORIGIN} from './klucze.ts'
+import {type List, sendLetter} from './poczta.ts'
 
 const TEXT: Record<LangId, {subject: string; title: string; lead: string; button: string; short: string; warning: string; foot: string}> = {
   pl: {
@@ -25,7 +25,7 @@ const TEXT: Record<LangId, {subject: string; title: string; lead: string; button
 }
 
 /** Skrzynki pocztowe znają HTML sprzed ćwierć wieku, stąd tabela i style w atrybutach */
-export function letter(lang: LangId, code: string, request: string): {subject: string; html: string; text: string} {
+export function letter(lang: LangId, code: string, request: string): List {
   const t = TEXT[lang]
   // Kod siedzi za krzyżykiem, więc nie trafia ani do nas, ani do dziennika nginx
   const link = `${ORIGIN}${addressOf('gra', lang)}#kod=${request}-${code}`
@@ -48,15 +48,5 @@ export function letter(lang: LangId, code: string, request: string): {subject: s
   return {subject: t.subject.replace('{kod}', code), html, text}
 }
 
-/** Wysyła przez Resend. W błędzie nie ma adresu, bo błąd trafia do dziennika. */
-export async function sendCode(to: string, lang: LangId, code: string, request: string): Promise<void> {
-  const answer = await fetch(ADRESY.resend, {
-    method: 'POST',
-    headers: {authorization: `Bearer ${KLUCZE.resend}`, 'content-type': 'application/json', 'idempotency-key': `kod-${request}`},
-    body: JSON.stringify({from: KLUCZE.mail, to: [to], ...letter(lang, code, request)}),
-    signal: AbortSignal.timeout(8000)
-  })
-  if (answer.ok) return
-  const {name} = (await answer.json().catch(() => ({}))) as {name?: string}
-  throw new Error(`Resend odpowiada ${answer.status} ${String(name ?? '').slice(0, 60)}`)
-}
+export const sendCode = (to: string, lang: LangId, code: string, request: string): Promise<void> =>
+  sendLetter(to, letter(lang, code, request), `kod-${request}`)

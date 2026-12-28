@@ -8,6 +8,7 @@ import {countryName} from '../../shared/kraje.ts'
 import {offerFor, TEXT} from '../../strona/pasek.ts'
 import {gameIn, rememberLang} from '../jezyk.ts'
 import {profile} from '../profile.ts'
+import {pytaOZgode} from '../reklamy.ts'
 import type {Trick} from '../render/chars/moves.ts'
 import {ui} from '../state.ts'
 import Flaga from './Flaga.vue'
@@ -19,6 +20,7 @@ import Online from './Online.vue'
 import {Scena} from './scena.ts'
 import Szafa from './Szafa.vue'
 import {uklad} from './uklad.ts'
+import Zgoda from './Zgoda.vue'
 
 /** Wejście do gry: postać stoi przed zamkniętymi rogatkami, a przycisk je podnosi */
 const emit = defineEmits<{graj: []}>()
@@ -208,6 +210,7 @@ function pusc(): void {
       </section>
     </Transition>
     <Kraje ref="kraje" :kraj="profile.country" @wybor="wybierzKraj" />
+    <Zgoda v-if="pytaOZgode() && !otwarte" class="pytanie" />
   </main>
 </template>
 
@@ -381,6 +384,25 @@ h1 {
   border: 0;
   background: none;
   color: inherit;
+}
+
+/* Widzi je tylko ktoś, kto wraca do gry, więc na telefonie może na chwilę zasłonić szafę */
+.pytanie {
+  position: absolute;
+  z-index: 5;
+  top: 348px;
+  left: calc(var(--lewo) + 12px);
+  width: 430px;
+}
+
+.ciasno .pytanie {
+  top: auto;
+  right: 12px;
+  bottom: calc(var(--dol) + 8px);
+  left: 12px;
+  width: auto;
+  max-width: 560px;
+  margin: 0 auto;
 }
 
 .wizytowka {

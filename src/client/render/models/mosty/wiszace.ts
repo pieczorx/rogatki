@@ -388,18 +388,12 @@ export function mijo(b: Span): void {
   const masts = Array.from({length: count}, (_, i) => -end + (b.long * (i + 0.5)) / count)
   const far = b.long / count / 2 - 0.06
   b.banks(0.46, '#b9b7b1', {cap: '#d3d1ca', long: 0.4})
-  b.run(
-    [
-      [0.46, -0.01],
-      [0.46, 0.012],
-      [-0.46, 0.012],
-      [-0.46, -0.01],
-      [-0.2, -0.13],
-      [0.2, -0.13]
-    ],
-    (_, f) => (f < 3 ? '#dedcd6' : '#a9a7a2'),
-    {from: -end - 0.15, to: end + 0.15, loop: true}
-  )
+  const top = b.top(0.46)
+  b.run([[0.46, -0.01], ...top, [-0.46, -0.01], [-0.2, -0.13], [0.2, -0.13]], (_, f) => (f <= top.length ? '#dedcd6' : '#a9a7a2'), {
+    from: -end - 0.15,
+    to: end + 0.15,
+    loop: true
+  })
   b.floor((i, f) => shade('#8b8d95', 0.96 + ((i + f) % 2) * 0.05))
   // Szklany ekran od wiatru
   b.both(side => {

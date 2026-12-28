@@ -1,6 +1,7 @@
 import {createHash, createHmac, createPublicKey, type JsonWebKey, type KeyObject, randomBytes, verify} from 'node:crypto'
 import {KLUCZE, ORIGIN} from './klucze.ts'
 import type {Way} from './konta.ts'
+import {POCZTA} from './poczta.ts'
 
 /** Google i Facebook: dokąd wysłać gracza i co znaczy to, z czym wrócił. O kontach w grze nic tu nie wiadomo. */
 export type Dostawca = 'google' | 'facebook'
@@ -20,9 +21,9 @@ export const ADRESY = {
     dialog: atrapy ? `${atrapy}/facebook/dialog` : `https://www.facebook.com/${FB}/dialog/oauth`,
     token: atrapy ? `${atrapy}/facebook/token` : `https://graph.facebook.com/${FB}/oauth/access_token`,
     ja: atrapy ? `${atrapy}/facebook/me` : `https://graph.facebook.com/${FB}/me`
-  },
-  resend: atrapy ? `${atrapy}/resend/emails` : 'https://api.resend.com/emails'
+  }
 }
+if (atrapy) POCZTA.resend = `${atrapy}/resend/emails`
 
 const WAIT_MS = 8000
 

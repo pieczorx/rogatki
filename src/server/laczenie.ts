@@ -7,6 +7,7 @@ import type {Msg} from '../shared/i18n/tlumacz.ts'
 import type {Karta} from '../shared/konto.ts'
 import {headTile} from '../shared/motion.ts'
 import {plotCorner} from '../shared/ziemia.ts'
+import {passBlock} from './banery.ts'
 import {quitRace} from './do/race.ts'
 import {pushPhone} from './do/telefon.ts'
 import {electMayor} from './do/town.ts'
@@ -100,6 +101,9 @@ const quarrel = (pair: Pair, id: number): boolean => {
 }
 const friendsOf = (pair: Pair): number[] => others(pair, both(pair.to.friends, pair.from.friends)).filter(id => !quarrel(pair, id))
 
+type Soon = {misjeLog?: string[]; watki?: Record<string, number>; cel?: string}
+const soon = (p: Player): Soon => p as Player & Soon
+
 type Rules = {[K in keyof Required<Player>]: (a: Player, b: Player, pair: Pair) => Player[K]}
 
 const RULES: Rules & Record<string, (a: Player, b: Player, pair: Pair) => unknown> = {
@@ -172,8 +176,12 @@ const RULES: Rules & Record<string, (a: Player, b: Player, pair: Pair) => unknow
     const known = friendsOf(pair)
     return [a.kompas, b.kompas].find(id => id !== null && known.includes(id)) ?? null
   },
-  // Z gałęzi reklam: wyłączone na zawsze, więc wystarczy, że zapłaciła jedna z postaci
-  bezReklam: (a, b) => [a, b].some(p => (p as {bezReklam?: boolean}).bezReklam) || undefined
+  // Wyłączone na zawsze, więc wystarczy, że zapłaciła jedna z postaci
+  bezReklam: (a, b) => a.bezReklam ?? b.bezReklam,
+  // Pola z części misji i miast, które dopiero dołączą
+  misjeLog: (a, b) => both(soon(b).misjeLog ?? [], soon(a).misjeLog ?? []),
+  watki: (a, b) => join(soon(a).watki ?? {}, soon(b).watki ?? {}, (x, y) => Math.max(x, y)),
+  cel: (a, b) => soon(a.goal >= b.goal ? a : b).cel
 }
 
 const unreadOf = (p: Player): number => p.asks.length + p.sms.filter(s => s.fresh).length
@@ -287,7 +295,7 @@ function pass<T extends Owned>(
     one.owner = owner
     back(one)
   }
-  for (const one of [...all]) {
+  for (const one of all) {
     if (one.owner !== m.from.id) continue
     m.undo.push(() => give(one, m.from.id))
     give(one, m.to.id)
@@ -301,7 +309,7 @@ const here = <T extends {x: number; y: number}>(one: T): T => one
 const MOVES: Record<Kind, (m: Move) => void> = {
   dzialka(m) {
     const w = m.g.world
-    for (const plot of [...(w.land.get(m.from.id) ?? [])]) {
+    for (const plot of w.land.get(m.from.id) ?? []) {
       const deed = w.parcel(plot)!
       m.undo.push(() => w.setParcel(deed))
       w.setParcel({...deed, owner: m.to.id})
@@ -313,7 +321,7 @@ const MOVES: Record<Kind, (m: Move) => void> = {
   },
   budynek(m) {
     const w = m.g.world
-    for (const id of [...(w.estates.get(m.from.id) ?? [])]) {
+    for (const id of w.estates.get(m.from.id) ?? []) {
       const b = w.buildings.get(id)!
       m.undo.push(() => w.giveBuilding(b, m.from.id))
       w.giveBuilding(b, m.to.id)
@@ -400,7 +408,7 @@ const MOVES: Record<Kind, (m: Move) => void> = {
       own(fleet, a)
     }
     pass(m, 'auto', w.autos.values(), out, back, here)
-    for (const a of [...fleet.stolen]) {
+    for (const a of fleet.stolen) {
       const {stolen} = a
       if (!stolen || (stolen.by !== m.from.id && stolen.by !== m.to.id)) continue
       if (a.owner !== m.to.id) change(m, a, {stolen: {...stolen, by: m.to.id}})
@@ -435,6 +443,12 @@ const MOVES: Record<Kind, (m: Move) => void> = {
   miasto(m) {
     const w = m.g.world
     for (const t of w.towns.values()) {
+      // Propozycja połączenia miejscowości, z części miast
+      const {offer} = t as {offer?: {by: number}}
+      if (offer?.by === m.from.id) {
+        change(m, offer, {by: m.to.id})
+        w.touch('miasto', t)
+      }
       if (t.owner !== m.from.id) continue
       change(m, t, {owner: m.to.id})
       w.touch('miasto', t)
@@ -451,8 +465,23 @@ const MOVES: Record<Kind, (m: Move) => void> = {
       note(m, 'zakup', z.id)
     }
   },
-  /** Baner bez miejsca na mapie to na razie tylko zakup */
-  baner() {},
+  /** Cały wpis zostaje, jak był, razem z datą końca: zmienia się tylko numer gracza, tu i w zgłoszeniach */
+  baner(m) {
+    const {to, from, g} = m
+    for (const b of g.world.banery.values()) {
+      if (b.player !== from.id && !b.reports.some(r => r.player === from.id)) continue
+      const player = b.player === from.id ? to.id : b.player
+      // Dwa zgłoszenia od jednej osoby to jedno, a własnego banera zgłosić się nie da
+      const known = new Set([player])
+      const reports = b.reports
+        .map(r => (r.player === from.id ? {...r, player: to.id} : r))
+        .filter(r => !known.has(r.player) && known.add(r.player))
+      change(m, b, {player, reports})
+      g.world.touch('baner', b)
+      note(m, 'baner', b.id)
+    }
+    m.undo.push(passBlock(g, from.id, to.id))
+  },
   /** Dwa konta też stają się jednym */
   konto(m) {
     const w = m.g.world
@@ -590,11 +619,25 @@ function showAgain(g: Game, places: ReadonlySet<number>): void {
   }
 }
 
-/** Zakupy za prawdziwe pieniądze idą za człowiekiem, także gdy wybrał tylko jedną z postaci */
+/**
+ * Zakupy za prawdziwe pieniądze idą za człowiekiem, także gdy wybrał tylko jedną z postaci. Idzie za nim też blokada
+ * i odrzucone banery, więc założenie konta niczego nie wymazuje.
+ */
 export function handOverPurchases(g: Game, from: Player, to: Player): void {
   const m: Move = {g, to, from, face: to, undo: [], moved: {}, places: new Set(), towns: new Set(), phones: new Set()}
   MOVES.zakup(m)
-  if ((from as {bezReklam?: boolean}).bezReklam) Object.assign(to, {bezReklam: true})
+  MOVES.baner(m)
+  const w = g.world
+  for (const b of w.banery.values()) {
+    const o = w.ozdoby.get(b.ozdoba ?? -1)
+    if (b.player !== to.id || o?.owner !== from.id) continue
+    w.removeOzdoba(o)
+    o.owner = to.id
+    w.addOzdoba(o)
+  }
+  if (!from.bezReklam) return
+  to.bezReklam = true
+  w.touch('gracz', to)
 }
 
 let sweptAt = 0

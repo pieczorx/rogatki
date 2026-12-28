@@ -140,6 +140,7 @@ onBeforeUnmount(() => konto.krok !== 'wybor' && konto.krok !== 'kod' && odNowa()
         @tak="usunWszystko"
       />
       <p class="cicho">{{ tr('Znikają imię, pieniądze, pociągi, znajomi i wiadomości. Domy zostają, a ziemia idzie na sprzedaż.') }}</p>
+      <p v-if="uslugi.kasa" class="cicho">{{ tr('Opłacone banery i wyłączone reklamy też przepadają, bez zwrotu.') }}</p>
     </section>
   </Arkusz>
 </template>

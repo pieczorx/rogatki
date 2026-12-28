@@ -1,4 +1,7 @@
 import {DEFAULT_LOOK} from '../shared/characters.ts'
+import {chunkAt} from '../shared/geo.ts'
+import {forgetBanery} from './banery.ts'
+import {dropOzdoba} from './do/ozdoby.ts'
 import {scrapTrain} from './do/rail.ts'
 import {pushPhone} from './do/telefon.ts'
 import {expire, showParcels} from './do/ziemia.ts'
@@ -47,11 +50,22 @@ export function eraseEverything(g: Game, p: Player): void {
   }
   for (const k of w.store.all<Kopia>('kopia')) if (k.to.id === p.id || k.from.id === p.id) w.forget('kopia', k.id)
 
-  for (const t of [...w.trains.values()]) if (t.owner === p.id) scrapTrain(g, t)
-  for (const auto of [...(fleetOf(g).owned.get(p.id) ?? [])]) dropAuto(g, auto)
-  for (const s of [...w.statki.values()]) if (s.owner === p.id) w.removeStatek(s)
-  for (const o of [...w.ozdoby.values()]) if (o.owner === p.id) w.removeOzdoba(o)
-  for (const d of [...w.deliveries.values()]) if (d.player === p.id) w.removeDelivery(d)
+  for (const t of w.trains.values()) if (t.owner === p.id) scrapTrain(g, t)
+  for (const auto of fleetOf(g).owned.get(p.id) ?? []) dropAuto(g, auto)
+  for (const s of w.statki.values()) {
+    if (s.owner !== p.id) continue
+    w.removeStatek(s)
+    g.out.chunk(chunkAt(Math.floor(s.x), Math.floor(s.y)), 'bez-statku', s.id)
+  }
+  forgetBanery(g, p.id)
+  for (const o of w.ozdoby.values()) if (o.owner === p.id) dropOzdoba(g, o)
+  // Kto zapłaci po usunięciu postaci, nie ma już komu tego dać, więc kasa odda mu pieniądze
+  for (const z of w.zakupy.values()) {
+    if (z.player !== p.id || z.status !== 'czeka') continue
+    z.player = 0
+    w.touch('zakup', z)
+  }
+  for (const d of w.deliveries.values()) if (d.player === p.id) w.removeDelivery(d)
 
   for (const other of w.players.values()) {
     if (other === p || ![...other.friends, ...other.asks, ...other.blocked, ...other.sms.map(s => s.with)].includes(p.id)) continue

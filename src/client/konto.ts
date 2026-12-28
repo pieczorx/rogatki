@@ -129,15 +129,25 @@ export const stanKonta = (): Promise<StanKonta> => pytaj('/api/konto')
 export const wyloguj = (co: string): Promise<StanKonta | null> => pytam(() => post('/wyloguj', {co}))
 export const odepnij = (sposob: string): Promise<StanKonta | null> => pytam(() => post('/odepnij', {sposob}))
 
+/** Znacznik na mapie jest prywatny, więc nie zostaje następnej osobie; reszta śladów postaci znika dopiero razem z nią */
+function zatrzyj(usunieta: boolean): void {
+  const slady = usunieta ? /^rogatki-(trop|album|stacje|krainy)/ : /^rogatki-trop/
+  try {
+    for (const name of Object.keys(localStorage)) if (slady.test(name)) localStorage.removeItem(name)
+  } catch {
+    // Tryb prywatny: znika samo razem z kartą
+  }
+}
+
 /** Odtąd ta przeglądarka jest nikim i zaczyna od ekranu startowego */
-async function zapomnij(run: () => Promise<unknown>, zdjecia = false): Promise<void> {
+async function zapomnij(run: () => Promise<unknown>, usunieta = false): Promise<void> {
   swap.on = true
   if ((await pytam(run)) === null) {
     swap.on = false
     enterAgain(false)
     return
   }
-  if (zdjecia) store.set('rogatki-album', null)
+  zatrzyj(usunieta)
   store.set(ZNAK, null)
   forgetMe()
   location.assign(location.pathname)

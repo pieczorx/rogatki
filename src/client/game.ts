@@ -18,6 +18,7 @@ import {pad} from './input/pad.ts'
 import {sendDrive, sendWalk} from './net.ts'
 import {party} from './party.ts'
 import {profile} from './profile.ts'
+import {reklama} from './reklamy.ts'
 import type {Crossings} from './render/crossings.ts'
 import {Diorama, type Frame} from './render/diorama.ts'
 import type {Floats} from './render/floats.ts'
@@ -61,6 +62,7 @@ const BELT: readonly {tool: BuildTool | null; panel?: 'budynki' | 'drogi'; needs
 const URGENT: Record<string, number> = {
   krzyk: 0,
   czerwone: 0,
+  nazwij: 1,
   auto: 2,
   tankuj: 2,
   paczka: 2,
@@ -69,6 +71,7 @@ const URGENT: Record<string, number> = {
   budynek: 7,
   telefon: 9,
   dzialka: 12,
+  ozdoba: 13,
   wyscig: 1,
   golebie: 1,
   zbierz: 2,
@@ -188,7 +191,7 @@ export class Play {
     world.on('moved', (x, y) => this.#moved(x, y))
     world.on('effect', e => this.#effect(e))
     watch(
-      () => [ui.panel !== null || ui.chatOpen || ui.hud, ui.phase] as const,
+      () => [ui.panel !== null || ui.chatOpen || ui.hud || reklama.trwa, ui.phase] as const,
       ([open, phase]) => this.#controls.menu(open || phase === 'start'),
       {immediate: true}
     )
@@ -550,6 +553,7 @@ export class Play {
     if (action.t === 'tor' || action.t === 'droga') for (const [x, y] of action.path.slice(0, 60)) dust(x, y, 2)
     else if (action.t === 'zburz-tor' || action.t === 'zburz-droge') for (const [x, y] of action.tiles.slice(0, 40)) dust(x, y, 3)
     else if (action.t === 'stacja') dust(action.x, action.y, 12)
+    else if (action.t === 'postaw') dust(action.x - 0.5, action.y - 0.5, 4)
     else if (action.t === 'budynek') {
       const {size} = buildingType(action.type)
       for (let i = 0; i < size * size; i++) dust(action.x + (i % size), action.y + Math.floor(i / size), size > 2 ? 4 : 10)

@@ -3,6 +3,7 @@ import {computed, onBeforeUnmount, ref} from 'vue'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {konto, mozna} from '../../konto.ts'
 import {myRace, party} from '../../party.ts'
+import {reklama} from '../../reklamy.ts'
 import {openPanel, ui, wheel} from '../../state.ts'
 import Ikona from '../Ikona.vue'
 import {uklad} from '../uklad.ts'
@@ -28,15 +29,16 @@ function pamiec(): {razy: number; kiedy: number} {
 }
 
 const wszedl = performance.now()
-/** Jest już czego szkoda: własny dom, trzeci poziom albo godzina gry */
+/** Jest już czego szkoda: własny dom, trzeci poziom, zakup za prawdziwe pieniądze albo godzina gry */
 const szkoda = (): boolean => {
   const me = ui.me!
-  return (me.stats.budynki ?? 0) > 0 || me.level >= 3 || me.grane * 1000 + performance.now() - wszedl > 3_600_000
+  return (me.stats.budynki ?? 0) > 0 || me.level >= 3 || me.bezReklam || me.grane * 1000 + performance.now() - wszedl > 3_600_000
 }
 /** Nic się właśnie nie dzieje */
 const spokoj = (): boolean => {
   const me = ui.me!
-  const zajety = ui.panel || ui.tool || ui.drive || ui.chatOpen || ui.grabbed || ui.hud || wheel.auto || wheel.verdict || party.rod
+  const zajety =
+    ui.panel || ui.tool || ui.drive || ui.chatOpen || ui.grabbed || ui.hud || wheel.auto || wheel.verdict || party.rod || reklama.trwa
   const wDrodze = me.riding !== null || me.auto !== null || me.statek !== null || me.wanted || myRace()
   return ui.phase === 'gra' && !zajety && !wDrodze
 }
