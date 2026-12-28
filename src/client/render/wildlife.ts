@@ -11,6 +11,7 @@ import {
   type Scene,
   Vector3
 } from 'three'
+import {BIOME_IDS, type BiomeId} from '../../shared/biomy.ts'
 import {clamp, smooth, toChunk, chunkKey} from '../../shared/geo.ts'
 import {poseAt} from '../../shared/motion.ts'
 import {chance, hash} from '../../shared/random.ts'
@@ -18,8 +19,9 @@ import {isWater, Terrain} from '../../shared/worldgen.ts'
 import {world} from '../world.ts'
 import type {Frame} from './diorama.ts'
 import {env} from './env.ts'
-import {WORLD} from './kit.ts'
+import {type Shape, WORLD} from './kit.ts'
 import {type FaunaPart, faunaShape} from './models/fauna.ts'
+import {BODIES, type Body, type BodyKind, ZOO, type ZooPart} from './models/zwierzeta.ts'
 import {livestock} from './nature.ts'
 import {depthAt, flowAt, WATER_LEVEL} from './water.ts'
 
@@ -36,10 +38,20 @@ const size = new Vector3()
 const quat = new Quaternion()
 const euler = new Euler()
 
+type Part = FaunaPart | ZooPart
+const shapes = new Map<ZooPart, Shape>()
+/** Kształt części: krainy mają swoje zwierzęta w osobnym pliku */
+export function partShape(name: Part): Shape {
+  if (!(name in ZOO)) return faunaShape(name as FaunaPart)
+  let s = shapes.get(name as ZooPart)
+  if (!s) shapes.set(name as ZooPart, (s = ZOO[name as ZooPart]()))
+  return s
+}
+
 /** Jedna siatka na część ciała, bez względu na to, ile zwierząt jej używa */
 class Cast {
   readonly #scene: Scene
-  readonly #parts = new Map<FaunaPart, {mesh: InstancedMesh; n: number}>()
+  readonly #parts = new Map<Part, {mesh: InstancedMesh; n: number}>()
   readonly #body = new Matrix4()
   readonly #joint = new Matrix4()
 
@@ -66,10 +78,10 @@ class Cast {
     return this
   }
 
-  part(name: FaunaPart, x = 0, y = 0, z = 0, rx = 0, rz = 0, scale = 1, tint?: Color): this {
+  part(name: Part, x = 0, y = 0, z = 0, rx = 0, rz = 0, scale = 1, tint?: Color): this {
     let p = this.#parts.get(name)
     if (!p) {
-      const mesh = new InstancedMesh(faunaShape(name).build(), WORLD as MeshStandardMaterial, 128)
+      const mesh = new InstancedMesh(partShape(name).build(), WORLD as MeshStandardMaterial, 128)
       mesh.frustumCulled = false
       mesh.castShadow = mesh.receiveShadow = true
       this.#scene.add(mesh)
@@ -87,7 +99,9 @@ class Cast {
 
 // --- Kto gdzie mieszka ---
 
-type Kind = 'sarna' | 'zajac' | 'lis' | 'dzik' | 'jez' | 'bocian' | 'kaczka' | 'lawica' | 'motyl'
+type Bird = 'sep' | 'papuga' | 'ara' | 'mewa'
+type Hopper = 'pingwin' | 'foka' | 'zuraw' | 'flaming' | 'czapla' | 'strus' | 'krab' | 'zolw' | 'zaba' | 'malpa' | 'paw'
+type Kind = 'sarna' | 'zajac' | 'lis' | 'dzik' | 'jez' | 'bocian' | 'kaczka' | 'lawica' | 'motyl' | BodyKind | Bird | Hopper
 
 interface Species {
   kind: Kind
@@ -100,21 +114,157 @@ interface Species {
   speed: number
   /** Z ilu pól czuje człowieka; 0 = nikogo się nie boi */
   shy: number
+  /** W których krainach mieszka */
+  home: readonly BiomeId[]
+  /** Jedno większe od drugiego: słoń ma chodzić przy słoniątku */
+  size?: number
 }
+
+/** Krainy, w których mieszka to, co na łąkach */
+const MILD: readonly BiomeId[] = ['laki', 'puszcza', 'bor', 'lawenda', 'jesienny']
 
 const CELL = 12
 const {FOREST, GRASS, HILL, FIELD, RIVER, LAKE} = Terrain
+const DRY: readonly Terrain[] = [GRASS, HILL, FOREST, FIELD, Terrain.BEACH]
 const SPECIES: readonly Species[] = [
-  {kind: 'sarna', odds: 0.13, herd: [2, 4], on: [GRASS, HILL, FOREST], roam: 4.5, speed: 0.55, shy: 4.6},
-  {kind: 'zajac', odds: 0.26, herd: [1, 3], on: [GRASS, HILL, FIELD], roam: 3.4, speed: 0.95, shy: 3.2},
-  {kind: 'lis', odds: 0.12, herd: [1, 1], on: [GRASS, HILL, FOREST], roam: 5.5, speed: 0.7, shy: 3.8},
-  {kind: 'dzik', odds: 0.2, herd: [1, 1], on: [FOREST], roam: 4, speed: 0.42, shy: 3},
-  {kind: 'jez', odds: 0.24, herd: [1, 1], on: [GRASS, FOREST], roam: 2, speed: 0.16, shy: 0},
-  {kind: 'bocian', odds: 0.09, herd: [1, 1], on: [GRASS, HILL], roam: 5, speed: 0.3, shy: 0},
-  {kind: 'kaczka', odds: 0.55, herd: [1, 1], on: [RIVER, LAKE], roam: 0, speed: 0.24, shy: 0},
-  {kind: 'lawica', odds: 0.7, herd: [1, 1], on: [RIVER, LAKE, Terrain.OCEAN], roam: 0, speed: 0.4, shy: 0},
-  {kind: 'motyl', odds: 0.75, herd: [2, 4], on: [GRASS], roam: 0, speed: 0, shy: 0}
+  {kind: 'sarna', odds: 0.13, herd: [2, 4], on: [GRASS, HILL, FOREST], roam: 4.5, speed: 0.55, shy: 4.6, home: MILD},
+  {
+    kind: 'zajac',
+    odds: 0.26,
+    herd: [1, 3],
+    on: [GRASS, HILL, FIELD],
+    roam: 3.4,
+    speed: 0.95,
+    shy: 3.2,
+    home: [...MILD, 'wrzosowiska', 'step']
+  },
+  {
+    kind: 'lis',
+    odds: 0.12,
+    herd: [1, 1],
+    on: [GRASS, HILL, FOREST],
+    roam: 5.5,
+    speed: 0.7,
+    shy: 3.8,
+    home: [...MILD, 'wrzosowiska', 'tajga']
+  },
+  {kind: 'dzik', odds: 0.2, herd: [1, 1], on: [FOREST], roam: 4, speed: 0.42, shy: 3, home: ['laki', 'puszcza', 'jesienny']},
+  {kind: 'jez', odds: 0.24, herd: [1, 1], on: [GRASS, FOREST], roam: 2, speed: 0.16, shy: 0, home: [...MILD, 'wrzosowiska']},
+  {kind: 'bocian', odds: 0.09, herd: [1, 1], on: [GRASS, HILL], roam: 5, speed: 0.3, shy: 0, home: ['laki']},
+  {
+    kind: 'kaczka',
+    odds: 0.55,
+    herd: [1, 1],
+    on: [RIVER, LAKE],
+    roam: 0,
+    speed: 0.24,
+    shy: 0,
+    home: [...MILD, 'bagna', 'wrzosowiska', 'step', 'sakura', 'bambus']
+  },
+  {kind: 'lawica', odds: 0.7, herd: [1, 1], on: [RIVER, LAKE, Terrain.SEA], roam: 0, speed: 0.4, shy: 0, home: BIOME_IDS},
+  {
+    kind: 'motyl',
+    odds: 0.75,
+    herd: [2, 4],
+    on: [GRASS],
+    roam: 0,
+    speed: 0,
+    shy: 0,
+    home: [...MILD, 'sakura', 'dzungla', 'bambus', 'tropiki', 'step']
+  },
+
+  {kind: 'jelen', odds: 0.16, herd: [1, 3], on: DRY, roam: 6, speed: 0.6, shy: 5, home: ['puszcza', 'jesienny', 'bor', 'wrzosowiska']},
+  {kind: 'niedzwiedz', odds: 0.1, herd: [1, 2], on: DRY, roam: 5, speed: 0.4, shy: 0, home: ['puszcza', 'tajga', 'jesienny']},
+  {kind: 'los', odds: 0.14, herd: [1, 2], on: DRY, roam: 5, speed: 0.45, shy: 0, home: ['bagna', 'tajga', 'bor']},
+  {kind: 'bobr', odds: 0.16, herd: [1, 3], on: DRY, roam: 2.6, speed: 0.28, shy: 2.5, home: ['bagna', 'puszcza']},
+  {kind: 'zuraw', odds: 0.24, herd: [2, 4], on: DRY, roam: 3.4, speed: 0.3, shy: 3.4, home: ['bagna', 'sakura', 'step']},
+  {kind: 'zaba', odds: 0.5, herd: [2, 4], on: DRY, roam: 1.6, speed: 0.5, shy: 1.8, home: ['bagna', 'dzungla']},
+  {kind: 'czapla', odds: 0.2, herd: [1, 2], on: DRY, roam: 3, speed: 0.25, shy: 3, home: ['bagna', 'dzungla']},
+  {kind: 'wilk', odds: 0.13, herd: [2, 4], on: DRY, roam: 7, speed: 0.85, shy: 0, home: ['tajga', 'puszcza', 'tundra']},
+  {kind: 'renifer', odds: 0.2, herd: [3, 6], on: DRY, roam: 5, speed: 0.5, shy: 3.6, home: ['tundra', 'tajga']},
+  {kind: 'lisPolarny', odds: 0.24, herd: [1, 2], on: DRY, roam: 5, speed: 0.75, shy: 3, home: ['tundra', 'lodowiec']},
+  {kind: 'irbis', odds: 0.08, herd: [1, 1], on: DRY, roam: 6, speed: 0.6, shy: 4, home: ['tundra', 'lodowiec']},
+  {kind: 'niedzwiedzPolarny', odds: 0.12, herd: [1, 2], on: DRY, roam: 5, speed: 0.4, shy: 0, home: ['lodowiec']},
+  {kind: 'pingwin', odds: 0.34, herd: [4, 9], on: DRY, roam: 2.4, speed: 0.22, shy: 1.6, home: ['lodowiec']},
+  {kind: 'foka', odds: 0.2, herd: [2, 4], on: DRY, roam: 1.4, speed: 0.12, shy: 0, home: ['lodowiec']},
+  {kind: 'kon', odds: 0.2, herd: [3, 6], on: DRY, roam: 7, speed: 1.1, shy: 4.6, home: ['step', 'lawenda']},
+  {kind: 'bizon', odds: 0.16, herd: [2, 5], on: DRY, roam: 4, speed: 0.35, shy: 0, home: ['step', 'puszcza']},
+  {kind: 'zyrafa', odds: 0.15, herd: [2, 3], on: DRY, roam: 5, speed: 0.45, shy: 0, home: ['sawanna'], size: 1.3},
+  {kind: 'slon', odds: 0.12, herd: [2, 4], on: DRY, roam: 5, speed: 0.38, shy: 0, home: ['sawanna'], size: 1.3},
+  {kind: 'zebra', odds: 0.2, herd: [3, 6], on: DRY, roam: 6, speed: 0.8, shy: 4, home: ['sawanna']},
+  {kind: 'antylopa', odds: 0.18, herd: [3, 6], on: DRY, roam: 6, speed: 0.95, shy: 4.6, home: ['sawanna']},
+  {kind: 'lew', odds: 0.1, herd: [1, 3], on: DRY, roam: 4, speed: 0.35, shy: 0, home: ['sawanna']},
+  {kind: 'strus', odds: 0.14, herd: [2, 4], on: DRY, roam: 7, speed: 1.2, shy: 4, home: ['sawanna', 'solnisko']},
+  {kind: 'wielblad', odds: 0.17, herd: [2, 4], on: DRY, roam: 5, speed: 0.4, shy: 0, home: ['pustynia', 'solnisko'], size: 1.15},
+  {kind: 'fenek', odds: 0.26, herd: [1, 3], on: DRY, roam: 4.5, speed: 0.85, shy: 3.4, home: ['pustynia']},
+  {
+    kind: 'jaszczurka',
+    odds: 0.5,
+    herd: [1, 3],
+    on: DRY,
+    roam: 2.6,
+    speed: 0.75,
+    shy: 2.4,
+    home: ['pustynia', 'kanion', 'wulkan', 'solnisko']
+  },
+  {kind: 'puma', odds: 0.1, herd: [1, 1], on: DRY, roam: 6, speed: 0.6, shy: 4, home: ['kanion', 'wulkan']},
+  {kind: 'panda', odds: 0.24, herd: [1, 3], on: DRY, roam: 2.4, speed: 0.2, shy: 0, home: ['bambus']},
+  {kind: 'pandaRuda', odds: 0.24, herd: [1, 2], on: DRY, roam: 4, speed: 0.55, shy: 2.8, home: ['bambus']},
+  {kind: 'sika', odds: 0.24, herd: [2, 5], on: DRY, roam: 4, speed: 0.5, shy: 2.4, home: ['sakura', 'bambus']},
+  {kind: 'paw', odds: 0.16, herd: [1, 2], on: DRY, roam: 2.4, speed: 0.22, shy: 0, home: ['sakura', 'lawenda']},
+  {kind: 'malpa', odds: 0.34, herd: [2, 5], on: DRY, roam: 3.4, speed: 0.75, shy: 2.8, home: ['dzungla', 'tropiki']},
+  {kind: 'tygrys', odds: 0.1, herd: [1, 1], on: DRY, roam: 6, speed: 0.5, shy: 0, home: ['dzungla']},
+  {kind: 'tapir', odds: 0.14, herd: [1, 2], on: DRY, roam: 3.6, speed: 0.32, shy: 3, home: ['dzungla']},
+  {kind: 'flaming', odds: 0.3, herd: [4, 9], on: DRY, roam: 2.2, speed: 0.22, shy: 3, home: ['tropiki', 'solnisko']},
+  {kind: 'krab', odds: 0.7, herd: [2, 5], on: [Terrain.BEACH], roam: 1.8, speed: 0.6, shy: 2, home: ['tropiki']},
+  {kind: 'zolw', odds: 0.3, herd: [1, 2], on: [Terrain.BEACH], roam: 1.4, speed: 0.08, shy: 0, home: ['tropiki']},
+  {
+    kind: 'sep',
+    odds: 0.12,
+    herd: [2, 3],
+    on: DRY,
+    roam: 0,
+    speed: 0,
+    shy: 0,
+    home: ['pustynia', 'kanion', 'sawanna', 'solnisko', 'wulkan']
+  },
+  {kind: 'papuga', odds: 0.3, herd: [2, 4], on: DRY, roam: 0, speed: 0, shy: 0, home: ['dzungla', 'tropiki']},
+  {kind: 'ara', odds: 0.2, herd: [1, 3], on: DRY, roam: 0, speed: 0, shy: 0, home: ['dzungla', 'tropiki']},
+  {kind: 'mewa', odds: 0.3, herd: [2, 4], on: DRY, roam: 0, speed: 0, shy: 0, home: ['tropiki', 'lodowiec']}
 ]
+const BIRDS: ReadonlySet<Kind> = new Set<Kind>(['sep', 'papuga', 'ara', 'mewa'])
+/** Kto w danej krainie mieszka i pod którym numerem: numer jest częścią losu, więc sarny zostają tam, gdzie były */
+const LOCALS = Object.fromEntries(BIOME_IDS.map(id => [id, [...SPECIES.entries()].filter(([, s]) => s.home.includes(id))])) as Record<
+  BiomeId,
+  [number, Species][]
+>
+/** Z wysoka widać tylko duże */
+const LARGE: ReadonlySet<Kind> = new Set<Kind>([
+  'sarna',
+  'dzik',
+  'los',
+  'renifer',
+  'jelen',
+  'sika',
+  'antylopa',
+  'zyrafa',
+  'slon',
+  'zebra',
+  'lew',
+  'tygrys',
+  'wielblad',
+  'bizon',
+  'kon',
+  'niedzwiedz',
+  'niedzwiedzPolarny',
+  'panda',
+  'strus',
+  'flaming',
+  'zuraw',
+  'pingwin',
+  'foka',
+  'sep'
+])
 
 interface Creature {
   species: Species
@@ -157,7 +307,7 @@ const open = (x: number, y: number, on: readonly Terrain[]): boolean => {
     !world.townAt(tx, ty)
   )
 }
-const WATERS: readonly Terrain[] = [RIVER, LAKE, Terrain.OCEAN]
+const WATERS: readonly Terrain[] = [RIVER, LAKE, Terrain.SEA, Terrain.OCEAN]
 
 const turnTo = (from: number, to: number, by: number): number => {
   const gap = ((to - from + Math.PI * 3) % (Math.PI * 2)) - Math.PI
@@ -272,7 +422,8 @@ export class Wildlife {
     if (list) return list
     if (this.#cells.size > 400) this.#cells.clear()
     list = []
-    for (const [k, species] of SPECIES.entries()) {
+    const biome = world.biome(Math.floor((cx + 0.5) * CELL), Math.floor((cy + 0.5) * CELL))
+    for (const [k, species] of LOCALS[biome]) {
       const h = hash(cx, cy, 700 + k)
       if (chance(cx, cy, 720 + k) > species.odds) continue
       const herd = species.herd[0] + (h % (species.herd[1] - species.herd[0] + 1))
@@ -406,6 +557,7 @@ export class Wildlife {
     const {kind, shy} = c.species
     const cast = this.#cast
     const seconds = f.time / 1000
+    if (BIRDS.has(kind)) return this.#bird(c, f, kind as Bird)
     const asleep =
       kind === 'jez' ? env.night.value < 0.35 || f.stage.year.snow > 0.3 : kind === 'zajac' ? false : f.stage.weather.storm > 0.6
     if (asleep) return
@@ -419,6 +571,8 @@ export class Wildlife {
     const ground = world.ground(x, y)
     const still = 1 - smooth(0.05, 0.25, c.pace)
 
+    if (kind in BODIES) return this.#beast(c, x, ground, y, seconds, f.dt, run, swing, still)
+    if (kind in ZOO) return this.#small(c, kind as Hopper, x, ground, y, seconds, run)
     if (kind === 'zajac') {
       const hop = Math.abs(Math.sin(c.step * 5.4))
       cast
@@ -473,6 +627,100 @@ export class Wildlife {
         .part('warchlak')
       legs(2)
     }
+  }
+
+  /** Czworonóg z krainy: krok, bieg, a na postoju skubanie trawy */
+  #beast(c: Creature, x: number, ground: number, y: number, seconds: number, dt: number, run: number, swing: number, still: number): void {
+    const cast = this.#cast
+    const kind = c.species.kind as BodyKind
+    const b: Body = BODIES[kind]
+    // Młode: co trzecie w stadzie jest o połowę mniejsze
+    const scale = c.scale * (c.species.size ?? 1) * (c.species.herd[1] > 2 && c.seed % 3 === 1 ? 0.6 : 1)
+    const beat = (c.step * 2) / Math.max(0.12, b.legs * scale)
+    const eats = still * smooth(-0.1, 0.4, Math.sin(seconds / 3 + c.seed)) * (c.calm > 2 ? 1 : 0)
+    c.head += (eats - c.head) * Math.min(1, dt * 2.5)
+    const bounce = Math.abs(Math.sin(beat * 0.5)) * b.legs * 0.16 * run
+    cast.at(x, ground + bounce * scale, y, c.yaw, scale, Math.sin(beat) * 0.07 * run).part(kind)
+    const [nx, ny] = b.neck
+    // Długa szyja schyla się wolniej i mniej, bo inaczej żyrafa robiłaby fikołka
+    const bow = Math.min(1.5, (0.34 / Math.max(0.2, ny)) * 1.5)
+    cast.part(
+      `${kind}Glowa`,
+      nx,
+      ny,
+      0,
+      Math.sin(seconds * 0.6 + c.seed) * 0.12 * (1 - c.head),
+      -c.head * bow + Math.sin(beat) * 0.08 * run
+    )
+    const [front, side] = [b.long * 0.62, b.wide * 0.6]
+    for (let i = 0; i < 4; i++)
+      cast.part(
+        `${kind}Noga`,
+        i < 2 ? front : -front,
+        b.legs,
+        i % 2 ? side : -side,
+        0,
+        Math.sin(beat + (i === 0 || i === 3 ? 0 : 3.14)) * swing
+      )
+  }
+
+  /** Reszta menażerii w jednym kawałku: kołysze się, podskakuje albo drepcze bokiem */
+  #small(c: Creature, kind: Hopper, x: number, ground: number, y: number, seconds: number, run: number): void {
+    const cast = this.#cast
+    const moving = Math.min(1, c.pace * 3)
+    const idle = Math.sin(seconds * 0.7 + c.seed)
+    let [up, pitch, roll, yaw] = [0, 0, 0, c.yaw]
+    let scale = c.scale
+    if (kind === 'pingwin') {
+      roll = Math.sin(c.step * 26) * 0.16 * moving
+      yaw += idle * 0.3 * (1 - moving)
+      scale *= c.seed % 4 === 1 ? 0.7 : 1.1
+    } else if (kind === 'foka') {
+      pitch = Math.sin(c.step * 30) * 0.08 * moving + idle * 0.05
+      scale *= 1.15
+    } else if (kind === 'zaba' || kind === 'malpa') {
+      const hop = Math.abs(Math.sin(c.step * (kind === 'zaba' ? 7 : 9)))
+      up = hop * (kind === 'zaba' ? 0.13 : 0.07) * moving
+      pitch = Math.cos(c.step * 9) * 0.2 * moving
+      scale *= kind === 'zaba' ? 1.2 : 1.15
+    } else if (kind === 'krab') {
+      // Bokiem, bo przodem nie wypada
+      yaw += Math.PI / 2
+      up = Math.abs(Math.sin(c.step * 40)) * 0.012
+    } else if (kind === 'zolw') roll = Math.sin(seconds * 2) * 0.05 * moving
+    else {
+      // Brodzące ptaki i struś: dziobią ziemię, gdy stoją
+      pitch =
+        -(Math.max(0, Math.sin(seconds * 0.8 + c.seed * 1.7)) ** 8) * (kind === 'paw' ? 0.25 : 0.62) * (1 - moving) +
+        Math.sin(c.step * 12) * 0.05 * moving
+      up = Math.abs(Math.sin(c.step * 9)) * 0.03 * run
+    }
+    cast.at(x, ground + up, y, yaw, scale, pitch, roll).part(kind)
+  }
+
+  /** Sępy i mewy krążą na jednym poziomie, papugi latają parami nisko nad koronami */
+  #bird(c: Creature, f: Frame, kind: Bird): void {
+    if (f.stage.weather.storm > 0.5 || env.night.value > 0.7) return
+    const seconds = f.time / 1000 + chance(c.seed, 6) * 60
+    const soar = kind === 'sep' || kind === 'mewa'
+    const r = soar ? 4 + chance(c.seed, 7) * 3.5 : 3 + chance(c.seed, 7) * 3
+    const w = ((soar ? 1.5 : 2.4) / r) * (c.seed & 1 ? 1 : -1)
+    const a = seconds * w
+    // Ósemka zamiast koła, żeby nie latały jak na karuzeli
+    const [x, y] = [c.x + Math.cos(a) * r, c.y + Math.sin(a * (soar ? 1 : 2)) * r * (soar ? 1 : 0.55)]
+    const next = a + 0.05 * Math.sign(w)
+    const yaw = Math.atan2(
+      -(Math.sin(next * (soar ? 1 : 2)) - Math.sin(a * (soar ? 1 : 2))) * (soar ? 1 : 0.55),
+      Math.cos(next) - Math.cos(a)
+    )
+    const high =
+      Math.max(0, world.ground(x, y)) + (kind === 'sep' ? 5.2 : kind === 'mewa' ? 3.4 : 2.5) + Math.sin(seconds * 0.5 + c.seed) * 0.35
+    const beat = soar
+      ? Math.sin(seconds * 3) * 0.18 * smooth(0.2, 0.8, Math.sin(seconds * 0.4 + c.seed)) + 0.1
+      : Math.sin(seconds * 15) * 0.75
+    this.#show(c.animal, x, y)
+    this.#cast.at(x, high, y, yaw, c.scale * (soar ? 1.5 : 1.35), 0, w > 0 ? 0.22 : -0.22)
+    this.#cast.part(kind).part(`${kind}Lewe`, 0.01, 0.01, -0.03, beat).part(`${kind}Prawe`, 0.01, 0.01, 0.03, -beat)
   }
 
   /** Bocian: stoi w gnieździe, leci na łąkę, brodzi za żabami i wraca */
@@ -695,7 +943,7 @@ export class Wildlife {
               if (small) this.#shoal(c, f)
             } else if (kind === 'motyl') {
               if (inside || stage.distance < 24) this.#butterfly(c, f)
-            } else if (small || kind === 'sarna' || kind === 'dzik') this.#land(c, f)
+            } else if (small || LARGE.has(kind)) this.#land(c, f)
           }
         }
       }

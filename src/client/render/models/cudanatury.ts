@@ -28,7 +28,7 @@ function land(
   const at = (i: number, j: number): Vec => {
     const loose = i > 0 && j > 0 && i < n && j < n ? step * 0.3 : 0
     const x = -half + i * step + (chance(seed, i, j) - 0.5) * loose * 2
-    const z = -half + j * step + (chance(seed, j, i, 3) - 0.5) * loose * 2
+    const z = -half + j * step + (chance(seed + 7, j, i) - 0.5) * loose * 2
     return [x, Math.max(-0.03, high(x, z)), z]
   }
   const points = Array.from({length: (n + 1) * (n + 1)}, (_, k) => at(k % (n + 1), Math.floor(k / (n + 1))))
@@ -41,7 +41,12 @@ function land(
   }
   for (let j = 0; j < n; j++) {
     for (let i = 0; i < n; i++) {
-      const [a, b, c, d] = [points[j * (n + 1) + i]!, points[j * (n + 1) + i + 1]!, points[(j + 1) * (n + 1) + i]!, points[(j + 1) * (n + 1) + i + 1]!]
+      const [a, b, c, d] = [
+        points[j * (n + 1) + i]!,
+        points[j * (n + 1) + i + 1]!,
+        points[(j + 1) * (n + 1) + i]!,
+        points[(j + 1) * (n + 1) + i + 1]!
+      ]
       if (Math.abs(a[1] - d[1]) < Math.abs(b[1] - c[1])) {
         face(a, c, d)
         face(a, d, b)
@@ -77,12 +82,19 @@ function boulders(s: Shape, n: number, r: number, size: number, tones: readonly 
   for (let i = 0; i < n; i++) {
     const a = (i / n) * 6.2832 + random() * 0.3
     const far = r * (0.92 + random() * 0.16)
-    s.ico(Math.cos(a) * far, 0.02, Math.sin(a) * far, size * (0.6 + random() * 0.7), [tones[i % tones.length]!, tones[(i + 1) % tones.length]!], {
-      squash,
-      jag: 0.16,
-      seed: i,
-      flat: 0.2
-    })
+    s.ico(
+      Math.cos(a) * far,
+      0.02,
+      Math.sin(a) * far,
+      size * (0.6 + random() * 0.7),
+      [tones[i % tones.length]!, tones[(i + 1) % tones.length]!],
+      {
+        squash,
+        jag: 0.16,
+        seed: i,
+        flat: 0.2
+      }
+    )
   }
 }
 
@@ -134,8 +146,14 @@ const MODELS: Record<SightKind, (random: Random, seed: number) => Shape> = {
       s,
       4.4,
       0.55,
-      (x, z) => rim(x, z) * (5.4 + rough(x / 2, z / 2) * 1.1 - Math.max(0, z) * 0.7) + (rim(x, z) > 0.05 ? rough(x * 1.4, z * 1.4) * 0.22 : 0),
-      (x, z, y, flat) => (flat > 0.72 && y > 1 ? (chance(Math.round(x * 9), Math.round(z * 9)) > 0.5 ? '#6f9a42' : '#83ac4c') : layerOf(['#8a8278', '#9d9284', '#7a746e', '#b0a28e'], y + rough(x, z) * 0.4, 0.62)),
+      (x, z) =>
+        rim(x, z) * (5.4 + rough(x / 2, z / 2) * 1.1 - Math.max(0, z) * 0.7) + (rim(x, z) > 0.05 ? rough(x * 1.4, z * 1.4) * 0.22 : 0),
+      (x, z, y, flat) =>
+        flat > 0.72 && y > 1
+          ? chance(Math.round(x * 9), Math.round(z * 9)) > 0.5
+            ? '#6f9a42'
+            : '#83ac4c'
+          : layerOf(['#8a8278', '#9d9284', '#7a746e', '#b0a28e'], y + rough(x, z) * 0.4, 0.62),
       seed
     )
     // Trzy pasma wody, środkowe najszersze
@@ -156,7 +174,13 @@ const MODELS: Record<SightKind, (random: Random, seed: number) => Shape> = {
           [-0.3, 0.35],
           [0.35, 1]
         ] as const)
-          s.quad(at(i + 1, k), at(i + 1, m), at(i, m), at(i, k), ['#e8f8fc', '#bfe6f2', '#f8fdff', '#9fd8ea'][(i + Math.round((k + 1) * 3)) % 4]!)
+          s.quad(
+            at(i + 1, k),
+            at(i + 1, m),
+            at(i, m),
+            at(i, k),
+            ['#e8f8fc', '#bfe6f2', '#f8fdff', '#9fd8ea'][(i + Math.round((k + 1) * 3)) % 4]!
+          )
       }
       s.quad([x - w, top + 0.07, -3.2], [x - w, top + 0.07, -2.1], [x + w, top + 0.07, -2.1], [x + w, top + 0.07, -3.2], '#7fcbe0')
     }
@@ -219,13 +243,18 @@ const MODELS: Record<SightKind, (random: Random, seed: number) => Shape> = {
       return [Math.cos(a) * 3.05 + Math.sin(i) * 0.12, Math.sin(a) * 6.6 - 0.3, Math.sin(i * 0.9 + seed) * 0.28]
     })
     const thick = (i: number): number => 1.15 - Math.sin((i / n) * Math.PI) * 0.42 + (chance(seed, i) - 0.5) * 0.12
-    for (let i = 0; i < n; i++) s.tube([spine[i]!, spine[i + 1]!], thick(i), RED[(i * 3 + seed) % RED.length]!, {sides: 8, r2: thick(i + 1)})
+    for (let i = 0; i < n; i++)
+      s.tube([spine[i]!, spine[i + 1]!], thick(i), RED[(i * 3 + seed) % RED.length]!, {sides: 8, r2: thick(i + 1)})
     const arch = carved(s, 0.14, seed)
     // Odłamane piętra przy nogach
     for (const k of [-1, 1]) {
       for (let i = 0; i < 4; i++)
         arch.add(
-          carved(clean().cylinder(0, 0, 0, 1.25 - i * 0.2, 0.42, RED[(i + 2) % 8]!, {sides: 8, r2: 1.18 - i * 0.2, top: RED[(i + 4) % 8]!}), 0.07, i + seed),
+          carved(
+            clean().cylinder(0, 0, 0, 1.25 - i * 0.2, 0.42, RED[(i + 2) % 8]!, {sides: 8, r2: 1.18 - i * 0.2, top: RED[(i + 4) % 8]!}),
+            0.07,
+            i + seed
+          ),
           k * 3.05,
           i * 0.4 - 0.02,
           0
@@ -240,7 +269,7 @@ const MODELS: Record<SightKind, (random: Random, seed: number) => Shape> = {
     const mid = (z: number): number => Math.sin(z * 0.62 + seed) * 1.5 + Math.sin(z * 1.4) * 0.35
     const high = (x: number, z: number): number => {
       const edge = ramp(6.35, 5.5, Math.max(Math.abs(x), Math.abs(z)) + rough(x / 1.6, z / 1.6) * 0.4)
-      const gap = Math.abs(x - mid(z)) - 0.62 + rough(x * 0.8, z * 0.8) * 0.3
+      const gap = Math.abs(x - mid(z)) - 0.95 + rough(x * 0.8, z * 0.8) * 0.3
       // Ściany schodzą stopniami, jak w prawdziwym kanionie
       const t = Math.max(0, gap) * 1.5
       const steps = Math.min(5.4, (Math.floor(t) + ramp(0.55, 1, t % 1)) * 1.45)
@@ -251,13 +280,24 @@ const MODELS: Record<SightKind, (random: Random, seed: number) => Shape> = {
       6.4,
       0.56,
       high,
-      (x, z, y, flat) => (flat > 0.9 && y > 4.4 ? (chance(Math.round(x * 5), Math.round(z * 5)) > 0.4 ? '#dc9462' : '#cd7c4c') : layerOf(RED, y + rough(x / 4, z / 4) * 0.5, 0.52)),
+      (x, z, y, flat) =>
+        flat > 0.9 && y > 4.4
+          ? chance(Math.round(x * 5), Math.round(z * 5)) > 0.4
+            ? '#dc9462'
+            : '#cd7c4c'
+          : layerOf(RED, y + rough(x / 4, z / 4) * 0.5, 0.52),
       seed
     )
     s.look({gloss: 0.75})
     for (let i = 0; i < 22; i++) {
       const [z, w] = [-6.2 + i * 0.564, -6.2 + (i + 1) * 0.564]
-      s.quad([mid(z) - 0.5, 0.05, z], [mid(w) - 0.5, 0.05, w], [mid(w) + 0.5, 0.05, w], [mid(z) + 0.5, 0.05, z], i % 2 ? '#3fa8b8' : '#4fb8c4')
+      s.quad(
+        [mid(z) - 0.5, 0.05, z],
+        [mid(w) - 0.5, 0.05, w],
+        [mid(w) + 0.5, 0.05, w],
+        [mid(z) + 0.5, 0.05, z],
+        i % 2 ? '#3fa8b8' : '#4fb8c4'
+      )
     }
     return s.look({gloss: 0})
   },
@@ -307,17 +347,38 @@ const MODELS: Record<SightKind, (random: Random, seed: number) => Shape> = {
       const a = 0.5 + (i / 8) * 2.14
       const [x, y] = [Math.cos(a) * 2.25, Math.sin(a) * 3.5 - 0.15]
       const long = 0.5 + random() * 0.8
-      ice.tube([[x, y, 2.75], [x, y - long, 2.8]], 0.11, '#eaf7fd', {sides: 4, r2: 0.004})
+      ice.tube(
+        [
+          [x, y, 2.75],
+          [x, y - long, 2.8]
+        ],
+        0.11,
+        '#eaf7fd',
+        {sides: 4, r2: 0.004}
+      )
     }
     for (let i = 0; i < 12; i++) {
       const a = 0.4 + i * 0.52
       const [x, z] = [Math.cos(a) * 3.85, Math.sin(a) * 3.7]
       if (z > 2.4 && Math.abs(x) < 2.2) continue
       const h = 1 + random() * 1.7
-      ice.tube([[x, -0.1, z], [x * 1.04, h, z * 1.04]], 0.32, tones[i % 5]!, {sides: 5, r2: 0.02})
+      ice.tube(
+        [
+          [x, -0.1, z],
+          [x * 1.04, h, z * 1.04]
+        ],
+        0.32,
+        tones[i % 5]!,
+        {sides: 5, r2: 0.02}
+      )
     }
     ice.look({gloss: 0})
-    for (let i = 0; i < 6; i++) ice.ico(Math.cos(i * 1.1 + 2) * 2.6, 3.4 + random() * 0.8, -0.8 + (i % 3) * 0.7, 0.75, ['#fbfdff', '#eef5fb'], {squash: 0.45, jag: 0.1, seed: i})
+    for (let i = 0; i < 6; i++)
+      ice.ico(Math.cos(i * 1.1 + 2) * 2.6, 3.4 + random() * 0.8, -0.8 + (i % 3) * 0.7, 0.75, ['#fbfdff', '#eef5fb'], {
+        squash: 0.45,
+        jag: 0.1,
+        seed: i
+      })
     return ice
   },
 
@@ -373,18 +434,36 @@ const MODELS: Record<SightKind, (random: Random, seed: number) => Shape> = {
     )
     for (let i = 0; i < 7; i++) {
       const a = i * 0.9 + seed
-      s.tube([[Math.cos(a) * 0.7, 1.15, Math.sin(a) * 0.7], [Math.cos(a) * 1.5, 0.35, Math.sin(a) * 1.5], [Math.cos(a) * 2.7, -0.08, Math.sin(a) * 2.7]], 0.4, bark[i % 3]!, {
-        sides: 5,
-        r2: 0.08,
-        caps: false
-      })
+      s.tube(
+        [
+          [Math.cos(a) * 0.7, 1.15, Math.sin(a) * 0.7],
+          [Math.cos(a) * 1.5, 0.35, Math.sin(a) * 1.5],
+          [Math.cos(a) * 2.7, -0.08, Math.sin(a) * 2.7]
+        ],
+        0.4,
+        bark[i % 3]!,
+        {
+          sides: 5,
+          r2: 0.08,
+          caps: false
+        }
+      )
     }
     const g = [range('#34622c', '#8fbc48'), range('#2c5830', '#76ac44'), range('#3f6c2c', '#a4c850')]
     for (let i = 0; i < 9; i++) {
       const a = i * 2.4 + seed
       const far = 1.3 + (i % 3) * 0.55
       const [x, y, z] = [Math.cos(a) * far, 6.3 + (i % 4) * 0.95 + random() * 0.4, Math.sin(a) * far]
-      s.tube([[0, 4.8, 0], [x * 0.5, y - 0.9, z * 0.5], [x, y, z]], 0.3, bark[1], {sides: 5, r2: 0.09, caps: false})
+      s.tube(
+        [
+          [0, 4.8, 0],
+          [x * 0.5, y - 0.9, z * 0.5],
+          [x, y, z]
+        ],
+        0.3,
+        bark[1],
+        {sides: 5, r2: 0.09, caps: false}
+      )
       bush(s, x, y + 0.3, z, 1.2 + random() * 0.3, g[i % 3]!, seed + i, 0.72)
     }
     bush(s, 0, 9.8, 0, 1.75, g[0]!, seed + 30, 0.74)
@@ -398,7 +477,16 @@ const MODELS: Record<SightKind, (random: Random, seed: number) => Shape> = {
       s.box(x, y, z, 0.42, 0.42, 0.1, '#5a4030').box(x, y + 0.06, z + 0.05, 0.3, 0.3, 0.06, '#ffd98a', {glow: 1})
     s.cylinder(0, 4.3, 0, 1.75, 0.09, '#b58a58', {sides: 10, top: '#c89c66'})
     for (let i = 0; i < 10; i++) s.box(Math.cos(i * 0.628) * 1.68, 4.39, Math.sin(i * 0.628) * 1.68, 0.06, 0.34, 0.06, '#9a7448')
-    for (const x of [2, 2.4]) s.tube([[x, 6.4, 0.9], [x, 0.62, 0.9]], 0.02, '#d8c49a', {sides: 3})
+    for (const x of [2, 2.4])
+      s.tube(
+        [
+          [x, 6.4, 0.9],
+          [x, 0.62, 0.9]
+        ],
+        0.02,
+        '#d8c49a',
+        {sides: 3}
+      )
     return s.box(2.2, 0.56, 0.9, 0.56, 0.05, 0.24, '#b5834f', {bottom: true})
   },
 
@@ -416,20 +504,56 @@ const MODELS: Record<SightKind, (random: Random, seed: number) => Shape> = {
       else if (i % 4 === 1)
         for (let k = 0; k < 5; k++) {
           const b = k * 1.257 + i
-          s.tube([[x, up - 0.8, z], [x + Math.cos(b) * 0.16, up - 0.3, z + Math.sin(b) * 0.16], [x + Math.cos(b) * 0.27, up + 0.06 + (k % 2) * 0.14, z + Math.sin(b) * 0.27]], 0.055, tone, {sides: 4, r2: 0.03})
+          s.tube(
+            [
+              [x, up - 0.8, z],
+              [x + Math.cos(b) * 0.16, up - 0.3, z + Math.sin(b) * 0.16],
+              [x + Math.cos(b) * 0.27, up + 0.06 + (k % 2) * 0.14, z + Math.sin(b) * 0.27]
+            ],
+            0.055,
+            tone,
+            {sides: 4, r2: 0.03}
+          )
         }
-      else if (i % 4 === 2) s.lathe(x, up - 0.7, z, [[0.08, 0], [0.1, 0.34], [0.5, 0.56], [0.44, 0.62], [0, 0.52]], [shade(tone, 0.8), shade(tone, 0.9), shade(tone, 1.1), tone], 8, i)
-      else for (let k = 0; k < 3; k++) s.cylinder(x + (k - 1) * 0.16, up - 0.8, z + (k % 2) * 0.14, 0.07, 0.62 + random() * 0.3, tone, {sides: 6, r2: 0.1, top: shade(tone, 0.55)})
+      else if (i % 4 === 2)
+        s.lathe(
+          x,
+          up - 0.7,
+          z,
+          [
+            [0.08, 0],
+            [0.1, 0.34],
+            [0.5, 0.56],
+            [0.44, 0.62],
+            [0, 0.52]
+          ],
+          [shade(tone, 0.8), shade(tone, 0.9), shade(tone, 1.1), tone],
+          8,
+          i
+        )
+      else
+        for (let k = 0; k < 3; k++)
+          s.cylinder(x + (k - 1) * 0.16, up - 0.8, z + (k % 2) * 0.14, 0.07, 0.62 + random() * 0.3, tone, {
+            sides: 6,
+            r2: 0.1,
+            top: shade(tone, 0.55)
+          })
     }
     // Boja, żeby kapitan wiedział, co go czeka
-    s.cylinder(3.3, -0.12, -2.6, 0.26, 0.3, '#e0452f', {sides: 9}).cylinder(3.3, 0.18, -2.6, 0.2, 0.5, '#fbf3e2', {sides: 9, r2: 0.09}).ico(3.3, 0.8, -2.6, 0.11, ['#ffd23f'])
+    s.cylinder(3.3, -0.12, -2.6, 0.26, 0.3, '#e0452f', {sides: 9})
+      .cylinder(3.3, 0.18, -2.6, 0.2, 0.5, '#fbf3e2', {sides: 9, r2: 0.09})
+      .ico(3.3, 0.8, -2.6, 0.11, ['#ffd23f'])
     return s
   },
 
   szkielet(_random, seed) {
     const s = clean()
     const bone = '#efe6d0'
-    const back = (t: number): Vec => [-3.9 + t * 6.2, 0.35 + Math.sin(Math.min(1, t * 1.25) * Math.PI) * 1.9 + t * 0.9, Math.sin(t * 5 + seed) * 0.22]
+    const back = (t: number): Vec => [
+      -3.9 + t * 6.2,
+      0.35 + Math.sin(Math.min(1, t * 1.25) * Math.PI) * 1.9 + t * 0.9,
+      Math.sin(t * 5 + seed) * 0.22
+    ]
     const n = 17
     for (let i = 0; i < n; i++) {
       s.tube([back(i / n), back((i + 0.82) / n)], 0.1 + Math.sin((i / n) * Math.PI) * 0.11, i % 2 ? bone : shade(bone, 0.94), {sides: 6})
@@ -440,25 +564,54 @@ const MODELS: Record<SightKind, (random: Random, seed: number) => Shape> = {
       const p = back(0.36 + i * 0.062)
       const wide = 0.72 + Math.sin((i / 6) * Math.PI) * 0.42
       for (const k of [-1, 1])
-        s.tube([p, [p[0] + 0.08, p[1] - 0.3, k * wide], [p[0] + 0.16, p[1] * 0.42, k * wide * 1.12], [p[0] + 0.2, 0.12, k * wide * 0.5]], 0.08, i % 2 ? bone : shade(bone, 0.95), {sides: 5, r2: 0.03})
+        s.tube(
+          [p, [p[0] + 0.08, p[1] - 0.3, k * wide], [p[0] + 0.16, p[1] * 0.42, k * wide * 1.12], [p[0] + 0.2, 0.12, k * wide * 0.5]],
+          0.08,
+          i % 2 ? bone : shade(bone, 0.95),
+          {sides: 5, r2: 0.03}
+        )
     }
     const leg = (x: number, y: number, k: number, long: number): void => {
-      s.tube([[x, y, k * 0.42], [x + long * 0.34, y * 0.52, k * 0.8], [x - long * 0.1, 0.1, k * 0.86], [x + long * 0.42, 0.02, k * 0.94]], 0.13, bone, {sides: 5, r2: 0.07})
+      s.tube(
+        [
+          [x, y, k * 0.42],
+          [x + long * 0.34, y * 0.52, k * 0.8],
+          [x - long * 0.1, 0.1, k * 0.86],
+          [x + long * 0.42, 0.02, k * 0.94]
+        ],
+        0.13,
+        bone,
+        {sides: 5, r2: 0.07}
+      )
     }
     for (const k of [-1, 1]) {
       leg(-1.1, 1.9, k, 1)
       const p = back(0.84)
-      s.tube([[p[0], p[1] - 0.3, k * 0.4], [p[0] + 0.4, p[1] - 0.95, k * 0.5], [p[0] + 0.72, p[1] - 0.75, k * 0.44]], 0.07, bone, {sides: 4, r2: 0.03})
+      s.tube(
+        [
+          [p[0], p[1] - 0.3, k * 0.4],
+          [p[0] + 0.4, p[1] - 0.95, k * 0.5],
+          [p[0] + 0.72, p[1] - 0.75, k * 0.44]
+        ],
+        0.07,
+        bone,
+        {sides: 4, r2: 0.03}
+      )
     }
     // Czaszka: łeb, żuchwa i zęby, których nikt już nie myje
-    const [hx, hy] = [3, 2.35]
+    const [hx, hy] = [2.85, 1.02]
     s.add(carved(clean().box(0, 0, 0, 1.35, 0.62, 0.78, bone, {taper: 0.74, top: shade(bone, 1.04)}), 0.06, seed), hx, hy, 0)
     s.add(carved(clean().box(0, 0, 0, 1.15, 0.18, 0.62, shade(bone, 0.95), {taper: 0.9}), 0.03, seed + 1), hx + 0.1, hy - 0.44, 0)
     for (const k of [-1, 1]) {
       s.box(hx - 0.2, hy + 0.3, k * 0.35, 0.3, 0.24, 0.1, '#4a4036').box(hx + 0.42, hy + 0.34, k * 0.28, 0.12, 0.1, 0.08, '#4a4036')
       for (let i = 0; i < 6; i++) {
         const x = hx - 0.3 + i * 0.17
-        s.tri([x - 0.05, hy + 0.02, k * 0.33], [x + 0.05, hy + 0.02, k * 0.33], [x, hy - 0.2, k * 0.31], '#fffaf0').tri([x + 0.05, hy + 0.02, k * 0.33], [x - 0.05, hy + 0.02, k * 0.33], [x, hy - 0.2, k * 0.31], '#e8dcc4')
+        s.tri([x - 0.05, hy + 0.02, k * 0.33], [x + 0.05, hy + 0.02, k * 0.33], [x, hy - 0.2, k * 0.31], '#fffaf0').tri(
+          [x + 0.05, hy + 0.02, k * 0.33],
+          [x - 0.05, hy + 0.02, k * 0.33],
+          [x, hy - 0.2, k * 0.31],
+          '#e8dcc4'
+        )
       }
     }
     return s
@@ -466,7 +619,20 @@ const MODELS: Record<SightKind, (random: Random, seed: number) => Shape> = {
 
   oaza(random, seed) {
     const s = clean()
-    s.lathe(0, 0, 0, [[4.2, -0.03], [3.5, 0.05], [2.7, 0.06], [2.5, 0.01]], ['#efd298', '#9ab552', '#7fa246'], 15, seed)
+    s.lathe(
+      0,
+      0,
+      0,
+      [
+        [4.2, -0.03],
+        [3.5, 0.05],
+        [2.7, 0.06],
+        [2.5, 0.01]
+      ],
+      ['#efd298', '#9ab552', '#7fa246'],
+      15,
+      seed
+    )
     pool(s, 0, 0.03, 0, 2.5, ['#bfe8d8', '#5fcfd0', '#2fa8c0', '#2388ac'], seed, 15)
     for (let i = 0; i < 9; i++) {
       const a = i * 0.7 + seed
@@ -485,7 +651,13 @@ const MODELS: Record<SightKind, (random: Random, seed: number) => Shape> = {
     const tones = ['#8c8a88', '#9a9791', '#7d7b7c']
     const n = 11
     const stone = (x: number, z: number, h: number, turn: number, k: number): void =>
-      void s.add(carved(new Shape().box(0, -0.06, 0, 0.72, h, 0.42, tones[k % 3]!, {taper: 0.84, top: '#a8a59e'}), 0.07, seed + k), x, 0, z, turn)
+      void s.add(
+        carved(new Shape().box(0, -0.06, 0, 0.72, h, 0.42, tones[k % 3]!, {taper: 0.84, top: '#a8a59e'}), 0.07, seed + k),
+        x,
+        0,
+        z,
+        turn
+      )
     for (let i = 0; i < n; i++) {
       const a = (i / n) * 6.2832
       const [x, z] = [Math.cos(a) * 3.35, Math.sin(a) * 3.35]
@@ -495,14 +667,22 @@ const MODELS: Record<SightKind, (random: Random, seed: number) => Shape> = {
       if (i % 3 !== 0 || i === 3) continue
       const b = ((i + 1) / n) * 6.2832
       const m = (a + b) / 2
-      if (i !== 9) s.add(carved(new Shape().box(0, 0, 0, 2.35, 0.34, 0.5, tones[2]!, {bottom: true}), 0.05, i), Math.cos(m) * 3.22, 1.86, Math.sin(m) * 3.22, Math.PI / 2 - m)
+      if (i !== 9)
+        s.add(
+          carved(new Shape().box(0, 0, 0, 2.35, 0.34, 0.5, tones[2]!, {bottom: true}), 0.05, i),
+          Math.cos(m) * 3.22,
+          1.86,
+          Math.sin(m) * 3.22,
+          Math.PI / 2 - m
+        )
     }
     for (const k of [-1, 1]) {
       stone(k * 0.62, -1.1, 2.7, 0, k + 3)
     }
     s.add(carved(new Shape().box(0, 0, 0, 2.2, 0.42, 0.62, tones[1]!, {bottom: true}), 0.06, 9), 0, 2.6, -1.1)
     s.add(carved(new Shape().box(0, 0, 0, 1.5, 0.36, 0.8, tones[0]!, {top: '#b0ada6'}), 0.05, 11), 0, 0, 0.6)
-    for (let i = 0; i < 9; i++) s.ico(Math.cos(i * 0.7) * 3.6, 0.02, Math.sin(i * 0.7) * 3.7, 0.14, ['#7f9460', '#94a870'], {squash: 0.5, seed: i})
+    for (let i = 0; i < 9; i++)
+      s.ico(Math.cos(i * 0.7) * 3.6, 0.02, Math.sin(i * 0.7) * 3.7, 0.14, ['#7f9460', '#94a870'], {squash: 0.5, seed: i})
     return s
   },
 
@@ -525,22 +705,41 @@ const MODELS: Record<SightKind, (random: Random, seed: number) => Shape> = {
       seed
     )
     const crater = carved(s, 0.17, seed)
-    crater.add(carved(clean().look({gloss: 0.4}).ico(0, 0.85, 0, 1.15, ['#3b3440', '#4a4250', '#2e2934'], {detail: 1, jag: 0.12, seed}), 0.12, seed))
+    crater.add(
+      carved(clean().look({gloss: 0.4}).ico(0, 0.85, 0, 1.15, ['#3b3440', '#4a4250', '#2e2934'], {detail: 1, jag: 0.12, seed}), 0.12, seed)
+    )
     crater.look({neon: 0.8})
     for (let i = 0; i < 9; i++) {
       const a = i * 2.4 + seed
       const up = 0.25 + random() * 0.9
       const [x, y, z] = [Math.cos(a) * Math.cos(up) * 0.95, 0.85 + Math.sin(up) * 0.95, Math.sin(a) * Math.cos(up) * 0.95]
-      crater.tube([[x, y, z], [x * 1.55, 0.85 + (y - 0.85) * 1.6, z * 1.55]], 0.13, i % 2 ? '#7af0c8' : '#a88aff', {sides: 5, r2: 0.01})
+      crater.tube(
+        [
+          [x, y, z],
+          [x * 1.55, 0.85 + (y - 0.85) * 1.6, z * 1.55]
+        ],
+        0.13,
+        i % 2 ? '#7af0c8' : '#a88aff',
+        {sides: 5, r2: 0.01}
+      )
     }
     for (let i = 0; i < 7; i++) {
       const a = i * 0.9 + seed
-      crater.quad([Math.cos(a) * 1.3, 0.1, Math.sin(a) * 1.3], [Math.cos(a - 0.05) * 2.4, 0.44, Math.sin(a - 0.05) * 2.4], [Math.cos(a + 0.05) * 2.4, 0.44, Math.sin(a + 0.05) * 2.4], [Math.cos(a + 0.1) * 1.3, 0.1, Math.sin(a + 0.1) * 1.3], '#6ae0bc')
+      crater.quad(
+        [Math.cos(a) * 1.3, 0.1, Math.sin(a) * 1.3],
+        [Math.cos(a - 0.05) * 2.4, 0.44, Math.sin(a - 0.05) * 2.4],
+        [Math.cos(a + 0.05) * 2.4, 0.44, Math.sin(a + 0.05) * 2.4],
+        [Math.cos(a + 0.1) * 1.3, 0.1, Math.sin(a + 0.1) * 1.3],
+        '#6ae0bc'
+      )
     }
     crater.look({neon: 0})
     boulders(crater, 8, 3.9, 0.26, ['#6a5a4c', '#7f6c58'], random)
     // Tabliczka „nie dotykać”, czyli zaproszenie
-    return crater.box(2.6, 0.5, 2.9, 0.07, 0.95, 0.07, '#9a7448').box(2.6, 1.2, 2.94, 0.74, 0.42, 0.05, '#f7ecd2').box(2.6, 1.36, 2.98, 0.5, 0.09, 0.02, '#c4452f')
+    return crater
+      .box(2.6, 0.5, 2.9, 0.07, 0.95, 0.07, '#9a7448')
+      .box(2.6, 1.2, 2.94, 0.74, 0.42, 0.05, '#f7ecd2')
+      .box(2.6, 1.36, 2.98, 0.5, 0.09, 0.02, '#c4452f')
   },
 
   zrodla(random, seed) {
@@ -555,18 +754,45 @@ const MODELS: Record<SightKind, (random: Random, seed: number) => Shape> = {
         [0.9, 1.2, 1.45, 0.06]
       ] as const
     ).entries()) {
-      s.lathe(x, 0, z, [[r * 1.24, -0.03], [r * 1.14, y + 0.08], [r * 1.02, y + 0.08], [r * 0.98, y - 0.05]], ['#b8aa94', '#d8ccb4', '#c4e0d8'], 12, seed + i)
+      s.lathe(
+        x,
+        0,
+        z,
+        [
+          [r * 1.24, -0.03],
+          [r * 1.14, y + 0.08],
+          [r * 1.02, y + 0.08],
+          [r * 0.98, y - 0.05]
+        ],
+        ['#b8aa94', '#d8ccb4', '#c4e0d8'],
+        12,
+        seed + i
+      )
       pool(s, x, y, z, r, water, seed + i, 12)
       const n = Math.round(r * 9)
       for (let k = 0; k < n; k++) {
         const a = (k / n) * 6.2832
-        s.ico(x + Math.cos(a) * r * 1.12, y + 0.06, z + Math.sin(a) * r * 1.12, 0.15 + random() * 0.09, [stones[k % 3]!, stones[(k + 1) % 3]!], {squash: 0.7, jag: 0.14, seed: k})
+        s.ico(
+          x + Math.cos(a) * r * 1.12,
+          y + 0.06,
+          z + Math.sin(a) * r * 1.12,
+          0.15 + random() * 0.09,
+          [stones[k % 3]!, stones[(k + 1) % 3]!],
+          {squash: 0.7, jag: 0.14, seed: k}
+        )
       }
     }
-    s.add(floraShape('lampionKamienny', 1), 0.1, 0, -0.3, 0, 2).add(floraShape('kwitnaca', 2), 3.2, 0, 2.7, 1, 1.5).add(floraShape('bambus', 1), -3.6, 0, 0.1, 0, 1.2)
+    s.add(floraShape('lampionKamienny', 1), 0.1, 0, -0.3, 0, 2)
+      .add(floraShape('kwitnaca', 2), 3.2, 0, 2.7, 1, 1.5)
+      .add(floraShape('bambus', 1), -3.6, 0, 0.1, 0, 1.2)
     // Wiaderko, ręcznik i kaczuszka na wodzie
-    s.cylinder(2.7, 0, 0.4, 0.2, 0.28, '#c49a63', {sides: 8, r2: 0.24, top: '#7fd0dc'}).box(3.1, 0, 0.9, 0.4, 0.12, 0.28, '#fbf3e2').box(3.1, 0.12, 0.9, 0.36, 0.08, 0.24, '#e8738f')
-    return s.ico(0.7, 0.14, 1.4, 0.13, ['#ffd23f', '#ffdf6a']).ico(0.8, 0.3, 1.4, 0.08, ['#ffd23f']).box(0.9, 0.27, 1.4, 0.07, 0.03, 0.06, '#ee7f2c')
+    s.cylinder(2.7, 0, 0.4, 0.2, 0.28, '#c49a63', {sides: 8, r2: 0.24, top: '#7fd0dc'})
+      .box(3.1, 0, 0.9, 0.4, 0.12, 0.28, '#fbf3e2')
+      .box(3.1, 0.12, 0.9, 0.36, 0.08, 0.24, '#e8738f')
+    return s
+      .ico(0.7, 0.14, 1.4, 0.13, ['#ffd23f', '#ffdf6a'])
+      .ico(0.8, 0.3, 1.4, 0.08, ['#ffd23f'])
+      .box(0.9, 0.27, 1.4, 0.07, 0.03, 0.06, '#ee7f2c')
   },
 
   bursztyn(random, seed) {
@@ -592,16 +818,50 @@ const MODELS: Record<SightKind, (random: Random, seed: number) => Shape> = {
     s.add(carved(rock, 0.24, seed))
     for (let i = 0; i < 5; i++) {
       const a = i * 1.3 + seed
-      s.add(carved(clean().look({gloss: 0.9, neon: 0.22}).ico(0, 0, 0, 0.42 + random() * 0.3, [tones[i % 4]!, tones[(i + 1) % 4]!], {jag: 0.16, seed: i}), 0.05, i), Math.cos(a) * 2.45, 0.2, Math.sin(a) * 2.45)
+      s.add(
+        carved(
+          clean()
+            .look({gloss: 0.9, neon: 0.22})
+            .ico(0, 0, 0, 0.42 + random() * 0.3, [tones[i % 4]!, tones[(i + 1) % 4]!], {jag: 0.16, seed: i}),
+          0.05,
+          i
+        ),
+        Math.cos(a) * 2.45,
+        0.2,
+        Math.sin(a) * 2.45
+      )
     }
     // Komar, który miał inne plany na te miliony lat
     s.look({gloss: 0, neon: 0})
     const [x, y, z] = [0, 1.9, 2.02]
     s.ico(x, y, z, 0.17, ['#2b1c14', '#3a261a'], {squash: 1.6}).ico(x, y + 0.34, z, 0.11, ['#2b1c14'])
-    s.tube([[x, y + 0.4, z], [x + 0.1, y + 0.72, z + 0.06]], 0.022, '#2b1c14', {sides: 3, r2: 0.006})
+    s.tube(
+      [
+        [x, y + 0.4, z],
+        [x + 0.1, y + 0.72, z + 0.06]
+      ],
+      0.022,
+      '#2b1c14',
+      {sides: 3, r2: 0.006}
+    )
     for (const k of [-1, 1]) {
-      s.tri([x, y + 0.14, z + 0.06], [x + k * 0.62, y + 0.5, z - 0.02], [x + k * 0.5, y + 0.06, z - 0.02], '#f8e6b0').tri([x, y + 0.14, z + 0.06], [x + k * 0.5, y + 0.06, z - 0.02], [x + k * 0.62, y + 0.5, z - 0.02], '#f8e6b0')
-      for (let i = 0; i < 3; i++) s.tube([[x, y - 0.06 + i * 0.12, z], [x + k * 0.36, y - 0.02 + i * 0.12, z + 0.05], [x + k * 0.46, y - 0.42 + i * 0.12, z]], 0.018, '#2b1c14', {sides: 3})
+      s.tri([x, y + 0.14, z + 0.06], [x + k * 0.62, y + 0.5, z - 0.02], [x + k * 0.5, y + 0.06, z - 0.02], '#f8e6b0').tri(
+        [x, y + 0.14, z + 0.06],
+        [x + k * 0.5, y + 0.06, z - 0.02],
+        [x + k * 0.62, y + 0.5, z - 0.02],
+        '#f8e6b0'
+      )
+      for (let i = 0; i < 3; i++)
+        s.tube(
+          [
+            [x, y - 0.06 + i * 0.12, z],
+            [x + k * 0.36, y - 0.02 + i * 0.12, z + 0.05],
+            [x + k * 0.46, y - 0.42 + i * 0.12, z]
+          ],
+          0.018,
+          '#2b1c14',
+          {sides: 3}
+        )
     }
     boulders(s, 9, 2.9, 0.22, ['#6f6250', '#83745e'], random)
     return s

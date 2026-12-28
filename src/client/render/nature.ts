@@ -8,6 +8,7 @@ import {env} from './env.ts'
 import {FLORA_OF, type Flora, growthShape, LINED, pickFrom} from './flora.ts'
 import type {Built} from './ground.ts'
 import {dress, type Shape} from './kit.ts'
+import {sightShape} from './models/cudanatury.ts'
 import {
   boatShape,
   cragShape,
@@ -566,6 +567,10 @@ export function natureLayer(c: ClientChunk): Built {
 
   for (const d of c.deposits)
     if (!world.occupied(d.x, d.y)) batch.add(depositShape(d.resource), d.x + 1, world.ground(d.x + 1, d.y + 1), d.y + 1)
+
+  // Cud natury rysuje ten kawałek, w którym jest jego środek
+  for (const s of world.gen.sightsIn(x0, y0, x0 + CHUNK - 1, y0 + CHUNK - 1))
+    batch.add(sightShape(s.kind, s.x), s.x + 0.5, s.kind === 'rafa' ? WATER_LEVEL : world.ground(s.x + 0.5, s.y + 0.5), s.y + 0.5)
 
   const extra: Mesh[] = []
   for (const grove of quarters.values()) {

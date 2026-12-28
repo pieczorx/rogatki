@@ -1016,7 +1016,7 @@ const lampionKamienny = variants(2, v => {
   return s.cylinder(0, y + 0.12, 0, 0.17, 0.08, a, {sides: 6, r2: 0.04}).cylinder(0, y + 0.2, 0, 0.025, 0.04, b, {sides: 5})
 })
 
-const LAV = ['#7a5cc0', '#8f73d1', '#a58be0', '#6a4eae'] as const
+const LAV = ['#9079c6', '#a38fd6', '#b6a5e2', '#8069b6'] as const
 /** Trzy rzędy lawendy na pole, od krawędzi do krawędzi, więc z sąsiednim polem robią jeden długi sznur */
 const lawenda = variants(6, (_v, random) => {
   const s = new Shape().look({season: 'zwykly'})
@@ -1203,9 +1203,6 @@ const fumarola = variants(3, v => {
   s.look({neon: 0.7})
     .cylinder(0, h * 0.66, 0, 0.055, 0.01, '#ff8a2a', {sides: 6})
     .look({neon: 0})
-  // Para, która nigdzie się nie spieszy
-  for (let i = 0; i < 3; i++)
-    s.look({sway: 0.4 + i * 0.3}).ico(0.02 * i, h + 0.12 + i * 0.17, 0, 0.07 + i * 0.03, ['#e9e4e0', '#d8d2ce'], {jag: 0.12, seed: i + v})
   return s
 })
 const zweglone = variants(3, (v, random) => {

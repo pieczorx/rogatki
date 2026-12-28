@@ -4,7 +4,7 @@ import {GEAR_PRICE, GIFT_REACH, REACH, SHOP_RANGE, SLOW, SLOW_MS, THROW_MS, THRO
 import {type GearId, GEARS, type GestureId} from '../shared/characters.ts'
 import type {BiomeId} from '../shared/biomy.ts'
 import {yearAt} from '../shared/climate.ts'
-import {ghostAt, PIGEON_REACH, planNow, weatherNow} from '../shared/events.ts'
+import {ghostAt, PIGEON_REACH} from '../shared/events.ts'
 import {FIND_REACH, findOf, type FindSpot} from '../shared/finds.ts'
 import {waterNear} from '../shared/fish.ts'
 import {isWater} from '../shared/worldgen.ts'
@@ -59,7 +59,6 @@ export class Fun {
   #shotAt = 0
   #lookAt = 0
   #stamps: StampId[] = []
-  #blizzard = false
   #voiceAt = 0
   #reel: LoopHandle | null = null
 
@@ -110,7 +109,6 @@ export class Fun {
     }
     stepRod(f.dt)
     this.#hum()
-    this.#storm()
     const {gear} = ui.me ?? {}
     // Sanki stają, gdy kończy się śnieg; serwer powie to samo sekundę później
     if (gear === 'sanki' && !this.#fits('sanki') && this.#self.moving && f.now - this.#lookAt > 900) void act({t: 'pojazd', gear: null})
@@ -499,19 +497,6 @@ export class Fun {
     const heard = this.#view.wildlife.near(this.#self.x, this.#self.y, 16).filter(a => a.kind in VOICES)
     const one = heard[Math.floor(Math.random() * heard.length)]
     if (one) audio.at(VOICES[one.kind]!, one.x, one.y, {volume: 0.6})
-  }
-
-  /** Zamieć stulecia nie wynika z climate.ts, więc trzeba powiedzieć o niej scenie */
-  #storm(): void {
-    const {force} = this.#view.stage
-    const time = serverNow()
-    if (planNow(time)?.kind === 'stulecia') {
-      force.weather = weatherNow(time)
-      this.#blizzard = true
-    } else if (this.#blizzard) {
-      delete force.weather
-      this.#blizzard = false
-    }
   }
 
   /** Podpowiedź do wyścigu: czy właśnie biegniemy */
