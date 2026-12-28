@@ -482,8 +482,8 @@ export const rough = (x: number, z: number, seed = 1): number => (hash(Math.roun
 
 /** Trawę zimą zasypuje, a bruk ktoś odśnieża, więc jedno i drugie nie może bieleć tak samo */
 const grassy = (c: string): boolean => {
-  const [r, g, b] = [1, 3, 5].map(i => Number.parseInt(c.slice(i, i + 2), 16)) as Vec
-  return g > r && g - b > 50
+  const at = (i: number): number => Number.parseInt(c.slice(i, i + 2), 16)
+  return at(3) > at(1) && at(3) - at(5) > 50
 }
 
 /**
