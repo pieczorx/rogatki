@@ -15,14 +15,14 @@ export const MODA: readonly BuildingType[] = [
   },
   {
     id: 'na-wage',
-    name: 'Odzież na wagę',
+    name: 'Biuro rzeczy znalezionych',
     group: 'uslugi',
     shelf: 'moda',
     size: 1,
     price: 1300,
     level: 2,
     jobs: 3,
-    joke: 'Kilo swetrów i dwadzieścia deko gaci. Zapakować?'
+    joke: 'Parasol czeka na właściciela od 1987. Właściciel na pociąg.'
   },
   {
     id: 'skarpeciarnia',

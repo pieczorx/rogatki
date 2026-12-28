@@ -12,6 +12,7 @@ import Ikona from './Ikona.vue'
 import Klawisz from './Klawisz.vue'
 import {opisNarzedzia} from './narzedzia.ts'
 import {kwota, liczba} from './slowa.ts'
+import TramwajOpcje from './TramwajOpcje.vue'
 import {uklad} from './uklad.ts'
 
 /** Narzędzie w ręku: co to jest, co teraz wskazać, ile to będzie kosztować i dlaczego się nie da */
@@ -87,21 +88,14 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
       <ul v-if="sklad.length && !blad">
         <li v-for="s in sklad" :key="s.ikona" class="liczba"><Ikona v-if="s.ikona" :znak="s.ikona" /> {{ s.napis }}</li>
       </ul>
-      <div v-if="tramwaj" class="rodzaj" role="group" :aria-label="tr('Co stawiasz')">
-        <button type="button" :aria-pressed="ui.tool?.kind === 'tor'" @click="useTool({kind: 'tor', layer: 'tram'})">
-          {{ tr('Tory') }}
-        </button>
-        <button type="button" :aria-pressed="ui.tool?.kind === 'stacja'" @click="useTool({kind: 'stacja', layer: 'tram'})">
-          {{ tr('Przystanek') }}
-        </button>
-      </div>
+      <TramwajOpcje v-if="tramwaj && !uklad.ciasno" />
     </div>
     <div v-if="cena" class="cena liczba sciete" :class="{brak: brakuje}">
       {{ kwota(cena) }}
       <small v-if="brakuje">{{ tr('brakuje {n}', {n: Math.round(brakuje)}) }}</small>
     </div>
     <button
-      v-if="turnable(ui.tool)"
+      v-if="turnable(ui.tool) && !tramwaj"
       type="button"
       class="odloz"
       :aria-label="tr('Obróć to, co stawiasz')"
@@ -115,6 +109,7 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
       <Ikona znak="zamknij" />
       <Klawisz k="Esc" pad="kolko" />
     </button>
+    <TramwajOpcje v-if="tramwaj && uklad.ciasno" />
   </section>
 </template>
 
@@ -300,28 +295,6 @@ li {
 
 .odloz:hover {
   background: rgb(255 255 255 / 0.15);
-}
-
-.rodzaj {
-  display: flex;
-  gap: 5px;
-  margin-top: 3px;
-}
-
-.rodzaj button {
-  min-height: 44px;
-  padding: 4px 14px;
-  border: 0;
-  border-radius: 7px;
-  corner-shape: bevel;
-  background: rgb(255 255 255 / 0.16);
-  color: #fff;
-  font: 720 19px/1 var(--napis);
-}
-
-.rodzaj [aria-pressed='true'] {
-  background: var(--zolty);
-  color: var(--druk);
 }
 
 .ciasno .plan {

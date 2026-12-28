@@ -3,12 +3,14 @@ import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 import {EVENTS, NOTICE_MS} from '../../shared/events.ts'
 import {locale, say, tr} from '../../shared/i18n/tlumacz.ts'
 import {krokTeraz, type Misja} from '../../shared/misje.ts'
-import {celMisji, cieplo, glowna, postepKroku, propozycje, sprawy, trwajace} from '../misje.ts'
+import type {Order} from '../../shared/orders.ts'
+import {celMisji, cieplo, kluczMisji, postepKroku, propozycje, sprawy, trescKroku, trwajace} from '../misje.ts'
 import {bag, myRace, party} from '../party.ts'
+import {kluczZlecenia, prowadz} from '../prowadzenie.ts'
 import {act, actions, openPanel, serverNow, ui} from '../state.ts'
 import Flaga from './Flaga.vue'
 import Ikona from './Ikona.vue'
-import {metry, WYGLAD} from './misje.ts'
+import {metry, WYGLAD, ZLECENIE} from './misje.ts'
 import {mojeMiejsce} from './pamiec.ts'
 import {uklad} from './uklad.ts'
 
@@ -43,7 +45,7 @@ const wydarzenie = computed(() => {
   if (!e || teraz.value >= e.until || teraz.value < e.from - NOTICE_MS) return null
   return {e, trwa: teraz.value >= e.from, czesc: (teraz.value - e.from) / (e.until - e.from)}
 })
-const ZLECENIE: Record<string, string> = {
+const ZNAKI: Record<string, string> = {
   zbior: 'zbierz',
   ryby: 'ryba',
   zdjecia: 'aparat',
@@ -52,46 +54,61 @@ const ZLECENIE: Record<string, string> = {
   kurier: 'zlecenia',
   towar: 'sklep'
 }
-const zlecenia = computed(() => bag().orders.slice(0, uklad.lezy ? 1 : 3))
 
 const CIEPLO = [tr('zimno'), tr('letnio'), tr('ciepło'), tr('gorąco!')]
-/** Ta ze strzałką stoi pierwsza, bo o niej się teraz myśli */
 const misje = computed(() => {
   const {x, y} = teraz.value ? mojeMiejsce() : {x: 0, y: 0}
-  const main = glowna()
-  return trwajace()
-    .toSorted((a, b) => Number(b === main) - Number(a === main))
-    .slice(0, uklad.lezy ? 1 : 3)
-    .map(m => {
-      const k = krokTeraz(m)!
-      const cel = celMisji(m, x, y)
-      const wKole = !!cel?.szuka && cel.far <= cel.r
-      return {
-        m,
-        k,
-        main: m === main,
-        czesc: k.trwa || k.need ? postepKroku(k, teraz.value) : m.step / m.steps.length,
-        gdzie: wKole ? CIEPLO[cieplo(k, x, y)] : cel && cel.far > 3 ? metry(cel.far) : ''
-      }
-    })
+  return trwajace().map(m => {
+    const k = krokTeraz(m)!
+    const cel = celMisji(m, x, y)
+    const wKole = !!cel?.szuka && cel.far <= cel.r
+    return {
+      co: 'misja' as const,
+      klucz: kluczMisji(m.id),
+      m,
+      k,
+      tresc: trescKroku(m),
+      czesc: k.trwa || k.need ? postepKroku(k, teraz.value) : m.step / m.steps.length,
+      gdzie: wKole ? CIEPLO[cieplo(k, x, y)] : cel && cel.far > 3 ? metry(cel.far) : ''
+    }
+  })
 })
 /** Gdy nic się nie dzieje, pasek mówi, kto najbliżej ma sprawę */
 const zaprasza = computed(() => {
   if (misje.value.length || !teraz.value) return null
   const {x, y} = mojeMiejsce()
-  let best: {m: Misja; far: number} | null = null
+  let best: {co: 'zaprasza'; klucz: string; m: Misja; far: number} | null = null
   for (const m of propozycje()) {
     const far = Math.hypot(m.giver!.x - x, m.giver!.y - y)
-    if (!best || far < best.far) best = {m, far}
+    if (!best || far < best.far) best = {co: 'zaprasza', klucz: 'zaprasza', m, far}
   }
   return best
 })
-function wybierz(m: Misja): void {
-  const cel = celMisji(m, mojeMiejsce().x, mojeMiejsce().y)
-  if (glowna() !== m) sprawy.wybrana = m.id
-  else if (cel && !uklad.ciasno) actions.lookAt(cel.x, cel.y)
-  else openPanel({kind: 'misje'})
+
+/** Ta ze strzałką stoi pierwsza, bo o niej się teraz myśli. Na telefonie widać dwa paski, a reszta czeka pod liczbą. */
+const paski = computed(() => {
+  const wToku = [...misje.value, ...bag().orders.map(o => ({co: 'zlecenie' as const, klucz: kluczZlecenia(o.id), o}))]
+  const [pierwsza, ...dalsze] = wToku.toSorted((a, b) => Number(b.klucz === sprawy.cel) - Number(a.klucz === sprawy.cel))
+  const przod = pierwsza ? [pierwsza] : []
+  const w = wydarzenie.value ? [{co: 'wydarzenie' as const, klucz: 'wydarzenie', ...wydarzenie.value}] : []
+  return [...(uklad.ciasno ? [...przod, ...w] : [...w, ...przod]), ...dalsze, ...(zaprasza.value ? [zaprasza.value] : [])]
+})
+const miejsca = computed(() => (uklad.ciasno ? (wyscig.value ? 1 : 2) : Infinity))
+const reszta = computed(() => paski.value.slice(miejsca.value).filter(p => p.co !== 'zaprasza'))
+
+function pokazReszte(): void {
+  const co = reszta.value[0]?.co
+  openPanel({kind: co === 'misja' ? 'misje' : co === 'zlecenie' ? 'zlecenia' : 'kalendarz'})
 }
+
+/** Pierwsze kliknięcie przenosi strzałkę, a drugie pokazuje miejsce */
+function wybierz(klucz: string, kind: 'misje' | 'zlecenia', cel: {x: number; y: number} | null | undefined): void {
+  if (cel && sprawy.cel !== klucz) prowadz(klucz)
+  else if (cel && !uklad.ciasno) actions.lookAt(cel.x, cel.y)
+  else openPanel({kind})
+}
+const wybierzMisje = (m: Misja): void => wybierz(kluczMisji(m.id), 'misje', celMisji(m, mojeMiejsce().x, mojeMiejsce().y))
+const wybierzZlecenie = (o: Order): void => wybierz(kluczZlecenia(o.id), 'zlecenia', o.place)
 </script>
 
 <template>
@@ -127,57 +144,66 @@ function wybierz(m: Misja): void {
       /></small>
     </div>
 
+    <template v-for="p in paski.slice(0, miejsca)" :key="p.klucz">
+      <button
+        v-if="p.co === 'wydarzenie'"
+        type="button"
+        class="pasek szklo wydarzenie"
+        :class="{trwa: p.trwa}"
+        :style="{'--czesc': Math.max(0, p.czesc)}"
+        @click="openPanel({kind: 'kalendarz'})"
+      >
+        <Ikona :znak="p.e.kind" />
+        <strong>{{ tr(EVENTS[p.e.kind].name) }}</strong>
+        <span class="liczba">{{
+          p.trwa ? minuty(p.e.until - teraz) : tr('za {czas}', {czas: minuty(p.e.from - teraz)})
+        }}</span>
+      </button>
+      <button
+        v-else-if="p.co === 'misja'"
+        type="button"
+        class="pasek szklo misja"
+        :class="{main: p.klucz === sprawy.cel}"
+        :style="{'--czesc': p.czesc, '--kolor': WYGLAD[p.m.rodzina].kolor}"
+        :title="say(p.m.title)"
+        @click="wybierzMisje(p.m)"
+      >
+        <i class="znaczek"><Ikona :znak="WYGLAD[p.m.rodzina].znak" /></i>
+        <strong>{{ p.tresc }}</strong>
+        <span v-if="(p.k.need ?? 0) > 1" class="liczba">{{ p.k.have ?? 0 }}/{{ p.k.need }}</span>
+        <span v-if="p.m.until" class="liczba czas" :class="{malo: p.m.until - teraz < 30_000}">{{ minuty(p.m.until - teraz) }}</span>
+        <span v-if="p.gdzie" class="liczba gdzie">{{ p.gdzie }}</span>
+      </button>
+      <button
+        v-else-if="p.co === 'zlecenie'"
+        type="button"
+        class="pasek szklo"
+        :class="{main: p.klucz === sprawy.cel}"
+        :style="{'--czesc': p.o.done / p.o.need, '--kolor': ZLECENIE}"
+        :title="say(p.o.task)"
+        @click="wybierzZlecenie(p.o)"
+      >
+        <Ikona :znak="ZNAKI[p.o.kind] ?? 'ludzie'" />
+        <strong>{{ say(p.o.kind === 'kurier' ? p.o.title : p.o.task) }}</strong>
+        <span v-if="p.o.need > 1" class="liczba">{{ p.o.done }}/{{ p.o.need }}</span>
+        <span class="liczba czas" :class="{malo: p.o.until - teraz < 60_000}">{{ minuty(p.o.until - teraz) }}</span>
+      </button>
+      <button v-else type="button" class="pasek szklo" :style="{'--czesc': 0}" @click="openPanel({kind: 'misje'})">
+        <Ikona znak="misja" />
+        <strong>{{ tr('{imie} ma sprawę', {imie: p.m.giver!.name}) }}</strong>
+        <span class="liczba czas">{{ metry(p.far) }}</span>
+      </button>
+    </template>
     <button
-      v-if="wydarzenie"
-      key="wydarzenie"
+      v-if="reszta.length"
+      key="reszta"
       type="button"
-      class="pasek szklo wydarzenie"
-      :class="{trwa: wydarzenie.trwa}"
-      :style="{'--czesc': Math.max(0, wydarzenie.czesc)}"
-      @click="openPanel({kind: 'kalendarz'})"
+      class="pasek szklo reszta liczba"
+      :aria-label="tr('Jeszcze {n} {n|sprawa|sprawy|spraw}', {n: reszta.length})"
+      :title="tr('Jeszcze {n} {n|sprawa|sprawy|spraw}', {n: reszta.length})"
+      @click="pokazReszte"
     >
-      <Ikona :znak="wydarzenie.e.kind" />
-      <strong>{{ tr(EVENTS[wydarzenie.e.kind].name) }}</strong>
-      <span class="liczba">{{
-        wydarzenie.trwa ? minuty(wydarzenie.e.until - teraz) : tr('za {czas}', {czas: minuty(wydarzenie.e.from - teraz)})
-      }}</span>
-    </button>
-
-    <button
-      v-for="{m, k, main, czesc, gdzie} in misje"
-      :key="`misja${m.id}`"
-      type="button"
-      class="pasek szklo misja"
-      :class="{main}"
-      :style="{'--czesc': czesc, '--kolor': WYGLAD[m.rodzina].kolor}"
-      :title="say(m.title)"
-      @click="wybierz(m)"
-    >
-      <i class="znaczek"><Ikona :znak="WYGLAD[m.rodzina].znak" /></i>
-      <strong>{{ say(k.text) }}</strong>
-      <span v-if="(k.need ?? 0) > 1" class="liczba">{{ k.have ?? 0 }}/{{ k.need }}</span>
-      <span v-if="m.until" class="liczba czas" :class="{malo: m.until - teraz < 30_000}">{{ minuty(m.until - teraz) }}</span>
-      <span v-if="gdzie" class="liczba gdzie">{{ gdzie }}</span>
-    </button>
-    <button v-if="zaprasza" key="zaprasza" type="button" class="pasek szklo" :style="{'--czesc': 0}" @click="openPanel({kind: 'misje'})">
-      <Ikona znak="misja" />
-      <strong>{{ tr('{imie} ma sprawę', {imie: zaprasza.m.giver!.name}) }}</strong>
-      <span class="liczba czas">{{ metry(zaprasza.far) }}</span>
-    </button>
-
-    <button
-      v-for="o in zlecenia"
-      :key="o.id"
-      type="button"
-      class="pasek szklo"
-      :style="{'--czesc': o.done / o.need}"
-      :title="say(o.task)"
-      @click="o.place && uklad.ciasno === false ? actions.lookAt(o.place.x, o.place.y) : openPanel({kind: 'zlecenia'})"
-    >
-      <Ikona :znak="ZLECENIE[o.kind] ?? 'ludzie'" />
-      <strong>{{ say(o.kind === 'kurier' ? o.title : o.task) }}</strong>
-      <span v-if="o.need > 1" class="liczba">{{ o.done }}/{{ o.need }}</span>
-      <span class="liczba czas" :class="{malo: o.until - teraz < 60_000}">{{ minuty(o.until - teraz) }}</span>
+      +{{ reszta.length }}
     </button>
   </TransitionGroup>
 </template>
@@ -365,6 +391,26 @@ small {
 
 .pasek-leave-active {
   position: absolute;
+}
+
+.reszta {
+  min-width: 44px;
+  justify-content: center;
+  padding-inline: 10px;
+}
+
+.reszta::after {
+  content: none;
+}
+
+/* Liczba reszty staje obok ostatniego paska, żeby nie robić trzeciego rzędu */
+.ciasno .zadania {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.ciasno .pasek:nth-last-child(2):has(+ .reszta) {
+  max-width: calc(100% - 52px);
 }
 
 .ciasno .pasek strong {

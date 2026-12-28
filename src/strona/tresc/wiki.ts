@@ -41,7 +41,7 @@ export const WIKI: Record<LangId, WikiTexts> = {
     h1: 'Rogatki wiki',
     lead: 'Everything we learnt the hard way, so that you can learn it sitting down.',
     groups: {
-      start: {name: 'Getting started', about: 'From 800 zł and a pair of ears to someone who owns a chimney.'},
+      start: {name: 'Getting started', about: 'From 0 zł and a mammoth skin to someone who owns a chimney.'},
       kolej: {name: 'Railway', about: 'Track, trains and the art of not having two of them in one place.'},
       ziemia: {name: 'Land and towns', about: 'Buy a square, put a shack on it, call yourself a developer.'},
       auta: {name: 'Cars and roads', about: 'More convenient than a train. Thirstier, too.'},
@@ -80,7 +80,7 @@ export const WIKI: Record<LangId, WikiTexts> = {
     h1: 'Wiki gry Rogatki',
     lead: 'Wszystko, czego nauczyły nas własne kraksy. Tobie wystarczy przeczytać.',
     groups: {
-      start: {name: 'Na początek', about: 'Od 800 zł i pary uszu do kogoś, kto ma własny komin.'},
+      start: {name: 'Na początek', about: 'Od 0 zł i skóry mamuta do kogoś, kto ma własny komin.'},
       kolej: {name: 'Kolej', about: 'Tory, pociągi i sztuka, żeby dwa nie były naraz w jednym miejscu.'},
       ziemia: {name: 'Ziemia i miasta', about: 'Kup kwadrat, postaw chatę z papy, mów o sobie „deweloper”.'},
       auta: {name: 'Auta i drogi', about: 'Wygodniejsze niż pociąg. Za to więcej piją.'},

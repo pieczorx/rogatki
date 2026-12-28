@@ -26,7 +26,7 @@ export type {ParcelInfo} from './ziemia.ts'
 export const VIEW = 2
 export const TICK_MS = 100
 /** Tyle liczb opisuje jedno pole w wiadomości `pola` */
-export const TILE_RECORD = 7
+export const TILE_RECORD = 8
 
 // --- Opisy rzeczy w świecie ---
 
@@ -120,6 +120,8 @@ export interface StationInfo {
   /** Kierunek toru i strona, po której jest peron */
   axis: Dir
   side: Dir
+  /** Przystanek w polu toru: na chodniku, wysepce albo podniesionej jezdni, bez osobnego pola na peron */
+  waski?: true
   level: number
   owner: number
   town: number | null
@@ -182,6 +184,8 @@ export interface TownNeighbour {
   ownerName: string
   /** Ile kosztuje połączenie dzisiaj, razem z nazwą */
   cost: number
+  /** Kto rządziłby po połączeniu, gdy dziś burmistrzów jest dwóch */
+  mayor?: {id: number; name: string}
   /** Nasza propozycja, która czeka na zgodę, i ich propozycja, która czeka na nas */
   ours?: {name: string; cost: number}
   theirs?: {name: string; cost: number}
@@ -430,7 +434,7 @@ export interface BuildingDetails {
 }
 
 /** Za co ściga policja */
-export type Crime = 'predkosc' | 'kradziez' | 'potracenie' | 'ucieczka'
+export type Crime = 'predkosc' | 'kradziez' | 'potracenie' | 'ucieczka' | 'wymuszenie'
 export interface Wanted {
   crime: Crime
   since: number
@@ -450,6 +454,8 @@ export interface ChunkInfo {
   wire: Uint8Array | null
   /** Numer nawierzchni z drogi.ts; liczy się tylko tam, gdzie jest droga */
   surface: Uint8Array | null
+  /** Przekrój drogi z pasy.ts: po dwa bajty na pole, młodszy pierwszy; brak = same zwykłe drogi */
+  pasy?: Uint8Array | null
   /** Do którego miasta należy działka: [klucz działki, id miasta] */
   plots: [number, number][]
   /** Działki, które ktoś kupił */
@@ -584,10 +590,12 @@ export interface Reach {
 // --- Czynności ---
 
 export type Action =
-  | {t: 'tor'; layer: Layer; path: [number, number][]}
+  /** `bed`: podkład wydzielonego torowiska tramwajowego, numer z tramwaj.ts */
+  | {t: 'tor'; layer: Layer; path: [number, number][]; bed?: number}
   | {t: 'zburz-tor'; layer: Layer; tiles: [number, number][]}
   | {t: 'trakcja'; tiles: [number, number][]}
-  | {t: 'droga'; path: [number, number][]; kind?: number}
+  /** `przekroj` to numer z pasy.ts; bez niego zwykła droga 1+1 */
+  | {t: 'droga'; path: [number, number][]; kind?: number; przekroj?: number}
   | {t: 'zburz-droge'; tiles: [number, number][]}
   | {t: 'most'; type: string; x: number; y: number; dir: Dir; n: number}
   | {t: 'zburz-most'; id: number}
@@ -860,7 +868,7 @@ export interface Welcome {
 export interface ServerEvents {
   witaj: (welcome: Welcome) => void
   kawalek: (chunk: ChunkInfo) => void
-  /** Zmienione pola po siedem liczb (TILE_RECORD): x, y, kolej, tramwaj, droga, trakcja, nawierzchnia */
+  /** Zmienione pola po osiem liczb (TILE_RECORD): x, y, kolej, tramwaj, droga, trakcja, nawierzchnia, pasy */
   pola: (tiles: number[]) => void
   dzialki: (plots: [number, number][]) => void
   budynek: (building: BuildingInfo) => void

@@ -1,5 +1,6 @@
 import type {Object3D} from 'three'
 import {CHUNK, countDirs, type Dir, dirsOf, DX, DY, hasDir, isDiagonal, opposite} from '../../shared/geo.ts'
+import {roadType} from '../../shared/drogi.ts'
 import {hash} from '../../shared/random.ts'
 import {isCrossing} from '../../shared/rail.ts'
 import {isRock, isWater, Terrain} from '../../shared/worldgen.ts'
@@ -35,6 +36,7 @@ import {
   WIRE_LEVEL
 } from './models/rails.ts'
 import {stick} from './models/tools.ts'
+import {obnizona, szynyWJezdni, ulica, wisiNadUlica, zawies, zwrotnicaWBruku} from './torowisko.ts'
 import {portalsAt, tunnelsOf} from './tunnel.ts'
 
 export {levelAt, levelOf} from './line.ts'
@@ -415,7 +417,8 @@ const deckOf = (x: number, y: number): Deck | null => {
 
 /** Czy na tym polu stoi słup: na prostej co drugie, na łuku zawsze */
 function hasPost(x: number, y: number, mask: number): boolean {
-  if (isRock(world.kind(x, y)) || (world.road(x, y) && !isWater(world.kind(x, y)))) return false
+  if (mask && world.tram(x, y) === mask && world.road(x, y) && ulica(x, y) !== 'wydzielone') return wisiNadUlica(x, y, mask)
+  if (isRock(world.kind(x, y)) || (world.road(x, y) && !isWater(world.kind(x, y)) && !world.tram(x, y))) return false
   const dirs = dirsOf(mask)
   if (dirs.length !== 2) return dirs.length > 0
   const [a, b] = dirs as [Dir, Dir]
@@ -668,21 +671,40 @@ function drawRail(pen: Pen, x: number, y: number, mask: number, wire: boolean, p
 
 function drawTram(pen: Pen, x: number, y: number, mask: number, platform: readonly Platform[]): void {
   const {s} = pen
-  const street = world.road(x, y) !== 0
+  const street = ulica(x, y) !== 'wydzielone'
   const deck = deckOf(x, y)
   const all = ways(mask)
+  const bed = world.road(x, y) ? 0 : world.surface(x, y)
+  const kostka = street && roadType(world.surface(x, y)).key !== 'asfalt'
+  const taken: Knot[] = []
   for (const [i, way] of all.entries()) {
     const [a, b] = way
-    const line = centreLine(x, y, a, b, levelOf)
+    const ground = centreLine(x, y, a, b, levelOf)
+    const line = obnizona(ground, x, y, a, b)
     const lift = -i * 0.0015
-    if (street) drawSlabs(s, line, 'tramwaj', lift, 0, lengthOf(line))
-    else if (deck) {
+    if (street) szynyWJezdni(s, ground, kostka, lift)
+    else if (bed && !deck) {
+      const long = all.length === 1 && a === null ? stub(line) : line
+      if (bed === 1) drawSlabs(s, long, 'tramwaj', lift, 0, lengthOf(long))
+      else {
+        drawBed(s, long, depthAt(x, y), lift * 2)
+        drawSleepers(pen, line, true, hash(x, y, i), taken)
+        drawRails(s, long)
+      }
+    } else if (deck) {
       drawSleepers(pen, line, true, hash(x, y, i))
       drawRails(s, line)
     } else drawLawn(pen, all.length === 1 && a === null ? stub(line) : line, depthAt(x, y), lift)
     if (all.length === 1 && a === null && !street) on(pen, buffer(true), knotAt(line, 0))
-    drawWire(pen, {x, y, way, line, mask, maskAt: (px, py) => world.tram(px, py)}, deck, platform, true, i === 0)
+    const hang = i === 0 && street && wisiNadUlica(x, y, mask)
+    drawWire(pen, {x, y, way, line, mask, maskAt: (px, py) => world.tram(px, py)}, deck, platform, true, i === 0 && !street)
+    if (hang) zawies(pen, x, y, line)
   }
+  if (street && all.length > 1)
+    for (const d of forks(all)) {
+      const [a, b] = all.find(w => w[0] === d || w[1] === d)!
+      zwrotnicaWBruku(s, centreLine(x, y, a, b, levelOf), b === d)
+    }
 }
 
 /** Tory, mosty, tunele i druty kawałka */

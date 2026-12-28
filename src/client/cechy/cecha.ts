@@ -26,7 +26,7 @@ export interface Ruch {
  * co zna. Dzięki temu nowa rzecz to nowy plik, a nie kolejne linie w game.ts.
  */
 export interface Cecha {
-  /** Co da się tu zrobić; `id` zaczyna się od słowa z URGENT w game.ts */
+  /** Co da się tu zrobić; `id` zaczyna się od słowa z kolejnosc.ts */
   offers?(): Prompt[]
   /** Raz na klatkę, po narysowaniu świata */
   update?(f: Frame): void

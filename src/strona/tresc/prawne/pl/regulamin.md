@@ -79,7 +79,9 @@ Od umowy zawartej w sieci można odstąpić w 14 dni bez podania powodu.
 
 Żeby odstąpić, otwórz swój baner w grze, kliknij „Odstąp od umowy” i potwierdź. Możesz też wysłać sprzedawcy zwykłe oświadczenie, na przykład „Odstępuję od umowy o baner z 5 marca”. Pieniądze wracają tą samą drogą, najpóźniej w 14 dni.
 
-Kto odstąpi dwa razy w miesiącu, temu przez kilka tygodni nie sprzedamy następnego banera.
+**Usuwasz konto?** Za niewykorzystane dni banerów oddamy pieniądze, także po tych 14 dniach, a za baner, który czeka na zatwierdzenie, całą kwotę. Nie trzeba o nic prosić. Gra bez reklam wtedy przepada.
+
+Kto odstąpi dwa razy w miesiącu, temu przez kilka tygodni nie sprzedamy następnego banera. Usunięcie konta z opłaconym banerem też liczy się jako odstąpienie.
 
 ### Gdy coś nie działa {#zwroty}
 

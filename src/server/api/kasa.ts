@@ -8,6 +8,7 @@ import {napis, podpisane, stripe} from '../stripe.ts'
 import type {Player} from '../types.ts'
 import {
   addPurchase,
+  closeTill,
   disputeClosed,
   disputed,
   findPurchase,
@@ -78,7 +79,7 @@ async function buy(ask: Prosba): Promise<true> {
     }
     if (!perPlace.bierz(skad(req)) || !perPlayer.bierz(String(p.id))) return no(ask, 429, 'Za dużo prób naraz. Spróbuj za godzinę.')
     // Najwyżej jedna otwarta kasa na osobę: inaczej dałoby się zapłacić za kilka rzeczy, z których wolno mieć jedną
-    for (const z of open) if (!(await closed(g, z))) return no(ask, 409, 'Poprzednia wpłata jest jeszcze w drodze. Daj jej chwilę.')
+    for (const z of open) if (!(await closeTill(g, z))) return no(ask, 409, 'Poprzednia wpłata jest jeszcze w drodze. Daj jej chwilę.')
     const made = await session(p, product, ref, currency, lang)
     if (typeof made === 'string') return no(ask, 409, made)
     g.world.save()
@@ -150,15 +151,6 @@ async function buy(ask: Prosba): Promise<true> {
       from
     })
   }
-}
-
-/** Zamyka stronę płatności, której już nikt nie zapłaci. False znaczy, że ktoś zdążył. */
-async function closed(g: Game, z: Zakup): Promise<boolean> {
-  const path = `checkout/sessions/${z.session}`
-  const {status} = await stripe(`${path}/expire`).catch(() => stripe(path, null))
-  if (status !== 'expired') return false
-  forgotten(g, z)
-  return true
 }
 
 /** Po powrocie z kasy gra pyta, czy pieniądze już doszły. Adres powrotu sam niczego nie daje. */

@@ -24,7 +24,7 @@ import {
   wall,
   wallOf
 } from '../miasto/klocki.ts'
-import {variants} from '../tools.ts'
+import {turned, variants} from '../tools.ts'
 
 // Stacja z kawałków. Benzyna jest swojska i kolorowa, prąd biały i czysty, wodór błękitny i z innej planety.
 // Płyta i dach sięgają samej krawędzi pola, więc sąsiednie kawałki zrastają się bez szwu.
@@ -971,59 +971,72 @@ const kiosk = variants(3, (v, random) => {
   return shine(s, 0, 0.3, 1.2, '#ffd9a0', 1)
 })
 
+/** Szczotka myjni: stojący wałek z frędzli, w kolorach, których nie ma żadne auto */
+function szczotka(q: Shape, x: number, y: number, z: number, r: number, h: number, colors: readonly [string, string]): void {
+  const n = 9
+  const at = (i: number, k: number, py: number): Vec => [
+    x + Math.cos((i / (n * 2)) * Math.PI * 2) * r * k,
+    y + py,
+    z - Math.sin((i / (n * 2)) * Math.PI * 2) * r * k
+  ]
+  for (let i = 0; i < n * 2; i++) {
+    const [a, b] = i % 2 ? [1, 0.72] : [0.72, 1]
+    const c = colors[i % 4 < 2 ? 0 : 1]
+    q.quad(at(i, a, 0), at(i + 1, b, 0), at(i + 1, b, h), at(i, a, h), c)
+    q.tri(at(i, a, h), at(i + 1, b, h), [x, y + h - 0.03, z], shade(c, 0.8))
+  }
+}
+
 const myjniaZetony = variants(3, v => {
   const s = new Shape()
-  const a = nth(['#2f9fd0', '#e0588a', '#3fae7a'], v)
+  const [a, b] = nth(
+    [
+      ['#2f9fd0', '#f0503a'],
+      ['#e0588a', '#f7d23a'],
+      ['#3fae7a', '#f28a2c']
+    ] as const,
+    v
+  )
   plyta(s, 1, '#7a8088')
   patch(s, 0, 0, 0.72, 1, '#93b6c4', 1)
   s.as({gloss: 0.9}, q => patch(q, 0, 0, 0.1, 1, '#4d565e', 2))
-  // Ściany z przezroczystej płyty: auto wjeżdża wzdłuż osi Z
-  for (const x of [-0.475, 0.475]) {
-    s.box(x, 0, 0, 0.05, 0.09, 1, '#c9ced1', {top: '#dfe3e4'})
-    glass(s, q => q.box(x, 0.09, 0, 0.016, 0.52, 0.94, '#a9d8e6'))
-    for (const z of [-0.48, 0.48]) s.box(x, 0, z, 0.05, 0.8, 0.04, '#e9eded')
-    s.box(x, 0.6, 0, 0.05, 0.03, 1, a)
+  // Dwa słupy ze szczotkami i trzecia szczotka na belce: auto przejeżdża między nimi wzdłuż osi Z
+  for (const m of [-1, 1]) {
+    s.box(m * 0.46, 0, 0, 0.07, 1.02, 0.16, '#f2f5f5')
+    s.box(m * 0.46, 0, 0, 0.08, 0.1, 0.4, '#c9ced1', {top: '#dfe3e4'})
+    s.box(m * 0.385, 0.1, 0, 0.12, 0.03, 0.05, T.stal, {bottom: true}).box(m * 0.385, 0.77, 0, 0.12, 0.03, 0.05, T.stal, {bottom: true})
+    s.as({season: 'czysty'}, q => szczotka(q, m * 0.395, 0.12, 0, 0.085, 0.66, [a, b]))
   }
-  const y = 0.8
-  s.box(0, y, 0, 1, 0.1, 1, a, {bottom: true, top: '#dfe3e4'})
-  neon(s, q => {
-    q.box(0, y - 0.01, 0, 0.06, 0.01, 0.8, '#eafcff', {bottom: true})
-    for (const side of [0, 2] as const) plate(q, wallOf(0, 0, 1, 1, side, y), 0, 0.012, 1, 0.014, '#eafcff', 0.003)
-  })
-  for (const side of [0, 2] as const) sign(s, wallOf(0, 0, 1, 1, side, y), 'MYJNIA', 0, 0.06, 0.05, null, '#fbfdfd', {neon: 1})
-  // Lanca na wysięgniku i szczotka, która rysuje tylko cudze auta
-  s.box(0.4, 0.09, 0.3, 0.1, 0.28, 0.12, '#f2f5f5', {top: a})
-  neon(s, q => plate(q, wall(0.35, 0.3, -Math.PI / 2), 0, 0.26, 0.07, 0.05, '#ffd25a', 0.003), 0.9)
-  kabel(
-    s,
-    [
-      [0.38, 0.3, 0.24],
-      [0.36, 0.76, 0.1],
-      [0.41, 0.78, -0.1],
-      [0.43, 0.5, -0.2],
-      [0.41, 0.24, -0.16]
-    ],
-    '#26282f',
-    0.008
-  )
-  s.box(-0.42, 0.14, -0.2, 0.03, 0.36, 0.03, '#f0bf2a').box(-0.41, 0.09, -0.2, 0.05, 0.07, 0.09, '#cf3a2e', {bottom: true})
+  const y = 0.9
+  const walek = new Shape().look({season: 'czysty'})
+  szczotka(walek, 0, 0, 0, 0.1, 0.78, [b, a])
+  s.add(turned(walek, 0, 0, Math.PI / 2), 0.39, y + 0.02, 0)
+  s.box(0, 1.02, 0, 1, 0.09, 0.22, a, {bottom: true, top: '#dfe3e4'})
+  for (const side of [0, 2] as const) sign(s, wallOf(0, 0, 1, 0.22, side, 1.02), 'SZCZOTKI', 0, 0.045, 0.06, null, '#fbfdfd', {neon: 1})
+  // Automat na żetony: jeden zawsze się zacina
+  s.box(0.42, 0.012, 0.36, 0.12, 0.32, 0.1, '#f2f5f5', {top: a})
+  const automat = wall(0.42, 0.41, 0)
+  neon(s, q => plate(q, automat, 0, 0.24, 0.07, 0.04, '#ffd25a', 0.003), 0.9)
+  plate(s, automat, 0, 0.13, 0.04, 0.05, '#33343c', 0.003)
+  s.as({gloss: 0.8, season: 'odsniezany'}, q => q.barrel(0.42, 0.4, 0.36, 0.07, 0.03, '#f3bb34', {along: 'z', sides: 12, cap: '#ffd86a'}))
   s.as({season: 'czysty', gloss: 0.3}, q => {
     for (const [i, [x, z]] of (
       [
         [-0.24, 0.3],
-        [0.16, 0.36],
+        [0.12, 0.36],
         [-0.1, 0.42],
         [0.24, -0.3],
         [-0.28, -0.36],
-        [0.05, -0.2]
+        [0.05, -0.2],
+        [0.2, 0.14],
+        [-0.18, 0.1]
       ] as const
     ).entries())
-      q.ico(x, 0.012, z, 0.035 + ((i + v) % 3) * 0.012, '#fbfdfd', {seed: i + v, squash: 0.6, flat: 0})
-    // Bańki uciekają na dach
+      q.ico(x, 0.012, z, 0.04 + ((i + v) % 3) * 0.014, '#fbfdfd', {seed: i + v, squash: 0.6, flat: 0})
     for (const [x, u, z, r] of [
-      [0.2, 0.96, 0.1, 0.06],
-      [0.3, 1.03, 0.02, 0.035],
-      [0.1, 0.94, -0.02, 0.04]
+      [0.2, 1.18, 0.02, 0.06],
+      [0.3, 1.25, -0.02, 0.035],
+      [-0.26, 1.16, 0.04, 0.045]
     ] as const)
       q.ico(x, u, z, r, ['#dff4fb', '#f4fcff'], {detail: 1})
   })

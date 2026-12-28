@@ -66,7 +66,7 @@ import {stepKompas} from './do/kompas.ts'
 import {bridgeInfo, strainBridge} from './do/mosty.ts'
 import {leaveTrial, stepTrials} from './do/salony.ts'
 import {dueOf} from './sim/bilety.ts'
-import {spawnVillage} from './do/town.ts'
+import {openShops, spawnVillage} from './do/town.ts'
 import {landOf, parcelInfo} from './do/ziemia.ts'
 import {awardTitles, stepGears} from './do/fun.ts'
 import {advanceOrders, stepOrders} from './do/orders.ts'
@@ -91,6 +91,7 @@ import {hornStatek, leaveStatek, returnToDeck, steerStatek, stepStatki} from './
 import {Occupancy} from './sim/zajetosc.ts'
 import {stepTowns} from './sim/towns.ts'
 import {specOf, stepTrain} from './sim/trains.ts'
+import {stepTramwaje} from './sim/tramwaje.ts'
 import {stepAccidents} from './sim/wypadki.ts'
 import {comeBack, greet, stepLand, stepRent, totalIncome} from './sim/ziemia.ts'
 import {
@@ -207,7 +208,8 @@ export class Game {
   }
 
   #ensureSpawn(): void {
-    if (this.world.spawnTown !== null && this.world.towns.has(this.world.spawnTown)) return
+    const now = this.world.towns.get(this.world.spawnTown ?? -1)
+    if (now) return openShops(this, now)
     const v = this.world.gen.nearestVillage(0, 0)
     if (!v) throw new Error('Generator nie dał ani jednej wsi koło środka świata')
     this.world.chunk(toChunk(v.x), toChunk(v.y))
@@ -728,6 +730,7 @@ export class Game {
   // --- Zegar ---
 
   step(): void {
+    const began = performance.now()
     this.time = this.world.now = this.clock()
     this.tick++
     const dt = TICK_MS / 1000
@@ -740,11 +743,12 @@ export class Game {
       stepTrials(this)
     }
     stepAccidents(this)
+    stepTramwaje(this)
     if (this.tick % 3 === 0) for (const t of this.world.trains.values()) exchange(this, t, dt * 3)
     if (this.tick % 5 === 0) this.#explorers()
     this.#survey()
     if (this.casts.size) stepFishing(this)
-    stepLines(this)
+    stepLines(this, began)
     if (this.tick % 10 === 0) {
       stepSeasons(this)
       stepEvents(this)
@@ -1076,6 +1080,7 @@ export class Game {
       road: raw(c.road),
       wire: raw(c.wire),
       surface: raw(c.surface),
+      pasy: c.pasy && raw(new Uint8Array(c.pasy.buffer, c.pasy.byteOffset, c.pasy.byteLength)),
       plots: w.plotsIn(key),
       parcels: w.parcelsIn(key).map(plot => parcelInfo(this, plot)),
       bridges: w.bridgesIn(key).map(bridgeInfo),

@@ -25,13 +25,12 @@ import type {Block, Cast} from './cast.ts'
 import {known} from './figure.ts'
 import type {Wait} from './moves.ts'
 import {footing} from '../streets.ts'
+import {perony} from '../torowisko.ts'
 import {type Corner, exits, pointOf, same} from './pavement.ts'
 import {cases, put} from './things.ts'
 
 const {hypot, max, min, atan2, PI, exp, floor, abs, sin, cos} = Math
 
-/** Wysokość peronu nad torem */
-const PLATFORM = 0.17
 /** Tempo, w jakim idzie się do pociągu, który nie będzie czekał wiecznie */
 const HURRY = 1.15
 /** Tylu wysiadających naraz widać na jednym peronie */
@@ -412,16 +411,20 @@ export class Crowd {
       const bx = DX[s.side] / hypot(DX[s.side], DY[s.side])
       const by = DY[s.side] / hypot(DX[s.side], DY[s.side])
       const reach = s.level === 1 ? 0.4 : 0.4 + min(1, s.level * 0.25)
-      const y = levelOf(s.x, s.y) + PLATFORM
+      const p0 = perony(s)
+      const y = levelOf(s.x, s.y) + p0.up
       const facing = atan2(-bx, -by)
       const here = list.filter(p => !p.leaving).length
       // Kto wsiadł, ten schodzi z peronu od końca listy, a na jego miejsce nikt nie wskakuje
       const halt = this.#halts.get(s.id)
+      // Z drugiego toru wysiada się na drugi chodnik, a nie pod koła tramwaju z przeciwka
+      const first = halt?.doors[0]
+      const bok = p0.drugi && first && (first[0] - s.x - 0.5) * bx + (first[1] - s.y - 0.5) * by < -0.5 ? -1 : 1
       /** Najbliższe drzwi, od strony peronu */
       const door = (x: number, z: number): Spot | null => {
         if (!halt) return null
         const [dx, dz] = halt.doors.reduce((a, b) => (hypot(b[0] - x, b[1] - z) < hypot(a[0] - x, a[1] - z) ? b : a))
-        return [dx + bx * 0.22, dz + by * 0.22]
+        return [dx + bx * 0.22 * bok, dz + by * 0.22 * bok]
       }
       for (let i = here; i > shown; i--) {
         const p = list[i - 1]!
@@ -445,10 +448,12 @@ export class Crowd {
         } else {
           if (wait === 'slucha') wait = 'wyglada'
           const u = (((i * 0.618) % 1) * 2 - 1) * reach
-          const v = 0.42 + ((i * 0.381) % 1) * 0.3
+          // Przy dwóch torach połowa ludzi czeka po drugiej stronie, przodem do swojego tramwaju
+          const across = p0.drugi && i % 5 > 2
+          const v = (p0.od + ((i * 0.381) % 1) * p0.gleb) * (across ? -1 : 1) - (across ? 1 : 0)
           p.doing.x = s.x + 0.5 + ax * u + bx * v
           p.doing.z = s.y + 0.5 + ay * u + by * v
-          p.doing.yaw = facing + ((hash(i, s.id) % 100) / 100 - 0.5) * 0.9
+          p.doing.yaw = facing + (across ? PI : 0) + ((hash(i, s.id) % 100) / 100 - 0.5) * 0.9
           p.actor.yaw = p.doing.yaw
         }
         p.doing.wait = wait
@@ -468,9 +473,10 @@ export class Crowd {
         if (p) {
           this.#out.set(s.id, out - 1)
           ;[p.doing.x, p.doing.z] = from
-          const v = 0.8 + this.#random() * 0.5
+          const deep = s.waski ? p0.od + this.#random() * p0.gleb : 0.8 + this.#random() * 0.5
+          const v = deep * bok - (bok < 0 ? 1 : 0)
           p.goal = [s.x + 0.5 + ax * u + bx * v, s.y + 0.5 + ay * u + by * v]
-          p.actor.yaw = p.doing.yaw = atan2(bx, by)
+          p.actor.yaw = p.doing.yaw = atan2(bx * bok, by * bok)
           p.leaving = p.out = true
           p.case = this.#random() < 0.3 ? floor(this.#random() * cases.length) : null
           list.push(p)
@@ -492,8 +498,10 @@ export class Crowd {
           p.doing.speed = HURRY
         } else if (p.leaving) {
           const way = p.out ? 1 : -1
-          p.doing.x += bx * dt * 0.7 * way
-          p.doing.z += by * dt * 0.7 * way
+          // Na chodniku przy kamienicach odchodzi się wzdłuż ulicy, bo dalej jest ściana
+          const [gx, gz] = s.waski ? [i % 2 ? ax : -ax, i % 2 ? ay : -ay] : [bx * way, by * way]
+          p.doing.x += gx * dt * 0.7
+          p.doing.z += gz * dt * 0.7
           p.doing.speed = 0.7
           if (p.scale <= 0) {
             list.splice(i, 1)

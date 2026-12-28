@@ -7,6 +7,7 @@ import type {Dir} from '../shared/geo.ts'
 import type {Stat} from '../shared/goals.ts'
 import type {Msg} from '../shared/i18n/tlumacz.ts'
 import type {Misja} from '../shared/misje.ts'
+import type {Trasa} from '../shared/miasta.ts'
 import type {Motion} from '../shared/motion.ts'
 import type {Order} from '../shared/orders.ts'
 import type {AutoDriver, CarInfo, CrossingCategory, ObstacleKind, ServerEvents, Sms, TrainStatus, Wanted} from '../shared/protocol.ts'
@@ -114,6 +115,8 @@ export interface Player extends Hobby {
   goal: number
   /** Klucz tego celu: numer zmienia się razem z listą celów, a klucz nie */
   cel?: string
+  /** Plan pierwszej linii, żeby po restarcie serwera nikt nie czekał na niego od nowa */
+  trasa?: Trasa
   stats: Partial<Record<Stat, number>>
   explored: number[]
   riding: number | null
@@ -179,6 +182,8 @@ export interface Station {
   y: number
   axis: Dir
   side: Dir
+  /** Przystanek w polu toru: na chodniku, wysepce albo podniesionej jezdni, bez osobnego pola na peron */
+  waski?: true
   level: number
   owner: number
   town: number | null
@@ -315,6 +320,8 @@ export interface Statek {
   sunk?: number
   guests?: {n: number; from: number; to: number | null; x: number; y: number}
   cargo?: {goods: Goods; n: number}
+  /** Pożyczony na czas misji: nie da się go sprzedać ani wywieźć */
+  lent?: true
 }
 
 export interface Ozdoba {
