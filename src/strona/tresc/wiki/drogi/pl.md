@@ -2,36 +2,36 @@
 adres: drogi
 tytul: Drogi w Rogatkach: nawierzchnie, ceny i ograniczenia
 nazwa: Drogi
-opis: Dziesięć nawierzchni od błota po autostradę. Ile kosztuje pole, ile wolno jechać i jak ulepszyć starą drogę bez zrywania czegokolwiek.
+opis: Nawierzchnie od błota po autostradę i chodniki dla pieszych. Ile kosztuje pole, ile wolno jechać i jak ulepszyć starą drogę bez zrywania.
 grupa: auta
 kolejnosc: 10
 obrazek: /obrazy/wiki/drogi.webp
 zmiana: 2026-12-28
 ---
 
-Droga w Rogatkach robi dwie rzeczy. Dzięki niej auto jedzie szybciej niż borsuk truchtem, a policja wie, od kiedy jest za szybko. O jednym i drugim decyduje nawierzchnia.
+Na początek najlepsza jest szutrówka: tańsza od kocich łbów, a i tak szybsza. Droga robi zresztą tylko dwie rzeczy. Dzięki niej auto jedzie szybciej, niż ktoś idzie obok, a policja wie, od kiedy jest za szybko. O jednym i drugim decyduje nawierzchnia.
 
 ## Jaką nawierzchnię wybrać?
 
 Ceny są za jedno pole, a ograniczenie takie, jak na znaku.
 
-| Nawierzchnia   | Za pole | Poziom | Ograniczenie |
-| -------------- | ------- | ------ | ------------ |
-| Droga polna    | 3 zł    | 1      | 60 km/h      |
-| Szutrówka      | 6 zł    | 1      | 70 km/h      |
-| Kocie łby      | 8 zł    | 1      | 60 km/h      |
-| Betonowe płyty | 16 zł   | 2      | 90 km/h      |
-| Asfalt         | 32 zł   | 4      | 110 km/h     |
-| Ekspresówka    | 85 zł   | 8      | 150 km/h     |
-| Autostrada     | 160 zł  | 12     | 190 km/h     |
+| Nawierzchnia                                         | Za pole                       | Poziom                     | Ograniczenie              |
+| ---------------------------------------------------- | ----------------------------- | -------------------------- | ------------------------- |
+| [{nazwa:drogi/polna}](@baza/drogi/polna)             | {cena-pola:drogi/polna}       | {poziom:drogi/polna}       | {limit:drogi/polna}       |
+| [{nazwa:drogi/szutrowa}](@baza/drogi/szutrowa)       | {cena-pola:drogi/szutrowa}    | {poziom:drogi/szutrowa}    | {limit:drogi/szutrowa}    |
+| [{nazwa:drogi/kamienna}](@baza/drogi/kamienna)       | {cena-pola:drogi/kamienna}    | {poziom:drogi/kamienna}    | {limit:drogi/kamienna}    |
+| [{nazwa:drogi/plyty}](@baza/drogi/plyty)             | {cena-pola:drogi/plyty}       | {poziom:drogi/plyty}       | {limit:drogi/plyty}       |
+| [{nazwa:drogi/asfalt}](@baza/drogi/asfalt)           | {cena-pola:drogi/asfalt}      | {poziom:drogi/asfalt}      | {limit:drogi/asfalt}      |
+| [{nazwa:drogi/ekspresowka}](@baza/drogi/ekspresowka) | {cena-pola:drogi/ekspresowka} | {poziom:drogi/ekspresowka} | {limit:drogi/ekspresowka} |
+| [{nazwa:drogi/autostrada}](@baza/drogi/autostrada)   | {cena-pola:drogi/autostrada}  | {poziom:drogi/autostrada}  | {limit:drogi/autostrada}  |
 
-Do tego jest dylówka z bali (5 zł, 60 km/h, masaż pleców gratis) i dwie nawierzchnie miejskie od 3 poziomu: trylinka po 20 zł i kostka z dotacji po 24 zł, obie do 90 km/h.
+Do tego jest [dylówka z bali](@baza/drogi/bale) ({cena-pola:drogi/bale}, {limit:drogi/bale}, masaż pleców gratis) i dwie nawierzchnie miejskie od {poziom:drogi/trylinka} poziomu: [trylinka](@baza/drogi/trylinka) po {cena-pola:drogi/trylinka} i [kostka z dotacji](@baza/drogi/kostka) po {cena-pola:drogi/kostka}, obie do {limit:drogi/kostka}.
 
-Na początek najlepsza jest szutrówka. Tańsza od kocich łbów, a i tak szybsza. Potem rozsądnie wypadają betonowe płyty, które robią „tu-dum, tu-dum” bez dopłaty.
+Po szutrówce rozsądnie wypadają betonowe płyty, które robią „tu-dum, tu-dum” bez dopłaty. A gdy jeden pas w każdą stronę to za mało, zajrzyj do [rond i szerokich dróg](@wiki/wezly).
 
 ## Czy na lepszej drodze auto jedzie szybciej?
 
-Tak, i to bardzo. Pełną prędkość wyciąga się tylko na autostradzie. Na asfalcie jest większość, a na polnej szybkie auto traci połowę tego, co obiecywał folder. [Maluch](@baza/auta/maluch) jedzie po polnej 59 km/h, po asfalcie 84, a po autostradzie 94. Poza drogą wlecze się jakieś 37 km/h, więc skrót przez pole jest skrótem tylko na mapie.
+Tak, i to bardzo. Pełną prędkość wyciąga się tylko na autostradzie. Na asfalcie jest większość, a na polnej szybkie auto traci połowę tego, co obiecywał folder. [Maluch](@baza/auta/maluch) jedzie po polnej {jedzie:maluch/polna} km/h, po asfalcie {jedzie:maluch/asfalt}, a po autostradzie {jedzie:maluch/autostrada}. Poza drogą wlecze się jakieś {jedzie:maluch/pole} km/h, więc skrót przez pole jest skrótem tylko na mapie. W deszcz i na lodzie jest wolniej wszędzie, o czym więcej w [pogodzie](@wiki/pogoda).
 
 Z tego samego powodu supersamochód we wsi bez asfaltu to głównie bardzo głośna ozdoba.
 
@@ -44,7 +44,7 @@ Z tego samego powodu supersamochód we wsi bez asfaltu to głównie bardzo gło�
 
 Jeśli pociągniesz drogę po starej, stara się ulepszy. Płacisz różnicę między nawierzchniami, ale nie mniej niż jedną czwartą ceny nowej. Gorsza nigdy nie przykryje lepszej, więc nikt złośliwie nie zamieni ci autostrady w kałużę.
 
-Drogi gminne może ulepszać każdy. To najszlachetniejszy wydatek w grze: płacisz ty, jeżdżą wszyscy, a dziękuje nikt.
+Pomyłkę cofa **Z**, dopóki nie odłożysz narzędzia. Drogi gminne może ulepszać każdy. To najszlachetniejszy wydatek w grze: płacisz ty, jeżdżą wszyscy, a dziękuje nikt.
 
 ## Przejazdy, mosty i domy
 
@@ -52,9 +52,13 @@ Przez tory droga przechodzi tylko na wprost i wtedy powstaje [przejazd kategorii
 
 Przez skałę droga nie przejdzie, a domy nie robią dla niej miejsca. Za to asfalt, trylinka i kostka w mieście same dostają chodniki, latarnie i pasy.
 
+## A co z pieszymi?
+
+Dla nich są chodniki, z tego samego narzędzia. Idzie się po nich szybciej niż po trawie, najszybciej po [deptaku](@baza/drogi/deptak) ({cena-pola:drogi/deptak} za pole), a rowery i hulajnogi najbardziej lubią [ścieżkę rowerową](@baza/drogi/rowerowa) ({cena-pola:drogi/rowerowa}). Najtańsza jest [ścieżka żwirowa](@baza/drogi/zwirek) za {cena-pola:drogi/zwirek}. Kilka chodników położonych obok siebie zrasta się w plac, a chodnik w poprzek ulicy maluje na niej pasy. Na skrzyżowaniach pasy są i bez tego, i nikt na nich nie ginie.
+
 ## Czy da się zerwać drogę?
 
-Tylko na własnej ziemi albo na własnym moście, a wraca połowa ceny. Gminnej zerwać nie można, choćby ruch pod oknem doprowadzał do szału.
+Tylko na własnej ziemi albo na własnym moście, a wraca {odkup}% ceny. Gminnej zerwać nie można, choćby ruch pod oknem doprowadzał do szału.
 
 > Zanim ulepszysz wszystko, ulepsz trasę od domu do najbliższej stacji paliw. Nią jeździ się najczęściej, i to zwykle z lampką rezerwy.
 

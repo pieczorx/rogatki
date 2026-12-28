@@ -1,6 +1,7 @@
 import {OD_KIEDY} from '../../client/odkrywanie.ts'
 import {BIOME_IDS} from '../../shared/biomy.ts'
 import {
+  BUILD_RANGE,
   COW_COST,
   CROSSING_COST,
   DRIVER_SHARE,
@@ -8,10 +9,13 @@ import {
   fare,
   HIRE_COST,
   hornRange,
+  MAX_MARGIN,
+  MAYOR_VALUE,
   NEXT_VILLAGE,
   OFFLINE_MS,
   OFFLINE_SHARE,
   REFUND,
+  SETTLE_SHARE,
   SHOP_RANGE,
   SHOUT_RANGE,
   SIGN_COST,
@@ -23,10 +27,16 @@ import {
   stationRoom,
   type Tool,
   TOOL_LEVEL,
+  TOWN_RANKS,
+  TOWN_REACH,
   TRACK_FEE,
+  WALK_IN,
+  WALK_TOWN,
   xpForLevel
 } from '../../shared/balance.ts'
 import {GRAFIKA_CZEKA_DNI, MIESIECY_MAX} from '../../shared/banery.ts'
+import {AUTO_LIST, autoType, type Fuel} from '../../shared/catalog/auta.ts'
+import {BUILDINGS, buildingType} from '../../shared/catalog/buildings.ts'
 import {bridgeType} from '../../shared/catalog/mosty.ts'
 import {statekType, statkiIn} from '../../shared/catalog/statki.ts'
 import {TABLICE} from '../../shared/catalog/tablice.ts'
@@ -37,18 +47,39 @@ import {type UpgradeType, UPGRADES} from '../../shared/catalog/upgrades.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
 import type {Season} from '../../shared/climate.ts'
 import {BRAKE, consistOf, TOP_SPEED} from '../../shared/consist.ts'
-import {APPEAL_REACH, appealOf, RENT_SECONDS} from '../../shared/czynsz.ts'
+import {APPEAL_REACH, appealOf, customersOf, RENT_SECONDS} from '../../shared/czynsz.ts'
 import {LIMIT} from '../../shared/geo.ts'
 import {GOALS} from '../../shared/goals.ts'
-import {FAR_AWAY, tradePrice} from '../../shared/handel.ts'
+import {DEPOT_ROOM, FAR_AWAY, tradePrice} from '../../shared/handel.ts'
 import {language} from '../../shared/i18n/jezyki.ts'
-import {ROADS} from '../../shared/drogi.ts'
-import {fineFor, overLimit, RUN_OVER} from '../../shared/jazda.ts'
+import {OFF_ROAD, ROADS} from '../../shared/drogi.ts'
+import {
+  burn,
+  CAN_FILLS,
+  carsAt,
+  fillCost,
+  fineFor,
+  fuelAt,
+  FUELS,
+  MARGIN,
+  MAX_AUTOS,
+  overLimit,
+  type Pace,
+  PICK_MS,
+  resale,
+  RUN_OVER,
+  STOLEN_MS,
+  THEFT_PAUSE_MS,
+  topAt,
+  towPrice,
+  tradeIn,
+  TRIAL_MS
+} from '../../shared/jazda.ts'
 import {KOD_CYFR} from '../../shared/konto.ts'
-import {grantFor, MIN_TRIP, minTrip, stopReach} from '../../shared/miasta.ts'
+import {grantFor, MAYOR_FEE, mergeCost, MIN_TRIP, minTrip, OFFER_MS, stopReach} from '../../shared/miasta.ts'
 import {MAX_MISJI, MAX_WPADEK, RODZINA_IDS} from '../../shared/misje.ts'
 import {brakingDistance} from '../../shared/motion.ts'
-import {nameCost} from '../../shared/nazwy.ts'
+import {NAME_FREE_MS, NAME_LIMIT, nameCost} from '../../shared/nazwy.ts'
 import {MAX_ORDERS} from '../../shared/orders.ts'
 import {PLOT_TRINKETS, SCENE_REACH, trinketLimit} from '../../shared/ozdoby.ts'
 import {SWIATLA_OD} from '../../shared/pasy.ts'
@@ -70,7 +101,7 @@ import {
 import {HART, KULIG_LUDZI, KULIG_MS, KULIG_ZA_POLE, ODSNIEZONE_MS, ZA_POLE} from '../../shared/skutki.ts'
 import {EFEKTY, SCENY} from '../../shared/swiatlo.ts'
 import {ESTAKADA} from '../../shared/wezly.ts'
-import {hospitalBill} from '../../shared/wypadek.ts'
+import {hospitalBill, SAFE_MS, SCENE_MS} from '../../shared/wypadek.ts'
 import {
   FERRY,
   guestRoom,
@@ -86,8 +117,9 @@ import {
   SHORT_TRIP,
   tripFare
 } from '../../shared/zegluga.ts'
-import {plotLimit} from '../../shared/ziemia.ts'
+import {DEED_MS, MAX_ASK, plotLimit, RENEW_MS} from '../../shared/ziemia.ts'
 import {Terrain} from '../../shared/worldgen.ts'
+import {kmh} from '../baza/pojazdy.ts'
 import type {Say} from '../baza/slowa.ts'
 
 type Value = (say: Say) => string
@@ -108,8 +140,15 @@ const grosze =
 const percent = (part: number): Value => count(Math.round(part * 1000) / 10)
 const minutes = (ms: number): Value => count(ms / 60_000)
 
+const DAY = 24 * 60 * 60_000
+
 const kayak = statekType('kajak')
 const waterTram = statekType('tramwaj-wodny')
+
+const LITTLE = autoType('maluch')
+/** Auta na sprzedaż, od najtańszego */
+const CARS = AUTO_LIST.filter(a => a.price !== null).toSorted((a, b) => a.price! - b.price!)
+const paceOf = (road: string): Pace => (road === 'pole' ? {road: false, ...OFF_ROAD} : {road: true, ...ROADS.find(r => r.key === road)!})
 
 const QUIET = {mood: 0, park: false, sklep: false, stacja: false, cud: false}
 const rewards = (goals: readonly {reward: number}[]): number => goals.reduce((sum, goal) => sum + goal.reward, 0)
@@ -135,8 +174,43 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
   'bez-ciebie': percent(OFFLINE_SHARE),
   'bez-ciebie-godzin': count(OFFLINE_MS / 3_600_000),
 
+  // Auta
+  'aut-ile': count(CARS.length),
+  'max-aut': count(MAX_AUTOS),
+  'prowizja-zwykla': percent(MARGIN),
+  'prowizja-najwiecej': percent(MAX_MARGIN),
+  'auto-rozliczenie': percent(tradeIn(LITTLE) / LITTLE.price!),
+  'auto-sprzedaz': percent(resale(LITTLE) / LITTLE.price!),
+  'proba-sekund': count(TRIAL_MS / 1000),
+  'gielda-aut': count(carsAt('gielda', 1).length),
+  'kanister-daje': percent(CAN_FILLS),
+  'pole-pali': percent(burn(LITTLE, 1, 0, paceOf('pole')) / burn(LITTLE, 1, 0, paceOf('polna')) - 1),
+  'noga-pali': count(Math.round((burn(LITTLE, 1, LITTLE.speed, paceOf('asfalt')) / burn(LITTLE, 1, 0, paceOf('asfalt'))) * 10) / 10),
+  'laweta-najwiecej': zl(towPrice(CARS.at(-1)!)),
+  'wytrych-sekund': count(PICK_MS / 1000),
+  'kradziez-minut': minutes(STOLEN_MS),
+  'kradziez-spokoj': minutes(THEFT_PAUSE_MS),
+  'wypadek-sekund': count(Math.round(SCENE_MS / 1000)),
+  'wypadek-spokoj': count(SAFE_MS / 1000),
+
+  // Ziemia i miejscowości
+  'budowa-pol': count(BUILD_RANGE),
+  'akt-dni': count(DEED_MS / DAY),
+  'przedluzenie-dni': count(RENEW_MS / DAY),
+  'dzialka-najdrozej': zl(MAX_ASK),
+  'osada-dzialek': count(TOWN_REACH),
+  'burmistrz-majatek': zl(MAYOR_VALUE),
+  'burmistrz-bilet': percent(MAYOR_FEE),
+  'propozycja-dni': count(OFFER_MS / DAY),
+  'nazwa-znakow': count(NAME_LIMIT.miasto),
+  'nazwa-gratis': minutes(NAME_FREE_MS),
+  piechota: count(WALK_IN),
+  'piechota-do': count(WALK_TOWN),
+  zostaje: percent(SETTLE_SHARE),
+
   // Czynsz
   'czynsz-co': count(RENT_SECONDS),
+  sklad: count(DEPOT_ROOM),
   'okolica-pol': count(APPEAL_REACH),
   'okolica-parki': percent(appealOf({...QUIET, mood: 9}) - 1),
   'okolica-sklep': percent(appealOf({...QUIET, sklep: true}) - 1),
@@ -277,6 +351,35 @@ export const PARAMS: Readonly<Record<string, (of: string) => Value>> = {
   /** Ile sztuk każe zrobić cel */
   'cel-ile': id => count(goal(id).count),
   doswiadczenie: level => count(xpForLevel(Number(level))),
+  rachunek: money => zl(hospitalBill(Number(money))),
+  /** Ile km/h naprawdę wyciągnie auto na tej nawierzchni: {jedzie:maluch/asfalt}, a poza drogą {jedzie:maluch/pole} */
+  jedzie(of) {
+    const [car, road] = of.split('/') as [string, string]
+    return count(kmh(topAt(autoType(car), paceOf(road))))
+  },
+  'pelny-bak': car => zl(fillCost(autoType(car), 1)),
+  'w-baku': dealer => percent(fuelAt(dealer)),
+  laweta: car => zl(towPrice(autoType(car))),
+  'sto-pol': fuel => zl(FUELS[fuel as Fuel].per * 100),
+  'do-pelna': fuel => count(FUELS[fuel as Fuel].seconds),
+  /** Ile razy szybciej leje to stanowisko */
+  'leje-szybciej': id => count(buildingType(id).fast ?? Number.NaN),
+  /** Ile jest w katalogu budynków z tej grupy */
+  budynkow: group => count([...BUILDINGS.values()].filter(b => b.group === group).length || Number.NaN),
+  /** Ile towaru trzeba mieć w składzie: {potrzeba:torii/bambus} */
+  potrzeba(of) {
+    const [id, goods] = of.split('/') as [string, Goods]
+    return count(buildingType(id).materials?.[goods] ?? Number.NaN)
+  },
+  /** Co usługa robi dla okolicy: jak mocno i na ile pól od ściany */
+  moc: id => percent(buildingType(id).effect?.power ?? Number.NaN),
+  siega: id => count(buildingType(id).effect?.reach ?? Number.NaN),
+  /** Tylu mieszkańców potrzebuje usługa, żeby mieć komplet klientów */
+  klientow: id => count(Math.round(customersOf(buildingType(id)))),
+  /** Od tylu mieszkańców jest kolejna ranga: 1 to wieś, 5 metropolia */
+  ranga: n => count(TOWN_RANKS[Number(n)]![0]),
+  laczenie: people => zl(mergeCost(Number(people))),
+  'nazwa-miasta': people => zl(nameCost({co: 'miasto', population: Number(people)})),
   dzialek: level => count(plotLimit(Number(level))),
   /** Poziom, na którym narzędzie najpóźniej wchodzi na pasek; cel potrafi je tam dać wcześniej */
   'na-pasku': tool => count(OD_KIEDY[tool]?.poziom ?? Number.NaN),
