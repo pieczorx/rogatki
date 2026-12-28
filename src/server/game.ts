@@ -188,6 +188,8 @@ export class Game {
   readonly statkiChanged = new Set<Statek>()
   readonly stationsChanged = new Set<Station>()
   readonly townsChanged = new Set<Town>()
+  /** Kto zmienił imię: burmistrza widać na mapie u wszystkich, także daleko od jego miejscowości */
+  readonly #renamed = new Set<number>()
   readonly clock: () => number
   readonly random: () => number
   time: number
@@ -886,6 +888,13 @@ export class Game {
     if (this.tick % 30 === 0) {
       for (const t of this.townsChanged) this.out.chunk(chunkAt(t.x, t.y), 'miasta', [this.townInfo(t)])
       this.townsChanged.clear()
+      const ruled = this.#renamed.size ? [...this.world.towns.values()].filter(t => t.owner !== null && this.#renamed.has(t.owner)) : []
+      if (ruled.length)
+        this.out.all(
+          'miasta',
+          ruled.map(t => this.townInfo(t))
+        )
+      this.#renamed.clear()
     }
     for (const [id, patch] of this.#me) this.out.player(id, 'ja', patch)
     this.#me.clear()
@@ -1219,7 +1228,9 @@ export class Game {
   }
 
   #dress(p: Player, {name, look, country}: Claims): void {
+    const before = p.name
     p.name = decentName(name, p.name)
+    if (p.name !== before) this.#renamed.add(p.id)
     const now = isHuman(p.look) ? p.look : DEFAULT_HUMAN
     const wanted = cleanHuman(look, now)
     // Kto już zarabia, ten za nowe ciało płaci w lustrze (do/cialo.ts), a nie wchodząc drugi raz do gry
