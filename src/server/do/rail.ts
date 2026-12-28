@@ -14,7 +14,7 @@ import {rename} from './nazwy.ts'
 import {cargoOf} from '../../shared/zapelnienie.ts'
 import {needLevel, needTool} from './wejscie.ts'
 import {type Game, refuse} from '../game.ts'
-import {keysUnder, placeAt, refit, relocate, specOf, tilesUnder, turnAround} from '../sim/trains.ts'
+import {keysUnder, placeAt, refit, relocate, specOf, stand, tilesUnder, turnAround} from '../sim/trains.ts'
 import {stationOf} from '../sim/passengers.ts'
 import {firstStop, reachOf, rehearse} from '../sim/zasieg.ts'
 import {releaseTrack} from '../sim/semafory.ts'
@@ -68,7 +68,7 @@ const inWorkshop = (g: Game, t: Train): Station => {
 
 const changed = (g: Game, t: Train): void => {
   refit(t)
-  g.track.stand(t, keysUnder(t))
+  stand(g, t)
   g.trainsChanged.add(t)
   g.world.touch('pociag', t)
 }
@@ -125,7 +125,7 @@ function deliver(g: Game, p: Player, v: Vehicle, s: Station, motion: Motion): Tr
     earned: 0
   }
   g.world.addTrain(t)
-  g.track.stand(t, keysUnder(t))
+  stand(g, t)
   announce(g, t)
   return t
 }

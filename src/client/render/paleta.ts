@@ -1,3 +1,4 @@
+import {Color} from 'three'
 import {BIOME, BIOME_IDS, type BiomeId} from '../../shared/biomy.ts'
 import {chunkAt, tileIndex} from '../../shared/geo.ts'
 import {Terrain} from '../../shared/worldgen.ts'
@@ -314,6 +315,27 @@ export function blendAt(x: number, y: number): Blend {
 export const mingled = (x: number, y: number, roll: number): number => {
   const {a, b, t} = blendAt(x, y)
   return roll < t ? b : a
+}
+
+/** Czy śnieg leży tu cały rok, więc drzewo liściaste wyglądałoby na pomyłkę */
+export const zimno = (x: number, y: number): boolean => ['chlod', 'mroz'].includes(BIOME[BIOME_IDS[blendAt(x, y).a]!].climate)
+
+const probe = new Color()
+const murawy = new Map<string, string>()
+/** Zieleń posadzona przez ludzi, podana jak dla łąki: w innej krainie zmienia się tak samo jak ziemia obok */
+export function murawa(color: string, x: number, y: number): string {
+  const m = blendAt(x, y)
+  const t = Math.round(m.t * 12) / 12
+  if (!m.a && !t) return color
+  const key = `${color} ${m.a} ${m.b} ${t}`
+  let out = murawy.get(key)
+  if (!out) {
+    const [own, tu, laka] = [rgb(color), blended({...m, t}, p => p.land[Terrain.GRASS][0]), PAINTS[0]!.land[Terrain.GRASS][0]]
+    const part = (i: 0 | 1 | 2): number => Math.min(1, (own[i] * tu[i]) / laka[i])
+    out = `#${probe.setRGB(part(0), part(1), part(2)).getHexString()}`
+    murawy.set(key, out)
+  }
+  return out
 }
 
 /** Barwa pomieszana z dwóch krain */

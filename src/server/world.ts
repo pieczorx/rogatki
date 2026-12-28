@@ -1,5 +1,5 @@
 import {PLOT, STATION_TOWN_REACH} from '../shared/balance.ts'
-import type {BiomeId} from '../shared/biomy.ts'
+import {BIOME_IDS, type BiomeId} from '../shared/biomy.ts'
 import {BUILDINGS, type BuildingType, buildingType} from '../shared/catalog/buildings.ts'
 import {type BridgeType, bridgeType} from '../shared/catalog/mosty.ts'
 import {wardrobeWith} from '../shared/catalog/rzeczy.ts'
@@ -14,6 +14,7 @@ import {
   DX,
   DY,
   opposite,
+  inWorld,
   type Point,
   SIDES,
   tileIndex,
@@ -23,6 +24,7 @@ import {
 } from '../shared/geo.ts'
 import {APPEAL_REACH, type Around} from '../shared/czynsz.ts'
 import {MinHeap} from '../shared/heap.ts'
+import {headTile} from '../shared/motion.ts'
 import {cellsOf} from '../shared/obrys.ts'
 import {TRADERS} from '../shared/handel.ts'
 import {MapaPasow, type PasyView, type Plyta, type Przeciecie} from '../shared/pasy.ts'
@@ -52,6 +54,7 @@ import {
   type Train
 } from './types.ts'
 import type {Zakup} from './zakupy.ts'
+import {MOST, PRZEJAZD, semaforNa, Znaki} from './znaki.ts'
 
 type LayerName = 'rail' | 'tram' | 'road' | 'wire' | 'surface'
 const LAYERS: readonly LayerName[] = ['rail', 'tram', 'road', 'wire', 'surface']
@@ -117,6 +120,10 @@ class Grid {
 }
 
 const NONE: Building[] = []
+/** Po tylu turach zapisu w bazie jest każde położenie, czyli najdalej po kilkunastu sekundach */
+const TURNS = 5
+/** Tyle zapis może zająć w jednym takcie */
+const SLICE_MS = 4
 
 const addTo = (map: Map<number, Set<number>>, key: number, id: number): void => {
   const set = map.get(key)
@@ -197,19 +204,25 @@ export class World implements TileView, LandView, PasyView {
   readonly statekGrid = new Grid()
   readonly ozdobaGrid = new Grid()
   readonly townGrid = new Grid()
+  /** Pociągi według pola, na którym jest czoło */
+  readonly trainGrid = new Grid()
+  readonly bridgeGrid = new Grid()
   readonly townBuildings = new Map<number, Set<number>>()
   readonly plots = new Map<number, number>()
   /** Pole zajęte przez budynek albo dworzec -> id; stacje mają numery ujemne */
   readonly occupied = new Map<number, number>()
   /** Pole pod budynkiem, którym da się przejechać (łuk wieży, brama) -> id budynku */
   readonly roofed = new Map<number, number>()
+  /** Przejazdy, mosty, semafory i pociągi na polach, dla tych, którzy pytają o nie co takt */
+  readonly znaki = new Znaki()
   /** Pole wody -> most nad nim */
   readonly bridgeAt = new Map<number, number>()
   /** Działka -> budynki, które choć jednym polem na niej stoją */
   readonly plotBuildings = new Map<number, Set<number>>()
-  /** Gracz -> jego budynki i jego działki */
+  /** Gracz -> jego budynki, działki i przystanki */
   readonly estates = new Map<number, Set<number>>()
   readonly land = new Map<number, Set<number>>()
+  readonly stops = new Map<number, Set<number>>()
   /** Gracz -> jego drobiazgi */
   readonly trinkets = new Map<number, Set<number>>()
   /** Akty własności według terminu. Wpisy przedłużonych działek zostają i odpadają dopiero, gdy przyjdzie ich pora. */
@@ -242,10 +255,18 @@ export class World implements TileView, LandView, PasyView {
   now: number | undefined
 
   readonly #chunks = new Map<number, Chunk>()
+  /** Numer krainy powiększony o jeden; zero znaczy, że nikt jeszcze nie pytał */
+  readonly #biomes = new Map<number, Uint8Array>()
   readonly #sites = new Set<number>()
+  /** Kawałek -> ronda i węzły, które na niego zachodzą */
+  readonly #wezly = new Map<number, Set<number>>()
+  readonly #heads = new Map<number, Point>()
   readonly #dirtyChunks = new Set<Chunk>()
   readonly #dirty = new Map<Kind, Map<number, object>>()
   readonly #removed = new Map<Kind, Set<number>>()
+  /** Co się tylko przesunęło: idzie do bazy po trochu, najdawniejsze najpierw */
+  readonly #moved = new Map<Kind, Map<number, {id: number}>>()
+  #writing: Generator<void> | null = null
   #meta: Record<string, string> = {}
   #nextId: number
   #last: Chunk | null = null
@@ -283,7 +304,7 @@ export class World implements TileView, LandView, PasyView {
     for (const c of store.all<Crossing>('przejazd')) this.#indexCrossing(c)
     for (const p of store.all<Parcel>('dzialka')) this.#indexParcel(p)
     for (const b of store.all<Bridge>('most')) this.#indexBridge(b)
-    for (const w of store.all<Wezel>('wezel')) this.spis.add(w)
+    for (const w of store.all<Wezel>('wezel')) this.#indexWezel(w)
     for (const s of store.all<Signal>('semafor')) this.#indexSignal(s)
     for (const a of store.all<Auto>('auto')) {
       a.driver = null
@@ -303,6 +324,7 @@ export class World implements TileView, LandView, PasyView {
     for (const t of store.all<Train>('pociag')) {
       if (t.driver?.kind === 'gracz') t.driver = null
       this.trains.set(t.id, t)
+      this.placeTrain(t)
     }
     aimAtStops(this)
     this.#addShops()
@@ -335,6 +357,17 @@ export class World implements TileView, LandView, PasyView {
     this.#touch(kind, thing.id, thing)
   }
 
+  /**
+   * Zmieniło się tylko położenie. Tłum i pociągi w drodze robią to bez przerwy, a po awarii nikomu nie zaszkodzi
+   * parę sekund spaceru od nowa, więc baza dowiaduje się o tym rzadziej niż o pieniądzach.
+   */
+  moved(kind: Kind, thing: {id: number}): void {
+    if (this.#dirty.get(kind)?.has(thing.id) || (kind === 'gracz' && this.players.get(thing.id) !== thing)) return
+    const map = this.#moved.get(kind)
+    if (map) map.set(thing.id, thing)
+    else this.#moved.set(kind, new Map([[thing.id, thing]]))
+  }
+
   /** Wykreśla z bazy rzecz, której nie ma w żadnym indeksie świata */
   forget(kind: Kind, id: number): void {
     this.#forget(kind, id)
@@ -345,6 +378,7 @@ export class World implements TileView, LandView, PasyView {
     if (kind === 'gracz' && this.players.get(id) !== thing) return
     // Przebudowany budynek zachowuje numer: skasowany przed chwilą wraca, więc zapis nie może go usunąć
     this.#removed.get(kind)?.delete(id)
+    this.#moved.get(kind)?.delete(id)
     const map = this.#dirty.get(kind)
     if (map) map.set(id, thing)
     else this.#dirty.set(kind, new Map([[id, thing]]))
@@ -352,6 +386,7 @@ export class World implements TileView, LandView, PasyView {
 
   #forget(kind: Kind, id: number): void {
     this.#dirty.get(kind)?.delete(id)
+    this.#moved.get(kind)?.delete(id)
     const set = this.#removed.get(kind)
     if (set) set.add(id)
     else this.#removed.set(kind, new Set([id]))
@@ -359,25 +394,82 @@ export class World implements TileView, LandView, PasyView {
 
   get unsaved(): number {
     let n = this.#dirtyChunks.size + Object.keys(this.#meta).length
-    for (const m of this.#dirty.values()) n += m.size
+    for (const m of [...this.#dirty.values(), ...this.#moved.values()]) n += m.size
     for (const s of this.#removed.values()) n += s.size
     return n
   }
 
+  /** Zapisuje wszystko od razu */
   save(): void {
+    while (this.#writing) this.saveSome(Infinity)
+    for (const [kind, things] of this.#moved) for (const [id, thing] of things) this.#touch(kind, id, thing)
     if (!this.unsaved) return
+    for (const job = this.#write(false); !job.next().done;);
+  }
+
+  /** Zapis po odrobinie, najwyżej `ms` naraz, żeby gra nie stanęła. Zwraca true, gdy wszystko z tej tury jest już w bazie. */
+  saveSome(ms = SLICE_MS): boolean {
+    if (!this.#writing && !this.unsaved) return true
+    this.#writing ??= this.#write(true)
+    const until = performance.now() + ms
+    try {
+      do {
+        if (!this.#writing.next().done) continue
+        this.#writing = null
+        return true
+      } while (performance.now() < until)
+      return false
+    } catch (error) {
+      this.#writing = null
+      throw error
+    }
+  }
+
+  /** Część tego, co się przesunęło: tyle, żeby każde położenie trafiło do bazy najdalej po `TURNS` turach */
+  *#oldest(taken: [Kind, {id: number}][]): Generator<readonly [Kind, number, object]> {
+    for (const [kind, things] of this.#moved) {
+      let left = Math.ceil(things.size / TURNS)
+      for (const [id, thing] of things) {
+        if (left-- <= 0) break
+        things.delete(id)
+        taken.push([kind, thing])
+        yield [kind, id, thing]
+      }
+    }
+  }
+
+  *#write(movement: boolean): Generator<void> {
+    const chunks = [...this.#dirtyChunks]
     const changes: Changes = {
       meta: this.#meta,
-      chunks: new Map([...this.#dirtyChunks].map(c => [c.key, packChunk(c)])),
-      put: this.#dirty,
-      remove: this.#removed
+      chunks: new Map(chunks.map(c => [c.key, packChunk(c)])),
+      put: new Map(this.#dirty),
+      remove: new Map(this.#removed)
     }
-    this.store.save(changes)
-    // Dopiero po udanym zapisie, żeby błąd dysku nie zgubił zmian
     this.#meta = {}
     this.#dirtyChunks.clear()
     this.#dirty.clear()
     this.#removed.clear()
+    const taken: [Kind, {id: number}][] = []
+    let done = false
+    try {
+      if (movement) yield* this.store.write(changes, this.#oldest(taken))
+      else this.store.save(changes)
+      done = true
+    } finally {
+      if (!done) {
+        this.#takeBack(changes, chunks)
+        for (const [kind, thing] of taken) if (!this.#removed.get(kind)?.has(thing.id)) this.moved(kind, thing)
+      }
+    }
+  }
+
+  /** Zapis się nie udał: jego zmiany czekają na następny razem z tymi, które przyszły później */
+  #takeBack({meta, put, remove}: Changes, chunks: readonly Chunk[]): void {
+    this.#meta = {...meta, ...this.#meta}
+    for (const c of chunks) this.#dirtyChunks.add(c)
+    for (const [kind, things] of put) for (const [id, thing] of things) if (!this.#removed.get(kind)?.has(id)) this.#touch(kind, id, thing)
+    for (const [kind, ids] of remove) for (const id of ids) if (!this.#dirty.get(kind)?.has(id)) this.#forget(kind, id)
   }
 
   // --- Kawałki ---
@@ -455,8 +547,18 @@ export class World implements TileView, LandView, PasyView {
     return this.#tile(x, y).kind[tileIndex(x, y)] as Terrain
   }
 
+  /** Kraina się nie zmienia, a liczy się długo i pyta o nią każdy krok gracza */
   biome(x: number, y: number): BiomeId {
-    return this.gen.biome(x, y)
+    if (!inWorld(x, y)) return this.gen.biome(x, y)
+    const key = chunkAt(x, y)
+    let cell = this.#biomes.get(key)
+    if (!cell) this.#biomes.set(key, (cell = new Uint8Array(CHUNK_TILES)))
+    const i = tileIndex(x, y)
+    const known = cell[i]!
+    if (known) return BIOME_IDS[known - 1]!
+    const id = this.gen.biome(x, y)
+    cell[i] = BIOME_IDS.indexOf(id) + 1
+    return id
   }
 
   rail(x: number, y: number): number {
@@ -805,6 +907,7 @@ export class World implements TileView, LandView, PasyView {
   #indexStation(s: Station): void {
     this.stations.set(s.id, s)
     this.stationGrid.add(s.x, s.y, s.id)
+    addTo(this.stops, s.owner, s.id)
     this.stationAt.set(tileKey(s.x, s.y), s.id)
     if (!s.waski) this.occupied.set(tileKey(s.x + DX[s.side], s.y + DY[s.side]), -s.id)
   }
@@ -819,6 +922,7 @@ export class World implements TileView, LandView, PasyView {
     this.stations.delete(s.id)
     this.stir(s.x, s.y)
     this.stationGrid.remove(s.x, s.y, s.id)
+    this.stops.get(s.owner)?.delete(s.id)
     this.stationAt.delete(tileKey(s.x, s.y))
     if (!s.waski) this.occupied.delete(tileKey(s.x + DX[s.side], s.y + DY[s.side]))
     this.#forget('stacja', s.id)
@@ -830,6 +934,7 @@ export class World implements TileView, LandView, PasyView {
     const key = tileKey(c.x, c.y)
     this.crossings.set(key, c)
     this.crossingGrid.add(c.x, c.y, key)
+    this.znaki.put(c.x, c.y, PRZEJAZD, true)
   }
 
   addCrossing(c: Crossing): void {
@@ -844,6 +949,7 @@ export class World implements TileView, LandView, PasyView {
   removeCrossing(c: Crossing): void {
     const key = tileKey(c.x, c.y)
     this.crossings.delete(key)
+    this.znaki.put(c.x, c.y, PRZEJAZD, false)
     this.crossingGrid.remove(c.x, c.y, key)
     this.#forget('przejazd', key)
   }
@@ -876,7 +982,11 @@ export class World implements TileView, LandView, PasyView {
 
   #indexBridge(b: Bridge): void {
     this.bridges.set(b.id, b)
-    for (const p of bridgeTiles(b)) this.bridgeAt.set(tileKey(p.x, p.y), b.id)
+    for (const p of bridgeTiles(b)) {
+      this.bridgeAt.set(tileKey(p.x, p.y), b.id)
+      this.bridgeGrid.add(p.x, p.y, b.id)
+      this.znaki.put(p.x, p.y, MOST, true)
+    }
   }
 
   addBridge(b: Bridge): void {
@@ -886,7 +996,11 @@ export class World implements TileView, LandView, PasyView {
 
   removeBridge(b: Bridge): void {
     this.bridges.delete(b.id)
-    for (const p of bridgeTiles(b)) this.bridgeAt.delete(tileKey(p.x, p.y))
+    for (const p of bridgeTiles(b)) {
+      this.bridgeAt.delete(tileKey(p.x, p.y))
+      this.bridgeGrid.remove(p.x, p.y, b.id)
+      this.znaki.put(p.x, p.y, MOST, false)
+    }
     this.#forget('most', b.id)
   }
 
@@ -901,20 +1015,26 @@ export class World implements TileView, LandView, PasyView {
   }
 
   addWezel(w: Wezel): void {
-    this.spis.add(w)
+    this.#indexWezel(w)
     this.mapa.zapomnij()
     this.touch('wezel', w)
   }
 
   removeWezel(w: Wezel): void {
     this.spis.remove(w.id)
+    for (const q of zasieg(w)) this.#wezly.get(chunkAt(q.x, q.y))?.delete(w.id)
     this.mapa.zapomnij()
     this.#forget('wezel', w.id)
   }
 
   /** Węzły, które choć jednym polem leżą w kawałku */
   wezlyIn(key: number): Wezel[] {
-    return [...this.spis.all.values()].filter(w => zasieg(w).some(q => chunkAt(q.x, q.y) === key))
+    return [...(this.#wezly.get(key) ?? [])].map(id => this.spis.all.get(id)!)
+  }
+
+  #indexWezel(w: Wezel): void {
+    this.spis.add(w)
+    for (const q of zasieg(w)) addTo(this.#wezly, chunkAt(q.x, q.y), w.id)
   }
 
   // --- Semafory ---
@@ -922,6 +1042,7 @@ export class World implements TileView, LandView, PasyView {
   #indexSignal(s: Signal): void {
     this.signals.set(s.id, s)
     this.signalGrid.add(s.x, s.y, s.id)
+    this.znaki.put(s.x, s.y, semaforNa(s.dir), true)
   }
 
   addSignal(s: Signal): void {
@@ -931,6 +1052,7 @@ export class World implements TileView, LandView, PasyView {
 
   removeSignal(s: Signal): void {
     this.signals.delete(s.id)
+    this.znaki.put(s.x, s.y, semaforNa(s.dir), false)
     this.signalGrid.remove(s.x, s.y, s.id)
     this.#forget('semafor', s.id)
   }
@@ -958,7 +1080,7 @@ export class World implements TileView, LandView, PasyView {
     else delete a.z
     a.x = x
     a.y = y
-    if (a.owner) this.touch('auto', a)
+    if (a.owner) this.moved('auto', a)
   }
 
   removeAuto(a: Auto): void {
@@ -986,7 +1108,7 @@ export class World implements TileView, LandView, PasyView {
     }
     s.x = x
     s.y = y
-    this.touch('statek', s)
+    this.moved('statek', s)
   }
 
   removeStatek(s: Statek): void {
@@ -1038,11 +1160,27 @@ export class World implements TileView, LandView, PasyView {
 
   addTrain(t: Train): void {
     this.trains.set(t.id, t)
+    this.placeTrain(t)
     this.touch('pociag', t)
+  }
+
+  /** Pociąg przejechał na inne pole albo ktoś go przestawił */
+  placeTrain(t: Train): void {
+    const head = headTile(t.motion)
+    const was = this.#heads.get(t.id)
+    if (was) {
+      if (chunkAt(was.x, was.y) === chunkAt(head.x, head.y)) return
+      this.trainGrid.remove(was.x, was.y, t.id)
+    }
+    this.#heads.set(t.id, head)
+    this.trainGrid.add(head.x, head.y, t.id)
   }
 
   removeTrain(t: Train): void {
     this.trains.delete(t.id)
+    const was = this.#heads.get(t.id)
+    if (was) this.trainGrid.remove(was.x, was.y, t.id)
+    this.#heads.delete(t.id)
     this.#forget('pociag', t.id)
   }
 
@@ -1077,8 +1215,7 @@ export class World implements TileView, LandView, PasyView {
 
   /** Mosty, które choć jednym polem leżą w kawałku */
   bridgesIn(key: number): Bridge[] {
-    if (!this.bridges.size) return []
-    return [...this.bridges.values()].filter(b => bridgeTiles(b).some(q => chunkAt(q.x, q.y) === key))
+    return [...this.bridgeGrid.in(key)].map(id => this.bridges.get(id)!)
   }
 
   /** Działki w kawałku razem z ich miastami */

@@ -11,6 +11,7 @@ import Interfejs from './ui/Interfejs.vue'
 import PasekReklam from './ui/PasekReklam.vue'
 import Start from './ui/Start.vue'
 import {uslugi} from './uslugi.ts'
+import {wracaPoNowej} from './wersja.ts'
 
 const canvas = useTemplateRef('canvas')
 const problem = shallowRef('')
@@ -27,7 +28,7 @@ onMounted(() => {
   wracaZLogowania()
   // Skrót dla testów i zdjęć: ?graj wchodzi od razu, bez ekranu startowego
   // Powrót z kasy też, bo przed zapłatą i tak się już grało.
-  if (new URLSearchParams(location.search).has('graj') || wracaZKasy()) connect()
+  if (new URLSearchParams(location.search).has('graj') || wracaZKasy() || wracaPoNowej()) connect()
 })
 </script>
 

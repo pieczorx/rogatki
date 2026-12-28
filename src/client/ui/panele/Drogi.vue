@@ -121,6 +121,19 @@ const ESTAKADOWE = [ZWYKLA, ...zPrzekrojow(p => p.srodek !== 'torowisko' && p.ro
 const pasyWezla = (w: TypWezla): number => (w.grupa === 'estakada' ? naEstakade.value.id : 0)
 const cena = (w: TypWezla): number => cenaWezla({type: w.id, turn: 0, n: 13, przekroj: pasyWezla(w), kind: nawierzchnia(w).id})
 const zaPoziom = (w: TypWezla): number => Math.max(w.level, w.grupa === 'estakada' && naEstakade.value.id ? naEstakade.value.level : 1)
+/** Rzeczy dochodzą po kolei: widać to, co już wolno, i najwyżej to, co przyjdzie z następnym poziomem */
+const kafle = computed(() => KAFLE.filter(k => k.level <= poziom.value + 1))
+/** Najniższa cena pod kaflem: nowa osoba wybiera kieszenią, a nie obrazkiem */
+function najtaniej(id: Rodzaj): number {
+  const wolno = <T>(list: readonly T[], level: (one: T) => number): T[] => list.filter(one => level(one) <= poziom.value)
+  if (id === 'ulica') return Math.min(...wolno(NAWIERZCHNIE, r => r.level).map(r => zaPole(r, ZWYKLA)))
+  if (id === 'chodnik') return Math.min(...wolno(CHODNIKI, r => r.level).map(r => zaPole(r, ZWYKLA)))
+  if (id === 'rondo' || id === 'wezel') return Math.min(...wolno(id === 'rondo' ? RONDA : WEZLOWE, w => w.level).map(cena))
+  const {droga: r, profile} = SZEROKIE[id]
+  return Math.min(...wolno(profile, p => odPoziomu(r, p)).map(p => zaPole(r, p)))
+}
+const cenaKafla = (id: Rodzaj): string =>
+  [tr('od {cena}', {cena: kwota(najtaniej(id))}), ...(id === 'rondo' || id === 'wezel' ? [] : [tr('za pole')])].join(' ')
 const wez = (w: TypWezla): void => useTool({kind: 'wezel', type: w.id, road: nawierzchnia(w).id, przekroj: pasyWezla(w)})
 </script>
 
@@ -150,7 +163,7 @@ const wez = (w: TypWezla): void => useTool({kind: 'wezel', type: w.id, road: naw
     <section ref="tresc" class="sekcja">
       <div v-if="!wybrany" class="kafle">
         <button
-          v-for="k in KAFLE"
+          v-for="k in kafle"
           :key="k.id"
           type="button"
           class="kafel"
@@ -162,6 +175,7 @@ const wez = (w: TypWezla): void => useTool({kind: 'wezel', type: w.id, road: naw
           <Obraz :klucz="k.klucz" :ksztalt="k.obraz" :szer="196" :wys="132" />
           <strong>{{ k.nazwa }}</strong>
           <span v-if="k.level > poziom" class="poziom"><Ikona znak="klodka" /> {{ tr('poz. {n}', {n: k.level}) }}</span>
+          <span v-else class="od">{{ cenaKafla(k.id) }}</span>
         </button>
       </div>
 
@@ -295,6 +309,11 @@ const wez = (w: TypWezla): void => useTool({kind: 'wezel', type: w.id, road: naw
 .kafel:focus-visible {
   outline: 3px solid var(--granat);
   outline-offset: 2px;
+}
+
+.od {
+  font: 600 18px/1.2 var(--napis);
+  opacity: 0.85;
 }
 
 .kafel .obraz {

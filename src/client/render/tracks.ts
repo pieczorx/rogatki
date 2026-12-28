@@ -21,6 +21,7 @@ import {
   GRAVELS,
   joint,
   mast,
+  MAST_SIDE,
   milestone,
   pointLever,
   POLE_SIDE,
@@ -38,6 +39,7 @@ import {
 } from './models/rails.ts'
 import {stick} from './models/tools.ts'
 import {pasyPrzezTory, PRZERWA} from './jezdnie.ts'
+import {murawa} from './paleta.ts'
 import {obnizona, szynyWJezdni, ulica, wisiNadUlica, zawies, zwrotnicaWBruku} from './torowisko.ts'
 import {portalsAt, tunnelsOf} from './tunnel.ts'
 import {brukRonda} from './wezly.ts'
@@ -53,11 +55,25 @@ type Way = readonly [Dir | null, Dir]
 export interface Pen {
   s: Shape
   put(shape: Shape, x: number, y: number, z: number, turn?: number, scale?: number): void
+  /** Słup albo znak o promieniu `r` stanął w tym miejscu */
+  post?(x: number, z: number, r: number): void
 }
+
+/**
+ * Co stoi przy torach i nie ustąpi: słupy, znaki, budki. Kto coś takiego stawia, ten wpisuje pod swoim kluczem po trzy
+ * liczby: x, z i promień. Czyta to drezyna, którą zdejmuje się z szyn.
+ */
+export const stoi = new Map<string, readonly number[]>()
+export const tracksKey = (chunk: number): string => `tory${chunk}`
+export const streetsKey = (chunk: number): string => `ulice${chunk}`
 
 const on = (pen: Pen, shape: Shape, k: Knot, side = 0, up = 0, turn = 0): void => {
   const [x, y, z] = beside(k, side, up)
   pen.put(shape, x, y, z, turnOf(k) + turn)
+}
+const stake = (pen: Pen, k: Knot, side: number, r: number): void => {
+  const [x, , z] = beside(k, side, 0)
+  pen.post?.(x, z, r)
 }
 
 // --- Nawierzchnia ---
@@ -278,7 +294,10 @@ function drawLawn(pen: Pen, line: readonly Knot[], depth: number, lift: number, 
   const knots = cut(line, line.length > 4 ? 6 : 4)
   const green = ['#7fae48', '#89b64f', '#76a543', '#83b04b']
   const wezej = aleja ? 0.1 : 0
-  const pick = (i: number, f: number): string => green[hash(near(knots[i]!.x + f), near(knots[i]!.z), 2) & 3]!
+  const pick = (i: number, f: number): string => {
+    const {x, z} = knots[i]!
+    return murawa(green[hash(near(x + f), near(z), 2) & 3]!, Math.floor(x), Math.floor(z))
+  }
   s.look({season: 'trawa'})
   sweep(
     s,
@@ -529,6 +548,7 @@ function drawWire(pen: Pen, p: Post, deck: Deck | null, platform: readonly Platf
     while (n < 5 && twin(-n)) n++
     if (n > 1) {
       on(pen, gantry(n, 1), k)
+      for (const at of [MAST_SIDE, 1 - n - MAST_SIDE]) stake(pen, k, at, 0.07)
       return
     }
   }
@@ -541,6 +561,7 @@ function drawWire(pen: Pen, p: Post, deck: Deck | null, platform: readonly Platf
   const h = hash(p.x >> 4, p.y >> 4, 23)
   const kind = tram ? 3 : deck ? 2 : h % 3
   on(pen, mast(kind, !tram && hash(p.x, p.y, 51) % 7 === 0, true), k, 0, 0, side > 0 ? 0 : Math.PI)
+  stake(pen, k, side * MAST_SIDE, 0.07)
 }
 
 /** Linia telegraficzna wzdłuż torów bez trakcji */
@@ -571,6 +592,7 @@ function drawTelegraph(pen: Pen, p: Post, platform: readonly Platform[]): void {
   if (!here || from !== to || a === null) return
   const k = knotAt(p.line, lengthOf(p.line) / 2)
   if (isWater(world.kind(p.x, p.y))) {
+    stake(pen, k, from * POLE_SIDE, 0.03)
     // Na moście druty wiszą na stalowym wsporniku przykręconym do pomostu
     const side = from * POLE_SIDE
     const tops = POLE_WIRES.map(([, up]) => up)
@@ -590,6 +612,7 @@ function drawTelegraph(pen: Pen, p: Post, platform: readonly Platform[]): void {
   const h = hash(p.x, p.y, 61)
   const variant = h % 5 === 0 ? 4 + ((h >>> 4) & 1) : h % 4
   on(pen, telegraphPole(variant % POLES), k, from * POLE_SIDE, 0, from > 0 ? 0 : Math.PI)
+  stake(pen, k, from * POLE_SIDE, 0.04)
 }
 
 // --- Znaki przy torze ---
@@ -604,8 +627,12 @@ function drawSigns(pen: Pen, x: number, y: number, mask: number, line: readonly 
   const side = -sideFor(DX[b], DY[b]) * 0.47
   const h = hash(x, y, 91)
   const way = a === 0 ? y : x
+  const put = (sign: Shape, turn = 0): void => {
+    on(pen, sign, k, side, 0, turn)
+    stake(pen, k, side, 0.06)
+  }
   if (way % 10 === 0) {
-    on(pen, milestone(Math.abs(Math.round(way / 10)) % 100), k, side)
+    put(milestone(Math.abs(Math.round(way / 10)) % 100))
     return
   }
   for (const d of [a, b]) {
@@ -614,16 +641,16 @@ function drawSigns(pen: Pen, x: number, y: number, mask: number, line: readonly 
       const [nx, ny] = [x + DX[d] * i, y + DY[d] * i]
       const crossing = world.road(nx, ny) !== 0 && world.rail(nx, ny) !== 0
       if (crossing) {
-        if (i === 3) on(pen, trackSign('gwizdz'), k, side, 0, face)
+        if (i === 3) put(trackSign('gwizdz'), face)
         return
       }
       if (i === 2 && platform.some(o => o.x === nx && o.y === ny) && !platform.some(o => o.x === x + DX[d] && o.y === y + DY[d])) {
-        on(pen, trackSign('stoj'), k, side, 0, face)
+        put(trackSign('stoj'), face)
         return
       }
     }
   }
-  if (h % 41 === 0) on(pen, trackSign(h & 64 ? 'zwolnij' : 'teren'), k, side, 0, h & 128 ? Math.PI : 0)
+  if (h % 41 === 0) put(trackSign(h & 64 ? 'zwolnij' : 'teren'), h & 128 ? Math.PI : 0)
 }
 
 // --- Pole ---
@@ -743,7 +770,13 @@ export function tracksLayer(c: ClientChunk): Built {
   const batch = new Batch()
   const flat = new Shape()
   const lamps: Lamp[] = []
-  const pen: Pen = {s: flat, put: (shape, x, y, z, turn, scale) => batch.add(shape, x, y, z, turn, scale)}
+  const posts: number[] = []
+  stoi.set(tracksKey(c.key), posts)
+  const pen: Pen = {
+    s: flat,
+    put: (shape, x, y, z, turn, scale) => batch.add(shape, x, y, z, turn, scale),
+    post: (x, z, r) => posts.push(x, z, r)
+  }
   const x0 = c.cx * CHUNK
   const y0 = c.cy * CHUNK
   const platform = platforms(c)

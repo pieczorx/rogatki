@@ -26,6 +26,7 @@ W konsoli pojawi się adres, zwykle http://localhost:4700. Druga osoba to drugie
 | `npm run dev -- --lan` | gra także dla telefonu w tej samej sieci |
 | `npm test` | testy |
 | `npm run obciazenie -- 1000 1000 20` | 1000 graczy i 1000 pociągów przez 20 sekund, prawdziwe połączenia |
+| `npm run takt` | ile trwa takt przy tysiącu graczy i co w nim siedzi, bez sieci, w minutę ([docs/WYDAJNOSC.md](docs/WYDAJNOSC.md)) |
 | `npm run build`, potem `npm start` | wersja produkcyjna w `dist/`, bez `node_modules`, port 4701 |
 
 Świat zapisuje się w `dane/swiat.db`. Usunięcie tego pliku zaczyna świat od nowa. Zmienne: `DANE` (inny plik), `SERVER_PORT`, `HOST`, `ZIARNO` (tylko dla nowego świata).
@@ -88,10 +89,10 @@ Serwer i sztuczni gracze na jednym komputerze (Core Ultra 7 265K), prawdziwe po�
 
 | Graczy | Pociągów | Takt średnio | 99% taktów | Odpowiedź, mediana | Odpowiedź, 99% | Dane na gracza |
 |---|---|---|---|---|---|---|
-| 300 | 1000 | 16 ms | 30 ms | 1 ms | 30 ms | 103 KB/s |
-| 1000 | 1000 | 56 ms | 154 ms | 49 ms | 209 ms | 128 KB/s |
+| 300 | 1000 | 15 ms | 39 ms | 1 ms | 31 ms | 111 KB/s |
+| 1000 | 1000 | 32 ms | 70 ms | 24 ms | 76 ms | 134 KB/s |
 
-Limit taktu to 100 ms. Przy tysiącu osób w jednym miejscu serwer dochodzi do granicy, a pojedyncze takty ją przekraczają. Na wolniejszym procesorze będzie to widać wcześniej. Przez internet tego nie mierzono.
+Limit taktu to 100 ms, a najgorszy przy tysiącu osób w jednym miejscu trwał 90 ms. Na wolniejszym procesorze zapas będzie mniejszy. Podział na kroki i porównanie ze starszą wersją: [docs/WYDAJNOSC.md](docs/WYDAJNOSC.md). Przez internet tego nie mierzono.
 
 ## Czego nie ma
 

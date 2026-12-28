@@ -5,12 +5,13 @@ import {msg} from '../shared/i18n/tlumacz.ts'
 import {bodyPrice} from '../shared/ludzie.ts'
 import {distanceToTile, type Motion, poseAt, roomAhead} from '../shared/motion.ts'
 import type {ClientEvents, Drive, Profile, ServerEvents, SocketEvents} from '../shared/protocol.ts'
-import {bytes, readWire} from '../shared/wire.ts'
+import {bytes, openChunk, readWire} from '../shared/wire.ts'
 import {koniecMisji} from './misje.ts'
 import {announce, bite, endRace, lostRod, party, setRace} from './party.ts'
 import {actions, addChat, phone, toast, ui} from './state.ts'
 import {trop} from './trop.ts'
 import {profile, secretKey} from './profile.ts'
+import {WERSJA, wezNowa} from './wersja.ts'
 import {type RailTrain, world} from './world.ts'
 
 let socket: Socket<SocketEvents, ClientEvents> | null = null
@@ -153,7 +154,13 @@ const said = (): Profile => ({name: profile.name, look: {...profile.look}, count
 export function connect(): void {
   if (socket) return
   ui.phase = 'laczenie'
-  const s: Socket<SocketEvents, ClientEvents> = io({transports: ['websocket'], parser, reconnectionDelay: 400, reconnectionDelayMax: 4000})
+  const s: Socket<SocketEvents, ClientEvents> = io({
+    transports: ['websocket'],
+    parser,
+    auth: {wersja: WERSJA},
+    reconnectionDelay: 400,
+    reconnectionDelayMax: 4000
+  })
   socket = s
 
   s.on('connect', () => s.emit('wejdz', secretKey(), {...said(), edited: profile.edited}))
@@ -164,6 +171,7 @@ export function connect(): void {
     if (reason === 'io server disconnect') toast(msg('Gra działa w innym oknie. Odśwież, żeby wrócić tutaj.'), 'zle')
   })
 
+  s.on('nowa-wersja', wezNowa)
   s.on('witaj', welcome => {
     world.reset(welcome.seed)
     for (const key of welcome.explored) world.explored.add(key)
@@ -180,7 +188,7 @@ export function connect(): void {
   })
   s.on('kawalki', (chunks, center) => {
     world.center = center
-    for (const chunk of chunks) world.addChunk(chunk)
+    for (const chunk of chunks) world.addChunk(openChunk(chunk))
   })
   s.on('takt', (motion, packs) => {
     for (const pack of packs) {

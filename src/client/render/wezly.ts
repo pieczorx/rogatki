@@ -40,6 +40,7 @@ import type {Lamp} from './lamps.ts'
 import {cut, type Knot, lengthOf} from './line.ts'
 import * as U from './models/miasto/ulica.ts'
 import {ASPHALT} from './models/nawierzchnie.ts'
+import {murawa} from './paleta.ts'
 
 // Rysunek rond, estakad i węzłów. Każdy pas to wstęga o znanej szerokości, a brzeg rysuje się tylko tam, gdzie nie leży
 // na innej wstędze na tej samej wysokości. Dzięki temu barierki, linie i krawężniki same schodzą się w ostry nos.
@@ -853,7 +854,7 @@ class Malarz {
     ring(r, r - CURB, top, top, STONE)
     if (mini) {
       ring(r - CURB, r * 0.45, top, top + 0.03, KOSTKA)
-      ring(r * 0.45, 0.001, top + 0.03, top + 0.036, '#86b84a')
+      ring(r * 0.45, 0.001, top + 0.03, top + 0.036, murawa('#86b84a', Math.floor(k.x), Math.floor(k.y)))
       this.#model(U.planter(hash(Math.round(k.x * 8), Math.round(k.y * 8))), k.x, top + 0.02, k.y, 0, 0.8)
       return
     }
@@ -883,7 +884,7 @@ class Malarz {
       const {s} = this.czesc(x, y)
       const color = ['#e0685f', '#f0c14b', '#d9d2ee', '#e58fb0'][(this.#w.id + (i >> 2)) % 4]!
       s.look({season: 'trawa', sway: 0.12, hue: h & 31})
-      s.ico(x, 0.03, y, 0.055, '#6fa845', {squash: 0.8})
+      s.ico(x, 0.03, y, 0.055, murawa('#6fa845', Math.floor(x), Math.floor(y)), {squash: 0.8})
       s.look({season: 'kwiat', sway: 0.15})
       for (const [u, v] of [
         [0.02, 0.01],
@@ -955,7 +956,7 @@ class Malarz {
       // Środkiem jedzie tramwaj, więc wysepki nie ma
       if (in0.length < 3 || tory.some(t => key.startsWith(t))) continue
       const obrys = [...in0, ...in1.toReversed()]
-      plama(s, obrys, WALK, this.#ulica ? SLABS : '#86b84a', () => 0)
+      plama(s, obrys, WALK, this.#ulica ? SLABS : murawa('#86b84a', Math.floor(mid.x), Math.floor(mid.y)), () => 0)
       obrys.forEach((p, i) => {
         const q = obrys[(i + 1) % obrys.length]!
         if (Math.hypot(p.x - q.x, p.y - q.y) < 0.004) return

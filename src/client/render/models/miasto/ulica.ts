@@ -151,12 +151,17 @@ export const lightGate = variants(2, v => {
   return s
 })
 
-/** Drzewko w kracie z palikiem, który trzyma się drzewka */
-export const grateTree = variants(5, v => {
-  const s = new Shape()
-  s.as({season: 'odsniezany'}, q => {
+const krata = (): Shape =>
+  new Shape().as({season: 'odsniezany'}, q => {
     q.box(0, 0, 0, 0.19, 0.008, 0.19, GRAFIT, {top: '#59606e'}).box(0, 0.006, 0, 0.09, 0.006, 0.09, T.ziemia)
   })
+
+/** Świerk w kracie, tam gdzie lipa obraziłaby się na klimat. Młody, bo stary szorowałby gałęziami po autobusach. */
+export const grateSpruce = variants(3, v => tree(krata(), 0, 0, 0.56 + v * 0.05, v * 5 + 2, 'swierk', 0.01))
+
+/** Drzewko w kracie z palikiem, który trzyma się drzewka */
+export const grateTree = variants(5, v => {
+  const s = krata()
   const h = 0.82 + (v % 3) * 0.1
   tree(s, 0, 0, h, v * 7 + 3, v === 3 ? 'topola' : v === 4 ? 'owoc' : 'kula', 0.01)
   s.box(0.05, 0, 0, 0.012, 0.36, 0.012, T.drewno).box(0.025, 0.31, 0, 0.05, 0.014, 0.014, '#cf5a4a', {bottom: true})

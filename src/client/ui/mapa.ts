@@ -8,6 +8,8 @@ import {poseAt} from '../../shared/motion.ts'
 import type {TownInfo} from '../../shared/protocol.ts'
 import type {Sight} from '../../shared/cudanatury.ts'
 import {hash} from '../../shared/random.ts'
+import {czytaj} from '../../shared/pasy.ts'
+import {szkicNaMapie} from '../../shared/wezly.ts'
 import {isWater, Terrain, type WorldGen} from '../../shared/worldgen.ts'
 import {plotCorner} from '../../shared/ziemia.ts'
 import {askMap} from '../net.ts'
@@ -156,6 +158,7 @@ class Atlas {
   readonly #duze = zestaw(D, PLOCIEN)
   readonly #male = zestaw(D_MALE, 600)
   readonly #szlaki = new Map<number, Szlaki>()
+  readonly #wezly = new Map<number, {key: number; path: Path2D}>()
   readonly #zapytane = new Map<number, number>()
   readonly #wysokosci = new Float32Array((CHUNK + 1) * (CHUNK + 1))
   #klatka = 0
@@ -221,7 +224,8 @@ class Atlas {
   #zapamietaj(c: ClientChunk): void {
     // Kopia, bo kawałek zniknie z pamięci świata, gdy gracz odejdzie
     this.#szlaki.set(c.key, {
-      maski: {rail: c.rail.slice(), tram: c.tram.slice(), road: c.road.slice()},
+      // Węzeł rysuje się z własnych pasów, a z masek pól wyszłaby z niego krata
+      maski: {rail: c.rail.slice(), tram: c.tram.slice(), road: c.road.map((m, i) => (czytaj(c.pasy[i]!)?.rola === 'wezel' ? 0 : m))},
       bity: null,
       czyje: this.#czyje(c.cx, c.cy),
       linie: null
@@ -245,6 +249,22 @@ class Atlas {
     }
   }
 
+  /** Łącznic i estakad nie ma w maskach pól, bo pod nimi bywa trawa */
+  #dorysujWezly(): void {
+    for (const w of world.spis.all.values()) {
+      if (this.#wezly.has(w.id)) continue
+      const path = new Path2D()
+      for (const {linia, zmiana} of szkicNaMapie(w).pasy) {
+        if (zmiana) continue
+        const {p} = linia
+        path.moveTo(w.x + p[0]!, w.y + p[1]!)
+        for (let i = 4; i < p.length; i += 4) path.lineTo(w.x + p[i]!, w.y + p[i + 1]!)
+      }
+      this.#wezly.set(w.id, {key: chunkKey(toChunk(w.x), toChunk(w.y)), path})
+    }
+    for (const [id, {key}] of this.#wezly) if (world.chunks.has(key) && !world.spis.all.has(id)) this.#wezly.delete(id)
+  }
+
   #sprawdzSwiat(): void {
     const rok = yearAt(serverNow())
     const pora = [rok.bloom * 3, rok.autumn * 4, rok.bare * 2, rok.snow * 4, rok.ice * 2].map(Math.round).join()
@@ -261,6 +281,7 @@ class Atlas {
       z.narysowane.clear()
     }
     this.#szlaki.clear()
+    this.#wezly.clear()
     this.#zapytane.clear()
     for (const c of world.chunks.values()) this.#zapamietaj(c)
   }
@@ -569,8 +590,17 @@ class Atlas {
     }
     if (skala > 0.7) {
       const g = Math.min(6, 0.8 + skala * 0.5)
-      if (skala > 1.2) kreska('road', 'rgb(70 74 92 / 0.55)', g + 1.4)
-      kreska('road', '#e8dcc4', g)
+      this.#dorysujWezly()
+      for (const [kolor, gruba] of [
+        ['rgb(70 74 92 / 0.55)', skala > 1.2 ? g + 1.4 : 0],
+        ['#e8dcc4', g]
+      ] as const) {
+        if (!gruba) continue
+        kreska('road', kolor, gruba)
+        // Pas jest węższy od drogi, a pętle mają zostać pętlami
+        ctx.lineWidth = (gruba * 0.5) / skala
+        for (const w of this.#wezly.values()) ctx.stroke(w.path)
+      }
     }
     kreska('tram', '#fff3dc', Math.min(6, 2.4 + skala * 0.35))
     kreska('tram', '#cf3f2b', Math.min(4, 1.1 + skala * 0.28))

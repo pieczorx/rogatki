@@ -72,7 +72,7 @@ import {awardTitles, stepGears} from './do/fun.ts'
 import {advanceOrders, stepOrders} from './do/orders.ts'
 import {lineOf, pairUp, showLine, shownLine, stepLines} from './do/pierwsza.ts'
 import {checkFinish, stepRaces} from './do/race.ts'
-import {raw} from './raw.ts'
+import {raw, rawLayer} from './raw.ts'
 import {stepAutos, steerAuto} from './sim/auta.ts'
 import {honk, stepCrossings} from './sim/crossings.ts'
 import {eventNow, stepEvents} from './sim/events.ts'
@@ -130,6 +130,8 @@ export interface Session {
   /** Kawałki, które klient ma u siebie */
   chunks: Set<number>
   center: number
+  /** Kawałek, na którym stoi teraz */
+  here: number
   explored: Set<number>
   /** Zapas drogi na chodzenie: rośnie z czasem, więc opóźnione paczki nie wyglądają jak oszustwo */
   stride: number
@@ -145,6 +147,8 @@ export interface Session {
   buffs: Buffs
   /** Do tej chwili nic nie może go rozjechać */
   safeUntil: number
+  /** Gdzie był w poprzednim takcie; `safe` to chwila na zejście z torów po przeniesieniu */
+  was: {x: number; y: number; safe: number} | null
   /** Od kiedy płynie nad głębią; 0 = nie płynie */
   deepSince: number
   /** Przepłynięte pola, których jeszcze nie ma w liczniku */
@@ -154,6 +158,9 @@ export interface Session {
 }
 
 const HORN_MS = 400
+const WARM_MS = 2000
+/** Kto nie grał od doby, raczej nie czeka pod drzwiami */
+const WARM_DAY = 86_400_000
 /** Tyle w jednym takcie pracują obserwatoria. Do tego dochodzi najwyżej jedna zaczęta szosa, czyli do czterech milisekund. */
 const SURVEY_MS = 2
 
@@ -163,7 +170,7 @@ export type Claims = Partial<Record<keyof Profile, unknown>>
 export class Game {
   readonly world: World
   readonly network: Network
-  readonly track = new Occupancy()
+  readonly track: Occupancy
   readonly out: Outbox
   readonly sessions = new Map<number, Session>()
   /** Kawałek -> ilu graczy go ogląda */
@@ -195,10 +202,16 @@ export class Game {
   readonly #walked = new Set<Player>()
   readonly #me = new Map<number, Partial<Me>>()
   readonly #writers = new Map<number, WireWriter>()
+  /** Gracze według kawałka, na którym stoją */
+  readonly #around = new Map<number, Set<Session>>()
+  /** Opisy kawałków z jednej chwili: w tłumie kilka osób naraz wchodzi w to samo miejsce. Null, gdy świat akurat się rusza. */
+  #still: Map<number, ChunkInfo> | null = null
 
   constructor(world: World, out: Outbox, clock: () => number = Date.now, random: () => number = Math.random) {
     this.world = world
-    this.out = out
+    this.track = new Occupancy(world.znaki)
+    // Co ktoś zobaczył jako zmianę, to nie jest już takie jak w gotowym opisie
+    this.out = {...out, chunk: (key, ...event) => (this.stale(key), out.chunk(key, ...event))}
     this.clock = clock
     this.random = random
     this.time = world.now = clock()
@@ -271,6 +284,7 @@ export class Game {
       since: this.time,
       chunks: new Set(),
       center: -1,
+      here: -1,
       explored: new Set(player.explored),
       stride: 3,
       strideAt: this.time,
@@ -281,11 +295,13 @@ export class Game {
       immuneUntil: 0,
       buffs: {},
       safeUntil: 0,
+      was: null,
       deepSince: 0,
       swum: 0,
       stowed: null
     }
     this.sessions.set(player.id, session)
+    this.#place(session)
     this.world.touch('gracz', player)
     return player
   }
@@ -332,6 +348,7 @@ export class Game {
     player.seen = this.time
     this.world.touch('gracz', player)
     for (const key of session.chunks) this.#unwatch(key)
+    this.#around.get(session.here)?.delete(session)
     this.sessions.delete(id)
     this.#me.delete(id)
     // Zejście z pokładu mogło go przenieść do sąsiedniego kawałka mapy, a w starym zostałby duch
@@ -400,6 +417,7 @@ export class Game {
     const s = this.sessions.get(p.id)
     if (s) {
       s.stride = 3
+      this.#place(s)
       if (s.center !== chunkAt(x, y)) this.#look(s)
     }
     this.tell(p, {x, y})
@@ -446,6 +464,7 @@ export class Game {
     s.run = run
     p.x = x
     p.y = y
+    this.#place(s)
     this.#walked.add(p)
     const cast = this.casts.get(id)
     if (cast && Math.hypot(x - cast.x, y - cast.y) > 0.7) cutLine(this, p, 'Wędka zwinięta')
@@ -465,15 +484,33 @@ export class Game {
     p.x = x
     p.y = y
     const s = this.sessions.get(p.id)
-    if (s && s.center !== chunkAt(x, y)) this.#look(s)
+    if (!s) return
+    this.#place(s)
+    if (s.center !== s.here) this.#look(s)
+  }
+
+  /** W kawałku coś się zmieniło, więc jego opis z tej chwili jest nieaktualny */
+  stale(key: number): void {
+    this.#still?.delete(key)
+  }
+
+  /** Spis graczy na kawałkach */
+  #place(s: Session): void {
+    const here = chunkAt(s.player.x, s.player.y)
+    this.stale(here)
+    if (here === s.here) return
+    this.stale(s.here)
+    this.#around.get(s.here)?.delete(s)
+    s.here = here
+    const all = this.#around.get(here)
+    if (all) all.add(s)
+    else this.#around.set(here, new Set([s]))
   }
 
   #look(s: Session): void {
-    const cx = toChunk(s.player.x)
-    const cy = toChunk(s.player.y)
-    s.center = chunkKey(cx, cy)
+    s.center = chunkAt(s.player.x, s.player.y)
     const wanted = new Set<number>()
-    for (let x = cx - VIEW; x <= cx + VIEW; x++) for (let y = cy - VIEW; y <= cy + VIEW; y++) if (inChunks(x, y)) wanted.add(chunkKey(x, y))
+    this.#view(s.player, key => wanted.add(key))
     for (const key of s.chunks) {
       if (wanted.has(key)) continue
       s.chunks.delete(key)
@@ -485,6 +522,28 @@ export class Game {
       this.watched.set(key, (this.watched.get(key) ?? 0) + 1)
       this.out.player(s.player.id, 'kawalek', this.chunkInfo(key))
     }
+  }
+
+  /**
+   * Przed otwarciem drzwi: po restarcie wszyscy wracają w tej samej sekundzie, więc teren wokół tych, którzy grali
+   * ostatnio, wczytuje się już teraz. Najwyżej `ms`, bo zamknięte drzwi też nikogo nie cieszą.
+   */
+  warm(ms = WARM_MS): void {
+    const until = performance.now() + ms
+    const recent = [...this.world.players.values()].filter(p => this.time - p.seen < WARM_DAY).sort((a, b) => b.seen - a.seen)
+    for (const p of recent) {
+      if (performance.now() > until) return
+      this.#view(p, key => {
+        const {x, y} = chunkOf(key)
+        this.world.chunk(x, y)
+      })
+    }
+  }
+
+  /** Kawałki, które gracz ma mieć u siebie */
+  #view(p: Player, use: (key: number) => void): void {
+    const [cx, cy] = [toChunk(p.x), toChunk(p.y)]
+    for (let x = cx - VIEW; x <= cx + VIEW; x++) for (let y = cy - VIEW; y <= cy + VIEW; y++) if (inChunks(x, y)) use(chunkKey(x, y))
   }
 
   #unwatch(key: number): void {
@@ -655,6 +714,7 @@ export class Game {
     const s = this.sessions.get(p.id)
     if (s) {
       s.stride = 3
+      this.#place(s)
       this.#look(s)
     }
     this.tell(p, {riding: null, x: p.x, y: p.y})
@@ -748,7 +808,9 @@ export class Game {
       stepPicks(this)
       stepTrials(this)
     }
+    this.#still = new Map()
     stepAccidents(this)
+    this.#still = null
     stepTramwaje(this)
     if (this.tick % 3 === 0) for (const t of this.world.trains.values()) exchange(this, t, dt * 3)
     if (this.tick % 5 === 0) this.#explorers()
@@ -814,6 +876,7 @@ export class Game {
 
   #moves(): void {
     const sent = new Map<number, number>()
+    this.#still = new Map()
     for (const p of this.#walked) {
       const s = this.sessions.get(p.id)
       if (!s) {
@@ -827,7 +890,7 @@ export class Game {
       sent.set(key, n + 1)
       this.#walked.delete(p)
       this.#wandered.add(p)
-      this.world.touch('gracz', p)
+      this.world.moved('gracz', p)
       this.#writer(chunkAt(p.x, p.y)).player({id: p.id, x: p.x, y: p.y, run: s.run})
       if (s.center !== chunkAt(p.x, p.y)) {
         // Sąsiedzi z obu kawałków muszą zobaczyć krok, inaczej ludek zostałby u nich na granicy
@@ -835,6 +898,7 @@ export class Game {
         this.#look(s)
       }
     }
+    this.#still = null
 
     for (const t of this.motionChanged) {
       const {x, y} = headTile(t.motion)
@@ -862,6 +926,10 @@ export class Game {
   }
 
   readonly #riders = new Map<number, Set<Player>>()
+
+  hasRiders(t: Train): boolean {
+    return this.#riders.has(t.id)
+  }
 
   riders(t: Train): Player[] {
     return [...(this.#riders.get(t.id) ?? [])]
@@ -1065,29 +1133,36 @@ export class Game {
   }
 
   chunkInfo(key: number): ChunkInfo {
+    const known = this.#still?.get(key)
+    if (known) return known
+    const info = this.#describe(key)
+    this.#still?.set(key, info)
+    return info
+  }
+
+  #describe(key: number): ChunkInfo {
     const {x: cx, y: cy} = chunkOf(key)
     const w = this.world
     const c = w.chunk(cx, cy)
     const here = (x: number, y: number): boolean => chunkAt(x, y) === key
     const trains: TrainInfo[] = []
-    for (const t of w.trains.values()) {
-      const head = headTile(t.motion)
-      if (!here(head.x, head.y)) continue
+    for (const id of [...w.trainGrid.in(key)].sort((a, b) => a - b)) {
+      const t = w.trains.get(id)!
       trains.push(this.trainInfo(t))
       // Opis mówi, co to za pociąg, a gdzie jest, powie najbliższa paczka ruchu
       this.motionChanged.add(t)
     }
     const players: PlayerInfo[] = []
-    for (const s of this.sessions.values()) if (here(s.player.x, s.player.y)) players.push(this.playerInfo(s.player))
+    for (const s of this.#around.get(key) ?? []) players.push(this.playerInfo(s.player))
     return {
       cx,
       cy,
-      rail: raw(c.rail),
-      tram: raw(c.tram),
-      road: raw(c.road),
-      wire: raw(c.wire),
-      surface: raw(c.surface),
-      pasy: c.pasy && raw(new Uint8Array(c.pasy.buffer, c.pasy.byteOffset, c.pasy.byteLength)),
+      rail: rawLayer(c.rail),
+      tram: rawLayer(c.tram),
+      road: rawLayer(c.road),
+      wire: rawLayer(c.wire),
+      surface: rawLayer(c.surface),
+      pasy: rawLayer(c.pasy),
       plots: w.plotsIn(key),
       parcels: w.parcelsIn(key).map(plot => parcelInfo(this, plot)),
       bridges: w.bridgesIn(key).map(bridgeInfo),

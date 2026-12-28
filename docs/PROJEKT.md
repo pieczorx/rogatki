@@ -87,6 +87,8 @@ Wszystkie liczby są w `src/shared/balance.ts`.
 
 SQLite wbudowany w Node (`node:sqlite`, WAL), jeden plik `dane/swiat.db`. Świat żyje w pamięci, a zmienione rzeczy trafiają do bazy co 2 sekundy jedną transakcją i przy zamykaniu serwera. Zapisujemy tylko kawałki, które ktoś zmienił.
 
+Transakcja jest opisana w jednej chwili, ale pisze się po kawałku, najwyżej 4 ms na takt (`World.saveSome`). `touch` to zmiana, która musi trafić do bazy w najbliższej turze, przede wszystkim pieniądze. `moved` to samo położenie: idzie po kolei, najdalej po pięciu turach.
+
 Gracz nie zakłada konta. Przeglądarka trzyma losowy klucz, serwer jego skrót SHA-256. Ten sam klucz można przenieść na inne urządzenie.
 
 ## Sieć
