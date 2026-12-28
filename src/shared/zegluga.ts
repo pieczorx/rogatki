@@ -22,7 +22,12 @@ export interface SeaView extends Pick<TileView, 'kind' | 'road' | 'rail' | 'tram
   pier(x: number, y: number): boolean
   /** Wysokość gruntu pod wodą i nad nią, w dowolnym punkcie */
   floor(px: number, py: number): number
+  /** Lód, który łamie właśnie stojący obok lodołamacz */
+  broken(px: number, py: number): boolean
 }
+
+/** Tak daleko od lodołamacza kra jest już drobna. Serwer dolicza zapas, bo widzi go o ułamek sekundy wcześniej. */
+export const BREAKS = 6
 
 // --- Woda ---
 
@@ -38,11 +43,89 @@ export const floatsOn = (type: StatekType, water: Akwen): boolean => RANK[water]
 const WATERLINE = -0.22
 /** Te mosty podnoszą się przed każdym */
 const OPENS: ReadonlySet<string> = new Set(['zwodzony', 'taler'])
-/** Mniejsze żaglówki kładą maszt i przechodzą na wiosłach */
+/** Mniejsze łodzie kładą przed mostem maszt i antenę */
 const FOLDS = 2.6
+export const folds = (type: StatekType): boolean => type.length <= FOLDS
+
+/** Ile model naprawdę wystaje nad wodę; mała łódź już z położonym masztem. Zgodności z modelami pilnuje test. */
+const AIR: Readonly<Record<string, number>> = {
+  tratwa: 0.21,
+  kloda: 0.34,
+  balia: 0.24,
+  flaming: 0.64,
+  wanna: 0.3,
+  dlubanka: 0.27,
+  kajak: 0.18,
+  lodka: 0.27,
+  deska: 0.07,
+  labedz: 0.75,
+  optymist: 0.18,
+  kanapa: 0.59,
+  omega: 0.21,
+  ponton: 0.34,
+  banan: 0.36,
+  'maluch-wodny': 0.73,
+  skuter: 0.28,
+  grill: 0.94,
+  motorowka: 0.31,
+  gondola: 0.61,
+  nalesnik: 0.36,
+  mazury: 0.53,
+  kuter: 0.91,
+  kabinowka: 0.58,
+  airboat: 0.89,
+  zkw: 0.85,
+  'kaczka-xxl': 1.35,
+  'tramwaj-wodny': 1,
+  'dom-lodz': 0.91,
+  rib: 0.55,
+  barka: 0.94,
+  riva: 0.33,
+  drakkar: 2.04,
+  holownik: 0.95,
+  slonsiker: 0.78,
+  katamaran: 3.02,
+  piracki: 1.99,
+  dzonka: 2.24,
+  ratownik: 1.09,
+  prom: 1.56,
+  poduszkowiec: 0.78,
+  cygaretka: 0.44,
+  arka: 1.53,
+  gucio: 2.73,
+  kanonierka: 1.11,
+  regatowy: 4.22,
+  parostatek: 1.95,
+  soltysek: 1.82,
+  szkuner: 3.46,
+  wodolot: 1.04,
+  perlowka: 3.8,
+  galeon: 3.9,
+  prezes: 1.43,
+  orzeszek: 1.21,
+  lodolamacz: 2.5,
+  blyskotka: 2.02,
+  trimaran: 1.19,
+  dar: 4.86,
+  gawron: 1.94,
+  gazowiec: 1.92,
+  'prom-morski': 2.48,
+  sankcja: 2.1,
+  bizmarek: 2.19,
+  kontenerowiec: 2.29,
+  pancernik: 2.35,
+  wycieczkowiec: 2.68,
+  titanik: 3.32,
+  zakleszczony: 2.53,
+  lotniskowiec: 2.63,
+  plyta: 3.32,
+  matrioszka: 2.93
+}
 
 /** Ile statek wystaje nad wodę, licząc od linii wodnej */
-export const airOf = (type: StatekType): number => 0.12 + type.length * (type.sail && type.length > FOLDS ? 0.35 : 0.15)
+export const airOf = (type: StatekType): number => AIR[type.id] ?? 0.12 + type.length * (type.sail && !folds(type) ? 0.35 : 0.15)
+/** Farba na dachu też się ugnie */
+const SCRAPE = 0.03
 
 /** Ile miejsca jest między wodą a tym, co nad nią wisi */
 export function clearance(view: SeaView, px: number, py: number): number {
@@ -74,8 +157,20 @@ export function reefAt(view: SeaView, type: StatekType, px: number, py: number, 
   if (bankAt(view, x, y) && view.floor(px, py) > WATERLINE) return 'brzeg'
   if (view.blocked(x, y) || view.pier(x, y)) return 'pomost'
   if (!floatsOn(type, water)) return 'mielizna'
-  if (time !== null && !breaksIce(type) && iceAt(view, px, py, time)) return 'lod'
-  return clearance(view, px, py) < airOf(type) ? 'most' : null
+  if (time !== null && !breaksIce(type) && iceAt(view, px, py, time) && !view.broken(px, py)) return 'lod'
+  return clearance(view, px, py) + SCRAPE < airOf(type) ? 'most' : null
+}
+
+/** Najniższy most nad statkiem albo tuż przed nim; Infinity = samo niebo */
+export function lowestAt(view: SeaView, type: StatekType, p: Pose): number {
+  const [c, s] = [Math.cos(p.angle), Math.sin(p.angle)]
+  let low = Infinity
+  for (const [a, b] of hullOf(type))
+    for (const far of [0, 0.3, 0.6]) {
+      const along = a + Math.sign(a) * far
+      low = Math.min(low, clearance(view, p.x + c * along - s * b, p.y + s * along + c * b))
+    }
+  return low
 }
 
 export const iceAt = (view: SeaView, px: number, py: number, time: number): boolean => {
@@ -175,13 +270,38 @@ export function mayMove(view: SeaView, type: StatekType, from: Pose, to: Pose, t
   return n <= touches(view, type, from, time).n
 }
 export const stuckInIce = (view: SeaView, type: StatekType, at: Pose, time: number): boolean =>
-  !breaksIce(type) && iceAt(view, at.x, at.y, time)
+  !breaksIce(type) && iceAt(view, at.x, at.y, time) && !view.broken(at.x, at.y)
 
 /** Od punktu do burty; 0 = na pokładzie */
 export function farFromHull(type: StatekType, s: Pose, px: number, py: number): number {
   const [c, n] = [Math.cos(s.angle), Math.sin(s.angle)]
   const [dx, dy] = [px - s.x, py - s.y]
   return Math.hypot(Math.max(0, Math.abs(dx * c + dy * n) - type.length / 2), Math.max(0, Math.abs(dy * c - dx * n) - type.width / 2))
+}
+
+const spines = new Map<string, readonly number[]>()
+/** Koła wzdłuż osi: przy tej wielkości lepiej ślizgać się po burcie, niż haczyć rogami */
+function spineOf(type: StatekType): readonly number[] {
+  let out = spines.get(type.id)
+  if (out) return out
+  const half = Math.max(0, (type.length - type.width) / 2)
+  const n = Math.max(1, Math.ceil((half * 2) / Math.max(0.3, type.width * 0.7)))
+  spines.set(type.id, (out = Array.from({length: n + 1}, (_, i) => -half + (half * 2 * i) / n)))
+  return out
+}
+
+/** Woda między burtami, ujemna = kadłub w kadłubie. Kierunek `nx, ny` prowadzi od `b` do `a`, a `at` to miejsce na osi `b`. */
+export function hullGap(a: StatekType, pa: Pose, b: StatekType, pb: Pose): {gap: number; nx: number; ny: number; at: number} {
+  const [ca, sa, cb, sb] = [Math.cos(pa.angle), Math.sin(pa.angle), Math.cos(pb.angle), Math.sin(pb.angle)]
+  let [far, nx, ny, at] = [Infinity, 1, 0, 0]
+  for (const m of spineOf(a))
+    for (const n of spineOf(b)) {
+      const dx = pa.x + ca * m - pb.x - cb * n
+      const dy = pa.y + sa * m - pb.y - sb * n
+      const d = Math.hypot(dx, dy)
+      if (d < far) [far, nx, ny, at] = [d, d ? dx / d : 1, d ? dy / d : 0, n]
+    }
+  return {gap: far - (a.width + b.width) / 2, nx, ny, at}
 }
 
 /** Tak blisko burty trzeba stać albo płynąć, żeby wejść na pokład */

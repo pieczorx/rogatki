@@ -32,6 +32,7 @@ import {
 import {gearOf, gearTurns, SKATE} from './jednoslady.ts'
 import {CHANNELS, type Place, pointOn, Pose, rig} from './pose.ts'
 import {bobber, camera, coffee, fish, paper, phone, put, rod, umbrellas} from './things.ts'
+import {aboard, type Zaloga} from './zaloga.ts'
 
 const {sin, cos, abs, max, min, PI, exp} = Math
 const TAU = PI * 2
@@ -83,6 +84,8 @@ export interface Doing {
   haul?: number
   /** Stoi po drugiej stronie wahacza */
   half?: boolean
+  /** Na statku: czego trzymają się ręce */
+  deck?: Zaloga | null
   wait?: Wait
   /** Skąd nadjedzie pociąg, względem kierunku ciała */
   track?: number
@@ -293,6 +296,8 @@ export class Actor {
       const k = this.#blend
       pose.from(this.#before, k * k * (3 - 2 * k))
     }
+    // Po mieszaniu, bo dłoń ma leżeć na wiośle, a nie dopiero do niego lecieć
+    if (d.deck && !once) aboard(pose, figure, d.deck, {x: d.x, y: d.y, z: d.z, yaw: this.yaw, scale: this.#size}, !!d.seat)
     this.#loose(dt, d)
   }
 

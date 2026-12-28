@@ -7,10 +7,13 @@ import {
   burnOf,
   type Fala,
   goryNear,
+  hullGap,
   iceAt,
   type Kadlub,
+  lowestAt,
   mayMove,
   offWind,
+  type Pose,
   type Rafa,
   rows,
   RHYTHM,
@@ -31,6 +34,10 @@ import type {Miejsce, Ruch} from './cecha.ts'
 
 const STEP = 1 / 60
 const SEND_MS = 100
+/** Tyle wisi na pulpicie powód, dla którego statek stanął */
+const STOP_MS = 3500
+/** Góra lodowa to też kadłub, tylko okrągły */
+const KRA = {id: 'kra'} as StatekType
 /** Jedno pociągnięcie wiosłem: chwilę ciągnie, a potem łódka sunie sama */
 const STROKE = 1.15
 
@@ -51,6 +58,9 @@ export class Sternik {
   /** W co i jak mocno uderzył w tej klatce; hałas robi z tego cecha */
   readonly last: {hit: number; what: Rafa | null; ice: boolean; stroke: boolean} = {hit: 0, what: null, ice: false, stroke: false}
   #ice = false
+  /** Burta dotyka cudzej burty: serwer musi o tym słyszeć, choćby statek ani drgnął */
+  #leans = false
+  #stopAt = 0
 
   constructor(boats: Statki, self: Miejsce['self']) {
     this.#boats = boats
@@ -105,7 +115,7 @@ export class Sternik {
     this.#info = null
     this.#boats.mine = null
     this.#far = 0
-    Object.assign(ster, {statek: null, back: false, pump: null})
+    Object.assign(ster, {statek: null, back: false, pump: null, stop: null})
   }
 
   #steer(b: Boat, dt: number, move: Ruch, turned: number): void {
@@ -131,21 +141,32 @@ export class Sternik {
     this.#ice = ice
     this.#trim(type, info, wind.force)
     const w: Warunki = {wind, sail: info.sail ?? 0, empty: this.#fuel <= 0, pace, time, stroke: this.#row(type, hands, dt)}
+    const was = {x: rig.x, y: rig.y, angle: rig.angle}
     for (let left = dt; left > 1e-4; left -= STEP) {
       const out: Fala = sail(rig, hands, type, morze, w, Math.min(STEP, left))
       this.#fuel = Math.max(0, this.#fuel - burnOf(type, out.moved, rig.v))
       if (out.hit > this.last.hit) Object.assign(this.last, {hit: out.hit, what: out.what})
+      if (out.what && hands.gas) this.#why(out.what, type)
     }
-    this.#nudge(b, type, dt)
+    if (ster.stop && performance.now() > this.#stopAt) ster.stop = null
+    this.#nudge(b, type, was)
     this.#floe(type, time)
     this.#lens += turnTo(this.#lens, rig.angle) * (1 - Math.exp((-dt * 5) / (1 + type.length * 0.16)))
     Object.assign(b, {x: rig.x, y: rig.y, angle: rig.angle, tx: rig.x, ty: rig.y, tangle: rig.angle, v: rig.v})
     const now = performance.now()
     const s = this.#sent
-    if (now - this.#sentAt < SEND_MS || (s.x === rig.x && s.y === rig.y && s.angle === rig.angle && s.v === rig.v)) return
+    const same = s.x === rig.x && s.y === rig.y && s.angle === rig.angle && s.v === rig.v
+    if (now - this.#sentAt < SEND_MS || (same && !(this.#leans && hands.gas))) return
     this.#sentAt = now
     this.#sent = {x: rig.x, y: rig.y, angle: rig.angle, v: rig.v}
     sendAuto(rig.x, rig.y, rig.angle, rig.v)
+  }
+
+  /** Brzeg i pomost widać, ale niski most, płyciznę i lód trzeba nazwać po imieniu */
+  #why(what: Rafa, type: StatekType): void {
+    if (what !== 'most' && what !== 'mielizna' && what !== 'lod') return
+    this.#stopAt = performance.now() + STOP_MS
+    if (ster.stop?.what !== what) ster.stop = {what, room: what === 'most' ? lowestAt(morze, type, this.rig) : 0}
   }
 
   /** Automat stawia tyle żagla, ile dziś można; kto woli sam, ten rusza dźwignią */
@@ -198,37 +219,26 @@ export class Sternik {
     return {gas: long * (Math.abs(off) > 1.4 ? 0.45 : 1), wheel}
   }
 
-  /** Burta w burtę: statki odpychają się miękko, zamiast przez siebie przepływać */
-  #nudge(b: Boat, type: StatekType, dt: number): void {
+  /** Burta w burtę: kadłub nie wchodzi w kadłub. Statek na kotwicy odsuwa powoli serwer, a ja się o niego opieram. */
+  #nudge(b: Boat, type: StatekType, was: Pose): void {
     const {rig} = this
+    this.#leans = false
     for (const o of world.statki.values()) {
       if (o === b || o.info.hauled || o.info.sunk !== undefined) continue
       const other = statekType(o.info.type)
       if (Math.hypot(o.x - rig.x, o.y - rig.y) > (type.length + other.length) / 2 + 0.4) continue
-      let [far, dx, dy] = [Infinity, 0, 0]
-      for (const m of spine(type))
-        for (const n of spine(other)) {
-          const ex = rig.x + Math.cos(rig.angle) * m - o.x - Math.cos(o.angle) * n
-          const ey = rig.y + Math.sin(rig.angle) * m - o.y - Math.sin(o.angle) * n
-          const e = Math.hypot(ex, ey)
-          if (e < far) [far, dx, dy] = [e, ex, ey]
-        }
-      const touch = (type.width + other.width) / 2
-      if (far >= touch || far < 1e-3) continue
-      const [nx, ny] = [dx / far, dy / far]
+      const {gap, nx, ny} = hullGap(type, rig, other, o)
+      if (gap >= 0) continue
+      this.#leans = true
+      // Drugi sternik robi u siebie to samo, więc każdy cofa się o połowę
+      const push = Math.min(0.12, o.info.helm === null ? -gap : -gap / 2)
+      const next = {x: rig.x + nx * push, y: rig.y + ny * push, angle: rig.angle}
+      if (mayMove(morze, type, rig, next, serverNow())) Object.assign(rig, next)
+      else if (gap < hullGap(type, was, other, o).gap) Object.assign(rig, was)
       const [c, s] = [Math.cos(rig.angle), Math.sin(rig.angle)]
       const [along, across] = [c * nx + s * ny, c * ny - s * nx]
-      // Pusty statek na kotwicy nie może nikomu zamknąć portu: ociera się i puszcza bokiem
-      const empty = o.info.helm === null
-      const push = empty ? Math.sign(across) * Math.min(touch - far, dt * 0.25) : (touch - far) * 0.4
-      const next = {x: rig.x + (empty ? -s : nx) * push, y: rig.y + (empty ? c : ny) * push, angle: rig.angle}
-      if (mayMove(morze, type, rig, next, serverNow())) Object.assign(rig, next)
       const speed = -(along * rig.v + across * rig.side)
       if (speed <= 0) continue
-      if (empty) {
-        rig.v *= Math.exp(-dt * 0.5)
-        continue
-      }
       rig.v += along * speed * 1.1
       rig.side += across * speed * 1.1
       if (speed > this.last.hit) Object.assign(this.last, {hit: speed, what: 'pomost'})
@@ -239,19 +249,15 @@ export class Sternik {
   #floe(type: StatekType, time: number): void {
     const {rig} = this
     for (const g of goryNear(morze, rig.x, rig.y, type.length / 2 + 3, time)) {
-      for (const m of spine(type)) {
-        const [dx, dy] = [rig.x + Math.cos(rig.angle) * m - g.x, rig.y + Math.sin(rig.angle) * m - g.y]
-        const far = Math.hypot(dx, dy)
-        const touch = g.r * 0.85 + type.width / 2
-        if (far >= touch || far < 1e-3) continue
-        const next = {x: rig.x + (dx / far) * (touch - far), y: rig.y + (dy / far) * (touch - far), angle: rig.angle}
-        if (mayMove(morze, type, rig, next, time)) Object.assign(rig, next)
-        const along = (Math.cos(rig.angle) * dx + Math.sin(rig.angle) * dy) / far
-        const speed = -along * rig.v
-        if (speed <= 0) continue
-        rig.v += along * speed * 1.3
-        if (speed > this.last.hit) Object.assign(this.last, {hit: speed, what: 'skala'})
-      }
+      const {gap, nx, ny} = hullGap(type, rig, {...KRA, width: g.r * 1.7, length: g.r * 1.7}, {...g, angle: 0})
+      if (gap >= 0) continue
+      const next = {x: rig.x - nx * gap, y: rig.y - ny * gap, angle: rig.angle}
+      if (mayMove(morze, type, rig, next, time)) Object.assign(rig, next)
+      const along = Math.cos(rig.angle) * nx + Math.sin(rig.angle) * ny
+      const speed = -along * rig.v
+      if (speed <= 0) continue
+      rig.v += along * speed * 1.3
+      if (speed > this.last.hit) Object.assign(this.last, {hit: speed, what: 'skala'})
     }
   }
 
@@ -292,16 +298,4 @@ export class Sternik {
     const z = y + Math.min(m.tall, 0.4 + long * 0.12) * 0.8 + 0.12
     return {x: b.x, y: b.y, z, angle: this.#lens, pitch: -0.2, roll: 0, v: b.v, back: [1.7 + long * 0.95 + this.#far, 0.34 + long * 0.13]}
   }
-}
-
-const spines = new Map<string, number[]>()
-/** Koła wzdłuż osi: przy tej wielkości lepiej ślizgać się po burcie, niż haczyć rogami */
-function spine(type: StatekType): number[] {
-  let out = spines.get(type.id)
-  if (out) return out
-  const half = Math.max(0, (type.length - type.width) / 2)
-  const n = Math.max(1, Math.ceil((half * 2) / Math.max(0.3, type.width * 0.7)))
-  out = Array.from({length: n + 1}, (_, i) => -half + (half * 2 * i) / n)
-  spines.set(type.id, out)
-  return out
 }

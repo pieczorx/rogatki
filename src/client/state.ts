@@ -203,6 +203,8 @@ export const ster = reactive({
   back: false,
   /** Nabrzeże, przy którym statek właśnie tankuje */
   pump: null as number | null,
+  /** Co nie puszcza statku dalej, a przy moście także ile pod nim miejsca */
+  stop: null as {what: 'most' | 'mielizna' | 'lod'; room: number} | null,
   /** Jak równo się wiosłuje, 0-1, i w której chwili ruchu jest wiosło */
   rytm: 0,
   faza: 0,

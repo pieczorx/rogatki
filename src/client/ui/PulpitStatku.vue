@@ -3,8 +3,9 @@ import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 import {statekType} from '../../shared/catalog/statki.ts'
 import {locale, tr} from '../../shared/i18n/tlumacz.ts'
 import {FUELS} from '../../shared/jazda.ts'
+import {PERSON_TALL} from '../../shared/skala.ts'
 import {powody, silaOf, zjawisko, type ZjawiskoId} from '../../shared/skutki.ts'
-import {breaksIce, DEAD, guestRoom, rows, seaAt} from '../../shared/zegluga.ts'
+import {airOf, breaksIce, DEAD, guestRoom, rows, seaAt, stuckInIce} from '../../shared/zegluga.ts'
 import {morze} from '../morze.ts'
 import {act, actions, openPanel, serverNow, ster, ui} from '../state.ts'
 import {world} from '../world.ts'
@@ -60,21 +61,32 @@ function zagiel(up: number): void {
   void act({t: 'zagiel', up})
 }
 
-// --- Pogoda ---
+// --- Pogoda i przeszkody ---
 
-/** Najważniejsza rzecz, jaką pogoda robi temu statkowi, jednym zdaniem */
+/** Wysokość w metrach, licząc człowieka za metr siedemdziesiąt pięć */
+const metry = (pola: number): string => ((pola / PERSON_TALL) * 1.75).toLocaleString(locale(), {maximumFractionDigits: 1})
+
+/** Najważniejsza rzecz, którą warto teraz wiedzieć: co zatrzymało statek albo co robi z nim pogoda */
 const komunikat = computed((): {ikona: string; tekst: string} | null => {
   void teraz.value
   const s = world.statki.get(rejs.value.id)
   const t = typ.value
   if (!s || !t || s.info.sunk !== undefined) return null
   const nazwa = {co: tr(t.name)}
-  if (rejs.value.ice)
-    return {
-      ikona: 'mroz',
-      tekst: breaksIce(t) ? tr('Lód trzeszczy, załoga udaje, że to kra') : tr('Skute lodem. Do wiosny pływa tylko lodołamacz.')
-    }
   const czas = serverNow()
+  const {stop} = ster
+  if (stop?.what === 'most')
+    return {ikona: 'most', tekst: tr('Za niski most: {a} m, a {co} ma {b} m', {...nazwa, a: metry(stop.room), b: metry(airOf(t))})}
+  if (stop?.what === 'mielizna')
+    return {
+      ikona: 'woda',
+      tekst: t.water === 'morze' ? tr('Dalej za płytko. To statek na morze.') : tr('Dalej za płytko. To statek na jezioro.')
+    }
+  if (rejs.value.ice && breaksIce(t)) return {ikona: 'mroz', tekst: tr('Lód trzeszczy, załoga udaje, że to kra')}
+  if (rejs.value.ice && !stuckInIce(morze, t, {x: s.x, y: s.y, angle: 0}, czas))
+    return {ikona: 'mroz', tekst: tr('Lodołamacz toruje drogę. Trzymaj się blisko.')}
+  if (rejs.value.ice || stop?.what === 'lod')
+    return {ikona: 'mroz', tekst: tr('Lód trzyma. Zejdź i zamów lawetę albo poczekaj na lodołamacz.')}
   const land = world.biome(Math.floor(s.x), Math.floor(s.y))
   const jest = (id: ZjawiskoId): boolean => silaOf(id, land, czas) > 0.35
   const zdanie = jest('burza')

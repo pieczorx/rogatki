@@ -1,11 +1,17 @@
 import {Scene} from 'three'
 import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest'
 import {Sternik} from '../src/client/cechy/sternik.ts'
+import {Actor} from '../src/client/render/chars/actor.ts'
+import {B, BONES} from '../src/client/render/chars/bones.ts'
+import type {Cast} from '../src/client/render/chars/cast.ts'
+import {pointOn} from '../src/client/render/chars/pose.ts'
 import type {Puffs} from '../src/client/render/puffs.ts'
+import {statekModel, statekParts} from '../src/client/render/statki/index.ts'
 import {Statki as Flotylla} from '../src/client/render/statki.ts'
 import {ui} from '../src/client/state.ts'
 import {world} from '../src/client/world.ts'
-import {armadaOf, berthAt, crewOn, docked, pool, railLink} from '../src/server/sim/statki.ts'
+import {armadaOf, berthAt, crewOn, docked, mooringNear, pool, railLink} from '../src/server/sim/statki.ts'
+import {biomeAt} from '../src/server/sim/rynek.ts'
 import {shore} from '../src/server/sim/seasons.ts'
 import {Store} from '../src/server/store.ts'
 import type {Building, Player, Statek} from '../src/server/types.ts'
@@ -14,7 +20,9 @@ import {BUILDINGS, type BuildingType} from '../src/shared/catalog/buildings.ts'
 import {STATEK_LIST, STATKI, statekType, type StatekType, statkiIn} from '../src/shared/catalog/statki.ts'
 import {SEASON_MS} from '../src/shared/climate.ts'
 import {chunkAt, distance, type Point, toChunk} from '../src/shared/geo.ts'
-import type {Action} from '../src/shared/protocol.ts'
+import {REGION_GOODS} from '../src/shared/handel.ts'
+import {BODIES, type BodyId, DEFAULT_HUMAN} from '../src/shared/ludzie.ts'
+import type {Action, PlayerInfo, StatekInfo} from '../src/shared/protocol.ts'
 import {sequence} from '../src/shared/random.ts'
 import {silaOf} from '../src/shared/skutki.ts'
 import {windAt} from '../src/shared/wiatr.ts'
@@ -25,9 +33,12 @@ import {
   clearance,
   DEAD,
   farFromHull,
+  folds,
   haulMs,
   haulPrice,
+  hullGap,
   type Kadlub,
+  lowestAt,
   MAX_STATKI,
   offWind,
   polar,
@@ -48,6 +59,8 @@ import {TestGame} from './pomoc.ts'
 
 // Reklamy czytają ciasteczka strony, a tutaj strony nie ma
 vi.mock('../src/client/reklamy.ts', () => ({reklama: {trwa: false}}))
+
+type Point3 = [number, number, number]
 
 const plain: Omit<StatekType, 'id' | 'name'> = {
   group: 'motor',
@@ -122,10 +135,11 @@ function coast(g: TestGame, from: Point, kinds: readonly Terrain[], open = 5): {
 
 const ANY = [Terrain.LAKE, Terrain.SEA, Terrain.OCEAN]
 
-function start(type = 'stocznia-mala', kinds: readonly Terrain[] = ANY): Setup {
-  const g = new TestGame(new Store(':memory:'), 1)
+function start(type = 'stocznia-mala', kinds: readonly Terrain[] = ANY, store = new Store(':memory:')): Setup {
+  const g = new TestGame(store, 1)
   // Świat testów budzi się na przednówku, a wtedy jeziora trzyma jeszcze lód
   g.now += SUMMER
+  g.game.step()
   const p = g.join('kapitan')
   p.level = 30
   const {land, water} = coast(g, {x: p.x, y: p.y}, kinds)
@@ -213,6 +227,7 @@ describe('kadłub', () => {
     biome: () => 'laki',
     pier: () => false,
     floor: () => -1,
+    broken: () => false,
     ...more
   })
   const calm = {wind: {angle: 0, force: 0}, sail: 0, empty: false, pace: 1, time: SUMMER, stroke: 1}
@@ -250,6 +265,19 @@ describe('kadłub', () => {
     expect(r.x + type.length / 2).toBeLessThanOrEqual(105)
     for (let i = 0; i < 400; i++) sail(r, {gas: -1, wheel: 0}, type, view, calm, 1 / 60)
     expect(r.x).toBeLessThan(103)
+  })
+
+  it('za lodołamaczem przepłynie każdy, a kogo lód już trzyma, tego też uwolni', () => {
+    const ice = flat({kind: () => Terrain.LAKE})
+    const cold = {...calm, time: WINTER}
+    const type = statekType('proba-motor')
+    const go = (view: SeaView): number => {
+      const r: Kadlub = {x: 100, y: 100, angle: 0, v: 0, side: 0, turn: 0}
+      for (let i = 0; i < 60 * 4; i++) sail(r, {gas: 1, wheel: 0}, type, view, cold, 1 / 60)
+      return r.x - 100
+    }
+    expect(go(ice)).toBe(0)
+    expect(go({...ice, broken: () => true})).toBeGreaterThan(2)
   })
 
   it('długi statek odbija od brzegu, choć rufą dotyka pomostu, a dziobem skały', () => {
@@ -312,6 +340,54 @@ describe('kadłub', () => {
     expect(at('mijo', mast)).toBe('most')
     expect(at('zwodzony', mast)).toBe(null)
     expect(clearance(under('mijo'), 4, 5.5)).toBeGreaterThan(airOf(yacht))
+  })
+
+  it('wysokość statku w regułach to wysokość modelu, a mała łódź kładzie maszt', () => {
+    for (const type of STATEK_LIST.filter(t => !t.id.includes('proba'))) {
+      const {position: p} = statekModel(type.id, type.colors[0]!)
+      // Ponad regułę wystaje tylko to, co mała łódź położy razem z masztem
+      let [solid, over] = [0, 0]
+      for (let i = 1; i < p.length; i += 9) {
+        const top = Math.max(p[i]!, p[i + 3]!, p[i + 6]!)
+        if (top <= airOf(type) + 0.02) solid = Math.max(solid, top)
+        else over++
+      }
+      if (!folds(type)) expect(over, type.id).toBe(0)
+      for (const q of statekParts(type.id, type.colors[0]!))
+        if (q.shape && ['radar', 'wieza', 'kolo'].includes(q.kind))
+          for (let i = 1; i < q.shape.position.length; i += 3) solid = Math.max(solid, q.y + q.shape.position[i]!)
+      expect(solid, type.id).toBeGreaterThan(airOf(type) - 0.06)
+      expect(solid, type.id).toBeLessThan(airOf(type) + 0.03)
+    }
+  })
+
+  it('przed każdym mostem za wysoki statek staje dziobem na zewnątrz i wie, ile brakuje, a niski przepływa', () => {
+    for (const b of BRIDGE_LIST) {
+      const n = Math.max(b.min, Math.min(b.max, 7))
+      // Most łączy dwa brzegi, więc nie da się go opłynąć
+      const view = flat({
+        kind: (x, y) => (x === 40 && (y < 0 || y >= n) ? Terrain.BEACH : Terrain.SEA),
+        bridgeInfo: (x, y) => (x === 40 && y >= 0 && y < n ? {type: b.id, x: 40, y: 0, dir: 4, n} : undefined)
+      })
+      const y = Math.floor(n / 2) + 0.5
+      for (const id of ['kajak', 'motorowka', 'omega', 'kuter', 'slonsiker', 'mazury', 'prom', 'titanik']) {
+        const type = {...statekType(id), water: 'rzeka' as const}
+        const r: Kadlub = {x: 38 - type.length / 2, y, angle: 0, v: 0, side: 0, turn: 0}
+        const seen: number[] = []
+        for (let i = 0; i < 30 * 30 && r.x < 42 + type.length / 2 && seen.length < 60; i++)
+          if (sail(r, {gas: 1, wheel: 0}, type, view, calm, 1 / 30).what === 'most')
+            seen.push(lowestAt(view, type, r) < airOf(type) ? 1 : 0)
+        const room = Math.min(...[-1, 0, 1].map(k => clearance(view, 40.5, y + (k * type.width) / 2)))
+        // Niektóre mosty są wyższe przy brzegu niż na środku, więc mała łódź może tam znaleźć przejście
+        const best = Math.max(...[y, 0.5, n - 0.5].map(at => clearance(view, 40.5, at)))
+        if (room + 0.03 >= airOf(type)) expect(r.x, `${b.id} ${id}`).toBeGreaterThan(41)
+        else if (best + 0.03 < airOf(type)) {
+          expect(r.x + type.length / 2, `${b.id} ${id}`).toBeLessThan(40.01)
+          // Pierwsze zderzenie decyduje o tym, co napisze pulpit
+          expect(seen[0]).toBe(1)
+        }
+      }
+    }
   })
 
   it('długi statek wciśnięty dziobem w brzeg zsuwa się z niego samym naprzód', () => {
@@ -388,6 +464,83 @@ describe('długi rejs na ekranie', () => {
     expect(world.statki.get(boat.id)!.tx).toBeCloseTo(self.x)
     expect(world.players.has(p.id)).toBe(true)
     expect(world.players.has(q.id)).toBe(true)
+  })
+})
+
+describe('ręce na pokładzie', () => {
+  /** Dłonie postaci po narysowaniu i miejsca, których miały się trzymać */
+  function grip(type: string, body: BodyId, phase: number, pull: number): {far: number[]; how: string} {
+    world.reset(1)
+    ui.me = {id: 7, statek: 5} as typeof ui.me
+    const info = {
+      id: 5,
+      type,
+      name: '',
+      color: statekType(type).colors[0]!,
+      owner: 7,
+      ownerName: '',
+      x: 50.5,
+      y: 50.5,
+      angle: 0.7,
+      v: 0,
+      fuel: 1,
+      sail: 0,
+      helm: 7
+    }
+    world.putStatki([info as StatekInfo])
+    const look = {...DEFAULT_HUMAN, body}
+    world.putPlayers([{id: 7, name: '', look, x: 50.5, y: 50.5, statek: 5, riding: null, auto: null} as unknown as PlayerInfo])
+    const boats = new Flotylla(new Scene(), {add: () => undefined, burst: () => undefined} as unknown as Puffs)
+    boats.mine = 5
+    Object.assign(boats.oar, {phase, pull})
+    boats.tick(0)
+    const at = boats.spotOf(5, 7)!
+    const actor = new Actor(look, 7)
+    actor.yaw = at.yaw
+    const d = {
+      x: at.x,
+      y: at.y - (at.sits ? actor.seat : 0),
+      z: at.z,
+      yaw: at.yaw,
+      speed: 0,
+      seat: at.sits ? ('siedzi' as const) : null,
+      deck: at.crew
+    }
+    for (let i = 0; i < 30; i++) actor.update(1 / 60, d)
+    actor.draw({put: () => 0, trace: () => undefined, data: new Float32Array(BONES * 12)} as unknown as Cast, d)
+    const {hold, pivot} = actor.figure
+    const palm = (bone: number, side: number): Point3 => {
+      const h = bone * 3
+      return pointOn(bone, hold[0] * side - pivot[h]!, hold[1] - pivot[h + 1]!, hold[2] - pivot[h + 2]!)
+    }
+    const {left, right, how} = at.crew
+    const pairs = [
+      [palm(B.HAND_L, 1), left],
+      [palm(B.HAND_R, -1), right]
+    ] as const
+    return {how, far: pairs.flatMap(([p, q]) => (q ? [Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])] : []))}
+  }
+
+  const BODY_IDS = Object.keys(BODIES) as BodyId[]
+  const ROWED = ['tratwa', 'kloda', 'balia', 'flaming', 'dlubanka', 'kajak', 'lodka', 'gondola']
+
+  it.each(ROWED)('%s: każda sylwetka trzyma obie dłonie na wiosłach przez cały ruch', type => {
+    for (const body of BODY_IDS)
+      for (let k = 0; k < 10; k++)
+        for (const pull of [0, 1]) {
+          const {far, how} = grip(type, body, k / 10, pull)
+          expect(how).toBe('wiosluje')
+          expect(far).toHaveLength(2)
+          expect(Math.max(...far), `${body} faza ${k / 10} siła ${pull}`).toBeLessThan(0.012)
+        }
+  })
+
+  it('kto ma przed sobą koło sterowe, ten je trzyma', () => {
+    for (const {id} of STATEK_LIST.filter(t => !t.id.includes('proba')))
+      for (const body of BODY_IDS) {
+        const {far, how} = grip(id, body, 0, 0)
+        if (how === 'steruje') expect(Math.max(...far), `${id} ${body}`).toBeLessThan(0.012)
+      }
   })
 })
 
@@ -563,6 +716,158 @@ describe('pokład', () => {
   })
 })
 
+describe('rozłączenie na morzu', () => {
+  it('sternik wraca na pokład, a pasażera szalupa odwozi na brzeg', () => {
+    const s = start()
+    const boat = buy(s, 'proba-prom')
+    const friend = s.g.join('kumpel')
+    s.p.friends.push(friend.id)
+    board(s.g, s.p, boat)
+    board(s.g, friend, boat)
+    // Środek wody, daleko od brzegu na długość trapu
+    s.g.world.moveStatek(boat, s.lake.x + 0.5, s.lake.y + 0.5)
+    for (const q of [s.p, friend]) s.g.game.carry(q, boat.x, boat.y)
+    s.g.game.leave(s.p.id)
+    expect(boat.helm).toBe(null)
+    expect(friend.statek).toBe(boat.id)
+    s.g.run(5)
+    expect(friend.statek).toBe(boat.id)
+    expect(distance(friend.x, friend.y, boat.x, boat.y)).toBeLessThan(1)
+    const again = s.g.join('kapitan')
+    expect(again.statek).toBe(boat.id)
+    expect(boat.helm).toBe(s.p.id)
+    expect(crewOn(s.g.game, boat)).toHaveLength(2)
+    s.g.game.leave(s.p.id)
+    s.g.do(friend, {t: 'wysiadz-statek'})
+    expect(s.g.game.canStand(friend.x, friend.y)).toBe(true)
+    expect(crewOn(s.g.game, boat)).toHaveLength(0)
+  })
+
+  it('po restarcie serwera załoga wraca na swój pokład, a obcy już nie', () => {
+    const store = new Store(':memory:')
+    const s = start('stocznia-mala', ANY, store)
+    const boat = buy(s, 'proba-prom')
+    const friend = s.g.join('kumpel')
+    s.p.friends.push(friend.id)
+    friend.friends.push(s.p.id)
+    board(s.g, s.p, boat)
+    board(s.g, friend, boat)
+    for (const q of [s.p, friend]) s.g.world.touch('gracz', q)
+    s.g.world.save()
+    const g = new TestGame(store, 1)
+    g.now = s.g.now + 60_000
+    g.game.step()
+    const saved = g.world.statki.get(boat.id)!
+    expect(saved.helm).toBe(null)
+    const [p, q] = [g.join('kapitan'), g.join('kumpel')]
+    expect([p.statek, q.statek]).toEqual([boat.id, boat.id])
+    expect(saved.helm).toBe(p.id)
+    g.game.leave(q.id)
+    p.friends = []
+    expect(g.join('kumpel').statek).toBe(null)
+  })
+})
+
+describe('ciasnota', () => {
+  /** Dwa statki na szerokiej wodzie: mój po lewej, obcy na kotwicy przed dziobem */
+  function pair(mine: string, other: string, gap = 0.6): Setup & {boat: Statek; o: Statek; boss: Player} {
+    const s = start('stocznia-mala', [Terrain.SEA, Terrain.OCEAN])
+    const boat = buy(s, mine)
+    const o = buy(s, other)
+    const boss = s.g.join('armator')
+    armadaOf(s.g.game).owned.get(s.p.id)!.delete(o)
+    o.owner = boss.id
+    armadaOf(s.g.game).owned.set(boss.id, new Set([o]))
+    const [a, b] = [statekType(mine), statekType(other)]
+    s.g.world.moveStatek(boat, s.lake.x - 1.5, s.lake.y + 0.5)
+    s.g.world.moveStatek(o, boat.x + a.length / 2 + b.width / 2 + gap, boat.y)
+    boat.angle = 0
+    o.angle = Math.PI / 2
+    board(s.g, s.p, boat)
+    return {...s, boat, o, boss}
+  }
+  /** Przeglądarka sternika: nie wchodzi w cudzy kadłub, a dopóki napiera, mówi o tym serwerowi */
+  const lean = (s: {g: TestGame; p: Player; boat: Statek; o: Statek}, seconds: number): number => {
+    const [mine, other] = [statekType(s.boat.type), statekType(s.o.type)]
+    let deepest = Infinity
+    s.g.run(seconds, () => {
+      const near = hullGap(mine, s.boat, other, s.o)
+      const step = Math.min(0.12, Math.max(0, near.gap))
+      s.g.game.steer(s.p.id, s.boat.x + step, s.boat.y, 0, 1)
+      deepest = Math.min(deepest, hullGap(mine, s.boat, other, s.o).gap)
+    })
+    return deepest
+  }
+
+  it('statek na kotwicy ustępuje powoli, a kadłub nie wchodzi w kadłub', () => {
+    const s = pair('proba-okret', 'proba-prom')
+    const {x} = s.o
+    expect(lean(s, 3)).toBeGreaterThan(-0.02)
+    expect(s.o.x - x).toBeGreaterThan(0.5)
+    expect(s.o.x - x).toBeLessThan(4)
+    expect(touches(armadaOf(s.g.game).view, statekType(s.o.type), s.o).n).toBe(0)
+  })
+
+  it('kajak przesunie nawet kolosa, tylko wolniej', () => {
+    const [light, heavy] = [pair('proba-motor', 'proba-morski'), pair('proba-morski', 'proba-motor')]
+    const from = [light.o.x, heavy.o.x]
+    lean(light, 3)
+    lean(heavy, 3)
+    expect(light.o.x - from[0]!).toBeGreaterThan(0.2)
+    expect(heavy.o.x - from[1]!).toBeGreaterThan(light.o.x - from[0]!)
+  })
+
+  it('gdy nie ma dokąd ustąpić, holownik stawia go z boku, blisko starego miejsca, i mówi o tym właścicielowi', () => {
+    const s = pair('proba-okret', 'proba-prom')
+    const from = {x: s.o.x, y: s.o.y}
+    // Ktoś zagrodził pomostami wszystko za nim
+    for (let i = -6; i <= 6; i++) put(s.g, 'pomost', Math.floor(s.o.x) + 1, Math.floor(s.o.y) + i, null)
+    s.g.run(0.1)
+    lean(s, 9)
+    expect(Math.abs(s.o.y - s.boat.y) > 0.9 || s.o.x < s.boat.x).toBe(true)
+    expect(distance(from.x, from.y, s.o.x, s.o.y)).toBeLessThan(30)
+    expect(touches(armadaOf(s.g.game).view, statekType(s.o.type), s.o).n).toBe(0)
+    expect(JSON.stringify(s.g.sent.filter(e => e.to === `gracz:${s.boss.id}`))).toMatch(/Holownik/)
+  })
+
+  it('statku ze sternikiem nikt nie przesunie, chyba że sternik zasnął', () => {
+    const s = pair('proba-okret', 'proba-prom')
+    s.g.put(s.boss, Math.floor(s.o.x), Math.floor(s.o.y))
+    s.g.do(s.boss, {t: 'wsiadz-statek', statek: s.o.id})
+    const {x} = s.o
+    lean(s, 2)
+    expect(s.o.x).toBe(x)
+    lean(s, 8)
+    expect(s.o.x).toBeGreaterThan(x + 0.3)
+    expect(s.boss.x).toBe(s.o.x)
+  })
+
+  it('zastawiona stocznia i tak woduje, a cudze statki stoją dalej od nowego', () => {
+    const s = start()
+    const type = statekType('proba-prom')
+    const boss = s.g.join('armator')
+    let n = 0
+    for (let spot = berthAt(s.g.game, s.yard, type); n < 60; n++, spot = mooringNear(s.g.game, s.yard, type, 13)) {
+      if (!spot) break
+      s.g.world.addStatek({
+        id: s.g.world.newId(),
+        type: type.id,
+        name: 'Zawalidroga',
+        color: '#fff',
+        owner: boss.id,
+        ...spot,
+        v: 0,
+        fuel: 1,
+        sail: 0,
+        helm: null
+      })
+    }
+    const boat = buy(s, 'proba-prom')
+    for (const o of s.g.world.statki.values()) if (o !== boat) expect(hullGap(type, boat, type, o).gap).toBeGreaterThan(0)
+    board(s.g, s.p, boat)
+  })
+})
+
 describe('przewóz', () => {
   function two(s: Setup): Building {
     const {view} = armadaOf(s.g.game)
@@ -591,13 +896,75 @@ describe('przewóz', () => {
     expect(JSON.stringify(s.g.events('dymek'))).toMatch(/już na wodzie/)
   })
 
-  it('po restarcie serwera laweta jedzie dalej', () => {
-    const s = start()
+  /** Własny tor od statku pod sam port i stacja na każdym końcu */
+  function rails(s: Setup, from: Point, to: Point): void {
+    const w = s.g.world
+    const [a, b] = [from, to].map(q => ({x: Math.floor(q.x), y: Math.floor(q.y)})) as [Point, Point]
+    const tiles = [a]
+    for (let q = a; q.x !== b.x || q.y !== b.y; tiles.push(q)) {
+      const [dx, dy] = q.x === b.x ? [0, Math.sign(b.y - q.y)] : [Math.sign(b.x - q.x), 0]
+      w.link('rail', q.x, q.y, dx ? (dx > 0 ? 2 : 6) : dy > 0 ? 4 : 0)
+      q = {x: q.x + dx, y: q.y + dy}
+    }
+    s.g.game.network.joined('rail', tiles)
+    for (const {x, y} of [a, b])
+      w.addStation({
+        id: w.newId(),
+        name: '',
+        layer: 'rail',
+        x,
+        y,
+        axis: 2,
+        side: 0,
+        level: 1,
+        owner: s.p.id,
+        town: null,
+        waiting: {},
+        cargo: {}
+      })
+  }
+
+  it.each([false, true])('restart w połowie drogi niczego nie gubi ani nie dubluje (koleją: %s)', rail => {
+    const store = new Store(':memory:')
+    const s = start('stocznia-mala', ANY, store)
     const boat = buy(s, 'proba-motor')
+    boat.cargo = {goods: 'drewno', n: 7}
     const to = two(s)
-    s.g.do(s.p, {t: 'przewiez-statek', statek: boat.id, to: to.id})
-    const saved = JSON.parse(JSON.stringify(boat)) as Statek
-    expect(saved.hauled?.to).toBe(to.id)
+    if (rail) rails(s, boat, to)
+    const type = statekType(boat.type)
+    const far = distance(boat.x, boat.y, to.x, to.y)
+    const left = s.p.money - haulPrice(type, far, rail)
+    const ask = {t: 'przewiez-statek', statek: boat.id, to: to.id} as const
+    s.g.do(s.p, ask)
+    expect(boat.hauled!.rail).toBe(rail)
+    expect(s.g.refusal(s.p, ask)).toMatch(/już go wiezie/)
+    expect(s.p.money).toBe(left)
+    const half = haulMs(type, far, rail) / 2000
+    s.g.run(half)
+    s.g.world.save()
+
+    const g = new TestGame(store, 1)
+    g.now = s.g.now
+    const p = g.join('kapitan')
+    const same = g.world.statki.get(boat.id)!
+    g.run(half - 2)
+    expect(same.hauled).toBeDefined()
+    g.run(4)
+    expect(same.hauled).toBeUndefined()
+    expect(distance(same.x, same.y, to.x, to.y)).toBeLessThan(20)
+    expect(same.cargo).toEqual({goods: 'drewno', n: 7})
+    expect(p.money).toBe(left)
+    g.world.save()
+
+    // Dostarczony raz: po kolejnym restarcie dalej stoi w porcie i nikt niczego nie dopłaca
+    const last = new TestGame(store, 1)
+    last.now = g.now
+    const q = last.join('kapitan')
+    last.run(3)
+    const fleet = [...last.world.statki.values()].filter(b => b.owner === q.id)
+    expect(fleet.map(b => [b.id, b.x, b.y])).toEqual([[boat.id, same.x, same.y]])
+    expect(q.money).toBe(left)
+    expect(JSON.stringify(last.events('dymek'))).not.toMatch(/już na wodzie/)
   })
 
   it('nie zawiezie tam, gdzie nikt nie był, ani pod cudzy pomost', () => {
@@ -667,6 +1034,72 @@ describe('zarobek na wodzie', () => {
     expect(boat.guests).toBeUndefined()
     expect(p.money).toBeGreaterThan(before)
     expect(p.stats.rejsy).toBe(1)
+  })
+
+  it('mieszkańcy płyną tam, gdzie nie ma mostu, i płacą raz, co do złotówki', () => {
+    const s = start('stocznia-mala', [Terrain.SEA, Terrain.OCEAN])
+    const {g, p} = s
+    const boat = buy(s, 'proba-prom')
+    face(g, boat)
+    const at = (far: number): Building =>
+      put(g, 'pomost', Math.floor(boat.x + Math.cos(boat.angle) * far), Math.floor(boat.y + Math.sin(boat.angle) * far), null)
+    const [a, b] = [at(2), at(24)]
+    board(g, p, boat)
+    const {ferry} = g.do(p, {t: 'port', port: a.id}).port!
+    expect(ferry!.to).toBe(b.id)
+    expect(g.refusal(p, {t: 'zabierz-gosci', port: a.id, to: a.id})).toMatch(/nie płynie/)
+    g.do(p, {t: 'zabierz-gosci', port: a.id, to: b.id})
+    expect(g.refusal(p, {t: 'zabierz-gosci', port: a.id, to: b.id})).toMatch(/zajęty/)
+    const {n} = boat.guests!
+    expect(n).toBe(Math.min(20, ferry!.n))
+    const before = p.money
+    g.run(2)
+    expect(p.money).toBe(before)
+    g.world.moveStatek(boat, b.x + 0.5 - Math.cos(boat.angle) * 2, b.y + 0.5 - Math.sin(boat.angle) * 2)
+    g.run(5)
+    expect(boat.guests).toBeUndefined()
+    expect(p.money).toBe(before + ferry!.pay * n)
+  })
+
+  it('towar kosztuje tyle, ile pobrano, i sprzedaje się raz', () => {
+    const {g, p, boat, a} = trip('proba-motor')
+    const {port} = g.do(p, {t: 'port', port: a.id})
+    const full = p.money
+    g.do(p, {t: 'zaladuj-statek', port: a.id, count: 12})
+    expect(p.money).toBe(full - port!.price * 12)
+    // Port w innej krainie, w której tego towaru brakuje
+    let far: Building | null = null
+    for (let i = 1; !far; i++) {
+      const [x, y] = [a.x + i * 40, a.y]
+      if (REGION_GOODS[biomeAt(g.game, x, y)] !== port!.goods) far = put(g, 'pomost', x, y, null)
+    }
+    g.world.moveStatek(boat, far.x - 1, far.y + 0.5)
+    const {offer} = g.do(p, {t: 'port', port: far.id}).port!
+    const before = p.money
+    const {money} = g.do(p, {t: 'rozladuj-statek', port: far.id})
+    expect(money).toBeGreaterThan(0)
+    expect(money).toBe(offer)
+    expect(p.money).toBe(before + money!)
+    expect(boat.cargo).toBeUndefined()
+    expect(g.refusal(p, {t: 'rozladuj-statek', port: far.id})).toMatch(/pusta/)
+    g.run(3)
+    expect(p.money).toBe(before + money!)
+  })
+
+  it('kto odpłynie w połowie tankowania, zapłaci za to, co wlał, a właściciel dostanie swoją część', () => {
+    const {g, p, boat, a} = trip('proba-prom')
+    const boss = g.join('paliwowy')
+    a.owner = boss.id
+    a.margin = 0.25
+    boat.fuel = 0
+    const [before, had] = [p.money, boss.money]
+    g.do(p, {t: 'tankuj', stand: a.id})
+    g.run(6)
+    g.do(p, {t: 'wysiadz-statek'})
+    const paid = before - p.money
+    expect(boat.fuel).toBeGreaterThan(0.2)
+    expect(paid).toBeGreaterThan(5)
+    expect(Math.abs(boss.money - had - paid * 0.2)).toBeLessThanOrEqual(1)
   })
 
   it('nabrzeże pustoszeje i zapełnia się z czasem', () => {

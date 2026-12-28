@@ -804,25 +804,26 @@ export function wanty(a: Lodz, x: number, top: number, f: number, spread = 0.12,
 
 // --- Wiosła, śruby, działa ---
 
-/** Wiosło: oś w dulce, pióro na zewnątrz burty i w wodzie */
+/** Wiosło: oś w dulce, pióro na zewnątrz burty i w wodzie. Rękojeść ma być o wyciągnięcie ręki przed ławką i na wysokości piersi. */
 export function wioslo(
   a: Lodz,
   x: number,
   y: number,
   z: number,
   out: number,
-  o: {inside?: number; color?: string; blade?: string; swing?: number} = {}
+  o: {inside?: number; up?: number; color?: string; blade?: string; swing?: number; burty?: readonly (1 | -1)[]} = {}
 ): void {
   const inside = o.inside ?? out * 0.35
+  const up = o.up ?? 0.04
   const drop = y + 0.07
-  for (const side of [1, -1] as const) {
+  for (const side of o.burty ?? ([1, -1] as const)) {
     a.czesc(
       'wioslo',
-      wspolna(`wioslo${out}${inside}${drop}${side}${o.color}${o.blade}`, () => {
+      wspolna(`wioslo${out}|${inside}|${up}|${drop}|${side}${o.color}${o.blade}`, () => {
         const s = nowy()
         const at = (t: number): Vec => [0, -drop * t, out * t * side]
-        const k = inside / out
-        stick(s, [0, drop * k, -inside * side], at(0.8), 0.011, o.color ?? DREWNO_J)
+        stick(s, [0, up, -inside * side], at(0), 0.011, o.color ?? DREWNO_J)
+        stick(s, at(0), at(0.8), 0.011, o.color ?? DREWNO_J)
         beam(s, at(0.72), at(1), 0.05, 0.012, o.blade ?? o.color ?? DREWNO_J, {caps: true})
         return s
       }),
@@ -832,6 +833,23 @@ export function wioslo(
       {swing: o.swing ?? 0.5, side}
     )
   }
+}
+
+/** Pagaj z dwoma piórami, trzymany w powietrzu przed piersią; `half` to połowa długości */
+export function pagaj(a: Lodz, x: number, y: number, half: number, color = DREWNO_J, blade = color): void {
+  a.czesc(
+    'wioslo',
+    wspolna(`pagaj${half}${color}${blade}`, () => {
+      const s = nowy()
+      stick(s, [0, 0, -half * 0.8], [0, 0, half * 0.8], 0.011, color)
+      for (const m of [1, -1]) beam(s, [0, 0, half * 0.72 * m], [0, 0, half * m], 0.05, 0.012, blade, {caps: true})
+      return s
+    }),
+    x,
+    y,
+    0,
+    {swing: 0.55, rate: Math.asin(Math.min(0.95, (y + 0.05) / half))}
+  )
 }
 
 /** Śruba za rufą; widać ją na lawecie i w doku */

@@ -448,7 +448,7 @@ export const MOTOROWE: Record<string, ProjektStatku> = {
       fotel(s, -0.12, 0.3, 0, CZERN, 1.1)
       s.box(0.26, 0.09, 0, 0.16, 0.08, 0.46, '#4d6a3c', {top: '#5f7f4a'})
       a.bliski(q => {
-        stick(q, [-0.02, 0.31, 0.12], [0.0, 0.52, 0.13], 0.012, CZERWIEN)
+        stick(q, [-0.04, 0.31, 0.12], [-0.03, 0.5, 0.1], 0.012, CZERWIEN)
         q.box(0.52, 0.11, 0.18, 0.12, 0.08, 0.09, BIEL, {top: '#2f78b7'})
         q.box(0.55, 0.115, -0.15, 0.3, 0.04, 0.07, '#4f7a3f', {taper: 0.7}).box(0.72, 0.125, -0.15, 0.1, 0.035, 0.05, '#4f7a3f')
         for (const m of [1, -1]) q.box(0.66, 0.155, -0.15 + 0.02 * m, 0.02, 0.02, 0.016, '#f0e68a')
@@ -459,7 +459,9 @@ export const MOTOROWE: Record<string, ProjektStatku> = {
         })
       })
       bandera(a, -0.7, 1.12, 0, 0.18, undefined, 0.24)
-      a.miejsce(-0.12, 0.39, 0, {sit: true}).miejsce(0.26, 0.175, 0.12, {sit: true}).miejsce(0.26, 0.175, -0.12, {sit: true})
+      a.miejsce(-0.12, 0.39, 0, {sit: true, trzyma: [[-0.031, 0.475, 0.102]]})
+        .miejsce(0.26, 0.175, 0.12, {sit: true})
+        .miejsce(0.26, 0.175, -0.12, {sit: true})
     }
   },
 
@@ -538,7 +540,8 @@ export const MOTOROWE: Record<string, ProjektStatku> = {
       radar(a, -0.52, 0.515, 0, 0.12)
       s.as({neon: 1}, q => q.ico(-0.52, 0.55, 0.1, 0.022, '#3a8cff'))
       a.bliski(q => {
-        q.barrel(0.08, 0.27, 0, 0.04, 0.012, CZERN, {along: 'x', sides: 7})
+        q.barrel(0.02, 0.265, 0, 0.04, 0.012, CZERN, {along: 'x', sides: 7})
+        stick(q, [0.02, 0.265, 0], [0.09, 0.25, 0], 0.012, STAL)
         kolo(q, -0.49, 0.36, 0, 0.055)
         q.box(0.42, 0.11, 0, 0.2, 0.05, 0.14, '#f0bf2a', {taper: 0.85})
         q.box(0.42, 0.161, 0, 0.09, 0.003, 0.03, CZERWIEN).box(0.42, 0.162, 0, 0.03, 0.003, 0.09, CZERWIEN)
@@ -634,7 +637,8 @@ export const MOTOROWE: Record<string, ProjektStatku> = {
           )
           g.box(a.x(0.74), 0.206, 0, 0.05, 0.03, 0.04, '#dfe3e6', {taper: 0.6})
         })
-        q.barrel(a.x(0.56), 0.18, 0.12, 0.045, 0.014, BIEL, {sides: 8, cap: '#4fb0a4'})
+        q.barrel(a.x(0.505), 0.18, 0.12, 0.04, 0.014, BIEL, {sides: 8, cap: '#4fb0a4'})
+        stick(q, [a.x(0.505), 0.18, 0.12], [a.x(0.59), 0.16, 0.12], 0.01, STAL)
         // Okulary zostały na desce, bo nie zmieściły się na nosie
         for (const m of [1, -1]) q.box(a.x(0.6), 0.2, -0.12 + 0.024 * m, 0.012, 0.026, 0.04, CZERN)
         q.box(a.x(0.29), 0.142, -0.1, 0.14, 0.01, 0.12, '#f0bf2a', {taper: 0.9})
@@ -860,7 +864,8 @@ export const MOTOROWE: Record<string, ProjektStatku> = {
         // Cztery silniki, z czego jeden do robienia hałasu
         for (const z of [-0.12, 0.12]) q.box(a.x(0.1), 0.165, z, 0.2, 0.05, 0.16, CZERN, {taper: 0.85})
         for (const z of [-0.17, -0.1, 0.1, 0.17]) q.barrel(a.x(0) - 0.03, 0.09, z, 0.022, 0.09, '#dfe3e6', {sides: 6, cap: CZERN})
-        q.barrel(a.x(0.395), 0.19, 0.12, 0.035, 0.012, CZERN, {sides: 7})
+        q.barrel(a.x(0.36), 0.2, 0.12, 0.035, 0.012, CZERN, {sides: 7})
+        stick(q, [a.x(0.36), 0.2, 0.12], [a.x(0.41), 0.18, 0.12], 0.01, STAL)
         q.as({gloss: 1}, g => g.box(a.x(0.96), 0.205, 0, 0.06, 0.02, 0.03, '#dfe3e6'))
       })
       // Spojler, na którym da się suszyć ręczniki

@@ -33,7 +33,7 @@ import {
 } from '../../shared/zegluga.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {type Game, refuse} from '../game.ts'
-import {biomeAt, offerAt, sellAt} from '../sim/rynek.ts'
+import {biomeAt, quoteAt, sellAt} from '../sim/rynek.ts'
 import {
   afloat,
   armadaOf,
@@ -41,15 +41,16 @@ import {
   crewOn,
   docked,
   dropStatek,
-  finishPump,
   getOff,
   getOn,
+  makeRoom,
   ownStatek,
   paceOf,
   placeStatek,
   pool,
   railLink,
-  showStatek
+  showStatek,
+  stopPump
 } from '../sim/statki.ts'
 import {driveRoute} from '../sim/trasa.ts'
 import type {Building, Player, Statek} from '../types.ts'
@@ -111,6 +112,7 @@ function buy(g: Game, p: Player, shop: number, id: string, color: string, name: 
   use()
   const seller = margin ? g.world.players.get(b.owner!) : undefined
   if (seller) g.earn(seller, type.price * margin)
+  makeRoom(g, type, spot)
   const s: Statek = {
     id: g.world.newId(),
     type: type.id,
@@ -137,6 +139,7 @@ function sell(g: Game, p: Player, id: number): void {
   if (s.hauled) refuse('Jest w drodze na lawecie')
   if (s.sunk !== undefined) refuse('Kupca na wrak nie ma. Najpierw naprawa.')
   if (s.helm !== null && s.helm !== p.id) refuse('Ktoś nim właśnie płynie')
+  if (s.cargo) refuse('Najpierw sprzedaj towar z ładowni')
   const price = resaleOf(statekType(s.type))
   const {name} = s
   dropStatek(g, s)
@@ -152,7 +155,9 @@ function repair(g: Game, p: Player, id: number, shop: number): void {
   const type = statekType(s.type)
   const spot = launch(g, b, type, s)
   g.charge(p, repairOf(type))
+  makeRoom(g, type, spot, s)
   delete s.sunk
+  s.left = [spot.x, spot.y]
   s.angle = spot.angle
   s.fuel = Math.max(s.fuel, 0.4)
   placeStatek(g, s, spot.x, spot.y)
@@ -207,13 +212,7 @@ function rename(g: Game, p: Player, id: number, name: string): void {
 const sells = (b: Building, type: StatekType): boolean => isPort(b.type) || buildingType(b.type).fuel === type.fuel
 
 function fill(g: Game, p: Player, stand: number): void {
-  const {pumps} = armadaOf(g)
-  const old = pumps.get(p.id)
-  if (old) {
-    pumps.delete(p.id)
-    finishPump(g, p, old)
-    return
-  }
+  if (stopPump(g, p)) return
   const s = helmOf(g, p)
   const type = statekType(s.type)
   if (!type.fuel) refuse('Ten statek pije tylko wiatr')
@@ -223,7 +222,7 @@ function fill(g: Game, p: Player, stand: number): void {
   if (!docked(b, s)) refuse('Wąż nie sięga, podpłyń bliżej')
   if (Math.abs(s.v) > 0.4) refuse('Najpierw stań')
   if (s.fuel > 0.99) refuse('Pełno. Więcej się nie zmieści.')
-  pumps.set(p.id, {statek: s, stand: b, owed: 0, share: 0, paid: 0})
+  armadaOf(g).pumps.set(p.id, {statek: s, stand: b, owed: 0, share: 0, paid: 0})
 }
 
 /** Kanister dolewa do statku, na którym się stoi, albo do własnego przy brzegu; false = nie ma tu czego dolewać */
@@ -363,7 +362,7 @@ function details(g: Game, s: Statek, b: Building): PortDetails {
     goods,
     stock: pool(g, 'towar', b),
     price: Math.round(localPrice(goods)),
-    offer: !cargo || cargo.goods === goods ? null : Math.round(offerAt(g, b, cargo.goods as typeof goods) * cargo.n * PORT_CUT)
+    offer: !cargo || cargo.goods === goods ? null : Math.round(quoteAt(g, b, cargo.goods as typeof goods, cargo.n) * PORT_CUT)
   }
 }
 

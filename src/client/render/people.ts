@@ -20,6 +20,7 @@ import {UNLIT} from './chars/jednoslady.ts'
 import {type Seating, seatOf} from './chars/seating.ts'
 import {hatch, put} from './chars/things.ts'
 import {Rings} from './chars/rings.ts'
+import type {Zaloga} from './chars/zaloga.ts'
 import {label, setLabel} from './labels.ts'
 import {lamps} from './lamps.ts'
 import {depthAt, WATER_LEVEL} from './water.ts'
@@ -86,7 +87,7 @@ export class People {
   /** Miejsce w pociągu dla pasażera, licząc od czoła; podaje je ten, kto rysuje pociągi */
   ride: (train: number, behind: number) => Seat | null = () => null
   /** Miejsce na pokładzie; podaje je ten, kto rysuje statki */
-  deck: (statek: number, player: number) => {x: number; y: number; z: number; yaw: number; sits: boolean} | null = () => null
+  deck: (statek: number, player: number) => {x: number; y: number; z: number; yaw: number; sits: boolean; crew: Zaloga} | null = () => null
 
   constructor(scene: Scene) {
     this.#scene = scene
@@ -198,6 +199,7 @@ export class People {
       const {doing: d, actor} = p
       d.scale = w.info.riding === null && w.info.statek == null ? big : 1
       d.swims = false
+      d.deck = null
       let seat: Seat | null = null
       let roof: number | null = null
       if (w.info.riding !== null) {
@@ -385,6 +387,7 @@ export class People {
     d.yaw = at.yaw
     d.speed = p.speed = 0
     d.seat = at.sits ? 'siedzi' : null
+    d.deck = at.crew
     d.gear = d.activity = null
     d.run = false
     d.water = null

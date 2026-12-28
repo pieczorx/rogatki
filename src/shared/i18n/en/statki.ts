@@ -45,7 +45,12 @@ export default {
 
   // Pogoda na pulpicie
   'Lód trzeszczy, załoga udaje, że to kra': 'The ice is cracking. The crew insists that is the plan.',
-  'Skute lodem. Do wiosny pływa tylko lodołamacz.': 'Frozen in. Until spring, only an icebreaker is going anywhere.',
+  'Lód trzyma. Zejdź i zamów lawetę albo poczekaj na lodołamacz.':
+    'Stuck in the ice. Get off and order a lorry, or wait for an icebreaker.',
+  'Lodołamacz toruje drogę. Trzymaj się blisko.': 'An icebreaker is clearing the way. Stay close.',
+  'Za niski most: {a} m, a {co} ma {b} m': 'Low bridge: {a} m, and {co} is {b} m tall',
+  'Dalej za płytko. To statek na morze.': 'Too shallow from here on. This one is made for the sea.',
+  'Dalej za płytko. To statek na jezioro.': 'Too shallow from here on. This one is made for lakes.',
   'Sztorm: w bufecie latają talerze': 'Gale: the buffet plates have taken flight',
   'Sztorm: {co} się modli': 'Gale: {co} is praying',
   'Śnieżyca: pokład sam się nie odśnieży': 'Blizzard: that deck will not shovel itself',
@@ -173,5 +178,8 @@ export default {
   'W ładowni jest już inny towar': 'There is other cargo in the hold',
   'Ładownia pełna': 'The hold is full',
   'Ładownia jest pusta': 'The hold is empty',
-  'Na tym statku najgroźniejszy jest kucharz': 'The most dangerous thing on this ship is the cook'
+  'Na tym statku najgroźniejszy jest kucharz': 'The most dangerous thing on this ship is the cook',
+  'Najpierw sprzedaj towar z ładowni': 'Sell the cargo in the hold first',
+  'Kapitan zniknął, więc szalupa odwiozła na brzeg.': 'The captain has vanished, so a lifeboat took you ashore.',
+  'Holownik przestawił {statek} kawałek dalej. Mandatu nie wypisał.': 'A tug moved {statek} a little further along. No fine, just a look.'
 } satisfies Dict
