@@ -1,22 +1,26 @@
 import type {GestureId} from '../../shared/characters.ts'
 import {darkAt, hourAt} from '../../shared/climate.ts'
 import type {FindGroup} from '../../shared/finds.ts'
-import {chunkAt, distance, tileKey} from '../../shared/geo.ts'
+import {chunkAt, DIRS, distance, DX, DY, type Point, tileKey} from '../../shared/geo.ts'
 import type {Stat} from '../../shared/goals.ts'
 import {msg, type Msg} from '../../shared/i18n/tlumacz.ts'
+import {snowyIn} from '../../shared/seasons.ts'
 import {
-  KOLKA,
+  idzPo,
   krokTeraz,
-  krokZwierza,
   type Licznik,
   MAX_MISJI,
   MAX_WPADEK,
   type Misja,
   type MisjaKrok,
   NA_SZNURKU,
+  naKolkach,
+  ODSTEP,
+  prosto,
   RAZEM,
   rywalTeraz,
   type Rzecz,
+  TEMPO_ZWIERZA,
   type Warunek,
   ZA_BLISKO,
   ZA_DALEKO,
@@ -25,12 +29,15 @@ import {
 import {stampOfFamily} from '../../shared/album.ts'
 import {paste} from '../do/album.ts'
 import {type Game, refuse, type Session} from '../game.ts'
+import {droga, podloga} from '../misje/droga.ts'
 import {RODZAJE} from '../misje/katalog.ts'
+import {oddaj, podstaw, zamarzlo} from '../misje/lodka.ts'
 import {promien} from '../misje/okolica.ts'
 import {gadaj} from '../misje/rodzaj.ts'
 import {uloz} from '../misje/uklad.ts'
 import type {Player, Train} from '../types.ts'
 import {krokOf} from './pogoda.ts'
+import {dropStatek} from './statki.ts'
 
 /** Tyle propozycji czeka naraz */
 const PROPOZYCJE = 3
@@ -57,7 +64,10 @@ interface Pamiec {
 const pamiec = new WeakMap<Game, Pamiec>()
 function pamietaj(g: Game): Pamiec {
   let m = pamiec.get(g)
-  if (!m) pamiec.set(g, (m = {kolejka: new Set(), gesty: new Map(), przejazdy: new Map(), byl: new Map(), machane: new Map()}))
+  if (m) return m
+  pamiec.set(g, (m = {kolejka: new Set(), gesty: new Map(), przejazdy: new Map(), byl: new Map(), machane: new Map()}))
+  // Pożyczone łódki nie przeżywają restartu: kto nadal ich potrzebuje, dostanie nową
+  for (const s of g.world.statki.values()) if (s.lent) dropStatek(g, s)
   return m
 }
 
@@ -100,7 +110,7 @@ function odswiez(g: Game, p: Player, mem: Pamiec): void {
   if (brakuje(p)) mem.kolejka.add(p)
 }
 
-/** Wsie i stacje zmieniają nazwy, a misja ma prowadzić tam, co stoi na tablicy. True, gdy coś się zmieniło. */
+/** Nazwę tego, co widać, klient bierze prosto z tablicy, a tu odświeżają się miejsca spoza okolicy. True, gdy coś się zmieniło. */
 function przemianuj(g: Game, list: readonly Misja[]): boolean {
   let nowa = false
   for (const m of list)
@@ -118,6 +128,9 @@ function przemianuj(g: Game, list: readonly Misja[]): boolean {
 function sprzatnij(g: Game, mem: Pamiec): void {
   for (const id of mem.gesty.keys()) if (!g.sessions.has(id)) mem.gesty.delete(id)
   for (const id of mem.byl.keys()) if (!g.sessions.has(id)) mem.byl.delete(id)
+  // Kto wyszedł z gry, temu kapitan zabiera łódkę; po powrocie podstawi nową
+  for (const s of g.world.statki.values())
+    if (s.lent && !g.sessions.get(s.owner)?.player.misje.some(m => m.lodka === s.id)) dropStatek(g, s)
   for (const [key, at] of mem.machane) if (at < g.time - 60_000) mem.machane.delete(key)
   for (const [key, list] of mem.przejazdy) if (list.every(t => t.at < g.time - 60_000)) mem.przejazdy.delete(key)
 }
@@ -148,7 +161,7 @@ const DLACZEGO: Record<Warunek, Msg> = {
   auto: msg('Tu trzeba przyjechać autem'),
   statek: msg('Tu trzeba przypłynąć'),
   pociag: msg('Tu trzeba przyjechać pociągiem'),
-  kolka: msg('Tu trzeba kółek: hulajnogi, roweru albo traktorka'),
+  kolka: msg('Tu trzeba czegoś z kółkami, na przykład roweru'),
   sanki: msg('Tu trzeba sanek')
 }
 
@@ -174,7 +187,7 @@ function spelnia(g: Game, p: Player, k: MisjaKrok): boolean {
     case 'pociag':
       return p.riding !== null
     case 'kolka':
-      return naNogach(p) && p.gear !== null && KOLKA.includes(p.gear)
+      return naNogach(p) && naKolkach(p.gear)
     case 'sanki':
       return naNogach(p) && p.gear === 'sanki'
     case 'wplaw':
@@ -210,6 +223,7 @@ function pilnuj(g: Game, s: Session, m: Misja): void {
   const k = krokTeraz(m)
   if (!k || !(m.kind in RODZAJE)) {
     p.misje = p.misje.filter(o => o !== m)
+    oddaj(g, m)
     zapisz(g, p)
     return
   }
@@ -220,6 +234,15 @@ function pilnuj(g: Game, s: Session, m: Misja): void {
   if (k.warunek === 'spokojnie' && biegnie(g, s) && !wpadka(g, p, m, k)) return
   if (k.warunek === 'sucho' && g.swimmers.has(s)) {
     przegraj(g, p, m, msg('Chlup! Miało być suchą nogą.'))
+    return
+  }
+  if (k.warunek === 'statek') lodz(g, p, m)
+  if ((k.warunek === 'statek' || k.warunek === 'wplaw') && zamarzlo(g, p, m)) {
+    przegraj(g, p, m, msg('Woda zamarzła w pół drogi. Zawody przełożone na łyżwy.'))
+    return
+  }
+  if (k.warunek === 'sanki' && !snowyIn(g.world.biome(Math.floor(k.at!.x), Math.floor(k.at!.y)), g.time)) {
+    przegraj(g, p, m, msg('Śnieg stopniał w pół drogi. Renifer wraca z urlopu za rok.'))
     return
   }
   switch (k.co) {
@@ -253,6 +276,17 @@ function pilnuj(g: Game, s: Session, m: Misja): void {
       licz(g, p, m, k)
       return
     default:
+  }
+}
+
+/** Kto nie ma czym płynąć, dostaje łódkę kapitana */
+function lodz(g: Game, p: Player, m: Misja): void {
+  const {lodka} = m
+  if (!podstaw(g, p, m)) {
+    if (g.ready(p, 'misja-hint', 8000)) g.toast(p, msg('Przy brzegu tłok. Łódka przypłynie, gdy zrobi się miejsce.'))
+  } else if (m.lodka !== lodka) {
+    g.toast(p, msg('Łódka czeka przy brzegu. Oddać suchą.'), 'dobrze')
+    zapisz(g, p)
   }
 }
 
@@ -318,14 +352,39 @@ function sledz(g: Game, p: Player, m: Misja, k: MisjaKrok): void {
 
 function prowadz(g: Game, p: Player, m: Misja, k: MisjaKrok): void {
   const z = k.zwierz!
-  const far = krokZwierza(z, p.x, p.y, 1)
+  const far = distance(z.x, z.y, p.x, p.y)
   const lost = far > NA_SZNURKU
+  if (!lost && far > ODSTEP) podejdz(g, p, z, far)
   if (lost !== (z.zgubiony ?? false)) {
     z.zgubiony = lost
     if (lost) g.toast(p, msg('Ktoś został z tyłu. Poczekaj na pasażera.'))
     zapisz(g, p)
   }
   if (distance(z.x, z.y, k.at!.x, k.at!.y) <= k.at!.r + 1) dalej(g, p, m)
+}
+
+/** Prosto, a gdy po drodze stoi dom albo woda, dookoła. Klient liczy to samo co klatkę i wychodzi mu prawie to samo. */
+function podejdz(g: Game, p: Player, z: NonNullable<MisjaKrok['zwierz']>, far: number): void {
+  const ile = TEMPO_ZWIERZA[z.typ]
+  if (prosto(z, p, (x, y) => podloga(g, Math.floor(x), Math.floor(y)) === 1)) {
+    idzPo(z, [{x: p.x, y: p.y}], Math.min(ile, far - ODSTEP))
+    return
+  }
+  const way = droga(g, z, p)
+  if (way)
+    idzPo(
+      z,
+      way.trasa.slice(1).map(([x, y]) => ({x, y})),
+      ile
+    )
+  else Object.assign(z, tuzObok(g, p))
+}
+
+/** Suche pole przy graczu dla zwierzęcia, które nie ma którędy przyjść */
+function tuzObok(g: Game, p: Player): Point {
+  const [x, y] = [Math.floor(p.x), Math.floor(p.y)]
+  const d = DIRS.find(q => podloga(g, x + DX[q], y + DY[q]) === 1)
+  return d === undefined ? {x: p.x, y: p.y} : {x: x + DX[d] + 0.5, y: y + DY[d] + 0.5}
 }
 
 function licz(g: Game, p: Player, m: Misja, k: MisjaKrok): void {
@@ -400,6 +459,7 @@ function ruszKrok(g: Game, p: Player, m: Misja): void {
 
 function wygraj(g: Game, p: Player, m: Misja): void {
   p.misje = p.misje.filter(o => o !== m)
+  oddaj(g, m)
   if (m.watek) p.watki[m.watek.id] = m.watek.czesc
   zapisz(g, p)
   g.showPlayer(p)
@@ -426,6 +486,7 @@ function wygraj(g: Game, p: Player, m: Misja): void {
 
 function przegraj(g: Game, p: Player, m: Misja, why: Msg): void {
   p.misje = p.misje.filter(o => o !== m)
+  oddaj(g, m)
   zapisz(g, p)
   g.showPlayer(p)
   g.out.player(p.id, 'misja', {id: m.id, ok: false, title: m.title, text: why, ...(m.giver && {kto: m.giver}), money: 0, xp: 0})
@@ -450,6 +511,7 @@ export function wez(g: Game, p: Player, id: number): void {
 export function porzuc(g: Game, p: Player, id: number): void {
   const m = p.misje.find(o => o.id === id) ?? refuse('Nie masz takiej misji')
   p.misje = p.misje.filter(o => o !== m)
+  oddaj(g, m)
   // Odrzucona nie wraca od razu pod tym samym płotem
   if (m.offer) p.misjeLog = [...p.misjeLog, m.kind].slice(-LOG)
   zapisz(g, p)

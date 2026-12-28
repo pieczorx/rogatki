@@ -313,6 +313,8 @@ export interface Statek {
   sunk?: number
   guests?: {n: number; from: number; to: number | null; x: number; y: number}
   cargo?: {goods: Goods; n: number}
+  /** Pożyczony na czas misji: nie da się go sprzedać ani wywieźć */
+  lent?: true
 }
 
 export interface Ozdoba {
