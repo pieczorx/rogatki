@@ -2,13 +2,14 @@ import {Vector3} from 'three'
 import {ANIMAL_STAMPS, couldLive, isAnimal, PHOTO_RANGE, type PhotoScene, type StampId, STAMPS, stampsHere} from '../shared/album.ts'
 import {GEAR_PRICE, GIFT_REACH, REACH, SHOP_RANGE, SLOW, SLOW_MS, THROW_MS, THROW_RANGE} from '../shared/balance.ts'
 import {type GearId, GEARS, type GestureId} from '../shared/characters.ts'
+import type {BiomeId} from '../shared/biomy.ts'
 import {yearAt} from '../shared/climate.ts'
 import {ghostAt, PIGEON_REACH, planNow, weatherNow} from '../shared/events.ts'
 import {FIND_REACH, findOf, type FindSpot} from '../shared/finds.ts'
 import {waterNear} from '../shared/fish.ts'
 import {isWater} from '../shared/worldgen.ts'
 import type {Effect} from '../shared/protocol.ts'
-import {frozenAt, snowyAt} from '../shared/seasons.ts'
+import {frozenIn, snowyIn} from '../shared/seasons.ts'
 import {audio, type LoopHandle, type SoundName} from './audio/audio.ts'
 import {pad} from './input/pad.ts'
 import {bag, castRod, joinable, keepPicture, myRace, nextId, party, play, pressRod, reelIn, stepRod} from './party.ts'
@@ -221,7 +222,7 @@ export class Fun {
       add(`prezent${other.info.id}`, 'prezent', `Prezent: ${other.info.name}`, () => openPanel({kind: 'prezent', player: other.info.id}))
     const water = this.#self.moving ? null : waterNear((tx, ty) => world.kind(tx, ty), x, y)
     if (water) {
-      const ice = frozenAt(time) && water.water !== 'morze'
+      const ice = frozenIn(this.#biome(), time) && water.water !== 'morze'
       add('lowisko', 'wedka', ice ? 'Wykuj przerębel' : 'Zarzuć wędkę', () => void castRod(ice))
     }
     for (const s of world.stations.values()) {
@@ -397,13 +398,15 @@ export class Fun {
   #ammo(): boolean {
     const time = serverNow()
     const {season} = yearAt(time)
-    return snowyAt(time) || season === 'lato' || season === 'jesien'
+    return snowyIn(this.#biome(), time) || season === 'lato' || season === 'jesien'
   }
+
+  #biome = (): BiomeId => world.biome(Math.floor(this.#self.x), Math.floor(this.#self.y))
 
   #fits(id: GearId): boolean {
     if (id !== 'sanki') return true
-    const time = serverNow()
-    return isWater(world.kind(Math.floor(this.#self.x), Math.floor(this.#self.y))) ? frozenAt(time) : snowyAt(time)
+    const water = isWater(world.kind(Math.floor(this.#self.x), Math.floor(this.#self.y)))
+    return (water ? frozenIn : snowyIn)(this.#biome(), serverNow())
   }
 
   #other(x: number, y: number, reach: number): Walker | null {

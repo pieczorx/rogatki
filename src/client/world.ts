@@ -23,7 +23,7 @@ import type {
 } from '../shared/protocol.ts'
 import {TILE_RECORD, VIEW} from '../shared/protocol.ts'
 import type {TileView} from '../shared/rail.ts'
-import {frozenAt, standable} from '../shared/seasons.ts'
+import {frozenIn, standable} from '../shared/seasons.ts'
 import {type Deposit, isRock, isWater, Terrain, WorldGen} from '../shared/worldgen.ts'
 import {type LandView, plotAt, plotCorner} from '../shared/ziemia.ts'
 import {serverNow} from './state.ts'
@@ -356,7 +356,7 @@ export class ClientWorld implements TileView, LandView {
 
   blocked(x: number, y: number): boolean {
     const key = tileKey(x, y)
-    return this.#occupied.has(key) || this.#deposits.has(key)
+    return this.#occupied.has(key) || this.#deposits.has(key) || this.gen.sightAt(x, y) !== null
   }
 
   occupied(x: number, y: number): boolean {
@@ -398,7 +398,8 @@ export class ClientWorld implements TileView, LandView {
     const kind = this.kind(x, y)
     // Dom omija się bokiem, ale tor i droga są wolne nawet pod przystankiem
     if (this.#occupied.has(tileKey(x, y)) && !isWater(kind) && !isRock(kind)) return false
-    return standable(kind, track, road, frozenAt(serverNow()))
+    if (this.gen.sightWall(x, y)) return false
+    return standable(kind, track, road, isWater(kind) && frozenIn(this.biome(x, y), serverNow()))
   }
 
   townAt(x: number, y: number): TownInfo | undefined {

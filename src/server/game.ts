@@ -23,8 +23,9 @@ import {
   type Welcome
 } from '../shared/protocol.ts'
 import type {Race} from '../shared/races.ts'
-import {frozenAt, standable} from '../shared/seasons.ts'
+import {frozenIn, standable} from '../shared/seasons.ts'
 import {WireWriter} from '../shared/wire.ts'
+import {isWater} from '../shared/worldgen.ts'
 import {act} from './actions.ts'
 import {type Cast, cutLine, stepFishing} from './do/fishing.ts'
 import {bridgeInfo} from './do/mosty.ts'
@@ -250,7 +251,10 @@ export class Game {
     const x = Math.floor(px)
     const y = Math.floor(py)
     if (!inWorld(x, y)) return false
-    return standable(this.world.kind(x, y), this.world.rail(x, y) | this.world.tram(x, y), this.world.road(x, y), frozenAt(this.time))
+    if (this.world.gen.sightWall(x, y)) return false
+    const kind = this.world.kind(x, y)
+    const frozen = isWater(kind) && frozenIn(this.world.biome(x, y), this.time)
+    return standable(kind, this.world.rail(x, y) | this.world.tram(x, y), this.world.road(x, y), frozen)
   }
 
   /** Czy minęło dość czasu od poprzedniego razu; jeśli tak, zaczyna odliczać od nowa */
