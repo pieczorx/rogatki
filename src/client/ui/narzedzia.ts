@@ -17,7 +17,7 @@ export interface Narzedzie {
   panel?: Panel
 }
 
-/** Pierwsze dziewięć odpowiada klawiszom z game.ts (BELT) */
+/** Pierwsze dziewięć odpowiada klawiszom z game.ts (BELT). Kontekst półka jest dla nazw, które po angielsku wyszłyby poza przycisk. */
 export const NARZEDZIA: readonly Narzedzie[] = [
   {id: 'tory', nazwa: tr('Tory'), ikona: 'tory', klawisz: '1', reka: {kind: 'tor', layer: 'rail'}},
   {id: 'stacja', nazwa: tr('Stacja'), ikona: 'stacja', klawisz: '2', reka: {kind: 'stacja', layer: 'rail'}},
@@ -26,10 +26,10 @@ export const NARZEDZIA: readonly Narzedzie[] = [
   {id: 'droga', nazwa: tr('Droga'), ikona: 'droga', klawisz: '4', panel: {kind: 'drogi'}},
   {id: 'most', nazwa: tr('Most'), ikona: 'most', panel: {kind: 'mosty'}},
   {id: 'semafor', nazwa: tr('Semafor'), ikona: 'semafor', reka: {kind: 'semafor'}},
-  {id: 'mijanka', nazwa: tr('Mijanka'), ikona: 'mijanka', reka: {kind: 'mijanka'}},
+  {id: 'mijanka', nazwa: tr('Mijanka', undefined, 'półka'), ikona: 'mijanka', reka: {kind: 'mijanka'}},
   {id: 'miasto', nazwa: tr('Miasto'), ikona: 'miasto', klawisz: '5', blokada: 'miasto', reka: {kind: 'miasto'}},
   {id: 'tramwaj', nazwa: tr('Tramwaj'), ikona: 'tramwaj', klawisz: '6', blokada: 'tramwaj', reka: {kind: 'tor', layer: 'tram'}},
-  {id: 'trakcja', nazwa: tr('Trakcja'), ikona: 'trakcja', klawisz: '8', blokada: 'trakcja', reka: {kind: 'trakcja'}},
+  {id: 'trakcja', nazwa: tr('Trakcja', undefined, 'półka'), ikona: 'trakcja', klawisz: '8', blokada: 'trakcja', reka: {kind: 'trakcja'}},
   {id: 'burz', nazwa: tr('Burzenie'), ikona: 'burz', klawisz: '9', reka: {kind: 'burz'}},
   {id: 'krowa', nazwa: tr('Krowa'), ikona: 'krowa', reka: {kind: 'krowa'}},
   {id: 'pociagi', nazwa: tr('Pociągi'), ikona: 'pociagi', panel: {kind: 'pociagi'}},
