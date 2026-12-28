@@ -2,9 +2,10 @@ import {createHash} from 'node:crypto'
 import {appendFileSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync} from 'node:fs'
 import {dirname, join} from 'node:path'
 import {type BanerInfo, type Powod, POWODY} from '../shared/banery.ts'
-import {GRAFIKA_MAX, rozmiarGrafiki, TABLICE} from '../shared/catalog/tablice.ts'
+import {GRAFIKA_MAX, NOSNIKI, rozmiarGrafiki} from '../shared/catalog/tablice.ts'
 import {chunkAt} from '../shared/geo.ts'
 import {type Msg, msg} from '../shared/i18n/tlumacz.ts'
+import {dropOzdoba} from './do/ozdoby.ts'
 import {tellLater} from './do/ziemia.ts'
 import type {Game} from './game.ts'
 import type {Ozdoba, Player} from './types.ts'
@@ -74,7 +75,8 @@ const ROOM = 600 * 1024 * 1024
 const save = (g: Game, b: Baner): void => g.world.touch('baner', b)
 const minePaid = (g: Game, player: number): Baner[] => [...g.world.banery.values()].filter(b => b.player === player && b.bought && !b.gone)
 
-export const pictureUrl = (hash: string): string => `/banery/${hash}.webp`
+/** Nazwa pod /banery/, w takiej postaci trzyma ją ozdoba */
+const fileName = (hash: string): string => `${hash}.webp`
 /** Czy ten baner widzą teraz wszyscy */
 const shown = (b: Baner): boolean => !!(b.live && b.bought && !b.hidden && !b.frozen && !b.gone)
 
@@ -87,7 +89,7 @@ export function standing(g: Game, b: Baner): Ozdoba | null {
 function sync(g: Game, b: Baner): void {
   save(g, b)
   const o = standing(g, b)
-  const image = shown(b) ? pictureUrl(b.live!.hash) : undefined
+  const image = shown(b) ? fileName(b.live!.hash) : undefined
   if (!o || o.image === image) return
   if (image) o.image = image
   else delete o.image
@@ -135,7 +137,7 @@ function tell(g: Game, b: Baner, text: Msg, tone: 'dobrze' | 'zle' | 'info'): vo
 
 // --- Pliki ---
 
-const fileOf = (hash: string): string => join(FOLDER, `${hash}.webp`)
+const fileOf = (hash: string): string => join(FOLDER, fileName(hash))
 
 export function pictureFile(hash: string): Buffer | null {
   if (!/^[0-9a-f]{64}$/.test(hash)) return null
@@ -181,7 +183,7 @@ export function tidy(g: Game, now = Date.now()): void {
   const used = new Set<string>()
   for (const b of g.world.banery.values()) {
     if (b.gone ? b.at < now - 90 * 24 * HOUR : !b.bought && b.at < now - DRAFT_MS && !paying(g, b)) drop(g, b)
-    else for (const p of [b.live, b.next]) if (p) used.add(`${p.hash}.webp`)
+    else for (const p of [b.live, b.next]) if (p) used.add(fileName(p.hash))
   }
   let files: string[]
   try {
@@ -212,7 +214,7 @@ const isBlocked = (g: Game, player: number): boolean => {
 
 /** Nowy szkic albo nowa grafika na zapłacony baner. Napis zamiast wyniku to powód odmowy. */
 export function upload(g: Game, p: Player, type: string, file: Buffer, id: number | null): Baner | string {
-  if (!TABLICE.has(type)) return 'Nie ma takiego nośnika'
+  if (!NOSNIKI.has(type)) return 'Nie ma takiego nośnika'
   if (isBlocked(g, p.id)) return 'Za dużo odrzuconych banerów. Więcej już nie przyjmiemy.'
   const picture = file.length > GRAFIKA_MAX ? null : readWebp(file)
   const size = rozmiarGrafiki(type)
@@ -236,10 +238,14 @@ export function upload(g: Game, p: Player, type: string, file: Buffer, id: numbe
     return b
   }
 
-  const drafts = all.filter(b => !b.bought && !b.gone)
-  if (weight(drafts) > DRAFTS_ROOM) return 'Magazyn banerów jest pełny. Spróbuj za parę dni.'
-  const mine = drafts.filter(b => b.player === p.id && !paying(g, b)).sort((a, b) => a.at - b.at)
+  const drafts = all.filter(b => !b.bought && !b.gone && !paying(g, b)).sort((a, b) => a.at - b.at)
+  const mine = drafts.filter(b => b.player === p.id)
   for (const old of mine.slice(0, Math.max(0, mine.length - DRAFTS + 1))) drop(g, old)
+  // Przy braku miejsca znika najstarszy szkic, a nie prawo do wgrania: inaczej jedna osoba zapchałaby sprzedaż wszystkim
+  for (let i = 0, room = weight(drafts); room > DRAFTS_ROOM && i < drafts.length; i++) {
+    room -= weight([drafts[i]!])
+    drop(g, drafts[i]!)
+  }
   const b: Baner = {
     id: g.world.newId(),
     player: p.id,
@@ -304,10 +310,7 @@ onBack('baner', (g, _p, z) => {
 /** Baner znika ze świata razem z nośnikiem. Zostaje po nim wpis, żeby właściciel widział dlaczego. */
 function finish(g: Game, b: Baner, how: 'odrzucony' | 'zwrot'): void {
   const o = standing(g, b)
-  if (o) {
-    g.world.removeOzdoba(o)
-    g.out.chunk(chunkAt(o.x, o.y), 'bez-ozdoby', o.id)
-  }
+  if (o) dropOzdoba(g, o)
   b.gone = how
   b.ozdoba = null
   b.at = Date.now()
@@ -343,6 +346,14 @@ export function toHang(g: Game, p: Player, id: unknown, type: string): Baner | s
 export function hang(g: Game, b: Baner, o: Ozdoba): void {
   b.ozdoba = o.id
   sync(g, b)
+}
+
+/** Zdejmuje baner z dowolnej odległości: zapłacony nie może przepaść tylko dlatego, że nie wiadomo, gdzie stoi */
+export function takeDown(g: Game, p: Player, id: number): boolean {
+  const b = g.world.banery.get(id)
+  const o = b?.player === p.id ? standing(g, b) : null
+  if (o) dropOzdoba(g, o)
+  return !!o
 }
 
 // --- Zgłoszenia ---

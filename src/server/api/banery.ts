@@ -2,7 +2,7 @@ import {createHash, randomBytes} from 'node:crypto'
 import type {ServerResponse} from 'node:http'
 import {jestPowodem} from '../../shared/banery.ts'
 import {GRAFIKA_MAX} from '../../shared/catalog/tablice.ts'
-import {banersOf, dropDraft, infoOf, ownPicture, publicPicture, report, upload} from '../banery.ts'
+import {banersOf, dropDraft, infoOf, ownPicture, publicPicture, report, takeDown, upload} from '../banery.ts'
 import {KLUCZE} from '../klucze.ts'
 import {admin} from './admin.ts'
 import {Hamulec, skad} from './hamulec.ts'
@@ -42,8 +42,9 @@ export const banery: Trasa = ask => {
   if (pathname === '/api/banery/moje' && method === 'GET') return mine(ask)
   if (pathname === '/api/banery/zglos' && method === 'POST') return complain(ask)
   if (pathname === '/api/banery/wgraj' && method === 'POST') return put(ask)
-  const [, id, what] = /^\/api\/banery\/(\d{1,15})(?:\/(podglad))?$/.exec(pathname) ?? []
-  if (id && what && method === 'GET') return preview(ask, Number(id))
+  const [, id, what] = /^\/api\/banery\/(\d{1,15})(?:\/(podglad|zdejmij))?$/.exec(pathname) ?? []
+  if (id && what === 'podglad' && method === 'GET') return preview(ask, Number(id))
+  if (id && what === 'zdejmij' && method === 'POST') return fetchDown(ask, Number(id))
   if (id && !what && method === 'DELETE') return remove(ask, Number(id))
   return false
 }
@@ -89,6 +90,12 @@ function preview(ask: Prosba, id: number): true {
   const data = ask.player && ownPicture(ask.game, ask.player, id)
   if (!data) return no(ask, 404, 'Nie ma takiego banera')
   sendPicture(ask.res, data, 'private, no-store')
+  return true
+}
+
+function fetchDown(ask: Prosba, id: number): true {
+  if (!ask.player || !takeDown(ask.game, ask.player, id)) return no(ask, 409, 'Ten baner nigdzie teraz nie stoi')
+  json(ask.res, 200, {ok: true})
   return true
 }
 

@@ -2,7 +2,7 @@ import {MAX_MARGIN, PLOT, REFUND, TOWN_REACH} from '../../shared/balance.ts'
 import {BUILDINGS, type BuildingType, buildingType} from '../../shared/catalog/buildings.ts'
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {appealOf} from '../../shared/czynsz.ts'
-import {chunkAt, distance, inWorld, tileKey, tileOf} from '../../shared/geo.ts'
+import {chunkAt, distance, inWorld, type Point, tileKey, tileOf} from '../../shared/geo.ts'
 import {msg, type Said} from '../../shared/i18n/tlumacz.ts'
 import {startMargin} from '../../shared/jazda.ts'
 import {cellsOf, fitsUnder} from '../../shared/obrys.ts'
@@ -13,6 +13,7 @@ import {type Game, refuse} from '../game.ts'
 import {adoptStations, moveIn} from '../sim/towns.ts'
 import {aroundOf, incomeOf, totalIncome} from '../sim/ziemia.ts'
 import type {Building, Player, Town} from '../types.ts'
+import {sweepOzdoby} from './ozdoby.ts'
 import {electMayor} from './town.ts'
 import {type Doer, int, needLevel, needNear, text, tile} from './wejscie.ts'
 import {agreed, landOf, needRoom, reprice, takeLand} from './ziemia.ts'
@@ -163,6 +164,8 @@ function clearSite(g: Game, b: Building): void {
   }
 }
 
+const tilesOf = (b: Building): Point[] => cellsOf(buildingType(b.type), b.turn).map(c => ({x: b.x + c.x, y: b.y + c.y}))
+
 export function construct(g: Game, p: Player, id: string, x: number, y: number, turn = 0): number {
   const w = g.world
   const type = known(id)
@@ -202,6 +205,7 @@ export function construct(g: Game, p: Player, id: string, x: number, y: number, 
   }
   w.addBuilding(b)
   clearSite(g, b)
+  sweepOzdoby(g, tilesOf(b))
   g.out.chunk(chunkAt(x, y), 'budynek', g.buildingInfo(b))
   settled(g, p, plots, home?.town ?? null)
   count(g, p, type)
@@ -230,6 +234,7 @@ export function demolish(g: Game, p: Player, id: number): undefined {
   const plots = plotsUnder(b)
   const town = g.world.towns.get(b.town ?? -1) ?? null
   g.world.removeBuilding(b)
+  sweepOzdoby(g, tilesOf(b))
   evict(g, town, b.people ?? 0)
   g.out.chunk(chunkAt(b.x, b.y), 'bez-budynku', b.id)
   g.earn(p, (type.price ?? 0) * REFUND)

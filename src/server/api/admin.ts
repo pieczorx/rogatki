@@ -1,7 +1,7 @@
 import {createHash, randomBytes, timingSafeEqual} from 'node:crypto'
 import type {IncomingMessage, ServerResponse} from 'node:http'
 import {jestPowodem, POWODY, type Powod} from '../../shared/banery.ts'
-import {TABLICE} from '../../shared/catalog/tablice.ts'
+import {NOSNIKI} from '../../shared/catalog/tablice.ts'
 import {kwotaTekstem, WALUTY} from '../../shared/ceny.ts'
 import {approve, type Baner, diary, inQuestion, pictureFile, queue, reject} from '../banery.ts'
 import type {Game} from '../game.ts'
@@ -259,7 +259,7 @@ function card(g: Game, b: Baner, form: string): Html {
   return html`<article class="karta">
     ${image(hash, `Grafika na baner ${b.id}`)}
     <p>
-      <b>${TABLICE.get(b.type)?.name ?? b.type}</b>, ${who(g, b.player)}<br />
+      <b>${NOSNIKI.get(b.type)?.name ?? b.type}</b>, ${who(g, b.player)}<br />
       <small>Baner ${b.id}, ${WHEN.format(b.at)}${change ? ', zmiana grafiki' : ''}</small>
     </p>
     ${b.hidden ? html`<p class="zle">Schowany po zgłoszeniach</p>` : null}
@@ -350,7 +350,7 @@ function panel(g: Game, form: string): Html {
             b =>
               html`<article class="karta">
                 ${image(b.live!.hash, `Baner ${b.id}`)}
-                <p><b>${TABLICE.get(b.type)?.name ?? b.type}</b>, ${who(g, b.player)}</p>
+                <p><b>${NOSNIKI.get(b.type)?.name ?? b.type}</b>, ${who(g, b.player)}</p>
                 ${decide(b, b.live!.hash, form, 'Zdejmij i oddaj pieniądze')}
               </article>`
           )}
