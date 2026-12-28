@@ -5,7 +5,7 @@ import {msg} from '../../shared/i18n/tlumacz.ts'
 import {foundingPlots} from '../../shared/miasta.ts'
 import {villageName} from '../../shared/names.ts'
 import {NAME_LIMIT} from '../../shared/nazwy.ts'
-import type {RankingRow, TownDetails} from '../../shared/protocol.ts'
+import type {Place, RankingRow, TownDetails} from '../../shared/protocol.ts'
 import {fold} from '../../shared/slownictwo.ts'
 import {isWater, START_SHOPS} from '../../shared/worldgen.ts'
 import {landPrice, plotAt} from '../../shared/ziemia.ts'
@@ -145,13 +145,16 @@ export function rename(g: Game, p: Player, id: number, form: {name: unknown; pri
   // Cena rośnie z ludnością, więc ekran mógł pamiętać starą; po odmowie ma już nową
   g.out.player(p.id, 'miasta', [g.townInfo(t)])
   const old = giveName(g, p, t, {co: 'miasto', population: Math.floor(t.population)}, form, {built: t.founded, taken})
+  const places: Place[] = []
   for (const s of g.world.stations.values()) {
     if (s.town !== t.id || !s.name.startsWith(old)) continue
     s.name = t.name + s.name.slice(old.length)
     g.world.touch('stacja', s)
     g.stationsChanged.add(s)
+    places.push(g.placeOf(s.id)!)
   }
   proclaim(g, t)
+  if (places.length) g.out.all('nazwy', places)
   spreadTownName(g, t, old)
   g.out.chunk(chunkAt(t.x, t.y), 'megafon', msg('Uwaga, uwaga! {stara} to od dziś {nowa}. Pieczątki już jadą.', {stara: old, nowa: t.name}))
 }

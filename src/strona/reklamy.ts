@@ -78,8 +78,6 @@ export interface Wydawca {
   strona: string | null
   /** Czy jest co pokazać w samej grze: pasek obok świata albo przerwy */
   gra: boolean
-  /** Reklamy próbne, za które nikt nie płaci i w które wolno klikać */
-  proba: boolean
 }
 
 export type WstawkaReklam = 'reklama' | 'zgoda' | 'zmien-zgode' | 'reklamy-gra'
@@ -110,7 +108,7 @@ export function wstawkiReklam(
   if (pozwala(zgoda) && wydawca.strona)
     out.reklama = `<aside class="ogloszenie" aria-label="${PODPIS[lang]}" data-ogloszenie>
       <p>${PODPIS[lang]}</p>
-      <div><span>${SPOZNIONA[lang]}</span><ins class="adsbygoogle" data-ad-client="${wydawca.client}" data-ad-slot="${wydawca.strona}"${wydawca.proba ? ' data-adtest="on"' : ''}></ins></div>
+      <div><span>${SPOZNIONA[lang]}</span><ins class="adsbygoogle" data-ad-client="${wydawca.client}" data-ad-slot="${wydawca.strona}"></ins></div>
     </aside>`
   return out
 }

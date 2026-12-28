@@ -82,7 +82,7 @@ export interface TrainInfo {
   ownerName: string
   cars: CarInfo[]
   driver: {kind: 'gracz'; id: number} | {kind: 'maszynista'; name: string} | null
-  /** Ilu ludzi dokąd jedzie: [cel, liczba, nazwa]. Cel to stacja, przy minusie stacja koło cudu, a w starych zleceniach miejscowość. */
+  /** Ilu ludzi dokąd jedzie. Nazwę klient bierze z `nazwy`. Cel to stacja, przy minusie stacja koło cudu, a w starych zleceniach miejscowość. */
   passengers: Heading[]
   /** Ile mniej więcej zapłacą, w tych samych grupach: [cel, złotówki] */
   due?: [number, number][]
@@ -95,7 +95,7 @@ export interface TrainInfo {
   until?: number
 }
 
-export type Heading = [to: number, n: number, name?: string]
+export type Heading = [to: number, n: number]
 
 export type TrainStatus =
   | 'postoj'
@@ -143,6 +143,14 @@ export interface TownInfo {
   /** Od czego zależy cena nowej nazwy (shared/nazwy.ts) */
   built?: number
   renamed?: number
+}
+
+/** Dokąd ktoś jedzie: stacja albo miejscowość. Tyle wystarczy do napisu i strzałki. */
+export interface Place {
+  id: number
+  name: string
+  x: number
+  y: number
 }
 
 /** Pełny opis miasta do jego panelu */
@@ -567,6 +575,10 @@ export interface Reach {
   stops: ReachStop[]
   /** Dlaczego nie ma z czego ułożyć kursu i w którym miejscu to widać */
   why: {text: Msg; x: number; y: number} | null
+  /** Są i dalsze stacje, tylko lista ich nie zmieści: trzeba szukać po nazwie */
+  more?: true
+  /** Długi kurs liczy się na raty: trzeba zapytać jeszcze raz */
+  pending?: true
 }
 
 // --- Czynności ---
@@ -605,7 +617,9 @@ export type Action =
   | {t: 'zatrudnij'; train: number; stops: number[]}
   | {t: 'zwolnij'; train: number}
   /** Dokąd dojedzie ten pociąg; `stops` to przystanki kursu wybrane do tej pory */
-  | {t: 'zasieg'; train: number; stops: number[]}
+  | {t: 'zasieg'; train: number; stops: number[]; name?: string}
+  /** Nazwy celów spoza okolicy, stacji i miejscowości. Klient pyta o każdą raz, bez minusa. */
+  | {t: 'nazwy'; ids: number[]}
   | {t: 'nazwij-miasto'; town: number; name: string; price: number}
   /** Połączenie z sąsiadem; `cost` to kwota z ekranu, więcej nie bierzemy */
   | {t: 'polacz-miasta'; town: number; with: number; name: string; cost: number}
@@ -749,6 +763,7 @@ export type ActionResult =
       stops?: PortStop[]
       spot?: {x: number; y: number} | null
       reach?: Reach
+      places?: Place[]
     }
   | {ok: false; error: Msg}
 
@@ -878,6 +893,8 @@ export interface ServerEvents {
   gracze: (players: PlayerInfo[]) => void
   'bez-gracza': (id: number) => void
   miasta: (towns: TownInfo[]) => void
+  /** Stacje z nową nazwą. Dostają je wszyscy, bo ludzie jadą i do dalekich. */
+  nazwy: (places: Place[]) => void
   /** Miejscowość znikła: weszła do `into` albo zniknął z niej ostatni dom */
   'bez-miasta': (id: number, into: number | null) => void
   ja: (patch: Partial<Me>) => void

@@ -480,6 +480,12 @@ export const rough = (x: number, z: number, seed = 1): number => (hash(Math.roun
 
 // --- Plac ---
 
+/** Trawę zimą zasypuje, a bruk ktoś odśnieża, więc jedno i drugie nie może bieleć tak samo */
+const grassy = (c: string): boolean => {
+  const at = (i: number): number => Number.parseInt(c.slice(i, i + 2), 16)
+  return at(3) > at(1) && at(3) - at(5) > 50
+}
+
 /**
  * Bruk na polach planu. `paint` dostaje środek płyty i to, czy pole jest zajęte; null zostawia trawę.
  * Płyty są duże, bo pod wielką budowlą jest ich kilkaset.
@@ -498,7 +504,7 @@ export function plaza(
       if (mark === ' ') continue
       const [x, z] = [(i + 0.5) / div - n / 2, (j + 0.5) / div - n / 2]
       const c = paint(x, z, mark !== '.')
-      if (c) patch(s, x, z, 1 / div, 1 / div, shade(c, 0.95 + (hash(i, j, n) % 5) * 0.02), lift)
+      if (c) patch(s, x, z, 1 / div, 1 / div, shade(c, 0.95 + (hash(i, j, n) % 5) * 0.02), lift, grassy(c) ? 'trawa' : undefined)
     }
   }
   return s

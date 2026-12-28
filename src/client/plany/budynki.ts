@@ -7,7 +7,7 @@ import {tr} from '../../shared/i18n/tlumacz.ts'
 import {foundingPlots, townBy, wideningPlots} from '../../shared/miasta.ts'
 import {angleOf, cellsOf, fitsUnder} from '../../shared/obrys.ts'
 import {hash} from '../../shared/random.ts'
-import {isBuildable, isRock, type Terrain} from '../../shared/worldgen.ts'
+import {isBuildable, isRock, isWater, Terrain} from '../../shared/worldgen.ts'
 import {plotsUnder, quotePlots} from '../../shared/ziemia.ts'
 import {buildingShape} from '../render/models/index.ts'
 import type {Draft} from '../render/overlay.ts'
@@ -63,17 +63,62 @@ function street(size: number, x: number, y: number, turn: number): number {
   return n
 }
 
-/** Dopóki gracz sam nie obróci, front patrzy na ulicę, a brama trafia nad tor */
+const portowy = (type: BuildingType): boolean => type.shelf === 'port'
+
+/** Ile wody, na której ten budynek pracuje, jest za jego plecami; najbliższa liczy się najbardziej */
+function waterBehind(type: BuildingType, x: number, y: number, turn: number): number {
+  const {size} = type
+  const d = frontOf(turn)
+  let n = 0
+  for (let i = 0; i < size; i++) {
+    for (let far = 1; far <= 3; far++) {
+      const tx = DX[d] ? (DX[d] > 0 ? x - far : x + size - 1 + far) : x + i
+      const ty = DY[d] ? (DY[d] > 0 ? y - far : y + size - 1 + far) : y + i
+      const kind = kindAt(tx, ty)
+      if (isWater(kind) && (type.onWater || type.river || kind !== Terrain.RIVER)) n += 4 - far
+    }
+  }
+  return n / size
+}
+
+/** Dopóki gracz sam nie obróci, front patrzy na ulicę, port stoi tyłem do wody, a brama trafia nad tor */
 function bestTurn(type: BuildingType, x: number, y: number): number {
   let best = 0
   let most = -Infinity
+  const port = portowy(type)
   for (let turn = 0; turn < 4; turn++) {
-    const score = street(type.size, x, y, turn) - (crowded(type, x, y, turn) ? 100 : 0)
+    const score = street(type.size, x, y, turn) + (port ? waterBehind(type, x, y, turn) * 9 : 0) - (crowded(type, x, y, turn) ? 100 : 0)
     if (score <= most) continue
     most = score
     best = turn
   }
   return best
+}
+
+/** Port sam szuka sobie brzegu obok wskaźnika, bo w linię wody trudno trafić co do pola, a duży trzeba by odsunąć o pół długości */
+const shoreReach = (size: number): number => 3 + Math.ceil(size / 2)
+
+function nearestShore(type: BuildingType, x: number, y: number, set: number | undefined): Point | null {
+  const reach = shoreReach(type.size)
+  for (let r = 0; r <= reach; r++) {
+    let best: Point | null = null
+    let most = -Infinity
+    for (let dx = -r; dx <= r; dx++) {
+      for (let dy = -r; dy <= r; dy++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue
+        const at = {x: x + dx, y: y + dy}
+        if (type.nearWater && !waterNear(type, at.x, at.y, kindAt)) continue
+        const turn = set ?? bestTurn(type, at.x, at.y)
+        if (crowded(type, at.x, at.y, turn)) continue
+        const score = waterBehind(type, at.x, at.y, turn) - Math.hypot(dx, dy)
+        if (score <= most) continue
+        most = score
+        best = at
+      }
+    }
+    if (best) return best
+  }
+  return null
 }
 
 function nearestDeposit(p: Point, resource: string): Point | null {
@@ -130,8 +175,9 @@ export const planBuilding: Planner<'budynek'> = (tool, c): Idea => {
   const type = buildingType(tool.type)
   const {size} = type
   const deposit = type.deposit ? nearestDeposit(c.hover, type.deposit) : null
-  const x = deposit?.x ?? Math.floor(c.exact.x - (size - 1) / 2)
-  const y = deposit?.y ?? Math.floor(c.exact.y - (size - 1) / 2)
+  const [cx, cy] = [Math.floor(c.exact.x - (size - 1) / 2), Math.floor(c.exact.y - (size - 1) / 2)]
+  const snapped = deposit ?? (portowy(type) ? nearestShore(type, cx, cy, tool.turn) : null)
+  const {x, y} = snapped ?? {x: cx, y: cy}
   const turn = tool.turn ?? bestTurn(type, x, y)
   facing.turn = turn
   const plots = plotsUnder({type: tool.type, x, y, turn})
@@ -156,7 +202,11 @@ export const planBuilding: Planner<'budynek'> = (tool, c): Idea => {
   const color = wrong ? BAD : GOOD
   const mine = plots.filter(p => world.parcel(p)?.owner === ui.me?.id)
   const draft: Draft = {
-    area: {cells: cellsOf(type, turn).map(q => ({x: x + q.x, y: y + q.y, solid: q.solid})), color, front: {x, y, size, dir: frontOf(turn)}},
+    area: {
+      cells: cellsOf(type, turn).map(q => ({x: x + q.x, y: y + q.y, solid: q.solid})),
+      color,
+      front: {x, y, size, dir: frontOf(turn), water: portowy(type)}
+    },
     plots: {free: land.buy.map(b => tileOf(b.plot)), own: mine.map(tileOf), hover: null, bad: false},
     ghost: {
       key: `${tool.type}${seed % 97}`,

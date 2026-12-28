@@ -1,58 +1,32 @@
 import {DRIVER_SHARE, fare, STATION_SHARE} from '../../shared/balance.ts'
-import {countDirs, type Dir, DIRS, distance, hasDir, DX, DY, type Point, stepLength, tileKey, tileOf} from '../../shared/geo.ts'
+import {countDirs, DIRS, distance, hasDir, DX, DY, type Point, tileKey, tileOf} from '../../shared/geo.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
-import {headingAt, headTile, type Motion, reverse, segmentLength, tileAt, tilesIn} from '../../shared/motion.ts'
-import type {Reach} from '../../shared/protocol.ts'
+import {headTile, type Motion} from '../../shared/motion.ts'
+import type {Reach, ReachStop} from '../../shared/protocol.ts'
+import {fold} from '../../shared/slownictwo.ts'
 import type {Game} from '../game.ts'
 import type {Station, Train} from '../types.ts'
 import {bannedFrom, closedTo} from './kraksy.ts'
 import type {RouteRules, Start} from './network.ts'
+import {cabs, drive, trips} from './objazd.ts'
 import {keysUnder, specOf} from './trains.ts'
 
 /** Tak daleko od końca toru szukamy stacji, do której warto go dociągnąć */
 const WORTH = 600
 /** Na wielkiej sieci końców toru są setki, a do podpowiedzi wystarczą najbliższe */
 const MAX_ENDS = 200
+/** Po tylu polach szukanie końca toru daje spokój: podpowiada się to, co blisko */
+const MAX_LOOK = 4000
+/** Tyle stacji mieści lista i mapa kursu, dalsze szuka się po nazwie */
+const NEAREST = 40
+/** Tyle nazw pasujących do wpisanej sprawdzamy na torach */
+const MATCHES = 6
+/** Tyle milisekund wolno liczyć w jednej odpowiedzi, bo w tym czasie stoi cały świat */
+const PATIENCE = 3
 
-/** Przodem albo tyłem, tak samo jak rusza maszynista */
-function cabs(m: Motion, length: number): Motion[] {
-  const ahead: Motion = {...m, dirs: m.v ? [...m.dirs] : m.dirs.slice(0, m.seg)}
-  const behind: Motion = {...ahead, dirs: [...ahead.dirs]}
-  reverse(behind, length)
-  return [ahead, behind]
-}
-
-function startsOf(m: Motion, length: number): Start[] {
-  return cabs(m, length).map((way, i) => {
-    const last = tilesIn(way) - 1
-    // Od czoła, bo to odległość między peronami ma się zgadzać, a nie droga ostatniego wagonu
-    return {...tileAt(way, last), heading: headingAt(way, last), far: i ? way.dirs.reduce<number>((sum, d) => sum + stepLength(d), 0) : 0}
-  })
-}
-
-/** Pociąg po dojechaniu na stację, razem z tym, gdzie został mu ogon; null, gdy nie dojedzie */
-function drive(g: Game, t: Train, m: Motion, to: Station): Motion | null {
-  const head = headTile(m)
-  if (head.x === to.x && head.y === to.y) return m
-  const {electric, length} = specOf(t)
-  const closed = closedTo(g, t)
-  let best: {way: Motion; route: Dir[]; cost: number} | null = null
-  for (const [i, way] of cabs(m, length).entries()) {
-    const last = tilesIn(way) - 1
-    const route = g.network.route(t.layer, tileAt(way, last), headingAt(way, last), to, electric, {closed})
-    if (!route) continue
-    const cost = g.network.costOf(route) + i * length
-    if (!best || cost < best.cost) best = {way, route, cost}
-  }
-  if (!best) return null
-  const {way, route} = best
-  const whole: Motion = {...way, dirs: [...way.dirs, ...route]}
-  // Dalej niż ogon pociąg już nie pamięta, którędy jechał
-  const cut = Math.max(0, whole.dirs.length - Math.ceil(length) - 2)
-  const out: Motion = {...whole, ...tileAt(whole, cut), dirs: whole.dirs.slice(cut), v: 0}
-  out.seg = out.dirs.length
-  out.d = segmentLength(out, out.seg)
-  return out
+function startsOf(g: Game, m: Motion, length: number): Start[] {
+  // Od czoła, bo to odległość między peronami ma się zgadzać, a nie droga ostatniego wagonu
+  return cabs(m, length).map(({way, at, heading}, i) => ({...at, heading, far: i ? g.network.costOf(way.dirs) : 0}))
 }
 
 /** Od którego przystanku zacznie: do stacji pod własnymi kołami nie da się dojechać */
@@ -74,8 +48,15 @@ interface Fault {
 /**
  * Przejeżdża cały kurs na sucho, z powrotem na początek, tak samo jak potem maszynista. Sama odległość między stacjami
  * nie wystarczy: długi skład potrafi stanąć na peronie z ogonem za zwrotnicą i już z niej nie skorzystać.
+ * Po czasie `until` przerywa (`done`), a policzone odcinki zostają w pamięci, więc następne pytanie rusza dalej.
  */
-export function rehearse(g: Game, t: Train, stops: readonly Station[], first: number): {last: Motion; fault: Fault | null} {
+export function rehearse(
+  g: Game,
+  t: Train,
+  stops: readonly Station[],
+  first: number,
+  until = Infinity
+): {last: Motion; fault: Fault | null; done: boolean} {
   let m = t.motion
   let last = m
   const head = headTile(m)
@@ -83,18 +64,22 @@ export function rehearse(g: Game, t: Train, stops: readonly Station[], first: nu
   const apart = stops.find(s => g.network.component(s.layer, s.x, s.y) !== home)
   if (apart) {
     const text = msg('Brak torów do stacji {stacja}', {stacja: apart.name})
-    return {last, fault: {text, at: {x: apart.x, y: apart.y}, closing: false}}
+    return {last, fault: {text, at: {x: apart.x, y: apart.y}, closing: false}, done: true}
   }
+  // Pociąg w ruchu co chwilę ma inny pierwszy odcinek, więc przerwa dopiero po drugim, inaczej nigdy by nie skończył
+  let counted = 0
   for (let i = first; i <= stops.length + first; i++) {
+    if (counted > 1 && performance.now() > until) return {last, fault: null, done: false}
     const to = stops[i % stops.length]!
-    const next = drive(g, t, m, to)
+    const next = drive(g, t, m, to, () => counted++)
     const closing = i >= stops.length
-    if (!next) return {last, fault: {...describe(g, t, m, i === first ? null : stops[(i - 1) % stops.length]!, to), closing}}
+    if (!next) return {last, fault: {...describe(g, t, m, i === first ? null : stops[(i - 1) % stops.length]!, to), closing}, done: true}
     m = next
     if (!closing) last = m
   }
-  return {last, fault: null}
+  return {last, fault: null, done: true}
 }
+
 const keyOf = (p: Point): number => tileKey(p.x, p.y)
 
 /** Pola trasy po kolei, od pierwszego za startem; null, gdy trasy nie ma */
@@ -132,7 +117,7 @@ function blockade(g: Game, t: Train, starts: readonly Start[], to: Station): Blo
 
 /** Dlaczego nie przejedzie tego odcinka i w którym miejscu to widać */
 function describe(g: Game, t: Train, m: Motion, from: Station | null, to: Station): {text: Msg; at: Point} {
-  const block = blockade(g, t, startsOf(m, specOf(t).length), to)
+  const block = blockade(g, t, startsOf(g, m, specOf(t).length), to)
   const at = {x: (block?.at ?? to).x, y: (block?.at ?? to).y}
   if (block?.kind === 'drut')
     return {text: msg('Do stacji {stacja} brakuje drutu na {n} {n|polu|polach|polach}', {stacja: to.name, n: block.n}), at}
@@ -154,49 +139,106 @@ function describe(g: Game, t: Train, m: Motion, from: Station | null, to: Statio
   return {text, at}
 }
 
-/** Dokąd ten pociąg dojedzie i skąd wróci na początek kursu */
-export function reachOf(g: Game, t: Train, stops: readonly Station[]): Reach {
-  const {electric, comfort, seats, length} = specOf(t)
-  const closed = closedTo(g, t)
+/** Najbliższe stacje, do których ten pociąg dojedzie i z których wróci, a z `name` te o podobnej nazwie, choćby daleko */
+export function reachOf(g: Game, t: Train, stops: readonly Station[], name = ''): Reach {
+  const {comfort, seats, length} = specOf(t)
   const head = headTile(t.motion)
-  const home = g.network.component(t.layer, head.x, head.y)
-  const all = [...g.world.stations.values()].filter(s => s.layer === t.layer)
-  const joined = all.filter(s => g.network.component(s.layer, s.x, s.y) === home)
-  const wanted = new Set(joined.map(keyOf))
   const last = stops.at(-1)
   // Kurs, który już jeździ, trwa od następnego przystanku, a nowy zacznie się tak, jak go zacznie zatrudnienie
   const running = t.driver?.kind === 'maszynista' && t.stops.length === stops.length && stops.every((s, i) => s.id === t.stops[i])
   const first = running ? t.next % stops.length : firstStop(t, stops)
-  const {last: parked, fault} = last ? rehearse(g, t, stops, first) : {last: t.motion, fault: null}
+  const {
+    last: parked,
+    fault,
+    done
+  } = last ? rehearse(g, t, stops, first, performance.now() + PATIENCE) : {last: t.motion, fault: null, done: true}
+  if (!done) return {stops: [], why: null, pending: true}
   if (fault && !fault.closing) return {stops: [], why: {text: fault.text, ...fault.at}}
-  const starts = startsOf(parked, length)
-  const far = g.network.survey(t.layer, starts, wanted, electric, {closed})
-  // Peron pod kołami to też stacja na trasie, choć pociąg nie jedzie do niej ani przodem, ani tyłem
-  if (!last) for (const key of keysUnder(t)) far.set(key, 0)
-  const begin = stops[0] && [{x: stops[0].x, y: stops[0].y, heading: null, far: 0}]
-  const back = begin ? g.network.survey(t.layer, begin, wanted, electric, {closed, back: true}) : null
-  const good = joined.filter(s => far.has(keyOf(s)) && (!back || back.has(keyOf(s))))
+
+  const home = g.network.component(t.layer, head.x, head.y)
+  const all = [...g.world.stations.values()].filter(s => s.layer === t.layer)
+  const joined = all.filter(s => s !== last && g.network.component(s.layer, s.x, s.y) === home)
   const origin: Point = last ?? head
-  const out = good
-    .filter(s => s !== last)
-    .map(s => {
-      const {id, name, x, y, owner} = s
-      const gross = fare(distance(origin.x, origin.y, x, y), comfort) * seats * (1 - DRIVER_SHARE)
-      return {
-        id,
-        name,
-        x,
-        y,
-        owner,
-        ownerName: g.nameOf(owner),
-        far: Math.round(far.get(keyOf(s))!),
-        waiting: Object.values(s.waiting).reduce((a, b) => a + b, 0),
-        pay: keyOf(s) === keyOf(origin) ? 0 : Math.round(gross * (owner === t.owner ? 1 : 1 - STATION_SHARE))
-      }
-    })
-    .sort((a, b) => a.far - b.far)
-  if (out.length < (last ? 1 : 2)) return {stops: out, why: whyNot(g, t, starts, good, joined, all)}
-  return {stops: out, why: fault && stops.length > 1 ? {text: fault.text, ...fault.at} : null}
+  const stopAt = (s: Station, far: number): ReachStop => {
+    const {id, x, y, owner} = s
+    const gross = fare(distance(origin.x, origin.y, x, y), comfort) * seats * (1 - DRIVER_SHARE)
+    return {
+      id,
+      name: s.name,
+      x,
+      y,
+      owner,
+      ownerName: g.nameOf(owner),
+      far: Math.round(far),
+      waiting: Object.values(s.waiting).reduce((a, b) => a + b, 0),
+      pay: far ? Math.round(gross * (owner === t.owner ? 1 : 1 - STATION_SHARE)) : 0
+    }
+  }
+  if (name) return {stops: named(g, t, parked, last, joined, name).map(([s, far]) => stopAt(s, far)), why: null}
+
+  const starts = startsOf(g, parked, length)
+  const {near, whole} = nearest(g, t, starts, last, joined)
+  // Peron pod kołami to też stacja na trasie, choć pociąg nie jedzie do niej ani przodem, ani tyłem
+  if (!last) {
+    const under = new Set(keysUnder(t))
+    for (const s of joined) if (under.has(keyOf(s))) near.set(s, 0)
+  }
+  const out = [...near].map(([s, far]) => stopAt(s, far)).sort((a, b) => a.far - b.far)
+  if (whole && out.length < (last ? 1 : 2)) return {stops: out, why: whyNot(g, t, starts, [...near.keys()], joined, all)}
+  return {
+    stops: out,
+    why: fault && stops.length > 1 ? {text: fault.text, ...fault.at} : null,
+    ...(!whole && {more: true as const})
+  }
+}
+
+/** Najbliższe stacje, do których da się wjechać i wyjechać, z odległością po torach */
+function nearest(
+  g: Game,
+  t: Train,
+  starts: readonly Start[],
+  last: Station | undefined,
+  joined: readonly Station[]
+): {near: Map<Station, number>; whole: boolean} {
+  const {electric} = specOf(t)
+  const closed = closedTo(g, t)
+  const wanted = new Set(joined.map(keyOf))
+  const {far, whole} = g.network.survey(t.layer, starts, wanted, electric, {closed, enough: Math.min(NEAREST, wanted.size)})
+  let good = joined.filter(s => far.has(keyOf(s)))
+  if (last && closed) {
+    // Tą samą drogą zawsze da się wrócić, chyba że ktoś wypuszcza ze swoich torów, a już na nie nie wpuszcza
+    const begin = [{x: last.x, y: last.y, heading: null, far: 0}]
+    const back = g.network.survey(t.layer, begin, new Set(good.map(keyOf)), electric, {closed, back: true})
+    good = good.filter(s => back.far.has(keyOf(s)))
+  }
+  return {near: new Map(good.map(s => [s, far.get(keyOf(s))!])), whole}
+}
+
+/** Stacje o nazwie podobnej do wpisanej, od najbliższej, sprawdzone na torach */
+function named(
+  g: Game,
+  t: Train,
+  parked: Motion,
+  last: Station | undefined,
+  joined: readonly Station[],
+  name: string
+): [Station, number][] {
+  const {electric} = specOf(t)
+  const closed = closedTo(g, t)
+  const from: Point = last ?? headTile(parked)
+  const like = joined
+    .filter(s => fold(s.name).includes(name))
+    .sort((a, b) => distance(a.x, a.y, from.x, from.y) - distance(b.x, b.y, from.x, from.y))
+    .slice(0, MATCHES)
+  const out: [Station, number][] = []
+  const until = performance.now() + PATIENCE
+  for (const s of like) {
+    if (out.length && performance.now() > until) break
+    const [trip] = trips(g, t, parked, s, {closed})
+    if (!trip || (last && closed && !g.network.route(t.layer, s, null, last, electric, {closed}))) continue
+    out.push([s, g.network.costOf(trip.route) + (trip.turned ? g.network.costOf(trip.way.dirs) : 0)])
+  }
+  return out
 }
 
 /** Jedno zdanie i jedno miejsce na mapie: co dobudować, żeby było dokąd jeździć */
@@ -233,15 +275,16 @@ function whyNot(
 
   const {electric} = specOf(t)
   // Pole spoza mapy na liście szukanych każe obejść całą sieć, a nie tylko drogę do stacji
-  const seen = g.network.survey(t.layer, starts, new Set([-1]), electric, {closed: closedTo(g, t)})
+  const {far: seen} = g.network.survey(t.layer, starts, new Set([-1]), electric, {closed: closedTo(g, t), most: MAX_LOOK})
   const ends: Point[] = []
   for (const key of seen.keys()) {
     const p = tileOf(key)
     if (countDirs(g.world.mask(t.layer, p.x, p.y)) === 1 && ends.push(p) >= MAX_ENDS) break
   }
+  const mine = new Set(joined)
   let best: {end: Point; to: Station | null; gap: number} | null = null
   for (const s of all) {
-    if (joined.includes(s) || distance(s.x, s.y, head.x, head.y) > WORTH * 2) continue
+    if (mine.has(s) || distance(s.x, s.y, head.x, head.y) > WORTH * 2) continue
     for (const end of ends) {
       const gap = distance(s.x, s.y, end.x, end.y)
       if (gap < Math.min(WORTH, best?.gap ?? Infinity)) best = {end, to: s, gap}
