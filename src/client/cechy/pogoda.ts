@@ -108,12 +108,12 @@ class Pogoda implements Cecha {
     const force = Math.min(1, v / 7)
     if (digs) {
       // Pług zrzuca wszystko na prawo, prosto na czyjś odśnieżony podjazd
-      for (let i = 0; i < 3; i++)
+      for (let i = 0; i < 2; i++)
         puffs.add(x + c * 0.36 - s * half, h + 0.1, y + s * 0.36 + c * half, {
           color: i ? '#ffffff' : '#dfe9f5',
-          size: 0.13 + Math.random() * 0.1,
-          grow: 1.7,
-          life: 0.75,
+          size: 0.07 + Math.random() * 0.07,
+          grow: 1.6,
+          life: 0.6,
           vx: -s * (1 + v * 0.25) + wild(0.6),
           vz: c * (1 + v * 0.25) + wild(0.6),
           vy: 1.1 + Math.random(),
@@ -126,7 +126,7 @@ class Pogoda implements Cecha {
       const push = Math.sign(side) * (0.4 + force * 1.2)
       puffs.add(x - c * 0.16 - s * side, h + 0.04, y - s * 0.16 + c * side, {
         color: snow ? '#f4f8fd' : SPRAY[Math.floor(Math.random() * 3)]!,
-        size: 0.05 + force * 0.06,
+        size: snow ? 0.05 + force * 0.05 : 0.025 + force * 0.035,
         grow: snow ? 2 : 1.5,
         life: 0.35 + force * 0.25,
         vx: -s * push - c * 0.5 + wild(0.3),
@@ -147,7 +147,7 @@ class Pogoda implements Cecha {
     this.#splashAt = now + 260
     const force = Math.min(1, Math.abs(a.v) / 7)
     this.#view.puffs.burst(a.x, world.ground(a.x, a.y) + 0.06, a.y, 10 + Math.round(force * 10), 1.2 + force, SPRAY, {
-      size: 0.07 + force * 0.05,
+      size: 0.045 + force * 0.04,
       grow: 1.1,
       vy: 1.6 + force * 1.6,
       fall: 7,
@@ -195,21 +195,24 @@ class Pogoda implements Cecha {
       this.#kominyAt = f.now + 2600
       this.#kominy = [...world.buildings.values()]
         .filter(b => Math.abs(b.x - f.x) < SMOKE_REACH && Math.abs(b.y - f.y) < SMOKE_REACH)
-        .flatMap(kominyOf)
-        .slice(0, 90)
+        // Kilkanaście porządnych smug z najbliższych domów zamiast pojedynczych kłębów nad całym miastem
+        .sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y))
+        .slice(0, 60)
+        .flatMap(b => kominyOf(b).slice(0, 1))
+        .slice(0, 16)
     }
     if (!this.#kominy.length) return
     const cold = Math.min(1, (11 - temp) / 18)
-    this.#smoke += dt * Math.min(18, this.#kominy.length * (0.35 + cold * 0.9))
+    this.#smoke += dt * this.#kominy.length * (0.7 + cold * 1.2)
     for (; this.#smoke > 1; this.#smoke--) {
       const k = this.#kominy[Math.floor(Math.random() * this.#kominy.length)]!
       puffs.add(k.x + wild(0.04), k.h, k.y + wild(0.04), {
         color: Math.random() < 0.3 ? '#b9bcc4' : '#dcdde1',
-        size: 0.07 + cold * 0.05,
+        size: 0.08 + cold * 0.05,
         grow: 3.6,
-        life: 2.2 + cold,
-        vy: 0.45,
-        drift: 0.8
+        life: 2.1 + cold,
+        vy: 0.65,
+        drift: 0.45
       })
     }
   }

@@ -96,9 +96,10 @@ export interface Komin {
 export function kominyOf(b: BuildingInfo): Komin[] {
   const type = buildingType(b.type)
   const seed = hash(b.x, b.y, 13)
-  const tips = chimneysOf(buildingModel(b.type, seed))
-  if (!tips.length || (b.type === 'kamienica' && b.turn === undefined)) return []
-  const d = facing(b.x, b.y, type.size, seed)
+  const corner = b.type === 'kamienica' && b.turn === undefined ? cornerOf(b.x, b.y) : null
+  const tips = chimneysOf(corner === null ? buildingModel(b.type, seed) : kamienicaRog(seed))
+  if (!tips.length) return []
+  const d = corner ?? facing(b.x, b.y, type.size, seed)
   const turn = b.turn === undefined && !type.plan ? Math.atan2(DX[d], DY[d]) : angleOf(b.turn ?? 0)
   const {high} = footing(type, b.x, b.y, b.turn)
   const [cos, sin] = [Math.cos(turn), Math.sin(turn)]

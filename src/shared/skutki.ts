@@ -307,7 +307,7 @@ export const ZJAWISKA = {
   },
   zamiec: {
     nazwa: 'Śnieżyca',
-    ikona: 'zamiec',
+    ikona: 'snieg',
     zdanie: 'Nic nie widać. Policja też nic nie widzi.',
     sila: a => smooth(0.6, 1, a.weather.snowfall),
     skutki: {
@@ -492,7 +492,7 @@ export const zasypane = (land: BiomeId, time: number): boolean => silaOf('zaspy'
 /** Tyle trzyma odśnieżona droga, zanim zasypie ją znowu */
 export const ODSNIEZONE_MS = 4 * 60_000
 /** Złotych za pole */
-export const ZA_POLE = 0.8
+export const ZA_POLE = 1
 
 // --- Nogi ---
 

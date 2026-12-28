@@ -39,11 +39,9 @@ export default {
   'Kawa i czapki idą jak świeże bułki': 'Coffee and hats are selling like hot cakes',
   Śnieżyca: 'Blizzard',
   'Nic nie widać. Policja też nic nie widzi.': 'You can’t see a thing. Neither can the police.',
-  Mgła: 'Fog',
   'Widać tyle co nic. Fotoradary też mrużą oko.': 'Next to no visibility. Even the speed cameras are squinting.',
   'Burza piaskowa': 'Sandstorm',
   'Piasek w silniku, w zębach i w kanapce.': 'Sand in the engine, in your teeth and in your sandwich.',
-  Burza: 'Thunderstorm',
   'Statki do portu, a po niej na plażę: morze wyrzuca bursztyn.': 'Ships into port, then everyone to the beach: the sea throws up amber.',
   'Bursztyn na plaży': 'Amber on the beach',
   Wichura: 'Gale',
@@ -77,9 +75,6 @@ export default {
     '{miasto}: the power is back. The fridges are acting as if nothing happened.',
   'Zęby dzwonią, nogi zwalniają. Coś cieplejszego kupisz w sklepie z ubraniami.':
     'Teeth chattering, legs slowing down. The clothes shop sells something warmer.',
-
-  'Mgła. Pociąg zapewne jedzie.': 'Fog. The train is presumably moving.',
-  'Mgła na torach. Następna stacja: chyba ta sama.': 'Fog on the line. Next station: possibly the same one.',
 
   // Kalendarz i zegar
   Pogoda: 'Weather',

@@ -24,6 +24,8 @@ const tone = new Color()
 /** Odcisk wraca do ziemi po tylu sekundach; w śnieżycy szybciej, bo zasypuje */
 const STAYS = 75
 const MARKS = 1100
+/** Ślad na drodze gruntowej leży na śniegu, a nie pod nim */
+const GRUBOSC = 0.022
 
 const pool = (scene: Scene, shape: Shape, most: number): InstancedMesh => {
   const mesh = new InstancedMesh(shape.build(), WORLD, most)
@@ -55,6 +57,8 @@ export function podKolem(x: number, y: number): 'snieg' | 'bloto' | null {
 const GRUNTOWE: ReadonlySet<number> = new Set([0, 2, 7])
 const podlozeOf = (x: number, y: number): Podloze => (GRUNTOWE.has(world.surface(x, y)) ? 1 : 0)
 
+const glowna = (x: number, y: number): boolean => world.road(floor(x), floor(y)) !== 0 && podlozeOf(floor(x), floor(y)) === 0
+
 /** Ile śniegu leży na tym polu drogi, 0-1; ta sama reguła, z której auto liczy swoją prędkość */
 export function zaspaAt(x: number, y: number): number {
   if (odsniezone(world, x, y)) return 0
@@ -67,7 +71,7 @@ export function kaluzaAt(x: number, y: number): {x: number; y: number; r: number
   if (h % 100 >= (podlozeOf(x, y) ? 46 : 20)) return null
   const wet = silaOf('mokro', world.biome(x, y), world.now)
   if (wet < 0.1 || isWater(world.kind(x, y))) return null
-  return {x: x + 0.32 + ((h >>> 7) % 37) / 100, y: y + 0.32 + ((h >>> 13) % 37) / 100, r: (0.13 + ((h >>> 19) % 14) / 100) * wet}
+  return {x: x + 0.32 + ((h >>> 7) % 37) / 100, y: y + 0.32 + ((h >>> 13) % 37) / 100, r: (0.17 + ((h >>> 19) % 17) / 100) * wet}
 }
 
 /** Nierówna plama leżąca na ziemi: brzeg ma `rim` wysokości, a środek `top` */
@@ -129,7 +133,8 @@ export class Slady {
   wheels(who: object, x: number, y: number, angle: number, half: number, h: number): 'snieg' | 'bloto' | null {
     const kind = podKolem(x, y)
     if (!kind) return null
-    if (!this.#moved(who, x, y, 0.17)) return kind
+    // Na posolonym asfalcie odcisku nie widać, wyglądałby jak namalowany pas
+    if (!this.#moved(who, x, y, 0.17) || glowna(x, y)) return kind
     for (const side of [-half, half]) this.#mark(x - sin(angle) * side, y + cos(angle) * side, angle, 0.2, 0.05, h, kind)
     return kind
   }
@@ -140,7 +145,7 @@ export class Slady {
     const angle = last ? Math.atan2(y - last.y, x - last.x) : 0
     const l = this.#moved(who, x, y, how === 'buty' ? 0.19 : 0.17)
     const kind = l && podKolem(x, y)
-    if (!l || !kind) return
+    if (!l || !kind || glowna(x, y)) return
     const h = world.road(floor(x), floor(y)) ? levelOf(floor(x), floor(y)) + ASPHALT + 0.02 : world.ground(x, y)
     const put = (side: number, long: number, wide: number): void =>
       this.#mark(x - sin(angle) * side, y + cos(angle) * side, angle, long, wide, h, kind)
@@ -156,7 +161,11 @@ export class Slady {
     spin.setFromAxisAngle(UP, -angle)
     if (!road) spin.premultiply(lean(x, y))
     // Każdy odcisk odrobinę wyżej od poprzedniego, żeby dwa na sobie nie migotały
-    m.compose(at.set(x, (road ? h : world.ground(x, y)) + 0.012 + (i % 9) * 0.0008, y), spin, size.set(long, 1, wide))
+    m.compose(
+      at.set(x, (road ? h + (kind === 'snieg' ? GRUBOSC : 0) : world.ground(x, y)) + 0.012 + (i % 9) * 0.0008, y),
+      spin,
+      size.set(long, 1, wide)
+    )
     this.#mesh.setMatrixAt(i, m)
     this.#mesh.setColorAt(i, tone.set(kind === 'snieg' ? '#a9b9cc' : '#5b4128'))
     this.#age[i] = 0
@@ -203,7 +212,7 @@ export class Laty {
 
   constructor(scene: Scene) {
     this.#snow = pool(scene, blob(9, 0.16, '#f3f7fc', '#cbd8e8', 0.02, 0), SNOW)
-    this.#water = pool(scene, blob(10, 0.22, '#46586a', '#5d6f78', 0.003, 1), WATER)
+    this.#water = pool(scene, blob(10, 0.24, '#39444c', '#4b4a44', 0.003, 1), WATER)
   }
 
   /** Pług przejechał: nie ma co czekać do następnej sekundy */

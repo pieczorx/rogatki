@@ -32,7 +32,7 @@ function blade(): Shape {
     for (let k = 0; k < curve.length - 1; k++) {
       const [a, b, c, d] = [spot(i, curve[k]!), spot(i + 1, curve[k]!), spot(i + 1, curve[k + 1]!), spot(i, curve[k + 1]!)]
       s.quad(b, a, d, c, shade(color, 0.82 + k * 0.07))
-      s.quad(a, b, c, d, '#5b6270')
+      s.quad(a, b, c, d, shade(color, 0.6 + k * 0.06))
     }
   }
   for (const z of [-0.18, 0.18]) s.box(-0.06, 0.05, z, 0.13, 0.03, 0.035, '#3a3f4a', {bottom: true})
