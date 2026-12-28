@@ -8,7 +8,7 @@ import {waterOf} from '../../shared/fish.ts'
 import {chunkAt, clamp, distance} from '../../shared/geo.ts'
 import {type Msg, msg, type Said} from '../../shared/i18n/tlumacz.ts'
 import {headTile} from '../../shared/motion.ts'
-import {FLAVORS, FORAGE, GROUPS, MAX_ORDERS, type Order, ORDER_SLOT_MS} from '../../shared/orders.ts'
+import {FLAVORS, FORAGE, GROUPS, growth, haulReward, MAX_ORDERS, type Order, ORDER_SLOT_MS} from '../../shared/orders.ts'
 import {hash, pick, type Random, sequence} from '../../shared/random.ts'
 import {type Game, refuse} from '../game.ts'
 import {willBuy} from '../sim/industry.ts'
@@ -96,7 +96,7 @@ export function ordersAt(g: Game, p: Player, s: Station): Order[] {
   const slot = Math.floor(g.time / ORDER_SLOT_MS)
   const random = sequence(hash(s.id, slot, g.world.gen.seed))
   const {level} = p
-  const more = 1 + level * 0.14
+  const more = growth(level)
   const fleet = fleetAt(g, p, s)
   // Bez pociągu na tych torach nie ma czym wozić ani gości, ani teściowej
   const linked = fleet.some(t => specOf(t).seats > 0) ? [...connections(g, s)] : []
@@ -158,7 +158,9 @@ export function ordersAt(g: Game, p: Player, s: Station): Order[] {
         })
       })
   }
-  const freight = freightFor(g, p, s, fleet, sequence(hash(s.id, slot, g.world.gen.seed + 1)))
+  // Jedna dostawa zalicza każdą taką kartkę, więc naraz ma się jedną i jedną na każde nowe kartki na tablicach
+  const hauling = p.orders.some(o => o.kind === 'towar') || p.orderLog.some(id => id.endsWith(`-${slot}-towar`))
+  const freight = hauling ? null : freightFor(g, p, s, fleet, sequence(hash(s.id, slot, g.world.gen.seed + 1)))
   const haul =
     freight &&
     (() => {
@@ -176,8 +178,7 @@ export function ordersAt(g: Game, p: Player, s: Station): Order[] {
         }),
         joke: f.joke,
         need,
-        // Przywieziony towar jest za darmo, a drugi raz zarabia się na nim przy sprzedaży
-        reward: promised ? 100 + need * 5 : 150 + need * 9,
+        reward: haulReward(level, distance(from.x, from.y, to.x, to.y)),
         time: 16 * MINUTE,
         place: {x: from.x, y: from.y, name: from.name},
         ...(promised && {goods})

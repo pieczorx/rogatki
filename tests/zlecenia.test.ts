@@ -3,10 +3,11 @@ import {beforeEach, describe, expect, it} from 'vitest'
 import {guestsArrived, ordersAt} from '../src/server/do/orders.ts'
 import {bump} from '../src/server/sim/crossings.ts'
 import type {Player} from '../src/server/types.ts'
+import {DRIVER_SHARE, MAX_LEVEL} from '../src/shared/balance.ts'
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {DAY_MS} from '../src/shared/climate.ts'
-import {VILLAGE_GOODS} from '../src/shared/handel.ts'
-import {type Order, ORDER_SLOT_MS, type OrderKind} from '../src/shared/orders.ts'
+import {appetite, demand, HUNGER_MS, tradePrice, TRADERS, VILLAGE_GOODS} from '../src/shared/handel.ts'
+import {haulReward, type Order, ORDER_SLOT_MS, type OrderKind} from '../src/shared/orders.ts'
 import {buyFirst, firstLine, type Line, TestGame} from './pomoc.ts'
 
 let g: TestGame
@@ -35,6 +36,20 @@ const take = (kind: OrderKind): Order => {
   const {id} = waitFor(kind)
   g.do(p, {t: 'wez-zlecenie', station: line.a.id, id})
   return p.orders.find(o => o.id === id)!
+}
+
+/** Ile przez jedno okno tablicy zarobi z maszynistą jeden wagon, który wozi miód z targu do jednej wsi na 150 osób */
+function tradeOf(speed: number, cargo: number, far: number): number {
+  const window = ORDER_SLOT_MS / 1000
+  const trip = (2 * far) / (speed * 0.7) + 30
+  const trips = Math.max(1, Math.round(window / trip))
+  const each = Math.min((window / trip) * cargo, (TRADERS['targ-krainy']!.rate * window) / 60) / trips
+  let [left, sum] = [0, 0]
+  for (let i = 0; i < trips; i++) {
+    left *= 0.5 ** (ORDER_SLOT_MS / trips / HUNGER_MS)
+    for (let k = 0; k < each; k++) sum += tradePrice('miod', far) * demand(left++, appetite(150))
+  }
+  return sum * (1 - DRIVER_SHARE)
 }
 
 describe('zlecenia', () => {
@@ -102,13 +117,36 @@ describe('zlecenia', () => {
     const goods = order.goods!
     expect(line.a.cargo).toEqual({[goods]: order.need})
     g.do(p, {t: 'porzuc-zlecenie', id: order.id})
-    // Kto wziął i porzucił, ten zastaje stertę, a nie obietnicę kolejnej
+    // Kto wziął i porzucił, ten czeka na nowe kartki, a potem zastaje stertę, a nie obietnicę kolejnej
+    for (const s of [line.a, line.b]) expect(ordersAt(g.game, p, s).some(o => o.kind === 'towar')).toBe(false)
     p.orderLog = []
     const again = take('towar')
     expect(again.goods).toBeUndefined()
     expect(line.a.cargo).toEqual({[goods]: order.need})
     g.do(p, {t: 'zatrudnij', train: t.id, stops: [line.a.id, line.b.id]})
     expect(g.run((again.until - g.now) / 1000 - 1, () => p.stats.zlecenia === 1)).toBe(true)
+  })
+
+  it('za towar płacą tym więcej, im wyższy poziom, tyle co za inne kartki, ale mniej, niż w tym czasie daje zwykły handel', () => {
+    const t = buyFirst(g, p, line)
+    t.cars.push({type: VEHICLE_LIST.find(v => v.cargo)!.id})
+    const pay = (level: number): number => {
+      p.level = level
+      return waitFor('towar').reward
+    }
+    const [low, middle, high] = [pay(3), pay(12), pay(30)]
+    expect(low).toBeGreaterThanOrEqual(200)
+    expect(middle).toBeGreaterThan(low * 1.7)
+    expect(high).toBeGreaterThan(middle * 1.8)
+    const lady = waitFor('tesciowa').reward
+    expect(high).toBeGreaterThan(lady * 0.6)
+    expect(high).toBeLessThan(lady * 1.4)
+
+    for (let level = 2; level <= MAX_LEVEL; level++)
+      for (const far of [15, 27, 60, 100, 150, 250, 400, 900, 1800]) {
+        const best = Math.max(...VEHICLE_LIST.filter(v => v.cargo && v.level <= level).map(v => tradeOf(v.speed, v.cargo!, far)))
+        expect(haulReward(level, far), `poziom ${level}, ${far} pól`).toBeLessThan(best)
+      }
   })
 
   it('goście weselni czekają na peronie i dojeżdżają na miejsce', () => {
