@@ -11,5 +11,6 @@ export const morze: SeaView = {
   blocked: (x, y) => world.blocked(x, y),
   bridgeInfo: (x, y) => world.bridgeInfo(x, y),
   biome: (x, y) => world.biome(x, y),
-  pier: (x, y) => planksAt(world, x + 0.5, y + 0.5)
+  pier: (x, y) => planksAt(world, x + 0.5, y + 0.5),
+  floor: (px, py) => world.gen.height(px, py)
 }

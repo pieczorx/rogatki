@@ -133,6 +133,7 @@ export default {
   // Odmowy serwera
   'Nie ma takiego statku': 'There is no such ship',
   'To nie twój statek': 'That ship is not yours',
+  'Najpierw zejdź na ląd': 'Go ashore first',
   'Najpierw stań za sterem': 'Take the helm first',
   'Tu nie budują statków': 'They do not build ships here',
   'Podejdź do stoczni': 'Go up to the shipyard',

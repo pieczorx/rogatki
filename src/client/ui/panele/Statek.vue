@@ -8,7 +8,7 @@ import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {farFrom, FUELS} from '../../../shared/jazda.ts'
 import type {PortDetails, PortStop, StatekInfo} from '../../../shared/protocol.ts'
 import {
-  GANGWAY,
+  gangwayOf,
   guestRoom,
   HARBOUR,
   haulMs,
@@ -80,7 +80,7 @@ const naPokladzie = computed(() => ui.me?.statek === props.id)
 const wrak = computed(() => (void tyk.value, !!info.value && naDnie(info.value)))
 const paliwo = computed(() => (typ.value?.fuel ? FUELS[typ.value.fuel] : null))
 const zapas = computed(() => (paliwo.value ? (ui.me?.items[paliwo.value.can] ?? 0) : 0))
-const blisko = computed(() => (gdzie.value?.far ?? 99) <= GANGWAY + (typ.value?.length ?? 0) / 2)
+const blisko = computed(() => !!typ.value && (gdzie.value?.far ?? 99) <= gangwayOf(typ.value) + typ.value.length / 2)
 
 const wsiadz = async (): Promise<void> => void ((await act({t: 'wsiadz-statek', statek: props.id})) && openPanel(null))
 const nazwij = async (name: string): Promise<void> => void ((await act({t: 'nazwij-statek', statek: props.id, name})) && odswiez())

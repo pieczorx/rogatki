@@ -10,7 +10,7 @@ import type {PortDetails, PortStop} from '../../shared/protocol.ts'
 import {
   armed,
   farFromHull,
-  GANGWAY,
+  gangwayOf,
   goryNear,
   guestRoom,
   haulMs,
@@ -169,7 +169,7 @@ function board(g: Game, p: Player, id: number): void {
   if (g.casts.has(p.id)) refuse('Najpierw zwiń wędkę')
   if (!afloat(s)) refuse('Ten statek teraz nie pływa')
   const type = statekType(s.type)
-  if (farFromHull(type, s, p.x, p.y) > GANGWAY + 0.5) refuse('Podejdź do burty')
+  if (farFromHull(type, s, p.x, p.y) > gangwayOf(type) + 0.5) refuse('Podejdź do burty')
   const owner = g.world.players.get(s.owner)
   if (s.owner !== p.id && !owner?.friends.includes(p.id)) refuse(msg('Ten statek ma armatora: {kto}', {kto: g.nameOf(s.owner)}))
   if (Math.abs(s.v) > 1.2) refuse('Za szybko, żeby wskoczyć')
@@ -236,7 +236,9 @@ function pour(g: Game, p: Player, item: string): boolean {
   if (!s && p.auto === null)
     s = [...g.world.statekGrid.near(p.x, p.y, 8)]
       .map(id => g.world.statki.get(id)!)
-      .find(one => one.owner === p.id && thirsty(one) && farFromHull(statekType(one.type), one, p.x, p.y) <= GANGWAY)
+      .find(
+        one => one.owner === p.id && thirsty(one) && farFromHull(statekType(one.type), one, p.x, p.y) <= gangwayOf(statekType(one.type))
+      )
   if (!s) return false
   if (!thirsty(s)) refuse('Tu tego nie wlejesz')
   if (!p.items[item]) refuse('Tego nie masz')

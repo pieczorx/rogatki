@@ -85,7 +85,8 @@ const seaOf = (w: World): SeaView => ({
   blocked: (x, y) => w.blocked(x, y),
   bridgeInfo: (x, y) => w.bridgeInfo(x, y),
   biome: (x, y) => w.biome(x, y),
-  pier: (x, y) => planksAt(w, x + 0.5, y + 0.5)
+  pier: (x, y) => planksAt(w, x + 0.5, y + 0.5),
+  floor: (px, py) => w.gen.height(px, py)
 })
 
 const armadas = new WeakMap<Game, Armada>()
@@ -161,15 +162,16 @@ function alone(g: Game, type: StatekType, at: Pose, me: Statek | null): boolean 
   return true
 }
 
-const HEADINGS = [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4] as const
+const HEADINGS = [0, 2, 4, 6, 1, 3, 5, 7].map(n => (n * Math.PI) / 4)
 
 /** Najbliższe wolne miejsce, w którym ten statek naprawdę się zmieści, licząc od nabrzeża */
 export function mooringNear(g: Game, from: Point, type: StatekType, reach: number, me: Statek | null = null): Pose | null {
-  // Brzeg na ekranie jest zaokrąglony, więc najpierw szuka się miejsca z zapasem, a dopiero potem na styk
-  return moor(g, from, type, reach, me, 0.6) ?? moor(g, from, type, reach, me, 0)
+  // Najpierw z zapasem od brzegu i dziobem na wodę, żeby odpłynąć samym „naprzód”, a dopiero w ciasnocie na styk
+  const out = type.length + 2
+  return moor(g, from, type, reach, me, 0.6, out) ?? moor(g, from, type, reach, me, 0, out) ?? moor(g, from, type, reach, me, 0, 0)
 }
 
-function moor(g: Game, from: Point, type: StatekType, reach: number, me: Statek | null, spare: number): Pose | null {
+function moor(g: Game, from: Point, type: StatekType, reach: number, me: Statek | null, spare: number, out: number): Pose | null {
   const {view} = armadaOf(g)
   const roomy = {...type, id: `${type.id}+${spare}`, length: type.length + spare * 2, width: type.width + spare * 2}
   let spot: Pose | null = null
@@ -180,6 +182,11 @@ function moor(g: Game, from: Point, type: StatekType, reach: number, me: Statek 
     for (const angle of HEADINGS) {
       const at = {x: x + 0.5, y: y + 0.5, angle}
       if (touches(view, roomy, at).n || !alone(g, type, at, me)) continue
+      const [c, s] = [Math.cos(angle), Math.sin(angle)]
+      let free = 1
+      const open = (ahead: Pose): boolean => !touches(view, type, ahead).n && alone(g, type, ahead, me)
+      while (free <= out && open({x: at.x + c * free, y: at.y + s * free, angle})) free++
+      if (free <= out) continue
       spot = at
       return true
     }

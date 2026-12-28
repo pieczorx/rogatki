@@ -212,6 +212,7 @@ describe('kadłub', () => {
     bridgeInfo: () => undefined,
     biome: () => 'laki',
     pier: () => false,
+    floor: () => -1,
     ...more
   })
   const calm = {wind: {angle: 0, force: 0}, sail: 0, empty: false, pace: 1, time: SUMMER, stroke: 1}
@@ -311,6 +312,21 @@ describe('kadłub', () => {
     expect(at('mijo', mast)).toBe('most')
     expect(at('zwodzony', mast)).toBe(null)
     expect(clearance(under('mijo'), 4, 5.5)).toBeGreaterThan(airOf(yacht))
+  })
+
+  it('po skosie ześlizguje się wzdłuż brzegu, zamiast stanąć', () => {
+    const type = statekType('proba-motor')
+    const view = flat({kind: (x, y) => (x + y >= 210 ? Terrain.BEACH : Terrain.SEA), floor: (px, py) => (px + py > 209 ? 0 : -1)})
+    const r: Kadlub = {x: 100, y: 100, angle: 0, v: 0, side: 0, turn: 0}
+    for (let i = 0; i < 60 * 8; i++) sail(r, {gas: 1, wheel: 0}, type, view, calm, 1 / 60)
+    expect(r.x - r.y).toBeGreaterThan(8)
+    expect(touches(view, type, r).n).toBe(0)
+  })
+
+  it('przy brzegu liczy się to, co widać: mokry piasek zatrzymuje, choć pole jest jeszcze wodą', () => {
+    const view = flat({kind: x => (x >= 105 ? Terrain.BEACH : Terrain.SEA), floor: px => (px > 104.4 ? 0 : -1)})
+    expect(reefAt(view, statekType('tratwa'), 104.2, 5.5)).toBe(null)
+    expect(reefAt(view, statekType('tratwa'), 104.7, 5.5)).toBe('brzeg')
   })
 
   it('pomost zatrzymuje każdego', () => {
@@ -424,6 +440,17 @@ describe('stocznia', () => {
       {t: 'przewiez-statek', statek: boat.id, to: s.yard.id}
     ] as const)
       expect(s.g.refusal(thief, a)).toMatch(/nie twój/)
+  })
+})
+
+describe('wodowanie', () => {
+  it('nowy statek stoi dziobem na wodę, więc wystarczy dać naprzód', () => {
+    const s = start()
+    const boat = buy(s, 'proba-motor')
+    board(s.g, s.p, boat)
+    const {x, y} = boat
+    helm(s.g, s.p, boat, 2, () => ({gas: 1}))
+    expect(distance(x, y, boat.x, boat.y)).toBeGreaterThan(2)
   })
 })
 

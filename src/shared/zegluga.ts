@@ -19,6 +19,8 @@ export interface SeaView extends Pick<TileView, 'kind' | 'road' | 'rail' | 'tram
   biome(x: number, y: number): BiomeId
   /** Deski na wodzie: pomost z krajobrazu albo postawiony przez gracza */
   pier(x: number, y: number): boolean
+  /** Wysokość gruntu pod wodą i nad nią, w dowolnym punkcie */
+  floor(px: number, py: number): number
 }
 
 // --- Woda ---
@@ -55,6 +57,11 @@ export function clearance(view: SeaView, px: number, py: number): number {
 /** Co zatrzymuje statek */
 export type Rafa = 'brzeg' | 'skala' | 'mielizna' | 'most' | 'pomost' | 'lod'
 
+function bankAt(view: SeaView, x: number, y: number): boolean {
+  for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) if (!isWater(view.kind(x + dx, y + dy))) return true
+  return false
+}
+
 /** `time` = null nie patrzy na lód: przycumować można i do kry, tylko nikt stąd nie odpłynie */
 export function reefAt(view: SeaView, type: StatekType, px: number, py: number, time: number | null = null): Rafa | null {
   const [x, y] = [Math.floor(px), Math.floor(py)]
@@ -62,6 +69,8 @@ export function reefAt(view: SeaView, type: StatekType, px: number, py: number, 
   const kind = view.kind(x, y)
   const water = akwenOf(kind)
   if (!water) return isRock(kind) || kind === Terrain.HILL ? 'skala' : 'brzeg'
+  // Brzeg na ekranie jest zaokrąglony i wchodzi w pola wody, więc przy lądzie decyduje to, co naprawdę jest mokre
+  if (bankAt(view, x, y) && view.floor(px, py) > WATERLINE) return 'brzeg'
   if (view.blocked(x, y) || view.pier(x, y)) return 'pomost'
   if (!floatsOn(type, water)) return 'mielizna'
   if (time !== null && !breaksIce(type) && iceAt(view, px, py, time)) return 'lod'
@@ -168,7 +177,7 @@ export function farFromHull(type: StatekType, s: Pose, px: number, py: number): 
 }
 
 /** Tak blisko burty trzeba stać albo płynąć, żeby wejść na pokład */
-export const GANGWAY = 1.7
+export const gangwayOf = (type: StatekType): number => 1.6 + type.length * 0.1
 /** Tak blisko nabrzeża statek jest „w porcie”: goście schodzą, dźwig sięga, wąż też */
 export const HARBOUR = 2.6
 
@@ -300,6 +309,8 @@ export const agility = (type: StatekType): number => 1.95 / (0.75 + type.length 
 
 const ease = (dt: number, seconds: number): number => 1 - Math.exp(-dt / seconds)
 
+const SLIDES = [0.4, -0.4, 0.8, -0.8, 1.2, -1.2] as const
+
 /** Jedna klatka żeglugi; zmienia `r` */
 export function sail(r: Kadlub, h: Ster, type: StatekType, view: SeaView, w: Warunki, dt: number): Fala {
   const off = offWind(r.angle, w.wind)
@@ -344,8 +355,11 @@ export function sail(r: Kadlub, h: Ster, type: StatekType, view: SeaView, w: War
     else if (go(r.x + dx, r.y + dy, r.angle)) r.turn *= -0.2
     else {
       const speed = Math.hypot(r.v, r.side)
-      const along = go(r.x + dx, r.y, r.angle) ? Math.abs(dx) : go(r.x, r.y + dy, r.angle) ? Math.abs(dy) : 0
-      const part = along / Math.max(1e-6, Math.hypot(dx, dy))
+      // Kadłub ześlizguje się wzdłuż przeszkody, jakkolwiek by leżała
+      const slid = SLIDES.find(a =>
+        go(r.x + (dx * Math.cos(a) - dy * Math.sin(a)) * Math.cos(a), r.y + (dx * Math.sin(a) + dy * Math.cos(a)) * Math.cos(a), r.angle)
+      )
+      const part = slid === undefined ? 0 : Math.cos(slid)
       // O nabrzeże statek się ociera, a dziobem odbija
       out.hit = speed * (1 - part)
       if (part > 0.4) r.v *= Math.exp(-dt * 1.6)

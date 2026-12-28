@@ -8,7 +8,7 @@ import type {Action, BuildingInfo, Effect} from '../../shared/protocol.ts'
 import {
   armed,
   farFromHull,
-  GANGWAY,
+  gangwayOf,
   HARBOUR,
   hullOf,
   isPort,
@@ -179,11 +179,12 @@ class Statki implements Cecha {
   #ashore(add: (id: string, icon: string, text: string, run: () => void) => void): void {
     const {x, y} = this.#place.self
     let best: Boat | null = null
-    let near = GANGWAY
+    let near = Infinity
     for (const b of world.statki.values()) {
       if (b.info.hauled || b.info.sunk !== undefined || Math.abs(b.x - x) > 10 || Math.abs(b.y - y) > 10) continue
-      const far = farFromHull(statekType(b.info.type), b, x, y)
-      if (far < near) [best, near] = [b, far]
+      const type = statekType(b.info.type)
+      const far = farFromHull(type, b, x, y)
+      if (far < near && far < gangwayOf(type)) [best, near] = [b, far]
     }
     if (best) {
       const {id, owner, name, ownerName} = best.info
