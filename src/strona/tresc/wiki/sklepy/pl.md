@@ -9,7 +9,7 @@ obrazek: /obrazy/wiki/sklepy.webp
 zmiana: 2026-12-28
 ---
 
-W Rogatkach są 24 rodzaje sklepów, od kramu z desek za 400 zł po salon aut luksusowych za 6 500 000 zł. W każdym da się kupować i każdy da się mieć na własność, czasem jednego popołudnia.
+W Rogatkach jest kilkadziesiąt rodzajów sklepów, od kramu z desek za 400 zł po salon aut luksusowych za 6 500 000 zł. W każdym da się kupować i każdy da się mieć na własność, czasem jednego popołudnia.
 
 ## Gdzie się robi zakupy?
 

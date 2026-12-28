@@ -378,11 +378,8 @@ export default {
   'Na dziś koniec hojności': "That's enough generosity for today",
   'Prezent od {imie}: {co}': 'A present from {imie}: {co}',
   'Prezent od {imie}: {ile:zl}': 'A present from {imie}: {ile:zl}',
-  'Kupuje się przy stacji': 'You buy that at a station',
-  'Sanki bez śniegu to ławka': 'A sledge without snow is a bench',
   'W wodzie działa tylko pieseczek': 'Only the doggy paddle works in water',
   'Regulamin: nogi albo hulajnoga': 'House rules: legs or a scooter',
-  'Koniec śniegu, koniec sanek': 'No more snow, no more sledge',
   'Nowy tytuł: {tytul}': 'New title: {tytul}',
   'Tego tytułu jeszcze nie masz': "You don't have that title yet",
 

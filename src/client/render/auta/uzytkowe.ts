@@ -6,7 +6,7 @@ import {kratka} from './swojskie.ts'
 // Auta do roboty. Ciężarówki są odrobinę węższe niż naprawdę, bo inaczej nie zmieściłyby się na swoim pasie.
 
 /** Napis na obu bokach, czytany od lewej z każdej strony */
-const napis = (a: Auto, f: number, y: number, z: number, text: string, h: number, color: string, fit: number): Auto =>
+export const napis = (a: Auto, f: number, y: number, z: number, text: string, h: number, color: string, fit: number): Auto =>
   a.srednie(() => {
     const o = {fit: fit * MX, bold: 1.3}
     a.look({}, () => {
@@ -16,7 +16,7 @@ const napis = (a: Auto, f: number, y: number, z: number, text: string, h: number
   })
 
 /** Kogut: dwa klosze i środek */
-const kogut = (a: Auto, f: number, y: number, w: number, l = '#3f7fff', r = l): Auto => {
+export const kogut = (a: Auto, f: number, y: number, w: number, l = '#3f7fff', r = l): Auto => {
   a.srednie(() => a.box(f, y, 0, 0.24, 0.05, w, DARK))
   a.box(f, y + 0.04, w * 0.29, 0.22, 0.14, w * 0.36, l, {neon: 0.9, taper: 0.85})
   a.box(f, y + 0.04, -w * 0.29, 0.22, 0.14, w * 0.36, r, {neon: 0.9, taper: 0.85})
@@ -24,7 +24,7 @@ const kogut = (a: Auto, f: number, y: number, w: number, l = '#3f7fff', r = l): 
 }
 
 /** Prostokąt po obu stronach zabudowy, z dala od osi o z metrów */
-const tafla = (
+export const tafla = (
   a: Auto,
   f0: number,
   f1: number,
@@ -39,7 +39,7 @@ const tafla = (
     a.both(p(f0, y0), p(f1, y0), p(f1, y1), p(f0, y1), color)
   })
 
-const furgon = (long: number, o: Partial<Nadwozie>): Nadwozie => ({
+export const furgon = (long: number, o: Partial<Nadwozie>): Nadwozie => ({
   long,
   wide: 1.94,
   axles: [0.2, 0.83],
@@ -79,7 +79,7 @@ const furgon = (long: number, o: Partial<Nadwozie>): Nadwozie => ({
 })
 
 /** Szoferka ciężarówki: pudło z wielką szybą, a za nią rama pod zabudowę */
-const ciezarowka = (long: number, cabF: number, tall: number, axles: readonly number[], o: Partial<Nadwozie> = {}): Nadwozie => ({
+export const ciezarowka = (long: number, cabF: number, tall: number, axles: readonly number[], o: Partial<Nadwozie> = {}): Nadwozie => ({
   long,
   wide: 2.24,
   axles,
@@ -119,7 +119,7 @@ const ciezarowka = (long: number, cabF: number, tall: number, axles: readonly nu
   ...o
 })
 
-const pysk = (a: Auto, y = 0.7): void => {
+export const pysk = (a: Auto, y = 0.7): void => {
   a.naklejka(1, y + 0.3, 0, 1.5, 0.3, DARK)
   a.srednie(() => {
     for (let i = 0; i < 3; i++) a.naklejka(1, y + 0.33 + i * 0.09, 0, 1.4, 0.03, '#8b94a1', {lift: 0.045})
@@ -471,7 +471,7 @@ export const UZYTKOWE: Record<string, Projekt> = {
   }
 }
 
-/** Jeżdżą po mieście same, w salonie ich nie ma */
+/** Jeżdżą po mieście same, a w salonie osobliwości stoją na sprzedaż */
 export const ULICZNE: Record<string, Projekt> = {
   karetka: {
     k: furgon(5.3, {roof: '#f7f5ee'}),
@@ -521,7 +521,7 @@ export const ULICZNE: Record<string, Projekt> = {
 }
 
 /** Chlapacze nad kołami na odkrytej ramie */
-function bloto(a: Auto, fs: readonly number[]): void {
+export function bloto(a: Auto, fs: readonly number[]): void {
   a.srednie(() => {
     for (const f of fs) a.box(f, 1.0, 0.9, 1.1, 0.05, 0.34, DARK, {para: true, taper: 0.9, gloss: 0.1})
   })

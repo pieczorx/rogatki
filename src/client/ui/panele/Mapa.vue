@@ -8,6 +8,8 @@ import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
 import {atlas, type Kadr, naSwiat, rysujZnaki} from '../mapa.ts'
+import {rysujMisje} from '../misje.ts'
+import {mojeStatki, rysujStatki} from '../flotylla.ts'
 import {coords} from '../../../shared/wspolrzedne.ts'
 import {kopiuj, postawZnacznik, trop, zdejmijZnacznik} from '../../trop.ts'
 import {mojeMiejsce, mojePociagi} from '../pamiec.ts'
@@ -30,6 +32,7 @@ function dopasuj(): void {
 }
 
 const wskazane = ref<{x: number; y: number} | null>(null)
+const {statki} = mojeStatki(5000)
 /** Pole pod wskaźnikiem albo palcem */
 const pod = ref<{x: number; y: number} | null>(null)
 /** Co pokazuje tabliczka: najpierw to, co pod palcem, potem wskazane pole, a na końcu miejsce, w którym stoję */
@@ -75,6 +78,8 @@ function klatka(teraz: number): void {
   const ctx = c.getContext('2d')!
   brudne = atlas.rysuj(ctx, kadr)
   rysujZnaki(ctx, kadr, {nazwy: true, pociagi, wskazane: wskazane.value})
+  rysujMisje(ctx, kadr, 11)
+  if (statki.value) rysujStatki(ctx, kadr, statki.value)
   rysujZnajomych(ctx, kadr)
   rysujZnacznik(ctx, kadr)
 }

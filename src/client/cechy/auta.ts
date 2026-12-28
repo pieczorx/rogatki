@@ -3,7 +3,7 @@ import {buildingType} from '../../shared/catalog/buildings.ts'
 import {ITEMS} from '../../shared/catalog/rzeczy.ts'
 import type {Point} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import {CAN_FILLS, carsAt, DOOR, farFrom, fillCost, FUELS, HOSE, marginFor} from '../../shared/jazda.ts'
+import {CAN_FILLS, DOOR, farFrom, fillCost, FUELS, HOSE, marginFor} from '../../shared/jazda.ts'
 import type {Action, BuildingInfo, Effect} from '../../shared/protocol.ts'
 import {theftBan} from '../../shared/skutki-budynkow.ts'
 import {audio, type LoopHandle, type SoundName} from '../audio/audio.ts'
@@ -141,8 +141,6 @@ class Auta implements Cecha {
       else if (!driver && wheel.pick === null && !theftBan(a.x, a.y, world.buildings.values()))
         add(`kradziez${id}`, 'klodka', tr('Ukradnij auto: {kto}', {kto: ownerName}), () => void ukradnij(id))
     }
-    const shop = this.#near(2.2, b => carsAt(b.type).length > 0)
-    if (shop) add('kram-auta', 'auto', tr('Kup auto'), () => openPanel({kind: 'salon', id: shop.id}))
     return out
   }
 

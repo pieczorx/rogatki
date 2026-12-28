@@ -12,6 +12,7 @@ import drobne from './drobne.ts'
 import ludzie from './ludzie.ts'
 import ubrania from './ubrania.ts'
 import statki from './statki.ts'
+import flota from './flota.ts'
 import salony from './salony.ts'
 import ozdoby from './ozdoby.ts'
 import publiczne from './publiczne.ts'
@@ -21,6 +22,7 @@ import pogoda from './pogoda.ts'
 import banery from './banery.ts'
 import konta from './konta.ts'
 import reklamy from './reklamy.ts'
+import pasazerowie from './pasazerowie.ts'
 
 /** Angielski słownik gry. Żarty są przerobione, a nie przełożone słowo w słowo. */
 export default {
@@ -37,6 +39,7 @@ export default {
   ...ludzie,
   ...ubrania,
   ...statki,
+  ...flota,
   ...salony,
   ...ozdoby,
   ...publiczne,
@@ -45,5 +48,6 @@ export default {
   ...pogoda,
   ...banery,
   ...konta,
-  ...reklamy
+  ...reklamy,
+  ...pasazerowie
 } satisfies Dict

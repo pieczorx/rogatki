@@ -72,10 +72,15 @@ export const VILLAGE_CELL = 56
 export const VILLAGE_REACH = 7
 /**
  * Gminne sklepy, po jednym rodzaju na komórkę kwadratu 2 na 2. Bez nich pierwszego auta i telefonu nie dałoby się kupić,
- * dopóki ktoś nie zbuduje salonu za tysiące. W komórce środka świata, gdzie zaczyna się grę, stoi tylko kram z desek.
+ * dopóki ktoś nie zbuduje salonu za tysiące. Pierwsza pozycja to wieś, w której zaczyna się grę: na hulajnogę i spodnie
+ * ma być stać każdego, a po auto idzie się już do sąsiadów. Rodzaj, którego gra jeszcze nie zna, serwer pomija.
  */
 const VILLAGE_SHOPS: readonly (readonly (readonly [type: string, size: number])[])[] = [
-  [['kram', 1]],
+  [
+    ['kram', 1],
+    ['szopa', 1],
+    ['ciucholand', 1]
+  ],
   [
     ['komis', 2],
     ['dystrybutor-prl', 1]
@@ -83,6 +88,7 @@ const VILLAGE_SHOPS: readonly (readonly (readonly [type: string, size: number])[
   [['elektronika', 2]],
   [['kram', 1]]
 ]
+export const VILLAGE_SHOP_TYPES: readonly string[] = [...new Set(VILLAGE_SHOPS.flat().map(([type]) => type))]
 const DEPOSIT_CELL = 34
 const ROAD_PAD = 14
 /** Do których sąsiadów wieś prowadzi szosę; pozostali prowadzą do niej */
@@ -679,15 +685,20 @@ export class WorldGen {
     return houses
   }
 
-  /** Gminne sklepy wsi: przy ulicy, nie na drodze, i tam, gdzie zburzą najmniej chat. Pusto, gdy nie ma gdzie. */
-  shops(v: Village): (Point & {type: string})[] {
+  /** Jakie sklepy należą się tej wsi, razem z bokiem działki */
+  shopTypes(v: Point): readonly (readonly [type: string, size: number])[] {
     const home = this.nearestVillage(0, 0)!
     const [ax, ay, bx, by] = [v.x, v.y, home.x, home.y].map(q => Math.floor(q / VILLAGE_CELL)) as [number, number, number, number]
+    return VILLAGE_SHOPS[((ax - bx) & 1) + ((ay - by) & 1) * 2]!
+  }
+
+  /** Gminne sklepy wsi: przy ulicy, nie na drodze, i tam, gdzie zburzą najmniej chat. Pusto, gdy nie ma gdzie. */
+  shops(v: Village): (Point & {type: string})[] {
     const streets = new Set(this.#streets(v.x, v.y).map(p => tileKey(p.x, p.y)))
     const huts = new Set(v.houses.map(h => tileKey(h.x, h.y)))
     const taken = new Set<number>()
     const out: (Point & {type: string})[] = []
-    for (const [type, size] of VILLAGE_SHOPS[((ax - bx) & 1) + ((ay - by) & 1) * 2]!) {
+    for (const [type, size] of this.shopTypes(v)) {
       let best: Point | null = null
       let least = Infinity
       for (let x = v.x - 6; x <= v.x + 7 - size; x++) {

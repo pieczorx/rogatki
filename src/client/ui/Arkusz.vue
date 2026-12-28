@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue'
-import {tr} from '../../shared/i18n/tlumacz.ts'
-import {openPanel} from '../state.ts'
+import {type Msg, say, tr} from '../../shared/i18n/tlumacz.ts'
+import {audio} from '../audio/audio.ts'
+import {openPanel, ui} from '../state.ts'
 import Bilet from './Bilet.vue'
 import Flaga from './Flaga.vue'
 import Ikona from './Ikona.vue'
@@ -26,30 +27,49 @@ const props = defineProps<{
   /** Od razu otwarte pole na nową nazwę */
   pisz?: boolean | undefined
 }>()
-/** Drugi parametr to cena, którą widać: więcej serwer nie weźmie */
-const emit = defineEmits<{nazwij: [name: string, price: number]}>()
+/** Drugi parametr to cena, którą widać: więcej serwer nie weźmie. Trzeci pokazuje odmowę tuż pod polem, gdzie patrzy gracz. */
+const emit = defineEmits<{nazwij: [name: string, price: number, odmowa: (powod: Msg) => void]}>()
 
 const nowa = ref<string | null>(null)
 const pole = ref<HTMLInputElement>()
+const odmowa = ref('')
+const oplata = ref<HTMLElement>()
+const spokoj = matchMedia('(prefers-reduced-motion: reduce)')
 const teraz = ref(0)
 const cena = computed(() => (void teraz.value, props.nazywane && nowa.value !== null ? cenaNazwy(props.nazywane) : null))
 let zegar = 0
 let wyslano = 0
 
 async function zacznij(): Promise<void> {
+  odmowa.value = ''
   nowa.value = props.tytul
   await nextTick()
   pole.value?.focus()
   pole.value?.select()
 }
 
+/** Kręci głową tam, gdzie właśnie stoi powód */
+function nie(dzwiek: 'ui-blad' | 'brak-pieniedzy'): void {
+  audio.play(dzwiek, {volume: 0.7})
+  if (!spokoj.matches) oplata.value?.animate({translate: ['0', '-6px', '6px', '-6px', '6px', '0']}, 400)
+}
+
 /** Pole znika dopiero, gdy nazwa naprawdę się zmieni: po odmowie nikt nie wpisuje jej drugi raz */
 function zapisz(): void {
   const tekst = nowa.value?.trim()
   if (!tekst || tekst === props.tytul) return void (nowa.value = null)
+  // Bilet sam mówi, ile brakuje i ile schnie farba, więc nie ma o co pytać serwera
+  if (cena.value?.powod) return nie('ui-blad')
+  if ((cena.value?.cena ?? 0) > (ui.me?.money ?? 0)) return nie('brak-pieniedzy')
   if (performance.now() - wyslano < 700) return
   wyslano = performance.now()
-  emit('nazwij', tekst, cena.value?.cena ?? 0)
+  odmowa.value = ''
+  emit('nazwij', tekst, cena.value?.cena ?? 0, async powod => {
+    odmowa.value = say(powod)
+    pole.value?.focus()
+    await nextTick()
+    nie('ui-blad')
+  })
 }
 watch(
   () => props.tytul,
@@ -72,8 +92,10 @@ defineExpose({zacznij})
           v-model="nowa"
           class="pole"
           :aria-label="tr('Nowa nazwa')"
+          :aria-invalid="!!odmowa"
           :maxlength="zmiana"
           enterkeyhint="done"
+          @input="odmowa = ''"
           @keydown.esc.stop.prevent="nowa = null"
         />
         <button type="submit" class="znak" :aria-label="tr('Zapisz nazwę')"><Ikona znak="gotowe" /></button>
@@ -93,8 +115,9 @@ defineExpose({zacznij})
       <button v-else type="button" class="znak" :aria-label="tr('Zamknij')" @click="openPanel(null)"><Ikona znak="zamknij" /></button>
     </header>
     <div class="papier">
-      <div v-if="cena" class="oplata">
-        <Bilet :opis="cena.opis" :cena="cena.cena" :powod="cena.powod" @kup="zapisz" />
+      <div v-if="nowa !== null && (cena || odmowa)" ref="oplata" class="oplata">
+        <p v-if="odmowa" class="odmowa sciete" role="alert"><Ikona znak="zamknij" /> {{ odmowa }}</p>
+        <Bilet v-if="cena" :opis="cena.opis" :cena="cena.cena" :powod="cena.powod" @kup="zapisz" />
       </div>
       <slot name="gora" />
       <div class="tresc przewijane">
@@ -224,6 +247,25 @@ header p {
   padding: 14px 14px 16px;
   background: var(--papier-c);
   animation: wsun 0.3s var(--sprezyna);
+}
+
+/* Wygląda jak dymek z odmową, ale przychodzi tam, gdzie patrzy gracz */
+.odmowa {
+  --faza: 8px;
+  --ikona: 17px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 12px;
+  padding: 9px 14px 10px 12px;
+  background: #c43f2d;
+  box-shadow: 0 4px 0 #7f2116;
+  color: #fff;
+  font: 700 20px/1.1 var(--napis);
+}
+
+form .pole[aria-invalid='true'] {
+  border-color: var(--czerwien);
 }
 
 .znak:hover {

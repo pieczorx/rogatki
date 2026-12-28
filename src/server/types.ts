@@ -56,6 +56,10 @@ export interface Hobby {
   /** Kto ma zakaz proszenia o numer */
   blocked: number[]
   misje: Misja[]
+  /** Rodzaje ostatnich misji, żeby nie wracały w kółko te same */
+  misjeLog: string[]
+  /** Ile części każdej długiej historii już za graczem */
+  watki: Record<string, number>
   /** Znajomy, na którego pokazuje kompas */
   kompas: number | null
 }
@@ -89,6 +93,8 @@ export const freshHobby = (): Hobby => ({
   show: null,
   blocked: [],
   misje: [],
+  misjeLog: [],
+  watki: {},
   kompas: null
 })
 
@@ -288,7 +294,11 @@ export interface Statek {
   sail: number
   helm: number | null
   /** Laweta: kiedy dojedzie i dokąd */
-  hauled?: {until: number; to: number}
+  hauled?: {until: number; to: number; since: number; at: [number, number]; rail: boolean}
+  /** Kiedy zaczął tonąć; wrak czeka w stoczni na naprawę */
+  sunk?: number
+  guests?: {n: number; from: number; to: number | null; x: number; y: number}
+  cargo?: {goods: Goods; n: number}
 }
 
 export interface Ozdoba {

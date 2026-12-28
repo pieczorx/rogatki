@@ -7,6 +7,7 @@ import {openPanel} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
 import {gdzieAuto, kierowca, mojeAuta} from '../garaz.ts'
 import Ikona from '../Ikona.vue'
+import Najblizszy from '../Najblizszy.vue'
 import Obraz from '../Obraz.vue'
 import Rejestracja from '../Rejestracja.vue'
 
@@ -17,7 +18,7 @@ const {auta} = mojeAuta()
   <Arkusz :tytul="tr('Moje auta')" :podtytul="auta?.length ? tr('{n} z {z} miejsc', {n: auta.length, z: MAX_AUTOS}) : undefined">
     <p v-if="auta && !auta.length" class="pusto">
       <Ikona znak="auto" />
-      {{ tr('Pusto. Auta stoją w komisach i salonach w większych miastach.') }}
+      {{ tr('Pusto. Auta stoją w salonach i komisach, a nie na stacji.') }}
     </p>
     <ul v-else-if="auta" class="sekcja">
       <li v-for="(a, i) in auta" :key="a.id">
@@ -36,6 +37,8 @@ const {auta} = mojeAuta()
         </button>
       </li>
     </ul>
+    <Najblizszy v-if="auta && !auta.length" />
+    <template v-if="auta?.length" #dol><Najblizszy waski /></template>
   </Arkusz>
 </template>
 

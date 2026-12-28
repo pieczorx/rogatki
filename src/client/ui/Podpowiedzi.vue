@@ -36,6 +36,7 @@ const wiecej = computed(() => (ui.eyes ? ui.prompts.length - 1 : 0))
     >
       <Ikona :znak="p.icon" />
       <span class="napis">{{ p.text }}</span>
+      <Klawisz v-if="p.icon === 'wysiadz'" k="X" pad="△" />
       <Klawisz v-if="w" k="E" pad="krzyzyk" />
       <Klawisz v-else-if="lista[i - 1]?.w" k="Tab" pad="↓" />
     </button>

@@ -149,7 +149,7 @@ const walkers = new Map<number, Player>()
 export function stepAccidents(g: Game): void {
   walkers.clear()
   for (const {player: p} of g.sessions.values()) {
-    if (p.riding !== null || p.auto !== null) continue
+    if (p.riding !== null || p.auto !== null || p.statek !== null) continue
     const was = last.get(p)
     if (!was) last.set(p, {x: p.x, y: p.y, safe: g.time + GRACE_MS})
     else {

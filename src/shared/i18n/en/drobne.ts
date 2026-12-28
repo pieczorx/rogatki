@@ -2,7 +2,9 @@ import type {Dict} from '../tlumacz.ts'
 
 export default {
   // --- Nazwy ---
-  'Nazwij swoją wieś': 'Name your village',
+  'Nazwij swoją wieś: {cena:zl}': 'Name your village: {cena:zl}',
+  'Nazwij swoje miasto: {cena:zl}': 'Name your town: {cena:zl}',
+  'Nazwij swoją wieś za darmo': 'Name your village for free',
   'Nazwa też zależy od ciebie: ołówek jest na tablicy.': 'The name is up to you as well: the pencil is on the sign.',
   'Zostaw starą nazwę': 'Keep the old name',
   'Nowe tablice, pieczątki i tort dla urzędu': 'New signs, new stamps and a cake for the council',

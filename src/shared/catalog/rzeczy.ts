@@ -1,7 +1,21 @@
 import {type Msg, msg} from '../i18n/tlumacz.ts'
 import {GEAR_PRICE} from '../balance.ts'
 import type {BiomeId} from '../biomy.ts'
-import {type GearId, GEARS, GLASSES, type GlassesId, type HatId, HATS, type Look, type OutfitId, OUTFITS} from '../characters.ts'
+import {
+  type AnimalLook,
+  type GearId,
+  GEARS,
+  GLASSES,
+  type GlassesId,
+  type HatId,
+  HATS,
+  isHuman,
+  type Look,
+  type OutfitId,
+  OUTFITS
+} from '../characters.ts'
+import {type HumanLook, putOn, SLOTS, type Wear} from '../ludzie.ts'
+import {garment} from './ubrania.ts'
 
 /** Co leży w sklepach. Ubrania mają `id` postaci `hat:korona`, żeby szafa wiedziała, gdzie je powiesić. */
 export type ItemKind = 'ubranie' | 'jedzenie' | 'sprzet' | 'pamiatka' | 'luksus' | 'zabawka' | 'pojazd'
@@ -61,6 +75,7 @@ const gear = (id: GearId, what: string, joke: string): ItemType => ({
   name: GEARS[id].name,
   kind: 'pojazd',
   price: GEAR_PRICE[id],
+  ...(GEARS[id].level && {level: GEARS[id].level}),
   what,
   joke
 })
@@ -285,10 +300,25 @@ const LIST: readonly ItemType[] = [
     joke: 'Legalizacja ważna do wczoraj.'
   },
 
-  gear('hulajnoga', 'O jedną trzecią szybciej', 'Zostaw na środku chodnika, jak wszyscy.'),
+  gear('rolki', 'Tylko po równym', 'Hamulec jest. Zwykle to czyjś płot.'),
+  gear('deskorolka', 'Tylko po równym', 'Trik nazywa się „karetka”.'),
+  gear('hulajnoga', 'Wolno nią startować w wyścigach', 'Zostaw na środku chodnika, jak wszyscy.'),
+  gear('kon', 'Nie boi się błota', 'Owsa nie je, za to skrzypi z głodu.'),
+  gear('monocykl', 'Szybki na drodze', 'Drugie koło kupisz, gdy dorośniesz.'),
   gear('rower', 'Dużo szybciej na drodze', 'Dzwonek działa lepiej od hamulców.'),
-  gear('sanki', 'Najszybsze, ale tylko na śniegu', 'Silnik z kosiarki, rozum z domu.'),
+  gear('miejski', 'Wszędzie da się dojechać', 'Pierwsze dwadzieścia minut gratis. Mija zawsze dwudzieste pierwsze.'),
+  gear('sanki', 'Szybkie, ale tylko na śniegu', 'Silnik z kosiarki, rozum z domu.'),
   gear('traktorek', 'Zbiera z dwa razy większej okolicy', 'Prawo jazdy: chęci.'),
+  gear('tandem', 'Szybki, bo ma cztery pedały', 'Ten z tyłu nigdy nie pedałuje.'),
+  gear('riksza', 'Szeroka i dostojna', 'Klient z tyłu zna skrót. Zawsze.'),
+  gear('hulajnoga-pro', 'Szybciej, niż wypada w kasku', 'Bije rekordy ciszy i ubezpieczalni.'),
+  gear('segway', 'Równy na drodze i na trawie', 'Po lewej ratusz, po prawej rozsądek.'),
+  gear('kolarka', 'Na drodze nie do dogonienia, na trawie do dopchania', 'Waży mniej niż paragon.'),
+  gear('komarek', 'Szybki, choć brzęczy', 'Dwa takty, z czego jeden na zachętę.'),
+  gear('wespa', 'Szybka i ładna', 'Rzymskie wakacje, radomski przegląd.'),
+  gear('quad', 'Na polu szybki tak samo jak na drodze', 'Sąsiad już dzwoni po leśniczego.'),
+  gear('skuter-sniezny', 'Najszybszy, ale tylko na śniegu', 'Bałwany schodzą z drogi same.'),
+  gear('motocykl', 'Najszybszy na dwóch kołach', 'Skóra w komplecie. Twoja.'),
 
   {id: 'konfetti', name: 'Tuba konfetti', kind: 'zabawka', price: 15, once: true, joke: 'Zamiata ten, kto stoi obok.'},
   {id: 'banki', name: 'Bańki mydlane', kind: 'zabawka', price: 12, once: true, joke: 'Jedna zawsze pęka na nosie.'},
@@ -339,6 +369,7 @@ export const ITEMS: ReadonlyMap<string, ItemType> = new Map(LIST.map(i => [i.id,
 
 const ids = (...kinds: ItemKind[]): string[] => LIST.filter(i => kinds.includes(i.kind)).map(i => i.id)
 const SOUVENIRS = LIST.filter(i => i.biome).map(i => i.id)
+const gearsOf = (...list: GearId[]): string[] => list.map(id => `gear:${id}`)
 
 /** Co sprzedaje dany budynek. Klucz to id budynku z katalogu. Pamiątki krain widać tylko w ich krainie. */
 export const SHELVES: Readonly<Record<string, readonly string[]>> = {
@@ -374,9 +405,9 @@ export const SHELVES: Readonly<Record<string, readonly string[]>> = {
   optyk: [...LIST.filter(i => i.id.startsWith('glasses:') && i.id !== 'glasses:monokl').map(i => i.id), 'lornetka', 'latarka'],
   elektronika: ['telefon', 'powerbank', 'latarka', 'reflektor', 'lornetka', 'energetyk'],
   cukiernia: ['paczek', 'kremowka', 'sernik', 'lody', 'kawa'],
-  sportowy: ['trampki', 'kolce', 'kompas', 'wedka', 'zaneta', 'stelaz', 'lornetka', 'glasses:nurek', 'outfit:kapok', ...ids('pojazd')],
+  sportowy: ['trampki', 'kolce', 'kompas', 'wedka', 'zaneta', 'stelaz', 'lornetka', 'glasses:nurek', 'outfit:kapok'],
   zabawki: [...ids('zabawka'), 'hat:smiglo', 'glasses:kino', 'outfit:pszczola'],
-  obuwniczy: ['trampki', 'kolce', 'gear:hulajnoga'],
+  obuwniczy: ['trampki', 'kolce'],
   ksiegarnia: ['glasses:drzemka', 'glasses:monokl', 'latarka', 'kawa', 'kula'],
   zoologiczny: ['pluszak', 'kaczka', 'zaneta', 'wedka', 'hat:gniazdo', 'outfit:pszczola'],
   muzyczny: ['konfetti', 'outfit:muszka', 'glasses:gwiazdy', 'hat:czako', 'zloty-gwizdek'],
@@ -389,6 +420,16 @@ export const SHELVES: Readonly<Record<string, readonly string[]>> = {
   zegarmistrz: ['zegar-kieszonkowy', 'zegarek', 'zloty-gwizdek', 'glasses:monokl'],
   'jubiler-lux': ['sygnet', 'zlota-rogatka', 'diament', 'jajo', 'korona-prawdziwa', 'outfit:lancuch', 'hat:korona'],
   'dom-mody': ['outfit:garnitur', 'outfit:peleryna', 'outfit:lancuch', 'hat:cylinder', 'glasses:monokl', 'glasses:gwiazdy', 'torebka'],
+
+  // Salony: tu stoi wszystko, na czym jeździ się samemu. Auta dobiera im `DEALERS` w jazda.ts.
+  komis: gearsOf('sanki', 'traktorek', 'komarek'),
+  szopa: gearsOf('rolki', 'deskorolka', 'hulajnoga', 'kon', 'rower', 'miejski'),
+  gielda: gearsOf('rower', 'riksza', 'komarek'),
+  'salon-zimowy': gearsOf('sanki', 'skuter-sniezny', 'quad'),
+  'salon-rolniczy': gearsOf('traktorek', 'quad'),
+  'salon-klasyk': gearsOf('komarek', 'wespa'),
+  'salon-teslunia': gearsOf('hulajnoga-pro', 'segway'),
+  jednoslady: LIST.filter(i => i.kind === 'pojazd').map(i => i.id),
 
   // Budynki z pierwszej wersji też dostają ladę
   sklepik: ['kawa', 'paczek', 'latarka', 'gasnica'],
@@ -409,29 +450,45 @@ export const shelfOf = (building: string, biome: BiomeId): ItemType[] =>
 
 // --- Szafa ---
 
-export const pieces = (look: Look): string[] => [`hat:${look.hat}`, `glasses:${look.glasses}`, `outfit:${look.outfit}`]
-/** Ubranie, którego nie ma w sprzedaży, należy do każdego */
-export const wearable = (piece: string, wardrobe: readonly string[]): boolean => !ITEMS.has(piece) || wardrobe.includes(piece)
+const pieces = (look: Look): string[] =>
+  isHuman(look) ? Object.values(look.wear) : [`hat:${look.hat}`, `glasses:${look.glasses}`, `outfit:${look.outfit}`]
+/** Nosi się to, co wisi w szafie, i to, co ma każdy: skórę mamuta */
+export const wearable = (piece: string, wardrobe: readonly string[]): boolean => wardrobe.includes(piece) || garment(piece)?.price === 0
 
 /** Szafa uzupełniona o to, co się ma na sobie: kto nosił koronę, zanim trafiła do sklepu, ma ją dalej */
 export const wardrobeWith = (wardrobe: readonly string[], look: Look): string[] => [
   ...new Set([...wardrobe, ...pieces(look).filter(p => ITEMS.has(p))])
 ]
 
+/** Szafa po zwierzęciu: kupione rzeczy, to, co było na grzbiecie, i cała reszta, którą zwierzęta nosiły za darmo */
+export const wardrobeOfAnimal = (wardrobe: readonly string[], look: AnimalLook): string[] => {
+  const free = [
+    ...Object.keys(HATS).map(id => `hat:${id}`),
+    ...Object.keys(GLASSES).map(id => `glasses:${id}`),
+    ...Object.keys(OUTFITS).map(id => `outfit:${id}`)
+  ].filter(id => !ITEMS.has(id))
+  return [...new Set([...wardrobe, ...pieces(look), ...free])].filter(id => garment(id))
+}
+
 /** Przebranie bez rzeczy, za które nikt nie zapłacił: zamiast nich zostaje to, co było */
-export const affordableLook = (look: Look, wardrobe: readonly string[], now: Look): Look => ({
-  ...look,
-  hat: wearable(`hat:${look.hat}`, wardrobe) ? look.hat : now.hat,
-  glasses: wearable(`glasses:${look.glasses}`, wardrobe) ? look.glasses : now.glasses,
-  outfit: wearable(`outfit:${look.outfit}`, wardrobe) ? look.outfit : now.outfit
-})
+export function affordableWear(wear: Wear, wardrobe: readonly string[], now: Wear): Wear {
+  let out: Wear = {}
+  for (const slot of SLOTS) {
+    const id = wear[slot]
+    // Komu odmówiono koszulki, ten zostaje w skórze, którą miał, a nie goły
+    const before = now[slot] ?? (slot === 'tors' || slot === 'nogi' ? now.calosc : undefined)
+    const g = garment(id !== undefined && !wearable(id, wardrobe) ? before : id)
+    if (g) out = putOn(out, g)
+  }
+  return out
+}
 
 /** Postać w tej jednej nowej rzeczy, do przymierzalni */
-export function tryOn(look: Look, item: string): Look {
-  const [slot, id] = item.split(':')
-  return slot === 'hat' || slot === 'glasses' || slot === 'outfit' ? ({...look, [slot]: id} as Look) : look
+export function tryOn(look: HumanLook, item: string): HumanLook {
+  const g = garment(item)
+  return g ? {...look, wear: putOn(look.wear, g)} : look
 }
-export const isWear = (item: string): boolean => /^(hat|glasses|outfit):/.test(item)
+export const isWear = (item: string): boolean => /^(u|hat|glasses|outfit):/.test(item)
 
 // --- Działanie ---
 

@@ -1,4 +1,5 @@
 import {MAX_MARGIN, PLOT, REFUND, TOWN_REACH} from '../../shared/balance.ts'
+import {shoreTrouble, waterNear} from '../../shared/brzeg.ts'
 import {BUILDINGS, type BuildingType, buildingType} from '../../shared/catalog/buildings.ts'
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {appealOf} from '../../shared/czynsz.ts'
@@ -7,7 +8,7 @@ import {msg, type Said} from '../../shared/i18n/tlumacz.ts'
 import {startMargin} from '../../shared/jazda.ts'
 import {cellsOf, fitsUnder} from '../../shared/obrys.ts'
 import type {BuildingDetails} from '../../shared/protocol.ts'
-import {isBuildable, isRock, isWater, Terrain} from '../../shared/worldgen.ts'
+import {isBuildable, isRock} from '../../shared/worldgen.ts'
 import {plotCorner, plotsUnder, quotePlots} from '../../shared/ziemia.ts'
 import {type Game, refuse} from '../game.ts'
 import {adoptStations, moveIn} from '../sim/towns.ts'
@@ -28,17 +29,6 @@ const ownBuilding = (g: Game, p: Player, id: number): Building => {
 /** Dom i fabryka potrzebują sąsiadów; reszta poradzi sobie na pustkowiu */
 const needsTown = (type: BuildingType): boolean => !!type.housing || type.group === 'fabryka'
 
-const nearWater = (g: Game, type: BuildingType, x: number, y: number): boolean => {
-  const reach = type.nearWater ?? 0
-  for (let dx = -reach; dx < type.size + reach; dx++) {
-    for (let dy = -reach; dy < type.size + reach; dy++) {
-      const kind = g.world.kind(x + dx, y + dy)
-      if (isWater(kind) && kind !== Terrain.RIVER) return true
-    }
-  }
-  return false
-}
-
 /** Czy budynek zmieści się na tych polach. Pod łukiem wolno mieć tor, drogę i wodę, ściana potrzebuje gołej ziemi. */
 function needSpace(g: Game, type: BuildingType, x: number, y: number, turn: number): void {
   const w = g.world
@@ -54,14 +44,16 @@ function needSpace(g: Game, type: BuildingType, x: number, y: number, turn: numb
     if (wall && (c.solid || (wall > 0 && !fitsUnder(buildingType(w.buildings.get(wall)!.type), type)))) refuse('Coś tu stoi')
     if (type.deposit) continue
     if (w.deposits.has(key)) refuse('Tu jest złoże, szkoda zabudować')
-    if (!c.solid) {
+    if (!c.solid && !type.onWater) {
       if (isRock(kind)) refuse('Za stromo')
       continue
     }
     if (w.rail(tx, ty) || w.tram(tx, ty) || w.road(tx, ty))
-      refuse(type.plan ? 'Tor i droga zmieszczą się tylko pod łukiem' : 'Tędy ktoś jeździ')
-    if (!isBuildable(kind)) refuse('Za mokro albo za stromo')
+      refuse(type.plan && !type.onWater ? 'Tor i droga zmieszczą się tylko pod łukiem' : 'Tędy ktoś jeździ')
+    if (!type.onWater && !isBuildable(kind)) refuse('Za mokro albo za stromo')
   }
+  const trouble = type.onWater && shoreTrouble(type, x, y, turn, (tx, ty) => w.kind(tx, ty))
+  if (trouble) refuse(trouble)
 }
 
 const missingGoods = (p: Player, type: BuildingType): Said[] =>
@@ -152,7 +144,7 @@ function clearSite(g: Game, b: Building): void {
   )
   const {size} = buildingType(b.type)
   for (const {player: p} of g.sessions.values()) {
-    if (p.riding !== null || p.auto !== null || !solid.has(tileKey(Math.floor(p.x), Math.floor(p.y)))) continue
+    if (p.riding !== null || p.auto !== null || p.statek !== null || !solid.has(tileKey(Math.floor(p.x), Math.floor(p.y)))) continue
     let best: {x: number; y: number} | null = null
     for (let x = b.x - 1; x <= b.x + size; x++) {
       for (let y = b.y - 1; y <= b.y + size; y++) {
@@ -176,7 +168,14 @@ export function construct(g: Game, p: Player, id: string, x: number, y: number, 
   const deposit = type.deposit ? w.deposits.get(tileKey(x, y)) : undefined
   if (type.deposit && (deposit?.resource !== type.deposit || deposit.x !== x || deposit.y !== y)) refuse('To stawia się dokładnie na złożu')
   needSpace(g, type, x, y, turn)
-  if (type.nearWater && !nearWater(g, type, x, y)) refuse('Kurort musi stać nad jeziorem albo morzem')
+  if (type.nearWater && !waterNear(type, x, y, (tx, ty) => w.kind(tx, ty)))
+    refuse(
+      type.river
+        ? 'Musi stać nad wodą'
+        : type.group === 'kurort'
+          ? 'Kurort musi stać nad jeziorem albo morzem'
+          : 'Musi stać nad jeziorem albo morzem'
+    )
   const plots = plotsUnder({type: id, x, y, turn})
   const home = type.deposit ? null : townBy(g, plots, TOWN_REACH)
   if (!home && needsTown(type)) refuse('Za daleko od ludzi. Postaw bliżej wsi albo załóż osadę.')
@@ -289,7 +288,7 @@ function setMargin(g: Game, p: Player, id: number, margin: number): void {
 }
 
 /** Czy właściciel dolicza tu coś do cen */
-const hasMargin = (type: BuildingType): boolean => type.group === 'sklep' || type.group === 'paliwo'
+const hasMargin = (type: BuildingType): boolean => type.group === 'sklep' || type.group === 'paliwo' || type.shelf === 'motoryzacja'
 
 export function details(g: Game, id: number): BuildingDetails {
   const b = g.world.buildings.get(id) ?? refuse('Nie ma takiego budynku')

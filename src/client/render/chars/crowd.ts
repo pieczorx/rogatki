@@ -1,7 +1,18 @@
 import {type Camera, Frustum, Matrix4, Sphere} from 'three'
-import {ANIMAL_IDS, FUR_COUNT, type GestureId, type GlassesId, type HatId, type Look, type OutfitId} from '../../../shared/characters.ts'
+import {
+  ANIMAL_IDS,
+  type AnimalLook,
+  FUR_COUNT,
+  type GestureId,
+  type GlassesId,
+  type HatId,
+  type Look,
+  type OutfitId
+} from '../../../shared/characters.ts'
 import {countDirs, DX, DY} from '../../../shared/geo.ts'
+import {consistOf} from '../../../shared/consist.ts'
 import {poseAt} from '../../../shared/motion.ts'
+import type {TrainInfo} from '../../../shared/protocol.ts'
 import {hash, pick, sequence} from '../../../shared/random.ts'
 import {isWater} from '../../../shared/worldgen.ts'
 import {struck} from '../../../shared/wypadek.ts'
@@ -20,6 +31,10 @@ const {hypot, max, min, atan2, PI, exp, floor, abs, sin, cos} = Math
 
 /** Wysokość peronu nad torem */
 const PLATFORM = 0.17
+/** Tempo, w jakim idzie się do pociągu, który nie będzie czekał wiecznie */
+const HURRY = 1.15
+/** Tylu wysiadających naraz widać na jednym peronie */
+const MOST_OUT = 14
 /** Rozmówcy stoją o tyle od siebie */
 const CHAT = 0.46 * BODY
 
@@ -56,9 +71,9 @@ const WEAR_COLD: OutfitId[] = ['szalik', 'szalik', 'sweter', 'szalik', 'ponczo',
 const GLASSES_SOME: GlassesId[] = ['brak', 'brak', 'brak', 'babcia', 'sloneczne', 'monokl', 'brak']
 const KINDS = 28
 
-function wardrobe(seed: number, hats: HatId[], wear: OutfitId[]): Look[] {
+function wardrobe(seed: number, hats: HatId[], wear: OutfitId[]): AnimalLook[] {
   const random = sequence(seed)
-  return Array.from({length: KINDS}, (_, i): Look => ({
+  return Array.from({length: KINDS}, (_, i): AnimalLook => ({
     animal: ANIMAL_IDS[i % ANIMAL_IDS.length]!,
     fur: floor(random() * FUR_COUNT),
     hat: pick(hats, random),
@@ -85,6 +100,18 @@ interface Person {
 
 interface Waiting extends Person {
   case: number | null
+  /** Dokąd idzie, zanim zniknie: do drzwi pociągu albo z peronu do miasta */
+  goal?: Spot | null
+  /** Właśnie wysiadł */
+  out?: boolean
+}
+
+type Spot = readonly [number, number]
+
+/** Pociąg przy peronie i punkty wzdłuż jego burty, przez które się wsiada */
+interface Halt {
+  train: number
+  doors: Spot[]
 }
 
 interface Passer extends Person {
@@ -139,6 +166,12 @@ export class Crowd {
   readonly #cast: Cast
   readonly #random = sequence(5)
   readonly #platforms = new Map<number, Waiting[]>()
+  /** Stacja i pociąg, który przy niej stoi */
+  readonly #halts = new Map<number, Halt>()
+  readonly #aboard = new Map<number, Map<number, number>>()
+  /** Ilu jeszcze ma wyjść z pociągu na ten peron */
+  readonly #out = new Map<number, number>()
+  #haltAt = 0
   #passers: Passer[] = []
   #tiles: {x: number; y: number; weight: number}[] = []
   #want = 0
@@ -166,6 +199,47 @@ export class Crowd {
 
   constructor(cast: Cast) {
     this.#cast = cast
+    world.on('train', t => this.#alight(t))
+    world.on('train-gone', id => void this.#aboard.delete(id))
+  }
+
+  /** Porównuje, kto jechał przed chwilą: ubytek na postoju to ludzie, którzy właśnie wysiedli */
+  #alight(t: TrainInfo): void {
+    const before = this.#aboard.get(t.id)
+    const now = new Map(t.passengers)
+    this.#aboard.set(t.id, now)
+    if (!before || t.status !== 'stacja') return
+    let n = 0
+    for (const [to, many] of before) n += max(0, many - (now.get(to) ?? 0))
+    if (!n) return
+    for (const [station, halt] of this.#halts)
+      if (halt.train === t.id) this.#out.set(station, min(MOST_OUT, (this.#out.get(station) ?? 0) + n))
+  }
+
+  /** Które pociągi stoją teraz przy peronach */
+  #dock(focusX: number, focusY: number): void {
+    this.#halts.clear()
+    for (const t of world.trains.values()) {
+      const m = t.status === 'stacja' ? world.moving.get(t.id) : undefined
+      if (!m || m.motion.v > 0.05) continue
+      const head = poseAt(m.motion, m.lag)
+      if (hypot(head.x - focusX, head.y - focusY) > 40) continue
+      const doors: Spot[] = []
+      for (let z = 0.35; z < consistOf(t.cars, t.layer).length; z += 0.55) {
+        const p = poseAt(m.motion, z + m.lag)
+        doors.push([p.x, p.y])
+      }
+      let best: number | null = null
+      let near = 2.5
+      for (const s of world.stations.values()) {
+        if (s.layer !== t.layer) continue
+        for (const [x, y] of doors) {
+          const far = hypot(s.x + 0.5 - x, s.y + 0.5 - y)
+          if (far < near) [near, best] = [far, s.id]
+        }
+      }
+      if (best !== null) this.#halts.set(best, {train: t.id, doors})
+    }
   }
 
   /** Kamera z poprzedniej klatki: wystarczy, żeby nie liczyć ludzi za plecami */
@@ -270,7 +344,8 @@ export class Crowd {
 
   #show(p: Person, dt: number, extra?: () => void): void {
     const {doing: d, actor} = p
-    p.scale = p.leaving ? max(0, p.scale - dt * 3) : min(1, p.scale + dt * 3)
+    // Kto idzie do drzwi albo właśnie wysiadł, ten znika dopiero u celu
+    p.scale = p.leaving && !(p as Waiting).goal ? max(0, p.scale - dt * 3) : min(1, p.scale + dt * 3)
     if (!this.sees(d.x, d.y, d.z)) {
       p.idle += dt
       p.tape.length = 0
@@ -302,6 +377,11 @@ export class Crowd {
   /** Na peronie stoi tylu ludzi, ilu czeka, ale najwyżej tylu, ilu się zmieści */
   #wait(dt: number, focusX: number, focusY: number, cold: boolean, wet: boolean, most: number): number {
     let total = 0
+    this.#haltAt -= dt
+    if (this.#haltAt <= 0) {
+      this.#haltAt = 0.25
+      this.#dock(focusX, focusY)
+    }
     for (const [id, list] of this.#platforms) {
       const s = world.stations.get(id)
       if (!s || hypot(s.x - focusX, s.y - focusY) > 60) {
@@ -326,7 +406,18 @@ export class Crowd {
       const facing = atan2(-bx, -by)
       const here = list.filter(p => !p.leaving).length
       // Kto wsiadł, ten schodzi z peronu od końca listy, a na jego miejsce nikt nie wskakuje
-      for (let i = here; i > shown; i--) list[i - 1]!.leaving = true
+      const halt = this.#halts.get(s.id)
+      /** Najbliższe drzwi, od strony peronu */
+      const door = (x: number, z: number): Spot | null => {
+        if (!halt) return null
+        const [dx, dz] = halt.doors.reduce((a, b) => (hypot(b[0] - x, b[1] - z) < hypot(a[0] - x, a[1] - z) ? b : a))
+        return [dx + bx * 0.22, dz + by * 0.22]
+      }
+      for (let i = here; i > shown; i--) {
+        const p = list[i - 1]!
+        p.leaving = true
+        p.goal = door(p.doing.x, p.doing.z)
+      }
       for (let i = here; i < shown && i === list.length; i++) {
         const kind = hash(i, s.id, 9) % KINDS
         const p = this.#person(kind, cold) as Waiting | null
@@ -357,11 +448,42 @@ export class Crowd {
         if (fresh) p.scale = 1
         list.push(p)
       }
+      const out = this.#out.get(s.id) ?? 0
+      if (!halt) this.#out.delete(s.id)
+      // Po jednej osobie na kilka klatek: ludzie wychodzą drzwiami, a nie całym wagonem naraz
+      else if (out > 0 && this.#random() < dt * 9) {
+        const u = (this.#random() * 2 - 1) * (reach + 0.5)
+        const from = door(s.x + 0.5 + ax * u * 1.4, s.y + 0.5 + ay * u * 1.4)
+        const p = from && (this.#person(floor(this.#random() * KINDS), cold) as Waiting | null)
+        if (p) {
+          this.#out.set(s.id, out - 1)
+          ;[p.doing.x, p.doing.z] = from
+          const v = 0.8 + this.#random() * 0.5
+          p.goal = [s.x + 0.5 + ax * u + bx * v, s.y + 0.5 + ay * u + by * v]
+          p.actor.yaw = p.doing.yaw = atan2(bx, by)
+          p.leaving = p.out = true
+          p.case = this.#random() < 0.3 ? floor(this.#random() * cases.length) : null
+          list.push(p)
+        }
+      }
       for (let i = list.length - 1; i >= 0; i--) {
         const p = list[i]!
-        if (p.leaving) {
-          p.doing.x -= bx * dt * 0.7
-          p.doing.z -= by * dt * 0.7
+        if (p.leaving && p.goal) {
+          const dx = p.goal[0] - p.doing.x
+          const dz = p.goal[1] - p.doing.z
+          const left = hypot(dx, dz)
+          const go = min(left, dt * HURRY)
+          if (left < 0.03) p.goal = null
+          else {
+            p.doing.x += (dx / left) * go
+            p.doing.z += (dz / left) * go
+            p.doing.yaw = atan2(dx, dz)
+          }
+          p.doing.speed = HURRY
+        } else if (p.leaving) {
+          const way = p.out ? 1 : -1
+          p.doing.x += bx * dt * 0.7 * way
+          p.doing.z += by * dt * 0.7 * way
           p.doing.speed = 0.7
           if (p.scale <= 0) {
             list.splice(i, 1)
