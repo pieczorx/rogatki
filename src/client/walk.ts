@@ -2,10 +2,13 @@ import {RUN_SPEED, SWIM_SPEED, WALK_SPEED} from '../shared/balance.ts'
 import {type Dir, DIRS, DX, DY, inWorld, isDiagonal, type Point, tileKey, tileOf, turn} from '../shared/geo.ts'
 import {strideAt} from '../shared/drogi.ts'
 import {MinHeap} from '../shared/heap.ts'
+import {barred} from '../shared/zwodzone.ts'
 import {omin} from './przeszkody.ts'
 import {world} from './world.ts'
 
 const SIZE = 0.12
+/** Czy ten krok kończy się na rogatce zwodzonego mostu */
+const gated = (from: Point, x: number, y: number): boolean => barred(world, from, {x, y}, world.now, SIZE)
 /** Wpław jest wolniej, więc rzekę opłaca się przepłynąć dopiero, gdy most jest daleko */
 const WET = RUN_SPEED / SWIM_SPEED
 
@@ -20,8 +23,9 @@ export function stepBy(at: {x: number; y: number; z?: number}, dx: number, dy: n
   // Ktoś mógł postawić dom tam, gdzie stoimy: wtedy wolno wyjść w każdą stronę
   const z = world.spis.poziom(at.x, at.y, at.z ?? 0)
   const free = !fits(at.x, at.y, z)
-  const ok = (x: number, y: number): boolean => fits(x, y, z) || (free && inWorld(Math.floor(x), Math.floor(y)))
   const {x: x0, y: y0} = at
+  const ok = (x: number, y: number): boolean =>
+    (z > 0 || !gated({x: x0, y: y0}, x, y)) && (fits(x, y, z) || (free && inWorld(Math.floor(x), Math.floor(y))))
   if (ok(at.x + dx, at.y + dy)) {
     at.x += dx
     at.y += dy
@@ -156,7 +160,9 @@ export class Stroll {
     }
     const {x, y} = at
     stepBy(at, (dx / far) * step, (dy / far) * step)
-    this.#stuck = Math.hypot(at.x - x, at.y - y) < step * 0.25 ? this.#stuck + dt : 0
+    // Przed rogatką się czeka, a potem idzie dalej, zamiast zapominać, dokąd
+    const waits = !at.z && gated({x, y}, x + (dx / far) * step, y + (dy / far) * step)
+    this.#stuck = !waits && Math.hypot(at.x - x, at.y - y) < step * 0.25 ? this.#stuck + dt : 0
     if (this.#stuck > 0.4) this.stop()
     return run
   }

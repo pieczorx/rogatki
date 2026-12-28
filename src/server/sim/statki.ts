@@ -35,6 +35,7 @@ import {
   touches,
   tripFare
 } from '../../shared/zegluga.ts'
+import {LAG} from '../../shared/zwodzone.ts'
 import {tellLater} from '../do/ziemia.ts'
 import type {Game} from '../game.ts'
 import type {Building, Player, Statek} from '../types.ts'
@@ -107,7 +108,11 @@ const seaOf = (w: World): SeaView => ({
       const s = w.statki.get(id)!
       return afloat(s) && breaksIce(statekType(s.type)) && Math.hypot(s.x - px, s.y - py) < BREAKS + 1
     }),
-  spis: w.spis
+  spis: w.spis,
+  // Sternik widzi przęsło w górze o ułamek sekundy wcześniej, niż dowie się o nim serwer
+  get now() {
+    return (w.now ?? 0) + LAG
+  }
 })
 
 const armadas = new WeakMap<Game, Armada>()
@@ -170,7 +175,7 @@ export const afloat = (s: Statek): boolean => !s.hauled && s.sunk === undefined
 // --- Miejsce na wodzie ---
 
 /** Dłuższych statków nie ma, więc dalej nie trzeba szukać sąsiadów */
-const LONGEST = 14
+export const LONGEST = 14
 
 /** Statki, które na wodzie leżą bliżej niż `gap` od takiego kadłuba */
 function crowd(g: Game, type: StatekType, at: Pose, me: Statek | null, gap = 0.25): Statek[] {
@@ -191,7 +196,7 @@ function crowd(g: Game, type: StatekType, at: Pose, me: Statek | null, gap = 0.2
 
 /** Statek bez sternika albo ze sternikiem, który zasnął: ustępuje miejsca i nie zajmuje portu na zawsze */
 const DOZE_MS = 5000
-const idle = (g: Game, s: Statek): boolean => s.helm === null || g.time - (armadaOf(g).helms.get(s.id)?.at ?? 0) > DOZE_MS
+export const idle = (g: Game, s: Statek): boolean => s.helm === null || g.time - (armadaOf(g).helms.get(s.id)?.at ?? 0) > DOZE_MS
 
 interface Search {
   me?: Statek | null
@@ -339,7 +344,7 @@ function press(g: Game, s: Statek, type: StatekType, o: Statek, other: StatekTyp
   })
 }
 
-function tow(g: Game, o: Statek, ok: (at: Pose) => boolean): boolean {
+export function tow(g: Game, o: Statek, ok: (at: Pose) => boolean): boolean {
   const {jams} = armadaOf(g)
   const [x, y] = (o.left ??= [o.x, o.y])
   const spot = mooringNear(g, o, statekType(o.type), TOW, {me: o, ok: at => Math.hypot(at.x - x, at.y - y) < TOW && ok(at)})

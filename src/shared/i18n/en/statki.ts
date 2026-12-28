@@ -183,5 +183,15 @@ export default {
   'Na tym statku najgroźniejszy jest kucharz': 'The most dangerous thing on this ship is the cook',
   'Najpierw sprzedaj towar z ładowni': 'Sell the cargo in the hold first',
   'Kapitan zniknął, więc szalupa odwiozła na brzeg.': 'The captain has vanished, so a lifeboat took you ashore.',
+  'Most zaraz wstanie. Celuj w środek, kierowcy już trąbią.':
+    'The bridge is about to rise. Aim for the middle, the drivers are honking already.',
+  'Mostowy poprosił na brzeg. Statek nie ma hamulca.': 'The bridge keeper walked you ashore. Ships have no brakes.',
+  'Most idzie w górę, więc {auto} stoi teraz na brzegu.': 'The bridge is going up, so {auto} is parked on the bank now.',
+  'Ten most się podnosi. Wszystko z niego zjedzie.': 'This bridge goes up. Everything would slide off it.',
+  'Statki przodem. Kanapki teraz.': 'Ships first. Sandwich break.',
+  'Rogatka bez pociągu? Nowość.': 'A gate with no train? That is new.',
+  'Most wstaje. Też nie lubi poniedziałków.': 'The bridge is getting up. It hates Mondays too.',
+  'Zaraz opadnie. Podatki nie.': 'It will come down soon. Taxes will not.',
+  'Kapitan pozdrawia kolejkę!': 'The captain salutes the queue!',
   'Holownik przestawił {statek} kawałek dalej. Mandatu nie wypisał.': 'A tug moved {statek} a little further along. No fine, just a look.'
 } satisfies Dict

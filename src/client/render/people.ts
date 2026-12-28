@@ -27,7 +27,7 @@ import type {Trains} from './trains.ts'
 import {ASPHALT, HALF} from './models/nawierzchnie.ts'
 import {depthAt, WATER_LEVEL} from './water.ts'
 
-const {hypot, atan2, abs, sin, cos, min, max, exp, PI} = Math
+const {hypot, atan2, abs, sin, cos, min, max, exp, floor, PI} = Math
 
 /** Miejsce w pociągu: punkt na torze, kierunek jazdy i wysokość dachu */
 export interface Seat {
@@ -60,6 +60,15 @@ interface Puppet {
 const MAX_FIGURES = 140
 /** Auta są w skali mniejsze od ludzi, więc w fotelu trzeba się trochę skurczyć */
 const IN_AUTO = 0.72
+
+/** Złoże to stos wyższy od pasa, a da się przez nie przejść */
+const inHeap = (x: number, y: number): boolean =>
+  [-0.45, 0.45].some(dx =>
+    [-0.45, 0.45].some(dy => {
+      const [tx, ty] = [floor(x + dx), floor(y + dy)]
+      return world.deposit(tx, ty) !== undefined && !world.occupied(tx, ty)
+    })
+  )
 
 /** Nad pociągiem w tunelu skała się rozchyla, więc sylwetka tylko by przeszkadzała; pieszemu nikt jej nie rozchyli */
 const buried = (x: number, z: number): boolean => {
@@ -193,8 +202,8 @@ export class People {
     }
     setLabel(p.name, w.info.name, 'gracz', undefined, w.info.country)
     const title = w.info.title ? tr(titleOf(w.info.title).name) : null
-    if (title && !p.title) this.#scene.add((p.title = label(title, 'gracz')))
-    else if (title) setLabel(p.title!, title, 'gracz')
+    if (title && !p.title) this.#scene.add((p.title = label(title, 'tytul')))
+    else if (title) setLabel(p.title!, title, 'tytul')
     else if (p.title) {
       this.#scene.remove(p.title)
       p.title.material.dispose()
@@ -280,7 +289,9 @@ export class People {
       d.plain = far > this.#crowd.plain
       actor.update(dt, d)
       d.ghost = hidden
-      d.trace = mine && !wheel && inside < 0.05 && this.#eyes < 0.4 && (w.info.riding === null || !buried(d.x, d.z))
+      const heap = mine && !seat && inHeap(w.x, w.y)
+      if (mine) cast.heap = heap
+      d.trace = mine && !wheel && inside < 0.05 && (heap || this.#eyes < 0.4) && (w.info.riding === null || !buried(d.x, d.z))
       cast.dim = far > this.#crowd.shade
       if (visible || hidden) {
         if (!hidden || !seat || busy) actor.draw(cast, d)
@@ -299,7 +310,7 @@ export class People {
       const eyes = this.#eyes
       const tall = 0.25 * grow * (1 - eyes) + max(0.05, min(0.5, far * 0.034)) * eyes
       const top = d.y + actor.top * (d.swims ? 0.6 : 1) + (d.gear ? 0.12 * BODY * big : 0) + 0.03 + tall * 0.55
-      this.#write(p.name, d.x, top + (p.title ? tall * 0.55 : 0), d.z, tall)
+      this.#write(p.name, d.x, top + (p.title ? tall * 0.85 : 0), d.z, tall)
       if (p.title) this.#write(p.title, d.x, top - tall * 0.05, d.z, tall * 0.62)
     })
     for (const id of this.#puppets.keys()) if (!shown.has(id)) this.#remove(id)

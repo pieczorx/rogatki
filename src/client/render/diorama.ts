@@ -15,6 +15,7 @@ import {Traffic} from './traffic.ts'
 import {Trains} from './trains.ts'
 import {Skyfall} from './weather.ts'
 import {Wildlife} from './wildlife.ts'
+import {Zwodzone} from './zwodzone.ts'
 
 /** Wszystko, co część świata może potrzebować do narysowania jednej klatki */
 export interface Frame {
@@ -57,6 +58,7 @@ export class Diorama {
   readonly people: People
   readonly trains: Trains
   readonly crossings: Crossings
+  readonly zwodzone: Zwodzone
   readonly traffic: Traffic
   readonly flota: Flota
   readonly wildlife: Wildlife
@@ -76,6 +78,8 @@ export class Diorama {
     this.people = new People(scene)
     this.trains = new Trains(scene, this.puffs)
     this.crossings = new Crossings(scene, this.floats, this.puffs, cue)
+    this.zwodzone = new Zwodzone(scene, this.floats, cue)
+    this.crossings.bridges = this.zwodzone.ringing
     this.traffic = new Traffic(scene)
     this.traffic.closed = (x, y) => this.crossings.closed(x, y)
     this.traffic.rise = (x, z) => this.crossings.rise(x, z)
@@ -101,6 +105,7 @@ export class Diorama {
     safely('horyzont', () => this.far.update(f))
     safely('trawa', () => this.grass.update(f))
     safely('pociągi', () => this.trains.update(dt, x, y, grow, f.riding))
+    safely('zwodzone', () => this.zwodzone.update(dt))
     safely('przejazdy', () => this.crossings.update(dt, x, y, this.people.self, grow))
     safely('auta', () => this.traffic.update(f))
     safely('flota', () => this.flota.update(f))

@@ -2,54 +2,63 @@
 adres: tramwaje
 tytul: Tramwaje w Rogatkach: jak zbudować linię, która zarabia
 nazwa: Tramwaje
-opis: Tramwaje przychodzą na piątym poziomie i mogą jeździć środkiem ulicy. Ile kosztuje linia i czemu dwa przystanki w mieście nie zarobią.
+opis: Ile kosztuje linia tramwajowa, kiedy tramwaj stoi w korku i jak go z niego wyjąć. Pętla, zajezdnia, własne torowisko i kto ma pierwszeństwo.
 grupa: kolej
 kolejnosc: 9
 obrazek: /obrazy/wiki/tramwaje.webp
 zmiana: 2026-12-28
 ---
 
-Tramwaj to pociąg z lepszymi manierami. Może jechać ulicą, nie potrzebuje szlabanów i nikt między nimi nie utknie. Za to ma wymagania co do pasażerów i właśnie na tym wykłada się większość pierwszych linii.
-
-## Jedna rzecz do zapamiętania
-
-**Dwa przystanki w tym samym mieście nie przewiozą nikogo.** W Rogatkach jeździ się do innej miejscowości albo tam, gdzie jest co oglądać. Tramwaj dookoła rynku wygląda uroczo i nie zarabia nic. Wyprowadź linię dalej: z miasta do miasta albo z miasta pod [cud natury](@wiki/turysci-i-bilety).
+Tramwaj to pociąg z lepszymi manierami: jedzie ulicą, nie potrzebuje szlabanów i zbiera ludzi spod samych drzwi. Bilet na krótkiej trasie to grosze, więc zarabia tłumem, a nie odległością.
 
 ## Jak zbudować linię tramwajową
 
-1. Dojdź do piątego poziomu, czyli do 557 punktów. Skąd je brać, mówi poradnik [poziomy i cele](@wiki/poziomy-i-cele).
-2. Weź tor tramwajowy (klawisz **6**) i poprowadź go z jednej miejscowości do drugiej. Może iść ulicą, o to w tym wszystkim chodzi.
-3. Na obu końcach postaw przystanek tramwajowy (klawisz **7**), po 90 zł.
-4. Na przystanku kup tramwaj. Najtańszy to [Pięć Enek](@baza/tramwaje/lodz-5n) za 1600 zł.
-5. Prowadź albo zatrudnij [maszynistę](@wiki/maszynisci) za 350 zł.
+1. Weź Tramwaj (klawisz **6**). Wchodzi na pasek, gdy poprosi o niego cel, a najpóźniej na {na-pasku:tramwaj} poziomie.
+2. Prowadź tor ulicą. Sam trzyma się jezdni i od razu kładzie się parą, po jednym torze w każdą stronę. Klawisz **R** zmienia dwa tory na jeden.
+3. Postaw przystanki (klawisz **7**), po {przystanek-cena:1}. Mieszczą się na chodniku, więc nikomu nie trzeba burzyć kamienicy. Tramwaje w obie strony stają przy tym samym.
+4. Kup tramwaj na przystanku. Najtańszy to [{nazwa:tramwaje/lodz-5n}](@baza/tramwaje/lodz-5n) za {cena:tramwaje/lodz-5n}.
+5. Prowadź albo zatrudnij [maszynistę](@wiki/maszynisci) za {maszynista-cena}.
 
-Cel za pierwszy tramwaj płaci 3000 zł, więc spory kawałek początku linii funduje sama gra.
+Cel za pierwszy tramwaj płaci {nagroda:tramwaj}, więc spory kawałek początku linii funduje sama gra.
+
+## Ile się na tym zarabia?
+
+Do tramwaju ludzie wsiadają już od {tramwaj-od} pól, a do pociągu dopiero od {najkrotszy-kurs}. Kto mieszka bliżej, ten idzie pieszo i ma rację. Pełna stawka za bilet zaczyna się jednak od {pelny-bilet} pól, więc linia dookoła rynku wygląda uroczo i zarabia na lody. Najlepsza jest długa: osiedle, centrum, drugi koniec miasta, następna miejscowość.
+
+## Czemu mój tramwaj się wlecze?
+
+Bo stoi w korku razem z wszystkimi. W jezdni jedzie najwyżej {tramwaj-ulica} km/h, w ciasnym łuku {tramwaj-luk} km/h. Na własnym torowisku nie ma limitu, tylko tyle, ile fabryka dała. Są na to trzy sposoby:
+
+- **Tor obok ulicy.** Przełącznik „Obok ulicy” prowadzi szyny tuż przy jezdni, po trawniku, betonie albo tłuczniu.
+- **[{nazwa:przekroje/2+t+2}](@wiki/wezly).** Tramwaj ma środek jezdni dla siebie, a auta po bokach mogą mu najwyżej zazdrościć. Od {poziom:przekroje/2+t+2} poziomu.
+- **Pętla zamiast ślepego końca.** Tramwaj zawraca w biegu i motorniczy nie musi przechodzić na drugi koniec. Trzeba na nią wolnego placu za końcem toru, mniej więcej cztery na cztery pola.
+
+## Kto ma pierwszeństwo?
+
+Na zwykłym skrzyżowaniu tramwaj, bez względu na to, z której strony jedzie. Ważniejsze są tylko znaki i światła. Gdy tramwaj skręca na zielonym, przepuszcza auta jadące prosto, a wyjeżdżając z pętli albo zajezdni, czeka jak każdy. Kto wepchnie się przed niego autem, zapłaci mandat za [wymuszenie](@wiki/policja).
+
+Auto zaparkowane na szynach nie zatrzyma linii na zawsze. Najpierw jest dzwonek, potem wysiadają pasażerowie z krzepą i je przestawiają. Gdy krzepy brakuje, przyjeżdża laweta.
+
+> Tramwaj nie czeka na pieszych, którzy dopiero stają przy pasach. Na tych, którzy już idą, tak. Różnica bywa bolesna, więc zajrzyj do [potrąceń](@wiki/potracenia).
 
 ## Ile to kosztuje?
 
-| Co                     | Cena                              |
-| ---------------------- | --------------------------------- |
-| Pole toru tramwajowego | 14 zł (w lesie 18, na wzgórzu 26) |
-| Pole tunelu            | 130 zł                            |
-| Przystanek             | 90 zł                             |
-| Najtańszy tramwaj      | 1600 zł                           |
-| Najdroższy tramwaj     | 385 000 zł                        |
+| Co                                                                        | Cena                                |
+| ------------------------------------------------------------------------- | ----------------------------------- |
+| Pole toru                                                                 | {tramwaj-pole}                      |
+| Pole tunelu                                                               | {tramwaj-tunel}                     |
+| Przystanek                                                                | {przystanek-cena:1}                 |
+| [Zajezdnia](@baza/sklepy/zajezdnia), od {poziom:sklepy/zajezdnia} poziomu | {cena:sklepy/zajezdnia} i trzy tory |
+| Najtańszy tramwaj                                                         | {cena:tramwaje/lodz-5n}             |
+| Najdroższy tramwaj                                                        | {cena:tramwaje/tramwaj-krancowka}   |
 
-Na papierze tor jest droższy niż kolejowy. W praktyce bywa tańszy, bo ulica jest niczyja i nie trzeba pod nią kupować ziemi. W środku miasta, gdzie działka potrafi kosztować prawie 400 zł, to załatwia sprawę.
+Na papierze tor jest droższy niż kolejowy. W praktyce bywa tańszy, bo ulica jest niczyja i nie trzeba pod nią kupować ziemi. Drutu też nie trzeba wieszać. Tramwaje mają swój, a skąd, tego nikt nigdy nie pytał.
 
-Drutu nie trzeba wieszać. Tramwaje mają swój, a skąd, tego nikt nigdy nie pytał.
+Zajezdnia nie jest obowiązkowa, ale maszyniści w okolicy biorą przy niej mniej, a tramwaje mają gdzie spać. Pod dach wchodzą trzy tory.
 
 ## Tramwaj czy pociąg?
 
-- **Tramwaj**, gdy miejscowości są blisko, łączy je ulica, a ziemia jest droga.
-- **Pociąg**, gdy jest daleko, gdy chcesz wozić towary albo gdy perony pękają w szwach. Do lokomotywy dokłada się wagon po wagonie. Do tramwaju da się doczepić najwyżej drugi taki sam i nie każdy model się na to zgadza.
+- **Tramwaj**, gdy jest blisko, dużo ludzi i drogo za ziemię.
+- **Pociąg**, gdy jest daleko, gdy chcesz wozić towary albo gdy perony pękają w szwach. Do lokomotywy dokłada się wagon po wagonie, a do tramwaju najwyżej drugi taki sam, jeśli model się zgodzi.
 
-Tory tramwajowe i kolejowe to dwa osobne światy. Mogą się przeciąć, ale tylko na wprost, i nikt nie wjedzie na cudze szyny.
-
-> Tramwaje obowiązuje to samo, co pociągi: dwa na jednym torze potrzebują [mijanki](@wiki/mijanki) i [semaforów](@wiki/semafory). A po tej samej ulicy jeżdżą auta, więc klakson się nie znudzi.
-
-## Który tramwaj kupić?
-
-Po pierwszym to już głównie pytanie, dokąd chcesz pojechać na urlop. Są zestawy z Łodzi, Warszawy, Krakowa, Poznania, Wrocławia, Gdańska i ze Śląska, a dalej Praga, Berlin, Lizbona i San Francisco. Nowsze są szybsze i wygodniejsze, a wygoda idzie prosto w cenę biletu. Wszystkie stoją na [liście tramwajów](@baza/tramwaje).
-
-Tylko nie kupuj najpiękniejszego, zanim sprawdzisz, że linia działa. Pusty tramwaj za 50 000 zł i pusty za 1600 zł wożą dokładnie tyle samo osób.
+Tory tramwajowe i kolejowe to dwa osobne światy. Mogą się przeciąć, ale tylko na wprost. Modele są z Łodzi, Warszawy, Krakowa i ze Śląska, a dalej z Pragi, Lizbony i San Francisco. Wszystkie stoją na [liście tramwajów](@baza/tramwaje).

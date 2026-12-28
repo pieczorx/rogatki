@@ -602,6 +602,18 @@ describe('kradzież', () => {
     expect(Math.hypot(a.x - home.x, a.y - home.y)).toBeLessThan(0.01)
   })
 
+  it('auta z pasażerem w środku nikt nie ukradnie, a kto wsiądzie w porę, ten spłoszy złodzieja', () => {
+    const {g, p, thief, a} = rob()
+    g.put(p, Math.floor(a.x), Math.floor(a.y))
+    getIn(g.game, p, a)
+    a.driver = null
+    g.run(PICK_MS / 1000 + 0.6)
+    expect(a.stolen).toBeUndefined()
+    expect(a.alarm).toBeFalsy()
+    expect(thief.auto).toBeNull()
+    expect(g.refusal(thief, {t: 'ukradnij', auto: a.id})).toMatch(/siedzi/)
+  })
+
   it('tej samej osoby nie da się okradać w kółko', () => {
     const {g, p, road} = rob()
     g.run(PICK_MS / 1000 + 0.6)

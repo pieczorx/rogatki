@@ -58,6 +58,7 @@ import {frozenIn, standable, swimmable} from '../shared/seasons.ts'
 import {isOpen} from '../shared/skutki-budynkow.ts'
 import {WireWriter} from '../shared/wire.ts'
 import {isWater} from '../shared/worldgen.ts'
+import {aloft, barred, LAG} from '../shared/zwodzone.ts'
 import {act} from './actions.ts'
 import {accountOf, deviceSeen} from './konta.ts'
 import {leaveAuto, stepPicks} from './do/auta.ts'
@@ -94,6 +95,7 @@ import {specOf, stepTrain} from './sim/trains.ts'
 import {stepTramwaje} from './sim/tramwaje.ts'
 import {stepAccidents} from './sim/wypadki.ts'
 import {comeBack, greet, stepLand, stepRent, totalIncome} from './sim/ziemia.ts'
+import {stepZwodzone} from './sim/zwodzone.ts'
 import {
   type Auto,
   type Building,
@@ -380,7 +382,7 @@ export class Game {
     const x = Math.floor(px)
     const y = Math.floor(py)
     if (!inWorld(x, y)) return false
-    return !this.world.gen.sightWall(x, y) && standable(...this.#underfoot(px, py))
+    return !this.world.gen.sightWall(x, y) && !aloft(this.world, px, py) && standable(...this.#underfoot(px, py))
   }
 
   canSwim(px: number, py: number): boolean {
@@ -454,7 +456,8 @@ export class Game {
     s.stride = Math.min(pace * 1.5, s.stride + ((this.time - s.strideAt) / 1000) * pace * 1.15)
     s.strideAt = this.time
     const move = Math.hypot(x - p.x, y - p.y)
-    if (move > s.stride || z === null || !(wet || z > 0.03 || this.canStand(x, y))) {
+    const gate = !z && barred(this.world, p, {x, y}, this.time - LAG)
+    if (move > s.stride || z === null || gate || !(wet || z > 0.03 || this.canStand(x, y))) {
       this.tell(p, {x: p.x, y: p.y})
       return
     }
@@ -492,6 +495,13 @@ export class Game {
   /** W kawałku coś się zmieniło, więc jego opis z tej chwili jest nieaktualny */
   stale(key: number): void {
     this.#still?.delete(key)
+  }
+
+  /** Gracze z kawałków, których dotyka kwadrat o podanym promieniu */
+  *playersNear(x: number, y: number, reach: number): Generator<Player> {
+    for (let cx = toChunk(x - reach); cx <= toChunk(x + reach); cx++)
+      for (let cy = toChunk(y - reach); cy <= toChunk(y + reach); cy++)
+        for (const s of this.#around.get(chunkKey(cx, cy)) ?? []) yield s.player
   }
 
   /** Spis graczy na kawałkach */
@@ -804,6 +814,7 @@ export class Game {
     for (const t of this.world.trains.values()) stepTrain(this, t, dt)
     stepAutos(this, dt)
     stepStatki(this, dt)
+    if (this.tick % 3 === 0) stepZwodzone(this)
     if (this.tick % 5 === 0) {
       stepPicks(this)
       stepTrials(this)

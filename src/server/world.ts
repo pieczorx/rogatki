@@ -303,7 +303,11 @@ export class World implements TileView, LandView, PasyView {
     for (const s of store.all<Station>('stacja')) this.#indexStation(s)
     for (const c of store.all<Crossing>('przejazd')) this.#indexCrossing(c)
     for (const p of store.all<Parcel>('dzialka')) this.#indexParcel(p)
-    for (const b of store.all<Bridge>('most')) this.#indexBridge(b)
+    for (const b of store.all<Bridge>('most')) {
+      // Zapis mógł zastać przęsło w górze, a statku, na który czekało, dawno tu nie ma
+      delete b.lift
+      this.#indexBridge(b)
+    }
     for (const w of store.all<Wezel>('wezel')) this.#indexWezel(w)
     for (const s of store.all<Signal>('semafor')) this.#indexSignal(s)
     for (const a of store.all<Auto>('auto')) {

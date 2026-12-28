@@ -2,54 +2,63 @@
 adres: trams
 tytul: Trams in Rogatki: how to build a line that earns
 nazwa: Trams
-opis: Trams unlock at level 5 and may run down the middle of the street. What a line costs, and why two stops in one town earn nothing.
+opis: What a tram line costs, why your tram is stuck in traffic and how to get it out. Loops, depots, tracks of its own, and who gives way.
 grupa: kolej
 kolejnosc: 9
 obrazek: /obrazy/wiki/tramwaje.webp
 zmiana: 2026-12-28
 ---
 
-A tram is a train with better manners. It may run along a street, it needs no barriers and nobody gets stuck between them. In return it is choosy about where its passengers come from, and that is where most first tram lines go wrong.
-
-## The one thing to remember
-
-**Two stops in the same town carry nobody.** People in Rogatki travel to another town or to something worth seeing. A tram that goes round the market square looks charming and earns nothing. Take the line out: from one town to the next, or from a town to a [natural wonder](@wiki/turysci-i-bilety).
+A tram is a train with better manners: it runs along the street, needs no barriers and picks people up right outside their door. A short ride pays pennies, so it lives on crowds and not on distance.
 
 ## How to build a tram line
 
-1. Reach level 5. It takes 557 experience points, see [levels and goals](@wiki/poziomy-i-cele).
-2. Take the tram track (key **6**) and draw it from one town to the other. Along the street is fine, that is the whole joy of it.
-3. Put up a tram stop at each end (key **7**), 90 zł each.
-4. Buy a tram at the stop. The cheapest is the [Polish 5N](@baza/tramwaje/lodz-5n) at 1,600 zł.
-5. Drive it yourself, or hire a [driver](@wiki/maszynisci) for 350 zł.
+1. Take the tram tool (key **6**). It joins the toolbar when a goal asks for it, or at level {na-pasku:tramwaj} at the latest.
+2. Draw the track along a street. It sticks to the road by itself and comes in pairs, one track each way. **R** switches between two tracks and one.
+3. Put up stops (key **7**), {przystanek-cena:1} each. They fit on the pavement, so nobody has to lose a house. Trams in both directions use the same one.
+4. Buy a tram at the stop. The cheapest is [{nazwa:tramwaje/lodz-5n}](@baza/tramwaje/lodz-5n) at {cena:tramwaje/lodz-5n}.
+5. Drive it yourself, or hire a [driver](@wiki/maszynisci) for {maszynista-cena}.
 
-The goal for the first tram pays 3,000 zł, so the game buys you nearly the whole beginning of the line.
+The goal for the first tram pays {nagroda:tramwaj}, so the game buys you a good part of the line.
+
+## How much does a tram earn?
+
+People get on a tram from {tramwaj-od} tiles, and on a train only from {najkrotszy-kurs}. Anyone closer walks, and they are right. The full fare starts at {pelny-bilet} tiles, though, so a line round the market square looks charming and earns enough for ice cream. A long one is best: the estate, the centre, the far end of town, the next town.
+
+## Why is my tram so slow?
+
+Because it is stuck in traffic like everybody else. In the road it does {tramwaj-ulica} km/h at most, in a tight bend {tramwaj-luk} km/h. On tracks of its own there is no limit beyond what the factory put in. There are three cures:
+
+- **Track beside the street.** The “Beside the street” switch lays the rails next to the road, on grass, concrete or ballast.
+- **An [{nazwa:przekroje/2+t+2}](@wiki/wezly).** The tram has the middle of the road to itself and the cars can only watch. From level {poziom:przekroje/2+t+2}.
+- **A loop instead of a dead end.** The tram turns round on the move, and the driver does not have to walk to the other cab. It needs a free square past the end of the track, about four by four tiles.
+
+## Who gives way?
+
+At an ordinary junction, everybody gives way to the tram, whichever side it comes from. Only signs and traffic lights outrank it. A tram turning on green lets the cars going straight pass first, and one leaving a loop or a depot waits like anyone else. If you push in front of a tram in a car, there is a [fine](@wiki/policja) for that.
+
+A car parked on the rails will not hold up the line for ever. First comes the bell, then the stronger passengers get off and move it by hand. If there is not enough muscle on board, a tow truck comes.
+
+> A tram does not wait for people who are only thinking about crossing. It does wait for those already on the zebra. The difference can hurt, see [getting run over](@wiki/potracenia).
 
 ## What does it cost?
 
-| Item                | Price                                |
-| ------------------- | ------------------------------------ |
-| Tram track, a tile  | 14 zł (18 in a forest, 26 on a hill) |
-| Tunnel, a tile      | 130 zł                               |
-| Tram stop           | 90 zł                                |
-| Cheapest tram       | 1,600 zł                             |
-| Most expensive tram | 385,000 zł                           |
+| Item                                                                  | Price                                    |
+| --------------------------------------------------------------------- | ---------------------------------------- |
+| Track, a tile                                                         | {tramwaj-pole}                           |
+| Tunnel, a tile                                                        | {tramwaj-tunel}                          |
+| Stop                                                                  | {przystanek-cena:1}                      |
+| [Depot](@baza/sklepy/zajezdnia), from level {poziom:sklepy/zajezdnia} | {cena:sklepy/zajezdnia} and three tracks |
+| Cheapest tram                                                         | {cena:tramwaje/lodz-5n}                  |
+| Most expensive tram                                                   | {cena:tramwaje/tramwaj-krancowka}        |
 
-On paper the track is dearer than a railway. In practice it is often cheaper, because nobody owns the street and you do not have to buy land under it. In the middle of a town, where a plot can cost nearly 400 zł, that decides everything.
+On paper the track is dearer than a railway. In practice it is often cheaper, because nobody owns the street and you do not have to buy land under it. There is no wire to hang either. The trams bring their own, and nobody has ever asked how.
 
-You do not need to hang any wire. The trams bring their own, and nobody has ever asked how.
+You can live without a depot, but drivers near one take a smaller cut, and the trams get somewhere to sleep. Three tracks run in under the roof.
 
 ## Tram or train?
 
-- **Choose a tram** when both towns are close, streets already join them and land is expensive.
-- **Choose a train** when it is far, when you want to carry goods or when the platforms are overflowing. Carriages can be added to a locomotive one by one. A tram can only be coupled to one more exactly like it, and not every model allows it.
+- **Choose a tram** when it is close, crowded and the land is expensive.
+- **Choose a train** when it is far, when you want to carry goods or when the platforms are overflowing. Carriages can be added to a locomotive one by one. A tram can only be coupled to one more exactly like it, if the model allows it.
 
-Track for trams and track for trains are two separate worlds. They may cross each other, but only straight on, and neither will run on the other’s rails.
-
-> Trams obey the same laws as trains: two on one track need a [passing loop](@wiki/mijanki) and [signals](@wiki/semafory). And cars drive along the same street, so your horn will not get bored.
-
-## Which tram to buy?
-
-After the first one it is mostly a question of where you would like to be on holiday. There are sets from Łódź, Warsaw, Kraków, Poznań, Wrocław, Gdańsk and Silesia, then Prague, Berlin, Lisbon and San Francisco. Newer trams are faster and more comfortable, and comfort goes straight into the ticket. They are all in the [tram list](@baza/tramwaje).
-
-Do not buy the most beautiful one before you know that the line works. An empty tram for 50,000 zł and an empty one for 1,600 zł carry exactly the same number of people.
+Track for trams and track for trains are two separate worlds. They may cross each other, but only straight on. The models come from Łódź, Warsaw, Kraków and Silesia, then from Prague, Lisbon and San Francisco. They are all in the [tram list](@baza/tramwaje).

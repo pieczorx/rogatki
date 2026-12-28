@@ -13,15 +13,15 @@ Auta w Rogatkach jeżdżą na jedno z trojga: benzynę, prąd albo wodór. Wszys
 
 ## Ile kosztuje pełny bak?
 
-| Paliwo  | Za 100 pól | Do pełna  | Przykład                |
-| ------- | ---------- | --------- | ----------------------- |
-| Benzyna | 5 zł       | 12 sekund | Maluch: 130 zł          |
-| Prąd    | 2 zł       | 40 sekund | Teslunia Trójka: 76 zł  |
-| Wodór   | 9 zł       | 5 sekund  | Neksio na wodór: 468 zł |
+| Paliwo  | Za 100 pól        | Do pełna             | Przykład                                                                 |
+| ------- | ----------------- | -------------------- | ------------------------------------------------------------------------ |
+| Benzyna | {sto-pol:benzyna} | {do-pelna:benzyna} s | [{nazwa:auta/maluch}](@baza/auta/maluch): {pelny-bak:maluch}             |
+| Prąd    | {sto-pol:prad}    | {do-pelna:prad} s    | [{nazwa:auta/teslunia-3}](@baza/auta/teslunia-3): {pelny-bak:teslunia-3} |
+| Wodór   | {sto-pol:wodor}   | {do-pelna:wodor} s   | [{nazwa:auta/neksio}](@baza/auta/neksio): {pelny-bak:neksio}             |
 
-Prąd jest najtańszy i najwolniejszy, wodór odwrotnie, a benzyna stoi pośrodku i pachnie wakacjami. Gdy dystrybutor ma właściciela, dochodzi prowizja: 15%, jeśli nikt jej nie ruszał, a najwyżej 50%. Na gminnym i na własnym nie ma jej wcale.
+Prąd jest najtańszy i najwolniejszy, wodór odwrotnie, a benzyna stoi pośrodku i pachnie wakacjami. Gdy dystrybutor ma właściciela, dochodzi prowizja: {prowizja-zwykla}%, jeśli nikt jej nie ruszał, a najwyżej {prowizja-najwiecej}%. Na gminnym i na własnym nie ma jej wcale.
 
-Dużo zależy od nogi. Z gazem w podłodze auto pali prawie dwa razy tyle co powolutku, a jazda przez pole dokłada jeszcze 40%.
+Dużo zależy od nogi. Z gazem w podłodze auto pali {noga-pali} raza tyle co powolutku, a jazda przez pole dokłada jeszcze {pole-pali}%. W mróz elektryki tracą zasięg najszybciej, o czym przypomina [pogoda](@wiki/pogoda).
 
 ## Jak zatankować
 
@@ -35,16 +35,16 @@ Gminny dystrybutor z zegarem stoi przy komisach obok startu, więc pierwsze auto
 
 Są dwa wyjścia.
 
-**Kanister.** Kosztuje 60 zł, powerbank do auta 90 zł, a butla wodoru 120 zł. Leżą w kiosku i na stacjach paliw. Każde dolewa 15% baku. Kto wozi kanister w plecaku, temu nigdy się nie przyda. Kto go zostawi w domu, będzie go potrzebował do wtorku.
+**Kanister.** Kosztuje {cena:przedmioty/kanister}, powerbank do auta {cena:przedmioty/powerbank}, a butla wodoru {cena:przedmioty/butla}. Leżą w kiosku i na stacjach paliw. Każde dolewa {kanister-daje}% baku. Kto wozi kanister w plecaku, temu nigdy się nie przyda. Kto go zostawi w domu, będzie go potrzebował do wtorku.
 
-**Laweta.** Bierze 50 zł i 2% ceny auta, ale nigdy więcej niż 600 zł. Gdy w baku jest prawie sucho, wiezie auto do najbliższego dystrybutora i zostawia przynajmniej chlupnięcie paliwa. Gdy paliwo jeszcze jest, odstawia je pod dom. Nie przyjedzie w trakcie pościgu i nie ruszy cudzego auta. Laweciarz ma zasady.
+**Laweta.** Za Malucha bierze {laweta:maluch}, za droższe auta więcej, ale nigdy ponad {laweta-najwiecej}. Gdy w baku jest prawie sucho, wiezie auto do najbliższego dystrybutora i zostawia przynajmniej chlupnięcie paliwa. Gdy paliwo jeszcze jest, odstawia je pod dom. Nie przyjedzie w trakcie pościgu i nie ruszy cudzego auta. Laweciarz ma zasady.
 
 ## Jak zbudować własną stację
 
-Na otwarcie wystarczy jedno stanowisko: dystrybutor z zegarem za 900 zł (2 poziom) albo gniazdko dla elektryków za 700 zł (3 poziom). Wodór zaczyna się od 24 000 zł i 12 poziomu.
+Na otwarcie wystarczy jedno stanowisko: [dystrybutor z zegarem](@baza/sklepy/dystrybutor-prl) za {cena:sklepy/dystrybutor-prl} ({poziom:sklepy/dystrybutor-prl} poziom) albo [gniazdko z garażu](@baza/sklepy/gniazdko) za {cena:sklepy/gniazdko} ({poziom:sklepy/gniazdko} poziom). Wodór zaczyna się od {cena:sklepy/wodor-slupek} i {poziom:sklepy/wodor-slupek} poziomu.
 
-Droższe stanowiska leją szybciej: szybki słupek cztery razy, superładowajka pięć, a pasek megaładowarek osiem, czyli pełny bak prądu w 5 sekund. Ruchliwa trasa to doceni. Dołóż wiatę od 1100 zł, pod którą wjadą auta. Na koniec postaw [kiosk z hot dogami](@baza/domy) za 5400 zł. To jedyna część stacji, która płaci [czynsz](@wiki/czynsz), i to do 118 zł na minutę, a poza tym sprzedaje kawę, kanistry i wyrzuty sumienia w bułce.
+Droższe stanowiska leją szybciej: szybki słupek {leje-szybciej:szybki-slupek} razy, superładowajka {leje-szybciej:superladowajka}, a pasek megaładowarek {leje-szybciej:megapasek}, czyli pełny bak prądu, zanim zdążysz przeczytać gazetę. Ruchliwa trasa to doceni. Dołóż wiatę od {cena:sklepy/wiata-1}, pod którą wjadą auta. Na koniec postaw [kiosk z hot dogami](@baza/sklepy/kiosk-stacja) za {cena:sklepy/kiosk-stacja}. Płaci [czynsz](@wiki/czynsz), i to do {czynsz:sklepy/kiosk-stacja}, a poza tym sprzedaje kawę, kanistry i wyrzuty sumienia w bułce.
 
-> Stawiaj przy trasie, a nie na końcu ślepej uliczki. Potem otwórz budynek i ustaw prowizję. Dystrybutory startują od 15%, a jeśli dasz 50, będzie o tym mówić pół miasta.
+> Stawiaj przy trasie, a nie na końcu ślepej uliczki. Potem otwórz budynek i ustaw prowizję. Dystrybutory startują od {prowizja-zwykla}%, a jeśli dasz {prowizja-najwiecej}, będzie o tym mówić pół miasta.
 
 Klientów ściągają dobre [drogi](@wiki/drogi). I to, że przez następne 500 pól nie ma żadnej innej stacji.
