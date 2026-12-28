@@ -8,7 +8,7 @@ const t = LOST[lang]
 
 <template>
   <div class="zguba">
-    <img src="/obrazy/404.webp" :alt="t.picture" width="1280" height="720" />
+    <img src="/obrazy/404.webp" :alt="t.picture" width="1600" height="900" />
     <div class="tablica">
       <p class="numer" aria-hidden="true">404</p>
       <h1>{{ pick(page.title) }}</h1>

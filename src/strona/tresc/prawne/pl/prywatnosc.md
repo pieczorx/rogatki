@@ -11,15 +11,15 @@ Administrator danych: {kto}. Piszesz do nas przez [zgłoszenia na GitHubie]({zgl
 
 ## Co wiemy i po co {#co}
 
-| Co | Po co | Jak długo |
-|---|---|---|
-| **Klucz postaci** | Losowy ciąg znaków w twojej przeglądarce. Po nim gra poznaje, że to ty. Serwer trzyma tylko jego skrót SHA-256, a ze skrótu klucza nie da się odtworzyć. | dopóki jest postać |
-| **Imię, wygląd i kraj postaci** | Żeby inni widzieli, kto im zajął tor. Kraj wybierasz z listy i nikt go nie sprawdza. | dopóki jest postać |
-| **Postępy** | Miejsce, pieniądze, poziom, ziemia, budynki, pojazdy, stemple w albumie, znajomi, zablokowani i data ostatniej wizyty. To po prostu zapis gry. | dopóki jest postać |
-| **Wiadomości z telefonu w grze** | Żeby dotarły także do kogoś, kogo akurat nie ma. | ostatnie {sms-rozmowa} w rozmowie i {sms-razem} w telefonie; usunięcie znajomego kasuje rozmowę po obu stronach |
-| **Czat ogólny** | Serwer podaje zdanie wszystkim, którzy właśnie grają. | serwer go nie zapisuje; u innych znika najpóźniej z zamknięciem gry |
-| **Zdjęcia z albumu** | Leżą tylko w twojej przeglądarce. Serwer wie, że masz stempel, ale zdjęcia nie widział. | do wyczyszczenia przeglądarki |
-| **Adres IP i dziennik serwera** | Bez adresu IP nie ma połączenia. Dziennik zapisuje adres IP, czas, otwartą stronę, stronę, z której przychodzisz, i nazwę przeglądarki. Przydaje się przy awariach i atakach. | {logi} |
+| Co                               | Po co                                                                                                                                                                         | Jak długo                                                                                                       |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| **Klucz postaci**                | Losowy ciąg znaków w twojej przeglądarce. Po nim gra poznaje, że to ty. Serwer trzyma tylko jego skrót SHA-256, a ze skrótu klucza nie da się odtworzyć.                      | dopóki jest postać                                                                                              |
+| **Imię, wygląd i kraj postaci**  | Żeby inni widzieli, kto im zajął tor. Kraj zgadujemy z języka przeglądarki, nie z adresu IP. Zmienisz go na liście albo wcale nie podasz.                                     | dopóki jest postać                                                                                              |
+| **Postępy**                      | Miejsce, pieniądze, poziom, ziemia, budynki, pojazdy, stemple w albumie, znajomi, zablokowani i data ostatniej wizyty. To po prostu zapis gry.                                | dopóki jest postać                                                                                              |
+| **Wiadomości z telefonu w grze** | Żeby dotarły także do kogoś, kogo akurat nie ma.                                                                                                                              | ostatnie {sms-rozmowa} w rozmowie i {sms-razem} w telefonie; usunięcie znajomego kasuje rozmowę po obu stronach |
+| **Czat ogólny**                  | Serwer podaje zdanie wszystkim, którzy właśnie grają.                                                                                                                         | serwer go nie zapisuje; u innych znika najpóźniej z zamknięciem gry                                             |
+| **Zdjęcia z albumu**             | Leżą tylko w twojej przeglądarce. Serwer wie, że masz stempel, ale zdjęcia nie widział.                                                                                       | do wyczyszczenia przeglądarki                                                                                   |
+| **Adres IP i dziennik serwera**  | Bez adresu IP nie ma połączenia. Dziennik zapisuje adres IP, czas, otwartą stronę, stronę, z której przychodzisz, i nazwę przeglądarki. Przydaje się przy awariach i atakach. | {logi}                                                                                                          |
 
 Co gra zapisuje w samej przeglądarce, mówi strona [Pliki cookie](@cookies). Gdy podłączysz pada, przeglądarka może zapytać o zgodę. To, co naciskasz na padzie, zostaje w przeglądarce.
 

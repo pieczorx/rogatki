@@ -334,13 +334,13 @@ const SCENES = {
     flat = 3.4
     rails(0.2, 30)
     put(buffer(false), 0.24, 0, 0, 0.0)
-    person({animal: 'szop', hat: 'konduktor', outfit: 'szalik'}, -0.42, 0.62, 0.25, {wait: 'walizka', seed: 6})
+    person({animal: 'szop', hat: 'konduktor', outfit: 'szalik'}, 0.1, 0.72, 0.1, {wait: 'walizka', seed: 6})
     put(propShape('krowa', 1), 1.12, -0.7, 2.6)
-    put(propShape('strach', 0), -0.95, -1.5, 0.2)
+    put(propShape('strach', 0), -0.75, -1.5, 0.2)
     put(propShape('stog', 0), 3.4, -3.4)
     trees(80, (_, z) => z < -7)
-    bushes(70, (x, z) => abs(z) > 0.7 && hypot(x + 0.42, z - 0.62) > 0.5 && hypot(x - 1.12, z + 0.7) > 0.7 && z < 1.3)
-    suitcase = {x: -0.42, z: 0.62, yaw: 0.25}
+    bushes(70, (x, z) => abs(z) > 0.7 && hypot(x - 0.1, z - 0.72) > 0.5 && hypot(x - 1.12, z + 0.7) > 0.7 && z < 1.3)
+    suitcase = {x: 0.1, z: 0.72, yaw: 0.1}
     return {x: 0.35, y: 0.5, z: 0.2, far: 3.4, turn: 9, tilt: 7, shift: -0.46}
   }
 }

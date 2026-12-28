@@ -15,10 +15,13 @@ Pod `/` stoi strona po angielsku, pod `/pl` po polsku, a gra pod `/play` i `/pl/
 | `src/strona/klient/<nazwa>.ts` | skrypt i style (`import '../style/<nazwa>.css'`) stron, które mają `assets: ['<nazwa>']` |
 | `src/strona/tresc/` | teksty |
 | `src/strona/glowa.ts` | tytuły, opisy, canonical, hreflang, Open Graph, schema.org |
+| `src/strona/mapa.ts` | mapa strony, `robots.txt` i `llms.txt` |
+| `src/strona/tresc/prawne/kto.ts` | kto odpowiada za grę i gdzie pisać; zmiana tutaj zmienia wszystkie regulaminy |
 | `src/strona/pasek.ts` | pasek z propozycją języka przeglądarki; wstawia go serwer |
 | `src/strona/Wstawka.vue` + `PARTS` w `src/server/strona.ts` | HTML, który zna tylko działający serwer: `ranking`, `na-zywo` |
 | `src/strona/pliki.ts` | dodatkowe pliki obok stron, na przykład spis do wyszukiwarki |
 | `scripts/strona.ts` | składa dokumenty po `vite build`, robi mapę strony i `dist/strony.json` |
+| `scripts/og.ts` | obrazki do udostępniania, `/obrazy/404.webp` i ikony z `public/ikona.svg`; scenki są w `studio/og.ts` |
 | `scripts/wtyczka-strony.ts` | to samo na żywo w `npm run dev` |
 
 Style w plikach `.vue` nie działają, bo komponenty nie trafiają do przeglądarki. Piszemy je w `src/strona/style/`.
@@ -55,4 +58,7 @@ Grupy: `start`, `kolej`, `ziemia`, `auta`, `handel`, `ludzie`, `swiat`. Odnośni
 - Tekst najmniej 16 px, cel dotyku 44 px, kontrast 4.5:1, wszystko działa klawiaturą i bez skryptów. Przy `prefers-reduced-motion` nic nie jeździ samo.
 - Obrazek ma `width`, `height` i `alt`, a poza pierwszym ekranem `loading="lazy"`.
 - Lighthouse na telefonie: każdy wskaźnik zielony. Skrypty ruszają dopiero, gdy strona już stoi.
+- Żadnych skryptów wpisanych w dokument, atrybutów `onclick` ani plików z innych serwerów: blokuje je Content-Security-Policy w `src/server/www.ts`.
+- Nowy wpis w pamięci przeglądarki trafia też do obu tekstów `tresc/prawne/*/cookies.md`. Pilnuje tego `tests/seo.test.ts`, tak jak tytułów, opisów, nagłówków i odnośników.
+- Każdy język ma swój manifest: `rogatki.webmanifest` po angielsku, `rogatki-<język>.webmanifest` w pozostałych.
 - Barwy, czcionki i ścięte rogi jak w grze (`corner-shape: bevel`), dużo oddechu.

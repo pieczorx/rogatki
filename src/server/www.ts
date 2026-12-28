@@ -37,6 +37,8 @@ const SLOW = ['/flagi/', '/obrazy/', '/og/', '/dzwieki/']
 const CSP = [
   "default-src 'self'",
   "style-src 'self' 'unsafe-inline'",
+  // Najmniejsze pliki czcionek Vite wkłada prosto do stylów
+  "font-src 'self' data:",
   "img-src 'self' data: blob:",
   "worker-src 'self' blob:",
   "object-src 'none'",

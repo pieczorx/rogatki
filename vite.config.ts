@@ -24,7 +24,9 @@ export default defineConfig({
     target: 'es2023',
     chunkSizeWarningLimit: 2500,
     manifest: true,
-    rolldownOptions: {input: ['gra.html', ...['podstawa', 'landing', 'wiki', 'baza', 'ranking', 'prawne'].map(id => `src/strona/klient/${id}.ts`)]}
+    rolldownOptions: {
+      input: ['gra.html', ...['podstawa', 'landing', 'wiki', 'baza', 'ranking', 'prawne'].map(id => `src/strona/klient/${id}.ts`)]
+    }
   },
   test: {include: ['tests/**/*.test.ts'], environment: 'node'}
 })
