@@ -1,5 +1,5 @@
 import {reactive} from 'vue'
-import {ochrona} from '../../shared/skutki.ts'
+import {NA_METCE, ochrona} from '../../shared/skutki.ts'
 import {type Garment, garment} from '../../shared/catalog/ubrania.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {putOn, type Slot, SLOTS, type Wear} from '../../shared/ludzie.ts'
@@ -28,12 +28,12 @@ const RUCHY: Partial<Record<Slot, Trick>> = {
 /** Jak postać reaguje na nową rzecz */
 export const ruch = (g: Garment | undefined): Trick => RUCHY[g?.slot ?? 'nogi'] ?? 'podskok'
 
-/** Co z tej rzeczy jest poza wyglądem. Bluza i koszulka też coś dają, ale ikonka przy wszystkim nic by nie mówiła. */
+/** Co z tej rzeczy jest poza wyglądem */
 export function znaczki(g: Garment): {znak: string; opis: string}[] {
   const {warm, wet} = ochrona([g])
   return [
-    ...(warm >= 0.12 ? [{znak: 'slonce', opis: tr('Ciepłe')}] : []),
-    ...(wet >= 0.15 ? [{znak: 'deszcz', opis: tr('Na deszcz')}] : [])
+    ...(warm >= NA_METCE.warm ? [{znak: 'slonce', opis: tr('Ciepłe')}] : []),
+    ...(wet >= NA_METCE.wet ? [{znak: 'deszcz', opis: tr('Na deszcz')}] : [])
   ]
 }
 

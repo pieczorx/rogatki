@@ -22,6 +22,7 @@ import {hatch, put} from './chars/things.ts'
 import {Rings} from './chars/rings.ts'
 import {label, setLabel} from './labels.ts'
 import {lamps} from './lamps.ts'
+import {ASPHALT, HALF} from './models/nawierzchnie.ts'
 import {depthAt, WATER_LEVEL} from './water.ts'
 
 const {hypot, atan2, abs, sin, cos, min, max, exp, PI} = Math
@@ -48,6 +49,8 @@ interface Puppet {
   /** Na lądzie, brodzi po dnie czy płynie; przy zmianie wysokość dochodzi płynnie o `drop` */
   footing: 'lad' | 'brod' | 'woda' | null
   drop: number
+  /** O tyle wyżej stoi się na jezdni niż na trawie obok; bez tego bruk zakrywa bose stopy */
+  kerb: number
   lastX: number
   lastY: number
 }
@@ -64,6 +67,21 @@ const buried = (x: number, z: number): boolean => {
 const NAMED = 40
 /** Od tego momentu wchodzenia w głowę własnej postaci już nie widać */
 const HEAD = 0.55
+
+/** Czy w tym punkcie pod stopami jest jezdnia, a nie pobocze */
+function paved(px: number, py: number): boolean {
+  const [x, y] = [Math.floor(px), Math.floor(py)]
+  const mask = world.road(x, y)
+  // Na moście poziom jezdni jest już w poziomie gruntu
+  if (!mask || world.bridgeInfo(x, y)) return false
+  const [u, v] = [px - x - 0.5, py - y - 0.5]
+  if (hypot(u, v) < HALF) return true
+  for (let d = 0; d < 8; d++) {
+    const [a, b] = [DX[d]!, DY[d]!]
+    if (mask & (1 << d) && u * a + v * b > 0 && abs(u * b - v * a) < HALF * hypot(a, b)) return true
+  }
+  return false
+}
 
 /** Gracze, ich pojazdy i rekwizyty, tłum na peronach i przechodnie */
 export class People {
@@ -154,6 +172,7 @@ export class People {
         puff: 0,
         footing: null,
         drop: 0,
+        kerb: 0,
         lastX: w.x,
         lastY: w.y
       }
@@ -328,14 +347,15 @@ export class People {
       level = d.swims ? WATER_LEVEL : WATER_LEVEL - deep
     }
     if (p.footing && p.footing !== footing) {
-      p.drop += d.y - p.drop - level
+      p.drop += d.y - p.drop - p.kerb - level
       // Skok przez pół mapy to nie skok do wody
       if (abs(p.drop) > 0.6) p.drop = 0
       if (footing === 'woda') this.splash(w.x, w.y, min(1, 0.45 + p.speed * 0.15))
     }
     p.footing = footing
     p.drop *= exp(-dt * 8)
-    return level + p.drop + (d.swims ? 0 : (this.lifted.get(w.info.id) ?? 0))
+    p.kerb += ((footing === 'lad' && paved(w.x, w.y) ? ASPHALT : 0) - p.kerb) * (1 - exp(-dt * 18))
+    return level + p.drop + p.kerb + (d.swims ? 0 : (this.lifted.get(w.info.id) ?? 0))
   }
 
   /** Kropla po kropli i kręgi: skok do wody, a z większą siłą fala */

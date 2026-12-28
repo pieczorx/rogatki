@@ -1,3 +1,4 @@
+import type {BufferGeometry} from 'three'
 import {describe, expect, it} from 'vitest'
 import {figureOf} from '../src/client/render/chars/figure.ts'
 import {B, BONES} from '../src/client/render/chars/bones.ts'
@@ -8,7 +9,6 @@ import {seatOf} from '../src/client/render/chars/seating.ts'
 import {headroom, isOpen} from '../src/client/render/auta/index.ts'
 import {statekSeats} from '../src/client/render/statki/index.ts'
 import {oarsAt} from '../src/client/render/statki/wiosla.ts'
-import type {Model} from '../src/client/render/kit.ts'
 import {AUTO_LIST} from '../src/shared/catalog/auta.ts'
 import {STATEK_LIST} from '../src/shared/catalog/statki.ts'
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
@@ -17,7 +17,7 @@ import {ranking} from '../src/server/do/town.ts'
 import {TestGame} from './pomoc.ts'
 
 /** Krawędzie, za którymi nie ma drugiego trójkąta: przez nie widać wnętrze */
-function openEdges({geometry}: Pick<Model, 'geometry'>): number {
+function openEdges({geometry}: {geometry: BufferGeometry}): number {
   const p = geometry.getAttribute('position').array
   const key = (i: number): string => [0, 1, 2].map(d => Math.round(p[i * 3 + d]! * 1e4)).join()
   const seen = new Map<string, number>()
