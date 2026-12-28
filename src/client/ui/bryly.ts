@@ -4,6 +4,7 @@ import {carShape} from '../render/models/index.ts'
 import {itemShape} from '../render/models/rzeczy.ts'
 import {findShape} from '../render/models/skarby.ts'
 import {beam, stick, turned} from '../render/models/tools.ts'
+import {statekShape} from '../render/statki/index.ts'
 
 /**
  * Trójwymiarowe ikony interfejsu: figurki z tych samych klocków co świat, na ściętej podstawce jak pionek z planszówki.
@@ -945,6 +946,7 @@ export const BRYLY = {
   megafon,
   telefon: () => podstawka(nowy(), B.granat, 0.46, 0.46).add(itemShape('telefon'), 0, 0, 0, 0.35, 2),
   auto: () => podstawka(nowy(), B.asfalt, 0.46, 0.46).add(autoModel('maluch', B.czerwony), 0, 0, 0, 0.5, 1.7),
+  statek: () => podstawka(nowy(), B.niebo, 0.46, 0.46).add(statekShape('motorowka', B.czerwony), 0, 0.02, 0, 0.5, 0.62),
   plecak: () => podstawka(nowy(), B.trawa, 0.5, 0.5).add(itemShape('stelaz'), 0, 0, 0, 0.3, 1.5)
 } as const satisfies Record<string, () => Shape>
 

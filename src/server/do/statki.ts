@@ -1,5 +1,5 @@
 import {buildingType} from '../../shared/catalog/buildings.ts'
-import {statekType, type StatekType} from '../../shared/catalog/statki.ts'
+import {statekType, type StatekType, statkiIn} from '../../shared/catalog/statki.ts'
 import {GOODS, type Goods} from '../../shared/catalog/types.ts'
 import {cleanName} from '../../shared/characters.ts'
 import {chunkAt, clamp, distance} from '../../shared/geo.ts'
@@ -11,6 +11,7 @@ import {
   armed,
   farFromHull,
   GANGWAY,
+  goryNear,
   guestRoom,
   haulMs,
   haulPrice,
@@ -27,7 +28,6 @@ import {
   SALVO_REACH,
   SHORT_TRIP,
   SINK_MS,
-  statkiAt,
   tripFare,
   unsinkable
 } from '../../shared/zegluga.ts'
@@ -100,7 +100,7 @@ function useMaterials(g: Game, p: Player, type: StatekType): () => void {
 
 function buy(g: Game, p: Player, shop: number, id: string, color: string, name: string): number {
   const b = yardOf(g, p, shop)
-  const type = statkiAt(b.type).find(t => t.id === id) ?? refuse('Tego tu nie budują')
+  const type = statkiIn(b.type).find(t => t.id === id) ?? refuse('Tego tu nie budują')
   needLevel(p, type)
   const a = armadaOf(g)
   if ((a.owned.get(p.id)?.size ?? 0) >= MAX_STATKI) refuse(msg('Najwyżej {n} {n|statek|statki|statków}. Sprzedaj któryś.', {n: MAX_STATKI}))
@@ -436,6 +436,7 @@ function hitHard(g: Game, s: Statek, type: StatekType): boolean {
   const {view} = armadaOf(g)
   if (paceOf(g, s) < 0.4) return false
   const reach = type.length / 2 + 1
+  if (goryNear(view, s.x, s.y, reach + 2, g.time).some(o => farFromHull(type, s, o.x, o.y) < o.r + 0.6)) return true
   for (let i = 0; i < 24; i++) {
     const a = (i / 24) * Math.PI * 2
     for (const r of [reach * 0.35, reach * 0.7, reach]) {

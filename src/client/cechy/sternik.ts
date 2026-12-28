@@ -6,6 +6,7 @@ import {
   bestSail,
   burnOf,
   type Fala,
+  goryNear,
   iceAt,
   type Kadlub,
   mayMove,
@@ -17,11 +18,11 @@ import {
   type Ster,
   type Warunki
 } from '../../shared/zegluga.ts'
-import type {Seat} from '../eyes.ts'
+import {EYE_LEVEL, type Seat} from '../eyes.ts'
 import {pad} from '../input/pad.ts'
 import {morze} from '../morze.ts'
 import {sendAuto} from '../net.ts'
-import {miaraOf, type Statki} from '../render/statki.ts'
+import {miaraOf, PULL, type Statki, turnTo} from '../render/statki.ts'
 import {act, serverNow, ster, ui} from '../state.ts'
 import {type Boat, world} from '../world.ts'
 import type {Miejsce, Ruch} from './cecha.ts'
@@ -30,9 +31,6 @@ const STEP = 1 / 60
 const SEND_MS = 100
 /** Jedno pociągnięcie wiosłem: chwilę ciągnie, a potem łódka sunie sama */
 const STROKE = 1.15
-const PULL = 0.42
-
-const turnTo = (from: number, to: number): number => Math.atan2(Math.sin(to - from), Math.cos(to - from))
 
 /** Prowadzi statek od razu, bez czekania na serwer, i co chwilę mówi mu, gdzie jest */
 export class Sternik {
@@ -137,6 +135,7 @@ export class Sternik {
       if (out.hit > this.last.hit) Object.assign(this.last, {hit: out.hit, what: out.what})
     }
     this.#nudge(b, type)
+    this.#floe(type, time)
     this.#lens += turnTo(this.#lens, rig.angle) * (1 - Math.exp((-dt * 5) / (1 + type.length * 0.16)))
     Object.assign(b, {x: rig.x, y: rig.y, angle: rig.angle, tx: rig.x, ty: rig.y, tangle: rig.angle, v: rig.v})
     const now = performance.now()
@@ -226,6 +225,26 @@ export class Sternik {
     }
   }
 
+  /** Góra lodowa ustępuje tylko w opowieściach */
+  #floe(type: StatekType, time: number): void {
+    const {rig} = this
+    for (const g of goryNear(morze, rig.x, rig.y, type.length / 2 + 3, time)) {
+      for (const m of spine(type)) {
+        const [dx, dy] = [rig.x + Math.cos(rig.angle) * m - g.x, rig.y + Math.sin(rig.angle) * m - g.y]
+        const far = Math.hypot(dx, dy)
+        const touch = g.r * 0.85 + type.width / 2
+        if (far >= touch || far < 1e-3) continue
+        const next = {x: rig.x + (dx / far) * (touch - far), y: rig.y + (dy / far) * (touch - far), angle: rig.angle}
+        if (mayMove(morze, type, rig, next)) Object.assign(rig, next)
+        const along = (Math.cos(rig.angle) * dx + Math.sin(rig.angle) * dy) / far
+        const speed = -along * rig.v
+        if (speed <= 0) continue
+        rig.v += along * speed * 1.3
+        if (speed > this.last.hit) Object.assign(this.last, {hit: speed, what: 'skala'})
+      }
+    }
+  }
+
   #show(b: Boat): void {
     const type = statekType(b.info.type)
     const wind = windAt(serverNow())
@@ -248,20 +267,19 @@ export class Sternik {
   }
 
   /** Oczy sternika albo kamera za rufą */
-  seat(n: number): (Seat & {v: number}) | null {
+  seat(): (Seat & {v: number}) | null {
     const b = this.boat
     if (!b) return null
     const m = miaraOf(b.info.type)
-    const look = this.#boats.lookOf(b.info.id)
+    const {y, pitch, roll} = this.#boats.tiltOf(b.info.id)
     if (ui.view === 'oczy') {
-      const at = this.#boats.spotOn(b.info.id, n) ?? this.#boats.spotOn(b.info.id, 0)
-      if (at)
-        return {x: at.x, y: at.z, z: at.y + (at.sits ? 0.2 : 0.34), angle: b.angle, pitch: look?.pitch ?? 0, roll: look?.roll ?? 0, v: b.v, back: [0, 0]}
+      const at = this.#boats.spotOf(b.info.id, ui.me!.id)
+      if (at) return {x: at.x, y: at.z, z: at.y + (at.sits ? 0.2 : EYE_LEVEL), angle: b.angle, pitch, roll, v: b.v, back: [0, 0]}
     }
     const long = m.front - m.back
     // Kamera zostaje z tyłu, gdy statek się rozpędza, i dogania go na postoju
     this.#far += (Math.abs(b.v) * 0.12 - this.#far) * 0.05
-    const z = (look?.y ?? 0) + m.tall * 0.75 + 0.12
+    const z = y + Math.min(m.tall, 0.4 + long * 0.12) * 0.8 + 0.12
     return {x: b.x, y: b.y, z, angle: this.#lens, pitch: -0.2, roll: 0, v: b.v, back: [1.7 + long * 0.95 + this.#far, 0.34 + long * 0.13]}
   }
 }

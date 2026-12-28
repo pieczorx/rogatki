@@ -1,9 +1,11 @@
-import type {BiomeId} from './biomy.ts'
-import {type Akwen, STATEK_LIST, type StatekGroup, type StatekType} from './catalog/statki.ts'
+import {type BiomeId, yearIn} from './biomy.ts'
+import {type Akwen, statkiIn, type StatekGroup, type StatekType} from './catalog/statki.ts'
 import {alongBridge, bridgeType, bridgeUnder, DECK, deckAt, type Placed} from './catalog/mosty.ts'
 import {fare} from './balance.ts'
-import {clamp, inWorld} from './geo.ts'
+import {yearAt} from './climate.ts'
+import {clamp, inWorld, type Point} from './geo.ts'
 import {FUELS} from './jazda.ts'
+import {chance} from './random.ts'
 import type {TileView} from './rail.ts'
 import {frozenIn} from './seasons.ts'
 import type {Wiatr} from './wiatr.ts'
@@ -67,6 +69,34 @@ export const iceAt = (view: SeaView, px: number, py: number, time: number): bool
   const [x, y] = [Math.floor(px), Math.floor(py)]
   const kind = view.kind(x, y)
   return (kind === Terrain.LAKE || kind === Terrain.RIVER) && frozenIn(view.biome(x, y), time)
+}
+
+/** Co ile pól może dryfować jedna góra */
+const FLOE = 30
+export interface Gora extends Point {
+  r: number
+  /** Do wyglądu, 0-1 */
+  seed: number
+}
+/** Góry lodowe wynikają z miejsca i pory roku, więc wszyscy widzą te same i nikt ich nie zapisuje */
+export function goryNear(view: SeaView, x: number, y: number, reach: number, time: number): Gora[] {
+  const out: Gora[] = []
+  const year = yearAt(time)
+  const [x0, x1, y0, y1] = [x - reach, x + reach, y - reach, y + reach].map(v => Math.floor(v / FLOE)) as [number, number, number, number]
+  for (let cx = x0; cx <= x1; cx++) {
+    for (let cy = y0; cy <= y1; cy++) {
+      const luck = chance(cx, cy, 71)
+      if (luck > 0.55) continue
+      const g = {x: (cx + 0.15 + chance(cx, cy, 72) * 0.7) * FLOE, y: (cy + 0.15 + chance(cx, cy, 73) * 0.7) * FLOE}
+      if (Math.abs(g.x - x) > reach || Math.abs(g.y - y) > reach) continue
+      const [tx, ty] = [Math.floor(g.x), Math.floor(g.y)]
+      // Zimą i w zimnych krainach jest ich pełno, a latem trafia się jedna zabłąkana
+      if (luck > (yearIn(view.biome(tx, ty), year).ice > 0.5 ? 0.55 : 0.07)) continue
+      if ([0, 3, -3].some(d => akwenOf(view.kind(tx + d, ty)) !== 'morze' || akwenOf(view.kind(tx, ty + d)) !== 'morze')) continue
+      out.push({...g, r: 0.7 + chance(cx, cy, 74) * 0.9, seed: chance(cx, cy, 75)})
+    }
+  }
+  return out
 }
 
 // --- Kadłub ---
@@ -310,20 +340,11 @@ export const refuelCost = (type: StatekType, part: number, margin = 0): number =
 export const MAX_STATKI = 8
 export const NAME_LENGTH = 24
 
-const YARDS: Readonly<Record<string, (t: StatekType) => boolean>> = {
-  'stocznia-mala': t => t.length <= 2.4 && t.price <= 60_000,
-  stocznia: t => t.length > 1.3 && t.length <= 6,
-  'stocznia-duza': t => t.length > 4
-}
 const QUAYS: ReadonlySet<string> = new Set(['pomost', 'molo', 'przystan'])
 
-export const isYard = (building: string): boolean => building in YARDS
+export const isYard = (building: string): boolean => statkiIn(building).length > 0
 export const isQuay = (building: string): boolean => QUAYS.has(building)
 export const isPort = (building: string): boolean => isYard(building) || isQuay(building)
-
-/** Co buduje ta stocznia, od najtańszego */
-export const statkiAt = (building: string): StatekType[] =>
-  STATEK_LIST.filter(t => YARDS[building]?.(t)).toSorted((a, b) => a.price - b.price)
 
 export const resaleOf = (type: StatekType): number => Math.round(type.price * 0.5)
 /** Nic kupionego nie przepada: wrak stoi w stoczni, dopóki ktoś nie zapłaci za łatanie */

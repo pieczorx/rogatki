@@ -28,7 +28,7 @@ import type {Puffs} from './render/puffs.ts'
 import {hourAt, Stage} from './render/stage.ts'
 import type {Trains} from './render/trains.ts'
 import {Sounds} from './sounds.ts'
-import {act, actions, type BuildTool, openPanel, type Prompt, serverNow, toast, ui, useTool, wheel} from './state.ts'
+import {act, actions, type BuildTool, openPanel, type Prompt, serverNow, ster, toast, ui, useTool, wheel} from './state.ts'
 import {zl} from './ui/slowa.ts'
 import {stepBy, Stroll} from './walk.ts'
 import {world} from './world.ts'
@@ -61,6 +61,7 @@ const URGENT: Record<string, number> = {
   krzyk: 0,
   czerwone: 0,
   auto: 2,
+  statek: 2,
   tankuj: 2,
   paczka: 2,
   kram: 3,

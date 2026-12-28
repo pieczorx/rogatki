@@ -14,39 +14,38 @@ import {
 } from 'three'
 import {statekType} from '../../shared/catalog/statki.ts'
 import {clamp, smooth} from '../../shared/geo.ts'
-import {airOf, clearance, offWind, rows, SINK_MS} from '../../shared/zegluga.ts'
-import {windAt} from '../../shared/wiatr.ts'
+import {type Gora, goryNear, offWind, rows, SINK_MS} from '../../shared/zegluga.ts'
+import {type Wiatr, windAt} from '../../shared/wiatr.ts'
 import {Terrain} from '../../shared/worldgen.ts'
 import {morze} from '../morze.ts'
-import {ui} from '../state.ts'
+import {serverNow, ui} from '../state.ts'
 import {type Boat, world} from '../world.ts'
 import type {Frame} from './diorama.ts'
 import {env} from './env.ts'
 import {Shape, WORLD} from './kit.ts'
 import {label, setLabel, sizeLabel} from './labels.ts'
 import {type Lamp, lamps} from './lamps.ts'
+import {peg} from './models/bits.ts'
 import type {Puffs} from './puffs.ts'
-import {statekModel, type StatekPart, statekParts} from './statki/index.ts'
+import {statekModel, statekModelFar, type StatekPart, statekParts, statekSeats} from './statki/index.ts'
 import {WATER_LEVEL} from './water.ts'
 
 const {abs, atan2, cos, exp, hypot, max, min, PI, sin} = Math
 
-const FAR = 80
+const FAR = 90
 const LIT = 44
-/** Nowy model to kilka milisekund pracy, więc port pełen różnych statków wchodzi po kilka na klatkę */
-const BUILDS = 2
+/** Nowy model to kilka milisekund pracy, więc port pełen różnych statków wchodzi po jednym na klatkę */
+const BUILDS = 1
 const NAMES = 8
 const FOAM = 1400
-const DOTS = 300
+/** Część ruchu wiosła, w której pióro ciągnie wodę */
+export const PULL = 0.42
 
 const UP = new Vector3(0, 1, 0)
 const SIDE = new Vector3(0, 0, 1)
 const LONG = new Vector3(1, 0, 0)
-const RED = new Color('#ff3b28')
-const GREEN = new Color('#35ff7d')
-const WHITE = new Color('#fff3d0')
 
-const turnTo = (from: number, to: number): number => atan2(sin(to - from), cos(to - from))
+export const turnTo = (from: number, to: number): number => atan2(sin(to - from), cos(to - from))
 
 // --- Woda pod kadłubem ---
 
@@ -72,118 +71,39 @@ export interface Miara {
   front: number
   back: number
   half: number
-  /** Najwyższy punkt kadłuba z nadbudówką, bez masztu */
+  /** Najwyższy punkt kadłuba z nadbudówką */
   tall: number
-  /** Najwyższy punkt razem z masztem */
-  mast: number
-  /** Miejsca na pokładzie: pierwsze jest dla sternika */
-  seats: readonly (readonly [x: number, y: number, z: number])[]
-  chimneys: readonly (readonly [x: number, y: number, z: number])[]
 }
 
 const miary = new Map<string, Miara>()
 
-/** Wysokość pokładu na siatce: najwyższa płaska ścianka nad każdym punktem */
-function decks(s: Shape, front: number, back: number, half: number): (x: number, z: number) => number | null {
-  const [nx, nz] = [48, 16]
-  const grid = new Float32Array(nx * nz).fill(-9)
-  const [w, d] = [(front - back) / nx, (half * 2) / nz]
-  const p = s.position
-  for (let i = 0; i < p.length; i += 9) {
-    if (s.normal[i + 1]! < 0.55) continue
-    const [ax, ay, az, bx, by, bz, cx, cy, cz] = [p[i]!, p[i + 1]!, p[i + 2]!, p[i + 3]!, p[i + 4]!, p[i + 5]!, p[i + 6]!, p[i + 7]!, p[i + 8]!]
-    const area = (bx - ax) * (cz - az) - (cx - ax) * (bz - az)
-    if (abs(area) < 1e-6) continue
-    const [u0, u1] = [Math.floor((min(ax, bx, cx) - back) / w), Math.ceil((max(ax, bx, cx) - back) / w)]
-    const [v0, v1] = [Math.floor((min(az, bz, cz) + half) / d), Math.ceil((max(az, bz, cz) + half) / d)]
-    for (let u = max(0, u0); u < min(nx, u1 + 1); u++) {
-      for (let v = max(0, v0); v < min(nz, v1 + 1); v++) {
-        const [x, z] = [back + (u + 0.5) * w, -half + (v + 0.5) * d]
-        const m = ((bx - x) * (cz - z) - (cx - x) * (bz - z)) / area
-        const n = ((cx - x) * (az - z) - (ax - x) * (cz - z)) / area
-        if (m < 0 || n < 0 || m + n > 1) continue
-        const at = u * nz + v
-        grid[at] = max(grid[at]!, ay * m + by * n + cy * (1 - m - n))
-      }
-    }
-  }
-  return (x, z) => {
-    const [u, v] = [Math.floor((x - back) / w), Math.floor((z + half) / d)]
-    const y = u < 0 || v < 0 || u >= nx || v >= nz ? -9 : grid[u * nz + v]!
-    return y > -5 ? y : null
-  }
-}
-
-/** Gdzie na pokładzie da się stanąć: płasko, nie na samym brzegu i nie na dachu, jeśli jest coś niżej */
-function placesOn(s: Shape, front: number, back: number, half: number, want: number): [number, number, number][] {
-  const deck = decks(s, front, back, half)
-  const all: {x: number; y: number; z: number}[] = []
-  const foot = min(0.09, half * 0.4)
-  for (let x = back + foot * 1.6; x < front - foot * 2; x += 0.06) {
-    for (let z = -half + foot * 1.4; z <= half - foot * 1.4 + 1e-3; z += 0.05) {
-      const y = deck(x, z)
-      if (y === null) continue
-      const around = [deck(x + foot, z), deck(x - foot, z), deck(x, z + foot), deck(x, z - foot)]
-      if (around.every(o => o !== null && abs(o - y) < 0.04)) all.push({x, y, z})
-    }
-  }
-  if (!all.length) return [[back * 0.4, 0.12, 0]]
-  const low = min(...all.map(o => o.y))
-  const helm = back * 0.45
-  // Sternik stoi z tyłu na środku, a reszta tam, gdzie zostało miejsce, byle nie po drabinach
-  const cost = (o: {x: number; y: number; z: number}): number => (o.y - low) * 1.6 + abs(o.z) * 0.7
-  const out: [number, number, number][] = []
-  const first = all.reduce((a, b) => (cost(b) + abs(b.x - helm) < cost(a) + abs(a.x - helm) ? b : a))
-  out.push([first.x, first.y, first.z])
-  while (out.length < want) {
-    let best: (typeof all)[number] | null = null
-    let score = -Infinity
-    for (const o of all) {
-      const near = min(...out.map(([x, , z]) => hypot(x - o.x, z - o.z)))
-      if (near < 0.2) continue
-      const value = min(near, 0.7) - cost(o)
-      if (value > score) [best, score] = [o, value]
-    }
-    if (!best) break
-    out.push([best.x, best.y, best.z])
-  }
-  return out
-}
-
-const CREW = 8
-
 export function miaraOf(type: string): Miara {
-  const old = miary.get(type)
-  if (old) return old
-  const info = statekType(type)
-  const color = info.colors[0]!
-  const s = statekModel(type, color)
-  const out = {front: 0.1, back: -0.1, half: 0.05, tall: 0.1}
-  for (let i = 0; i < s.position.length; i += 3) {
-    out.front = max(out.front, s.position[i]!)
-    out.back = min(out.back, s.position[i]!)
-    out.tall = max(out.tall, s.position[i + 1]!)
-    out.half = max(out.half, abs(s.position[i + 2]!))
+  let m = miary.get(type)
+  if (m) return m
+  const {position: p} = statekModel(type, statekType(type).colors[0]!)
+  m = {front: 0.1, back: -0.1, half: 0.05, tall: 0.1}
+  for (let i = 0; i < p.length; i += 3) {
+    m.front = max(m.front, p[i]!)
+    m.back = min(m.back, p[i]!)
+    m.tall = max(m.tall, p[i + 1]!)
+    m.half = max(m.half, abs(p[i + 2]!))
   }
-  let mast = out.tall
-  for (const {shape, at} of statekParts(type, color))
-    for (let i = 1; i < shape.position.length; i += 3) mast = max(mast, shape.position[i]! + at[1])
-  const m: Miara = {...out, mast, seats: placesOn(s, out.front, out.back, out.half, min(CREW, info.seats)), chimneys: kominy(s, out)}
   miary.set(type, m)
   return m
 }
 
-/** Kominy to wysokie, wąskie rzeczy blisko osi; ich wyloty to skupiska najwyższych punktów */
-function kominy(s: Shape, m: {tall: number; front: number; back: number}): [number, number, number][] {
-  const out: [number, number, number][] = []
-  for (let i = 0; i < s.position.length; i += 3) {
-    const [x, y, z] = [s.position[i]!, s.position[i + 1]!, s.position[i + 2]!]
-    if (y < m.tall * 0.88 || abs(z) > 0.25) continue
-    const near = out.find(o => hypot(o[0] - x, o[2] - z) < (m.front - m.back) * 0.07 + 0.1)
-    if (!near) out.push([x, y, z])
-    else if (y > near[1]) near[1] = y
+/** Odbicie przez oś statku. Sama skala -1 odwróciłaby też ścianki, a z nimi światło na żaglu. */
+function mirrored(src: Shape): Shape {
+  const s = new Shape()
+  const flip = (from: readonly number[], to: number[], n: number, sign: number): void => {
+    for (let t = 0; t < from.length; t += n * 3)
+      for (const v of [0, 2, 1]) for (let k = 0; k < n; k++) to.push(from[t + v * n + k]! * (k === 2 ? sign : 1))
   }
-  return out.slice(0, 4)
+  flip(src.position, s.position, 3, -1)
+  flip(src.normal, s.normal, 3, -1)
+  flip(src.color, s.color, 3, 1)
+  flip(src.fx, s.fx, 4, 1)
+  return s
 }
 
 // --- Kopie ---
@@ -196,9 +116,9 @@ class Kopie {
   readonly #shadow: boolean
   #mesh: InstancedMesh
   #room: number
-  n = 0
+  #n = 0
 
-  constructor(scene: Scene, geometry: BufferGeometry, room = 8, material: Material = WORLD, shadow = true) {
+  constructor(scene: Scene, geometry: BufferGeometry, room = 4, shadow = true, material: Material = WORLD) {
     this.#scene = scene
     this.#geometry = geometry
     this.#material = material
@@ -216,7 +136,7 @@ class Kopie {
   }
 
   add(m: Matrix4): void {
-    if (this.n >= this.#room) {
+    if (this.#n >= this.#room) {
       const old = this.#mesh
       this.#room *= 2
       this.#mesh = this.#make()
@@ -224,14 +144,14 @@ class Kopie {
       this.#scene.remove(old)
       old.dispose()
     }
-    this.#mesh.setMatrixAt(this.n++, m)
+    this.#mesh.setMatrixAt(this.#n++, m)
   }
 
   flush(): void {
-    this.#mesh.count = this.n
-    this.#mesh.visible = this.n > 0
+    this.#mesh.count = this.#n
+    this.#mesh.visible = this.#n > 0
     this.#mesh.instanceMatrix.needsUpdate = true
-    this.n = 0
+    this.#n = 0
   }
 }
 
@@ -297,27 +217,39 @@ class Kilwater {
   }
 }
 
-/** Biały wąs pod dziobem: skręcona płetwa wody po prawej burcie; na lewą odbija się w lustrze */
+/** Biały wąs pod dziobem: skręcona płetwa wody po prawej burcie */
 function was(): Shape {
   const s = new Shape().look({season: 'czysty', gloss: 0.5})
   const steps = 5
+  const up = (t: number): number => sin(min(1, t * 1.25) * PI) * 0.9 + 0.1
+  const at = (t: number, h: number, far: number): [number, number, number] => [-t, up(t) * h, (0.1 + t * 0.9) * far]
   for (let i = 0; i < steps; i++) {
     const [a, b] = [i / steps, (i + 1) / steps]
-    const h = (t: number): number => sin(min(1, t * 1.25) * PI) * 0.9 + 0.1
-    const out = (t: number): number => 0.1 + t * 0.9
-    const p = (t: number, up: number, far: number): [number, number, number] => [-t, h(t) * up, out(t) * far]
-    const quad = [p(a, 0, 1), p(b, 0, 1), p(b, 1, 0.72), p(a, 1, 0.72)] as const
-    s.quad(quad[0], quad[1], quad[2], quad[3], '#ffffff').quad(quad[3], quad[2], quad[1], quad[0], '#e6f5fb')
-    const lip = [p(a, 1, 0.72), p(b, 1, 0.72), p(b, 0.72, 1.18), p(a, 0.72, 1.18)] as const
-    s.quad(lip[0], lip[1], lip[2], lip[3], '#ffffff').quad(lip[3], lip[2], lip[1], lip[0], '#d5edf6')
+    const wall = [at(a, 0, 1), at(b, 0, 1), at(b, 1, 0.72), at(a, 1, 0.72)] as const
+    const lip = [at(a, 1, 0.72), at(b, 1, 0.72), at(b, 0.72, 1.18), at(a, 0.72, 1.18)] as const
+    for (const [q, c] of [
+      [wall, '#ffffff'],
+      [lip, '#e6f5fb']
+    ] as const)
+      s.quad(q[0], q[1], q[2], q[3], c).quad(q[3], q[2], q[1], q[0], '#d5edf6')
   }
   return s
+}
+
+/** Góra lodowa; dziewięć dziesiątych jest pod wodą i tylko czeka */
+function gora(seed: number): Shape {
+  const s = new Shape().look({season: 'czysty', gloss: 0.7})
+  const ice = ['#e4f5fb', '#c6e6f3', '#f4fcff', '#a9d6e9']
+  s.ico(0, 0.1, 0, 0.8, ice, {jag: 0.3, seed: seed + 1, detail: 1})
+  s.ico(0.28, 0.45, -0.16, 0.52, ice, {jag: 0.34, seed: seed + 5, detail: 1})
+  s.ico(-0.42, 0.2, 0.3, 0.4, ice, {jag: 0.3, seed: seed + 9})
+  return s.ico(0.34, 0.95, -0.14, 0.3, ice, {jag: 0.4, seed: seed + 13})
 }
 
 // --- Statki ---
 
 /** To, czego nie ma w wiadomościach: skąd statek płynie na ekranie i jak się kołysze */
-export interface Wyglad {
+interface Wyglad {
   tx: number
   ty: number
   quiet: number
@@ -327,20 +259,37 @@ export interface Wyglad {
   v: number
   angle: number
   turn: number
-  /** Żagiel, zanim wciągnie go załoga, i strona, na którą się wychylił */
+  /** Żagiel, zanim wciągnie go załoga, i jego wychył: -1 lewa burta, 1 prawa */
   sail: number
   boom: number
   /** Faza wiosła i to, czy ktoś teraz wiosłuje */
   oar: number
   pull: number
+  spin: number
+  /** Dokąd patrzą działa względem dziobu, do kiedy i jak bardzo już się obróciły, 0-1 */
+  turret: number
+  aimed: number
+  ready: number
   foam: number
   smoke: number
-  fold: number
-  readonly matrix: Matrix4
+  far: number
+  matrix: Matrix4
   deck: Lamp
   beam: Lamp
   left: Lamp
   right: Lamp
+}
+
+interface Czesc {
+  part: StatekPart
+  copies: Kopie
+  /** Żagiel wybrzuszony w drugą stronę */
+  other: Kopie | null
+}
+
+interface Szkutnia {
+  near: Kopie
+  parts: Czesc[]
 }
 
 export interface Miejscowka {
@@ -351,28 +300,39 @@ export interface Miejscowka {
   sits: boolean
 }
 
-interface Szkutnia {
-  body: Kopie
-  parts: {part: StatekPart; copies: Kopie}[]
-}
+const TOURISTS = [
+  ['#e8743b', '#f0c39a'],
+  ['#3f9fc7', '#c98a5a'],
+  ['#f0bf2a', '#8d5a3a'],
+  ['#8f5aa8', '#f3d2b0']
+] as const
+const TOURIST_TALL = 0.27
 
 /** Statki na wodzie: własny, cudze i te na kotwicy */
 export class Statki {
   readonly #scene: Scene
   readonly #puffs: Puffs
   readonly #yard = new Map<string, Szkutnia>()
+  readonly #small = new Map<string, Kopie>()
+  readonly #parts = new Map<Shape, {copies: Kopie; other: Kopie | null}>()
   readonly #looks = new Map<number, Wyglad>()
   readonly #foam: Kilwater
-  readonly #bow: Kopie
-  readonly #dots: InstancedMesh
+  readonly #bow: readonly [Kopie, Kopie]
+  readonly #people: readonly Kopie[]
+  readonly #ice: readonly Kopie[]
+  #floes: Gora[] = []
+  #floesAt = 0
   readonly #names: Sprite[] = []
-  #dot = 0
   #builds = 0
+  #ticked = false
+  #x = 0
+  #z = 0
+  /** Kto stoi na którym pokładzie; sternik zawsze pierwszy */
+  readonly #crews = new Map<number, number[]>()
   /** Statek pod moim sterem: prowadzi go cechy/sternik.ts, więc tutaj nikt go nie wygładza */
   mine: number | null = null
   /** Faza i siła moich wioseł, 0-1 */
-  oar = {phase: 0, pull: 0}
-  readonly #m = new Matrix4()
+  readonly oar = {phase: 0, pull: 0}
   readonly #part = new Matrix4()
   readonly #at = new Vector3()
   readonly #size = new Vector3()
@@ -383,37 +343,17 @@ export class Statki {
     this.#scene = scene
     this.#puffs = puffs
     this.#foam = new Kilwater(scene)
-    this.#bow = new Kopie(scene, was().build(), 32, WORLD, false)
-    const dot = new Shape().as({neon: 1, season: 'czysty'}, q => q.box(0, -0.5, 0, 1, 1, 1, '#ffffff', {bottom: true})).build()
-    this.#dots = new InstancedMesh(dot, WORLD, DOTS)
-    this.#dots.frustumCulled = false
-    this.#dots.setColorAt(0, RED)
-    this.#dots.count = 0
-    scene.add(this.#dots)
+    const right = was()
+    this.#bow = [new Kopie(scene, right.build(), 16, false), new Kopie(scene, mirrored(right).build(), 16, false)]
+    this.#people = TOURISTS.map(([body, head]) => {
+      const s = peg(new Shape().look({season: 'czysty'}), 0, 0, 0, TOURIST_TALL, body, head)
+      return new Kopie(scene, s.build(), 8)
+    })
+    this.#ice = [0, 1, 2].map(i => new Kopie(scene, gora(i * 20).build(), 8))
     world.on('statek-gone', id => this.#looks.delete(id))
   }
 
-  /** Do zdjęć i testów */
-  get count(): {statki: number; rodzaje: number} {
-    return {statki: this.#looks.size, rodzaje: this.#yard.size}
-  }
-
-  lookOf(id: number): Wyglad | undefined {
-    return this.#looks.get(id)
-  }
-
-  #szkutnia(type: string, color: string): Szkutnia | null {
-    const key = `${type}|${color}`
-    const old = this.#yard.get(key)
-    if (old || this.#builds >= BUILDS) return old ?? null
-    this.#builds++
-    const made = {
-      body: new Kopie(this.#scene, statekModel(type, color).build(), 4),
-      parts: statekParts(type, color).map(part => ({part, copies: new Kopie(this.#scene, part.shape.build(), 4)}))
-    }
-    this.#yard.set(key, made)
-    return made
-  }
+  // --- Położenie ---
 
   #look(b: Boat): Wyglad {
     let l = this.#looks.get(b.info.id)
@@ -429,12 +369,16 @@ export class Statki {
       angle: b.angle,
       turn: 0,
       sail: b.info.sail ?? 0,
-      boom: 0.4,
+      boom: 0.3,
       oar: 0,
       pull: 0,
+      spin: 0,
+      turret: 0,
+      aimed: 0,
+      ready: 0,
       foam: 0,
       smoke: 0,
-      fold: 0,
+      far: Infinity,
       matrix: new Matrix4(),
       deck: {x: 0, z: 0, r: 2, color: '#ffd9a0', power: 0.7},
       beam: {x: 0, z: 0, r: 6, color: '#fff1d0', power: 1, angle: 0, cone: 0.36},
@@ -457,52 +401,49 @@ export class Statki {
     l.tx = b.tx
     l.ty = b.ty
     // Laweta i stocznia przestawiają statek o pół świata: bez przejazdu przez las
-    const ease = hypot(b.tx - b.x, b.ty - b.y) > 8 ? 1 : 1 - exp(-dt * 6)
+    const jump = hypot(b.tx - b.x, b.ty - b.y) > 8
+    const ease = jump ? 1 : 1 - exp(-dt * 6)
     b.x += (b.tx - b.x) * ease
     b.y += (b.ty - b.y) * ease
-    b.angle += turnTo(b.angle, b.tangle) * (ease === 1 ? 1 : 1 - exp(-dt * 5))
+    b.angle += turnTo(b.angle, b.tangle) * (jump ? 1 : 1 - exp(-dt * 5))
   }
 
-  update(f: Frame): void {
-    this.#builds = 0
-    this.#dot = 0
-    const wind = windAt(f.time)
-    const near: {b: Boat; far: number; top: number}[] = []
+  /** Położenia na tę klatkę. Trzeba je znać przed ludźmi, bo inaczej załoga jechałaby klatkę za pokładem. */
+  tick(dt: number): void {
+    this.#ticked = true
+    this.#crews.clear()
+    for (const w of world.players.values()) {
+      const id = w.info.statek
+      if (id == null) continue
+      const crew = this.#crews.get(id)
+      const helm = world.statki.get(id)?.info.helm === w.info.id
+      if (!crew) this.#crews.set(id, [w.info.id])
+      else if (helm) crew.unshift(w.info.id)
+      else crew.push(w.info.id)
+    }
+    const time = serverNow()
+    const wind = windAt(time)
     for (const b of world.statki.values()) {
       const l = this.#look(b)
+      l.far = Infinity
       if (b.info.hauled) continue
-      const sunk = b.info.sunk === undefined ? null : clamp((f.time - b.info.sunk) / SINK_MS, 0, 1)
+      const sunk = b.info.sunk === undefined ? 0 : clamp((time - b.info.sunk) / SINK_MS, 0, 1)
       if (sunk === 1) continue
-      if (b.info.id !== this.mine) this.#follow(b, l, f.dt)
+      if (b.info.id !== this.mine) this.#follow(b, l, dt)
+      const far = hypot(b.x - this.#x, b.y - this.#z)
+      if (far > FAR + 7) continue
       const m = miaraOf(b.info.type)
-      const far = max(0, hypot(b.x - f.x, b.y - f.y) - m.front)
-      if (far > FAR) continue
-      this.#rock(b, l, m, f.dt, wind.angle, wind.force)
-      if (sunk !== null) this.#sink(l, m, sunk)
-      this.#draw(b, l, m, far, wind, f.dt)
-      this.#wake(b, l, m, far, f.dt)
-      if (far < LIT) this.#shine(b, l, m, far, f, sunk)
-      if (far < 7 && (b.info.id !== ui.me?.statek || !ui.eyes)) near.push({b, far, top: l.y + m.tall})
+      l.far = max(0, far - m.front)
+      this.#rock(b, l, m, dt, wind)
+      if (sunk) this.#sink(l, m, sunk)
     }
-    for (const {body, parts} of this.#yard.values()) {
-      body.flush()
-      for (const p of parts) p.copies.flush()
-    }
-    this.#bow.flush()
-    this.#foam.update(f.dt)
-    this.#dots.count = this.#dot
-    this.#dots.visible = this.#dot > 0
-    this.#dots.instanceMatrix.needsUpdate = true
-    this.#dots.instanceColor!.needsUpdate = true
-    this.#tags(near, f)
   }
 
   /** Fala podnosi dziób, zakręt kładzie na burtę, a wiatr w żaglach pochyla */
-  #rock(b: Boat, l: Wyglad, m: Miara, dt: number, blows: number, force: number): void {
+  #rock(b: Boat, l: Wyglad, m: Miara, dt: number, wind: Wiatr): void {
     const type = statekType(b.info.type)
     const [c, s] = [cos(b.angle), sin(b.angle)]
-    const kind = world.kind(Math.floor(b.x), Math.floor(b.y))
-    const amp = swell(kind) * (0.6 + force * 1.3)
+    const amp = swell(world.kind(Math.floor(b.x), Math.floor(b.y))) * (0.6 + wind.force * 1.3)
     // Długi kadłub leży na kilku falach naraz, więc prawie ich nie czuje
     const light = 1 / (0.75 + type.length * 0.32)
     const reach = min(type.length * 0.45, 1.1)
@@ -515,17 +456,13 @@ export class Statki {
       l.v += (b.v - l.v) * min(1, dt * 8)
       const up = (abs(l.v) / max(1, type.speed)) * (type.fuel ? 0.07 : 0.025)
       const pitch = ((bow - stern) * amp * 1.3) / max(0.35, reach) + clamp(gain * 0.01, -0.05, 0.05) + up
-      const press = sin(blows - b.angle) * force * l.sail * 0.32
-      const roll = ((left - right) * amp * 1.5) / max(0.3, m.half) + (-l.turn * l.v * 0.045 + press) * min(1, light * 1.5)
+      const press = sin(wind.angle - b.angle) * wind.force * l.sail * 0.34
+      const roll = ((left - right) * amp * 1.5) / max(0.3, m.half) + (press - l.turn * l.v * 0.045) * min(1, light * 1.5)
       const ease = min(1, dt * (2.2 + 5 * light))
       l.pitch += (clamp(pitch * light * 1.5, -0.2, 0.22) - l.pitch) * ease
       l.roll += (clamp(roll, -0.42, 0.42) - l.roll) * ease
       l.y += (WATER_LEVEL + ((bow + stern) / 2) * amp * light - l.y) * min(1, dt * 9)
     }
-    this.#pose(b, l)
-  }
-
-  #pose(b: Boat, l: Wyglad): void {
     this.#q.setFromAxisAngle(UP, -b.angle)
     this.#q.multiply(this.#tilt.setFromAxisAngle(SIDE, l.pitch)).multiply(this.#tilt.setFromAxisAngle(LONG, l.roll))
     l.matrix.compose(this.#at.set(b.x, l.y, b.y), this.#q, this.#size.set(1, 1, 1))
@@ -534,53 +471,158 @@ export class Statki {
   /** Dostojnie: najpierw lekki przechył, potem dziób pod wodę, a na końcu rufa staje i znika */
   #sink(l: Wyglad, m: Miara, t: number): void {
     const nose = smooth(0.05, 0.75, t) * 0.32 + smooth(0.7, 0.95, t) * 0.6
-    const down = smooth(0.1, 0.8, t) * m.tall * 0.55 + smooth(0.78, 1, t) * (m.front * 1.3 + m.mast)
-    this.#part.makeRotationZ(-nose)
-    this.#m.makeRotationX(smooth(0, 0.4, t) * 0.13)
-    l.matrix.multiply(this.#part).multiply(this.#m)
+    const down = smooth(0.1, 0.8, t) * m.tall * 0.5 + smooth(0.78, 1, t) * (m.front * 1.3 + m.tall)
+    l.matrix.multiply(this.#part.makeRotationZ(-nose)).multiply(this.#part.makeRotationX(smooth(0, 0.4, t) * 0.13))
     l.matrix.elements[13]! -= down
   }
 
-  #draw(b: Boat, l: Wyglad, m: Miara, far: number, wind: {angle: number; force: number}, dt: number): void {
+  // --- Rysowanie ---
+
+  update(f: Frame): void {
+    if (!this.#ticked) this.tick(f.dt)
+    this.#ticked = false
+    this.#x = f.x
+    this.#z = f.y
+    this.#builds = 0
+    const wind = windAt(f.time)
+    const near: {b: Boat; far: number; top: number}[] = []
+    for (const b of world.statki.values()) {
+      const l = this.#look(b)
+      if (l.far > FAR) continue
+      const m = miaraOf(b.info.type)
+      this.#draw(b, l, wind, f.dt)
+      this.#wake(b, l, m, f.dt)
+      if (l.far < LIT) this.#shine(b, l, m, f.dt)
+      if (l.far < 24) this.#guests(b)
+      if (l.far < 7 && (b.info.id !== ui.me?.statek || !ui.eyes)) near.push({b, far: l.far, top: l.y + min(m.tall, 1.6)})
+    }
+    for (const c of this.#small.values()) c.flush()
+    for (const y of this.#yard.values()) y.near.flush()
+    for (const p of this.#parts.values()) {
+      p.copies.flush()
+      p.other?.flush()
+    }
+    this.#floating(f)
+    for (const c of [...this.#bow, ...this.#people, ...this.#ice]) c.flush()
+    this.#foam.update(f.dt)
+    this.#tags(near, f)
+  }
+
+  /** Góry lodowe w okolicy. Stoją od pory roku do pory roku, więc wystarczy szukać ich co sekundę. */
+  #floating(f: Frame): void {
+    if (f.now > this.#floesAt) {
+      this.#floesAt = f.now + 1000
+      this.#floes = goryNear(morze, f.x, f.y, 70, f.time)
+    }
+    for (const {x, y, r, seed} of this.#floes) {
+      this.#q.setFromAxisAngle(UP, seed * 6)
+      this.#q.multiply(this.#tilt.setFromAxisAngle(SIDE, sin(env.time.value * 0.5 + seed * 9) * 0.035))
+      this.#at.set(x, WATER_LEVEL + waveAt(x, y) * 0.02, y)
+      this.#ice[Math.floor(seed * 2.99)]!.add(this.#part.compose(this.#at, this.#q, this.#size.set(r, r, r)))
+      if (Math.random() < f.dt * 0.8) this.#foam.add(x, y, 0, 0, seed * 6, r * 2.1, r * 2.1, 3, 0.4)
+    }
+  }
+
+  /** Z daleka sama sylwetka, a z bliska kadłub i jego ruchome części; `null` = jeszcze w budowie */
+  #szkutnia(type: string, color: string): Szkutnia | null {
+    const key = `${type}|${color}`
+    const old = this.#yard.get(key)
+    if (old || this.#builds >= BUILDS) return old ?? null
+    this.#builds++
+    const parts = statekParts(type, color).flatMap((part): Czesc[] => {
+      if (!part.shape) return []
+      let made = this.#parts.get(part.shape)
+      if (!made) {
+        made = {
+          copies: new Kopie(this.#scene, part.shape.build()),
+          other: part.belly ? new Kopie(this.#scene, mirrored(part.shape).build()) : null
+        }
+        this.#parts.set(part.shape, made)
+      }
+      return [{part, ...made}]
+    })
+    const made = {near: new Kopie(this.#scene, statekModel(type, color).build()), parts}
+    this.#yard.set(key, made)
+    return made
+  }
+
+  #draw(b: Boat, l: Wyglad, wind: Wiatr, dt: number): void {
     const {type, color} = b.info
-    const made = this.#szkutnia(type, color)
-    if (!made) return
-    made.body.add(l.matrix)
     const kind = statekType(type)
+    const close = l.far < 20 + kind.length * 1.5
+    const made = close ? this.#szkutnia(type, color) : null
+    if (!made) {
+      const key = `${type}|${color}`
+      let far = this.#small.get(key)
+      if (!far) {
+        if (this.#builds >= BUILDS) return
+        this.#builds++
+        this.#small.set(key, (far = new Kopie(this.#scene, statekModelFar(type, color).build())))
+      }
+      far.add(l.matrix)
+      return
+    }
+    made.near.add(l.matrix)
+    this.#animate(b, l, wind, dt)
+    for (const {part, copies, other} of made.parts) {
+      const flip = other !== null && l.boom < 0
+      this.#pose(part, l, wind, b.angle)
+      this.#part.compose(this.#at.set(part.x, part.y, part.z), this.#q, this.#size).premultiply(l.matrix)
+      ;(flip ? other : copies).add(this.#part)
+    }
+  }
+
+  #animate(b: Boat, l: Wyglad, wind: Wiatr, dt: number): void {
+    const type = statekType(b.info.type)
     l.sail += clamp((b.info.sail ?? 0) - l.sail, -dt * 0.7, dt * 0.7)
-    // Pod mostem maszt się kładzie, a za mostem wstaje
-    const low = kind.sail && far < 40 && clearance(morze, b.x + cos(b.angle) * m.front, b.y + sin(b.angle) * m.front) < m.mast ? 1 : 0
-    l.fold += (max(low, kind.sail && clearance(morze, b.x, b.y) < airOf(kind) + 0.6 ? 1 : 0) - l.fold) * min(1, dt * 3)
     const off = offWind(b.angle, wind)
-    const side = sin(wind.angle - b.angle) >= 0 ? 1 : -1
     // Bom otwiera się tym szerzej, im bardziej z tyłu wieje, a pod wiatr żagiel łopocze
-    const flap = off < 0.72 ? sin(env.time.value * 17 + b.info.id) * 0.16 : sin(env.time.value * 2.1) * 0.025
-    const want = side * clamp((off - 0.5) * 0.52, 0.06, 1.25) * l.sail + flap * l.sail
+    const flap = off < 0.72 ? sin(env.time.value * 17 + b.info.id) * 0.13 : sin(env.time.value * 2.1) * 0.02
+    const want = (sin(wind.angle - b.angle) >= 0 ? 1 : -1) * clamp((off - 0.5) * 0.42, 0.05, 1) + flap
     l.boom += (want - l.boom) * min(1, dt * 2.6)
+    l.spin += dt * (l.v / max(1, type.speed)) * PI * 2
     if (b.info.id === this.mine) {
       l.oar = this.oar.phase
       l.pull = this.oar.pull
     } else {
-      l.pull += ((rows(kind) && abs(l.v) > 0.25 && l.sail < 0.1 ? 1 : 0) - l.pull) * min(1, dt * 4)
+      l.pull += ((rows(type) && abs(l.v) > 0.25 && l.sail < 0.1 ? 1 : 0) - l.pull) * min(1, dt * 4)
       l.oar = (l.oar + dt / 1.15) % 1
     }
-    for (const {part, copies} of made.parts) {
-      this.#at.set(part.at[0], part.at[1], part.at[2])
-      this.#size.set(1, 1, 1)
-      this.#q.identity()
-      if (part.kind === 'zagiel') {
-        this.#q.setFromAxisAngle(UP, -l.boom)
-        if (l.fold > 0.01) this.#q.multiply(this.#tilt.setFromAxisAngle(SIDE, l.fold * 1.42))
-        this.#size.set(1, 1, 1)
-      } else if (part.kind === 'radar') this.#q.setFromAxisAngle(UP, env.time.value * 1.7)
-      else if (part.kind === 'sruba') this.#q.setFromAxisAngle(LONG, env.time.value * l.v * 9)
-      copies.add(this.#part.compose(this.#at, this.#q, this.#size).premultiply(l.matrix))
+    l.ready += clamp((performance.now() < l.aimed ? 1 : 0) - l.ready, -dt * 0.7, dt * 5)
+  }
+
+  /** Obrót i skala ruchomej części na tę klatkę; oba zostają w polach roboczych */
+  #pose(part: StatekPart, l: Wyglad, wind: Wiatr, angle: number): void {
+    const swing = part.swing ?? 0
+    this.#size.set(1, 1, 1)
+    if (part.kind === 'zagiel') {
+      // Bom ucieka na zawietrzną, a reja ustawia się w poprzek wiatru, czyli odwrotnie
+      this.#q.setFromAxisAngle(UP, part.turn + l.boom * swing * (part.belly ? 1 : -1))
+      this.#size.set(0.35 + 0.65 * l.sail, 0.1 + 0.9 * l.sail, part.belly ? 0.35 + 0.65 * l.sail : 1)
+    } else if (part.kind === 'wioslo') {
+      const t = l.oar
+      const pulls = t < PULL
+      const reach = pulls ? cos((t / PULL) * PI) : -cos(((t - PULL) / (1 - PULL)) * PI)
+      const lift = pulls ? -0.05 : sin(((t - PULL) / (1 - PULL)) * PI) * 0.34
+      const side = part.side ?? 1
+      this.#q.setFromAxisAngle(UP, part.turn + side * swing * (reach * l.pull - 0.9 * (1 - l.pull)))
+      this.#q.multiply(this.#tilt.setFromAxisAngle(LONG, -side * (lift * l.pull + 0.3 * (1 - l.pull))))
+    } else if (part.kind === 'wieza') {
+      this.#q.setFromAxisAngle(UP, part.turn - clamp(turnTo(-part.turn, l.turret), -swing, swing) * l.ready)
+    } else if (part.kind === 'bandera') {
+      const [bx, bz] = [cos(wind.angle) * wind.force * 5 - cos(angle) * l.v, sin(wind.angle) * wind.force * 5 - sin(angle) * l.v]
+      this.#q.setFromAxisAngle(UP, PI - turnTo(angle, atan2(bz, bx)))
+    } else {
+      const spin = part.kind === 'radar' ? env.time.value * PI * 2 : l.spin
+      const axis = part.axis === 'x' ? LONG : part.axis === 'z' ? SIDE : UP
+      this.#q.setFromAxisAngle(axis, (part.rate ?? 1) * spin * (part.axis === 'z' ? -1 : 1))
+      if (part.turn) this.#q.premultiply(this.#tilt.setFromAxisAngle(UP, part.turn))
     }
   }
 
-  #wake(b: Boat, l: Wyglad, m: Miara, far: number, dt: number): void {
+  #wake(b: Boat, l: Wyglad, m: Miara, dt: number): void {
     const v = abs(l.v)
-    if (v < 0.3 || far > 50) return
+    if (v < 0.3 || l.far > 50 || b.info.sunk !== undefined) return
     const [c, s] = [cos(b.angle), sin(b.angle)]
     const long = m.front - m.back
     const put = (along: number, side: number, out: number, size: number, wide: number, life: number, tone: number): void =>
@@ -596,71 +638,79 @@ export class Statki {
         tone
       )
     l.foam += v * dt
-    const step = (0.13 + long * 0.045) * (far > 24 ? 2 : 1)
+    const step = (0.13 + long * 0.045) * (l.far > 24 ? 2 : 1)
+    const force = min(1, v / 3.5)
     if (l.foam > step) {
       l.foam %= step
       const way = l.v > 0 ? 1 : -1
-      const force = min(1, v / 3.5)
       const [bow, stern] = way > 0 ? [m.front, m.back] : [m.back, m.front]
       // Za rufą woda się kotłuje, a od dziobu rozchodzą się dwa wąsy
-      put(stern - way * 0.05, (Math.random() - 0.5) * m.half, 0, 0.24 + m.half * 0.7, 0.16 + m.half * 0.75, 1.5 + long * 0.35, 0.45 + force * 0.55)
+      put(
+        stern - way * 0.05,
+        (Math.random() - 0.5) * m.half,
+        0,
+        0.24 + m.half * 0.7,
+        0.16 + m.half * 0.75,
+        1.5 + long * 0.35,
+        0.45 + force * 0.55
+      )
       for (const side of [-1, 1])
-        put(bow - way * long * 0.2, side * m.half * 0.85, side * (0.16 + v * 0.13), 0.24 + long * 0.045, 0.09 + long * 0.012, 1.3 + long * 0.22, 0.35 + force * 0.6)
+        put(
+          bow - way * long * 0.2,
+          side * m.half * 0.85,
+          side * (0.16 + v * 0.13),
+          0.24 + long * 0.045,
+          0.09 + long * 0.012,
+          1.3 + long * 0.22,
+          0.35 + force * 0.6
+        )
     }
-    if (v < 0.9 || l.v < 0 || far > 40) return
-    const type = statekType(b.info.type)
-    const k = min(1.25, v / max(2.2, type.speed)) * min(1, 0.32 + long * 0.11)
-    for (const side of [1, -1]) {
-      this.#at.set(b.x + c * m.front * 0.97, WATER_LEVEL - 0.01, b.y + s * m.front * 0.97)
-      this.#q.setFromAxisAngle(UP, -b.angle)
-      this.#size.set(k * 0.95, k * 0.26, side * k * 0.36 + side * m.half * 0.22)
-      this.#bow.add(this.#part.compose(this.#at, this.#q, this.#size))
-    }
+    if (v < 0.9 || l.v < 0 || l.far > 40) return
+    const k = min(1.25, v / max(2.2, statekType(b.info.type).speed)) * min(1, 0.32 + long * 0.11)
+    this.#at.set(b.x + c * m.front * 0.93, WATER_LEVEL - 0.01, b.y + s * m.front * 0.93)
+    this.#q.setFromAxisAngle(UP, -b.angle)
+    this.#size.set(k * 0.95, k * 0.26, k * 0.36 + m.half * 0.22)
+    this.#part.compose(this.#at, this.#q, this.#size)
+    for (const side of this.#bow) side.add(this.#part)
   }
 
-  /** Czerwone z lewej, zielone z prawej, białe na maszcie; do tego dym i pluski wioseł */
-  #shine(b: Boat, l: Wyglad, m: Miara, far: number, f: Frame, sunk: number | null): void {
+  /** Nocą czerwone z lewej, zielone z prawej i reflektor na wodzie; do tego dym z kominów */
+  #shine(b: Boat, l: Wyglad, m: Miara, dt: number): void {
     const type = statekType(b.info.type)
     const [c, s] = [cos(b.angle), sin(b.angle)]
-    if (env.night.value > 0.12 && (sunk === null || sunk < 0.7)) {
-      const size = 0.032 + min(0.06, type.length * 0.007)
-      const deck = min(m.tall * 0.6, 0.12 + type.length * 0.05)
-      this.#light(l, m.front * 0.42, deck, -m.half * 0.92, size, RED)
-      this.#light(l, m.front * 0.42, deck, m.half * 0.92, size, GREEN)
-      this.#light(l, type.sail ? m.back * 0.94 : 0, type.sail ? deck : m.tall + 0.03, 0, size, WHITE)
-      if (far < 34) {
-        const glow = (lamp: Lamp, along: number, side: number): void => {
-          lamp.x = b.x + c * along - s * side
-          lamp.z = b.y + s * along + c * side
-          lamps.flash(lamp)
-        }
-        l.deck.r = 1.6 + type.length * 0.42
-        l.deck.power = 0.5 + min(0.6, type.length * 0.06)
-        glow(l.deck, 0, 0)
-        if (far < 20) {
-          glow(l.left, m.front * 0.5, -m.half - 0.25)
-          glow(l.right, m.front * 0.5, m.half + 0.25)
-        }
-        if (b.info.helm !== null && type.fuel) {
-          l.beam.angle = b.angle
-          l.beam.r = 5 + type.length * 0.4
-          glow(l.beam, m.front * 0.8, 0)
-        }
+    const sinking = b.info.sunk !== undefined
+    if (env.night.value > 0.12 && l.far < 34 && !(sinking && l.matrix.elements[13]! < WATER_LEVEL - m.tall)) {
+      const glow = (lamp: Lamp, along: number, side: number): void => {
+        lamp.x = b.x + c * along - s * side
+        lamp.z = b.y + s * along + c * side
+        lamps.flash(lamp)
+      }
+      l.deck.r = 1.6 + type.length * 0.42
+      l.deck.power = 0.5 + min(0.6, type.length * 0.06)
+      glow(l.deck, 0, 0)
+      if (l.far < 20) {
+        glow(l.left, m.front * 0.5, -m.half - 0.25)
+        glow(l.right, m.front * 0.5, m.half + 0.25)
+      }
+      if (b.info.helm !== null && type.fuel && !sinking) {
+        l.beam.angle = b.angle
+        l.beam.r = 5 + type.length * 0.4
+        glow(l.beam, m.front * 0.8, 0)
       }
     }
-    const steams = type.fuel === 'benzyna' && type.length > 2.4 && (b.info.helm !== null || sunk !== null) && b.info.fuel > 0
-    if (!steams || far > 38) return
-    l.smoke += f.dt * (0.55 + min(1, abs(l.v) / type.speed)) * 2.6
+    if ((b.info.helm === null && !sinking) || b.info.fuel <= 0 || l.far > 38) return
+    l.smoke += dt * (0.55 + min(1, abs(l.v) / type.speed)) * 2.8
     if (l.smoke < 1) return
     l.smoke = 0
-    for (const [x, y, z] of m.chimneys) {
+    for (const {kind, x, y, z, rate = 0.5} of statekParts(b.info.type, b.info.color)) {
+      if (kind !== 'dym' || Math.random() > 0.3 + rate) continue
       this.#at.set(x, y + 0.04, z).applyMatrix4(l.matrix)
       if (this.#at.y < WATER_LEVEL) continue
       this.#puffs.add(this.#at.x, this.#at.y, this.#at.z, {
-        color: type.length > 5 ? '#4b4d57' : '#8d9099',
-        size: 0.07 + type.length * 0.014,
+        color: rate > 0.6 ? '#5a5c66' : '#8d9099',
+        size: 0.05 + rate * 0.08 + type.length * 0.01,
         grow: 3.2,
-        life: 1.6 + type.length * 0.12,
+        life: 1.5 + type.length * 0.12,
         vy: 0.55,
         vx: c * l.v * 0.3,
         vz: s * l.v * 0.3
@@ -668,12 +718,20 @@ export class Statki {
     }
   }
 
-  #light(l: Wyglad, along: number, up: number, side: number, size: number, color: Color): void {
-    if (this.#dot >= DOTS) return
-    this.#at.set(along, up, side)
-    this.#part.compose(this.#at, this.#q.identity(), this.#size.set(size, size, size)).premultiply(l.matrix)
-    this.#dots.setMatrixAt(this.#dot, this.#part)
-    this.#dots.setColorAt(this.#dot++, color)
+  /** Turyści zajmują miejsca, na których nie ma nikogo z graczy */
+  #guests(b: Boat): void {
+    const n = b.info.guests?.n ?? 0
+    if (!n) return
+    const seats = statekSeats(b.info.type)
+    const crew = this.#crews.get(b.info.id)?.length ?? 0
+    for (let i = max(1, crew); i < min(seats.length, max(1, crew) + n); i++) {
+      const spot = this.#spot(b.info.id, i)
+      if (!spot) return
+      const hop = max(0, sin(env.time.value * 2.6 + i * 1.7)) ** 6 * 0.05
+      this.#q.setFromAxisAngle(UP, spot.yaw)
+      this.#at.set(spot.x, spot.y - (spot.sits ? 0.06 : 0) + hop, spot.z)
+      this.#people[(b.info.id + i) % TOURISTS.length]!.add(this.#part.compose(this.#at, this.#q, this.#size.set(1, 1, 1)))
+    }
   }
 
   /** Imię statku i armatora, tylko nad najbliższymi */
@@ -691,26 +749,56 @@ export class Statki {
       }
       setLabel(tag, text, 'gracz')
       sizeLabel(tag, f.grow * 0.85)
-      tag.position.set(b.x, top + 0.42 * f.grow, b.y)
+      tag.position.set(b.x, top + 0.5 * f.grow, b.y)
       tag.visible = true
     }
     for (let i = shown; i < this.#names.length; i++) this.#names[i]!.visible = false
   }
 
-  // --- Pokład ---
+  // --- Dla reszty gry ---
 
-  /** Miejsce `n`-tej osoby na pokładzie, już rozkołysane razem ze statkiem; komu zabrakło miejsca, ten siedzi pod pokładem */
-  spotOn(id: number, n: number): Miejscowka | null {
+  tiltOf(id: number): {y: number; pitch: number; roll: number} {
+    return this.#looks.get(id) ?? {y: WATER_LEVEL, pitch: 0, roll: 0}
+  }
+
+  /** Czy statek jest dość blisko, żeby było go widać i słychać */
+  farOf(id: number): number {
+    return this.#looks.get(id)?.far ?? Infinity
+  }
+
+  #spot(id: number, n: number): Miejscowka | null {
     const b = world.statki.get(id)
     const l = this.#looks.get(id)
-    if (!b || !l) return null
-    const {seats} = miaraOf(b.info.type)
-    const seat = seats[n]
-    if (!seat) return null
-    this.#at.set(seat[0], seat[1], seat[2]).applyMatrix4(l.matrix)
-    const type = statekType(b.info.type)
-    // W łódce się siedzi, bo kto wstaje, ten pływa
-    return {x: this.#at.x, y: this.#at.y, z: this.#at.z, yaw: PI / 2 - b.angle + (n ? sin(n * 2.4) * 0.8 : 0), sits: type.length < 1.7}
+    const seat = b && statekSeats(b.info.type)[n]
+    if (!b || !l || !seat || l.far > FAR) return null
+    this.#at.set(seat.x, seat.y, seat.z).applyMatrix4(l.matrix)
+    return {x: this.#at.x, y: this.#at.y, z: this.#at.z, yaw: PI / 2 - b.angle - seat.angle, sits: seat.sit}
+  }
+
+  /** Miejsce gracza na pokładzie, już rozkołysane razem ze statkiem; komu zabrakło miejsca, ten siedzi pod pokładem */
+  spotOf(id: number, player: number): Miejscowka | null {
+    return this.#spot(id, max(0, this.#crews.get(id)?.indexOf(player) ?? 0))
+  }
+
+  /** Wieże obracają się do celu; oddaje wyloty luf w świecie */
+  aim(id: number, tx: number, ty: number): Vector3[] {
+    const b = world.statki.get(id)
+    const l = this.#looks.get(id)
+    if (!b || !l) return []
+    const angle = atan2(ty - b.y, tx - b.x)
+    l.aimed = performance.now() + 2600
+    l.turret = turnTo(b.angle, angle)
+    const out: Vector3[] = []
+    for (const p of statekParts(b.info.type, b.info.color)) {
+      if (p.kind !== 'wieza') continue
+      const at = new Vector3(p.x, p.y + 0.1, p.z).applyMatrix4(l.matrix)
+      out.push(at.add(new Vector3(cos(angle) * 0.4, 0, sin(angle) * 0.4)))
+    }
+    if (out.length) return out
+    // Galeon nie ma wież, tylko armaty wzdłuż burty
+    const m = miaraOf(b.info.type)
+    const side = sin(angle - b.angle) >= 0 ? 1 : -1
+    return [-0.3, 0, 0.3].map(k => new Vector3(k * (m.front - m.back), m.tall * 0.22, side * m.half).applyMatrix4(l.matrix))
   }
 
   /** Woda strzela w górę tam, gdzie coś wpadło */

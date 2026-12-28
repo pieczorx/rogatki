@@ -137,7 +137,7 @@ export class Fun {
       return true
     }
     this.#wanted = null
-    if (ui.me?.riding != null || ui.me?.auto != null) return false
+    if (ui.me?.riding != null || ui.me?.auto != null || ui.me?.statek != null) return false
     const spot = this.#view.finds.near(at.x, at.y, 1)
     if (spot) {
       if (Math.hypot(spot.x + 0.5 - this.#self.x, spot.y + 0.5 - this.#self.y) < this.#arm()) {
@@ -206,7 +206,7 @@ export class Fun {
     }
     const {x, y} = this.#self
     const photo = this.#stamps[0]
-    if (me.riding !== null || me.auto !== null) {
+    if (me.riding !== null || me.auto !== null || me.statek !== null) {
       // Kierowca patrzy na drogę, a nie w obiektyw
       if (photo && !((wheel.auto?.speed ?? 0) > 0.5))
         add(`zdjecie-${photo}`, 'aparat', tr('Zdjęcie: {co}', {co: tr(STAMPS[photo].name)}), () => void this.photo(photo))
@@ -249,7 +249,7 @@ export class Fun {
 
   /** Bez celu leci w najbliższą osobę, a gdy nikogo nie ma, tam, gdzie patrzy postać */
   throwIt(at?: {x: number; y: number}): void {
-    if (!ui.me || ui.me.riding !== null || ui.me.auto !== null || party.rod) return
+    if (!ui.me || ui.me.riding !== null || ui.me.auto !== null || ui.me.statek !== null || party.rod) return
     if (!this.#ammo()) {
       toast(tr('Nie ma czym. Pomidory dopiero wschodzą.'))
       return

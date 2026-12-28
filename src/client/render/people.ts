@@ -194,7 +194,7 @@ export class People {
       const mine = w.info.id === me
       const p = this.#puppet(w, w.info.look)
       const {doing: d, actor} = p
-      d.scale = w.info.riding === null ? big : 1
+      d.scale = w.info.riding === null && w.info.statek == null ? big : 1
       d.swims = false
       let seat: Seat | null = null
       let roof: number | null = null
