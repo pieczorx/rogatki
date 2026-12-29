@@ -114,10 +114,10 @@ export default {
   '{pociag} długo stał na cudzym torze, więc laweta odwozi go na przystanek {stacja}.':
     '{pociag} sat on someone else’s track for too long, so a tow truck takes it to {stacja}.',
   'Odesłać można tylko pojazd, który stoi na twoim torze': 'You can only send away vehicles standing on your own track',
-  'Ten pociąg dopiero stanął. Daj mu pół minuty.': 'This train has only just stopped. Give it half a minute.',
-  'Ten pociąg właśnie jedzie. Odesłać można tylko taki, który stoi.':
-    'This train is moving. You can only send away one that is standing still.',
-  'To twój pociąg: przestaw go lawetą z jego panelu': 'This is your own train: tow it from its panel',
+  'Ten pojazd dopiero stanął. Daj mu pół minuty.': 'It has only just stopped. Give it half a minute.',
+  'Ten pojazd właśnie jedzie. Odesłać można tylko taki, który stoi.':
+    'This one is moving. You can only send away a vehicle that is standing still.',
+  'To twój pojazd: przestaw go lawetą z jego panelu': 'This one is yours: tow it from its panel',
 
   // --- Nowości w 0.4 ---
   'Kurs układa się sam': 'Routes plan themselves',

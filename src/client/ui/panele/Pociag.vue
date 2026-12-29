@@ -237,7 +237,7 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
     @nazwij="(name, price, odmowa) => act({t: 'nazwij-pociag', train: id, name, price}, odmowa)"
   >
     <template #gora>
-      <div v-if="tab !== 'kurs'" class="szyny niebo" role="group" :aria-label="tr('Skład pociągu')">
+      <div v-if="tab !== 'kurs'" class="szyny niebo" role="group" :aria-label="tr('Skład', undefined, 'pociągu')">
         <button
           v-for="w in wagony"
           :key="w.i"
@@ -351,7 +351,7 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
         </template>
       </section>
       <section v-if="moj && (stacja === null || STATUS[status].ton === 'zle')" class="sekcja">
-        <h3>{{ tr('Pociąg utknął?') }}</h3>
+        <h3>{{ tr('Pojazd utknął?') }}</h3>
         <p v-if="najblizsze.length" class="cicho odstep">{{ tr('Laweta zawiezie go na przystanek. Pasażerowie wysiądą.') }}</p>
         <p v-else class="cicho">{{ tr('Laweta potrzebuje innego przystanku, a żadnego nie znasz.') }}</p>
         <div class="rzad">

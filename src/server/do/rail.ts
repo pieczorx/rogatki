@@ -57,13 +57,13 @@ const DRIVERS = [
 const known = (id: string): Vehicle => VEHICLES.get(id) ?? refuse('Nie ma takiego pojazdu')
 
 const ownTrain = (g: Game, p: Player, id: number): Train => {
-  const t = g.world.trains.get(id) ?? refuse('Nie ma takiego pociągu')
-  return t.owner === p.id ? t : refuse('To nie twój pociąg')
+  const t = g.world.trains.get(id) ?? refuse('Nie ma takiego pojazdu')
+  return t.owner === p.id ? t : refuse('To nie twój pojazd')
 }
 
 const stopped = (t: Train): void => {
   stoppedForGood(t)
-  if (t.motion.v > 0) refuse('Najpierw zatrzymaj pociąg')
+  if (t.motion.v > 0) refuse('Najpierw się zatrzymaj')
 }
 
 const POTRZEBUJE: Record<Layer, string> = {
@@ -126,7 +126,7 @@ export function buyTrain(g: Game, p: Player, type: string, stationId: number, de
   needLevel(p, v)
   let owned = 0
   for (const t of g.world.trains.values()) if (t.owner === p.id) owned++
-  if (owned >= MAX_TRAINS) refuse(msg('Jedna osoba może mieć {n} {n|pociąg|pociągi|pociągów}', {n: MAX_TRAINS}))
+  if (owned >= MAX_TRAINS) refuse(msg('Jedna osoba może mieć {n} {n|pojazd|pojazdy|pojazdów}', {n: MAX_TRAINS}))
   if (v.price === 0 && [...g.world.trains.values()].some(t => t.owner === p.id && t.cars[0]!.type === type))
     refuse('Darmowy egzemplarz jest jeden na osobę')
   const motion = b
@@ -298,13 +298,13 @@ export function renameTrain(g: Game, p: Player, id: number, form: {name: unknown
 }
 
 export function board(g: Game, p: Player, id: number): undefined {
-  const t = g.world.trains.get(id) ?? refuse('Nie ma takiego pociągu')
-  if (p.riding !== null) refuse('Już siedzisz w pociągu')
+  const t = g.world.trains.get(id) ?? refuse('Nie ma takiego pojazdu')
+  if (p.riding !== null) refuse('Już siedzisz w innym pojeździe')
   if (p.auto !== null) refuse('Najpierw wysiądź z auta')
   if (p.statek !== null) refuse('Najpierw zejdź na ląd')
   stoppedForGood(t)
   if (t.motion.v > 0.6) refuse('Nie wskakuj w biegu')
-  if (!tilesUnder(t).some(q => distance(q.x + 0.5, q.y + 0.5, p.x, p.y) <= REACH)) refuse('Trzeba podejść do pociągu')
+  if (!tilesUnder(t).some(q => distance(q.x + 0.5, q.y + 0.5, p.x, p.y) <= REACH)) refuse('Za daleko, trzeba podejść bliżej')
   // Drezyna stała obok toru, a na szyny wróci tylko, gdy są puste
   if (t.owner === p.id && !t.driver && !keysUnder(g, t).every(key => g.track.free(key, t))) refuse('Tor pod spodem jest teraz zajęty')
   g.getIn(p, t)
@@ -325,7 +325,7 @@ export function board(g: Game, p: Player, id: number): undefined {
 
 export function turn(g: Game, p: Player): undefined {
   const t = p.riding === null ? undefined : g.world.trains.get(p.riding)
-  if (!t || t.driver?.kind !== 'gracz' || t.driver.id !== p.id) return refuse('Nie prowadzisz pociągu')
+  if (!t || t.driver?.kind !== 'gracz' || t.driver.id !== p.id) return refuse('Nie ty prowadzisz')
   stopped(t)
   if (t.layer !== 'bus') turnAround(g, t)
   else if (!zawroc(g, t)) refuse('Tu autobus nie zawróci: na alei robi się to na skrzyżowaniu, a najwygodniej na rondzie')
@@ -336,7 +336,7 @@ export function recall(g: Game, p: Player, id: number, stationId: number): undef
   const t = ownTrain(g, p, id)
   stopped(t)
   const s = berthAt(g, p, stationId)
-  if (s.layer !== t.layer) refuse('Ten pociąg tam nie dojedzie')
+  if (s.layer !== t.layer) refuse(POTRZEBUJE[t.layer])
   const motion = placeAt(g, s, consistOf(t.cars, t.layer).length, t) ?? refuse(ciasno(s))
   for (const rider of g.riders(t)) g.stepOff(rider)
   t.groups = []
@@ -349,12 +349,12 @@ const DAJ_POSTAC = 30_000
 
 /** Właściciel toru odsyła obcy pojazd, który na nim stoi */
 export function sendAway(g: Game, p: Player, id: number): undefined {
-  const t = g.world.trains.get(id) ?? refuse('Nie ma takiego pociągu')
-  if (t.owner === p.id) refuse('To twój pociąg: przestaw go lawetą z jego panelu')
+  const t = g.world.trains.get(id) ?? refuse('Nie ma takiego pojazdu')
+  if (t.owner === p.id) refuse('To twój pojazd: przestaw go lawetą z jego panelu')
   stoppedForGood(t)
   if (uKogo(g, t) !== p) refuse('Odesłać można tylko pojazd, który stoi na twoim torze')
-  if (t.motion.v > 0) refuse('Ten pociąg właśnie jedzie. Odesłać można tylko taki, który stoi.')
-  if (t.driver && stoiOd(g, t) < DAJ_POSTAC) refuse('Ten pociąg dopiero stanął. Daj mu pół minuty.')
+  if (t.motion.v > 0) refuse('Ten pojazd właśnie jedzie. Odesłać można tylko taki, który stoi.')
+  if (t.driver && stoiOd(g, t) < DAJ_POSTAC) refuse('Ten pojazd dopiero stanął. Daj mu pół minuty.')
   const cel = odwiez(g, t, p.id) ?? refuse(msg('{kto} nie ma wolnego przystanku, a obok też nie ma miejsca', {kto: g.nameOf(t.owner)}))
   const owner = g.world.players.get(t.owner)
   if (!owner) return
@@ -369,13 +369,13 @@ export function sendAway(g: Game, p: Player, id: number): undefined {
 export function hire(g: Game, p: Player, id: number, stops: readonly number[], tryb: Tryb, auto: boolean): undefined {
   needTool(p, 'maszynista')
   const t = ownTrain(g, p, id)
-  if (t.driver?.kind === 'gracz') refuse('Najpierw wysiądź z tego pociągu')
+  if (t.driver?.kind === 'gracz') refuse('Najpierw z niego wysiądź')
   stoppedForGood(t)
   const unique = tryb === 'wahadlo' ? [...new Set(stops)] : stops.filter((s, i) => s !== stops[i - 1])
   if (unique.length < MIN_STOPS || unique.length > MAX_STOPS)
     refuse(msg('Kurs potrzebuje od {a} do {b} przystanków', {a: MIN_STOPS, b: MAX_STOPS}))
   const stations = unique.map(s => g.world.stations.get(s) ?? refuse('Nie ma takiego przystanku'))
-  if (stations.some(s => s.layer !== t.layer)) refuse('Ten pociąg tam nie dojedzie')
+  if (stations.some(s => s.layer !== t.layer)) refuse(POTRZEBUJE[t.layer])
   const next = firstStop(g, t, stations)
   const {fault} = rehearse(g, t, stations, tryb, next)
   if (fault) refuse(fault.text)
