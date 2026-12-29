@@ -21,6 +21,7 @@ import {
   OFFLINE_MINUTES,
   OFFLINE_MS,
   OFFLINE_SHARE,
+  PORZUCONY_MS,
   REFUND,
   SETTLE_SHARE,
   SHOP_RANGE,
@@ -116,6 +117,7 @@ import {
 } from '../../shared/jazda.ts'
 import {KOD_CYFR} from '../../shared/konto.ts'
 import {grantFor, MAYOR_FEE, mergeCost, MIN_TRIP, minTrip, OFFER_MS, stopReach} from '../../shared/miasta.ts'
+import {MAX_STOPS, MIN_STOPS} from '../../shared/kursy.ts'
 import {BEARDS, BODY_FREE_LEVEL, bodyPrice, FACES, HAIR_COLORS, HAIRS, SKINS} from '../../shared/ludzie.ts'
 import {MAX_MISJI, MAX_WPADEK, RODZINA_IDS} from '../../shared/misje.ts'
 import {brakingDistance} from '../../shared/motion.ts'
@@ -360,6 +362,9 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
   'dzwig-do': count(wreckMs(TOP_SPEED) / 1000),
   'naprawa-najmniej': zl(REPAIR_LEAST),
   'naprawa-najwiecej': zl(REPAIR_MOST),
+  'kurs-od': count(MIN_STOPS),
+  'kurs-do': count(MAX_STOPS),
+  porzucony: count(PORZUCONY_MS / 60_000),
   'maszynista-cena': zl(HIRE_COST),
   'maszynista-bierze': percent(DRIVER_SHARE),
   'maszynista-zostawia': zl(100 * (1 - DRIVER_SHARE)),

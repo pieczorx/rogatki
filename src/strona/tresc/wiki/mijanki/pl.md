@@ -6,7 +6,7 @@ opis: Jak przepuścić dwa pociągi na jednym torze: jedno kliknięcie, cztery s
 grupa: kolej
 kolejnosc: 7
 obrazek: /obrazy/wiki/mijanki.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 Drugi pociąg kupiony, wysłany naprzeciw pierwszego i teraz stoją w polu nos w nos. Maszyniści rozmawiają o piłce. Potrzebna jest mijanka, czyli krótki kawałek drugiego toru, na którym jeden z nich może się odsunąć.
@@ -33,6 +33,8 @@ Mijanka ma od {mijanka-od} do {mijanka-do} pól, tyle, ile się zmieści. Dłuż
 
 **Co kilkadziesiąt pól na długiej linii.** Dwa pociągi potrzebują jednej mijanki, trzy potrzebują dwóch. Zawsze o jedną mniej, niż masz pociągów.
 
+**Tam, gdzie prosi o nią pociąg.** Gdy dwa składy nie mają się gdzie minąć, w panelu obok powodu postoju jest guzik „Postaw mijankę”. Prowadzi na miejsce z narzędziem w ręku.
+
 **Blisko przystanku, ale nie na nim.** Drugi tor przy peronie też nadaje się do mijania, a ludzie mogą w tym czasie wsiadać. Taki kładzie się już ręcznie, z semaforami na obu końcach.
 
 > Od początku prowadź środek linii prosto, nawet jeśli łuk oszczędziłby 40 zł. Kiedyś przyda ci się tam {mijanka-prosta} prostych pól, a przekładanie torów kosztuje więcej niż planowanie.
@@ -45,7 +47,7 @@ Gdy to się powtarza, sprawdź trzy rzeczy:
 
 - **Czy mijanka jest po drodze?** Ma leżeć między pociągami, a nie za nimi.
 - **Czy najdłuższy pociąg jest od niej krótszy?** Licz wagony, nie nadzieje.
-- **Czy ktoś w niej nie zaparkował?** Pociąg bez obsady na mijance to bardzo drogi słupek.
+- **Czy ktoś w niej nie zaparkował?** Pociąg bez obsady na mijance to bardzo drogi słupek. Cudzy możesz [odesłać](@wiki/maszynisci).
 
 ## Mijanka czy drugi tor?
 

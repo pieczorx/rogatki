@@ -3,6 +3,7 @@ import type {Buffs} from './catalog/rzeczy.ts'
 import type {Goods} from './catalog/types.ts'
 import type {Activity, GearId, GestureId, Look} from './characters.ts'
 import type {Msg} from './i18n/tlumacz.ts'
+import type {Tryb} from './kursy.ts'
 import type {BodyLook} from './ludzie.ts'
 import type {KoniecMisji, Misja, Rzecz} from './misje.ts'
 import type {WorldEvent} from './events.ts'
@@ -99,9 +100,39 @@ export interface TrainInfo {
   /** Kolejne stacje kursu */
   stops: number[]
   next: number
+  /** Brak = pętla */
+  tryb?: Tryb
+  /** Wahadło jedzie teraz od końca listy do początku */
+  wstecz?: true
+  /** Kurs układa się sam */
+  auto?: true
+  /** Zapłacone wagony i ulepszenia, które czekają na postój przy przystanku */
+  zamowienia?: Zamowienie[]
   status: TrainStatus
+  /** Dlaczego stoi, gdy trwa to dłużej niż chwilę */
+  powod?: Powod
+  /** Stoi na cudzym torze: gospodarz, który może go odesłać */
+  gosc?: number
   /** Wykolejony: kiedy dźwig skończy sprzątać */
   until?: number
+}
+
+/** Wagon albo ulepszenie kupione w biegu. Przy odwołaniu wracają wszystkie pieniądze. */
+export interface Zamowienie {
+  wagon?: string
+  ulepszenie?: Upgrade
+  zaplacone: number
+}
+
+/** Dlaczego pojazd stoi, gdzie to widać i co na to poradzić */
+export interface Powod {
+  text: Msg
+  x: number
+  y: number
+  /** Co postawić w tym miejscu */
+  rada?: 'mijanka' | 'drut' | 'tor'
+  /** Cudzy pojazd na torze pytającego: można go odesłać */
+  zawadza?: number
 }
 
 export type Heading = [to: number, n: number]
@@ -608,6 +639,23 @@ export interface TrainSummary {
   seats: number
   /** Towar na wagonach i ich ładowność */
   cargo?: {amount: number; room: number}
+  stops: number[]
+  next: number
+  tryb?: Tryb
+  wstecz?: true
+  auto?: true
+  powod?: Powod
+  /** Ile zapłaconych wagonów i ulepszeń czeka na postój */
+  zamowien?: number
+  /** Numer sieci, po której jeździ: kurs da się skopiować tylko w obrębie jednej */
+  siec: number
+}
+
+/** Kurs ułożony przez grę. Jeszcze nie jeździ: gracz ogląda go na mapie i zatwierdza. */
+export interface Uklad {
+  stops: ReachStop[]
+  tryb: Tryb
+  opis: Msg
 }
 
 /** Stacja, do której dany pociąg naprawdę dojedzie i z której wróci */
@@ -677,10 +725,20 @@ export type Action =
   | {t: 'wysiadz'}
   | {t: 'zawroc'}
   | {t: 'przywolaj'; train: number; station: number}
-  | {t: 'zatrudnij'; train: number; stops: number[]}
+  /** `auto`: dalej kurs układa się sam, gdy zmieni się sieć */
+  | {t: 'zatrudnij'; train: number; stops: number[]; tryb?: Tryb; auto?: boolean}
+  /** Najlepszy kurs dla tego pojazdu; `pending` w odpowiedzi znaczy, że trzeba zapytać jeszcze raz */
+  | {t: 'uloz-kurs'; train: number}
+  /** Ten sam kurs dla innych własnych pojazdów, także tych bez maszynisty */
+  | {t: 'kopiuj-kurs'; train: number; to: number[]}
+  /** Pełny opis własnego pojazdu, choćby był na drugim końcu świata */
+  | {t: 'pociag'; train: number}
+  | {t: 'odwolaj-zamowienie'; train: number; index: number}
+  /** Właściciel toru odsyła cudzy pojazd, który na nim stoi */
+  | {t: 'odeslij'; train: number}
   | {t: 'zwolnij'; train: number}
   /** Dokąd dojedzie ten pociąg; `stops` to przystanki kursu wybrane do tej pory */
-  | {t: 'zasieg'; train: number; stops: number[]; name?: string}
+  | {t: 'zasieg'; train: number; stops: number[]; name?: string; tryb?: Tryb}
   /** Nazwy celów spoza okolicy, stacji i miejscowości. Klient pyta o każdą raz, bez minusa. */
   | {t: 'nazwy'; ids: number[]}
   | {t: 'nazwij-miasto'; town: number; name: string; price: number}
@@ -836,9 +894,32 @@ export type ActionResult =
       stops?: PortStop[]
       spot?: {x: number; y: number} | null
       reach?: Reach
+      /** Bez `uklad` i bez `pending` nie ma z czego ułożyć kursu, a `powod` mówi dlaczego */
+      uklad?: Uklad
+      powod?: Powod
+      /** Liczenie na raty jeszcze trwa: trzeba zapytać jeszcze raz */
+      pending?: true
+      pociag?: OwnTrain
+      kopie?: Kopie
       places?: Place[]
     }
-  | {ok: false; error: Msg}
+  /** `zawadza`: cudze pojazdy, które właściciel toru może odesłać */
+  | {ok: false; error: Msg; zawadza?: number[]}
+
+/** Własny pojazd, choćby był daleko poza okolicą */
+export interface OwnTrain {
+  info: TrainInfo
+  x: number
+  y: number
+  /** Stoi na przystanku o tym numerze */
+  station: number | null
+}
+
+/** Co wyszło z rozdania kursu innym pojazdom */
+export interface Kopie {
+  ile: number
+  nie: {name: string; text: Msg}[]
+}
 
 /** Budynek, do którego prowadzi strzałka; `x` i `y` to jego środek */
 export interface PlaceInfo {

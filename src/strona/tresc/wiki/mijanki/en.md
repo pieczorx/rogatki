@@ -6,7 +6,7 @@ opis: How to let two trains pass each other on a single track: one click, four s
 grupa: kolej
 kolejnosc: 7
 obrazek: /obrazy/wiki/mijanki.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 You bought a second train, sent it out to meet the first one, and now both stand nose to nose in a field. The drivers are discussing football. What you need is a passing loop: a short piece of second track where one of them can step aside.
@@ -33,6 +33,8 @@ The loop is between {mijanka-od} and {mijanka-do} tiles long, as much as fits. L
 
 **Every few dozen tiles on a long line.** The rule is simple: two trains need one loop, three trains need two. One fewer than you have trains.
 
+**Where a train asks for one.** When two trains have nowhere to pass, the panel shows “Build a passing loop” next to the reason. It takes you to the spot with the tool in hand.
+
 **Near a stop, but not in it.** A second platform track also works as a place to pass, and people can board at the same time. That one you lay by hand, with signals at both ends.
 
 > Lay the line straight in the middle from the very beginning, even if a bend would save 40 zł. One day you will want {mijanka-prosta} straight tiles there, and moving a railway is more expensive than planning one.
@@ -45,7 +47,7 @@ If it happens again and again, check three things:
 
 - **Is the loop on the way?** It has to be between the trains, not behind them.
 - **Is the longest train shorter than the loop?** Count the carriages, not your hopes.
-- **Did anyone park a train in it?** A driverless train in a passing loop is a very expensive bollard.
+- **Did anyone park a train in it?** A driverless train in a passing loop is a very expensive bollard. If it is not yours, you can [send it away](@wiki/maszynisci).
 
 ## Loop or second track?
 

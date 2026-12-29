@@ -14,6 +14,8 @@ class Components {
   readonly #layer: Layer
   readonly #labels = new Map<number, number>()
   readonly #sizes = new Map<number, number>()
+  /** Ile razy zmieniał się kawałek od ostatniego podziału */
+  readonly #revs = new Map<number, number>()
   #next = 1
 
   constructor(world: World, layer: Layer) {
@@ -30,6 +32,18 @@ class Components {
     const fresh = this.#next++
     this.#sizes.set(fresh, this.#flood(key, fresh))
     return fresh
+  }
+
+  /** Zmienia się, gdy w tym kawałku sieci przybędzie albo ubędzie torów */
+  stamp(x: number, y: number, d: Dir | null): string {
+    const label = this.of(x, y, d)
+    return `${label}:${this.#revs.get(label) ?? 0}`
+  }
+
+  /** Te same tory, ale jeździ się po nich inaczej, na przykład doszedł drut */
+  changed(tiles: readonly number[]): void {
+    for (const label of new Set(tiles.map(key => this.#labels.get(key))))
+      if (label !== undefined && this.#sizes.has(label)) this.#revs.set(label, (this.#revs.get(label) ?? 0) + 1)
   }
 
   #flood(from: number, label: number): number {
@@ -81,6 +95,7 @@ class Components {
       }
     }
     this.#sizes.set(main, size)
+    this.#revs.set(main, (this.#revs.get(main) ?? 0) + 1)
   }
 
   /** Po rozebraniu toru: kawałek mógł się rozpaść, więc zapominamy jego etykietę */
@@ -88,7 +103,9 @@ class Components {
     for (const p of tiles)
       for (const key of [tileKey(p.x, p.y), tileKey(p.x, p.y) + PIETRO_TORU]) {
         const label = this.#labels.get(key)
-        if (label !== undefined) this.#sizes.delete(label)
+        if (label === undefined) continue
+        this.#sizes.delete(label)
+        this.#revs.delete(label)
       }
   }
 }
@@ -135,6 +152,17 @@ export class Network {
   /** `d` to kierunek jazdy przez pole: pod wiaduktem i na nim są dwie różne sieci */
   component(layer: Layer, x: number, y: number, d: Dir | null = null): number {
     return this.#parts[layer].of(x, y, d)
+  }
+
+  /** Po tym poznaje się, że w tym kawałku sieci można dojechać gdzie indziej niż przedtem */
+  stamp(layer: Layer, x: number, y: number, d: Dir | null): string {
+    return this.#parts[layer].stamp(x, y, d)
+  }
+
+  /** Nad torem zawisł drut: elektryczne dojadą dalej. `bit` 2 to drut nad wiaduktem. */
+  wired(tiles: readonly (Point & {bit: number})[]): void {
+    this.#parts.rail.changed(tiles.map(q => tileKey(q.x, q.y) + (q.bit === 2 ? PIETRO_TORU : 0)))
+    this.version++
   }
 
   /** Przybył tor biegnący przez kolejne pola */

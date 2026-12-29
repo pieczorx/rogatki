@@ -1,5 +1,6 @@
 import {type Dir, PIETRO_TORU, tileOf} from '../../shared/geo.ts'
 import type {Motion} from '../../shared/motion.ts'
+import type {Powod} from '../../shared/protocol.ts'
 import type {Train} from '../types.ts'
 import {POCIAG, TLOK, type Znaki} from '../znaki.ts'
 
@@ -24,6 +25,14 @@ export interface Trip {
   yields: {to: Train; until: number} | null
   /** Do kiedy po kraksie jedzie tak wolno, żeby zdążyć wyhamować przed wszystkim, co widzi */
   careful: number
+  /** Ile razy z rzędu cofał się, żeby kogoś przepuścić. Zeruje się na przystanku z kursu. */
+  cofki: number
+  /** Dlaczego stoi. Widać to w panelu, na liście i w dymku. */
+  powod: Powod | null
+  /** Kiedy ostatnio się poruszył; null = od startu serwera nikt jeszcze nie patrzył */
+  ruch: number | null
+  /** Dla jakiej sieci ułożył się kurs, który układa się sam */
+  uklad: string | null
 }
 
 /** Wszystko, co o jednym pociągu wie mapa, w jednym miejscu: pyta się o to kilka razy w każdym takcie */
@@ -31,6 +40,10 @@ interface Ride extends Trip {
   /** Położenie, które zna mapa; null, gdy jeszcze żadnego */
   motion: Motion | null
   keys: readonly number[]
+  /** Pola na drodze hamowania i to, z którego ją policzono */
+  droga: readonly number[]
+  od: number
+  siega: number
   holds: Set<number> | null
   grants: number[] | null
 }
@@ -47,6 +60,8 @@ export class Occupancy {
   readonly changed = new Set<number>()
   /** Semafor -> pociąg, dla którego świeci na zielono */
   readonly granted = new Map<number, Train>()
+  /** Pole -> pociąg, który nie zdążyłby już przed nim stanąć: tam nikt inny nie wjeżdża */
+  readonly hamuje = new Map<number, Train>()
   readonly waiting = new Set<Train>()
   /** Czyje tory są tylko dla właściciela */
   readonly closed = new Set<number>()
@@ -74,8 +89,20 @@ export class Occupancy {
     if (t === this.#last) return this.#lastRide!
     let ride = this.#rides.get(t)
     if (!ride) {
-      const trip: Trip = {wait: null, red: null, defy: null, guilty: false, plan: null, yields: null, careful: 0}
-      this.#rides.set(t, (ride = {...trip, motion: null, keys: NONE, holds: null, grants: null}))
+      const trip: Trip = {
+        wait: null,
+        red: null,
+        defy: null,
+        guilty: false,
+        plan: null,
+        yields: null,
+        careful: 0,
+        cofki: 0,
+        powod: null,
+        ruch: null,
+        uklad: null
+      }
+      this.#rides.set(t, (ride = {...trip, motion: null, keys: NONE, droga: NONE, od: -1, siega: 0, holds: null, grants: null}))
     }
     this.#last = t
     this.#lastRide = ride
@@ -118,6 +145,22 @@ export class Occupancy {
     for (let i = same; i < old.length; i++) if (!keys.includes(old[i]!)) this.#leave(t, ride, old[i]!)
     ride.motion = t.motion
     ride.keys = keys
+  }
+
+  /** Czy droga hamowania policzona wcześniej z pola `od` starcza jeszcze na `siega` pól */
+  hamujeZ(t: Train, od: number, siega: number): boolean {
+    const ride = this.#ride(t)
+    return ride.od === od && ride.siega >= siega
+  }
+
+  /** Zapisuje nową drogę hamowania i zwalnia pola starej */
+  zastrzez(t: Train, keys: readonly number[], od = -1, siega = 0): void {
+    const ride = this.#ride(t)
+    for (const key of ride.droga) if (!keys.includes(key) && this.hamuje.get(key) === t) this.hamuje.delete(key)
+    for (const key of keys) this.hamuje.set(key, t)
+    ride.droga = keys
+    ride.od = od
+    ride.siega = siega
   }
 
   #enter(t: Train, key: number): void {
@@ -189,6 +232,7 @@ export class Occupancy {
       this.changed.add(key)
     }
     ride.holds = null
+    if (ride.droga.length) this.zastrzez(t, NONE)
     for (const signal of (ride.grants ?? NONE).slice()) this.revoke(t, signal)
     ride.red = ride.defy = ride.plan = null
   }

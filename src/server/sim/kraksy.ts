@@ -1,4 +1,4 @@
-import {stationReach} from '../../shared/balance.ts'
+import {PORZUCONY_MS, stationReach} from '../../shared/balance.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {UPGRADES, upgradePrice} from '../../shared/catalog/upgrades.ts'
 import {chunkAt, type Dir, distance, DX, DY, type Point} from '../../shared/geo.ts'
@@ -8,10 +8,11 @@ import {headingAt, headTile, type Motion, poseAt, type Pose, posesBehind, segmen
 import {BUMP_SPEED, repairCost, wreckMs} from '../../shared/semafory.ts'
 import {trainCrashed} from '../do/orders.ts'
 import type {Game} from '../game.ts'
-import type {Player, Train} from '../types.ts'
+import {wolno} from '../zgody.ts'
+import type {Player, Station, Train} from '../types.ts'
 import {delayed} from './events.ts'
 import {effectOf} from './skutki.ts'
-import {freeSpot, relocate, specOf} from './trains.ts'
+import {freeSpot, keysUnder, relocate, specOf} from './trains.ts'
 
 /** Bliżej niż tyle od osi drugiego składu jest już blacha */
 const TOUCH = 0.42
@@ -313,9 +314,12 @@ export function spread(g: Game, t: Train): void {
   if (motion) relocate(g, t, motion)
 }
 
-/** Pociąg bez maszynisty zagradza komuś drogę: laweta zabiera go tam, gdzie nikomu nie wadzi */
+/** Maszynista stoi, bo nie ma dokąd jechać, i sam z siebie nie ruszy */
+const bezradny = (t: Train): boolean => t.status === 'brak-trasy' || t.status === 'brak-pradu' || t.status === 'bocznica'
+
+/** Pociąg, który nigdzie się nie wybiera, zagradza komuś drogę: laweta zabiera go tam, gdzie nikomu nie wadzi */
 export function tow(g: Game, t: Train, avoid: ReadonlySet<number>): boolean {
-  if (t.driver || t.motion.v > 0 || t.status === 'wykolejony') return false
+  if ((t.driver && !bezradny(t)) || t.motion.v > 0 || t.status === 'wykolejony') return false
   const motion = berth(g, t, avoid)
   if (!motion) return false
   for (const rider of g.riders(t)) g.stepOff(rider)
@@ -323,6 +327,71 @@ export function tow(g: Game, t: Train, avoid: ReadonlySet<number>): boolean {
   const owner = g.world.players.get(t.owner)
   if (owner) g.toast(owner, msg('{pociag} zagradza tor, więc laweta przestawia go na bok.', {pociag: t.name}))
   return true
+}
+
+/** Od ilu milisekund pojazd się nie rusza. Po restarcie serwera liczy się od nowa. */
+export function stoiOd(g: Game, t: Train): number {
+  const trip = g.track.trip(t)
+  if (t.motion.v > 0) return 0
+  return g.time - (trip.ruch ??= g.time)
+}
+
+/** Czyj tor zajmuje pojazd, który nie ma tam zgody na postój; null, gdy stoi u siebie, u znajomego albo na niczyim */
+export function uKogo(g: Game, t: Train): Player | null {
+  const owner = g.world.players.get(t.owner)
+  for (const key of keysUnder(g, t)) {
+    const host = g.world.wlascicielKlucza(key)
+    if (host && host !== t.owner && !(owner && wolno(g, owner, host))) return g.world.players.get(host) ?? null
+  }
+  return null
+}
+
+/**
+ * Laweta zabiera pojazd z cudzego toru na przystanek jego właściciela, a gdy tam wszędzie tłok, przestawia go kawałek dalej.
+ * Zwraca przystanek, 'obok' albo null, gdy nie ma go gdzie postawić.
+ */
+export function odwiez(g: Game, t: Train, host: number): Station | 'obok' | null {
+  const at = headTile(t.motion)
+  const {length} = specOf(t)
+  const under = new Set(keysUnder(g, t))
+  let cel: Station | 'obok' | null = null
+  let motion: Motion | null = null
+  const stations = [...(g.world.stops.get(t.owner) ?? [])]
+    .map(id => g.world.stations.get(id)!)
+    .filter(s => s.layer === t.layer && g.world.trackOwner(s.x, s.y) !== host)
+    .sort((a, b) => distance(a.x, a.y, at.x, at.y) - distance(b.x, b.y, at.x, at.y))
+  for (const s of stations) {
+    motion = freeSpot(g, s.layer, s, s.axis, length, stationReach(s.level), {t})
+    if (motion) {
+      cel = s
+      break
+    }
+  }
+  if (!motion && (motion = freeSpot(g, t.layer, at, headingAt(t.motion, t.motion.seg) ?? 0, length, 60, {t, avoid: under}))) cel = 'obok'
+  if (!motion) return null
+  for (const rider of g.riders(t)) g.stepOff(rider)
+  t.groups = []
+  t.waitUntil = 0
+  relocate(g, t, motion)
+  return cel
+}
+
+/** Co kilka sekund: porzucone pojazdy znikają z cudzych torów, żeby nikt nie blokował nikogo na pół wieczoru */
+export function stepPorzucone(g: Game): void {
+  for (const t of g.world.trains.values()) {
+    // Drezyna bez załogi stoi obok toru, więc nikomu nie wadzi
+    if (t.motion.v > 0 || t.status === 'wykolejony' || !g.track.under(t).length || stoiOd(g, t) < PORZUCONY_MS) continue
+    const host = uKogo(g, t)
+    if (!host) continue
+    g.track.trip(t).ruch = g.time
+    const cel = odwiez(g, t, host.id)
+    const owner = g.world.players.get(t.owner)
+    if (owner && cel && cel !== 'obok')
+      g.toast(
+        owner,
+        msg('{pociag} długo stał na cudzym torze, więc laweta odwozi go na przystanek {stacja}.', {pociag: t.name, stacja: cel.name})
+      )
+  }
 }
 
 /** Dźwig skończył: pociąg znowu stoi na szynach */

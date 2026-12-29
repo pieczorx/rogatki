@@ -237,6 +237,8 @@ export class World implements TileView, LandView, PasyView {
   readonly estates = new Map<number, Set<number>>()
   readonly land = new Map<number, Set<number>>()
   readonly stops = new Map<number, Set<number>>()
+  /** Rośnie, gdy przybędzie albo ubędzie przystanek: kursy, które układają się same, wiedzą, że trzeba zajrzeć */
+  stationsVersion = 0
   /** Gracz -> jego drobiazgi */
   readonly trinkets = new Map<number, Set<number>>()
   /** Akty własności według terminu. Wpisy przedłużonych działek zostają i odpadają dopiero, gdy przyjdzie ich pora. */
@@ -672,6 +674,12 @@ export class World implements TileView, LandView, PasyView {
     return this.gora(layer, x, y, d) ? this.wiadukty.na(x, y)!.w.owner : this.trackOwner(x, y)
   }
 
+  /** Właściciel toru o tym kluczu */
+  wlascicielKlucza(key: number): number {
+    const {x, y} = tileOf(key)
+    return key & PIETRO_TORU ? (this.wiadukty.na(x, y)?.w.owner ?? 0) : this.trackOwner(x, y)
+  }
+
   /** Jaką część zwykłej prędkości wytrzyma most albo wiadukt, po którym się tędy jedzie */
   tempoMostu(layer: Layer, x: number, y: number, d: Dir | null): number {
     return this.gora(layer, x, y, d) ? wiaduktType(this.wiadukty.na(x, y)!.w.type).speed : (this.bridge(x, y)?.type.speed ?? 1)
@@ -1018,12 +1026,14 @@ export class World implements TileView, LandView, PasyView {
   }
 
   addStation(s: Station): void {
+    this.stationsVersion++
     this.#indexStation(s)
     this.stir(s.x, s.y)
     this.touch('stacja', s)
   }
 
   removeStation(s: Station): void {
+    this.stationsVersion++
     this.stations.delete(s.id)
     this.stir(s.x, s.y)
     this.stationGrid.remove(s.x, s.y, s.id)

@@ -230,7 +230,15 @@ export function removeTrack(g: Game, p: Player, layer: Szyny, tiles: Point[]): u
     if (station !== undefined && w.stations.get(station)!.layer === layer) refuse('Najpierw zburz przystanek przy tym torze')
   }
   for (const one of wiadukty) for (const q of polaWiaduktu(one)) keys.add(tileKey(q.x, q.y) + PIETRO_TORU)
-  if (naTorach(g, layer, keys).length) refuse('Stoi tu pociąg')
+  const stoja = naTorach(g, layer, keys)
+  const [zawada] = stoja
+  if (zawada) {
+    if (stoja.some(t => t.owner === p.id || t.motion.v > 0)) refuse('Stoi tu pociąg')
+    refuse(
+      msg('Stoi tu {pociag}. Należy do: {kto}. Możesz odesłać go na lawecie.', {pociag: zawada.name, kto: g.nameOf(zawada.owner)}),
+      stoja.map(t => t.id)
+    )
+  }
   const refunds = new Map<number, number>()
   const refund = (owner: number, sum: number): void => void refunds.set(owner, (refunds.get(owner) ?? 0) + sum)
   const changed: Point[] = []
@@ -280,7 +288,7 @@ export function wireTrack(g: Game, p: Player, tiles: Point[]): undefined {
   needNear(p, fresh[0]!.x, fresh[0]!.y)
   g.charge(p, fresh.length * WIRE_COST)
   for (const {x, y, bit: level} of fresh) w.setTile('wire', x, y, w.wire(x, y) | level)
-  g.network.version++
+  g.network.wired(fresh)
   g.sendTiles(fresh)
   g.bump(p, 'trakcja', fresh.length)
 }

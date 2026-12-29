@@ -1,0 +1,458 @@
+import {TRAVEL_RATE} from '../../shared/balance.ts'
+import {type Dir, DIRS, dirsOf, distance, DX, DY, opposite, type Point, stepLength, tileKey, turnBetween} from '../../shared/geo.ts'
+import {buildingType} from '../../shared/catalog/buildings.ts'
+import {GOODS, type Goods} from '../../shared/catalog/types.ts'
+import {MinHeap} from '../../shared/heap.ts'
+import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
+import {type Linia, linie, type Odcinek, type Tryb, type Wezel, zmienKurs} from '../../shared/kursy.ts'
+import {headingAt, headTile} from '../../shared/motion.ts'
+import type {Powod, Uklad} from '../../shared/protocol.ts'
+import {exits, type Layer} from '../../shared/rail.ts'
+import {cargoOf} from '../../shared/zapelnienie.ts'
+import type {Game} from '../game.ts'
+import type {Station, Train} from '../types.ts'
+import {semaforNa} from '../znaki.ts'
+import {nearestStation, willBuy} from './industry.ts'
+import {bannedFrom, closedTo} from './kraksy.ts'
+import {areaOf, pullOf, sourceOf} from './okolica.ts'
+import {firstStop, nearest, opisStacji, peronyW, reachOf, rehearse, startsOf} from './zasieg.ts'
+import {specOf} from './trains.ts'
+import {peronyAt, trzymajPrawego} from './tramwaje.ts'
+
+/**
+ * Kurs, który układa się sam. Najpierw przystanki rozlewają się po torach, aż spotkają sąsiadów, i tak powstaje mapa linii
+ * (`zalej`). Z niej `linie` z shared/kursy.ts robi wszystkie sensowne kursy, a najlepszy, który pociąg naprawdę
+ * przejedzie, wygrywa. Wszystko liczy się na raty, bo jedna sieć potrafi mieć dziesiątki tysięcy pól.
+ */
+
+/** Tyle przystanków bierze pod uwagę jedno układanie: najpierw własne, potem najbliższe */
+const MAX_WEZLOW = 60
+/** Dalej niż tyle pól nikt nie szuka sąsiada */
+const MAX_ODCINEK = 1600
+const MAX_STANOW = 160_000
+/** Tyle przystanków naraz może iść tym samym torem w tę samą stronę, na przykład z głowicy dużej stacji */
+const NAJWYZEJ = 8
+const POD_PRAD = 25
+/** Tyle pól wzdłuż toru przeszukuje się między przerwami */
+const PORCJA = 200
+/** Tyle najlepszych linii sprawdza się na prawdziwych torach, zanim gra się podda */
+const PROB = 8
+/** Tyle milisekund wolno liczyć w jednej odpowiedzi i w jednym takcie */
+const NA_PYTANIE = 3
+const NA_TAKT = 0.8
+/** Wynik jest dobry przez tyle, o ile nie zmieniły się tory, przystanki ani kursy innych pojazdów */
+const SWIEZY_MS = 20_000
+
+// --- Mapa linii ---
+
+/** Czoło fali, która wyszła z przystanku */
+interface Fala {
+  x: number
+  y: number
+  d: Dir
+  wezel: number
+  /** Którą stroną peronu wyszła */
+  strona: 0 | 1
+  far: number
+  /** Koszt jazdy od przystanku i do przystanku, razem z jazdą pod prąd */
+  tam: number
+  nazad: number
+}
+
+const strona = (s: Station, d: Dir): 0 | 1 => (Math.abs(turnBetween(s.axis, d)) < 2 ? 0 : 1)
+
+/** Które przystanki sąsiadują ze sobą po torach i jak daleko mają do siebie */
+function* zalej(
+  g: Game,
+  layer: Layer,
+  stacje: readonly Station[],
+  electric: boolean,
+  closed: ((x: number, y: number, d: Dir | null) => boolean) | null
+): Generator<void, Odcinek[]> {
+  const w = g.world
+  const lewo = layer === 'tram' ? trzymajPrawego(g) : null
+  const perony = new Map(stacje.flatMap((s, i) => peronyAt(g, s).map(p => [tileKey(p.x, p.y), i] as const)))
+  const byly = new Map<number, Fala[]>()
+  const odcinki = new Map<string, Odcinek>()
+  const heap = new MinHeap()
+  const fale: Fala[] = []
+
+  const krok = ({x, y, wezel, strona: z, far, tam, nazad}: Omit<Fala, 'd'>, d: Dir): void => {
+    const [nx, ny] = [x + DX[d], y + DY[d]]
+    const dalej = far + stepLength(d)
+    if (dalej > MAX_ODCINEK || (electric && !w.drut(layer, nx, ny, d))) return
+    if (closed && closed(nx, ny, d) !== closed(x, y, d)) return
+    const [przod, tyl] = [w.znaki.at(x, y) & semaforNa(d), w.znaki.at(nx, ny) & semaforNa(opposite(d))]
+    const doplata = lewo ? [lewo(nx, ny, d), lewo(x, y, opposite(d))] : [0, 0]
+    if (przod && !tyl) doplata[1]! += POD_PRAD
+    if (tyl && !przod) doplata[0]! += POD_PRAD
+    heap.push(fale.length, dalej)
+    fale.push({
+      x: nx,
+      y: ny,
+      d,
+      wezel,
+      strona: z,
+      far: dalej,
+      tam: tam + stepLength(d) + doplata[0]!,
+      nazad: nazad + stepLength(d) + doplata[1]!
+    })
+  }
+  const spotkanie = (f: Fala, wezel: number, zB: 0 | 1, tam: number, nazad: number): void => {
+    const odwrotnie = wezel < f.wezel
+    const o: Odcinek = odwrotnie
+      ? {a: wezel, b: f.wezel, zA: zB, zB: f.strona, tam: nazad, nazad: tam}
+      : {a: f.wezel, b: wezel, zA: f.strona, zB, tam, nazad}
+    const key = `${o.a} ${o.b} ${o.zA} ${o.zB}`
+    const old = odcinki.get(key)
+    // Dwa tory obok siebie to jedna linia: każdym jedzie się w swoją stronę
+    if (old) Object.assign(old, {tam: Math.min(old.tam, o.tam), nazad: Math.min(old.nazad, o.nazad)})
+    else odcinki.set(key, o)
+  }
+
+  for (const [i, s] of stacje.entries()) {
+    for (const p of peronyAt(g, s)) {
+      for (const d of dirsOf(w.mask(layer, p.x, p.y))) krok({...p, wezel: i, strona: strona(s, d), far: 0, tam: 0, nazad: 0}, d)
+    }
+  }
+  for (let n = 1; heap.size && n < MAX_STANOW; n++) {
+    if (n % PORCJA === 0) yield
+    const f = fale[heap.pop()]!
+    const tile = tileKey(f.x, f.y)
+    const tu = byly.get(tile * 8 + f.d)
+    if (tu && (tu.length >= NAJWYZEJ || tu.some(o => o.wezel === f.wezel))) continue
+    if (tu) tu.push(f)
+    else byly.set(tile * 8 + f.d, [f])
+    const tor = w.klucz(layer, f.x, f.y, f.d)
+    const peron = perony.get(tor)
+    if (peron !== undefined) {
+      if (peron !== f.wezel) spotkanie(f, peron, strona(stacje[peron]!, opposite(f.d)), f.tam, f.nazad)
+      continue
+    }
+    // Kto jechał stąd w przeciwną stronę, szedł z sąsiedniego przystanku: tamtym torem nie ma już czego szukać
+    let zajete = 0
+    for (const d of DIRS) {
+      // Kto przejechał tędy wiaduktem, nie spotkał tego, kto przejechał pod nim
+      if (Math.abs(turnBetween(f.d, opposite(d))) > 2 || w.klucz(layer, f.x, f.y, d) !== tor) continue
+      for (const o of byly.get(tile * 8 + d) ?? []) {
+        zajete |= 1 << opposite(d)
+        if (o.wezel !== f.wezel) spotkanie(f, o.wezel, o.strona, f.tam + o.nazad, f.nazad + o.tam)
+      }
+    }
+    for (const d of exits(w.mask(layer, f.x, f.y, f.d), f.d)) if (!(zajete & (1 << d))) krok(f, d)
+  }
+  return [...odcinki.values()]
+}
+
+/** Mapy linii policzone niedawno: kilka pociągów na tej samej sieci pyta o to samo */
+interface Mapa {
+  robota: Generator<void, Odcinek[]>
+  odcinki: Odcinek[] | null
+}
+const mapy = new WeakMap<Game, Map<string, Mapa>>()
+const NAJWIECEJ_MAP = 40
+
+/** Zmienia się razem z siecią, na której stoi pojazd */
+function stampSieci(g: Game, t: Train): string {
+  const {x, y} = headTile(t.motion)
+  return g.network.stamp(t.layer, x, y, headingAt(t.motion, t.motion.seg))
+}
+
+/** Kto nie wpuszcza tego pojazdu na swoje tory */
+const cudze = (g: Game, t: Train): string => (closedTo(g, t) ? `${t.owner} ${bannedFrom(g, t.owner)} ${[...g.track.closed].join()}` : '')
+
+function* mapaLinii(g: Game, t: Train, stacje: readonly Station[]): Generator<void, Odcinek[]> {
+  const {electric} = specOf(t)
+  let znane = mapy.get(g)
+  if (!znane) mapy.set(g, (znane = new Map()))
+  const key = `${t.layer} ${stampSieci(g, t)} ${electric} ${cudze(g, t)} ${stacje.map(s => s.id).join()}`
+  let mapa = znane.get(key)
+  if (!mapa) {
+    mapa = {robota: zalej(g, t.layer, stacje, electric, closedTo(g, t)), odcinki: null}
+    znane.set(key, mapa)
+    for (const old of znane.keys()) if (znane.size > NAJWIECEJ_MAP) znane.delete(old)
+  }
+  while (!mapa.odcinki) {
+    const step = mapa.robota.next()
+    // Drugi pytający mógł w przerwie doliczyć ją do końca
+    if (step.done) mapa.odcinki ??= step.value
+    else yield
+  }
+  return mapa.odcinki
+}
+
+// --- Wybór ---
+
+/** Przystanki tej sieci, na których może stanąć ten pojazd: własne najpierw, potem najbliższe */
+function wezlyDla(g: Game, t: Train): Station[] {
+  const {electric} = specOf(t)
+  const closed = closedTo(g, t)
+  const head = headTile(t.motion)
+  const home = g.network.component(t.layer, head.x, head.y, headingAt(t.motion, t.motion.seg))
+  const far = (s: Station): number => distance(s.x, s.y, head.x, head.y) + (s.owner === t.owner ? 0 : 1e6)
+  return [...g.world.stations.values()]
+    .filter(
+      s =>
+        s.layer === t.layer &&
+        (!electric || g.world.drut(t.layer, s.x, s.y, null)) &&
+        !closed?.(s.x, s.y, null) &&
+        peronyW(g, s, home).length
+    )
+    .sort((a, b) => far(a) - far(b))
+    .slice(0, MAX_WEZLOW)
+}
+
+/** Ile innych pojazdów właściciela staje już na każdym przystanku */
+function obsluga(g: Game, t: Train): Map<number, number> {
+  const out = new Map<number, number>()
+  for (const o of g.world.trains.values()) {
+    if (o === t || o.owner !== t.owner || o.layer !== t.layer || o.driver?.kind !== 'maszynista') continue
+    for (const id of new Set(o.stops)) out.set(id, (out.get(id) ?? 0) + 1)
+  }
+  return out
+}
+
+const ludzieNa = (g: Game, s: Station): number => {
+  const area = areaOf(g, s)
+  const czeka = Object.values(s.waiting).reduce((a, b) => a + b, 0)
+  return sourceOf(area) * TRAVEL_RATE + pullOf(area) / 10 + czeka / 5
+}
+
+/** Co i dokąd może wozić pociąg towarowy: towar z peronów i z zakładów przy nich, i kto go kupi */
+function* potoki(g: Game, t: Train, stacje: readonly Station[]): Generator<void, {skad: number; dokad: number; ile: number}[]> {
+  const owner = g.world.players.get(t.owner)!
+  const daje = stacje.map(s => new Map(Object.entries(s.cargo).filter(([, n]) => n >= 1) as [Goods, number][]))
+  for (const id of g.world.industry) {
+    const b = g.world.buildings.get(id)!
+    const {makes, rate} = buildingType(b.type)
+    if (!makes) continue
+    const at = stacje.indexOf(nearestStation(g, b)!)
+    if (at >= 0) daje[at]!.set(makes, (daje[at]!.get(makes) ?? 0) + (rate ?? 0) * b.staff)
+  }
+  const out: {skad: number; dokad: number; ile: number}[] = []
+  for (const [skad, towary] of daje.entries()) {
+    for (const [goods, ile] of towary) {
+      for (const [dokad, s] of stacje.entries())
+        if (dokad !== skad && willBuy(g, s, goods, stacje[skad]!, owner)) out.push({skad, dokad, ile: ile * GOODS[goods].price})
+      yield
+    }
+  }
+  return out
+}
+
+/** Co wyszło: kurs gotowy do zatwierdzenia albo powód, dla którego go nie ma */
+export type Ulozony = {uklad: Uklad; powod: null} | {uklad: null; powod: Powod}
+
+function* uloz(g: Game, t: Train): Generator<void, Ulozony> {
+  const head = headTile(t.motion)
+  const brak = (text: Msg, at: Point = head): Ulozony => ({uklad: null, powod: {text, x: at.x, y: at.y}})
+  /** Dlaczego nie ma dokąd jechać: tak samo tłumaczy to ręczne układanie */
+  const czemu = (): Ulozony => {
+    const {why} = reachOf(g, t, [], 'petla')
+    return why ? {uklad: null, powod: why} : brak('W zasięgu tego pojazdu nie ma dwóch przystanków.')
+  }
+  const wszystkie = wezlyDla(g, t)
+  if (wszystkie.length < 2) return czemu()
+  const {near} = nearest(g, t, startsOf(g, t, t.motion), undefined, wszystkie)
+  yield
+  const mapa = yield* mapaLinii(g, t, wszystkie)
+
+  // Z miejsca, w którym stoi, nie do każdego przystanku da się dojechać: liczy się ten kawałek mapy, na który trafi
+  const osiagalne = new Set(
+    wszystkie.flatMap((s, i) => (near.has(s) || peronyAt(g, s).some(p => p.x === head.x && p.y === head.y) ? [i] : []))
+  )
+  for (let n = -1; n < osiagalne.size;) {
+    n = osiagalne.size
+    for (const {a, b} of mapa) if (osiagalne.has(a) || osiagalne.has(b)) osiagalne.add(a).add(b)
+  }
+  const numery = [...osiagalne].sort((a, b) => a - b)
+  if (numery.length < 2) return czemu()
+  const nowe = new Map(numery.map((old, i) => [old, i]))
+  const stacje = numery.map(i => wszystkie[i]!)
+  const odcinki = mapa.flatMap(o => (nowe.has(o.a) ? [{...o, a: nowe.get(o.a)!, b: nowe.get(o.b)!}] : []))
+
+  const {seats, speed} = specOf(t)
+  const inne = obsluga(g, t)
+  const wezly = stacje.map((s): Wezel => ({
+    id: s.id,
+    x: s.x,
+    y: s.y,
+    ludzie: ludzieNa(g, s),
+    inne: inne.get(s.id) ?? 0,
+    ...(s.owner !== t.owner && {obcy: true})
+  }))
+  yield
+  const {room} = cargoOf(t.cars)
+  const towarowy = !seats && room > 0
+  const wozi = towarowy ? yield* potoki(g, t, stacje) : undefined
+  const pomysly = yield* linie(wezly, odcinki, {miejsc: seats || room || 40, tempo: speed * 0.7, ...(wozi && {potoki: wozi})})
+  yield
+
+  // Kurs, który już sam się pilnuje, ma rosnąć, a nie przeskakiwać na inną gałąź
+  const stary = new Set(t.auto ? t.stops : [])
+  const wspolne = (l: Linia): number => l.wezly.reduce((sum, i) => sum + Number(stary.has(stacje[i]!.id)), 0)
+  if (stary.size) pomysly.sort((a, b) => wspolne(b) - wspolne(a))
+
+  let klopot: Powod | null = null
+  for (const linia of pomysly.slice(0, PROB)) {
+    const lista = odNajblizszego(linia, stacje, head)
+    let proba = rehearse(g, t, lista, linia.tryb, firstStop(g, t, lista), performance.now() + 1)
+    while (!proba.done) {
+      yield
+      proba = rehearse(g, t, lista, linia.tryb, firstStop(g, t, lista), performance.now() + 1)
+    }
+    if (proba.fault) {
+      klopot ??= {text: proba.fault.text, ...proba.fault.at}
+      continue
+    }
+    const opis = opisz(g, t, linia, lista, pomysly, stacje, inne)
+    return {uklad: {stops: lista.map((s, i) => opisStacji(g, t, s, lista[i - 1] ?? s, 0)), tryb: linia.tryb, opis}, powod: null}
+  }
+  return klopot ? {uklad: null, powod: klopot} : czemu()
+}
+
+/** Kurs zaczyna się blisko pojazdu: wahadło od bliższego końca, a pętla od najbliższego przystanku */
+function odNajblizszego({wezly, tryb}: Linia, stacje: readonly Station[], at: Point): Station[] {
+  const lista = wezly.map(i => stacje[i]!)
+  const far = (s: Station): number => distance(s.x, s.y, at.x, at.y)
+  if (tryb === 'wahadlo') return far(lista[0]!) <= far(lista.at(-1)!) ? lista : lista.reverse()
+  const od = lista.reduce((best, s, i) => (far(s) < far(lista[best]!) ? i : best), 0)
+  return [...lista.slice(od), ...lista.slice(0, od)]
+}
+
+/** Jedno zdanie o tym, co z tego wyszło i dlaczego akurat to */
+function opisz(
+  g: Game,
+  t: Train,
+  linia: Linia,
+  lista: readonly Station[],
+  pomysly: readonly Linia[],
+  stacje: readonly Station[],
+  inne: ReadonlyMap<number, number>
+): Msg {
+  const params = {
+    skad: lista[0]!.name,
+    dokad: lista.at(-1)!.name,
+    n: lista.length,
+    pol: Math.round(linia.dlugosc),
+    linii: pomysly.length
+  }
+  if (linia.tryb === 'petla')
+    return pomysly.length > 1
+      ? msg(
+          'W kółko przez {n} {n|przystanek|przystanki|przystanków}, {pol} {pol|pole|pola|pól} na okrążenie. To najlepsza z {linii} możliwych linii.',
+          params
+        )
+      : msg('W kółko przez {n} {n|przystanek|przystanki|przystanków}, {pol} {pol|pole|pola|pól} na okrążenie.', params)
+  if (pomysly.length < 2) return msg('Tam i z powrotem całą linią: {skad} – {dokad}, {pol} {pol|pole|pola|pól}.', params)
+  // Gdy na innej gałęzi jeździ już ktoś swój, lepiej powiedzieć to wprost niż mówić o liczbach
+  const nowy = lista.some(s => !inne.has(s.id))
+  const tamten =
+    nowy &&
+    [...g.world.trains.values()].find(o => {
+      if (o === t || o.owner !== t.owner || o.layer !== t.layer || o.driver?.kind !== 'maszynista') return false
+      return o.stops.some(id => stacje.some(s => s.id === id) && !lista.some(s => s.id === id))
+    })
+  return tamten
+    ? msg('{skad} – {dokad}, tam i z powrotem. Drugą gałąź obsługuje już {pociag}.', {...params, pociag: tamten.name})
+    : msg('{skad} – {dokad}, tam i z powrotem. To najlepsza z {linii} możliwych linii.', params)
+}
+
+// --- Pytania z panelu ---
+
+interface Robota {
+  stamp: string
+  until: number
+  kroki: Generator<void, Ulozony>
+  wynik: Ulozony | null
+}
+const roboty = new WeakMap<Train, Robota>()
+
+/** Po tym poznaje się, że ułożony kurs może być już nieaktualny */
+function stampOf(g: Game, t: Train): string {
+  const inne = [...obsluga(g, t)].map(([id, n]) => `${id}x${n}`).join()
+  return `${stampSieci(g, t)} ${g.world.stationsVersion} ${cudze(g, t)} ${t.cars.length} ${t.auto ? t.stops.join() : ''} ${inne}`
+}
+
+/** Liczy dalej najwyżej do chwili `until`. Null, gdy to jeszcze nie koniec. */
+function licz(g: Game, t: Train, until: number): Ulozony | null {
+  const stamp = stampOf(g, t)
+  let r = roboty.get(t)
+  if (!r || r.stamp !== stamp || r.until < g.time) roboty.set(t, (r = {stamp, until: g.time + SWIEZY_MS, kroki: uloz(g, t), wynik: null}))
+  while (!r.wynik) {
+    const step = r.kroki.next()
+    if (step.done) r.wynik = step.value
+    else if (performance.now() > until) return null
+  }
+  return r.wynik
+}
+
+/** Najlepszy kurs dla pojazdu; null = liczy się na raty i trzeba zapytać jeszcze raz */
+export const ulozKurs = (g: Game, t: Train): Ulozony | null => licz(g, t, performance.now() + NA_PYTANIE)
+
+// --- Kursy, które pilnują się same ---
+
+const kolejki = new WeakMap<Game, Set<Train>>()
+const siecOf = (g: Game, t: Train): string => `${stampSieci(g, t)} ${g.world.stationsVersion}`
+
+/** Pojazd stanął: jeśli od ostatniego razu zmieniła się sieć, kurs ułoży się jeszcze raz, gdy przyjdzie jego kolej */
+export function dopilnuj(g: Game, t: Train): void {
+  if (!t.auto || t.driver?.kind !== 'maszynista' || g.track.trip(t).uklad === siecOf(g, t)) return
+  const kolejka = kolejki.get(g)
+  if (kolejka) kolejka.add(t)
+  else kolejki.set(g, new Set([t]))
+}
+
+/** Co takt: najwyżej ułamek milisekundy na układanie, choćby w kolejce stały setki pociągów */
+export function stepKursy(g: Game): void {
+  const kolejka = kolejki.get(g)
+  if (!kolejka?.size) return
+  const until = performance.now() + NA_TAKT
+  for (const t of kolejka) {
+    if (t.auto && t.driver?.kind === 'maszynista' && g.world.trains.has(t.id)) {
+      const wynik = licz(g, t, until)
+      if (!wynik) return
+      g.track.trip(t).uklad = siecOf(g, t)
+      if (wynik.uklad) wdroz(g, t, wynik.uklad)
+    }
+    kolejka.delete(t)
+    if (performance.now() > until) return
+  }
+}
+
+/** Czy to ten sam kurs, choćby zaczęty z innego miejsca albo czytany od końca */
+function takiSam(t: Train, stops: readonly number[], tryb: Tryb): boolean {
+  if ((t.tryb ?? 'petla') !== tryb || t.stops.length !== stops.length) return false
+  const od = stops.indexOf(t.stops[0]!)
+  if (od < 0) return false
+  const n = stops.length
+  const rowne = (at: (i: number) => number): boolean => t.stops.every((id, i) => id === stops[at(i)])
+  return tryb === 'petla' ? rowne(i => (od + i) % n) || rowne(i => (od - i + n) % n) : rowne(i => i) || rowne(i => n - 1 - i)
+}
+
+function wdroz(g: Game, t: Train, {stops, tryb}: Uklad): void {
+  const ids = stops.map(s => s.id)
+  if (takiSam(t, ids, tryb)) return
+  const doszly = stops.filter(s => !t.stops.includes(s.id))
+  zmienKurs(
+    t,
+    ids,
+    tryb,
+    firstStop(
+      g,
+      t,
+      ids.flatMap(id => g.world.stations.get(id) ?? [])
+    )
+  )
+  g.trainsChanged.add(t)
+  g.world.touch('pociag', t)
+  const owner = g.world.players.get(t.owner)
+  if (!owner || !doszly.length || !g.ready(owner, 'kurs-auto', 4000)) return
+  g.toast(
+    owner,
+    doszly.length > 1
+      ? msg('{pociag} sam dopisuje do kursu {n} {n|przystanek|przystanki|przystanków}.', {pociag: t.name, n: doszly.length})
+      : msg('{pociag} sam dopisuje do kursu przystanek {stacja}.', {pociag: t.name, stacja: doszly[0]!.name}),
+    'dobrze'
+  )
+}
