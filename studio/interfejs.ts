@@ -2,6 +2,7 @@
  * Podgląd interfejsu na zmyślonych danych, bez serwera i bez obrazu 3D. Nie wchodzi do gry.
  *   ?panel=sklep            otwarty panel (także: sklep-tramwaje, sklep-wagony, miasto-moje, pociag-daleki…)
  *   ?tool=tor|stacja|budynek…  narzędzie w ręku, z &plan=ok|start|blad|drogo
+ *   ?typ=rail-wyspa         rodzaj przystanku w panelu stacja, a ?linia=tram|bus w panelu przystanki
  *   ?jazda=1|rozjazd        pulpit maszynisty
  *   ?faza=start|laczenie|rozlaczono
  *   ?dane=zero|duzo         puste albo przepełnione dane; bez tego zwykły środek gry
@@ -11,6 +12,7 @@ import {createApp, h} from 'vue'
 import {ITEMS, SHELVES} from '../src/shared/catalog/rzeczy.ts'
 import {CHUNK, CHUNK_TILES, chunkKey, type Dir} from '../src/shared/geo.ts'
 import type {ActionResult, RankingRow, ShopDetails, StationInfo, TownDetails, TownInfo, TrainInfo, TrainSummary} from '../src/shared/protocol.ts'
+import type {Layer} from '../src/shared/rail.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {actions, addChat, type BuildPlan, type BuildTool, type Panel, toast, ui} from '../src/client/state.ts'
 import {world} from '../src/client/world.ts'
@@ -67,6 +69,7 @@ const stacja = (id: number, name: string, t: TownInfo, layer: 'rail' | 'tram', d
   axis: 2,
   side: 0,
   level: duzo ? 4 : id === 201 ? 2 : 1,
+  ...(id === 201 && q.has('typ') && {type: q.get('typ')!}),
   owner: id === 203 ? 7 : JA,
   town: id === 206 ? null : t.id,
   waiting: zero ? [] : waiting,
@@ -363,6 +366,7 @@ const PANELE: Record<string, Panel> = {
   przejazd: {kind: 'przejazd', x: 10, y: 10},
   budynki: {kind: 'budynki'},
   zaloz: {kind: 'zaloz', x: 5, y: 5},
+  przystanki: {kind: 'przystanki', layer: (q.get('linia') ?? 'rail') as Layer},
   mapa: {kind: 'mapa'},
   postac: {kind: 'postac'},
   ranking: {kind: 'ranking'},
@@ -376,6 +380,8 @@ const NARZEDZIA: Record<string, BuildTool> = {
   tor: {kind: 'tor', layer: 'rail'},
   tramwaj: {kind: 'tor', layer: 'tram'},
   stacja: {kind: 'stacja', layer: 'rail'},
+  wyspa: {kind: 'stacja', layer: 'rail', type: 'rail-wyspa'},
+  autobus: {kind: 'stacja', layer: 'bus', type: 'bus-helena'},
   trakcja: {kind: 'trakcja'},
   droga: {kind: 'droga', road: 1},
   burz: {kind: 'burz'},

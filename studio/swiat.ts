@@ -12,6 +12,8 @@ import {
   WebGLRenderer
 } from 'three'
 import {BUILDING_LIST} from '../src/shared/catalog/buildings.ts'
+import {STOPS} from '../src/shared/catalog/przystanki.ts'
+import type {Layer} from '../src/shared/rail.ts'
 import {hash} from '../src/shared/random.ts'
 import {night, Shape, WORLD} from '../src/client/render/kit.ts'
 import * as M from '../src/client/render/models/index.ts'
@@ -108,6 +110,7 @@ const GROUPS: Record<string, () => Item[]> = {
     (['drewno', 'wegiel', 'ruda', 'zboze', 'bursztyn'] as const).map(r => item(r, 2, M.depositShape(r), r === 'bursztyn' ? SAND : GRASS)),
   stacje: () => stations('rail'),
   tramwaje: () => stations('tram'),
+  autobusy: () => stations('bus'),
   przejazdy: () => crossings(),
   billboardy: () => BILLBOARD_IDS.map(id => item(id, 2, billboardShape(id))),
   auta: () => Array.from({length: M.CAR_VARIANTS}, (_, i) => item(M.carName(i), 1, M.carShape(i), '#777480')),
@@ -118,13 +121,32 @@ const GROUPS: Record<string, () => Item[]> = {
 }
 GROUPS.wszystko = () => ['bloki', 'uslugi', 'fabryki', 'kurorty', 'wydobycie'].flatMap(g => GROUPS[g]!())
 
-function stations(layer: 'rail' | 'tram'): Item[] {
-  return [1, 2, 3, 4, 5].flatMap(level =>
-    distinct(seed => M.stationShape(level, layer, seed), number('ile', 1)).map(s => {
-      const all = new Shape().add(track(3.6, layer)).add(s)
-      return {...item('', 4, all), name: `${level}: ${triangles(s)}`}
+/** Przystanki z katalogu; ?obrys=1 rysuje pola, które zajmują, a ?dawne=1 dokłada te sprzed katalogu */
+function stations(layer: Layer): Item[] {
+  return [...STOPS.values()]
+    .filter(k => k.layers.includes(layer) && (query.get('dawne') ? k.dawny : !k.dawny))
+    .flatMap(k => {
+      const waski = layer === 'tram' && !k.deep ? 'jeden' : undefined
+      return distinct(seed => M.stationShape(k.id, seed, waski), number('ile', 1)).map(s => {
+        const all = new Shape()
+        const long = k.long + 1
+        if (layer === 'bus') {
+          all.box(0, 0, 0, long, 0.03, 0.58, '#5d5f6b')
+          for (const side of [-1, 1]) all.box(0, 0, side * 0.395, long, 0.055, 0.21, '#d0c9bc')
+        } else if (waski) {
+          all.box(0, 0, 0, long, 0.03, 0.96, '#5d5f6b')
+          for (const z of [-0.155, 0.155]) all.box(0, 0.03, z, long, 0.007, 0.035, '#c3c9d2')
+        } else all.add(track(long, layer))
+        if (k.uklad) all.add(track(long), 0, 0, k.uklad === 'dwa' ? -1 : 2)
+        all.add(s)
+        if (layer === 'bus' || k.uklad === 'wyspa') all.add(M.stationShape(k.id, 0, 'naprzeciw'), 0, 0, 0, k.uklad ? 0 : Math.PI)
+        if (query.get('obrys'))
+          for (let x = 0; x < k.long; x++) for (let z = 1; z <= k.deep; z++) all.box(x - (k.long >> 1), 0, z, 0.98, 0.012, 0.98, '#e8c23a')
+        // Środek arkusza wypada w połowie głębokości
+        const middle = new Shape().add(all, 0, 0, k.uklad === 'dwa' ? 0.5 : -k.deep / 2)
+        return {...item('', long, middle), name: `${k.id} ${triangles(s)}`}
+      })
     })
-  )
 }
 
 /** Ramię uniesione tak, jak robi to gra: obrót wokół osi w punkcie zerowym */
