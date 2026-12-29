@@ -18,11 +18,12 @@ import {Actor, BODY, type Doing, holds} from './chars/actor.ts'
 import {Bits} from './chars/bits.ts'
 import {Cast} from './chars/cast.ts'
 import {Crowd} from './chars/crowd.ts'
-import {known, lookKey} from './chars/figure.ts'
+import {lookKey} from './chars/figure.ts'
 import {UNLIT} from './chars/jednoslady.ts'
 import {type Seating, seatOf} from './chars/seating.ts'
 import {hatch, put} from './chars/things.ts'
 import {Rings} from './chars/rings.ts'
+import {gotowa} from './chars/warsztat.ts'
 import type {Zaloga} from './chars/zaloga.ts'
 import {label, setPlayerLabel} from './labels.ts'
 import {lamps} from './lamps.ts'
@@ -66,6 +67,8 @@ interface Puppet {
 }
 
 const MAX_FIGURES = 140
+/** O tyle pól dalej zostaje na scenie ten, kto już na niej jest */
+const KEEP = 6
 /** Auta są w skali mniejsze od ludzi, więc w fotelu trzeba się trochę skurczyć */
 const IN_AUTO = 0.72
 
@@ -202,7 +205,9 @@ export class People {
     })
   }
 
-  #puppet(w: Walker, look: Look): Puppet {
+  /** Bez `ready` postać zostaje w tym, co ma na sobie */
+  #puppet(w: Walker, ready: boolean): Puppet {
+    const {look} = w.info
     let p = this.#puppets.get(w.info.id)
     const key = lookKey(look)
     if (!p) {
@@ -226,7 +231,7 @@ export class People {
       }
       this.#puppets.set(w.info.id, p)
     }
-    if (p.look !== key) {
+    if (ready && p.look !== key) {
       p.look = key
       p.actor.dress(look)
       p.actor.trick('podskok')
@@ -244,14 +249,18 @@ export class People {
     cast.begin()
     this.#crowd.prepare()
     const me = ui.me?.id
+    // Kto już jest na scenie, ma pierwszeństwo, żeby dwie osoby na skraju nie zamieniały się w kółko miejscami
     const near = [...world.players.values()]
-      .map(w => ({w, far: w.info.id === me ? -1 : hypot(w.x - focusX, w.y - focusY)}))
-      .sort((a, b) => a.far - b.far)
+      .map(w => {
+        const far = w.info.id === me ? -1 : hypot(w.x - focusX, w.y - focusY)
+        return {w, far, turn: this.#puppets.has(w.info.id) ? far - KEEP : far}
+      })
+      .sort((a, b) => a.turn - b.turn)
       .slice(0, MAX_FIGURES)
+      .sort((a, b) => a.far - b.far)
     const shown = new Set<number>()
     const seats = new Map<number, number>()
     const seated = new Map<number, number>()
-    let builds = 1
     let {rich} = this.#crowd
     const now = performance.now()
     near.forEach(({w, far: apart}, i) => {
@@ -260,10 +269,12 @@ export class People {
       const wheel = auto == null ? null : this.drive(auto, driver?.kind === 'gracz' && driver.id === w.info.id ? 0 : 1)
       // W zwykłym aucie widać samo auto. Imię kierowcy wisi nad nim tak czy inaczej.
       if (auto != null && !wheel) return
-      // Nowy wygląd to kilka milisekund pracy, więc tłum graczy wchodzi po dwie osoby na klatkę
-      if (!known(w.info.look) && builds-- <= 0) return
       const mine = w.info.id === me
-      const p = this.#puppet(w, w.info.look)
+      const here = this.#puppets.has(w.info.id)
+      // Nowy strój lepi się w tle, a do tego czasu widać stary. Tylko własna postać nie może czekać przy wejściu do gry.
+      const ready = (mine && !here) || gotowa(w.info.look)
+      if (!ready && !here) return
+      const p = this.#puppet(w, ready)
       const {doing: d, actor} = p
       d.scale = w.info.riding === null && w.info.statek == null ? big : 1
       d.swims = false

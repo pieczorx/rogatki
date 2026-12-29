@@ -10,7 +10,7 @@
 import {fork, spawn} from 'node:child_process'
 import {copyFileSync, createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync} from 'node:fs'
 import {createServer, request} from 'node:http'
-import {tmpdir} from 'node:os'
+import {constants as os, setPriority, tmpdir} from 'node:os'
 import {extname, join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {brotliCompressSync, constants} from 'node:zlib'
@@ -474,6 +474,15 @@ async function main() {
       await page.evaluate(() => (window.pomiar.mierz = true)).catch(() => undefined)
       await page.waitForFunction(() => window.rogatki?.ui.phase === 'gra', null, {timeout: 120_000})
       const wejscie = await page.evaluate(() => performance.now())
+      // Na zajętym komputerze Windows lubi przerzucić przeglądarkę na wolne rdzenie i wtedy liczby różnią się o połowę
+      const {processInfo} = await (await browser.newBrowserCDPSession()).send('SystemInfo.getProcessInfo')
+      for (const {id} of processInfo) {
+        try {
+          setPriority(id, os.priority.PRIORITY_HIGH)
+        } catch {
+          // Proces pomocniczy mógł już się skończyć
+        }
+      }
       await spokoj(page, 0)
       const gotowe = await page.evaluate(() => performance.now())
       await sleep(3000)
