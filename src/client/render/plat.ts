@@ -32,10 +32,13 @@ export class Plat extends Group {
   widac(kadr: Frustum): boolean {
     const {min, max} = this.#box
     if (min.x > max.x) return false
-    const down = max.y - DNO
     for (const {normal: n, constant} of kadr.planes) {
-      const box = (n.x > 0 ? max.x : min.x) * n.x + (n.y > 0 ? max.y : min.y) * n.y + (n.z > 0 ? max.z : min.z) * n.z
-      if (box + constant + LUZ + Math.max(0, n.dot(cien) * down) < 0) return false
+      const side = (n.x > 0 ? max.x : min.x) * n.x + (n.z > 0 ? max.z : min.z) * n.z + constant + LUZ
+      if (side + (n.y > 0 ? max.y : min.y) * n.y >= 0) continue
+      // Im wyższy punkt, tym dłuższą drogę ma jego cień, więc spad po prostu dokłada się do nachylenia ściany kadru
+      const fall = n.dot(cien)
+      const y = n.y + fall
+      if (fall <= 0 || side + (y > 0 ? max.y : min.y) * y - fall * DNO < 0) return false
     }
     return true
   }
@@ -73,9 +76,13 @@ export class KadrCienia extends Frustum {
 
   override intersectsSphere(sphere: Sphere): boolean {
     if (!super.intersectsSphere(sphere)) return false
-    const {center, radius} = sphere
-    const down = Math.max(0, center.y + radius - DNO)
-    for (const p of this.#kadr) if (p.distanceToPoint(center) + radius + LUZ + Math.max(0, p.normal.dot(cien) * down) < 0) return false
+    const {center: c, radius} = sphere
+    for (const {normal: n, constant} of this.#kadr) {
+      if (n.dot(c) + constant + LUZ + radius >= 0) continue
+      const fall = n.dot(cien)
+      const y = n.y + fall
+      if (fall <= 0 || n.x * c.x + y * c.y + n.z * c.z - fall * DNO + constant + LUZ + radius * Math.hypot(n.x, y, n.z) < 0) return false
+    }
     return true
   }
 }

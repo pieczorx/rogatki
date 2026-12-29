@@ -2,6 +2,7 @@ import {
   ACESFilmicToneMapping,
   Color,
   Fog,
+  type Frustum,
   HemisphereLight,
   PCFShadowMap,
   PerspectiveCamera,
@@ -10,6 +11,7 @@ import {
   Scene,
   Vector2,
   Vector3,
+  type Vector4,
   WebGLRenderer
 } from 'three'
 import {SunLight} from 'three/addons/lights/SunLight.js'
@@ -19,6 +21,7 @@ import {hash} from '../../shared/random.ts'
 import {grain} from './batch.ts'
 import {env} from './env.ts'
 import {lamps} from './lamps.ts'
+import {KadrCienia} from './plat.ts'
 import {grade, Post} from './post.ts'
 import {zapowiedziane} from './shadery.ts'
 import {Sky} from './sky.ts'
@@ -108,7 +111,15 @@ export class Stage {
     this.sun.shadow.normalBias = 0.025
     const {shadow} = this.sun
     const fit = shadow.updateMatrices.bind(shadow)
-    shadow.updateMatrices = (light, camera) => fit(light, camera && this.#shaded())
+    const kadry = [new KadrCienia(), new KadrCienia()] as const
+    shadow.updateMatrices = (light, camera) => {
+      fit(light, camera && this.#shaded())
+      // Głębokości, między którymi cieniuje każda z map; three trzyma je dla shadera
+      const {_cascadeData: czesci} = shadow as unknown as {_cascadeData: Vector4[]}
+      for (const [i, k] of kadry.entries()) k.ustaw(mapy(i), this.camera, czesci[i]!.x, czesci[i]!.y)
+    }
+    const mapy = shadow.getFrustum.bind(shadow) as (i: number) => Frustum
+    shadow.getFrustum = (i = 0) => kadry[i]!
     this.scene.add(this.sun, this.sky, lamps.halos)
     this.#post = new Post(this.renderer)
     this.high = high
