@@ -193,6 +193,11 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
   }
 }
 
+/* Przyciski autobusów i tramwajów układają się w dwa wiersze, a nie w trzy */
+.plan:has(.opcje) {
+  max-width: min(770px, 100vw - 24px);
+}
+
 /* Figurka jest większa niż płytka i wychyla się do góry */
 .co {
   margin: -22px 0 -2px;
