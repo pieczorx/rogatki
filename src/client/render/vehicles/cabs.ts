@@ -1160,6 +1160,6 @@ function wnetrze(shape: Shape): Mesh {
 /** Oczy pasażera w układzie członu */
 export const seatEye = (v: Vehicle, side: 1 | -1): Vec => {
   const bus = wnetrzeOf(v)
-  if (bus) return okoPasazera(bus, side)
+  if (bus) return okoPasazera(v, bus, side)
   return [0, v.look.body === 'tramwaj-niski' ? 0.37 : v.look.body === 'wagon-pietrowy' ? 0.58 : 0.4, side * 0.128]
 }

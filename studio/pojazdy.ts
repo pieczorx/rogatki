@@ -8,7 +8,8 @@
 //   zaloga=4   tylu graczy na swoich miejscach: we włazach w dachu albo na drezynie
 //   podpis=0   bez nazw     czlony=1   tylko pierwsze człony      tyl=1   światła końca pociągu z przodu
 //   ludzie=0.7 zapełnienie pasażerami   stany=0,0.25,0.6,1   każdy pojazd kilka razy, coraz pełniejszy   drzwi=1   otwarte drzwi   kopec=1   po kraksie   droga=0.3   obrót kół   zgrubnie=1   bez drobiazgów
-//   kabina=en57  wnętrze kabiny z oczu maszynisty: gaz=-1..1, predkosc=0..1, glowa=obrót głowy, broda=pochylenie w stopniach
+//   kabina=en57  wnętrze kabiny z oczu maszynisty: gaz=-1..1, predkosc=0..1, glowa=obrót głowy, broda=pochylenie w stopniach,
+//                skret=-1..1 obrót kierownicy autobusu; miejsce=1 albo -1 sadza na miejscu pasażera, a pelno=5 dosadza sąsiadów
 import {Mesh, Matrix4, type PerspectiveCamera, Vector3} from 'three'
 import {Actor, BODY, type Doing} from '../src/client/render/chars/actor.ts'
 import {Cast} from '../src/client/render/chars/cast.ts'
@@ -18,7 +19,7 @@ import {Shape, WORLD} from '../src/client/render/kit.ts'
 import {grade} from '../src/client/render/post.ts'
 import {Stage} from '../src/client/render/stage.ts'
 import {type Baked, bake} from '../src/client/render/vehicles/bryla.ts'
-import {Cabin, cabOf} from '../src/client/render/vehicles/cabs.ts'
+import {Cabin, cabOf, seatEye, seatRoom} from '../src/client/render/vehicles/cabs.ts'
 import {Fleet, STATE} from '../src/client/render/vehicles/fleet.ts'
 import {cargoLoad, vehicleSections} from '../src/client/render/vehicles/index.ts'
 import {napis, naWyswietlacz} from '../src/client/render/vehicles/napis.ts'
@@ -247,19 +248,22 @@ if (!distance) {
   }
 }
 
+const miejsce = q.has('miejsce') ? (num('miejsce', 1) < 0 ? -1 : 1) : null
 const cabin = cab ? new Cabin(places[0]!.v) : null
+const wagon = cabin && miejsce ? seatRoom(places[0]!.v, miejsce, num('pelno', 5), num('ziarno', 2)) : null
 const seated = (): void => {
   const {v, x, z} = places[0]!
-  const plan = cabOf(v)
+  const eye = miejsce ? seatEye(v, miejsce) : cabOf(v).eye
+  const root = wagon ?? cabin!.root
   const front = x + (v.look.length * (count(v) - 1)) / 2
-  cabin!.root.position.set(front + plan.eye[0], plan.eye[1], z + plan.eye[2])
-  if (!cabin!.root.parent) scene.add(cabin!.root)
-  cabin!.update(0.05, num('predkosc', 0.5), num('gaz', 0.6), 0)
+  root.position.set(front + eye[0], eye[1], z + eye[2])
+  if (!root.parent) scene.add(root)
+  cabin!.update(0.05, num('predkosc', 0.5), num('gaz', 0.6), 0, num('skret', 0))
   puts[0]!.state[2] = 1
   puts[0]!.state[3]! %= 2
   camera.fov = num('szer', 66)
   camera.near = 0.04
-  camera.position.copy(cabin!.root.position)
+  camera.position.copy(root.position)
   camera.rotation.set((num('broda', -7) * Math.PI) / 180, -Math.PI / 2 - (num('glowa', 0) * Math.PI) / 180, 0, 'YXZ')
   camera.updateMatrixWorld()
   camera.updateProjectionMatrix()
@@ -281,7 +285,7 @@ const draw = (now: number): void => {
   grade.blur = 0
   fleet.begin()
   folk.begin()
-  const hidden = cabin && !cabOf(places[0]!.v).self ? puts[0] : null
+  const hidden = cabin && (miejsce || !cabOf(places[0]!.v).self) ? puts[0] : null
   for (const p of puts) {
     if (p === hidden) continue
     fleet.put(p.model, p.matrix, p.state, 1, p.napis)

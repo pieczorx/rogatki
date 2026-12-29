@@ -68,7 +68,12 @@ const FOTEL = -0.068
 const PRZY_OKNIE = 0.055
 
 export const okoKierowcy = (v: Vehicle, w: Wnetrze): Vec => [v.look.length / 2 - w.przod - ODLEGLOSC, w.oczy, w.os ?? FOTEL]
-export const okoPasazera = (w: Wnetrze, side: 1 | -1): Vec => [0, w.pasazer, (w.os ?? 0) + side * (w.bok - PRZY_OKNIE)]
+export const okoPasazera = (v: Vehicle, w: Wnetrze, side: 1 | -1): Vec => [
+  // Przy drugich drzwiach nie ma ławki
+  drzwiOf(v).length > 1 && !w.pietro ? 0.2 : 0,
+  w.pasazer,
+  (w.os ?? 0) + side * (w.bok - PRZY_OKNIE)
+]
 
 interface Barwy {
   sciana: string
@@ -96,6 +101,9 @@ function barwyOf(v: Vehicle, styl: Wnetrze['styl']): Barwy {
   }
 }
 
+/** Co tyle stoją ławki */
+const RZAD = 0.142
+
 /** Ławka na dwie osoby, przodem do jazdy */
 function lawka(s: Shape, x: number, y: number, z: number, side: number, b: Barwy): void {
   s.bevel(x + 0.012, y + 0.05, z, 0.078, 0.026, 0.098, b.fotel, {r: 0.008, top: shade(b.fotel, 1.2)})
@@ -115,7 +123,8 @@ interface Salon {
   prawy: number
   /** Środki drzwi po prawej */
   drzwi: readonly number[]
-  /** Kto i gdzie siedzi */
+  /** Pierwsza i ostatnia ławka stoją najdalej tutaj */
+  lawki: readonly [number, number]
   ludzi: number
   /** Ławka przy oknie, na której siedzi patrzący */
   moje: number | null
@@ -164,22 +173,26 @@ function salon(s: Shape, o: Salon, b: Barwy): void {
   }
   s.as({neon: 0.6}, () => s.box((od + to) / 2, sufit - 0.006, mid, to - od - 0.08, 0.005, 0.03, '#fffaf0', {bottom: true}))
   // Rurki pod sufitem, a na nich paski do trzymania
-  for (const side of [1, -1]) {
+  const koniec = Math.min(to, o.lawki[1] + 0.1)
+  for (const side of koniec > od ? [1, -1] : []) {
     const z = mid + side * 0.052
-    beam(s, [od, sufit - 0.028, z], [to, sufit - 0.028, z], 0.006, b.rurki, 5)
-    for (let x = od + 0.09; x < to - 0.04; x += 0.13) {
+    beam(s, [od, sufit - 0.028, z], [koniec, sufit - 0.028, z], 0.006, b.rurki, 5)
+    for (let x = od + 0.09; x < koniec - 0.04; x += 0.13) {
       beam(s, [x, sufit - 0.028, z], [x, sufit - 0.054, z], 0.004, '#2b2d33')
       rim(s, frame([x, sufit - 0.062, z], [1, 0, 0]), 0, 0, 0.018, 0.016, 0.004, 0.003, '#2b2d33')
     }
   }
   let zostalo = o.ludzi
-  for (let i = 0, x = od + 0.075; x < to - 0.06; i++, x += 0.138) {
+  const [pierwsza, ostatnia] = o.lawki
+  // Rzędy liczą się od zera, bo tam siedzi ten, kto patrzy
+  for (let i = Math.ceil(pierwsza / RZAD); i * RZAD <= ostatnia; i++) {
+    const x = i * RZAD - 0.012
     for (const side of [1, -1]) {
       if (side > 0 && o.drzwi.some(d => Math.abs(d - x) < 0.115)) continue
       const z = (side > 0 ? prawy : lewy) - side * 0.056
       lawka(s, x, podloga, z, side, b)
-      const zajete = o.moje !== null && Math.sign(o.moje - mid) === side && Math.abs(x) < 0.07
-      if (zostalo > 0 && !zajete && hash(o.seed, i, side + 2) % 10 < 7) {
+      const zajete = o.moje !== null && Math.sign(o.moje - mid) === side && i === 0
+      if (zostalo > 0 && !zajete && hash(o.seed, i + 9, side + 2) % 10 < 7) {
         sitter(s, x + 0.006, podloga + 0.076, z, 1, o.seed + i * 3 + side)
         zostalo--
       }
@@ -280,6 +293,7 @@ export function szoferka(v: Vehicle, w: Wnetrze): Room {
       lewy,
       prawy,
       drzwi: w.budka ? [] : drzwiOf(v).map(x => (x === null ? drzwi : x - okoKierowcy(v, w)[0])),
+      lawki: w.budka ? [1, 0] : [tyl + 0.05, plecy - 0.06],
       ludzi: 0,
       moje: null,
       seed: 1
@@ -366,19 +380,20 @@ function maska(s: Shape, v: Vehicle, {long, high}: {long: number; high: number},
 export function zMiejsca(v: Vehicle, w: Wnetrze, side: 1 | -1, folk: number, seed: number): Shape {
   const s = new Shape().look({season: 'czysty', gloss: 0.15, neon: 0.065})
   const b = barwyOf(v, w.styl)
-  const oko = okoPasazera(w, side)
+  const oko = okoPasazera(v, w, side)
   const {podloga: dol, sufit: gora} = w.pietro ?? w
   const [podloga, sufit] = [dol - oko[1], gora - oko[1]]
   const [lewy, prawy] = [(w.os ?? 0) - w.bok - oko[2], (w.os ?? 0) + w.bok - oko[2]]
   const mid = (lewy + prawy) / 2
   const h = v.look.length / 2
-  const [od, to] = [-h + 0.03, h - w.przod]
+  const [od, to] = [-h + 0.03 - oko[0], h - w.przod - oko[0]]
   const kierowca = to - 0.2
   salon(
     s,
     {
       ...{od, do: to, podloga, sufit, lewy, prawy, moje: 0, seed, ludzi: folk},
-      drzwi: w.pietro ? [] : drzwiOf(v).map(x => x ?? to - 0.075)
+      lawki: [od + 0.05, w.pietro ? to - 0.1 : kierowca - 0.13],
+      drzwi: w.pietro ? [] : drzwiOf(v).map(x => (x === null ? to - 0.075 : x - oko[0]))
     },
     b
   )
@@ -397,7 +412,7 @@ export function zMiejsca(v: Vehicle, w: Wnetrze, side: 1 | -1, folk: number, see
     const z = (w.os ?? FOTEL) - oko[2]
     s.bevel(to - 0.03, podloga, mid, 0.06, 0.12, prawy - lewy - 0.004, '#3a3f48', {r: 0.012})
     sitter(s, kierowca, podloga + 0.07, z, 1, seed + 91)
-    s.box(kierowca, podloga + 0.255, z, 0.07, 0.022, 0.075, '#22304a', {taper: 0.85})
+    s.box(kierowca, podloga + 0.243, z, 0.066, 0.022, 0.07, '#22304a', {taper: 0.85})
     drum(s, frame([kierowca + 0.1, podloga + 0.15, z], [-0.72, 1, 0], [1, 0, 0]), 0.042, 0.004, 14, DARK)
     s.box(kierowca - 0.055, podloga, z, 0.008, 0.16, 0.11, shade(b.sciana, 0.86))
   }
