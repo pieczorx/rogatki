@@ -31,6 +31,7 @@ import {
 import {type PropKind, propShape} from './models/props.ts'
 import {mingled} from './paleta.ts'
 import {parcel} from './parcels.ts'
+import {zapowiedz} from './shadery.ts'
 import {GROUND_MATERIAL, refreshGround} from './terrain.ts'
 import {depthAt, WATER_LEVEL} from './water.ts'
 import type {Animal} from './wildlife.ts'
@@ -76,6 +77,7 @@ PLANTS.onBeforeCompile = (shader, renderer) => {
   )
 }
 PLANTS.customProgramCacheKey = () => 'rosliny3d'
+zapowiedz('rosliny', PLANTS)
 
 /** Ten sam ruch w cieniu, inaczej gołe drzewo rzucałoby cień pełnej korony */
 const PLANTS_SHADOW = new MeshDepthMaterial({depthPacking: RGBADepthPacking})

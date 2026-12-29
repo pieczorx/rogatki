@@ -17,6 +17,7 @@ import {
   ShaderMaterial
 } from 'three'
 import {dress} from '../kit.ts'
+import {zapowiedz} from '../shadery.ts'
 import {BONES} from './bones.ts'
 import {Paczka} from './paczka.ts'
 
@@ -169,6 +170,7 @@ export class Cast {
       return m
     }
     this.#material = make()
+    zapowiedz('postac', this.#material, 'paczka')
     // Własna postać w widoku z oczu: nie widać jej, ale rzuca cień
     this.#ghost = make()
     this.#ghost.colorWrite = false

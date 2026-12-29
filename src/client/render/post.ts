@@ -284,6 +284,11 @@ export class Post {
     this.#draw(this.#upPass, to, {map: from.texture, more, share})
   }
 
+  /** Na co rysuje się świat */
+  get main(): WebGLRenderTarget {
+    return this.#main
+  }
+
   render(scene: Scene, camera: PerspectiveCamera): void {
     const r = this.#renderer
     const {x: w, y: h} = this.#size

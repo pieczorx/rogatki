@@ -3,6 +3,7 @@
 //   --sceny centrum,jazda,lot,kabina,port,rejs,panele,pora   --sekund 12   --boty 340
 //   --cpu 4            procesor tyle razy wolniejszy     --niska   --telefon
 //   --profil           które funkcje zajmują klatkę i co było w najdłuższych (najczytelniej na wersji z `vite build --minify false`)
+//   --profil-wejscia   to samo od otwarcia strony do gotowej okolicy
 //   --shadery          wypisuje też te, które powstały przy wejściu
 //   --zapis plik.json  wszystkie liczby do pliku         --zdjecia folder
 //   --port 4910        strona, a serwer gry na następnym  --kopia folder   skąd wziąć serwer gry
@@ -94,26 +95,9 @@ function podsluch({klucz, jakosc}) {
       const info = gl.getExtension('WEBGL_debug_renderer_info')
       m.karta = info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL)
       // Shader skompilowany dopiero przy pierwszym użyciu zatrzymuje klatkę, więc trzeba wiedzieć, który i kiedy
-      const zrodla = new Map()
-      const [source, attach, link] = ['shaderSource', 'attachShader', 'linkProgram'].map(name => gl[name].bind(gl))
-      gl.shaderSource = (shader, text) => (zrodla.set(shader, text), source(shader, text))
-      const opisy = new Map()
-      gl.attachShader = (program, shader) => {
-        const text = zrodla.get(shader) ?? ''
-        if (!opisy.has(program))
-          opisy.set(
-            program,
-            [
-              /#define SHADER_NAME (.+)/.exec(text)?.[1],
-              ...(text.match(/#define USE_(INSTANCING|BATCHING|INSTANCING_COLOR|SHADOWMAP|MAP|ALPHATEST|FOG)\b/g) ?? [])
-            ]
-              .join(' ')
-              .replaceAll('#define USE_', '')
-          )
-        attach(program, shader)
-      }
+      const link = gl.linkProgram.bind(gl)
       gl.linkProgram = program => {
-        m.shadery.push({at: Math.round(performance.now()), co: opisy.get(program)})
+        m.shadery.push({at: Math.round(performance.now()), program})
         link(program)
       }
     }
@@ -169,6 +153,16 @@ function podsluch({klucz, jakosc}) {
 
 // --- Sceny ---
 
+/** Nazwy shaderów, które powstały od ostatniego wyzerowania listy */
+const noweShadery = page =>
+  page.evaluate(() => {
+    const {programs} = window.rogatki.stage.renderer.info
+    return window.pomiar.shadery.map(({at, program}) => {
+      const p = programs.find(q => q.program === program)
+      const own = p?.cacheKey.split(',').at(-1).slice(0, 40).replace(/\s+/g, ' ')
+      return {at, co: p ? `${p.name || p.type} ${own}` : 'już porzucony'}
+    })
+  })
 const krok = (page, action) => page.evaluate(a => window.rogatki.act(a), action)
 
 /** Dopóki okolica się buduje, nie ma czego mierzyć */
@@ -279,7 +273,11 @@ const PORY = {
   zmierzch: () => (window.rogatki.stage.force.hour = 20.5),
   noc: () => (window.rogatki.stage.force.hour = 23),
   zima: () => (window.rogatki.stage.force.year = {season: 'zima', progress: 0.5, bloom: 0, autumn: 0, bare: 1, snow: 1, ice: 1}),
-  dzien: () => (window.rogatki.stage.force.hour = 12)
+  dzien: () => (window.rogatki.stage.force.hour = 12),
+  deszcz: () => (window.rogatki.stage.force.weather = {kind: 'deszcz', rain: 1, snowfall: 0, fog: 0, clouds: 0.8, wind: 0.6, storm: 0}),
+  burza: () => (window.rogatki.stage.force.weather = {kind: 'burza', rain: 1, snowfall: 0, fog: 0, clouds: 1, wind: 1, storm: 1}),
+  snieg: () => (window.rogatki.stage.force.weather = {kind: 'snieg', rain: 0, snowfall: 1, fog: 0, clouds: 0.8, wind: 0.4, storm: 0}),
+  mgla: () => (window.rogatki.stage.force.weather = {kind: 'mgla', rain: 0, snowfall: 0, fog: 1, clouds: 0.6, wind: 0.1, storm: 0})
 }
 
 // --- Liczenie ---
@@ -306,13 +304,13 @@ async function zmierz(page, cdp, seconds, during) {
     return {
       klatki: p.klatki,
       dlugie: p.dlugie,
-      shadery: p.shadery.map(q => q.co),
       gpu: p.gpu,
       geometrie: geometries,
       tekstury: textures,
       sterta: performance.memory.usedJSHeapSize / 1048576
     }
   })
+  const nowe = await noweShadery(page)
   const gaps = m.klatki.slice(1).map((k, i) => k.at - m.klatki[i].at)
   const js = m.klatki.map(k => k.js)
   // Dopiero po sprzątaniu widać, ile gra naprawdę trzyma
@@ -340,7 +338,7 @@ async function zmierz(page, cdp, seconds, during) {
     sterta: Math.round(m.sterta),
     trzyma: Math.round(usedSize / 1048576),
     bufory: Math.round(backingStorageSize / 1048576),
-    shadery: m.shadery,
+    shadery: nowe.map(q => q.co),
     dlugie: m.dlugie.sort((a, b) => b.ms - a.ms).slice(0, 6)
   }
 }
@@ -503,6 +501,12 @@ async function main() {
       const cdp = await context.newCDPSession(page)
       await cdp.send('Performance.enable')
       if (cpu > 1) await cdp.send('Emulation.setCPUThrottlingRate', {rate: cpu})
+      const profiluj = async () => {
+        await cdp.send('Profiler.enable')
+        await cdp.send('Profiler.setSamplingInterval', {interval: 200})
+        await cdp.send('Profiler.start')
+      }
+      if (flag('profil-wejscia')) await profiluj()
       await page.goto(`http://127.0.0.1:${port}/gra.html?graj`, {waitUntil: 'commit'})
       await page.evaluate(() => (window.pomiar.mierz = true)).catch(() => undefined)
       await page.waitForFunction(() => window.rogatki?.ui.phase === 'gra', null, {timeout: 120_000})
@@ -518,12 +522,19 @@ async function main() {
       }
       await spokoj(page, 0)
       const gotowe = await page.evaluate(() => performance.now())
+      if (flag('profil-wejscia')) rozbierz((await cdp.send('Profiler.stop')).profile)
       await sleep(3000)
       const start = await page.evaluate(() => {
         const p = window.pomiar
         const gaps = p.klatki.slice(1).map((k, i) => k.at - p.klatki[i].at)
-        return {najdluzsza: Math.round(Math.max(...gaps)), ponad32: gaps.filter(g => g > 34).length, shadery: p.shadery}
+        const dlugie = gaps.filter(g => g > 34)
+        return {
+          najdluzsza: Math.round(Math.max(...gaps)),
+          ponad32: dlugie.length,
+          stracone: Math.round(dlugie.reduce((sum, g) => sum + g - 16.7, 0))
+        }
       })
+      start.shadery = await noweShadery(page)
       const out = (wyniki[name] = {
         karta: await page.evaluate(() => `${window.pomiar.karta}`),
         wejscie: Math.round(wejscie),
@@ -538,11 +549,7 @@ async function main() {
       })
       await scena.przed?.(page, plan)
       await spokoj(page)
-      if (flag('profil')) {
-        await cdp.send('Profiler.enable')
-        await cdp.send('Profiler.setSamplingInterval', {interval: 200})
-        await cdp.send('Profiler.start')
-      }
+      if (flag('profil')) await profiluj()
       const zdarzenia = {panele: PANELE, pora: PORY}[name]
       if (zdarzenia) {
         out.zdarzenia = {}
@@ -569,7 +576,7 @@ async function main() {
       await scena.po?.(page, plan)
       const {klatek: _n, dlugie = [], shadery = [], karta: _k, zdarzenia: rows, start: s, ...line} = out
       console.log(
-        `\n== ${name}: wejście ${out.wejscie} ms, okolica ${out.gotowe} ms, przy wejściu klatka do ${s.najdluzsza} ms i ${s.ponad32} ponad 32 ms`
+        `\n== ${name}: wejście ${out.wejscie} ms, okolica ${out.gotowe} ms, przy wejściu klatka do ${s.najdluzsza} ms i ${s.ponad32} ponad 32 ms, razem ${s.stracone} ms zacięć`
       )
       if (rows) for (const [co, r] of Object.entries(rows)) console.log(`  ${co.padEnd(12)} ${JSON.stringify(r)}`)
       else console.log(`  ${JSON.stringify(line)}`)

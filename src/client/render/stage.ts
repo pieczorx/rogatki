@@ -20,6 +20,7 @@ import {grain} from './batch.ts'
 import {env} from './env.ts'
 import {lamps} from './lamps.ts'
 import {grade, Post} from './post.ts'
+import {zapowiedziane} from './shadery.ts'
 import {Sky} from './sky.ts'
 
 export {hourAt}
@@ -94,6 +95,8 @@ export class Stage {
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = PCFShadowMap
     this.renderer.info.autoReset = false
+    // Pytanie o dziennik czeka na koniec kompilacji, a gracz i tak go nie przeczyta
+    this.renderer.debug.checkShaderErrors = import.meta.env.DEV
     this.scene.fog = this.#fog
     // Siatki mapy żyją tylko w karcie graficznej, więc po jej resecie najprościej wejść od nowa
     canvas.addEventListener('webglcontextrestored', () => location.reload())
@@ -142,6 +145,21 @@ export class Stage {
     s.updateProjectionMatrix()
     s.matrixWorld.copy(camera.matrixWorld)
     return s
+  }
+
+  /** Shadery zależą od tego, dokąd się rysuje, więc każda jakość ma swoje */
+  #rozgrzana: boolean | null = null
+
+  /** Zamawia naraz shadery wszystkiego, co jest na scenie, i tego, co dopiero na nią wejdzie */
+  #rozgrzej(): void {
+    const {renderer, scene, high} = this
+    this.#rozgrzana = high
+    const wzorce = zapowiedziane()
+    scene.add(...wzorce)
+    renderer.setRenderTarget(high ? this.#post.main : null)
+    renderer.compile(scene, this.camera)
+    renderer.setRenderTarget(null)
+    scene.remove(...wzorce)
   }
 
   setQuality(high: boolean): void {
@@ -352,6 +370,7 @@ export class Stage {
     grain.shadow = 6 / this.sun.shadow.mapSize.x
     lamps.render(renderer, this.focus.x, this.focus.z)
     camera.layers.set(0)
+    if (this.#rozgrzana !== this.high) this.#rozgrzej()
     if (this.high) this.#post.render(scene, camera)
     else {
       // Cienie to na telefonie ponad połowa pracy, a opóźnionych o jedną klatkę nie da się zauważyć
