@@ -71,7 +71,9 @@ export const kolej: NowaCecha = ({scene, view, self}) => {
   return {
     offers(): Prompt[] {
       const {drive} = ui
-      if (!drive || drive.speed > 0.04 || world.trains.get(drive.train)?.status !== 'czerwone') return []
+      const t = drive && world.trains.get(drive.train)
+      // Autobus czeka na zwykłych światłach, które i tak zaraz się zmienią
+      if (!drive || drive.speed > 0.04 || t?.status !== 'czerwone' || t.layer === 'bus') return []
       const run = async (): Promise<void> => {
         if (!(await act({t: 'na-czerwonym'}))) return
         toast(tr('Na własną odpowiedzialność: za kraksę po czerwonym płaci ten, kto przejechał.'))

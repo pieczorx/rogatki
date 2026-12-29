@@ -53,6 +53,8 @@ async function zawroc(): Promise<void> {
 const nastaw = (v: -1 | 1): void => actions.throttle(drive.value.throttle === v ? 0 : v)
 
 const autobus = computed(() => pociag.value?.layer === 'bus')
+/** Pociąg dostaje wtedy przycisk „Jedź na czerwonym”, a autobus po prostu czeka, więc trzeba powiedzieć, na co */
+const czerwone = computed(() => autobus.value && stoi.value && pociag.value?.status === 'czerwone')
 const nazwaZwrotu = computed(() => (autobus.value ? tr('Zawróć') : tr('Zmień kierunek')))
 const opisZwrotu = computed(() => {
   if (!stoi.value) return autobus.value ? tr('Zawrócisz, gdy autobus stanie') : tr('Kierunek zmienisz, gdy pociąg stanie')
@@ -121,12 +123,17 @@ const KLOCKI = Array.from({length: KLOCKOW}, (_, i) => {
         :class="{blisko: trasa.stacja && trasa.stacja.far < 14, pusta: !trasa.stacja && trasa.rozjazd === null && trasa.koniec === null}"
       >
         <span class="nastepna">
-          <template v-if="trasa.stacja">
+          <span v-if="czerwone" class="nazwa">{{ tr('Czeka na zielone') }}</span>
+          <template v-else-if="trasa.stacja">
             <span class="nazwa">{{ trasa.stacja.nazwa }}</span>
             <b class="liczba">{{ daleko(trasa.stacja.far) }}</b>
           </template>
           <span v-else-if="trasa.koniec !== null" class="nazwa alarm">{{
-            trasa.koniec < 1 ? tr('Dalej nie ma toru') : tr('Koniec toru za {ile}', {ile: daleko(trasa.koniec)})
+            autobus
+              ? tr('Koniec ulicy za {ile}', {ile: daleko(trasa.koniec)})
+              : trasa.koniec < 1
+                ? tr('Dalej nie ma toru')
+                : tr('Koniec toru za {ile}', {ile: daleko(trasa.koniec)})
           }}</span>
           <span v-else class="nazwa pusto">{{ tr('Szlak wolny, przystanku nie widać') }}</span>
         </span>

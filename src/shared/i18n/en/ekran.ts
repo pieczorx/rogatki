@@ -269,6 +269,7 @@ export default {
   // --- Pulpit maszynisty ---
   'Pulpit maszynisty': "Driver's desk",
   'Koniec toru za {ile}': 'Track ends in {ile}',
+  'Koniec ulicy za {ile}': 'Street ends in {ile}',
   'Szlak wolny, przystanku nie widać': 'Line clear, no stop in sight',
   'Rozjazd! Dokąd?': 'Junction! Which way?',
   'W lewo': 'Left',

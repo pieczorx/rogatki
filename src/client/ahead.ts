@@ -7,7 +7,8 @@ import type {StationInfo, TrainInfo} from '../shared/protocol.ts'
 import {naPrzeciw} from '../shared/przystanki.ts'
 import {exits, type Layer, type Steer} from '../shared/rail.ts'
 import {defaultExit, signalKey, type SignalView} from '../shared/semafory.ts'
-import {pasOf} from '../shared/szlak.ts'
+import type {Odcinek} from '../shared/pasy.ts'
+import {pasOf, zPasem} from '../shared/szlak.ts'
 import {world} from './world.ts'
 export interface Ahead {
   /** Najbliższa zwrotnica: dokąd można z niej pojechać i dokąd pojedzie pociąg; `za` mówi, kiedy już ją minął, patrz `minione` */
@@ -114,6 +115,9 @@ function celeNa(s: StationInfo): readonly Cel[] {
   return cele
 }
 
+/** Przy krawężniku autobus stoi obok pasa, a dalej i tak jedzie tak, jak prowadzi pas */
+const pasPod = (o: Odcinek): Odcinek => pasOf(zPasem(o, world.mapa))
+
 /** Kierunek, z którego wjechano na rondo; pamięta się go, dopóki się po nim krąży */
 let przedRondem: Dir | null = null
 
@@ -125,7 +129,7 @@ function przedAutobusem(m: Motion, steer: Steer, reach: number, skip: number | n
     if (s.layer !== 'bus' || s.id === skip || Math.abs(s.x - m.x) > reach + 8 || Math.abs(s.y - m.y) > reach + 8) continue
     for (const c of celeNa(s)) cele.set(c.o.od, [...(cele.get(c.o.od) ?? []), {info: s, s: c.s}])
   }
-  let last = pasOf(odc[m.seg]!)
+  let last = pasPod(odc[m.seg]!)
   if (!last.krag) przedRondem = null
   let kurs = przedRondem
   let reka = steer
@@ -135,7 +139,7 @@ function przedAutobusem(m: Motion, steer: Steer, reach: number, skip: number | n
     let o = last
     if (i > m.seg) {
       const next =
-        i < odc.length ? {o: pasOf(odc[i]!), kurs: odc[i]!.krag ? (kurs ?? last.wjazd) : null} : nawigacja.wybierz(last, reka, kurs)
+        i < odc.length ? {o: pasPod(odc[i]!), kurs: odc[i]!.krag ? (kurs ?? last.wjazd) : null} : nawigacja.wybierz(last, reka, kurs)
       if (!next) {
         out.end = far
         break
@@ -181,7 +185,7 @@ function przedAutobusem(m: Motion, steer: Steer, reach: number, skip: number | n
 
 /** To, co musi być pod czołem, żeby rozjazd uznać za miniony */
 export const minione = (m: Motion): number => {
-  if (m.szlak) return pasOf(m.szlak.odc[m.seg]!).do
+  if (m.szlak) return pasPod(m.szlak.odc[m.seg]!).do
   const {x, y} = tileAt(m, m.seg)
   return tileKey(x, y)
 }

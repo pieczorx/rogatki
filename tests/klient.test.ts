@@ -9,7 +9,9 @@ import {SEASON_MS} from '../src/shared/climate.ts'
 import {CHUNK, chunkAt, distance, type Point} from '../src/shared/geo.ts'
 import {reverse} from '../src/shared/motion.ts'
 import {frozenAt} from '../src/shared/seasons.ts'
+import {rozwin, Szlak, zwin} from '../src/shared/szlak.ts'
 import {buyFirst, firstLine, type Line, TestGame} from './pomoc.ts'
+import {ulice} from './ulice.ts'
 
 /** Klient dostaje to samo, co wysłałby mu serwer */
 function show(g: TestGame, around: Point[]): void {
@@ -89,6 +91,19 @@ describe('podpowiedzi w kabinie', () => {
     const info = world.trains.get(t.id)!
     expect(naStacji(info)).toBeNull()
     expect(facesDeadEnd(t.motion, 'rail', length, null)).toBe(false)
+  })
+
+  it('autobus w zatoce widzi następny przystanek, choć stoi obok pasa', () => {
+    const m = ulice(80)
+    m.ulica({x: 2, y: 10}, {x: 74, y: 10})
+    const [a, b] = [m.przystanek(40, 10, 2, 4, 'bus-zatoka'), m.przystanek(60, 10, 2, 4)]
+    const {motion} = m.autobus('solaris-12', a)
+    show(m.g, [motion])
+    // Siecią idą same styki, a pas klient odnajduje na swojej mapie
+    const szlak = new Szlak(rozwin(zwin(motion.szlak!.odc), world.mapa))
+    const ahead = lookAhead({...motion, szlak}, 'bus', 0, 200, a.id)
+    expect(ahead.end).toBeNull()
+    expect(ahead.station?.info.id).toBe(b.id)
   })
 })
 

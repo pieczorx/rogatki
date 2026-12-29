@@ -8,7 +8,7 @@ export default {
   'Ani szpilki!': 'Sardines, the lot of us!',
   'Wciągnąć brzuchy!': 'Breathe in, everyone!',
   'Nie mieszczą się: dokup wagon': 'They won’t all fit: add a carriage',
-  'Nie mieszczą się: kup większy pociąg': 'They won’t all fit: buy a bigger train',
+  'Nie mieszczą się: kup większy': 'They won’t all fit: buy a bigger one',
   'ok. {cena}': 'approx. {cena}',
   'Dokąd dojedzie': 'Where it can get to',
   'Pokaż to miejsce': 'Show me the spot',

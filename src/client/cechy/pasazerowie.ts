@@ -61,7 +61,7 @@ export const pasazerowie: NowaCecha = ({view, self}) => {
         if (!t || station == null) continue
         const pull = vehicle(t.cars[0]!.type).pull ?? 0
         const more = t.cars.length - 1 < pull
-        const text = more ? tr('Nie mieszczą się: dokup wagon') : tr('Nie mieszczą się: kup większy pociąg')
+        const text = more ? tr('Nie mieszczą się: dokup wagon') : tr('Nie mieszczą się: kup większy')
         const run = (): void => {
           if (more) sklepik.pociag = id
           openPanel({kind: 'sklep', station})
