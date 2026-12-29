@@ -24,6 +24,8 @@ export const repairCost = (value: number, v: number): number =>
 
 /** Bilet na cudzy pociąg za każde pole: podróż koleją ma być najtańsza z możliwych */
 export const RIDE_FEE = 0.05
+/** Własne auto na cudzym promie płaci za tyle osób */
+export const AUTO_ZA = 4
 /** Turysta płaci więcej, bo i tak jest na wakacjach */
 export const TOURIST_FARE = 1.4
 

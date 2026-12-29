@@ -1,4 +1,4 @@
-import {fare} from '../../shared/balance.ts'
+import {cenaWozu} from '../../shared/balance.ts'
 import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {statekType} from '../../shared/catalog/statki.ts'
 import {distance} from '../../shared/geo.ts'
@@ -16,8 +16,6 @@ import {statekKursu} from './promy.ts'
  * dorysowuje klient. To na nich zarabia prom samochodowy.
  */
 
-/** Tyle biletów pasażera kosztuje przewiezienie auta */
-const WOZ = 6
 /** Aut na minutę: tyle przejeżdża tędy zawsze, a tyle dokłada każdy mieszkaniec okolicy */
 const PRZEJAZDEM = 5
 const Z_OKOLICY = 0.05
@@ -25,8 +23,6 @@ const Z_OKOLICY = 0.05
 const tempo = (miejsc: number): number => Math.max(1.6, miejsc / 7)
 /** Tyle różnych kierunków mieści kolejka */
 const KIERUNKOW = 6
-
-export const cenaWozu = (far: number): number => fare(far, WOZ)
 
 /** Czy do rampy da się dojechać */
 export const maDojazd = (g: Game, s: Station): boolean => {

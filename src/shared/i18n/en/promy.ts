@@ -148,6 +148,31 @@ export default {
   'Armatora dawno nie było, więc kapitan czeka na niego przy brzegu.':
     'The owner has been away for a while, so the captain is waiting by the shore.',
 
+  // --- Nowości i objaśnienie ---
+  'Promy i tramwaje wodne': 'Ferries and water trams',
+  'Postaw dwie przystanie nad tą samą wodą i kup statek. Trasę znajdzie sam, a ludzie przyjdą z domów przy brzegu.':
+    'Build two piers on the same water and buy a ship. It finds its own way, and people come from the houses nearby.',
+  'Autem na prom': 'Drive onto the ferry',
+  'Wjedź po rampie na pokład, przejdź się wzdłuż burty i zjedź na drugim brzegu. Mieszkańcy ustawiają się w kolejce za tobą.':
+    'Drive up the ramp, take a walk along the rail and drive off on the other side. The locals queue up behind you.',
+  'Kapitan do wynajęcia': 'Captain for hire',
+  'W zakładce Kurs wskaż przystanie i zatrudnij kapitana. Pływa tak promem, statkiem wycieczkowym, a nawet barką z towarem.':
+    'Pick the piers under Route and hire a captain. They sail ferries, cruise boats and even a barge full of goods.',
+  'Promy z całego świata': 'Ferries from all over the world',
+  'Prom na linie, weneckie waporetto, prąd z fiordu i poduszkowiec przez kanał. Kupisz je w stoczni albo na przystani, z dowozem.':
+    'A cable ferry, a Venetian vaporetto, a fjord electric and a Channel hovercraft. Sold at shipyards, or delivered to a pier.',
+  'Jedenaście przystani': 'Eleven kinds of pier',
+  'Od paru desek po terminal z kasą. Jedne biorą auta, inne ściągają turystów, a na molo sprzedają gofry.':
+    'From a few planks to a terminal with a ticket desk. Some take cars, some draw tourists, and one sells waffles.',
+  'Linie promów na mapie': 'Ferry lines on the map',
+  'Duża mapa rysuje trasy twoich promów dokładnie tą wodą, którą płyną.': 'The big map draws your ferry routes exactly where they sail.',
+  'Fabryka bez torów, za to z widokiem': 'A factory with no track but a view',
+  'Gdy obok nie ma stacji, fabryka wystawia towar na przystań. Zabierze go kuter albo barka z kapitanem.':
+    'With no station nearby, a factory leaves its goods on the pier. A cutter or a barge with a captain picks them up.',
+  'Prom potrzebuje dwóch brzegów': 'A ferry needs two shores',
+  'Postaw po jednej przystani na każdym i kup statek. Autem wjedziesz tylko tam, gdzie jest rampa i droga pod samą wodę.':
+    'Build a pier on each and buy a ship. Cars can board only where there is a ramp and a road right up to the water.',
+
   // --- Dlaczego stoi ---
   'Czeka, aż auto zjedzie z rampy.': 'Waiting for a car to clear the ramp.',
   'Czeka, aż most się podniesie.': 'Waiting for the bridge to lift.',

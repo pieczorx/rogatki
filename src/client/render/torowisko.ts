@@ -114,12 +114,14 @@ interface Peron {
   up: number
   od: number
   gleb: number
+  /** Połowa pasa pośrodku, którym na prom wjeżdżają auta: nikt na nim nie czeka */
+  wolne?: number
 }
 /** Gdzie stoją ludzie po jednej i po drugiej stronie; `far` to odległość drugiego toru w stronę peronu */
 export function perony(s: Stojacy): {pierwszy: Peron; drugi: (Peron & {far: number}) | null} {
-  if (s.layer === 'woda') return {pierwszy: {up: NABRZEZE, od: 0.58, gleb: 0.28}, drugi: null}
-  const far = dalej(s)
   const kind = stopTypeOf(s)
+  if (s.layer === 'woda') return {pierwszy: {up: NABRZEZE, od: 0.58, gleb: 0.28, wolne: kind.auta ? 0.55 : 0}, drugi: null}
+  const far = dalej(s)
   const waski = {up: PERON + (s.layer === 'bus' || dol(s.x, s.y) ? 0 : ZANURZENIE), od: 0.36, gleb: 0.1}
   if (s.layer === 'bus') {
     const bok = doKraweznika(s)

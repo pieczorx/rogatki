@@ -1,7 +1,6 @@
 import {describe, expect, it} from 'vitest'
 import {nearestStation} from '../src/server/sim/industry.ts'
-import {cenaWozu} from '../src/server/sim/wozy.ts'
-import {BOARD_RATE, DRIVER_SHARE, fare} from '../src/shared/balance.ts'
+import {BOARD_RATE, cenaWozu, DRIVER_SHARE, fare} from '../src/shared/balance.ts'
 import {ludziNa, NA_PRZYSTANI, type StatekType, statekType} from '../src/shared/catalog/statki.ts'
 import {jakoPojazd, vehicle, VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {consistOf} from '../src/shared/consist.ts'

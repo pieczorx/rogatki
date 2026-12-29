@@ -27,8 +27,8 @@ const GROUPS: Record<Layer, {name: Texts; kind: Texts; tool: Texts}> = {
     name: {en: 'Ferry piers', pl: 'Przystanie'},
     kind: {en: 'ferry pier', pl: 'przystań'},
     tool: {
-      en: 'Take Stop from the toolbar, tap More kinds and choose Ferry.',
-      pl: 'Weź Przystanek z paska, kliknij „Inny rodzaj” i wybierz Prom.'
+      en: 'Take Ferry from the toolbar and tap More kinds.',
+      pl: 'Weź Prom z paska i kliknij „Inny rodzaj”.'
     }
   }
 }
@@ -47,7 +47,8 @@ function stop(s: StopType): Item {
       poziom: s.level ?? 1,
       pojemnosc: s.room,
       dojscie: s.reach,
-      peron: s.long,
+      ...(layer !== 'woda' && {peron: s.long}),
+      ...(s.auta && {auta: s.auta}),
       ...(s.doors > 1 && {wsiadanie: Math.round((s.doors - 1) * 100)})
     },
     kind: say => say(GROUPS[layer].kind),
@@ -83,10 +84,10 @@ export function stops(): Section {
     id: 'przystanki',
     slug: {en: 'stops', pl: 'przystanki'},
     groups: (Object.keys(GROUPS) as Layer[]).map(id => ({id, name: GROUPS[id].name})),
-    measures: ['cena', 'poziom', 'pojemnosc', 'dojscie', 'peron', 'wsiadanie'],
+    measures: ['cena', 'poziom', 'pojemnosc', 'dojscie', 'peron', 'auta', 'wsiadanie'],
     card: ['pojemnosc', 'dojscie'],
     pages: true,
     items: (['rail', 'tram', 'bus', 'woda'] as const).flatMap(stopsFor).map(stop),
-    guides: ['stacje', 'tramwaje']
+    guides: ['stacje', 'tramwaje', 'promy']
   }
 }

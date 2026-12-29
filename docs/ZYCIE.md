@@ -42,17 +42,17 @@ Zasada jednym zdaniem: **dom należy do miejscowości, przy której stoi, a przy
 
 Cele z `goals.ts` prowadzą strzałką (`cechy/cel.ts`) i każdy płaci na następny krok. Miejsce celu to pole `spot`, a znajduje je `client/doCelu.ts`. Strzałkę bierze ostatni, gdy nikt inny jej nie potrzebuje (kolejność w rozdziale Misje). Gdy dwoje drzwi jest w zasięgu, pod E wchodzi się do tych, do których prowadzi cel, a ciucholand przy celu z gaciami otwiera się od razu na najtańszych.
 
-| Cel | Nagroda | Od gminy (`grant`) | Po co te pieniądze |
-|---|---|---|---|
-| trzy znaleziska z trawy | 20 zł | cała cena pierwszych szyn z ziemią (`szyny`) | gra jest o kolei, więc szyny leżą po paru minutach |
-| pierwsze 10 pól toru | 20 zł | cała cena przystanku (`przystanek`) | nikt nie zbiera grzybów między szynami a peronem |
-| przystanek przy wsi | 60 zł | | |
-| sprzedaż w kramie | 70 zł | | zebranie samo nic nie płaci, płaci dopiero kram |
-| gacie z ciucholandu | 80 zł | | kosztują 3 zł, reszta idzie na drugi przystanek |
-| drugi przystanek u sąsiadów | 60 zł | 75% ceny toru, najwyżej 1500 zł (`linia`) | resztę dokłada trawa |
-| 25 pól toru, potem cała linia | 200 i 150 zł | | drezyna przyjeżdża z ostatnią szyną |
-| ośmiu pasażerów | 300 zł | | starczy na najtańszą działkę i dach |
-| pierwszy dach, potem czynsz | 50 i 40 zł | | |
+| Cel                           | Nagroda      | Od gminy (`grant`)                           | Po co te pieniądze                                 |
+| ----------------------------- | ------------ | -------------------------------------------- | -------------------------------------------------- |
+| trzy znaleziska z trawy       | 20 zł        | cała cena pierwszych szyn z ziemią (`szyny`) | gra jest o kolei, więc szyny leżą po paru minutach |
+| pierwsze 10 pól toru          | 20 zł        | cała cena przystanku (`przystanek`)          | nikt nie zbiera grzybów między szynami a peronem   |
+| przystanek przy wsi           | 60 zł        |                                              |                                                    |
+| sprzedaż w kramie             | 70 zł        |                                              | zebranie samo nic nie płaci, płaci dopiero kram    |
+| gacie z ciucholandu           | 80 zł        |                                              | kosztują 3 zł, reszta idzie na drugi przystanek    |
+| drugi przystanek u sąsiadów   | 60 zł        | 75% ceny toru, najwyżej 1500 zł (`linia`)    | resztę dokłada trawa                               |
+| 25 pól toru, potem cała linia | 200 i 150 zł |                                              | drezyna przyjeżdża z ostatnią szyną                |
+| ośmiu pasażerów               | 300 zł       |                                              | starczy na najtańszą działkę i dach                |
+| pierwszy dach, potem czynsz   | 50 i 40 zł   |                                              |                                                    |
 
 Kwotę od gminy liczy `grantOf` w `server/do/pierwsza.ts` z planu linii, więc zgadza się co do złotówki. Plan powstaje już przy zbieraniu trawy. Gdy go jeszcze nie ma, gmina daje `USUAL_GRANT`. Pierwsze szyny są początkiem tego planu, dlatego plan nie zmienia się po postawieniu przystanku we wskazanym miejscu, tylko tanieje o to, co już leży.
 
@@ -66,6 +66,7 @@ Kto w wersji 0.3 stał na kramie, gaciach, dachu albo czynszu, wraca do pierwsze
 - Po każdym **pomoście** się chodzi. Pytanie „czy da się stanąć na tym polu wody” ma jedno miejsce: `standable` w `shared/seasons.ts` z tym, co podają `world.walkable` i `Game.canStand`. Pomosty z krajobrazu liczy `shared/pomosty.ts` (`pierAt(gen, x, y)`), a budowane przez graczy dokładają się tam samo: pola `.` budynku z `deck` to deski, gdy leżą nad wodą. O wszystkie deski naraz pyta się `planksAt(world, x, y)`, a ich poziom to `PLANKS`.
 - Statek kupuje się w **stoczni** (budynek z półki `port`, przy wodzie) i wodowany jest przy niej. Prowadzi go klient, a serwer sprawdza prędkość i wodę, tak jak przy autach (`kieruj` → `steerStatek`, ruch w `WireWriter.statek`).
 - `windAt(czas)` z `shared/wiatr.ts` to jeden wiatr dla całego świata: `angle` mówi, dokąd wieje, a `force` jak mocno.
+- Statkiem może też pływać **kapitan**, między przystaniami i po rozkładzie. Trasa, ruch, auta na pokładzie i zarobek są w [PROMY.md](PROMY.md). Statku z kapitanem nie da się prowadzić, sprzedać ani przewieźć, dopóki kapitan nie zejdzie.
 - **Przewóz**: statek na lawecie (`hauled`) nie pływa, a po czasie zależnym od drogi stoi pod wybranym pomostem albo stocznią. Płaci się za pole.
 - Titanic i spółka są w skali gry: długość najwyżej 14 pól.
 
@@ -125,23 +126,23 @@ Skutki pogody liczy `shared/skutki.ts`, jedno miejsce dla serwera i klienta: prz
 
 ## Kto ma które pliki
 
-| Część | Pliki |
-|---|---|
-| `ruch` | znikająca postać, `shared/pomosty.ts`, `client/walk.ts`, `world.walkable`, `sim/plywanie.ts` |
-| `drobne` | współrzędne, nazwy wsi i stacji, `do/kompas.ts`, `cechy/kompas.ts` |
-| `ludzie` | `shared/ludzie.ts`, `render/chars/czlowiek*.ts`, `render/chars/ubrania.ts`, `ui/Start.vue`, `panele/Wyglad.vue` |
-| `ubrania` | `catalog/ubrania.ts`, `catalog/marki.ts`, `budynki/moda.ts`, `render/chars/nadruki.ts`, `panele/Butik.vue` |
-| `statki` | `do/statki.ts`, `sim/statki.ts`, `cechy/statki.ts`, `render/statki.ts`, panele `Stocznia`, `Statek`, `Statki` |
-| `flota` | `catalog/statki.ts`, `render/statki/`, `budynki/porty.ts` |
-| `salony` | `budynki/salony.ts`, `VILLAGE_SHOPS`, `panele/Salon.vue`, `panele/Garaz.vue` |
-| `swiatla` | ozdoby: katalog, modele, `do/ozdoby.ts`, `cechy/ozdoby.ts`, `plany/ozdoby.ts`, panele `Ozdoby`, `Ozdoba`, chodniki |
-| `publiczne` | `budynki/publiczne.ts` i modele |
-| `uslugi` | `budynki/uslugi.ts`, `budynki/nowe-domy.ts` i modele, nowe rzeczy w `catalog/rzeczy.ts` |
-| `misje` | `shared/misje.ts`, `do/misje.ts`, `sim/misje.ts`, `cechy/misje.ts`, `panele/Misje.vue` |
-| `miasta` | granice, łączenie miejscowości, zasięg przystanków, `goals.ts`, `ui/Cel.vue`, `sim/towns.ts`, `sim/passengers.ts`, `do/town.ts` |
-| `pogoda` | `shared/skutki.ts`, `sim/pogoda.ts`, `sim/kulig.ts`, `cechy/pogoda.ts`, `render/slady.ts`, `render/sanki.ts`, `shared/wiatr.ts`, `panele/Kalendarz.vue`, `ui/Zegar.vue` |
-| `kasa` | `api/kasa.ts`, `api/banery.ts`, `banery*.ts`, `zakupy.ts`, `client/grafika.ts`, `shared/ceny.ts`, `catalog/tablice.ts`, `panele/Baner.vue`, strona `/admin` |
-| `konta` | `api/konta.ts`, `konta.ts`, `panele/Konto.vue`, zachęta do konta |
-| `reklamy` | `shared/reklamy.ts`, `client/reklamy.ts`, `cechy/reklamy.ts`, `do/reklamy.ts`, `strona/reklamy.ts`, `strona/klient/google.ts`, `render/billboardy.ts`, `panele/Reklamy.vue`, `ui/PasekReklam.vue`, zgoda na reklamy, CSP w `www.ts` |
+| Część       | Pliki                                                                                                                                                                                                                               |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ruch`      | znikająca postać, `shared/pomosty.ts`, `client/walk.ts`, `world.walkable`, `sim/plywanie.ts`                                                                                                                                        |
+| `drobne`    | współrzędne, nazwy wsi i stacji, `do/kompas.ts`, `cechy/kompas.ts`                                                                                                                                                                  |
+| `ludzie`    | `shared/ludzie.ts`, `render/chars/czlowiek*.ts`, `render/chars/ubrania.ts`, `ui/Start.vue`, `panele/Wyglad.vue`                                                                                                                     |
+| `ubrania`   | `catalog/ubrania.ts`, `catalog/marki.ts`, `budynki/moda.ts`, `render/chars/nadruki.ts`, `panele/Butik.vue`                                                                                                                          |
+| `statki`    | `do/statki.ts`, `sim/statki.ts`, `cechy/statki.ts`, `render/statki.ts`, panele `Stocznia`, `Statek`, `Statki`                                                                                                                       |
+| `flota`     | `catalog/statki.ts`, `render/statki/`, `budynki/porty.ts`                                                                                                                                                                           |
+| `salony`    | `budynki/salony.ts`, `VILLAGE_SHOPS`, `panele/Salon.vue`, `panele/Garaz.vue`                                                                                                                                                        |
+| `swiatla`   | ozdoby: katalog, modele, `do/ozdoby.ts`, `cechy/ozdoby.ts`, `plany/ozdoby.ts`, panele `Ozdoby`, `Ozdoba`, chodniki                                                                                                                  |
+| `publiczne` | `budynki/publiczne.ts` i modele                                                                                                                                                                                                     |
+| `uslugi`    | `budynki/uslugi.ts`, `budynki/nowe-domy.ts` i modele, nowe rzeczy w `catalog/rzeczy.ts`                                                                                                                                             |
+| `misje`     | `shared/misje.ts`, `do/misje.ts`, `sim/misje.ts`, `cechy/misje.ts`, `panele/Misje.vue`                                                                                                                                              |
+| `miasta`    | granice, łączenie miejscowości, zasięg przystanków, `goals.ts`, `ui/Cel.vue`, `sim/towns.ts`, `sim/passengers.ts`, `do/town.ts`                                                                                                     |
+| `pogoda`    | `shared/skutki.ts`, `sim/pogoda.ts`, `sim/kulig.ts`, `cechy/pogoda.ts`, `render/slady.ts`, `render/sanki.ts`, `shared/wiatr.ts`, `panele/Kalendarz.vue`, `ui/Zegar.vue`                                                             |
+| `kasa`      | `api/kasa.ts`, `api/banery.ts`, `banery*.ts`, `zakupy.ts`, `client/grafika.ts`, `shared/ceny.ts`, `catalog/tablice.ts`, `panele/Baner.vue`, strona `/admin`                                                                         |
+| `konta`     | `api/konta.ts`, `konta.ts`, `panele/Konto.vue`, zachęta do konta                                                                                                                                                                    |
+| `reklamy`   | `shared/reklamy.ts`, `client/reklamy.ts`, `cechy/reklamy.ts`, `do/reklamy.ts`, `strona/reklamy.ts`, `strona/klient/google.ts`, `render/billboardy.ts`, `panele/Reklamy.vue`, `ui/PasekReklam.vue`, zgoda na reklamy, CSP w `www.ts` |
 
 Angielskie napisy każda część dopisuje do swojego pliku w `shared/i18n/en/`.

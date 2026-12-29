@@ -3,7 +3,7 @@ import {statekType, type StatekType} from '../../shared/catalog/statki.ts'
 import {chunkAt, distance, DX, DY, type Point} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {chodliwe, type Dok, dosun, gdzieNa, type NaPokladzie, wolneMiejsce, wSwiecie} from '../../shared/poklady.ts'
-import {RIDE_FEE} from '../../shared/semafory.ts'
+import {AUTO_ZA, RIDE_FEE} from '../../shared/semafory.ts'
 import {plotAt} from '../../shared/ziemia.ts'
 import {tellLater} from '../do/ziemia.ts'
 import type {Game} from '../game.ts'
@@ -26,8 +26,6 @@ const NA_RAMPIE = 0.26
 /** Rampa sięga pomostu tylko wtedy, gdy koniec promu jest tak blisko jego środka i patrzy prosto na niego */
 const PRZY_POMOSCIE = 1.15
 const PROSTO = 0.86
-/** Auto płaci tyle co kilkoro pieszych */
-const AUTO_ZA = 4
 
 const czekaja = new WeakMap<Statek, number>()
 

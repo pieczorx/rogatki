@@ -182,7 +182,14 @@ async function napraw(id: number): Promise<void> {
 
     <ul v-if="lista.length > 1" class="lista">
       <li v-for="s in lista" :key="s.id">
-        <button type="button" class="karta" :class="{zamkniety: s.level > poziom}" :aria-pressed="wybrane === s.id" @click="wybrane = s.id">
+        <button
+          type="button"
+          class="karta"
+          :class="{zamkniety: s.level > poziom}"
+          :data-rzecz="`statek:${s.id}`"
+          :aria-pressed="wybrane === s.id"
+          @click="wybrane = s.id"
+        >
           <Obraz
             :klucz="`statek|${s.id}|${s.colors[0]}`"
             :ksztalt="() => statekShape(s.id, s.colors[0]!)"

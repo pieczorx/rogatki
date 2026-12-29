@@ -48,6 +48,12 @@ export const MEASURES = {
     full: (say, n) => say({en: 'holds {n} {n|person|people}', pl: 'mieści {n} {n|osobę|osoby|osób}'}, {n}),
     bar: true
   },
+  auta: {
+    name: {en: 'Cars', pl: 'Auta'},
+    show: count,
+    full: (say, n) => say({en: '{n} {n|car|cars}', pl: '{n} {n|auto|auta|aut}'}, {n}),
+    bar: true
+  },
   dojscie: {
     name: {en: 'People come from', pl: 'Ludzie przyjdą z'},
     show: (say, n) => say({en: '{n} tiles away', pl: '{n} pól'}, {n}),
