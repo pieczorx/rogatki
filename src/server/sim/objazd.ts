@@ -4,7 +4,6 @@ import {headingAt, headTile, type Motion, reverse, segmentLength, tileAt, tilesI
 import {celZa, obieg} from '../../shared/kursy.ts'
 import type {Game} from '../game.ts'
 import type {Station, Train} from '../types.ts'
-import {POCIAG} from '../znaki.ts'
 import {bannedFrom, closedTo} from './kraksy.ts'
 import type {RouteRules} from './rozjazdy.ts'
 import {nawroty} from './nawrot.ts'
@@ -75,7 +74,7 @@ const zwykle = new WeakMap<Game, Map<string, Zwykla>>()
 const NAJWIECEJ_TRAS = 30_000
 
 /** Tramwaj patrzy też na pasy jezdni, a na cudzym torze decydują zgody: jedno i drugie zmienia się poza torami */
-export const pamietana = (g: Game, t: Train): boolean => t.layer === 'rail' && !closedTo(g, t)
+const pamietana = (g: Game, t: Train): boolean => t.layer === 'rail' && !closedTo(g, t)
 
 /**
  * Droga, którą pojechałby pociąg, gdyby na torach nikogo nie było. Na tych samych przystankach pociągi stają co okrążenie
@@ -101,17 +100,6 @@ export function zwyklaTrasa(g: Game, t: Train, to: Station): Trip | null {
     znane.set(key, {rev, semafory, turned: trip.turned, route: Uint8Array.from(trip.route), cost: trip.cost})
   }
   return trip
-}
-
-/** Czy na tej drodze nikt nie stoi, więc żaden objazd nie będzie lepszy */
-export function wolna(g: Game, t: Train, {way, route}: Trip, koszt: (key: number) => number): boolean {
-  let {x, y} = tileAt(way, tilesIn(way) - 1)
-  for (const d of route) {
-    x += DX[d]
-    y += DY[d]
-    if (g.world.znaki.at(x, y) & POCIAG && koszt(g.world.klucz(t.layer, x, y, d))) return false
-  }
-  return true
 }
 
 /** Trasa kończy się w środku peronu. Długi skład podjeżdża dalej, żeby wagony też stanęły przy peronie, a nie za nim. */
