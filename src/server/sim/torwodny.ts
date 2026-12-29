@@ -20,7 +20,7 @@ import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
 import {planksAt} from '../../shared/pomosty.ts'
 import {polOf, pozaNa, type Rejs, Tor, zapiszTor} from '../../shared/rejs.ts'
 import {needsLift, type Pose, type Rafa, reefAt, type SeaView, touches} from '../../shared/zegluga.ts'
-import {Terrain} from '../../shared/worldgen.ts'
+import {isWater, Terrain} from '../../shared/worldgen.ts'
 import {opens} from '../../shared/zwodzone.ts'
 import type {World} from '../world.ts'
 
@@ -65,11 +65,18 @@ const SKROT = 1.15
 
 const krazy = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
 
+export interface Woda extends SeaView {
+  /** Rośnie, gdy ktoś coś na wodzie zbudował albo zburzył, choćby przed chwilą */
+  wersja: () => number
+  /** Świat oddał swoją listę zmian i zaczyna ją od nowa */
+  zapomnij: (pola: readonly Point[]) => void
+}
+
 /**
  * Woda bez zaglądania do kawałków mapy, których nikt jeszcze nie widział: wczytanie jednego stawia w nim wsie i wytycza szosy,
  * a statek przepływa ich dziesiątki.
  */
-export function wodaOf(w: World): SeaView {
+export function wodaOf(w: World): Woda {
   const kinds = new Map<number, Uint8Array>()
   const kind = (x: number, y: number): Terrain => {
     if (!inWorld(x, y)) return Terrain.OCEAN
@@ -82,6 +89,27 @@ export function wodaOf(w: World): SeaView {
     const i = tileIndex(x, y)
     const known = cell[i]!
     return known === 255 ? ((cell[i] = w.gen.kind(x, y)) as Terrain) : (known as Terrain)
+  }
+  const szczere = new Map<number, Uint8Array>()
+  // Lista w świecie opróżnia się co takt, a pytanie może paść zaraz po budowie
+  let wersja = 0
+  let widziane = 0
+  const {zmianyWody} = w
+  const zapomnij = (pola: readonly Point[]): void => {
+    wersja++
+    for (const {x, y} of pola) for (const dx of [-1, 1]) for (const dy of [-1, 1]) szczere.delete(chunkAt(x + dx, y + dy))
+  }
+  const odswiez = (): void => {
+    if (zmianyWody.length > widziane) zapomnij(zmianyWody.slice(widziane))
+    widziane = zmianyWody.length
+  }
+  const pusto = (x: number, y: number): boolean => {
+    for (let dx = -1; dx <= 1; dx++)
+      for (let dy = -1; dy <= 1; dy++) {
+        const [u, v] = [x + dx, y + dy]
+        if (!isWater(kind(u, v)) || w.bridgeInfo(u, v) || w.wiadukt(u, v) || w.spis.nad(u, v) < Infinity) return false
+      }
+    return !blocked(x, y) && !planksAt(deski, x + 0.5, y + 0.5)
   }
   // Droga i tor na wodzie to zawsze most albo estakada, a jedno i drugie ma swój spis dla całego świata
   const nic = (): number => 0
@@ -98,6 +126,26 @@ export function wodaOf(w: World): SeaView {
   }
   return {
     kind,
+    szczere: (x, y) => {
+      odswiez()
+      const key = chunkAt(x, y)
+      let cell = szczere.get(key)
+      if (!cell) {
+        if (szczere.size > 4000) szczere.clear()
+        szczere.set(key, (cell = new Uint8Array(CHUNK_TILES)))
+      }
+      const i = tileIndex(x, y)
+      cell[i] ||= pusto(x, y) ? 1 : 2
+      return cell[i] === 1
+    },
+    wersja: () => {
+      odswiez()
+      return wersja
+    },
+    zapomnij: pola => {
+      zapomnij(pola)
+      widziane = 0
+    },
     road: nic,
     rail: nic,
     tram: nic,
@@ -121,7 +169,7 @@ export function wodaOf(w: World): SeaView {
 export const zLuzem = (type: StatekType, luz: number): StatekType =>
   luz ? {...type, id: `${type.id}~${luz}`, length: type.length + luz * 2, width: type.width + luz * 2} : type
 
-/** Co wiadomo o wodzie dla jednego rodzaju statku; starcza na jedno szukanie */
+/** Co wiadomo o wodzie dla jednego rodzaju statku */
 class Miejsca {
   readonly #view: SeaView
   readonly #type: StatekType
@@ -133,6 +181,11 @@ class Miejsca {
     this.#view = view
     this.#type = type
     this.#half = type.width / 2 + ZAPAS
+  }
+
+  /** Ile pól pamięta */
+  get ile(): number {
+    return this.#open.size
   }
 
   rafa(px: number, py: number): Rafa | null {
@@ -183,7 +236,12 @@ class Miejsca {
             if (!this.#otwarte(x + dx, y + dy)) return false
         return true
       }
+      // Sąsiad ma dookoła siebie wolne pola, więc tutaj najbliższych nie trzeba już oglądać
       let wide = 0
+      for (const d of SIDES) {
+        const obok = this.#room.get(tileKey(x + DX[d], y + DY[d])) ?? 0
+        if (obok > 1) wide = Math.max(wide, obok - 2 + r)
+      }
       while (wide < r + 3 && ring(wide + 1)) wide++
       if (wide > r) room = 1 + wide - r
       else if (this.zwodzony(x, y) || this.kolo(x + 0.5, y + 0.5)) room = 1
@@ -198,6 +256,19 @@ class Miejsca {
   }
 }
 
+const znaneWody = new WeakMap<Woda, {wersja: number; typy: Map<string, Miejsca>}>()
+/** Tyle pól jednego rodzaju statku mieści pamięć */
+const PAMIETA = 300_000
+
+/** Na tej samej wodzie pływają setki statków, więc to, co wiadomo z jednego szukania, przyda się w następnym */
+function miejscaDla(view: Woda, type: StatekType): Miejsca {
+  const wersja = view.wersja()
+  let wody = znaneWody.get(view)
+  if (wody?.wersja !== wersja) znaneWody.set(view, (wody = {wersja, typy: new Map()}))
+  let m = wody.typy.get(type.id)
+  if (!m || m.ile > PAMIETA) wody.typy.set(type.id, (m = new Miejsca(view, type)))
+  return m
+}
 /** Pola od startu do celu; `null` = nie ma przejścia, 'daleko' = nie w tym życiu */
 function* szukaj(m: Miejsca, from: Point, to: Point): Generator<void, Point[] | null | 'daleko'> {
   const [sx, sy, tx, ty] = [Math.floor(from.x), Math.floor(from.y), Math.floor(to.x), Math.floor(to.y)]
@@ -464,13 +535,13 @@ const daleko: Msg = 'Za daleko. Tak długiego rejsu nie ułoży żaden kapitan.'
  * Gdy trasy nie ma: ta sama woda, ale dla łupinki, i pierwsze miejsce, w którym prawdziwy statek by utknął. Na morzu
  * szukanie kończy się limitem, a nie brakiem pól, więc i wtedy winny bywa niski most, a nie odległość.
  */
-function* czemu(view: SeaView, type: StatekType, from: Point, to: Point, limit: boolean): Generator<void, Brak> {
+function* czemu(view: Woda, type: StatekType, from: Point, to: Point, limit: boolean): Generator<void, Brak> {
   const lupinka: StatekType = {...type, id: 'lupinka', length: 0.5, width: 0.2, water: 'rzeka'}
   const m = new Miejsca({...view, bridgeInfo: () => undefined, spis: undefined}, lupinka)
   const pola = yield* szukaj(m, from, to)
   if (pola === 'daleko') return {text: daleko, x: to.x, y: to.y}
   if (!pola) return {text: 'Stąd nie ma tam przejścia wodą.', x: from.x, y: from.y}
-  const wielki = new Miejsca(view, type)
+  const wielki = miejscaDla(view, type)
   for (const p of pola) {
     if (wielki.luz(p.x, p.y)) continue
     const at = {x: p.x + 0.5, y: p.y + 0.5}
@@ -484,13 +555,13 @@ function* czemu(view: SeaView, type: StatekType, from: Point, to: Point, limit: 
 }
 
 /** Trasa z przystani do przystani i z powrotem: obie są tą samą drogą, każda po swojej prawej stronie */
-export function* wytycz(w: World, view: SeaView, type: StatekType, a: Miejsce, b: Miejsce): Generator<void, [Wynik, Wynik]> {
+export function* wytycz(w: World, view: Woda, type: StatekType, a: Miejsce, b: Miejsce): Generator<void, [Wynik, Wynik]> {
   const nie = (brak: Brak): [Wynik, Wynik] => [
     {droga: null, brak},
     {droga: null, brak}
   ]
   if (distance(a.x, a.y, b.x, b.y) > NAJDALEJ) return nie({text: daleko, x: b.x, y: b.y})
-  const m = new Miejsca(view, type)
+  const m = miejscaDla(view, type)
   const [od, dokad] = [wybierz(m, type, a, b), wybierz(m, type, b, a)]
   const ciasno: Msg = msg('Przy przystani nie ma miejsca na taki statek: ma {n} {n|pole|pola|pól} długości.', {n: Math.ceil(type.length)})
   if (!od) return nie({text: ciasno, x: a.x, y: a.y})
@@ -529,8 +600,8 @@ export function* wytycz(w: World, view: SeaView, type: StatekType, a: Miejsce, b
 }
 
 /** Najbliższe miejsce, do którego statek naprawdę dopłynie i na którym nikomu nie zawadzi */
-export function redaBlisko(view: SeaView, type: StatekType, from: Pose, ok: (p: Pose) => boolean, most = 2500): Pose | null {
-  const m = new Miejsca(view, type)
+export function redaBlisko(view: Woda, type: StatekType, from: Pose, ok: (p: Pose) => boolean, most = 2500): Pose | null {
+  const m = miejscaDla(view, type)
   const start = tileKey(Math.floor(from.x), Math.floor(from.y))
   const [kolejka, byly] = [[start], new Set([start])]
   for (let i = 0; i < kolejka.length && i < most; i++) {
@@ -554,12 +625,22 @@ export function redaBlisko(view: SeaView, type: StatekType, from: Pose, ok: (p: 
 /** Najmniejszy statek z rozkładem: gdzie on nie dopłynie, tam nie dopłynie nikt */
 const MALY = 'tramwaj-wodny'
 const NA_PYTANIE = 1.5
-const pytania = new WeakMap<World, {view: SeaView; praca: Map<string, Generator<void, boolean>>}>()
+interface Pytania {
+  view: Woda
+  praca: Map<string, Generator<void, boolean>>
+}
+const pytania = new WeakMap<World, Pytania>()
+
+/** Woda jest jedna dla całego świata, więc trasy i pytania o dojazd korzystają z tej samej pamięci */
+export function pytaniaOf(w: World): Pytania {
+  let znane = pytania.get(w)
+  if (!znane) pytania.set(w, (znane = {view: wodaOf(w), praca: new Map()}))
+  return znane
+}
 
 /** Czy z jednej przystani da się dopłynąć do drugiej; null = liczy się na raty i trzeba zapytać jeszcze raz */
 export function polaczone(w: World, a: Point, b: Point): boolean | null {
-  let znane = pytania.get(w)
-  if (!znane) pytania.set(w, (znane = {view: wodaOf(w), praca: new Map()}))
+  const znane = pytaniaOf(w)
   const key = `${a.x} ${a.y} ${b.x} ${b.y}`
   let praca = znane.praca.get(key)
   if (!praca) znane.praca.set(key, (praca = czyDoplynie(znane.view, a, b)))
@@ -574,8 +655,8 @@ export function polaczone(w: World, a: Point, b: Point): boolean | null {
   }
 }
 
-function* czyDoplynie(view: SeaView, a: Point, b: Point): Generator<void, boolean> {
-  const m = new Miejsca(view, statekType(MALY))
+function* czyDoplynie(view: Woda, a: Point, b: Point): Generator<void, boolean> {
+  const m = miejscaDla(view, statekType(MALY))
   // Sam pomost jest dla statku przeszkodą, więc płynie się z wody obok niego
   const start = (p: Point): Point | undefined =>
     DIRS.flatMap(d => [1, 2].map(n => ({x: p.x + DX[d] * n, y: p.y + DY[d] * n}))).find(q => m.luz(q.x, q.y) > 0)

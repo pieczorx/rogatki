@@ -15,7 +15,8 @@ import {
   komorkiPod,
   miejscePrzy,
   redaBlisko,
-  wodaOf,
+  pytaniaOf,
+  type Woda,
   type Wynik,
   wytycz,
   zawada
@@ -50,8 +51,10 @@ const ODSTEP = 0.15
 /** Trasa, której nikt nie używa, po tym czasie wypada z pamięci */
 const PAMIEC_MS = 15 * 60_000
 const NIE_DA_SIE_MS = 60_000
-/** Tyle milisekund wolno liczyć trasy w jednym takcie */
+/** Tyle milisekund wolno liczyć trasy w jednym takcie, a tyle, gdy czeka ich naraz dużo, na przykład po starcie serwera */
 const NA_TAKT = 1.5
+const W_TLOKU = 4
+const TLOK = 20
 /** Zwodzony zaczyna się podnosić na tyle sekund przed statkiem */
 const DZWONEK_S = 13
 
@@ -107,7 +110,7 @@ export interface Kurs {
 }
 
 export interface RuchWodny {
-  view: SeaView
+  view: Woda
   kursy: Map<number, Kurs>
   /** Pole wody -> statki, które je zajęły: przy nabrzeżu dwa stojące obok siebie dzielą się jednym polem */
   woda: Map<number, Kurs[]>
@@ -116,6 +119,10 @@ export interface RuchWodny {
   uzycie: Map<number, {szlak: Szlak; kier: number}[]>
   wersja: number
   kolejka: Set<Para>
+  /** Znają już drogę, a statek tylko czeka, aż zapowie ją innym, więc idą przed resztą */
+  zaraz: Set<Para>
+  /** Ile milisekund zostało w tym takcie statkom, które szukają drogi ze środka wody */
+  zapas: number
 }
 
 const ruchy = new WeakMap<Game, RuchWodny>()
@@ -125,7 +132,17 @@ export function ruchOf(g: Game): RuchWodny {
   if (!r)
     ruchy.set(
       g,
-      (r = {view: wodaOf(g.world), kursy: new Map(), woda: new Map(), pary: new Map(), uzycie: new Map(), wersja: 1, kolejka: new Set()})
+      (r = {
+        view: pytaniaOf(g.world).view,
+        kursy: new Map(),
+        woda: new Map(),
+        pary: new Map(),
+        uzycie: new Map(),
+        wersja: 1,
+        kolejka: new Set(),
+        zaraz: new Set(),
+        zapas: NA_TAKT
+      })
     )
   return r
 }
@@ -160,7 +177,7 @@ function paraOf(g: Game, type: StatekType, a: Przystan, b: Przystan): Para {
     const [pierwsza, druga] = a.id < b.id ? [a, b] : [b, a]
     const [ma, mb] = [miejsceDla(r.view, type, pierwsza, dziobem(type)), miejsceDla(r.view, type, druga, dziobem(type))]
     para = {type, wynik: null, praca: null, szlaki: null, od: g.time, uzyta: g.time}
-    if (ma && mb) zlec(r, para, policz(g, para, ma, mb))
+    if (ma && mb) zlec(r.kolejka, para, policz(g, para, ma, mb))
     else {
       const zla = ma ? druga : pierwsza
       const brak: Brak = {text: 'Ten statek się przy tej przystani nie zmieści.', x: zla.x + 0.5, y: zla.y + 0.5}
@@ -175,9 +192,9 @@ function paraOf(g: Game, type: StatekType, a: Przystan, b: Przystan): Para {
   return para
 }
 
-const zlec = (r: RuchWodny, para: Para, praca: Generator<void, void>): void => {
+const zlec = (kolejka: Set<Para>, para: Para, praca: Generator<void, void>): void => {
   para.praca = praca
-  r.kolejka.add(para)
+  kolejka.add(para)
 }
 
 /** Trasa z przystani do przystani albo powód, dla którego jej nie ma; null = jeszcze się liczy */
@@ -186,21 +203,22 @@ export function trasaWodna(g: Game, type: StatekType, a: Przystan, b: Przystan):
 }
 
 /** Co takt: najwyżej chwila na trasy, choćby czekało ich sto */
-export function liczTrasy(g: Game, until = performance.now() + NA_TAKT): void {
-  const {kolejka} = ruchOf(g)
-  for (const para of kolejka) {
-    for (;;) {
-      if (para.praca!.next().done) {
-        para.praca = null
-        kolejka.delete(para)
-        break
+export function liczTrasy(g: Game, until?: number): void {
+  const {kolejka, zaraz} = ruchOf(g)
+  until ??= performance.now() + (kolejka.size > TLOK ? W_TLOKU : NA_TAKT)
+  for (const lista of [zaraz, kolejka])
+    for (const para of lista) {
+      for (;;) {
+        if (para.praca!.next().done) {
+          para.praca = null
+          lista.delete(para)
+          break
+        }
+        if (performance.now() > until) return
       }
       if (performance.now() > until) return
     }
-    if (performance.now() > until) return
-  }
 }
-
 const osma = (kat: number): number => ((Math.round((kat * 4) / Math.PI) % 8) + 8) % 8
 const przeciw = (a: number, b: number): boolean => Math.min((a - b + 8) % 8, (b - a + 8) % 8) > 1
 
@@ -235,6 +253,7 @@ function* nowySzlak(g: Game, type: StatekType, droga: Droga, zwroty: Rejs['zwrot
 function zapomnij(r: RuchWodny, key: string, para: Para): void {
   r.pary.delete(key)
   r.kolejka.delete(para)
+  r.zaraz.delete(para)
   if (!para.szlaki) return
   const stare = new Set(para.szlaki.values())
   r.wersja++
@@ -252,6 +271,7 @@ function zapomnij(r: RuchWodny, key: string, para: Para): void {
 /** Ktoś zbudował albo zburzył coś na wodzie: trasy przez to miejsce i te, których nie było, liczą się od nowa */
 export function zmianaNaWodzie(g: Game, pola: readonly Point[]): void {
   const r = ruchOf(g)
+  r.view.zapomnij(pola)
   if (!r.pary.size) return
   const trafione = new Set<Szlak>()
   for (const p of pola)
@@ -470,7 +490,7 @@ function miedzy(g: Game, k: Kurs, od: Przystan, dokad: Przystan): Szlak | 'liczy
   if (!wynik) return 'liczy'
   if (!wynik.droga) return wynik.brak
   if (!para.szlaki) {
-    if (!para.praca) zlec(ruchOf(g), para, zajmijSzlaki(g, para))
+    if (!para.praca) zlec(ruchOf(g).zaraz, para, zajmijSzlaki(g, para))
     return 'liczy'
   }
   const strona = od.id < dokad.id ? 0 : 1
@@ -481,7 +501,7 @@ function miedzy(g: Game, k: Kurs, od: Przystan, dokad: Przystan): Szlak | 'liczy
 /** Zapowiada całą drogę, zanim ktoś nią popłynie; false = jeszcze się liczy */
 export function zapowiedz(g: Game, type: StatekType, a: Przystan, b: Przystan): boolean {
   const para = paraOf(g, type, a, b)
-  if (para.wynik && !para.szlaki && !para.praca) zlec(ruchOf(g), para, zajmijSzlaki(g, para))
+  if (para.wynik && !para.szlaki && !para.praca) zlec(ruchOf(g).zaraz, para, zajmijSzlaki(g, para))
   return para.szlaki !== null
 }
 const kluczSzlaku = (strona: number, rufa: boolean): string => `${strona}${rufa}`
@@ -533,15 +553,15 @@ function zWody(g: Game, k: Kurs, dokad: Przystan): Szlak | 'liczy' | Brak {
     const kierunki = [0, 1, 2, 3, 4, 5, 6, 7].map(i => (i * Math.PI) / 4)
     zWodyLiczy.set(k, (w = {cel: dokad.id, praca: policzZWody(g, k, {x: s.x, y: s.y, angle: s.angle, wyjscia: [s.angle, ...kierunki]}, b)}))
   }
-  const until = performance.now() + NA_TAKT
-  for (;;) {
+  while (r.zapas > 0) {
+    const from = performance.now()
     const step = w.praca.next()
-    if (step.done) {
-      zWodyLiczy.delete(k)
-      return step.value
-    }
-    if (performance.now() > until) return 'liczy'
+    r.zapas -= performance.now() - from
+    if (!step.done) continue
+    zWodyLiczy.delete(k)
+    return step.value
   }
+  return 'liczy'
 }
 
 function* policzZWody(g: Game, {type, s}: Kurs, a: Miejsce, b: Miejsce): Generator<void, Szlak | Brak> {
@@ -705,7 +725,8 @@ export function stepRuch(g: Game, dobil: (k: Kurs) => void): void {
     g.network.cut('woda', pola)
     g.network.joined('woda', pola)
   }
-  if (r.kolejka.size) liczTrasy(g)
+  r.zapas = NA_TAKT
+  if (r.kolejka.size || r.zaraz.size) liczTrasy(g)
   for (const k of r.kursy.values()) {
     if (!k.rejs || (g.tick + k.s.id) % 2) continue
     if (!plyn(g, r, k)) continue

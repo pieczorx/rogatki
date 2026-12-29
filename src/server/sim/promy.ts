@@ -123,6 +123,8 @@ export function obejmij(g: Game, s: Statek): Kurs {
   const przy = przyPrzystani(g, s)
   const k = zapiszKurs(g, s, null)
   if (przy) holuj(g, k, jakoPrzystan(przy))
+  // Zanim odbije, opuszcza rampę: ktoś może już czekać z autem
+  if (przy && k.type.auta) s.kurs!.waitUntil = Math.max(s.kurs!.waitUntil, g.time + RAMPA_MS)
   s.kurs!.motion.v = 0
   status(g, s.kurs!, k.przy === null ? 'postoj' : 'stacja')
   return k

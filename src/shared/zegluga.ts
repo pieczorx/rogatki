@@ -28,6 +28,8 @@ export interface SeaView extends Pick<TileView, 'kind' | 'road' | 'rail' | 'tram
   broken(px: number, py: number): boolean
   /** Estakady: ile jest pod nimi miejsca, licząc od lądu */
   spis?: {nad(x: number, y: number): number}
+  /** Środek szerokiej wody: ani tu, ani na sąsiednich polach niczego nie ma, więc nie trzeba pytać o każdą rzecz z osobna */
+  szczere?(x: number, y: number): boolean
   /** Zegar serwera; bez niego każdy zwodzony leży */
   readonly now?: number
 }
@@ -205,6 +207,7 @@ export function reefAt(view: SeaView, type: StatekType, px: number, py: number, 
   if (!inWorld(x, y)) return 'brzeg'
   const kind = view.kind(x, y)
   const water = akwenOf(kind)
+  if (time === null && view.szczere?.(x, y)) return floatsOn(type, water!) ? null : 'mielizna'
   if (!water) return isRock(kind) || kind === Terrain.HILL ? 'skala' : 'brzeg'
   // Brzeg na ekranie jest zaokrąglony i wchodzi w pola wody, więc przy lądzie decyduje to, co naprawdę jest mokre
   if (bankAt(view, x, y) && view.floor(px, py) > WATERLINE) return 'brzeg'
