@@ -1,5 +1,5 @@
 import {carMask} from '../../shared/drogi.ts'
-import {type Dir, DX, DY, hasDir, opposite, type Point, SIDES, tileKey, tileOf} from '../../shared/geo.ts'
+import {type Dir, DIRS, DX, DY, hasDir, opposite, type Point, SIDES, SKOSY, stepLength, tileKey, tileOf} from '../../shared/geo.ts'
 import {MinHeap} from '../../shared/heap.ts'
 import {type DriveView, footing, shoveable} from '../../shared/jazda.ts'
 import {czytaj} from '../../shared/pasy.ts'
@@ -45,7 +45,16 @@ export function nearestTile(from: Point, reach: number, ok: (x: number, y: numbe
 export const nearestRoad = (w: DriveView, from: Point, reach: number): Point | null =>
   nearestTile(from, reach, (x, y) => carMask(w, x, y) !== 0 && goes(w, x, y))
 
-function search(from: Point, to: Point, most: number, step: (p: Point, d: Dir) => number): Point[] | null {
+/** Strony, w które z tego pola prowadzi droga. Bez skosu nie ma po co pytać o osiem. */
+const strony = (w: DriveView, p: Point): readonly Dir[] => (w.road(p.x, p.y) & SKOSY ? DIRS : SIDES)
+
+function search(
+  from: Point,
+  to: Point,
+  most: number,
+  step: (p: Point, d: Dir) => number,
+  dirs: (p: Point) => readonly Dir[] = () => SIDES
+): Point[] | null {
   const start = tileKey(from.x, from.y)
   const goal = tileKey(to.x, to.y)
   const best = new Map<number, number>([[start, 0]])
@@ -61,7 +70,7 @@ function search(from: Point, to: Point, most: number, step: (p: Point, d: Dir) =
       return out.reverse()
     }
     const g = best.get(key)!
-    for (const d of SIDES) {
+    for (const d of dirs(p)) {
       const price = step(p, d)
       if (price === Infinity) continue
       const [x, y] = [p.x + DX[d], p.y + DY[d]]
@@ -81,8 +90,8 @@ export function driveRoute(w: DriveView, from: Point, to: Point, most = 7000): P
   const a = nearestRoad(w, from, 6)
   const b = a && nearestRoad(w, to, 8)
   if (a && b) {
-    const linked = (p: Point, d: Dir): number => (tedy(w, p.x, p.y, d) ? 1 : Infinity)
-    const path = search(a, b, most, linked)
+    const linked = (p: Point, d: Dir): number => (tedy(w, p.x, p.y, d) ? stepLength(d) : Infinity)
+    const path = search(a, b, most, linked, p => strony(w, p))
     if (path) return path
   }
   const c = nearestTile(from, 4, (x, y) => goes(w, x, y))
@@ -115,7 +124,7 @@ export function roadAway(w: DriveView, from: Point, far: number, random: () => n
     last = ring
     const next: Point[] = []
     for (const p of ring) {
-      for (const d of SIDES) {
+      for (const d of strony(w, p)) {
         const q = {x: p.x + DX[d], y: p.y + DY[d]}
         if (seen.has(tileKey(q.x, q.y)) || !tedy(w, p.x, p.y, d)) continue
         seen.add(tileKey(q.x, q.y))

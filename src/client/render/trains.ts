@@ -13,7 +13,7 @@ import {aboard, cargoOf, sectionSeats, spread} from '../../shared/zapelnienie.ts
 import {serverNow, ui} from '../state.ts'
 import {dokad} from '../ui/pamiec.ts'
 import {type RailTrain, world} from '../world.ts'
-import {maPalaki, type Palaki, podKolami, stanPalakow, swiatla, ustawPalaki, wBok} from './autobusy.ts'
+import {maPalaki, type Palaki, podKolami, stanPalakow, swiatla, ustawPalaki, wBok, wLewo} from './autobusy.ts'
 import {env} from './env.ts'
 import {label, setTrainLabel, sizeLabel, type TrainLoad} from './labels.ts'
 import {type Lamp, lamps} from './lamps.ts'
@@ -182,6 +182,8 @@ function rozmiar(length: number): Rozmiar {
   if (!out) rozmiary.set(length, (out = {front: length / 2, back: -length / 2, half: 0.13}))
   return out
 }
+/** Tyle pól przed wyjeżdżającym autobusem auta robią mu miejsce */
+const WPUSC = 0.8
 /** Dopóki nie wiadomo, co stoi przy torze, drezyna schodzi z niego prosto w prawo */
 const HERE: Berth = {side: 1, along: 0}
 
@@ -442,7 +444,7 @@ export class Trains {
     this.#throttle = throttle
   }
 
-  /** Człony autobusów na jezdni: omija je ruch uliczny i odbijają się od nich auta graczy */
+  /** Człony autobusów na jezdni i miejsce, na które zaraz wyjedzie ten z zatoki: omija je ruch uliczny i odbijają się od nich auta graczy */
   naJezdni(x: number, y: number, reach: number, add: (...a: [number, number, number, number, number, Rozmiar, boolean]) => void): void {
     for (const [id, d] of this.#drawn) {
       if (d.info.layer !== 'bus' || !d.shown || Math.hypot(d.sections[0]!.x - x, d.sections[0]!.z - y) > reach) continue
@@ -454,6 +456,9 @@ export class Trains {
         const {z = 0} = poseAt(motion, s.behind + lag)
         add(s.x, s.z, z, s.angle, motion.v, rozmiar(s.length), stoi)
       }
+      if (!wLewo(motion)) continue
+      const p = poseAt(motion, lag - WPUSC)
+      add(p.x, p.y, p.z ?? 0, p.angle, motion.v, rozmiar(0.5), false)
     }
   }
 

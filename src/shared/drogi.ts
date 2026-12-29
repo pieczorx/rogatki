@@ -1,5 +1,5 @@
 import {type GearId, gearPace, GEARS} from './characters.ts'
-import {bit, type Dir, dirsOf, dirTo, DX, DY, hasDir, isDiagonal, opposite, type Point, SIDES, tileKey, turn} from './geo.ts'
+import {bit, type Dir, DIRS, dirsOf, DX, DY, hasDir, type Point, SIDES, SKOSY, tileKey, turn} from './geo.ts'
 import {isRock, isWater, type Terrain} from './worldgen.ts'
 import {moze, plotAt, type Zgody} from './ziemia.ts'
 
@@ -198,11 +198,56 @@ export const carAt = (view: Paths, x: number, y: number): boolean => view.road(x
 
 /** Ramiona jezdni na tym polu. Chodnik, który dochodzi do ulicy, nie robi z niej skrzyżowania. */
 export function carMask(view: Paths, x: number, y: number): number {
-  let mask = view.road(x, y) & 0b01010101
+  let mask = view.road(x, y)
   if (!mask || footAt(view, x, y)) return 0
-  for (const d of SIDES) if (hasDir(mask, d) && footAt(view, x + DX[d], y + DY[d])) mask &= ~bit(d)
+  for (const d of mask & SKOSY ? DIRS : SIDES) if (hasDir(mask, d) && footAt(view, x + DX[d], y + DY[d])) mask &= ~bit(d)
   return mask
 }
+
+// --- Na skos ---
+
+/**
+ * Droga na skos jest szersza niż róg, przez który przechodzi, więc ścina po trójkącie z dwóch pól obok. Tu są te pola:
+ * po lewej i po prawej od kroku z (x, y) w stronę `d`.
+ */
+export const obokSkosu = (x: number, y: number, d: Dir): [Point, Point] => [
+  {x: x + DX[turn(d, -1)], y: y + DY[turn(d, -1)]},
+  {x: x + DX[turn(d, 1)], y: y + DY[turn(d, 1)]}
+]
+
+/** Krok drogi na skos, który ścina róg temu polu; null, gdy żaden */
+export function scina(view: Pick<RoadView, 'road'>, x: number, y: number): (Point & {d: Dir}) | null {
+  for (const d of SIDES) {
+    const [nx, ny, skos] = [x + DX[d], y + DY[d], turn(d, 3)]
+    if (hasDir(view.road(nx, ny), skos)) return {x: nx, y: ny, d: skos}
+  }
+  return null
+}
+
+/** Róg pola i kierunek z pola obok niego w poziomie do pola obok niego w pionie */
+const ROGI: readonly (readonly [number, number, Dir])[] = [
+  [1, -1, 7],
+  [1, 1, 5],
+  [-1, 1, 3],
+  [-1, -1, 1]
+]
+
+/** Pole drogi pod punktem. Przy rogu ściętym przez skos droga jest także tam, gdzie mapa jej nie ma. */
+export function drogaPod(view: Pick<RoadView, 'road'>, px: number, py: number): Point | null {
+  const [x, y] = [Math.floor(px), Math.floor(py)]
+  if (view.road(x, y)) return {x, y}
+  const [u, v] = [px - x, py - y]
+  for (const [sx, sy, skos] of ROGI) {
+    const [a, b] = [sx > 0 ? 1 - u : u, sy > 0 ? 1 - v : v]
+    // Pół pola w bok od osi, tak jak na drodze prostej
+    if (a + b < Math.SQRT1_2 && hasDir(view.road(x + sx, y), skos)) return a < b ? {x: x + sx, y} : {x, y: y + sy}
+  }
+  return null
+}
+
+/** To samo dla kogoś, kto może też stać w polu */
+export const poleDrogi = (view: Pick<RoadView, 'road'>, px: number, py: number): Point =>
+  drogaPod(view, px, py) ?? {x: Math.floor(px), y: Math.floor(py)}
 
 /** Chodnik, który z sąsiednim zrasta się w plac. Ścieżka rowerowa nie, bo ma swój kierunek. */
 const slab = (view: Paths, x: number, y: number): boolean => footAt(view, x, y) && !roadType(view.surface(x, y)).kolka
@@ -211,7 +256,7 @@ const merges = (view: Paths, x: number, y: number, d: Dir): boolean => slab(view
 
 /** Dokąd sięga chodnik z tego pola: łączniki i sąsiednie pola placu */
 export function footMask(view: Paths, x: number, y: number): number {
-  let mask = view.road(x, y) & 0b01010101
+  let mask = view.road(x, y)
   for (const d of SIDES) if (merges(view, x, y, d)) mask |= bit(d)
   return mask
 }
@@ -235,10 +280,11 @@ const LEKKIE: ReadonlySet<GearId> = new Set([
   'kolarka'
 ])
 
-/** Ile razy szybciej się tędy idzie albo jedzie. Mnoży `gearPace`, który chodnik liczy jak najgorszą drogę. */
-export function strideAt(view: Paths, x: number, y: number, gear: GearId | null | undefined): number {
-  if (!view.road(x, y)) return 1
-  const {foot, krok = 1, kolka} = roadType(view.surface(x, y))
+/** Ile razy szybciej idzie się albo jedzie w tym miejscu. Mnoży `gearPace`, który chodnik liczy jak najgorszą drogę. */
+export function strideAt(view: Paths, px: number, py: number, gear: GearId | null | undefined): number {
+  const q = drogaPod(view, px, py)
+  if (!q) return 1
+  const {foot, krok = 1, kolka} = roadType(view.surface(q.x, q.y))
   if (!gear) return krok
   if (!foot) return 1
   const base = gearPace(gear, {road: true, grip: 0})
@@ -318,20 +364,6 @@ export function cutOff(
       )
       if (!reached) out++
     }
-  }
-  return out
-}
-
-/** Maski, jakie będą miały pola po poprowadzeniu drogi tą trasą. Null, gdy trasa przeskakuje albo idzie na skos. */
-export function roadMasks(view: Pick<RoadView, 'road'>, path: readonly Point[]): Map<number, number> | null {
-  const out = new Map<number, number>()
-  const at = (p: Point): number => out.get(tileKey(p.x, p.y)) ?? view.road(p.x, p.y)
-  for (let i = 1; i < path.length; i++) {
-    const [a, b] = [path[i - 1]!, path[i]!]
-    const d = dirTo(a.x, a.y, b.x, b.y)
-    if (d === null || isDiagonal(d)) return null
-    out.set(tileKey(a.x, a.y), at(a) | bit(d))
-    out.set(tileKey(b.x, b.y), at(b) | bit(opposite(d)))
   }
   return out
 }

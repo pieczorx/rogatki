@@ -1,6 +1,6 @@
 import {canUse, REFUND} from '../../shared/balance.ts'
-import type {Point} from '../../shared/geo.ts'
-import {razeError, roadType, wlasciciel} from '../../shared/drogi.ts'
+import {dirsOf, isDiagonal, type Point, tileKey} from '../../shared/geo.ts'
+import {obokSkosu, razeError, roadType, scina, wlasciciel} from '../../shared/drogi.ts'
 import {przekroj} from '../../shared/pasy.ts'
 import {isCrossing, TRACK_ERRORS} from '../../shared/rail.ts'
 import {type Wezel, zasieg} from '../../shared/wezly.ts'
@@ -75,6 +75,14 @@ export function zapamietaj(g: Game, p: Player, r: Omit<Robota, 'po' | 'do'>): vo
   robotyW(g).set(p.id, {...r, po: stanPol(g, r.przed), do: g.time + COFNAC_MS})
 }
 
+/** Pola, którym skosy z tych pól ścinają rogi */
+const scieteRogi = (zmiany: readonly Zmiana[]): Point[] =>
+  zmiany.flatMap(z =>
+    dirsOf(z.road)
+      .filter(isDiagonal)
+      .flatMap(d => obokSkosu(z.x, z.y, d))
+  )
+
 /** Nowa droga, lepsza nawierzchnia na starej albo szerszy przekrój w jej miejscu */
 export function layRoad(g: Game, p: Player, path: Point[], kind: number, id = 0): void {
   const type = roadType(kind)
@@ -92,7 +100,7 @@ export function layRoad(g: Game, p: Player, path: Point[], kind: number, id = 0)
   g.charge(p, plan.cost + land.cost)
   takeLand(g, p, land)
   wpisz(g, p, plan.zmiany)
-  sweepOzdoby(g, plan.pola)
+  sweepOzdoby(g, [...plan.pola, ...scieteRogi(plan.zmiany)])
   g.bump(p, 'drogi', plan.nowych)
   if (plan.tunele) g.bump(p, 'tunele')
   zapamietaj(g, p, {przed, koszt: plan.cost, nowych: plan.nowych})
@@ -138,14 +146,20 @@ function undoRoad(g: Game, p: Player): void {
     const now = stan(g, z)
     return now.road !== z.road || now.pasy !== z.pasy || now.surface !== z.surface
   })
-  if (inaczej || last.przed.some(z => z.road && (w.blocked(z.x, z.y) || (w.rail(z.x, z.y) & z.road) !== 0)))
-    refuse('Ktoś już coś tu zmienił, więc cofnąć się nie da')
+  // Skos wraca tylko tam, gdzie nikt nie zajął mu rogów, a zwykła droga tam, gdzie nikt jej rogu nie ściął
+  const po = new Set(last.przed.filter(z => !z.road).map(z => tileKey(z.x, z.y)))
+  const rog = ({x, y}: Point): boolean => w.blocked(x, y) || (w.road(x, y) !== 0 && !po.has(tileKey(x, y)))
+  const zajete = last.przed.some(
+    z => z.road && (w.blocked(z.x, z.y) || (w.rail(z.x, z.y) & z.road) !== 0 || (!w.road(z.x, z.y) && scina(w, z.x, z.y)))
+  )
+  if (inaczej || zajete || scieteRogi(last.przed).some(rog)) refuse('Ktoś już coś tu zmienił, więc cofnąć się nie da')
   // Zgoda mogła się w międzyczasie skończyć, a ziemia zmienić właściciela
-  const cudze = last.przed.some((z, i) => {
-    const czyje = wlasciciel(w, z.x, z.y)
-    return !z.road !== !last.po[i]!.road && czyje !== 0 && !wolno(g, p, czyje)
-  })
-  if (cudze) refuse('To droga na cudzej ziemi')
+  const cudze = ({x, y}: Point): boolean => {
+    const czyje = wlasciciel(w, x, y)
+    return czyje !== 0 && !wolno(g, p, czyje)
+  }
+  const zmienione = last.przed.filter((z, i) => !z.road !== !last.po[i]!.road)
+  if (zmienione.some(cudze) || scieteRogi(zmienione).some(cudze)) refuse('To droga na cudzej ziemi')
   if (last.stoi && !w.spis.all.has(last.stoi.id)) return refuse('Nie ma czego cofać')
   if (last.padl && zasieg(last.padl).some(q => w.spis.na(q.x, q.y).length || (w.blocked(q.x, q.y) && !w.road(q.x, q.y))))
     refuse('Ktoś już coś tu zmienił, więc cofnąć się nie da')

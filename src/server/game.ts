@@ -477,9 +477,7 @@ export class Game {
     const ride = this.#gearPace(p, x, y)
     const legs = wet && this.canSwim(p.x, p.y) ? swimPace(p.items) : RUN_SPEED * ride * fit * krokOf(this, p, ride)
     // Na chodniku idzie się raźniej; liczy się lepsze z dwóch pól, bo krok bywa w połowie krawężnika
-    const paved = wet
-      ? 1
-      : Math.max(strideAt(this.world, Math.floor(x), Math.floor(y), p.gear), strideAt(this.world, Math.floor(p.x), Math.floor(p.y), p.gear))
+    const paved = wet ? 1 : Math.max(strideAt(this.world, x, y, p.gear), strideAt(this.world, p.x, p.y, p.gear))
     const pace = legs * paved * (s.slowUntil > this.time ? 0.8 : 1)
     s.stride = Math.min(pace * 1.5, s.stride + ((this.time - s.strideAt) / 1000) * pace * 1.15)
     s.strideAt = this.time

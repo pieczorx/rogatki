@@ -1,9 +1,9 @@
 import {stopTypeOf} from './catalog/przystanki.ts'
 import {roadType} from './drogi.ts'
-import {type Dir, DX, DY, opposite, type Point, turn, turnBetween} from './geo.ts'
+import {type Dir, DX, DY, isDiagonal, opposite, type Point, turn, turnBetween, UX, UY} from './geo.ts'
 import {MinHeap} from './heap.ts'
 import {ograniczenie} from './jazda.ts'
-import {type Brama, type MapaPasow, type Miejsce, naLinii, type Odcinek, type PasyView, type Plyta} from './pasy.ts'
+import {type Brama, type MapaPasow, type Miejsce, naLinii, type Odcinek, type PasyView, type Plyta, zaBrama} from './pasy.ts'
 import type {Stojacy} from './przystanki.ts'
 import {lacznik, prosty, tempoLuku, wlot, wylot} from './szlak.ts'
 import type {Steer} from './rail.ts'
@@ -49,7 +49,12 @@ interface Bieg {
 }
 
 const AT: Miejsce = {x: 0, y: 0, z: 0, angle: 0}
+/** Na skos odcinek zaczyna się i kończy w rogu, więc tyle od niego liczy się jeszcze pole, po którym biegnie */
+const ROG = 0.3
+/** Pole drogi pod tym miejscem odcinka */
 export function poleOdcinka(o: Odcinek, s = o.linia.long / 2): Point {
+  if (isDiagonal(o.wjazd) && s < ROG) return zaBrama(o.linia.p[0]!, o.linia.p[1]!, o.wjazd)
+  if (isDiagonal(o.wyjazd) && o.linia.long - s < ROG) return zaBrama(o.linia.p.at(-4)!, o.linia.p.at(-3)!, opposite(o.wyjazd))
   naLinii(o.linia, s, AT)
   return {x: Math.floor(AT.x), y: Math.floor(AT.y)}
 }
@@ -129,7 +134,7 @@ export class Nawigacja {
     for (const k of this.#view.mapa.ziemia(x, y)?.odcinki ?? []) {
       if (k === o || k.rodzaj === 'tramwaj' || k.wjazd !== o.wjazd || !prosty(k)) continue
       const b = wlot(k)
-      const bok = ((b.x - own.x) * DX[r] + (b.y - own.y) * DY[r]) * side
+      const bok = ((b.x - own.x) * UX[r]! + (b.y - own.y) * UY[r]!) * side
       if (bok > 0.1 && bok < near) [best, near] = [k, bok]
     }
     return best
@@ -417,11 +422,10 @@ export class Nawigacja {
     if (o.nr >= 0) return false
     // Pas, z którego wolno tylko zawrócić, nie ma na skrzyżowaniu żadnego dalszego ciągu, więc patrzy się po obu stronach styku
     const styk = (b: Brama, numer: number): boolean =>
-      [-0.03, 0.03].some(s =>
-        this.#view.mapa
-          .na(Math.floor(b.x + DX[b.d] * s), Math.floor(b.y + DY[b.d] * s))
-          .some(p => p.odcinki.some(k => k.od === numer || k.do === numer))
-      )
+      [b.d, opposite(b.d)].some(d => {
+        const {x, y} = zaBrama(b.x, b.y, d)
+        return this.#view.mapa.na(x, y).some(p => p.odcinki.some(k => k.od === numer || k.do === numer))
+      })
     return styk(wlot(o), o.od) && styk(wylot(o), o.do)
   }
 }

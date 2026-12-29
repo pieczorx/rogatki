@@ -1,6 +1,24 @@
 import {Mesh, type Object3D} from 'three'
 import {townRank} from '../../shared/balance.ts'
-import {CHUNK, countDirs, type Dir, dirsOf, DX, DY, hasDir, opposite, SIDES, stepLength, tileKey, turn} from '../../shared/geo.ts'
+import {
+  CHUNK,
+  countDirs,
+  type Dir,
+  DIRS,
+  dirsOf,
+  DX,
+  DY,
+  hasDir,
+  opposite,
+  SIDES,
+  SKOSY,
+  stepLength,
+  tileKey,
+  turn,
+  turnBetween,
+  UX,
+  UY
+} from '../../shared/geo.ts'
 import type {BridgeInfo} from '../../shared/protocol.ts'
 import {hash} from '../../shared/random.ts'
 import {carMask, footAt, footMask, plazaAt, type RoadType, roadType} from '../../shared/drogi.ts'
@@ -25,6 +43,7 @@ import {nth} from './models/miasto/klocki.ts'
 import * as U from './models/miasto/ulica.ts'
 import {
   ASPHALT,
+  dashes,
   face,
   type Field,
   flat,
@@ -39,7 +58,7 @@ import {
   sideAt,
   sideRect
 } from './models/nawierzchnie.ts'
-
+import {brzeg, glebokosc, kliny, naprzeciw, os, prostoNaSkos, ramie} from './models/ukos.ts'
 import {chodnikiPrzystankow} from './torowisko.ts'
 import {stoi, streetsKey} from './tracks.ts'
 
@@ -79,10 +98,13 @@ export const signalled = (x: number, y: number): boolean => zeSwiatlami(world.ma
 /** Gdzie stoją sygnalizatory i znaki: `d` to kierunek jazdy tych, którzy na nie patrzą */
 const signalSpot = (d: Dir): {x: number; z: number} => {
   const r = turn(d, 2)
-  return {x: 0.5 - DX[d] * 0.41 + DX[r] * 0.37, z: 0.5 - DY[d] * 0.41 + DY[r] * 0.37}
+  const far = ramie(d) - 0.09
+  return {x: 0.5 - UX[d]! * far + UX[r]! * 0.37, z: 0.5 - UY[d]! * far + UY[r]! * 0.37}
 }
 
 const straight = (mask: number): boolean => mask === 0b00010001 || mask === 0b01000100
+/** Numer pola wzdłuż drogi: na skos w jedną stronę suma x i y stoi w miejscu */
+const kolejne = (t: Pick<Tile, 'x' | 'y' | 'mask'>): number => (t.mask & SKOSY ? t.x : t.x + t.y)
 const junction = (x: number, y: number): boolean => toSkrzyzowanie(world, x, y)
 /** Dokąd wolno skręcić, wyjeżdżając z tego pola w stronę `d` */
 const waysOn = (x: number, y: number, d: Dir): Dir[] =>
@@ -155,6 +177,10 @@ function put(t: Tile, shape: Shape, u: number, v: number, fu: number, fv: number
   t.batch.add(shape, t.x + 0.5 + u, heightAt(t, u, v) + up, t.y + 0.5 + v, Math.atan2(fu, fv), scale)
 }
 
+/** Czy na sąsiednim polu zaczyna się wiadukt, a jego podjazd zajmuje i to */
+const podWiaduktem = ({x, y, mask}: Tile): boolean =>
+  (mask & SKOSY ? dirsOf(mask) : SIDES).some(d => world.crossings.get(tileKey(x + DX[d], y + DY[d]))?.category === 'W')
+
 // --- Oznaczenia ---
 
 const PAINT_UP = ASPHALT + 0.005
@@ -164,7 +190,7 @@ const line = (t: Tile, d: Dir, a0: number, a1: number, o0: number, o1: number, c
 /** Strzałka na pasie dla jadących w stronę `d` */
 function arrow(t: Tile, d: Dir, options: readonly Dir[]): void {
   // W układzie strony `d` prawy pas ma dodatnie `a`
-  const [m, o] = [0.145, -0.2]
+  const [m, o] = [0.145, ramie(d) - 0.7]
   const head = (p: P2, q: P2, r: P2): void =>
     flat(
       t,
@@ -174,11 +200,8 @@ function arrow(t: Tile, d: Dir, options: readonly Dir[]): void {
     )
   line(t, d, m - 0.011, m + 0.011, o, o + 0.17)
   if (options.includes(d)) head([m - 0.034, o + 0.17], [m + 0.034, o + 0.17], [m, o + 0.25])
-  for (const [k, side] of [
-    [1, turn(d, 2)],
-    [-1, turn(d, -2)]
-  ] as const) {
-    if (!options.includes(side)) continue
+  for (const k of [1, -1] as const) {
+    if (!options.some(side => Math.sign(turnBetween(d, side)) === k)) continue
     line(t, d, Math.min(m, m + k * 0.05), Math.max(m, m + k * 0.05), o + 0.08, o + 0.102)
     head([m + k * 0.05, o + 0.057], [m + k * 0.05, o + 0.125], [m + k * 0.1, o + 0.091])
   }
@@ -191,25 +214,33 @@ function markings(t: Tile, kind: 'miasto' | 'szosa' | 'wies'): void {
   const z = czytaj(world.pasy(x, y))
   if (kind === 'wies' || (z?.rola === 'prosta' && z.przekroj.pasy.length < 2)) {
     // Linii nikt tu nie malował, a łaty są tak samo
-  } else if (straight(mask)) {
+  } else if (straight(mask) || prostoNaSkos(mask)) {
     for (const d of dirsOf(mask)) {
+      // Na skos do krawędzi pola jest dalej, a znaki trzymają się skrzyżowania
+      const e = ramie(d) - 0.5
       const [nx, ny] = [x + DX[d], y + DY[d]]
       const cross = town && junction(nx, ny) && plain(nx, ny)
       const rails = world.rail(nx, ny) !== 0 && world.crossings.get(tileKey(nx, ny))?.category !== 'W'
       if (cross) {
         // Zebra, linia zatrzymania, ciągła między pasami i strzałka
-        for (let i = 0; i < 5; i++) line(t, d, -0.253 + i * 0.112, -0.195 + i * 0.112, 0.29, 0.45)
-        line(t, d, 0.015, 0.28, 0.205, 0.235)
-        line(t, d, -0.011, 0.011, 0, 0.235)
+        for (let i = 0; i < 5; i++) line(t, d, -0.253 + i * 0.112, -0.195 + i * 0.112, 0.29 + e, 0.45 + e)
+        line(t, d, 0.015, 0.28, 0.205 + e, 0.235 + e)
+        line(t, d, -0.011, 0.011, 0, 0.235 + e)
         arrow(t, d, waysOn(x, y, d))
+      } else if (rails && e) {
+        // Linię zatrzymania ma już sam przejazd, a przy torze na wprost rogatki stoją dalej
+        line(t, d, -0.011, 0.011, 0, world.rail(nx, ny) & SKOSY ? ramie(d) : 0.25)
       } else if (rails) {
         line(t, d, 0.015, 0.28, 0.36, 0.4)
         line(t, d, -0.011, 0.011, 0, 0.4)
-      } else {
-        line(t, d, -0.011, 0.011, 0.11, 0.37)
-      }
+      } else if (e) {
+        // Trzy kreski na dłuższe pole, w tym środkowa z dwóch połówek
+        line(t, d, -0.011, 0.011, 0, 0.125)
+        line(t, d, -0.011, 0.011, 0.346, 0.596)
+      } else line(t, d, -0.011, 0.011, 0.11, 0.37)
     }
-  } else if (countDirs(mask) === 2) {
+  } else if (countDirs(mask) === 2 && mask & SKOSY) dashes(t, 0, 0.011, false)
+  else if (countDirs(mask) === 2) {
     const [a, b] = dirsOf(mask) as [Dir, Dir]
     // Zakręt: linia biegnie po łuku wokół narożnika
     const [cu, cv] = [(DX[a] + DX[b]) / 2, (DY[a] + DY[b]) / 2]
@@ -230,9 +261,12 @@ function markings(t: Tile, kind: 'miasto' | 'szosa' | 'wies'): void {
   if (!detail.high) return
   // Łaty: każda kolejna ekipa miała inny odcień asfaltu
   const n = h % 7 === 0 ? 3 : h % 3 === 0 ? 1 : 0
+  // Załamanie na skos mija środek pola, a łata w trawie wyglądałaby jak pomyłka nawet u nas
+  const luk = mask & SKOSY && countDirs(mask) === 2 && !prostoNaSkos(mask) ? os(mask) : null
+  const [mu, mv] = luk ? luk[luk.length >> 1]! : [0, 0]
   for (let i = 0; i < n; i++) {
     const q = hash(x * 5 + i, y, 37)
-    const [u, v] = [((q % 100) / 100 - 0.5) * 0.36, (((q >>> 7) % 100) / 100 - 0.5) * 0.36]
+    const [u, v] = [mu + ((q % 100) / 100 - 0.5) * 0.36, mv + (((q >>> 7) % 100) / 100 - 0.5) * 0.36]
     const [w, l, a] = [0.05 + ((q >>> 14) % 10) * 0.008, 0.04 + ((q >>> 18) % 10) * 0.007, ((q >>> 22) % 10) * 0.05 - 0.2]
     const [c, k] = [Math.cos(a), Math.sin(a)]
     const spot = (p: number, r: number): P2 => [u + p * w * c - r * l * k, v + p * w * k + r * l * c]
@@ -246,7 +280,7 @@ function markings(t: Tile, kind: 'miasto' | 'szosa' | 'wies'): void {
   }
   if (h % 5 === 2 && plain(x, y)) {
     // Studzienka
-    const [u, v] = [((h >>> 5) & 1 ? 1 : -1) * 0.13, ((h >>> 6) & 1 ? 1 : -1) * 0.13]
+    const [u, v] = [mu + ((h >>> 5) & 1 ? 1 : -1) * 0.13, mv + ((h >>> 6) & 1 ? 1 : -1) * 0.13]
     const ring = (r: number): P2[] =>
       Array.from({length: 8}, (_, i) => [u + Math.cos((i / 8) * Math.PI * 2) * r, v + Math.sin((i / 8) * Math.PI * 2) * r] as const)
     flat(t, ring(0.056), ASPHALT + 0.0045, '#80818a')
@@ -262,7 +296,8 @@ function markings(t: Tile, kind: 'miasto' | 'szosa' | 'wies'): void {
 
 /** Pasy tam, gdzie do prostej ulicy dochodzi chodnik. Na polnej nikt by ich nie namalował, bo nie ma na czym. */
 function crosswalk(t: Tile): void {
-  if (t.type.level < 2 || !straight(t.mask) || world.tram(t.x, t.y) || !SIDES.some(d => pathOn(t.x, t.y, d))) return
+  if (t.type.level < 2 || !(straight(t.mask) || prostoNaSkos(t.mask)) || world.tram(t.x, t.y) || !DIRS.some(d => pathOn(t.x, t.y, d)))
+    return
   zebra(t, dirsOf(t.mask)[0]!, PAINT_UP)
 }
 
@@ -346,7 +381,8 @@ function lamp(t: Tile, u: number, v: number, fu: number, fv: number, grand: bool
 function dress(t: Tile, d: Dir, side: number, pop: number, central: boolean): void {
   const {x, y} = t
   const h = hash(x * 2 + side, y * 2, 67)
-  if (((x + y) & 1) === 0 && (((x + y) >> 1) & 1) === side) {
+  const n = kolejne(t)
+  if ((n & 1) === 0 && ((n >> 1) & 1) === side) {
     const [u, v] = sideAt(d, 0.42, world.tram(x, y) ? 0.47 : 0.335)
     lamp(t, u, v, -DX[d], -DY[d], central)
   }
@@ -385,6 +421,78 @@ function paveStreet(t: Tile): void {
   t.s.look({season: 'odsniezany'})
 }
 
+/** Chodnik wzdłuż brzegu, który nie trzyma się siatki pól: rzędy płyt w poprzek, a krawężnik jednym ciągiem */
+function chodnikNaSkos(t: Tile, color: string): void {
+  if (detail.high) for (const k of kliny(t.mask)) pasek(t, brzeg(k, HALF + CURB), brzeg(k, 0.5), WALK - 0.005, shade(color, 0.72), 1, 0)
+  for (const k of kliny(t.mask)) {
+    const [jezdnia, brzegu, koniec] = [brzeg(k, HALF), brzeg(k, HALF + CURB), brzeg(k, 0.5)]
+    pasek(t, brzegu, koniec, WALK, color, detail.high ? 2 : 1, detail.high ? 0.0035 : 0)
+    curb(t, jezdnia, brzegu)
+    for (let i = 1; i < koniec.length; i++) {
+      const [a, b, c, d] = [koniec[i - 1]!, koniec[i]!, brzegu[i]!, brzegu[i - 1]!]
+      face(t, a, b, -0.3, WALK, '#8f887c', a[0] + b[0] - c[0] - d[0], a[1] + b[1] - c[1] - d[1])
+    }
+  }
+}
+
+/** Pas między dwiema łamanymi o tej samej liczbie punktów. Z `rzedy` większym od jednego dzieli się na płyty. */
+function pasek(t: Tile, m: readonly P2[], n: readonly P2[], up: number, color: string, rzedy: number, g: number): void {
+  const na = (p: P2, q: P2, k: number): P2 => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]
+  for (let i = 1; i < m.length; i++) {
+    const [a, b, c, d] = [m[i - 1]!, m[i]!, n[i]!, n[i - 1]!]
+    if (rzedy === 1 && !g) {
+      flat(t, [a, b, c, d], up, color)
+      continue
+    }
+    const long = (Math.hypot(b[0] - a[0], b[1] - a[1]) + Math.hypot(c[0] - d[0], c[1] - d[1])) / 2
+    const ile = rzedy > 1 ? Math.max(1, Math.round(long / 0.115)) : 1
+    const [gx, gy] = [g / long, g / 0.18]
+    for (let j = 0; j < ile; j++)
+      for (let r = 0; r < rzedy; r++) {
+        const [x0, x1, y0, y1] = [j / ile + gx, (j + 1) / ile - gx, r / rzedy + gy, (r + 1) / rzedy - gy]
+        const at = (x: number, y: number): P2 => na(na(a, b, x), na(d, c, x), y)
+        const h = hash(Math.round((t.x + at(x0, y0)[0]) * 32), Math.round((t.y + at(x0, y0)[1]) * 32), 91)
+        const plyta = rzedy > 1 ? shade(color, 0.93 + (h % 7) * 0.02) : color
+        flat(t, [at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)], rzedy > 1 && h % 53 === 0 ? up - 0.004 : up, plyta)
+      }
+  }
+}
+
+/** Ulica w mieście, która choć jednym ramieniem idzie na skos */
+function skosnaUlica(t: Tile, pop: number, central: boolean, color: string): void {
+  const {x, y, mask} = t
+  chodnikNaSkos(t, color)
+  if (t.type.key === 'asfalt') markings(t, 'miasto')
+  crosswalk(t)
+  if (podWiaduktem(t)) return
+  const dirs = dirsOf(mask)
+  const main = naprzeciw(mask)
+  if (dirs.length === 2 && main !== undefined) {
+    for (const [side, d] of [turn(main, -2), turn(main, 2)].entries()) if (!pathOn(x, y, d)) dress(t, d, side, pop, central)
+    return
+  }
+  if (dirs.length < 3) {
+    const [u, v] = [-dirs.reduce<number>((a, d) => a + UX[d]!, 0), -dirs.reduce<number>((a, d) => a + UY[d]!, 0)]
+    // Oś łuku mija środek pola, więc latarnia staje tyle samo za krawężnikiem, a nie za środkiem
+    const far = (dirs.length === 1 ? 0.41 : 0.41 - (turnBetween(opposite(dirs[0]!), dirs[1]!) & 1 ? 0.099 : 0.293)) / Math.hypot(u, v)
+    return lamp(t, u * far, v * far, -u, -v, central && dirs.length === 2)
+  }
+  const swiatla = signalled(x, y)
+  const ramiona = world.mapa.ziemia(x, y)?.ramiona ?? []
+  for (const r of ramiona) {
+    if (!swiatla && r.znak !== 'ustap') continue
+    const go = opposite(r.d)
+    const p = signalSpot(go)
+    put(t, swiatla ? U.trafficLight(0) : U.roadSign(hash(x, y, 23) & 1 ? 'stop' : 'ustap'), p.x - 0.5, p.z - 0.5, -UX[go]!, -UY[go]!)
+  }
+  if (swiatla) return
+  // Latarnia staje w klinie, w którym jest na nią najwięcej miejsca
+  const k = kliny(mask).toSorted((a, b) => b.kat - a.kat)[0]!
+  const [a, b] = [brzeg(k, 0.42), brzeg(k, 0.52)]
+  const m = a.length >> 1
+  lamp(t, a[m]![0], a[m]![1], a[m]![0] - b[m]![0], a[m]![1] - b[m]![1], central)
+}
+
 function townRoad(t: Tile): void {
   const {x, y, mask} = t
   const town = world.townAt(x, y)!
@@ -394,9 +502,10 @@ function townRoad(t: Tile): void {
   const h = hash(x, y, 23)
   t.s.look({season: 'odsniezany'})
   paveStreet(t)
+  if (mask & SKOSY) return skosnaUlica(t, pop, central, color)
   const trims = new Map<string, number>()
   for (const su of [-1, 1]) for (const sv of [-1, 1]) trims.set(`${su},${sv}`, corner(t, su, sv, color))
-  const near = SIDES.some(d => world.crossings.get(tileKey(x + DX[d], y + DY[d]))?.category === 'W')
+  const near = podWiaduktem(t)
   for (const [side, d] of SIDES.filter(k => !hasDir(mask, k)).entries()) {
     face(t, sideAt(d, -0.5, 0.5), sideAt(d, 0.5, 0.5), -0.3, WALK, '#8f887c', DX[d], DY[d])
     if (bayAt(x, y, d)) {
@@ -473,17 +582,19 @@ function townRoad(t: Tile): void {
 function villageSide(t: Tile, h: number): void {
   const {x, y, mask} = t
   if (przystanek(x, y)) return
-  const free = SIDES.filter(d => !hasDir(mask, d))
+  const main = mask & SKOSY ? naprzeciw(mask) : undefined
+  // Przy skosie wolne są tylko boki, bo rogami pola biegnie sama droga
+  const free = mask & SKOSY ? (main === undefined ? [] : [turn(main, 2), turn(main, -2)]) : SIDES.filter(d => !hasDir(mask, d))
   const lit = t.type.city === true
   if (countDirs(mask) > 2) {
-    if (!lit) return
+    if (!lit || mask & SKOSY) return
     const [u, v] = [h & 2 ? 0.42 : -0.42, h & 4 ? 0.42 : -0.42]
     lamp(t, u, v, -u, -v, false, GRAVEL)
     return
   }
   const d = free[h % free.length]
-  if (d === undefined || (countDirs(mask) === 2 && !straight(mask))) return
-  if (lit && (countDirs(mask) === 1 || (x + y) % 8 === 0)) {
+  if (d === undefined || (countDirs(mask) === 2 && !straight(mask) && main === undefined)) return
+  if (lit && (countDirs(mask) === 1 || kolejne(t) % 8 === 0)) {
     const [u, v] = sideAt(d, 0, 0.42)
     lamp(t, u, v, -DX[d], -DY[d], false, GRAVEL)
   } else if (detail.high && h % 11 < 2) {
@@ -493,8 +604,19 @@ function villageSide(t: Tile, h: number): void {
 }
 
 /** Ile trawy zostaje między krawędzią pola a jezdnią, która przez nie biegnie; tyle dokłada chodnik, który do niej dochodzi */
-function gapTo(x: number, y: number): number {
-  if (footAt(world, x, y) || world.rail(x, y) || isWater(world.kind(x, y)) || isStreet(x, y)) return 0
+function gapTo(x: number, y: number, d: Dir): number {
+  if (footAt(world, x, y) || world.rail(x, y) || isWater(world.kind(x, y))) return 0
+  const mask = carMask(world, x, y)
+  const ulica = isStreet(x, y)
+  if (mask & SKOSY && countDirs(mask) === 2 && !prostoNaSkos(mask)) {
+    // Załamanie na skos odsuwa się od brzegu pola, więc jezdni trzeba poszukać
+    const {half, soft} = lookOf(world.surface(x, y))
+    const w = ulica ? 0.5 : half - (soft ? 0.05 : 0)
+    let far = ramie(d)
+    while (far > 0 && glebokosc(mask, w - 0.03, -UX[d]! * far, -UY[d]! * far) < 0) far -= 0.02
+    return 0.5 - far
+  }
+  if (ulica) return 0
   const z = czytaj(world.pasy(x, y))
   if (z) return z.rola === 'prosta' ? z.przekroj.wide / 2 - z.przekroj.half : 0
   const {half, soft} = lookOf(world.surface(x, y))
@@ -507,15 +629,18 @@ function openRoad(t: Tile): void {
   const deck = isWater(world.kind(x, y))
   const village = world.townAt(x, y) !== undefined
   const n = countDirs(mask)
-  const near = SIDES.some(d => world.crossings.get(tileKey(x + DX[d], y + DY[d]))?.category === 'W')
-  if (!deck)
+  const near = podWiaduktem(t)
+  if (!deck && !(mask & SKOSY))
     // Skarpa zasłania szparę, gdy droga idzie po zboczu
     for (const d of SIDES) if (!hasDir(mask, d)) face(t, sideAt(d, -0.5, 0.42), sideAt(d, 0.5, 0.42), -0.3, 0.012, '#8f8a62', DX[d], DY[d])
   pave(t, type, {
     high: detail.high,
     deck,
     other: d => (world.road(x + DX[d], y + DY[d]) && !world.rail(x + DX[d], y + DY[d]) ? world.surface(x + DX[d], y + DY[d]) : null),
-    around: {plaza: d => plazaAt(world, x, y, d), reach: d => gapTo(x + DX[d], y + DY[d])}
+    around: {
+      plaza: d => plazaAt(world, x, y, d),
+      reach: d => gapTo(x + DX[d], y + DY[d], d) + (footAt(world, x + DX[d], y + DY[d]) ? 0 : ramie(d) - 0.5)
+    }
   })
   if (type.key === 'asfalt') markings(t, village ? 'wies' : 'szosa')
   if (type.foot) return
@@ -532,12 +657,14 @@ function openRoad(t: Tile): void {
       put(t, U.roadSign('ustap'), p.x - 0.5, p.z - 0.5, -DX[go], -DY[go], 0)
     }
   if (type.key === 'asfalt') {
-    if (n === 2 && !straight(mask)) {
-      // Tablice na zewnątrz zakrętu, bo ktoś już kiedyś pojechał prosto
+    const skos = prostoNaSkos(mask)
+    if (n === 2 && !straight(mask) && !skos) {
+      // Tablice na zewnątrz zakrętu, bo ktoś już kiedyś pojechał prosto. Załamanie o 45 stopni widać bez nich.
       const [p, q] = dirsOf(mask) as [Dir, Dir]
-      const [u, v] = [-(DX[p] + DX[q]) * 0.33, -(DY[p] + DY[q]) * 0.33]
+      if (Math.abs(turnBetween(opposite(p), q)) < 2) return
+      const [u, v] = [-(UX[p]! + UX[q]!) * 0.33, -(UY[p]! + UY[q]!) * 0.33]
       put(t, U.chevron(0), u, v, -u, -v, 0)
-    } else if (straight(mask) && (x + y) % 2 === 0) {
+    } else if ((straight(mask) || skos) && kolejne(t) % 2 === 0 && !przystanek(x, y)) {
       const d = dirsOf(mask)[0]!
       for (const m of [-0.4, 0.4]) {
         const [u, v] = sideAt(d, m, 0.5)
@@ -597,7 +724,7 @@ function railRoad(t: Tile): void {
     return
   }
   const w = Math.max(0.42, lookOf(t.type.id).half)
-  for (const d of dirsOf(t.mask)) flat(t, sideRect(d, -w, w, 0, 0.5), 0.022, tone)
+  for (const d of dirsOf(t.mask)) flat(t, sideRect(d, -w, w, 0, ramie(d)), 0.022, tone)
 }
 
 /** Droga z własnym przekrojem albo skrzyżowanie, na którym taka się kończy. False = zwykłe pole, które rysuje się jak zawsze. */
@@ -631,15 +758,20 @@ const ASPHALTS: ReadonlySet<string> = new Set(['asfalt', 'ekspresowka', 'autostr
 
 type Sheet = Pick<Tile, 's' | 'batch' | 'lamps' | 'party' | 'posts'>
 
+/** Pole drogi bez rysunku: poziom i spadki w każdą stronę, w którą droga z niego wychodzi */
+export function poleUlicy(x: number, y: number, mask = world.road(x, y)): Omit<Field, 's'> {
+  const level = levelOf(x, y)
+  const rise = [0, 0, 0, 0, 0, 0, 0, 0]
+  for (const d of dirsOf(mask)) rise[d] = (levelOf(x + DX[d], y + DY[d]) - level) / 2
+  return {x, y, mask, level, rise}
+}
+
 /** Jedno pole ulicy, szosy, chodnika albo mostu */
 function drawTile(k: Sheet, x: number, y: number): void {
   const path = typeAt(x, y).foot
   const mask = path ? footMask(world, x, y) : roads(x, y)
   if (!path && wideRoad({...k, high: detail.high, street: isStreet}, x, y, mask, world.pasy(x, y))) return
-  const level = levelOf(x, y)
-  const rise = [0, 0, 0, 0, 0, 0, 0, 0]
-  for (const d of dirsOf(path ? mask : world.road(x, y) & 0b01010101)) rise[d] = (levelOf(x + DX[d], y + DY[d]) - level) / 2
-  const t: Tile = {...k, x, y, mask, level, rise, type: typeAt(x, y)}
+  const t: Tile = {...k, ...poleUlicy(x, y, path ? mask : undefined), mask, s: k.s, type: typeAt(x, y)}
   if (world.rail(x, y)) railRoad(t)
   else if (!isWater(world.kind(x, y)) && isStreet(x, y)) townRoad(t)
   else openRoad(t)

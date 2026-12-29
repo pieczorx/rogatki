@@ -1,8 +1,19 @@
 import {type BufferGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, type Scene, Vector3} from 'three'
-import {bit, CHUNK, countDirs, dirsOf, DX, DY, opposite, SIDES, tileKey} from '../../shared/geo.ts'
+import {bit, CHUNK, countDirs, dirsOf, DX, DY, opposite, SKOSY, tileKey, UX, UY} from '../../shared/geo.ts'
 import {isShared} from '../../shared/catalog/mosty.ts'
-import {carMask, OFF_ROAD, roadType} from '../../shared/drogi.ts'
-import {kat, type Miejsce, naLinii, type Odcinek, type Plyta, rzut, type Swiatlo, toSkrzyzowanie, wchodzace} from '../../shared/pasy.ts'
+import {OFF_ROAD, poleDrogi, roadType} from '../../shared/drogi.ts'
+import {
+  kat,
+  type Miejsce,
+  naLinii,
+  type Odcinek,
+  type Plyta,
+  rzut,
+  type Swiatlo,
+  toSkrzyzowanie,
+  wchodzace,
+  zaBrama
+} from '../../shared/pasy.ts'
 import {bridgeTakes} from '../../shared/rail.ts'
 import {ograniczenie} from '../../shared/jazda.ts'
 import type {PlytaWezla} from '../../shared/wezly.ts'
@@ -137,25 +148,27 @@ function sizeOf(variant: number): Size {
 
 const pose: Miejsce = {x: 0, y: 0, z: 0, angle: 0}
 
-const roads = (x: number, y: number): number => carMask(world, x, y)
-const skewed = (x: number, y: number): boolean => (world.rail(x, y) & 0b10101010) !== 0
+const skewed = (x: number, y: number): boolean => (world.rail(x, y) & SKOSY) !== 0
 
-/** Pole, na którym odcinek się zaczyna, i to, na które z niego wyjeżdża */
-const poczatek = (o: Odcinek): [number, number] => [
-  Math.floor(o.linia.p[0]! + DX[o.wjazd] * 0.02),
-  Math.floor(o.linia.p[1]! + DY[o.wjazd] * 0.02)
-]
-const plytaPod = (o: Odcinek): Plyta | undefined => world.mapa.na(...poczatek(o)).find(p => p.odcinki.includes(o))
 const za = (o: Odcinek): [number, number] => {
   const {p} = o.linia
-  return [Math.floor(p.at(-4)! + DX[o.wyjazd] * 0.02), Math.floor(p.at(-3)! + DY[o.wyjazd] * 0.02)]
+  const {x, y} = zaBrama(p.at(-4)!, p.at(-3)!, o.wyjazd)
+  return [x, y]
 }
-
 /** Ostatnie pole odcinka */
 const koniecPola = (o: Odcinek): [number, number] => {
   const {p} = o.linia
-  return [Math.floor(p.at(-4)! - DX[o.wyjazd] * 0.02), Math.floor(p.at(-3)! - DY[o.wyjazd] * 0.02)]
+  const {x, y} = zaBrama(p.at(-4)!, p.at(-3)!, opposite(o.wyjazd))
+  return [x, y]
 }
+/** Pole, na którym odcinek się zaczyna */
+const poczatek = (o: Odcinek): [number, number] => {
+  const {x, y} = zaBrama(o.linia.p[0]!, o.linia.p[1]!, o.wjazd)
+  return [x, y]
+}
+/** Czy choć jeden koniec odcinka leży w rogu pola */
+const skosem = (o: Odcinek): boolean => ((o.wjazd | o.wyjazd) & 1) === 1
+const plytaPod = (o: Odcinek): Plyta | undefined => world.mapa.na(...poczatek(o)).find(p => p.odcinki.includes(o))
 
 /** Czy auto z tła w ogóle tu wjedzie: nie na torowisko i nie na most, który go nie utrzyma */
 const passable = (o: Odcinek, bus: boolean): boolean => {
@@ -1151,7 +1164,7 @@ export class Traffic {
     if (far > FAR) car.leaving = true
     car.show = car.leaving ? car.show - dt * 2.4 : Math.min(1, car.show + dt * 2.4)
     if (!world.chunks.size) car.leaving = true
-    const [x, y] = [Math.floor(car.px), Math.floor(car.pz)]
+    const {x, y} = poleDrogi(world, car.px, car.pz)
     // Kto utknął na przęśle, ten nie jedzie z nim do góry
     if (car.z < 0.3 && aloft(world, x, y)) car.leaving = true
     const long = car.odc.linia.long
@@ -1251,10 +1264,7 @@ export class Traffic {
     const [x, y] = poczatek(o)
     if (isWater(world.kind(x, y)) || o.linia.p[2]! || o.linia.p.at(-2)!) return true
     const here = levelOf(x, y)
-    for (const d of SIDES) {
-      const [nx, ny] = [x + DX[d], y + DY[d]]
-      if (roads(nx, ny) && Math.abs(levelOf(nx, ny) - here) > 0.01) return true
-    }
+    for (const d of dirsOf(world.road(x, y))) if (Math.abs(levelOf(x + DX[d], y + DY[d]) - here) > 0.01) return true
     for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (world.crossings.has(tileKey(x + dx, y + dy))) return true
     return false
   }
@@ -1275,18 +1285,19 @@ export class Traffic {
     car.pz = y + Math.cos(angle) * side
     car.angle = angle + yaw
     car.z = z
+    // Pas na skos zawadza o rogi pól, na których drogi nie ma, więc liczy się pole, z którego się wyjechało
+    const [tx, ty] = skosem(car.odc) ? poczatek(car.odc) : [Math.floor(x), Math.floor(y)]
     if (!car.uneven) {
-      car.py = levelOf(Math.floor(x), Math.floor(y)) + ASPHALT + car.kerb * 0.025
+      car.py = levelOf(tx, ty) + ASPHALT + car.kerb * 0.025
       car.pitch = 0
       return
     }
     const [c, n] = [Math.cos(angle) * 0.17, Math.sin(angle) * 0.17]
-    const wide = world.pasy(Math.floor(x), Math.floor(y)) !== 0
+    const wide = world.pasy(tx, ty) !== 0
     const high = (px: number, pz: number, s: number): number => {
       if (z > 0.02) return naLinii(car.odc.linia, s, pose).z
-      return (
-        (wide ? poziom(px, pz) : levelAt(px, pz, angle)) + this.rise(px, pz) + (sharedAt(Math.floor(px), Math.floor(pz)) ? TRACK_SLAB : 0)
-      )
+      const {x: ox, y: oy} = poleDrogi(world, px, pz)
+      return (wide ? poziom(px, pz) : levelAt(px, pz, angle, ox, oy)) + this.rise(px, pz) + (sharedAt(ox, oy) ? TRACK_SLAB : 0)
     }
     const [front, back] = [high(x + c, y + n, car.s + 0.17), high(x - c, y - n, car.s - 0.17)]
     car.py = (front + back) / 2 + ASPHALT
@@ -1322,7 +1333,7 @@ export class Traffic {
     if (known && known.at > this.#clock) return known.list
     const list: Plyta[] = []
     for (let i = 0; i < CHUNK * CHUNK; i++) {
-      if (countDirs(c.road[i]! & 0b01010101) < 2) continue
+      if (countDirs(c.road[i]!) < 2) continue
       const [x, y] = [c.cx * CHUNK + (i % CHUNK), c.cy * CHUNK + Math.floor(i / CHUNK)]
       if (!toSkrzyzowanie(world, x, y)) continue
       const p = world.mapa.ziemia(x, y)
@@ -1381,13 +1392,13 @@ export class Traffic {
         if (kreska) rysujKreske((...a) => this.#signals.add(...a), x, poziom(x, z) + footing(p.x, p.y), z, d, kreska.stan, blink)
         const [i, color] = LIGHTS[ustepowanie.swiatlo(p.x, p.y, d, f.time)]
         this.#signals.add(
-          x - DX[d] * LENS_OUT,
+          x - UX[d]! * LENS_OUT,
           poziom(x, z) + footing(p.x, p.y) + LENSES[i],
-          z - DY[d] * LENS_OUT,
-          0,
-          DX[d] ? 0.008 : 0.032,
+          z - UY[d]! * LENS_OUT,
+          kat(d),
+          0.008,
           0.032,
-          DX[d] ? 0.032 : 0.008,
+          0.032,
           color
         )
       }

@@ -1,7 +1,7 @@
 import type {VehicleLook} from '../../shared/catalog/types.ts'
-import {DX, DY} from '../../shared/geo.ts'
+import {poleDrogi} from '../../shared/drogi.ts'
 import {type Motion, type Pose, segmentLength} from '../../shared/motion.ts'
-import {kat, type Miejsce, naLinii, type Odcinek, type Plyta, rzut} from '../../shared/pasy.ts'
+import {kat, type Miejsce, naLinii, type Odcinek, type Plyta, rzut, zaBrama} from '../../shared/pasy.ts'
 import {pasOf, prosty, wlot, wylot} from '../../shared/szlak.ts'
 import type {RailTrain} from '../world.ts'
 import {world} from '../world.ts'
@@ -19,7 +19,8 @@ export const jezdnia = {rise: (_x: number, _z: number): number => 0}
 /** Wysokość kół w tym miejscu szlaku */
 export function podKolami(p: Pose): number {
   if (p.z) return p.z + ASPHALT
-  const wide = world.pasy(Math.floor(p.x), Math.floor(p.y)) !== 0
+  const pole = poleDrogi(world, p.x, p.y)
+  const wide = world.pasy(pole.x, pole.y) !== 0
   return (wide ? poziom(p.x, p.y) : levelAt(p.x, p.y, p.angle)) + jezdnia.rise(p.x, p.y) + ASPHALT
 }
 
@@ -39,6 +40,10 @@ function naBok(o: Odcinek): number {
   const bok = (b.y - a.y) * Math.cos(k) - (b.x - a.x) * Math.sin(k)
   return Math.abs(bok) > 0.08 ? Math.sign(bok) : 0
 }
+
+/** Wyjeżdża z zatoki albo wraca na pas: auta wpuszczają go, zanim jeszcze przed nimi będzie */
+export const wLewo = ({szlak, seg, v}: Motion): boolean =>
+  v > 0 && szlak !== undefined && [seg, seg + 1].some(i => i < szlak.odc.length && naBok(szlak.odc[i]!) < 0)
 
 /** Światła z tyłu i po bokach jako bity dla shadera */
 export function swiatla(m: Motion, slows: boolean, przystanek: boolean): number {
@@ -70,7 +75,7 @@ export interface Palaki {
 
 /** Druty nad końcem pałąków: o ile w prawo od osi pojazdu. Null, gdy nic tu nie wisi. */
 function drutNad(x: number, y: number, z: number, angle: number): number | null {
-  const [tx, ty] = [Math.floor(x), Math.floor(y)]
+  const {x: tx, y: ty} = poleDrogi(world, x, y)
   if (!world.siec(tx, ty)) return null
   let best: number | null = null
   for (const p of world.mapa.na(tx, ty))
@@ -138,5 +143,6 @@ export function drogiAutobusow(fx: number, fy: number, reach: number): readonly 
 /** Płyta, przez którą prowadzi odcinek */
 export const plytaOdcinka = (o: Odcinek): Plyta | null => {
   const a = wlot(o)
-  return world.mapa.ziemia(Math.floor(a.x + DX[a.d] * 0.02), Math.floor(a.y + DY[a.d] * 0.02))
+  const {x, y} = zaBrama(a.x, a.y, a.d)
+  return world.mapa.ziemia(x, y)
 }

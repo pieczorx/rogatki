@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest'
 import {Store} from '../src/server/store.ts'
 import {World} from '../src/server/world.ts'
+import {stationOf} from '../src/server/sim/passengers.ts'
 import {REFUND} from '../src/shared/balance.ts'
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {BRIDGES, WIDEST} from '../src/shared/catalog/mosty.ts'
@@ -46,6 +47,20 @@ describe('sieć trolejbusowa', () => {
     m.g.do(m.p, {t: 'zdejmij-siec', tiles})
     expect(m.p.money - before).toBe(10 * SIEC_COST * REFUND)
     expect(tiles.some(([x, y]) => m.g.world.siec(x, y))).toBe(false)
+  })
+
+  it('biegnie i po skosie, a trolejbus przejeżdża nim bez opuszczania pałąków', () => {
+    const m = ulice(60)
+    m.ulica({x: 2, y: 20}, {x: 12, y: 20})
+    m.ulica({x: 12, y: 20}, {x: 24, y: 32})
+    m.ulica({x: 24, y: 32}, {x: 44, y: 32})
+    const skos = Array.from({length: 13}, (_, i): [number, number] => [12 + i, 20 + i])
+    wieszaj(m, [...pasek(20, 2, 12), ...skos.slice(1, 12), ...pasek(32, 24, 44)])
+    expect(skos.every(([x, y]) => m.g.world.siec(x, y))).toBe(true)
+    const [a, b] = [m.przystanek(5, 20, 2, 4), m.przystanek(40, 32, 2, 4)]
+    const t = m.autobus('skoda-9tr', a)
+    m.kurs(t, a, b)
+    expect(m.g.run(60, () => stationOf(m.g.game, t) === b && t.motion.v === 0)).toBe(true)
   })
 
   it('nie wisi nad łąką', () => {

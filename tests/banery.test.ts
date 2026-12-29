@@ -1,7 +1,6 @@
 import {createHash} from 'node:crypto'
 import {existsSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync} from 'node:fs'
 import {createServer, type Server} from 'node:http'
-import type {AddressInfo} from 'node:net'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest'
@@ -39,6 +38,7 @@ import type {Point} from '../src/shared/geo.ts'
 import {zaDni, zaMiesiecy} from '../src/shared/terminy.ts'
 import {isBuildable} from '../src/shared/worldgen.ts'
 import {plotAt, plotCorner} from '../src/shared/ziemia.ts'
+import {nasluchuj} from './nasluch.ts'
 import {TestGame} from './pomoc.ts'
 
 // --- Pliki WebP składane ręcznie ---
@@ -79,8 +79,7 @@ let expired: string[] = []
 const listen = async (run: Parameters<typeof createServer>[1]): Promise<string> => {
   const server = createServer(run!)
   servers.push(server)
-  await new Promise<void>(done => server.listen(0, '127.0.0.1', done))
-  return `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+  return nasluchuj(server)
 }
 beforeAll(async () => {
   ;(KLUCZE as {stripeApi: string}).stripeApi = await listen((req, res) => {

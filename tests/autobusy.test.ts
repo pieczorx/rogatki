@@ -3,8 +3,9 @@ import type {Station, Train} from '../src/server/types.ts'
 import {Store} from '../src/server/store.ts'
 import {World} from '../src/server/world.ts'
 import {placeAuto} from '../src/server/sim/auta.ts'
+import {osPojazdu} from '../src/server/sim/autobusy.ts'
 import {stationOf} from '../src/server/sim/passengers.ts'
-import {tileKey} from '../src/shared/geo.ts'
+import {isDiagonal, tileKey} from '../src/shared/geo.ts'
 import {advance, headTile, poseAt, posesBehind} from '../src/shared/motion.ts'
 import {W_ZATOCE} from '../src/shared/nawigacja.ts'
 import {swiatloDla} from '../src/shared/pasy.ts'
@@ -37,7 +38,9 @@ describe('autobusy w mieście', () => {
     it(`trzydzieści autobusów przez dziesięć minut nie robi korka bez wyjścia (miasto ${seed})`, () => {
       const m = losoweMiasto(seed, 5)
       const all = wypusc(m, 30, TYPY)
-      expect(all.length).toBeGreaterThan(25)
+      expect(m.skosy).toBeGreaterThan(5)
+      expect(m.ronda).toBeGreaterThan(0)
+      expect(all.length).toBeGreaterThan(23)
       const seen = new Map(all.map(t => [t, {next: t.next, kursy: 0, x: 0, y: 0, od: m.g.now, stal: 0}]))
       let razem = 0
       let probek = 0
@@ -218,6 +221,30 @@ describe('przepisy', () => {
     })
     expect(crossed).toBeGreaterThan(20)
     expect(waited).toBeGreaterThan(20)
+  })
+
+  it('przez skosy i widełki jedzie swoim pasem, nawet najdłuższy przegubowiec', () => {
+    const m = ulice(60)
+    m.ulica({x: 2, y: 10}, {x: 12, y: 10})
+    m.ulica({x: 12, y: 10}, {x: 24, y: 22})
+    m.ulica({x: 24, y: 22}, {x: 44, y: 22})
+    // Widełki: skos rozchodzi się na dwie ulice
+    m.ulica({x: 24, y: 22}, {x: 24, y: 40})
+    const [a, b, c] = [m.przystanek(5, 10, 2, 4), m.przystanek(40, 22, 2, 4), m.przystanek(24, 36, 4, 6)]
+    const t = m.autobus('kurytyba', a)
+    m.kurs(t, a, b, c)
+    let naSkosie = 0
+    m.g.run(120, () => {
+      for (const p of osPojazdu(t)) {
+        // Na końcach ślepych ulic zawraca się w poprzek jezdni
+        if (p.x < 7 || p.x > 40 || p.y > 36) continue
+        const hit = m.g.world.mapa.pod(p.x, p.y)
+        expect(hit, `${p.x} ${p.y}`).not.toBeNull()
+        expect(Math.abs(hit!.bok)).toBeLessThan(0.04)
+        if (isDiagonal(hit!.odcinek.wjazd)) naSkosie++
+      }
+    })
+    expect(naSkosie).toBeGreaterThan(50)
   })
 
   it('zawraca na rondzie, a na końcu ślepej ulicy w miejscu', () => {

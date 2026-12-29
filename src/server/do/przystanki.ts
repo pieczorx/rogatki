@@ -223,7 +223,7 @@ export function pilnujPrzystankow(g: Game, zmiany: readonly Zmiana[]): void {
   for (const z of zmiany) {
     const s = g.world.stations.get(g.world.stationAt.get(tileKey(z.x, z.y)) ?? -1)
     if (s?.layer !== 'bus') continue
-    const straight = z.road !== 0 && dirsOf(z.road & 0b01010101).every(d => (d & 3) === (s.axis & 3))
+    const straight = z.road !== 0 && dirsOf(z.road).every(d => (d & 3) === (s.axis & 3))
     const now = czytaj(z.pasy)
     const same = z.pasy === g.world.pasy(z.x, z.y) || now === null || (now.rola === 'prosta' && zostajePrzy(now, s.axis))
     if (!straight || !same) refuse(msg('Przy tej drodze stoi przystanek {nazwa}. Najpierw trzeba go zburzyć.', {nazwa: s.name}))

@@ -2,7 +2,7 @@ import type {Player, Station, Train} from '../src/server/types.ts'
 import {osPojazdu} from '../src/server/sim/autobusy.ts'
 import {STOPS} from '../src/shared/catalog/przystanki.ts'
 import {roadType} from '../src/shared/drogi.ts'
-import {type Dir, DX, DY, type Point, tileKey, turn} from '../src/shared/geo.ts'
+import {countDirs, type Dir, DX, DY, hasDir, type Point, tileKey, turn} from '../src/shared/geo.ts'
 import {sequence} from '../src/shared/random.ts'
 import {szkicNaMapie, typWezla} from '../src/shared/wezly.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
@@ -89,8 +89,8 @@ export function ulice(size = 60, seed = 1): Ulice {
   return out
 }
 
-/** Losowe miasto w kratkę: ulice, aleje z buspasem, jednokierunkowe i ronda, wszystko naraz */
-export function losoweMiasto(seed: number, blocks = 6): Ulice & {przystanki: Station[]} {
+/** Losowe miasto w kratkę: ulice, aleje z buspasem, jednokierunkowe i ronda, a przez co drugi kwartał ulica na skos albo widełki */
+export function losoweMiasto(seed: number, blocks = 6): Ulice & {przystanki: Station[]; ronda: number; skosy: number} {
   const krok = 12
   const size = blocks * krok
   const m = ulice(size + 20, seed)
@@ -129,14 +129,42 @@ export function losoweMiasto(seed: number, blocks = 6): Ulice & {przystanki: Sta
       kawalek({x: k * krok + near(k, i), y: i * krok}, {x: (k + 1) * krok - near(k + 1, i), y: i * krok}, poziom[i]!)
     }
   const przystanki: Station[] = []
+  const s = sequence(seed * 11 + 5)
+  let skosy = 0
+  for (let i = 0; i < blocks; i++)
+    for (let k = 0; k < blocks; k++) {
+      const at = (x: number, y: number): Point => ({x: k * krok + x, y: i * krok + y})
+      const v = s()
+      const ramiona =
+        v < 0.3
+          ? [[at(4, 0), at(4, 3), at(8, 7), at(8, 12)]]
+          : v < 0.5
+            ? [
+                [at(6, 0), at(6, 3), at(9, 6), at(9, 12)],
+                [at(6, 3), at(3, 6), at(3, 12)]
+              ]
+            : []
+      for (const list of ramiona) for (let n = 1; n < list.length; n++) kawalek(list[n - 1]!, list[n]!, 0)
+      if (!hasDir(m.g.world.road(at(7, v < 0.3 ? 6 : 4).x, at(7, v < 0.3 ? 6 : 4).y), 3)) continue
+      skosy++
+      if (v < 0.3) przystanki.push(m.przystanek(at(6, 5).x, at(6, 5).y, 3, 5, 'bus-szklana'))
+    }
+  /** Na skrzyżowaniu nikt nie czeka */
+  const prosto = (x: number, y: number, d: Dir): boolean =>
+    [-2, -1, 0, 1, 2].every(n => countDirs(m.g.world.road(x + DX[d] * n, y + DY[d] * n)) <= 2 || m.g.world.pasy(x, y))
   for (let i = 0; i <= blocks; i++)
     for (let k = 0; k < blocks; k++) {
       const side = (d: Dir): Dir => turn(d, 2)
       const type = ['bus-zatoka', undefined, 'bus-zadanie', undefined, 'bus-wezel'][(i * 3 + k) % 5]
-      if (r() < 0.5) przystanki.push(m.przystanek(i * krok, k * krok + 6, 4, side(4), type))
-      if (r() < 0.5) przystanki.push(m.przystanek(k * krok + 6, i * krok, 2, side(2), type))
+      if (r() < 0.5 && prosto(i * krok, k * krok + 6, 4)) przystanki.push(m.przystanek(i * krok, k * krok + 6, 4, side(4), type))
+      if (r() < 0.5 && prosto(k * krok + 6, i * krok, 2)) przystanki.push(m.przystanek(k * krok + 6, i * krok, 2, side(2), type))
     }
-  return {...m, przystanki: przystanki.filter(s => m.g.world.mapa.ziemia(s.x, s.y) && m.g.world.mask('bus', s.x, s.y))}
+  return {
+    ...m,
+    ronda: ronda.length,
+    skosy,
+    przystanki: przystanki.filter(s => m.g.world.mapa.ziemia(s.x, s.y) && m.g.world.mask('bus', s.x, s.y))
+  }
 }
 
 /** Pary autobusów, które właśnie przez siebie przenikają */

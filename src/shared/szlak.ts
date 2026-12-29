@@ -1,6 +1,6 @@
-import {type Dir, DX, DY, isDiagonal, LIMIT, turn, turnBetween} from './geo.ts'
+import {type Dir, DX, DY, LIMIT, opposite, turn, turnBetween, UX, UY} from './geo.ts'
 import type {Motion} from './motion.ts'
-import {type Brama, kat, type Linia, type MapaPasow, type Odcinek, polacz, Rysik, styk} from './pasy.ts'
+import {type Brama, kat, type Linia, type MapaPasow, type Odcinek, type Plyta, polacz, Rysik, styk, zaBrama} from './pasy.ts'
 
 /**
  * Droga autobusu: kolejne odcinki pasów z `pasy.ts`, każdy zaczyna się tam, gdzie kończy poprzedni. Większość to prawdziwe
@@ -109,12 +109,9 @@ export function zTekstu(text: string, mapa: Pick<MapaPasow, 'na' | 'pod'>): Szla
       if (!prosty(o)) {
         // Wyjazd z placu zajezdni zaczyna się tam, gdzie żaden pas, a kończy na zwykłym
         const [z, na] = [wlot(o), wylot(o)]
-        const tu = mapa.na(Math.floor(na.x - DX[na.d] * 0.02), Math.floor(na.y - DY[na.d] * 0.02)).flatMap(p => p.odcinki)
+        const tu = plyty(mapa, na, opposite(na.d)).flatMap(p => p.odcinki)
         const pas = tu.find(k => k.do === o.do && prosty(k))
-        return pas &&
-          !mapa.na(Math.floor(z.x + DX[z.d] * 0.02), Math.floor(z.y + DY[z.d] * 0.02)).some(p => p.odcinki.some(k => k.od === o.od))
-          ? {...o, pas, bok: 0}
-          : o
+        return pas && !plyty(mapa, z, z.d).some(p => p.odcinki.some(k => k.od === o.od)) ? {...o, pas, bok: 0} : o
       }
       const [a, b] = [wlot(o), wylot(o)]
       const [x, y, c, s] = [(a.x + b.x) / 2, (a.y + b.y) / 2, Math.cos(kat(o.wjazd)), Math.sin(kat(o.wjazd))]
@@ -130,10 +127,16 @@ export function zTekstu(text: string, mapa: Pick<MapaPasow, 'na' | 'pod'>): Szla
 
 const stykW = (w: Wezel): number => styk(zSiatki(w.x), zSiatki(w.y), w.d, w.z / 4)
 
+/** Płyty po tej stronie bramy */
+const plyty = (mapa: Pick<MapaPasow, 'na'>, b: Brama, d: Dir): readonly Plyta[] => {
+  const {x, y} = zaBrama(b.x, b.y, d)
+  return mapa.na(x, y)
+}
+
 function szukaj(a: Wezel, b: Wezel, mapa: Pick<MapaPasow, 'na'> | null): Odcinek | null {
   if (!mapa) return null
   const ten = (w: Wezel, q: Wezel): boolean => w.x === q.x && w.y === q.y && w.d === q.d && w.z === q.z
-  for (const p of mapa.na(Math.floor(zSiatki(a.x) + DX[a.d] * 0.02), Math.floor(zSiatki(a.y) + DY[a.d] * 0.02)))
+  for (const p of plyty(mapa, brama(a), a.d))
     // Styki w środku węzła mają własne numery, więc porównuje się miejsca
     for (const o of p.odcinki) if (ten(poczatek(o), a) && ten(koniec(o), b)) return o
   return null
@@ -162,12 +165,6 @@ function zszyj(a: Wezel, b: Wezel): Odcinek {
 function ksztalt(a: Brama, b: Brama, z0: number, z1: number): Linia {
   const by = turnBetween(a.d, b.d)
   if (Math.abs(by) === 4) return nawrot(a, b)
-  if (by === 0 && isDiagonal(a.d)) {
-    // `polacz` liczy w polach, a krok po skosie jest dłuższy
-    const [c, s] = [Math.cos(kat(a.d)), Math.sin(kat(a.d))]
-    const [dx, dy] = [b.x - a.x, b.y - a.y]
-    return new Rysik(a.x, a.y, kat(a.d), z0).esy(dx * c + dy * s, dy * c - dx * s, z1).linia()
-  }
   const l = polacz(a, b)
   if (!z0 && !z1) return l
   const n = l.s.length - 1
@@ -177,7 +174,7 @@ function ksztalt(a: Brama, b: Brama, z0: number, z1: number): Linia {
 function nawrot(a: Brama, b: Brama): Linia {
   const r = turn(a.d, 2)
   const [dx, dy] = [b.x - a.x, b.y - a.y]
-  const [ahead, side] = [dx * DX[a.d] + dy * DY[a.d], dx * DX[r] + dy * DY[r]]
+  const [ahead, side] = [dx * UX[a.d]! + dy * UY[a.d]!, dx * UX[r]! + dy * UY[r]!]
   const lewo = side <= 0 ? -1 : 1
   const radius = Math.max(NAWROT, Math.abs(side) / 2)
   const zamach = radius - Math.abs(side) / 2
@@ -230,7 +227,5 @@ export function tempoLuku(o: Odcinek): number {
 export const poSzlaku = (odc: Odcinek[], seg: number, d: number): Motion => {
   const m: Motion = {x: 0, y: 0, dirs: [], seg, d, v: 0, target: 0, acc: 1, brake: 4.5, szlak: new Szlak(odc)}
   const p = odc[0]!.linia.p
-  m.x = Math.floor(p[0]! + DX[odc[0]!.wjazd] * 0.02)
-  m.y = Math.floor(p[1]! + DY[odc[0]!.wjazd] * 0.02)
-  return m
+  return Object.assign(m, zaBrama(p[0]!, p[1]!, odc[0]!.wjazd))
 }
