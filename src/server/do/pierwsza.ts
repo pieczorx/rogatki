@@ -1,4 +1,5 @@
-import {stationCost, trackLimits} from '../../shared/balance.ts'
+import {trackLimits} from '../../shared/balance.ts'
+import {pierwszy} from '../../shared/catalog/przystanki.ts'
 import {type Dir, dirTo, distance, DX, DY, hasDir, opposite, type Point, tileKey, toChunk} from '../../shared/geo.ts'
 import {goalAt, GOALS} from '../../shared/goals.ts'
 import {grantFor, type Miejsce, MIN_TRIP, minTrip, platformSide, priceUnder, type Trasa} from '../../shared/miasta.ts'
@@ -163,7 +164,7 @@ function* connect(g: Game, p: Player, a: Site | Town, b: Site | Town): Search {
         const tiles = [...rails, {x: at.x + DX[side], y: at.y + DY[side]}]
         const land = landFor(g, p, tiles)
         if (land === null) return null
-        const cost = stationCost(1) + rails.reduce((sum, q) => sum + tileCost(w.kind(q.x, q.y), 'rail'), 0) + land
+        const cost = pierwszy('rail').price + rails.reduce((sum, q) => sum + tileCost(w.kind(q.x, q.y), 'rail'), 0) + land
         return {x: at.x, y: at.y, axis: stop.axis, town: one.name, cost, cut: stop.at - 1, tiles}
       }
       const one = site(a, path)

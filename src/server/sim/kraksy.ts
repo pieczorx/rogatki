@@ -1,4 +1,4 @@
-import {stationReach} from '../../shared/balance.ts'
+import {stajeDo, stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {UPGRADES, upgradePrice} from '../../shared/catalog/upgrades.ts'
 import {chunkAt, type Dir, distance, DX, DY, type Point, tileKey} from '../../shared/geo.ts'
@@ -282,7 +282,7 @@ function berth(g: Game, t: Train, avoid?: ReadonlySet<number>): Motion | null {
     .filter(s => s.owner === t.owner && s.layer === t.layer)
     .toSorted((a, b) => distance(a.x, a.y, at.x, at.y) - distance(b.x, b.y, at.x, at.y))
   for (const s of stations.slice(0, 12)) {
-    const motion = freeSpot(g, s.layer, s, s.axis, length, stationReach(s.level), {t, avoid})
+    const motion = freeSpot(g, s.layer, s, s.axis, length, stajeDo(stopTypeOf(s)), {t, avoid})
     if (motion) return motion
   }
   return freeSpot(g, t.layer, at, headingAt(t.motion, t.motion.seg) ?? 0, length, 60, {t, avoid})

@@ -28,6 +28,7 @@ import {MinHeap} from '../shared/heap.ts'
 import {headTile} from '../shared/motion.ts'
 import {cellsOf} from '../shared/obrys.ts'
 import {TRADERS} from '../shared/handel.ts'
+import {obrys, polaToru, type Stojacy} from '../shared/przystanki.ts'
 import {MapaPasow, type PasyView, type Plyta, type Przeciecie} from '../shared/pasy.ts'
 import type {Layer, TileView, TrackError} from '../shared/rail.ts'
 import {type Deposit, isBuildable, type Terrain, type Village, VILLAGE_REACH, VILLAGE_SHOP_TYPES, WorldGen} from '../shared/worldgen.ts'
@@ -238,7 +239,7 @@ export class World implements TileView, LandView, PasyView {
   /** Policzona atrakcyjność okolicy budynku; kasowana, gdy obok coś się zmieni */
   readonly appeals = new Map<number, Around>()
   readonly deposits = new Map<number, Deposit>()
-  /** Pole toru przy peronie -> stacja */
+  /** Pole toru albo jezdni przy peronie -> przystanek; długi peron ma ich kilka */
   readonly stationAt = new Map<number, number>()
   readonly playersByKey = new Map<string, number>()
   readonly konta = new Map<number, Account>()
@@ -924,8 +925,13 @@ export class World implements TileView, LandView, PasyView {
     this.stations.set(s.id, s)
     this.stationGrid.add(s.x, s.y, s.id)
     addTo(this.stops, s.owner, s.id)
-    this.stationAt.set(tileKey(s.x, s.y), s.id)
-    if (!s.waski) this.occupied.set(tileKey(s.x + DX[s.side], s.y + DY[s.side]), -s.id)
+    for (const p of polaToru(s)) this.stationAt.set(tileKey(p.x, p.y), s.id)
+    for (const p of obrys(s)) this.occupied.set(tileKey(p.x, p.y), -s.id)
+  }
+
+  #leaveStation(s: Station): void {
+    for (const p of polaToru(s)) this.stationAt.delete(tileKey(p.x, p.y))
+    for (const p of obrys(s)) this.occupied.delete(tileKey(p.x, p.y))
   }
 
   addStation(s: Station): void {
@@ -939,9 +945,18 @@ export class World implements TileView, LandView, PasyView {
     this.stir(s.x, s.y)
     this.stationGrid.remove(s.x, s.y, s.id)
     this.stops.get(s.owner)?.delete(s.id)
-    this.stationAt.delete(tileKey(s.x, s.y))
-    if (!s.waski) this.occupied.delete(tileKey(s.x + DX[s.side], s.y + DY[s.side]))
+    this.#leaveStation(s)
     this.#forget('stacja', s.id)
+  }
+
+  /** Po przebudowie przystanek zajmuje inne pola, a czasem inną stronę toru */
+  moveStation(s: Station, to: Stojacy): void {
+    this.#leaveStation(s)
+    delete s.waski
+    delete s.type
+    Object.assign(s, to)
+    this.#indexStation(s)
+    this.touch('stacja', s)
   }
 
   // --- Przejazdy ---

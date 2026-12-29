@@ -1,4 +1,4 @@
-import {HIRE_COST, REACH, REFUND, SHOP_RANGE, START_VEHICLE} from '../../shared/balance.ts'
+import {REACH, REFUND, SHOP_RANGE, START_VEHICLE} from '../../shared/balance.ts'
 import {UPGRADES, upgradePrice} from '../../shared/catalog/upgrades.ts'
 import {type Vehicle, vehicleLength} from '../../shared/catalog/types.ts'
 import {VEHICLES, vehicle} from '../../shared/catalog/vehicles.ts'
@@ -7,6 +7,7 @@ import {chunkAt, distance} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {headTile, type Motion, segmentLength} from '../../shared/motion.ts'
 import type {CarInfo, Reach, TrainSummary, Upgrade} from '../../shared/protocol.ts'
+import {cenaMaszynisty} from '../../shared/przystanki.ts'
 import {pick} from '../../shared/random.ts'
 import {RIDE_FEE} from '../../shared/semafory.ts'
 import {fold} from '../../shared/slownictwo.ts'
@@ -299,7 +300,7 @@ export function hire(g: Game, p: Player, id: number, stops: number[]): undefined
   if (fault) refuse(fault.text)
   const fresh = t.driver === null
   if (fresh) {
-    g.charge(p, HIRE_COST)
+    g.charge(p, cenaMaszynisty(stationOf(g, t)))
     t.driver = {kind: 'maszynista', name: pick(DRIVERS, g.random)}
     g.bump(p, 'maszynisci')
   }

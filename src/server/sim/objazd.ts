@@ -1,4 +1,5 @@
-import {type Dir, distance, type Point, tileKey} from '../../shared/geo.ts'
+import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
+import {type Dir, distance, DX, DY, type Point, tileKey} from '../../shared/geo.ts'
 import {headingAt, headTile, type Motion, reverse, segmentLength, tileAt, tilesIn} from '../../shared/motion.ts'
 import type {Game} from '../game.ts'
 import type {Station, Train} from '../types.ts'
@@ -51,9 +52,30 @@ export function trips(g: Game, t: Train, m: Motion, to: Station, rules: RouteRul
   for (let most = 40 + straight * 1.6; ways.some(w => w.route === 'dalej') && !ways.some(w => Array.isArray(w.route)); most *= 4)
     for (const w of ways) if (w.route === 'dalej') w.route = g.network.search(t.layer, w.at, w.heading, w.q, electric, how, most)
   const found = ways
-    .flatMap(({way, turned, at, route}) => (Array.isArray(route) ? [{way, turned, route, cost: kosztTrasy(g, t, at, route, turned)}] : []))
+    .flatMap(({way, turned, at, heading, route: short}) => {
+      if (!Array.isArray(short)) return []
+      const route = wzdluzPeronu(g, t, to, at, short, heading, how)
+      return [{way, turned, route, cost: kosztTrasy(g, t, at, route, turned)}]
+    })
     .sort((a, b) => a.cost - b.cost)
   return found.length || t.layer !== 'tram' ? found : podjazdem(g, t, m, to, how)
+}
+
+/** Trasa kończy się w środku peronu. Długi skład podjeżdża dalej, żeby wagony też stanęły przy peronie, a nie za nim. */
+function wzdluzPeronu(g: Game, t: Train, to: Station, from: Point, route: Dir[], heading: Dir | null, {closed}: RouteRules): Dir[] {
+  const {length, electric} = specOf(t)
+  const half = Math.min(stopTypeOf(to).long >> 1, Math.floor(length / 2))
+  const d = route.at(-1) ?? heading
+  if (!half || d === null) return route
+  let {x, y} = from
+  for (const one of route) [x, y] = [x + DX[one], y + DY[one]]
+  const out = [...route]
+  for (let i = 0; i < half && g.world.mask(t.layer, x, y) & (1 << d); i++) {
+    ;[x, y] = [x + DX[d], y + DY[d]]
+    if ((electric && !g.world.wire(x, y)) || closed?.(x, y)) break
+    out.push(d)
+  }
+  return out
 }
 
 /** Tramwaj, który stanął na zwrotnicy, podjeżdża za nią i dopiero stamtąd wraca do celu */
@@ -69,8 +91,9 @@ function podjazdem(g: Game, t: Train, m: Motion, to: Station, how: RouteRules): 
   for (const {way, turned, route, parked, start} of spots) {
     if (best && start.far >= best.cost) break
     for (const q of perony) {
-      const back = g.network.route(t.layer, start, start.heading, q, electric, how)
-      if (!back) continue
+      const short = g.network.route(t.layer, start, start.heading, q, electric, how)
+      if (!short) continue
+      const back = wzdluzPeronu(g, t, to, start, short, start.heading, how)
       const cost = start.far + kosztTrasy(g, t, start, back, true)
       if (!best || cost < best.cost) best = {way, turned, route, cost, potem: {way: parked, turned: true, route: back, cost}}
     }

@@ -7,6 +7,7 @@ import {type Game, refuse} from '../game.ts'
 import type {Player} from '../types.ts'
 import {stanPol, wpisz, zapamietaj} from './drogi.ts'
 import {sweepOzdoby} from './ozdoby.ts'
+import {pilnujPrzystankow} from './przystanki.ts'
 import {type Doer, int, needLevel, needNear, text, tile} from './wejscie.ts'
 import {needLand, takeLand} from './ziemia.ts'
 
@@ -37,6 +38,7 @@ export function postawWezel(g: Game, p: Player, w: Wezel): number {
   needNear(p, w.x + s.w / 2, w.y + s.h / 2)
   const plan = planujWezel(g.world, w, p.id)
   if (plan.error) refuse(plan.error)
+  pilnujPrzystankow(g, plan.zmiany)
   const land = needLand(g, p, plan.pola)
   const przed = stanPol(g, plan.zmiany)
   g.charge(p, plan.cost + land.cost)
@@ -57,6 +59,7 @@ export function zburzWezel(g: Game, p: Player, w: Wezel): void {
   const s = szkicNaMapie(w)
   needNear(p, w.x + s.w / 2, w.y + s.h / 2)
   const zmiany = zerwijWezel(g.world, w)
+  pilnujPrzystankow(g, zmiany)
   const przed = stanPol(g, zmiany)
   const zwrot = Math.round(cenaWezla(w) * REFUND)
   usunWezel(g, w)

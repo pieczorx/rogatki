@@ -193,6 +193,8 @@ export interface Station {
   owner: number
   town: number | null
   waiting: Record<string, number>
+  /** Cele, których pasażerowie czekają po drugiej stronie; reszta stoi po tej, po której jest peron */
+  naprzeciw?: number[]
   cargo: Partial<Record<Goods, number>>
   built?: number
   renamed?: number

@@ -9,6 +9,7 @@ import {type Game, refuse} from '../game.ts'
 import type {Player} from '../types.ts'
 import {closeCrossing, openCrossing} from './build.ts'
 import {sweepOzdoby} from './ozdoby.ts'
+import {pilnujPrzystankow} from './przystanki.ts'
 import {type Doer, int, needLevel, needNear, tiles} from './wejscie.ts'
 import {dodajWezel, usunWezel, zburzWezel} from './wezly.ts'
 import {needLand, takeLand} from './ziemia.ts'
@@ -46,6 +47,7 @@ const stan = (g: Game, {x, y}: Point): Zmiana => ({
 /** Przepisuje pola na mapę razem z przejazdami, które się przez to otwierają i zamykają */
 export function wpisz(g: Game, p: Player, zmiany: readonly Zmiana[]): void {
   const w = g.world
+  const zerwane = zmiany.filter(z => w.road(z.x, z.y) & ~z.road)
   for (const z of zmiany) {
     w.setTile('road', z.x, z.y, z.road)
     w.setTile('surface', z.x, z.y, z.road ? z.surface : 0)
@@ -55,6 +57,8 @@ export function wpisz(g: Game, p: Player, zmiany: readonly Zmiana[]): void {
     if (isCrossing(w.rail(z.x, z.y), z.road)) openCrossing(g, p, z)
     else closeCrossing(g, z.x, z.y)
   }
+  if (zerwane.length) g.network.cut('bus', zerwane)
+  g.network.joined('bus', zmiany)
   g.sendTiles(zmiany)
 }
 
@@ -72,6 +76,7 @@ export function layRoad(g: Game, p: Player, path: Point[], kind: number, id = 0)
   for (const end of [path[0]!, path.at(-1)!]) needNear(p, end.x, end.y)
   const plan = planujDroge(g.world, path, kind, id, p.id)
   if (plan.error) refuse(plan.error)
+  pilnujPrzystankow(g, plan.zmiany)
   const land = needLand(g, p, plan.pola)
   const przed = stanPol(g, plan.zmiany)
   g.charge(p, plan.cost + land.cost)
@@ -97,6 +102,7 @@ export function removeRoad(g: Game, p: Player, list: Point[]): void {
   if (cudze) refuse(razeError(w, p.id, cudze.x, cudze.y)!)
   const refund = Math.round(mine.reduce((sum, q) => sum + cenaPola(w.surface(q.x, q.y), w.pasy(q.x, q.y)) * REFUND, 0))
   const zmiany = zerwijDroge(w, mine)
+  pilnujPrzystankow(g, zmiany)
   const przed = stanPol(g, zmiany)
   wpisz(g, p, zmiany)
   g.earn(p, refund)
@@ -118,6 +124,7 @@ function undoRoad(g: Game, p: Player): void {
   if (last.stoi && !w.spis.all.has(last.stoi.id)) return refuse('Nie ma czego cofać')
   if (last.padl && zasieg(last.padl).some(q => w.spis.na(q.x, q.y).length || (w.blocked(q.x, q.y) && !w.road(q.x, q.y))))
     refuse('Ktoś już coś tu zmienił, więc cofnąć się nie da')
+  pilnujPrzystankow(g, last.przed)
   if (last.koszt < 0) g.charge(p, -last.koszt)
   else g.earn(p, last.koszt)
   if (last.stoi) usunWezel(g, last.stoi)

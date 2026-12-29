@@ -1,4 +1,5 @@
-import {stationReach, TRACK_FEE} from '../../shared/balance.ts'
+import {TRACK_FEE} from '../../shared/balance.ts'
+import {stajeDo, stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {BRAKE, COAST, type Consist, consistOf, liftedOff} from '../../shared/consist.ts'
 import {PIGEON_SPEED} from '../../shared/events.ts'
 import {chunkAt, type Dir, DX, DY, opposite, type Point, stepLength, tileKey} from '../../shared/geo.ts'
@@ -27,6 +28,7 @@ import {flock} from './events.ts'
 import {barred, closedTo, collide, firstTouch, rescue} from './kraksy.ts'
 import {safest, trips} from './objazd.ts'
 import {stationOf} from './passengers.ts'
+import {omija} from './perony.ts'
 import {crowded, depart, nextRed, nextTrain, passed, viewOf} from './semafory.ts'
 import {limitTorowiska, naPeronie, przedCzolem} from './tramwaje.ts'
 import {naTorach} from './wypadki.ts'
@@ -169,7 +171,11 @@ export function freeSpot(g: Game, layer: Layer, at: Point, axis: Dir, length: nu
 
 /** Miejsce przy peronie: takie, żeby na nikim nie stanąć. Null, gdy przy stacji nie ma wolnego toru. */
 export function placeAt(g: Game, s: Station, length: number, t: Train | null): Motion | null {
-  const spot = freeSpot(g, s.layer, s, s.axis, length, stationReach(s.level), {t})
+  const kind = stopTypeOf(s)
+  // Przy długim peronie środek składu staje przy środku peronu
+  const half = Math.min(kind.long >> 1, Math.floor(length / 2))
+  const middle = {x: s.x + DX[s.axis] * half, y: s.y + DY[s.axis] * half}
+  const spot = freeSpot(g, s.layer, middle, s.axis, length, stajeDo(kind) - half, {t})
   if (spot) return spot
   // Tor krótszy niż skład też się liczy, byle był pusty
   const m = squeezeIn(g, s, length)
@@ -530,7 +536,10 @@ function dispatch(g: Game, t: Train): boolean {
   }
   if (!g.isActive(t.owner)) return idle('bocznica')
   t.stops = t.stops.filter(id => g.world.stations.has(id))
-  const goal = g.world.stations.get(t.stops[(t.next %= Math.max(1, t.stops.length))] ?? -1)
+  let goal = g.world.stations.get(t.stops[(t.next %= Math.max(1, t.stops.length))] ?? -1)
+  // Dwa przystanki zostają zawsze, inaczej maszynista nie miałby dokąd jechać
+  for (let left = t.stops.length - 2; goal && left > 0 && omija(g, t, goal); left--)
+    goal = g.world.stations.get(t.stops[(t.next = (t.next + 1) % t.stops.length)]!)
   if (!goal || t.stops.length < 2) return idle('brak-trasy')
   const head = headTile(t.motion)
   if (naPeronie(g, goal, head)) {

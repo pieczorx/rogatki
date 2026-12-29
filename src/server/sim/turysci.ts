@@ -1,4 +1,5 @@
 import {buildingType} from '../../shared/catalog/buildings.ts'
+import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {distance, type Point} from '../../shared/geo.ts'
 import type {Game} from '../game.ts'
 import type {Station} from '../types.ts'
@@ -23,10 +24,10 @@ type Sights = {sightsIn?: (x0: number, y0: number, x1: number, y1: number) => re
 const known = new WeakMap<Point, {until: number; pull: number}>()
 
 /** Ilu turystów na minutę chce zobaczyć to, co stoi przy stacji: cuda świata i cuda natury */
-export function wonders(g: Game, s: Point): number {
+export function wonders(g: Game, s: Point | Station): number {
   const old = known.get(s)
   if (old && old.until > g.time) return old.pull
-  let pull = 0
+  let pull = 'layer' in s ? (stopTypeOf(s).perk?.widok ?? 0) : 0
   for (const id of g.world.buildingGrid.near(s.x, s.y, STROLL)) {
     const b = g.world.buildings.get(id)!
     const type = buildingType(b.type)
