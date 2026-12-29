@@ -512,9 +512,13 @@ describe('gotowe elementy', () => {
     }
   })
 
-  it('zajezdnia mówi, czego jej brakuje: ślepego końca albo placu', () => {
+  it('zajezdnia mówi, czego jej brakuje: ślepego końca, prostego kawałka albo placu', () => {
     const m = miasto()
     lay(m, [Array.from({length: 7}, (_, i) => at(m, 10 + i, 16))])
+    lay(m, [Array.from({length: 5}, (_, i) => at(m, 10 + i, 26 + Math.max(0, i - 2)))])
+    const skos = at(m, 14, 28)
+    for (const plan of [planujZajezdnie, planujPetle])
+      expect(plan(m.g.world, skos, trackLimits(20))).toMatchObject({error: expect.stringContaining('na skos')})
     expect(planujZajezdnie(m.g.world, at(m, 13, 16), trackLimits(20))).toMatchObject({error: expect.stringContaining('ślepy koniec')})
     m.street({x: 20, y: 5}, {x: 20, y: 25})
     expect(planujZajezdnie(m.g.world, at(m, 16, 16), trackLimits(20))).toMatchObject({error: expect.stringContaining('pięć na pięć')})
