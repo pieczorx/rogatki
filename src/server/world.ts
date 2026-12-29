@@ -35,7 +35,7 @@ import {DRUT_KOLEI, DRUT_ULICY, kierunekSciezki, type Layer, type Szyny, type Ti
 import {zTekstu} from '../shared/szlak.ts'
 import {rowno} from '../shared/ukladanie.ts'
 import {type Deposit, isBuildable, type Terrain, type Village, VILLAGE_REACH, VILLAGE_SHOP_TYPES, WorldGen} from '../shared/worldgen.ts'
-import {bezToru, SpisWezlow, type Wezel, zasieg} from '../shared/wezly.ts'
+import {bezToru, SpisWezlow, szkicNaMapie, type Wezel, zasieg} from '../shared/wezly.ts'
 import {dol, gora, polaWiaduktu, type PoleWiaduktu, poziomu, SpisWiaduktow, type Wiadukt} from '../shared/wiadukty.ts'
 import {wiaduktType} from '../shared/catalog/wiadukty.ts'
 import {type LandView, plotAt, plotsUnder} from '../shared/ziemia.ts'
@@ -805,7 +805,12 @@ export class World implements TileView, LandView, PasyView {
 
   #przebudowa(x: number, y: number): void {
     this.mapa.zapomnij(x, y, x, y)
-    this.spis.zapomnij(x, y, x, y)
+    for (const w of this.spis.zapomnij(x, y, x, y)) this.#przyWezle(w, (...at) => this.mapa.zmiana(...at))
+  }
+
+  #przyWezle(w: Wezel, co: (x0: number, y0: number, x1: number, y1: number) => void): void {
+    const s = szkicNaMapie(w)
+    co(w.x, w.y, w.x + s.w, w.y + s.h)
   }
 
   setTrackOwner(x: number, y: number, owner: number): void {
@@ -966,7 +971,14 @@ export class World implements TileView, LandView, PasyView {
   addPlot(t: Town, plot: number): void {
     t.plots.push(plot)
     this.plots.set(plot, t.id)
+    this.#tablica(plot)
     this.touch('miasto', t)
+  }
+
+  /** Tablica z nazwą miejscowości stanęła w innym miejscu, więc na ulicach działki wolno teraz jechać inaczej */
+  #tablica(plot: number): void {
+    const {x, y} = plotOrigin(plot)
+    this.mapa.zmiana(x, y, x + PLOT, y + PLOT)
   }
 
   /** Skreśla miejscowość ze wszystkich spisów. Kto ją łączy z inną, przepisuje domy i działki, zanim to zrobi. */
@@ -975,7 +987,11 @@ export class World implements TileView, LandView, PasyView {
     this.contested.delete(t)
     this.proposing.delete(t)
     this.townGrid.remove(t.x, t.y, t.id)
-    for (const plot of t.plots) if (this.plots.get(plot) === t.id) this.plots.delete(plot)
+    for (const plot of t.plots) {
+      if (this.plots.get(plot) !== t.id) continue
+      this.plots.delete(plot)
+      this.#tablica(plot)
+    }
     this.townBuildings.delete(t.id)
     this.townSums.delete(t.id)
     this.#forget('miasto', t.id)
@@ -1108,6 +1124,8 @@ export class World implements TileView, LandView, PasyView {
   /** Po przebudowie przystanek zajmuje inne pola, a czasem inną stronę toru */
   moveStation(s: Station, to: Stojacy): void {
     this.#leaveStation(s)
+    // Autobusy pamiętają, gdzie się na nim staje
+    for (const {x, y} of [s, to]) this.mapa.zmiana(x, y, x, y)
     delete s.waski
     delete s.type
     Object.assign(s, to)
@@ -1235,14 +1253,14 @@ export class World implements TileView, LandView, PasyView {
 
   addWezel(w: Wezel): void {
     this.#indexWezel(w)
-    this.mapa.zapomnij()
+    this.#przyWezle(w, (...at) => this.mapa.zapomnij(...at))
     this.touch('wezel', w)
   }
 
   removeWezel(w: Wezel): void {
     this.spis.remove(w.id)
     for (const q of zasieg(w)) this.#wezly.get(chunkAt(q.x, q.y))?.delete(w.id)
-    this.mapa.zapomnij()
+    this.#przyWezle(w, (...at) => this.mapa.zapomnij(...at))
     this.#forget('wezel', w.id)
   }
 

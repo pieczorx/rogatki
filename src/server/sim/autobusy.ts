@@ -21,7 +21,7 @@ import {
   trimTail
 } from '../../shared/motion.ts'
 import {type Cel, miejscaPrzystanku, Nawigacja, poleOdcinka, type Trasa, W_ZATOCE} from '../../shared/nawigacja.ts'
-import {naLinii, type Odcinek, type Plyta, zaBrama} from '../../shared/pasy.ts'
+import {naLinii, type Odcinek, type Plyta, type Slad, zaBrama} from '../../shared/pasy.ts'
 import {swiatlo} from '../../shared/pierwszenstwo.ts'
 import type {Powod} from '../../shared/protocol.ts'
 import {bokOf, type Kawalek, lacznik, obok, pasOf, poSzlaku, prosty, tempoLuku, wlot, wylot} from '../../shared/szlak.ts'
@@ -59,7 +59,8 @@ interface Stan {
   stoi: number
   /** Do kiedy przeciska się między innymi, bo nic nie może stać wiecznie */
   mimo: number
-  wersja: number
+  /** Drogi, na których leży szlak: gdy ktoś je przebuduje, trzeba sprawdzić, co z niego zostało */
+  slad: Slad | null
   /** Kierunek sprzed ronda, żeby gracz jadący prosto zjechał po drugiej stronie */
   kurs: Dir | null
   /** To samo dla ostatniego ronda, gdyby gracz rozmyślił się w połowie */
@@ -71,7 +72,7 @@ interface Stan {
   /** Od kiedy stoi w ruchu, wszystko jedno przed kim i przed czym */
   stanal: number
   /** Dla jakiego celu i jakich dróg szukał już przyczyny, że nie dojedzie */
-  zbadane: string
+  zbadane: {key: string; slad: Slad} | null
   /** Położenie, które zna mapa; inne znaczy, że ktoś autobus przestawił */
   motion: Motion | null
 }
@@ -93,6 +94,17 @@ interface Pas {
   szyny: boolean
 }
 
+/** Droga policzona wcześniej albo to, że jej nie ma */
+interface Znana {
+  t: Trasa | 'brak-trasy' | 'brak-pradu'
+  /** Wszystko, co przejrzano, szukając jej: dopóki się nie zmieni, wyszłaby ta sama */
+  slad: Slad
+  /** Same drogi, którymi prowadzi */
+  cala: Slad | null
+  drut: number
+  od: number
+}
+
 interface Ruch {
   nawi: Nawigacja
   /** Pole -> autobusy, które na nim stoją choć kawałkiem */
@@ -110,7 +122,7 @@ interface Ruch {
   /** Przejazd -> do kiedy rogatki są zamknięte */
   rogatki: Map<number, number>
   pasy: WeakMap<Odcinek, Pas>
-  trasy: Map<string, {t: Trasa; wersja: number; drut: number; od: number}>
+  trasy: Map<string, Znana>
   stany: WeakMap<Train, Stan>
   /** Ile milisekund w tym takcie poszło już na szukanie dróg */
   szukal: {tick: number; ms: number}
@@ -152,13 +164,13 @@ function stanOf(r: Ruch, t: Train): Stan {
       keys: [],
       stoi: 0,
       mimo: 0,
-      wersja: -1,
+      slad: null,
       kurs: null,
       rondo: null,
       bateria: Infinity,
       niebo: {razy: 1, do: 0},
       stanal: 0,
-      zbadane: '',
+      zbadane: null,
       motion: null
     }
     r.stany.set(t, st)
@@ -372,7 +384,7 @@ function doKraweznika(o: Odcinek): number {
 function doloz(g: Game, r: Ruch, t: Train, st: Stan): boolean {
   const o = st.plan[st.i]
   if (!o) return false
-  if (!r.nawi.istnieje(o)) {
+  if (!g.world.mapa.sledz(() => r.nawi.istnieje(o), st.slad ?? undefined).wynik) {
     st.plan.length = st.i
     st.cel = null
     return false
@@ -419,17 +431,15 @@ function dobierz(g: Game, r: Ruch, t: Train, st: Stan, n: number): boolean {
 
 /** Ktoś przebudował drogę: szlak zostaje do pierwszego odcinka, którego już nie ma */
 function odswiez(g: Game, r: Ruch, t: Train, st: Stan): void {
-  st.wersja = g.world.mapa.wersja
   const {odc} = t.motion.szlak!
-  for (let k = t.motion.seg + 1; k < odc.length; k++) {
-    if (r.nawi.istnieje(pasOf(odc[k]!))) continue
-    odc.length = k
-    st.plan = []
-    st.i = 0
-    st.cel = null
-    g.motionChanged.add(t)
-    return
-  }
+  const {wynik, slad} = g.world.mapa.sledz(() => odc.findIndex((o, k) => k > t.motion.seg && !r.nawi.istnieje(pasOf(o))))
+  st.slad = slad
+  if (wynik < 0) return
+  odc.length = wynik
+  st.plan = []
+  st.i = 0
+  st.cel = null
+  g.motionChanged.add(t)
 }
 
 // --- Skrzyżowania ---
@@ -954,7 +964,7 @@ export function stepBus(g: Game, t: Train, dt: number): void {
   const r = ruchOf(g)
   const st = stanOf(r, t)
   if (st.motion !== m) stand(g, t)
-  if (st.wersja !== g.world.mapa.wersja) odswiez(g, r, t, st)
+  if (!st.slad?.aktualny) odswiez(g, r, t, st)
   const auto = t.driver?.kind === 'maszynista'
   if (auto && m.v === 0 && !odjazd(g, r, t, st)) return
 
@@ -1200,12 +1210,14 @@ function trasaDo(g: Game, r: Ruch, o: Odcinek, s: number, to: Station, zasieg: n
   const key = `${o.od}:${o.do}:${to.id}${to.type}:${zasieg}`
   const known = r.trasy.get(key)
   if (known) {
-    const same = known.wersja === mapa.wersja && known.drut === r.nawi.drut
-    if ((same || g.time - known.od < SWIEZA) && (known.t.odc.length || known.t.cel.s >= s - 0.05)) {
-      const ok = same || (known.drut === r.nawi.drut && [...known.t.odc, known.t.cel.o].every(k => r.nawi.istnieje(k)))
-      if (ok) {
-        known.wersja = mapa.wersja
-        return known.t
+    const {t} = known
+    if (known.drut === r.nawi.drut && (typeof t === 'string' || t.odc.length || t.cel.s >= s - 0.05)) {
+      if (known.slad.aktualny) return t
+      if (typeof t !== 'string' && g.time - known.od < SWIEZA) {
+        if (known.cala?.aktualny) return t
+        const {wynik, slad} = mapa.sledz(() => [...t.odc, t.cel.o].every(k => r.nawi.istnieje(k)))
+        known.cala = slad
+        if (wynik) return t
       }
     }
     r.trasy.delete(key)
@@ -1213,14 +1225,14 @@ function trasaDo(g: Game, r: Ruch, o: Odcinek, s: number, to: Station, zasieg: n
   if (r.szukal.tick !== g.tick) r.szukal = {tick: g.tick, ms: 0}
   if (!pilne && r.szukal.ms > NA_TRASY) return 'czekaj'
   const began = performance.now()
-  const cele = celeNa(g, to)
-  const found = r.nawi.trasa(o, s, cele, zasieg)
-  const why: Brak | null = found ? null : zasieg < Infinity && r.nawi.trasa(o, s, cele) ? 'brak-pradu' : 'brak-trasy'
+  const {wynik, slad} = mapa.sledz(() => {
+    const cele = celeNa(g, to)
+    return r.nawi.trasa(o, s, cele, zasieg) ?? (zasieg < Infinity && r.nawi.trasa(o, s, cele) ? 'brak-pradu' : 'brak-trasy')
+  })
   r.szukal.ms += performance.now() - began
-  if (!found) return why!
-  if (r.trasy.size > 4000) r.trasy.clear()
-  r.trasy.set(key, {t: found, wersja: mapa.wersja, drut: r.nawi.drut, od: g.time})
-  return found
+  if (r.trasy.size > 20_000) r.trasy.clear()
+  r.trasy.set(key, {t: wynik, slad, cala: null, drut: r.nawi.drut, od: g.time})
+  return wynik
 }
 
 /** Z placu wyjeżdża się, gdy na pasie za bramą nikt nie stoi i nikt zaraz nie nadjedzie */
@@ -1295,12 +1307,15 @@ function odjazd(g: Game, r: Ruch, t: Train, st: Stan): boolean {
   if (way === 'czekaj') return idle(t.status, 200)
   if (typeof way === 'string') {
     dopilnuj(g, t)
-    const key = `${way} ${goal.id} ${from.o.do} ${g.world.mapa.wersja} ${r.nawi.drut}`
-    if (st.zbadane !== key) tlumacz(g, t, czemuNie(g, t, from.o, from.s, goal, way))
-    st.zbadane = key
+    const key = `${way} ${goal.id} ${from.o.do} ${r.nawi.drut}`
+    if (st.zbadane?.key !== key || !st.zbadane.slad.aktualny) {
+      const {wynik, slad} = g.world.mapa.sledz(() => czemuNie(g, t, from.o, from.s, goal, way))
+      tlumacz(g, t, wynik)
+      st.zbadane = {key, slad}
+    }
     return idle(way)
   }
-  st.zbadane = ''
+  st.zbadane = null
   // Stoi już tam, gdzie miał dojechać, choćby przystanek go nie poznał: inaczej czekałby w nieskończoność
   if (!way.odc.length && way.cel.s - from.s < 0.1) {
     dalej(t)
@@ -1413,14 +1428,17 @@ export function* mapaUlic(g: Game, t: Train, stacje: readonly Station[]): Genera
 }
 
 /** Miejsca, w których staje się na przystanku; zmieniają się tylko z drogą */
-const miejsca = new WeakMap<Station, {wersja: number; type: string | undefined; cele: Cel[]}>()
+const miejsca = new WeakMap<Station, {slad: Slad; type: string | undefined; cele: Cel[]}>()
 export function celeNa(g: Game, s: Station): Cel[] {
   const {mapa} = g.world
   const old = miejsca.get(s)
-  if (old?.wersja === mapa.wersja && old.type === s.type) return old.cele
-  const cele = miejscaPrzystanku(mapa, s)
-  miejsca.set(s, {wersja: mapa.wersja, type: s.type, cele})
-  return cele
+  if (old?.type === s.type && old?.slad.aktualny) {
+    mapa.dolicz(old.slad)
+    return old.cele
+  }
+  const {wynik, slad} = mapa.sledz(() => miejscaPrzystanku(mapa, s))
+  miejsca.set(s, {slad, type: s.type, cele: wynik})
+  return wynik
 }
 
 /** Przystanek, przy którym stoi autobus: czołem przy wiacie albo w kolejce za innym */

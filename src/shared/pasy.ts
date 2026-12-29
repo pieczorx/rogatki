@@ -1,4 +1,8 @@
 import {
+  CHUNK,
+  CHUNK_TILES,
+  chunkAt,
+  chunkKey,
   clamp,
   countDirs,
   type Dir,
@@ -13,8 +17,8 @@ import {
   type Point,
   SIDES,
   SKOSY,
-  tileKey,
-  tileOf,
+  tileIndex,
+  toChunk,
   turn,
   turnBetween,
   UX,
@@ -1186,44 +1190,176 @@ export function wchodzace(p: Plyta): ReadonlyMap<number, readonly Odcinek[]> {
   return out
 }
 
+/** Kwadrat mapy pasów: płyty pod jego polami i to, kiedy ostatnio coś się w nich zmieniło */
+interface Wycinek {
+  /** Undefined to pole, o które nikt jeszcze nie pytał */
+  plyty: (Plyta | null | undefined)[]
+  ile: number
+  wersja: number
+  /** Ktoś tu zaglądał od ostatniego sprzątania */
+  uzyty: boolean
+}
+
+/** Co ktoś przeczytał z mapy pasów, żeby coś policzyć. Dopóki nic z tego się nie zmieni, wyszłoby mu to samo. */
+export class Slad {
+  readonly #mapa: MapaPasow
+  readonly #skad = new Map<Wycinek, number>()
+  #sprawdzony = -1
+
+  constructor(mapa: MapaPasow) {
+    this.#mapa = mapa
+  }
+
+  dodaj(w: Wycinek): void {
+    if (!this.#skad.has(w)) this.#skad.set(w, w.wersja)
+  }
+
+  dolacz(inny: Slad): void {
+    for (const [w, wersja] of inny.#skad) if (!this.#skad.has(w)) this.#skad.set(w, wersja)
+  }
+
+  get aktualny(): boolean {
+    const {wersja} = this.#mapa
+    if (this.#sprawdzony === wersja) return true
+    for (const [w, kiedy] of this.#skad) if (w.wersja !== kiedy) return false
+    this.#sprawdzony = wersja
+    return true
+  }
+}
+
+/** Skutki przebudowy sięgają tylu pól, a płyta ma najwyżej taki bok */
+const SKUTEK = 10
+const NAJWIEKSZA = 8
+/** Tyle pól trzyma się w pamięci, czyli kilka naprawdę wielkich miast; potem odpadają te, w których dawno nikogo nie było */
+const PAMIETA = 120_000
+
 /** Pasy z pamięcią: ta sama płyta liczy się raz, dopóki ktoś nie przebuduje drogi */
 export class MapaPasow {
   readonly #view: PasyView
-  readonly #plyty = new Map<number, Plyta | null>()
+  readonly #wycinki = new Map<number, Wycinek>()
+  #ile = 0
+  /** Kolejne pytania dotyczą zwykle tego samego kwadratu */
+  #key = -1
+  #ostatni: Wycinek | null = null
+  #slad: Slad | null = null
 
   constructor(view: PasyView) {
     this.#view = view
   }
 
-  /** Rośnie z każdą przebudową, żeby ten, kto trzyma odcinki dłużej, wiedział, że ma sprawdzić, czy jeszcze istnieją */
+  /** Rośnie z każdą przebudową. Kto trzyma odcinki dłużej, sprawdza po `sledz`, czy zmieniło się coś akurat u niego. */
   wersja = 0
+
+  #wycinek(x: number, y: number): Wycinek {
+    const key = chunkAt(x, y)
+    if (key !== this.#key) {
+      let w = this.#wycinki.get(key)
+      if (!w) this.#wycinki.set(key, (w = {plyty: [], ile: 0, wersja: this.wersja, uzyty: true}))
+      this.#key = key
+      this.#ostatni = w
+    }
+    const w = this.#ostatni!
+    w.uzyty = true
+    this.#slad?.dodaj(w)
+    return w
+  }
+
+  /** Kiedy ostatnio mogło się coś zmienić w okolicy tego pola */
+  kiedy(x: number, y: number): number {
+    return this.#wycinek(x, y).wersja
+  }
+
+  /** Liczy coś i zapisuje, z których miejsc mapy to wynika; `slad` dokłada do tego, co wiadomo już skądinąd */
+  sledz<T>(licz: () => T, slad = new Slad(this)): {wynik: T; slad: Slad} {
+    const before = this.#slad
+    this.#slad = slad
+    try {
+      return {wynik: licz(), slad}
+    } finally {
+      this.#slad = before
+      before?.dolacz(slad)
+    }
+  }
+
+  /** Ktoś korzysta z wyniku policzonego wcześniej, więc zależy od tego samego */
+  dolicz(slad: Slad): void {
+    this.#slad?.dolacz(slad)
+  }
 
   /** Droga się zmieniła: w podanym prostokącie albo nie wiadomo gdzie. Skutki sięgają kilku pól dalej. */
   zapomnij(x0 = -Infinity, y0 = 0, x1 = 0, y1 = 0): void {
-    this.wersja++
     if (x0 === -Infinity) {
-      this.#plyty.clear()
+      this.wersja++
+      for (const w of this.#wycinki.values()) Object.assign(w, {plyty: [], ile: 0, wersja: this.wersja})
+      this.#ile = 0
       return
     }
-    for (const [key, p] of this.#plyty) {
-      const {x, y} = p ?? tileOf(key)
-      if (x > x0 - 10 && y > y0 - 10 && x < x1 + 10 && y < y1 + 10) this.#plyty.delete(key)
+    this.zmiana(x0, y0, x1, y1)
+    const [ax, ay, bx, by] = [x0 - SKUTEK + 1, y0 - SKUTEK + 1, x1 + SKUTEK, y1 + SKUTEK]
+    for (let cx = toChunk(ax); cx <= toChunk(bx + NAJWIEKSZA); cx++)
+      for (let cy = toChunk(ay); cy <= toChunk(by + NAJWIEKSZA); cy++) {
+        const w = this.#wycinki.get(chunkKey(cx, cy))
+        if (!w?.ile) continue
+        for (let x = Math.max(ax, cx * CHUNK); x < Math.min(bx + NAJWIEKSZA, (cx + 1) * CHUNK); x++)
+          for (let y = Math.max(ay, cy * CHUNK); y < Math.min(by + NAJWIEKSZA, (cy + 1) * CHUNK); y++) {
+            const i = tileIndex(x, y)
+            const p = w.plyty[i]
+            // O płycie decyduje jej róg, żeby znikała cała albo wcale
+            const [px, py] = p ? [p.x, p.y] : [x, y]
+            if (p === undefined || px < ax || py < ay || px >= bx || py >= by) continue
+            w.plyty[i] = undefined
+            w.ile--
+            this.#ile--
+          }
+      }
+  }
+
+  /** Płyty zostają te same, ale zmieniło się coś obok nich: ograniczenie prędkości albo dojazd do węzła */
+  zmiana(x0: number, y0: number, x1: number, y1: number): void {
+    this.wersja++
+    for (let cx = toChunk(x0 - SKUTEK); cx <= toChunk(x1 + SKUTEK + NAJWIEKSZA); cx++)
+      for (let cy = toChunk(y0 - SKUTEK); cy <= toChunk(y1 + SKUTEK + NAJWIEKSZA); cy++) {
+        const w = this.#wycinki.get(chunkKey(cx, cy))
+        if (w) w.wersja = this.wersja
+      }
+  }
+
+  #zapisz(x: number, y: number, p: Plyta | null): void {
+    const w = this.#wycinek(x, y)
+    if (!w.plyty.length) w.plyty = Array.from({length: CHUNK_TILES})
+    const i = tileIndex(x, y)
+    if (w.plyty[i] === undefined) {
+      w.ile++
+      this.#ile++
     }
+    w.plyty[i] = p
+  }
+
+  /** Najpierw odpadają kwadraty, do których nikt nie zajrzał od poprzedniego sprzątania */
+  #sprzataj(): void {
+    for (let i = 0; i < 2 && this.#ile > PAMIETA / 2; i++)
+      for (const w of this.#wycinki.values()) {
+        if (!w.uzyty) {
+          this.#ile -= w.ile
+          w.plyty = []
+          w.ile = 0
+          if (this.#ile <= PAMIETA / 2) return
+        }
+        w.uzyty = false
+      }
   }
 
   /** Kawałek jezdni na ziemi */
   ziemia(x: number, y: number): Plyta | null {
-    const key = tileKey(x, y)
-    let p = this.#plyty.get(key)
+    let p = this.#wycinek(x, y).plyty[tileIndex(x, y)]
     if (p !== undefined) return p
     p = plytaNa(this.#view, x, y)
-    if (this.#plyty.size > 30_000) this.#plyty.clear()
+    if (this.#ile > PAMIETA) this.#sprzataj()
     // Łuk nie wypełnia całego kwadratu, a w jego rogu może leżeć cudza droga
-    if (p && p.rodzaj !== 'luk') for (let i = 0; i < p.w * p.h; i++) this.#plyty.set(tileKey(p.x + (i % p.w), p.y + Math.floor(i / p.w)), p)
-    else this.#plyty.set(key, p)
+    if (p && p.rodzaj !== 'luk') for (let i = 0; i < p.w * p.h; i++) this.#zapisz(p.x + (i % p.w), p.y + Math.floor(i / p.w), p)
+    else this.#zapisz(x, y, p)
     return p
   }
-
   /** Wszystkie jezdnie na tym polu, od ziemi w górę */
   na(x: number, y: number): readonly Plyta[] {
     const p = this.ziemia(x, y)
