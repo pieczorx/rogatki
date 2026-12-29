@@ -31,7 +31,7 @@ export default [
     id: 'album-gory',
     rodzaj: 'nowe',
     tytul: 'Nowa strona albumu: Góry',
-    opis: 'Sześć pieczątek za wejścia na szczyty, w tym jedna nocą i jedna w śniegu.',
+    opis: 'Siedem pieczątek za wejścia na szczyty, w tym jedna nocą i jedna w śniegu.',
     gdzie: [{panel: 'album', karta: 'gory'}],
     obraz: 'album'
   },

@@ -22,6 +22,7 @@ function stampsFor(g: Game, p: Player, s: Szczyt): StampId[] {
     s.typ === 'krzyz' ? 'gora-krzyz' : 'gora-schronisko',
     ...(metry(s.high) >= HIGH ? (['gora-wysoka'] as const) : []),
     ...(hour > 22 || hour < 4 ? (['gora-noc'] as const) : []),
+    ...(hour >= 5 && hour < 7 ? (['gora-wschod'] as const) : []),
     ...(snow > 0.5 ? (['gora-zima'] as const) : []),
     ...((p.szczyty?.length ?? 0) >= CROWN ? (['gora-korona'] as const) : [])
   ]

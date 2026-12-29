@@ -33,6 +33,7 @@ Skrótem też można, prosto po skale, tylko dużo wolniej: na szlaku stromizna 
 - krzyż na szczycie i pieczątka ze schroniska,
 - szczyt powyżej 2200 metrów,
 - wejście nocą, między 22 a 4,
+- śniadanie na szczycie, między 5 a 7 rano,
 - wejście, gdy leży śnieg,
 - korona gór, czyli dziesięć różnych szczytów.
 

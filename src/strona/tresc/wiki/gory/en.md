@@ -33,6 +33,7 @@ You can also cut straight across the rock, only much more slowly: on the trail a
 - a cross on a summit, and the stamp from a mountain hut,
 - a summit above 2200 metres,
 - a climb at night, between 22:00 and 4:00,
+- breakfast at the top, between 5:00 and 7:00,
 - a climb with snow on the ground,
 - the crown, which is ten different summits.
 

@@ -105,6 +105,7 @@ export const STAMPS = {
   'gora-schronisko': {name: 'Pieczątka ze schroniska', page: 'gory', hint: 'Stoi tam, gdzie nie ma krzyża'},
   'gora-wysoka': {name: 'Dach gminy', page: 'gory', hint: 'Szczyt powyżej 2200 m'},
   'gora-noc': {name: 'Szczyt nocą', page: 'gory', hint: 'Między 22 a 4'},
+  'gora-wschod': {name: 'Śniadanie na szczycie', page: 'gory', hint: 'Między 5 a 7'},
   'gora-zima': {name: 'Zimowe wejście', page: 'gory', hint: 'Gdy leży śnieg'},
   'gora-korona': {name: 'Korona gór', page: 'gory', hint: 'Dziesięć różnych szczytów'}
 } as const satisfies Record<string, Stamp>

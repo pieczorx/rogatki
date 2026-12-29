@@ -18,6 +18,7 @@ export const SYLWETKI: Partial<Record<StampId, {pojazd?: string; budynek?: strin
   'gora-schronisko': {znak: 'gora'},
   'gora-wysoka': {znak: 'gora'},
   'gora-noc': {znak: 'ksiezyc'},
+  'gora-wschod': {znak: 'slonce'},
   'gora-zima': {znak: 'snieg'},
   'gora-korona': {znak: 'gora'},
 

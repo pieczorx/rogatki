@@ -14,6 +14,8 @@ export default {
   'Szczyt powyżej 2200 m': 'A summit above 2200 m',
   'Szczyt nocą': 'Summit by night',
   'Między 22 a 4': 'Between 10 pm and 4 am',
+  'Śniadanie na szczycie': 'Breakfast at the top',
+  'Między 5 a 7': 'Between 5 and 7 am',
   'Zimowe wejście': 'Winter ascent',
   'Gdy leży śnieg': 'While there is snow',
   'Korona gór': 'Crown of the mountains',
@@ -99,8 +101,8 @@ export default {
   'Poprowadź ją prosto w skałę, a tunel zrobi się sam. Potrzebny 4. poziom i trochę oszczędności.':
     'Lay one straight into the rock and the tunnel makes itself. You need level 4 and some savings.',
   'Nowa strona albumu: Góry': 'New album page: Mountains',
-  'Sześć pieczątek za wejścia na szczyty, w tym jedna nocą i jedna w śniegu.':
-    'Six stamps for reaching summits, including one at night and one in the snow.',
+  'Siedem pieczątek za wejścia na szczyty, w tym jedna nocą i jedna w śniegu.':
+    'Seven stamps for reaching summits, including one at night and one in the snow.',
   'Szarotka, kryształ i zgubiony kijek': 'Edelweiss, crystal and a lost pole',
   'Leżą tylko wysoko, przy szlakach i na zboczach. Drugi kijek ma właściciel.':
     'They lie only high up, by the trails and on the slopes. The owner still has the other pole.',
