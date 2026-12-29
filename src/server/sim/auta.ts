@@ -130,6 +130,21 @@ export function fleetOf(g: Game): Fleet {
   return f
 }
 
+/** Stanowisko, przy którym auto właśnie tankuje */
+export function standOf(g: Game, a: Auto): number | undefined {
+  const pump = a.driver?.kind === 'gracz' ? fleetOf(g).pumps.get(a.driver.id) : undefined
+  return pump?.auto === a ? pump.stand.id : undefined
+}
+
+/** Odwiesza wąż; sąsiedzi też mają zobaczyć, że to koniec */
+function unhook(g: Game, player: number): void {
+  const {pumps} = fleetOf(g)
+  const pump = pumps.get(player)
+  if (!pump) return
+  pumps.delete(player)
+  g.autosChanged.add(pump.auto)
+}
+
 export function own(f: Fleet, a: Auto): void {
   if (!a.owner) return
   const set = f.owned.get(a.owner)
@@ -242,7 +257,7 @@ export function getIn(g: Game, p: Player, a: Auto): void {
 export function getOut(g: Game, p: Player): void {
   const f = fleetOf(g)
   const a = g.world.autos.get(p.auto ?? -1)
-  f.pumps.delete(p.id)
+  unhook(g, p.id)
   p.auto = null
   g.tell(p, {auto: null})
   if (!a) return
@@ -388,7 +403,7 @@ export function steerAuto(g: Game, p: Player, x: number, y: number, angle: numbe
     w.told = a.fuel
     g.autosChanged.add(a)
   }
-  if (move > 0.03) f.pumps.delete(p.id)
+  if (move > 0.03) unhook(g, p.id)
   if (move) plow(g, p, a)
   const excess = pace.road ? overLimit(w.pace, pace.limit) : 0
   w.over = excess ? w.over + dt : Math.max(0, w.over - dt * 2)
@@ -611,7 +626,7 @@ function stepPumps(g: Game): void {
     const p = g.sessions.get(id)?.player
     const type = autoType(a.type)
     if (!p || p.auto !== a.id || !g.world.buildings.has(b.id) || farFrom(buildingType(b.type), b, a.x, a.y) > HOSE) {
-      pumps.delete(id)
+      unhook(g, id)
       if (p) finish(g, p, pump)
       continue
     }
@@ -619,7 +634,7 @@ function stepPumps(g: Game): void {
     const part = Math.min(1 - a.fuel, (PUMP_TICKS / 10 / FUELS[type.fuel].seconds) * (buildingType(b.type).fast ?? 1))
     const price = fillCost(type, part, margin)
     if (p.money < pump.owed + price) {
-      pumps.delete(id)
+      unhook(g, id)
       g.toast(p, 'Karta odrzucona. Brakuje pieniędzy.', 'zle')
       finish(g, p, pump)
       continue
@@ -636,7 +651,7 @@ function stepPumps(g: Game): void {
     g.world.touch('auto', a)
     showAuto(g, a)
     if (a.fuel < 1) continue
-    pumps.delete(id)
+    unhook(g, id)
     g.toast(p, msg('Do pełna: {ile:zl}', {ile: pump.paid}), 'dobrze')
     finish(g, p, pump)
   }

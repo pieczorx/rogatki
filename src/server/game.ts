@@ -75,7 +75,7 @@ import {advanceOrders, stepOrders} from './do/orders.ts'
 import {lineOf, pairUp, showLine, shownLine, stepLines} from './do/pierwsza.ts'
 import {checkFinish, stepRaces} from './do/race.ts'
 import {raw, rawLayer} from './raw.ts'
-import {stepAutos, steerAuto} from './sim/auta.ts'
+import {standOf, stepAutos, steerAuto} from './sim/auta.ts'
 import {honk, stepCrossings} from './sim/crossings.ts'
 import {eventNow, stepEvents} from './sim/events.ts'
 import {stepIndustry} from './sim/industry.ts'
@@ -1139,7 +1139,8 @@ export class Game {
     const {id, type, color, plate, owner, x, y, angle, driver, fuel, siren, alarm} = a
     const ownerName = owner ? this.nameOf(owner) : ''
     const kulig = peopleOn(this, a)
-    const extra = {...(a.z && {z: a.z}), ...(siren && {siren}), ...(alarm && {alarm}), ...(kulig && {kulig})}
+    const tank = standOf(this, a)
+    const extra = {...(a.z && {z: a.z}), ...(siren && {siren}), ...(alarm && {alarm}), ...(kulig && {kulig}), ...(tank && {tank})}
     return {id, type, color, plate, owner, ownerName, x, y, angle, driver, fuel, ...extra}
   }
 

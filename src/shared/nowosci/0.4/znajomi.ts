@@ -33,5 +33,13 @@ export default [
     opis: 'Postaw znacznik na mapie, a znajomi zobaczą chorągiewkę z twoim imieniem, u siebie na mapie i w świecie. Wyłącza to guzik z ludzikami na mapie.',
     gdzie: [{panel: 'mapa'}],
     obraz: 'mapa'
+  },
+  {
+    id: 'tankowanie-widac',
+    rodzaj: 'lepsze',
+    tytul: 'Tankowanie widzą wszyscy',
+    opis: 'Do auta przy dystrybutorze idzie wąż, a licznik pokazuje, ile jest w baku. Także u innych.',
+    gdzie: [],
+    obraz: 'auto'
   }
 ] satisfies readonly Nowosc[]

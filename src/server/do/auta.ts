@@ -111,6 +111,7 @@ function fill(g: Game, p: Player, stand: number): void {
   const old = f.pumps.get(p.id)
   if (old) {
     f.pumps.delete(p.id)
+    showAuto(g, old.auto)
     finish(g, p, old)
     return
   }
@@ -126,6 +127,7 @@ function fill(g: Game, p: Player, stand: number): void {
   if (Math.abs(a.v) > 0.3) refuse('Najpierw stań')
   if (a.fuel > 0.99) refuse('Pełno. Więcej się nie zmieści.')
   f.pumps.set(p.id, {auto: a, stand: b, owed: 0, share: 0, paid: 0})
+  showAuto(g, a)
 }
 
 /** Kanister, powerbank albo butla: dolewa z ręki tam, gdzie auto stanęło */

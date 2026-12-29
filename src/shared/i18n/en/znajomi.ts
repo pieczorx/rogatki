@@ -54,6 +54,9 @@ export default {
   '{imie} pokazuje ci miejsce na mapie: {gdzie}': '{imie} is showing you a place on the map: {gdzie}',
 
   // Nowości
+  'Tankowanie widzą wszyscy': 'Everyone can see you fill up',
+  'Do auta przy dystrybutorze idzie wąż, a licznik pokazuje, ile jest w baku. Także u innych.':
+    'A hose runs from the pump to the car and a meter shows how full the tank is. For other people’s cars too.',
   'Znacznik widzą też znajomi': 'Friends see your marker too',
   'Postaw znacznik na mapie, a znajomi zobaczą chorągiewkę z twoim imieniem, u siebie na mapie i w świecie. Wyłącza to guzik z ludzikami na mapie.':
     'Put a marker on the map and your friends will see a flag with your name, on their map and out in the world. The button with little people on the map turns it off.',

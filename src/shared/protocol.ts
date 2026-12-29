@@ -295,6 +295,8 @@ export interface AutoInfo {
   kulig?: number
   /** Alarm: ktoś próbuje je ukraść */
   alarm?: boolean
+  /** Stanowisko, z którego właśnie leci paliwo */
+  tank?: number
 }
 
 /** Drobna rzecz postawiona przez gracza; rodzaje w catalog/ozdoby.ts */

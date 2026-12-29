@@ -488,6 +488,34 @@ describe('paliwo', () => {
     expect(boss.money - had[1]).toBeCloseTo(fillCost(autoType(CAR), 0.5) * 0.3, -1)
   })
 
+  it('sąsiedzi widzą, przy którym stanowisku auto tankuje i kiedy skończyło', () => {
+    const {g, p, road} = start()
+    const a = put(g, p.id, road)
+    seat(g, p, a)
+    a.fuel = 0.5
+    const b = build(g, 'proba-benzyna', a, p.id)
+    const tank = (): number | undefined => {
+      g.run(0.1)
+      return g
+        .events('auta')
+        .flatMap(e => e[1])
+        .findLast(i => i.id === a.id)!.tank
+    }
+    g.do(p, {t: 'tankuj', stand: b.id})
+    expect(tank()).toBe(b.id)
+    g.do(p, {t: 'tankuj', stand: b.id})
+    expect(tank()).toBeUndefined()
+    g.do(p, {t: 'tankuj', stand: b.id})
+    g.run(12)
+    expect(a.fuel).toBe(1)
+    expect(tank()).toBeUndefined()
+    a.fuel = 0.5
+    g.do(p, {t: 'tankuj', stand: b.id})
+    g.do(p, {t: 'wysiadz-auto'})
+    g.run(1)
+    expect(tank()).toBeUndefined()
+  })
+
   it('droższe stanowisko leje szybciej, a pełny bak kosztuje tyle samo', () => {
     const paid = ['dystrybutor-prl', 'szybki-slupek'].map(type => {
       const {g, p, road} = start()
