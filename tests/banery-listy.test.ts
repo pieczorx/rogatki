@@ -1,5 +1,4 @@
 import {createServer, type Server} from 'node:http'
-import type {AddressInfo} from 'node:net'
 import {afterAll, beforeAll, beforeEach, expect, it, vi} from 'vitest'
 
 // Klucze czyta się raz, przy wczytaniu pliku. Adresy z domeny .test nigdy nie istnieją.
@@ -18,6 +17,7 @@ import {POCZTA} from '../src/server/poczta.ts'
 import {remind} from '../src/server/banery-listy.ts'
 import {Store} from '../src/server/store.ts'
 import type {Player} from '../src/server/types.ts'
+import {nasluchuj} from './nasluch.ts'
 import {TestGame} from './pomoc.ts'
 
 let server: Server
@@ -39,8 +39,7 @@ beforeAll(async () => {
         .end(JSON.stringify(status === 200 ? {id: '1'} : {name: 'validation_error', message: 'dyzurny@rogatki.test jest zły'}))
     })
   })
-  await new Promise<void>(done => server.listen(0, '127.0.0.1', done))
-  POCZTA.resend = `http://127.0.0.1:${(server.address() as AddressInfo).port}/emails`
+  POCZTA.resend = `${await nasluchuj(server)}/emails`
 })
 afterAll(() => void server.close())
 beforeEach(() => {

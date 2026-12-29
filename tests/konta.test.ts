@@ -1,7 +1,6 @@
 import {generateKeyPairSync, randomBytes} from 'node:crypto'
 import {readdirSync, readFileSync} from 'node:fs'
 import {createServer, type Server} from 'node:http'
-import type {AddressInfo} from 'node:net'
 import ts from 'typescript'
 import {afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest'
 import {Atrapy, token} from '../scripts/atrapy.ts'
@@ -25,6 +24,7 @@ import {GOALS, USUAL_GRANT} from '../src/shared/goals.ts'
 import type {Wybor, Wynik} from '../src/shared/konto.ts'
 import {fleetOf} from '../src/server/sim/auta.ts'
 import {armadaOf} from '../src/server/sim/statki.ts'
+import {nasluchuj} from './nasluch.ts'
 import {layLine, LINE, raise, TestGame} from './pomoc.ts'
 
 vi.hoisted(() => (process.env.MAIL_NA_DOBE = '1000'))
@@ -55,8 +55,7 @@ beforeAll(async () => {
   server = createServer((req, res) => void (api(req, res, () => g.game) || res.writeHead(404).end()))
   // Na zajętym komputerze serwer zamykałby bezczynne połączenie akurat wtedy, gdy test wysyła nim następne pytanie
   server.keepAliveTimeout = 0
-  await new Promise<void>(done => server.listen(0, '127.0.0.1', done))
-  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+  base = await nasluchuj(server)
 })
 afterAll(() => {
   server.close()
