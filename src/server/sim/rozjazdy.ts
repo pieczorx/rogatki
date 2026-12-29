@@ -5,6 +5,8 @@ import type {Chunk, World} from '../world.ts'
 import {POCIAG, semaforNa} from '../znaki.ts'
 
 const MAX_VISITED = 400_000
+/** Samo zaczęcie szukania kosztuje tyle, co obejrzenie tylu pól */
+const NA_ROZRUCH = 800
 /** Pętla bez ani jednego rozjazdu nie ma końca */
 const MAX_RUN = 4096
 /** O tyle pól dłuższą drogę warto wybrać, żeby nie jechać pod prąd semaforów */
@@ -96,6 +98,8 @@ export class Rozjazdy {
   readonly #przeloty = new Map<number, Przelot>()
   readonly #rozjazdy = new Map<number, Rozjazd>()
   #nr = 0
+  /** Ile pól obejrzały dotąd wszystkie szukania. W przeciwieństwie do zegara na każdym komputerze wychodzi tyle samo. */
+  praca = 0
 
   constructor(world: World, layer: Szyny) {
     this.#world = world
@@ -197,6 +201,7 @@ export class Rozjazdy {
       this.#przeloty.clear()
       this.#rozjazdy.clear()
     }
+    this.praca += NA_ROZRUCH
     const nr = ++this.#nr
     const cel = tileKey(to.x, to.y)
     const cele = new Map<Dir, Rozjazd>()
@@ -220,6 +225,7 @@ export class Rozjazdy {
     const jedz = (p: Przelot, g: number, skad: Rozjazd | null, zakret: number): void => {
       const {dirs, keys, koszt, kara, znaki, pola} = p
       const n = electric ? Math.min(p.drut, keys.length) : keys.length
+      this.praca += n
       let {x, y} = p
       for (let i = 0; i < n; i++) {
         const d = dirs[i]!

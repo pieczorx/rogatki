@@ -556,6 +556,17 @@ export function arrive(g: Game, t: Train): void {
   g.world.moved('pociag', t)
 }
 
+/** Tyle pól torów oglądają w jednym takcie maszyniści szukający trasy. Gdy ruszają wszyscy naraz, część rusza chwilę później. */
+const POLA_NA_TAKT = 200_000
+const szukanie = new WeakMap<Game, {tick: number; od: number}>()
+
+function dosycSzukania(g: Game): boolean {
+  const {praca} = g.network
+  let takt = szukanie.get(g)
+  if (takt?.tick !== g.tick) szukanie.set(g, (takt = {tick: g.tick, od: praca}))
+  return praca - takt.od > POLA_NA_TAKT
+}
+
 const PLAN_TRIES = 6
 /** Przy tej prędkości maszynista zdąży stanąć nawet przed kimś, kto jedzie z przeciwka */
 const CAREFUL = 6
@@ -599,6 +610,7 @@ function dispatch(g: Game, t: Train): boolean {
   const rev = g.network.rev(t.layer, head.x, head.y, headingAt(t.motion, t.motion.seg))
   let plan = trip.plan?.rev === rev && trip.plan.tries < PLAN_TRIES ? trip.plan : null
   if (!plan) {
+    if (dosycSzukania(g)) return false
     const found = findWay(g, t, goal)
     if (typeof found === 'string') {
       dopilnuj(g, t)

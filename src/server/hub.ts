@@ -112,6 +112,8 @@ export class Hub {
 
   start(): void {
     this.game.warm()
+    // Pierwszy takt układa semafory, pasy i trasy całego świata naraz, więc mija jeszcze przy zamkniętych drzwiach
+    this.game.step()
     this.#lag.enable()
     this.#next = performance.now() + TICK_MS
     this.#loop()

@@ -285,6 +285,11 @@ export class Network {
     return found === 'dalej' ? null : found
   }
 
+  /** Ile pól torów obejrzały dotąd wszystkie szukania tras */
+  get praca(): number {
+    return this.#rozjazdy.rail.praca + this.#rozjazdy.tram.praca
+  }
+
   /** To samo co `route`, ale nie szuka dróg droższych niż `most`: 'dalej' znaczy, że taka jeszcze może być */
   search(
     layer: Layer,
