@@ -128,7 +128,7 @@ const zgodne = (d: Dir, u: number, v: number): boolean => Math.hypot(u - UX[d]! 
 export function lanes(t: Field): Knot[][] {
   const dirs = dirsOf(t.mask)
   const level = levels(t)
-  if (t.mask & SKOSY && isBend(t.mask)) return [osSkosu(t)]
+  if (dirs.length === 2 && t.mask & SKOSY && isBend(t.mask)) return [osSkosu(t)]
   if (dirs.length === 2) return [centreLine(t.x, t.y, dirs[0]!, dirs[1]!, level)]
   const main = dirs.find(d => d < 4 && hasDir(t.mask, opposite(d)))
   const arms = dirs.filter(d => main === undefined || (d !== main && d !== opposite(main))).map(d => centreLine(t.x, t.y, null, d, level))
