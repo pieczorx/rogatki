@@ -9,12 +9,12 @@ const NAPISY: Readonly<Record<Skos, string>> = {
   zawsze: tr('Zawsze na skos'),
   nigdy: tr('Bez skosów')
 }
-/** Szeroka droga na skos nie umie, więc zamiast przycisku jest o tym słowo */
+/** Szeroka i jednokierunkowa na skos nie umieją, więc zamiast przycisku jest o tym słowo */
 const szeroka = computed(() => ui.tool?.kind === 'droga' && !!ui.tool.przekroj)
 </script>
 
 <template>
-  <p v-if="szeroka">{{ tr('Tak szeroka idzie tylko na wprost') }}</p>
+  <p v-if="szeroka">{{ tr('Na skos chodzi tylko zwykła droga') }}</p>
   <!-- Pad i strzałki zaczynają chodzenie po interfejsie właśnie tutaj -->
   <button v-else type="button" data-start :title="tr('Jak prowadzić drogę')" @click="kladzenie.skos = nastepnySkos()">
     <svg viewBox="0 0 24 16" aria-hidden="true">

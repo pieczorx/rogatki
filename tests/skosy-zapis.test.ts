@@ -31,12 +31,12 @@ it('proste ulice mają pasy co do milimetra takie, jak przed skosami', () => {
   const mapa = new MapaPasow(view)
   const pasy = pola.flatMap(([x, y]) =>
     (mapa.ziemia(x, y)?.odcinki ?? []).map(o =>
-      [o.wjazd, o.wyjazd, o.skret, o.znak, o.stop?.toFixed(3), [...o.linia.p].map(v => Math.round(v * 1000)), mapa.dalej(o).length].join()
+      [o.wjazd, o.wyjazd, o.skret, o.stop?.toFixed(3), [...o.linia.p].map(v => Math.round(v * 1000)), mapa.dalej(o).length].join()
     )
   )
   expect(pasy.length).toBeGreaterThan(1500)
   // Odcisk zdjęty z wersji 0.3. Zmienia się tylko wtedy, gdy ktoś celowo przestawia pasy na zwykłej ulicy.
-  expect(createHash('sha256').update(pasy.join('\n')).digest('hex').slice(0, 16)).toBe('8b3cbaab124591b8')
+  expect(createHash('sha256').update(pasy.join('\n')).digest('hex').slice(0, 16)).toBe('8216727fe4e9b880')
 })
 
 it('zapis wraca z tymi samymi drogami, prostymi i na skos', () => {

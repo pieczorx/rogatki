@@ -9,6 +9,17 @@ Wszystko, co wie o pasach ruchu, siedzi w `shared/pasy.ts`. Rysunek, ruch w tle,
 - `road` jest niezerowe na **każdym** polu szerokiej drogi, także na torowisku pośrodku. Po masce plastra widać tylko kierunek drogi, bez połączeń w poprzek.
 - `PRZEKROJE` to lista przekrojów. Numer jest w zapisie świata: nie zmieniaj kolejności, nowe dopisuj na końcu (najwyżej 31).
 
+## Na skos
+
+Zwykła droga 1+1, chodnik i ścieżka rowerowa łączą się w ośmiu kierunkach, tak jak tor. Maska `road` miała na to miejsce od początku, więc zapis się nie zmienił. Drogi z `pasy` (szerokie i jednokierunkowe), ronda i węzły mają nadal cztery strony.
+
+- Droga jest szersza niż róg, przez który przechodzi, więc **ścina po trójkącie z dwóch pól obok** (`obokSkosu`). Oba muszą być wolne: bez drogi, budynku, skały, wody poza mostem, cudzej działki i toru w poprzek. Pilnuje tego `bladSkosu` w `shared/skosy.ts`, a z drugiej strony każdy, kto coś stawia: `scina(świat, x, y)` mówi, czy pole ma ścięty róg.
+- Wynika z tego, że ramiona schodzą się najwyżej pod kątem prostym. Są trzy skrzyżowania ze skosem: T, krzyż skosów i widełki (90°, 135°, 135°), na których przelot ma ta para, która skręca najmniej (`widelki` w `pasy.ts`).
+- **Punkt nie zawsze należy do pola, w którym leży.** `drogaPod(świat, px, py)` oddaje pole drogi pod kołami albo butami, razem ze ściętymi rogami, a `poleDrogi` to samo z zapasowym polem spod punktu. Pytaj o nie zamiast o `road(floor(x), floor(y))`. Dla pasów to samo robi `mapa.podKolami(px, py)`.
+- Krok na skos ma długość 1,41, a szerokość jezdni się nie zmienia, więc do przesuwania w bok są wektory `UX` i `UY` z `geo.ts`. Za bramę odcinka przechodzi `zaBrama(x, y, kierunek)`, bo na skos wypada ona w samym rogu.
+- `trasaNaSkos` szuka najkrótszej trasy z jak najmniejszą liczbą załamań. Do drogi, która już leży, dochodzi pod kątem prostym. Planista (`client/plany/drogi.ts`) bierze ją sam, gdy skos jest wyraźny i nie dłuższy, a gracz wymusza go albo wyłącza klawiszem R (`kladzenie.skos`).
+- Kształt skosu liczy `render/models/ukos.ts`: `brzeg(klin, odległość od osi)` daje krawędź jezdni, krawężnika i chodnika, a `glebokosc` mówi, jak daleko od krawędzi leży punkt. Pole bez skosów idzie starą drogą (`mask & SKOSY`), więc nic nie kosztuje.
+
 ## Pasy
 
 `world.mapa` (`MapaPasow`, jest na serwerze i u klienta) oddaje gotowe pasy i sama pamięta policzone:
