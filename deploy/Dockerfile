@@ -8,7 +8,7 @@ COPY public public
 COPY src src
 RUN npm run build
 
-# Serwer jest jednym plikiem bez zależności, więc obraz ma tylko Node i katalog dist
+# Serwer to kilka plików bez zależności, więc obraz ma tylko Node i katalog dist
 FROM node:24-alpine
 WORKDIR /app
 ENV NODE_ENV=production PORT=4700 DANE=/dane/swiat.db
