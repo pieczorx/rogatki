@@ -4,12 +4,18 @@ export default {
   Konto: 'Account',
 
   // Logowanie
-  'Mam już konto': 'I’ve been here before',
+  'Mam już postać': 'I’ve been here before',
   'Wróć do swojej postaci': 'Welcome back',
   'Pierwszy raz?': 'First time?',
   'Kod z listu': 'Code from the email',
   'Kontynuuj z {kto}': 'Continue with {kto}',
   'albo kodem na e-mail': 'or with a code by email',
+  'albo kodem postaci': 'or with your character code',
+  'Kod postaci': 'Character code',
+  'Kod skopiujesz w Ustawieniach gry, na urządzeniu, na którym jest twoja postać.':
+    'Copy the code from Settings in the game, on the device your character lives on.',
+  'To {imie}, poziom {n}. Postać, która jest tu teraz, zniknie z tej przeglądarki. Jeśli ma zostać, najpierw skopiuj jej kod.':
+    'That’s {imie}, level {n}. The character here now will be gone from this browser. To keep it, copy its code first.',
   'Twój e-mail': 'Your email',
   'Wyślij kod': 'Send code',
   'Bez hasła i bez listów z reklamami. Adres widzi tylko serwer.': 'No password, no newsletters. Only the server sees your address.',
@@ -118,6 +124,7 @@ export default {
   'Ten kod już nie działa. Poproś o nowy.': 'That code has expired. Ask for a new one.',
   'Pięć pudeł. Poproś o nowy kod.': 'Five misses. Ask for a new code.',
   'To nie ten kod': 'That’s not the code',
+  'Nie ma postaci z takim kodem. Sprawdź, czy jest cały.': 'No character has that code. Check that you pasted all of it.',
   'To logowanie już przepadło. Spróbuj jeszcze raz.': 'That sign-in has lapsed. Give it another go.',
   'To logowanie zaczęło się na innym urządzeniu. Zacznij je tutaj.': 'That sign-in was started on another device. Start again from here.',
   'Minęło za dużo czasu. Zaloguj się jeszcze raz.': 'That took a while. Please sign in again.',

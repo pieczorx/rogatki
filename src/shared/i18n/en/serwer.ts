@@ -163,10 +163,10 @@ export default {
   'Tu nikt nie pracuje': 'Nobody works here',
 
   // --- Kraksy ---
-  'Kraksa. Winny pociąg: {pociag}, {powod}.': 'Crash. Train at fault: {pociag}, {powod}.',
-  'Kraksa. Winny pociąg: {pociag}, {powod}. Naprawa: {koszt:zl}.': 'Crash. Train at fault: {pociag}, {powod}. Repairs: {koszt:zl}.',
-  'Kraksa. Winny pociąg: {pociag} ({kto}), {powod}. Za naprawę płaci winny.':
-    'Crash. Train at fault: {pociag} ({kto}), {powod}. The culprit pays for repairs.',
+  'Kraksa. Winny pojazd: {pociag}, {powod}.': 'Crash. Vehicle at fault: {pociag}, {powod}.',
+  'Kraksa. Winny pojazd: {pociag}, {powod}. Naprawa: {koszt:zl}.': 'Crash. Vehicle at fault: {pociag}, {powod}. Repairs: {koszt:zl}.',
+  'Kraksa. Winny pojazd: {pociag} ({kto}), {powod}. Za naprawę płaci winny.':
+    'Crash. Vehicle at fault: {pociag} ({kto}), {powod}. The culprit pays for repairs.',
   'Kraksa bez winnego: {powod}. Każdy płaci za swoje.': 'Crash, and no one to blame: {powod}. Everyone pays for their own.',
   'Kraksa bez winnego: {powod}. Każdy płaci za swoje. Naprawa: {koszt:zl}.':
     'Crash, and no one to blame: {powod}. Everyone pays for their own. Repairs: {koszt:zl}.',
@@ -186,7 +186,7 @@ export default {
     "Too many crashes. Other people's track is closed to you for fifteen minutes.",
   'Cudze tory są na razie zamknięte. Trochę dużo kraks.': "Other people's track is closed to you for now. A few crashes too many.",
   'Dalej tor prywatny: {kto} wpuszcza tylko swoje pociągi.': 'Private track ahead: {kto} only lets their own trains in.',
-  '{pociag} zagradza tor, więc laweta przestawia go na bok.': '{pociag} is blocking the line, so a tow truck moves it aside.',
+  'Pojazd {pociag} zagradza tor, więc laweta przestawia go na bok.': '{pociag} is blocking the line, so a tow truck moves it aside.',
 
   // --- Budynki ---
   'Nie ma takiego budynku': "There's no such building",

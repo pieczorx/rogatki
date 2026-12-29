@@ -5,6 +5,7 @@ import {CHUNK, chunkAt, clamp, dirsOf, DX, DY, smooth} from '../../shared/geo.ts
 import {hash, noise2} from '../../shared/random.ts'
 import {type Blend, isRock, isWater, Terrain} from '../../shared/worldgen.ts'
 import {type ClientChunk, world} from '../world.ts'
+import type {NaRaty} from './batch.ts'
 import {dress, rgb} from './kit.ts'
 import {blendAt, blended, mixTone, PAINTS, type Tone} from './paleta.ts'
 import {parcel} from './parcels.ts'
@@ -133,7 +134,7 @@ function facets(
  * Siatka kawałka. Bez szachownicy, bo narożniki pól są przesunięte, a kolor idzie z szumu.
  * Pole przy brzegu, torze, domu i na skraju lasu dzieli się na osiem trójkątów, zwykłe ma dwa.
  */
-function sheet(c: ClientChunk): Sheet {
+function* sheet(c: ClientChunk): NaRaty<Sheet> {
   const x0 = c.cx * CHUNK
   const z0 = c.cy * CHUNK
   const kinds = new Uint8Array(RING * RING)
@@ -251,6 +252,7 @@ function sheet(c: ClientChunk): Sheet {
 
   const net: Net = {px, pz, ph, fine}
   for (let y = 0; y < CHUNK; y++) {
+    yield
     for (let x = 0; x < CHUNK; x++) {
       const tile = kindAt(x, y)
       const near = built(x0 + x, z0 + y) || (scina(world, x0 + x, z0 + y) ? 2 : 0)
@@ -492,20 +494,20 @@ function lookOf(c: ClientChunk): number {
 }
 
 /** Wydeptuje ziemię przy nowych torach i domach. Woła to warstwa przyrody, bo ona i tak liczy się po każdej budowie. */
-export function refreshGround(c: ClientChunk): void {
+export function* refreshGround(c: ClientChunk): NaRaty<void> {
   const known = laid.get(c.key)
   if (!known || known.chunk !== c) return
   const look = lookOf(c)
   if (look === known.look) return
+  const {ground, net} = yield* sheet(c)
   known.look = look
   known.mesh.geometry.dispose()
-  const {ground, net} = sheet(c)
   known.mesh.geometry = ground
   known.net = keep(c, net)
 }
 
-export function terrainMeshes(c: ClientChunk): Object3D[] {
-  const {ground, water, net} = sheet(c)
+export function* terrainMeshes(c: ClientChunk): NaRaty<Object3D[]> {
+  const {ground, water, net} = yield* sheet(c)
   const mesh = new Mesh(ground, GROUND_MATERIAL)
   mesh.receiveShadow = true
   mesh.castShadow = c.height.some(h => h > 0.4)

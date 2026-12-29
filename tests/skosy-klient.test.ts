@@ -2,6 +2,7 @@ import {Scene} from 'three'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {planRoad, razeRoad} from '../src/client/plany/drogi.ts'
 import type {Idea, PlanContext} from '../src/client/plany/plan.ts'
+import {odRazu} from '../src/client/render/batch.ts'
 import type {Frame} from '../src/client/render/diorama.ts'
 import {type Corner, exits, same} from '../src/client/render/chars/pavement.ts'
 import {CELL, domyNa, type Krok, trasa} from '../src/client/render/chars/przechodnie.ts'
@@ -153,7 +154,7 @@ function podloga(): {pola: Map<number, number[][]>; ile: number; zle: number} {
   const pola = new Map<number, number[][]>()
   let [ile, zle] = [0, 0]
   for (const c of world.chunks.values())
-    for (const q of [streetsLayer(c).geometry ?? []].flat()) {
+    for (const q of [odRazu(streetsLayer(c)).geometry ?? []].flat()) {
       const [a, index] = [q.attributes.position!.array, q.index?.array]
       const n = index ? index.length : a.length / 3
       for (let i = 0; i < n; i += 3) {

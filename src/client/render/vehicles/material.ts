@@ -1,5 +1,6 @@
 import {MeshStandardMaterial} from 'three'
 import {dress} from '../kit.ts'
+import {zapowiedz} from '../shadery.ts'
 import {RUCH, RUCH_SCALE} from './bryla.ts'
 import {PHASE_GLSL, WAHACZ} from './wahacz.ts'
 
@@ -137,3 +138,4 @@ function vehicleMaterial(): MeshStandardMaterial {
 }
 
 export const VEHICLE = vehicleMaterial()
+zapowiedz('pojazd', VEHICLE, 'kopie')

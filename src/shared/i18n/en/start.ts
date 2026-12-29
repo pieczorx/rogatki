@@ -56,12 +56,9 @@ export default {
   'Skopiuj kod': 'Copy the code',
   'Twój kod': 'Your code',
   'Kod skopiowany': 'Code copied',
-  'Kod z innego urządzenia': 'Code from another device',
   'Ten kod jest za krótki': 'That code is too short',
   Wczytaj: 'Load',
   Zamień: 'Replace',
-  'Postać z tego urządzenia zniknie. Jeśli ma zostać, najpierw skopiuj jej kod.':
-    'The character on this device will be gone. If you want to keep it, copy its code first.',
 
   // --- Pad ---
   'DualSense połączony': 'DualSense connected',

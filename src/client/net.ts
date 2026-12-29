@@ -2,7 +2,6 @@ import {io, type Socket} from 'socket.io-client'
 import * as parser from 'socket.io-msgpack-parser'
 import {tileKey} from '../shared/geo.ts'
 import {msg, tr} from '../shared/i18n/tlumacz.ts'
-import {bodyPrice} from '../shared/ludzie.ts'
 import {distanceToTile, type Motion, poseAt, roomAhead} from '../shared/motion.ts'
 import type {ClientEvents, Drive, Profile, ServerEvents, SocketEvents} from '../shared/protocol.ts'
 import {bytes, openChunk, readWire} from '../shared/wire.ts'
@@ -10,7 +9,7 @@ import {koniecMisji} from './misje.ts'
 import {announce, bite, endRace, lostRod, party, setRace} from './party.ts'
 import {actions, addChat, openPanel, phone, toast, ui} from './state.ts'
 import {trop} from './trop.ts'
-import {profile, secretKey} from './profile.ts'
+import {poznaj, profile, przebrana, secretKey} from './profile.ts'
 import {WERSJA, wezNowa} from './wersja.ts'
 import {type RailTrain, world} from './world.ts'
 
@@ -30,7 +29,15 @@ function askWho(): void {
   if (asking || (!unknownPlayers.size && !unknownTrains.size && !unknownAutos.size && !unknownStatki.size)) return
   asking = window.setTimeout(() => {
     asking = 0
-    socket?.emit('kto', [...unknownPlayers], [...unknownTrains], [...unknownAutos], [...unknownStatki])
+    // Część przyszła tymczasem razem z kawałkiem mapy, na którym stoi
+    const obcy = (ids: Set<number>, znani: ReadonlyMap<number, unknown>): number[] => [...ids].filter(id => !znani.has(id))
+    socket?.emit(
+      'kto',
+      obcy(unknownPlayers, world.players),
+      obcy(unknownTrains, world.trains),
+      obcy(unknownAutos, world.autos),
+      obcy(unknownStatki, world.statki)
+    )
     unknownStatki.clear()
     unknownAutos.clear()
     unknownPlayers.clear()
@@ -164,6 +171,42 @@ function move(data: Uint8Array): void {
   askWho()
 }
 
+/** Kawałki mapy i zdarzenia, które przyszły za nimi, w kolejności z serwera */
+const kolejka: (() => void)[] = []
+/** Tyle milisekund z klatki wolno na nie wydać: cała kolumna miasta naraz to ponad sto */
+const NA_KLATKE = 4
+
+function rozladuj(until: number): void {
+  while (kolejka.length) {
+    kolejka.shift()!()
+    if (performance.now() > until) break
+  }
+}
+
+function wpusc(): void {
+  try {
+    rozladuj(performance.now() + NA_KLATKE)
+  } finally {
+    // Jedno zepsute zdarzenie nie może zatrzymać następnych
+    if (kolejka.length) requestAnimationFrame(wpusc)
+  }
+}
+
+function ustaw(...zadania: (() => void)[]): void {
+  // Karta w tle nie rysuje klatek, więc nie miałby kto wpuszczać
+  if (document.hidden) {
+    rozladuj(Infinity)
+    for (const zadanie of zadania) zadanie()
+    return
+  }
+  if (!kolejka.length) requestAnimationFrame(wpusc)
+  kolejka.push(...zadania)
+}
+
+function zdarzenia(pack: Uint8Array): void {
+  for (const [name, ...args] of JSON.parse(TEXT.decode(bytes(pack))) as [string, ...never[]][]) handlers.get(name)?.(...args)
+}
+
 const said = (): Profile => ({name: profile.name, look: {...profile.look}, country: profile.country})
 
 export function connect(): void {
@@ -178,8 +221,9 @@ export function connect(): void {
   })
   socket = s
 
-  s.on('connect', () => s.emit('wejdz', secretKey(), {...said(), edited: profile.edited}))
+  s.on('connect', () => s.emit('wejdz', secretKey(), {...said(), edited: przebrana()}))
   s.on('disconnect', reason => {
+    rozladuj(Infinity)
     if (swap.on || reason === 'io client disconnect') return
     if (ui.phase === 'gra') ui.phase = 'rozlaczono'
     // Serwer rozłącza sam tylko wtedy, gdy ta sama osoba weszła z innej karty: ponowne łączenie wyrzuciłoby tamtą
@@ -188,13 +232,14 @@ export function connect(): void {
 
   s.on('nowa-wersja', wezNowa)
   s.on('witaj', welcome => {
+    kolejka.length = 0
     world.reset(welcome.seed)
     for (const key of welcome.explored) world.explored.add(key)
     world.putTowns(welcome.towns)
     ui.clockShift = welcome.time - Date.now()
     ui.me = welcome.me
     // Serwer pamięta, co się naprawdę ma w szafie
-    Object.assign(profile, welcome.profile, {edited: false, paid: bodyPrice(welcome.me.level) > 0})
+    poznaj(welcome.profile, welcome.me.level)
     ui.online = welcome.online
     party.event = welcome.event
     party.race = party.rod = null
@@ -203,12 +248,12 @@ export function connect(): void {
   })
   s.on('kawalki', (chunks, center) => {
     world.center = center
-    for (const chunk of chunks) world.addChunk(openChunk(chunk))
+    ustaw(...chunks.map(chunk => () => world.addChunk(openChunk(chunk))))
   })
   s.on('takt', (motion, packs) => {
-    for (const pack of packs) {
-      for (const [name, ...args] of JSON.parse(TEXT.decode(bytes(pack))) as [string, ...never[]][]) handlers.get(name)?.(...args)
-    }
+    // Zdarzenie może dotyczyć kawałka, który jeszcze czeka. Ruch czekać nie może, bo szarpnąłby pociągiem.
+    if (kolejka.length) ustaw(...packs.map(pack => () => zdarzenia(pack)))
+    else packs.forEach(zdarzenia)
     if (motion) move(motion)
   })
 }

@@ -2,6 +2,7 @@ import {
   ACESFilmicToneMapping,
   Color,
   Fog,
+  type Frustum,
   HemisphereLight,
   PCFShadowMap,
   PerspectiveCamera,
@@ -10,6 +11,7 @@ import {
   Scene,
   Vector2,
   Vector3,
+  type Vector4,
   WebGLRenderer
 } from 'three'
 import {SunLight} from 'three/addons/lights/SunLight.js'
@@ -19,7 +21,9 @@ import {hash} from '../../shared/random.ts'
 import {grain} from './batch.ts'
 import {env} from './env.ts'
 import {lamps} from './lamps.ts'
+import {KadrCienia} from './plat.ts'
 import {grade, Post} from './post.ts'
+import {zapowiedziane} from './shadery.ts'
 import {Sky} from './sky.ts'
 
 export {hourAt}
@@ -62,6 +66,8 @@ export class Stage {
   tilt = 0.8
   /** Wysokość terenu, żeby kamera wspięła się nad górę, zamiast wjechać w skałę */
   relief: ((x: number, y: number) => number) | null = null
+  /** Odkłada na tę klatkę to, czego w kadrze nie widać; null = nie widać świata, tylko napisy */
+  kadr: ((camera: PerspectiveCamera | null) => void) | null = null
   #climb = 0
   #odd = false
   #shake = 0
@@ -94,6 +100,8 @@ export class Stage {
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = PCFShadowMap
     this.renderer.info.autoReset = false
+    // Pytanie o dziennik czeka na koniec kompilacji, a gracz i tak go nie przeczyta
+    this.renderer.debug.checkShaderErrors = import.meta.env.DEV
     this.scene.fog = this.#fog
     // Siatki mapy żyją tylko w karcie graficznej, więc po jej resecie najprościej wejść od nowa
     canvas.addEventListener('webglcontextrestored', () => location.reload())
@@ -103,7 +111,15 @@ export class Stage {
     this.sun.shadow.normalBias = 0.025
     const {shadow} = this.sun
     const fit = shadow.updateMatrices.bind(shadow)
-    shadow.updateMatrices = (light, camera) => fit(light, camera && this.#shaded())
+    const kadry = [new KadrCienia(), new KadrCienia()] as const
+    shadow.updateMatrices = (light, camera) => {
+      fit(light, camera && this.#shaded())
+      // Głębokości, między którymi cieniuje każda z map; three trzyma je dla shadera
+      const {_cascadeData: czesci} = shadow as unknown as {_cascadeData: Vector4[]}
+      for (const [i, k] of kadry.entries()) k.ustaw(mapy(i), this.camera, czesci[i]!.x, czesci[i]!.y)
+    }
+    const mapy = shadow.getFrustum.bind(shadow) as (i: number) => Frustum
+    shadow.getFrustum = (i = 0) => kadry[i]!
     this.scene.add(this.sun, this.sky, lamps.halos)
     this.#post = new Post(this.renderer)
     this.high = high
@@ -142,6 +158,21 @@ export class Stage {
     s.updateProjectionMatrix()
     s.matrixWorld.copy(camera.matrixWorld)
     return s
+  }
+
+  /** Shadery zależą od tego, dokąd się rysuje, więc każda jakość ma swoje */
+  #rozgrzana: boolean | null = null
+
+  /** Zamawia naraz shadery wszystkiego, co jest na scenie, i tego, co dopiero na nią wejdzie */
+  #rozgrzej(): void {
+    const {renderer, scene, high} = this
+    this.#rozgrzana = high
+    const wzorce = zapowiedziane()
+    scene.add(...wzorce)
+    renderer.setRenderTarget(high ? this.#post.main : null)
+    renderer.compile(scene, this.camera)
+    renderer.setRenderTarget(null)
+    scene.remove(...wzorce)
   }
 
   setQuality(high: boolean): void {
@@ -352,6 +383,9 @@ export class Stage {
     grain.shadow = 6 / this.sun.shadow.mapSize.x
     lamps.render(renderer, this.focus.x, this.focus.z)
     camera.layers.set(0)
+    if (this.#rozgrzana !== this.high) this.#rozgrzej()
+    camera.updateMatrixWorld()
+    this.kadr?.(camera)
     if (this.high) this.#post.render(scene, camera)
     else {
       // Cienie to na telefonie ponad połowa pracy, a opóźnionych o jedną klatkę nie da się zauważyć
@@ -360,7 +394,9 @@ export class Stage {
       renderer.shadowMap.autoUpdate = true
     }
     if (!this.labels) return
-    // Napisy na wierzch, bez czyszczenia i bez drugiego liczenia cieni
+    // Napisy na wierzch, bez czyszczenia i bez drugiego liczenia cieni i położeń
+    this.kadr?.(null)
+    scene.matrixWorldAutoUpdate = false
     renderer.autoClear = false
     renderer.shadowMap.autoUpdate = false
     renderer.setRenderTarget(null)
@@ -370,6 +406,7 @@ export class Stage {
     renderer.toneMapping = 0
     renderer.render(scene, camera)
     renderer.toneMapping = tone
+    scene.matrixWorldAutoUpdate = true
     camera.layers.set(0)
     renderer.shadowMap.autoUpdate = true
     renderer.autoClear = true

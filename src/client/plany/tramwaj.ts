@@ -66,15 +66,6 @@ const naPobocze = (p: Point): Point =>
 
 const plan = (more: Partial<BuildPlan>): BuildPlan => ({...EMPTY, ...more})
 
-/** Nad mapą mieści się jedno zdanie, a rada z drugiego jest w panelu */
-const krotko = (c: PlanContext): PlanContext => ({
-  ...c,
-  fail: (draft, error, more) => {
-    const text = error.split('. ')[0]!.replace(/\.$/, '')
-    return c.fail({text: {x: c.hover.x, y: c.hover.y, text, bad: true}, ...draft}, error, more)
-  }
-})
-
 function petla({hover, near, fail}: PlanContext): Idea {
   const at = najblizej(hover, 3, (x, y) => slepyKoniec(world.tram(x, y)) !== null)
   if (!at) return fail(square(hover, YELLOW), say(BRAK_KONCA))
@@ -132,8 +123,7 @@ function zajezdnia({hover, near, fail}: PlanContext): Idea {
   }
 }
 
-export function planTram(context: PlanContext): Idea {
-  const c = krotko(context)
+export function planTram(c: PlanContext): Idea {
   if (torowisko.gotowe) return torowisko.gotowe === 'petla' ? petla(c) : zajezdnia(c)
   const {start, near, fail} = c
   const to = torowisko.obok ? naPobocze(c.hover) : chwyc(c.hover)

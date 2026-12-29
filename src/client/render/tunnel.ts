@@ -27,6 +27,7 @@ import {write} from './models/napisy.ts'
 import {flank, mound, portal, PORTAL_STYLES, type PortalStyle, TUBE, VAULT, vent} from './models/portals.ts'
 import {WIRE_LEVEL} from './models/rails.ts'
 import {C, stick} from './models/tools.ts'
+import {zapowiedz} from './shadery.ts'
 import {GROUND_MATERIAL} from './terrain.ts'
 import {drawTrack, type Pen} from './tracks.ts'
 
@@ -123,6 +124,7 @@ export const digThrough = (material: MeshStandardMaterial): void => teach(materi
 export const cutAway = (material: MeshStandardMaterial): void =>
   teach(material, 'przekroj', '', 'if (vSpot.y > 2.3 && uShaft(vSpot) < 0.0) discard;')
 digThrough(GROUND_MATERIAL)
+zapowiedz('grunt', GROUND_MATERIAL)
 
 function markHoles(c: ClientChunk): void {
   const x0 = c.cx * CHUNK

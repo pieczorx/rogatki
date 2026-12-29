@@ -9,6 +9,18 @@ export default {
   'Zrobione: {cel}. Nagroda {nagroda:zl}, a na następny krok gmina daje {grant:zl}.':
     'Done: {cel}. Reward {nagroda:zl}, and the council gives {grant:zl} for the next step.',
 
+  // --- Wersja 0.4.1 ---
+  'Rozkład się zgadza': 'Right on schedule',
+  'Powrót do postaci kodem i poprawki po wielkim wydaniu.': 'Get your character back with a code, plus fixes after the big release.',
+  'Wróć do swojej postaci kodem': 'Get your character back with a code',
+  'Kod postaci czeka w Ustawieniach. Na nowym urządzeniu kliknij przed wejściem „Mam już postać” i wklej go.':
+    'Your character code is in Settings. On a new device choose “I’ve been here before” and paste it.',
+  'Podgląd drogi mówi, co przeszkadza': 'Road previews say what’s in the way',
+  'Przystanek na trasie widać od razu, zanim klikniesz. Tak samo przy węzłach i burzeniu.':
+    'You see the stop on your route before you click. The same goes for junctions and bulldozing.',
+  'Całe menu na leżącym telefonie': 'The whole menu on a sideways phone',
+  'Czat, Pełny ekran i Ustawienia nie chowają się już pod krawędzią.': 'Chat, Full screen and Settings no longer hide below the edge.',
+
   // --- Nowości ---
   'Co nowego': 'What’s new',
   Nowe: 'New',

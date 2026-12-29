@@ -35,6 +35,7 @@ import {
   wyloty,
   zwykla
 } from './jezdnie.ts'
+import type {NaRaty} from './batch.ts'
 import {Shape, shade, type Vec} from './kit.ts'
 import type {Lamp} from './lamps.ts'
 import {cut, type Knot, lengthOf} from './line.ts'
@@ -1215,9 +1216,10 @@ export function brukRonda(line: readonly Knot[], x: number, y: number): [readonl
 }
 
 /** Dokłada do warstwy ulic wszystko, co węzły mają w tym kawałku mapy */
-export function rysujWezly(k: Kartka, c: ClientChunk): void {
+export function* rysujWezly(k: Kartka, c: ClientChunk): NaRaty<void> {
   const [x0, y0] = [c.cx * CHUNK, c.cy * CHUNK]
   for (const w of world.spis.wokol(x0, y0, x0 + CHUNK, y0 + CHUNK)) {
+    yield
     const type = typWezla(w.type)!
     const {w: dx, h: dy} = szkicNaMapie(w)
     const street = k.street(w.x, w.y)

@@ -1,5 +1,5 @@
 import {Group, Mesh} from 'three'
-import {settle} from '../../../client/render/batch.ts'
+import {type NaRaty, settle} from '../../../client/render/batch.ts'
 import type {Built} from '../../../client/render/ground.ts'
 import {WORLD} from '../../../client/render/kit.ts'
 import type {Lamp} from '../../../client/render/lamps.ts'
@@ -22,7 +22,7 @@ const WZDLUZ_X = 0b01000100
 const WZDLUZ_Y = 0b00010001
 
 type Pole = readonly [x: number, y: number]
-type Warstwa = (c: ClientChunk) => Built
+type Warstwa = (c: ClientChunk) => NaRaty<Built>
 
 let nr = 0
 /** Pusta łąka `n` na `n` kawałków; pole (0, 0) to jej środek */
@@ -116,7 +116,7 @@ class Laka {
     const [ox, oy] = [this.x + sx, this.y + sy]
     for (const c of this.#kawalki)
       for (const warstwa of warstwy) {
-        const {geometry, lamps} = warstwa(c)
+        const {geometry, lamps} = yield* warstwa(c)
         for (const g of Array.isArray(geometry) ? geometry : geometry ? [geometry] : []) {
           const m = settle(new Mesh(g, WORLD))
           m.castShadow = m.receiveShadow = true

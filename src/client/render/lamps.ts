@@ -47,7 +47,8 @@ export interface Lamp {
 
 const SPAN = 104
 const PIXELS = 768
-const MOST = 3000
+/** W najgęstszym mieście w zasięgu stoi 4400 lamp, a te, które się nie zmieszczą, zostawiają ciemne przystanki i ulice */
+const MOST = 6000
 
 const colors = new Map<string, Color>()
 const paint = (c: string): Color => {
@@ -169,7 +170,11 @@ class Lamps {
     for (const list of this.#fixed.values()) for (const l of list) if (l.own || !env.brak.value) add(l)
     this.#moving.length = 0
     this.#geometry.instanceCount = n
-    this.#place.needsUpdate = this.#tone.needsUpdate = this.#height.needsUpdate = true
+    for (const part of [this.#place, this.#tone, this.#height]) {
+      part.clearUpdateRanges()
+      part.addUpdateRange(0, n * part.itemSize)
+      part.needsUpdate = true
+    }
     this.halos.end(power)
     const color = renderer.getClearColor(new Color())
     const alpha = renderer.getClearAlpha()

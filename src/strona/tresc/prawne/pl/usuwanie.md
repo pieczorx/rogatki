@@ -6,7 +6,7 @@ Wychodzisz? Drzwi są tutaj i nikt nie zapyta dlaczego.
 
 ## W grze {#gra}
 
-1. Wejdź do [gry](@gra) na urządzeniu, na którym jest twoja postać. Jeśli to nowe urządzenie, najpierw wybierz „Mam już konto” i zaloguj się.
+1. Wejdź do [gry](@gra) na urządzeniu, na którym jest twoja postać. Jeśli to nowe urządzenie, najpierw wybierz „Mam już postać” i zaloguj się albo wklej jej kod.
 2. Otwórz ustawienia (zębatka), a w nich „Konto”.
 3. Na samym dole wciśnij „Usuń konto i postać”, a potem „Usuń na zawsze”.
 

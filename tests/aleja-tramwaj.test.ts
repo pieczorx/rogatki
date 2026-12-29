@@ -1,5 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {Scene} from 'three'
+import {odRazu} from '../src/client/render/batch.ts'
 import type {Frame} from '../src/client/render/diorama.ts'
 import {streetsLayer} from '../src/client/render/streets.ts'
 import {Traffic, V} from '../src/client/render/traffic.ts'
@@ -442,7 +443,7 @@ it.each(PRZEKROJE.map(k => [k.key, k] as const))('%s: ulica z zakrętami rysuje 
   podglad()
   let punktow = 0
   for (const c of world.chunks.values())
-    for (const kawalek of [streetsLayer(c).geometry].flat()) {
+    for (const kawalek of [odRazu(streetsLayer(c)).geometry].flat()) {
       const zle = kawalek?.attributes.position!.array.findIndex(v => !Number.isFinite(v))
       punktow += kawalek?.attributes.position!.count ?? 0
       if (kawalek) expect(zle, `${c.cx},${c.cy}`).toBe(-1)

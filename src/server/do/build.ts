@@ -202,7 +202,7 @@ export function removeTrack(g: Game, p: Player, layer: Szyny, tiles: Point[]): u
   if (zawada) {
     if (stoja.some(t => t.owner === p.id || t.motion.v > 0)) refuse('Stoi tu pociąg')
     refuse(
-      msg('Stoi tu {pociag}. Należy do: {kto}. Możesz odesłać go na lawecie.', {pociag: zawada.name, kto: g.nameOf(zawada.owner)}),
+      msg('Stoi tu pojazd {pociag}. Należy do: {kto}. Możesz odesłać go na lawecie.', {pociag: zawada.name, kto: g.nameOf(zawada.owner)}),
       stoja.map(t => t.id)
     )
   }

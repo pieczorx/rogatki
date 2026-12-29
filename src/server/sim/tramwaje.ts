@@ -261,7 +261,7 @@ function zabierz(g: Game, t: Train, bus: Train): void {
   for (const rider of g.riders(bus)) g.stepOff(rider)
   relocate(g, bus, motion)
   const owner = g.world.players.get(bus.owner)
-  if (owner) g.toast(owner, msg('{pociag} zagradza tor, więc laweta przestawia go na bok.', {pociag: bus.name}))
+  if (owner) g.toast(owner, msg('Pojazd {pociag} zagradza tor, więc laweta przestawia go na bok.', {pociag: bus.name}))
 }
 
 /** Tramwaj stuknął auto: nikomu nic się nie stało, ale mandat jest prawdziwy */
