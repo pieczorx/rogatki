@@ -3,6 +3,7 @@ import type {Buffs} from './catalog/rzeczy.ts'
 import type {Goods} from './catalog/types.ts'
 import type {Activity, GearId, GestureId, Look} from './characters.ts'
 import type {Msg} from './i18n/tlumacz.ts'
+import type {Tryb} from './kursy.ts'
 import type {BodyLook} from './ludzie.ts'
 import type {KoniecMisji, Misja, Rzecz} from './misje.ts'
 import type {WorldEvent} from './events.ts'
@@ -26,6 +27,8 @@ export type {ParcelInfo} from './ziemia.ts'
 
 /** Tyle kawałków w każdą stronę widzi klient */
 export const VIEW = 2
+/** Ile kawałków wokół miejsca, na które zagląda kamera z daleka */
+export const PODGLAD = 1
 export const TICK_MS = 100
 /** Tyle liczb opisuje jedno pole w wiadomości `pola` */
 export const TILE_RECORD = 8
@@ -59,6 +62,8 @@ export interface PlayerInfo extends Profile {
   activity?: Activity | null
   /** Tytuł pod imieniem */
   title?: TitleId | null
+  /** Z czego słynie: podium, urząd burmistrza */
+  slawa?: Msg
   /** Rzecz ze sklepu, którą się chwali */
   show?: string
   /** Co niesie w misji */
@@ -94,9 +99,39 @@ export interface TrainInfo {
   /** Kolejne stacje kursu */
   stops: number[]
   next: number
+  /** Brak = pętla */
+  tryb?: Tryb
+  /** Wahadło jedzie teraz od końca listy do początku */
+  wstecz?: true
+  /** Kurs układa się sam */
+  auto?: true
+  /** Zapłacone wagony i ulepszenia, które czekają na postój przy przystanku */
+  zamowienia?: Zamowienie[]
   status: TrainStatus
+  /** Dlaczego stoi, gdy trwa to dłużej niż chwilę */
+  powod?: Powod
+  /** Stoi na cudzym torze: gospodarz, który może go odesłać */
+  gosc?: number
   /** Wykolejony: kiedy dźwig skończy sprzątać */
   until?: number
+}
+
+/** Wagon albo ulepszenie kupione w biegu. Przy odwołaniu wracają wszystkie pieniądze. */
+export interface Zamowienie {
+  wagon?: string
+  ulepszenie?: Upgrade
+  zaplacone: number
+}
+
+/** Dlaczego pojazd stoi, gdzie to widać i co na to poradzić */
+export interface Powod {
+  text: Msg
+  x: number
+  y: number
+  /** Co postawić w tym miejscu */
+  rada?: 'mijanka' | 'drut' | 'tor'
+  /** Cudzy pojazd na torze pytającego: można go odesłać */
+  zawadza?: number
 }
 
 export type Heading = [to: number, n: number]
@@ -293,6 +328,8 @@ export interface AutoInfo {
   kulig?: number
   /** Alarm: ktoś próbuje je ukraść */
   alarm?: boolean
+  /** Stanowisko, z którego właśnie leci paliwo */
+  tank?: number
 }
 
 /** Drobna rzecz postawiona przez gracza; rodzaje w catalog/ozdoby.ts */
@@ -381,6 +418,12 @@ export interface Friend extends Profile {
   at?: {x: number; y: number}
   /** Pamiątki i luksusy, które ma */
   shelf?: string[]
+  /** Może budować na mojej ziemi i ruszać moje rzeczy */
+  moze?: true
+  /** Pozwala mi na to samo u siebie */
+  pozwala?: true
+  /** Jego znacznik na mapie */
+  znak?: Point
 }
 
 export interface Sms {
@@ -480,6 +523,8 @@ export interface ChunkInfo {
   surface: Uint8Array | null
   /** Przekrój drogi z pasy.ts: po dwa bajty na pole, młodszy pierwszy; brak = same zwykłe drogi */
   pasy?: Uint8Array | null
+  /** Klucze złóż z generatora, których tu nie ma, bo wypadły pod drogą */
+  buried?: number[]
   /** Do którego miasta należy działka: [klucz działki, id miasta] */
   plots: [number, number][]
   /** Działki, które ktoś kupił */
@@ -507,6 +552,8 @@ export interface Me {
   level: number
   x: number
   y: number
+  /** Wysokość razem z miejscem: na polu z tunelem mówi, czy stoi się w nim, czy na górze nad nim */
+  z?: number
   riding: number | null
   /** Numer bieżącego celu i liczniki, z których widać postęp */
   goal: number
@@ -527,6 +574,8 @@ export interface Me {
   orders: Order[]
   title: TitleId | null
   titles: TitleId[]
+  /** Zdobyte szczyty */
+  szczyty?: number[]
   /** Auto, w którym siedzi */
   auto: number | null
   /** Statek, na którym płynie */
@@ -548,6 +597,8 @@ export interface Me {
   phone: boolean
   /** Nieprzeczytane wiadomości i prośby */
   unread: number
+  /** Znajomi, u których wolno budować i ruszać ich rzeczy; ekran pyta o to przez `world.moge` */
+  pozwalaja: number[]
   /** Kupione ubrania, np. `hat:korona` */
   wardrobe: string[]
   wanted: Wanted | null
@@ -585,6 +636,23 @@ export interface TrainSummary {
   seats: number
   /** Towar na wagonach i ich ładowność */
   cargo?: {amount: number; room: number}
+  stops: number[]
+  next: number
+  tryb?: Tryb
+  wstecz?: true
+  auto?: true
+  powod?: Powod
+  /** Ile zapłaconych wagonów i ulepszeń czeka na postój */
+  zamowien?: number
+  /** Numer sieci, po której jeździ: kurs da się skopiować tylko w obrębie jednej */
+  siec: number
+}
+
+/** Kurs ułożony przez grę. Jeszcze nie jeździ: gracz ogląda go na mapie i zatwierdza. */
+export interface Uklad {
+  stops: ReachStop[]
+  tryb: Tryb
+  opis: Msg
 }
 
 /** Stacja, do której dany pociąg naprawdę dojedzie i z której wróci */
@@ -657,10 +725,20 @@ export type Action =
   | {t: 'wysiadz'}
   | {t: 'zawroc'}
   | {t: 'przywolaj'; train: number; station: number}
-  | {t: 'zatrudnij'; train: number; stops: number[]}
+  /** `auto`: dalej kurs układa się sam, gdy zmieni się sieć */
+  | {t: 'zatrudnij'; train: number; stops: number[]; tryb?: Tryb; auto?: boolean}
+  /** Najlepszy kurs dla tego pojazdu; `pending` w odpowiedzi znaczy, że trzeba zapytać jeszcze raz */
+  | {t: 'uloz-kurs'; train: number}
+  /** Ten sam kurs dla innych własnych pojazdów, także tych bez maszynisty */
+  | {t: 'kopiuj-kurs'; train: number; to: number[]}
+  /** Pełny opis własnego pojazdu, choćby był na drugim końcu świata */
+  | {t: 'pociag'; train: number}
+  | {t: 'odwolaj-zamowienie'; train: number; index: number}
+  /** Właściciel toru odsyła cudzy pojazd, który na nim stoi */
+  | {t: 'odeslij'; train: number}
   | {t: 'zwolnij'; train: number}
   /** Dokąd dojedzie ten pociąg; `stops` to przystanki kursu wybrane do tej pory */
-  | {t: 'zasieg'; train: number; stops: number[]; name?: string}
+  | {t: 'zasieg'; train: number; stops: number[]; name?: string; tryb?: Tryb}
   /** Nazwy celów spoza okolicy, stacji i miejscowości. Klient pyta o każdą raz, bez minusa. */
   | {t: 'nazwy'; ids: number[]}
   | {t: 'nazwij-miasto'; town: number; name: string; price: number}
@@ -703,6 +781,8 @@ export type Action =
   | {t: 'wysiadz-auto'}
   | {t: 'sprzedaj-auto'; auto: number}
   | {t: 'tankuj'; stand: number}
+  /** Moje auto trafiło przechodnia z tła: jego adres (pole i numer) i miejsce */
+  | {t: 'potracilem'; dom: [number, number, number]; x: number; y: number}
   | {t: 'laweta'; auto: number}
   | {t: 'ukradnij'; auto: number}
   | {t: 'kulig'}
@@ -738,6 +818,10 @@ export type Action =
   | {t: 'porzuc-misje'; id: number}
   | {t: 'misja-krok'; id: number}
   | {t: 'kompas'; player: number | null}
+  /** Kamera zagląda w miejsce spoza okolicy; null, gdy wróciła */
+  | {t: 'podejrzyj'; at: Point | null}
+  /** Mój znacznik dla znajomych; null, gdy go zdjęto albo nie chcę pokazywać */
+  | {t: 'znak'; at: Point | null}
   /** Zaczęła się albo skończyła reklama na cały ekran: przez ten czas nic się graczowi nie stanie */
   | {t: 'reklama'; on: boolean}
   /** Najbliższy własny dom, dla kompasu */
@@ -749,6 +833,8 @@ export type Action =
   | {t: 'zapros'; player: number}
   | {t: 'przyjmij'; player: number; ok: boolean}
   | {t: 'usun-znajomego'; player: number}
+  /** Czy ten znajomy może budować na mojej ziemi i ruszać moje rzeczy */
+  | {t: 'zgoda'; player: number; on: boolean}
   | {t: 'sms'; to: number; text: string}
   | {t: 'zamow'; shop: number; item: string; count: number; to: number}
   | {t: 'odbierz'; id: number}
@@ -808,9 +894,32 @@ export type ActionResult =
       stops?: PortStop[]
       spot?: {x: number; y: number} | null
       reach?: Reach
+      /** Bez `uklad` i bez `pending` nie ma z czego ułożyć kursu, a `powod` mówi dlaczego */
+      uklad?: Uklad
+      powod?: Powod
+      /** Liczenie na raty jeszcze trwa: trzeba zapytać jeszcze raz */
+      pending?: true
+      pociag?: OwnTrain
+      kopie?: Kopie
       places?: Place[]
     }
-  | {ok: false; error: Msg}
+  /** `zawadza`: cudze pojazdy, które właściciel toru może odesłać */
+  | {ok: false; error: Msg; zawadza?: number[]}
+
+/** Własny pojazd, choćby był daleko poza okolicą */
+export interface OwnTrain {
+  info: TrainInfo
+  x: number
+  y: number
+  /** Stoi na przystanku o tym numerze */
+  station: number | null
+}
+
+/** Co wyszło z rozdania kursu innym pojazdom */
+export interface Kopie {
+  ile: number
+  nie: {name: string; text: Msg}[]
+}
 
 /** Budynek, do którego prowadzi strzałka; `x` i `y` to jego środek */
 export interface PlaceInfo {
@@ -867,6 +976,8 @@ export type Effect =
   | {t: 'brawo'; player: number; text: Msg}
   /** Ktoś wpadł pod pociąg albo auto. `angle` i `v` to pęd, z jakim lecą kawałki, `bill` rachunek, a `dropped` zgubione towary. */
   | {t: 'rozjechany'; x: number; y: number; angle: number; v: number; player: number; look: Look; bill: number; dropped: number}
+  /** Auto gracza `player` trafiło przechodnia, który mieszka pod adresem `dom` */
+  | {t: 'potracony'; dom: [number, number, number]; x: number; y: number; angle: number; v: number; player: number}
   /** Dwa pociągi spotkały się na jednym torze */
   | {t: 'czolowka'; x: number; y: number; angle: number; v: number; trains: [number, number]}
   | {t: 'chlup'; x: number; y: number}
@@ -883,6 +994,21 @@ export type Effect =
   | {t: 'zaspa'; auto: number; x: number; y: number; index: number}
   /** Ktoś użył rzeczy ze sklepu, a widzą to wszyscy obok */
   | {t: 'uzyto'; player: number; item: string; x: number; y: number; cel?: Point}
+export interface Powrot {
+  /** Ile milisekund nikogo nie było */
+  away: number
+  czynsz: number
+  pociagi: number
+  /** Urząd, cudze pociągi, sprzedaż i nagrody, a po odjęciu opłat i kraks bywa ujemne */
+  reszta: number
+  /** Ile osób przewiozły pociągi */
+  ludzie: number
+  cele: number
+  /** Nowy poziom, jeśli ktoś go w tym czasie zdobył */
+  poziom: number | null
+  wiesci: Msg[]
+}
+
 export interface Toast {
   text: Msg
   tone: 'info' | 'dobrze' | 'zle'
@@ -957,6 +1083,10 @@ export interface ServerEvents {
   nazwij: (town: number) => void
   /** Gdzie jest znajomy z kompasu; null, gdy nie ma go w grze */
   kompas: (at: {x: number; y: number} | null) => void
+  /** Znajomy postawił albo zdjął swój znacznik */
+  znak: (player: number, at: Point | null) => void
+  /** Po dłuższej nieobecności: co się przez ten czas działo */
+  powrot: (powrot: Powrot) => void
   wydarzenie: (event: WorldEvent | null) => void
   wyscig: (race: Race) => void
   'koniec-wyscigu': (race: number) => void

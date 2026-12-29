@@ -10,23 +10,31 @@ import {cellsOf, fitsUnder} from '../../shared/obrys.ts'
 import type {BuildingDetails} from '../../shared/protocol.ts'
 import {isBuildable, isRock} from '../../shared/worldgen.ts'
 import {townBy, wideningPlots} from '../../shared/miasta.ts'
-import {plotCorner, plotsUnder, quotePlots} from '../../shared/ziemia.ts'
+import {HALF_HERE, hostOf, plotCorner, plotLimit, plotsUnder, quotePlots} from '../../shared/ziemia.ts'
 import {type Game, refuse} from '../game.ts'
 import {stirStops} from '../sim/okolica.ts'
 import {adoptStations, moveIn} from '../sim/towns.ts'
 import {zajetyPlac} from '../sim/zajezdnie.ts'
 import {aroundOf, incomeOf, totalIncome} from '../sim/ziemia.ts'
 import type {Building, Player, Town} from '../types.ts'
+import {zwroc} from '../zgody.ts'
 import {sweepOzdoby} from './ozdoby.ts'
 import {dissolve, electMayor, foundTown, nameForNew} from './town.ts'
 import {type Doer, int, needLevel, needNear, text, tile} from './wejscie.ts'
-import {agreed, landOf, needRoom, reprice, takeLand} from './ziemia.ts'
+import {agreed, countPlots, landOf, needRoom, reprice, takeLand} from './ziemia.ts'
 
 const known = (id: string): BuildingType => BUILDINGS.get(id) ?? refuse('Nie ma takiego budynku')
 
 const ownBuilding = (g: Game, p: Player, id: number): Building => {
   const b = g.world.buildings.get(id) ?? refuse('Nie ma takiego budynku')
   return b.owner === p.id ? b : refuse('To nie twój budynek')
+}
+
+/** Zburzyć wolno swój budynek i dom gościa, który stoi na własnej ziemi: inaczej ziemia byłaby zajęta na zawsze */
+const razeable = (g: Game, p: Player, id: number): Building => {
+  const b = g.world.buildings.get(id) ?? refuse('Nie ma takiego budynku')
+  const guest = b.owner !== p.id && plotsUnder(b).every(plot => g.world.parcel(plot)?.owner === p.id)
+  return b.owner === p.id || guest ? b : refuse('To nie twój budynek')
 }
 
 /** Dom i fabryka to już miejscowość, choćby nowa; reszta poradzi sobie na pustkowiu */
@@ -98,15 +106,18 @@ export function annex(g: Game, town: Town, fresh: readonly number[]): void {
 
 // --- Czynności ---
 
-/** Po każdej zmianie zabudowy: burmistrz, dochód, ceny i spis ziemi */
-function settled(g: Game, p: Player, plots: readonly number[], town: Town | null): void {
+/** Po każdej zmianie zabudowy: burmistrz, dochód, ceny i spis ziemi. `owner` to ktoś inny, kogo ta zmiana też dotyczy. */
+function settled(g: Game, p: Player, plots: readonly number[], town: Town | null, owner: number | null = p.id): void {
   reprice(g, plots)
   if (town) {
     electMayor(g, town)
     g.world.touch('miasto', town)
     g.townsChanged.add(town)
   }
-  g.tell(p, {income: Math.round(totalIncome(g, p.id)), ...landOf(g, p)})
+  for (const id of new Set([p.id, owner])) {
+    const one = id === null ? undefined : g.sessions.get(id)?.player
+    if (one) g.tell(one, {income: Math.round(totalIncome(g, one.id)), ...landOf(g, one)})
+  }
 }
 
 /** Kto stoi na placu budowy, ten przechodzi obok, zamiast zostać w ścianie */
@@ -156,9 +167,12 @@ export function construct(g: Game, p: Player, id: string, x: number, y: number, 
   const joins = type.deposit ? null : townBy(townOn, plots)
   const founded = !joins && makesTown(type) ? nameForNew(g, name) : null
   needGoods(p, type)
-  const land = agreed(g, quotePlots(w, p.id, plots))
-  const rails = plots.map(plot => w.parcel(plot)).filter(d => d?.owner === p.id && d.rail)
-  needRoom(g, p, land.buy.length + rails.length)
+  const land = agreed(g, p, quotePlots(w, p.id, plots))
+  const host = w.players.get(hostOf(w, p.id, plots, land) ?? refuse(HALF_HERE))!
+  const rails = plots.map(plot => w.parcel(plot)).filter(d => d?.owner === host.id && d.rail)
+  if (host === p) needRoom(g, p, land.buy.length + rails.length)
+  else if (rails.length && countPlots(g, host.id) + rails.length > plotLimit(host.level))
+    refuse(msg('Tu leży tylko ziemia pod tor, a {kto} ma już komplet działek. Dom się nie zmieści.', {kto: host.name}))
   g.charge(p, price + land.cost)
   useGoods(g, p, type)
   takeLand(g, p, land, false)
@@ -187,7 +201,7 @@ export function construct(g: Game, p: Player, id: string, x: number, y: number, 
   clearSite(g, b)
   sweepOzdoby(g, tilesOf(b))
   g.out.chunk(chunkAt(x, y), 'budynek', g.buildingInfo(b))
-  settled(g, p, plots, town)
+  settled(g, p, plots, town, host.id)
   stirStops(g, x, y)
   count(g, p, type)
   g.experience(p, 10 + price / 150)
@@ -209,7 +223,7 @@ function evict(g: Game, town: Town | null, people: number): void {
 }
 
 export function demolish(g: Game, p: Player, id: number): undefined {
-  const b = ownBuilding(g, p, id)
+  const b = razeable(g, p, id)
   const type = buildingType(b.type)
   needNear(p, b.x + type.size / 2, b.y + type.size / 2)
   if (zajetyPlac(g, b)) refuse('Na placu stoi autobus: najpierw go stąd wyprowadź')
@@ -219,8 +233,8 @@ export function demolish(g: Game, p: Player, id: number): undefined {
   sweepOzdoby(g, tilesOf(b))
   evict(g, town, b.people ?? 0)
   g.out.chunk(chunkAt(b.x, b.y), 'bez-budynku', b.id)
-  g.earn(p, (type.price ?? 0) * REFUND)
-  settled(g, p, plots, town)
+  zwroc(g, p, b.owner, (type.price ?? 0) * REFUND)
+  settled(g, p, plots, town, b.owner)
   stirStops(g, b.x, b.y)
   if (town) dissolve(g, town)
 }

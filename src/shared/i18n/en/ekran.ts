@@ -188,7 +188,7 @@ export default {
   'Wejdź: {sklep}': 'Enter: {sklep}',
   'Odłóż towar do składu': 'Put the goods in the depot',
   'Przyjmij numer: {kto}': "Take {kto}'s number",
-  'Wymień się numerem: {kto}': 'Swap numbers with {kto}',
+
   'Numer podany. Teraz kolej na: {kto}': "Number handed over. Now it's up to {kto}",
 
   // --- Znaleziska, zdjęcia, rzuty ---

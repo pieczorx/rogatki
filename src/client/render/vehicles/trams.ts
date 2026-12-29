@@ -4,6 +4,7 @@ import {graffiti, openPlatform} from './coaches.ts'
 import {cabWindow, eyes, lamps, moodOf, moustache, mouth, strip, tailLamps, windscreen} from './faces.ts'
 import {type End, flatEnd, Hull, type Nose, type Profile} from './hull.ts'
 import {textWidth, write} from './letters.ts'
+import {tabliczka} from './napis.ts'
 import {decorate, door, glassFor, has, paintLook, type Part, ribs, skinOf, trims, windows} from './livery.ts'
 import {cabs, carriesPantograph, gangway} from './multiple.ts'
 import {
@@ -406,18 +407,8 @@ export function boxTram(p: Part): Bryla {
       const f = hull.onNose(end, 0, (top + eave) / 2 + 0.05)
       rim(s, f, 0, 0, 0.24, 0.036, 0.007, 0.012, '#3a3d45')
     })
-    const text = look.sign ?? ''
-    if (text)
-      s.as({neon: 0.5}, () =>
-        write(
-          s,
-          hull.onNose(end, 0, (top + eave) / 2 + 0.06),
-          text.slice(0, 7),
-          Math.min(0.034, 0.2 / textWidth(text.slice(0, 7))),
-          '#ffc23a',
-          {lift: 0.011, bold: 1.3}
-        )
-      )
+    const f = hull.onNose(end, 0, (top + eave) / 2 + 0.06)
+    tabliczka(s, {f, h: 0.034, w: 0.2, color: '#ffc23a', neon: 0.5, lift: 0.011, bold: 1.3}, look.sign?.slice(0, 7) ?? '')
     // Gumowy zderzak na całą szerokość, a w nim hak
     s.as({gloss: 0.15}, () => hull.noseRect(end, 0, q - 0.04, 0.35, 0.98, '#24262c', {lift: 0.02}))
     hull.noseRect(end, 0, 0.9, 0.02, 0.3, shade(c.front, 0.55), {lift: 0.006})
@@ -486,6 +477,8 @@ export function lowTram(p: Part): Bryla {
   for (const end of cabs(p)) {
     windscreen(hull, end, 1.98, belt - 0.12, top + 0.28, {mask: '#12161b', inset: 0.13})
     s.as({gloss: 0.92}, () => hull.noseRect(end, 2.1, 2.9, belt + 0.1, top - 0.05, GLASS, {lift: 0.006, glow: 0.11}))
+    // Z fabryki ma tylko numer na dachu, a kierunek zapala się dopiero z kursem
+    tabliczka(s, {f: hull.onNose(end, 0, top + 0.14), h: 0.026, w: 0.19, color: '#ffc23a', neon: 0.5, lift: 0.012, bold: 1.2}, '')
     if (comic) {
       const mood = moodOf(v.id)
       eyes(hull, end, mood, {z: 0.115, s: 1.45, r: 0.046, lid: shade(c.front, 0.8), up: 0.25})
@@ -604,12 +597,9 @@ export function deckTram(p: Part): Bryla {
     tailLamps(hull, end, 0.15, 1.3, 0.018)
     // Skrzynka z nazwą trasy
     const f = hull.onNose(end, 0, 3.5)
-    const text = look.sign ?? ''
     pane(s, f, 0, 0, 0.27, 0.06, '#1a1c20', 0.006)
-    s.drobne(() => {
-      rim(s, f, 0, 0, 0.27, 0.06, 0.008, 0.012, '#e8c987')
-      if (text) s.as({neon: 0.4}, () => write(s, f, text, Math.min(0.044, 0.24 / textWidth(text)), '#ffc23a', {lift: 0.008, bold: 1.2}))
-    })
+    s.drobne(() => rim(s, f, 0, 0, 0.27, 0.06, 0.008, 0.012, '#e8c987'))
+    tabliczka(s, {f, h: 0.044, w: 0.24, color: '#ffc23a', neon: 0.4, lift: 0.008, bold: 1.2}, look.sign ?? '')
     s.as({gloss: 0.2}, () => hull.noseRect(end, 0, round ? 1.98 : 0.98, 0.1, 0.7, '#33363e', {lift: 0.012}))
     lifeguard(s, hull.noseAt(end, 0, 0.3)[0], end, 0.34)
   }

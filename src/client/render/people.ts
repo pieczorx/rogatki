@@ -2,14 +2,16 @@ import {BufferAttribute, BufferGeometry, type Camera, DirectionalLight, Mesh, Me
 import {RUN_SPEED, WALK_SPEED} from '../../shared/balance.ts'
 import {ANIMAL_IDS, FUR_COUNT, type Look} from '../../shared/characters.ts'
 import {DX, DY} from '../../shared/geo.ts'
-import {tr} from '../../shared/i18n/tlumacz.ts'
+import {krokPieszo, osiadzPieszo, tunelPod} from '../../shared/gory.ts'
+import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import {planksAt} from '../../shared/pomosty.ts'
 import type {Effect, TrainInfo} from '../../shared/protocol.ts'
 import {PERSON_TALL} from '../../shared/skala.ts'
 import {titleOf} from '../../shared/titles.ts'
-import {isRock, isWater} from '../../shared/worldgen.ts'
+import {isWater} from '../../shared/worldgen.ts'
 import {party} from '../party.ts'
-import {ui} from '../state.ts'
+import {phone, ui} from '../state.ts'
+import {kolorZnajomego} from '../ui/znajomi.ts'
 import {type Walker, world} from '../world.ts'
 import {Actor, BODY, type Doing, holds} from './chars/actor.ts'
 import {Bits} from './chars/bits.ts'
@@ -21,7 +23,7 @@ import {type Seating, seatOf} from './chars/seating.ts'
 import {hatch, put} from './chars/things.ts'
 import {Rings} from './chars/rings.ts'
 import type {Zaloga} from './chars/zaloga.ts'
-import {label, setLabel} from './labels.ts'
+import {label, setPlayerLabel} from './labels.ts'
 import {lamps} from './lamps.ts'
 import type {Trains} from './trains.ts'
 import {ASPHALT, HALF} from './models/nawierzchnie.ts'
@@ -43,7 +45,12 @@ interface Puppet {
   doing: Doing
   look: string
   name: Sprite
-  title: Sprite | null
+  /** Ile widać nad głową: 0 samo imię, 1 także poziom i tytuł, 2 także to, z czego słynie */
+  tag: 0 | 1 | 2
+  /** Kiedy napis nad głową sprawdza się znowu */
+  tagAt: number
+  /** Dłuższy napis jest większy, bo ma drobny druk; rośnie płynnie */
+  tagSize: number
   /** Wygładzona prędkość: z sieci położenie przychodzi skokami */
   speed: number
   /** Kiedy ostatnio poleciała łza, nutka albo kurz */
@@ -71,11 +78,14 @@ const inHeap = (x: number, y: number): boolean =>
   )
 
 /** Nad pociągiem w tunelu skała się rozchyla, więc sylwetka tylko by przeszkadzała; pieszemu nikt jej nie rozchyli */
-const buried = (x: number, z: number): boolean => {
-  const [tx, tz] = [Math.floor(x), Math.floor(z)]
-  return isRock(world.kind(tx, tz)) && (world.rail(tx, tz) !== 0 || world.tram(tx, tz) !== 0)
-}
+const buried = (x: number, z: number): boolean => tunelPod(world, Math.floor(x), Math.floor(z))
 const NAMED = 40
+/** Od ilu pól i najwyżej u ilu osób widać coraz więcej nad głową: w tłumie wystarczą imiona */
+const TAGS = [
+  {far: 16, many: 12},
+  {far: 5, many: 5}
+] as const
+const TAG_MS = 400
 /** Od tego momentu wchodzenia w głowę własnej postaci już nie widać */
 const HEAD = 0.55
 
@@ -165,26 +175,45 @@ export class People {
   #remove(id: number): void {
     const p = this.#puppets.get(id)
     if (!p) return
-    for (const s of [p.name, p.title]) {
-      if (!s) continue
-      this.#scene.remove(s)
-      s.material.dispose()
-    }
+    this.#scene.remove(p.name)
+    p.name.material.dispose()
     this.#puppets.delete(id)
+  }
+
+  /** `n` to miejsce w kolejce od najbliższej osoby, a `far` odległość od niej. Zapas przy odchodzeniu, żeby napis nie migał. */
+  #tag(p: Puppet, w: Walker, n: number, far: number, now: number): void {
+    const fits = ({far: reach, many}: (typeof TAGS)[number], had: boolean): boolean =>
+      far < reach + (had ? 1.5 : 0) && n <= many + (had ? 2 : 0)
+    const mine = far < 0
+    const tag = !fits(TAGS[0], p.tag > 0) ? 0 : !mine && fits(TAGS[1], p.tag > 1) ? 2 : 1
+    if (tag === p.tag && now < p.tagAt) return
+    p.tag = tag
+    p.tagAt = now + TAG_MS
+    const {id, name, country, level, title, slawa} = w.info
+    const friend = tag > 0 && phone.state?.friends.some(f => f.id === id)
+    setPlayerLabel(p.name, {
+      name,
+      country,
+      ...(tag > 0 && {level, title: title ? tr(titleOf(title).name) : undefined}),
+      ...(friend && {friend: kolorZnajomego(id)}),
+      ...(tag > 1 && {fame: [friend ? tr('w znajomych') : '', slawa ? say(slawa) : ''].filter(Boolean).join(' · ')})
+    })
   }
 
   #puppet(w: Walker, look: Look): Puppet {
     let p = this.#puppets.get(w.info.id)
     const key = lookKey(look)
     if (!p) {
-      const name = label(w.info.name, 'gracz', undefined, w.info.country)
+      const name = label(w.info.name, 'gracz')
       this.#scene.add(name)
       p = {
         actor: new Actor(look, w.info.id),
         doing: {x: w.x, y: 0, z: w.y, speed: 0},
         look: key,
         name,
-        title: null,
+        tag: 0,
+        tagAt: 0,
+        tagSize: 1,
         speed: 0,
         puff: 0,
         footing: null,
@@ -200,19 +229,10 @@ export class People {
       p.actor.dress(look)
       p.actor.trick('podskok')
     }
-    setLabel(p.name, w.info.name, 'gracz', undefined, w.info.country)
-    const title = w.info.title ? tr(titleOf(w.info.title).name) : null
-    if (title && !p.title) this.#scene.add((p.title = label(title, 'tytul')))
-    else if (title) setLabel(p.title!, title, 'tytul')
-    else if (p.title) {
-      this.#scene.remove(p.title)
-      p.title.material.dispose()
-      p.title = null
-    }
     return p
   }
 
-  update(dt: number, yaw: number, focusX: number, focusY: number, grow: number): void {
+  update(dt: number, time: number, yaw: number, focusX: number, focusY: number, grow: number): void {
     const cast = this.#cast
     // Kamera nisko nad ziemią to widok z oczu albo zza pleców
     this.#eyes += ((this.#crowd.low ? 1 : 0) - this.#eyes) * min(1, dt * 6)
@@ -231,7 +251,8 @@ export class People {
     const seated = new Map<number, number>()
     let builds = 1
     let {rich} = this.#crowd
-    near.forEach(({w}, i) => {
+    const now = performance.now()
+    near.forEach(({w, far: apart}, i) => {
       const {auto} = w.info
       const driver = auto == null ? null : world.autos.get(auto)?.info.driver
       const wheel = auto == null ? null : this.drive(auto, driver?.kind === 'gracz' && driver.id === w.info.id ? 0 : 1)
@@ -304,19 +325,21 @@ export class People {
       const open = this.#eyes < 0.5 || (far < 16 && this.#crowd.clear(d.x, d.z))
       const named = i < NAMED && !hidden && !wheel && visible && open
       p.name.visible = named
-      if (p.title) p.title.visible = named && far < 40
       if (!named) return
+      this.#tag(p, w, i, apart, now)
       // Z góry napis rośnie z odległością kamery, a z bliska trzyma stały rozmiar na ekranie
       const eyes = this.#eyes
-      const tall = 0.25 * grow * (1 - eyes) + max(0.05, min(0.5, far * 0.034)) * eyes
+      p.tagSize += (1 + p.tag * 0.17 - p.tagSize) * min(1, dt * 7)
+      const tall = (0.25 * grow * (1 - eyes) + max(0.05, min(0.5, far * 0.034)) * eyes) * p.tagSize
       const top = d.y + actor.top * (d.swims ? 0.6 : 1) + (d.gear ? 0.12 * BODY * big : 0) + 0.03 + tall * 0.55
-      this.#write(p.name, d.x, top + (p.title ? tall * 0.85 : 0), d.z, tall)
-      if (p.title) this.#write(p.title, d.x, top - tall * 0.05, d.z, tall * 0.62)
+      const {ratio, rows = 1} = p.name.userData as {ratio: number; rows?: number}
+      p.name.position.set(d.x, top + ((rows - 1) * tall) / 2, d.z)
+      p.name.scale.set(tall * rows * ratio, tall * rows, 1)
     })
     for (const id of this.#puppets.keys()) if (!shown.has(id)) this.#remove(id)
     for (const id of this.#hired.keys()) if (!world.trains.has(id)) this.#hired.delete(id)
     for (const [id, t] of world.trains) if (this.#pumped(t)) this.#hire(id, t, dt)
-    this.#crowd.update(dt, focusX, focusY, big)
+    this.#crowd.update(dt, time, focusX, focusY, big)
     this.#bits.update(dt)
     this.#bits.draw(cast, yaw)
     this.#rings.update(dt)
@@ -354,12 +377,6 @@ export class People {
     actor.draw(this.#cast, d)
   }
 
-  #write(sprite: Sprite, x: number, y: number, z: number, tall: number): void {
-    const {ratio} = sprite.userData as {ratio: number}
-    sprite.position.set(x, y, z)
-    sprite.scale.set(tall * ratio, tall, 1)
-  }
-
   #go(p: Puppet, w: Walker, mine: boolean, dt: number): void {
     const {doing: d} = p
     let moving = mine ? this.self.moving : false
@@ -373,7 +390,7 @@ export class People {
       const {x, y} = w
       w.x += (w.tx - w.x) * ease
       w.y += (w.ty - w.y) * ease
-      w.z = world.spis.krok(x, y, w.z, w.x, w.y, 0.4, 0.2) ?? world.spis.osiadz(w.x, w.y, w.z)
+      w.z = krokPieszo(world, x, y, w.z, w.x, w.y, 0.4, 0.2) ?? osiadzPieszo(world, w.x, w.y, w.z)
       moving = hypot(w.tx - w.x, w.ty - w.y) > 0.03
     }
     const dx = w.x - p.lastX
@@ -590,6 +607,8 @@ export class People {
     } else if (e.t === 'rzut') this.#throw(e)
     else if (e.t === 'awans' || e.t === 'brawo') {
       const p = this.#puppets.get(e.player)
+      const w = world.players.get(e.player)
+      if (w && e.t === 'awans') w.info.level = e.level
       if (!p) return
       p.actor.gesture('kibicuje')
       this.#burst('gwiazda', p, 9)

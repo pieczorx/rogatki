@@ -2,7 +2,7 @@ import {REFUND} from '../../shared/balance.ts'
 import {colorOf, OZDOBY, type OzdobaType, ozdobaType} from '../../shared/catalog/ozdoby.ts'
 import {DX, DY, type Point, SIDES} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
-import {clash, onOwnLand, placeError, PLOT_TRINKETS, SNAP, snap} from '../../shared/ozdoby.ts'
+import {clash, mayTake, placeError, PLOT_TRINKETS, SNAP, snap} from '../../shared/ozdoby.ts'
 import type {EfektId} from '../../shared/swiatlo.ts'
 import {plotAt} from '../../shared/ziemia.ts'
 import {ozdobaModel} from '../render/models/ozdoby/index.ts'
@@ -125,7 +125,7 @@ export function razeOzdoba(at: Point): Idea | null {
   const me = ui.me?.id ?? -1
   for (const o of world.ozdoby.values()) {
     const far = Math.hypot(o.x - at.x, o.y - at.y) - (ozdobaType(o.type).wide ?? 0) * 0.6
-    if (far >= near || (o.owner !== me && !onOwnLand(world, me, o.x, o.y))) continue
+    if (far >= near || !mayTake(world, me, o, ozdobaType(o.type))) continue
     near = far
     best = o
   }

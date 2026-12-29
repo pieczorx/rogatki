@@ -111,7 +111,7 @@ export class Diorama {
     safely('przejazdy', () => this.crossings.update(dt, x, y, this.people.self, grow))
     safely('auta', () => this.traffic.update(f))
     safely('flota', () => this.flota.update(f))
-    safely('ludzie', () => this.people.update(dt, stage.turned, x, y, grow))
+    safely('ludzie', () => this.people.update(dt, f.time, stage.turned, x, y, grow))
     safely('zwierzęta', () => this.wildlife.update(f))
     safely('znaleziska', () => this.finds.update(f))
     safely('napisy', () => this.signs.update(x, y, grow))

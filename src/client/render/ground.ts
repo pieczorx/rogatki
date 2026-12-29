@@ -82,7 +82,14 @@ export class Ground {
         if (this.#tiles.has(near)) for (const layer of ['tracks', 'streets', 'border', 'bridges', 'siec'] as const) this.#ask(near, layer)
       }
     })
-    world.on('chunk-gone', key => this.#drop(key))
+    world.on('chunk-gone', key => {
+      this.#drop(key)
+      // Cały most rysuje pierwszy wczytany kawałek, więc gdy ten odchodzi, długa przeprawa przechodzi na następny
+      for (const b of world.bridges.values()) {
+        const under = new Set(tilesOfBridge(b).map(q => chunkAt(q.x, q.y)))
+        if (under.has(key)) for (const near of under) this.#ask(near, 'bridges')
+      }
+    })
     world.on('tiles', tiles => {
       for (const {x, y} of tiles) {
         this.#regrow(x, y)
@@ -164,6 +171,11 @@ export class Ground {
   /** Rośliny i pomosty ustępują temu, co stoi na polu obok, a pole obok bywa już w innym kawałku */
   #regrow(x: number, y: number, size = 1): void {
     for (const cx of [x - 1, x + size]) for (const cy of [y - 1, y + size]) this.#ask(chunkAt(cx, cy), 'nature')
+  }
+
+  /** Coś, czego nie ma na mapie pól, zajęło miejsce roślinom: szlak albo schronisko */
+  regrow(tiles: Iterable<{x: number; y: number}>): void {
+    for (const {x, y} of tiles) this.#ask(chunkAt(x, y), 'nature')
   }
 
   #ask(key: number, layer: Layer | 'all'): void {

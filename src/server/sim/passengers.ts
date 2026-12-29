@@ -2,7 +2,6 @@ import {
   BOARD_RATE,
   DRIVER_SHARE,
   fare,
-  OFFLINE_SHARE,
   STATION_SHARE,
   stationReach,
   stationRoom,
@@ -24,6 +23,7 @@ import {exchangeCargo} from './industry.ts'
 import {type Area, areaOf, pullOf, sourceOf} from './okolica.ts'
 import {effectOf} from './skutki.ts'
 import {welcomeArrivals} from './towns.ts'
+import {nadzor} from './ziemia.ts'
 import {specOf, tilesUnder} from './trains.ts'
 import {przystanekAutobusu} from './autobusy.ts'
 import {sightseers, wanderlust, wonders} from './turysci.ts'
@@ -173,10 +173,10 @@ export function payOut(g: Game, t: Train, s: Station, gross: number): number {
   let net = gross * bonus(g, owner.id, s.town, specOf(t).lead.traction === 'para')
   if (t.driver?.kind === 'maszynista') net *= 1 - DRIVER_SHARE * (1 - effectOf(g, 'maszynisci', s.x + 0.5, s.y + 0.5, t.owner))
   // Bez nadzoru większość jedzie na gapę
-  if (!g.isOnline(t.owner)) net *= OFFLINE_SHARE
+  net *= nadzor(g, owner)
   const host = s.owner === t.owner ? undefined : g.world.players.get(s.owner)
   if (host) {
-    g.earn(host, net * STATION_SHARE)
+    g.earn(host, net * STATION_SHARE * nadzor(g, host))
     net *= 1 - STATION_SHARE
   }
   net = Math.round(net)
@@ -191,7 +191,7 @@ function payMayor(g: Game, town: Town, gross: number): void {
   const mayor = town.owner === null ? undefined : g.world.players.get(town.owner)
   if (!mayor) return
   const before = Math.floor(town.fees ?? 0)
-  town.fees = (town.fees ?? 0) + gross * MAYOR_FEE
+  town.fees = (town.fees ?? 0) + gross * MAYOR_FEE * nadzor(g, mayor)
   const whole = Math.floor(town.fees) - before
   if (whole) g.earn(mayor, whole)
   g.world.touch('miasto', town)

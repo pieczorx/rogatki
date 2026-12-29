@@ -784,16 +784,20 @@ export function tracksLayer(c: ClientChunk): Built {
   for (let i = 0; i < CHUNK * CHUNK; i++) {
     const rail = c.rail[i]!
     const tram = c.tram[i]!
-    if (!rail && !tram) continue
-    busy = true
+    const road = c.road[i]!
+    if (!rail && !tram && !road) continue
     const x = x0 + (i % CHUNK)
     const y = y0 + Math.floor(i / CHUNK)
     const kind = c.kind[i] as Terrain
     // Wnętrze góry buduje tunnel.ts, a tutaj zostaje tylko to, co widać z zewnątrz
-    if (isRock(kind)) continue
+    if (isRock(kind)) {
+      busy = true
+      continue
+    }
+    if (rail || tram) busy = true
     if (rail) drawRail(pen, x, y, rail, (c.wire[i]! & DRUT_KOLEI) !== 0, platform)
     if (tram) drawTram(pen, x, y, tram, platform)
-    portalsAt(pen, lamps, x, y, rail || tram)
+    if (portalsAt(pen, lamps, x, y, rail | tram | road)) busy = true
   }
   const extra: Object3D[] = tunnelsOf(c, pen, lamps)
   if (!busy) return {geometry: null}

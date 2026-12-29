@@ -24,6 +24,11 @@ export interface BridgeType {
   rise?: number
   /** O ile pomost podnosi się na jednym polu, zanim dojdzie do `rise` */
   slope?: number
+  /**
+   * Podpory, przez które nic nie przepłynie: co ile pól stoją i pół ich szerokości. Z `open` jest odwrotnie: w wodzie stoi
+   * cały most, a co `every` pól ma przepust.
+   */
+  blocks?: {every: number; half: number; open?: true}
   joke: string
 }
 
@@ -430,6 +435,109 @@ const LIST: readonly BridgeType[] = [
     speed: 1,
     rise: 0.6,
     joke: 'Po trzęsieniu ziemi urósł o metr. Podatek też.'
+  },
+  // Przez całe jezioro
+  {
+    id: 'ubein',
+    name: 'Tekowy U Bejn',
+    real: 'U Bein, Mjanma',
+    carries: NOGI,
+    min: 6,
+    max: 40,
+    base: 150,
+    cost: 45,
+    level: 4,
+    speed: 1,
+    joke: 'Ma tysiąc słupów i ani jednej poręczy.'
+  },
+  {
+    id: 'pontony',
+    name: 'Pontonowy',
+    real: 'Evergreen Point, Seattle',
+    carries: DROGA,
+    min: 6,
+    max: 26,
+    base: 900,
+    cost: 260,
+    level: 6,
+    speed: 0.6,
+    joke: 'Buja tak, że choroba morska łapie kierowców.'
+  },
+  {
+    id: 'grobla',
+    name: 'Grobla z przepustami',
+    real: 'Causeway, Singapur i Malezja',
+    carries: WSZYSCY,
+    min: 8,
+    max: 40,
+    base: 2200,
+    cost: 420,
+    level: 7,
+    speed: 0.9,
+    blocks: {every: 7, half: 0.55, open: true},
+    joke: 'Wsypano tu pół góry. Druga połowa czeka na dotację.'
+  },
+  {
+    id: 'fordon',
+    name: 'Fordoński',
+    real: 'Most Fordoński, Bydgoszcz',
+    carries: WSZYSCY,
+    min: 8,
+    max: 40,
+    base: 5200,
+    cost: 680,
+    level: 9,
+    speed: 0.85,
+    rise: 0.5,
+    slope: 0.1,
+    joke: 'Kto liczy przęsła, ten zawsze gubi się przy siódmym.'
+  },
+  {
+    id: 'siedem',
+    name: 'Siedem Mil',
+    real: 'Seven Mile Bridge, Floryda',
+    carries: DROGA,
+    min: 10,
+    max: 40,
+    base: 7000,
+    cost: 780,
+    level: 11,
+    speed: 1,
+    rise: 1.9,
+    slope: 0.11,
+    joke: 'Latarnie są zajęte. Pelikany mają rezerwację.'
+  },
+  {
+    id: 'rion',
+    name: 'Rion Antirion',
+    real: 'Rion–Andirrion, Grecja',
+    carries: DROGA,
+    min: 14,
+    max: 40,
+    base: 26_000,
+    cost: 2300,
+    level: 17,
+    speed: 1,
+    rise: 2.2,
+    slope: 0.17,
+    blocks: {every: 9, half: 0.5},
+    joke: 'Stoi na dnie luzem, więc trzęsienie ziemi go najwyżej przestawi.'
+  },
+  {
+    id: 'czanakkale',
+    name: 'Czanakkale',
+    real: 'Most Çanakkale 1915, Turcja',
+    carries: WSZYSCY,
+    min: 16,
+    max: 40,
+    base: 38_000,
+    cost: 3200,
+    level: 20,
+    speed: 1,
+    rise: 2.4,
+    slope: 0.18,
+    blocks: {every: 99, half: 0.45},
+    joke: 'Łączy dwa kontynenty i dzieli budżet na pół.'
   }
 ]
 
@@ -441,6 +549,8 @@ export const bridgeType = (id: string): BridgeType => {
   return type
 }
 export const bridgeCost = (type: BridgeType, tiles: number): number => type.base + type.cost * tiles
+/** Szerszej wody nie przeskoczy żaden most */
+export const WIDEST = Math.max(...LIST.map(b => b.max))
 export const reaches = (type: BridgeType, tiles: number): boolean => tiles >= type.min && tiles <= type.max
 /** Most, po którym droga i tor biegną razem */
 export const isShared = (type: BridgeType): boolean => type.carries.includes('auto') && type.carries.includes('pociag')
@@ -453,9 +563,24 @@ export const DECK = 0.12
 /** Poziom pomostu na środku pola `i` z `n`: jeden dla toru, drogi, auta i postaci */
 export function deckLevel(type: BridgeType, i: number, n: number): number {
   const rise = type.rise ?? 0
-  const up = Math.min(Math.abs(rise), (type.slope ?? 0.17) * Math.min(i, n - 1 - i))
-  return DECK + Math.sign(rise) * up
+  const slope = type.slope ?? 0.17
+  const [high, climb] = [Math.abs(rise), slope * Math.min(i, n - 1 - i)]
+  // Wysoki most wygina się u góry łagodnie, bo na ostrym załamaniu wagon wisiałby w powietrzu
+  const bend = high > 1 ? slope * 3 : 0
+  const cut = bend && Math.max(0, bend - Math.abs(high - climb)) ** 2 / (4 * bend)
+  return DECK + Math.sign(rise) * (Math.min(high, climb) - cut)
 }
+
+/** Środki podpór albo przepustów, w polach od środka pierwszego pola mostu */
+export function standsOf({blocks}: BridgeType, n: number): number[] {
+  if (!blocks) return []
+  const count = Math.max(blocks.open ? 1 : 2, Math.round(n / blocks.every))
+  return Array.from({length: count}, (_, i) => ((i + 0.5) * n) / count - 0.5)
+}
+
+/** Czy most stoi tu w wodzie od dna po pomost */
+export const isSolid = (type: BridgeType, n: number, at: number): boolean =>
+  type.blocks !== undefined && standsOf(type, n).some(p => Math.abs(p - at) < type.blocks!.half) !== (type.blocks.open ?? false)
 
 /** Most na mapie: pierwsze pole wody, kierunek i liczba pól */
 export interface Placed {

@@ -2,7 +2,7 @@ import {hash} from '../../../shared/random.ts'
 import {type Shape, shade, type Vec} from '../kit.ts'
 import type {Bryla} from './bryla.ts'
 import type {End, Hull, Point} from './hull.ts'
-import {textWidth, write} from './letters.ts'
+import {tabliczka} from './napis.ts'
 import {
   CHROME,
   circle,
@@ -227,11 +227,9 @@ export function display(s: Bryla, f: Frame, text: string, w: number, h: number, 
   s.as({gloss: 0.6}, () => pane(s, f, 0, 0, w, h, '#101216', 0.004))
   s.drobne(() => {
     rim(s, f, 0, 0, w, h, 0.008, 0.009, '#2b2e35')
-    const letters = text.slice(0, 11)
-    if (!letters) return
-    const size = Math.min(h * 0.68, (w * 0.9) / Math.max(0.4, textWidth(letters)))
-    s.as({neon: 0.55, gloss: 0}, () => write(s, f, letters, size, color, {lift: 0.0055, bold: 1.1}))
   })
+  // Wąski pasek nad drzwiami tylko świeci
+  if (text) tabliczka(s, {f, h: h * 0.68, w: w * 0.9, color, neon: 0.55, lift: 0.0055, bold: 1.1}, text.slice(0, 11))
 }
 
 /** Szyba, która zawija się na skosy: maska, szkło, maszynista i wycieraczki */

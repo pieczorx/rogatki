@@ -3,6 +3,7 @@ import {computed, onBeforeUnmount, onMounted, ref, useTemplateRef} from 'vue'
 import {LANGUAGES} from '../../../shared/i18n/jezyki.ts'
 import {lang, locale, tr} from '../../../shared/i18n/tlumacz.ts'
 import {countryName} from '../../../shared/kraje.ts'
+import {ekran, przelaczEkran} from '../../ekran.ts'
 import {pad, type WynikHid} from '../../input/pad.ts'
 import {gameIn, rememberLang} from '../../jezyk.ts'
 import {sendProfile} from '../../net.ts'
@@ -15,6 +16,7 @@ import Arkusz from '../Arkusz.vue'
 import Flaga from '../Flaga.vue'
 import Ikona from '../Ikona.vue'
 import Kraje from '../Kraje.vue'
+import Przelacznik from '../Przelacznik.vue'
 import {guzik, sony} from '../guzikiPada.ts'
 import {STEROWANIE} from '../sterowanie.ts'
 import {uklad} from '../uklad.ts'
@@ -158,6 +160,7 @@ const sciaga = computed(() =>
           {{ nazwa }}
         </button>
       </div>
+      <Przelacznik v-if="ekran.mozna" :wlaczony="ekran.pelny" @zmien="przelaczEkran">{{ tr('Pełny ekran') }}</Przelacznik>
     </section>
 
     <section class="sekcja">

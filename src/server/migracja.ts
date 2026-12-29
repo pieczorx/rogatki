@@ -1,10 +1,14 @@
 import {START_MONEY} from '../shared/balance.ts'
 import {wardrobeWith} from '../shared/catalog/rzeczy.ts'
-import {distance} from '../shared/geo.ts'
+import {buildingType} from '../shared/catalog/buildings.ts'
+import {dirsOf, distance, DX, DY, opposite, type Point, SIDES, tileKey, tileOf} from '../shared/geo.ts'
 import {goalAt, goalBefore, goalId} from '../shared/goals.ts'
 import {type Msg, msg} from '../shared/i18n/tlumacz.ts'
+import {MinHeap} from '../shared/heap.ts'
+import {cellsOf} from '../shared/obrys.ts'
+import {isWater} from '../shared/worldgen.ts'
 import type {Store} from './store.ts'
-import {freshHobby, type Player, type Station} from './types.ts'
+import {type Building, freshHobby, type Player, type Station} from './types.ts'
 import type {World} from './world.ts'
 
 /** Podnosimy, gdy generator albo zasady zmienią się tak, że starej mapy nie da się już używać */
@@ -108,6 +112,107 @@ export function aimAtStops(w: World): void {
     }
   }
 }
+
+/** Najdłuższy objazd domu, który stoi na drodze. Dalej to już inna droga, a nie objazd. */
+const DETOUR = 22
+const CLEARED = 'domy-z-drogi'
+
+/**
+ * Generator stawiał kiedyś chaty, nie patrząc na szosy między wsiami, i co szesnasta stanęła na jezdni. Chata gminy przenosi
+ * się obok razem z lokatorami, a dom gracza zostaje, więc to droga go omija. Raz, przy pierwszym starcie.
+ */
+export function leaveRoads(w: World): void {
+  if (w.noted(CLEARED, false)) return
+  const people = w.crowd()
+  const inTheWay = [...w.buildings.values()].filter(b => roadUnder(w, b).length > 0)
+  for (const b of inTheWay) {
+    if (b.owner !== null) goAround(w, b)
+    else moveHut(w, b, people)
+  }
+  w.note(CLEARED, true)
+}
+
+const roadUnder = (w: World, b: Building): Point[] =>
+  cellsOf(buildingType(b.type), b.turn)
+    .filter(c => c.solid)
+    .map(c => ({x: b.x + c.x, y: b.y + c.y}))
+    .filter(q => w.road(q.x, q.y) !== 0 && !isWater(w.kind(q.x, q.y)))
+
+function moveHut(w: World, b: Building, people: ReadonlySet<number>): void {
+  const town = w.towns.get(b.town ?? -1)
+  const at = town && w.emptyLot(town, buildingType(b.type).size, people, b)
+  if (!at) return
+  w.removeBuilding(b)
+  Object.assign(b, at)
+  w.addBuilding(b)
+}
+
+/** Prowadzi drogę dookoła domu po wolnej, niczyjej ziemi. Gdy się nie da, zostaje jak jest. */
+function goAround(w: World, b: Building): void {
+  const under = roadUnder(w, b)
+  // Szerokiej drogi ani przejazdu nikt nie przełoży sam
+  if (under.some(q => w.pasy(q.x, q.y) || w.rail(q.x, q.y) || w.tram(q.x, q.y))) return
+  const closed = new Set(under.map(q => tileKey(q.x, q.y)))
+  const ends = new Map<number, Point>()
+  for (const q of under)
+    for (const d of dirsOf(w.road(q.x, q.y))) {
+      const n = {x: q.x + DX[d], y: q.y + DY[d]}
+      if (!closed.has(tileKey(n.x, n.y))) ends.set(tileKey(n.x, n.y), n)
+    }
+  const [first, ...rest] = ends.values()
+  const paths = first ? rest.map(end => detour(w, first, end, closed)) : []
+  if (paths.includes(null)) return
+  const surface = w.surface(under[0]!.x, under[0]!.y)
+  for (const q of under) {
+    for (const d of dirsOf(w.road(q.x, q.y)))
+      w.setTile('road', q.x + DX[d], q.y + DY[d], w.road(q.x + DX[d], q.y + DY[d]) & ~(1 << opposite(d)))
+    w.setTile('road', q.x, q.y, 0)
+    w.setTile('surface', q.x, q.y, 0)
+  }
+  for (const path of paths as Point[][])
+    for (const [i, q] of path.entries()) {
+      if (!w.road(q.x, q.y)) w.setTile('surface', q.x, q.y, surface)
+      const n = path[i + 1]
+      const d = n && SIDES.find(d => q.x + DX[d] === n.x && q.y + DY[d] === n.y)
+      if (d !== undefined) w.link('road', q.x, q.y, d)
+    }
+}
+
+/** Najtańsza droga między dwoma polami: chętnie tym, co już leży, a dalej po ziemi, na której nic nie ma */
+function detour(w: World, from: Point, to: Point, closed: ReadonlySet<number>): Point[] | null {
+  const best = new Map<number, number>([[tileKey(from.x, from.y), 0]])
+  const back = new Map<number, number>()
+  const heap = new MinHeap()
+  heap.push(tileKey(from.x, from.y), 0)
+  while (heap.size) {
+    const key = heap.pop()
+    const p = tileOf(key)
+    if (p.x === to.x && p.y === to.y) {
+      const out = [p]
+      for (let k = back.get(key); k !== undefined; k = back.get(k)) out.push(tileOf(k))
+      return out.reverse()
+    }
+    const g = best.get(key)!
+    for (const d of SIDES) {
+      const [x, y] = [p.x + DX[d], p.y + DY[d]]
+      const n = tileKey(x, y)
+      if (closed.has(n)) continue
+      const linked = (w.road(p.x, p.y) & (1 << d)) !== 0
+      if (!linked && !joinable(w, p.x, p.y)) continue
+      if (!linked && !(w.road(x, y) ? joinable(w, x, y) : w.vacant(x, y))) continue
+      const next = g + (linked ? 0.2 : 1)
+      if (next > DETOUR || next >= (best.get(n) ?? Infinity)) continue
+      best.set(n, next)
+      back.set(n, key)
+      heap.push(n, next)
+    }
+  }
+  return null
+}
+
+/** Czy na tym polu wolno dołożyć skręt: nie na przejeździe, nie na moście i nie w szerokiej drodze */
+const joinable = (w: World, x: number, y: number): boolean =>
+  !(w.pasy(x, y) || w.rail(x, y) || w.tram(x, y) || isWater(w.kind(x, y))) && !w.occupied.has(tileKey(x, y))
 
 /** Stary świat trafia do pliku obok, a w bazie zostają sami gracze. Zwraca true, gdy zaczęto od nowa. */
 export function moveToNewWorld(store: Store): boolean {

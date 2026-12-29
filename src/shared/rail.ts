@@ -58,6 +58,9 @@ export const TRAM_COST: Record<Structure, number> = {ziemia: 14, most: 14, tunel
 export const DRUT_KOLEI = 1
 export const DRUT_ULICY = 2
 export const WIRE_COST = 12
+/** Dopłata do jezdni za każde pole przebite przez skałę: rura jest szersza niż kolejowa i trzeba ją wybrukować */
+export const ROAD_TUNNEL = 150
+export const drillCost = (kind: Terrain): number => (kind === Terrain.PEAK ? ROAD_TUNNEL * 2 : isRock(kind) ? ROAD_TUNNEL : 0)
 /** Ocean jest za głęboki na filary */
 export const isBridgeable = (kind: Terrain): boolean => isWater(kind) && kind !== Terrain.OCEAN
 
@@ -111,6 +114,7 @@ export type TrackError =
   | 'zla-stacja'
   | 'potrzebny-most'
   | 'brak-tuneli'
+  | 'w-skale'
   | 'wezel'
   | 'pasy'
 
@@ -125,6 +129,7 @@ export const TRACK_ERRORS: Record<TrackError, string> = {
   'zla-stacja': 'Przy peronie tor musi biec prosto',
   'potrzebny-most': 'Najpierw most: ten musi utrzymać pociąg',
   'brak-tuneli': 'Tunele odblokujesz na wyższym poziomie',
+  'w-skale': 'W skale jest już droga, a dwa tunele się nie skrzyżują',
   wezel: 'Tor zahaczy tu o węzeł drogowy',
   pasy: 'Wzdłuż pasów szerokiej drogi tor się nie zmieści. Aleja z torowiskiem ma na niego miejsce.'
 }
@@ -185,6 +190,7 @@ export function linkError(view: TileView, layer: Layer, x: number, y: number, d:
   if (isWater(kind) && !bridgeTakes(view, nx, ny, d, 'pociag')) return isBridgeable(kind) ? 'potrzebny-most' : 'za-gleboko'
   if (isWater(view.kind(x, y)) && !bridgeTakes(view, x, y, d, 'pociag')) return 'potrzebny-most'
   if (isRock(kind) && !limits.tunnels) return 'brak-tuneli'
+  if (isRock(kind) && view.road(nx, ny)) return 'w-skale'
   if (isDiagonal(d)) {
     // Drugi skos łączyłby te same cztery pola na krzyż, a tam nie ma pola, na którym mogłaby stanąć zwrotnica
     const side = turn(d, 2)
@@ -220,6 +226,7 @@ export function checkTrack(view: TileView, layer: Layer, path: readonly Point[],
   const firstKind = view.kind(first.x, first.y)
   if (isWater(firstKind) && !view.bridge(first.x, first.y)) return fail(isBridgeable(firstKind) ? 'potrzebny-most' : 'za-gleboko', 0)
   if (isRock(firstKind) && !limits.tunnels) return fail('brak-tuneli', 0)
+  if (isRock(firstKind) && view.road(first.x, first.y)) return fail('w-skale', 0)
 
   const masks = new Map<string, number>()
   const key = (p: Point): string => `${p.x},${p.y}`

@@ -13,12 +13,14 @@ import {
 } from 'three'
 import {BIOME_IDS, type BiomeId} from '../../shared/biomy.ts'
 import {clamp, smooth, toChunk, chunkKey} from '../../shared/geo.ts'
+import {RUN_OVER} from '../../shared/jazda.ts'
 import {poseAt} from '../../shared/motion.ts'
 import {pierOn} from '../../shared/pomosty.ts'
 import {chance, hash} from '../../shared/random.ts'
 import {isWater, Terrain} from '../../shared/worldgen.ts'
 import {struck} from '../../shared/wypadek.ts'
 import {world} from '../world.ts'
+import {sizeOf} from './auta/flota.ts'
 import type {Frame} from './diorama.ts'
 import {env} from './env.ts'
 import {type Shape, WORLD} from './kit.ts'
@@ -420,10 +422,10 @@ export class Wildlife {
   readonly #seen: Animal[] = []
   /** Kogo się boją: x, y, promień */
   readonly #threats: [number, number, number][] = []
-  /** Czoła jadących pociągów */
-  readonly #fronts: {x: number; y: number; angle: number; v: number; id: number}[] = []
-  /** Pociąg trafił zwierzę; `gore` mówi, czy leci w kawałkach, czy w całości */
-  hit: (x: number, y: number, angle: number, v: number, train: number) => void = () => {}
+  /** Czoła jadących pociągów i aut; auto nie ma numeru, bo krew na masce spłukuje deszcz */
+  readonly #fronts: {x: number; y: number; angle: number; v: number; id: number | null; reach: number}[] = []
+  /** Pociąg albo auto trafiło zwierzę; `gore` mówi, czy leci w kawałkach, czy w całości */
+  hit: (x: number, y: number, angle: number, v: number, train: number | null) => void = () => {}
   gore = true
 
   constructor(scene: Scene) {
@@ -626,7 +628,7 @@ export class Wildlife {
     if (shy) this.#flee(c, s, f.dt)
     const [x, y] = [s.x + c.fx, s.y + c.fy]
     this.#move(c, x, y, f.dt)
-    const train = this.#fronts.find(t => struck(t, t.v, x, y, 0.32))
+    const train = this.#fronts.find(t => struck(t, t.v, x, y, t.reach))
     if (train) {
       const force = 1 + Math.min(train.v, 12) * 0.32
       c.hit = {x, y, h: world.ground(x, y), vx: Math.cos(train.angle) * force, vy: Math.sin(train.angle) * force, at: f.time}
@@ -997,7 +999,16 @@ export class Wildlife {
       if (t.motion.v < 0.1) continue
       const p = poseAt(t.motion, t.lag)
       this.#threats.push([p.x, p.y, 0.8])
-      if (t.motion.v > 1.5) this.#fronts.push({x: p.x, y: p.y, angle: p.angle, v: t.motion.v, id: t.id})
+      if (t.motion.v > 1.5) this.#fronts.push({x: p.x, y: p.y, angle: p.angle, v: t.motion.v, id: t.id, reach: 0.32})
+    }
+    for (const a of world.autos.values()) {
+      const v = Math.abs(a.v)
+      if (!a.info.driver || v < 0.5 || Math.hypot(a.x - f.x, a.y - f.y) > 50) continue
+      this.#threats.push([a.x, a.y, 0.3 + v * 0.1])
+      if (v < RUN_OVER) continue
+      const angle = a.v < 0 ? a.angle + Math.PI : a.angle
+      const {front, half} = sizeOf(a.info.type)
+      this.#fronts.push({x: a.x + Math.cos(angle) * front, y: a.y + Math.sin(angle) * front, angle, v, id: null, reach: half + 0.08})
     }
     const reach = inside ? 34 : Math.min(44, 12 + stage.distance * 0.85)
     // Z wysoka mały zwierzak ma dwa piksele

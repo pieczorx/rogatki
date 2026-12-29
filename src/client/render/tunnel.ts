@@ -13,14 +13,16 @@ import {
   Vector4
 } from 'three'
 import {CHUNK, type Dir, dirsOf, DX, DY, hasDir, isDiagonal, opposite, tileKey} from '../../shared/geo.ts'
+import {roadType} from '../../shared/drogi.ts'
 import {hash} from '../../shared/random.ts'
 import {DRUT_KOLEI} from '../../shared/rail.ts'
-import {isRock} from '../../shared/worldgen.ts'
+import {isRock, type Terrain} from '../../shared/worldgen.ts'
 import {type ClientChunk, world} from '../world.ts'
 import {env} from './env.ts'
 import {Shape, shade, type Vec} from './kit.ts'
 import type {Lamp} from './lamps.ts'
 import {beside, centreLine, cut, type Knot, knotAt, lengthOf, levelOf, sweep, turnOf, ways} from './line.ts'
+import {HALF, pave} from './models/nawierzchnie.ts'
 import {write} from './models/napisy.ts'
 import {flank, mound, portal, PORTAL_STYLES, type PortalStyle, TUBE, VAULT, vent} from './models/portals.ts'
 import {WIRE_LEVEL} from './models/rails.ts'
@@ -28,7 +30,8 @@ import {C, stick} from './models/tools.ts'
 import {GROUND_MATERIAL} from './terrain.ts'
 import {drawTrack, type Pen} from './tracks.ts'
 
-const maskAt = (x: number, y: number): number => world.rail(x, y) || world.tram(x, y)
+/** Tor i droga nigdy nie dzielą rury, a na polu przed górą bywają obok siebie, więc liczą się razem */
+const maskAt = (x: number, y: number): number => world.rail(x, y) | world.tram(x, y) | world.road(x, y)
 const inRock = (x: number, y: number): boolean => isRock(world.kind(x, y)) && maskAt(x, y) !== 0
 
 // --- Dziura w górze ---
@@ -128,7 +131,7 @@ function markHoles(c: ClientChunk): void {
     const x = x0 + (i % CHUNK)
     const y = y0 + (i >> 5)
     const at = ((y & (SPAN - 1)) * SPAN + (x & (SPAN - 1))) * 4
-    let mask = c.rail[i]! || c.tram[i]!
+    let mask = c.rail[i]! | c.tram[i]! | c.road[i]!
     const dug = mask !== 0 && isRock(world.kind(x, y))
     let level = levelOf(x, y)
     if (mask && !dug) {
@@ -335,6 +338,15 @@ const FLOOR: readonly (readonly [number, number])[] = [
   [0.285, 0.048],
   [0.3, 0.0],
   [TUBE.half, 0.0]
+]
+/** Krawężniki po bokach jezdni; sama jezdnia jest taka jak na moście */
+const KERBS: readonly (readonly [number, number])[] = [
+  [-TUBE.half, 0.05],
+  [-HALF, 0.05],
+  [-HALF, 0.012],
+  [HALF, 0.012],
+  [HALF, 0.05],
+  [TUBE.half, 0.05]
 ]
 /** Ściany i sklepienie, licem do środka */
 const LINER: readonly (readonly [number, number])[] = [[TUBE.half, 0.0], [TUBE.half, 0.26], ...VAULT, [-TUBE.half, 0.26], [-TUBE.half, 0.0]]
@@ -590,8 +602,8 @@ function recess(s: Shape, line: readonly Knot[], side: 1 | -1, lining: Lining, s
   put(s, niceThing(hash(seed, 5, 5) % JOKES), knotAt([a, b], lengthOf([a, b]) / 2), side * 0.43, 0, side > 0 ? 0 : Math.PI)
 }
 
-/** Zwykłe pole rury: jeden tor, wjazd i wyjazd */
-function tube(s: Shape, x: number, y: number, line: readonly Knot[], wire: boolean): void {
+/** Zwykłe pole rury: jeden tor albo jezdnia, wjazd i wyjazd */
+function tube(s: Shape, x: number, y: number, line: readonly Knot[], wire: boolean, road: boolean): void {
   const {i, n, seed, lining} = boreAt(x, y)
   const straight = line.length < 5
   const knots = cut(line, straight ? 4 : 6)
@@ -599,7 +611,8 @@ function tube(s: Shape, x: number, y: number, line: readonly Knot[], wire: boole
   const side = lampSide(line)
   const lamp = lampAt(x, y) !== null
   const niche = straight && n > 4 && i % 4 === 2 ? (-side as 1 | -1) : 0
-  sweep(s, knots, FLOOR, (k, f) => (f === 2 ? shade('#8d857c', 0.95 + (k % 2) * 0.06) : f === 0 || f === 4 ? '#4f666c' : '#8a8178'))
+  if (road) sweep(s, knots, KERBS, (k, f) => (f === 2 ? '#6d6a68' : shade('#a39c91', 0.96 + (k % 2) * 0.05)))
+  else sweep(s, knots, FLOOR, (k, f) => (f === 2 ? shade('#8d857c', 0.95 + (k % 2) * 0.06) : f === 0 || f === 4 ? '#4f666c' : '#8a8178'))
   liner(s, knots, lining, shore === 0 ? 0.75 : shore === 1 ? 0.35 : 0.06, seed & 255, niche)
   if (niche) recess(s, knots, niche as 1 | -1, lining, hash(x, y, 3))
   const mid = knotAt(line, lengthOf(line) / 2)
@@ -663,7 +676,7 @@ function tube(s: Shape, x: number, y: number, line: readonly Knot[], wire: boole
 }
 
 /** Rozjazd, skrzyżowanie albo ślepy koniec: komora o obrysie dopasowanym do wszystkich rur, które się w niej spotykają */
-function chamber(s: Shape, x: number, y: number, mask: number): void {
+function chamber(s: Shape, x: number, y: number, mask: number, floor: number): void {
   const level = levelOf(x, y)
   const lines = ways(mask).map(([a, b]) => cut(centreLine(x, y, a, b, levelOf), 12))
   const dirs = dirsOf(mask)
@@ -709,7 +722,7 @@ function chamber(s: Shape, x: number, y: number, mask: number): void {
     const q = spots[(i + 1) % spots.length]!
     const at = (o: {a: number; r: number}, h: number): Vec => [cx + Math.cos(o.a) * o.r, level + h, cz + Math.sin(o.a) * o.r]
     const h = hash(x * 31 + i, y, 9)
-    facing(s, [at(p, 0.045), at(q, 0.045), [cx, level + 0.045, cz]], centre, shade('#8d857c', 0.94 + (h & 3) * 0.04))
+    facing(s, [at(p, floor), at(q, floor), [cx, level + floor, cz]], centre, shade('#8d857c', 0.94 + (h & 3) * 0.04))
     facing(s, [at(p, high), at(q, high), [cx, level + high + 0.12, cz]], centre, shade(ROCKS[h % 5]!, 0.9))
     if (p.cap >= 0 && p.cap === q.cap) continue
     for (const [from, to] of [
@@ -750,6 +763,8 @@ function chamber(s: Shape, x: number, y: number, mask: number): void {
 
 // --- Składanie ---
 
+const LEVEL_FLOOR = [0, 0, 0, 0, 0, 0, 0, 0] as const
+
 /** Rzeczy, które się ruszają: z kominów idzie para, ze sklepienia kapie */
 export interface Site {
   vents: {x: number; y: number; z: number}[]
@@ -769,19 +784,24 @@ export function tunnelsOf(c: ClientChunk, pen: Pen, lamps: Lamp[]): Object3D[] {
   const x0 = c.cx * CHUNK
   const y0 = c.cy * CHUNK
   for (let i = 0; i < CHUNK * CHUNK; i++) {
-    const mask = c.rail[i]! || c.tram[i]!
+    const road = c.road[i]!
+    const mask = c.rail[i]! || c.tram[i]! || road
     if (!mask) continue
     const x = x0 + (i % CHUNK)
     const y = y0 + (i >> 5)
-    if (!isRock(world.kind(x, y))) continue
+    if (!isRock(c.kind[i] as Terrain)) continue
     const s = new Shape()
     const dirs = dirsOf(mask)
     const wire = (c.wire[i]! & DRUT_KOLEI) !== 0 || c.tram[i] !== 0
     const inner: Pen = {s, put: (shape, px, py, pz, turn, scale) => s.add(shape, px, py, pz, turn, scale)}
-    const lines = drawTrack(inner, x, y, mask, wire, false)
+    const lines = road ? ways(mask).map(([a, b]) => centreLine(x, y, a, b, levelOf)) : drawTrack(inner, x, y, mask, wire, false)
     const level = levelOf(x, y)
-    if (dirs.length === 2 && lines.length === 1) tube(s, x, y, lines[0]!, wire)
-    else chamber(s, x, y, mask)
+    if (dirs.length === 2 && lines.length === 1) tube(s, x, y, lines[0]!, wire, road !== 0)
+    else chamber(s, x, y, mask, road ? 0.012 : 0.045)
+    if (road) {
+      pave({s, x, y, mask, level, rise: LEVEL_FLOOR}, roadType(c.surface[i]!), {high: false, deck: true})
+      s.look()
+    }
     if (wire)
       for (const line of lines) {
         const knots = line.length > 4 ? cut(line, 6) : [line[0]!, line.at(-1)!]
@@ -826,11 +846,13 @@ export function tunnelsOf(c: ClientChunk, pen: Pen, lamps: Lamp[]): Object3D[] {
   return [mesh]
 }
 
-/** Portale na krawędziach pola leżącego przed górą */
-export function portalsAt(pen: Pen, lamps: Lamp[], x: number, y: number, mask: number): void {
+/** Portale na krawędziach pola leżącego przed górą; zwraca, czy jakiś stoi */
+export function portalsAt(pen: Pen, lamps: Lamp[], x: number, y: number, mask: number): boolean {
+  let any = false
   for (const d of dirsOf(mask)) {
     const [rx, ry] = [x + DX[d], y + DY[d]]
     if (!inRock(rx, ry) || !hasDir(maskAt(rx, ry), opposite(d))) continue
+    any = true
     const bore = boreAt(rx, ry)
     const [px, pz] = [x + 0.5 + DX[d] / 2, y + 0.5 + DY[d] / 2]
     const level = (levelOf(x, y) + levelOf(rx, ry)) / 2
@@ -850,4 +872,5 @@ export function portalsAt(pen: Pen, lamps: Lamp[], x: number, y: number, mask: n
     if (!left) pen.put(flank(v >>> 6, -1, drop), px, level, pz, turn)
     lamps.push({x: px - (DX[d] / l) * 0.3, z: pz - (DY[d] / l) * 0.3, r: 2.6, color: '#ffc27a', power: 1.2})
   }
+  return any
 }

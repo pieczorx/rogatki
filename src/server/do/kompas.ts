@@ -1,14 +1,16 @@
 import {buildingType} from '../../shared/catalog/buildings.ts'
-import {distance} from '../../shared/geo.ts'
+import {distance, type Point} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
+import {coords} from '../../shared/wspolrzedne.ts'
 import {type Game, refuse, type Session} from '../game.ts'
+import {podejrzyj} from '../podglad.ts'
 import type {Player} from '../types.ts'
-import {type Doer, int} from './wejscie.ts'
+import {type Doer, int, tile} from './wejscie.ts'
 
 const hasKompas = (p: Player): boolean => (p.items.kompas ?? 0) > 0
 
 /** Namierzyć wolno tylko kogoś, kto też ma nas w znajomych, i tylko gdy nikt nikogo nie zablokował */
-const mayFollow = (p: Player, other: Player | undefined): other is Player =>
+export const mayFollow = (p: Player, other: Player | undefined): other is Player =>
   !!other && p.friends.includes(other.id) && other.friends.includes(p.id) && !p.blocked.includes(other.id) && !other.blocked.includes(p.id)
 
 /** Co ostatnio pokazał kompas: stojącego w miejscu nie ma po co przysyłać drugi raz. Nowe wejście do gry to nowa sesja i nic nie wie. */
@@ -43,6 +45,31 @@ export function stepKompas(g: Game): void {
   for (const session of g.sessions.values()) if (session.player.kompas !== null) push(g, session)
 }
 
+/** Znaczniki tych, którzy są w grze. Świat ich nie zapisuje: po powrocie przysyła je przeglądarka. */
+const znaki = new WeakMap<Session, Point>()
+const ZNAK_MS = 700
+
+export function znakOf(g: Game, id: number): Point | undefined {
+  const s = g.sessions.get(id)
+  return s && znaki.get(s)
+}
+
+/** Znajomi widzą mój znacznik na mapie i w świecie, razem z imieniem */
+export function pokazZnak(g: Game, p: Player, at: Point | null): void {
+  const session = g.sessions.get(p.id)
+  const byl = session && znaki.get(session)
+  if (!session || (byl ? byl.x === at?.x && byl.y === at?.y : !at)) return
+  if (at) znaki.set(session, at)
+  else znaki.delete(session)
+  const nowina = at !== null && g.ready(p, 'nowy-znak', 60_000)
+  for (const id of p.friends) {
+    const other = g.sessions.get(id)?.player
+    if (!mayFollow(p, other)) continue
+    g.out.player(id, 'znak', p.id, at)
+    if (nowina) g.toast(other, msg('{imie} pokazuje ci miejsce na mapie: {gdzie}', {imie: p.name, gdzie: coords(at.x, at.y)}))
+  }
+}
+
 /** Najbliższy własny dom, a gdy nie ma żadnego z łóżkiem, to po prostu własny budynek */
 function homeOf(g: Game, p: Player): {x: number; y: number} | null {
   let best: {x: number; y: number} | null = null
@@ -60,6 +87,16 @@ function homeOf(g: Game, p: Player): {x: number; y: number} | null {
 
 export const doKompas: Doer = (g, p, a) => {
   if (a.t === 'gdzie-dom') return {ok: true, spot: homeOf(g, p)}
+  if (a.t === 'znak') {
+    const at = a.at === null ? null : tile(a.at?.x, a.at?.y)
+    if (!g.ready(p, 'znak', ZNAK_MS)) refuse('Chwila, znacznik jeszcze leci do znajomych')
+    pokazZnak(g, p, at)
+    return {ok: true}
+  }
+  if (a.t === 'podejrzyj') {
+    podejrzyj(g, p, a.at === null ? null : tile(a.at?.x, a.at?.y))
+    return {ok: true}
+  }
   if (a.t !== 'kompas') return undefined
   if (a.player === null) point(g, p, null)
   else {

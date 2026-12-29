@@ -1,13 +1,13 @@
 import {buildingType} from '../../shared/catalog/buildings.ts'
-import {type Dir, DX, DY, opposite, tileKey, turn} from '../../shared/geo.ts'
+import {type Dir, DX, DY, opposite, turn} from '../../shared/geo.ts'
 import {cellsOf} from '../../shared/obrys.ts'
 import type {Layer} from '../../shared/rail.ts'
-import {headTile, type Motion} from '../../shared/motion.ts'
+import type {Motion} from '../../shared/motion.ts'
 import type {Odcinek} from '../../shared/pasy.ts'
 import {type Kawalek, lacznik, poSzlaku, prosty, wylot} from '../../shared/szlak.ts'
 import {type Stanowisko, stanowiska, zajezdnia} from '../../shared/zajezdnie.ts'
 import type {Game} from '../game.ts'
-import type {Building, Train} from '../types.ts'
+import type {Building} from '../types.ts'
 import {autobusyNa, miejsceNaDrodze, wolne} from './autobusy.ts'
 import {freeSpot} from './trains.ts'
 
@@ -67,13 +67,6 @@ export function miejsceWZajezdni(g: Game, b: Building, layer: Layer, length: num
   }
   // Zajezdnia bez ulicy od frontu też sprzedaje, tylko autobus czeka na najbliższej jezdni
   return brama ? null : miejsceNaDrodze(g, {x: b.x + (type.size >> 1), y: b.y + (type.size >> 1)}, length, null, type.size + 4)
-}
-
-/** Zajezdnia, w której stoi pojazd: tak jak na przystanku, można go tam ulepszyć i sprzedać */
-export function wZajezdni(g: Game, t: Train): Building | null {
-  const {x, y} = headTile(t.motion)
-  const b = g.world.buildings.get(g.world.roofed.get(tileKey(x, y)) ?? -1)
-  return b && zajezdnia(b.type) ? b : null
 }
 
 /** Czy na placu stoi jeszcze czyjś autobus; dopóki stoi, zajezdni się nie burzy */

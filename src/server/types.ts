@@ -6,11 +6,22 @@ import type {FishId} from '../shared/fish.ts'
 import type {Dir} from '../shared/geo.ts'
 import type {Stat} from '../shared/goals.ts'
 import type {Msg} from '../shared/i18n/tlumacz.ts'
+import type {Tryb} from '../shared/kursy.ts'
 import type {Misja} from '../shared/misje.ts'
 import type {Trasa} from '../shared/miasta.ts'
 import type {Motion} from '../shared/motion.ts'
 import type {Order} from '../shared/orders.ts'
-import type {AutoDriver, CarInfo, CrossingCategory, ObstacleKind, ServerEvents, Sms, TrainStatus, Wanted} from '../shared/protocol.ts'
+import type {
+  AutoDriver,
+  CarInfo,
+  CrossingCategory,
+  ObstacleKind,
+  ServerEvents,
+  Sms,
+  TrainStatus,
+  Wanted,
+  Zamowienie
+} from '../shared/protocol.ts'
 import type {Layer, Steer} from '../shared/rail.ts'
 import type {EfektId} from '../shared/swiatlo.ts'
 import type {TitleId} from '../shared/titles.ts'
@@ -43,6 +54,8 @@ export interface Hobby {
   friends: number[]
   /** Kto poprosił o znajomość */
   asks: number[]
+  /** Znajomi, którzy mogą budować na jego ziemi i ruszać jego rzeczy; pyta się przez `wolno` z zgody.ts */
+  zgody: number[]
   sms: Sms[]
   unread: number
   /** Sklepy, w których już był */
@@ -86,6 +99,7 @@ export const freshHobby = (): Hobby => ({
   wardrobe: [],
   friends: [],
   asks: [],
+  zgody: [],
   sms: [],
   unread: 0,
   shops: [],
@@ -122,6 +136,8 @@ export interface Player extends Hobby {
   trasa?: Trasa
   stats: Partial<Record<Stat, number>>
   explored: number[]
+  /** Szczyty, na których już stał: numery z shared/szczyty.ts */
+  szczyty?: number[]
   riding: number | null
   /** Auto, w którym siedzi; po restarcie serwera wysiada */
   auto: number | null
@@ -141,6 +157,8 @@ export interface Player extends Hobby {
   bannedUntil?: number
   /** Ile sekund już gra; bez pola: od czasów, gdy nikt tego nie liczył */
   grane?: number
+  /** Kasa i liczniki z chwili wyjścia z gry: z nich wynika, co wydarzyło się do powrotu */
+  wyjscie?: {money: number; zarobek: number; ludzie: number; goal: number; level: number}
 }
 
 export interface PassengerGroup {
@@ -168,6 +186,14 @@ export interface Train {
   steer: Steer
   stops: number[]
   next: number
+  /** Brak = pętla: z ostatniego przystanku prosto na pierwszy */
+  tryb?: Tryb
+  /** Wahadło jedzie teraz od końca listy do początku */
+  wstecz?: true
+  /** Kurs układa się sam i sam dopisuje nowe przystanki */
+  auto?: true
+  /** Zapłacone wagony i ulepszenia, które czekają na postój przy przystanku */
+  zamowienia?: Zamowienie[]
   /** Kierunki do przejechania do następnej stacji; puste, gdy trasy jeszcze nie ma */
   route: Dir[]
   status: TrainStatus

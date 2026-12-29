@@ -6,7 +6,7 @@ opis: Every way to earn, with real numbers: goals, rent, tickets, jobs, goods fr
 grupa: start
 kolejnosc: 3
 obrazek: /obrazy/wiki/jak-zarobic.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 There are three kinds of money in Rogatki: the kind you pick up, the kind that comes to you, and the kind you have to go and fetch from the other end of the world. The third kind is the big one.
@@ -44,7 +44,9 @@ Each of the {krainy} regions has one thing nobody else has: honey, coffee, marbl
 
 ## What you earn while you sleep
 
-When you log out, everything runs at {bez-ciebie}% of its pay, for up to {bez-ciebie-godzin} hours: rent trickles in and your drivers still drive. After that the trains go to a siding and wait. They do not sulk, and nobody steals them.
+When you log out, rent still trickles in and your drivers still drive, but nobody keeps an eye on them. At first you get {bez-ciebie}% of the usual pay, then less and less. A whole absence, even a week of it, is worth at most {bez-ciebie-minut} minutes of play. The real money is made on the spot.
+
+After {bez-ciebie-godzin} hours the trains go to a siding and wait. They do not sulk, and nobody steals them. When you come back, the game shows how much came in, where from and what happened.
 
 > Other people can earn for you as well. Someone else’s train pays you for every tile of your track, {cudzy-pociag}% of its tickets at your stop, and a commission in your shop. Building something others need is the laziest business in the game.
 

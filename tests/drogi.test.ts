@@ -4,7 +4,7 @@ import {ui} from '../src/client/state.ts'
 import {findPath} from '../src/client/walk.ts'
 import {world} from '../src/client/world.ts'
 import type {Player} from '../src/server/types.ts'
-import {BRIDGE_LIST, bridgeCost, bridgeType, DECK, deckLevel, isWalkable} from '../src/shared/catalog/mosty.ts'
+import {BRIDGE_LIST, bridgeCost, bridgeType, DECK, deckLevel, isWalkable, WIDEST} from '../src/shared/catalog/mosty.ts'
 import {SEASON_MS} from '../src/shared/climate.ts'
 import {cutOff, paveCost, ROADS, roadType} from '../src/shared/drogi.ts'
 import {bit, chunkAt, type Dir, DX, DY, type Point} from '../src/shared/geo.ts'
@@ -12,6 +12,9 @@ import {checkTrack, planTrack} from '../src/shared/rail.ts'
 import {quoteLand} from '../src/shared/ziemia.ts'
 import {isWater, Terrain, trackHeight} from '../src/shared/worldgen.ts'
 import {TestGame} from './pomoc.ts'
+
+/** Tyle pól na wschód od brzegu jest czyste: najszersza woda i kawałek lądu za nią */
+const EAST = WIDEST + 8
 
 let g: TestGame
 let p: Player
@@ -21,7 +24,7 @@ let bank: Point
 /** Prosta rzeka na `n` pól w szczerym polu, żeby wynik nie zależał od generatora */
 function river(n: number): void {
   const wet = (x: number, y: number): boolean => x > bank.x && x <= bank.x + n && Math.abs(y - bank.y) < 17
-  const land = (x: number, y: number): boolean => Math.abs(x - bank.x) < 26 && Math.abs(y - bank.y) < 20
+  const land = (x: number, y: number): boolean => x > bank.x - 26 && x < bank.x + EAST && Math.abs(y - bank.y) < 20
   for (const w of [g.world, world]) {
     const {kind, blocked} = Object.getPrototypeOf(w) as typeof world
     w.kind = (x, y) => (wet(x, y) ? Terrain.RIVER : land(x, y) ? Terrain.GRASS : kind.call(w as never, x, y))
@@ -49,7 +52,7 @@ beforeEach(() => {
   p.money = 1e7
   // Kawałek świata bez dróg
   const free = (at: Point): boolean => {
-    for (let x = -25; x < 26; x++) for (let y = -19; y < 20; y++) if (g.world.road(at.x + x, at.y + y)) return false
+    for (let x = -25; x < EAST; x++) for (let y = -19; y < 20; y++) if (g.world.road(at.x + x, at.y + y)) return false
     return true
   }
   bank = [40, 80, 120, 160, 200, 240].flatMap(x => [0, 60, 120, 180].map(y => ({x, y}))).find(free)!
@@ -148,10 +151,10 @@ describe('nawierzchnie', () => {
 })
 
 describe('katalog mostów', () => {
-  it('jest z czego wybierać na każdą rzekę i dla każdego', () => {
+  it('jest z czego wybierać na każdą rzekę, na jezioro i dla każdego', () => {
     expect(BRIDGE_LIST.length).toBeGreaterThanOrEqual(24)
     expect(new Set(BRIDGE_LIST.map(b => b.id)).size).toBe(BRIDGE_LIST.length)
-    for (let n = 1; n <= 9; n++)
+    for (let n = 1; n <= WIDEST; n++)
       for (const who of ['pieszo', 'auto', 'pociag'] as const)
         expect(BRIDGE_LIST.filter(b => b.carries.includes(who) && n >= b.min && n <= b.max).length, `${who} ${n}`).toBeGreaterThan(1)
     expect(BRIDGE_LIST.filter(b => b.carries.includes('auto') && b.carries.includes('pociag')).length).toBeGreaterThanOrEqual(5)
@@ -159,7 +162,6 @@ describe('katalog mostów', () => {
 
   it.each(BRIDGE_LIST.map(b => [b.id, b] as const))('%s stoi tylko na rzece swojej szerokości i kosztuje, ile mówi', (id, type) => {
     expect(type.min).toBeGreaterThanOrEqual(1)
-    expect(type.max).toBeLessThanOrEqual(9)
     for (const n of [type.min - 1, type.max + 1]) {
       if (n < 1) continue
       river(n)
@@ -173,6 +175,18 @@ describe('katalog mostów', () => {
     expect(money - p.money).toBe(bridgeCost(type, type.max) - Math.floor(bridgeCost(type, type.max) / 2))
   })
 
+  it('najdłuższy most przechodzi przez kilka kawałków, a tor i droga idą po nim od brzegu do brzegu', () => {
+    river(WIDEST)
+    bridge('grobla', WIDEST)
+    g.do(p, {t: 'droga', path: row(-1, WIDEST + 2), kind: 4})
+    bridge('fordon', WIDEST, 2, 3)
+    g.do(p, {t: 'tor', layer: 'rail', path: row(-1, WIDEST + 2, 3)})
+    const keys = new Set(row(1, WIDEST).map(([x, y]) => chunkAt(x, y)))
+    expect(keys.size).toBeGreaterThan(1)
+    for (const key of keys) expect(g.game.chunkInfo(key).bridges.map(b => b.type)).toEqual(expect.arrayContaining(['grobla', 'fordon']))
+    show()
+    expect(findPath({x: bank.x + 0.5, y: bank.y + 0.5}, {x: bank.x + WIDEST + 1.5, y: bank.y + 0.5})).not.toBeNull()
+  })
   it('pomost nie zapada się w wodę i nie robi schodów, których nie podjedzie auto', () => {
     expect(trackHeight(Terrain.RIVER, 0)).toBe(DECK)
     for (const type of BRIDGE_LIST)

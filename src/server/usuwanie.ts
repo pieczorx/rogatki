@@ -70,7 +70,7 @@ export function eraseEverything(g: Game, p: Player, from?: string): void {
 
   for (const other of w.players.values()) {
     if (other === p || ![...other.friends, ...other.asks, ...other.blocked, ...other.sms.map(s => s.with)].includes(p.id)) continue
-    for (const list of ['friends', 'asks', 'blocked'] as const) other[list] = without(other[list], p.id)
+    for (const list of ['friends', 'asks', 'blocked', 'zgody'] as const) other[list] = without(other[list], p.id)
     other.sms = other.sms.filter(s => s.with !== p.id)
     if (other.kompas === p.id) other.kompas = null
     w.touch('gracz', other)

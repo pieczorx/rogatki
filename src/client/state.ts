@@ -4,8 +4,8 @@ import type {Carry} from '../shared/catalog/mosty.ts'
 import type {Goods} from '../shared/catalog/types.ts'
 import type {Produkt} from '../shared/ceny.ts'
 import type {Dir} from '../shared/geo.ts'
-import {msg, type Msg, say} from '../shared/i18n/tlumacz.ts'
-import type {Action, ActionResult, Crime, Effect, Me, PhoneState, Sms, Toast} from '../shared/protocol.ts'
+import {msg, type Msg, say, tr} from '../shared/i18n/tlumacz.ts'
+import type {Action, ActionResult, Crime, Effect, Me, PhoneState, Powrot, Sms, Toast} from '../shared/protocol.ts'
 import type {Layer, TrackError} from '../shared/rail.ts'
 import type {EfektId} from '../shared/swiatlo.ts'
 
@@ -64,6 +64,8 @@ export type Panel =
   | {kind: 'misje'}
   /** Logowanie i zakładanie konta */
   | {kind: 'konto'}
+  /** Co się działo pod nieobecność */
+  | {kind: 'powrot'; co: Powrot}
   /** Wyłączenie reklam za prawdziwe pieniądze */
   | {kind: 'reklamy'}
   /** Kasa na prawdziwe pieniądze: `what` to numer kupowanej rzeczy, a `nr` to zakup, z którego się właśnie wraca */
@@ -136,8 +138,13 @@ export interface ToastItem {
   /** Napis z kodu, sprzed tłumaczenia: po nim poznaje się, o czym jest dymek */
   key: string
   tone: Toast['tone']
-  /** Baner, który otwiera przycisk przy dymku */
-  baner?: number
+  /** Przycisk przy dymku: od razu robi to, o czym dymek mówi */
+  guzik?: Guzik
+}
+
+export interface Guzik {
+  napis: string
+  run: () => void
 }
 
 export interface ChatLine {
@@ -177,7 +184,9 @@ export const ui = reactive({
   eyes: false,
   view: 'gora' as 'gora' | 'plecy' | 'oczy',
   /** Mysz obraca głowę i jest schowana */
-  grabbed: false
+  grabbed: false,
+  /** Przeglądarka nie daje schować myszy, więc rozgląda się przeciąganiem albo przy brzegu ekranu */
+  wolnaMysz: false
 })
 
 /** Auto, w którym się siedzi, i wszystko, co z niego wynika dla ekranu */
@@ -287,14 +296,14 @@ export const actions = {
 
 let counter = 0
 
-export function toast(message: Msg, tone: Toast['tone'] = 'info', baner?: number): void {
+export function toast(message: Msg, tone: Toast['tone'] = 'info', guzik?: Guzik): void {
   const id = ++counter
   const text = say(message)
   // Ten sam napis kilka razy pod rząd to szum, nie informacja
   ui.toasts = ui.toasts.filter(t => t.text !== text).slice(-3)
-  ui.toasts.push({id, text, key: typeof message === 'string' ? message : message.t, tone, ...(baner !== undefined && {baner})})
+  ui.toasts.push({id, text, key: typeof message === 'string' ? message : message.t, tone, ...(guzik && {guzik})})
   // Dymek z przyciskiem musi poczekać, aż ktoś do niego trafi
-  setTimeout(() => (ui.toasts = ui.toasts.filter(t => t.id !== id)), baner !== undefined ? 14_000 : tone === 'zle' ? 5200 : 3800)
+  setTimeout(() => (ui.toasts = ui.toasts.filter(t => t.id !== id)), guzik ? 14_000 : tone === 'zle' ? 5200 : 3800)
 }
 
 export function addChat(from: number, name: string, text: string, country = ''): void {
@@ -313,7 +322,10 @@ export async function act(action: Action, odmowa?: (powod: Msg) => void): Promis
     for (const run of listeners) run(action)
     return result
   }
+  const {zawadza} = result
   if (odmowa) odmowa(result.error)
+  else if (zawadza?.length)
+    toast(result.error, 'zle', {napis: tr('Odeślij'), run: () => zawadza.forEach(train => void act({t: 'odeslij', train}))})
   else toast(result.error, 'zle')
   return null
 }

@@ -160,6 +160,23 @@ export function joinWire(time: number, parts: readonly Uint8Array[]): Uint8Array
   return out
 }
 
+/** Ten sam ruch bez ludzi, których odbiorca nie zna */
+export function bezObcych(part: Uint8Array, znany: (id: number) => boolean): Uint8Array {
+  const v = new DataView(part.buffer, part.byteOffset, part.length)
+  const out = new Uint8Array(part.length)
+  let n = 0
+  for (let at = 0; at < part.length;) {
+    const kind = v.getUint8(at)
+    const size = kind === PLAYER ? 14 : kind === TRAIN ? 23 + Math.ceil(v.getUint16(at + 21) / 2) : 17
+    if (kind !== PLAYER || znany(v.getUint32(at + 1))) {
+      out.set(part.subarray(at, at + size), n)
+      n += size
+    }
+    at += size
+  }
+  return out.subarray(0, n)
+}
+
 /** Bajty z sieci: Node dostaje je jako Buffer, a przeglądarka jako goły ArrayBuffer */
 export const bytes = (data: Uint8Array | ArrayBuffer): Uint8Array => (data instanceof ArrayBuffer ? new Uint8Array(data) : data)
 

@@ -4,7 +4,7 @@ import {planujSiec, planujZdjecie} from '../../shared/siec.ts'
 import {type Game, refuse} from '../game.ts'
 import {drutyZmienione} from '../sim/autobusy.ts'
 import type {Player} from '../types.ts'
-import {wolno} from '../zgody.ts'
+import {wolno, zwroc} from '../zgody.ts'
 import {type Doer, needNear, needTool, tiles} from './wejscie.ts'
 
 /** Druty nad jezdnią. Ulice są wspólne, więc wieszać wolno nad każdą, a zdjąć tylko swoje albo znad własnej drogi. */
@@ -39,8 +39,7 @@ export function zdejmijSiec(g: Game, p: Player, path: readonly Point[]): void {
     const plan = planujZdjecie(w, list)
     for (const q of plan.pola) w.setSiec(q.x, q.y, 0)
     zdjete.push(...plan.pola)
-    const owner = w.players.get(id)
-    if (owner) g.earn(owner, plan.cena)
+    zwroc(g, p, id, plan.cena)
   }
   drutyZmienione(g)
   g.sendTiles(zdjete)

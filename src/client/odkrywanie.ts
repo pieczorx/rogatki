@@ -38,6 +38,7 @@ export const OD_KIEDY: Readonly<Record<string, Kiedy>> = {
   misje: {},
   czat: {},
   cele: {},
+  ekran: {},
   ustawienia: {},
   kalendarz: {cel: 'czynsz', poziom: 3},
   // Pierwszy strój zmienia się w ciucholandzie, więc szafa ma sens dopiero po nim

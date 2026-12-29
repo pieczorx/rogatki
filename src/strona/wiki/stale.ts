@@ -18,8 +18,10 @@ import {
   MAX_MARGIN,
   MAYOR_VALUE,
   NEXT_VILLAGE,
+  OFFLINE_MINUTES,
   OFFLINE_MS,
   OFFLINE_SHARE,
+  PORZUCONY_MS,
   REFUND,
   SETTLE_SHARE,
   SHOP_RANGE,
@@ -66,6 +68,7 @@ import {FIND_MS} from '../../shared/finds.ts'
 import {BITE_GRACE, BITE_MS, CALM, FISH_IDS, type FishId, fishOf, fishPrice, PULL_LIMIT} from '../../shared/fish.ts'
 import {LIMIT} from '../../shared/geo.ts'
 import {GOALS} from '../../shared/goals.ts'
+import {POD_GORE} from '../../shared/gory.ts'
 import {
   appetite,
   BAG,
@@ -113,6 +116,7 @@ import {
 } from '../../shared/jazda.ts'
 import {KOD_CYFR} from '../../shared/konto.ts'
 import {grantFor, MAYOR_FEE, mergeCost, MIN_TRIP, minTrip, OFFER_MS, stopReach} from '../../shared/miasta.ts'
+import {MAX_STOPS, MIN_STOPS} from '../../shared/kursy.ts'
 import {BEARDS, BODY_FREE_LEVEL, bodyPrice, FACES, HAIR_COLORS, HAIRS, SKINS} from '../../shared/ludzie.ts'
 import {MAX_MISJI, MAX_WPADEK, RODZINA_IDS} from '../../shared/misje.ts'
 import {brakingDistance} from '../../shared/motion.ts'
@@ -122,7 +126,7 @@ import {PLOT_TRINKETS, SCENE_REACH, trinketLimit} from '../../shared/ozdoby.ts'
 import {SWIATLA_OD} from '../../shared/pasy.ts'
 import {TEMPO, TEMPO_LUKU} from '../../shared/pierwszenstwo.ts'
 import type {Crime, CrossingCategory} from '../../shared/protocol.ts'
-import {RAIL_COST, tileCost, TRAM_COST, WIRE_COST} from '../../shared/rail.ts'
+import {RAIL_COST, ROAD_TUNNEL, tileCost, TRAM_COST, WIRE_COST} from '../../shared/rail.ts'
 import {railState, type RailTrouble, RESORT_PULL, WANDERLUST} from '../../shared/seasons.ts'
 import {
   LOOP_MIN,
@@ -137,6 +141,7 @@ import {
 } from '../../shared/semafory.ts'
 import {HART, KULIG_LUDZI, KULIG_MS, KULIG_ZA_POLE, ODSNIEZONE_MS, ZA_POLE} from '../../shared/skutki.ts'
 import {EFEKTY, SCENY} from '../../shared/swiatlo.ts'
+import {metry, nagrodaZaSzczyt, viewFrom} from '../../shared/szczyty.ts'
 import {type TitleId, TITLES} from '../../shared/titles.ts'
 import {ESTAKADA} from '../../shared/wezly.ts'
 import {hospitalBill, SAFE_MS, SCENE_MS} from '../../shared/wypadek.ts'
@@ -193,6 +198,8 @@ const time =
 const DAY = 24 * 60 * 60_000
 
 const kayak = statekType('kajak')
+/** Wysokość skały w polach z metrów na tabliczce */
+const wysokosc = (m: number): number => m / metry(1)
 const waterTram = statekType('tramwaj-wodny')
 
 /** Zegar gry w nocy pędzi, więc jej długość liczy się po minucie prawdziwego czasu */
@@ -225,6 +232,7 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
   'szpital-najwiecej': zl(hospitalBill(1e9)),
   'bez-ciebie': percent(OFFLINE_SHARE),
   'bez-ciebie-godzin': count(OFFLINE_MS / 3_600_000),
+  'bez-ciebie-minut': count(OFFLINE_MINUTES),
 
   // Handel, telefon i kurier
   plecak: count(BAG),
@@ -337,6 +345,7 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
   'tor-wzgorze': zl(tileCost(Terrain.HILL, 'rail')),
   'tunel-pole': zl(RAIL_COST.tunel),
   'tunel-szczyt': zl(tileCost(Terrain.PEAK, 'rail')),
+  'tunel-droga': zl(ROAD_TUNNEL),
   'tramwaj-pole': zl(TRAM_COST.ziemia),
   'tramwaj-tunel': zl(TRAM_COST.tunel),
   'drut-pole': zl(WIRE_COST),
@@ -352,6 +361,9 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
   'dzwig-do': count(wreckMs(TOP_SPEED) / 1000),
   'naprawa-najmniej': zl(REPAIR_LEAST),
   'naprawa-najwiecej': zl(REPAIR_MOST),
+  'kurs-od': count(MIN_STOPS),
+  'kurs-do': count(MAX_STOPS),
+  porzucony: count(PORZUCONY_MS / 60_000),
   'maszynista-cena': zl(HIRE_COST),
   'maszynista-bierze': percent(DRIVER_SHARE),
   'maszynista-zostawia': zl(100 * (1 - DRIVER_SHARE)),
@@ -375,6 +387,12 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
   'przejazd-razem': zl(Object.values(CROSSING_COST).reduce((sum, cost) => sum + cost, 0)),
   'tabliczka-wylam': zl(SIGN_COST),
   krowa: zl(COW_COST),
+
+  // Góry
+  'szczyt-1200': zl(nagrodaZaSzczyt({high: wysokosc(1200)})),
+  'szczyt-2000': zl(nagrodaZaSzczyt({high: wysokosc(2000)})),
+  'szczyt-widok': count(Math.round(viewFrom({high: wysokosc(2000)}) / 10) * 10),
+  'pod-gore': percent(POD_GORE),
 
   // Handel
   krainy: count(BIOME_IDS.length),

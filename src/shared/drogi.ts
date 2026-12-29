@@ -1,7 +1,7 @@
 import {type GearId, gearPace, GEARS} from './characters.ts'
-import {bit, type Dir, dirTo, DX, DY, hasDir, isDiagonal, opposite, type Point, SIDES, tileKey, turn} from './geo.ts'
-import {isWater, type Terrain} from './worldgen.ts'
-import {plotAt} from './ziemia.ts'
+import {bit, type Dir, dirsOf, dirTo, DX, DY, hasDir, isDiagonal, opposite, type Point, SIDES, tileKey, turn} from './geo.ts'
+import {isRock, isWater, type Terrain} from './worldgen.ts'
+import {moze, plotAt, type Zgody} from './ziemia.ts'
 
 /** Nawierzchnie. Numer leży w warstwie `surface` kawałka, więc kolejność się nie zmienia, a nowe idą na koniec. */
 export interface RoadType {
@@ -180,7 +180,7 @@ export const OFF_ROAD = {limit: 3, grip: 0.24} as const
 export const roadType = (id: number): RoadType => ROADS[id] ?? ROADS[0]!
 
 /** To, co reguły dróg muszą wiedzieć o świecie. Serwer i klient podają to ze swoich danych. */
-export interface RoadView {
+export interface RoadView extends Zgody {
   kind(x: number, y: number): Terrain
   road(x: number, y: number): number
   surface(x: number, y: number): number
@@ -247,9 +247,36 @@ export function strideAt(view: Paths, x: number, y: number, gear: GearId | null 
   return kolka ? (kolka * GEARS[gear].speed) / base : krok
 }
 
+type Czyje = Pick<RoadView, 'kind' | 'road' | 'bridge' | 'parcel'>
+
+/** Skała jest niczyja, więc tunel należy do tego, na czyją ziemię wychodzi. Dwóch różnych właścicieli to już droga gminna. */
+function tunnelHolder(view: Czyje, x: number, y: number): number {
+  const seen = new Set([tileKey(x, y)])
+  const queue = [{x, y}]
+  let holder = 0
+  for (const p of queue)
+    for (const d of dirsOf(view.road(p.x, p.y))) {
+      const q = {x: p.x + DX[d], y: p.y + DY[d]}
+      if (seen.has(tileKey(q.x, q.y)) || seen.size > 300) continue
+      seen.add(tileKey(q.x, q.y))
+      if (isRock(view.kind(q.x, q.y))) {
+        queue.push(q)
+        continue
+      }
+      const owner = holderOf(view, q.x, q.y)
+      if (owner && holder && owner !== holder) return 0
+      holder ||= owner
+    }
+  return holder
+}
+
 /** Czyja jest ziemia pod drogą, a na wodzie: czyj jest most. 0 = gminy. */
-const holderOf = (view: RoadView, x: number, y: number): number =>
+const holderOf = (view: Czyje, x: number, y: number): number =>
   (isWater(view.kind(x, y)) ? view.bridge(x, y)?.owner : view.parcel(plotAt(x, y))?.owner) ?? 0
+
+/** Do kogo należy droga na tym polu, także w tunelu. 0 = gmina. */
+export const wlasciciel = (view: Czyje, x: number, y: number): number =>
+  isRock(view.kind(x, y)) ? tunnelHolder(view, x, y) : holderOf(view, x, y)
 
 /**
  * Czy nowa nawierzchnia jest lepsza od tego, co tu leży. Gorsza nigdy nie przykrywa lepszej, więc drogi nie da się popsuć.
@@ -268,8 +295,8 @@ export function paveCost(view: Pick<RoadView, 'road' | 'surface'>, x: number, y:
 /** Dlaczego nie da się zerwać drogi z tego pola; null, gdy się da */
 export function razeError(view: RoadView, me: number, x: number, y: number): string | null {
   if (!view.road(x, y)) return 'Tu nie ma drogi'
-  const holder = holderOf(view, x, y)
-  return holder === me ? null : holder ? 'To droga na cudzej ziemi' : 'Droga gminna: wolno ją tylko ulepszyć'
+  const holder = wlasciciel(view, x, y)
+  return moze(view, me, holder) ? null : holder ? 'To droga na cudzej ziemi' : 'Droga gminna: wolno ją tylko ulepszyć'
 }
 
 /** Ile domów straci ostatni dojazd, gdy znikną te pola. `footprint` oddaje pola budynku stojącego w danym miejscu. */
