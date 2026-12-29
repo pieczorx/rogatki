@@ -4,7 +4,7 @@ import {type Dostawa, rozpakuj, type Zamowienie} from './lepiarz.ts'
 
 /** Tylu ludzi naraz czeka w wątku. Mało, żeby pierwszeństwo miał zawsze ten, kto jest najbliżej teraz, a nie minutę temu. */
 const NARAZ = 3
-/** Bez wątku lepi się tutaj, najwyżej jedną osobę na tyle milisekund */
+/** Gdyby wątek nie ruszył, lepi się tutaj, najwyżej jedną osobę na tyle milisekund */
 const PRZERWA = 30
 
 const zamowione = new Map<string, Look>()
@@ -13,8 +13,7 @@ const swiezi: Figure[] = []
 let watek: Worker | null | undefined
 let ostatnio = -Infinity
 
-function otworz(): Worker | null {
-  if (typeof Worker === 'undefined') return null
+function otworz(): Worker {
   const w = new Worker(new URL('./lepiarz.ts', import.meta.url), {type: 'module'})
   w.onmessage = ({data: {key, odlew}}: MessageEvent<Dostawa>) => {
     const look = zamowione.get(key)
@@ -32,13 +31,14 @@ function otworz(): Worker | null {
 
 /** Czy bryła już jest. Jeśli nie, zamawia ją: jedna osoba to kilkadziesiąt milisekund pracy, więc nie może powstawać w klatce. */
 export function gotowa(look: Look): boolean {
-  if (known(look)) return true
+  // Testy i skrypty nie rysują klatek, więc nie ma czego oszczędzać
+  if (known(look) || typeof Worker === 'undefined') return true
   if (watek === undefined) watek = otworz()
   if (watek) {
     const key = lookKey(look)
     if (zamowione.size >= NARAZ || zamowione.has(key)) return false
     zamowione.set(key, look)
-    watek.postMessage({key, look: structuredClone(look)} satisfies Zamowienie)
+    watek.postMessage({key, look} satisfies Zamowienie)
     return false
   }
   const now = performance.now()
