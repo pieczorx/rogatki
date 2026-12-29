@@ -6,7 +6,7 @@ opis: Co ile sekund wpada czynsz, czemu dom przy parku i przystanku zarabia dwa 
 grupa: ziemia
 kolejnosc: 13
 obrazek: /obrazy/wiki/czynsz.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 Pociągi są w Rogatkach od wrażeń, a czynsz od tego, żeby było za co je kupić. Gdy ktoś mieszka w twoich domach, pieniądze wpadają co {czynsz-co} sekund. Nie trzeba nawet pukać do drzwi.
@@ -40,7 +40,7 @@ To, co nie ma pracowników, jak parki, pomniki i wiatraki, samo nie zarabia nic.
 
 ## A gdy mnie nie ma?
 
-Czynsz dalej wpada, tylko w wysokości {bez-ciebie}%, i to najwyżej przez {bez-ciebie-godzin} godzin. Rano czeka miła sumka, ale nie na tyle miła, żeby rzucić granie. Budynki się w tym czasie nie starzeją i nie płoną.
+Czynsz dalej wpada, tylko na początku w wysokości {bez-ciebie}%, a potem coraz mniejszy. Rano czeka miła sumka, najwyżej tyle, co za {bez-ciebie-minut} minut gry, więc nie na tyle miła, żeby rzucić granie. Budynki się w tym czasie nie starzeją i nie płoną.
 
 ## Jak podnieść czynsz krok po kroku
 

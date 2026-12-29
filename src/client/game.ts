@@ -35,7 +35,7 @@ import {hourAt, Stage} from './render/stage.ts'
 import type {Trains} from './render/trains.ts'
 import {ustepowanie} from './render/ustepowanie.ts'
 import {Sounds} from './sounds.ts'
-import {poKolei} from './kolejnosc.ts'
+import {poKolei, zmiesc} from './kolejnosc.ts'
 import {odkryte} from './odkrywanie.ts'
 import {act, actions, type BuildTool, openPanel, type Prompt, serverNow, ster, toast, ui, useTool, wheel} from './state.ts'
 import {wywolaj} from './ui/portrety.ts'
@@ -53,6 +53,10 @@ const CALM = matchMedia('(prefers-reduced-motion: reduce)')
 
 /** Bez wyboru gracza telefon zaczyna od lżejszego obrazu: płynność od pierwszej chwili jest ważniejsza niż trawa */
 const fine = (quality: typeof profile.quality): boolean => (quality ? quality !== 'niska' : !matchMedia('(pointer: coarse)').matches)
+
+/** Tyle kamera zostaje w miejscu, do którego zajrzała, jeśli nikt jej wcześniej nie zawróci */
+const LOOK_MS = 15_000
+const ASK_MS = 1400
 
 /** Kolejność na pasku narzędzi; klawisze 1-9 i L1/R1 na padzie */
 const BELT: readonly {id: string; tool: BuildTool | null; panel?: 'budynki' | 'drogi' | 'mosty'; needs?: Tool}[] = [
@@ -103,6 +107,8 @@ export class Play {
   /** Stacja, z której właśnie ruszamy: nie proponujemy na niej postoju */
   #from: StationInfo | null = null
   #look: {x: number; y: number; until: number} | null = null
+  #asking = 0
+  #askedAt = -ASK_MS
   #aim: Point | null = null
   #pointer = {x: 0, y: 0, inside: false}
   /** Wskaźnik stoi, a kamera jedzie: podgląd budowy musi iść za światem */
@@ -164,9 +170,7 @@ export class Play {
     actions.eyes = () => this.#nextView()
     actions.turnTool = () => this.#build.turn()
     actions.cofnij = () => void this.#build.undo()
-    actions.lookAt = (x, y, ms = 6000) => {
-      this.#look = {x, y, until: performance.now() + ms}
-    }
+    actions.lookAt = (x, y, ms) => this.#lookAt(x, y, ms)
 
     window.addEventListener('resize', () => this.#stage.resize())
     world.on('moved', (x, y, z) => this.#moved(x, y, z))
@@ -177,7 +181,7 @@ export class Play {
       {immediate: true}
     )
     watch(
-      () => ui.me?.money,
+      () => [ui.me?.money, ui.me?.pozwalaja.join()],
       () => this.#build.refresh()
     )
     watch(
@@ -265,6 +269,34 @@ export class Play {
 
   // --- Położenie ---
 
+  /** Kamera zagląda gdzie indziej. Terenu spoza okolicy nie ma, więc najpierw serwer musi go przysłać. */
+  #lookAt(x: number, y: number, ms = LOOK_MS): void {
+    const key = chunkAt(x, y)
+    if (!world.explored.has(key)) {
+      toast(tr('Tego miejsca nie ma jeszcze na twojej mapie'), 'zle')
+      return
+    }
+    this.#look = {x, y, until: performance.now() + ms}
+    if (world.wczytane(key)) return
+    world.podglad = key
+    clearTimeout(this.#asking)
+    // Serwer ogląda się najwyżej co chwilę, a po mapie klika się szybciej
+    const wait = Math.max(0, this.#askedAt + ASK_MS - performance.now())
+    this.#asking = window.setTimeout(() => {
+      this.#askedAt = performance.now()
+      void actions.act({t: 'podejrzyj', at: {x: Math.floor(x), y: Math.floor(y)}}).then(r => {
+        if (!r.ok && world.podglad === key) this.#look = null
+      })
+    }, wait)
+  }
+
+  /** Kamera wróciła, więc daleki teren można oddać */
+  #lookedAway(): void {
+    world.podglad = null
+    clearTimeout(this.#asking)
+    void actions.act({t: 'podejrzyj', at: null})
+  }
+
   #moved(x: number, y: number, z = this.#self.z): void {
     const far = Math.hypot(x - this.#self.x, y - this.#self.y)
     const rock = isRock(world.kind(Math.floor(x), Math.floor(y)))
@@ -281,6 +313,7 @@ export class Play {
 
   #walk(dt: number): void {
     const {move} = this.#controls
+    if (Math.hypot(move.x, move.y) > 0.05) this.#look = null
     for (const c of this.#cechy) {
       if (!c.move?.(dt, move, this.#stage.turned)) continue
       this.#stroll.stop()
@@ -299,7 +332,6 @@ export class Play {
       const speed = (wet ? swimPace(ui.me?.items ?? {}) : move.run ? RUN_SPEED : WALK_SPEED * Math.max(0.5, len)) * dt
       stepBy(this.#self, ((move.x * cos + move.y * sin) / len) * speed, ((move.y * cos - move.x * sin) / len) * speed)
       this.#self.run = move.run && !wet
-      this.#look = null
     } else if (this.#stroll.active) {
       this.#self.run = this.#stroll.step(this.#self, dt, swimPace(ui.me?.items ?? {}))
       if (this.#eyes.on) this.#eyes.face(Math.atan2(this.#self.y - y, this.#self.x - x), dt)
@@ -317,6 +349,7 @@ export class Play {
 
   #setThrottle(v: -1 | 0 | 1): void {
     if (!ui.drive) return
+    if (v) this.#look = null
     if (v > 0) this.#stopAt = null
     if (v > 0 && ui.drive.speed < 0.02) this.#from = nearest(world.stations.values(), this.#self.x, this.#self.y, 5)
     if (v > 0 && this.#throttle <= 0 && ui.drive.speed < 0.02) pad.wzor('odjazd')
@@ -555,6 +588,7 @@ export class Play {
   #offers(): Prompt[] {
     const me = ui.me
     if (!me || ui.phase !== 'gra') return []
+    if (this.#look && !crash.on) return [{id: 'wroc', icon: 'wstecz', text: tr('Wróć do siebie'), run: () => (this.#look = null)}]
     const fun = this.#fun.offers()
     if (this.#fun.busy) return fun
     fun.push(...this.#cechy.flatMap(c => c.offers?.() ?? []))
@@ -617,7 +651,7 @@ export class Play {
     if (crossing) add('przejazd', 'przejazd', tr('Przejazd'), () => openPanel({kind: 'przejazd', x: crossing.x, y: crossing.y}))
     const town = world.townAt(Math.floor(x), Math.floor(y))
     if (town) add('miasto', 'miasto', town.name, () => openPanel({kind: 'miasto', id: town.id}))
-    return poKolei([...out, ...fun]).slice(0, 4)
+    return zmiesc(poKolei([...out, ...fun]))
   }
 
   // --- Zdarzenia ze świata ---
@@ -761,8 +795,9 @@ export class Play {
       ;({x, y} = this.#aim)
     } else {
       if (!ui.tool || this.#controls.mode !== 'pad') this.#aim = null
-      if (this.#look && this.#look.until > performance.now()) ({x, y} = this.#look)
-      else this.#look = null
+      const look = this.#look
+      if (look && look.until < performance.now()) this.#look = null
+      else if (look && world.chunks.has(chunkAt(look.x, look.y))) ({x, y} = look)
       const train = ui.drive && !this.#look ? world.moving.get(ui.drive.train) : undefined
       if (train && train.motion.v > 0.2) {
         // Szybki pociąg musi widzieć dalej przed siebie
@@ -827,6 +862,7 @@ export class Play {
       me.x = x
       me.y = y
     }
+    if (world.podglad !== null && !this.#look) this.#lookedAway()
     // Własny wypadek ogląda się z daleka od domu, w którym postać już stoi
     if (!crash.on) world.forgetFar()
     const {x: px, y: py, inside} = this.#pointer

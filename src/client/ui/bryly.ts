@@ -482,6 +482,60 @@ function ustawienia(): Shape {
   return new Shape().add(s, 0, 0.56, 0, SKOS)
 }
 
+/** Monitor, z którego obraz rozchodzi się na cztery rogi */
+function ekran(): Shape {
+  const s = nowy()
+  s.look({gloss: 0.5})
+  s.add(
+    plytka(
+      [
+        [-0.62, 0.2],
+        [0.62, 0.2],
+        [0.62, 1.02],
+        [-0.62, 1.02]
+      ],
+      0.12,
+      shade(B.grafit, 0.8),
+      B.grafit
+    ),
+    0,
+    0,
+    0
+  )
+  s.add(
+    plytka(
+      [
+        [-0.54, 0.28],
+        [0.54, 0.28],
+        [0.54, 0.94],
+        [-0.54, 0.94]
+      ],
+      0.05,
+      B.niebo,
+      '#4fa3d1'
+    ),
+    0,
+    0,
+    0.07
+  )
+  for (const x of [-1, 1])
+    for (const y of [-1, 1]) {
+      const rog: [number, number][] = [
+        [0.47, 0.27],
+        [0.47, 0.05],
+        [0.37, 0.05],
+        [0.37, 0.17],
+        [0.23, 0.17],
+        [0.23, 0.27]
+      ]
+      // Odbicie odwraca kolejność punktów, a płytka chce ich przeciwnie do ruchu wskazówek
+      const p = rog.map(([a, b]): [number, number] => [a * x, 0.61 + b * y])
+      s.add(plytka(x * y > 0 ? p.toReversed() : p, 0.05, shade(B.krem, 0.85), B.krem), 0, 0, 0.11)
+    }
+  s.cylinder(0, 0.04, 0, 0.07, 0.18, B.stalC, {sides: 6}).cylinder(0, 0, 0, 0.3, 0.06, B.stal, {sides: 8})
+  return new Shape().add(s, 0, 0, 0, SKOS)
+}
+
 function cel(): Shape {
   const s = podstawka(nowy(), B.trawa, 0.42, 0.42)
   s.cylinder(-0.18, 0, 0, 0.045, 1.15, B.krem, {sides: 6})
@@ -984,6 +1038,7 @@ export const BRYLY = {
   oko,
   czat,
   ustawienia,
+  ekran,
   cel,
   sklep,
   moneta,

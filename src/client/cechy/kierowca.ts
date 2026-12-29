@@ -152,7 +152,7 @@ export class Kierowca {
     for (let left = dt; left > 1e-4; left -= STEP) {
       const step = Math.min(STEP, left)
       const pace = paceAt(world, rig.x, rig.y, rig.z)
-      const out = roll(rig, pedals, type, world, step, this.#fuel <= 0)
+      const out = roll(rig, pedals, type, world, step, this.#fuel <= 0, sizeOf(info.type))
       this.#fuel = Math.max(0, this.#fuel - burn(type, out.moved, rig.v, pace))
       this.last.hit = Math.max(this.last.hit, out.hit, this.#bump(info.id))
       this.last.skid ||= out.skid

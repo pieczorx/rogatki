@@ -1,4 +1,5 @@
 import {beforeEach, describe, expect, it} from 'vitest'
+import {sizeOf} from '../src/client/render/auta/flota.ts'
 import {terrainMeshes} from '../src/client/render/terrain.ts'
 import {ui} from '../src/client/state.ts'
 import {szlaki} from '../src/client/szlaki.ts'
@@ -10,9 +11,10 @@ import type {Player} from '../src/server/types.ts'
 import {CHUNK, chunkAt, DX, DY, type Point} from '../src/shared/geo.ts'
 import {krokPieszo, osiadzPieszo, zbocze} from '../src/shared/gory.ts'
 import {REFUND} from '../src/shared/balance.ts'
+import {autoType} from '../src/shared/catalog/auta.ts'
 import {ROADS} from '../src/shared/drogi.ts'
 import {say} from '../src/shared/i18n/tlumacz.ts'
-import {footing as drive} from '../src/shared/jazda.ts'
+import {footing as drive, type Rig, roll} from '../src/shared/jazda.ts'
 import {PRZEKROJE} from '../src/shared/pasy.ts'
 import type {Action} from '../src/shared/protocol.ts'
 import {checkTrack, ROAD_TUNNEL} from '../src/shared/rail.ts'
@@ -292,6 +294,47 @@ describe('góry na piechotę', () => {
     const before = p.money
     g.do(p, {t: 'zburz-droge', tiles: path.slice(1, 4)})
     expect(p.money - before).toBeGreaterThanOrEqual(3 * ROAD_TUNNEL * REFUND)
+  })
+
+  it('autem przejeżdża się tunel na wylot, a ściana trzyma zderzaki po dobrej stronie', () => {
+    const at = ridge(g.world.gen)
+    const path = Array.from({length: at.n + 6}, (_, i) => [at.x - 2 + i, at.y] as [number, number])
+    g.put(p, at.x, at.y)
+    Object.assign(p, {money: 1_000_000, level: 30})
+    g.do(p, {t: 'droga', path, kind: 0})
+    for (const id of ['maluch', 'tirowicz']) {
+      const r: Rig = {x: at.x - 0.5, y: at.y + 0.5, angle: 0, v: 0, side: 0, wheel: 0}
+      const {half} = sizeOf(id)
+      let worst = 0
+      for (let i = 0; i < 60 * 40 && r.x < at.x + at.n + 1.5; i++) {
+        // Kierowca zagapił się w połowie góry i kręci w ścianę
+        const lost = r.x > at.x + 2 && r.x < at.x + 3
+        const wheel = lost ? 1 : Math.max(-1, Math.min(1, (at.y + 0.5 - r.y) * 2 - Math.sin(r.angle) * 3))
+        roll(r, {gas: r.v < 3 ? 1 : 0, brake: 0, wheel, hand: false}, autoType(id), g.world, 1 / 60, false, sizeOf(id))
+        if (r.x > at.x + 1 && r.x < at.x + at.n) worst = Math.max(worst, Math.abs(r.y - at.y - 0.5) + half - 0.5)
+      }
+      expect(r.x, id).toBeGreaterThan(at.x + at.n + 1)
+      expect(worst, id).toBeLessThan(0.1)
+    }
+  })
+
+  it('tunel należy do tego, na czyją ziemię wychodzi, więc znajomy rusza go za zgodą, a zwrot dostaje właściciel', () => {
+    const at = ridge(g.world.gen)
+    const path = Array.from({length: at.n + 2}, (_, i) => [at.x + i, at.y] as [number, number])
+    const guest = g.join('kuba')
+    for (const q of [p, guest]) Object.assign(q, {money: 1_000_000, level: 30, items: {telefon: 1}})
+    p.friends = [guest.id]
+    guest.friends = [p.id]
+    g.put(p, at.x, at.y)
+    g.do(p, {t: 'droga', path, kind: 0})
+    const tiles = path.slice(1, 4)
+    g.put(guest, at.x, at.y)
+    expect(g.refusal(guest, {t: 'zburz-droge', tiles})).toBe('To droga na cudzej ziemi')
+    g.do(p, {t: 'zgoda', player: guest.id, on: true})
+    const [mine, theirs] = [p.money, guest.money]
+    g.do(guest, {t: 'zburz-droge', tiles})
+    expect(p.money - mine).toBeGreaterThanOrEqual(3 * ROAD_TUNNEL * REFUND)
+    expect(guest.money).toBe(theirs)
   })
 
   it('każdy szczyt nazywa się po swojemu także po angielsku', () => {

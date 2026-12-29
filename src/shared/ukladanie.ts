@@ -1,5 +1,5 @@
 import type {BridgeType} from './catalog/mosty.ts'
-import {carMask, footAt, type RoadView, roadType} from './drogi.ts'
+import {carMask, footAt, type RoadView, roadType, wlasciciel} from './drogi.ts'
 import {bit, countDirs, type Dir, dirsOf, dirTo, DX, DY, hasDir, isDiagonal, opposite, type Point, SIDES, tileKey, turn} from './geo.ts'
 import {type Msg, msg} from './i18n/tlumacz.ts'
 import {czytaj, type PasyView, type Plyta, type Przeciecie, type Przekroj, przekroj, ramiona, type Zapis, zapisz} from './pasy.ts'
@@ -19,7 +19,7 @@ import {
 } from './wezly.ts'
 import {odOsi} from './pierwszenstwo.ts'
 import {isBuildable, isRock, isWater} from './worldgen.ts'
-import {plotAt} from './ziemia.ts'
+import {moze} from './ziemia.ts'
 
 // Co zmieni się na mapie po poprowadzeniu albo zerwaniu drogi. Ten sam rachunek robi klient, żeby pokazać podgląd i cenę,
 // i serwer, żeby naprawdę zbudować.
@@ -357,7 +357,7 @@ function waska(a: Arkusz, all: readonly Point[], p: Przekroj | null, me: number,
       const [was, now] = [pasow(old), p ? pasow({rola: 'prosta', przekroj: p, dir, kol: 0}) : [1, 1]]
       const flip = old !== null && old.dir !== dir
       const worse = now[0]! < was[flip ? 1 : 0]! || now[1]! < was[flip ? 0 : 1]!
-      if (worse && wlasciciel(a.base, q.x, q.y) !== me) {
+      if (worse && !moze(a.base, me, wlasciciel(a.base, q.x, q.y))) {
         if (!p) continue
         throw new Zgrzyt('Z cudzej ani gminnej drogi nie wolno zabrać pasa', [q])
       }
@@ -366,9 +366,6 @@ function waska(a: Arkusz, all: readonly Point[], p: Przekroj | null, me: number,
   }
   for (const k of krzyze) skrzyzuj(a, k)
 }
-
-export const wlasciciel = (v: Pick<RoadView, 'kind' | 'bridge' | 'parcel'>, x: number, y: number): number =>
-  (isWater(v.kind(x, y)) ? v.bridge(x, y)?.owner : v.parcel(plotAt(x, y))?.owner) ?? 0
 
 // --- Droga szeroka ---
 
@@ -470,7 +467,7 @@ function szeroka(a: Arkusz, all: readonly Point[], p: Przekroj, me: number): voi
       krzyze.push(all)
       return
     }
-    if (old.przekroj.pasy.length > p.pasy.length && wlasciciel(v, q.x, q.y) !== me)
+    if (old.przekroj.pasy.length > p.pasy.length && !moze(v, me, wlasciciel(v, q.x, q.y)))
       throw new Zgrzyt('Z cudzej ani gminnej drogi nie wolno zabrać pasa', [q])
     for (const t of pola(all)) if (!nowe.has(tileKey(t.x, t.y)) && a.road(t.x, t.y)) a.zdejmij(t.x, t.y)
   }
@@ -872,7 +869,7 @@ function ulozWezel(v: UkladView, w: Wezel, me: number): PlanWezla {
     }
   }
   // Komuś, kto tędy jeździł, nie wolno zabrać drogi
-  const urwane = dawne.filter(q => !wpiete.has(`${q.x} ${q.y} ${q.d}`) && wlasciciel(v, q.x + DX[q.d], q.y + DY[q.d]) !== me)
+  const urwane = dawne.filter(q => !wpiete.has(`${q.x} ${q.y} ${q.d}`) && !moze(v, me, wlasciciel(v, q.x + DX[q.d], q.y + DY[q.d])))
   if (urwane.length)
     return zly(
       NIE_TRAFIA,

@@ -6,7 +6,7 @@ opis: Wszystkie sposoby na pieniądze z prawdziwymi liczbami: cele, czynsz, bile
 grupa: start
 kolejnosc: 3
 obrazek: /obrazy/wiki/jak-zarobic.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 W Rogatkach są trzy rodzaje pieniędzy: takie, które się podnosi, takie, które same przychodzą, i takie, po które trzeba pojechać na drugi koniec świata. Te trzecie są największe.
@@ -44,7 +44,9 @@ Każda z {krainy} krain ma coś, czego nie ma nigdzie indziej: miód, kawę, mar
 
 ## Zarobek, gdy cię nie ma
 
-Po wyjściu z gry wszystko kręci się za {bez-ciebie}% stawki, najwyżej {bez-ciebie-godzin} godzin: czynsz kapie, maszyniści jeżdżą. Potem pociągi zjeżdżają na bocznicę i czekają. Nie obrażają się i nikt ich nie kradnie.
+Po wyjściu z gry czynsz dalej kapie, a maszyniści jeżdżą, tylko nikt ich nie pilnuje. Na początku wpada {bez-ciebie}% zwykłej stawki, a potem coraz mniej. Cała nieobecność, choćby trwała tydzień, jest warta najwyżej tyle, co {bez-ciebie-minut} minut gry. Prawdziwe pieniądze zarabia się na miejscu.
+
+Po {bez-ciebie-godzin} godzinach pociągi zjeżdżają na bocznicę i czekają. Nie obrażają się i nikt ich nie kradnie. Gdy wrócisz, gra pokaże, ile przybyło, skąd i co się działo.
 
 > Zarabiać mogą na ciebie także inni. Cudzy pociąg płaci ci za każde pole twojego toru, na twoim przystanku oddaje {cudzy-pociag}% z biletów, a w twoim sklepie zostawia prowizję. Zbuduj coś, czego potrzebują sąsiedzi, i idź na ryby.
 

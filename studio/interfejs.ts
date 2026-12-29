@@ -234,6 +234,7 @@ ui.me = {
   depot: zero ? {} : {drewno: 140, marmur: 60, szklo: 25},
   phone: !zero,
   unread: 0,
+  pozwalaja: [],
   wardrobe: [],
   wanted: null,
   income: zero ? 0 : duzo ? 1840 : 22,

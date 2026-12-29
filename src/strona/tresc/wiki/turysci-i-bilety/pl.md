@@ -6,7 +6,7 @@ opis: Dokładny wzór na cenę biletu, czemu wygrywają długie trasy, kto bierz
 grupa: kolej
 kolejnosc: 12
 obrazek: /obrazy/wiki/turysci-i-bilety.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 W Rogatkach nikt nie jeździ na gapę. Każdy płaci przy wysiadaniu, kwota wyskakuje nad peronem i zostaje tylko pytanie, czemu taka mała. Już tłumaczymy.
@@ -32,7 +32,7 @@ Wnioski są dwa. Po pierwsze, poniżej {pelny-bilet} pól bilet tanieje aż do g
 - **Maszynista** zostawia sobie {maszynista-bierze}%. Gdy prowadzisz osobiście, zostają u ciebie, razem z nudą.
 - **Właściciel przystanku** dostaje {cudzy-pociag}%, jeśli to nie ty.
 - **Właściciel toru** dostaje {cudzy-tor} za pole, razy długość twojego pociągu. Po swoim jeździsz za darmo.
-- **Twoja nieobecność.** Gdy nie ma cię w grze, wpada {bez-ciebie}% pieniędzy, najwyżej przez {bez-ciebie-godzin} godzin.
+- **Twoja nieobecność.** Gdy nie ma cię w grze, wpada na początku {bez-ciebie}% pieniędzy, a z każdą godziną mniej.
 
 ## Skąd się biorą turyści?
 

@@ -66,7 +66,7 @@ import {accountOf, deviceSeen} from './konta.ts'
 import {leaveAuto, stepPicks} from './do/auta.ts'
 import {type Cast, cutLine, stepFishing} from './do/fishing.ts'
 import {onSlope} from './do/gory.ts'
-import {stepKompas} from './do/kompas.ts'
+import {pokazZnak, stepKompas} from './do/kompas.ts'
 import {bridgeInfo, strainBridge} from './do/mosty.ts'
 import {leaveTrial, stepTrials} from './do/salony.ts'
 import {dueOf} from './sim/bilety.ts'
@@ -78,7 +78,7 @@ import {advanceOrders, stepOrders} from './do/orders.ts'
 import {lineOf, pairUp, showLine, shownLine, stepLines} from './do/pierwsza.ts'
 import {checkFinish, stepRaces} from './do/race.ts'
 import {raw, rawLayer} from './raw.ts'
-import {stepAutos, steerAuto} from './sim/auta.ts'
+import {standOf, stepAutos, steerAuto} from './sim/auta.ts'
 import {honk, stepCrossings} from './sim/crossings.ts'
 import {eventNow, stepEvents} from './sim/events.ts'
 import {stepIndustry} from './sim/industry.ts'
@@ -92,13 +92,14 @@ import {krokOf, stepPogoda} from './sim/pogoda.ts'
 import {stepPolice} from './sim/policja.ts'
 import {type Climate, climateAt, shore, stepSeasons} from './sim/seasons.ts'
 import {signalInfo, stepSignals} from './sim/semafory.ts'
+import {slawaOf, stepSlawa} from './sim/slawa.ts'
 import {hornStatek, leaveStatek, returnToDeck, steerStatek, stepStatki} from './sim/statki.ts'
 import {Occupancy} from './sim/zajetosc.ts'
 import {stepTowns} from './sim/towns.ts'
 import {specOf, stepTrain} from './sim/trains.ts'
 import {stepTramwaje} from './sim/tramwaje.ts'
 import {stepAccidents} from './sim/wypadki.ts'
-import {comeBack, greet, stepLand, stepRent, totalIncome} from './sim/ziemia.ts'
+import {comeBack, greet, stepLand, stepRent, totalIncome, zapamietaj} from './sim/ziemia.ts'
 import {stepZwodzone} from './sim/zwodzone.ts'
 import {
   type Auto,
@@ -112,7 +113,9 @@ import {
   type Town,
   type Train
 } from './types.ts'
+import {skonczPodglad, stepPodglady} from './podglad.ts'
 import {plotOrigin, type World} from './world.ts'
+import {pozwalaja} from './zgody.ts'
 
 /** Tylu kroków z jednego kawałka mapy leci w jednym takcie. W tłumie każdy odświeża się rzadziej, zamiast zatkać wszystkim łącza. */
 const CROWD = 40
@@ -348,6 +351,7 @@ export class Game {
     const {player} = session
     const from = chunkAt(player.x, player.y)
     leaveTrial(this, player)
+    pokazZnak(this, player, null)
     if (player.riding !== null) this.stepOff(player)
     if (player.auto !== null) leaveAuto(this, player)
     if (player.statek !== null) leaveStatek(this, player)
@@ -355,8 +359,10 @@ export class Game {
     if (session.stowed) player.gear ??= session.stowed
     this.swimmers.delete(session)
     player.seen = this.time
+    zapamietaj(player)
     this.world.touch('gracz', player)
-    for (const key of session.chunks) this.#unwatch(key)
+    for (const key of session.chunks) this.unwatch(key)
+    skonczPodglad(this, id)
     this.#around.get(session.here)?.delete(session)
     this.sessions.delete(id)
     this.#me.delete(id)
@@ -540,12 +546,12 @@ export class Game {
     for (const key of s.chunks) {
       if (wanted.has(key)) continue
       s.chunks.delete(key)
-      this.#unwatch(key)
+      this.unwatch(key)
     }
     for (const key of wanted) {
       if (s.chunks.has(key)) continue
       s.chunks.add(key)
-      this.watched.set(key, (this.watched.get(key) ?? 0) + 1)
+      this.watch(key)
       this.out.player(s.player.id, 'kawalek', this.chunkInfo(key))
     }
   }
@@ -572,7 +578,11 @@ export class Game {
     for (let x = cx - VIEW; x <= cx + VIEW; x++) for (let y = cy - VIEW; y <= cy + VIEW; y++) if (inChunks(x, y)) use(chunkKey(x, y))
   }
 
-  #unwatch(key: number): void {
+  watch(key: number): void {
+    this.watched.set(key, (this.watched.get(key) ?? 0) + 1)
+  }
+
+  unwatch(key: number): void {
     const n = (this.watched.get(key) ?? 0) - 1
     if (n > 0) this.watched.set(key, n)
     else this.watched.delete(key)
@@ -892,6 +902,8 @@ export class Game {
       stepDeliveries(this)
       stepMisje(this)
       stepPogoda(this)
+      stepSlawa(this)
+      stepPodglady(this)
     }
     if (this.tick % 15 === 0) stepKompas(this)
     this.#flush()
@@ -1052,6 +1064,7 @@ export class Game {
       bag,
       depot,
       unread,
+      pozwalaja: pozwalaja(this, p),
       wardrobe,
       wanted,
       statek: p.statek,
@@ -1074,6 +1087,7 @@ export class Game {
     const {id, name, look, level, x, y, riding, title} = p
     const activity = this.casts.has(id) ? 'lowi' : null
     const rzecz = niesie(p)
+    const slawa = slawaOf(this, id)
     return {
       id,
       name,
@@ -1087,6 +1101,7 @@ export class Game {
       ...(p.auto !== null && {auto: p.auto}),
       ...(p.statek !== null && {statek: p.statek}),
       ...(title && {title}),
+      ...(slawa && {slawa}),
       ...(p.show && {show: p.show}),
       ...(rzecz && {niesie: rzecz}),
       ...(p.items['parasol-groszki'] && {parasol: true}),
@@ -1173,7 +1188,8 @@ export class Game {
     const {id, type, color, plate, owner, x, y, angle, driver, fuel, siren, alarm} = a
     const ownerName = owner ? this.nameOf(owner) : ''
     const kulig = peopleOn(this, a)
-    const extra = {...(a.z && {z: a.z}), ...(siren && {siren}), ...(alarm && {alarm}), ...(kulig && {kulig})}
+    const tank = standOf(this, a)
+    const extra = {...(a.z && {z: a.z}), ...(siren && {siren}), ...(alarm && {alarm}), ...(kulig && {kulig}), ...(tank && {tank})}
     return {id, type, color, plate, owner, ownerName, x, y, angle, driver, fuel, ...extra}
   }
 

@@ -7,6 +7,7 @@ import {type Game, refuse} from '../game.ts'
 import {shore} from '../sim/seasons.ts'
 import type {Bridge, Player} from '../types.ts'
 import {bridgeTiles} from '../world.ts'
+import {wolno, zwroc} from '../zgody.ts'
 import {sweepOzdoby} from './ozdoby.ts'
 import {dir, type Doer, int, needLevel, needNear, text, tile} from './wejscie.ts'
 
@@ -49,12 +50,12 @@ export function buildBridge(g: Game, p: Player, id: string, x: number, y: number
 export function removeBridge(g: Game, p: Player, id: number): void {
   const w = g.world
   const b = w.bridges.get(id) ?? refuse('Nie ma takiego mostu')
-  if (b.owner !== p.id) refuse('To nie twój most')
+  if (!wolno(g, p, b.owner)) refuse('To nie twój most')
   needNear(p, b.x, b.y)
   for (const q of bridgeTiles(b))
     if (w.rail(q.x, q.y) || w.tram(q.x, q.y) || w.road(q.x, q.y)) refuse('Najpierw zdejmij z mostu tor albo drogę')
   drop(g, b)
-  g.earn(p, bridgeCost(bridgeType(b.type), b.n) * REFUND)
+  zwroc(g, p, b.owner, bridgeCost(bridgeType(b.type), b.n) * REFUND)
 }
 
 function drop(g: Game, b: Bridge): void {

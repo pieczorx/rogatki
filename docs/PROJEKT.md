@@ -31,7 +31,7 @@ Zasady wzięte z poprzedniej gry: bawi humor i robienie czegoś innym, nudzi gra
 - **Semafor** (60 zł) dzieli tor na odcinki i obowiązuje jadących w jego kierunku. Pociąg rezerwuje odcinek do następnego semafora, a zwalnia go ostatni wagon. Na czerwonym staje też gracz, chyba że świadomie wybierze „Jedź na czerwonym”.
 - **Mijanka** jednym kliknięciem: równoległy tor, dwie zwrotnice i cztery semafory. Zwrotnice same prowadzą każdego jego stroną. Gdy dwa pociągi i tak na siebie czekają, jeden cofa się do mijanki albo stacji.
 - Maszyniści widzą przed sobą tylko kawałek toru, krótszy na łuku. Bez semaforów hamują na widok pociągu, ale nie zawsze zdążą. Drezynę bez załogi zdejmuje się z szyn, a inny porzucony pociąg na czyjejś trasie przestawia laweta.
-- Kto stoi na torze, wpada pod pociąg albo tramwaj szybszy niż 1 pole/s: płaci za składanie w całość i budzi się u siebie. Bezpiecznie jest na peronie i na przejeździe z rogatkami, a maszynista wcześniej trąbi. Przechodnie i zwierzęta giną tylko na ekranie, serwer o nich nie wie.
+- Kto stoi na torze, wpada pod pociąg albo tramwaj szybszy niż 1 pole/s: płaci za składanie w całość i budzi się u siebie. Bezpiecznie jest na peronie i na przejeździe z rogatkami, a maszynista wcześniej trąbi. Przechodnie z chodnika i zwierzęta nie idą przez sieć: wynikają z ziarna i zegara (`render/chars/przechodnie.ts`, `wildlife.ts`), więc każdy widzi tych samych. Uskakują też przed autem, a potrącenie zgłasza ekran kierowcy (czynność `potracilem`). Giną tylko na ekranie, serwer o nich nie wie.
 - Na moście pociąg zwalnia do `BridgeType.speed` i rozpędza się dopiero, gdy zjedzie ostatni wagon.
 - Semafor, most i budynek obraca R (T, R3 na padzie, przycisk przy cenie).
 - Prędkości: drezyna 5 pól/s, zwykłe pociągi 7–14, najszybsze 22. Pole na sekundę to 10 km/h.
@@ -83,7 +83,7 @@ Wszystkie liczby są w `src/shared/balance.ts`.
 - Bilet: stawka × odległość w linii prostej między stacjami × komfort. Wożenie w kółko nic nie daje.
 - Pasażer ma cel: miejscowość, do której da się dojechać z tej stacji.
 - Poziom gracza rośnie od doświadczenia i odblokowuje narzędzia oraz tabor.
-- Gdy właściciela nie ma, jego maszyniści jeżdżą jeszcze 8 godzin za ćwierć stawki, a potem zjeżdżają na bocznicę.
+- Gdy właściciela nie ma, jego maszyniści jeżdżą jeszcze 8 godzin, a potem zjeżdżają na bocznicę. Wszystko, co zarabia się samo (czynsz, kursy, udział z przystanku, prowizja burmistrza), mnoży się przez `nadzor(g, p)` z `sim/ziemia.ts`: zaraz po wyjściu z gry to ćwierć stawki, a potem coraz mniej, więc cała nieobecność jest warta najwyżej 25 minut gry (`OFFLINE_MINUTES`). Po przerwie dłuższej niż 10 minut gracz dostaje zdarzenie `powrot` z podsumowaniem.
 
 ## Zapis
 
@@ -98,6 +98,7 @@ Gracz nie zakłada konta. Przeglądarka trzyma losowy klucz, serwer jego skrót 
 Socket.IO (WebSocket od razu, pakowanie msgpack). Typy w `src/shared/protocol.ts`.
 
 - Klient widzi 5×5 kawałków wokół siebie. Kto stoi w tym samym kawałku, widzi to samo, więc należy do jednego pokoju.
+- Kamera może na chwilę zajrzeć gdzie indziej (`server/podglad.ts`): 3×3 kawałki, tylko te, które gracz ma na mapie, i bez obcych. Ta paczka idzie osobno, poza pokojem.
 - **Jedna paczka na takt.** Ruch i zdarzenia z tych 25 kawałków lecą razem. Przy osobnych wiadomościach tysiąc graczy zajmował cały rdzeń samym pisaniem do gniazd.
 - Z jednego kawałka leci najwyżej 40 kroków na takt, a powyżej 400 osób ruch idzie co drugi takt. W tłumie każdy odświeża się rzadziej, a klient to wygładza.
 - Nieznany gracz albo pociąg w buforze: klient sam dopytuje o opis.

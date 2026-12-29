@@ -12,10 +12,12 @@ import {
   FUELS,
   HOSE,
   marginFor,
+  odsunOdSciany,
   onZebra,
   overLimit,
   paceAt,
   placeFor,
+  shoveable,
   RUN_OVER,
   STOLEN_MS,
   topAt
@@ -130,6 +132,21 @@ export function fleetOf(g: Game): Fleet {
   return f
 }
 
+/** Stanowisko, przy którym auto właśnie tankuje */
+export function standOf(g: Game, a: Auto): number | undefined {
+  const pump = a.driver?.kind === 'gracz' ? fleetOf(g).pumps.get(a.driver.id) : undefined
+  return pump?.auto === a ? pump.stand.id : undefined
+}
+
+/** Odwiesza wąż; sąsiedzi też mają zobaczyć, że to koniec */
+function unhook(g: Game, player: number): void {
+  const {pumps} = fleetOf(g)
+  const pump = pumps.get(player)
+  if (!pump) return
+  pumps.delete(player)
+  g.autosChanged.add(pump.auto)
+}
+
 export function own(f: Fleet, a: Auto): void {
   if (!a.owner) return
   const set = f.owned.get(a.owner)
@@ -166,6 +183,12 @@ export function dropAuto(g: Game, a: Auto): void {
 
 const SPOTS: readonly Dir[] = [2, 6, 4, 0]
 
+/** Długie auto nie może stać kabiną w cudzym salonie */
+function miesciSie(g: Game, type: string, x: number, y: number, angle: number): boolean {
+  const pol = placeFor(autoType(type)) / 2
+  return [pol, -pol].every(l => footing(g.world, x + Math.cos(angle) * l, y + Math.sin(angle) * l) === 'jedzie')
+}
+
 /** Wolne miejsce przy krawężniku najbliższej drogi, a gdy drogi nie ma, kawałek trawy */
 export function parkingNear(
   g: Game,
@@ -185,6 +208,7 @@ export function parkingNear(
   }
   const open = (tx: number, ty: number): boolean =>
     !w.rail(tx, ty) && !w.tram(tx, ty) && footing(w, tx + 0.5, ty + 0.5) === 'jedzie' && !opens(w.bridgeInfo(tx, ty)?.type ?? '')
+
   let spot: {x: number; y: number; angle: number} | null = null
   const curb = (tx: number, ty: number): boolean => {
     if (!open(tx, ty) || !carMask(w, tx, ty) || onZebra(w, tx, ty)) return false
@@ -192,15 +216,23 @@ export function parkingNear(
       if (!hasDir(w.road(tx, ty), d)) continue
       const side = turn(d, 2)
       const [px, py] = [tx + 0.5 + DX[side] * 0.21, ty + 0.5 + DY[side] * 0.21]
-      if (!free(px, py)) continue
-      spot = {x: px, y: py, angle: Math.atan2(DY[d], DX[d])}
+      const angle = Math.atan2(DY[d], DX[d])
+      if (!free(px, py) || !miesciSie(g, type, px, py, angle)) continue
+      spot = {x: px, y: py, angle}
       return true
     }
     return false
   }
   if (nearestTile({x, y}, 14, curb)) return spot
-  const grass = nearestTile({x, y}, 8, (tx, ty) => open(tx, ty) && free(tx + 0.5, ty + 0.5))
-  return grass && {x: grass.x + 0.5, y: grass.y + 0.5, angle: 0}
+  const grass =
+    (angle: number) =>
+    (tx: number, ty: number): boolean =>
+      open(tx, ty) && free(tx + 0.5, ty + 0.5) && miesciSie(g, type, tx + 0.5, ty + 0.5, angle)
+  for (const angle of [0, Math.PI / 2]) {
+    const q = nearestTile({x, y}, 8, grass(angle))
+    if (q) return {x: q.x + 0.5, y: q.y + 0.5, angle}
+  }
+  return null
 }
 
 // --- Wsiadanie ---
@@ -242,7 +274,7 @@ export function getIn(g: Game, p: Player, a: Auto): void {
 export function getOut(g: Game, p: Player): void {
   const f = fleetOf(g)
   const a = g.world.autos.get(p.auto ?? -1)
-  f.pumps.delete(p.id)
+  unhook(g, p.id)
   p.auto = null
   g.tell(p, {auto: null})
   if (!a) return
@@ -388,7 +420,7 @@ export function steerAuto(g: Game, p: Player, x: number, y: number, angle: numbe
     w.told = a.fuel
     g.autosChanged.add(a)
   }
-  if (move > 0.03) f.pumps.delete(p.id)
+  if (move > 0.03) unhook(g, p.id)
   if (move) plow(g, p, a)
   const excess = pace.road ? overLimit(w.pace, pace.limit) : 0
   w.over = excess ? w.over + dt : Math.max(0, w.over - dt * 2)
@@ -414,6 +446,7 @@ function lane(g: Game, t: Trip): Point {
   return pasBlisko(g.world.mapa.na(p.x, p.y), spot, Math.atan2(dy, dx)) ?? spot
 }
 
+const RADIOWOZ = {front: 0.3, back: -0.3, half: 0.13}
 /** Tyle miejsca radiowóz zostawia ściganemu; bez tego spychałby go z drogi, zanim zacznie się ucieczka */
 const ROOM = 0.52
 function keepOff(at: Point, q: Point, ahead: number): Point {
@@ -441,7 +474,7 @@ function rollTrip(g: Game, a: Auto, t: Trip, dt: number): void {
   const q = t.quarry
   const near = q ? Math.hypot(q.x - a.x, q.y - a.y) : Infinity
   // Z bliska radiowóz jedzie prosto na zderzak, a nie po pasie
-  const direct = q !== null && near < 7 && Math.abs((q.z ?? 0) - (a.z ?? 0)) < 0.3 && clearWay(g.world, a, q)
+  const direct = q !== null && near < 7 && Math.abs((q.z ?? 0) - (a.z ?? 0)) < 0.3 && clearWay(g.world, a, q, true)
   const ahead = q === null ? 0 : (g.world.autos.get(q.auto ?? -1)?.angle ?? 0)
   let goal: Point | null = null
   if (direct) {
@@ -450,10 +483,12 @@ function rollTrip(g: Game, a: Auto, t: Trip, dt: number): void {
       y: q.y + Math.sin(ahead) * along + Math.cos(ahead) * side
     })
     const front = (a.x - q.x) * Math.cos(ahead) + (a.y - q.y) * Math.sin(ahead)
-    let spot = by(...(t.cutOff && t.slot === 0 ? ([0.8, 0] as const) : SLOTS[t.slot % SLOTS.length]!))
+    const [along, side] = t.cutOff && t.slot === 0 ? [0.8, 0] : SLOTS[t.slot % SLOTS.length]!
+    // Gdy na jego miejscu stoi dom, radiowóz ustawia się trochę dalej z tyłu
+    let spot = [0, 0.5, 1].map(tyl => by(along - tyl, side)).find(p => clearWay(g.world, a, p, true)) ?? by(along, side)
     // Kto nadjeżdża z przodu, mija ściganego od osi ulicy i dopiero za nim zawraca
     if (front > -0.3 && !t.cutOff)
-      spot = [by(front > 0.8 ? 0.2 : -0.7, -0.5), by(front > 0.8 ? 0.2 : -0.7, 0.5)].find(p => clearWay(g.world, a, p)) ?? spot
+      spot = [by(front > 0.8 ? 0.2 : -0.7, -0.5), by(front > 0.8 ? 0.2 : -0.7, 0.5)].find(p => clearWay(g.world, a, p, true)) ?? spot
     if (clearWay(g.world, a, spot)) goal = Math.hypot(spot.x - a.x, spot.y - a.y) > 0.08 ? spot : null
     else goal = near > 0.75 ? q : null
   } else {
@@ -470,7 +505,7 @@ function rollTrip(g: Game, a: Auto, t: Trip, dt: number): void {
       // Najpierw na wysokość jego zderzaka, potem dopiero za niego
       const along = (a.x - stoi.x) * c + (a.y - stoi.y) * n < -0.5 ? -0.42 : 0.5
       const obok = (side: number): Point => ({x: stoi.x + c * along - n * side, y: stoi.y + n * along + c * side})
-      goal = [obok(-0.33), obok(0.33)].find(s => footing(g.world, s.x, s.y, a.z) === 'jedzie') ?? goal
+      goal = [obok(-0.33), obok(0.33)].find(s => shoveable(g.world, s.x, s.y, a.z)) ?? goal
     }
   }
   if (!goal) {
@@ -501,10 +536,17 @@ function rollTrip(g: Game, a: Auto, t: Trip, dt: number): void {
     return
   }
   const aside = q && !t.cutOff ? keepOff(to, q, ahead) : to
-  const free = a.z ? to : [aside, to].find(p => footing(g.world, p.x, p.y) === 'jedzie')
+  // Kto już stoi przytulony do ściany, ten musi móc od niej odjechać
+  const ciasno = !a.z && !shoveable(g.world, a.x, a.y)
+  const free = a.z ? to : [aside, to].find(p => (ciasno ? footing(g.world, p.x, p.y) === 'jedzie' : shoveable(g.world, p.x, p.y)))
   // Ściganego obchodzi bokiem, ale nie przez ścianę ani wodę
   if (!q) placeAuto(g, a, to.x, to.y)
-  else if (free) placeAuto(g, a, free.x, free.y)
+  else if (free) {
+    const r = {...free, angle: a.angle, v: a.v, side: 0, wheel: 0}
+    if (!a.z) odsunOdSciany(r, RADIOWOZ, g.world, 0.1)
+    placeAuto(g, a, r.x, r.y)
+    a.angle = r.angle
+  }
   g.autosMoved.add(a)
   hitPeople(g, a, ox, oy, a.v, null, q)
 }
@@ -611,7 +653,7 @@ function stepPumps(g: Game): void {
     const p = g.sessions.get(id)?.player
     const type = autoType(a.type)
     if (!p || p.auto !== a.id || !g.world.buildings.has(b.id) || farFrom(buildingType(b.type), b, a.x, a.y) > HOSE) {
-      pumps.delete(id)
+      unhook(g, id)
       if (p) finish(g, p, pump)
       continue
     }
@@ -619,7 +661,7 @@ function stepPumps(g: Game): void {
     const part = Math.min(1 - a.fuel, (PUMP_TICKS / 10 / FUELS[type.fuel].seconds) * (buildingType(b.type).fast ?? 1))
     const price = fillCost(type, part, margin)
     if (p.money < pump.owed + price) {
-      pumps.delete(id)
+      unhook(g, id)
       g.toast(p, 'Karta odrzucona. Brakuje pieniędzy.', 'zle')
       finish(g, p, pump)
       continue
@@ -636,7 +678,7 @@ function stepPumps(g: Game): void {
     g.world.touch('auto', a)
     showAuto(g, a)
     if (a.fuel < 1) continue
-    pumps.delete(id)
+    unhook(g, id)
     g.toast(p, msg('Do pełna: {ile:zl}', {ile: pump.paid}), 'dobrze')
     finish(g, p, pump)
   }
@@ -680,17 +722,21 @@ function stepStreet(g: Game): void {
     street.delete(id)
     const a = g.world.autos.get(id)
     if (!a || a.driver) continue
-    const side = nearestTile(
-      a,
-      4,
-      (x, y) => !g.world.road(x, y) && !g.world.rail(x, y) && !g.world.tram(x, y) && footing(g.world, x + 0.5, y + 0.5) === 'jedzie'
-    )
-    if (!side) continue
     // Na skraj trawnika od strony ulicy, a nie na sam jego środek
-    const road = nearestRoad(g.world, {x: side.x + 0.5, y: side.y + 0.5}, 2)
-    const [dx, dy] = road ? [clamp(road.x - side.x, -1, 1), clamp(road.y - side.y, -1, 1)] : [0, 0]
-    placeAuto(g, a, side.x + 0.5 + dx * 0.24, side.y + 0.5 + dy * 0.24)
-    if (dx || dy) a.angle = dx ? Math.PI / 2 : 0
+    const spot = ({x, y}: Point): {x: number; y: number; angle: number} => {
+      const road = nearestRoad(g.world, {x: x + 0.5, y: y + 0.5}, 2)
+      const [dx, dy] = road ? [clamp(road.x - x, -1, 1), clamp(road.y - y, -1, 1)] : [0, 0]
+      return {x: x + 0.5 + dx * 0.24, y: y + 0.5 + dy * 0.24, angle: dx ? Math.PI / 2 : dy ? 0 : a.angle}
+    }
+    const side = nearestTile(a, 4, (x, y) => {
+      if (g.world.road(x, y) || g.world.rail(x, y) || g.world.tram(x, y) || footing(g.world, x + 0.5, y + 0.5) !== 'jedzie') return false
+      const s = spot({x, y})
+      return miesciSie(g, a.type, s.x, s.y, s.angle)
+    })
+    if (!side) continue
+    const {x, y, angle} = spot(side)
+    placeAuto(g, a, x, y)
+    a.angle = angle
     showAuto(g, a)
   }
 }

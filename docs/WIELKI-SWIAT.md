@@ -53,7 +53,7 @@ Prędkości w polach na sekundę: chód 2.2, bieg 3.6, pływanie 1.3, auta 4–1
 - Na każdym polu skały da się stanąć na wierzchu, a tam, gdzie biegnie tunel, także pod spodem. Rozstrzyga `z` gracza: 0 albo brak to tunel, więcej to zbocze. Liczy to `shared/gory.ts` (`krokPieszo`, `osiadzPieszo`), tak samo u klienta, na serwerze i dla tych, którzy patrzą. Wysokość zbocza wynika z ziarna, więc nikt jej nie przysyła, a do tunelu wchodzi się tylko wylotem.
 - Szczyty daje `szczytyIn(gen, …)` z `shared/szczyty.ts`: nazwa, wysokość, krzyż albo schronisko. Szlak (`wytyczSzlak`) liczy klient, w kawałkach, bo to kilka milisekund. Serwer go nie zna i nie potrzebuje: sprawdza krok i to, czy ktoś stoi na szczycie (`onSlope`).
 - Nagroda jest raz za szczyt (`Player.szczyty`), pieczątki przybija się przy każdym wejściu, a widok odkrywa okolicę po kawałku, w tej samej kolejce co zwykłe odkrywanie.
-- Droga przez skałę to tunel, jak tor: `ROAD_TUNNEL` za pole, pod szczytem dwa razy tyle. Tor i droga nie krzyżują się pod ziemią, a szeroka droga nie wchodzi w skałę wcale.
+- Droga przez skałę to tunel, jak tor: `ROAD_TUNNEL` za pole, pod szczytem dwa razy tyle. Tunel należy do tego, na czyją ziemię wychodzi (`wlasciciel` w `shared/drogi.ts`), a gdy wychodzi na dwie różne, jest gminny. Tor i droga nie krzyżują się pod ziemią, a szeroka droga nie wchodzi w skałę wcale.
 
 ## Pociągi
 
