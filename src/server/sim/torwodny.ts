@@ -1,6 +1,20 @@
 import type {Placed} from '../../shared/catalog/mosty.ts'
 import type {StatekType} from '../../shared/catalog/statki.ts'
-import {CHUNK_TILES, chunkAt, DIRS, distance, DX, DY, inWorld, type Point, SIDES, stepLength, tileIndex, tileKey, tileOf} from '../../shared/geo.ts'
+import {
+  CHUNK_TILES,
+  chunkAt,
+  DIRS,
+  distance,
+  DX,
+  DY,
+  inWorld,
+  type Point,
+  SIDES,
+  stepLength,
+  tileIndex,
+  tileKey,
+  tileOf
+} from '../../shared/geo.ts'
 import {MinHeap} from '../../shared/heap.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
 import {planksAt} from '../../shared/pomosty.ts'
@@ -341,7 +355,7 @@ function* naPrawo(
   const tor = new Tor(zapiszTor(srodkiem))
   const n = Math.max(2, Math.round(tor.dlugosc / 0.5))
   const krok = tor.dlugosc / n
-  const chce = type.width / 2 + 0.35
+  const chce = type.width / 2 + 0.6
   const bok = new Float64Array(n + 1)
   const kat = new Float64Array(n + 1)
   for (let i = 0; i <= n; i++) {
@@ -553,19 +567,23 @@ export function miejscePrzy(type: StatekType, x: number, y: number, lx: number, 
   return {...at, angle: wzdluz, wyjscia: [wzdluz, krazy(wzdluz + Math.PI)]}
 }
 
-/** Pola pod kadłubem razem z odrobiną wody dookoła */
-export function polaPod(type: StatekType, p: Pose, luz = 0.2): number[] {
+/** Woda dzieli się między statki na komórki o boku pół pola: przy całych polach dwa mijające się wchodziłyby sobie w drogę */
+const KOMOREK = 32_768
+export const komorka = (px: number, py: number): number => (Math.floor(px * 2) + KOMOREK / 2) * KOMOREK + Math.floor(py * 2) + KOMOREK / 2
+
+/** Komórki pod kadłubem razem z odrobiną wody dookoła */
+export function komorkiPod(type: StatekType, p: Pose, luz = 0.18): number[] {
   const out = new Set<number>()
   const [c, s] = [Math.cos(p.angle), Math.sin(p.angle)]
   const [l, w] = [type.length / 2 + luz, type.width / 2 + luz]
-  const [nl, nw] = [Math.ceil((l * 2) / 0.6), Math.ceil((w * 2) / 0.6)]
+  const [nl, nw] = [Math.ceil((l * 2) / 0.45), Math.ceil((w * 2) / 0.45)]
   for (let i = 0; i <= nl; i++) {
     const along = -l + (l * 2 * i) / nl
     // Dziób i rufa są węższe od środka
     const wide = Math.abs(along) > l - w * 0.5 ? w * 0.6 : w
     for (let k = 0; k <= nw; k++) {
       const side = -wide + (wide * 2 * k) / nw
-      out.add(tileKey(Math.floor(p.x + c * along - s * side), Math.floor(p.y + s * along + c * side)))
+      out.add(komorka(p.x + c * along - s * side, p.y + s * along + c * side))
     }
   }
   return [...out]
