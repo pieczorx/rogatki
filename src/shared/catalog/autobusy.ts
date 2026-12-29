@@ -414,7 +414,7 @@ export const AUTOBUSY_SWIATA: readonly Vehicle[] = [
   autobus({
     id: 'indyjski',
     name: 'Trąbić Proszę',
-    model: 'Ashley Leyland Viking',
+    model: 'Ashok Leyland Viking',
     city: 'Jaipur',
     country: 'IN',
     level: 6,

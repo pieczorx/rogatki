@@ -327,6 +327,44 @@ function zajezdnia(t: number): Shape {
   rosnie(s, buildingShape('zajezdnia', 1), 0, -0.6, miedzy(t, 0.4, 0.56) - miedzy(t, 0.95, 1))
   return s.add(pojazd('lodz-5n'), 0, NA_SZYNACH, 3.9, Math.PI / 2, 0.9)
 }
+
+// --- Ulica ---
+
+const JEZDNIA = 0.03
+/** Jezdnia wzdłuż X, a na niej autobus prawym pasem; `d` liczy się od lewego brzegu */
+function ulica(s: Shape, szer: number): Shape {
+  s.box(0, 0.005, 0.3, szer, JEZDNIA - 0.005, 0.86, '#5a6072')
+  for (let x = -szer / 2 + 0.35; x < szer / 2 - 0.1; x += 0.7) s.box(x, JEZDNIA, 0.3, 0.34, 0.008, 0.045, '#f4f1e8')
+  return s
+}
+const PRZYSTANKI = [-1.95, 1.75] as const
+
+function autobus(t: number): Shape {
+  const s = ulica(rama(grunt(nowy(), 0, 0, 7.6, 3), 1.3), 7.6)
+  for (const x of PRZYSTANKI) s.add(stationShape('bus-1', 3), x, 0, 0.95)
+  s.add(buildingShape('dom', 5), -1.6, 0, -0.85).add(buildingShape('dom', 11), 2.1, 0, -0.85)
+  // Staje przy pierwszym, potem przy drugim i odjeżdża
+  const x =
+    -4.4 + miedzy(t, 0, 0.24) * (PRZYSTANKI[0] + 4.4) + miedzy(t, 0.38, 0.66) * (PRZYSTANKI[1] - PRZYSTANKI[0]) + miedzy(t, 0.8, 1) * 3
+  if (Math.abs(x) < 3.25) s.add(pojazd('ikarus-260'), x, JEZDNIA, 0.5, 0, 1)
+  return drzewo(drzewo(s, 0.2, -0.9, 4), -3.2, -1, 2)
+}
+
+const SIEC_Y = 0.84
+function siec(t: number): Shape {
+  const s = ulica(rama(grunt(nowy(), 0, 0, 7.6, 3), 1.15), 7.6)
+  // Druty idą od słupa do słupa, a trolejbus rusza dopiero pod gotowymi
+  const koniec = -3.7 + miedzy(t, 0.02, 0.42) * 7.4
+  for (const x of [-3, -1, 1, 3]) {
+    if (x > koniec + 0.3) continue
+    s.cylinder(x, 0, 0.92, 0.035, 1.05, '#8d949e', {sides: 6})
+    beam(s, [x, 1, 0.92], [x, 0.93, 0.3], 0.03, 0.03, '#8d949e', {caps: true})
+  }
+  if (koniec > -3.6) for (const z of [0.44, 0.56]) beam(s, [-3.7, SIEC_Y, z], [koniec, SIEC_Y, z], 0.022, 0.022, '#2b3040', {caps: true})
+  s.add(pojazd('trollino-12'), -2.85 + miedzy(t, 0.5, 0.92) * 5.6, JEZDNIA, 0.5)
+  return drzewo(drzewo(s, -2, -0.8, 4), 1.9, -0.9, 6, 0.9)
+}
+
 // --- Reszta świata ---
 
 function rondo(t: number): Shape {
@@ -426,6 +464,8 @@ export const MAKIETKI = {
   rodzajePrzystankow,
   przejazd,
   zajezdnia,
+  autobus,
+  siec,
   rondo,
   zloze: zloze('wegiel', 'kopalnia'),
   nazwa,

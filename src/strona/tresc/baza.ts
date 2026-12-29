@@ -34,6 +34,30 @@ export const DEPARTMENTS: Record<SectionId, Department> = {
       pl: 'Dzwonią, skręcają i mają pierwszeństwo. Połóż tory w mieście i wybierz swój.'
     }
   },
+  autobusy: {
+    name: {en: 'Buses', pl: 'Autobusy'},
+    title: {en: 'All buses: Poland and the world', pl: 'Wszystkie autobusy: Polska i świat'},
+    description: {
+      en: '{n} buses with price, level, speed and seats: rattling Polish classics, a London double-decker, a Manila jeepney and a bus on stilts.',
+      pl: '{n} autobusów z ceną, poziomem, prędkością i miejscami: ogórki, przegubowce, piętrus z Londynu, jeepney z Manili i autobus na szczudłach.'
+    },
+    lead: {
+      en: 'No best one here. The school bus earns in the morning, the night bus after dark, the wedding bus whenever.',
+      pl: 'Nie ma tu najlepszego. Szkolny zarabia rano, nocny po zmroku, a weselny, kiedy akurat ktoś się żeni.'
+    }
+  },
+  trolejbusy: {
+    name: {en: 'Trolleybuses', pl: 'Trolejbusy'},
+    title: {en: 'All trolleybuses, with and without a battery', pl: 'Wszystkie trolejbusy, z baterią i bez'},
+    description: {
+      en: '{n} trolleybuses with price, level, speed, seats and battery range: from a 1946 granny in Valparaíso to a three-part one from Zurich.',
+      pl: '{n} trolejbusów z ceną, poziomem, prędkością, miejscami i zasięgiem baterii: od babci z 1946 roku po trzyczłonowy z Zurychu.'
+    },
+    lead: {
+      en: 'Quiet, cheap and always on a lead. Hang the wires first.',
+      pl: 'Ciche, tanie i zawsze na smyczy. Najpierw druty, potem zakupy.'
+    }
+  },
   przystanki: {
     name: {en: 'Stops', pl: 'Przystanki'},
     title: {en: 'All train, tram and bus stops', pl: 'Wszystkie przystanki: kolej, tramwaj, autobus'},
@@ -244,6 +268,8 @@ export const DEPARTMENTS: Record<SectionId, Department> = {
 export const COVERS: Record<SectionId, string> = {
   pociagi: 'px48',
   tramwaje: 'hongkong-ding-ding',
+  autobusy: 'routemaster',
+  trolejbusy: 'trollino-12',
   przystanki: 'bus-truskawka',
   auta: 'maluch',
   statki: 'kaczka-xxl',

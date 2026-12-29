@@ -16,7 +16,7 @@ Tramwaj to pociąg z lepszymi manierami: jedzie ulicą, nie potrzebuje szlabanó
 1. Weź Tramwaj (klawisz **6**). Wchodzi na pasek, gdy poprosi o niego cel, a najpóźniej na {na-pasku:tramwaj} poziomie.
 2. Prowadź tor ulicą. Sam trzyma się jezdni i od razu kładzie się parą, po jednym torze w każdą stronę. Klawisz **R** zmienia dwa tory na jeden.
 3. Postaw przystanki (klawisz **7**), po {przystanek-cena:tram-1}. Mieszczą się na chodniku, więc nikomu nie trzeba burzyć kamienicy. Tramwaje w obie strony stają przy tym samym.
-4. Kup tramwaj na przystanku. Najtańszy to [{nazwa:tramwaje/lodz-5n}](@baza/tramwaje/lodz-5n) za {cena:tramwaje/lodz-5n}.
+4. Kup tramwaj na przystanku. Najtańszy to [{nazwa:tramwaje/lodz-5n}](@baza/tramwaje/lodz-5n) za {cena:tramwaje/lodz-5n}, a za przywiezienie dopłaca się {dowoz:lodz-5n}. We własnej zajezdni kupisz go bez dopłaty.
 5. Prowadź albo zatrudnij [maszynistę](@wiki/maszynisci) za {maszynista-cena}.
 
 Cel za pierwszy tramwaj płaci {nagroda:tramwaj}, więc spory kawałek początku linii funduje sama gra.
@@ -54,7 +54,7 @@ Auto zaparkowane na szynach nie zatrzyma linii na zawsze. Najpierw jest dzwonek,
 
 Na papierze tor jest droższy niż kolejowy. W praktyce bywa tańszy, bo ulica jest niczyja i nie trzeba pod nią kupować ziemi. Drutu też nie trzeba wieszać. Tramwaje mają swój, a skąd, tego nikt nigdy nie pytał.
 
-Zajezdnia nie jest obowiązkowa, ale maszyniści w okolicy biorą przy niej mniej, a tramwaje mają gdzie spać. Pod dach wchodzą trzy tory.
+Zajezdnia nie jest obowiązkowa, ale tramwaj kupuje się w niej bez dopłaty za dowóz, a maszyniści w okolicy biorą mniej. Pod dach wchodzą trzy tory.
 
 ## Tramwaj czy pociąg?
 

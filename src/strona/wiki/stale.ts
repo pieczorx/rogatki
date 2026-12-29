@@ -55,7 +55,7 @@ import {TABLICE} from '../../shared/catalog/tablice.ts'
 import type {Goods} from '../../shared/catalog/types.ts'
 import {GARMENT_LIST} from '../../shared/catalog/ubrania.ts'
 import {type UpgradeType, UPGRADES} from '../../shared/catalog/upgrades.ts'
-import {vehicle} from '../../shared/catalog/vehicles.ts'
+import {vehicle, VEHICLE_LIST} from '../../shared/catalog/vehicles.ts'
 import {CENY, kwotaTekstem, WALUTY} from '../../shared/ceny.ts'
 import {CHAT_LENGTH, type GearId, GEARS, GESTURES, NAME_LENGTH} from '../../shared/characters.ts'
 import {DAY_MS, hourAt, type Season, SEASON_MS, YEAR_MS} from '../../shared/climate.ts'
@@ -139,6 +139,7 @@ import {
   wreckMs
 } from '../../shared/semafory.ts'
 import {HART, KULIG_LUDZI, KULIG_MS, KULIG_ZA_POLE, ODSNIEZONE_MS, ZA_POLE} from '../../shared/skutki.ts'
+import {SIEC_COST} from '../../shared/siec.ts'
 import {EFEKTY, SCENY} from '../../shared/swiatlo.ts'
 import {metry, nagrodaZaSzczyt, viewFrom} from '../../shared/szczyty.ts'
 import {type TitleId, TITLES} from '../../shared/titles.ts'
@@ -159,6 +160,7 @@ import {
   SHORT_TRIP,
   tripFare
 } from '../../shared/zegluga.ts'
+import {dowoz} from '../../shared/zajezdnie.ts'
 import {DEED_MS, MAX_ASK, plotLimit, RENEW_MS} from '../../shared/ziemia.ts'
 import {Terrain} from '../../shared/worldgen.ts'
 import {kmh} from '../baza/pojazdy.ts'
@@ -368,6 +370,10 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
   'maszynista-zostawia': zl(100 * (1 - DRIVER_SHARE)),
   'cudzy-pociag': percent(STATION_SHARE),
   'tramwaj-od': count(minTrip('tram')),
+  'autobus-od': count(minTrip('bus')),
+  'autobusow-ile': count(VEHICLE_LIST.filter(v => v.class === 'autobus').length),
+  'trolejbusow-ile': count(VEHICLE_LIST.filter(v => v.class === 'trolejbus').length),
+  'siec-pole': zl(SIEC_COST),
   'tramwaj-ulica': count(TEMPO.jezdnia * 10),
   'tramwaj-luk': count(TEMPO_LUKU * 10),
   'cudzy-tor': grosze(TRACK_FEE),
@@ -578,6 +584,10 @@ export const PARAMS: Readonly<Record<string, (of: string) => Value>> = {
   },
   /** Najdroższa naprawa po kraksie, gdy pociąg jest wart tyle, ile w sklepie */
   naprawa: train => zl(repairCost(vehicle(train).price, TOP_SPEED)),
+  /** Dopłata za przywiezienie pojazdu na zwykły przystanek */
+  dowoz: id => zl(dowoz(vehicle(id))),
+  /** Tyle pól trolejbus przejedzie bez drutów */
+  bateria: id => count(vehicle(id).bateria ?? Number.NaN),
   /** Rodzaj z katalogu: {przystanek-cena:rail-wiata} */
   'przystanek-cena': id => zl(stop(id).price),
   'przystanek-okolica': id => count(stop(id).reach),

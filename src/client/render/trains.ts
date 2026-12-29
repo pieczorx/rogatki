@@ -903,8 +903,21 @@ export class Trains {
               })
           })
         }
-      } else
-        this.#each(d.info.layer === 'bus' ? d.sections.at(-1)! : head, 'spaliny', (x, y, z) =>
+      } else if (d.info.layer === 'bus')
+        // Rura jest z tyłu przy ziemi, a kłąb jak z lokomotywy zasłoniłby pół autobusu
+        this.#each(d.sections.at(-1)!, 'spaliny', (x, y, z) =>
+          this.#puffs.add(x, y, z, {
+            color: d.pull > 0.3 ? '#a3a0aa' : '#c9c7cf',
+            size: d.pull > 0.3 ? 0.045 : 0.03,
+            grow: 2.4,
+            life: 0.7,
+            vx: c * v * 0.2 + wild() * 0.4,
+            vz: q * v * 0.2 + wild() * 0.4,
+            vy: 0.3
+          })
+        )
+      else
+        this.#each(head, 'spaliny', (x, y, z) =>
           this.#puffs.add(x, y, z, {
             color: d.pull > 0.3 ? '#55525c' : '#8d8a94',
             size: d.pull > 0.3 ? 0.08 : 0.055,
