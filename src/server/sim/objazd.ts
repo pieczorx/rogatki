@@ -5,7 +5,7 @@ import {celZa, obieg} from '../../shared/kursy.ts'
 import type {Game} from '../game.ts'
 import type {Station, Train} from '../types.ts'
 import {bannedFrom, closedTo} from './kraksy.ts'
-import type {RouteRules} from './network.ts'
+import type {RouteRules} from './rozjazdy.ts'
 import {nawroty} from './nawrot.ts'
 import {specOf} from './trains.ts'
 import {kosztTrasy, naPeronie, peronyAt, trzymajPrawego} from './tramwaje.ts'
@@ -128,7 +128,8 @@ const MAX_LEGS = 300
 function legsOf(g: Game, t: Train): Map<string, Motion | null> {
   const {length, electric} = specOf(t)
   const closed = closedTo(g, t) ? `${bannedFrom(g, t.owner)} ${[...g.track.closed].join()}` : ''
-  const stamp = `${g.network.version} ${length} ${electric} ${closed}`
+  const {x, y} = headTile(t.motion)
+  const stamp = `${g.network.stamp(t.layer, x, y, headingAt(t.motion, t.motion.seg))} ${length} ${electric} ${closed}`
   const old = memories.get(t)
   if (old && old.stamp === stamp && old.until > g.time && old.legs.size < MAX_LEGS) return old.legs
   const legs = new Map<string, Motion | null>()

@@ -90,6 +90,8 @@ export interface Chunk {
   pasy: Uint16Array | null
   /** Kto powiesił druty trolejbusowe */
   siec: Uint32Array | null
+  /** Rośnie, gdy coś się tu zmieni w torach, drutach, semaforach albo wiaduktach */
+  tory: number
 }
 
 /** Co razem dają budynki miejscowości */
@@ -534,7 +536,8 @@ export class World implements TileView, LandView, PasyView {
       surface: null,
       owner: null,
       pasy: null,
-      siec: null
+      siec: null,
+      tory: 0
     }
     this.#chunks.set(key, c)
     const saved = this.store.chunk(key)
@@ -604,6 +607,10 @@ export class World implements TileView, LandView, PasyView {
     const cy = toChunk(y)
     if (last && last.cx === cx && last.cy === cy) return last
     return (this.#last = this.chunk(cx, cy))
+  }
+
+  kawalek(x: number, y: number): Chunk {
+    return this.#tile(x, y)
   }
 
   kind(x: number, y: number): Terrain {
@@ -784,6 +791,7 @@ export class World implements TileView, LandView, PasyView {
     layer[tileIndex(x, y)] = value
     this.#dirtyChunks.add(c)
     if (name === 'road' || name === 'surface') this.#przebudowa(x, y)
+    else c.tory++
   }
 
   setPasy(x: number, y: number, value: number): void {
@@ -1191,6 +1199,7 @@ export class World implements TileView, LandView, PasyView {
       this.wiaduktGrid.add(q.x, q.y, w.id)
       // Prędkość na wiadukcie pilnuje ten sam znak co na moście: jednego i drugiego naraz na polu nie ma
       this.znaki.put(q.x, q.y, WIADUKT | MOST, true)
+      this.#tile(q.x, q.y).tory++
     }
   }
 
@@ -1204,6 +1213,7 @@ export class World implements TileView, LandView, PasyView {
     for (const q of polaWiaduktu(w)) {
       this.wiaduktGrid.remove(q.x, q.y, w.id)
       this.znaki.put(q.x, q.y, WIADUKT | MOST, false)
+      this.#tile(q.x, q.y).tory++
     }
     this.#forget('wiadukt', w.id)
   }
@@ -1252,6 +1262,7 @@ export class World implements TileView, LandView, PasyView {
     this.signals.set(s.id, s)
     this.signalGrid.add(s.x, s.y, s.id)
     this.znaki.put(s.x, s.y, semaforNa(s.dir), true)
+    this.#tile(s.x, s.y).tory++
   }
 
   addSignal(s: Signal): void {
@@ -1262,6 +1273,7 @@ export class World implements TileView, LandView, PasyView {
   removeSignal(s: Signal): void {
     this.signals.delete(s.id)
     this.znaki.put(s.x, s.y, semaforNa(s.dir), false)
+    this.#tile(s.x, s.y).tory++
     this.signalGrid.remove(s.x, s.y, s.id)
     this.#forget('semafor', s.id)
   }

@@ -3,7 +3,8 @@ import {headingAt, type Motion, reverse, tileAt, tilesIn} from '../../shared/mot
 import {exits} from '../../shared/rail.ts'
 import type {Game} from '../game.ts'
 import type {Train} from '../types.ts'
-import type {RouteRules, Start} from './network.ts'
+import type {Start} from './network.ts'
+import type {RouteRules} from './rozjazdy.ts'
 import {cabs, poTrasie} from './objazd.ts'
 import {specOf} from './trains.ts'
 

@@ -596,7 +596,8 @@ function dispatch(g: Game, t: Train): boolean {
     return false
   }
   // Plan z poprzedniej próby jest dobry, dopóki tory są te same; co kilka prób szukamy objazdu
-  let plan = trip.plan?.version === g.network.version && trip.plan.tries < PLAN_TRIES ? trip.plan : null
+  const rev = g.network.rev(t.layer, head.x, head.y, headingAt(t.motion, t.motion.seg))
+  let plan = trip.plan?.rev === rev && trip.plan.tries < PLAN_TRIES ? trip.plan : null
   if (!plan) {
     const found = findWay(g, t, goal)
     if (typeof found === 'string') {
@@ -604,7 +605,7 @@ function dispatch(g: Game, t: Train): boolean {
       bezDrogi(g, t, goal)
       return idle(found)
     }
-    plan = trip.plan = {...found, version: g.network.version, tries: 0}
+    plan = trip.plan = {...found, rev, tries: 0}
   }
   plan.tries++
   const m = plan.motion ?? t.motion

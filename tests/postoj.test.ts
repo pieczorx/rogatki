@@ -69,8 +69,9 @@ describe('dlaczego stoi', () => {
     g.zatrudnij(t, [a, b])
     g.run(5)
     // Ktoś zdjął drut w środku linii
-    for (let x = 28; x < 32; x++) g.world.setTile('wire', a.x - 5 + x, a.y, 0)
-    g.game.network.version++
+    const bez = [28, 29, 30, 31].map(x => ({x: a.x - 5 + x, y: a.y, bit: 1}))
+    for (const {x, y} of bez) g.world.setTile('wire', x, y, 0)
+    g.game.network.wired(bez)
     expect(g.run(60, () => t.status === 'brak-pradu')).toBe(true)
     expect(g.game.trainInfo(t).powod).toMatchObject({rada: 'drut'})
     expect(powod(g, t)).toMatch(/brakuje drutu na 4 polach/)

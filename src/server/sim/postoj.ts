@@ -79,7 +79,7 @@ const zbadane = new WeakMap<Train, string>()
 /** Maszynista nie ma dokąd jechać. Szukanie przyczyny kosztuje, więc do zmiany torów wystarczy raz. */
 export function bezDrogi(g: Game, t: Train, goal: Station | undefined): void {
   const {x, y} = headTile(t.motion)
-  const key = `${g.network.version} ${goal?.id} ${x} ${y}`
+  const key = `${g.network.stamp(t.layer, x, y, headingAt(t.motion, t.motion.seg))} ${goal?.id} ${x} ${y}`
   if (zbadane.get(t) === key && g.track.trip(t).powod) return
   zbadane.set(t, key)
   tlumacz(g, t, goal ? dlaczegoNie(g, t, goal) : tutaj(t, msg('W kursie zostało za mało przystanków. Ułóż go jeszcze raz.')))

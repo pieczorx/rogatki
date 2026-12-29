@@ -19,8 +19,8 @@ export interface Trip {
   defy: number | null
   /** Ma za sobą czerwone i odpowiada za to, co się teraz stanie */
   guilty: boolean
-  /** Gotowy odjazd, który czeka na wolny tor */
-  plan: {motion: Motion | null; route: Dir[]; version: number; tries: number} | null
+  /** Gotowy odjazd, który czeka na wolny tor, i to, dla jakiej sieci go ułożono */
+  plan: {motion: Motion | null; route: Dir[]; rev: number; tries: number} | null
   /** Komu ustępuje na mijance i jak długo */
   yields: {to: Train; until: number} | null
   /** Do kiedy po kraksie jedzie tak wolno, żeby zdążyć wyhamować przed wszystkim, co widzi */

@@ -36,14 +36,20 @@ export class Znaki {
     return this.#cell === undefined ? 0 : this.#cell[tileIndex(x, y)]!
   }
 
-  put(x: number, y: number, bits: number, on: boolean): void {
+  /** Tablica z polem (x, y), zawsze ta sama: kto pyta o te same pola w kółko, może ją sobie zapamiętać */
+  komorka(x: number, y: number): Uint16Array {
     const key = cellOf(x, y)
     let cell = this.#cells.get(key)
     if (!cell) {
-      if (!on) return
       this.#cells.set(key, (cell = new Uint16Array(CHUNK_TILES)))
       this.#key = -1
     }
+    return cell
+  }
+
+  put(x: number, y: number, bits: number, on: boolean): void {
+    if (!on && !this.#cells.has(cellOf(x, y))) return
+    const cell = this.komorka(x, y)
     const i = tileIndex(x, y)
     cell[i] = on ? cell[i]! | bits : cell[i]! & ~bits
   }
