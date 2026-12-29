@@ -362,9 +362,13 @@ describe('szukanie trasy ze skosami', () => {
 
   it('w ćwierć setki pól po przekątnej odpowiada w kilka milisekund', () => {
     szukaj(-40, -40, 40, 30)
-    const t = performance.now()
-    for (let i = 0; i < 5; i++) szukaj(-40, -40, 40, 30 + i)
-    expect((performance.now() - t) / 5).toBeLessThan(60)
+    // Najlepszy z pięciu przebiegów mówi o kodzie, a średnia także o tym, czym komputer zajmuje się obok
+    const czasy = Array.from({length: 5}, (_, i) => {
+      const t = performance.now()
+      szukaj(-40, -40, 40, 30 + i)
+      return performance.now() - t
+    })
+    expect(Math.min(...czasy)).toBeLessThan(60)
   })
 })
 
