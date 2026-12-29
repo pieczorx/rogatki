@@ -132,9 +132,11 @@ export class Fleet {
     return [this.#eye.x - x, this.#eye.z - z]
   }
 
-  put(model: Baked, matrix: Matrix4, state: Float32Array, away: number): void {
+  /** `napis` staje w miejscu fabrycznego; z daleka nie widać żadnego */
+  put(model: Baked, matrix: Matrix4, state: Float32Array, away: number, napis?: Baked | null): void {
     model.used = performance.now()
-    const geometry = away > this.far ? model.lite : model.full
+    if (napis && away <= this.far) this.put(napis, matrix, state, away)
+    const geometry = away > this.far ? model.lite : napis ? model.plain : model.full
     let pool = this.#pools.get(geometry)
     if (!pool) {
       pool = new Pool(geometry, camera => (this.#camera = camera))
@@ -150,7 +152,7 @@ export class Fleet {
 
   /** Model, którego nikt już nie używa, oddaje pamięć karty graficznej */
   drop(model: Baked): void {
-    for (const g of [model.full, model.lite]) {
+    for (const g of [model.full, model.plain, model.lite]) {
       const pool = this.#pools.get(g)
       if (!pool) continue
       this.#scene.remove(pool.mesh)
