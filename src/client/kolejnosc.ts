@@ -6,7 +6,7 @@ import {stampOf, type StampId} from '../shared/album.ts'
  */
 export const KOLEJNOSC = {
   /** Ktoś czeka na odpowiedź albo ręce są zajęte */
-  zajete: ['misja-tak', 'misja-nie', 'wedka', 'zwin', 'buduj'],
+  zajete: ['misja-tak', 'misja-nie', 'numer', 'numer-nie', 'wedka', 'zwin', 'buduj'],
   /** Zaraz przepadnie albo skończy się stratą */
   strata: ['krzyk', 'trab', 'czerwone', 'wyscig', 'golebie'],
   misja: ['misja', 'cel', 'zdjecie-misja', 'nazwij'],
@@ -37,6 +37,14 @@ export const KOLEJNOSC = {
     'statekskok'
   ]
 } as const
+
+/** Tyle podpowiedzi mieści się na ekranie */
+const ILE = 4
+/** Człowiek, obok którego się stoi, zawsze się mieści, bo inaczej w środku miasta nikt by się nie dowiedział, że da się go poznać */
+export function zmiesc<P extends {id: string}>(lista: readonly P[]): P[] {
+  const kto = lista.slice(ILE).find(p => slowoZ(p.id) === 'telefon')
+  return kto ? [...lista.slice(0, ILE - 1), kto] : lista.slice(0, ILE)
+}
 
 /** Tego nikt nie chce zrobić odruchowo, więc nawet samotne nie trafia pod główny przycisk */
 const NIGDY_GLOWNE: ReadonlySet<string> = new Set(['statekskok'])

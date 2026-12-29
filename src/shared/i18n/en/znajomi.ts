@@ -29,7 +29,30 @@ export default {
   '{kto} pozwala ci tu budować. Dom będzie twój, a ziemia zostaje, czyja była.':
     '{kto} lets you build here. The house will be yours, the land stays theirs.',
 
+  // Dodawanie do znajomych
+  'Dodaj do znajomych: {kto}': 'Add as a friend: {kto}',
+  'Dodaj do znajomych: telefon {cena:zl}': 'Add as a friend: phone, {cena:zl}',
+  'Znajomych dodaje się telefonem za {cena:zl}. {kto} już wie, że chcesz.':
+    'You add friends with a phone, {cena:zl}. {kto} already knows you want to.',
+  'Nie teraz': 'Not now',
+  '{imie} chce cię dodać do znajomych, ale nie ma telefonu. Zaproś ze swojego.':
+    '{imie} wants to be your friend but has no phone. Send the invitation from yours.',
+  '{imie} chce cię dodać do znajomych. Wystarczy wam jeden telefon na dwoje.':
+    '{imie} wants to be your friend. One phone between the two of you is enough.',
+
+  // Nad głową
+  'w znajomych': 'your friend',
+  'Pasażerowie: {n}. miejsce w kraju': 'Passengers: no. {n} in the country',
+  'Majątek: {n}. miejsce w kraju': 'Fortune: no. {n} in the country',
+  'Burmistrz: {miasto}': 'Mayor of {miasto}',
+
   // Nowości
+  'Widać, z kim masz do czynienia': 'See who you’re dealing with',
+  'Nad głową jest poziom i tytuł, a gdy podejdziesz bliżej, także to, z czego ktoś słynie. Kolorowa plakietka to ktoś z twojego telefonu.':
+    'Above people’s heads you’ll see their level and title, and up close what they’re famous for. A coloured badge means somebody from your phone.',
+  'Znajomi od pierwszego spotkania': 'Friends at first sight',
+  'Podejdź do kogoś, a pojawi się guzik „Dodaj do znajomych”. Bez telefonu ten sam guzik zaprowadzi cię do sklepu.':
+    'Walk up to somebody and an “Add as a friend” button appears. Without a phone the same button takes you to the shop.',
   'Budowanie ze znajomymi': 'Building with friends',
   'Otwórz w telefonie rozmowę ze znajomym i włącz „Pozwól ruszać moje rzeczy”. Od tej chwili buduje na twojej ziemi jak na swojej, a sprzedać nie sprzeda nic.':
     'Open a friend’s chat on your phone and switch on “Let them touch my things”. From then on they build on your land as if it were theirs, but they can’t sell a thing.'

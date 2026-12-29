@@ -123,10 +123,20 @@ function befriend(g: Game, a: Player, b: Player): void {
 }
 
 function invite(g: Game, p: Player, id: number): void {
-  if (!hasPhone(p)) refuse('Najpierw telefon. Mają go w sklepie z elektroniką.')
   const other = besides(g, p, id)
   if (p.friends.includes(id)) refuse('Ten numer już masz')
   if (p.asks.includes(id)) return befriend(g, p, other)
+  if (!hasPhone(p)) {
+    // Zapraszać da się tylko z telefonem, ale druga strona i tak ma wiedzieć, że ktoś chciał
+    if (!other.blocked.includes(p.id) && g.ready(p, `chce:${id}`, 60_000))
+      g.toast(
+        other,
+        hasPhone(other)
+          ? msg('{imie} chce cię dodać do znajomych, ale nie ma telefonu. Zaproś ze swojego.', {imie: p.name})
+          : msg('{imie} chce cię dodać do znajomych. Wystarczy wam jeden telefon na dwoje.', {imie: p.name})
+      )
+    refuse('Najpierw telefon. Mają go w sklepie z elektroniką.')
+  }
   if (!g.ready(p, 'zapros', 1500)) return
   // Kto ma zakaz, ten się o nim nie dowie
   if (other.blocked.includes(p.id) || other.asks.includes(p.id)) return

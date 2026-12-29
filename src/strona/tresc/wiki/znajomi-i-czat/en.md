@@ -17,10 +17,16 @@ You have to meet. No nicknames typed into a search box, no friend codes.
 
 1. Buy a [phone](@wiki/telefon-i-kurier) for {cena:przedmioty/telefon}. Only the person inviting needs one.
 2. Stand next to the other player, within {spotkanie-pol} tiles.
-3. Send the invitation. They get a message straight away.
-4. They accept, still standing close to you. Numbers swapped, done.
+3. Press "Add as a friend". They get a message straight away.
+4. They take your number, still standing close to you. Done.
+
+Without a phone the button is there too, but it tells you what a phone costs and points an arrow at the nearest shop. The other person still finds out that you wanted to, and if they have a phone, they can invite you instead.
 
 The first friend completes a goal worth {nagroda:znajomi}. The phone book holds {znajomych} of them, which is more than most people have ever had.
+
+## Who is that?
+
+From a distance you see a name and a flag above somebody's head, and closer up their level and title. A few steps away you also learn what they're famous for: a place in the national top ten, or the town they run. A yellow level badge is somebody new, a coloured one is somebody from your phone.
 
 ## Where are my friends?
 

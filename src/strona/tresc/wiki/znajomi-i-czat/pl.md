@@ -17,10 +17,16 @@ Trzeba się spotkać. Nie ma wyszukiwarki pseudonimów ani numerków do przepisa
 
 1. Kup [telefon](@wiki/telefon-i-kurier) za {cena:przedmioty/telefon}. Musi go mieć tylko osoba, która zaprasza.
 2. Stań obok drugiej postaci, najdalej {spotkanie-pol} pola od niej.
-3. Wyślij zaproszenie. Wiadomość przychodzi od razu.
-4. Druga osoba przyjmuje je, dalej stojąc obok. Numery wymienione, koniec formalności.
+3. Naciśnij „Dodaj do znajomych”. Wiadomość przychodzi od razu.
+4. Druga osoba przyjmuje numer, dalej stojąc obok. Koniec formalności.
+
+Bez telefonu guzik też jest, tylko mówi, ile telefon kosztuje, i prowadzi strzałką do najbliższego sklepu. Druga osoba dowiaduje się, że ktoś chciał, a jeśli sama ma telefon, może zaprosić pierwsza.
 
 Za pierwszą znajomość cel wypłaca {nagroda:znajomi}. W książce telefonicznej mieści się {znajomych} osób, czyli więcej, niż większość z nas zdoła kiedykolwiek zaprosić na imieniny.
+
+## Kto to jest?
+
+Nad głową z daleka widać imię i flagę, z bliska także poziom i tytuł. Gdy podejdziesz na parę kroków, zobaczysz jeszcze, z czego ktoś słynie: miejsce w pierwszej dziesiątce kraju albo miasto, którym rządzi. Żółta plakietka z poziomem to ktoś nowy, a kolorowa to ktoś z twojego telefonu.
 
 ## Gdzie są moi znajomi?
 

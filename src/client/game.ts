@@ -33,7 +33,7 @@ import {hourAt, Stage} from './render/stage.ts'
 import type {Trains} from './render/trains.ts'
 import {ustepowanie} from './render/ustepowanie.ts'
 import {Sounds} from './sounds.ts'
-import {poKolei} from './kolejnosc.ts'
+import {poKolei, zmiesc} from './kolejnosc.ts'
 import {odkryte} from './odkrywanie.ts'
 import {act, actions, type BuildTool, openPanel, type Prompt, serverNow, ster, toast, ui, useTool, wheel} from './state.ts'
 import {wywolaj} from './ui/portrety.ts'
@@ -613,7 +613,7 @@ export class Play {
     if (crossing) add('przejazd', 'przejazd', tr('Przejazd'), () => openPanel({kind: 'przejazd', x: crossing.x, y: crossing.y}))
     const town = world.townAt(Math.floor(x), Math.floor(y))
     if (town) add('miasto', 'miasto', town.name, () => openPanel({kind: 'miasto', id: town.id}))
-    return poKolei([...out, ...fun]).slice(0, 4)
+    return zmiesc(poKolei([...out, ...fun]))
   }
 
   // --- Zdarzenia ze świata ---

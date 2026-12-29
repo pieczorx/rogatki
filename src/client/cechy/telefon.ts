@@ -1,10 +1,12 @@
 import {watch} from 'vue'
+import {ITEMS} from '../../shared/catalog/rzeczy.ts'
 import {MEET_REACH} from '../../shared/handel.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import type {Friend} from '../../shared/protocol.ts'
 import {audio} from '../audio/audio.ts'
 import {pad} from '../input/pad.ts'
-import {act, actions, phone, type Prompt, toast, ui} from '../state.ts'
+import {act, actions, phone, type Prompt, serverNow, toast, ui} from '../state.ts'
+import {prowadz} from '../ui/drogowskaz.ts'
 import {world} from '../world.ts'
 import type {NowaCecha} from './cecha.ts'
 
@@ -12,6 +14,18 @@ import type {NowaCecha} from './cecha.ts'
 export const talk = {with: null as number | null}
 
 const POLL_MS = 4000
+/** Tyle po zaproszeniu guzik nie wraca: teraz kolej na drugą osobę */
+const CZEKA_MS = 60_000
+
+const cenaTelefonu = ITEMS.get('telefon')!.price
+
+/** Bez telefonu nikogo się nie doda, więc guzik mówi dlaczego i od razu prowadzi po telefon. Druga osoba dowiaduje się od serwera. */
+async function najpierwTelefon(player: number, kto: string): Promise<void> {
+  void actions.act({t: 'zapros', player})
+  toast(tr('Znajomych dodaje się telefonem za {cena:zl}. {kto} już wie, że chcesz.', {cena: cenaTelefonu, kto}))
+  const sklep = await act({t: 'najblizszy-salon', what: 'telefon'})
+  if (sklep?.place) prowadz(sklep.place)
+}
 
 /** Pyta o cały telefon od nowa: po wejściu do gry i po zerwanym połączeniu */
 export async function refreshPhone(read?: number): Promise<void> {
@@ -46,6 +60,9 @@ export const telefon: NowaCecha = ({self}) => {
     }
   )
 
+  /** Kiedy kogo zaproszono */
+  const wyslane = new Map<number, number>()
+
   // Gdzie są znajomi, trzeba wiedzieć tylko wtedy, gdy ktoś na nich patrzy
   let asked = 0
   const poll = async (now: number): Promise<void> => {
@@ -60,30 +77,45 @@ export const telefon: NowaCecha = ({self}) => {
       const state = phone.state
       if (!me || !state || ui.tool || me.riding !== null || me.auto !== null || me.statek !== null) return []
       const out: Prompt[] = []
+      // W tłumie zaprasza się tego, kto stoi najbliżej
+      let obok: {id: number; name: string} | null = null
+      let near = MEET_REACH - 0.4
       for (const w of world.players.values()) {
         const {id, name} = w.info
-        if (id === me.id || w.info.riding !== null || Math.hypot(w.x - self.x, w.y - self.y) > MEET_REACH - 0.4) continue
-        const asks = state.asks.some((f: Friend) => f.id === id)
-        if (state.friends.some(f => f.id === id) || (!asks && !me.phone) || state.blocked.some(f => f.id === id)) continue
-        out.push(
-          asks
-            ? {
-                id: `telefon${id}`,
-                icon: 'gotowe',
-                text: tr('Przyjmij numer: {kto}', {kto: name}),
-                run: () => void act({t: 'przyjmij', player: id, ok: true})
-              }
-            : {
-                id: `telefon${id}`,
-                icon: 'telefon',
-                text: tr('Wymień się numerem: {kto}', {kto: name}),
-                run: async () => {
-                  if (await act({t: 'zapros', player: id})) toast(tr('Numer podany. Teraz kolej na: {kto}', {kto: name}))
-                }
-              }
-        )
-        if (out.length === 2) break
+        const far = Math.hypot(w.x - self.x, w.y - self.y)
+        if (id === me.id || w.info.riding !== null || far > MEET_REACH - 0.4) continue
+        if (state.friends.some(f => f.id === id) || state.blocked.some(f => f.id === id)) continue
+        if (state.asks.some((f: Friend) => f.id === id)) {
+          if (out.length) continue
+          out.push(
+            {
+              id: `numer${id}`,
+              icon: 'gotowe',
+              text: tr('Przyjmij numer: {kto}', {kto: name}),
+              run: () => void act({t: 'przyjmij', player: id, ok: true})
+            },
+            {id: `numer-nie${id}`, icon: 'zamknij', text: tr('Nie teraz'), run: () => void act({t: 'przyjmij', player: id, ok: false})}
+          )
+        } else if (far < near && serverNow() - (wyslane.get(id) ?? 0) > CZEKA_MS) {
+          near = far
+          obok = {id, name}
+        }
       }
+      if (!obok) return out
+      const {id, name} = obok
+      out.push({
+        id: `telefon${id}`,
+        icon: 'telefon',
+        text: me.phone
+          ? tr('Dodaj do znajomych: {kto}', {kto: name})
+          : tr('Dodaj do znajomych: telefon {cena:zl}', {cena: cenaTelefonu}),
+        run: async () => {
+          if (!me.phone) return najpierwTelefon(id, name)
+          if (!(await act({t: 'zapros', player: id}))) return
+          wyslane.set(id, serverNow())
+          toast(tr('Numer podany. Teraz kolej na: {kto}', {kto: name}))
+        }
+      })
       return out
     },
 

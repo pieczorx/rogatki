@@ -9,5 +9,21 @@ export default [
     gdzie: [{panel: 'telefon'}],
     obraz: 'ludzie',
     wielka: true
+  },
+  {
+    id: 'dodaj-znajomego',
+    rodzaj: 'lepsze',
+    tytul: 'Znajomi od pierwszego spotkania',
+    opis: 'Podejdź do kogoś, a pojawi się guzik „Dodaj do znajomych”. Bez telefonu ten sam guzik zaprowadzi cię do sklepu.',
+    gdzie: [{panel: 'telefon'}],
+    obraz: 'telefon'
+  },
+  {
+    id: 'kto-to-jest',
+    rodzaj: 'nowe',
+    tytul: 'Widać, z kim masz do czynienia',
+    opis: 'Nad głową jest poziom i tytuł, a gdy podejdziesz bliżej, także to, z czego ktoś słynie. Kolorowa plakietka to ktoś z twojego telefonu.',
+    gdzie: [],
+    obraz: 'poziom'
   }
 ] satisfies readonly Nowosc[]
