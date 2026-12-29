@@ -2,7 +2,7 @@ import {roadType} from './drogi.ts'
 import {type Dir, DX, DY, opposite, type Point, turn, turnBetween} from './geo.ts'
 import {MinHeap} from './heap.ts'
 import {ograniczenie} from './jazda.ts'
-import {type MapaPasow, type Miejsce, naLinii, type Odcinek, type PasyView, type Plyta} from './pasy.ts'
+import {type Brama, type MapaPasow, type Miejsce, naLinii, type Odcinek, type PasyView, type Plyta} from './pasy.ts'
 import {lacznik, prosty, tempoLuku, wlot, wylot} from './szlak.ts'
 import type {Steer} from './rail.ts'
 import type {SpisWezlow} from './wezly.ts'
@@ -357,10 +357,14 @@ export class Nawigacja {
     const na = this.#view.mapa.na(x, y)
     if (na.some(p => p.odcinki.some(k => k.od === o.od && k.do === o.do))) return true
     if (o.nr >= 0) return false
-    const end = poleOdcinka(o, Math.max(0, o.linia.long - 0.05))
-    return (
-      na.some(p => p.odcinki.some(k => k.od === o.od)) && this.#view.mapa.na(end.x, end.y).some(p => p.odcinki.some(k => k.do === o.do))
-    )
+    // Pas, z którego wolno tylko zawrócić, nie ma na skrzyżowaniu żadnego dalszego ciągu, więc patrzy się po obu stronach styku
+    const styk = (b: Brama, numer: number): boolean =>
+      [-0.03, 0.03].some(s =>
+        this.#view.mapa
+          .na(Math.floor(b.x + DX[b.d] * s), Math.floor(b.y + DY[b.d] * s))
+          .some(p => p.odcinki.some(k => k.od === numer || k.do === numer))
+      )
+    return styk(wlot(o), o.od) && styk(wylot(o), o.do)
   }
 }
 

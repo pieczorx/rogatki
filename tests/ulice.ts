@@ -114,7 +114,8 @@ export function losoweMiasto(seed: number, blocks = 6): Ulice & {przystanki: Sta
       // Tu nie da się położyć takiej drogi, więc miasto ma w tym miejscu lukę
     }
   }
-  const polowa = 3
+  // Ulica wpina się w rondo wtedy, gdy zaczyna się na jego skrajnym polu
+  const polowa = 2
   for (let i = 0; i <= blocks; i++)
     for (let k = 0; k < blocks; k++) {
       const near = (a: number, b: number): number => (ronda.some(q => q.x === a && q.y === b) ? polowa : 0)

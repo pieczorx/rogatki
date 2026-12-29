@@ -519,7 +519,7 @@ function ktosNadjezdza(r: Ruch, t: Train, o: Odcinek): Train | null {
 interface Zawada {
   /** Ile może jeszcze przejechać, żeby stanąć tuż za nią */
   room: number
-  /** Z jaką prędkością odjeżdża w tę samą stronę */
+  /** Z jaką prędkością odjeżdża w tę samą stronę; 0, gdy jedzie bokiem i zaraz pokaże cały swój bok */
   v: number
   long: number
   autobus?: Train
@@ -593,7 +593,8 @@ function przeszkoda(g: Game, r: Ruch, t: Train, reach: number, mimo: boolean): Z
         if (Math.abs((q.z ?? 0) - h) > 0.4) continue
         const at = hit(q.x, q.y, bok)
         if (at === null) continue
-        const out = {room: at - ODSTEP, v: o.motion.v * Math.cos(q.angle - p.angle), long: specOf(o).length}
+        const cos = Math.cos(q.angle - p.angle)
+        const out = {room: at - ODSTEP, v: cos > 0 && cos < 0.85 ? 0 : o.motion.v * cos, long: specOf(o).length}
         return o.layer === 'tram' ? {...out, tramwaj: o} : {...out, autobus: o}
       }
     for (const a of cars) {
