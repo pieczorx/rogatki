@@ -4,7 +4,7 @@ Druga duża wersja gry. Ten plik mówi, **co ma być prawdą po scaleniu** i **k
 
 ## Po co się gra
 
-Zaczynasz w biednej wsi z chatami krytymi papą, kocimi łbami i drezyną. Chodzisz, zbierasz, sprzedajesz, kupujesz pierwszą działkę, stawiasz pierwszą chatę. Potem pierwszy tor. Każda następna rzecz jest widoczna na mapie i ma podpisanego właściciela.
+Zaczynasz w biednej wsi z chatami krytymi papą, kocimi łbami i drezyną. Zbierasz, co leży, i po paru minutach kładziesz pierwszy tor. Potem linia do sąsiadów, pierwsza działka i pierwsza chata. Każda następna rzecz jest widoczna na mapie i ma podpisanego właściciela.
 
 **Powód, żeby budować kolej daleko:**
 1. Każda z 20 krain ma jeden towar, którego nie ma nigdzie indziej (`shared/handel.ts`). Im dalej go zawieziesz, tym więcej płacą, do 9× ceny.

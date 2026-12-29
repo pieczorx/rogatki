@@ -2,7 +2,7 @@ import {type PageId, PAGE_IDS, PAGES, pageStamps, type StampId, stampOf} from '.
 import {GEAR_PRICE, REFUND, START_MONEY} from '../shared/balance.ts'
 import {ITEMS, wardrobeWith} from '../shared/catalog/rzeczy.ts'
 import {chunkAt} from '../shared/geo.ts'
-import {GOALS, type Stat} from '../shared/goals.ts'
+import {GOALS, type Stat, USUAL_GRANT} from '../shared/goals.ts'
 import type {Msg} from '../shared/i18n/tlumacz.ts'
 import type {Karta} from '../shared/konto.ts'
 import {headTile} from '../shared/motion.ts'
@@ -74,7 +74,7 @@ function resale(a: Player, b: Player): number {
 function money(a: Player, b: Player): number {
   const given =
     START_MONEY +
-    sumOf(GOALS.slice(0, Math.min(a.goal, b.goal)), goal => goal.reward) +
+    sumOf(GOALS.slice(0, Math.min(a.goal, b.goal)), goal => goal.reward + (goal.grant ? USUAL_GRANT[goal.grant] : 0)) +
     sumOf(
       b.pages.filter(page => a.pages.includes(page)),
       page => PAGES[page].reward

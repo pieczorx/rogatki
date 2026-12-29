@@ -72,7 +72,7 @@ import {askedBy, stepOffers} from './do/unia.ts'
 import {landOf, parcelInfo} from './do/ziemia.ts'
 import {awardTitles, stepGears} from './do/fun.ts'
 import {advanceOrders, stepOrders} from './do/orders.ts'
-import {lineOf, pairUp, showLine, shownLine, stepLines} from './do/pierwsza.ts'
+import {grantOf, pairUp, showLine, shownLine, stepLines} from './do/pierwsza.ts'
 import {checkFinish, stepRaces} from './do/race.ts'
 import {raw, rawLayer} from './raw.ts'
 import {stepAutos, steerAuto} from './sim/auta.ts'
@@ -793,11 +793,18 @@ export class Game {
     p.stats[stat] = (p.stats[stat] ?? 0) + amount
     this.tell(p, {stats: p.stats as Record<string, number>})
     for (let goal = GOALS[p.goal]; goal && (p.stats[goal.stat] ?? 0) >= goal.count; goal = GOALS[p.goal]) {
-      const grant = goal.grant ? (lineOf(this, p, true)?.grant ?? 0) : 0
+      const grant = grantOf(this, p, goal)
       p.goal++
       p.cel = goalId(p.goal)
       this.tell(p, {goal: p.goal})
-      this.toast(p, msg('Zrobione: {cel}. Nagroda {nagroda:zl}.', {cel: msg(goal.text), nagroda: goal.reward + grant}), 'dobrze')
+      const [cel, nagroda] = [msg(goal.text), goal.reward]
+      this.toast(
+        p,
+        grant
+          ? msg('Zrobione: {cel}. Nagroda {nagroda:zl}, a na następny krok gmina daje {grant:zl}.', {cel, nagroda, grant})
+          : msg('Zrobione: {cel}. Nagroda {nagroda:zl}.', {cel, nagroda}),
+        'dobrze'
+      )
       this.earn(p, goal.reward + grant)
       this.experience(p, 15 + p.goal * 5)
       showLine(this, p)

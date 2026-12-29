@@ -6,7 +6,7 @@ import {BUILDING_LIST, buildingType} from '../src/shared/catalog/buildings.ts'
 import {GARMENT_LIST} from '../src/shared/catalog/ubrania.ts'
 import {distance, type Point, tileKey} from '../src/shared/geo.ts'
 import {findEpoch, findsIn, pocketWorth} from '../src/shared/finds.ts'
-import {type GoalSpot, GOALS} from '../src/shared/goals.ts'
+import {FIRST_RAILS, type GoalSpot, GOALS} from '../src/shared/goals.ts'
 import {headTile} from '../src/shared/motion.ts'
 import {plotAt, plotCorner, priceOf} from '../src/shared/ziemia.ts'
 import {TestGame} from './pomoc.ts'
@@ -125,14 +125,18 @@ export function onTheWay(seed: number, later: number): Way {
   }
 
   const track = (): void => {
-    const {path: way, track: cost} = lineOf(g.game, p)!
-    // Kładzie się od tego przystanku, przy którym się stoi
+    const {path, track: cost} = lineOf(g.game, p)!
+    // Od ostatniej leżącej szyny do pierwszej następnej, tak jak podpowiada klient
+    const bare = ([x, y]: [number, number]): boolean => !g.world.rail(x, y)
+    const way = path.slice(Math.max(0, path.findIndex(bare) - 1), path.findLastIndex(bare) + 2)
+    // Pierwsze szyny kładzie się od pierwszej wsi, a potem od tego przystanku, przy którym się stoi
     const near = ([x, y]: [number, number]): number => distance(x, y, p.x, p.y)
-    const path = near(way[0]!) < near(way.at(-1)!) ? way : way.toReversed()
+    const first = GOALS[p.goal]!.id === 'pierwszy-tor'
+    const now = first ? way.slice(0, FIRST_RAILS) : near(way[0]!) < near(way.at(-1)!) ? way : way.toReversed()
     log.push(`${minute().toFixed(1)} min: tor za ${cost} zł, w kieszeni ${p.money} zł`)
     const reach = BUILD_RANGE - 45
-    for (let i = 0; i < path.length - 1; i += reach) {
-      const part = path.slice(i, i + reach + 1)
+    for (let i = 0; i < now.length - 1; i += reach) {
+      const part = now.slice(i, i + reach + 1)
       const [x, y] = part[Math.floor(part.length / 2)]!
       walk({x, y})
       for (let tries = 0; tries < 40; tries++) {

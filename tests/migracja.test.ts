@@ -4,7 +4,7 @@ import {join} from 'node:path'
 import {afterEach, describe, expect, it} from 'vitest'
 import {carriedMoney, WORLD_VERSION} from '../src/server/migracja.ts'
 import {Store} from '../src/server/store.ts'
-import {GOALS} from '../src/shared/goals.ts'
+import {goalAt, GOALS} from '../src/shared/goals.ts'
 import {buyFirst, firstLine, TestGame} from './pomoc.ts'
 
 const folders: string[] = []
@@ -51,6 +51,43 @@ describe('nowa mapa', () => {
     g.world.touch('gracz', p)
     g.world.save()
     expect(new TestGame(store, 5).join('ala').money).toBe(77)
+  })
+})
+
+describe('lista celów, która zaczynała się od kramu i chaty', () => {
+  const wraca = (cel: string, stats: Record<string, number>): string => {
+    const store = new Store(':memory:')
+    const old = new TestGame(store, 5)
+    const p = old.join('ala')
+    Object.assign(p, {cel, goal: 3, stats})
+    old.world.touch('gracz', p)
+    old.world.save()
+    const back = new TestGame(store, 5).join('ala')
+    expect(GOALS[back.goal]!.id).toBe(back.cel)
+    return back.cel!
+  }
+
+  it('kto był przed pierwszym torem, zaczyna od toru, a nie omija całej linii', () => {
+    expect(wraca('kram', {znaleziska: 5})).toBe('pierwszy-tor')
+    expect(wraca('czynsz', {znaleziska: 9, skup: 2, gacie: 1, budynki: 1})).toBe('pierwszy-tor')
+    // Kto coś już położył sam, idzie dalej
+    expect(wraca('szalas', {znaleziska: 9, skup: 2, gacie: 1, tory: 14})).toBe('przystanek')
+  })
+
+  it('kto był dalej, zostaje przy swoim, a cele zrobione wcześniej zaliczą się same', () => {
+    expect(wraca('pasazerowie', {znaleziska: 9, tory: 60})).toBe('pasazerowie')
+    expect(wraca('gest', {})).toBe('gest')
+    const g = new TestGame(new Store(':memory:'), 5)
+    const p = g.join('ala')
+    Object.assign(p, {goal: goalAt('przystanek'), stats: {znaleziska: 9, skup: 2, gacie: 1, budynki: 1, czynsz: 3, tory: 20}})
+    g.game.bump(p, 'stacje')
+    expect(GOALS[p.goal]!.id).toBe('drugi')
+  })
+
+  it('na nowej liście drugi start niczego nie cofa', () => {
+    const all = Object.fromEntries(GOALS.slice(0, goalAt('czynsz')).map(g => [g.stat, g.count]))
+    expect(wraca('czynsz', all)).toBe('czynsz')
+    expect(wraca('szalas', all)).toBe('szalas')
   })
 })
 

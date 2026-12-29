@@ -1,7 +1,7 @@
 import {START_MONEY} from '../shared/balance.ts'
 import {wardrobeWith} from '../shared/catalog/rzeczy.ts'
 import {distance} from '../shared/geo.ts'
-import {goalAt, goalBefore, goalId} from '../shared/goals.ts'
+import {goalAt, goalBefore, goalId, GOALS} from '../shared/goals.ts'
 import {type Msg, msg} from '../shared/i18n/tlumacz.ts'
 import type {Store} from './store.ts'
 import {freshHobby, type Player, type Station} from './types.ts'
@@ -66,10 +66,16 @@ export function unfill(p: Player): void {
   })
 }
 
+/** Do wersji 0.3 te cele były przed torem. Dziś są za nim, więc kto na nich stał, ominąłby całą pierwszą linię. */
+const ONCE_FIRST: readonly string[] = ['kram', 'gacie', 'szalas', 'czynsz']
+
 /** Lista celów się zmienia, a gracz ma zostać przy swoim. Stare zapisy znają tylko jego numer na poprzedniej liście. */
 export function findGoal(p: Player): void {
   p.cel ??= goalBefore(p.goal)
-  p.goal = goalAt(p.cel)
+  const at = goalAt(p.cel)
+  const missed = ONCE_FIRST.includes(p.cel) ? GOALS.slice(0, at).findIndex(g => (p.stats[g.stat] ?? 0) < g.count) : -1
+  p.goal = missed < 0 ? at : missed
+  p.cel = goalId(p.goal)
 }
 
 /**

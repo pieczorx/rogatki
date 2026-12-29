@@ -21,7 +21,7 @@ import {PAGES, pageStamps} from '../src/shared/album.ts'
 import {START_MONEY} from '../src/shared/balance.ts'
 import {addressOf} from '../src/shared/i18n/adresy.ts'
 import {LANGUAGES} from '../src/shared/i18n/jezyki.ts'
-import {GOALS} from '../src/shared/goals.ts'
+import {GOALS, USUAL_GRANT} from '../src/shared/goals.ts'
 import type {Wybor, Wynik} from '../src/shared/konto.ts'
 import {fleetOf} from '../src/server/sim/auta.ts'
 import {armadaOf} from '../src/server/sim/statki.ts'
@@ -808,7 +808,7 @@ describe('łączenie', () => {
   })
 
   it('nie płaci dwa razy za ten sam start, więc hodowla postaci nic nie daje', () => {
-    const rewards = GOALS.slice(0, 5).reduce((sum, goal) => sum + goal.reward, 0)
+    const rewards = GOALS.slice(0, 5).reduce((sum, {reward, grant}) => sum + reward + (grant ? USUAL_GRANT[grant] : 0), 0)
     Object.assign(to, {money: 100, goal: 8})
     Object.assign(from, {money: START_MONEY + rewards + 37, goal: 5})
     expect(blend(g.game, to, from, to).money).toBe(137)
