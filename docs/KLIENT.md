@@ -66,6 +66,7 @@ Ikony i ilustracje to zdjęcia modeli z gry, a nie rysunki.
 
 - Lewa góra: konto i cel. Prawa góra: mapka, zegar świata i skróty. Dół: podpowiedź i półka z narzędziami, a w jeździe pulpit.
 - Przycisk nowego panelu to jeden wiersz w `skroty.ts`. Na telefonie sam trafia do menu.
+- Tabliczka „Nowe” jest jedna, `.znaczek`, i świeci z dwóch powodów: gracz do czegoś dorósł albo rzecz przyszła z nową wersją. Oba zna `nowosci.ts`, a zasady są w [NOWOSCI.md](NOWOSCI.md).
 - `uklad.ts` decyduje, czy ekran jest ciasny. `Interfejs.vue` nadaje klasy `ciasno`, `lezy`, `panel`, `mapa`, `jazda`, `oczy`, `wybiera` i tylko tam elementy się przesuwają.
 - W widoku ze świata (`ui.eyes`) zostaje konto, zegar, celownik i jedna podpowiedź. W kabinie zegary są w modelu, więc z pulpitu zostaje trasa, a na telefonie także manetki.
 - W stylach `scoped` pisz `.oczy .blat`, a nie `:global(.oczy) .blat`: Vue gubi wtedy resztę selektora i styl trafia w cały interfejs.

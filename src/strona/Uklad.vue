@@ -56,6 +56,7 @@ const current = (id: string): 'page' | undefined => (page.id === id || page.id.s
       <nav :aria-label="s.groups.game">
         <h2>{{ s.groups.game }}</h2>
         <a :href="href('gra')">{{ s.play }}</a>
+        <a :href="href('nowosci')">{{ s.links.news }}</a>
         <a :href="href('ranking')">{{ s.links.ranking }}</a>
         <a :href="REPO" rel="noopener">{{ s.links.code }}</a>
       </nav>

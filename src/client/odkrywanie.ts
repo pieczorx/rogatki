@@ -49,6 +49,7 @@ export const OD_KIEDY: Readonly<Record<string, Kiedy>> = {
   ranking: {cel: 'burmistrz', poziom: 6},
   garaz: {cel: 'osobiste', poziom: 7, juz: me => me.gears.length},
   // Te mają w skrótach własny warunek: pusty plecak i garaż bez auta
+  nowosci: {},
   plecak: {},
   kompas: {},
   auta: {},

@@ -3,6 +3,7 @@ import {computed, onBeforeUnmount, onMounted, ref, useTemplateRef} from 'vue'
 import {LANGUAGES} from '../../../shared/i18n/jezyki.ts'
 import {lang, locale, tr} from '../../../shared/i18n/tlumacz.ts'
 import {countryName} from '../../../shared/kraje.ts'
+import {WERSJE} from '../../../shared/nowosci/index.ts'
 import {pad, type WynikHid} from '../../input/pad.ts'
 import {gameIn, rememberLang} from '../../jezyk.ts'
 import {sendProfile} from '../../net.ts'
@@ -15,6 +16,7 @@ import Arkusz from '../Arkusz.vue'
 import Flaga from '../Flaga.vue'
 import Ikona from '../Ikona.vue'
 import Kraje from '../Kraje.vue'
+import {swieze} from '../nowosci.ts'
 import {guzik, sony} from '../guzikiPada.ts'
 import {STEROWANIE} from '../sterowanie.ts'
 import {uklad} from '../uklad.ts'
@@ -106,6 +108,16 @@ const sciaga = computed(() =>
         <span>{{
           ui.me?.konto ? (ui.me.konto.mail ?? tr('Bezpieczna na koncie')) : mozna() ? tr('Zapisz postać na koncie') : tr('Usuń postać')
         }}</span>
+        <Ikona znak="dalej" />
+      </button>
+    </section>
+
+    <section class="sekcja">
+      <h3>{{ tr('Co nowego') }}</h3>
+      <button type="button" class="wiersz kraj" @click="openPanel({kind: 'nowosci'})">
+        <Ikona znak="megafon" />
+        <span>{{ tr('Wersja {n}', {n: WERSJE[0]!.id}) }}: {{ tr(WERSJE[0]!.nazwa) }}</span>
+        <b v-if="swieze.length" class="znaczek liczba">{{ swieze.length }}</b>
         <Ikona znak="dalej" />
       </button>
     </section>

@@ -12,6 +12,7 @@ import * as race from './do/race.ts'
 import * as rail from './do/rail.ts'
 import {doRoads} from './do/drogi.ts'
 import {doKompas} from './do/kompas.ts'
+import {doNowosci} from './do/nowosci.ts'
 import {doMisje} from './do/misje.ts'
 import {doBridges} from './do/mosty.ts'
 import {doOzdoby} from './do/ozdoby.ts'
@@ -71,6 +72,7 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     doOzdoby,
     doMisje,
     doKompas,
+    doNowosci,
     doReklamy,
     doUnions,
     doBody,

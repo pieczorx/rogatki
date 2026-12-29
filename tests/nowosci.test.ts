@@ -1,0 +1,141 @@
+import {existsSync, readdirSync, readFileSync} from 'node:fs'
+import {describe, expect, it} from 'vitest'
+import {czekaja, dopisz, kartka, naBiezaco, nieznane, type Nowosc, polacz, SPRZED, WERSJE} from '../src/shared/nowosci/index.ts'
+import {Store} from '../src/server/store.ts'
+import {NARZEDZIA} from '../src/client/ui/narzedzia.ts'
+import {ksztaltNowosci} from '../src/client/ui/obrazNowosci.ts'
+import {obrazekNowosci} from '../src/strona/nowosci.ts'
+import en from '../src/shared/i18n/en/index.ts'
+import {TestGame} from './pomoc.ts'
+
+const wszystkie = WERSJE.flatMap(w => w.nowosci as readonly Nowosc[])
+const panele = [...readFileSync('src/client/state.ts', 'utf8').matchAll(/\{kind: '([a-z-]+)'/g)].map(m => m[1]!)
+const ikony = ['skroty', 'panele/nowe', 'panele/zabawy'].flatMap(plik =>
+  [...readFileSync(`src/client/ui/${plik}.ts`, 'utf8').matchAll(/\{id: '([a-z]+)', nazwa: /g)].map(m => m[1]!)
+)
+const przyciski = [...NARZEDZIA.map(n => n.id), ...ikony]
+
+/** Plik panelu z tablic w Interfejs.vue, nowe.ts i zabawy.ts */
+function plikPanelu(kind: string): string {
+  const zrodla = ['Interfejs.vue', 'panele/nowe.ts', 'panele/zabawy.ts'].map(f => readFileSync(`src/client/ui/${f}`, 'utf8')).join('\n')
+  const komponent = new RegExp(`\\b${kind}: ([A-Z]\\w+)`).exec(zrodla)?.[1]
+  const plik = komponent && new RegExp(`import ${komponent} from '\\./(?:panele/)?(\\w+)\\.vue'`).exec(zrodla)?.[1]
+  return plik ? readFileSync(`src/client/ui/panele/${plik}.vue`, 'utf8') : ''
+}
+
+describe('każda wersja przedstawia się sama', () => {
+  it('wersja z package.json ma wpis na samej górze, a w nim nowości', () => {
+    const {version} = JSON.parse(readFileSync('package.json', 'utf8')) as {version: string}
+    const [w] = WERSJE
+    // Poprawka 0.4.1 to osobna wersja: kto obejrzał całe 0.4, nie zobaczyłby niczego dopisanego do niego później
+    expect(w!.id, 'docs/NOWOSCI.md mówi, jak dodać wersję').toBe(version.replace(/\.0$/, ''))
+    expect(w!.nowosci.length).toBeGreaterThan(0)
+  })
+
+  it('wersje idą od najnowszej i mają prawdziwe daty', () => {
+    for (const [i, w] of WERSJE.entries()) {
+      expect(w.dzien).toMatch(/^\d{4}-\d\d-\d\d$/)
+      expect(Number.isNaN(Date.parse(w.dzien))).toBe(false)
+      const starsza = WERSJE[i + 1]
+      if (!starsza) continue
+      expect(w.dzien >= starsza.dzien, `${w.id} po ${starsza.id}`).toBe(true)
+      expect(w.id.localeCompare(starsza.id, 'en', {numeric: true})).toBe(1)
+    }
+  })
+
+  it('numery się nie powtarzają, a teksty mieszczą się na kartkach', () => {
+    const ids = wszystkie.map(n => n.id)
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([])
+    for (const n of wszystkie) {
+      expect(n.tytul.length, n.tytul).toBeLessThanOrEqual(40)
+      expect(n.opis.length, n.opis).toBeLessThanOrEqual(140)
+      expect(n.opis, 'opis to całe zdania').toMatch(/[.!?]$/)
+      expect(n.tytul, 'tytuł bez kropki').not.toMatch(/\.$/)
+    }
+  })
+
+  it('każde miejsce naprawdę istnieje', () => {
+    const {length} = wszystkie
+    expect(length).toBeGreaterThan(10)
+    for (const n of wszystkie)
+      for (const g of n.gdzie) {
+        if ('przycisk' in g) expect(przyciski, `${n.id}: przycisk`).toContain(g.przycisk)
+        else if ('rzecz' in g) {
+          expect(g.rzecz, `${n.id}: rzecz`).toMatch(/^(pojazd|przystanek|budynek|statek):/)
+          expect(ksztaltNowosci(g.rzecz), `${n.id}: nie ma ${g.rzecz}`).not.toBeNull()
+        } else {
+          expect(panele, `${n.id}: panel`).toContain(g.panel)
+          if (g.karta === undefined) continue
+          const plik = plikPanelu(g.panel)
+          expect(plik, `${n.id}: zakładki w panelu „${g.panel}” muszą mieć data-karta, patrz docs/NOWOSCI.md`).toContain('data-karta')
+          expect(plik, `${n.id}: zakładka „${g.karta}”`).toMatch(new RegExp(`['"\`]${g.karta}['"\`]|\\b${g.karta}:`))
+        }
+      }
+  })
+
+  it('każdy obrazek da się narysować w grze i leży gotowy na stronie', () => {
+    for (const obraz of new Set(wszystkie.map(n => n.obraz))) {
+      expect(ksztaltNowosci(obraz)?.position.length ?? 0, obraz).toBeGreaterThan(30)
+      const plik = `public${obrazekNowosci(obraz)}`
+      expect(existsSync(plik), `${plik}: uruchom node scripts/obrazki-bazy.mjs`).toBe(true)
+    }
+  })
+
+  it('wszystko jest też po angielsku', () => {
+    const slowa = en as Record<string, string>
+    const teksty = WERSJE.flatMap(w => [w.nazwa, w.opis, ...w.nowosci.flatMap(n => [n.tytul, n.opis])])
+    expect(teksty.filter(t => !slowa[t])).toEqual([])
+  })
+
+  it('każdy plik części trafił do swojej wersji', () => {
+    for (const w of WERSJE) {
+      const folder = `src/shared/nowosci/${w.id}`
+      if (!existsSync(folder)) continue
+      const index = readFileSync(`${folder}/index.ts`, 'utf8')
+      for (const f of readdirSync(folder).filter(f => f !== 'index.ts')) expect(index, `${folder}/${f}`).toContain(`...${f.slice(0, -3)}`)
+    }
+  })
+})
+
+describe('co już widziano', () => {
+  const [nowa] = WERSJE
+  const jej = nowa!.nowosci.map(n => n.id)
+
+  it('nowa osoba nie dostaje żadnych nowości, a stara dostaje te z ostatniej wersji', () => {
+    expect(czekaja(naBiezaco())).toEqual([])
+    expect(czekaja(SPRZED).map(n => n.id)).toEqual(WERSJE.slice(0, -3).flatMap(w => w.nowosci.map(n => n.id)))
+  })
+
+  it('obejrzane znika, śmieci odpadają, a obejrzana wersja kurczy się do numeru', () => {
+    const jedna = dopisz(SPRZED, [jej[0]!, 'nie-ma', kartka(nowa!)])
+    expect(jedna.ids).toEqual(expect.arrayContaining([jej[0], kartka(nowa!)]))
+    expect(jedna.ids).toHaveLength(jej.length > 1 ? 2 : 0)
+    const wszystko = dopisz(
+      jedna,
+      WERSJE.flatMap(w => w.nowosci.map(n => n.id))
+    )
+    expect(wszystko).toEqual({od: nowa!.id, ids: []})
+    expect(nieznane(wszystko)).toEqual([])
+  })
+
+  it('dwie postacie razem widziały to, co każda z osobna', () => {
+    expect(polacz(SPRZED, naBiezaco())).toEqual(naBiezaco())
+    expect(polacz(dopisz(SPRZED, [jej[0]!]), dopisz(SPRZED, [jej.at(-1)!])).ids.length).toBe(jej.length > 2 ? 2 : 0)
+  })
+
+  it('serwer pamięta to przy postaci, a sieć nie wciśnie mu śmieci', () => {
+    const store = new Store(':memory:')
+    const g = new TestGame(store, 5)
+    const p = g.join('ala')
+    expect(g.game.meOf(p).nowosci).toEqual(naBiezaco())
+    // Postać sprzed wersji 0.4 nie ma tego pola
+    delete p.nowosci
+    expect(g.game.meOf(p).nowosci).toEqual(SPRZED)
+    for (const ids of [null, 7, 'x', [{}, 1, null], Array.from({length: 5000}, (_, i) => `n${i}`)])
+      g.do(p, {t: 'obejrzane', ids: ids as unknown as string[]})
+    expect(p.nowosci).toEqual(SPRZED)
+    g.do(p, {t: 'obejrzane', ids: [jej[0]!]})
+    g.world.save()
+    expect(new TestGame(store, 5).join('ala').nowosci).toEqual(dopisz(SPRZED, [jej[0]!]))
+  })
+})

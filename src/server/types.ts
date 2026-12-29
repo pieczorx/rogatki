@@ -9,6 +9,7 @@ import type {Msg} from '../shared/i18n/tlumacz.ts'
 import type {Misja} from '../shared/misje.ts'
 import type {Trasa} from '../shared/miasta.ts'
 import type {Motion} from '../shared/motion.ts'
+import type {Obejrzane} from '../shared/nowosci/index.ts'
 import type {Order} from '../shared/orders.ts'
 import type {AutoDriver, CarInfo, CrossingCategory, ObstacleKind, ServerEvents, Sms, TrainStatus, Wanted} from '../shared/protocol.ts'
 import type {Layer, Steer} from '../shared/rail.ts'
@@ -141,6 +142,8 @@ export interface Player extends Hobby {
   bannedUntil?: number
   /** Ile sekund już gra; bez pola: od czasów, gdy nikt tego nie liczył */
   grane?: number
+  /** Które nowości już widać było u tego gracza; bez pola: postać sprzed wersji 0.4 */
+  nowosci?: Obejrzane
 }
 
 export interface PassengerGroup {

@@ -5,11 +5,13 @@
  *   ?jazda=1|rozjazd        pulpit maszynisty
  *   ?faza=start|laczenie|rozlaczono
  *   ?dane=zero|duzo         puste albo przepełnione dane; bez tego zwykły środek gry
+ *   ?nowosci=0.2            ktoś, kto grał ostatnio w wersji 0.2: kartka po aktualizacji i tabliczki „Nowe”; &widzi=wersja:0.4 bez kartki
  *   ?cel=5 ?zaliczone=1 ?dymki=1 ?czat=1 ?wejscie=pad|dotyk|klawiatura|mysz
  */
 import {createApp, h} from 'vue'
 import {ITEMS, SHELVES} from '../src/shared/catalog/rzeczy.ts'
 import {CHUNK, CHUNK_TILES, chunkKey, type Dir} from '../src/shared/geo.ts'
+import {naBiezaco, SPRZED} from '../src/shared/nowosci/index.ts'
 import type {ActionResult, RankingRow, ShopDetails, StationInfo, TownDetails, TownInfo, TrainInfo, TrainSummary} from '../src/shared/protocol.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {actions, addChat, type BuildPlan, type BuildTool, type Panel, toast, ui} from '../src/client/state.ts'
@@ -207,7 +209,7 @@ ui.me = {
   x: A.x + 0.5,
   y: A.y + 3,
   riding: q.has('jazda') ? 301 : null,
-  goal: Number(q.get('cel') ?? (zero ? 0 : duzo ? 8 : 2)),
+  goal: Number(q.get('cel') ?? (zero ? 0 : duzo ? 40 : 13)),
   stats: zero ? {} : {tory: 12, stacje: duzo ? 40 : 2, pasazerowie: duzo ? 312 : 5, odkryte: 41},
   gear: null,
   gears: [],
@@ -232,7 +234,16 @@ ui.me = {
   plots: zero ? 0 : duzo ? 38 : 4,
   hoard: false,
   show: null,
-  buffs: {}
+  buffs: {},
+  trasa: null,
+  statek: null,
+  misje: [],
+  kompas: null,
+  konto: null,
+  grane: 5000,
+  bezReklam: false,
+  closed: false,
+  nowosci: q.has('nowosci') ? {od: q.get('nowosci') || SPRZED.od, ids: q.get('widzi')?.split(',') ?? []} : naBiezaco()
 }
 ui.online = zero ? 1 : 24
 ui.heading = 0.6
@@ -370,7 +381,8 @@ const PANELE: Record<string, Panel> = {
   ustawienia: {kind: 'ustawienia'},
   butik: {kind: 'butik', id: 1}
 }
-ui.panel = PANELE[q.get('panel') ?? ''] ?? null
+const panel = q.get('panel')
+ui.panel = panel ? (PANELE[panel] ?? ({kind: panel} as Panel)) : null
 
 const NARZEDZIA: Record<string, BuildTool> = {
   tor: {kind: 'tor', layer: 'rail'},
@@ -413,7 +425,8 @@ if (ui.drive)
         ]
       : [{id: 'stan', text: duzo ? 'Stań: Pędzichrosty Zaspane Główna' : `Stań: ${B.name}`, icon: 'stacja', run: nic}]
 else if (ui.tool) {
-  if (q.get('plan') === 'ok' && document.documentElement.dataset.wejscie !== 'mysz') ui.prompts = [{id: 'buduj', text: 'Buduj', icon: 'buduj', run: nic}]
+  if (q.get('plan') === 'ok' && document.documentElement.dataset.wejscie !== 'mysz')
+    ui.prompts = [{id: 'buduj', text: 'Buduj', icon: 'buduj', run: nic}]
 } else if (!q.has('bez')) {
   ui.prompts = zero
     ? [{id: 'a', text: 'Wsiądź: Drezyna Ręczna', icon: 'wsiadz', run: nic}]

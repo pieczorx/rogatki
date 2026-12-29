@@ -14,6 +14,7 @@ import type {Order} from './orders.ts'
 import type {Race} from './races.ts'
 import type {Around} from './czynsz.ts'
 import type {Rozeznanie, Trasa} from './miasta.ts'
+import type {Obejrzane} from './nowosci/index.ts'
 import type {Layer, Steer} from './rail.ts'
 import type {Wezel} from './wezly.ts'
 import type {EfektId, ScenaId} from './swiatlo.ts'
@@ -567,6 +568,8 @@ export interface Me {
   show: string | null
   /** Co jeszcze działa po jedzeniu i do kiedy */
   buffs: Buffs
+  /** Które nowości z ostatnich wersji już widać było u tego gracza */
+  nowosci: Obejrzane
 }
 
 export interface TrainSummary {
@@ -738,6 +741,8 @@ export type Action =
   | {t: 'reklama'; on: boolean}
   /** Najbliższy własny dom, dla kompasu */
   | {t: 'gdzie-dom'}
+  /** Nowości, które gracz już widział: numery z `shared/nowosci` */
+  | {t: 'obejrzane'; ids: string[]}
   // Telefon; `read` to znajomy, którego wiadomości właśnie widać
   | {t: 'telefon'; read?: number}
   | {t: 'gdzie-znajomi'}

@@ -6,7 +6,9 @@ import {openPanel, ui} from '../state.ts'
 import Bilet from './Bilet.vue'
 import Flaga from './Flaga.vue'
 import Ikona from './Ikona.vue'
+import {NARZEDZIA} from './narzedzia.ts'
 import {cenaNazwy, type Nazywane} from './nazwy.ts'
+import NowosciTu from './NowosciTu.vue'
 
 /**
  * Oprawa każdego panelu: emaliowana tablica z nazwą, a pod nią przyklejony arkusz rozkładu.
@@ -29,6 +31,15 @@ const props = defineProps<{
 }>()
 /** Drugi parametr to cena, którą widać: więcej serwer nie weźmie. Trzeci pokazuje odmowę tuż pod polem, gdzie patrzy gracz. */
 const emit = defineEmits<{nazwij: [name: string, price: number, odmowa: (powod: Msg) => void]}>()
+
+/** Pod tymi hasłami szuka się nowości: sam panel i przyciski, które go otwierają */
+const miejsca = ui.panel
+  ? [
+      `panel:${ui.panel.kind}`,
+      `przycisk:${ui.panel.kind}`,
+      ...NARZEDZIA.filter(n => n.panel?.kind === ui.panel!.kind).map(n => `przycisk:${n.id}`)
+    ]
+  : []
 
 const nowa = ref<string | null>(null)
 const pole = ref<HTMLInputElement>()
@@ -119,6 +130,7 @@ defineExpose({zacznij})
         <p v-if="odmowa" class="odmowa sciete" role="alert"><Ikona znak="zamknij" /> {{ odmowa }}</p>
         <Bilet v-if="cena" :opis="cena.opis" :cena="cena.cena" :powod="cena.powod" @kup="zapisz" />
       </div>
+      <NowosciTu v-if="ui.panel" :miejsca="miejsca" />
       <slot name="gora" />
       <div class="tresc przewijane">
         <slot />

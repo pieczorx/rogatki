@@ -4,7 +4,7 @@ import {tr} from '../../shared/i18n/tlumacz.ts'
 import {ui} from '../state.ts'
 import Bryla from './Bryla.vue'
 import Ikona from './Ikona.vue'
-import {doszlo, NOWE_MS} from './nowosci.ts'
+import {czekaTu, doszlo, NOWE_MS, nowyPrzycisk, obok, swieze} from './nowosci.ts'
 import {type Skrot, skroty, uzyj} from './skroty.ts'
 import {uklad} from './uklad.ts'
 
@@ -12,10 +12,14 @@ import {uklad} from './uklad.ts'
 const menu = ref(false)
 const lista = computed(() => skroty().filter(s => (uklad.ciasno ? s.zawsze : !s.tylkoTelefon)))
 const reszta = computed(() => skroty().filter(s => !s.zawsze))
-const nowe = computed(() => reszta.value.reduce((ile, s) => ile + (s.licznik?.() ?? 0), 0))
+const pilne = computed(() => reszta.value.reduce((ile, s) => ile + (s.id === 'nowosci' ? 0 : (s.licznik?.() ?? 0)), 0))
+/** Licznik na ikonie jest ważniejszy, a dwa znaczki naraz by się nie zmieściły */
+const zmiana = (s: Skrot): boolean => !s.licznik?.() && nowyPrzycisk(s.id, s.panel)
 
 function wybierz(s: Skrot): void {
   menu.value = false
+  // Panel sam przedstawi, co w nim nowego, a gesty i widok nie mają gdzie
+  if (!s.panel) obok.value = czekaTu([`przycisk:${s.id}`])[0] ?? obok.value
   uzyj(s)
 }
 watch([() => ui.panel, () => ui.tool, () => ui.drive, () => ui.chatOpen], () => (menu.value = false))
@@ -48,21 +52,23 @@ onBeforeUnmount(() => clearTimeout(zegar))
       @click="wybierz(s)"
     >
       <Bryla :znak="s.bryla" :wys="uklad.ciasno ? 34 : 36" />
-      <b v-if="s.licznik?.()" class="licznik liczba">{{ s.licznik() }}</b>
+      <b v-if="s.licznik?.()" class="licznik liczba" :class="{znaczek: s.id === 'nowosci'}">{{ s.licznik() }}</b>
+      <em v-else-if="zmiana(s)" class="zmiana znaczek">{{ tr('Nowe') }}</em>
     </button>
-    <em v-if="nowa && !uklad.ciasno" class="nowosc">{{ tr('Nowe: {co}', {co: nowa.nazwa}) }}</em>
+    <em v-if="nowa && !uklad.ciasno" class="nowosc znaczek">{{ tr('Nowe: {co}', {co: nowa.nazwa}) }}</em>
     <template v-if="uklad.ciasno">
       <button type="button" class="kafel szklo" :aria-label="tr('Menu')" :aria-expanded="menu" @click="menu = !menu">
         <Ikona :znak="menu ? 'zamknij' : 'menu'" />
-        <b v-if="!menu && nowe" class="licznik liczba">{{ nowe }}</b>
-        <em v-if="nowa && !menu" class="nowosc">{{ tr('Nowe: {co}', {co: nowa.nazwa}) }}</em>
+        <b v-if="!menu && (pilne || swieze.length)" class="licznik liczba" :class="{znaczek: !pilne}">{{ pilne || swieze.length }}</b>
+        <em v-if="nowa && !menu" class="nowosc znaczek">{{ tr('Nowe: {co}', {co: nowa.nazwa}) }}</em>
       </button>
       <template v-if="menu">
         <button type="button" class="obok" tabindex="-1" :aria-label="tr('Zamknij menu')" @click="menu = false" />
         <nav class="menu szklo" :aria-label="tr('Menu')" data-nawigacja>
           <button v-for="s in reszta" :key="s.id" type="button" @click="wybierz(s)">
             <Bryla :znak="s.bryla" :wys="46" /> {{ s.nazwa }}
-            <b v-if="s.licznik?.()" class="licznik liczba">{{ s.licznik() }}</b>
+            <b v-if="s.licznik?.()" class="licznik liczba" :class="{znaczek: s.id === 'nowosci'}">{{ s.licznik() }}</b>
+            <em v-else-if="zmiana(s)" class="zmiana znaczek">{{ tr('Nowe') }}</em>
           </button>
         </nav>
       </template>
@@ -93,6 +99,24 @@ onBeforeUnmount(() => clearTimeout(zegar))
   animation: licznik 0.5s var(--sprezyna);
 }
 
+/* Czerwona liczba czeka na odpowiedź, a zielona na obejrzenie */
+.licznik.znaczek {
+  background: var(--nowe);
+}
+
+.zmiana {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  font-style: normal;
+  rotate: 6deg;
+}
+
+.menu .zmiana {
+  top: 4px;
+  right: 6px;
+}
+
 .kafel.nowy {
   box-shadow:
     inset 0 0 0 3px #fff,
@@ -106,15 +130,9 @@ onBeforeUnmount(() => clearTimeout(zegar))
   top: 23px;
   right: calc(100% + 8px);
   padding: 5px 10px 6px;
-  border-radius: 7px;
-  corner-shape: bevel;
-  background: #fff;
-  box-shadow:
-    0 3px 0 var(--linia),
-    var(--cien);
-  color: var(--druk);
-  font: 760 17px/1 var(--napis);
-  white-space: nowrap;
+  box-shadow: var(--cien);
+  font-size: 18px;
+  font-style: normal;
   pointer-events: none;
   translate: 0 -50%;
   animation: licznik 0.5s var(--sprezyna);

@@ -6,6 +6,7 @@ import {GOALS, type Stat, USUAL_GRANT} from '../shared/goals.ts'
 import type {Msg} from '../shared/i18n/tlumacz.ts'
 import type {Karta} from '../shared/konto.ts'
 import {headTile} from '../shared/motion.ts'
+import {polacz, SPRZED} from '../shared/nowosci/index.ts'
 import {plotCorner} from '../shared/ziemia.ts'
 import {passBlock} from './banery.ts'
 import {quitRace} from './do/race.ts'
@@ -131,6 +132,7 @@ const RULES: Rules & Record<string, (a: Player, b: Player, pair: Pair) => unknow
   crashes: (a, b) => (a.crashes || b.crashes ? [...(a.crashes ?? []), ...(b.crashes ?? [])].sort((x, y) => x - y) : undefined),
   bannedUntil: (a, b) => (a.bannedUntil || b.bannedUntil ? Math.max(a.bannedUntil ?? 0, b.bannedUntil ?? 0) : undefined),
   grane: (a, b) => (a.grane ?? 0) + (b.grane ?? 0),
+  nowosci: (a, b) => polacz(a.nowosci ?? SPRZED, b.nowosci ?? SPRZED),
 
   gear: a => a.gear,
   gears: (a, b) => both(a.gears, b.gears),

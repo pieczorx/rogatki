@@ -121,12 +121,13 @@ const etykieta = (b: BuildingType): string => {
           :key="id"
           type="button"
           role="tab"
+          :data-karta="id"
           :aria-selected="pamiec.grupa === id"
           @click="pamiec.grupa = id"
         >
           {{ nazwa }}
         </button>
-        <button type="button" role="tab" :aria-selected="pamiec.grupa === 'sklad'" @click="pamiec.grupa = 'sklad'">
+        <button type="button" role="tab" data-karta="sklad" :aria-selected="pamiec.grupa === 'sklad'" @click="pamiec.grupa = 'sklad'">
           {{ tr('Skład') }}
         </button>
       </nav>

@@ -30,6 +30,7 @@ import {buildingType} from '../shared/catalog/buildings.ts'
 import {bridgeType, bridgeUnder} from '../shared/catalog/mosty.ts'
 import {goalId, GOALS, type Stat} from '../shared/goals.ts'
 import {cutAhead, headTile, poseAt, tileAt} from '../shared/motion.ts'
+import {naBiezaco, SPRZED} from '../shared/nowosci/index.ts'
 import {
   type Action,
   type ActionResult,
@@ -276,6 +277,7 @@ export class Game {
         wanted: null,
         seen: this.time,
         grane: 0,
+        nowosci: naBiezaco(),
         ...freshHobby()
       }
       this.world.addPlayer(player)
@@ -1032,7 +1034,8 @@ export class Game {
       hoard: p.hoard,
       closed: p.closed ?? false,
       show,
-      buffs: this.sessions.get(id)?.buffs ?? {}
+      buffs: this.sessions.get(id)?.buffs ?? {},
+      nowosci: p.nowosci ?? SPRZED
     }
   }
 

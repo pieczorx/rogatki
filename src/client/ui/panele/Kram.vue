@@ -188,10 +188,10 @@ const uzyj = (): void => void act({t: 'uzyj', item: wybrane.value!})
     <template #gora>
       <div class="markiza" aria-hidden="true" />
       <div v-if="sklep?.goods && polka.length" class="zakladki" role="tablist" data-zakladki>
-        <button type="button" role="tab" :aria-selected="strona === 'polki'" @click="strona = 'polki'">
+        <button type="button" role="tab" data-karta="polki" :aria-selected="strona === 'polki'" @click="strona = 'polki'">
           <Ikona znak="sklep" /> {{ tr('Półki') }}
         </button>
-        <button type="button" role="tab" :aria-selected="strona === 'towary'" @click="strona = 'towary'">
+        <button type="button" role="tab" data-karta="towary" :aria-selected="strona === 'towary'" @click="strona = 'towary'">
           <Ikona znak="zbierz" /> {{ tr('Towary krain') }}
         </button>
       </div>

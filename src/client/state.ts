@@ -61,6 +61,8 @@ export type Panel =
   | {kind: 'statek'; id: number}
   | {kind: 'statki'}
   | {kind: 'misje'}
+  /** Co nowego w grze, wersja po wersji */
+  | {kind: 'nowosci'}
   /** Logowanie i zakładanie konta */
   | {kind: 'konto'}
   /** Wyłączenie reklam za prawdziwe pieniądze */

@@ -50,7 +50,7 @@ const podium = computed(() => [lista.value[1], lista.value[0], lista.value[2]].f
         </li>
       </ol>
       <nav class="zakladki" data-zakladki role="tablist" :aria-label="tr('Według czego')">
-        <button v-for="[id, nazwa] in CO" :key="id" type="button" role="tab" :aria-selected="co === id" @click="co = id">
+        <button v-for="[id, nazwa] in CO" :key="id" type="button" role="tab" :data-karta="id" :aria-selected="co === id" @click="co = id">
           {{ nazwa }}
         </button>
       </nav>

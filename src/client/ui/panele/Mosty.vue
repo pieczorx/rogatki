@@ -49,7 +49,7 @@ const ktory = (b: BridgeType): string => {
     <template #gora>
       <nav class="zakladki" data-zakladki role="tablist" :aria-label="tr('Kto ma przejechać')">
         <button type="button" role="tab" :aria-selected="kto === null" @click="kto = null">{{ tr('Wszystkie') }}</button>
-        <button v-for="k in KTO" :key="k.id" type="button" role="tab" :aria-selected="kto === k.id" @click="kto = k.id">
+        <button v-for="k in KTO" :key="k.id" type="button" role="tab" :data-karta="k.id" :aria-selected="kto === k.id" @click="kto = k.id">
           <Ikona :znak="k.ikona" /> {{ k.nazwa }}
         </button>
       </nav>
