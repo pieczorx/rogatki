@@ -201,6 +201,11 @@ function* wezlyDla(g: Game, t: Train): Generator<void, Station[]> {
     }
     return all.sort((a, b) => Number(b.owner === t.owner) - Number(a.owner === t.owner)).slice(0, MAX_WEZLOW)
   }
+  if (t.layer === 'bus') {
+    for (const s of g.world.stations.values()) if (s.layer === 'bus') g.network.component('bus', s.x, s.y)
+    // Z połowy przystanków wyszedłby kurs krótszy od tego, którym autobus jeździł przed restartem
+    while (g.network.poznajUlice()) yield
+  }
   const electric = naPrad(t)
   const suchy = t.layer === 'bus' && zasiegBezDrutu(t) === 0
   const closed = closedTo(g, t)

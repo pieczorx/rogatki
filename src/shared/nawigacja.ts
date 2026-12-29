@@ -334,6 +334,52 @@ export class Nawigacja {
     return null
   }
 
+  /**
+   * Czy z któregoś z pasów `od` da się dojechać do któregoś z celów drogą nie droższą niż `most`. Odpowiada tak samo jak `trasa`,
+   * tylko nie mówi którędy. Liczy na raty, bo żeby powiedzieć „nie”, trzeba zajrzeć w każdą ulicę dookoła.
+   */
+  *dojedzie(od: readonly Odcinek[], cele: readonly Cel[], most: number): Generator<void, boolean> {
+    this.#swiezo()
+    if (!cele.length || !od.length) return false
+    if (od.some(o => cele.some(c => c.o.od === o.od && c.o.do === o.do && c.kara < 1))) return true
+    const szukane = new Map<number, Cel[]>()
+    for (const c of cele) szukane.set(c.o.od, [...(szukane.get(c.o.od) ?? []), c])
+    const punkty = cele.map(c => wlot(c.o))
+    const best = new Map<number, number>()
+    const kolejka: {o: Odcinek; koszt: number}[] = od.map(o => ({o, koszt: 0}))
+    const heap = new MinHeap()
+    for (const i of kolejka.keys()) heap.push(i, 0)
+    for (let n = 1; heap.size; n++) {
+      if (n % NA_RATE === 0) {
+        yield
+        this.#swiezo()
+      }
+      const {o, koszt} = kolejka[heap.pop()]!
+      if (koszt > (best.get(o.do) ?? Infinity)) continue
+      for (const b of this.#od(o).biegi) {
+        for (const [i, k] of b.odc.entries())
+          for (const c of szukane.get(k.od) ?? []) {
+            if (c.o.do !== k.do) continue
+            if (b.odc.slice(0, i).reduce((sum, e) => sum + this.#koszt(e), koszt + c.s + c.kara) <= most) return true
+          }
+        const last = b.odc.at(-1)!
+        const sum = koszt + b.koszt
+        if ((best.get(last.do) ?? Infinity) <= sum) continue
+        best.set(last.do, sum)
+        const {x, y} = wylot(last)
+        let zostalo = Infinity
+        for (const p of punkty) {
+          const [dx, dy] = [Math.abs(p.x - x), Math.abs(p.y - y)]
+          zostalo = Math.min(zostalo, Math.max(dx, dy) + 0.414 * Math.min(dx, dy))
+        }
+        // W linii prostej liczy się tu ciut za dużo, stąd zapas
+        const razem = sum + zostalo * BUSPAS
+        if (razem <= most * 1.1) heap.push(kolejka.push({o: last, koszt: sum}) - 1, razem)
+      }
+    }
+    return false
+  }
+
   /** Jak daleko pasami jest do każdego z celów, od najbliższego; cele, do których nie da się dojechać, odpadają. Liczy na raty. */
   *przeglad(o: Odcinek, cele: ReadonlyMap<number, readonly Cel[]>, zasieg = Infinity, most = 6000): Generator<void, Map<number, number>> {
     this.#swiezo()

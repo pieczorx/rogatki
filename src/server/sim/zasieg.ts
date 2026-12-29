@@ -250,6 +250,8 @@ export function reachOf(g: Game, t: Train, stops: readonly Station[], tryb: Tryb
   const home = g.network.component(t.layer, dom.x, dom.y, headingAt(t.motion, t.motion.seg))
   const all = [...g.world.stations.values()].filter(s => s.layer === t.layer)
   const joined = all.filter(s => s !== last && peronyW(g, s, home).length)
+  const doKiedy = performance.now() + ULICE
+  while (t.layer === 'bus' && g.network.poznajUlice()) if (performance.now() > doKiedy) return liczy
   const origin: Point = last ?? head
   const stopAt = (s: Station, far: number): ReachStop => opisStacji(g, t, s, origin, far)
   if (name && t.layer === 'bus') {

@@ -157,16 +157,29 @@ export class Network {
     this.#rozjazdy = {rail: new Rozjazdy(world, 'rail'), tram: new Rozjazdy(world, 'tram')}
     const nawi = new Nawigacja(world)
     this.#drogi = new Dojazdy(world, 'bus', 200, (from, to, most) => {
-      const cele = miejscaPrzystanku(world.mapa, to)
       const pasy = world.mapa.ziemia(from.x, from.y)?.odcinki.filter(o => o.rodzaj !== 'tramwaj') ?? []
-      return pasy.some(o => nawi.trasa(o, 0, cele, Infinity, Infinity, most))
+      return nawi.dojedzie(pasy, miejscaPrzystanku(world.mapa, to), most)
     })
-    this.#wody = new Dojazdy(world, 'woda', NAJDALEJ, (from, to) => polaczone(world, from, to))
+    this.#wody = new Dojazdy(world, 'woda', NAJDALEJ, function* (from, to) {
+      for (;;) {
+        const jest = polaczone(world, from, to)
+        if (jest !== null) return jest
+        yield
+      }
+    })
   }
 
   /** `d` to kierunek jazdy przez pole: pod wiaduktem i na nim są dwie różne sieci */
   component(layer: Layer, x: number, y: number, d: Dir | null = null): number {
     return poSzynach(layer) ? this.#parts[layer].of(x, y, d) : this.#bezSzyn(layer).of(x, y)
+  }
+
+  /**
+   * Po starcie serwera przystanki autobusowe dopiero się poznają, więc przez chwilę nie wiadomo, dokąd się nimi dojedzie.
+   * Komu się spieszy, ten sprawdza je po jednym sam; false, gdy wszystkie już się znają.
+   */
+  poznajUlice(): boolean {
+    return this.#drogi.liczy && this.#drogi.krok()
   }
 
   /** Po tym poznaje się, że w tym kawałku sieci można dojechać gdzie indziej niż przedtem */

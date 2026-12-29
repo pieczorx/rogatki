@@ -12,6 +12,7 @@ const opisTrasy = (t: Trasa | null): string => (t ? `${t.long.toFixed(3)} ${t.od
 
 it('mapa pasów i drogi autobusów pamiętają tylko to, co nadal jest prawdą, choć miasto ciągle ktoś przebudowuje', () => {
   let [zmienione, zPamieci] = [0, 0]
+  const odpowiedzi = new Set<boolean>()
   for (const seed of [3, 8, 21]) {
     const {g, p, przystanki} = losoweMiasto(seed, 5)
     const w = g.world
@@ -70,6 +71,15 @@ it('mapa pasów i drogi autobusów pamiętają tylko to, co nadal jest prawdą, 
         if (!o || !o2) continue
         const key = `${tileKey(a.x, a.y)} ${o.od} ${o.do} ${b.id}`
         const teraz = opisTrasy(nowa.trasa(o2, 0, miejscaPrzystanku(mapa, b)))
+        const pasy = mapa.ziemia(a.x, a.y)!.odcinki.filter(q => q.rodzaj !== 'tramwaj')
+        const most = 20 + n(120)
+        const raty = nawi.dojedzie(pasy, miejscaPrzystanku(w.mapa, b), most)
+        let jest = raty.next()
+        while (!jest.done) jest = raty.next()
+        expect(jest.value, `${seed} ${i} ${k}`).toBe(
+          pasy.some(q => nowa.trasa(q, 0, miejscaPrzystanku(mapa, b), Infinity, Infinity, most))
+        )
+        odpowiedzi.add(jest.value)
         const stara = znane.get(key)
         if (stara?.slad.aktualny) {
           zPamieci++
@@ -85,4 +95,5 @@ it('mapa pasów i drogi autobusów pamiętają tylko to, co nadal jest prawdą, 
   }
   expect(zmienione).toBeGreaterThan(5)
   expect(zPamieci).toBeGreaterThan(20)
+  expect(odpowiedzi.size).toBe(2)
 })
