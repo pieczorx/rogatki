@@ -374,6 +374,8 @@ const PANELE: Record<string, Panel> = {
   budynki: {kind: 'budynki'},
   zaloz: {kind: 'zaloz', x: 5, y: 5},
   mapa: {kind: 'mapa'},
+  mosty: {kind: 'mosty'},
+  'mosty-jezioro': {kind: 'mosty', span: {x: 3, y: 3, dir: 2, n: 24}},
   postac: {kind: 'postac'},
   ranking: {kind: 'ranking'},
   cele: {kind: 'cele'},

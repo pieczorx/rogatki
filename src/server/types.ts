@@ -136,6 +136,8 @@ export interface Player extends Hobby {
   trasa?: Trasa
   stats: Partial<Record<Stat, number>>
   explored: number[]
+  /** Szczyty, na których już stał: numery z shared/szczyty.ts */
+  szczyty?: number[]
   riding: number | null
   /** Auto, w którym siedzi; po restarcie serwera wysiada */
   auto: number | null

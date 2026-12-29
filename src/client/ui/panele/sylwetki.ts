@@ -14,6 +14,14 @@ export const SYLWETKI: Partial<Record<StampId, {pojazd?: string; budynek?: strin
   'misja-rece': {znak: 'narzedzia'},
   'misja-historie': {znak: 'album'},
 
+  'gora-krzyz': {znak: 'gora'},
+  'gora-schronisko': {znak: 'gora'},
+  'gora-wysoka': {znak: 'gora'},
+  'gora-noc': {znak: 'ksiezyc'},
+  'gora-wschod': {znak: 'slonce'},
+  'gora-zima': {znak: 'snieg'},
+  'gora-korona': {znak: 'gora'},
+
   drezyna: {pojazd: 'drezyna'},
   parowoz: {pojazd: 'ol49'},
   szynobus: {pojazd: 'sa138'},
@@ -75,5 +83,6 @@ export const STRONY: Record<PageId, string> = {
   niebo: 'slonce',
   miejsca: 'mapa',
   wydarzenia: 'megafon',
-  misje: 'misja'
+  misje: 'misja',
+  gory: 'gora'
 }

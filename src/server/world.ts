@@ -35,7 +35,7 @@ import {bezToru, SpisWezlow, type Wezel, zasieg} from '../shared/wezly.ts'
 import {type LandView, plotAt, plotsUnder} from '../shared/ziemia.ts'
 import type {Baner} from './banery.ts'
 import type {Account} from './konta.ts'
-import {aimAtStops, findGoal, moveToNewWorld, unfill, WORLD_VERSION} from './migracja.ts'
+import {aimAtStops, findGoal, leaveRoads, moveToNewWorld, unfill, WORLD_VERSION} from './migracja.ts'
 import type {Changes, Kind, Store} from './store.ts'
 import {
   type Auto,
@@ -172,6 +172,8 @@ const unpackChunk = (c: Chunk, data: Uint8Array): void => {
   if (data[0]! & PASY_FLAG) c.pasy = new Uint16Array(data.slice(at, at + CHUNK_TILES * 2).buffer)
 }
 
+const underDeposit = ({x, y}: Point): Point[] => [0, 1, 2, 3].map(i => ({x: x + (i & 1), y: y + (i >> 1)}))
+
 /** Tylu ludzi mieszka na start w każdej chacie wsi z generatora */
 const VILLAGERS = 5
 /** Tak daleko od środka wsi szuka się miejsca na sklep, którego przy jej zakładaniu jeszcze nie było w grze */
@@ -240,6 +242,8 @@ export class World implements TileView, LandView, PasyView {
   /** Policzona atrakcyjność okolicy budynku; kasowana, gdy obok coś się zmieni */
   readonly appeals = new Map<number, Around>()
   readonly deposits = new Map<number, Deposit>()
+  /** Złoże -> czy leży pod drogą, torem albo domem, więc go nie ma */
+  readonly #buried = new Map<number, boolean>()
   /** Pole toru przy peronie -> stacja */
   readonly stationAt = new Map<number, number>()
   readonly playersByKey = new Map<string, number>()
@@ -342,6 +346,7 @@ export class World implements TileView, LandView, PasyView {
     }
     aimAtStops(this)
     this.#addShops()
+    leaveRoads(this)
   }
 
   newId(): number {
@@ -519,18 +524,36 @@ export class World implements TileView, LandView, PasyView {
     }
     const x0 = cx * CHUNK
     const y0 = cy * CHUNK
-    for (const d of this.gen.depositsIn(x0 - 1, y0 - 1, x0 + CHUNK, y0 + CHUNK)) {
-      for (const [dx, dy] of [
-        [0, 0],
-        [1, 0],
-        [0, 1],
-        [1, 1]
-      ] as const) {
-        this.deposits.set(tileKey(d.x + dx, d.y + dy), d)
-      }
-    }
     for (const v of this.#villagesBy(cx, cy)) this.#settle(v)
+    for (const d of this.gen.depositsIn(x0 - 1, y0 - 1, x0 + CHUNK, y0 + CHUNK))
+      if (!this.buried(d)) for (const q of underDeposit(d)) this.deposits.set(tileKey(q.x, q.y), d)
     return c
+  }
+
+  /**
+   * Generator kładzie złoża, nie patrząc na szosy, a przez stos drewna nikt nie przejedzie. Takiego złoża po prostu nie ma,
+   * chyba że ktoś już na nim pracuje. Odpowiedź zapada raz, bo znikająca albo wracająca sterta zaskoczyłaby każdego.
+   */
+  buried(d: Deposit): boolean {
+    let gone = this.#buried.get(d.site)
+    if (gone !== undefined) return gone
+    const tiles = underDeposit(d)
+    const mined = tiles.some(({x, y}) => {
+      const b = this.buildings.get(this.occupied.get(tileKey(x, y)) ?? -1)
+      return b !== undefined && buildingType(b.type).deposit !== undefined
+    })
+    gone = !mined && tiles.some(({x, y}) => this.occupied.has(tileKey(x, y)) || (this.road(x, y) | this.rail(x, y) | this.tram(x, y)) !== 0)
+    this.#buried.set(d.site, gone)
+    return gone
+  }
+
+  /** Złoża z generatora, których w tym kawałku nie ma: klient liczy generator sam, a o drogach u sąsiada nie wie */
+  buriedIn(cx: number, cy: number): number[] {
+    const [x, y] = [cx * CHUNK, cy * CHUNK]
+    return this.gen
+      .depositsIn(x - 1, y - 1, x + CHUNK, y + CHUNK)
+      .filter(d => this.buried(d))
+      .map(d => d.site)
   }
 
   #villagesBy(cx: number, cy: number): Village[] {
@@ -567,6 +590,10 @@ export class World implements TileView, LandView, PasyView {
   }
 
   /** Kraina się nie zmienia, a liczy się długo i pyta o nią każdy krok gracza */
+  corner(x: number, y: number): number {
+    return this.gen.height(x, y)
+  }
+
   biome(x: number, y: number): BiomeId {
     if (!inWorld(x, y)) return this.gen.biome(x, y)
     const key = chunkAt(x, y)
@@ -717,7 +744,7 @@ export class World implements TileView, LandView, PasyView {
       name: names.has(v.name) ? `${v.name} II` : v.name,
       x: v.x,
       y: v.y,
-      population: v.houses.length * VILLAGERS,
+      population: this.gen.houses(v).length * VILLAGERS,
       commuters: 0,
       owner: null,
       founded: 0,
@@ -731,7 +758,7 @@ export class World implements TileView, LandView, PasyView {
       }
     }
     this.addTown(town)
-    for (const h of v.houses) {
+    for (const h of this.gen.houses(v)) {
       this.addBuilding({id: this.newId(), type: h.type, x: h.x, y: h.y, town: town.id, owner: null, stock: {}, staff: 0, people: VILLAGERS})
     }
     for (const s of this.gen.shops(v).filter(one => BUILDINGS.has(one.type)))
@@ -751,7 +778,7 @@ export class World implements TileView, LandView, PasyView {
     for (const [t, shops] of wanted) {
       for (const [type, size] of shops) {
         if ([...this.townBuildings.get(t.id)!].some(id => this.buildings.get(id)!.type === type)) continue
-        const at = this.#emptyLot(t, size, people)
+        const at = this.emptyLot(t, size, people)
         if (at) this.addBuilding({id: this.newId(), type, ...at, town: t.id, owner: null, stock: {}, staff: 0})
       }
     }
@@ -782,14 +809,14 @@ export class World implements TileView, LandView, PasyView {
     return SIDES.some(d => this.road(x + DX[d], y + DY[d]) !== 0)
   }
 
-  /** Najbliższy środka wsi kawałek ziemi przy drodze, na którym nikt niczego nie ma */
-  #emptyLot(t: Town, size: number, people: ReadonlySet<number>): Point | null {
+  /** Kawałek ziemi tej miejscowości przy drodze, na którym nikt niczego nie ma, najbliższy `from`; zwykle to środek wsi */
+  emptyLot(t: Town, size: number, people: ReadonlySet<number>, from: Point = t): Point | null {
     const free = (x: number, y: number): boolean => this.townAt(x, y) === t && !people.has(tileKey(x, y)) && this.vacant(x, y)
     let best: Point | null = null
     let near = SHOP_REACH
-    for (let x = t.x - SHOP_REACH; x <= t.x + SHOP_REACH; x++) {
-      for (let y = t.y - SHOP_REACH; y <= t.y + SHOP_REACH; y++) {
-        const far = Math.hypot(x + size / 2 - t.x - 0.5, y + size / 2 - t.y - 0.5)
+    for (let x = from.x - SHOP_REACH; x <= from.x + SHOP_REACH; x++) {
+      for (let y = from.y - SHOP_REACH; y <= from.y + SHOP_REACH; y++) {
+        const far = Math.hypot(x + size / 2 - from.x - 0.5, y + size / 2 - from.y - 0.5)
         if (far >= near) continue
         const cells = Array.from({length: size * size}, (_, i) => ({x: x + (i % size), y: y + Math.floor(i / size)}))
         if (!cells.some(c => this.byRoad(c.x, c.y)) || !cells.every(c => free(c.x, c.y))) continue

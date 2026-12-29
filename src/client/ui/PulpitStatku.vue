@@ -77,6 +77,7 @@ const komunikat = computed((): {ikona: string; tekst: string} | null => {
   const nazwa = {co: tr(t.name)}
   const czas = serverNow()
   const {stop} = ster
+  if (stop?.what === 'most' && stop.room <= 0) return {ikona: 'most', tekst: tr('Tu most stoi na dnie. Celuj w otwór obok.')}
   if (stop?.what === 'most')
     return {ikona: 'most', tekst: tr('Za niski most: {a} m, a {co} ma {b} m', {...nazwa, a: metry(stop.room), b: metry(airOf(t))})}
   if (stop?.what === 'zwodzony') return {ikona: 'most', tekst: tr('Most zaraz wstanie. Celuj w środek, kierowcy już trąbią.')}

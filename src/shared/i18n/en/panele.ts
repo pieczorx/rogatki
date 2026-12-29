@@ -202,9 +202,9 @@ export default {
   'Kto ma przejechać': 'Who needs to cross',
   'Utrzyma: {kto}': 'Will hold: {kto}',
   'Nie utrzyma nikogo': 'Will hold nobody',
-  'Rzeka na {n} {n|pole|pola|pól}: te sięgną': 'River {n} {n|tile|tiles} wide: these will reach',
+  'Woda na {n} {n|pole|pola|pól}: te sięgną': 'Water {n} {n|tile|tiles} wide: these will reach',
   'Wybierz, a potem wskaż wodę': 'Pick one, then point at the water',
-  'Nic nie sięgnie. Rzeka gdzieś jest węższa.': 'Nothing will reach. The river must be narrower somewhere.',
+  'Nic nie sięgnie. Gdzieś jest węziej.': 'Nothing will reach. It must be narrower somewhere.',
   'Sięga od {min} do {max} pól': 'Spans {min} to {max} tiles',
   'od {cena}': 'from {cena}',
 

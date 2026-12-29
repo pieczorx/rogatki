@@ -6,7 +6,7 @@ import {BOTTOM, flag, OVERHEAD, type Span, WATER} from './klocki.ts'
 // Mosty, które wiszą: na linach, na łukach i na słowie honoru
 
 /** Lina od brzegu przez wieże do brzegu i wieszaki co `gap` */
-function suspended(
+export function suspended(
   b: Span,
   towers: readonly number[],
   top: (x: number) => number,
@@ -40,7 +40,7 @@ function suspended(
 }
 
 /** Wachlarz albo harfa want z jednego punktu wieży */
-function stays(
+export function stays(
   b: Span,
   x: number,
   top: number,

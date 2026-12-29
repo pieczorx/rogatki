@@ -6,7 +6,7 @@ opis: Gdzie kupić pierwszy statek, pod którym mostem przejdzie, co robić, gdy
 grupa: auta
 kolejnosc: 20
 obrazek: /obrazy/wiki/statki.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 Statek kupuje się w stoczni: podejdź, naciśnij **E**, wybierz model, kolor i imię na burtę. Najtaniej wypływa [{nazwa:statki/tratwa}](@baza/statki/tratwa) za {cena:statki/tratwa}. Żadna wieś nie ma stoczni w prezencie, więc jeśli nikt przed tobą jej nie postawił, zaczynasz od szopy.
@@ -35,10 +35,11 @@ Mała łódka na morzu w sztorm prawie stoi. Wielki statek tylko wzdycha.
 
 ## Pod którym mostem przejdę?
 
-Kajak, łódka i mała motorówka przejdą pod każdym. Większe mają maszty i kominy, a zwykły płaski [most](@wiki/mosty) wisi nisko nad wodą. Wyższy statek potrzebuje jednego z tych:
+Kajak, łódka i mała motorówka przejdą pod każdym, tylko [groblę](@baza/mosty/grobla) trzeba minąć przepustem. Większe mają maszty i kominy, a zwykły płaski [most](@wiki/mosty) wisi nisko nad wodą. Wyższy statek potrzebuje jednego z tych:
 
 - [{nazwa:mosty/zwodzony}](@baza/mosty/zwodzony) albo [{nazwa:mosty/taler}](@baza/mosty/taler), bo podnoszą się każdemu, kto zmieści się między filarami,
-- wysokiego wiaduktu, na przykład [{nazwa:mosty/golden}](@baza/mosty/golden), i tylko środkiem.
+- wysokiego wiaduktu, na przykład [{nazwa:mosty/golden}](@baza/mosty/golden), i tylko środkiem,
+- długiego mostu przez jezioro. Pod [{nazwa:mosty/czanakkale}](@baza/mosty/czanakkale) przejdzie prom morski, byle między wieżami, bo w wieży nie ma dziury.
 
 Gdy ktoś zbuduje most nad stojącym statkiem, statek wypłynie, ale już nie wpłynie z powrotem.
 

@@ -6,7 +6,7 @@ opis: Od Łąk po pustynię, lodowiec i wybrzeże z kokosami. Jak daleko do nast
 grupa: swiat
 kolejnosc: 12
 obrazek: /obrazy/wiki/krainy.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 Zaczyna się wśród łąk, krów i błota, więc łatwo pomyśleć, że to już wszystko. Świat Rogatek ma {swiat-szerokosc} pola w poprzek. Gdzieś tam są lwy, lodowce i wulkan o nazwie Góra Zgaga.
@@ -37,6 +37,8 @@ Na piechotę krainę przechodzi się w minutę albo dwie, a z powrotem, bez kawy
 **Po materiały.** Większych [cudów świata](@wiki/cuda-swiata) nie da się zbudować z tego, co rośnie na łące.
 
 **Po to, co leży na ziemi.** Na lodowcu trafia się kieł mamuta za {cena:znaleziska/kiel}, na tropikalnej plaży perła za {cena:znaleziska/perla}, a na pustyni kamienna róża za {cena:znaleziska/roza}. Nowe rzeczy pojawiają się co {nowe-znaleziska} minut.
+
+**Na szczyt.** [Góry](@wiki/gory) stoją prawie wszędzie, a pierwsze wejście na każdą jest płatne. Tobie, nie przez ciebie.
 
 **Żeby popatrzeć.** Za każdy nowy kawałek mapy wpada {zwiedzanie} i punkt doświadczenia. Lornetka za {cena:przedmioty/lornetka} pozwala widzieć o {daje:lornetka}% dalej, więc zwraca się po jednej porządnej wyprawie. Drogę powrotną wskaże [kompas](@wiki/kompas).
 

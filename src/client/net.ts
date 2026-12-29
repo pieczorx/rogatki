@@ -84,7 +84,7 @@ on('odkryte', chunks => {
 })
 on('ja', patch => {
   if (ui.me) Object.assign(ui.me, patch)
-  if (patch.x !== undefined && patch.y !== undefined) world.emit('moved', patch.x, patch.y)
+  if (patch.x !== undefined && patch.y !== undefined) world.emit('moved', patch.x, patch.y, patch.z)
 })
 on('efekt', effect => world.emit('effect', effect))
 on('dymek', ({text, tone, baner}) =>
@@ -191,7 +191,7 @@ export function connect(): void {
     party.event = welcome.event
     party.race = party.rod = null
     ui.phase = 'gra'
-    world.emit('moved', welcome.me.x, welcome.me.y)
+    world.emit('moved', welcome.me.x, welcome.me.y, welcome.me.z)
   })
   s.on('kawalki', (chunks, center) => {
     world.center = center
