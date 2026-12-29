@@ -1,12 +1,14 @@
 import type {RoadType} from '../../../shared/drogi.ts'
-import {countDirs, type Dir, dirsOf, hasDir} from '../../../shared/geo.ts'
+import {countDirs, type Dir, dirsOf, hasDir, SKOSY} from '../../../shared/geo.ts'
 import {hash} from '../../../shared/random.ts'
 import {shade, type Vec} from '../kit.ts'
 import {beside, cut, knotAt, lengthOf} from '../line.ts'
+import {brzeg, glebokosc, kawalki, kliny, prostoNaSkos, przytnij, ramie} from './ukos.ts'
 import {dashes, edging, face, type Field, flat, HALF, lanes, type P2, plate, point, sideAt, sideRect, tuft} from './nawierzchnie.ts'
 
 // Chodnik składa się z siatki 3 na 3: środek leży zawsze, ramiona tam, gdzie coś dochodzi, a rogi wtedy, gdy cztery pola
-// schodzą się w plac. Kostki i płyty leżą w siatce wspólnej dla świata, więc plac nie ma szwów na granicach pól.
+// schodzą się w plac. Kostki i płyty leżą w siatce wspólnej dla świata, więc plac nie ma szwów na granicach pól. Chodnik
+// na skos bierze tę samą siatkę i przycina ją do swojego brzegu, jak brukarz szlifierką.
 
 type Side = 0 | 2 | 4 | 6
 type Sign = -1 | 1
@@ -26,6 +28,8 @@ interface Area {
   corner(su: Sign, sv: Sign): boolean
   /** Prostokąty, z których się składa */
   rects: [u0: number, u1: number, v0: number, v1: number][]
+  /** Chodnik na skos: wypukłe kawałki, do których docina się płyty, i długość ramion */
+  ukos?: {czesci: P2[][]; dlugosc: (d: Dir) => number}
 }
 
 const CORNERS: readonly (readonly [Sign, Sign, Dir, Side, Side])[] = [
@@ -48,7 +52,19 @@ function areaOf(t: Field, half: number, o: Around): Area {
   if (to[2] > half) rects.push([half, to[2], -half, half])
   for (const [su, sv] of CORNERS)
     if (full.has(su * 2 + sv)) rects.push([su < 0 ? -0.5 : half, su < 0 ? -half : 0.5, sv < 0 ? -0.5 : half, sv < 0 ? -half : 0.5])
-  return {half, to, corner: (su, sv) => full.has(su * 2 + sv), rects}
+  const area: Area = {half, to, corner: (su, sv) => full.has(su * 2 + sv), rects}
+  if (t.mask & SKOSY) {
+    const dlugosc = (d: Dir): number => ramie(d) + (o.reach?.(d) ?? 0)
+    area.ukos = {czesci: kawalki(t.mask, half, dlugosc), dlugosc}
+  }
+  return area
+}
+
+/** Czy punkt leży na chodniku co najmniej `margin` od brzegu */
+function naChodniku(t: Field, a: Area, u: number, v: number, margin: number): boolean {
+  if (a.ukos) return glebokosc(t.mask, a.half, u, v) > margin
+  const row = span(a, v, false)
+  return row !== null && u >= row[0] + margin && u <= row[1] - margin
 }
 
 /** Od kąd do kąd leży chodnik w rzędzie na wysokości `at`, a przy `column` w kolumnie */
@@ -70,12 +86,25 @@ const box = (u0: number, u1: number, v0: number, v1: number): P2[] => [
 
 /** Podkład pod całym chodnikiem */
 const base = (t: Field, a: Area, up: number, color: string): void => {
-  for (const r of a.rects) flat(t, box(...r), up, color)
+  if (a.ukos) {
+    plate(t, a.half, up, color)
+    arms(t, a, up, color)
+  } else for (const r of a.rects) flat(t, box(...r), up, color)
 }
 
 /** Brzegi: odcinki, za którymi nie ma już chodnika, z kierunkiem na zewnątrz */
-function* rims(a: Area): Generator<{p: P2; q: P2; nu: number; nv: number}> {
+function* rims(t: Field, a: Area): Generator<{p: P2; q: P2; nu: number; nv: number}> {
   const h = a.half
+  if (a.ukos) {
+    for (const k of kliny(t.mask)) {
+      const [list, dalej] = [brzeg(k, h, a.ukos.dlugosc), brzeg(k, h + 0.1, a.ukos.dlugosc)]
+      for (let i = 1; i < list.length; i++) {
+        const [p, q, r, s] = [list[i - 1]!, list[i]!, dalej[i - 1]!, dalej[i]!]
+        yield {p, q, nu: r[0] + s[0] - p[0] - q[0], nv: r[1] + s[1] - p[1] - q[1]}
+      }
+    }
+    return
+  }
   for (const [d, u, v] of [
     [0, 0, -1],
     [2, 1, 0],
@@ -96,10 +125,39 @@ function* rims(a: Area): Generator<{p: P2; q: P2; nu: number; nv: number}> {
   }
 }
 
+/** Pas między dwoma brzegami chodnika na skos, pocięty na kawałki długości mniej więcej `step` */
+function* pasy(t: Field, a: Area, w0: number, w1: number, step = Infinity, gap = 0): Generator<[P2, P2, P2, P2]> {
+  const na = (p: P2, q: P2, k: number): P2 => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]
+  for (const k of kliny(t.mask)) {
+    const [m, n] = [brzeg(k, w0, a.ukos!.dlugosc), brzeg(k, w1, a.ukos!.dlugosc)]
+    for (let i = 1; i < m.length; i++) {
+      const [p, q, r, s] = [m[i - 1]!, m[i]!, n[i]!, n[i - 1]!]
+      const long = Math.hypot(q[0] - p[0], q[1] - p[1])
+      if (long < 1e-6) continue
+      const count = Math.max(1, Math.round(long / step))
+      const g = gap / long
+      for (let j = 0; j < count; j++) {
+        const [x, y] = [j / count + g, (j + 1) / count - g]
+        yield [na(p, q, x), na(p, q, y), na(s, r, y), na(s, r, x)]
+      }
+    }
+  }
+}
+
+function obrzeze(t: Field, a: Area, wide: number, low: number, up: number, color: string): void {
+  for (const [p, q, r, s] of pasy(t, a, a.half, a.half + wide)) {
+    flat(t, [p, q, r, s], up, color)
+    const [nu, nv] = [r[0] + s[0] - p[0] - q[0], r[1] + s[1] - p[1] - q[1]]
+    face(t, s, r, low, up, shade(color, 0.8), nu, nv)
+    face(t, p, q, up - 0.02, up, shade(color, 0.7), -nu, -nv)
+  }
+}
+
 /** Obrzeże z betonu; na moście i na zboczu zastępują je boki, które sięgają głębiej */
 function border(t: Field, a: Area, wide: number, up: number, color: string): void {
   const low = t.hem ?? 0
-  for (const {p, q, nu, nv} of rims(a)) {
+  if (a.ukos && wide) return obrzeze(t, a, wide, low, up, color)
+  for (const {p, q, nu, nv} of rims(t, a)) {
     const out = ([u, v]: P2, k: number): P2 => [u + nu * k, v + nv * k]
     if (wide) flat(t, [p, q, out(q, wide), out(p, wide)], up, color)
     face(t, out(p, wide), out(q, wide), low, up, shade(color, 0.8), nu, nv)
@@ -122,8 +180,13 @@ function border(t: Field, a: Area, wide: number, up: number, color: string): voi
 /** Pas kostek wzdłuż brzegu, od `k0` do `k1` w głąb chodnika; na rogach zawija tak samo jak brzeg */
 function course(t: Field, a: Area, k0: number, k1: number, step: number, up: number, color: (seed: number) => string): void {
   const h = a.half
+  if (a.ukos) {
+    for (const q of pasy(t, a, h - k0, h - k1, step, 0.003))
+      flat(t, q, up, color(hash(Math.round((t.x + q[0][0]) * 64), Math.round((t.y + q[0][1]) * 64), 33)))
+    return
+  }
   const joined = (s: Side): boolean => a.to[s] > h
-  for (const {p, q, nu, nv} of rims(a)) {
+  for (const {p, q, nu, nv} of rims(t, a)) {
     const flip = nu !== 0
     const [from, to] = flip ? [p[1], q[1]] : [p[0], q[0]]
     const at = flip ? p[0] : p[1]
@@ -161,6 +224,20 @@ interface Brick {
 /** Kostki o bokach `1 / cols` na `1 / rows`, przycięte do chodnika; `shift` przesuwa co drugi rząd o pół */
 function* bricks(t: Field, a: Area, cols: number, rows: number, shift: boolean, gap: number): Generator<Brick> {
   const [w, h] = [1 / cols, 1 / rows]
+  if (a.ukos) {
+    // Cała siatka pod chodnikiem, a do brzegu docina ją `kladz`
+    const [us, vs] = [0, 1].map(i => a.ukos!.czesci.flat().map(p => p[i]!)) as [number[], number[]]
+    const [m, n] = [Math.min(...us), Math.max(...us)]
+    for (let j = Math.floor((Math.min(...vs) + 0.5) / h); (j + 1) * h - 0.5 < Math.max(...vs) + h; j++) {
+      const row = t.y * rows + j
+      const s = shift && row & 1 ? 0.5 : 0
+      for (let i = Math.floor((m + 0.5) / w - s); (i + s) * w - 0.5 < n; i++) {
+        const [col, u, v] = [t.x * cols + i, (i + s) * w - 0.5, j * h - 0.5]
+        yield {u0: u + gap, u1: u + w - gap, v0: v + gap, v1: v + h - gap, seed: hash(col, row, 29), col, row}
+      }
+    }
+    return
+  }
   const last = Math.ceil((0.5 + a.to[4]) / h - 1e-6)
   for (let j = Math.floor((0.5 - a.to[0]) / h + 1e-6); j < last; j++) {
     const [v0, v1] = [Math.max(j * h - 0.5, -a.to[0]), Math.min((j + 1) * h - 0.5, a.to[4])]
@@ -178,6 +255,16 @@ function* bricks(t: Field, a: Area, cols: number, rows: number, shift: boolean, 
   }
 }
 
+/** Kładzie kostkę albo płytę, a na skosie docina ją do brzegu */
+function kladz(t: Field, a: Area, {u0, u1, v0, v1}: Brick, up: number, color: string): void {
+  const cala = box(u0, u1, v0, v1)
+  if (!a.ukos) return flat(t, cala, up, color)
+  for (const k of a.ukos.czesci) {
+    const q = przytnij(cala, k)
+    if (q) flat(t, q, up, color)
+  }
+}
+
 const TOP = 0.034
 /** Na moście fuga między kostkami musi leżeć wyżej niż garb pomostu */
 const under = (deck: boolean, up: number): number => (deck ? 0.028 : up)
@@ -186,7 +273,10 @@ type Draw = (t: Field, a: Area, high: boolean, deck: boolean) => void
 
 /** Ramię prostej nawierzchni aż do jezdni sąsiada */
 function arms(t: Field, a: Area, up: number, color: string): void {
-  for (const d of dirsOf(t.mask) as Side[]) if (a.to[d] > 0.5) flat(t, sideRect(d, -a.half, a.half, 0.5, a.to[d]), up, color)
+  for (const d of dirsOf(t.mask)) {
+    const far = a.ukos?.dlugosc(d) ?? a.to[d as Side]
+    if (far > ramie(d)) flat(t, sideRect(d, -a.half, a.half, ramie(d), far), up, color)
+  }
 }
 
 const zwirek: Draw = (t, a, high, deck) => {
@@ -215,8 +305,7 @@ const zwirek: Draw = (t, a, high, deck) => {
   for (let i = 0; i < 26; i++) {
     const h = hash(seed, i, 4)
     const [u, v] = [(h & 255) / 255 - 0.5, ((h >>> 8) & 255) / 255 - 0.5]
-    const row = span(a, v, false)
-    if (!row || u < row[0] + 0.02 || u > row[1] - 0.02) continue
+    if (!naChodniku(t, a, u, v, 0.02)) continue
     const r = 0.012 + ((h >>> 16) & 7) * 0.002
     const c = ['#f0e8d4', '#b3a384', '#c8bda6', '#9b917f'][(h >>> 20) & 3]!
     const p = (q: number): Vec => point(t, [u + Math.cos(q + h) * r, v - Math.sin(q + h) * r], 0.02)
@@ -224,7 +313,7 @@ const zwirek: Draw = (t, a, high, deck) => {
     for (const q of [0, 2.1, 4.2]) s.tri(p(q), p(q + 2.1), top, shade(c, 0.94 + q * 0.03))
   }
   if (deck) return
-  for (const {p, q} of rims(a)) {
+  for (const {p, q} of rims(t, a)) {
     const h = hash(Math.round((t.x + p[0]) * 64), Math.round((t.y + p[1]) * 64), 9)
     const k = 0.2 + ((h >>> 5) & 7) * 0.08
     if (h % 2) tuft(t, p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k, 0.01, 0.05, h & 31)
@@ -288,8 +377,7 @@ const kamyki: Draw = (t, a, high, deck) => {
   for (let i = 0; i < 3; i++) {
     const q = hash(h, i, 5)
     const [u, v] = [((q & 255) / 255 - 0.5) * 0.9, (((q >>> 8) & 255) / 255 - 0.5) * 0.9]
-    const row = span(a, v, false)
-    if (row && u > row[0] && u < row[1]) tuft(t, u, v, 0.02, 0.035, q & 31)
+    if (naChodniku(t, a, u, v, 0)) tuft(t, u, v, 0.02, 0.035, q & 31)
   }
 }
 
@@ -298,6 +386,7 @@ const deski: Draw = (t, a, high, deck) => {
   const woods = ['#b98f5f', '#a87f52', '#c69b69', '#9c764b'] as const
   s.look({season: 'odsniezany'})
   base(t, a, under(deck, 0.02), '#5b4730')
+  if (a.ukos) return deskiNaSkos(t, a, woods, high)
   const plaza = a.rects.length > 1 + countDirs(t.mask)
   // Deski leżą w poprzek marszu, a na tarasie wszystkie w jedną stronę
   const across = plaza || !(hasDir(t.mask, 0) || hasDir(t.mask, 4))
@@ -336,7 +425,35 @@ const deski: Draw = (t, a, high, deck) => {
       )
     }
   }
-  for (const {p, q, nu, nv} of rims(a)) if ((across ? nu : nv) !== 0) face(t, p, q, t.hem ?? 0, TOP, '#8b6841', nu, nv)
+  for (const {p, q, nu, nv} of rims(t, a)) if ((across ? nu : nv) !== 0) face(t, p, q, t.hem ?? 0, TOP, '#8b6841', nu, nv)
+  s.look()
+}
+
+/** Na skos deski też leżą w poprzek marszu, a na załamaniu rozchodzą się wachlarzem */
+function deskiNaSkos(t: Field, a: Area, woods: readonly string[], high: boolean): void {
+  const {s} = t
+  for (const [i, line] of lanes(t).entries()) {
+    const l = lengthOf(line)
+    const from = i ? a.half : 0
+    const n = Math.max(1, Math.round((l - from) * (high ? 10 : 5)))
+    const w = ((l - from) / n) * 0.45
+    for (let j = 0; j < n; j++) {
+      const k = knotAt(line, from + ((j + 0.5) * (l - from)) / n)
+      const seed = hash(Math.round(k.x * 50), Math.round(k.z * 50), 13)
+      const color = shade(woods[seed & 3]!, 0.95 + ((seed >>> 2) & 7) * 0.014)
+      const up = TOP + ((seed >>> 5) & 3) * 0.0012
+      const [m, o] = [-a.half - ((seed >>> 8) & 7) * 0.003, a.half + ((seed >>> 11) & 7) * 0.003]
+      s.quad(beside(k, m, up, -w), beside(k, o, up, -w), beside(k, o, up, w), beside(k, m, up, w), color)
+      s.quad(beside(k, o, 0, -w), beside(k, o, 0, w), beside(k, o, up, w), beside(k, o, up, -w), '#d6b283')
+      s.quad(beside(k, m, 0, w), beside(k, m, 0, -w), beside(k, m, up, -w), beside(k, m, up, w), '#d6b283')
+    }
+  }
+  for (const d of dirsOf(t.mask)) {
+    const [od, far] = [ramie(d), a.ukos!.dlugosc(d) - ramie(d)]
+    const n = Math.round(far * 10)
+    for (let i = 0; i < n; i++)
+      flat(t, sideRect(d, -a.half, a.half, od + (far * (i + 0.05)) / n, od + (far * (i + 0.95)) / n), TOP, woods[(t.x + i) & 3]!)
+  }
   s.look()
 }
 
@@ -349,10 +466,10 @@ function plates(t: Field, a: Area, high: boolean, deck: boolean, paint?: (b: Bri
   for (const b of bricks(t, a, 5, 5, false, 0.0045)) {
     const {u0, u1, v0, v1, seed} = b
     // Co któraś płyta siedzi krzywo i to ona chlapie
-    const loose = high && !deck && seed % 17 === 3
+    const loose = high && !deck && !a.ukos && seed % 17 === 3
     const up = (k: number): number => TOP + (loose ? (((seed >>> (k * 2 + 5)) & 3) - 1.5) * 0.006 : 0)
     const color = paint?.(b, TOP) ?? shade(SLABS[(seed >>> 4) & 3]!, 0.97 + ((seed >>> 7) & 7) * 0.008)
-    if (!loose) flat(t, box(u0, u1, v0, v1), TOP, color)
+    if (!loose) kladz(t, a, b, TOP, color)
     else
       t.s.quad(
         point(t, [u0, v1], up(0)),
@@ -379,7 +496,7 @@ const plytki: Draw = (t, a, high, deck) => {
 const CHALK = ['#f08ba0', '#7dc0e8', '#f6d256', '#97d07c', '#c49be8'] as const
 
 const klasy: Draw = (t, a, high, deck) => {
-  const alone = countDirs(t.mask) <= 2 && a.rects.length <= 3
+  const alone = countDirs(t.mask) <= 2 && a.rects.length <= 3 && !a.ukos
   const flip = hasDir(t.mask, 2) || hasDir(t.mask, 6)
   plates(t, a, high, deck, ({col, row, u0, u1, v0, v1}) => {
     const [along, side] = flip ? [col, (v0 + v1) / 2] : [row, (u0 + u1) / 2]
@@ -411,8 +528,8 @@ const BRICK = ['#b0604c', '#a35543', '#bd6d57'] as const
 const szara: Draw = (t, a, high, deck) => {
   t.s.look({season: 'odsniezany'})
   base(t, a, under(deck, 0.027), '#8f8e8b')
-  for (const {u0, u1, v0, v1, seed} of bricks(t, a, high ? 8 : 4, high ? 16 : 8, true, 0.004))
-    if (seed % 8 > 1) flat(t, box(u0, u1, v0, v1), 0.031, GREY[(seed >>> 4) & 3]!)
+  for (const b of bricks(t, a, high ? 8 : 4, high ? 16 : 8, true, 0.004))
+    if (b.seed % 8 > 1) kladz(t, a, b, 0.031, GREY[(b.seed >>> 4) & 3]!)
   // Czerwony pasek przy brzegu, bo zostało z poprzedniej gminy
   course(t, a, 0, 0.07, high ? 0.0625 : 0.25, TOP, seed => BRICK[seed % 3]!)
   border(t, a, deck ? 0 : 0.034, 0.044, '#c9c5bb')
@@ -436,11 +553,12 @@ const bruk: Draw = (t, a, high, deck) => {
   t.s.look({season: 'odsniezany'})
   base(t, a, under(deck, 0.021), '#5f5851')
   const n = high ? 12 : 6
-  for (const {u0, u1, v0, v1, seed} of bricks(t, a, n, n, true, high ? 0.0055 : 0.006)) {
+  for (const b of bricks(t, a, n, n, true, high ? 0.0055 : 0.006)) {
+    const {u0, u1, v0, v1, seed} = b
     const ring = fan(t.x + (u0 + u1) / 2, t.y + (v0 + v1) / 2)
     const color = shade(SETTS[(seed >>> 3) & 3]!, (Math.floor(ring * 4) & 1 ? 0.82 : 1.02) + ((seed >>> 6) & 7) * 0.008)
     const up = TOP + ((seed >>> 9) & 7) * 0.0009
-    flat(t, box(u0, u1, v0, v1), up, color)
+    kladz(t, a, b, up, color)
   }
   border(t, a, deck ? 0 : 0.03, 0.04, '#8a837b')
   t.s.look()
@@ -452,9 +570,9 @@ const deptak: Draw = (t, a, high, deck) => {
   const {s} = t
   s.look({season: 'odsniezany'})
   base(t, a, under(deck, 0.026), '#9a9183')
-  for (const {u0, u1, v0, v1, seed} of bricks(t, a, 4, 8, true, 0.0035)) {
-    const color = shade(GRANITE[(seed >>> 4) & 3]!, 0.97 + ((seed >>> 7) & 7) * 0.007)
-    flat(t, box(u0, u1, v0, v1), TOP, color)
+  for (const b of bricks(t, a, 4, 8, true, 0.0035)) {
+    const color = shade(GRANITE[(b.seed >>> 4) & 3]!, 0.97 + ((b.seed >>> 7) & 7) * 0.007)
+    kladz(t, a, b, TOP, color)
   }
   // Ciemna rama przy brzegu
   course(t, a, 0.045, 0.11, 0.25, TOP + 0.003, seed => shade('#8c8279', 0.95 + (seed & 7) * 0.014))
@@ -504,8 +622,9 @@ const rowerowa: Draw = (t, a, high, deck) => {
     border(t, a, deck ? 0 : 0.045, 0.045, '#c9c5bb')
   }
   dashes(t, 0, 0.008, false)
-  const straight = t.mask === 0b00010001 || t.mask === 0b01000100
-  if (high && straight && (((t.x + t.y) % 3) + 3) % 3 === 0) {
+  const skos = prostoNaSkos(t.mask)
+  const straight = t.mask === 0b00010001 || t.mask === 0b01000100 || skos
+  if (high && straight && (((skos ? t.x : t.x + t.y) % 3) + 3) % 3 === 0) {
     // Rowerek na prawym pasie, dla każdego kierunku osobny
     for (const d of dirsOf(t.mask)) {
       const at = (m: number, o: number): P2 => sideAt(d, 0.145 + m, o)
