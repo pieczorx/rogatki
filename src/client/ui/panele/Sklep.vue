@@ -1,32 +1,39 @@
 <script setup lang="ts">
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue'
-import type {Vehicle} from '../../../shared/catalog/types.ts'
+import type {Vehicle, VehicleClass} from '../../../shared/catalog/types.ts'
 import {VEHICLE_LIST, vehicle} from '../../../shared/catalog/vehicles.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import type {TrainInfo} from '../../../shared/protocol.ts'
+import {cenaPojazdu} from '../../../shared/zajezdnie.ts'
 import {ui} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
+import {lada} from '../lada.ts'
+import {stronaSwiata, STRONY} from '../polki.ts'
 import {mojePociagi, stacjaPociagu} from '../pamiec.ts'
 import {sklepik} from '../sklepik.ts'
 import {kwota} from '../slowa.ts'
 import {uklad} from '../uklad.ts'
 import Okaz from './Okaz.vue'
 
-const props = defineProps<{station: number}>()
+const props = defineProps<{station?: number; depot?: number}>()
 
-const stacja = computed(() => world.stations.get(props.station))
-const tramwaje = computed(() => stacja.value?.layer === 'tram')
+const gdzie = computed(() => lada(props.station, props.depot))
+const klasy = computed(() => gdzie.value?.klasy ?? [])
+const tramwaje = computed(() => klasy.value.includes('tramwaj'))
+const autobusy = computed(() => klasy.value.includes('autobus'))
 
-type Dzial = 'zespol' | 'lokomotywa' | 'wagon' | 'towarowy'
-const DZIALY: readonly (readonly [Dzial, string])[] = [
+const DZIALY: readonly (readonly [VehicleClass, string])[] = [
   ['zespol', tr('Składy')],
   ['lokomotywa', tr('Lokomotywy')],
   ['wagon', tr('Wagony')],
-  ['towarowy', tr('Towarowe')]
+  ['towarowy', tr('Towarowe')],
+  ['autobus', tr('Autobusy')],
+  ['trolejbus', tr('Trolejbusy')]
 ]
+const dzialy = computed(() => DZIALY.filter(([id]) => klasy.value.includes(id)))
 const FIRMY: readonly (readonly [string, string])[] = [
   ['polregio', 'Polregio'],
   ['regionalne', tr('Regionalne')],
@@ -36,16 +43,18 @@ const FIRMY: readonly (readonly [string, string])[] = [
   ['', tr('Wynalazki')]
 ]
 
-const dzial = ref<Dzial>(sklepik.pociag === null ? 'zespol' : 'wagon')
+const dzial = ref<VehicleClass>(sklepik.pociag === null ? (klasy.value[0] ?? 'zespol') : 'wagon')
 const grupa = ref<string | null>(null)
 const poziom = computed(() => ui.me?.level ?? 1)
 
-const zDzialu = computed(() => VEHICLE_LIST.filter(v => (tramwaje.value ? v.class === 'tramwaj' : v.class === dzial.value)))
-const klucz = (v: Vehicle): string => (tramwaje.value ? (v.city ?? 'Inne') : (v.operator ?? ''))
+const zDzialu = computed(() => VEHICLE_LIST.filter(v => v.class === (tramwaje.value ? 'tramwaj' : dzial.value)))
+const klucz = (v: Vehicle): string => (tramwaje.value ? (v.city ?? 'Inne') : autobusy.value ? stronaSwiata(v) : (v.operator ?? ''))
+const cena = (v: Vehicle): number => cenaPojazdu(v, props.depot !== undefined)
 
 /** Polregio i Łódź mają w tej grze pierwszeństwo. Dalej Polska, a zagranica na końcu. */
 const grupy = computed(() => {
   const sa = new Set(zDzialu.value.map(klucz))
+  if (autobusy.value) return STRONY.filter(([id]) => sa.has(id)).map(([id, nazwa]) => ({id, nazwa}))
   if (!tramwaje.value) return FIRMY.filter(([id]) => sa.has(id)).map(([id, nazwa]) => ({id, nazwa}))
   const kraj = new Map(zDzialu.value.map(v => [klucz(v), v.country ?? 'PL']))
   return [...sa]
@@ -64,13 +73,20 @@ const naglowek = (i: number): string | null => {
   return nowa ? (grupy.value.find(g => g.id === klucz(v))?.nazwa ?? null) : null
 }
 
+/** Bez drutów nad przystankiem lepiej zacząć od trolejbusu z baterią */
+const suchaUlica = computed(() => {
+  const s = props.station === undefined ? undefined : world.stations.get(props.station)
+  return s?.layer === 'bus' && !world.siec(s.x, s.y)
+})
 const wybrany = ref<Vehicle | null>(null)
 /** Zaczynamy od czegoś, co można mieć od razu: najdroższe z tych, na które wystarcza poziom i pieniądze */
 function dobierz(): void {
   const naSprzedaz = lista.value.filter(v => v.price > 0)
-  const otwarte = naSprzedaz.filter(v => v.level <= poziom.value).toSorted((a, b) => a.price - b.price)
+  const otwarte = naSprzedaz
+    .filter(v => v.level <= poziom.value && !(v.class === 'trolejbus' && !v.bateria && suchaUlica.value))
+    .toSorted((a, b) => a.price - b.price)
   // Bez pieniędzy pokazujemy najtańszy cel do uzbierania, a nie zamknięty na kłódkę
-  wybrany.value = otwarte.findLast(v => v.price <= (ui.me?.money ?? 0)) ?? otwarte[0] ?? naSprzedaz[0] ?? lista.value[0] ?? null
+  wybrany.value = otwarte.findLast(v => cena(v) <= (ui.me?.money ?? 0)) ?? otwarte[0] ?? naSprzedaz[0] ?? lista.value[0] ?? null
 }
 
 const rolka = ref<HTMLElement>()
@@ -82,6 +98,7 @@ async function przewin(): Promise<void> {
   pudlo.scrollTop += el.getBoundingClientRect().top - pudlo.getBoundingClientRect().top - (uklad.ciasno ? 0 : 90)
 }
 watch(dzial, () => (grupa.value = null))
+watch(klasy, all => all.includes(dzial.value) || (dzial.value = all[0] ?? 'zespol'))
 watch([dzial, grupa, tramwaje], () => (dobierz(), przewin()), {immediate: true})
 onMounted(przewin)
 
@@ -105,16 +122,30 @@ onBeforeUnmount(() => {
 })
 const naStacji = computed((): TrainInfo[] => {
   void tyk.value
-  return [...world.trains.values()].filter(t => t.owner === ui.me?.id && stacjaPociagu(t)?.id === props.station)
+  return [...world.trains.values()].filter(
+    t => t.owner === ui.me?.id && props.station !== undefined && stacjaPociagu(t)?.id === props.station
+  )
 })
 </script>
 
 <template>
-  <Arkusz v-if="stacja" :tytul="tramwaje ? tr('Tramwaje') : tr('Kasa z taborem')" :podtytul="stacja.name">
+  <Arkusz
+    v-if="gdzie"
+    :tytul="tramwaje ? tr('Tramwaje') : autobusy ? tr('Salon z rozkładem') : tr('Kasa z taborem')"
+    :podtytul="gdzie.nazwa"
+  >
     <template #gora>
-      <Okaz v-if="wybrany && !uklad.ciasno" :key="wybrany.id" :v="wybrany" :station="station" :moje="moje" :na-stacji="naStacji" />
-      <nav v-if="!tramwaje" class="zakladki dzialy" data-zakladki role="tablist" :aria-label="tr('Rodzaj taboru')">
-        <button v-for="[id, nazwa] in DZIALY" :key="id" type="button" role="tab" :aria-selected="dzial === id" @click="dzial = id">
+      <Okaz
+        v-if="wybrany && !uklad.ciasno"
+        :key="wybrany.id"
+        :v="wybrany"
+        :station="station"
+        :depot="depot"
+        :moje="moje"
+        :na-stacji="naStacji"
+      />
+      <nav v-if="dzialy.length > 1" class="zakladki dzialy" data-zakladki role="tablist" :aria-label="tr('Rodzaj taboru')">
+        <button v-for="[id, nazwa] in dzialy" :key="id" type="button" role="tab" :aria-selected="dzial === id" @click="dzial = id">
           {{ nazwa }}
         </button>
       </nav>
@@ -122,7 +153,7 @@ const naStacji = computed((): TrainInfo[] => {
         v-if="grupy.length > 1"
         class="grupy"
         role="group"
-        :aria-label="tramwaje ? tr('Miasto', undefined, 'tramwaje') : tr('Przewoźnik')"
+        :aria-label="tramwaje ? tr('Miasto', undefined, 'tramwaje') : autobusy ? tr('Skąd jest') : tr('Przewoźnik')"
       >
         <button type="button" :aria-pressed="grupa === null" @click="grupa = null">{{ tr('Wszystko') }}</button>
         <button v-for="g in grupy" :key="g.id" type="button" :aria-pressed="grupa === g.id" @click="grupa = g.id">{{ g.nazwa }}</button>
@@ -137,11 +168,11 @@ const naStacji = computed((): TrainInfo[] => {
             <Model :pojazd="v" :szer="172" :wys="66" przytnij />
             <span class="nazwa">{{ tr(v.name) }}</span>
             <span v-if="v.level > poziom" class="poziom"><Ikona znak="klodka" /> {{ tr('poz. {n}', {n: v.level}) }}</span>
-            <b v-else class="liczba" :class="{drogi: v.price > (ui.me?.money ?? 0)}">{{ v.price ? kwota(v.price) : tr('gratis') }}</b>
+            <b v-else class="liczba" :class="{drogi: cena(v) > (ui.me?.money ?? 0)}">{{ v.price ? kwota(cena(v)) : tr('gratis') }}</b>
           </button>
         </li>
         <li v-if="uklad.ciasno && wybrany?.id === v.id" class="caly">
-          <Okaz class="wliscie" :v="v" :station="station" :moje="moje" :na-stacji="naStacji" />
+          <Okaz class="wliscie" :v="v" :station="station" :depot="depot" :moje="moje" :na-stacji="naStacji" />
         </li>
       </template>
     </ul>

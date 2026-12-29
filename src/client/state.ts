@@ -20,7 +20,8 @@ export interface Span {
 /** Otwarty panel. Naraz jest najwyżej jeden, bo na telefonie drugi by się nie zmieścił. */
 export type Panel =
   | {kind: 'stacja'; id: number}
-  | {kind: 'sklep'; station: number}
+  /** Na przystanku albo w zajezdni: station to numer przystanku, a depot budynku */
+  | {kind: 'sklep'; station?: number; depot?: number}
   | {kind: 'pociag'; id: number}
   | {kind: 'pociagi'}
   /** `pisz`: od razu z polem na nową nazwę */

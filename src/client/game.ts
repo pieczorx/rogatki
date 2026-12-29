@@ -1,3 +1,4 @@
+import {kupCo, NA_WARSTWIE} from './ui/lada.ts'
 import {say, tr} from '../shared/i18n/tlumacz.ts'
 import {watch} from 'vue'
 import {canUse, hornRange, MAX_STATION_LEVEL, REACH, RUN_SPEED, type Tool, TOOL_LEVEL, WALK_SPEED} from '../shared/balance.ts'
@@ -601,11 +602,8 @@ export class Play {
       const nazwa = {nazwa: station.name}
       const napis = station.level < MAX_STATION_LEVEL ? tr('Przystanek {nazwa}', nazwa) : tr('Dworzec {nazwa}', nazwa)
       add('stacja', 'stacja', napis, () => openPanel({kind: 'stacja', id: station.id}))
-      add(
-        GOALS[me.goal]?.id === 'pojazd' ? 'cel:sklep' : 'sklep',
-        'sklep',
-        station.layer === 'tram' ? tr('Kup tramwaj') : tr('Kup pociąg'),
-        () => openPanel({kind: 'sklep', station: station.id})
+      add(GOALS[me.goal]?.id === 'pojazd' ? 'cel:sklep' : 'sklep', 'sklep', kupCo(NA_WARSTWIE[station.layer]), () =>
+        openPanel({kind: 'sklep', station: station.id})
       )
     }
     const crossing = nearest(world.crossings.values(), x, y, 2.6)
