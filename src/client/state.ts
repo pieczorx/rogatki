@@ -5,7 +5,7 @@ import type {Goods} from '../shared/catalog/types.ts'
 import type {Produkt} from '../shared/ceny.ts'
 import type {Dir} from '../shared/geo.ts'
 import {msg, type Msg, say, tr} from '../shared/i18n/tlumacz.ts'
-import type {Action, ActionResult, Crime, Effect, Me, PhoneState, Sms, Toast} from '../shared/protocol.ts'
+import type {Action, ActionResult, Crime, Effect, Me, PhoneState, Powrot, Sms, Toast} from '../shared/protocol.ts'
 import type {Layer, TrackError} from '../shared/rail.ts'
 import type {EfektId} from '../shared/swiatlo.ts'
 
@@ -63,6 +63,8 @@ export type Panel =
   | {kind: 'misje'}
   /** Logowanie i zakładanie konta */
   | {kind: 'konto'}
+  /** Co się działo pod nieobecność */
+  | {kind: 'powrot'; co: Powrot}
   /** Wyłączenie reklam za prawdziwe pieniądze */
   | {kind: 'reklamy'}
   /** Kasa na prawdziwe pieniądze: `what` to numer kupowanej rzeczy, a `nr` to zakup, z którego się właśnie wraca */
@@ -179,7 +181,9 @@ export const ui = reactive({
   eyes: false,
   view: 'gora' as 'gora' | 'plecy' | 'oczy',
   /** Mysz obraca głowę i jest schowana */
-  grabbed: false
+  grabbed: false,
+  /** Przeglądarka nie daje schować myszy, więc rozgląda się przeciąganiem albo przy brzegu ekranu */
+  wolnaMysz: false
 })
 
 /** Auto, w którym się siedzi, i wszystko, co z niego wynika dla ekranu */

@@ -3,12 +3,13 @@ import type {Point} from '../shared/geo.ts'
 import {tr} from '../shared/i18n/tlumacz.ts'
 import {coords} from '../shared/wspolrzedne.ts'
 import {act, actions, phone, toast, ui} from './state.ts'
+import {profile} from './profile.ts'
 import {mojeMiejsce, znaneStacje} from './ui/pamiec.ts'
 import {world} from './world.ts'
 
 /**
- * Dokąd gracz chce trafić: własny znacznik i cel kompasu. Znacznik jest prywatny, więc pamięta go tylko przeglądarka,
- * osobno dla każdego świata. Znajomego na kompasie pamięta serwer w `me.kompas`.
+ * Dokąd gracz chce trafić: własny znacznik i cel kompasu. Znacznik pamięta tylko przeglądarka, osobno dla każdego świata,
+ * a serwer przekazuje go znajomym, którzy są w grze. Znajomego na kompasie pamięta serwer w `me.kompas`.
  */
 export type Miejsce = 'dom' | 'stacja' | 'znacznik'
 
@@ -46,6 +47,7 @@ export function wczytajTrop(): void {
     // Zablokowana pamięć: znacznik żyje do zamknięcia karty
   }
   if (trop.cel === 'dom') void szukajDomu()
+  oglosZnacznik()
 }
 
 function zapisz(): void {
@@ -58,9 +60,22 @@ function zapisz(): void {
 
 // --- Znacznik ---
 
+/** Kto szuka właściwego pola, ten przestawia znacznik kilka razy z rzędu, a znajomi mają dostać tylko ostatni */
+const OGLOS_MS = 900
+let oglasza = 0
+/** Znacznik dla znajomych. Woła się po każdej zmianie i po każdym wejściu do gry, bo serwer go nie zapisuje. */
+export function oglosZnacznik(): void {
+  clearTimeout(oglasza)
+  oglasza = window.setTimeout(
+    () => void actions.act({t: 'znak', at: profile.znacznik && trop.znacznik ? {...trop.znacznik} : null}),
+    OGLOS_MS
+  )
+}
+
 export function postawZnacznik(x: number, y: number): void {
   trop.znacznik = {x: Math.floor(x), y: Math.floor(y)}
   zapisz()
+  oglosZnacznik()
   toast(tr('Znacznik stoi: {gdzie}. Strzałka już wie, dokąd.', {gdzie: coords(x, y)}), 'dobrze')
 }
 
@@ -68,6 +83,7 @@ export function zdejmijZnacznik(): void {
   trop.znacznik = null
   if (trop.cel === 'znacznik') trop.cel = null
   zapisz()
+  oglosZnacznik()
 }
 
 export async function kopiuj(x: number, y: number): Promise<void> {

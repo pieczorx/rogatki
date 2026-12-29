@@ -95,6 +95,11 @@ on('online', n => (ui.online = n))
 on('megafon', announce)
 on('nazwij', town => (trop.nazwij = {town, until: null}))
 on('kompas', at => (trop.znajomy = at))
+on('znak', (id, at) => {
+  const f = phone.state?.friends.find(z => z.id === id)
+  if (f) f.znak = at ?? undefined
+})
+on('powrot', co => void (ui.panel || openPanel({kind: 'powrot', co})))
 on('wydarzenie', event => (party.event = event))
 on('wyscig', setRace)
 on('koniec-wyscigu', endRace)

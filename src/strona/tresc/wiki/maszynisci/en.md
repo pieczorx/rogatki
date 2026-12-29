@@ -43,7 +43,7 @@ You can change the route at any time for free. If you dismiss a driver the {masz
 
 {maszynista-bierze}% of every fare and every load, and nothing else. No fares, no cost. A railbus that earns 100 zł per run leaves you {maszynista-zostawia}, while you are in the forest picking mushrooms. Near a [depot](@baza/sklepy/zajezdnia) they take less, because the tea there is free.
 
-When you leave the game, drivers keep working for up to {bez-ciebie-godzin} hours at {bez-ciebie}% of the pay. After that they put the train in a siding and wait for you.
+When you leave the game, drivers keep working for up to {bez-ciebie-godzin} hours, at first for {bez-ciebie}% of the pay and then for less and less, because nobody checks the tickets. After that they put the train in a siding and wait for you.
 
 ## What a driver does without being asked
 

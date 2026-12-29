@@ -2,7 +2,19 @@ import {BUILD_RANGE, REFUND} from '../../shared/balance.ts'
 import {OZDOBY, type OzdobaType, ozdobaType} from '../../shared/catalog/ozdoby.ts'
 import {chunkAt, distance, inWorld, type Point, tileKey} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
-import {clash, cleanText, onLane, onTram, placeError, PLOT_TRINKETS, SCENE_REACH, SNAP, trinketLimit, wallOn} from '../../shared/ozdoby.ts'
+import {
+  clash,
+  cleanText,
+  mayTake,
+  onLane,
+  onTram,
+  placeError,
+  PLOT_TRINKETS,
+  SCENE_REACH,
+  SNAP,
+  trinketLimit,
+  wallOn
+} from '../../shared/ozdoby.ts'
 import type {OzdobaInfo} from '../../shared/protocol.ts'
 import {vulgar} from '../../shared/slownictwo.ts'
 import {cleanColor, isEfekt, isScena, SCENY} from '../../shared/swiatlo.ts'
@@ -135,8 +147,7 @@ export function dropOzdoba(g: Game, o: Ozdoba): void {
 function take(g: Game, p: Player, id: number): void {
   const o = g.world.ozdoby.get(id) ?? refuse('Tego już tu nie ma')
   // Na własnej ziemi wolno posprzątać też po kimś, kto miał ją wcześniej
-  const home = g.world.parcel(plotAt(Math.floor(o.x), Math.floor(o.y)))?.owner === p.id
-  if (o.owner !== p.id && !home) refuse('To nie twoje')
+  if (!mayTake(g.world, p.id, o, ozdobaType(o.type))) refuse('To nie twoje')
   nearEnough(p, o.x, o.y)
   dropOzdoba(g, o)
 }

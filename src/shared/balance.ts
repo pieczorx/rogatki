@@ -119,8 +119,19 @@ export const HIRE_COST = 350
 export const PORZUCONY_MS = 10 * 60_000
 /** Część zarobku kursu, którą bierze maszynista */
 export const DRIVER_SHARE = 0.18
-export const OFFLINE_SHARE = 0.25
+/** Tyle godzin maszyniści nieobecnego właściciela jeżdżą po mapie, zanim zjadą na bocznicę */
 export const OFFLINE_MS = 8 * 60 * 60 * 1000
+/**
+ * Zaraz po wyjściu z gry firma zarabia tę część zwykłej stawki, a potem coraz mniej, więc cała nieobecność, choćby
+ * trwała tydzień, jest warta najwyżej tyle minut gry. Płaskie 25% przez 8 godzin dawało rano równowartość dwóch godzin.
+ */
+export const OFFLINE_SHARE = 0.25
+export const OFFLINE_MINUTES = 25
+const fading = (away: number): number => Math.exp((-Math.max(0, away) * OFFLINE_SHARE) / (OFFLINE_MINUTES * 60_000))
+/** Część stawki po tylu milisekundach nieobecności */
+export const offlineShare = (away: number): number => OFFLINE_SHARE * fading(away)
+/** Ilu minutom zwykłego zarabiania równa się cała taka nieobecność */
+export const offlineMinutes = (away: number): number => OFFLINE_MINUTES * (1 - fading(away))
 
 // --- Chodzenie ---
 

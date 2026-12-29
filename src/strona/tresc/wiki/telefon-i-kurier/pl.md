@@ -6,7 +6,7 @@ opis: Gdzie kupić telefon, jak zamówić zakupy pod własne drzwi, ile bierze k
 grupa: handel
 kolejnosc: 11
 obrazek: /obrazy/wiki/telefon-i-kurier.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 Telefon kosztuje {cena:przedmioty/telefon} i kupuje się go w sklepie z elektroniką. Robi trzy rzeczy: trzyma numery znajomych, wysyła wiadomości i sprawia, że ktoś w furgonetce wiezie przez pół mapy twoje bańki mydlane.
@@ -51,6 +51,6 @@ Przez telefon nie zamówi się towarów z krain, na przykład soli czy marmuru, 
 
 ## Po co jeszcze telefon?
 
-Do ludzi. Bez telefonu nie da się nikogo zaprosić do znajomych. Z nim można pisać z każdego miejsca: do {sms-znakow} znaków w wiadomości i do {sms-minuta} wiadomości na minutę. Potem telefon się grzeje i prosi o przerwę. Z każdą osobą zostaje {sms-zostaje} ostatnich wiadomości. Więcej w poradniku [znajomi i czat](@wiki/znajomi-i-czat).
+Do ludzi. Gdy podejdziesz do kogoś z telefonem w kieszeni, pojawia się guzik „Dodaj do znajomych”. Bez telefonu ten sam guzik prowadzi do najbliższego sklepu, w którym je mają. W rozmowie jest też przełącznik, który pozwala znajomej osobie [budować na twojej ziemi](@wiki/znajomi-i-czat). Pisać można z każdego miejsca: do {sms-znakow} znaków w wiadomości i do {sms-minuta} wiadomości na minutę. Potem telefon się grzeje i prosi o przerwę. Z każdą osobą zostaje {sms-zostaje} ostatnich wiadomości. Więcej w poradniku [znajomi i czat](@wiki/znajomi-i-czat).
 
 > Masz własny sklep? Zamówienie z telefonu to zwykły zakup, więc [prowizja](@wiki/sklepy) wpada także wtedy, gdy klient mieszka cztery krainy dalej i nigdy nie powiedział dzień dobry.

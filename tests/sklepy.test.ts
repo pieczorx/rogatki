@@ -320,6 +320,9 @@ describe('telefon', () => {
 
   it('bez telefonu można przyjąć zaproszenie, ale nie napisać ani zaprosić', () => {
     expect(g.refusal(ola, {t: 'zapros', player: ala.id})).toMatch(/telefon/)
+    // Druga strona i tak dowiaduje się, że ktoś chciał, ale nie sto razy
+    expect(g.refusal(ola, {t: 'zapros', player: ala.id})).toMatch(/telefon/)
+    expect(g.sent.filter(s => s.to === `gracz:${ala.id}` && JSON.stringify(s.event).includes('nie ma telefonu'))).toHaveLength(1)
     steps.befriend(g, ala, ola)
     expect(g.refusal(ola, {t: 'sms', to: ala.id, text: 'hej'})).toMatch(/telefon/)
   })
