@@ -250,6 +250,8 @@ export class World implements TileView, LandView, PasyView {
   readonly estates = new Map<number, Set<number>>()
   readonly land = new Map<number, Set<number>>()
   readonly stops = new Map<number, Set<number>>()
+  /** Rośnie, gdy przybędzie albo ubędzie semafor */
+  signalsVersion = 0
   /** Rośnie, gdy przybędzie albo ubędzie przystanek: kursy, które układają się same, wiedzą, że trzeba zajrzeć */
   stationsVersion = 0
   /** Gracz -> jego drobiazgi */
@@ -273,6 +275,8 @@ export class World implements TileView, LandView, PasyView {
   readonly lookouts = new Set<number>()
   /** Policzone sumy budynków miasta; kasowane po każdej zmianie zabudowy */
   readonly townSums = new Map<number, TownSums>()
+  /** Ile kto ma w mieście w ziemi i budynkach; kasowane po każdej zmianie zabudowy, granic i właściciela działki */
+  readonly townShares = new Map<number, ReadonlyMap<number, number>>()
 
   /** Ronda, estakady i węzły */
   readonly spis = new SpisWezlow(this)
@@ -971,6 +975,7 @@ export class World implements TileView, LandView, PasyView {
   addPlot(t: Town, plot: number): void {
     t.plots.push(plot)
     this.plots.set(plot, t.id)
+    this.townShares.delete(t.id)
     this.#tablica(plot)
     this.touch('miasto', t)
   }
@@ -993,7 +998,7 @@ export class World implements TileView, LandView, PasyView {
       this.#tablica(plot)
     }
     this.townBuildings.delete(t.id)
-    this.townSums.delete(t.id)
+    this.#recount(t.id)
     this.#forget('miasto', t.id)
   }
 
@@ -1040,7 +1045,7 @@ export class World implements TileView, LandView, PasyView {
     if (b.owner !== null) addTo(this.estates, b.owner, b.id)
     this.stir(b.x, b.y)
     if (b.town === null) return
-    this.townSums.delete(b.town)
+    this.#recount(b.town)
     addTo(this.townBuildings, b.town, b.id)
   }
 
@@ -1049,12 +1054,17 @@ export class World implements TileView, LandView, PasyView {
     for (const id of this.buildingGrid.near(x, y, APPEAL_REACH + 12)) this.appeals.delete(id)
   }
 
+  #recount(town: number): void {
+    this.townSums.delete(town)
+    this.townShares.delete(town)
+  }
+
   /** Zmiana właściciela razem ze spisami */
   giveBuilding(b: Building, owner: number): void {
     if (b.owner !== null) this.estates.get(b.owner)?.delete(b.id)
     b.owner = owner
     addTo(this.estates, owner, b.id)
-    if (b.town !== null) this.townSums.delete(b.town)
+    if (b.town !== null) this.#recount(b.town)
     this.touch('budynek', b)
   }
 
@@ -1062,7 +1072,7 @@ export class World implements TileView, LandView, PasyView {
   joinTown(b: Building, town: Town): void {
     b.town = town.id
     addTo(this.townBuildings, town.id, b.id)
-    this.townSums.delete(town.id)
+    this.#recount(town.id)
     this.touch('budynek', b)
   }
 
@@ -1084,7 +1094,7 @@ export class World implements TileView, LandView, PasyView {
     this.stir(b.x, b.y)
     if (b.town !== null) {
       this.townBuildings.get(b.town)?.delete(b.id)
-      this.townSums.delete(b.town)
+      this.#recount(b.town)
     }
     this.#forget('budynek', b.id)
   }
@@ -1172,6 +1182,7 @@ export class World implements TileView, LandView, PasyView {
 
   #indexParcel(p: Parcel): void {
     this.parcels.set(p.id, p)
+    this.townShares.delete(this.plots.get(p.id) ?? -1)
     addTo(this.land, p.owner, p.id)
     this.deeds.push(p.id, p.until)
   }
@@ -1284,11 +1295,13 @@ export class World implements TileView, LandView, PasyView {
   }
 
   addSignal(s: Signal): void {
+    this.signalsVersion++
     this.#indexSignal(s)
     this.touch('semafor', s)
   }
 
   removeSignal(s: Signal): void {
+    this.signalsVersion++
     this.signals.delete(s.id)
     this.znaki.put(s.x, s.y, semaforNa(s.dir), false)
     this.#tile(s.x, s.y).tory++

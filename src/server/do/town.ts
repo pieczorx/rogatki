@@ -29,10 +29,14 @@ export const proclaim = (g: Game, t: Town): void => {
 // --- Burmistrz ---
 
 /** Ile kto ma w tej miejscowości w ziemi i budynkach. Domy po usuniętej postaci stoją dalej, ale do urzędu już nie kandydują. */
-function sharesOf(g: Game, t: Town): Map<number, number> {
+const sharesOf = (g: Game, t: Town): Map<number, number> => new Map([...wealthOf(g, t)].filter(([owner]) => g.world.plays(owner)))
+
+function wealthOf(g: Game, t: Town): ReadonlyMap<number, number> {
   const w = g.world
+  const known = w.townShares.get(t.id)
+  if (known) return known
   const out = new Map<number, number>()
-  const add = (owner: number, value: number): void => void (w.plays(owner) && out.set(owner, (out.get(owner) ?? 0) + value))
+  const add = (owner: number, value: number): void => void out.set(owner, (out.get(owner) ?? 0) + value)
   for (const plot of t.plots) {
     const deed = w.parcel(plot)
     if (deed) add(deed.owner, landPrice(w.gen, plot))
@@ -41,6 +45,7 @@ function sharesOf(g: Game, t: Town): Map<number, number> {
     const b = w.buildings.get(id)!
     if (b.owner !== null) add(b.owner, buildingType(b.type).price ?? 0)
   }
+  w.townShares.set(t.id, out)
   return out
 }
 
