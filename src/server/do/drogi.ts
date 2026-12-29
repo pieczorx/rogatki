@@ -2,11 +2,12 @@ import {REFUND} from '../../shared/balance.ts'
 import type {Point} from '../../shared/geo.ts'
 import {razeError, roadType} from '../../shared/drogi.ts'
 import {przekroj} from '../../shared/pasy.ts'
-import {isCrossing} from '../../shared/rail.ts'
+import {DRUT_ULICY, isCrossing} from '../../shared/rail.ts'
 import {type Wezel, zasieg} from '../../shared/wezly.ts'
 import {calyKawalek, cenaPola, planujDroge, type Zmiana, zerwijDroge} from '../../shared/ukladanie.ts'
 import {type Game, refuse} from '../game.ts'
 import type {Player} from '../types.ts'
+import {autobusyNa} from '../sim/autobusy.ts'
 import {closeCrossing, openCrossing} from './build.ts'
 import {sweepOzdoby} from './ozdoby.ts'
 import {type Doer, int, needLevel, needNear, tiles} from './wejscie.ts'
@@ -46,11 +47,15 @@ const stan = (g: Game, {x, y}: Point): Zmiana => ({
 /** Przepisuje pola na mapę razem z przejazdami, które się przez to otwierają i zamykają */
 export function wpisz(g: Game, p: Player, zmiany: readonly Zmiana[]): void {
   const w = g.world
+  const pod = zmiany.filter(z => !z.road && w.road(z.x, z.y))
+  if (pod.some(z => autobusyNa(g, z.x, z.y).length)) refuse('Stoi tu autobus')
   for (const z of zmiany) {
+    if (!z.road) w.setDrut(z.x, z.y, DRUT_ULICY, false)
     w.setTile('road', z.x, z.y, z.road)
     w.setTile('surface', z.x, z.y, z.road ? z.surface : 0)
     w.setPasy(z.x, z.y, z.pasy)
   }
+  g.network.cut('bus', zmiany)
   for (const z of zmiany) {
     if (isCrossing(w.rail(z.x, z.y), z.road)) openCrossing(g, p, z)
     else closeCrossing(g, z.x, z.y)

@@ -7,6 +7,8 @@ import {kreska, PETLA, podPrad, skrzyzowania, tempoAt, ukladAt, Wezwania, zeSwia
 import {blizniak} from '../../shared/tramwaj.ts'
 import type {Game} from '../game.ts'
 import type {Auto, Player, Station, Train} from '../types.ts'
+import {poleOdcinka} from '../../shared/nawigacja.ts'
+import {autobusPrzed, celeNa} from './autobusy.ts'
 import {crewOf, parkingNear, placeAuto, showAuto} from './auta.ts'
 import {honk} from './crossings.ts'
 import {accuse} from './policja.ts'
@@ -28,6 +30,7 @@ export const trzymajPrawego =
 
 /** Pola, na których tramwaj obsłuży przystanek: jego tor i drugi tor tej samej linii */
 export function peronyAt(g: Game, s: Station): Point[] {
+  if (s.layer === 'bus') return celeNa(g, s).map(c => poleOdcinka(c.o, c.s))
   const twin = s.layer === 'tram' ? blizniak(g.world, s) : null
   return twin ? [s, twin] : [s]
 }
@@ -158,7 +161,7 @@ function najblizszeAuto(g: Game, t: Train, reach: number): {a: Auto; room: numbe
 }
 
 /** Zsuwa auto z torów: na chodnik, a gdy tam ciasno, do najbliższego wolnego miejsca. False, gdy nie ma dokąd. */
-function przestaw(g: Game, a: Auto, angle: number, far = CHODNIK): boolean {
+export function przestaw(g: Game, a: Auto, angle: number, far = CHODNIK): boolean {
   const w = g.world
   const [tx, ty] = [Math.floor(a.x), Math.floor(a.y)]
   const long = placeFor(autoType(a.type))
@@ -285,6 +288,14 @@ export function przedCzolem(g: Game, t: Train, brake: number, piesi: ReadonlyMap
       if (m.v === 0) oczysc(g, t, a, angle)
     }
   } else if (m.v === 0) zatory.delete(t)
+  const bus = autobusPrzed(g, t, reach)
+  if (bus) {
+    if (bus.v > 0.5) out.tempo = Math.min(out.tempo, Math.max(0.8, bus.room > 1 ? bus.v + 1 : bus.v * 0.9))
+    else if (bus.room < out.room) {
+      out.room = bus.room
+      out.red = false
+    }
+  }
   const walker = pieszyNaPasach(g, t, reach, piesi)
   if (walker !== null && walker < out.room) {
     out.room = walker

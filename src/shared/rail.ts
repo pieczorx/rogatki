@@ -54,6 +54,9 @@ export const structureAt = (kind: Terrain): Structure => (isWater(kind) ? 'most'
 /** Na moście płaci się tylko za szyny, bo sam most stoi już i swoje kosztował */
 export const RAIL_COST: Record<Structure, number> = {ziemia: 10, most: 10, tunel: 110}
 export const TRAM_COST: Record<Structure, number> = {ziemia: 14, most: 14, tunel: 130}
+/** Bity warstwy `wire`. Zapisy sprzed trolejbusów mają w niej zero albo jeden, czyli dokładnie to samo co dziś. */
+export const DRUT_KOLEI = 1
+export const DRUT_ULICY = 2
 export const WIRE_COST = 12
 /** Ocean jest za głęboki na filary */
 export const isBridgeable = (kind: Terrain): boolean => isWater(kind) && kind !== Terrain.OCEAN
@@ -68,7 +71,11 @@ export function tileCost(kind: Terrain, layer: Layer): number {
 }
 
 /** Dlaczego most tu nie stanie, albo null, gdy stanie */
-export function bridgeError(view: Pick<TileView, 'kind' | 'bridge' | 'blocked' | 'podEstakada'>, type: BridgeType, b: Omit<Placed, 'type'>): Msg | null {
+export function bridgeError(
+  view: Pick<TileView, 'kind' | 'bridge' | 'blocked' | 'podEstakada'>,
+  type: BridgeType,
+  b: Omit<Placed, 'type'>
+): Msg | null {
   if (b.n > type.max) return msg('Za szeroko: ten most sięga na {n} {n|pole|pola|pól}', {n: type.max})
   if (b.n < type.min) return msg('Za wąsko: ten most chce rzeki na {n} {n|pole|pola|pól}', {n: type.min})
   const at = (i: number, d: Dir = b.dir, k = 0): [number, number] => [b.x + DX[b.dir] * i + DX[d] * k, b.y + DY[b.dir] * i + DY[d] * k]

@@ -6,6 +6,7 @@ import type {Reach, ReachStop} from '../../shared/protocol.ts'
 import {fold} from '../../shared/slownictwo.ts'
 import type {Game} from '../game.ts'
 import type {Station, Train} from '../types.ts'
+import {dalekoDo, probaKursu, zasiegBezDrutu} from './autobusy.ts'
 import {bannedFrom, closedTo} from './kraksy.ts'
 import type {RouteRules, Start} from './network.ts'
 import {nawroty} from './nawrot.ts'
@@ -62,6 +63,7 @@ export function rehearse(
 ): {last: Motion; fault: Fault | null; done: boolean} {
   let m = t.motion
   let last = m
+  if (t.layer === 'bus') return {last, fault: usterka(g, t, stops, first), done: true}
   const head = headTile(m)
   const home = g.network.component(t.layer, head.x, head.y)
   const apart = stops.find(s => !peronyW(g, s, home).length)
@@ -81,6 +83,18 @@ export function rehearse(
     if (!closing) last = m
   }
   return {last, fault: null, done: true}
+}
+
+/** Autobus nie ma zwrotnic, tylko jednokierunkowe ulice i brak drutu */
+function usterka(g: Game, t: Train, stops: readonly Station[], first: number): Fault | null {
+  const bad = probaKursu(g, t, stops, first)
+  if (!bad) return null
+  const {name, x, y} = bad.stop
+  const text =
+    bad.brak === 'brak-pradu'
+      ? msg('Do przystanku {stacja} nie wszędzie wisi sieć trolejbusowa. Dowieś druty albo weź trolejbus z baterią.', {stacja: name})
+      : msg('Do przystanku {stacja} nie da się stąd dojechać ulicami', {stacja: name})
+  return {text, at: {x, y}, closing: bad.closing}
 }
 
 const keyOf = (p: Point): number => tileKey(p.x, p.y)
@@ -182,8 +196,26 @@ export function reachOf(g: Game, t: Train, stops: readonly Station[], name = '')
       pay: far ? Math.round(gross * (owner === t.owner ? 1 : 1 - STATION_SHARE)) : 0
     }
   }
+  if (name && t.layer === 'bus') {
+    const like = joined.filter(s => fold(s.name).includes(name)).slice(0, MATCHES)
+    const far = dalekoDo(g, t, last ?? null, like)
+    return {stops: like.flatMap(s => (far.has(s.id) ? [stopAt(s, far.get(s.id)!)] : [])), why: null}
+  }
   if (name) return {stops: named(g, t, parked, last, joined, name).map(([s, far]) => stopAt(s, far)), why: null}
 
+  if (t.layer === 'bus') {
+    const near = joined
+      .toSorted((a, b) => distance(a.x, a.y, origin.x, origin.y) - distance(b.x, b.y, origin.x, origin.y))
+      .slice(0, NEAREST)
+    const far = dalekoDo(g, t, last ?? null, near)
+    const out = near.flatMap(s => (far.has(s.id) ? [stopAt(s, far.get(s.id)!)] : [])).sort((a, b) => a.far - b.far)
+    if (out.length) return {stops: out, why: fault && stops.length > 1 ? {text: fault.text, ...fault.at} : null}
+    const text =
+      zasiegBezDrutu(t) < Infinity && near.length
+        ? 'Nad tą ulicą nie ma sieci, a bez niej trolejbus stoi.'
+        : 'Tą drogą nie dojedzie się do żadnego innego przystanku. Postaw drugi i będzie dokąd jeździć.'
+    return {stops: out, why: {text, ...head}}
+  }
   const starts = startsOf(g, t, parked)
   const {near, whole} = nearest(g, t, starts, last, joined)
   // Peron pod kołami to też stacja na trasie, choć pociąg nie jedzie do niej ani przodem, ani tyłem

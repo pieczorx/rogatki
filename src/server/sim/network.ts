@@ -43,6 +43,17 @@ class Components {
         this.#labels.set(key, label)
         stack.push(key)
       }
+      if (this.#layer !== 'bus') continue
+      // Estakada i węzeł łączą drogi nad głową, a na ziemi między nimi może nic nie leżeć
+      for (const w of this.#world.spis.na(p.x, p.y))
+        for (const q of this.#world.spis.plyta(w).porty ?? [])
+          for (let i = 0; i < q.wide; i++) {
+            const [x, y] = q.d === 0 || q.d === 4 ? [q.x + i, q.y] : [q.x, q.y + i]
+            const key = tileKey(x, y)
+            if (this.#labels.get(key) === label || !this.#world.mask('bus', x, y)) continue
+            this.#labels.set(key, label)
+            stack.push(key)
+          }
     }
     return size
   }

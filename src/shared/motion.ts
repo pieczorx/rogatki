@@ -1,4 +1,6 @@
 import {type Dir, DIRS, DX, DY, opposite, type Point, stepLength} from './geo.ts'
+import {type Miejsce, naLinii} from './pasy.ts'
+import type {Szlak} from './szlak.ts'
 
 /**
  * Ruch pociągu po torach. Ścieżka to pole startowe i kolejne kierunki. Odcinek nr i przebiega przez pole nr i:
@@ -18,6 +20,11 @@ export interface Motion {
   target: number
   acc: number
   brake: number
+  /**
+   * Autobus nie jedzie środkiem pól, tylko pasem: wtedy droga to kolejne odcinki pasów, `dirs` jest puste, a `seg` to numer
+   * odcinka. Kto pyta przez funkcje z tego pliku, nie musi wiedzieć, o który pojazd pyta.
+   */
+  szlak?: Szlak
 }
 
 export interface Pose {
@@ -25,6 +32,8 @@ export interface Pose {
   y: number
   /** Kierunek jazdy w radianach: 0 to wschód, rośnie w stronę południa */
   angle: number
+  /** Wysokość nad gruntem na estakadzie; brak = na ziemi */
+  z?: number
 }
 
 const STEPS = 24
@@ -64,10 +73,13 @@ const arcOf = (from: Dir, to: Dir): Arc => ARCS[from * 8 + to]!
 const LENGTHS = Float64Array.from(ARCS, a => a.length)
 export const arcLength = (from: Dir, to: Dir): number => LENGTHS[from * 8 + to]!
 
-/** Liczba pól ścieżki */
-export const tilesIn = (m: Motion): number => m.dirs.length + 1
+/** Liczba pól ścieżki, a u autobusu liczba odcinków */
+export const tilesIn = (m: Motion): number => (m.szlak ? m.szlak.odc.length : m.dirs.length + 1)
+
+const AT: Miejsce = {x: 0, y: 0, z: 0, angle: 0}
 
 export function segmentLength(m: Motion, i: number): number {
+  if (m.szlak) return m.szlak.odc[i]!.linia.long
   const into = m.dirs[i - 1]
   const out = m.dirs[i]
   if (into === undefined) return out === undefined ? 0 : stepLength(out) / 2
@@ -76,6 +88,7 @@ export function segmentLength(m: Motion, i: number): number {
 }
 
 export function tileAt(m: Motion, i: number): Point {
+  if (m.szlak) return poleNa(m, i, m.szlak.odc[i]!.linia.long / 2)
   let {x, y} = m
   for (let k = 0; k < i; k++) {
     x += DX[m.dirs[k]!]
@@ -84,12 +97,24 @@ export function tileAt(m: Motion, i: number): Point {
   return {x, y}
 }
 
-export const headTile = (m: Motion): Point => tileAt(m, m.seg)
+/** Pole pod kołami w miejscu `d` odcinka nr i */
+function poleNa(m: Motion, i: number, d: number): Point {
+  naLinii(m.szlak!.odc[i]!.linia, d, AT)
+  return {x: Math.floor(AT.x), y: Math.floor(AT.y)}
+}
+
+export const headTile = (m: Motion): Point => (m.szlak ? poleNa(m, m.seg, m.d) : tileAt(m, m.seg))
 
 /** Kierunek, w którym pociąg wjechał na pole nr i */
-export const headingAt = (m: Motion, i: number): Dir | null => m.dirs[i - 1] ?? m.dirs[i] ?? null
+export const headingAt = (m: Motion, i: number): Dir | null =>
+  m.szlak ? (m.szlak.odc[i]?.wjazd ?? null) : (m.dirs[i - 1] ?? m.dirs[i] ?? null)
 
 function poseIn(m: Motion, i: number, d: number, tile: Point): Pose {
+  if (m.szlak) {
+    const {linia} = m.szlak.odc[i]!
+    naLinii(linia, Math.min(d, linia.long), AT)
+    return AT.z > 0.01 ? {x: AT.x, y: AT.y, angle: AT.angle, z: AT.z} : {x: AT.x, y: AT.y, angle: AT.angle}
+  }
   const into = m.dirs[i - 1]
   const out = m.dirs[i]
   const cx = tile.x + 0.5
@@ -119,20 +144,22 @@ export function poseAt(m: Motion, behind = 0): Pose {
     i--
     d += segmentLength(m, i)
   }
-  return poseIn(m, i, Math.max(0, d), tileAt(m, i))
+  return poseIn(m, i, Math.max(0, d), m.szlak ? m : tileAt(m, i))
 }
 
 /** Kolejne punkty składu od czoła do tyłu co `step` pól: to samo co `poseAt`, ale za jednym przejściem ścieżki */
 export function posesBehind(m: Motion, length: number, step: number): Pose[] {
   const out: Pose[] = []
-  const tile = tileAt(m, m.seg)
+  const tile = m.szlak ? {x: 0, y: 0} : tileAt(m, m.seg)
   let i = m.seg
   let d = m.d
   for (let z = 0; z <= length; z += step) {
     while (d < 0 && i > 0) {
       i--
-      tile.x -= DX[m.dirs[i]!]
-      tile.y -= DY[m.dirs[i]!]
+      if (!m.szlak) {
+        tile.x -= DX[m.dirs[i]!]
+        tile.y -= DY[m.dirs[i]!]
+      }
       d += segmentLength(m, i)
     }
     out.push(poseIn(m, i, Math.max(0, d), tile))
@@ -208,6 +235,12 @@ export function trimTail(m: Motion, length: number): void {
   let i = m.seg
   let covered = m.d
   while (covered < length && i > 0) covered += segmentLength(m, --i)
+  if (m.szlak) {
+    m.szlak.odc.splice(0, i)
+    m.seg -= i
+    Object.assign(m, tileAt(m, 0))
+    return
+  }
   // Jedno pole zapasu, bo pierwszy odcinek ścieżki jest o połowę krótszy
   const cut = i - 1
   if (cut <= 0) return
@@ -220,11 +253,12 @@ export function trimTail(m: Motion, length: number): void {
 
 /** Obcina to, co przed pociągiem, za polem nr i */
 export function cutAhead(m: Motion, i: number): void {
-  m.dirs.length = Math.min(m.dirs.length, Math.max(i, m.seg))
+  if (m.szlak) m.szlak.odc.length = Math.min(m.szlak.odc.length, Math.max(i, m.seg) + 1)
+  else m.dirs.length = Math.min(m.dirs.length, Math.max(i, m.seg))
   m.d = Math.min(m.d, segmentLength(m, m.seg))
 }
 
-/** Pociąg o podanej długości zmienia kierunek: ostatni wagon staje się czołem */
+/** Pociąg o podanej długości zmienia kierunek: ostatni wagon staje się czołem. Autobus tak nie umie, on zawraca. */
 export function reverse(m: Motion, length: number): void {
   let i = m.seg
   let d = m.d - length

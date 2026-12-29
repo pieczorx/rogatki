@@ -1,0 +1,156 @@
+import type {Player, Station, Train} from '../src/server/types.ts'
+import {osPojazdu} from '../src/server/sim/autobusy.ts'
+import {roadType} from '../src/shared/drogi.ts'
+import {type Dir, DX, DY, type Point, tileKey, turn} from '../src/shared/geo.ts'
+import {sequence} from '../src/shared/random.ts'
+import {szkicNaMapie, typWezla} from '../src/shared/wezly.ts'
+import {Terrain} from '../src/shared/worldgen.ts'
+import {TestGame} from './pomoc.ts'
+
+/** Miasto na płaskiej łące, z ulicami położonymi zwykłymi narzędziami gry */
+export interface Ulice {
+  g: TestGame
+  p: Player
+  /** Ulica od punktu do punktu, prosto albo na skos; przekrój 0 to zwykła jezdnia */
+  ulica(from: Point, to: Point, przekroj?: number, kind?: string): void
+  przystanek(x: number, y: number, axis: Dir, side: Dir, name?: string): Station
+  autobus(vehicle: string, at: Station): Train
+  kurs(t: Train, ...stops: Station[]): void
+}
+
+export const nawierzchnia = (key: string): number => {
+  for (let i = 0; i < 20; i++) if (roadType(i).key === key) return i
+  throw new Error(key)
+}
+
+export function ulice(size = 60, seed = 1): Ulice {
+  const g = new TestGame(undefined, seed)
+  const w = g.world
+  w.kind = () => Terrain.GRASS
+  w.blocked = (x, y) => w.occupied.has(tileKey(x, y))
+  w.gen.height = () => 0
+  for (let x = -20; x < size + 20; x++)
+    for (let y = -20; y < size + 20; y++) {
+      if (w.road(x, y)) w.setTile('road', x, y, 0)
+      if (w.rail(x, y)) w.setTile('rail', x, y, 0)
+    }
+  const p = g.join('kierownik')
+  Object.assign(p, {money: 1e9, level: 60})
+  const act = (a: Parameters<TestGame['do']>[1], at: Point): number | undefined => {
+    g.put(p, at.x, at.y)
+    return g.do(p, a).id
+  }
+  const out: Ulice = {
+    g,
+    p,
+    ulica(from, to, przekroj = 0, kind = 'asfalt') {
+      const [sx, sy] = [Math.sign(to.x - from.x), Math.sign(to.y - from.y)]
+      const path: [number, number][] = [[from.x, from.y]]
+      for (let {x, y} = from; x !== to.x || y !== to.y;) path.push([(x += x === to.x ? 0 : sx), (y += y === to.y ? 0 : sy)])
+      // Gracz też kładzie długą ulicę kawałkami, bo z daleka nie sięga
+      for (let i = 0; i < path.length - 1; i += 40) {
+        const part = path.slice(i, i + 41)
+        const mid = part[part.length >> 1]!
+        act({t: 'droga', path: part, kind: nawierzchnia(kind), przekroj}, {x: mid[0], y: mid[1]})
+      }
+    },
+    przystanek(x, y, axis, side, name = `Przystanek ${w.stations.size + 1}`) {
+      const s: Station = {
+        id: w.newId(),
+        name,
+        layer: 'bus',
+        x,
+        y,
+        axis,
+        side,
+        waski: true,
+        level: 1,
+        owner: p.id,
+        town: null,
+        waiting: {},
+        cargo: {}
+      }
+      w.addStation(s)
+      return s
+    },
+    autobus(vehicle, at) {
+      return w.trains.get(act({t: 'kup-pociag', vehicle, station: at.id}, at)!)!
+    },
+    kurs(t, ...stops) {
+      act({t: 'zatrudnij', train: t.id, stops: stops.map(s => s.id)}, stops[0]!)
+    }
+  }
+  return out
+}
+
+/** Losowe miasto w kratkę: ulice, aleje z buspasem, jednokierunkowe i ronda, wszystko naraz */
+export function losoweMiasto(seed: number, blocks = 6): Ulice & {przystanki: Station[]} {
+  const krok = 12
+  const size = blocks * krok
+  const m = ulice(size + 20, seed)
+  const r = sequence(seed * 7 + 3)
+  const wide = (): number => {
+    const v = r()
+    return v < 0.55 ? 0 : v < 0.7 ? 4 : v < 0.8 ? 9 : v < 0.88 ? 7 : v < 0.94 ? 3 : 1
+  }
+  const pion = Array.from({length: blocks + 1}, (_, i) => (i === 0 || i === blocks ? 0 : wide()))
+  const poziom = Array.from({length: blocks + 1}, (_, i) => (i === 0 || i === blocks ? 0 : wide()))
+  // Najpierw ronda, bo do nich ulice podpinają się same
+  const ronda: Point[] = []
+  for (let i = 1; i < blocks; i++)
+    for (let k = 1; k < blocks; k++) {
+      if (pion[i] || poziom[k] || r() > 0.35) continue
+      const type = typWezla('rondo')!
+      const s = szkicNaMapie({type: type.id, turn: 0, n: 0, przekroj: 0})
+      const at = {x: i * krok - Math.floor(s.w / 2), y: k * krok - Math.floor(s.h / 2)}
+      m.g.put(m.p, i * krok, k * krok)
+      const done = m.g.game.act(m.p.id, {t: 'wezel', type: type.id, ...at, turn: 0, n: 0, przekroj: 0, kind: nawierzchnia('asfalt')})
+      if (done.ok) ronda.push({x: i, y: k})
+    }
+  const kawalek = (a: Point, b: Point, przekroj: number): void => {
+    try {
+      m.ulica(a, b, przekroj)
+    } catch {
+      // Tu nie da się położyć takiej drogi, więc miasto ma w tym miejscu lukę
+    }
+  }
+  const polowa = 3
+  for (let i = 0; i <= blocks; i++)
+    for (let k = 0; k < blocks; k++) {
+      const near = (a: number, b: number): number => (ronda.some(q => q.x === a && q.y === b) ? polowa : 0)
+      kawalek({x: i * krok, y: k * krok + near(i, k)}, {x: i * krok, y: (k + 1) * krok - near(i, k + 1)}, pion[i]!)
+      kawalek({x: k * krok + near(k, i), y: i * krok}, {x: (k + 1) * krok - near(k + 1, i), y: i * krok}, poziom[i]!)
+    }
+  const przystanki: Station[] = []
+  for (let i = 0; i <= blocks; i++)
+    for (let k = 0; k < blocks; k++) {
+      const side = (d: Dir): Dir => turn(d, 2)
+      if (r() < 0.5) przystanki.push(m.przystanek(i * krok, k * krok + 6, 4, side(4)))
+      if (r() < 0.5) przystanki.push(m.przystanek(k * krok + 6, i * krok, 2, side(2)))
+    }
+  return {...m, przystanki: przystanki.filter(s => m.g.world.mapa.ziemia(s.x, s.y) && m.g.world.mask('bus', s.x, s.y))}
+}
+
+/** Pary autobusów, które właśnie przez siebie przenikają */
+export function przenikaja(m: Ulice): [Train, Train][] {
+  const all = [...m.g.world.trains.values()].filter(t => t.layer === 'bus')
+  const na = new Map<number, Set<Train>>()
+  for (const t of all)
+    for (const q of osPojazdu(t)) {
+      const key = tileKey(Math.floor(q.x), Math.floor(q.y))
+      na.set(key, (na.get(key) ?? new Set()).add(t))
+    }
+  const out = new Map<string, [Train, Train]>()
+  for (const here of na.values())
+    for (const a of here)
+      for (const b of here) {
+        if (a.id >= b.id || out.has(`${a.id}:${b.id}`)) continue
+        if (
+          osPojazdu(a).some(q => osPojazdu(b).some(e => Math.hypot(q.x - e.x, q.y - e.y) < 0.17 && Math.abs((q.z ?? 0) - (e.z ?? 0)) < 0.4))
+        )
+          out.set(`${a.id}:${b.id}`, [a, b])
+      }
+  return [...out.values()]
+}
+
+export const krok = (q: Point, d: Dir, n = 1): Point => ({x: q.x + DX[d] * n, y: q.y + DY[d] * n})

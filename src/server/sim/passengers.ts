@@ -9,7 +9,8 @@ import {
   TRAVEL_RATE,
   XP_PER_PASSENGER
 } from '../../shared/balance.ts'
-import {yearAt} from '../../shared/climate.ts'
+import {type Cecha, mnoznikBiletu, PRZY_KOLEI} from '../../shared/cechy.ts'
+import {hourAt, yearAt} from '../../shared/climate.ts'
 import {chunkAt, distance} from '../../shared/geo.ts'
 import {keenness, MAYOR_FEE} from '../../shared/miasta.ts'
 import {WANDERLUST} from '../../shared/seasons.ts'
@@ -24,10 +25,12 @@ import {type Area, areaOf, pullOf, sourceOf} from './okolica.ts'
 import {effectOf} from './skutki.ts'
 import {welcomeArrivals} from './towns.ts'
 import {specOf, tilesUnder} from './trains.ts'
+import {przystanekAutobusu} from './autobusy.ts'
 import {sightseers, wanderlust, wonders} from './turysci.ts'
 
 /** Stacja, przy której stoi pociąg: ta, od której dzieli go najmniej pól */
 export function stationOf(g: Game, t: Train): Station | null {
+  if (t.layer === 'bus') return przystanekAutobusu(g, t)
   let best: Station | null = null
   let bestDistance = Infinity
   const tiles = tilesUnder(t)
@@ -230,7 +233,8 @@ export function exchange(g: Game, t: Train, dt: number): void {
     const from = g.world.stations.get(group.from)
     const far = from ? distance(from.x, from.y, s.x, s.y) : 10
     const holiday = !lost && (tourist || (from !== undefined && wonders(g, from) > 0))
-    const gross = lost ? 0 : fare(far, spec.comfort) * n * (holiday ? TOURIST_FARE : 1)
+    const extra = spec.lead.cechy ? mnoznik(g, spec.lead.cechy, from ?? s, s, far, holiday) : 1
+    const gross = lost ? 0 : fare(far, spec.comfort) * n * (holiday ? TOURIST_FARE : 1) * extra
     if (gross) stop.earned += payOut(g, t, s, gross)
     if (from && !lost) served.set(from, (served.get(from) ?? new Map<number, number>()).set(group.to, g.time))
     group.count -= n
@@ -286,6 +290,18 @@ export function exchange(g: Game, t: Train, dt: number): void {
   g.world.touch('pociag', t)
   s.served = (s.served ?? 0) + moved
   g.world.touch('stacja', s)
+}
+
+/** Co do biletu dokładają dodatki autobusu */
+function mnoznik(g: Game, cechy: readonly Cecha[], from: Station, s: Station, far: number, turysta: boolean): number {
+  const przyKolei = ({x, y}: Station): boolean => {
+    for (const id of g.world.stationGrid.near(x, y, PRZY_KOLEI)) {
+      const o = g.world.stations.get(id)!
+      if (o.layer === 'rail' && distance(o.x, o.y, x, y) <= PRZY_KOLEI) return true
+    }
+    return false
+  }
+  return mnoznikBiletu(cechy, {hour: hourAt(g.time), far, turysta, kolej: cechy.includes('zastepczy') && (przyKolei(from) || przyKolei(s))})
 }
 
 function finish(g: Game, t: Train): void {

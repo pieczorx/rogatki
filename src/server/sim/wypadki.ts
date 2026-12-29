@@ -9,6 +9,8 @@ import {quitRace} from '../do/race.ts'
 import {careFor} from '../do/rzeczy.ts'
 import type {Game} from '../game.ts'
 import type {Auto, Building, Player, Train} from '../types.ts'
+import {onZebra} from '../../shared/jazda.ts'
+import {autobusW, ruchOf, stluczkaAutobusu} from './autobusy.ts'
 import {crewOf, placeAuto} from './auta.ts'
 import {honk} from './crossings.ts'
 import {helperAt} from './skutki.ts'
@@ -136,6 +138,9 @@ function sheltered(g: Game, x: number, y: number): boolean {
   return false
 }
 
+/** Od osi autobusu do lusterka i jeszcze łokieć */
+const PRZY_AUTOBUSIE = 0.26
+
 const walkers = new Map<number, Player>()
 /** Kto stoi na którym polu toru */
 export const naTorach: ReadonlyMap<number, Player> = walkers
@@ -143,6 +148,8 @@ export const naTorach: ReadonlyMap<number, Player> = walkers
 /** Co takt: kto stoi na torze przed jadącym pociągiem, ten właśnie przestaje */
 export function stepAccidents(g: Game): void {
   walkers.clear()
+  const {piesi, na: autobusy} = ruchOf(g)
+  piesi.clear()
   for (const s of g.sessions.values()) {
     const {player: p, was} = s
     if (p.riding !== null || p.auto !== null || p.statek !== null) continue
@@ -153,6 +160,16 @@ export function stepAccidents(g: Game): void {
       was.y = p.y
     }
     const [x, y] = [Math.floor(p.x), Math.floor(p.y)]
+    if (autobusy.size && (g.world.road(x, y) || p.z)) {
+      piesi.set(tileKey(x, y), p)
+      const bus =
+        autobusy.has(tileKey(x, y)) && !(was && was.safe > g.time) ? autobusW(g, p.x, p.y, p.z ?? 0, PRZY_AUTOBUSIE, DEADLY) : null
+      // Na pasach i przy wiacie kierowca zawsze zdąży
+      if (bus && !sheltered(g, x, y) && !onZebra(g.world, p.x, p.y)) {
+        runOver(g, p, bus.angle, bus.t.motion.v)
+        continue
+      }
+    }
     if (!g.world.rail(x, y) && !g.world.tram(x, y)) continue
     walkers.set(tileKey(x, y), p)
     if (!was || was.safe > g.time || sheltered(g, x, y)) continue
@@ -161,8 +178,9 @@ export function stepAccidents(g: Game): void {
   }
   for (const a of g.autosMoved) if (a.owner || a.driver) shove(g, a)
   if (g.tick % 5) return
-  if (g.world.autos.size) for (const t of g.world.trains.values()) if (t.motion.v > DEADLY) sweep(g, t)
-  if (walkers.size) for (const t of g.world.trains.values()) if (t.driver?.kind === 'maszynista' && t.motion.v > DEADLY) warn(g, t)
+  if (g.world.autos.size) for (const t of g.world.trains.values()) if (t.layer !== 'bus' && t.motion.v > DEADLY) sweep(g, t)
+  if (walkers.size)
+    for (const t of g.world.trains.values()) if (t.layer !== 'bus' && t.driver?.kind === 'maszynista' && t.motion.v > DEADLY) warn(g, t)
 }
 
 /** Auta stojące na torze przed czołem */
@@ -174,6 +192,8 @@ function sweep(g: Game, t: Train): void {
 /** Pociąg zawsze wygrywa: auto ląduje obok toru, a kto w nim siedział, ten kończy jak pieszy */
 function shove(g: Game, a: Auto): void {
   const [x, y] = [Math.floor(a.x), Math.floor(a.y)]
+  const bus = autobusW(g, a.x, a.y, a.z ?? 0, 0.24, DEADLY)
+  if (bus) return stluczkaAutobusu(g, bus.t, a)
   if (sheltered(g, x, y)) return
   const hit = hitBy(g, a.x, a.y, 0.6)
   if (!hit) return

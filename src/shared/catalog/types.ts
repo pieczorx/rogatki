@@ -1,3 +1,4 @@
+import type {Cecha} from '../cechy.ts'
 import type {Resource} from '../worldgen.ts'
 
 /** Jeden towar na krainę: nigdzie indziej się go nie dostanie, a im dalej od domu, tym więcej za niego płacą */
@@ -64,6 +65,9 @@ export type VehicleClass =
   | 'wagon'
   | 'towarowy'
   | 'tramwaj'
+  | 'autobus'
+  /** Autobus na prąd z dwóch drutów nad jezdnią */
+  | 'trolejbus'
 
 export type Traction = 'reczny' | 'para' | 'spalinowy' | 'elektryczny' | 'hybryda' | 'wodor'
 
@@ -88,6 +92,21 @@ export type Body =
   | 'tramwaj-niski'
   | 'tramwaj-pietrowy'
   | 'tramwaj-linowy'
+  | 'ogorek'
+  | 'autobus-kanciasty'
+  | 'autobus-niski'
+  | 'autokar'
+  | 'pietrus'
+  /** Z maską i silnikiem z przodu */
+  | 'szkolny'
+  | 'busik'
+  | 'jeepney'
+  | 'malowany'
+  /** Wielka szyba z przodu wygięta jak kula */
+  | 'akwarium'
+  | 'camello'
+  | 'lodowiec'
+  | 'szczudla'
 
 export type Nose = 'plaski' | 'skosny' | 'oply' | 'szpic'
 /** pas = pasek pod oknami, dol = kolor od okien w dół, fala = kolor faluje, skos = ukośne pole przy kabinie, okna = ciemny pas okien */
@@ -105,6 +124,10 @@ export type Extra =
   | 'balkon'
   | 'dzwonek'
   | 'latarnia'
+  /** Dwa pałąki trolejbusu */
+  | 'palaki'
+  | 'baterie'
+  | 'bagaznik'
 
 export interface VehicleLook {
   body: Body
@@ -146,6 +169,10 @@ export interface Vehicle {
   cargo?: number
   /** Mnożnik biletu, 0.7-2 */
   comfort: number
+  /** Tyle pól trolejbus przejedzie bez drutu; brak = ani jednego */
+  bateria?: number
+  /** Dodatki autobusu, z cechy.ts */
+  cechy?: readonly Cecha[]
   /** Jedno zdanie, żart albo prawda, do 90 znaków */
   joke: string
   look: VehicleLook

@@ -1,0 +1,357 @@
+import {describe, expect, it} from 'vitest'
+import type {Station, Train} from '../src/server/types.ts'
+import {Store} from '../src/server/store.ts'
+import {World} from '../src/server/world.ts'
+import {placeAuto} from '../src/server/sim/auta.ts'
+import {tileKey} from '../src/shared/geo.ts'
+import {advance, headTile, poseAt, posesBehind} from '../src/shared/motion.ts'
+import {swiatloDla} from '../src/shared/pasy.ts'
+import {joinWire, readWire, WireWriter} from '../src/shared/wire.ts'
+import {losoweMiasto, przenikaja, ulice, type Ulice} from './ulice.ts'
+
+const AT = (t: Train): {x: number; y: number; angle: number} => poseAt(t.motion)
+
+/** Każdy autobus dostaje trzy losowe przystanki */
+function wypusc(m: Ulice & {przystanki: Station[]}, ile: number, types: readonly string[]): Train[] {
+  const out: Train[] = []
+  for (let i = 0; out.length < ile && i < ile * 4; i++) {
+    const [a, b, c] = [0, 7, 13].map(n => m.przystanki[(i * 5 + n) % m.przystanki.length]!)
+    m.g.put(m.p, a!.x, a!.y)
+    const bought = m.g.game.act(m.p.id, {t: 'kup-pociag', vehicle: types[i % types.length]!, station: a!.id})
+    if (!bought.ok) continue
+    const t = m.g.world.trains.get(bought.id!)!
+    const hired = m.g.game.act(m.p.id, {t: 'zatrudnij', train: t.id, stops: [a!.id, b!.id, c!.id]})
+    if (hired.ok) out.push(t)
+    else m.g.do(m.p, {t: 'sprzedaj-pociag', train: t.id})
+  }
+  return out
+}
+
+const TYPY = ['ikarus-280', 'gimbus', 'solaris-18', 'kurytyba', 'routemaster', 'jeepney', 'solaris-12', 'camello']
+
+describe('autobusy w mieście', () => {
+  for (const seed of [1, 5, 8])
+    it(`trzydzieści autobusów przez dziesięć minut nie robi korka bez wyjścia (miasto ${seed})`, () => {
+      const m = losoweMiasto(seed, 5)
+      const all = wypusc(m, 30, TYPY)
+      expect(all.length).toBeGreaterThan(25)
+      const seen = new Map(all.map(t => [t, {next: t.next, kursy: 0, x: 0, y: 0, od: m.g.now, stal: 0}]))
+      let razem = 0
+      let probek = 0
+      m.g.run(600, () => {
+        for (const [t, s] of seen) {
+          if (t.next !== s.next) s.kursy++
+          s.next = t.next
+          const p = AT(t)
+          if (Math.hypot(p.x - s.x, p.y - s.y) > 0.3) Object.assign(s, {x: p.x, y: p.y, od: m.g.now})
+          s.stal = Math.max(s.stal, m.g.now - s.od)
+        }
+        if (m.g.now % 500) return
+        probek++
+        razem += przenikaja(m).length
+      })
+      for (const [t, s] of seen) {
+        expect(s.kursy, `${t.name} ${JSON.stringify(headTile(t.motion))}`).toBeGreaterThan(8)
+        expect(s.stal).toBeLessThan(45_000)
+      }
+      // Ocieranie się przy zmianie pasa zdarza się rzadko i trwa chwilę
+      expect(razem / probek).toBeLessThan(0.05)
+    })
+
+  it('z naprzeciwka mijają się bez zwalniania, każdy po swojej stronie', () => {
+    const m = ulice(50)
+    m.ulica({x: 2, y: 10}, {x: 44, y: 10})
+    const [a, b] = [m.przystanek(6, 10, 2, 4), m.przystanek(40, 10, 2, 4)]
+    const [t, u] = [m.autobus('solaris-12', a), m.autobus('ikarus-280', b)]
+    m.kurs(t, a, b)
+    m.g.run(14)
+    m.kurs(u, b, a)
+    let passed = 0
+    let slowest = Infinity
+    m.g.run(240, () => {
+      expect(przenikaja(m)).toEqual([])
+      const [p, q] = [AT(t), AT(u)]
+      if (Math.abs(p.x - q.x) > 2.5 || p.x < 12 || p.x > 34) return
+      passed++
+      slowest = Math.min(slowest, t.motion.v, u.motion.v)
+      expect(Math.sign(Math.cos(p.angle)) * (p.y - 10.5)).toBeGreaterThan(0.1)
+    })
+    expect(passed).toBeGreaterThan(5)
+    expect(slowest).toBeGreaterThan(4)
+  })
+
+  it('klient z samego zapisu w bajtach liczy to samo miejsce co serwer', () => {
+    const m = losoweMiasto(3, 4)
+    const all = wypusc(m, 12, TYPY)
+    let checked = 0
+    m.g.run(60, () => {
+      if (m.g.now % 700) return
+      for (const t of all) {
+        const w = new WireWriter()
+        w.train(t.id, t.motion)
+        const raw = joinWire(m.g.now, [w.take()])
+        // Bez mapy, czyli za krawędzią wczytanego świata, zgadza się przynajmniej to, gdzie autobus stoi teraz
+        for (const [mapa, blad] of [
+          [m.g.world.mapa, 0.05],
+          [null, 1.2]
+        ] as const) {
+          const got = readWire(raw, mapa).trains[0]!.motion
+          const [here, there] = [posesBehind(t.motion, 2, 0.5), posesBehind(got, 2, 0.5)]
+          here.forEach((p, i) => {
+            expect(Math.hypot(p.x - there[i]!.x, p.y - there[i]!.y)).toBeLessThan(blad)
+            if (mapa) expect(Math.cos(p.angle - there[i]!.angle)).toBeGreaterThan(0.99)
+          })
+          // I jedzie dalej tak samo
+          const ahead = structuredClone({...t.motion, szlak: undefined})
+          const own = {...ahead, szlak: t.motion.szlak!}
+          for (let k = 0; k < 10; k++) {
+            advance(own, 0.1)
+            advance(got, 0.1)
+          }
+          const [p, q] = [poseAt(own), poseAt(got)]
+          expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeLessThan(blad)
+          checked++
+        }
+      }
+    })
+    expect(checked).toBeGreaterThan(100)
+  })
+
+  it('po restarcie serwera autobus stoi tam, gdzie stał, i jedzie dalej', () => {
+    const m = losoweMiasto(3, 4)
+    const all = wypusc(m, 6, TYPY)
+    m.g.run(47)
+    for (const t of all) m.g.world.touch('pociag', t)
+    for (const t of all) {
+      const text = JSON.stringify(t)
+      const again = JSON.parse(text) as Train
+      expect(typeof again.motion.szlak).toBe('string')
+      // Droga jedzie jako kilkadziesiąt bajtów, a nie jako spis punktów
+      expect(String(again.motion.szlak).length).toBeLessThan(220)
+    }
+    m.g.world.save()
+    const {store} = m.g.world
+    const back = new World(store, 1)
+    for (const t of all) {
+      const u = back.trains.get(t.id)!
+      const [p, q] = [poseAt(t.motion), poseAt(u.motion)]
+      expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeLessThan(0.05)
+    }
+  })
+
+  it('zapis sprzed autobusów wczytuje się bez zmian, a drut nad torem dalej jest drutem', () => {
+    const store = new Store(':memory:')
+    const w = new World(store, 1)
+    w.setTile('rail', 5, 5, 0b100010)
+    w.setTile('wire', 5, 5, 1)
+    w.save()
+    const again = new World(store, 1)
+    expect(again.wire(5, 5)).toBe(1)
+    expect(again.siec(5, 5)).toBe(false)
+  })
+})
+
+describe('przepisy', () => {
+  /** Skrzyżowanie w kształcie plusa ze światłami albo bez */
+  function plus(przekroj = 0): Ulice & {a: Station; b: Station; c: Station} {
+    const m = ulice(60)
+    m.ulica({x: 2, y: 20}, {x: 50, y: 20}, przekroj)
+    m.ulica({x: 26, y: 2}, {x: 26, y: 44}, przekroj)
+    return {...m, a: m.przystanek(8, 20, 2, 4), b: m.przystanek(44, 20, 2, 4), c: m.przystanek(26, 40, 4, 6)}
+  }
+
+  it('na czerwonym stoi przed linią', () => {
+    const m = plus(4)
+    const lights = m.g.world.mapa.ziemia(26, 20)!
+    expect(lights.ramiona!.some(r => r.znak === 'swiatla')).toBe(true)
+    const t = m.autobus('solaris-12', m.a)
+    m.kurs(t, m.a, m.b)
+    let red = 0
+    let was = headTile(t.motion)
+    m.g.run(200, () => {
+      const now = headTile(t.motion)
+      if (t.status === 'czerwone') red++
+      const inside = (q: {x: number; y: number}): boolean =>
+        q.x >= lights.x && q.x < lights.x + lights.w && q.y >= lights.y && q.y < lights.y + lights.h
+      if (!inside(was) && inside(now)) {
+        const d = Math.cos(AT(t).angle) > 0 ? 2 : 6
+        // Wjeżdża się na zielonym albo na samym początku żółtego
+        expect([swiatloDla(lights.x, lights.y, d, m.g.now), swiatloDla(lights.x, lights.y, d, m.g.now - 1500)]).toContain('zielone')
+      }
+      was = now
+    })
+    expect(red).toBeGreaterThan(10)
+  })
+
+  it('czeka przed zamkniętym przejazdem, a na torach nigdy nie staje', () => {
+    const m = ulice(60)
+    const {g, p} = m
+    m.ulica({x: 2, y: 20}, {x: 50, y: 20})
+    m.g.put(p, 26, 20)
+    g.do(p, {t: 'tor', layer: 'rail', path: Array.from({length: 40}, (_, i) => [26, i])})
+    expect(g.world.crossings.size).toBe(1)
+    const stacje = [2, 37].map(y => {
+      g.put(p, 26, y)
+      return g.do(p, {t: 'stacja', layer: 'rail', x: 26, y}).id!
+    })
+    g.put(p, 26, 2)
+    const train = g.world.trains.get(g.do(p, {t: 'kup-pociag', vehicle: 'sa109', station: stacje[0]!}).id!)!
+    g.do(p, {t: 'zatrudnij', train: train.id, stops: stacje})
+    const [a, b] = [m.przystanek(12, 20, 2, 4), m.przystanek(40, 20, 2, 4)]
+    const buses = ['solaris-18', 'gimbus', 'kurytyba'].map(id => m.autobus(id, a))
+    for (const t of buses) m.kurs(t, a, b)
+    let waited = 0
+    let crossed = 0
+    const przejazd = tileKey(26, 20)
+    g.run(400, () => {
+      const na = g.world.trains
+      const pociag = g.game.track.on.get(przejazd)?.length ?? 0
+      for (const t of buses) {
+        const under = posesBehind(t.motion, 3, 0.25).some(q => Math.floor(q.x) === 26 && Math.floor(q.y) === 20)
+        if (under && na.size) crossed++
+        if (pociag) expect(posesBehind(t.motion, 1, 0.25).some(q => Math.floor(q.x) === 26 && Math.floor(q.y) === 20)).toBe(false)
+        if (t.status === 'czerwone') waited++
+      }
+    })
+    expect(crossed).toBeGreaterThan(20)
+    expect(waited).toBeGreaterThan(20)
+  })
+
+  it('zawraca na rondzie, a na końcu ślepej ulicy w miejscu', () => {
+    const m = ulice(40)
+    m.ulica({x: 2, y: 20}, {x: 34, y: 20})
+    const [a, b] = [m.przystanek(8, 20, 2, 4), m.przystanek(28, 20, 2, 4)]
+    const t = m.autobus('solaris-18', a)
+    m.kurs(t, a, b)
+    const sides = new Set<string>()
+    m.g.run(180, () => {
+      if (t.status === 'stacja' && t.motion.v === 0) sides.add(`${headTile(t.motion).x}:${Math.round(Math.cos(AT(t).angle))}`)
+    })
+    expect([...sides].sort()).toEqual(['28:1', '8:-1'])
+  })
+})
+
+describe('na jezdni nie jest się samemu', () => {
+  function prosta(): Ulice & {a: Station; b: Station} {
+    const m = ulice(60)
+    m.ulica({x: 2, y: 20}, {x: 50, y: 20})
+    return {...m, a: m.przystanek(8, 20, 2, 4), b: m.przystanek(44, 20, 2, 4)}
+  }
+
+  it('wymija auto zaparkowane na pasie i wraca na swój', () => {
+    const m = prosta()
+    const t = m.autobus('solaris-12', m.a)
+    m.kurs(t, m.a, m.b)
+    m.g.run(3)
+    const car = {
+      id: m.g.world.newId(),
+      type: 'maluch',
+      color: '#c33',
+      plate: 'X',
+      owner: m.p.id,
+      x: 26.5,
+      y: 20.64,
+      angle: 0,
+      v: 0,
+      fuel: 1
+    }
+    const a = {...car, driver: null, siren: false}
+    m.g.world.addAuto(a)
+    placeAuto(m.g.game, a, a.x, a.y)
+    let lewa = 0
+    const done = m.g.run(60, () => {
+      const p = AT(t)
+      if (Math.abs(p.x - 26.5) < 0.9 && Math.cos(p.angle) > 0) {
+        lewa++
+        expect(p.y).toBeLessThan(20.5)
+      }
+      return t.next === 0
+    })
+    expect(done).toBe(true)
+    expect(lewa).toBeGreaterThan(2)
+    expect(a.x).toBe(26.5)
+    expect(AT(t).y).toBeGreaterThan(20.6)
+  })
+
+  it('wymija autobus, który wymienia pasażerów na cudzym przystanku, a ten czeka, aż go miną', () => {
+    const m = prosta()
+    const c = m.przystanek(26, 20, 2, 4)
+    const [t, u] = [m.autobus('solaris-12', c), m.autobus('solaris-18', m.a)]
+    m.kurs(u, m.a, m.b)
+    // Bez kursu stoi na przystanku przy krawężniku i nikomu nie przeszkadza
+    const done = m.g.run(60, () => {
+      expect(przenikaja(m)).toEqual([])
+      return u.next === 0
+    })
+    expect(done).toBe(true)
+    expect(t.motion.v).toBe(0)
+  })
+
+  it('kierowca hamuje przed człowiekiem, a gracz za kierownicą musi pomyśleć o tym sam', () => {
+    const m = prosta()
+    const pieszy = m.g.join('pieszy')
+    const t = m.autobus('solaris-12', m.a)
+    m.kurs(t, m.a, m.b)
+    m.g.run(3)
+    const stoi = (): void => {
+      m.g.put(pieszy, 26, 20)
+      pieszy.y = 20.64
+      m.g.game.carry(pieszy, pieszy.x, pieszy.y)
+    }
+    stoi()
+    let near = Infinity
+    m.g.run(12, () => void (near = Math.min(near, Math.hypot(AT(t).x - pieszy.x, AT(t).y - pieszy.y))))
+    expect(near).toBeGreaterThan(0.2)
+    expect(pieszy.x).toBe(26.5)
+    // W końcu ktoś kogoś przestawia, bo miasto musi jechać dalej
+    expect(m.g.run(40, () => t.next === 0)).toBe(true)
+  })
+})
+
+describe('gracz za kierownicą', () => {
+  function wsiadz(): {m: Ulice; t: Train; a: Station} {
+    const m = ulice(60)
+    m.ulica({x: 2, y: 20}, {x: 50, y: 20})
+    m.ulica({x: 26, y: 2}, {x: 26, y: 44})
+    const a = m.przystanek(12, 20, 2, 4)
+    const t = m.autobus('solaris-12', a)
+    m.g.put(m.p, 12, 21)
+    m.g.do(m.p, {t: 'wsiadz', train: t.id})
+    return {m, t, a}
+  }
+
+  for (const [steer, want] of [
+    [0, {x: 1, y: 0}],
+    [1, {x: 0, y: 1}],
+    [-1, {x: 0, y: -1}]
+  ] as const)
+    it(`gaz i kierownica (${steer}) prowadzą przez skrzyżowanie tam, gdzie się skręci`, () => {
+      const {m, t} = wsiadz()
+      m.g.game.drive(m.p.id, {throttle: 1, steer: 0})
+      m.g.run(2)
+      m.g.game.drive(m.p.id, {throttle: 1, steer})
+      m.g.run(4)
+      const p = AT(t)
+      expect(Math.cos(p.angle) * want.x + Math.sin(p.angle) * want.y).toBeGreaterThan(0.95)
+      m.g.game.drive(m.p.id, {throttle: -1, steer: 0})
+      m.g.run(6)
+      expect(t.motion.v).toBe(0)
+      m.g.do(m.p, {t: 'wysiadz'})
+      expect(m.g.game.canStand(m.p.x, m.p.y)).toBe(true)
+      expect(Math.hypot(m.p.x - AT(t).x, m.p.y - AT(t).y)).toBeLessThan(2)
+    })
+
+  it('zawraca na zwykłej ulicy i jedzie z powrotem swoim pasem', () => {
+    const {m, t} = wsiadz()
+    m.g.game.drive(m.p.id, {throttle: 1, steer: 0})
+    m.g.run(2)
+    m.g.game.drive(m.p.id, {throttle: -1, steer: 0})
+    m.g.run(4)
+    const was = Math.round(Math.cos(AT(t).angle))
+    m.g.do(m.p, {t: 'zawroc'})
+    m.g.game.drive(m.p.id, {throttle: 1, steer: 0})
+    m.g.run(5)
+    expect(Math.round(Math.cos(AT(t).angle))).toBe(-was)
+    expect((AT(t).y - 20.5) * -was).toBeGreaterThan(0.1)
+  })
+})

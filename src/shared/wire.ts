@@ -1,6 +1,8 @@
 import type {Dir} from './geo.ts'
 import type {Motion} from './motion.ts'
+import type {MapaPasow} from './pasy.ts'
 import {CHUNK_LAYERS, type ChunkInfo, type PackedChunk} from './protocol.ts'
+import {rozwin, Szlak, zwin} from './szlak.ts'
 
 /**
  * Ruch w okolicy gracza, w bajtach. Serwer raz na takt pisze dla każdego kawałka jeden bufor, a potem skleja klientowi
@@ -10,6 +12,7 @@ const PLAYER = 1
 const TRAIN = 2
 const AUTO = 3
 const STATEK = 4
+const AUTOBUS = 5
 const POSITION = 64
 const DISTANCE = 1000
 const SPEED = 500
@@ -84,7 +87,27 @@ export class WireWriter {
     this.#at += 17
   }
 
+  /** Autobus zamiast kierunków podaje styki pasów, po których jedzie */
+  #autobus(id: number, m: Motion, szlak: Szlak): void {
+    const droga = zwin(szlak.odc)
+    this.#room(19 + droga.length)
+    const v = this.#view
+    const at = this.#at
+    v.setUint8(at, AUTOBUS)
+    v.setUint32(at + 1, id)
+    v.setUint16(at + 5, droga.length)
+    v.setUint16(at + 7, m.seg)
+    v.setUint16(at + 9, Math.min(65535, Math.round(m.d * DISTANCE)))
+    v.setUint16(at + 11, Math.round(m.v * SPEED))
+    v.setUint16(at + 13, Math.round(m.target * SPEED))
+    v.setUint16(at + 15, Math.min(65535, Math.round(m.acc * SPEED)))
+    v.setUint16(at + 17, Math.min(65535, Math.round(m.brake * SPEED)))
+    this.#bytes.set(droga, at + 19)
+    this.#at = at + 19 + droga.length
+  }
+
   train(id: number, m: Motion): void {
+    if (m.szlak) return this.#autobus(id, m, m.szlak)
     const n = m.dirs.length
     const packed = Math.ceil(n / 2)
     this.#room(23 + packed)
@@ -147,7 +170,8 @@ export function openChunk([info, ...layers]: PackedChunk): ChunkInfo {
   return chunk
 }
 
-export function readWire(raw: Uint8Array | ArrayBuffer): Steps {
+/** `mapa` to pasy, po których jeżdżą autobusy; bez niej ich droga wychodzi z samych styków */
+export function readWire(raw: Uint8Array | ArrayBuffer, mapa: Pick<MapaPasow, 'na'> | null = null): Steps {
   const data = bytes(raw)
   const v = new DataView(data.buffer, data.byteOffset, data.byteLength)
   const out: Steps = {time: v.getFloat64(0), players: [], trains: [], autos: [], statki: []}
@@ -169,6 +193,29 @@ export function readWire(raw: Uint8Array | ArrayBuffer): Steps {
         v: v.getInt16(at + 15) / SPEED
       })
       at += 17
+      continue
+    }
+    if (kind === AUTOBUS) {
+      const n = v.getUint16(at + 5)
+      const odc = rozwin(data.subarray(at + 19, at + 19 + n), mapa)
+      const start = odc[0]?.linia.p
+      if (start)
+        out.trains.push({
+          id,
+          motion: {
+            x: Math.floor(start[0]!),
+            y: Math.floor(start[1]!),
+            dirs: [],
+            seg: v.getUint16(at + 7),
+            d: v.getUint16(at + 9) / DISTANCE,
+            v: v.getUint16(at + 11) / SPEED,
+            target: v.getUint16(at + 13) / SPEED,
+            acc: v.getUint16(at + 15) / SPEED,
+            brake: v.getUint16(at + 17) / SPEED,
+            szlak: new Szlak(odc)
+          }
+        })
+      at += 19 + n
       continue
     }
     if (kind !== TRAIN) throw new Error(`Nieznany rekord ruchu: ${kind}`)

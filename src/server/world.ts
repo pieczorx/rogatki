@@ -29,7 +29,8 @@ import {headTile} from '../shared/motion.ts'
 import {cellsOf} from '../shared/obrys.ts'
 import {TRADERS} from '../shared/handel.ts'
 import {MapaPasow, type PasyView, type Plyta, type Przeciecie} from '../shared/pasy.ts'
-import type {Layer, TileView, TrackError} from '../shared/rail.ts'
+import {DRUT_KOLEI, DRUT_ULICY, type Layer, type TileView, type TrackError} from '../shared/rail.ts'
+import {zTekstu} from '../shared/szlak.ts'
 import {type Deposit, isBuildable, type Terrain, type Village, VILLAGE_REACH, VILLAGE_SHOP_TYPES, WorldGen} from '../shared/worldgen.ts'
 import {bezToru, SpisWezlow, type Wezel, zasieg} from '../shared/wezly.ts'
 import {type LandView, plotAt, plotsUnder} from '../shared/ziemia.ts'
@@ -335,6 +336,8 @@ export class World implements TileView, LandView, PasyView {
     for (const b of store.all<Baner>('baner')) this.banery.set(b.id, b)
     for (const t of store.all<Train>('pociag')) {
       if (t.driver?.kind === 'gracz') t.driver = null
+      const saved: unknown = t.motion.szlak
+      if (typeof saved === 'string') t.motion.szlak = zTekstu(saved, this.mapa)
       this.trains.set(t.id, t)
       this.placeTrain(t)
     }
@@ -585,8 +588,24 @@ export class World implements TileView, LandView, PasyView {
     return this.#tile(x, y).road?.[tileIndex(x, y)] ?? 0
   }
 
+  /** Drut nad torem kolejowym; na tym samym polu może wisieć osobno sieć trolejbusowa */
   wire(x: number, y: number): number {
+    return this.druty(x, y) & DRUT_KOLEI
+  }
+
+  /** Dwa druty trolejbusu nad jezdnią */
+  siec(x: number, y: number): boolean {
+    return (this.druty(x, y) & DRUT_ULICY) !== 0
+  }
+
+  /** Cała warstwa drutów, bit po bicie, z rail.ts */
+  druty(x: number, y: number): number {
     return this.#tile(x, y).wire?.[tileIndex(x, y)] ?? 0
+  }
+
+  setDrut(x: number, y: number, bit: number, on: boolean): void {
+    const now = this.druty(x, y)
+    this.setTile('wire', x, y, on ? now | bit : now & ~bit)
   }
 
   surface(x: number, y: number): number {
@@ -694,7 +713,7 @@ export class World implements TileView, LandView, PasyView {
 
   /** TILE_RECORD liczb na pole, tak jak w wiadomości „pola” */
   tileRecord(x: number, y: number): number[] {
-    return [x, y, this.rail(x, y), this.tram(x, y), this.road(x, y), this.wire(x, y), this.surface(x, y), this.pasy(x, y)]
+    return [x, y, this.rail(x, y), this.tram(x, y), this.road(x, y), this.druty(x, y), this.surface(x, y), this.pasy(x, y)]
   }
 
   // --- Miasta ---

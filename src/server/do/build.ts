@@ -27,7 +27,18 @@ import {
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {platformSide, priceUnder, stubFor} from '../../shared/miasta.ts'
 import {drugiTor} from '../../shared/pierwszenstwo.ts'
-import {checkTrack, isCrossing, type Layer, straightAxis, type Szyny, tileCost, type TrackCheck, TRACK_ERRORS, WIRE_COST} from '../../shared/rail.ts'
+import {
+  checkTrack,
+  DRUT_KOLEI,
+  isCrossing,
+  type Layer,
+  straightAxis,
+  type Szyny,
+  tileCost,
+  type TrackCheck,
+  TRACK_ERRORS,
+  WIRE_COST
+} from '../../shared/rail.ts'
 import {miejsceNaPrzystanek, PODKLADY, zaczatek} from '../../shared/tramwaj.ts'
 import {fold} from '../../shared/slownictwo.ts'
 import {needNear, needReach, needTool} from './wejscie.ts'
@@ -143,7 +154,7 @@ export function removeTrack(g: Game, p: Player, layer: Szyny, tiles: Point[]): u
       changed.push(n)
     }
     w.setTile(layer, tile.x, tile.y, 0)
-    if (layer === 'rail') w.setTile('wire', tile.x, tile.y, 0)
+    if (layer === 'rail') w.setDrut(tile.x, tile.y, DRUT_KOLEI, false)
     else if (!w.road(tile.x, tile.y)) w.setTile('surface', tile.x, tile.y, 0)
     changed.push(tile)
   }
@@ -173,7 +184,7 @@ export function wireTrack(g: Game, p: Player, tiles: Point[]): undefined {
   if (!fresh.length) refuse('Drut wiesza się nad torem, który go jeszcze nie ma')
   needNear(p, fresh[0]!.x, fresh[0]!.y)
   g.charge(p, fresh.length * WIRE_COST)
-  for (const tile of fresh) w.setTile('wire', tile.x, tile.y, 1)
+  for (const tile of fresh) w.setDrut(tile.x, tile.y, DRUT_KOLEI, true)
   g.network.version++
   g.sendTiles(fresh)
   g.bump(p, 'trakcja', fresh.length)
