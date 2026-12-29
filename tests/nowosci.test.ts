@@ -3,11 +3,11 @@ import {afterEach, describe, expect, it, vi} from 'vitest'
 import {czekaja, dopisz, kartka, naBiezaco, nieznane, type Nowosc, polacz, SPRZED, WERSJE} from '../src/shared/nowosci/index.ts'
 import {PAGE_IDS} from '../src/shared/album.ts'
 import {Store} from '../src/server/store.ts'
-import type {Me} from '../src/shared/protocol.ts'
+import type {Me, TrainSummary} from '../src/shared/protocol.ts'
 import {actions, openPanel, ui} from '../src/client/state.ts'
 import {prowadz} from '../src/client/ui/drogowskaz.ts'
 import {NARZEDZIA} from '../src/client/ui/narzedzia.ts'
-import {obejrzane, poraNaPowrot, premiera} from '../src/client/ui/nowosci.ts'
+import {obejrzane, pokazywana, poraNaPowrot, premiera} from '../src/client/ui/nowosci.ts'
 import {ksztaltNowosci} from '../src/client/ui/obrazNowosci.ts'
 import {obrazekNowosci} from '../src/strona/nowosci.ts'
 import en from '../src/shared/i18n/en/index.ts'
@@ -142,6 +142,26 @@ describe('kartki po wejściu do gry', () => {
     wchodzi(naBiezaco())
     expect(premiera.value).toBe(false)
     expect(poraNaPowrot.value).toEqual(powrot)
+  })
+
+  it('„Pokaż” przy kursach otwiera własny pojazd, nawet daleki, a bez pojazdu listę', async () => {
+    // Skróty ciągną za sobą wszystkie panele, a te bez przeglądarki się nie wczytają
+    vi.doMock('../src/client/ui/skroty.ts', () => ({skroty: () => [], uzyj: () => undefined}))
+    const {pokazNowosc} = await import('../src/client/ui/pokaz.ts')
+    const kurs = wszystkie.find(n => n.id === 'kurs-tam-i-z-powrotem')!
+    const act = vi.spyOn(actions, 'act')
+    for (const [trains, panel] of [
+      [[{id: 7}, {id: 9}], {kind: 'pociag', id: 7}],
+      [[], {kind: 'pociagi'}]
+    ] as const) {
+      act.mockResolvedValue({ok: true, trains: trains as unknown as TrainSummary[]})
+      wchodzi(SPRZED)
+      openPanel({kind: 'nowosci'})
+      pokazNowosc(kurs)!()
+      expect(pokazywana.value).toBe(kurs)
+      await vi.waitFor(() => expect(ui.panel).toEqual(panel))
+    }
+    pokazywana.value = null
   })
 
   it('„Prowadź” oddaje kamerę graczowi, a nie sklepowi z nieodkrytej okolicy', () => {

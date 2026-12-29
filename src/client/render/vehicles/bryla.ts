@@ -1,5 +1,6 @@
 import {BufferAttribute, BufferGeometry} from 'three'
 import {Shape, type Vec} from '../kit.ts'
+import type {Tabliczka} from './napis.ts'
 import {type Opening, type Seat, stillPassenger} from './podrozni.ts'
 
 /**
@@ -67,7 +68,10 @@ export class Bryla extends Shape {
   readonly open: Seat[] = []
   /** Miejsca pasażerów w kolejności zajmowania */
   seats: readonly Seat[] = []
+  /** Tabliczki, na których zamiast fabrycznego napisu może stać cel kursu; patrz napis.ts */
+  readonly tabliczki: Tabliczka[] = []
   readonly #fine: [number, number][] = []
+  readonly #litery: [number, number][] = []
   #inFine = false
 
   /** Pomija trójkąty bez pola: powstają tam, gdzie dwa fazowania schodzą się w jeden punkt, i tylko psują światło */
@@ -104,8 +108,16 @@ export class Bryla extends Shape {
     return this
   }
 
-  /** Najpierw wierzchołki, które rysują się zawsze, potem drobiazgi */
-  order(): {list: Uint32Array; coarse: number} {
+  /** Fabryczny napis na tabliczce. Da się go pominąć bez budowania modelu od nowa. */
+  litery(draw: (s: this) => void): this {
+    const from = this.vertices
+    this.drobne(draw)
+    this.#litery.push([from, this.vertices])
+    return this
+  }
+
+  /** Najpierw wierzchołki, które rysują się zawsze, potem drobiazgi, a na końcu fabryczne napisy */
+  order(): {list: Uint32Array; coarse: number; plain: number} {
     const n = this.vertices
     const list = new Uint32Array(n)
     let at = 0
@@ -116,8 +128,11 @@ export class Bryla extends Shape {
     }
     for (let i = next; i < n; i++) list[at++] = i
     const coarse = at
-    for (const [from, to] of this.#fine) for (let i = from; i < to; i++) list[at++] = i
-    return {list, coarse}
+    const letter = (i: number): boolean => this.#litery.some(([from, to]) => i >= from && i < to)
+    for (const [from, to] of this.#fine) for (let i = from; i < to; i++) if (!letter(i)) list[at++] = i
+    const plain = at
+    for (const [from, to] of this.#litery) for (let i = from; i < to; i++) list[at++] = i
+    return {list, coarse, plain}
   }
 }
 
@@ -129,6 +144,9 @@ export interface Baked {
   full: BufferGeometry
   /** To samo bez drobiazgów; dzieli z `full` pamięć karty graficznej */
   lite: BufferGeometry
+  /** Wszystko oprócz fabrycznych napisów na tabliczkach */
+  plain: BufferGeometry
+  tabliczki: readonly Tabliczka[]
   /** Najwyższy punkt */
   top: number
   marks: readonly Mark[]
@@ -190,7 +208,7 @@ export function still(out: Shape, s: Bryla, x: number, front: number, rear: numb
 
 /** Zamienia kształt w dwie siatki o wspólnych tablicach: pełną i odchudzoną */
 export function bake(s: Bryla): Baked {
-  const {list, coarse} = s.order()
+  const {list, coarse, plain: bare} = s.order()
   const n = list.length
   const position = new Float32Array(n * 3)
   const normal = new Int8Array(n * 3)
@@ -224,5 +242,8 @@ export function bake(s: Bryla): Baked {
   const lite = new BufferGeometry()
   for (const [name, attribute] of Object.entries(full.attributes)) lite.setAttribute(name, attribute)
   lite.setDrawRange(0, coarse)
-  return {full, lite, top, marks: s.marks, seats: s.seats, used: 0}
+  const plain = new BufferGeometry()
+  for (const [name, attribute] of Object.entries(full.attributes)) plain.setAttribute(name, attribute)
+  plain.setDrawRange(0, bare)
+  return {full, lite, plain, tabliczki: s.tabliczki, top, marks: s.marks, seats: s.seats, used: 0}
 }

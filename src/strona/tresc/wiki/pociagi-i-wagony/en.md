@@ -6,7 +6,7 @@ opis: Which train to buy at every level, how many carriages an engine pulls, wha
 grupa: kolej
 kolejnosc: 3
 obrazek: /obrazy/wiki/pociagi-i-wagony.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 Trains are sold at every stop: get within {kasa-pol} tiles of one and open the shop. There are more than a hundred of them, most are real and some should not be. Here is how not to get lost.
@@ -55,4 +55,4 @@ On cheap trains the minimum price hurts, so upgrade the one you mean to keep. Se
 
 ## Good to know
 
-Two identical units can be coupled into one train, if the model allows it. Paint is free. Selling gives back {odkup}% of the price, upgrades included. Carriages and upgrades are fitted only at a platform, and a train stuck in a field can be towed to a stop. One person can own 40 trains, which is roughly when you start needing [signals](@wiki/semafory) and [passing loops](@wiki/mijanki).
+Two identical units can be coupled into one train, if the model allows it. Paint is free. Selling gives back {odkup}% of the price, upgrades included. Buy carriages and upgrades whenever you like, even from afar: if the train is on its way, they are fitted at the next stop long enough for the whole of it. Until then you can cancel the order and get all your money back. A train stuck in a field can be towed to a stop. One person can own 40 trains, which is roughly when you start needing [signals](@wiki/semafory) and [passing loops](@wiki/mijanki).

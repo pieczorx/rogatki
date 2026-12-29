@@ -6,7 +6,7 @@ opis: One signal costs {semafor} and lets several trains share a line without me
 grupa: kolej
 kolejnosc: 6
 obrazek: /obrazy/wiki/semafory.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 As long as you have one train, signals are decoration. With the second train they become the cheapest insurance in the game: {semafor} each, and nothing like the bill for two locomotives trying to occupy the same place.
@@ -39,7 +39,7 @@ It needs no level, gives 3 experience points and pays back {odkup}% when you tak
 
 Usually because two trains want to swap places on a single track. Signals will not create a second track where there is none. After a few seconds one of the drivers backs away to the nearest loop, siding or free platform. If there is nowhere to go, the game says so and suggests a passing loop. It is right.
 
-It may also be a train somebody left on the track with nobody at the controls. A tow truck takes it away after a while, if drivers are waiting behind it.
+It may also be a train somebody left on the track with nobody at the controls. A tow truck takes it away after a while, if drivers are waiting behind it. The bubble above your train says exactly who it is waiting for.
 
 ## Do I have to stop at red?
 

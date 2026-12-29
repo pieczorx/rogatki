@@ -653,7 +653,7 @@ describe('zatrudnianie motorniczego', () => {
     expect([a.side, b.side, c.side]).toEqual([4, 0, 4])
     expect([a, b, c].every(s => s.waski)).toBe(true)
     const t = buy(m, a)
-    const known = reachOf(m.g.game, t, [a])
+    const known = reachOf(m.g.game, t, [a], 'petla')
     expect(known.why).toBeNull()
     expect(new Set(known.stops.map(s => s.id))).toEqual(new Set([b.id, c.id]))
     hire(m, t, [a, b, c])
@@ -670,7 +670,7 @@ describe('zatrudnianie motorniczego', () => {
     const t = buy(m, a)
     relocate(m.g.game, t, {...t.motion, y: t.motion.y - 1})
     expect(headTile(t.motion).y).toBe(m.y + 15)
-    expect(reachOf(m.g.game, t, [a]).stops.map(s => s.id)).toEqual([b.id])
+    expect(reachOf(m.g.game, t, [a], 'petla').stops.map(s => s.id)).toEqual([b.id])
     hire(m, t, [a, b])
     for (const n of visits(m, [t], [a, b], 90)[0]!) expect(n).toBeGreaterThan(0)
   })
@@ -696,7 +696,7 @@ describe('zatrudnianie motorniczego', () => {
     lay(m, [Array.from({length: 11}, (_, i) => at(m, 16 - i, 16 + i))])
     const [a, b, c] = [stop(m, 5, 16), stop(m, 18, 16), stop(m, 8, 24)]
     const t = buy(m, a)
-    expect(new Set(reachOf(m.g.game, t, [a, b]).stops.map(s => s.id))).toEqual(new Set([a.id, c.id]))
+    expect(new Set(reachOf(m.g.game, t, [a, b], 'petla').stops.map(s => s.id))).toEqual(new Set([a.id, c.id]))
     hire(m, t, [a, b, c])
     for (const n of visits(m, [t], [a, b, c], 200)[0]!) expect(n).toBeGreaterThan(1)
     // Za zwrotnicą kończy się tor, więc nie ma gdzie podjechać
@@ -716,6 +716,6 @@ describe('zatrudnianie motorniczego', () => {
     const [a, b] = [stop(m, 4, 16), stop(m, 29, 16)]
     const t = buy(m, a)
     expect(m.g.refusal(m.p, {t: 'zatrudnij', train: t.id, stops: [a.id, b.id]})).toContain(b.name)
-    expect(reachOf(m.g.game, t, []).why).not.toBeNull()
+    expect(reachOf(m.g.game, t, [], 'petla').why).not.toBeNull()
   })
 })

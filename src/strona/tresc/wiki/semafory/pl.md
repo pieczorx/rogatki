@@ -6,7 +6,7 @@ opis: Jeden semafor kosztuje {semafor} i pozwala kilku pociągom jeździć po je
 grupa: kolej
 kolejnosc: 6
 obrazek: /obrazy/wiki/semafory.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 Dopóki masz jeden pociąg, semafory są ozdobą. Przy drugim stają się najtańszym ubezpieczeniem w grze: {semafor} za sztukę to nic w porównaniu z rachunkiem za dwie lokomotywy, które chciały stać w tym samym miejscu.
@@ -39,7 +39,7 @@ Nie wymaga poziomu, daje 3 punkty doświadczenia, a po zburzeniu oddaje {odkup}%
 
 Zwykle dlatego, że dwa pociągi chcą się zamienić miejscami na jednym torze. Semafor nie zrobi drugiego toru tam, gdzie go nie ma. Po kilku sekundach jeden z maszynistów cofa się do najbliższej mijanki, bocznicy albo wolnego peronu. Gdy nie ma dokąd, gra mówi to wprost i podpowiada mijankę. Ma rację.
 
-Czasem winny jest pociąg, który ktoś zostawił na torze bez obsady. Jeśli czekają za nim maszyniści, po chwili zabiera go laweta.
+Czasem winny jest pociąg, który ktoś zostawił na torze bez obsady. Jeśli czekają za nim maszyniści, po chwili zabiera go laweta. Na kogo dokładnie czeka twój skład, przeczytasz w dymku nad nim.
 
 ## Czy muszę stać na czerwonym?
 

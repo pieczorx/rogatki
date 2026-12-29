@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue'
-import {CHUNK, chunkAt, chunkOf, clamp, LIMIT} from '../../../shared/geo.ts'
+import {CHUNK, chunkAt, chunkOf, clamp} from '../../../shared/geo.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import type {TrainSummary} from '../../../shared/protocol.ts'
 import {actions, phone, toast} from '../../state.ts'
@@ -17,6 +17,7 @@ import {mojeMiejsce, mojePociagi} from '../pamiec.ts'
 import {type Cel, nazwaCelu, prowadz} from '../drogowskaz.ts'
 import {obok, odswiezSklepy, RODZAJE, rysujSklepy, sklepPod} from '../sklepyObok.ts'
 import {odleglosc} from '../slowa.ts'
+import {przesuwanie} from '../przesuwanie.ts'
 import {rysujZnacznik, rysujZnacznikiZnajomych} from '../znacznik.ts'
 import {rysujZnajomych} from '../znajomi.ts'
 
@@ -113,58 +114,27 @@ onBeforeUnmount(() => {
 
 // --- Przesuwanie, zbliżanie i dotknięcie ---
 
-const palce = new Map<number, {x: number; y: number}>()
-let przejechane = 0
-let rozstaw = 0
-
-const lokalnie = (e: MouseEvent): {x: number; y: number} => {
-  const r = plotno.value!.getBoundingClientRect()
-  return {x: e.clientX - r.left, y: e.clientY - r.top}
-}
-/** Zbliża tak, żeby punkt pod kursorem został na swoim miejscu */
-function zbliz(razy: number, x = kadr.w / 2, y = kadr.h / 2): void {
-  const [wx, wy] = naSwiat(kadr, x, y)
-  kadr.skala = clamp(kadr.skala * razy, MIN, MAKS)
-  const [nx, ny] = naSwiat(kadr, x, y)
-  przesun(wx - nx, wy - ny)
-}
-function przesun(dx: number, dy: number): void {
-  kadr.x = clamp(kadr.x + dx, -LIMIT, LIMIT)
-  kadr.y = clamp(kadr.y + dy, -LIMIT, LIMIT)
-  brudne = true
-}
-function dol(e: PointerEvent): void {
-  plotno.value!.setPointerCapture(e.pointerId)
-  palce.set(e.pointerId, lokalnie(e))
-  if (palce.size === 1) przejechane = 0
-  rozstaw = 0
-}
-function ruch(e: PointerEvent): void {
-  const nowy = lokalnie(e)
-  const [wx, wy] = naSwiat(kadr, nowy.x, nowy.y)
-  pod.value = {x: wx, y: wy}
-  const stary = palce.get(e.pointerId)
-  if (!stary) return
-  palce.set(e.pointerId, nowy)
-  przejechane += Math.hypot(nowy.x - stary.x, nowy.y - stary.y)
-  przesun(-(nowy.x - stary.x) / kadr.skala / palce.size, -(nowy.y - stary.y) / kadr.skala / palce.size)
-  if (palce.size === 2) {
-    const [a, b] = [...palce.values()] as [{x: number; y: number}, {x: number; y: number}]
-    const teraz = Math.hypot(a.x - b.x, a.y - b.y)
-    if (rozstaw) zbliz(teraz / rozstaw, (a.x + b.x) / 2, (a.y + b.y) / 2)
-    rozstaw = teraz
+const reka = przesuwanie(plotno, kadr, {
+  min: MIN,
+  maks: MAKS,
+  ruszono: () => (brudne = true),
+  stuk: (px, py) => {
+    const trafiony = sklepPod(kadr, px, py)
+    if (trafiony) pokaz(trafiony.x, trafiony.y, trafiony)
+    else pokaz(...naSwiat(kadr, px, py))
   }
+})
+const {zbliz} = reka
+function ruch(e: PointerEvent): void {
+  const {x, y} = reka.lokalnie(e)
+  const [wx, wy] = naSwiat(kadr, x, y)
+  pod.value = {x: wx, y: wy}
+  reka.ruch(e)
 }
 function gora(e: PointerEvent): void {
-  const byl = palce.delete(e.pointerId)
-  rozstaw = 0
   // Palec po oderwaniu niczego już nie wskazuje, a mysz wisi dalej nad mapą
   if (e.pointerType !== 'mouse') pod.value = null
-  if (!byl || palce.size || przejechane > 8 || e.type === 'pointercancel') return
-  const {x, y} = lokalnie(e)
-  const trafiony = sklepPod(kadr, x, y)
-  const [wx, wy] = trafiony ? [trafiony.x, trafiony.y] : naSwiat(kadr, x, y)
-  pokaz(wx, wy, trafiony)
+  reka.gora(e)
 }
 function pokaz(x: number, y: number, co: Cel | null = null): void {
   wskazane.value = {x, y}
@@ -208,12 +178,12 @@ const sklepy = computed(() => {
       <div class="arkusz-mapy">
         <canvas
           ref="plotno"
-          @pointerdown="dol"
+          @pointerdown="reka.dol"
           @pointermove="ruch"
           @pointerup="gora"
           @pointercancel="gora"
           @pointerleave="pod = null"
-          @wheel.prevent="e => zbliz(Math.exp(-e.deltaY * 0.0016), lokalnie(e).x, lokalnie(e).y)"
+          @wheel.prevent="reka.kolko"
         />
         <div class="odczyt szklo">
           <b v-if="sklep">{{ nazwaCelu(sklep) }}</b>

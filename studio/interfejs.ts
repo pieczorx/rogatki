@@ -294,7 +294,12 @@ const spis: TrainSummary[] = zero
           driver: t.driver?.kind === 'maszynista' ? t.driver.name : null,
           earned: 2310 + i * 5400,
           x: A.x + i * 90,
-          y: A.y + 5
+          y: A.y + 5,
+          people: 0,
+          seats: 12,
+          stops: [],
+          next: 0,
+          siec: 1
         })),
       {
         id: 310,
@@ -306,7 +311,12 @@ const spis: TrainSummary[] = zero
         driver: 'Bożena',
         earned: 860,
         x: B.x + 40,
-        y: B.y
+        y: B.y,
+        people: 0,
+        seats: 0,
+        stops: stations.slice(0, 2).map(st => st.id),
+        next: 0,
+        siec: 1
       },
       ...(duzo
         ? Array.from({length: 22}, (_, i): TrainSummary => ({
@@ -319,7 +329,12 @@ const spis: TrainSummary[] = zero
             driver: i % 2 ? 'Halina' : null,
             earned: 184_200 - i * 7300,
             x: i * 55 - 500,
-            y: i * 30 - 300
+            y: i * 30 - 300,
+            people: 0,
+            seats: 80,
+            stops: [],
+            next: 0,
+            siec: 2
           }))
         : [])
     ]

@@ -9,10 +9,8 @@ export default {
   'Wciągnąć brzuchy!': 'Breathe in, everyone!',
   'Nie mieszczą się: dokup wagon': 'They won’t all fit: add a carriage',
   'Nie mieszczą się: kup większy pociąg': 'They won’t all fit: buy a bigger train',
-  'Mapa przystanków, do których dojedzie ten pociąg': 'Map of the stops this train can reach',
   'ok. {cena}': 'approx. {cena}',
   'Dokąd dojedzie': 'Where it can get to',
-  'Sprawdzamy tory…': 'Walking the line…',
   'Pokaż to miejsce': 'Show me the spot',
   'Lista pokazuje tylko najbliższe przystanki. Dalszy wpisz z nazwy.':
     'Only the nearest stops are listed. Type the name of one further off.',
