@@ -7,7 +7,7 @@ import type {Powod, Reach, ReachStop} from '../../shared/protocol.ts'
 import {fold} from '../../shared/slownictwo.ts'
 import type {Game} from '../game.ts'
 import type {Station, Train} from '../types.ts'
-import {dalekoDo, probaKursu, zasiegBezDrutu} from './autobusy.ts'
+import {dalekoDo, naJezdni, pierwszyPrzystanek, probaKursu, zasiegBezDrutu} from './autobusy.ts'
 import {bannedFrom, closedTo} from './kraksy.ts'
 import type {RouteRules, Start} from './network.ts'
 import {nawroty} from './nawrot.ts'
@@ -39,6 +39,7 @@ export function startsOf(g: Game, t: Train, m: Motion): Start[] {
  * czasem tylko w jedną stronę: wtedy kurs zaczyna się od pierwszego przystanku, na który pojazd naprawdę trafi.
  */
 export function firstStop(g: Game, t: Train, stops: readonly Station[]): number {
+  if (t.layer === 'bus') return pierwszyPrzystanek(g, t, stops)
   const under = new Set(keysUnder(t))
   const away = stops.flatMap((s, i) => (peronyAt(g, s).some(p => under.has(keyOf(p))) ? [] : [i]))
   return away.find(i => drive(g, t, t.motion, stops[i]!)) ?? away[0] ?? 0
@@ -49,7 +50,10 @@ interface Fault {
   at: Point
   /** Psuje się dopiero powrót na początek, więc wystarczy dodać coś po drodze */
   closing: boolean
+  rada?: Powod['rada']
 }
+
+export const powodZ = ({text, at, rada}: Fault): Powod => ({text, x: at.x, y: at.y, ...(rada && {rada})})
 
 /**
  * Przejeżdża cały kurs na sucho, z powrotem na początek, tak samo jak potem maszynista. Sama odległość między stacjami
@@ -68,7 +72,11 @@ export function rehearse(
   const kolej = obieg(stops.length, tryb)
   let m = t.motion
   let last = m
-  if (t.layer === 'bus') return {last, fault: usterka(g, t, stops, first), done: true}
+  if (t.layer === 'bus') {
+    const zle = probaKursu(g, t, stops, tryb, first, until)
+    if (zle === 'liczy') return {last, fault: null, done: false}
+    return {last, fault: zle && {...zle.powod, at: {x: zle.powod.x, y: zle.powod.y}, closing: zle.closing}, done: true}
+  }
   const head = headTile(m)
   const home = g.network.component(t.layer, head.x, head.y)
   const apart = stops.find(s => !peronyW(g, s, home).length)
@@ -91,17 +99,8 @@ export function rehearse(
   return {last, fault: null, done: true}
 }
 
-/** Autobus nie ma zwrotnic, tylko jednokierunkowe ulice i brak drutu */
-function usterka(g: Game, t: Train, stops: readonly Station[], first: number): Fault | null {
-  const bad = probaKursu(g, t, stops, first)
-  if (!bad) return null
-  const {name, x, y} = bad.stop
-  const text =
-    bad.brak === 'brak-pradu'
-      ? msg('Do przystanku {stacja} nie wszędzie wisi sieć trolejbusowa. Dowieś druty albo weź trolejbus z baterią.', {stacja: name})
-      : msg('Do przystanku {stacja} nie da się stąd dojechać ulicami', {stacja: name})
-  return {text, at: {x, y}, closing: bad.closing}
-}
+/** Pole, po którym poznaje się sieć pojazdu: autobus z zajezdni liczy się od ulicy za bramą */
+export const wSieci = (g: Game, t: Train): Point => (t.layer === 'bus' ? naJezdni(g, t) : headTile(t.motion))
 
 const keyOf = (p: Point): number => tileKey(p.x, p.y)
 
@@ -202,6 +201,7 @@ export function opisStacji(g: Game, t: Train, s: Station, from: Point, far: numb
 /** Najbliższe stacje, do których ten pociąg dojedzie i z których wróci, a z `name` te o podobnej nazwie, choćby daleko */
 export function reachOf(g: Game, t: Train, stops: readonly Station[], tryb: Tryb, name = ''): Reach {
   const head = headTile(t.motion)
+  const dom = wSieci(g, t)
   const last = stops.at(-1)
   // Kurs, który już jeździ, trwa od następnego przystanku, a nowy zacznie się tak, jak go zacznie zatrudnienie
   const running = t.driver?.kind === 'maszynista' && t.stops.length === stops.length && stops.every((s, i) => s.id === t.stops[i])
@@ -212,9 +212,9 @@ export function reachOf(g: Game, t: Train, stops: readonly Station[], tryb: Tryb
     done
   } = last ? rehearse(g, t, stops, tryb, first, performance.now() + PATIENCE) : {last: t.motion, fault: null, done: true}
   if (!done) return {stops: [], why: null, pending: true}
-  if (fault && !fault.closing) return {stops: [], why: {text: fault.text, ...fault.at}}
+  if (fault && !fault.closing) return {stops: [], why: powodZ(fault)}
 
-  const home = g.network.component(t.layer, head.x, head.y)
+  const home = g.network.component(t.layer, dom.x, dom.y)
   const all = [...g.world.stations.values()].filter(s => s.layer === t.layer)
   const joined = all.filter(s => s !== last && peronyW(g, s, home).length)
   const origin: Point = last ?? head
@@ -232,12 +232,12 @@ export function reachOf(g: Game, t: Train, stops: readonly Station[], tryb: Tryb
       .slice(0, NEAREST)
     const far = dalekoDo(g, t, last ?? null, near)
     const out = near.flatMap(s => (far.has(s.id) ? [stopAt(s, far.get(s.id)!)] : [])).sort((a, b) => a.far - b.far)
-    if (out.length) return {stops: out, why: fault && stops.length > 1 ? {text: fault.text, ...fault.at} : null}
+    if (out.length) return {stops: out, why: fault && stops.length > 1 ? powodZ(fault) : null}
     const text =
       zasiegBezDrutu(t) < Infinity && near.length
         ? 'Nad tą ulicą nie ma sieci, a bez niej trolejbus stoi.'
         : 'Tą drogą nie dojedzie się do żadnego innego przystanku. Postaw drugi i będzie dokąd jeździć.'
-    return {stops: out, why: {text, ...head}}
+    return {stops: out, why: {text, ...head, ...(zasiegBezDrutu(t) < Infinity && near.length && {rada: 'siec' as const})}}
   }
   const starts = startsOf(g, t, parked)
   const {near, whole} = nearest(g, t, starts, last, joined)
@@ -250,7 +250,7 @@ export function reachOf(g: Game, t: Train, stops: readonly Station[], tryb: Tryb
   if (whole && out.length < (last ? 1 : 2)) return {stops: out, why: whyNot(g, t, starts, [...near.keys()], joined, all)}
   return {
     stops: out,
-    why: fault && stops.length > 1 ? {text: fault.text, ...fault.at} : null,
+    why: fault && stops.length > 1 ? powodZ(fault) : null,
     ...(!whole && {more: true as const})
   }
 }

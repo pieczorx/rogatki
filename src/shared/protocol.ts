@@ -129,7 +129,7 @@ export interface Powod {
   x: number
   y: number
   /** Co postawić w tym miejscu */
-  rada?: 'mijanka' | 'drut' | 'tor'
+  rada?: 'mijanka' | 'drut' | 'tor' | 'siec'
   /** Cudzy pojazd na torze pytającego: można go odesłać */
   zawadza?: number
 }

@@ -15,7 +15,9 @@ import {semaforNa} from '../znaki.ts'
 import {nearestStation, willBuy} from './industry.ts'
 import {bannedFrom, closedTo} from './kraksy.ts'
 import {areaOf, pullOf, sourceOf} from './okolica.ts'
-import {firstStop, nearest, opisStacji, peronyW, reachOf, rehearse, startsOf} from './zasieg.ts'
+import {dalekoDo, mapaUlic, wersjaDrutow, zasiegBezDrutu} from './autobusy.ts'
+import {stationOf} from './passengers.ts'
+import {firstStop, nearest, opisStacji, peronyW, powodZ, reachOf, rehearse, startsOf, wSieci} from './zasieg.ts'
 import {specOf} from './trains.ts'
 import {peronyAt, trzymajPrawego} from './tramwaje.ts'
 
@@ -150,18 +152,20 @@ interface Mapa {
 const mapy = new WeakMap<Game, Map<string, Mapa>>()
 const NAJWIECEJ_MAP = 40
 
+/** Drut nad torem; trolejbus pilnuje swojej sieci sam */
+const naPrad = (t: Train): boolean => t.layer !== 'bus' && specOf(t).electric
+
 /** Kto nie wpuszcza tego pojazdu na swoje tory */
 const cudze = (g: Game, t: Train): string => (closedTo(g, t) ? `${t.owner} ${bannedFrom(g, t.owner)} ${[...g.track.closed].join()}` : '')
 
 function* mapaLinii(g: Game, t: Train, stacje: readonly Station[]): Generator<void, Odcinek[]> {
-  const {electric} = specOf(t)
-  const head = headTile(t.motion)
+  const electric = naPrad(t)
   let znane = mapy.get(g)
   if (!znane) mapy.set(g, (znane = new Map()))
-  const key = `${t.layer} ${g.network.stamp(t.layer, head.x, head.y)} ${electric} ${cudze(g, t)} ${stacje.map(s => s.id).join()}`
+  const key = `${t.layer} ${siecOf(g, t)} ${electric} ${cudze(g, t)} ${stacje.map(s => s.id).join()}`
   let mapa = znane.get(key)
   if (!mapa) {
-    mapa = {robota: zalej(g, t.layer, stacje, electric, closedTo(g, t)), odcinki: null}
+    mapa = {robota: t.layer === 'bus' ? mapaUlic(g, t, stacje) : zalej(g, t.layer, stacje, electric, closedTo(g, t)), odcinki: null}
     znane.set(key, mapa)
     for (const old of znane.keys()) if (znane.size > NAJWIECEJ_MAP) znane.delete(old)
   }
@@ -178,13 +182,14 @@ function* mapaLinii(g: Game, t: Train, stacje: readonly Station[]): Generator<vo
 
 /** Przystanki tej sieci, na których może stanąć ten pojazd: własne najpierw, potem najbliższe */
 function wezlyDla(g: Game, t: Train): Station[] {
-  const {electric} = specOf(t)
+  const electric = naPrad(t)
+  const suchy = t.layer === 'bus' && zasiegBezDrutu(t) === 0
   const closed = closedTo(g, t)
-  const head = headTile(t.motion)
+  const head = wSieci(g, t)
   const home = g.network.component(t.layer, head.x, head.y)
   const far = (s: Station): number => distance(s.x, s.y, head.x, head.y) + (s.owner === t.owner ? 0 : 1e6)
   return [...g.world.stations.values()]
-    .filter(s => s.layer === t.layer && (!electric || g.world.wire(s.x, s.y)) && !closed?.(s.x, s.y) && peronyW(g, s, home).length)
+    .filter(s => s.layer === t.layer && (!electric || g.world.wire(s.x, s.y)) && (!suchy || g.world.siec(s.x, s.y)) && !closed?.(s.x, s.y) && peronyW(g, s, home).length)
     .sort((a, b) => far(a) - far(b))
     .slice(0, MAX_WEZLOW)
 }
@@ -240,7 +245,10 @@ function* uloz(g: Game, t: Train): Generator<void, Ulozony> {
   }
   const wszystkie = wezlyDla(g, t)
   if (wszystkie.length < 2) return czemu()
-  const {near} = nearest(g, t, startsOf(g, t, t.motion), undefined, wszystkie)
+  const pasami = t.layer === 'bus' ? dalekoDo(g, t, null, wszystkie) : null
+  const near = pasami
+    ? new Set(wszystkie.filter(s => pasami.has(s.id) || s === stationOf(g, t)))
+    : nearest(g, t, startsOf(g, t, t.motion), undefined, wszystkie).near
   yield
   const mapa = yield* mapaLinii(g, t, wszystkie)
 
@@ -289,7 +297,7 @@ function* uloz(g: Game, t: Train): Generator<void, Ulozony> {
       proba = rehearse(g, t, lista, linia.tryb, firstStop(g, t, lista), performance.now() + 1)
     }
     if (proba.fault) {
-      klopot ??= {text: proba.fault.text, ...proba.fault.at}
+      klopot ??= powodZ(proba.fault)
       continue
     }
     const opis = opisz(g, t, linia, lista, pomysly, stacje, inne)
@@ -357,9 +365,8 @@ const roboty = new WeakMap<Train, Robota>()
 
 /** Po tym poznaje się, że ułożony kurs może być już nieaktualny */
 function stampOf(g: Game, t: Train): string {
-  const {x, y} = headTile(t.motion)
   const inne = [...obsluga(g, t)].map(([id, n]) => `${id}x${n}`).join()
-  return `${g.network.stamp(t.layer, x, y)} ${g.world.stationsVersion} ${cudze(g, t)} ${t.cars.length} ${t.auto ? t.stops.join() : ''} ${inne}`
+  return `${siecOf(g, t)} ${cudze(g, t)} ${t.cars.length} ${t.auto ? t.stops.join() : ''} ${inne}`
 }
 
 /** Liczy dalej najwyżej do chwili `until`. Null, gdy to jeszcze nie koniec. */
@@ -382,8 +389,9 @@ export const ulozKurs = (g: Game, t: Train): Ulozony | null => licz(g, t, perfor
 
 const kolejki = new WeakMap<Game, Set<Train>>()
 const siecOf = (g: Game, t: Train): string => {
-  const {x, y} = headTile(t.motion)
-  return `${g.network.stamp(t.layer, x, y)} ${g.world.stationsVersion}`
+  const {x, y} = wSieci(g, t)
+  const n = t.layer === 'bus' ? zasiegBezDrutu(t) : Infinity
+  return `${g.network.stamp(t.layer, x, y)} ${g.world.stationsVersion}${n < Infinity ? ` ${n} ${wersjaDrutow(g)}` : ''}`
 }
 
 /** Pojazd stanął: jeśli od ostatniego razu zmieniła się sieć, kurs ułoży się jeszcze raz, gdy przyjdzie jego kolej */

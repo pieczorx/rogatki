@@ -1,8 +1,9 @@
 import {stationReach} from '../../shared/balance.ts'
 import {autoType} from '../../shared/catalog/auta.ts'
 import {BRAKE, COAST} from '../../shared/consist.ts'
-import {type Dir, DX, DY, opposite, type Point, tileKey, tileOf} from '../../shared/geo.ts'
-import {msg} from '../../shared/i18n/tlumacz.ts'
+import {type Dir, DX, DY, opposite, type Point, tileKey, tileOf, turnBetween} from '../../shared/geo.ts'
+import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
+import {dalej, obieg, type Odcinek as Sasiedztwo, przesiej, type Tryb} from '../../shared/kursy.ts'
 import {poWertepach, postojMs, WERTEPY} from '../../shared/cechy.ts'
 import {roadType} from '../../shared/drogi.ts'
 import {paceAt, placeFor} from '../../shared/jazda.ts'
@@ -22,10 +23,13 @@ import {
 import {type Cel, miejscaPrzystanku, Nawigacja, poleOdcinka, type Trasa} from '../../shared/nawigacja.ts'
 import {naLinii, type Odcinek, type Plyta} from '../../shared/pasy.ts'
 import {swiatlo} from '../../shared/pierwszenstwo.ts'
+import type {Powod} from '../../shared/protocol.ts'
 import {bokOf, type Kawalek, lacznik, obok, pasOf, poSzlaku, prosty, tempoLuku, wlot, wylot} from '../../shared/szlak.ts'
 import type {Game} from '../game.ts'
 import type {Auto, Player, Station, Train} from '../types.ts'
 import {honk} from './crossings.ts'
+import {dopilnuj} from './kurs.ts'
+import {CHWILA_MS, naBocznicy, tlumacz} from './postoj.ts'
 import {stationOf} from './passengers.ts'
 import {arrive, halted, specOf, stand, wozLudzi} from './trains.ts'
 import {przestaw, wezwaniaOf} from './tramwaje.ts'
@@ -63,6 +67,10 @@ interface Stan {
   bateria: number
   /** Ile zostało z prędkości przy tej pogodzie i do kiedy to aktualne */
   niebo: {razy: number; do: number}
+  /** Od kiedy stoi w ruchu, wszystko jedno przed kim i przed czym */
+  stanal: number
+  /** Dla jakiego celu i jakich dróg szukał już przyczyny, że nie dojedzie */
+  zbadane: string
   /** Położenie, które zna mapa; inne znaczy, że ktoś autobus przestawił */
   motion: Motion | null
 }
@@ -148,6 +156,8 @@ function stanOf(r: Ruch, t: Train): Stan {
       rondo: null,
       bateria: Infinity,
       niebo: {razy: 1, do: 0},
+      stanal: 0,
+      zbadane: '',
       motion: null
     }
     r.stany.set(t, st)
@@ -310,6 +320,12 @@ function zPlacu(g: Game, o: Odcinek | undefined): boolean {
 function skad(g: Game, m: Motion): {o: Odcinek; s: number} {
   const {odc} = m.szlak!
   return zPlacu(g, odc[m.seg]) ? {o: pasOf(odc.at(-1)!), s: 0} : {o: pasOf(odc[m.seg]!), s: m.d}
+}
+
+/** Pole ulicy, na której stoi autobus, a z placu zajezdni ta za bramą: po nim poznaje się, do których przystanków są drogi */
+export function naJezdni(g: Game, t: Train): Point {
+  const {o, s} = skad(g, t.motion)
+  return poleOdcinka(o, Math.min(Math.max(0.05, s), o.linia.long - 0.05))
 }
 
 /** Zostawia w szlaku tylko to, co pod autobusem, a na placu zajezdni także wyjazd, bo jest jeden */
@@ -771,6 +787,8 @@ interface Droga {
   speed: number
   room: number
   red: boolean
+  /** To nie światło, tylko opuszczone rogatki */
+  szlaban: boolean
   /** Czeka na kogoś, a nie na światło ani na koniec trasy */
   czeka: boolean
 }
@@ -840,7 +858,7 @@ function przejrzyj(g: Game, r: Ruch, t: Train, st: Stan, dt: number): Droga {
   const spec = specOf(t)
   const stopping = brakingDistance(m.v, BRAKE)
   const step = m.v * dt
-  const out: Droga = {speed: spec.speed * niebo(g, t, st), room: Infinity, red: false, czeka: false}
+  const out: Droga = {speed: spec.speed * niebo(g, t, st), room: Infinity, red: false, szlaban: false, czeka: false}
   const maly = spec.lead.cechy?.includes('maly') ?? false
   const tempo = (p: Pas): number => (maly && p.limit <= WERTEPY ? Math.min(p.luk, poWertepach(spec.lead.cechy, p.limit)) : p.tempo)
   const reach = stopping + step + 1
@@ -884,6 +902,7 @@ function przejrzyj(g: Game, r: Ruch, t: Train, st: Stan, dt: number): Droga {
         if (shut || light === 'czerwone' || (light === 'zolte' && left > stopping * 0.8)) {
           out.room = Math.max(0, left)
           out.red = true
+          out.szlaban = shut
           if (mine) {
             oddajWjazd(r, t, kluczPlyty(p.przed!))
             st.zajete.delete(kluczPlyty(p.przed!))
@@ -930,7 +949,11 @@ export function stepBus(g: Game, t: Train, dt: number): void {
     room = Math.max(0, end)
     red = czeka = false
   }
-  if (wants && st.bateria < Infinity) room = Math.min(room, zapasPradu(g, r, t, st))
+  if (wants && st.bateria < Infinity) {
+    const zapas = zapasPradu(g, r, t, st)
+    room = Math.min(room, zapas)
+    if (zapas < 0.05 && m.v === 0) powiedz(g, t, msg('Nad tą ulicą nie ma sieci, a bez niej trolejbus stoi.'), headTile(m), 'siec')
+  }
 
   const z = przeszkoda(g, r, t, Math.min(room, brakingDistance(m.v, BRAKE) + m.v * 0.5 + 2.2), st.mimo > g.time)
   if (z && (auto || !z.pieszy)) {
@@ -954,6 +977,7 @@ export function stepBus(g: Game, t: Train, dt: number): void {
     }
   }
   cierpliwosc(g, t, st, czeka && m.v === 0, z)
+  if (auto) naCoCzeka(g, t, st, m.v > 0 || !(czeka || red) ? null : red ? (d.szlaban ? 'rogatki' : 'swiatlo') : (z ?? 'wjazd'))
 
   speed = Math.floor(speed * 10) / 10
   if (room <= brakingDistance(m.v, BRAKE) + m.v * dt + (czeka && m.v === 0 ? 0.3 : 0.05)) {
@@ -972,6 +996,7 @@ export function stepBus(g: Game, t: Train, dt: number): void {
   }
   if (t.status !== 'jazda') {
     t.status = 'jazda'
+    tlumacz(g, t, null)
     g.trainsChanged.add(t)
   }
   const before = m.seg
@@ -1055,6 +1080,33 @@ function cierpliwosc(g: Game, t: Train, st: Stan, stuck: boolean, z: Zawada | nu
   st.mimo = g.time + PRZECISKANIE
 }
 
+/** Krótkiego postoju nikt nie musi tłumaczyć, a przy dłuższym panel mówi, na co kierowca czeka */
+function naCoCzeka(g: Game, t: Train, st: Stan, co: Zawada | 'rogatki' | 'swiatlo' | 'wjazd' | null): void {
+  if (!co) {
+    st.stanal = 0
+    return
+  }
+  st.stanal ||= g.time
+  if (g.time - st.stanal < CHWILA_MS || (g.tick + t.id) % 10) return
+  powiedz(
+    g,
+    t,
+    co === 'swiatlo'
+      ? msg('Czeka na zielone światło.')
+      : co === 'rogatki'
+        ? msg('Czeka, aż podniosą się rogatki.')
+        : co === 'wjazd'
+          ? msg('Czeka, aż zrobi się miejsce na skrzyżowaniu.')
+          : co.tramwaj
+            ? msg('Przepuszcza tramwaj.')
+            : co.autobus
+              ? msg('Czeka, aż {drugi} z przodu odjedzie kawałek dalej.', {drugi: co.autobus.name})
+              : co.auto
+                ? msg('Drogę zagradza auto. Kierowca trąbi i liczy do dziesięciu.')
+                : msg('Ktoś stoi na jezdni i ani myśli zejść.')
+  )
+}
+
 /** Zanim tramwaj dojedzie, autobus zjeżdża do krawężnika, a potem wraca na środek pasa */
 function wypatrujTramwaju(g: Game, r: Ruch, t: Train, st: Stan): void {
   if ((g.tick + t.id) % 3) return
@@ -1080,6 +1132,7 @@ function wypatrujTramwaju(g: Game, r: Ruch, t: Train, st: Stan): void {
 
 /** Ktoś powiesił albo zdjął druty: trolejbusy szukają drogi od nowa */
 export const drutyZmienione = (g: Game): void => void ruchOf(g).nawi.drut++
+export const wersjaDrutow = (g: Game): number => ruchOf(g).nawi.drut
 
 /** Ile jeszcze pojedzie gracz w trolejbusie, który zjechał spod sieci */
 function zapasPradu(g: Game, r: Ruch, t: Train, st: Stan): number {
@@ -1190,12 +1243,19 @@ function odjazd(g: Game, r: Ruch, t: Train, st: Stan): boolean {
     if (ms > 1000) odstaw(g, t)
     return false
   }
-  if (!g.isActive(t.owner)) return idle('bocznica')
-  t.stops = t.stops.filter(id => g.world.stations.has(id))
+  if (!g.isActive(t.owner)) {
+    naBocznicy(g, t)
+    return idle('bocznica')
+  }
+  przesiej(t, id => g.world.stations.has(id))
   const goal = g.world.stations.get(t.stops[(t.next %= Math.max(1, t.stops.length))] ?? -1)
-  if (!goal || t.stops.length < 2) return idle('brak-trasy')
+  if (!goal || t.stops.length < 2) {
+    dopilnuj(g, t)
+    powiedz(g, t, msg('W kursie zostało za mało przystanków. Ułóż go jeszcze raz.'))
+    return idle('brak-trasy')
+  }
   if (przystanekAutobusu(g, t) === goal) {
-    t.next = (t.next + 1) % t.stops.length
+    dalej(t)
     return false
   }
   utnijPrzed(g, st, t.motion)
@@ -1204,7 +1264,14 @@ function odjazd(g: Game, r: Ruch, t: Train, st: Stan): boolean {
   const from = skad(g, t.motion)
   const way = trasaDo(g, r, from.o, from.s, goal, zasiegBezDrutu(t))
   if (way === 'czekaj') return idle(t.status, 200)
-  if (typeof way === 'string') return idle(way)
+  if (typeof way === 'string') {
+    dopilnuj(g, t)
+    const key = `${way} ${goal.id} ${from.o.do} ${g.world.mapa.wersja} ${r.nawi.drut}`
+    if (st.zbadane !== key) tlumacz(g, t, czemuNie(g, t, from.o, from.s, goal, way))
+    st.zbadane = key
+    return idle(way)
+  }
+  st.zbadane = ''
   if (r.mijani.has(t) || nieWyjedzie(g, r, t, st)) return idle(t.status, 300)
   Object.assign(st, {plan: [...way.odc], i: 0, cel: {s: way.cel.s}, stoi: 0})
   t.throttle = 1
@@ -1212,20 +1279,59 @@ function odjazd(g: Game, r: Ruch, t: Train, st: Stan): boolean {
   return true
 }
 
-/** Dlaczego nie da się dojechać z przystanku na przystanek; null, gdy wszystko gra */
+const powiedz = (g: Game, t: Train, text: Msg, at: Point = headTile(t.motion), rada?: Powod['rada']): void =>
+  tlumacz(g, t, {text, x: at.x, y: at.y, ...(rada && {rada})})
+
+/** Dlaczego autobus nie dojedzie do przystanku i gdzie to widać: brak drutu pokazuje pierwsze miejsce, na którym by stanął */
+function czemuNie(g: Game, t: Train, o: Odcinek, s: number, to: Station, brak: Brak): Powod {
+  const {nawi} = ruchOf(g)
+  const stacja = {stacja: to.name}
+  if (brak !== 'brak-pradu') return {text: msg('Do przystanku {stacja} nie da się stąd dojechać ulicami', stacja), x: to.x, y: to.y}
+  const n = zasiegBezDrutu(t)
+  const text = n
+    ? msg('W drodze do przystanku {stacja} zabraknie drutów: bateria starcza na {n} {n|pole|pola|pól}.', {...stacja, n})
+    : msg('W drodze do przystanku {stacja} kończą się druty, a bez nich trolejbus stoi.', stacja)
+  let prad = n
+  let at: Point = to
+  for (const k of nawi.trasa(o, s, celeNa(g, to))?.odc ?? []) {
+    prad = nawi.podDrutem(k) ? n : prad - k.linia.long
+    if (prad >= 0) continue
+    at = poleOdcinka(k)
+    break
+  }
+  return {text, x: at.x, y: at.y, rada: 'siec'}
+}
+
+/** Od którego przystanku zacznie: ten, przy którym stoi, jest już za nim */
+export function pierwszyPrzystanek(g: Game, t: Train, stops: readonly Station[]): number {
+  const tu = przystanekAutobusu(g, t)
+  const r = ruchOf(g)
+  const {o, s} = skad(g, t.motion)
+  const away = stops.flatMap((q, i) => (q === tu ? [] : [i]))
+  return away.find(i => typeof trasaDo(g, r, o, s, stops[i]!, zasiegBezDrutu(t), true) !== 'string') ?? away[0] ?? 0
+}
+
+/**
+ * Dlaczego nie da się dojechać z przystanku na przystanek przez cały obieg; null, gdy wszystko gra, a 'liczy', gdy minęła
+ * chwila `until`. Znalezione drogi zostają w pamięci, więc następne pytanie rusza dalej.
+ */
 export function probaKursu(
   g: Game,
   t: Train,
   stops: readonly Station[],
-  first: number
-): {stop: Station; brak: Brak; closing: boolean} | null {
+  tryb: Tryb,
+  first: number,
+  until = Infinity
+): {powod: Powod; closing: boolean} | 'liczy' | null {
   const r = ruchOf(g)
+  const kolej = obieg(stops.length, tryb)
   const zasieg = zasiegBezDrutu(t)
   let {o, s} = skad(g, t.motion)
-  for (let i = first; i <= stops.length + first; i++) {
-    const to = stops[i % stops.length]!
+  for (let i = first; i <= kolej.length + first; i++) {
+    if (i > first + 1 && performance.now() > until) return 'liczy'
+    const to = stops[kolej[i % kolej.length]!]!
     const way = trasaDo(g, r, o, s, to, zasieg, true)
-    if (typeof way === 'string') return {stop: to, brak: way, closing: i >= stops.length}
+    if (typeof way === 'string') return {powod: czemuNie(g, t, o, s, to, way), closing: i >= kolej.length}
     ;({o, s} = way.cel)
   }
   return null
@@ -1237,6 +1343,39 @@ export function dalekoDo(g: Game, t: Train, from: Station | null, stops: readonl
   const start = (from && celeNa(g, from)[0]?.o) ?? skad(g, t.motion).o
   const cele = new Map(stops.map(s => [s.id, celeNa(g, s)]))
   return r.nawi.przeglad(start, cele, zasiegBezDrutu(t))
+}
+
+const strona = (s: Station, d: Dir): 0 | 1 => (Math.abs(turnBetween(s.axis, d)) < 2 ? 0 : 1)
+
+/** Które przystanki sąsiadują ze sobą po ulicach: z tego `linie` układa kursy, tak samo jak z torów */
+export function* mapaUlic(g: Game, t: Train, stacje: readonly Station[]): Generator<void, Sasiedztwo[]> {
+  const {nawi} = ruchOf(g)
+  const cele = new Map<number, {nr: number; s: number}>()
+  /** Miejsca przy krawężniku: numer przystanku razy dwa, plus 1, gdy jedzie się pod prąd jego osi */
+  const krawezniki = new Map<number, Cel>()
+  for (const [i, q] of stacje.entries())
+    for (const cel of celeNa(g, q)) {
+      const nr = i * 2 + strona(q, cel.o.wjazd)
+      cele.set(cel.o.od, {nr, s: cel.s})
+      const old = krawezniki.get(nr)
+      if (!old || cel.kara < old.kara) krawezniki.set(nr, cel)
+    }
+  const out = new Map<string, Sasiedztwo>()
+  for (const [nr, {o, s}] of krawezniki) {
+    // Wyjeżdża się stroną, w którą się patrzy, a wjeżdża tą, od której się nadjeżdża
+    for (const [na, far] of yield* nawi.sasiedzi(o, s, cele, zasiegBezDrutu(t))) {
+      const [i, j] = [nr >> 1, na >> 1]
+      if (i === j) continue
+      const [z, w] = [(nr & 1) as 0 | 1, (1 - (na & 1)) as 0 | 1]
+      const [a, b, zA, zB] = i < j ? ([i, j, z, w] as const) : ([j, i, w, z] as const)
+      const key = `${a} ${b} ${zA} ${zB}`
+      const old = out.get(key) ?? {a, b, zA, zB, tam: Infinity, nazad: Infinity}
+      const kier = i < j ? 'tam' : 'nazad'
+      out.set(key, {...old, [kier]: Math.min(old[kier], far)})
+    }
+    yield
+  }
+  return [...out.values()]
 }
 
 /** Miejsca, w których staje się na przystanku; zmieniają się tylko z drogą */

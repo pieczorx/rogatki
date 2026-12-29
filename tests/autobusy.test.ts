@@ -355,3 +355,35 @@ describe('gracz za kierownicą', () => {
     expect((AT(t).y - 20.5) * -was).toBeGreaterThan(0.1)
   })
 })
+
+describe('kurs', () => {
+  /** Ulica w kształcie litery L i trzy przystanki, a obok kwadrat, który da się objechać */
+  it('układa się sam: tam i z powrotem po ślepej ulicy, a w kółko wokół kwartału', () => {
+    const m = ulice(60)
+    m.ulica({x: 2, y: 5}, {x: 40, y: 5})
+    const prosto = [6, 20, 36].map((x, i) => m.przystanek(x, 5, 2, 4, `Prosta ${i}`))
+    const t = m.autobus('solaris-12', prosto[1]!)
+    const uloz = (id: number): {stops: number[]; tryb: string} => {
+      for (let i = 0; i < 50; i++) {
+        const {uklad, powod} = m.g.do(m.p, {t: 'uloz-kurs', train: id}) as unknown as {uklad?: {stops: {id: number}[]; tryb: string}; powod?: unknown}
+        if (uklad) return {stops: uklad.stops.map(s => s.id), tryb: uklad.tryb}
+        expect(powod ?? null).toBeNull()
+      }
+      throw new Error('kurs się nie ułożył')
+    }
+    expect(uloz(t.id)).toMatchObject({tryb: 'wahadlo', stops: expect.arrayContaining(prosto.map(s => s.id))})
+
+    for (const [a, b] of [
+      [{x: 2, y: 25}, {x: 30, y: 25}],
+      [{x: 30, y: 25}, {x: 30, y: 45}],
+      [{x: 30, y: 45}, {x: 2, y: 45}],
+      [{x: 2, y: 45}, {x: 2, y: 25}]
+    ] as const)
+      m.ulica(a, b)
+    const kolo = [m.przystanek(16, 25, 2, 4), m.przystanek(30, 35, 4, 6), m.przystanek(16, 45, 2, 0), m.przystanek(2, 35, 4, 2)]
+    const u = m.autobus('solaris-12', kolo[0]!)
+    const k = uloz(u.id)
+    expect(k.tryb).toBe('petla')
+    expect(new Set(k.stops)).toEqual(new Set(kolo.map(s => s.id)))
+  })
+})

@@ -56,6 +56,8 @@ const KOSZT = {lewo: 2.5, prawo: 1, krzyz: 0.6, pas: 1.2, nawrot: 14} as const
 const BUSPAS = 0.85
 const MAX_BIEG = 48
 const MAX_STANOW = 60_000
+/** Tyle rozwidleń sprawdza się między przerwami, gdy szuka się sąsiednich przystanków */
+const NA_RATE = 60
 /** Po ilu polach na sekundę koszt pola to jeden */
 const WZOR = 6
 
@@ -344,6 +346,51 @@ export class Nawigacja {
         }
         const last = b.odc.at(-1)!
         if ((best.get(last.do) ?? Infinity) <= sum) continue
+        best.set(last.do, sum)
+        heap.push(kolejka.push({o: last, far: sum, prad: left}) - 1, sum)
+      }
+    }
+    return out
+  }
+
+  /**
+   * Na które z miejsc trafi się pasami, zanim minie się inne: za spotkanym nie szuka się już dalej, bo to sprawa tamtego.
+   * `cele` to początek pasa -> miejsce, a wynik to miejsce -> ile pól. Liczy na raty, bo miasta bywają ogromne.
+   */
+  *sasiedzi(o: Odcinek, s: number, cele: ReadonlyMap<number, {nr: number; s: number}>, zasieg = Infinity, daleko = 1600): Generator<void, Map<number, number>> {
+    this.#swiezo()
+    const wersja = this.#wersja
+    const out = new Map<number, number>()
+    const best = new Map<number, number>()
+    const kolejka: {o: Odcinek; far: number; prad: number}[] = [{o, far: o.linia.long - s, prad: zasieg}]
+    const heap = new MinHeap()
+    heap.push(0, 0)
+    for (let n = 1; heap.size; n++) {
+      if (n % NA_RATE === 0) {
+        yield
+        this.#swiezo()
+        // Ktoś w przerwie przebudował drogę: to, co już wiadomo, wystarczy, bo i tak trzeba będzie policzyć od nowa
+        if (this.#wersja !== wersja) return out
+      }
+      const {o: from, far, prad} = kolejka[heap.pop()]!
+      biegi: for (const b of this.#od(from)) {
+        let left = prad
+        if (zasieg < Infinity) {
+          const g = this.#gole(b)
+          if (g.przod > prad || g.most > zasieg) continue
+          left = g.przod >= b.long - 1e-6 ? prad - g.przod : zasieg - g.tyl
+        }
+        let sum = far
+        for (const k of b.odc) {
+          const cel = cele.get(k.od)
+          if (cel) {
+            if (!(out.get(cel.nr)! <= sum + cel.s)) out.set(cel.nr, sum + cel.s)
+            continue biegi
+          }
+          sum += k.linia.long
+        }
+        const last = b.odc.at(-1)!
+        if (sum > daleko || (best.get(last.do) ?? Infinity) <= sum) continue
         best.set(last.do, sum)
         heap.push(kolejka.push({o: last, far: sum, prad: left}) - 1, sum)
       }
