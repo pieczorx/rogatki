@@ -8,6 +8,7 @@ import {AUTOBUS, naprzeciwko} from './stations-autobus.ts'
 import {type Board, type Dial, PERON, type Spot, TOP, type Work} from './stations-czesci.ts'
 import {KOLEJ, wyspaDrugi} from './stations-kolej.ts'
 import {TRAMWAJ} from './stations-tramwaj.ts'
+import {NABRZEZE, WODA} from './stations-woda.ts'
 import {decal} from './tools.ts'
 
 /**
@@ -29,7 +30,7 @@ interface Station {
 /** Druga strona: peron za parą torów, krawędź wyspy od drugiego toru albo słupek po drugiej stronie ulicy */
 export type Czesc = Waski | 'naprzeciw'
 
-const WSZYSTKIE: Record<string, (w: Work) => void> = {...KOLEJ, ...TRAMWAJ, ...AUTOBUS}
+const WSZYSTKIE: Record<string, (w: Work) => void> = {...KOLEJ, ...TRAMWAJ, ...AUTOBUS, ...WODA}
 
 function buduj(w: Work, kind: StopType, part?: Czesc): void {
   if (part === 'naprzeciw') {
@@ -54,7 +55,7 @@ export function stationModel(id: string, seed: number, part?: Czesc): Station {
   let m = models.get(key)
   if (!m) {
     const naUlicy = part !== undefined && part !== 'naprzeciw'
-    const top = naUlicy || kind.layers[0] === 'bus' ? PERON : TOP
+    const top = kind.layers[0] === 'woda' ? NABRZEZE : naUlicy || kind.layers[0] === 'bus' ? PERON : TOP
     const w: Work = {s: new Shape(), v, random: sequence(hash(v, id.length, 97)), top, boards: [], dials: [], lamps: []}
     buduj(w, kind, part)
     awake(w.s)

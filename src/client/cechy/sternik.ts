@@ -1,5 +1,7 @@
+import {RUN_SPEED, WALK_SPEED} from '../../shared/balance.ts'
 import {statekType, type StatekType} from '../../shared/catalog/statki.ts'
 import {clamp} from '../../shared/geo.ts'
+import {chodliwe, type NaPokladzie, wSwiecie} from '../../shared/poklady.ts'
 import type {StatekInfo} from '../../shared/protocol.ts'
 import {windAt} from '../../shared/wiatr.ts'
 import {
@@ -26,9 +28,9 @@ import {
 import {EYE_LEVEL, type Seat} from '../eyes.ts'
 import {pad} from '../input/pad.ts'
 import {morze} from '../morze.ts'
-import {sendAuto} from '../net.ts'
+import {sendAuto, sendWalk} from '../net.ts'
 import {reklama} from '../reklamy.ts'
-import {miaraOf, type Statki, turnTo} from '../render/statki.ts'
+import {miaraOf, type Spacer, type Statki, turnTo} from '../render/statki.ts'
 import {PULL} from '../render/statki/chwyty.ts'
 import {act, serverNow, ster, ui} from '../state.ts'
 import {type Boat, world} from '../world.ts'
@@ -48,8 +50,13 @@ export class Sternik {
   readonly rig: Kadlub = {x: 0, y: 0, angle: 0, v: 0, side: 0, turn: 0}
   readonly #boats: Statki
   readonly #self: Miejsce['self']
+  /** W którą stronę patrzy postać */
+  readonly #yaw: () => number
   #info: StatekInfo | null = null
   #fuel = 1
+  /** Miejsce na pokładzie od serwera i ostatnie wysłane */
+  #na: NaPokladzie | null = null
+  #krok: NaPokladzie = {u: 0, v: 0}
   #sentAt = 0
   #sent = {x: 0, y: 0, angle: 0, v: 0}
   /** Kamera za rufą nie szarpie się razem ze sterem */
@@ -64,8 +71,9 @@ export class Sternik {
   #leans = false
   #stopAt = 0
 
-  constructor(boats: Statki, self: Miejsce['self']) {
+  constructor(boats: Statki, self: Miejsce['self'], yaw = (): number => 0) {
     this.#boats = boats
+    this.#yaw = yaw
     this.#self = self
     world.on('moved', (x, y) => {
       if (this.#info === null || Math.hypot(x - this.rig.x, y - this.rig.y) < 0.05) return
@@ -107,13 +115,54 @@ export class Sternik {
       this.#fuel = b.info.fuel
       this.#lens += turnTo(this.#lens, b.angle) * (1 - Math.exp(-dt * 4))
     }
-    this.#self.x = b.x
-    this.#self.y = b.y
+    const na = this.#spacer(b, dt, move, turned)
+    const at = na ? wSwiecie(b, na.u, na.v) : b
+    this.#self.x = at.x
+    this.#self.y = at.y
     this.#show(b)
     return true
   }
 
+  /** W rejsie po pokładzie chodzi się tak samo jak po ziemi, tylko że kroki liczą się od środka statku */
+  #spacer(b: Boat, dt: number, move: Ruch, turned: number): Spacer | null {
+    const na = ui.me!.na
+    if (!na) {
+      this.#boats.moj = this.#na = null
+      return null
+    }
+    // Nowe miejsce z serwera: właśnie odbiliśmy od brzegu albo krok był za długi
+    if (this.#na !== na) {
+      const kat = Math.PI / 2 - this.#yaw() - b.angle
+      this.#boats.moj = {u: na.u, v: na.v, kat, speed: 0, run: false}
+      this.#na = na
+      this.#krok = {u: na.u, v: na.v}
+    }
+    const p = this.#boats.moj!
+    const type = statekType(b.info.type)
+    const len = ui.panel || ui.chatOpen || ui.hud || ui.phase !== 'gra' ? 0 : Math.hypot(move.x, move.y)
+    const {u, v} = p
+    if (len > 0.05) {
+      const [c, s] = [Math.cos(turned), Math.sin(turned)]
+      const kat = Math.atan2(move.y * c - move.x * s, move.x * c + move.y * s) - b.angle
+      const krok = (move.run ? RUN_SPEED : WALK_SPEED * Math.max(0.5, Math.min(1, len))) * dt
+      if (chodliwe(type, u + Math.cos(kat) * krok, v)) p.u += Math.cos(kat) * krok
+      if (chodliwe(type, p.u, v + Math.sin(kat) * krok)) p.v += Math.sin(kat) * krok
+      p.run = move.run
+    }
+    const moved = Math.hypot(p.u - u, p.v - v)
+    if (moved > dt * 0.3) p.kat = Math.atan2(p.v - v, p.u - u)
+    p.speed = dt ? moved / dt : 0
+    const now = performance.now()
+    if (now - this.#sentAt > SEND_MS && (p.u !== this.#krok.u || p.v !== this.#krok.v)) {
+      this.#sentAt = now
+      this.#krok = {u: p.u, v: p.v}
+      sendWalk(p.u, p.v, p.run)
+    }
+    return p
+  }
+
   #leave(): void {
+    this.#boats.moj = this.#na = null
     this.#info = null
     this.#boats.mine = null
     this.#far = 0
@@ -293,6 +342,11 @@ export class Sternik {
     if (!b) return null
     const m = miaraOf(b.info.type)
     const {y, pitch, roll} = this.#boats.tiltOf(b.info.id)
+    const krok = this.#boats.krokOf(b.info.id, ui.me!.id)
+    if (krok) {
+      const back = ui.view === 'plecy' && {back: [1.45, 0.24] as const}
+      return {x: krok.x, y: krok.z, z: krok.y + EYE_LEVEL, angle: b.angle, pitch: 0, roll: 0, v: 0, chodzi: true, ...back}
+    }
     if (ui.view === 'oczy') {
       const at = this.#boats.spotOf(b.info.id, ui.me!.id)
       if (at) return {x: at.x, y: at.z, z: at.y + (at.sits ? 0.2 : EYE_LEVEL), angle: b.angle, pitch, roll, v: b.v, back: [0, 0]}

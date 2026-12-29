@@ -1,6 +1,7 @@
 import {TOWN_RANKS, townRank} from '../../shared/balance.ts'
 import {lang, locale, money, type Msg, number, say, tr} from '../../shared/i18n/tlumacz.ts'
 import type {TrainStatus} from '../../shared/protocol.ts'
+import type {Layer} from '../../shared/rail.ts'
 
 /** Odmiana przez liczby: 1 osoba, 2 osoby, 5 osób. W słowniku kluczem są wszystkie formy naraz: `{n|osoba|osoby|osób}`. */
 export const odmien = (n: number, jeden: string, kilka: string, wiele: string): string => tr(`{n|${jeden}|${kilka}|${wiele}}`, {n})
@@ -31,6 +32,16 @@ export const STATUS: Record<TrainStatus, {tekst: string; ton: 'dobrze' | 'stoi' 
   czerwone: {tekst: tr('Czeka na zielone'), ton: 'stoi'},
   wykolejony: {tekst: tr('Leży i czeka na dźwig'), ton: 'zle'}
 }
+
+/** Statek nie stoi w polu ani na bocznicy */
+const NA_WODZIE: Partial<Record<TrainStatus, string>> = {
+  stacja: tr('Przy pomoście'),
+  postoj: tr('Na kotwicy'),
+  bocznica: tr('Czeka na redzie'),
+  czerwone: tr('Czeka na wolną wodę'),
+  'brak-trasy': tr('Nie ma dokąd płynąć')
+}
+export const stanPojazdu = (status: TrainStatus, layer: Layer): string => (layer === 'woda' && NA_WODZIE[status]) || STATUS[status].tekst
 
 export const rangaMiasta = (ludnosc: number): string => tr(TOWN_RANKS[townRank(ludnosc)]![1])
 /** Próg następnej rangi albo null, gdy większej nie ma */

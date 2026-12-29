@@ -1,4 +1,13 @@
-import {type Akwen, STATEK_LIST, type StatekGroup, type StatekType, statkiIn} from '../../shared/catalog/statki.ts'
+import {
+  type Akwen,
+  liniowy,
+  ludziNa,
+  NA_PRZYSTANI,
+  STATEK_LIST,
+  type StatekGroup,
+  type StatekType,
+  statkiIn
+} from '../../shared/catalog/statki.ts'
 import {BUILDING_LIST} from '../../shared/catalog/buildings.ts'
 import {FUELS} from '../../shared/jazda.ts'
 import type {Texts} from '../typy.ts'
@@ -41,7 +50,8 @@ function ship(s: StatekType, builders: readonly Ref[]): Item {
       poziom: s.level,
       predkosc: kmh(s.speed + (s.sail ?? 0)),
       ...(s.range && {zasieg: Math.round(s.range / 10) / 10}),
-      miejsca: s.seats,
+      miejsca: liniowy(s) ? Math.max(s.seats, ludziNa(s) + 1) : s.seats,
+      ...(s.auta && {auta: s.auta}),
       ...(s.hold && {ladunek: s.hold}),
       dlugosc: s.length
     },
@@ -59,6 +69,7 @@ function ship(s: StatekType, builders: readonly Ref[]): Item {
       {text: say({en: 'Fits on a river', pl: 'Zmieści się na rzece'}), ok: s.water === 'rzeka'},
       {text: say({en: 'Carries goods', pl: 'Wozi towar'}), ok: !!s.hold},
       {text: say({en: 'Takes passengers', pl: 'Zabierze pasażerów'}), ok: s.seats > 1},
+      {text: say({en: 'Can be run by a captain', pl: 'Poprowadzi go kapitan'}), ok: liniowy(s)},
       {text: say({en: 'Free to run', pl: 'Pływa za darmo'}), ok: !s.fuel}
     ],
     how: say => [
@@ -67,7 +78,10 @@ function ship(s: StatekType, builders: readonly Ref[]): Item {
       {
         name: say({en: 'Find a shipyard and pay {n:zl}:', pl: 'Znajdź stocznię i zapłać {n:zl}:'}, {n: s.price}),
         refs: builders
-      }
+      },
+      ...(NA_PRZYSTANI.includes(s)
+        ? [{name: say({en: 'Or buy it at any pier, with delivery.', pl: 'Albo kup go na dowolnej przystani, z dowozem.'})}]
+        : [])
     ]
   }
 }
@@ -78,10 +92,10 @@ export function ships(): Section {
     id: 'statki',
     slug: {en: 'ships', pl: 'statki'},
     groups: (Object.keys(GROUPS) as StatekGroup[]).map(id => ({id, name: GROUPS[id].name})),
-    measures: ['cena', 'poziom', 'predkosc', 'zasieg', 'miejsca', 'ladunek', 'dlugosc'],
+    measures: ['cena', 'poziom', 'predkosc', 'zasieg', 'miejsca', 'auta', 'ladunek', 'dlugosc'],
     card: ['predkosc', 'miejsca'],
     pages: true,
     items: STATEK_LIST.map(s => ship(s, builders.get(s.id) ?? [])),
-    guides: ['statki', 'porty']
+    guides: ['statki', 'promy', 'porty']
   }
 }

@@ -11,6 +11,7 @@ import type {Game} from '../game.ts'
 import type {Bridge, Statek} from '../types.ts'
 import {crewOf, parkAt, parkingNear} from './auta.ts'
 import {afloat, armadaOf, idle, LONGEST, tow} from './statki.ts'
+import {wolajace} from './ruchwodny.ts'
 import {shore} from './seasons.ts'
 
 // Mosty zwodzone: kto płynie, ten je podnosi, a kto stoi na przęśle, na tego most czeka
@@ -78,6 +79,12 @@ function beneath(g: Game, b: Bridge): Statek[] {
   return out
 }
 
+const watchOf = (all: Map<Bridge, Watch>, b: Bridge): Watch => {
+  let watch = all.get(b)
+  if (!watch) all.set(b, (watch = {calls: new Map(), parked: new Map(), since: 0, rest: 0}))
+  return watch
+}
+
 /** Sternik, który płynie na most, woła go z daleka, żeby nie musiał zwalniać */
 function call(g: Game, all: Map<Bridge, Watch>, s: Statek): void {
   const w = g.world
@@ -88,9 +95,7 @@ function call(g: Game, all: Map<Bridge, Watch>, s: Statek): void {
     if (!needsLift(type, b)) continue
     const ahead = course(s, b)
     if (ahead === null || ahead < -type.length / 2 || ahead > reach || !floatsOn(type, akwenOf(w.kind(b.x, b.y))!)) continue
-    let watch = all.get(b)
-    if (!watch) all.set(b, (watch = {calls: new Map(), parked: new Map(), since: 0, rest: 0}))
-    watch.calls.set(s.id, g.time)
+    watchOf(all, b).calls.set(s.id, g.time)
   }
 }
 
@@ -195,5 +200,7 @@ export function stepZwodzone(g: Game): void {
     const s = g.world.statki.get(id)
     if (s && afloat(s) && !idle(g, s)) call(g, all, s)
   }
+  // Kapitan zna swoją trasę, więc sam mówi, który most będzie mu potrzebny
+  for (const [b, kto] of wolajace(g)) for (const s of kto) watchOf(all, b).calls.set(s.id, g.time)
   for (const [b, watch] of all) work(g, all, b, watch)
 }

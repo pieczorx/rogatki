@@ -13,6 +13,7 @@ import {
   Vector3
 } from 'three'
 import {autoType} from '../../../shared/catalog/auta.ts'
+import {statekType} from '../../../shared/catalog/statki.ts'
 import {drogaPod} from '../../../shared/drogi.ts'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {footing} from '../../../shared/jazda.ts'
@@ -145,7 +146,7 @@ const mozeStac = (a: ParkedAuto, x: number, y: number): boolean => a.z > 0.03 ||
 export const shortTurn = (from: number, to: number): number => Math.atan2(Math.sin(to - from), Math.cos(to - from))
 
 /** Wysokość jezdni albo trawy pod kołem */
-const under = (x: number, y: number, angle: number, z: number): number => {
+export const podKolem = (x: number, y: number, angle: number, z: number): number => {
   const [tx, ty] = [Math.floor(x), Math.floor(y)]
   if (z > 0.03) return (world.spis.stopy(x, y, z, 0.4, 0.2) ?? z) + ASPHALT
   // Skośny most zahacza o rogi pól, na których samego mostu nie ma, więc na wodzie liczy się pomost, a nie pole
@@ -172,6 +173,8 @@ export class Flota {
   mine: number | null = null
   /** Jak mocno skręcone są jego koła, -1..1 */
   steer = 0
+  /** Rozkołysany pokład promu; podaje go ten, kto rysuje statki */
+  poklad: (statek: number) => Matrix4 | null = () => null
   readonly #m = new Matrix4()
   readonly #at = new Vector3()
   readonly #size = new Vector3()
@@ -286,7 +289,7 @@ export class Flota {
     const near: {a: ParkedAuto; far: number; top: number}[] = []
     for (const a of world.autos.values()) {
       const l = this.#look(a)
-      if (a.info.id !== this.mine) this.#follow(a, l, dt)
+      if (a.info.id !== this.mine && !a.info.prom) this.#follow(a, l, dt)
       // Kto jedzie, tego ludzik jedzie z nim, choć go nie widać
       if (a.info.driver?.kind === 'gracz') {
         const w = world.players.get(a.info.driver.id)
@@ -343,9 +346,16 @@ export class Flota {
     const b = this.#batch(type, color, far < DETAIL, driver !== null)
     const [c, s] = [Math.cos(a.angle), Math.sin(a.angle)]
     const {dt} = f
-    if (l.y === null || a.v || a.info.driver || Math.abs(l.pitch) > 9) {
-      const [front, back] = [under(a.x + c * 0.18, a.y + s * 0.18, a.angle, a.z), under(a.x - c * 0.18, a.y - s * 0.18, a.angle, a.z)]
-      const [right, left] = [under(a.x - s * 0.1, a.y + c * 0.1, a.angle, a.z), under(a.x + s * 0.1, a.y - c * 0.1, a.angle, a.z)]
+    const {prom} = a.info
+    const statek = prom && world.statki.get(prom.statek)
+    const poklad = statek && this.poklad(prom.statek)
+    if (poklad) {
+      this.#m.makeRotationY(-prom.a).setPosition(prom.u, statekType(statek.info.type).poklad!.h, prom.v).premultiply(poklad)
+      l.y = this.#m.elements[13]!
+      l.pitch = l.roll = 0
+    } else if (l.y === null || a.v || a.info.driver || Math.abs(l.pitch) > 9) {
+      const [front, back] = [podKolem(a.x + c * 0.18, a.y + s * 0.18, a.angle, a.z), podKolem(a.x - c * 0.18, a.y - s * 0.18, a.angle, a.z)]
+      const [right, left] = [podKolem(a.x - s * 0.1, a.y + c * 0.1, a.angle, a.z), podKolem(a.x + s * 0.1, a.y - c * 0.1, a.angle, a.z)]
       const y = (front + back) / 2
       const pitch = Math.atan2(front - back, 0.36)
       const roll = Math.atan2(left - right, 0.2) * 0.7
@@ -367,9 +377,11 @@ export class Flota {
     }
     const braking = a.v < l.v - dt * 2.5
     l.v += (a.v - l.v) * Math.min(1, dt * 12)
-    this.#q.setFromAxisAngle(UP, -a.angle)
-    this.#q.multiply(this.#tilt.setFromAxisAngle(SIDE, l.pitch)).multiply(this.#tilt.setFromAxisAngle(LONG, l.roll))
-    this.#m.compose(this.#at.set(a.x, l.y!, a.y), this.#q, this.#size.set(1, 1, 1))
+    if (!poklad) {
+      this.#q.setFromAxisAngle(UP, -a.angle)
+      this.#q.multiply(this.#tilt.setFromAxisAngle(SIDE, l.pitch)).multiply(this.#tilt.setFromAxisAngle(LONG, l.roll))
+      this.#m.compose(this.#at.set(a.x, l.y!, a.y), this.#q, this.#size.set(1, 1, 1))
+    }
     if (b) {
       if (b.count >= b.room) this.#grow(b)
       b.mesh.setMatrixAt(b.count++, this.#m)

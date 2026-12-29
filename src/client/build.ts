@@ -190,8 +190,9 @@ export class Build {
     else if (tool?.kind === 'tor') tory.para = !tory.para
     else if (tool?.kind === 'droga' && !tool.przekroj) kladzenie.skos = nastepnySkos()
     else if (tool?.kind === 'budynek') tool.turn = (facing.turn + 1) % 4
-    // Autobus ma cztery kierunki, bo liczy się, po której stronie ulicy staje, a tor tylko cztery osie
-    else if (tool?.kind === 'stacja') tool.axis = (tool.layer === 'bus' ? ((tool.axis ?? 0) + 2) % 8 : ((tool.axis ?? 2) + 1) % 4) as Dir
+    // Autobus i prom mają cztery kierunki, bo liczy się, po której stronie jest ulica albo ląd, a tor tylko cztery osie
+    else if (tool?.kind === 'stacja')
+      tool.axis = (tool.layer === 'bus' || tool.layer === 'woda' ? ((tool.axis ?? 0) + 2) % 8 : ((tool.axis ?? 2) + 1) % 4) as Dir
     else if (tool?.kind === 'ozdoba') facing.turn = (facing.turn + 1) % 8
     else if (tool?.kind === 'wezel') facing.turn = (facing.turn + 1) % 4
     else if (tool?.kind === 'most') {

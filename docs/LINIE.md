@@ -6,9 +6,9 @@ Czwarta duża wersja gry (0.4). Tu jest napisane, **co ma być prawdą po scalen
 
 ## Jedna sieć, trzy drogi
 
-`Layer` to `rail`, `tram` albo `bus`. Autobus i trolejbus jeżdżą zwykłymi drogami, więc `bus` nie ma własnych szyn: `world.mask('bus', x, y)` to `carMask`. Szyny kładzie się tylko w warstwach `Szyny`. Jak jeździ autobus, skąd trolejbus ma prąd i co robi zajezdnia, opisuje [AUTOBUSY.md](AUTOBUSY.md).
+`Layer` to `rail`, `tram`, `bus` albo `woda`. Autobus i trolejbus jeżdżą zwykłymi drogami, więc `bus` nie ma własnych szyn: `world.mask('bus', x, y)` to `carMask`. Szyny kładzie się tylko w warstwach `Szyny`. Jak jeździ autobus, skąd trolejbus ma prąd i co robi zajezdnia, opisuje [AUTOBUSY.md](AUTOBUSY.md).
 
-Linia to zawsze to samo: **przystanki (`Station`), pojazd (`Train`), kurs (`stops`, `next`) i maszynista.** Pasażerowie, bilety, panel pojazdu, lista pojazdów, zlecenia i laweta działają więc dla autobusu bez osobnego systemu. Prom ma własny ruch po wodzie, ale kurs układa się w tym samym edytorze.
+Linia to zawsze to samo: **przystanki (`Station`), pojazd (`Train`), kurs (`stops`, `next`) i maszynista.** Pasażerowie, bilety, panel pojazdu, lista pojazdów, zlecenia i laweta działają więc dla autobusu bez osobnego systemu. Prom ma własny ruch po wodzie, a jego kurs leży przy statku, nie w `world.trains`: opisuje to [PROMY.md](PROMY.md). Kto liczy coś dla wszystkich linii naraz, pyta `world.pojazdy()`.
 
 ## Przystanki
 
@@ -22,6 +22,8 @@ Linia to zawsze to samo: **przystanki (`Station`), pojazd (`Train`), kurs (`stop
 - Autobus staje przy prawym krawężniku, a `axis` jest kierunkiem jazdy przy tym krawężniku. Dróg pod przystankiem pilnuje `pilnujPrzystankow`: zostają proste, a chodnik nie znika.
 - Cechy słowami (plakietki, zdania, porównanie dwóch rodzajów) są w `shared/cechy-przystanku.ts`. Biorą je panel, katalog i baza na stronie, więc nowy dodatek opisuje się raz.
 - Nowy rodzaj to wpis w katalogu, model w `render/models/stations-*.ts` i angielski tekst. `tests/modele-przystankow.test.ts` pilnuje, żeby model nie wyszedł poza obrys i zostawił miejsce podróżnym. Obrazek do bazy robi `node scripts/obrazki-bazy.mjs przystanki`.
+
+- Przystań promowa to też `StopType`, z `layers: ['woda']`. `ustaw` samo dosuwa ją do brzegu, a `auta` mówi, ile aut mieści kolejka do rampy.
 
 ## Kursy
 
@@ -62,16 +64,16 @@ Tor nad torem, droga nad torem i tor nad drogą to jedno skrzyżowanie w dwóch 
 
 ## Kto ma które pliki
 
-| Część | Pliki |
-|---|---|
+| Część        | Pliki                                                                                                                                                                                                                                                     |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `przystanki` | `catalog/przystanki.ts`, `server/do/przystanki.ts` (przeniesione z `do/build.ts`), `sim/passengers.ts`, `sim/okolica.ts`, `render/models/stations*.ts`, `render/models/przystanki-tram.ts`, `render/signs.ts`, `plany/przystanek.ts`, `panele/Stacja.vue` |
-| `kursy` | `server/do/rail.ts`, `sim/trains.ts`, `sim/semafory.ts`, `sim/zasieg.ts`, `sim/kurs.ts` (nowy), `shared/kursy.ts` (nowy), `panele/Pociag.vue`, `panele/Pociagi.vue`, `panele/MapaKursu.vue` |
-| `autobusy` | `sim/autobusy.ts`, `catalog/autobusy.ts`, `render/vehicles/autobusy*.ts`, `render/autobusy.ts`, druty nad jezdnią, zajezdnie, `panele/Sklep.vue`, `panele/Okaz.vue` |
-| `tory` | `shared/rail.ts`, tory w `server/do/build.ts`, `plany/kolej.ts`, `render/tracks.ts`, `ui/TorOpcje.vue` (nowy) |
-| `teren` | `shared/worldgen.ts`, `server/migracja.ts`, góry, `catalog/mosty.ts` |
-| `skosy` | `shared/drogi.ts`, `shared/pasy.ts`, `shared/ukladanie.ts`, `render/jezdnie.ts`, `render/pobocze.ts`, `plany/drogi.ts` |
-| `znajomi` | `server/zgody.ts`, `do/telefon.ts`, `render/labels.ts`, `render/people.ts`, `ui/znacznik.ts`, `sim/nawrot.ts`, drobne poprawki obrazu i zarobków |
-| `wersje` | `shared/nowosci/`, `ui/nowosci.ts`, `ui/Arkusz.vue`, `panele/Nowosci.vue` (nowy), objaśnienia, `shared/goals.ts`, strona `/nowosci` |
-| `promy` | `do/statki.ts`, `sim/statki.ts`, `sim/promy.ts` (nowy), `catalog/statki.ts`, `catalog/budynki/porty.ts`, `render/statki.ts` |
+| `kursy`      | `server/do/rail.ts`, `sim/trains.ts`, `sim/semafory.ts`, `sim/zasieg.ts`, `sim/kurs.ts` (nowy), `shared/kursy.ts` (nowy), `panele/Pociag.vue`, `panele/Pociagi.vue`, `panele/MapaKursu.vue`                                                               |
+| `autobusy`   | `sim/autobusy.ts`, `catalog/autobusy.ts`, `render/vehicles/autobusy*.ts`, `render/autobusy.ts`, druty nad jezdnią, zajezdnie, `panele/Sklep.vue`, `panele/Okaz.vue`                                                                                       |
+| `tory`       | `shared/rail.ts`, tory w `server/do/build.ts`, `plany/kolej.ts`, `render/tracks.ts`, `ui/TorOpcje.vue` (nowy)                                                                                                                                             |
+| `teren`      | `shared/worldgen.ts`, `server/migracja.ts`, góry, `catalog/mosty.ts`                                                                                                                                                                                      |
+| `skosy`      | `shared/drogi.ts`, `shared/pasy.ts`, `shared/ukladanie.ts`, `render/jezdnie.ts`, `render/pobocze.ts`, `plany/drogi.ts`                                                                                                                                    |
+| `znajomi`    | `server/zgody.ts`, `do/telefon.ts`, `render/labels.ts`, `render/people.ts`, `ui/znacznik.ts`, `sim/nawrot.ts`, drobne poprawki obrazu i zarobków                                                                                                          |
+| `wersje`     | `shared/nowosci/`, `ui/nowosci.ts`, `ui/Arkusz.vue`, `panele/Nowosci.vue` (nowy), objaśnienia, `shared/goals.ts`, strona `/nowosci`                                                                                                                       |
+| `promy`      | `shared/rejs.ts`, `shared/poklady.ts`, `sim/promy.ts`, `sim/torwodny.ts`, `sim/ruchwodny.ts`, `sim/poklad.ts`, `sim/wozy.ts` (nowe), `do/statki.ts`, `sim/statki.ts`, `catalog/statki.ts`, `render/statki/`                                               |
 
 Każda część ma też swój plik w `src/shared/i18n/en/` i w `src/shared/nowosci/0.4/`. Cudzy plik wolno ruszyć małą zmianą, gdy bez niej się nie da: bez przestawiania i bez zmiany znaczenia tego, co już jest.

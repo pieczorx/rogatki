@@ -68,6 +68,8 @@ export type VehicleClass =
   | 'autobus'
   /** Autobus na prąd z dwóch drutów nad jezdnią */
   | 'trolejbus'
+  /** Statek z kapitanem: opis powstaje z catalog/statki.ts */
+  | 'statek'
 
 export type Traction = 'reczny' | 'para' | 'spalinowy' | 'elektryczny' | 'hybryda' | 'wodor'
 

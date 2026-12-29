@@ -2,10 +2,10 @@ import {buildingType} from '../../shared/catalog/buildings.ts'
 import type {Vehicle, VehicleClass} from '../../shared/catalog/types.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import {farFrom} from '../../shared/jazda.ts'
-import type {BuildingInfo} from '../../shared/protocol.ts'
+import type {BuildingInfo, StationInfo} from '../../shared/protocol.ts'
 import type {Layer} from '../../shared/rail.ts'
 import {zajezdnia} from '../../shared/zajezdnie.ts'
-import {ui} from '../state.ts'
+import {type Panel, ui} from '../state.ts'
 import {world} from '../world.ts'
 
 /** Gdzie się kupuje pojazdy: na przystanku albo w zajezdni */
@@ -13,8 +13,13 @@ import {world} from '../world.ts'
 export const NA_WARSTWIE: Record<Layer, readonly VehicleClass[]> = {
   rail: ['zespol', 'lokomotywa', 'wagon', 'towarowy'],
   tram: ['tramwaj'],
-  bus: ['autobus', 'trolejbus']
+  bus: ['autobus', 'trolejbus'],
+  woda: ['statek']
 }
+
+/** Pociągi, tramwaje i autobusy mają wspólny sklep, a promy stoją na wodzie, więc ogląda się je tam, gdzie statki */
+export const naSprzedaz = (s: Pick<StationInfo, 'id' | 'layer'>): Panel =>
+  s.layer === 'woda' ? {kind: 'stocznia', station: s.id} : {kind: 'sklep', station: s.id}
 
 export interface Lada {
   station?: number
@@ -50,10 +55,12 @@ export function najblizszaZajezdnia(v: Pick<Vehicle, 'class'>, x: number, y: num
 
 /** Nazwa guzika, który prowadzi do sklepu z pojazdami */
 export const kupCo = (klasy: readonly VehicleClass[]): string =>
-  klasy.includes('tramwaj')
-    ? tr('Kup tramwaj')
-    : klasy[0] === 'trolejbus'
-      ? tr('Kup trolejbus')
-      : klasy.includes('autobus')
-        ? tr('Kup autobus')
-        : tr('Kup pociąg')
+  klasy.includes('statek')
+    ? tr('Kup prom')
+    : klasy.includes('tramwaj')
+      ? tr('Kup tramwaj')
+      : klasy[0] === 'trolejbus'
+        ? tr('Kup trolejbus')
+        : klasy.includes('autobus')
+          ? tr('Kup autobus')
+          : tr('Kup pociąg')

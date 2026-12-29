@@ -1,4 +1,5 @@
 import {Matrix4, Vector3} from 'three'
+import {statekType} from '../../shared/catalog/statki.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
 import type {Resource} from '../../shared/worldgen.ts'
 import {shade, Shape, type Vec} from '../render/kit.ts'
@@ -17,6 +18,7 @@ import {portal} from '../render/models/portals.ts'
 import {beam} from '../render/models/tools.ts'
 import {fishShape} from '../render/models/rybki.ts'
 import {obrazWezla} from '../render/models/wezly.ts'
+import {statekShape} from '../render/statki/index.ts'
 import {vehicleWhole} from '../render/vehicles/index.ts'
 import {bryla, plytka} from './bryly.ts'
 import {drzewo, grunt, nowy, tor} from './sceny.ts'
@@ -365,6 +367,40 @@ function siec(t: number): Shape {
   return drzewo(drzewo(s, -2, -0.8, 4), 1.9, -0.9, 6, 0.9)
 }
 
+// --- Woda ---
+
+const TAFLA = -0.16
+const SKALA_PROMU = 0.8
+/** Prom przy lewym i przy prawym brzegu */
+const PRZY_BRZEGU = [-1.02, 1.02] as const
+
+function prom(t: number): Shape {
+  const s = rama(nowy(), 1.3)
+  for (const x of [-3, 3]) grunt(s, x, 0, 1.6, 3)
+  s.box(0, -0.34, 0, 4.4, 0.34 + TAFLA, 3, '#2f7f9f', {top: '#4fa6cb', bottom: true})
+  for (let i = 0; i < 10; i++) s.box(((i * 0.618) % 1) * 4 - 2, TAFLA, ((i * 0.37) % 1) * 2.6 - 1.3, 0.28, 0.006, 0.03, '#a9dcec')
+  for (const x of [-3, 3]) {
+    s.box(x, 0.005, 0.3, 1.6, 0.03, 0.5, '#5a6072')
+    // Rampa schodzi z drogi do samej wody
+    beam(s, [Math.sign(x) * 2.22, 0.02, 0.3], [Math.sign(x) * 1.98, -0.05, 0.3], 0.5, 0.04, '#8d949e', {caps: true})
+    s.add(buildingShape('dom', x < 0 ? 5 : 11), x * 1.02, 0, -0.85, 0, 0.85)
+  }
+  const plynie = miedzy(t, 0.2, 0.5) - miedzy(t, 0.7, 0.98)
+  const x = PRZY_BRZEGU[0] + (PRZY_BRZEGU[1] - PRZY_BRZEGU[0]) * plynie
+  s.add(statekShape('przeprawa', '#e2543c'), x, TAFLA, 0.3, 0, SKALA_PROMU)
+  // Auto wjeżdża z lewej, przepływa na pokładzie i zjeżdża po prawej
+  const poziom = TAFLA + statekType('przeprawa').poklad!.h * SKALA_PROMU
+  const wjechalo = miedzy(t, 0.02, 0.18)
+  const zjechalo = miedzy(t, 0.52, 0.68)
+  if (zjechalo < 1) {
+    const auto =
+      -3.5 + (3.5 + PRZY_BRZEGU[0]) * wjechalo + (t < 0.6 ? x - PRZY_BRZEGU[0] : PRZY_BRZEGU[1] - PRZY_BRZEGU[0]) + zjechalo * 2.5
+    const naLadzie = Math.min(1, Math.max(0, (Math.abs(auto) - 1.75) / 0.4))
+    s.add(carShape(2), auto, poziom + (0.035 - poziom) * naLadzie, 0.3, 0, 0.95)
+  }
+  return drzewo(drzewo(s, -3.55, -0.2, 4, 0.7), 3.55, -0.2, 6, 0.7)
+}
+
 // --- Reszta świata ---
 
 function rondo(t: number): Shape {
@@ -466,6 +502,7 @@ export const MAKIETKI = {
   zajezdnia,
   autobus,
   siec,
+  prom,
   rondo,
   zloze: zloze('wegiel', 'kopalnia'),
   nazwa,

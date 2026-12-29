@@ -75,7 +75,7 @@ export function verdict(r: Rozeznanie, x: number, y: number): Sad {
   if (!where) return {good: false, text: `${who} ${tr('Tylko nie ma ich dokąd zawieźć.')}`}
   const go =
     r.verdict === 'dobrze'
-      ? tr('Pojadą do: {cel}, {far} {far|pole|pola|pól} {dokad}, po {cena:zl}.', where)
+      ? tr('Wybiorą się do: {cel}, {far} {far|pole|pola|pól} {dokad}, po {cena:zl}.', where)
       : tr('Najbliżej czeka {cel}, {far} {far|pole|pola|pól} {dokad}, bilet {cena:zl}.', where)
   return {good: true, text: `${who}${choice} ${go}`}
 }

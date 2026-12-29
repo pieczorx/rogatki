@@ -249,6 +249,17 @@ function autobus(): Shape {
   return s
 }
 
+function prom(): Shape {
+  const s = podstawka(nowy(), B.niebo, 0.6, 0.48)
+  for (const [x, z] of [
+    [-0.36, 0.34],
+    [0.1, 0.38],
+    [0.42, -0.34]
+  ] as const)
+    s.box(x, 0, z, 0.2, 0.012, 0.035, B.krem)
+  return s.add(statekShape('flisak', B.czerwony), 0, 0.03, 0, 0.35, 0.3)
+}
+
 function siec(): Shape {
   const s = podstawka(nowy(), B.asfalt, 0.6, 0.48)
   autobusik(s, B.niebo, B.granat)
@@ -1090,6 +1101,7 @@ export const BRYLY = {
   miasto,
   tramwaj,
   autobus,
+  prom,
   siec,
   trakcja,
   burz,

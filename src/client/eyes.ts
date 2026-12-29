@@ -19,6 +19,8 @@ export interface Seat {
   tilt?: number
   /** Jak daleko i jak wysoko staje kamera za plecami; bez tego tak, żeby zmieścił się pociąg */
   back?: readonly [number, number]
+  /** Chodzi po pokładzie: głowa kręci się dookoła, a ze statkiem obraca się tylko świat pod nogami */
+  chodzi?: boolean
 }
 
 export type View = 'gora' | 'plecy' | 'oczy'
@@ -56,6 +58,7 @@ export class FirstPerson {
   #yaw = 0
   #pitch = 0
   #seated = false
+  #chodzi = false
   #height: number | null = null
   #stride = 0
   #sway = 0
@@ -79,7 +82,7 @@ export class FirstPerson {
   turn(by: number, up = 0): void {
     this.#yaw += by
     // Głowa kręci się w kabinie do tyłu, ale nie w kółko
-    if (this.#seated) this.#yaw = clamp(this.#yaw, -2.7, 2.7)
+    if (this.#seated && !this.#chodzi) this.#yaw = clamp(this.#yaw, -2.7, 2.7)
     this.#pitch = clamp(this.#pitch + up, -LIMIT, LIMIT)
   }
 
@@ -124,16 +127,18 @@ export class FirstPerson {
   }
 
   #head(dt: number, self: Walker, seat: Seat | null, reduced: boolean): Eyes {
-    if ((seat !== null) !== this.#seated) {
+    const chodzi = seat?.chodzi ?? false
+    if ((seat !== null) !== this.#seated || chodzi !== this.#chodzi) {
       // Wsiadając patrzymy przed siebie, a wysiadając tam, gdzie patrzyliśmy z okna
-      this.#yaw = seat ? 0 : this.#last
-      this.#pitch = 0
+      this.#yaw = chodzi ? this.#last - facing(seat!.angle) : seat ? 0 : this.#last
+      if (!chodzi) this.#pitch = 0
       this.#seated = seat !== null
+      this.#chodzi = chodzi
       this.#height = null
     }
     if (seat) {
       // Za kierownicą nie ma ręki do ustawiania kamery, więc po rozejrzeniu się wraca ona sama
-      if (seat.back) this.#yaw *= Math.exp(-dt * 0.7)
+      if (seat.back && !chodzi) this.#yaw *= Math.exp(-dt * 0.7)
       const yaw = facing(seat.angle) + this.#yaw
       this.#last = yaw
       // Głowa kołysze się z pudłem, ale mniej, bo szyja to łagodzi
