@@ -239,7 +239,7 @@ describe('laweta', () => {
     expect(g.run(180, () => headTile(stoi.motion).y === boczna.y)).toBe(true)
     // Stawia go tam jeszcze raz
     stoi.motion = tam
-    g.game.network.version++
+    g.game.network.wired([{...headTile(tam), bit: 1}])
     expect(headTile(stoi.motion).y).not.toBe(boczna.y)
     expect(g.run(180, () => headTile(stoi.motion).y === boczna.y)).toBe(true)
     expect(dymki(g, g.p).filter(s => s.startsWith('Zawalidroga zagradza tor'))).toHaveLength(1)
