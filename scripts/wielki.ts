@@ -63,12 +63,16 @@ const TOR = 740
 const asfalt = ROADS.findIndex(r => r.key === 'asfalt')
 const przekroj = (key: string): number => PRZEKROJE.find(s => s.key === key)!.id
 
+/** Kawałki wyrównane do pomiaru. Gra zapisuje tylko to, co sama zmieniła, więc po restarcie trzeba je wyrównać jeszcze raz. */
+export const rowne = new Set<number>()
+
 /** Płasko, pusto i zielono: bez wsi, dróg i złóż z generatora */
 export function rowno(g: TestGame, x0: number, y0: number, wide: number, tall: number): void {
   const w = g.world
   const {height} = w.gen
   w.gen.height = (x, y) => (x >= x0 && y >= y0 && x < x0 + wide && y < y0 + tall ? 0 : height.call(w.gen, x, y))
-  for (let cx = toChunk(x0); cx <= toChunk(x0 + wide); cx++) for (let cy = toChunk(y0); cy <= toChunk(y0 + tall); cy++) w.chunk(cx, cy)
+  for (let cx = toChunk(x0); cx <= toChunk(x0 + wide); cx++)
+    for (let cy = toChunk(y0); cy <= toChunk(y0 + tall); cy++) rowne.add(w.chunk(cx, cy).key)
   for (const b of w.buildings.values())
     if (b.owner === null && b.x > x0 - 8 && b.y > y0 - 8 && b.x < x0 + wide && b.y < y0 + tall) w.removeBuilding(b)
   for (let x = x0; x < x0 + wide; x++)
@@ -425,7 +429,8 @@ function morze(b: Budowa, x0: number, y0: number, ile: number): {promy: Statek[]
   const {kind, height} = w.gen
   w.gen.kind = (x, y) => (morze(x, y) ? (lad(x, y) ? Terrain.GRASS : Terrain.SEA) : kind.call(w.gen, x, y))
   w.gen.height = (x, y) => (morze(Math.floor(x), Math.floor(y)) ? (lad(Math.floor(x), Math.floor(y)) ? 0 : -2) : height.call(w.gen, x, y))
-  for (let cx = toChunk(x0); cx <= toChunk(x0 + wide); cx++) for (let cy = toChunk(y0); cy <= toChunk(y0 + tall); cy++) w.chunk(cx, cy)
+  for (let cx = toChunk(x0); cx <= toChunk(x0 + wide); cx++)
+    for (let cy = toChunk(y0); cy <= toChunk(y0 + tall); cy++) rowne.add(w.chunk(cx, cy).key)
   for (const o of w.buildings.values()) if (morze(o.x, o.y)) w.removeBuilding(o)
   for (let x = x0; x < x0 + wide; x++)
     for (let y = y0; y < y0 + tall; y++) {
@@ -606,4 +611,114 @@ export class Klikanie {
     }
     return out
   }
+}
+
+export interface Czynnosc {
+  nazwa: string
+  /** Robi to raz, za każdym razem gdzie indziej. Zwraca false, gdy gra odmówiła. */
+  zrob: (raz: number) => boolean
+}
+
+/** Pojedyncze czynności, po których świat ma najwięcej do przemyślenia: każda w sieci setek pociągów albo w środku wielkiego miasta */
+export function czynnosci(g: TestGame, {sieci, miasta, rynek}: Wielki): Czynnosc[] {
+  const {game, world} = g
+  const p = g.join('budowniczy')
+  const laka = {x: 2400, y: 1300}
+  rowno(g, laka.x, laka.y, 8 * 90, 90)
+  const jako = (kto: Player, x: number, y: number, action: Action): boolean => {
+    Object.assign(kto, {level: 60, money: 1e9})
+    game.carry(kto, x + 0.5, y + 0.5)
+    const out = game.act(kto.id, action)
+    // Co liczy się na raty, to dopiero po kilku pytaniach
+    return out.ok && !('pending' in out && out.pending)
+  }
+  const wlasciciel = (id: number): Player => g.join(world.players.get(id)!.key)
+  const tor = (i: number): {path: [number, number][]; kto: Player; x: number; y: number} => {
+    const s = sieci[i % sieci.length]!
+    const [x, y] = [s.x + 295, s.y + (4 + Math.floor(i / sieci.length)) * ODSTEP]
+    return {path: linia(x, y, x + 50, y), kto: wlasciciel(world.trackOwner(x, y) || p.id), x: x + 25, y: y + 1}
+  }
+  const prezes = g.join('prezes')
+  const ulica = (i: number): [number, number][] => {
+    const m = miasta[i % miasta.length]!
+    const [x, y] = [m.x - BOK / 2 + KWARTAL * (4 + (i % 3) * 4 + 1), m.y - BOK / 2 + KWARTAL * (3 + i)]
+    return linia(x, y + 2, x, y + KWARTAL - 2)
+  }
+  const pojazdy = (layer: string): Train[] => [...world.trains.values()].filter(t => t.layer === layer && t.driver)
+  const [autobusy, pociagi] = [pojazdy('bus'), pojazdy('rail')]
+  const wezel = typWezla('platanina')!
+  const ekspresowka = ROADS.findIndex(r => r.key === 'ekspresowka')
+  const goscie = Array.from({length: 8}, (_, i) => {
+    const gosc = g.join(`gość ${i}`)
+    Object.assign(gosc, {x: rynek.x + 0.5, y: rynek.y + 6.5 + i * KWARTAL})
+    game.leave(gosc.id)
+    return gosc
+  })
+  return [
+    {
+      nazwa: 'Burzenie 50 pól głównej linii',
+      zrob: i => {
+        const {path, kto, x, y} = tor(i)
+        return jako(kto, x, y, {t: 'zburz-tor', layer: 'rail', tiles: path})
+      }
+    },
+    {
+      nazwa: 'Odbudowa tej linii',
+      zrob: i => {
+        const {path, x, y} = tor(i)
+        return jako(p, x, y, {t: 'tor', layer: 'rail', path})
+      }
+    },
+    {
+      nazwa: 'Burzenie ulicy w mieście',
+      zrob: i => jako(prezes, ...ulica(i)[4]!, {t: 'zburz-droge', tiles: ulica(i)})
+    },
+    {
+      nazwa: 'Odbudowa tej ulicy',
+      zrob: i => jako(prezes, ...ulica(i)[4]!, {t: 'droga', path: ulica(i), kind: asfalt})
+    },
+    {
+      nazwa: 'Wielki węzeł drogowy',
+      zrob: i => {
+        const [x, y] = [laka.x + i * 90 + 4, laka.y + 4]
+        return jako(p, x + 13, y + 13, {t: 'wezel', type: wezel.id, x, y, turn: 0, n: 0, przekroj: 0, kind: ekspresowka})
+      }
+    },
+    ...(LINIE
+      ? ([
+          ['autobusu', autobusy],
+          ['pociągu', pociagi]
+        ] as const)
+      : []
+    ).map(([czyj, list]) => ({
+      nazwa: `Automat układa kurs ${czyj}`,
+      zrob: (i: number) => {
+        const t = list[(i * 53) % list.length]!
+        const kto = wlasciciel(t.owner)
+        return game.act(kto.id, {t: 'uloz-kurs', train: t.id}).ok
+      }
+    })),
+    {
+      nazwa: 'Dokąd dojedzie autobus',
+      zrob: i => {
+        const t = autobusy[(i * 71) % Math.max(1, autobusy.length)]
+        return !!t && game.act(wlasciciel(t.owner).id, {t: 'zasieg', train: t.id, stops: []}).ok
+      }
+    },
+    {
+      nazwa: 'Wejście do gry w środku miasta',
+      zrob: i => {
+        const {key} = goscie[i % goscie.length]!
+        game.welcome(g.join(key))
+        return true
+      }
+    },
+    {
+      nazwa: 'Skok na nieznany teren',
+      zrob: i => {
+        game.teleport(p, -3000 - i * 400, -3000)
+        return true
+      }
+    }
+  ]
 }

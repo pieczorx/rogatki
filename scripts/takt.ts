@@ -1,6 +1,7 @@
 /**
- * Ile trwa takt serwera przy tłumie: node scripts/takt.ts [graczy=1000] [pociągów=graczy] [--wielki] [--tlum] [--pamiec]
+ * Ile trwa takt serwera przy tłumie: node scripts/takt.ts [graczy=1000] [pociągów=graczy] [--wielki] [--tlum] [--pamiec] [--czynnosci]
  * `--wielki` to świat z wielki.ts: ogromne miasta, autobusy i sieci kolejowe z wiaduktami. `--tlum` stawia wszystkich w jednym mieście.
+ * `--czynnosci` mierzy w nim z osobna to, po czym najłatwiej o zacięcie: burzenie torów, wielki węzeł, wejście do miasta, start z bazy.
  * Wszystko w jednym procesie i bez sieci, więc wynik mówi o grze, a nie o kablach; prawdziwe połączenia mierzy obciazenie.ts.
  * Każdy przebieg jest taki sam co do kroku, więc dwie wersje kodu porównuje się wprost. Tabelka z wynikami: docs/WYDAJNOSC.md.
  */
@@ -17,7 +18,7 @@ import {getIn} from '../src/server/sim/auta.ts'
 import {statekType} from '../src/shared/catalog/statki.ts'
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {ROADS} from '../src/shared/drogi.ts'
-import {CHUNK, type Dir, DIRS, DX, DY, hasDir, tileIndex, tileKey, toChunk} from '../src/shared/geo.ts'
+import {CHUNK, chunkKey, type Dir, DIRS, DX, DY, hasDir, tileIndex, tileKey, toChunk} from '../src/shared/geo.ts'
 import {PRZEKROJE} from '../src/shared/pasy.ts'
 import {packChunk} from '../src/server/raw.ts'
 import {type Action, type PackedChunk, TICK_MS} from '../src/shared/protocol.ts'
@@ -26,7 +27,7 @@ import {joinWire} from '../src/shared/wire.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {plotAt} from '../src/shared/ziemia.ts'
 import {layLine, LINE, type Sent, TestGame} from '../tests/pomoc.ts'
-import {Klikanie, type Wielki, wielkiSwiat} from './wielki.ts'
+import {czynnosci, Klikanie, rowne, type Wielki, wielkiSwiat} from './wielki.ts'
 
 const numbers = process.argv
   .slice(2)
@@ -36,6 +37,7 @@ const [PLAYERS = 1000, TRAINS = PLAYERS] = numbers
 const MEMORY = process.argv.includes('--pamiec')
 const WIELKI = process.argv.includes('--wielki')
 const TLUM = process.argv.includes('--tlum')
+const CZYNNOSCI = process.argv.includes('--czynnosci')
 /** Takty serwera na sekundę gry */
 const HZ = 1000 / TICK_MS
 const SAVE_TICKS = 20
@@ -381,7 +383,7 @@ async function breakdown(g: TestGame, crowd: Crowd, ticks: number, klikanie?: Kl
 }
 
 /** Trzy wielkie miasta, a na każde pięć pociągów z torów jeden autobus albo trolejbus */
-async function wielki(g: TestGame, store: Store): Promise<void> {
+async function wielki(g: TestGame, store: Store, plik: string): Promise<void> {
   const from = performance.now()
   const swiat = wielkiSwiat(g, {miast: 3, autobusow: Math.round(TRAINS / 5), pociagow: TRAINS, promow: Math.round(TRAINS * 0.15)})
   const {world} = g
@@ -399,6 +401,7 @@ async function wielki(g: TestGame, store: Store): Promise<void> {
   )
   const warm = play(g, crowd, 10 * HZ, undefined, klikanie)
   console.log(`Rozruch, 10 s:      ${describe(warm.ticks)}`)
+  if (CZYNNOSCI) return osobno(g, store, plik, crowd, swiat)
   const run = play(g, crowd, 30 * HZ, undefined, klikanie)
   console.log(`Zwykła gra, 30 s:   ${describe(run.ticks)}`)
   console.log(`Zapis co 2 s:       ${describe(run.saves)}; wliczony w takty`)
@@ -414,6 +417,53 @@ async function wielki(g: TestGame, store: Store): Promise<void> {
   store.close()
 }
 
+/** Każda czynność osiem razy: ile trwa sama, ile najdłuższy z trzech taktów po niej, a na koniec restart na tej samej bazie */
+function osobno(g: TestGame, store: Store, plik: string, crowd: Crowd, swiat: Wielki): void {
+  const RAZY = 8
+  const zwykly = play(g, crowd, 5 * HZ).ticks.toSorted((a, b) => a - b)[25]!
+  console.log(
+    `Zwykły takt: ${zwykly.toFixed(1)} ms\n${'Czynność'.padEnd(34)}${'średnio'.padStart(9)}${'najdłużej'.padStart(11)}${'takt po niej'.padStart(14)}`
+  )
+  for (const {nazwa, zrob} of czynnosci(g, swiat)) {
+    const [same, po]: [number[], number[]] = [[], []]
+    let udane = 0
+    for (let i = 0; i < RAZY; i++) {
+      const from = performance.now()
+      udane += Number(zrob(i))
+      same.push(performance.now() - from)
+      po.push(...play(g, crowd, 3).ticks)
+    }
+    const ms = (n: number): string => n.toFixed(1)
+    console.log(
+      `${nazwa.padEnd(34)}${ms(average(same)).padStart(9)}${ms(Math.max(...same)).padStart(11)}${ms(Math.max(...po)).padStart(14)}${udane < RAZY ? `   udane ${udane} z ${RAZY}` : ''}`
+    )
+  }
+  g.world.save()
+  store.close()
+  const {gen} = g.world
+  const stary = g.world
+  const from = performance.now()
+  const nowy = new TestGame(new Store(plik), 2026)
+  Object.assign(nowy.world.gen, {
+    height: gen.height,
+    kinds: (cx: number, cy: number) => (rowne.has(chunkKey(cx, cy)) ? stary.chunk(cx, cy).kind : gen.kinds(cx, cy))
+  })
+  nowy.now = nowy.game.time = g.now
+  nowy.game.warm()
+  nowy.game.step()
+  console.log(`\nStart serwera z bazy:     ${(performance.now() - from).toFixed(0)} ms, zanim otworzą się drzwi`)
+  const wracaja = new Crowd(nowy)
+  try {
+    const back = play(nowy, wracaja, 10 * HZ, tick => {
+      if (tick < 40) for (let i = tick; i < PLAYERS / 2; i += 40) nowy.game.welcome(wracaja.enter(i).p)
+    })
+    console.log(`Powrót ${PLAYERS / 2} graczy w 4 s:   ${describe(back.ticks)}`)
+  } finally {
+    // Otwartej bazy Windows nie da skasować i błąd z pomiaru przepadłby pod tamtym
+    nowy.world.store.close()
+  }
+}
+
 async function main(): Promise<void> {
   // Inaczej system odsyła program bez okna na wolniejsze rdzenie i dwa pomiary z rzędu różnią się o połowę
   setPriority(constants.priority.PRIORITY_HIGH)
@@ -423,7 +473,7 @@ async function main(): Promise<void> {
     let store = new Store(file)
     let g = new TestGame(store, 2026)
     console.log(`${PLAYERS} graczy, ${TRAINS} pociągów`)
-    if (WIELKI) return await wielki(g, store)
+    if (WIELKI) return await wielki(g, store, file)
     rails(g, TRAINS)
     city(g)
     let crowd = new Crowd(g)
