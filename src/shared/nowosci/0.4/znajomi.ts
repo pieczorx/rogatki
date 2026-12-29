@@ -51,6 +51,14 @@ export default [
     obraz: 'pociag'
   },
   {
+    id: 'pelny-ekran',
+    rodzaj: 'nowe',
+    tytul: 'Pełny ekran jednym kliknięciem',
+    opis: 'Przycisk z monitorem jest obok mapki, a na telefonie w menu. Działa też tam, gdzie F11 nic nie robi.',
+    gdzie: [{przycisk: 'ekran'}, {panel: 'ustawienia'}],
+    obraz: 'ekran'
+  },
+  {
     id: 'przechodnie-i-auta',
     rodzaj: 'nowe',
     tytul: 'Przechodnie patrzą na auta',

@@ -6,7 +6,7 @@ opis: Every key, gesture and pad button in Rogatki, from walking and driving a t
 grupa: start
 kolejnosc: 2
 obrazek: /obrazy/wiki/sterowanie.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 If you remember only one key, make it **E**. It does whatever the yellow button on the screen says: get on, pick up, fish, open the door. Everything else is a shortcut for people in a hurry.
@@ -32,7 +32,7 @@ If you remember only one key, make it **E**. It does whatever the yellow button 
 | **Enter**                  | Chat                                                              |
 | **Esc**                    | Go back, put away, close                                          |
 
-The phone, missions, album, calendar and the rest have icons next to the little map.
+The phone, missions, album, calendar and the rest have icons next to the little map. The one with a monitor goes full screen. In Chrome and Edge a quick **Esc** still closes panels there, and holding it takes you back to the window. On an iPhone the icon is missing, because Safari doesn't let websites go full screen.
 
 ## Building keys
 
