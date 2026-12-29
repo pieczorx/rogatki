@@ -157,6 +157,12 @@ class Miejsca {
     return true
   }
 
+  /** Co nie puszcza kadłuba. Pole przed mostem samo jest wolne, ale burta już o niego zahacza. */
+  zawadza(px: number, py: number): Rafa | null {
+    const dookola = DIRS.map(d => this.rafa(px + (DX[d] / stepLength(d)) * this.#half, py + (DY[d] / stepLength(d)) * this.#half))
+    return this.rafa(px, py) ?? (['most', 'mielizna', 'pomost'] as const).find(r => dookola.includes(r)) ?? null
+  }
+
   /** Most zwodzony, pod którym trzeba przejść samym środkiem */
   zwodzony(x: number, y: number): Placed | null {
     const b = this.#view.bridgeInfo(x, y)
@@ -454,8 +460,11 @@ function wybierz(m: Miejsca, type: StatekType, from: Miejsce, to: Point): {kat: 
 
 const daleko: Msg = 'Za daleko. Tak długiego rejsu nie ułoży żaden kapitan.'
 
-/** Gdy trasy nie ma: ta sama woda, ale dla łupinki, i pierwsze miejsce, w którym prawdziwy statek by utknął */
-function* czemu(view: SeaView, type: StatekType, from: Point, to: Point): Generator<void, Brak> {
+/**
+ * Gdy trasy nie ma: ta sama woda, ale dla łupinki, i pierwsze miejsce, w którym prawdziwy statek by utknął. Na morzu
+ * szukanie kończy się limitem, a nie brakiem pól, więc i wtedy winny bywa niski most, a nie odległość.
+ */
+function* czemu(view: SeaView, type: StatekType, from: Point, to: Point, limit: boolean): Generator<void, Brak> {
   const lupinka: StatekType = {...type, id: 'lupinka', length: 0.5, width: 0.2, water: 'rzeka'}
   const m = new Miejsca({...view, bridgeInfo: () => undefined, spis: undefined}, lupinka)
   const pola = yield* szukaj(m, from, to)
@@ -465,13 +474,13 @@ function* czemu(view: SeaView, type: StatekType, from: Point, to: Point): Genera
   for (const p of pola) {
     if (wielki.luz(p.x, p.y)) continue
     const at = {x: p.x + 0.5, y: p.y + 0.5}
-    const what = wielki.rafa(at.x, at.y)
+    const what = wielki.zawadza(at.x, at.y)
     if (what === 'most') return {text: 'Za niski most. Ten statek się pod nim nie zmieści.', ...at}
     if (what === 'mielizna') return {text: 'Za płytko dla tego statku.', ...at}
     if (what === 'pomost') return {text: 'Ktoś zabudował tu wodę.', ...at}
     return {text: 'Za wąsko dla tego statku.', ...at}
   }
-  return {text: 'Za wąsko dla tego statku.', x: from.x, y: from.y}
+  return limit ? {text: daleko, x: to.x, y: to.y} : {text: 'Za wąsko dla tego statku.', x: from.x, y: from.y}
 }
 
 /** Trasa z przystani do przystani i z powrotem: obie są tą samą drogą, każda po swojej prawej stronie */
@@ -487,8 +496,7 @@ export function* wytycz(w: World, view: SeaView, type: StatekType, a: Miejsce, b
   if (!od) return nie({text: ciasno, x: a.x, y: a.y})
   if (!dokad) return nie({text: ciasno, x: b.x, y: b.y})
   const pola = yield* szukaj(m, od.at, dokad.at)
-  if (pola === 'daleko') return nie({text: daleko, x: b.x, y: b.y})
-  if (!pola) return nie(yield* czemu(view, type, od.at, dokad.at))
+  if (!pola || pola === 'daleko') return nie(yield* czemu(view, type, od.at, dokad.at, !!pola))
 
   const wezly = przezMosty(m, pola.slice(1, -1), type.length)
   const calosc: Wezel[] = [{...od.at, sztywny: true}, ...wezly, {...dokad.at, sztywny: true}]

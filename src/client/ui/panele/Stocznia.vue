@@ -48,8 +48,15 @@ const woda = computed(() => {
   return pola
 })
 
+/** Najlepszy z tych, które da się wziąć od razu: na co brakuje towarów, tego nie ma co podsuwać */
 const wybrane = ref(
-  lista.value.findLast(s => s.level <= poziom.value && cena(s) <= (ui.me?.money ?? 0) && woda.value.some(p => floatsOn(s, p.akwen)))?.id ??
+  lista.value.findLast(
+    s =>
+      s.level <= poziom.value &&
+      cena(s) <= (ui.me?.money ?? 0) &&
+      woda.value.some(p => floatsOn(s, p.akwen)) &&
+      Object.entries(s.materials ?? {}).every(([co, n]) => (ui.me?.depot[co as Goods] ?? 0) >= n)
+  )?.id ??
     lista.value[0]?.id ??
     ''
 )

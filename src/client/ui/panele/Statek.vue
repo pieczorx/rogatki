@@ -393,6 +393,11 @@ async function wiez(): Promise<void> {
 </template>
 
 <style scoped>
+.zakladki {
+  flex: none;
+  padding: 0 8px;
+}
+
 .woda {
   display: grid;
   justify-items: center;

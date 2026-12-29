@@ -1,4 +1,4 @@
-import {describe, expect, it} from 'vitest'
+import {describe, expect, it, vi} from 'vitest'
 import {fleetOf, own} from '../src/server/sim/auta.ts'
 import {podniesRampe} from '../src/server/sim/poklad.ts'
 import {ruchOf} from '../src/server/sim/ruchwodny.ts'
@@ -12,6 +12,7 @@ import {footing} from '../src/shared/jazda.ts'
 import {chodliwe, miejscaAut, wSwiecie, zeSwiata} from '../src/shared/poklady.ts'
 import {dojazdDo} from '../src/shared/przystanki.ts'
 import {gdzie, torOf} from '../src/shared/rejs.ts'
+import {AUTO_ZA, RIDE_FEE} from '../src/shared/semafory.ts'
 import {isWater} from '../src/shared/worldgen.ts'
 import {touches} from '../src/shared/zegluga.ts'
 import {TestGame} from './pomoc.ts'
@@ -80,8 +81,9 @@ const doPrzystani = (g: TestGame, s: Statek, id: number): boolean =>
 
 describe('auta na promie', () => {
   it('kierowca wjeżdża po rampie, płynie, wysiada na pokładzie, wraca do auta i zjeżdża na drugim brzegu', () => {
-    const {g, a, b, s} = przeprawa()
+    const {g, p, a, b, s} = przeprawa()
     const gosc = g.join('ola')
+    gosc.money = 10_000
     const d = dojazdDo(a)
     const m = auto(g, gosc, d.x + 0.5, d.y + 0.5)
     g.put(gosc, d.x, d.y)
@@ -96,6 +98,7 @@ describe('auta na promie', () => {
     expect(g.run(60, () => m.prom !== undefined)).toBe(true)
     // Auto stoi względem promu w miejscu, choćby prom kręcił się w kółko
     const {u: pu, v: pv} = m.prom!
+    const kasa = vi.spyOn(g.game, 'earn')
     g.run(5, () => {
       const at = wSwiecie(s, pu, pv)
       expect(distance(m.x, m.y, at.x, at.y)).toBeLessThan(1e-6)
@@ -127,6 +130,11 @@ describe('auta na promie', () => {
         .map(([, d]) => say(d.text))
         .join()
     ).toContain('Przeprawa z autem')
+
+    const cena = Math.round(distance(a.x, a.y, b.x, b.y) * RIDE_FEE * AUTO_ZA)
+    expect(cena).toBeGreaterThan(0)
+    expect(kasa).toHaveBeenCalledWith(gosc, -cena)
+    expect(kasa).toHaveBeenCalledWith(p, cena)
     const e = dojazdDo(b)
     jedz(g, gosc, m, b.x + 0.5, b.y + 0.5)
     jedz(g, gosc, m, e.x + 0.5, e.y + 0.5)
@@ -231,21 +239,24 @@ describe('auta na promie', () => {
     expect(t.earned).toBeGreaterThan(200)
   })
 
-  it.each(['przeprawa', 'flisak', 'prom', 'fiord', 'poducha', 'sniadaniecki', 'prom-morski'])('%s na obu brzegach opuszcza rampę na pomost', typ => {
-    const {g, stacje} = linia(new TestGame(new Store(':memory:'), 11), 2, {seed: 4, typ, daleko: 110}, 'woda-pomost')
-    const p = g.join('ala')
-    const s = statek(g, p, typ, stacje[0]!)
-    zatrudnij(g, p, s, stacje)
-    const type = statekType(typ)
-    const rampy = new Set<number>()
-    g.run(900, () => {
-      const przy = ruchOf(g.game).kursy.get(s.id)?.przy
-      if (przy != null && g.world.rampy.all.has(s.id)) rampy.add(przy)
-      expect(touches(ruchOf(g.game).view, type, s).n).toBe(0)
-      return rampy.size === 2
-    })
-    expect(rampy.size).toBe(2)
-  })
+  it.each(['przeprawa', 'flisak', 'prom', 'fiord', 'poducha', 'sniadaniecki', 'prom-morski'])(
+    '%s na obu brzegach opuszcza rampę na pomost',
+    typ => {
+      const {g, stacje} = linia(new TestGame(new Store(':memory:'), 11), 2, {seed: 4, typ, daleko: 110}, 'woda-pomost')
+      const p = g.join('ala')
+      const s = statek(g, p, typ, stacje[0]!)
+      zatrudnij(g, p, s, stacje)
+      const type = statekType(typ)
+      const rampy = new Set<number>()
+      g.run(900, () => {
+        const przy = ruchOf(g.game).kursy.get(s.id)?.przy
+        if (przy != null && g.world.rampy.all.has(s.id)) rampy.add(przy)
+        expect(touches(ruchOf(g.game).view, type, s).n).toBe(0)
+        return rampy.size === 2
+      })
+      expect(rampy.size).toBe(2)
+    }
+  )
 
   it('podniesiona rampa to znowu woda', () => {
     const {g, s} = przeprawa()

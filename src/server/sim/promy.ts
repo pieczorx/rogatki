@@ -212,7 +212,8 @@ function odpraw(g: Game, t: Train, k: Kurs): void {
     return
   }
   t.motion.v = 1
-  if (przy) g.out.chunk(chunkAt(k.s.x, k.s.y), 'efekt', {t: 'syrena', statek: k.s.id, x: k.s.x, y: k.s.y})
+  // Przy ruchliwej przystani syrena za każdym razem byłaby nie do zniesienia
+  if (przy && g.random() < 0.35) g.out.chunk(chunkAt(k.s.x, k.s.y), 'efekt', {t: 'syrena', statek: k.s.id, x: k.s.x, y: k.s.y})
   skad.set(k, przy)
   tlumacz(g, t, null)
   status(g, t, 'jazda')

@@ -3,11 +3,13 @@ import {ruchOf} from '../src/server/sim/ruchwodny.ts'
 import {Store} from '../src/server/store.ts'
 import type {Station} from '../src/server/types.ts'
 import {statekType} from '../src/shared/catalog/statki.ts'
-import {distance} from '../src/shared/geo.ts'
+import {distance, DX, DY} from '../src/shared/geo.ts'
 import {gdzie, torOf} from '../src/shared/rejs.ts'
-import {touches} from '../src/shared/zegluga.ts'
+import {farFromHull, needsLift, touches} from '../src/shared/zegluga.ts'
+import {raised} from '../src/shared/zwodzone.ts'
 import {TestGame} from './pomoc.ts'
 import {linia, statek, zapytaj, zatrudnij} from './promy-pomoc.ts'
+import {przegrodz} from './woda.ts'
 
 describe('kursy statków', () => {
   it('kapitan wozi ludzi między przystaniami i zarabia', () => {
@@ -33,6 +35,33 @@ describe('kursy statków', () => {
     const info = g.game.statekInfo(s)
     expect(info.kurs).toMatchObject({id, layer: 'woda', stops: [a.id, b.id], tryb: 'wahadlo'})
     expect(g.do(p, {t: 'pociagi'}).trains!.find(one => one.id === id)).toMatchObject({layer: 'woda', statek: s.id})
+  })
+
+  it('zwodzony most podnosi się przed promem i opada, gdy prom przepłynie', () => {
+    const {g, p, stacje} = linia(new TestGame(new Store(':memory:'), 5), 2, {seed: 5, typ: 'prom'}, 'woda-rampa')
+    const [a, b] = stacje as [Station, Station]
+    const most = przegrodz(g, a, b, 'zwodzony')
+    const type = statekType('prom')
+    expect(needsLift(type, most)).toBe(true)
+
+    const s = statek(g, p, 'prom', a)
+    zatrudnij(g, p, s, stacje)
+    let podMostem = 0
+    let zamkniety = 0
+    const byl = new Set<number>()
+    g.run(400, () => {
+      const blisko = [0, 1, 2].some(i => farFromHull(type, s, most.x + 0.5 + DX[most.dir] * i, most.y + 0.5 + DY[most.dir] * i) < 0.3)
+      if (blisko) {
+        podMostem++
+        expect(raised(most, g.game.time)).toBeGreaterThan(0.95)
+      } else if (podMostem && !most.lift) zamkniety++
+      const {przy} = ruchOf(g.game).kursy.get(s.id)!
+      if (przy !== null) byl.add(przy)
+      return byl.size === 2 && zamkniety > 0
+    })
+    expect(podMostem).toBeGreaterThan(0)
+    expect(zamkniety).toBeGreaterThan(0)
+    expect(byl).toEqual(new Set([a.id, b.id]))
   })
 
   it('kurs układa się sam i podpowiada przystanie, do których statek dopłynie', () => {
