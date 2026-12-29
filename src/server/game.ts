@@ -183,6 +183,8 @@ const WARM_MS = 2000
 const WARM_DAY = 86_400_000
 /** Tyle w jednym takcie pracują obserwatoria. Do tego dochodzi najwyżej jedna zaczęta szosa, czyli do czterech milisekund. */
 const SURVEY_MS = 2
+/** Tyle milisekund w takcie wolno wytyczać teren, na który ktoś zaraz wejdzie */
+const TEREN_MS = 5
 
 /** Co o sobie mówi przeglądarka; każde pole może być czymkolwiek albo może go nie być */
 export type Claims = Partial<Record<keyof Profile, unknown>>
@@ -350,8 +352,8 @@ export class Game {
 
   /** Po powitaniu: okolica i to, co z niej widać */
   enter(player: Player): void {
-    this.#look(this.sessions.get(player.id)!)
-    this.explore(player)
+    this.#look(this.sessions.get(player.id)!, true)
+    this.explore(player, true)
     this.out.chunk(chunkAt(player.x, player.y), 'gracze', [this.playerInfo(player)])
     returnToDeck(this, player)
     greet(this, player)
@@ -453,7 +455,7 @@ export class Game {
     if (s) {
       s.stride = 3
       this.#place(s)
-      if (s.center !== chunkAt(x, y)) this.#look(s)
+      if (s.center !== chunkAt(x, y)) this.#look(s, true)
     }
     this.tell(p, {x, y, z: p.z ?? 0})
     this.showPlayer(p)
@@ -561,7 +563,8 @@ export class Game {
     else this.#around.set(here, new Set([s]))
   }
 
-  #look(s: Session): void {
+  /** `odRazu` dla tego, kto właśnie się gdzieś zjawił. Idącemu wystarczy, że nowy teren zdąży powstać, zanim do niego dojdzie. */
+  #look(s: Session, odRazu = false): void {
     s.center = chunkAt(s.player.x, s.player.y)
     const wanted = new Set<number>()
     this.#view(s.player, key => wanted.add(key))
@@ -572,10 +575,50 @@ export class Game {
     }
     for (const key of wanted) {
       if (s.chunks.has(key)) continue
-      s.chunks.add(key)
-      this.watch(key)
-      this.out.player(s.player.id, 'kawalek', this.chunkInfo(key))
+      if (odRazu || this.world.znany(key)) this.#pokaz(s, key)
+      else this.#czekaNaTeren(s, key)
     }
+  }
+
+  #pokaz(s: Session, key: number): void {
+    s.chunks.add(key)
+    this.watch(key)
+    this.out.player(s.player.id, 'kawalek', this.chunkInfo(key))
+  }
+
+  /** Teren, na którym nikt jeszcze nie był, i ci, którzy na niego czekają */
+  readonly #nowyTeren = new Map<number, Set<Session>>()
+  #mierniczy: {key: number; praca: Generator<void>} | null = null
+
+  #czekaNaTeren(s: Session, key: number): void {
+    const kto = this.#nowyTeren.get(key)
+    if (kto) kto.add(s)
+    else this.#nowyTeren.set(key, new Set([s]))
+  }
+
+  /** Wytyczanie szos przez nowy teren trwa, więc idzie po odrobinie na takt, a kawałek trafia do czekających gotowy */
+  #wytyczTeren(): void {
+    if (!this.#nowyTeren.size) return
+    const until = performance.now() + TEREN_MS
+    do {
+      if (!this.#mierniczy) {
+        const [key] = this.#nowyTeren.keys()
+        const {x, y} = chunkOf(key!)
+        this.#mierniczy = {key: key!, praca: this.world.prepare(x, y)}
+      }
+      if (!this.#mierniczy.praca.next().done) continue
+      const {key} = this.#mierniczy
+      this.#mierniczy = null
+      const kto = this.#nowyTeren.get(key)!
+      this.#nowyTeren.delete(key)
+      for (const s of kto) {
+        if (this.sessions.get(s.player.id) !== s) continue
+        this.#view(s.player, k => {
+          if (k === key && !s.chunks.has(key)) this.#pokaz(s, key)
+        })
+        this.explore(s.player)
+      }
+    } while (this.#nowyTeren.size && performance.now() < until)
   }
 
   /**
@@ -713,10 +756,14 @@ export class Game {
     if (n) this.toast(p, msg('Nowe kawałki na mapie: {n}. Nogi nawet nie bolą.', {n}), 'dobrze')
   }
 
-  explore(p: Player): void {
+  explore(p: Player, odRazu = false): void {
     const s = this.sessions.get(p.id)
     if (!s) return
-    const fresh = this.#unseen(s.explored, p.x, p.y, SIGHT * perkOf(p.items, 'wzrok'))
+    const fresh = this.#unseen(s.explored, p.x, p.y, SIGHT * perkOf(p.items, 'wzrok')).filter(key => {
+      const jest = odRazu || this.world.znany(key)
+      if (!jest) this.#czekaNaTeren(s, key)
+      return jest
+    })
     if (!fresh.length) return
     this.#show(p, fresh)
     // Pierwsze rozejrzenie się po okolicy to nie wyprawa
@@ -803,7 +850,7 @@ export class Game {
     if (s) {
       s.stride = 3
       this.#place(s)
-      this.#look(s)
+      this.#look(s, true)
     }
     this.tell(p, {riding: null, x: p.x, y: p.y})
     this.out.chunk(chunkAt(p.x, p.y), 'gracze', [this.playerInfo(p)])
@@ -916,6 +963,7 @@ export class Game {
     if (this.tick % 3 === 0) for (const t of this.world.pojazdy()) exchange(this, t, dt * 3)
     if (this.tick % 5 === 0) this.#explorers()
     this.#survey()
+    this.#wytyczTeren()
     if (this.casts.size) stepFishing(this)
     stepLines(this, began)
     const rata = this.tick % 10

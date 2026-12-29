@@ -617,6 +617,15 @@ export class World implements TileView, LandView, PasyView {
     return this.gen.villagesIn(x - reach, y - reach, x + CHUNK + reach, y + CHUNK + reach)
   }
 
+  /** Czy ten kawałek już powstał, choćby czekał jeszcze w bazie */
+  znany(key: number): boolean {
+    if (this.#chunks.has(key)) return true
+    if (!this.store.chunk(key)) return false
+    const {x, y} = chunkOf(key)
+    this.chunk(x, y)
+    return true
+  }
+
   /** To samo co `chunk`, tylko z przerwami: szosy wytyczają się po jednej, więc nikomu nie staje od tego gra */
   *prepare(cx: number, cy: number): Generator<void> {
     const key = chunkKey(cx, cy)
@@ -627,6 +636,15 @@ export class World implements TileView, LandView, PasyView {
         if (this.#sites.has(v.site)) continue
         for (const x of [v.x - VILLAGE_REACH, v.x + VILLAGE_REACH])
           for (const y of [v.y - VILLAGE_REACH, v.y + VILLAGE_REACH]) yield* this.gen.pave(toChunk(x), toChunk(y))
+      }
+      // Złoże na skraju zagląda na szosy u sąsiada
+      const [x, y] = [cx * CHUNK, cy * CHUNK]
+      const obok = new Set(
+        this.gen.depositsIn(x - 1, y - 1, x + CHUNK, y + CHUNK).flatMap(d => underDeposit(d).map(q => chunkAt(q.x, q.y)))
+      )
+      for (const k of obok) {
+        const {x, y} = chunkOf(k)
+        if (!this.#chunks.has(k)) yield* this.gen.pave(x, y)
       }
     }
     this.chunk(cx, cy)
