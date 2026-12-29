@@ -3,9 +3,10 @@ import {computed, nextTick, onMounted, useTemplateRef, watch} from 'vue'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {konto, mozna, zalogowane} from '../../konto.ts'
 import Ikona from '../Ikona.vue'
+import KodPostaci from './KodPostaci.vue'
 import Logowanie from './Logowanie.vue'
 
-/** „Mam już konto” pod przyciskiem wejścia. Okno otwiera się też samo, gdy ktoś wraca od Google albo z listu. */
+/** „Mam już postać” pod przyciskiem wejścia: kontem albo kodem. Okno otwiera się też samo, gdy ktoś wraca od Google albo z listu. */
 const okno = useTemplateRef('okno')
 const znany = zalogowane()
 
@@ -33,8 +34,8 @@ onMounted(pokaz)
 </script>
 
 <template>
-  <button v-if="mozna() && !znany" type="button" class="mam" @click="konto.okno = true">
-    <Ikona znak="klodka" /> {{ tr('Mam już konto') }}
+  <button v-if="!znany" type="button" class="mam" @click="konto.okno = true">
+    <Ikona znak="klodka" /> {{ tr('Mam już postać') }}
   </button>
   <dialog
     ref="okno"
@@ -50,7 +51,16 @@ onMounted(pokaz)
         <h2>{{ tytul }}</h2>
         <button type="button" class="zamknij" :aria-label="tr('Zamknij')" @click="konto.okno = false"><Ikona znak="zamknij" /></button>
       </header>
-      <div class="papier przewijane"><Logowanie /></div>
+      <div class="papier przewijane">
+        <Logowanie v-if="mozna()" />
+        <template v-if="konto.krok === 'sposoby'">
+          <p v-if="mozna()" class="albo">
+            <span>{{ tr('albo kodem postaci') }}</span>
+          </p>
+          <KodPostaci @gotowe="konto.okno = false" />
+          <p class="cicho">{{ tr('Kod skopiujesz w Ustawieniach gry, na urządzeniu, na którym jest twoja postać.') }}</p>
+        </template>
+      </div>
     </template>
   </dialog>
 </template>
@@ -78,8 +88,7 @@ onMounted(pokaz)
 /* Na dole telefonu stoją „Losuj” i „Graj”, więc odnośnik idzie nad szafę */
 .ciasno .mam {
   order: -1;
-  min-height: 38px;
-  margin-bottom: -6px;
+  margin: -3px 0 -9px;
 }
 
 .mam:hover {
@@ -148,6 +157,8 @@ h2 {
 }
 
 .papier {
+  display: grid;
+  gap: 12px;
   min-height: 0;
   margin: -5px 9px 0;
   padding: 22px 17px 18px;

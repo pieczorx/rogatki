@@ -6,7 +6,7 @@ opis: Jak grać jedną postacią na telefonie i na komputerze: przez konto albo 
 grupa: start
 kolejnosc: 10
 obrazek: /obrazy/wiki/przeniesienie-postaci.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-30
 ---
 
 Zaloguj się na obu urządzeniach na to samo [konto](@wiki/konto) i gotowe: wszędzie czeka ta sama postać. Bez konta też się da, tylko zamiast logowania kopiujesz kod z Ustawień i wklejasz go na drugim urządzeniu.
@@ -15,7 +15,7 @@ Zaloguj się na obu urządzeniach na to samo [konto](@wiki/konto) i gotowe: wsz�
 
 <!--wstaw:konta-->
 
-Na urządzeniu, na którym grasz teraz, otwórz Ustawienia, potem „Konto”, i zaloguj się przez Google, Facebooka albo e-mail. Na nowym urządzeniu wybierz na starcie „Mam już konto” i zrób to samo.
+Na urządzeniu, na którym grasz teraz, otwórz Ustawienia, potem „Konto”, i zaloguj się przez Google, Facebooka albo e-mail. Na nowym urządzeniu wybierz na starcie „Mam już postać” i zrób to samo.
 
 Jeśli na nowym urządzeniu zdążyła już powstać druga postać, gra zapyta, czy je [połączyć](@wiki/konto).
 
@@ -32,11 +32,11 @@ Na starym urządzeniu:
 
 Na nowym:
 
-1. Otwórz grę i wejdź w to samo miejsce w Ustawieniach.
+1. Otwórz grę i na ekranie startowym kliknij „Mam już postać”.
 2. Wklej kod i kliknij „Wczytaj”.
-3. Potwierdź przyciskiem „Zamień”.
+3. Przed szlabanem staje twoja postać. Kliknij „Graj”.
 
-I znowu jesteś we własnych gaciach, dokładnie tam, gdzie ostatnio.
+I znowu jesteś we własnych gaciach, dokładnie tam, gdzie ostatnio. Imię i wygląd wracają razem z postacią. Jeśli gra już działa, ten sam kod wkleisz w Ustawieniach.
 
 > Kod niczego nie łączy. Postać, która była na nowym urządzeniu, zniknie z niego. Jeśli zdążyła się spodobać, najpierw skopiuj jej kod i gdzieś go zapisz.
 

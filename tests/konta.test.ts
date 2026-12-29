@@ -258,6 +258,27 @@ describe('konto', () => {
   })
 })
 
+describe('kod postaci', () => {
+  it('mówi, czyja to postać, a literówka nie zakłada nowej', async () => {
+    const stare = new Urzadzenie()
+    const p = grown(stare.play('Dawna Znajoma'))
+    const {status, data} = await stare.ask('/postac', {})
+    expect(status).toBe(200)
+    expect(data).toEqual({name: p.name, look: p.look, country: '', level: 5})
+    const ile = g.world.players.size
+    const pudlo = await new Urzadzenie().ask('/postac', {})
+    expect(pudlo.status).toBe(404)
+    expect(pudlo.data.error).toBe('Nie ma postaci z takim kodem. Sprawdź, czy jest cały.')
+    expect(g.world.players.size).toBe(ile)
+  })
+
+  it('nie da się zgadywać bez końca', async () => {
+    const obcy = new Urzadzenie()
+    for (let i = 0; i < 30; i++) expect((await obcy.ask('/postac', {})).status).toBe(404)
+    expect((await obcy.ask('/postac', {})).status).toBe(429)
+  })
+})
+
 describe('ktoś chce wejść na cudze konto', () => {
   let ola: Urzadzenie
   let zly: Urzadzenie

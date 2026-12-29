@@ -3,7 +3,8 @@ import {ANIMAL_IDS, type AnimalLook, cleanLook, cleanName, FUR_COUNT, GLASSES, H
 import type {LangId} from '../shared/i18n/jezyki.ts'
 import {lang} from '../shared/i18n/tlumacz.ts'
 import {cleanCountry, guessCountry} from '../shared/kraje.ts'
-import {BEARDS, BODIES, type BodyLook, CAVE_WEAR, FACES, HAIR_COLORS, HAIRS, type HumanLook, SKINS} from '../shared/ludzie.ts'
+import {BEARDS, BODIES, type BodyLook, bodyPrice, CAVE_WEAR, FACES, HAIR_COLORS, HAIRS, type HumanLook, SKINS} from '../shared/ludzie.ts'
+import type {Profile as SaidProfile} from '../shared/protocol.ts'
 import {GOTOWI} from './ui/gotowi.ts'
 
 const PROFILE = 'rogatki-profil'
@@ -73,6 +74,8 @@ interface Profile {
   country: string
   /** Na ekranie startowym coś zmieniono, a serwer jeszcze o tym nie wie */
   edited: boolean
+  /** Końcówka klucza postaci, do której należą to imię i wygląd; null, dopóki nikt stąd nie wszedł do gry */
+  czyj: string | null
   /** Za nowe ciało już się płaci, więc zmienia je tylko lustro w grze */
   paid: boolean
   sound: number
@@ -86,6 +89,9 @@ interface Profile {
   /** Znajomi widzą mój znacznik na swojej mapie */
   znacznik: boolean
 }
+
+let key = readStore(KEY)
+const koncowka = (): string | null => key?.slice(-8) || null
 
 function read(): Profile {
   let saved: Partial<Record<keyof Profile, unknown>> = {}
@@ -103,6 +109,8 @@ function read(): Profile {
     look: human ?? {...pick(GOTOWI).cialo, wear: CAVE_WEAR},
     country: typeof saved.country === 'string' ? cleanCountry(saved.country) : guessCountry(navigator.languages),
     edited: saved.edited === true || !human,
+    // Starszy zapis tego nie mówi, ale skoro nic nie czekało na wysłanie, to imię i wygląd przyszły z serwera
+    czyj: typeof saved.czyj === 'string' ? saved.czyj : saved.czyj === undefined && saved.edited === false ? koncowka() : null,
     paid: saved.paid === true && human !== null,
     sound: volume(saved.sound, 0.7),
     music: volume(saved.music, 0.35),
@@ -115,8 +123,6 @@ function read(): Profile {
 
 export const profile = reactive(read())
 watch(profile, value => writeStore(PROFILE, JSON.stringify(value)), {deep: true, immediate: true})
-
-let key = readStore(KEY)
 
 /** Jedyny dowód, że to ta sama osoba. Kto go ma, ten ma postać, więc nie pokazujemy go poza ustawieniami. */
 export function secretKey(): string {
@@ -131,8 +137,19 @@ export function forgetMe(): void {
   writeStore(PROFILE, JSON.stringify({sound, music, quality, blood}))
 }
 
-/** Klucz z innego urządzenia: po odświeżeniu wraca tamta postać */
 export function useKey(value: string): void {
   key = value.trim()
   writeStore(KEY, key)
+}
+
+/** Z tej przeglądarki ktoś już grał i dalej tu mieszka */
+export const maPostac = (): boolean => profile.czyj !== null && profile.czyj === koncowka()
+
+/** Czy znana postać ma się przebrać. Zmiany zrobione przy innym kluczu były dla kogo innego. */
+export const przebrana = (): boolean => profile.edited && maPostac()
+
+/** Serwer mówi, kim naprawdę jest postać z tego klucza */
+export function poznaj({name, look, country}: SaidProfile, level: number): void {
+  // Kto ostatnio grał zwierzęciem, dopiero wybierze sobie ciało
+  Object.assign(profile, {name, look: isHuman(look) ? look : profile.look, country, edited: false, paid: bodyPrice(level) > 0, czyj: koncowka()})
 }

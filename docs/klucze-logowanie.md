@@ -95,7 +95,7 @@ Gracze stracą połączenie na kilka sekund. Następne wdrożenia kluczy nie rus
 
 1. Otwórz `https://rogatki.apkeo.pl/api/uslugi`. Przy `google`, `facebook` i `mail` ma być `true` tam, gdzie wpisane są klucze.
 2. Zagraj chwilę, wciśnij kłódkę „Zapisz postać” i załóż konto kodem z listu. List ma przyjść w parę sekund i nie wpaść do spamu.
-3. Na telefonie wybierz na starcie „Mam już konto” i zaloguj się tak samo. Ma czekać ta sama postać.
+3. Na telefonie wybierz na starcie „Mam już postać” i zaloguj się tak samo. Ma czekać ta sama postać.
 4. W komputerze, w ustawieniach pod „Konto”, dodaj drugi sposób: Google albo Facebooka.
 
 ## Gdy coś nie działa

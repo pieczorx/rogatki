@@ -6,7 +6,7 @@ Leaving us? The door is just here, and nobody will ask why.
 
 ## In the game {#gra}
 
-1. Open the [game](@gra) on the device your character lives on. If it is a new device, choose "I've been here before" and sign in first.
+1. Open the [game](@gra) on the device your character lives on. If it is a new device, choose "I've been here before" first, then sign in or paste its code.
 2. Open the settings (the cogwheel), then "Account".
 3. At the very bottom press "Delete account and character", then "Delete for good".
 
