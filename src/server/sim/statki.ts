@@ -90,6 +90,8 @@ export interface Armada {
   /** `rodzaj|nabrzeże` -> ilu ludzi albo ile towaru czeka; po restarcie nabrzeża są znowu pełne */
   pools: Map<string, Pool>
   jams: Map<number, Jam>
+  /** Statki, które prowadzi kapitan z kursem */
+  zKapitanem: Set<number>
   view: SeaView
 }
 
@@ -129,6 +131,7 @@ export function armadaOf(g: Game): Armada {
     pumps: new Map(),
     pools: new Map(),
     jams: new Map(),
+    zKapitanem: new Set(),
     view: seaOf(g.world)
   }
   armadas.set(g, a)
@@ -196,7 +199,10 @@ function crowd(g: Game, type: StatekType, at: Pose, me: Statek | null, gap = 0.2
 
 /** Statek bez sternika albo ze sternikiem, który zasnął: ustępuje miejsca i nie zajmuje portu na zawsze */
 const DOZE_MS = 5000
-export const idle = (g: Game, s: Statek): boolean => s.helm === null || g.time - (armadaOf(g).helms.get(s.id)?.at ?? 0) > DOZE_MS
+export function idle(g: Game, s: Statek): boolean {
+  const {helms, zKapitanem} = armadaOf(g)
+  return !zKapitanem.has(s.id) && (s.helm === null || g.time - (helms.get(s.id)?.at ?? 0) > DOZE_MS)
+}
 
 interface Search {
   me?: Statek | null

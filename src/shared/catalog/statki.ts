@@ -27,6 +27,10 @@ export interface StatekType {
   range?: number
   /** Ile osób wejdzie na pokład razem ze sternikiem; tyle miejsc daje `statekSeats` */
   seats: number
+  /** Ile aut mieści się na pokładzie; tylko promy, a one stają dziobem do brzegu */
+  auta?: number
+  /** Ma dwa dzioby, więc nigdy nie musi się obracać */
+  dwustronny?: true
   /** Ile sztuk towaru mieści ładownia */
   hold?: number
   /** Co trzeba zwieźć do składu, zanim stocznia go zbuduje */
