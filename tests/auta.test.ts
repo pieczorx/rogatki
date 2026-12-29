@@ -795,13 +795,12 @@ describe('policja', () => {
     const {g, p, road} = start()
     const line = straight(g, road)
     const a = put(g, p.id, line.from)
-    g.world.moveAuto(a, line.from.x + 0.5, line.from.y + 0.5)
+    // Prosta zaczyna się na skrzyżowaniu, a na pasach nikt nie ginie
+    g.world.moveAuto(a, line.from.x + Math.cos(line.angle) * 2 + 0.5, line.from.y + Math.sin(line.angle) * 2 + 0.5)
     const victim = g.join('pieszy')
     g.run(9)
     g.game.sessions.get(victim.id)!.safeUntil = g.game.time + 5000
     ;[victim.x, victim.y] = [a.x, a.y]
-    // Kto gdzie stoi, serwer spisuje raz na takt
-    g.run(0.1)
     hitPeople(g.game, a, a.x, a.y, 6, p)
     expect(victim.stats.rozjechany ?? 0).toBe(0)
     expect(p.wanted ?? null).toBeNull()
