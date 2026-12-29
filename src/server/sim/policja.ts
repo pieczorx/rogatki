@@ -218,8 +218,8 @@ function watchRoads(g: Game): void {
   }
 }
 
-/** Co sekundę: radiowozy, mandaty i te dwa procent, którym się udaje */
+/** Co sekundę: radiowozy, mandaty i te dwa procent, którym się udaje. Każdy pościg w swoim takcie, bo radiowozy szukają drogi. */
 export function stepPolice(g: Game): void {
-  watchRoads(g)
-  for (const c of chasesOf(g).values()) stepChase(g, c)
+  if (g.tick % 10 === 0) watchRoads(g)
+  for (const c of chasesOf(g).values()) if ((g.tick + c.p.id) % 10 === 0) stepChase(g, c)
 }

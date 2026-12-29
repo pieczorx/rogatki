@@ -699,7 +699,11 @@ describe('policja', () => {
       while (chasesOf(g.game).size) {
         g.now += 1000
         g.game.time = g.now
-        stepPolice(g.game)
+        // Pościg ma swój takt w każdej sekundzie
+        for (let k = 0; k < 10; k++) {
+          g.game.tick++
+          stepPolice(g.game)
+        }
       }
       const escaped = (p.stats.ucieczki ?? 0) > before
       expect(escaped).toBe(fate.escapes)

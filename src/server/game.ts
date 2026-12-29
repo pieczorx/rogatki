@@ -183,6 +183,9 @@ const SURVEY_MS = 2
 /** Co o sobie mówi przeglądarka; każde pole może być czymkolwiek albo może go nie być */
 export type Claims = Partial<Record<keyof Profile, unknown>>
 
+/** W którym takcie każdej sekundy przychodzi kolej na wielkie rachunki całego świata */
+const RATA = {przemysl: 2, miasta: 4, ziemia: 6}
+
 export class Game {
   readonly world: World
   readonly network: Network
@@ -900,7 +903,8 @@ export class Game {
     this.#survey()
     if (this.casts.size) stepFishing(this)
     stepLines(this, began)
-    if (this.tick % 10 === 0) {
+    const rata = this.tick % 10
+    if (rata === 0) {
       stepSeasons(this)
       stepEvents(this)
       stepGears(this)
@@ -908,18 +912,23 @@ export class Game {
       stepOrders(this)
       if (this.races.size) stepRaces(this)
       stepCrossings(this)
-      spawnPassengers(this, 1)
-      stepIndustry(this, 1)
-      stepTowns(this, 1)
-      if (this.tick % 100 === 0) {
-        stepOffices(this)
-        stepOffers(this)
-      }
+    }
+    spawnPassengers(this, rata)
+    // To, co dzieje się raz na sekundę, ale w całym świecie, ma swój takt: razem byłoby je czuć jako szarpnięcie
+    if (rata === RATA.przemysl) stepIndustry(this, 1)
+    if (rata === RATA.miasta) stepTowns(this, 1)
+    if (this.tick % 100 === RATA.miasta) {
+      stepOffices(this)
+      stepOffers(this)
+    }
+    if (rata === RATA.ziemia) {
       stepLand(this)
       stepRent(this, 1)
-      stepPolice(this)
-      stepDeliveries(this)
-      stepMisje(this)
+    }
+    stepPolice(this)
+    if (rata === 0) stepDeliveries(this)
+    stepMisje(this)
+    if (rata === 0) {
       stepPogoda(this)
       stepSlawa(this)
       stepPodglady(this)
