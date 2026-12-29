@@ -144,6 +144,8 @@ export interface Player extends Hobby {
   bannedUntil?: number
   /** Ile sekund już gra; bez pola: od czasów, gdy nikt tego nie liczył */
   grane?: number
+  /** Kasa i liczniki z chwili wyjścia z gry: z nich wynika, co wydarzyło się do powrotu */
+  wyjscie?: {money: number; zarobek: number; ludzie: number; goal: number; level: number}
 }
 
 export interface PassengerGroup {

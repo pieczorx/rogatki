@@ -82,7 +82,7 @@ Wszystkie liczby są w `src/shared/balance.ts`.
 - Bilet: stawka × odległość w linii prostej między stacjami × komfort. Wożenie w kółko nic nie daje.
 - Pasażer ma cel: miejscowość, do której da się dojechać z tej stacji.
 - Poziom gracza rośnie od doświadczenia i odblokowuje narzędzia oraz tabor.
-- Gdy właściciela nie ma, jego maszyniści jeżdżą jeszcze 8 godzin za ćwierć stawki, a potem zjeżdżają na bocznicę.
+- Gdy właściciela nie ma, jego maszyniści jeżdżą jeszcze 8 godzin, a potem zjeżdżają na bocznicę. Wszystko, co zarabia się samo (czynsz, kursy, udział z przystanku, prowizja burmistrza), mnoży się przez `nadzor(g, p)` z `sim/ziemia.ts`: zaraz po wyjściu z gry to ćwierć stawki, a potem coraz mniej, więc cała nieobecność jest warta najwyżej 25 minut gry (`OFFLINE_MINUTES`). Po przerwie dłuższej niż 10 minut gracz dostaje zdarzenie `powrot` z podsumowaniem.
 
 ## Zapis
 

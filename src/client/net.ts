@@ -8,7 +8,7 @@ import type {ClientEvents, Drive, Profile, ServerEvents, SocketEvents} from '../
 import {bytes, openChunk, readWire} from '../shared/wire.ts'
 import {koniecMisji} from './misje.ts'
 import {announce, bite, endRace, lostRod, party, setRace} from './party.ts'
-import {actions, addChat, phone, toast, ui} from './state.ts'
+import {actions, addChat, openPanel, phone, toast, ui} from './state.ts'
 import {trop} from './trop.ts'
 import {profile, secretKey} from './profile.ts'
 import {WERSJA, wezNowa} from './wersja.ts'
@@ -97,6 +97,7 @@ on('znak', (id, at) => {
   const f = phone.state?.friends.find(z => z.id === id)
   if (f) f.znak = at ?? undefined
 })
+on('powrot', co => void (ui.panel || openPanel({kind: 'powrot', co})))
 on('wydarzenie', event => (party.event = event))
 on('wyscig', setRace)
 on('koniec-wyscigu', endRace)

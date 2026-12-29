@@ -51,6 +51,14 @@ export default [
     obraz: 'pociag'
   },
   {
+    id: 'powrot-do-gry',
+    rodzaj: 'lepsze',
+    tytul: 'Po powrocie wiesz, co się działo',
+    opis: 'Gra pokazuje, ile przyniosły czynsz i pociągi i kto coś od ciebie kupił. Pod twoją nieobecność zarabia się teraz wolniej.',
+    gdzie: [],
+    obraz: 'moneta'
+  },
+  {
     id: 'pelny-ekran',
     rodzaj: 'nowe',
     tytul: 'Pełny ekran jednym kliknięciem',

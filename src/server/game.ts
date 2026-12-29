@@ -96,7 +96,7 @@ import {stepTowns} from './sim/towns.ts'
 import {specOf, stepTrain} from './sim/trains.ts'
 import {stepTramwaje} from './sim/tramwaje.ts'
 import {stepAccidents} from './sim/wypadki.ts'
-import {comeBack, greet, stepLand, stepRent, totalIncome} from './sim/ziemia.ts'
+import {comeBack, greet, stepLand, stepRent, totalIncome, zapamietaj} from './sim/ziemia.ts'
 import {stepZwodzone} from './sim/zwodzone.ts'
 import {
   type Auto,
@@ -356,6 +356,7 @@ export class Game {
     if (session.stowed) player.gear ??= session.stowed
     this.swimmers.delete(session)
     player.seen = this.time
+    zapamietaj(player)
     this.world.touch('gracz', player)
     for (const key of session.chunks) this.unwatch(key)
     skonczPodglad(this, id)

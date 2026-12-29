@@ -903,6 +903,21 @@ export type Effect =
   | {t: 'zaspa'; auto: number; x: number; y: number; index: number}
   /** Ktoś użył rzeczy ze sklepu, a widzą to wszyscy obok */
   | {t: 'uzyto'; player: number; item: string; x: number; y: number; cel?: Point}
+export interface Powrot {
+  /** Ile milisekund nikogo nie było */
+  away: number
+  czynsz: number
+  pociagi: number
+  /** Urząd, cudze pociągi, sprzedaż i nagrody, a po odjęciu opłat i kraks bywa ujemne */
+  reszta: number
+  /** Ile osób przewiozły pociągi */
+  ludzie: number
+  cele: number
+  /** Nowy poziom, jeśli ktoś go w tym czasie zdobył */
+  poziom: number | null
+  wiesci: Msg[]
+}
+
 export interface Toast {
   text: Msg
   tone: 'info' | 'dobrze' | 'zle'
@@ -979,6 +994,8 @@ export interface ServerEvents {
   kompas: (at: {x: number; y: number} | null) => void
   /** Znajomy postawił albo zdjął swój znacznik */
   znak: (player: number, at: Point | null) => void
+  /** Po dłuższej nieobecności: co się przez ten czas działo */
+  powrot: (powrot: Powrot) => void
   wydarzenie: (event: WorldEvent | null) => void
   wyscig: (race: Race) => void
   'koniec-wyscigu': (race: number) => void

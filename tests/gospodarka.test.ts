@@ -4,7 +4,7 @@ import {POLKI} from '../src/client/ui/budynki.ts'
 import {incomeOf, totalIncome} from '../src/server/sim/ziemia.ts'
 import {Store} from '../src/server/store.ts'
 import type {Building, Player, Town} from '../src/server/types.ts'
-import {fare, REFUND} from '../src/shared/balance.ts'
+import {fare, offlineMinutes, REFUND} from '../src/shared/balance.ts'
 import {BUILDING_LIST, type BuildingType, buildingType, BUILDINGS} from '../src/shared/catalog/buildings.ts'
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {fullIncome, paybackMinutes, tradeOf} from '../src/shared/czynsz.ts'
@@ -379,7 +379,7 @@ describe('czynsz', () => {
     expect(p.stats.czynsz).toBe(1)
   })
 
-  it('wpada co kwadrans minuty bez gubienia groszy, a nieobecnym czwarta część przy powrocie', () => {
+  it('wpada co kwadrans minuty bez gubienia groszy, a nieobecnym mniejsza część przy powrocie', () => {
     const {g, p, t} = start()
     for (let i = 0; i < 3; i++) raise(g, p, 'papowka', t)
     g.run(600)
@@ -399,7 +399,7 @@ describe('czynsz', () => {
     g.now += 60 * 60_000
     g.run(0.1)
     g.join('ala')
-    expect((p.money - money) / (income * 60)).toBeCloseTo(0.25, 1)
+    expect((p.money - money) / (income * offlineMinutes(60 * 60_000))).toBeCloseTo(1, 1)
   })
 
   it('zwrot z domu to 25-40 minut, a droższe budynki zwracają się dłużej', () => {

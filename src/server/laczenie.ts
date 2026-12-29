@@ -131,6 +131,8 @@ const RULES: Rules & Record<string, (a: Player, b: Player, pair: Pair) => unknow
   crashes: (a, b) => (a.crashes || b.crashes ? [...(a.crashes ?? []), ...(b.crashes ?? [])].sort((x, y) => x - y) : undefined),
   bannedUntil: (a, b) => (a.bannedUntil || b.bannedUntil ? Math.max(a.bannedUntil ?? 0, b.bannedUntil ?? 0) : undefined),
   grane: (a, b) => (a.grane ?? 0) + (b.grane ?? 0),
+  // Suma dwóch majątków nie ma jednej chwili wyjścia, z którą dałoby się ją porównać
+  wyjscie: () => undefined,
 
   gear: a => a.gear,
   gears: (a, b) => both(a.gears, b.gears),

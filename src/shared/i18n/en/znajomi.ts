@@ -67,7 +67,24 @@ export default {
   'Przeciągnij myszą, żeby się rozejrzeć': 'Drag with the mouse to look around',
   'Przeciągnij myszą albo przysuń ją do brzegu, żeby się rozejrzeć': 'Drag with the mouse or move it to the edge to look around',
 
+  // Powrót do gry
+  'Dobrze, że jesteś': 'Good to have you back',
+  'Nie było cię {n} {n|minutę|minuty|minut}': 'You were away for {n} {n|minute|minutes}',
+  'Nie było cię {n} {n|godzinę|godziny|godzin}': 'You were away for {n} {n|hour|hours}',
+  'Nie było cię {n} {n|dzień|dni|dni}': 'You were away for {n} {n|day|days}',
+  'Bez ciebie wszystko zwalnia, więc cała przerwa jest warta najwyżej {n} minut gry.':
+    'Things slow down without you, so the whole break is worth {n} minutes of play at most.',
+  'Cała reszta': 'Everything else',
+  'nagrody, opłaty, sprzedaż': 'rewards, fees, sales',
+  'Zaliczone cele': 'Goals completed',
+  'Nowy poziom': 'New level',
+  'W tym czasie': 'Meanwhile',
+  'Do roboty': 'Back to work',
+
   // Nowości
+  'Po powrocie wiesz, co się działo': 'Come back and see what happened',
+  'Gra pokazuje, ile przyniosły czynsz i pociągi i kto coś od ciebie kupił. Pod twoją nieobecność zarabia się teraz wolniej.':
+    'The game shows what rent and trains brought in and who bought something from you. You now earn more slowly while you’re away.',
   'Rozglądanie działa w każdej przeglądarce': 'Looking around works in every browser',
   'Gdy przeglądarka nie chce schować myszy, przeciągnij nią albo przysuń ją do brzegu ekranu. Po Esc wystarczy jedno kliknięcie.':
     'If the browser won’t hide the mouse, drag with it or move it to the edge of the screen. After Esc one click is enough.',
