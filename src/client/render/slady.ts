@@ -1,5 +1,6 @@
 import {Color, InstancedMesh, Matrix4, Quaternion, type Scene, Vector3} from 'three'
-import {dirsOf, DX, DY, turn} from '../../shared/geo.ts'
+import {drogaPod} from '../../shared/drogi.ts'
+import {dirsOf, DX, DY, SKOSY, turn, UX, UY} from '../../shared/geo.ts'
 import {odsniezone} from '../../shared/jazda.ts'
 import {czytaj, pasW, plaster, punktPlastra, type Zapis} from '../../shared/pasy.ts'
 import {hash} from '../../shared/random.ts'
@@ -8,7 +9,8 @@ import {isWater, Terrain} from '../../shared/worldgen.ts'
 import {world} from '../world.ts'
 import {Shape, type Vec, WORLD} from './kit.ts'
 import {levelAt, levelOf} from './line.ts'
-import {ASPHALT} from './streets.ts'
+import {ramie, glebokosc} from './models/ukos.ts'
+import {ASPHALT, HALF} from './streets.ts'
 
 const {cos, sin, hypot, floor, PI} = Math
 const UP = new Vector3(0, 1, 0)
@@ -50,7 +52,8 @@ export function podKolem(x: number, y: number): 'snieg' | 'bloto' | null {
   const [tx, ty] = [floor(x), floor(y)]
   if (isWater(world.kind(tx, ty)) || world.rail(tx, ty) || world.tram(tx, ty)) return null
   const land = world.biome(tx, ty)
-  if (world.road(tx, ty)) return zaspaAt(tx, ty) > 0.25 ? 'snieg' : null
+  const q = drogaPod(world, x, y)
+  if (q) return zaspaAt(q.x, q.y) > 0.25 ? 'snieg' : null
   if (silaOf('bialo', land, world.now) > 0.3 || silaOf('zaspy', land, world.now) > 0.3) return 'snieg'
   return silaOf('bloto', land, world.now) > 0.35 ? 'bloto' : null
 }
@@ -58,7 +61,10 @@ export function podKolem(x: number, y: number): 'snieg' | 'bloto' | null {
 const GRUNTOWE: ReadonlySet<number> = new Set([0, 2, 7])
 const podlozeOf = (x: number, y: number): Podloze => (GRUNTOWE.has(world.surface(x, y)) ? 1 : 0)
 
-const glowna = (x: number, y: number): boolean => world.road(floor(x), floor(y)) !== 0 && podlozeOf(floor(x), floor(y)) === 0
+const glowna = (x: number, y: number): boolean => {
+  const q = drogaPod(world, x, y)
+  return q !== null && podlozeOf(q.x, q.y) === 0
+}
 
 /** Ile śniegu leży na tym polu drogi, 0-1; ta sama reguła, z której auto liczy swoją prędkość */
 export function zaspaAt(x: number, y: number): number {
@@ -73,7 +79,10 @@ export function kaluzaAt(x: number, y: number): {x: number; y: number; r: number
   const wet = silaOf('mokro', world.biome(x, y), world.now)
   if (wet < 0.1 || isWater(world.kind(x, y))) return null
   const p = {x: x + 0.32 + ((h >>> 7) % 37) / 100, y: y + 0.32 + ((h >>> 13) % 37) / 100, r: (0.17 + ((h >>> 19) % 17) / 100) * wet}
-  return naAsfalcie(czytaj(world.pasy(x, y)), p.x - x - 0.5, p.y - y - 0.5, p.r) ? p : null
+  const [u, v] = [p.x - x - 0.5, p.y - y - 0.5]
+  // Załamanie na skos mija środek pola
+  if (world.road(x, y) & SKOSY && glebokosc(world.road(x, y), HALF, u, v) < p.r * 0.6) return null
+  return naAsfalcie(czytaj(world.pasy(x, y)), u, v, p.r) ? p : null
 }
 
 /** Czy plama zmieści się na jezdni; na szerokiej drodze środek pola bywa trawnikiem, a węzeł potrafi wisieć wyżej */
@@ -158,7 +167,8 @@ export class Slady {
     const l = this.#moved(who, x, y, how === 'buty' ? 0.19 : 0.17)
     const kind = l && podKolem(x, y)
     if (!l || !kind || glowna(x, y)) return
-    const h = world.road(floor(x), floor(y)) ? levelOf(floor(x), floor(y)) + ASPHALT + 0.02 : world.ground(x, y)
+    const q = drogaPod(world, x, y)
+    const h = q ? levelOf(q.x, q.y) + ASPHALT + 0.02 : world.ground(x, y)
     const put = (side: number, long: number, wide: number): void =>
       this.#mark(x - sin(angle) * side, y + cos(angle) * side, angle, long, wide, h, kind)
     if (how === 'buty') put(l.left ? 0.034 : -0.034, 0.075, 0.036)
@@ -169,7 +179,7 @@ export class Slady {
   #mark(x: number, y: number, angle: number, long: number, wide: number, h: number, kind: 'snieg' | 'bloto'): void {
     const i = this.#next
     this.#next = (i + 1) % MARKS
-    const road = world.road(floor(x), floor(y)) !== 0
+    const road = drogaPod(world, x, y) !== null
     spin.setFromAxisAngle(UP, -angle)
     if (!road) spin.premultiply(lean(x, y))
     // Każdy odcisk odrobinę wyżej od poprzedniego, żeby dwa na sobie nie migotały
@@ -311,7 +321,8 @@ export class Laty {
     for (const d of dirsOf(mask)) {
       // Na głównej drodze śnieg zostaje tylko przy krawężniku, bo środkiem jeździ piaskarka
       const side = main ? (i % 2 ? 0.27 : -0.27) : 0
-      put(tx + 0.5 + DX[d] * 0.33 - DY[d] * side, ty + 0.5 + DY[d] * 0.33 + DX[d] * side, r, i++)
+      const far = ramie(d) * 0.66
+      put(tx + 0.5 + UX[d]! * far - UY[d]! * side, ty + 0.5 + UY[d]! * far + UX[d]! * side, r, i++)
     }
     return n
   }

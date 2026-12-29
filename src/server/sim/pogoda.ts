@@ -2,6 +2,7 @@ import type {BiomeId} from '../../shared/biomy.ts'
 import {autoType} from '../../shared/catalog/auta.ts'
 import {perkOf} from '../../shared/catalog/rzeczy.ts'
 import {gearPace} from '../../shared/characters.ts'
+import {poleDrogi} from '../../shared/drogi.ts'
 import {chunkAt, tileKey} from '../../shared/geo.ts'
 import {fromSea} from '../../shared/finds.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
@@ -71,8 +72,8 @@ function zimaOf(g: Game): Zima {
 /** Ciężarówka albo pikap przejechał zasypaną drogą: pas jest czysty, a gmina płaci za każde pole */
 export function plow(g: Game, p: Player, a: Auto): void {
   if (!maPlug(autoType(a.type).body)) return
-  const [x, y] = [Math.floor(a.x), Math.floor(a.y)]
   const w = g.world
+  const {x, y} = poleDrogi(w, a.x, a.y)
   if (!w.road(x, y) || odsniezone(w, x, y) || !zasypane(w.biome(x, y), g.time)) return
   const z = zimaOf(g)
   w.plowed.set(tileKey(x, y), g.time + ODSNIEZONE_MS)

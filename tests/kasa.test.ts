@@ -1,6 +1,5 @@
 import {createHash, createHmac} from 'node:crypto'
 import {createServer, type Server} from 'node:http'
-import type {AddressInfo} from 'node:net'
 import {afterAll, beforeAll, beforeEach, expect, it, vi} from 'vitest'
 
 // Klucze czyta się raz, przy wczytaniu pliku, więc muszą być wcześniej niż importy
@@ -20,6 +19,7 @@ import {podpisane} from '../src/server/stripe.ts'
 import type {Player} from '../src/server/types.ts'
 import {deliver, giveBack, onAsk, onBack, onPaid, owns, refund, type Zakup} from '../src/server/zakupy.ts'
 import {CENY, kwotaTekstem, walutaKraju} from '../src/shared/ceny.ts'
+import {nasluchuj} from './nasluch.ts'
 import {TestGame} from './pomoc.ts'
 
 interface Asked {
@@ -38,8 +38,7 @@ let number = 0
 const listen = async (run: Parameters<typeof createServer>[1]): Promise<string> => {
   const server = createServer(run!)
   servers.push(server)
-  await new Promise<void>(done => server.listen(0, '127.0.0.1', done))
-  return `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+  return nasluchuj(server)
 }
 
 beforeAll(async () => {

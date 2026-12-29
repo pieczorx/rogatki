@@ -1,4 +1,5 @@
 import {InstancedMesh, Matrix4, Quaternion, type Scene, Vector3} from 'three'
+import {drogaPod} from '../../shared/drogi.ts'
 import {type ParkedAuto, world} from '../world.ts'
 import {Shape, WORLD} from './kit.ts'
 import {levelOf} from './line.ts'
@@ -6,7 +7,7 @@ import {driver} from './models/track.ts'
 import {beam, stick} from './models/tools.ts'
 import {ASPHALT} from './streets.ts'
 
-const {atan2, cos, floor, hypot, sin} = Math
+const {atan2, cos, hypot, sin} = Math
 const UP = new Vector3(0, 1, 0)
 const SIDE = new Vector3(0, 0, 1)
 const ONE = new Vector3(1, 1, 1)
@@ -113,8 +114,8 @@ export class Sanki {
   #put(who: number, x: number, y: number, angle: number, tilt: number): void {
     const n = this.#n[who]!
     if (n >= MOST) return
-    const [tx, ty] = [floor(x), floor(y)]
-    const h = world.road(tx, ty) ? levelOf(tx, ty) + ASPHALT + 0.01 : world.ground(x, y) + 0.01
+    const q = drogaPod(world, x, y)
+    const h = q ? levelOf(q.x, q.y) + ASPHALT + 0.01 : world.ground(x, y) + 0.01
     turn.setFromAxisAngle(UP, -angle).multiply(lean.setFromAxisAngle(SIDE, tilt))
     this.#meshes[who]!.setMatrixAt(n, m.compose(at.set(x, h, y), turn, ONE))
     this.#n[who] = n + 1

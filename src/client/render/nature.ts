@@ -1,4 +1,5 @@
 import {BufferAttribute, BufferGeometry, Mesh, MeshDepthMaterial, MeshStandardMaterial, RGBADepthPacking} from 'three'
+import {scina} from '../../shared/drogi.ts'
 import {CHUNK, DX, DY, SIDES} from '../../shared/geo.ts'
 import {type Pier, pierOn, pierStands} from '../../shared/pomosty.ts'
 import {hash, noise2} from '../../shared/random.ts'
@@ -211,7 +212,8 @@ const free = (x: number, y: number): boolean =>
   !world.road(x, y) &&
   !world.blocked(x, y) &&
   !world.roofed(x, y) &&
-  world.spis.nad(x, y) === Infinity
+  world.spis.nad(x, y) === Infinity &&
+  !scina(world, x, y)
 const around = (x: number, y: number, test: (x: number, y: number) => boolean): boolean => {
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && test(x + dx, y + dy)) return true
   return false

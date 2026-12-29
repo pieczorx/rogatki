@@ -193,7 +193,7 @@ export function linkError(view: TileView, layer: Layer, x: number, y: number, d:
     const side = turn(d, 2)
     const ax = x + DX[turn(d, -1)]
     const ay = y + DY[turn(d, -1)]
-    if (hasDir(view.rail(ax, ay), side) || hasDir(view.tram(ax, ay), side)) return 'skos-na-skos'
+    if (hasDir(view.rail(ax, ay) | view.tram(ax, ay) | view.road(ax, ay), side)) return 'skos-na-skos'
   }
   return null
 }

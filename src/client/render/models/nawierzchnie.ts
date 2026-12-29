@@ -1,9 +1,10 @@
 import {type RoadType, roadType} from '../../../shared/drogi.ts'
-import {countDirs, type Dir, dirsOf, DX, DY, hasDir, opposite} from '../../../shared/geo.ts'
+import {countDirs, type Dir, DIRS, dirsOf, DX, DY, hasDir, opposite, SKOSY, UX, UY} from '../../../shared/geo.ts'
 import {hash} from '../../../shared/random.ts'
 import {Shape, shade, type Vec} from '../kit.ts'
 import {beside, centreLine, cut, type Knot, knotAt, lengthOf} from '../line.ts'
 import {type Around, paveWalk, walkLook} from './chodniki.ts'
+import {brzeg, glebokosc, kliny, naprzeciw, os, type P2, ramie, wSkosie} from './ukos.ts'
 
 // Każda nawierzchnia ma własny rysunek. Te z kostek i kamieni układają się w siatkę wspólną dla całego świata, więc na
 // zakręcie i skrzyżowaniu nic się nie rozjeżdża. Te z pasami i koleinami biegną za linią drogi.
@@ -25,15 +26,21 @@ export interface Field {
 export const hemOf = (rise: readonly number[], deck: boolean): number | undefined =>
   deck ? -0.03 : rise.some(r => Math.abs(r) > 0.004) ? -0.1 : undefined
 
-export type P2 = readonly [number, number]
+export type {P2} from './ukos.ts'
 
 /** Wysokość jezdni nad poziomem pola: po niej jadą koła niezależnie od nawierzchni */
 export const ASPHALT = 0.03
 /** Pół jezdni w mieście i na moście */
 export const HALF = 0.29
 
-export const heightAt = (t: Field, u: number, v: number): number =>
-  t.level + 2 * (Math.abs(u) * t.rise[u > 0 ? 2 : 6]! + Math.abs(v) * t.rise[v > 0 ? 4 : 0]!)
+export const heightAt = (t: Pick<Field, 'mask' | 'level' | 'rise'>, u: number, v: number): number =>
+  t.mask & SKOSY ? naUkosie(t, u, v) : t.level + 2 * (Math.abs(u) * t.rise[u > 0 ? 2 : 6]! + Math.abs(v) * t.rise[v > 0 ? 4 : 0]!)
+/** Wysokość rośnie wzdłuż każdego ramienia aż do jego końca, a na skos koniec leży dalej niż krawędź pola */
+function naUkosie({level, rise}: Pick<Field, 'level' | 'rise'>, u: number, v: number): number {
+  let h = level
+  for (const d of DIRS) if (rise[d]) h += (rise[d]! * Math.max(0, u * UX[d]! + v * UY[d]!)) / ramie(d)
+  return h
+}
 export const point = (t: Field, [u, v]: P2, up: number): Vec => [t.x + 0.5 + u, heightAt(t, u, v) + up, t.y + 0.5 + v]
 
 /** Wypukły wielokąt leżący na polu, zawsze licem do góry */
@@ -43,8 +50,17 @@ export function flat(t: Field, points: readonly P2[], up: number, color: string)
     const [a, b] = [points[i]!, points[(i + 1) % points.length]!]
     area += a[0] * b[1] - b[0] * a[1]
   }
-  const list = (area > 0 ? points.toReversed() : points).map(p => point(t, p, up))
-  for (let i = 2; i < list.length; i++) t.s.tri(list[0]!, list[i - 1]!, list[i]!, color)
+  // Woła się to dziesiątki razy na pole, więc bez list na boku
+  const n = points.length
+  const od = area > 0 ? n - 1 : 0
+  const krok = area > 0 ? -1 : 1
+  const a = point(t, points[od]!, up)
+  let b = point(t, points[od + krok]!, up)
+  for (let i = 2; i < n; i++) {
+    const c = point(t, points[od + krok * i]!, up)
+    t.s.tri(a, b, c, color)
+    b = c
+  }
 }
 
 /** Pionowa ścianka między dwoma punktami, licem w stronę (nu, nv) */
@@ -61,7 +77,7 @@ export const sideRect = (d: Dir, a0: number, a1: number, o0: number, o1: number)
   sideAt(d, a1, o1),
   sideAt(d, a0, o1)
 ]
-export const sideAt = (d: Dir, a: number, o: number): P2 => [DX[d] * o - DY[d] * a, DY[d] * o + DX[d] * a]
+export const sideAt = (d: Dir, a: number, o: number): P2 => [UX[d]! * o - UY[d]! * a, UY[d]! * o + UX[d]! * a]
 
 /** Pas wzdłuż linii, od `m` do `n` w bok od osi */
 export function strip(s: Shape, knots: readonly Knot[], m: number, n: number, a: number, b: number, color: string): void {
@@ -73,6 +89,7 @@ export function strip(s: Shape, knots: readonly Knot[], m: number, n: number, a:
 
 /** Jak głęboko punkt siedzi w jezdni o połówce `half`; ujemne = poza nią */
 export function depthIn(mask: number, half: number, u: number, v: number): number {
+  if (mask & SKOSY) return glebokosc(mask, half, u, v)
   const dirs = dirsOf(mask)
   const arm = (d: Dir): number => {
     const out = u * DX[d] + v * DY[d]
@@ -92,7 +109,7 @@ const levels =
   (t: Field) =>
   (x: number, y: number): number => {
     if (x === t.x && y === t.y) return t.level
-    const d = ([0, 2, 4, 6] as const).find(k => DX[k] === x - t.x && DY[k] === y - t.y)
+    const d = DIRS.find(k => DX[k] === x - t.x && DY[k] === y - t.y)
     return t.level + (d === undefined ? 0 : 2 * t.rise[d]!)
   }
 
@@ -101,10 +118,26 @@ const isBend = (mask: number): boolean => {
   return b !== undefined && opposite(a!) !== b
 }
 
+/** Oś zakrętu, w którym choć jedno ramię idzie na skos: łuk styczny do obu, tak jak pasy pod kołami */
+function osSkosu(t: Field): Knot[] {
+  const list = os(t.mask)
+  return list.map(([u, v], i) => {
+    const [a, b] = [list[Math.max(0, i - 1)]!, list[Math.min(list.length - 1, i + 1)]!]
+    // Na końcach łuku i odcinka cięciwa zbacza o ułamek stopnia, więc brzeg pola bierze kierunek ramienia
+    const skraj =
+      i === 0 ? dirsOf(t.mask).find(d => zgodne(d, u, v)) : i === list.length - 1 ? dirsOf(t.mask).find(d => zgodne(d, u, v)) : undefined
+    const [tx, tz] = skraj === undefined ? [b[0] - a[0], b[1] - a[1]] : i ? [UX[skraj]!, UY[skraj]!] : [-UX[skraj]!, -UY[skraj]!]
+    const l = Math.hypot(tx, tz)
+    return {x: t.x + 0.5 + u, y: heightAt(t, u, v), z: t.y + 0.5 + v, nx: -tz / l, nz: tx / l}
+  })
+}
+const zgodne = (d: Dir, u: number, v: number): boolean => Math.hypot(u - UX[d]! * ramie(d), v - UY[d]! * ramie(d)) < 1e-6
+
 /** Linie, za którymi biegną pasy i koleiny: przelotowa przez zwykłe pole albo osobne ramiona skrzyżowania */
 export function lanes(t: Field): Knot[][] {
   const dirs = dirsOf(t.mask)
   const level = levels(t)
+  if (dirs.length === 2 && t.mask & SKOSY && isBend(t.mask)) return [osSkosu(t)]
   if (dirs.length === 2) return [centreLine(t.x, t.y, dirs[0]!, dirs[1]!, level)]
   const main = dirs.find(d => d < 4 && hasDir(t.mask, opposite(d)))
   const arms = dirs.filter(d => main === undefined || (d !== main && d !== opposite(main))).map(d => centreLine(t.x, t.y, null, d, level))
@@ -154,6 +187,7 @@ export function plate(t: Field, half: number, up: number, color: string, jag = 0
       }
     return
   }
+  if (t.mask & SKOSY) return gwiazda(t, half, up, color)
   flat(
     t,
     [
@@ -178,6 +212,21 @@ export function plate(t: Field, half: number, up: number, color: string, jag = 0
     }
 }
 
+/** Skrzyżowanie skosów i widełki: wachlarz ze środka pola po całym brzegu */
+function gwiazda(t: Field, half: number, up: number, color: string): void {
+  const c = point(t, [0, 0], up)
+  const all = kliny(t.mask).map(k => brzeg(k, half))
+  for (const [i, list] of all.entries()) {
+    const next = all[(i + 1) % all.length]![0]!
+    for (const [j, p] of list.entries()) {
+      const q = list[j + 1] ?? next
+      t.s.tri(c, point(t, q, up), point(t, p, up), color)
+      // Koniec ramienia zamyka sąsiednie pole, a boki widać dopiero na zboczu
+      if (t.hem !== undefined && q !== next) face(t, p, q, t.hem, up, shade(color, 0.78), p[0] + q[0], p[1] + q[1])
+    }
+  }
+}
+
 /** Kępka trawy z trzech źdźbeł */
 export function tuft(t: Field, u: number, v: number, up: number, h: number, seed: number): void {
   const [x, y, z] = point(t, [u, v], up)
@@ -192,6 +241,9 @@ export function tuft(t: Field, u: number, v: number, up: number, h: number, seed
   })
 }
 
+/** Tak daleko za krawędź pola sięga rogiem jezdnia na skos */
+const WYSTAJE = 0.25
+
 /** Komórki siatki `w` na `h`, których środek leży na jezdni; `shift` przesuwa co drugi rząd o pół */
 function* cells(
   t: Field,
@@ -202,10 +254,13 @@ function* cells(
   margin: number
 ): Generator<{u: number; v: number; seed: number}> {
   const [cols, rows] = [Math.round(1 / w), Math.round(1 / h)]
-  for (let j = 0; j < rows; j++)
-    for (let i = 0; i < cols; i++) {
+  // Skos wystaje na sąsiednie pola, więc siatka też
+  const [m, n] = t.mask & SKOSY ? [Math.ceil(cols * WYSTAJE), Math.ceil(rows * WYSTAJE)] : [0, 0]
+  for (let j = -n; j < rows + n; j++)
+    for (let i = -m; i < cols + m; i++) {
       const u = (i + (shift && j & 1 ? 1 : 0.5)) / cols - 0.5
       const v = (j + 0.5) / rows - 0.5
+      if (m && (Math.abs(u) > 0.5 || Math.abs(v) > 0.5) && !wSkosie(t.mask, u, v)) continue
       if (depthIn(t.mask, half, u, v) > margin) yield {u, v, seed: hash(t.x * cols + i, t.y * rows + j, 29)}
     }
 }
@@ -254,6 +309,7 @@ const polna: Draw = (t, half, high, deck) => {
             const a = (i / 7) * Math.PI * 2
             const r = 0.07 + ((seed >>> i) & 3) * 0.012
             const [cu, cv] = [c[0] - t.x - 0.5, c[2] - t.y - 0.5]
+            if (t.mask & SKOSY) return [cu + Math.cos(a) * r, cv + Math.sin(a) * r]
             return t.mask & 0b00010001
               ? [cu + Math.cos(a) * r * 0.6, cv + Math.sin(a) * r * 1.5]
               : [cu + Math.cos(a) * r * 1.5, cv + Math.sin(a) * r * 0.6]
@@ -375,7 +431,7 @@ const plyty: Draw = (t, half, high, deck) => {
   for (const [k, line] of lanes(t).entries()) {
     const l = lengthOf(line)
     const from = k ? half : 0
-    const n = k ? 1 : isBend(t.mask) ? 3 : lengthOf(line) > 0.6 ? 2 : 1
+    const n = k ? 1 : isBend(t.mask) ? 3 : Math.max(1, Math.round(l * 2))
     for (let i = 0; i < n; i++) {
       const [k0, k1] = [knotAt(line, from + ((l - from) * i) / n), knotAt(line, from + ((l - from) * (i + 1)) / n)]
       for (const m of [-1, 1]) slab(k0, k1, m < 0 ? -half : 0, m < 0 ? 0 : half, hash(t.x * 4 + i, t.y * 4 + k, m + 40))
@@ -491,12 +547,11 @@ export function dashes(t: Field, side: number, w: number, solid: boolean): void 
   for (const line of lanes(t)) {
     const l = lengthOf(line)
     if (solid) strip(t.s, cut(line, isBend(t.mask) ? 6 : Math.max(1, line.length - 1)), side - w, side + w, PAINT_UP, PAINT_UP, PAINT)
-    else
-      for (const [a, b] of [
-        [0.12, 0.38],
-        [0.62, 0.88]
-      ] as const)
-        strip(t.s, cut(line, 1, l * a, l * b), side - w, side + w, PAINT_UP, PAINT_UP, PAINT)
+    else {
+      const n = Math.max(1, Math.round(l * 2))
+      for (let i = 0; i < n; i++)
+        strip(t.s, cut(line, 1, (l * (i + 0.24)) / n, (l * (i + 0.76)) / n), side - w, side + w, PAINT_UP, PAINT_UP, PAINT)
+    }
   }
 }
 
@@ -550,8 +605,9 @@ function* sides(t: Field, off: number): Generator<{line: Knot[]; side: number}> 
     for (const line of lanes(t)) for (const side of [-off, off]) yield {line, side}
     return
   }
-  if (countDirs(t.mask) !== 3) return
-  const d = ([0, 2, 4, 6] as const).find(k => !hasDir(t.mask, k))!
+  const main = naprzeciw(t.mask)
+  if (countDirs(t.mask) !== 3 || main === undefined) return
+  const d = opposite(dirsOf(t.mask).find(k => k !== main && k !== opposite(main))!)
   const [a, b] = [((d + 2) % 8) as Dir, ((d + 6) % 8) as Dir]
   const line = centreLine(t.x, t.y, a, b, levels(t))
   const k = line[0]!
@@ -711,8 +767,9 @@ export function pave(
     const other = o.other(d)
     if (other === null || other === type.id || !lookOf(other).soft) continue
     t.s.look({season: 'odsniezany'})
-    flat(t, sideRect(d, -half - 0.02, half + 0.02, 0.465, 0.5), ASPHALT + 0.012, '#cfc8ba')
-    face(t, sideAt(d, -half - 0.02, 0.5), sideAt(d, half + 0.02, 0.5), 0.01, ASPHALT + 0.012, '#b1aa9c', DX[d], DY[d])
+    const far = ramie(d)
+    flat(t, sideRect(d, -half - 0.02, half + 0.02, far - 0.035, far), ASPHALT + 0.012, '#cfc8ba')
+    face(t, sideAt(d, -half - 0.02, far), sideAt(d, half + 0.02, far), 0.01, ASPHALT + 0.012, '#b1aa9c', DX[d], DY[d])
     t.s.look()
   }
 }

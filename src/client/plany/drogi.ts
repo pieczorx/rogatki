@@ -1,9 +1,10 @@
 import {canUse, REFUND} from '../../shared/balance.ts'
 import {bridgeCost, bridgeType, type Carry, WIDEST} from '../../shared/catalog/mosty.ts'
 import {cutOff, razeError} from '../../shared/drogi.ts'
-import {type Dir, DX, DY, isDiagonal, type Point, SIDES, tileKey} from '../../shared/geo.ts'
+import {type Dir, dirsOf, dirTo, DX, DY, hasDir, isDiagonal, type Point, SIDES, tileKey} from '../../shared/geo.ts'
 import {msg, say, tr} from '../../shared/i18n/tlumacz.ts'
 import {bridgeError, MAX_TILES, TRACK_ERRORS} from '../../shared/rail.ts'
+import {trasaNaSkos} from '../../shared/skosy.ts'
 import {calyKawalek, planujDroge, wartoscPola} from '../../shared/ukladanie.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {isWater} from '../../shared/worldgen.ts'
@@ -11,7 +12,7 @@ import {plotAt, quoteLand} from '../../shared/ziemia.ts'
 import {bridgeModel} from '../render/models/mosty/index.ts'
 import {centreOfBridge, turnOfBridge} from '../render/mosty.ts'
 import type {Draft} from '../render/overlay.ts'
-import {facing, openPanel, type Span, ui} from '../state.ts'
+import {facing, kladzenie, openPanel, type Span, ui} from '../state.ts'
 import {zl} from '../ui/slowa.ts'
 import {tilesOfBridge, world} from '../world.ts'
 import {corner, EMPTY, type Idea, notForSale, type PlanContext, type Planner} from './plan.ts'
@@ -64,6 +65,67 @@ export function wantBridge(fail: Fail, at: Point, dir: Dir | null, who: Carry, d
 
 // --- Drogi ---
 
+/** Na ukos, dopóki się da, a reszta na wprost: tak narysowałby to palcem każdy */
+function naUkos(from: Point, to: Point): Point[] {
+  const out = [from]
+  let {x, y} = from
+  while (x !== to.x || y !== to.y) out.push({x: (x += Math.sign(to.x - x)), y: (y += Math.sign(to.y - y))})
+  return out
+}
+
+/** Czy między tymi polami skos wygląda naturalnie, a nie jak pomyłka o jedno pole */
+function bliskoUkosu(a: Point, b: Point): boolean {
+  const [m, n] = [Math.abs(a.x - b.x), Math.abs(a.y - b.y)].toSorted((p, q) => p - q) as [number, number]
+  return (m >= 3 && m / n >= 0.41) || (m === n && m > 1)
+}
+
+/** Czy ta trasa to głównie droga, która już leży: kto ją poprawia, ten nie chce nowej obok */
+const poStarej = (path: readonly Point[]): boolean => {
+  let n = 0
+  for (let i = 1; i < path.length; i++) {
+    const [p, q] = [path[i - 1]!, path[i]!]
+    if (hasDir(world.road(p.x, p.y), dirTo(p.x, p.y, q.x, q.y)!)) n++
+  }
+  return n * 2 >= path.length - 1
+}
+
+interface Trasa {
+  path: Point[]
+  plan: ReturnType<typeof planujDroge>
+}
+
+/** Którędy pójdzie droga: jednym rogiem, drugim albo na skos, zależnie od tego, co gracz wybrał i co się tu mieści */
+function wybierzTrase(start: Point, to: Point, kind: number, przekroj: number, me: number): Trasa {
+  const plan = (path: Point[]): Trasa => ({path, plan: planujDroge(world, path, kind, przekroj, me)})
+  const straight = start.x === to.x || start.y === to.y
+  const skos = (): Trasa | null => {
+    const path = trasaNaSkos(world, start, to, me)
+    return path && path.length <= MAX_TILES ? plan(path) : null
+  }
+  const dobra = (t: Trasa | null): boolean =>
+    t !== null && t.plan.error === null && t.plan.mokro === null && (!t.plan.tunele || canUse('tunel', ui.me?.level ?? 1))
+  // Wymuszony skos, który nie przejdzie, ma pokazać dlaczego, a nie po cichu skręcić pod kątem prostym
+  if (kladzenie.skos === 'zawsze' && !przekroj && !straight) {
+    const t = skos()
+    return t && (dobra(t) || poStarej(t.path)) ? t : plan(naUkos(start, to))
+  }
+  const best = [corner(start, to, true), ...(straight ? [] : [corner(start, to, false)])]
+    .map(plan)
+    .toSorted(
+      (a, b) =>
+        Number(a.plan.error !== null) - Number(b.plan.error !== null) ||
+        Number(b.plan.mokro !== null) - Number(a.plan.mokro !== null) ||
+        a.plan.cost - b.plan.cost
+    )[0]!
+  if (kladzenie.skos === 'nigdy' || przekroj || straight) return best
+  if (dobra(best) && (!bliskoUkosu(start, to) || poStarej(best.path))) return best
+  const other = skos()
+  // Objazd dookoła jeziora to już nie jest to, co gracz wskazał, a na drodze, która już leży, ma być widać, że leży
+  if (!other || other.path.length > best.path.length) return best
+  if (dobra(other)) return dobra(best) && other.plan.cost > best.plan.cost ? best : other
+  return !dobra(best) && poStarej(other.path) ? other : best
+}
+
 export const planRoad: Planner<'droga'> = (tool, {start, hover: to, near, fail}) => {
   if (!start || (start.x === to.x && start.y === to.y)) {
     if (!near(to)) return fail(square(to, RED), FAR)
@@ -72,17 +134,9 @@ export const planRoad: Planner<'droga'> = (tool, {start, hover: to, near, fail})
   }
   const me = ui.me?.id ?? 0
   const id = tool.przekroj ?? 0
-  const straight = start.x === to.x || start.y === to.y
-  const paths = [corner(start, to, true), ...(straight ? [] : [corner(start, to, false)])]
-  if (paths[0]!.length > MAX_TILES) return fail({path: {tiles: paths[0]!, bad: true}}, tr('Za długi odcinek naraz'))
-  const {path, plan: p} = paths
-    .map(path => ({path, plan: planujDroge(world, path, tool.road, id, me)}))
-    .toSorted(
-      (a, b) =>
-        Number(a.plan.error !== null) - Number(b.plan.error !== null) ||
-        Number(b.plan.mokro !== null) - Number(a.plan.mokro !== null) ||
-        a.plan.cost - b.plan.cost
-    )[0]!
+  const l = corner(start, to, true)
+  if (l.length > MAX_TILES) return fail({path: {tiles: l, bad: true}}, tr('Za długi odcinek naraz'))
+  const {path, plan: p} = wybierzTrase(start, to, tool.road, id, me)
   const zle = new Set(p.zle.map(q => tileKey(q.x, q.y)))
   const badAt = path.findIndex(q => zle.has(tileKey(q.x, q.y)))
   const line = (bad: boolean): Draft => ({path: {tiles: path, bad, ...(badAt < 0 ? {} : {badAt})}})
@@ -140,7 +194,12 @@ export const planBridge: Planner<'most'> = (tool, {hover, near, fail}): Idea => 
   const type = bridgeType(tool.type)
   // Palcem łatwiej trafić w brzeg niż w wodę
   const wet = [hover, ...SIDES.map(d => ({x: hover.x + DX[d], y: hover.y + DY[d]}))].find(q => isWater(world.kind(q.x, q.y)))
-  const spans = wet ? spansAt(wet, type.carries.includes('auto') ? STRAIGHT : ANY) : tool.span ? [tool.span] : []
+  // Droga najczęściej idzie na wprost, więc skośny most dla aut wychodzi dopiero po obróceniu
+  const spans = wet
+    ? spansAt(wet, ANY).toSorted((a, b) => (type.carries.includes('auto') ? Number(isDiagonal(a.dir)) - Number(isDiagonal(b.dir)) : 0))
+    : tool.span
+      ? [tool.span]
+      : []
   const good = spans
     .filter(s => bridgeError(world, type, s) === null)
     .toSorted((a, b) => Number(sameSpan(b, tool.span)) - Number(sameSpan(a, tool.span)))
@@ -182,10 +241,36 @@ function footprint(x: number, y: number): Point[] | null {
   return null
 }
 
+/** Droga ze skosami od pola do pola, po tym, co naprawdę leży; null, gdy skosów na niej nie ma albo trzeba nadłożyć */
+function sladem(from: Point, to: Point): Point[] | null {
+  const most = Math.min(MAX_TILES, Math.abs(from.x - to.x) + Math.abs(from.y - to.y))
+  const skad = new Map<number, Point | null>([[tileKey(from.x, from.y), null]])
+  let ring = [from]
+  for (let i = 0; i < most && ring.length; i++) {
+    const next: Point[] = []
+    for (const q of ring)
+      for (const d of dirsOf(world.road(q.x, q.y))) {
+        const n = {x: q.x + DX[d], y: q.y + DY[d]}
+        const key = tileKey(n.x, n.y)
+        if (skad.has(key)) continue
+        skad.set(key, q)
+        next.push(n)
+        if (n.x !== to.x || n.y !== to.y) continue
+        const out: Point[] = []
+        for (let p: Point | null = n; p; p = skad.get(tileKey(p.x, p.y))!) out.push(p)
+        return out.some((p, k) => k > 0 && p.x !== out[k - 1]!.x && p.y !== out[k - 1]!.y) ? out.toReversed() : null
+      }
+    ring = next
+  }
+  return null
+}
+
 export function razeRoad(from: Point, to: Point, fail: Fail): Idea {
   const me = ui.me?.id ?? 0
-  const [a, b] = [true, false].map(first => corner(from, to, first).filter(q => world.road(q.x, q.y)))
-  const tiles = (a!.length >= b!.length ? a! : b!).slice(0, MAX_TILES)
+  const rogi = [true, false].map(first => corner(from, to, first).filter(q => world.road(q.x, q.y)))
+  const l = rogi[0]!.length >= rogi[1]!.length ? rogi[0]! : rogi[1]!
+  const cale = l.length > Math.abs(from.x - to.x) + Math.abs(from.y - to.y)
+  const tiles = ((cale ? null : sladem(from, to)) ?? l).slice(0, MAX_TILES)
   // Szeroka droga schodzi z mapy całymi plastrami, więc od razu widać, ile naprawdę zniknie
   const mine = calyKawalek(
     world,

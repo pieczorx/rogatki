@@ -14,7 +14,7 @@ import {
   Vector3
 } from 'three'
 import {colorOf, type OzdobaType, ozdobaType} from '../../shared/catalog/ozdoby.ts'
-import {dirsOf, DX, DY} from '../../shared/geo.ts'
+import {drogaPod} from '../../shared/drogi.ts'
 import {angleOfTurn} from '../../shared/ozdoby.ts'
 import type {OzdobaInfo} from '../../shared/protocol.ts'
 import {chance} from '../../shared/random.ts'
@@ -25,10 +25,9 @@ import type {Frame} from './diorama.ts'
 import {env} from './env.ts'
 import {dress, worldMaterial} from './kit.ts'
 import {type Lamp, lamps} from './lamps.ts'
-import {levelOf} from './line.ts'
 import {heightAt} from './models/nawierzchnie.ts'
 import {type OzdobaModel, ozdobaModel} from './models/ozdoby/index.ts'
-import {footing} from './streets.ts'
+import {footing, poleUlicy} from './streets.ts'
 import {type Ekran, powierzchnia} from './tablice.ts'
 import {poseOf} from './town.ts'
 
@@ -52,13 +51,9 @@ export interface Poza {
 
 /** Wysokość chodnika, pobocza albo trawy pod drobiazgiem */
 function floorAt(px: number, pz: number): number {
-  const [x, y] = [Math.floor(px), Math.floor(pz)]
-  const mask = world.road(x, y)
-  if (!mask || isWater(world.kind(x, y))) return world.ground(px, pz)
-  const level = levelOf(x, y)
-  const rise = [0, 0, 0, 0, 0, 0, 0, 0]
-  for (const d of dirsOf(mask)) rise[d] = (levelOf(x + DX[d], y + DY[d]) - level) / 2
-  return heightAt({s: null as never, x, y, mask, level, rise}, px - x - 0.5, pz - y - 0.5) + footing(x, y)
+  const q = drogaPod(world, px, pz)
+  if (!q || isWater(world.kind(q.x, q.y))) return world.ground(px, pz)
+  return heightAt(poleUlicy(q.x, q.y), px - q.x - 0.5, pz - q.y - 0.5) + footing(q.x, q.y)
 }
 
 /** Najbliższe trafienie promienia w model budynku, w jego własnym układzie; null = pudło */

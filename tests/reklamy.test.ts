@@ -1,7 +1,6 @@
 import {createHash} from 'node:crypto'
 import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs'
 import {createServer, type Server} from 'node:http'
-import type {AddressInfo} from 'node:net'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {build, type Rolldown} from 'vite'
@@ -15,6 +14,7 @@ import {deliver, refusal, type Zakup} from '../src/server/zakupy.ts'
 import {type Licznik, pora, REKLAMY, WAZNA, type Zajecie, zajety} from '../src/shared/reklamy.ts'
 import {odmowa} from '../src/strona/klient/google.ts'
 import {cookieZgody, type Wydawca, zgodaZ} from '../src/strona/reklamy.ts'
+import {nasluchuj} from './nasluch.ts'
 import {TestGame} from './pomoc.ts'
 
 const MINUTA = 60_000
@@ -128,13 +128,9 @@ describe('serwer', () => {
     const key = 'klucz-kogos-kto-nie-lubi-reklam'
     const p = g.join(createHash('sha256').update(key).digest('hex'))
     const server = createServer((req, res) => void (api(req, res, () => g.game) || res.writeHead(404).end()))
-    await new Promise<void>(done => server.listen(0, '127.0.0.1', done))
+    const adres = await nasluchuj(server)
     const pytaj = async (k: string): Promise<unknown> =>
-      (
-        (await (
-          await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/reklamy`, {headers: {authorization: `Bearer ${k}`}})
-        ).json()) as {bezReklam: boolean}
-      ).bezReklam
+      ((await (await fetch(`${adres}/api/reklamy`, {headers: {authorization: `Bearer ${k}`}})).json()) as {bezReklam: boolean}).bezReklam
     expect(await pytaj(key)).toBe(false)
     expect(refusal(g.game, p, 'bez-reklam', undefined, '')).toBeNull()
     deliver(g.game, p, zakup(p))
@@ -174,8 +170,7 @@ describe('zgoda i strony', () => {
       const answer = pages(root, {}, w)
       const server = createServer((req, res) => void answer(req, res))
       servers.push(server)
-      await new Promise<void>(done => server.listen(0, '127.0.0.1', done))
-      return `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+      return nasluchuj(server)
     }
     zReklamami = await start(WYDAWCA)
     bezReklam = await start(null)
