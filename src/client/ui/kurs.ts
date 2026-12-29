@@ -158,7 +158,9 @@ export function edytorKursu(z: Zrodlo) {
     if (!z.kurs().stops.length && !szkic.value) void ulozSam()
     void zbadaj()
   }
-  watch([z.czynny, klucz], ([czynny], [bylo]) => (czynny && !bylo ? zacznij() : void zbadaj()))
+  // Także po zwolnieniu maszynisty, bo razem z nim znika kurs
+  watch([z.czynny, () => !z.kurs().stops.length], zacznij)
+  watch(klucz, zbadaj)
   let zegar = 0
   onMounted(() => {
     zacznij()

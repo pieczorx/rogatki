@@ -25,7 +25,7 @@ Linia to zawsze to samo: **przystanki (`Station`), pojazd (`Train`), kurs (`stop
 
 Wspólne umowy, w `shared/kursy.ts`:
 
-- `Kurs` to `stops`, `next` i nieobowiązkowe `tryb` i `wstecz`, a pojazd ma jeszcze `auto`. Brak `tryb` to pętla, więc stare zapisy jeżdżą po staremu. Przystanków jest od `MIN_STOPS` do `MAX_STOPS`, każdy raz.
+- `Kurs` to `stops`, `next` i nieobowiązkowe `tryb` i `wstecz`, a pojazd ma jeszcze `auto`. Brak `tryb` to pętla, więc stare zapisy jeżdżą po staremu. Przystanków jest od `MIN_STOPS` do `MAX_STOPS`, a w wahadle każdy jest na liście raz.
 - Następny przystanek wybiera zawsze `dalej`, a zmianę listy w trakcie jazdy robi `zmienKurs`, które pilnuje, żeby pojazd nie zapomniał, dokąd jedzie.
 - `linie` układa kurs z samych odległości między przystankami, więc nadaje się dla torów, ulic i wody. Kolej podaje mu odległości z `sim/kurs.ts`: praca idzie na raty, a wynik jest pamiętany do zmiany sieci.
 - Kurs z `auto` serwer sam poprawia po zmianie torów i przystanków (`dopilnuj`). Ręczna zmiana listy zdejmuje `auto`.
