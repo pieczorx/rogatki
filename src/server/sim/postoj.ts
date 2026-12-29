@@ -2,6 +2,7 @@ import {DX, DY, type Point, tileOf} from '../../shared/geo.ts'
 import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
 import {headingAt, headTile, tilesIn, tileAt} from '../../shared/motion.ts'
 import type {Powod} from '../../shared/protocol.ts'
+import {poSzynach} from '../../shared/rail.ts'
 import {defaultExit, planLoop} from '../../shared/semafory.ts'
 import type {Game} from '../game.ts'
 import type {Station, Train} from '../types.ts'
@@ -34,7 +35,7 @@ const tutaj = (t: Train, text: Msg): Powod => ({text, ...headTile(t.motion)})
 /** Najbliższe miejsce na drodze pojazdu, w którym zmieści się mijanka; gdy nie ma żadnego, tam, gdzie stoi */
 function naMijanke(g: Game, t: Train): Point {
   const at = headTile(t.motion)
-  if (t.layer === 'bus') return at
+  if (!poSzynach(t.layer)) return at
   const przed = course(g, t, OKOLICA).map(tileOf)
   const za = g.track.under(t).map(tileOf)
   for (let i = 0; i < Math.max(przed.length, za.length); i += CO) {
@@ -86,7 +87,16 @@ export function bezDrogi(g: Game, t: Train, goal: Station | undefined): void {
 }
 
 export const naBocznicy = (g: Game, t: Train): void =>
-  tlumacz(g, t, tutaj(t, msg('Właściciela dawno nie było, więc maszynista czeka na niego na bocznicy.')))
+  tlumacz(
+    g,
+    t,
+    tutaj(
+      t,
+      t.layer === 'woda'
+        ? 'Armatora dawno nie było, więc kapitan czeka na niego przy brzegu.'
+        : 'Właściciela dawno nie było, więc maszynista czeka na niego na bocznicy.'
+    )
+  )
 
 export const wKorku = (g: Game, t: Train, red: boolean): void =>
   tlumacz(g, t, tutaj(t, red ? msg('Czeka na zielone światło.') : msg('Ktoś stoi na torach: auto albo pieszy.')))

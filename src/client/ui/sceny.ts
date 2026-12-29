@@ -19,6 +19,7 @@ import {
 import {peg} from '../render/models/bits.ts'
 import {nameBoards} from '../render/models/stations.ts'
 import {PERON, TOP} from '../render/models/stations-czesci.ts'
+import {NABRZEZE} from '../render/models/stations-woda.ts'
 
 /**
  * Makietki do nagłówków paneli: prawdziwe modele ze świata, ustawione na kawałku dywanu jak na wystawie sklepowej.
@@ -29,7 +30,7 @@ const TRAWA = '#8fb552'
 const ZIEMIA = '#a9835a'
 export const nowy = (): Shape => new Shape().look({season: 'czysty'})
 
-const STOPIEN: Record<Layer, number> = {rail: TOP, tram: PERON, bus: PERON}
+const STOPIEN: Record<Layer, number> = {rail: TOP, tram: PERON, bus: PERON, woda: NABRZEZE}
 
 /** Ile miejsca zajmuje model w planie */
 function obrys(s: Shape): {x0: number; x1: number; y1: number; z0: number; z1: number} {
@@ -84,11 +85,21 @@ function jezdnia(s: Shape, pol: number, zatoka: boolean): void {
   for (let x = -pol + 0.3; x < pol - 0.2; x += 0.7) s.box(x, 0.028, 0.02, 0.34, 0.008, 0.045, '#f4f1e8')
 }
 
+/** Woda aż do brzegu i trawa dopiero za nim */
+function brzeg(s: Shape, pol: number, z0: number): void {
+  const przed = Math.max(0.8, obrys(s).z1 + 0.06)
+  s.box(0, -0.34, (przed - 0.5) / 2, pol * 2, 0.12, przed + 0.5, '#2f7f9f', {top: '#4fa6cb', bottom: true})
+  for (let i = 0; i < 9; i++) s.box((i / 8 - 0.5) * pol * 1.9, -0.22, 0.05 + ((i * 7) % 5) * 0.15, 0.22, 0.006, 0.03, '#a9dcec')
+  grunt(s, 0, (z0 - 0.62) / 2, pol * 2, -0.38 - z0)
+}
+
 /** Przystanek od strony, z której się wsiada, razem z torem albo jezdnią */
 function zPeronem(kind: StopType, seed: number, nazwa?: string): Shape {
   const part = kind.layers[0] === 'tram' && !kind.deep ? 'jeden' : undefined
   const model = new Shape().add(stationShape(kind.id, seed, part))
   if (nazwa !== undefined) model.add(nameBoards(kind.id, seed, nazwa, part))
+  // Pale i pływaki przystani sięgają dna, a makieta ma tylko wierzch wody
+  for (let i = 1; i < model.position.length; i += 3) model.position[i] = Math.max(model.position[i]!, -0.32)
   return nowy().add(model, 0, 0, 0, Math.PI)
 }
 
@@ -98,10 +109,11 @@ export function dworzec(kind: StopType, seed: number, nazwa: string, ludzi: numb
   const s = zPeronem(kind, seed, nazwa)
   const {x0, x1, z0} = obrys(s)
   const pol = rozciagnij(s, Math.max(-x0, x1) * 2, Math.min(z0 + 0.3, -0.8), seed, kadr)
-  grunt(s, 0, (z0 + 0.15) / 2, pol * 2, 0.95 - z0)
+  if (layer === 'woda') brzeg(s, pol, z0 - 0.3)
+  else grunt(s, 0, (z0 + 0.15) / 2, pol * 2, 0.95 - z0)
   if (layer === 'bus') jezdnia(s, pol, !!kind.zatoka)
-  else tor(s, 0, -pol, pol * 2)
-  const krawedz = kind.zatoka ? -0.8 : -0.42
+  else if (layer !== 'woda') tor(s, 0, -pol, pol * 2)
+  const krawedz = kind.zatoka ? -0.8 : layer === 'woda' ? -0.62 : -0.42
   for (let i = 0; i < ludzi; i++) {
     const h = hash(i, seed, 11) >>> 0
     // Złoty podział rozstawia ich wzdłuż krawędzi tak, że nikt nie stoi nikomu na głowie
@@ -116,6 +128,10 @@ export function przystanek(kind: StopType, seed: number): Shape {
   const s = zPeronem(kind, seed)
   const {z0} = obrys(s)
   const pol = kind.long / 2 + 0.25
+  if (kind.layers[0] === 'woda') {
+    brzeg(s, pol, z0 - 0.25)
+    return s
+  }
   grunt(s, 0, (Math.min(z0, -0.6) + 0.3) / 2, pol * 2, 0.8 - Math.min(z0, -0.6))
   if (kind.layers[0] === 'bus') jezdnia(s, pol, !!kind.zatoka)
   else tor(s, 0, -pol, pol * 2)

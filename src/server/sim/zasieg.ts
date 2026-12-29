@@ -12,6 +12,7 @@ import {bannedFrom, closedTo} from './kraksy.ts'
 import type {RouteRules, Start} from './network.ts'
 import {nawroty} from './nawrot.ts'
 import {cabs, drive, type Trip, trips} from './objazd.ts'
+import {pierwszaPrzystan, probaRejsu, zasiegPromu} from './promy.ts'
 import {keysUnder, specOf} from './trains.ts'
 import {naPeronie, peronyAt} from './tramwaje.ts'
 
@@ -39,6 +40,7 @@ export function startsOf(g: Game, t: Train, m: Motion): Start[] {
  * czasem tylko w jedną stronę: wtedy kurs zaczyna się od pierwszego przystanku, na który pojazd naprawdę trafi.
  */
 export function firstStop(g: Game, t: Train, stops: readonly Station[]): number {
+  if (t.layer === 'woda') return pierwszaPrzystan(g, t, stops)
   if (t.layer === 'bus') return pierwszyPrzystanek(g, t, stops)
   const under = new Set(keysUnder(g, t))
   const head = headTile(t.motion)
@@ -46,7 +48,7 @@ export function firstStop(g: Game, t: Train, stops: readonly Station[]): number 
   return away.find(i => drive(g, t, t.motion, stops[i]!)) ?? away[0] ?? 0
 }
 
-interface Fault {
+export interface Fault {
   text: Msg
   at: Point
   /** Psuje się dopiero powrót na początek, więc wystarczy dodać coś po drodze */
@@ -70,6 +72,7 @@ export function rehearse(
   first: number,
   until = Infinity
 ): {last: Motion; fault: Fault | null; done: boolean} {
+  if (t.layer === 'woda') return {last: t.motion, ...probaRejsu(g, t, stops, tryb, first, until)}
   const kolej = obieg(stops.length, tryb)
   let m = t.motion
   let last = m
@@ -224,6 +227,7 @@ export function opisStacji(g: Game, t: Train, s: Station, from: Point, far: numb
 
 /** Najbliższe stacje, do których ten pociąg dojedzie i z których wróci, a z `name` te o podobnej nazwie, choćby daleko */
 export function reachOf(g: Game, t: Train, stops: readonly Station[], tryb: Tryb, name = ''): Reach {
+  if (t.layer === 'woda') return zasiegPromu(g, t, stops, tryb, name)
   const head = headTile(t.motion)
   const dom = wSieci(g, t)
   const last = stops.at(-1)

@@ -2,6 +2,7 @@
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue'
 import {REFUND} from '../../../shared/balance.ts'
 import {STOPS, stopTypeOf, wartosc} from '../../../shared/catalog/przystanki.ts'
+import {statekType} from '../../../shared/catalog/statki.ts'
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {vehicle} from '../../../shared/catalog/vehicles.ts'
 import {dodatki, porownaj, wymiary} from '../../../shared/cechy-przystanku.ts'
@@ -11,7 +12,9 @@ import {NAME_LIMIT} from '../../../shared/nazwy.ts'
 import {postoje} from '../../../shared/przystanki.ts'
 import {hash} from '../../../shared/random.ts'
 import type {Rozeznanie} from '../../../shared/miasta.ts'
+import {farFromHull} from '../../../shared/zegluga.ts'
 import {type Przebudowa, przebudowa} from '../../plany/przystanek.ts'
+import {statekShape} from '../../render/statki/index.ts'
 import {advice, verdict} from '../../rozeznanie.ts'
 import {stacjaPociagu} from '../../ahead.ts'
 import {act, actions, openPanel, rzut, ui} from '../../state.ts'
@@ -24,6 +27,7 @@ import Model from '../Model.vue'
 import Obraz from '../Obraz.vue'
 import Pewne from '../Pewne.vue'
 import Scena from '../Scena.vue'
+import {kupCo, NA_WARSTWIE, naSprzedaz} from '../lada.ts'
 import {dworzec, przystanek, skrzynia} from '../sceny.ts'
 import {dokad, nazwaCelu} from '../pamiec.ts'
 import {kat, kwota, liczba, STATUS} from '../slowa.ts'
@@ -98,6 +102,16 @@ const towary = computed(() =>
   (Object.entries(s.value?.cargo ?? {}) as [Goods, number][]).filter(([, n]) => n >= 1).map(([g, n]) => ({g, n, ...GOODS[g]}))
 )
 const pociagi = computed(() => [...world.trains.values()].filter(t => stacjaPociagu(t)?.id === props.id))
+/** Statki widać tylko z bliska, a panel przelicza je razem z rozeznaniem */
+const statki = computed(() => {
+  const st = s.value
+  if (st?.layer !== 'woda' || tik.value < 0) return []
+  return [...world.statki.values()].flatMap(b => {
+    const type = statekType(b.info.type)
+    return !b.info.hauled && Math.abs(b.v) < 0.1 && farFromHull(type, b, st.x + 0.5, st.y + 0.5) < 1.4 ? [b.info] : []
+  })
+})
+const wozy = computed(() => Object.values(s.value?.wozy ?? {}).reduce((sum, n) => sum + n, 0))
 
 const zwrot = computed(() => {
   return rodzaj.value ? wartosc(rodzaj.value) * REFUND : 0
@@ -172,6 +186,7 @@ const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, 
           :aria-label="tr('Czeka {n} z {z} miejsc', {n: razem, z: miejsce})"
         >
           <Ikona znak="ludzie" /> <b>{{ liczba(razem) }}</b>/{{ liczba(miejsce) }}
+          <template v-if="rodzaj.auta"> <Ikona znak="auto" /> <b>{{ liczba(wozy) }}</b>/{{ liczba(rodzaj.auta) }} </template>
         </p>
       </Scena>
     </template>
@@ -209,7 +224,7 @@ const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, 
     </section>
 
     <section class="sekcja">
-      <h3>{{ tr('Co umie ten przystanek') }}</h3>
+      <h3>{{ s.layer === 'woda' ? tr('Co umie ta przystań') : tr('Co umie ten przystanek') }}</h3>
       <Cechy :cechy="wymiary(rodzaj)" />
       <ul v-if="dodatki(rodzaj).length" class="umie">
         <li v-for="c in dodatki(rodzaj)" :key="c.id"><Ikona :znak="c.ikona" /> {{ say(c.tekst) }}</li>
@@ -233,6 +248,16 @@ const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, 
         <Model :pojazd="vehicle(t.cars[0]!.type)" :malowanie="t.cars[0]!.paint" :szer="84" :wys="38" przytnij />
         <span class="dokad">{{ tr(t.name) }}</span>
         <span class="cicho">{{ t.owner === ui.me?.id ? tr(STATUS[t.status].tekst) : t.ownerName }}</span>
+        <Ikona znak="dalej" class="maly" />
+      </button>
+    </section>
+
+    <section v-if="statki.length" class="sekcja">
+      <h3>{{ tr('Przy pomoście') }}</h3>
+      <button v-for="b in statki" :key="b.id" type="button" class="wiersz" @click="openPanel({kind: 'statek', id: b.id})">
+        <Obraz :klucz="`statek|${b.type}|${b.color}`" :ksztalt="() => statekShape(b.type, b.color)" :szer="84" :wys="46" widok="skos" />
+        <span class="dokad">{{ b.name }}</span>
+        <span class="cicho">{{ b.owner === ui.me?.id ? (b.kurs?.driver ? tr('W kursie') : tr('Bez kapitana')) : b.ownerName }}</span>
         <Ikona znak="dalej" class="maly" />
       </button>
     </section>
@@ -276,15 +301,8 @@ const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, 
 
     <template #dol>
       <p v-if="czekaNaDrezyne" class="gratis">{{ tr('Połącz torem dwa przystanki, a pierwsza drezyna przyjedzie sama i za darmo.') }}</p>
-      <button
-        type="button"
-        class="guzik sklep"
-        :class="{pelny: !czekaNaDrezyne}"
-        data-start
-        @click="openPanel({kind: 'sklep', station: id})"
-      >
-        <Ikona znak="sklep" />
-        {{ s.layer === 'tram' ? tr('Kup tramwaj') : s.layer === 'bus' ? tr('Kup autobus') : tr('Kup pociąg albo wagony') }}
+      <button type="button" class="guzik sklep" :class="{pelny: !czekaNaDrezyne}" data-start @click="openPanel(naSprzedaz(s))">
+        <Ikona znak="sklep" /> {{ s.layer === 'rail' ? tr('Kup pociąg albo wagony') : kupCo(NA_WARSTWIE[s.layer]) }}
       </button>
     </template>
   </Arkusz>

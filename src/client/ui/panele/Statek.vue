@@ -2,11 +2,14 @@
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue'
 import {ITEMS} from '../../../shared/catalog/rzeczy.ts'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
-import {statekType} from '../../../shared/catalog/statki.ts'
+import {canUse} from '../../../shared/balance.ts'
+import {liniowy, ludziNa, statekType} from '../../../shared/catalog/statki.ts'
 import {GOODS} from '../../../shared/catalog/types.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {farFrom, FUELS} from '../../../shared/jazda.ts'
-import type {PortDetails, PortStop, StatekInfo} from '../../../shared/protocol.ts'
+import type {Tryb} from '../../../shared/kursy.ts'
+import type {Action, PortDetails, PortStop, StatekInfo} from '../../../shared/protocol.ts'
+import {cenaMaszynisty} from '../../../shared/przystanki.ts'
 import {
   gangwayOf,
   guestRoom,
@@ -30,8 +33,15 @@ import Ikona from '../Ikona.vue'
 import Obraz from '../Obraz.vue'
 import Pasek from '../Pasek.vue'
 import Pewne from '../Pewne.vue'
-import {kwota, liczba, odleglosc, zl} from '../slowa.ts'
+import {edytorKursu, zrodloPojazdu} from '../kurs.ts'
+import {nazwaCelu} from '../pamiec.ts'
+import PowodPostoju from '../Powod.vue'
+import {kwota, liczba, odleglosc, stanPojazdu, STATUS, zl} from '../slowa.ts'
 import {uklad} from '../uklad.ts'
+import Zapelnienie from '../Zapelnienie.vue'
+import KopieKursu from './KopieKursu.vue'
+import Kurs from './Kurs.vue'
+import MapaKursu from './MapaKursu.vue'
 
 const props = defineProps<{id: number}>()
 
@@ -114,6 +124,61 @@ async function rozladuj(): Promise<void> {
   void odswiez()
 }
 
+// --- Kapitan ---
+
+const tab = ref<'statek' | 'kurs'>('statek')
+const linia = computed(() => info.value?.kurs)
+const kapitan = computed(() => (linia.value?.driver?.kind === 'maszynista' ? linia.value.driver.name : null))
+const naKurs = computed(() => moj.value && !!typ.value && liniowy(typ.value) && !info.value!.hauled && info.value!.sunk === undefined)
+const mozeZatrudnic = computed(() => canUse('maszynista', ui.me?.level ?? 1))
+/** Kurs powstaje na serwerze dopiero wtedy, gdy ktoś go potrzebuje, więc przed pierwszym pytaniem trzeba o niego poprosić */
+let numer: number | null = null
+async function kursu(): Promise<number> {
+  numer ??= linia.value?.id ?? (await act({t: 'kapitan', statek: props.id}))?.id ?? null
+  return numer ?? -1
+}
+const zrodlo = {
+  zasieg: async (stops: number[], tryb: Tryb, name: string) => zrodloPojazdu(await kursu()).zasieg(stops, tryb, name),
+  uloz: async () => zrodloPojazdu(await kursu()).uloz()
+}
+const duza = ref(false)
+const kurs = edytorKursu({
+  ...zrodlo,
+  kurs: () => linia.value ?? {stops: [], next: 0},
+  miejsce: () => (void tyk.value, world.statki.get(props.id) ?? info.value ?? null),
+  czynny: () => tab.value === 'kurs' && naKurs.value && mozeZatrudnic.value
+})
+async function zrob(action: Action): Promise<boolean> {
+  const wynik = await act(action)
+  if (wynik) await odswiez()
+  return wynik !== null
+}
+async function zatrudnij(stops: number[], tryb: Tryb, auto: boolean): Promise<void> {
+  if (await zrob({t: 'zatrudnij', train: await kursu(), stops, tryb, auto})) kurs.porzuc()
+}
+/** Przystań pod burtą może dawać zniżkę na kapitana */
+const najem = computed(() => {
+  void tyk.value
+  const s = world.statki.get(props.id)
+  const przy =
+    s &&
+    [...world.stations.values()].find(o => o.layer === 'woda' && Math.hypot(o.x + 0.5 - s.x, o.y + 0.5 - s.y) < 1.4 + typ.value!.length / 2)
+  return cenaMaszynisty(przy)
+})
+const czemuNie = computed(() => {
+  if (info.value?.helm != null) return tr('najpierw zejdź ze steru')
+  return info.value?.guests ? tr('najpierw wysadź turystów') : info.value?.cargo ? tr('najpierw sprzedaj towar') : undefined
+})
+const dokad = computed(() => (linia.value?.passengers ?? []).toSorted((a, b) => b[1] - a[1]))
+const suma = (co: readonly (readonly [number, number])[] | undefined): number => (co ?? []).reduce((n, [, ile]) => n + ile, 0)
+const stan = computed(() => {
+  const t = linia.value
+  if (!t?.driver) return null
+  const cel = t.stops[t.next]
+  const napis = t.status === 'jazda' && cel !== undefined ? tr('Płynie do: {cel}', {cel: nazwaCelu(cel)}) : stanPojazdu(t.status, 'woda')
+  return {napis, ton: STATUS[t.status].ton}
+})
+
 // --- Przewóz ---
 
 const cele = computed(() => {
@@ -147,10 +212,11 @@ async function wiez(): Promise<void> {
       moj ? (info.name === tr(typ.name) ? undefined : tr(typ.name)) : tr('{co}, armator: {kto}', {co: tr(typ.name), kto: info.ownerName})
     "
     :zmiana="moj ? NAME_LENGTH : undefined"
+    :szeroki="tab === 'kurs' && duza"
     @nazwij="nazwij"
   >
     <template #gora>
-      <div class="woda" :class="{sucho: info.hauled}">
+      <div v-if="tab !== 'kurs'" class="woda" :class="{sucho: info.hauled}">
         <Obraz
           :klucz="`statek|${info.type}|${info.color}`"
           :ksztalt="() => statekShape(info!.type, info!.color)"
@@ -161,125 +227,165 @@ async function wiez(): Promise<void> {
           :class="{wrak: info.sunk !== undefined}"
         />
       </div>
+      <nav v-if="naKurs" class="zakladki" data-zakladki role="tablist" :aria-label="tr('Statek')">
+        <button type="button" role="tab" data-karta="statek" :aria-selected="tab === 'statek'" @click="tab = 'statek'">
+          {{ tr('Statek') }}
+        </button>
+        <button type="button" role="tab" data-karta="kapitan" :aria-selected="tab === 'kurs'" @click="tab = 'kurs'">
+          {{ tr('Kurs') }}
+        </button>
+      </nav>
+      <MapaKursu v-if="naKurs && tab === 'kurs' && mozeZatrudnic" v-model:duza="duza" :k="kurs" />
     </template>
 
-    <section v-if="info.hauled && info.haul" class="sekcja jedzie">
-      <p class="gdzie">
-        <Ikona :znak="info.haul.rail ? 'pociag' : 'laweta'" />
-        {{ info.haul.rail ? tr('Jedzie pociągiem') : tr('Jedzie na lawecie') }}
-        <b class="liczba">{{ (void tyk, ileCzasu(info.hauled - Date.now() - ui.clockShift)) }}</b>
-      </p>
-      <div class="droga"><i :style="{width: `${(void tyk, drogaLawety(info) * 100)}%`}" /></div>
+    <section v-if="moj && linia?.powod" class="sekcja">
+      <PowodPostoju :powod="linia.powod" layer="woda" />
     </section>
 
-    <section v-else-if="wrak" class="sekcja">
-      <p class="gdzie"><Ikona znak="kotwica" /> {{ tr('Leży na dnie') }}</p>
-      <p class="cicho">{{ tr('Każda stocznia go wyłowi i załata za {cena}.', {cena: kwota(repairOf(typ))}) }}</p>
-    </section>
-
-    <section v-else class="sekcja">
-      <Pasek
-        v-if="paliwo"
-        :nazwa="tr(paliwo.name)"
-        :ile="info.fuel"
-        :maks="1"
-        :napis="info.fuel ? `${liczba((info.fuel * (typ.range ?? 0)) / 100)} km` : tr('pusto')"
+    <template v-if="tab === 'kurs' && naKurs">
+      <Kurs
+        :k="kurs"
+        :maszynista="kapitan"
+        :cena="najem"
+        :powod="czemuNie"
+        @zapisz="zatrudnij"
+        @zwolnij="zrob({t: 'zwolnij', train: linia!.id})"
       />
-      <p class="gdzie">
-        <Ikona v-if="!naPokladzie && gdzie" znak="strzalka" :style="{rotate: `${gdzie.kat}deg`}" />
-        <Ikona v-else znak="kotwica" />
-        {{ gdzie?.napis }}
-        <small v-if="info.guests">{{ tr('{n} {n|gość|gości|gości} na pokładzie', {n: info.guests.n}) }}</small>
-        <small v-if="info.cargo">{{ tr(GOODS[info.cargo.goods].name) }}: {{ info.cargo.n }}/{{ typ.hold }}</small>
-      </p>
-      <div v-if="moj && ((!naPokladzie && blisko) || (zapas && info.fuel < 0.99))" class="rzad">
-        <button v-if="!naPokladzie && blisko" type="button" class="guzik pelny" data-start @click="wsiadz">
-          <Ikona znak="wsiadz" /> {{ tr('Na pokład') }}
-        </button>
-        <button v-if="paliwo && zapas && info.fuel < 0.99 && (naPokladzie || blisko)" type="button" class="guzik" @click="dolej">
-          <Ikona znak="plus" /> {{ tr(ITEMS.get(paliwo.can)!.name) }} ({{ zapas }})
-        </button>
-      </div>
-    </section>
-
-    <section v-if="port" class="sekcja nabrzeze">
-      <h3>{{ tr('Na nabrzeżu') }}</h3>
-      <button v-if="info.guests" type="button" class="oferta" @click="wysadz">
-        <Ikona znak="ludzie" />
-        <span>{{ tr('Wysadź gości tutaj') }}<small>{{ tr('Bez zapłaty i bez uśmiechu') }}</small></span>
-      </button>
-      <template v-else-if="wolne">
-        <button type="button" class="oferta" :disabled="!port.tourists" @click="zabierz(null)">
-          <Ikona znak="aparat" />
-          <span>
-            {{ port.tourists ? tr('Zabierz turystów: {n}', {n: Math.min(wolne, port.tourists)}) : tr('Turyści dopiero jedzą lody') }}
-            <small>{{ tr('Na dowolny inny pomost, {cena} od osoby za kilometr', {cena: zl(tripFare(typ, 100))}) }}</small>
-          </span>
-        </button>
-        <button v-if="port.ferry" type="button" class="oferta" :disabled="!port.ferry.n" @click="zabierz(port.ferry.to)">
-          <Ikona znak="ludzie" />
-          <span>
-            {{ tr('Prom dla mieszkańców: {n}', {n: Math.min(wolne, port.ferry.n)}) }}
-            <small>
-              {{
-                port.ferry.name
-                  ? tr('{gdzie}, mostu nie ma. {cena} od osoby.', {gdzie: port.ferry.name, cena: zl(port.ferry.pay)})
-                  : tr('Na drugi brzeg, mostu nie ma. {cena} od osoby.', {cena: zl(port.ferry.pay)})
-              }}
-            </small>
-          </span>
-        </button>
-      </template>
-      <button v-if="port.offer" type="button" class="oferta zysk" @click="rozladuj">
-        <Ikona znak="towary" />
-        <span>{{ tr('Sprzedaj ładunek za {cena}', {cena: kwota(port.offer)}) }}</span>
-      </button>
-      <Bilet
-        v-if="typ.hold && zaladunek > 0"
-        :opis="tr('Załaduj: {co}, {n} szt.', {co: tr(GOODS[port.goods].name), n: zaladunek})"
-        :cena="zaladunek * port.price"
-        @kup="zaladuj"
-      />
-      <p v-else-if="typ.hold && info.cargo?.goods === port.goods" class="cicho">
-        {{ tr('Tego mają tu po uszy. Kupią dopiero w innej krainie.') }}
-      </p>
-    </section>
-
-    <section v-if="moj && !info.hauled && info.sunk === undefined" class="sekcja przewoz">
-      <h3>{{ tr('Przewóz lądem') }}</h3>
-      <p v-if="!wybrany" class="cicho">{{ tr('Laweta jeździ do odkrytych stoczni i własnych pomostów. Najpierw trzeba jakiś mieć.') }}</p>
-      <template v-else>
-        <ul class="cele przewijane">
-          <li v-for="c in cele" :key="c.id">
-            <button type="button" class="cel" :aria-pressed="c.id === wybrany.id" @click="cel = c.id">
-              <Ikona :znak="c.tor ? 'pociag' : c.mine ? 'kotwica' : 'narzedzia'" />
-              <span>{{ c.town || tr(buildingType(c.type).name) }}<small>{{ odleglosc(c.far) }}, {{ ileCzasu(c.czas) }}</small></span>
-              <b class="liczba">{{ kwota(c.cena) }}</b>
-            </button>
-          </li>
-        </ul>
-        <Bilet
-          :opis="wybrany.tor ? tr('Wyślij własną koleją') : tr('Wyślij lawetą')"
-          :cena="wybrany.cena"
-          :powod="info.guests ? tr('goście nie zmieszczą się na lawecie') : undefined"
-          @kup="wiez"
-        />
-        <p class="cicho">
-          {{
-            wybrany.tor
-              ? tr('Własne tory łączą oba porty. Lawetą byłoby {cena}.', {cena: kwota(wybrany.drogo)})
-              : tr('Własny przystanek przy obu portach i tor między nimi obniżą cenę do jednej piątej.')
-          }}
+      <KopieKursu v-if="mozeZatrudnic && linia" :id="linia.id" :k="kurs" />
+    </template>
+    <template v-else>
+      <section v-if="linia && stan" class="sekcja wkursie">
+        <p class="gdzie"><Ikona znak="maszynista" /> {{ stan.napis }}</p>
+        <Zapelnienie v-if="ludziNa(typ)" class="calosc" :ile="suma(linia.passengers)" :miejsc="ludziNa(typ)" slowo />
+        <p v-if="typ.auta" class="gdzie">
+          <Ikona znak="auto" /> {{ tr('Aut na pokładzie: {n} z {z}', {n: suma(linia.wozy), z: typ.auta}) }}
         </p>
-      </template>
-    </section>
+        <ul v-if="dokad.length" class="dokad">
+          <li v-for="[cel, n] in dokad.slice(0, 5)" :key="cel">{{ nazwaCelu(cel) }} <b class="liczba">{{ n }}</b></li>
+        </ul>
+      </section>
 
-    <template v-if="moj && !info.hauled && info.sunk === undefined" #dol>
+      <section v-if="info.hauled && info.haul" class="sekcja jedzie">
+        <p class="gdzie">
+          <Ikona :znak="info.haul.rail ? 'pociag' : 'laweta'" />
+          {{ info.haul.rail ? tr('Jedzie pociągiem') : tr('Jedzie na lawecie') }}
+          <b class="liczba">{{ (void tyk, ileCzasu(info.hauled - Date.now() - ui.clockShift)) }}</b>
+        </p>
+        <div class="droga"><i :style="{width: `${(void tyk, drogaLawety(info) * 100)}%`}" /></div>
+      </section>
+
+      <section v-else-if="wrak" class="sekcja">
+        <p class="gdzie"><Ikona znak="kotwica" /> {{ tr('Leży na dnie') }}</p>
+        <p class="cicho">{{ tr('Każda stocznia go wyłowi i załata za {cena}.', {cena: kwota(repairOf(typ))}) }}</p>
+      </section>
+
+      <section v-else class="sekcja">
+        <Pasek
+          v-if="paliwo"
+          :nazwa="tr(paliwo.name)"
+          :ile="info.fuel"
+          :maks="1"
+          :napis="info.fuel ? `${liczba((info.fuel * (typ.range ?? 0)) / 100)} km` : tr('pusto')"
+        />
+        <p class="gdzie">
+          <Ikona v-if="!naPokladzie && gdzie" znak="strzalka" :style="{rotate: `${gdzie.kat}deg`}" />
+          <Ikona v-else znak="kotwica" />
+          {{ gdzie?.napis }}
+          <small v-if="info.guests">{{ tr('{n} {n|gość|gości|gości} na pokładzie', {n: info.guests.n}) }}</small>
+          <small v-if="info.cargo">{{ tr(GOODS[info.cargo.goods].name) }}: {{ info.cargo.n }}/{{ typ.hold }}</small>
+        </p>
+        <div v-if="moj && ((!naPokladzie && blisko) || (zapas && info.fuel < 0.99))" class="rzad">
+          <button v-if="!naPokladzie && blisko" type="button" class="guzik pelny" data-start @click="wsiadz">
+            <Ikona znak="wsiadz" /> {{ tr('Na pokład') }}
+          </button>
+          <button v-if="paliwo && zapas && info.fuel < 0.99 && (naPokladzie || blisko)" type="button" class="guzik" @click="dolej">
+            <Ikona znak="plus" /> {{ tr(ITEMS.get(paliwo.can)!.name) }} ({{ zapas }})
+          </button>
+        </div>
+      </section>
+
+      <section v-if="port" class="sekcja nabrzeze">
+        <h3>{{ tr('Na nabrzeżu') }}</h3>
+        <button v-if="info.guests" type="button" class="oferta" @click="wysadz">
+          <Ikona znak="ludzie" />
+          <span>{{ tr('Wysadź gości tutaj') }}<small>{{ tr('Bez zapłaty i bez uśmiechu') }}</small></span>
+        </button>
+        <template v-else-if="wolne">
+          <button type="button" class="oferta" :disabled="!port.tourists" @click="zabierz(null)">
+            <Ikona znak="aparat" />
+            <span>
+              {{ port.tourists ? tr('Zabierz turystów: {n}', {n: Math.min(wolne, port.tourists)}) : tr('Turyści dopiero jedzą lody') }}
+              <small>{{ tr('Na dowolny inny pomost, {cena} od osoby za kilometr', {cena: zl(tripFare(typ, 100))}) }}</small>
+            </span>
+          </button>
+          <button v-if="port.ferry" type="button" class="oferta" :disabled="!port.ferry.n" @click="zabierz(port.ferry.to)">
+            <Ikona znak="ludzie" />
+            <span>
+              {{ tr('Prom dla mieszkańców: {n}', {n: Math.min(wolne, port.ferry.n)}) }}
+              <small>
+                {{
+                  port.ferry.name
+                    ? tr('{gdzie}, mostu nie ma. {cena} od osoby.', {gdzie: port.ferry.name, cena: zl(port.ferry.pay)})
+                    : tr('Na drugi brzeg, mostu nie ma. {cena} od osoby.', {cena: zl(port.ferry.pay)})
+                }}
+              </small>
+            </span>
+          </button>
+        </template>
+        <button v-if="port.offer" type="button" class="oferta zysk" @click="rozladuj">
+          <Ikona znak="towary" />
+          <span>{{ tr('Sprzedaj ładunek za {cena}', {cena: kwota(port.offer)}) }}</span>
+        </button>
+        <Bilet
+          v-if="typ.hold && zaladunek > 0"
+          :opis="tr('Załaduj: {co}, {n} szt.', {co: tr(GOODS[port.goods].name), n: zaladunek})"
+          :cena="zaladunek * port.price"
+          @kup="zaladuj"
+        />
+        <p v-else-if="typ.hold && info.cargo?.goods === port.goods" class="cicho">
+          {{ tr('Tego mają tu po uszy. Kupią dopiero w innej krainie.') }}
+        </p>
+      </section>
+
+      <section v-if="moj && !info.hauled && info.sunk === undefined" class="sekcja przewoz">
+        <h3>{{ tr('Przewóz lądem') }}</h3>
+        <p v-if="!wybrany" class="cicho">{{ tr('Laweta jeździ do odkrytych stoczni i własnych pomostów. Najpierw trzeba jakiś mieć.') }}</p>
+        <template v-else>
+          <ul class="cele przewijane">
+            <li v-for="c in cele" :key="c.id">
+              <button type="button" class="cel" :aria-pressed="c.id === wybrany.id" @click="cel = c.id">
+                <Ikona :znak="c.tor ? 'pociag' : c.mine ? 'kotwica' : 'narzedzia'" />
+                <span>{{ c.town || tr(buildingType(c.type).name) }}<small>{{ odleglosc(c.far) }}, {{ ileCzasu(c.czas) }}</small></span>
+                <b class="liczba">{{ kwota(c.cena) }}</b>
+              </button>
+            </li>
+          </ul>
+          <Bilet
+            :opis="wybrany.tor ? tr('Wyślij własną koleją') : tr('Wyślij lawetą')"
+            :cena="wybrany.cena"
+            :powod="info.guests ? tr('goście nie zmieszczą się na lawecie') : undefined"
+            @kup="wiez"
+          />
+          <p class="cicho">
+            {{
+              wybrany.tor
+                ? tr('Własne tory łączą oba porty. Lawetą byłoby {cena}.', {cena: kwota(wybrany.drogo)})
+                : tr('Własny przystanek przy obu portach i tor między nimi obniżą cenę do jednej piątej.')
+            }}
+          </p>
+        </template>
+      </section>
+    </template>
+
+    <template v-if="moj && !info.hauled && info.sunk === undefined && tab === 'statek'" #dol>
+      <button v-if="naKurs && !kapitan" type="button" class="guzik pelny naliniach" @click="tab = 'kurs'">
+        <Ikona znak="maszynista" /> {{ tr('Zatrudnij kapitana') }}
+      </button>
       <Pewne
         ikona="kosz"
         :opis="tr('Sprzedaj za {cena}', {cena: kwota(resaleOf(typ))})"
         :pytanie="tr('Na pewno sprzedać?')"
-        :disabled="info.helm !== null && info.helm !== ui.me?.id"
+        :disabled="!!kapitan || (info.helm !== null && info.helm !== ui.me?.id)"
         @tak="sprzedaj"
       />
     </template>
@@ -287,6 +393,11 @@ async function wiez(): Promise<void> {
 </template>
 
 <style scoped>
+.zakladki {
+  flex: none;
+  padding: 0 8px;
+}
+
 .woda {
   display: grid;
   justify-items: center;
@@ -308,6 +419,18 @@ async function wiez(): Promise<void> {
 h3 {
   margin-bottom: 8px;
   font-size: 23px;
+}
+
+.dokad li {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 0;
+  font: 700 19px/1.1 var(--napis);
+}
+
+.naliniach {
+  width: 100%;
+  margin-bottom: 8px;
 }
 
 .gdzie {

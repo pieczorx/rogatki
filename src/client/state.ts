@@ -7,7 +7,7 @@ import type {Produkt} from '../shared/ceny.ts'
 import type {Dir} from '../shared/geo.ts'
 import {msg, type Msg, say, tr} from '../shared/i18n/tlumacz.ts'
 import type {Action, ActionResult, Crime, Effect, Me, PhoneState, Powrot, Sms, Toast} from '../shared/protocol.ts'
-import type {Layer, TrackError} from '../shared/rail.ts'
+import {type Layer, poSzynach, type TrackError} from '../shared/rail.ts'
 import type {EfektId} from '../shared/swiatlo.ts'
 import type {Draft} from './render/overlay.ts'
 import {odkryte} from './odkrywanie.ts'
@@ -60,8 +60,8 @@ export type Panel =
   | {kind: 'ozdoba'; id: number}
   /** Baner z własną grafiką */
   | {kind: 'baner'; id: number; type?: string}
-  /** Statki na sprzedaż: `id` to budynek stoczni */
-  | {kind: 'stocznia'; id: number}
+  /** Statki na sprzedaż: `id` to budynek stoczni, a `station` przystań, na którą przywiozą prom */
+  | {kind: 'stocznia'; id?: number; station?: number}
   | {kind: 'statek'; id: number}
   | {kind: 'statki'}
   | {kind: 'misje'}
@@ -293,7 +293,7 @@ export const tory = reactive({
 /** Czy tor ma omijać przeszkody górą. Gaśnie po odłożeniu narzędzia, bo wiadukt stawia się raz, a nie nad każdą ulicą. */
 export const gora = reactive({rail: false, tram: false})
 export function przelaczGore(layer: Layer): void {
-  if (layer !== 'bus' && (ui.me?.level ?? 1) >= WIADUKTY_OD) gora[layer] = !gora[layer]
+  if (poSzynach(layer) && (ui.me?.level ?? 1) >= WIADUKTY_OD) gora[layer] = !gora[layer]
 }
 
 /** Jak kłaść następny tor tramwajowy. Zostaje na całą grę, bo nikt nie zmienia zdania co odcinek. */

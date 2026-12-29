@@ -4,6 +4,7 @@ import {yearAt} from '../../shared/climate.ts'
 import {chunkAt, clamp, distance, inWorld, type Point} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {farFrom, marginFor} from '../../shared/jazda.ts'
+import {dosun, type NaPokladzie, wSwiecie, zeSwiata} from '../../shared/poklady.ts'
 import {planksAt} from '../../shared/pomosty.ts'
 import {WANDERLUST} from '../../shared/seasons.ts'
 import {skutek} from '../../shared/skutki.ts'
@@ -38,8 +39,10 @@ import {
 import {LAG} from '../../shared/zwodzone.ts'
 import {tellLater} from '../do/ziemia.ts'
 import type {Game} from '../game.ts'
-import type {Building, Player, Statek} from '../types.ts'
+import type {Building, Player, Station, Statek} from '../types.ts'
 import type {World} from '../world.ts'
+import {oddajAuta, podniesRampe, przewiez} from './poklad.ts'
+import {wypiszKurs} from './ruchwodny.ts'
 import {shore} from './seasons.ts'
 import {nearestTile} from './trasa.ts'
 import {homeOf} from './wypadki.ts'
@@ -90,6 +93,8 @@ export interface Armada {
   /** `rodzaj|nabrzeże` -> ilu ludzi albo ile towaru czeka; po restarcie nabrzeża są znowu pełne */
   pools: Map<string, Pool>
   jams: Map<number, Jam>
+  /** Statki, które prowadzi kapitan z kursem */
+  zKapitanem: Set<number>
   view: SeaView
 }
 
@@ -130,6 +135,7 @@ export function armadaOf(g: Game): Armada {
     pumps: new Map(),
     pools: new Map(),
     jams: new Map(),
+    zKapitanem: new Set(),
     view: seaOf(g.world)
   }
   armadas.set(g, a)
@@ -150,16 +156,32 @@ export function ownStatek(a: Armada, s: Statek): void {
 
 export const showStatek = (g: Game, s: Statek): void => g.out.chunk(chunkAt(s.x, s.y), 'statki', [g.statekInfo(s)])
 
-/** Przestawia statek; w starym kawałku też muszą zobaczyć, że odpłynął */
-export function placeStatek(g: Game, s: Statek, x: number, y: number): void {
+/** Przestawia statek razem ze wszystkim, co na nim stoi; w starym kawałku też muszą zobaczyć, że odpłynął */
+export function placeStatek(g: Game, s: Statek, x: number, y: number, angle = s.angle): void {
   const before = chunkAt(s.x, s.y)
+  if (x !== s.x || y !== s.y || angle !== s.angle) podniesRampe(g, s)
+  s.angle = angle
   g.world.moveStatek(s, x, y)
+  przewiez(g, s)
+  for (const p of crewOn(g, s)) {
+    const plot = plotAt(p.x, p.y)
+    zajmijMiejsce(g, p, s)
+    if (plot !== plotAt(p.x, p.y)) g.explore(p)
+  }
   if (before !== chunkAt(x, y)) g.out.chunk(before, 'statki', [g.statekInfo(s)])
+}
+
+/** Gracz jest w świecie tam, gdzie stoi na pokładzie */
+function zajmijMiejsce(g: Game, p: Player, s: Statek): void {
+  const at = p.na ? wSwiecie(s, p.na.u, p.na.v) : s
+  g.carry(p, at.x, at.y)
 }
 
 export function dropStatek(g: Game, s: Statek): void {
   const a = armadaOf(g)
+  oddajAuta(g, s)
   for (const p of crewOn(g, s)) getOff(g, p)
+  wypiszKurs(g, s)
   a.owned.get(s.owner)?.delete(s)
   a.hauls.delete(s)
   a.sinking.delete(s)
@@ -197,7 +219,10 @@ function crowd(g: Game, type: StatekType, at: Pose, me: Statek | null, gap = 0.2
 
 /** Statek bez sternika albo ze sternikiem, który zasnął: ustępuje miejsca i nie zajmuje portu na zawsze */
 const DOZE_MS = 5000
-export const idle = (g: Game, s: Statek): boolean => s.helm === null || g.time - (armadaOf(g).helms.get(s.id)?.at ?? 0) > DOZE_MS
+export function idle(g: Game, s: Statek): boolean {
+  const {helms, zKapitanem} = armadaOf(g)
+  return !zKapitanem.has(s.id) && (s.helm === null || g.time - (helms.get(s.id)?.at ?? 0) > DOZE_MS)
+}
 
 interface Search {
   me?: Statek | null
@@ -248,10 +273,17 @@ const middle = (b: Building): Point => {
 
 const berthReach = (b: Building, type: StatekType): number => Math.ceil(buildingType(b.type).size / 2 + type.length / 2 + 10)
 
+const berth = (g: Game, at: Point, type: StatekType, reach: number, me: Statek | null): Pose | null =>
+  mooringNear(g, at, type, reach, {me}) ?? mooringNear(g, at, type, reach, {me, tug: true})
+
 /** Miejsce do cumowania przy budynku portu. Gdy ktoś zastawił cały port, to i tak się znajdzie, a resztę robi `makeRoom`. */
-export function berthAt(g: Game, b: Building, type: StatekType, me: Statek | null = null): Pose | null {
-  const find = (tug: boolean): Pose | null => mooringNear(g, middle(b), type, berthReach(b, type), {me, tug})
-  return find(false) ?? find(true)
+export const berthAt = (g: Game, b: Building, type: StatekType, me: Statek | null = null): Pose | null =>
+  berth(g, middle(b), type, berthReach(b, type), me)
+
+/** Miejsce dla statku kupionego na przystani: przy samym pomoście, a gdy ktoś tam stoi, to zaraz obok */
+export function berthBy(g: Game, s: Station, type: StatekType, przy: Pose | null): Pose | null {
+  if (przy && !crowd(g, type, przy, null).length) return przy
+  return berth(g, {x: s.x + 0.5, y: s.y + 0.5}, type, Math.ceil(type.length / 2 + 10), null)
 }
 
 const waters = new WeakMap<Building, Map<string, boolean>>()
@@ -289,9 +321,7 @@ const bulk = (t: StatekType): number => t.length * t.width
 
 /** Przestawia statek z całą załogą, także wtedy, gdy sternik śpi */
 function shift(g: Game, s: Statek, at: Pose): void {
-  s.angle = at.angle
-  placeStatek(g, s, at.x, at.y)
-  for (const q of crewOn(g, s)) g.carry(q, at.x, at.y)
+  placeStatek(g, s, at.x, at.y, at.angle)
   const h = armadaOf(g).helms.get(s.id)
   if (h) g.tell(h.player, {x: at.x, y: at.y})
   g.statkiMoved.add(s)
@@ -386,21 +416,24 @@ export const docked = (b: Building, s: Statek): boolean => quayFar(b, s) <= HARB
 
 export const crewOn = (g: Game, s: Statek): Player[] => [...(armadaOf(g).crew.get(s.id) ?? [])]
 
-export function getOn(g: Game, p: Player, s: Statek): void {
+/** `na` to miejsce na pokładzie kogoś, kto wszedł na prom jako pasażer; armator bez niego staje za sterem */
+export function getOn(g: Game, p: Player, s: Statek, na: NaPokladzie | null = null): void {
   const a = armadaOf(g)
   const crew = a.crew.get(s.id)
   if (crew) crew.add(p)
   else a.crew.set(s.id, new Set([p]))
   p.statek = s.id
-  if (s.helm === null && s.owner === p.id) {
+  // Przy kapitanie z kursem armator jest gościem na mostku
+  const type = statekType(s.type)
+  if (!na && s.helm === null && s.owner === p.id && !a.zKapitanem.has(s.id)) {
     s.helm = p.id
     s.v = 0
     delete s.left
     a.helms.set(s.id, {player: p, at: g.time, stride: 0.5, most: 0, pace: 0, gone: 0, measured: g.time, told: s.fuel})
-  }
+  } else if (type.poklad) p.na = na ?? dosun(type, zeSwiata(s, p.x, p.y))
   const ashore = chunkAt(p.x, p.y)
-  g.carry(p, s.x, s.y)
-  g.tell(p, {statek: s.id})
+  zajmijMiejsce(g, p, s)
+  g.tell(p, {statek: s.id, na: p.na ?? null})
   g.showPlayer(p)
   // Paczki z kawałków mapy przychodzą w dowolnej kolejności: spóźniona wieść z brzegu zdejmowała gracza z pokładu
   if (ashore !== chunkAt(p.x, p.y)) g.out.chunk(ashore, 'gracze', [g.playerInfo(p)])
@@ -423,17 +456,25 @@ export function getOff(g: Game, p: Player, to: Point | null = null): void {
   const a = armadaOf(g)
   const s = g.world.statki.get(p.statek ?? -1)
   stopPump(g, p)
-  p.statek = null
-  g.tell(p, {statek: null})
+  zejdz(g, p)
   if (!s) return
-  a.crew.get(s.id)?.delete(p)
   // Kogo kapitan zostawił samego na środku morza, tego szalupa odwozi na brzeg
-  const lost = s.helm === null && s.owner !== p.id
+  const lost = s.helm === null && s.owner !== p.id && !a.zKapitanem.has(s.id)
   if (s.helm === p.id) anchor(g, s)
   const near = to ?? exit(g, s, lost)
   const spot = near ?? shore(g, s.x, s.y) ?? homeOf(g, p)
   g.teleport(p, spot.x, spot.y)
   if (lost && !near) g.toast(p, 'Kapitan zniknął, więc szalupa odwiozła na brzeg.')
+}
+
+/** Przestaje być na pokładzie, ale nigdzie go to nie przenosi */
+export function zejdz(g: Game, p: Player): void {
+  armadaOf(g)
+    .crew.get(p.statek ?? -1)
+    ?.delete(p)
+  p.statek = null
+  delete p.na
+  g.tell(p, {statek: null, na: null})
 }
 
 function anchor(g: Game, s: Statek): void {
@@ -457,7 +498,8 @@ export function returnToDeck(g: Game, p: Player): void {
   const s = g.world.statki.get(p.deck ?? -1)
   delete p.deck
   if (!s || !afloat(s) || p.statek !== null) return
-  const mine = s.owner === p.id
+  // Zaraz po starcie serwera kapitan ma już kurs, a za sterem stanie dopiero w pierwszym takcie
+  const mine = s.owner === p.id || s.kurs?.driver?.kind === 'maszynista'
   if (!mine && (!g.world.players.get(s.owner)?.friends.includes(p.id) || crewOn(g, s).length >= statekType(s.type).seats)) return
   getOn(g, p, s)
 }
@@ -510,15 +552,9 @@ export function steerStatek(g: Game, p: Player, x: number, y: number, angle: num
     h.gone = 0
     h.measured = g.time
   }
-  const [ox, oy] = [s.x, s.y]
-  placeStatek(g, s, x, y)
-  s.angle = to.angle
+  placeStatek(g, s, x, y, to.angle)
   s.v = clamp(v, -h.most, h.most)
   s.fuel = Math.max(0, s.fuel - burnOf(type, move, h.pace))
-  for (const q of crewOn(g, s)) {
-    g.carry(q, x, y)
-    if (plotAt(ox, oy) !== plotAt(x, y)) g.explore(q)
-  }
   g.statkiMoved.add(s)
   shove(g, s, type, Math.min(dt, 0.25))
   if (Math.abs(h.told - s.fuel) > 0.02 || (s.fuel === 0 && h.told > 0)) {
@@ -711,6 +747,7 @@ function arrive(g: Game, s: Statek): void {
 /** Orkiestra skończyła grać: szalupy odstawiają wszystkich na brzeg */
 function goDown(g: Game, s: Statek): void {
   armadaOf(g).sinking.delete(s)
+  oddajAuta(g, s)
   const crew = crewOn(g, s)
   const land = shore(g, s.x, s.y)
   for (const p of crew) {
@@ -731,7 +768,11 @@ function goDown(g: Game, s: Statek): void {
 function stepCrews(g: Game): void {
   const {crew, helms} = armadaOf(g)
   for (const [id, all] of crew) {
-    for (const p of all) if (p.statek !== id) all.delete(p)
+    for (const p of all) {
+      if (p.statek === id) continue
+      all.delete(p)
+      if (p.statek === null) delete p.na
+    }
     if (!all.size) crew.delete(id)
     const h = helms.get(id)
     if (!h || h.player.statek === id) continue

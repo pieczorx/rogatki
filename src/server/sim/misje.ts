@@ -596,7 +596,7 @@ function czekaNaDrugiego(g: Game, p: Player, id: GestureId): void {
 function pomachane(g: Game, p: Player, mem: Pamiec): void {
   for (const [m, k] of trwajace(p, 'licz')) {
     if (k.licznik!.co !== 'maszynista') continue
-    for (const t of g.world.trains.values()) {
+    for (const t of g.world.pojazdy()) {
       if (!t.driver || t.owner === p.id || t.motion.v < 0.3) continue
       const at = g.trainSpot(t)
       const key = `${p.id}:${t.id}`

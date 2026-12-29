@@ -1,3 +1,4 @@
+import {Matrix4, Quaternion, Vector3} from 'three'
 import {statekType} from '../../../shared/catalog/statki.ts'
 import {Shape} from '../kit.ts'
 import {DREWNIANE} from './drewno.ts'
@@ -6,6 +7,7 @@ import {czysc, Lodz, type ProjektStatku, type StatekPart, type StatekSeat} from 
 import {MEMY} from './mem.ts'
 import {MOTOROWE} from './motor.ts'
 import {PASAZERSKIE} from './pasazer.ts'
+import {PROMY} from './promy.ts'
 import {ROBOCZE} from './praca.ts'
 import {WOJENNE} from './wojenny.ts'
 import {ZAGLOWE} from './zagiel.ts'
@@ -20,6 +22,7 @@ export const STATKI_3D: Readonly<Record<string, ProjektStatku>> = {
   ...JACHTY,
   ...ROBOCZE,
   ...PASAZERSKIE,
+  ...PROMY,
   ...WOJENNE,
   ...MEMY
 }
@@ -58,9 +61,23 @@ export const statekSeats = (id: string): readonly StatekSeat[] => plain(id).seat
 
 export const statekLights = (id: string): Lodz['lights'] => plain(id).lights
 
+const [os, pion, obrot] = [new Vector3(0, 0, 1), new Vector3(0, 1, 0), new Quaternion()]
+/** Deski pomostu nad wodą i mniej więcej długość klapy */
+const [POMOST, DLUGA] = [0.25, 0.55]
+/** Klapa promu: `w` 1 = podniesiona, 0 = leży na pomoście */
+export function klapaNa(p: StatekPart, w: number, into: Matrix4): Matrix4 {
+  const lezy = Math.asin((POMOST - p.y) / DLUGA)
+  const kat = new Quaternion().setFromAxisAngle(pion, p.turn).multiply(obrot.setFromAxisAngle(os, lezy + w * (1.4 - lezy)))
+  return into.compose(new Vector3(p.x, p.y, p.z), kat, new Vector3(1, 1, 1))
+}
+
 const together = (a: Lodz, kinds: (p: StatekPart) => boolean): Shape => {
   const s = new Shape().add(a.s)
-  for (const p of a.parts) if (p.shape && kinds(p)) s.add(p.shape, p.x, p.y, p.z, p.turn)
+  for (const p of a.parts) {
+    if (!p.shape || !kinds(p)) continue
+    if (p.kind === 'rampa') s.place(p.shape, klapaNa(p, 1, new Matrix4()))
+    else s.add(p.shape, p.x, p.y, p.z, p.turn)
+  }
   return s
 }
 

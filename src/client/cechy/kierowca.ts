@@ -96,11 +96,13 @@ export class Kierowca {
     const a = this.auto
     // Opis auta idzie osobną wiadomością, więc przez chwilę po wsiadaniu może go nie być
     if (!a) return true
-    if (this.drives) this.#drive(a, dt, move, turned)
+    if (this.drives && !a.info.prom) this.#drive(a, dt, move, turned)
     else {
       this.#info = null
       this.#flota.mine = null
       this.#fuel = a.info.fuel
+      // Na promie auto stoi, a dokąd płynie, wie świat (world.step)
+      this.#lens = a.angle
     }
     this.#self.x = a.x
     this.#self.y = a.y

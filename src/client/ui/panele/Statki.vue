@@ -8,6 +8,7 @@ import {openPanel, serverNow} from '../../state.ts'
 import Arkusz from '../Arkusz.vue'
 import {drogaLawety, gdzieStatek, ileCzasu, mojeStatki} from '../flotylla.ts'
 import Ikona from '../Ikona.vue'
+import {nazwaCelu} from '../pamiec.ts'
 import Obraz from '../Obraz.vue'
 
 const {statki} = mojeStatki(2000)
@@ -17,7 +18,9 @@ function stan(s: StatekInfo): {ikona: string; napis: string; kat: number} {
     return {ikona: s.haul?.rail ? 'pociag' : 'laweta', napis: tr('W drodze, {czas}', {czas: ileCzasu(s.hauled - serverNow())}), kat: 0}
   if (s.sunk !== undefined) return {ikona: 'kotwica', napis: tr('Na dnie. Załata go każda stocznia.'), kat: 0}
   const {napis, kat} = gdzieStatek(s)
-  return {ikona: 'strzalka', napis, kat}
+  const t = s.kurs
+  const cel = t?.driver?.kind === 'maszynista' && t.status === 'jazda' ? t.stops[t.next] : undefined
+  return {ikona: 'strzalka', napis: cel === undefined ? napis : tr('{gdzie}, płynie do: {cel}', {gdzie: napis, cel: nazwaCelu(cel)}), kat}
 }
 </script>
 

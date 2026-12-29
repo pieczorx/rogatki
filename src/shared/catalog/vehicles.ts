@@ -1,4 +1,5 @@
 import {AUTOBUSY_POLSKIE, AUTOBUSY_SWIATA, TROLEJBUSY} from './autobusy.ts'
+import {ludziNa, STATKI} from './statki.ts'
 import type {Body, Nose, Pattern, Vehicle, VehicleLook} from './types.ts'
 
 type Colors = VehicleLook['colors']
@@ -2820,8 +2821,46 @@ export const VEHICLE_LIST: readonly Vehicle[] = [
 ]
 
 export const VEHICLES: ReadonlyMap<string, Vehicle> = new Map(VEHICLE_LIST.map(v => [v.id, v]))
+const statki = new Map<string, Vehicle>()
+const STATEK = 'statek:'
+/** Pod tym numerem statek z kapitanem jest w spisie pojazdów */
+export const jakoPojazd = (type: string): string => STATEK + type
+
+/** Statek z kapitanem ma kurs, pasażerów i bilety jak pociąg, więc kto o niego pyta, dostaje taki sam opis */
+function zeStatku(id: string): Vehicle | undefined {
+  const t = id.startsWith(STATEK) ? STATKI.get(id.slice(STATEK.length)) : undefined
+  if (!t) return undefined
+  const ludzi = ludziNa(t)
+  const sections = 1 + Math.ceil(ludzi / 45)
+  const kolor = t.colors[0]!
+  const v: Vehicle = {
+    id,
+    name: t.name,
+    ...(t.real && {model: t.real}),
+    class: 'statek',
+    level: t.level,
+    price: t.price,
+    speed: t.speed,
+    pull: 0,
+    seats: ludzi,
+    ...(t.group === 'praca' && t.hold && {cargo: t.hold}),
+    comfort: t.komfort ?? 1.3,
+    joke: t.joke,
+    look: {
+      body: 'skrzynia',
+      nose: 'plaski',
+      length: t.length / sections,
+      sections,
+      colors: {body: kolor, accent: kolor, front: kolor, roof: '#f4f1e8'},
+      pattern: 'gladki'
+    }
+  }
+  statki.set(id, v)
+  return v
+}
+
 export const vehicle = (id: string): Vehicle => {
-  const found = VEHICLES.get(id)
+  const found = VEHICLES.get(id) ?? statki.get(id) ?? zeStatku(id)
   if (!found) throw new Error(`Nieznany pojazd: ${id}`)
   return found
 }

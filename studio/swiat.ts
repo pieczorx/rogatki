@@ -111,6 +111,7 @@ const GROUPS: Record<string, () => Item[]> = {
   stacje: () => stations('rail'),
   tramwaje: () => stations('tram'),
   autobusy: () => stations('bus'),
+  przystanie: () => stations('woda'),
   przejazdy: () => crossings(),
   billboardy: () => BILLBOARD_IDS.map(id => item(id, 2, billboardShape(id))),
   auta: () => Array.from({length: M.CAR_VARIANTS}, (_, i) => item(M.carName(i), 1, M.carShape(i), '#777480')),
@@ -136,7 +137,8 @@ function stations(layer: Layer): Item[] {
         } else if (waski) {
           all.box(0, 0, 0, long, 0.03, 0.96, '#5d5f6b')
           for (const z of [-0.155, 0.155]) all.box(0, 0.03, z, long, 0.007, 0.035, '#c3c9d2')
-        } else all.add(track(long, layer))
+        } else if (layer === 'woda') all.box(0, -0.6, -0.5, long, 0.38, 2, '#3f93b8')
+        else all.add(track(long, layer))
         if (k.uklad) all.add(track(long), 0, 0, k.uklad === 'dwa' ? -1 : 2)
         all.add(s)
         if (layer === 'bus' || k.uklad === 'wyspa') all.add(M.stationShape(k.id, 0, 'naprzeciw'), 0, 0, 0, k.uklad ? 0 : Math.PI)

@@ -8,6 +8,7 @@ import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Ikona from '../Ikona.vue'
 import {rysujLinieAutobusow} from '../linieAutobusow.ts'
+import {rysujLiniePromow} from '../liniePromow.ts'
 import {atlas, type Kadr, naSwiat, rysujZnaki} from '../mapa.ts'
 import {rysujMisje} from '../misje.ts'
 import {mojeStatki, rysujStatki} from '../flotylla.ts'
@@ -61,12 +62,18 @@ function pokazuj(): void {
   oglosZnacznik()
   toast(profile.znacznik ? tr('Znajomi widzą twój znacznik') : tr('Znacznik widzisz już tylko ty'))
 }
+let pojazdy: TrainSummary[] = []
 let pociagi: TrainSummary[] = []
 let petla = 0
 let zegar = 0
 let ostatnio = 0
 let brudne = true
 let dopasowane = false
+
+function rysujLinie(ctx: CanvasRenderingContext2D): void {
+  rysujLiniePromow(ctx, kadr, pojazdy)
+  rysujLinieAutobusow(ctx, kadr, pociagi)
+}
 
 function klatka(teraz: number): void {
   petla = requestAnimationFrame(klatka)
@@ -90,7 +97,7 @@ function klatka(teraz: number): void {
   }
   const ctx = c.getContext('2d')!
   brudne = atlas.rysuj(ctx, kadr)
-  rysujZnaki(ctx, kadr, {nazwy: true, pociagi, wskazane: wskazane.value, linie: () => rysujLinieAutobusow(ctx, kadr, pociagi)})
+  rysujZnaki(ctx, kadr, {nazwy: true, pociagi, wskazane: wskazane.value, linie: () => rysujLinie(ctx)})
   rysujSklepy(ctx, kadr)
   rysujMisje(ctx, kadr, 11)
   if (statki.value) rysujStatki(ctx, kadr, statki.value)
@@ -100,7 +107,11 @@ function klatka(teraz: number): void {
 }
 
 const spis = async (): Promise<void> => {
-  pociagi = (await mojePociagi()) ?? pociagi
+  const spis = await mojePociagi()
+  if (!spis) return
+  pojazdy = spis
+  // Statki rysuje flotylla, każdy w swoim kolorze
+  pociagi = spis.filter(p => p.statek === undefined)
 }
 onMounted(() => {
   petla = requestAnimationFrame(klatka)

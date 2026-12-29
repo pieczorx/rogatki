@@ -18,7 +18,7 @@ import {
   type Ustawienie,
   type Warunki
 } from '../../shared/przystanki.ts'
-import {checkTrack, type Layer} from '../../shared/rail.ts'
+import {checkTrack, type Layer, poSzynach} from '../../shared/rail.ts'
 import type {StationInfo} from '../../shared/protocol.ts'
 import {plotCorner, quoteLand} from '../../shared/ziemia.ts'
 import type {Draft} from '../render/overlay.ts'
@@ -35,7 +35,7 @@ const YELLOW = '#ffd92e'
 /** Palcem trudno trafić w jedno pole, więc przystanek sam przyciąga się do toru albo jezdni */
 const BLISKO = 2
 
-const mask = (layer: Layer, x: number, y: number): number =>
+const mask = (layer: Exclude<Layer, 'woda'>, x: number, y: number): number =>
   layer === 'rail' ? world.rail(x, y) : layer === 'tram' ? world.tram(x, y) : carMask(world, x, y)
 
 /** Co stoi na polu, na którym miał stanąć peron */
@@ -61,7 +61,7 @@ export const warunki = (want?: Dir, stoi?: Stojacy & {id: number}): Warunki => (
 })
 
 /** Najbliższe pole z torem albo jezdnią, na którym przystanek stanie, a gdy nie stanie na żadnym, to najbliższe z powodem */
-function najblizej(kind: StopType, layer: Layer, at: Point, o: Warunki): Ustawienie | Klopot | null {
+function najblizej(kind: StopType, layer: Exclude<Layer, 'woda'>, at: Point, o: Warunki): Ustawienie | Klopot | null {
   const spots: {x: number; y: number; far: number}[] = []
   for (let dx = -BLISKO; dx <= BLISKO; dx++)
     for (let dy = -BLISKO; dy <= BLISKO; dy++) {
@@ -128,8 +128,9 @@ export const planStop: Planner<'stacja'> = ({layer, axis: want, type}, c: PlanCo
   const hint = hinted(layer, c.hover)
   const o = warunki(want ?? hint?.axis)
   const pole = hint ?? c.hover
-  const spot = najblizej(kind, layer, c.hover, o) ?? ustaw(world, kind, layer, pole.x, pole.y, o)
-  const turns = {turns: layer === 'bus' || (!mask(layer, c.hover.x, c.hover.y) && !carAt(world, c.hover.x, c.hover.y))}
+  // Do brzegu przystań przyciąga się sama
+  const spot = (layer === 'woda' ? null : najblizej(kind, layer, c.hover, o)) ?? ustaw(world, kind, layer, pole.x, pole.y, o)
+  const turns = {turns: layer === 'bus' || layer === 'woda' || (!mask(layer, c.hover.x, c.hover.y) && !carAt(world, c.hover.x, c.hover.y))}
   if (nieDaSie(spot))
     return c.fail({cursor: {...c.hover, size: 1, color: RED}, tiles: {at: [spot.at], color: RED}}, powiedz(spot.error), turns)
   const at = jako(kind, layer, spot)
@@ -149,7 +150,7 @@ export const planStop: Planner<'stacja'> = ({layer, axis: want, type}, c: PlanCo
   if (cudzaUlica(world, ui.me?.id ?? 0, at)) return c.fail(draft(true), tr('To droga na cudzej ziemi'), turns)
   const land = quoteLand(world, ui.me?.id ?? 0, podPrzystankiem(at, stub))
   if (land.blocked !== null) return c.fail(draft(true), notForSale(land.blocked), turns)
-  const cost = kind.price + (stub && layer !== 'bus' ? checkTrack(world, layer, stub, o.limits).cost : 0) + land.cost
+  const cost = kind.price + (stub && poSzynach(layer) ? checkTrack(world, layer, stub, o.limits).cost : 0) + land.cost
   const r = surveyAt(layer, at.x, at.y, type)
   const say = r ? verdict(r, at.x, at.y) : null
   return {

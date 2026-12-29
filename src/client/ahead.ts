@@ -23,7 +23,8 @@ export interface Ahead {
 const VIEWS: Record<Layer, SignalView> = {
   rail: {mask: (x, y, d) => world.mask('rail', x, y, d), signal: (x, y, d) => world.signals.has(signalKey(x, y, d))},
   tram: {mask: (x, y, d) => world.mask('tram', x, y, d), signal: (x, y, d) => world.signals.has(signalKey(x, y, d))},
-  bus: {mask: (x, y) => carMask(world, x, y), signal: () => false}
+  bus: {mask: (x, y) => carMask(world, x, y), signal: () => false},
+  woda: {mask: () => 0, signal: () => false}
 }
 
 const LOOK = 30

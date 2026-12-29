@@ -151,6 +151,15 @@ export const OBJASNIENIA: readonly Objasnienie[] = [
     wiki: 'wiki/autobusy'
   },
   {
+    id: 'prom',
+    tytul: tr('Prom potrzebuje dwóch brzegów'),
+    opis: tr('Postaw po jednej przystani na każdym i kup statek. Autem wjedziesz tylko tam, gdzie jest rampa i droga pod samą wodę.'),
+    makietka: 'prom',
+    gdzie: ['narzedzie:prom', 'panel:stocznia'],
+    samo: zawsze,
+    wiki: 'wiki/promy'
+  },
+  {
     id: 'zloze',
     tytul: tr('Kopalnia stoi dokładnie na złożu'),
     opis: tr('Złoże widać na ziemi jako kupkę towaru. Wskaż je, a potem dociągnij tor i przystanek, żeby było czym wozić.'),

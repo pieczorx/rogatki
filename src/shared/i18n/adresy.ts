@@ -20,6 +20,7 @@ export const PATHS = {
   'wiki/wezly': {en: '/wiki/roundabouts-and-junctions', pl: '/wiki/ronda-i-wezly'},
   'wiki/tramwaje': {en: '/wiki/trams', pl: '/wiki/tramwaje'},
   'wiki/autobusy': {en: '/wiki/buses-and-trolleybuses', pl: '/wiki/autobusy-i-trolejbusy'},
+  'wiki/promy': {en: '/wiki/ferries', pl: '/wiki/promy'},
   'wiki/budowanie': {en: '/wiki/building-houses', pl: '/wiki/budowanie-domow'},
   'wiki/miasta-i-burmistrz': {en: '/wiki/towns-and-mayors', pl: '/wiki/miasta-i-burmistrz'},
   'wiki/wedkowanie': {en: '/wiki/fishing', pl: '/wiki/wedkowanie'},

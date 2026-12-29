@@ -97,6 +97,8 @@ export interface PlankView extends TileView {
   readonly gen: WorldGen
   /** Budynek, pod którego polem `.` leży to pole */
   under(x: number, y: number): BuildingType | undefined
+  /** Środek przystani: tędy wchodzi się na statek, a po rampie także wjeżdża */
+  najazd?(x: number, y: number): 'pieszo' | 'auto' | undefined
 }
 
 /** Pomost z krajobrazu ustępuje temu, co ktoś zbudował na nim albo tuż obok */
@@ -113,7 +115,7 @@ export function pierStands(view: PlankView, {x, y, dir}: Pier): boolean {
 /** Czy w tym punkcie leżą deski pomostu. Jedna odpowiedź dla chodzenia, pływania, statków i obrazu. */
 export function planksAt(view: PlankView, px: number, py: number): boolean {
   const [x, y] = [Math.floor(px), Math.floor(py)]
-  if (isWater(view.kind(x, y)) && view.under(x, y)?.deck) return true
+  if (isWater(view.kind(x, y)) && (view.under(x, y)?.deck || view.najazd?.(x, y))) return true
   const pier = pierAt(view.gen, px, py)
   return pier !== null && pierStands(view, pier)
 }
