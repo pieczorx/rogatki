@@ -254,8 +254,9 @@ onBeforeUnmount(() => clearTimeout(zegar))
   top: 0;
   right: 54px;
   display: grid;
-  grid-template-columns: repeat(3, 84px);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
+  width: min(356px, 100vw - 24px);
   max-height: calc(100dvh - var(--gora) - 190px);
   overflow-y: auto;
   padding: 8px;
@@ -292,6 +293,7 @@ onBeforeUnmount(() => clearTimeout(zegar))
 
 .lezy .menu {
   max-height: calc(100dvh - var(--gora) - 12px);
-  grid-template-columns: repeat(4, 78px);
+  grid-template-columns: repeat(5, 78px);
+  width: auto;
 }
 </style>
