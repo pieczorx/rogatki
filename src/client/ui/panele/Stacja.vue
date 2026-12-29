@@ -3,6 +3,7 @@ import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue'
 import {REFUND} from '../../../shared/balance.ts'
 import {STOPS, stopTypeOf, wartosc} from '../../../shared/catalog/przystanki.ts'
 import {statekType} from '../../../shared/catalog/statki.ts'
+import {poSzynach} from '../../../shared/rail.ts'
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {vehicle} from '../../../shared/catalog/vehicles.ts'
 import {dodatki, porownaj, wymiary} from '../../../shared/cechy-przystanku.ts'
@@ -289,10 +290,10 @@ const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, 
         </button>
       </div>
       <p v-if="!zmiany.length">{{ tr('Tego nie da się już na nic przebudować.') }}</p>
-      <Wjazd v-if="moja" class="wjazd" />
+      <Wjazd v-if="moja && poSzynach(s.layer)" class="wjazd" />
       <Pewne
         class="zburz"
-        :opis="tr('Zburz przystanek')"
+        :opis="s.layer === 'woda' ? tr('Zburz przystań') : tr('Zburz przystanek')"
         :pytanie="moja ? tr('Zburz, wróci {cena}', {cena: kwota(zwrot)}) : tr('Zburz, właściciel dostanie {cena}', {cena: kwota(zwrot)})"
         ikona="burz"
         @tak="zburz"

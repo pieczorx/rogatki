@@ -556,6 +556,7 @@ export default {
     'Holds {n} {n|person|people}, and trains may stop further from the platform.',
   'Większego dworca w tym świecie nie ma.': 'Stations don’t come any bigger in this world.',
   'Zburz przystanek': 'Demolish the stop',
+  'Zburz przystań': 'Demolish the pier',
   'Zburz, wróci {cena}': 'Demolish, get {cena} back',
   'Postaw drugi przystanek, a pierwsza drezyna przyjedzie sama i za darmo.':
     'Build a second stop and your first handcar turns up by itself, free of charge.',

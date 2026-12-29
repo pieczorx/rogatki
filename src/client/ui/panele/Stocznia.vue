@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue'
-import {type Akwen, ludziNa, NA_PRZYSTANI, STATEK_LIST, statekType, type StatekType, statkiIn} from '../../../shared/catalog/statki.ts'
+import {
+  type Akwen,
+  liniowy,
+  ludziNa,
+  NA_PRZYSTANI,
+  STATEK_LIST,
+  statekType,
+  type StatekType,
+  statkiIn
+} from '../../../shared/catalog/statki.ts'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
@@ -212,7 +221,14 @@ async function napraw(id: number): Promise<void> {
     </ul>
 
     <template v-if="statek" #dol>
-      <p v-if="skute" class="skute"><Ikona znak="mroz" /> {{ tr('Woda zamarzła. Popłynie dopiero po odwilży.') }}</p>
+      <p v-if="skute" class="skute">
+        <Ikona znak="mroz" />
+        {{
+          liniowy(statek)
+            ? tr('Woda zamarzła. Kapitan przebije się od razu, ty popłyniesz po odwilży.')
+            : tr('Woda zamarzła. Popłynie dopiero po odwilży.')
+        }}
+      </p>
       <input
         v-if="statek.level <= poziom"
         v-model="imie"
