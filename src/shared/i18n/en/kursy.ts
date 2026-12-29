@@ -117,5 +117,37 @@ export default {
   'Ten pociąg dopiero stanął. Daj mu pół minuty.': 'This train has only just stopped. Give it half a minute.',
   'Ten pociąg właśnie jedzie. Odesłać można tylko taki, który stoi.':
     'This train is moving. You can only send away one that is standing still.',
-  'To twój pociąg: przestaw go lawetą z jego panelu': 'This is your own train: tow it from its panel'
+  'To twój pociąg: przestaw go lawetą z jego panelu': 'This is your own train: tow it from its panel',
+
+  // --- Nowości w 0.4 ---
+  'Kurs układa się sam': 'Routes plan themselves',
+  'W zakładce Kurs stuknij „Ułóż sam”, a gra wybierze najlepszą linię z twoich torów. Gdy ją przedłużysz, nowe przystanki dopiszą się same.':
+    'Tap “Plan it for me” on the Route tab and the game picks the best line your tracks have to offer. Extend it later and new stops join by themselves.',
+  'Pociąg mówi, dlaczego stoi': 'Trains tell you why they stopped',
+  'Powód masz w dymku nad pociągiem, na liście i w jego panelu. Obok jest guzik, który pokazuje miejsce, a czasem od razu podaje narzędzie.':
+    'You will find the reason in a bubble above the train, on the list and in its panel. The button beside it shows the spot, and sometimes hands you the right tool.',
+  'Tam i z powrotem albo w kółko': 'There and back, or round and round',
+  'Każdy przystanek wpisujesz raz, a pociąg staje na nim w obie strony. Na jednym kursie mieści się ich teraz 40, a nie 12.':
+    'Add each stop once and the train calls at it both ways. A route now holds 40 stops instead of 12.',
+  'Jeden kurs dla wielu pociągów': 'One route for many trains',
+  'Na dole zakładki Kurs weź kurs od innego pociągu albo rozdaj swój wszystkim naraz. Maszyniści zatrudnią się przy okazji.':
+    'At the bottom of the Route tab, copy a route from another train or hand yours out to all of them. Drivers are hired along the way.',
+  'Mapa kursu z przybliżaniem': 'A route map you can zoom',
+  'Przesuwaj ją, przybliżaj i stukaj w przystanki, żeby je dodać albo zdjąć. Kolejność zmienisz, przeciągając je na liście.':
+    'Drag it, zoom it, and tap stops to add or remove them. Drag them on the list to change the order.',
+  'Pociągami rządzisz z daleka': 'Run your trains from afar',
+  'Kurs, maszynistę, wagony i sprzedaż załatwisz z listy pociągów, choćby skład był na drugim końcu mapy.':
+    'Routes, drivers, carriages and sales all work from the train list, even if the train is at the far end of the map.',
+  'Wagony doczepiają się po drodze': 'Carriages join along the way',
+  'Kup wagon albo ulepszenie w dowolnej chwili. Zamontuje się na najbliższym przystanku, a do tego czasu możesz się rozmyślić.':
+    'Buy a carriage or an upgrade whenever you like. It is fitted at the next stop, and until then you can change your mind.',
+  'Odeślij cudzy pociąg z torów': 'Send away trains on your track',
+  'Stoi na twoim torze i ani drgnie? Podejdź i odeślij go do właściciela. Kto stoi za długo, tego laweta zabiera sama.':
+    'Is it on your track and not moving an inch? Walk up and send it back to its owner. Stay too long and the tow truck comes anyway.',
+  'Maszyniści rzadziej się blokują': 'Drivers get stuck less often',
+  'Wcześniej widzą, że ktoś jedzie z naprzeciwka, czekają na mijance i nie stają na przejazdach.':
+    'They spot oncoming trains sooner, wait in the passing loop and keep level crossings clear.',
+  'Na czole widać, dokąd jedzie': 'Destinations on the front',
+  'Pociąg i tramwaj z kursem mają na wyświetlaczu swój cel, a nie wiecznie Kutno.':
+    'Trains and trams with a route show where they are going, not Kutno for ever.'
 }

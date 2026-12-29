@@ -42,7 +42,8 @@ function opis(t: TrainSummary): string {
 }
 function kurs(t: TrainSummary): string {
   if (!t.driver || t.stops.length < MIN_STOPS) return tr('Bez maszynisty')
-  return trybOf(t.tryb) === 'wahadlo'
+  // Przy dwóch przystankach w kółko i tam z powrotem to jedno i to samo
+  return trybOf(t.tryb) === 'wahadlo' || t.stops.length === 2
     ? `${t.driver}: ${nazwaCelu(t.stops[0]!)} – ${nazwaCelu(t.stops.at(-1)!)}`
     : tr('{kto}: w kółko przez {n} {n|przystanek|przystanki|przystanków}', {kto: t.driver, n: t.stops.length})
 }

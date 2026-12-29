@@ -2,11 +2,11 @@
 adres: hire-drivers
 tytul: How to hire a train driver in Rogatki
 nazwa: Drivers
-opis: Hire a driver for {maszynista-cena}, give them a route and let the train earn while you build. What they cost, and why they sometimes just stand there.
+opis: Hire a driver for {maszynista-cena}, let the route plan itself and earn while you build. What they cost, and why they sometimes just stand there.
 grupa: kolej
 kolejnosc: 4
 obrazek: /obrazy/wiki/maszynisci.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 Driving a train is lovely for the first twenty minutes. After that you notice you have become a bus driver in your own game. From level {narzedzie:maszynista} somebody else can do it.
@@ -14,11 +14,28 @@ Driving a train is lovely for the first twenty minutes. After that you notice yo
 ## How to hire a driver
 
 1. Get off the train. A driver will not sit on your lap.
-2. Click the train and open its route.
-3. Choose the stops in order, from 2 to 12 of them. The little map and the list show only the ones this train can reach, with how many people are waiting and what a full load would pay.
-4. Pay {maszynista-cena}. The driver gets a proper name, puts on a cap and goes round the list for ever.
+2. Click the train and open the Route tab.
+3. The route is already planned and waiting on the map. One sentence under it says where it goes.
+4. Pay {maszynista-cena} with “Hire and go”. The driver gets a proper name, puts on a cap and sets off.
 
-If a stop is missing from the list, the track is broken somewhere. The game tells you why and points at the place.
+You do not have to stand next to the train. The same works from the train list, even if the train is at the far end of the map.
+
+## How a route plans itself
+
+“Plan it for me” looks at your tracks and picks the line that will earn the most. One long track becomes a run from end to end, a loop becomes a run round and round, and where the track branches it takes the best branch. The second train gets the one nobody serves yet.
+
+Such a route looks after itself. Build another stop on the line and the driver adds it. Demolish one and the train keeps running between the rest.
+
+## How to plan it your way
+
+- Tap a stop on the map or on the list to add it, and again to take it off. A route holds from {kurs-od} to {kurs-do} of them.
+- Drag stops on the list to change the order.
+- **There and back**: the train turns round at the end of the line and calls at every stop again. You add each of them only once.
+- **Round and round**: it goes straight from the last stop to the first.
+
+More trains on the same line? At the bottom of the tab, copy a route from another one or hand yours out to all of them at once.
+
+If a stop cannot be reached, the track is broken somewhere or the wire is missing. The game says what is missing and shows you the place.
 
 You can change the route at any time for free. If you dismiss a driver the {maszynista-cena} does not come back, and the next one costs the same again. There are no unions, but there is a principle.
 
@@ -38,6 +55,8 @@ When you leave the game, drivers keep working for up to {bez-ciebie-godzin} hour
 
 ## Why is my train standing still?
 
+It will tell you. The reason is in a bubble above the train, on the list and in its panel, and “Show me where” takes you straight to the trouble.
+
 | What it says          | What it means                                         | What to do                                                           |
 | --------------------- | ----------------------------------------------------- | -------------------------------------------------------------------- |
 | Waiting for green     | The section ahead is taken                            | Usually nothing, it is Tuesday                                       |
@@ -52,4 +71,6 @@ When you leave the game, drivers keep working for up to {bez-ciebie-godzin} hour
 
 When the first train leaves people behind on the platform. Another train of the same kind on the same line roughly doubles the income, until the platforms run dry. After that a better return comes from a longer line: tickets are paid by distance, so read [fares and tourists](@wiki/turysci-i-bilety).
 
-A train left without a driver on somebody’s route is moved aside by a tow truck. It is free of charge and slightly embarrassing.
+## Somebody else’s train on your track
+
+Walk up to it and choose “Send away”. A tow truck takes it to a stop of its owner, who hears about it. Whoever stands on someone else’s track for {porzucony} minutes gets towed without anybody asking. It is free of charge and slightly embarrassing.

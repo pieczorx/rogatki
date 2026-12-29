@@ -115,6 +115,8 @@ export function townRank(population: number): number {
 // --- Maszyniści i nieobecność ---
 
 export const HIRE_COST = 350
+/** Tyle stoi obcy pojazd na cudzym torze, zanim laweta przyjedzie po niego bez wołania */
+export const PORZUCONY_MS = 10 * 60_000
 /** Część zarobku kursu, którą bierze maszynista */
 export const DRIVER_SHARE = 0.18
 export const OFFLINE_SHARE = 0.25

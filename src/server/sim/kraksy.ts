@@ -1,4 +1,4 @@
-import {stationReach} from '../../shared/balance.ts'
+import {PORZUCONY_MS, stationReach} from '../../shared/balance.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {UPGRADES, upgradePrice} from '../../shared/catalog/upgrades.ts'
 import {chunkAt, type Dir, distance, DX, DY, type Point, tileKey, tileOf} from '../../shared/geo.ts'
@@ -357,9 +357,6 @@ export function odwiez(g: Game, t: Train, host: number): Station | 'obok' | null
   relocate(g, t, motion)
   return cel
 }
-
-/** Tyle stoi obcy pojazd na cudzym torze, zanim laweta przyjedzie po niego bez wołania */
-const PORZUCONY_MS = 10 * 60_000
 
 /** Co kilka sekund: porzucone pojazdy znikają z cudzych torów, żeby nikt nie blokował nikogo na pół wieczoru */
 export function stepPorzucone(g: Game): void {

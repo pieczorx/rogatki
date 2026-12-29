@@ -2,11 +2,11 @@
 adres: maszynisci
 tytul: Jak zatrudnić maszynistę w Rogatkach
 nazwa: Maszyniści
-opis: Maszynista kosztuje {maszynista-cena}, dostaje listę przystanków i zarabia, gdy ty budujesz. Ile bierze i czemu pociąg czasem po prostu stoi.
+opis: Maszynista kosztuje {maszynista-cena}, jeździ kursem, który układa się sam, i zarabia, gdy ty budujesz. Ile bierze i czemu pociąg czasem po prostu stoi.
 grupa: kolej
 kolejnosc: 4
 obrazek: /obrazy/wiki/maszynisci.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 Prowadzenie pociągu jest cudowne przez pierwsze dwadzieścia minut. Potem dociera do ciebie, że we własnej grze masz etat kierowcy autobusu. Od {narzedzie:maszynista} poziomu może to robić ktoś inny.
@@ -15,12 +15,29 @@ Prowadzenie pociągu jest cudowne przez pierwsze dwadzieścia minut. Potem docie
 
 1. Wysiądź. Maszynista nie będzie siedział na kolanach.
 2. Kliknij pociąg i otwórz zakładkę Kurs.
-3. Wskaż po kolei przystanki, od 2 do 12. Mapka i lista pokazują tylko te, do których da się stąd dojechać, razem z tym, ilu ludzi czeka i ile zapłaci komplet.
-4. Zapłać {maszynista-cena}. Maszynista dostaje imię, zakłada czapkę i jeździ po liście w kółko.
+3. Kurs jest już ułożony i czeka na mapce. Pod spodem jedno zdanie mówi, dokąd prowadzi.
+4. Zapłać {maszynista-cena} przyciskiem „Zatrudnij i jedź”. Maszynista dostaje imię, zakłada czapkę i rusza.
 
-Jeśli jakiegoś przystanku brakuje na liście, tor jest gdzieś przerwany. Gra powie czemu i pokaże to miejsce palcem.
+Nie musisz stać obok pociągu. To samo zrobisz z listy pociągów, choćby skład był na drugim końcu mapy.
 
-Trasę zmienisz w każdej chwili za darmo. Za to po zwolnieniu {maszynista-cena} nie wraca, a następna osoba znowu kosztuje tyle samo. Związków zawodowych nie ma, ale zasady są.
+## Jak kurs układa się sam
+
+„Ułóż sam” ogląda tory i wybiera linię, która najwięcej zarobi. Z jednego długiego toru robi jazdę od końca do końca, z pętli jazdę w kółko, a przy rozgałęzieniach bierze najlepszą gałąź. Drugi pociąg dostanie tę, na której nikt jeszcze nie jeździ.
+
+Taki kurs pilnuje się sam. Dobudujesz przystanek na linii, a maszynista dopisze go sobie. Zburzysz przystanek, a pociąg jeździ dalej po pozostałych.
+
+## Jak ułożyć kurs po swojemu
+
+- Stuknij przystanek na mapce albo na liście, żeby go dodać, a drugi raz, żeby go zdjąć. Mieści się ich od {kurs-od} do {kurs-do}.
+- Kolejność zmienisz, przeciągając przystanki na liście.
+- **Tam i z powrotem**: na końcu linii pociąg zawraca i po drodze staje jeszcze raz. Każdy przystanek wpisujesz tylko raz.
+- **W kółko**: z ostatniego przystanku jedzie prosto na pierwszy.
+
+Masz więcej pociągów na tej samej linii? Na dole zakładki weź kurs od innego albo rozdaj swój wszystkim naraz.
+
+Jeśli do przystanku nie da się dojechać, tor jest gdzieś przerwany albo brakuje drutu. Gra powie, czego brakuje, i pokaże to miejsce.
+
+Kurs zmienisz w każdej chwili za darmo. Za to po zwolnieniu {maszynista-cena} nie wraca, a następna osoba znowu kosztuje tyle samo. Związków zawodowych nie ma, ale zasady są.
 
 ## Ile kosztuje maszynista?
 
@@ -38,6 +55,8 @@ Gdy wyjdziesz z gry, maszyniści jeżdżą jeszcze do {bez-ciebie-godzin} godzin
 
 ## Czemu mój pociąg stoi?
 
+Sam ci powie. Powód jest w dymku nad pociągiem, na liście i w jego panelu, a guzik „Pokaż miejsce” prowadzi prosto do kłopotu.
+
 | Co widać              | Co to znaczy                                  | Co zrobić                                                             |
 | --------------------- | --------------------------------------------- | --------------------------------------------------------------------- |
 | Czeka na zielone      | Odcinek przed nim jest zajęty                 | Zwykle nic, tak ma być                                                |
@@ -52,4 +71,6 @@ Gdy wyjdziesz z gry, maszyniści jeżdżą jeszcze do {bez-ciebie-godzin} godzin
 
 Gdy pierwszy pociąg zostawia ludzi na peronie. Drugi taki sam na tej samej linii mniej więcej podwaja zarobek, dopóki perony nie opustoszeją. Potem lepiej zwraca się dłuższa trasa, bo za bilet płaci się od odległości: zobacz [turystów i bilety](@wiki/turysci-i-bilety).
 
-Pociąg porzucony bez obsady na czyjejś trasie przestawia laweta. Nic to nie kosztuje, jest tylko trochę wstyd.
+## Cudzy pociąg na twoim torze
+
+Podejdź do niego i wybierz „Odeślij”. Laweta zawiezie go na przystanek właściciela, a ten się o tym dowie. Kto stoi na cudzym torze {porzucony} minut, tego zabiera bez wołania. Nic to nie kosztuje, jest tylko trochę wstyd.

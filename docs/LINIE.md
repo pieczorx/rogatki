@@ -23,6 +23,22 @@ Linia to zawsze to samo: **przystanki (`Station`), pojazd (`Train`), kurs (`stop
 - Kurs potrafi ułożyć się sam z kształtu sieci, a gotowy da się skopiować do innego pojazdu.
 - Pojazd, który stoi, zawsze mówi po ludzku, na co czeka.
 
+Wspólne umowy, w `shared/kursy.ts`:
+
+- `Kurs` to `stops`, `next` i nieobowiązkowe `tryb` i `wstecz`, a pojazd ma jeszcze `auto`. Brak `tryb` to pętla, więc stare zapisy jeżdżą po staremu. Przystanków jest od `MIN_STOPS` do `MAX_STOPS`, każdy raz.
+- Następny przystanek wybiera zawsze `dalej`, a zmianę listy w trakcie jazdy robi `zmienKurs`, które pilnuje, żeby pojazd nie zapomniał, dokąd jedzie.
+- `linie` układa kurs z samych odległości między przystankami, więc nadaje się dla torów, ulic i wody. Kolej podaje mu odległości z `sim/kurs.ts`: praca idzie na raty, a wynik jest pamiętany do zmiany sieci.
+- Kurs z `auto` serwer sam poprawia po zmianie torów i przystanków (`dopilnuj`). Ręczna zmiana listy zdejmuje `auto`.
+- `kierunek` mówi, co ma być na wyświetlaczu: koniec linii w tę stronę, a w kółku następny przystanek.
+
+W przeglądarce kurs dowolnego pojazdu układa `edytorKursu(zrodlo)` z `ui/kurs.ts`. Źródło mówi, skąd wziąć zasięg i jak wysłać zmianę, a `panele/Kurs.vue` i `panele/MapaKursu.vue` o pojeździe nic nie wiedzą.
+
+## Postój, zamówienia i laweta
+
+- Powód postoju (`Powod`: zdanie, miejsce i czasem `pomoc`) wymyśla tylko `sim/postoj.ts`. Odmowa ułożenia kursu ma ten sam kształt, więc zawsze da się pokazać miejsce.
+- Wagon i ulepszenie kupione w trasie to `zamowienia` pojazdu: zapłacone od razu, montowane na najbliższym przystanku, na którym skład się zmieści, a do tego czasu do odwołania za pełną cenę.
+- Laweta stawia pojazd tylko tam, gdzie właściciel toru na to pozwala. Gospodarz toru odsyła cudzy pojazd, który stoi, a jeśli ma on maszynistę, dopiero po 30 sekundach. Po 10 minutach na cudzym torze laweta przyjeżdża sama.
+
 ## Zgoda na cudze
 
 `wolno(g, p, owner)` z `server/zgody.ts` odpowiada, czy gracz może ruszać rzeczy tej osoby. Czynności na torach, przystankach, drogach i ziemi pytają tam, zamiast porównywać numery. Sprzedaż, zmiana nazwy i pieniądze zostają tylko dla właściciela.
