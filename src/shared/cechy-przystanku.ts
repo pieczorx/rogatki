@@ -6,7 +6,7 @@ import type {Layer} from './rail.ts'
 /** Cechy przystanku słowami. Te same zdania są w panelu, przy wyborze rodzaju i w bazie na stronie. */
 
 export interface Cecha {
-  id: StopPerk | 'miejsca' | 'zasieg' | 'peron' | 'drzwi' | 'strony' | 'zatoka'
+  id: StopPerk | 'miejsca' | 'zasieg' | 'peron' | 'drzwi' | 'strony' | 'zatoka' | 'auta'
   ikona: string
   /** Na małej plakietce */
   krotko: Msg
@@ -21,16 +21,18 @@ const procent = (n: number): number => Math.round(n * 100)
 const TANIEJ: Record<Layer, string> = {
   rail: 'Maszynista bierze tu za zatrudnienie o {n}% mniej.',
   tram: 'Motorniczy bierze tu za zatrudnienie o {n}% mniej.',
-  bus: 'Kierowca bierze tu za zatrudnienie o {n}% mniej.'
+  bus: 'Kierowca bierze tu za zatrudnienie o {n}% mniej.',
+  woda: 'Kapitan bierze tu za zatrudnienie o {n}% mniej.'
 }
 const BEZ_POSTOJU: Record<Layer, string> = {
   rail: 'Gdy nikt nie wsiada ani nie wysiada, maszynista jedzie dalej bez postoju.',
   tram: 'Gdy nikt nie wsiada ani nie wysiada, motorniczy jedzie dalej bez postoju.',
-  bus: 'Gdy nikt nie wsiada ani nie wysiada, kierowca jedzie dalej bez postoju.'
+  bus: 'Gdy nikt nie wsiada ani nie wysiada, kierowca jedzie dalej bez postoju.',
+  woda: 'Gdy nikt nie wsiada ani nie wysiada, kapitan płynie dalej bez postoju.'
 }
 
-/** To, czym różnią się wszystkie: ile osób, z jak daleka i jak długi peron */
-export const wymiary = ({room, reach, long}: StopType): Cecha[] => [
+/** To, czym różnią się wszystkie: ile osób, z jak daleka i jak długi peron. Statek ma jeden trap, więc długość nabrzeża nic mu nie daje. */
+export const wymiary = ({room, reach, long, layers}: StopType): Cecha[] => [
   {
     id: 'miejsca',
     ikona: 'ludzie',
@@ -45,17 +47,21 @@ export const wymiary = ({room, reach, long}: StopType): Cecha[] => [
     tekst: msg('Ludzie przychodzą z domów i zakładów do {n} pól stąd.', {n: reach}),
     ile: reach
   },
-  {
-    id: 'peron',
-    ikona: 'tory',
-    krotko: msg('peron {n} {n|pole|pola|pól}', {n: long}),
-    tekst: msg('Peron ma {n} {n|pole|pola|pól} długości.', {n: long}),
-    ile: long
-  }
+  ...(layers.includes('woda')
+    ? []
+    : [
+        {
+          id: 'peron' as const,
+          ikona: 'tory',
+          krotko: msg('peron {n} {n|pole|pola|pól}', {n: long}),
+          tekst: msg('Peron ma {n} {n|pole|pola|pól} długości.', {n: long}),
+          ile: long
+        }
+      ])
 ]
 
 /** To, co przystanek robi po swojemu */
-export function dodatki({perk = {}, doors, uklad, zatoka, layers}: StopType): Cecha[] {
+export function dodatki({perk = {}, doors, uklad, zatoka, layers, auta}: StopType): Cecha[] {
   const layer = layers[0]!
   const {bilet, handel, przyciaga, dach, zaplecze, rampa, widok, przesiadka, zadanie} = perk
   const out: Cecha[] = []
@@ -64,6 +70,13 @@ export function dodatki({perk = {}, doors, uklad, zatoka, layers}: StopType): Ce
   }
   if (uklad === 'wyspa') add('strony', 'tory', 1, 'dwa tory', 'Obsługuje dwa tory naraz, po jednym z każdej strony peronu.')
   else add('strony', 'tory', uklad ? 1 : 0, 'dwa tory', 'Ma peron po obu stronach pary torów.')
+  add(
+    'auta',
+    'auto',
+    auta,
+    msg('{n} {n|auto|auta|aut} w kolejce', {n: auta ?? 0}),
+    msg('Ma rampę dla aut, a w kolejce do niej zmieści się {n} {n|auto|auta|aut}.', {n: auta ?? 0})
+  )
   add('zatoka', 'auto', zatoka ? 1 : 0, 'zatoka', 'Autobus zjeżdża z jezdni, więc auta za nim nie stoją.')
   const szybciej = procent(doors - 1)
   add('drzwi', 'wsiadz', szybciej, msg('wsiadanie +{n}%', {n: szybciej}), msg('Wsiada się o {n}% szybciej niż na słupku.', {n: szybciej}))

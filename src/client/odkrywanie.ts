@@ -30,6 +30,8 @@ export const OD_KIEDY: Readonly<Record<string, Kiedy>> = {
   mijanka: {cel: 'maszynista', poziom: 8, juz: me => me.stats.maszynisci},
   // Ulic nie trzeba budować, więc autobus wchodzi zaraz po pierwszym pociągu
   autobus: {cel: 'kierowca', poziom: 5, juz: me => me.stats.autobusy},
+  // Najtańsza przeprawa kosztuje tyle, ile pierwszy porządny pociąg
+  prom: {cel: 'most', poziom: 6, juz: me => me.stats.statki},
   tramwaj: {cel: 'tramwaj', poziom: 9, juz: me => me.stats.tramwaje},
   semafor: {cel: 'semafor', poziom: 10, juz: me => me.stats.semafory},
   // Kto ma tory, ten od tego poziomu może kupić pociąg na prąd, a bez drutu stałby w miejscu

@@ -23,6 +23,7 @@ import type {
   Wanted,
   Zamowienie
 } from '../shared/protocol.ts'
+import type {NaPokladzie, NaPromie} from '../shared/poklady.ts'
 import type {Layer, Steer} from '../shared/rail.ts'
 import type {EfektId} from '../shared/swiatlo.ts'
 import type {TitleId} from '../shared/titles.ts'
@@ -144,6 +145,8 @@ export interface Player extends Hobby {
   auto: number | null
   /** Statek, na którym płynie; po restarcie serwera wysiada */
   statek: number | null
+  /** Gdzie chodzi po pokładzie, licząc od środka statku; brak = ma na nim stałe miejsce */
+  na?: NaPokladzie
   /** Pokład, z którego zniknął razem z internetem; po powrocie znowu na nim stoi */
   deck?: number
   /** Za co goni policja; nie przeżywa restartu */
@@ -171,6 +174,9 @@ export interface PassengerGroup {
   count: number
 }
 
+/** Auta mieszkańców jadące do tego samego brzegu */
+export type Wozy = PassengerGroup
+
 export interface Car extends CarInfo {
   /** Stacja, na której załadowano towar */
   from?: number
@@ -197,6 +203,8 @@ export interface Train {
   auto?: true
   /** Zapłacone wagony i ulepszenia, które czekają na postój przy przystanku */
   zamowienia?: Zamowienie[]
+  /** Auta mieszkańców na pokładzie promu */
+  wozy?: Wozy[]
   /** Kierunki do przejechania do następnej stacji; puste, gdy trasy jeszcze nie ma */
   route: Dir[]
   status: TrainStatus
@@ -222,6 +230,8 @@ export interface Station {
   owner: number
   town: number | null
   waiting: Record<string, number>
+  /** Auta mieszkańców w kolejce do rampy: przystań -> ile */
+  wozy?: Record<string, number>
   /** Cele, których pasażerowie czekają po drugiej stronie; reszta stoi po tej, po której jest peron */
   naprzeciw?: number[]
   cargo: Partial<Record<Goods, number>>
@@ -341,6 +351,8 @@ export interface Auto {
   alarm?: boolean
   /** Kto je ukradł, kiedy i dokąd ma wrócić */
   stolen?: {by: number; at: number; x: number; y: number; angle: number; fuel: number}
+  /** Stoi na pokładzie płynącego promu: miejsce i kierunek liczone od środka statku */
+  prom?: NaPromie
   /** Kiedy ostatnio je ukradziono */
   robbed?: number
 }
@@ -368,6 +380,8 @@ export interface Statek {
   cargo?: {goods: Goods; n: number}
   /** Pożyczony na czas misji: nie da się go sprzedać ani wywieźć */
   lent?: true
+  /** Kurs, pasażerowie i zarobek; pojawia się przy pierwszym kapitanie i zostaje ze statkiem na zawsze */
+  kurs?: Train
 }
 
 export interface Ozdoba {

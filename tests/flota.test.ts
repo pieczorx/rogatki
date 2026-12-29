@@ -12,6 +12,7 @@ import {shoreTrouble, waterNear} from '../src/shared/brzeg.ts'
 import {BUILDING_LIST, buildingType} from '../src/shared/catalog/buildings.ts'
 import {STATEK_LIST, statkiIn} from '../src/shared/catalog/statki.ts'
 import flota from '../src/shared/i18n/en/flota.ts'
+import promy from '../src/shared/i18n/en/promy.ts'
 import type {Dict} from '../src/shared/i18n/tlumacz.ts'
 import {cellsOf} from '../src/shared/obrys.ts'
 import {TestGame} from './pomoc.ts'
@@ -267,11 +268,11 @@ it('podgląd sam dosuwa port do brzegu i ustawia go tyłem do wody', () => {
 })
 
 it('port i statki mówią też po angielsku', () => {
-  const dict: Dict = flota
+  const dict: Dict = {...flota, ...promy}
   const port = BUILDING_LIST.filter(b => b.shelf === 'port')
   const texts = [...port, ...STATEK_LIST].flatMap(x => [x.name, x.joke, ...('real' in x && x.real ? [x.real] : [])])
   expect(texts.filter(t => !dict[t]?.trim())).toEqual([])
-  for (const [key, text] of Object.entries(dict)) {
+  for (const [key, text] of Object.entries(flota)) {
     expect(text, key).not.toMatch(/[ąćęłńóśźż„]/i)
     if (/[.!?]$/.test(key)) expect(text, key).toMatch(/[.!?]$/)
   }

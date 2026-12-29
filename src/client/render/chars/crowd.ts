@@ -498,7 +498,8 @@ export class Crowd {
             p.actor.yaw = p.doing.yaw
           } else {
             if (wait === 'slucha') wait = 'wyglada'
-            const u = (((i * 0.618) % 1) * 2 - 1) * reach
+            const los = ((i * 0.618) % 1) * 2 - 1
+            const u = los * reach + (los < 0 ? -1 : 1) * (1 - Math.abs(los)) * (p0.wolne ?? 0)
             const v = start + (p0.od + ((i * 0.381) % 1) * p0.gleb) * bok
             p.doing.x = s.x + 0.5 + ax * u + bx * v
             p.doing.z = s.y + 0.5 + ay * u + by * v

@@ -2,6 +2,7 @@
 import {onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import type {Vehicle} from '../../shared/catalog/types.ts'
 import {buildingShape} from '../render/models/index.ts'
+import {statekShape} from '../render/statki/index.ts'
 import {vehicleWhole} from '../render/vehicles/index.ts'
 import {type Widok, type Zdjecie, zdjecie} from './model.ts'
 
@@ -37,7 +38,8 @@ function zamowienie(): Zdjecie | null {
     const tlok = props.ludzie === undefined ? undefined : Math.ceil(props.ludzie * 4) / 4
     return {
       klucz: `${v.id}|${m?.body}${m?.accent}|${tlok}|${rozmiar}`,
-      ksztalt: () => vehicleWhole(v, m, tlok),
+      ksztalt: () =>
+        v.class === 'statek' ? statekShape(v.id.slice(v.id.indexOf(':') + 1), m?.body ?? v.look.colors.body) : vehicleWhole(v, m, tlok),
       widok,
       w: szer,
       h: wys,
@@ -81,7 +83,7 @@ watch(props, rysuj)
   <canvas
     ref="plotno"
     class="model"
-    :data-rzecz="pojazd ? `pojazd:${pojazd.id}` : budynek && `budynek:${budynek}`"
+    :data-rzecz="pojazd ? (pojazd.class === 'statek' ? pojazd.id : `pojazd:${pojazd.id}`) : budynek && `budynek:${budynek}`"
     :style="{width: szer ? `${szer}px` : undefined, height: `${wys}px`}"
     :role="opis ? 'img' : undefined"
     :aria-label="opis"

@@ -29,6 +29,7 @@ import {bringBack, crewOf, dropAuto, finish, fleetOf, getIn, getOut, own, parkin
 import {kulig} from '../sim/kulig.ts'
 import {accuse} from '../sim/policja.ts'
 import {around} from '../sim/skutki.ts'
+import {zejdz} from '../sim/statki.ts'
 import {homeOf} from '../sim/wypadki.ts'
 import type {Auto, Building, Player} from '../types.ts'
 import {atSalon, settle} from './salony.ts'
@@ -87,7 +88,9 @@ function buy(g: Game, p: Player, shop: number, id: string, color: string, trade:
 
 function board(g: Game, p: Player, id: number): void {
   const a = autoOf(g, id)
-  if (p.riding !== null || p.auto !== null || p.statek !== null) refuse('Najpierw trzeba wysiąść')
+  // Na promie do auta wraca się prosto z pokładu
+  const zPokladu = p.na !== undefined && a.prom !== undefined && a.prom.statek === p.statek
+  if (p.riding !== null || p.auto !== null || (p.statek !== null && !zPokladu)) refuse('Najpierw trzeba wysiąść')
   if (g.casts.has(p.id)) refuse('Najpierw zwiń wędkę')
   needDoor(p, a)
   const type = autoType(a.type)
@@ -104,6 +107,7 @@ function board(g: Game, p: Player, id: number): void {
     a.alarm = false
     fleetOf(g).stolen.delete(a)
   }
+  if (zPokladu) zejdz(g, p)
   getIn(g, p, a)
 }
 

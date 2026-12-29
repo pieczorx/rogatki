@@ -261,7 +261,7 @@ const DZIALY: Record<string, Dzial> = {
   },
   przystanki: {
     kadr: {kat: 32, pochyl: 24, fov: 22},
-    rzeczy: () => (['rail', 'tram', 'bus'] as const).flatMap(stopsFor).map(k => ({id: k.id, ksztalt: () => przystanek(k, 1)}))
+    rzeczy: () => (['rail', 'tram', 'bus', 'woda'] as const).flatMap(stopsFor).map(k => ({id: k.id, ksztalt: () => przystanek(k, 1)}))
   },
   statki: {
     kadr: {kat: 40, pochyl: 22, fov: 26},

@@ -4,6 +4,7 @@ import {BIOME_IDS} from '../../shared/biomy.ts'
 import {
   BUILD_RANGE,
   COW_COST,
+  cenaWozu,
   CROSSING_COST,
   DRIVER_SHARE,
   EXPLORE_REWARD,
@@ -50,7 +51,7 @@ import {bridgeType} from '../../shared/catalog/mosty.ts'
 import {cenaWiaduktu, wiaduktType} from '../../shared/catalog/wiadukty.ts'
 import {ITEMS} from '../../shared/catalog/rzeczy.ts'
 import {STOPS, stopsFor, type StopType} from '../../shared/catalog/przystanki.ts'
-import {statekType, statkiIn} from '../../shared/catalog/statki.ts'
+import {ludziNa, NA_PRZYSTANI, statekType, statkiIn} from '../../shared/catalog/statki.ts'
 import {TABLICE} from '../../shared/catalog/tablice.ts'
 import type {Goods} from '../../shared/catalog/types.ts'
 import {GARMENT_LIST} from '../../shared/catalog/ubrania.ts'
@@ -133,6 +134,7 @@ import {
   REPAIR_LEAST,
   REPAIR_MOST,
   repairCost,
+  AUTO_ZA,
   RIDE_FEE,
   SIGNAL_COST,
   TOURIST_FARE,
@@ -160,7 +162,7 @@ import {
   SHORT_TRIP,
   tripFare
 } from '../../shared/zegluga.ts'
-import {dowoz} from '../../shared/zajezdnie.ts'
+import {cenaPojazdu, dowoz} from '../../shared/zajezdnie.ts'
 import {DEED_MS, MAX_ASK, plotLimit, RENEW_MS} from '../../shared/ziemia.ts'
 import {Terrain} from '../../shared/worldgen.ts'
 import {kmh} from '../baza/pojazdy.ts'
@@ -424,6 +426,10 @@ export const NUMBERS: Readonly<Record<string, Value>> = {
   'rejs-tramwaj-daleko': zl(tripFare(waterTram, 300)),
   'rejs-tramwaj-komplet': zl(tripFare(waterTram, 300) * guestRoom(waterTram)),
   'prom-dodatek': percent(FERRY - 1),
+  'prom-od': count(minTrip('woda')),
+  'promow-ile': count(NA_PRZYSTANI.length),
+  'prom-auto': zl(cenaWozu(100)),
+  'prom-moje-auto': zl(100 * RIDE_FEE * AUTO_ZA),
   'port-bierze': percent(1 - PORT_CUT),
 
   // Misje
@@ -586,6 +592,10 @@ export const PARAMS: Readonly<Record<string, (of: string) => Value>> = {
   naprawa: train => zl(repairCost(vehicle(train).price, TOP_SPEED)),
   /** Dopłata za przywiezienie pojazdu na zwykły przystanek */
   dowoz: id => zl(dowoz(vehicle(id))),
+  /** Pasażerowie i auta na pokładzie statku z kapitanem */
+  'prom-ludzi': id => count(ludziNa(statekType(id))),
+  'prom-aut': id => count(statekType(id).auta ?? Number.NaN),
+  'prom-dowoz': id => zl(cenaPojazdu({class: 'statek', price: statekType(id).price}, false) - statekType(id).price),
   /** Tyle pól trolejbus przejedzie bez drutów */
   bateria: id => count(vehicle(id).bateria ?? Number.NaN),
   /** Rodzaj z katalogu: {przystanek-cena:rail-wiata} */

@@ -26,7 +26,7 @@ import {isBuildable, Terrain} from '../src/shared/worldgen.ts'
 import {plotAt} from '../src/shared/ziemia.ts'
 import {TestGame} from './pomoc.ts'
 
-const WARSTWY: readonly Layer[] = ['rail', 'tram', 'bus']
+const WARSTWY = ['rail', 'tram', 'bus'] as const
 const NOWE = [...STOPS.values()].filter(s => !s.dawny)
 
 interface Laka {
@@ -66,7 +66,7 @@ function laka(size = 40): Laka {
 const at = (m: Laka, x: number, y: number): Point => ({x: m.x + x, y: m.y + y})
 
 /** Droga albo tor prosto po mapie, bez pytania o pieniądze */
-function pas(m: Laka, layer: Layer, y: number, x0 = 1, x1 = 38): void {
+function pas(m: Laka, layer: Exclude<Layer, 'woda'>, y: number, x0 = 1, x1 = 38): void {
   const w = m.g.world
   for (let x = x0; x < x1; x++) {
     w.link(layer === 'bus' ? 'road' : layer, m.x + x, m.y + y, 2)
@@ -111,7 +111,8 @@ describe('katalog przystanków', () => {
         goals.add(id)
       }
     }
-    expect(NOWE.filter(s => !goals.has(s.id)).map(s => s.id)).toEqual([])
+    // Od zwykłego pomostu każda przystań się zaczyna, więc nikt na niego nie przebudowuje
+    expect(NOWE.filter(s => !goals.has(s.id) && s !== pierwszy('woda')).map(s => s.id)).toEqual([])
     // Nie każda droga prowadzi w górę: da się też zamienić drogi na tańszy, ale inny
     expect(NOWE.some(s => s.into.some(id => STOPS.get(id)!.price < s.price))).toBe(true)
   })

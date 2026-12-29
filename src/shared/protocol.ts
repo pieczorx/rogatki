@@ -16,7 +16,9 @@ import type {Race} from './races.ts'
 import type {Around} from './czynsz.ts'
 import type {Rozeznanie, Trasa} from './miasta.ts'
 import type {Obejrzane} from './nowosci/index.ts'
+import type {NaPokladzie, NaPromie} from './poklady.ts'
 import type {Layer, Steer} from './rail.ts'
+import type {Rejs} from './rejs.ts'
 import type {SklepyObok} from './sklepy-obok.ts'
 import type {Wezel} from './wezly.ts'
 import type {PlanWiaduktu, Wiadukt} from './wiadukty.ts'
@@ -59,6 +61,8 @@ export interface PlayerInfo extends Profile {
   auto?: number | null
   /** Statek, na którym płynie */
   statek?: number | null
+  /** Gdzie chodzi po jego pokładzie; wtedy kroki też liczą się od środka statku */
+  na?: NaPokladzie
   /** Osobisty pojazd, na którym właśnie jedzie */
   gear?: GearId | null
   /** Czynność, która trwa, np. łowienie */
@@ -96,6 +100,8 @@ export interface TrainInfo {
   driver: {kind: 'gracz'; id: number} | {kind: 'maszynista'; name: string} | null
   /** Ilu ludzi dokąd jedzie. Nazwę klient bierze z `nazwy`. Cel to stacja, przy minusie stacja koło cudu, a w starych zleceniach miejscowość. */
   passengers: Heading[]
+  /** Auta mieszkańców na pokładzie promu, w takich samych grupach */
+  wozy?: Heading[]
   /** Ile mniej więcej zapłacą, w tych samych grupach: [cel, złotówki] */
   due?: [number, number][]
   seats: number
@@ -170,6 +176,8 @@ export interface StationInfo {
   owner: number
   town: number | null
   waiting: Heading[]
+  /** Auta mieszkańców w kolejce do rampy: przystań -> ile */
+  wozy?: Record<string, number>
   /** Cele, których pasażerowie czekają po drugiej stronie torów albo ulicy */
   naprzeciw?: number[]
   cargo: Partial<Record<Goods, number>>
@@ -335,6 +343,8 @@ export interface AutoInfo {
   alarm?: boolean
   /** Stanowisko, z którego właśnie leci paliwo */
   tank?: number
+  /** Stoi na pokładzie płynącego promu i razem z nim się przesuwa */
+  prom?: NaPromie
 }
 
 /** Drobna rzecz postawiona przez gracza; rodzaje w catalog/ozdoby.ts */
@@ -384,6 +394,12 @@ export interface StatekInfo {
   /** Turyści albo mieszkańcy na pokładzie; `to` to pomost, na którym chcą wysiąść, a null = byle inny */
   guests?: {n: number; from: number; to: number | null; x: number; y: number}
   cargo?: {goods: Goods; n: number}
+  /** Rejs z kapitanem: z niego i z zegara każdy ekran sam liczy, gdzie statek jest */
+  rejs?: Rejs
+  /** Rampa leży na przystani; który to koniec: 1 dziób, -1 rufa */
+  rampa?: 1 | -1
+  /** Kurs, pasażerowie i zarobek; brak, dopóki statek nie miał kapitana */
+  kurs?: TrainInfo
 }
 
 /** Co czeka na nabrzeżu, przy którym stoi mój statek */
@@ -587,6 +603,8 @@ export interface Me {
   auto: number | null
   /** Statek, na którym płynie */
   statek: number | null
+  /** Miejsce na pokładzie, po którym chodzi; null = stoi za sterem albo na swoim miejscu */
+  na?: NaPokladzie | null
   misje: Misja[]
   /** Znajomy, na którego pokazuje kompas */
   kompas: number | null
@@ -657,6 +675,11 @@ export interface TrainSummary {
   siec: number
   /** Za ile zatrudni się tu maszynistę: niektóre przystanki dają zniżkę */
   najem: number
+  /** Kurs kapitana: numer i kolor statku, którym płynie */
+  statek?: number
+  kolor?: string
+  /** Wodą od przystani do przystani, żeby mapa nie rysowała rejsu przez ląd: kolejne x i y */
+  trasy?: number[][]
 }
 
 /** Kurs ułożony przez grę. Jeszcze nie jeździ: gracz ogląda go na mapie i zatwierdza. */
@@ -682,6 +705,8 @@ export interface ReachStop {
 }
 
 export interface Reach {
+  /** Kurs promu po wodzie, odcinek po odcinku jako x, y, x, y; prosta kreska szłaby przez ląd */
+  trasy?: number[][]
   /** Od najbliższej */
   stops: ReachStop[]
   /** Dlaczego nie ma z czego ułożyć kursu i w którym miejscu to widać */
@@ -810,10 +835,13 @@ export type Action =
   | {t: 'zmien-ozdoby'; id: number; scene?: ScenaId; color?: string; effect?: EfektId; off?: boolean}
   | {t: 'zabierz-ozdobe'; id: number}
   // Statki; `shop` to stocznia, a `to` pomost albo stocznia, pod którą ma przyjechać laweta
-  | {t: 'kup-statek'; shop: number; type: string; color: string; name: string}
+  /** W stoczni albo na przystani, a tam z dopłatą za dowóz */
+  | {t: 'kup-statek'; shop?: number; station?: number; type: string; color: string; name: string}
   | {t: 'wsiadz-statek'; statek: number}
   | {t: 'wysiadz-statek'}
   | {t: 'sprzedaj-statek'; statek: number}
+  /** Zakłada kurs statku i oddaje jego numer: dalej układa się go tak samo jak kurs pociągu */
+  | {t: 'kapitan'; statek: number}
   | {t: 'nazwij-statek'; statek: number; name: string}
   | {t: 'zagiel'; up: number}
   | {t: 'przewiez-statek'; statek: number; to: number}

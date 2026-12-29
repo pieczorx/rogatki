@@ -10,7 +10,7 @@ import Ikona from '../Ikona.vue'
 import Model from '../Model.vue'
 import {mojePociagi, nazwaCelu} from '../pamiec.ts'
 import PowodPostoju from '../Powod.vue'
-import {kwota, STATUS} from '../slowa.ts'
+import {kwota, stanPojazdu, STATUS} from '../slowa.ts'
 import Wjazd from '../Wjazd.vue'
 import Zapelnienie from '../Zapelnienie.vue'
 
@@ -37,11 +37,12 @@ const rzedy = computed(() =>
 /** Dokąd jedzie teraz, a gdy stoi, co się z nim dzieje. Dłuższy postój tłumaczy osobny wiersz. */
 function opis(t: TrainSummary): string {
   const cel = t.stops[t.next]
-  if (t.status === 'jazda' && t.driver && cel !== undefined) return tr('Jedzie do: {cel}', {cel: nazwaCelu(cel)})
-  return tr(STATUS[t.status].tekst)
+  if (t.status === 'jazda' && t.driver && cel !== undefined)
+    return t.layer === 'woda' ? tr('Płynie do: {cel}', {cel: nazwaCelu(cel)}) : tr('Jedzie do: {cel}', {cel: nazwaCelu(cel)})
+  return stanPojazdu(t.status, t.layer)
 }
 function kurs(t: TrainSummary): string {
-  if (!t.driver || t.stops.length < MIN_STOPS) return tr('Bez maszynisty')
+  if (!t.driver || t.stops.length < MIN_STOPS) return t.layer === 'woda' ? tr('Bez kapitana') : tr('Bez maszynisty')
   // Przy dwóch przystankach w kółko i tam z powrotem to jedno i to samo
   return trybOf(t.tryb) === 'wahadlo' || t.stops.length === 2
     ? `${t.driver}: ${nazwaCelu(t.stops[0]!)} – ${nazwaCelu(t.stops.at(-1)!)}`
@@ -52,7 +53,7 @@ const klopoty = computed(() => rzedy.value.filter(t => STATUS[t.status].ton === 
 </script>
 
 <template>
-  <Arkusz :tytul="tr('Moje pociągi')" :podtytul="lista?.length ? tr('Razem zarobiły {cena}', {cena: kwota(razem)}) : undefined">
+  <Arkusz :tytul="tr('Moje pojazdy')" :podtytul="lista?.length ? tr('Razem zarobiły {cena}', {cena: kwota(razem)}) : undefined">
     <section class="sekcja">
       <p v-if="klopoty" class="uwaga odstep">
         <Ikona znak="narzedzia" /> {{ tr('{n} {n|pociąg potrzebuje|pociągi potrzebują|pociągów potrzebuje} pomocy', {n: klopoty}) }}
@@ -64,9 +65,16 @@ const klopoty = computed(() => rzedy.value.filter(t => STATUS[t.status].ton === 
             class="wiersz"
             :data-start="i === 0 || undefined"
             :aria-label="tr('Otwórz {nazwa}', {nazwa: tr(t.name)})"
-            @click="openPanel({kind: 'pociag', id: t.id})"
+            @click="openPanel(t.statek === undefined ? {kind: 'pociag', id: t.id} : {kind: 'statek', id: t.statek})"
           >
-            <Model :pojazd="vehicle(t.type)" :ludzie="t.seats ? t.people / t.seats : 0" :szer="108" :wys="54" przytnij />
+            <Model
+              :pojazd="vehicle(t.type)"
+              :malowanie="t.kolor ? {body: t.kolor, accent: t.kolor} : undefined"
+              :ludzie="t.seats ? t.people / t.seats : 0"
+              :szer="108"
+              :wys="54"
+              przytnij
+            />
             <span class="nazwa">
               {{ tr(t.name) }}
               <small :class="STATUS[t.status].ton">{{ opis(t) }}</small>

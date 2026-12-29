@@ -6,7 +6,7 @@ import {linesOf} from '../models/litery.ts'
 
 export type P2 = readonly [number, number]
 
-export type RodzajCzesci = 'zagiel' | 'wioslo' | 'sruba' | 'kolo' | 'radar' | 'wieza' | 'bandera' | 'dym'
+export type RodzajCzesci = 'zagiel' | 'wioslo' | 'sruba' | 'kolo' | 'radar' | 'wieza' | 'bandera' | 'dym' | 'rampa'
 
 /** Ruchoma część statku. Bryła jest wspólna dla takich samych części, więc da się ją rysować kopiami. */
 export interface StatekPart {

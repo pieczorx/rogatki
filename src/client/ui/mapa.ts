@@ -866,7 +866,7 @@ export function rysujZnaki(
       const [x, y] = naEkran(k, s.x + 0.5, s.y + 0.5)
       if (!blisko(x, y, 10)) continue
       tabliczka(ctx, x - bok, y - bok * 0.7, bok * 2, bok * 1.4, bok * 0.45)
-      ctx.fillStyle = s.layer === 'tram' ? '#cf3f2b' : '#1d3560'
+      ctx.fillStyle = s.layer === 'tram' ? '#cf3f2b' : s.layer === 'woda' ? '#1786a8' : '#1d3560'
       ctx.fill()
       ctx.strokeStyle = '#fff7e2'
       ctx.lineWidth = 1.6

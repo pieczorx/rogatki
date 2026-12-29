@@ -76,7 +76,7 @@ class Auta implements Cecha {
 
   offers = (): Prompt[] => {
     const {me} = ui
-    if (!me || me.riding !== null || ui.tool) return []
+    if (!me || me.riding !== null || (me.statek !== null && !me.na) || ui.tool) return []
     return me.auto === null ? this.#onFoot() : this.#inCar()
   }
 
@@ -104,7 +104,13 @@ class Auta implements Cecha {
         add('tankuj', 'plus', tr('Dolej: {co}', {co: tr(ITEMS.get(fuels.can)!.name)}), () => void act({t: 'uzyj', item: fuels.can}))
       if (slow && fuel === 0) add('auto-laweta', 'laweta', tr('Wezwij lawetę'), () => void act({t: 'laweta', auto: a.info.id}))
     }
-    if (slow && wheel.pump === null) add('auto-wysiadz', 'wysiadz', tr('Wysiądź', undefined, 'z auta'), () => void act({t: 'wysiadz-auto'}))
+    if (slow && wheel.pump === null)
+      add(
+        'auto-wysiadz',
+        'wysiadz',
+        a.info.prom ? tr('Wysiądź na pokład') : tr('Wysiądź', undefined, 'z auta'),
+        () => void act({t: 'wysiadz-auto'})
+      )
     return out
   }
 
@@ -138,7 +144,7 @@ class Auta implements Cecha {
         add('autopanel', 'narzedzia', tr(type.name), () => openPanel({kind: 'auto', id}))
       } else if (driver?.kind === 'gracz' && Math.abs(a.v) < 1)
         add(`auto${id}`, 'wsiadz', tr('Zabierz się: {kto}', {kto: world.players.get(driver.id)?.info.name ?? ownerName}), get)
-      else if (!driver && wheel.pick === null && !theftBan(a.x, a.y, world.buildings.values()))
+      else if (!driver && me.statek === null && wheel.pick === null && !theftBan(a.x, a.y, world.buildings.values()))
         add(`kradziez${id}`, 'klodka', tr('Ukradnij auto: {kto}', {kto: ownerName}), () => void ukradnij(id))
     }
     return out

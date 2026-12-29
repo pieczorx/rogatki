@@ -5,6 +5,7 @@ import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {distance} from '../../shared/geo.ts'
 import {DEPOT_ROOM, homeOf, isRegional, REGION_GOODS, TRADERS, VILLAGE_GOODS} from '../../shared/handel.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
+import type {Layer} from '../../shared/rail.ts'
 import {budynekPogoda} from '../../shared/skutki.ts'
 import type {Game} from '../game.ts'
 import {advanceOrders} from '../do/orders.ts'
@@ -22,14 +23,19 @@ const LOAD_RATE = 9
 /** Gotowe wyroby kupuje każde miasto, surowce tylko ten, kto ich potrzebuje */
 const FINISHED: ReadonlySet<Goods> = new Set(['meble', 'stal', 'pierogi', 'bizuteria'])
 
+/** Towar jedzie najpierw koleją; na przystań trafia tylko tam, gdzie torów nie ma, żeby nowy pomost nie zabrał go pociągom */
 export function nearestStation(g: Game, b: Building): Station | null {
+  return najblizsza(g, b, 'rail') ?? najblizsza(g, b, 'woda')
+}
+
+function najblizsza(g: Game, b: Building, layer: Layer): Station | null {
   const size = buildingType(b.type).size
   let best: Station | null = null
   let bestDistance = CATCHMENT + size / 2
   for (const id of g.world.stationGrid.near(b.x, b.y, CATCHMENT + 2)) {
     const s = g.world.stations.get(id)!
     const d = distance(b.x + size / 2, b.y + size / 2, s.x + 0.5, s.y + 0.5)
-    if (s.layer === 'rail' && d <= bestDistance) {
+    if (s.layer === layer && d <= bestDistance) {
       best = s
       bestDistance = d
     }

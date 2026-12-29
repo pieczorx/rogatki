@@ -1,10 +1,11 @@
 import {type Dir, dirsOf, DX, DY, opposite, PIETRO_TORU, type Point, stepLength, tileKey, tileOf, turnBetween} from '../../shared/geo.ts'
 import {MinHeap} from '../../shared/heap.ts'
 import {miejscaPrzystanku, Nawigacja} from '../../shared/nawigacja.ts'
-import {exits, type Layer, type Szyny} from '../../shared/rail.ts'
+import {exits, type Layer, poSzynach, type Szyny} from '../../shared/rail.ts'
 import type {World} from '../world.ts'
 import {semaforNa} from '../znaki.ts'
 import {Dojazdy} from './dojazdy.ts'
+import {NAJDALEJ, polaczone} from './torwodny.ts'
 
 /**
  * Które tory są ze sobą połączone. Etykiety liczą się dopiero na pytanie, a dołożony tor tylko je rozszerza,
@@ -134,6 +135,7 @@ export class Network {
   readonly #world: World
   readonly #parts: Record<Szyny, Components>
   readonly #drogi: Dojazdy
+  readonly #wody: Dojazdy
   /** Rośnie przy każdej zmianie torów. Po nim pociągi poznają, że trasa mogła się zmienić. */
   version = 1
   /** Pola zmienione od ostatniego taktu: semafory liczą od nowa tylko swoje odcinki */
@@ -143,21 +145,22 @@ export class Network {
     this.#world = world
     this.#parts = {rail: new Components(world, 'rail'), tram: new Components(world, 'tram')}
     const nawi = new Nawigacja(world)
-    this.#drogi = new Dojazdy(world, (from, to, most) => {
+    this.#drogi = new Dojazdy(world, 'bus', 200, (from, to, most) => {
       const cele = miejscaPrzystanku(world.mapa, to)
       const pasy = world.mapa.ziemia(from.x, from.y)?.odcinki.filter(o => o.rodzaj !== 'tramwaj') ?? []
       return pasy.some(o => nawi.trasa(o, 0, cele, Infinity, Infinity, most))
     })
+    this.#wody = new Dojazdy(world, 'woda', NAJDALEJ, (from, to) => polaczone(world, from, to))
   }
 
   /** `d` to kierunek jazdy przez pole: pod wiaduktem i na nim są dwie różne sieci */
   component(layer: Layer, x: number, y: number, d: Dir | null = null): number {
-    return layer === 'bus' ? this.#drogi.of(x, y) : this.#parts[layer].of(x, y, d)
+    return poSzynach(layer) ? this.#parts[layer].of(x, y, d) : this.#bezSzyn(layer).of(x, y)
   }
 
   /** Po tym poznaje się, że w tym kawałku sieci można dojechać gdzie indziej niż przedtem */
   stamp(layer: Layer, x: number, y: number, d: Dir | null): string {
-    return layer === 'bus' ? this.#drogi.stamp(x, y) : this.#parts[layer].stamp(x, y, d)
+    return poSzynach(layer) ? this.#parts[layer].stamp(x, y, d) : this.#bezSzyn(layer).stamp(x, y)
   }
 
   /** Nad torem zawisł drut: elektryczne dojadą dalej. `bit` 2 to drut nad wiaduktem. */
@@ -168,20 +171,25 @@ export class Network {
 
   /** Przybył tor biegnący przez kolejne pola */
   joined(layer: Layer, path: readonly Point[]): void {
-    if (layer === 'bus') return this.#drogi.joined(path)
+    if (!poSzynach(layer)) return this.#bezSzyn(layer).joined(path)
     this.#parts[layer].joined(this.#world.kluczeSciezki(layer, path))
     this.#touch(path)
   }
 
   cut(layer: Layer, tiles: readonly Point[]): void {
-    if (layer === 'bus') return this.#drogi.cut(tiles)
+    if (!poSzynach(layer)) return this.#bezSzyn(layer).cut(tiles)
     this.#parts[layer].cut(tiles)
     this.#touch(tiles)
   }
 
-  /** W każdym takcie po trochu: które przystanki autobusowe mają do siebie dojazd */
+  #bezSzyn(layer: 'bus' | 'woda'): Dojazdy {
+    return layer === 'bus' ? this.#drogi : this.#wody
+  }
+
+  /** W każdym takcie po trochu: które przystanki autobusowe mają do siebie dojazd, a które przystanie dopłynięcie */
   step(ms: number): void {
     this.#drogi.step(ms)
+    this.#wody.step(ms)
   }
 
   #touch(tiles: readonly Point[]): void {

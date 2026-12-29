@@ -243,7 +243,7 @@ function readdress(g: Game, t: Town, gone: Town): void {
     const best = (layer: Station['layer']): number =>
       here.filter(s => s.layer === layer).sort((a, b) => distance(a.x, a.y, town.x, town.y) - distance(b.x, b.y, town.x, town.y))[0]?.id ??
       t.id
-    for (const layer of ['rail', 'tram'] as const) stops.set(`${layer}${town.id}`, best(layer))
+    for (const layer of ['rail', 'tram', 'bus', 'woda'] as const) stops.set(`${layer}${town.id}`, best(layer))
   }
   for (const s of w.stations.values()) {
     for (const town of [t, gone]) {
@@ -256,7 +256,7 @@ function readdress(g: Game, t: Town, gone: Town): void {
       g.stationsChanged.add(s)
     }
   }
-  for (const train of w.trains.values()) {
+  for (const train of w.pojazdy()) {
     for (const group of train.groups) {
       const to = stops.get(`${train.layer}${group.to}`)
       if (to === undefined) continue

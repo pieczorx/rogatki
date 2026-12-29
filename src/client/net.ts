@@ -147,6 +147,12 @@ function move(data: Uint8Array): void {
     }
     // Własną postać prowadzi klawiatura
     if (p.id === ui.me?.id) continue
+    // Na pokładzie w rejsie kroki liczą się od środka statku
+    if (w.info.na) {
+      w.info.na = {u: p.x, v: p.y}
+      w.run = p.run
+      continue
+    }
     w.tx = p.x
     w.ty = p.y
     w.run = p.run
