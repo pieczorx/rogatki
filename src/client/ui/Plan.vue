@@ -19,6 +19,7 @@ import {doAutobusow, opisNarzedzia} from './narzedzia.ts'
 import Obraz from './Obraz.vue'
 import {przystanek as obrazek} from './sceny.ts'
 import {kwota, liczba} from './slowa.ts'
+import TorOpcje from './TorOpcje.vue'
 import PrzystanekOpcje from './PrzystanekOpcje.vue'
 import TramwajOpcje from './TramwajOpcje.vue'
 import {uklad} from './uklad.ts'
@@ -42,6 +43,7 @@ const sklad = computed(() => {
   return [
     {n: p.length, ikona: '', napis: tr('{n} {n|pole|pola|pól}', {n: p.length})},
     {n: p.bridges, ikona: 'most', napis: tr('{n} {n|pole mostu|pola mostu|pól mostu}', {n: p.bridges})},
+    {n: p.wiadukty ?? 0, ikona: 'wiadukt', napis: tr('{n} {n|wiadukt|wiadukty|wiaduktów}', {n: p.wiadukty ?? 0})},
     {n: p.tunnels, ikona: 'tunel', napis: tr('{n} {n|pole tunelu|pola tunelu|pól tunelu}', {n: p.tunnels})},
     {n: p.crossings, ikona: 'przejazd', napis: tr('{n} {n|przejazd|przejazdy|przejazdów}', {n: p.crossings})},
     {n: p.znika?.drogi ?? 0, ikona: 'burz', napis: tr('zniknie {n} {n|pole|pola|pól} drogi', {n: p.znika?.drogi ?? 0})},
@@ -50,6 +52,11 @@ const sklad = computed(() => {
 })
 const tramwaj = computed(() => (ui.tool?.kind === 'tor' || ui.tool?.kind === 'stacja') && ui.tool.layer === 'tram')
 const autobus = computed(() => ui.tool !== null && doAutobusow(ui.tool))
+const kolej = computed(() => ui.tool?.kind === 'tor' && ui.tool.layer === 'rail')
+/** Co z tego będzie, jest ważniejsze niż instrukcja obsługi narzędzia */
+const wrozba = computed(() => plan.value?.say ?? null)
+/** Karta torów jest najwyższa: ze zdaniem, wyborem przejścia i liczbami naraz wepchnęłaby przycisk pod mapkę */
+const pelna = computed(() => uklad.lezy && (tramwaj.value || kolej.value) && (!!wrozba.value || plan.value?.przejscie?.gora != null))
 /** Przed pierwszą linią liczy się tylko to, gdzie postawić najprostszy */
 const przystanek = computed(() => ui.tool?.kind === 'stacja' && ui.tool.layer === 'rail' && !!ui.me?.stats.linia)
 /** Wybrany z katalogu pokazuje się taki, jaki stanie */
@@ -64,8 +71,6 @@ const ziemia = computed(() => {
     ? tr('w tym ziemia {cena}, jedna działka', {cena: kwota(l.cost)})
     : tr('w tym ziemia {cena}, {n} {n|działka|działki|działek}', {cena: kwota(l.cost), n: l.plots})
 })
-/** Co z tego będzie, jest ważniejsze niż instrukcja obsługi narzędzia */
-const wrozba = computed(() => plan.value?.say ?? null)
 /** Nazwa stoi obok ceny, więc nowa osada nie potrzebuje osobnego okna */
 const nazwa = computed({get: () => facing.name ?? '', set: (n: string) => (facing.name = n)})
 const temat = computed(tematNarzedzia)
@@ -115,16 +120,16 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
         </button>
       </div>
       <Zloze v-if="zloze && (blad || !plan)" :co="zloze" />
-      <p v-if="ziemia && !blad && !(wrozba && uklad.ciasno)" class="ziemia">{{ ziemia }}</p>
+      <p v-if="ziemia && !blad && !(wrozba && uklad.ciasno) && !pelna" class="ziemia">{{ ziemia }}</p>
       <ul v-if="braki.length" class="braki">
         <li v-for="b in braki" :key="b.goods" class="liczba"><i :style="{background: b.color}" /> {{ tr(b.name) }} {{ liczba(b.n) }}</li>
       </ul>
-      <!-- Karta tramwaju jest najwyższa: ze zdaniem i liczbą pól naraz wepchnęłaby przycisk pod mapkę -->
-      <ul v-if="sklad.length && !blad && !(tramwaj && wrozba && uklad.lezy)">
-        <li v-for="s in sklad" :key="s.ikona" class="liczba"><Ikona v-if="s.ikona" :znak="s.ikona" /> {{ s.napis }}</li>
+      <ul v-if="sklad.length && !blad && !pelna">
+        <li v-for="s in sklad" :key="s.napis" class="liczba"><Ikona v-if="s.ikona" :znak="s.ikona" /> {{ s.napis }}</li>
       </ul>
       <TramwajOpcje v-if="tramwaj && !uklad.ciasno" />
       <AutobusOpcje v-if="autobus && !uklad.ciasno" />
+      <TorOpcje v-if="kolej && !uklad.ciasno" />
       <DrogaOpcje v-if="ui.tool?.kind === 'droga'" />
       <PrzystanekOpcje v-if="przystanek && !uklad.ciasno" />
     </div>
@@ -144,7 +149,7 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
       <Klawisz k="Z" />
     </button>
     <button
-      v-if="turnable(ui.tool) && !tramwaj && ui.tool?.kind !== 'droga'"
+      v-if="turnable(ui.tool) && !tramwaj && !kolej && ui.tool?.kind !== 'droga'"
       type="button"
       class="odloz"
       :aria-label="tr('Obróć to, co stawiasz')"
@@ -161,6 +166,7 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
     </button>
     <TramwajOpcje v-if="tramwaj && uklad.ciasno" />
     <AutobusOpcje v-if="autobus && uklad.ciasno" />
+    <TorOpcje v-if="kolej && uklad.ciasno" />
     <PrzystanekOpcje v-if="przystanek && uklad.ciasno" />
   </section>
 </template>

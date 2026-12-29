@@ -5,12 +5,14 @@ import {BUILDING_LIST} from '../src/shared/catalog/buildings.ts'
 import {BRIDGE_LIST} from '../src/shared/catalog/mosty.ts'
 import {UPGRADES} from '../src/shared/catalog/upgrades.ts'
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
+import {WIADUKT_LIST} from '../src/shared/catalog/wiadukty.ts'
 import {GEARS} from '../src/shared/characters.ts'
 import {ROADS} from '../src/shared/drogi.ts'
 import budynki from '../src/shared/i18n/en/budynki.ts'
 import en from '../src/shared/i18n/en/index.ts'
 import pojazdy from '../src/shared/i18n/en/pojazdy.ts'
 import publiczne from '../src/shared/i18n/en/publiczne.ts'
+import tory from '../src/shared/i18n/en/tory.ts'
 import uslugi from '../src/shared/i18n/en/uslugi.ts'
 import type {Dict} from '../src/shared/i18n/tlumacz.ts'
 import {FUELS} from '../src/shared/jazda.ts'
@@ -45,7 +47,8 @@ const PARTS: readonly {dict: Dict; more?: Dict; lists: string[][]; rest: string[
     more: publiczne,
     lists: BUILDING_NAMES,
     rest: [...jokes([...BUILDINGS, ...BRIDGE_LIST, ...ROADS]), ...given([...BUILDINGS, ...BRIDGE_LIST].map(b => b.real))]
-  }
+  },
+  {dict: {}, more: tory, lists: [names(WIADUKT_LIST)], rest: [...jokes(WIADUKT_LIST), ...given(WIADUKT_LIST.map(w => w.real))]}
 ]
 
 it('każdy napis z katalogów ma angielski wpis i żaden wpis nie jest zbędny', () => {

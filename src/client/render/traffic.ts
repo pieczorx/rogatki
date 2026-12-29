@@ -148,7 +148,7 @@ function sizeOf(variant: number): Size {
 
 const pose: Miejsce = {x: 0, y: 0, z: 0, angle: 0}
 
-const skewed = (x: number, y: number): boolean => (world.rail(x, y) & SKOSY) !== 0
+const skewed = (x: number, y: number): boolean => (world.naZiemi('rail', x, y) & SKOSY) !== 0
 
 const za = (o: Odcinek): [number, number] => {
   const {p} = o.linia
@@ -195,7 +195,7 @@ function szynyNa(o: Odcinek): readonly Szyny[] {
   for (let s = 0.03; s < o.linia.long; s += 0.06) {
     naLinii(o.linia, s, pose)
     const [x, y] = [Math.floor(pose.x), Math.floor(pose.y)]
-    const dirs = pose.z < 0.3 ? dirsOf(world.tram(x, y)) : []
+    const dirs = pose.z < 0.3 ? dirsOf(world.naZiemi('tram', x, y)) : []
     const d = dirs[0]
     if (d === undefined) continue
     const [dx, dy] = [pose.x - x - 0.5, pose.y - y - 0.5]
@@ -280,7 +280,7 @@ function zakret(o: Odcinek): number {
 
 /** Tor i droga razem na jednym moście: pociąg ma pierwszeństwo na całej długości */
 const sharedAt = (x: number, y: number): boolean => {
-  if (!world.rail(x, y) || !isWater(world.kind(x, y))) return false
+  if (!world.naZiemi('rail', x, y) || !isWater(world.kind(x, y))) return false
   const b = world.bridge(x, y)
   return b !== undefined && isShared(b.type)
 }
@@ -890,7 +890,7 @@ export class Traffic {
       const [x, y] = poczatek(o)
       return !sharedAt(x, y) && left > -0.1 && trainNear(nx, ny) < YIELD
     }
-    if (!high && world.rail(nx, ny) && world.crossings.get(tileKey(nx, ny))?.category !== 'W')
+    if (!high && world.naZiemi('rail', nx, ny) && world.crossings.get(tileKey(nx, ny))?.category !== 'W')
       return left > (skewed(nx, ny) ? -0.3 : -0.12) && (this.closed(nx, ny) || !this.#room(car, after))
     if (!high && left > -0.1 && !ustepowanie.cisza && this.#tram(car, o, next, after, edge)) return true
     if (next.ustap && !car.held.includes(next)) return left > -0.25 && !this.#merge(car, next)
@@ -1114,7 +1114,8 @@ export class Traffic {
       const hit = world.mapa.pod(x, y, z)
       if (!hit || Math.abs(hit.bok) > 0.13 || hit.odcinek.krzyz || hit.odcinek.rodzaj === 'tramwaj') return false
       const [tx, ty] = [Math.floor(x), Math.floor(y)]
-      if (z < 0.3 && (world.rail(tx, ty) || (world.tram(tx, ty) && !ustepowanie.zdazy(tx, ty, PRZEJAZD, 1)))) return false
+      if (z < 0.3 && (world.naZiemi('rail', tx, ty) || (world.naZiemi('tram', tx, ty) && !ustepowanie.zdazy(tx, ty, PRZEJAZD, 1))))
+        return false
     }
     const [c, n] = [Math.cos(car.angle), Math.sin(car.angle)]
     const sekund = daleko / Math.max(1, car.v)
@@ -1187,12 +1188,12 @@ export class Traffic {
     car.aside += ((alarmed ? 1 : 0) - car.aside) * Math.min(1, dt * 3)
     if (alarmed) top *= 0.4
     // Tramwaj nie ominie: przed nim się ucieka, a gdy jest tuż za zderzakiem, wjeżdża się na krawężnik
-    const tory = car.z < 0.3 && world.tram(x, y) !== 0
+    const tory = car.z < 0.3 && world.naZiemi('tram', x, y) !== 0
     const advice = tory ? ustepowanie.rada(x, y) : 'jedz'
     // Na krawężnik zjeżdża ten, za kim tramwaj jedzie. Kto przecina mu drogę, ten ma tylko zdążyć zjechać z torów.
-    const wzdluz = (world.tram(x, y) & (bit(car.odc.wjazd) | bit(opposite(car.odc.wjazd)))) !== 0
+    const wzdluz = (world.naZiemi('tram', x, y) & (bit(car.odc.wjazd) | bit(opposite(car.odc.wjazd)))) !== 0
     // Kto skręcił i utknął za korkiem jeszcze na skrzyżowaniu albo na wlocie ronda, wjeżdża na jego róg
-    const utknal = car.idle > 0.1 && dirsOf(world.tram(x, y)).some(d => Math.cos(car.angle - kat(d)) > 0.94)
+    const utknal = car.idle > 0.1 && dirsOf(world.naZiemi('tram', x, y)).some(d => Math.cos(car.angle - kat(d)) > 0.94)
     const off = advice === 'zjedz' && (utknal || (car.plyta.rodzaj !== 'wezel' && wzdluz && !bend && !car.odc.krzyz))
     car.kerb += ((off ? 1 : 0) - car.kerb) * Math.min(1, dt * (off ? 5 : 2))
     if (off) top *= car.kerb > 0.85 ? 0 : 0.6

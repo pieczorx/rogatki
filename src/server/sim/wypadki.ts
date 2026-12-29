@@ -225,7 +225,7 @@ function warn(g: Game, t: Train): void {
   for (let i = m.seg, far = 0; i < m.dirs.length && far < 10 + m.v * 2; i++, far++) {
     x += DX[m.dirs[i]!]
     y += DY[m.dirs[i]!]
-    const p = walkers.get(tileKey(x, y))
+    const p = g.world.gora(t.layer, x, y, m.dirs[i]!) ? undefined : walkers.get(tileKey(x, y))
     if (!p || !g.ready(p, 'trabienie', 1500)) continue
     honk(g, t, null)
     return

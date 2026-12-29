@@ -6,7 +6,7 @@ opis: Czemu auta utykają między rogatkami, jak wyciągnąć kierowcę klaksone
 grupa: kolej
 kolejnosc: 5
 obrazek: /obrazy/wiki/przejazdy.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 Od tych szlabanów gra wzięła nazwę, więc wypada je wytłumaczyć. Gdy tor przetnie drogę, przejazd robi się sam. Prędzej czy później ktoś na niego wjedzie, szlabany opadną z przodu i z tyłu, a kierowca będzie siedział i podziwiał lakier od wewnętrznej strony.
@@ -48,7 +48,7 @@ Krowa na torach nic cię nie kosztuje, bo zapłacił za nią ten, kto ją tam po
 
 - **Ten, przez który jeździ najwięcej pociągów.** Ryzyko liczy się od każdego przejazdu składu, więc ruchliwa linia przez kategorię D to już nie kolej, tylko hobby.
 - **Ten w środku miasta.** Więcej aut, więcej filozofów za kierownicą.
-- **A najlepiej żaden.** Tor poprowadzony bokiem wsi, a nie przez trzy ulice, w ogóle nie potrzebuje szlabanów. Pomyśl o tym, zanim położysz [pierwszy tor](@wiki/pierwszy-tor).
+- **A najlepiej żaden.** Tor poprowadzony bokiem wsi, a nie przez trzy ulice, w ogóle nie potrzebuje szlabanów. Pomyśl o tym, zanim położysz [pierwszy tor](@wiki/pierwszy-tor). A jeśli ulicy nie da się ominąć, przejdź nad nią [wiaduktem](@wiki/wiadukty): tor idzie górą i szlabany nie są potrzebne.
 
 Na kategoriach A i B bezpieczni są też piesi. Na C i D zostaje im słuch i szczęście. Tobie zresztą też.
 

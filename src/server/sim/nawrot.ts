@@ -29,7 +29,7 @@ export interface Nawrot {
 /** Miejsca w pobliżu, z których po zmianie kabiny otwiera się zwrotnica, dotąd schowana pod składem; najbliższe pierwsze */
 export function nawroty(g: Game, t: Train, m: Motion, closed: RouteRules['closed']): Nawrot[] {
   const {electric, length} = specOf(t)
-  const mask = (p: Point): number => g.world.mask(t.layer, p.x, p.y)
+  const mask = (p: Point, d: Dir): number => g.world.mask(t.layer, p.x, p.y, d)
   const out: Nawrot[] = []
   for (const [i, {way, at: from, heading}] of cabs(m, length).entries()) {
     if (heading === null) continue
@@ -39,12 +39,12 @@ export function nawroty(g: Game, t: Train, m: Motion, closed: RouteRules['closed
     for (let n = 0; n < PODJAZD && edge.length; n++) {
       const next: typeof edge = []
       for (const at of edge) {
-        for (const d of exits(mask(at), at.d)) {
+        for (const d of exits(mask(at, at.d), at.d)) {
           const to = {x: at.x + DX[d], y: at.y + DY[d]}
           const state = tileKey(to.x, to.y) * 8 + d
           if (seen.has(state)) continue
-          if (electric && !g.world.wire(to.x, to.y)) continue
-          if (closed?.(to.x, to.y) && !closed(at.x, at.y)) continue
+          if (electric && !g.world.drut(t.layer, to.x, to.y, d)) continue
+          if (closed?.(to.x, to.y, d) && !closed(at.x, at.y, d)) continue
           seen.add(state)
           const route = [...at.route, d]
           next.push({...to, d, route})
@@ -67,11 +67,11 @@ export function nawroty(g: Game, t: Train, m: Motion, closed: RouteRules['closed
 }
 
 /** Zwrotnica tuż przed nowym czołem, na której jest z czego wybierać */
-function zwrotnica(mask: (p: Point) => number, at: Point, heading: Dir): number | null {
-  const options = exits(mask(at), heading)
+function zwrotnica(mask: (p: Point, d: Dir) => number, at: Point, heading: Dir): number | null {
+  const options = exits(mask(at, heading), heading)
   if (options.length > 1) return tileKey(at.x, at.y)
   const [d] = options
   if (d === undefined) return null
   const next = {x: at.x + DX[d], y: at.y + DY[d]}
-  return exits(mask(next), d).length > 1 ? tileKey(next.x, next.y) : null
+  return exits(mask(next, d), d).length > 1 ? tileKey(next.x, next.y) : null
 }

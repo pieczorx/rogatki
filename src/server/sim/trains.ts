@@ -74,17 +74,17 @@ export function tilesUnder(t: Train): Point[] {
   return out
 }
 
-/** Klucze pól z `tilesUnder` */
-export function keysUnder(t: Train): number[] {
+/** Klucze torów na polach z `tilesUnder` */
+export function keysUnder(g: Game, t: Train): number[] {
   if (t.motion.szlak) return polaPod(t).map(p => tileKey(p.x, p.y))
   const m = t.motion
   let {x, y} = headTile(m)
-  const out = [tileKey(x, y)]
+  const out = [g.world.klucz(t.layer, x, y, headingAt(m, m.seg))]
   let rest = specOf(t).length - m.d
   for (let i = m.seg - 1; i >= 0 && rest > 0; i--) {
     x -= DX[m.dirs[i]!]
     y -= DY[m.dirs[i]!]
-    out.push(tileKey(x, y))
+    out.push(g.world.klucz(t.layer, x, y, m.dirs[i]!))
     rest -= segmentLength(m, i)
   }
   return out
@@ -93,7 +93,7 @@ export function keysUnder(t: Train): number[] {
 /** Zapisuje na mapach, że pociąg stoi tam, gdzie teraz stoi */
 export function stand(g: Game, t: Train): void {
   if (t.layer === 'bus') zajmij(g, t)
-  else g.track.stand(t, keysUnder(t))
+  else g.track.stand(t, keysUnder(g, t))
   g.world.placeTrain(t)
 }
 
@@ -101,7 +101,7 @@ export function stand(g: Game, t: Train): void {
 function settle(g: Game, t: Train): void {
   const off = t.driver === null && t.motion.v === 0 && liftedOff(specOf(t).lead, false, 0)
   if (g.track.fits(t, off)) return
-  g.track.stand(t, off ? [] : keysUnder(t))
+  g.track.stand(t, off ? [] : keysUnder(g, t))
   g.world.placeTrain(t)
 }
 
@@ -118,7 +118,10 @@ export interface Berth {
  */
 export function freeSpot(g: Game, layer: Layer, at: Point, axis: Dir, length: number, reach: number, {t, avoid}: Berth): Motion | null {
   const view = viewOf(g, layer)
-  const empty = (x: number, y: number): boolean => g.track.free(tileKey(x, y), t) && !avoid?.has(tileKey(x, y))
+  const empty = (x: number, y: number, d: Dir): boolean => {
+    const key = g.world.klucz(layer, x, y, d)
+    return g.track.free(key, t) && !avoid?.has(key)
+  }
   const way = (heading: Dir): Dir[] => {
     const out: Dir[] = []
     let {x, y} = at
@@ -146,11 +149,11 @@ export function freeSpot(g: Game, layer: Layer, at: Point, axis: Dir, length: nu
     }
     const dirs = [...start.toReversed().map(opposite), ...ahead]
     const first = {x, y}
-    const free = [empty(x, y)]
+    const free = [empty(x, y, dirs[0] ?? axis)]
     for (const d of dirs) {
       x += DX[d]
       y += DY[d]
-      free.push(empty(x, y))
+      free.push(empty(x, y, d))
     }
     return {first, dirs, free, zero: start.length}
   })
@@ -193,7 +196,7 @@ export function placeAt(g: Game, s: Station, length: number, t: Train | null): M
   const m = squeezeIn(g, s, length)
   for (let i = 0; i < tilesIn(m); i++) {
     const p = tileAt(m, i)
-    if (!g.track.free(tileKey(p.x, p.y), t)) return null
+    if (!g.track.free(g.world.klucz(s.layer, p.x, p.y, headingAt(m, i)), t)) return null
   }
   return m
 }
@@ -228,7 +231,7 @@ function squeezeIn(g: Game, s: Station, length: number): Motion {
       at = {x: at.x + DX[heading], y: at.y + DY[heading]}
       dirs.push(heading)
       covered += heading & 1 ? Math.SQRT2 : 1
-      options = exits(g.world.mask(s.layer, at.x, at.y), heading)
+      options = exits(g.world.mask(s.layer, at.x, at.y, heading), heading)
     }
     return {dirs, at, covered}
   }
@@ -277,7 +280,7 @@ function extend(g: Game, t: Train): boolean {
   }
   if (next === null || barred(g, t, at, next)) return false
   const to = {x: at.x + DX[next], y: at.y + DY[next]}
-  if (specOf(t).electric && !g.world.wire(to.x, to.y)) return false
+  if (specOf(t).electric && !g.world.drut(t.layer, to.x, to.y, next)) return false
   if (t.driver?.kind === 'maszynista') t.route.shift()
   m.dirs.push(next)
   g.motionChanged.add(t)
@@ -310,7 +313,9 @@ function scout(g: Game, t: Train, speed: number): void {
     y += DY[next]
     far += stepLength(next)
     heading = next
-    if (znaki.at(x, y) & PRZEJAZD) lookAhead(g, t, {x, y}, far, secondsTo(far, m.v, m.acc, speed), speed)
+    // Wiadukt przechodzi nad drogą, więc przejazd pod nim to nie jego sprawa
+    if (znaki.at(x, y) & PRZEJAZD && !g.world.gora(t.layer, x, y, next))
+      lookAhead(g, t, {x, y}, far, secondsTo(far, m.v, m.acc, speed), speed)
   }
 }
 
@@ -353,7 +358,7 @@ function bridgeLimit(g: Game, t: Train, brake: number, dt: number): number {
   for (let i = 0; i < m.seg; i++) from -= segmentLength(m, i)
   for (let i = 0; i < tilesIn(m) && from < reach; i++) {
     const size = segmentLength(m, i)
-    const slow = from + size > -length ? speed * (g.world.bridge(x, y)?.type.speed ?? 1) : speed
+    const slow = from + size > -length ? speed * g.world.tempoMostu(t.layer, x, y, headingAt(m, i)) : speed
     if (slow < speed && from <= Math.max(0, brakingDistance(m.v, brake) - brakingDistance(slow, brake)) + m.v * dt + 0.3)
       limit = Math.min(limit, slow)
     from += size
@@ -483,7 +488,8 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
   const moved = advance(m, dt)
   for (let i = from + 1; i <= from + moved; i++) {
     const tile = tileAt(m, i)
-    const obstacle = g.world.obstacles.get(tileKey(tile.x, tile.y))
+    const d = headingAt(m, i)
+    const obstacle = g.world.obstacles.get(g.world.klucz(t.layer, tile.x, tile.y, d))
     if (obstacle) {
       m.seg = i
       m.d = 0
@@ -492,7 +498,7 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
       return
     }
     forget(t, tileKey(tile.x, tile.y))
-    payForTrack(g, t, tile)
+    payForTrack(g, t, tile, d)
   }
   // Kilka razy na sekundę wystarczy, bo zapas jest dużo dłuższy
   if (wants && (g.tick + t.id) % 3 === 0) scout(g, t, spec.speed)
@@ -652,7 +658,7 @@ function yielding(g: Game, t: Train, m: Motion, route: readonly Dir[]): Train | 
     for (const d of [...m.dirs.slice(m.seg), ...route.slice(0, 200)]) {
       x += DX[d]
       y += DY[d]
-      if (g.track.on.get(tileKey(x, y))?.includes(yields.to)) return yields.to
+      if (g.track.on.get(g.world.klucz(t.layer, x, y, d))?.includes(yields.to)) return yields.to
     }
   }
   g.track.trip(t).yields = null
@@ -671,8 +677,8 @@ export function turnAround(g: Game, t: Train): void {
 const fees = new WeakMap<Train, Map<number, number>>()
 
 /** Opłata za cudzy tor zbiera się po trochu i schodzi z konta, gdy uzbiera się cała złotówka */
-function payForTrack(g: Game, t: Train, tile: Point): void {
-  const owner = g.world.trackOwner(tile.x, tile.y)
+function payForTrack(g: Game, t: Train, tile: Point, d: Dir | null): void {
+  const owner = g.world.wlascicielToru(t.layer, tile.x, tile.y, d)
   if (!owner || owner === t.owner) return
   let due = fees.get(t)
   if (!due) fees.set(t, (due = new Map()))

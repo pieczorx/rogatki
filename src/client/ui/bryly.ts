@@ -60,7 +60,7 @@ function podstawka(s: Shape, gora: string, w = 0.56, d = 0.56): Shape {
 }
 
 /** Stojąca płytka o dowolnym obrysie [x, w górę], punkty przeciwnie do ruchu wskazówek, przodem do +Z */
-function plytka(punkty: readonly (readonly [number, number])[], grub: number, bok: string, lico: string): Shape {
+export function plytka(punkty: readonly (readonly [number, number])[], grub: number, bok: string, lico: string): Shape {
   const lezy = new Shape().look({season: 'czysty', gloss: 0.25}).prism(
     punkty.map(([x, y]) => [x, -y]),
     -grub / 2,
@@ -794,6 +794,35 @@ function most(): Shape {
   return s
 }
 
+/** Tor na ceglanym łuku, a pod nim drugi na krzyż */
+function wiadukt(): Shape {
+  const s = podstawka(nowy(), B.trawa, 0.7, 0.54)
+  s.box(0, 0, 0, 0.44, 0.03, 1.06, '#b7ab9b')
+  for (let z = -0.44; z < 0.5; z += 0.176) s.box(0, 0.03, z, 0.36, 0.03, 0.08, B.drewno)
+  for (const x of [-0.11, 0.11]) s.box(x, 0.06, 0, 0.05, 0.04, 1.06, B.stal)
+  const cegla = '#c4694a'
+  for (const x of [-0.47, 0.47]) {
+    s.box(x, 0, 0, 0.36, 0.8, 0.44, cegla)
+    s.box(x, 0, 0, 0.4, 0.07, 0.48, '#c2b9ad')
+  }
+  const luk = [
+    [-0.29, 0.42],
+    [-0.2, 0.6],
+    [0, 0.68],
+    [0.2, 0.6],
+    [0.29, 0.42]
+  ] as const
+  for (let i = 1; i < luk.length; i++) {
+    const [a, b] = [luk[i - 1]!, luk[i]!]
+    s.add(plytka([a, b, [b[0], 0.8], [a[0], 0.8]], 0.44, shade(cegla, 0.7), cegla))
+    for (const z of [-0.22, 0.22]) beam(s, [a[0], a[1] + 0.03, z], [b[0], b[1] + 0.03, z], 0.06, 0.03, '#e2c6a4', {caps: true})
+  }
+  s.box(0, 0.8, 0, 1.36, 0.06, 0.52, '#e2c6a4', {bottom: true})
+  for (let x = -0.58; x < 0.6; x += 0.166) s.box(x, 0.86, 0, 0.08, 0.03, 0.36, B.drewno)
+  for (const z of [-0.11, 0.11]) s.box(0, 0.89, z, 1.36, 0.045, 0.05, B.stal)
+  return s
+}
+
 function tunel(): Shape {
   const s = podstawka(nowy(), B.trawa, 0.7, 0.6)
   s.lathe(
@@ -1087,6 +1116,7 @@ export const BRYLY = {
   latarnia,
   mijanka,
   most,
+  wiadukt,
   'most-dlugi': dlugiMost,
   tunel,
   szczyt,

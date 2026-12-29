@@ -64,7 +64,7 @@ export function czekaNa(g: Game, t: Train, foe: Train): Powod {
         ? msg('Tor zajmuje {drugi}, który tu zaparkował. Należy do: {kto}.', {drugi, kto: g.nameOf(foe.owner)})
         : msg('Tor zajmuje {drugi}, bo stoi tu bez maszynisty.', {drugi}),
       ...at,
-      ...(cudzy && g.world.trackOwner(at.x, at.y) === t.owner && {zawadza: foe.id})
+      ...(cudzy && g.world.wlascicielKlucza(g.track.under(foe)[0]!) === t.owner && {zawadza: foe.id})
     }
   }
   const droga = course(g, t, OKOLICA)
@@ -100,11 +100,13 @@ export function niePojedzie(g: Game, t: Train): void {
   const d = heading === null ? null : defaultExit(viewOf(g, t.layer), at.x, at.y, heading, t.steer)
   if (d === null) return tlumacz(g, t, {text: msg('Dalej nie ma toru. Zmień kabinę i jedź w drugą stronę.'), ...at})
   const to = {x: at.x + DX[d], y: at.y + DY[d]}
-  if (specOf(t).electric && !g.world.wire(to.x, to.y))
+  if (specOf(t).electric && !g.world.drut(t.layer, to.x, to.y, d))
     return tlumacz(g, t, {text: msg('Nad dalszym torem nie ma drutu, a ten pojazd jeździ na prąd.'), ...to, rada: 'drut'})
-  if (closedTo(g, t)?.(to.x, to.y))
+  if (closedTo(g, t)?.(to.x, to.y, d))
     tlumacz(g, t, {
-      text: msg('Dalej tor prywatny: {kto} wpuszcza tylko swoje pociągi.', {kto: g.nameOf(g.world.trackOwner(to.x, to.y))}),
+      text: msg('Dalej tor prywatny: {kto} wpuszcza tylko swoje pociągi.', {
+        kto: g.nameOf(g.world.wlascicielToru(t.layer, to.x, to.y, d))
+      }),
       ...to
     })
 }

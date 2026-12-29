@@ -775,7 +775,7 @@ export function rysujPlaster(k: Kartka, x: number, y: number): void {
   const b = new Pedzel(k, (o, t) => punktPlastra(q, o, t), q.przod || q.tyl ? 8 : gory ? 4 : 1)
   // Tor w poprzek: jezdnia leży płasko pod płytami przejazdu
   const r2 = turn(dir, 2)
-  const tory = Array.from({length: p.wide}, (_, i) => world.rail(q.x + DX[r2] * i, q.y + DY[r2] * i) !== 0)
+  const tory = Array.from({length: p.wide}, (_, i) => world.naZiemi('rail', q.x + DX[r2] * i, q.y + DY[r2] * i) !== 0)
   if (tory.some(Boolean)) {
     k.s.look({season: 'odsniezany'})
     b.pas(-p.half, p.half, 0, 1, 0.022, lookOf(type.id).tone)

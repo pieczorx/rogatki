@@ -71,9 +71,9 @@ function wzdluzPeronu(g: Game, t: Train, to: Station, from: Point, route: Dir[],
   let {x, y} = from
   for (const one of route) [x, y] = [x + DX[one], y + DY[one]]
   const out = [...route]
-  for (let i = 0; i < half && g.world.mask(t.layer, x, y) & (1 << d); i++) {
+  for (let i = 0; i < half && g.world.mask(t.layer, x, y, d) & (1 << d); i++) {
     ;[x, y] = [x + DX[d], y + DY[d]]
-    if ((electric && !g.world.wire(x, y)) || closed?.(x, y)) break
+    if ((electric && !g.world.drut(t.layer, x, y, d)) || closed?.(x, y, d)) break
     out.push(d)
   }
   return out

@@ -1,8 +1,9 @@
 import {PORZUCONY_MS} from '../../shared/balance.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {UPGRADES, upgradePrice} from '../../shared/catalog/upgrades.ts'
-import {chunkAt, type Dir, distance, DX, DY, type Point, tileKey, tileOf} from '../../shared/geo.ts'
+import {chunkAt, type Dir, distance, DX, DY, type Point} from '../../shared/geo.ts'
 import {msg, type Params} from '../../shared/i18n/tlumacz.ts'
+import type {Layer} from '../../shared/rail.ts'
 import {headingAt, headTile, type Motion, poseAt, type Pose, posesBehind, segmentLength, tileAt, travel} from '../../shared/motion.ts'
 import {BUMP_SPEED, repairCost, wreckMs} from '../../shared/semafory.ts'
 import {trainCrashed} from '../do/orders.ts'
@@ -36,12 +37,20 @@ interface Spine {
   out: Dir | undefined
   cars: number
   length: number
-  line: Pose[]
+  line: Point3[]
 }
+/** Punkt osi składu: `pietro` 1 jest na wiadukcie, -1 pod nim, a 0 tam, gdzie poziom jest tylko jeden */
+type Point3 = Pose & {pietro: -1 | 0 | 1}
 const spines = new WeakMap<Train, Spine>()
 
+function pietro(g: Game, layer: Layer, {x, y, angle}: Pose): -1 | 0 | 1 {
+  const [tx, ty] = [Math.floor(x), Math.floor(y)]
+  if (!g.world.wiadukt(tx, ty)) return 0
+  return g.world.wiadukty.poziom(layer, x, y, angle) === null ? -1 : 1
+}
+
 /** Oś składu co ćwierć pola, od czoła. O ten sam pociąg pytają wszyscy dookoła, więc liczy się raz na położenie. */
-function spineOf(t: Train): Spine {
+function spineOf(g: Game, t: Train): Spine {
   const {x, y, seg, d, dirs} = t.motion
   const old = spines.get(t)
   if (
@@ -56,26 +65,27 @@ function spineOf(t: Train): Spine {
   )
     return old
   const {length} = specOf(t)
-  const made = {x, y, seg, d, dirs, out: dirs[seg], cars: t.cars.length, length, line: posesBehind(t.motion, length, 0.25)}
+  const line = posesBehind(t.motion, length, 0.25).map(p => ({...p, pietro: pietro(g, t.layer, p)}))
+  const made = {x, y, seg, d, dirs, out: dirs[seg], cars: t.cars.length, length, line}
   spines.set(t, made)
   return made
 }
-const spine = (t: Train): Pose[] => spineOf(t).line
 
-function near(at: Pose, line: readonly Pose[]): number {
+function near(at: Point3, line: readonly Point3[]): number {
   for (let i = 0; i < line.length; i++) {
     const [dx, dy] = [line[i]!.x - at.x, line[i]!.y - at.y]
-    if (dx * dx + dy * dy < TOUCH * TOUCH) return i
+    // Pociąg na wiadukcie i pociąg pod nim mijają się o cały metr
+    if (dx * dx + dy * dy < TOUCH * TOUCH && at.pietro * line[i]!.pietro >= 0) return i
   }
   return -1
 }
 
 /** Pociągi kupione dawno temu na jednej stacji stoją w sobie. Zderzą się dopiero, gdy raz się rozjadą. */
-export function overlapped(t: Train, o: Train): boolean {
+export function overlapped(g: Game, t: Train, o: Train): boolean {
   // Oś składu liczy się długo, a prawie każdy pociąg widoczny na torze jest po prostu daleko
   const [here, there] = [headTile(t.motion), headTile(o.motion)]
   if (distance(here.x, here.y, there.x, there.y) > specOf(t).length + specOf(o).length + 3) return false
-  const [mine, his] = [spineOf(t), spineOf(o)]
+  const [mine, his] = [spineOf(g, t), spineOf(g, o)]
   const [a, b] = [mine.line[0]!, his.line[0]!]
   if (distance(a.x, a.y, b.x, b.y) > mine.length + his.length + 1) return false
   return near(a, his.line) >= 0 || near(b, mine.line) >= 0
@@ -98,7 +108,8 @@ export function firstTouch(g: Game, t: Train, move: number): Touch | null {
   const foes: Train[] = []
   let left = m.d + move + 0.6
   for (let i = m.seg; left > 0; i++) {
-    for (const o of g.track.on.get(tileKey(x, y)) ?? []) if (o !== t && foes.length < 4 && !foes.includes(o)) foes.push(o)
+    for (const o of g.track.on.get(g.world.klucz(t.layer, x, y, headingAt(m, i))) ?? [])
+      if (o !== t && foes.length < 4 && !foes.includes(o)) foes.push(o)
     const d = m.dirs[i]
     if (d === undefined) break
     left -= segmentLength(m, i)
@@ -106,15 +117,19 @@ export function firstTouch(g: Game, t: Train, move: number): Touch | null {
     y += DY[d]
   }
   if (!foes.length) return null
-  const head = poseAt(m)
-  const bodies = foes.map(o => ({o, line: spine(o)})).filter(({line}) => near(head, line) < 0)
+  const at = (behind: number): Point3 => {
+    const pose = poseAt(m, behind)
+    return {...pose, pietro: pietro(g, t.layer, pose)}
+  }
+  const head = at(0)
+  const bodies = foes.map(o => ({o, line: spineOf(g, o).line})).filter(({line}) => near(head, line) < 0)
   // Zawsze krok na zapas, żeby po zatrzymaniu między zderzakami został prześwit
   for (let i = 1; bodies.length && i <= Math.ceil(move / STEP) + 1; i++) {
-    const pose = poseAt(m, -i * STEP)
+    const pose = at(-i * STEP)
     for (const {o, line} of bodies) {
-      const at = near(pose, line)
-      if (at < 0) continue
-      const other = line[at]!
+      const hit = near(pose, line)
+      if (hit < 0) continue
+      const other = line[hit]!
       const turn = wrap(pose.angle - other.angle)
       const [vx, vy] = [m.v * Math.cos(pose.angle), m.v * Math.sin(pose.angle)]
       const [ox, oy] = [o.motion.v * Math.cos(other.angle), o.motion.v * Math.sin(other.angle)]
@@ -160,14 +175,19 @@ interface Verdict {
   why: string
 }
 
+/** Czyj tor jest pod czołem */
+function gospodarz(g: Game, t: Train): number {
+  const {x, y} = headTile(t.motion)
+  return g.world.wlascicielToru(t.layer, x, y, headingAt(t.motion, t.motion.seg))
+}
+
 /** Kto zawinił. Winny płaci za oba składy, a gdy nie da się go wskazać, każdy płaci za swój. */
 export function judge(g: Game, t: Train, {foe, how}: Touch): Verdict {
   const [mine, his] = [g.track.trip(t).guilty, g.track.trip(foe).guilty]
   if (mine !== his) return {guilty: mine ? t : foe, why: 'przejazd na czerwonym'}
   if (foe.status === 'wykolejony') return {guilty: t, why: 'wjazd we wrak'}
   if (how === 'tyl') return {guilty: t, why: 'wjazd w tył'}
-  const {x, y} = headTile(t.motion)
-  const host = g.world.trackOwner(x, y)
+  const host = gospodarz(g, t)
   const [home, away] = [t.owner === host, foe.owner === host]
   if (foe.motion.v < 0.3) {
     // Kto zaparkował na cudzym torze, ten sam się prosił
@@ -204,8 +224,7 @@ const billOf = (t: Train, v: number): number =>
 function crash(g: Game, t: Train, touch: Touch): void {
   const {foe, v} = touch
   const {guilty, why} = judge(g, t, touch)
-  const {x, y} = headTile(t.motion)
-  const host = g.world.trackOwner(x, y)
+  const host = gospodarz(g, t)
   const both = [t, foe]
   const bills = both.map(one => billOf(one, v))
   const owners = both.map(one => g.world.players.get(one.owner))
@@ -322,9 +341,8 @@ export function uKogo(g: Game, t: Train): Player | null {
   // Autobus stoi na ulicy, a ulice są wspólne, choćby biegł nimi czyjś tramwaj
   if (t.layer === 'bus') return null
   const owner = g.world.players.get(t.owner)
-  for (const key of keysUnder(t)) {
-    const {x, y} = tileOf(key)
-    const host = g.world.trackOwner(x, y)
+  for (const key of keysUnder(g, t)) {
+    const host = g.world.wlascicielKlucza(key)
     if (host && host !== t.owner && !(owner && wolno(g, owner, host))) return g.world.players.get(host) ?? null
   }
   return null
@@ -337,7 +355,7 @@ export function uKogo(g: Game, t: Train): Player | null {
 export function odwiez(g: Game, t: Train, host: number): Station | 'obok' | null {
   const at = headTile(t.motion)
   const {length} = specOf(t)
-  const under = new Set(keysUnder(t))
+  const under = new Set(keysUnder(g, t))
   let cel: Station | 'obok' | null = null
   let motion: Motion | null = null
   const stations = [...(g.world.stops.get(t.owner) ?? [])]
@@ -397,11 +415,11 @@ export function rescue(g: Game, t: Train): void {
 export const bannedFrom = (g: Game, owner: number): boolean => (g.world.players.get(owner)?.bannedUntil ?? 0) > g.time
 
 /** Pola, na które właściciel toru nie wpuści tego pociągu. Null, gdy nikt nikomu niczego nie zabrania. */
-export function closedTo(g: Game, t: Train): ((x: number, y: number) => boolean) | null {
+export function closedTo(g: Game, t: Train): ((x: number, y: number, d: Dir | null) => boolean) | null {
   const out = bannedFrom(g, t.owner)
   if (!out && !g.track.closed.size) return null
-  return (x, y) => {
-    const host = g.world.trackOwner(x, y)
+  return (x, y, d) => {
+    const host = g.world.wlascicielToru(t.layer, x, y, d)
     return host !== 0 && host !== t.owner && (out || (g.track.closed.has(host) && !g.world.zgoda(host, t.owner)))
   }
 }
@@ -409,11 +427,11 @@ export function closedTo(g: Game, t: Train): ((x: number, y: number) => boolean)
 /** Czy pociąg może wjechać na sąsiednie pole. Kto już stoi na zamkniętym torze, z niego wyjedzie. */
 export function barred(g: Game, t: Train, at: Point, d: Dir): boolean {
   const closed = closedTo(g, t)
-  if (!closed?.(at.x + DX[d], at.y + DY[d]) || closed(at.x, at.y)) return false
+  if (!closed?.(at.x + DX[d], at.y + DY[d], d) || closed(at.x, at.y, d)) return false
   if (t.driver?.kind === 'gracz') {
     const p = g.world.players.get(t.driver.id)
     if (p && g.ready(p, 'cudzy-tor', 8000)) {
-      const host = g.nameOf(g.world.trackOwner(at.x + DX[d], at.y + DY[d]))
+      const host = g.nameOf(g.world.wlascicielToru(t.layer, at.x + DX[d], at.y + DY[d], d))
       g.toast(
         p,
         bannedFrom(g, t.owner)

@@ -36,21 +36,22 @@ The phone, missions, album, calendar and the rest have icons next to the little 
 
 ## Building keys
 
-| Key   | Tool                                             |
-| ----- | ------------------------------------------------ |
-| **1** | Track                                            |
-| **2** | Stop                                             |
-| **3** | Buildings                                        |
-| **4** | Roads, [roundabouts and junctions](@wiki/wezly)  |
-| **5** | Bridge                                           |
-| **6** | Tram track                                       |
-| **7** | Tram stop                                        |
-| **8** | Overhead wire                                    |
-| **9** | Demolition                                       |
-| **0** | Land                                             |
-| **B** | Takes a tool in hand, and once more puts it away |
-| **R** | Turns whatever you are holding                   |
-| **Z** | Takes back the piece of road you have just laid  |
+| Key   | Tool                                                                                |
+| ----- | ----------------------------------------------------------------------------------- |
+| **1** | Track                                                                               |
+| **2** | Stop                                                                                |
+| **3** | Buildings                                                                           |
+| **4** | Roads, [roundabouts and junctions](@wiki/wezly)                                     |
+| **5** | Bridge                                                                              |
+| **6** | Tram track                                                                          |
+| **7** | Tram stop                                                                           |
+| **8** | Overhead wire                                                                       |
+| **9** | Demolition                                                                          |
+| **0** | Land                                                                                |
+| **B** | Takes a tool in hand, and once more puts it away                                    |
+| **R** | Turns whatever you are holding, and with track in hand switches between one and two |
+| **N** | Track on the level or over the top, on a [viaduct](@wiki/wiadukty)                  |
+| **Z** | Takes back the piece of road you have just laid                                     |
 
 A key works once its tool is on the toolbar, and the toolbar grows as you do. Signals, passing loops, [trinkets](@wiki/swiatlo) and cows have no keys, so click those.
 Drag with the mouse to look around. In the first-person view the mouse turns your head, the left button does what **E** does and the right one shouts.

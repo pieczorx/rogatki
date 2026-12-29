@@ -42,6 +42,8 @@ Przez tunel można też przejść pieszo. Jest ciemno, jest wąsko, a światełk
 3. Kliknij koniec. Pole kosztuje {drut-pole}.
 4. Powtarzaj, aż drut będzie nad każdym polem trasy, razem z bocznicami i [mijankami](@wiki/mijanki).
 
+Nowa linia ma prościej. Weź tory, włącz na karcie **Z drutem** i trakcja zawiśnie razem z szynami, a cena na podglądzie już ją liczy.
+
 Cel za {cel-ile:trakcja} pól drutu płaci {nagroda:trakcja}, czyli kilka razy więcej, niż kosztuje sam drut. To chyba najlepszy interes na całej liście celów.
 
 ## Czy elektryfikacja się opłaca?

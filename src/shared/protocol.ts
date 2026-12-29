@@ -19,6 +19,7 @@ import type {Obejrzane} from './nowosci/index.ts'
 import type {Layer, Steer} from './rail.ts'
 import type {SklepyObok} from './sklepy-obok.ts'
 import type {Wezel} from './wezly.ts'
+import type {PlanWiaduktu, Wiadukt} from './wiadukty.ts'
 import type {EfektId, ScenaId} from './swiatlo.ts'
 import type {TitleId} from './titles.ts'
 import type {Konto} from './uslugi.ts'
@@ -537,6 +538,8 @@ export interface ChunkInfo {
   bridges: BridgeInfo[]
   /** Ronda i węzły, tak samo */
   wezly?: Wezel[]
+  /** Wiadukty pod tor, tak samo */
+  wiadukty?: Wiadukt[]
   signals: SignalInfo[]
   autos: AutoInfo[]
   statki: StatekInfo[]
@@ -693,7 +696,8 @@ export interface Reach {
 
 export type Action =
   /** `bed`: podkład wydzielonego torowiska tramwajowego, numer z tramwaj.ts */
-  | {t: 'tor'; layer: Layer; path: [number, number][]; bed?: number}
+  /** `drut` wiesza od razu trakcję, a `wiadukty` mówią, na których polach ścieżki tor idzie górą */
+  | {t: 'tor'; layer: Layer; path: [number, number][]; bed?: number; drut?: boolean; wiadukty?: PlanWiaduktu[]}
   | {t: 'zburz-tor'; layer: Layer; tiles: [number, number][]}
   | {t: 'trakcja'; tiles: [number, number][]}
   /** Druty trolejbusowe nad jezdnią */
@@ -1062,6 +1066,8 @@ export interface ServerEvents {
   'bez-mostu': (id: number) => void
   wezel: (wezel: Wezel) => void
   'bez-wezla': (id: number) => void
+  wiadukt: (wiadukt: Wiadukt) => void
+  'bez-wiaduktu': (id: number) => void
   semafor: (signal: SignalInfo) => void
   'bez-semafora': (x: number, y: number, dir: Dir) => void
   auta: (autos: AutoInfo[]) => void

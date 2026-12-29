@@ -4,6 +4,7 @@ import {tr} from '../../shared/i18n/tlumacz.ts'
 import {PODKLADY} from '../../shared/tramwaj.ts'
 import {torowisko, ui, useTool} from '../state.ts'
 import Klawisz from './Klawisz.vue'
+import Przejscie from './Przejscie.vue'
 import PrzystanekOpcje from './PrzystanekOpcje.vue'
 
 /** Wszystko, co buduje się do tramwaju, pod jednym narzędziem */
@@ -47,6 +48,7 @@ function wybierz(what: Rzecz): void {
         {{ tr('Poza ulicą: {co}', {co: podklad}) }}
       </button>
     </div>
+    <Przejscie v-if="co === 'tor'" layer="tram" />
   </div>
 </template>
 

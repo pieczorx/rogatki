@@ -56,7 +56,7 @@ export const gapa = (seed: number): boolean => seed % 9 === 0
 
 export const streets = (x: number, y: number): number => {
   let mask = world.road(x, y)
-  if (!mask || world.tram(x, y) || isWater(world.kind(x, y))) return 0
+  if (!mask || world.naZiemi('tram', x, y) || isWater(world.kind(x, y))) return 0
   // Po chodniku ludzie chodzą wszędzie, a wzdłuż jezdni tylko we wsi i w mieście
   if (footAt(world, x, y)) return footMask(world, x, y)
   if (!world.townAt(x, y)) return 0
@@ -171,7 +171,7 @@ export function trasa(dom: Dom, tura: number): Krok[] {
     const czas = Math.max(0.05, Math.hypot(nx - x, ny - y) / (dom.tempo * (rower ? ROWER : 1)))
     // Zostaje chwila na zawrócenie, bo nikt nie robi tego w biegu
     if (t + czas > dom.polowa - 1) break
-    const [tu, dalej] = [world.rail(at.x, at.y) !== 0, world.rail(next.x, next.y) !== 0]
+    const [tu, dalej] = [world.naZiemi('rail', at.x, at.y) !== 0, world.naZiemi('rail', next.x, next.y) !== 0]
     out.push({od: t, do: t + czas, x0: x, y0: y, x1: nx, y1: ny, rower, tam: dalej && !tu, nazad: tu && !dalej})
     t += czas
     ;[from, at, x, y] = [at, next, nx, ny]

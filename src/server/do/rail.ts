@@ -8,7 +8,7 @@ import {consistOf, layerOf} from '../../shared/consist.ts'
 import {chunkAt, distance} from '../../shared/geo.ts'
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import {farFrom} from '../../shared/jazda.ts'
-import {headTile, type Motion, segmentLength} from '../../shared/motion.ts'
+import {headingAt, headTile, type Motion, segmentLength} from '../../shared/motion.ts'
 import {cenaMaszynisty} from '../../shared/przystanki.ts'
 import type {CarInfo, Kopie, OwnTrain, Reach, TrainSummary, Upgrade, Zamowienie} from '../../shared/protocol.ts'
 import type {Layer} from '../../shared/rail.ts'
@@ -306,7 +306,7 @@ export function board(g: Game, p: Player, id: number): undefined {
   if (t.motion.v > 0.6) refuse('Nie wskakuj w biegu')
   if (!tilesUnder(t).some(q => distance(q.x + 0.5, q.y + 0.5, p.x, p.y) <= REACH)) refuse('Trzeba podejść do pociągu')
   // Drezyna stała obok toru, a na szyny wróci tylko, gdy są puste
-  if (t.owner === p.id && !t.driver && !keysUnder(t).every(key => g.track.free(key, t))) refuse('Tor pod spodem jest teraz zajęty')
+  if (t.owner === p.id && !t.driver && !keysUnder(g, t).every(key => g.track.free(key, t))) refuse('Tor pod spodem jest teraz zajęty')
   g.getIn(p, t)
   if (t.owner !== p.id && g.ready(p, 'bilet', 60_000))
     g.toast(p, msg('Bilet u konduktora: 1 zł za każde {n} {n|pole|pola|pól}.', {n: Math.round(1 / RIDE_FEE)}))
@@ -486,7 +486,7 @@ export function listTrains(g: Game, p: Player): TrainSummary[] {
       ...(t.auto && {auto: t.auto}),
       ...(powod && {powod}),
       ...(t.zamowienia && {zamowien: t.zamowienia.length}),
-      siec: g.network.component(t.layer, head.x, head.y),
+      siec: g.network.component(t.layer, head.x, head.y, headingAt(t.motion, t.motion.seg)),
       najem: cenaMaszynisty(stationOf(g, t))
     })
   }

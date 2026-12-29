@@ -75,6 +75,7 @@ function viewFor(g: Game, p: Player): TileView {
     tram: (x, y) => w.tram(x, y),
     road: (x, y) => w.road(x, y),
     bridge: (x, y) => w.bridge(x, y),
+    wiadukt: (x, y) => w.wiadukt(x, y),
     blocked: (x, y) => {
       if (w.blocked(x, y)) return true
       const plot = plotAt(x, y)
@@ -117,10 +118,10 @@ function endsOf(g: Game, s: Station): Point[] {
   return [s.axis, opposite(s.axis)].map(d => {
     let at: Point = {x: s.x, y: s.y}
     let go: Dir | undefined = d
-    for (let i = 0; i < 60 && go !== undefined && hasDir(g.world.mask(s.layer, at.x, at.y), go); i++) {
+    for (let i = 0; i < 60 && go !== undefined && hasDir(g.world.mask(s.layer, at.x, at.y, go), go); i++) {
       const back: Dir = opposite(go)
       at = {x: at.x + DX[go], y: at.y + DY[go]}
-      const next: Dir[] = dirsOf(g.world.mask(s.layer, at.x, at.y)).filter(e => e !== back)
+      const next: Dir[] = dirsOf(g.world.mask(s.layer, at.x, at.y, go)).filter(e => e !== back)
       go = next.length === 1 ? next[0] : undefined
     }
     return at

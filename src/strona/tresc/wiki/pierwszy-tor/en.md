@@ -29,7 +29,7 @@ Rails are {tor-pole} a tile on flat ground, {tor-las} in a forest and {tor-wzgor
 
 The good news: the council pays back {gmina-doplaca}% of the track and its land, and the goals from the first stop to the first passengers add {nagroda:przystanek+drugi+szyny+tor+pasazerowie}. The better news: the land stays yours, and you can build on it.
 
-> Roads, water and rock belong to nobody, so you pay nothing for the land there. But track may only cross a road, straight on. It cannot run along it. Trams can, see [trams](@wiki/tramwaje).
+> Roads, water and rock belong to nobody, so you pay nothing for the land there. But track may only cross a road, straight on, or go over it on a [viaduct](@wiki/wiadukty). It cannot run along it. Trams can, see [trams](@wiki/tramwaje).
 
 ## Mistakes everybody makes once
 
@@ -38,10 +38,12 @@ The good news: the council pays back {gmina-doplaca}% of the track and its land,
 - **The stop is on a bend.** A platform needs a straight tile, with a free tile next to it.
 - **There is only one stop.** Passengers do not come out for a walk. They appear once the track joins their village to another one.
 - **The track goes through the middle of the village.** Plots by the square cost several times as much. Go round the edge.
-- **Someone refuses to sell.** If a plot has an owner who is not selling, the line will not go through it. Pick another way, or go and be charming.
+- **Someone refuses to sell.** If a plot has an owner who is not selling, the line will not go through it, unless they give you permission on the phone. The same goes for joining your track to theirs. Pick another way, or go and be charming.
 
 ## When the first zlotys arrive
 
-On a line of 45 tiles the handcar earns {bilet-za:45/drezyna} for each person on it. Nobody has bought a castle with that. Treat it as a driving lesson: next come a small engine for {cena:pociagi/kosiarka}, a proper railbus, and at level {narzedzie:maszynista} a [driver](@wiki/maszynisci) who does the pumping for you. What to buy is in [trains and carriages](@wiki/pociagi-i-wagony), and how to make the platform bigger is in [stops](@wiki/stacje). When you walk away from the handcar, somebody lifts it off the rails and puts it beside them, so it never blocks the line.
+On a line of 45 tiles the handcar earns {bilet-za:45/drezyna} for each person on it. Nobody has bought a castle with that. Treat it as a driving lesson: next come a small engine for {cena:pociagi/kosiarka}, a proper railbus, and at level {narzedzie:maszynista} a [driver](@wiki/maszynisci) who does the pumping for you. What to buy is in [trains and carriages](@wiki/pociagi-i-wagony), and how to make the platform bigger is in [stops](@wiki/stacje). When a single track gets crowded, switch “Single track” to “Double track” on the track card (key **R**). The second one goes down beside the first, crossovers included, and that also works along a line you already have.
+
+When you walk away from the handcar, somebody lifts it off the rails and puts it beside them, so it never blocks the line.
 
 And if your track crosses a road, congratulations: you now own a [level crossing](@wiki/przejazdy). Keep your thumb on the horn.

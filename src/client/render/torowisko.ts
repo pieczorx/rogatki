@@ -224,7 +224,7 @@ export function zwrotnicaWBruku(s: Shape, line: readonly Knot[], fromEnd: boolea
 
 /** Poprzeczna lina: na niej wisi drut, gdy na środku ulicy nie ma gdzie wkopać słupa */
 export function wisiNadUlica(x: number, y: number, mask: number): boolean {
-  if (!world.road(x, y) || isWater(world.kind(x, y)) || world.rail(x, y) || ulica(x, y) === 'wydzielone') return false
+  if (!world.road(x, y) || isWater(world.kind(x, y)) || world.naZiemi('rail', x, y) || ulica(x, y) === 'wydzielone') return false
   if (countDirs(carMask(world, x, y)) > 2) return false
   const dirs = dirsOf(mask)
   if (dirs.length !== 2) return false
@@ -276,7 +276,7 @@ export function zawies(pen: Pen, x: number, y: number, line: readonly Knot[]): v
     let far = 0
     // W szerokiej alei lina sięga aż do chodnika
     while (straight && far < 4 && carAt(world, x + dx * side * (far + 1), y + dy * side * (far + 1))) {
-      if (world.tram(x + dx * side * (far + 1), y + dy * side * (far + 1))) {
+      if (world.naZiemi('tram', x + dx * side * (far + 1), y + dy * side * (far + 1))) {
         far = -far - 1
         break
       }

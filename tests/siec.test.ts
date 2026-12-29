@@ -7,6 +7,9 @@ import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {BRIDGES, WIDEST} from '../src/shared/catalog/mosty.ts'
 import {poseAt} from '../src/shared/motion.ts'
 import {SIEC_COST} from '../src/shared/siec.ts'
+import {SPOD} from '../src/shared/wiadukty.ts'
+import {wiaduktType} from '../src/shared/catalog/wiadukty.ts'
+import {SIEC} from '../src/client/render/vehicles/autobusy.ts'
 import {say} from '../src/shared/i18n/tlumacz.ts'
 import {Terrain} from '../src/shared/worldgen.ts'
 import {ulice, type Ulice} from './ulice.ts'
@@ -61,6 +64,30 @@ describe('sieć trolejbusowa', () => {
     const t = m.autobus('skoda-9tr', a)
     m.kurs(t, a, b)
     expect(m.g.run(60, () => stationOf(m.g.game, t) === b && t.motion.v === 0)).toBe(true)
+  })
+
+  it('przechodzi pod wiaduktem kolejowym, a drut kolei wisi, znika i wraca, nic o niej nie wiedząc', () => {
+    const m = ulica()
+    const tor: Pola = Array.from({length: 40}, (_, i) => [24, i + 1])
+    m.g.put(m.p, 24, 18)
+    m.g.do(m.p, {t: 'tor', layer: 'rail', path: tor, drut: true})
+    wieszaj(m, pasek(20, 2, 50))
+    // Tor z przejazdu idzie w górę razem ze swoim drutem, a sieć trolejbusowa zostaje pod przęsłem
+    const {rampa} = wiaduktType('krata')
+    m.g.put(m.p, 24, 18)
+    m.g.do(m.p, {t: 'tor', layer: 'rail', path: tor, wiadukty: [{type: 'krata', at: 19 - rampa, n: rampa * 2 + 1}]})
+    const w = m.g.world
+    expect([w.siec(24, 20), w.siecOwner(24, 20), w.wire(24, 20), w.wire(24, 5)]).toEqual([true, m.p.id, 2, 1])
+    const t = m.autobus('skoda-9tr', m.a)
+    m.kurs(t, m.a, m.b)
+    expect(m.g.run(60, () => stationOf(m.g.game, t) === m.b)).toBe(true)
+    m.g.put(m.p, 24, 18)
+    m.g.do(m.p, {t: 'zburz-tor', layer: 'rail', tiles: [[24, 20]]})
+    expect([w.siec(24, 20), w.wire(24, 20)]).toEqual([true, 0])
+    m.g.do(m.p, {t: 'zdejmij-siec', tiles: [[24, 20]]})
+    expect([w.siec(24, 20), w.wire(24, 5)]).toEqual([false, 1])
+    // Pod przęsłem mieści się lina ze słupem
+    expect(SIEC + 0.2).toBeLessThan(SPOD)
   })
 
   it('nie wisi nad łąką', () => {

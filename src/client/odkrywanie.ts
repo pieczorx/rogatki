@@ -10,7 +10,7 @@ interface Kiedy {
 }
 
 /**
- * Kiedy przycisk z półki narzędzi albo ikona obok mapki pierwszy raz pokazuje się na ekranie. Puste jest od początku.
+ * Kiedy przycisk z półki narzędzi, opcja na karcie albo ikona obok mapki pierwszy raz pokazuje się na ekranie. Puste jest od początku.
  * Ktoś bez grosza widział kiedyś semafor, mijankę i krowę, a nie widział, od czego zacząć.
  */
 export const OD_KIEDY: Readonly<Record<string, Kiedy>> = {
@@ -21,6 +21,8 @@ export const OD_KIEDY: Readonly<Record<string, Kiedy>> = {
   burz: {cel: 'kram', poziom: 3, juz: me => me.stats.budynki},
   stacja: {cel: 'przystanek', poziom: 4, juz: me => me.stats.stacje},
   tory: {cel: 'pierwszy-tor', poziom: 5, juz: me => me.stats.tory},
+  // Przełącznik na karcie torów: przy pierwszej linii drugi tor tylko opróżniłby portfel
+  'drugi-tor': {cel: 'pasazerowie', poziom: 5, juz: me => me.stats.linia},
   pociagi: {cel: 'pasazerowie', poziom: 5, juz: me => me.stats.linia || me.stats.pojazdy},
   droga: {cel: 'trzy', poziom: 5, juz: me => me.stats.drogi},
   ozdoby: {cel: 'kierowca', poziom: 6},

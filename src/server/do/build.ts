@@ -1,10 +1,11 @@
 import {COW_COST, REFUND, SIGN_COST, trackLimits, upgradeCost} from '../../shared/balance.ts'
-import {bit, chunkAt, DIRS, dirsOf, dirTo, DX, DY, hasDir, opposite, type Point, tileKey} from '../../shared/geo.ts'
-import {msg} from '../../shared/i18n/tlumacz.ts'
+import {bit, chunkAt, DIRS, dirsOf, dirTo, DX, DY, hasDir, opposite, PIETRO_TORU, type Point, tileKey} from '../../shared/geo.ts'
+import {type Msg, msg} from '../../shared/i18n/tlumacz.ts'
 import {
+  bezDrutu,
   checkTrack,
-  DRUT_KOLEI,
   isCrossing,
+  kierunekSciezki,
   type Layer,
   straightAxis,
   type Szyny,
@@ -14,25 +15,42 @@ import {
   WIRE_COST
 } from '../../shared/rail.ts'
 import {PODKLADY} from '../../shared/tramwaj.ts'
-import {needNear, needReach, needTool} from './wejscie.ts'
+import {os, type PlanWiaduktu, polaWiaduktu, type Wiadukt} from '../../shared/wiadukty.ts'
+import {WIADUKTY} from '../../shared/catalog/wiadukty.ts'
+import {gruntPodTor} from '../../shared/ziemia.ts'
+import {needLevel, needNear, needReach, needTool} from './wejscie.ts'
 import {type Game, refuse} from '../game.ts'
 import {placeCow} from '../sim/crossings.ts'
 import {dropSignal, signalsChanged} from '../sim/semafory.ts'
-import {tilesUnder} from '../sim/trains.ts'
 import type {Crossing, Player} from '../types.ts'
 import {signalId} from '../world.ts'
+import {wolno, zwroc} from '../zgody.ts'
 import {sweepOzdoby} from './ozdoby.ts'
 import {pairUp, showLine} from './pierwsza.ts'
+import {doPodniesienia, naTorach, postawWiadukt, zburzWiadukt, zwrotZaWiadukt} from './wiadukty.ts'
 import {needLand, takeLand} from './ziemia.ts'
 
-export function layTrack(g: Game, p: Player, layer: Szyny, path: Point[], bed = 0): undefined {
+export interface Dodatki {
+  /** Podkład wydzielonego torowiska */
+  bed?: number
+  /** Od razu z drutem */
+  drut?: boolean
+  wiadukty?: readonly PlanWiaduktu[]
+}
+
+export function layTrack(g: Game, p: Player, layer: Szyny, path: Point[], {bed = 0, drut = false, wiadukty = []}: Dodatki = {}): undefined {
   const w = g.world
   if (layer === 'tram') needTool(p, 'tramwaj')
+  for (const {type} of wiadukty) needLevel(p, WIADUKTY.get(type) ?? refuse('Nie ma takiego wiaduktu'))
   for (const end of [path[0]!, path.at(-1)!]) needNear(p, end.x, end.y)
-  const check = checkTrack(w, layer, path, trackLimits(p.level))
+  const check = checkTrack(w, layer, path, trackLimits(p.level), wiadukty)
   if (check.error) refuse(TRACK_ERRORS[check.error])
+  const wires = drut && layer === 'rail' ? bezDrutu(w, path, check.wiadukty) : []
+  if (wires.length) needTool(p, 'trakcja')
   if (
     !check.added &&
+    !check.wiadukty.length &&
+    !wires.length &&
     path.every((a, i) => i === 0 || hasDir(w.mask(layer, path[i - 1]!.x, path[i - 1]!.y), dirTo(path[i - 1]!.x, path[i - 1]!.y, a.x, a.y)!))
   ) {
     refuse('Ten tor już tu leży')
@@ -42,26 +60,73 @@ export function layTrack(g: Game, p: Player, layer: Szyny, path: Point[], bed = 
     if (station?.layer === layer && bends(g, layer, path, tile)) refuse(TRACK_ERRORS['zla-stacja'])
     if (station?.layer === 'bus' && layer === 'rail') refuse('Na przejeździe kolejowym nikt nie czeka')
   }
-  const land = needLand(g, p, path)
-  g.charge(p, check.cost + land.cost)
+  needConsent(g, p, layer, path, check.wiadukty)
+  const land = needLand(g, p, gruntPodTor(w, path, check.wiadukty))
+  // Podnieść da się tylko pusty tor, a to trzeba wiedzieć, zanim ktoś zapłaci
+  for (const one of check.wiadukty)
+    if (naTorach(g, layer, new Set(doPodniesienia(g, one).map(q => tileKey(q.x, q.y)))).length) refuse('Stoi tu pociąg')
+  g.charge(p, check.cost + wires.length * WIRE_COST + land.cost)
   takeLand(g, p, land)
-  putTrack(g, p, layer, path, check, bed)
+  putTrack(g, p, layer, path, check, bed, wires)
   pairUp(g, p)
   showLine(g, p)
 }
 
-/** Kładzie tor, za który już zapłacono */
-export function putTrack(g: Game, p: Player, layer: Szyny, path: readonly Point[], check: TrackCheck, bed = 0): void {
+/** Czyj to tor i co zrobić, żeby wolno było go ruszyć */
+const cudzy = (g: Game, p: Player, owner: number): Msg => {
+  const kto = g.nameOf(owner)
+  return p.friends.includes(owner)
+    ? msg('{kto} ma tu swój tor, ale może pozwolić ci go ruszać: telefon, Znajomi.', {kto})
+    : msg('To cudzy tor: {kto}. Zgodę na wspólne budowanie dają tylko znajomi.', {kto})
+}
+
+/** Czy wolno ruszać tory tej osoby. Tor po kimś, kogo już nie ma w grze, jest niczyj. */
+const mozna = (g: Game, p: Player, owner: number): boolean => !owner || !g.world.plays(owner) || wolno(g, p, owner)
+
+/** Do cudzego toru wolno się dołączyć i przeciąć go w poziomie tylko za zgodą. Górą przechodzi się bez pytania. */
+function needConsent(g: Game, p: Player, layer: Szyny, path: readonly Point[], nowe: readonly Wiadukt[]): void {
   const w = g.world
-  const fresh = path.filter(tile => !w.mask(layer, tile.x, tile.y))
+  const over = new Set(nowe.flatMap(one => polaWiaduktu(one)).map(q => tileKey(q.x, q.y)))
+  for (const [i, {x, y}] of path.entries()) {
+    const d = kierunekSciezki(path, i)
+    const raised = over.has(tileKey(x, y))
+    if (raised ? !(w.mask(layer, x, y) & os(d!)) : !w.gora(layer, x, y, d) && !w.naZiemi('rail', x, y) && !w.naZiemi('tram', x, y)) continue
+    const owner = w.wlascicielToru(layer, x, y, d)
+    if (!mozna(g, p, owner)) refuse(cudzy(g, p, owner))
+  }
+}
+
+/** Kładzie tor, za który już zapłacono */
+export function putTrack(
+  g: Game,
+  p: Player,
+  layer: Szyny,
+  path: readonly Point[],
+  check: TrackCheck,
+  bed = 0,
+  wires: readonly (Point & {bit: number})[] = []
+): void {
+  const w = g.world
+  const fresh = path.filter((tile, i) => !w.mask(layer, tile.x, tile.y, kierunekSciezki(path, i)))
+  for (const one of check.wiadukty) {
+    const [old] = doPodniesienia(g, one)
+    // Podniesiony tor zostaje przy tym, kto go położył
+    postawWiadukt(g, {...one, owner: (old && w.trackOwner(old.x, old.y)) || p.id})
+  }
+  for (const [i, tile] of path.entries()) {
+    const up = w.gora(layer, tile.x, tile.y, kierunekSciezki(path, i))
+    if (!up && !w.naZiemi('rail', tile.x, tile.y) && !w.naZiemi('tram', tile.x, tile.y)) w.setTrackOwner(tile.x, tile.y, p.id)
+  }
   for (let i = 1; i < path.length; i++) {
     const a = path[i - 1]!
     const b = path[i]!
     w.link(layer, a.x, a.y, dirTo(a.x, a.y, b.x, b.y)!)
   }
+  for (const {x, y, bit: level} of wires) w.setDrut(x, y, level, true)
+  if (wires.length) g.bump(p, 'trakcja', wires.length)
   for (const tile of fresh) {
-    if (!w.trackOwner(tile.x, tile.y)) w.setTrackOwner(tile.x, tile.y, p.id)
-    if (layer === 'tram' && PODKLADY[bed] && !w.road(tile.x, tile.y)) w.setTile('surface', tile.x, tile.y, bed)
+    if (layer === 'tram' && PODKLADY[bed] && !w.road(tile.x, tile.y) && !w.wiadukt(tile.x, tile.y))
+      w.setTile('surface', tile.x, tile.y, bed)
     // Tramwaj bez drutu to autobus zastępczy
     if (layer === 'rail' && w.road(tile.x, tile.y)) openCrossing(g, p, tile)
   }
@@ -85,7 +150,8 @@ function bends(g: Game, layer: Layer, path: Point[], tile: Point): boolean {
 
 export function openCrossing(g: Game, p: Player, tile: Point): void {
   // Na moście i przy nim droga idzie razem z torem, więc nie ma czego zamykać rogatkami
-  if (g.world.crossings.has(tileKey(tile.x, tile.y)) || !isCrossing(g.world.rail(tile.x, tile.y), g.world.road(tile.x, tile.y))) return
+  if (g.world.crossings.has(tileKey(tile.x, tile.y)) || !isCrossing(g.world.naZiemi('rail', tile.x, tile.y), g.world.road(tile.x, tile.y)))
+    return
   const c: Crossing = {x: tile.x, y: tile.y, category: 'D', sign: false, owner: p.id, accidents: 0}
   g.world.addCrossing(c)
   g.out.chunk(chunkAt(c.x, c.y), 'przejazd', g.crossingInfo(c))
@@ -98,17 +164,40 @@ export function closeCrossing(g: Game, x: number, y: number): void {
   g.out.chunk(chunkAt(x, y), 'bez-przejazdu', x, y)
 }
 
+/** Wiadukty, które mają zniknąć razem z tymi polami, i pola toru na ziemi. Z jednego pola najpierw schodzi to, co na górze. */
+function rozdziel(g: Game, layer: Szyny, tiles: readonly Point[]): {nad: Set<Wiadukt>; down: Point[]} {
+  const w = g.world
+  const nad = new Set<Wiadukt>()
+  const down: Point[] = []
+  for (const [i, q] of tiles.entries()) {
+    const here = w.wiadukt(q.x, q.y)
+    const up =
+      here?.w.layer === layer && (tiles.length === 1 || !w.naZiemi(layer, q.x, q.y) || w.gora(layer, q.x, q.y, kierunekSciezki(tiles, i)))
+    if (up) nad.add(here.w)
+    else if (w.naZiemi(layer, q.x, q.y)) down.push(q)
+  }
+  return {nad, down}
+}
+
 export function removeTrack(g: Game, p: Player, layer: Szyny, tiles: Point[]): undefined {
   const w = g.world
-  const mine = tiles.filter(tile => w.mask(layer, tile.x, tile.y) && w.trackOwner(tile.x, tile.y) === p.id)
-  if (!mine.length) refuse('Tu nie ma twojego toru')
-  needNear(p, mine[0]!.x, mine[0]!.y)
+  const {nad, down} = rozdziel(g, layer, tiles)
+  const wiadukty = [...nad].filter(one => mozna(g, p, one.owner))
+  const mine = down.filter(tile => mozna(g, p, w.trackOwner(tile.x, tile.y)))
+  const first = mine[0] ?? wiadukty[0]
+  if (!first) {
+    const [over] = nad
+    const owner = over?.owner ?? (down[0] && w.trackOwner(down[0].x, down[0].y))
+    return refuse(owner ? cudzy(g, p, owner) : 'Tu nie ma twojego toru')
+  }
+  needNear(p, first.x, first.y)
   const keys = new Set(mine.map(tile => tileKey(tile.x, tile.y)))
   for (const tile of mine) {
     const station = w.stationAt.get(tileKey(tile.x, tile.y))
     if (station !== undefined && w.stations.get(station)!.layer === layer) refuse('Najpierw zburz przystanek przy tym torze')
   }
-  const stoja = [...w.trains.values()].filter(t => t.layer === layer && tilesUnder(t).some(q => keys.has(tileKey(q.x, q.y))))
+  for (const one of wiadukty) for (const q of polaWiaduktu(one)) keys.add(tileKey(q.x, q.y) + PIETRO_TORU)
+  const stoja = naTorach(g, layer, keys)
   const [zawada] = stoja
   if (zawada) {
     if (stoja.some(t => t.owner === p.id || t.motion.v > 0)) refuse('Stoi tu pociąg')
@@ -117,25 +206,32 @@ export function removeTrack(g: Game, p: Player, layer: Szyny, tiles: Point[]): u
       stoja.map(t => t.id)
     )
   }
-  g.network.cut(layer, mine)
+  const refunds = new Map<number, number>()
+  const refund = (owner: number, sum: number): void => void refunds.set(owner, (refunds.get(owner) ?? 0) + sum)
   const changed: Point[] = []
-  let refund = 0
+  for (const one of wiadukty) {
+    refund(one.owner, zwrotZaWiadukt(one))
+    changed.push(...zburzWiadukt(g, one))
+  }
+  g.network.cut(layer, mine)
   for (const tile of mine) {
-    refund += tileCost(w.kind(tile.x, tile.y), layer) * REFUND
-    for (const d of dirsOf(w.mask(layer, tile.x, tile.y))) {
+    refund(w.trackOwner(tile.x, tile.y), tileCost(w.kind(tile.x, tile.y), layer) * REFUND)
+    const down = w.naZiemi(layer, tile.x, tile.y)
+    for (const d of dirsOf(down)) {
       const n = {x: tile.x + DX[d], y: tile.y + DY[d]}
       w.setTile(layer, n.x, n.y, w.mask(layer, n.x, n.y) & ~bit(opposite(d)))
       changed.push(n)
     }
-    w.setTile(layer, tile.x, tile.y, 0)
-    if (layer === 'rail') w.setDrut(tile.x, tile.y, DRUT_KOLEI, false)
+    w.setTile(layer, tile.x, tile.y, w.mask(layer, tile.x, tile.y) & ~down)
+    if (layer === 'rail') w.setDrut(tile.x, tile.y, 1, false)
     else if (!w.road(tile.x, tile.y)) w.setTile('surface', tile.x, tile.y, 0)
     changed.push(tile)
   }
   // Pole, od którego odcięto wszystkich sąsiadów, nie jest już torem
-  for (const tile of changed) {
-    if (!w.rail(tile.x, tile.y) && !w.tram(tile.x, tile.y)) w.setTrackOwner(tile.x, tile.y, 0)
-    if (!w.rail(tile.x, tile.y)) closeCrossing(g, tile.x, tile.y)
+  for (const {x, y} of changed) {
+    const down = w.naZiemi('rail', x, y) | w.naZiemi('tram', x, y)
+    if (!down) w.setTrackOwner(x, y, w.wiadukt(x, y)?.w.owner ?? 0)
+    if (!w.naZiemi('rail', x, y)) closeCrossing(g, x, y)
   }
   // Semafor bez toru, którego pilnuje, idzie na złom razem z nim
   for (const tile of changed) {
@@ -144,21 +240,21 @@ export function removeTrack(g: Game, p: Player, layer: Szyny, tiles: Point[]): u
       if (s && !hasDir(w.rail(tile.x, tile.y) | w.tram(tile.x, tile.y), d)) dropSignal(g, s)
     }
   }
-  signalsChanged(g, mine[0]!.x, mine[0]!.y)
+  signalsChanged(g, first.x, first.y)
   // Pociąg jadący tędy ma już ten tor w planie: skracamy mu go do pól, które zostały
   for (const t of w.trains.values()) if (t.layer === layer) g.trimPlan(t)
   g.sendTiles(changed)
-  g.earn(p, refund)
+  for (const [owner, sum] of refunds) if (w.players.has(owner)) zwroc(g, p, owner, sum)
 }
 
 export function wireTrack(g: Game, p: Player, tiles: Point[]): undefined {
   needTool(p, 'trakcja')
   const w = g.world
-  const fresh = tiles.filter(tile => w.rail(tile.x, tile.y) && !w.wire(tile.x, tile.y))
+  const fresh = bezDrutu(w, tiles).filter(q => (q.bit === 2 ? w.wiadukt(q.x, q.y)?.w.layer === 'rail' : w.naZiemi('rail', q.x, q.y)))
   if (!fresh.length) refuse('Drut wiesza się nad torem, który go jeszcze nie ma')
   needNear(p, fresh[0]!.x, fresh[0]!.y)
   g.charge(p, fresh.length * WIRE_COST)
-  for (const tile of fresh) w.setDrut(tile.x, tile.y, DRUT_KOLEI, true)
+  for (const {x, y, bit: level} of fresh) w.setDrut(x, y, level, true)
   g.network.wired(fresh)
   g.sendTiles(fresh)
   g.bump(p, 'trakcja', fresh.length)
@@ -197,7 +293,7 @@ export function addSign(g: Game, p: Player, at: Point): undefined {
 
 export function sendCow(g: Game, p: Player, at: Point): undefined {
   needReach(p, at.x, at.y)
-  if (!g.world.rail(at.x, at.y)) refuse('Krowa woli stać na torach')
+  if (!g.world.naZiemi('rail', at.x, at.y)) refuse('Krowa woli stać na torach')
   if (g.world.obstacles.has(tileKey(at.x, at.y))) refuse('Tu już ktoś stoi')
   for (const o of g.world.obstacles.values()) if (o.by === p.id) refuse('Masz tylko jedną krowę')
   g.charge(p, COW_COST)

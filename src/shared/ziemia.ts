@@ -1,8 +1,10 @@
 import {PLOT} from './balance.ts'
 import {buildingType} from './catalog/buildings.ts'
+import {wiaduktType} from './catalog/wiadukty.ts'
 import {clamp, type Point, tileKey, tileOf} from './geo.ts'
 import {cellsOf} from './obrys.ts'
 import {hash} from './random.ts'
+import {type Grunt, polaWiaduktu, type Wiadukt} from './wiadukty.ts'
 import {isBuildable, type Terrain, type WorldGen} from './worldgen.ts'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -169,6 +171,39 @@ export function quoteLand(view: LandView, me: number, tiles: readonly Point[]): 
     if (!addPlot(view, me, plot, out, seen)) return {...out, blocked: plot, at: i}
   }
   return out
+}
+
+/** Co planista wiaduktów musi wiedzieć o ziemi: rampa stanie tylko na takiej, którą da się mieć */
+export const gruntDla =
+  (view: LandView & Szyny, me: number): Grunt =>
+  (x, y) => {
+    const deed = needsDeed(view, x, y) ? view.parcel(plotAt(x, y)) : undefined
+    return !deed || moze(view, me, deed.owner) || deed.price !== null ? 'wolna' : podTorem(view, plotAt(x, y)) ? 'pod-torem' : 'sprzedana'
+  }
+
+/**
+ * Pola, pod które nowy tor potrzebuje ziemi. Gdzie jakiś tor już leży, tam ziemia jest dawno kupiona, a przęsło wolno
+ * przerzucić nad cudzą działką, po której biegnie tor: inaczej jedna długa linia przecięłaby świat na pół.
+ */
+export function gruntPodTor(view: Szyny, path: readonly Point[], nowe: readonly Wiadukt[] = []): Point[] {
+  const over = new Set(
+    nowe.flatMap(w => polaWiaduktu(w).slice(wiaduktType(w.type).rampa, -wiaduktType(w.type).rampa)).map(q => tileKey(q.x, q.y))
+  )
+  return path.filter(({x, y}) => !(view.rail(x, y) || view.tram(x, y)) && !(over.has(tileKey(x, y)) && podTorem(view, plotAt(x, y))))
+}
+
+interface Szyny {
+  rail(x: number, y: number): number
+  tram(x: number, y: number): number
+}
+
+function podTorem(view: Szyny, plot: number): boolean {
+  const o = plotCorner(plot)
+  for (let i = 0; i < PLOT * PLOT; i++) {
+    const [x, y] = [o.x + (i % PLOT), o.y + Math.floor(i / PLOT)]
+    if (view.rail(x, y) || view.tram(x, y)) return true
+  }
+  return false
 }
 
 /**

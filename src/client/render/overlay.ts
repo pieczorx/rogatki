@@ -1,6 +1,7 @@
 import {BufferAttribute, BufferGeometry, DoubleSide, Mesh, type MeshStandardMaterial, type Scene, ShaderMaterial, type Sprite} from 'three'
 import {PLOT} from '../../shared/balance.ts'
-import {type Dir, DX, DY, type Point} from '../../shared/geo.ts'
+import {type Dir, DX, DY, opposite, type Point} from '../../shared/geo.ts'
+import {SpisWiaduktow, type Wiadukt} from '../../shared/wiadukty.ts'
 import {isRock, isWater} from '../../shared/worldgen.ts'
 import {type BuildTool, ui} from '../state.ts'
 import {world} from '../world.ts'
@@ -10,10 +11,12 @@ import {beside, centreLine, cut, evenly, type Knot, knotAt, lengthOf} from './li
 import {TUBE, VAULT} from './models/portals.ts'
 import {CARRIER, GAUGE} from './models/rails.ts'
 import {levelOf} from './tracks.ts'
+import {osWiaduktu} from './wiadukty.ts'
 
 /** Co narysować nad światem, gdy ktoś trzyma narzędzie albo zbliża się do zwrotnicy */
 export interface Draft {
-  path?: {tiles: readonly Point[]; bad: boolean; badAt?: number}
+  /** `wiadukty`: te, które dopiero staną na tej trasie, `drut`: razem z torem powstanie trakcja */
+  path?: {tiles: readonly Point[]; bad: boolean; badAt?: number; wiadukty?: readonly Wiadukt[]; drut?: boolean}
   tiles?: {at: readonly Point[]; color: string}
   /** Kwadrat pod wskaźnikiem */
   cursor?: {x: number; y: number; size: number; color: string}
@@ -293,7 +296,7 @@ export class Overlay {
       // Mały dom zasłania własny obrys, więc znajduje się go po kręgach
       if (d.ghost && !d.ghost.still && d.area.cells.length < 5)
         this.#rings(s, d.ghost.x, world.ground(d.ghost.x, d.ghost.y) + 0.1, d.ghost.y, 1.7, d.area.color)
-    } else if (d.ghost)
+    } else if (d.ghost && d.ghost.ring !== 0)
       this.#rings(s, d.ghost.x, world.ground(d.ghost.x, d.ghost.y) + 0.1, d.ghost.y, d.ghost.ring ?? 1.5, d.ghost.bad ? BAD : OK)
     if (d.path) this.#path(s, d.path, tool)
     for (const w of d.ways ?? []) {
@@ -498,9 +501,19 @@ export class Overlay {
     }
   }
 
-  #path(s: Ink, {tiles, bad, badAt}: NonNullable<Draft['path']>, tool: BuildTool['kind']): void {
+  #path(s: Ink, {tiles, bad, badAt, wiadukty = [], drut}: NonNullable<Draft['path']>, tool: BuildTool['kind']): void {
     const road = tool === 'droga'
-    const wire = tool === 'trakcja' || tool === 'siec'
+    const siec = tool === 'siec'
+    const wire = tool === 'trakcja' || siec || drut
+    const nowe = new SpisWiaduktow()
+    for (const [i, w] of wiadukty.entries()) nowe.add({...w, id: i + 1})
+    /** Oś toru na wiadukcie, nowym albo już stojącym, jeśli ta trasa biegnie nim górą */
+    const naGorze = (p: Point, d: Dir): Knot[] | null => {
+      const at = nowe.na(p.x, p.y) ?? world.wiadukt(p.x, p.y)
+      if (road || siec || !at || ((at.w.dir ^ d) & 3) !== 0) return null
+      const line = osWiaduktu(at.w, at.i, at.i + 1)
+      return at.w.dir === d ? line : line.reverse().map(turnBack)
+    }
     const half = road ? 0.44 : 0.29
     let run = 0
     // Najpierw podpory i pasy, potem szczegóły: szyny mają leżeć na wierzchu
@@ -509,20 +522,24 @@ export class Overlay {
       const from = before ? directionTo(p, before) : null
       const to = after ? directionTo(p, after) : null
       if (from === null && to === null) return null
+      const wGorze = naGorze(p, to ?? opposite(from!))
       const line =
-        to === null ? centreLine(p.x, p.y, null, from!, levelOf).reverse().map(turnBack) : centreLine(p.x, p.y, from, to, levelOf)
+        wGorze ??
+        (to === null ? centreLine(p.x, p.y, null, from!, levelOf).reverse().map(turnBack) : centreLine(p.x, p.y, from, to, levelOf))
       const kind = world.kind(p.x, p.y)
       const color =
         bad && (badAt === undefined || i >= badAt)
           ? BAD
-          : (road || tool === 'siec' ? world.rail(p.x, p.y) : world.road(p.x, p.y))
-            ? CROSSING
-            : isWater(kind)
-              ? BRIDGE
-              : isRock(kind)
-                ? TUNNEL
-                : OK
-      return {p, line: line.length < 3 ? cut(line, 2) : line, color, water: isWater(kind), rock: isRock(kind)}
+          : wGorze
+            ? BRIDGE
+            : (road || siec ? world.naZiemi('rail', p.x, p.y) : world.road(p.x, p.y))
+              ? CROSSING
+              : isWater(kind)
+                ? BRIDGE
+                : isRock(kind)
+                  ? TUNNEL
+                  : OK
+      return {p, line: line.length < 3 ? cut(line, 2) : line, color, water: !wGorze && isWater(kind), rock: isRock(kind)}
     })
     for (const l of lines) if (l?.water) piers(s, l.line, l.color)
     for (const l of lines) {

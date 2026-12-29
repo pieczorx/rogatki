@@ -1,6 +1,7 @@
 import {existsSync, globSync, readFileSync, statSync} from 'node:fs'
 import {describe, expect, it} from 'vitest'
 import {BRIDGE_LIST} from '../src/shared/catalog/mosty.ts'
+import {WIADUKT_LIST} from '../src/shared/catalog/wiadukty.ts'
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {statekType} from '../src/shared/catalog/statki.ts'
 import {LANGUAGES} from '../src/shared/i18n/jezyki.ts'
@@ -164,7 +165,7 @@ const PLANNED = (
   'tramwaje mosty tunele-i-trakcja turysci-i-bilety dzialki budowanie miasta-i-burmistrz czynsz cuda-swiata drogi auta tankowanie policja ' +
   'kradzieze sklepy telefon-i-kurier handel-miedzy-krainami postac-i-stroje znajomi-i-czat psikusy wedkowanie album krainy ' +
   'pory-roku-i-wydarzenia potracenia przeniesienie-postaci slowniczek ' +
-  'statki porty misje pogoda swiatlo tabliczki kompas wezly konto gory'
+  'statki porty misje pogoda swiatlo tabliczki kompas wezly konto gory wiadukty'
 ).split(' ')
 
 describe('poradniki', () => {
@@ -186,13 +187,14 @@ describe('poradniki', () => {
     // Czy strona pod tym numerem naprawdę powstała, sprawdza budowanie
     const things = [
       ...VEHICLE_LIST.flatMap(v => [`baza/pociagi/${v.id}`, `baza/tramwaje/${v.id}`]),
-      ...BRIDGE_LIST.map(b => `baza/mosty/${b.id}`)
+      ...BRIDGE_LIST.map(b => `baza/mosty/${b.id}`),
+      ...WIADUKT_LIST.map(w => `baza/wiadukty/${w.id}`)
     ]
     const known = new Set([...ids, ...things, ...PLANNED.map(id => `wiki/${id}`)])
     const lost = GUIDES.flatMap(g =>
       LANGS.flatMap(lang =>
         linksIn(g.body[lang])
-          .filter(id => /^(wiki|baza\/(pociagi|tramwaje|mosty))\//.test(id) && !known.has(id))
+          .filter(id => /^(wiki|baza\/(pociagi|tramwaje|mosty|wiadukty))\//.test(id) && !known.has(id))
           .map(id => `${g.id}/${lang}: ${id}`)
       )
     )

@@ -19,8 +19,8 @@ export interface Ahead {
 
 /** Te same tory i semafory, z których trasę wybiera serwer */
 const VIEWS: Record<Layer, SignalView> = {
-  rail: {mask: (x, y) => world.rail(x, y), signal: (x, y, d) => world.signals.has(signalKey(x, y, d))},
-  tram: {mask: (x, y) => world.tram(x, y), signal: (x, y, d) => world.signals.has(signalKey(x, y, d))},
+  rail: {mask: (x, y, d) => world.mask('rail', x, y, d), signal: (x, y, d) => world.signals.has(signalKey(x, y, d))},
+  tram: {mask: (x, y, d) => world.mask('tram', x, y, d), signal: (x, y, d) => world.signals.has(signalKey(x, y, d))},
   bus: {mask: (x, y) => carMask(world, x, y), signal: () => false}
 }
 
@@ -57,7 +57,7 @@ export function lookAhead(m: Motion, layer: Layer, steer: Steer, reach = LOOK, s
   let far = m.seg === 0 ? -m.d : segmentLength(m, m.seg) / 2 - m.d
   for (let i = m.seg; far < reach; i++) {
     const view = VIEWS[layer]
-    const options = exits(view.mask(x, y), heading)
+    const options = exits(view.mask(x, y, heading), heading)
     // Na polu, na którym jest czoło, zwrotnica jest już przełożona
     const next: Dir | null =
       i === m.seg && m.dirs[i] !== undefined ? m.dirs[i]! : defaultExit(view, x, y, heading, out.junction ? 0 : steer)

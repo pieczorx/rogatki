@@ -365,12 +365,13 @@ function arm(s: Shape, from: number, color: string): void {
   brownDisc(s, 0, WIRE_LEVEL + 0.085, from * 0.86)
 }
 
-/** Słup trakcyjny po stronie +Z z wysięgnikiem nad tor. `kind` 3 to lekki słup tramwajowy. */
-export const mast = memo((kind: number, weight: boolean, bracket: boolean): Shape => {
+/** Słup trakcyjny po stronie +Z z wysięgnikiem nad tor. `kind` 3 to lekki słup tramwajowy, a na wiadukcie słup nie ma fundamentu. */
+export const mast = memo((kind: number, weight: boolean, bracket: boolean, wiadukt: boolean): Shape => {
   const s = new Shape().look({season: 'odsniezany'})
   const z = MAST_SIDE
   const top = CARRIER.high + 0.24
-  s.box(0, -0.45, z, 0.13, 0.5, 0.13, '#b9b3a6', {taper: 0.8, top: '#cac4b8'})
+  if (wiadukt) s.box(0, -0.13, z, 0.11, 0.17, 0.09, MASTS[2], {bottom: true})
+  else s.box(0, -0.45, z, 0.13, 0.5, 0.13, '#b9b3a6', {taper: 0.8, top: '#cac4b8'})
   if (kind === 0) {
     const color = MASTS[0]
     for (const e of [-0.026, 0.026]) lattice(s, [e, 0.04, z], [e * 0.6, top, z], 0.056, color, [0, 0, 1], 0.13)

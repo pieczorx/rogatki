@@ -63,7 +63,7 @@ export function wpisz(g: Game, p: Player, zmiany: readonly Zmiana[]): void {
   }
   g.network.cut('bus', zmiany)
   for (const z of zmiany) {
-    if (isCrossing(w.rail(z.x, z.y), z.road)) openCrossing(g, p, z)
+    if (isCrossing(w.naZiemi('rail', z.x, z.y), z.road)) openCrossing(g, p, z)
     else closeCrossing(g, z.x, z.y)
   }
   if (zerwane.length) g.network.cut('bus', zerwane)

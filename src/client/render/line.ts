@@ -1,4 +1,5 @@
-import {type Dir, dirsOf, DX, DY, opposite, turnBetween} from '../../shared/geo.ts'
+import {type Dir, dirsOf, dirTo, DX, DY, opposite, turnBetween} from '../../shared/geo.ts'
+import {stopa} from '../../shared/wiadukty.ts'
 import {world} from '../world.ts'
 import type {Shape, Vec} from './kit.ts'
 
@@ -7,8 +8,21 @@ import type {Shape, Vec} from './kit.ts'
 /** Poziom podtorza na polu; tunel trzyma równy poziom, a most taki, jaki ma jego pomost */
 export const levelOf = (x: number, y: number): number => world.level(x, y)
 
+/**
+ * Poziomy widziane z pola (x, y). Rampa wiaduktu zaczyna się od samej ziemi, więc to sąsiad zjeżdża do niej, a nie ona
+ * do sąsiada.
+ */
+export const zPola =
+  (x: number, y: number) =>
+  (a: number, b: number): number => {
+    const p = a === x && b === y ? undefined : world.wiadukt(a, b)
+    return p?.rampa && stopa(p, p.w.layer, dirTo(a, b, x, y)!) ? -levelOf(x, y) : levelOf(a, b)
+  }
+
 /** Poziom podtorza w dowolnym punkcie trasy, gdy znany jest kierunek jazdy. Pole podaje ten, kto jedzie skosem przez cudzy róg. */
 export function levelAt(px: number, py: number, angle: number, x = Math.floor(px), y = Math.floor(py)): number {
+  const nad = world.wiadukty.poziom(null, px, py, angle)
+  if (nad !== null) return nad
   const here = levelOf(x, y)
   let along = (px - x - 0.5) * Math.cos(angle) + (py - y - 0.5) * Math.sin(angle)
   let d = Math.round((angle * 4) / Math.PI) + 2
@@ -17,7 +31,7 @@ export function levelAt(px: number, py: number, angle: number, x = Math.floor(px
     d += 4
   }
   d = ((d % 8) + 8) % 8
-  return here + (levelOf(x + DX[d]!, y + DY[d]!) - here) * Math.min(1, along / (d & 1 ? Math.SQRT2 : 1))
+  return here + (zPola(x, y)(x + DX[d]!, y + DY[d]!) - here) * Math.min(1, along / (d & 1 ? Math.SQRT2 : 1))
 }
 
 export interface Knot {

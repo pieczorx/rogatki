@@ -83,7 +83,7 @@ export const festive = new Set<Object3D>()
 /** Ramiona dla aut; chodnik, który tu dochodzi, dostaje pasy, a nie skrzyżowanie */
 const roads = (x: number, y: number): number => carMask(world, x, y)
 const people = (x: number, y: number): number => world.townAt(x, y)?.population ?? 0
-const plain = (x: number, y: number): boolean => !world.rail(x, y) && !world.tram(x, y)
+const plain = (x: number, y: number): boolean => !world.naZiemi('rail', x, y) && !world.naZiemi('tram', x, y)
 const typeAt = (x: number, y: number): RoadType => roadType(world.surface(x, y))
 /** Chodniki, pasy i latarnie: tylko w miasteczku i tylko przy porządnej nawierzchni. Kocie łby zostają wsią. */
 const isStreet = (x: number, y: number): boolean => typeAt(x, y).city === true && townRank(people(x, y)) >= 2
@@ -127,7 +127,7 @@ function bayAt(x: number, y: number, d: Dir): boolean {
   )
     return false
   if (przystanek(x, y) || !world.occupied(x + DX[d], y + DY[d]) || SIDES.some(k => pathOn(x, y, k))) return false
-  for (const k of dirsOf(mask)) if (junction(x + DX[k], y + DY[k]) || world.rail(x + DX[k], y + DY[k])) return false
+  for (const k of dirsOf(mask)) if (junction(x + DX[k], y + DY[k]) || world.naZiemi('rail', x + DX[k], y + DY[k])) return false
   const run = mask & 1 ? y : x
   return hash(Math.floor(run / 3), (mask & 1 ? x : y) * 4 + (d >> 1), 53) % 5 < 2
 }
@@ -220,7 +220,7 @@ function markings(t: Tile, kind: 'miasto' | 'szosa' | 'wies'): void {
       const e = ramie(d) - 0.5
       const [nx, ny] = [x + DX[d], y + DY[d]]
       const cross = town && junction(nx, ny) && plain(nx, ny)
-      const rails = world.rail(nx, ny) !== 0 && world.crossings.get(tileKey(nx, ny))?.category !== 'W'
+      const rails = world.naZiemi('rail', nx, ny) !== 0 && world.crossings.get(tileKey(nx, ny))?.category !== 'W'
       if (cross) {
         // Zebra, linia zatrzymania, ciągła między pasami i strzałka
         for (let i = 0; i < 5; i++) line(t, d, -0.253 + i * 0.112, -0.195 + i * 0.112, 0.29 + e, 0.45 + e)
@@ -296,7 +296,12 @@ function markings(t: Tile, kind: 'miasto' | 'szosa' | 'wies'): void {
 
 /** Pasy tam, gdzie do prostej ulicy dochodzi chodnik. Na polnej nikt by ich nie namalował, bo nie ma na czym. */
 function crosswalk(t: Tile): void {
-  if (t.type.level < 2 || !(straight(t.mask) || prostoNaSkos(t.mask)) || world.tram(t.x, t.y) || !DIRS.some(d => pathOn(t.x, t.y, d)))
+  if (
+    t.type.level < 2 ||
+    !(straight(t.mask) || prostoNaSkos(t.mask)) ||
+    world.naZiemi('tram', t.x, t.y) ||
+    !DIRS.some(d => pathOn(t.x, t.y, d))
+  )
     return
   zebra(t, dirsOf(t.mask)[0]!, PAINT_UP)
 }
@@ -383,11 +388,11 @@ function dress(t: Tile, d: Dir, side: number, pop: number, central: boolean): vo
   const h = hash(x * 2 + side, y * 2, 67)
   const n = kolejne(t)
   if ((n & 1) === 0 && ((n >> 1) & 1) === side) {
-    const [u, v] = sideAt(d, 0.42, world.tram(x, y) ? 0.47 : 0.335)
+    const [u, v] = sideAt(d, 0.42, world.naZiemi('tram', x, y) ? 0.47 : 0.335)
     lamp(t, u, v, -DX[d], -DY[d], central)
   }
   // Przed tramwajem auta uciekają na chodnik, więc na ulicy z torami nic na nim nie rośnie
-  if (world.tram(x, y)) return
+  if (world.naZiemi('tram', x, y)) return
   if (!detail.high) return
   const k = (h >>> 4) % 100
   const v = h >>> 11
@@ -605,7 +610,7 @@ function villageSide(t: Tile, h: number): void {
 
 /** Ile trawy zostaje między krawędzią pola a jezdnią, która przez nie biegnie; tyle dokłada chodnik, który do niej dochodzi */
 function gapTo(x: number, y: number, d: Dir): number {
-  if (footAt(world, x, y) || world.rail(x, y) || isWater(world.kind(x, y))) return 0
+  if (footAt(world, x, y) || world.naZiemi('rail', x, y) || isWater(world.kind(x, y))) return 0
   const mask = carMask(world, x, y)
   const ulica = isStreet(x, y)
   if (mask & SKOSY && countDirs(mask) === 2 && !prostoNaSkos(mask)) {
@@ -636,7 +641,8 @@ function openRoad(t: Tile): void {
   pave(t, type, {
     high: detail.high,
     deck,
-    other: d => (world.road(x + DX[d], y + DY[d]) && !world.rail(x + DX[d], y + DY[d]) ? world.surface(x + DX[d], y + DY[d]) : null),
+    other: d =>
+      world.road(x + DX[d], y + DY[d]) && !world.naZiemi('rail', x + DX[d], y + DY[d]) ? world.surface(x + DX[d], y + DY[d]) : null,
     around: {
       plaza: d => plazaAt(world, x, y, d),
       reach: d => gapTo(x + DX[d], y + DY[d], d) + (footAt(world, x + DX[d], y + DY[d]) ? 0 : ramie(d) - 0.5)
@@ -717,7 +723,7 @@ function railRoad(t: Tile): void {
   if (world.crossings.get(tileKey(t.x, t.y))?.category === 'W') return
   t.s.look({season: 'odsniezany'})
   const {tone} = lookOf(t.type.id)
-  if (!isCrossing(world.rail(t.x, t.y), t.mask)) {
+  if (!isCrossing(world.naZiemi('rail', t.x, t.y), t.mask)) {
     // Na moście i przed nim szyny leżą w jezdni, a tor kładzie płyty sam
     t.hem = hemOf(t.rise, isWater(world.kind(t.x, t.y)))
     plate(t, HALF, 0.019, tone)
@@ -731,7 +737,7 @@ function railRoad(t: Tile): void {
 function wideRoad(k: Kartka, x: number, y: number, mask: number, code: number): boolean {
   const z = czytaj(code)
   if (!z) {
-    if (countDirs(mask) < 3 || world.rail(x, y) || !world.mapa.ziemia(x, y)?.ramiona?.some(a => a.przekroj)) return false
+    if (countDirs(mask) < 3 || world.naZiemi('rail', x, y) || !world.mapa.ziemia(x, y)?.ramiona?.some(a => a.przekroj)) return false
     rysujSkrzyzowanie(k, x, y)
   } else if (z.rola === 'wezel') {
     // Minirondo to zwykłe skrzyżowanie z talerzem na środku; resztę maluje wezly.ts
@@ -747,7 +753,7 @@ function wideRoad(k: Kartka, x: number, y: number, mask: number, code: number): 
       return true
     }
     // Kostka i płyty mają własny rysunek, a na moście i na torze jezdnia jest zwykła
-    if (!ASPHALTS.has(typeAt(x, y).key) || isWater(world.kind(x, y)) || world.rail(x, y)) return false
+    if (!ASPHALTS.has(typeAt(x, y).key) || isWater(world.kind(x, y)) || world.naZiemi('rail', x, y)) return false
     const from = dirsOf(mask).find(d => d !== z.dir)
     if (from === undefined || from === opposite(z.dir)) rysujPlaster(k, x, y)
     else rysujZakret(k, z.przekroj, x, y, z.dir, from)
@@ -772,7 +778,7 @@ function drawTile(k: Sheet, x: number, y: number): void {
   const mask = path ? footMask(world, x, y) : roads(x, y)
   if (!path && wideRoad({...k, high: detail.high, street: isStreet}, x, y, mask, world.pasy(x, y))) return
   const t: Tile = {...k, ...poleUlicy(x, y, path ? mask : undefined), mask, s: k.s, type: typeAt(x, y)}
-  if (world.rail(x, y)) railRoad(t)
+  if (world.naZiemi('rail', x, y)) railRoad(t)
   else if (!isWater(world.kind(x, y)) && isStreet(x, y)) townRoad(t)
   else openRoad(t)
 }

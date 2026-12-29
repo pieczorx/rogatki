@@ -4,7 +4,7 @@ import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import type {Layer} from '../../shared/rail.ts'
 import type {SignalInfo} from '../../shared/protocol.ts'
 import {planLoop, SIGNAL_COST, signalKey} from '../../shared/semafory.ts'
-import {quoteLand} from '../../shared/ziemia.ts'
+import {gruntPodTor, quoteLand} from '../../shared/ziemia.ts'
 import {Shape} from '../render/kit.ts'
 import {ARM_AT, lightSignal, semaphoreArm, semaphoreMast} from '../render/models/signals.ts'
 import type {Draft} from '../render/overlay.ts'
@@ -33,7 +33,7 @@ function trackNear(at: Point): Point | null {
 }
 
 /** Semafor w całości, z opuszczonym ramieniem: taki stanie po kliknięciu */
-const post = (wire: boolean): Shape => (wire ? lightSignal() : new Shape().add(semaphoreMast()).add(semaphoreArm(), ...ARM_AT))
+export const post = (wire: boolean): Shape => (wire ? lightSignal() : new Shape().add(semaphoreMast()).add(semaphoreArm(), ...ARM_AT))
 
 /** W którą stronę toru patrzy teraz semafor: ta z dwóch, która jest bliżej kierunku wybranego przez gracza */
 export function signalDir(mask: number, wanted: Dir): Dir {
@@ -65,6 +65,7 @@ export const planSignal: Planner<'semafor'> = (_tool, c) => {
   }
   const ways = [{x: at.x, y: at.y, options: [dir], chosen: dir}]
   const bad = (error: string): ReturnType<typeof c.fail> => c.fail({ghost: {...ghost, bad: true}, ways}, error)
+  if (world.wiadukt(at.x, at.y)) return bad(tr('Na wiadukcie i pod nim semafor się nie zmieści'))
   if (dirsOf(mask).length > 2) return bad(tr('Na zwrotnicy nie stanie. Postaw go pole wcześniej.'))
   if (world.road(at.x, at.y)) return bad(tr('Na przejeździe stoją już rogatki'))
   if (world.signals.has(signalKey(at.x, at.y, dir))) return bad(tr('W tę stronę już tu stoi. Obróć go.'))
@@ -82,7 +83,7 @@ export const planPassing: Planner<'mijanka'> = (_tool, c) => {
   const loop = planLoop(world, layer, at.x, at.y, trackLimits(ui.me?.level ?? 1))
   if (typeof loop === 'string' || !('path' in loop)) return c.fail({cursor: {x: at.x, y: at.y, size: 1, color: RED}}, say(loop))
   const {path, signals} = loop
-  const land = quoteLand(world, ui.me?.id ?? 0, path)
+  const land = quoteLand(world, ui.me?.id ?? 0, gruntPodTor(world, path))
   const bad = (error: string, badAt?: number): ReturnType<typeof c.fail> => c.fail({path: {tiles: path, bad: true, badAt}}, error)
   if (land.blocked !== null) return bad(tr('Nie na sprzedaż: {kto}', {kto: world.parcel(land.blocked)?.ownerName ?? ''}), land.at)
   if (!c.near(path[0]!) || !c.near(path.at(-1)!)) return bad(tr('Za daleko, trzeba podejść bliżej'))

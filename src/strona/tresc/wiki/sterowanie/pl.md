@@ -36,21 +36,22 @@ Telefon, misje, album, kalendarz i reszta mają ikony obok mapki. Ta z monitorem
 
 ## Klawisze do budowania
 
-| Klawisz | Narzędzie                                        |
-| ------- | ------------------------------------------------ |
-| **1**   | Tory                                             |
-| **2**   | Przystanek                                       |
-| **3**   | Budynki                                          |
-| **4**   | Droga, [ronda i węzły](@wiki/wezly)              |
-| **5**   | Most                                             |
-| **6**   | Tory tramwajowe                                  |
-| **7**   | Przystanek tramwajowy                            |
-| **8**   | Trakcja                                          |
-| **9**   | Burzenie                                         |
-| **0**   | Ziemia                                           |
-| **B**   | Bierze narzędzie do ręki, a drugi raz je odkłada |
-| **R**   | Obrót tego, co trzymasz                          |
-| **Z**   | Cofa ostatnio położony kawałek drogi             |
+| Klawisz | Narzędzie                                                   |
+| ------- | ----------------------------------------------------------- |
+| **1**   | Tory                                                        |
+| **2**   | Przystanek                                                  |
+| **3**   | Budynki                                                     |
+| **4**   | Droga, [ronda i węzły](@wiki/wezly)                         |
+| **5**   | Most                                                        |
+| **6**   | Tory tramwajowe                                             |
+| **7**   | Przystanek tramwajowy                                       |
+| **8**   | Trakcja                                                     |
+| **9**   | Burzenie                                                    |
+| **0**   | Ziemia                                                      |
+| **B**   | Bierze narzędzie do ręki, a drugi raz je odkłada            |
+| **R**   | Obrót tego, co trzymasz, a przy torach jeden albo dwa naraz |
+| **N**   | Tor w poziomie albo górą, [wiaduktem](@wiki/wiadukty)       |
+| **Z**   | Cofa ostatnio położony kawałek drogi                        |
 
 Klawisz działa dopiero wtedy, gdy narzędzie jest już na pasku, a pasek rośnie razem z tobą. Semafor, mijanka, [drobiazgi](@wiki/swiatlo) i krowa klawiszy nie mają, trzeba kliknąć.
 Przeciąganie myszą obraca widok. Gdy patrzysz z oczu, mysz kręci głową, lewy przycisk działa jak **E**, a prawy krzyczy.
