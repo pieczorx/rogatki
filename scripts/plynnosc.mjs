@@ -402,8 +402,10 @@ function strona(dist, port, serverPort) {
   })
   server.on('upgrade', (req, socket, head) => {
     const up = request({port: serverPort, host: '127.0.0.1', path: req.url, headers: req.headers})
-    up.on('upgrade', (r, other) => {
+    up.on('upgrade', (r, other, first) => {
       socket.write(`HTTP/1.1 101 Switching Protocols\r\n${r.rawHeaders.map((h, i) => (i % 2 ? `${h}\r\n` : `${h}: `)).join('')}\r\n`)
+      // Pierwszy pakiet gry bywa sklejony z odpowiedzią serwera
+      socket.write(first)
       other.write(head)
       other.pipe(socket).pipe(other)
       for (const s of [socket, other]) s.on('error', () => s.destroy())

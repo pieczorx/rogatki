@@ -1,6 +1,6 @@
 import {BufferAttribute, BufferGeometry, type Mesh, type OrthographicCamera, type PerspectiveCamera} from 'three'
 import {hash} from '../../shared/random.ts'
-import type {Shape} from './kit.ts'
+import {Shape} from './kit.ts'
 
 /**
  * Klasy wielkości trójkątów, liczone najdłuższym bokiem. W siatce leżą od największych, więc jednym zakresem pomija się
@@ -68,6 +68,9 @@ const bake = (s: Shape): Baked => {
     for (let i = 0; i < 12; i++) b.fx[to * 4 + i] = f[t * 12 + i]!
   }
   baked.set(s, b)
+  // Zwykłe tablice liczb ważą trzy razy tyle, a tysiąc modeli miasta zostaje w pamięci do końca gry.
+  // Roślina pamięta kolejność swoich trójkątów, więc jej się nie przestawia.
+  if (s.constructor === Shape) Object.assign(s, {position: b.position, normal: b.normal, color: b.color, fx: b.fx})
   return b
 }
 

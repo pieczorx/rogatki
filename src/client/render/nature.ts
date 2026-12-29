@@ -108,6 +108,8 @@ const bake = (s: Plant): Baked => {
       twig: new Uint8Array(s.vertices)
     }
     for (const [from, to] of s.twigs) b.twig.fill(1, from, to)
+    // Kolejność jest ta sama, więc zwykłe tablice, trzy razy cięższe, mogą zniknąć
+    Object.assign(s, {position: b.position, normal: b.normal, color: b.color, fx: b.fx, core: b.core})
     baked.set(s, b)
   }
   return b
