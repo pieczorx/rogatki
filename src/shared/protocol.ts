@@ -59,6 +59,8 @@ export interface PlayerInfo extends Profile {
   activity?: Activity | null
   /** Tytuł pod imieniem */
   title?: TitleId | null
+  /** Z czego słynie: podium, urząd burmistrza */
+  slawa?: Msg
   /** Rzecz ze sklepu, którą się chwali */
   show?: string
   /** Co niesie w misji */

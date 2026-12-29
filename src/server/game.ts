@@ -89,6 +89,7 @@ import {krokOf, stepPogoda} from './sim/pogoda.ts'
 import {stepPolice} from './sim/policja.ts'
 import {type Climate, climateAt, shore, stepSeasons} from './sim/seasons.ts'
 import {signalInfo, stepSignals} from './sim/semafory.ts'
+import {slawaOf, stepSlawa} from './sim/slawa.ts'
 import {hornStatek, leaveStatek, returnToDeck, steerStatek, stepStatki} from './sim/statki.ts'
 import {Occupancy} from './sim/zajetosc.ts'
 import {stepTowns} from './sim/towns.ts'
@@ -854,6 +855,7 @@ export class Game {
       stepDeliveries(this)
       stepMisje(this)
       stepPogoda(this)
+      stepSlawa(this)
     }
     if (this.tick % 15 === 0) stepKompas(this)
     this.#flush()
@@ -1035,6 +1037,7 @@ export class Game {
     const {id, name, look, level, x, y, riding, title} = p
     const activity = this.casts.has(id) ? 'lowi' : null
     const rzecz = niesie(p)
+    const slawa = slawaOf(this, id)
     return {
       id,
       name,
@@ -1048,6 +1051,7 @@ export class Game {
       ...(p.auto !== null && {auto: p.auto}),
       ...(p.statek !== null && {statek: p.statek}),
       ...(title && {title}),
+      ...(slawa && {slawa}),
       ...(p.show && {show: p.show}),
       ...(rzecz && {niesie: rzecz}),
       ...(p.items['parasol-groszki'] && {parasol: true}),
