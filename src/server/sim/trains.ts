@@ -3,6 +3,7 @@ import {stajeDo, stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {BRAKE, COAST, type Consist, consistOf, liftedOff} from '../../shared/consist.ts'
 import {PIGEON_SPEED} from '../../shared/events.ts'
 import {chunkAt, type Dir, DX, DY, opposite, type Point, stepLength, tileKey} from '../../shared/geo.ts'
+import {dalej, przesiej} from '../../shared/kursy.ts'
 import {
   advance,
   brakingDistance,
@@ -26,12 +27,15 @@ import {MOST, POCIAG, PRZEJAZD, semaforNa, TLOK} from '../znaki.ts'
 import {bump, forget, lookAhead} from './crossings.ts'
 import {flock} from './events.ts'
 import {barred, closedTo, collide, firstTouch, rescue} from './kraksy.ts'
-import {safest, trips} from './objazd.ts'
+import {dopilnuj} from './kurs.ts'
+import {podjazdem, safest, trips} from './objazd.ts'
 import {stationOf} from './passengers.ts'
 import {omija} from './perony.ts'
-import {crowded, depart, nextRed, nextTrain, passed, viewOf} from './semafory.ts'
-import {limitTorowiska, naPeronie, przedCzolem} from './tramwaje.ts'
+import {bezDrogi, CHWILA_MS, naBocznicy, niePojedzie, wKorku} from './postoj.ts'
+import {crowded, depart, drogaHamowania, miejscePostoju, nextRed, nextTrain, passed, viewOf, zPrzeciwka} from './semafory.ts'
+import {limitTorowiska, naPeronie, peronyAt, przedCzolem} from './tramwaje.ts'
 import {naTorach} from './wypadki.ts'
+import {zrealizuj} from './zamowienia.ts'
 
 /** Pociąg stojący i jadący bez zmian też przypomina o sobie, żeby klient nie rozjechał się z serwerem */
 const RESYNC_TICKS = 30
@@ -169,13 +173,16 @@ export function freeSpot(g: Game, layer: Layer, at: Point, axis: Dir, length: nu
   return null
 }
 
+/** Wolne miejsce na cały skład przy przystanku. Przy długim peronie środek składu staje przy środku peronu. */
+export function przyPeronie(g: Game, s: Station, length: number, who: Berth): Motion | null {
+  const kind = stopTypeOf(s)
+  const half = Math.min(kind.long >> 1, Math.floor(length / 2))
+  return freeSpot(g, s.layer, {x: s.x + DX[s.axis] * half, y: s.y + DY[s.axis] * half}, s.axis, length, stajeDo(kind) - half, who)
+}
+
 /** Miejsce przy peronie: takie, żeby na nikim nie stanąć. Null, gdy przy stacji nie ma wolnego toru. */
 export function placeAt(g: Game, s: Station, length: number, t: Train | null): Motion | null {
-  const kind = stopTypeOf(s)
-  // Przy długim peronie środek składu staje przy środku peronu
-  const half = Math.min(kind.long >> 1, Math.floor(length / 2))
-  const middle = {x: s.x + DX[s.axis] * half, y: s.y + DY[s.axis] * half}
-  const spot = freeSpot(g, s.layer, middle, s.axis, length, stajeDo(kind) - half, {t})
+  const spot = przyPeronie(g, s, length, {t})
   if (spot) return spot
   // Tor krótszy niż skład też się liczy, byle był pusty
   const m = squeezeIn(g, s, length)
@@ -377,6 +384,7 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
   let room = Infinity
   let by: Train | null = null
   let red = false
+  let open = true
   if (wants) {
     m.acc = spec.acc * state.acc
     const head = headTile(m)
@@ -384,7 +392,6 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
     if (auto && g.track.trip(t).careful > g.time) speed = Math.min(speed, CAREFUL)
     // Zapas, żeby zdążyć wyhamować i żeby klient znał drogę na kilka sekund naprzód
     const need = brakingDistance(spec.speed, brake) + 5
-    let open = true
     while (open && !reaches(m, need)) open = extend(g, t)
     if (!open) room = roomAhead(m)
   }
@@ -409,6 +416,12 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
       red = false
     }
   }
+  const przed = wants && (m.v > 0 || room > 0.6) ? drogaHamowania(g, t, brake, dt) : null
+  if (przed && przed.room < room) {
+    ;({room, by} = przed)
+    red = false
+  }
+  if (auto && by && room < Infinity) room = miejscePostoju(g, t, room, brakingDistance(m.v, brake * 1.6))
   // W ulicy tramwaj staje też przed światłami, autem na szynach i pieszym na pasach
   const street = tram && (wants || m.v > 0) ? przedCzolem(g, t, brake, naTorach) : null
   let held = false
@@ -435,15 +448,23 @@ export function stepTrain(g: Game, t: Train, dt: number): void {
   }
 
   if (m.v === 0 && m.target === 0) {
+    g.track.zastrzez(t, NOTHING)
     g.track.waits(t, by, g.time)
     if (by || held) halted(g, t, red)
     else if (t.status === 'jazda') arrive(g, t)
+    if (held && g.time - (g.track.trip(t).ruch ?? 0) > CHWILA_MS) wKorku(g, t, red)
+    // Gaz do dechy, a przed czołem nie ma dokąd jechać: gracz ma wiedzieć, czego brakuje
+    if (!auto && !open && !by && !held && !g.track.trip(t).powod) niePojedzie(g, t)
     return
   }
   if (m.v > 1) g.track.waits(t, null, g.time)
+  const trip = g.track.trip(t)
+  trip.ruch = g.time
   if (t.status !== 'jazda') {
     t.status = 'jazda'
     g.trainsChanged.add(t)
+    // Kto właśnie ustępuje, cofa się z powodem, a nie bez
+    if (!trip.yields) trip.powod = null
   }
 
   const from = m.seg
@@ -508,10 +529,15 @@ function arrive(g: Game, t: Train): void {
   const s = stationOf(g, t)
   t.status = s ? 'stacja' : 'postoj'
   if (t.driver?.kind === 'maszynista') {
-    if (s && s.id === t.stops[t.next]) t.next = (t.next + 1) % t.stops.length
+    if (s && s.id === t.stops[t.next]) {
+      dalej(t)
+      g.track.trip(t).cofki = 0
+    }
     // Chwila na otwarcie drzwi; resztę postoju przedłuża wsiadanie
     t.waitUntil = g.time + 1800
+    dopilnuj(g, t)
   }
+  if (s && t.zamowienia) zrealizuj(g, t, s)
   g.trainsChanged.add(t)
   g.motionChanged.add(t)
   g.world.moved('pociag', t)
@@ -534,28 +560,42 @@ function dispatch(g: Game, t: Train): boolean {
     t.waitUntil = g.time + 4000
     return false
   }
-  if (!g.isActive(t.owner)) return idle('bocznica')
-  t.stops = t.stops.filter(id => g.world.stations.has(id))
+  if (!g.isActive(t.owner)) {
+    naBocznicy(g, t)
+    return idle('bocznica')
+  }
+  przesiej(t, id => g.world.stations.has(id))
   let goal = g.world.stations.get(t.stops[(t.next %= Math.max(1, t.stops.length))] ?? -1)
+  if (!goal || t.stops.length < 2) {
+    dopilnuj(g, t)
+    bezDrogi(g, t, undefined)
+    return idle('brak-trasy')
+  }
   // Dwa przystanki zostają zawsze, inaczej maszynista nie miałby dokąd jechać
-  for (let left = t.stops.length - 2; goal && left > 0 && omija(g, t, goal); left--)
-    goal = g.world.stations.get(t.stops[(t.next = (t.next + 1) % t.stops.length)]!)
-  if (!goal || t.stops.length < 2) return idle('brak-trasy')
+  for (let left = t.stops.length - 2; left > 0 && omija(g, t, goal); left--) {
+    dalej(t)
+    goal = g.world.stations.get(t.stops[t.next]!)!
+  }
   const head = headTile(t.motion)
-  if (naPeronie(g, goal, head)) {
-    t.next = (t.next + 1) % t.stops.length
+  // Peron pod wagonem też się liczy: przodem ani tyłem do niego nie dojedzie, bo już na nim stoi
+  if (naPeronie(g, goal, head) || (t.status !== 'jazda' && peronyAt(g, goal).some(p => g.track.under(t).includes(tileKey(p.x, p.y))))) {
+    dalej(t)
     return false
   }
   // Plan z poprzedniej próby jest dobry, dopóki tory są te same; co kilka prób szukamy objazdu
   let plan = trip.plan?.version === g.network.version && trip.plan.tries < PLAN_TRIES ? trip.plan : null
   if (!plan) {
     const found = findWay(g, t, goal)
-    if (typeof found === 'string') return idle(found)
+    if (typeof found === 'string') {
+      dopilnuj(g, t)
+      bezDrogi(g, t, goal)
+      return idle(found)
+    }
     plan = trip.plan = {...found, version: g.network.version, tries: 0}
   }
   plan.tries++
   const m = plan.motion ?? t.motion
-  const foe = depart(g, t, m, plan.route) ?? yielding(g, t, m, plan.route)
+  const foe = depart(g, t, m, plan.route) ?? yielding(g, t, m, plan.route) ?? zPrzeciwka(g, t, m, plan.route)
   if (foe) {
     trip.plan = plan
     g.track.waits(t, foe, g.time)
@@ -584,7 +624,9 @@ function findWay(g: Game, t: Train, goal: Station): {motion: Motion | null; rout
     blocked ||= more > 0
     return more
   }
-  const found = trips(g, t, t.motion, goal, {extra, closed: closedTo(g, t)})
+  const rules = {extra, closed: closedTo(g, t)}
+  let found = trips(g, t, t.motion, goal, rules)
+  if (!found.length && t.layer !== 'tram') found = podjazdem(g, t, t.motion, goal, rules)
   if (!found.length) {
     // Trasa bez drutu to inny kłopot niż brak torów i inaczej się go naprawia
     const possible = specOf(t).electric && g.network.route(t.layer, headTile(t.motion), null, goal, false)

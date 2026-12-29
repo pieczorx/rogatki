@@ -24,13 +24,13 @@ Zasady wzięte z poprzedniej gry: bawi humor i robienie czegoś innym, nudzi gra
 ### Tory
 
 - Pole trzyma maskę 8 kierunków (N, NE, E, …). Tor jedzie po krzywej przez środki pól, skręt najwyżej 90°.
-- **Most kupuje się osobno** i dobiera do szerokości rzeki: jeden przenosi pieszych, inny auta, jeszcze inny pociągi. Tunel powstaje sam, gdy tor wchodzi w górę.
+- **Most kupuje się osobno** i dobiera do szerokości wody: jeden przenosi pieszych, inny auta, jeszcze inny pociągi, a najdłuższe sięgają na 40 pól. Tunel powstaje sam, gdy tor albo droga wchodzi w górę. Pieszo na górę prowadzi szlak.
 - Osobne warstwy: kolej, tramwaj, droga, trakcja. Tor należy do tego, kto go położył. Jeździć może każdy, a właściciel dostaje opłatę za wjazd obcego pociągu.
 - **Pociągi się zderzają**: czołowo, w tył i w bok na zwrotnicy. Poniżej 1,5 pola/s to tylko stuknięcie zderzakami, szybciej to kraksa: skład leży obok toru, po 20–40 s sprząta go dźwig, a pociąg staje na najbliższej własnej stacji. Nikt nie traci pociągu na zawsze.
 - Za naprawę (część wartości składu, najwyżej 4000 zł) płaci winny: kto minął czerwone, wjechał w tył albo jechał pod prąd cudzego toru. Bez winnego każdy płaci swoje. Trzy kraksy z cudzymi pociągami w 10 minut zamykają cudze tory na kwadrans. Właściciel może też wpuszczać na swoje tory tylko własne pociągi.
 - **Semafor** (60 zł) dzieli tor na odcinki i obowiązuje jadących w jego kierunku. Pociąg rezerwuje odcinek do następnego semafora, a zwalnia go ostatni wagon. Na czerwonym staje też gracz, chyba że świadomie wybierze „Jedź na czerwonym”.
 - **Mijanka** jednym kliknięciem: równoległy tor, dwie zwrotnice i cztery semafory. Zwrotnice same prowadzą każdego jego stroną. Gdy dwa pociągi i tak na siebie czekają, jeden cofa się do mijanki albo stacji.
-- Maszyniści widzą przed sobą tylko kawałek toru, krótszy na łuku. Bez semaforów hamują na widok pociągu, ale nie zawsze zdążą. Drezynę bez załogi zdejmuje się z szyn, a inny porzucony pociąg na czyjejś trasie przestawia laweta.
+- Maszyniści widzą przed sobą tylko kawałek toru, krótszy na łuku. Bez semaforów hamują na widok pociągu, ale nie zawsze zdążą. Drezynę bez załogi zdejmuje się z szyn, a inny porzucony pociąg na czyjejś trasie przestawia laweta. Cudzy pociąg z własnego toru można odesłać.
 - Kto stoi na torze, wpada pod pociąg albo tramwaj szybszy niż 1 pole/s: płaci za składanie w całość i budzi się u siebie. Bezpiecznie jest na peronie i na przejeździe z rogatkami, a maszynista wcześniej trąbi. Przechodnie z chodnika i zwierzęta nie idą przez sieć: wynikają z ziarna i zegara (`render/chars/przechodnie.ts`, `wildlife.ts`), więc każdy widzi tych samych. Uskakują też przed autem, a potrącenie zgłasza ekran kierowcy (czynność `potracilem`). Giną tylko na ekranie, serwer o nich nie wie.
 - Na moście pociąg zwalnia do `BridgeType.speed` i rozpędza się dopiero, gdy zjedzie ostatni wagon.
 - Semafor, most i budynek obraca R (T, R3 na padzie, przycisk przy cenie).
@@ -41,15 +41,16 @@ Zasady wzięte z poprzedniej gry: bawi humor i robienie czegoś innym, nudzi gra
 
 Kolej × droga = przejazd, na start kategorii D. Prawdziwe polskie kategorie są drabinką ulepszeń:
 
-| Kat. | Co stoi | Ryzyko |
-|---|---|---|
-| D | sam krzyż św. Andrzeja | największe |
-| C | światła | duże |
-| B | półrogatki | średnie, ale można utknąć między nimi |
-| A | pełne rogatki i dróżnik | małe |
-| W | wiadukt | zero |
+| Kat. | Co stoi                 | Ryzyko                                |
+| ---- | ----------------------- | ------------------------------------- |
+| D    | sam krzyż św. Andrzeja  | największe                            |
+| C    | światła                 | duże                                  |
+| B    | półrogatki              | średnie, ale można utknąć między nimi |
+| A    | pełne rogatki i dróżnik | małe                                  |
+| W    | wiadukt                 | zero                                  |
 
 Gdy zbliża się pociąg, serwer losuje zdarzenie z kategorii, ruchu i ulepszeń. Kierowca wjeżdża pod szlaban, utyka i nie wpada na to, że rogatkę można wyłamać. Co można zrobić:
+
 - hamować,
 - trąbić, a po kilku razach kierowca rozumie i wyłamuje szlaban,
 - podejść ludkiem i krzyknąć „WYŁAM SZLABAN!”.
@@ -73,7 +74,7 @@ Zderzenie to slapstick bez krwi: auto robi fikołka i ląduje w stogu siana, kie
 
 Stan ruchu to ścieżka pól, numer pola z czołem, przesunięcie w polu i prędkość (`src/shared/motion.ts`). Serwer liczy 10 razy na sekundę, ale **wysyła tylko zmiany**: nowy odcinek przed pociągiem, inną prędkość docelową, zwrot. Klient tym samym kodem dolicza położenie między wiadomościami.
 
-Na zwrotnicy maszynista wybiera kierunek z wyprzedzeniem. Zatrudniony maszynista dostaje listę stacji i jedzie najkrótszą trasą.
+Na zwrotnicy maszynista wybiera kierunek z wyprzedzeniem. Zatrudniony maszynista dostaje kurs, tam i z powrotem albo w kółko, i jedzie najkrótszą trasą. Kurs układa się sam z kształtu torów, a zasady są w [LINIE.md](LINIE.md).
 
 ## Ekonomia
 
@@ -129,6 +130,7 @@ Gra ma dawać powód, żeby wysiąść z pociągu. Każda z tych rzeczy trwa naj
 - Polski krajobraz: rzepak, wierzby, bociany, kamienice, bloki w pastelach, kapliczki, stogi.
 - Interfejs jak kolejowe druki z tego samego pudełka co makieta: żółty plakat „Odjazdy”, granatowe tablice stacyjne, kartonowe bilety. Font Sofia Sans, zrobiony dla komunikacji miejskiej w Sofii.
 - Sterowanie: klawiatura z myszą, dotyk i pad DualSense, wszystko od pierwszego etapu.
+
 ## Etapy
 
 1. **Cienki kawałek**: wejście, chodzenie, tor między wsiami, przejazd z pasażerami, zarobek, zapis, druga osoba na żywo.
@@ -140,12 +142,12 @@ Gra ma dawać powód, żeby wysiąść z pociągu. Każda z tych rzeczy trwa naj
 
 ## Podział plików
 
-| Obszar | Pliki |
-|---|---|
-| Wspólne reguły, bez Node i DOM | `src/shared/` |
-| Stan świata i zapis | `src/server/world.ts`, `store.ts` |
-| Symulacja | `src/server/sim/` |
-| Sieć | `src/server/hub.ts`, `src/client/net.ts` |
-| Obraz 3D | `src/client/render/` |
-| Panele Vue | `src/client/ui/` |
-| Pad, klawiatura, dotyk | `src/client/input/` |
+| Obszar                         | Pliki                                    |
+| ------------------------------ | ---------------------------------------- |
+| Wspólne reguły, bez Node i DOM | `src/shared/`                            |
+| Stan świata i zapis            | `src/server/world.ts`, `store.ts`        |
+| Symulacja                      | `src/server/sim/`                        |
+| Sieć                           | `src/server/hub.ts`, `src/client/net.ts` |
+| Obraz 3D                       | `src/client/render/`                     |
+| Panele Vue                     | `src/client/ui/`                         |
+| Pad, klawiatura, dotyk         | `src/client/input/`                      |

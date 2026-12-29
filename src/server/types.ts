@@ -6,11 +6,22 @@ import type {FishId} from '../shared/fish.ts'
 import type {Dir} from '../shared/geo.ts'
 import type {Stat} from '../shared/goals.ts'
 import type {Msg} from '../shared/i18n/tlumacz.ts'
+import type {Tryb} from '../shared/kursy.ts'
 import type {Misja} from '../shared/misje.ts'
 import type {Trasa} from '../shared/miasta.ts'
 import type {Motion} from '../shared/motion.ts'
 import type {Order} from '../shared/orders.ts'
-import type {AutoDriver, CarInfo, CrossingCategory, ObstacleKind, ServerEvents, Sms, TrainStatus, Wanted} from '../shared/protocol.ts'
+import type {
+  AutoDriver,
+  CarInfo,
+  CrossingCategory,
+  ObstacleKind,
+  ServerEvents,
+  Sms,
+  TrainStatus,
+  Wanted,
+  Zamowienie
+} from '../shared/protocol.ts'
 import type {Layer, Steer} from '../shared/rail.ts'
 import type {EfektId} from '../shared/swiatlo.ts'
 import type {TitleId} from '../shared/titles.ts'
@@ -125,6 +136,8 @@ export interface Player extends Hobby {
   trasa?: Trasa
   stats: Partial<Record<Stat, number>>
   explored: number[]
+  /** Szczyty, na których już stał: numery z shared/szczyty.ts */
+  szczyty?: number[]
   riding: number | null
   /** Auto, w którym siedzi; po restarcie serwera wysiada */
   auto: number | null
@@ -173,6 +186,14 @@ export interface Train {
   steer: Steer
   stops: number[]
   next: number
+  /** Brak = pętla: z ostatniego przystanku prosto na pierwszy */
+  tryb?: Tryb
+  /** Wahadło jedzie teraz od końca listy do początku */
+  wstecz?: true
+  /** Kurs układa się sam i sam dopisuje nowe przystanki */
+  auto?: true
+  /** Zapłacone wagony i ulepszenia, które czekają na postój przy przystanku */
+  zamowienia?: Zamowienie[]
   /** Kierunki do przejechania do następnej stacji; puste, gdy trasy jeszcze nie ma */
   route: Dir[]
   status: TrainStatus

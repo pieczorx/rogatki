@@ -11,7 +11,9 @@ import {
 } from 'three'
 import {poseAt} from '../../shared/motion.ts'
 import {isRock} from '../../shared/worldgen.ts'
-import {type RailTrain, world} from '../world.ts'
+import {tunelPod} from '../../shared/gory.ts'
+import {ui} from '../state.ts'
+import {world} from '../world.ts'
 import {rgb, SIEC, WORLD, worldMaterial} from './kit.ts'
 import type {Puffs} from './puffs.ts'
 import {cutAway, cuts, CUTS, FUNNEL, LINKS, sites} from './tunnel.ts'
@@ -27,6 +29,11 @@ const LAYERS = 9
 const SEEN = 30
 const STRATA = ['#8f8579', '#a3937c', '#7f766d', '#b39f82', '#94897e', '#c2ab87', '#857b72', '#a99a86', '#9b8f82'].map(rgb)
 const EDGE = rgb('#f0d49c')
+
+/** Zamiast numeru pociągu: szyb nad samym graczem, który idzie albo jedzie autem przez tunel */
+const ME = -1
+/** Dwa bardzo bliskie końce dają okrągły szyb, który nie kręci się na zakrętach */
+const ROUND = 0.12
 
 interface Cut {
   train: number | null
@@ -146,9 +153,9 @@ export class Cutaway {
     scene.add(spy)
   }
 
-  update(dt: number, focusX: number, focusY: number): void {
-    this.#choose(focusX, focusY)
-    for (const [i, c] of this.#cuts.entries()) this.#open(c, i, dt)
+  update(dt: number, focusX: number, focusY: number, self: {x: number; y: number; z: number}): void {
+    this.#choose(focusX, focusY, self)
+    for (const [i, c] of this.#cuts.entries()) this.#open(c, i, dt, self)
     this.#steam -= dt
     this.#drip -= dt
     if (this.#steam > 0 && this.#drip > 0) return
@@ -183,9 +190,11 @@ export class Cutaway {
     if (this.#drip <= 0) this.#drip = 0.5
   }
 
-  /** Najbliższe pociągi, których jakakolwiek część jest pod ziemią */
-  #choose(focusX: number, focusY: number): void {
-    const wanted: {t: RailTrain; far: number}[] = []
+  /** Gracz pod ziemią i najbliższe pociągi, których jakakolwiek część tam jest */
+  #choose(focusX: number, focusY: number, self: {x: number; y: number; z: number}): void {
+    const wanted: {id: number; far: number}[] = []
+    if (!this.#inside && ui.me?.riding === null && self.z <= 0.03 && tunelPod(world, Math.floor(self.x), Math.floor(self.y)))
+      wanted.push({id: ME, far: 0})
     if (!this.#inside)
       for (const t of world.moving.values()) {
         const p = poseAt(t.motion, t.lag)
@@ -197,10 +206,10 @@ export class Cutaway {
           const q = poseAt(t.motion, t.lag + (long * i) / 4)
           under = isRock(world.kind(Math.floor(q.x), Math.floor(q.y)))
         }
-        if (under) wanted.push({t, far})
+        if (under) wanted.push({id: t.id, far})
       }
     wanted.sort((a, b) => a.far - b.far)
-    const chosen = new Set(wanted.slice(0, CUTS).map(w => w.t.id))
+    const chosen = new Set(wanted.slice(0, CUTS).map(w => w.id))
     for (const c of this.#cuts) if (c.train !== null && !chosen.has(c.train) && c.force <= 0) c.train = null
     for (const id of chosen) {
       if (this.#cuts.some(c => c.train === id)) continue
@@ -231,7 +240,7 @@ export class Cutaway {
     return Math.min(9, 1.4 + cars * 1.35)
   }
 
-  #open(c: Cut, index: number, dt: number): void {
+  #open(c: Cut, index: number, dt: number, self: {x: number; y: number}): void {
     const target = c.mesh.userData.open ? 1 : 0
     // Zmiana widoku na oczy ma schować przekrój od razu
     c.force = this.#inside
@@ -240,11 +249,11 @@ export class Cutaway {
     cuts.force.value[index] = c.force
     c.mesh.visible = c.force > 0.02
     const t = c.train === null ? undefined : world.moving.get(c.train)
-    if (!t || !c.mesh.visible) return
-    const long = this.#length(t.id)
+    if (!(t || c.train === ME) || !c.mesh.visible) return
+    const long = t ? this.#length(t.id) : 0
     let [mx, mz] = [0, 0]
     for (let i = 0; i <= LINKS; i++) {
-      const p = poseAt(t.motion, t.lag - 0.5 + ((long + 1) * i) / LINKS)
+      const p = t ? poseAt(t.motion, t.lag - 0.5 + ((long + 1) * i) / LINKS) : {x: self.x + ROUND * (i / LINKS - 0.5), y: self.y}
       c.points[i]!.x = p.x
       c.points[i]!.z = p.y
       mx += p.x / (LINKS + 1)

@@ -23,6 +23,8 @@ export class Dojazdy {
   /** Pary, obok których ktoś zerwał drogę */
   #sprawdz: [number, number][] = []
   #grupy = new Map<number, number>()
+  /** Ile przystanków ma każda grupa */
+  #ile = new Map<number, number>()
   #nieaktualne = false
 
   constructor(world: World, szukaj: Szukaj) {
@@ -42,6 +44,12 @@ export class Dojazdy {
       if (this.#nowe.size < 3) this.#lacz(s)
     }
     return this.#grupa(s.id)
+  }
+
+  /** Zmienia się, gdy do grupy dojdzie przystanek albo któryś z niej wypadnie */
+  stamp(x: number, y: number): string {
+    const group = this.of(x, y)
+    return `${group}:${this.#ile.get(group) ?? 0}`
   }
 
   /** Doszła droga: przystanki, które dotąd były osobno, mogą już mieć dojazd */
@@ -136,16 +144,20 @@ export class Dojazdy {
     if (this.#nieaktualne) {
       this.#nieaktualne = false
       this.#grupy = new Map()
+      this.#ile = new Map()
       for (const start of this.#pary.keys()) {
         if (this.#grupy.has(start)) continue
         const stack = [start]
         this.#grupy.set(start, start)
+        let ile = 1
         while (stack.length)
           for (const o of this.#pary.get(stack.pop()!) ?? []) {
             if (this.#grupy.has(o)) continue
             this.#grupy.set(o, start)
             stack.push(o)
+            ile++
           }
+        this.#ile.set(start, ile)
       }
     }
     const group = this.#grupy.get(id) ?? id

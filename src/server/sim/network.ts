@@ -14,6 +14,8 @@ class Components {
   readonly #layer: Szyny
   readonly #labels = new Map<number, number>()
   readonly #sizes = new Map<number, number>()
+  /** Ile razy zmieniał się kawałek od ostatniego podziału */
+  readonly #revs = new Map<number, number>()
   #next = 1
 
   constructor(world: World, layer: Szyny) {
@@ -29,6 +31,18 @@ class Components {
     const fresh = this.#next++
     this.#sizes.set(fresh, this.#flood(x, y, fresh))
     return fresh
+  }
+
+  /** Zmienia się, gdy w tym kawałku sieci przybędzie albo ubędzie torów */
+  stamp(x: number, y: number): string {
+    const label = this.of(x, y)
+    return `${label}:${this.#revs.get(label) ?? 0}`
+  }
+
+  /** Ten sam kawałek, ale jeździ się po nim inaczej, na przykład doszedł drut */
+  changed(x: number, y: number): void {
+    const label = this.of(x, y)
+    this.#revs.set(label, (this.#revs.get(label) ?? 0) + 1)
   }
 
   #flood(x: number, y: number, label: number): number {
@@ -76,13 +90,16 @@ class Components {
       }
     }
     this.#sizes.set(main, size)
+    this.#revs.set(main, (this.#revs.get(main) ?? 0) + 1)
   }
 
   /** Po rozebraniu toru: kawałek mógł się rozpaść, więc zapominamy jego etykietę */
   cut(tiles: readonly {x: number; y: number}[]): void {
     for (const p of tiles) {
       const label = this.#labels.get(tileKey(p.x, p.y))
-      if (label !== undefined) this.#sizes.delete(label)
+      if (label === undefined) continue
+      this.#sizes.delete(label)
+      this.#revs.delete(label)
     }
   }
 }
@@ -130,6 +147,17 @@ export class Network {
 
   component(layer: Layer, x: number, y: number): number {
     return layer === 'bus' ? this.#drogi.of(x, y) : this.#parts[layer].of(x, y)
+  }
+
+  /** Po tym poznaje się, że w tym kawałku sieci można dojechać gdzie indziej niż przedtem */
+  stamp(layer: Layer, x: number, y: number): string {
+    return layer === 'bus' ? this.#drogi.stamp(x, y) : this.#parts[layer].stamp(x, y)
+  }
+
+  /** Nad torem zawisł drut: elektryczne dojadą dalej */
+  wired(tiles: readonly {x: number; y: number}[]): void {
+    if (tiles[0]) this.#parts.rail.changed(tiles[0].x, tiles[0].y)
+    this.version++
   }
 
   joined(layer: Layer, tiles: readonly {x: number; y: number}[]): void {

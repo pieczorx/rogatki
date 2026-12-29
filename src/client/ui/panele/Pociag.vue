@@ -1,25 +1,30 @@
 <script setup lang="ts">
-import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
-import {canUse, REFUND, TOOL_LEVEL} from '../../../shared/balance.ts'
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue'
+import {canUse, REFUND} from '../../../shared/balance.ts'
+import type {Vehicle} from '../../../shared/catalog/types.ts'
 import {UPGRADES, upgradePrice, type UpgradeType} from '../../../shared/catalog/upgrades.ts'
-import {vehicle} from '../../../shared/catalog/vehicles.ts'
-import {say, tr} from '../../../shared/i18n/tlumacz.ts'
+import {VEHICLE_LIST, vehicle} from '../../../shared/catalog/vehicles.ts'
+import {tr} from '../../../shared/i18n/tlumacz.ts'
+import type {Tryb} from '../../../shared/kursy.ts'
 import {NAME_LIMIT} from '../../../shared/nazwy.ts'
 import {cenaMaszynisty} from '../../../shared/przystanki.ts'
-import type {CarInfo, Reach, ReachStop, TrainSummary} from '../../../shared/protocol.ts'
+import type {Action, CarInfo, OwnTrain} from '../../../shared/protocol.ts'
 import {carFills} from '../../../shared/zapelnienie.ts'
 import {act, actions, openPanel, ui} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
 import Bilet from '../Bilet.vue'
 import Ikona from '../Ikona.vue'
+import {edytorKursu, zrodloPojazdu} from '../kurs.ts'
 import Model from '../Model.vue'
-import {dokad, miejscePociagu, mojeMiejsce, mojePociagi, nazwaCelu, przyPociagu, stacjaPociagu, znaneStacje} from '../pamiec.ts'
+import {miejscePociagu, mojeMiejsce, nazwaCelu, przyPociagu, stacjaPociagu, type ZnanaStacja, znaneStacje} from '../pamiec.ts'
 import Pewne from '../Pewne.vue'
-import {sklepik} from '../sklepik.ts'
-import {kwota, odleglosc, STATUS} from '../slowa.ts'
+import PowodPostoju from '../Powod.vue'
+import {kwota, STATUS} from '../slowa.ts'
 import Stempel from '../Stempel.vue'
 import Zapelnienie from '../Zapelnienie.vue'
+import KopieKursu from './KopieKursu.vue'
+import Kurs from './Kurs.vue'
 import MapaKursu from './MapaKursu.vue'
 
 const props = defineProps<{id: number}>()
@@ -33,35 +38,49 @@ const TABS: readonly (readonly [Tab, string])[] = [
   ['lakier', tr('Lakier')]
 ]
 
-const t = computed(() => world.trains.get(props.id))
-/** Pociąg z daleka znamy tylko z listy: bez składu, za to z położeniem i zarobkiem */
-const spis = ref<TrainSummary>()
+/** Własny pojazd spoza okolicy: serwer opisuje go na życzenie, a panel działa tak samo jak z bliska */
+const zdalny = shallowRef<OwnTrain | null>(null)
+const t = computed(() => world.trains.get(props.id) ?? zdalny.value?.info)
 const tyk = ref(0)
 let zegar = 0
 async function odswiez(): Promise<void> {
-  spis.value = (await mojePociagi())?.find(s => s.id === props.id) ?? spis.value
+  if (world.trains.has(props.id)) return void (zdalny.value = null)
+  const wynik = await actions.act({t: 'pociag', train: props.id})
+  if (wynik.ok) zdalny.value = wynik.pociag ?? null
 }
 onMounted(() => {
   void odswiez()
-  zegar = window.setInterval(() => ++tyk.value % 5 === 0 && void odswiez(), 1000)
+  zegar = window.setInterval(() => ++tyk.value % 2 === 0 && void odswiez(), 1000)
 })
-onBeforeUnmount(() => {
-  clearInterval(zegar)
-  clearTimeout(pisanie)
-})
+onBeforeUnmount(() => clearInterval(zegar))
+/** Zmiana ma być widoczna od razu, także w pojeździe, o którym serwer sam nie opowiada */
+async function zrob(action: Action): Promise<boolean> {
+  const wynik = await act(action)
+  if (wynik) await odswiez()
+  return wynik !== null
+}
 
-const moj = computed(() => (t.value ? t.value.owner === ui.me?.id : !!spis.value))
+const moj = computed(() => t.value?.owner === ui.me?.id)
 const stacja = computed(() => {
   void tyk.value
-  return t.value ? stacjaPociagu(t.value) : null
+  const s = t.value && world.trains.has(props.id) ? stacjaPociagu(t.value) : null
+  return s?.id ?? zdalny.value?.station ?? null
 })
-const status = computed(() => t.value?.status ?? spis.value?.status ?? 'postoj')
+/** Pojazdu spoza okolicy klient nie widzi, więc cenę podaje serwer */
+const najem = computed(() => {
+  void tyk.value
+  return zdalny.value?.najem ?? cenaMaszynisty(t.value && stacjaPociagu(t.value))
+})
+const gdzie = computed(() => {
+  void tyk.value
+  return miejscePociagu(props.id) ?? zdalny.value
+})
+const status = computed(() => t.value?.status ?? 'postoj')
 const opisStanu = computed(() => {
   const s = STATUS[status.value]
   const nastepna = t.value?.driver?.kind === 'maszynista' ? t.value.stops[t.value.next] : undefined
-  const cel = nastepna === undefined ? undefined : nazwaCelu(nastepna)
-  if (status.value === 'jazda' && cel) return tr('Jedzie do: {cel}', {cel})
-  if (stacja.value && s.ton === 'stoi') return tr('Stoi: {stacja}', {stacja: stacja.value.name})
+  if (status.value === 'jazda' && nastepna !== undefined) return tr('Jedzie do: {cel}', {cel: nazwaCelu(nastepna)})
+  if (stacja.value !== null && s.ton === 'stoi') return tr('Stoi: {stacja}', {stacja: nazwaCelu(stacja.value)})
   return tr(s.tekst)
 })
 const ludzie = computed(() => (t.value?.passengers ?? []).toSorted((a, b) => b[1] - a[1]))
@@ -103,14 +122,35 @@ const wartosc = (c: CarInfo): number => {
 }
 const zaCalosc = computed(() => wagony.value.reduce((s, w) => s + wartosc(w.c), 0))
 
-function poWagon(): void {
-  if (!stacja.value) return
-  sklepik.pociag = props.id
-  openPanel({kind: 'sklep', station: stacja.value.id})
+/** Kto prowadzi sam, musi stanąć; maszynista zatrzyma się na wagony i warsztat sam, na najbliższym przystanku */
+const jade = computed(() => {
+  void tyk.value
+  return t.value?.driver?.kind === 'gracz' && (world.moving.get(props.id)?.motion.v ?? 0) > 0
+})
+const zamowienia = computed(() =>
+  (t.value?.zamowienia ?? []).map((z, i) => {
+    const wagon = z.wagon === undefined ? null : vehicle(z.wagon)
+    return {i, wagon, nazwa: tr(wagon?.name ?? UPGRADES.find(u => u.id === z.ulepszenie)?.name ?? ''), cena: z.zaplacone}
+  })
+)
+const wDrodze = computed(() => zamowienia.value.flatMap(z => z.wagon ?? []))
+/** Co ten pojazd pociągnie: zespół i tramwaj drugi taki sam wóz, a lokomotywa każdy wagon */
+const wagonyDoKupienia = computed(() => {
+  const v = wagony.value[0]?.v
+  if (!v?.pull) return []
+  if (v.class !== 'lokomotywa') return [v]
+  return VEHICLE_LIST.filter(w => (w.class === 'wagon' || w.class === 'towarowy') && w.price > 0).toSorted(
+    (a, b) => a.level - b.level || a.price - b.price
+  )
+})
+const wybiera = ref(false)
+const wolne = computed(() => uciag.value - doczepione.value - wDrodze.value.length)
+async function doczep(v: Vehicle): Promise<void> {
+  if (await zrob({t: 'kup-wagon', train: props.id, vehicle: v.id})) wybiera.value = wolne.value > 0
 }
 async function odczep(): Promise<void> {
   const i = wagon.value?.i
-  if (i && (await act({t: 'odczep-wagon', train: props.id, index: i}))) wybrany.value = i - 1
+  if (i && (await zrob({t: 'odczep-wagon', train: props.id, index: i}))) wybrany.value = i - 1
 }
 async function sprzedaj(): Promise<void> {
   if (await act({t: 'sprzedaj-pociag', train: props.id})) openPanel(null)
@@ -119,82 +159,31 @@ async function sprzedaj(): Promise<void> {
 // --- Kurs ---
 
 const maszynista = computed(() => (t.value?.driver?.kind === 'maszynista' ? t.value.driver.name : null))
-const przystanki = ref<number[] | null>(null)
-const kurs = computed(() => przystanki.value ?? t.value?.stops ?? [])
-const dostepne = computed(() => {
-  const warstwa = t.value?.layer ?? spis.value?.layer
-  const tu = mojeMiejsce()
-  return [...znaneStacje().values()]
-    .filter(s => s.layer === warstwa)
-    .map(s => ({...s, d: Math.hypot(s.x - tu.x, s.y - tu.y)}))
-    .sort((a, b) => a.d - b.d)
-})
-/** Dokąd naprawdę da się dojechać i wrócić; liczy to serwer tym samym kodem, którym szuka drogi maszynista */
-const zasieg = ref<Reach | null>(null)
-let pytanie = 0
-async function zbadaj(): Promise<void> {
-  if (tab.value !== 'kurs' || !moj.value || !t.value) return
-  const nr = ++pytanie
-  // Cicho, bo to odświeżanie w tle: odmowę zobaczy się przy zatrudnianiu
-  const wynik = await zapytaj('')
-  if (nr === pytanie && wynik) zasieg.value = wynik
-}
-/** Długi kurs serwer sprawdza na raty, żeby nie zatrzymać gry innym, więc pyta się go do skutku */
-async function zapytaj(name: string): Promise<Reach | null> {
-  const stops = [...kurs.value]
-  for (let raz = 0; raz < 30; raz++) {
-    const wynik = await actions.act({t: 'zasieg', train: props.id, stops, ...(name && {name})})
-    if (!wynik.ok || !wynik.reach) return null
-    if (!wynik.reach.pending) return wynik.reach
-    await new Promise(dalej => setTimeout(dalej, 60))
-    if (stops.join() !== kurs.value.join()) return null
-  }
-  return null
-}
-watch([tab, () => kurs.value.join()], () => void zbadaj())
-
-const szukane = ref('')
-const znalezione = ref<ReachStop[] | null>(null)
-let pisanie = 0
-watch(szukane, napis => {
-  clearTimeout(pisanie)
-  if (!napis.trim()) {
-    znalezione.value = null
-    return
-  }
-  // Dopiero gdy palce na chwilę staną, bo każde pytanie to szukanie drogi
-  pisanie = window.setTimeout(async () => {
-    const wynik = await zapytaj(napis)
-    if (napis === szukane.value) znalezione.value = wynik?.stops ?? []
-  }, 300)
-})
-watch(tyk, n => n % 6 === 0 && void zbadaj())
-const naMapie = computed(() =>
-  kurs.value.flatMap(id => {
-    const s = dokad(id)
-    return s ? [{id, name: s.name, x: s.x, y: s.y}] : []
-  })
-)
-const gdziePociag = computed(() => {
-  void tyk.value
-  return miejscePociagu(props.id)
-})
-function dodaj(id: number): void {
-  if (kurs.value.at(-1) !== id && kurs.value.length < 12) przystanki.value = [...kurs.value, id]
-  szukane.value = ''
-}
-const usun = (i: number): number[] => (przystanki.value = kurs.value.filter((_, k) => k !== i))
-const zmieniony = computed(() => przystanki.value !== null && przystanki.value.join() !== (t.value?.stops ?? []).join())
-async function zatrudnij(): Promise<void> {
-  if (await act({t: 'zatrudnij', train: props.id, stops: [...kurs.value]})) przystanki.value = null
-}
 const mozeZatrudnic = computed(() => canUse('maszynista', ui.me?.level ?? 1))
+const duza = ref(false)
+const kurs = edytorKursu({
+  ...zrodloPojazdu(props.id),
+  kurs: () => t.value ?? {stops: [], next: 0},
+  miejsce: () => gdzie.value,
+  czynny: () => tab.value === 'kurs' && moj.value && mozeZatrudnic.value
+})
+async function zatrudnij(stops: number[], tryb: Tryb, auto: boolean): Promise<void> {
+  if (await zrob({t: 'zatrudnij', train: props.id, stops, tryb, auto})) kurs.porzuc()
+}
 
-const najblizsze = computed(() => dostepne.value.filter(s => s.id !== stacja.value?.id).slice(0, 4))
-
+/** Przystanki, na które może zawieźć laweta: najpierw własne, potem najbliższe pojazdu */
+const najblizsze = computed(() => {
+  const tu = gdzie.value ?? mojeMiejsce()
+  const daleko = (s: ZnanaStacja): number => Math.hypot(s.x - tu.x, s.y - tu.y) + (s.owner === ui.me?.id ? 0 : 1e6)
+  return [...znaneStacje().values()]
+    .filter(s => s.layer === t.value?.layer && s.id !== stacja.value)
+    .sort((a, b) => daleko(a) - daleko(b))
+    .slice(0, 4)
+})
 // --- Warsztat i lakier ---
 
 const ma = (u: UpgradeType): boolean => wagony.value[0]?.c.upgrades?.includes(u.id) ?? false
+const zamowione = (u: UpgradeType): boolean => t.value?.zamowienia?.some(z => z.ulepszenie === u.id) ?? false
 const cenaUlepszenia = (u: UpgradeType): number => {
   const caly = u.id === 'fotele' || u.id === 'klima'
   return upgradePrice(
@@ -222,11 +211,10 @@ const barwy = computed(() => {
   return w ? (w.c.paint ?? {body: w.v.look.colors.body, accent: w.v.look.colors.accent}) : {body: '', accent: ''}
 })
 const maluj = (paint: {body: string; accent: string} | null): unknown =>
-  wagon.value && act({t: 'maluj', train: props.id, index: wagon.value.i, paint})
+  wagon.value && zrob({t: 'maluj', train: props.id, index: wagon.value.i, paint})
 
 function pokaz(): void {
-  const at = miejscePociagu(props.id) ?? spis.value
-  if (at) actions.lookAt(at.x, at.y)
+  if (gdzie.value) actions.lookAt(gdzie.value.x, gdzie.value.y)
 }
 const blisko = computed(() => {
   void tyk.value
@@ -237,15 +225,16 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
 
 <template>
   <Arkusz
-    v-if="t || spis"
-    :tytul="tr(t?.name ?? spis!.name)"
+    v-if="t"
+    :tytul="tr(t.name)"
     :podtytul="opisStanu"
+    :szeroki="tab === 'kurs' && duza"
     :zmiana="moj ? NAME_LIMIT.pociag : undefined"
     :nazywane="{co: {co: 'pociag'}, dzieje: {}}"
     @nazwij="(name, price, odmowa) => act({t: 'nazwij-pociag', train: id, name, price}, odmowa)"
   >
-    <template v-if="t" #gora>
-      <div class="szyny niebo" role="group" :aria-label="tr('Skład pociągu')">
+    <template #gora>
+      <div v-if="tab !== 'kurs'" class="szyny niebo" role="group" :aria-label="tr('Skład pociągu')">
         <button
           v-for="w in wagony"
           :key="w.i"
@@ -258,13 +247,17 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
           <Zapelnienie v-else-if="w.v.cargo" :ile="w.c.load?.amount ?? 0" :miejsc="w.v.cargo" towar maly />
           <Model :pojazd="w.v" :malowanie="w.c.paint" :ludzie="w.seats ? w.people / w.seats : 0" widok="bok" :skala="72" :wys="74" />
         </button>
+        <!-- Zamówione stoją już w składzie, tylko jeszcze bez kolorów -->
+        <span v-for="(v, i) in wDrodze" :key="`z${i}`" class="wdrodze">
+          <Model :pojazd="v" widok="bok" :skala="72" :wys="74" :opis="tr('{nazwa}: czeka na doczepienie', {nazwa: tr(v.name)})" />
+        </span>
         <button
-          v-if="moj && doczepione < uciag"
+          v-if="moj && wolne > 0"
           type="button"
           class="nowy"
-          :disabled="!stacja"
+          :aria-pressed="wybiera"
           :aria-label="tr('Dodaj wagon')"
-          @click="poWagon"
+          @click="((tab = 'sklad'), (wybiera = !wybiera))"
         >
           <Ikona znak="plus" />
         </button>
@@ -274,17 +267,14 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
           {{ nazwa }}
         </button>
       </nav>
+      <MapaKursu v-if="moj && tab === 'kurs' && mozeZatrudnic" v-model:duza="duza" :k="kurs" />
     </template>
 
-    <!-- Obcy albo daleki pociąg: tylko to, co wiadomo -->
-    <section v-if="!t" class="sekcja">
-      <p>{{ tr('Jest za daleko, żeby zajrzeć do środka. Zarobił {cena}.', {cena: kwota(spis!.earned)}) }}</p>
-      <div class="rzad">
-        <button type="button" class="guzik" data-start @click="pokaz"><Ikona znak="oko" /> {{ tr('Pokaż, gdzie jest') }}</button>
-      </div>
+    <section v-if="moj && t.powod && (tab === 'sklad' || tab === 'kurs')" class="sekcja">
+      <PowodPostoju :powod="t.powod" :layer="t.layer" />
     </section>
 
-    <template v-else-if="tab === 'sklad' || !moj">
+    <template v-if="tab === 'sklad' || !moj">
       <section class="sekcja">
         <h3>{{ wagon && tr(wagon.v.name) }} <span class="cicho">{{ wagon?.v.model && tr(wagon.v.model) }}</span></h3>
         <Zapelnienie v-if="t.seats" class="calosc" :ile="ludzi" :miejsc="t.seats" slowo />
@@ -296,13 +286,41 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
           </li>
         </ul>
       </section>
-      <section v-if="moj && (uciag || wagon?.i || !stacja)" class="sekcja">
-        <p v-if="!stacja" class="uwaga odstep">
-          <Ikona znak="stacja" /> {{ tr('Wagony i warsztat działają tylko na przystanku, na postoju.') }}
+      <section v-if="!moj && t.gosc === ui.me?.id" class="sekcja">
+        <h3>{{ tr('Stoi na twoim torze') }}</h3>
+        <p class="odstep">
+          {{ tr('Należy do: {kto}. Laweta odwiezie go na przystanek właściciela, a ten się o tym dowie.', {kto: t.ownerName}) }}
         </p>
+        <button type="button" class="guzik pelny" data-start @click="act({t: 'odeslij', train: id})">
+          <Ikona znak="laweta" /> {{ tr('Odeślij') }}
+        </button>
+      </section>
+      <section v-if="moj && zamowienia.length" class="sekcja">
+        <h3>{{ tr('Zapłacone, w drodze') }}</h3>
+        <p class="cicho">{{ tr('Dołączy na najbliższym przystanku, na którym skład się zmieści.') }}</p>
+        <ul>
+          <li v-for="z in zamowienia" :key="z.i" class="zamowione">
+            <span class="rosnie">{{ z.nazwa }}</span>
+            <button type="button" class="guzik" @click="zrob({t: 'odwolaj-zamowienie', train: id, index: z.i})">
+              {{ tr('Odwołaj, wróci {cena}', {cena: kwota(z.cena)}) }}
+            </button>
+          </li>
+        </ul>
+      </section>
+      <section v-if="moj && (uciag || wagon?.i)" class="sekcja">
+        <p v-if="jade" class="uwaga odstep"><Ikona znak="hamulec" /> {{ tr('Zatrzymaj się, a przebudujesz skład.') }}</p>
         <div class="rzad">
-          <button v-if="uciag" type="button" class="guzik pelny" data-start :disabled="!stacja || doczepione >= uciag" @click="poWagon">
-            <Ikona znak="plus" /> {{ tr('Dodaj wagon') }}
+          <button
+            v-if="uciag"
+            type="button"
+            class="guzik"
+            :class="{pelny: !wybiera}"
+            :data-start="!t.powod || undefined"
+            :disabled="wolne < 1 || jade"
+            :aria-expanded="wybiera"
+            @click="wybiera = !wybiera"
+          >
+            <Ikona :znak="wybiera ? 'zamknij' : 'plus'" /> {{ wybiera ? tr('Zwiń wagony') : tr('Dodaj wagon') }}
           </button>
           <Pewne
             v-if="wagon?.i"
@@ -310,17 +328,31 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
             :opis="tr('Odczep ten wagon')"
             :pytanie="tr('Sprzedaj za {cena}', {cena: kwota(wartosc(wagon.c))})"
             ikona="minus"
-            :disabled="!stacja"
+            :disabled="jade"
             @tak="odczep"
           />
         </div>
+        <template v-if="wybiera && wolne > 0">
+          <p class="cicho polka">
+            {{
+              stacja === null
+                ? tr('Kup teraz, a wagon dołączy sam na najbliższym przystanku.')
+                : tr('Skład stoi przy przystanku, więc wagon dołączy od razu.')
+            }}
+          </p>
+          <div v-for="v in wagonyDoKupienia" :key="v.id" class="dowziecia">
+            <Bilet :opis="tr(v.name)" :cena="v.price" :poziom="v.level" :powod="jade ? tr('najpierw stań') : undefined" @kup="doczep(v)">
+              <Model :pojazd="v" :szer="118" :wys="52" przytnij />
+            </Bilet>
+          </div>
+        </template>
       </section>
-      <section v-if="moj && (!stacja || STATUS[status].ton === 'zle')" class="sekcja">
+      <section v-if="moj && (stacja === null || STATUS[status].ton === 'zle')" class="sekcja">
         <h3>{{ tr('Pociąg utknął?') }}</h3>
         <p v-if="najblizsze.length" class="cicho odstep">{{ tr('Laweta zawiezie go na przystanek. Pasażerowie wysiądą.') }}</p>
         <p v-else class="cicho">{{ tr('Laweta potrzebuje innego przystanku, a żadnego nie znasz.') }}</p>
         <div class="rzad">
-          <button v-for="s in najblizsze" :key="s.id" type="button" class="guzik" @click="act({t: 'przywolaj', train: id, station: s.id})">
+          <button v-for="s in najblizsze" :key="s.id" type="button" class="guzik" @click="zrob({t: 'przywolaj', train: id, station: s.id})">
             <Ikona znak="laweta" /> {{ nazwaCelu(s.id) }}
           </button>
         </div>
@@ -328,14 +360,14 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
       <section v-if="moj" class="sekcja">
         <div class="rzad">
           <button type="button" class="guzik" @click="pokaz"><Ikona znak="oko" /> {{ tr('Pokaż') }}</button>
-          <button v-if="!wSrodku && !maszynista" type="button" class="guzik" :disabled="!blisko" @click="act({t: 'wsiadz', train: id})">
-            <Ikona znak="wsiadz" /> {{ blisko ? tr('Wsiądź', undefined, 'pociąg') : tr('Podejdź, żeby wsiąść') }}
+          <button v-if="!wSrodku && !maszynista && blisko" type="button" class="guzik" @click="act({t: 'wsiadz', train: id})">
+            <Ikona znak="wsiadz" /> {{ tr('Wsiądź', undefined, 'pociąg') }}
           </button>
           <Pewne
             :opis="tr('Sprzedaj')"
             :pytanie="tr('Sprzedaj za {cena}', {cena: kwota(zaCalosc)})"
             ikona="sklep"
-            :disabled="!stacja"
+            :disabled="jade"
             @tak="sprzedaj"
           />
         </div>
@@ -343,91 +375,20 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
     </template>
 
     <template v-else-if="tab === 'kurs'">
-      <section class="sekcja">
-        <h3>{{ maszynista ? tr('Prowadzi {kto}', {kto: maszynista}) : tr('Kto ma prowadzić?') }}</h3>
-        <ol v-if="kurs.length" class="linia">
-          <li v-for="(s, i) in kurs" :key="`${i}-${s}`" :class="{teraz: !przystanki && i === t.next}">
-            <span>{{ nazwaCelu(s) }}</span>
-            <button type="button" :aria-label="tr('Usuń przystanek {nazwa}', {nazwa: nazwaCelu(s)})" @click="usun(i)">
-              <Ikona znak="zamknij" />
-            </button>
-          </li>
-        </ol>
-        <p v-else>{{ tr('Wskaż po kolei przystanki, a maszynista będzie jeździł między nimi w kółko.') }}</p>
-        <Bilet
-          v-if="!maszynista"
-          class="bilet"
-          :opis="tr('Zatrudnij')"
-          :cena="cenaMaszynisty(stacja)"
-          :poziom="TOOL_LEVEL.maszynista"
-          :powod="kurs.length < 2 ? tr('wybierz jeszcze {n}', {n: 2 - kurs.length}) : wSrodku ? tr('najpierw wysiądź') : undefined"
-          @kup="zatrudnij"
-        />
-        <div v-else class="rzad bilet">
-          <button v-if="zmieniony" type="button" class="guzik pelny" :disabled="kurs.length < 2" @click="zatrudnij">
-            <Ikona znak="gotowe" /> {{ tr('Zapisz kurs') }}
-          </button>
-          <button v-if="zmieniony" type="button" class="guzik" @click="przystanki = null">{{ tr('Cofnij zmiany') }}</button>
-          <Pewne
-            v-else
-            :opis="tr('Zwolnij', undefined, 'maszynistę')"
-            :pytanie="tr('Zwolnij: {kto}', {kto: maszynista})"
-            ikona="wysiadz"
-            @tak="act({t: 'zwolnij', train: id})"
-          />
-        </div>
-      </section>
-      <section v-if="mozeZatrudnic" class="sekcja">
-        <h3>{{ tr('Dokąd dojedzie') }}</h3>
-        <p v-if="!zasieg" class="cicho">{{ tr('Sprawdzamy tory…') }}</p>
-        <template v-else>
-          <div v-if="zasieg.why" class="odstep">
-            <p class="uwaga"><Ikona znak="narzedzia" /> {{ say(zasieg.why.text) }}</p>
-            <button type="button" class="guzik miejsce" @click="actions.lookAt(zasieg.why.x + 0.5, zasieg.why.y + 0.5)">
-              <Ikona znak="oko" /> {{ tr('Pokaż to miejsce') }}
-            </button>
-          </div>
-          <MapaKursu :stacje="zasieg.stops" :kurs="naMapie" :pociag="gdziePociag" :urwane="zasieg.why" @wybierz="dodaj" />
-          <template v-if="zasieg.more || szukane">
-            <p class="cicho">{{ tr('Lista pokazuje tylko najbliższe przystanki. Dalszy wpisz z nazwy.') }}</p>
-            <input
-              v-model="szukane"
-              class="pole odstep"
-              maxlength="40"
-              :placeholder="tr('Nazwa przystanku')"
-              :aria-label="tr('Nazwa przystanku')"
-              autocomplete="off"
-              enterkeyhint="search"
-              @keydown.stop
-              @keydown.esc="szukane = ''"
-            />
-            <p v-if="znalezione && !znalezione.length" class="uwaga">{{ tr('Do przystanku o takiej nazwie stąd nie dojedzie') }}</p>
-          </template>
-          <button
-            v-for="s in znalezione ?? zasieg.stops"
-            :key="s.id"
-            type="button"
-            class="wiersz"
-            :disabled="kurs.at(-1) === s.id || kurs.length >= 12"
-            @click="dodaj(s.id)"
-          >
-            <Ikona znak="plus" />
-            <span class="rosnie">
-              {{ s.name }}
-              <small>
-                <template v-if="s.owner !== ui.me?.id">{{ s.ownerName }} · </template>
-                {{ tr('czeka {n}', {n: s.waiting}) }}
-                <template v-if="s.pay"> · {{ tr('komplet da ok. {cena}', {cena: kwota(s.pay)}) }}</template>
-              </small>
-            </span>
-            <span class="cicho liczba">{{ odleglosc(s.far) }}</span>
-          </button>
-        </template>
-      </section>
+      <Kurs
+        :k="kurs"
+        :maszynista="maszynista"
+        :cena="najem"
+        :powod="wSrodku ? tr('najpierw wysiądź') : undefined"
+        @zapisz="zatrudnij"
+        @zwolnij="zrob({t: 'zwolnij', train: id})"
+      />
+      <KopieKursu v-if="mozeZatrudnic" :id="id" :k="kurs" />
     </template>
 
     <section v-else-if="tab === 'warsztat'" class="sekcja">
-      <p v-if="!stacja" class="uwaga odstep"><Ikona znak="stacja" /> {{ tr('Warsztat działa tylko na przystanku, na postoju.') }}</p>
+      <p v-if="jade" class="uwaga odstep"><Ikona znak="hamulec" /> {{ tr('Zatrzymaj się, a mechanik wejdzie pod spód.') }}</p>
+      <p v-else-if="stacja === null" class="cicho odstep">{{ tr('Mechanik czeka na najbliższym przystanku. Zapłacone zamontuje sam.') }}</p>
       <ul>
         <li v-for="u in UPGRADES" :key="u.id" class="ulepszenie">
           <Ikona :znak="u.id" />
@@ -436,13 +397,14 @@ const wSrodku = computed(() => ui.me?.riding === props.id)
             <p>{{ tr(u.what) }}. <span class="cicho">{{ tr(u.joke) }}</span></p>
           </div>
           <Stempel v-if="ma(u)" :napis="tr('Jest')" maly />
+          <Stempel v-else-if="zamowione(u)" :napis="tr('W drodze')" maly />
           <Bilet
             v-else
             class="maly"
             :opis="tr('Zamontuj')"
             :cena="cenaUlepszenia(u)"
-            :powod="stacja ? undefined : tr('nie na przystanku')"
-            @kup="act({t: 'ulepsz-pociag', train: id, upgrade: u.id})"
+            :powod="jade ? tr('najpierw stań') : undefined"
+            @kup="zrob({t: 'ulepsz-pociag', train: id, upgrade: u.id})"
           />
         </li>
       </ul>
@@ -604,17 +566,6 @@ h3 {
   margin: 2px 0 8px;
 }
 
-.miejsce {
-  margin-top: 8px;
-}
-
-.wiersz small {
-  display: block;
-  margin-top: 4px;
-  color: var(--szary);
-  font: 600 17px/1.05 var(--napis);
-}
-
 .dokad li {
   display: flex;
   align-items: center;
@@ -634,87 +585,29 @@ h3 {
   --ikona: 20px;
 }
 
-/* Kurs jak schemat linii: kreska i przystanki */
-.linia {
-  margin: 4px 0 12px;
+.wdrodze {
+  display: grid;
+  flex: none;
+  align-self: flex-end;
+  filter: grayscale(1) brightness(1.25);
+  opacity: 0.6;
 }
 
-.linia li {
-  position: relative;
+.polka {
+  margin: 14px 0 16px;
+}
+
+.dowziecia + .dowziecia {
+  margin-top: 20px;
+}
+
+.zamowione {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  min-height: 46px;
-  padding-left: 32px;
-  font: 700 23px/1 var(--napis);
+  gap: 12px;
+  margin-top: 8px;
+  font: 700 21px/1.05 var(--napis);
 }
-
-.linia li::before {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 9px;
-  width: 6px;
-  background: var(--czerwien);
-  content: '';
-}
-
-.linia li:first-child::before {
-  top: 50%;
-}
-
-.linia li:last-child::before {
-  bottom: 50%;
-}
-
-.linia li::after {
-  position: absolute;
-  top: 50%;
-  left: 2px;
-  width: 20px;
-  height: 20px;
-  border: 4px solid var(--czerwien);
-  border-radius: 7px;
-  corner-shape: bevel;
-  background: #fff;
-  content: '';
-  translate: 0 -50%;
-}
-
-.linia li.teraz::after {
-  background: var(--zolty);
-  border-color: var(--druk);
-}
-
-.linia button {
-  --ikona: 14px;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  background: none;
-  color: var(--szary);
-}
-
-.linia button:hover {
-  color: var(--czerwien-c);
-}
-
-.bilet {
-  margin-top: 10px;
-}
-
-.wiersz {
-  --ikona: 16px;
-  min-height: 48px;
-  font: 680 21px/1 var(--napis);
-}
-
-.wiersz:disabled {
-  color: var(--szary);
-}
-
 .rosnie {
   flex: 1;
 }

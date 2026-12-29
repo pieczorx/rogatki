@@ -43,6 +43,7 @@ import type {
 import {PODGLAD, TILE_RECORD, VIEW} from '../shared/protocol.ts'
 import {MapaPasow, type PasyView, type Plyta, type Przeciecie, SWIATLA_OD} from '../shared/pasy.ts'
 import type {TileView, TrackError} from '../shared/rail.ts'
+import {tunelPod, zbocze} from '../shared/gory.ts'
 import {frozenIn, standable, swimmable} from '../shared/seasons.ts'
 import {bezToru, SpisWezlow, type Wezel, zasieg} from '../shared/wezly.ts'
 import {ODSNIEZONE_MS} from '../shared/skutki.ts'
@@ -144,7 +145,7 @@ interface WorldEvents {
   /** Nowe połączenie: to, co było sprawdzone, mogło się w międzyczasie zmienić */
   reset: () => void
   /** Serwer postawił gracza gdzie indziej, niż pokazuje klient */
-  moved: (x: number, y: number) => void
+  moved: (x: number, y: number, z?: number) => void
 }
 
 /** To, co klient wie o świecie. Teren liczy sam z ziarna, a resztę dostaje z serwera dla okolicy 5×5 kawałków. */
@@ -237,6 +238,9 @@ export class ClientWorld implements TileView, LandView, PasyView {
     const empty = (): Uint8Array => new Uint8Array(CHUNK_TILES)
     // Kopia, bo bajty z sieci są widokiem na bufor całej wiadomości
     const layer = (data: Uint8Array | null): Uint8Array => (data ? new Uint8Array(data) : empty())
+    const deposits = this.gen
+      .depositsIn(cx * CHUNK - 1, cy * CHUNK - 1, cx * CHUNK + CHUNK, cy * CHUNK + CHUNK)
+      .filter(d => !info.buried?.includes(d.site))
     const chunk: ClientChunk = {
       key,
       cx,
@@ -250,12 +254,12 @@ export class ClientWorld implements TileView, LandView, PasyView {
       wire: layer(info.wire),
       surface: layer(info.surface),
       pasy: info.pasy ? new Uint16Array(new Uint8Array(info.pasy).buffer) : new Uint16Array(CHUNK_TILES),
-      deposits: this.gen.depositsIn(cx * CHUNK, cy * CHUNK, cx * CHUNK + CHUNK - 1, cy * CHUNK + CHUNK - 1)
+      deposits: deposits.filter(d => chunkAt(d.x, d.y) === key)
     }
     this.chunks.set(key, chunk)
     for (const w of info.wezly ?? []) this.spis.add(w)
     this.#przebudowa(cx * CHUNK, cy * CHUNK, (cx + 1) * CHUNK, (cy + 1) * CHUNK)
-    for (const d of this.gen.depositsIn(cx * CHUNK - 1, cy * CHUNK - 1, cx * CHUNK + CHUNK, cy * CHUNK + CHUNK)) {
+    for (const d of deposits) {
       for (const [dx, dy] of [
         [0, 0],
         [1, 0],
@@ -548,6 +552,14 @@ export class ClientWorld implements TileView, LandView, PasyView {
     return this.#deposits.get(tileKey(x, y))
   }
 
+  /** Wysokość narysowanego zbocza; zna ją ten, kto rysuje, bo rozchwiał narożniki siatki */
+  relief: (px: number, py: number) => number | null = () => null
+
+  /** Powierzchnia ziemi, także nad tunelem: tam trafia wskaźnik */
+  surfaceLevel(px: number, py: number): number {
+    return this.ground(px, py, isRock(this.kind(Math.floor(px), Math.floor(py))) ? 1 : 0)
+  }
+
   /** Wysokość narożnika siatki */
   corner(x: number, y: number): number {
     const c = this.#tile(x, y)
@@ -557,13 +569,13 @@ export class ClientWorld implements TileView, LandView, PasyView {
 
   /** Wysokość gruntu w dowolnym punkcie; na moście i w tunelu poziom toru, na pomoście desek, a na estakadzie (`z`) jej jezdni */
   ground(px: number, py: number, z = 0): number {
-    if (z > 0.03) return z + 0.03
     const x = Math.floor(px)
     const y = Math.floor(py)
     const kind = this.kind(x, y)
-    const deck = isRock(kind) ? null : (this.#deck(px, py) ?? (planksAt(this, px, py) ? PLANKS : null))
+    if (isRock(kind)) return z <= 0.03 && tunelPod(this, x, y) ? 0.7 : (this.relief(px, py) ?? zbocze(this, px, py))
+    if (z > 0.03) return z + 0.03
+    const deck = this.#deck(px, py) ?? (planksAt(this, px, py) ? PLANKS : null)
     if (isWater(kind)) return deck ?? -0.25
-    if (isRock(kind) && (this.rail(x, y) || this.tram(x, y))) return 0.7
     const u = px - x
     const v = py - y
     const top = this.corner(x, y) * (1 - u) + this.corner(x + 1, y) * u

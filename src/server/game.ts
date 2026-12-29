@@ -54,15 +54,18 @@ import {
 import {planksAt} from '../shared/pomosty.ts'
 import {paceAt} from '../shared/jazda.ts'
 import type {Race} from '../shared/races.ts'
+import {krokPieszo, osiadzPieszo, zar, zbocze} from '../shared/gory.ts'
 import {frozenIn, standable, swimmable} from '../shared/seasons.ts'
+import {type Szczyt, viewFrom} from '../shared/szczyty.ts'
 import {isOpen} from '../shared/skutki-budynkow.ts'
 import {WireWriter} from '../shared/wire.ts'
-import {isWater} from '../shared/worldgen.ts'
+import {isRock, isWater} from '../shared/worldgen.ts'
 import {aloft, barred, LAG} from '../shared/zwodzone.ts'
 import {act} from './actions.ts'
 import {accountOf, deviceSeen} from './konta.ts'
 import {leaveAuto, stepPicks} from './do/auta.ts'
 import {type Cast, cutLine, stepFishing} from './do/fishing.ts'
+import {onSlope} from './do/gory.ts'
 import {pokazZnak, stepKompas} from './do/kompas.ts'
 import {bridgeInfo, strainBridge} from './do/mosty.ts'
 import {leaveTrial, stepTrials} from './do/salony.ts'
@@ -93,6 +96,8 @@ import {slawaOf, stepSlawa} from './sim/slawa.ts'
 import {hornStatek, leaveStatek, returnToDeck, steerStatek, stepStatki} from './sim/statki.ts'
 import {Occupancy} from './sim/zajetosc.ts'
 import {stepTowns} from './sim/towns.ts'
+import {stepPorzucone, uKogo} from './sim/kraksy.ts'
+import {stepKursy} from './sim/kurs.ts'
 import {specOf, stepTrain} from './sim/trains.ts'
 import {stepTramwaje} from './sim/tramwaje.ts'
 import {stepAccidents} from './sim/wypadki.ts'
@@ -120,13 +125,16 @@ const CROWD = 40
 /** Odmowa z powodem, który gracz zobaczy na ekranie */
 export class Refusal extends Error {
   readonly reason: Msg
-  constructor(reason: Msg) {
+  /** Cudze pojazdy, przez które się nie udało: gracz może je stąd odesłać */
+  readonly zawadza: number[] | undefined
+  constructor(reason: Msg, zawadza?: number[]) {
     super(translate(SOURCE, typeof reason === 'string' ? reason : reason.t))
     this.reason = reason
+    this.zawadza = zawadza
   }
 }
-export const refuse = (reason: Msg): never => {
-  throw new Refusal(reason)
+export const refuse = (reason: Msg, zawadza?: number[]): never => {
+  throw new Refusal(reason, zawadza)
 }
 
 export interface Session {
@@ -286,7 +294,7 @@ export class Game {
     if (player.gear !== null && !player.gears.includes(player.gear)) player.gear = null
     // Lód mógł stopnieć pod kimś, kto wyszedł z gry na środku jeziora
     if (!player.explored.length) Object.assign(player, this.spawnSpot())
-    else if (!this.canStand(player.x, player.y)) Object.assign(player, shore(this, player.x, player.y) ?? this.spawnSpot())
+    else if (!this.canHold(player.x, player.y)) Object.assign(player, shore(this, player.x, player.y) ?? this.spawnSpot())
     player.seen = this.time
     const session: Session = {
       player,
@@ -395,6 +403,11 @@ export class Game {
     return !this.world.gen.sightWall(x, y) && !aloft(this.world, px, py) && standable(...this.#underfoot(px, py))
   }
 
+  /** Czy da się tu zostać. Na zboczu góry też, ale nikogo się tam nie stawia: `canStand` szuka miejsca na ziemi. */
+  canHold(px: number, py: number): boolean {
+    return this.canStand(px, py) || isRock(this.world.kind(Math.floor(px), Math.floor(py)))
+  }
+
   canSwim(px: number, py: number): boolean {
     return inWorld(Math.floor(px), Math.floor(py)) && swimmable(...this.#underfoot(px, py))
   }
@@ -425,14 +438,14 @@ export class Game {
     const before = chunkAt(p.x, p.y)
     p.x = x
     p.y = y
-    p.z = this.world.spis.osiadz(x, y, p.z ?? 0)
+    p.z = osiadzPieszo(this.world, x, y, p.z ?? 0)
     const s = this.sessions.get(p.id)
     if (s) {
       s.stride = 3
       this.#place(s)
       if (s.center !== chunkAt(x, y)) this.#look(s)
     }
-    this.tell(p, {x, y})
+    this.tell(p, {x, y, z: p.z ?? 0})
     this.showPlayer(p)
     // Kto został w starym miejscu, też musi zobaczyć, że tu nikogo już nie ma
     if (s && before !== chunkAt(x, y)) this.out.chunk(before, 'gracze', [this.playerInfo(p)])
@@ -452,7 +465,9 @@ export class Game {
       return
     const p = s.player
     // Trafienie pomidorem klient liczy dokładnie, a serwer z zapasem, bo wieść o nim idzie przez sieć
-    const z = this.world.spis.krok(p.x, p.y, p.z ?? 0, x, y, 0.5, 0.2)
+    const rock = isRock(this.world.kind(Math.floor(x), Math.floor(y)))
+    // Klient ściął róg przed wylotem i sam wie, że jest już nad tunelem: ściana w środku góry nikogo nie cofa
+    const z = krokPieszo(this.world, p.x, p.y, p.z ?? 0, x, y, 0.5, 0.2) ?? (rock ? zbocze(this.world, x, y) : null)
     const wet = !z && this.canSwim(x, y)
     const fit = landPace(p.items, s.buffs, this.time)
     // Kawa i trampki pomagają nogom, a nie pływaniu
@@ -467,8 +482,9 @@ export class Game {
     s.strideAt = this.time
     const move = Math.hypot(x - p.x, y - p.y)
     const gate = !z && barred(this.world, p, {x, y}, this.time - LAG)
-    if (move > s.stride || z === null || gate || !(wet || z > 0.03 || this.canStand(x, y))) {
-      this.tell(p, {x: p.x, y: p.y})
+    const hot = rock && z !== null && z > 0.03 && zar(this.world, x, y)
+    if (move > s.stride || z === null || gate || hot || !(wet || z > 0.03 || this.canStand(x, y))) {
+      this.tell(p, {x: p.x, y: p.y, z: p.z ?? 0})
       return
     }
     if (z > 0.03) p.z = z
@@ -482,6 +498,7 @@ export class Game {
     const cast = this.casts.get(id)
     if (cast && Math.hypot(x - cast.x, y - cast.y) > 0.7) cutLine(this, p, 'Wędka zwinięta')
     checkFinish(this, p)
+    if (rock && p.z) onSlope(this, p)
     if (wet || this.swimmers.has(s)) swim(this, s, move)
     strainBridge(this, p)
   }
@@ -613,14 +630,41 @@ export class Game {
   }
 
   #lookout: Generator<void> | null = null
+  /** Widoki ze szczytów czekające na swoją kolej */
+  readonly #views = new Map<number, Szczyt>()
 
+  /** Z góry widać dalej: kawałki dochodzą do mapy po trochu, żeby nikt na dole tego nie poczuł */
+  lookFrom(p: Player, s: Szczyt): void {
+    const seen = this.sessions.get(p.id)?.explored
+    if (seen && this.#unseen(seen, s.x, s.y, viewFrom(s)).length) this.#views.set(p.id, s)
+  }
+
+  *#lookDown(id: number, s: Szczyt): Generator<void> {
+    let n = 0
+    for (const key of this.#unseen(this.sessions.get(id)?.explored ?? new Set(), s.x, s.y, viewFrom(s))) {
+      const {x, y} = chunkOf(key)
+      yield* this.world.prepare(x, y)
+      const now = this.sessions.get(id)
+      if (!now) return
+      if (now.explored.has(key)) continue
+      this.#show(now.player, [key])
+      n++
+      yield
+    }
+    const p = this.sessions.get(id)?.player
+    if (p && n) this.toast(p, msg('Ze szczytu widać {n} {n|nowy kawałek|nowe kawałki|nowych kawałków} mapy.', {n}), 'dobrze')
+  }
   /** Obserwatoria po kolei, po odrobinie na takt. Co zostało, widać z budynku i mapy gracza, więc restart niczego nie gubi. */
   #survey(): void {
     const {lookouts, buildings, players} = this.world
-    if (!lookouts.size) return
+    if (!lookouts.size && !this.#views.size && !this.#lookout) return
     const until = performance.now() + SURVEY_MS
     do {
-      if (!this.#lookout) {
+      const [view] = this.#lookout ? [] : this.#views
+      if (view) {
+        this.#views.delete(view[0])
+        this.#lookout = this.#lookDown(...view)
+      } else if (!this.#lookout) {
         const open = [...lookouts].map(id => buildings.get(id)!).find(b => players.has(b.owner ?? 0) && isOpen(b))
         if (!open) return
         this.#lookout = this.#lookAround(open)
@@ -752,7 +796,7 @@ export class Game {
     try {
       return act(this, p, action)
     } catch (error) {
-      if (error instanceof Refusal) return {ok: false, error: error.reason}
+      if (error instanceof Refusal) return {ok: false, error: error.reason, ...(error.zawadza && {zawadza: error.zawadza})}
       // Popsuta wiadomość z sieci nie może zatrzymać świata innym
       console.error('[czynność]', action?.t, error)
       return {ok: false, error: 'Coś się zacięło, spróbuj jeszcze raz'}
@@ -826,6 +870,8 @@ export class Game {
     const dt = TICK_MS / 1000
     stepSignals(this)
     for (const t of this.world.trains.values()) stepTrain(this, t, dt)
+    stepKursy(this)
+    if (this.tick % 100 === 50) stepPorzucone(this)
     stepAutos(this, dt)
     stepStatki(this, dt)
     if (this.tick % 3 === 0) stepZwodzone(this)
@@ -1005,6 +1051,7 @@ export class Game {
       level,
       x,
       y,
+      z: p.z ?? 0,
       riding,
       goal,
       stats,
@@ -1019,6 +1066,7 @@ export class Game {
       orders,
       title,
       titles,
+      szczyty: p.szczyty ?? [],
       auto,
       items,
       bag,
@@ -1079,6 +1127,8 @@ export class Game {
   }
 
   trainInfo(t: Train): TrainInfo {
+    const {powod} = this.track.trip(t)
+    const host = t.motion.v || t.status === 'wykolejony' ? null : uKogo(this, t)
     const passengers = new Map<number, number>()
     for (const g of t.groups) passengers.set(g.to, (passengers.get(g.to) ?? 0) + g.count)
     return {
@@ -1094,7 +1144,13 @@ export class Game {
       seats: specOf(t).seats,
       stops: t.stops,
       next: t.next,
+      ...(t.tryb && {tryb: t.tryb}),
+      ...(t.wstecz && {wstecz: t.wstecz}),
+      ...(t.auto && {auto: t.auto}),
+      ...(t.zamowienia && {zamowienia: t.zamowienia}),
       status: t.status,
+      ...(powod && {powod}),
+      ...(host && {gosc: host.id}),
       ...(t.status === 'wykolejony' && {until: t.waitUntil})
     }
   }
@@ -1191,6 +1247,7 @@ export class Game {
     const {x: cx, y: cy} = chunkOf(key)
     const w = this.world
     const c = w.chunk(cx, cy)
+    const buried = w.buriedIn(cx, cy)
     const here = (x: number, y: number): boolean => chunkAt(x, y) === key
     const trains: TrainInfo[] = []
     for (const id of [...w.trainGrid.in(key)].sort((a, b) => a - b)) {
@@ -1210,6 +1267,7 @@ export class Game {
       wire: rawLayer(c.wire),
       surface: rawLayer(c.surface),
       pasy: rawLayer(c.pasy),
+      ...(buried.length && {buried}),
       plots: w.plotsIn(key),
       parcels: w.parcelsIn(key).map(plot => parcelInfo(this, plot)),
       bridges: w.bridgesIn(key).map(bridgeInfo),

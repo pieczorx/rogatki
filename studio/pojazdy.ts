@@ -4,6 +4,7 @@
 //   rzad=14    szerokość rzędu w polach        od=0&ile=20   wycinek listy
 //   godzina=22 pora=zima pogoda=deszcz         jak w makiecie
 //   luk=3      człony na łuku o tym promieniu  ladunek=0.7   zapełnienie wagonów  towar=wegiel   kolor=%23ff0000,%23ffffff
+//   cel=Kutno  cel kursu na wyświetlaczach zamiast fabrycznego napisu
 //   zaloga=4   tylu graczy na swoich miejscach: we włazach w dachu albo na drezynie
 //   podpis=0   bez nazw     czlony=1   tylko pierwsze człony      tyl=1   światła końca pociągu z przodu
 //   ludzie=0.7 zapełnienie pasażerami   stany=0,0.25,0.6,1   każdy pojazd kilka razy, coraz pełniejszy   drzwi=1   otwarte drzwi   kopec=1   po kraksie   droga=0.3   obrót kół   zgrubnie=1   bez drobiazgów
@@ -20,6 +21,7 @@ import {type Baked, bake} from '../src/client/render/vehicles/bryla.ts'
 import {Cabin, cabOf} from '../src/client/render/vehicles/cabs.ts'
 import {Fleet, STATE} from '../src/client/render/vehicles/fleet.ts'
 import {cargoLoad, vehicleSections} from '../src/client/render/vehicles/index.ts'
+import {napis, naWyswietlacz} from '../src/client/render/vehicles/napis.ts'
 import {Podrozni} from '../src/client/render/vehicles/podrozni.ts'
 import {BEARDS, BODIES, CAVE_WEAR, HAIRS} from '../src/shared/ludzie.ts'
 import {sectionSeats, spread} from '../src/shared/zapelnienie.ts'
@@ -100,6 +102,7 @@ const mesh = (s: Shape): Mesh => {
 }
 interface Put {
   model: Baked
+  napis: Baked | null
   matrix: Matrix4
   state: Float32Array
   people: number
@@ -107,6 +110,7 @@ interface Put {
   seed: number
 }
 const puts: Put[] = []
+const cel = q.get('cel')
 for (const {v, x, z, crowd} of places) {
   const all = vehicleSections(v, paint)
   const room = sectionSeats([{type: v.id}])
@@ -134,12 +138,13 @@ for (const {v, x, z, crowd} of places) {
       state[8] = 1 / r
       state[9] = (0.31 * l) ** 2
     } else matrix.setPosition(x + along, 0, z)
-    puts.push({model, matrix, state, people: people[i]!, room: room[i]!, seed: v.price + i})
+    const tekst = cel ? napis(model.tabliczki, naWyswietlacz(cel)) : null
+    puts.push({model, napis: tekst, matrix, state, people: people[i]!, room: room[i]!, seed: v.price + i})
     if (fill > 0 && v.class === 'towarowy') {
       const goods = (q.get('towar') ?? Object.keys(GOODS)[(v.id.length + i) % 9]!) as Goods
       const load = cargoLoad(v, goods, fill)
       report[v.id]!.push(`+${load.vertices / 3}`)
-      puts.push({model: bake(load), matrix, state, people: 0, room: 0, seed: 0})
+      puts.push({model: bake(load), napis: null, matrix, state, people: 0, room: 0, seed: 0})
     }
   }
   if (!r) {
@@ -161,12 +166,26 @@ const nth = <T extends string>(o: Record<T, unknown>, i: number): T => (Object.k
 const crew = places.flatMap(({v, x, z}, k) =>
   Array.from({length: num('zaloga', 0)}, (_, n) => {
     const i = k * 5 + n
-    const look = {body: nth(BODIES, i), skin: (i * 5) % 12, face: i % 14, hair: nth(HAIRS, i * 3), hairColor: (i * 3) % 16, beard: nth(BEARDS, i * 7)}
+    const look = {
+      body: nth(BODIES, i),
+      skin: (i * 5) % 12,
+      face: i % 14,
+      hair: nth(HAIRS, i * 3),
+      hairColor: (i * 3) % 16,
+      beard: nth(BEARDS, i * 7)
+    }
     const actor = new Actor({...look, wear: CAVE_WEAR}, i)
     const seat = seatOf([{type: v.id}], n)
     const roof = seat.how === 'dach'
     const y = seat.floor - (seat.how === 'pompuje' ? 0 : actor.seat) - (roof ? 0.13 * BODY : 0)
-    const doing: Doing = {x: x + lengthOf(v) / 2 - seat.behind, y, z, speed: 0, seat: seat.how === 'dach' ? 'siedzi' : seat.how, half: seat.back}
+    const doing: Doing = {
+      x: x + lengthOf(v) / 2 - seat.behind,
+      y,
+      z,
+      speed: 0,
+      seat: seat.how === 'dach' ? 'siedzi' : seat.how,
+      half: seat.back
+    }
     actor.yaw = doing.yaw = Math.PI / 2 + (seat.back ? Math.PI : 0)
     if (seat.deck) actor.board(doing, seat, new Matrix4().makeTranslation(x, 0, z), num('droga', 0), 0)
     return {actor, doing, roof: roof ? seat.floor : null}
@@ -257,9 +276,12 @@ const draw = (now: number): void => {
   const hidden = cabin && !cabOf(places[0]!.v).self ? puts[0] : null
   for (const p of puts) {
     if (p === hidden) continue
-    fleet.put(p.model, p.matrix, p.state, 1)
+    fleet.put(p.model, p.matrix, p.state, 1, p.napis)
     const at = new Vector3().setFromMatrixPosition(p.matrix)
-    const side = camera.position.clone().sub(at).applyAxisAngle(new Vector3(0, 1, 0), Math.atan2(p.matrix.elements[2]!, p.matrix.elements[0]!)).z
+    const side = camera.position
+      .clone()
+      .sub(at)
+      .applyAxisAngle(new Vector3(0, 1, 0), Math.atan2(p.matrix.elements[2]!, p.matrix.elements[0]!)).z
     folk.put(
       {
         matrix: p.matrix,

@@ -277,7 +277,7 @@ export class Okolica {
     const [x, y] = [Math.floor(this.x), Math.floor(this.y)]
     const r = Math.ceil(max)
     for (const d of this.#tasuj(this.g.world.gen.depositsIn(x - r, y - r, x + r, y + r))) {
-      if (!rodzaje.includes(d.resource)) continue
+      if (!rodzaje.includes(d.resource) || this.g.world.buried(d)) continue
       const at = this.obok(d.x, d.y, 3)
       if (at) return {resource: d.resource, at}
     }

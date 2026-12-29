@@ -50,9 +50,9 @@ export interface Village extends Point {
   /** Klucz komórki, z której pochodzi wieś. Po nim serwer poznaje, że już ją założył. */
   site: number
   name: string
-  /** Pola domów na start i ich rodzaj */
-  houses: (Point & {type: string})[]
 }
+/** Budynek, który wieś ma od początku */
+export type Hut = Point & {type: string}
 
 export interface Deposit extends Point {
   site: number
@@ -213,9 +213,12 @@ export class WorldGen {
   readonly #sights = new Map<number, Sight | null>()
   readonly #summits = new Map<number, Summit | null>()
   readonly #villages = new Map<number, Village | null>()
+  /** Losy wsi, które zostały po wybraniu miejsca i nazwy: z nich biorą się chaty */
+  readonly #lots = new Map<number, () => number>()
+  readonly #huts = new Map<number, Hut[]>()
   readonly #deposits = new Map<number, Deposit | null>()
   readonly #roads = new Map<string, Point[] | null>()
-  /** Ostatnio pytane maski dróg, tylko do stawiania gminnych sklepów */
+  /** Ostatnio pytane maski dróg, tylko do stawiania chat i gminnych sklepów */
   readonly #roadChunks = new Map<number, Uint8Array | null>()
 
   constructor(seed: number) {
@@ -665,16 +668,24 @@ export class WorldGen {
       const x = cellX * VILLAGE_CELL + 10 + Math.floor(random() * (VILLAGE_CELL - 20))
       const y = cellY * VILLAGE_CELL + 10 + Math.floor(random() * (VILLAGE_CELL - 20))
       if (!inWorld(x, y) || !this.#flatAround(x, y) || this.#sightWithin(x, y, VILLAGE_REACH + 3)) continue
-      const name = villageName(random)
-      return {x, y, site, name, houses: this.#houses(x, y, 6 + Math.floor(random() * 7), random)}
+      this.#lots.set(site, random)
+      return {x, y, site, name: villageName(random)}
     }
     return null
   }
 
-  #houses(x: number, y: number, count: number, random: () => number): Village['houses'] {
+  /** Chaty wsi. Osobno od niej samej, bo omijają szosy, a szosa musi najpierw wiedzieć, gdzie jest wieś. */
+  houses(v: Village): readonly Hut[] {
+    let huts = this.#huts.get(v.site)
+    if (!huts) this.#huts.set(v.site, (huts = this.#makeHouses(v, this.#lots.get(v.site)!)))
+    return huts
+  }
+
+  #makeHouses({x, y}: Village, random: () => number): Hut[] {
+    const count = 6 + Math.floor(random() * 7)
     const streets = new Set(this.#streets(x, y).map(p => tileKey(p.x, p.y)))
     const taken = new Set<number>()
-    const houses: Village['houses'] = []
+    const houses: Hut[] = []
     for (let i = 0; i < 90 && houses.length < count; i++) {
       const hx = x + Math.floor(random() * 11) - 5
       const hy = y + Math.floor(random() * 11) - 5
@@ -682,7 +693,8 @@ export class WorldGen {
       if (streets.has(key) || taken.has(key) || !isBuildable(this.kind(hx, hy))) continue
       if (!SIDES.some(d => streets.has(tileKey(hx + DX[d], hy + DY[d])))) continue
       taken.add(key)
-      houses.push({x: hx, y: hy, type: VILLAGE_HOMES[Math.floor(random() * VILLAGE_HOMES.length)]!})
+      const type = VILLAGE_HOMES[Math.floor(random() * VILLAGE_HOMES.length)]!
+      if (!this.#roadAt(hx, hy)) houses.push({x: hx, y: hy, type})
     }
     return houses
   }
@@ -695,11 +707,11 @@ export class WorldGen {
   }
 
   /** Gminne sklepy wsi: przy ulicy, nie na drodze, i tam, gdzie zburzą najmniej chat. Pusto, gdy nie ma gdzie. */
-  shops(v: Village): (Point & {type: string})[] {
+  shops(v: Village): Hut[] {
     const streets = new Set(this.#streets(v.x, v.y).map(p => tileKey(p.x, p.y)))
-    const huts = new Set(v.houses.map(h => tileKey(h.x, h.y)))
+    const huts = new Set(this.houses(v).map(h => tileKey(h.x, h.y)))
     const taken = new Set<number>()
-    const out: (Point & {type: string})[] = []
+    const out: Hut[] = []
     for (const [type, size] of this.shopTypes(v)) {
       let best: Point | null = null
       let least = Infinity

@@ -2,93 +2,120 @@
 import {onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {clamp} from '../../../shared/geo.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
-import type {ReachStop} from '../../../shared/protocol.ts'
+import Ikona from '../Ikona.vue'
+import type {Edytor} from '../kurs.ts'
 import {atlas, type Kadr, naEkran} from '../mapa.ts'
+import {przesuwanie} from '../przesuwanie.ts'
 
-/** Mapa do układania kursu: tylko stacje, do których ten pociąg dojedzie, i miejsce, w którym droga się urywa */
-const props = defineProps<{
-  stacje: readonly ReachStop[]
-  /** Przystanki kursu po kolei */
-  kurs: readonly {id: number; name: string; x: number; y: number}[]
-  pociag: {x: number; y: number} | null
-  urwane: {x: number; y: number} | null
-}>()
-const emit = defineEmits<{wybierz: [id: number]}>()
+/**
+ * Kurs na mapie: kreska przez przystanki po kolei, a obok wszystkie, do których ten pojazd jeszcze dojedzie.
+ * Stuknięcie w przystanek dokłada go albo zdejmuje.
+ */
+const {k} = defineProps<{k: Edytor}>()
+/** Na cały panel, na telefonie i do długich linii */
+const duza = defineModel<boolean>('duza', {default: false})
 
 const plotno = ref<HTMLCanvasElement>()
 const kadr: Kadr = {x: 0, y: 0, skala: 2, w: 0, h: 0, px: 1}
-let zegar = 0
+let petla = 0
+let ostatnio = 0
+let brudne = true
+/** Kto sam przesunął mapę, temu nikt jej nie poprawia, dopóki nie poprosi o całą linię */
+let swobodna = false
 
-/** Cały zasięg w kadrze, z miejscem na nazwy */
+const NAPIS = "'Sofia Sans Extra Condensed Variable', sans-serif"
+/** Palec jest szerszy od kropki na mapie */
+const PALEC = 26
+/** Tyle pikseli zostaje na nazwy i przyciski, żeby żaden przystanek nie leżał pod lupą */
+const BRZEG = {lewy: 60, prawy: 108, gora: 44, dol: 66}
+
+const stacje = (): readonly {id: number; name: string; x: number; y: number}[] => k.zasieg.value?.stops ?? []
+const urwane = (): {x: number; y: number} | null => k.wynik.value?.powod ?? k.zasieg.value?.why ?? null
+
+/** Cały kurs w kadrze, z miejscem na nazwy; bez kursu wszystko, dokąd da się dojechać */
 function dopasuj(): void {
-  const punkty = [...props.stacje, ...props.kurs, ...[props.pociag, props.urwane].filter(p => p !== null)]
-  if (!punkty.length || !kadr.w) return
+  const kurs = k.naMapie.value
+  const punkty: {x: number; y: number}[] = [...(kurs.length > 1 ? kurs : [...kurs, ...stacje()])]
+  for (const p of [kurs.length > 1 ? null : k.miejsce(), urwane()]) if (p) punkty.push(p)
+  if (!punkty.length) return
   const [xs, ys] = [punkty.map(p => p.x), punkty.map(p => p.y)]
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
-  kadr.x = (x0 + x1) / 2 + 0.5
-  kadr.y = (y0 + y1) / 2 + 0.5
-  kadr.skala = clamp(Math.min((kadr.w - 90) / (x1 - x0 + 1), (kadr.h - 76) / (y1 - y0 + 1)), 0.25, 7)
+  kadr.skala = clamp(
+    Math.min((kadr.w - BRZEG.lewy - BRZEG.prawy) / (x1 - x0 + 1), (kadr.h - BRZEG.gora - BRZEG.dol) / (y1 - y0 + 1)),
+    0.1,
+    7
+  )
+  kadr.x = (x0 + x1 + 1) / 2 + (BRZEG.prawy - BRZEG.lewy) / 2 / kadr.skala
+  kadr.y = (y0 + y1 + 1) / 2 + (BRZEG.dol - BRZEG.gora) / 2 / kadr.skala
 }
 
-function rysuj(): void {
-  const c = plotno.value
-  if (!c?.clientWidth) return
-  Object.assign(kadr, {px: Math.min(2, devicePixelRatio || 1), w: c.clientWidth, h: c.clientHeight})
-  dopasuj()
-  const [w, h] = [Math.round(kadr.w * kadr.px), Math.round(kadr.h * kadr.px)]
-  if (c.width !== w || c.height !== h) Object.assign(c, {width: w, height: h})
-  const ctx = c.getContext('2d')!
-  atlas.rysuj(ctx, kadr)
-  ctx.lineJoin = 'round'
-  ctx.textAlign = 'center'
-
-  if (props.kurs.length > 1) {
-    ctx.beginPath()
-    for (const s of [...props.kurs, props.kurs[0]!]) ctx.lineTo(...naEkran(kadr, s.x + 0.5, s.y + 0.5))
-    for (const [barwa, gruba] of [
-      ['rgb(255 247 226 / 0.9)', 7],
-      ['#cf3f2b', 3.5]
-    ] as const) {
-      ctx.strokeStyle = barwa
-      ctx.lineWidth = gruba
-      ctx.stroke()
-    }
+function linia(ctx: CanvasRenderingContext2D): void {
+  const kurs = k.naMapie.value
+  if (kurs.length < 2) return
+  ctx.beginPath()
+  for (const s of kurs) ctx.lineTo(...naEkran(kadr, s.x + 0.5, s.y + 0.5))
+  if (k.kurs.value.tryb === 'petla') ctx.closePath()
+  for (const [barwa, gruba] of [
+    ['rgb(255 247 226 / 0.9)', 8],
+    ['#cf3f2b', 4]
+  ] as const) {
+    ctx.strokeStyle = barwa
+    ctx.lineWidth = gruba
+    ctx.stroke()
   }
+}
 
-  const zajete: [number, number, number, number][] = []
-  // Ostatni przystanek kursu nie jest celem, bo pociąg już tam będzie, ale na linii musi być widoczny
-  const wKursie = props.kurs.filter((k, i) => props.kurs.findIndex(o => o.id === k.id) === i)
-  for (const s of [...wKursie, ...props.stacje.filter(o => !wKursie.some(k => k.id === o.id))]) {
-    const [x, y] = naEkran(kadr, s.x + 0.5, s.y + 0.5)
-    const nr = props.kurs.findIndex(k => k.id === s.id) + 1
+type Pole = [number, number, number, number]
+
+function przystanki(ctx: CanvasRenderingContext2D): void {
+  const numery = new Map<number, number[]>()
+  for (const [i, id] of k.kurs.value.stops.entries()) numery.set(id, [...(numery.get(id) ?? []), i + 1])
+  const wKursie = [...new Map(k.naMapie.value.map(s => [s.id, s])).values()]
+  const widac = [...wKursie, ...stacje().filter(s => !numery.has(s.id))]
+    .map(s => ({s, nr: numery.get(s.id)?.join(', '), at: naEkran(kadr, s.x + 0.5, s.y + 0.5)}))
+    .filter(({at: [x, y]}) => x > -20 && y > -20 && x < kadr.w + 20 && y < kadr.h + 20)
+  const zajete: Pole[] = []
+  const wolne = (p: Pole): boolean => !zajete.some(z => p[0] < z[2] && p[2] > z[0] && p[1] < z[3] && p[3] > z[1])
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  // Najpierw kropki, bo żadna nazwa nie może zasłonić przystanku, w który ktoś chce trafić
+  for (const {nr, at} of widac) {
+    const [x, y] = at
+    ctx.font = `800 17px ${NAPIS}`
+    const pol = nr ? Math.max(12, ctx.measureText(nr).width / 2 + 6) : 9
     ctx.beginPath()
-    ctx.arc(x, y, nr ? 11 : 8, 0, Math.PI * 2)
+    ctx.roundRect(x - pol, y - (nr ? 12 : 9), pol * 2, nr ? 24 : 18, nr ? 8 : 9)
     ctx.fillStyle = nr ? '#ffc83d' : '#1d3560'
     ctx.fill()
     ctx.strokeStyle = nr ? '#1b2338' : '#fff7e2'
     ctx.lineWidth = 2.5
     ctx.stroke()
-    ctx.textBaseline = 'middle'
-    if (nr) {
-      ctx.font = "800 16px 'Sofia Sans Extra Condensed Variable', sans-serif"
-      ctx.fillStyle = '#1b2338'
-      ctx.fillText(String(nr), x, y + 1)
-    }
-    ctx.font = "740 17px 'Sofia Sans Extra Condensed Variable', sans-serif"
-    const pol = ctx.measureText(s.name).width / 2 + 3
-    const sx = clamp(x, pol, kadr.w - pol)
-    const pole: [number, number, number, number] = [sx - pol, y - 30, sx + pol, y - 13]
-    if (zajete.some(z => pole[0] < z[2] && pole[2] > z[0] && pole[1] < z[3] && pole[3] > z[1])) continue
-    zajete.push(pole)
-    ctx.strokeStyle = 'rgb(16 31 60 / 0.85)'
-    ctx.lineWidth = 4
-    ctx.strokeText(s.name, sx, y - 21)
-    ctx.fillStyle = '#fff'
-    ctx.fillText(s.name, sx, y - 21)
+    ctx.fillStyle = nr ? '#1b2338' : '#fff7e2'
+    if (nr) ctx.fillText(nr, x, y + 1)
+    else ctx.fillText('+', x, y)
+    zajete.push([x - pol, y - 11, x + pol, y + 11])
   }
+  for (const {s, nr, at} of widac) {
+    const [x, y] = at
+    ctx.font = `740 ${nr ? 20 : 18}px ${NAPIS}`
+    const pol = ctx.measureText(s.name).width / 2 + 4
+    const sx = clamp(x, pol + 4, kadr.w - pol - 4)
+    // Nad kropką, pod nią albo wcale: nazwa na nazwie nie mówi nic
+    const miejsce = [y - 25, y + 26].find(sy => wolne([sx - pol, sy - 9, sx + pol, sy + 9]))
+    if (miejsce === undefined) continue
+    zajete.push([sx - pol, miejsce - 9, sx + pol, miejsce + 9])
+    ctx.strokeStyle = 'rgb(16 31 60 / 0.9)'
+    ctx.lineWidth = 4.5
+    ctx.strokeText(s.name, sx, miejsce)
+    ctx.fillStyle = nr ? '#ffe9a8' : '#fff'
+    ctx.fillText(s.name, sx, miejsce)
+  }
+}
 
-  if (props.pociag) {
-    const [x, y] = naEkran(kadr, props.pociag.x, props.pociag.y)
+function znaki(ctx: CanvasRenderingContext2D): void {
+  const pojazd = k.miejsce()
+  if (pojazd) {
+    const [x, y] = naEkran(kadr, pojazd.x, pojazd.y)
     ctx.beginPath()
     ctx.roundRect(x - 9, y - 6, 18, 12, 3)
     ctx.fillStyle = '#e2543c'
@@ -97,56 +124,179 @@ function rysuj(): void {
     ctx.lineWidth = 2.5
     ctx.stroke()
   }
-  if (props.urwane) {
-    // Znak zakazu w miejscu, w którym kończy się droga
-    const [x, y] = naEkran(kadr, props.urwane.x + 0.5, props.urwane.y + 0.5)
-    ctx.beginPath()
-    ctx.arc(x, y, 11, 0, Math.PI * 2)
-    ctx.fillStyle = '#cf3f2b'
-    ctx.fill()
-    ctx.strokeStyle = '#fff'
-    ctx.lineWidth = 2.5
-    ctx.stroke()
-    ctx.fillStyle = '#fff'
-    ctx.fillRect(x - 6, y - 2, 12, 4)
-  }
+  const koniec = urwane()
+  if (!koniec) return
+  // Znak zakazu w miejscu, w którym kończy się droga
+  const [x, y] = naEkran(kadr, koniec.x + 0.5, koniec.y + 0.5)
+  ctx.beginPath()
+  ctx.arc(x, y, 12, 0, Math.PI * 2)
+  ctx.fillStyle = '#cf3f2b'
+  ctx.fill()
+  ctx.strokeStyle = '#fff'
+  ctx.lineWidth = 2.5
+  ctx.stroke()
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(x - 7, y - 2, 14, 4)
 }
 
-function stuk(e: MouseEvent): void {
-  const r = plotno.value!.getBoundingClientRect()
+function klatka(teraz: number): void {
+  petla = requestAnimationFrame(klatka)
+  const c = plotno.value
+  // Bez ruchu ręką wystarczy osiem razy na sekundę: tyle trzeba jadącemu pojazdowi
+  if (!c?.clientWidth || (!brudne && teraz - ostatnio < 120)) return
+  ostatnio = teraz
+  Object.assign(kadr, {px: Math.min(2, devicePixelRatio || 1), w: c.clientWidth, h: c.clientHeight})
+  if (!swobodna) dopasuj()
+  const [w, h] = [Math.round(kadr.w * kadr.px), Math.round(kadr.h * kadr.px)]
+  if (c.width !== w || c.height !== h) Object.assign(c, {width: w, height: h})
+  const ctx = c.getContext('2d')!
+  brudne = atlas.rysuj(ctx, kadr)
+  ctx.lineJoin = ctx.lineCap = 'round'
+  linia(ctx)
+  przystanki(ctx)
+  znaki(ctx)
+}
+
+function stuk(px: number, py: number): void {
   let najblizsza: number | null = null
-  // Palec jest szerszy od kropki na mapie
-  let ile = 26
-  for (const s of props.stacje) {
+  let ile = PALEC
+  for (const s of [...k.naMapie.value, ...stacje()]) {
     const [x, y] = naEkran(kadr, s.x + 0.5, s.y + 0.5)
-    const d = Math.hypot(x - (e.clientX - r.left), y - (e.clientY - r.top))
+    const d = Math.hypot(x - px, y - py)
     if (d < ile) [ile, najblizsza] = [d, s.id]
   }
-  if (najblizsza !== null) emit('wybierz', najblizsza)
+  if (najblizsza === null) return
+  // Po stuknięciu mapa ma zostać tam, gdzie jest, bo palec celuje już w następny przystanek
+  swobodna = true
+  k.przelacz(najblizsza)
 }
 
-onMounted(() => {
-  rysuj()
-  zegar = window.setInterval(rysuj, 200)
+const reka = przesuwanie(plotno, kadr, {
+  min: 0.1,
+  maks: 9,
+  ruszono: () => (brudne = swobodna = true),
+  stuk
 })
-onBeforeUnmount(() => clearInterval(zegar))
-watch(() => [props.stacje, props.kurs, props.urwane], rysuj)
+function calosc(): void {
+  swobodna = false
+  brudne = true
+}
+// Kurs ułożony przez grę ogląda się w całości
+watch(k.wynik, calosc)
+watch([k.naMapie, k.zasieg], () => (brudne = true))
+onMounted(() => (petla = requestAnimationFrame(klatka)))
+onBeforeUnmount(() => cancelAnimationFrame(petla))
 </script>
 
 <template>
-  <!-- Klawiatura i pad wybierają z listy pod mapą -->
-  <canvas ref="plotno" role="img" :aria-label="tr('Mapa przystanków, do których dojedzie ten pociąg')" @click="stuk" />
+  <div class="mapka" :class="{duza}">
+    <!-- Klawiatura i pad wybierają z listy pod mapą -->
+    <canvas
+      ref="plotno"
+      role="img"
+      :aria-label="tr('Mapa kursu i przystanków, do których dojedzie ten pojazd')"
+      @pointerdown="reka.dol"
+      @pointermove="reka.ruch"
+      @pointerup="reka.gora"
+      @pointercancel="reka.gora"
+      @wheel.prevent="reka.kolko"
+    />
+    <p v-if="k.uklada.value" class="liczy szklo" role="status">{{ tr('Szukamy najlepszej linii…') }}</p>
+    <div class="lupa">
+      <button type="button" :aria-label="tr('Przybliż')" @click="reka.zbliz(1.6)"><Ikona znak="plus" /></button>
+      <button type="button" :aria-label="tr('Oddal')" @click="reka.zbliz(1 / 1.6)"><Ikona znak="minus" /></button>
+      <button type="button" :aria-label="tr('Pokaż cały kurs')" :title="tr('Pokaż cały kurs')" @click="calosc"><Ikona znak="cel" /></button>
+    </div>
+    <button type="button" class="rozmiar" :aria-pressed="duza" @click="duza = !duza">
+      <Ikona znak="mapa" /> {{ duza ? tr('Mniejsza mapa') : tr('Większa mapa') }}
+    </button>
+  </div>
 </template>
 
 <style scoped>
+.mapka {
+  position: relative;
+  flex: none;
+  height: 296px;
+}
+
+.mapka.duza {
+  flex: 1 0 64%;
+  height: auto;
+}
+
+.ciasno .mapka:not(.duza) {
+  height: 31dvh;
+}
+
+.lezy .mapka:not(.duza) {
+  height: 48dvh;
+}
+
 canvas {
-  display: block;
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: 230px;
-  margin-bottom: 10px;
-  border-radius: 11px;
-  corner-shape: bevel;
+  height: 100%;
   background: #17294d;
-  cursor: pointer;
+  cursor: grab;
+  touch-action: none;
+}
+
+canvas:active {
+  cursor: grabbing;
+}
+
+.liczy {
+  --faza: 9px;
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 8px 14px;
+  font: 700 19px/1 var(--napis);
+  pointer-events: none;
+}
+
+.lupa {
+  position: absolute;
+  right: 10px;
+  bottom: 12px;
+  display: grid;
+  gap: 7px;
+}
+
+.lupa button,
+.rozmiar {
+  --ikona: 20px;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  corner-shape: bevel;
+  background: #fff;
+  color: var(--granat);
+  box-shadow:
+    0 4px 0 #b3bfd4,
+    var(--cien);
+}
+
+.rozmiar {
+  position: absolute;
+  bottom: 12px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  padding: 0 14px 0 11px;
+  font: 700 19px/1 var(--napis);
+}
+
+.lupa button:active,
+.rozmiar:active {
+  translate: 0 3px;
+  box-shadow: 0 1px 0 #b3bfd4;
 }
 </style>

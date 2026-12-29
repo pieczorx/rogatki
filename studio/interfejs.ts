@@ -378,6 +378,8 @@ const PANELE: Record<string, Panel> = {
   zaloz: {kind: 'zaloz', x: 5, y: 5},
   przystanki: {kind: 'przystanki', layer: (q.get('linia') ?? 'rail') as Layer},
   mapa: {kind: 'mapa'},
+  mosty: {kind: 'mosty'},
+  'mosty-jezioro': {kind: 'mosty', span: {x: 3, y: 3, dir: 2, n: 24}},
   postac: {kind: 'postac'},
   ranking: {kind: 'ranking'},
   cele: {kind: 'cele'},

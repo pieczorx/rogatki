@@ -1,6 +1,7 @@
 import {stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {type Dir, distance, DX, DY, type Point, tileKey} from '../../shared/geo.ts'
 import {headingAt, headTile, type Motion, reverse, segmentLength, tileAt, tilesIn} from '../../shared/motion.ts'
+import {celZa, obieg} from '../../shared/kursy.ts'
 import type {Game} from '../game.ts'
 import type {Station, Train} from '../types.ts'
 import {bannedFrom, closedTo} from './kraksy.ts'
@@ -78,8 +79,8 @@ function wzdluzPeronu(g: Game, t: Train, to: Station, from: Point, route: Dir[],
   return out
 }
 
-/** Tramwaj, który stanął na zwrotnicy, podjeżdża za nią i dopiero stamtąd wraca do celu */
-function podjazdem(g: Game, t: Train, m: Motion, to: Station, how: RouteRules): Trip[] {
+/** Skład, któremu zwrotnice nie puszczają do celu, podjeżdża za jedną z nich, zmienia kabinę i dopiero stamtąd wraca */
+export function podjazdem(g: Game, t: Train, m: Motion, to: Station, how: RouteRules): Trip[] {
   const {electric} = specOf(t)
   const spots = nawroty(g, t, m, how.closed)
   const perony = peronyAt(g, to)
@@ -138,13 +139,16 @@ function legsOf(g: Game, t: Train): Map<string, Motion | null> {
 /** Jak stanie na następnej stacji, gdy nikt nie będzie zawadzał; null, gdy nie dojedzie. `fresh` dowiaduje się, że trzeba było liczyć. */
 export function drive(g: Game, t: Train, m: Motion, to: Station, fresh?: () => void): Motion | null {
   if (naPeronie(g, to, headTile(m))) return m
+  // Z miejsca, w którym pociąg właśnie stoi, wolno mu wyjechać z manewrem. Potem kurs ma już iść prosto.
+  const manewr = m === t.motion && t.layer !== 'tram'
   const legs = legsOf(g, t)
   const spots = cabs(m, specOf(t).length).map(({at, heading}) => `${at.x} ${at.y} ${heading}`)
-  const key = `${spots.join()} ${to.x} ${to.y}`
+  const key = `${spots.join()} ${to.x} ${to.y} ${manewr}`
   let there = legs.get(key)
   if (there === undefined) {
     fresh?.()
-    const [best] = trips(g, t, m, to, {closed: closedTo(g, t)})
+    const rules = {closed: closedTo(g, t)}
+    const best = trips(g, t, m, to, rules)[0] ?? (manewr ? podjazdem(g, t, m, to, rules)[0] : undefined)
     legs.set(key, (there = best ? arrived(t, best) : null))
   }
   return there
@@ -164,9 +168,9 @@ function leadsOn(g: Game, t: Train, detour: Trip, usual: Trip): boolean {
   const {length} = specOf(t)
   let a: Motion | null = arrived(t, detour)
   let b: Motion | null = arrived(t, usual)
-  for (let i = 1; i <= t.stops.length; i++) {
+  for (let i = 1; i <= obieg(t.stops.length, t.tryb).length; i++) {
     if (b && sameSpot(a, b, length)) return true
-    const to: Station | undefined = g.world.stations.get(t.stops[(t.next + i) % t.stops.length]!)
+    const to: Station | undefined = g.world.stations.get(t.stops[celZa(t, i).next]!)
     if (!to) continue
     a = drive(g, t, a, to)
     if (!a) return false

@@ -277,6 +277,9 @@ export default {
   'Kładka stoi nad dwoma torami obok siebie, a tu leży jeden': 'The footbridge spans two tracks side by side, and there is only one here',
   'Przystanek autobusowy stawia się przy drodze': 'A bus stop goes by a road',
   'Tu droga już się skończyła, a ten przystanek jest dłuższy': 'The road ends here, and this stop is longer than that',
+  'W tunelu nikt nie czeka': 'Nobody waits in a tunnel',
+  'Do tych bez maszynisty przyjdzie nowy. Na przystankach z zapleczem jest taniej.':
+    'Those without a driver get a new one. It costs less at stops with a staff room.',
   'Na moście nikt nie wysiada': 'Nobody gets off on a bridge',
   'Na przejeździe kolejowym nikt nie czeka': 'Nobody waits on a level crossing',
   'Na tak szybkiej drodze nikt nie czeka na autobus': 'Nobody waits for a bus on a road this fast',

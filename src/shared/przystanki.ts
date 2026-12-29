@@ -174,6 +174,7 @@ export function przeszkadza(view: Pick<Widok, 'rail' | 'tram' | 'pasy'>, s: Stoj
   return Math.max(Math.abs(o.x - s.x), Math.abs(o.y - s.y)) < STATION_SPACING ? 'Za blisko innego przystanku' : null
 }
 
+const W_TUNELU = 'W tunelu nikt nie czeka'
 const SKRZYZOWANIE = 'Na skrzyżowaniu przystanek się nie zmieści. Pole dalej już tak.'
 
 /** Czy na tym polu stanie kawałek peronu albo budynku */
@@ -233,6 +234,7 @@ function przyTorze(view: Widok, kind: StopType, layer: Szyny, at: Point, stub: P
   for (const p of tory) {
     if (!own.has(tileKey(p.x, p.y)) && !wzdluz(maska(view, layer, p), axis)) return klopot(zaDlugi(kind), p)
     if (o.zajety?.(p)) return klopot('Tu jest już przystanek', p)
+    if (!isWater(view.kind(p.x, p.y)) && !isBuildable(view.kind(p.x, p.y))) return klopot(W_TUNELU, p)
     if (layer === 'rail' && view.road(p.x, p.y)) return klopot('Na przejeździe przystanek się nie zmieści', p)
   }
   const out = (side: Dir, waski: boolean): Ustawienie => ({x: at.x, y: at.y, axis, side, waski, ...(stub && {stub})})
@@ -288,6 +290,7 @@ function zlaJezdnia(view: Widok, p: Point, axis: Dir | null): Msg | null {
   if (!mask)
     return axis === null ? 'Przystanek autobusowy stawia się przy drodze' : 'Tu droga już się skończyła, a ten przystanek jest dłuższy'
   if (isWater(view.kind(p.x, p.y))) return 'Na moście nikt nie wysiada'
+  if (!isBuildable(view.kind(p.x, p.y))) return W_TUNELU
   if (view.rail(p.x, p.y)) return 'Na przejeździe kolejowym nikt nie czeka'
   if (['ekspresowka', 'autostrada'].includes(roadType(view.surface(p.x, p.y)).key))
     return 'Na tak szybkiej drodze nikt nie czeka na autobus'

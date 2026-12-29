@@ -1,6 +1,7 @@
 import {auta} from './auta.ts'
 import type {Cecha, Miejsce} from './cecha.ts'
 import {cel} from './cel.ts'
+import {gory} from './gory.ts'
 import {granice} from './granice.ts'
 import {kolej} from './kolej.ts'
 import {kompas} from './kompas.ts'
@@ -12,6 +13,7 @@ import {reklamy} from './reklamy.ts'
 import {ozdoby} from './ozdoby.ts'
 import {pogoda} from './pogoda.ts'
 import {pasazerowie} from './pasazerowie.ts'
+import {postoj} from './postoj.ts'
 import {salony} from './salony.ts'
 import {sklepy} from './sklepy.ts'
 import {statki} from './statki.ts'
@@ -34,11 +36,13 @@ export const noweCechy = (m: Miejsce): Cecha[] =>
     ozdoby,
     mosty,
     krainy,
+    gory,
     pogoda,
     kompas,
     znaczniki,
     reklamy,
     pasazerowie,
+    postoj,
     salony,
     granice,
     cel,

@@ -1,7 +1,7 @@
 import {io, type Socket} from 'socket.io-client'
 import * as parser from 'socket.io-msgpack-parser'
 import {tileKey} from '../shared/geo.ts'
-import {msg} from '../shared/i18n/tlumacz.ts'
+import {msg, tr} from '../shared/i18n/tlumacz.ts'
 import {bodyPrice} from '../shared/ludzie.ts'
 import {distanceToTile, type Motion, poseAt, roomAhead} from '../shared/motion.ts'
 import type {ClientEvents, Drive, Profile, ServerEvents, SocketEvents} from '../shared/protocol.ts'
@@ -84,10 +84,12 @@ on('odkryte', chunks => {
 })
 on('ja', patch => {
   if (ui.me) Object.assign(ui.me, patch)
-  if (patch.x !== undefined && patch.y !== undefined) world.emit('moved', patch.x, patch.y)
+  if (patch.x !== undefined && patch.y !== undefined) world.emit('moved', patch.x, patch.y, patch.z)
 })
 on('efekt', effect => world.emit('effect', effect))
-on('dymek', t => toast(t.text, t.tone, t.baner))
+on('dymek', ({text, tone, baner}) =>
+  toast(text, tone, baner === undefined ? undefined : {napis: tr('Pokaż'), run: () => openPanel({kind: 'baner', id: baner})})
+)
 on('czat', addChat)
 on('online', n => (ui.online = n))
 on('megafon', announce)
@@ -189,7 +191,7 @@ export function connect(): void {
     party.event = welcome.event
     party.race = party.rod = null
     ui.phase = 'gra'
-    world.emit('moved', welcome.me.x, welcome.me.y)
+    world.emit('moved', welcome.me.x, welcome.me.y, welcome.me.z)
   })
   s.on('kawalki', (chunks, center) => {
     world.center = center

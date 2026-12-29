@@ -6,6 +6,8 @@ import {stopTypeOf} from '../shared/catalog/przystanki.ts'
 import {strideAt} from '../shared/drogi.ts'
 import {shoutRange, swimPace} from '../shared/dzialanie.ts'
 import {chunkAt, DX, DY, type Point, tileKey} from '../shared/geo.ts'
+import {osiadzPieszo} from '../shared/gory.ts'
+import {isRock} from '../shared/worldgen.ts'
 import {GOALS} from '../shared/goals.ts'
 import {brakingDistance, headTile, type Motion} from '../shared/motion.ts'
 import type {Action, Effect, StationInfo, TrainInfo} from '../shared/protocol.ts'
@@ -172,7 +174,7 @@ export class Play {
     actions.lookAt = (x, y, ms) => this.#lookAt(x, y, ms)
 
     window.addEventListener('resize', () => this.#stage.resize())
-    world.on('moved', (x, y) => this.#moved(x, y))
+    world.on('moved', (x, y, z) => this.#moved(x, y, z))
     world.on('effect', e => this.#effect(e))
     watch(
       () => [ui.panel !== null || ui.chatOpen || ui.hud || reklama.trwa, ui.phase] as const,
@@ -296,13 +298,15 @@ export class Play {
     void actions.act({t: 'podejrzyj', at: null})
   }
 
-  #moved(x: number, y: number): void {
+  #moved(x: number, y: number, z = this.#self.z): void {
     const far = Math.hypot(x - this.#self.x, y - this.#self.y)
-    // Drobna poprawka z serwera oznacza tylko, że wysłaliśmy krok za wcześnie
-    if (far < 0.05) return
+    const rock = isRock(world.kind(Math.floor(x), Math.floor(y)))
+    // Drobna poprawka z serwera oznacza tylko, że wysłaliśmy krok za wcześnie, chyba że chodzi o tunel i górę nad nim
+    if (far < 0.05 && !(rock && z > 0.03 !== this.#self.z > 0.03)) return
     this.#self.x = x
     this.#self.y = y
-    this.#self.z = world.spis.osiadz(x, y, this.#self.z)
+    // Mapy mogło tu jeszcze nie być, więc o tunelu wie na razie tylko serwer
+    this.#self.z = rock ? z : osiadzPieszo(world, x, y, z)
     this.#sent = {x, y}
     this.#stroll.stop()
     if (far > 40) this.#jump = true
@@ -439,7 +443,7 @@ export class Play {
 
   // --- Wskaźnik ---
 
-  readonly #level = (x: number, y: number): number => world.ground(x, y)
+  readonly #level = (x: number, y: number): number => world.surfaceLevel(x, y)
 
   #hover(px: number, py: number): void {
     this.#pointer = {x: px, y: py, inside: true}
@@ -846,7 +850,7 @@ export class Play {
     }
     const eyes = this.#eyes.look(dt, this.#self, riding === null ? this.#ownSeat() : this.#seat(riding), CALM.matches)
     this.#stage.eyes = eyes
-    this.#stage.cave = underRock(eyes.x, eyes.z) ? 1 : 0
+    this.#stage.cave = (riding !== null || !this.#self.z) && underRock(eyes.x, eyes.z) ? 1 : 0
   }
 
   /** Rzeczy, które nie muszą liczyć się co klatkę */

@@ -5,11 +5,13 @@ import {type Consist, consistOf, COUPLING, liftedOff} from '../../shared/consist
 import type {Seating} from './chars/seating.ts'
 import {DX, DY} from '../../shared/geo.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
+import {kierunek} from '../../shared/kursy.ts'
 import {type Pose, poseAt} from '../../shared/motion.ts'
 import type {CarInfo, TrainInfo} from '../../shared/protocol.ts'
 import {naPrzeciw} from '../../shared/przystanki.ts'
 import {aboard, cargoOf, sectionSeats, spread} from '../../shared/zapelnienie.ts'
 import {serverNow, ui} from '../state.ts'
+import {dokad} from '../ui/pamiec.ts'
 import {type RailTrain, world} from '../world.ts'
 import {env} from './env.ts'
 import {label, setTrainLabel, sizeLabel, type TrainLoad} from './labels.ts'
@@ -22,6 +24,7 @@ import {type Baked, bake, type Mark} from './vehicles/bryla.ts'
 import {Cabin, cabOf, seatEye, seatRoom} from './vehicles/cabs.ts'
 import {Fleet, STATE} from './vehicles/fleet.ts'
 import {cargoLoad, vehicleSection} from './vehicles/index.ts'
+import {napis, naWyswietlacz} from './vehicles/napis.ts'
 import {Podrozni} from './vehicles/podrozni.ts'
 import {LOOP} from './vehicles/wahacz.ts'
 import {craneShift, hoisted, lying, type Lying} from './wrak.ts'
@@ -30,6 +33,8 @@ interface Section {
   type: Vehicle
   model: Slot
   load: Slot | null
+  /** Cel kursu na wyświetlaczu tego członu; null = napis fabryczny */
+  napis: Slot | null
   /** Odległość środka członu od czoła pociągu */
   behind: number
   length: number
@@ -86,22 +91,26 @@ interface Drawn {
   /** Od 1 do 0: radość z kompletu */
   joy: number
   cargo: {amount: number; room: number}
+  /** Kiedy (performance.now) znowu sprawdzić, dokąd jedzie */
+  celDo: number
 }
 
 /** Model budowany dopiero wtedy, gdy ktoś go zobaczy. Człon to kilka milisekund, a pociągów bywa sześćdziesiąt naraz. */
 interface Slot {
+  key: string
   baked: Baked | null
   build: () => Baked
 }
 
 const models = new Map<string, Slot>()
 const loads = new Map<string, Slot>()
+const napisy = new Map<string, Slot>()
 
 const modelKey = (car: CarInfo): string => `${car.type}|${car.paint?.body ?? ''}|${car.paint?.accent ?? ''}`
 
 function slot(store: Map<string, Slot>, key: string, build: () => Baked): Slot {
   let made = store.get(key)
-  if (!made) store.set(key, (made = {baked: null, build}))
+  if (!made) store.set(key, (made = {key, baked: null, build}))
   return made
 }
 
@@ -117,6 +126,15 @@ function loadOf(car: CarInfo): Slot | null {
   if (!fill) return null
   return slot(loads, `${car.type}|${load.goods}|${fill}`, () => bake(cargoLoad(v, load.goods, fill)))
 }
+
+/** Nazwa na wyświetlacz pojazdu z kursem. Tej, której przeglądarka nie zna, sama dopytuje serwer. */
+function celKursu(t: TrainInfo): string | null {
+  const id = t.driver?.kind === 'maszynista' && t.stops.length > 1 ? kierunek(t) : undefined
+  const nazwa = id === undefined ? undefined : dokad(id)?.name
+  return nazwa ? naWyswietlacz(nazwa) : null
+}
+/** Tyle ms wyświetlacz trzyma napis, zanim sprawdzi, czy cel się zmienił */
+const CO_ILE_CEL = 700
 
 /** Tyle czasu na budowanie modeli w jednej klatce; jeden powstaje zawsze */
 const BUILD_MS = 5
@@ -232,6 +250,7 @@ export class Trains {
           type,
           model: modelOf(car, k),
           load,
+          napis: null,
           behind: behind + length / 2,
           length,
           n: sections.length,
@@ -282,7 +301,8 @@ export class Trains {
       aside: liftedOff(consist.lead, info.driver !== null, 0) ? 1 : 0,
       berth: null,
       joy: 0,
-      cargo: {amount: 0, room: 0}
+      cargo: {amount: 0, room: 0},
+      celDo: 0
     }
     sectionSeats(info.cars).forEach((n, i) => (sections[i]!.room = n))
     this.#drawn.set(info.id, fresh)
@@ -460,6 +480,7 @@ export class Trains {
       this.#live(id, d, t, dt)
       const head = d.sections[0]!
       const far = Math.hypot(head.x - focusX, head.z - focusY)
+      if (d.celDo < now) this.#kierunek(d, now)
       for (const [i, s] of d.sections.entries()) {
         s.visible = s.size > 0.02 && this.fleet.sees(s.x, s.y + 0.4, s.z, s.length / 2 + 1.2)
         s.far = this.fleet.distance(s.x, s.y + 0.4, s.z)
@@ -586,6 +607,17 @@ export class Trains {
     d.jolt += ((status === 'zderzenie' || (d.wreck > 0 && d.wreck < 1) ? 1 : 0) - d.jolt) * Math.min(1, dt * 5)
   }
 
+  /** Zmienia napis na wyświetlaczach. Człony bez modelu poczekają, aż będzie wiadomo, gdzie mają tabliczki. */
+  #kierunek(d: Drawn, now: number): void {
+    d.celDo = now + CO_ILE_CEL
+    const cel = celKursu(d.info)
+    for (const s of d.sections) {
+      const {baked, key} = s.model
+      if (!baked) d.celDo = now + 60
+      s.napis = cel && baked?.tabliczki.length ? slot(napisy, `${key}|${cel}`, () => napis(baked.tabliczki, cel)) : null
+    }
+  }
+
   #draw(d: Drawn, s: Section, i: number, inside: Section | null): void {
     const last = d.sections.length - 1
     const awake = (d.info.driver !== null || d.speed > 0) && !d.wreck
@@ -602,7 +634,7 @@ export class Trains {
     state[8] = s.curve
     state[9] = (s.length * 0.31) ** 2
     if (inside === s && !cabOf(s.type).self) return
-    this.#show(s.model, s)
+    this.#show(s.model, s, s.napis)
     if (s.load) this.#show(s.load, s)
     if (s.crowd > 0 && s.model.baked && inside !== s) {
       const [x, z] = this.fleet.from(s.x, s.z)
@@ -622,14 +654,18 @@ export class Trains {
     }
   }
 
-  #show(what: Slot, s: Section): void {
-    if (!what.baked) {
-      if (this.#built > BUILD_MS) return
-      const start = performance.now()
-      what.baked = what.build()
-      this.#built += performance.now() - start
-    }
-    this.fleet.put(what.baked, s.matrix, s.state, s.far)
+  /** Gotowy model albo null, gdy w tej klatce nie ma już czasu go zbudować */
+  #ready(what: Slot): Baked | null {
+    if (what.baked || this.#built > BUILD_MS) return what.baked
+    const start = performance.now()
+    what.baked = what.build()
+    this.#built += performance.now() - start
+    return what.baked
+  }
+
+  #show(what: Slot, s: Section, napis: Slot | null = null): void {
+    const model = this.#ready(what)
+    if (model) this.fleet.put(model, s.matrix, s.state, s.far, napis && this.#ready(napis))
   }
 
   /** Po której burcie jest peron: 1 prawa, -1 lewa */
@@ -985,14 +1021,15 @@ export class Trains {
   /** Oddaje pamięć po modelach, których od dawna nikt nie widział */
   #clean(now: number): void {
     this.#cleaned = now
-    if (models.size + loads.size < KEEP) return
+    if (models.size + loads.size + napisy.size < KEEP) return
     const used = new Set<Slot>()
     for (const d of this.#drawn.values())
       for (const s of d.sections) {
         used.add(s.model)
         if (s.load) used.add(s.load)
+        if (s.napis) used.add(s.napis)
       }
-    for (const store of [models, loads])
+    for (const store of [models, loads, napisy])
       for (const [key, s] of store) {
         if (s.baked && now - s.baked.used < FORGET_MS) continue
         if (s.baked) this.fleet.drop(s.baked)

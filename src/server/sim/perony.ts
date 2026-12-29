@@ -1,6 +1,7 @@
 import {type StopPerk, stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {distance, DX, DY, type Point} from '../../shared/geo.ts'
+import {celZa, obieg} from '../../shared/kursy.ts'
 import {headingAt} from '../../shared/motion.ts'
 import {DOJSCIE, type Postoj, postoje, stronaDo} from '../../shared/przystanki.ts'
 import type {Game} from '../game.ts'
@@ -64,7 +65,7 @@ export function stronaCelu(g: Game, s: Station, to: number, perony: readonly Pos
 
 /** Przystanki, które maszynista ma jeszcze przed sobą, zanim znowu stanie na tym */
 function przedNim(t: Train, s: Station): number[] {
-  const rest = [...t.stops.slice(t.next), ...t.stops.slice(0, t.next)]
+  const rest = obieg(t.stops.length, t.tryb).map((_, i) => t.stops[celZa(t, i).next]!)
   const back = rest.indexOf(s.id)
   return back < 0 ? rest : rest.slice(0, back)
 }

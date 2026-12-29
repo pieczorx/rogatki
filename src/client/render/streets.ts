@@ -7,7 +7,7 @@ import {carMask, footAt, footMask, plazaAt, type RoadType, roadType} from '../..
 import {zeSwiatlami} from '../../shared/pierwszenstwo.ts'
 import {isCrossing} from '../../shared/rail.ts'
 import {czytaj, toSkrzyzowanie} from '../../shared/pasy.ts'
-import {isWater} from '../../shared/worldgen.ts'
+import {isRock, isWater} from '../../shared/worldgen.ts'
 import {opens} from '../../shared/zwodzone.ts'
 import {type ClientChunk, tilesOfBridge, world} from '../world.ts'
 import {Batch} from './batch.ts'
@@ -682,6 +682,8 @@ export function streetsLayer(c: ClientChunk): Built {
     if (!c.road[i]) continue
     const x = x0 + (i % CHUNK)
     const y = y0 + Math.floor(i / CHUNK)
+    // Jezdnię w tunelu kładzie tunnel.ts razem z jego ścianami
+    if (isRock(world.kind(x, y))) continue
     const most = world.bridgeInfo(x, y)
     if (!most || !opens(most.type)) {
       drawTile({s, batch, lamps, party, posts}, x, y)

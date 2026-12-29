@@ -12,7 +12,7 @@ import {isRock, isWater, Terrain} from './worldgen.ts'
  * Klient pyta stampsHere, co podpowiedzieć, a serwer tą samą funkcją sprawdza, czy ta rzecz naprawdę jest obok.
  */
 
-export type PageId = 'zwierzeta' | 'pociagi' | 'miasto' | 'niebo' | 'miejsca' | 'wydarzenia' | 'misje'
+export type PageId = 'zwierzeta' | 'pociagi' | 'miasto' | 'niebo' | 'miejsca' | 'wydarzenia' | 'misje' | 'gory'
 
 export const PAGES: Record<PageId, {name: string; reward: number}> = {
   pociagi: {name: 'Pociągi', reward: 900},
@@ -21,7 +21,8 @@ export const PAGES: Record<PageId, {name: string; reward: number}> = {
   niebo: {name: 'Niebo', reward: 1200},
   miejsca: {name: 'Miejsca', reward: 1200},
   wydarzenia: {name: 'Sensacje', reward: 2000},
-  misje: {name: 'Misje', reward: 2500}
+  misje: {name: 'Misje', reward: 2500},
+  gory: {name: 'Góry', reward: 2500}
 }
 export const PAGE_IDS = Object.keys(PAGES) as PageId[]
 
@@ -97,7 +98,16 @@ export const STAMPS = {
   'misja-przyroda': {name: 'Bliżej natury', page: 'misje', hint: 'Las, noc, deszcz i cuda'},
   'misja-kierowca': {name: 'Pierwszy kurs', page: 'misje', hint: 'Przyda się pojazd'},
   'misja-rece': {name: 'Złota rączka', page: 'misje', hint: 'Coś trzeba naprawić'},
-  'misja-historie': {name: 'Początek historii', page: 'misje', hint: 'Zaczyna się od drobiazgu'}
+  'misja-historie': {name: 'Początek historii', page: 'misje', hint: 'Zaczyna się od drobiazgu'},
+
+  // Te przybija się same na szczycie
+  'gora-krzyz': {name: 'Krzyż na szczycie', page: 'gory', hint: 'Idź za biało-czerwonym znakiem'},
+  'gora-schronisko': {name: 'Pieczątka ze schroniska', page: 'gory', hint: 'Stoi tam, gdzie nie ma krzyża'},
+  'gora-wysoka': {name: 'Dach gminy', page: 'gory', hint: 'Szczyt powyżej 2200 m'},
+  'gora-noc': {name: 'Szczyt nocą', page: 'gory', hint: 'Między 22 a 4'},
+  'gora-wschod': {name: 'Śniadanie na szczycie', page: 'gory', hint: 'Między 5 a 7'},
+  'gora-zima': {name: 'Zimowe wejście', page: 'gory', hint: 'Gdy leży śnieg'},
+  'gora-korona': {name: 'Korona gór', page: 'gory', hint: 'Dziesięć różnych szczytów'}
 } as const satisfies Record<string, Stamp>
 
 export type StampId = keyof typeof STAMPS
