@@ -19,7 +19,7 @@ import {
   type Warunki,
   zostajePrzy
 } from '../../shared/przystanki.ts'
-import {checkTrack, type Layer} from '../../shared/rail.ts'
+import {checkTrack, type Layer, poSzynach} from '../../shared/rail.ts'
 import {fold} from '../../shared/slownictwo.ts'
 import type {Zmiana} from '../../shared/ukladanie.ts'
 import {type Game, refuse} from '../game.ts'
@@ -34,7 +34,7 @@ import {pairUp, showLine} from './pierwsza.ts'
 import {type Doer, dir, int, layer as warstwa, needLevel, needNear, needTool, text, tile} from './wejscie.ts'
 import {needLand, takeLand} from './ziemia.ts'
 
-/** Przystanki kolejowe, tramwajowe i autobusowe: stawianie, przebudowa, burzenie i nazwy. Jedne zasady dla wszystkich. */
+/** Przystanki kolejowe, tramwajowe, autobusowe i przystanie: stawianie, przebudowa, burzenie i nazwy. Jedne zasady dla wszystkich. */
 
 const MAX_STATIONS = 80
 /** W tym promieniu dwa przystanki nie nazywają się tak samo */
@@ -104,7 +104,7 @@ export function buildStation(g: Game, p: Player, layer: Layer, x: number, y: num
   const land = needLand(g, p, podPrzystankiem(at, stub))
   g.charge(p, kind.price + (check?.cost ?? 0) + land.cost)
   takeLand(g, p, land)
-  if (stub && check && layer !== 'bus') putTrack(g, p, layer, stub, check)
+  if (stub && check && poSzynach(layer)) putTrack(g, p, layer, stub, check)
   const s: Station = {
     id: w.newId(),
     name: stationName(g, at.x, at.y),
@@ -190,7 +190,7 @@ function redirect(g: Game, gone: Station): void {
     w.touch('stacja', s)
   }
   if (to < 0) return
-  for (const t of w.trains.values()) {
+  for (const t of w.pojazdy()) {
     for (const group of t.groups) {
       if (group.to !== gone.id) continue
       group.to = to

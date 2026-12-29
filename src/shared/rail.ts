@@ -40,9 +40,10 @@ import {
 import {isRock, isWater, Terrain} from './worldgen.ts'
 
 /** Po czym jeździ linia. Autobus i trolejbus mają warstwę `bus`, czyli zwykłe drogi, a nie własne tory. */
-export type Layer = 'rail' | 'tram' | 'bus'
+export type Layer = 'rail' | 'tram' | 'bus' | 'woda'
 /** Warstwy, które naprawdę mają szyny */
-export type Szyny = Exclude<Layer, 'bus'>
+export type Szyny = Exclude<Layer, 'bus' | 'woda'>
+export const poSzynach = (layer: Layer): layer is Szyny => layer === 'rail' || layer === 'tram'
 
 /** Wszystko, co reguły torów muszą wiedzieć o świecie. Serwer i klient podają to ze swoich danych. */
 export interface TileView {
@@ -323,7 +324,7 @@ export function checkTrack(
   /** Pola, które podnoszą się na nowym wiadukcie, i numer pola ścieżki, na którym to się dzieje */
   const wGorze = new Map<string, number>()
   for (const plan of wiadukty) {
-    const w = layer === 'bus' ? null : naMape(path, layer, plan)
+    const w = poSzynach(layer) ? naMape(path, layer, plan) : null
     if (!w) return fail('rampa', plan.at)
     const bad = wiaduktError(view, w)
     if (bad) return fail(bad.error, plan.at + bad.i)

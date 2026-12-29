@@ -79,7 +79,8 @@ describe('katalog pojazdów', () => {
       towarowy: [0, 0],
       tramwaj: [0, 1],
       autobus: [0, 0],
-      trolejbus: [0, 0]
+      trolejbus: [0, 0],
+      statek: [0, 0]
     }
     for (const v of VEHICLE_LIST) {
       const [least, most] = pull[v.class]

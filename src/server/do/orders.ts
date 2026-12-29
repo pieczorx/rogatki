@@ -12,6 +12,7 @@ import {FLAVORS, FORAGE, GROUPS, growth, haulReward, MAX_ORDERS, type Order, ORD
 import {hash, pick, type Random, sequence} from '../../shared/random.ts'
 import {type Game, refuse} from '../game.ts'
 import {willBuy} from '../sim/industry.ts'
+import {przystanieDla} from '../sim/promy.ts'
 import {storeAt} from '../sim/rynek.ts'
 import {specOf} from '../sim/trains.ts'
 import type {Player, Station, Town, Train} from '../types.ts'
@@ -30,11 +31,12 @@ function connections(g: Game, s: Station): Map<Town, Station> {
   return out
 }
 
-/** Pociągi gracza, które dojadą na ten przystanek po torach */
+/** Pociągi gracza, które dojadą na ten przystanek po torach, i statki, które tu dopłyną */
 function fleetAt(g: Game, p: Player, s: Station): Train[] {
   const home = g.network.component(s.layer, s.x, s.y)
-  return [...g.world.trains.values()].filter(t => {
+  return [...g.world.pojazdy()].filter(t => {
     if (t.owner !== p.id || t.layer !== s.layer) return false
+    if (t.layer === 'woda') return przystanieDla(g, t)?.includes(s) ?? false
     const head = headTile(t.motion)
     return g.network.component(t.layer, head.x, head.y, headingAt(t.motion, t.motion.seg)) === home
   })

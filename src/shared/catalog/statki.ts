@@ -27,6 +27,20 @@ export interface StatekType {
   range?: number
   /** Ile osób wejdzie na pokład razem ze sternikiem; tyle miejsc daje `statekSeats` */
   seats: number
+  /** Ile aut zabiera; tylko promy, a one stają dziobem do brzegu */
+  auta?: number
+  /** Pokład, po którym się chodzi, a na promie i jeździ: od i do wzdłuż statku, pół szerokości i wysokość nad wodą */
+  poklad?: {od: number; do: number; pol: number; h: number}
+  /** Co na nim stoi i nie przepuszcza: [od, do, lewa, prawa] */
+  sciany?: readonly (readonly [number, number, number, number])[]
+  /** Ilu pasażerów wozi z kapitanem; modeli ludzi jest na pokładzie najwyżej tyle, ile miejsc */
+  ludzi?: number
+  /** Mnożnik biletu, tak jak w pociągach */
+  komfort?: number
+  /** Ma dwa dzioby, więc nigdy nie musi się obracać */
+  dwustronny?: true
+  /** Auta wjeżdżają mu rufą, więc do przystani się cofa */
+  rufa?: true
   /** Ile sztuk towaru mieści ładownia */
   hold?: number
   /** Co trzeba zwieźć do składu, zanim stocznia go zbuduje */
@@ -414,6 +428,27 @@ export const STATEK_LIST: readonly StatekType[] = [
     joke: 'Zapach dorsza w standardzie, bez dopłaty.'
   },
   {
+    id: 'przeprawa',
+    name: 'Prom na sznurku',
+    real: 'Przeprawa linowa',
+    group: 'pasazer',
+    price: 5300,
+    level: 4,
+    length: 2.4,
+    width: 1.3,
+    water: 'rzeka',
+    speed: 2.2,
+    fuel: 'prad',
+    range: 900,
+    seats: 5,
+    ludzi: 10,
+    auta: 4,
+    dwustronny: true,
+    poklad: {od: -1.12, do: 1.12, pol: 0.44, h: 0.15},
+    colors: ['#5f7f4a', '#33506b', '#c98f54'],
+    joke: 'Sznurek zna drogę. Kapitan tylko macha.'
+  },
+  {
     id: 'kabinowka',
     name: 'Kabinówka „Weekendzik”',
     group: 'jacht',
@@ -497,6 +532,7 @@ export const STATEK_LIST: readonly StatekType[] = [
     fuel: 'prad',
     range: 2600,
     seats: 8,
+    ludzi: 26,
     hold: 10,
     colors: ['#d2382c', '#f0bf2a', '#1f5a8c'],
     joke: 'Bilet kasuje się w wodzie. Na mokro też jest ważny.'
@@ -557,6 +593,24 @@ export const STATEK_LIST: readonly StatekType[] = [
     joke: 'Zna jedną piosenkę, ale śpiewa ją cały brzeg.'
   },
   {
+    id: 'vaporetto',
+    name: 'Waporetto Spaghetto',
+    real: 'Vaporetto z Wenecji',
+    group: 'pasazer',
+    price: 17_500,
+    level: 8,
+    length: 3.3,
+    width: 0.8,
+    water: 'rzeka',
+    speed: 4.4,
+    fuel: 'benzyna',
+    range: 2400,
+    seats: 8,
+    ludzi: 36,
+    colors: ['#f4f1e8', '#e0a92e', '#1f8f5f'],
+    joke: 'Mandat za gapę kosztuje tyle co gondola. Gondolier się śmieje.'
+  },
+  {
     id: 'riva',
     name: 'Rywa Akwarama',
     real: 'Riva Aquarama',
@@ -573,6 +627,27 @@ export const STATEK_LIST: readonly StatekType[] = [
     hold: 6,
     colors: ['#8a4a24', '#6a3420', '#a8633a'],
     joke: 'Mahoń, chrom i okulary większe od twarzy.'
+  },
+  {
+    id: 'flisak',
+    name: 'Prom wiślany „Flisak”',
+    real: 'Prom rzeczny z Wisły',
+    group: 'pasazer',
+    price: 20_500,
+    level: 8,
+    length: 3.2,
+    width: 1.3,
+    water: 'rzeka',
+    speed: 3.2,
+    fuel: 'benzyna',
+    range: 1800,
+    seats: 6,
+    ludzi: 18,
+    auta: 8,
+    dwustronny: true,
+    poklad: {od: -1.5, do: 1.5, pol: 0.46, h: 0.16},
+    colors: ['#c4392c', '#1f5a8c', '#1f8f5f'],
+    joke: 'Kursuje, dopóki Wisła jest w Wiśle.'
   },
   {
     id: 'drakkar',
@@ -629,6 +704,24 @@ export const STATEK_LIST: readonly StatekType[] = [
     joke: 'Kupiony na firmę. Firma robi zdjęcia na jachcie.'
   },
   {
+    id: 'mazurski',
+    name: 'Żegluga Mamrocka',
+    real: 'Statek Żeglugi Mazurskiej',
+    group: 'pasazer',
+    price: 31_000,
+    level: 9,
+    length: 4.2,
+    width: 1,
+    water: 'jezioro',
+    speed: 4.2,
+    fuel: 'benzyna',
+    range: 2600,
+    seats: 12,
+    ludzi: 56,
+    colors: ['#f4f1e8', '#2f78b7', '#1f8f5f'],
+    joke: 'Przewodnik mówi do mikrofonu. Mikrofon mówi do ryb.'
+  },
+  {
     id: 'katamaran',
     name: 'Katamaran „Dwa w Cenie”',
     real: 'Katamaran',
@@ -661,9 +754,29 @@ export const STATEK_LIST: readonly StatekType[] = [
     fuel: 'benzyna',
     range: 2200,
     seats: 8,
+    ludzi: 30,
     hold: 20,
     colors: ['#7a4a2c', '#5a3626', '#33302e'],
     joke: 'Abordaż o jedenastej, trzynastej i piętnastej. Dzieci do lat trzech gratis.'
+  },
+  {
+    id: 'star-ferry',
+    name: 'Gwiazda Wieczorna',
+    real: 'Star Ferry z Hongkongu',
+    group: 'pasazer',
+    price: 43_000,
+    level: 10,
+    length: 4,
+    width: 1.1,
+    water: 'jezioro',
+    speed: 4,
+    fuel: 'benzyna',
+    range: 2600,
+    seats: 12,
+    ludzi: 78,
+    dwustronny: true,
+    colors: ['#1f6f4f', '#1f5a8c', '#7a2f3a'],
+    joke: 'Oparcia ławek przekłada się na drugą stronę. Pasażerów też.'
   },
   {
     id: 'dzonka',
@@ -714,6 +827,10 @@ export const STATEK_LIST: readonly StatekType[] = [
     fuel: 'benzyna',
     range: 2800,
     seats: 8,
+    ludzi: 40,
+    auta: 12,
+    dwustronny: true,
+    poklad: {od: -1.78, do: 1.78, pol: 0.6, h: 0.17},
     hold: 90,
     colors: ['#1f5a8c', '#b5402f', '#1f8f5f', '#f0bf2a'],
     joke: 'Kolejka na prom jest dłuższa niż rejs. I ma własny bufet.'
@@ -732,6 +849,7 @@ export const STATEK_LIST: readonly StatekType[] = [
     fuel: 'benzyna',
     range: 2400,
     seats: 6,
+    ludzi: 24,
     hold: 30,
     colors: ['#2f78b7', '#d2382c', '#f4f1e8'],
     joke: 'Prawdziwa poduszka, z falbanką. Prosimy nie zasypiać.'
@@ -791,6 +909,24 @@ export const STATEK_LIST: readonly StatekType[] = [
     joke: 'Podniesie wszystko oprócz słuchawki.'
   },
   {
+    id: 'wapur',
+    name: 'Dwa Kontynenty',
+    real: 'Vapur ze Stambułu',
+    group: 'pasazer',
+    price: 120_000,
+    level: 15,
+    length: 6.2,
+    width: 1.25,
+    water: 'jezioro',
+    speed: 4.8,
+    fuel: 'benzyna',
+    range: 4200,
+    seats: 12,
+    ludzi: 150,
+    colors: ['#f4f1e8', '#e0a92e', '#c4392c'],
+    joke: 'Herbata w Europie, dolewka w Azji.'
+  },
+  {
     id: 'kanonierka',
     name: 'Kanonierka „Zadzior”',
     real: 'Kuter patrolowy',
@@ -827,6 +963,25 @@ export const STATEK_LIST: readonly StatekType[] = [
     joke: 'Waży tyle co nic. Żagiel kosztował resztę.'
   },
   {
+    id: 'tamizka',
+    name: 'Pośpieszny Tamizka',
+    real: 'Thames Clipper',
+    group: 'pasazer',
+    price: 165_000,
+    level: 17,
+    length: 4.6,
+    width: 1.3,
+    water: 'jezioro',
+    speed: 8.4,
+    fuel: 'benzyna',
+    range: 3200,
+    seats: 10,
+    ludzi: 104,
+    komfort: 1.35,
+    colors: ['#1f3157', '#d2382c', '#2fb0a8'],
+    joke: 'Dwa kadłuby, jeden ekspres do kawy. Kolejka jak na lądzie.'
+  },
+  {
     id: 'parostatek',
     name: 'Parostatek w Piękny Rejs',
     real: 'Bocznokołowiec',
@@ -840,6 +995,8 @@ export const STATEK_LIST: readonly StatekType[] = [
     fuel: 'benzyna',
     range: 3000,
     seats: 10,
+    ludzi: 120,
+    komfort: 1.45,
     hold: 50,
     colors: ['#f4f1e8', '#c4392c', '#1f3157'],
     joke: 'Statkiem na parę. Orkiestra zna tylko refren.'
@@ -884,6 +1041,28 @@ export const STATEK_LIST: readonly StatekType[] = [
     joke: 'Trzyma na słowo honoru. Czasem się zawiesza.'
   },
   {
+    id: 'fiord',
+    name: 'Prom elektryczny „Øjej”',
+    real: 'Norweski prom Ampere',
+    group: 'pasazer',
+    price: 260_000,
+    level: 19,
+    length: 6.5,
+    width: 1.9,
+    water: 'jezioro',
+    speed: 4.6,
+    fuel: 'prad',
+    range: 3000,
+    seats: 10,
+    ludzi: 90,
+    auta: 34,
+    komfort: 1.4,
+    dwustronny: true,
+    poklad: {od: -3.1, do: 3.1, pol: 0.62, h: 0.2},
+    colors: ['#f4f1e8', '#1f8f5f', '#2f78b7'],
+    joke: 'Po każdym rejsie idzie do gniazdka. Fiord dają gratis.'
+  },
+  {
     id: 'wodolot',
     name: 'Wodolot „Kometka”',
     real: 'Wodolot Kometa',
@@ -897,6 +1076,8 @@ export const STATEK_LIST: readonly StatekType[] = [
     fuel: 'benzyna',
     range: 3000,
     seats: 8,
+    ludzi: 70,
+    komfort: 1.4,
     hold: 14,
     colors: ['#f4f1e8', '#2f78b7', '#d2382c'],
     joke: 'Do Bornholmu godzina, z czego połowa nad wodą.'
@@ -919,6 +1100,26 @@ export const STATEK_LIST: readonly StatekType[] = [
     joke: 'Kapitan pyta, gdzie jest rum. W środku kasza.'
   },
   {
+    id: 'poducha',
+    name: 'Poducha przez Kanał',
+    real: 'Poduszkowiec SR.N4',
+    group: 'pasazer',
+    price: 350_000,
+    level: 21,
+    length: 5,
+    width: 2.1,
+    water: 'jezioro',
+    speed: 9.6,
+    fuel: 'benzyna',
+    range: 2600,
+    seats: 8,
+    ludzi: 110,
+    auta: 16,
+    poklad: {od: -1.3, do: 2.3, pol: 0.66, h: 0.3},
+    colors: ['#f4f1e8', '#9fc4e0', '#ef8fae'],
+    joke: 'Do Anglii na poduszce. Kołdra jest dopłatą.'
+  },
+  {
     id: 'galeon',
     name: 'Galeon „Smoczek”',
     real: 'Galeon Smok',
@@ -935,6 +1136,27 @@ export const STATEK_LIST: readonly StatekType[] = [
     materials: {drewno: 80},
     colors: ['#8a5a33', '#6a3a26', '#94673f'],
     joke: 'Czterdzieści armat i ani jednej kuli. Kule poszły na kulig.'
+  },
+  {
+    id: 'staten',
+    name: 'Statyczny Ajland',
+    real: 'Staten Island Ferry',
+    group: 'pasazer',
+    price: 410_000,
+    level: 22,
+    length: 9,
+    width: 1.9,
+    water: 'jezioro',
+    speed: 5,
+    fuel: 'benzyna',
+    range: 5200,
+    seats: 14,
+    ludzi: 420,
+    komfort: 1.2,
+    dwustronny: true,
+    materials: {stal: 40},
+    colors: ['#e07a2a', '#f0bf2a', '#1f5a8c'],
+    joke: 'Za darmo jest tylko widok na pomnik.'
   },
   {
     id: 'prezes',
@@ -1032,6 +1254,29 @@ export const STATEK_LIST: readonly StatekType[] = [
     joke: 'Wygląda jak z przyszłości, w której zabrakło miejsc do parkowania.'
   },
   {
+    id: 'sniadaniecki',
+    name: 'MF „Jan Śniadaniecki”',
+    real: 'MF Jan Śniadecki',
+    group: 'pasazer',
+    price: 860_000,
+    level: 25,
+    length: 8.6,
+    width: 1.8,
+    water: 'morze',
+    speed: 6,
+    fuel: 'benzyna',
+    range: 6500,
+    seats: 12,
+    ludzi: 120,
+    auta: 46,
+    komfort: 1.4,
+    rufa: true,
+    poklad: {od: -4.25, do: -2, pol: 0.76, h: 0.3},
+    materials: {stal: 80},
+    colors: ['#1f3157', '#1f8f5f', '#f4f1e8'],
+    joke: 'Do Ystad na śniadanie. Wraca na kolację.'
+  },
+  {
     id: 'dar',
     name: '„Dar Spóźnialskich”',
     real: 'Dar Młodzieży',
@@ -1103,6 +1348,11 @@ export const STATEK_LIST: readonly StatekType[] = [
     fuel: 'benzyna',
     range: 7000,
     seats: 12,
+    ludzi: 180,
+    auta: 60,
+    komfort: 1.4,
+    rufa: true,
+    poklad: {od: -5.05, do: -3.55, pol: 0.76, h: 0.32},
     hold: 320,
     materials: {stal: 110, meble: 30},
     colors: ['#f4f1e8', '#1f3157', '#d2382c'],
@@ -1198,6 +1448,8 @@ export const STATEK_LIST: readonly StatekType[] = [
     fuel: 'benzyna',
     range: 8000,
     seats: 14,
+    ludzi: 560,
+    komfort: 1.7,
     hold: 120,
     materials: {stal: 130, meble: 60},
     colors: ['#f4f1e8', '#1f3157', '#ef7fa0'],
@@ -1274,6 +1526,8 @@ export const STATEK_LIST: readonly StatekType[] = [
     fuel: 'wodor',
     range: 10_000,
     seats: 16,
+    ludzi: 840,
+    komfort: 1.7,
     hold: 200,
     materials: {stal: 170, meble: 90},
     colors: ['#f4f1e8', '#2f78b7', '#ef8f9f'],
@@ -1315,3 +1569,13 @@ const STOCZNIE: Readonly<Record<string, (s: StatekType) => boolean>> = {
 const offers = new Map(Object.entries(STOCZNIE).map(([id, builds]) => [id, STATEK_LIST.filter(builds).sort((a, b) => a.price - b.price)]))
 /** Co można kupić w tym budynku, od najtańszego. Pusta lista znaczy, że to nie stocznia. */
 export const statkiIn = (building: string): readonly StatekType[] => offers.get(building) ?? []
+
+/** Ilu pasażerów zabiera w kurs: za kapitana nikt nie płaci */
+export const ludziNa = (t: StatekType): number => t.ludzi ?? Math.max(0, t.seats - 1)
+
+/** Czy kapitan ma co wozić tym statkiem: ludzi albo towar z fabryk */
+export const liniowy = (t: StatekType): boolean =>
+  t.group === 'pasazer' || t.ludzi !== undefined || (t.group === 'praca' && (t.hold ?? 0) >= 40)
+
+/** Promy i statki, które wożą ludzi po rozkładzie: te przywiozą też na zwykłą przystań, od najtańszego */
+export const NA_PRZYSTANI: readonly StatekType[] = STATEK_LIST.filter(t => t.group === 'pasazer' || t.ludzi !== undefined)

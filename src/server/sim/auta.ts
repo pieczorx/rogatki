@@ -1,5 +1,6 @@
 import {autoType} from '../../shared/catalog/auta.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
+import {statekType} from '../../shared/catalog/statki.ts'
 import {carMask, drogaPod} from '../../shared/drogi.ts'
 import {chunkAt, chunkKey, clamp, type Dir, DX, DY, hasDir, inWorld, type Point, toChunk, turn, UX, UY} from '../../shared/geo.ts'
 import {
@@ -25,12 +26,14 @@ import {
 import {msg} from '../../shared/i18n/tlumacz.ts'
 import type {AutoDriver} from '../../shared/protocol.ts'
 import {pasBlisko, podPrad} from '../../shared/pasy.ts'
+import {dosun} from '../../shared/poklady.ts'
 import {plotAt} from '../../shared/ziemia.ts'
 import {barred, opens} from '../../shared/zwodzone.ts'
 import type {Game} from '../game.ts'
 import type {Auto, Building, Player} from '../types.ts'
 import {plow} from './pogoda.ts'
 import {accuse} from './policja.ts'
+import {getOn} from './statki.ts'
 import {clearWay, driveRoute, nearestRoad, nearestTile} from './trasa.ts'
 import {runOver} from './wypadki.ts'
 
@@ -162,6 +165,7 @@ export const showAuto = (g: Game, a: Auto): void => g.out.chunk(chunkAt(a.x, a.y
 /** Przestawia auto; sąsiedzi ze starego kawałka muszą zobaczyć, że odjechało, inaczej zostałby im duch na granicy */
 export function placeAuto(g: Game, a: Auto, x: number, y: number): void {
   const before = chunkAt(a.x, a.y)
+  if (a.prom) g.world.przypnij(a)
   g.world.moveAuto(a, x, y)
   if (before !== chunkAt(x, y)) g.out.chunk(before, 'auta', [g.autoInfo(a)])
 }
@@ -286,6 +290,13 @@ export function getOut(g: Game, p: Player): void {
     if (drogaPod(g.world, a.x, a.y)) f.street.set(a.id, g.time + STREET_MS)
     showAuto(g, a)
   }
+  const prom = a.prom && g.world.statki.get(a.prom.statek)
+  if (a.prom && prom) {
+    // W rejsie za drzwiami jest pokład, a nie woda
+    const {u, v, a: kat} = a.prom
+    getOn(g, p, prom, dosun(statekType(prom.type), {u: u + Math.sin(kat) * 0.42, v: v - Math.cos(kat) * 0.42}))
+    return
+  }
   let spot: Point = {x: a.x, y: a.y}
   // Drzwi są z boku, a dopiero gdy tam ściana, wysiada się przez bagażnik
   for (const [by, far] of [
@@ -377,7 +388,7 @@ export function steerAuto(g: Game, p: Player, x: number, y: number, angle: numbe
   const f = fleetOf(g)
   const a = g.world.autos.get(p.auto!)
   const w = a && f.wheels.get(a.id)
-  if (!a || !w || w.player !== p) return
+  if (!a || !w || w.player !== p || a.prom) return
   const type = autoType(a.type)
   const dt = Math.min(1.5, (g.time - w.at) / 1000)
   w.at = g.time

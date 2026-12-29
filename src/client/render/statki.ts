@@ -4,7 +4,6 @@ import {
   BufferGeometry,
   Color,
   InstancedMesh,
-  type Material,
   Matrix4,
   MeshBasicMaterial,
   Quaternion,
@@ -14,6 +13,7 @@ import {
 } from 'three'
 import {statekType} from '../../shared/catalog/statki.ts'
 import {clamp, smooth} from '../../shared/geo.ts'
+import {type NaPokladzie, zeSwiata} from '../../shared/poklady.ts'
 import {airOf, clearance, folds, type Gora, goryNear, offWind, rows, seaAt, SINK_MS} from '../../shared/zegluga.ts'
 import {type Wiatr, windAt} from '../../shared/wiatr.ts'
 import {Terrain} from '../../shared/worldgen.ts'
@@ -23,13 +23,15 @@ import {type Boat, world} from '../world.ts'
 import type {Frame} from './diorama.ts'
 import type {Punkt, Zaloga} from './chars/zaloga.ts'
 import {env} from './env.ts'
-import {Shape, WORLD} from './kit.ts'
+import {Shape} from './kit.ts'
+import {Kopie} from './kopie.ts'
 import {label, setLabel, sizeLabel} from './labels.ts'
 import {type Lamp, lamps} from './lamps.ts'
 import {peg} from './models/bits.ts'
 import type {Puffs} from './puffs.ts'
-import {statekModel, statekLights, statekModelFar, type StatekPart, statekParts, statekSeats} from './statki/index.ts'
+import {klapaNa, statekModel, statekLights, statekModelFar, type StatekPart, statekParts, statekSeats} from './statki/index.ts'
 import {crewAt, strokeOf} from './statki/chwyty.ts'
+import {Wozy} from './statki/wozy.ts'
 import {WATER_LEVEL} from './water.ts'
 
 const {abs, atan2, cos, exp, hypot, max, min, PI, sin} = Math
@@ -51,6 +53,9 @@ const FOAM = 1400
 const UP = new Vector3(0, 1, 0)
 const SIDE = new Vector3(0, 0, 1)
 const LONG = new Vector3(1, 0, 0)
+
+/** Ktoś trzyma ster: gracz albo najęty kapitan */
+export const prowadzony = (b: Boat): boolean => b.info.helm !== null || b.info.kurs?.driver?.kind === 'maszynista'
 
 export const turnTo = (from: number, to: number): number => atan2(sin(to - from), cos(to - from))
 
@@ -158,55 +163,6 @@ function masztOf(type: string, color: string): Maszt | null {
   }
   maszty.set(key, m)
   return m
-}
-
-// --- Kopie ---
-
-/** Wszystkie kopie jednego kształtu to jedno rysowanie */
-class Kopie {
-  readonly #scene: Scene
-  readonly #geometry: BufferGeometry
-  readonly #material: Material
-  readonly #shadow: boolean
-  #mesh: InstancedMesh
-  #room: number
-  #n = 0
-
-  constructor(scene: Scene, geometry: BufferGeometry, room = 4, shadow = true, material: Material = WORLD) {
-    this.#scene = scene
-    this.#geometry = geometry
-    this.#material = material
-    this.#shadow = shadow
-    this.#room = room
-    this.#mesh = this.#make()
-  }
-
-  #make(): InstancedMesh {
-    const mesh = new InstancedMesh(this.#geometry, this.#material, this.#room)
-    mesh.castShadow = mesh.receiveShadow = this.#shadow
-    mesh.frustumCulled = false
-    this.#scene.add(mesh)
-    return mesh
-  }
-
-  add(m: Matrix4): void {
-    if (this.#n >= this.#room) {
-      const old = this.#mesh
-      this.#room *= 2
-      this.#mesh = this.#make()
-      this.#mesh.instanceMatrix.array.set(old.instanceMatrix.array)
-      this.#scene.remove(old)
-      old.dispose()
-    }
-    this.#mesh.setMatrixAt(this.#n++, m)
-  }
-
-  flush(): void {
-    this.#mesh.count = this.#n
-    this.#mesh.visible = this.#n > 0
-    this.#mesh.instanceMatrix.needsUpdate = true
-    this.#n = 0
-  }
 }
 
 // --- Kilwater ---
@@ -322,6 +278,9 @@ interface Wyglad {
   /** Położony maszt i schylona załoga pod mostem, 0-1 */
   fold: number
   duck: number
+  /** Klapy na dziobie i na rufie: 1 = podniesiona. `przod` to koniec, którym prom ostatnio płynął. */
+  klapy: [number, number]
+  przod: 1 | -1
   spin: number
   /** Dokąd patrzą działa względem dziobu, do kiedy i jak bardzo już się obróciły, 0-1 */
   turret: number
@@ -369,14 +328,28 @@ export interface Miejscowka {
   sits: boolean
   crew: Zaloga
 }
+/** Stoi na swoim miejscu z rękami na czymś albo chodzi po pokładzie */
+export type NaStatku = Omit<Miejscowka, 'crew'> & {crew: Zaloga | null; krok?: Spacer}
+
+/** Ktoś, kto chodzi po pokładzie w rejsie; miejsce i kierunek liczą się od środka statku */
+export interface Spacer extends NaPokladzie {
+  kat: number
+  speed: number
+  run: boolean
+}
 
 const TOURISTS = [
   ['#e8743b', '#f0c39a'],
   ['#3f9fc7', '#c98a5a'],
   ['#f0bf2a', '#8d5a3a'],
-  ['#8f5aa8', '#f3d2b0']
+  ['#8f5aa8', '#f3d2b0'],
+  // Kapitan do wynajęcia
+  ['#f4f1e8', '#e0b08a']
 ] as const
+const KAPITAN = TOURISTS.length - 1
 const TOURIST_TALL = 0.27
+/** Tyle sekund opada klapa promu */
+const KLAPA = 1.1
 /** Wysokość latarni na rufie małej łodzi */
 const LANTERN = 0.36
 
@@ -393,6 +366,10 @@ export class Statki {
   readonly #people: readonly Kopie[]
   readonly #ice: readonly Kopie[]
   readonly #lantern: Kopie
+  readonly #wozy: Wozy
+  readonly #spacery = new Map<number, Spacer>()
+  /** Własny spacer po pokładzie prowadzi cechy/sternik.ts */
+  moj: Spacer | null = null
   #floes: Gora[] = []
   #floesAt = 0
   readonly #names: Sprite[] = []
@@ -431,6 +408,7 @@ export class Statki {
     lamp.box(0, 0, 0, 0.014, LANTERN - 0.02, 0.014, '#7a5230').box(0, LANTERN + 0.022, 0, 0.05, 0.014, 0.05, '#33343c')
     lamp.as({neon: 1}, s => s.box(0, LANTERN - 0.02, 0, 0.034, 0.042, 0.034, '#ffdf9a'))
     this.#lantern = new Kopie(scene, lamp.build(), 8, false)
+    this.#wozy = new Wozy(scene)
     world.on('statek-gone', id => this.#looks.delete(id))
   }
 
@@ -455,6 +433,8 @@ export class Statki {
       pull: 0,
       fold: 0,
       duck: 0,
+      klapy: [b.info.rampa === 1 ? 0 : 1, b.info.rampa === -1 ? 0 : 1],
+      przod: 1,
       spin: 0,
       turret: 0,
       aimed: 0,
@@ -482,6 +462,11 @@ export class Statki {
 
   /** Między wieściami statek płynie dalej tam, dokąd płynął, a różnica rozchodzi się po trochu */
   #follow(b: Boat, l: Wyglad, dt: number): void {
+    // Rejs z kapitanem policzył już świat, z zegara
+    if (b.info.rejs) {
+      if (b.v) l.przod = b.v > 0 ? 1 : -1
+      return
+    }
     if (b.tx !== l.tx || b.ty !== l.ty) l.quiet = 0
     else l.quiet += dt
     if (l.quiet > 0.4) b.v *= exp(-dt * 3)
@@ -511,6 +496,11 @@ export class Statki {
       const helm = b?.info.helm === w.info.id
       // Kroków na pokładzie nikt nie wysyła, a bez nich świat uznałby załogę za zgubioną daleko za rufą
       if (b) [w.tx, w.ty] = [b.tx, b.ty]
+      if (w.info.na) {
+        this.#spaceruj(w.info.id, w.info.na, w.run, dt)
+        continue
+      }
+      this.#spacery.delete(w.info.id)
       if (!crew) this.#crews.set(id, [w.info.id])
       else if (helm) crew.unshift(w.info.id)
       else crew.push(w.info.id)
@@ -533,6 +523,21 @@ export class Statki {
       this.#rock(b, l, m, dt, wind, time)
       if (sunk) this.#sink(l, m, sunk)
     }
+  }
+
+  #spaceruj(kto: number, {u, v}: NaPokladzie, run: boolean, dt: number): void {
+    if (kto === ui.me?.id && this.moj) {
+      this.#spacery.set(kto, this.moj)
+      return
+    }
+    let p = this.#spacery.get(kto)
+    if (!p) this.#spacery.set(kto, (p = {u, v, kat: 0, speed: 0, run}))
+    const ease = 1 - exp(-dt * 11)
+    const [du, dv] = [(u - p.u) * ease, (v - p.v) * ease]
+    const speed = dt ? hypot(du, dv) / dt : 0
+    if (speed > 0.15) p.kat = atan2(dv, du)
+    p.speed += ((speed > 0.15 ? speed : 0) - p.speed) * min(1, dt * 12)
+    Object.assign(p, {u: p.u + du, v: p.v + dv, run})
   }
 
   /** Faza wioseł musi być znana przed ludźmi, bo to za nimi idą ręce */
@@ -564,7 +569,8 @@ export class Statki {
   #rock(b: Boat, l: Wyglad, m: Miara, dt: number, wind: Wiatr, time: number): void {
     const type = statekType(b.info.type)
     const [c, s] = [cos(b.angle), sin(b.angle)]
-    const amp = swell(world.kind(Math.floor(b.x), Math.floor(b.y))) * (0.6 + wind.force * 1.3)
+    // Z rampą na pomoście prom stoi jak przymurowany, bo po jego pokładzie jeżdżą auta
+    const amp = b.info.rampa ? 0 : swell(world.kind(Math.floor(b.x), Math.floor(b.y))) * (0.6 + wind.force * 1.3)
     // Sama tafla na ekranie jest łagodna, więc sztorm widać dopiero po tym, jak rzuca statkiem
     const wild = 0.7 + seaAt(morze, type, b.x, b.y, time).waves * 1.9
     // Długi kadłub leży na kilku falach naraz, więc prawie ich nie czuje
@@ -615,6 +621,7 @@ export class Statki {
       if (l.far > FAR) continue
       const m = miaraOf(b.info.type)
       this.#draw(b, l, wind, f.dt)
+      this.#auta(b, l)
       this.#wake(b, l, m, f.dt)
       if (l.far < LIT) this.#shine(b, l, m, f.dt)
       if (l.far < 24) this.#guests(b)
@@ -631,10 +638,32 @@ export class Statki {
       p.copies.flush()
       p.other?.flush()
     }
+    this.#kolejki(f)
+    this.#wozy.flush()
     this.#floating(f)
     for (const c of [...this.#bow, ...this.#people, ...this.#ice, this.#lantern]) c.flush()
     this.#foam.update(f.dt)
     this.#tags(near, f)
+  }
+
+  /** Auta mieszkańców na pokładzie; obok aut graczy, a nie w nich */
+  #auta(b: Boat, l: Wyglad): void {
+    const ile = (b.info.kurs?.wozy ?? []).reduce((sum, [, n]) => sum + n, 0)
+    if (!ile || l.far > LIT) return
+    const type = statekType(b.info.type)
+    const gracze: NaPokladzie[] = []
+    for (const a of world.autos.values())
+      if (a.info.prom?.statek === b.info.id) gracze.push(a.info.prom)
+      else if (b.info.rampa && hypot(a.x - b.x, a.y - b.y) < type.length) gracze.push(zeSwiata(b, a.x, a.y))
+    this.#wozy.naPokladzie(b.info.id, type, ile, l.przod, l.matrix, gracze)
+  }
+
+  #kolejki(f: Frame): void {
+    for (const s of world.stations.values()) {
+      if (s.layer !== 'woda' || !s.wozy || hypot(s.x - f.x, s.y - f.y) > LIT) continue
+      const ile = Object.values(s.wozy).reduce((sum, n) => sum + n, 0)
+      if (ile) this.#wozy.kolejka(s, ile, f.dt, f.now)
+    }
   }
 
   /** Góry lodowe w okolicy. Stoją od pory roku do pory roku, więc wystarczy szukać ich co sekundę. */
@@ -748,6 +777,10 @@ export class Statki {
       if (l.fold < 0.1) mast.ropes.add(l.matrix)
     }
     for (const {part, copies, other} of made.parts) {
+      if (part.kind === 'rampa') {
+        copies.add(klapaNa(part, l.klapy[part.x > 0 ? 0 : 1], this.#part).premultiply(l.matrix))
+        continue
+      }
       if ((part.kind === 'sruba' && l.far > SCREW) || (part.kind === 'zagiel' && l.fold > 0.35)) continue
       const flip = other !== null && l.boom < 0
       this.#pose(part, l, wind, b.angle)
@@ -766,6 +799,7 @@ export class Statki {
     const want = (sin(wind.angle - b.angle) >= 0 ? 1 : -1) * clamp((off - 0.5) * 0.42, 0.05, 1) + flap
     l.boom += (want - l.boom) * min(1, dt * 2.6)
     l.spin += dt * (l.v / max(1, type.speed)) * PI * 2
+    for (const i of [0, 1] as const) l.klapy[i] = clamp(l.klapy[i] + (b.info.rampa === (i ? -1 : 1) ? -dt : dt) / KLAPA, 0, 1)
     l.ready += clamp((performance.now() < l.aimed ? 1 : 0) - l.ready, -dt * 0.7, dt * 5)
   }
 
@@ -864,7 +898,7 @@ export class Statki {
       l.deck.r = 1.6 + type.length * 0.42
       l.deck.power = 0.5 + min(0.6, type.length * 0.06)
       glow(l.deck, 0, 0.35, 0)
-      const sails = b.info.helm !== null && !sinking
+      const sails = prowadzony(b) && !sinking
       if (sails && this.#yard.has(l.key)) {
         const [right, left] = statekLights(b.info.type)
         if (right && left) {
@@ -882,7 +916,7 @@ export class Statki {
         glow(l.beam, m.front * 0.8, 0.3, 0)
       }
     }
-    if ((b.info.helm === null && !sinking) || b.info.fuel <= 0 || l.far > 38) return
+    if ((!prowadzony(b) && !sinking) || b.info.fuel <= 0 || l.far > 38) return
     l.smoke += dt * (0.55 + min(1, abs(l.v) / type.speed)) * 2.8
     if (l.smoke < 1) return
     l.smoke = 0
@@ -902,19 +936,22 @@ export class Statki {
     }
   }
 
-  /** Turyści zajmują miejsca, na których nie ma nikogo z graczy */
+  /** Pasażerowie zajmują miejsca, na których nie ma nikogo z graczy, a za sterem staje najęty kapitan */
   #guests(b: Boat): void {
-    const n = b.info.guests?.n ?? 0
-    if (!n) return
+    const {guests, kurs, helm} = b.info
+    const n = guests?.n ?? (kurs?.passengers ?? []).reduce((sum, [, ile]) => sum + ile, 0)
+    const kapitan = helm === null && kurs?.driver?.kind === 'maszynista'
+    if (!n && !kapitan) return
     const seats = statekSeats(b.info.type)
-    const crew = this.#crews.get(b.info.id)?.length ?? 0
-    for (let i = max(1, crew); i < min(seats.length, max(1, crew) + n); i++) {
+    const crew = max(1, this.#crews.get(b.info.id)?.length ?? 0)
+    for (let i = kapitan ? 0 : crew; i < min(seats.length, crew + n); i++) {
+      if (i > 0 && i < crew) continue
       const spot = this.#spot(b.info.id, i)
       if (!spot) return
-      const hop = max(0, sin(env.time.value * 2.6 + i * 1.7)) ** 6 * 0.05
+      const hop = i ? max(0, sin(env.time.value * 2.6 + i * 1.7)) ** 6 * 0.05 : 0
       this.#q.setFromAxisAngle(UP, spot.yaw)
       this.#at.set(spot.x, spot.y - (spot.sits ? 0.06 : 0) + hop, spot.z)
-      this.#people[(b.info.id + i) % TOURISTS.length]!.add(this.#part.compose(this.#at, this.#q, this.#size.set(1, 1, 1)))
+      this.#people[i ? (b.info.id + i) % KAPITAN : KAPITAN]!.add(this.#part.compose(this.#at, this.#q, this.#size.set(1, 1, 1)))
     }
   }
 
@@ -945,6 +982,12 @@ export class Statki {
     return this.#looks.get(id) ?? {y: WATER_LEVEL, pitch: 0, roll: 0}
   }
 
+  /** Miejsce statku na tę klatkę razem z kołysaniem; na nim stoją auta */
+  matrixOf(id: number): Matrix4 | null {
+    const l = this.#looks.get(id)
+    return l && l.far <= FAR ? l.matrix : null
+  }
+
   /** Czy statek jest dość blisko, żeby było go widać i słychać */
   farOf(id: number): number {
     return this.#looks.get(id)?.far ?? Infinity
@@ -958,6 +1001,17 @@ export class Statki {
     if (!seat) return null
     this.#at.set(seat.x + cos(seat.angle) * ahead, seat.y, seat.z + sin(seat.angle) * ahead).applyMatrix4(l.matrix)
     return {x: this.#at.x, y: this.#at.y, z: this.#at.z, yaw: PI / 2 - b.angle - seat.angle, sits: seat.sit}
+  }
+
+  /** Gdzie i jak szybko idzie po pokładzie ten, kto nie siedzi na swoim miejscu */
+  krokOf(id: number, player: number): NaStatku | null {
+    const b = world.statki.get(id)
+    const l = this.#looks.get(id)
+    const p = this.#spacery.get(player)
+    if (!b || !l || !p) return null
+    this.#at.set(p.u, statekType(b.info.type).poklad?.h ?? 0, p.v).applyMatrix4(l.matrix)
+    const {x, y, z} = this.#at
+    return {x, y, z, yaw: PI / 2 - b.angle - p.kat, sits: false, crew: null, krok: p}
   }
 
   /** Miejsce gracza na pokładzie, już rozkołysane razem ze statkiem; komu zabrakło miejsca, ten siedzi pod pokładem */

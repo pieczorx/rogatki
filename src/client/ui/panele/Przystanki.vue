@@ -21,7 +21,8 @@ const kasa = computed(() => ui.me?.money ?? 0)
 const LINIE: readonly {id: Layer; ikona: string; nazwa: string}[] = [
   {id: 'rail', ikona: 'pociag', nazwa: tr('Pociąg', undefined, 'przystanek')},
   {id: 'tram', ikona: 'tramwaj', nazwa: tr('Tramwaj', undefined, 'przystanek')},
-  {id: 'bus', ikona: 'droga', nazwa: tr('Autobus', undefined, 'przystanek')}
+  {id: 'bus', ikona: 'droga', nazwa: tr('Autobus', undefined, 'przystanek')},
+  {id: 'woda', ikona: 'kotwica', nazwa: tr('Prom', undefined, 'przystanek')}
 ]
 const linia = ref<Layer>(props.layer ?? 'rail')
 const wolno = (l: Layer): boolean => l !== 'tram' || canUse('tramwaj', poziom.value)

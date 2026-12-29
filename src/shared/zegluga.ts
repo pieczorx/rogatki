@@ -122,6 +122,17 @@ const AIR: Readonly<Record<string, number>> = {
   titanik: 3.32,
   zakleszczony: 2.53,
   lotniskowiec: 2.63,
+  przeprawa: 0.71,
+  vaporetto: 0.85,
+  flisak: 1.24,
+  mazurski: 1.29,
+  'star-ferry': 1.46,
+  wapur: 1.64,
+  tamizka: 1.12,
+  fiord: 1.96,
+  poducha: 1.28,
+  staten: 2.24,
+  sniadaniecki: 2.07,
   plyta: 3.32,
   matrioszka: 2.93
 }

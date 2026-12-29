@@ -60,6 +60,7 @@ const MARKS: Readonly<Record<string, readonly [base: string, mark: string, low?:
   Ł: ['L', '-0.7,2.4 1.5,3.8'],
   Ń: ['N', ACUTE, 0, 5.1],
   Ó: ['O', ACUTE, 0, 5.1],
+  Ø: ['O', '-0.2,-0.5 4.2,6.5'],
   Ś: ['S', ACUTE, 0, 5.1],
   Ź: ['Z', ACUTE, 0, 5.1],
   Ż: ['Z', '1.5,6.9 2.5,6.9;1.5,7.7 2.5,7.7', 0, 5.1]

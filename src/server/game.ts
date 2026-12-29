@@ -100,6 +100,10 @@ import {Occupancy} from './sim/zajetosc.ts'
 import {stepTowns} from './sim/towns.ts'
 import {stepPorzucone, uKogo} from './sim/kraksy.ts'
 import {stepKursy} from './sim/kurs.ts'
+import {krokPoPokladzie, stepPoklady} from './sim/poklad.ts'
+import {stepPromy} from './sim/promy.ts'
+import {spawnWozy} from './sim/wozy.ts'
+import {ruchOf} from './sim/ruchwodny.ts'
 import {specOf, stepTrain} from './sim/trains.ts'
 import {stepTramwaje} from './sim/tramwaje.ts'
 import {stepAccidents} from './sim/wypadki.ts'
@@ -184,7 +188,7 @@ const SURVEY_MS = 2
 export type Claims = Partial<Record<keyof Profile, unknown>>
 
 /** W którym takcie każdej sekundy przychodzi kolej na wielkie rachunki całego świata */
-const RATA = {przemysl: 2, miasta: 4, ziemia: 6}
+const RATA = {przemysl: 2, wozy: 3, miasta: 4, ziemia: 6}
 
 export class Game {
   readonly world: World
@@ -427,7 +431,7 @@ export class Game {
     const track = this.world.naZiemi('rail', x, y) | this.world.naZiemi('tram', x, y)
     // Lód zależy od krainy: na lodowcu trzyma cały rok, na pustyni nigdy
     const frozen = isWater(kind) && frozenIn(this.world.biome(x, y), this.time)
-    const planks = isWater(kind) && planksAt(this.world, px, py)
+    const planks = isWater(kind) && (planksAt(this.world, px, py) || this.world.rampy.trzyma(px, py))
     return [kind, track, this.world.road(x, y), frozen, bridge && bridgeType(bridge.type), planks]
   }
 
@@ -467,9 +471,18 @@ export class Game {
 
   walk(id: number, x: number, y: number, run: boolean): void {
     const s = this.sessions.get(id)
-    if (!s || s.player.riding !== null || s.player.auto !== null || s.player.statek !== null || !Number.isFinite(x) || !Number.isFinite(y))
-      return
+    if (!s || s.player.riding !== null || s.player.auto !== null || !Number.isFinite(x) || !Number.isFinite(y)) return
     const p = s.player
+    if (p.statek !== null) {
+      s.stride = Math.min(RUN_SPEED * 1.5, s.stride + ((this.time - s.strideAt) / 1000) * RUN_SPEED * 1.15)
+      s.strideAt = this.time
+      const move = krokPoPokladzie(this, p, x, y, s.stride)
+      if (move === null) return
+      s.stride -= move
+      s.run = run
+      this.#walked.add(p)
+      return
+    }
     // Trafienie pomidorem klient liczy dokładnie, a serwer z zapasem, bo wieść o nim idzie przez sieć
     const rock = isRock(this.world.kind(Math.floor(x), Math.floor(y)))
     // Klient ściął róg przed wylotem i sam wie, że jest już nad tunelem: ściana w środku góry nikogo nie cofa
@@ -888,6 +901,8 @@ export class Game {
     if (this.tick % 100 === 50) stepPorzucone(this)
     stepAutos(this, dt)
     stepStatki(this, dt)
+    stepPromy(this)
+    if (this.tick % 5 === 0) stepPoklady(this)
     if (this.tick % 3 === 0) stepZwodzone(this)
     if (this.tick % 5 === 0) {
       stepPicks(this)
@@ -898,7 +913,7 @@ export class Game {
     this.#still = null
     stepTramwaje(this)
     this.network.step(1)
-    if (this.tick % 3 === 0) for (const t of this.world.trains.values()) exchange(this, t, dt * 3)
+    if (this.tick % 3 === 0) for (const t of this.world.pojazdy()) exchange(this, t, dt * 3)
     if (this.tick % 5 === 0) this.#explorers()
     this.#survey()
     if (this.casts.size) stepFishing(this)
@@ -915,6 +930,7 @@ export class Game {
     }
     spawnPassengers(this, rata)
     // To, co dzieje się raz na sekundę, ale w całym świecie, ma swój takt: razem byłoby je czuć jako szarpnięcie
+    if (rata === RATA.wozy) spawnWozy(this, 1)
     if (rata === RATA.przemysl) stepIndustry(this, 1)
     if (rata === RATA.miasta) stepTowns(this, 1)
     if (this.tick % 100 === RATA.miasta) {
@@ -951,6 +967,11 @@ export class Game {
 
     if (this.tick % 4 === 0) {
       for (const t of this.trainsChanged) {
+        const statek = this.world.promy.get(t.id)
+        if (statek) {
+          this.statkiChanged.add(statek)
+          continue
+        }
         const {x, y} = headTile(t.motion)
         this.out.chunk(chunkAt(x, y), 'pociagi', [this.trainInfo(t)])
       }
@@ -996,10 +1017,12 @@ export class Game {
       this.#walked.delete(p)
       this.#wandered.add(p)
       this.world.moved('gracz', p)
-      this.#writer(chunkAt(p.x, p.y)).player({id: p.id, x: p.x, y: p.y, run: s.run})
+      // Kto chodzi po pokładzie w rejsie, tego kroki liczą się od środka statku
+      const krok = {id: p.id, x: p.na?.u ?? p.x, y: p.na?.v ?? p.y, run: s.run}
+      this.#writer(chunkAt(p.x, p.y)).player(krok)
       if (s.center !== chunkAt(p.x, p.y)) {
         // Sąsiedzi z obu kawałków muszą zobaczyć krok, inaczej ludek zostałby u nich na granicy
-        this.#writer(s.center).player({id: p.id, x: p.x, y: p.y, run: s.run})
+        this.#writer(s.center).player(krok)
         this.#look(s)
       }
     }
@@ -1096,6 +1119,7 @@ export class Game {
       wardrobe,
       wanted,
       statek: p.statek,
+      na: p.na ?? null,
       misje: p.misje,
       kompas: p.kompas,
       konto: accountOf(this, p),
@@ -1129,6 +1153,7 @@ export class Game {
       riding,
       ...(p.auto !== null && {auto: p.auto}),
       ...(p.statek !== null && {statek: p.statek}),
+      ...(p.na && {na: p.na}),
       ...(title && {title}),
       ...(slawa && {slawa}),
       ...(p.show && {show: p.show}),
@@ -1149,7 +1174,7 @@ export class Game {
 
   trainInfo(t: Train): TrainInfo {
     const {powod} = this.track.trip(t)
-    const host = t.motion.v || t.status === 'wykolejony' ? null : uKogo(this, t)
+    const host = t.motion.v || t.status === 'wykolejony' || t.layer === 'woda' ? null : uKogo(this, t)
     const passengers = new Map<number, number>()
     for (const g of t.groups) passengers.set(g.to, (passengers.get(g.to) ?? 0) + g.count)
     return {
@@ -1162,6 +1187,7 @@ export class Game {
       driver: t.driver,
       passengers: [...passengers],
       ...(t.groups.length > 0 && {due: dueOf(this, t)}),
+      ...(t.wozy && {wozy: t.wozy.map(w => [w.to, w.count] as [number, number])}),
       seats: specOf(t).seats,
       stops: t.stops,
       next: t.next,
@@ -1226,12 +1252,21 @@ export class Game {
     const ownerName = owner ? this.nameOf(owner) : ''
     const kulig = peopleOn(this, a)
     const tank = standOf(this, a)
-    const extra = {...(a.z && {z: a.z}), ...(siren && {siren}), ...(alarm && {alarm}), ...(kulig && {kulig}), ...(tank && {tank})}
+    const extra = {
+      ...(a.z && {z: a.z}),
+      ...(siren && {siren}),
+      ...(alarm && {alarm}),
+      ...(kulig && {kulig}),
+      ...(tank && {tank}),
+      ...(a.prom && {prom: a.prom})
+    }
     return {id, type, color, plate, owner, ownerName, x, y, angle, driver, fuel, ...extra}
   }
 
   statekInfo(s: Statek): StatekInfo {
-    const {id, type, name, color, owner, x, y, angle, helm, fuel, sail, hauled, sunk, guests, cargo} = s
+    const {id, type, name, color, owner, x, y, angle, helm, fuel, sail, hauled, sunk, guests, cargo, kurs} = s
+    const rejs = ruchOf(this).kursy.get(id)?.rejs
+    const rampa = this.world.rampy.all.get(id)?.kon
     return {
       id,
       type,
@@ -1248,7 +1283,10 @@ export class Game {
       ...(hauled && {hauled: hauled.until, haul: {since: hauled.since, from: [x, y], to: hauled.at, rail: hauled.rail}}),
       ...(sunk !== undefined && {sunk}),
       ...(guests && {guests}),
-      ...(cargo && {cargo})
+      ...(cargo && {cargo}),
+      ...(rejs && {rejs}),
+      ...(rampa && {rampa}),
+      ...(kurs && {kurs: this.trainInfo(kurs)})
     }
   }
 
@@ -1390,6 +1428,8 @@ export class Game {
 
   /** Środek czoła pociągu w świecie */
   trainSpot(t: Train): {x: number; y: number} {
+    const statek = this.world.promy.get(t.id)
+    if (statek) return {x: statek.x, y: statek.y}
     const {x, y} = poseAt(t.motion)
     return {x, y}
   }

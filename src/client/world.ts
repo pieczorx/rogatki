@@ -21,7 +21,8 @@ import {
 } from '../shared/geo.ts'
 import {advance, headTile, type Motion} from '../shared/motion.ts'
 import {cellsOf} from '../shared/obrys.ts'
-import {obrys, polaToru} from '../shared/przystanki.ts'
+import {stopTypeOf} from '../shared/catalog/przystanki.ts'
+import {obrys, polaToru, przejscie} from '../shared/przystanki.ts'
 import {PLANKS, planksAt} from '../shared/pomosty.ts'
 import type {
   AutoInfo,
@@ -52,6 +53,10 @@ import {dol, type PoleWiaduktu, polaWiaduktu, poziomu, SpisWiaduktow, type Wiadu
 import {ODSNIEZONE_MS} from '../shared/skutki.ts'
 import {type Deposit, isRock, isWater, Terrain, trackHeight, WorldGen} from '../shared/worldgen.ts'
 import {type LandView, moze, plotAt, plotCorner, plotsUnder} from '../shared/ziemia.ts'
+import {pozaRejsu} from '../shared/rejs.ts'
+import {Rampy, wSwiecie} from '../shared/poklady.ts'
+import {statekType} from '../shared/catalog/statki.ts'
+import type {Pose} from '../shared/zegluga.ts'
 import {serverNow, ui} from './state.ts'
 
 export interface ClientChunk {
@@ -106,6 +111,8 @@ export interface ParkedAuto {
 /** Statek na wodzie; pola jak w `ParkedAuto` */
 export interface Boat extends Omit<ParkedAuto, 'info' | 'z'> {
   info: StatekInfo
+  /** O ile pokazujemy rejs obok jego prawdziwego miejsca; maleje do zera, więc poprawki z serwera nie szarpią */
+  obok: Pose
 }
 
 interface WorldEvents {
@@ -186,6 +193,8 @@ export class ClientWorld implements TileView, LandView, PasyView {
   readonly signals = new Map<number, SignalInfo>()
   readonly autos = new Map<number, ParkedAuto>()
   readonly statki = new Map<number, Boat>()
+  /** Promy z opuszczoną rampą: po ich pokładzie chodzi się i jeździ jak po lądzie */
+  readonly rampy = new Rampy()
   readonly ozdoby = new Map<number, OzdobaInfo>()
   /** Pole drogi -> do kiedy jest odśnieżone */
   readonly plowed = new Map<number, number>()
@@ -199,6 +208,7 @@ export class ClientWorld implements TileView, LandView, PasyView {
   readonly #occupied = new Set<number>()
   /** Pola peronów i torów przy nich */
   readonly #stops = new Map<number, number>()
+  readonly #najazdy = new Map<number, 'pieszo' | 'auto'>()
   readonly #deposits = new Map<number, Deposit>()
   readonly #listeners: {[K in keyof WorldEvents]?: Set<WorldEvents[K]>} = {}
 
@@ -569,6 +579,10 @@ export class ClientWorld implements TileView, LandView, PasyView {
       .sort((p, q) => Number(q.solid) - Number(p.solid))
   }
 
+  najazd(x: number, y: number): 'pieszo' | 'auto' | undefined {
+    return this.#najazdy.get(tileKey(x, y))
+  }
+
   under(x: number, y: number): BuildingType | undefined {
     const b = this.roofed(x, y) && this.buildingsAt(x, y).find(b => !b.solid)
     return b ? buildingType(b.b.type) : undefined
@@ -623,6 +637,10 @@ export class ClientWorld implements TileView, LandView, PasyView {
     if (isRock(kind)) return z <= 0.03 && tunelPod(this, x, y) ? 0.7 : (this.relief(px, py) ?? zbocze(this, px, py))
     if (z > 0.03) return z + 0.03
     const deck = this.#deck(px, py) ?? (planksAt(this, px, py) ? PLANKS : null)
+    if (this.rampy.all.size) {
+      const blacha = this.rampy.poziom(px, py)
+      if (blacha !== null) return Math.max(deck ?? -1, blacha)
+    }
     if (isWater(kind)) return deck ?? -0.25
     const u = px - x
     const v = py - y
@@ -645,9 +663,9 @@ export class ClientWorld implements TileView, LandView, PasyView {
     const road = this.road(x, y)
     const kind = this.kind(x, y)
     // Dom omija się bokiem, ale tor i droga są wolne nawet pod przystankiem
-    if (this.#occupied.has(tileKey(x, y)) && !isRock(kind) && (!isWater(kind) || this.#hut(x, y))) return false
+    if (this.#occupied.has(tileKey(x, y)) && !this.najazd(x, y) && !isRock(kind) && (!isWater(kind) || this.#hut(x, y))) return false
     if (this.gen.sightWall(x, y)) return false
-    return standable(kind, track, road, this.#frozen(x, y), this.#bridgeType(px, py), isWater(kind) && planksAt(this, px, py))
+    return standable(kind, track, road, this.#frozen(x, y), this.#bridgeType(px, py), isWater(kind) && this.#deski(px, py))
   }
 
   /** Ściana budynku na palach. Sam przystanek nad wodą niczego nie zasłania, bo to tylko tabliczka. */
@@ -668,7 +686,12 @@ export class ClientWorld implements TileView, LandView, PasyView {
     if (z > 0.03 || !isWater(kind) || !inWorld(x, y) || !this.#tile(x, y)) return false
     if (this.occupied(x, y) && this.#hut(x, y)) return false
     const track = this.szyny(x, y)
-    return swimmable(kind, track, this.road(x, y), this.#frozen(x, y), this.#bridgeType(px, py), planksAt(this, px, py))
+    return swimmable(kind, track, this.road(x, y), this.#frozen(x, y), this.#bridgeType(px, py), this.#deski(px, py))
+  }
+
+  /** Pomost albo pokład promu, który opuścił rampę */
+  #deski(px: number, py: number): boolean {
+    return planksAt(this, px, py) || this.rampy.trzyma(px, py)
   }
 
   #bridgeType(px: number, py: number): BridgeType | undefined {
@@ -734,11 +757,13 @@ export class ClientWorld implements TileView, LandView, PasyView {
       this.#stops.set(tileKey(p.x, p.y), s.id)
       this.#occupied.add(tileKey(p.x, p.y))
     }
+    for (const p of przejscie(s)) this.#najazdy.set(tileKey(p.x, p.y), stopTypeOf(s).auta ? 'auto' : 'pieszo')
   }
 
   #clearStation(s: StationInfo): void {
     for (const p of [...polaToru(s), ...obrys(s)]) if (this.#stops.get(tileKey(p.x, p.y)) === s.id) this.#stops.delete(tileKey(p.x, p.y))
     for (const p of obrys(s)) this.#occupied.delete(tileKey(p.x, p.y))
+    for (const p of przejscie(s)) this.#najazdy.delete(tileKey(p.x, p.y))
   }
 
   #loseStation(s: StationInfo): void {
@@ -933,16 +958,23 @@ export class ClientWorld implements TileView, LandView, PasyView {
   putStatki(statki: StatekInfo[]): void {
     for (const info of statki) {
       const {id, x, y, angle} = info
-      const s: Boat = this.statki.get(id) ?? {info, x, y, angle, tx: x, ty: y, tangle: angle, v: 0}
+      const s: Boat = this.statki.get(id) ?? {info, x, y, angle, tx: x, ty: y, tangle: angle, v: 0, obok: {x: 0, y: 0, angle: 0}}
       s.info = info
-      if (Math.hypot(x - s.x, y - s.y) > 6) Object.assign(s, {x, y, angle})
-      Object.assign(s, {tx: x, ty: y, tangle: angle})
+      const type = statekType(info.type)
+      const cel = info.rejs ? pozaRejsu(info.rejs, type, serverNow()) : {x, y, angle}
+      if (Math.hypot(cel.x - s.x, cel.y - s.y) > 6) Object.assign(s, cel)
+      const kat = s.angle - cel.angle
+      s.obok = {x: s.x - cel.x, y: s.y - cel.y, angle: Math.atan2(Math.sin(kat), Math.cos(kat))}
+      Object.assign(s, {tx: cel.x, ty: cel.y, tangle: cel.angle})
+      if (info.rampa) this.rampy.opusc({id, x, y, angle, type, kon: info.rampa})
+      else this.rampy.podnies(id)
       this.statki.set(id, s)
       this.emit('statek', s)
     }
   }
 
   removeStatek(id: number): void {
+    this.rampy.podnies(id)
     if (this.statki.delete(id)) this.emit('statek-gone', id)
   }
 
@@ -1010,6 +1042,28 @@ export class ClientWorld implements TileView, LandView, PasyView {
       if (t.motion.v > 0 || t.motion.target > 0) advance(t.motion, dt)
       t.lag *= Math.exp(-dt * 5)
     }
+    const now = serverNow()
+    for (const s of this.statki.values()) if (s.info.rejs) this.#plyn(s, now, dt)
+    for (const a of this.autos.values()) if (a.info.prom) this.#naPromie(a, a.info.prom)
+  }
+
+  /** Rejs z kapitanem liczy się z zegara, tak samo jak na serwerze */
+  #plyn(s: Boat, now: number, dt: number): void {
+    const {x, y, angle, v} = pozaRejsu(s.info.rejs!, statekType(s.info.type), now)
+    const zostaje = Math.exp(-dt * 3)
+    const {obok} = s
+    obok.x *= zostaje
+    obok.y *= zostaje
+    obok.angle *= zostaje
+    Object.assign(s, {x: x + obok.x, y: y + obok.y, angle: angle + obok.angle, tx: x, ty: y, tangle: angle, v})
+  }
+
+  /** Auto na pokładzie nie ma własnego ruchu: stoi tam, gdzie prom */
+  #naPromie(a: ParkedAuto, {statek, u, v, a: kat}: NonNullable<AutoInfo['prom']>): void {
+    const s = this.statki.get(statek)
+    if (!s) return
+    const {x, y} = wSwiecie(s, u, v)
+    Object.assign(a, {x, y, z: 0, angle: s.angle + kat, tx: x, ty: y, tangle: s.angle + kat, v: 0})
   }
 }
 

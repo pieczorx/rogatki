@@ -17,6 +17,7 @@ import {bannedFrom, closedTo} from './kraksy.ts'
 import {areaOf, pullOf, sourceOf} from './okolica.ts'
 import {dalekoDo, mapaUlic, wersjaDrutow, zasiegBezDrutu} from './autobusy.ts'
 import {stationOf} from './passengers.ts'
+import {mapaWody, przystanieDla, stampWody} from './promy.ts'
 import {firstStop, nearest, opisStacji, peronyW, powodZ, reachOf, rehearse, startsOf, wSieci} from './zasieg.ts'
 import {specOf} from './trains.ts'
 import {peronyAt, trzymajPrawego} from './tramwaje.ts'
@@ -158,6 +159,7 @@ const NAJWIECEJ_MAP = 40
 const naPrad = (t: Train): boolean => t.layer !== 'bus' && specOf(t).electric
 /** Zmienia się razem z siecią, na której stoi pojazd; trolejbus patrzy też na druty nad ulicami */
 function stampSieci(g: Game, t: Train): string {
+  if (t.layer === 'woda') return stampWody(g, t)
   const {x, y} = wSieci(g, t)
   const stamp = g.network.stamp(t.layer, x, y, headingAt(t.motion, t.motion.seg))
   const n = t.layer === 'bus' ? zasiegBezDrutu(t) : Infinity
@@ -190,7 +192,15 @@ function* mapaLinii(g: Game, t: Train, stacje: readonly Station[]): Generator<vo
 // --- Wybór ---
 
 /** Przystanki tej sieci, na których może stanąć ten pojazd: własne najpierw, potem najbliższe */
-function wezlyDla(g: Game, t: Train): Station[] {
+function* wezlyDla(g: Game, t: Train): Generator<void, Station[]> {
+  if (t.layer === 'woda') {
+    let all = przystanieDla(g, t)
+    while (!all) {
+      yield
+      all = przystanieDla(g, t)
+    }
+    return all.sort((a, b) => Number(b.owner === t.owner) - Number(a.owner === t.owner)).slice(0, MAX_WEZLOW)
+  }
   const electric = naPrad(t)
   const suchy = t.layer === 'bus' && zasiegBezDrutu(t) === 0
   const closed = closedTo(g, t)
@@ -213,7 +223,7 @@ function wezlyDla(g: Game, t: Train): Station[] {
 /** Ile innych pojazdów właściciela staje już na każdym przystanku */
 function obsluga(g: Game, t: Train): Map<number, number> {
   const out = new Map<number, number>()
-  for (const o of g.world.trains.values()) {
+  for (const o of g.world.pojazdy()) {
     if (o === t || o.owner !== t.owner || o.layer !== t.layer || o.driver?.kind !== 'maszynista') continue
     for (const id of new Set(o.stops)) out.set(id, (out.get(id) ?? 0) + 1)
   }
@@ -259,14 +269,17 @@ function* uloz(g: Game, t: Train): Generator<void, Ulozony> {
     const {why} = reachOf(g, t, [], 'petla')
     return why ? {uklad: null, powod: why} : brak('W zasięgu tego pojazdu nie ma dwóch przystanków.')
   }
-  const wszystkie = wezlyDla(g, t)
+  const wszystkie = yield* wezlyDla(g, t)
   if (wszystkie.length < 2) return czemu()
+  const wodny = t.layer === 'woda'
   const pasami = t.layer === 'bus' ? dalekoDo(g, t, null, wszystkie) : null
-  const near = pasami
-    ? new Set(wszystkie.filter(s => pasami.has(s.id) || s === stationOf(g, t)))
-    : nearest(g, t, startsOf(g, t, t.motion), undefined, wszystkie).near
+  const near = wodny
+    ? new Set(wszystkie)
+    : pasami
+      ? new Set(wszystkie.filter(s => pasami.has(s.id) || s === stationOf(g, t)))
+      : nearest(g, t, startsOf(g, t, t.motion), undefined, wszystkie).near
   yield
-  const mapa = yield* mapaLinii(g, t, wszystkie)
+  const mapa = wodny ? mapaWody(wszystkie) : yield* mapaLinii(g, t, wszystkie)
 
   // Z miejsca, w którym stoi, nie do każdego przystanku da się dojechać: liczy się ten kawałek mapy, na który trafi
   const osiagalne = new Set(
@@ -360,7 +373,7 @@ function opisz(
   const nowy = lista.some(s => !inne.has(s.id))
   const tamten =
     nowy &&
-    [...g.world.trains.values()].find(o => {
+    [...g.world.pojazdy()].find(o => {
       if (o === t || o.owner !== t.owner || o.layer !== t.layer || o.driver?.kind !== 'maszynista') return false
       return o.stops.some(id => stacje.some(s => s.id === id) && !lista.some(s => s.id === id))
     })
@@ -420,7 +433,7 @@ export function stepKursy(g: Game): void {
   if (!kolejka?.size) return
   const until = performance.now() + NA_TAKT
   for (const t of kolejka) {
-    if (t.auto && t.driver?.kind === 'maszynista' && g.world.trains.has(t.id)) {
+    if (t.auto && t.driver?.kind === 'maszynista' && g.world.pojazd(t.id) === t) {
       const wynik = licz(g, t, until)
       if (!wynik) return
       g.track.trip(t).uklad = siecOf(g, t)

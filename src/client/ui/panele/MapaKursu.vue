@@ -53,8 +53,17 @@ function linia(ctx: CanvasRenderingContext2D): void {
   const kurs = k.naMapie.value
   if (kurs.length < 2) return
   ctx.beginPath()
-  for (const s of kurs) ctx.lineTo(...naEkran(kadr, s.x + 0.5, s.y + 0.5))
-  if (k.kurs.value.tryb === 'petla') ctx.closePath()
+  const trasy = k.zasieg.value?.trasy
+  if (trasy?.length)
+    for (const t of trasy) {
+      ctx.moveTo(...naEkran(kadr, t[0]!, t[1]!))
+      for (let i = 2; i < t.length; i += 2) ctx.lineTo(...naEkran(kadr, t[i]!, t[i + 1]!))
+    }
+  else {
+    for (const s of kurs) ctx.lineTo(...naEkran(kadr, s.x + 0.5, s.y + 0.5))
+    if (k.kurs.value.tryb === 'petla') ctx.closePath()
+  }
+  ctx.lineJoin = 'round'
   for (const [barwa, gruba] of [
     ['rgb(255 247 226 / 0.9)', 8],
     ['#cf3f2b', 4]

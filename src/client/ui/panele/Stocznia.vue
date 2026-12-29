@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue'
-import {type Akwen, STATEK_LIST, statekType, statkiIn} from '../../../shared/catalog/statki.ts'
+import {type Akwen, ludziNa, NA_PRZYSTANI, STATEK_LIST, statekType, type StatekType, statkiIn} from '../../../shared/catalog/statki.ts'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
 import {FUELS, marginFor} from '../../../shared/jazda.ts'
+import {cenaPojazdu} from '../../../shared/zajezdnie.ts'
 import {akwenOf, breaksIce, floatsOn, iceAt, NAME_LENGTH, repairOf} from '../../../shared/zegluga.ts'
 import {morze} from '../../morze.ts'
 import {statekShape} from '../../render/statki/index.ts'
@@ -19,25 +20,26 @@ import Pasek from '../Pasek.vue'
 import {kwota, liczba} from '../slowa.ts'
 import {uklad} from '../uklad.ts'
 
-/** Nabrzeże stoczni: u góry statek w całej okazałości, a pod nim reszta floty */
-const props = defineProps<{id: number}>()
+/** Nabrzeże stoczni: u góry statek w całej okazałości, a pod nim reszta floty. Na przystani są same promy, za to z dowozem w cenie. */
+const props = defineProps<{id?: number; station?: number}>()
 
-const budynek = computed(() => world.buildings.get(props.id))
-const typ = computed(() => (budynek.value ? buildingType(budynek.value.type) : null))
-const lista = computed(() => statkiIn(budynek.value?.type ?? ''))
+const budynek = computed(() => world.buildings.get(props.id ?? -1))
+const przystan = computed(() => world.stations.get(props.station ?? -1))
+const lista = computed(() => (przystan.value ? NA_PRZYSTANI : statkiIn(budynek.value?.type ?? '')))
 const poziom = computed(() => ui.me?.level ?? 1)
 const prowizja = computed(() => (budynek.value ? marginFor(budynek.value, ui.me?.id ?? -1) : 0))
-const cena = (podstawa: number): number => Math.round(podstawa * (1 + prowizja.value))
+const cena = (s: StatekType): number =>
+  przystan.value ? cenaPojazdu({class: 'statek', price: s.price}, false) : Math.round(s.price * (1 + prowizja.value))
 
 const {statki, odswiez} = mojeStatki(6000)
 const wraki = computed(() => statki.value?.filter(naDnie) ?? [])
 
 /** Woda, na którą schodzi się z tej pochylni */
 const woda = computed(() => {
-  const b = budynek.value
+  const b = budynek.value ?? przystan.value
   const pola: {x: number; y: number; akwen: Akwen}[] = []
   if (!b) return pola
-  const r = buildingType(b.type).size + 4
+  const r = (budynek.value ? buildingType(budynek.value.type).size : 0) + 4
   for (let y = b.y - r; y <= b.y + r; y++)
     for (let x = b.x - r; x <= b.x + r; x++) {
       const akwen = akwenOf(morze.kind(x, y))
@@ -46,9 +48,15 @@ const woda = computed(() => {
   return pola
 })
 
+/** Najlepszy z tych, które da się wziąć od razu: na co brakuje towarów, tego nie ma co podsuwać */
 const wybrane = ref(
-  lista.value.findLast(s => s.level <= poziom.value && cena(s.price) <= (ui.me?.money ?? 0) && woda.value.some(p => floatsOn(s, p.akwen)))
-    ?.id ??
+  lista.value.findLast(
+    s =>
+      s.level <= poziom.value &&
+      cena(s) <= (ui.me?.money ?? 0) &&
+      woda.value.some(p => floatsOn(s, p.akwen)) &&
+      Object.entries(s.materials ?? {}).every(([co, n]) => (ui.me?.depot[co as Goods] ?? 0) >= n)
+  )?.id ??
     lista.value[0]?.id ??
     ''
 )
@@ -83,7 +91,7 @@ async function kup(): Promise<void> {
   czeka.value = true
   const wynik = await act({
     t: 'kup-statek',
-    shop: props.id,
+    ...(props.station === undefined ? {shop: props.id!} : {station: props.station}),
     type: statek.value.id,
     color: kolor.value,
     name: imie.value.trim() || tr(statek.value.name)
@@ -94,7 +102,7 @@ async function kup(): Promise<void> {
   openPanel(wynik.id === undefined ? null : {kind: 'statek', id: wynik.id})
 }
 async function napraw(id: number): Promise<void> {
-  if (!(await act({t: 'napraw-statek', statek: id, shop: props.id}))) return
+  if (!(await act({t: 'napraw-statek', statek: id, shop: props.id!}))) return
   toast(tr('Jak nowy. O lodzie nie rozmawiamy.'), 'dobrze')
   void odswiez()
 }
@@ -102,9 +110,9 @@ async function napraw(id: number): Promise<void> {
 
 <template>
   <Arkusz
-    v-if="typ"
-    :tytul="tr(typ.name)"
-    :podtytul="prowizja ? tr('Z prowizją {n}%', {n: Math.round(prowizja * 100)}) : tr('Bez prowizji')"
+    v-if="budynek || przystan"
+    :tytul="budynek ? tr(buildingType(budynek.type).name) : tr('Promy z dowozem')"
+    :podtytul="przystan ? przystan.name : prowizja ? tr('Z prowizją {n}%', {n: Math.round(prowizja * 100)}) : tr('Bez prowizji')"
   >
     <template #gora>
       <section v-if="statek" class="okaz">
@@ -153,7 +161,8 @@ async function napraw(id: number): Promise<void> {
             :napis="tr('{n} szt.', {n: statek.hold})"
           />
           <span class="drobne">
-            <span><Ikona znak="osoba" /> {{ statek.seats }}</span>
+            <span><Ikona znak="osoba" /> {{ przystan ? ludziNa(statek) : statek.seats }}</span>
+            <span v-if="statek.auta"><Ikona znak="auto" /> {{ statek.auta }}</span>
             <span v-for="[w, nazwa] in WODY" :key="w" :class="{nie: !floatsOn(statek, w)}"><Ikona znak="woda" /> {{ tr(nazwa) }}</span>
             <span>{{ statek.fuel ? tr(FUELS[statek.fuel].name) : statek.sail ? tr('Wiatr') : tr('Wiosła') }}</span>
           </span>
@@ -166,7 +175,7 @@ async function napraw(id: number): Promise<void> {
       </section>
     </template>
 
-    <section v-if="wraki.length" class="sekcja wraki">
+    <section v-if="budynek && wraki.length" class="sekcja wraki">
       <Bilet
         v-for="w in wraki"
         :key="w.id"
@@ -180,7 +189,14 @@ async function napraw(id: number): Promise<void> {
 
     <ul v-if="lista.length > 1" class="lista">
       <li v-for="s in lista" :key="s.id">
-        <button type="button" class="karta" :class="{zamkniety: s.level > poziom}" :aria-pressed="wybrane === s.id" @click="wybrane = s.id">
+        <button
+          type="button"
+          class="karta"
+          :class="{zamkniety: s.level > poziom}"
+          :data-rzecz="`statek:${s.id}`"
+          :aria-pressed="wybrane === s.id"
+          @click="wybrane = s.id"
+        >
           <Obraz
             :klucz="`statek|${s.id}|${s.colors[0]}`"
             :ksztalt="() => statekShape(s.id, s.colors[0]!)"
@@ -190,7 +206,7 @@ async function napraw(id: number): Promise<void> {
           />
           <span class="nazwa">{{ tr(s.name) }}</span>
           <span v-if="s.level > poziom" class="poziom"><Ikona znak="klodka" /> {{ tr('poz. {n}', {n: s.level}) }}</span>
-          <b v-else class="liczba" :class="{drogi: cena(s.price) > (ui.me?.money ?? 0)}">{{ kwota(cena(s.price)) }}</b>
+          <b v-else class="liczba" :class="{drogi: cena(s) > (ui.me?.money ?? 0)}">{{ kwota(cena(s)) }}</b>
         </button>
       </li>
     </ul>
@@ -209,7 +225,7 @@ async function napraw(id: number): Promise<void> {
       <Bilet
         data-start
         :opis="tr('Woduj')"
-        :cena="cena(statek.price)"
+        :cena="cena(statek)"
         :poziom="statek.level"
         :powod="brak ? tr('w składzie brakuje: {co}', {co: brak.co}) : undefined"
         :czeka="czeka"

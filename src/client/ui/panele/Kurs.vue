@@ -31,7 +31,7 @@ const zapisz = (): void => emit('zapisz', [...kurs.value.stops], kurs.value.tryb
 const brakuje = computed(() => MIN_STOPS - kurs.value.stops.length)
 const TRYBY: readonly (readonly [Tryb, string, string])[] = [
   ['wahadlo', tr('Tam i z powrotem'), tr('Z ostatniego przystanku wraca po tych samych.')],
-  ['petla', tr('W kółko'), tr('Z ostatniego przystanku jedzie prosto na pierwszy.')]
+  ['petla', tr('W kółko'), tr('Z ostatniego przystanku wraca prosto na pierwszy.')]
 ]
 const opisTrybu = computed(() => TRYBY.find(([id]) => id === kurs.value.tryb)![2])
 /** Gra ułożyła to samo, co już jeździ */
@@ -110,7 +110,7 @@ function dodaj(id: number): void {
   <section class="sekcja">
     <h3>{{ maszynista ? tr('Prowadzi {kto}', {kto: maszynista}) : tr('Kto ma prowadzić?') }}</h3>
     <p v-if="k.wynik.value?.powod" class="uwaga odstep"><Ikona znak="narzedzia" /> {{ say(k.wynik.value.powod.text) }}</p>
-    <p v-else-if="najlepszy" class="odstep">{{ tr('Jeździ już najlepszą linią, jaką widać z torów.') }}</p>
+    <p v-else-if="najlepszy" class="odstep">{{ tr('To już najlepsza linia, jaką stąd widać.') }}</p>
     <p v-else-if="k.wynik.value" class="odstep">{{ k.wynik.value.opis }}</p>
     <p v-else-if="!kurs.stops.length" class="odstep">{{ tr('Stukaj w przystanki na mapie albo niech gra ułoży kurs sama.') }}</p>
     <p v-if="kurs.auto" class="cicho odstep">{{ tr('Gdy przedłużysz linię, nowe przystanki dopiszą się same.') }}</p>

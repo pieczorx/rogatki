@@ -23,6 +23,7 @@ import {LANGUAGES} from '../src/shared/i18n/jezyki.ts'
 import {GOALS, USUAL_GRANT} from '../src/shared/goals.ts'
 import type {Wybor, Wynik} from '../src/shared/konto.ts'
 import {fleetOf} from '../src/server/sim/auta.ts'
+import {kursStatku} from '../src/server/sim/promy.ts'
 import {armadaOf} from '../src/server/sim/statki.ts'
 import {nasluchuj} from './nasluch.ts'
 import {layLine, LINE, raise, TestGame} from './pomoc.ts'
@@ -607,6 +608,7 @@ describe('łączenie', () => {
       sail: 0,
       helm: null
     } satisfies Statek)
+    kursStatku(g.game, [...w.statki.values()].at(-1)!)
     w.addOzdoba({id: w.newId(), type: 'lampa', x: 1, y: 1, turn: 0, owner: from.id} satisfies Ozdoba)
     const parcel = {shop: 1, item: 'kawa', count: 1, to: 1, arrives: 1, state: 'czeka' as const, leaves: 1, x: 1, y: 1, paid: 1, cut: 0}
     w.addDelivery({id: w.newId(), player: from.id, ...parcel})
@@ -673,7 +675,8 @@ describe('łączenie', () => {
     // Każde miejsce, w którym numer może być, naprawdę go ma: inaczej ten test niczego by nie sprawdzał
     const before = new Set(traces(from.id).map(path => path.replaceAll(/\.\d+/g, '')))
     const places = `gracz.id gracz.friends gracz.asks gracz.kompas gracz.sms.with miasto.owner miasto.offer.by budynek.owner stacja.owner pociag.owner
-      przejazd.owner dzialka.owner most.owner semafor.owner auto.owner auto.stolen.by przesylka.player statek.owner ozdoba.owner
+      przejazd.owner dzialka.owner most.owner semafor.owner auto.owner auto.stolen.by przesylka.player statek.owner statek.kurs.owner
+      ozdoba.owner
       zakup.player baner.player baner.reports.player baner.spot.owner tory`
     for (const place of places.split(/\s+/)) expect([...before], place).toContain(place)
     const [mine, his] = [cardOf(g.game, to), cardOf(g.game, from)]
@@ -1048,13 +1051,13 @@ Order.town Order.from Order.seen Order.mine Misja.lodka Misja.id Misja.giver.x M
 MisjaKrok.at.x MisjaKrok.at.y MisjaKrok.at.r MisjaKrok.have MisjaKrok.need Zakup.id Zakup.amount Zakup.at Zakup.until Account.id
 Account.created Account.melded Device.since Device.seen Grafika.bytes Zgloszenie.at Baner.id Baner.ozdoba Baner.at
 Baner.start Baner.ended Zakup.back
-Train.renamed Station.built Station.renamed Station.served Station.naprzeciw Town.renamed Town.took Town.rival.gap Town.rival.until
+Train.renamed Station.built Station.renamed Station.served Station.wozy Station.naprzeciw Town.renamed Town.took Town.rival.gap Town.rival.until
 Town.districts.x Town.districts.y Town.sites Town.offer.with Town.offer.cost Town.offer.at Town.fees Player.watki Hobby.watki
 Player.deck Statek.left Statek.hauled.since Statek.hauled.at Statek.sunk Statek.guests.n Statek.guests.from Statek.guests.to Statek.guests.x Statek.guests.y
 Statek.cargo.n MisjaKrok.nazwa.id MisjaKrok.punkty.x MisjaKrok.punkty.y MisjaKrok.trwa MisjaKrok.od MisjaKrok.czas MisjaKrok.trasa
 MisjaKrok.tempo MisjaKrok.start MisjaKrok.zwierz.x MisjaKrok.zwierz.y MisjaKrok.wpadki Misja.droga Misja.watek.czesc Misja.watek.z Player.szczyty`
 /** Rzecz z numerem gracza schowana w innej rzeczy: łączenie musi zajrzeć także do środka */
-const W_SRODKU = `Player.sms:Sms Hobby.sms:Sms Baner.reports:Zgloszenie Baner.spot:Ozdoba Auto.driver:AutoDriver`
+const W_SRODKU = `Player.sms:Sms Hobby.sms:Sms Baner.reports:Zgloszenie Baner.spot:Ozdoba Auto.driver:AutoDriver Statek.kurs:Train`
 /** Notatki świata, czyli `world.note`, z powodem, dla którego łączenie postaci ich nie psuje */
 const NOTATKI: Record<string, string> = {
   BLOCKED: 'passBlock',

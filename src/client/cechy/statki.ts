@@ -24,7 +24,7 @@ import {
 import {audio, type LoopHandle, type LoopName, type SoundName} from '../audio/audio.ts'
 import {pad} from '../input/pad.ts'
 import type {Frame} from '../render/diorama.ts'
-import {Statki as Flotylla} from '../render/statki.ts'
+import {prowadzony, Statki as Flotylla} from '../render/statki.ts'
 import {WATER_LEVEL} from '../render/water.ts'
 import {act, acted, openPanel, type Prompt, serverNow, ster, ui} from '../state.ts'
 import {zl} from '../ui/slowa.ts'
@@ -86,8 +86,9 @@ class Statki implements Cecha {
   constructor(place: Miejsce) {
     this.#place = place
     this.#boats = new Flotylla(place.scene, place.view.puffs)
-    this.#helm = new Sternik(this.#boats, place.self)
-    place.view.people.deck = (statek, player) => this.#boats.spotOf(statek, player)
+    this.#helm = new Sternik(this.#boats, place.self, () => place.view.people.yawOf(ui.me?.id ?? -1))
+    place.view.people.deck = (statek, player) => this.#boats.krokOf(statek, player) ?? this.#boats.spotOf(statek, player)
+    place.view.flota.poklad = statek => this.#boats.matrixOf(statek)
     acted(a => {
       const name = SOUNDS[a.t]
       if (name) audio.play(name, {volume: 0.8})
@@ -333,7 +334,7 @@ class Statki implements Cecha {
       const type = this.#helm.type
       // Liniowiec ma się zmieścić w kadrze, a po zejściu na ląd wraca to, co było
       if (aboard !== null && !type) return
-      if (type && this.#zoom === null) {
+      if (type && this.#zoom === null && !ui.me!.na) {
         this.#zoom = stage.distance
         stage.distance = Math.max(stage.distance, 11 + type.length * 2.7)
       } else if (aboard === null && this.#zoom !== null) {
@@ -352,7 +353,7 @@ class Statki implements Cecha {
     const mine = ui.me?.statek ?? null
     const near: {b: Boat; name: LoopName; far: number}[] = []
     for (const b of world.statki.values()) {
-      if (b.info.helm === null || b.info.fuel <= 0 || b.info.hauled || b.info.sunk !== undefined) continue
+      if (!prowadzony(b) || b.info.fuel <= 0 || b.info.hauled || b.info.sunk !== undefined) continue
       const name = engineOf(statekType(b.info.type))
       const far = b.info.id === mine ? 0 : Math.hypot(b.x - f.x, b.y - f.y)
       if (name && far < 32) near.push({b, name, far})

@@ -42,6 +42,8 @@ export const NEXT_VILLAGE = 30
  */
 export const fare = (distance: number, comfort: number): number =>
   Math.max(1, Math.round((2 + 0.18 * distance) * comfort * Math.min(1, distance / NEXT_VILLAGE)))
+/** Przeprawa auta mieszkańca kosztuje tyle, co sześć zwykłych biletów, i to na niej zarabia prom samochodowy */
+export const cenaWozu = (distance: number): number => fare(distance, 6)
 /** Część biletu, którą dostaje właściciel stacji, gdy zatrzymuje się na niej cudzy pociąg */
 export const STATION_SHARE = 0.1
 /** Opłata za każde pole cudzego toru */

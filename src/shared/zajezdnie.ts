@@ -22,8 +22,9 @@ export const ZAJEZDNIE: Readonly<Record<string, Zajezdnia>> = {
 }
 export const zajezdnia = (type: string): Zajezdnia | undefined => (Object.hasOwn(ZAJEZDNIE, type) ? ZAJEZDNIE[type] : undefined)
 
-/** Pociąg kupuje się na stacji i tak zostaje, a tramwaj i autobus mają swoje zajezdnie */
-export const zZajezdni = (v: Pick<Vehicle, 'class'>): boolean => v.class === 'tramwaj' || v.class === 'autobus' || v.class === 'trolejbus'
+/** Pociąg kupuje się na stacji i tak zostaje, a tramwaj i autobus mają swoje zajezdnie, tak jak statek stocznię */
+export const zZajezdni = (v: Pick<Vehicle, 'class'>): boolean =>
+  v.class === 'tramwaj' || v.class === 'autobus' || v.class === 'trolejbus' || v.class === 'statek'
 
 const DOWOZ = 0.15
 /** Dopłata za to, że pojazd przywiozą na zwykły przystanek */
