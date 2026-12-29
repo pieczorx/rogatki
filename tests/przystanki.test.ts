@@ -1,4 +1,5 @@
 import {describe, expect, it} from 'vitest'
+import {pilnujPrzystankow} from '../src/server/do/przystanki.ts'
 import {peronyOf, stronaKolejki, uczStrony} from '../src/server/sim/perony.ts'
 import {stationOf} from '../src/server/sim/passengers.ts'
 import {tilesUnder} from '../src/server/sim/trains.ts'
@@ -91,6 +92,8 @@ describe('katalog przystanków', () => {
       const looks = list.map(s => JSON.stringify([s.long, s.deep, s.room, s.reach, s.doors, s.uklad, s.zatoka, s.perk]))
       expect(new Set(looks).size).toBe(list.length)
     }
+    // Album i poradnik mówią, że przystanek z ambicjami kosztuje co najmniej tysiąc
+    for (const s of NOWE) expect(s.ranga >= 3, s.id).toBe(s.price >= 1000)
     for (const field of ['name', 'joke', 'po'] as const) expect(new Set(NOWE.map(s => s[field])).size).toBe(NOWE.length)
   })
 
@@ -478,6 +481,29 @@ describe('przystanek autobusowy', () => {
     const one = stawia(m, 'bus', 15, 30)
     expect(one).toMatchObject({axis: 6, side: 0})
     expect(postoje(m.g.world, one)).toHaveLength(1)
+  })
+
+  it('na drodze o trzech pasach nie ma chodnika, więc nie ma i przystanku', () => {
+    const m = laka()
+    const [trzy, jedna] = ['2+1', 'jedno'].map(k => PRZEKROJE.find(q => q.key === k)!)
+    const droga = (y: number, przekroj: (typeof PRZEKROJE)[number], dir: 2 | 6) =>
+      Array.from({length: 38}, (_, x) => ({
+        x: m.x + 1 + x,
+        y: m.y + y,
+        road: 0b01000100,
+        surface: 4,
+        pasy: zapisz({rola: 'prosta', przekroj, dir, kol: 0})
+      }))
+    pas(m, 'bus', 20)
+    pas(m, 'bus', 30)
+    for (const z of droga(20, trzy!, 2)) m.g.world.setPasy(z.x, z.y, z.pasy)
+    expect(m.g.refusal(m.p, {t: 'stacja', layer: 'bus', ...at(m, 15, 20)})).toMatch(/chodnik/)
+    const s = stawia(m, 'bus', 15, 30, undefined, 2)
+    // Nikt nie zabierze chodnika spod stojącego przystanku ani nie puści ulicy pod prąd
+    expect(() => pilnujPrzystankow(m.g.game, droga(30, trzy!, 2))).toThrow()
+    expect(() => pilnujPrzystankow(m.g.game, droga(30, jedna!, 6))).toThrow()
+    expect(() => pilnujPrzystankow(m.g.game, droga(30, jedna!, 2))).not.toThrow()
+    expect(s.axis).toBe(2)
   })
 
   it('nie staje na skrzyżowaniu, przejeździe ani w polu', () => {

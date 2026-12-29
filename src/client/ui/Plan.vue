@@ -4,6 +4,7 @@ import {GOODS} from '../../shared/catalog/types.ts'
 import {say, tr} from '../../shared/i18n/tlumacz.ts'
 import {TRACK_ERRORS, type TrackError} from '../../shared/rail.ts'
 import {NAME_LIMIT} from '../../shared/nazwy.ts'
+import {STOPS} from '../../shared/catalog/przystanki.ts'
 import {newName} from '../rozeznanie.ts'
 import {actions, facing, roboty, turnable, ui, useTool} from '../state.ts'
 import type {NazwaBryly} from './bryly.ts'
@@ -11,6 +12,8 @@ import Bryla from './Bryla.vue'
 import Ikona from './Ikona.vue'
 import Klawisz from './Klawisz.vue'
 import {opisNarzedzia} from './narzedzia.ts'
+import Obraz from './Obraz.vue'
+import {przystanek as obrazek} from './sceny.ts'
 import {kwota, liczba} from './slowa.ts'
 import PrzystanekOpcje from './PrzystanekOpcje.vue'
 import TramwajOpcje from './TramwajOpcje.vue'
@@ -42,6 +45,8 @@ const sklad = computed(() => {
 const tramwaj = computed(() => (ui.tool?.kind === 'tor' || ui.tool?.kind === 'stacja') && ui.tool.layer === 'tram')
 /** Przed pierwszą linią liczy się tylko to, gdzie postawić najprostszy */
 const przystanek = computed(() => ui.tool?.kind === 'stacja' && ui.tool.layer !== 'tram' && !!ui.me?.stats.linia)
+/** Wybrany z katalogu pokazuje się taki, jaki stanie */
+const rodzaj = computed(() => (ui.tool?.kind === 'stacja' && ui.tool.type ? STOPS.get(ui.tool.type) : undefined))
 const cofanie = computed(() => roboty.cofnij && ['droga', 'wezel', 'burz'].includes(ui.tool?.kind ?? ''))
 const figurka = computed((): NazwaBryly => opis.value?.ikona as NazwaBryly)
 /** Ziemia jest w cenie, więc trzeba powiedzieć, ile z niej to sama ziemia */
@@ -61,7 +66,17 @@ const braki = computed(() => (plan.value?.lack ?? []).map(l => ({...l, ...GOODS[
 
 <template>
   <section v-if="opis" class="plan szklo" :class="{zle: blad}" :aria-label="tr('Narzędzie w ręku')">
-    <Bryla class="co" :znak="figurka" :wys="uklad.ciasno ? 50 : 72" />
+    <Obraz
+      v-if="rodzaj"
+      :key="rodzaj.id"
+      class="co"
+      :klucz="`przystanek ${rodzaj.id}`"
+      :ksztalt="() => obrazek(rodzaj!, 1)"
+      widok="skos"
+      :szer="uklad.ciasno ? 74 : 106"
+      :wys="uklad.ciasno ? 50 : 72"
+    />
+    <Bryla v-else class="co" :znak="figurka" :wys="uklad.ciasno ? 50 : 72" />
     <div class="tekst">
       <h3>{{ opis.nazwa }}</h3>
       <p v-if="blad" class="blad" role="status"><Ikona znak="zamknij" /> {{ blad }}</p>

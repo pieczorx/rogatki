@@ -3,7 +3,7 @@ import {type StopType, stopTypeOf} from './catalog/przystanki.ts'
 import {carAt, carMask, roadType} from './drogi.ts'
 import {type Dir, dirsOf, dirTo, DX, DY, inWorld, isDiagonal, opposite, type Point, tileKey, turn} from './geo.ts'
 import {msg, type Msg} from './i18n/tlumacz.ts'
-import {czytaj} from './pasy.ts'
+import {czytaj, type Przekroj} from './pasy.ts'
 import {checkTrack, type Layer, straightAxis, type Szyny, TRACK_ERRORS, type TileView, type TrackLimits} from './rail.ts'
 import {blizniak, miejsceNaPrzystanek} from './tramwaj.ts'
 import {isBuildable, isWater} from './worldgen.ts'
@@ -211,7 +211,7 @@ function strona(view: Widok, kind: StopType, s: Point, axis: Dir, layer: Layer, 
   return best ?? why!
 }
 
-const zaDlugi = (kind: StopType): Msg => msg('Peron na {n} pól potrzebuje prostego toru na całej długości', {n: kind.long})
+const zaDlugi = (kind: StopType): Msg => msg('Peron na {n} {n|pole|pola|pól} potrzebuje prostego toru na całej długości', {n: kind.long})
 
 function przyTorze(view: Widok, kind: StopType, layer: Szyny, at: Point, stub: Point[] | null, o: Warunki): Ustawienie | Klopot {
   const own = new Set(stub?.map(p => tileKey(p.x, p.y)))
@@ -264,6 +264,13 @@ function pierwsza(view: Widok, kind: StopType, at: Point, axis: Dir, layer: Laye
   return why!
 }
 
+/** Czy obok jezdni zostaje chodnik, na którym da się czekać. Trzy pasy na jednym polu zabierają go cały. */
+const maChodnik = ({half, wide}: Przekroj): boolean => half - (wide - 1) / 2 < 0.3
+
+/** Czy przystanek przetrwa przebudowę jezdni na taką o jednym polu szerokości */
+export const zostajePrzy = (z: {przekroj: Przekroj; dir: Dir}, axis: Dir): boolean =>
+  z.przekroj.wide === 1 && maChodnik(z.przekroj) && (z.dir === axis || z.przekroj.pasy.some(p => p.way === -1))
+
 /** Dlaczego autobus nie stanie na tym polu prosto przy krawężniku */
 function zlaJezdnia(view: Widok, p: Point, axis: Dir | null): Msg | null {
   const mask = carMask(view, p.x, p.y)
@@ -275,6 +282,7 @@ function zlaJezdnia(view: Widok, p: Point, axis: Dir | null): Msg | null {
     return 'Na tak szybkiej drodze nikt nie czeka na autobus'
   const z = czytaj(view.pasy?.(p.x, p.y) ?? 0)
   if (z ? z.rola === 'skrzyzowanie' || z.rola === 'wezel' : dirsOf(mask).length > 2) return SKRZYZOWANIE
+  if (z?.rola === 'prosta' && !maChodnik(z.przekroj)) return 'Trzy pasy zajęły tu cały chodnik. Autobus potrzebuje zwykłej ulicy.'
   const here = z ? (z.rola === 'prosta' ? z.dir : null) : straightAxis(mask)
   return here === null || (axis !== null && (here & 3) !== (axis & 3)) ? 'Na zakręcie autobus nie stanie prosto. Pole dalej już tak.' : null
 }

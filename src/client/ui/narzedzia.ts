@@ -122,7 +122,7 @@ export function opisNarzedzia(t: BuildTool): Opis {
           : kind.uklad === 'dwa'
             ? tr('Wskaż dwa tory, które biegną obok siebie.')
             : kind.long > 3
-              ? tr('Wskaż prosty tor albo puste pole. Peron zajmie {n} pól.', {n: kind.long})
+              ? tr('Wskaż prosty tor albo puste pole. Peron zajmie {n} {n|pole|pola|pól}.', {n: kind.long})
               : t.layer === 'tram'
                 ? tr('Wskaż miejsce blisko domów, choćby na ulicy. Trzy pola toru są w zestawie.')
                 : tr('Wskaż miejsce blisko domów. Trzy pola toru są w zestawie.')
