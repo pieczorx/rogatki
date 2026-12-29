@@ -9,6 +9,7 @@ import {drogaPod, FIELD_ROAD, OFF_ROAD, poleDrogi, roadType} from './drogi.ts'
 import {clamp, countDirs, inWorld, tileKey} from './geo.ts'
 import {cellsOf} from './obrys.ts'
 import type {Crime} from './protocol.ts'
+import type {Rampy} from './poklady.ts'
 import type {TileView} from './rail.ts'
 import type {SpisWezlow} from './wezly.ts'
 import {hash} from './random.ts'
@@ -30,6 +31,8 @@ export interface DriveView extends Pick<TileView, 'kind' | 'road' | 'blocked'> {
   readonly plowed?: ReadonlyMap<number, number>
   /** Rampa przystani promowej, po której zjeżdża się na prom */
   najazd?(x: number, y: number): 'pieszo' | 'auto' | undefined
+  /** Promy z opuszczoną rampą: ich pokład jest przedłużeniem drogi */
+  readonly rampy?: Rampy
   /** Miejscowość na tym polu, jeśli jakaś jest */
   townAt?(x: number, y: number): object | null | undefined
 }
@@ -67,6 +70,8 @@ function skyAt(view: DriveView, x: number, y: number, surface: number | null): J
 /** Na liczniku 7 pól na sekundę to 110 */
 const zLicznika = (kmh: number): number => (kmh * 7) / 110
 export const W_MIEJSCOWOSCI = zLicznika(50)
+/** Po rampie i po blasze jedzie się powoli, ale równo */
+const NA_PROM: Pace = {road: true, limit: W_MIEJSCOWOSCI, grip: 1, slow: 0.35}
 const NA_LACZNICY = zLicznika(60)
 const NA_WEZLE = zLicznika(110)
 /**
@@ -94,6 +99,7 @@ export function paceAt(view: DriveView, px: number, py: number, z = 0): Pace {
   const bridge = bridgeOn(view, px, py)
   const road = view.road(x, y) !== 0
   if (!road && !bridge) {
+    if (view.rampy?.pod(px, py) || view.najazd?.(Math.floor(px), Math.floor(py)) === 'auto') return NA_PROM
     const sky = skyAt(view, x, y, null)
     return sky ? {...FIELD, sky} : FIELD
   }
@@ -125,6 +131,7 @@ export function footing(view: DriveView, px: number, py: number, z = 0): 'jedzie
   if (view.blocked(x, y)) return view.najazd?.(x, y) === 'auto' ? 'jedzie' : 'stop'
   const kind = view.kind(x, y)
   if (isWater(kind)) {
+    if (view.rampy?.pod(px, py)) return 'jedzie'
     const bridge = bridgeOn(view, px, py)
     return !bridge ? 'woda' : bridge.carries.includes('auto') ? 'jedzie' : 'stop'
   }

@@ -11,6 +11,7 @@ import type {Game} from '../game.ts'
 import type {Station, Statek, Train} from '../types.ts'
 import {dopilnuj} from './kurs.ts'
 import {omija} from './perony.ts'
+import {rampaZajeta, zaAuta} from './poklad.ts'
 import {bezDrogi, CHWILA_MS, naBocznicy, tlumacz} from './postoj.ts'
 import {
   dalekoOd,
@@ -149,6 +150,7 @@ function zaRejs(g: Game, k: Kurs, z: Station | undefined, d: Station): void {
     g.earn(owner, cena)
     g.track.pay(owner.id, 'bilety', cena)
   }
+  zaAuta(g, k.s, z, d)
 }
 
 /** Następny rejs: sprawdza kurs, a gdy nie ma jak ruszyć, mówi dlaczego */
@@ -204,6 +206,7 @@ const skad = new WeakMap<Kurs, Station | undefined>()
 function dlaczegoStoi(g: Game, k: Kurs): Powod | null {
   if (k.stoi === null || g.time - k.stoi < CHWILA_MS) return null
   const tutaj = {x: Math.floor(k.s.x), y: Math.floor(k.s.y)}
+  if (!k.rejs && rampaZajeta(g, k.s)) return {text: 'Czeka, aż auto zjedzie z rampy.', ...tutaj}
   if (k.most !== null) {
     const b = g.world.bridges.get(k.most)
     return {text: 'Czeka, aż most się podniesie.', ...(b ? {x: b.x, y: b.y} : tutaj)}

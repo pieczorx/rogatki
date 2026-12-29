@@ -28,8 +28,10 @@ import {carMask, scina} from '../shared/drogi.ts'
 import {MinHeap} from '../shared/heap.ts'
 import {headTile} from '../shared/motion.ts'
 import {stopTypeOf} from '../shared/catalog/przystanki.ts'
+import {statekType} from '../shared/catalog/statki.ts'
 import {cellsOf} from '../shared/obrys.ts'
 import {TRADERS} from '../shared/handel.ts'
+import {type NaPromie, Rampy} from '../shared/poklady.ts'
 import {obrys, polaToru, przejscie, type Stojacy} from '../shared/przystanki.ts'
 import {MapaPasow, type PasyView, type Plyta, type Przeciecie} from '../shared/pasy.ts'
 import {kierunekSciezki, type Layer, type Szyny, type TileView, type TrackError} from '../shared/rail.ts'
@@ -139,12 +141,13 @@ class Grid {
 }
 
 const NONE: Building[] = []
+const NIC: ReadonlySet<Auto> = new Set()
 /** Po tylu turach zapisu w bazie jest każde położenie, czyli najdalej po kilkunastu sekundach */
 const TURNS = 5
 /** Tyle zapis może zająć w jednym takcie */
 const SLICE_MS = 4
 
-const addTo = (map: Map<number, Set<number>>, key: number, id: number): void => {
+const addTo = <T>(map: Map<number, Set<T>>, key: number, id: T): void => {
   const set = map.get(key)
   if (set) set.add(id)
   else map.set(key, new Set([id]))
@@ -258,6 +261,11 @@ export class World implements TileView, LandView, PasyView {
   readonly appeals = new Map<number, Around>()
   /** Kurs kapitana -> statek, którym płynie */
   readonly promy = new Map<number, Statek>()
+  /** Statki, które wożą auta: tylko one mają rampę */
+  readonly samochodowe = new Set<Statek>()
+  readonly rampy = new Rampy()
+  /** Statek -> auta przypięte do jego pokładu */
+  readonly #naPokladach = new Map<number, Set<Auto>>()
   /** Pola wody, na których coś stanęło albo znikło: trasy statków zaglądają tu co takt */
   readonly zmianyWody: Point[] = []
   readonly deposits = new Map<number, Deposit>()
@@ -324,6 +332,7 @@ export class World implements TileView, LandView, PasyView {
       // Kto był w pociągu, gdy serwer padł, wraca na nogi obok niego
       if (p.statek != null) p.deck = p.statek
       p.riding = p.auto = p.statek = p.wanted = null
+      delete p.na
       p.wardrobe = wardrobeWith(p.wardrobe, p.look)
       unfill(p)
       findGoal(p)
@@ -1272,6 +1281,7 @@ export class World implements TileView, LandView, PasyView {
   #indexAuto(a: Auto): void {
     this.autos.set(a.id, a)
     this.autoGrid.add(a.x, a.y, a.id)
+    if (a.prom) addTo(this.#naPokladach, a.prom.statek, a)
   }
 
   addAuto(a: Auto): void {
@@ -1293,7 +1303,22 @@ export class World implements TileView, LandView, PasyView {
     if (a.owner) this.moved('auto', a)
   }
 
+  autaNa(statek: number): ReadonlySet<Auto> {
+    return this.#naPokladach.get(statek) ?? NIC
+  }
+
+  /** Stawia auto na pokładzie albo, bez `prom`, zdejmuje je z niego */
+  przypnij(a: Auto, prom?: NaPromie): void {
+    if (a.prom) this.#naPokladach.get(a.prom.statek)?.delete(a)
+    if (prom) {
+      a.prom = prom
+      addTo(this.#naPokladach, prom.statek, a)
+    } else delete a.prom
+    if (a.owner) this.touch('auto', a)
+  }
+
   removeAuto(a: Auto): void {
+    if (a.prom) this.#naPokladach.get(a.prom.statek)?.delete(a)
     this.autos.delete(a.id)
     this.autoGrid.remove(a.x, a.y, a.id)
     if (a.owner) this.#forget('auto', a.id)
@@ -1309,6 +1334,7 @@ export class World implements TileView, LandView, PasyView {
       if (s.kurs.driver?.kind === 'gracz') s.kurs.driver = null
       this.promy.set(s.kurs.id, s)
     }
+    if (statekType(s.type).auta) this.samochodowe.add(s)
     this.statekGrid.add(s.x, s.y, s.id)
   }
 
@@ -1329,6 +1355,8 @@ export class World implements TileView, LandView, PasyView {
 
   removeStatek(s: Statek): void {
     this.statki.delete(s.id)
+    this.samochodowe.delete(s)
+    this.rampy.podnies(s.id)
     if (s.kurs) this.promy.delete(s.kurs.id)
     this.statekGrid.remove(s.x, s.y, s.id)
     this.#forget('statek', s.id)

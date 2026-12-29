@@ -17,8 +17,11 @@ export interface Rejs {
   stop?: number
   /** Mnożnik prędkości z pogody */
   tempo: number
-  /** O ile dziób odbiega na początku od kierunku trasy, gdzie zaczyna się z nią zrównywać i ile pól mu to zajmie */
-  obrot?: [kat: number, od: number, przez: number]
+  /**
+   * O ile dziób odbiega na początku od kierunku trasy, gdzie zaczyna się z nią zrównywać i ile pól mu to zajmie.
+   * `reszta` zostaje do końca: prom z dwoma dziobami płynie z nią drugim końcem do przodu.
+   */
+  obrot?: [kat: number, od: number, przez: number, reszta?: number]
 }
 
 /** Punkty trasy idą przez sieć jako liczby całkowite */
@@ -131,8 +134,8 @@ export const polOf = (type: Pick<StatekType, 'length'>): number => Math.max(0.4,
 /** O ile dziób odbiega od kierunku trasy w miejscu `s` */
 export function odchylka(obrot: Rejs['obrot'], s: number): number {
   if (!obrot) return 0
-  const [kat, od, przez] = obrot
-  return kat * (1 - smooth(od, od + przez, s))
+  const [kat, od, przez, reszta = 0] = obrot
+  return reszta + kat * (1 - smooth(od, od + przez, s))
 }
 
 /** Położenie kadłuba w miejscu `s` trasy */

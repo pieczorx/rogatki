@@ -2,11 +2,11 @@ import {statekType, type StatekType} from '../../shared/catalog/statki.ts'
 import {chunkAt, distance, type Point} from '../../shared/geo.ts'
 import {drogaHamowania, gdzie, type Rejs, pozaNa, Tor} from '../../shared/rejs.ts'
 import {hullGap, type Pose, seaAt, type SeaView, touches} from '../../shared/zegluga.ts'
-import {plotAt} from '../../shared/ziemia.ts'
 import {raised} from '../../shared/zwodzone.ts'
 import type {Game} from '../game.ts'
 import type {Bridge, Statek} from '../types.ts'
-import {afloat, armadaOf, crewOn, idle, LONGEST, mooringNear, placeStatek, showStatek, tow} from './statki.ts'
+import {podniesRampe, rampaZajeta} from './poklad.ts'
+import {afloat, armadaOf, idle, LONGEST, mooringNear, placeStatek, showStatek, tow} from './statki.ts'
 import {
   type Brak,
   type Droga,
@@ -403,8 +403,7 @@ export function wypiszKurs(g: Game, s: Statek): void {
 
 function postaw(g: Game, k: Kurs, {x, y, angle}: {x: number; y: number; angle: number}): void {
   const przed = chunkAt(k.s.x, k.s.y)
-  k.s.angle = angle
-  placeStatek(g, k.s, x, y)
+  placeStatek(g, k.s, x, y, angle)
   // Kto patrzy tylko na nowy kawałek, nie dostał wiadomości o ruszeniu
   if (chunkAt(x, y) !== przed) showStatek(g, k.s)
 }
@@ -426,10 +425,12 @@ export function wyrusz(g: Game, k: Kurs, od: Przystan | null, dokad: Przystan): 
     k.wziete = -1
   }
   k.szlak.uzyty = g.time
+  if (rampaZajeta(g, k.s)) return 'czeka'
   const koniec = k.szlak.pod.length - 1
   // Z redy wypływa się dopiero wtedy, gdy wolna jest cała droga: na tej trasie nikt inny się go nie spodziewa
   if (!dalejWoda(g, r, k, 0, od ? undefined : koniec))
     return !od && g.time - (k.stoi ?? g.time) > NA_REDZIE_MS && holuj(g, k, dokad) ? 'dobil' : 'czeka'
+  podniesRampe(g, k.s)
   k.przy = null
   k.reda = null
   puszczaj(g, k, 0, 0)
@@ -541,8 +542,12 @@ function* policzZWody(g: Game, {type, s}: Kurs, a: Miejsce, b: Miejsce): Generat
   const [{droga, brak}] = yield* wytycz(g.world, view, type, a, b)
   if (!droga) return brak
   const kat = krazy(s.angle - droga.tor.kat(0, 0.6))
-  const obrot: Rejs['obrot'] = Math.abs(kat) > 0.05 ? [kat, 0, Math.max(1.6, type.length * 1.15)] : undefined
-  if (obrot && zawada(view, type, droga.tor, obrot)) return {text: 'Tu statek nie ma jak się obrócić.', x: s.x, y: s.y}
+  const przez = Math.max(1.6, type.length * 1.15)
+  const sposoby: Rejs['obrot'][] = [Math.abs(kat) > 0.05 ? [kat, 0, przez] : undefined]
+  if (type.dwustronny && Math.abs(kat) > Math.PI / 2) sposoby.unshift([krazy(kat - Math.PI), 0, przez, Math.PI])
+  const jak = sposoby.findIndex(o => !zawada(view, type, droga.tor, o))
+  if (jak < 0) return {text: 'Tu statek nie ma jak się obrócić.', x: s.x, y: s.y}
+  const obrot = sposoby[jak]
   return yield* nowySzlak(g, type, droga, obrot, false)
 }
 
@@ -696,14 +701,7 @@ export function stepRuch(g: Game, dobil: (k: Kurs) => void): void {
   if (r.kolejka.size) liczTrasy(g)
   for (const k of r.kursy.values()) {
     if (!k.rejs || (g.tick + k.s.id) % 2) continue
-    const przed = [k.s.x, k.s.y] as const
-    const koniec = plyn(g, r, k)
-    if (k.s.x !== przed[0] || k.s.y !== przed[1])
-      for (const p of crewOn(g, k.s)) {
-        g.carry(p, k.s.x, k.s.y)
-        if (plotAt(...przed) !== plotAt(k.s.x, k.s.y)) g.explore(p)
-      }
-    if (!koniec) continue
+    if (!plyn(g, r, k)) continue
     stan(g, k, k.cel)
     dobil(k)
   }

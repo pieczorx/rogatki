@@ -23,6 +23,7 @@ import type {
   Wanted,
   Zamowienie
 } from '../shared/protocol.ts'
+import type {NaPokladzie, NaPromie} from '../shared/poklady.ts'
 import type {Layer, Steer} from '../shared/rail.ts'
 import type {EfektId} from '../shared/swiatlo.ts'
 import type {TitleId} from '../shared/titles.ts'
@@ -144,6 +145,8 @@ export interface Player extends Hobby {
   auto: number | null
   /** Statek, na którym płynie; po restarcie serwera wysiada */
   statek: number | null
+  /** Gdzie chodzi po pokładzie, licząc od środka statku; brak = ma na nim stałe miejsce */
+  na?: NaPokladzie
   /** Pokład, z którego zniknął razem z internetem; po powrocie znowu na nim stoi */
   deck?: number
   /** Za co goni policja; nie przeżywa restartu */
@@ -348,6 +351,8 @@ export interface Auto {
   alarm?: boolean
   /** Kto je ukradł, kiedy i dokąd ma wrócić */
   stolen?: {by: number; at: number; x: number; y: number; angle: number; fuel: number}
+  /** Stoi na pokładzie płynącego promu: miejsce i kierunek liczone od środka statku */
+  prom?: NaPromie
   /** Kiedy ostatnio je ukradziono */
   robbed?: number
 }

@@ -33,6 +33,7 @@ import {
 } from '../../shared/zegluga.ts'
 import {isWater} from '../../shared/worldgen.ts'
 import {type Game, refuse} from '../game.ts'
+import {naZiemie, oddajAuta} from '../sim/poklad.ts'
 import {kursStatku} from '../sim/promy.ts'
 import {biomeAt, quoteAt, sellAt} from '../sim/rynek.ts'
 import {
@@ -194,6 +195,8 @@ function board(g: Game, p: Player, id: number): void {
   // Dla sternika miejsce znajdzie się zawsze: to jego łajba
   if (crew.length >= type.seats && s.owner !== p.id) refuse('Komplet na pokładzie')
   getOn(g, p, s)
+  // Przy pomoście pokład jest lądem: chodzi się po nim i zjeżdża z niego bez wysiadania
+  if (g.world.rampy.all.has(s.id)) naZiemie(g, s)
 }
 
 function leave(g: Game, p: Player): void {
@@ -312,6 +315,7 @@ function haul(g: Game, p: Player, id: number, to: number): void {
   const rail = railLink(g, p, s, b)
   g.charge(p, haulPrice(type, far, rail))
   if (crew.length) getOff(g, p)
+  oddajAuta(g, s)
   const at = {x: b.x, y: b.y}
   s.hauled = {until: g.time + haulMs(type, far, rail), to: b.id, since: g.time, at: [at.x, at.y], rail}
   armadaOf(g).hauls.add(s)

@@ -31,6 +31,7 @@ import {welcomeArrivals} from './towns.ts'
 import {nadzor} from './ziemia.ts'
 import {specOf, tilesUnder} from './trains.ts'
 import {sightseers, wanderlust, wonders} from './turysci.ts'
+import {wymienWozy} from './wozy.ts'
 
 /** Stacja, przy której stoi pociąg: ta, od której dzieli go najmniej pól */
 export function stationOf(g: Game, t: Train): Station | null {
@@ -307,8 +308,9 @@ export function exchange(g: Game, t: Train, dt: number): void {
 
   if (moved) utarg(g, s, moved)
   const cargo = exchangeCargo(g, t, s, dt)
-  stop.earned += cargo.earned
-  if (!moved && !cargo.moved) {
+  const wozy = t.layer === 'woda' ? wymienWozy(g, t, s, dt) : null
+  stop.earned += cargo.earned + (wozy?.earned ?? 0)
+  if (!moved && !cargo.moved && !wozy?.moved) {
     finish(g, t)
     return
   }
