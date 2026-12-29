@@ -6,15 +6,21 @@ import {sprawy} from '../misje.ts'
 import {openPanel, toast} from '../state.ts'
 import {trop, zdejmijZnacznik} from '../trop.ts'
 
+/** Budynek albo miejsce na niego; `nazwa` zastępuje nazwę budynku, którego jeszcze tam nie ma */
+export type Cel = PlaceInfo & {nazwa?: string}
+
 /** Dokąd prowadzi strzałka w świecie i pinezka na mapie. Zna to tylko przeglądarka i tylko do końca spaceru. */
-export const drogowskaz = reactive({cel: null as PlaceInfo | null})
+export const drogowskaz = reactive({cel: null as Cel | null})
 /** Klucz w `sprawy.cel`, gdy strzałka prowadzi właśnie tam */
 export const DROGOWSKAZ = 'drogowskaz'
 
-export function prowadz(cel: PlaceInfo): void {
+export const nazwaCelu = (cel: Cel): string => cel.nazwa ?? tr(buildingType(cel.type).name)
+export const prowadziDo = (cel: Cel | null): boolean => cel !== null && drogowskaz.cel?.x === cel.x && drogowskaz.cel.y === cel.y
+
+export function prowadz(cel: Cel): void {
   drogowskaz.cel = cel
   sprawy.wybrana = DROGOWSKAZ
   if (trop.znacznik) zdejmijZnacznik()
   openPanel(null)
-  toast(tr('Strzałka prowadzi: {co}. Na mapie też jest.', {co: tr(buildingType(cel.type).name)}), 'dobrze')
+  toast(tr('Strzałka prowadzi: {co}. Na mapie też jest.', {co: nazwaCelu(cel)}), 'dobrze')
 }

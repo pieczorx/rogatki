@@ -81,6 +81,8 @@ interface Profile {
   quality: 'niska' | 'wysoka' | null
   /** Bez krwi po potrąceniu zostają konfetti i pierze */
   blood: boolean
+  /** Objaśnienia z „Jak to działa?”, które już się tu pokazały */
+  wiem: string[]
 }
 
 function read(): Profile {
@@ -103,7 +105,8 @@ function read(): Profile {
     sound: volume(saved.sound, 0.7),
     music: volume(saved.music, 0.35),
     quality: saved.quality === 'niska' || saved.quality === 'wysoka' ? saved.quality : null,
-    blood: saved.blood !== false
+    blood: saved.blood !== false,
+    wiem: Array.isArray(saved.wiem) ? saved.wiem.filter(id => typeof id === 'string').slice(0, 100) : []
   }
 }
 

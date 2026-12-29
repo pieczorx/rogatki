@@ -1,0 +1,148 @@
+import {goalAt} from '../../shared/goals.ts'
+import {TOOL_LEVEL} from '../../shared/balance.ts'
+import type {PATHS} from '../../shared/i18n/adresy.ts'
+import {tr} from '../../shared/i18n/tlumacz.ts'
+import {RAZEM_S} from '../../shared/misje.ts'
+import type {TrackError} from '../../shared/rail.ts'
+import {type Panel, ui} from '../state.ts'
+import {MAKIETKI} from './makietki.ts'
+
+/**
+ * „Jak to działa?”: rzeczy, których nikt nie zgadnie bez pytania. Jedna ruchoma makietka i najwyżej dwa zdania.
+ * Nowe objaśnienie to wpis tutaj, makietka w `makietki.ts` i angielski tekst. Zasady są w docs/KLIENT.md.
+ * Gdy wystarczy lepszy napis na przycisku albo podpowiedź przy odmowie, popraw napis i nie dodawaj wpisu.
+ */
+export interface Objasnienie {
+  id: string
+  /** Do 40 znaków */
+  tytul: string
+  /** Najwyżej dwa zdania i 170 znaków: po co to jest i co zrobić */
+  opis: string
+  makietka: keyof typeof MAKIETKI
+  /** Gdzie stoi znak zapytania. Narzędzie to przycisk z półki, grupa węzła, `zajezdnia`, `zloze` albo `budynek:<rodzaj>`. */
+  gdzie: readonly (`narzedzie:${string}` | `panel:${Panel['kind']}` | `blad:${TrackError}` | 'misja:gest-razem' | 'wedka')[]
+  /** Pokazuje się też samo, raz w życiu, gdy ktoś pierwszy raz tu trafi. Funkcja mówi, czy to już dobra chwila. */
+  samo?: () => boolean
+  /** Poradnik dla ciekawych */
+  wiki: Extract<keyof typeof PATHS, `wiki/${string}`>
+}
+
+const zawsze = (): boolean => true
+const odCelu = (cel: string) => (): boolean => (ui.me?.goal ?? 0) >= goalAt(cel)
+
+export const OBJASNIENIA: readonly Objasnienie[] = [
+  {
+    id: 'mijanka',
+    tytul: tr('Dwa pociągi na jednym torze'),
+    opis: tr('Jeden zjeżdża na bok i czeka, aż drugi przejedzie. Postaw mijankę w połowie drogi między przystankami.'),
+    makietka: 'mijanka',
+    gdzie: ['narzedzie:mijanka'],
+    samo: zawsze,
+    wiki: 'wiki/mijanki'
+  },
+  {
+    id: 'semafor',
+    tytul: tr('Za semafor wjeżdża jeden pociąg'),
+    opis: tr('Następny czeka na zielone, aż odcinek będzie pusty. Semafor widzą tylko pociągi jadące zgodnie ze strzałką.'),
+    makietka: 'semafor',
+    gdzie: ['narzedzie:semafor'],
+    samo: zawsze,
+    wiki: 'wiki/semafory'
+  },
+  {
+    id: 'tunel',
+    tytul: tr('Tunel robi się sam'),
+    opis: tr('Od poziomu {n} prowadź zwykły tor prosto przez górę. Wcześniej trzeba ją objechać.', {n: TOOL_LEVEL.tunel}),
+    makietka: 'tunel',
+    gdzie: ['blad:brak-tuneli', 'narzedzie:tory'],
+    wiki: 'wiki/tunele-i-trakcja'
+  },
+  {
+    id: 'maszynista',
+    tytul: tr('Maszynista jeździ za ciebie'),
+    opis: tr('Wybierz w zakładce Kurs co najmniej dwa przystanki i zatrudnij kogoś. Pociąg zarabia odtąd sam.'),
+    makietka: 'maszynista',
+    gdzie: ['panel:pociag', 'panel:pociagi'],
+    samo: odCelu('maszynista'),
+    wiki: 'wiki/maszynisci'
+  },
+  {
+    id: 'przystanki',
+    tytul: tr('Gdzie postawić drugi przystanek'),
+    opis: tr('Przy domach w następnej wsi, na tym samym torze. Im dalej jadą ludzie, tym więcej płacą za bilet.'),
+    makietka: 'dwaPrzystanki',
+    gdzie: ['narzedzie:stacja', 'panel:stacja'],
+    wiki: 'wiki/stacje'
+  },
+  {
+    id: 'przejazd',
+    tytul: tr('Po co lepszy przejazd'),
+    opis: tr('Auta utykają na torach, a rachunek za stłuczkę dostajesz ty. Każdy stopień zmniejsza ryzyko, wiadukt aż do zera.'),
+    makietka: 'przejazd',
+    gdzie: ['panel:przejazd'],
+    samo: zawsze,
+    wiki: 'wiki/przejazdy'
+  },
+  {
+    id: 'rondo',
+    tytul: tr('Rondo potrzebuje dróg'),
+    opis: tr('Na skrzyżowaniu podłączy się samo. Na pustym polu dociągnij potem drogę do każdego wjazdu.'),
+    makietka: 'rondo',
+    gdzie: ['narzedzie:rondo'],
+    samo: zawsze,
+    wiki: 'wiki/wezly'
+  },
+  {
+    id: 'zajezdnia',
+    tytul: tr('Zajezdnia chce dużo miejsca'),
+    opis: tr('Za ślepym końcem toru musi być wolny plac 5 na 5 pól. Doprowadź tor za miasto i wskaż jego koniec.'),
+    makietka: 'zajezdnia',
+    gdzie: ['narzedzie:zajezdnia'],
+    samo: zawsze,
+    wiki: 'wiki/tramwaje'
+  },
+  {
+    id: 'zloze',
+    tytul: tr('Kopalnia stoi dokładnie na złożu'),
+    opis: tr('Złoże widać na ziemi jako kupkę towaru. Wskaż je, a potem dociągnij tor i przystanek, żeby było czym wozić.'),
+    makietka: 'zloze',
+    gdzie: ['narzedzie:zloze'],
+    samo: zawsze,
+    wiki: 'wiki/budowanie'
+  },
+  {
+    id: 'nazwa',
+    tytul: tr('Nazwę wsi zmienia burmistrz'),
+    opis: tr('Zostaje nim ten, czyja ziemia i domy są tu najwięcej warte. Wtedy na tablicy pojawia się ołówek.'),
+    makietka: 'nazwa',
+    gdzie: ['panel:miasto'],
+    wiki: 'wiki/miasta-i-burmistrz'
+  },
+  {
+    id: 'ryby',
+    tytul: tr('Zatnij, a potem pilnuj zielonego'),
+    opis: tr('Gdy spławik zniknie, od razu zacinaj. Potem stukaj tak, żeby napięcie żyłki zostało na zielonym.'),
+    makietka: 'ryba',
+    gdzie: ['wedka'],
+    samo: zawsze,
+    wiki: 'wiki/wedkowanie'
+  },
+  {
+    id: 'telefon',
+    tytul: tr('Po co ci telefon'),
+    opis: tr('Dodajesz nim znajomych, piszesz do nich i zamawiasz zakupy z dowozem. Kupisz go w sklepie z elektroniką.'),
+    makietka: 'telefon',
+    gdzie: ['panel:telefon'],
+    samo: zawsze,
+    wiki: 'wiki/telefon-i-kurier'
+  },
+  {
+    id: 'razem',
+    tytul: tr('To misja dla dwóch osób'),
+    opis: tr('Stańcie obok siebie i zróbcie ten sam gest prawie naraz. Druga osoba ma na to {n} sekund.', {n: RAZEM_S}),
+    makietka: 'taniec',
+    gdzie: ['misja:gest-razem'],
+    samo: zawsze,
+    wiki: 'wiki/misje'
+  }
+]

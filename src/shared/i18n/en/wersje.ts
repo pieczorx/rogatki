@@ -72,6 +72,64 @@ export default {
   'Stawia się je z towarów zwiezionych z dalekich krain, a turyści przyjeżdżają sami.':
     'Build them from goods hauled from distant lands. The tourists come by themselves.',
 
+  // --- Jak to działa? ---
+  'Jak to działa?': 'How does it work?',
+  'Cały poradnik': 'Full guide',
+  'Dwa pociągi na jednym torze': 'Two trains on one track',
+  'Jeden zjeżdża na bok i czeka, aż drugi przejedzie. Postaw mijankę w połowie drogi między przystankami.':
+    'One pulls aside and waits until the other has passed. Put a passing loop halfway between the stops.',
+  'Za semafor wjeżdża jeden pociąg': 'One train at a time past a signal',
+  'Następny czeka na zielone, aż odcinek będzie pusty. Semafor widzą tylko pociągi jadące zgodnie ze strzałką.':
+    'The next one waits for green until the section is empty. Only trains going the way of the arrow see the signal.',
+  'Tunel robi się sam': 'Tunnels dig themselves',
+  'Od poziomu {n} prowadź zwykły tor prosto przez górę. Wcześniej trzeba ją objechać.':
+    'From level {n} just lay ordinary track straight through the mountain. Before that, go around it.',
+  'Maszynista jeździ za ciebie': 'A driver does the driving',
+  'Wybierz w zakładce Kurs co najmniej dwa przystanki i zatrudnij kogoś. Pociąg zarabia odtąd sam.':
+    'Pick at least two stops in the Route tab and hire somebody. From then on the train earns by itself.',
+  'Gdzie postawić drugi przystanek': 'Where to put the second stop',
+  'Przy domach w następnej wsi, na tym samym torze. Im dalej jadą ludzie, tym więcej płacą za bilet.':
+    'By the houses of the next village, on the same track. The further people ride, the more they pay.',
+  'Po co lepszy przejazd': 'Why upgrade a crossing',
+  'Auta utykają na torach, a rachunek za stłuczkę dostajesz ty. Każdy stopień zmniejsza ryzyko, wiadukt aż do zera.':
+    'Cars get stuck on the track and the bill for a bump comes to you. Every upgrade cuts the risk, a flyover all the way to zero.',
+  'Rondo potrzebuje dróg': 'Roundabouts need roads',
+  'Na skrzyżowaniu podłączy się samo. Na pustym polu dociągnij potem drogę do każdego wjazdu.':
+    'On a junction it connects by itself. In an empty field, bring a road to each entry afterwards.',
+  'Nie dochodzi tu żadna droga. Postaw na skrzyżowaniu albo dociągnij ją potem.':
+    'No road reaches this spot. Put it on a junction or bring a road here later.',
+  'Zajezdnia chce dużo miejsca': 'A depot needs a lot of room',
+  'Za ślepym końcem toru musi być wolny plac 5 na 5 pól. Doprowadź tor za miasto i wskaż jego koniec.':
+    'Past the dead end there must be a free square of 5 by 5 tiles. Take the track out of town and point at its end.',
+  'Kopalnia stoi dokładnie na złożu': 'A mine sits right on a deposit',
+  'Złoże widać na ziemi jako kupkę towaru. Wskaż je, a potem dociągnij tor i przystanek, żeby było czym wozić.':
+    'A deposit is a heap of goods on the ground. Point at it, then bring track and a stop so trains can haul it.',
+  'Nazwę wsi zmienia burmistrz': 'The mayor renames the village',
+  'Zostaje nim ten, czyja ziemia i domy są tu najwięcej warte. Wtedy na tablicy pojawia się ołówek.':
+    'That is whoever owns the most valuable land and houses here. A pencil then shows up on the sign.',
+  'Zatnij, a potem pilnuj zielonego': 'Strike, then stay in the green',
+  'Gdy spławik zniknie, od razu zacinaj. Potem stukaj tak, żeby napięcie żyłki zostało na zielonym.':
+    'When the float goes under, strike at once. Then keep tapping so the line tension stays in the green.',
+  'Po co ci telefon': 'What a phone is for',
+  'Dodajesz nim znajomych, piszesz do nich i zamawiasz zakupy z dowozem. Kupisz go w sklepie z elektroniką.':
+    'Add friends, text them and order shopping to your door. An electronics shop sells one.',
+  'To misja dla dwóch osób': 'This mission takes two',
+  'Stańcie obok siebie i zróbcie ten sam gest prawie naraz. Druga osoba ma na to {n} sekund.':
+    'Stand side by side and make the same move almost together. The other person has {n} seconds.',
+
+  'Znak zapytania przy mijance, semaforze i innych trudnych rzeczach. Pod nim ruchomy obrazek i dwa zdania.':
+    'A question mark by passing loops, signals and other tricky things. Behind it, a moving picture and two sentences.',
+
+  // --- Szukanie złoża ---
+  'Do węgla prowadzi strzałka': 'An arrow leads to coal',
+  'Przy kopalni i tartaku widać, jak daleko jest najbliższe złoże. „Prowadź” wskaże drogę.':
+    'Mines and sawmills show how far the nearest deposit is. Press “Guide me” to follow an arrow.',
+  'Złoże: {co}': 'Deposit: {co}',
+  'Najbliżej: {ile}': 'Nearest: {ile}',
+  'Podobno bliżej, {strona}, też coś leży.': 'Word is there is some closer by, to the {strona}.',
+  'Nikt tu jeszcze nie widział: {co}. Ludzie mówią, że to {strona}.': 'Nobody has seen any {co} here yet. People say to try the {strona}.',
+  'W okolicy nie ma: {co}. Trzeba szukać dalej.': 'No {co} around here. Look further away.',
+
   // --- Wersja 0.1 ---
   'Pierwsza gra': 'The first game',
   'Tory, drezyna, rogatki i wspólny świat, w którym wszyscy budują naraz.':

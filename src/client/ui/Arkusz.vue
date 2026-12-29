@@ -6,9 +6,12 @@ import {openPanel, ui} from '../state.ts'
 import Bilet from './Bilet.vue'
 import Flaga from './Flaga.vue'
 import Ikona from './Ikona.vue'
+import {jak, tematPanelu} from './jak.ts'
+import JakKarta from './JakKarta.vue'
 import {NARZEDZIA} from './narzedzia.ts'
 import {cenaNazwy, type Nazywane} from './nazwy.ts'
 import NowosciTu from './NowosciTu.vue'
+import ZnakZapytania from './ZnakZapytania.vue'
 
 /**
  * Oprawa każdego panelu: emaliowana tablica z nazwą, a pod nią przyklejony arkusz rozkładu.
@@ -40,6 +43,8 @@ const miejsca = ui.panel
       ...NARZEDZIA.filter(n => n.panel?.kind === ui.panel!.kind).map(n => `przycisk:${n.id}`)
     ]
   : []
+
+const temat = tematPanelu()
 
 const nowa = ref<string | null>(null)
 const pole = ref<HTMLInputElement>()
@@ -119,6 +124,7 @@ defineExpose({zacznij})
         <button v-if="zmiana" type="button" class="znak olowek" :title="tr('Zmień nazwę')" :aria-label="tr('Zmień nazwę')" @click="zacznij">
           <Ikona znak="olowek" />
         </button>
+        <ZnakZapytania v-if="temat" class="znak" :o="temat" />
       </template>
       <button v-if="nowa !== null" type="button" class="znak" :aria-label="tr('Zostaw starą nazwę')" @click="nowa = null">
         <Ikona znak="zamknij" />
@@ -130,6 +136,7 @@ defineExpose({zacznij})
         <p v-if="odmowa" class="odmowa sciete" role="alert"><Ikona znak="zamknij" /> {{ odmowa }}</p>
         <Bilet v-if="cena" :opis="cena.opis" :cena="cena.cena" :powod="cena.powod" @kup="zapisz" />
       </div>
+      <div v-if="temat && jak.otwarte === temat.id" class="jak"><JakKarta :o="temat" @zamknij="jak.otwarte = null" /></div>
       <NowosciTu v-if="ui.panel" :miejsca="miejsca" />
       <slot name="gora" />
       <div class="tresc przewijane">
@@ -204,6 +211,12 @@ form.nazwa {
 form .pole {
   border-color: #fff;
   color: var(--druk);
+}
+
+.jak {
+  flex: none;
+  padding: 12px 12px 10px;
+  background: var(--papier-c);
 }
 
 h2 {

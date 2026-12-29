@@ -6,6 +6,7 @@
  *   ?faza=start|laczenie|rozlaczono
  *   ?dane=zero|duzo         puste albo przepełnione dane; bez tego zwykły środek gry
  *   ?nowosci=0.2            ktoś, kto grał ostatnio w wersji 0.2: kartka po aktualizacji i tabliczki „Nowe”; &widzi=wersja:0.4 bez kartki
+ *   ?objasnienia=1          wszystkie karty „Jak to działa?” naraz
  *   ?cel=5 ?zaliczone=1 ?dymki=1 ?czat=1 ?wejscie=pad|dotyk|klawiatura|mysz
  */
 import {createApp, h} from 'vue'
@@ -17,6 +18,8 @@ import {Terrain} from '../src/shared/worldgen.ts'
 import {actions, addChat, type BuildPlan, type BuildTool, type Panel, toast, ui} from '../src/client/state.ts'
 import {world} from '../src/client/world.ts'
 import Interfejs from '../src/client/ui/Interfejs.vue'
+import JakKarta from '../src/client/ui/JakKarta.vue'
+import {OBJASNIENIA} from '../src/client/ui/objasnienia.ts'
 import Start from '../src/client/ui/Start.vue'
 import '@fontsource-variable/sofia-sans'
 import '@fontsource-variable/sofia-sans-extra-condensed'
@@ -392,6 +395,10 @@ const NARZEDZIA: Record<string, BuildTool> = {
   droga: {kind: 'droga', road: 1},
   burz: {kind: 'burz'},
   budynek: {kind: 'budynek', type: 'hotel'},
+  kopalnia: {kind: 'budynek', type: 'kopalnia'},
+  semafor: {kind: 'semafor'},
+  mijanka: {kind: 'mijanka'},
+  rondo: {kind: 'wezel', type: 'rondo', road: 1},
   dzialka: {kind: 'dzialka'},
   miasto: {kind: 'miasto'},
   krowa: {kind: 'krowa'}
@@ -438,7 +445,16 @@ else if (ui.tool) {
 }
 
 const app = createApp({
-  render: () => (ui.phase === 'start' || ui.phase === 'laczenie' ? h(Start, {onGraj: () => (ui.phase = 'laczenie')}) : h(Interfejs))
+  render: () =>
+    q.has('objasnienia')
+      ? h(
+          'div',
+          {style: 'display: grid; grid-template-columns: repeat(auto-fill, 316px); gap: 14px; padding: 14px'},
+          OBJASNIENIA.map(o => h(JakKarta, {o}))
+        )
+      : ui.phase === 'start' || ui.phase === 'laczenie'
+        ? h(Start, {onGraj: () => (ui.phase = 'laczenie')})
+        : h(Interfejs)
 })
 app.mount('#app')
 Object.assign(window, {ui, world, toast})

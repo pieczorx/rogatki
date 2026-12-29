@@ -9,7 +9,20 @@ export const PATHS = {
   gra: {en: '/play', pl: '/graj'},
   regulamin: {en: '/terms', pl: '/regulamin'},
   prywatnosc: {en: '/privacy', pl: '/prywatnosc'},
-  cookies: {en: '/cookies', pl: '/cookies'}
+  cookies: {en: '/cookies', pl: '/cookies'},
+  'wiki/mijanki': {en: '/wiki/passing-loops', pl: '/wiki/mijanki'},
+  'wiki/semafory': {en: '/wiki/signals', pl: '/wiki/semafory'},
+  'wiki/tunele-i-trakcja': {en: '/wiki/tunnels-and-overhead-wire', pl: '/wiki/tunele-i-trakcja'},
+  'wiki/maszynisci': {en: '/wiki/hire-drivers', pl: '/wiki/maszynisci'},
+  'wiki/stacje': {en: '/wiki/stations', pl: '/wiki/stacje'},
+  'wiki/przejazdy': {en: '/wiki/level-crossings', pl: '/wiki/przejazdy'},
+  'wiki/wezly': {en: '/wiki/roundabouts-and-junctions', pl: '/wiki/ronda-i-wezly'},
+  'wiki/tramwaje': {en: '/wiki/trams', pl: '/wiki/tramwaje'},
+  'wiki/budowanie': {en: '/wiki/building-houses', pl: '/wiki/budowanie-domow'},
+  'wiki/miasta-i-burmistrz': {en: '/wiki/towns-and-mayors', pl: '/wiki/miasta-i-burmistrz'},
+  'wiki/wedkowanie': {en: '/wiki/fishing', pl: '/wiki/wedkowanie'},
+  'wiki/telefon-i-kurier': {en: '/wiki/phone-and-delivery', pl: '/wiki/telefon-i-kurier'},
+  'wiki/misje': {en: '/wiki/missions', pl: '/wiki/misje'}
 } as const satisfies Record<string, Record<LangId, string>>
 
 export const addressOf = (page: keyof typeof PATHS, lang: LangId): string => language(lang).path + PATHS[page][lang] || '/'

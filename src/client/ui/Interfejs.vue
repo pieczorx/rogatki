@@ -44,6 +44,8 @@ import PulpitStatku from './PulpitStatku.vue'
 import Skroty from './Skroty.vue'
 import Stan from './Stan.vue'
 import SzybaAuta from './SzybaAuta.vue'
+import {jak, pilnujJak, tematNarzedzia, tematObok} from './jak.ts'
+import JakKarta from './JakKarta.vue'
 import {polka, wybrane} from './narzedzia.ts'
 import NowoscObok from './NowoscObok.vue'
 import {doszlo, nowyPrzycisk, sledz} from './nowosci.ts'
@@ -89,6 +91,10 @@ const doPanelu = computed(() => {
 
 sledz(polka, 'polka')
 sledz(skroty, 'ikony')
+
+pilnujJak()
+const temat = computed(tematNarzedzia)
+const obokTemat = computed(tematObok)
 
 const siatka = ref(false)
 watch([() => ui.tool, () => ui.panel, () => ui.drive], () => (siatka.value = false))
@@ -159,6 +165,7 @@ const odswiez = (): void => location.reload()
       <Cel />
       <Zadania />
       <NowoscObok />
+      <JakKarta v-if="obokTemat && jak.otwarte === obokTemat.id" class="obok-jak" :o="obokTemat" @zamknij="jak.otwarte = null" />
       <Zacheta />
       <Dymki v-if="wKolumnie" />
     </div>
@@ -193,6 +200,7 @@ const odswiez = (): void => location.reload()
         <Ikona znak="wysiadz" /> {{ ui.me?.statek === null ? tr('Jedziesz jako pasażer. Wysiądź') : tr('Wysiądź') }}
         <Klawisz k="X" pad="△" />
       </button>
+      <JakKarta v-if="temat && jak.otwarte === temat.id" class="jak" :o="temat" @zamknij="jak.otwarte = null" />
       <NowosciTu v-if="ui.tool" :key="wybrane() ?? ''" :miejsca="[`przycisk:${wybrane()}`]" luzem />
       <Plan v-if="ui.tool" />
       <template v-if="uklad.ciasno">
@@ -304,6 +312,15 @@ const odswiez = (): void => location.reload()
   max-width: min(480px, var(--wolne) - 2 * 344px);
   min-width: 200px;
   translate: -50%;
+}
+
+.obok-jak {
+  margin-top: 8px;
+}
+
+.rece .jak {
+  width: 340px;
+  max-width: 100%;
 }
 
 .ja .dymki {

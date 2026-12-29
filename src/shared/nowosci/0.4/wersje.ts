@@ -18,5 +18,21 @@ export default [
     opis: 'Zielona tabliczka „Nowe” prowadzi do zmiany. Cała historia jest w Ustawieniach.',
     gdzie: [{panel: 'ustawienia'}],
     obraz: 'megafon'
+  },
+  {
+    id: '0.4-jak-to-dziala',
+    rodzaj: 'nowe',
+    tytul: 'Jak to działa?',
+    opis: 'Znak zapytania przy mijance, semaforze i innych trudnych rzeczach. Pod nim ruchomy obrazek i dwa zdania.',
+    gdzie: [],
+    obraz: 'mijanka'
+  },
+  {
+    id: '0.4-zloza',
+    rodzaj: 'lepsze',
+    tytul: 'Do węgla prowadzi strzałka',
+    opis: 'Przy kopalni i tartaku widać, jak daleko jest najbliższe złoże. „Prowadź” wskaże drogę.',
+    gdzie: [{panel: 'budynki', karta: 'wydobycie'}],
+    obraz: 'budynek:kopalnia'
   }
 ] satisfies readonly Nowosc[]

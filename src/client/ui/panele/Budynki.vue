@@ -23,6 +23,7 @@ import Model from '../Model.vue'
 import Rzecz from '../Rzecz.vue'
 import {kwota, liczba} from '../slowa.ts'
 import {uklad} from '../uklad.ts'
+import Zloze from '../Zloze.vue'
 
 const GRUPY: readonly (readonly [BuildingGroup, string])[] = [
   ['dom', tr('Domy')],
@@ -213,7 +214,10 @@ const etykieta = (b: BuildingType): string => {
               <small v-if="m.ma < m.trzeba && !uklad.ciasno">{{ skad(m.g) }}</small>
             </li>
           </ul>
-          <p v-if="warunek(wybrany)" class="warunek">{{ warunek(wybrany) }}</p>
+          <template v-if="warunek(wybrany)">
+            <p class="warunek">{{ warunek(wybrany) }}</p>
+            <Zloze v-if="wybrany.deposit" :co="wybrany.deposit" />
+          </template>
           <p v-else-if="wybrany.effect" class="skutek">{{ say(effectText(wybrany.effect)) }}</p>
           <p v-else-if="!uklad.ciasno" class="zart">{{ tr(wybrany.joke) }} {{ wybrany.real && tr(wybrany.real) }}</p>
         </div>
