@@ -3,10 +3,10 @@ import {vehicle} from '../../shared/catalog/vehicles.ts'
 import {tr} from '../../shared/i18n/tlumacz.ts'
 import type {TrainInfo} from '../../shared/protocol.ts'
 import {aboard} from '../../shared/zapelnienie.ts'
+import {stacjaPociagu} from '../ahead.ts'
 import {audio} from '../audio/audio.ts'
 import {pad} from '../input/pad.ts'
 import {openPanel, type Prompt, ui} from '../state.ts'
-import {stacjaPociagu} from '../ui/pamiec.ts'
 import {sklepik} from '../ui/sklepik.ts'
 import {world} from '../world.ts'
 import type {NowaCecha} from './cecha.ts'
@@ -61,7 +61,7 @@ export const pasazerowie: NowaCecha = ({view, self}) => {
         if (!t || station == null) continue
         const pull = vehicle(t.cars[0]!.type).pull ?? 0
         const more = t.cars.length - 1 < pull
-        const text = more ? tr('Nie mieszczą się: dokup wagon') : tr('Nie mieszczą się: kup większy pociąg')
+        const text = more ? tr('Nie mieszczą się: dokup wagon') : tr('Nie mieszczą się: kup większy')
         const run = (): void => {
           if (more) sklepik.pociag = id
           openPanel({kind: 'sklep', station})

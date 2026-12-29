@@ -5,15 +5,19 @@ import {createHash} from 'node:crypto'
 import {mkdirSync, writeFileSync} from 'node:fs'
 import {Game} from '../src/server/game.ts'
 import {Store} from '../src/server/store.ts'
+import {ruchOf} from '../src/server/sim/ruchwodny.ts'
 import type {Player, Train} from '../src/server/types.ts'
 import {World} from '../src/server/world.ts'
 import {PLOT} from '../src/shared/balance.ts'
 import {BUILDING_LIST, type BuildingType} from '../src/shared/catalog/buildings.ts'
+import {stopTypeOf} from '../src/shared/catalog/przystanki.ts'
 import {ANIMAL_IDS, type AnimalLook, FUR_COUNT, GLASSES, HATS, OUTFITS} from '../src/shared/characters.ts'
 import {chunkKey, type Dir, dirTo, DX, DY, hasDir, SIDES, tileKey} from '../src/shared/geo.ts'
 import {GOALS} from '../src/shared/goals.ts'
+import {say} from '../src/shared/i18n/tlumacz.ts'
 import type {Action, CrossingCategory} from '../src/shared/protocol.ts'
 import type {Layer} from '../src/shared/rail.ts'
+import {dojazdDo} from '../src/shared/przystanki.ts'
 import {pick, sequence} from '../src/shared/random.ts'
 import {planLoop} from '../src/shared/semafory.ts'
 import {isBuildable, isWater, Terrain} from '../src/shared/worldgen.ts'
@@ -68,7 +72,7 @@ const put = (p: Player, x: number, y: number): void => {
 const act = (action: Action): number | undefined => {
   const result = game.act(boss.id, action)
   if (!result.ok) {
-    console.log(`  ${action.t}: ${result.error}`, 'x' in action ? `${action.x},${action.y}` : '')
+    console.log(`  ${action.t}: ${say(result.error)}`, 'x' in action ? `${action.x},${action.y}` : '')
     return undefined
   }
   return result.id
@@ -133,15 +137,51 @@ roadLine(194, 375, 172, 375)
 for (const x of [194, 201, 215, 229]) roadLine(x, 361, x, x === 201 ? 344 : 352)
 for (const x of [194, 201, 208, 215, 222]) roadLine(x, 382, x, 392)
 roadLine(194, 392, 222, 392)
+// Do przystani po obu stronach jeziora: od miasta i od wsi na wschodzie
+roadLine(215, 352, 219, 352)
+roadLine(254, 320, 233, 320)
+// Z rogów miasta ulice wybiegają na skos: szosa na wschód i droga przez łąkę
+for (const points of [
+  [
+    [222, 392],
+    [229, 399],
+    [253, 399]
+  ],
+  [
+    [194, 392],
+    [187, 399],
+    [187, 404]
+  ]
+] as [number, number][][]) {
+  put(boss, ...points[1]!)
+  act({t: 'droga', path: line(...points)})
+}
 
 // Śródmieście ma asfalt, dwie boczne kostkę i trylinkę, a za miastem jest po kawałku wszystkiego
 for (let x = 160; x <= 250; x++)
   for (let y = 330; y <= 400; y++) {
     if (!world.road(x, y)) continue
     const kind =
-      x < 194 ? (x > 186 ? 1 : 0) : y < 361 ? (x === 201 ? 2 : 3) : y > 382 ? (x === 222 ? 7 : 5) : x === 215 ? 8 : x === 229 ? 9 : 4
+      x < 194
+        ? x > 186
+          ? 1
+          : 0
+        : y < 361
+          ? x === 201
+            ? 2
+            : 3
+          : y > 382
+            ? x === 222 && y < 392
+              ? 7
+              : 5
+            : x === 215
+              ? 8
+              : x === 229
+                ? 9
+                : 4
     world.setTile('surface', x, y, kind)
   }
+for (let x = 233; x < 254; x++) world.setTile('surface', x, 320, 4)
 
 // --- Kolej ---
 
@@ -183,6 +223,9 @@ if ('path' in loop) {
   for (const s of loop.signals) signal(s.x, s.y, s.dir)
 }
 for (let x = 132; x <= 252; x++) for (let y = 350; y <= 392; y++) if (world.rail(x, y)) world.setTile('wire', x, y, 1)
+// Osobna linia za miastem: szosę przeskakuje wiaduktem
+put(boss, 242, 400)
+act({t: 'tor', layer: 'rail', path: line([242, 390], [242, 411]), wiadukty: [{type: 'ceglany', at: 2, n: 15}]})
 lay('tram', line([197, 368], [234, 368]))
 lay('tram', line([208, 368], [208, 381]))
 
@@ -192,10 +235,7 @@ const CATEGORIES: CrossingCategory[] = ['A', 'B', 'C', 'D', 'W', 'B', 'A', 'C', 
 
 const station = (layer: Layer, x: number, y: number, type?: string): number | undefined => {
   put(boss, x, y)
-  const id = act({t: 'stacja', layer, x, y, ...(type && {type})})
-  const s = id === undefined ? undefined : world.stations.get(id)
-  if (s) s.waiting = {[town.id + 1]: 6 + s.level * 9}
-  return id
+  return act({t: 'stacja', layer, x, y, ...(type && {type})})
 }
 const main = station('rail', 204, 357, 'rail-zegar')
 const south = station('rail', 211, 389, 'rail-kurort')
@@ -204,11 +244,39 @@ const far = station('rail', 168, 389, 'rail-stacyjka')
 const t1 = station('tram', 204, 368, 'tram-jednorozce')
 const t2 = station('tram', 226, 368, 'tram-wysepka')
 const t3 = station('tram', 208, 378, 'tram-wieden')
-station('bus', 218, 375, 'bus-zatoka')
-station('bus', 198, 375, 'bus-szklana')
-station('bus', 225, 382, 'bus-kosmos')
-station('bus', 215, 365, 'bus-truskawka')
-station('bus', 183, 375, 'bus-pks')
+const b1 = station('bus', 218, 375, 'bus-zatoka')
+const b2 = station('bus', 198, 375, 'bus-szklana')
+const b3 = station('bus', 225, 382, 'bus-kosmos')
+const b4 = station('bus', 215, 365, 'bus-truskawka')
+const b5 = station('bus', 183, 375, 'bus-pks')
+const w1 = station('rail', 242, 390, 'rail-zadanie')
+const w2 = station('rail', 242, 409, 'rail-wiata')
+// Przystań stawia się z brzegu: z końca drogi, która do niej prowadzi
+put(boss, 219, 352)
+const p1 = act({t: 'stacja', layer: 'woda', x: 222, y: 352, type: 'woda-przeprawa'})
+put(boss, 233, 320)
+const p2 = act({t: 'stacja', layer: 'woda', x: 232, y: 320, type: 'woda-rampa'})
+/** Na peronie czekają ci, którzy mają dokąd pojechać */
+const czekaja = (...stops: (number | undefined)[]): void => {
+  const linia = stops.filter(id => id !== undefined)
+  for (const id of linia) {
+    const s = world.stations.get(id)!
+    const n = Math.min(24, Math.ceil(stopTypeOf(s).room / (3 * linia.length)))
+    s.waiting = Object.fromEntries(linia.filter(to => to !== id).map((to, i) => [to, Math.max(2, n - 5 * i)]))
+  }
+}
+czekaja(main, east, south, far)
+czekaja(t1, t2, t3)
+czekaja(b1, b2, b3, b4, b5)
+czekaja(w1, w2)
+czekaja(p1, p2)
+
+// --- Sieć trolejbusowa ---
+
+const siec: [number, number][] = []
+for (let x = 201; x <= 236; x++) for (let y = 361; y <= 382; y++) if (world.road(x, y) && (y >= 375 || x >= 215)) siec.push([x, y])
+put(boss, 218, 372)
+for (let i = 0; i < siec.length; i += 40) act({t: 'siec', tiles: siec.slice(i, i + 40)})
 
 // --- Zabudowa ---
 
@@ -415,8 +483,27 @@ train('et22', far, ['towarowy-eaos', 'towarowy-eaos', 'towarowy-cysterna', 'towa
 for (const t of world.trains.values()) for (const c of t.cars) if (c.type.startsWith('towarowy')) c.load = {goods: 'wegiel', amount: 20}
 // Przy t1 stanąłby ogonem za zwrotnicą i już by nie wrócił
 train('lodz-122n', t3, [], [t3, t2])
-wait(8)
-wait(6)
+train('ty2', w1, ['wagon-bonanza'], [w1, w2])
+train('ikarus-280', b1, [], [b1, b2])
+train('ogorek', b5, [], [b5, b2])
+train('trollino-18', b3, [], [b3, b4])
+wait(14)
+
+/** Prom kupiony na przystani, z kapitanem; miasto zapisuje się wtedy, gdy stoi z rampą na nabrzeżu i czeka na auta */
+const prom = (type: string, at: number | undefined, to: number | undefined): void => {
+  if (at === undefined || to === undefined) return
+  const brzeg = dojazdDo(world.stations.get(at)!)
+  put(boss, brzeg.x, brzeg.y)
+  const statek = act({t: 'kup-statek', type, color: '', name: '', station: at})
+  if (statek === undefined) return
+  const train = act({t: 'kapitan', statek})
+  if (train === undefined) return
+  act({t: 'zatrudnij', train, stops: [at, to]})
+  const stoi = (id: number): boolean => ruchOf(game).kursy.get(statek)?.przy === id && world.rampy.all.has(statek)
+  for (const id of [to, at]) for (let i = 0; i < 300 && !stoi(id); i++) wait(1)
+  if (!stoi(at)) console.log('  prom nie wrócił na przystań')
+}
+prom('prom', p1, p2)
 
 town.population = 9200
 
@@ -474,6 +561,7 @@ const count = new Map<string, number>()
 for (const b of world.buildings.values()) if (b.town === town.id) count.set(b.type, (count.get(b.type) ?? 0) + 1)
 console.log('budynki:', [...count].map(([k, n]) => `${k} ${n}`).join(', '))
 console.log('przejazdy:', [...world.crossings.values()].map(c => `${c.category} ${c.x},${c.y}`).join('; '))
+console.log('statki:', [...world.statki.values()].map(s => `${s.type} ${s.kurs?.status}`).join(', '))
 console.log('pociągi:', [...world.trains.values()].map(t => `${t.cars[0]!.type} ${t.status}`).join(', '))
 const cut = SIDES.filter(d => hasDir(world.rail(180, 357), d))
 console.log('tunel na 180,357:', world.kind(180, 357) >= Terrain.MOUNTAIN, cut.length)

@@ -97,32 +97,33 @@ export type Kawalek = Odcinek & {pas?: Odcinek; bok?: number}
 export const pasOf = (o: Odcinek): Odcinek => (o as Kawalek).pas ?? o
 export const bokOf = (o: Odcinek | undefined): number => (o as Kawalek | undefined)?.bok ?? 0
 
+/** Zapis i sieć niosą same styki, więc pas, wzdłuż którego biegnie dosztukowany kawałek, trzeba odnaleźć na mapie */
+export function zPasem(o: Kawalek, mapa: Pick<MapaPasow, 'na' | 'pod'>): Kawalek {
+  if (o.nr >= 0 || o.pas) return o
+  if (!prosty(o)) {
+    // Wyjazd z placu zajezdni zaczyna się tam, gdzie żaden pas, a kończy na zwykłym
+    const [z, na] = [wlot(o), wylot(o)]
+    const tu = plyty(mapa, na, opposite(na.d)).flatMap(p => p.odcinki)
+    const pas = tu.find(k => k.do === o.do && prosty(k))
+    return pas && !plyty(mapa, z, z.d).some(p => p.odcinki.some(k => k.od === o.od)) ? {...o, pas, bok: 0} : o
+  }
+  const [a, b] = [wlot(o), wylot(o)]
+  const [x, y, c, s] = [(a.x + b.x) / 2, (a.y + b.y) / 2, Math.cos(kat(o.wjazd)), Math.sin(kat(o.wjazd))]
+  // W zatoce stoi się już poza polem drogi, więc pasa szuka się po lewej
+  const pas = (mapa.pod(x, y, a.z) ?? mapa.pod(x + s * 0.3, y - c * 0.3, a.z))?.odcinek
+  if (pas?.wjazd !== o.wjazd) return o
+  const wPrawo = (p: Brama, q: Brama): number => (p.y - q.y) * c - (p.x - q.x) * s
+  const [from, bok] = [wPrawo(a, wlot(pas)), wPrawo(b, wylot(pas))]
+  return Math.max(Math.abs(from), Math.abs(bok)) > 0.02 ? {...o, pas, bok} : o
+}
+
 /** Zapis z bazy: tekst z `toJSON`. Komu przez ten czas przebudowano drogę, ten stoi dalej tam, gdzie stał. */
 export function zTekstu(text: string, mapa: Pick<MapaPasow, 'na' | 'pod'>): Szlak {
   const odc = rozwin(
     Array.from(atob(text), c => c.charCodeAt(0)),
     mapa
   )
-  return new Szlak(
-    odc.map((o): Kawalek => {
-      if (o.nr >= 0) return o
-      if (!prosty(o)) {
-        // Wyjazd z placu zajezdni zaczyna się tam, gdzie żaden pas, a kończy na zwykłym
-        const [z, na] = [wlot(o), wylot(o)]
-        const tu = plyty(mapa, na, opposite(na.d)).flatMap(p => p.odcinki)
-        const pas = tu.find(k => k.do === o.do && prosty(k))
-        return pas && !plyty(mapa, z, z.d).some(p => p.odcinki.some(k => k.od === o.od)) ? {...o, pas, bok: 0} : o
-      }
-      const [a, b] = [wlot(o), wylot(o)]
-      const [x, y, c, s] = [(a.x + b.x) / 2, (a.y + b.y) / 2, Math.cos(kat(o.wjazd)), Math.sin(kat(o.wjazd))]
-      // W zatoce stoi się już poza polem drogi, więc pasa szuka się po lewej
-      const pas = (mapa.pod(x, y, a.z) ?? mapa.pod(x + s * 0.3, y - c * 0.3, a.z))?.odcinek
-      if (pas?.wjazd !== o.wjazd) return o
-      const wPrawo = (p: Brama, q: Brama): number => (p.y - q.y) * c - (p.x - q.x) * s
-      const [from, bok] = [wPrawo(a, wlot(pas)), wPrawo(b, wylot(pas))]
-      return Math.max(Math.abs(from), Math.abs(bok)) > 0.02 ? {...o, pas, bok} : o
-    })
-  )
+  return new Szlak(odc.map(o => zPasem(o, mapa)))
 }
 
 const stykW = (w: Wezel): number => styk(zSiatki(w.x), zSiatki(w.y), w.d, w.z / 4)

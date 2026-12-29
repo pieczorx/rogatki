@@ -10,6 +10,7 @@ import {foundingPlots, townBy, wideningPlots} from '../../shared/miasta.ts'
 import {angleOf, cellsOf, fitsUnder} from '../../shared/obrys.ts'
 import {hash} from '../../shared/random.ts'
 import {isBuildable, isRock, isWater, Terrain} from '../../shared/worldgen.ts'
+import {zajezdnia} from '../../shared/zajezdnie.ts'
 import {HALF_HERE, hostOf, plotsUnder, quotePlots} from '../../shared/ziemia.ts'
 import {buildingShape} from '../render/models/index.ts'
 import type {Draft} from '../render/overlay.ts'
@@ -125,6 +126,27 @@ function nearestShore(type: BuildingType, x: number, y: number, set: number | un
   return null
 }
 
+/** Zajezdnia dosuwa się do ulicy obok wskaźnika: z placu oddalonego o jedno pole nie byłoby wyjazdu */
+const DO_ULICY = 2
+const zPlacem = (type: BuildingType): boolean => (zajezdnia(type.id)?.stanowiska.length ?? 0) > 0
+
+function przyUlicy(type: BuildingType, x: number, y: number, set: number | undefined): Point | null {
+  let best: Point | null = null
+  let most = -Infinity
+  for (let dx = -DO_ULICY; dx <= DO_ULICY; dx++) {
+    for (let dy = -DO_ULICY; dy <= DO_ULICY; dy++) {
+      const at = {x: x + dx, y: y + dy}
+      const turn = set ?? bestTurn(type, at.x, at.y)
+      const pola = street(type.size, at.x, at.y, turn)
+      const score = pola * 9 - Math.hypot(dx, dy)
+      if (!pola || score <= most || crowded(type, at.x, at.y, turn)) continue
+      most = score
+      best = at
+    }
+  }
+  return best
+}
+
 function nearestDeposit(p: Point, resource: string): Point | null {
   let best: Point | null = null
   let near = 6
@@ -180,7 +202,8 @@ export const planBuilding: Planner<'budynek'> = (tool, c): Idea => {
   const {size} = type
   const deposit = type.deposit ? nearestDeposit(c.hover, type.deposit) : null
   const [cx, cy] = [Math.floor(c.exact.x - (size - 1) / 2), Math.floor(c.exact.y - (size - 1) / 2)]
-  const snapped = deposit ?? (portowy(type) ? nearestShore(type, cx, cy, tool.turn) : null)
+  const snapped =
+    deposit ?? (portowy(type) ? nearestShore(type, cx, cy, tool.turn) : zPlacem(type) ? przyUlicy(type, cx, cy, tool.turn) : null)
   const {x, y} = snapped ?? {x: cx, y: cy}
   const turn = tool.turn ?? bestTurn(type, x, y)
   facing.turn = turn
@@ -223,7 +246,9 @@ export const planBuilding: Planner<'budynek'> = (tool, c): Idea => {
       bad: wrong !== null
     }
   }
-  const {gains, found, say} = belongs(type, plots)
+  const {gains, found, say: gdzie} = belongs(type, plots)
+  const bezWyjazdu = zPlacem(type) && !street(size, x, y, turn)
+  const say = bezWyjazdu ? {text: tr('Plac nie dochodzi do ulicy, więc autobusy będą czekać na najbliższej jezdni.'), good: false} : gdzie
   if (found) facing.name ??= newName()
   const plan = {...EMPTY, cost, land: {cost: land.cost, plots: land.buy.length}, lack, say, found}
   if (gains.length) draft.gains = gains.map(tileOf)
@@ -232,7 +257,8 @@ export const planBuilding: Planner<'budynek'> = (tool, c): Idea => {
     draft: {...draft, text: {x: x + size / 2 - 0.5, y: y + size + 0.6, text: zl(cost), bad: false}},
     plan,
     actions: [{t: 'budynek', type: tool.type, x, y, turn, ...(found && {name: facing.name ?? ''})}],
-    ...(found && {label: tr('Załóż osadę · {cena:zl}', {cena: cost})})
+    ...(found && {label: tr('Załóż osadę · {cena:zl}', {cena: cost})}),
+    ...(bezWyjazdu && {label: tr('Postaw mimo to · {cena:zl}', {cena: cost})})
   }
 }
 

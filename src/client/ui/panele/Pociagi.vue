@@ -56,7 +56,7 @@ const klopoty = computed(() => rzedy.value.filter(t => STATUS[t.status].ton === 
   <Arkusz :tytul="tr('Moje pojazdy')" :podtytul="lista?.length ? tr('Razem zarobiły {cena}', {cena: kwota(razem)}) : undefined">
     <section class="sekcja">
       <p v-if="klopoty" class="uwaga odstep">
-        <Ikona znak="narzedzia" /> {{ tr('{n} {n|pociąg potrzebuje|pociągi potrzebują|pociągów potrzebuje} pomocy', {n: klopoty}) }}
+        <Ikona znak="narzedzia" /> {{ tr('{n} {n|pojazd potrzebuje|pojazdy potrzebują|pojazdów potrzebuje} pomocy', {n: klopoty}) }}
       </p>
       <ul v-if="rzedy.length">
         <li v-for="(t, i) in rzedy" :key="t.id">

@@ -87,6 +87,19 @@ export function uczStrony(g: Game, t: Train, s: Station, strona: 0 | 1): void {
   }
 }
 
+/** Po przebudowie peron bywa po drugiej stronie. Kto czekał, dalej czeka tam, skąd odjedzie, a kursy uczą ludzi od nowa. */
+export function przestaw(g: Game, s: Station, byly: readonly Postoj[]): void {
+  lekcje.delete(s)
+  const perony = peronyOf(g, s)
+  const czekaja = Object.keys(s.waiting).map(to => ({to: Number(to), dokad: byly[stronaKolejki(s, Number(to), byly)]!.dokad}))
+  delete s.naprzeciw
+  for (const {to, dokad} of czekaja) {
+    const at = miejsce(g, to)
+    const taSama = perony.find(p => p.dokad !== null && p.dokad === dokad)
+    postaw(s, to, taSama?.strona ?? (at ? stronaDo(perony, at) : 0))
+  }
+}
+
 // --- Dodatki ---
 
 const kasa = new WeakMap<Station, number>()

@@ -21,6 +21,8 @@ const STEP = 0.1
 const OFFENCES = 3
 const OFFENCE_MS = 10 * 60_000
 const BAN_MS = 15 * 60_000
+/** Tyle przerwy między wieściami, że laweta znowu przestawiła ten sam pociąg */
+const O_LAWECIE_MS = 10 * 60_000
 /** Tyle czasu po kraksie maszynista jedzie jak na egzaminie */
 const CAREFUL_MS = 4 * 60_000
 const LEAST_WRECK_MS = 12_000
@@ -294,13 +296,20 @@ function offence(g: Game, p: Player): void {
   g.world.touch('gracz', p)
 }
 
-/** Wolne miejsce na najbliższej stacji właściciela, a gdy wszędzie tłok, na najbliższym wolnym torze */
+/** Przystanki z czyjegoś rozkładu: kto by tam stanął, zaraz znowu komuś by zawadzał */
+const wRozkladzie = (g: Game, t: Train): ReadonlySet<number> =>
+  new Set([...g.world.trains.values()].filter(o => o !== t && o.layer === t.layer && o.driver).flatMap(o => o.stops))
+
+/** Wolne miejsce na najbliższej stacji właściciela, najlepiej takiej, na której nikt nie staje, a gdy wszędzie tłok, na najbliższym wolnym torze */
 function berth(g: Game, t: Train, avoid?: ReadonlySet<number>): Motion | null {
   const at = headTile(t.motion)
   const {length} = specOf(t)
+  const zajete = wRozkladzie(g, t)
   const stations = [...g.world.stations.values()]
     .filter(s => s.owner === t.owner && s.layer === t.layer)
-    .toSorted((a, b) => distance(a.x, a.y, at.x, at.y) - distance(b.x, b.y, at.x, at.y))
+    .toSorted(
+      (a, b) => Number(zajete.has(a.id)) - Number(zajete.has(b.id)) || distance(a.x, a.y, at.x, at.y) - distance(b.x, b.y, at.x, at.y)
+    )
   for (const s of stations.slice(0, 12)) {
     const motion = przyPeronie(g, s, length, {t, avoid})
     if (motion) return motion
@@ -325,7 +334,9 @@ export function tow(g: Game, t: Train, avoid: ReadonlySet<number>): boolean {
   for (const rider of g.riders(t)) g.stepOff(rider)
   relocate(g, t, motion)
   const owner = g.world.players.get(t.owner)
-  if (owner) g.toast(owner, msg('{pociag} zagradza tor, więc laweta przestawia go na bok.', {pociag: t.name}))
+  // Na jednym torze bez bocznicy woziłaby go w kółko, a wystarczy, że właściciel dowie się raz na jakiś czas
+  if (owner && g.ready(owner, `laweta ${t.id}`, O_LAWECIE_MS))
+    g.toast(owner, msg('{pociag} zagradza tor, więc laweta przestawia go na bok.', {pociag: t.name}))
   return true
 }
 

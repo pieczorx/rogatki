@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue'
-import {type Akwen, ludziNa, NA_PRZYSTANI, STATEK_LIST, statekType, type StatekType, statkiIn} from '../../../shared/catalog/statki.ts'
+import {
+  type Akwen,
+  liniowy,
+  ludziNa,
+  NA_PRZYSTANI,
+  STATEK_LIST,
+  statekType,
+  type StatekType,
+  statkiIn
+} from '../../../shared/catalog/statki.ts'
 import {buildingType} from '../../../shared/catalog/buildings.ts'
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {tr} from '../../../shared/i18n/tlumacz.ts'
@@ -61,6 +70,9 @@ const wybrane = ref(
     ''
 )
 const statek = computed(() => lista.value.find(s => s.id === wybrane.value) ?? null)
+/** Za sterem gracz zabiera garstkę turystów, a kapitan pełen pokład */
+const osob = (s: StatekType): string | number =>
+  przystan.value ? ludziNa(s) : s.ludzi ? tr('{n}, z kapitanem {ile}', {n: s.seats, ile: s.ludzi}) : s.seats
 const kolor = ref(statek.value?.colors[0] ?? '')
 const imie = ref('')
 watch(statek, s => (kolor.value = s?.colors[0] ?? ''))
@@ -161,7 +173,7 @@ async function napraw(id: number): Promise<void> {
             :napis="tr('{n} szt.', {n: statek.hold})"
           />
           <span class="drobne">
-            <span><Ikona znak="osoba" /> {{ przystan ? ludziNa(statek) : statek.seats }}</span>
+            <span><Ikona znak="osoba" /> {{ osob(statek) }}</span>
             <span v-if="statek.auta"><Ikona znak="auto" /> {{ statek.auta }}</span>
             <span v-for="[w, nazwa] in WODY" :key="w" :class="{nie: !floatsOn(statek, w)}"><Ikona znak="woda" /> {{ tr(nazwa) }}</span>
             <span>{{ statek.fuel ? tr(FUELS[statek.fuel].name) : statek.sail ? tr('Wiatr') : tr('Wiosła') }}</span>
@@ -212,7 +224,14 @@ async function napraw(id: number): Promise<void> {
     </ul>
 
     <template v-if="statek" #dol>
-      <p v-if="skute" class="skute"><Ikona znak="mroz" /> {{ tr('Woda zamarzła. Popłynie dopiero po odwilży.') }}</p>
+      <p v-if="skute" class="skute">
+        <Ikona znak="mroz" />
+        {{
+          liniowy(statek)
+            ? tr('Woda zamarzła. Kapitan przebije się od razu, ty popłyniesz po odwilży.')
+            : tr('Woda zamarzła. Popłynie dopiero po odwilży.')
+        }}
+      </p>
       <input
         v-if="statek.level <= poziom"
         v-model="imie"

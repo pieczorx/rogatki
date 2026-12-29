@@ -71,6 +71,8 @@ export default {
   // Stocznia
   'Butelka pękła, statek nie. Czeka na wodzie obok.': 'The bottle broke, the ship did not. It is waiting on the water nearby.',
   'Woda zamarzła. Popłynie dopiero po odwilży.': 'The water is frozen. She sails after the thaw.',
+  'Woda zamarzła. Kapitan przebije się od razu, ty popłyniesz po odwilży.':
+    'The water is frozen. A captain will break through right away, you will sail after the thaw.',
   'Jak nowy. O lodzie nie rozmawiamy.': 'Good as new. We do not talk about the ice.',
   'Kolor kadłuba': 'Hull colour',
   'Kolor {n}': 'Colour {n}',
@@ -111,8 +113,8 @@ export default {
 
   // Przewóz
   'Przewóz lądem': 'Haulage',
-  'Laweta jeździ do odkrytych stoczni i własnych pomostów. Najpierw trzeba jakiś mieć.':
-    'Lorries go to shipyards you have found and jetties you own. You will need one of those first.',
+  'Laweta wozi statki do stoczni, które znasz, i do twoich budynków portowych. Na razie nie ma dokąd jechać.':
+    'Lorries haul ships to shipyards you know and to port buildings you own. There is nowhere to go yet.',
   'Wyślij własną koleją': 'Send by your own railway',
   'Wyślij lawetą': 'Send by lorry',
   'goście nie zmieszczą się na lawecie': 'the guests will not fit on the lorry',

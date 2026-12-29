@@ -197,8 +197,11 @@ export default {
     'The pier has no room for a ship like this: it is {n} {n|tile|tiles} long.',
 
   // --- Auta na pokładzie ---
+  '{n}, z kapitanem {ile}': '{n}, with a captain {ile}',
   'Wysiądź na pokład': 'Get out on deck',
+  'Auto stoi na pokładzie': 'The car is parked on deck',
   'Przeprawa z autem: {ile:zl}': 'Car crossing: {ile:zl}',
+  'Bilet na prom: {ile:zl}': 'Ferry ticket: {ile:zl}',
   'Prom pełny. Auto {auto} czeka na brzegu na następny.': 'The ferry is full. {auto} is waiting ashore for the next one.',
   'Auto bez kierowcy nie płynie. {auto} czeka przy przystani.': 'No driver, no crossing. {auto} is waiting at the pier.',
   'Prom dalej nie płynie. Auto {auto} stoi na brzegu.': 'The ferry goes no further. {auto} is parked ashore.'

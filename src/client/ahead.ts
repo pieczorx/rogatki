@@ -1,12 +1,14 @@
+import {stajeDo, stopTypeOf} from '../shared/catalog/przystanki.ts'
 import {carMask} from '../shared/drogi.ts'
 import {type Dir, DX, DY, stepLength, tileKey} from '../shared/geo.ts'
-import {headingAt, type Motion, reverse, segmentLength, tileAt} from '../shared/motion.ts'
+import {headingAt, type Motion, poseAt, reverse, segmentLength, tileAt} from '../shared/motion.ts'
 import {type Cel, miejscaPrzystanku, Nawigacja, poleOdcinka} from '../shared/nawigacja.ts'
-import type {StationInfo} from '../shared/protocol.ts'
+import type {StationInfo, TrainInfo} from '../shared/protocol.ts'
 import {naPrzeciw} from '../shared/przystanki.ts'
 import {exits, type Layer, type Steer} from '../shared/rail.ts'
 import {defaultExit, signalKey, type SignalView} from '../shared/semafory.ts'
-import {pasOf} from '../shared/szlak.ts'
+import type {Odcinek} from '../shared/pasy.ts'
+import {pasOf, zPasem} from '../shared/szlak.ts'
 import {world} from './world.ts'
 export interface Ahead {
   /** Najbliższa zwrotnica: dokąd można z niej pojechać i dokąd pojedzie pociąg; `za` mówi, kiedy już ją minął, patrz `minione` */
@@ -28,6 +30,28 @@ const VIEWS: Record<Layer, SignalView> = {
 const LOOK = 30
 
 const FAR = 160
+
+/** Stacja, przy której stoi pociąg. Tylko tam działa warsztat. Serwer sprawdza to dokładniej, tu chodzi o podpowiedź. */
+export function stacjaPociagu(t: TrainInfo): StationInfo | null {
+  const m = world.moving.get(t.id)
+  if (!m || m.motion.v > 0) return null
+  const at = poseAt(m.motion)
+  let najblizsza: StationInfo | null = null
+  let ile = Infinity
+  for (const s of world.stations.values()) {
+    if (s.layer !== t.layer) continue
+    const twin = naPrzeciw(world, s)
+    const d = Math.min(...(twin ? [s, twin] : [s]).map(p => Math.max(Math.abs(at.x - p.x - 0.5), Math.abs(at.y - p.y - 0.5))))
+    if (d <= stajeDo(stopTypeOf(s)) + 1 && d < ile) {
+      najblizsza = s
+      ile = d
+    }
+  }
+  return najblizsza
+}
+
+/** Przystanek, na którym pociąg naprawdę stoi. Kto zatrzymał się kawałek przed peronem, ten dopiero do niego jedzie. */
+export const naStacji = (t: TrainInfo | null): StationInfo | null => (t?.status === 'stacja' ? stacjaPociagu(t) : null)
 
 /** Czy stoimy czołem do ślepego toru, podczas gdy za plecami jest dokąd jechać */
 export function facesDeadEnd(m: Motion, layer: Layer, length: number, here: number | null): boolean {
@@ -92,6 +116,9 @@ function celeNa(s: StationInfo): readonly Cel[] {
   return cele
 }
 
+/** Przy krawężniku autobus stoi obok pasa, a dalej i tak jedzie tak, jak prowadzi pas */
+const pasPod = (o: Odcinek): Odcinek => pasOf(zPasem(o, world.mapa))
+
 /** Kierunek, z którego wjechano na rondo; pamięta się go, dopóki się po nim krąży */
 let przedRondem: Dir | null = null
 
@@ -103,7 +130,7 @@ function przedAutobusem(m: Motion, steer: Steer, reach: number, skip: number | n
     if (s.layer !== 'bus' || s.id === skip || Math.abs(s.x - m.x) > reach + 8 || Math.abs(s.y - m.y) > reach + 8) continue
     for (const c of celeNa(s)) cele.set(c.o.od, [...(cele.get(c.o.od) ?? []), {info: s, s: c.s}])
   }
-  let last = pasOf(odc[m.seg]!)
+  let last = pasPod(odc[m.seg]!)
   if (!last.krag) przedRondem = null
   let kurs = przedRondem
   let reka = steer
@@ -113,7 +140,7 @@ function przedAutobusem(m: Motion, steer: Steer, reach: number, skip: number | n
     let o = last
     if (i > m.seg) {
       const next =
-        i < odc.length ? {o: pasOf(odc[i]!), kurs: odc[i]!.krag ? (kurs ?? last.wjazd) : null} : nawigacja.wybierz(last, reka, kurs)
+        i < odc.length ? {o: pasPod(odc[i]!), kurs: odc[i]!.krag ? (kurs ?? last.wjazd) : null} : nawigacja.wybierz(last, reka, kurs)
       if (!next) {
         out.end = far
         break
@@ -159,7 +186,7 @@ function przedAutobusem(m: Motion, steer: Steer, reach: number, skip: number | n
 
 /** To, co musi być pod czołem, żeby rozjazd uznać za miniony */
 export const minione = (m: Motion): number => {
-  if (m.szlak) return pasOf(m.szlak.odc[m.seg]!).do
+  if (m.szlak) return pasPod(m.szlak.odc[m.seg]!).do
   const {x, y} = tileAt(m, m.seg)
   return tileKey(x, y)
 }

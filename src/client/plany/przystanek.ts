@@ -2,7 +2,7 @@ import {trackLimits} from '../../shared/balance.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
 import {cenaPrzebudowy, pierwszy, STOPS, type StopType, stopTypeOf} from '../../shared/catalog/przystanki.ts'
 import {carAt, carMask} from '../../shared/drogi.ts'
-import {type Dir, DX, DY, type Point, tileKey} from '../../shared/geo.ts'
+import {type Dir, DIRS, DX, DY, hasDir, opposite, type Point, tileKey} from '../../shared/geo.ts'
 import {msg, say as powiedz, tr} from '../../shared/i18n/tlumacz.ts'
 import {priceUnder, serves, zZasiegiem} from '../../shared/miasta.ts'
 import {
@@ -68,8 +68,13 @@ function najblizej(kind: StopType, layer: Exclude<Layer, 'woda'>, at: Point, o: 
       const far = Math.hypot(dx, dy)
       if (far <= BLISKO + 0.5 && mask(layer, at.x + dx, at.y + dy)) spots.push({x: at.x + dx, y: at.y + dy, far})
     }
+  spots.sort((a, b) => a.far - b.far)
+  // Pole dalej wzdłuż wskazanego toru jest lepsze niż drugi tor pary: do jego peronu zwrotnice często nie puszczają
+  const [pod] = spots
+  const wzdluz = pod && DIRS.find(d => hasDir(mask(layer, pod.x, pod.y), d) && hasDir(mask(layer, pod.x, pod.y), opposite(d)))
+  const zboczyl = (p: Point): boolean => wzdluz !== undefined && (p.x - pod!.x) * DY[wzdluz] !== (p.y - pod!.y) * DX[wzdluz]
   let why: Klopot | null = null
-  for (const p of spots.sort((a, b) => a.far - b.far)) {
+  for (const p of spots.toSorted((a, b) => Number(zboczyl(a)) - Number(zboczyl(b)))) {
     const found = ustaw(world, kind, layer, p.x, p.y, o)
     if (!nieDaSie(found)) return found
     why ??= found

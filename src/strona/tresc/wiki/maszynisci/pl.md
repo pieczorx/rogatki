@@ -16,7 +16,7 @@ Prowadzenie pociągu jest cudowne przez pierwsze dwadzieścia minut. Potem docie
 1. Wysiądź. Maszynista nie będzie siedział na kolanach.
 2. Kliknij pociąg i otwórz zakładkę Kurs.
 3. Kurs jest już ułożony i czeka na mapce. Pod spodem jedno zdanie mówi, dokąd prowadzi.
-4. Zapłać {maszynista-cena} przyciskiem „Zatrudnij i jedź”. Maszynista dostaje imię, zakłada czapkę i rusza.
+4. Zapłać {maszynista-cena} przyciskiem „Zatrudnij i w drogę”. Maszynista dostaje imię, zakłada czapkę i rusza.
 
 Nie musisz stać obok pociągu. To samo zrobisz z listy pociągów, choćby skład był na drugim końcu mapy.
 

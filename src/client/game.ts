@@ -3,20 +3,21 @@ import {say, tr} from '../shared/i18n/tlumacz.ts'
 import {watch} from 'vue'
 import {canUse, hornRange, REACH, RUN_SPEED, type Tool, TOOL_LEVEL, WALK_SPEED} from '../shared/balance.ts'
 import {buildingType} from '../shared/catalog/buildings.ts'
-import {stopTypeOf} from '../shared/catalog/przystanki.ts'
+import {stajeDo, stopTypeOf} from '../shared/catalog/przystanki.ts'
 import {strideAt} from '../shared/drogi.ts'
 import {shoutRange, swimPace} from '../shared/dzialanie.ts'
 import {chunkAt, DX, DY, type Point} from '../shared/geo.ts'
 import {osiadzPieszo} from '../shared/gory.ts'
 import {isRock} from '../shared/worldgen.ts'
 import {GOALS} from '../shared/goals.ts'
-import {brakingDistance, headTile, type Motion} from '../shared/motion.ts'
+import {brakingDistance, type Motion} from '../shared/motion.ts'
 import type {Action, Effect, StationInfo, TrainInfo} from '../shared/protocol.ts'
 import type {Steer} from '../shared/rail.ts'
 import {brakeOf} from '../shared/seasons.ts'
-import {type Ahead, facesDeadEnd, lookAhead, minione} from './ahead.ts'
+import {type Ahead, facesDeadEnd, lookAhead, minione, naStacji} from './ahead.ts'
 import type {Cecha} from './cechy/cecha.ts'
 import {noweCechy} from './cechy/index.ts'
+import {goalSpot} from './doCelu.ts'
 import {Build, stationAt} from './build.ts'
 import {FirstPerson, type Seat, shortest, underRock, type View} from './eyes.ts'
 import {Fun} from './fun.ts'
@@ -353,7 +354,7 @@ export class Play {
     if (!ui.drive) return
     if (v) this.#look = null
     if (v > 0) this.#stopAt = null
-    if (v > 0 && ui.drive.speed < 0.02) this.#from = nearest(world.stations.values(), this.#self.x, this.#self.y, 5)
+    if (v > 0 && ui.drive.speed < 0.02) this.#from = naStacji(this.#mine())
     if (v > 0 && this.#throttle <= 0 && ui.drive.speed < 0.02) pad.wzor('odjazd')
     this.#throttle = ui.drive.throttle = v
     sendDrive({throttle: v, steer: this.#steer})
@@ -382,14 +383,7 @@ export class Play {
 
   #wrongWay(m: Motion, info: TrainInfo): boolean {
     if (m.v > 0) return false
-    const head = headTile(m)
-    const here = nearest(
-      [...world.stations.values()].filter(s => s.layer === info.layer),
-      head.x + 0.5,
-      head.y + 0.5,
-      6
-    )
-    return facesDeadEnd(m, info.layer, this.#trains.consist(info.id)?.length ?? 1, here?.id ?? null)
+    return facesDeadEnd(m, info.layer, this.#trains.consist(info.id)?.length ?? 1, naStacji(info)?.id ?? null)
   }
 
   #ride(id: number): void {
@@ -420,7 +414,7 @@ export class Play {
     if (speed !== ui.drive.speed) ui.drive.speed = speed
 
     const from = this.#from
-    if (from && Math.hypot(from.x + 0.5 - this.#self.x, from.y + 0.5 - this.#self.y) > 5) this.#from = null
+    if (from && Math.hypot(from.x + 0.5 - this.#self.x, from.y + 0.5 - this.#self.y) > stajeDo(stopTypeOf(from)) + 2) this.#from = null
     this.#ahead = lookAhead(m, info.layer, this.#steer, undefined, this.#from?.id)
     const {junction, station} = this.#ahead
     // Zwrotnica minięta: dźwignia wraca na środek, żeby następna nie zaskoczyła
@@ -613,8 +607,11 @@ export class Play {
       const motion = world.moving.get(me.riding)?.motion
       if (drive && drive.speed < 0.04 && info && motion) {
         const wrong = this.#wrongWay(motion, info)
-        if (!wrong && this.#throttle <= 0) add('jedz', 'jedz', tr('Jedź!'), () => this.#setThrottle(1))
-        add('zawroc', 'zawroc', tr('Zmień kierunek'), () => void this.#turnRound())
+        const rusza = this.#throttle > 0
+        if (!wrong && !rusza) add('jedz', 'jedz', tr('Jedź!'), () => this.#setThrottle(1))
+        // Tuż po ruszeniu ten przycisk mignąłby jako główny, choć nie ma po co zawracać
+        if (wrong || !rusza)
+          add('zawroc', 'zawroc', info.layer === 'bus' ? tr('Zawróć') : tr('Zmień kierunek'), () => void this.#turnRound())
       }
       if (!drive || drive.speed < 0.04) add('wysiadz', 'wysiadz', tr('Wysiądź'), () => void getOff())
       if (this.#want !== 'oczy') add('oczy', 'oko', drive ? tr('Widok z kabiny') : tr('Widok z okna'), () => this.#setView('oczy'))
@@ -626,7 +623,13 @@ export class Play {
       const t = world.trains.get(id)
       if (!t || t.status === 'wykolejony') continue
       const mine = t.owner === me.id
-      if (mine && !t.driver) add(`wsiadz${id}`, 'wsiadz', tr('Wsiądź: {co}', {co: tr(t.name)}), () => void act({t: 'wsiadz', train: id}))
+      if (mine && !t.driver)
+        add(
+          goalSpot() === 'pociag' ? `cel:wsiadz${id}` : `wsiadz${id}`,
+          'wsiadz',
+          tr('Wsiądź: {co}', {co: tr(t.name)}),
+          () => void act({t: 'wsiadz', train: id})
+        )
       else if (t.driver)
         add(
           `jedz${id}`,

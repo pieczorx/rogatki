@@ -1,6 +1,8 @@
 import {Matrix4, Quaternion, type Scene, Vector3} from 'three'
 import type {StatekType} from '../../../shared/catalog/statki.ts'
+import {consistOf} from '../../../shared/consist.ts'
 import {type Dir, DX, DY, opposite, type Point, SIDES} from '../../../shared/geo.ts'
+import {posesBehind} from '../../../shared/motion.ts'
 import {miejscaAut, type NaPokladzie} from '../../../shared/poklady.ts'
 import type {StationInfo} from '../../../shared/protocol.ts'
 import {dojazdDo, przejscie} from '../../../shared/przystanki.ts'
@@ -16,7 +18,7 @@ const {atan2, cos, exp, hypot, max, min, PI, sin} = Math
 const ODSTEP = 0.62
 const BOK = 0.21
 const NAJWIECEJ = 14
-/** Tyle miejsca wokół siebie potrzebuje auto gracza */
+/** Tyle miejsca wokół siebie potrzebuje auto gracza i każdy kawałek autobusu */
 const SWOJE = 0.6
 const GORA = new Vector3(0, 1, 0)
 const JEDEN = new Vector3(1, 1, 1)
@@ -75,6 +77,7 @@ export class Wozy {
     }
     k.ile = ile
     k.luka *= exp(-dt * 1.4)
+    const zajete = obce(s)
     for (let i = 0; i < min(ile, NAJWIECEJ); i++) {
       const at = (i + k.luka) * ODSTEP
       const j = Math.floor(at)
@@ -83,7 +86,7 @@ export class Wozy {
       const kat = atan2(a.y - b.y, a.x - b.x)
       const x = a.x + (b.x - a.x) * (at - j) - sin(kat) * BOK
       const y = a.y + (b.y - a.y) * (at - j) + cos(kat) * BOK
-      if (zajete(x, y)) continue
+      if (zajete.some(o => hypot(o.x - x, o.y - y) < SWOJE)) continue
       this.#postaw(hash(s.id, i + k.odjechalo, 3), x, podKolem(x, y, kat, 0), y, kat)
     }
   }
@@ -93,9 +96,18 @@ export class Wozy {
   }
 }
 
-function zajete(x: number, y: number): boolean {
-  for (const a of world.autos.values()) if (hypot(a.x - x, a.y - y) < SWOJE) return true
-  return false
+/** Auta graczy i autobusy w okolicy przystani. Kolejka zostawia im miejsce, bo sama jest tylko na ekranie. */
+function obce(s: StationInfo): Point[] {
+  const blisko = (o: Point, dalej = 0): boolean => hypot(o.x - s.x, o.y - s.y) < NAJWIECEJ * ODSTEP + 4 + dalej
+  const out: Point[] = [...world.autos.values()].filter(a => blisko(a))
+  for (const {id, motion} of world.moving.values()) {
+    const t = world.trains.get(id)
+    if (t?.layer !== 'bus') continue
+    const {length} = consistOf(t.cars, 'bus')
+    const [przod] = posesBehind(motion, 0, 1)
+    if (przod && blisko(przod, length)) out.push(...posesBehind(motion, length, 0.4))
+  }
+  return out
 }
 
 /** Od rampy przez plac przystani i dalej ulicą, dopóki się nie rozwidli */

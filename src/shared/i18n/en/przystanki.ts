@@ -158,8 +158,8 @@ export default {
     'Not much room, but a third more people leave the house for the gossip.',
   'Pani Helena wie, kto, z kim i dokąd. I kto nie skasował.': 'Mrs Helena knows who, with whom and where to. And who has no ticket.',
   Zatoka: 'Lay-by',
-  'Autobus zjeżdża z jezdni, więc auta za nim nie stoją, a wsiada się bez pośpiechu.':
-    'The bus pulls off the road, so no cars queue behind it, and there is no rush to board.',
+  'Po stronie wiaty autobus zjeżdża z jezdni i nie robi korka, a wsiada się bez pośpiechu.':
+    'On the shelter side the bus pulls off the road and holds nobody up, and there is no rush to board.',
   'Ryb nie ma. Jest za to auto na awaryjnych, tylko na chwilkę.': 'There is always a car in it with its hazards on. Just for a second.',
   'Pętla z budką': 'Terminus with a snack bar',
   'Pętla autobusowa': 'A bus terminus',
@@ -207,7 +207,8 @@ export default {
   'Obsługuje dwa tory naraz, po jednym z każdej strony peronu.': 'It serves two tracks at once, one on each side of the platform.',
   'Ma peron po obu stronach pary torów.': 'It has a platform on either side of a pair of tracks.',
   zatoka: 'lay-by',
-  'Autobus zjeżdża z jezdni, więc auta za nim nie stoją.': 'The bus pulls off the road, so no cars queue behind it.',
+  'Po stronie wiaty autobus zjeżdża z jezdni, więc auta za nim nie stoją.':
+    'On the shelter side the bus pulls off the road, so no cars queue behind it.',
   'wsiadanie +{n}%': 'boarding +{n}%',
   'Wsiada się o {n}% szybciej niż na słupku.': 'Boarding is {n}% faster than at a plain stop.',
   dach: 'roof',

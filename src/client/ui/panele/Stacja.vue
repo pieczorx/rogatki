@@ -3,6 +3,7 @@ import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue'
 import {REFUND} from '../../../shared/balance.ts'
 import {STOPS, stopTypeOf, wartosc} from '../../../shared/catalog/przystanki.ts'
 import {statekType} from '../../../shared/catalog/statki.ts'
+import {poSzynach} from '../../../shared/rail.ts'
 import {GOODS, type Goods} from '../../../shared/catalog/types.ts'
 import {vehicle} from '../../../shared/catalog/vehicles.ts'
 import {dodatki, porownaj, wymiary} from '../../../shared/cechy-przystanku.ts'
@@ -16,6 +17,7 @@ import {farFromHull} from '../../../shared/zegluga.ts'
 import {type Przebudowa, przebudowa} from '../../plany/przystanek.ts'
 import {statekShape} from '../../render/statki/index.ts'
 import {advice, verdict} from '../../rozeznanie.ts'
+import {stacjaPociagu} from '../../ahead.ts'
 import {act, actions, openPanel, rzut, ui} from '../../state.ts'
 import {world} from '../../world.ts'
 import Arkusz from '../Arkusz.vue'
@@ -28,8 +30,8 @@ import Pewne from '../Pewne.vue'
 import Scena from '../Scena.vue'
 import {kupCo, NA_WARSTWIE, naSprzedaz} from '../lada.ts'
 import {dworzec, przystanek, skrzynia} from '../sceny.ts'
-import {dokad, nazwaCelu, stacjaPociagu} from '../pamiec.ts'
-import {kat, kwota, liczba, STATUS} from '../slowa.ts'
+import {dokad, nazwaCelu} from '../pamiec.ts'
+import {kat, kwota, liczba, stanPojazdu} from '../slowa.ts'
 import Wjazd from '../Wjazd.vue'
 
 const props = defineProps<{id: number}>()
@@ -95,7 +97,6 @@ const kolejki = computed(() => {
     }
   })
 })
-const wiecej = computed(() => kolejki.value.reduce((sum, k) => sum + k.wiecej, 0))
 
 const towary = computed(() =>
   (Object.entries(s.value?.cargo ?? {}) as [Goods, number][]).filter(([, n]) => n >= 1).map(([g, n]) => ({g, n, ...GOODS[g]}))
@@ -214,10 +215,11 @@ const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, 
           </li>
         </ul>
         <p v-else-if="k.naglowek" class="cicho pusto">{{ tr('Nikt tu teraz nie czeka.') }}</p>
+        <button v-if="k.wiecej" type="button" class="guzik wiecej" @click="wszystkie = true">
+          {{ tr('Pokaż jeszcze {n}', {n: k.wiecej}) }}
+        </button>
       </template>
-      <button v-if="wiecej || wszystkie" type="button" class="guzik wiecej" @click="wszystkie = !wszystkie">
-        {{ wszystkie ? tr('Pokaż mniej') : tr('Pokaż jeszcze {n}', {n: wiecej}) }}
-      </button>
+      <button v-if="wszystkie" type="button" class="guzik wiecej" @click="wszystkie = false">{{ tr('Pokaż mniej') }}</button>
       <p v-if="wyrok" class="wyrok" :class="{uwaga: !wyrok.good}"><Ikona :znak="wyrok.good ? 'ludzie' : 'dom'" /> {{ wyrok.text }}</p>
       <p v-if="rada" class="rada"><Ikona znak="dalej" /> {{ rada }}</p>
     </section>
@@ -246,7 +248,7 @@ const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, 
       <button v-for="t in pociagi" :key="t.id" type="button" class="wiersz" @click="openPanel({kind: 'pociag', id: t.id})">
         <Model :pojazd="vehicle(t.cars[0]!.type)" :malowanie="t.cars[0]!.paint" :szer="84" :wys="38" przytnij />
         <span class="dokad">{{ tr(t.name) }}</span>
-        <span class="cicho">{{ t.owner === ui.me?.id ? tr(STATUS[t.status].tekst) : t.ownerName }}</span>
+        <span class="cicho">{{ t.owner === ui.me?.id ? stanPojazdu(t.status, t.layer) : t.ownerName }}</span>
         <Ikona znak="dalej" class="maly" />
       </button>
     </section>
@@ -288,10 +290,10 @@ const rada = computed(() => (moja.value && r.value && s.value ? advice(r.value, 
         </button>
       </div>
       <p v-if="!zmiany.length">{{ tr('Tego nie da się już na nic przebudować.') }}</p>
-      <Wjazd v-if="moja" class="wjazd" />
+      <Wjazd v-if="moja && poSzynach(s.layer)" class="wjazd" />
       <Pewne
         class="zburz"
-        :opis="tr('Zburz przystanek')"
+        :opis="s.layer === 'woda' ? tr('Zburz przystań') : tr('Zburz przystanek')"
         :pytanie="moja ? tr('Zburz, wróci {cena}', {cena: kwota(zwrot)}) : tr('Zburz, właściciel dostanie {cena}', {cena: kwota(zwrot)})"
         ikona="burz"
         @tak="zburz"

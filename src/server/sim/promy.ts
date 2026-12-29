@@ -161,13 +161,15 @@ function zaRejs(g: Game, k: Kurs, z: Station | undefined, d: Station): void {
   const owner = g.world.players.get(k.s.owner)
   const cena = Math.round(distance(z.x, z.y, d.x, d.y) * RIDE_FEE)
   if (!owner || !cena) return
+  // Kto wysiadł z auta, żeby popatrzeć na wodę, ma bilet w cenie przeprawy
+  const zAutem = zaAuta(g, k.s, z, d)
   for (const p of crewOn(g, k.s)) {
-    if (p === owner || p.money < cena) continue
+    if (p === owner || zAutem.has(p) || p.money < cena) continue
     g.earn(p, -cena)
     g.earn(owner, cena)
     g.track.pay(owner.id, 'bilety', cena)
+    g.toast(p, msg('Bilet na prom: {ile:zl}', {ile: cena}))
   }
-  zaAuta(g, k.s, z, d)
 }
 
 /** Następny rejs: sprawdza kurs, a gdy nie ma jak ruszyć, mówi dlaczego */

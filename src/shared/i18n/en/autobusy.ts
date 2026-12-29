@@ -344,6 +344,8 @@ export default {
   'Każda twoja linia ma na dużej mapie swój kolor i biegnie ulicami od przystanku do przystanku.':
     'Each of your lines has its own colour on the big map and follows the streets from stop to stop.',
   'Postaw ją przy samej ulicy, placem do jezdni.': 'Put it right by a street, with the yard facing the road.',
+  'Plac nie dochodzi do ulicy, więc autobusy będą czekać na najbliższej jezdni.':
+    'The yard doesn’t reach a street, so buses will wait on the nearest road.',
   'Tramwaje staniały': 'Cheaper trams',
   'Za tyle samo miejsc płacisz teraz podobnie jak za pociąg, więc linia w mieście zwraca się równie szybko.':
     'The same number of seats now costs about as much as on a train, so a town line pays for itself just as fast.'

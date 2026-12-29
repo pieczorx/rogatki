@@ -49,11 +49,13 @@ const wiersze = computed(() => {
 
 <template>
   <Arkusz :tytul="tr('Dobrze, że jesteś')" :podtytul="przerwa">
-    <section v-if="razem" class="kasa plakat">
+    <section v-if="razem > 0" class="kasa plakat">
       <Bryla znak="moneta" :wys="104" wybrana />
       <div>
         <strong class="liczba">{{ znak(razem) }}</strong>
-        <p>{{ tr('Bez ciebie wszystko zwalnia, więc cała przerwa jest warta najwyżej {n} minut gry.', {n: OFFLINE_MINUTES}) }}</p>
+        <p v-if="co.czynsz || co.pociagi">
+          {{ tr('Bez ciebie wszystko zwalnia, więc cała przerwa jest warta najwyżej {n} minut gry.', {n: OFFLINE_MINUTES}) }}
+        </p>
       </div>
     </section>
 

@@ -77,7 +77,7 @@ export function dodatki({perk = {}, doors, uklad, zatoka, layers, auta}: StopTyp
     msg('{n} {n|auto|auta|aut} w kolejce', {n: auta ?? 0}),
     msg('Ma rampę dla aut, a w kolejce do niej zmieści się {n} {n|auto|auta|aut}.', {n: auta ?? 0})
   )
-  add('zatoka', 'auto', zatoka ? 1 : 0, 'zatoka', 'Autobus zjeżdża z jezdni, więc auta za nim nie stoją.')
+  add('zatoka', 'auto', zatoka ? 1 : 0, 'zatoka', 'Po stronie wiaty autobus zjeżdża z jezdni, więc auta za nim nie stoją.')
   const szybciej = procent(doors - 1)
   add('drzwi', 'wsiadz', szybciej, msg('wsiadanie +{n}%', {n: szybciej}), msg('Wsiada się o {n}% szybciej niż na słupku.', {n: szybciej}))
   add('dach', 'deszcz', dach, 'dach', 'Zima, deszcz i upał nikogo stąd nie wyganiają.')
