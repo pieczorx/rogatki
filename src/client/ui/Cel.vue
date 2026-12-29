@@ -84,13 +84,14 @@ const dokad = computed(() => {
 const linia = ref<{miejsca: {nazwa: string; cena: number; stoi: boolean}[]; tor: number; doplata: number} | null>(null)
 function policz(): void {
   const t = ui.me?.trasa
-  const {spot} = GOALS[pokazany.value] ?? {}
+  const {spot, id} = GOALS[pokazany.value] ?? {}
+  // Przy pierwszych szynach cena całej linii tylko by przestraszyła
   linia.value =
-    t && !stempel.value && (spot === 'przystanek' || spot === 'tor')
+    t && !stempel.value && id !== 'pierwszy-tor' && (spot === 'przystanek' || spot === 'tor')
       ? {
           miejsca: [t.a, t.b].map(m => ({nazwa: m.town, cena: m.cost, stoi: m.stop !== undefined})),
           tor: spot === 'tor' ? leftToPay(t) : t.track,
-          doplata: spot === 'przystanek' ? t.grant : 0
+          doplata: id === 'drugi' ? t.grant : 0
         }
       : null
 }

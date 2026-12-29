@@ -6,7 +6,7 @@ opis: What to do in your first fifteen minutes: where the first money lies, what
 grupa: start
 kolejnosc: 1
 obrazek: /obrazy/wiki/pierwsze-kroki.webp
-zmiana: 2026-12-28
+zmiana: 2026-12-29
 ---
 
 First you choose [who to be](@wiki/postac-i-stroje): take a ready-made person or sculpt your own. Then you arrive in a poor village with a mammoth skin, 0 zł and no luggage. Nobody makes you sign up and nobody is going to rush you. The current goal always sits in the top left corner, and it pays when you finish it, so the shortest answer to “what now?” is: look up and to the left.
@@ -14,23 +14,25 @@ First you choose [who to be](@wiki/postac-i-stroje): take a ready-made person or
 ## Your first fifteen minutes, step by step
 
 1. Follow the yellow arrow. It lies at your feet and always points to the next step.
-2. Pick up five shiny things from the grass and sell them at the village stall. A toadstool is {cena:znaleziska/muchomor}, a mammoth tusk {cena:znaleziska/kiel}. The two goals add {nagroda:znaleziska+kram}.
-3. Buy some pants at the charity shop. The cheapest cost {gacie}, the goal pays {nagroda:gacie}, and people stop staring.
-4. Put up your first roof where the arrow takes you; once you are there, the game suggests something you can afford. A lean-to costs {cena:domy/szalas}, a tar-paper shack {cena:domy/papowka}, but that one sleeps {lokatorzy:domy/papowka}. The rest is under buildings (key **3**). Land is added to the bill: an ordinary plot is around 75 zł, one by the village square nearly 400 zł.
-5. Wait for rent. Somebody walks in, unpacks and pays. The first złoty from a lean-to takes a few minutes to drip through, so go and pick some more mushrooms.
-6. Build a stop by the village and another at the neighbours', then join them with track. The arrow shows the spots and the prices, and the council chips in for the rails. Details in [your first railway](@wiki/pierwszy-tor).
+2. Pick up {cel-ile:znaleziska} shiny things from the grass. They stay in your pocket and will come in handy in a minute.
+3. Lay your first {cel-ile:pierwszy-tor} tiles of track. The council wants a railway, so it pays for the rails and the land under them, and then for the first stop by the village. Walk up to the arrow and press what the game suggests.
+4. Sell your finds at the village stall. A toadstool is {cena:znaleziska/muchomor}, a mammoth tusk {cena:znaleziska/kiel}. The goal adds {nagroda:kram}.
+5. Buy some pants at the charity shop. The cheapest cost {gacie}, the goal pays {nagroda:gacie}, and people stop staring.
+6. Build a second stop at the neighbours' and join it to the first with track. The arrow shows the spots and the prices, and the council chips in for the rails. Details in [your first railway](@wiki/pierwszy-tor).
 7. Carry your first {pierwsi-pasazerowie} passengers. That pays {nagroda:pasazerowie}, and from now on it is a real railway.
-8. Wave. It is a goal, it pays {nagroda:gest}, and it is the only business in the game with no running costs.
+8. Put up your first roof where the arrow takes you; once you are there, the game suggests something you can afford. A lean-to costs {cena:domy/szalas}, a tar-paper shack {cena:domy/papowka}, but that one sleeps {lokatorzy:domy/papowka}. The rest is under buildings (key **3**). Land is added to the bill: an ordinary plot is around 75 zł, one by the village square nearly 400 zł.
+9. Wait for rent. Somebody walks in, unpacks and pays. The first złoty from a lean-to takes a few minutes to drip through, so go and ride your handcar.
+10. Wave. It is a goal, it pays {nagroda:gest}, and it is the only business in the game with no running costs.
 
-The first passengers usually ride after a quarter of an hour of unhurried play, and the goals on the way pay {cele-kwadrans}, plus the help with the track. The whole list is in [levels and goals](@wiki/poziomy-i-cele).
+The first rails are down within a few minutes, and the first passengers usually ride before a quarter of an hour is up. The goals on the way pay {cele-kwadrans}, plus the council's money for the track. The whole list is in [levels and goals](@wiki/poziomy-i-cele).
 
 ## Why are there only three tools on the toolbar?
 
-Because Buildings, Land and Map are all you need to begin with. Stops, tracks and trains join them when a goal asks for one, and signals, cows and everything else come later, each with a “New” label. The icons next to the little map do the same. Nothing is broken and there is no setting to look for.
+Because Buildings, Land and Map are all you need to begin with. Tracks join them a minute in, stops and trains soon after, as the goals ask for them, and signals, cows and everything else come later, each with a “New” label. The icons next to the little map do the same. Nothing is broken and there is no setting to look for.
 
 ## What to spend the first money on
 
-Land and roofs, not gadgets. A full shack brings in about {czynsz:domy/papowka} and pays for itself in {zwrot:domy/papowka}. A park, a shop or a stop nearby makes that faster. You can hold {dzialek:1} plots at level 1 and more with every level, so do not buy a field at the end of the world just because it was 35 zł.
+Track first, then land and roofs, gadgets last. A full shack brings in about {czynsz:domy/papowka} and pays for itself in {zwrot:domy/papowka}. A park, a shop or a stop nearby makes that faster. You can hold {dzialek:1} plots at level 1 and more with every level, so do not buy a field at the end of the world just because it was 35 zł.
 
 > Building on land you do not own is fine: the price of the plot is simply added to the bill. That also goes for track. Track laid across a meadow is cheap. The meadow is what costs you.
 

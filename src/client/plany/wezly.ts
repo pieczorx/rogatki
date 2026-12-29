@@ -153,7 +153,14 @@ export const planWezel: Planner<'wezel'> = (tool, {start, hover, near, fail}): I
     : tr('Bez dojazdu · {cena:zl}', {cena: cost})
   return {
     draft: {ghost, area: obrys(pola), tiles: {at: gone.at, color: RED}, text: {x: hover.x, y: hover.y, text, bad: false}},
-    plan: {...EMPTY, cost, land: {cost: land.cost, plots: land.buy.length}, started: start !== null, znika: gone.ile},
+    plan: {
+      ...EMPTY,
+      cost,
+      land: {cost: land.cost, plots: land.buy.length},
+      started: start !== null,
+      znika: gone.ile,
+      say: plan.dojazdy ? null : {text: tr('Nie dochodzi tu żadna droga. Postaw na skrzyżowaniu albo dociągnij ją potem.'), good: false}
+    },
     actions: [{t: 'wezel', type: w.type, x: w.x, y: w.y, turn: w.turn, kind: w.kind, n: w.n, przekroj: w.przekroj}]
   }
 }

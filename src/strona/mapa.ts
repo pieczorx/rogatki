@@ -43,10 +43,10 @@ export function llms(pages: Iterable<Page>): string {
     `# ${NAME}\n`,
     '> A free multiplayer railway sandbox that runs in the browser. Everyone builds in one shared world: tracks, trains, cars, land and towns. No download, no account needed, nothing to buy. The game is named after the barriers at a Polish level crossing.\n',
     `Every page also exists in other languages. ${versions.join(', ')}\n`,
-    group('Play', id => id === 'gra' || id === 'ranking'),
+    group('Play', id => id === 'gra' || id === 'ranking' || id === 'nowosci'),
     group('Guides', id => /^wiki(\/|$)/.test(id)),
     group('Item database', id => /^baza(\/|$)/.test(id)),
-    group('Optional', id => !/^(gra|ranking|wiki|baza)(\/|$)/.test(id))
+    group('Optional', id => !/^(gra|ranking|nowosci|wiki|baza)(\/|$)/.test(id))
   ]
     .filter(Boolean)
     .join('\n')

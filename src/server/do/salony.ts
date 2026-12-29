@@ -5,7 +5,9 @@ import type {GearId} from '../../shared/characters.ts'
 import {chunkAt, distance, toChunk} from '../../shared/geo.ts'
 import {carsAt, farFrom, gearsAt, isSalon, marginFor, marketDay, TRADE_REACH, TRIAL_MS, TRIAL_REACH} from '../../shared/jazda.ts'
 import type {PlaceInfo} from '../../shared/protocol.ts'
+import {windOf} from '../../shared/miasta.ts'
 import {PAINTS, SERVICES, VERDICTS} from '../../shared/serwis.ts'
+import {NA_MAPIE, RODZAJE_SKLEPOW, type RodzajSklepu, rodzajeSklepu, type SklepyObok} from '../../shared/sklepy-obok.ts'
 import {VILLAGE_CELL} from '../../shared/worldgen.ts'
 import {type Game, refuse} from '../game.ts'
 import {dropAuto, getIn, parkingNear, showAuto} from '../sim/auta.ts'
@@ -160,6 +162,8 @@ function serve(g: Game, p: Player, shop: number, id: number, color: string): voi
 
 // --- Najbliższy salon ---
 
+const SHOPS_REACH = 900
+
 /** Czy kupi się tu to, czego ktoś szuka: auto, `gear:` albo po prostu budynek tego rodzaju */
 function offers(g: Game, b: Building, what: string | undefined): boolean {
   if (what === undefined) return isSalon(buildingType(b.type))
@@ -169,23 +173,57 @@ function offers(g: Game, b: Building, what: string | undefined): boolean {
   return carsAt(b.type, marketDay(b.id, g.time)).some(a => a.id === what)
 }
 
+/** Sąsiednia wieś powstaje dopiero, gdy ktoś ją zobaczy, a komis w niej stoi od zawsze */
+function foundVillages(g: Game, p: Player): void {
+  const r = VILLAGE_CELL * 1.6
+  for (const v of g.world.gen.villagesIn(p.x - r, p.y - r, p.x + r, p.y + r)) g.world.chunk(toChunk(v.x), toChunk(v.y))
+}
+
+const placeOf = (b: Building): PlaceInfo => {
+  const {size} = buildingType(b.type)
+  return {id: b.id, type: b.type, x: b.x + size / 2, y: b.y + size / 2}
+}
+
+/** Znane sklepy z adresem, a o bliższych nieodkrytych tylko strona świata: dokładne miejsce trzeba znaleźć samemu */
+export function shopsNear(g: Game, p: Player): SklepyObok[] {
+  const {explored} = g.sessions.get(p.id)!
+  foundVillages(g, p)
+  const known = new Map(RODZAJE_SKLEPOW.map(co => [co, [] as {b: Building; far: number}[]]))
+  const hidden = new Map<RodzajSklepu, {b: Building; far: number}>()
+  for (const id of g.world.buildingGrid.near(p.x, p.y, SHOPS_REACH)) {
+    const b = g.world.buildings.get(id)!
+    const kinds = rodzajeSklepu(buildingType(b.type))
+    if (!kinds.length) continue
+    const one = {b, far: distance(b.x, b.y, p.x, p.y)}
+    const seen = explored.has(chunkAt(b.x, b.y))
+    for (const co of kinds) {
+      if (seen) known.get(co)!.push(one)
+      else if (one.far < (hidden.get(co)?.far ?? Infinity)) hidden.set(co, one)
+    }
+  }
+  return RODZAJE_SKLEPOW.map(co => {
+    const list = known.get(co)!.sort((a, b) => a.far - b.far)
+    const h = hidden.get(co)
+    return {
+      co,
+      znane: list.slice(0, NA_MAPIE).map(one => placeOf(one.b)),
+      ...(h && h.far < (list[0]?.far ?? Infinity) && {wiatr: windOf(h.b.x - p.x, h.b.y - p.y)})
+    }
+  })
+}
+
 export function nearestSalon(g: Game, p: Player, what: string | undefined): PlaceInfo {
   const w = g.world
   let best: PlaceInfo | null = null
   for (const reach of [60, 200, 900]) {
-    // Sąsiednia wieś powstaje dopiero, gdy ktoś ją zobaczy, a komis w niej stoi od zawsze
-    if (reach === 200) {
-      const r = VILLAGE_CELL * 1.6
-      for (const v of w.gen.villagesIn(p.x - r, p.y - r, p.x + r, p.y + r)) w.chunk(toChunk(v.x), toChunk(v.y))
-    }
+    if (reach === 200) foundVillages(g, p)
     let near = Infinity
     for (const id of w.buildingGrid.near(p.x, p.y, reach)) {
       const b = w.buildings.get(id)!
       const far = distance(b.x, b.y, p.x, p.y)
       if (far >= near || !offers(g, b, what)) continue
       near = far
-      const {size} = buildingType(b.type)
-      best = {id: b.id, type: b.type, x: b.x + size / 2, y: b.y + size / 2}
+      best = placeOf(b)
     }
     // Coś spoza przejrzanego kwadratu może być bliżej tylko wtedy, gdy znaleziony leży dalej niż on sięga
     if (best && near <= reach) break
@@ -205,6 +243,9 @@ export const doSalony: Doer = (g, p, a) => {
     case 'najblizszy-salon':
       if (!g.ready(p, 'salon', 400)) return refuse('Chwila, mapa się rozkłada')
       return {ok: true, place: nearestSalon(g, p, a.what === undefined ? undefined : text(a.what))}
+    case 'sklepy-obok':
+      if (!g.ready(p, 'sklepy-obok', 2000)) return refuse('Chwila, mapa się rozkłada')
+      return {ok: true, sklepy: shopsNear(g, p)}
     default:
       return undefined
   }

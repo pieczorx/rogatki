@@ -207,8 +207,10 @@ const wsiadz = async (gear: GearId): Promise<void> => void ((await act({t: 'poja
   >
     <template #gora>
       <nav v-if="auta.length && lekkie.length" class="zakladki" data-zakladki role="tablist" :aria-label="tr('Co oglądasz')">
-        <button type="button" role="tab" :aria-selected="strona === 'auta'" @click="strona = 'auta'">{{ tr('Auta') }}</button>
-        <button type="button" role="tab" :aria-selected="strona === 'lekkie'" @click="strona = 'lekkie'">
+        <button type="button" role="tab" data-karta="auta" :aria-selected="strona === 'auta'" @click="strona = 'auta'">
+          {{ tr('Auta') }}
+        </button>
+        <button type="button" role="tab" data-karta="lekkie" :aria-selected="strona === 'lekkie'" @click="strona = 'lekkie'">
           {{ tr('Dwa kółka i inne') }}
         </button>
       </nav>

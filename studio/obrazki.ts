@@ -21,10 +21,12 @@ import {statekShape} from '../src/client/render/statki/index.ts'
 import {cargoLoad, vehicleWhole} from '../src/client/render/vehicles/index.ts'
 import {still} from '../src/client/render/vehicles/bryla.ts'
 import {LOCALS, partShape} from '../src/client/render/wildlife.ts'
+import {ksztaltNowosci} from '../src/client/ui/obrazNowosci.ts'
 import {AUTO_LIST} from '../src/shared/catalog/auta.ts'
 import {BUILDING_LIST} from '../src/shared/catalog/buildings.ts'
 import {BRIDGE_LIST} from '../src/shared/catalog/mosty.ts'
 import {isWear, ITEM_LIST, tryOn} from '../src/shared/catalog/rzeczy.ts'
+import {WERSJE} from '../src/shared/nowosci/index.ts'
 import {type Garment, garment, GARMENT_LIST} from '../src/shared/catalog/ubrania.ts'
 import {GOODS, type Goods, type RegionGoods, type Vehicle, vehicleLength} from '../src/shared/catalog/types.ts'
 import {VEHICLE_LIST, vehicle} from '../src/shared/catalog/vehicles.ts'
@@ -200,6 +202,15 @@ const DZIALY: Record<string, Dzial> = {
     ]
   },
   ryby: {kadr: {kat: 0, pochyl: 8, fov: 16, wisi: true}, rzeczy: () => FISH_IDS.map(id => ({id, ksztalt: () => fishShape(id)}))},
+  // Tylko to, co jest w historii zmian; nowy wpis dorabia sobie obrazek sam
+  nowosci: {
+    kadr: {kat: 34, pochyl: 22, fov: 22},
+    rzeczy: () =>
+      [...new Set(WERSJE.flatMap(w => w.nowosci).map(n => n.obraz))].map(obraz => ({
+        id: obraz.replace(':', '-'),
+        ksztalt: () => ksztaltNowosci(obraz)!
+      }))
+  },
   znaleziska: {kadr: {kat: 26, pochyl: 26, fov: 18}, rzeczy: () => FIND_IDS.map(id => ({id, ksztalt: () => findShape(id)}))},
   stroje: {
     kadr: TWARZ,

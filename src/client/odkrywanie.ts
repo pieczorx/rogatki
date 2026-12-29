@@ -18,9 +18,9 @@ export const OD_KIEDY: Readonly<Record<string, Kiedy>> = {
   budynki: {},
   dzialka: {},
   mapa: {},
-  burz: {cel: 'czynsz', poziom: 3, juz: me => me.stats.budynki},
+  burz: {cel: 'kram', poziom: 3, juz: me => me.stats.budynki},
   stacja: {cel: 'przystanek', poziom: 4, juz: me => me.stats.stacje},
-  tory: {cel: 'szyny', poziom: 5, juz: me => me.stats.tory},
+  tory: {cel: 'pierwszy-tor', poziom: 5, juz: me => me.stats.tory},
   pociagi: {cel: 'pasazerowie', poziom: 5, juz: me => me.stats.linia || me.stats.pojazdy},
   droga: {cel: 'trzy', poziom: 5, juz: me => me.stats.drogi},
   ozdoby: {cel: 'kierowca', poziom: 6},
@@ -38,11 +38,13 @@ export const OD_KIEDY: Readonly<Record<string, Kiedy>> = {
   misje: {},
   czat: {},
   cele: {},
+  // Razem z pierwszym celem, w którym trzeba do sklepu trafić
+  sklepy: {cel: 'kram', poziom: 3},
   ekran: {},
   ustawienia: {},
   kalendarz: {cel: 'czynsz', poziom: 3},
   // Pierwszy strój zmienia się w ciucholandzie, więc szafa ma sens dopiero po nim
-  postac: {cel: 'szalas', poziom: 3, juz: me => me.stats.gacie},
+  postac: {cel: 'drugi', poziom: 3, juz: me => me.stats.gacie},
   // Gestów uczą też misje, a koło zna je wszystkie
   gesty: {cel: 'gest', poziom: 4, juz: me => me.stats.gesty || me.misje.some(m => !m.offer && m.steps[m.step]?.co === 'gest')},
   telefon: {cel: 'znajomi', poziom: 5, juz: me => me.phone},
@@ -52,6 +54,7 @@ export const OD_KIEDY: Readonly<Record<string, Kiedy>> = {
   ranking: {cel: 'burmistrz', poziom: 6},
   garaz: {cel: 'osobiste', poziom: 7, juz: me => me.gears.length},
   // Te mają w skrótach własny warunek: pusty plecak i garaż bez auta
+  nowosci: {},
   plecak: {},
   kompas: {},
   auta: {},

@@ -2,10 +2,11 @@ import {type PageId, PAGE_IDS, PAGES, pageStamps, type StampId, stampOf} from '.
 import {GEAR_PRICE, REFUND, START_MONEY} from '../shared/balance.ts'
 import {ITEMS, wardrobeWith} from '../shared/catalog/rzeczy.ts'
 import {chunkAt} from '../shared/geo.ts'
-import {GOALS, type Stat} from '../shared/goals.ts'
+import {GOALS, type Stat, USUAL_GRANT} from '../shared/goals.ts'
 import type {Msg} from '../shared/i18n/tlumacz.ts'
 import type {Karta} from '../shared/konto.ts'
 import {headTile} from '../shared/motion.ts'
+import {polacz, SPRZED} from '../shared/nowosci/index.ts'
 import {plotCorner} from '../shared/ziemia.ts'
 import {passBlock} from './banery.ts'
 import {quitRace} from './do/race.ts'
@@ -75,7 +76,7 @@ function resale(a: Player, b: Player): number {
 function money(a: Player, b: Player): number {
   const given =
     START_MONEY +
-    sumOf(GOALS.slice(0, Math.min(a.goal, b.goal)), goal => goal.reward) +
+    sumOf(GOALS.slice(0, Math.min(a.goal, b.goal)), goal => goal.reward + (goal.grant ? USUAL_GRANT[goal.grant] : 0)) +
     sumOf(
       b.pages.filter(page => a.pages.includes(page)),
       page => PAGES[page].reward
@@ -133,6 +134,7 @@ const RULES: Rules & Record<string, (a: Player, b: Player, pair: Pair) => unknow
   crashes: (a, b) => (a.crashes || b.crashes ? [...(a.crashes ?? []), ...(b.crashes ?? [])].sort((x, y) => x - y) : undefined),
   bannedUntil: (a, b) => (a.bannedUntil || b.bannedUntil ? Math.max(a.bannedUntil ?? 0, b.bannedUntil ?? 0) : undefined),
   grane: (a, b) => (a.grane ?? 0) + (b.grane ?? 0),
+  nowosci: (a, b) => polacz(a.nowosci ?? SPRZED, b.nowosci ?? SPRZED),
   // Suma dwóch majątków nie ma jednej chwili wyjścia, z którą dałoby się ją porównać
   wyjscie: () => undefined,
 

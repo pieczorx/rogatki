@@ -15,7 +15,9 @@ import type {Order} from './orders.ts'
 import type {Race} from './races.ts'
 import type {Around} from './czynsz.ts'
 import type {Rozeznanie, Trasa} from './miasta.ts'
+import type {Obejrzane} from './nowosci/index.ts'
 import type {Layer, Steer} from './rail.ts'
+import type {SklepyObok} from './sklepy-obok.ts'
 import type {Wezel} from './wezly.ts'
 import type {EfektId, ScenaId} from './swiatlo.ts'
 import type {TitleId} from './titles.ts'
@@ -618,6 +620,8 @@ export interface Me {
   show: string | null
   /** Co jeszcze działa po jedzeniu i do kiedy */
   buffs: Buffs
+  /** Które nowości z ostatnich wersji już widać było u tego gracza */
+  nowosci: Obejrzane
 }
 
 export interface TrainSummary {
@@ -777,6 +781,8 @@ export type Action =
   | {t: 'serwis'; shop: number; auto: number; color?: string}
   /** Bez `what` jakikolwiek salon, a z nim taki, który to ma */
   | {t: 'najblizszy-salon'; what?: string}
+  /** Najbliższe sklepy każdego rodzaju, na mapę i listę */
+  | {t: 'sklepy-obok'}
   | {t: 'wsiadz-auto'; auto: number}
   | {t: 'wysiadz-auto'}
   | {t: 'sprzedaj-auto'; auto: number}
@@ -826,6 +832,8 @@ export type Action =
   | {t: 'reklama'; on: boolean}
   /** Najbliższy własny dom, dla kompasu */
   | {t: 'gdzie-dom'}
+  /** Nowości, które gracz już widział: numery z `shared/nowosci` */
+  | {t: 'obejrzane'; ids: string[]}
   // Telefon; `read` to znajomy, którego wiadomości właśnie widać
   | {t: 'telefon'; read?: number}
   | {t: 'gdzie-znajomi'}
@@ -885,6 +893,7 @@ export type ActionResult =
       phone?: PhoneState
       friends?: Friend[]
       place?: PlaceInfo
+      sklepy?: SklepyObok[]
       /** Ile wpadło ze sprzedaży */
       money?: number
       autos?: AutoInfo[]

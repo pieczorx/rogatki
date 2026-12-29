@@ -68,6 +68,7 @@ W konsoli pojawi się adres, zwykle http://localhost:4700. Druga osoba to drugie
 - **Przejazdy**: kategorie od D do wiaduktu. Kierowca utyka pod szlabanem, a ratuje go trąbienie albo krzyk.
 - **Poza koleją**: zlecenia, wędka, pływanie, aparat z albumem, znaleziska, śnieżki i pomidory, gesty, wyścigi, wydarzenia dla całego świata.
 - **Wszyscy razem**: jeden świat bez pokoi, czat, ranking, flaga przy nicku, licznik osób online, jazda cudzym pociągiem, krowa na torach.
+- **Nowości**: każda wersja przedstawia się sama, zieloną tabliczką w miejscu zmiany, kartką po aktualizacji i stroną z historią. Jak dopisać następną: [docs/NOWOSCI.md](docs/NOWOSCI.md).
 - **Języki**: polski i angielski, razem z nazwami, żartami i komunikatami serwera. Następny język to jeden wpis na liście i słownik ([docs/JEZYKI.md](docs/JEZYKI.md)).
 - **Konto**: niepotrzebne do gry. Kto chce, loguje się Google, Facebookiem albo kodem z listu i łączy postacie z kilku urządzeń. Bez konta postać przenosi się kodem z ustawień.
 - **Zapis**: ciągły, bez zapisywania ręcznego. Po awarii prądu cofa się najwyżej 10 sekund.
@@ -96,6 +97,7 @@ Gra działa bez żadnego klucza, tylko te rzeczy się wtedy nie pokazują. Klucz
 | `/wiki`                                        | 49 poradników z wyszukiwarką                                                                          |
 | `/przedmioty` i `/en/items`                    | 1961 rzeczy z gry z obrazkami i liczbami prosto z katalogów                                           |
 | `/ranking`                                     | najlepsi gracze, na żywo z serwera                                                                    |
+| `/nowosci` i `/en/whats-new`                   | historia zmian wersja po wersji i kanał RSS                                                           |
 | `/prywatnosc`, `/regulamin`, `/cookies` i inne | polityki, regulamin, kontakt                                                                          |
 
 Strony powstają przy budowaniu jako zwykły HTML, po jednym dokumencie na język, z mapą strony, `hreflang` i danymi schema.org. Pasek na górze proponuje język z nagłówka przeglądarki. Lighthouse na telefonie, na tym komputerze: dostępność, dobre praktyki i SEO po 100, wydajność 98–100. Jak dodać stronę, poradnik albo rzecz do bazy: [docs/STRONA.md](docs/STRONA.md).

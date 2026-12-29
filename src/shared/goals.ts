@@ -84,15 +84,20 @@ export interface Goal {
   count: number
   reward: number
   spot?: GoalSpot
-  /** Gmina dopłaca do pierwszego toru: ile, zależy od trasy */
-  grant?: true
+  /** Co opłaci gmina, gdy cel się uda. Na początku cały następny krok, a przy linii większość toru; kwotę zna trasa. */
+  grant?: 'szyny' | 'przystanek' | 'linia'
 }
 
 const SELLS_TROUSERS = GARMENT_LIST.some(g => g.slot === 'nogi' && g.price > 0) && BUILDINGS.has('ciucholand')
 
+/** Tyle toru każdy kładzie na sam początek, na koszt gminy */
+export const FIRST_RAILS = 10
+/** Tyle gmina dokłada zwykle na początek linii. Dokładną kwotę zna trasa, a ta liczy się, zanim trasa się ułoży. */
+export const USUAL_GRANT = {szyny: 220, przystanek: 180, linia: 0} as const satisfies Record<NonNullable<Goal['grant']>, number>
+
 /**
- * Kolejność pilnuje pierwszych godzin. Zaczyna się bez grosza, a każdy cel płaci na następny: znaleziska, kram, gacie, szałas,
- * dwa przystanki, tor i po dwudziestu minutach pierwsi pasażerowie. Potem na zmianę kolej, miasto i zabawa.
+ * Kolejność pilnuje pierwszych godzin. Gra jest o kolei, więc pierwsze szyny leżą po dwóch minutach, a pierwsza linia
+ * jest gotowa, zanim ktokolwiek pomyśli o domu. Zaczyna się bez grosza, a każdy cel płaci na następny.
  */
 export const GOALS: readonly Goal[] = [
   {
@@ -100,9 +105,29 @@ export const GOALS: readonly Goal[] = [
     text: 'Pozbieraj, co leży',
     hint: 'Kieszenie są puste, a w trawie coś świeci. Podejdź i podnieś.',
     stat: 'znaleziska',
-    count: 5,
-    reward: 40,
-    spot: 'znalezisko'
+    count: 3,
+    reward: 20,
+    spot: 'znalezisko',
+    grant: 'szyny'
+  },
+  {
+    id: 'pierwszy-tor',
+    text: 'Połóż pierwsze szyny',
+    hint: 'Gmina chce mieć kolej i stawia materiał. Idź za strzałką i kładź.',
+    stat: 'tory',
+    count: FIRST_RAILS,
+    reward: 20,
+    spot: 'tor',
+    grant: 'przystanek'
+  },
+  {
+    id: 'przystanek',
+    text: 'Postaw przystanek przy wsi',
+    hint: 'Przyjdą na niego ludzie z domów w kółku. Strzałka zna dobre miejsce.',
+    stat: 'stacje',
+    count: 1,
+    reward: 60,
+    spot: 'przystanek'
   },
   {
     id: 'kram',
@@ -121,37 +146,11 @@ export const GOALS: readonly Goal[] = [
           hint: 'Ciucholand ma używane, ale z gwarancją. Mamut już się krzywi.',
           stat: 'gacie',
           count: 1,
-          reward: 70,
+          reward: 80,
           spot: 'ciucholand'
         } satisfies Goal
       ]
     : []),
-  {
-    id: 'szalas',
-    text: 'Postaw pierwszy dach',
-    hint: 'Byle jaki, byle własny: lokator zapłaci czynsz. Ziemia dolicza się sama.',
-    stat: 'budynki',
-    count: 1,
-    reward: 50,
-    spot: 'dzialka'
-  },
-  {
-    id: 'czynsz',
-    text: 'Dostań pierwszy czynsz',
-    hint: 'Ktoś się wprowadzi i zapłaci. Wpada sam, co chwilę.',
-    stat: 'czynsz',
-    count: 1,
-    reward: 40
-  },
-  {
-    id: 'przystanek',
-    text: 'Postaw przystanek przy wsi',
-    hint: 'Przyjdą na niego ludzie z domów w kółku. Strzałka zna dobre miejsce.',
-    stat: 'stacje',
-    count: 1,
-    reward: 60,
-    spot: 'przystanek'
-  },
   {
     id: 'drugi',
     text: 'Postaw drugi w sąsiedniej wsi',
@@ -160,7 +159,7 @@ export const GOALS: readonly Goal[] = [
     count: 1,
     reward: 60,
     spot: 'przystanek',
-    grant: true
+    grant: 'linia'
   },
   {
     id: 'szyny',
@@ -188,6 +187,23 @@ export const GOALS: readonly Goal[] = [
     count: 8,
     reward: 300,
     spot: 'pociag'
+  },
+  {
+    id: 'szalas',
+    text: 'Postaw pierwszy dach',
+    hint: 'Byle jaki, byle własny: lokator zapłaci czynsz. Ziemia dolicza się sama.',
+    stat: 'budynki',
+    count: 1,
+    reward: 50,
+    spot: 'dzialka'
+  },
+  {
+    id: 'czynsz',
+    text: 'Dostań pierwszy czynsz',
+    hint: 'Ktoś się wprowadzi i zapłaci. Wpada sam, co chwilę.',
+    stat: 'czynsz',
+    count: 1,
+    reward: 40
   },
   {id: 'gest', text: 'Pomachaj', hint: 'Koło gestów. Tańczyć też można.', stat: 'gesty', count: 1, reward: 60},
   {

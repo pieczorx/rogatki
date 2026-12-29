@@ -5,11 +5,14 @@
  *   ?jazda=1|rozjazd        pulpit maszynisty
  *   ?faza=start|laczenie|rozlaczono
  *   ?dane=zero|duzo         puste albo przepełnione dane; bez tego zwykły środek gry
+ *   ?nowosci=0.2            ktoś, kto grał ostatnio w wersji 0.2: kartka po aktualizacji i tabliczki „Nowe”; &widzi=wersja:0.4 bez kartki
+ *   ?objasnienia=1          wszystkie karty „Jak to działa?” naraz
  *   ?cel=5 ?zaliczone=1 ?dymki=1 ?czat=1 ?wejscie=pad|dotyk|klawiatura|mysz
  */
 import {createApp, h} from 'vue'
 import {ITEMS, SHELVES} from '../src/shared/catalog/rzeczy.ts'
 import {CHUNK, CHUNK_TILES, chunkKey, type Dir} from '../src/shared/geo.ts'
+import {naBiezaco, SPRZED} from '../src/shared/nowosci/index.ts'
 import type {
   ActionResult,
   RankingRow,
@@ -24,6 +27,8 @@ import {Terrain} from '../src/shared/worldgen.ts'
 import {actions, addChat, type BuildPlan, type BuildTool, type Panel, toast, ui} from '../src/client/state.ts'
 import {world} from '../src/client/world.ts'
 import Interfejs from '../src/client/ui/Interfejs.vue'
+import JakKarta from '../src/client/ui/JakKarta.vue'
+import {OBJASNIENIA} from '../src/client/ui/objasnienia.ts'
 import Start from '../src/client/ui/Start.vue'
 import '@fontsource-variable/sofia-sans'
 import '@fontsource-variable/sofia-sans-extra-condensed'
@@ -216,7 +221,7 @@ ui.me = {
   x: A.x + 0.5,
   y: A.y + 3,
   riding: q.has('jazda') ? 301 : null,
-  goal: Number(q.get('cel') ?? (zero ? 0 : duzo ? 8 : 2)),
+  goal: Number(q.get('cel') ?? (zero ? 0 : duzo ? 40 : 13)),
   stats: zero ? {} : {tory: 12, stacje: duzo ? 40 : 2, pasazerowie: duzo ? 312 : 5, odkryte: 41},
   gear: null,
   gears: [],
@@ -242,7 +247,16 @@ ui.me = {
   plots: zero ? 0 : duzo ? 38 : 4,
   hoard: false,
   show: null,
-  buffs: {}
+  buffs: {},
+  trasa: null,
+  statek: null,
+  misje: [],
+  kompas: null,
+  konto: null,
+  grane: 5000,
+  bezReklam: false,
+  closed: false,
+  nowosci: q.has('nowosci') ? {od: q.get('nowosci') || SPRZED.od, ids: q.get('widzi')?.split(',') ?? []} : naBiezaco()
 }
 ui.online = zero ? 1 : 24
 ui.heading = 0.6
@@ -280,7 +294,12 @@ const spis: TrainSummary[] = zero
           driver: t.driver?.kind === 'maszynista' ? t.driver.name : null,
           earned: 2310 + i * 5400,
           x: A.x + i * 90,
-          y: A.y + 5
+          y: A.y + 5,
+          people: 0,
+          seats: 12,
+          stops: [],
+          next: 0,
+          siec: 1
         })),
       {
         id: 310,
@@ -292,7 +311,12 @@ const spis: TrainSummary[] = zero
         driver: 'Bożena',
         earned: 860,
         x: B.x + 40,
-        y: B.y
+        y: B.y,
+        people: 0,
+        seats: 0,
+        stops: stations.slice(0, 2).map(st => st.id),
+        next: 0,
+        siec: 1
       },
       ...(duzo
         ? Array.from({length: 22}, (_, i): TrainSummary => ({
@@ -305,7 +329,12 @@ const spis: TrainSummary[] = zero
             driver: i % 2 ? 'Halina' : null,
             earned: 184_200 - i * 7300,
             x: i * 55 - 500,
-            y: i * 30 - 300
+            y: i * 30 - 300,
+            people: 0,
+            seats: 80,
+            stops: [],
+            next: 0,
+            siec: 2
           }))
         : [])
     ]
@@ -348,6 +377,18 @@ actions.act = async (a): Promise<ActionResult> => {
   }
   if (a.t !== 'pociagi' && a.t !== 'miasto') console.info('[czynność]', JSON.stringify(a))
   if (a.t === 'pociagi') return {ok: true, trains: spis}
+  if (a.t === 'sklepy-obok')
+    return {
+      ok: true,
+      sklepy: [
+        {co: 'kram', znane: [{id: 9001, type: 'kram', x: ui.me!.x + 14, y: ui.me!.y - 9}]},
+        {co: 'ubrania', znane: [{id: 9002, type: 'ciucholand', x: ui.me!.x - 21, y: ui.me!.y + 12}]},
+        {co: 'telefon', znane: [{id: 9003, type: 'elektronika', x: ui.me!.x + 63, y: ui.me!.y + 40}], wiatr: 6},
+        {co: 'komis', znane: [{id: 9004, type: 'komis', x: ui.me!.x - 34, y: ui.me!.y - 25}]},
+        {co: 'salon', znane: [], wiatr: 1},
+        {co: 'stocznia', znane: []}
+      ]
+    }
   if (a.t === 'ranking') return {ok: true, ranking}
   if (a.t === 'miasto') return {ok: true, town: details(world.towns.get(a.town)!)}
   if (a.t === 'ulepsz-przejazd') return {ok: false, error: 'Za daleko, trzeba podejść bliżej'}
@@ -382,7 +423,20 @@ const PANELE: Record<string, Panel> = {
   ustawienia: {kind: 'ustawienia'},
   butik: {kind: 'butik', id: 1}
 }
-ui.panel = PANELE[q.get('panel') ?? ''] ?? null
+const panel = q.get('panel')
+// Powrót idzie przez kolejkę, więc z ?nowosci=0.3 widać, co jest pierwsze
+if (panel === 'powrot')
+  ui.powrot = {
+    away: 9 * 3_600_000,
+    czynsz: 640,
+    pociagi: 1320,
+    reszta: 90,
+    ludzie: 212,
+    cele: 1,
+    poziom: null,
+    wiesci: ['Ktoś kupił od ciebie działkę']
+  }
+else ui.panel = panel ? (PANELE[panel] ?? ({kind: panel} as Panel)) : null
 
 const NARZEDZIA: Record<string, BuildTool> = {
   tor: {kind: 'tor', layer: 'rail'},
@@ -392,6 +446,10 @@ const NARZEDZIA: Record<string, BuildTool> = {
   droga: {kind: 'droga', road: 1},
   burz: {kind: 'burz'},
   budynek: {kind: 'budynek', type: 'hotel'},
+  kopalnia: {kind: 'budynek', type: 'kopalnia'},
+  semafor: {kind: 'semafor'},
+  mijanka: {kind: 'mijanka'},
+  rondo: {kind: 'wezel', type: 'rondo', road: 1},
   dzialka: {kind: 'dzialka'},
   miasto: {kind: 'miasto'},
   krowa: {kind: 'krowa'}
@@ -438,7 +496,16 @@ else if (ui.tool) {
 }
 
 const app = createApp({
-  render: () => (ui.phase === 'start' || ui.phase === 'laczenie' ? h(Start, {onGraj: () => (ui.phase = 'laczenie')}) : h(Interfejs))
+  render: () =>
+    q.has('objasnienia')
+      ? h(
+          'div',
+          {style: 'display: grid; grid-template-columns: repeat(auto-fill, 316px); gap: 14px; padding: 14px'},
+          OBJASNIENIA.map(o => h(JakKarta, {o}))
+        )
+      : ui.phase === 'start' || ui.phase === 'laczenie'
+        ? h(Start, {onGraj: () => (ui.phase = 'laczenie')})
+        : h(Interfejs)
 })
 app.mount('#app')
 Object.assign(window, {ui, world, toast})

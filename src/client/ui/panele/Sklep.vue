@@ -145,7 +145,7 @@ const naStacji = computed((): TrainInfo[] => {
         :na-stacji="naStacji"
       />
       <nav v-if="dzialy.length > 1" class="zakladki dzialy" data-zakladki role="tablist" :aria-label="tr('Rodzaj taboru')">
-        <button v-for="[id, nazwa] in dzialy" :key="id" type="button" role="tab" :aria-selected="dzial === id" @click="dzial = id">
+        <button v-for="[id, nazwa] in dzialy" :key="id" type="button" role="tab" :data-karta="id" :aria-selected="dzial === id" @click="dzial = id">
           {{ nazwa }}
         </button>
       </nav>
