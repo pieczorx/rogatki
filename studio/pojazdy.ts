@@ -25,6 +25,7 @@ import {BEARDS, BODIES, CAVE_WEAR, HAIRS} from '../src/shared/ludzie.ts'
 import {sectionSeats, spread} from '../src/shared/zapelnienie.ts'
 import type {Goods, Vehicle} from '../src/shared/catalog/types.ts'
 import {GOODS} from '../src/shared/catalog/types.ts'
+import {layerOf} from '../src/shared/consist.ts'
 import {VEHICLE_LIST} from '../src/shared/catalog/vehicles.ts'
 import {type WeatherKind, weatherOf, yearFrom} from '../src/shared/climate.ts'
 
@@ -144,9 +145,16 @@ for (const {v, x, z, crowd} of places) {
   }
   if (!r) {
     const half = (l * n) / 2 + 0.12
-    for (let t = -half + 0.05; t < half; t += 0.19) ground.box(x + t, -0.105, z, 0.07, 0.02, 0.47, '#6b4a33')
-    for (const side of [-0.155, 0.155]) ground.box(x, -0.09, z + side, half * 2, 0.09, 0.034, '#6f6a70', {top: '#c3c9d2'})
-    ground.box(x, -0.13, z, half * 2, 0.035, 0.72, '#a69a8c', {taperZ: 0.86, taper: 1})
+    if (layerOf(v) === 'bus') {
+      // Kawałek ulicy: jezdnia, linia i krawężnik po stronie drzwi
+      ground.box(x, -0.06, z, half * 2, 0.06, 0.6, '#4a4d55')
+      ground.box(x, -0.06, z + 0.36, half * 2, 0.085, 0.14, '#b9b4aa', {top: '#d0cbc0'})
+      for (let t = -half + 0.1; t < half - 0.1; t += 0.3) ground.box(x + t, -0.001, z - 0.24, 0.16, 0.004, 0.016, '#f1efe6')
+    } else {
+      for (let t = -half + 0.05; t < half; t += 0.19) ground.box(x + t, -0.105, z, 0.07, 0.02, 0.47, '#6b4a33')
+      for (const side of [-0.155, 0.155]) ground.box(x, -0.09, z + side, half * 2, 0.09, 0.034, '#6f6a70', {top: '#c3c9d2'})
+      ground.box(x, -0.13, z, half * 2, 0.035, 0.72, '#a69a8c', {taperZ: 0.86, taper: 1})
+    }
   }
   scene.add(mesh(ground))
 }
@@ -161,12 +169,26 @@ const nth = <T extends string>(o: Record<T, unknown>, i: number): T => (Object.k
 const crew = places.flatMap(({v, x, z}, k) =>
   Array.from({length: num('zaloga', 0)}, (_, n) => {
     const i = k * 5 + n
-    const look = {body: nth(BODIES, i), skin: (i * 5) % 12, face: i % 14, hair: nth(HAIRS, i * 3), hairColor: (i * 3) % 16, beard: nth(BEARDS, i * 7)}
+    const look = {
+      body: nth(BODIES, i),
+      skin: (i * 5) % 12,
+      face: i % 14,
+      hair: nth(HAIRS, i * 3),
+      hairColor: (i * 3) % 16,
+      beard: nth(BEARDS, i * 7)
+    }
     const actor = new Actor({...look, wear: CAVE_WEAR}, i)
     const seat = seatOf([{type: v.id}], n)
     const roof = seat.how === 'dach'
     const y = seat.floor - (seat.how === 'pompuje' ? 0 : actor.seat) - (roof ? 0.13 * BODY : 0)
-    const doing: Doing = {x: x + lengthOf(v) / 2 - seat.behind, y, z, speed: 0, seat: seat.how === 'dach' ? 'siedzi' : seat.how, half: seat.back}
+    const doing: Doing = {
+      x: x + lengthOf(v) / 2 - seat.behind,
+      y,
+      z,
+      speed: 0,
+      seat: seat.how === 'dach' ? 'siedzi' : seat.how,
+      half: seat.back
+    }
     actor.yaw = doing.yaw = Math.PI / 2 + (seat.back ? Math.PI : 0)
     if (seat.deck) actor.board(doing, seat, new Matrix4().makeTranslation(x, 0, z), num('droga', 0), 0)
     return {actor, doing, roof: roof ? seat.floor : null}
@@ -259,7 +281,10 @@ const draw = (now: number): void => {
     if (p === hidden) continue
     fleet.put(p.model, p.matrix, p.state, 1)
     const at = new Vector3().setFromMatrixPosition(p.matrix)
-    const side = camera.position.clone().sub(at).applyAxisAngle(new Vector3(0, 1, 0), Math.atan2(p.matrix.elements[2]!, p.matrix.elements[0]!)).z
+    const side = camera.position
+      .clone()
+      .sub(at)
+      .applyAxisAngle(new Vector3(0, 1, 0), Math.atan2(p.matrix.elements[2]!, p.matrix.elements[0]!)).z
     folk.put(
       {
         matrix: p.matrix,

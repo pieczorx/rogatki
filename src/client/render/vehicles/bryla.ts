@@ -7,7 +7,7 @@ import {type Opening, type Seat, stillPassenger} from './podrozni.ts'
  * dzięki temu cały pojazd z kołami, wiązarami, lampami i pasażerami to dalej jedna siatka.
  */
 export const RUCH = {
-  /** Obraca się wokół osi na wysokości b w punkcie a, tak szybko, jak toczy się po szynie */
+  /** Obraca się wokół osi na wysokości b w punkcie a, tak szybko, jak toczy się po szynie; c = 1 skręca na łuku jak w autobusie */
   kolo: 1,
   /** a = promień korby, b = promień koła, c = 0 przy korbie, 1 przy krzyżulcu, który chodzi tylko w przód i w tył */
   drag: 2,
@@ -39,7 +39,13 @@ export const RUCH = {
   /** Obraca się wokół osi w punkcie (a, b) w rytmie wahacza; c = 1 wstecz, -1 w przód, jak pedały */
   korba: 16,
   /** Łączy belkę z korbą: a = odległość zaczepu od osi wahacza, b = promień korby, c = 0 przy korbie, 1 przy belce */
-  korbowod: 17
+  korbowod: 17,
+  /** Światło stopu: jaśnieje przy hamowaniu */
+  stop: 18,
+  /** Kierunkowskaz; c = 1 prawy, -1 lewy */
+  migacz: 19,
+  /** Pałąk trolejbusu od dachu na wysokości a do drutu na wysokości b: idzie za drutem na boki, a bez sieci opada */
+  palak: 20
 } as const
 export type Ruch = keyof typeof RUCH
 

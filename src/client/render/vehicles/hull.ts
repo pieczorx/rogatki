@@ -132,7 +132,7 @@ export class Hull {
     this.lv = lv
     this.front = x1 - frontNose.length
     this.rear = x0 + rearNose.length
-    this.#centre = [(x0 + x1) / 2, 0.35, 0]
+    this.#centre = [(x0 + x1) / 2, (profile[0]![1] + profile.at(-1)![1]) / 2, 0]
     const column = (tip: number, sign: End, ring: Ring): Vec[] =>
       profile.map(([z, y], p) => [tip - sign * (ring.back[p] ?? 0), y - (ring.drop?.[p] ?? 0), z * wide(ring, p)])
     const straight = (x: number): Vec[] => profile.map(([z, y]) => [x, y, z])
