@@ -141,6 +141,37 @@ describe('auta na promie', () => {
     expect(isWater(g.world.kind(Math.floor(m.x), Math.floor(m.y)))).toBe(false)
   })
 
+  it('kto wysiadł z auta na pokładzie, płaci tylko za przeprawę, a pieszy obok niego za bilet', () => {
+    const {g, a, b, s} = przeprawa()
+    const [kierowca, pieszy] = [g.join('ola'), g.join('ela')]
+    kierowca.money = pieszy.money = 10_000
+    expect(doPrzystani(g, s, a.id)).toBe(true)
+    const [auta, obok] = [miejscaAut(statekType('prom'))[1]!, miejscaAut(statekType('prom'))[4]!]
+    const tu = wSwiecie(s, auta.u, auta.v)
+    const m = auto(g, kierowca, tu.x, tu.y)
+    g.put(kierowca, Math.floor(tu.x), Math.floor(tu.y))
+    g.do(kierowca, {t: 'wsiadz-auto', auto: m.id})
+    const tam = wSwiecie(s, obok.u, obok.v)
+    g.game.teleport(pieszy, tam.x, tam.y)
+    expect(g.run(60, () => m.prom !== undefined && !!pieszy.na)).toBe(true)
+    g.do(kierowca, {t: 'wysiadz-auto'})
+    const kasa = vi.spyOn(g.game, 'earn')
+    expect(doPrzystani(g, s, b.id)).toBe(true)
+    const pole = distance(a.x, a.y, b.x, b.y) * RIDE_FEE
+    // Za odkrytą po drodze mapę przychodzą nagrody, a tu liczy się tylko to, co kto wydał
+    const wydali = kasa.mock.calls.filter(([, ile]) => ile < 0).map(([kto, ile]) => [kto.name, ile])
+    expect(wydali).toEqual([
+      ['ola', -Math.round(pole * AUTO_ZA)],
+      ['ela', -Math.round(pole)]
+    ])
+    expect(
+      g
+        .events('dymek')
+        .map(([, d]) => say(d.text))
+        .join()
+    ).toContain('Bilet na prom')
+  })
+
   it('auto, które stanęło na rampie, wstrzymuje prom tylko na chwilę', () => {
     const {g, p, a, s} = przeprawa()
     const kon = g.world.rampy.all.get(s.id)!.kon
