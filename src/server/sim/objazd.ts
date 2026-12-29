@@ -1,5 +1,6 @@
 import {type Dir, distance, type Point, tileKey} from '../../shared/geo.ts'
 import {headingAt, headTile, type Motion, reverse, segmentLength, tileAt, tilesIn} from '../../shared/motion.ts'
+import {celZa, obieg} from '../../shared/kursy.ts'
 import type {Game} from '../game.ts'
 import type {Station, Train} from '../types.ts'
 import {bannedFrom, closedTo} from './kraksy.ts'
@@ -141,9 +142,9 @@ function leadsOn(g: Game, t: Train, detour: Trip, usual: Trip): boolean {
   const {length} = specOf(t)
   let a: Motion | null = arrived(t, detour)
   let b: Motion | null = arrived(t, usual)
-  for (let i = 1; i <= t.stops.length; i++) {
+  for (let i = 1; i <= obieg(t.stops.length, t.tryb).length; i++) {
     if (b && sameSpot(a, b, length)) return true
-    const to: Station | undefined = g.world.stations.get(t.stops[(t.next + i) % t.stops.length]!)
+    const to: Station | undefined = g.world.stations.get(t.stops[celZa(t, i).next]!)
     if (!to) continue
     a = drive(g, t, a, to)
     if (!a) return false

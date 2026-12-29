@@ -429,11 +429,11 @@ describe('dokąd dojedzie pociąg', () => {
     const stops = [5, 150, 40, 180, 20, 90].map((x, i) => g.stop(`S${i}`, x))
     const t = g.train(DIESEL, 12)
     let asked = 1
-    while (!rehearse(g.game, t, stops, 0, 0).done) asked++
+    while (!rehearse(g.game, t, stops, 'petla', 0, 0).done) asked++
     expect(asked).toBeGreaterThan(2)
     expect(asked).toBeLessThan(8)
     const other = g.train(DIESEL, 12)
-    expect(rehearse(g.game, t, stops, 0)).toEqual(rehearse(g.game, other, stops, 0))
+    expect(rehearse(g.game, t, stops, 'petla', 0)).toEqual(rehearse(g.game, other, stops, 'petla', 0))
   })
 
   it('szukanie od rozjazdu do rozjazdu widzi te same drogi co przegląd pole po polu', () => {

@@ -1,4 +1,5 @@
 import type {StampId} from '../shared/album.ts'
+import {MAX_STOPS, trybOf} from '../shared/kursy.ts'
 import type {Action, ActionResult} from '../shared/protocol.ts'
 import {photograph} from './do/album.ts'
 import {doAutos} from './do/auta.ts'
@@ -48,6 +49,9 @@ const DRY_HANDS: ReadonlySet<Action['t']> = new Set([
   'zburz-budynek',
   'krowa'
 ] satisfies Action['t'][])
+
+/** Przystanki kursu z wiadomości; za długą listę odrzuci samo zatrudnienie */
+const stopy = (v: unknown): number[] => (Array.isArray(v) ? v.slice(0, MAX_STOPS + 1).map(int) : refuse('Brak przystanków'))
 
 /**
  * Moduły pytane po kolei; pierwszy, który zna czynność, ją wykonuje. Lista powstaje przy pierwszym użyciu,
@@ -137,11 +141,24 @@ export function act(g: Game, p: Player, a: Action): ActionResult {
     case 'przywolaj':
       return done(rail.recall(g, p, int(a.train), int(a.station)))
     case 'zatrudnij':
-      return done(rail.hire(g, p, int(a.train), Array.isArray(a.stops) ? a.stops.map(int) : refuse('Brak przystanków')))
+      return done(rail.hire(g, p, int(a.train), stopy(a.stops), trybOf(a.tryb), a.auto === true))
+    case 'uloz-kurs': {
+      const wynik = rail.arrange(g, p, int(a.train))
+      if (!wynik) return {ok: true, pending: true}
+      return {ok: true, ...(wynik.uklad ? {uklad: wynik.uklad} : {powod: wynik.powod})}
+    }
+    case 'kopiuj-kurs':
+      return {ok: true, kopie: rail.copyCourse(g, p, int(a.train), Array.isArray(a.to) ? a.to.slice(0, 40).map(int) : [])}
+    case 'pociag':
+      return {ok: true, pociag: rail.describeTrain(g, p, int(a.train))}
+    case 'odwolaj-zamowienie':
+      return done(rail.cancelOrder(g, p, int(a.train), int(a.index)))
+    case 'odeslij':
+      return done(rail.sendAway(g, p, int(a.train)))
     case 'zwolnij':
       return done(rail.fire(g, p, int(a.train)))
     case 'zasieg':
-      return {ok: true, reach: rail.reach(g, p, int(a.train), Array.isArray(a.stops) ? a.stops.slice(0, 12).map(int) : [], a.name)}
+      return {ok: true, reach: rail.reach(g, p, int(a.train), stopy(a.stops), trybOf(a.tryb), a.name)}
     case 'nazwy':
       return {ok: true, places: (Array.isArray(a.ids) ? a.ids.slice(0, 100).map(int) : []).flatMap(id => g.placeOf(id) ?? [])}
     case 'pociagi':

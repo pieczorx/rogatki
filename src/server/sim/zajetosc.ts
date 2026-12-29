@@ -1,5 +1,6 @@
 import {type Dir, tileOf} from '../../shared/geo.ts'
 import type {Motion} from '../../shared/motion.ts'
+import type {Powod} from '../../shared/protocol.ts'
 import type {Train} from '../types.ts'
 import {POCIAG, TLOK, type Znaki} from '../znaki.ts'
 
@@ -24,6 +25,14 @@ export interface Trip {
   yields: {to: Train; until: number} | null
   /** Do kiedy po kraksie jedzie tak wolno, żeby zdążyć wyhamować przed wszystkim, co widzi */
   careful: number
+  /** Ile razy z rzędu cofał się, żeby kogoś przepuścić. Zeruje się na przystanku z kursu. */
+  cofki: number
+  /** Dlaczego stoi. Widać to w panelu, na liście i w dymku. */
+  powod: Powod | null
+  /** Kiedy ostatnio się poruszył; null = od startu serwera nikt jeszcze nie patrzył */
+  ruch: number | null
+  /** Dla jakiej sieci ułożył się kurs, który układa się sam */
+  uklad: string | null
 }
 
 /** Wszystko, co o jednym pociągu wie mapa, w jednym miejscu: pyta się o to kilka razy w każdym takcie */
@@ -71,7 +80,19 @@ export class Occupancy {
     if (t === this.#last) return this.#lastRide!
     let ride = this.#rides.get(t)
     if (!ride) {
-      const trip: Trip = {wait: null, red: null, defy: null, guilty: false, plan: null, yields: null, careful: 0}
+      const trip: Trip = {
+        wait: null,
+        red: null,
+        defy: null,
+        guilty: false,
+        plan: null,
+        yields: null,
+        careful: 0,
+        cofki: 0,
+        powod: null,
+        ruch: null,
+        uklad: null
+      }
       this.#rides.set(t, (ride = {...trip, motion: null, keys: NONE, holds: null, grants: null}))
     }
     this.#last = t

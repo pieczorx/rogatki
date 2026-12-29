@@ -92,6 +92,8 @@ import {signalInfo, stepSignals} from './sim/semafory.ts'
 import {hornStatek, leaveStatek, returnToDeck, steerStatek, stepStatki} from './sim/statki.ts'
 import {Occupancy} from './sim/zajetosc.ts'
 import {stepTowns} from './sim/towns.ts'
+import {stepPorzucone} from './sim/kraksy.ts'
+import {stepKursy} from './sim/kurs.ts'
 import {specOf, stepTrain} from './sim/trains.ts'
 import {stepTramwaje} from './sim/tramwaje.ts'
 import {stepAccidents} from './sim/wypadki.ts'
@@ -117,13 +119,16 @@ const CROWD = 40
 /** Odmowa z powodem, który gracz zobaczy na ekranie */
 export class Refusal extends Error {
   readonly reason: Msg
-  constructor(reason: Msg) {
+  /** Cudze pojazdy, przez które się nie udało: gracz może je stąd odesłać */
+  readonly zawadza: number[] | undefined
+  constructor(reason: Msg, zawadza?: number[]) {
     super(translate(SOURCE, typeof reason === 'string' ? reason : reason.t))
     this.reason = reason
+    this.zawadza = zawadza
   }
 }
-export const refuse = (reason: Msg): never => {
-  throw new Refusal(reason)
+export const refuse = (reason: Msg, zawadza?: number[]): never => {
+  throw new Refusal(reason, zawadza)
 }
 
 export interface Session {
@@ -742,7 +747,7 @@ export class Game {
     try {
       return act(this, p, action)
     } catch (error) {
-      if (error instanceof Refusal) return {ok: false, error: error.reason}
+      if (error instanceof Refusal) return {ok: false, error: error.reason, ...(error.zawadza && {zawadza: error.zawadza})}
       // Popsuta wiadomość z sieci nie może zatrzymać świata innym
       console.error('[czynność]', action?.t, error)
       return {ok: false, error: 'Coś się zacięło, spróbuj jeszcze raz'}
@@ -816,6 +821,8 @@ export class Game {
     const dt = TICK_MS / 1000
     stepSignals(this)
     for (const t of this.world.trains.values()) stepTrain(this, t, dt)
+    stepKursy(this)
+    if (this.tick % 100 === 50) stepPorzucone(this)
     stepAutos(this, dt)
     stepStatki(this, dt)
     if (this.tick % 3 === 0) stepZwodzone(this)
@@ -1063,6 +1070,7 @@ export class Game {
   }
 
   trainInfo(t: Train): TrainInfo {
+    const {powod} = this.track.trip(t)
     const passengers = new Map<number, number>()
     for (const g of t.groups) passengers.set(g.to, (passengers.get(g.to) ?? 0) + g.count)
     return {
@@ -1078,7 +1086,12 @@ export class Game {
       seats: specOf(t).seats,
       stops: t.stops,
       next: t.next,
+      ...(t.tryb && {tryb: t.tryb}),
+      ...(t.wstecz && {wstecz: t.wstecz}),
+      ...(t.auto && {auto: t.auto}),
+      ...(t.zamowienia && {zamowienia: t.zamowienia}),
       status: t.status,
+      ...(powod && {powod}),
       ...(t.status === 'wykolejony' && {until: t.waitUntil})
     }
   }

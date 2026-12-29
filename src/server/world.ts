@@ -231,6 +231,8 @@ export class World implements TileView, LandView, PasyView {
   readonly estates = new Map<number, Set<number>>()
   readonly land = new Map<number, Set<number>>()
   readonly stops = new Map<number, Set<number>>()
+  /** Rośnie, gdy przybędzie albo ubędzie przystanek: kursy, które układają się same, wiedzą, że trzeba zajrzeć */
+  stationsVersion = 0
   /** Gracz -> jego drobiazgi */
   readonly trinkets = new Map<number, Set<number>>()
   /** Akty własności według terminu. Wpisy przedłużonych działek zostają i odpadają dopiero, gdy przyjdzie ich pora. */
@@ -929,12 +931,14 @@ export class World implements TileView, LandView, PasyView {
   }
 
   addStation(s: Station): void {
+    this.stationsVersion++
     this.#indexStation(s)
     this.stir(s.x, s.y)
     this.touch('stacja', s)
   }
 
   removeStation(s: Station): void {
+    this.stationsVersion++
     this.stations.delete(s.id)
     this.stir(s.x, s.y)
     this.stationGrid.remove(s.x, s.y, s.id)
