@@ -5,6 +5,7 @@ import {cenaWiaduktu, wiaduktType} from '../shared/catalog/wiadukty.ts'
 import {type Dir, dirsOf, DX, DY, PIETRO_TORU, type Point, tileKey, tileOf} from '../shared/geo.ts'
 import {say, tr} from '../shared/i18n/tlumacz.ts'
 import type {Action, StationInfo} from '../shared/protocol.ts'
+import {polaPrzystanku} from '../shared/przystanki.ts'
 import {cellsOf} from '../shared/obrys.ts'
 import {snap} from '../shared/ozdoby.ts'
 import {bezDrutu, MAX_TILES, type Szyny, TRACK_ERRORS, WIRE_COST} from '../shared/rail.ts'
@@ -186,7 +187,8 @@ export class Build {
     else if (tool?.kind === 'tor' && tool.layer === 'tram') torowisko.para = !torowisko.para
     else if (tool?.kind === 'tor') tory.para = !tory.para
     else if (tool?.kind === 'budynek') tool.turn = (facing.turn + 1) % 4
-    else if (tool?.kind === 'stacja') tool.axis = (((tool.axis ?? 2) + 1) % 4) as Dir
+    // Autobus ma cztery kierunki, bo liczy się, po której stronie ulicy staje, a tor tylko cztery osie
+    else if (tool?.kind === 'stacja') tool.axis = (tool.layer === 'bus' ? ((tool.axis ?? 0) + 2) % 8 : ((tool.axis ?? 2) + 1) % 4) as Dir
     else if (tool?.kind === 'ozdoba') facing.turn = (facing.turn + 1) % 8
     else if (tool?.kind === 'wezel') facing.turn = (facing.turn + 1) % 4
     else if (tool?.kind === 'most') {
@@ -429,8 +431,10 @@ export class Build {
     if (wezel) return razeWezel(wezel, hover, fail)
     const station = stationAt(hover)
     if (station) {
+      if (!world.moge(station.owner))
+        return this.#fail({tiles: {at: polaPrzystanku(station), color: '#ffffff'}}, tr('{co}: to nie twoje', {co: station.name}))
       return {
-        draft: {tiles: {at: [platformOf(station)], color: red}, text: {x: station.x, y: station.y, text: station.name, bad: false}},
+        draft: {tiles: {at: polaPrzystanku(station), color: red}, text: {x: station.x, y: station.y, text: station.name, bad: false}},
         plan: EMPTY,
         actions: [{t: 'zburz-stacje', id: station.id}]
       }
@@ -469,9 +473,8 @@ export class Build {
   }
 }
 
-export const platformOf = (s: StationInfo): Point => (s.waski ? {x: s.x, y: s.y} : {x: s.x + DX[s.side], y: s.y + DY[s.side]})
-
-export function stationAt(p: Point): StationInfo | null {
-  for (const s of world.stations.values()) if (same(platformOf(s), p)) return s
-  return null
+/** Przystanek na tym polu; tor przy jego peronie jest osobną rzeczą, a wąski zajmuje właśnie tor */
+export function stationAt({x, y}: Point): StationInfo | null {
+  const s = world.stationOn(x, y)
+  return s && (s.waski || world.occupied(x, y)) ? s : null
 }

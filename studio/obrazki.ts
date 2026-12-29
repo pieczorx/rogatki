@@ -39,6 +39,7 @@ import {BODIES, type Body, type BodyKind, type ZooPart} from '../src/client/rend
 import {statekShape} from '../src/client/render/statki/index.ts'
 import {drawBed, drawRails, drawSleepers} from '../src/client/render/tracks.ts'
 import {osWiaduktu} from '../src/client/render/wiadukty.ts'
+import {przystanek} from '../src/client/ui/sceny.ts'
 import {cargoLoad, vehicleWhole} from '../src/client/render/vehicles/index.ts'
 import {still} from '../src/client/render/vehicles/bryla.ts'
 import {LOCALS, partShape} from '../src/client/render/wildlife.ts'
@@ -52,6 +53,7 @@ import {WERSJE} from '../src/shared/nowosci/index.ts'
 import {type Garment, garment, GARMENT_LIST} from '../src/shared/catalog/ubrania.ts'
 import {GOODS, type Goods, type RegionGoods, type Vehicle, vehicleLength} from '../src/shared/catalog/types.ts'
 import {VEHICLE_LIST, vehicle} from '../src/shared/catalog/vehicles.ts'
+import {stopsFor} from '../src/shared/catalog/przystanki.ts'
 import {STATEK_LIST} from '../src/shared/catalog/statki.ts'
 import {ANIMAL_IDS, type AnimalLook} from '../src/shared/characters.ts'
 import {DEFAULT_HUMAN, type HumanLook} from '../src/shared/ludzie.ts'
@@ -251,6 +253,10 @@ const DZIALY: Record<string, Dzial> = {
   auta: {
     kadr: {kat: 38, pochyl: 17, fov: 24},
     rzeczy: () => AUTO_LIST.map(a => ({id: a.id, ksztalt: () => autoModel(a.id, a.colors[0]!)}))
+  },
+  przystanki: {
+    kadr: {kat: 32, pochyl: 24, fov: 22},
+    rzeczy: () => (['rail', 'tram', 'bus'] as const).flatMap(stopsFor).map(k => ({id: k.id, ksztalt: () => przystanek(k, 1)}))
   },
   statki: {
     kadr: {kat: 40, pochyl: 22, fov: 26},

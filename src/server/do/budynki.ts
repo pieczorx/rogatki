@@ -120,18 +120,16 @@ function settled(g: Game, p: Player, plots: readonly number[], town: Town | null
 }
 
 /** Kto stoi na placu budowy, ten przechodzi obok, zamiast zostać w ścianie */
-function clearSite(g: Game, b: Building): void {
-  const solid = new Set(
-    cellsOf(buildingType(b.type), b.turn)
-      .filter(c => c.solid)
-      .map(c => tileKey(b.x + c.x, b.y + c.y))
-  )
-  const {size} = buildingType(b.type)
+export function clearSite(g: Game, pola: readonly Point[]): void {
+  if (!pola.length) return
+  const solid = new Set(pola.map(q => tileKey(q.x, q.y)))
+  const [xs, ys] = [pola.map(q => q.x), pola.map(q => q.y)]
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
   for (const {player: p} of g.sessions.values()) {
     if (p.riding !== null || p.auto !== null || p.statek !== null || !solid.has(tileKey(Math.floor(p.x), Math.floor(p.y)))) continue
     let best: {x: number; y: number} | null = null
-    for (let x = b.x - 1; x <= b.x + size; x++) {
-      for (let y = b.y - 1; y <= b.y + size; y++) {
+    for (let x = x0 - 1; x <= x1 + 1; x++) {
+      for (let y = y0 - 1; y <= y1 + 1; y++) {
         if (solid.has(tileKey(x, y)) || g.world.blocked(x, y) || !g.canStand(x + 0.5, y + 0.5)) continue
         if (!best || distance(p.x, p.y, x + 0.5, y + 0.5) < distance(p.x, p.y, best.x, best.y)) best = {x: x + 0.5, y: y + 0.5}
       }
@@ -197,7 +195,12 @@ export function construct(g: Game, p: Player, id: string, x: number, y: number, 
     ...(type.housing && {people: 0})
   }
   w.addBuilding(b)
-  clearSite(g, b)
+  clearSite(
+    g,
+    cellsOf(type, turn)
+      .filter(c => c.solid)
+      .map(c => ({x: x + c.x, y: y + c.y}))
+  )
   sweepOzdoby(g, tilesOf(b))
   g.out.chunk(chunkAt(x, y), 'budynek', g.buildingInfo(b))
   settled(g, p, plots, town, host.id)

@@ -2,7 +2,7 @@ import {bit, countDirs, type Dir, dirsOf, dirTo, DX, DY, hasDir, isDiagonal, opp
 import {buildingType} from './catalog/buildings.ts'
 import {carAt, carMask, footAt} from './drogi.ts'
 import {type Msg} from './i18n/tlumacz.ts'
-import {platformSide, stubFor} from './miasta.ts'
+import {platformSide} from './miasta.ts'
 import {cellsOf, type Turn} from './obrys.ts'
 import {czytaj} from './pasy.ts'
 import {type PlanPary, planujPare, type Zasady} from './pary.ts'
@@ -193,16 +193,6 @@ export interface Miejsce {
   waski: boolean
 }
 
-/** Trzy pola toru pod przystanek, który staje, zanim ktokolwiek położył tory: w ulicy wzdłuż jezdni, w polu tak jak przy kolei */
-export function zaczatek(view: TileView, x: number, y: number, want: Dir | undefined, limits: TrackLimits): Point[] | null {
-  const road = carMask(view, x, y)
-  if (!road) return stubFor(view, 'tram', x, y, want, limits)
-  const axis = straightAxis(road)
-  if (axis === null) return null
-  const path = [krok({x, y}, opposite(axis)), {x, y}, krok({x, y}, axis)]
-  return checkTrack(view, 'tram', path, limits).error ? null : path
-}
-
 interface Warunki {
   /** Tor, który przyjdzie razem z przystankiem */
   stub?: readonly Point[] | null
@@ -237,22 +227,13 @@ export function miejsceNaPrzystanek(view: TileView, x: number, y: number, {stub,
   return {axis, side: curb, waski: true}
 }
 
-export interface StojacyPrzystanek {
-  x: number
-  y: number
-  axis: Dir
-  side: Dir
-  waski?: true
-}
-
-/** Pole, na którym stoi peron */
-export const polePeronu = (s: StojacyPrzystanek): Point => (s.waski ? {x: s.x, y: s.y} : krok(s, s.side))
-
 /** Pole drugiego toru przy tym samym przystanku: tramwaje w przeciwną stronę stają po drugiej stronie torowiska */
-export function blizniak(view: Pick<TileView, 'tram'>, s: {x: number; y: number; axis: Dir}): Point | null {
+export function blizniak(view: Pick<TileView, 'tram' | 'wiadukt'>, s: {x: number; y: number; axis: Dir}): Point | null {
   const side = drugiTor(view, s.x, s.y, s.axis)
   if (!side) return null
   const p = krok(s, turn(s.axis, 2 * side))
+  // Z peronu nikt nie wsiądzie do tramwaju, który jedzie górą
+  if (view.wiadukt?.(p.x, p.y)) return null
   const mask = view.tram(p.x, p.y)
   return dirsOf(mask).every(d => (d & 3) === (s.axis & 3)) ? p : null
 }

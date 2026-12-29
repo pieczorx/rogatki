@@ -5,6 +5,7 @@ import type {Say} from './slowa.ts'
 export type SectionId =
   | 'pociagi'
   | 'tramwaje'
+  | 'przystanki'
   | 'auta'
   | 'statki'
   | 'domy'

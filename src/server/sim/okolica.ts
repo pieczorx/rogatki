@@ -1,7 +1,7 @@
-import {MAX_STATION_LEVEL} from '../../shared/balance.ts'
 import {buildingType} from '../../shared/catalog/buildings.ts'
+import {NAJDALSZY_ZASIEG} from '../../shared/catalog/przystanki.ts'
 import {yearAt} from '../../shared/climate.ts'
-import {serves, stopFor, stopReach} from '../../shared/miasta.ts'
+import {serves, stopFor, zZasiegiem} from '../../shared/miasta.ts'
 import type {Layer} from '../../shared/rail.ts'
 import {RESORT_PULL} from '../../shared/seasons.ts'
 import type {Game} from '../game.ts'
@@ -27,21 +27,22 @@ export interface Spot {
   layer: Layer
   x: number
   y: number
-  level: number
+  /** Z tylu pól przychodzą ludzie */
+  reach: number
   /** Stacja, która już tu stoi */
   id?: number
 }
 
 export function areaAt(g: Game, s: Spot): Area {
   const w = g.world
-  const reach = stopReach(s.level)
+  const {reach} = s
   const [x, y] = [s.x + 0.5, s.y + 0.5]
-  const rivals: Station[] = []
-  const others: Station[] = []
-  for (const id of w.stationGrid.near(x, y, reach + stopReach(MAX_STATION_LEVEL))) {
+  const rivals: ReturnType<typeof zZasiegiem>[] = []
+  const others: ReturnType<typeof zZasiegiem>[] = []
+  for (const id of w.stationGrid.near(x, y, reach + NAJDALSZY_ZASIEG)) {
     const o = w.stations.get(id)!
-    if (o.layer !== s.layer) others.push(o)
-    else if (id !== s.id) rivals.push(o)
+    if (o.layer !== s.layer) others.push(zZasiegiem(o))
+    else if (id !== s.id) rivals.push(zZasiegiem(o))
   }
   const resorts = RESORT_PULL[yearAt(g.time).season]
   const out: Area = {people: 0, workers: 0, visitors: 0, towns: new Map(), shared: new Map()}
@@ -70,7 +71,7 @@ const known = new WeakMap<Station, {until: number; area: Area}>()
 export function areaOf(g: Game, s: Station): Area {
   const old = known.get(s)
   if (old && old.until > g.time) return old.area
-  const area = areaAt(g, s)
+  const area = areaAt(g, {...zZasiegiem(s), layer: s.layer})
   // Rozrzut, żeby tysiąc stacji nie liczyło się w tej samej sekundzie
   known.set(s, {until: g.time + FRESH_MS + (s.id % 5) * 1000, area})
   return area
@@ -78,7 +79,7 @@ export function areaOf(g: Game, s: Station): Area {
 
 /** Ktoś tu coś postawił albo zburzył i patrzy, co z tego wyszło */
 export function stirStops(g: Game, x: number, y: number): void {
-  for (const id of g.world.stationGrid.near(x, y, 2 * stopReach(MAX_STATION_LEVEL))) known.delete(g.world.stations.get(id)!)
+  for (const id of g.world.stationGrid.near(x, y, 2 * NAJDALSZY_ZASIEG)) known.delete(g.world.stations.get(id)!)
 }
 
 /** Jak bardzo ludzie chcą tam jechać. Miejsce bez domów, pracy i atrakcji nie ciągnie nikogo. */

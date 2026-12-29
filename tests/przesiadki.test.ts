@@ -2,7 +2,7 @@ import {describe, expect, it} from 'vitest'
 import {areaOf} from '../src/server/sim/okolica.ts'
 import {spawnPassengers} from '../src/server/sim/passengers.ts'
 import type {Player, Station, Town, Train} from '../src/server/types.ts'
-import {stationRoom} from '../src/shared/balance.ts'
+import {stopTypeOf} from '../src/shared/catalog/przystanki.ts'
 import type {Layer} from '../src/shared/rail.ts'
 import {isBuildable} from '../src/shared/worldgen.ts'
 import {TestGame} from './pomoc.ts'
@@ -150,7 +150,7 @@ describe('dworzec i przystanek tramwajowy pod tym samym domem', () => {
     homes(s, s.lewo, 5, 11, 200)
     const [t1] = tramwaj(s)
     const [, both] = wychodzi(s.g, [s.a, t1]) as [number, number]
-    s.a.waiting = {[s.b.id]: stationRoom(s.a.level)}
+    s.a.waiting = {[s.b.id]: stopTypeOf(s.a).room}
     s.g.now += 60_000
     const [rest] = wychodzi(s.g, [t1]) as [number]
     expect(rest).toBeGreaterThan(both * 1.2)

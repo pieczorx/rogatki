@@ -327,7 +327,7 @@ export default {
   Rogatka: 'Barriers',
   'Przejazd ze szlabanem': 'A crossing that has some',
   'Przystanek z ambicjami': 'A stop with ambitions',
-  'Przystanek rozbudowany do trzeciego poziomu': 'A stop upgraded to level three',
+  'Przystanek wart co najmniej tysiąc złotych': 'A stop worth at least 1,000 zł',
   Lodowisko: 'Ice rink',
   'Zimą na środku jeziora': 'Mid-lake, in winter',
   'Pole latem': 'Summer field',

@@ -2,7 +2,8 @@ import {canUse, trackLimits} from '../../shared/balance.ts'
 import {WIADUKT_LIST, type WiaduktType, wiaduktType} from '../../shared/catalog/wiadukty.ts'
 import {dirTo, type Point} from '../../shared/geo.ts'
 import {say, tr} from '../../shared/i18n/tlumacz.ts'
-import {type PlanPary, planujPare, type Semafor, semaforyPary, type Wycena, wycen, type Zasady} from '../../shared/pary.ts'
+import {type PlanPary, planujPare, ROZJAZD_KOLEI, type Semafor, semaforyPary, type Wycena, wycen, type Zasady} from '../../shared/pary.ts'
+import {stronaWyspy} from '../../shared/przystanki.ts'
 import {checkTrack, MAX_TILES, przeciecia, type Szyny, type TorGora, TRACK_ERRORS, WIRE_COST} from '../../shared/rail.ts'
 import {SIGNAL_COST, signalKey} from '../../shared/semafory.ts'
 import {isWater} from '../../shared/worldgen.ts'
@@ -200,10 +201,14 @@ export const cenaToru = ({wycena, cena, plan, semafory}: Wariant): string => {
 
 // --- Kolej ---
 
-/** Tak daleko od ślepego końca leży przejazd między torami: ma się za nim zmieścić cały skład */
-const ROZJAZD = {od: 14, daleko: [10, 11, 9, 12, 8, 7, 6, 5, 4]} as const
-
-const kolej = (nad: Zasady['nad']): Zasady => ({layer: 'rail', limits: trackLimits(ui.me?.level ?? 1), nad, laczy: true, rozjazd: ROZJAZD})
+const kolej = (nad: Zasady['nad']): Zasady => ({
+  layer: 'rail',
+  limits: trackLimits(ui.me?.level ?? 1),
+  nad,
+  laczy: true,
+  rozjazd: ROZJAZD_KOLEI,
+  wyspa: (x, y) => stronaWyspy(world.stationOn(x, y))
+})
 
 export function planTory(c: PlanContext, to: Point): Idea {
   const {start: from, near, fail} = c

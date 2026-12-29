@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed, ref, watch} from 'vue'
-import {HIRE_COST, TOOL_LEVEL} from '../../../shared/balance.ts'
+import {TOOL_LEVEL} from '../../../shared/balance.ts'
 import {say, tr} from '../../../shared/i18n/tlumacz.ts'
 import {MIN_STOPS, type Tryb} from '../../../shared/kursy.ts'
 import type {ReachStop} from '../../../shared/protocol.ts'
@@ -15,8 +15,10 @@ import {kwota, odleglosc} from '../slowa.ts'
  * Kurs krok po kroku: kto prowadzi, jak jeździ, przez co i dokąd jeszcze może. Mapa wisi wyżej i patrzy na ten sam `k`.
  * Nic tu nie wie, czy jedzie pociąg, autobus czy prom.
  */
-const {k, maszynista, powod} = defineProps<{
+const {k, maszynista, cena, powod} = defineProps<{
   k: Edytor
+  /** Za ile zatrudnia się tu, gdzie pojazd teraz stoi */
+  cena: number
   /** Kto prowadzi; null, gdy nikt */
   maszynista: string | null
   /** Czemu nie da się teraz zatrudnić */
@@ -116,7 +118,7 @@ function dodaj(id: number): void {
     <template v-if="!maszynista">
       <Bilet
         :opis="tr('Zatrudnij i jedź')"
-        :cena="HIRE_COST"
+        :cena="cena"
         :poziom="TOOL_LEVEL.maszynista"
         :powod="brakuje > 0 ? tr('wybierz jeszcze {n}', {n: brakuje}) : powod"
         data-start

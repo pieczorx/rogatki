@@ -88,17 +88,8 @@ const junction = (x: number, y: number): boolean => toSkrzyzowanie(world, x, y)
 const waysOn = (x: number, y: number, d: Dir): Dir[] =>
   (world.mapa.ziemia(x, y)?.odcinki ?? []).filter(o => o.wyjazd === d).flatMap(o => world.mapa.dalej(o).map(k => k.wyjazd))
 
-/** Przystanek: kierunek jazdy, po którego prawej stronie stoi wiata */
-export function busStopAt(x: number, y: number): Dir | null {
-  const mask = roads(x, y)
-  if (!straight(mask) || world.pasy(x, y) || !plain(x, y) || !isStreet(x, y) || isWater(world.kind(x, y))) return null
-  const h = hash(x, y, 77)
-  if (h % 19) return null
-  const d = dirsOf(mask)[(h >>> 8) & 1]!
-  for (const k of dirsOf(mask)) if (junction(x + DX[k], y + DY[k]) || world.naZiemi('rail', x + DX[k], y + DY[k])) return null
-  if (SIDES.some(k => pathOn(x, y, k))) return null
-  return d
-}
+/** Przy przystanku autobusowym oba chodniki są zajęte: po jednej stronie wiata, po drugiej słupek */
+const przystanek = (x: number, y: number): boolean => world.stationOn(x, y)?.layer === 'bus'
 
 /** Czy pas przy krawężniku po stronie `d` jest zatoką do parkowania */
 function bayAt(x: number, y: number, d: Dir): boolean {
@@ -113,7 +104,7 @@ function bayAt(x: number, y: number, d: Dir): boolean {
     isWater(world.kind(x, y))
   )
     return false
-  if (busStopAt(x, y) !== null || !world.occupied(x + DX[d], y + DY[d]) || SIDES.some(k => pathOn(x, y, k))) return false
+  if (przystanek(x, y) || !world.occupied(x + DX[d], y + DY[d]) || SIDES.some(k => pathOn(x, y, k))) return false
   for (const k of dirsOf(mask)) if (junction(x + DX[k], y + DY[k]) || world.naZiemi('rail', x + DX[k], y + DY[k])) return false
   const run = mask & 1 ? y : x
   return hash(Math.floor(run / 3), (mask & 1 ? x : y) * 4 + (d >> 1), 53) % 5 < 2
@@ -361,12 +352,6 @@ function dress(t: Tile, d: Dir, side: number, pop: number, central: boolean): vo
   }
   // Przed tramwajem auta uciekają na chodnik, więc na ulicy z torami nic na nim nie rośnie
   if (world.naZiemi('tram', x, y)) return
-  const stop = busStopAt(x, y)
-  if (stop !== null && turn(stop, 2) === d) {
-    furniture(t, d, U.busStop(h), -0.06, 0.415)
-    t.lamps.push({x: x + 0.5 + DX[d] * 0.3, z: y + 0.5 + DY[d] * 0.3, r: 0.9, color: '#fff0cc', power: 0.6})
-    return
-  }
   if (!detail.high) return
   const k = (h >>> 4) % 100
   const v = h >>> 11
@@ -478,7 +463,7 @@ function townRoad(t: Tile): void {
     else if (n === 1) lamp(t, u * 0.4, v * 0.4, -u, -v, false)
   }
   // Brama ze świateł co cztery pola śródmieścia
-  if (central && straight(mask) && plain(x, y) && ((x + y) & 3) === 1 && busStopAt(x, y) === null)
+  if (central && straight(mask) && plain(x, y) && ((x + y) & 3) === 1 && !przystanek(x, y))
     t.party.add(U.lightGate(h), x + 0.5, t.level + WALK, y + 0.5, mask & 1 ? 0 : Math.PI / 2)
 }
 
@@ -487,6 +472,7 @@ function townRoad(t: Tile): void {
 /** Co stoi przy drodze przez wieś: ławka albo skrzynka, a latarnie dopiero wtedy, gdy ktoś dociągnie tu porządną drogę */
 function villageSide(t: Tile, h: number): void {
   const {x, y, mask} = t
+  if (przystanek(x, y)) return
   const free = SIDES.filter(d => !hasDir(mask, d))
   const lit = t.type.city === true
   if (countDirs(mask) > 2) {

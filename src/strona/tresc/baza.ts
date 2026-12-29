@@ -34,6 +34,18 @@ export const DEPARTMENTS: Record<SectionId, Department> = {
       pl: 'Dzwonią, skręcają i mają pierwszeństwo. Połóż tory w mieście i wybierz swój.'
     }
   },
+  przystanki: {
+    name: {en: 'Stops', pl: 'Przystanki'},
+    title: {en: 'All train, tram and bus stops', pl: 'Wszystkie przystanki: kolej, tramwaj, autobus'},
+    description: {
+      en: '{n} stops for trains, trams and buses, from a pole to a station with wings: price, room, platform length and what each one does best.',
+      pl: '{n} przystanków dla pociągów, tramwajów i autobusów, od słupka po dworzec na skrzydłach. Cena, miejsca, peron i to, co umie tylko on.'
+    },
+    lead: {
+      en: 'No ladder from worst to best. One sells pies, one looks like a strawberry, one simply never ends.',
+      pl: 'Nie ma tu najlepszego. Jeden zarabia na zapiekankach, drugi wygląda jak truskawka, trzeci po prostu się nie kończy.'
+    }
+  },
   auta: {
     name: {en: 'Cars', pl: 'Auta'},
     title: {en: 'All cars, from bangers to hypercars', pl: 'Wszystkie auta, od rzęcha po hiperauto'},
@@ -232,6 +244,7 @@ export const DEPARTMENTS: Record<SectionId, Department> = {
 export const COVERS: Record<SectionId, string> = {
   pociagi: 'px48',
   tramwaje: 'hongkong-ding-ding',
+  przystanki: 'bus-truskawka',
   auta: 'maluch',
   statki: 'kaczka-xxl',
   domy: 'dogorynogami',

@@ -8,6 +8,7 @@ import {tr} from '../../shared/i18n/tlumacz.ts'
 import {kierunek} from '../../shared/kursy.ts'
 import {type Pose, poseAt} from '../../shared/motion.ts'
 import type {CarInfo, TrainInfo} from '../../shared/protocol.ts'
+import {naPrzeciw} from '../../shared/przystanki.ts'
 import {aboard, cargoOf, sectionSeats, spread} from '../../shared/zapelnienie.ts'
 import {serverNow, ui} from '../state.ts'
 import {dokad} from '../ui/pamiec.ts'
@@ -676,11 +677,22 @@ export class Trains {
     let best = Infinity
     let side = 1
     for (const p of world.stations.values()) {
-      if (p.layer !== d.info.layer) continue
-      const far = Math.hypot(p.x + 0.5 - s.x, p.y + 0.5 - s.z)
-      if (far >= best) continue
-      best = far
-      side = -Math.sin(s.angle) * DX[p.side] + Math.cos(s.angle) * DY[p.side] >= 0 ? 1 : -1
+      if (p.layer !== d.info.layer || Math.abs(p.x - s.x) > 14 || Math.abs(p.y - s.z) > 14) continue
+      const right = -Math.sin(s.angle) * DX[p.side] + Math.cos(s.angle) * DY[p.side] >= 0 ? 1 : -1
+      const twin = naPrzeciw(world, p)
+      // Liczy się tor, a nie odległość wzdłuż niego: pod długim peronem ostatni wagon stoi daleko od środka
+      for (const [at, there] of twin
+        ? ([
+            [p, right],
+            [twin, -right]
+          ] as const)
+        : ([[p, right]] as const)) {
+        const [dx, dy] = [at.x + 0.5 - s.x, at.y + 0.5 - s.z]
+        const far = Math.hypot(dx, dy) * 0.1 + Math.abs(dx * DX[p.side] + dy * DY[p.side])
+        if (far >= best) continue
+        best = far
+        side = there
+      }
     }
     return side
   }

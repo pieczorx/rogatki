@@ -30,7 +30,7 @@ function line(size: number): Shape {
   for (let x = -l / 2 + 0.1; x < l / 2; x += 0.19) s.box(x, 0.05, 0, 0.07, 0.028, 0.47, '#6b4a33')
   for (const z of [-0.155, 0.155]) s.box(0, 0.05, z, l, 0.065, 0.035, '#c3c9d2')
   for (const x of [-1.6, 0, 1.6]) s.bevel(x, 0.2, 0, 1.5, 0.56, 0.5, x ? '#d8453a' : '#f0bf2a', {r: 0.06, bottom: true, top: '#e8e2d4'})
-  if (number('tor', 0) > 1) s.add(stationShape(number('tor', 0), 'rail', 5))
+  if (query.get('peron')) s.add(stationShape(query.get('peron')!, 5))
   return s
 }
 

@@ -5,6 +5,7 @@ import {flank, mound, portal, PORTAL_STYLES, TUBE, VAULT, vent} from '../src/cli
 import {CARRIER, GAUGE, RAIL_TOP, sleeper, SLEEPER_TOP, SLEEPERS, WIRE_LEVEL} from '../src/client/render/models/rails.ts'
 import {glowDot, LENS_AT, lightSignal, LIGHTS, semaphoreArm, semaphoreMast} from '../src/client/render/models/signals.ts'
 import {nameBoards, stationModel} from '../src/client/render/models/stations.ts'
+import {STOPS} from '../src/shared/catalog/przystanki.ts'
 import {approachSign, barrierArm, crossingHut, crossingShape, debris, driver, rampHeight, SKEW} from '../src/client/render/models/track.ts'
 import {Shape as Bricks} from '../src/client/render/kit.ts'
 
@@ -96,17 +97,17 @@ describe('tory', () => {
   })
 
   it('stacje mają tablice, lampy i zegary, a nazwa mieści się na tablicy', () => {
-    for (const layer of ['rail', 'tram'] as const)
-      for (let level = 1; level <= 5; level++) {
-        const m = stationModel(level, layer, 3)
-        expect(m.boards.length).toBeGreaterThan(0)
-        expect(m.lamps.length).toBeGreaterThan(0)
-        const long = nameBoards(level, layer, 3, 'Szczebrzeszyn Dolny Zachodni')
-        sound(long, 9000)
-        each(long, x => expect(Math.abs(x)).toBeLessThan(1.6))
-      }
-    expect(stationModel(5, 'rail', 1).dials).toHaveLength(4)
-    expect(stationModel(3, 'rail', 1).dials).toHaveLength(2)
+    for (const {id, long: pola, layers, deep} of STOPS.values()) {
+      const part = layers[0] === 'tram' && !deep ? 'jeden' : undefined
+      const m = stationModel(id, 3, part)
+      expect(m.boards.length, id).toBeGreaterThan(0)
+      expect(m.lamps.length, id).toBeGreaterThan(0)
+      const long = nameBoards(id, 3, 'Szczebrzeszyn Dolny Zachodni', part)
+      sound(long, 30_000)
+      each(long, x => expect(Math.abs(x)).toBeLessThan(pola / 2 + 0.02))
+    }
+    expect(stationModel('rail-5', 1).dials).toHaveLength(4)
+    expect(stationModel('rail-3', 1).dials).toHaveLength(2)
   })
 
   it('napis ściska się do zadanej szerokości i zna polskie litery', () => {

@@ -1,4 +1,5 @@
-import {stationCost, trackLimits} from '../../shared/balance.ts'
+import {trackLimits} from '../../shared/balance.ts'
+import {pierwszy} from '../../shared/catalog/przystanki.ts'
 import {type Dir, dirsOf, dirTo, distance, DX, DY, hasDir, opposite, type Point, tileKey, toChunk} from '../../shared/geo.ts'
 import {FIRST_RAILS, type Goal, goalAt, GOALS, USUAL_GRANT} from '../../shared/goals.ts'
 import {grantFor, type Miejsce, MIN_TRIP, minTrip, platformSide, priceUnder, type Trasa} from '../../shared/miasta.ts'
@@ -170,7 +171,7 @@ function priced(g: Game, p: Player, plan: Pick<Trasa, 'a' | 'b' | 'path'>): Tras
       paid.add(tileKey(q.x, q.y))
       plots.add(plotAt(q.x, q.y))
     }
-    stops.push({...m, cost: m.stop === undefined ? stationCost(1) + rails(under.slice(0, 3)) + land : 0})
+    stops.push({...m, cost: m.stop === undefined ? pierwszy('rail').price + rails(under.slice(0, 3)) + land : 0})
   }
   const rest = path.filter(q => !plots.has(plotAt(q.x, q.y)))
   const land = landFor(g, p, rest)

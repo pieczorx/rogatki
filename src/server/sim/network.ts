@@ -1,8 +1,9 @@
 import {type Dir, dirsOf, DX, DY, opposite, PIETRO_TORU, type Point, stepLength, tileKey, tileOf, turnBetween} from '../../shared/geo.ts'
 import {MinHeap} from '../../shared/heap.ts'
-import {exits, type Layer} from '../../shared/rail.ts'
+import {exits, type Layer, type Szyny} from '../../shared/rail.ts'
 import type {World} from '../world.ts'
 import {semaforNa} from '../znaki.ts'
+import {Dojazdy} from './dojazdy.ts'
 
 /**
  * Które tory są ze sobą połączone. Etykiety liczą się dopiero na pytanie, a dołożony tor tylko je rozszerza,
@@ -11,14 +12,14 @@ import {semaforNa} from '../znaki.ts'
  */
 class Components {
   readonly #world: World
-  readonly #layer: Layer
+  readonly #layer: Szyny
   readonly #labels = new Map<number, number>()
   readonly #sizes = new Map<number, number>()
   /** Ile razy zmieniał się kawałek od ostatniego podziału */
   readonly #revs = new Map<number, number>()
   #next = 1
 
-  constructor(world: World, layer: Layer) {
+  constructor(world: World, layer: Szyny) {
     this.#world = world
     this.#layer = layer
   }
@@ -83,17 +84,9 @@ class Components {
     if (!found.size) return
     const main = [...found].reduce((a, b) => (this.#sizes.get(b)! > this.#sizes.get(a)! ? b : a))
     let size = this.#sizes.get(main)!
-    for (const key of tiles) {
-      const label = live(key)
-      if (label === main) continue
-      if (label !== undefined) this.#sizes.delete(label)
-      if (label === undefined) {
-        this.#labels.set(key, main)
-        size++
-      } else {
-        size += this.#flood(key, main)
-      }
-    }
+    for (const label of found) if (label !== main) this.#sizes.delete(label)
+    // Pole bez etykiety mogło już leżeć w kawałku, o który nikt dotąd nie pytał, więc maluje się go w całości
+    for (const key of tiles) if (this.#labels.get(key) !== main) size += this.#flood(key, main)
     this.#sizes.set(main, size)
     this.#revs.set(main, (this.#revs.get(main) ?? 0) + 1)
   }
@@ -138,7 +131,8 @@ export interface Start {
 
 export class Network {
   readonly #world: World
-  readonly #parts: Record<Layer, Components>
+  readonly #parts: Record<Szyny, Components>
+  readonly #drogi: Dojazdy
   /** Rośnie przy każdej zmianie torów. Po nim pociągi poznają, że trasa mogła się zmienić. */
   version = 1
   /** Pola zmienione od ostatniego taktu: semafory liczą od nowa tylko swoje odcinki */
@@ -146,17 +140,18 @@ export class Network {
 
   constructor(world: World) {
     this.#world = world
-    this.#parts = {rail: new Components(world, 'rail'), tram: new Components(world, 'tram'), bus: new Components(world, 'bus')}
+    this.#parts = {rail: new Components(world, 'rail'), tram: new Components(world, 'tram')}
+    this.#drogi = new Dojazdy(world, (from, to, most) => this.search('bus', from, null, to, false, {}, most))
   }
 
   /** `d` to kierunek jazdy przez pole: pod wiaduktem i na nim są dwie różne sieci */
   component(layer: Layer, x: number, y: number, d: Dir | null = null): number {
-    return this.#parts[layer].of(x, y, d)
+    return layer === 'bus' ? this.#drogi.of(x, y) : this.#parts[layer].of(x, y, d)
   }
 
   /** Po tym poznaje się, że w tym kawałku sieci można dojechać gdzie indziej niż przedtem */
   stamp(layer: Layer, x: number, y: number, d: Dir | null): string {
-    return this.#parts[layer].stamp(x, y, d)
+    return layer === 'bus' ? this.#drogi.stamp(x, y) : this.#parts[layer].stamp(x, y, d)
   }
 
   /** Nad torem zawisł drut: elektryczne dojadą dalej. `bit` 2 to drut nad wiaduktem. */
@@ -167,13 +162,20 @@ export class Network {
 
   /** Przybył tor biegnący przez kolejne pola */
   joined(layer: Layer, path: readonly Point[]): void {
+    if (layer === 'bus') return this.#drogi.joined(path)
     this.#parts[layer].joined(this.#world.kluczeSciezki(layer, path))
     this.#touch(path)
   }
 
   cut(layer: Layer, tiles: readonly Point[]): void {
+    if (layer === 'bus') return this.#drogi.cut(tiles)
     this.#parts[layer].cut(tiles)
     this.#touch(tiles)
+  }
+
+  /** W każdym takcie po trochu: które przystanki autobusowe mają do siebie dojazd */
+  step(ms: number): void {
+    this.#drogi.step(ms)
   }
 
   #touch(tiles: readonly Point[]): void {
@@ -267,9 +269,12 @@ export class Network {
   ): Dir[] | null | 'dalej' {
     const {znaki} = this.#world
     if (from.x === to.x && from.y === to.y) return []
-    const goal = this.component(layer, to.x, to.y)
     const startMask = this.#world.mask(layer, from.x, from.y, heading)
-    if (!dirsOf(startMask).some(d => this.component(layer, from.x, from.y, heading ?? d) === goal)) return null
+    // Drogi nie mają swoich kawałków, więc tam pilnuje tylko `most`
+    if (layer !== 'bus') {
+      const goal = this.component(layer, to.x, to.y)
+      if (!dirsOf(startMask).some(d => this.component(layer, from.x, from.y, heading ?? d) === goal)) return null
+    }
     const best = new Map<number, number>()
     const back = new Map<number, {parent: number | null; d: Dir}>()
     const begun = new Map<number, number>()

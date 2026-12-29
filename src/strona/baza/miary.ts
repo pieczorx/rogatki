@@ -42,6 +42,25 @@ export const MEASURES = {
     full: (say, n) => say({en: '{n} {n|seat|seats}', pl: '{n} {n|miejsce|miejsca|miejsc}'}, {n}),
     bar: true
   },
+  pojemnosc: {
+    name: {en: 'Platform holds', pl: 'Mieści osób'},
+    show: count,
+    full: (say, n) => say({en: 'holds {n} {n|person|people}', pl: 'mieści {n} {n|osobę|osoby|osób}'}, {n}),
+    bar: true
+  },
+  dojscie: {
+    name: {en: 'People come from', pl: 'Ludzie przyjdą z'},
+    show: (say, n) => say({en: '{n} tiles away', pl: '{n} pól'}, {n}),
+    full: (say, n) => say({en: 'people come from {n} tiles away', pl: 'ludzie przyjdą z {n} pól'}, {n}),
+    bar: true
+  },
+  peron: {name: {en: 'Platform length', pl: 'Długość peronu'}, show: (say, n) => say(tiles, {n}), bar: true},
+  wsiadanie: {
+    name: {en: 'Faster boarding', pl: 'Szybsze wsiadanie'},
+    show: (say, n) => `+${say.number(n)}%`,
+    full: (say, n) => say({en: 'boarding {n}% faster', pl: 'wsiadanie o {n}% szybsze'}, {n}),
+    bar: true
+  },
   bilet: {name: {en: 'Fare', pl: 'Bilet'}, show: (say, n) => `× ${say.number(n)}`, bar: true},
   uciag: {
     name: {en: 'Pulls', pl: 'Uciągnie'},

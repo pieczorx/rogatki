@@ -36,7 +36,12 @@ export interface Zasady {
   rozjazd: {od: number; daleko: readonly number[]}
   /** Na końcu, do którego dochodzi jeden tor, drugi się w niego włącza, zamiast urywać się obok */
   laczy?: boolean
+  /** Po której stronie toru na tym polu leży peron wyspowy: drugi tor pary biegnie wtedy za nim */
+  wyspa?: (x: number, y: number) => Dir | null
 }
+
+/** Na kolei przejazd leży tak daleko od ślepego końca, żeby zmieścił się za nim najdłuższy peron razem ze składem */
+export const ROZJAZD_KOLEI: Zasady['rozjazd'] = {od: 14, daleko: [12, 11, 10, 9, 13, 8, 7, 6, 5, 4]}
 
 const krok = (p: Point, d: Dir, n = 1): Point => ({x: p.x + DX[d] * n, y: p.y + DY[d] * n})
 const same = (a: Point, b: Point): boolean => a.x === b.x && a.y === b.y
@@ -68,9 +73,24 @@ function drugi(view: TileView, {path}: TorGora, side: 1 | -1, z: Zasady): TorGor
         if (!taken.has(key)) free.add(key)
       }
   })
-  const obok = (p: Point, d: Dir): Point => krok(p, wBok(osToru(view, z.layer, p, d) ?? d, side))
+  const zaPeronem = (p: Point, d: Dir): boolean => !isDiagonal(d) && z.wyspa?.(p.x, p.y) === wBok(d, side)
+  const obok = (p: Point, along: Dir): Point => {
+    const d = osToru(view, z.layer, p, along) ?? along
+    return krok(p, wBok(d, side), zaPeronem(p, d) ? 2 : 1)
+  }
   const from = obok(path[0]!, dirs[0]!)
   const to = obok(path.at(-1)!, dirs.at(-1)!)
+  path.forEach((p, i) => {
+    const d = dirs[i] ?? dirs[i - 1]!
+    if (!zaPeronem(p, d)) return
+    for (const n of [-1, 0, 1]) {
+      const q = krok(p, d, n)
+      const [peron, dalej] = [krok(q, wBok(d, side)), krok(q, wBok(d, side), 2)]
+      free.add(tileKey(dalej.x, dalej.y))
+      // Łuk zaczyna się pole wcześniej, żeby nie ścinał rogu peronu
+      if (!same(peron, from) && !same(peron, to)) free.delete(tileKey(peron.x, peron.y))
+    }
+  })
   if (!free.has(tileKey(from.x, from.y)) || !free.has(tileKey(to.x, to.y)) || same(from, to)) return null
   const own = z.gust?.(from, to)
   const out = trasa(view, from, to, {
@@ -99,6 +119,17 @@ function stronaPary(view: TileView, path: readonly Point[], layer: Szyny): 1 | -
     const e = osToru(view, layer, p, d)
     const side = e === null ? 0 : drugiTor({tram: (x, y) => view[layer](x, y)}, p.x, p.y, e)
     if (side) return side
+  }
+  return null
+}
+
+/** Po której stronie trasy leży pierwszy peron wyspowy */
+function stronaWyspy(path: readonly Point[], {wyspa}: Zasady): 1 | -1 | null {
+  if (!wyspa) return null
+  const dirs = kierunki(path)
+  for (const [i, p] of path.entries()) {
+    const [d, at] = [dirs[i] ?? dirs[i - 1]!, wyspa(p.x, p.y)]
+    if (at !== null && !isDiagonal(d) && (at & 3) !== (d & 3)) return at === wBok(d, 1) ? 1 : -1
   }
   return null
 }
@@ -154,7 +185,8 @@ function wlacz(view: TileView, first: TorGora, twin: TorGora, {layer, limits}: Z
   let out = twin
   for (const at of [0, -1]) {
     const [end, own] = [first.path.at(at)!, out.path.at(at)!]
-    if (!szyny(view, layer, end) || szyny(view, layer, own)) continue
+    // Przy peronie zwrotnica nie stanie, więc tam tory połączy przejazd
+    if (!szyny(view, layer, end) || szyny(view, layer, own) || view.przytorze?.(end.x, end.y)) continue
     const path = out.path.with(at, end)
     if (!checkTrack(razem, layer, path, limits, out.wiadukty).error) out = {...out, path}
   }
@@ -190,10 +222,16 @@ export function planujPare(
     if (!twin) return []
     return [{side, twin, cost: checkTrack(view, z.layer, twin.path, z.limits, twin.wiadukty).cost + cena(twin.path)}]
   })
-  const best = options.toSorted((a, b) => a.cost - b.cost)[0]
+  const woli = stronaWyspy(path, z)
+  const best = options.toSorted((a, b) => Number(b.side === woli) - Number(a.side === woli) || a.cost - b.cost)[0]
   if (!best) return jeden(true)
   const twin = z.laczy ? wlacz(view, first, best.twin, z) : best.twin
-  const fresh = {start: !szyny(view, z.layer, path[0]!), end: !szyny(view, z.layer, path.at(-1)!)}
+  /** Czy na tym końcu nic nie łączy jeszcze obu torów */
+  const osobno = (at: 0 | -1): boolean => {
+    const [end, own] = [path.at(at)!, twin.path.at(at)!]
+    return !szyny(view, z.layer, end) || (z.laczy === true && !same(end, own) && !szyny(view, z.layer, own))
+  }
+  const fresh = {start: osobno(0), end: osobno(-1)}
   // Prawy tor liczony w stronę trasy; gdy pierwszy okazał się lewym, kierunek trasy się odwraca
   const [right, left, ends] =
     best.side === -1 ? [path, twin.path.toReversed(), fresh] : [path.toReversed(), twin.path, {start: fresh.end, end: fresh.start}]

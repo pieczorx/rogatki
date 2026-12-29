@@ -16,6 +16,12 @@ Linia to zawsze to samo: **przystanki (`Station`), pojazd (`Train`), kurs (`stop
 - Rodzaje różnią się charakterem, a nie tylko wielkością: jeden jest krótki i wciska się na chodnik, inny długi i mieści pięć wagonów, jeszcze inny zarabia na kawie. Przebudowa działa jak w domach: `into` to lista możliwości, a nie drabinka.
 - Obrys (`long`, `deep`) jest prawdziwy: przed budową i przebudową sprawdza się każde pole, a model nie wychodzi poza swoje pola.
 - Dawne przystanki (`DAWNE`, poziomy 1–5) mają te same liczby co przedtem i obrys jednego pola.
+- Gdzie przystanek stanie i co mu przeszkadza, liczy `ustaw` z `shared/przystanki.ts`, ta sama funkcja na serwerze i w podglądzie. Kłopot ma zdanie dla gracza i pole, na które panel prowadzi kamerę.
+- `postoje` mówi, gdzie staje pojazd i w którą stronę stamtąd odjeżdża. Strony są najwyżej dwie: drugi tor, bliźniaczy tor tramwaju albo drugi krawężnik ulicy.
+- Każda strona ma własną kolejkę i własne miejsca. `waiting` ma wszystkich, tak jak w dawnych zapisach, a `naprzeciw` wymienia cele, do których czeka się po drugiej stronie. Decyduje o tym `server/sim/perony.ts`: uczy się stron z kursów, a dopóki nic nie przyjechało, patrzy, gdzie leży cel.
+- Autobus staje przy prawym krawężniku, a `axis` jest kierunkiem jazdy przy tym krawężniku. Dróg pod przystankiem pilnuje `pilnujPrzystankow`: zostają proste, a chodnik nie znika.
+- Cechy słowami (plakietki, zdania, porównanie dwóch rodzajów) są w `shared/cechy-przystanku.ts`. Biorą je panel, katalog i baza na stronie, więc nowy dodatek opisuje się raz.
+- Nowy rodzaj to wpis w katalogu, model w `render/models/stations-*.ts` i angielski tekst. `tests/modele-przystankow.test.ts` pilnuje, żeby model nie wyszedł poza obrys i zostawił miejsce podróżnym. Obrazek do bazy robi `node scripts/obrazki-bazy.mjs przystanki`.
 
 ## Kursy
 
@@ -52,7 +58,7 @@ Tor nad torem, droga nad torem i tor nad drogą to jedno skrzyżowanie w dwóch 
 - Zajętość pól liczy się kluczem z `world.klucz(…)`: górny tor ma dodane `PIETRO_TORU`, więc rezerwacje, semafory, zderzenia i laweta same nie widzą pociągu z innego poziomu.
 - Drut ma na polu dwa bity: 1 na ziemi, 2 na wiadukcie.
 - Na wiadukcie ani pod nim nie staje przystanek, semafor ani mijanka, a pod spodem wszystko biegnie prosto w poprzek.
-- Układanie zwraca `TorGora`: ścieżkę i wiadukty na niej. Parę torów planuje `planujPare` z `shared/pary.ts`, wspólnie dla kolei i tramwaju, a drut i semafory idą na serwer w tej samej czynności `tor`.
+- Układanie zwraca `TorGora`: ścieżkę i wiadukty na niej. Parę torów planuje `planujPare` z `shared/pary.ts`, wspólnie dla kolei i tramwaju, a drut i semafory idą na serwer w tej samej czynności `tor`. Tory pary leżą pole przy polu, więc stanie przy nich kładka, a peron wyspowy drugi tor omija z drugiej strony (`wyspa` w zasadach). Za przejazdem na ślepym końcu mieści się najdłuższy peron.
 
 ## Kto ma które pliki
 

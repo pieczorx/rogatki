@@ -5,6 +5,7 @@ import {countDirs, type Dir, DX, DY, hasDir, opposite, type Point, SIDES, tileKe
 import {posesBehind, segmentLength} from '../../shared/motion.ts'
 import type {Plyta, Swiatlo} from '../../shared/pasy.ts'
 import {type Kreska, kreska, PETLA, skrzyzowania, stajePrzyPrzystanku, swiatlo, Wezwania, zeSwiatlami} from '../../shared/pierwszenstwo.ts'
+import {polaToru} from '../../shared/przystanki.ts'
 import {blizniak} from '../../shared/tramwaj.ts'
 import {gora} from '../../shared/wiadukty.ts'
 import {world} from '../world.ts'
@@ -41,10 +42,9 @@ interface Skladzik {
 function przystanki(fx: number, fy: number): Set<number> {
   const out = new Set<number>()
   for (const s of world.stations.values()) {
-    if (!s.waski || Math.abs(s.x - fx) > DALEKO || Math.abs(s.y - fy) > DALEKO) continue
-    out.add(tileKey(s.x, s.y))
+    if (!s.waski || s.layer !== 'tram' || Math.abs(s.x - fx) > DALEKO || Math.abs(s.y - fy) > DALEKO) continue
     const twin = blizniak(world, s)
-    if (twin) out.add(tileKey(twin.x, twin.y))
+    for (const p of [...polaToru(s), ...(twin ? polaToru({...s, ...twin}) : [])]) out.add(tileKey(p.x, p.y))
   }
   return out
 }

@@ -94,6 +94,16 @@ export const OBJASNIENIA: readonly Objasnienie[] = [
     wiki: 'wiki/stacje'
   },
   {
+    id: 'rodzaje-przystankow',
+    tytul: tr('Który przystanek wybrać'),
+    opis: tr(
+      'Nie ma najlepszego: jeden mieści długi skład, inny ściąga turystów albo zarabia w kiosku. Potem przebudujesz go w jego panelu.'
+    ),
+    makietka: 'rodzajePrzystankow',
+    gdzie: ['panel:przystanki'],
+    wiki: 'wiki/stacje'
+  },
+  {
     id: 'przejazd',
     tytul: tr('Po co lepszy przejazd'),
     opis: tr('Auta utykają na torach, a rachunek za stłuczkę dostajesz ty. Każdy stopień zmniejsza ryzyko, wiadukt aż do zera.'),

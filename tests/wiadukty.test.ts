@@ -7,6 +7,7 @@ import type {Player, Station, Train} from '../src/server/types.ts'
 import {cenaWiaduktu, WIADUKT_LIST, wiaduktType} from '../src/shared/catalog/wiadukty.ts'
 import {bit, type Dir, dirsOf, DX, DY, PIETRO_TORU, type Point, tileKey} from '../src/shared/geo.ts'
 import {type Motion, tileAt, tilesIn} from '../src/shared/motion.ts'
+import {naPrzeciw} from '../src/shared/przystanki.ts'
 import {bezDrutu, checkTrack, planujGora, WIRE_COST} from '../src/shared/rail.ts'
 import {sequence} from '../src/shared/random.ts'
 import {filary, GORA, type PlanWiaduktu, SPOD, wysokosc} from '../src/shared/wiadukty.ts'
@@ -457,6 +458,46 @@ describe('budowa wiaduktu', () => {
     expect(g.world.crossings.has(tileKey(col, y + 12))).toBe(false)
     expect(g.world.naZiemi('tram', col, y + 12)).toBe(NS)
     expect(g.world.naZiemi('rail', col, y + 12)).toBe(0)
+  })
+
+  const NIE = 'Na wiadukcie ani pod nim przystanek się nie zmieści'
+
+  it('peron nie stanie pod przęsłem ani na rampie, nawet samym końcem', () => {
+    const at = plac()
+    const {g, p, x} = at
+    const {row, col, plan} = krzyz(at)
+    const odmowa = (px: number, py: number): string => {
+      g.put(p, px, py)
+      return g.refusal(p, {t: 'stacja', layer: 'rail', x: px, y: py, type: 'rail-wiata'})
+    }
+    expect(odmowa(col, row)).toBe(NIE)
+    expect(odmowa(x + plan.at, row)).toBe(NIE)
+    expect(odmowa(col, row - 1)).toBe(NIE)
+    expect(g.do(p, {t: 'stacja', layer: 'rail', x: col, y: row - 3, type: 'rail-wiata'}).ok).toBe(true)
+  })
+
+  it('autobus nie staje pod wiaduktem, a wiadukt nie przechodzi nad przystankiem autobusowym', () => {
+    const {g, p, x, y} = plac()
+    const [row, col] = [y + 12, x + 20]
+    g.do(p, {t: 'droga', path: para(odcinek(col, y, 4, 24)), kind: 1})
+    const plan = {type: 'krata', at: 20 - wiaduktType('krata').rampa, n: wiaduktType('krata').rampa * 2 + 1}
+    g.do(p, {t: 'tor', layer: 'rail', path: para(odcinek(x, row, 2, 40)), wiadukty: [plan]})
+    expect(g.refusal(p, {t: 'stacja', layer: 'bus', x: col, y: row, type: 'bus-zadanie'})).toBe(NIE)
+    g.do(p, {t: 'stacja', layer: 'bus', x: col, y: row - 6, type: 'bus-zadanie'})
+    expect(checkTrack(g.world, 'rail', odcinek(x, row - 6, 2, 40), ALL, [plan]).error).toBe('przeslo')
+  })
+
+  it('peron po drugiej stronie znika, gdy drugi tor pójdzie górą', () => {
+    const at = plac()
+    const {g, p, x, y} = at
+    const [row, col] = [y + 10, x + 20]
+    for (const dy of [0, 1]) g.do(p, {t: 'tor', layer: 'tram', path: para(odcinek(x, row + dy, 2, 40))})
+    const s = stacja(at, col, row, 'tram')
+    const twin = naPrzeciw(g.world, s)!
+    expect(twin).not.toBeNull()
+    const {rampa} = wiaduktType('krata')
+    g.do(p, {t: 'tor', layer: 'tram', path: para(odcinek(x, twin.y, 2, 40)), wiadukty: [{type: 'krata', at: 20 - rampa, n: rampa * 2 + 1}]})
+    expect(naPrzeciw(g.world, s)).toBeNull()
   })
 
   it('przechodzi nad szeroką drogą', () => {

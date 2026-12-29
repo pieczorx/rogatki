@@ -51,7 +51,7 @@ For the town page somebody has to build things first. If nobody has put up a ten
 - **At full tilt** means a train going faster than 4.5 tiles a second. Stand by a long straight and be quick.
 - **Ice rink** is a frozen lake with you in the middle of it, so winter only.
 - **Thunder** needs summer and patience, **blizzard** winter and a warm hat.
-- **A stop with ambitions** is any stop upgraded to level three.
+- **A stop with ambitions** is any stop worth at least 1,000 zł.
 
 ## Scoops
 

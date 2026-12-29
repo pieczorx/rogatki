@@ -361,7 +361,6 @@ export class Crossings {
       const [cx, cy] = [x + dx, y + dy]
       if (!isBuildable(world.kind(cx, cy)) || world.blocked(cx, cy)) continue
       if (world.road(cx, cy) || world.naZiemi('rail', cx, cy) || world.naZiemi('tram', cx, cy)) continue
-      if ([...world.stations.values()].some(s => s.x + DX[s.side] === cx && s.y + DY[s.side] === cy)) continue
       // Okno ma być zwrócone do toru
       if (r === undefined) return {x: cx, y: cy, turn: 0}
       const l = Math.hypot(DX[r], DY[r])

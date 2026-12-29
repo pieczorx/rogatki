@@ -4,7 +4,8 @@ import type {Player, Station, Train} from '../src/server/types.ts'
 import {wiaduktType} from '../src/shared/catalog/wiadukty.ts'
 import {countDirs, type Dir, DX, DY, type Point, tileKey} from '../src/shared/geo.ts'
 import {headingAt} from '../src/shared/motion.ts'
-import {type PlanPary, planujPare, semaforyPary, wycen, type Zasady} from '../src/shared/pary.ts'
+import {type PlanPary, planujPare, ROZJAZD_KOLEI, semaforyPary, wycen, type Zasady} from '../src/shared/pary.ts'
+import {naPrzeciw, stronaWyspy} from '../src/shared/przystanki.ts'
 import {WIRE_COST} from '../src/shared/rail.ts'
 import {SIGNAL_COST} from '../src/shared/semafory.ts'
 import {gruntDla, gruntPodTor, quoteLand} from '../src/shared/ziemia.ts'
@@ -15,7 +16,7 @@ const KOLEJ: Zasady = {
   layer: 'rail',
   limits: {tunnels: true},
   laczy: true,
-  rozjazd: {od: 14, daleko: [10, 11, 9, 12, 8, 7, 6, 5, 4]}
+  rozjazd: ROZJAZD_KOLEI
 }
 
 interface Plac {
@@ -63,9 +64,9 @@ function poloz({g, p}: Plac, plan: PlanPary, {drut = false, semafory = true} = {
 
 const para = ({g}: Plac, from: Point, to: Point, z: Zasady = KOLEJ): PlanPary => planujPare(g.world, from, to, z, true)!
 
-const stacja = ({g, p}: Plac, x: number, y: number): Station => {
+const stacja = ({g, p}: Plac, x: number, y: number, type?: string): Station => {
   g.put(p, x, y)
-  return g.world.stations.get(g.do(p, {t: 'stacja', layer: 'rail', x, y}).id!)!
+  return g.world.stations.get(g.do(p, {t: 'stacja', layer: 'rail', x, y, ...(type && {type})}).id!)!
 }
 
 const pociag = ({g, p}: Plac, s: Station, type = 'sa133'): Train => {
@@ -156,6 +157,92 @@ describe('dwa tory naraz', () => {
     const plan = para(m, {x: x + 2, y: y + 10}, {x: x + 50, y: y + 10}, {...KOLEJ, omija: (px, py) => py !== y + 10 && px === x + 23})
     expect(plan.ciasno).toBe(true)
     expect(plan.tory).toHaveLength(1)
+  })
+})
+
+describe('perony przy dwóch torach', () => {
+  const zWyspa = ({g}: Plac): Zasady => ({
+    ...KOLEJ,
+    wyspa: (x, y) => stronaWyspy(g.world.stations.get(g.world.stationAt.get(tileKey(x, y)) ?? -1))
+  })
+
+  /** Pociągi jeżdżą wahadłem między dwoma przystankami, a każdy z nich obsługuje oba tory */
+  function jezdzi(m: Plac, a: Station, b: Station, types: readonly string[]): void {
+    const {g, p} = m
+    const trains = types.map((type, i) => pociag(m, i % 2 ? b : a, type))
+    for (const t of trains) g.do(p, {t: 'zatrudnij', train: t.id, stops: [a.id, b.id]})
+    const trips = new Map(trains.map(t => [t, 0]))
+    const next = new Map(trains.map(t => [t, t.next]))
+    g.run(600, () => {
+      p.seen = g.now
+      for (const t of trains) {
+        if (next.get(t) !== t.next) trips.set(t, trips.get(t)! + 1)
+        next.set(t, t.next)
+      }
+    })
+    expect(kraksy(g)).toBe(0)
+    for (const t of trains) expect(trips.get(t)).toBeGreaterThan(4)
+  }
+
+  it('kładka staje przy obu końcach nowej pary i w środku, a pociągi zawracają przy niej bez kraksy', () => {
+    const m = plac()
+    const {g, x, y} = m
+    const plan = para(m, {x: x + 2, y: y + 10}, {x: x + 66, y: y + 10})
+    poloz(m, plan)
+    const [right] = plan.strony!
+    const [a, srodek, b] = [right[4]!, right[32]!, right.at(-5)!].map(q => stacja(m, q.x, q.y, 'rail-kladka')) as [
+      Station,
+      Station,
+      Station
+    ]
+    for (const s of [a, srodek, b]) expect(naPrzeciw(g.world, s)).not.toBeNull()
+    jezdzi(m, a, b, ['maluch', 'maluch'])
+  }, 120_000)
+
+  it('za przejazdem między torami zmieści się nawet najdłuższy peron', () => {
+    const m = plac()
+    const {g, p, x, y} = m
+    const plan = para(m, {x: x + 2, y: y + 10}, {x: x + 66, y: y + 10})
+    poloz(m, plan)
+    for (const path of plan.strony!)
+      for (const q of [path[5]!, path.at(-6)!]) {
+        const s = stacja(m, q.x, q.y, 'rail-dlugi')
+        expect(s.type).toBe('rail-dlugi')
+        g.do(p, {t: 'zburz-stacje', id: s.id})
+      }
+  })
+
+  it('drugi tor sam omija peron wyspowy z drugiej strony, na końcach linii i w środku', () => {
+    const m = plac()
+    const {g, p, x, y} = m
+    g.do(p, {t: 'tor', layer: 'rail', path: flat(odcinek(x + 2, y + 10, 2, 65))})
+    const stops = [6, 34, 62].map(dx => stacja(m, x + dx, y + 10, 'rail-wyspa'))
+    const strony = new Set(stops.map(s => s.side))
+    expect(strony.size).toBe(1)
+    for (const s of stops) expect(naPrzeciw(g.world, s)).toBeNull()
+    const plan = para(m, {x: x + 2, y: y + 10}, {x: x + 66, y: y + 10}, zWyspa(m))
+    expect(plan.ciasno).toBe(false)
+    poloz(m, plan)
+    const [a, , b] = stops as [Station, Station, Station]
+    for (const s of stops) expect(naPrzeciw(g.world, s)).toEqual({x: s.x, y: s.y + 2 * DY[s.side]})
+    const {network} = g.game
+    const other = naPrzeciw(g.world, a)!
+    expect(network.component('rail', a.x, a.y)).toBe(network.component('rail', other.x, other.y))
+    jezdzi(m, a, b, ['maluch', 'maluch'])
+  }, 120_000)
+
+  it('dorabiany między stacjami nie wpina zwrotnicy przy peronie, tylko łączy tory przejazdem', () => {
+    const m = plac()
+    const {g, p, x, y} = m
+    g.do(p, {t: 'tor', layer: 'rail', path: flat(odcinek(x + 2, y + 10, 2, 65))})
+    const [a, b] = [6, 62].map(dx => stacja(m, x + dx, y + 10, 'rail-wiata')) as [Station, Station]
+    const plan = para(m, a, b, zWyspa(m))
+    expect(plan.tory).toHaveLength(4)
+    poloz(m, plan)
+    const {network} = g.game
+    const twin = plan.tory[1]!.path[0]!
+    expect(network.component('rail', a.x, a.y)).toBe(network.component('rail', twin.x, twin.y))
+    for (const s of [a, b]) expect(countDirs(g.world.rail(s.x, s.y))).toBe(2)
   })
 })
 
